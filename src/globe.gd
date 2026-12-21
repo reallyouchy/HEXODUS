@@ -54,6 +54,7 @@ var sky_mat=ShaderMaterial.new()
 var sky_dome=MeshInstance3D.new()
 var camera_lift=0.
 var storm=0.
+var flash=0.
 var weather_active=false
 var local_weather=""
 var center_id=0
@@ -1169,6 +1170,9 @@ func _process(delta):
 		local_weather=front.kind if front else ""
 		var intensity=0. if not front else (.57 if local_weather=="Rain" else 1.)
 		storm=lerpf(storm,intensity,1.-exp(-delta*2.))
+		# Lightning: brief, irregular flashes inside thunderstorms and cyclones.
+		if local_weather in ["Storm","Cyclone"] and motion and randf()<delta*.4:flash=1.+randf()*.6
+		flash=maxf(0.,flash-delta*(6.+randf()*8.))
 		var close=1.-smoothstep(3.3,8.5,range_now)
 		var h=maxf(0.,w.landscape(axis,center_id)[0])
 		var eye_dir=Vector3(sin(heading)*sin(tilt),-cos(heading)*sin(tilt),cos(tilt))
@@ -1211,7 +1215,12 @@ func _process(delta):
 		sun.position=Vector3(8.6 if sin(hour)>=-.5 else -8.6,4.6+warmth*1.5,lerpf(7.2+warmth,2.95,golden))
 		sun.light_energy=(.91+.075*warmth-.76*night+.12*night*lunar)*(1.-.42*storm)
 		sun.light_color=Color("ffe3ba").lerp(Color("ffaf72"),golden).lerp(Color("86a8ee"),night)
-		world_env.environment.ambient_light_energy=.58-night*(.31-.1*lunar)
+		world_env.environment.ambient_light_energy=.58-night*(.31-.1*lunar)+flash*.9*storm
+		sky_mat.set_shader_parameter("flash",flash*storm)
+		# Moonlit grade: night keeps its shapes readable but loses daytime color.
+		world_env.environment.ambient_light_color=Color("bdcee9").lerp(Color("6f88c8"),night)
+		world_env.environment.adjustment_saturation=lerpf(.94,.62,night)
+		world_env.environment.adjustment_brightness=lerpf(1.,.92,night)
 		var haze=(1.-smoothstep(4.2,10.5,range_now))*(1.-.55*night)
 		world_env.environment.fog_density=(.034+.03*storm)*haze if horizon else 0.
 		world_env.environment.fog_light_color=Color("b4c4d6").lerp(Color("e9bf94"),golden*.75).lerp(Color("1d2740"),night).lerp(Color("8e98a4"),storm*.6)

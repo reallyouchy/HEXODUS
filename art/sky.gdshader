@@ -10,6 +10,7 @@ uniform float golden;
 uniform float dawn;
 uniform float phase;
 uniform float moon_up;
+uniform float flash=0.;
 uniform sampler2D vapour : repeat_enable, filter_linear;
 void vertex(){POSITION=vec4(VERTEX.xy,-.9999,1.);}
 void fragment(){
@@ -47,6 +48,7 @@ void fragment(){
 		vec3 face=mix(vec3(.1,.12,.17)*(1.-night*.4)+sky*.25*(1.-night),vec3(1.,.96,.86)*(.82+.18*maria),lit);
 		col=mix(col,face,seen*(1.-smoothstep(.86,1.,r2)));
 	}
+	col+=vec3(.72,.78,1.)*flash*(.35+.65*smoothstep(.3,.8,cloud));
 	ALBEDO=col;
 	ALPHA=density*(1.-night*.33);
 }
