@@ -3,6 +3,7 @@ render_mode unshaded, cull_front, blend_add, depth_draw_never;
 // Atmospheric limb: Rayleigh blue on the day side, a thin amber band along the
 // terminator, and a faint cold glow on the night side.
 uniform vec3 sun_world=vec3(.6,.4,.7);
+uniform float fade=1.;
 varying vec3 wn;
 void vertex(){wn=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);}
 void fragment(){
@@ -14,5 +15,5 @@ void fragment(){
 	col=mix(col,vec3(1.,.55,.26),dusk*.62);
 	float band=pow(smoothstep(.0,.38,facing),2.);
 	ALBEDO=col;
-	ALPHA=band*(.16+.5*day+.25*dusk);
+	ALPHA=band*(.16+.5*day+.25*dusk)*fade;
 }

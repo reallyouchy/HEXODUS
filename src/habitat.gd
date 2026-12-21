@@ -72,11 +72,11 @@ static func plant(g,id):
 			if t.water or coastal or t.kind=="Mountains":size*=1.38
 			if not t.water:
 				size*=.79
-				if h>.42:size*=.76
+				if h>.29:size*=.76
 				h-=size*.067*scale
 		else:
 			if t.bio in ["Swamp","Bog","Marsh"] and h>-.019 and s[2]<.15:h=maxf(.012,h)
-			if h<.012 or s[2]>.04 or h>.38+.36*t.heat:continue
+			if h<.012 or s[2]>.04 or h>.26+.24*t.heat:continue
 			if herb:
 				kind=cfg[2]
 				if s[2]>.01 or h<.029 or t.bio=="Marsh":kind="Rush"
@@ -89,7 +89,7 @@ static func plant(g,id):
 				kind=cfg[1][rng.randi()%cfg[1].size()]
 				if t.bio=="Desert" and (h<.035 or s[2]>.01):kind="Palm"
 				if t.bio=="Tundra" or kind=="Cactus":size*=.62
-				if t.bio=="Jungle" or redwood:size*=1.25
+				if redwood:size*=1.25
 				if rng.randf()<.032:kind="Snag"
 		var yaw=rng.randf()*TAU
 		var tr=Transform3D(g.pose(v)*Basis(Vector3.UP,yaw)*Basis.from_scale(Vector3.ONE*size*scale),v*(g.R+h-.002))

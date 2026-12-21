@@ -16,10 +16,25 @@ varying flat float habitat;
 varying float ice;
 varying vec3 up_v;
 varying float inner;
+varying float other_hab;
 float h3w(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 	return mix(mix(mix(h3w(i),h3w(i+vec3(1,0,0)),f.x),mix(h3w(i+vec3(0,1,0)),h3w(i+vec3(1,1,0)),f.x),f.y),
 		mix(mix(h3w(i+vec3(0,0,1)),h3w(i+vec3(1,0,1)),f.x),mix(h3w(i+vec3(0,1,1)),h3w(i+vec3(1,1,1)),f.x),f.y),f.z);}
+bool hab_clear(float h){return (h>.5 && h<3.5) || h>5.5;}
+vec3 hab_col(float h,vec3 col,float bed,float shoal,float dpth,vec2 fleck,float brk){
+	if(h<.5)return col;
+	if(h<1.5)return mix(col,mix(vec3(.09,.71,.69),vec3(.91,.58,.32),smoothstep(.58,.86,bed)),.72*shoal);
+	if(h<3.5)return mix(col,h<2.5?vec3(.035,.21,.18):vec3(.15,.48,.30),.67*shoal);
+	if(h<4.5)return mix(col,vec3(.012,.04,.105),.5*smoothstep(.15,.85,bed));
+	if(h>7.5)return mix(vec3(.09,.23,.23),vec3(.31,.49,.36),bed);
+	if(h>6.5){
+		float silt=smoothstep(.24,.81,bed+.14*fleck.y+.09*sin(dpth*58.+brk*7.));
+		return mix(vec3(.09,.48,.43),vec3(.74,.59,.32),silt*.83);
+	}
+	if(h>5.5)return mix(col,vec3(.10,.36,.26),.42+.36*shoal);
+	return mix(col,vec3(.14,.39,.53),.32+.22*shoal);
+}
 void vertex(){
 	place=VERTEX;
 	int id=int(UV.x+.5);
@@ -28,6 +43,7 @@ void vertex(){
 	habitat=UV.y;
 	ice=UV2.y;
 	inner=COLOR.r;
+	other_hab=COLOR.g;
 	float wave=sin(dot(VERTEX,vec3(5.1,3.7,4.3))+TIME*1.3)*.5+sin(dot(VERTEX,vec3(-3.3,6.1,2.2))+TIME*1.7)*.5;
 	VERTEX+=normalize(VERTEX)*wave*.004*smoothstep(.0,.05,depth);
 	up_v=normalize((MODELVIEW_MATRIX*vec4(VERTEX,0.)).xyz);
@@ -56,37 +72,19 @@ void fragment(){
 	// Surf: broken bands of foam rolling in to the shore, a bright wash at the waterline,
 	// and scattered whitecaps further out.
 	float brk=vn3(place*59.+vec3(t*.3,0.,0.));
-	float hmask=0.;
-	if(habitat>.5){
-		float bed=vn3(place*13.)*.72+brk*.28;
-		hmask=smoothstep(.05,.5,inner+(bed-.5)*.7);
-		// Dissolve habitat patches toward their tile edges so reefs and meadows grow in
-		// organic beds instead of hexagons.
-		float shoal=smoothstep(.35,.72,bed+.08*fleck.x)*smoothstep(.05,.5,inner+(bed-.5)*.7);
-		if(habitat<1.5){
-			vec3 reef=mix(vec3(.09,.71,.69),vec3(.91,.58,.32),smoothstep(.58,.86,bed));
-			col=mix(col,reef,.72*shoal);
-		}else if(habitat<3.5){
-			vec3 blades=habitat<2.5?vec3(.035,.21,.18):vec3(.15,.48,.30);
-			col=mix(col,blades,.67*shoal);
-		}else if(habitat<4.5){
-			col=mix(col,vec3(.012,.04,.105),.64*smoothstep(.0,.55,inner+(bed-.5)*.5));
-		}else if(habitat>7.5){
-			col=mix(vec3(.09,.23,.23),vec3(.31,.49,.36),bed);
-		}else if(habitat>6.5){
-			float silt=smoothstep(.24,.81,bed+.14*fleck.y+.09*sin(depth*58.+brk*7.));
-			col=mix(vec3(.09,.48,.43),vec3(.74,.59,.32),silt*.83);
-		}else if(habitat>5.5){
-			col=mix(col,vec3(.10,.36,.26),.42+.36*shoal);
-		}else{
-			col=mix(col,vec3(.14,.39,.53),.32+.22*shoal);
-		}
-	}
+	// Water habitats blend into their neighbors: each vertex mixes its own habitat with the
+	// one across the nearest edge, meeting at 50/50 on the shared edge, so mangroves, swamps,
+	// estuaries, reefs and open water fade into one another with no hard boundary.
+	float bed=vn3(place*13.)*.72+brk*.28;
+	float shoal=smoothstep(.35,.72,bed+.08*fleck.x);
+	float hf=.5*(1.-smoothstep(0.,.7,inner*(1.+1.1*(bed-.5))));
+	float other_h=floor(other_hab*8.+.5);
+	col=mix(hab_col(habitat,col,bed,shoal,depth,fleck,brk),hab_col(other_h,col,bed,shoal,depth,fleck,brk),hf);
 	float bands=smoothstep(.55,.9,sin(depth*520.-t*2.4+brk*4.+fleck.x*2.)*.5+.5);
 	float foam=(1.-smoothstep(.0,.03,depth))*bands*(.4+.6*brk);
 	foam+=(1.-smoothstep(.0,.006,depth))*(.55+.35*brk);
 	foam+=smoothstep(.9,.97,vn3(place*55.+vec3(0.,t*.4,t*.2)))*smoothstep(.03,.12,depth)*.18;
-	if(habitat>7.5)foam*=.08;
+	foam*=mix(habitat>7.5?.08:1.,other_h>7.5?.08:1.,hf);
 	float swell=smoothstep(.14,.35,depth);
 	float line=sin(dot(place,vec3(51.,23.,38.))+t*1.55+brk*6.+fleck.x*2.);
 	float whitecaps=smoothstep(.88,1.,line)*smoothstep(.61,.88,brk+storm*.17+fleck.y*.26);
@@ -105,7 +103,8 @@ void fragment(){
 	ROUGHNESS=mix(.08,.6,frozen);
 	SPECULAR=.7;
 	ALPHA=mix(mix(.64,.96,smoothstep(.0,.1,depth)),1.,frozen);
-	if((habitat>.5 && habitat<3.5) || habitat>5.5)ALPHA=mix(ALPHA,mix(.32,.68,smoothstep(.01,.145,depth))+foam*.16,habitat>4.5?1.:hmask);
+	float shallow_a=mix(.32,.68,smoothstep(.01,.145,depth))+foam*.16;
+	ALPHA=mix(hab_clear(habitat)?shallow_a:ALPHA,hab_clear(other_h)?shallow_a:ALPHA,hf);
 	ALPHA=mix(clamp(ALPHA,.28,1.),1.,max(frozen,orbit*.45));
 	float fres=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.);
 	EMISSION=mix(vec3(.26,.42,.61),vec3(1.,.71,.42),smoothstep(.12,.84,VIEW.x+gv.x*.13))*fres*.8*(1.-night);

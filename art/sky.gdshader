@@ -24,7 +24,8 @@ void fragment(){
 	cloud+=texture(vapour,ray.xz*vec2(3.4,8.)-TIME*.001).r*.32;
 	vec3 glow=mix(vec3(.91,.78,.67),vec3(1.,.65,.35),east);
 	glow=mix(glow,vec3(.98,.61,.65),dawn*.71);
-	vec3 sky=mix(mix(vec3(.76,.84,.92),glow,golden),vec3(.25,.48,.74),smoothstep(.0,1.2,up));
+	vec3 zenith=mix(vec3(.25,.48,.74),vec3(.27,.3,.55),golden*.6);
+	vec3 sky=mix(mix(vec3(.78,.85,.92),glow,golden),zenith,pow(smoothstep(.0,1.25,up),.75));
 	sky=mix(sky,mix(vec3(.87,.845,.85),glow,golden),smoothstep(.48,.9,cloud)*.86);
 	float gilding=exp(-length((SCREEN_UV-vec2(.82,.085))*vec2(3.6,2.)) * 2.5);
 	sky+=vec3(.54,.19,.025)*golden*gilding;

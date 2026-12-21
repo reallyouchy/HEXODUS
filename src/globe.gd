@@ -131,7 +131,7 @@ func _ready():
 	env.fog_density=0.
 	env.fog_sky_affect=0.
 	env.fog_light_color=Color("aebfd2")
-	env.fog_sun_scatter=.18
+	env.fog_sun_scatter=.06
 	world_env.environment=env
 	add_child(world_env)
 	shell.add_child(land)
@@ -341,7 +341,8 @@ var deck_cache={}
 func deck(v,id):
 	var key=Vector3i(int(v.x*20000.),int(v.y*20000.),int(v.z*20000.))
 	if deck_cache.has(key):return deck_cache[key]
-	var h=.36
+	# Cloud deck sits just above the flatter relief; the highest summits may break through.
+	var h=.27
 	deck_cache[key]=h
 	return h
 
@@ -393,6 +394,7 @@ func fan_layout(sub,rows):
 				faces.append([Vector2i(r-1,j-1),Vector2i(r,j),Vector2i(r-1,j)])
 	return [rows,points,faces]
 
+const HABITATS={"Coral reef":1.,"Kelp forest":2.,"Seagrass":3.,"Abyss":4.,"Lake":5.,"Mangroves":6.,"Estuary":7.,"Bog":8.,"Swamp":8.,"Marsh":8.}
 func build_world():
 	patches.clear()
 	built_tiles=w.tiles
@@ -454,11 +456,12 @@ func build_world():
 			var axes=pose(t.p)
 			surface_heights[id]=t.height if t.water else maxf(.005,w.landscape(t.p,id)[0])
 			var ice=1. if t.bio=="Sea ice" else 0.
-			var habitat={"Coral reef":1.,"Kelp forest":2.,"Seagrass":3.,"Abyss":4.,"Lake":5.,"Mangroves":6.,"Estuary":7.,"Bog":8.,"Swamp":8.,"Marsh":8.}.get(t.bio,0.)
+			var habitat=HABITATS.get(t.bio,0.)
 			for k in corners.size():
 				var b=corners[k]
 				var c=corners[k-1]
 				var other=neighbor(t,(b+c).normalized())
+				var other_hab=HABITATS.get(w.tiles[other].bio,0.) if other>=0 else 0.
 				var index={}
 				var base=tv.size()
 				var wet_base=wv.size()
@@ -507,7 +510,7 @@ func build_world():
 					for q in pts:
 						wv.append(q[0]*(R+level))
 						wn.append(q[0])
-						wc.append(Color(1.-q[3],0.,0.))
+						wc.append(Color(1.-q[3],other_hab/8.,0.))
 						wu.append(Vector2(id,habitat))
 						wu2.append(Vector2(max(0.,level-q[1]),2. if ice>0. else q[2][3]))
 					for tri in tris:
@@ -626,7 +629,7 @@ func build_rivers():
 			var width=R*w.spacing*Planet.Geology.channel_width(t,q,f)*(.94+.12*sin(11.*f+id)+.084*cos(17.*f))
 			if not incoming.has(id):width*=.35+.65*smoothstep(0.,.32,f)
 			if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.92
-			elif outlet!="":width*=1.-.35*smoothstep(.32,.71,f)
+			elif outlet!="" and outlet!="Lake":width*=1.-.35*smoothstep(.32,.71,f)
 			elif q.water:width*=1.+.42*smoothstep(.6,1.,f)
 			var mid=surface_point(v,hint)
 			hint=mid[0]
@@ -634,7 +637,7 @@ func build_rivers():
 			if bed>.1:bed=.1+(bed-.1)*.89
 			var h=maxf(bed+.011,floor_h+.006)
 			if not (gorge or cascade):h=maxf(h,mid[1]+.009)
-			var opacity=1.-smoothstep(.57,.98,f) if outlet!="" or q.water else 1.
+			var opacity=1.-smoothstep(.4,.97,f) if outlet!="" or q.water else 1.
 			if outlet!="":h=lerpf(h,floor_h+.007,smoothstep(.29,.65,f))
 			var hl=h
 			var hr=h
@@ -670,7 +673,7 @@ func build_rivers():
 							st.set_uv2(Vector2.ZERO)
 							st.add_vertex(points[ix])
 			prev=[pl,pr,along,h,opacity,ledges]
-		if outlet in ["Delta","Lake","Wetland"]:
+		if outlet in ["Delta","Wetland"]:
 			for direction in [-1.,1.]:tributary(st,id,t,q,direction,floor_h)
 	if any:mesh_node(land,st.commit(),river_mat).cast_shadow=0
 
@@ -1210,19 +1213,28 @@ func _process(delta):
 		sky_mat.set_shader_parameter("storm",storm)
 		sky_mat.set_shader_parameter("golden",golden)
 		sky_mat.set_shader_parameter("dawn",1. if sin(hour)<0. else 0.)
-		halo.visible=range_now>10.5 and (horizon or w.opts.get("clouds",0.)>0.)
+		# Fade the outer atmosphere in as the camera climbs, so surface sky hands over to the limb smoothly.
+		halo.visible=range_now>6.5 and (horizon or w.opts.get("clouds",0.)>0.)
+		halo.material_override.set_shader_parameter("fade",smoothstep(6.5,12.,range_now))
 		sun.directional_shadow_max_distance=clampf(range_now*2.45,6.,34.)
 		sun.position=Vector3(8.6 if sin(hour)>=-.5 else -8.6,4.6+warmth*1.5,lerpf(7.2+warmth,2.95,golden))
 		sun.light_energy=(.91+.075*warmth-.76*night+.12*night*lunar)*(1.-.42*storm)
-		sun.light_color=Color("ffe3ba").lerp(Color("ffaf72"),golden).lerp(Color("86a8ee"),night)
+		# Hour-by-hour light: clean warm white at midday, deep amber at sunset, rose-gold at dawn,
+		# blue moonlight at midnight. Ambient sky light follows with lilac and violet twilights.
+		var morning=1. if sin(hour)<0. else 0.
+		var low_sun=Color("ff9650").lerp(Color("ffb49a"),morning)
+		sun.light_color=Color("fff0da").lerp(low_sun,golden).lerp(Color("86a8ee"),night)
+		sun.light_energy*=1.-.12*golden*(1.-night)
+		world_env.environment.glow_intensity=(.31 if quality>=2 else 0.)+.22*golden*(1.-night)
 		world_env.environment.ambient_light_energy=.58-night*(.31-.1*lunar)+flash*.9*storm
 		sky_mat.set_shader_parameter("flash",flash*storm)
 		# Moonlit grade: night keeps its shapes readable but loses daytime color.
-		world_env.environment.ambient_light_color=Color("bdcee9").lerp(Color("6f88c8"),night)
+		world_env.environment.ambient_light_color=Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"),morning),golden*.8).lerp(Color("6f88c8"),night)
 		world_env.environment.adjustment_saturation=lerpf(.94,.62,night)
 		world_env.environment.adjustment_brightness=lerpf(1.,.92,night)
-		var haze=(1.-smoothstep(4.2,10.5,range_now))*(1.-.55*night)
-		world_env.environment.fog_density=(.034+.03*storm)*haze if horizon else 0.
+		# Light aerial perspective only: never more than a soft veil on the far horizon.
+		var haze=(1.-smoothstep(3.,8.,range_now))*(1.-.6*night)
+		world_env.environment.fog_density=(.009+.008*storm)*haze if horizon else 0.
 		world_env.environment.fog_light_color=Color("b4c4d6").lerp(Color("e9bf94"),golden*.75).lerp(Color("1d2740"),night).lerp(Color("8e98a4"),storm*.6)
 		for m in [cover_mat,terrain_mat,water_mat,aurora_mat,river_mat,sky_mat]:
 			if m.shader:m.set_shader_parameter("night",night)

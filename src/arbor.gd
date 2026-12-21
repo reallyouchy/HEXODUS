@@ -60,6 +60,15 @@ static func broadleaf(seed_value,p):
 	var mid=Vector3(0,cy*.55,0)+lean*.5
 	tube(st,Vector3(0,-.08,0),mid,thick*1.35,thick,bark,6)
 	tube(st,mid,top,thick,thick*.55,bark.lightened(.06),5)
+	if p.get("roots",false):
+		# Mangrove stilts: arching prop roots from the lower trunk into the water.
+		for i in 7:
+			var ang=TAU*i/7.+rng.randf_range(-.3,.3)
+			var foot=Vector3(cos(ang),0,sin(ang))*rng.randf_range(.2,.3)-Vector3(0,.1,0)
+			var knee=Vector3(cos(ang),0,sin(ang))*.13+Vector3(0,.22,0)
+			var start=Vector3(0,rng.randf_range(.28,.4),0)
+			tube(st,start,knee,thick*.42,thick*.36,bark,3)
+			tube(st,knee,foot,thick*.36,thick*.3,bark.darkened(.1),3)
 	var geo=ico()
 	var verts=geo[0]
 	var faces=geo[2] if p.get("coarse",false) else geo[1]
@@ -108,18 +117,60 @@ static func broadleaf(seed_value,p):
 	var mesh=st.commit()
 	return mesh
 
+## Palm: a curving, ringed trunk and a crown of arching, drooping fronds.
+static func palm(seed_value):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=seed_value
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bark=Color("8a7356")
+	var prev=Vector3(0,-.08,0)
+	var top=Vector3.ZERO
+	for k in 6:
+		var f=(k+1)/6.
+		var pt=Vector3(.14*f*f,1.18*f,.03*f)
+		tube(st,prev,pt,.045-.018*f+.01,.04-.018*f,bark.lightened(.08*(k%2)),5)
+		prev=pt
+		top=pt
+	for i in 9:
+		var ang=TAU*i/9.+rng.randf_range(-.2,.2)
+		var dir=Vector3(cos(ang),0,sin(ang))
+		var side=dir.cross(Vector3.UP)
+		var length=rng.randf_range(.48,.62)
+		var lift=rng.randf_range(.12,.3)
+		var last=[]
+		for j in 7:
+			var f=j/6.
+			var c=top+dir*length*f+Vector3.UP*(lift*sin(f*PI*.8)-.34*f*f)
+			var wdt=.075*sin(PI*minf(1.,f*1.15+.05))
+			var droop=Vector3.DOWN*wdt*.5
+			var l=c+side*wdt+droop
+			var r=c-side*wdt+droop
+			var tint=Color("3c5a26").lerp(Color("97a14e"),f*.7+rng.randf()*.15)
+			if last:
+				for pr in [[last[0],l,c],[last[0],c,last[2]],[last[2],c,r],[last[2],r,last[1]]]:
+					var n=(Vector3.UP*.8+dir*.4).normalized()
+					for q in pr:
+						st.set_normal(n)
+						st.set_color(tint.srgb_to_linear())
+						st.add_vertex(q)
+			last=[l,r,c]
+	return st.commit()
+
 static func add_species(meshes):
 	var defs={
 		"Aspen":[11,{"h":1.39,"cy":.95,"r":Vector3(.24,.34,.22),"clusters":6,"dark":Color("3f5a2a"),"light":Color("a9b65a"),"bark":Color("c9c3b0"),"thick":.028}],
 		"Birchwood":[23,{"h":1.29,"cy":.86,"r":Vector3(.26,.33,.25),"clusters":7,"dark":Color("4c6630"),"light":Color("b6c06a"),"bark":Color("e4e0d6"),"thick":.026,"lean":.07}],
 		"Rowan":[37,{"h":1.19,"cy":.74,"r":Vector3(.42,.34,.34),"clusters":7,"dark":Color("2f4a24"),"light":Color("8a9a4a"),"bark":Color("6a5848"),"thick":.04}],
 		"Alder":[41,{"h":1.25,"cy":.8,"r":Vector3(.34,.4,.32),"clusters":6,"dark":Color("26401f"),"light":Color("6f8640"),"bark":Color("4e4238"),"thick":.038}],
-		"Canopy":[53,{"h":1.6,"cy":1.18,"r":Vector3(.56,.3,.56),"clusters":9,"dark":Color("173a1c"),"light":Color("5f8a3a"),"bark":Color("6e6450"),"thick":.055,"lean":.02}],
+		"Canopy":[53,{"h":1.3,"cy":.9,"r":Vector3(.42,.28,.42),"clusters":9,"dark":Color("173a1c"),"light":Color("5f8a3a"),"bark":Color("6e6450"),"thick":.055,"lean":.02}],
 		"Willow":[67,{"h":1.19,"cy":.82,"r":Vector3(.44,.34,.42),"clusters":8,"dark":Color("3a5226"),"light":Color("9aa55a"),"bark":Color("5a4a3a"),"thick":.05,"droop":true}],
 		"Thorn":[71,{"h":1.0,"cy":.78,"r":Vector3(.66,.16,.56),"clusters":8,"dark":Color("4a5428"),"light":Color("9d9a52"),"bark":Color("4f3f30"),"thick":.03,"flat":true,"lean":.08}],
 		"SavannaGiant":[83,{"h":1.16,"cy":.86,"r":Vector3(.42,.17,.4),"clusters":6,"dark":Color("45552b"),"light":Color("8f944c"),"bark":Color("8a7766"),"thick":.12,"flat":true}],
 	}
+	defs["Mangrove"]=[97,{"h":1.22,"cy":.82,"r":Vector3(.36,.24,.36),"clusters":6,"dark":Color("23402a"),"light":Color("6a8a48"),"bark":Color("5c4a3a"),"thick":.032,"roots":true}]
 	for k in defs:meshes[k]=broadleaf(defs[k][0],defs[k][1])
+	meshes.Palm=palm(19)
 	# Distant proxies: a single soft crown and trunk instead of a flat card.
 	meshes.Woodlot=broadleaf(5,{"h":1.08,"cy":.66,"r":Vector3(.3,.38,.26),"clusters":1,"coarse":true,"dark":Color("23391e"),"light":Color("5e7a3c"),"bark":Color("4a3e34"),"thick":.035})
 	meshes.Drylot=broadleaf(6,{"h":1.08,"cy":.7,"r":Vector3(.3,.2,.28),"clusters":1,"coarse":true,"dark":Color("50552c"),"light":Color("9a9450"),"bark":Color("5a4634"),"thick":.035,"flat":true})

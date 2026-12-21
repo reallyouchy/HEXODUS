@@ -1,13 +1,15 @@
 extends RefCounted
 ## Near-field silhouettes. Each species shares one mesh across all instances.
-static func face(st,a,b,c,tint):
+static func face(st,a,b,c,tint,soft=false):
 	var normal=(b-a).cross(c-a).normalized()
 	if normal.y<0.:normal=-normal
-	st.set_normal(normal)
 	st.set_color(tint.srgb_to_linear())
-	st.add_vertex(a)
-	st.add_vertex(b)
-	st.add_vertex(c)
+	for p in [a,b,c]:
+		# Soft boughs: blend each corner's facet normal with the cone's outward direction.
+		var n=normal
+		if soft:n=(normal*.35+(Vector3(p.x,0.,p.z).normalized()*.8+Vector3.UP*.55)).normalized()
+		st.set_normal(n)
+		st.add_vertex(p)
 
 static func conifer(seed_value,height,radius,dark,light):
 	var rng=RandomNumberGenerator.new()
@@ -31,9 +33,9 @@ static func conifer(seed_value,height,radius,dark,light):
 			var shoulder=stem.lerp(tip,.69)-Vector3.UP*r*.19
 			var ridge=stem+Vector3.UP*(.063+.34*r)
 			var tint=dark.lerp(light,clampf(.62*f+rng.randf_range(-.18,.42),0.,1.))
-			face(st,ridge,shoulder+side,tip,tint)
-			face(st,ridge,tip,shoulder-side,tint.darkened(.13))
-			face(st,shoulder-side,tip,shoulder+side,tint.darkened(.37))
+			face(st,ridge,shoulder+side,tip,tint,true)
+			face(st,ridge,tip,shoulder-side,tint.darkened(.13),true)
+			face(st,shoulder-side,tip,shoulder+side,tint.darkened(.37),true)
 	return st.commit()
 
 static func flowers(seed_value,tint):

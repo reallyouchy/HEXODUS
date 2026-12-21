@@ -56,6 +56,8 @@ void fragment(){
 	vec3 nm=normalize(mn);
 	if(dot(nm,dir)<0.)nm=-nm;
 	float alt=length(place)-10.;
+	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
+	if(alt>.025)alt=.025+(alt-.025)/.66;
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(face,dir)<0.)face=-face;
 	nm=normalize(mix(nm,face,.16*smoothstep(.18,.54,alt)));
@@ -180,7 +182,7 @@ void fragment(){
 	col*=1.-.24*cloud_cover*smoothstep(.33,.69,shade);
 	// Thin atmospheric perspective toward the limb of the globe.
 	float air=pow(1.-clamp(dot(-normalize(VERTEX),up_v),0.,1.),3.);
-	col=mix(col,vec3(.50,.63,.77),.19*air*(1.-night));
+	col=mix(col,vec3(.50,.63,.77),.1*air*(1.-night));
 	vec4 st=cell_data(state,cells.x);
 	vec4 lens=cell_data(lens_tex,cells.x);
 	col=mix(col,lens.rgb,lens.a*.62);

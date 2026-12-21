@@ -1242,10 +1242,14 @@ func sample(v,c,visual=false):
 			var fold=absf(sin(phase*3.+d*2.8)+.38*sin(phase*7.-d*5.))
 			if t.kind=="Volcano":
 				# The crater floor sits inside a serrated rim, with long basalt ribs below.
-				var radius=d*(1.+.066*sin(phase*5.)+.035*sin(phase*9.))
-				var flank=pow(maxf(0.,1.-maxf(0.,radius-.132)/.45),1.37)
-				var bowl=.158*(1.-smoothstep(.062,.131,radius))
-				cone+=scale*(flank*(.47+.033*fold)-bowl)
+				# Each vent has its own build: tall steep stratocones, broad low shields, wide calderas.
+				var hv=fmod(float(id)*.7548776,1.)
+				var hv2=fmod(float(id)*.5698403+.3,1.)
+				var radius=d*(1.+.066*sin(phase*5.)+.035*sin(phase*9.)+.05*sin(phase*2.+hv*6.))
+				var crater=.132*(.8+.6*hv2)
+				var flank=pow(maxf(0.,1.-maxf(0.,radius-crater)/(.38+.16*hv)),1.05+.8*hv2)
+				var bowl=(.1+.09*hv2)*(1.-smoothstep(crater*.47,crater,radius))
+				cone+=scale*(flank*((.28+.3*hv)+.033*fold)-bowl)
 				vent=maxf(vent,1.-smoothstep(.11,.38,d))
 			else:
 				summit+=scale*massif(v,t,id,d,fold,along,east)
@@ -1317,20 +1321,32 @@ func sample(v,c,visual=false):
 		var d=v.distance_to(center)/spacing
 		var width=Geology.channel_width(t,tiles[t.river],f)
 		var terminal=t.get("outlet","")
-		if terminal!="" and f>.26 and d<.55:
+		# Rivers enter lakes smoothly, with no delta fan.
+		if terminal!="" and terminal!="Lake" and f>.26 and d<.55:
 			var mask=smoothstep(.26,.58,f)*(1.-smoothstep(.79,1.,f))
 			var x=(v-center).dot(ab.cross(a).normalized())/spacing
 			var spread=Geology.fan(f)
 			if terminal=="Estuary":
-				h=lerpf(h,minf(h,-.066),mask*(1.-smoothstep(width+.6*spread,width+spread,d)))
+				h=lerpf(h,minf(h,-.05),mask*(1.-smoothstep(width+.4*spread,width+1.2*spread,d)))
 			else:
-				var fork=minf(absf(x-spread),absf(x+spread))
-				var sand=1.-smoothstep(spread*.89,spread+.09,d)
-				var channel=1.-smoothstep(.024,.061,fork)
-				var bar=.021+.024*detail.get_noise_3dv(v*5.)-.049*channel
+				var fork=minf(absf(x-spread*.8),absf(x+spread*.8))
+				var sand=1.-smoothstep(spread*.55,spread+.14,d)
+				var channel=1.-smoothstep(.02,.07,fork+.015*detail.get_noise_3dv(v*9.))
+				var bar=.014+.016*detail.get_noise_3dv(v*5.)-.034*channel
 				if terminal=="Lake":bar+=tiles[t.river].level
-				h=lerpf(h,bar,mask*sand)
-				wet=maxf(wet,mask*channel*sand)
+				# Fans build only on low coastal ground, so they never flatten hills or a neighbor's fan.
+				var low=1.-smoothstep(.03,.12,h-bar)
+				h=lerpf(h,minf(h,bar) if h>bar else lerpf(h,bar,.5),mask*sand*low*.85)
+				wet=maxf(wet,mask*channel*sand*low)
+		if terminal=="Estuary" and visual:
+			# Submarine canyon: the estuary keeps cutting seaward across the continental shelf.
+			var fe=(v-a).dot(ab)/ab.length_squared()
+			if fe>.75 and fe<1.9:
+				var axis_pt=a+ab*fe
+				var de=v.distance_to(axis_pt)/spacing
+				var cw=.07+.05*(fe-.75)
+				var cut=(1.-smoothstep(cw,cw*2.4,de))*smoothstep(.75,1.05,fe)*(1.-smoothstep(1.55,1.9,fe))
+				h-=cut*(.03+.075*smoothstep(.9,1.6,fe))*(1.-smoothstep(.02,.08,h))
 		if d>maxf(.19,width*3.):continue
 		var q=tiles[t.river]
 		var bed=river_height(t,q,f)
@@ -1341,7 +1357,8 @@ func sample(v,c,visual=false):
 		if canyon:h=lerpf(bed,maxf(h,ledge),k2)
 		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
 		wet=max(wet,1.-smoothstep(width*.6,width,d))
-	if visual and h>.1:h=.1+(h-.1)*.89
+	# Gentler vertical exaggeration so the globe reads as a planet, not a pincushion.
+	if visual and h>.025:h=.025+(h-.025)*.66
 	return [h,col/wsum,wet,heat/wsum,facies]
 
 ## A single mountain tile: several summits strung along a ridge axis that follows a
@@ -1350,7 +1367,8 @@ var _lone={}
 func massif(v,t,id,d,fold,along,east):
 	var north=east.cross(t.p)
 	var flutes=(.12*fold-.058)*smoothstep(.01,.18,d)*(1.-smoothstep(.29,.6,d))
-	var height=.31+.09*sin(float(id)*1.74)
+	var hid=fmod(float(id)*.6180339,1.)
+	var height=.17+.2*hid+.06*sin(float(id)*1.74)
 	var nat=t.get("natural_id",-1)
 	if nat==3:return pow(maxf(0.,1.-d/.58),1.52)*.48+flutes
 	if nat==4:return (1.-smoothstep(.13,.56,d))*height+flutes
@@ -1360,7 +1378,7 @@ func massif(v,t,id,d,fold,along,east):
 			if tiles[a].kind in ["Mountains","Volcano"]:n+=1
 		_lone[id]=n
 	var company=_lone[id]
-	if company==0:height*=1.22
+	if company==0:height*=1.15+.2*fmod(hid*3.1,1.)
 	var a0=ridges.get_noise_3dv(t.p*.7)*TAU+float(id%5)*.21
 	var ax=east*cos(a0)+north*sin(a0)
 	var side=ax.cross(t.p)
@@ -1373,7 +1391,8 @@ func massif(v,t,id,d,fold,along,east):
 		var cx=(s-1)*(.21 if company>0 else .13)+(hs-.5)*.08
 		var cy=(fmod(hs*7.31,1.)-.5)*.14
 		var dd=Vector2(x-cx,(y-cy)*1.35).length()
-		var peak=pow(maxf(0.,1.-dd/(.47 if s==1 else .36)),1.45+hs*.5)*(1. if s==1 else .62+.3*hs)
+		var sharp=.9+1.4*fmod(hid*7.7+s*.31,1.)
+		var peak=pow(maxf(0.,1.-dd/(.47 if s==1 else .36)),sharp)*(1. if s==1 else .45+.45*hs)
 		total+=peak*.18
 		best=maxf(best,peak)
 	# Shoulders run out along the ridge axis toward the neighbors.

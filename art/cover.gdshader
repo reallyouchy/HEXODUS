@@ -77,14 +77,15 @@ void fragment(){
 			storm=max(storm,dens);
 		}
 	}
-	soft=max(soft,min(1.,storm*1.15));
+	// Fronts read as broken, darker cloud bands over the land below, never a white-out.
+	soft=max(soft,min(.82,storm*(.5+.45*smoothstep(.3,.8,f))));
 	if(soft<.02)discard;
 	float light=pow(abs(dot(normalize(NORMAL),VIEW)),1.4);
 	vec3 cloud=mix(vec3(.80,.84,.90),vec3(.98,.99,1.),smoothstep(.12,.88,f));
 	float texture_detail=.52*f+.32*puff(p*3.7)+.16*puff(p*9.4);
 	cloud=mix(vec3(.45,.55,.69),vec3(1.,.935,.83),smoothstep(.15,.85,texture_detail));
 	if(wall>.5)cloud*=.92+.08*edge;
-	vec3 deck=mix(vec3(.93,.95,.98),vec3(.38,.41,.48),clamp(dark/max(storm,.01),0.,1.)*smoothstep(.35,.9,storm));
+	vec3 deck=mix(vec3(.82,.85,.9),vec3(.32,.35,.42),clamp(dark/max(storm,.01),0.,1.)*smoothstep(.25,.8,storm));
 	cloud=mix(cloud,deck,smoothstep(.05,.5,storm));
 	float winter=-sin(season)*sign(p.y)*smoothstep(.12,.72,abs(normalize(p).y));
 	cloud=mix(cloud,vec3(.69,.78,.91),.24*max(0.,winter));
