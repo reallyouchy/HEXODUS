@@ -1,0 +1,95 @@
+extends SceneTree
+## Run in a throwaway data directory. This walks the menus and exercises the actual campaign controller.
+func _initialize():
+	call_deferred("run")
+
+func run():
+	var app=load("res://Main.tscn").instantiate()
+	root.add_child(app)
+	await process_frame
+	app.show_title()
+	app.open("Setup")
+	app.world_seed=78
+	app.launch()
+	app.arrive()
+	var sim=app.sim
+	for k in app.SYSTEMS+["Legends","Field Guide","Menu","Chronicle"]:
+		app.open(k)
+		await process_frame
+		app.close()
+	app.harvest(false)
+	assert(sim.p.stock.Wood==1)
+	for i in 3:app.next_turn()
+	assert(sim.has("Fire"))
+	app.found()
+	assert(app.settle and app.settle.pop==1)
+	# Work the starting wood for production and the upcoming barter route.
+	app.toggle_tile(app.settle.at)
+	app.open("Production")
+	app.set_job("Hunter-gatherer")
+	app.next_turn()
+	app.next_turn()
+	assert(sim.troops(0).size()==2)
+	app.open("Territory")
+	app.toggle_tile(app.chosen)
+	app.close()
+	assert(sim.p.stock.Gold==0)
+	sim.p.tech.append("Coinage")
+	sim.p.stock.Gold=16
+	app.audience_for(1)
+	app.negotiate("Offer gift")
+	app.negotiate("Open route")
+	assert(1 in sim.p.routes)
+	app.negotiate("Alliance")
+	assert(1 in sim.p.allies)
+	app.negotiate("Declare war")
+	assert(1 in sim.p.war and 1 not in sim.p.routes)
+	app.close()
+	for i in 22:
+		var ctx=sim.lore.context(sim,sim.p)
+		for k in sim.lore.order:
+			if sim.lore.status(sim,sim.p,k,ctx)[0]:
+				sim.learn_now(k)
+				break
+		app.next_turn()
+		await process_frame
+	if not sim.has("Agriculture"):
+		for k in ["Hunting & Gathering","Stone Tools","Fire","Language","Shelter","Music","Ritual","Domestication","Cave Art","Pottery","Animism"]:
+			if not sim.has(k):sim.p.tech.append(k)
+		sim.p.wait["Agriculture"]=99
+		sim.p.target="Agriculture"
+		for k in ["Stone","Wood","Clay"]:sim.p.stock[k]+=20
+		app.next_turn()
+		await process_frame
+	assert(sim.has("Agriculture"))
+	assert(sim.troops(0)[0].kind=="Builder")
+	app.focus_city(sim.towns(0)[0])
+	app.open("Production")
+	app.close()
+	app.set_gov("Council")
+	app.set_policy("Apprentices")
+	assert(sim.policy("Tithes")!="")
+	app.open("Culture")
+	app.adopt(0)
+	app.open("Legends")
+	for id in [0,1,2,3,4,5]:
+		app.audience_for(id)
+		await process_frame
+	app.close()
+	app.save()
+	app.load_campaign()
+	app.arrive()
+	assert(app.sim.turn==sim.turn and app.sim.p.policies==sim.p.policies)
+	app.show_title()
+	app.controllers=["Human","Human","Human","AI"]
+	app.launch()
+	app.arrive()
+	for i in 6:
+		app.next_turn()
+		assert(app.modal=="Pass" and app.sim.active==(i+1)%3)
+		app.close()
+	assert(app.sim.turn==3)
+	app.queue_free()
+	for i in 6:await process_frame
+	print("PASS • first fire, all councils, production, diplomacy, policies, reload, three-player hotseat")
+	quit()

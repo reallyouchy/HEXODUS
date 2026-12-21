@@ -1,0 +1,31 @@
+# Landscape edition verification
+
+The starting point was the uploaded HEXODUS-source-12a7a5b.zip. These checks used Godot 4.7.2 with the Compatibility renderer on Linux. Blender 4.3.2 was used for the new artwork. See [the landscape guide](LANDSCAPES.md) for controls and test commands.
+
+## Checks completed
+
+| Area | Result |
+| --- | --- |
+| Simulation | Planet generation, system interactions, a campaign to World heritage, council screens, three-player hotseat, saving and reloading passed the packaged tests. |
+| Maps | The Earth checks passed for 2,562 and 10,242 cells. |
+| Fieldwork | Automated tests covered climate profiles, repeatable vegetation, photo controls, local ambience, storms, tile picking, changing detail, the Moon and hunter pivots. |
+| Multiplayer | A local WebSocket host and client exchanged chat and advanced to turn two. The test uses elapsed time so a heavy render cannot exhaust the wait by frame count. |
+| Blender | The new Fieldwork.blend reopened with 51 editable objects. The exported kit loaded in the game. |
+| Audio | All 40 original Ogg files matched the uploaded archive byte for byte. The additional sounds are ambient environments and short action cues. |
+| Images | The gallery includes 34 captures from seed 78 and five alternative camps on seed 1847. Seven scenes have captures from the original build. Weather and settlement progress were staged for inspection. |
+| Linux | The exported executable started and rendered on Linux with software OpenGL. |
+| Browser | The web export ran from a local HTTP server in Chromium with WebGL 2. The title, game setup, first turn and photo mode were captured. |
+| Windows | The x86-64 executable exported and the ZIP passed an integrity test. A Windows runtime test is still needed. |
+
+## Rendering cost
+
+For the same fully explored camp on seed 78 at 1024 × 576 with camera distance 2.25, Godot reported the following counts from the landscape capture script. The revised view uses the desktop High setting.
+
+| Renderer | Primitives reported | Draw calls |
+| --- | ---: | ---: |
+| Uploaded game | 1,872,240 | 50 |
+| Landscape edition | 350,665 | 157 |
+
+The revised view submits about 81% fewer primitives. Region boundaries, material variety and additional visual effects increase draw calls. These are scene-specific counters. They cannot establish frame rate or a performance gain on a particular computer.
+
+The test machine used Mesa llvmpipe and browser software rendering. Interactive rendering was slow, particularly during browser startup and terrain generation. Check responsiveness and memory use on the intended GPU, browser and map size before release. The Low and Medium settings reduce geometry and lighting cost. A hosted itch.io session, mobile play, public-network multiplayer, Windows runtime and a full campaign on every exported platform remain unverified.

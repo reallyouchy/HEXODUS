@@ -1,0 +1,91 @@
+# HEXODUS  •  Field guide
+
+Choose **New Civilization** and select a civilization on the left. The right panel shows the leader, bonus, preferred start, unit and structure. The highlighted row is your choice. Selecting another seat’s civilization swaps the two choices. Use **Players** to assign the four seats or choose a leader for a different seat.
+
+Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
+
+## Your first settlement
+
+1. For a repeatable opening, choose Egypt and set the map seed to 78. Your hunter stands on wood. Choose **Gather** before moving. An action uses the rest of the unit’s movement.
+2. End three standard turns to discover Hunting & Gathering, Stone Tools and Fire. Research advances automatically. Press **K** to change direction.
+3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
+4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city will wait for it. After Coinage, Economy lets you buy supplies. Work the wood tile or establish a barter route for a steady supply.
+5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 5 HP per point of tile food. Food you bring home goes to the first settlement at turn end.
+6. Study Language, open Culture and adopt a tradition. Agriculture changes camps to villages and existing hunters to builders. Train settlers to expand, or improve a rural tile with a builder.
+
+## River valleys and frontiers
+
+Every civilization begins with one hunter-gatherer and two stone. Scouts can be trained or bought. Hunters away from supply lose 5 HP each turn. A hunter normally moves two tiles and sees two tiles. Hills add one sight. Forest, jungle and taiga remove one. Peaks block vision. A hilltop overlooks ordinary woods and lower hills.
+
+Each step costs one movement point. Add one for a hill, one for jungle or wetland, one for crossing a river link and one when boarding or landing. Roads cancel hill and vegetation costs. A fresh unit may enter a tile costing more than its allowance, then owes the difference on subsequent turns.
+
+Zoom in to see ribbon grass, kelp, coral colonies and shoreline mangroves. The continental shelf ends at the dark blue drop into the deep ocean. At river mouths, look for branching deltas or sediment plumes in estuaries. Some inland streams spread into wetland pools.
+
+A broad, dark channel on plains is navigable. Research **Sailing** to embark a land unit or launch a ship. Ships follow connected channel tiles to a lake or the sea. A city on the channel gives its own units shore access. Narrow streams use the regular crossing cost. Hover over a tile to see its channel type.
+
+A floodplain adds food and flood risk to a lowland river. Swamps favor warm, wet ground. Look for marshes near shorelines and bogs in cooler lowlands. Mangroves grow in sheltered coastal water. Volcanoes have dormant, active and erupting phases. Smoke and lava signal activity. Both polar circles share the Polar Auroras discovery.
+
+Select a unit to see health, supply, movement, sight and commands at bottom center. The **Coinage** discovery opens the treasury and enables purchases. Before then, use barter and local materials. The **Buy** tab spends three gold per industry. Units also require the listed material. Buying a queued building removes its order and keeps stored industry. Click the price on an adjacent map tile to purchase it. Rotate or zoom if labels overlap. The **Next** marker shows the next automatic expansion and its estimated turn count.
+
+Rivers support faster growth. Nearby settlements exchange ideas, especially along active trade lanes and through religion and migration. Military pressure speeds weapon development. Food security, work, happiness, safety, housing, culture, religion and disasters influence migration. The **Population** tab reports net movement in the most recent round. Households carry their culture and beliefs to their destination.
+
+The Trade and Borders lenses show animated paths. A yellow arrow also appears when a new international lane becomes active. A red lane is being raided. The minimap options include **Wonder names**. Each landmark grants its listed bonuses once per settlement that controls one or more of its tiles.
+
+Press a mouse button, key, controller button or tap to skip the current cinematic.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Left drag, scroll wheel | Rotate the planet, zoom |
+| Click a unit or city | Inspect and issue orders |
+| Click a marked neighbor | Walk to an empty tile |
+| Right-click | Move, join a friendly stack or attack a hostile target |
+| H, Tab | Go home, select the next unit |
+| K, L | Open knowledge, cycle lenses |
+| Space or Enter | End turn |
+| Esc | Close the current panel or open the game menu |
+| F5, F9 | Save and load on desktop |
+
+Select a unit and hover over a reachable tile to preview its route, including a single step. Numbered circles mark arrival turns.
+
+Click the rectangular map to turn the globe. The map uses longitude horizontally and the sine of latitude vertically. This preserves relative area. The Borders lens shows gold trade paths and green supply lines. The Resources lens labels known deposits. Hover a council icon for its name.
+
+## Decisions that matter
+
+- **Knowledge** starts with Hunting & Gathering. A solid line leads from the discovery that reveals a new branch. Hover or select a node to see its additional requirements as dashed lines. Teal icons represent Science and amber icons represent Culture. A check marks a known discovery. A filled diamond means you meet the requirements and can afford the cost.
+- **Research** uses materials and practice. Before Coinage, five turns of practice after prerequisites are met allow substitutes for missing materials. After Coinage, choose **Learn now** to spend gold on missing materials or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
+- **Explore the tree** by dragging and scrolling or pinching. **Fit tree** shows the revealed branches. Enter a revealed discovery in the search field and press Enter to center it.
+- **Cities** work one tile per resident, first using the tiles you pin and then their selected focus. Each resident eats two food per round. Borders grow a tile at a time as population and buildings increase. Settlement tiers require both technology and population.
+- **Culture and religion** spread through nearby settlements and trade. Traditions require at least half the population to follow your culture. Choose a tradition for each age, including missed ones. The laurels near the season open Great People. A prophet founds a faith or adds a belief. Build a sacred site and gather five followers there for the Votive sun relic. House a work through the territory panel.
+- **Diplomacy** lets you meet major leaders. Locate smaller powers on the map first. Gifts improve relations. An alliance needs 20 relations. Hotseat partners see treaty requests when they take control. Declaring war terminates trade and alliances.
+- **Government** opens with the Government discovery. An early change within six turns costs 20 gold. Swap one policy each turn. A full government replaces its oldest policy.
+- **Military** units recover near home. A paid supply link extends the range to twelve tiles. Three XP gives a promotion. After Mechanization, merge adjacent troops of the same kind. Aircraft strike from their base or defend against incoming attacks. Missiles are single use. A nuclear strike also damages nearby friendly forces.
+
+## How to win
+
+- **Galactic exodus** — stockpile capital industry and launch the satellite, lunar port, star ark and Exodus in order. End the turn after the last launch.
+- **World heritage** — attract 750 visitors after Aviation. Exhibits, culture and wonders bring visitors.
+- **League of nations** — hold five alliances after turn ten.
+- **Dominion** — hold at least four settlements with no rival settlements left.
+- **Legacy** — after 180 rounds, the highest combined score for knowledge, culture, visitors, victories and settlements wins.
+
+## Saving
+
+End Turn autosaves to one campaign slot. A new campaign replaces it at the first turn end or manual save. Use the game menu in a browser where function keys may reload the page. Browser storage depends on your privacy and site settings. Keep the desktop build for offline play.
+
+Windows users can extract the ZIP and run HEXODUS.exe. Linux users can extract it and run ./HEXODUS.x86_64. If the executable bit was lost, run chmod +x HEXODUS.x86_64 first. The web build requires HTTP and WebGL 2.
+
+### Movement and city production
+
+Right-click again to move the selected unit while it has movement left. Explored land keeps its relief and scenery beyond sight, with the same muted colors applied to terrain and features.
+
+Choose an item or its + button to append an order. Units can repeat. Each structure can be ordered once per city. Use × to cancel an order while keeping stored industry.
+
+Base industry equals population × city means. Each resident starts at 3 industry. Production buildings increase this rate, and a powered Factory adds another 2 per resident. Special bonuses apply separately. Tiles supply food and materials. Use Materials focus to prioritize resources.
+
+## Sky and seasons
+
+The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each day advances the moon by one phase. Eight phases take one season, or 32 turns. Four seasons make a 128-turn year. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
+
+Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. Sown plots mature at the next season boundary. The photo controls override lighting only.

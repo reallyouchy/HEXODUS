@@ -1,0 +1,1348 @@
+extends RefCounted
+## Dual of a recursively refined icosahedron. Shared face centers form the cell corners.
+## Worlds grow from tectonic plates: boundaries raise ranges, arcs and rifts, wind carries
+## rain off warm seas, currents cool or warm coasts and rivers follow a filled drainage graph.
+## The cells stay the simulation grid; `sample` turns them into one continuous landscape.
+const ANIMALS=["Cattle","Furs","Meat"]
+const PLANTS=["Rice","Wheat","Corn"]
+const WETLANDS=["Swamp","Marsh","Bog","Mangroves","Wetland"]
+const PALETTE={"Estuary":"54988b","Mangroves":"367b69","Swamp":"4c7045","Marsh":"8f994a","Bog":"847041","Deep ocean":"14477c","Shallow ocean":"218cb0","Lake":"40bfce","Sea ice":"cfebee","Kelp forest":"147f87","Seagrass":"1aaa9b","Coral reef":"32c6c4","Abyss":"102e5c","Ice":"e2f2ff","Tundra":"8a8466","Taiga":"31553a","Forest":"3d6430","Grassland":"86893c","Desert":"c9a46a","Savannah":"aa8c47","Jungle":"295d31","Steppe":"998b55","Wetland":"4d6c42","Mare":"5b5d63","Regolith":"9a9a9e","Highland":"c7c6c4","Red dust":"b4573a","Rust plains":"c97a4e","Basalt":"4a4040","Ash":"6f6a66","Sulfur plains":"d9c25a","Frost":"dfeaf2","Ice sheet":"f1f7fb"}
+## Biomes for worlds other than the home planet, from low ground to high.
+const ALIEN={"moon":["Mare","Regolith","Highland"],"rust":["Red dust","Rust plains","Basalt"],"ember":["Sulfur plains","Basalt","Ash"],"ice":["Frost","Ice sheet","Ice sheet"]}
+const LAND_SHARE=.36
+var tiles=[]
+var starts=[]
+var plates=[]
+var world_seed=0
+var midpoints={}
+var rand=RandomNumberGenerator.new()
+var spacing=.07
+var detail
+var ridges
+
+func vertex(v):
+	tiles.append(dict_for(v.normalized()))
+	return tiles.size()-1
+
+func dict_for(v):
+	return {"p":v,"adj":[],"corners":[],"kind":"","bio":"","res":"","river":-1,"improvement":"","height":0.0,"water":false,"wet":0.0,"heat":0.0,"owner":-1,"cooldown":0,"plate":-1,"base":0.0,"rug":0.0,"flow":0.0,"soil":0.0,"form":"","volcanic":false,"level":0.0,"e":0.0,"season":0.0}
+
+func mid(a,b):
+	var key=Vector2i(min(a,b),max(a,b))
+	if not midpoints.has(key):
+		midpoints[key]=vertex(tiles[a].p+tiles[b].p)
+	return midpoints[key]
+
+func face(a,b,c,depth):
+	if depth:
+		var u=mid(a,b)
+		var v=mid(b,c)
+		var w=mid(c,a)
+		face(a,u,w,depth-1)
+		face(u,b,v,depth-1)
+		face(w,v,c,depth-1)
+		face(u,v,w,depth-1)
+	else:
+		var ctr=(tiles[a].p+tiles[b].p+tiles[c].p).normalized()
+		for j in [a,b,c]:
+			tiles[j].corners.append(ctr)
+			for k in [a,b,c]:
+				if j!=k and not tiles[j].adj.has(k): tiles[j].adj.append(k)
+
+func patch(id,radius):
+	var out=[id]
+	var begin=0
+	for k in radius:
+		var end=out.size()
+		for j in range(begin,end):
+			for n in tiles[out[j]].adj:
+				if n not in out: out.append(n)
+		begin=end
+	return out
+
+func rings(id,radius):
+	var dist={id:0}
+	var front=[id]
+	for k in radius:
+		var nxt=[]
+		for j in front:
+			for n in tiles[j].adj:
+				if not dist.has(n):
+					dist[n]=k+1
+					nxt.append(n)
+		front=nxt
+	return dist
+
+func near(a,b):
+	return tiles[a].p.distance_to(tiles[b].p)/spacing
+
+func nearest(v):
+	var best=-1.0
+	var id=0
+	for i in tiles.size():
+		var d=tiles[i].p.dot(v)
+		if d>best:
+			id=i
+			best=d
+	return id
+
+## Walk from a hint cell toward the cell containing v. Much faster than `nearest` for nearby points.
+func locate(v,hint):
+	var id=hint
+	while true:
+		var best=tiles[id].p.dot(v)
+		var nxt=id
+		for a in tiles[id].adj:
+			var d=tiles[a].p.dot(v)
+			if d>best:
+				best=d
+				nxt=a
+		if nxt==id:return id
+		id=nxt
+	return id
+
+func noise(freq,s,octaves=4):
+	var f=FastNoiseLite.new()
+	f.seed=world_seed+s
+	f.frequency=freq
+	f.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	f.fractal_octaves=octaves
+	return f
+
+func heap_push(h,key,id):
+	h.append(Vector2(key,id))
+	var i=h.size()-1
+	while i>0:
+		var up=(i-1)/2
+		if h[up].x<=h[i].x:break
+		var tmp=h[up]
+		h[up]=h[i]
+		h[i]=tmp
+		i=up
+
+func heap_pop(h):
+	var top=h[0]
+	var last=h.pop_back()
+	if h.size():
+		h[0]=last
+		var i=0
+		while true:
+			var l=i*2+1
+			var r=l+1
+			var m=i
+			if l<h.size() and h[l].x<h[m].x:m=l
+			if r<h.size() and h[r].x<h[m].x:m=r
+			if m==i:break
+			var tmp=h[m]
+			h[m]=h[i]
+			h[i]=tmp
+			i=m
+	return top
+
+## Map options: land (share of the surface above sea), heat and wet (climate shifts), plates (count).
+# Indices follow Rules.CIVS. The same descriptions appear in civilization selection.
+const START_BIASES=[
+	["River valleys near desert",{"river":4.0,"Desert":1.3}],
+	["Open plains below hills",{"Hills":1.2,"Grassland":.7,"Steppe":.6}],
+	["Gold deposits and desert trade routes",{"gold":3.5,"Desert":1.0,"Savannah":.6}],
+	["Steppe and grazing herds",{"Steppe":1.8,"game":1.3}],
+	["Mountain valleys and hills",{"Mountains":2.1,"Hills":1.0}],
+	["Fertile rivers and farmland",{"river":3.0,"soil":2.0,"grain":.8}],
+	["Warm coasts and islands",{"coast":4.5,"warm":2.0,"sea":.8}],
+	["Cold coasts and forest",{"coast":4.0,"cool":2.5,"Taiga":1.1,"Forest":.55}],
+	["Fertile plains and upland pastures",{"soil":2.1,"Grassland":.75,"Hills":.7,"game":.65}],
+	["Coastal hills and mountains",{"coast":4.0,"Hills":1.1,"Mountains":1.3}],
+	["Lakes and wetlands",{"Lake":3.0,"Wetland":2.1,"warm":.7}],
+	["Metal and stone deposits",{"ore":2.0,"river":1.0}],
+	["Rainforest and river lowlands",{"Jungle":2.6,"river":1.2,"warm":1.0}]
+]
+
+func start_features(i):
+	var t=tiles[i]
+	var f={"Wetland":float(t.bio in WETLANDS),"river":float(t.river>=0),"soil":t.soil,"warm":t.heat,"cool":1.-t.heat,"sea":0,"coast":0}
+	f[t.bio]=1.
+	for a in t.adj:
+		var n=tiles[a]
+		if n.river==i:f.river=1.
+		if n.water and n.kind!="Lake":
+			f.sea+=1
+			f.coast=1
+		f[n.bio]=f.get(n.bio,0.)+.7
+		if n.kind!=n.bio:f[n.kind]=f.get(n.kind,0.)+.7
+		if n.kind=="Lake":f.Lake=1.
+		if n.bio in WETLANDS:f.Wetland=1.
+		if n.res in ["Stone","Copper","Iron","Gold"]:f.ore=f.get("ore",0)+1
+		if n.res=="Gold":f.gold=1.
+		if n.res in ["Cattle","Meat"]:f.game=f.get("game",0)+1
+		if n.res in ["Wheat","Corn","Rice"]:f.grain=1.
+	return f
+
+func start_score(features,civ):
+	var weights=START_BIASES[civ][1]
+	var result=0.
+	for key in weights:result+=weights[key]*features.get(key,0.)
+	return result
+
+var opts={}
+func generate(s,settings={}):
+	polar_cells.clear()
+	opts=settings
+	tiles.clear()
+	starts.clear()
+	midpoints.clear()
+	plates.clear()
+	world_seed=s
+	rand.seed=s
+	var g=(sqrt(5)+1)/2
+	for v in [Vector3(-1,g,0),Vector3(1,g,0),Vector3(-1,-g,0),Vector3(1,-g,0),Vector3(0,-1,g),Vector3(0,1,g),Vector3(0,-1,-g),Vector3(0,1,-g),Vector3(g,0,-1),Vector3(g,0,1),Vector3(-g,0,-1),Vector3(-g,0,1)]: vertex(v)
+	for tri in [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]:
+		face(tri[0],tri[1],tri[2],opts.get("depth",4))
+	var n=tiles.size()
+	var total=0.
+	for t in tiles:
+		var u=t.p.cross(Vector3.FORWARD if abs(t.p.y)>.99 else Vector3.UP).normalized()
+		var v=t.p.cross(u)
+		t.corners.sort_custom(func(a,b):return atan2(a.dot(v),a.dot(u))<atan2(b.dot(v),b.dot(u)))
+		total+=t.p.distance_to(tiles[t.adj[0]].p)
+	spacing=total/n
+	detail=noise(9.,610,3)
+	ridges=noise(5.2,352,4)
+	var crust=noise(1.6,0)
+	var rain_noise=noise(2.9,81)
+	# Plates grow outward from random seeds along noisy fronts.
+	var count=opts.get("plates",10)+rand.randi()%5
+	var front=[]
+	for k in count:
+		var id=rand.randi()%n
+		while tiles[id].plate>=0:id=rand.randi()%n
+		var pole=Vector3(rand.randf_range(-1,1),rand.randf_range(-1,1),rand.randf_range(-1,1)).normalized()
+		plates.append({"continental":k<ceil(count*.45),"pole":pole,"spin":rand.randf_range(.35,1.)})
+		tiles[id].plate=k
+		front.append(id)
+	while front.size():
+		var j=rand.randi()%front.size()
+		var id=front[j]
+		var open=tiles[id].adj.filter(func(a):return tiles[a].plate<0)
+		if open.is_empty():
+			front[j]=front.back()
+			front.pop_back()
+			continue
+		var a=open[rand.randi()%open.size()]
+		tiles[a].plate=tiles[id].plate
+		front.append(a)
+	var e=PackedFloat32Array()
+	e.resize(n)
+	var volcanic=[]
+	volcanic.resize(n)
+	volcanic.fill(false)
+	var boundary=[]
+	boundary.resize(n)
+	boundary.fill(99)
+	for i in n:
+		var t=tiles[i]
+		var pl=plates[t.plate]
+		e[i]=(.15 if pl.continental else -.3)+crust.get_noise_3dv(t.p)*.16
+	# Boundary physics: closing speed between neighboring plates decides the landform.
+	for i in n:
+		var t=tiles[i]
+		var pa=plates[t.plate]
+		var cross=t.adj.filter(func(x):return tiles[x].plate!=t.plate)
+		if cross.is_empty():continue
+		boundary[i]=0
+		var reach=rings(i,4)
+		var share=max(1.,cross.size()*.75)
+		for a in cross:
+			var q=tiles[a]
+			var pb=plates[q.plate]
+			var dir=(q.p-t.p).normalized()
+			var rel=(pa.pole.cross(t.p)*pa.spin-pb.pole.cross(q.p)*pb.spin).dot(dir)
+			var st=clamp(abs(rel)/1.1,.15,1.)
+			for id in reach:
+				var d=float(reach[id])
+				if tiles[id].plate!=t.plate:continue
+				var add=0.
+				if rel>0:
+					if pa.continental and pb.continental:add=.42*st*exp(-d*d/5.)
+					elif pa.continental:
+						add=.34*st*exp(-d*d/2.6)
+						if d<=1 and st>.3:volcanic[id]=true
+					elif pb.continental:add=-.3*st*exp(-d*d/.6)
+					elif t.plate>q.plate:
+						add=.36*st*exp(-d*d/1.1)
+						if d<=1:volcanic[id]=true
+					else:add=-.26*st*exp(-d*d/.7)
+				else:
+					if pa.continental and pb.continental:add=-.16*st*exp(-d*d/.9)
+					elif not pa.continental and not pb.continental:add=.13*st*exp(-d*d/1.4)
+				e[id]+=add/share
+	# Distance from the nearest boundary marks quiet continental shields.
+	var dist_front=[]
+	for i in n:if boundary[i]==0:dist_front.append(i)
+	var depth=0
+	while dist_front.size():
+		depth+=1
+		var nxt=[]
+		for i in dist_front:
+			for a in tiles[i].adj:
+				if boundary[a]>depth:
+					boundary[a]=depth
+					nxt.append(a)
+		dist_front=nxt
+	# Hotspots punch volcanic islands and highlands through plate interiors.
+	for k in 2+rand.randi()%3:
+		var id=rand.randi()%n
+		for j in patch(id,1):
+			e[j]+=.32 if j==id else .12
+		volcanic[id]=true
+	# Folded belts at three wavelengths break up the broad plate uplift.
+	var warp=noise(2.6,901,3)
+	var fold_noise=noise(4.4,902,3)
+	var spur=noise(8.1,903,2)
+	var belts=PackedFloat32Array()
+	belts.resize(n)
+	for i in n:
+		var p=tiles[i].p
+		var offset=Vector3(warp.get_noise_3dv(p),warp.get_noise_3dv(p+Vector3.UP),warp.get_noise_3dv(p+Vector3.BACK))*.115
+		var fold=absf(fold_noise.get_noise_3dv(p+offset))
+		var rib=absf(spur.get_noise_3dv(p-offset))
+		belts[i]=(.68*exp(-fold*fold*38.)+.32*exp(-rib*rib*65.))-.45
+		e[i]+=detail.get_noise_3dv(p)*.085+belts[i]*.148
+	# Thermal erosion relaxes slopes that are too steep to stand.
+	for step in 3:
+		var moved=e.duplicate()
+		for i in n:
+			for a in tiles[i].adj:
+				var diff=e[i]-e[a]
+				if diff>.16:
+					moved[i]-=(diff-.16)*.12
+					moved[a]+=(diff-.16)*.12
+		e=moved
+	# Sea level is set by the land share, except on the real Earth.
+	var terra_map=opts.get("type","")=="terra"
+	if terra_map:
+		terra(e,volcanic,boundary)
+	else:
+		for i in n:
+			e[i]=e[i]*.78+.125*tanh(e[i]*2.)+.08*belts[i]
+		var sorted=e.duplicate()
+		sorted.sort()
+		var sea=sorted[int(n*(1.-opts.get("land",LAND_SHARE)))]
+		for i in n:e[i]-=sea
+		# Chains on submerged ridges, separated by shallow saddles.
+		if opts.get("type","earth")=="earth":
+			var chains=0
+			for i in n:
+				if chains>=maxi(2,n/850):break
+				if e[i]>-.075 or e[i]<-.31 or absf(tiles[i].p.y)>.83:continue
+				if not tiles[i].adj.all(func(j):return e[j]<-.035):continue
+				if belts[i]<.18 or absi(hash([i,s]))%7!=0:continue
+				var axis=tiles[i].p.cross(Vector3(.31,.82,.22)).normalized()
+				var at=i
+				for step in 5:
+					e[at]=(.092 if step==0 else .033+.024*sin(at)) if step%2==0 else -.044
+					var next=-1
+					var best=.47
+					for j in tiles[at].adj:
+						var d=axis.dot((tiles[j].p-tiles[at].p).normalized())
+						if d>best and e[j]<-.054:
+							best=d
+							next=j
+					if next<0:break
+					at=next
+				chains+=1
+	# Temperature: latitude, altitude lapse and coastal currents.
+	for i in n:
+		var t=tiles[i]
+		var alat=abs(asin(clamp(t.p.y,-1.,1.)))/(PI*.5)
+		t.heat=1.05-1.12*pow(alat,1.35)-max(0.,e[i])*.62+opts.get("heat",0.)
+		if not terra_map:t.heat+=.087*warp.get_noise_3dv(t.p*1.45)
+		t.water=e[i]<0
+		if terra_map and lakes.has(i) and t.water:
+			t.kind="Lake"
+			var shore_e=t.adj.filter(func(a):return e[a]>0).map(func(a):return e[a])
+			t.level=max(.01,(shore_e.reduce(func(x,y):return x+y,0.)/shore_e.size()-.01) if shore_e else .01)
+	for i in n:
+		var t=tiles[i]
+		if t.water:continue
+		var alat=abs(asin(clamp(t.p.y,-1.,1.)))/(PI*.5)
+		var east=Vector3.UP.cross(t.p).normalized()
+		var west_sea=0
+		var east_sea=0
+		for j in patch(i,2):
+			if not tiles[j].water:continue
+			var side=(tiles[j].p-t.p).dot(east)
+			if side<-.02:west_sea+=1
+			elif side>.02:east_sea+=1
+		if west_sea>east_sea+1:
+			if alat>.14 and alat<.42:t.heat-=.06
+			elif alat>.5 and alat<.78:t.heat+=.08
+		elif east_sea>west_sea+1 and alat<.45:t.heat+=.03
+		t.season=clamp(alat*1.3*(1.-min(1.,(west_sea+east_sea)/10.)),0.,1.)
+	# Moisture rides the prevailing wind bands and rains out on rising ground.
+	var moist=PackedFloat32Array()
+	moist.resize(n)
+	var rainfall=PackedFloat32Array()
+	rainfall.resize(n)
+	var winds=[]
+	for i in n:
+		var t=tiles[i]
+		var alat=abs(asin(clamp(t.p.y,-1.,1.)))/(PI*.5)
+		var east=Vector3.UP.cross(t.p).normalized()
+		var toward_equator=-t.p.cross(east).normalized()*sign(t.p.y)
+		var wind=(-east+toward_equator*.35) if alat<.34 else (east if alat<.67 else -east)
+		winds.append(wind.normalized())
+		moist[i]=clamp(t.heat,.08,1.) if t.water else 0.
+	for step in 9:
+		var nxt=moist.duplicate()
+		for i in n:
+			var t=tiles[i]
+			if t.water:continue
+			var inc=0.
+			var wsum=0.
+			var upwind_e=0.
+			for a in t.adj:
+				var wgt=max(0.,winds[a].dot((t.p-tiles[a].p).normalized()))
+				inc+=moist[a]*wgt
+				upwind_e+=max(0.,e[a])*wgt
+				wsum+=wgt
+			if wsum>0:
+				inc/=wsum
+				upwind_e/=wsum
+			var lift=max(0.,e[i]-upwind_e)
+			var fall=inc*clamp(.16+lift*3.2,0.,.85)
+			nxt[i]=inc-fall
+			rainfall[i]=fall
+		moist=nxt
+	for i in n:
+		var t=tiles[i]
+		var alat=abs(asin(clamp(t.p.y,-1.,1.)))/(PI*.5)
+		var band=.42*exp(-pow(alat/.13,2.))-.26*exp(-pow((alat-.3)/.1,2.))+.14*exp(-pow((alat-.58)/.12,2.))
+		t.wet=1. if t.water else clamp(.2+opts.get("wet",0.)+rainfall[i]*2.2+moist[i]*.35+band+rain_noise.get_noise_3dv(t.p)*.245+.082*spur.get_noise_3dv(t.p),0.,1.)
+		if terra_map and not t.water and KOPPEN.has(t.get("kg",0)):
+			t.wet=clamp(KOPPEN[t.kg][0]+(t.green-.5)*.18,0.,1.)
+	# Drainage: priority-flood from the sea fills basins and gives every land cell a route down.
+	var filled=PackedFloat32Array()
+	filled.resize(n)
+	var down=PackedInt32Array()
+	down.resize(n)
+	down.fill(-1)
+	var done=[]
+	done.resize(n)
+	done.fill(false)
+	var heap=[]
+	var order=[]
+	for i in n:
+		if tiles[i].water:
+			filled[i]=e[i]
+			done[i]=true
+			if tiles[i].adj.any(func(a):return not tiles[a].water):heap_push(heap,e[i],i)
+	while heap.size():
+		var c=int(heap_pop(heap).y)
+		for a in tiles[c].adj:
+			if done[a]:continue
+			done[a]=true
+			filled[a]=max(e[a],filled[c]+.001)
+			down[a]=c
+			order.append(a)
+			heap_push(heap,filled[a],a)
+	# Deep pits become lakes.
+	for i in order:
+		var t=tiles[i]
+		if not terra_map and filled[i]-e[i]>.03 and t.adj.all(func(a):return not tiles[a].water or tiles[a].kind=="Lake"):
+			t.water=true
+			t.kind="Lake"
+			t.level=filled[i]
+	var flow=PackedFloat32Array()
+	flow.resize(n)
+	for i in n:flow[i]=0. if tiles[i].water else .25+tiles[i].wet
+	for k in range(order.size()-1,-1,-1):
+		var i=order[k]
+		if tiles[i].water and tiles[i].kind!="Lake":continue
+		if down[i]>=0:flow[down[i]]+=flow[i]
+	var land_flow=[]
+	for i in n:if not tiles[i].water:land_flow.append(flow[i])
+	land_flow.sort()
+	var river_min=max(1.75,land_flow[int(land_flow.size()*.74)] if land_flow.size() else 1.75)
+	for i in n:
+		var t=tiles[i]
+		t.flow=flow[i]
+		if not t.water and flow[i]>=river_min and down[i]>=0 and not terra_map:
+			t.river=down[i]
+			e[i]-=min(.05,.012*log(flow[i]))
+	# On the real Earth the great rivers follow their own courses, source to mouth.
+	if terra_map:
+		for path in EARTH_RIVERS:
+			var chain=trace(path)
+			for k in chain.size()-1:
+				var a=chain[k]
+				var b=chain[k+1]
+				if tiles[a].water:continue
+				if tiles[a].river<0:tiles[a].river=b
+				tiles[a].flow=max(tiles[a].flow,3.+k*1.6)
+				if tiles[b].water and tiles[b].kind!="Lake":break
+	# Landforms and biomes.
+	var land_e=[]
+	var relief_rank=e.duplicate()
+	for i in n:
+		if tiles[i].water:continue
+		if not terra_map:
+			var local=0.
+			for a in tiles[i].adj:local+=e[a]
+			local/=tiles[i].adj.size()
+			relief_rank[i]=minf(.255,e[i]*.54)+.54*(e[i]-local)+.27*belts[i]+.038*int(boundary[i]<2)
+		land_e.append(relief_rank[i])
+	land_e.sort()
+	var peak=land_e[int(land_e.size()*.9)] if land_e.size() else .3
+	var hill=land_e[int(land_e.size()*.7)] if land_e.size() else .17
+	if terra_map:
+		peak=.25
+		hill=.1
+	var spots=[]
+	for i in n:
+		var t=tiles[i]
+		t.e=e[i]
+		t.volcanic=volcanic[i]
+		t.fault=boundary[i]
+		var coast=t.adj.any(func(a):return tiles[a].water and tiles[a].kind!="Lake")
+		var h=t.heat
+		var r=rand.randf()
+		var relief=0.
+		for a in t.adj:relief=max(relief,abs(e[a]-e[i]))
+		if t.water:
+			var near_land=t.adj.any(func(a):return not tiles[a].water)
+			if t.kind=="Lake":
+				t.bio="Lake"
+				t.level=t.level*.5+.025
+				t.base=t.level-.05
+			else:
+				t.kind="Shallow ocean" if near_land or e[i]>-.09 else "Deep ocean"
+				t.bio=t.kind
+				t.base=e[i]*.62-(.05 if t.kind=="Shallow ocean" else .1)
+				if t.kind=="Shallow ocean":t.base=clampf(t.base,-.095,-.043)
+				else:t.base=minf(t.base,-.25)
+			t.rug=.012
+			if h<.08:t.bio="Sea ice"
+			elif t.kind=="Deep ocean" and e[i]<-.44:t.bio="Abyss"
+			elif t.kind=="Shallow ocean" and r<.45:t.bio="Coral reef" if h>.79 else ("Kelp forest" if h<.52 else "Seagrass")
+			t.res="Fish" if r>(.8 if t.kind=="Shallow ocean" else .9) else ""
+			if t.kind=="Shallow ocean" and t.res=="" and rand.randf()<.04:t.res="Oil"
+			t.height=t.level if t.kind=="Lake" else 0.0
+			continue
+		t.kind="Plains"
+		if relief_rank[i]>=peak:t.kind="Volcano" if volcanic[i] and r>.6 else "Mountains"
+		elif relief_rank[i]>=hill:t.kind="Volcano" if volcanic[i] and r>.9 else "Hills"
+		if t.kind in ["Volcano","Mountains"]:
+			if t.river>=0 and (t.flow>=river_min*1.35 or terra_map):t.kind="Hills"
+			else:t.river=-1
+		t.form=""
+		if coast:t.form="Coast"
+		if t.kind=="Hills" and relief<.07:t.form="Plateau"
+		if t.river>=0:
+			var around=0.
+			for a in t.adj:around+=e[a]
+			around/=t.adj.size()
+			if tiles[t.river].water and tiles[t.river].kind!="Lake":t.form="Delta"
+			elif around-e[i]>.05:t.form="Valley"
+			elif t.kind=="Plains" and e[i]<hill*.6:t.form="Floodplain"
+		if plates[t.plate].continental==false and boundary[i]>1:t.form=t.form if t.form else "Island"
+		var w=t.wet
+		if h<.09:t.bio="Ice"
+		elif h<.24:t.bio="Tundra"
+		elif h<.42:t.bio="Taiga" if w>.3 else "Steppe"
+		elif w<.2:t.bio="Desert"
+		elif h>.72:t.bio="Jungle" if w>.56 else "Savannah"
+		elif w<.33:t.bio="Steppe" if h<.58 else "Grassland"
+		else:t.bio="Forest" if w>.5 else "Grassland"
+		if terra_map and KOPPEN.has(t.get("kg",0)):
+			var kb=KOPPEN[t.kg][1]
+			if kb=="Forest/Grassland":kb="Forest" if t.green>=.66 else "Grassland"
+			elif kb=="Savannah" and t.green>=.86:kb="Jungle"
+			elif kb=="Taiga" and t.green<.35:kb="Tundra" if h<.3 else "Steppe"
+			t.bio=kb
+			if home_cells.has(i) and t.bio=="Tundra" and abs(t.p.y)<.5:t.bio="Grassland"
+			if t.bio=="Ice" and t.kind=="Mountains" and relief<.08:
+				t.kind="Hills"
+				t.form="Plateau"
+		if t.kind=="Plains" and e[i]<.165 and h>.1:
+			var lake=t.adj.any(func(a):return tiles[a].kind=="Lake")
+			var damp=(lake or t.river>=0 or coast or w>.62)
+			if damp and h<.46 and w>.29 and r<.51:t.bio="Bog"
+			elif damp and h>.47 and w>.56 and r<.23:t.bio="Swamp"
+			elif (lake or t.river>=0 or coast) and w>.32 and r>.82:t.bio="Marsh"
+		t.soil=clamp(.25+(.3 if t.river>=0 else 0.)+(.2 if t.form in ["Floodplain","Delta","Valley"] else 0.)+(.15 if volcanic[i] or patch(i,1).any(func(a):return volcanic[a]) else 0.)+(.15 if t.bio in ["Grassland","Steppe","Forest"] else 0.)-(.25 if t.bio in ["Desert","Ice","Tundra"] else 0.),0.,1.)
+		var land_h=minf(.03+e[i]*.4+maxf(0.,e[i]-.18)*.6,.5)
+		if n>3000:land_h=.03+(land_h-.03)*.72
+		t.base=land_h
+		t.rug={"Mountains":.2,"Volcano":.08,"Hills":.09,"Plains":.022}[t.kind]
+		if t.form=="Plateau":t.rug=.025
+		t.res=""
+		var options=["Meat","Cattle","Wheat","Corn","Stone"]
+		match t.bio:
+			"Ice","Tundra":options=["Furs","Furs","Stone","Oil"]
+			"Taiga":options=["Wood","Wood","Furs","Meat","Coal"]
+			"Forest":options=["Wood","Wood","Furs","Meat","Coal"]
+			"Jungle":options=["Wood","Rice","Meat","Corn"]
+			"Desert":options=["Stone","Oil","Copper","Gold"]
+			"Steppe":options=["Cattle","Meat","Wheat","Oil"]
+			"Swamp","Marsh","Bog":options=["Rice","Coal","Clay","Meat"]
+		if t.kind!="Plains":
+			if boundary[i]<=3:options=["Copper","Tin","Stone","Iron","Gold","Copper"]
+			else:options=["Iron","Stone","Uranium","Iron","Coal"]
+			if volcanic[i]:options=["Stone","Gold","Copper"]
+		elif boundary[i]>5 and plates[t.plate].continental:options+=["Iron","Uranium"]
+		if t.river>=0 and h>.44:options=["Wheat","Rice","Cattle","Wood","Clay"]
+		if rand.randf()<.48 and t.kind not in ["Mountains","Volcano"]:t.res=options[rand.randi()%options.size()]
+		if t.kind=="Plains" and h>.4 and t.bio not in WETLANDS and t.adj.filter(func(a):return not tiles[a].water).size()>=4:spots.append(i)
+	for i in n:
+		var t=tiles[i]
+		if t.kind=="Shallow ocean" and t.heat>.68 and t.bio!="Sea ice":
+			var sheltered=0
+			var estuary=false
+			for a in t.adj:
+				var bank=tiles[a]
+				if bank.kind=="Plains" and bank.wet>.32:sheltered+=1
+				if bank.river==i:estuary=true
+			if (estuary or sheltered>=2) and rand.randf()<(.63 if estuary else .25):
+				t.bio="Mangroves"
+				t.base=maxf(-.048,t.base)
+		if t.kind=="Lake":
+			t.water=true
+			for a in t.adj:
+				if not tiles[a].water:tiles[a].base=max(tiles[a].base,t.level+.075)
+	var civs=opts.get("start_civs",[])
+	var sites={}
+	if civs and not opts.has("homes"):
+		for i in spots:sites[i]=start_features(i)
+	for k in 8:
+		var best=-INF
+		var id=-1
+		if opts.has("homes") and k<opts.homes.size():
+			id=home_tile(opts.homes[k])
+			if id in starts:
+				var ring=rings(id,3)
+				var bd=99
+				var alt=-1
+				for j in ring:
+					if not tiles[j].water and tiles[j].kind not in ["Mountains","Volcano"] and j not in starts and ring[j]<bd and ring[j]>=1:
+						bd=ring[j]
+						alt=j
+				id=alt
+			if id>=0 and id not in starts:
+				starts.append(id)
+				spots.erase(id)
+				tiles[id].res="Wood"
+				continue
+			id=-1
+		for i in spots:
+			var t=tiles[i]
+			var score=rand.randf()+(1.28 if t.river>=0 else 0)+(.74 if t.bio in ["Grassland","Savannah","Forest"] else 0)+(.97 if t.adj.any(func(a):return tiles[a].water) else 0)+t.soil*.5
+			if k<4 and k<civs.size() and sites.has(i):
+				score+=start_score(sites[i],civs[k])
+			for x in starts:
+				if near(i,x)<(7 if k<4 else 4.5):score-=30
+			if score>best:
+				best=score
+				id=i
+		if id<0:
+			for i in n:
+				if not tiles[i].water and tiles[i].kind=="Plains" and i not in starts:
+					id=i
+					break
+		starts.append(id)
+		spots.erase(id)
+		tiles[id].res="Wood"
+		var m=0
+		for a in tiles[id].adj:
+			if tiles[a].water or a in starts or tiles[a].kind in ["Volcano","Mountains"]:continue
+			if tiles[a].res in ["Gold","Iron","Copper"]:continue
+			if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=["Stone","Meat","Wheat"][m]
+			m+=1
+	if opts.get("type","earth") not in ["earth","terra"]:alien(opts.type)
+	else:
+		place_naturals(terra_map)
+		shape_rivers()
+	for i in n:
+		var t=tiles[i]
+		if t.kind in ["Mountains","Volcano"]:t.res=""
+		if not t.water:t.height=max(.01,sample(t.p,i)[0])
+
+## Navigation follows an unbroken reach to a lake or sea. A floodplain
+## is a bank modifier, independent of vegetation, salinity and river size.
+func shape_rivers():
+	var incoming={}
+	var mouths=[]
+	for i in tiles.size():
+		var t=tiles[i]
+		t.outlet=""
+		if t.bio in ["Marsh","Bog","Swamp"] and t.kind=="Plains" and not t.has("natural_id"):
+			# Closed, saturated basins absorb small tributaries.
+			if t.river>=0 and t.flow<7. and not tiles[t.river].water and t.adj.any(func(j):return tiles[j].river==i):t.river=-1
+			if t.river<0:
+				t.base=.013
+				# Divert a small upland brook into a nearby low-lying reed bed.
+				if not t.adj.any(func(j):return tiles[j].river==i):
+					for j in t.adj:
+						var stream=tiles[j]
+						if stream.river<0 or stream.flow>=4.8 or stream.base<.036 or stream.has("natural_id"):continue
+						if tiles[stream.river].water or stream.kind not in ["Hills","Plains"]:continue
+						if tiles[stream.river].bio in WETLANDS:continue
+						stream.river=i
+						break
+		if not t.water and t.adj.all(func(j):return tiles[j].water):
+			t.islet=true
+			t.base=maxf(.079,t.base)
+	for i in tiles.size():
+		var t=tiles[i]
+		t.navigable=false
+		t.floodplain=false
+		t.canyon=false
+		t.falls=false
+		if t.kind in ["Mountains","Volcano"] or (t.river>=0 and tiles[t.river].kind in ["Mountains","Volcano"]):t.river=-1
+		if t.river<0:
+			if t.form in ["Floodplain","Delta","Valley"]:t.form=""
+			continue
+		var q=tiles[t.river]
+		if not incoming.has(t.river):incoming[t.river]=[]
+		incoming[t.river].append(i)
+		t.floodplain=t.kind=="Plains" and (t.form in ["Delta","Floodplain"] or (t.flow>=4. and t.e<.14))
+		if t.floodplain:t.soil=maxf(t.soil,.84)
+		if t.kind=="Hills":
+			if t.form in ["Delta","Floodplain"]:t.form="Valley"
+			t.canyon=t.bio in ["Steppe","Desert"] or t.get("natural_id",-1)==7
+			t.falls=not t.canyon and (t.bio in ["Taiga","Forest","Jungle","Swamp"] or t.get("natural_id",-1)==1)
+			if t.falls:t.base=maxf(t.base,maxf(.0,q.base)+.087)
+			if t.canyon:t.base=maxf(.158,t.base)
+		if q.water:
+			if q.kind=="Lake":t.outlet="Lake"
+			elif q.bio=="Estuary" or (q.kind=="Shallow ocean" and q.bio!="Sea ice" and q.get("natural_id",-1)<=0 and absi(hash([t.river,world_seed,91]))%3==0):
+				q.bio="Estuary"
+				q.base=-.059
+				t.outlet="Estuary"
+			else:t.outlet="Delta"
+			if t.kind=="Plains":
+				t.form=t.outlet
+				if t.flow>=6. and t.heat>.11:mouths.append(i)
+		elif q.river<0 and q.bio in ["Bog","Swamp","Marsh"]:t.outlet="Wetland"
+	mouths.sort_custom(func(a,b):return tiles[a].flow>tiles[b].flow)
+	var selected=[]
+	for i in mouths:
+		if selected.size()>=clampi(roundi(tiles.size()/740.),2,5):break
+		if selected.any(func(j):return near(i,j)<3.):continue
+		selected.append(i)
+	mouths=selected
+	var idx=0
+	while idx<mouths.size():
+		var i=mouths[idx]
+		idx+=1
+		var t=tiles[i]
+		if t.navigable:continue
+		t.navigable=true
+		for a in incoming.get(i,[]):
+			var u=tiles[a]
+			if u.kind=="Plains" and u.flow>=5.5 and u.heat>.11:mouths.append(a)
+	for t in tiles:
+		if t.river<0:continue
+		t.width=(.134 if t.navigable else .041)+.012*log(maxf(1.,t.flow))
+		if t.get("natural_id",-1)==1:t.width=.152
+		if t.get("falls",false):t.width=maxf(t.width,.078)
+
+	for i in incoming:
+		var q=tiles[i]
+		var join=q.get("width",0.)
+		for j in incoming[i]:join=maxf(join,tiles[j].width)
+		q.join_width=join
+
+func waterway(i):
+	return tiles[i].water or tiles[i].get("navigable",false)
+
+func sailing_link(a,b):
+	var u=tiles[a]
+	var v=tiles[b]
+	return (u.water and v.water) or (waterway(a) and waterway(b) and (u.river==b or v.river==a))
+
+func channel_floor(t):
+	if t.water:return t.level if t.kind=="Lake" else .0
+	return maxf(.009,t.base-(.115 if t.get("canyon",false) else .026))
+
+func river_height(t,q,f):
+	var a=channel_floor(t)
+	var b=channel_floor(q)
+	if t.get("falls",false) and a>b:
+		f=.22*f+.78*smoothstep(.43,.54,f)
+	return lerpf(a,b,f)
+
+## Fixed per-vent cycles and disaster overrides are reproducible after a reload.
+func vent_state(i,turn):
+	var t=tiles[i]
+	if t.kind!="Volcano":return 0
+	if t.get("erupted",-100)==turn:return 2
+	if turn-t.get("erupted",-100)<4:return 1
+	var phase=posmod(turn+absi(hash([world_seed,i,"vent"])),35+i%21)
+	return 1 if phase<7 else 0
+
+## Footprint, real name, Earth coordinates, city food, industry and culture.
+const NATURALS=[
+	[1,"Polar Auroras",69.6,18.9,0,0,5],
+	[2,"Victoria Falls",-17.9,25.85,2,1,3],
+	[4,"Great Barrier Reef",-18.3,147.7,3,0,2],
+	[1,"Mount Everest",27.99,86.93,0,3,3],
+	[1,"Mount Kilimanjaro",-3.07,37.35,1,2,3],
+	[2,"Salar de Uyuni",-20.13,-67.49,0,2,3],
+	[3,"Redwood National Park",41.2,-124.0,2,2,2],
+	[3,"Grand Canyon",36.1,-112.1,0,2,4]]
+var naturals=[]
+
+func natural_fits(k,t):
+	match k:
+		0:return abs(t.p.y)>.84
+		1:return not t.water and t.river>=0
+		2:return t.bio=="Coral reef"
+		3:return t.kind=="Mountains"
+		4:return t.kind in ["Volcano","Mountains"] and abs(t.p.y)<.49
+		5:return t.bio=="Desert" and t.kind=="Plains"
+		6:return t.bio in ["Forest","Taiga"]
+		7:return t.kind=="Hills" and t.bio in ["Desert","Steppe","Savannah"]
+	return false
+
+func footprint(k,center,taken):
+	var area=[center]
+	while area.size()<NATURALS[k][0]:
+		var best=-1
+		var score=-INF
+		for j in area:
+			for n in tiles[j].adj:
+				if n in area or n in taken:continue
+				var t=tiles[n]
+				if k==2 and (not t.water or t.kind=="Lake" or t.bio in ["Sea ice","Mangroves"]):continue
+				if k not in [0,2] and (t.water or t.kind in ["Volcano","Mountains"]):continue
+				var v=4.*int(natural_fits(k,t))+near(center,n)+int(t.bio==tiles[center].bio)
+				if v>score:
+					best=n
+					score=v
+		if best<0:return []
+		area.append(best)
+	return area
+
+func place_naturals(earth):
+	naturals.clear()
+	var taken={}
+	for j in starts:
+		taken[j]=true
+		if not earth:
+			for a in tiles[j].adj:taken[a]=true
+	for k in NATURALS.size():
+		var e=NATURALS[k]
+		var target=from_latlon(e[2],e[3])
+		var best=-INF
+		var area=[]
+		for i in tiles.size():
+			var t=tiles[i]
+			if i in taken:continue
+			if k==2 and (not t.water or t.kind=="Lake" or t.bio in ["Sea ice","Mangroves"]):continue
+			if k not in [0,2] and t.water:continue
+			if k in [3,4] and (t.river>=0 or t.adj.any(func(a):return tiles[a].river==i)):continue
+			if k in [1,5,6,7] and t.kind in ["Mountains","Volcano"]:continue
+			var score=rand.randf()+5.*int(natural_fits(k,t))
+			if k==3:score+=t.base*4.
+			if k==1 and t.river>=0:score+=1.
+			if k==2:score+=t.heat+int(t.kind=="Shallow ocean")
+			if k==0:score=-absf(t.p.y-.917)+.001*score
+			elif earth:score=-target.angle_to(t.p)+.018*int(natural_fits(k,t))+4.*int(k in [1,7] and t.river>=0)
+			elif k in [1,7] and t.river>=0:score+=7.
+			else:
+				for other in naturals:score-=3.*max(0.,1.-t.p.angle_to(tiles[other].p)/.6)
+			if score<=best:continue
+			var group=footprint(k,i,taken)
+			if group:
+				best=score
+				area=group
+		if area.is_empty():continue
+		naturals.append(area[0])
+		for id in area:
+			var tile=tiles[id]
+			tile.natural=e[1]
+			tile.natural_id=k
+			tile.wonder_center=area[0]
+			taken[id]=true
+			if k==2:
+				tile.kind="Shallow ocean"
+				tile.bio="Coral reef"
+				tile.base=-.054
+			if k==5:
+				tile.bio="Desert"
+				tile.rug=.003
+			if k==6:tile.bio="Forest"
+			if k==7:
+				tile.kind="Hills"
+				tile.bio="Desert"
+				tile.base=maxf(.165,tile.base)
+				tile.rug=.081
+			if k==1 and id==area[0] and tile.river>=0:
+				tile.kind="Hills"
+				if tile.bio in WETLANDS or tile.bio in ["Desert","Steppe"]:tile.bio="Savannah"
+				tile.base=maxf(tile.base,tiles[tile.river].base+.145)
+			if k in [3,4]:
+				tile.kind="Mountains"
+				tile.rug=.18
+				tile.base=maxf(.29,tile.base)
+				tile.res=""
+
+	polar_bands()
+
+# One discovery shared by both circles. Never displace a terrestrial landmark.
+var polar_cells=[]
+func polar_bands():
+	polar_cells.clear()
+	var origin=-1
+	for j in naturals:
+		if tiles[j].get("natural_id",-1)==0:origin=j
+	if origin<0:return
+	var limit=sin(deg_to_rad(66.55))
+	for j in tiles.size():
+		var t=tiles[j]
+		if t.get("natural_id",-1)>0:continue
+		var low=false
+		var high=false
+		for pt in t.corners:
+			if absf(pt.y)<limit:low=true
+			else:high=true
+		if (low and high) or j==origin:
+			t.natural_id=0
+			t.natural=NATURALS[0][1]
+			t.wonder_center=origin
+			polar_cells.append(j)
+		elif t.get("natural_id",-1)==0:
+			for field in ["natural","natural_id","wonder_center"]:t.erase(field)
+
+## Real Earth relief from art/earth.png (see tools/earth.py): land share, elevation, geology.
+## Koppen-Geiger zone: [wetness, biome]. "Forest/Grassland" picks by satellite forest cover.
+const KOPPEN={1:[.95,"Jungle"],2:[.86,"Jungle"],3:[.55,"Savannah"],4:[.55,"Savannah"],5:[.27,"Steppe"],6:[.25,"Steppe"],7:[.05,"Desert"],8:[.08,"Desert"],
+9:[.7,"Forest/Grassland"],10:[.72,"Forest/Grassland"],11:[.75,"Forest"],12:[.4,"Grassland"],13:[.48,"Forest/Grassland"],14:[.48,"Forest/Grassland"],
+15:[.62,"Forest/Grassland"],16:[.6,"Forest/Grassland"],17:[.58,"Forest/Grassland"],18:[.58,"Forest/Grassland"],19:[.6,"Forest/Grassland"],
+20:[.55,"Taiga"],21:[.5,"Taiga"],22:[.36,"Steppe"],23:[.4,"Forest/Grassland"],24:[.45,"Taiga"],25:[.42,"Taiga"],26:[.55,"Forest/Grassland"],
+27:[.55,"Forest/Grassland"],28:[.5,"Taiga"],29:[.46,"Taiga"],30:[.2,"Ice"],31:[.34,"Tundra"]}
+## Lakes that must show even where they are smaller than a cell.
+const EARTH_LAKES=[[-1.,33.],[-6.5,29.7],[-12.,34.5],[47.7,-87.5],[44.,-87.],[44.8,-82.4],[42.2,-81.2],[43.7,-77.9],[53.5,108.],[66.,-121.],
+[61.5,-114.],[52.5,-97.8],[61.,31.5],[-15.9,-69.3],[13.2,14.2],[46.5,74.5],[45.,59.5],[11.6,-85.4],[42.,50.5],[39.,51.5],[45.5,49.5],[38.,-112.5],[46.5,17.7],[6.5,-1.5]]
+## Water passages from one sea to the next (later entries win where they cross).
+const EARTH_SEAWAYS=[
+[[36.,-7.5],[35.95,-5.5],[36.2,-3.5]],
+[[39.6,25.6],[40.2,26.4],[40.7,27.8],[41.2,29.],[41.8,29.6]],
+[[28.,33.5],[24.,36.5],[20.,38.6],[16.,41.],[13.4,42.9],[12.6,43.4],[12.,44.6]],
+[[29.4,48.7],[27.,51.],[26.3,54.],[26.4,56.4],[25.,57.8]],
+[[6.5,96.5],[4.6,98.9],[2.9,100.8],[1.6,102.6],[1.15,103.9],[2.2,105.6]],
+[[49.5,-4.8],[50.3,-1.],[51.,1.5],[52.5,3.]],
+[[57.4,11.],[56.,12.6],[55.,13.]],
+[[64.,-170.],[65.8,-168.8],[67.,-168.5]],
+[[22.5,117.5],[24.,118.8],[25.5,119.8]],
+[[33.5,127.5],[34.6,129.],[36.,130.5]],
+[[-9.8,139.5],[-10.,142.2],[-10.2,143.8]],
+[[-39.6,143.5],[-39.6,146.],[-39.4,148.5]],
+[[31.5,-114.6],[28.,-112.],[24.,-109.3]],
+[[45.5,13.],[43.,15.5],[40.5,18.8]],
+[[60.5,-64.5],[62.,-70.],[63.,-77.]]]
+## Land bridges between continents and peninsulas that must stay joined.
+const EARTH_ISTHMUSES=[
+[[30.,31.2],[30.4,32.5],[30.6,34.]],
+[[17.,-94.5],[14.5,-89.],[12.5,-86.],[10.,-84.],[9.,-79.7],[7.8,-77.4],[6.5,-75.5]],
+[[13.,99.3],[10.,98.9],[7.,100.3],[5.5,101.]],
+[[32.5,-116.],[28.,-113.5],[24.,-110.6]],
+[[45.5,9.5],[43.,12.],[41.,15.],[38.6,16.2]],
+[[56.5,9.2],[55.,9.]],
+[[38.5,126.5],[36.5,127.5],[35.,127.]]]
+## Islands that should survive at any map size.
+const EARTH_ISLANDS=[[7.8,80.7],[23.7,121.],[19.2,109.7],[21.8,-79.],[22.4,-83.2],[19.,-71.],[18.1,-77.3],[18.2,-66.5],[37.5,14.2],[40.1,9.],[42.1,9.1],[35.2,24.9],
+[35.,33.2],[64.9,-18.5],[53.2,-8.],[-19.,46.7],[-42.,146.6],[-38.5,176.],[-43.5,170.5],[19.6,-155.5],[21.4,-157.9],[28.3,-16.5],[38.5,-28.],[-17.8,178.],
+[-17.6,-149.4],[-27.1,-109.4],[26.5,128.],[-8.4,115.2],[-9.2,125.],[12.5,54.],[-51.7,-59.5],[-0.6,-90.5],[78.5,17.],[35.9,14.4],[39.6,2.9],[-20.2,57.5],[-13.8,-172.],[-21.2,-175.2],[13.4,144.8]]
+## Great rivers, source to mouth.
+const EARTH_RIVERS=[
+[[-2.,30.],[-1.,33.],[2.,32.5],[4.,31.6],[9.5,31.],[12.,32.5],[15.6,32.5],[18.,33.9],[19.8,33.],[22.,31.5],[24.1,32.9],[27.,31.2],[30.,31.2],[31.5,31.]],
+[[-15.,-71.5],[-10.,-74.],[-4.5,-73.6],[-3.2,-68.],[-3.1,-60.],[-2.5,-55.],[-1.5,-52.],[-.3,-50.]],
+[[-11.,27.],[-6.,26.5],[0.,25.2],[2.1,22.5],[1.,17.5],[-2.,16.2],[-4.3,15.3],[-6.,12.3]],
+[[10.,-10.5],[13.,-7.5],[16.3,-3.],[16.,0.5],[13.5,2.1],[11.,4.],[7.8,6.7],[5.3,6.4]],
+[[47.2,-95.2],[44.9,-93.1],[41.5,-90.6],[38.7,-90.2],[37.,-89.2],[35.1,-90.1],[32.3,-90.9],[30.4,-91.2],[29.,-89.3]],
+[[45.,-111.5],[47.5,-111.2],[47.6,-106.],[46.8,-100.8],[44.4,-100.3],[41.3,-96.],[39.1,-94.6],[38.8,-90.2]],
+[[33.,91.],[32.5,97.5],[27.,100.],[28.8,104.6],[29.6,106.5],[30.8,111.3],[30.6,114.3],[31.2,118.5],[31.4,121.8]],
+[[35.,96.],[36.,103.8],[40.8,107.],[40.5,111.],[37.,110.5],[34.6,110.3],[34.8,114.],[36.7,117.],[37.8,119.]],
+[[33.,94.],[30.,97.5],[24.,99.8],[20.3,100.1],[18.,102.6],[15.,105.8],[11.6,104.9],[10.,106.5]],
+[[30.9,79.],[29.9,78.1],[27.,80.],[25.4,82.],[25.6,85.1],[25.,87.8],[23.,90.],[22.,90.6]],
+[[31.,81.5],[34.,77.6],[35.5,75.],[33.,72.],[30.5,71.],[28.,69.],[25.4,68.4],[24.,67.5]],
+[[29.4,84.],[29.3,90.],[29.3,94.5],[28.,95.3],[26.2,91.7],[25.3,89.7],[23.5,90.]],
+[[39.,40.],[37.4,42.6],[35.,43.5],[33.3,44.4],[31.,47.4],[30.,48.5]],
+[[39.5,38.5],[36.8,38.],[35.,40.4],[33.3,43.],[31.,46.],[31.,47.4]],
+[[48.,8.2],[48.4,10.],[48.2,16.4],[47.5,19.],[45.3,19.],[44.8,20.5],[44.6,22.6],[43.7,24.5],[44.1,27.],[45.2,28.5],[45.2,29.6]],
+[[57.,33.],[57.6,39.9],[56.3,44.],[55.8,49.1],[53.2,50.2],[48.7,44.5],[46.4,48.],[45.8,47.9]],
+[[46.6,8.6],[47.6,9.7],[47.6,7.6],[49.,8.4],[50.,8.3],[51.8,6.1],[51.9,4.]],
+[[50.,87.],[53.3,83.8],[58.,82.],[61.,69.],[66.5,66.5],[67.5,72.5]],
+[[50.5,95.],[53.7,91.4],[56.,92.9],[58.4,92.2],[61.5,90.],[67.5,86.5],[72.,82.5]],
+[[54.,108.],[57.,108.],[60.,114.],[61.2,121.],[62.,129.7],[66.,123.5],[70.,127.],[72.4,126.5]],
+[[53.,121.5],[50.3,127.5],[48.,132.5],[48.5,135.1],[50.6,137.],[53.,140.5]],
+[[61.,-117.5],[62.,-121.],[65.3,-126.8],[68.,-133.8],[69.2,-135.]],
+[[60.7,-135.],[63.,-139.],[66.6,-145.],[65.,-152.],[62.5,-160.],[62.6,-164.5]],
+[[43.5,-79.],[45.5,-73.6],[46.8,-71.2],[48.5,-68.5],[49.5,-65.]],
+[[-21.,-48.],[-23.,-53.7],[-27.,-55.9],[-27.5,-58.8],[-31.6,-60.7],[-33.9,-59.],[-34.5,-58.]],
+[[3.5,-66.],[4.,-67.6],[7.,-66.5],[8.,-63.5],[8.4,-61.5],[8.6,-60.5]],
+[[-11.5,24.],[-15.,22.7],[-17.9,25.9],[-16.,29.],[-15.6,30.4],[-16.5,33.],[-18.,35.4],[-18.8,36.3]],
+[[-36.,148.],[-35.,144.],[-34.2,140.5],[-35.5,139.3]],
+[[50.,-116.],[52.,-118.],[49.,-118.],[46.2,-119.2],[45.7,-121.5],[46.2,-124.]],
+[[40.,-106.],[38.3,-109.5],[36.,-111.8],[36.1,-114.5],[34.,-114.5],[32.7,-114.6],[31.8,-115.]],
+[[37.8,-107.],[35.,-106.6],[32.,-106.5],[29.5,-104.4],[29.,-101.],[26.,-98.],[25.9,-97.2]],
+[[34.,-84.],[32.,-84.8],[30.4,-84.9],[29.7,-85.]]]
+
+var earth_img:Image
+func earth_at(lat,lon):
+	if earth_img==null:
+		var tex=load("res://art/earth.png")
+		earth_img=tex.get_image() if tex else null
+		if earth_img and earth_img.is_compressed():earth_img.decompress()
+	if earth_img==null:return Color(0,.5,0)
+	var x=int(fposmod((lon+180.)/360.*720.,720.))
+	var y=clampi(int((90.-lat)/180.*360.),0,359)
+	return earth_img.get_pixel(x,y)
+
+var climate_img:Image
+func climate_at(lat,lon):
+	if climate_img==null:
+		var tex=load("res://art/earth_climate.png")
+		climate_img=tex.get_image() if tex else null
+		if climate_img and climate_img.is_compressed():climate_img.decompress()
+	if climate_img==null:return Color(0,0,0)
+	return climate_img.get_pixel(int(fposmod((lon+180.)/360.*720.,720.)),clampi(int((90.-lat)/180.*360.),0,359))
+
+## Walk the grid toward the cell nearest v, starting from a nearby cell. Much faster than nearest().
+func nearest_from(v,start):
+	var id=start
+	while true:
+		var best=tiles[id].p.dot(v)
+		var nxt=id
+		for a in tiles[id].adj:
+			var d=tiles[a].p.dot(v)
+			if d>best:
+				best=d
+				nxt=a
+		if nxt==id:return id
+		id=nxt
+
+## Cells under a lat/lon polyline, in order, one sample per third of a cell.
+func trace(points):
+	var out=[]
+	var id=nearest(from_latlon(points[0][0],points[0][1]))
+	for k in points.size()-1:
+		var a=from_latlon(points[k][0],points[k][1])
+		var b=from_latlon(points[k+1][0],points[k+1][1])
+		var steps=maxi(2,int(a.angle_to(b)/(spacing*.3)))
+		for j in steps+1:
+			id=nearest_from(a.slerp(b,float(j)/steps),id)
+			if out.is_empty() or out.back()!=id:out.append(id)
+	return out
+
+func latlon(v):
+	return [rad_to_deg(asin(clamp(v.y,-1.,1.))),rad_to_deg(atan2(v.x,v.z))]
+
+func from_latlon(lat,lon):
+	var a=deg_to_rad(lat)
+	var o=deg_to_rad(lon)
+	return Vector3(cos(a)*sin(o),sin(a),cos(a)*cos(o))
+
+var lakes={}
+var home_cells={}
+func terra(e,volcanic,boundary):
+	lakes.clear()
+	var homes={}
+	home_cells=homes
+	for h in opts.get("homes",[]):homes[nearest(from_latlon(h[0],h[1]))]=true
+	for i in tiles.size():
+		var t=tiles[i]
+		var land=0.
+		var elev=0.
+		var geo=0
+		var lake=0.
+		var green=0.
+		var zones={}
+		var u=t.p.cross(Vector3.UP if abs(t.p.y)<.99 else Vector3.RIGHT).normalized()
+		var w=t.p.cross(u)
+		var pts=[t.p]
+		for k in 6:
+			var a=TAU*k/6.
+			pts.append((t.p+(u*cos(a)+w*sin(a))*spacing*.38).normalized())
+		for q in pts:
+			var ll=latlon(q)
+			var c=earth_at(ll[0],ll[1])
+			land+=c.r
+			elev+=c.g*2.-1.
+			geo|=int(round(c.b*255./30.))
+			var cl=climate_at(ll[0],ll[1])
+			var z=int(round(cl.r*255./7.))
+			if z>=1 and z<=31:zones[z]=zones.get(z,0)+1
+			lake+=cl.g
+			green+=cl.b
+		land/=pts.size()
+		elev/=pts.size()
+		lake/=pts.size()
+		var top=0
+		for z in zones:if top==0 or zones[z]>zones[top]:top=z
+		if top==0 and asin(t.p.y)<-1.:top=30
+		t.kg=top
+		t.green=green/pts.size()
+		if land>=.45 and elev<.02:elev=.03
+		if land<.45 and elev>=0.:elev=-.03
+		if land<.45 and lake>=.3 and lake>=land*.6:
+			lakes[i]=true
+			elev=-.03
+		if homes.has(i) and elev<.03:elev=.06
+		e[i]=elev+detail.get_noise_3dv(t.p)*.015
+		volcanic[i]=geo&1!=0
+		boundary[i]=1 if geo&2 else 6
+	# Hand fixes that the cell grid would otherwise lose: named lakes, sea passages, land bridges, islands.
+	for q in EARTH_LAKES:
+		var id=nearest(from_latlon(q[0],q[1]))
+		if homes.has(id):continue
+		lakes[id]=true
+		e[id]=min(e[id],-.03)
+	var opened={}
+	for path in EARTH_SEAWAYS:
+		for id in trace(path):
+			if homes.has(id):continue
+			e[id]=min(e[id],-.05)
+			lakes.erase(id)
+			opened[id]=true
+	for path in EARTH_ISTHMUSES:
+		for id in trace(path):
+			e[id]=max(e[id],.04)
+			lakes.erase(id)
+	# The busiest straits stay open even where a land bridge crowds them.
+	for k in [0,1,4]:
+		for id in trace(EARTH_SEAWAYS[k]):
+			if homes.has(id):continue
+			e[id]=min(e[id],-.05)
+			opened[id]=true
+	for q in EARTH_ISLANDS:
+		var id=nearest(from_latlon(q[0],q[1]))
+		if opened.has(id) or lakes.has(id):continue
+		e[id]=max(e[id],.035)
+
+func home_tile(h):
+	var id=nearest(from_latlon(h[0],h[1]))
+	if not tiles[id].water and tiles[id].kind not in ["Mountains","Volcano"]:return id
+	var dist=rings(id,3)
+	var best=id
+	var bd=99
+	for j in dist:
+		if not tiles[j].water and tiles[j].kind not in ["Mountains","Volcano"] and dist[j]<bd:
+			bd=dist[j]
+			best=j
+	return best
+
+func alien(kind):
+	var bands=ALIEN.get(kind,ALIEN.moon)
+	var by_e=range(tiles.size())
+	by_e.sort_custom(func(a,b):return tiles[a].e<tiles[b].e)
+	for k in by_e.size():
+		var t=tiles[by_e[k]]
+		t.bio=bands[mini(2,k*3/by_e.size())]
+		t.res=""
+		t.improvement=""
+		t.form=""
+		t.soil=0.
+		if kind=="rust" and abs(t.p.y)>.88:t.bio="Ice sheet"
+		t.heat=(.05 if kind=="ice" else (t.heat if kind=="rust" else .6))
+		if kind=="ember":t.heat=1.
+	if kind in ["moon","rust","ice"]:
+		for c in 26+rand.randi()%20:
+			var id=rand.randi()%tiles.size()
+			var radius=rand.randi_range(0,2)
+			var depth=rand.randf_range(.05,.14)
+			var reach=rings(id,radius+1)
+			for j in reach:
+				if reach[j]<=radius:tiles[j].base-=depth*(1.-.3*reach[j])
+				else:tiles[j].base+=depth*.45
+	var level=opts.get("terra",0)
+	if level>0:
+		for k in by_e.size():
+			var f=float(k)/by_e.size()
+			var t=tiles[by_e[k]]
+			if f<.12*level:t.bio="Forest" if level>=3 and f<.12 else ("Grassland" if level>=2 and f<.2 else "Tundra")
+			if f<.3*level:t.heat=max(t.heat,.3+.1*level)
+	for t in tiles:t.rug=max(t.rug,.03)
+
+## Rebuild derived values after tiles come back from a save.
+func restore():
+	naturals.clear()
+	for i in tiles.size():
+		if tiles[i].has("natural") and tiles[i].get("wonder_center",i)==i:naturals.append(i)
+	polar_bands()
+	var total=0.
+	for t in tiles:total+=t.p.distance_to(tiles[t.adj[0]].p)
+	spacing=total/max(1,tiles.size())
+	detail=noise(9.,610,3)
+	ridges=noise(5.2,352,4)
+
+func color(t):
+	match t.get("natural_id",-1):
+		2:return Color("40c9b6")
+		3:return Color("b3c1ce")
+		4:return Color("83838a")
+		5:return Color("d9ded2")
+		6:return Color("255235")
+		7:return Color("af6944")
+	if t.get("floodplain",false):return Color(PALETTE.get(t.bio,"808080")).lerp(Color("82a94e"),.36)
+	return Color(PALETTE.get(t.bio,"808080"))
+
+## Continuous surface height (world units above the sea sphere), blended color and river presence
+## at unit direction v inside cell c. Pure in v, so shared mesh vertices agree across cells.
+const Geology=preload("res://src/geology.gd")
+# Render-only uplift. Keep movement costs, save data and world generation stable.
+func landscape(v,c):
+	return sample(v,c,true)
+
+func sample(v,c,visual=false):
+	var facies=Vector4.ZERO
+	if detail==null:
+		detail=noise(9.,610,3)
+		ridges=noise(5.2,352,4)
+	var r2=spacing*spacing*1.08
+	var hsum=0.
+	var rug=0.
+	var wsum=0.
+	var col=Color(0,0,0,0)
+	var cone=0.
+	var summit=0.
+	var vent=0.
+	var heat=0.
+	var abyss=0.
+	var coast=0.
+	var cell=tiles[c]
+	for k in cell.adj.size()+1:
+		var id=c if k==0 else cell.adj[k-1]
+		var t=tiles[id]
+		var d2=v.distance_squared_to(t.p)
+		if d2>=r2:continue
+		var wgt=1.-d2/r2
+		wgt*=wgt
+		hsum+=t.get("base",t.height)*wgt
+		rug+=t.get("rug",.02)*wgt
+		col+=color(t)*wgt
+		if visual:facies+=Geology.profile(t)*wgt
+		heat+=t.heat*wgt
+		if t.kind=="Deep ocean":abyss+=wgt
+		elif t.kind=="Shallow ocean":coast+=wgt
+		wsum+=wgt
+		if t.kind in ["Mountains","Volcano"] and d2<spacing*spacing*.36:
+			var d=sqrt(d2)/spacing
+			var scale=clampf(spacing/.0697,.55,1.)
+			var along=v-t.p
+			var east=t.p.cross(Vector3.UP).normalized()
+			var phase=atan2(along.dot(east),along.dot(east.cross(t.p)))+float(id%17)
+			var fold=absf(sin(phase*3.+d*2.8)+.38*sin(phase*7.-d*5.))
+			if t.kind=="Volcano":
+				# The crater floor sits inside a serrated rim, with long basalt ribs below.
+				var radius=d*(1.+.066*sin(phase*5.)+.035*sin(phase*9.))
+				var flank=pow(maxf(0.,1.-maxf(0.,radius-.132)/.45),1.37)
+				var bowl=.158*(1.-smoothstep(.062,.131,radius))
+				cone+=scale*(flank*(.47+.033*fold)-bowl)
+				vent=maxf(vent,1.-smoothstep(.11,.38,d))
+			else:
+				var tip=pow(maxf(0.,1.-d/.58),1.52)
+				var flutes=(.12*fold-.058)*smoothstep(.01,.18,d)*(1.-smoothstep(.29,.6,d))
+				var height=.31+.09*sin(float(id)*1.74)
+				if t.get("natural_id",-1)==3:height=.48
+				if t.get("natural_id",-1)==4:tip=1.-smoothstep(.13,.56,d)
+				summit+=scale*(tip*height+flutes)
+	if wsum<=0.:return [cell.get("base",0.),color(cell),0.,cell.heat,Vector4.ZERO]
+	var h=hsum/wsum
+	rug/=wsum
+	var ridge=1.-abs(ridges.get_noise_3dv(v))
+	h+=(ridge*ridge-.35)*rug*1.6+detail.get_noise_3dv(v)*(.012+rug*.25)
+	# Mountains get sharp crests and gullies from a finer ridged layer.
+	if rug>.1:
+		var crest=1.-abs(ridges.get_noise_3dv(v*1.8+Vector3(3.1,7.7,1.3)))
+		h+=(pow(crest,3.)-.25)*(rug-.1)*.8
+	if visual:
+		facies/=wsum
+		h=Geology.relief(h,rug,ridge,detail.get_noise_3dv(v*2.3),facies)
+	h=lerpf(h,hsum/wsum,vent*.95)+cone+summit
+	if visual and not cell.water:
+		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
+		var micro=detail.get_noise_3dv(v*3.7)
+		var shelves=ridges.get_noise_3dv(v*2.8)
+		var dry=facies.x
+		var detail_weight=clampf(rug*5.,.09,1.)
+		var local=1.-smoothstep(.32,.51,v.distance_to(cell.p)/spacing)
+		h+=(absf(micro)*.097+.063*shelves-.025)*detail_weight*(1.-vent)
+		h+=local*(.021*micro+.012*shelves)*(1.-vent)
+		if cell.kind=="Hills":
+			h+=local*(.055+.054*absf(shelves)+.029*micro)
+		if cell.kind=="Mountains":
+			var shoulder=smoothstep(.07,.38,h)
+			var spires=smoothstep(.25,.74,shelves+.29*micro)
+			h+=local*shoulder*(.131*spires+.058*micro+.027*absf(shelves))
+			if cell.bio in ["Jungle","Forest"]:h+=local*.098*smoothstep(.49,.73,ridge)
+			if dry>.45:h+=local*.029*sin(h*51.+micro*1.4)
+		if cell.get("natural_id",-1)==5:h=lerpf(h,maxf(.022,cell.base),local*.94)
+		if cell.bio in ["Swamp","Bog","Marsh"]:
+			var pool=.052*micro+.028*shelves+(.004 if cell.bio=="Bog" else -.006)
+			h=lerpf(h,pool,local)
+			h+=.012*local*smoothstep(.04,.18,absf(micro))
+	if visual and coast>0. and abyss>0.:
+		var depth=abyss/wsum
+		var shelf=coast/wsum
+		var ledge=smoothstep(.34,.68,depth+.105*detail.get_noise_3dv(v*3.4))
+		h+=minf(1.,(shelf+depth)*1.5)*.21*(depth-ledge)
+	if visual and cell.get("islet",false):
+		var d=cell.p.distance_to(v)/spacing
+		h+=local_island(v,d)
+	var wet=0.
+	for k in cell.adj.size()+1:
+		var id=c if k==0 else cell.adj[k-1]
+		var t=tiles[id]
+		if t.river<0 or t.kind in ["Mountains","Volcano"]:continue
+		var a=t.p
+		var b=tiles[t.river].p
+		var ab=b-a
+		var f=clamp((v-a).dot(ab)/ab.length_squared(),0.,1.)
+		var center=a+ab*f
+		center+=ab.cross(a).normalized()*spacing*Geology.meander(id,f,t)
+		var d=v.distance_to(center)/spacing
+		var width=Geology.channel_width(t,tiles[t.river],f)
+		var terminal=t.get("outlet","")
+		if terminal!="" and f>.26 and d<.55:
+			var mask=smoothstep(.26,.58,f)*(1.-smoothstep(.79,1.,f))
+			var x=(v-center).dot(ab.cross(a).normalized())/spacing
+			var spread=Geology.fan(f)
+			if terminal=="Estuary":
+				h=lerpf(h,minf(h,-.066),mask*(1.-smoothstep(width+.6*spread,width+spread,d)))
+			else:
+				var fork=minf(absf(x-spread),absf(x+spread))
+				var sand=1.-smoothstep(spread*.89,spread+.09,d)
+				var channel=1.-smoothstep(.024,.061,fork)
+				var bar=.021+.024*detail.get_noise_3dv(v*5.)-.049*channel
+				if terminal=="Lake":bar+=tiles[t.river].level
+				h=lerpf(h,bar,mask*sand)
+				wet=maxf(wet,mask*channel*sand)
+		if d>maxf(.19,width*3.):continue
+		var q=tiles[t.river]
+		var bed=river_height(t,q,f)
+		var canyon=t.get("canyon",false)
+		var bank_width=maxf(.079,width) if canyon or t.get("falls",false) else width
+		var k2=smoothstep(bank_width*.93,bank_width*(1.72 if canyon else 2.35),d)
+		var ledge=bed+.132*smoothstep(.32,.72,k2)*sin(f*PI) if canyon else bed
+		if canyon:h=lerpf(bed,maxf(h,ledge),k2)
+		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
+		wet=max(wet,1.-smoothstep(width*.6,width,d))
+	if visual and h>.1:h=.1+(h-.1)*.89
+	return [h,col/wsum,wet,heat/wsum,facies]
+
+func local_island(v,d):
+	var edge=detail.get_noise_3dv(v*3.6)
+	return (1.-smoothstep(.34,.5,d))*(.046*edge+.035-.087*smoothstep(.19,.44,d+.14*edge))
+
+func tile_food(t):
+	var food=1 if t.bio in ["Desert","Ice","Tundra","Deep ocean","Abyss","Sea ice"] else 2
+	if t.kind in ["Mountains","Volcano"]:return 0
+	if t.kind=="Hills" or t.bio in ["Jungle","Taiga","Steppe"]:food=1
+	if t.res in ANIMALS+PLANTS+["Fish"]:food+=1
+	if t.river>=0:food+=2
+	if t.get("floodplain",false):food+=1
+	if t.get("soil",0.)>.7:food+=1
+	if t.improvement=="Farm":food+=3+int(t.river>=0)
+	return food
