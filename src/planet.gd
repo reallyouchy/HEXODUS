@@ -1212,6 +1212,10 @@ func sample(v,c,visual=false):
 	var abyss=0.
 	var coast=0.
 	var cell=tiles[c]
+	var hillw=0.
+	var mountw=0.
+	var karst=0.
+	var butte=0.
 	for k in cell.adj.size()+1:
 		var id=c if k==0 else cell.adj[k-1]
 		var t=tiles[id]
@@ -1226,6 +1230,8 @@ func sample(v,c,visual=false):
 		heat+=t.heat*wgt
 		if t.kind=="Deep ocean":abyss+=wgt
 		elif t.kind=="Shallow ocean":coast+=wgt
+		elif t.kind=="Hills":hillw+=wgt
+		elif t.kind=="Mountains":mountw+=wgt
 		wsum+=wgt
 		if t.kind in ["Mountains","Volcano"] and d2<spacing*spacing*.36:
 			var d=sqrt(d2)/spacing
@@ -1242,12 +1248,7 @@ func sample(v,c,visual=false):
 				cone+=scale*(flank*(.47+.033*fold)-bowl)
 				vent=maxf(vent,1.-smoothstep(.11,.38,d))
 			else:
-				var tip=pow(maxf(0.,1.-d/.58),1.52)
-				var flutes=(.12*fold-.058)*smoothstep(.01,.18,d)*(1.-smoothstep(.29,.6,d))
-				var height=.31+.09*sin(float(id)*1.74)
-				if t.get("natural_id",-1)==3:height=.48
-				if t.get("natural_id",-1)==4:tip=1.-smoothstep(.13,.56,d)
-				summit+=scale*(tip*height+flutes)
+				summit+=scale*massif(v,t,id,d,fold,along,east)
 	if wsum<=0.:return [cell.get("base",0.),color(cell),0.,cell.heat,Vector4.ZERO]
 	var h=hsum/wsum
 	rug/=wsum
@@ -1270,14 +1271,25 @@ func sample(v,c,visual=false):
 		var local=1.-smoothstep(.32,.51,v.distance_to(cell.p)/spacing)
 		h+=(absf(micro)*.097+.063*shelves-.025)*detail_weight*(1.-vent)
 		h+=local*(.021*micro+.012*shelves)*(1.-vent)
-		if cell.kind=="Hills":
-			h+=local*(.055+.054*absf(shelves)+.029*micro)
-		if cell.kind=="Mountains":
+		# Hills and ranges blend continuously across neighbors: warped ridged multifractal
+		# spurs and valleys instead of one lump per tile.
+		var hw=hillw/wsum
+		var mw=mountw/wsum
+		if hw+mw>.02:
+			var warp=Vector3(detail.get_noise_3dv(v*1.7+Vector3(5.2,1.3,8.8)),detail.get_noise_3dv(v*1.7+Vector3(9.1,4.4,2.7)),detail.get_noise_3dv(v*1.7+Vector3(1.9,7.3,3.1)))*.09
+			var ra=1.-absf(ridges.get_noise_3dv((v+warp)*2.3))
+			var rb=1.-absf(ridges.get_noise_3dv((v+warp)*5.1+Vector3(2.,9.,4.)))
+			var spur=ra*ra*(.62+.38*rb*rb)
+			h+=hw*(.026+.088*spur+.022*micro-.018*absf(shelves))
 			var shoulder=smoothstep(.07,.38,h)
-			var spires=smoothstep(.25,.74,shelves+.29*micro)
-			h+=local*shoulder*(.131*spires+.058*micro+.027*absf(shelves))
-			if cell.bio in ["Jungle","Forest"]:h+=local*.098*smoothstep(.49,.73,ridge)
-			if dry>.45:h+=local*.029*sin(h*51.+micro*1.4)
+			h+=mw*shoulder*(.1*spur*rb+.04*micro+.022*absf(shelves))
+			if dry>.45:
+				# Layered sedimentary benches with crisp risers.
+				var bench=h*38.+micro*1.2
+				h+=(hw+mw)*dry*.012*(smoothstep(.35,.62,fposmod(bench,1.))-.5)
+		if cell.kind in ["Hills","Mountains"] and cell.bio=="Jungle":
+			# Tower karst: steep forested limestone pillars.
+			h+=karst_towers(v,cell,c)*(1. if cell.kind=="Mountains" else .6)
 		if cell.get("natural_id",-1)==5:h=lerpf(h,maxf(.022,cell.base),local*.94)
 		if cell.bio in ["Swamp","Bog","Marsh"]:
 			var pool=.052*micro+.028*shelves+(.004 if cell.bio=="Bog" else -.006)
@@ -1331,6 +1343,66 @@ func sample(v,c,visual=false):
 		wet=max(wet,1.-smoothstep(width*.6,width,d))
 	if visual and h>.1:h=.1+(h-.1)*.89
 	return [h,col/wsum,wet,heat/wsum,facies]
+
+## A single mountain tile: several summits strung along a ridge axis that follows a
+## planet-wide field, so neighboring peaks line up into ranges. Lone peaks stand taller.
+var _lone={}
+func massif(v,t,id,d,fold,along,east):
+	var north=east.cross(t.p)
+	var flutes=(.12*fold-.058)*smoothstep(.01,.18,d)*(1.-smoothstep(.29,.6,d))
+	var height=.31+.09*sin(float(id)*1.74)
+	var nat=t.get("natural_id",-1)
+	if nat==3:return pow(maxf(0.,1.-d/.58),1.52)*.48+flutes
+	if nat==4:return (1.-smoothstep(.13,.56,d))*height+flutes
+	if not _lone.has(id):
+		var n=0
+		for a in t.adj:
+			if tiles[a].kind in ["Mountains","Volcano"]:n+=1
+		_lone[id]=n
+	var company=_lone[id]
+	if company==0:height*=1.22
+	var a0=ridges.get_noise_3dv(t.p*.7)*TAU+float(id%5)*.21
+	var ax=east*cos(a0)+north*sin(a0)
+	var side=ax.cross(t.p)
+	var x=along.dot(ax)/spacing
+	var y=along.dot(side)/spacing
+	var best=0.
+	var total=0.
+	for s in 3:
+		var hs=fmod(float(id)*.7548776+s*.5698403,1.)
+		var cx=(s-1)*(.21 if company>0 else .13)+(hs-.5)*.08
+		var cy=(fmod(hs*7.31,1.)-.5)*.14
+		var dd=Vector2(x-cx,(y-cy)*1.35).length()
+		var peak=pow(maxf(0.,1.-dd/(.47 if s==1 else .36)),1.45+hs*.5)*(1. if s==1 else .62+.3*hs)
+		total+=peak*.18
+		best=maxf(best,peak)
+	# Shoulders run out along the ridge axis toward the neighbors.
+	var crest=maxf(0.,1.-absf(y)/.2)*smoothstep(.62,.2,absf(x))*.2*float(company>0)
+	var form=maxf(best,crest)+total
+	var dry=Geology.profile(t).x
+	if dry>.5:
+		# Buttes and mesas: flat caprock above sheer walls with an irregular outline.
+		var wobble=.07*sin(atan2(y,x)*3.+float(id))+.05*sin(atan2(y,x)*7.)
+		var cap=(1.-smoothstep(.27+wobble,.36+wobble,Vector2(x,y*1.2).length()))*.8+.12*smoothstep(.62,.25,d)
+		form=lerpf(form,cap,smoothstep(.5,.9,dry)*.75)
+	return form*height+flutes
+
+func karst_towers(v,cell,c):
+	var axes=cell.p.cross(Vector3.UP).normalized()
+	if axes.length_squared()<.5:axes=Vector3.RIGHT
+	var other=axes.cross(cell.p)
+	var along=v-cell.p
+	var x=along.dot(axes)/spacing
+	var y=along.dot(other)/spacing
+	var out=0.
+	for k in 6:
+		var hk=fmod(float(c)*.618034+k*.381966,1.)
+		var ang=k*1.047+hk*1.9
+		var rad=.12+.26*fmod(hk*5.3,1.)
+		var dd=Vector2(x-cos(ang)*rad,y-sin(ang)*rad).length()
+		var tower=(1.-smoothstep(.055+.03*hk,.115+.03*hk,dd))*(.09+.1*fmod(hk*3.7,1.))
+		out=maxf(out,tower)
+	return out*(1.-smoothstep(.42,.56,v.distance_to(cell.p)/spacing))
 
 func local_island(v,d):
 	var edge=detail.get_noise_3dv(v*3.6)

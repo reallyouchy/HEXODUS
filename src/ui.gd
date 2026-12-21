@@ -4,7 +4,7 @@ const PALE=Color("ffe9b6")
 const TEXT=Color("ecf2f2")
 const MUTED=Color("a4bdc7")
 const SEA=Color("67d8c4")
-const INK=Color("081724f7")
+const INK=Color("0a1a26ea")
 const LINE=Color("786c52")
 const BLUE=Color("132e40")
 const CLEAR=Color(0,0,0,0)
@@ -21,7 +21,18 @@ func box(c,edge=LINE,r=3,w=1):
 	s.set_corner_radius_all(r)
 	s.content_margin_left=5
 	s.content_margin_right=5
+	s.anti_aliasing=true
 	return s
+
+## Hover and press states: a brighter gilt underline and a one-pixel press-in, so every
+## control answers the cursor the same way.
+func accent(st,under=GOLD,press=false):
+	st.border_width_bottom=2
+	if under!=CLEAR:st.border_color=under
+	if press:
+		st.content_margin_top=2
+		st.shadow_size=0
+	return st
 
 func put(parent,obj,x,y,w,h,mouse=false):
 	parent.add_child(obj)
@@ -32,10 +43,11 @@ func put(parent,obj,x,y,w,h,mouse=false):
 
 func panel(parent,x,y,w,h,bg=INK,border=LINE,r=3,mouse=true):
 	var p=put(parent,Panel.new(),x,y,w,h,mouse)
-	var st=box(bg,border,r)
+	var st=box(bg,border,maxi(r,4))
 	if h>65 and mouse:
-		st.shadow_color=Color(0,0,0,.36)
-		st.shadow_size=9
+		st.shadow_color=Color(0,0,0,.4)
+		st.shadow_size=12
+		st.shadow_offset=Vector2(0,3)
 	p.add_theme_stylebox_override("panel",st)
 	return p
 
@@ -75,8 +87,8 @@ func btn(parent,s,x,y,w,h,action,mode=0,tip="",size=17,roman=false):
 	var c=[BLUE,Color("dfbc7e"),CLEAR,Color("174d51"),Color("101f2b"),Color("4a2330")][mode]
 	var border=[Color("385364"),PALE,CLEAR,SEA,Color("293d4a"),Color("ae5862")][mode]
 	b.add_theme_stylebox_override("normal",box(c,border))
-	b.add_theme_stylebox_override("hover",box(Color("f9dba3") if mode==1 else Color("274859"),GOLD))
-	b.add_theme_stylebox_override("pressed",box(Color("17616b"),PALE))
+	b.add_theme_stylebox_override("hover",accent(box(Color("f9dba3") if mode==1 else Color("274859"),GOLD)))
+	b.add_theme_stylebox_override("pressed",accent(box(Color("17616b"),PALE),PALE,true))
 	b.add_theme_stylebox_override("disabled",box(Color("0b1b26"),Color("203340")))
 	b.add_theme_color_override("font_color",Color("142133") if mode==1 else (GOLD if roman else TEXT))
 	b.add_theme_color_override("font_hover_color",INK if mode==1 else PALE)

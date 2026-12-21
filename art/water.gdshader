@@ -15,6 +15,7 @@ varying float depth;
 varying flat float habitat;
 varying float ice;
 varying vec3 up_v;
+varying float inner;
 float h3w(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 	return mix(mix(mix(h3w(i),h3w(i+vec3(1,0,0)),f.x),mix(h3w(i+vec3(0,1,0)),h3w(i+vec3(1,1,0)),f.x),f.y),
@@ -26,6 +27,7 @@ void vertex(){
 	depth=UV2.x;
 	habitat=UV.y;
 	ice=UV2.y;
+	inner=COLOR.r;
 	float wave=sin(dot(VERTEX,vec3(5.1,3.7,4.3))+TIME*1.3)*.5+sin(dot(VERTEX,vec3(-3.3,6.1,2.2))+TIME*1.7)*.5;
 	VERTEX+=normalize(VERTEX)*wave*.004*smoothstep(.0,.05,depth);
 	up_v=normalize((MODELVIEW_MATRIX*vec4(VERTEX,0.)).xyz);
@@ -43,17 +45,24 @@ void fragment(){
 	vec3 n=normalize(up_v);
 	NORMAL=normalize(n+gv*.048+vec3(fleck,0.)*(.28+storm*.25));
 	float chill=1.-smoothstep(.24,.8,ice);
-	vec3 shallow=mix(vec3(.16,.63,.61),vec3(.34,.51,.57),chill);
-	vec3 mid=mix(vec3(.045,.32,.4),vec3(.14,.29,.4),chill);
-	vec3 deep=vec3(.039,.129,.216);
+	vec3 shallow=mix(vec3(.19,.5,.5),vec3(.34,.51,.57),chill);
+	vec3 mid=mix(vec3(.04,.26,.34),vec3(.14,.29,.4),chill);
+	vec3 deep=vec3(.022,.085,.16);
+	// Open-ocean swell bands and slow current streaks keep deep water from reading flat.
+	float current=vn3(place*1.9+vec3(t*.01,0.,t*.006))*.65+vn3(place*5.3)*.35;
+	deep*=.8+.42*current;
 	vec3 col=mix(shallow,mid,smoothstep(.0,.09,depth));
 	col=mix(col,deep,smoothstep(.07,.38,depth));
 	// Surf: broken bands of foam rolling in to the shore, a bright wash at the waterline,
 	// and scattered whitecaps further out.
 	float brk=vn3(place*59.+vec3(t*.3,0.,0.));
+	float hmask=0.;
 	if(habitat>.5){
 		float bed=vn3(place*13.)*.72+brk*.28;
-		float shoal=smoothstep(.35,.72,bed+.08*fleck.x);
+		hmask=smoothstep(.05,.5,inner+(bed-.5)*.7);
+		// Dissolve habitat patches toward their tile edges so reefs and meadows grow in
+		// organic beds instead of hexagons.
+		float shoal=smoothstep(.35,.72,bed+.08*fleck.x)*smoothstep(.05,.5,inner+(bed-.5)*.7);
 		if(habitat<1.5){
 			vec3 reef=mix(vec3(.09,.71,.69),vec3(.91,.58,.32),smoothstep(.58,.86,bed));
 			col=mix(col,reef,.72*shoal);
@@ -61,7 +70,7 @@ void fragment(){
 			vec3 blades=habitat<2.5?vec3(.035,.21,.18):vec3(.15,.48,.30);
 			col=mix(col,blades,.67*shoal);
 		}else if(habitat<4.5){
-			col=mix(col,vec3(.017,.058,.139),.64);
+			col=mix(col,vec3(.012,.04,.105),.64*smoothstep(.0,.55,inner+(bed-.5)*.5));
 		}else if(habitat>7.5){
 			col=mix(vec3(.09,.23,.23),vec3(.31,.49,.36),bed);
 		}else if(habitat>6.5){
@@ -89,13 +98,15 @@ void fragment(){
 	float frozen=ice>1.5?1.:1.-smoothstep(.04,.1,ice-(habitat>7.5?.24:.145)*max(0.,winter)*smoothstep(.27,.68,lat));
 	col=mix(col,vec3(.93,.97,1.),clamp(foam,0.,1.)*.75);
 	col=mix(col,vec3(.78,.89,.94)+vec3(.18*brk+fleck.x*.15),frozen);
+	float orbit=smoothstep(7.,22.,length(VERTEX));
+	col=mix(col,mix(vec3(dot(col,vec3(.3,.59,.11))),col,.7)*vec3(.85,.95,1.05),orbit*(1.-frozen));
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
 	ALBEDO=col*(1.-.35*night);
 	ROUGHNESS=mix(.08,.6,frozen);
 	SPECULAR=.7;
 	ALPHA=mix(mix(.64,.96,smoothstep(.0,.1,depth)),1.,frozen);
-	if((habitat>.5 && habitat<3.5) || habitat>5.5)ALPHA=mix(.32,.68,smoothstep(.01,.145,depth))+foam*.16;
-	ALPHA=mix(clamp(ALPHA,.28,1.),1.,frozen);
+	if((habitat>.5 && habitat<3.5) || habitat>5.5)ALPHA=mix(ALPHA,mix(.32,.68,smoothstep(.01,.145,depth))+foam*.16,habitat>4.5?1.:hmask);
+	ALPHA=mix(clamp(ALPHA,.28,1.),1.,max(frozen,orbit*.45));
 	float fres=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.);
 	EMISSION=mix(vec3(.26,.42,.61),vec3(1.,.71,.42),smoothstep(.12,.84,VIEW.x+gv.x*.13))*fres*.8*(1.-night);
 	// Long, broken sunset reflection. Sheltered lakes catch more of the sky.

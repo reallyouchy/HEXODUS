@@ -58,12 +58,12 @@ void fragment(){
 	float alt=length(place)-10.;
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(face,dir)<0.)face=-face;
-	nm=normalize(mix(nm,face,.38*smoothstep(.18,.54,alt)));
+	nm=normalize(mix(nm,face,.16*smoothstep(.18,.54,alt)));
 	// Preserve some planar rock facets without breaking smooth lowland lighting.
 	vec3 facet=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(facet,dir)<0.)facet=-facet;
 	float steep_face=1.-clamp(dot(facet,dir),0.,1.);
-	nm=normalize(mix(nm,facet,.42*smoothstep(.11,.62,steep_face)));
+	nm=normalize(mix(nm,facet,.2*smoothstep(.11,.62,steep_face)));
 	float slope=1.-clamp(dot(nm,dir),0.,1.);
 	vec3 tw=pow(abs(nm),vec3(4.));tw/=tw.x+tw.y+tw.z;
 	float near_d=1.-smoothstep(5.,16.,length(VERTEX));
@@ -97,7 +97,7 @@ void fragment(){
 		float grass=clamp((col.g-col.b)*3.,0.,1.);
 		float meadow=(1.-dry)*(1.-ice)*(1.-basalt)*grass;
 		float ochre=smoothstep(.32,.88,f1*.6+f2*.32+gd.r*.24);
-		col=mix(col,col*vec3(1.42,1.10,.79)+vec3(.07,.025,.015),meadow*ochre*(1.-.62*rain));
+		col=mix(col,col*vec3(1.2,1.05,.84)+vec3(.05,.025,.012),meadow*ochre*(1.-.62*rain));
 		col=mix(col,vec3(.75,.43,.13),meadow*max(0.,-cos(season)*sign(place.y))*smoothstep(.35,.68,lat)*.4*ochre);
 		col*=.85+.20*f1+.10*f2+mix(grit,gd.b-.5,dry)*.34;
 		col=mix(col,vec3(.86,.68,.44)*(.72+.44*gd.b+.16*f2),dry*.69);
@@ -105,7 +105,7 @@ void fragment(){
 		float pasture=meadow*(1.-smoothstep(.10,.30,slope))*(1.-smoothstep(.24,.55,alt));
 		float stems=smoothstep(.31,.73,f2*.52+gd.r*.34+ink.r*.23);
 		col=mix(col,col*vec3(.66,.84,.84),pasture*(1.-stems));
-		col=mix(col,col*vec3(1.34,1.19,.86),pasture*stems);
+		col=mix(col,col*vec3(1.16,1.08,.88),pasture*stems);
 		if(near_d>.01 && detail_level>=1.){
 			float flecks=hash(floor(place*174.));
 			float field=smoothstep(.57,.76,.63*f2+.25*gd.g+.17*ink.r);
@@ -118,14 +118,20 @@ void fragment(){
 		col=mix(col,col*vec3(.76,1.19,.90),spring*pasture);
 		col=mix(col,vec3(.82,.63,.30)*(.68+.52*gd.r),arid*meadow*.72);
 		col*=1.-.12*spring*rain;
+		// Broad, slow variation so plains never read as one flat swatch: drifts of sage,
+		// olive and straw, patches of bare earth on gentle ground and moss in hollows.
+		float macro=vnoise(place*.38+3.7)*.6+vnoise(place*1.1-1.3)*.4;
+		col*=mix(vec3(.9,.95,.86),vec3(1.07,1.02,.92),macro);
+		float soil=smoothstep(.66,.8,vnoise(place*6.3+9.)*.7+gd.r*.3)*(1.-smoothstep(.12,.3,slope))*meadow*(1.-rain*.7);
+		col=mix(col,vec3(.43,.34,.24)*(.8+.4*gd.b),soil*.55*(1.-ice));
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		if(!alien)col=mix(col,vec3(.86,.76,.57)*(.74+.48*gd.b),beach*(1.-ice)*.9);
 		float mask=slope+relief*.11+(f2-.5)*.085;
 		float strata=sin(alt*104.+f1*3.+relief*3.+f2*1.6)*.5+.5;
-		vec3 stone=mix(vec3(.24,.255,.30),vec3(.60,.535,.47),clamp(.63*f1+.39*f3+.15*strata,0.,1.));
+		vec3 stone=mix(vec3(.3,.3,.32),vec3(.66,.6,.52),clamp(.63*f1+.39*f3+.15*strata,0.,1.));
 		vec3 sandstone=mix(vec3(.56,.26,.15),vec3(.91,.63,.38),strata*.46+f2*.54);
 		stone=mix(stone,sandstone,dry);
-		stone=mix(stone,vec3(.245,.31,.32)*(.6+.65*f1),rain*.8);
+		stone=mix(stone,vec3(.36,.38,.36)*(.65+.6*f1),rain*.7);
 		stone=mix(stone,vec3(.18,.31,.44)+vec3(.26,.32,.34)*f2,ice);
 		float cracks=smoothstep(.26,.45,-relief)*ice;
 		float beds=sin(alt*255.+f1*4.+4.3*relief+2.*grit);
@@ -133,7 +139,9 @@ void fragment(){
 		stone*=1.-.35*cracks-.24*fissures+.12*beds;
 		stone=mix(stone,stone*vec3(.72,.81,1.04),smoothstep(.05,.41,-relief));
 		stone=mix(stone,vec3(.18,.17,.205)*(.66+.58*f2),basalt);
-		float crags=smoothstep(.115,.34,mask)+smoothstep(.29,.71,alt+grit*.28)*.84;
+		// Treeline: moist ranges keep green, scrubby lower slopes; bare rock takes the crests.
+		float treeline=.36+.22*rain-.18*dry;
+		float crags=smoothstep(.13,.36,mask)+smoothstep(treeline,treeline+.38,alt+grit*.28+(f1-.5)*.14)*.84;
 		crags*=1.-rain*.8*(1.-smoothstep(.14,.37,mask));
 		col=mix(col,stone*(.91+.68*relief+.18*ink.g),clamp(crags+basalt*.59,0.,1.));
 		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.65+.28*dry));
@@ -187,6 +195,12 @@ void fragment(){
 	}
 	float visibility=(reveal<.5 && st.g<.5)?0.:1.;
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
+	if(alt>=0.){
+		float luma=dot(col,vec3(.3,.59,.11));
+		// From orbit the planet reads as one image: calmer, slightly cooler color.
+		float orbit=smoothstep(7.,22.,length(VERTEX));
+		col=mix(vec3(luma),col,.84-.16*orbit)*mix(vec3(1.),vec3(.95,.98,1.03),orbit);
+	}
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;
 	float wired=own>0?owners[min(own-1,7)].a:0.;

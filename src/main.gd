@@ -1350,7 +1350,7 @@ func heads_up():
 	ui.txt(top,SEASONS[local]+"   ·   Day "+str(Almanac.day(sim.turn)+1),1045,3,164,27,16,ui.PALE,true,1)
 	ui.txt(top,Almanac.HOURS[Almanac.hour(sim.turn)]+" · "+Almanac.MOONS[lunar_index].trim_suffix(" moon"),1045,29,164,24,13,ui.SEA,false,1)
 	var moon=ui.put(top,Control.new(),1212,11,40,40,true)
-	moon.tooltip_text="%s   ·   %s, moon %d of 8 (one moon cycle is one season)   ·   Year %d"%[Almanac.MOONS[lunar_index],SEASONS[local],Almanac.season_turn(sim.turn)+1,Almanac.year(sim.turn)]
+	moon.tooltip_text="%s   ·   %s, day %d of 8 (one moon cycle is one season)   ·   Year %d"%[Almanac.MOONS[lunar_index],SEASONS[local],Almanac.season_day(sim.turn)+1,Almanac.year(sim.turn)]
 	moon.draw.connect(func():
 		moon.draw_circle(Vector2(20,20),15,Color("233749"))
 		for y in range(-14,15):

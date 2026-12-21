@@ -8,14 +8,6 @@ func run():
 	if not name:name="views"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://"+name))
 	root.size=Vector2i(1280,720) if full else Vector2i(1024,576)
-	var bg=CanvasLayer.new()
-	bg.layer=-1
-	root.add_child(bg)
-	var pic=TextureRect.new()
-	bg.add_child(pic)
-	pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	pic.texture=load("res://art/firmament.jpg")
-	pic.size=Vector2(1440,810)
 	var g=preload("res://src/globe.gd").new()
 	root.add_child(g)
 	var sim=preload("res://src/simulation.gd").new()
@@ -63,6 +55,7 @@ func run():
 	best["World"]=home
 	best["Night"]=home
 	var views=["Camp","Mountains-Desert","Mountains-Ice","Mountains-Forest","River","World"]
+	if OS.get_environment("VIEWS"):views=Array(OS.get_environment("VIEWS").split(","))
 	if full:views+=["Mountains-Taiga","Mountains-Tundra","Mountains-Jungle","Mountains-Grassland","Mountains-Savannah","Volcano","Forest","Grassland","Desert","Tundra","Jungle","Wetland","Coast","Night","Taiga","Steppe","Savannah","Coral reef","Sea ice"]
 	for k in views:
 		if not best.has(k):continue

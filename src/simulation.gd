@@ -524,7 +524,7 @@ func food_yield(t):return maxi(0,world.tile_food(t)+Almanac.yield_change(turn,t)
 
 func crop_state(t):
 	if t.water or t.kind in ["Mountains","Volcano"]:return "no"
-	if t.has("sown"):return "ripe" if turn>=t.get("harvest_turn",(t.sown+1)*8+1) else "growing"
+	if t.has("sown"):return "ripe" if turn>=t.get("harvest_turn",(t.sown+1)*Almanac.SEASON+1) else "growing"
 	if t.res in Planet.PLANTS or t.get("soil",0.)>=.55 or t.river>=0:return "fertile"
 	return "no"
 
@@ -534,7 +534,7 @@ func sow(u):
 	var t=world.tiles[u.at]
 	match crop_state(t):
 		"no":return "This ground will not take seed"
-		"growing":return "Already sown   ·   harvest on turn %d"%t.get("harvest_turn",(t.sown+1)*8+1)
+		"growing":return "Already sown   ·   harvest on turn %d"%t.get("harvest_turn",(t.sown+1)*Almanac.SEASON+1)
 		"ripe":
 			t.erase("sown")
 			t.erase("harvest_turn")
@@ -545,10 +545,10 @@ func sow(u):
 			log_event(p.id,"Harvested the plot   ·   5 food")
 			return ""
 	t.sown=Almanac.period(turn)
-	t.harvest_turn=(t.sown+1)*8+1
+	t.harvest_turn=(t.sown+1)*Almanac.SEASON+1
 	act("sow")
 	u.mp=0
-	log_event(p.id,"Seeds sown   ·   harvest on turn %d"%t.get("harvest_turn",(t.sown+1)*8+1))
+	log_event(p.id,"Seeds sown   ·   harvest on turn %d"%t.get("harvest_turn",(t.sown+1)*Almanac.SEASON+1))
 	return ""
 
 func material_tile(t,f):

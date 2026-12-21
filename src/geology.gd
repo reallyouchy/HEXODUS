@@ -21,10 +21,11 @@ static func relief(h,rug,ridge,fine,facies):
 	var mountain=smoothstep(.045,.25,rug)
 	# Sandstone benches with a resistant cap and deeply incised channels.
 	var dry=smoothstep(.31,.94,facies.x)
-	var bed=h*6.4+fine*.14
-	var ledge=(floor(bed)+smoothstep(.26,.68,fposmod(bed,1.)))/6.4
-	var mesa=lerpf(h,ledge,.92)-maxf(0.,.59-ridge)*rug*.94
-	h=lerpf(h,mesa,dry*(.28+.72*mountain))
+	# Bench heights wander with the rock so contours never ring a peak like a cake.
+	var bed=h*4.3+fine*.55+ridge*.45
+	var ledge=(floor(bed)+smoothstep(.3,.62,fposmod(bed,1.)))/4.3
+	var mesa=lerpf(h,ledge,.7)-maxf(0.,.59-ridge)*rug*.94
+	h=lerpf(h,mesa,dry*(.2+.45*mountain))
 	# Glacial troughs, broad ice sheets and aretes above the snowfield.
 	h+=rug*facies.y*(.19-.44*absf(fine)+.35*maxf(0.,ridge-.78))
 	# Deeply weathered tropical spurs and drainage gullies.

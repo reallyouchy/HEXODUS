@@ -125,6 +125,12 @@ func _ready():
 	env.adjustment_enabled=true
 	env.adjustment_contrast=1.04
 	env.adjustment_saturation=.94
+	# Aerial perspective: a thin haze that softens distant ranges near the ground.
+	env.fog_enabled=true
+	env.fog_density=0.
+	env.fog_sky_affect=0.
+	env.fog_light_color=Color("aebfd2")
+	env.fog_sun_scatter=.18
 	world_env.environment=env
 	add_child(world_env)
 	shell.add_child(land)
@@ -173,6 +179,7 @@ func _ready():
 	for m in flora.get_children():if m is MeshInstance3D:meshes[str(m.name)]=m.mesh
 	flora.free()
 	preload("res://src/botany.gd").add_species(meshes)
+	preload("res://src/arbor.gd").add_species(meshes)
 	Littoral.grow(meshes)
 	cloud_mesh.radius=.5
 	cloud_mesh.height=1
@@ -409,6 +416,7 @@ func build_world():
 	var wn=PackedVector3Array()
 	var wu=PackedVector2Array()
 	var wu2=PackedVector2Array()
+	var wc=PackedColorArray()
 	var wi=PackedInt32Array()
 	var cv=PackedVector3Array()
 	var cn=PackedVector3Array()
@@ -469,7 +477,7 @@ func build_world():
 					var h=s[0]
 					lowest=min(lowest,h)
 					index[Vector2i(i,j)]=tv.size()-base
-					pts.append([v,h,s])
+					pts.append([v,h,s,float(i)/rows])
 					tv.append(v*(R+h))
 					tn.append(v)
 					var col=s[1]
@@ -498,6 +506,7 @@ func build_world():
 					for q in pts:
 						wv.append(q[0]*(R+level))
 						wn.append(q[0])
+						wc.append(Color(1.-q[3],0.,0.))
 						wu.append(Vector2(id,habitat))
 						wu2.append(Vector2(max(0.,level-q[1]),2. if ice>0. else q[2][3]))
 					for tri in tris:
@@ -548,7 +557,7 @@ func build_world():
 		mesh_node(group,arrays_mesh(points,tn.slice(a[0],b[0]),tc.slice(a[0],b[0]),tu.slice(a[0],b[0]),tu2.slice(a[0],b[0]),seg,climate.slice(a[0]*4,b[0]*4)),terrain_mat).cast_shadow=int(quality>=2)
 		if b[2]>a[2]:
 			var water_seg=local_indices(wi,a[3],b[3],a[2])
-			mesh_node(group,arrays_mesh(wv.slice(a[2],b[2]),wn.slice(a[2],b[2]),null,wu.slice(a[2],b[2]),wu2.slice(a[2],b[2]),water_seg),water_mat).cast_shadow=0
+			mesh_node(group,arrays_mesh(wv.slice(a[2],b[2]),wn.slice(a[2],b[2]),wc.slice(a[2],b[2]),wu.slice(a[2],b[2]),wu2.slice(a[2],b[2]),water_seg),water_mat).cast_shadow=0
 		var sky_seg=local_indices(ci,a[5],b[5],a[4])
 		var cover=mesh_node(group,arrays_mesh(cv.slice(a[4],b[4]),cn.slice(a[4],b[4]),null,cu.slice(a[4],b[4]),cu2.slice(a[4],b[4]),sky_seg),cover_mat)
 		cover.cast_shadow=0
@@ -772,7 +781,11 @@ func fill_instances(mm,items):
 		var variation=float(hash(transform.origin)%10007)/10007.
 		mm.set_instance_transform(j,transform)
 		mm.set_instance_color(j,Color.WHITE)
-		mm.set_instance_custom_data(j,Color(variation,float(dim),0.,1.))
+		# b: how cold the site runs (latitude and altitude), so winter snow and frost settle
+		# on high and polar woods but not on warm lowlands in the same season.
+		var site=w.tiles[items[j][1]]
+		var cold=clampf(smoothstep(.28,.7,absf(site.p.y))+maxf(0.,site.height-.12)*2.2-site.heat*.35+.12,0.,1.)
+		mm.set_instance_custom_data(j,Color(variation,float(dim),cold,1.))
 
 func paint():
 	if not state_img:return
@@ -1173,7 +1186,7 @@ func _process(delta):
 		var clock_target=(tick-1)*PI*.5
 		if clock<0. or absf(clock_target-clock)>TAU or not motion:clock=clock_target
 		else:clock=lerpf(clock,clock_target,1.-exp(-delta*1.7))
-		var phase_angle=clock*.5+PI*.5
+		var phase_angle=Almanac.moon(tick)*PI*.25
 		var lunar=.5-.5*cos(phase_angle)
 		var warmth=Almanac.warmth(tick,w.tiles[center_id]) if horizon else 0.
 		var hour=clock if cycle else .0
@@ -1199,6 +1212,9 @@ func _process(delta):
 		sun.light_energy=(.91+.075*warmth-.76*night+.12*night*lunar)*(1.-.42*storm)
 		sun.light_color=Color("ffe3ba").lerp(Color("ffaf72"),golden).lerp(Color("86a8ee"),night)
 		world_env.environment.ambient_light_energy=.58-night*(.31-.1*lunar)
+		var haze=(1.-smoothstep(4.2,10.5,range_now))*(1.-.55*night)
+		world_env.environment.fog_density=(.034+.03*storm)*haze if horizon else 0.
+		world_env.environment.fog_light_color=Color("b4c4d6").lerp(Color("e9bf94"),golden*.75).lerp(Color("1d2740"),night).lerp(Color("8e98a4"),storm*.6)
 		for m in [cover_mat,terrain_mat,water_mat,aurora_mat,river_mat,sky_mat]:
 			if m.shader:m.set_shader_parameter("night",night)
 		for m in [terrain_mat,water_mat,river_mat]:m.set_shader_parameter("season",year)
@@ -1208,6 +1224,7 @@ func _process(delta):
 	if title and not showcase:sun.light_color=Color("ffddb2")
 	sun.look_at(Vector3.ZERO)
 	shell.basis=Basis(Vector3.RIGHT,lat)*Basis(Vector3.UP,-lon)
+	halo.material_override.set_shader_parameter("sun_world",sun.global_transform.basis.z)
 	world_env.environment.sky_rotation=shell.basis.get_euler()
 	if visible and is_same(built_tiles,w.tiles) and (not title or showcase):
 		stream_woods()
