@@ -157,6 +157,35 @@ static func palm(seed_value):
 			last=[l,r,c]
 	return st.commit()
 
+## Bamboo stand: a clump of thin, jointed culms arching outward, with feathery leaf sprays.
+static func bamboo(seed_value):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=seed_value
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var geo=ico()
+	for i in 11:
+		var ang=rng.randf()*TAU
+		var base=Vector3(cos(ang),0,sin(ang))*rng.randf_range(0.,.12)
+		var lean=Vector3(cos(ang),0,sin(ang))*rng.randf_range(.12,.3)
+		var height=rng.randf_range(1.,1.45)
+		var prev=base-Vector3(0,.06,0)
+		for k in 5:
+			var f=(k+1)/5.
+			var pt=base+Vector3(0,height*f,0)+lean*f*f
+			tube(st,prev,pt,.016,.013,Color("7e8f3e").lerp(Color("a8a058"),rng.randf()*.5),3)
+			prev=pt
+		for k in 3:
+			var c=base+Vector3(0,height*(.62+.16*k),0)+lean*(.5+.25*k)
+			var s=Vector3(.13,.045,.13)*rng.randf_range(.7,1.1)
+			for tri in geo[2]:
+				for q in [0,2,1]:
+					var d=geo[0][tri[q]]
+					st.set_normal((d*.4+Vector3.UP*.6).normalized())
+					st.set_color(Color("3e5a22").lerp(Color("8fa44a"),.4+.4*d.y).srgb_to_linear())
+					st.add_vertex(c+d*s+lean*.2*d.x)
+	return st.commit()
+
 static func add_species(meshes):
 	var defs={
 		"Aspen":[11,{"h":1.39,"cy":.95,"r":Vector3(.24,.34,.22),"clusters":6,"dark":Color("3f5a2a"),"light":Color("a9b65a"),"bark":Color("c9c3b0"),"thick":.028}],
@@ -169,7 +198,15 @@ static func add_species(meshes):
 		"SavannaGiant":[83,{"h":1.16,"cy":.86,"r":Vector3(.42,.17,.4),"clusters":6,"dark":Color("45552b"),"light":Color("8f944c"),"bark":Color("8a7766"),"thick":.12,"flat":true}],
 	}
 	defs["Mangrove"]=[97,{"h":1.22,"cy":.82,"r":Vector3(.36,.24,.36),"clusters":6,"dark":Color("23402a"),"light":Color("6a8a48"),"bark":Color("5c4a3a"),"thick":.032,"roots":true}]
+	# Monsoon (tropical dry deciduous) forest: tall straight teak with an open, broad-leaved
+	# crown, denser sal, and bamboo stands between them.
+	defs["Teak"]=[101,{"h":1.4,"cy":1.06,"r":Vector3(.38,.2,.36),"clusters":5,"dark":Color("3f5a24"),"light":Color("98ad52"),"bark":Color("8a7a66"),"thick":.034,"lean":.02}]
+	defs["Sal"]=[103,{"h":1.3,"cy":.9,"r":Vector3(.32,.3,.3),"clusters":6,"dark":Color("2d4720"),"light":Color("7d9645"),"bark":Color("5e4c3c"),"thick":.04}]
+	# Low tundra scrub: knee-high willow and dwarf birch.
+	defs["DwarfWillow"]=[107,{"h":.42,"cy":.22,"r":Vector3(.26,.13,.24),"clusters":4,"dark":Color("5c6424"),"light":Color("b8b04c"),"bark":Color("5a4634"),"thick":.016,"lean":.06}]
+	defs["DwarfBirch"]=[109,{"h":.4,"cy":.2,"r":Vector3(.22,.12,.22),"clusters":4,"dark":Color("4e5a26"),"light":Color("9aa040"),"bark":Color("6a5040"),"thick":.014,"lean":.08}]
 	for k in defs:meshes[k]=broadleaf(defs[k][0],defs[k][1])
+	meshes.Bamboo=bamboo(113)
 	meshes.Palm=palm(19)
 	# Distant proxies: a single soft crown and trunk instead of a flat card.
 	meshes.Woodlot=broadleaf(5,{"h":1.08,"cy":.66,"r":Vector3(.3,.38,.26),"clusters":1,"coarse":true,"dark":Color("23391e"),"light":Color("5e7a3c"),"bark":Color("4a3e34"),"thick":.035})

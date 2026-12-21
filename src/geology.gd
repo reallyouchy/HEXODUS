@@ -4,7 +4,7 @@ extends RefCounted
 const FACIES={
 	"Desert":Vector4(1,0,0,0), "Savannah":Vector4(.37,0,.08,0),
 	"Steppe":Vector4(.21,.04,0,0), "Grassland":Vector4(.06,0,.18,0),
-	"Forest":Vector4(0,0,.58,0), "Jungle":Vector4(0,0,1,0),
+	"Forest":Vector4(0,0,.58,0), "Jungle":Vector4(0,0,1,0), "Monsoon forest":Vector4(.2,0,.55,0),
 	"Swamp":Vector4(0,0,.91,0),"Marsh":Vector4(0,0,.48,0),"Bog":Vector4(.14,.1,.23,0),"Mangroves":Vector4(0,0,.8,0),"Wetland":Vector4(0,0,.82,0), "Taiga":Vector4(0,.26,.37,0),
 	"Tundra":Vector4(0,.55,0,0), "Ice":Vector4(0,1,0,0),
 	"Sea ice":Vector4(0,1,0,0), "Red dust":Vector4(.84,0,0,0),

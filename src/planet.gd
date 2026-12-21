@@ -6,7 +6,7 @@ extends RefCounted
 const ANIMALS=["Cattle","Furs","Meat"]
 const PLANTS=["Rice","Wheat","Corn"]
 const WETLANDS=["Swamp","Marsh","Bog","Mangroves","Wetland"]
-const PALETTE={"Estuary":"54988b","Mangroves":"367b69","Swamp":"4c7045","Marsh":"8f994a","Bog":"847041","Deep ocean":"14477c","Shallow ocean":"218cb0","Lake":"40bfce","Sea ice":"cfebee","Kelp forest":"147f87","Seagrass":"1aaa9b","Coral reef":"32c6c4","Abyss":"102e5c","Ice":"e2f2ff","Tundra":"8a8466","Taiga":"31553a","Forest":"3d6430","Grassland":"86893c","Desert":"c9a46a","Savannah":"aa8c47","Jungle":"295d31","Steppe":"998b55","Wetland":"4d6c42","Mare":"5b5d63","Regolith":"9a9a9e","Highland":"c7c6c4","Red dust":"b4573a","Rust plains":"c97a4e","Basalt":"4a4040","Ash":"6f6a66","Sulfur plains":"d9c25a","Frost":"dfeaf2","Ice sheet":"f1f7fb"}
+const PALETTE={"Estuary":"54988b","Mangroves":"367b69","Swamp":"4c7045","Marsh":"8f994a","Bog":"847041","Deep ocean":"14477c","Shallow ocean":"218cb0","Lake":"40bfce","Sea ice":"cfebee","Kelp forest":"147f87","Seagrass":"1aaa9b","Coral reef":"32c6c4","Abyss":"102e5c","Ice":"e2f2ff","Tundra":"8a8466","Taiga":"31553a","Forest":"3d6430","Grassland":"86893c","Desert":"c9a46a","Savannah":"aa8c47","Jungle":"295d31","Monsoon forest":"58703a","Steppe":"998b55","Wetland":"4d6c42","Mare":"5b5d63","Regolith":"9a9a9e","Highland":"c7c6c4","Red dust":"b4573a","Rust plains":"c97a4e","Basalt":"4a4040","Ash":"6f6a66","Sulfur plains":"d9c25a","Frost":"dfeaf2","Ice sheet":"f1f7fb"}
 ## Biomes for worlds other than the home planet, from low ground to high.
 const ALIEN={"moon":["Mare","Regolith","Highland"],"rust":["Red dust","Rust plains","Basalt"],"ember":["Sulfur plains","Basalt","Ash"],"ice":["Frost","Ice sheet","Ice sheet"]}
 const LAND_SHARE=.36
@@ -143,9 +143,9 @@ func heap_pop(h):
 # Indices follow Rules.CIVS. The same descriptions appear in civilization selection.
 const START_BIASES=[
 	["River valleys near desert",{"river":4.0,"Desert":1.3}],
-	["Open plains below hills",{"Hills":1.2,"Grassland":.7,"Steppe":.6}],
+	["Open plains below hills",{"Hills":1.2,"Grassland":1.1}],
 	["Gold deposits and desert trade routes",{"gold":3.5,"Desert":1.0,"Savannah":.6}],
-	["Steppe and grazing herds",{"Steppe":1.8,"game":1.3}],
+	["Grassland and grazing herds",{"Grassland":1.8,"game":1.3}],
 	["Mountain valleys and hills",{"Mountains":2.1,"Hills":1.0}],
 	["Fertile rivers and farmland",{"river":3.0,"soil":2.0,"grain":.8}],
 	["Warm coasts and islands",{"coast":4.5,"warm":2.0,"sea":.8}],
@@ -548,16 +548,16 @@ func generate(s,settings={}):
 		var w=t.wet
 		if h<.09:t.bio="Ice"
 		elif h<.24:t.bio="Tundra"
-		elif h<.42:t.bio="Taiga" if w>.3 else "Steppe"
+		elif h<.42:t.bio="Taiga" if w>.3 else "Grassland"
 		elif w<.2:t.bio="Desert"
-		elif h>.72:t.bio="Jungle" if w>.56 else "Savannah"
-		elif w<.33:t.bio="Steppe" if h<.58 else "Grassland"
+		elif h>.72:t.bio="Jungle" if w>.66 else ("Monsoon forest" if w>.45 else "Savannah")
+		elif w<.33:t.bio="Grassland"
 		else:t.bio="Forest" if w>.5 else "Grassland"
 		if terra_map and KOPPEN.has(t.get("kg",0)):
 			var kb=KOPPEN[t.kg][1]
 			if kb=="Forest/Grassland":kb="Forest" if t.green>=.66 else "Grassland"
-			elif kb=="Savannah" and t.green>=.86:kb="Jungle"
-			elif kb=="Taiga" and t.green<.35:kb="Tundra" if h<.3 else "Steppe"
+			elif kb=="Savannah" and t.green>=.86:kb="Monsoon forest"
+			elif kb=="Taiga" and t.green<.35:kb="Tundra" if h<.3 else "Grassland"
 			t.bio=kb
 			if home_cells.has(i) and t.bio=="Tundra" and abs(t.p.y)<.5:t.bio="Grassland"
 			if t.bio=="Ice" and t.kind=="Mountains" and relief<.08:
@@ -582,6 +582,7 @@ func generate(s,settings={}):
 			"Taiga":options=["Wood","Wood","Furs","Meat","Coal"]
 			"Forest":options=["Wood","Wood","Furs","Meat","Coal"]
 			"Jungle":options=["Wood","Rice","Meat","Corn"]
+			"Monsoon forest":options=["Wood","Wood","Rice","Cattle","Meat"]
 			"Desert":options=["Stone","Oil","Copper","Gold"]
 			"Steppe":options=["Cattle","Meat","Wheat","Oil"]
 			"Swamp","Marsh","Bog":options=["Rice","Coal","Clay","Meat"]
@@ -709,7 +710,7 @@ func shape_rivers():
 		if t.kind=="Hills":
 			if t.form in ["Delta","Floodplain"]:t.form="Valley"
 			t.canyon=t.bio in ["Steppe","Desert"] or t.get("natural_id",-1)==7
-			t.falls=not t.canyon and (t.bio in ["Taiga","Forest","Jungle","Swamp"] or t.get("natural_id",-1)==1)
+			t.falls=not t.canyon and (t.bio in ["Taiga","Forest","Jungle","Monsoon forest","Swamp"] or t.get("natural_id",-1)==1)
 			if t.falls:t.base=maxf(t.base,maxf(.0,q.base)+.087)
 			if t.canyon:t.base=maxf(.158,t.base)
 		if q.water:
@@ -916,10 +917,10 @@ func polar_bands():
 
 ## Real Earth relief from art/earth.png (see tools/earth.py): land share, elevation, geology.
 ## Koppen-Geiger zone: [wetness, biome]. "Forest/Grassland" picks by satellite forest cover.
-const KOPPEN={1:[.95,"Jungle"],2:[.86,"Jungle"],3:[.55,"Savannah"],4:[.55,"Savannah"],5:[.27,"Steppe"],6:[.25,"Steppe"],7:[.05,"Desert"],8:[.08,"Desert"],
+const KOPPEN={1:[.95,"Jungle"],2:[.8,"Monsoon forest"],3:[.55,"Savannah"],4:[.55,"Savannah"],5:[.27,"Grassland"],6:[.25,"Grassland"],7:[.05,"Desert"],8:[.08,"Desert"],
 9:[.7,"Forest/Grassland"],10:[.72,"Forest/Grassland"],11:[.75,"Forest"],12:[.4,"Grassland"],13:[.48,"Forest/Grassland"],14:[.48,"Forest/Grassland"],
 15:[.62,"Forest/Grassland"],16:[.6,"Forest/Grassland"],17:[.58,"Forest/Grassland"],18:[.58,"Forest/Grassland"],19:[.6,"Forest/Grassland"],
-20:[.55,"Taiga"],21:[.5,"Taiga"],22:[.36,"Steppe"],23:[.4,"Forest/Grassland"],24:[.45,"Taiga"],25:[.42,"Taiga"],26:[.55,"Forest/Grassland"],
+20:[.55,"Taiga"],21:[.5,"Taiga"],22:[.36,"Grassland"],23:[.4,"Forest/Grassland"],24:[.45,"Taiga"],25:[.42,"Taiga"],26:[.55,"Forest/Grassland"],
 27:[.55,"Forest/Grassland"],28:[.5,"Taiga"],29:[.46,"Taiga"],30:[.2,"Ice"],31:[.34,"Tundra"]}
 ## Lakes that must show even where they are smaller than a cell.
 const EARTH_LAKES=[[-1.,33.],[-6.5,29.7],[-12.,34.5],[47.7,-87.5],[44.,-87.],[44.8,-82.4],[42.2,-81.2],[43.7,-77.9],[53.5,108.],[66.,-121.],
@@ -1171,6 +1172,9 @@ func restore():
 	for i in tiles.size():
 		if tiles[i].has("natural") and tiles[i].get("wonder_center",i)==i:naturals.append(i)
 	polar_bands()
+	# Steppe was merged into grassland (v0.10.3); older saves convert on load.
+	for t in tiles:
+		if t.bio=="Steppe":t.bio="Grassland"
 	var total=0.
 	for t in tiles:total+=t.p.distance_to(tiles[t.adj[0]].p)
 	spacing=total/max(1,tiles.size())
@@ -1214,6 +1218,7 @@ func sample(v,c,visual=false):
 	var cell=tiles[c]
 	var hillw=0.
 	var mountw=0.
+	var lakew=0.
 	var karst=0.
 	var butte=0.
 	for k in cell.adj.size()+1:
@@ -1232,6 +1237,7 @@ func sample(v,c,visual=false):
 		elif t.kind=="Shallow ocean":coast+=wgt
 		elif t.kind=="Hills":hillw+=wgt
 		elif t.kind=="Mountains":mountw+=wgt
+		if t.kind=="Lake":lakew+=wgt
 		wsum+=wgt
 		if t.kind in ["Mountains","Volcano"] and d2<spacing*spacing*.36:
 			var d=sqrt(d2)/spacing
@@ -1299,6 +1305,12 @@ func sample(v,c,visual=false):
 			var pool=.052*micro+.028*shelves+(.004 if cell.bio=="Bog" else -.006)
 			h=lerpf(h,pool,local)
 			h+=.012*local*smoothstep(.04,.18,absf(micro))
+	if visual and cell.kind=="Lake":
+		# Irregular lake shores: land rises above the water line where the lake thins out,
+		# with coves and points from noise, so no shore follows a straight tile edge.
+		var lw=lakew/wsum
+		var shore=smoothstep(.42,.7,1.-lw+.24*detail.get_noise_3dv(v*6.3)+.08*detail.get_noise_3dv(v*17.))
+		h=lerpf(minf(h,cell.level-.025-.03*lw),maxf(h,cell.level+.007),shore)
 	if visual and coast>0. and abyss>0.:
 		var depth=abyss/wsum
 		var shelf=coast/wsum
@@ -1442,7 +1454,7 @@ func local_island(v,d):
 func tile_food(t):
 	var food=1 if t.bio in ["Desert","Ice","Tundra","Deep ocean","Abyss","Sea ice"] else 2
 	if t.kind in ["Mountains","Volcano"]:return 0
-	if t.kind=="Hills" or t.bio in ["Jungle","Taiga","Steppe"]:food=1
+	if t.kind=="Hills" or t.bio in ["Jungle","Taiga"]:food=1
 	if t.res in ANIMALS+PLANTS+["Fish"]:food+=1
 	if t.river>=0:food+=2
 	if t.get("floodplain",false):food+=1

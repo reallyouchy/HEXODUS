@@ -14,6 +14,7 @@ func run():
 	var seed_no=int(OS.get_environment("WORLD")) if OS.get_environment("WORLD") else 78
 	sim.setup(seed_no,0,1)
 	g.sim=sim
+	if OS.get_environment("TURN"):sim.turn=int(OS.get_environment("TURN"))
 	g.w=sim.world
 	g.title=false
 	g.cycle=false

@@ -8,19 +8,20 @@ const TYPES={
 	"Redwoods":[55,["Fir","Fir","Fir","Sprig","Cedar"],"Fern","Lichen"],
 	"Taiga":[51,["Fir","Fir","Sprig","Sprig","Birchwood"],"Heath","Granite"],
 	"Forest":[47,["Fir","Cedar","Fir","Birchwood","Aspen","Sprig","Alder","Sprig","Rowan"],"Fern","Lichen"],
+	"Monsoon forest":[30,["Teak","Sal","Teak","Bamboo","Sal","Bamboo","Teak"],"Straw","Redstone"],
 	"Jungle":[52,["Canopy","Canopy","Palm","Canopy","Willow"],"Fern","Lichen"],
 	"Savannah":[8,["Thorn","Thorn","SavannaGiant"],"Straw","Redstone"],
 	"Grassland":[3,["Cedar","Aspen","Rowan","Alder","Fir"],"Meadow","Granite"],
 	"Steppe":[1,["Cedar","Snag"],"Straw","Shale"],
 	"Wetland":[14,["Willow","Mangrove","Snag"],"Rush","Lichen"],
-	"Tundra":[3,["Sprig","Snag"],"Heath","Shale"],
+	"Tundra":[7,["DwarfWillow","DwarfWillow","Sprig","DwarfBirch","DwarfWillow"],"Heath","Shale"],
 	"Desert":[2,["Cactus","Snag"],"Straw","Redstone"],
 	"Ice":[0,[],"","IceShard"],
 	"Sea ice":[0,[],"","IceShard"]
 }
 const GROUND=["Fireweed","Lupine","Yarrow","Straw","Sedge","Meadow","Heath","Fern","Rush"]
 const BARE=["Granite","Redstone","Shale","IceShard","Lichen","Snag"]
-const BROAD=["Birchwood","Aspen","Rowan","Alder","Willow","Meadow","Sedge"]
+const BROAD=["Teak","Sal","DwarfWillow","DwarfBirch","Birchwood","Aspen","Rowan","Alder","Willow","Meadow","Sedge"]
 static func plant(g,id):
 	var w=g.w
 	var t=w.tiles[id]
@@ -88,7 +89,7 @@ static func plant(g,id):
 				if dist<.155 or w.detail.get_noise_3dv(v*4.2)<-.29:continue
 				kind=cfg[1][rng.randi()%cfg[1].size()]
 				if t.bio=="Desert" and (h<.035 or s[2]>.01):kind="Palm"
-				if t.bio=="Tundra" or kind=="Cactus":size*=.62
+				if kind=="Cactus":size*=.62
 				if redwood:size*=1.25
 				if rng.randf()<.032:kind="Snag"
 		var yaw=rng.randf()*TAU

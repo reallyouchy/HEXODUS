@@ -16,6 +16,8 @@ varying vec3 ground;
 varying float trop;
 varying float seasonal;
 varying float site_w;
+varying flat int site_id;
+varying float wood_lat;
 varying vec3 local_pos;
 uniform float night;
 varying float tip;
@@ -31,6 +33,7 @@ void vertex(){
 	trop=mod(floor(r/2.),2.);
 	seed=mod(floor(r/4.),16.)/15.;
 	int id=int(INSTANCE_CUSTOM.b+.5)+2048*int(floor(r/64.));
+	site_id=id;
 	vec4 site=texelFetch(site_tex,ivec2(id%64,id/64),0);
 	vec4 wood=texelFetch(wood_tex,ivec2(id%64,id/64),0);
 	ground=site.rgb;
@@ -38,6 +41,7 @@ void vertex(){
 	visibility=brightness*(1.-INSTANCE_CUSTOM.g);
 	local_pos=VERTEX;
 	float lat=wood.g*2.-1.;
+	wood_lat=lat;
 	float winter=-sin(season)*sign(lat);
 	float freeze=max(0.,winter)*smoothstep(.22,.74,abs(lat));
 	snow=max(max(smoothstep(-.06,.045,-INSTANCE_CUSTOM.a+.24*freeze),smoothstep(.26,.76,freeze*cover)),wood.b*.92);
@@ -75,6 +79,16 @@ void fragment(){
 	col=mix(col,mix(vec3(.86,.23,.055),vec3(1.,.68,.09),seed),fall*tip*.81);
 	// Snow settles on evergreen boughs; broadleaves go bare and grey in deep winter.
 	float settle=snow;
+	// Monsoon (dry deciduous) forest: lush under the rains, golden-brown and half bare
+	// through the dry season.
+	float mon=1.-texelFetch(wood_tex,ivec2(site_id%64,site_id/64),0).a;
+	if(mon>.5 && site_w>.5){
+		float wetm=sin(season)*sign(wood_lat);
+		float dryness=smoothstep(-.1,.7,-wetm);
+		col=mix(col,col*vec3(.9,1.12,.82),(1.-dryness)*.35*leafy);
+		col=mix(col,mix(vec3(.66,.5,.22),vec3(.52,.34,.16),seed),dryness*.75*leafy*tip);
+		col=mix(col,vec3(.4,.35,.29),dryness*step(.55,seed)*.6*leafy*tip);
+	}
 	col=mix(col,vec3(.84,.88,.92),settle*leafy*(1.-deciduous*(1.-trop))*(.55+.4*smoothstep(.05,.6,tip+.2*seed)));
 	col=mix(col,vec3(.42,.38,.33),settle*leafy*deciduous*(1.-trop)*.7*smoothstep(.2,.9,tip));
 	// Rocks and dead wood take the same snow as the ground around them.

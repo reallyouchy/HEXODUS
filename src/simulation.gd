@@ -106,7 +106,7 @@ func reveal_cell(f,j):
 func see(f,id,r):
 	for j in world.patch(id,r):reveal_cell(f,j)
 
-const THICK=["Forest","Jungle","Taiga","Swamp","Mangroves"]
+const THICK=["Forest","Jungle","Monsoon forest","Taiga","Swamp","Mangroves"]
 func sight(u):
 	var t=world.tiles[u.at]
 	if UNITS[u.kind][7] in ["Air","Space"]:return 5
@@ -1409,7 +1409,7 @@ func combat_mods(u,target,is_city):
 		if there.kind=="Hills":
 			dfn*=1.25
 			notes.append("hills +25% defense")
-		if there.bio in ["Forest","Jungle","Taiga"]:
+		if there.bio in ["Forest","Jungle","Monsoon forest","Taiga"]:
 			dfn*=1.2
 			notes.append(there.bio.to_lower()+" +20% defense")
 		if there.bio in Planet.WETLANDS:

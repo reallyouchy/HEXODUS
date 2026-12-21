@@ -395,6 +395,8 @@ func fan_layout(sub,rows):
 	return [rows,points,faces]
 
 const HABITATS={"Coral reef":1.,"Kelp forest":2.,"Seagrass":3.,"Abyss":4.,"Lake":5.,"Mangroves":6.,"Estuary":7.,"Bog":8.,"Swamp":8.,"Marsh":8.}
+## Drawn heights are compressed above the lowlands (see Planet.sample); lake surfaces follow.
+func vis_h(x):return x if x<=.025 else .025+(x-.025)*.66
 func build_world():
 	patches.clear()
 	built_tiles=w.tiles
@@ -505,7 +507,7 @@ func build_world():
 					var a2=base+index[tri[2]]
 					if flip:ti.append_array([a0,a2,a1])
 					else:ti.append_array([a0,a1,a2])
-				var level=t.level if t.kind=="Lake" else 0.
+				var level=vis_h(t.level) if t.kind=="Lake" else 0.
 				if lowest<level+.012 and w.opts.get("type","earth") in ["earth","terra"]:
 					for q in pts:
 						wv.append(q[0]*(R+level))
@@ -618,7 +620,7 @@ func build_rivers():
 		var prev=null
 		var hint=id
 		var along=0.
-		var floor_h=q.level if q.kind=="Lake" else 0.
+		var floor_h=vis_h(q.level) if q.kind=="Lake" else 0.
 		var gorge=t.get("canyon",false)
 		var cascade=t.get("falls",false)
 		for k in steps+1:
@@ -780,7 +782,7 @@ func stream_woods():
 func remembered(cell):
 	return not title and cell in sim.p.seen and cell not in sim.p.vision
 
-const TROPICAL=["Jungle","Savannah","Mangroves","Swamp","Desert","Coral reef","Seagrass","Estuary"]
+const TROPICAL=["Jungle","Monsoon forest","Savannah","Mangroves","Swamp","Desert","Coral reef","Seagrass","Estuary"]
 var site_cache={}
 var site_tex
 var wood_tex
@@ -795,7 +797,7 @@ func site_data(id,s=null):
 	var h=s[0]
 	var fac=s[4]
 	var dry=smoothstep(.26,.96,fac.x)
-	var ice=smoothstep(.25,.96,fac.y)
+	var ice=smoothstep(.7,.96,fac.y)
 	var alt=.025+(h-.025)/.66 if h>.025 else h
 	var line=.47+s[3]*.83+dry*.88+fac.z*.17-.73*ice
 	var out=[1 if (t.bio in TROPICAL or absf(t.p.y)<.2) else 0,-1. if ice>.5 else line-alt]
@@ -815,7 +817,7 @@ func build_site_textures(rows):
 		var dens=0. if t.water and t.bio!="Mangroves" else float(Habitat.TYPES.get(t.bio,[0])[0])/55.
 		if t.kind=="Mountains":dens*=.67
 		if t.improvement:dens*=.3
-		wood_img.set_pixel(i%64,i/64,Color(clampf(dens,0.,1.),t.p.y*.5+.5,smoothstep(.25,.96,fac.y),1.))
+		wood_img.set_pixel(i%64,i/64,Color(clampf(dens,0.,1.),t.p.y*.5+.5,smoothstep(.7,.96,fac.y),0. if t.bio=="Monsoon forest" else 1.))
 	site_tex=ImageTexture.create_from_image(site_img)
 	wood_tex=ImageTexture.create_from_image(wood_img)
 	for m in grove_mats+[prop_mat,dim_mesh,terrain_mat]:

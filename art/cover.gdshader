@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, unshaded, depth_draw_never;
+render_mode blend_mix, cull_disabled, unshaded, depth_prepass_alpha;
+// The prepass lets the solid deck and walls hide each other from any side, so no wall shows through.
 // Unexplored cells sit under a cloud deck. UV holds (cell, neighbor); UV2.x is 1 at a cell center.
 uniform float night;
 uniform float golden;

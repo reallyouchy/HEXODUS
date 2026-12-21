@@ -88,7 +88,9 @@ void fragment(){
 		col=mix(col,vec3(.05,.09,.18),smoothstep(.25,.5,depth));
 	}else{
 		float dry=smoothstep(.26,.96,facies.x);
-		float ice=smoothstep(.25,.96,facies.y);
+		// Permanent ice only on true ice caps; tundra (mid values) gets its own living palette.
+		float ice=smoothstep(.7,.96,facies.y);
+		float tund=smoothstep(.38,.5,facies.y)*(1.-smoothstep(.66,.84,facies.y));
 		float rain=facies.z;
 		float basalt=facies.w;
 		vec3 ink=tri(place*.53,nm);
@@ -136,6 +138,36 @@ void fragment(){
 		col=mix(col,col*vec3(.6,.68,.55),woods*(.35+.45*pools)*(1.-smoothstep(.25,.6,slope)));
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		if(!alien)col=mix(col,vec3(.86,.76,.57)*(.74+.48*gd.b),beach*(1.-ice)*.9);
+		if(tund>.01 && !alien){
+			// Tundra in the warm months: a mosaic of moss and sedge in summer that turns
+			// crimson, orange and gold in autumn, cream lichen patches, and yellow-green
+			// willow scrub along wet ground. Scree and snow are handled below.
+			float hemi=sign(place.y);
+			float summer=max(0.,sin(season)*hemi);
+			float fall_t=clamp(max(0.,-cos(season)*hemi)*1.3,0.,1.);
+			float m1=vnoise(place*7.3+1.7);
+			float m2=vnoise(place*19.+4.);
+			float m3=vnoise(place*2.6-3.);
+			vec3 moss=mix(vec3(.42,.45,.24),vec3(.6,.58,.32),m2);
+			// Autumn colour comes in patches, not a sheet: crimson bearberry, orange dwarf birch
+			// and golden sedge scattered through brown-olive moss.
+			vec3 red=mix(vec3(.52,.2,.12),vec3(.68,.38,.16),smoothstep(.3,.7,m1));
+			red=mix(red,vec3(.74,.6,.3),smoothstep(.55,.8,m2));
+			float patches=smoothstep(.35,.65,m1*.6+m3*.4);
+			vec3 tc=mix(moss,red,max(fall_t,.25*(1.-summer))*(.35+.55*patches));
+			tc=mix(tc,vec3(.82,.79,.64),smoothstep(.66,.84,m2*.55+m3*.45)*.75);
+			tc=mix(tc,vec3(.6,.64,.24),clamp(COLOR.a*1.5,0.,1.)*.8);
+			tc*=.86+.28*gd.b;
+			col=mix(col,tc,tund*.85);
+		}
+		// Monsoon forest floor: green under the rains, golden leaf litter in the dry months.
+		float mon=1.-texelFetch(wood_tex,ivec2(cells.x%64,cells.x/64),0).a;
+		if(mon>.5){
+			float wetm=sin(season)*sign(place.y);
+			float dryness=smoothstep(-.1,.7,-wetm);
+			col=mix(col,col*vec3(.82,1.12,.78),(1.-dryness)*.45);
+			col=mix(col,vec3(.62,.47,.25)*(.8+.4*gd.b),dryness*.5*(1.-smoothstep(.3,.6,slope)));
+		}
 		float mask=slope+relief*.11+(f2-.5)*.085;
 		float strata=sin(alt*104.+f1*3.+relief*3.+f2*1.6)*.5+.5;
 		vec3 stone=mix(vec3(.3,.3,.32),vec3(.66,.6,.52),clamp(.63*f1+.39*f3+.15*strata,0.,1.));
