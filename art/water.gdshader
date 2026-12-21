@@ -26,7 +26,7 @@ vec3 hab_col(float h,vec3 col,float bed,float shoal,float dpth,vec2 fleck,float 
 	if(h<.5)return col;
 	if(h<1.5)return mix(col,mix(vec3(.09,.71,.69),vec3(.91,.58,.32),smoothstep(.58,.86,bed)),.72*shoal);
 	if(h<3.5)return mix(col,h<2.5?vec3(.035,.21,.18):vec3(.15,.48,.30),.67*shoal);
-	if(h<4.5)return mix(col,vec3(.012,.04,.105),.5*smoothstep(.15,.85,bed));
+	if(h<4.5)return col;
 	if(h>7.5)return mix(vec3(.09,.23,.23),vec3(.31,.49,.36),bed);
 	if(h>6.5){
 		float silt=smoothstep(.24,.81,bed+.14*fleck.y+.09*sin(dpth*58.+brk*7.));
@@ -68,7 +68,11 @@ void fragment(){
 	float current=vn3(place*1.9+vec3(t*.01,0.,t*.006))*.65+vn3(place*5.3)*.35;
 	deep*=.8+.42*current;
 	vec3 col=mix(shallow,mid,smoothstep(.0,.09,depth));
-	col=mix(col,deep,smoothstep(.07,.38,depth));
+	// A broad ramp with drift so the open sea never shows the tile pattern of the sea floor.
+	col=mix(col,deep,smoothstep(.05,.42,depth+.08*(current-.5)));
+	// The abyss darkens with depth itself, not by tile.
+	col=mix(col,vec3(.012,.04,.105),.45*smoothstep(.35,.8,depth+.1*(current-.5)));
+
 	// Surf: broken bands of foam rolling in to the shore, a bright wash at the waterline,
 	// and scattered whitecaps further out.
 	float brk=vn3(place*59.+vec3(t*.3,0.,0.));

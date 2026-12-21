@@ -10,8 +10,8 @@ const TYPES={
 	"Forest":[47,["Fir","Cedar","Fir","Birchwood","Aspen","Sprig","Alder","Sprig","Rowan"],"Fern","Lichen"],
 	"Jungle":[52,["Canopy","Canopy","Palm","Canopy","Willow"],"Fern","Lichen"],
 	"Savannah":[8,["Thorn","Thorn","SavannaGiant"],"Straw","Redstone"],
-	"Grassland":[9,["Cedar","Aspen","Rowan","Alder","Fir"],"Meadow","Granite"],
-	"Steppe":[4,["Cedar","Snag"],"Straw","Shale"],
+	"Grassland":[3,["Cedar","Aspen","Rowan","Alder","Fir"],"Meadow","Granite"],
+	"Steppe":[1,["Cedar","Snag"],"Straw","Shale"],
 	"Wetland":[14,["Willow","Mangrove","Snag"],"Rush","Lichen"],
 	"Tundra":[3,["Sprig","Snag"],"Heath","Shale"],
 	"Desert":[2,["Cactus","Snag"],"Straw","Redstone"],
@@ -92,6 +92,7 @@ static func plant(g,id):
 				if redwood:size*=1.25
 				if rng.randf()<.032:kind="Snag"
 		var yaw=rng.randf()*TAU
-		var tr=Transform3D(g.pose(v)*Basis(Vector3.UP,yaw)*Basis.from_scale(Vector3.ONE*size*scale),v*(g.R+h-.002))
-		result.append([kind,tr,dist])
+		# Sink each plant and stone a little so it grows out of the ground rather than sitting on it.
+		var tr=Transform3D(g.pose(v)*Basis(Vector3.UP,yaw)*Basis.from_scale(Vector3.ONE*size*scale),v*(g.R+h-.002-size*scale*.05))
+		result.append([kind,tr,dist,g.site_data(id,s)])
 	return result

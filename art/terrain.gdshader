@@ -8,6 +8,7 @@ uniform float grid=.35;
 uniform float reveal=0.;
 uniform sampler2D state : filter_nearest;
 uniform sampler2D lens_tex : filter_nearest;
+uniform sampler2D wood_tex : filter_nearest;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ground : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D ground_n : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -126,6 +127,13 @@ void fragment(){
 		col*=mix(vec3(.9,.95,.86),vec3(1.07,1.02,.92),macro);
 		float soil=smoothstep(.66,.8,vnoise(place*6.3+9.)*.7+gd.r*.3)*(1.-smoothstep(.12,.3,slope))*meadow*(1.-rain*.7);
 		col=mix(col,vec3(.43,.34,.24)*(.8+.4*gd.b),soil*.55*(1.-ice));
+		// Forest floor: under woodland the ground darkens and turns mossy in uneven pools of shade,
+		// so canopies sit in their own shadow instead of on a bright lawn.
+		float wood_own=texelFetch(wood_tex,ivec2(cells.x%64,cells.x/64),0).r;
+		float wood_nb=texelFetch(wood_tex,ivec2(cells.y%64,cells.y/64),0).r;
+		float woods=mix(wood_own,wood_nb,.5*(1.-smoothstep(.0,.55,edge)));
+		float pools=smoothstep(.3,.75,vnoise(place*9.5)*.6+vnoise(place*27.)*.4);
+		col=mix(col,col*vec3(.6,.68,.55),woods*(.35+.45*pools)*(1.-smoothstep(.25,.6,slope)));
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		if(!alien)col=mix(col,vec3(.86,.76,.57)*(.74+.48*gd.b),beach*(1.-ice)*.9);
 		float mask=slope+relief*.11+(f2-.5)*.085;

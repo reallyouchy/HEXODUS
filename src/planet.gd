@@ -1329,15 +1329,19 @@ func sample(v,c,visual=false):
 			if terminal=="Estuary":
 				h=lerpf(h,minf(h,-.05),mask*(1.-smoothstep(width+.4*spread,width+1.2*spread,d)))
 			else:
-				var fork=minf(absf(x-spread*.8),absf(x+spread*.8))
-				var sand=1.-smoothstep(spread*.55,spread+.14,d)
-				var channel=1.-smoothstep(.02,.07,fork+.015*detail.get_noise_3dv(v*9.))
-				var bar=.014+.016*detail.get_noise_3dv(v*5.)-.034*channel
-				if terminal=="Lake":bar+=tiles[t.river].level
-				# Fans build only on low coastal ground, so they never flatten hills or a neighbor's fan.
-				var low=1.-smoothstep(.03,.12,h-bar)
-				h=lerpf(h,minf(h,bar) if h>bar else lerpf(h,bar,.5),mask*sand*low*.85)
-				wet=maxf(wet,mask*channel*sand*low)
+				# Bird's-foot delta: two distributaries splaying over a broad lobe of new land, with
+				# levees, a sandy fringe and shallow bays between, built only near sea level.
+				var wobble=.035*detail.get_noise_3dv(v*7.)
+				var fork=minf(absf(x-spread+wobble),absf(x+spread+wobble))
+				var lobe=1.-smoothstep(spread*.95,spread*1.25+.06,d+.04*detail.get_noise_3dv(v*4.))
+				var channel=1.-smoothstep(.018,.058,fork)
+				var levee=smoothstep(.04,.07,fork)*(1.-smoothstep(.07,.13,fork))
+				var bar=.016+.018*detail.get_noise_3dv(v*5.)+.008*levee-.042*channel
+				if terminal=="Wetland":bar=lerpf(bar,.006,.5)
+				var low=1.-smoothstep(.05,.18,h-bar)
+				var shape=mask*lobe*low
+				h=lerpf(h,bar,shape*shape*(3.-2.*shape))
+				wet=maxf(wet,mask*channel*lobe*low)
 		if terminal=="Estuary" and visual:
 			# Submarine canyon: the estuary keeps cutting seaward across the continental shelf.
 			var fe=(v-a).dot(ab)/ab.length_squared()
@@ -1347,14 +1351,22 @@ func sample(v,c,visual=false):
 				var cw=.07+.05*(fe-.75)
 				var cut=(1.-smoothstep(cw,cw*2.4,de))*smoothstep(.75,1.05,fe)*(1.-smoothstep(1.55,1.9,fe))
 				h-=cut*(.03+.075*smoothstep(.9,1.6,fe))*(1.-smoothstep(.02,.08,h))
-		if d>maxf(.19,width*3.):continue
+		if d>maxf(.36 if t.get("canyon",false) else .19,width*3.):continue
 		var q=tiles[t.river]
 		var bed=river_height(t,q,f)
 		var canyon=t.get("canyon",false)
 		var bank_width=maxf(.079,width) if canyon or t.get("falls",false) else width
 		var k2=smoothstep(bank_width*.93,bank_width*(1.72 if canyon else 2.35),d)
-		var ledge=bed+.132*smoothstep(.32,.72,k2)*sin(f*PI) if canyon else bed
-		if canyon:h=lerpf(bed,maxf(h,ledge),k2)
+		if canyon:
+			# Gorge cut down into a plateau: the rim stands level with the tableland and the walls
+			# step down in layered benches (cliff, talus, cliff) to the river on the floor.
+			var rim=maxf(h,bed+.15*sqrt(maxf(0.,sin(f*PI)))+.012)
+			var wall=smoothstep(bank_width*.75,bank_width*3.4,d+.012*detail.get_noise_3dv(v*11.))
+			var steps=wall*4.
+			var benched=(floor(steps)+smoothstep(.5,.92,fposmod(steps,1.)))/4.
+			var cut=lerpf(bed,rim,lerpf(benched,wall,.25))
+			var fade=smoothstep(bank_width*3.4,bank_width*4.4,d)
+			h=lerpf(cut,h,fade)
 		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
 		wet=max(wet,1.-smoothstep(width*.6,width,d))
 	# Gentler vertical exaggeration so the globe reads as a planet, not a pincushion.

@@ -187,8 +187,8 @@ func _ready():
 	cloud_mesh.radial_segments=8
 	cloud_mesh.rings=4
 	var dome=SphereMesh.new()
-	dome.radius=10.64
-	dome.height=21.28
+	dome.radius=10.9
+	dome.height=21.8
 	dome.radial_segments=128
 	dome.rings=64
 	halo.mesh=dome
@@ -342,7 +342,7 @@ func deck(v,id):
 	var key=Vector3i(int(v.x*20000.),int(v.y*20000.),int(v.z*20000.))
 	if deck_cache.has(key):return deck_cache[key]
 	# Cloud deck sits just above the flatter relief; the highest summits may break through.
-	var h=.27
+	var h=.46
 	deck_cache[key]=h
 	return h
 
@@ -573,6 +573,7 @@ func build_world():
 	lens_img=Image.create(64,rows,false,Image.FORMAT_RGBA8)
 	state_tex=ImageTexture.create_from_image(state_img)
 	lens_tex=ImageTexture.create_from_image(lens_img)
+	build_site_textures(rows)
 	for m in [terrain_mat,cover_mat,water_mat,river_mat]:
 		m.set_shader_parameter("state",state_tex)
 		m.set_shader_parameter("lens_tex",lens_tex)
@@ -634,9 +635,10 @@ func build_rivers():
 			var mid=surface_point(v,hint)
 			hint=mid[0]
 			var bed=w.river_height(t,q,f)
-			if bed>.1:bed=.1+(bed-.1)*.89
+			if bed>.025:bed=.025+(bed-.025)*.66
 			var h=maxf(bed+.011,floor_h+.006)
 			if not (gorge or cascade):h=maxf(h,mid[1]+.009)
+			elif gorge:h=mid[1]+.008
 			var opacity=1.-smoothstep(.4,.97,f) if outlet!="" or q.water else 1.
 			if outlet!="":h=lerpf(h,floor_h+.007,smoothstep(.29,.65,f))
 			var hl=h
@@ -648,7 +650,7 @@ func build_rivers():
 			var pl=(v+side*width/R).normalized()*(R+hl)
 			var pr=(v-side*width/R).normalized()*(R+hr)
 			var ledges=[]
-			if gorge:
+			if false:
 				for sign_x in [1.,-1.]:
 					var wall_h=(.126+.018*sin(f*37.+id+sign_x)+.009*sin(f*73.))*smoothstep(0.,.19,f)*(1.-smoothstep(.72,1.,f))
 					ledges.append((v+side*sign_x*(width*1.24+wall_h*.12)/R).normalized()*(R+h+wall_h))
@@ -662,7 +664,7 @@ func build_rivers():
 					st.set_uv(Vector2(quad[2]+id*2.,quad[1]))
 					st.set_uv2(Vector2(min(1.,log(max(1.,t.flow))/3.),steep))
 					st.add_vertex(quad[0])
-				if gorge:
+				if false:
 					for bank in 2:
 						var foot=[pl,pr][bank]
 						var points=[prev[bank],foot,prev[5][bank],ledges[bank]]
@@ -684,7 +686,9 @@ func tributary(st,id,t,q,direction,level):
 		var f=.29+.032*k
 		var bend=Planet.Geology.meander(id,f,t)+direction*Planet.Geology.fan(f)
 		var v=(t.p.lerp(q.p,f)+side*w.spacing*bend).normalized()
-		var h=lerpf(w.river_height(t,q,f)+.012,level+.009,smoothstep(.29,.65,f))
+		var rb=w.river_height(t,q,f)
+		if rb>.025:rb=.025+(rb-.025)*.66
+		var h=lerpf(rb+.012,level+.009,smoothstep(.29,.65,f))
 		var r=w.spacing*(.043+.23*t.width)*(1.-.48*k/20.)
 		var pair=[(v-side*r).normalized()*(R+h),(v+side*r).normalized()*(R+h)]
 		if prev:
@@ -711,6 +715,7 @@ var fires=[]
 
 func build_scatter():
 	scatter.clear()
+	site_cache.clear()
 	spots.clear()
 	for id in w.tiles.size():
 		var t=w.tiles[id]
@@ -754,7 +759,7 @@ func stream_woods():
 			if absf(t.p.y)>.29 and k not in Habitat.BARE and k not in Littoral.MESHES:region=1 if t.p.y>0 else 2
 			var key=k+str(region)
 			if not groups.has(key):groups[key]=[]
-			groups[key].append([e[1],i])
+			groups[key].append([e[1],i,e[3] if e.size()>3 else null])
 	for node in groves.get_children():
 		groves.remove_child(node)
 		node.queue_free()
@@ -775,21 +780,63 @@ func stream_woods():
 func remembered(cell):
 	return not title and cell in sim.p.seen and cell not in sim.p.vision
 
+const TROPICAL=["Jungle","Savannah","Mangroves","Swamp","Desert","Coral reef","Seagrass","Estuary"]
+var site_cache={}
+var site_tex
+var wood_tex
+## How far a spot sits below the snow line, by the same test the terrain shader uses, and
+## whether its trees keep one colour all year (tropics). Per-cell ground colour, winter cover,
+## woodland density and latitude live in small textures the plant and terrain shaders share.
+func site_data(id,s=null):
+	var t=w.tiles[id]
+	if s==null:
+		if site_cache.has(id):return site_cache[id]
+		s=w.landscape(t.p,id)
+	var h=s[0]
+	var fac=s[4]
+	var dry=smoothstep(.26,.96,fac.x)
+	var ice=smoothstep(.25,.96,fac.y)
+	var alt=.025+(h-.025)/.66 if h>.025 else h
+	var line=.47+s[3]*.83+dry*.88+fac.z*.17-.73*ice
+	var out=[1 if (t.bio in TROPICAL or absf(t.p.y)<.2) else 0,-1. if ice>.5 else line-alt]
+	if not site_cache.has(id):site_cache[id]=out
+	return out
+
+func build_site_textures(rows):
+	var site_img=Image.create(64,rows,false,Image.FORMAT_RGBA8)
+	var wood_img=Image.create(64,rows,false,Image.FORMAT_RGBA8)
+	for i in w.tiles.size():
+		var t=w.tiles[i]
+		var c=w.color(t)
+		var fac=Planet.Geology.profile(t)
+		var dry=smoothstep(.26,.96,fac.x)
+		var cover=(1.-smoothstep(.29,.68,t.heat))*(1.-dry*.78)
+		site_img.set_pixel(i%64,i/64,Color(c.r,c.g,c.b,cover))
+		var dens=0. if t.water and t.bio!="Mangroves" else float(Habitat.TYPES.get(t.bio,[0])[0])/55.
+		if t.kind=="Mountains":dens*=.67
+		if t.improvement:dens*=.3
+		wood_img.set_pixel(i%64,i/64,Color(clampf(dens,0.,1.),t.p.y*.5+.5,smoothstep(.25,.96,fac.y),1.))
+	site_tex=ImageTexture.create_from_image(site_img)
+	wood_tex=ImageTexture.create_from_image(wood_img)
+	for m in grove_mats+[prop_mat,dim_mesh,terrain_mat]:
+		m.set_shader_parameter("site_tex",site_tex)
+		m.set_shader_parameter("wood_tex",wood_tex)
+
 func fill_instances(mm,items):
 	mm.use_custom_data=true
 	mm.use_colors=true
 	mm.instance_count=items.size()
 	for j in items.size():
 		var transform=items[j][0]
+		var id=maxi(0,items[j][1])
 		var dim=remembered(items[j][1])
-		var variation=float(hash(transform.origin)%10007)/10007.
+		var variation=hash(transform.origin)%16
 		mm.set_instance_transform(j,transform)
 		mm.set_instance_color(j,Color.WHITE)
-		# b: how cold the site runs (latitude and altitude), so winter snow and frost settle
-		# on high and polar woods but not on warm lowlands in the same season.
-		var site=w.tiles[items[j][1]]
-		var cold=clampf(smoothstep(.28,.7,absf(site.p.y))+maxf(0.,site.height-.12)*2.2-site.heat*.35+.12,0.,1.)
-		mm.set_instance_custom_data(j,Color(variation,float(dim),cold,1.))
+		var site=items[j][2] if items[j].size()>2 and items[j][2]!=null else site_data(id)
+		# Half-float safe packing: every integer stays below 2048.
+		var r=2*site[0]+4*variation+64*int(id/2048)
+		mm.set_instance_custom_data(j,Color(float(r),float(dim),float(id%2048),site[1]))
 
 func paint():
 	if not state_img:return
@@ -849,7 +896,7 @@ func rebuild():
 			cloud.size=Vector2(breadth*4.2,breadth*1.66)
 			var mist=mesh_node(maps,cloud,spray_mat)
 			mist.cast_shadow=0
-			mist.transform=Transform3D(pose(center),center*(R+w.river_height(t,downstream,.58)+cloud.size.y*.46))
+			mist.transform=Transform3D(pose(center),center*(R+w.landscape(center,i)[0]+cloud.size.y*.46))
 		if horizon and t.kind=="Volcano" and w.vent_state(i,1 if title else sim.turn)>0:
 			var erupting=w.vent_state(i,1 if title else sim.turn)==2
 			var plume=QuadMesh.new()
@@ -1193,7 +1240,7 @@ func _process(delta):
 		var clock_target=(tick-1)*PI*.5
 		if clock<0. or absf(clock_target-clock)>TAU or not motion:clock=clock_target
 		else:clock=lerpf(clock,clock_target,1.-exp(-delta*1.7))
-		var phase_angle=Almanac.moon(tick)*PI*.25
+		var phase_angle=clock*.5+PI*.5
 		var lunar=.5-.5*cos(phase_angle)
 		var warmth=Almanac.warmth(tick,w.tiles[center_id]) if horizon else 0.
 		var hour=clock if cycle else .0
@@ -1256,6 +1303,7 @@ func _process(delta):
 		mat.set_shader_parameter("night",night)
 		mat.set_shader_parameter("breeze",1.+storm*2. if motion else 0.)
 		mat.set_shader_parameter("autumn",-cos(Almanac.angle(sim.turn if sim else 1)))
+		mat.set_shader_parameter("season",Almanac.angle(sim.turn if sim else 1))
 		mat.set_shader_parameter("frost",-.91*sin(Almanac.angle(sim.turn if sim else 1)))
 	for light in fires:
 		light.light_energy=(.24+night*.99)*(.9+.12*sin(time*14.)+.1*cos(time*19.))

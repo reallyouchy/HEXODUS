@@ -33,7 +33,7 @@ func run():
 			var q=cells[a]
 			if q.bio==t.bio:score+=.2
 			if t.kind==q.kind:score+=.15
-		for k in [key,"River" if t.river>=0 else "","Coast" if t.form=="Coast" else ""]:
+		for k in [key,"Canyon" if t.get("canyon",false) and t.river>=0 else "","River" if t.river>=0 else "","Coast" if t.form=="Coast" else ""]:
 			if k=="":continue
 			var v=score if k==key else (t.flow if k=="River" else t.height)
 			if v>values.get(k,-10):
@@ -60,7 +60,7 @@ func run():
 	for k in views:
 		if not best.has(k):continue
 		g.focus(best[k],true)
-		g.range_now=26. if k=="World" else (2.25 if k in ["Camp","Night"] else 4.35)
+		g.range_now=26. if k=="World" else (2.25 if k in ["Camp","Night","Canyon"] else 4.35)
 		g.distance=g.range_now
 		g.night_override=1. if k=="Night" else 0.
 		g.phase=0.

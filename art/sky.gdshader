@@ -18,7 +18,7 @@ void fragment(){
 	vec3 ray=normalize((INV_VIEW_MATRIX*vec4(q.xyz,0.)).xyz);
 	vec3 eye=CAMERA_POSITION_WORLD;
 	float limb=length(cross(eye,ray))-10.;
-	float up=clamp(limb*.97,0.,1.);
+	float up=clamp(limb*.8,0.,1.);
 	float east=smoothstep(-.42,.52,ray.x);
 	float cloud=texture(vapour,ray.xz*vec2(1.24,3.4)+vec2(TIME*.003,.07)).r;
 	cloud+=texture(vapour,ray.xz*vec2(3.4,8.)-TIME*.001).r*.32;
