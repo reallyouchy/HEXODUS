@@ -59,6 +59,8 @@ var local_weather=""
 var center_id=0
 var horizon=true
 var fixed_hour=-1.
+## The shown time of day eases from one turn's step to the next; it is turn-1 quarter days in radians.
+var clock=-1.
 var motion=true
 
 func set_quality(level):
@@ -1168,9 +1170,13 @@ func _process(delta):
 		cam.look_at(target+jolt*.5,Vector3(-sin(heading),cos(heading),0.))
 		var tick=sim.turn if sim else 1
 		var year=Almanac.angle(tick)
-		var lunar=.5-.5*cos(Almanac.moon(tick)*PI*.25)
+		var clock_target=(tick-1)*PI*.5
+		if clock<0. or absf(clock_target-clock)>TAU or not motion:clock=clock_target
+		else:clock=lerpf(clock,clock_target,1.-exp(-delta*1.7))
+		var phase_angle=clock*.5+PI*.5
+		var lunar=.5-.5*cos(phase_angle)
 		var warmth=Almanac.warmth(tick,w.tiles[center_id]) if horizon else 0.
-		var hour=Almanac.hour(tick)*PI*.5 if cycle else .0
+		var hour=clock if cycle else .0
 		if fixed_hour!=-1.:hour=fixed_hour
 		var day=cos(hour)+.14*warmth
 		night=1.-smoothstep(-.56,.17,day)
@@ -1178,6 +1184,8 @@ func _process(delta):
 		var golden=1.-smoothstep(.12,.99,absf(day))
 		sky_mat.set_shader_parameter("chill",maxf(0.,-warmth))
 		sky_mat.set_shader_parameter("lunar",lunar)
+		sky_mat.set_shader_parameter("phase",phase_angle)
+		sky_mat.set_shader_parameter("moon_up",clampf(.5-.5*cos(hour),0.,1.) if cycle else 0.)
 		cover_mat.set_shader_parameter("golden",golden)
 		cover_mat.set_shader_parameter("season",year)
 		sky_dome.visible=horizon and range_now<11.

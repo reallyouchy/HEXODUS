@@ -8,6 +8,8 @@ uniform float storm;
 uniform float density;
 uniform float golden;
 uniform float dawn;
+uniform float phase;
+uniform float moon_up;
 uniform sampler2D vapour : repeat_enable, filter_linear;
 void vertex(){POSITION=vec4(VERTEX.xy,-.9999,1.);}
 void fragment(){
@@ -30,6 +32,21 @@ void fragment(){
 	float strands=texture(vapour,ray.xz*vec2(6.,19.)+TIME*.0015).r;
 	sky+=vec3(.17,.11,.068)*smoothstep(.4,.77,cloud)*strands*golden;
 	vec3 moonlight=mix(vec3(.035,.055,.13),vec3(.14,.20,.34),lunar);
-	ALBEDO=mix(sky,moonlight+(.035+.09*lunar)*cloud,night);
+	vec3 col=mix(sky,moonlight+(.035+.09*lunar)*cloud,night);
+	// The moon: its phase follows the turn (8 phases), it rides high at midnight and low at twilight and dawn.
+	vec2 at=vec2(.2,mix(.42,.12,moon_up));
+	vec2 d=(SCREEN_UV-at)*vec2(VIEWPORT_SIZE.x/VIEWPORT_SIZE.y,1.)/.034;
+	float r2=dot(d,d);
+	float seen=mix(.3,1.,night)*(1.-storm*.88)*(1.-smoothstep(.55,.95,cloud)*.6);
+	col+=vec3(.36,.42,.58)*exp(-r2*.09)*lunar*night*.22*seen;
+	if(r2<1.){
+		vec3 n=vec3(d.x,-d.y,sqrt(1.-r2));
+		vec3 l=vec3(sin(phase),0.,-cos(phase));
+		float lit=smoothstep(-.05,.09,dot(n,l));
+		float maria=texture(vapour,d*.21+vec2(.3,.6)).r;
+		vec3 face=mix(vec3(.1,.12,.17)*(1.-night*.4)+sky*.25*(1.-night),vec3(1.,.96,.86)*(.82+.18*maria),lit);
+		col=mix(col,face,seen*(1.-smoothstep(.86,1.,r2)));
+	}
+	ALBEDO=col;
 	ALPHA=density*(1.-night*.33);
 }

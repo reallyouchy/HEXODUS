@@ -1348,9 +1348,9 @@ func heads_up():
 	var anchor=sim.world.tiles[sim.p.home]
 	var local=Almanac.season(sim.turn,anchor.p.y)
 	ui.txt(top,SEASONS[local]+"   ·   Day "+str(Almanac.day(sim.turn)+1),1045,3,164,27,16,ui.PALE,true,1)
-	ui.txt(top,Almanac.HOURS[Almanac.hour(sim.turn)]+"   ·   "+str(lunar_index+1)+"/8",1045,29,164,24,14,ui.SEA,false,1)
+	ui.txt(top,Almanac.HOURS[Almanac.hour(sim.turn)]+" · "+Almanac.MOONS[lunar_index].trim_suffix(" moon"),1045,29,164,24,13,ui.SEA,false,1)
 	var moon=ui.put(top,Control.new(),1212,11,40,40,true)
-	moon.tooltip_text=Almanac.MOONS[lunar_index]+"   ·   Home season   ·   Year "+str(1+int(Almanac.period(sim.turn)/4.))
+	moon.tooltip_text="%s   ·   %s, moon %d of 8 (one moon cycle is one season)   ·   Year %d"%[Almanac.MOONS[lunar_index],SEASONS[local],Almanac.season_turn(sim.turn)+1,Almanac.year(sim.turn)]
 	moon.draw.connect(func():
 		moon.draw_circle(Vector2(20,20),15,Color("233749"))
 		for y in range(-14,15):
@@ -3458,7 +3458,7 @@ const GUIDE=[
 	["Hunting and gathering","A hunter away from supply loses 5 HP each turn. Hunt or gather to heal 5 HP per point of local food and collect food or one material. The deposit stays in place."],
 	["City purchases","Buy units and buildings instantly for three gold per industry. Units also need their material. Research Coinage first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
 	["Migration","Food, work, housing, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
-	["Sowing and harvest","After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 32 turns) the plot can be harvested for five food, and each harvest moves Agriculture forward."],
+	["Sowing and harvest","After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested for five food, and each harvest moves Agriculture forward."],
 	["Discoveries","Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Learn directly with materials or gold, or set a goal to learn with stockpiled materials at turn end."],
 	["Trade lanes","A route with another people opens a lane from your nearest settlement to theirs, two after Railways. Lanes earn more with distance, a larger partner, goods you lack, markets and harbors, and by sea once you know Sailing. Trade, Engineering, Railways and markets open domestic lanes that send food and production to smaller settlements. Enemy troops standing on a lane cut it. Caravans and ships show the lanes on the globe."],
 	["Cultural identity","Each settlement holds the cultures of its residents. Blended settlements gain culture and scholarship; a foreign majority costs production. Where another people's culture holds two thirds of a settlement and outshines yours nearby, loyalty falls and the settlement can join them peacefully. Courthouses, garrisons and your own culture and tourism hold it."],

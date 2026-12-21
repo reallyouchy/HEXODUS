@@ -2,12 +2,17 @@ extends RefCounted
 const HOURS=["Midday","Twilight","Midnight","Dawn"]
 const MOONS=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"]
 const SEASONS=["Spring","Summer","Autumn","Winter"]
-static func day(turn):return int((turn-1)/4.)%32
-static func moon(turn):return day(turn)%8
+## Each turn moves one step through the day (4 steps = 1 day) and one phase of the moon.
+## One full moon cycle (8 turns) is one season, so a year is 32 turns.
+## Full and new moon fall on the midnight turns, so the night sky shows them.
+static func day(turn):return int((turn-1)/4.)
+static func moon(turn):return (turn+1)%8
 static func hour(turn):return (turn-1)%4
-static func period(turn):return int((turn-1)/32.)
+static func period(turn):return int((turn-1)/8.)
 static func season(turn,y=1.):return (period(turn)+(2 if y<0. else 0))%4
-static func angle(turn):return TAU*((turn-1)%128-15.5)/128.
+static func year(turn):return 1+int((turn-1)/32.)
+static func season_turn(turn):return (turn-1)%8
+static func angle(turn):return TAU*((turn-1)%32-3.5)/32.
 static func warmth(turn,t):return sin(angle(turn))*signf(t.p.y)*smoothstep(.08,.68,absf(t.p.y))
 static func heat(turn,t):return t.heat+.205*warmth(turn,t)+[.026,0.,-.038,-.012][hour(turn)]
 static func rain(turn,t):

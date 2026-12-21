@@ -86,6 +86,6 @@ Base industry equals population × city means. Each resident starts at 3 industr
 
 ## Sky and seasons
 
-The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each day advances the moon by one phase. Eight phases take one season, or 32 turns. Four seasons make a 128-turn year. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
+The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each turn also advances the moon by one phase, so one full moon cycle of eight phases takes eight turns, and each moon cycle is one season. Four seasons make a 32-turn year. Full and new moons fall on midnight turns. The sky, light and land follow the same turn: the sun and moon move with the hour, the moon shows its phase, and snow, autumn colour and spring growth follow the season. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
 
 Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. Sown plots mature at the next season boundary. The photo controls override lighting only.
