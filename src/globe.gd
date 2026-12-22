@@ -558,6 +558,7 @@ func build_world():
 			var coast_tile=not t.water and seaward
 			var lake_tile=not t.water and not seaward and t.adj.any(func(a):return w.tiles[a].kind=="Lake")
 			if lake_tile:habitat=HABITATS.Lake
+			if t.get("oasis",false):habitat=HABITATS.Lake
 			for k in corners.size():
 				var b=corners[k]
 				var c=corners[k-1]
@@ -608,6 +609,7 @@ func build_world():
 					if flip:ti.append_array([a0,a2,a1])
 					else:ti.append_array([a0,a1,a2])
 				var level=vis_h(t.level) if t.kind=="Lake" else 0.
+				if t.get("oasis",false):level=vis_h(w.oasis_level(t))
 				if lake_tile:
 					level=-1.
 					for o in [edge_nbr[k],edge_nbr[k-1],edge_nbr[(k+1)%corners.size()]]:

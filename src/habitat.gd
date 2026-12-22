@@ -62,6 +62,11 @@ static func plant(g,id):
 	var arch=t.bio=="Desert" and t.kind in ["Hills","Mountains"] and absi(hash([id,w.world_seed,5]))%3==0
 	if t.bio=="Ice":outcrops=2
 	var herbs=0 if cfg[2]=="" or t.water or t.kind=="Volcano" else (4 if t.bio=="Desert" else (27 if t.bio in ["Tundra","Grassland","Marsh","Savannah","Steppe","Bog"] else 14))
+	var oasis=t.get("oasis",false)
+	if oasis:
+		trees=11
+		herbs=22
+		outcrops=5
 	var scale=g.cell_scale()
 	for n in trees+herbs+outcrops:
 		var k=rng.randi()%t.corners.size()
@@ -73,6 +78,8 @@ static func plant(g,id):
 		var v=(t.p+(t.corners[k]-t.p)*a+(t.corners[k-1]-t.p)*b).normalized()
 		var dist=v.distance_to(t.p)/w.spacing
 		if t.kind=="Volcano" and dist<.37:continue
+		# Oasis life crowds the pond's edge; rocks lie a little further out.
+		if oasis and n<trees+herbs and (dist<.17 or dist>.46):continue
 		var s=w.landscape(v,id)
 		var h=s[0]
 		var rock=n>=trees+herbs
@@ -97,6 +104,7 @@ static func plant(g,id):
 			if herb:
 				kind=cfg[2]
 				if s[2]>.01 or h<.029 or t.bio=="Marsh":kind="Rush"
+				if oasis:kind="Rush" if dist<.27 else "Meadow"
 				elif t.bio in ["Tundra","Grassland","Steppe","Savannah","Forest","Bog","Taiga"]:
 					var bloom=w.detail.get_noise_3dv(v*6.1)
 					if bloom>.07:kind="Yarrow" if t.bio in ["Savannah","Steppe"] else ("Fireweed" if bloom>.25 else "Lupine")
@@ -104,7 +112,7 @@ static func plant(g,id):
 			else:
 				if dist<.155 or w.detail.get_noise_3dv(v*4.2)<-.29:continue
 				kind=cfg[1][rng.randi()%cfg[1].size()]
-				if t.bio=="Desert" and (h<.035 or s[2]>.01 or seaside):kind="Palm"
+				if t.bio=="Desert" and (h<.035 or s[2]>.01 or seaside or oasis):kind="Palm"
 				if kind=="Cactus":size*=.62
 				if redwood:size*=1.25
 				if rng.randf()<.032:kind="Snag"

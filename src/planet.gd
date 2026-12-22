@@ -683,6 +683,7 @@ func generate(s,settings={}):
 		place_naturals(terra_map)
 		shape_rivers()
 		assign_coasts()
+		assign_oases()
 	for i in n:
 		var t=tiles[i]
 		if t.kind in ["Mountains","Volcano"]:t.res=""
@@ -1554,6 +1555,18 @@ func sample(v,c,visual=false):
 			var wall=(1.-smoothstep(0.,.45,-g)) if g<0. else (1.-smoothstep(0.,.13,g))
 			var half=.05+.035*wall+.012*detail.get_noise_3dv(v*24.)
 			h+=wall*(1.-smoothstep(half*.55,half*1.25,dl))*(.105+.012*detail.get_noise_3dv(v*41.))
+	if visual and cell.get("oasis",false):
+		# Oasis: a spring-fed pond in a desert hollow, ringed by grass, reeds and palms.
+		var d=cell.p.distance_to(v)/spacing
+		var lvl=oasis_level(cell)
+		var rim=.17+.035*detail.get_noise_3dv(v*7.)
+		var pond=1.-smoothstep(rim-.03,rim+.01,d)
+		var green=1.-smoothstep(rim+.06,.44+.05*detail.get_noise_3dv(v*5.),d)
+		h=maxf(h,lvl+.005+.006*smoothstep(rim,rim+.12,d))
+		h=lerpf(h,lvl-.006-.022*(1.-smoothstep(0.,rim,d)),pond)
+		wet=maxf(wet,maxf(pond,.03*green))
+		col=col.lerp(Color(.30,.44,.18)*wsum,green*(1.-pond)*.75)
+		facies.x*=1.-.85*green
 	# Drawn relief: lowlands and foothills lifted, the very highest peaks eased down slightly.
 	if visual:h=lift(h)
 	return [h,col/wsum,wet,heat/wsum,facies]
@@ -1672,6 +1685,7 @@ func tile_food(t):
 	if t.res in ANIMALS+PLANTS+["Fish"]:food+=1
 	if t.river>=0:food+=2
 	if t.get("floodplain",false):food+=1
+	if t.get("oasis",false):food+=2
 	if t.get("soil",0.)>.7:food+=1
 	if t.improvement=="Farm":food+=3+int(t.river>=0)
 	return food
@@ -1802,3 +1816,35 @@ func lengthen_branch(i):
 	tiles[best].river=i
 	tiles[best].flow=maxf(tiles[best].get("flow",1.),1.)
 	return true
+
+## Oases: springs in desert hollows, where groundwater runs off nearby rock ridges and
+## surfaces in the lowest ground. Never on rivers, coasts, wonders or starts.
+func assign_oases():
+	var picks=[]
+	var desert=0
+	for i in tiles.size():
+		var t=tiles[i]
+		t.erase("oasis")
+		if t.water or t.bio!="Desert" or t.kind!="Plains":continue
+		desert+=1
+		if t.river>=0 or t.has("natural_id") or i in starts:continue
+		if t.adj.any(func(a):return tiles[a].water or tiles[a].river==i):continue
+		var around=0.
+		var ridge=0
+		for a in t.adj:
+			around+=tiles[a].base
+			if tiles[a].kind in ["Hills","Mountains"]:ridge+=1
+		var hollow=around/t.adj.size()-t.base
+		if hollow<=0. and ridge==0:continue
+		picks.append([hollow*40.+.35*ridge+.4*fmod(absf(float(hash([i,world_seed,"oasis"])))*.0001,1.),i])
+	picks.sort_custom(func(a,b):return a[0]>b[0])
+	# About one spring for every fourteen open desert cells, never two side by side.
+	var room=maxi(1,roundi(desert/14.))
+	for p in picks:
+		if room<=0:break
+		var t=tiles[p[1]]
+		if t.adj.any(func(a):return tiles[a].get("oasis",false)):continue
+		t.oasis=true
+		room-=1
+
+func oasis_level(t):return t.base-.008

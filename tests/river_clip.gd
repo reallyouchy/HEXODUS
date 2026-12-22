@@ -11,6 +11,8 @@ func _init():
 	var short_nav=0
 	var bad_nav=0
 	var low_beach=0
+	var oases=0
+	var bad_oasis=0
 	for s in seeds:
 		var w=preload("res://src/planet.gd").new()
 		w.generate(s)
@@ -78,6 +80,23 @@ func _init():
 							worst=maxf(worst,ground-water)
 							if OS.get_environment("DEBUG") and local<40:print(id," ",t.kind," ",t.bio," out=",t.get("outlet","")," can=",t.get("canyon",false)," falls=",t.get("falls",false)," nav=",t.get("navigable",false)," k=",k," half=",half,"/",steps.size()-1," u=",u," ex=",snappedf(ground-water,.001)," q=",w.tiles[t.river].kind)
 		print("seed ",s," points above water: ",local)
+		# Oases: open water at the spring, dry ground all round it.
+		for i in w.tiles.size():
+			var t=w.tiles[i]
+			if not t.get("oasis",false):continue
+			oases+=1
+			var lvl=w.lift(w.oasis_level(t))
+			if w.landscape(t.p,i)[0]>=lvl:
+				bad_oasis+=1
+				print("seed ",s," oasis ",i," has no pond")
+			var ref=Vector3.UP if absf(t.p.y)<.9 else Vector3.RIGHT
+			var east=ref.cross(t.p).normalized()
+			var north=t.p.cross(east)
+			for b in 12:
+				var p=(t.p+(east*cos(TAU*b/12.)+north*sin(TAU*b/12.))*w.spacing*.32).normalized()
+				if w.landscape(p,i)[0]<=lvl:
+					bad_oasis+=1
+					print("seed ",s," oasis ",i," floods at bearing ",b)
 		# Islands: along every bearing from an islet's centre the ground passes through a
 		# dry sand band above sea level before it meets the water.
 		for i in w.tiles.size():
@@ -102,8 +121,9 @@ func _init():
 					if low_beach<10:print("seed ",s," islet ",i," bearing ",b," sand steps ",sand," reaches sea ",wet)
 		g.free()
 	print("checked ",total," points, ",bad," above water, worst ",snappedf(worst,.0001))
+	print("oases ",oases,", broken oases ",bad_oasis)
 	print("short tributaries ",short_rivers,", short navigable branches ",short_nav,", navigable rule breaks ",bad_nav,", submerged island beaches ",low_beach)
-	if bad>0 or short_rivers>0 or short_nav>0 or bad_nav>0 or low_beach>0:
+	if bad>0 or short_rivers>0 or short_nav>0 or bad_nav>0 or low_beach>0 or bad_oasis>0:
 		print("FAIL • river surface or length")
 		quit(1)
 	else:
