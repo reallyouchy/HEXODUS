@@ -1279,6 +1279,8 @@ func passable(u,id,origin=-1):
 	if mode in ["Missile","Air"]:return false
 	if mode=="Space":return true
 	var tile=world.tiles[id]
+	# Pack ice is a solid wall: no ship sails into it and no one walks across it.
+	if tile.get("bio","")=="Sea ice":return false
 	if mode=="Sea":return world.sailing_link(origin,id)
 	# Sea cliffs: no embarking or landing except through a city on the cliff tile.
 	var here=world.tiles[origin]

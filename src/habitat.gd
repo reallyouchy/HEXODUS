@@ -7,14 +7,14 @@ const TYPES={
 	"Mangroves":[27,["Mangrove"],"Rush","Lichen"],
 	"Redwoods":[55,["Fir","Fir","Fir","Sprig","Cedar"],"Fern","Lichen"],
 	"Taiga":[51,["Fir","Fir","Sprig","Sprig","Birchwood"],"Heath","Granite"],
-	"Forest":[47,["Aspen","Rowan","Birchwood","Alder","Fir","Rowan","Aspen","Cedar","Alder","Birchwood"],"Fern","Lichen"],
+	"Forest":[58,["Aspen","Rowan","Birchwood","Alder","Rowan","Aspen","Alder","Birchwood","Aspen","Rowan","Fir"],"Fern","Lichen"],
 	"Monsoon forest":[30,["Teak","Sal","Teak","Bamboo","Sal","Bamboo","Teak"],"Straw","Redstone"],
 	"Jungle":[52,["Canopy","Canopy","Palm","Canopy","Willow"],"Fern","Lichen"],
 	"Savannah":[5,["Thorn","Thorn","SavannaGiant"],"Straw","Redstone"],
 	"Grassland":[2,["Aspen","Rowan","Alder","Rowan","Birchwood"],"Meadow","Granite"],
 	"Steppe":[1,["Cedar","Snag"],"Straw","Shale"],
 	"Wetland":[14,["Willow","Mangrove","Snag"],"Rush","Lichen"],
-	"Tundra":[7,["DwarfWillow","DwarfWillow","Sprig","DwarfBirch","DwarfWillow"],"Heath","Shale"],
+	"Tundra":[16,["DwarfWillow","DwarfWillow","Sprig","DwarfBirch","DwarfWillow","DwarfBirch"],"Heath","Shale"],
 	"Desert":[2,["Cactus","Snag"],"Straw","Redstone"],
 	"Ice":[0,[],"","IceShard"],
 	"Sea ice":[0,[],"","IceShard"]
@@ -46,12 +46,12 @@ static func plant(g,id):
 	if seaside and t.bio=="Savannah":trees+=6
 	if t.water and not ice and t.kind!="Lake" and t.adj.any(func(i):return w.tiles[i].bio=="Sea ice"):
 		# Icebergs drifting off the pack ice and in polar seas.
-		for b in 1+rng.randi()%3:
+		for b in 2+rng.randi()%4:
 			var k0=rng.randi()%t.corners.size()
 			var f0=rng.randf_range(.1,.7)
 			var vb=t.p.lerp(t.corners[k0],f0).normalized()
 			var sb=w.landscape(vb,id)
-			var sz=rng.randf_range(.2,.42)*g.cell_scale()
+			var sz=rng.randf_range(.18,.5)*g.cell_scale()
 			var trb=Transform3D(g.pose(vb)*Basis(Vector3.UP,rng.randf()*TAU)*Basis.from_scale(Vector3(1.,.7,1.)*sz),vb*(g.R-.012))
 			result.append(["IceShard",trb,f0,g.site_data(id,sb)])
 		return result
@@ -115,6 +115,7 @@ static func plant(g,id):
 				if t.bio=="Desert" and (h<.035 or s[2]>.01 or seaside or oasis):kind="Palm"
 				if kind=="Cactus":size*=.62
 				if redwood:size*=1.25
+				if t.bio=="Forest" and kind in BROAD:size*=1.15
 				if rng.randf()<.032:kind="Snag"
 		if kind=="Arch":size=rng.randf_range(.3,.42)
 		var yaw=rng.randf()*TAU

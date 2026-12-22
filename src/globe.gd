@@ -540,7 +540,7 @@ func build_world():
 			var corners=t.corners
 			var vent=t.kind=="Volcano" and horizon
 			# Coasts get the finer mesh so beaches and cliffs can be sculpted.
-			var shoreline=t.form=="Coast" or t.get("cliff",false) or (t.water and t.kind!="Lake" and t.adj.any(func(a):return not w.tiles[a].water)) or t.kind=="Lake" or t.adj.any(func(a):return w.tiles[a].kind=="Lake")
+			var shoreline=t.form=="Coast" or t.get("cliff",false) or (t.water and t.kind!="Lake" and t.adj.any(func(a):return not w.tiles[a].water)) or t.kind=="Lake" or t.adj.any(func(a):return w.tiles[a].kind=="Lake") or t.bio=="Sea ice" or (t.water and t.adj.any(func(a):return w.tiles[a].bio=="Sea ice"))
 			var layout=layouts[2 if vent else (1 if t.kind=="Mountains" or shoreline else (3 if (t.river>=0 or t.kind=="Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet",false)) else 0))]
 			var rows=layout[0]
 			var tris=layout[2]
@@ -804,7 +804,7 @@ func river_steps(id,incoming):
 		side=tangent.cross(v).normalized()
 		var width=R*w.spacing*Planet.Geology.channel_width(t,q,f)*(.94+.12*sin(11.*f+id)+.084*cos(17.*f))
 		if not incoming.has(id):width*=.35+.65*smoothstep(0.,.32,f)
-		if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.92
+		if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.5
 		elif outlet!="" and outlet!="Lake" and not t.get("navigable",false):width*=1.-.35*smoothstep(.32,.71,f)
 		elif q.water:width*=1.+.42*smoothstep(.6,1.,f)
 		width*=Planet.Geology.junction_flare(t,q,f)
@@ -822,7 +822,7 @@ func river_steps(id,incoming):
 		# Each edge rides on its own bank, and the centre stays above the ground between.
 		var ground=[]
 		# Across the water: edges and centre, and more points over a delta's levees and bars.
-		var across=5 if outlet in ["Delta","Wetland"] and f>.4 else 3
+		var across=5 if outlet in ["Delta","Wetland","Estuary"] and f>.4 else 3
 		for n in across:
 			ground.append(surface_point((v+side*(2.*n/(across-1.)-1.)*width/R).normalized(),hint)[1]+.011)
 		var hr=clampf(ground[0],h,h+.14)

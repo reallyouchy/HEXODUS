@@ -541,7 +541,7 @@ func generate(s,settings={}):
 				if t.kind=="Shallow ocean":t.base=clampf(t.base,-.095,-.043)
 				else:t.base=minf(t.base,-.25)
 			t.rug=.012
-			if h<.08:t.bio="Sea ice"
+			if h<.06:t.bio="Sea ice"
 			elif t.kind=="Deep ocean" and e[i]<-.44:t.bio="Abyss"
 			elif t.kind=="Shallow ocean" and r<.45:t.bio="Coral reef" if h>.79 else ("Kelp forest" if h<.52 else "Seagrass")
 			t.res="Fish" if r>(.8 if t.kind=="Shallow ocean" else .9) else ""
@@ -566,13 +566,16 @@ func generate(s,settings={}):
 			elif t.kind=="Plains" and e[i]<hill*.6:t.form="Floodplain"
 		if plates[t.plate].continental==false and boundary[i]>1:t.form=t.form if t.form else "Island"
 		var w=t.wet
-		if h<.09:t.bio="Ice"
-		elif h<.24:t.bio="Tundra"
-		elif h<.42:t.bio="Taiga" if w>.3 else "Grassland"
-		elif w<.2:t.bio="Desert"
-		elif h>.72:t.bio="Jungle" if w>.56 else "Savannah"
-		elif w<.33:t.bio="Grassland"
-		else:t.bio="Forest" if w>.5 else "Grassland"
+		# Whittaker-style climate zones from simulated temperature (latitude, altitude lapse,
+		# currents) and rainfall (prevailing winds, rain shadows, distance from the sea), tuned
+		# so a world's land splits roughly as Earth's does (tests/biomes.gd prints the shares).
+		if h<ICE_T:t.bio="Ice"
+		elif h<TUNDRA_T:t.bio="Tundra"
+		elif h<TAIGA_T:t.bio="Taiga" if w>TAIGA_W else "Grassland"
+		elif w<DESERT_W:t.bio="Desert"
+		elif h>TROPIC_T:t.bio="Jungle" if w>JUNGLE_W else "Savannah"
+		elif w<GRASS_W:t.bio="Grassland"
+		else:t.bio="Forest" if w>FOREST_W else "Grassland"
 		if terra_map and KOPPEN.has(t.get("kg",0)):
 			var kb=KOPPEN[t.kg][1]
 			if kb=="Forest/Grassland":kb="Forest" if t.green>=.66 else "Grassland"
@@ -876,6 +879,15 @@ const NATURALS=[
 	[3,"Redwood National Park",41.2,-124.0,2,2,2],
 	[3,"Grand Canyon",36.1,-112.1,0,2,4]]
 var naturals=[]
+const ICE_T=.05
+const TUNDRA_T=.25
+const TAIGA_T=.46
+const TAIGA_W=.22
+const DESERT_W=.25
+const TROPIC_T=.81
+const JUNGLE_W=.7
+const GRASS_W=.34
+const FOREST_W=.46
 
 func natural_fits(k,t):
 	match k:
@@ -1313,6 +1325,7 @@ func sample(v,c,visual=false):
 	var hillw=0.
 	var mountw=0.
 	var lakew=0.
+	var icew=0.
 	var wetw=0.
 	var cliffw=0.
 	var karst=0.
@@ -1334,6 +1347,7 @@ func sample(v,c,visual=false):
 		elif t.kind=="Hills":hillw+=wgt
 		elif t.kind=="Mountains":mountw+=wgt
 		if t.kind=="Lake":lakew+=wgt
+		if t.bio=="Sea ice":icew+=wgt
 		if t.bio in ["Swamp","Bog","Marsh"]:wetw+=wgt
 		if t.get("cliff",false):cliffw+=wgt
 		wsum+=wgt
@@ -1440,6 +1454,16 @@ func sample(v,c,visual=false):
 		var shelf=coast/wsum
 		var ledge=smoothstep(.34,.68,depth+.105*detail.get_noise_3dv(v*3.4))
 		h+=minf(1.,(shelf+depth)*1.5)*.21*(depth-ledge)
+	if visual and icew>0. and (cell.water or cell.bio=="Sea ice"):
+		# Pack ice: a solid shelf standing above the sea, its edge a jagged ice wall that
+		# wanders across cell boundaries, with loose floes broken off beyond it.
+		var m=icew/wsum+.2*detail.get_noise_3dv(v*9.)+.09*detail.get_noise_3dv(v*23.)
+		var shelf=smoothstep(.47,.5,m)
+		var floe=smoothstep(.62,.66,detail.get_noise_3dv(v*31.)+.5)*smoothstep(.3,.45,m)*(1.-shelf)
+		var top=.034+.01*detail.get_noise_3dv(v*14.)+.006*absf(detail.get_noise_3dv(v*47.))
+		h=lerpf(h,top,maxf(shelf,floe*.8))
+		facies.y=maxf(facies.y,maxf(shelf,floe))
+		facies.x*=1.-shelf
 	if visual and cell.get("islet",false):
 		# A lone island: a rounded crown, a dry sand ring above the tide line all the way
 		# round, then a quick drop into the surrounding sea.
@@ -1512,7 +1536,7 @@ func sample(v,c,visual=false):
 				h-=cut*(.03+.075*smoothstep(.9,1.6,fe))*(1.-smoothstep(.02,.08,h))
 		# The flat bed is at least as wide as the drawn water, which flares at river mouths.
 		var drawn=width*1.15*Geology.junction_flare(t,tiles[t.river],f)
-		if terminal=="Estuary":drawn+=Geology.fan(f)*.92
+		if terminal=="Estuary":drawn+=Geology.fan(f)*.5
 		elif terminal in ["","Lake"] and tiles[t.river].water:drawn*=1.+.42*smoothstep(.6,1.,f)
 		if d>maxf(.42 if t.get("canyon",false) else .19,maxf(width*3.,drawn*1.8)):continue
 		var q=tiles[t.river]

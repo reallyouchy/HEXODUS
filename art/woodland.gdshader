@@ -106,11 +106,9 @@ void fragment(){
 	col=mix(col,vec3(.42,.38,.33),settle*leafy*deciduous*(1.-trop)*.7*smoothstep(.2,.9,tip));
 	// Rocks and dead wood take the same snow as the ground around them.
 	col=mix(col,vec3(.86,.88,.9),settle*(1.-leafy)*smoothstep(.0,.3,local_pos.y+.1));
-	// Spring blossom on some broadleaves, fresh pale green on the rest.
+	// Spring: fresh pale green on broadleaves (no white blossom specks).
 	float spring=max(0.,-seasonal)*(1.-settle);
-	float bloom=step(.62,seed)*smoothstep(.55,.95,fract(sin(dot(floor(local_pos*24.),vec3(7.1,3.3,5.9)))*91.7));
 	col=mix(col,col*vec3(1.08,1.18,.86),spring*deciduous*.6);
-	col=mix(col,mix(vec3(.96,.8,.86),vec3(.98,.96,.9),seed),spring*deciduous*bloom*tip*.85);
 	float fleck=fract(sin(dot(floor(local_pos*39.),vec3(51.73,17.87,4.45)))*137.23);
 	float clump=fract(sin(dot(floor(local_pos*13.+seed*7.),vec3(12.9898,78.233,37.719)))*43758.5453);
 	col*=1.+(fleck-.5)*.16*(1.-smoothstep(2.8,5.,length(VERTEX)))+(clump-.5)*.14*leafy;
