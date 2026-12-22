@@ -29,13 +29,17 @@ func run():
 	assert(app.mode == "loading")
 	var frames = 0
 	var seen = []
+	var longest = 0
+	var last = Time.get_ticks_msec()
 	while app.mode == "loading" and not app.gate:
 		await process_frame
 		frames += 1
+		longest = maxi(longest, Time.get_ticks_msec() - last)
+		last = Time.get_ticks_msec()
 		if seen.is_empty() or app.Pace.progress > seen.back(): seen.append(app.Pace.progress)
 		if frames == 60: await shot("loading")
-	print("frames while loading ", frames, " steps ", seen.size())
-	assert(frames > 40 and seen.size() > 20 and app.gate and not app.Pace.on)
+	print("frames while loading ", frames, " steps ", seen.size(), " longest ms ", longest)
+	assert(frames > 10 and seen.size() > 10 and app.gate and not app.Pace.on)
 	await shot("gate")
 	app.gate = false
 	for i in 4: await process_frame

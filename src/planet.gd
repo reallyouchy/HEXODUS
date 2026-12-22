@@ -1601,7 +1601,7 @@ func sample(v, c, visual = false):
    var d = sqrt(d2) / spacing
    # Peaks reach the same heights however finely the planet is divided.
    var scale = seaside(id) if visual else 1.0
-   worn += (1.0 - scale) * wgt
+   if t.kind != "Volcano": worn += (1.0 - scale) * wgt
    var along = v - t.p
    var east = t.p.cross(Vector3.UP).normalized()
    var phase = atan2(along.dot(east), along.dot(east.cross(t.p))) + float(id % 17)
@@ -1690,7 +1690,7 @@ func sample(v, c, visual = false):
  # High ground at the sea's edge has a broad, worn top.
  if visual and (sea > 0.0 or worn > 0.0) and h > 0.13 and cell.get("natural_id", 0) == 0:
   var over = h - 0.13
-  h = lerpf(h, 0.13 + over / (1.0 + over * 4.0), maxf(smoothstep(0.0, 0.22, sea), smoothstep(0.0, 0.3, worn / wsum)))
+  h = lerpf(h, 0.13 + over / (1.0 + over * 4.0), maxf(smoothstep(0.0, 0.22, sea), smoothstep(0.0, 0.3, worn / wsum)) * (1.0 - vent))
  if visual and coast > 0.0 and abyss > 0.0:
   var depth = abyss / wsum
   var shelf = coast / wsum
@@ -2157,7 +2157,7 @@ func seaside(id):
   var t = tiles[id]
   var n = 0
   for a in t.adj: if tiles[a].water and tiles[a].kind != "Lake": n += 1
-  seaside_of[id] = 1.0 if t.get("natural_id", 0) > 0 else lerpf(1.0, 0.7 if t.kind == "Volcano" else 0.42, minf(1.0, n / 2.0))
+  seaside_of[id] = 1.0 if t.get("natural_id", 0) > 0 else lerpf(1.0, 0.85 if t.kind == "Volcano" else 0.42, minf(1.0, n / 2.0))
  return seaside_of[id]
 
 func edge_cliff(a, b):
