@@ -186,14 +186,6 @@ for i in range(9): s.box(0, -.0016, .012 + i * .0055, .012, .0018, .0018, BARK, 
 s.box(0, .0028, .04, .008, .007, .011, '5a4a3e', METAL, top=1.12); s.rock(0, .008, .04, .008, .004, .01, '3f3a38')
 s = new("Spoil"); s.rock(0, -.01, 0, .05, .024, .042, '7d6e5c', EARTH, 9, .1); s.rock(.024, -.01, .012, .03, .016, .03, '6f6152', EARTH, 8, .1)
 s = new("Quarry pit"); r = s.rng
-for lv in range(4):
-    n = 18; k0 = .15 - lv * .026; y = .034 - lv * .0105; v = []; f = []
-    for i in range(n):
-        a = -pi * .7 + 1.4 * pi * i / (n - 1) + pi; q = 1 + .06 * sin(i * 1.9 + lv); v += [(sin(a) * k0 * q, y + .0105, cos(a) * k0 * q * .8), (sin(a) * k0 * q, y, cos(a) * k0 * q * .8), (sin(a) * (k0 - .026) * q, y, cos(a) * (k0 - .026) * q * .8)]
-    for i in range(n - 1): b, c = 3 * i, 3 * i + 3; f += [(b, c, c + 1, b + 1), (b + 1, c + 1, c + 2, b + 2)]
-    s.sheet(v, f, mix('b8b0a0', '9a9080', lv / 4), STONE, (0, .4, .6) if False else (0, 1, 0))
-    for i in range(n - 1): b, c = 3 * i, 3 * i + 3; p = np.array([v[b], v[c], v[c + 1], v[b + 1]]); s.sheet(p, [(0, 1, 2, 3)], mix('c2baa9', '9a9080', lv / 4), STONE, tuple(-p.mean(0) * np.array([1, 0, 1])))
-s.sheet([(sin(tau * i / 16) * .072, .0026, cos(tau * i / 16) * .06) for i in range(16)], [tuple(range(16))], 'aaa191', EARTH, (0, 1, 0))
 for i in range(12): a = r.random() * tau; q = r.uniform(.01, .06); s.box(cos(a) * q, .002, sin(a) * q * .8, r.uniform(.009, .016), r.uniform(.006, .011), .01, mix('cfc7b6', 'a49b8b', r.random()), STONE, yaw=r.random() * 3)
 s.rod((.03, 0, .02), (.022, .052, .012), .0016, OAK, WOOD); s.rod((.012, 0, .024), (.022, .052, .012), .0016, OAK, WOOD); s.rod((.022, .052, .012), (-.012, .066, -.006), .0014, OAK, WOOD); s.rod((-.012, .066, -.006), (-.012, .022, -.006), .0003, DARK, METAL, n=3); s.box(-.012, .012, -.006, .012, .01, .011, 'd2cab9', STONE)
 s = new("Blocks"); 

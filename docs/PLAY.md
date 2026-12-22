@@ -103,3 +103,9 @@ Seasons reverse across the equator. Temperate farms and open grasslands yield ex
 - **Energy.** After Electricity, coal, oil and natural gas plants burn fuel and each needs one resident to run.
 - **Units** have a class, armor and experience, and choose one of up to three traits at each promotion. A unit at 0 HP dies, whatever the cause.
 - **Settings.** Landscape detail runs from Low to Ultra, and *Quick moves* skips movement animation.
+
+## Visual settings
+
+Open **Settings → Advanced visuals**. A preset sets every row marked Auto; the other rows override it: shadows, ground detail, plants, clouds, anti-aliasing, sharpness, bloom, brightness, contrast, colour and a frame limit. If the game runs slowly, lower **Sharpness** first, then **Shadows**.
+
+The **Shape** row in world setup leans a new planet toward broken coasts, island chains or inland seas.

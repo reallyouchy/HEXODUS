@@ -1,4 +1,5 @@
 extends RefCounted
+const Trifles = preload("res://src/trifles.gd")
 # Tree community, ground layer, exposed lithology. Counts are per standard cell.
 const TYPES = {
  "Swamp": [27, ["Willow", "Willow", "Alder", "Snag"], "Rush", "Lichen"],
@@ -56,9 +57,11 @@ static func plant(g, id):
    result.append(["IceShard", trb, f0, g.site_data(id, sb)])
   return result
  if t.water and not ice and t.kind != "Shallow ocean": return result
- if t.water and not ice and t.bio != "Mangroves" and not t.adj.any(func(i): return w.tiles[i].kind in ["Hills", "Mountains"]): return result
+ var under_cliff = t.water and not ice and t.adj.any(func(i): return w.tiles[i].get("cliff", false))
+ if t.water and not ice and t.bio != "Mangroves" and not under_cliff and not t.adj.any(func(i): return w.tiles[i].kind in ["Hills", "Mountains"]): return result
  var outcrops = 6 if t.kind in ["Mountains", "Volcano", "Hills"] or coastal or t.water else 2
- if t.get("cliff", false): outcrops = 11
+ if t.get("cliff", false): outcrops = 24
+ if under_cliff: outcrops = 40
  if t.bio == "Ice": outcrops = 2
  var herbs = 0 if cfg[2] == "" or t.water or t.kind == "Volcano" else (4 if t.bio == "Desert" else (27 if t.bio in ["Tundra", "Grassland", "Marsh", "Savannah", "Steppe", "Bog"] else 14))
  var oasis = t.get("oasis", false)
@@ -93,7 +96,7 @@ static func plant(g, id):
      h = -0.012
     elif h < -0.04 or h > 0.02: continue
    elif h < 0.001 or dist < 0.15 or s[2] > 0.5: continue
-   if t.water or coastal or t.kind == "Mountains": size *= 1.38
+   if t.water or coastal or t.kind == "Mountains": size *= 1.38 if not under_cliff else rng.randf_range(1.0, 2.1)
    if not t.water:
     size *= 0.79
     if h > 0.29: size *= 0.76
@@ -123,4 +126,6 @@ static func plant(g, id):
   size *= 0.84
   var tr = Transform3D(g.pose(v) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size * scale), v * (g.R + h - 0.002 - size * scale * 0.05))
   result.append([kind, tr, dist, g.site_data(id, s)])
+ # Every third plant or so plays host; their order is kept, so nothing else moves.
+ result.append_array(Trifles.strew(g, id, rng, result.filter(func(e): return e[0] not in GROUND)))
  return result

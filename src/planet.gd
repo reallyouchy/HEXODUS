@@ -221,6 +221,7 @@ func start_score(features, civ):
  return result
 
 var opts = {}
+const Pace = preload("res://src/pace.gd")
 func generate(s, settings = {}):
  polar_cells.clear()
  opts = settings
@@ -247,6 +248,7 @@ func generate(s, settings = {}):
  ridges = noise(5.2, 352, 4)
  var crust = noise(1.6, 0)
  var rain_noise = noise(2.9, 81)
+ if Pace.on: await Pace.rest(0.02, "Plates drift, collide and raise the ranges")
 	# Plates grow outward from random seeds along noisy fronts.
  var count = opts.get("plates", 10) + rand.randi() % 5
  var front = []
@@ -313,6 +315,7 @@ func generate(s, settings = {}):
      if pa.continental and pb.continental: add = -0.16 * st * exp(-d * d / 0.9)
      elif not pa.continental and not pb.continental: add = 0.13 * st * exp(-d * d / 1.4)
     e[id] += add / share
+ if Pace.on: await Pace.rest(0.05)
 	# Distance from the nearest boundary marks quiet continental shields.
  var dist_front = []
  for i in n: if boundary[i] == 0: dist_front.append(i)
@@ -366,23 +369,31 @@ func generate(s, settings = {}):
   sorted.sort()
   var sea = sorted[int(n * (1.0 - opts.get("land", LAND_SHARE)))]
   for i in n: e[i] -= sea
+  carve_coasts(e, belts)
   # One range of elevation for every planet size: the high country is always equally high,
   # and the ocean floor equally deep.
   var high = sorted[int(n * 0.985)] - sea
   var deep = sea - sorted[int(n * 0.03)]
   for i in n: e[i] *= (HIGH / maxf(0.05, high)) if e[i] > 0.0 else (DEEP / maxf(0.05, deep))
+  settle_coasts(e)
 		# Chains on submerged ridges, separated by shallow saddles.
   if opts.get("type", "earth") == "earth":
    var chains = 0
    for i in n:
-    if chains >= maxi(2, n / 850): break
+    if chains >= maxi(3, int(n / 430.0 * float(opts.get("arcs", 1.0)))): break
     if e[i] > -0.075 or e[i] < -0.31 or absf(tiles[i].p.y) > 0.83: continue
     if not tiles[i].adj.all(func(j): return e[j] < -0.035): continue
-    if belts[i] < 0.18 or absi(hash([i, s])) % 7 != 0: continue
+    if belts[i] < 0.18 or absi(hash([i, s])) % (7 if opts.get("arcs", 1.0) < 2.0 else 3) != 0: continue
     var axis = tiles[i].p.cross(Vector3(0.31, 0.82, 0.22)).normalized()
     var at = i
-    for step in 5:
+    # Arcs bend as they run, like the Aleutians or the Antilles, and their islands differ in size.
+    var bend = (fposmod(sin(i * 12.9898) * 43758.5453, 1.0) - 0.5) * 0.9
+    for step in 6 + i % 4:
+     axis = axis.rotated(tiles[at].p, bend)
      e[at] = (0.092 if step == 0 else 0.033 + 0.024 * sin(at)) if step % 2 == 0 else -0.044
+     if step % 4 == 2:
+      for j in tiles[at].adj:
+       if e[j] < -0.044 and (i + j) % 5 == 0: e[j] = 0.026
      var next = -1
      var best = 0.47
      for j in tiles[at].adj:
@@ -414,6 +425,8 @@ func generate(s, settings = {}):
    if members.size() < limit:
     for m in members: e[m] = 0.012 + 0.012 * absf(sin(float(m) * 1.7))
 
+ if not terra_map: sink_basins(e, boundary)
+ if Pace.on: await Pace.rest(0.09, "Rain follows warm seas and rivers find their valleys")
  for i in n:
   var t = tiles[i]
   var alat = abs(asin(clamp(t.p.y, -1.0, 1.0))) / (PI * 0.5)
@@ -479,10 +492,11 @@ func generate(s, settings = {}):
  for i in n:
   var t = tiles[i]
   var alat = abs(asin(clamp(t.p.y, -1.0, 1.0))) / (PI * 0.5)
-  var band = 0.42 * exp(-pow(alat / 0.13, 2.0)) - 0.26 * exp(-pow((alat - 0.3) / 0.1, 2.0)) + 0.14 * exp(-pow((alat - 0.58) / 0.12, 2.0))
+  var band = 0.42 * exp(-pow(alat / 0.13, 2.0)) - 0.215 * exp(-pow((alat - 0.3) / 0.1, 2.0)) + 0.14 * exp(-pow((alat - 0.58) / 0.12, 2.0))
   t.wet = 1.0 if t.water else clamp(0.2 + opts.get("wet", 0.0) + rainfall[i] * 2.2 + moist[i] * 0.35 + band + rain_noise.get_noise_3dv(t.p) * 0.245 + 0.082 * spur.get_noise_3dv(t.p), 0.0, 1.0)
   if terra_map and not t.water and KOPPEN.has(t.get("kg", 0)):
    t.wet = clamp(KOPPEN[t.kg][0] + (t.green - 0.5) * 0.18, 0.0, 1.0)
+ if Pace.on: await Pace.rest(0.13)
 	# Drainage: priority-flood from the sea fills basins and gives every land cell a route down.
  var filled = PackedFloat32Array()
  filled.resize(n)
@@ -620,7 +634,10 @@ func generate(s, settings = {}):
   elif h < TUNDRA_T: t.bio = "Tundra"
   elif h < TAIGA_T: t.bio = "Taiga" if w > TAIGA_W else "Grassland"
   elif w < DESERT_W: t.bio = "Desert"
-  elif h > TROPIC_T: t.bio = "Jungle" if w > JUNGLE_W else "Savannah"
+  # Between rainforest and open savannah lie woods that live by one wet season.
+  elif h > TROPIC_T: t.bio = "Jungle" if w > JUNGLE_W else ("Monsoon forest" if w > MONSOON_W else "Savannah")
+  # Dry grass thins toward the desert on both sides of it.
+  elif w < STEPPE_W: t.bio = "Savannah" if h > 0.7 else "Steppe"
   elif w < GRASS_W: t.bio = "Grassland"
   else: t.bio = "Forest" if w > FOREST_W else "Grassland"
   if terra_map and KOPPEN.has(t.get("kg", 0)):
@@ -684,6 +701,7 @@ func generate(s, settings = {}):
    t.water = true
    for a in t.adj:
     if not tiles[a].water: tiles[a].base = max(tiles[a].base, t.level + 0.075)
+ if Pace.on: await Pace.rest(0.18, "Forests climb to the tree line and herds move with the grass")
  var civs = opts.get("start_civs", [])
  var sites = {}
  if civs and not opts.has("homes"):
@@ -745,6 +763,7 @@ func generate(s, settings = {}):
   var t = tiles[i]
   if t.kind in ["Mountains", "Volcano"]: t.res = ""
   if not t.water: t.height = max(0.01, sample(t.p, i)[0])
+  if Pace.on and i % 24 == 0: await Pace.rest(0.22 + 0.1 * i / n)
 
 ## Navigation follows an unbroken reach to a lake or sea. A floodplain
 ## is a bank modifier, independent of vegetation, salinity and river size.
@@ -928,7 +947,7 @@ func channel_floor(t):
  if t.water: return t.level if t.kind == "Lake" else 0.0
  var cut = 0.115 if t.get("canyon", false) else (0.05 if t.get("navigable", false) else 0.026)
 
- if t.kind == "Plains" and not t.get("canyon", false): cut = 0.044 if t.get("navigable", false) else 0.01
+ if t.kind == "Plains" and not t.get("canyon", false): cut = 0.068 if t.get("navigable", false) else 0.02
  return maxf(0.009, t.base - cut)
 
 func river_height(t, q, f):
@@ -977,35 +996,69 @@ const TAIGA_W = 0.13
 const DESERT_W = 0.200
 const TROPIC_T = 0.816
 const JUNGLE_W = 0.630
+const MONSOON_W = 0.5
+const STEPPE_W = 0.262
 const GRASS_W = 0.34
 const HIGH = 0.42
 const DEEP = 0.62
 const FOREST_W = 0.375
 
-func natural_fits(k, t):
+## The country each land wonder belongs to: the heat it needs, the biomes that may surround it, and
+## the one that takes over any neighbour that does not belong.
+const SETTING = {
+ 1: [0.62, 2.0, ["Savannah", "Monsoon forest"], "Savannah"],
+ 4: [0.6, 2.0, ["Savannah"], "Savannah"],
+ 5: [0.36, 2.0, ["Desert"], "Desert"],
+ 6: [0.38, 0.74, ["Forest"], "Forest"],
+ 7: [0.4, 2.0, ["Desert"], "Desert"],
+ 8: [0.45, 2.0, ["Desert"], "Desert"],
+ 9: [0.34, 0.76, ["Forest", "Grassland"], "Forest"],
+ 11: [0.2, 0.64, ["Taiga", "Forest", "Steppe"], "Taiga"],
+ 13: [0.46, 0.9, ["Forest", "Monsoon forest", "Jungle"], "Forest"],
+ 14: [0.4, 2.0, ["Desert", "Steppe"], "Desert"]}
+
+func inland(t): return not t.adj.any(func(a): return tiles[a].water)
+
+## Whether a tile already is the right place. Land wonders are only ever put where this holds, or,
+## on a world without such a place, where the heat, water and relief are right and dress() can finish it.
+func natural_fits(k, t, exact = true):
+ if SETTING.has(k):
+  var need = SETTING[k]
+  if t.heat < need[0] or t.heat > need[1]: return false
+  if exact and t.bio not in need[2]: return false
  match k:
   0: return abs(t.p.y) > 0.84
   1:
-
    if t.water or t.river < 0 or t.flow < 3.0: return false
    var q = tiles[t.river]
    if q.water or q.river < 0 or tiles[q.river].water: return false
-   return not t.adj.any(func(a): return tiles[a].water) and not q.adj.any(func(a): return tiles[a].water)
-  2: return t.bio == "Coral reef"
-  3: return t.kind == "Mountains"
-  4: return t.kind in ["Volcano", "Mountains"] and abs(t.p.y) < 0.49
-  5: return t.bio == "Desert" and t.kind == "Plains"
-  6: return t.bio in ["Forest", "Taiga"]
-  7: return t.kind == "Hills" and t.bio in ["Desert", "Steppe", "Savannah"]
-  8: return t.bio in ["Desert", "Savannah"] and t.kind == "Plains" and t.river < 0 and not t.adj.any(func(a): return tiles[a].water or tiles[a].kind in ["Mountains", "Volcano"])
-  9: return t.kind in ["Mountains", "Volcano"] and absf(t.p.y) > 0.42 and absf(t.p.y) < 0.75 and t.adj.any(func(a): return not tiles[a].water)
+   return inland(t) and inland(q)
+  2: return t.bio == "Coral reef" and t.heat > 0.66
+  3: return t.kind == "Mountains" and inland(t) and t.adj.filter(func(a): return tiles[a].kind in ["Mountains", "Hills"]).size() >= (3 if exact else 1)
+  4: return not t.water and t.river < 0 and inland(t) and absf(t.p.y) < 0.42
+  5: return not t.water and t.kind == "Plains" and t.river < 0 and inland(t)
+  6: return not t.water and t.kind in ["Plains", "Hills"] and (not exact or t.adj.any(func(a): return tiles[a].water or tiles[a].adj.any(func(b): return tiles[b].water)))
+  7: return not t.water and t.river >= 0 and t.kind in ["Hills", "Plains"] and inland(t) and not tiles[t.river].water
+  8: return t.kind == "Plains" and t.river < 0 and inland(t) and not t.adj.any(func(a): return tiles[a].kind in ["Mountains", "Volcano"])
+  9: return not t.water and t.kind in ["Mountains", "Volcano", "Hills"] and t.river < 0 and seas(t) in [0, 1, 2, 3] and t.adj.filter(func(a): return tiles[a].kind == "Mountains").size() < 3
   10: return t.kind == "Plains" and t.river < 0 and absf(t.p.y) > 0.5 and absf(t.p.y) < 0.86 and seas(t) in [2, 3, 4] and t.heat > 0.24
-  11: return t.kind == "Plains" and t.river < 0 and seas(t) == 0 and t.bio in ["Taiga", "Steppe", "Grassland", "Tundra", "Forest"] and t.adj.any(func(a): return tiles[a].kind in ["Mountains", "Volcano", "Hills"])
+  11: return t.kind == "Plains" and t.river < 0 and seas(t) == 0 and t.adj.any(func(a): return tiles[a].kind in ["Mountains", "Volcano", "Hills"])
   12: return t.kind == "Shallow ocean" and t.heat > 0.6 and seas(t) in [3, 4, 5]
-  13: return t.kind == "Hills" and t.river < 0 and seas(t) == 0 and t.bio in ["Forest", "Jungle", "Monsoon forest"]
-  14: return t.kind == "Plains" and not t.adj.any(func(a): return tiles[a].kind in ["Mountains", "Volcano"]) and t.bio == "Desert" and t.river < 0 and seas(t) == 0
+  13: return t.kind == "Hills" and t.river < 0 and seas(t) == 0
+  14: return t.kind == "Plains" and t.river < 0 and seas(t) == 0 and not t.adj.any(func(a): return tiles[a].kind in ["Mountains", "Volcano"])
   15: return t.kind == "Shallow ocean" and t.heat > 0.62 and seas(t) == t.adj.size()
  return false
+
+## Makes the wonder and every tile touching it one kind of country.
+func dress(k, area):
+ if not SETTING.has(k): return
+ var need = SETTING[k]
+ for id in area:
+  for a in [id] + tiles[id].adj:
+   var o = tiles[a]
+   if o.water or o.bio in need[2] or a in starts or o.get("natural_id", k) != k: continue
+   o.bio = need[3]
+   o.res = ""
 
 func seas(t): return t.adj.filter(func(a): return tiles[a].water and tiles[a].kind != "Lake").size()
 
@@ -1020,6 +1073,7 @@ func footprint(k, center, taken):
     var t = tiles[n]
     if k in MARINE_NATURALS and (not t.water or t.kind == "Lake" or t.bio in ["Sea ice", "Mangroves"]): continue
     if k != 0 and k not in MARINE_NATURALS and (t.water or t.kind in ["Volcano", "Mountains"]): continue
+    if k == 7 and t.adj.any(func(a): return tiles[a].water and tiles[a].kind != "Lake"): continue
     var v = 4.0 * int(natural_fits(k, t)) + near(center, n) + int(t.bio == tiles[center].bio)
     if v > score:
      best = n
@@ -1031,6 +1085,8 @@ func footprint(k, center, taken):
 func place_naturals(earth):
  naturals.clear()
  _marks.clear()
+ _forms.clear()
+ _skirt.clear()
  _gorges.clear()
  _lone.clear()
  var taken = {}
@@ -1043,32 +1099,44 @@ func place_naturals(earth):
   var target = from_latlon(e[2], e[3])
   var best = -INF
   var area = []
-  for i in tiles.size():
-   var t = tiles[i]
-   if i in taken: continue
-   if k in MARINE_NATURALS and (not t.water or t.kind == "Lake" or t.bio in ["Sea ice", "Mangroves"]): continue
-   if k != 0 and k not in MARINE_NATURALS and t.water: continue
-   if k > 7 and not natural_fits(k, t): continue
-   if k in [3, 4, 9] and (t.river >= 0 or t.adj.any(func(a): return tiles[a].river == i)): continue
-   if k in [1, 5, 6, 7] and t.kind in ["Mountains", "Volcano"]: continue
-   if k == 1 and not natural_fits(k, t): continue
-   var score = rand.randf() + 5.0 * int(natural_fits(k, t))
-   if k == 3: score += t.base * 4.0 + 0.5 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
-   if k in [4, 9]: score -= 0.6 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
-   if k == 1 and t.river >= 0: score += 1.0
-   if k == 2: score += t.heat + int(t.kind == "Shallow ocean")
-   if k == 0: score = -absf(t.p.y - 0.917) + 0.001 * score
-   elif earth: score = -target.angle_to(t.p) + 0.018 * int(natural_fits(k, t)) + 4.0 * int(k in [1, 7] and t.river >= 0)
-   elif k in [1, 7] and t.river >= 0: score += 7.0
-   else:
-    for other in naturals: score -= 3.0 * max(0.0, 1.0 - t.p.angle_to(tiles[other].p) / 0.6)
-   if score <= best: continue
-   var group = footprint(k, i, taken)
-   if group:
-    best = score
-    area = group
+  for exact in [true, false]:
+   if area: break
+   for i in tiles.size():
+    var t = tiles[i]
+    if i in taken: continue
+    if k in MARINE_NATURALS and (not t.water or t.kind == "Lake" or t.bio in ["Sea ice", "Mangroves"]): continue
+    if k != 0 and k not in MARINE_NATURALS and t.water: continue
+    if not earth and not natural_fits(k, t, exact): continue
+    if earth and k > 7 and not natural_fits(k, t, false): continue
+    if k in [3, 4, 9] and (t.river >= 0 or t.adj.any(func(a): return tiles[a].river == i)): continue
+    if k in [1, 5, 6, 7] and t.kind in ["Mountains", "Volcano"]: continue
+    if k in [1, 7] and not natural_fits(k, t, false): continue
+    var score = rand.randf() + 5.0 * int(natural_fits(k, t))
+    if k == 3: score += t.base * 4.0 + 0.5 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
+    if k == 4: score += 1.2 * t.adj.filter(func(a): return tiles[a].river < 0).size() + 0.7 * t.adj.filter(func(a): return tiles[a].bio in ["Savannah", "Steppe", "Monsoon forest"]).size()
+    if k in [4, 9]: score -= 0.6 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
+    if k == 1 and t.river >= 0: score += 1.0
+    if k == 2: score += t.heat + int(t.kind == "Shallow ocean")
+    if k == 0: score = -absf(t.p.y - 0.917) + 0.001 * score
+    elif earth: score = -target.angle_to(t.p) + 0.018 * int(natural_fits(k, t)) + 4.0 * int(k in [1, 7] and t.river >= 0)
+    elif k in [1, 7] and t.river >= 0: score += 7.0
+    else:
+     for other in naturals: score -= 3.0 * max(0.0, 1.0 - t.p.angle_to(tiles[other].p) / 0.6)
+    if score <= best: continue
+    var group = footprint(k, i, taken)
+    if group:
+     best = score
+     area = group
   if area.is_empty(): continue
   naturals.append(area[0])
+  dress(k, area)
+  # Country dressed for one wonder stays its own: the next is set at least two tiles further off.
+  # Kilimanjaro is easier about its neighbours.
+  if not earth and SETTING.has(k) and k != 4:
+   for id in area:
+    for a in tiles[id].adj:
+     taken[a] = true
+     for b in tiles[a].adj: taken[b] = true
   for id in area:
    var tile = tiles[id]
    tile.natural = e[1]
@@ -1112,6 +1180,17 @@ func place_naturals(earth):
     tile.rug = 0.18
     tile.base = maxf(0.29, tile.base)
     tile.res = ""
+   if k == 4:
+    # One huge mountain by itself, standing on the open savannah.
+    tile.rug = 0.02
+    tile.base = 0.1
+    for a in tile.adj:
+     var o = tiles[a]
+     if o.water or a in starts: continue
+     if o.kind in ["Mountains", "Volcano"]: o.kind = "Hills"
+     if o.kind == "Hills" and o.river < 0: o.kind = "Plains"
+     o.rug = minf(o.rug, 0.02)
+     o.base = clampf(o.base, 0.05, 0.1)
 
  polar_bands()
 
@@ -1446,21 +1525,29 @@ func shoreline(h, v, sea, steep):
  var beach = 0.0
  if inland > 0.0: beach = maxf(h, 0.0) * smoothstep(0.0, 0.34, inland) + 0.045 * inland * (1.0 - smoothstep(0.2, 0.45, inland))
  else: beach = minf(h, -0.012) * smoothstep(0.0, 0.26, -inland) + 0.05 * inland
- # Cliff: buttresses and gullies along the face, ledges down it, fallen rock at the foot.
+ # Cliff: buttresses split by joints, broken ledges, a wave-cut shelf, and stacks left standing offshore.
  var rib = absf(detail.get_noise_3dv(v * 9.0))
- var face = inland + 0.07 * (rib - 0.2)
- var crown = maxf(h, 0.02) + (0.075 + 0.11 * absf(detail.get_noise_3dv(v * 3.3)) + 0.05 * rib) * (1.0 - 0.7 * smoothstep(0.14, 0.5, inland))
- var foot = minf(h, -0.02) * smoothstep(0.0, 0.3, -inland) - 0.018
- var up = smoothstep(-0.02, 0.085, face)
- var ledge = up * 3.0
- up = lerpf(up, (floor(ledge) + smoothstep(0.35, 0.9, fposmod(ledge, 1.0))) / 3.0, 0.45)
- var scree = 0.03 * smoothstep(-0.09, 0.0, face) * (1.0 - up) * (0.4 + 1.6 * absf(detail.get_noise_3dv(v * 17.0)))
+ var joint = absf(detail.get_noise_3dv(v * 23.0 + Vector3(3.1, 0.7, 1.9)))
+ var face = inland + 0.1 * (rib - 0.2) + 0.05 * (joint - 0.18)
+ var crown = maxf(h, 0.02) + (0.085 + 0.12 * absf(detail.get_noise_3dv(v * 3.3)) + 0.06 * rib + 0.03 * joint) * (1.0 - 0.7 * smoothstep(0.14, 0.5, inland))
+ var foot = minf(h, -0.02) * smoothstep(0.05, 0.32, -inland) - 0.014
+ var up = smoothstep(-0.015, 0.07, face)
+ # Beds dip a little along the coast, so ledges run at a slant and break at the joints.
+ var ledge = up * 4.0 + 0.5 * detail.get_noise_3dv(v * 5.0) * up * (1.0 - up) * 4.0
+ up = lerpf(up, clampf((floor(ledge) + smoothstep(0.45, 0.85, fposmod(ledge, 1.0))) / 4.0, 0.0, 1.0), 0.62)
+ var scree = 0.034 * smoothstep(-0.12, -0.01, face) * (1.0 - up) * (0.25 + 2.0 * joint)
  var cliff = lerpf(foot, crown, up) + scree
+ var stack = smoothstep(0.2, 0.34, detail.get_noise_3dv(v * 4.6 + Vector3(9.0, 2.0, 5.0))) * smoothstep(-0.3, -0.2, inland) * (1.0 - smoothstep(-0.1, -0.05, inland))
+ cliff = lerpf(cliff, 0.05 + 0.1 * rib + 0.05 * joint, stack)
  var out = lerpf(beach, cliff, smoothstep(0.25, 0.75, steep))
  return lerpf(h, out, smoothstep(0.004, 0.07, sea) * (1.0 - smoothstep(0.93, 0.996, sea)))
 
+## Tiles whose ground people have reshaped, and how. Filled in by the townscape as works go up.
+const Earthworks = preload("res://src/earthworks.gd")
+var carve = {}
 func landscape(v, c):
- return sample(v, c, true)
+ var s = sample(v, c, true)
+ return Earthworks.shape(self, carve[c], v, c, s) if carve.has(c) else s
 
 func sample(v, c, visual = false):
  var facies = Vector4.ZERO
@@ -1630,7 +1717,13 @@ func sample(v, c, visual = false):
  if visual and hillw > 0.0 and not cell.get("canyon", false):
   var flat = hsum / wsum + 0.05
   var share = clampf(hillw / wsum * 1.6, 0.0, 1.0) * (1.0 - smoothstep(0.05, 0.3, mountw / wsum))
-  h = lerpf(h, flat + 0.15 * tanh((h - flat) / 0.15) * 0.85, share)
+  # Broad shoulders and nearly level tops: height fades out toward a ceiling instead of ending in a
+  # point, and only knee-high roughness is left on the crown.
+  var rise = h - flat
+  var tame = 0.078 * tanh(rise / 0.078) if rise > 0.0 else 0.13 * tanh(rise / 0.13)
+  if cell.kind == "Hills": tame = lerpf(tame, 0.052, 0.6 * (1.0 - smoothstep(0.16, 0.36, v.distance_to(cell.p) / spacing)))
+  tame += 0.007 * detail.get_noise_3dv(v * 6.5) + 0.004 * absf(detail.get_noise_3dv(v * 13.0))
+  h = lerpf(h, flat + tame, share)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum)
  var wet = lake_wet
  for k in cell.adj.size() + 1:
@@ -1704,7 +1797,7 @@ func sample(v, c, visual = false):
   var plain = t.kind == "Plains" and not canyon
 
   var flat_w = maxf(bank_width * (1.25 if plain else (0.93 if canyon else 1.15)), drawn * 1.08)
-  var k2 = smoothstep(flat_w, maxf(flat_w * 1.5, bank_width * (1.72 if canyon else (3.0 if plain else (1.45 if t.get("navigable", false) else 2.35)))), d)
+  var k2 = smoothstep(flat_w, maxf(flat_w * 1.5, bank_width * (1.72 if canyon else ((2.1 if t.get("navigable", false) else 2.6) if plain else (1.45 if t.get("navigable", false) else 2.35)))), d)
 
   if t.get("navigable", false) and not canyon: k2 = smoothstep(flat_w, flat_w * 1.28 + 0.012, d + 0.006 * detail.get_noise_3dv(v * 21.0))
 
@@ -1769,8 +1862,8 @@ func massif(v, t, id, d, fold, along, east):
   var q = clampf(1.0 - d / (0.5 + 0.1 * ridge), 0.0, 1.0)
   return pow(q, 1.32 - 0.34 * ridge) * 0.62 + flutes * 0.8
  if nat == 4:
-  # A broad shield rising alone from the plain, with a shallow crater on its flat top.
-  return 0.42 * pow(1.0 - smoothstep(0.08, 0.6, d), 1.1) - 0.045 * (1.0 - smoothstep(0.05, 0.11, d)) + flutes * 0.35
+  # Shaped as a whole in sculpt(), because it is far wider than one tile.
+  return 0.0
  if nat == 9:
   # The long concave sweep of a young cone.
   return 0.6 * pow(maxf(0.0, 1.0 - d / 0.6), 1.85) - 0.09 * (1.0 - smoothstep(0.02, 0.06, d)) + 0.012 * cos(turn * 11.0) * smoothstep(0.05, 0.2, d) * smoothstep(0.55, 0.3, d)
@@ -1808,6 +1901,122 @@ func massif(v, t, id, d, fold, along, east):
   form = lerpf(form, cap, smoothstep(0.5, 0.9, dry) * 0.75)
  return form * height + flutes
 
+## Breaks the smooth outline of the land into capes, bays, fjords and gulfs.
+## `fray` roughens every shore, `rifts` opens long narrow seas like the Red Sea or the Baltic.
+func carve_coasts(e, belts):
+ var fray = noise(3.9, 911, 2)
+ var bays = noise(2.7, 912, 2)
+ var rift = noise(1.7, 913, 2)
+ var where = noise(1.1, 914, 2)
+ var rough = float(opts.get("fray", 1.0))
+ var rifts = float(opts.get("rifts", 1.0))
+ for i in e.size():
+  var p = tiles[i].p
+  var shore = exp(-pow(e[i] / 0.12, 2.0))
+  var cold = smoothstep(0.62, 0.86, absf(p.y))
+  # Ridged noise gives thin fingers; colder shores were gouged deeper by ice.
+  var finger = 0.32 - absf(fray.get_noise_3dv(p)) * 1.5
+  e[i] += shore * rough * (0.09 + 0.05 * cold) * finger + shore * rough * 0.2 * bays.get_noise_3dv(p)
+  var line = absf(rift.get_noise_3dv(p))
+  var open = smoothstep(0.02, 0.2, where.get_noise_3dv(p) + 0.1 * (rifts - 1.0))
+  if e[i] > -0.02 and e[i] < 0.24: e[i] -= rifts * open * 0.3 * (1.0 - smoothstep(0.018, 0.06, line)) * (1.0 - clampf(belts[i], 0.0, 0.5))
+
+## Joins scattered single tiles into proper shores: pinholes in the land fill, crumbs in the sea sink.
+func settle_coasts(e):
+ for step in 4:
+  var was = e.duplicate()
+  for i in e.size():
+   var n = tiles[i].adj.size()
+   var dry = 0
+   var sum = 0.0
+   for a in tiles[i].adj:
+    if was[a] >= 0.0:
+     dry += 1
+     sum += was[a]
+   if was[i] < 0.0 and (dry >= n - 1 or dry == n - 2 and step < 2): e[i] = maxf(0.02, 0.6 * sum / dry)
+   elif was[i] >= 0.0 and dry <= 2 and step < 2 and absi(hash([i, world_seed, "crumb"])) % 5 > 0: e[i] = -0.05
+   elif was[i] >= 0.0 and dry == 1 and absi(hash([i, world_seed, "crumb"])) % 3 > 0: e[i] = -0.05
+
+## Lowers a few quiet stretches of the interior so that rain gathers there in great lakes.
+func sink_basins(e, boundary):
+ var n = e.size()
+ var want = maxi(2, int(n / 420.0 * float(opts.get("basins", 1.0))))
+ var made = []
+ for k in n:
+  if made.size() >= want: return
+  # A fixed scatter through the cells, so basins spread over the whole world.
+  var i = (k * 1597 + world_seed * 31) % n
+  if e[i] < 0.045 or e[i] > 0.24 or boundary[i] < 2: continue
+  if made.any(func(j): return near(i, j) < 6.0): continue
+  var around = patch(i, 2)
+  if around.any(func(j): return e[j] < 0.0): continue
+  made.append(i)
+  var bed = [i]
+  for j in tiles[i].adj: if (i * 7 + j * 13) % 5 < 2: bed.append(j)
+  for j in around:
+   if j in bed: e[j] = 0.012
+   else: e[j] = maxf(e[j], 0.105)
+
+## Smaller landforms that give open country its character: buttes, granite domes, drumlins, pingos.
+## Each stands well inside its tile, away from the middle where people build and from any river.
+var _forms = {}
+func landforms(h, v, cell, c):
+ if not _forms.has(c):
+  var list = []
+  var luck = absi(hash([c, world_seed, "form"])) % 100
+  if cell.kind == "Plains" and not cell.water and cell.river < 0 and cell.get("natural_id", -1) < 1 and cell.form not in ["Coast", "Delta", "Island"] and not cell.get("oasis", false) and not cell.adj.any(func(a): return tiles[a].river == c or tiles[a].water):
+   var style = {"Desert": [34, 3, 0.10, 0.075, 0], "Steppe": [16, 2, 0.07, 0.07, 0], "Savannah": [26, 3, 0.06, 0.06, 1], "Tundra": [30, 3, 0.045, 0.075, 1], "Grassland": [30, 4, 0.02, 0.1, 2], "Taiga": [20, 4, 0.02, 0.1, 2]}.get(cell.bio, null)
+   if style and luck < style[0]:
+    var u = cell.p.cross(Vector3.UP if absf(cell.p.y) < 0.9 else Vector3.RIGHT).normalized()
+    var o = cell.p.cross(u)
+    for k in 1 + luck % int(style[1]):
+     var a = TAU * (k / float(style[1]) + 0.013 * luck)
+     var far = 0.31 + 0.03 * sin(luck * 1.7 + k * 2.3)
+     var size = style[3] * (0.7 + 0.5 * absf(sin(luck * 3.1 + k * 5.7)))
+     list.append([(cell.p + (u * cos(a) + o * sin(a)) * far * spacing).normalized(), size, style[2] * (0.6 + 0.4 * absf(cos(luck + k * 4.1))), style[4], u.rotated(cell.p, 0.9 + 0.2 * sin(cell.p.x * 5.0))])
+  _forms[c] = list
+ for f in _forms[c]:
+  var off = (v - f[0]) / spacing
+  var d = off.length()
+  if d > 0.2: continue
+  var rough = detail.get_noise_3dv(v * 9.0)
+  match f[3]:
+   0:
+    # A butte: sheer cap over a skirt of fallen rock.
+    var q = d / f[1] + 0.35 * rough
+    h += f[2] * (0.66 * (1.0 - smoothstep(0.55, 0.72, q)) + 0.34 * (1.0 - smoothstep(0.6, 1.5, q)))
+   1: h += f[2] * sqrt(maxf(0.0, 1.0 - pow(d / f[1] + 0.12 * rough, 2.0)))
+   2:
+    # Drumlins lie side by side along the way the ice moved.
+    var l = off.dot(f[4])
+    var s = sqrt(maxf(0.0, d * d - l * l))
+    h += f[2] * exp(-pow(s / (f[1] * 0.42), 2.0) - pow(l / f[1], 2.0)) * (1.0 - smoothstep(0.15, 0.2, d))
+ return h
+
+## Kilimanjaro: far wider than it is high. A long shield slope runs out over the savannah on every
+## side, a steeper cone rises from it, and on top lies Kibo's broad flat summit with its shallow
+## crater and ash cone. Jagged little Mawenzi stands to the east.
+var _skirt = {}
+func kilimanjaro(h, v, t, id, d, plain):
+ if d > 1.12: return h
+ if not _skirt.has(id): _skirt[id] = 1.08 if not t.adj.any(func(a): return tiles[a].water or tiles[a].river >= 0 or a in starts or tiles[a].adj.any(func(b): return tiles[b].river == a)) else 0.6
+ var wide = _skirt[id]
+ var along = (v - t.p).slide(t.p)
+ var east = Vector3.UP.cross(t.p).normalized()
+ var north = t.p.cross(east)
+ var turn = atan2(along.dot(east), along.dot(north))
+ var r = d + 0.014 * detail.get_noise_3dv(v * 3.0)
+ var own = 1.0 - smoothstep(0.36, 0.56, d)
+ h = lerpf(h, plain, own)
+ var steep = clampf((r - 0.21) / 0.24, 0.0, 1.0)
+ var cone = 0.165 * (1.0 - lerpf(steep, smoothstep(0.0, 1.0, steep), 0.45)) + 0.135 * pow(1.0 - smoothstep(0.24, wide, r), 1.25)
+ var bowl = 0.02 * (1.0 - smoothstep(0.09, 0.13, r)) - 0.013 * (1.0 - smoothstep(0.0, 0.05, r))
+ var at = Vector2(along.dot(east), along.dot(north)) / spacing - Vector2(0.42, 0.05)
+ var crag = absf(ridges.get_noise_3dv(v * 6.0))
+ var mawenzi = (0.05 + 0.08 * crag) * (1.0 - smoothstep(0.0, 0.11, at.length() + 0.06 * crag))
+ var gullies = 0.011 * absf(sin(turn * 8.0 + 2.0 * detail.get_noise_3dv(v * 2.0))) * smoothstep(0.21, 0.3, r) * (1.0 - smoothstep(0.36, 0.55, r))
+ return h + cone - bowl + mawenzi - gullies
+
 ## Landforms of the named wonders. Each fades out before the next ring of tiles, so shared edges agree.
 var _marks = {}
 func sculpt(h, v, cell, c, plain):
@@ -1815,11 +2024,14 @@ func sculpt(h, v, cell, c, plain):
   var near = []
   for i in [c] + cell.adj:
    var k = tiles[i].get("natural_id", -1)
-   if k in [2, 5, 7, 8, 11, 14, 15]: near.append([k, i])
+   if k in [2, 4, 5, 7, 8, 11, 14, 15]: near.append([k, i])
   _marks[c] = near
  for m in _marks[c]:
   var t = tiles[m[1]]
   var d = v.distance_to(t.p) / spacing
+  if m[0] == 4:
+   h = kilimanjaro(h, v, t, m[1], d, plain)
+   continue
   if d > 0.62: continue
   var wash = detail.get_noise_3dv(v * 5.0)
   match m[0]:
@@ -1834,6 +2046,7 @@ func sculpt(h, v, cell, c, plain):
   if m[0] == 11:
    var r = d + 0.02 * wash
    h += 0.02 * exp(-pow((r - 0.2) / 0.05, 2.0)) - 0.02 * (1.0 - smoothstep(0.1, 0.19, r))
+ if cell.kind == "Plains": h = landforms(h, v, cell, c)
  var line = canyon_line(cell, c)
  if line.size() > 1:
   var gap = INF
@@ -2063,7 +2276,7 @@ func river_knot(i, from):
  if up < 0:
   # Springs rise a little way off the middle and swing toward the valley.
   ahead = ahead.rotated(t.p, (fmod(i * 0.618, 1.0) - 0.5) * 1.5)
- else: p = (p + side * spacing * 0.17 * signf(sin(i * 2.4)) * (0.5 + 0.5 * fmod(i * 0.755, 1.0)) * (0.55 if t.kind == "Hills" else 1.0)).normalized()
+ else: p = (p + side * spacing * 0.2 * signf(sin(i * 2.4)) * (0.5 + 0.5 * fmod(i * 0.755, 1.0)) * (0.55 if t.kind == "Hills" else 1.0)).normalized()
  _knots[i] = [p, ahead]
  return _knots[i]
 
@@ -2079,17 +2292,27 @@ func river_course(id, t, a, ab, sd):
  if river_stem(t.river) != id:
   # A tributary leans into the main stream instead of doubling back to face it.
   into = into.lerp((k1[0] - k0[0]).normalized(), 0.6).normalized()
+ var to_sea = tiles[t.river].water
+ if to_sea: into = (k1[0] - k0[0]).normalized()
  var small = t.get("width", 0.06) < 0.08
  var phase = fmod(float(id) * 2.399963, TAU)
- var swing = (0.062 if small else 0.05) if t.kind == "Plains" else 0.026
+ # Lowland rivers wander in wide loops; valleys in the hills hold theirs closer.
+ var swing = (0.118 if small else 0.08) if t.kind == "Plains" else 0.062
+ if t.get("canyon", false) or t.get("falls", false): swing = 0.045
+ var along = ab.normalized()
  for n in 33:
   var f = n / 32.0
   var f2 = f * f
   var f3 = f2 * f
   var v = k0[0] * (2.0 * f3 - 3.0 * f2 + 1.0) + k0[1] * reach * 1.15 * (f3 - 2.0 * f2 + f) + k1[0] * (3.0 * f2 - 2.0 * f3) + into * reach * 1.15 * (f3 - f2)
   # Meanders die away with zero slope at both ends.
-  var calm = pow(sin(PI * f), 2.0)
-  v += sd * spacing * swing * calm * (sin(TAU * f * 1.5 + phase) + 0.45 * sin(TAU * f * 2.6 + phase * 1.7))
+  var calm = smoothstep(0.0, 0.3, f) * smoothstep(1.0, 0.7, f)
+  # The last reach runs straight out, so the mouth opens toward the sea.
+  if to_sea: calm *= 1.0 - smoothstep(0.32, 0.6, f)
+  var bend = TAU * f * 1.75 + phase
+  v += sd * spacing * swing * calm * (sin(bend) + 0.35 * sin(TAU * f * 3.1 + phase * 1.7))
+  # Each bend overhangs the valley a little, as loops do when their outer banks wear back.
+  v -= along * spacing * swing * 0.42 * calm * sin(2.0 * bend)
   v = v.normalized()
   amp = maxf(amp, v.distance_to((a + ab * f).normalized()) / spacing)
   pts.append(v)
@@ -2106,9 +2329,10 @@ func river_at(id, f):
  var x = clampf(f, 0.0, 1.0) * 32.0
  var k = mini(int(x), 31)
  var v = pts[k].lerp(pts[k + 1], x - k).normalized()
- var before = pts[maxi(0, k - 1)] if x - k < 0.5 else pts[k]
- var after = pts[k + 1] if x - k < 0.5 else pts[mini(32, k + 2)]
- return [v, (after - before).cross(v).normalized()]
+ # Headings are blended from point to point, so the banks turn smoothly.
+ var here = pts[k + 1] - pts[maxi(0, k - 1)]
+ var there = pts[mini(32, k + 2)] - pts[k]
+ return [v, here.normalized().lerp(there.normalized(), x - k).cross(v).normalized()]
 
 ## Distance from the start of a tile's river down to the mouth, so ripples run on across tiles.
 func river_miles(id):

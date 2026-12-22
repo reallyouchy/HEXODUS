@@ -34,13 +34,17 @@ vec2 tri(vec3 q,vec3 w){return texture(ripples,q.yz).rg*w.x+texture(ripples,q.xz
 void vertex(){
 	place=VERTEX;
 	int id=int(UV.x+.5);
-	visibility=(reveal<.5 && texelFetch(state,ivec2(id%64,id/64),0).g<.5)?0.:1.;
+	visibility=reveal<.5?texelFetch(state,ivec2(id%64,id/64),0).g:1.;
 	depth=UV2.x;
 	warm=UV2.y;
 	sheer=UV.y;
 	mixv=COLOR;
 	float wave=sin(dot(VERTEX,vec3(5.1,3.7,4.3))+TIME*1.1)*.5+sin(dot(VERTEX,vec3(-3.3,6.1,2.2))+TIME*1.4)*.5;
 	VERTEX+=normalize(VERTEX)*wave*.004*smoothstep(.0,.05,depth);
+	// Swash: each wave runs a thin sheet of water up the sand and draws it back.
+	float runup=sin(TIME*.8+vn3(place*4.3)*12.);
+	float open_coast=(1.-COLOR.a)*(1.-smoothstep(.015,.07,depth));
+	VERTEX+=normalize(VERTEX)*open_coast*(.0045*runup+.0025);
 	up_v=normalize((MODELVIEW_MATRIX*vec4(VERTEX,0.)).xyz);
 }
 void fragment(){
@@ -81,17 +85,28 @@ void fragment(){
 	col=mix(col,mix(vec3(.04,.33,.34),vec3(.36,.32,.20),smoothstep(.62,.85,patchy)),reef*.62);
 	col=mix(col,vec3(.05,.60,.58),mixv.r*(1.-smoothstep(.02,.16,d))*(1.-reef)*.5);
 	col=mix(col,vec3(.055,.20,.15),mixv.g*smoothstep(.38,.66,patchy)*.62);
-	col=mix(col,mix(vec3(.17,.29,.22),vec3(.44,.38,.24),smoothstep(.35,.7,patchy+fine.x*.5)),mixv.b*.72);
+	col=mix(col,mix(vec3(.17,.29,.22),vec3(.44,.38,.24),smoothstep(.35,.7,patchy+fine.x*.5)),mixv.b*.4);
 	col=mix(col,mix(vec3(.10,.28,.33),vec3(.03,.12,.18),smoothstep(.02,.16,depth)),mixv.a*.85);
 	// Breakers: uneven lines that roll shoreward and fall apart, with lace left behind them.
 	float set=vn3(place*4.3+vec3(0.,t*.05,0.));
 	float edge=depth+.010*(patchy-.5)+.012*fleck.x;
-	float phase=edge*190.+t*.75+set*7.;
-	float roll=pow(sin(phase)*.5+.5,7.)*smoothstep(.3,.62,set+.25*patchy);
-	float surf=roll*(1.-smoothstep(.012,.062,edge))*smoothstep(.0,.006,edge);
+	// Every wave has a steep glassy face, a white crest falling forward and a lacy wake behind.
+	float phase=edge*17.+t*.127+set*1.9;
+	float wv=fract(phase);
+	float height_=smoothstep(.05,.02,edge)*(1.-.75*sheer)*smoothstep(.0,.004,edge)*smoothstep(.22,.5,set+.3*patchy);
+	float crest=smoothstep(.0,.05,wv)*(1.-smoothstep(.09,.2,wv));
+	float wake=smoothstep(.08,.16,wv)*(1.-smoothstep(.2,.78,wv));
+	float glass=smoothstep(.72,.97,wv)*height_*(1.-sheer);
+	float surf=crest*height_*smoothstep(.075,.04,edge+.02*(set-.5));
 	float lace=smoothstep(.52,.78,vn3(place*47.+vec3(t*.25,0.,0.))*.6+vn3(place*103.)*.4);
-	float foam=surf*(.55+.6*lace)+(1.-smoothstep(.0,.009,edge))*(.35+.65*lace);
-	foam+=sheer*(1.-smoothstep(.01,.075,edge))*(.25+.9*lace*(.6+.4*sin(t*1.6+set*20.)));
+	col=mix(col,mix(vec3(.05,.33,.34),vec3(.10,.55,.50),tropics),glass*.55);
+	float runs=.5+.5*sin(t*.8+vn3(place*4.3)*12.);
+	float swash=(1.-smoothstep(.0,.007+.006*runs,edge));
+	float foam=surf*(.75+.5*lace)+wake*height_*lace*.75+swash*(.25+.75*lace);
+	// Against rock the swell bursts, churns white and drains away in streaks.
+	float surge=pow(.5+.5*sin(t*.95+set*14.),3.);
+	float churn=1.-smoothstep(.004,.022+.03*surge,edge);
+	foam+=sheer*churn*(.12+.95*lace*(.4+.7*surge)+.3*surge);
 	foam*=1.-.88*max(mixv.a,mixv.b);
 	// Whitecaps only where wind and swell agree.
 	float caps=smoothstep(.55,1.2,s1*.5+s2*.35+fleck.x*2.2+storm*.7)*lace;
@@ -99,7 +114,7 @@ void fragment(){
 	foam=clamp(foam,0.,1.);
 	col=mix(col,vec3(.93,.96,.96),foam*.86);
 	float orbit=smoothstep(7.,22.,dist);
-	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
+	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
 	ALBEDO=col*(1.-.2*night);
 	ROUGHNESS=mix(mix(.13,.3,orbit),.7,foam);
 	SPECULAR=.55*(1.-foam);

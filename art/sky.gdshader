@@ -25,7 +25,8 @@ void fragment(){
 	vec2 c0=normalize(ray.xy+1e-4)*far*vec2(.16,.10)+ray.xy*far*.12+vec2(TIME*.0012,0.);
 	float body=texture(vapour,c0).r*.55+texture(vapour,c0*2.3+.4).r*.3+texture(vapour,c0*5.1+.1).r*.15;
 	float under=texture(vapour,c0+vec2(.02,-.03)).r*.55+texture(vapour,c0*2.3+vec2(.43,.36)).r*.3+.075;
-	float cloud=smoothstep(.50-.16*storm,.74-.12*storm,body)*smoothstep(.0,.10,limb);
+	// Only a thin high haze is painted; the clouds themselves are solid forms in the air.
+	float cloud=smoothstep(.50-.16*storm,.86-.16*storm,body)*smoothstep(.0,.10,limb)*(.22+.6*storm);
 	float relief=clamp(.5+(body-under)*3.5,0.,1.);
 	vec3 glow=mix(vec3(.91,.78,.67),vec3(1.,.65,.35),east);
 	glow=mix(glow,vec3(.98,.61,.65),dawn*.71);

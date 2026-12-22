@@ -57,7 +57,7 @@ func run():
 				if W.INFRA[k].has("res") or (W.INFRA[k].get("water",false)):
 					ok=t.water==W.INFRA[k].get("water",false) and t.kind!="Lake" and t.bio not in ["Sea ice","Abyss"] and t.kind not in ["Mountains","Volcano"]
 					if ok:t.res=W.INFRA[k].res[0]
-				ok=W.suits(sim,i,W.INFRA[k])==""
+				ok=W.suits(sim,i,W.INFRA[k])=="" and (OS.get_environment("KIND")=="" or t.kind==OS.get_environment("KIND")) and (OS.get_environment("HOT")=="" or t.heat>.74 and t.wet>.52)
 			elif show=="res":ok=t.res==k
 			elif show=="beasts":ok=sim.Wildlife.fits(sim,k,i)
 			elif show=="cities":ok=not t.water and t.kind in ["Plains","Hills"] and t.heat>.32 and t.adj.all(func(a):return not used.has(a))
@@ -114,7 +114,10 @@ func run():
 		g.distance=r
 		g.night_override=float(OS.get_environment("NIGHT")) if OS.get_environment("NIGHT") else (1. if e[0]=="Polar Auroras" else 0.)
 		if not OS.get_environment("COARSE"):
-			for q in 60:g.refine(60000)
+			for i in 3:await process_frame
+			for q in 400:
+				g.refine(60000)
+				if g.fine_job==null and q>90:break
 		for i in 2:await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://%s/%s.png"%[name,e[0]])

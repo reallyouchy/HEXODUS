@@ -8,7 +8,8 @@ static func settings(app):
  var vals = [not app.muted, app.g.cycle, app.weather_on, app.guided, app.calm, app.quick]
  for i in opts.size():
   ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288, 44, app.toggle.bind(i), 3 if vals[i] else 0, ["", "", "", "", "Skip cinematics and steady the camera", "Units travel and fight at once, with no animation"][i], 16)
- ui.btn(d, "Landscape   ·   " + ["Low", "Medium", "High", "Ultra"][app.landscape_quality], 48, 248, 584, 44, app.cycle_quality, 2, "Cycle detail, foliage, shadows and effects. Rebuilds the current terrain.", 16)
+ ui.btn(d, "Landscape   ·   " + ["Low", "Medium", "High", "Ultra"][app.landscape_quality], 48, 248, 288, 44, app.cycle_quality, 2, "Cycle detail, foliage, shadows and effects. Rebuilds the current terrain.", 16)
+ ui.btn(d, "Advanced visuals", 344, 248, 288, 44, app.open.bind("Visuals"), 2, "Shadows, ground detail, plants, clouds, sharpness, light and colour", 16)
  var levels = [0.0, 0.25, 0.5, 0.75, 1.0]
  var y = 302
  for row in [["Music", "vol_music"], ["Effects", "vol_fx"], ["Ambience", "vol_amb"]]:
@@ -30,6 +31,35 @@ static func settings(app):
   ui.txt(d, "HEXODUS     /     " + str(ProjectSettings.get_setting("application/config/version", "")), 50, 440, 580, 46, 24, ui.GOLD, true, 1)
   ui.txt(d, "Built with Godot and Blender", 50, 492, 580, 35, 17, ui.MUTED, false, 1)
  ui.btn(d, "Return", 48, 610, 288 if play else 584, 52, app.close, 1, "", 20, true)
+
+## Every visual setting on its own row. "Auto" follows the preset at the top.
+static func visuals(app):
+ var ui = app.ui
+ var d = app.frame("Advanced visuals", 860, 720)
+ var v = app.g.visuals
+ var auto = ["Auto", "Low", "Medium", "High", "Ultra"]
+ var rows = [
+  ["Shadows", "shadows", ["Auto", "Off", "Soft", "High", "Ultra"], [-1, 0, 1, 2, 3], "Ultra keeps shadows crisp from the grass to the horizon"],
+  ["Ground detail", "ground", auto, [-1, 0, 1, 2, 3], "How finely the land is cut close to the camera. Ultra doubles it again underfoot"],
+  ["Trees and plants", "plants", auto, [-1, 0, 1, 2, 3], "How thickly woods and meadows grow"],
+  ["Clouds", "clouds", ["Off", "Few", "Normal", "Heavy"], [0, 1, 2, 3], "Fair weather cloud. Storms always show"],
+  ["Smooth edges", "aa", ["Auto", "Off", "2x", "4x", "8x"], [-1, 0, 1, 2, 3], "Multisample anti-aliasing"],
+  ["Sharpness", "scale", ["60%", "80%", "100%", "125%", "150%"], [0.6, 0.8, 1.0, 1.25, 1.5], "Resolution of the 3D view. Lower is much faster, higher is crisper"],
+  ["Bloom", "bloom", ["Auto", "Off", "On"], [-1, 0, 1], "Glow around bright light, lava and city lamps"],
+  ["Brightness", "light", ["Dim", "Low", "Normal", "Bright", "Vivid"], [0.8, 0.9, 1.0, 1.12, 1.25], ""],
+  ["Contrast", "contrast", ["Flat", "Soft", "Normal", "Strong"], [0.86, 0.93, 1.0, 1.08], ""],
+  ["Colour", "colour", ["Muted", "Soft", "Normal", "Rich"], [0.7, 0.86, 1.0, 1.15], ""],
+  ["Frame limit", "fps", ["None", "30", "60", "120"], [0, 30, 60, 120], "A limit keeps laptops cool and quiet"]]
+ ui.txt(d, "Preset", 44, 90, 190, 30, 17, ui.GOLD, true)
+ for j in 4: ui.btn(d, ["Low", "Medium", "High", "Ultra"][j], 240 + j * 116, 86, 110, 38, app.set_preset.bind(j), 3 if app.landscape_quality == j else 0, "Sets everything marked Auto. Rebuilds the terrain", 16)
+ var y = 136
+ for row in rows:
+  ui.txt(d, row[0], 44, y + 4, 190, 28, 16, ui.PALE, true)
+  for j in row[2].size():
+   var on = absf(float(v[row[1]]) - float(row[3][j])) < 0.01
+   ui.btn(d, row[2][j], 240 + j * 116, y, 110, 36, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
+  y += 46
+ ui.btn(d, "Back", 240, 654, 342, 46, app.open.bind("Settings"), 1, "", 18, true)
 
 static func report(app):
  var d = app.frame("Report   /   Last 50 log lines", 1100, 680)

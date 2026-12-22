@@ -58,6 +58,7 @@ var camera_lift = 0.0
 var storm = 0.0
 var flash = 0.0
 var full_sight = false
+var weather_on = true
 var weather_active = false
 var local_weather = ""
 var center_id = 0
@@ -68,6 +69,36 @@ var clock = -1.0
 var motion = true
 var quick = false
 
+const Pace = preload("res://src/pace.gd")
+## Finer control than the four presets. -1 follows the preset.
+var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0}
+func apply_visuals():
+ var shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
+ sun.shadow_enabled = shade > 0
+ sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][shade]
+ sun.shadow_blur = 1.6 if shade >= 2 else 1.0
+ RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 4096][shade], shade < 3)
+ var env = world_env.environment
+ if env:
+  env.glow_enabled = quality >= 2 if visuals.bloom < 0 else visuals.bloom == 1
+  env.tonemap_exposure = 0.83 * visuals.light
+  env.adjustment_contrast = 1.09 * visuals.contrast
+  env.adjustment_saturation = 0.94 * visuals.colour
+ clouds.amount = [0.0, 0.45, 1.0, 1.5][visuals.clouds]
+ clouds.wait = 0.0
+ clouds.choose()
+ fineness = quality if visuals.ground < 0 else visuals.ground
+ lush = quality if visuals.plants < 0 else visuals.plants
+ wood_cache.clear()
+ grove_band = -1
+ if is_inside_tree():
+  var vp = get_viewport()
+  vp.scaling_3d_scale = visuals.scale
+  if visuals.aa >= 0: vp.msaa_3d = visuals.aa
+  Engine.max_fps = visuals.fps
+var fineness = 2
+var lush = 2
+
 func set_quality(level):
  quality = clampi(level, 0, 3)
  sun.shadow_enabled = quality >= 2
@@ -75,7 +106,7 @@ func set_quality(level):
  sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == 3 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL)
  sun.shadow_blur = 1.6 if quality >= 2 else 1.0
  terrain_mat.set_shader_parameter("detail_level", float(quality))
- world_env.environment.glow_enabled = quality >= 2
+ apply_visuals()
  if w and is_same(built_tiles, w.tiles):
   built_tiles = null
   rebuild()
@@ -167,18 +198,9 @@ func _ready():
  bank.material_override = bank_mat
  bank.cast_shadow = 0
  shell.add_child(bank)
- veil_mat.shader = preload("res://art/weatherveil.gdshader")
- veil_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
- var globe_shell = SphereMesh.new()
- globe_shell.radius = R + 0.72
- globe_shell.height = globe_shell.radius * 2.0
- globe_shell.radial_segments = 96
- globe_shell.rings = 48
- veil.mesh = globe_shell
- veil.material_override = veil_mat
- veil.cast_shadow = 0
- veil.visible = false
- shell.add_child(veil)
+ clouds.setup(self)
+ shell.add_child(clouds)
+ shell.add_child(twister_node)
  if OS.has_feature("web"):
   sun.shadow_enabled = false
  meshmat.vertex_color_use_as_albedo = true
@@ -204,6 +226,7 @@ func _ready():
  flora.free()
  preload("res://src/botany.gd").add_species(meshes)
  preload("res://src/arbor.gd").add_species(meshes)
+ Habitat.Trifles.add_scenes(meshes)
  Littoral.grow(meshes)
  cloud_mesh.radius = 0.5
  cloud_mesh.height = 1
@@ -231,7 +254,6 @@ func _ready():
 
 func _exit_tree():
  kit.free()
- if not storm_node.get_parent(): storm_node.free()
  if not twister_node.get_parent(): twister_node.free()
 
 func pose(normal):
@@ -275,10 +297,91 @@ func strip(st, a, b, width, col, n):
 ## Cloud heads heaped along the edge of the known world, and the high weather seen from orbit.
 var bank = MultiMeshInstance3D.new()
 var bank_mat = ShaderMaterial.new()
-var veil = MeshInstance3D.new()
-var veil_mat = ShaderMaterial.new()
+var clouds = preload("res://src/clouds.gd").new()
+## The wall of cloud recedes as sight grows and closes in again when land is forgotten. Its heads glide
+## from the old edge to the new one while the deck behind them sinks or rises to match.
+const RECEDE = 1.9
+var before = {}
+var before_of = [-1, null]
+var opening = {}
+var closing = {}
+var shift = 1.0
+var fades = {}
+var veil_img
+var veil_tex
+var heads = {}
+var settled = {}
+var movers = []
+func recede():
+ var known = before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
+ var now = sim.p.seen
+ var gained = {}
+ var lost = {}
+ if known:
+  for i in now: if not before.has(i): gained[i] = 0.0
+  for i in before: if not now.has(i): lost[i] = 0.0
+  if gained.is_empty() and lost.is_empty(): return
+ if shift < 1.0 and settled: heads = settled
+ var glide = known and motion and not quick and gained.size() + lost.size() < 220
+ # What was still on its way is where it was going; the next change starts from there.
+ for set in [opening, closing]: for i in set: set_veil(i, 1.0 if set == closing else 0.0)
+ opening = gained if glide else {}
+ closing = lost if glide else {}
+ shift = 0.0 if glide else 1.0
+ # Rings outward from the old edge, so that the deck gives way in step with the wall.
+ for set in [opening, closing]:
+  var ring = []
+  for i in set: if w.tiles[i].adj.any(func(a): return before.has(a) if set == opening else not before.has(a)): ring.append(i)
+  var done = {}
+  for i in ring: done[i] = 0
+  var deep = 0
+  while ring:
+   var next = []
+   for i in ring:
+    for a in w.tiles[i].adj:
+     if set.has(a) and not done.has(a):
+      done[a] = done[i] + 1
+      deep = maxi(deep, done[a])
+      next.append(a)
+   ring = next
+  for i in set: set[i] = 0.55 * done.get(i, 0) / float(deep + 1)
+ before = now.duplicate()
+ before_of = [sim.p.id, w.tiles]
+ for i in w.tiles.size(): if not opening.has(i) and not closing.has(i): set_veil(i, 0.0 if before.has(i) else 1.0)
+ for i in opening: set_veil(i, 1.0)
+ for i in closing: set_veil(i, 0.0)
+ veil_tex.update(veil_img)
+
+func set_veil(i, amount): veil_img.set_pixel(i % 64, i / 64, Color(amount, 0, 0))
+
+func ease_sight(delta):
+ if shift < 1.0:
+  shift = minf(1.0, shift + delta / RECEDE)
+  for i in opening: set_veil(i, 1.0 - smoothstep(opening[i], opening[i] + 0.45, shift))
+  for i in closing: set_veil(i, smoothstep(closing[i], closing[i] + 0.45, shift))
+  veil_tex.update(veil_img)
+  var f = smoothstep(0.0, 1.0, shift)
+  for m in movers: bank.multimesh.set_instance_transform(m[0], head_pose(m[1], m[2], f))
+  if shift >= 1.0:
+   opening = {}
+   closing = {}
+   build_bank()
+ if fades.is_empty(): return
+ for i in fades.keys():
+  var c = state_img.get_pixel(i % 64, i / 64)
+  c.g = move_toward(c.g, fades[i], delta * 1.1)
+  state_img.set_pixel(i % 64, i / 64, c)
+  if absf(c.g - fades[i]) < 0.005: fades.erase(i)
+ state_tex.update(state_img)
+
+## Where a cloud head stands part of the way from one place in the wall to another.
+func head_pose(from, to, f):
+ var v = from[0].slerp(to[0], f).normalized()
+ var size = from[2].lerp(to[2], f)
+ return Transform3D(pose(v) * Basis(Vector3.UP, to[3] * TAU) * Basis.from_scale(size), v * (R + lerpf(from[1], to[1], f)))
+
 func build_bank():
- var items = []
+ var fresh = {}
  if not title and not full_sight and horizon:
   var axis = shell.basis.inverse() * Vector3.BACK
   var scale = cell_scale() * 0.7
@@ -299,11 +402,39 @@ func build_bank():
      var f = (j + 0.5) / 4.0 if low else (j - 3.5) / 3.0
      var v = a.lerp(b, f).lerp(t.p, (0.02 if low else 0.16) + 0.12 * seed_value).normalized()
      var size = scale * ((0.40 if low else 0.46) + 0.2 * seed_value)
-     items.append([v, (0.12 if low else 0.36) + 0.09 * seed_value, Vector3(1.0, 0.95, 1.0) * size, seed_value, 0.2 if low else 0.8])
+     fresh[Vector3i(i, k, j)] = [v, (0.12 if low else 0.36) + 0.09 * seed_value, Vector3(1.0, 0.95, 1.0) * size, seed_value, 0.2 if low else 0.8]
    for j in 3 if near else 1:
     var seed_value = fposmod(sin(i * 7.77 + j * 39.4) * 24634.63, 1.0)
     var v = t.p.lerp(t.corners[(j * 2 + int(seed_value * 6.0)) % n], 0.25 + 0.5 * seed_value).normalized()
-    items.append([v, 0.40 + 0.05 * seed_value, Vector3(1.25, 0.62, 1.1) * scale * (0.5 + 0.5 * seed_value), seed_value, 0.9])
+    fresh[Vector3i(i, -1, j)] = [v, 0.40 + 0.05 * seed_value, Vector3(1.25, 0.62, 1.1) * scale * (0.5 + 0.5 * seed_value), seed_value, 0.9]
+ # Pair the heads that leave with the places that open up. Extra ones on either side share a partner,
+ # so the wall thickens or thins inside itself and nothing appears or vanishes in view.
+ var items = []
+ movers = []
+ var gone = []
+ var new = []
+ var moving = shift < 1.0 and heads.size() > 0
+ if moving:
+  # The camera may have turned meanwhile: only heads beside the change take part.
+  var beside = {}
+  for set in [opening, closing]:
+   for i in set:
+    beside[i] = true
+    for a in w.tiles[i].adj: beside[a] = true
+  for key in heads: if not fresh.has(key) and beside.has(key.x): gone.append(heads[key])
+  for key in fresh:
+   if heads.has(key) or not beside.has(key.x): items.append(fresh[key])
+   else: new.append(fresh[key])
+  if gone.is_empty() or new.is_empty(): moving = false
+  settled = fresh
+ if moving:
+  for e in new: movers.append([items.size() + movers.size(), closest(e, gone), e])
+  for e in gone: movers.append([items.size() + movers.size(), e, closest(e, new)])
+  for m in movers: items.append(m[2])
+ else:
+  items = fresh.values()
+  heads = fresh
+ if not moving or shift >= 1.0: heads = fresh
  var mm = MultiMesh.new()
  mm.transform_format = MultiMesh.TRANSFORM_3D
  mm.use_custom_data = true
@@ -316,9 +447,21 @@ func build_bank():
  mm.instance_count = items.size()
  for k in items.size():
   var e = items[k]
-  mm.set_instance_transform(k, Transform3D(pose(e[0]) * Basis(Vector3.UP, e[3] * TAU) * Basis.from_scale(e[2]), e[0] * (R + e[1])))
+  mm.set_instance_transform(k, head_pose(e, e, 1.0))
   mm.set_instance_custom_data(k, Color(e[3], e[4], 0, 0))
+ for m in movers: mm.set_instance_transform(m[0], head_pose(m[1], m[2], smoothstep(0.0, 1.0, shift)))
  bank.multimesh = mm
+
+func closest(e, list):
+ var best = list[0]
+ var most = -2.0
+ for o in list:
+  # Low heads go to low places and high ones to high.
+  var d = e[0].dot(o[0]) - 0.002 * absf(e[1] - o[1])
+  if d > most:
+   most = d
+   best = o
+ return best
 
 const LENS_COLORS = [Color("428bc4"), Color("ff7532")]
 const HAZARD_COLORS = {"Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8")}
@@ -358,72 +501,14 @@ func set_fronts(data):
  weather_active = data[1][0] >= 0.0
  cover_mat.set_shader_parameter("fronts", data[0])
  cover_mat.set_shader_parameter("kinds", data[1])
- build_storm_clouds(data)
+ clouds.set_fronts(data)
 
-var storm_node = MultiMeshInstance3D.new()
 var cloud3d_mat = ShaderMaterial.new()
 var twister_node = Node3D.new()
 
-
-func build_storm_clouds(data):
- if cloud3d_mat.shader == null:
-  cloud3d_mat.shader = preload("res://art/cloud3d.gdshader")
-  storm_node.material_override = cloud3d_mat
-  storm_node.cast_shadow = int(quality >= 2)
-  shell.add_child(storm_node)
-  shell.add_child(twister_node)
- var items = []
- var rng = RandomNumberGenerator.new()
- rng.seed = 17
- for j in data[1].size():
-  var kind = int(data[1][j] + 0.5)
-  if data[1][j] < -0.5: continue
-  var f = data[0][j]
-  var c = Vector3(f.x, f.y, f.z).normalized()
-  var r = f.w
-  var e1 = c.cross(Vector3(0.0013, 1.0, 0.0007)).normalized()
-  var e2 = c.cross(e1)
-  var count = [26, 22, 18, 40][clampi(kind, 0, 3)]
-  if quality == 0: count = int(count * 0.5)
-  for k in count:
-   var ang = rng.randf() * TAU
-   var dist = sqrt(rng.randf()) * r * 0.9
-   if kind == 3:
-
-    var arm = float(k % 2) * PI
-    var tt = rng.randf()
-    dist = r * (0.12 + 0.8 * tt)
-    ang = arm + tt * 5.5
-   var dir = (c * cos(dist) + (e1 * cos(ang) + e2 * sin(ang)) * sin(dist)).normalized()
-   var height = R + 0.5
-   if kind == 2: height = R + 0.44
-   var size = rng.randf_range(0.18, 0.36) * (1.6 if kind == 1 else 1.0) * (1.3 if kind == 3 else 1.0)
-   var anvil = kind == 1 and k % 4 == 0
-   var stretch = Ground.cloud_scale(kind, anvil)
-   if anvil: height += 0.31
-   height += 0.17 * stretch.y * size
-   var basis = pose(dir) * Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(stretch * size)
-   var dark = [0.25, 0.85, 0.1, 0.6][clampi(kind, 0, 3)] * rng.randf_range(0.7, 1.0)
-   items.append([Transform3D(basis, dir * height), Color(dark, rng.randf(), 0.0, 0.0)])
- var mm = MultiMesh.new()
- mm.transform_format = MultiMesh.TRANSFORM_3D
- mm.use_custom_data = true
- var sm = SphereMesh.new()
- sm.radius = 0.5
- sm.height = 1.0
- sm.radial_segments = 16
- sm.rings = 6
- mm.mesh = sm
- mm.instance_count = items.size()
- for i in items.size():
-  mm.set_instance_transform(i, items[i][0])
-  mm.set_instance_custom_data(i, items[i][1])
- storm_node.multimesh = mm
- storm_node.visible = horizon and items.size() > 0
-
-
 func refresh_twisters():
- if cloud3d_mat.shader == null or not sim: return
+ if not sim: return
+ if cloud3d_mat.shader == null: cloud3d_mat.shader = preload("res://art/cloud3d.gdshader")
  for ch in twister_node.get_children(): ch.queue_free()
  for i in w.tiles.size():
   var t = w.tiles[i]
@@ -528,46 +613,67 @@ var keep_sub = 7
 var fine_tiles = {}
 var fine_job = null
 var fine_layouts = {}
-const FINE = [1, 3, 4, 5]
-const FINE_CAP = [0, 14, 26, 40]
+## How finely each tile on show is cut, so the ones underfoot can be cut again more finely.
+var fine_grade = {}
+const FINE = [1, 3, 4, 6]
+const FINE_CAP = [0, 14, 26, 44]
+## At the highest setting the tiles right under a low camera get a second, much denser cut.
+const CLOSEST = 11
+func grade_for(i, d):
+ if w.carve.has(i): return [6, 7, 8, 11][fineness]
+ return CLOSEST if fineness == 3 and range_now < 4.2 and d < 1.7 else FINE[fineness]
 
 func fine_reset():
  for k in fine_tiles: if is_instance_valid(fine_tiles[k]): fine_tiles[k].queue_free()
  fine_tiles.clear()
+ fine_grade.clear()
  fine_job = null
 
-func refine(budget = 5000):
- if quality < 1 or title or not horizon or first_of.is_empty(): return
+func refine(budget = 4000):
+ if title or first_of.is_empty() or (w.carve.is_empty() and (quality < 1 or not horizon)): return
  var began = Time.get_ticks_usec()
  if fine_job == null:
   var want = []
-  if range_now < 6.5:
-   var axis = shell.basis.inverse() * Vector3.BACK
+  var axis = shell.basis.inverse() * Vector3.BACK
+  # Ground reshaped by people exists only in the finer mesh, so it is cut first and from any height.
+  var cuts = []
+  for i in w.carve: if sim.p.seen.has(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i])
+  cuts.sort_custom(func(a, b): return a[0] < b[0])
+  cuts = cuts.slice(0, 48)
+  if range_now < 6.5 and quality > 0 and horizon:
    for i in w.tiles.size():
     var d = axis.distance_to(w.tiles[i].p) / w.spacing
-    if d > 4.4 or not sim.p.seen.has(i): continue
+    if d > 4.4 or w.carve.has(i) or not sim.p.seen.has(i): continue
     var t = w.tiles[i]
     var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
     if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
     var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else (1.0 if t.kind == "Hills" or t.get("cliff", false) or t.river >= 0 or shore else 0.3)
     want.append([d - rough, i])
    want.sort_custom(func(a, b): return a[0] < b[0])
-   want = want.slice(0, FINE_CAP[quality])
+   want = want.slice(0, FINE_CAP[fineness])
+  var room = FINE_CAP[fineness] + cuts.size()
+  want = cuts + want
   var next = -1
-  for e in want: if not fine_tiles.has(e[1]):
-   next = e[1]
-   break
+  var much = 0
+  for e in want:
+   var grade = grade_for(e[1], axis.distance_to(w.tiles[e[1]].p) / w.spacing)
+   if fine_grade.get(e[1], 0) < grade:
+    next = e[1]
+    much = grade
+    break
   if next < 0: return
-  if fine_tiles.size() >= FINE_CAP[quality]:
+  if fine_tiles.size() >= room and not fine_tiles.has(next):
    var wanted = want.map(func(e): return e[1])
    var changed = false
    for k in fine_tiles.keys(): if k not in wanted:
     fine_tiles[k].queue_free()
     fine_tiles.erase(k)
+    fine_grade.erase(k)
     scape.stamp_mark(k)
     changed = true
    if changed: scape.pad_tex.update(scape.pad_img)
-  fine_job = {"id": next, "wedge": 0, "at": 0, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "f": PackedFloat32Array(), "i": PackedInt32Array(), "rim": {}}
+  fine_job = {"id": next, "much": much, "wedge": 0, "at": 0, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "f": PackedFloat32Array(), "i": PackedInt32Array(), "rim": {}}
+ if fineness == 3: budget = maxi(budget, 7000)
  while Time.get_ticks_usec() - began < budget:
   if fine_step(fine_job):
    fine_finish(fine_job)
@@ -578,7 +684,7 @@ func fine_step(job):
  var t = w.tiles[job.id]
  var sides = t.corners.size()
  if job.wedge >= sides: return true
- var much = FINE[quality]
+ var much = job.much
  var sub = keep_sub * much
  if not fine_layouts.has(sub): fine_layouts[sub] = fan_layout(sub, sub + 3)
  var layout = fine_layouts[sub]
@@ -621,7 +727,7 @@ func fine_step(job):
   for q in [s[4].x, s[4].y, s[4].z, s[4].w]: job.f.append(q)
   var coord = Vector2(job.id, job.other)
   var vent = t.kind == "Volcano"
-  if vent or t.get("natural_id", 0) > 0:
+  if vent or t.get("natural_id", 0) > 0 or w.carve.has(job.id):
    var local = pose(t.p).inverse() * (v - t.p)
    coord += Vector2(local.x, local.z) * (0.5 / w.spacing)
   job.u.append(coord)
@@ -639,12 +745,22 @@ func fine_step(job):
   job.at = 0
  return false
 
+## Forget a tile's close-up mesh after its ground changes, so it is cut afresh.
+func recut(i):
+ if fine_job and fine_job.id == i: fine_job = null
+ if fine_tiles.has(i):
+  fine_tiles[i].queue_free()
+  fine_tiles.erase(i)
+ fine_grade.erase(i)
+
 func fine_finish(job):
  smooth_normals(job.v, job.n, job.i)
  for k in job.rim: job.n[k] = job.rim[k]
  var node = mesh_node(land, arrays_mesh(job.v, job.n, job.c, job.u, job.u2, job.i, job.f), terrain_mat)
  node.cast_shadow = int(quality >= 2)
+ if fine_tiles.has(job.id): fine_tiles[job.id].queue_free()
  fine_tiles[job.id] = node
+ fine_grade[job.id] = job.much
  scape.stamp_mark(job.id)
  scape.pad_tex.update(scape.pad_img)
 
@@ -757,6 +873,7 @@ func build_world():
   if not regions.has(key): regions[key] = []
   regions[key].append(i)
  var ranges = []
+ var built = 0
  var arch_normals = {}
  for bucket in regions.values():
   var start = [tv.size(), ti.size(), wv.size(), wi.size(), cv.size(), ci.size(), coarse.size(), sea_coarse.size()]
@@ -765,6 +882,9 @@ func build_world():
   axis = axis.normalized()
   var radius = 0.0
   for id in bucket:
+   if Pace.on:
+    built += 1
+    await Pace.rest(0.33 + 0.55 * built / w.tiles.size(), "Somewhere a small band is keeping a fire alive")
    radius = maxf(radius, axis.angle_to(w.tiles[id].p))
    var t = w.tiles[id]
    var corners = t.corners
@@ -893,6 +1013,7 @@ func build_world():
  fine_reset()
  for k in arch_normals: tn[k] = arch_normals[k]
  for region in ranges:
+  if Pace.on: await Pace.rest(0.9)
   var a = region[0]
   var b = region[1]
   var group = Node3D.new()
@@ -922,12 +1043,25 @@ func build_world():
   var cover = mesh_node(group, arrays_mesh(cv.slice(a[4], b[4]), cn.slice(a[4], b[4]), null, cu.slice(a[4], b[4]), cu2.slice(a[4], b[4]), sky_seg), cover_mat)
   cover.cast_shadow = 0
   cover.name = "Cover"
- build_rivers()
+ if Pace.on: await Pace.rest(0.92)
+ if Pace.on: await build_rivers()
+ else: build_rivers()
+ if Pace.on: await Pace.rest(0.95)
+ clouds.seed_sky()
+ clouds.choose()
+ build_breakers()
+ if Pace.on: await Pace.rest(0.97)
  build_scatter()
  var rows = int(ceil(w.tiles.size() / 64.0))
  state_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  lens_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  state_tex = ImageTexture.create_from_image(state_img)
+ veil_img = Image.create(64, rows, false, Image.FORMAT_R8)
+ veil_img.fill(Color(1, 0, 0))
+ veil_tex = ImageTexture.create_from_image(veil_img)
+ before_of = [-1, null]
+ fades = {}
+ cover_mat.set_shader_parameter("veil", veil_tex)
  lens_tex = ImageTexture.create_from_image(lens_img)
  build_site_textures(rows)
  for m in [terrain_mat, cover_mat, water_mat, river_mat]:
@@ -1054,119 +1188,198 @@ func surface_point(v, hint):
 
 
 
-## Cross sections of a river's surface. Bed, water's edge and damp bank all follow the drawn ground.
-const RIVER_ACROSS = [-1.9, -1.3, -0.92, -0.45, 0.0, 0.45, 0.92, 1.3, 1.9]
-func river_steps(id, incoming):
+## Every stretch of running water as a line of stations: place, half width, surface height, strength
+## (fades where it joins a sea or lake), direction, climate, depth class, white water, discharge.
+func river_lines(id, incoming):
  var t = w.tiles[id]
  var q = w.tiles[t.river]
  var outlet = t.get("outlet", "")
- var steps = 40 if t.get("falls", false) or t.get("canyon", false) else 28
- var hint = id
  var floor_h = vis_h(q.level) if q.kind == "Lake" else 0.0
+ var ends = outlet != "" or q.water
  var out = []
- for k in steps + 1:
-  var f = float(k) / steps
+ var churn = 0.0
+ var grade = 0.0
+ for k in 37:
+  var f = k / 36.0
   var at = w.river_at(id, f)
-  var v = at[0]
-  var side = at[1]
-  var swell = sin(PI * f)
-  var width = R * w.spacing * Planet.Geology.channel_width(t, q, f) * (1.0 + swell * (0.1 * sin(11.0 * f + id) + 0.07 * cos(17.0 * f)))
+  var width = w.spacing * Planet.Geology.channel_width(t, q, f)
   if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
-  if outlet == "Estuary": width += R * w.spacing * Planet.Geology.fan(f) * 0.5
-  elif outlet != "" and outlet != "Lake" and not t.get("navigable", false): width *= 1.0 - 0.35 * smoothstep(0.32, 0.71, f)
-  elif q.water: width *= 1.0 + 0.42 * smoothstep(0.6, 1.0, f)
-  var mid = surface_point(v, hint)
-  hint = mid[0]
-  var h = maxf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.006)
-  if outlet != "": h = lerpf(h, floor_h + 0.007, smoothstep(0.29, 0.65, f))
-  h = maxf(h, mid[1] + 0.007)
-  var opacity = 1.0 - smoothstep(0.45, 0.97, f) if outlet != "" or q.water else 1.0
-  var row = []
-  for u in RIVER_ACROSS:
-   var p = (v + side * u * width / R).normalized()
-   var ground = surface_point(p, hint)[1]
-   # Water lies level; only where the bank stands higher does the edge climb with it.
-   var top = maxf(ground + 0.006, h) if absf(u) < 1.0 else ground + 0.005
-   if absf(u) > 1.0 and top < h - 0.02: top = lerpf(h, top, 0.5)
-   row.append(p * (R + top))
-  out.append([row, v, width, h, opacity])
- return out
+  if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
+  elif ends: width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
+  var h = maxf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.004)
+  if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
+  if out:
+   var seg = maxf(0.001, out[-1][0].distance_to(at[0]) * R)
+   grade = lerpf(grade, clampf((out[-1][2] - h) / seg * 2.0, 0.0, 1.0), 0.75)
+   churn = maxf(grade, churn - seg * 5.0)
+  var strength = 1.0 - smoothstep(0.55, 0.95, f) if ends else 1.0
+  var deep = 1.0 if t.get("navigable", false) else 0.3
+  if ends: deep = lerpf(deep, 0.45, smoothstep(0.35, 0.9, f))
+  out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0)])
+ var lines = [out]
+ if outlet in ["Delta", "Wetland"]:
+  for direction in [-1.0, 1.0]:
+   var arm = []
+   for k in 15:
+    var f = 0.29 + 0.046 * k
+    var at = w.river_at(id, f)
+    var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.fan(f)).normalized()
+    var r = w.spacing * (0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
+    var h = lerpf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.004, smoothstep(0.29, 0.65, f))
+    arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3])
+   lines.append(arm)
+ return lines
 
+## Rivers are sheets of water laid over the cut ground. Every corner of a fine mesh asks how far it lies
+## from the nearest streams and takes its level, flow and depth from them, so bends never fold,
+## tributaries melt together, and mouths open into the sea without a seam.
+const RIVER_FINE = 4
 func build_rivers():
- var st = SurfaceTool.new()
- st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var any = false
  var incoming = {}
- for tile in w.tiles:
-  if tile.river >= 0: incoming[tile.river] = true
+ for t in w.tiles: if t.river >= 0: incoming[t.river] = true
+ var near = {}
  for id in w.tiles.size():
   var t = w.tiles[id]
   if t.river < 0 or t.kind == "Volcano": continue
-  any = true
-  var q = w.tiles[t.river]
-  var outlet = t.get("outlet", "")
-  var floor_h = vis_h(q.level) if q.kind == "Lake" else 0.0
-  var falls = 1.0 if t.get("falls", false) else 0.0
-  var start = -w.river_miles(id)
-  var along = start
-  var steps = river_steps(id, incoming)
-  var total = 0.0
-  for k in steps.size() - 1: total += steps[k][1].distance_to(steps[k + 1][1]) * R
-  # The mesh samples the curve more coarsely than the mileage does; stretch to meet exactly.
-  var pace = w.river_miles(id) - (w.river_miles(t.river) if q.river >= 0 else 0.0)
-  pace = pace / total if total > 0.0 else 1.0
-  var prev = null
-  var churn = 0.0
-  var grade = 0.0
-  for k in steps.size():
-   var step = steps[k]
-   var f = float(k) / (steps.size() - 1)
-   if prev:
-    var seg = maxf(0.001, prev[0][1].distance_to(step[1]) * R)
-    along += seg * pace
-    var fall = clampf((prev[0][3] - step[3]) / seg * 2.0, 0.0, 1.0)
-    grade = lerpf(grade, fall, 0.75)
-    # White water carries on below the drop and settles downstream.
-    churn = maxf(grade, churn - seg * 5.0)
-   var kind = 0.77 if outlet == "Estuary" and step[4] < 0.9 else float(t.get("navigable", false))
-   var heat = lerpf(t.heat, q.heat, f)
-   var flow = lerpf(t.flow, q.flow if q.river >= 0 else t.flow, smoothstep(0.6, 1.0, f))
-   var now = [step, along, Color(heat, step[4], kind, maxf(churn, falls * churn)), Vector2(minf(1.0, log(maxf(1.0, flow)) / 3.0), grade)]
-   if prev:
-    for n in RIVER_ACROSS.size() - 1:
-     for c in [[prev, n], [now, n], [prev, n + 1], [now, n], [now, n + 1], [prev, n + 1]]:
-      st.set_normal(c[0][0][1])
-      st.set_color(c[0][2])
-      st.set_uv(Vector2(id * 8.0 + 2.0 + RIVER_ACROSS[c[1]], c[0][1]))
-      st.set_uv2(c[0][3])
-      st.add_vertex(c[0][0][0][c[1]])
-   prev = now
-  if outlet in ["Delta", "Wetland"]:
-   for direction in [-1.0, 1.0]: tributary(st, id, t, q, direction, floor_h)
- if any: mesh_node(land, st.commit(), river_mat).cast_shadow = 0
+  var segs = []
+  for line in river_lines(id, incoming):
+   for k in line.size() - 1:
+    var run = line[k + 1][0] - line[k][0]
+    # Start, run, both stations, 1 / length squared, midpoint, reach.
+    segs.append([line[k][0], run, line[k], line[k + 1], 1.0 / maxf(1e-9, run.length_squared()), line[k][0] + run * 0.5, run.length() * 0.5 + maxf(line[k][1], line[k + 1][1]) * 1.5])
+  for c in [id, t.river]:
+   for a in [c] + Array(w.tiles[c].adj):
+    if not near.has(a): near[a] = {}
+    near[a][id] = segs
+ if near.is_empty(): return
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var done = 0
+ for c in near:
+  done += 1
+  if Pace.on and done % 24 == 0: await Pace.rest(0.0, "")
+  var t = w.tiles[c]
+  var segs = []
+  for id in near[c]: segs.append_array(near[c][id])
+  var sides = t.corners.size()
+  var known = {}
+  for k in sides: river_sheet(st, c, t.p, t.corners[k], t.corners[(k + 1) % sides], RIVER_FINE, segs, known)
+ mesh_node(land, st.commit(), river_mat).cast_shadow = 0
 
-func tributary(st, id, t, q, direction, level):
- var prev = []
- for k in 21:
-  var f = 0.29 + 0.032 * k
-  var at = w.river_at(id, f)
-  var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.fan(f)).normalized()
-  var rb = Planet.lift(w.river_height(t, q, f))
-  var h = lerpf(rb + 0.012, level + 0.009, smoothstep(0.29, 0.65, f))
-  h = maxf(h, surface_point(v, t.river)[1] + 0.008)
-  var r = w.spacing * (0.03 + 0.2 * t.width) * (1.0 - 0.48 * k / 20.0)
-  var row = []
-  for u in [-1.6, 0.0, 1.6]: row.append((v + at[1] * r * u).normalized() * (R + h))
-  if prev:
-   for n in 2:
-    for c in [[0, n], [1, n], [0, n + 1], [1, n], [1, n + 1], [0, n + 1]]:
-     var step = k - 1 + c[0]
-     st.set_color(Color(t.heat, smoothstep(0.0, 3.0, step) * (1.0 - smoothstep(12.0, 20.0, step)), 0.22, 0.0))
-     st.set_normal(v)
-     st.set_uv(Vector2(id * 8.0 + 2.0 + [-1.6, 0.0, 1.6][c[1]], step * 0.03))
-     st.set_uv2(Vector2.ZERO)
-     st.add_vertex((row if c[0] else prev)[c[1]])
-  prev = row
+## Split a piece of ground until its mesh is fine, keeping only what lies close to water.
+func river_sheet(st, c, a, b, d, level, segs, known):
+ var mid = (a + b + d) / 3.0
+ var edge = maxf(a.distance_to(b), maxf(b.distance_to(d), d.distance_to(a)))
+ var radius = maxf(mid.distance_to(a), maxf(mid.distance_to(b), mid.distance_to(d)))
+ # The last ring of corners must still see every stream that its neighbours can.
+ var margin = radius + edge / (1 << level) * 1.1
+ var close = []
+ for s in segs: if mid.distance_to(s[5]) < s[6] + margin: close.append(s)
+ if close.is_empty(): return
+ if level == 0:
+  river_face(st, c, river_corner(a, close, c, edge, known), river_corner(b, close, c, edge, known), river_corner(d, close, c, edge, known))
+  return
+ var ab = (a + b) * 0.5
+ var bd = (b + d) * 0.5
+ var da = (d + a) * 0.5
+ for q in [[a, ab, da], [ab, b, bd], [da, bd, d], [ab, bd, da]]: river_sheet(st, c, q[0], q[1], q[2], level - 1, close, known)
+
+func river_corner(flat, segs, c, edge, known):
+ var key = Vector3i(flat * 40000.0)
+ if known.has(key): return known[key]
+ var v = flat.normalized()
+ var best = INF
+ var total = 0.0
+ var acc = [0.0, 0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0]
+ for s in segs:
+  var u = clampf((v - s[0]).dot(s[1]) * s[4], 0.0, 1.0)
+  var a = s[2]
+  var b = s[3]
+  var half = lerpf(a[1], b[1], u)
+  var away = v.distance_to(s[0] + s[1] * u)
+  if away > half * 1.5 + edge * 1.05: continue
+  var d = away / half
+  best = minf(best, d)
+  var g = 1.0 / (0.02 + d * d)
+  g *= g
+  total += g
+  acc[0] += g * lerpf(a[2], b[2], u)
+  acc[1] += g * lerpf(a[3], b[3], u)
+  acc[2] += g * a[4].lerp(b[4], u)
+  acc[3] += g * lerpf(a[5], b[5], u)
+  acc[4] += g * lerpf(a[6], b[6], u)
+  acc[5] += g * lerpf(a[7], b[7], u)
+  acc[6] += g * lerpf(a[8], b[8], u)
+ if total == 0.0:
+  known[key] = null
+  return null
+ var h = acc[0] / total
+ # Water lies level in its cut bed; only the damp bank climbs with the ground.
+ if best > 0.92:
+  var ground = w.landscape(v, c)[0] + 0.004
+  h = maxf(h, ground) if best < 1.05 else lerpf(h, ground, smoothstep(1.05, 1.5, best))
+ var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total]
+ known[key] = out
+ return out
+
+func river_face(st, c, a, b, d):
+ if a == null or b == null or d == null: return
+ if minf(a[1], minf(b[1], d[1])) > 2.2: return
+ for p in [a, d, b]:
+  st.set_normal(p[2])
+  st.set_color(p[3])
+  st.set_uv(Vector2(c, p[1]))
+  st.set_uv2(Vector2(p[4], 0.0))
+  st.add_vertex(p[0])
+
+## Sea thrown up where swell meets rock: tall sheets of spray along the foot of every cliff.
+var surf_mat = ShaderMaterial.new()
+func build_breakers():
+ if not horizon: return
+ var spots = []
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  if t.water: continue
+  for j in t.adj:
+   if not w.tiles[j].water or not w.edge_cliff(i, j): continue
+   var o = w.tiles[j]
+   var side = (o.p - t.p).cross(t.p).normalized() * w.spacing
+   for k in 3 if quality > 0 else 1:
+    var u = (k - 1) * 0.19 + 0.05 * sin(i * 3.1 + j + k)
+    var land_side = (t.p + side * u).normalized()
+    var sea_side = (o.p + side * u).normalized()
+    # Walk the waterline in from both sides.
+    for n in 5:
+     var m = (land_side + sea_side).normalized()
+     if w.landscape(m, w.locate(m, i))[0] > 0.0: land_side = m
+     else: sea_side = m
+    spots.append([sea_side, (o.p - t.p).normalized(), fposmod(sin(i * 12.9898 + j * 4.1 + k * 78.2) * 43758.5453, 1.0)])
+ if spots.is_empty(): return
+ surf_mat.shader = preload("res://art/breaker.gdshader")
+ surf_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
+ surf_mat.render_priority = 1
+ var quad = QuadMesh.new()
+ quad.subdivide_width = 6
+ quad.center_offset = Vector3(0, 0.5, 0)
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_custom_data = true
+ mm.mesh = quad
+ mm.instance_count = spots.size() * 2
+ for n in spots.size():
+  var s = spots[n]
+  var out = s[1].slide(s[0]).normalized()
+  var wide = cell_scale() * lerpf(0.2, 0.34, s[2])
+  for k in 2:
+   var b = Basis(s[0].cross(out), s[0], out)
+   b = Basis(s[0], (s[2] - 0.5) * 0.9 + (0.0 if k == 0 else 0.35)) * b
+   mm.set_instance_transform(n * 2 + k, Transform3D(b.scaled_local(Vector3(wide, wide * (0.62 if k == 0 else 0.36), 1.0)), s[0] * (R - 0.004) + out * (0.008 + 0.022 * k)))
+   mm.set_instance_custom_data(n * 2 + k, Color(s[2], float(k), 0.0, 0.0))
+ var node = MultiMeshInstance3D.new()
+ node.multimesh = mm
+ node.material_override = surf_mat
+ node.cast_shadow = 0
+ land.add_child(node)
 
 const Littoral = preload("res://src/littoral.gd")
 const Habitat = preload("res://src/habitat.gd")
@@ -1183,6 +1396,8 @@ var fires = []
 
 func build_scatter():
  scatter.clear()
+ wood_cache.clear()
+ wood_job = null
  site_cache.clear()
  spots.clear()
  for id in w.tiles.size():
@@ -1197,72 +1412,153 @@ func build_scatter():
 func proxy_share(d2, zoom):
  if quality >= 2: return smoothstep(0.3, 0.5, d2)
  return maxf(smoothstep(0.035, 0.125, d2), smoothstep(5.5, 7.5, zoom))
-# Stream a cap around the visible surface. Only newly visited cells need sampling.
+# Stream a cap around the visible surface. What grows on a tile is worked out once, kept as a
+# block of numbers ready for the graphics card, and only copied after that. A pan is spread over
+# several frames while the old woods stay up, so the camera never waits for it.
+const WOOD_BUDGET = 2500
+var wood_cache = {}
+var wood_job = null
+var wood_nodes = {}
+var idle_at = 0
 func stream_woods():
  var axis = shell.basis.inverse() * Vector3.BACK
  var band = 0 if range_now < 6.6 else (1 if range_now < 12.0 else 2)
  if grove_band == 0 and range_now < 7.0: band = 0
  if grove_band == 1 and range_now > 6.2 and range_now < 12.6: band = 1
  if grove_band == 2 and range_now > 11.4: band = 2
- if grove_band == band and axis.distance_squared_to(grove_region) < (0.004 if band == 0 else 0.018): return
- if axis.distance_squared_to(grove_region) > 0.0001: build_bank()
+ var fresh = grove_band == -1
+ if fresh: wood_job = null
+ if wood_job:
+  woods_step(Time.get_ticks_usec() + WOOD_BUDGET)
+  return
+ if grove_band == band and axis.distance_squared_to(grove_region) < (0.004 if band == 0 else 0.018):
+  # With nothing else to do, work out what grows on land not looked at yet, a tile every few frames.
+  if not title and sim and Engine.get_process_frames() % 3 == 0:
+   for n in 60:
+    idle_at = (idle_at + 1) % w.tiles.size()
+    if not scatter.has(idle_at) and sim.p.seen.has(idle_at):
+     scatter[idle_at] = Habitat.plant(self, idle_at)
+     break
+  return
+ if band != 2 and axis.distance_squared_to(grove_region) > 0.0001 and sim and not title and sim.p.seen.size() < w.tiles.size(): build_bank()
  grove_region = axis
  grove_band = band
- var groups = {}
- var remaining = SCATTER_TRIANGLES
- var count = 0
+ if fresh:
+  for set in [scape.bare, scape.towns, w.carve]:
+   for i in set: wood_cache.erase(i)
  var candidates = []
+ var reach = 1.0 - [0.54, 1.28, 2.1][band] * 0.5
  for i in w.tiles.size():
-  if (title or sim.p.seen.has(i)) and axis.distance_squared_to(w.tiles[i].p) <= [0.54, 1.28, 2.1][band]: candidates.append(i)
- candidates.sort_custom(func(a, b): return axis.dot(w.tiles[a].p) > axis.dot(w.tiles[b].p))
- for i in candidates:
-  if quality < 2 and count >= SCATTER_CAP: break
-  var t = w.tiles[i]
-  var worked = scape.bare.has(i) or scape.towns.has(i)
-  var dist = axis.distance_squared_to(t.p)
-  if t.bio in Littoral.MARINE and (band == 2 or dist > 0.34): continue
-  if not scatter.has(i): scatter[i] = Habitat.plant(self, i)
-  var fraction = 1.0 if band == 2 else proxy_share(dist, range_now)
-  var step = [3, 1, 1, 1][quality] if dist < 0.14 else [4, 3, 2, 2][quality]
-  if fraction >= 1.0: step = maxi(step, 4 if band == 2 else 2)
-  var list = scatter[i]
-  for j in range(0, list.size(), step):
-   var e = list[j]
-   if blocked.has(i) and e[2] < 0.43: continue
-   if worked and scape.cleared(i, e[1].origin, j): continue
-   var k = e[0]
-   if k in Habitat.GROUND and (quality == 0 or band == 2 or dist > 0.16): continue
-   if fraction > fposmod(float(i) * 0.381966 + j * 0.618034, 1.0):
-    if k in Habitat.BARE or k in Habitat.GROUND or k in Littoral.MESHES or j % 3 == 1: continue
-    k = "Drylot" if t.bio in ["Savannah", "Desert", "Steppe"] else "Woodlot"
-   var region = 0
-   if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES: region = 1 if t.p.y > 0 else 2
-   if quality < 2:
-    var cost = 0
-    for surface in meshes[k].get_surface_count():
-     cost += maxi(meshes[k].surface_get_array_index_len(surface), meshes[k].surface_get_array_len(surface)) / 3
-    if cost > remaining or count >= SCATTER_CAP: continue
-    remaining -= cost
-    count += 1
-   var key = k + str(region)
-   if not groups.has(key): groups[key] = []
-   groups[key].append([e[1], i, e[3] if e.size() > 3 else null])
- for node in groves.get_children():
-  groves.remove_child(node)
-  node.queue_free()
- for key in groups:
-  var k = key.left(-1)
-  var region = int(key.right(1))
-  var mm = MultiMesh.new()
-  mm.transform_format = MultiMesh.TRANSFORM_3D
-  mm.mesh = meshes[k]
-  fill_instances(mm, groups[key])
-  var inst = MultiMeshInstance3D.new()
-  inst.multimesh = mm
-  var variant = 2 if k in Habitat.BARE or k in ["Staghorn", "PlateCoral"] else (1 if k in Habitat.BROAD else 0)
-  inst.material_override = grove_mats[variant + ([0, 5, 7][region])]
-  inst.cast_shadow = int(quality >= 2 and band == 0 and k not in Habitat.GROUND)
-  groves.add_child(inst)
+  var c = axis.dot(w.tiles[i].p)
+  if c >= reach and (title or sim.p.seen.has(i)): candidates.append(Vector2(-c, i))
+ candidates.sort()
+ wood_job = {"band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES}
+ woods_step(0 if wood_nodes.is_empty() else Time.get_ticks_usec() + WOOD_BUDGET)
+
+func woods_step(until):
+ var job = wood_job
+ var east = Vector3.UP.cross(job.axis).normalized()
+ var north = job.axis.cross(east)
+ while job.at < job.list.size():
+  if until > 0 and Time.get_ticks_usec() > until: return
+  var i = int(job.list[job.at].y)
+  job.at += 1
+  if quality < 2 and job.count >= SCATTER_CAP: break
+  var p = w.tiles[i].p
+  var dist = 2.0 + 2.0 * job.list[job.at - 1].x
+  if w.tiles[i].bio in Littoral.MARINE and (job.band == 2 or dist > 0.34): continue
+  var got = woods_of(i, dist, job.band, job.range)
+  if quality < 2:
+   if got[1] > job.remaining: continue
+   job.remaining -= got[1]
+   job.count += got[2]
+  # Split by direction, so whatever lies outside the picture is never drawn.
+  var sector = 0
+  if job.band < 2 and dist > 0.05: sector = 1 + int(fposmod(atan2(p.dot(north), p.dot(east)) / TAU, 1.0) * 5.999)
+  for key in got[0]:
+   var whole = key + str(sector)
+   if job.groups.has(whole): job.groups[whole].append_array(got[0][key])
+   else: job.groups[whole] = got[0][key].duplicate()
+ wood_job = null
+ for key in wood_nodes: if not job.groups.has(key): wood_nodes[key].visible = false
+ for key in job.groups:
+  var k = key.left(-2)
+  var inst = wood_nodes.get(key)
+  if not inst:
+   inst = MultiMeshInstance3D.new()
+   inst.multimesh = MultiMesh.new()
+   inst.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+   inst.multimesh.use_custom_data = true
+   inst.multimesh.use_colors = true
+   inst.multimesh.mesh = meshes[k]
+   var variant = 2 if k in Habitat.BARE or k in Habitat.Trifles.STILL or k in ["Staghorn", "PlateCoral"] else (1 if k in Habitat.BROAD else 0)
+   inst.material_override = grove_mats[variant + ([0, 5, 7][int(key[-2])])]
+   groves.add_child(inst)
+   wood_nodes[key] = inst
+  pour(inst.multimesh, job.groups[key])
+  inst.cast_shadow = int(quality >= 2 and job.band == 0 and k not in Habitat.GROUND)
+  inst.visible = true
+
+## Fill a multimesh from ready-made numbers, growing it only when it must.
+func pour(mm, data):
+ var n = data.size() / 20
+ if mm.instance_count < n or mm.instance_count > n * 3 + 64: mm.instance_count = n + n / 4
+ data.resize(mm.instance_count * 20)
+ mm.buffer = data
+ mm.visible_instance_count = n
+
+## One instance as the graphics card wants it: placing, tint, then what the shader needs to know.
+func pack(out, x, tint, r, dim, cell, line):
+ var b = x.basis
+ var o = x.origin
+ out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, tint, r, dim, cell, line]))
+
+func woods_of(i, dist, band, zoom):
+ var t = w.tiles[i]
+ var worked = scape.bare.has(i) or scape.towns.has(i)
+ var fraction = 1.0 if band == 2 else snappedf(proxy_share(dist, zoom), 0.125)
+ var step = [3, 1, 1, 1][lush] if dist < 0.14 else [4, 3, 2, 1][lush]
+ if fraction >= 1.0: step = maxi(step, 4 if band == 2 else 2)
+ var ground = lush > 0 and band < 2 and dist <= 0.16
+ var dim = remembered(i)
+ var sig = int(fraction * 8.0) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
+ if not wood_cache.has(i): wood_cache[i] = {}
+ if wood_cache[i].has(sig): return wood_cache[i][sig]
+ if not scatter.has(i): scatter[i] = Habitat.plant(self, i)
+ var groups = {}
+ var cost = 0
+ var count = 0
+ var list = scatter[i]
+ for j in range(0, list.size(), step):
+  var e = list[j]
+  if blocked.has(i) and e[2] < 0.43: continue
+  if worked and scape.cleared(i, e[1].origin, j): continue
+  var k = e[0]
+  var trifle = k in Habitat.Trifles.KINDS
+  if (trifle or k in Habitat.GROUND) and not ground: continue
+  if fraction > fposmod(float(i) * 0.381966 + j * 0.618034, 1.0):
+   if trifle or k in Habitat.BARE or k in Habitat.GROUND or k in Littoral.MESHES or j % 3 == 1: continue
+   k = "Drylot" if t.bio in ["Savannah", "Desert", "Steppe"] else "Woodlot"
+  var region = 0
+  if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES and k not in Habitat.Trifles.STILL: region = 1 if t.p.y > 0 else 2
+  if quality < 2: cost += weight_of(k)
+  count += 1
+  var x = scape.drape(i, j, e[1])
+  var site = e[3] if e.size() > 3 and e[3] != null else site_data(i)
+  var key = k + str(region)
+  if not groups.has(key): groups[key] = PackedFloat32Array()
+  pack(groups[key], x, 1.0, float(2 * site[0] + 4 * (hash(x.origin) % 16) + 64 * int(i / 2048)), float(dim), float(i % 2048), site[1])
+ var out = [groups, cost, count]
+ wood_cache[i][sig] = out
+ return out
+
+var weights = {}
+func weight_of(k):
+ if not weights.has(k):
+  weights[k] = 0
+  for surface in meshes[k].get_surface_count():
+   weights[k] += maxi(meshes[k].surface_get_array_index_len(surface), meshes[k].surface_get_array_len(surface)) / 3
+ return weights[k]
 
 func remembered(cell):
  return not title and cell in sim.p.seen and cell not in sim.p.vision
@@ -1365,24 +1661,49 @@ func fill_instances(mm, items):
 
 func paint():
  if not state_img: return
- if not title: prepare_lens()
+ var soft = not title and motion and before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
+ if not soft: fades = {}
+ if not title:
+  prepare_lens()
+  recede()
+ # Look towns and powers up once, not once for every tile on the planet.
+ var homes = {}
+ var wires = []
+ var bright = {}
+ if not title:
+  for c in sim.cities:
+   if not homes.has(c.at): homes[c.at] = c
+  for q in sim.players: wires.append(sim.has("Electricity", q))
+  for c in sim.cities:
+   var on = c.owner >= 0 and c.owner < wires.size() and wires[c.owner]
+   if c.pop < (3 if on else 6): continue
+   var r = 2.6 if on else 1.6
+   var got = w.rings(c.at, ceili(r) + 1)
+   for i in got: if w.tiles[i].owner == c.owner and w.near(c.at, i) < r: bright[i] = maxi(bright.get(i, 0), c.pop)
+ var tinted = lens != 0 and not title
  for i in w.tiles.size():
   var t = w.tiles[i]
   var seen = title or sim.p.seen.has(i)
   var vis = title or sim.p.vision.has(i)
   var light = 0.0
   if not title:
-   var c = sim.city_at(i)
-   var wired = t.owner >= 0 and t.owner < sim.players.size() and sim.has("Electricity", sim.players[t.owner])
+   var c = homes.get(i)
+   var wired = t.owner >= 0 and t.owner < wires.size() and wires[t.owner]
    if c: light = clamp(0.35 + c.pop * 0.09, 0.0, 1.0) if sim.stage(c) > 0 else 0.0
    elif t.owner >= 0:
-    var reach = 2.6 if wired else 1.6
-    var near = sim.cities.filter(func(x): return x.owner == t.owner and x.pop >= (3 if wired else 6) and w.near(x.at, i) < reach)
-    if near: light = clamp(0.18 + near.map(func(x): return x.pop).max() * 0.025, 0.0, 0.6) * (1.3 if wired else 1.0)
+    if bright.has(i): light = clamp(0.18 + bright[i] * 0.025, 0.0, 0.6) * (1.3 if wired else 1.0)
     elif wired and t.improvement != "": light = 0.12
   if horizon and t.kind == "Volcano": light = 0.5 * w.vent_state(i, 1 if title else sim.turn)
-  state_img.set_pixel(i % 64, i / 64, Color(1.0 if seen else 0.0, 1.0 if vis else 0.0, (t.owner + 1) / 255.0, light))
-  lens_img.set_pixel(i % 64, i / 64, lens_color(i) if not title else Color(0, 0, 0, 0))
+  var clear_ = float(vis)
+  if soft and seen:
+   var now = state_img.get_pixel(i % 64, i / 64).g
+   if absf(now - clear_) > 0.01:
+    fades[i] = clear_
+    clear_ = now
+   else: fades.erase(i)
+  state_img.set_pixel(i % 64, i / 64, Color(1.0 if seen else 0.0, clear_, (t.owner + 1) / 255.0, light))
+  if tinted: lens_img.set_pixel(i % 64, i / 64, lens_color(i))
+ if not tinted: lens_img.fill(Color(0, 0, 0, 0))
  state_tex.update(state_img)
  build_bank()
  lens_tex.update(lens_img)
@@ -1401,7 +1722,8 @@ func paint():
 
 func rebuild():
  if not is_same(built_tiles, w.tiles):
-  build_world()
+  if Pace.on: await build_world()
+  else: build_world()
   scape.reset()
  for child in maps.get_children():
   maps.remove_child(child)
@@ -1785,13 +2107,20 @@ func _process(delta):
   world_env.environment.ambient_light_energy = 0.50 - night * (0.17 - 0.1 * lunar) + flash * 0.9 * storm
   sky_mat.set_shader_parameter("flash", flash * storm)
   var toward = sun.position.normalized()
-  for m in [cover_mat, bank_mat, veil_mat]:
+  for m in [cover_mat, bank_mat] + clouds.mats:
    m.set_shader_parameter("sun_dir", toward)
    m.set_shader_parameter("night", night)
   bank_mat.set_shader_parameter("golden", golden)
-  veil.visible = horizon and range_now > 6.0
-  veil_mat.set_shader_parameter("fade", smoothstep(6.0, 13.0, range_now))
-  veil_mat.set_shader_parameter("cover", w.opts.get("clouds", 0.45))
+  clouds.visible = weather_on and (horizon or w.opts.get("clouds", 0.0) > 0.0)
+  for m in clouds.mats:
+   m.set_shader_parameter("golden", golden)
+   m.set_shader_parameter("flash", flash)
+   m.set_shader_parameter("focus", range_now)
+   m.set_shader_parameter("snowing", float(local_weather == "Snow"))
+   # Low down the view is kept open; from orbit the weather is part of the picture.
+   m.set_shader_parameter("clear", lerpf(1.0, 0.0 if title else 0.4, smoothstep(9.0, 17.0, range_now)))
+  clouds.tick(delta, inv * eye, motion)
+
   if cloud3d_mat.shader:
    cloud3d_mat.set_shader_parameter("night", night)
    cloud3d_mat.set_shader_parameter("golden", golden)
@@ -1808,6 +2137,9 @@ func _process(delta):
    if m.shader: m.set_shader_parameter("night", night)
   for m in [terrain_mat, water_mat, river_mat]: m.set_shader_parameter("season", year)
   river_mat.set_shader_parameter("golden", golden)
+  if surf_mat.shader:
+   surf_mat.set_shader_parameter("night", night)
+   surf_mat.set_shader_parameter("storm", storm)
   terrain_mat.set_shader_parameter("damp", storm)
   water_mat.set_shader_parameter("storm", storm)
   water_mat.set_shader_parameter("golden", golden)
@@ -1821,6 +2153,7 @@ func _process(delta):
   refine()
   stream_woods()
   update_visibility()
+  if not title: ease_sight(delta)
  smoke_mat.set_shader_parameter("night", night)
  spray_mat.set_shader_parameter("night", night)
  for mat in grove_mats + scape.materials():

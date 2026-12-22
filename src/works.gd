@@ -72,19 +72,22 @@ const SITES = {
 "Great Library": {"kinds": ["Plains"], "near": ["coast", "fresh"], "city": 1.6, "text": "plains beside the city and near water"},
 "Colossus": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
 "Great Lighthouse": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
-"Petra": {"kinds": ["Hills"], "bios": ["Desert", "Savannah", "Steppe"], "text": "dry hills"},
+"Petra": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Desert", "Savannah", "Steppe"], "text": "desert hills or mountains"},
 "Parthenon": {"kinds": ["Hills"], "not_bios": ["Tundra", "Ice", "Jungle"], "text": "hills"},
 "Colosseum": {"kinds": ["Plains"], "city": 1.6, "not_bios": ["Ice", "Swamp", "Bog", "Marsh"], "text": "plains beside the city"},
 "Moai": {"kinds": ["Plains", "Hills"], "near": ["coast"], "bios": ["Grassland", "Savannah", "Steppe"], "text": "a grassy coast"},
 "Great Wall": {"kinds": ["Hills", "Plains"], "any": {"kinds": ["Hills"], "near": ["mountain"]}, "text": "hills, or plains under a mountain"},
-"Machu Picchu": {"kinds": ["Hills"], "near": ["mountain"], "text": "hills beside a mountain"},
+"Machu Picchu": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Ice", "Tundra", "Desert"], "text": "a green mountain, or hills beside one"},
+"Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Savannah"], "near": ["wood"], "warm": 0.62, "text": "level jungle"},
+"Potala Palace": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Jungle", "Ice", "Desert", "Savannah"], "text": "high ground among mountains"},
+"Neuschwanstein": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Forest", "Taiga", "Grassland"], "near": ["wood"], "text": "wooded hills or mountains"},
 "Hagia Sophia": {"kinds": ["Plains", "Hills"], "near": ["coast", "fresh"], "city": 2.6, "text": "land near the city beside water"},
 "Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Swamp", "Marsh", "Savannah", "Grassland"], "near": ["fresh", "wood"], "warm": 0.68, "text": "wet tropical plains"},
 "Forbidden City": {"kinds": ["Plains"], "city": 2.6, "bios": ["Grassland", "Forest", "Steppe", "Savannah", "Monsoon forest"], "text": "temperate plains near the city"},
 "Taj Mahal": {"kinds": ["Plains"], "near": ["fresh"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm plains beside fresh water"},
 "Eiffel Tower": {"kinds": ["Plains"], "city": 1.6, "text": "plains beside the city"},
 "Statue of Liberty": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
-"Hoover Dam": {"kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "text": "a river between hills"},
+"Hoover Dam": {"kinds": ["Hills", "Plains"], "bios": ["Desert", "Savannah", "Steppe"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "text": "a river through dry hills"},
 "Apollo Program": {"kinds": ["Plains"], "any": {"near": ["coast"], "bios": ["Desert", "Savannah", "Steppe", "Grassland"]}, "text": "open plains or a coast"}}
 
 static func near(sim, id, what):
@@ -108,7 +111,7 @@ static func words(list): return " or ".join(list.map(func(k): return WORDS.get(k
 static func suits(sim, id, rule):
  var t = sim.world.tiles[id]
  if t.water != rule.get("water", false): return "Needs open water" if rule.get("water", false) else "Needs land"
- if not t.water and t.kind in ["Mountains", "Volcano"]: return "Too steep"
+ if not t.water and (t.kind == "Volcano" or t.kind == "Mountains" and not rule.get("steep", false)): return "Too steep"
  if t.get("navigable", false) and "river" not in rule.get("near", []) and not rule.get("link", false): return "The river covers this ground"
  if t.bio == "Sea ice": return "Frozen over"
  if rule.has("kinds") and t.kind not in rule.kinds: return "Needs " + words(rule.kinds)

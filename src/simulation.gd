@@ -78,7 +78,8 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  options.map.start_civs = options.civs.duplicate()
  options.map.seats = seats
  options.map.minors = int(options.minors) + 6
- world.generate(s, options.map)
+ if Planet.Pace.on: await world.generate(s, options.map)
+ else: world.generate(s, options.map)
  system.generate(s)
  galaxy.generate(s)
  cosmos.generate(s)

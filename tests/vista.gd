@@ -46,7 +46,9 @@ func run():
 		while g.quality > 0 and Time.get_ticks_msec() < until:
 			g.refine(400000)
 			if g.fine_job == null: break
-		for n in 2: await process_frame
+		for n in 5:
+			await process_frame
+			if g.wood_job: g.woods_step(0)
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg("user://%s/%s.jpg" % [name, k], 0.92)
 		print(k, " ", at, " ", cells[at].kind, " ", cells[at].bio, " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " prims ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
@@ -70,7 +72,8 @@ func pick(cells, sim, k, nth):
 			"Lake": if t.kind == "Lake": v = 1.0 + t.adj.filter(func(a): return not cells[a].water).size()
 			"Mountains", "Hills", "Volcano": if t.kind == k: v = t.height
 			_:
-				if t.bio == k: v = t.adj.filter(func(a): return cells[a].bio == k).size() + 0.4 * absf(sin(i * 3.1))
+				if t.get("natural", "") == k.replace("_", " "): v = 9.0
+				elif t.bio == k: v = t.adj.filter(func(a): return cells[a].bio == k).size() + 0.4 * absf(sin(i * 3.1))
 				elif k.contains("-") and t.kind == k.get_slice("-", 0) and t.bio == k.get_slice("-", 1): v = t.height
 		if v > -1.0: out.append([v, i])
 	out.sort_custom(func(a, b): return a[0] > b[0])

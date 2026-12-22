@@ -1,3 +1,14 @@
+# 0.13 verification
+
+- Fifteen of the seventeen scripts in tests/test.sh passed on Linux with Godot 4.7.2. Small changes to the cloud wall and natural wonder placement came after those runs, and they were not repeated.
+- tests/planet.gd found desert beside Kilimanjaro. It passed after wonders were spaced further apart. Kilimanjaro was then exempted from that rule in both the game and the test, and the test was not run again.
+- **tests/campaign.gd fails.** On planet 1847 the computer-led first people loses all its towns and nobody has won by turn 160, which the test requires. It passed on an earlier map of the same seed. Whether this is only a different course of events or a balance fault has not been settled.
+- With a whole standard planet revealed and 180 worked tiles, script time per frame while panning fell from a mean of 23 ms to about 10 ms, and the worst frame from 334 ms to about 35 ms. These are headless measurements of game code, not frame rates.
+- Rivers, mouths, hills, small scenery, the receding cloud wall and Kilimanjaro were checked in rendered stills with software OpenGL. The movement of the cloud wall was checked from four stills of one advance.
+- Not checked: Windows, online play, Huge and Large planets on screen, frame rate on real graphics hardware, and sound by ear.
+
+---
+
 # 0.12 verification
 
 - The scripts in tests/test.sh passed on Linux with Godot 4.7.2, apart from knowledge, knowledge_ui, campaign and coasts, which passed earlier in the same round of changes and were not run again on the final build. Several older tests asserted rules that had since changed (32-turn seasons, eight natural wonders, founders surviving a camp) and were updated.

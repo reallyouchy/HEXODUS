@@ -65,6 +65,11 @@ func reset():
  bare.clear()
  towns.clear()
  streams.clear()
+ if g.w: g.w.carve.clear()
+ for i in pools.keys(): drain(i)
+ draped.clear()
+ packs.clear()
+ rests.clear()
  shown.clear()
  moving.clear()
  band = -1
@@ -176,12 +181,161 @@ func write_pads(dirty):
  pad_tex.update(pad_img)
 
 ## Which landmark's ground a tile wears, plus 32 while a finer copy of its terrain is on show.
-func mark_of(i): return maxf(0.0, g.w.tiles[i].get("natural_id", -1) + 1.0) + 32.0 * int(g.fine_tiles.has(i))
+func mark_of(i): return maxf(0.0, g.w.tiles[i].get("natural_id", -1) + 1.0) + 32.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else Earthworks.MARK[g.w.carve[i].kind] + 32.0 * int(g.fine_tiles.has(i))
 
 func stamp_mark(i):
  var c = pad_img.get_pixel(i % 64, i / 64)
  c.a = mark_of(i)
  pad_img.set_pixel(i % 64, i / 64, c)
+
+## Ground people have cut or raised here, as a shape for the terrain itself, or null.
+const Earthworks = preload("res://src/earthworks.gd")
+var pools = {}
+var draped = {}
+## Fronts look south, toward the usual camera, give or take a little.
+func sunward(id):
+ var p = g.w.tiles[id].p
+ var a = yaw_to(p, p + Vector3.DOWN * 0.1)
+ return a + 0.5 * (rand(id, 14) - 0.5)
+
+func carving(id, t):
+ var w = g.w
+ var kind = ""
+ var k = t.get("wonder", "")
+ if t.water or t.get("natural_id", 0) > 0: return null
+ if Earthworks.MARK.has(k): kind = k
+ elif k: return null
+ elif t.improvement == "Quarry": kind = "Quarry"
+ elif t.improvement == "Mine" and t.kind == "Hills": kind = "Mine"
+ elif t.improvement in ["Farm", "Plantation"] and t.kind == "Hills":
+  kind = "Paddy" if g.sim.shown_res(t) == "Rice" or t.heat > 0.72 and t.wet > 0.5 and t.improvement == "Farm" else "Terrace"
+ if kind == "" or kind in ["Quarry", "Mine"] and stream(id).size(): return null
+ if w.carve.has(id) and w.carve[id].kind == kind: return w.carve[id]
+ w.carve.erase(id)
+ var W = width()
+ var yaw = uphill(id)
+ var e = {"kind": kind, "width": W, "at": t.p, "seed": rand(id, 8) * TAU, "base": w.landscape(t.p, id)[0]}
+ match kind:
+  "Quarry", "Mine":
+   # The face is worked back into the hill, so the pit sits a little below the high ground.
+   if kind == "Mine": e.at = offset(id, sin(yaw) * 0.05, cos(yaw) * 0.05)
+   var wet = t.adj.any(func(j): return w.tiles[j].water or w.tiles[j].river >= 0)
+   e.base = maxf(w.landscape(e.at, id)[0] - W * (0.17 if kind == "Quarry" else 0.035), 0.014 if wet else -0.12)
+  "Petra":
+   yaw = sunward(id)
+   var low = 9.0
+   for j in 5: low = minf(low, w.landscape(offset(id, 0.08 * (j - 2), 0.15, yaw), id)[0])
+   e.base = maxf(0.03, low)
+  "Machu Picchu":
+   yaw = sunward(id)
+   var mean = 0.0
+   for j in 8: mean += w.landscape(offset(id, 0.4 * sin(j * TAU / 8.0), 0.4 * cos(j * TAU / 8.0)), id)[0] / 8.0
+   e.base = mean / W + 0.27
+  "Hoover Dam":
+   var pts = stream(id)
+   if pts.is_empty(): return null
+   var best = 0
+   for j in pts.size(): if pts[j][0].distance_to(t.p) < pts[best][0].distance_to(t.p): best = j
+   e.at = pts[best][0]
+   # Downstream runs toward the mouth of whichever reach passes the centre.
+   var reach = best / 13 * 13
+   var a = maxi(reach, best - 1)
+   var b = mini(reach + 12, best + 1)
+   yaw = yaw_to(pts[a][0], pts[b][0])
+   e.base = w.landscape(e.at, id)[0]
+   e.floor = maxf(0.075, pts[best][1] * 1.2)
+   e.line = []
+   var rows = []
+   for r in pts.size() / 13: rows.append(range(r * 13, r * 13 + 13).map(func(n): return pts[n][0]))
+   # Join the reach that arrives with the reach that leaves into one line.
+   var run = rows[best / 13]
+   if best / 13 == 0:
+    for r in range(1, rows.size()): if rows[r][12].distance_to(rows[0][0]) < 0.1 * w.spacing:
+     run = rows[r] + run
+     break
+   elif w.tiles[id].river >= 0: run = run + rows[0]
+   e.line = run
+  "Terrace", "Paddy":
+   e.grid = []
+   for j in 37:
+    var a = j * GOLDEN
+    var q = 0.56 * sqrt(j / 36.0)
+    var x = sin(a) * q
+    var z = cos(a) * q
+    e.grid.append(Vector3(x, z, w.landscape(offset(id, x, z, yaw), id)[0]))
+  _:
+   if Earthworks.CRAGS.has(kind):
+    yaw = sunward(id)
+    var high = 0.0
+    for j in 8: high += w.landscape(offset(id, 0.17 * sin(j * TAU / 8.0), 0.17 * cos(j * TAU / 8.0)), id)[0] / 8.0
+    e.base = maxf(high, 0.03) + Earthworks.CRAGS[kind][2] * W
+ var frame = g.pose(t.p) * Basis(Vector3.UP, yaw)
+ e.ex = frame.x
+ e.ez = frame.z
+ e.yaw = yaw
+ return e
+
+func reshape(i, t):
+ var w = g.w
+ var old = w.carve.get(i, null)
+ var now = carving(i, t)
+ if old == now and now != null: return
+ if now == null: w.carve.erase(i)
+ else: w.carve[i] = now
+ if old == null and now == null: return
+ draped.erase(i)
+ g.recut(i)
+ drain(i)
+
+func drain(i):
+ if pools.has(i) and is_instance_valid(pools[i]): pools[i].queue_free()
+ pools.erase(i)
+
+## Trees left standing on reshaped ground, moved to its new surface.
+func drape(i, j, tr):
+ if not g.w.carve.has(i): return tr
+ if not draped.has(i): draped[i] = {}
+ if not draped[i].has(j):
+  var v = tr.origin.normalized()
+  draped[i][j] = Transform3D(tr.basis, v * (tr.origin.length() + g.w.landscape(v, i)[0] - g.w.sample(v, i, true)[0]))
+ return draped[i][j]
+
+## The lake behind a dam: level water that fills the canyon and narrows into the river it drowns.
+func reservoir(i, e, crest):
+ var w = g.w
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var t = w.tiles[i]
+ var prev = null
+ for k in 25:
+  var f = k / 24.0
+  var z = lerpf(-0.03, -0.56, f)
+  # Follow the drowned river from the dam back to where it enters the tile.
+  var mid = 0.0
+  var gap = 9.0
+  for p in e.line:
+   var d = p - e.at
+   if absf(d.dot(e.ez) / w.spacing - z) < gap:
+    gap = absf(d.dot(e.ez) / w.spacing - z)
+    mid = d.dot(e.ex) / w.spacing
+  mid *= smoothstep(0.05, 0.25, f)
+  var half = lerpf(0.27, e.floor * 1.1, smoothstep(0.5, 0.95, f))
+  var y = e.base + width() * crest * (1.0 - smoothstep(0.55, 1.0, f)) + 0.008
+  var row = []
+  for n in 9:
+   var v = (e.at + (e.ex * (mid + half * (n - 4) / 4.0) + e.ez * z) * w.spacing).normalized()
+   row.append(v * (g.R + y))
+  if prev:
+   for n in 8: for q in [[prev, n, -1], [row, n, 0], [prev, n + 1, -1], [row, n, 0], [row, n + 1, 0], [prev, n + 1, -1]]:
+    st.set_normal(q[0][q[1]].normalized())
+    st.set_color(Color(t.heat, 1.0, 1.0, 0.0))
+    st.set_uv(Vector2(i * 8.0 + 2.0 + 0.8 * (q[1] - 4) / 4.0, -0.03 * (k + q[2])))
+    st.set_uv2(Vector2(0.6, 0.0))
+    st.add_vertex(q[0][q[1]])
+  prev = row
+ drain(i)
+ pools[i] = g.mesh_node(g.land, st.commit(), g.river_mat)
+ pools[i].cast_shadow = 0
 
 func pad_for(id, t, town):
  var k = t.improvement
@@ -191,7 +345,7 @@ func pad_for(id, t, town):
  elif k in ["Fort", "Quarry", "Coal plant", "Gas plant", "Oil plant", "Nuclear plant", "Geothermal plant"]: firm = 0.92
  elif k in ["Farm", "Plantation"]: firm = 0.3
  elif k: firm = 0.45
- if firm == 0.0 or t.water or stream(id).size() > 0 and firm > 0.8 and not t.get("wonder", ""): return null
+ if firm == 0.0 or g.w.carve.has(id) or t.water or stream(id).size() > 0 and firm > 0.8 and not t.get("wonder", ""): return null
  var mean = 0.0
  for j in 7: mean += g.w.landscape(offset(id, 0.17 * sin(j * TAU / 6.0) * int(j > 0), 0.17 * cos(j * TAU / 6.0) * int(j > 0)), id)[0]
  var h = maxf(mean / 7.0, 0.034)
@@ -250,6 +404,7 @@ func refresh():
   bare.erase(i)
   towns.erase(i)
   if sprawl.has(i): towns[i] = sprawl[i] * (0.4 if i in hosts and sim.stage(hosts[i]) == 0 else 1.0)
+  reshape(i, t)
   var pad = pad_for(i, t, i in hosts and sim.stage(hosts[i]) > 0)
   if pad: pads[i] = pad
   if not t.water: g.surface_heights[i] = maxf(0.005, level(t.p, i))
@@ -261,6 +416,7 @@ func refresh():
    var out = []
    if cache[i][0] != "": compose(i, out, hosts, sprawl)
    cache[i][1] = out
+   packs.erase(i)
   write_pads(dirty)
   g.grove_band = -1
  changed = lay_roads(hosts) or changed
@@ -332,7 +488,7 @@ func landmark(i, t, out):
 ## Buildings with a look of their own. The rest borrow a close relation.
 const LOOKS = {"Nilometer": "Temple", "Ballcourt": "Pyramid shrine", "Basilikoi": "Museum", "Caravanserai": "Market", "Kurgan": "Sacred site", "Terrace farm": "Granary", "Imperial academy": "Pagoda", "Heiau": "Sacred site", "Mead hall": "House_cold_1", "Pairidaeza": "Garden", "Torii gate": "Pagoda", "Chinampa": "Garden", "Iron forge": "Forge", "Forum": "Courthouse", "Ger camp": "Ger", "Playhouse": "Theater", "Ikanda": "Barracks", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}
 func model_for(k, owner = -1):
- if k == "Temple" and owner >= 0:
+ if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
   var civ = g.sim.CIVS[g.sim.players[owner].civ][0]
   if civ in ["Han", "China", "Japan"]: return "Pagoda"
   if civ in ["Aztec", "Aztecs", "Maya", "Inca"]: return "Pyramid shrine"
@@ -342,6 +498,9 @@ func model_for(k, owner = -1):
 func wonder(i, k, out):
  var w = g.w
  var t = w.tiles[i]
+ if w.carve.has(i):
+  carved_wonder(i, k, w.carve[i], out)
+  return
  bare[i] = 0.86
  if k == "Great Wall":
   great_wall(i, out)
@@ -375,6 +534,30 @@ func wonder(i, k, out):
   var peak = t.adj.filter(func(j): return w.tiles[j].kind == "Mountains")
   if peak: yaw = yaw_to(t.p, w.tiles[peak[0]].p) + PI
  put(out, k, spot(v, i, yaw, size))
+
+## Works that stand in ground shaped for them: only the masonry is a model, the rock is the land.
+func carved_wonder(i, k, e, out):
+ bare[i] = 0.97
+ match k:
+  "Hoover Dam":
+   var wide = clampf(e.floor / 0.075, 1.0, 1.35)
+   put(out, k, Transform3D((g.pose(e.at) * Basis(Vector3.UP, e.yaw)).scaled_local(Vector3.ONE * width() * wide), e.at * (g.R + e.base)))
+   reservoir(i, e, 0.165 * wide)
+  "Machu Picchu":
+   put(out, k, spot(g.w.tiles[i].p, i, e.yaw, 1.0))
+   # Houses stand on the terraces below the citadel.
+   for j in 26:
+    var v = offset(i, lerpf(-0.18, 0.18, rand(i, j + 60)), lerpf(0.11, 0.3, rand(i, j + 90)), e.yaw)
+    if g.w.landscape(v, i)[4].w > 0.9 and slope(v, i) < 0.9: put(out, "Inca house", spot(v, i, e.yaw + 0.2 * (rand(i, j) - 0.5), 0.85), 1)
+   for j in 200:
+    var a = j * GOLDEN
+    var q = 0.46 * sqrt((j + 0.5) / 200.0)
+    var v = offset(i, sin(a) * q, cos(a) * q)
+    if g.w.landscape(v, i)[4].w < 0.03 and slope(v, i) < 1.9:
+     put(out, "Cloud forest", spot(v, i, a, 0.7 + 0.5 * rand(i, j), 0.004), 1)
+  "Petra": put(out, k, spot(offset(i, 0.0, -0.01, e.yaw), i, e.yaw, 1.0))
+  "Parthenon": put(out, k, spot(g.w.tiles[i].p, i, e.yaw, 0.92, 0.069))
+  _: put(out, k, spot(g.w.tiles[i].p, i, e.yaw, 1.0, 0.2))
 
 ## The wall climbs from one side of its tile to the other along the highest ground.
 func great_wall(i, out):
@@ -410,7 +593,39 @@ func crop_for(t, res, n):
  elif t.heat > 0.66: bag = ["Corn", "Greens", "Wheat"]
  return bag[n % bag.size()]
 
+## Hillside fields: short rows laid along each bench, a village on the broadest one.
+func terraces(i, t, res, out, crops):
+ bare[i] = 0.93
+ var season = Almanac.season(g.sim.turn, t.p.y)
+ var short = 0.35 if season == 3 and t.heat < 0.6 else (0.62 if season == 0 and t.heat < 0.6 else 1.0)
+ var wet = g.w.carve[i].kind == "Paddy"
+ var homes = 0
+ for a in range(-9, 10):
+  for b in range(-9, 10):
+   var x = (a + 0.5 * (b & 1)) * 0.05
+   var z = b * 0.043
+   var v = offset(i, x, z)
+   if depth(v, i) < 0.1: continue
+   if g.w.landscape(v, i)[4].w < 0.93 or not dry(v, i, 0.04): continue
+   # Rows run across the slope, so aim them by the lie of the hill rather than of the bench.
+   var e = g.w.carve[i]
+   var p = Vector2(v.dot(e.ex), v.dot(e.ez)) / g.w.spacing - Vector2(e.at.dot(e.ex), e.at.dot(e.ez)) / g.w.spacing
+   var dx = Earthworks.swell(e, p.x + 0.03, p.y) - Earthworks.swell(e, p.x - 0.03, p.y)
+   var dz = Earthworks.swell(e, p.x, p.y + 0.03) - Earthworks.swell(e, p.x, p.y - 0.03)
+   var yaw = atan2(dx, dz) + e.yaw
+   if rand(i, a * 31 + b) < 0.05 and homes < 5:
+    homes += 1
+    put(out, "House_%s_%d" % [climate(t), homes % 3] if homes < 5 else "Barn", spot(v, i, yaw + PI, 0.95), 1)
+    continue
+   var k = crop_for(t, res, int(rand(i, b + 20) * 17.0)) if not wet else "Rice"
+   var tr = spot(v, i, yaw, 1.0)
+   tr.basis = tr.basis.scaled_local(Vector3(0.52, 1.1 * (1.0 if crops else short), 0.36))
+   put(out, k, tr, 1)
+
 func farm(i, t, res, out, crops):
+ if g.w.carve.has(i):
+  terraces(i, t, res, out, crops)
+  return
  var turn = rand(i, 1) * PI
  var season = Almanac.season(g.sim.turn, t.p.y)
  var short = 0.35 if season == 3 and t.heat < 0.6 else (0.62 if season == 0 and t.heat < 0.6 else 1.0)
@@ -500,7 +715,8 @@ func infrastructure(i, t, res, out):
   "Mine":
    bare[i] = 0.6
    var a = uphill(i)
-   put(out, "Adit", spot(offset(i, sin(a) * 0.19, cos(a) * 0.19), i, a + PI, 1.7, 0.012))
+   var face = 0.175 if w.carve.has(i) else 0.19
+   put(out, "Adit", spot(offset(i, sin(a) * face, cos(a) * face), i, a + PI, 1.4 if w.carve.has(i) else 1.7, 0.012))
    put(out, "Headframe", spot(offset(i, sin(a + 2.3) * 0.1, cos(a + 2.3) * 0.1), i, a + 0.6, 1.5))
    put(out, "Spoil", spot(offset(i, sin(a - 2.0) * 0.18, cos(a - 2.0) * 0.18), i, a, 1.7, 0.004, 1.0))
    put(out, "Spoil", spot(offset(i, sin(a + 3.2) * 0.23, cos(a + 3.2) * 0.23), i, a + 2.0, 1.3, 0.004, 1.0))
@@ -508,9 +724,22 @@ func infrastructure(i, t, res, out):
    if meshes.has(res): put(out, res, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.0, 0.0, 0.6))
   "Quarry":
    bare[i] = 0.68
-   put(out, "Quarry pit", spot(t.p, i, uphill(i), 1.7))
-   scatter(i, "Blocks", 5, 0.24, 0.3, 1.5, out)
-   put(out, "Workshop", spot(offset(i, 0.27, -0.13, yaw), i, yaw, 1.0))
+   # Cranes and cut stone on the floor, a second crane on the benches, offices on the lip.
+   put(out, "Quarry pit", spot(t.p, i, yaw, 1.15))
+   put(out, "Quarry pit", spot(offset(i, sin(yaw + 2.0) * 0.17, cos(yaw + 2.0) * 0.17), i, yaw + 2.4, 0.9))
+   var ring = 0
+   for j in 40:
+    var a = j * GOLDEN + yaw
+    var q = 0.09 + 0.24 * j / 40.0
+    var v = offset(i, sin(a) * q, cos(a) * q)
+    if slope(v, i) < 0.3:
+     put(out, "Blocks", spot(v, i, a, 0.85), 1)
+     ring += 1
+     if ring > 9: break
+   var lip = uphill(i) + PI
+   put(out, "Workshop", spot(offset(i, sin(lip) * 0.34, cos(lip) * 0.34), i, lip, 0.9, 0.0, 0.5))
+   put(out, "Hut_%s_0" % climate(t), spot(offset(i, sin(lip + 0.35) * 0.34, cos(lip + 0.35) * 0.34), i, lip, 1.0, 0.0, 0.5))
+   put(out, "Spoil", spot(offset(i, sin(lip - 0.5) * 0.35, cos(lip - 0.5) * 0.35), i, lip, 1.6, 0.004, 1.0))
    if res in ["Marble", "Clay"]: scatter(i, res, 2, 0.2, 0.27, 1.0, out)
   "Lumber mill":
    bare[i] = 0.55
@@ -873,6 +1102,7 @@ func lay_roads(hosts):
 func cleared(i, at, k):
  var cut = bare.get(i, 0.0)
  var v = at.normalized()
+ if g.w.carve.has(i): return g.w.landscape(v, i)[4].w > 0.12 or slope(v, i) > 1.5
  if cut > 0.0 and cut < 1.0 and depth(v, i) > 1.0 - cut: return true
  if towns.get(i, 0.0) <= 0.0: return false
  for c in g.sim.cities:
@@ -891,24 +1121,41 @@ func stream_in(force = false):
  band = near
  var crowd = {}
  for i in cache:
-  var items = cache[i][1]
-  if items.is_empty(): continue
+  if cache[i][1].is_empty(): continue
   var d = look.distance_squared_to(g.w.tiles[i].p)
   if d > [0.62, 1.4, 2.1][near]: continue
-  var dim = g.remembered(i)
-  var lit = 0.0
   var t = g.w.tiles[i]
-  if t.owner >= 0 and t.owner < g.sim.players.size() and g.sim.has("Electricity", g.sim.players[t.owner]): lit = 1.0
-  for e in items:
-   if e[2] == 1 and (near > 0 or d > (0.2 if g.quality >= 2 else 0.1)): continue
-   if e[2] == 2 and near == 2: continue
-   if not crowd.has(e[0]): crowd[e[0]] = []
-   crowd[e[0]].append([e[1], i, dim, lit])
- for n in group.get_children():
-  group.remove_child(n)
-  n.queue_free()
+  var lit = int(t.owner >= 0 and t.owner < g.sim.players.size() and g.sim.has("Electricity", g.sim.players[t.owner]))
+  var tier = 2 if near == 2 else int(near > 0 or d > (0.2 if g.quality >= 2 else 0.1))
+  var got = packed(i, int(g.remembered(i)), lit, tier)
+  for k in got:
+   if crowd.has(k): crowd[k].append_array(got[k])
+   else: crowd[k] = got[k].duplicate()
+ for k in stands: if not crowd.has(k): stands[k].visible = false
  for k in crowd:
-  if meshes.has(k): group.add_child(swarm(k, crowd[k], mat))
+  if not meshes.has(k): continue
+  if not stands.has(k):
+   stands[k] = swarm(k, [], mat)
+   group.add_child(stands[k])
+  g.pour(stands[k].multimesh, crowd[k])
+  stands[k].visible = true
+  stands[k].cast_shadow = int(g.quality >= 2 and band == 0)
+
+## A tile's buildings as ready-made numbers: worked out once, then only copied as the camera moves.
+var packs = {}
+var stands = {}
+func packed(i, dim, lit, tier):
+ var sig = dim + 2 * lit + 4 * tier
+ if not packs.has(i): packs[i] = {}
+ if packs[i].has(sig): return packs[i][sig]
+ var out = {}
+ var site = g.site_data(i)
+ for e in cache[i][1]:
+  if e[2] == 1 and tier > 0 or e[2] == 2 and tier == 2: continue
+  if not out.has(e[0]): out[e[0]] = PackedFloat32Array()
+  g.pack(out[e[0]], e[1], 1.0 - lit, float(2 * site[0] + 4 * (hash(e[1].origin) % 16) + 64 * int(i / 2048)), float(dim), float(i % 2048), site[1])
+ packs[i][sig] = out
+ return out
 
 func swarm(k, items, material):
  var mm = MultiMesh.new()
@@ -954,34 +1201,66 @@ func stock():
  draw_herds()
 
 const STRIDE = 2.4
+## Resting herds are worked out once and copied; only the ones moving in front of the camera are
+## walked step by step. Everything else in the world costs nothing from frame to frame.
+var rests = {}
+var folds = {}
+func herd_pack(b, s, v, id):
+ var out = {}
+ var count = maxi(1, ceili(b.n * float(b.hp) / Wildlife.KINDS[b.kind][1]))
+ var site = g.site_data(id)
+ for j in count:
+  var e = pose_of(b, j, v, id, s.yaw)
+  if not out.has(e[0]): out[e[0]] = PackedFloat32Array()
+  g.pack(out[e[0]], e[1], 1.0, float(2 * site[0] + 4 * (hash(e[1].origin) % 16) + 64 * int(id / 2048)), 0.0, float(id % 2048), site[1])
+ return out
+
 func draw_herds():
- for n in herds.get_children():
-  herds.remove_child(n)
-  n.queue_free()
  var still = {}
  var running = {}
+ var look = g.shell.basis.inverse() * Vector3.BACK
+ var tiles = g.w.tiles
  for b in g.sim.beasts:
   if not shown.has(b.uid): continue
   var s = shown[b.uid]
+  # Nothing beyond the horizon, and no herds at all from orbit.
+  if look.distance_squared_to(tiles[s.at].p) > (0.62 if g.range_now < 6.2 else 1.3): continue
   var f = clampf(s.time / STRIDE, 0.0, 1.0)
-  var v = g.w.tiles[s.from].p.lerp(g.w.tiles[s.at].p, smoothstep(0.0, 1.0, f)).normalized()
-  var id = g.w.locate(v, s.at)
-  if s.from != s.at and f < 1.0: s.yaw = yaw_to(v, g.w.tiles[s.at].p)
-  var bag = running if f < 1.0 else still
-  var count = maxi(1, ceili(b.n * float(b.hp) / Wildlife.KINDS[b.kind][1]))
-  for j in count:
-   var e = pose_of(b, j, v, id, s.yaw)
-   if not bag.has(e[0]): bag[e[0]] = []
-   bag[e[0]].append([e[1], id, false, 0.0])
- for k in still: if meshes.has(k): herds.add_child(swarm(k, still[k], mat))
- for k in running: if meshes.has(k): herds.add_child(swarm(k, running[k], walk_mat))
+  if f < 1.0:
+   var v = tiles[s.from].p.lerp(tiles[s.at].p, smoothstep(0.0, 1.0, f)).normalized()
+   if s.from != s.at: s.yaw = yaw_to(v, tiles[s.at].p)
+   var got = herd_pack(b, s, v, g.w.locate(v, s.at))
+   for k in got:
+    if running.has(k): running[k].append_array(got[k])
+    else: running[k] = got[k]
+  else:
+   var sig = "%d %d %d %.2f %d" % [s.at, b.n, b.hp, s.yaw, g.quality]
+   if not rests.has(b.uid) or rests[b.uid][0] != sig: rests[b.uid] = [sig, herd_pack(b, s, tiles[s.at].p, s.at)]
+   var got = rests[b.uid][1]
+   for k in got:
+    if still.has(k): still[k].append_array(got[k])
+    else: still[k] = got[k].duplicate()
+ for set in [[still, "s", mat], [running, "r", walk_mat]]:
+  for k in set[0]:
+   if not meshes.has(k): continue
+   var key = set[1] + k
+   if not folds.has(key):
+    folds[key] = swarm(k, [], set[2])
+    herds.add_child(folds[key])
+   g.pour(folds[key].multimesh, set[0][k])
+   folds[key].visible = true
+ for key in folds: if not (still if key[0] == "s" else running).has(key.substr(1)): folds[key].visible = false
 
 func advance(delta):
  if g.title: return
+ var was = axis
  stream_in()
- var busy = false
+ var look = g.shell.basis.inverse() * Vector3.BACK
+ var busy = was != axis
  for k in shown:
   if shown[k].time < STRIDE:
-   shown[k].time += delta
+   # Herds out of sight simply arrive.
+   if g.range_now > 9.0 or look.distance_squared_to(g.w.tiles[shown[k].at].p) > 0.35: shown[k].time = STRIDE
+   else: shown[k].time += delta
    busy = true
  if busy: draw_herds()

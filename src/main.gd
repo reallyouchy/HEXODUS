@@ -114,6 +114,7 @@ var map_land = 1
 var map_heat = 1
 var map_wet = 1
 var map_plates = 1
+var map_shape = 0
 var map_size = 1
 var map_world = 0
 var tsl = true
@@ -340,6 +341,9 @@ func _process(delta):
     b.size.y = lerp(0.0, float(b.get_meta("full")), smoothstep(0.0, 1.0, clamp(stage_time / 1.2, 0.0, 1.0)))
     if b.has_meta("bottom"): b.position.y = b.get_meta("bottom") - b.size.y
  if mode in ["intro", "title"]: starmap.yaw += delta * 0.025
+ if mode == "loading" and is_instance_valid(gauge) and not gate:
+  gauge.scale.x = move_toward(gauge.scale.x, Pace.progress, delta * 0.5)
+  if Pace.note and gauge_note.text != Pace.note: gauge_note.text = Pace.note
  if mode == "intro":
   film.material.set_shader_parameter("progress", clock / 4.5)
   if clock >= 4.5: show_title()
@@ -412,6 +416,7 @@ const LAND_OPTS = [["Archipelago", 0.26], ["Standard", 0.36], ["Continents", 0.4
 const SIZE_OPTS = [["Small · 1,212", {"freq": 11}], ["Standard · 2,562", {"depth": 4}], ["Large · 5,762", {"freq": 24}], ["Huge · 10,242", {"depth": 5}]]
 const HEAT_OPTS = [["Ice age", -0.12], ["Temperate", 0.0], ["Hothouse", 0.1]]
 const WET_OPTS = [["Arid", -0.12], ["Normal", 0.0], ["Lush", 0.12]]
+const SHAPE_OPTS = [["Natural", {}], ["Broken coasts", {"fray": 1.9, "rifts": 1.5}], ["Island chains", {"arcs": 3.0, "fray": 1.3}], ["Inland seas", {"rifts": 2.0, "basins": 2.4}]]
 const PLATE_OPTS = [["Few plates", 6], ["Normal plates", 10], ["Many plates", 16]]
 const DIFFICULTY = ["Gentle", "Standard", "Hard", "Brutal"]
 
@@ -576,6 +581,7 @@ func setup_map(d):
  option_row(d, 262, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
  option_row(d, 316, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
  option_row(d, 370, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
+ option_row(d, 582, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
  option_row(d, 532, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
  ui.txt(d, "Seed", 44, 438, 220, 30, 18, ui.GOLD, true)
  var field = ui.put(d, LineEdit.new(), 270, 430, 240, 44, true)
@@ -609,24 +615,40 @@ func toggle_victory(k):
  else: victories.append(k)
  rebuild()
 
-const LORE_LINES = ["Plates drift, collide and raise the ranges", "Rain follows warm seas and rivers find their valleys", "Forests climb to the tree line and herds move with the grass", "Somewhere a small band is keeping a fire alive"]
-## Raising a planet takes a while and blocks the frame, so say so before starting.
+## Raising a planet takes a while. The player's own ruler receives them meanwhile, with everything
+## their people are good at, and the builders pause between bites so the scene stays alive.
+const Pace = preload("res://src/pace.gd")
+var gate = false
+var gauge
+var gauge_note
 func embark():
  if "Online" in controllers:
   launch()
   return
+ loading_view(sim.CIVS[seats[0]])
+ await start_campaign()
+
+func loading_view(row):
  modal = ""
  clear_ui()
- ui.block(hud, 0, 0, 1440, 810, Color("050d16"))
- var row = sim.CIVS[seats[0]]
- ui.icon(hud, "../civilizations/" + row[6], 684, 236, 72, Color(row[7]))
- ui.txt(hud, row[0].to_upper(), 220, 326, 1000, 64, 46, ui.PALE, true, 1)
- ui.rule(hud, 540, 410, 360)
- ui.txt(hud, "Shaping the world", 220, 432, 1000, 34, 20, ui.GOLD, true, 1)
- ui.txt(hud, LORE_LINES[world_seed % LORE_LINES.size()], 220, 472, 1000, 30, 17, ui.MUTED, false, 1)
- ui.txt(hud, "Large planets can take a minute or more", 220, 740, 1000, 24, 14, ui.MUTED, false, 1)
- for n in 3: await get_tree().process_frame
- launch()
+ mode = "loading"
+ gate = false
+ partner = 0
+ var d = ui.panel(hud, 0, 0, 1440, 810, Color.BLACK, Color(0, 0, 0, 0), 0)
+ leader_sheet(d, row, 62)
+ ui.block(d, 68, 762, 1304, 3, Color(1, 1, 1, 0.14))
+ gauge = ui.block(d, 68, 762, 1304, 3, Color(row[7]).lightened(0.2))
+ gauge.scale.x = 0.0
+ gauge_note = ui.txt(d, "Shaping the world", 68, 771, 1304, 26, 16, ui.MUTED, false, 1)
+ Pace.begin()
+
+## Hold on the finished scene until the player is ready to go down.
+func hold_gate():
+ gauge.scale.x = 1.0
+ gauge_note.text = "Press any key to begin"
+ gauge_note.add_theme_color_override("font_color", ui.GOLD)
+ gate = true
+ while gate and is_inside_tree(): await get_tree().process_frame
 
 func launch():
  if "Online" in controllers and not net.hosting:
@@ -648,13 +670,18 @@ func online_seats():
 
 func start_campaign():
  ui.trace.call("launch")
- sim = Sim.new()
+ var fresh = Sim.new()
  var humans = controllers.count("Human") + controllers.count("Online")
  var map = {"land": LAND_OPTS[map_land][1], "heat": HEAT_OPTS[map_heat][1], "wet": WET_OPTS[map_wet][1], "plates": PLATE_OPTS[map_plates][1]}
+ map.merge(SHAPE_OPTS[map_shape][1])
  if map_world == 1: map = {"type": "terra", "tsl": tsl}
  map.merge(SIZE_OPTS[map_size][1])
- sim.setup(world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1})
- begin_campaign()
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1}]
+ if Pace.on: await fresh.callv("setup", args)
+ else: fresh.callv("setup", args)
+ sim = fresh
+ if Pace.on: await begin_campaign()
+ else: begin_campaign()
  if net.hosting:
   net.assign(online_seats())
   net.broadcast(sim.to_bytes(), sim.active)
@@ -665,17 +692,16 @@ func load_campaign():
   toast("Unable to read campaign")
   return
  sim = loaded
+ if DisplayServer.get_name() != "headless" and mode != "play": loading_view(sim.CIVS[sim.p.civ])
  begin_campaign()
 
 func begin_campaign():
  if photo: set_photo(false)
- clear_ui()
- mode = "zoom"
- modal = ""
- clock = 0
+ var waiting = mode == "loading"
+ if not waiting: clear_ui()
  g.title = false
  g.shell.visible = true
- g.visible = true
+ g.visible = not waiting
  starmap.visible = false
  starmap.cam.h_offset = 0.0
  g.cam.current = true
@@ -695,8 +721,18 @@ func begin_campaign():
  atlas.flash_until = 0
  atlas.last_lanes.clear()
  atlas.visible = false
- g.rebuild()
+ if waiting:
+  await g.rebuild()
+  Pace.done()
+ else: g.rebuild()
  atlas.rebuild()
+ if waiting:
+  await hold_gate()
+  clear_ui()
+  g.visible = true
+ mode = "zoom"
+ modal = ""
+ clock = 0
  var at = home()
  g.focus(at, true)
  select(at, false)
@@ -801,6 +837,7 @@ func rebuild():
   "Territory": territory()
   "Field Guide": guide()
   "Settings", "Menu": Menu.settings(self)
+  "Visuals": Menu.visuals(self)
   "Report": Menu.report(self)
   "Chronicle": chronicle()
   "Map": big_map()
@@ -1032,6 +1069,11 @@ func inspect_world(e):
 
 ## Intercept before Control nodes eat the click or activate an underlying button.
 func _input(e):
+ if mode == "loading":
+  if (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch) and e.pressed:
+   get_viewport().set_input_as_handled()
+   gate = false
+  return
  if not cine and mode not in ["intro", "zoom"]: return
  if e is InputEventKey and e.echo: return
  if not (e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton or e is InputEventScreenTouch) or not e.pressed: return
@@ -1045,7 +1087,7 @@ func _unhandled_input(e):
  if photo:
   inspect_world(e)
   return
- if cine or mode in ["intro", "zoom"]: return
+ if cine or mode in ["intro", "zoom", "loading"]: return
  if e is InputEventKey and e.pressed and not e.echo:
   if e.keycode == KEY_ESCAPE and modal not in ["Pass", "Victory"]:
    if modal: close()
@@ -3140,11 +3182,14 @@ func raise_stage(key, w, h, paced):
 
 ## Your own leader in their scene, with the civilization's bonus, unique unit and structure.
 func self_view():
+ var d = ui.panel(hud, 0, 0, 1440, 810, Color.BLACK, Color(0, 0, 0, 0), 0)
+ partner = sim.p.id
+ leader_sheet(d, sim.CIVS[sim.p.civ])
+ ui.glyph(d, "Close", 1366, 58, 50, 50, close, "Close", 2)
+
+func leader_sheet(d, row, lift = 0):
  var w = 1440
  var h = 810
- var row = sim.CIVS[sim.p.civ]
- var d = ui.panel(hud, 0, 0, w, h, Color.BLACK, Color(0, 0, 0, 0), 0)
- partner = sim.p.id
  stage_view(d, w, h, row[6], Color(row[7]))
  var shade = GradientTexture2D.new()
  shade.fill_from = Vector2(0, 0)
@@ -3163,14 +3208,16 @@ func self_view():
   bar.set_meta("full", 46)
   if not top: bar.set_meta("bottom", h)
   bars.append(bar)
- ui.txt(d, row[1].to_upper(), 64, h - 340, 900, 58, 44, ui.PALE, true, 0)
- ui.txt(d, row[0] + "   ·   " + row[2], 68, h - 286, 900, 28, 18, ui.GOLD, false, 0)
- ui.glyph(d, "Close", w - 74, 58, 50, 50, close, "Close", 2)
+ ui.txt(d, row[1].to_upper(), 64, h - 340 - lift, 900, 58, 44, ui.PALE, true, 0)
+ var who = sim.CIVS.find(row)
+ ui.txt(d, sim.Civics.TITLES[who], 720, h - 332 - lift, 652, 26, 17, Color(row[7]).lightened(0.25), true, 2)
+ ui.txt(d, "Homeland   ·   " + sim.world.START_BIASES[who][0], 720, h - 286 - lift, 652, 28, 16, ui.TEXT, false, 2)
+ ui.txt(d, row[0] + "   ·   " + row[2], 68, h - 286 - lift, 900, 28, 18, ui.GOLD, false, 0)
  var u = sim.UNITS.get(row[4], [])
  var b = sim.BUILD.get(row[5], [])
- var cards = [["CIVILIZATION BONUS", row[3]], ["UNIQUE UNIT   ·   " + row[4], ("Power %d   ·   Moves %d   ·   Unlocked by %s" % [u[2], u[3], u[0]]) if u.size() > 3 else ""], ["UNIQUE STRUCTURE   ·   " + row[5], ("%s   ·   Unlocked by %s" % [b[2], b[0]]) if b.size() > 2 else ""]]
+ var cards = [["CIVILIZATION BONUS", row[3]], ["UNIQUE UNIT   ·   " + row[4], ("Power %d   ·   Moves %d   ·   Unlocked by %s" % [u[2], u[4], u[0]]) if u.size() > 3 else ""], ["UNIQUE STRUCTURE   ·   " + row[5], ("%s   ·   Unlocked by %s" % [b[2], b[0]]) if b.size() > 2 else ""]]
  for i in 3:
-  var card = ui.panel(d, 68 + i * 440, h - 236, 420, 150, Color("08141ed8"), ui.LINE)
+  var card = ui.panel(d, 68 + i * 440, h - 236 - lift, 420, 150, Color("08141ed8"), ui.LINE)
   ui.block(card, 0, 0, 420, 4, Color(row[7]))
   ui.txt(card, cards[i][0], 18, 16, 390, 24, 14, ui.GOLD)
   ui.txt(card, cards[i][1], 18, 48, 390, 90, 17, ui.TEXT, false, 0, true)
@@ -3288,6 +3335,21 @@ func set_volume(key, v):
  save_settings()
  rebuild()
 
+var visuals = {}
+func set_visual(key, v):
+ g.visuals[key] = v
+ visuals = g.visuals
+ g.apply_visuals()
+ save_settings()
+ rebuild()
+
+func set_preset(level):
+ landscape_quality = level
+ for k in ["shadows", "ground", "plants", "bloom", "aa"]: g.visuals[k] = -1
+ g.set_quality(level)
+ save_settings()
+ rebuild()
+
 func cycle_quality():
  landscape_quality = (landscape_quality + 1) % 4
  g.set_quality(landscape_quality)
@@ -3296,15 +3358,17 @@ func cycle_quality():
 
 func save_settings():
  var cf = ConfigFile.new()
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick"]: cf.set_value("game", k, get(k))
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]: cf.set_value("game", k, get(k))
  cf.save("user://settings.cfg")
 
 func load_settings():
  var cf = ConfigFile.new()
  if cf.load("user://settings.cfg") != OK: return
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick"]:
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]:
   if cf.has_section_key("game", k): set(k, cf.get_value("game", k))
  landscape_quality = clampi(landscape_quality, 0, 3)
+ for k in visuals: if g.visuals.has(k): g.visuals[k] = visuals[k]
+ visuals = g.visuals
  AudioServer.set_bus_mute(0, muted)
 
 func toggle(i):
@@ -3528,7 +3592,7 @@ func map_options():
   ["Wonder names", atlas.show.wonders, func(): atlas.show.wonders = not atlas.show.wonders],
   ["Unit badges", atlas.show.units, func(): atlas.show.units = not atlas.show.units],
   ["Hex grid", g.grid > 0.0, func(): g.grid = 0.0 if g.grid > 0.0 else 0.28; g.terrain_mat.set_shader_parameter("grid", g.grid)],
-  ["Weather fronts", weather_on, func(): weather_on = not weather_on; g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())]]
+  ["Weather fronts", weather_on, func(): weather_on = not weather_on; g.weather_on = weather_on; g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())]]
  var h = rows.size() * 36 + 12
  var d = ui.panel(hud, 18, (748 if mini_shut else 622) - h, 256, h, ui.INK, ui.LINE)
  for j in rows.size():

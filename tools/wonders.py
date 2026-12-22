@@ -157,22 +157,9 @@ def lighthouse():
     for x, z, a in ((-.26, .16, .4), (.27, .05, -.6), (-.27, -.12, 1.2)): s.rock(x, -.05, z, .1, .07, .08, '8d8371', yaw=a)
 
 def petra():
-    s = wonder("Petra", 21); r = s.rng; c = 'c47a56'; hi = 'd99a72'
-    # A sandstone cliff with the temple front cut into its recessed face.
-    def crag(x, z, w, d, h, n=11):
-        v = []; f = []; rows = 9; cols = []
-        ph = r.random() * 9
-        for q in range(rows + 1):
-            k = 1 - .3 * (q / rows) ** 2.2 - (.2 if q == rows else 0)
-            for i in range(n):
-                a = tau * i / n; g = k * (1 + .12 * sin(a * 3 + ph + q * .35) + r.uniform(-.05, .05))
-                v.append((x + sin(a) * w / 2 * g, -.06 + (h + .06) * q / rows + r.uniform(-.004, .004), z + cos(a) * d / 2 * g)); cols.append(mix(mix(c, 'e0b08a', .5 + .5 * sin(q * 2.1 + ph)), '8f4b3a', max(0, sin(q * 3.7)) * .5))
-        for q in range(rows):
-            for i in range(n): j = (i + 1) % n; f.append((q * n + i, q * n + j, q * n + n + j, q * n + n + i))
-        f.append(tuple(range(rows * n, rows * n + n)))
-        s.add(v, f, c, ROCK, False, cols=np.array(cols), jitter=.06)
-    crag(-.24, -.04, .3, .4, .31); crag(.25, -.05, .3, .42, .34); crag(0, -.2, .5, .24, .38, 13); crag(-.36, .12, .18, .22, .16, 9); crag(.37, .13, .18, .24, .2, 9)
-    s.box(0, -.04, -.085, .27, .36, .06, hi, ROCK)
+    s = wonder("Petra", 21); r = s.rng; c = 'd68f69'; hi = 'ecb48c'
+    # Only the carving: the cliff it is cut into is the terrain itself.
+    s.box(0, -.04, -.072, .215, .34, .05, 'bd6f50', ROCK)
     z = -.045; y = 0; W = .2
     for i in range(4): s.box(0, -.03 + i * .006, z + .055 - i * .01, W + .05 - i * .012, .034, .05, hi, STONE)
     y = .02
@@ -190,21 +177,13 @@ def petra():
     s.cyl(0, y2, z + .004, .022, .076, c, STONE, 14)
     for i in range(7): a = -pi / 2 + pi * i / 6; s.column(sin(a) * .027, y2, z + .004 + cos(a) * .027, .005, .074, hi, 7)
     s.lathe(0, y2 + .074, z + .004, [(.034, 0), (.034, .009), (.03, .011), (.006, .032), (.005, .037), (.009, .042), (.007, .052), (.001, .056)], hi, STONE, 14)
-    for x, a in ((-.17, .7), (.18, -.7)):
-        with s.push(x, 0, .13, a): s.box(0, -.01, 0, .06, .07, .03, c, ROCK); s.box(0, 0, .016, .016, .034, .003, '2f1a14'); s.box(0, .052, .012, .066, .008, .016, hi, STONE)
     for i in range(5): s.person(r.uniform(-.09, .1), 0, r.uniform(.06, .24), .015, r.choice(['e7dcc6', '7c4a33', '3f5a70']))
-    for i in range(9): a = r.uniform(-1.2, 1.2); s.rock(sin(a) * .33, -.01, .1 + cos(a) * .2, r.uniform(.03, .06), r.uniform(.015, .04), .045, mix(c, 'a0644a', r.random()))
 
 def parthenon():
     s = wonder("Parthenon", 13); r = s.rng; c = 'e9dfc8'; m = 'ded0b0'
     # Acropolis rock with retaining walls under the temple platform.
     n = 22; v = []; f = []
     shape = [(.36 * (1 + .08 * sin(3 * tau * i / n + 1)) * (1.08 if i % 2 else 1), .27 * (1 + .1 * sin(2 * tau * i / n))) for i in range(n)]
-    for q, (y, k) in enumerate(((-.1, 1.16), (-.02, 1.1), (.035, 1.02), (.07, .95), (.075, .93))):
-        for i in range(n): a = tau * i / n; v.append((sin(a) * shape[i][0] * k * r.uniform(.98, 1.02), y, cos(a) * shape[i][1] * k * r.uniform(.98, 1.02)))
-    for q in range(4):
-        for i in range(n): j = (i + 1) % n; f.append((q * n + i, q * n + j, q * n + n + j, q * n + n + i))
-    f.append(tuple(range(4 * n, 5 * n))); s.add(v, f, 'a89a80', ROCK, jitter=.09)
     for i in range(n):
         a, b = tau * i / n, tau * (i + 1) / n; k = .96
         p, q = ((sin(a) * shape[i][0] * k, cos(a) * shape[i][1] * k), (sin(b) * shape[(i + 1) % n][0] * k, cos(b) * shape[(i + 1) % n][1] * k))
@@ -307,16 +286,8 @@ def wall_pieces():
 
 def machu():
     s = wonder("Machu Picchu", 37); r = s.rng; g = '9b9685'
-    # A saddle of stepped terraces with roofless halls, beneath a green horn of rock.
-    def ring(k, n=26): return [(sin(tau * i / n) * .35 * k * (1 + .07 * sin(3 * tau * i / n)), cos(tau * i / n) * .3 * k * (1 + .06 * cos(2 * tau * i / n))) for i in range(n)]
-    L = 9; h = .017
-    for q in range(L):
-        k = 1.05 - q * .073; p = ring(k); n = len(p); y = q * h; v = []; f = []
-        for x, z in p: v += [(x, y - (.12 if q == 0 else .02), z), (x * .985, y + h, z * .985)]
-        for i in range(n): j = (i + 1) % n; f.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
-        s.add(v, f, mix(g, '7f7b6a', r.random() * .5), STONE)
-        s.sheet([(x * .985, y + h, z * .985) for x, z in p], [tuple(range(n))], mix('6f8a3f', '8a9a4c', (q % 3) / 2), EARTH, (0, 1, 0))
-    top = L * h
+    # The citadel's halls, plaza and temple. Peaks and terraces are cut into the terrain.
+    top = 0
     for q in range(2): s.box(-.03, top - .002 + q * .004, .0, .2 - q * .02, .006, .06, '86a049', LEAF)
     def hut(x, y, z, w, d, yaw, roof=False):
         with s.push(x, y, z, yaw):
@@ -327,19 +298,91 @@ def machu():
     for i in range(6):
         for j in range(2): hut(-.13 + i * .044, top, -.075 - j * .037, .034, .026, r.uniform(-.06, .06), r.random() < .5)
     for i in range(5): hut(-.12 + i * .047, top, .07 + (i % 2) * .008, .034, .024, pi, r.random() < .4)
-    for i in range(7): a = -1.1 + i * .37; q = 5; k = 1.05 - q * .073 - .03; hut(sin(a) * .35 * k, q * h, cos(a) * .3 * k, .03, .02, a, i % 2 == 0)
     s.lathe(.13, top, .02, [(.028, 0), (.026, .03)], g, STONE, 12); s.box(.13, top, -.03, .035, .014, .03, 'aaa592', ROCK); s.box(.13, top + .014, -.03, .01, .016, .01, 'aaa592', ROCK)
-    for i in range(18): s.box(.02, top - i * h * .5, .115 + i * .0088, .02, .009, .009, 'b8b19e', STONE)
-    # Huayna Picchu behind.
-    v = []; f = []; n = 15; prof = [(.19, -.12), (.165, .02), (.135, .12), (.1, .22), (.062, .31), (.03, .37), (.004, .4)]; cc = []
-    for rr, y in prof:
-        for i in range(n):
-            a = tau * i / n; k = rr * (1 + .16 * sin(a * 3 + y * 6) + r.uniform(-.08, .08)); v.append((-.06 + sin(a) * k + y * .05, y, -.29 + cos(a) * k * .72)); cc.append(mix('55703a', '7e7c70', r.random() ** 1.6 * (.4 + y)))
-    for q in range(len(prof) - 1):
-        for i in range(n): j = (i + 1) % n; f.append((q * n + i, q * n + j, q * n + n + j, q * n + n + i))
-    s.add(v, f, 'fff', ROCK, True, cols=np.array(cc))
-    for i in range(26): a = r.random() * tau; y = r.uniform(.0, .2); k = .185 - y * .42; s.blob(-.06 + sin(a) * k, y, -.29 + cos(a) * k * .75, r.uniform(.014, .024), r.choice(['3f5c2c', '4d6e33', '5d7a3a']))
     for x, z in ((-.02, .012), (-.07, -.01), (.03, .0)): s.loft([(x, top + .012, z - .007), (x, top + .013, z + .004), (x, top + .024, z + .009)], [(.004, .004), (.0045, .0045), .002], 'ded2bd', FUR, 6)
+
+def inca():
+    s = wonder("Inca house", 38); g = '9b9685'; w = .034; d = .024; t = .005; hh = .02
+    s.box(0, -.012, 0, w + .012, .012, d + .012, '8f8a78', STONE)
+    for sx in (-1, 1): s.box(sx * w / 2, 0, 0, t, hh, d, g, STONE)
+    s.box(0, 0, -d / 2, w, hh, t, g, STONE); s.box(-w * .32, 0, d / 2, w * .36, hh, t, g, STONE); s.box(w * .32, 0, d / 2, w * .36, hh, t, g, STONE)
+    s.gable(0, hh, 0, d * 1.1, hh * .95, w * 1.15, 'a58a55', THATCH, yaw=pi / 2)
+
+def cloudforest():
+    s = wonder("Cloud forest", 39); r = s.rng
+    for i in range(5): a = i * 2.4; s.tree(sin(a) * .017 * (i > 0), -.006, cos(a) * .017 * (i > 0), r.uniform(.026, .038), 'round', r.choice(['35562a', '42652f', '56762f']))
+
+def chichen():
+    s = wonder("Chichen Itza", 41); r = s.rng; c = 'c9bfa3'; d = 'a79d84'
+    s.box(0, -.05, 0, .37, .055, .37, 'b5ab90', STONE)
+    n = 9; B = .25; H = .02; y = .005
+    for q in range(n):
+        w = B - q * .0205; s.box(0, y, 0, w, H * .86, w, c, STONE, top=.965); s.box(0, y + H * .86, 0, w * .985, H * .14, w * .985, mix(c, 'efe7cf', .4), STONE)
+        for a in range(4):
+            with s.push(0, y, 0, a * pi / 2):
+                for sx in (-1, 1):
+                    for i in range(3 if q < 6 else 2): s.box(sx * (w * .5 - .017 - i * .021), .003, w * .487, .013, H * .6, .004, d, STONE)
+        y += H
+    top = y
+    for a in range(4):
+        with s.push(0, 0, 0, a * pi / 2):
+            for i in range(30): s.box(0, .005 + top * i / 30 * .985, B / 2 + .012 - (B / 2 - .03) * i / 30, .05, top / 30 + .002, .012, mix(c, 'efe7cf', .25), STONE)
+            for sx in (-1, 1):
+                s.add([(sx * .029 + q, yy, zz) for q in (-.004, .004) for yy, zz in ((.0, B / 2 + .024), (.012, B / 2 + .024), (top + .006, .046), (top - .012, .034))], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6)], d, STONE)
+                if a == 0: s.box(sx * .029, .0, B / 2 + .032, .011, .016, .02, 'd6ccb0', STONE); s.box(sx * .029, .014, B / 2 + .037, .013, .007, .018, 'd6ccb0', STONE)
+    s.box(0, top, 0, .068, .036, .06, c, STONE); s.box(0, top + .036, 0, .074, .006, .066, 'dcd2b6', STONE); s.box(0, top + .042, 0, .06, .007, .052, c, STONE); s.box(0, top, .0302, .032, .026, .002, '241c17')
+    for x in (-.007, .007): s.cyl(x, top, .031, .0028, .026, 'd6ccb0', STONE, 8)
+    # The warriors' temple and its field of columns, with a small ball court opposite.
+    for q in range(3): s.box(-.3, -.02 + q * .017, .1, .11 - q * .014, .018, .13 - q * .014, c, STONE, top=.96)
+    s.box(-.3, .032, .1, .06, .02, .08, d, STONE)
+    for i in range(6):
+        for j in range(4): s.cyl(-.225 + .015 * j, -.01, .05 + .021 * i, .0032, .03, 'd1c7ab', STONE, 7)
+    for sx in (-1, 1): s.box(.29 + sx * .032, -.02, .09, .022, .05, .17, c, STONE, top=.8)
+    for i in range(7): s.person(r.uniform(-.12, .12), .005, r.uniform(.16, .18), .013, r.choice(['e8dcc4', 'b4533a', '4f7f6a']))
+
+def potala():
+    s = wonder("Potala Palace", 43); s.push(0, .2, 0); r = s.rng; w = 'efe9dc'; m = '7e2f2a'; k = '2c211c'; gd = 'd8a93c'
+    # White palace wings step along the ridge; the red palace rises from their middle.
+    def hall(x, z, wd, d, h, col, base=-.09):
+        s.box(x, base, z, wd, h - base, d, col, PLASTER, top=.93)
+        s.box(x, h, z, wd * .945, .007, d * .945, m, WOOD); s.box(x, h + .007, z, wd * .955, .003, d * .955, 'e8dcc0', STONE)
+        rows = max(1, int((h + .01) / .021))
+        for q in range(rows):
+            y = h - .019 - q * .021
+            f = 1 - .07 * (y - base) / (h - base); n = max(2, int(wd / .017))
+            for i in range(n): s.box(x + (i - (n - 1) / 2) * wd * .9 / n * f, y, z + d / 2 * f + .0006, .0062, .0115, .002, k, GLASS); s.box(x + (i - (n - 1) / 2) * wd * .9 / n * f, y + .0115, z + d / 2 * f + .0016, .009, .002, .004, m, WOOD)
+    hall(-.17, .0, .13, .1, .085, w); hall(.17, .0, .13, .1, .08, w); hall(-.245, .015, .06, .08, .05, w); hall(.245, .015, .06, .08, .045, w)
+    hall(0, .01, .22, .13, .115, w); hall(0, -.005, .13, .12, .185, m)
+    for x, z, h in ((-.035, -.02, .195), (.035, -.02, .195), (0, .02, .195)): s.box(x, h, z, .034, .009, .026, m, WOOD); s.hip(x, h + .009, z, .044, .014, .035, gd, METAL, sweep=.3); s.cyl(x, h + .021, z, .0012, .01, gd, METAL, 5)
+    for x in (-.06, .06): s.cyl(x, .195, .045, .004, .012, gd, METAL, 8)
+    hall(-.09, .06, .05, .05, .055, 'd9a441')
+    # Long ramps zigzag up the face of the hill.
+    for q, (x0, y0, x1, y1, z) in enumerate(((-.24, -.14, -.07, -.075, .215), (-.07, -.075, -.2, -.02, .165), (.24, -.14, .07, -.075, .21), (.07, -.075, .2, -.02, .16))):
+        n = 16
+        for i in range(n): t = (i + .5) / n; s.box(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - .05, z - .02 * t, abs(x1 - x0) / n * 1.05, .057, .022, w, PLASTER); s.box(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + .007, z - .02 * t + .011, abs(x1 - x0) / n * 1.05, .006, .003, m, WOOD)
+    for i in range(6): s.person(r.uniform(-.2, .2), 0, .085, .012, r.choice(['8c2f28', 'c9962f']))
+
+def castle():
+    s = wonder("Neuschwanstein", 47); s.push(0, .2, 0); r = s.rng; w = 'ebe5d8'; t = '4c5a6b'; b = 'c9b394'
+    def tower(x, z, rad, h, cone, col=w, base=-.07):
+        s.lathe(x, base, z, [(rad * 1.08, 0), (rad, .05), (rad, h - base)], col, PLASTER, 14); s.lathe(x, h, z, [(rad * 1.25, -.012), (rad * 1.3, 0), (rad * 1.3, .009)], col, STONE, 14); s.lathe(x, h + .009, z, [(rad * 1.38, 0), (rad * .72, cone * .5), (.0006, cone)], t, TILE, 14); s.cyl(x, h + .007 + cone, z, .0006, .012, 'd8a93c', METAL, 4)
+        for q in range(int(h / .03)):
+            for a in (.2, 2.3, 4.4): s.box(x + sin(a + q) * rad, .02 + q * .03, z + cos(a + q) * rad, .004, .009, .002, '3a4654', GLASS, yaw=a + q)
+    def wing(x, z, wd, d, h, roof, yaw=0, col=w):
+        with s.push(x, 0, z, yaw):
+            s.box(0, -.07, 0, wd, .07 + h, d, col, PLASTER); s.gable(0, h, 0, d, roof, wd * 1.01, t, TILE, yaw=pi / 2, over=.05)
+            for q in range(5): s.box((q - 2) * wd * .16, .0, 0, wd * .159, h * .97, d + .003, col, PLASTER)
+            n = max(2, int(wd / .018))
+            for q in range(int(h / .022)):
+                for i in range(n):
+                    for sz in (-1, 1): s.arch(( i - (n - 1) / 2) * wd * .88 / n, .006 + q * .022, sz * (d / 2 + .002), .008, .014, .003, 'd8ceb8') if q == int(h / .022) - 1 else s.box((i - (n - 1) / 2) * wd * .88 / n, .006 + q * .022, sz * (d / 2 + .0018), .0055, .011, .0016, '3a4654', GLASS)
+    wing(-.07, -.005, .15, .062, .105, .05); wing(.045, -.04, .1, .036, .07, .03); wing(.05, .05, .09, .03, .052, .024); wing(.14, .0, .035, .075, .055, .03, 0, 'b0604a')
+    tower(-.145, .028, .011, .13, .05); tower(-.145, -.036, .011, .13, .05); tower(.006, -.034, .0155, .2, .07); tower(.006, .028, .01, .145, .05); tower(.098, .052, .013, .09, .05); tower(.157, -.036, .01, .08, .035, 'b0604a'); tower(.157, .036, .01, .08, .035, 'b0604a')
+    s.box(.075, -.07, .004, .1, .071, .07, b, STONE)
+    # A bridge of arches carries the road to the gate.
+    for i in range(4): s.box(.2 + i * .042, -.2, 0, .012, .19, .02, b, STONE); s.box(.2 + i * .042, -.012, 0, .044, .01, .026, b, STONE)
+    for q in (-1, 1): s.box(.26, -.003, q * .012, .18, .006, .002, b, STONE)
+    for x, z in ((-.16, .07), (-.1, .075), (-.04, .078), (.03, .08), (-.12, -.075), (-.02, -.08), (.1, -.075)): s.tree(x, -.01, z, .05, 'cypress', '35502f')
 
 def sophia():
     s = wonder("Hagia Sophia", 41); r = s.rng; c = 'cd9a7c'; w = 'e2cdb0'; lead = '7d8a94'
@@ -542,15 +585,10 @@ def hoover():
         for o in (-.012, .02): a, b = at(i / N, o), at((i + 1) / N, o); s.box((a[0] + b[0]) / 2, .207, (a[1] + b[1]) / 2, math.dist(a, b) * 1.03, .005, .003, 'e6dfce', STONE, yaw=math.atan2(b[0] - a[0], b[1] - a[1]) + pi / 2)
     for t in (.36, .64): x, z = at(t, .018); s.box(x, .15, z, .024, .075, .016, 'e4dcc8', STONE, yaw=(t - .5) * -1.75); s.box(x, .225, z, .02, .008, .014, 'c9b98f', STONE)
     for x in (-.095, -.035, .035, .095): s.cyl(x, .02, -.155 + abs(x) * .5, .015, .2, 'e0d8c4', STONE, 12); s.cyl(x, .22, -.155 + abs(x) * .5, .018, .012, 'c4b893', STONE, 12); s.lathe(x, .232, -.155 + abs(x) * .5, [(.012, 0), (.01, .012), (.001, .018)], 'a9a08a', METAL, 10); s.box(x * .97, .2, -.11 + abs(x) * .48, .007, .004, .08, 'bfb59d', STONE)
-    n = 15; v = [(sin((i / (n - 1) - .5) * 1.7) * .3, .172, .23 - cos((i / (n - 1) - .5) * 1.7) * .3) for i in range(n)] + [(.36, .172, -.36), (-.36, .172, -.36)]
-    s.sheet(v, [tuple(range(n)) + (n, n + 1)], '3f7d92', WATER, (0, 1, 0))
     for sx in (-1, 1):
         with s.push(sx * .1, 0, .13, sx * -.45): s.box(0, -.06, 0, .035, .09, .16, 'dcd3bf', FACADE); s.box(0, .03, 0, .038, .005, .163, 'b7ae9a', STONE)
-        # Canyon walls gripping both ends of the dam.
-        for x, z, w, d, h in ((.31, -.06, .2, .24, .24), (.33, .14, .18, .24, .19), (.33, -.25, .18, .2, .215), (.25, .27, .13, .14, .1)): s.rock(sx * x, -.1, z, w, h + .1, d, mix('9c6a4c', 'b98a66', r.random()), rows=6, n=10, rough=.13)
         s.loft([(sx * .235, .19, -.05), (sx * .22, .09, .1), (sx * .19, -.02, .24)], [.011] * 3, 'c8beab', PLASTER, 7, fine=3)
         for z in (.05, .2): b = (sx * .3, .2 - z * .3, z); s.rod(b, (b[0], b[1] + .07, b[2]), .0022, '8b8f92', METAL, n=4); s.box(b[0], b[1] + .055, b[2], .034, .002, .002, '8b8f92', METAL)
-    s.box(0, -.05, .29, .17, .03, .2, '4d8796', WATER); s.box(0, -.045, .16, .15, .026, .03, 'cfe3e4', WATER)
 
 def apollo():
     s = wonder("Apollo Program", 71); r = s.rng; w = 'eeeee9'; k = '26282c'; red = 'b3402f'
@@ -575,7 +613,7 @@ def apollo():
     for p in ((.24, .05), (-.08, .16), (.13, -.16)): s.rod((p[0], 0, p[1]), (p[0], .17, p[1]), .0022, 'c2c5c7', METAL, .001, 5); s.box(p[0], .168, p[1], .014, .01, .006, 'fff2cc', GLOW)
     s.box(.2, -.012, -.24, .19, .014, .1, '5f8f9f', WATER)
 
-ALL = [stonehenge, pyramids, hanging, library, colossus, lighthouse, petra, parthenon, colosseum, moai, wall_pieces, machu, sophia, angkor, forbidden, taj, eiffel, liberty, hoover, apollo]
+ALL = [stonehenge, pyramids, hanging, library, colossus, lighthouse, petra, parthenon, colosseum, moai, wall_pieces, machu, inca, cloudforest, chichen, potala, castle, sophia, angkor, forbidden, taj, eiffel, liberty, hoover, apollo]
 if __name__ == "__main__":
     for f in ALL: f()
     if len(sys.argv) > 1 and sys.argv[1] != 'all': S[:] = [s for s in S if s.name in sys.argv[1:]]
