@@ -195,7 +195,7 @@ func strike(sim, kind, c, center, sev, rng):
 
 func hurt(sim, area, dmg):
  for u in sim.units:
-  if u.at in area: u.hp = max(5, u.hp - dmg)
+  if u.at in area: u.hp = u.hp - dmg
 
 ## Share of a player's settlements exposed to each hazard, for the hazards lens and advisors.
 func summary(sim, id):

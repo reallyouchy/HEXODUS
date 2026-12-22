@@ -86,7 +86,18 @@ const UNITS = {
 "Ship of the line": ["Cartography", 40, 56, 4, 6, "Wood", "Galleon", "Sea"],
 "Impi": ["Fire", 9, 15, 1, 3, "Wood", "Soldier", "Land"],
 "Old Guard": ["Gunpowder", 36, 52, 2, 3, "Tools", "Rifleman", "Land"],
-"Star cruiser": ["Antimatter", 150, 108, 9, 9, "Uranium", "Cruiser", "Space"]}
+"Star cruiser": ["Antimatter", 150, 108, 9, 9, "Uranium", "Cruiser", "Space"],
+"Cataphract": ["Horseriding", 19, 27, 1, 3, "Iron", "Knight", "Land"],
+"Pikemen": ["Machines", 22, 30, 1, 2, "Iron", "Soldier", "Land"],
+"Hussars": ["Gunpowder", 31, 40, 1, 5, "Iron", "Horseman", "Land"],
+"Anti-tank gun": ["Mechanization", 44, 50, 1, 2, "Steel", "Cannon", "Land"],
+"Missile team": ["Automation", 66, 74, 2, 3, "Electronics", "Infantry", "Land"],
+"Battle tank": ["Computers", 78, 90, 2, 5, "Machinery", "Armor", "Land"],
+"Helicopter": ["Computers", 74, 78, 2, 6, "Machinery", "Drone", "Land"],
+"Rocket artillery": ["Computers", 76, 84, 4, 2, "Steel", "Cannon", "Siege"],
+"Battleship": ["Mechanization", 66, 78, 5, 5, "Steel", "Destroyer", "Sea"],
+"Bomber": ["Aviation", 70, 74, 9, 1, "Machinery", "Plane", "Air"],
+"Cruise missile": ["Rocketry", 34, 58, 9, 1, "Steel", "Rocket", "Missile"]}
 # technology, cost, benefit
 const PRODUCTION_RATES = {"Workshop": 1, "Basilikoi": 1, "Mead hall": 1, "Iron forge": 1, "Guild hall": 1, "Factory": 1, "Fusion plant": 2, "Pyramids": 1, "Machu Picchu": 2, "Ikanda": 1}
 const BUILD = {

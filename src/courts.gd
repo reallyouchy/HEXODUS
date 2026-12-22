@@ -14,7 +14,15 @@ const PROFILES = {
  "Himiko": [12, 2.03, 1.63, 16, -7, 19, 3, 7, 0.76, "81313e", "f8ebcd"],
  "Moctezuma": [-6, 1.17, 1.86, -13, 5, 7, 15, 3, 0.99, "086969", "41c88e"],
  "Amanirenas": [20, 1.24, 1.48, -16, -3, 3, 8, 14, 1.02, "1b3c61", "ea7542"],
- "Pakal": [8, 0.86, 1.72, -11, -9, 8, 9, 4, 0.84, "1d6a52", "2fd6a4"]
+ "Augustus": [-16, 1.42, 1.56, 15, -3, 7, 8, 4, 0.9, "7a2450", "f3ede0"],
+ "Ashoka": [13, 1.52, 1.6, -15, 4, 13, 10, 3, 0.8, "c4632a", "f1dfb4"],
+ "Genghis": [-22, 1.06, 1.6, 20, 3, 5, 6, 13, 1.0, "2f5d86", "c9a24a"],
+ "Elizabeth": [17, 1.8, 1.5, -17, -5, 5, 5, 4, 0.82, "8c2438", "fbf7ee"],
+ "Shaka": [-12, 1.12, 1.62, 16, -3, 6, 9, 12, 1.12, "2a201b", "d2a45c"],
+ "Napoleon": [23, 1.3, 1.5, -20, 4, 8, 3, 6, 0.95, "1f2f5c", "a8242c"],
+ "Pakal": [8, 0.86, 1.72, -11, -9, 8, 9, 4, 0.84, "1d6a52", "2fd6a4"],
+ "Warden": [-15, 1.2, 1.56, 14, 2, 4, 3, 3, 0.9, "4a4238", "a39d94"],
+ "Envoy": [14, 1.5, 1.5, -15, -4, 12, 6, 4, 0.92, "2c6f7a", "e0b45a"]
 }
 const GOLD = "efb850"
 const DARK = "332335"
@@ -27,7 +35,7 @@ func _init(id):
 
 func shot(cam, setup, t, close, drift):
  # Each entrance approaches from a different landmark or height.
- var move = {"Cleopatra": [-26, 0.4], "Alexander": [37, -0.87], "Mansa": [-19, 0.85], "Tomyris": [33, -0.53], "Pachacuti": [-12, 1.65], "WuZetian": [0, 0.57], "Harald": [-36, -0.69], "Cyrus": [24, 0.71], "Himiko": [-27, 1.15], "Amanirenas": [31, -0.89]}.get(key, [p[3] * 0.69, 0.0])
+ var move = {"Cleopatra": [-26, 0.4], "Alexander": [37, -0.87], "Mansa": [-19, 0.85], "Tomyris": [33, -0.53], "Pachacuti": [-12, 1.65], "WuZetian": [0, 0.57], "Harald": [-36, -0.69], "Cyrus": [24, 0.71], "Himiko": [-27, 1.15], "Amanirenas": [31, -0.89], "Augustus": [44, 1.35], "Ashoka": [-41, 0.3], "Genghis": [52, -0.8], "Elizabeth": [-34, 1.7], "Shaka": [38, -0.95], "Napoleon": [-48, 0.95]}.get(key, [p[3] * 0.69, 0.0])
  var a = deg_to_rad(p[0] + (1.0 - t) * move[0])
  var right = Vector3(cos(a), 0, -sin(a))
  var out = Vector3(sin(a), 0, cos(a))
@@ -35,6 +43,7 @@ func shot(cam, setup, t, close, drift):
  var center = 1.54 + (h - 1.45) * 0.38
  if key == "Moctezuma": center += 0.105
  if key == "Mansa": center += 0.074
+ if key in ["WuZetian", "Tomyris", "Pachacuti", "Ashoka", "Cyrus"]: center += 0.06
  var elevation = p[1]
  var offset = 0.185
  if not setup:
@@ -49,7 +58,7 @@ func shot(cam, setup, t, close, drift):
   elevation = 0.79 if setup else lerp(0.33, 1.02, t)
   offset = 0.147 if setup else 0.024
  else:
-  h *= 0.72 if setup else lerp(0.91, 0.71, t)
+  h *= 0.6 if setup else lerp(0.84, 0.56, t)
   center += 0.116 if setup else 0.07 * t
   elevation += (p[1] - 1.54) * 0.38
  if key == "Kamehameha":
@@ -102,102 +111,6 @@ func pin(s, bone):
  s.add_child(a)
  a.bone_name = bone
  return a
-
-func dress(actor):
- var s = actor.find_children("*", "Skeleton3D", true, false)[0]
- var chest = pin(s, "chest")
- var head = pin(s, "head")
- var large = s.get_bone_global_rest(s.find_bone("head")).origin.y > 1.6
- var r = 1.0 if large else 0.78
- var dye = p[9]
- var silk = p[10]
- actor.rotation_degrees.y = p[0] + p[3]
- # Fitted mantles, collars and regalia follow the skinned body.
- if key in ["Alexander", "Harald", "Kamehameha", "Cyrus", "Mansa", "Tomyris", "Amanirenas", "Moctezuma", "Pakal"]:
-  part(chest, dye, 0, -0.29, -0.166, 0.87 * r, 1.02, 0.17, "roof")
-  for side in [-1, 1]:
-   part(chest, dye, 0.245 * r * side, 0.119, -0.02, 0.32 * r, 0.22, 0.38 * r, "bead")
-   part(chest, GOLD, 0.208 * r * side, 0.13, 0.161 * r, 0.076, 0.076, 0.035, "bead")
- if key in ["WuZetian", "Mansa", "Cyrus", "Alexander", "Amanirenas", "Pachacuti", "Himiko"]:
-  part(chest, dye, 0, -0.035, 0, 0.57 * r, 0.4, 0.402 * r, "robe")
-  part(chest, GOLD, 0, -0.212, 0, 0.421 * r, 0.041, 0.301 * r, "tube")
- if key in ["Cleopatra", "Pachacuti", "Amanirenas", "Moctezuma", "Kamehameha", "Mansa", "Pakal"]:
-  for j in 3:
-   for i in range(-7, 8):
-    var a = i * 0.154
-    part(chest, [GOLD, silk, dye][j] if i % 3 else GOLD, sin(a) * (0.204 + j * 0.023) * r, 0.188 - cos(a) * (0.103 + j * 0.041), cos(a) * (0.209 + j * 0.009) * r, 0.045 * r, 0.051, 0.023, "bead" if key in ["Mansa", "Kamehameha"] else "box", a * 32).rotation.y = a
-  part(chest, GOLD, 0, -0.048, 0.235 * r, 0.104, 0.104, 0.029, "bead" if key == "Pachacuti" else "box", 45)
-  part(chest, silk, 0, -0.048, 0.254 * r, 0.052, 0.052, 0.021, "bead")
- match key:
-  "Cleopatra":
-   part(head, "123653", 0, 0.286, -0.02, 0.31, 0.19, 0.31, "robe")
-   part(head, GOLD, 0, 0.21, 0, 0.312, 0.028, 0.326, "tube")
-   part(head, GOLD, 0, 0.27, 0.164, 0.041, 0.113, 0.033, "bead")
-   for side in [-1, 1]:
-    for j in 6: part(head, GOLD if j % 2 else dye, side * 0.149, 0.144 - j * 0.047, 0.067, 0.049, 0.048, 0.097, "tube")
-  "Alexander":
-   for i in range(-4, 5):
-    part(head, "a83027", 0, 0.319 - 0.004 * i * i, -0.041 * i, 0.078, 0.178, 0.071, "bead").rotation.x = -i * 0.18
-   for j in 4: part(chest, GOLD, 0, 0.093 - 0.051 * j, 0.202 - 0.009 * j, 0.25 - 0.03 * j, 0.012, 0.023)
-  "Tomyris":
-   for j in 3: part(head, [silk, GOLD, dye][j], 0.116 + 0.045 * j, 0.33, -0.06, 0.053, 0.37, 0.035, "bead", -24 - 10 * j)
-   for j in 9: part(chest, "c49a71", -0.237 + j * 0.059, 0.158 - abs(j - 4) * 0.007, 0.103, 0.094, 0.109, 0.106, "bead")
-  "Mansa":
-   for j in 3: part(head, silk, 0, 0.272 + j * 0.049, -0.028, 0.417 - j * 0.038, 0.134, 0.396, "bead", j * 6 - 6)
-   part(head, GOLD, 0, 0.312, 0.17, 0.086, 0.086, 0.036, "box", 45)
-  "WuZetian", "Himiko":
-   for side in [-1, 1]:
-    part(chest, silk, 0.069 * side, 0.025, 0.162, 0.047, 0.338, 0.018, "box", -side * 36)
-    for j in 3:
-     part(head, GOLD, side * (0.15 + j * 0.032), 0.255 - j * 0.019, 0, 0.147, 0.025, 0.029, "bead", side * (32 - j * 20))
-     part(head, GOLD, side * (0.18 + j * 0.03), 0.17, 0.035, 0.011, 0.15, 0.011)
-     part(head, dye if key == "WuZetian" else "8af5be", side * (0.18 + j * 0.03), 0.085, 0.035, 0.027, 0.049, 0.026, "bead")
-   if key == "WuZetian": part(head, DARK, 0, 0.325, -0.082, 0.259, 0.231, 0.23, "bead")
-  "Pachacuti":
-   for i in range(-4, 5): part(head, dye, i * 0.032, 0.203, 0.167, 0.027, 0.058, 0.016)
-   for i in range(-5, 6): part(chest, silk, i * 0.03, -0.048, 0.244, 0.016, 0.184, 0.016, "cone", -i * 19)
-  "Kamehameha":
-   walking_rig = s
-   part(head, "c51e18", 0, 0.264, -0.054, 0.348, 0.246, 0.43, "bead")
-   part(head, "ffcb29", 0, 0.321, -0.062, 0.136, 0.319, 0.515, "bead")
-   for j in 17:
-    var a = j * 0.166 - 1.31
-    part(head, "e93613" if j % 4 else "ffb917", 0, 0.309 + 0.154 * cos(a), -0.063 + 0.237 * sin(a), 0.102, 0.111, 0.075, "bead").rotation.x = a
-   for i in range(-6, 7): part(chest, silk if i % 2 else dye, i * 0.055, 0.099 - abs(i) * 0.008, 0.16, 0.081, 0.215, 0.07, "bead", i * 7)
-  "Harald":
-   for i in range(-7, 8): part(chest, ["716454", "968779", "524b45"][i % 3], i * 0.049, 0.184 - abs(i) * 0.009, 0.084, 0.119, 0.143 + (0.04 if i % 2 else 0.0), 0.224, "bead", i * 6)
-   part(chest, silk, 0, 0.074, 0.217, 0.126, 0.126, 0.038, "bead")
-  "Cyrus":
-   for i in range(-2, 3):
-    for j in range(4): part(chest, GOLD if (i + j) % 2 else silk, i * 0.066, 0.105 - j * 0.078, 0.203 - 0.009 * j - 0.009 * i * i, 0.046, 0.046, 0.022, "box", 45)
-  "Moctezuma":
-   pigment(actor)
-   for side in [-1, 1]:
-    part(head, "180d16", side * 0.052, 0.133, 0.155, 0.119, 0.028, 0.034, "bead", side * 23)
-    part(head, GOLD, side * 0.149, 0.037, 0.023, 0.071, 0.095, 0.036, "bead")
-    part(head, "36cbbf", side * 0.149, 0.037, 0.045, 0.046, 0.062, 0.015, "bead")
-   for i in range(-5, 6):
-    var a = i * 0.216
-    part(head, GOLD, 0.158 * sin(a), 0.194, 0.162 * cos(a), 0.027, 0.029, 0.014, "box", 45).rotation.y = a
-   part(head, "0ce0cf", 0, 0.214, 0.172, 0.046, 0.049, 0.022, "box", 45)
-   for i in range(-10, 11):
-    var a = i * 0.134
-    part(head, ["12564b", silk, "1a9290"][i % 3], 0.439 * sin(a), 0.145 + 0.451 * cos(a), -0.172, 0.087, 0.502, 0.042, "bead", -rad_to_deg(a))
-    part(head, GOLD, 0.317 * sin(a), 0.145 + 0.314 * cos(a), -0.119, 0.048, 0.063, 0.03, "bead", -rad_to_deg(a))
-  "Pakal":
-   # Jade mosaic crown, quetzal plumes and a jade bead pectoral.
-   part(head, "1f7a5c", 0, 0.27, -0.03, 0.33, 0.2, 0.34, "robe")
-   part(head, GOLD, 0, 0.2, 0, 0.34, 0.03, 0.35, "tube")
-   for i in range(-3, 4): part(head, "39c79a", i * 0.045, 0.25, 0.165, 0.04, 0.05, 0.02, "box", 45)
-   part(head, "e8e0c8", 0, 0.33, 0.15, 0.07, 0.09, 0.03, "bead")
-   for i in range(-9, 10):
-    var a = i * 0.15
-    part(head, ["0f6e4d", "1fb07c", "0b4f3a"][(i + 9) % 3], 0.36 * sin(a), 0.3 + 0.5 * cos(a), -0.2, 0.06, 0.62, 0.035, "bead", -rad_to_deg(a))
-   for j in 9: part(chest, "2fd6a4" if j % 2 else "1d8a66", -0.2 + j * 0.05, 0.04 - abs(j - 4) * 0.012, 0.21, 0.05, 0.05, 0.05, "bead")
-   for side in [-1, 1]: part(head, "2fd6a4", side * 0.15, 0.04, 0.03, 0.05, 0.05, 0.05, "bead")
-  "Amanirenas":
-   part(head, GOLD, 0, 0.371, -0.024, 0.219, 0.219, 0.041, "bead")
-   for side in [-1, 1]: part(head, dye, side * 0.098, 0.373, -0.068, 0.089, 0.346, 0.067, "bead", -side * 14)
 
 func animate(player):
  # Work on local copies so returning to a court never accumulates offsets.
@@ -264,6 +177,58 @@ func animate(player):
  player.add_animation_library("", lib)
  player.speed_scale = p[8]
 
+## One stage per ruler. land: [form, low colour, high colour, height]. floor: [stone, inlay].
+## cols: [column model, drape colour]. props: [model, x, z, size, yaw]. trees: [model, count, size].
+const SETS = {
+ "Cleopatra": {"land": ["river", "c9a268", "d8b680", 3.0], "water": "2b7f8c", "floor": ["d8c39a", "2f6f86"], "cols": ["Column_lotus", "blue"], "props": [["Pyramids", -15, -46, 40, 0.5], ["Great Lighthouse", 13, -34, 15, 0.0], ["Nile barque", 3.6, -12, 16, 1.9], ["Nile barque", -8, -15, 13, 1.3], ["Obelisk", -5.5, -7, 14, 0.0], ["Obelisk", 6.2, -7, 14, 0.0]], "trees": ["Palm_court", 34, 0.9]},
+ "Alexander": {"land": ["hills", "8f9258", "b9a878", 9.0], "water": "", "floor": ["d9d2c0", "7a2a26"], "cols": ["Column_marble", "red"], "props": [["Parthenon", 9, -34, 26, 0.5], ["War tent", -5.4, -8, 15, 0.0], ["War tent", -9, -12, 15, 0.0], ["War tent", 6.4, -10, 14, 0.0], ["~Horse", -3.3, -4.6, 85, 0.9], ["Shield stand", 3.0, -2.6, 13, -0.4]], "trees": ["Cypress", 30, 0.8]},
+ "Mansa": {"land": ["dunes", "d9a964", "e8c283", 4.0], "water": "", "floor": ["c79a63", "27447e"], "cols": ["Post_carved", "blue"], "props": [["Mud mosque", 2, -22, 17, 0.12], ["Hut_dry_0", -9, -14, 50, 0.4], ["Hut_dry_1", -12, -17, 50, 0.0], ["House_dry_0", 12, -15, 55, 0.6], ["House_dry_1", -6, -18, 55, 0.2], ["~Horse", 5.2, -8, 85, -0.9]], "trees": ["Acacia_court", 18, 0.8]},
+ "Tomyris": {"land": ["steppe", "9d9a58", "b9ac70", 5.0], "water": "", "floor": ["7d5a3c", "61233d"], "cols": ["Post_carved", "purple"], "props": [["Ger", -7, -9, 42, 0.2], ["Ger", 7.5, -13, 42, -0.3], ["Ger", -13, -17, 42, 0.0], ["~Wild horses", 3.6, -7.5, 85, 0.7], ["~Horse", 5.4, -9, 85, 2.1], ["~Wild horses", -3.6, -12, 85, -0.8], ["Horsetail banner", -2.6, -2.8, 14, 0.0]], "trees": ["", 0, 1.0]},
+ "Pachacuti": {"land": ["peaks", "6f8443", "8c8a7c", 26.0], "water": "", "floor": ["a59d8b", "982b29"], "cols": ["", "red"], "props": [["Machu Picchu", 7, -30, 40, 0.4], ["Terrace farm", -9, -14, 20, 0.0], ["Balustrade", -4, -3.2, 14, 0.2], ["~Sheep", -3.2, -5.4, 90, 0.8], ["~Sheep", 3.4, -6.2, 90, -0.6]], "trees": ["Pine_court", 10, 0.5]},
+ "WuZetian": {"land": ["hills", "5f7a48", "7d8a66", 12.0], "water": "", "floor": ["8f8a80", "9c2a22"], "cols": ["Column_lacquer", "red"], "props": [["Forbidden City", 1, -36, 42, 0.0], ["Pagoda", -9.5, -16, 55, 0.0], ["Pagoda", 14, -24, 70, 0.4], ["Balustrade", -3.9, -3.6, 15, 0.0], ["Balustrade", 3.9, -3.6, 15, 0.0]], "trees": ["Blossom", 26, 0.9]},
+ "Harald": {"land": ["fjord", "56683f", "7f858a", 30.0], "water": "2e5568", "floor": ["6b4b32", "203451"], "cols": ["Post_carved", "blue"], "props": [["Longship", 3.8, -13, 15, 1.2], ["Longship", -8, -18, 15, 0.9], ["Longship", 12, -26, 15, 1.7], ["Shield stand", -2.9, -2.4, 13, 0.4]], "trees": ["Pine_court", 46, 0.9]},
+ "Cyrus": {"land": ["hills", "a99a66", "b9a383", 14.0], "water": "", "floor": ["d5c5a0", "46256e"], "cols": ["Column_persian", "purple"], "props": [["Hanging Gardens", 8, -30, 26, 0.3], ["Column_persian", -6, -9, 17, 0.0], ["Column_persian", -8.4, -12, 17, 0.0], ["Column_persian", 6.6, -9, 17, 0.0], ["Column_persian", 9, -12, 17, 0.0], ["Balustrade", 0, -5.5, 15, 0.0]], "trees": ["Cypress", 40, 0.8]},
+ "Himiko": {"land": ["volcano", "5b6f45", "6b6a70", 34.0], "water": "4d6f8e", "floor": ["6a4a35", "81313e"], "cols": ["", "white"], "props": [["Torii", 0.6, -9, 15, 0.0], ["Torii", 1.4, -17, 14, 0.0], ["Pagoda", -11, -20, 55, 0.0]], "trees": ["Blossom", 32, 0.9]},
+ "Moctezuma": {"land": ["hills", "3d5a3c", "4a5a58", 16.0], "water": "", "floor": ["8a8072", "0c6b63"], "cols": ["", "green"], "props": [["Step temple", 7.5, -24, 16, -0.2], ["Step temple", -14, -34, 18, 0.3]], "trees": ["Palm_court", 24, 0.8]},
+ "Amanirenas": {"land": ["dunes", "c98f56", "d9a56c", 6.0], "water": "", "floor": ["b5794a", "1b3c61"], "cols": ["Column_lotus", "red"], "props": [["Kush pyramid", -7, -17, 14, 0.2], ["Kush pyramid", -13, -23, 17, 0.0], ["Kush pyramid", 14, -26, 16, 0.4], ["Kush pyramid", 2, -32, 15, 0.1], ["~Elephantry", 5.4, -9, 80, -0.5], ["~Elephant", 9.4, -13, 80, -0.8]], "trees": ["Acacia_court", 14, 0.8]},
+ "Augustus": {"land": ["hills", "77803f", "9c9468", 8.0], "water": "", "floor": ["e4dccb", "7a2450"], "cols": ["Column_marble", "purple"], "props": [["Colosseum", 11, -34, 28, 0.3], ["Column_marble", -5.6, -8, 16, 0.0], ["Column_marble", -7.8, -10.4, 16, 0.0], ["Column_marble", -10, -12.8, 16, 0.0], ["Courthouse", -12, -24, 70, 0.4], ["Arch gate", 1.5, -26, 11, 0.0], ["Standard eagle", -2.35, -1.7, 14, 0.2], ["Standard eagle", 2.75, -2.1, 14, -0.2], ["Balustrade", 4.4, -5.2, 15, 0.0]], "trees": ["Cypress", 34, 0.9]},
+ "Ashoka": {"land": ["river", "7f8f45", "a3a564", 5.0], "water": "4f8590", "floor": ["cda985", "c4632a"], "cols": ["Column_lotus", "gold"], "props": [["Stupa", 8.5, -21, 90, 0.0], ["Lion capital", -4.6, -8, 13, 0.4], ["~Elephant", 4.6, -10, 80, -0.7], ["~Elephant", 7.4, -12.5, 80, -0.5], ["Taj Mahal", -17, -44, 0, 0.0]], "trees": ["Palm_court", 30, 0.8]},
+ "Genghis": {"land": ["steppe", "8f9c50", "a8a66c", 9.0], "water": "", "floor": ["6a4a30", "2f5d86"], "cols": ["Post_carved", "blue"], "props": [["Ger", -6.4, -8, 46, 0.2], ["Ger", 8, -12, 46, -0.2], ["Ger", -12, -15, 46, 0.1], ["Ger", 2, -21, 46, 0.0], ["Ger", 15, -20, 46, 0.0], ["~Horse", 3.4, -5.2, 85, -0.8], ["~Horse", 5.6, -7, 85, -0.5], ["~Wild horses", -3.4, -13, 85, 0.9], ["Horsetail banner", -2.3, -1.8, 14, 0.0], ["Horsetail banner", 2.6, -2.3, 14, 0.0]], "trees": ["", 0, 1.0]},
+ "Elizabeth": {"land": ["sea", "5f7a42", "8b9270", 7.0], "water": "3a6b80", "floor": ["7a5234", "8c2438"], "cols": ["Post_carved", "red"], "props": [["Galleon", 5.6, -21, 13, 0.9], ["Galleon", -9, -30, 13, 0.6], ["Galleon", 17, -40, 13, 1.2], ["Galleon", -2, -50, 13, 0.8], ["Balustrade", 0, -4.4, 15, 0.0]], "trees": ["Oak", 14, 0.9]},
+ "Shaka": {"land": ["hills", "94984a", "a8a062", 12.0], "water": "", "floor": ["93683f", "2a201b"], "cols": ["", "white"], "props": [["Beehive hut", -5.6, -8, 16, 0.4], ["Beehive hut", 6.4, -9.6, 16, -0.3], ["Beehive hut", -10, -13, 16, 0.6], ["Beehive hut", 11, -15, 16, -0.4], ["Beehive hut", 1.8, -17, 16, 0.0], ["Shield stand", -2.7, -2.5, 15, 0.35], ["Shield stand", 3.1, -2.9, 15, -0.35], ["~Cow", 3.8, -12, 85, 0.6], ["~Cow", -3.4, -15, 85, -0.9], ["~Cow", 0.4, -11, 85, 2.0]], "trees": ["Acacia_court", 20, 0.8]},
+ "Napoleon": {"land": ["hills", "71803f", "8b9160", 6.0], "water": "", "floor": ["8a7a62", "1f2f5c"], "cols": ["", "blue"], "props": [["Arch gate", 5.5, -34, 14, -0.15], ["War tent", -4.8, -7.4, 16, 0.0], ["War tent", -9.6, -12, 16, 0.0], ["War tent", 9.4, -14, 16, 0.0], ["Cannon", 2.6, -2.9, 14, 0.5], ["Cannon", 4.8, -4.8, 14, 0.4], ["Cannon", 7.2, -6.8, 14, 0.35], ["~Horse", -2.6, -3.8, 88, 0.8]], "trees": ["Oak", 30, 0.9]}}
+const EXTRA = {
+ "Warden": {"land": ["peaks", "66704c", "8b8d88", 24.0], "water": "", "floor": ["6a5038", "4a4238"], "cols": ["", ""], "props": [["Lodge_court", -5, -7, 30, 0.4], ["Shield stand", -3.0, -2.6, 13, 0.4], ["Shield stand", 3.2, -3.0, 13, -0.4], ["~Deer", 6.0, -9, 85, 0.6], ["Hut_wood_0", -7, -10, 50, 0.4], ["Hut_wood_1", 7.5, -12, 50, -0.3], ["Hut_wood_0", 1.0, -17, 50, 0.0]], "trees": ["Pine_court", 50, 0.9]},
+ "Envoy": {"land": ["sea", "8a9a58", "a8a068", 8.0], "water": "2c7a94", "floor": ["d8c8a6", "2c6f7a"], "cols": ["Column_marble", "blue"], "props": [["Galleon", 7, -24, 13, 0.9], ["Galleon", -10, -34, 13, 0.5], ["Balustrade", 0, -4.4, 15, 0.0]], "trees": ["Cypress", 16, 0.8]}}
+const DRAPES = {"gold": "white"}
+var ground_noise
+
+func rise(set, x, z):
+ var form = set.land[0]
+ var tall = set.land[3]
+ if ground_noise == null:
+  ground_noise = FastNoiseLite.new()
+  ground_noise.seed = hash(key) % 9999
+  ground_noise.frequency = 0.045
+  ground_noise.fractal_octaves = 5
+ var n = 0.5 + 0.5 * ground_noise.get_noise_2d(x, z)
+ var far = smoothstep(7.0, 52.0, -z)
+ var out = smoothstep(4.0, 9.0, Vector2(x, z * 1.1).length())
+ var fine = 0.35 * (ground_noise.get_noise_2d(x * 5.0, z * 5.0)) * out
+ match form:
+  "dunes": return fine * 0.6 + far * tall * pow(1.0 - absf(ground_noise.get_noise_2d(x * 0.7, z * 1.6)), 2.0)
+  "peaks", "fjord":
+   var ridge = pow(1.0 - absf(ground_noise.get_noise_2d(x * 0.8 + 40.0, z * 0.8)), 2.4)
+   var lane = smoothstep(4.0, 20.0, absf(x - 3.0)) if form == "fjord" else 1.0
+   var h = fine + smoothstep(14.0, 70.0, -z) * tall * ridge * (0.25 + 0.75 * lane)
+   return lerpf(-1.4, h + 1.2 * lane, smoothstep(0.02, 0.35, lane)) if form == "fjord" and z < -7.0 else h
+  "volcano":
+   var d = Vector2(x - 9.0, z + 84.0).length()
+   return (-1.0 if z < -20.0 and z > -46.0 else fine) + tall * pow(maxf(0.0, 1.0 - d / 62.0), 1.9) + 2.0 * n * far
+  "sea": return fine - 3.0 * smoothstep(5.0, 12.0, -z) + smoothstep(9.0, 30.0, absf(x + 4.0)) * tall * n * smoothstep(30.0, 60.0, -z) * 1.6
+  "river": return fine - 2.2 * smoothstep(3.6, 1.0, absf(z + 13.5 + sin(x * 0.12) * 1.8)) + far * tall * n
+ return fine + far * tall * n * n * 1.7
+
 func scenery(room):
  var b = Node3D.new()
  room.add_child(b)
@@ -274,87 +239,165 @@ func scenery(room):
  if key == "Pakal":
   lakamha(b)
   return
- signature(b)
- var stone = "ceb288"
- var wood = "672f26"
- var roof = "243447"
- var sea = "237f92"
- var red = "ae3629"
- var dye = p[9]
- for i in range(-6, 6):
-  var h = 1.55 + 1.9 * abs(sin(i * 3.74))
-  if key in ["Pachacuti", "Harald", "Himiko", "Kamehameha"]: h += 2.0
-  part(b, "526478" if key != "Kamehameha" else "245f53", i * 3, 0, -13, 7, h * 2, 6, "cone")
-  if key in ["Pachacuti", "Harald", "Himiko"]: part(b, "cbdde0", i * 3, h * 0.87, -13, 2.11, h * 0.31, 2.11, "cone")
- if key in ["Kamehameha", "Harald", "Himiko", "Moctezuma", "Cleopatra"]:
-  part(b, sea if key != "Harald" else "3f596b", 0, 0.05, -8, 32, 0.1, 14)
-  for i in 31: part(b, "96cad1", 7 * sin(i * 32.0), 0.108, -1.6 - i * 0.23, 0.29 + abs(sin(i)), 0.009, 0.043)
- for side in [-1, 1]:
-  var x = side * (1.89 if side < 0 else 2.47)
-  match key:
-   "Cleopatra", "Amanirenas":
-    for i in 3:
-     var y = (3.37 if side < 0 else 4.3) - i * 0.74
-     var w = y * (1.65 if key == "Cleopatra" else 0.69)
-     part(b, stone if key == "Cleopatra" else "b36a43", side * (4.2 + i * 2.4), y * 0.5, -6 - i, w, y, w, "pyramid").rotation.y = 0.78
-    part(b, stone, x, 1.8, -1.65, 0.49, 3.6, 0.49, "tube" if key == "Cleopatra" else "box")
-    for j in 8: part(b, [dye, GOLD, "29778a", red][j % 4], x, 0.34 + j * 0.39, -1.65, 0.51, 0.094, 0.51, "tube" if key == "Cleopatra" else "box")
-    if key == "Amanirenas":
-     for j in 4: part(b, wood, x + 0.32 * side, 1.48, -2 - j * 0.33, 0.076, 2.96, 0.076)
-   "Alexander", "Cyrus":
-    for i in 5:
-     var u = side * (1.52 + i * 0.78)
-     part(b, "ede1bd", u, 1.45, -2 - i * 0.71, 0.32, 2.9, 0.32, "tube")
-     for y in [0.23, 2.67, 2.85]: part(b, GOLD if key == "Cyrus" else stone, u, y, -2 - i * 0.71, 0.477, 0.12, 0.477, "tube")
-     if i % 2 == 0: part(b, dye, u + 0.38 * side, 1.95, -2.34 - i * 0.71, 0.56, 1.72, 0.04)
-     if key == "Cyrus": part(b, "147580", u, 1.3, -2 - i * 0.71, 0.34, 0.88, 0.34, "tube")
-    part(b, stone, 0, 3, -2, 14, 0.35, 0.62)
-    if key == "Cyrus": part(b, "326550", x * 0.55, 1, -5, 0.85, 3.2, 0.85, "bead")
-   "Mansa":
-    for j in 6:
-     var u = side * (2.5 + j * 1.3)
-     var h = 3.3 - 0.42 * (j % 3)
-     part(b, "b97147", u, h * 0.5, -5, 1.74, h, 1.7, "roof")
-     part(b, stone, u, h + 0.1, -5, 0.21, 0.33, 0.21, "bead")
-     for n in 5: part(b, wood, u, 0.42 + 0.49 * n, -4.35, 0.084, 0.087, 1.25)
-    part(b, dye, x, 3.19, -1.51, 3.79, 0.16, 2.45, "box", side * 17)
-   "Tomyris":
-    for j in 3:
-     var u = side * (2.51 + j * 2.45)
-     part(b, stone, u, 0.62, -4 - j, 2.64, 1.24, 2.64, "tube")
-     part(b, "ead8b6", u, 1.68, -4 - j, 3.1, 0.94, 3.1, "cone")
-     part(b, dye, u, 1.15, -4 - j, 2.67, 0.16, 2.67, "tube")
-    part(b, wood, x, 1.56, -2, 0.052, 3.12, 0.052)
-    for j in 8: part(b, red, x + side * (j + 0.5) * 0.17, 2.71 + 0.09 * sin(j * 0.85), -2, 0.186, 0.64 - j * 0.068, 0.042)
-   "Pachacuti", "Moctezuma":
-    for j in 9:
-     var w = 5.0 - j * 0.4
-     part(b, "726965" if key == "Pachacuti" else "c8ad88", x * 1.89, 0.19 + j * 0.34, -6, w, 0.36, w)
-     if key == "Pachacuti": part(b, "789037", x * 1.89, 0.38 + j * 0.34, -6, w, 0.07, w)
-    if key == "Moctezuma":
-     part(b, red, x * 1.89, 3.48, -6, 1.0, 0.77, 1.02)
-     part(b, roof, x * 1.89, 3.96, -6, 1.24, 0.23, 1.24)
-    else:
-     for j in 4: part(b, "827b65", side * 2.26, 0.22 + j * 0.42, -1.7, 2.36 - 0.19 * j, 0.4, 0.73)
-   "WuZetian", "Himiko":
-    if key == "WuZetian":
-     for j in 4:
-      part(b, red, x * 1.79, 0.52 + j * 0.92, -5, 2.52 - j * 0.35, 0.95, 1.78)
-      part(b, roof, x * 1.79, 1.0 + j * 0.92, -5, 4.3 - j * 0.51, 0.61, 3.4, "roof")
-     for j in 3:
-      part(b, "ff9452", x, 2.68 - j * 0.63, -1.64, 0.39, 0.48, 0.39, "bead")
-      part(b, GOLD, x, 2.43 - j * 0.63, -1.64, 0.054, 0.17, 0.054)
-    else:
-     part(b, red, side * 2.4, 1.37, -4, 0.29, 2.74, 0.28, "tube")
-     if side == 1:
-      for y in [2.16, 2.71]: part(b, red, 0, y, -4, 6.6, 0.19, 0.23)
-      part(b, roof, 0, 2.87, -4, 7.2, 0.15, 0.47)
-     for j in 18: part(b, ["edb0bd", "bd7390", "f4d3dc"][j % 3], side * (2.7 + sin(j) * 1.27), 2.78 + 0.46 * cos(j * 4.0), -2 - 0.17 * (j % 4), 0.87, 0.54, 0.64, "bead")
-   "Harald":
-    part(b, wood, side * 3.7, 0.39, -5, 4, 0.69, 0.78, "bead")
-    part(b, wood, side * 3.7, 1.68, -5, 0.11, 3.36, 0.11)
-    for j in 9: part(b, red if j % 2 else stone, side * 3.7 + (j - 4) * 0.31, 1.99, -5, 0.313, 1.86, 0.081)
-    for j in 6: part(b, dye if j % 2 else GOLD, side * 3.7 + (j - 2.5) * 0.45, 0.54, -4.65, 0.42, 0.42, 0.08, "bead")
+ var set = SETS[key] if SETS.has(key) else EXTRA[key]
+ landscape(b, set)
+ var y0 = 0.02
+ # A paved terrace with an inlaid border carries the ruler.
+ var slab = MeshInstance3D.new()
+ slab.mesh = CylinderMesh.new()
+ slab.mesh.top_radius = 3.6
+ slab.mesh.bottom_radius = 3.75
+ slab.mesh.height = 0.3
+ slab.mesh.radial_segments = 96
+ slab.position = Vector3(0, y0 - 0.13, -0.3)
+ var paving = ShaderMaterial.new()
+ paving.shader = preload("res://art/paving.gdshader")
+ paving.set_shader_parameter("stone", Color(set.floor[0]))
+ paving.set_shader_parameter("inlay", Color(set.floor[1]))
+ paving.set_shader_parameter("planks", 1.0 if key in ["Harald", "Elizabeth", "Himiko", "Genghis", "Tomyris"] else 0.0)
+ slab.material_override = paving
+ b.add_child(slab)
+ for e in set.props:
+  if e[3] > 0: model(b, e[0], e[1], rise(set, e[1], e[2]) if e[2] < -5.0 and not e[0] in ["Nile barque", "Longship", "Galleon", "Balustrade"] else (-0.28 if e[0] in ["Nile barque", "Longship", "Galleon"] else 0.02), e[2], e[3], e[4])
+ if set.cols[0]:
+  for side in [-1, 1]:
+   for j in 2: model(b, set.cols[0], side * (2.15 + 0.85 * j), 0.02, -1.55 - 1.5 * j, 12.5, 0.0)
+ if set.cols[0] or key in ["Napoleon", "Shaka"]:
+  if key != "Shaka": for side in [-1, 1]: model(b, "Drape_" + DRAPES.get(set.cols[1], set.cols[1]), side * 2.5, 0.0, -1.35, 13.0, side * 0.35)
+ var tree = set.trees
+ for i in tree[1]:
+  var x = 44.0 * sin(i * 12.9898 + 1.0)
+  var z = -11.0 - 34.0 * absf(sin(i * 78.233))
+  if absf(x) < 3.0 - z * 0.06: x = signf(x) * (3.6 - z * 0.12)
+  var h = rise(set, x, z)
+  if set.water and h < 0.0: continue
+  model(b, tree[0], x, h, z, 16.0 * tree[2] * (0.75 + 0.5 * absf(sin(i * 3.7))), i * 2.4)
+
+## Rolling country behind the terrace, painted by height and slope.
+func landscape(b, set):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var nx = 72
+ var nz = 54
+ for j in nz + 1:
+  for i in nx + 1:
+   var f = float(j) / nz
+   var z = 7.0 - 112.0 * f * f - 14.0 * f
+   var x = (i / float(nx) - 0.5) * (44.0 + 150.0 * f)
+   st.set_uv(Vector2(x, z))
+   st.add_vertex(Vector3(x, rise(set, x, z) - 0.03, z))
+ for j in nz: for i in nx:
+  var a = j * (nx + 1) + i
+  for q in [a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2]: st.add_index(q)
+ st.generate_normals()
+ var ground = MeshInstance3D.new()
+ ground.mesh = st.commit()
+ var m = ShaderMaterial.new()
+ m.shader = preload("res://art/courtland.gdshader")
+ m.set_shader_parameter("low", Color(set.land[1]))
+ m.set_shader_parameter("high", Color(set.land[2]))
+ m.set_shader_parameter("snowline", {"peaks": 13.0, "fjord": 12.0, "volcano": 17.0}.get(set.land[0], 99.0))
+ m.set_shader_parameter("haze", Color(LIGHTS[key][1]))
+ m.set_shader_parameter("dry", 1.0 if set.land[0] == "dunes" else 0.0)
+ ground.material_override = m
+ b.add_child(ground)
+ if set.water:
+  var sea = MeshInstance3D.new()
+  sea.mesh = PlaneMesh.new()
+  sea.mesh.size = Vector2(260, 150)
+  sea.position = Vector3(0, -0.36, -76)
+  var w = ShaderMaterial.new()
+  w.shader = preload("res://art/courtwater.gdshader")
+  w.set_shader_parameter("deep", Color(set.water))
+  w.set_shader_parameter("haze", Color(LIGHTS[key][1]))
+  sea.material_override = w
+  b.add_child(sea)
+
+## Meshes come from the packs the globe already holds, so opening a court loads nothing new.
+static var library = {}
+static var stage_mat
+## Files a court needs, fetched in the background well before anyone asks to see it.
+static var fetching = {}
+static func files(k): return ["res://art/court/%s.glb" % k, "res://art/courtset.glb"]
+static func warm(k):
+ for path in files(k):
+  if fetching.has(path) or not ResourceLoader.exists(path): continue
+  fetching[path] = null
+  ResourceLoader.load_threaded_request(path)
+static func warming(k):
+ var busy = false
+ for path in files(k):
+  if not fetching.has(path) or fetching[path] != null: continue
+  match ResourceLoader.load_threaded_get_status(path):
+   ResourceLoader.THREAD_LOAD_IN_PROGRESS: busy = true
+   ResourceLoader.THREAD_LOAD_LOADED: fetching[path] = ResourceLoader.load_threaded_get(path)
+ return busy
+static func stock(meshes):
+ for k in meshes: library[k] = meshes[k]
+ if not library.has("Torii"):
+  var scene = load("res://art/courtset.glb").instantiate()
+  for m in scene.get_children(): if m is MeshInstance3D: library[str(m.name)] = m.mesh
+  scene.free()
+ if stage_mat == null:
+  stage_mat = ShaderMaterial.new()
+  stage_mat.shader = load("res://art/works.gdshader")
+  stage_mat.set_shader_parameter("lone", 1.0)
+  stage_mat.set_shader_parameter("breeze", 1.0)
+
+## Every surface of a figure names its material: "Skin|texture", "Eye|colour", "Hair|style", or a plain cloth kind.
+static var wardrobe = {}
+const KINDS = {"cloth": 0, "metal": 1, "leather": 2, "fur": 3, "hair": 3, "hairball": 3, "felt": 0, "feather": 4, "gem": 5, "bone": 2, "mail": 6, "lace": 7}
+func clothe(actor):
+ var above = Color(LIGHTS[key][2] if p else "a8c4e8").lerp(Color(LIGHTS[key][1] if p else "e8d0b0"), 0.25).lerp(Color("b9c6d8"), 0.5)
+ var below = Color(SETS[key].land[2] if SETS.has(key) else "8a6a4a").darkened(0.2)
+ for m in actor.find_children("*", "MeshInstance3D", true, false):
+  m.material_override = null
+  for i in m.mesh.get_surface_count():
+   var name = m.mesh.surface_get_material(i).resource_name
+   var mat = garment(name, above, below)
+   m.set_surface_override_material(i, mat)
+
+func garment(name, above, below):
+ var bits = name.split("|")
+ if not wardrobe.has(name):
+  var mat = ShaderMaterial.new()
+  match bits[0]:
+   "Skin":
+    mat.shader = load("res://art/skin.gdshader")
+    mat.set_shader_parameter("tex", load("res://art/court/tex/%s.jpg" % bits[1]))
+   "Hair", "Lash":
+    mat.shader = load("res://art/hair.gdshader")
+    mat.set_shader_parameter("tex", load("res://art/court/tex/%s.png" % bits[1]))
+    mat.set_shader_parameter("cut", 0.42 if bits[0] == "Hair" else 0.3)
+    mat.set_shader_parameter("lash", float(bits[0] == "Lash"))
+   "Eye", "Teeth":
+    mat = StandardMaterial3D.new()
+    if bits[0] == "Eye":
+     mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+     mat.alpha_scissor_threshold = 0.5
+    mat.albedo_texture = load("res://art/court/tex/%s" % ("teeth.jpg" if bits[0] == "Teeth" else "eye_" + bits[1] + ".png"))
+    mat.roughness = 0.07 if bits[0] == "Eye" else 0.4
+    mat.metallic_specular = 0.75
+   _:
+    mat.shader = load("res://art/figure.gdshader")
+    mat.set_shader_parameter("kind", KINDS.get(bits[0], 0))
+  wardrobe[name] = mat
+ var out = wardrobe[name]
+ if out is ShaderMaterial and not bits[0] in ["Hair", "Lash"]:
+  out.set_shader_parameter("above", above)
+  out.set_shader_parameter("below", below)
+ return out
+
+func model(b, k, x, y, z, size, yaw):
+ if not library.has(k): return
+ var n = MeshInstance3D.new()
+ n.mesh = library[k]
+ n.material_override = stage_mat
+ n.position = Vector3(x, y, z)
+ n.rotation.y = yaw
+ n.scale = Vector3.ONE * size
+ b.add_child(n)
+ return n
 
 # Project pigment in bind space so it follows speech and facial animation.
 func pigment(actor):
@@ -407,28 +450,34 @@ const LIGHTS = {
  "Kamehameha": ["19346d", "ff875a", "74e8ff"], "Harald": ["061733", "367996", "7efee1"],
  "Cyrus": ["221237", "d6776b", "f3b45a"], "Himiko": ["241736", "ca7eac", "87b6ff"],
  "Moctezuma": ["010316", "321129", "51acfe"], "Amanirenas": ["401432", "fa6229", "ffca68"],
- "Pakal": ["02040d", "1b2440", "7fa6ff"]}
+ "Augustus": ["3a66a8", "f3cf9a", "9cc4ff"], "Ashoka": ["35589a", "ffb870", "ffd9a0"], "Genghis": ["2c5fae", "cfe0ee", "a8d4ff"], "Elizabeth": ["3c5a7c", "e9c9a0", "a5c8ea"], "Shaka": ["3b5fa0", "ffb466", "ffd08a"], "Napoleon": ["46607f", "e0c3a4", "b5cdea"],
+ "Pakal": ["02040d", "1b2440", "7fa6ff"],
+ "Warden": ["4a6488", "cdd6dc", "bcd4ee"], "Envoy": ["3f74a8", "efd2a4", "a8d0ee"]}
 func light_stage(room, env, sky, sun, rim, lamp, motes):
  var palette = LIGHTS[key]
  sky.sky_top_color = Color(palette[0])
  sky.sky_horizon_color = Color(palette[1])
  sky.sky_curve = 0.32
+ sky.sky_energy_multiplier = 1.4
+ sky.ground_horizon_color = Color(palette[1])
+ sky.ground_bottom_color = Color(palette[1]).darkened(0.4)
  sky.sun_angle_max = 1.0
  env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
- env.ambient_light_color = Color(palette[2])
- env.ambient_light_energy = 0.19
- env.fog_light_color = Color(palette[0])
- env.fog_density = 0.079
- sun.light_color = Color(palette[1]).lightened(0.21)
- sun.light_energy = 0.37
+ env.ambient_light_color = Color(palette[2]).lerp(Color("b4c2d6"), 0.55)
+ env.ambient_light_energy = 0.42
+ env.fog_density = 0.0045
+ env.fog_light_color = Color(palette[1])
+ env.fog_sky_affect = 0.12
+ sun.light_color = Color(palette[1]).lerp(Color.WHITE, 0.72)
+ sun.light_energy = 0.7
  rim.light_color = Color(palette[2])
- rim.light_energy = 1.46
+ rim.light_energy = 0.9
  var side = 1.0 if p[0] < 0 else -1.0
  lamp.look_at_from_position(Vector3(side * 1.48, 2.36, 1.66), Vector3(0, 1.72, 0))
  lamp.spot_angle = 21.0
  lamp.spot_range = 4.0
- lamp.light_color = Color(palette[1]).lightened(0.54)
- lamp.light_energy = 2.15
+ lamp.light_color = Color(palette[1]).lerp(Color.WHITE, 0.86)
+ lamp.light_energy = 0.72
  if key == "Kamehameha":
   sea_sky = sky
   sky.sky_top_color = Color("0c71c4")
@@ -589,188 +638,6 @@ func process_stage(actor, elapsed, setup, calm, hostile):
   boat.position.x = [-3.12, -7.68, 6.54][i] + sin(t * 0.071 + i) * 1.1
   boat.position.y = 0.225 + 0.058 * sin(t * 1.42 + i)
   boat.rotation.z = 0.042 * sin(t * 1.34 + i)
-
-func signature(b):
- match key:
-  "Cleopatra":
-   # The Nile with palms along both banks under a setting sun.
-   part(b, "2a6f7e", -1.2, 0.06, -5.5, 40.0, 0.04, 3.4)
-   part(b, "ffcf7a", -3.8, 0.09, -5.5, 1.6, 0.01, 3.2)
-   for j in 12:
-    var x = -14.0 + j * 2.5
-    for bank in [-3.4, -7.6]:
-     var h = 2.2 + abs(sin(j * 1.7 + bank)) * 1.3
-     part(b, "6b4a2a", x + 0.3 * sin(j), h * 0.5, bank, 0.12, h, 0.12, "tube", 8 * sin(j * 3.0))
-     for k in 7: part(b, ["2f6b32", "4c8a36"][k % 2], x + 0.3 * sin(j) + 0.5 * cos(k * 0.9), h + 0.05 * sin(k), bank + 0.5 * sin(k * 0.9), 0.9, 0.08, 0.3, "bead", k * 25)
-   # Nile barque and setting sun.
-   part(b, "ffdb86", -3.8, 2.79, -9, 1.53, 1.53, 0.13, "bead")
-   part(b, GOLD, -1.82, 0.32, -4, 2.49, 0.34, 0.42, "bead")
-   part(b, "643426", -1.71, 0.97, -4, 0.046, 1.69, 0.046)
-   for j in 14: part(b, "fbe6bb", -1.74, 0.58 + j * 0.081, -4 + 0.14 * sin(j * 0.22), 1.21 - j * 0.031, 0.087, 0.05)
-  "Alexander":
-
-   for j in 14:
-    var x = 2.5 + (j % 7) * 1.9
-    var z = -5.0 - int(j / 7) * 2.6 - sin(j) * 0.5
-    part(b, "d8c9a2" if j % 3 else "b9a57c", x, 0.62, z, 1.5, 1.24, 1.5, "pyramid").rotation.y = 0.4 * j
-    if j % 3 == 0: part(b, "ff9452", x - 0.9, 0.18, z + 0.9, 0.25, 0.3, 0.25, "cone")
-   part(b, "1e1714", 1.9, 0.95, -1.6, 1.25, 0.55, 0.42, "bead")
-   part(b, "1e1714", 2.55, 1.25, -1.6, 0.22, 0.62, 0.2, "bead", -55)
-   part(b, "1e1714", 2.85, 1.48, -1.6, 0.32, 0.2, 0.18, "bead", -15)
-   for k in [-1, 1]:
-    for e in [-1, 1]: part(b, "1e1714", 1.9 + e * 0.45, 0.4, -1.6 + k * 0.13, 0.08, 0.85, 0.08, "tube")
-  "Alexander":
-   for j in 12:
-    var x = -3.9 + j * 0.32
-    part(b, "733622", x, 1.41, -2.5, 0.037, 2.84, 0.037, "tube", -19)
-    part(b, "ede2bd", x + 0.49, 2.86, -2.5, 0.11, 0.35, 0.11, "cone", -19)
-    part(b, "997736", x, 0.91, -1.86, 0.57, 0.57, 0.13, "bead")
-    part(b, GOLD, x, 0.91, -1.77, 0.18, 0.18, 0.05, "bead")
-  "Mansa":
-
-   for i in 6:
-    var x = 2.4 + i * 1.35
-    var z = -4.2 - i * 0.35
-    part(b, "b98a55", x, 1.15, z, 1.05, 0.5, 0.4, "bead")
-    part(b, "b98a55", x, 1.42, z, 0.42, 0.4, 0.32, "bead")
-    part(b, "b98a55", x + 0.55, 1.45, z, 0.14, 0.6, 0.14, "bead", -40)
-    part(b, "a27748", x + 0.78, 1.72, z, 0.26, 0.14, 0.14, "bead")
-    for k in [-1, 1]:
-     for e in [-1, 1]: part(b, "8a6440", x + e * 0.36, 0.5, z + k * 0.12, 0.07, 1.0, 0.07, "tube")
-    part(b, GOLD, x - 0.1, 1.25, z + 0.24, 0.28, 0.22, 0.12)
-  "Mansa":
-   for i in 3:
-    var x = -1.19 - i * 0.36
-    part(b, "8b4527", x, 0.55, -0.74, 0.36, 1.1, 0.4)
-    for j in 4 + i: part(b, GOLD, x, 1.12 + 0.083 * j, -0.74, 0.24, 0.078, 0.17, "roof")
-   for j in 8: part(b, "ffdb86", -2.56 + j * 0.25, 2.48 - 0.32 * sin(j * 0.41), -1.2, 0.079, 0.18, 0.079, "bead")
-  "Tomyris":
-   # Open steppe to the horizon, tufted grass and a grazing herd.
-   for j in 90: part(b, ["8a8a4c", "a09a55", "6f7a40"][j % 3], 12.0 * sin(j * 7.1), 0.14, -1.0 - abs(cos(j * 3.7)) * 16.0, 0.35, 0.28, 0.35, "cone")
-   for i in 5:
-    var x = 3.0 + i * 1.6
-    var z = -7.0 - i * 0.9
-    part(b, "5a3524", x, 0.9, z, 1.0, 0.45, 0.35, "bead")
-    part(b, "5a3524", x + 0.5, 0.92, z, 0.18, 0.55, 0.16, "bead", -60)
-    part(b, "3b2318", x + 0.75, 0.72, z, 0.2, 0.3, 0.16, "bead", -20)
-    for k in [-1, 1]:
-     for e in [-1, 1]: part(b, "3b2318", x + e * 0.32, 0.4, z + k * 0.1, 0.07, 0.8, 0.07, "tube")
-   part(b, "ff9452", -3.0, 2.42, -8, 2.1, 2.1, 0.19, "bead")
-   for i in 4:
-    var x = -1.5 - i * 1.74
-    part(b, "452331", x, 0.86, -3, 1.18, 0.54, 0.39, "bead")
-    part(b, "452331", x + 0.48, 1.19, -3, 0.31, 0.93, 0.29, "bead", -21)
-    part(b, "452331", x + 0.71, 1.53, -3, 0.6, 0.24, 0.22, "bead", -23)
-    for k in [-1, 1]: part(b, "452331", x + k * 0.38, 0.4, -3, 0.126, 0.86, 0.14, "tube", k * 9)
-  "Pachacuti":
-
-   for i in 4:
-    var x = 2.2 + i * 1.2
-    var z = -3.4 - i * 0.5
-    part(b, ["efe6d3", "8b5a3a", "d9c3a0"][i % 3], x, 0.72, z, 0.7, 0.42, 0.32, "bead")
-    part(b, ["efe6d3", "8b5a3a", "d9c3a0"][i % 3], x + 0.36, 1.05, z, 0.13, 0.62, 0.13, "tube", -8)
-    part(b, ["efe6d3", "8b5a3a", "d9c3a0"][i % 3], x + 0.42, 1.38, z, 0.2, 0.16, 0.14, "bead")
-    for k in [-1, 1]:
-     for e in [-1, 1]: part(b, "5b4632", x + e * 0.24, 0.27, z + k * 0.09, 0.06, 0.55, 0.06, "tube")
-   part(b, "14100e", -3.5, 5.2, -9, 0.5, 0.16, 0.22, "bead")
-   for side in [-1, 1]: part(b, "14100e", -3.5 + side * 0.95, 5.28, -9, 1.5, 0.05, 0.34, "box", side * 8)
-  "Pachacuti":
-   for i in 27:
-    var x = (i - 13) * 0.23
-    var y = 1.25 + 0.128 * x * x
-    part(b, "804e2a", x, y, -2.54, 0.24, 0.09, 0.84, "box", x * 14)
-    for z in [-2.16, -2.91]: part(b, "b48245", x, y + 0.46, z, 0.255, 0.045, 0.048, "box", x * 14)
-    if i % 2 == 0: part(b, "9c6537", x, y + 0.22, -2.16, 0.047, 0.49, 0.044)
-  "WuZetian":
-   # Palace pond with drifting lanterns and a tall pagoda behind.
-   part(b, "0f2a3a", 3.6, 0.03, -4.0, 6.0, 0.03, 3.4, "tube")
-   for j in 7: part(b, "8b1427" if j % 2 else "2a1a22", -5.5, 0.6 + j * 1.05, -8.0, 2.6 - j * 0.28, 0.45, 2.6 - j * 0.28, "roof")
-   for j in 16: part(b, "ff9452", 3.6 + 2.6 * sin(j * 2.3), 0.9 + 1.6 * abs(sin(j * 1.3)) + 0.1 * (j % 3), -2.6 - 2.0 * abs(cos(j * 1.9)), 0.16, 0.22, 0.16, "bead")
-  "WuZetian":
-   for j in 19:
-    var a = (j - 9) * 0.112
-    part(b, "8b1427", 1.35 * sin(a), 1.27 + 1.35 * cos(a), -1.36, 0.32, 1.78, 0.045, "box", -rad_to_deg(a))
-    part(b, GOLD, 1.35 * sin(a), 1.27 + 1.35 * cos(a), -1.32, 0.017, 1.79, 0.029, "box", -rad_to_deg(a))
-  "Harald":
-
-   for side in [-1, 1]:
-    for j in 7:
-     var x = side * (7.0 + j * 2.6)
-     var h = 7.0 + 4.0 * abs(sin(j * 2.3))
-     part(b, "3c4650", x, h * 0.45, -9 - j * 3.0, 5.0, h, 4.0, "cone")
-     part(b, "e6eef2", x, h * 0.82, -9 - j * 3.0, 1.6, h * 0.2, 1.3, "cone")
-   part(b, "4a2a1c", -2.6, 0.2, -6.5, 4.2, 0.36, 0.8, "bead")
-   part(b, "4a2a1c", -4.6, 0.62, -6.5, 0.16, 0.9, 0.16, "box", -28)
-   part(b, "c9a24a", -4.82, 1.05, -6.5, 0.24, 0.2, 0.16, "bead")
-   part(b, "4a2a1c", -0.6, 0.5, -6.5, 0.14, 0.7, 0.14, "box", 30)
-   part(b, "5a3a24", -2.6, 1.7, -6.5, 0.06, 2.8, 0.06)
-   for k in 6: part(b, "a52a24" if k % 2 else "eadfc6", -2.6, 1.05 + k * 0.3, -6.42, 1.7, 0.3, 0.03)
-   for k in 7: part(b, ["9c2f25", "c9a24a", "2f4d6b"][k % 3], -4.2 + k * 0.52, 0.42, -6.1, 0.3, 0.3, 0.06, "bead")
-   for j in 9: part(b, "d6e2ea", -16 + j * 4.0, 0.5 + 0.2 * sin(j), -12.0, 6.0, 0.5, 2.5, "bead")
-   for j in 16: part(b, "57342c", 0, 0.11, 0.99 - j * 0.32, 3.48, 0.11, 0.302)
-   for side in [-1, 1]:
-    for j in 5:
-     part(b, "563720", side * 1.48, 0.49, 0.26 - j * 0.72, 0.19, 1.0, 0.19, "tube")
-     part(b, "bb6329", side * 1.46, 0.8, 0.26 - j * 0.72, 0.21, 0.61, 0.64, "bead")
-    part(b, "d6aa66", side * 1.48, 0.94, -1.17, 0.07, 0.07, 3.53)
-  "Cyrus":
-
-   for side in [-1, 1]:
-    var x = side * 3.3
-    part(b, "b9a27a", x, 1.0, -3.2, 0.7, 1.1, 1.6)
-    part(b, "b9a27a", x, 1.75, -2.55, 0.5, 0.6, 0.45, "bead")
-    part(b, "3a2a22", x, 1.62, -2.3, 0.32, 0.55, 0.12, "bead")
-    part(b, GOLD, x, 2.12, -2.55, 0.42, 0.2, 0.36, "tube")
-    part(b, "a8906a", x + side * 0.05, 1.55, -3.4, 0.12, 1.0, 1.4, "box", side * 12)
-  "Cyrus":
-   for i in 5:
-    var x = -2.75 + i * 0.4
-    part(b, "244c48", x, 1.02, -2.84, 0.41, 2.25 - 0.21 * i, 0.66, "bead")
-    for j in 4: part(b, "ea7382", x + 0.09 * sin(j * 3.0), 0.95 + j * 0.16, -2.49, 0.13, 0.12, 0.12, "bead")
-   part(b, "59bcbf", -1.32, 0.17, -1.64, 1.1, 0.18, 3.11)
-   for j in 9: part(b, "76d0e3", -1.32, 0.79, -1.64, 0.044, 1.42, 0.04, "tube", j * 5 - 20)
-  "Himiko":
-   # A lone snow-capped volcano over a still lake at dusk.
-   part(b, "4a5468", 3.5, 3.2, -26, 22.0, 6.4, 14.0, "cone")
-   part(b, "eef2f6", 3.5, 5.6, -26, 6.0, 1.6, 3.8, "cone")
-   part(b, "203247", 0, 0.07, -11, 34.0, 0.03, 9.0)
-  "Himiko":
-   part(b, "ffdb86", -2.89, 2.09, -6, 1.53, 1.53, 0.15, "bead")
-   for j in 14:
-    var x = 3.78 * sin(j * 11.0)
-    part(b, "ff9452", x, 0.29, -1.7 - 0.47 * j, 0.27, 0.35, 0.27)
-    part(b, "482636", x, 0.49, -1.7 - 0.47 * j, 0.34, 0.07, 0.34)
-  "Moctezuma":
-
-   for i in 4:
-    var x = -5.0 + i * 3.2
-    var z = -6.0 - i * 0.9
-    part(b, "4a2c1c", x, 0.12, z, 1.9, 0.14, 0.32, "bead")
-    part(b, "2a1a12", x + 0.3, 0.45, z, 0.08, 0.5, 0.1, "bead")
-   for j in 6:
-    part(b, "3f6a2c", 4.0 + (j % 3) * 2.1, 0.1, -8.0 - int(j / 3) * 2.4, 1.6, 0.12, 1.0, "box")
-    part(b, "5e9a3a", 4.0 + (j % 3) * 2.1, 0.3, -8.0 - int(j / 3) * 2.4, 1.0, 0.3, 0.5, "bead")
-  "Amanirenas":
-   # War elephants of Kush beside the queen's guard.
-   for i in 2:
-    var x = 3.0 + i * 2.4
-    var z = -3.8 - i * 1.2
-    part(b, "6e665f", x, 1.45, z, 1.9, 1.2, 0.95, "bead")
-    part(b, "6e665f", x + 1.0, 1.7, z, 0.75, 0.75, 0.7, "bead")
-    part(b, "6e665f", x + 1.38, 1.1, z, 0.16, 1.0, 0.16, "tube", -12)
-    for side in [-1, 1]:
-     part(b, "5f5852", x + 0.95, 1.75, z + side * 0.36, 0.08, 0.55, 0.42, "bead")
-     part(b, "efe6cf", x + 1.3, 1.3, z + side * 0.16, 0.05, 0.4, 0.05, "cone", -60)
-    for k in [-1, 1]:
-     for e in [-1, 1]: part(b, "5f5852", x + e * 0.6, 0.5, z + k * 0.28, 0.3, 1.0, 0.3, "tube")
-    part(b, "8a3a22", x, 2.15, z, 0.9, 0.15, 0.8)
-  "Amanirenas":
-   for i in 6:
-    var x = -1.48 - i * 0.38
-    part(b, "653134", x, 1.41, -1.44, 0.043, 2.8, 0.044, "tube", 14)
-    part(b, "d39752", x - 0.36, 2.86, -1.44, 0.129, 0.42, 0.129, "cone", 14)
-    part(b, "733224", x, 0.96, -1.2, 0.48, 1.23, 0.11, "bead")
-    part(b, GOLD, x, 0.96, -1.13, 0.093, 0.78, 0.061, "box", 32)
 
 ## Lakamha': the king stands on the summit of his temple at night, the Milky Way overhead
 ## and the dark jungle canopy far below.

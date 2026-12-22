@@ -84,7 +84,7 @@ func apply_units(sim, f):
   match front.kind:
    "Storm", "Snow": u.mp = max(1, u.mp - 1) if u.mp > 0 else 0
    "Cyclone":
-    if sim.world.tiles[u.at].water: u.hp = max(5, u.hp - 15)
+    if sim.world.tiles[u.at].water: u.hp = u.hp - 15
     u.mp = max(1, u.mp - 1) if u.mp > 0 else 0
 
 ## Shader data: up to MAX fronts as (direction, radius) and kind codes.

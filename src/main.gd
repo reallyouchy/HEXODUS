@@ -47,7 +47,6 @@ var previous_grid = 0.28
 const HOURS = [-1.0, -1.26, 0.0, 1.21, 1.64, 3.14]
 var notice
 var expire = 0.0
-var preview_actor
 var court
 var director
 var court_anim
@@ -321,10 +320,7 @@ func _process(delta):
   if cine_t >= cine_len: end_cinematic()
  if is_instance_valid(court):
   stage_time += delta
-  if director and director.p: director.flicker(clock)
-  for f in ["Fire0", "Fire2"]:
-   var l = court.get_parent().get_node_or_null(f)
-   if l: l.light_energy = 1.1 + 0.25 * sin(clock * 13.0 + f.length()) + 0.15 * sin(clock * 29.0)
+  director.flicker(clock)
   if talk_left > 0.0:
    talk_left -= delta
    if talk_left <= 0.0 and court_anim:
@@ -332,36 +328,13 @@ func _process(delta):
     if court_mood: court_anim.queue("Idle")
   close_up = move_toward(close_up, 1.0 if talk_left > 0.0 else 0.0, delta * 0.8)
   var t = smoothstep(0.0, 1.0, clamp(stage_time / 3.2, 0.0, 1.0))
-  var far = Vector3(0.4, 1.45, 6.2)
-  var near = Vector3(0.18, 1.72, 3.05).lerp(Vector3(0.08, 1.84, 2.15), smoothstep(0.0, 1.0, close_up))
   var drift = Vector3.ZERO if calm else Vector3(0.03 * sin(clock * 0.37), 0.02 * sin(clock * 0.53), 0.02 * sin(clock * 0.29))
-  var look = Vector3(0, 1.15, 0).lerp(Vector3(-0.28, 1.5, 0).lerp(Vector3(-0.2, 1.72, 0), smoothstep(0.0, 1.0, close_up)), t)
-  if director and director.p:
-   director.process_stage(court, stage_time, modal == "Setup", calm, modal != "Setup" and sim.p != null and partner in sim.p.war)
-   director.shot(stage_cam, modal == "Setup", 1.0 if modal == "Setup" or calm else t, close_up, drift)
-  elif modal == "Setup":
-   stage_cam.look_at_from_position(Vector3(0.1, 1.69, 3.18) + drift, Vector3(-0.63, 1.39, 0) + drift * 0.4)
-   stage_cam.fov = 32.0
-  else:
-   stage_cam.look_at_from_position(far.lerp(near, t) + drift, look + drift * 0.4)
-   stage_cam.fov = lerp(34.0, 28.0, t)
+  director.process_stage(court, stage_time, modal == "Setup", calm, modal != "Setup" and sim.p != null and partner in sim.p.war)
+  director.shot(stage_cam, modal == "Setup", 1.0 if modal == "Setup" or calm else t, close_up, drift)
   for b in bars:
    if is_instance_valid(b):
     b.size.y = lerp(0.0, float(b.get_meta("full")), smoothstep(0.0, 1.0, clamp(stage_time / 1.2, 0.0, 1.0)))
     if b.has_meta("bottom"): b.position.y = b.get_meta("bottom") - b.size.y
- elif is_instance_valid(preview_actor):
-  for f in ["Fire0", "Fire2"]:
-   var l = preview_actor.get_parent().get_node_or_null(f)
-   if l: l.light_energy = 1.1 + 0.25 * sin(clock * 13.0 + f.length()) + 0.15 * sin(clock * 29.0)
-  reaction = move_toward(reaction, 0.0, delta)
-  preview_actor.rotation.y = 0.105 * sin(clock * 0.92)
-  preview_actor.position.y = 0.009 * sin(clock * 2.0)
-  for part in preview_actor.get_children():
-   if "Head" in part.name:
-    part.rotation.y = 0.148 * sin(clock * 1.1)
-    part.rotation.x = 0.22 * reaction * sin(clock * 7.5)
-   if "Right" in part.name: part.rotation.x = 0.21 + 0.13 * sin(clock * 2.0) + reaction * 0.85
-   if "Left" in part.name: part.rotation.x = 0.13 + 0.075 * sin(clock * 1.55)
  if mode in ["intro", "title"]: starmap.yaw += delta * 0.025
  if mode == "intro":
   film.material.set_shader_parameter("progress", clock / 4.5)
@@ -376,11 +349,12 @@ func _process(delta):
   if t >= 1.0: arrive()
 
 func clear_ui():
- preview_actor = null
  court = null
  director = null
  court_anim = null
  bars.clear()
+ stage_want = ""
+ rest_stages()
  for child in hud.get_children():
   hud.remove_child(child)
   child.queue_free()
@@ -2927,186 +2901,130 @@ func prop(root, k, pos, scale_v):
  for part in m.get_children(): part.material_override = g.meshmat
  return m
 
-func stage_view(parent, w, h, key, banner = Color("ecc889")):
- director = preload("res://src/courts.gd").new(key)
+## Stages already raised, newest last. A court costs a moment to build, so the last few wait off screen
+## and any dialog that redraws gets the same living scene back instead of a new one.
+var stages = {}
+var stage_want = ""
+var stage_host
+var stage_curtain
+const Courts = preload("res://src/courts.gd")
+
+func stage_view(parent, w, h, key, _banner = Color("ecc889")):
+ stage_want = key
+ stage_host = ui.put(parent, Control.new(), 0, 0, w, h)
+ stage_host.clip_contents = true
+ stage_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var vignette = GradientTexture2D.new()
+ vignette.fill = GradientTexture2D.FILL_RADIAL
+ vignette.fill_from = Vector2(0.5, 0.45)
+ vignette.fill_to = Vector2(1.08, 1.0)
+ vignette.gradient = Gradient.new()
+ vignette.gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.34)])
+ var shade = ui.put(stage_host, TextureRect.new(), 0, 0, w, h)
+ shade.texture = vignette
+ if stages.has(key):
+  stage_curtain = null
+  take_stage(key)
+  return
+ var tone = Color(Courts.LIGHTS[key][0]).darkened(0.35)
+ stage_curtain = ui.block(stage_host, 0, 0, w, h, tone)
+ var emblem = "res://art/civilizations/%s.svg" % key
+ if ResourceLoader.exists(emblem):
+  var mark = ui.put(stage_curtain, TextureRect.new(), w * 0.5 - 60, h * 0.42 - 60, 120, 120)
+  mark.texture = load(emblem)
+  mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+  mark.modulate = Color(Courts.LIGHTS[key][1], 0.35)
+ raise_stage(key, w, h, is_inside_tree())
+
+## Put a finished stage on screen and let its ruler greet the visitor.
+func take_stage(key):
+ var s = stages[key]
+ stages.erase(key)
+ stages[key] = s
+ if s.pic.get_parent(): s.pic.get_parent().remove_child(s.pic)
+ stage_host.add_child(s.pic)
+ stage_host.move_child(s.pic, 0)
+ s.pic.position = Vector2.ZERO
+ s.pic.size = stage_host.size
+ s.vp.size = Vector2i(stage_host.size)
+ s.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+ director = s.director
+ court = s.court
+ court_anim = s.anim
+ stage_cam = s.cam
+ var again = s.shown > 0 and Time.get_ticks_msec() - s.shown < 1500
+ stage_time = 9.0 if calm or again else 0.0
+ s.shown = Time.get_ticks_msec()
+ var narrow = stage_host.size.x < 700
+ director.shot(stage_cam, narrow, 1.0 if narrow or calm else 0.0, 0.0, Vector3.ZERO)
+ if court_anim and not again:
+  court_anim.play("Greet")
+  court_anim.queue("Talk")
+  talk_left = court_anim.get_animation("Greet").length / court_anim.speed_scale + 2.4
+  court_mood = ""
+
+## Stages leave the dialog before it is freed so they can be shown again.
+func rest_stages():
+ for key in stages:
+  var s = stages[key]
+  s.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+  if s.pic.get_parent(): s.pic.get_parent().remove_child(s.pic)
+ while stages.size() > 3:
+  var old = stages.keys()[0]
+  stages[old].pic.free()
+  stages.erase(old)
+
+func drop_stages():
+ for key in stages: if is_instance_valid(stages[key].pic): stages[key].pic.free()
+ stages.clear()
+
+## Build a court. Paced building loads in the background and spreads the work over several frames.
+var raising = {}
+func raise_stage(key, w, h, paced):
+ if raising.has(key): return
+ raising[key] = true
+ var path = "res://art/court/%s.glb" % key
+ if paced:
+  Courts.warm(key)
+  while Courts.warming(key): await get_tree().process_frame
+  await get_tree().process_frame
+ var made = Courts.new(key)
+ made.stock(g.scape.meshes)
+ if paced: await get_tree().process_frame
  var vp = SubViewport.new()
  vp.size = Vector2i(w, h)
  vp.own_world_3d = true
- vp.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_4X
- var pic = ui.put(parent, SubViewportContainer.new(), 0, 0, w, h)
+ vp.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") or landscape_quality == 0 else Viewport.MSAA_4X
+ var pic = SubViewportContainer.new()
+ pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
  pic.add_child(vp)
  var room = Node3D.new()
  vp.add_child(room)
- var palette = {"Cleopatra": "d89462", "Alexander": "5882aa", "Mansa": "599a95", "Tomyris": "b67686", "Warden": "606678", "Envoy": "6e91ad", "Pachacuti": "8a9a6a", "WuZetian": "a85a5a", "Kamehameha": "4f93b0", "Harald": "6f7f92", "Cyrus": "8a6aa8", "Himiko": "b08a7a", "Moctezuma": "4f9a7a", "Amanirenas": "b0784a", "Pakal": "3a7a68"}
- var tone = Color(palette[key])
  var sky = ProceduralSkyMaterial.new()
- sky.sky_top_color = tone.darkened(0.55)
- sky.sky_horizon_color = tone.lightened(0.35)
- sky.ground_horizon_color = tone.lightened(0.2)
- sky.ground_bottom_color = tone.darkened(0.6)
- sky.sun_angle_max = 18.0
  var env = Environment.new()
  env.background_mode = Environment.BG_SKY
  env.sky = Sky.new()
  env.sky.sky_material = sky
- env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
- env.ambient_light_energy = 0.55
+ env.sky.radiance_size = Sky.RADIANCE_SIZE_32
  env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
- env.tonemap_exposure = 1.05
- env.glow_enabled = true
- env.glow_intensity = 0.6
- env.glow_bloom = 0.08
+ env.tonemap_exposure = 0.94
  env.fog_enabled = true
- env.fog_light_color = tone.lightened(0.3)
- env.fog_density = 0.022
- env.fog_sky_affect = 0.0
  var camera = Camera3D.new()
  room.add_child(camera)
  camera.environment = env
- camera.position = Vector3(0.22, 1.3, 3.25)
- camera.look_at(Vector3(0, 1.16, 0))
- camera.fov = 37.0
- stage_cam = camera
- stage_time = 9.0 if calm else 0.0
  var sun = DirectionalLight3D.new()
  room.add_child(sun)
- sun.position = Vector3(-3, 5, 4.4)
- sun.look_at(Vector3.ZERO)
- sun.light_color = Color("ffe2b8")
- sun.light_energy = 1.05
+ sun.look_at_from_position(Vector3(-3, 5, 4.4), Vector3.ZERO)
  sun.shadow_enabled = true
+ sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
  sun.directional_shadow_max_distance = 14
  var rim = DirectionalLight3D.new()
  room.add_child(rim)
- rim.position = Vector3(2.5, 3, -4)
- rim.look_at(Vector3(0, 1, 0))
- rim.light_color = tone.lightened(0.5)
- rim.light_energy = 0.9
- var gold = StandardMaterial3D.new()
- gold.albedo_color = Color("d9a948")
- gold.metallic = 0.8
- gold.roughness = 0.35
- var stone = StandardMaterial3D.new()
- stone.albedo_color = tone.darkened(0.35).lerp(Color("8a8278"), 0.6)
- stone.roughness = 0.9
- var floor3 = MeshInstance3D.new()
- floor3.mesh = PlaneMesh.new()
- floor3.mesh.size = Vector2(80, 40)
- floor3.position = Vector3(0, 0, -8)
- var ground = StandardMaterial3D.new()
- ground.albedo_color = Color("937554") if key in ["Cleopatra", "Mansa", "Alexander", "WuZetian", "Pachacuti"] else Color("557356")
- ground.roughness = 1.0
- floor3.material_override = ground
- room.add_child(floor3)
- var dais = MeshInstance3D.new()
- dais.mesh = CylinderMesh.new()
- dais.mesh.top_radius = 1.05
- dais.mesh.bottom_radius = 1.15
- dais.mesh.height = 0.14
- dais.mesh.radial_segments = 10
- dais.position = Vector3(0, 0.07, 0)
- dais.material_override = stone
- room.add_child(dais)
- var rug = MeshInstance3D.new()
- rug.mesh = CylinderMesh.new()
- rug.mesh.top_radius = 0.82
- rug.mesh.bottom_radius = 0.82
- rug.mesh.height = 0.012
- rug.mesh.radial_segments = 10
- rug.position = Vector3(0, 0.146, 0)
- var rugmat = StandardMaterial3D.new()
- rugmat.albedo_color = banner.darkened(0.25)
- rug.material_override = rugmat
- room.add_child(rug)
- if director.p:
-  director.scenery(room)
-  if key in ["Kamehameha", "Pakal"]:
-   for node in [dais, rug, floor3]: node.hide()
- else:
-  for j in [-1, 1]:
-   var pillar = MeshInstance3D.new()
-   pillar.mesh = CylinderMesh.new()
-   pillar.mesh.top_radius = 0.13
-   pillar.mesh.bottom_radius = 0.16
-   pillar.mesh.height = 2.9
-   pillar.mesh.radial_segments = 8
-   pillar.position = Vector3(j * 1.32, 1.45, -0.75)
-   pillar.material_override = stone
-   room.add_child(pillar)
-   var cap = MeshInstance3D.new()
-   cap.mesh = BoxMesh.new()
-   cap.mesh.size = Vector3(0.46, 0.12, 0.46)
-   cap.position = Vector3(j * 1.32, 2.94, -0.75)
-   cap.material_override = gold
-   room.add_child(cap)
-   var cloth = MeshInstance3D.new()
-   cloth.mesh = BoxMesh.new()
-   cloth.mesh.size = Vector3(0.5, 1.6, 0.03)
-   cloth.position = Vector3(j * 1.32, 2.0, -0.58)
-   var cm = StandardMaterial3D.new()
-   cm.albedo_color = banner
-   cm.roughness = 0.8
-   cloth.material_override = cm
-   room.add_child(cloth)
-   var trim = MeshInstance3D.new()
-   trim.mesh = BoxMesh.new()
-   trim.mesh.size = Vector3(0.52, 0.06, 0.04)
-   trim.position = Vector3(j * 1.32, 1.21, -0.57)
-   trim.material_override = gold
-   room.add_child(trim)
-   var bowl = MeshInstance3D.new()
-   bowl.mesh = CylinderMesh.new()
-   bowl.mesh.top_radius = 0.16
-   bowl.mesh.bottom_radius = 0.07
-   bowl.mesh.height = 0.5
-   bowl.position = Vector3(j * 1.08, 0.38, -0.05)
-   bowl.material_override = gold
-   room.add_child(bowl)
-   var flame = CPUParticles3D.new()
-   flame.position = Vector3(j * 1.08, 0.66, -0.05)
-   flame.amount = 40
-   flame.lifetime = 0.55
-   flame.direction = Vector3.UP
-   flame.spread = 12.0
-   flame.initial_velocity_min = 0.5
-   flame.initial_velocity_max = 0.9
-   flame.gravity = Vector3(0, 0.4, 0)
-   flame.scale_amount_min = 0.035
-   flame.scale_amount_max = 0.07
-   var fm = SphereMesh.new()
-   fm.radius = 0.5
-   fm.height = 1.0
-   fm.radial_segments = 6
-   fm.rings = 3
-   flame.mesh = fm
-   var fmat = StandardMaterial3D.new()
-   fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-   fmat.albedo_color = Color(1.0, 0.62, 0.2)
-   fmat.emission_enabled = true
-   fmat.emission = Color(1.0, 0.5, 0.15)
-   fmat.emission_energy_multiplier = 2.5
-   fmat.vertex_color_use_as_albedo = true
-   flame.material_override = fmat
-   var ramp = Gradient.new()
-   ramp.colors = PackedColorArray([Color(1, 0.85, 0.4), Color(1, 0.35, 0.1, 0)])
-   flame.color_ramp = ramp
-   room.add_child(flame)
-   var glow = OmniLight3D.new()
-   glow.position = Vector3(j * 1.08, 0.9, 0.0)
-   glow.light_color = Color(1.0, 0.62, 0.3)
-   glow.light_energy = 1.2
-   glow.omni_range = 2.6
-   glow.name = "Fire%d" % (j + 1)
-   room.add_child(glow)
-  var feature = {"Cleopatra": "Pyramid", "Alexander": "Arena", "Mansa": "Temple", "Tomyris": "City0", "Warden": "City0", "Envoy": "City2", "Pachacuti": "Wall", "WuZetian": "Library", "Kamehameha": "Temple", "Harald": "City2", "Cyrus": "Arena", "Himiko": "Temple", "Moctezuma": "Pyramid", "Amanirenas": "Pyramid"}[key]
-  for j in [-1, 1]:
-   for n in 5:
-    var a = float(n) * 1.8
-    prop(room, "Peak", Vector3((a + 0.55) * j, 0, -13), 3.6 + n % 3)
-    prop(room, "Acacia" if key in ["Cleopatra", "Mansa", "Kamehameha", "Amanirenas", "Moctezuma"] else "Pine", Vector3(j * (2.0 + a), 0, -4.2 + n * 0.5), 1.6 + n * 0.23)
-   prop(room, feature, Vector3(j * 3.4, 0, -5.8), 3.8)
-   prop(room, "Rocks", Vector3(j * 1.75, 0, 0.2), 0.6)
-   prop(room, "Grain", Vector3(j * 1.55, 0, 0.45), 0.42)
+ rim.look_at_from_position(Vector3(2.5, 3, -4), Vector3(0, 1, 0))
+ var lamp = SpotLight3D.new()
+ room.add_child(lamp)
+ lamp.look_at_from_position(Vector3(1.6, 3.2, 2.6), Vector3(0, 1.5, 0))
+ lamp.shadow_enabled = landscape_quality > 0
  var motes = CPUParticles3D.new()
  motes.position = Vector3(0, 1.4, 0.2)
  motes.amount = 60
@@ -3130,81 +3048,38 @@ func stage_view(parent, w, h, key, banner = Color("ecc889")):
  mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
  motes.material_override = mm
  room.add_child(motes)
- var path = "res://art/court/%s.glb" % key
- if ResourceLoader.exists(path):
-  court = load(path).instantiate()
-  room.add_child(court)
-  court.position = Vector3(0, 0.14, 0)
-  var skin = StandardMaterial3D.new()
-  skin.vertex_color_use_as_albedo = true
-  skin.roughness = 0.62
-  skin.rim_enabled = true
-  skin.rim = 0.35
-  skin.rim_tint = 0.6
-  for m in court.find_children("*", "MeshInstance3D", true, false): m.material_override = skin
-  var players = court.find_children("*", "AnimationPlayer", true, false)
-  if players.size():
-   court_anim = players[0]
-   if director.p:
-    director.dress(court)
-    director.animate(court_anim)
-   for a in ["Idle", "Talk"]:
-    if court_anim.has_animation(a): court_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-   court_anim.play("Greet")
-   court_anim.queue("Talk")
-   talk_left = court_anim.get_animation("Greet").length / court_anim.speed_scale + 2.4
-   court_mood = ""
-  var key_light = SpotLight3D.new()
-  room.add_child(key_light)
-  key_light.look_at_from_position(Vector3(1.6, 3.2, 2.6), Vector3(0, 1.5, 0))
-  key_light.light_color = Color("fff0dc")
-  key_light.light_energy = 1.15
-  key_light.spot_range = 8.0
-  key_light.spot_angle = 26.0
-  key_light.shadow_enabled = true
-  sun.light_energy = 0.75
-  env.tonemap_exposure = 0.92
-  env.fog_light_color = tone.darkened(0.15)
-  env.fog_density = 0.03
-  sky.sky_horizon_color = tone.lightened(0.1)
-  for n in room.get_children():
-   if n is MeshInstance3D and abs(n.position.x) > 1.0 and abs(n.position.x) < 1.6 and n.position.z < 0.0:
-    n.position.x *= 1.45
-    n.position.z -= 0.8
-  var shafts = MeshInstance3D.new()
-  var beam = CylinderMesh.new()
-  beam.top_radius = 0.25
-  beam.bottom_radius = 1.3
-  beam.height = 6.0
-  shafts.mesh = beam
-  var bm = StandardMaterial3D.new()
-  bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-  bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-  bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-  bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-  bm.albedo_color = Color(0.06, 0.05, 0.035)
-  shafts.material_override = bm
-  shafts.position = Vector3(-0.9, 2.6, -1.4)
-  shafts.rotation = Vector3(0, 0, -0.32)
-  room.add_child(shafts)
-  if director.p:
-   shafts.visible = false
-   env.glow_enabled = false
-   env.fog_density = 0.047
-   env.tonemap_exposure = 0.81
-   key_light.light_energy = 0.87
-   rim.light_energy = 0.67
-   director.light_stage(room, env, sky, sun, rim, key_light, motes)
-   director.shot(camera, w == 584, 1.0 if w == 584 else 0.0, 0.0, Vector3.ZERO)
- else: preview_actor = prop(room, key, Vector3(0, 0.14, 0), 1.0)
- var vignette = GradientTexture2D.new()
- vignette.fill = GradientTexture2D.FILL_RADIAL
- vignette.fill_from = Vector2(0.5, 0.45)
- vignette.fill_to = Vector2(1.08, 1.0)
- vignette.gradient = Gradient.new()
- vignette.gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.55)])
- var shade = ui.put(parent, TextureRect.new(), 0, 0, w, h)
- shade.texture = vignette
+ made.light_stage(room, env, sky, sun, rim, lamp, motes)
+ if paced: await get_tree().process_frame
+ made.scenery(room)
+ if paced: await get_tree().process_frame
+ var actor = load(path).instantiate()
+ room.add_child(actor)
+ actor.position = Vector3(0, 0.14, 0)
+ made.clothe(actor)
+ var anim = null
+ var players = actor.find_children("*", "AnimationPlayer", true, false)
+ if players.size():
+  anim = players[0]
+  made.animate(anim)
+  for a in ["Idle", "Talk"]:
+   if anim.has_animation(a): anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+ raising.erase(key)
+ stages[key] = {"pic": pic, "vp": vp, "director": made, "court": actor, "anim": anim, "cam": camera, "shown": 0}
+ if stage_want != key or not is_instance_valid(stage_host):
+  if stages.size() > 3: rest_stages()
+  return
+ take_stage(key)
+ if not is_instance_valid(stage_curtain): return
+ if not paced:
+  stage_curtain.hide()
+  return
+ # The first frames compile shaders behind the curtain, then it lifts.
+ for i in 3: await get_tree().process_frame
+ if not is_instance_valid(stage_curtain): return
+ stage_time = 9.0 if calm else 0.0
+ var lift = create_tween()
+ lift.tween_property(stage_curtain, "modulate:a", 0.0, 0.0 if calm else 0.45)
+ lift.tween_callback(stage_curtain.hide)
 
 ## Your own leader in their scene, with the civilization's bonus, unique unit and structure.
 func self_view():
@@ -3274,7 +3149,7 @@ func audience():
  var civ_text = (row[0] + "   ·   " + row[2]) if major else "Free people"
  ui.txt(d, civ_text, 68, h - 286, 900, 28, 18, ui.GOLD, false, 0)
  ui.glyph(d, "Close", w - 74, 58, 50, 50, close, "Leave", 2)
- var intro = {"Cleopatra": "The river remembers every bargain. What do you offer?", "Alexander": "Speak plainly. There is still daylight for a march.", "Mansa": "Let our roads carry more than rumors.", "Tomyris": "My riders have seen your banners. Do you come in peace?", "Warden": "Even a stranger may share the fire, for the right price.", "Envoy": "Our gates are open. Will your merchants follow?", "Pachacuti": "The mountains feed those who build upon them. Why have you climbed so far?", "Wu Zetian": "The court has read your letters. Say what the scrolls left out.", "Kamehameha": "Every island hears the canoes before it sees them. Sit, and speak.", "Harald Hardrada": "The sea brought me here. Give me a reason to sail home.", "Cyrus": "Many peoples live under my roads, and all keep their gods. What would you add?", "Himiko": "The spirits told me a stranger would come. Speak, and let us see if they were kind.", "Moctezuma": "The lake city sees far. Your envoys climbed many steps to reach me.", "Amanirenas": "Rome once came south and went home. Choose your words with that in mind.", "Pakal": "The stars turned before your people were born, and they will turn after. Speak."}
+ var intro = {"Cleopatra": "The river remembers every bargain. What do you offer?", "Alexander": "Speak plainly. There is still daylight for a march.", "Mansa": "Let our roads carry more than rumors.", "Tomyris": "My riders have seen your banners. Do you come in peace?", "Warden": "Even a stranger may share the fire, for the right price.", "Envoy": "Our gates are open. Will your merchants follow?", "Pachacuti": "The mountains feed those who build upon them. Why have you climbed so far?", "Wu Zetian": "The court has read your letters. Say what the scrolls left out.", "Kamehameha": "Every island hears the canoes before it sees them. Sit, and speak.", "Harald Hardrada": "The sea brought me here. Give me a reason to sail home.", "Cyrus": "Many peoples live under my roads, and all keep their gods. What would you add?", "Himiko": "The spirits told me a stranger would come. Speak, and let us see if they were kind.", "Moctezuma": "The lake city sees far. Your envoys climbed many steps to reach me.", "Amanirenas": "Rome once came south and went home. Choose your words with that in mind.", "Augustus": "I found a city of brick. Tell me what you mean to build.", "Ashoka": "I have seen what conquest costs. Let us speak of something better.", "Genghis Khan": "My horses can drink from your rivers by summer. Persuade me they need not.", "Elizabeth I": "You find us between tides. Be brief, and be worth the hearing.", "Shaka": "You walked past ten thousand shields to stand here. Good. You have courage.", "Napoleon": "You have a quarter of an hour. Nations have changed hands in less.", "Pakal": "The stars turned before your people were born, and they will turn after. Speak."}
  ui.txt(d, "“" + (response if response else intro.get(row[1] if major else key, intro.get(key, ""))) + "”", 68, h - 250, w - 136, 40, 24, ui.TEXT, false, 0)
  var them = sim.players[id] if id < 4 else {}
  var grudge = int(them.get("grudges", {}).get(sim.p.id, 0.0))
@@ -3721,6 +3596,7 @@ func _notification(what):
   shutdown()
 
 func shutdown():
+ drop_stages()
  if exiting: return
  exiting = true
  set_process(false)

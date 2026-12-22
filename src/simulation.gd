@@ -15,6 +15,7 @@ const Civics = preload("res://src/civics.gd")
 const Works = preload("res://src/works.gd")
 const Wildlife = preload("res://src/wildlife.gd")
 const Society = preload("res://src/society.gd")
+const Warfare = preload("res://src/warfare.gd")
 var society = Society.new()
 ## Infrastructure by name: [discovery, what it does].
 var RURAL = Works.INFRA.keys().reduce(func(d, k): d[k] = [Works.INFRA[k].tech, Works.INFRA[k].note]; return d, {})
@@ -1405,7 +1406,8 @@ func use_person(k, belief = ""):
    for c in cities: see(p, c.at, PEOPLE[k][4])
   "Astronaut": p.stock.Components = p.stock.get("Components", 0) + PEOPLE[k][4]
   "General":
-   for u in troops(p.id): u.rank += 1
+   for u in troops(p.id):
+    if Warfare.fights(self, u): u.xp = maxi(u.xp, Warfare.next_level(u))
   "Admiral": p.quests.append("Fleet")
   "Engineer":
    if not towns(p.id): return
@@ -1595,11 +1597,20 @@ func step(u, id):
  u.travel_debt = maxi(0, price - u.mp)
  u.mp = maxi(0, u.mp - price)
  if price == 0: u.rode = turn
+ if u.mp > 0 and Warfare.held(self, u, u.at, id): u.mp = 0
  u.at = id
  u.erase("fortified")
  if world.waterway(id): act("voyage")
  see_unit(p, u)
  return ""
+
+## Nothing survives at zero health, whatever brought it there.
+func bury():
+ for u in units.duplicate():
+  if u.hp > 0: continue
+  units.erase(u)
+  var why = "without supply" if not supplied(u) else "to the elements"
+  log_event(u.owner, "%s perished %s" % [u.get("person", u.kind), why])
 
 var last_combat = []
 
@@ -1650,6 +1661,10 @@ func combat_mods(u, target, is_city):
  att *= gift[0]
  dfn *= gift[1]
  if gift[2]: notes.append(gift[2])
+ var fit = Warfare.matchup(self, u, target, is_city)
+ att *= fit[0]
+ dfn *= fit[1]
+ notes.append_array(fit[2])
  var mor = u.get("morale", 70.0)
  att *= 0.8 + mor / 250.0
  if not is_city: dfn *= 0.8 + target.get("morale", 70.0) / 250.0
@@ -1688,7 +1703,7 @@ func attack(u, target, is_city):
  if not (target.owner in p.war): return "Declare war in diplomacy first"
  var mode = UNITS[u.kind][7]
  var dist = world.near(u.at, target.at)
- if UNITS[u.kind][2] == 0 or dist > UNITS[u.kind][3] + 0.44: return "Target outside attack range"
+ if UNITS[u.kind][2] == 0 or dist > Warfare.reach(self, u) + 0.44: return "Target outside attack range"
  if u.mp <= 0: return "Rest until next turn"
  u.mp = 0
  var mods = combat_mods(u, target, is_city)
@@ -1696,6 +1711,7 @@ func attack(u, target, is_city):
  last_combat = mods[2]
  if not is_city and target.kind in CIVIL and target.kind != "Hunter-gatherer": damage *= 2
  if is_city and mode == "Siege": damage *= 3
+ if not is_city: damage = maxi(1, int(damage * Warfare.pierce(u, target)))
  if mode in ["Air", "Missile"]:
   for d in troops(target.owner):
    if d.defend and world.near(target.at, d.at) < 6:
@@ -1709,15 +1725,16 @@ func attack(u, target, is_city):
   if is_city: target.pop = max(1, int(target.pop / 2.0))
   fallout(target.at)
  target.hp -= damage
- if dist < 1.5: u.hp -= 10 if is_city else int(power(target) * 0.47 * mods[1] / mods[0])
- u.xp += 1
+ if dist < 1.5 and mode not in ["Air", "Missile"]: u.hp -= 10 if is_city else int(power(target) * 0.47 * mods[1] / mods[0] * Warfare.pierce(target, u))
+ u.xp += 2
+ if not is_city and target.kind not in CIVIL: target.xp += 1
  if not is_city: target["morale"] = max(5.0, target.get("morale", 70.0) - 10.0)
  log_event(target.owner, "%s struck for %d" % ([u.kind, damage]))
  log_event(p.id, "%s dealt %d damage" % [u.kind, damage])
  if target.hp <= 0:
   p.victories += 1
   Civics.victory(self, u, target, is_city)
-  u.xp += 2
+  u.xp += 3
   u.morale = min(100.0, u.get("morale", 70.0) + 12.0)
   for v in troops(target.owner):
    if world.near(v.at, target.at) < 3.2: v.morale = max(5.0, v.get("morale", 70.0) - 8.0)
@@ -2175,9 +2192,7 @@ func ai():
   if u.kind == "Builder":
    var plan_k = ai_improvement(u)
    if plan_k and improve(u, plan_k) == "": continue
-  if u.xp >= 3:
-   u.xp -= 3
-   u.rank += 1
+  if Warfare.ready(self, u): Warfare.promote(self, u, Warfare.offers(u)[0])
   var targets = []
   if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return v.owner in p.war)
   targets.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
@@ -2241,16 +2256,17 @@ func finish_player():
    if p.stock.Gold >= upkeep: p.stock.Gold -= upkeep
    else: u.supply = -1
   if supplied(u):
-   u.hp = min(100, u.hp + 8)
+   u.hp = min(100, u.hp + 8 + 7 * int(Warfare.trait_of(u, "Field medics")))
    u.morale = min(80.0, u.get("morale", 70.0) + 3.0)
   else:
-   u.hp = max(5, u.hp - Life.loss(self, u))
+   u.hp -= roundi(Life.loss(self, u) * (0.5 if Warfare.trait_of(u, "Foragers") else 1.0))
    u.morale = max(10.0, u.get("morale", 70.0) - 4.0)
   var budget = moves(p.id, u.kind) - u.get("travel_debt", 0)
   u.mp = maxi(0, budget)
   u.travel_debt = maxi(0, -budget)
   u.road = false
  skies.apply_units(self, p)
+ bury()
  great_people()
  for who in p.get("grudges", {}).keys():
   p.grudges[who] = max(0.0, p.grudges[who] - 0.5)
