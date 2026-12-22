@@ -55,6 +55,7 @@ var sky_dome=MeshInstance3D.new()
 var camera_lift=0.
 var storm=0.
 var flash=0.
+var full_sight=false
 var weather_active=false
 var local_weather=""
 var center_id=0
@@ -67,7 +68,9 @@ var motion=true
 func set_quality(level):
 	quality=clampi(level,0,3)
 	sun.shadow_enabled=quality>=2
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality==3 else DirectionalLight3D.SHADOW_ORTHOGONAL
+	# High: two cascades; Ultra: four, for crisp ridge shadows near the camera and long ones across valleys.
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality==3 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality==2 else DirectionalLight3D.SHADOW_ORTHOGONAL)
+	sun.shadow_blur=1.6 if quality>=2 else 1.
 	terrain_mat.set_shader_parameter("detail_level",float(quality))
 	world_env.environment.glow_enabled=quality>=2
 	if w and is_same(built_tiles,w.tiles):
@@ -396,7 +399,7 @@ func fan_layout(sub,rows):
 
 const HABITATS={"Coral reef":1.,"Kelp forest":2.,"Seagrass":3.,"Abyss":4.,"Lake":5.,"Mangroves":6.,"Estuary":7.,"Bog":8.,"Swamp":8.,"Marsh":8.}
 ## Drawn heights are compressed above the lowlands (see Planet.sample); lake surfaces follow.
-func vis_h(x):return x if x<=.025 else .025+(x-.025)*.66
+func vis_h(x):return Planet.lift(x)
 func build_world():
 	patches.clear()
 	built_tiles=w.tiles
@@ -452,7 +455,9 @@ func build_world():
 			var t=w.tiles[id]
 			var corners=t.corners
 			var vent=t.kind=="Volcano" and horizon
-			var layout=layouts[2 if vent else (1 if t.kind=="Mountains" else (3 if (t.river>=0 or t.kind=="Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet",false)) else 0))]
+			# Coasts get the finer mesh so beaches and cliffs can be sculpted.
+			var shoreline=t.form=="Coast" or t.get("cliff",false) or (t.water and t.kind!="Lake" and t.adj.any(func(a):return not w.tiles[a].water))
+			var layout=layouts[2 if vent else (1 if t.kind=="Mountains" or shoreline else (3 if (t.river>=0 or t.kind=="Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet",false)) else 0))]
 			var rows=layout[0]
 			var tris=layout[2]
 			var axes=pose(t.p)
@@ -464,6 +469,7 @@ func build_world():
 				var c=corners[k-1]
 				var other=neighbor(t,(b+c).normalized())
 				var other_hab=HABITATS.get(w.tiles[other].bio,0.) if other>=0 else 0.
+				var cliff_side=1. if w.tiles[other].get("cliff",false) else 0.
 				var index={}
 				var base=tv.size()
 				var wet_base=wv.size()
@@ -512,7 +518,7 @@ func build_world():
 					for q in pts:
 						wv.append(q[0]*(R+level))
 						wn.append(q[0])
-						wc.append(Color(1.-q[3],other_hab/8.,0.))
+						wc.append(Color(1.-q[3],other_hab/8.,cliff_side))
 						wu.append(Vector2(id,habitat))
 						wu2.append(Vector2(max(0.,level-q[1]),2. if ice>0. else q[2][3]))
 					for tri in tris:
@@ -637,7 +643,7 @@ func build_rivers():
 			var mid=surface_point(v,hint)
 			hint=mid[0]
 			var bed=w.river_height(t,q,f)
-			if bed>.025:bed=.025+(bed-.025)*.66
+			bed=Planet.lift(bed)
 			var h=maxf(bed+.011,floor_h+.006)
 			if not (gorge or cascade):h=maxf(h,mid[1]+.009)
 			elif gorge:h=mid[1]+.008
@@ -689,7 +695,7 @@ func tributary(st,id,t,q,direction,level):
 		var bend=Planet.Geology.meander(id,f,t)+direction*Planet.Geology.fan(f)
 		var v=(t.p.lerp(q.p,f)+side*w.spacing*bend).normalized()
 		var rb=w.river_height(t,q,f)
-		if rb>.025:rb=.025+(rb-.025)*.66
+		rb=Planet.lift(rb)
 		var h=lerpf(rb+.012,level+.009,smoothstep(.29,.65,f))
 		var r=w.spacing*(.043+.23*t.width)*(1.-.48*k/20.)
 		var pair=[(v-side*r).normalized()*(R+h),(v+side*r).normalized()*(R+h)]
@@ -798,8 +804,8 @@ func site_data(id,s=null):
 	var fac=s[4]
 	var dry=smoothstep(.26,.96,fac.x)
 	var ice=smoothstep(.7,.96,fac.y)
-	var alt=.025+(h-.025)/.66 if h>.025 else h
-	var line=.47+s[3]*.83+dry*.88+fac.z*.17-.73*ice
+	var alt=Planet.unlift(h)
+	var line=.4+s[3]*.6+dry*.5+fac.z*.12-.73*ice
 	var out=[1 if (t.bio in TROPICAL or absf(t.p.y)<.2) else 0,-1. if ice>.5 else line-alt]
 	if not site_cache.has(id):site_cache[id]=out
 	return out
@@ -869,10 +875,8 @@ func paint():
 		owners.append(oc)
 	terrain_mat.set_shader_parameter("owners",owners)
 	terrain_mat.set_shader_parameter("grid",0. if title else grid)
-	terrain_mat.set_shader_parameter("reveal",1. if title else 0.)
-	cover_mat.set_shader_parameter("reveal",1. if title else 0.)
-	water_mat.set_shader_parameter("reveal",1. if title else 0.)
-	river_mat.set_shader_parameter("reveal",1. if title else 0.)
+	var all_seen=1. if title or full_sight else 0.
+	for m in [terrain_mat,cover_mat,water_mat,river_mat]:m.set_shader_parameter("reveal",all_seen)
 	cover_mat.set_shader_parameter("weather",w.opts.get("clouds",.5 if title else .22))
 
 func rebuild():

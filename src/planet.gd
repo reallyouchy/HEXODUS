@@ -350,6 +350,26 @@ func generate(s,settings={}):
 					if next<0:break
 					at=next
 				chains+=1
+	# Small enclosed seas fill in: a basin of a few ocean tiles cut off from the open ocean
+	# becomes low land, so continents are not pocked with inland seas.
+	if not terra_map:
+		var comp=PackedInt32Array()
+		comp.resize(n)
+		comp.fill(-1)
+		var limit=maxi(10,int(n*.004))
+		for i in n:
+			if e[i]>=0. or comp[i]>=0:continue
+			var members=[i]
+			comp[i]=i
+			var k=0
+			while k<members.size():
+				for a in tiles[members[k]].adj:
+					if e[a]<0. and comp[a]<0:
+						comp[a]=i
+						members.append(a)
+				k+=1
+			if members.size()<limit:
+				for m in members:e[m]=.012+.012*absf(sin(float(m)*1.7))
 	# Temperature: latitude, altitude lapse and coastal currents.
 	for i in n:
 		var t=tiles[i]
@@ -448,7 +468,7 @@ func generate(s,settings={}):
 	# Deep pits become lakes.
 	for i in order:
 		var t=tiles[i]
-		if not terra_map and filled[i]-e[i]>.03 and t.adj.all(func(a):return not tiles[a].water or tiles[a].kind=="Lake"):
+		if not terra_map and filled[i]-e[i]>.075 and t.adj.all(func(a):return not tiles[a].water or tiles[a].kind=="Lake"):
 			t.water=true
 			t.kind="Lake"
 			t.level=filled[i]
@@ -550,13 +570,13 @@ func generate(s,settings={}):
 		elif h<.24:t.bio="Tundra"
 		elif h<.42:t.bio="Taiga" if w>.3 else "Grassland"
 		elif w<.2:t.bio="Desert"
-		elif h>.72:t.bio="Jungle" if w>.66 else ("Monsoon forest" if w>.45 else "Savannah")
+		elif h>.72:t.bio="Jungle" if w>.56 else "Savannah"
 		elif w<.33:t.bio="Grassland"
 		else:t.bio="Forest" if w>.5 else "Grassland"
 		if terra_map and KOPPEN.has(t.get("kg",0)):
 			var kb=KOPPEN[t.kg][1]
 			if kb=="Forest/Grassland":kb="Forest" if t.green>=.66 else "Grassland"
-			elif kb=="Savannah" and t.green>=.86:kb="Monsoon forest"
+			elif kb=="Savannah" and t.green>=.86:kb="Jungle"
 			elif kb=="Taiga" and t.green<.35:kb="Tundra" if h<.3 else "Grassland"
 			t.bio=kb
 			if home_cells.has(i) and t.bio=="Tundra" and abs(t.p.y)<.5:t.bio="Grassland"
@@ -566,9 +586,9 @@ func generate(s,settings={}):
 		if t.kind=="Plains" and e[i]<.165 and h>.1:
 			var lake=t.adj.any(func(a):return tiles[a].kind=="Lake")
 			var damp=(lake or t.river>=0 or coast or w>.62)
-			if damp and h<.46 and w>.29 and r<.51:t.bio="Bog"
-			elif damp and h>.47 and w>.56 and r<.23:t.bio="Swamp"
-			elif (lake or t.river>=0 or coast) and w>.32 and r>.82:t.bio="Marsh"
+			if damp and h<.46 and w>.36 and r<.26:t.bio="Bog"
+			elif damp and h>.47 and w>.62 and r<.12:t.bio="Swamp"
+			elif (lake or t.river>=0 or coast) and w>.4 and r>.91:t.bio="Marsh"
 		t.soil=clamp(.25+(.3 if t.river>=0 else 0.)+(.2 if t.form in ["Floodplain","Delta","Valley"] else 0.)+(.15 if volcanic[i] or patch(i,1).any(func(a):return volcanic[a]) else 0.)+(.15 if t.bio in ["Grassland","Steppe","Forest"] else 0.)-(.25 if t.bio in ["Desert","Ice","Tundra"] else 0.),0.,1.)
 		var land_h=minf(.03+e[i]*.4+maxf(0.,e[i]-.18)*.6,.5)
 		if n>3000:land_h=.03+(land_h-.03)*.72
@@ -662,6 +682,7 @@ func generate(s,settings={}):
 	else:
 		place_naturals(terra_map)
 		shape_rivers()
+		assign_coasts()
 	for i in n:
 		var t=tiles[i]
 		if t.kind in ["Mountains","Volcano"]:t.res=""
@@ -917,7 +938,7 @@ func polar_bands():
 
 ## Real Earth relief from art/earth.png (see tools/earth.py): land share, elevation, geology.
 ## Koppen-Geiger zone: [wetness, biome]. "Forest/Grassland" picks by satellite forest cover.
-const KOPPEN={1:[.95,"Jungle"],2:[.8,"Monsoon forest"],3:[.55,"Savannah"],4:[.55,"Savannah"],5:[.27,"Grassland"],6:[.25,"Grassland"],7:[.05,"Desert"],8:[.08,"Desert"],
+const KOPPEN={1:[.95,"Jungle"],2:[.86,"Jungle"],3:[.55,"Savannah"],4:[.55,"Savannah"],5:[.27,"Grassland"],6:[.25,"Grassland"],7:[.05,"Desert"],8:[.08,"Desert"],
 9:[.7,"Forest/Grassland"],10:[.72,"Forest/Grassland"],11:[.75,"Forest"],12:[.4,"Grassland"],13:[.48,"Forest/Grassland"],14:[.48,"Forest/Grassland"],
 15:[.62,"Forest/Grassland"],16:[.6,"Forest/Grassland"],17:[.58,"Forest/Grassland"],18:[.58,"Forest/Grassland"],19:[.6,"Forest/Grassland"],
 20:[.55,"Taiga"],21:[.5,"Taiga"],22:[.36,"Grassland"],23:[.4,"Forest/Grassland"],24:[.45,"Taiga"],25:[.42,"Taiga"],26:[.55,"Forest/Grassland"],
@@ -1175,6 +1196,8 @@ func restore():
 	# Steppe was merged into grassland (v0.10.3); older saves convert on load.
 	for t in tiles:
 		if t.bio=="Steppe":t.bio="Grassland"
+		if t.bio=="Monsoon forest":t.bio="Jungle"
+	assign_coasts()
 	var total=0.
 	for t in tiles:total+=t.p.distance_to(tiles[t.adj[0]].p)
 	spacing=total/max(1,tiles.size())
@@ -1219,6 +1242,8 @@ func sample(v,c,visual=false):
 	var hillw=0.
 	var mountw=0.
 	var lakew=0.
+	var wetw=0.
+	var cliffw=0.
 	var karst=0.
 	var butte=0.
 	for k in cell.adj.size()+1:
@@ -1238,6 +1263,8 @@ func sample(v,c,visual=false):
 		elif t.kind=="Hills":hillw+=wgt
 		elif t.kind=="Mountains":mountw+=wgt
 		if t.kind=="Lake":lakew+=wgt
+		if t.bio in ["Swamp","Bog","Marsh"]:wetw+=wgt
+		if t.get("cliff",false):cliffw+=wgt
 		wsum+=wgt
 		if t.kind in ["Mountains","Volcano"] and d2<spacing*spacing*.36:
 			var d=sqrt(d2)/spacing
@@ -1279,18 +1306,20 @@ func sample(v,c,visual=false):
 		var dry=facies.x
 		var detail_weight=clampf(rug*5.,.09,1.)
 		var local=1.-smoothstep(.32,.51,v.distance_to(cell.p)/spacing)
-		h+=(absf(micro)*.097+.063*shelves-.025)*detail_weight*(1.-vent)
-		h+=local*(.021*micro+.012*shelves)*(1.-vent)
-		# Hills and ranges blend continuously across neighbors: warped ridged multifractal
-		# spurs and valleys instead of one lump per tile.
 		var hw=hillw/wsum
 		var mw=mountw/wsum
+		# Plains stay calm; hills and ranges carry the roughness.
+		var calm=lerpf(.45,1.,clampf((hw+mw)*2.2,0.,1.))
+		h+=(absf(micro)*.097+.063*shelves-.025)*detail_weight*(1.-vent)*calm
+		h+=local*(.021*micro+.012*shelves)*(1.-vent)*calm
+		# Hills and ranges blend continuously across neighbors: warped ridged multifractal
+		# spurs and valleys instead of one lump per tile.
 		if hw+mw>.02:
 			var warp=Vector3(detail.get_noise_3dv(v*1.7+Vector3(5.2,1.3,8.8)),detail.get_noise_3dv(v*1.7+Vector3(9.1,4.4,2.7)),detail.get_noise_3dv(v*1.7+Vector3(1.9,7.3,3.1)))*.09
 			var ra=1.-absf(ridges.get_noise_3dv((v+warp)*2.3))
 			var rb=1.-absf(ridges.get_noise_3dv((v+warp)*5.1+Vector3(2.,9.,4.)))
 			var spur=ra*ra*(.62+.38*rb*rb)
-			h+=hw*(.026+.088*spur+.022*micro-.018*absf(shelves))
+			h+=hw*(.04+.13*spur+.034*micro-.018*absf(shelves)+.022*absf(detail.get_noise_3dv(v*9.3)))
 			var shoulder=smoothstep(.07,.38,h)
 			h+=mw*shoulder*(.1*spur*rb+.04*micro+.022*absf(shelves))
 			if dry>.45:
@@ -1301,16 +1330,26 @@ func sample(v,c,visual=false):
 			# Tower karst: steep forested limestone pillars.
 			h+=karst_towers(v,cell,c)*(1. if cell.kind=="Mountains" else .6)
 		if cell.get("natural_id",-1)==5:h=lerpf(h,maxf(.022,cell.base),local*.94)
-		if cell.bio in ["Swamp","Bog","Marsh"]:
-			var pool=.052*micro+.028*shelves+(.004 if cell.bio=="Bog" else -.006)
-			h=lerpf(h,pool,local)
-			h+=.012*local*smoothstep(.04,.18,absf(micro))
+		if wetw>0.:
+			# Wetlands settle gently toward the blended lowland level, with hummocks and a few
+			# shallow pools, never one round dent per tile.
+			var ww=wetw/wsum
+			h=lerpf(h,hsum/wsum-.003+.009*micro+.004*shelves,ww*.7)
+		var ocean=(abyss+coast)/wsum
+		if ocean>0.:
+			if cell.get("cliff",false):
+				# Sea cliffs: the land edge stands up in a rough, rocky wall above the surf.
+				h+=smoothstep(-.012,.02,h)*(.034+.018*absf(micro)+.01*shelves)
+			elif cell.form=="Coast" or ocean>.05:
+				# Beaches: a broad, flat strand just above the water line.
+				h=lerpf(h,.005+.003*micro,(1.-smoothstep(.0,.06,h))*.75)
 	if visual and cell.kind=="Lake":
 		# Irregular lake shores: land rises above the water line where the lake thins out,
 		# with coves and points from noise, so no shore follows a straight tile edge.
 		var lw=lakew/wsum
 		var shore=smoothstep(.42,.7,1.-lw+.24*detail.get_noise_3dv(v*6.3)+.08*detail.get_noise_3dv(v*17.))
 		h=lerpf(minf(h,cell.level-.025-.03*lw),maxf(h,cell.level+.007),shore)
+	if visual and cell.water and cliffw>0. and not cell.kind=="Lake":h-=cliffw/wsum*.035
 	if visual and coast>0. and abyss>0.:
 		var depth=abyss/wsum
 		var shelf=coast/wsum
@@ -1381,8 +1420,8 @@ func sample(v,c,visual=false):
 			h=lerpf(cut,h,fade)
 		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
 		wet=max(wet,1.-smoothstep(width*.6,width,d))
-	# Gentler vertical exaggeration so the globe reads as a planet, not a pincushion.
-	if visual and h>.025:h=.025+(h-.025)*.66
+	# Drawn relief: lowlands and foothills lifted, the very highest peaks eased down slightly.
+	if visual:h=lift(h)
 	return [h,col/wsum,wet,heat/wsum,facies]
 
 ## A single mountain tile: several summits strung along a ridge axis that follows a
@@ -1446,6 +1485,25 @@ func karst_towers(v,cell,c):
 		var tower=(1.-smoothstep(.055+.03*hk,.115+.03*hk,dd))*(.09+.1*fmod(hk*3.7,1.))
 		out=maxf(out,tower)
 	return out*(1.-smoothstep(.42,.56,v.distance_to(cell.p)/spacing))
+
+## Drawn relief curve (shared with the globe and shaders): lifts lowlands and foothills,
+## eases the highest summits down slightly.
+static func lift(h):return h if h<=.025 else .025+1.158*(h-.025)/(1.+2.105*(h-.025))
+static func unlift(y):return y if y<=.025 else .025+(y-.025)/(1.158-2.105*(y-.025))
+
+## Coast types: sea cliffs on hills, mountains and some rocky plains (no landing there),
+## beaches elsewhere. Deterministic from the tile, so old saves get the same coasts.
+func assign_coasts():
+	for i in tiles.size():
+		var t=tiles[i]
+		if t.water:continue
+		var sea=t.adj.any(func(a):return tiles[a].water and tiles[a].kind!="Lake" and tiles[a].bio!="Sea ice")
+		if not sea:
+			t.erase("cliff")
+			continue
+		var rocky=t.kind in ["Hills","Mountains"] or (t.kind=="Plains" and absi(hash([i,world_seed,47]))%6==0 and t.bio not in ["Desert","Savannah","Mangroves"]+WETLANDS)
+		if rocky and t.river<0:t.cliff=true
+		else:t.erase("cliff")
 
 func local_island(v,d):
 	var edge=detail.get_noise_3dv(v*3.6)

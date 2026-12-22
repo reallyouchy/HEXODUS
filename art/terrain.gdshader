@@ -58,7 +58,7 @@ void fragment(){
 	if(dot(nm,dir)<0.)nm=-nm;
 	float alt=length(place)-10.;
 	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
-	if(alt>.025)alt=.025+(alt-.025)/.66;
+	if(alt>.025)alt=.025+(alt-.025)/(1.158-2.105*(alt-.025));
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(face,dir)<0.)face=-face;
 	nm=normalize(mix(nm,face,.16*smoothstep(.18,.54,alt)));
@@ -103,9 +103,12 @@ void fragment(){
 		float meadow=(1.-dry)*(1.-ice)*(1.-basalt)*grass;
 		float ochre=smoothstep(.32,.88,f1*.6+f2*.32+gd.r*.24);
 		col=mix(col,col*vec3(1.2,1.05,.84)+vec3(.05,.025,.012),meadow*ochre*(1.-.62*rain));
-		col=mix(col,vec3(.75,.43,.13),meadow*max(0.,-cos(season)*sign(place.y))*smoothstep(.35,.68,lat)*.4*ochre);
 		col*=.85+.20*f1+.10*f2+mix(grit,gd.b-.5,dry)*.34;
 		col=mix(col,vec3(.86,.68,.44)*(.72+.44*gd.b+.16*f2),dry*.69);
+		// Desert floor: wind ripples on open sand, darker gravel pavement and pale pans.
+		float ripples=sin(dot(place,vec3(97.,31.,57.))+f1*7.+f2*3.)*.5+.5;
+		col*=1.+dry*(1.-smoothstep(.1,.3,slope))*((ripples-.5)*.1*near_d+(smoothstep(.6,.8,f1)-.5)*.12);
+		col=mix(col,vec3(.55,.42,.3)*(.8+.4*gd.r),dry*smoothstep(.7,.85,vnoise(place*4.1+7.))*.35);
 		// Interleaved patches of upland heather, sunlit grass and wetter hollows.
 		float pasture=meadow*(1.-smoothstep(.10,.30,slope))*(1.-smoothstep(.24,.55,alt));
 		float stems=smoothstep(.31,.73,f2*.52+gd.r*.34+ink.r*.23);
@@ -120,9 +123,26 @@ void fragment(){
 		float range_lat=smoothstep(.06,.53,lat);
 		float spring=max(0.,cos(season)*sign(place.y))*range_lat;
 		float arid=max(0.,-winter)*range_lat*(1.-rain);
-		col=mix(col,col*vec3(.76,1.19,.90),spring*pasture);
-		col=mix(col,vec3(.82,.63,.30)*(.68+.52*gd.r),arid*meadow*.72);
-		col*=1.-.12*spring*rain;
+		// Seasonal palettes. Temperate grass runs fresh green in spring, deep green in summer
+		// (sun-cured gold where dry), russet and straw in autumn, tawny in winter. Tropical
+		// grass follows the rains instead: green-gold in the wet months, straw in the dry.
+		float hemi=sign(place.y);
+		float ph=season+(hemi<0.?PI:0.);
+		vec4 sw=vec4(max(0.,cos(ph)),max(0.,cos(ph-PI*.5)),max(0.,cos(ph-PI)),max(0.,cos(ph-PI*1.5)));
+		sw*=sw;
+		sw/=max(.001,sw.x+sw.y+sw.z+sw.w);
+		float tempr=smoothstep(.2,.48,lat);
+		vec3 spring_c=vec3(.42,.57,.24);
+		vec3 summer_c=mix(vec3(.34,.47,.2),vec3(.68,.6,.31),smoothstep(.15,.6,dry+(.4-rain)*.5));
+		vec3 autumn_c=mix(vec3(.62,.5,.27),vec3(.56,.36,.2),smoothstep(.45,.75,f1));
+		vec3 winter_c=vec3(.47,.42,.32);
+		vec3 temperate=spring_c*sw.x+summer_c*sw.y+autumn_c*sw.z+winter_c*sw.w;
+		float wet_m=sin(season)*hemi;
+		vec3 tropic=mix(vec3(.74,.62,.34),vec3(.47,.53,.23),smoothstep(-.6,.6,wet_m)*(.5+.5*rain)+rain*.35);
+		vec3 grass_pal=mix(tropic,temperate,tempr);
+		grass_pal*=mix(vec3(.93,1.03,.97),vec3(1.07,.98,.9),smoothstep(.3,.75,f1));
+		grass_pal*=.84+.3*gd.b+(f2-.5)*.18;
+		col=mix(col,grass_pal,meadow*(.62-.25*rain)*(1.-smoothstep(.3,.6,slope)));
 		// Broad, slow variation so plains never read as one flat swatch: drifts of sage,
 		// olive and straw, patches of bare earth on gentle ground and moss in hollows.
 		float macro=vnoise(place*.38+3.7)*.6+vnoise(place*1.1-1.3)*.4;
@@ -136,6 +156,13 @@ void fragment(){
 		float woods=mix(wood_own,wood_nb,.5*(1.-smoothstep(.0,.55,edge)));
 		float pools=smoothstep(.3,.75,vnoise(place*9.5)*.6+vnoise(place*27.)*.4);
 		col=mix(col,col*vec3(.6,.68,.55),woods*(.35+.45*pools)*(1.-smoothstep(.25,.6,slope)));
+		// Leaf litter under temperate woods in autumn.
+		col=mix(col,vec3(.52,.35,.19)*(.8+.4*gd.b),woods*sw.z*tempr*.4*(1.-rain*.5));
+		// Fine grain close to the camera: a third, tighter texture octave.
+		if(near_d>.05){
+			vec4 gd2=trig(ground,place*4.7,tw);
+			col*=mix(1.,.9+.2*gd2.g,near_d*.8);
+		}
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		if(!alien)col=mix(col,vec3(.86,.76,.57)*(.74+.48*gd.b),beach*(1.-ice)*.9);
 		if(tund>.01 && !alien){
@@ -154,11 +181,11 @@ void fragment(){
 			vec3 red=mix(vec3(.52,.2,.12),vec3(.68,.38,.16),smoothstep(.3,.7,m1));
 			red=mix(red,vec3(.74,.6,.3),smoothstep(.55,.8,m2));
 			float patches=smoothstep(.35,.65,m1*.6+m3*.4);
-			vec3 tc=mix(moss,red,max(fall_t,.25*(1.-summer))*(.35+.55*patches));
+			vec3 tc=mix(moss,red,clamp(max(fall_t,.45*(1.-summer)+.2),0.,1.)*(.5+.5*patches));
 			tc=mix(tc,vec3(.82,.79,.64),smoothstep(.66,.84,m2*.55+m3*.45)*.75);
 			tc=mix(tc,vec3(.6,.64,.24),clamp(COLOR.a*1.5,0.,1.)*.8);
 			tc*=.86+.28*gd.b;
-			col=mix(col,tc,tund*.85);
+			col=mix(col,tc,tund*.95);
 		}
 		// Monsoon forest floor: green under the rains, golden leaf litter in the dry months.
 		float mon=1.-texelFetch(wood_tex,ivec2(cells.x%64,cells.x/64),0).a;
@@ -186,10 +213,13 @@ void fragment(){
 		float crags=smoothstep(.13,.36,mask)+smoothstep(treeline,treeline+.38,alt+grit*.28+(f1-.5)*.14)*.84;
 		crags*=1.-rain*.8*(1.-smoothstep(.14,.37,mask));
 		col=mix(col,stone*(.91+.68*relief+.18*ink.g),clamp(crags+basalt*.59,0.,1.));
-		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.65+.28*dry));
+		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.42+.2*dry));
 		// Climate sets the snow line. Wind exposure breaks up drifts on steep faces.
 		float freeze=max(0.,winter)*smoothstep(.22,.74,lat);
-		float line=.47+warmth*.83+dry*.88+rain*.17-.73*ice-.24*freeze;
+		// Snow line: lower overall, and winter pulls it down further on mountains even at
+		// fairly low latitudes, so modest peaks and warm-biome ranges still wear caps.
+		float freeze_m=max(0.,winter)*smoothstep(.08,.6,lat);
+		float line=.4+warmth*.6+dry*.5+rain*.12-.73*ice-.34*freeze_m;
 		float pack=alt+relief*.41+(f2-.45)*.21-.34*mask;
 		float snow=max(smoothstep(line-.06,line+.045,pack),ice*.92);
 		snow*=1.-.97*smoothstep(.125+.096*ice,.34+.085*ice,mask);
@@ -198,6 +228,14 @@ void fragment(){
 		if(alien)snow*=ice;
 		vec3 frost=mix(vec3(.53,.66,.78),vec3(.88,.87,.86),.23+.52*f2+.2*gd.a);
 		col=mix(col,frost*(.85+.28*gd.a-.25*cracks),snow);
+		// Glaciers: blue ice tongues filling the hollows of cold ranges, with crevasse bands.
+		float cold=max(ice,tund)*smoothstep(.12,.3,alt);
+		if(cold>.01 && !alien){
+			float tongue=smoothstep(.5,.72,vnoise(place*5.2+vec3(alt*9.,0.,0.))*.7+(.5-relief)*.6)*smoothstep(.06,.2,mask)*(1.-smoothstep(.45,.75,mask));
+			float crev=smoothstep(.82,.96,abs(sin(alt*310.+f1*9.+f2*4.)));
+			vec3 glacier=mix(vec3(.62,.76,.86),vec3(.82,.9,.95),f2)*(1.-.35*crev);
+			col=mix(col,glacier,tongue*cold*.85);
+		}
 		float rim=smoothstep(.38,.87,basalt)*(1.-smoothstep(.035,.18,abs(ink.r-.41)));
 		if(volcanic>.5){
 			float r=length(vent_xy);
@@ -242,6 +280,16 @@ void fragment(){
 		// From orbit the planet reads as one image: calmer, slightly cooler color.
 		float orbit=smoothstep(7.,22.,length(VERTEX));
 		col=mix(vec3(luma),col,.84-.16*orbit)*mix(vec3(1.),vec3(.95,.98,1.03),orbit);
+	}
+	// Cavity shading (web-safe ambient occlusion): darken concave hollows and creases,
+	// catch a little light on convex crests, from the surface's screen-space curvature.
+	if(alt>-.01 && detail_level>0.){
+		vec3 dpx=dFdx(place),dpy=dFdy(place);
+		vec3 n0=normalize(mn);
+		float kx=dot(dFdx(n0),dpx)/max(1e-7,dot(dpx,dpx));
+		float ky=dot(dFdy(n0),dpy)/max(1e-7,dot(dpy,dpy));
+		float k=clamp(kx+ky,-60.,60.);
+		col*=1.-.24*smoothstep(3.,30.,-k)+.06*smoothstep(3.,30.,k);
 	}
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;

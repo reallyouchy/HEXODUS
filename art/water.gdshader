@@ -17,6 +17,7 @@ varying float ice;
 varying vec3 up_v;
 varying float inner;
 varying float other_hab;
+varying float cliff_v;
 float h3w(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 	return mix(mix(mix(h3w(i),h3w(i+vec3(1,0,0)),f.x),mix(h3w(i+vec3(0,1,0)),h3w(i+vec3(1,1,0)),f.x),f.y),
@@ -44,6 +45,7 @@ void vertex(){
 	ice=UV2.y;
 	inner=COLOR.r;
 	other_hab=COLOR.g;
+	cliff_v=COLOR.b;
 	float wave=sin(dot(VERTEX,vec3(5.1,3.7,4.3))+TIME*1.3)*.5+sin(dot(VERTEX,vec3(-3.3,6.1,2.2))+TIME*1.7)*.5;
 	VERTEX+=normalize(VERTEX)*wave*.004*smoothstep(.0,.05,depth);
 	up_v=normalize((MODELVIEW_MATRIX*vec4(VERTEX,0.)).xyz);
@@ -84,8 +86,11 @@ void fragment(){
 	float hf=.5*(1.-smoothstep(0.,.7,inner*(1.+1.1*(bed-.5))));
 	float other_h=floor(other_hab*8.+.5);
 	col=mix(hab_col(habitat,col,bed,shoal,depth,fleck,brk),hab_col(other_h,col,bed,shoal,depth,fleck,brk),hf);
-	float bands=smoothstep(.55,.9,sin(depth*520.-t*2.4+brk*4.+fleck.x*2.)*.5+.5);
-	float foam=(1.-smoothstep(.0,.03,depth))*bands*(.4+.6*brk);
+	// Surf breaks in broken, irregular lines (never even rings): the phase wanders with
+	// along-shore noise and the sets come and go.
+	float drift=vn3(place*7.+vec3(0.,t*.05,0.));
+	float bands=smoothstep(.62,.92,sin(depth*360.-t*2.1+drift*9.+brk*5.+fleck.x*2.)*.5+.5)*smoothstep(.3,.7,drift+.2*brk);
+	float foam=(1.-smoothstep(.0,.026,depth))*bands*(.4+.6*brk);
 	foam+=(1.-smoothstep(.0,.006,depth))*(.55+.35*brk);
 	foam+=smoothstep(.9,.97,vn3(place*55.+vec3(0.,t*.4,t*.2)))*smoothstep(.03,.12,depth)*.18;
 	foam*=mix(habitat>7.5?.08:1.,other_h>7.5?.08:1.,hf);
@@ -94,12 +99,23 @@ void fragment(){
 	float whitecaps=smoothstep(.88,1.,line)*smoothstep(.61,.88,brk+storm*.17+fleck.y*.26);
 	foam+=whitecaps*swell*.64;
 	col+=vec3(.014,.048,.062)*swell*(.5+.5*line);
-	col=mix(col,vec3(.04,.53,.57),.28*(1.-smoothstep(.015,.071,abs(depth-.13))));
+	// Sea cliffs: heavier white water and spray against the rock.
+	foam+=cliff_v*(1.-smoothstep(.0,.05,depth))*(.35+.65*smoothstep(.4,.9,brk+.3*sin(t*1.7+drift*8.)));
 	float lat=abs(dir.y);
 	float winter=(-sin(season)*sign(place.y));
 	float frozen=ice>1.5?1.:1.-smoothstep(.04,.1,ice-(habitat>7.5?.24:.145)*max(0.,winter)*smoothstep(.27,.68,lat));
 	col=mix(col,vec3(.93,.97,1.),clamp(foam,0.,1.)*.75);
-	col=mix(col,vec3(.78,.89,.94)+vec3(.18*brk+fleck.x*.15),frozen);
+	// Sea ice: floes split by dark leads, pressure ridges, snow on top, a blue-green edge
+	// where the shelf meets open water.
+	float floes=vn3(place*21.)*.6+vn3(place*63.)*.4;
+	float leads=smoothstep(.02,.06,abs(vn3(place*14.)-.5));
+	float ridge_i=smoothstep(.85,.98,abs(sin(dot(place,vec3(130.,70.,90.))+floes*6.)));
+	vec3 icec=mix(vec3(.74,.85,.9),vec3(.93,.95,.97),smoothstep(.3,.8,floes));
+	icec=mix(vec3(.1,.22,.3),icec,leads);
+	icec+=vec3(.06)*ridge_i;
+	float edge_ice=frozen*(1.-smoothstep(.5,.9,frozen+inner*.3));
+	icec=mix(icec,vec3(.42,.7,.74),edge_ice*.5);
+	col=mix(col,icec,frozen);
 	float orbit=smoothstep(7.,22.,length(VERTEX));
 	col=mix(col,mix(vec3(dot(col,vec3(.3,.59,.11))),col,.7)*vec3(.85,.95,1.05),orbit*(1.-frozen));
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);

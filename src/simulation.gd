@@ -1280,6 +1280,12 @@ func passable(u,id,origin=-1):
 	if mode=="Space":return true
 	var tile=world.tiles[id]
 	if mode=="Sea":return world.sailing_link(origin,id)
+	# Sea cliffs: no embarking or landing except through a city on the cliff tile.
+	var here=world.tiles[origin]
+	if tile.water!=here.water and not tile.get("navigable",false) and not here.get("navigable",false):
+		var land=here if tile.water else tile
+		var land_id=origin if tile.water else id
+		if land.get("cliff",false) and city_at(land_id)==null:return false
 	if tile.water:return has("Sailing",players[u.owner])
 	if tile.get("navigable",false) and not has("Sailing",players[u.owner]):
 		var port=city_at(id)

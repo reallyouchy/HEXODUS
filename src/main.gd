@@ -705,7 +705,7 @@ func home():
 func toast(msg):
 	if is_instance_valid(notice):notice.queue_free()
 	var w=clamp(str(msg).length()*9.3+54.,300.,790.)
-	notice=ui.panel(layer,720-w/2.,682,w,44,ui.INK,ui.GOLD,3,false)
+	notice=ui.panel(layer,720-w/2.,76,w,44,ui.INK,ui.GOLD,3,false)
 	ui.txt(notice,msg,7,3,w-14,37,18,ui.PALE,false,1)
 	expire=3.3
 
@@ -3534,7 +3534,7 @@ func debug_panel():
 	var paths=["Domination","Cultural","Religious","Economic","Scientific","Diplomatic"]
 	var hz=sim.hazards.KINDS.keys()+["Rain","Storm","Snow","Cyclone"]
 	var rows=[
-		[["Reveal map",dbg_reveal],["+500 gold, +50 goods",dbg_rich],["Next age",dbg_age.bind(false)],["All discoveries",dbg_age.bind(true)],["Finish production",dbg_finish]],
+		[["Full sight: "+("On" if g.full_sight else "Off"),dbg_full],["Reveal map",dbg_reveal],["+500 gold, +50 goods",dbg_rich],["Next age",dbg_age.bind(false)],["All discoveries",dbg_age.bind(true)],["Finish production",dbg_finish]],
 		[["‹",func():dbg_unit=(dbg_unit-1+kinds.size())%kinds.size()],["Spawn "+kinds[dbg_unit],dbg_spawn.bind(kinds[dbg_unit],where)],["›",func():dbg_unit=(dbg_unit+1)%kinds.size()],["+10 turns",dbg_turns],["+3 residents",dbg_grow]],
 		[["‹",func():dbg_hazard=(dbg_hazard-1+hz.size())%hz.size()],["Strike "+hz[dbg_hazard],dbg_strike.bind(hz[dbg_hazard],where)],["›",func():dbg_hazard=(dbg_hazard+1)%hz.size()],["Win: "+paths[dbg_path],dbg_win.bind(paths[dbg_path])],["›",func():dbg_path=(dbg_path+1)%paths.size()]],
 		[["Lose to a rival",dbg_lose.bind(false)],["Lose: eliminated",dbg_lose.bind(true)],["Wonder scene",dbg_scene.bind("wonder")],["Natural scene",dbg_scene.bind("natural")],["Person scene",dbg_scene.bind("person")]]]
@@ -3546,6 +3546,14 @@ func debug_panel():
 			ui.btn(d,item[0],x,30+r*36,w,32,func():item[1].call();update_map(true),0,"",13)
 			x+=w+6
 
+## Full sight: see the whole world, every unit and city, live, until switched off.
+func dbg_full():
+	g.full_sight=not g.full_sight
+	if g.full_sight:
+		for i in sim.world.tiles.size():
+			sim.p.seen[i]=true
+			sim.p.vision[i]=true
+	g.paint()
 func dbg_reveal():
 	for i in sim.world.tiles.size():
 		sim.p.seen[i]=true
