@@ -718,7 +718,7 @@ func build_world():
   land.remove_child(child)
   child.queue_free()
  # The everyday mesh stays modest; refine() lays a much finer one under a low camera.
- var sub = [3, 5, 6, 7][quality]
+ var sub = [3, 4, 5, 6][quality]
  if w.tiles.size() > 3000: sub = [2, 3, 4, 4][quality]
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
  terrain_mat.set_shader_parameter("alien", not horizon)

@@ -1,3 +1,12 @@
+# 0.12 verification
+
+- The scripts in tests/test.sh passed on Linux with Godot 4.7.2, apart from knowledge, knowledge_ui, campaign and coasts, which passed earlier in the same round of changes and were not run again on the final build. Several older tests asserted rules that had since changed (32-turn seasons, eight natural wonders, founders surviving a camp) and were updated.
+- Computer-only campaigns ran 60 to 122 turns with 2, 4 and 12 peoples, 0 to 8 city states, small and standard planets, and Earth with true time, without script errors.
+- The web build loaded in Chromium with software WebGL and reached the first turn. Loading a standard planet took about 42 seconds there.
+- Not checked: Windows, online play, Huge and Large planets on screen, and frame rate on real graphics hardware.
+
+---
+
 # Landscape edition verification
 
 The starting point was the uploaded HEXODUS-source-12a7a5b.zip. These checks used Godot 4.7.2 with the Compatibility renderer on Linux. Blender 4.3.2 was used for the new artwork. See [the landscape guide](LANDSCAPES.md) for controls and test commands.

@@ -437,7 +437,7 @@ func setup_panel():
  var world = ("Earth, true starts" if tsl else "Earth") if map_world == 1 else LAND_OPTS[map_land][0]
  ui.rule(d, 38, 667, 1074)
  ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % [sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
- ui.btn(d, "Begin", 822, 683, 290, 60, launch, 1, "", 24, true)
+ ui.btn(d, "Begin", 822, 683, 290, 60, embark, 1, "", 24, true)
 
 func edit_civ(i):
  editing_seat = i
@@ -608,6 +608,25 @@ func toggle_victory(k):
  if k in victories: victories.erase(k)
  else: victories.append(k)
  rebuild()
+
+const LORE_LINES = ["Plates drift, collide and raise the ranges", "Rain follows warm seas and rivers find their valleys", "Forests climb to the tree line and herds move with the grass", "Somewhere a small band is keeping a fire alive"]
+## Raising a planet takes a while and blocks the frame, so say so before starting.
+func embark():
+ if "Online" in controllers:
+  launch()
+  return
+ modal = ""
+ clear_ui()
+ ui.block(hud, 0, 0, 1440, 810, Color("050d16"))
+ var row = sim.CIVS[seats[0]]
+ ui.icon(hud, "../civilizations/" + row[6], 684, 236, 72, Color(row[7]))
+ ui.txt(hud, row[0].to_upper(), 220, 326, 1000, 64, 46, ui.PALE, true, 1)
+ ui.rule(hud, 540, 410, 360)
+ ui.txt(hud, "Shaping the world", 220, 432, 1000, 34, 20, ui.GOLD, true, 1)
+ ui.txt(hud, LORE_LINES[world_seed % LORE_LINES.size()], 220, 472, 1000, 30, 17, ui.MUTED, false, 1)
+ ui.txt(hud, "Large planets can take a minute or more", 220, 740, 1000, 24, 14, ui.MUTED, false, 1)
+ for n in 3: await get_tree().process_frame
+ launch()
 
 func launch():
  if "Online" in controllers and not net.hosting:
