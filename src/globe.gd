@@ -244,7 +244,7 @@ func strip(st,a,b,width,col,n):
 	triangle(st,b+axis,b-axis,a-axis,col,n)
 
 const LENS_COLORS=[Color("428bc4"),Color("ff7532")]
-const HAZARD_COLORS={"Earthquake":Color("b08a5a"),"Eruption":Color("e8452a"),"Flood":Color("3f8fe0"),"Hurricane":Color("8fd0e8"),"Tsunami":Color("2a6ab8"),"Drought":Color("e8c048"),"Wildfire":Color("f08a2a"),"Blizzard":Color("eef4ff")}
+const HAZARD_COLORS={"Earthquake":Color("b08a5a"),"Eruption":Color("e8452a"),"Flood":Color("3f8fe0"),"Hurricane":Color("8fd0e8"),"Tsunami":Color("2a6ab8"),"Drought":Color("e8c048"),"Wildfire":Color("f08a2a"),"Blizzard":Color("eef4ff"),"Tornado":Color("9aa0a8")}
 const SUB_DESKTOP=6
 const SUB_WEB=4
 var built_tiles=null
@@ -281,6 +281,88 @@ func set_fronts(data):
 	weather_active=data[1][0]>=0.
 	cover_mat.set_shader_parameter("fronts",data[0])
 	cover_mat.set_shader_parameter("kinds",data[1])
+	build_storm_clouds(data)
+
+var storm_node=MultiMeshInstance3D.new()
+var cloud3d_mat=ShaderMaterial.new()
+var twister_node=Node3D.new()
+## 3D weather: piled cumulus over rain bands, tall dark thunderheads in storms, a spiral of
+## towering cloud around a clear eye for cyclones, low flat decks for snow.
+func build_storm_clouds(data):
+	if cloud3d_mat.shader==null:
+		cloud3d_mat.shader=preload("res://art/cloud3d.gdshader")
+		storm_node.material_override=cloud3d_mat
+		storm_node.cast_shadow=int(quality>=2)
+		shell.add_child(storm_node)
+		shell.add_child(twister_node)
+	var items=[]
+	var rng=RandomNumberGenerator.new()
+	rng.seed=17
+	for j in data[1].size():
+		var kind=int(data[1][j]+.5)
+		if data[1][j]<-.5:continue
+		var f=data[0][j]
+		var c=Vector3(f.x,f.y,f.z).normalized()
+		var r=f.w
+		var e1=c.cross(Vector3(.0013,1.,.0007)).normalized()
+		var e2=c.cross(e1)
+		var count=[26,22,18,40][clampi(kind,0,3)]
+		if quality==0:count=int(count*.5)
+		for k in count:
+			var ang=rng.randf()*TAU
+			var dist=sqrt(rng.randf())*r*.9
+			if kind==3:
+				# Cyclone: puffs along two spiral arms around a calm eye.
+				var arm=float(k%2)*PI
+				var tt=rng.randf()
+				dist=r*(.12+.8*tt)
+				ang=arm+tt*5.5
+			var dir=(c*cos(dist)+(e1*cos(ang)+e2*sin(ang))*sin(dist)).normalized()
+			var height=R+.5+rng.randf()*.12+(0.18 if kind==1 else 0.)
+			if kind==2:height=R+.44
+			var size=rng.randf_range(.18,.36)*(1.6 if kind==1 else 1.)*(1.3 if kind==3 else 1.)
+			var stretch=Vector3(1.,(2.4 if kind==1 else (.45 if kind==2 else .8)),1.)
+			var basis=pose(dir)*Basis(Vector3.UP,rng.randf()*TAU)*Basis.from_scale(stretch*size)
+			var dark=[.25,.85,.1,.6][clampi(kind,0,3)]*rng.randf_range(.7,1.)
+			items.append([Transform3D(basis,dir*height),Color(dark,rng.randf(),0.,0.)])
+	var mm=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	var sm=SphereMesh.new()
+	sm.radius=.5
+	sm.height=1.
+	sm.radial_segments=12
+	sm.rings=6
+	mm.mesh=sm
+	mm.instance_count=items.size()
+	for i in items.size():
+		mm.set_instance_transform(i,items[i][0])
+		mm.set_instance_custom_data(i,items[i][1])
+	storm_node.multimesh=mm
+	storm_node.visible=horizon and items.size()>0
+
+## Tornado funnels where a twister struck in the last two turns.
+func refresh_twisters():
+	if cloud3d_mat.shader==null or not sim:return
+	for ch in twister_node.get_children():ch.queue_free()
+	for i in w.tiles.size():
+		var t=w.tiles[i]
+		if not t.has("twister") or sim.turn-int(t.twister)>1:continue
+		var m=MeshInstance3D.new()
+		var cone=CylinderMesh.new()
+		cone.top_radius=.16
+		cone.bottom_radius=.025
+		cone.height=.62
+		cone.radial_segments=10
+		cone.rings=8
+		m.mesh=cone
+		var mat=cloud3d_mat.duplicate()
+		m.material_override=mat
+		mat.set_shader_parameter("force_funnel",1.)
+		var v=t.p
+		var h=w.landscape(v,i)[0]
+		m.transform=Transform3D(pose(v),v*(R+h+.31))
+		twister_node.add_child(m)
 
 ## Settlement lenses: population, culture, religion, trade, diplomacy and environment.
 var lens_cache={}
@@ -397,7 +479,7 @@ func fan_layout(sub,rows):
 				faces.append([Vector2i(r-1,j-1),Vector2i(r,j),Vector2i(r-1,j)])
 	return [rows,points,faces]
 
-const HABITATS={"Coral reef":1.,"Kelp forest":2.,"Seagrass":3.,"Abyss":4.,"Lake":5.,"Mangroves":6.,"Estuary":7.,"Bog":8.,"Swamp":8.,"Marsh":8.}
+const HABITATS={"Sea ice":9.,"Coral reef":1.,"Kelp forest":2.,"Seagrass":3.,"Abyss":4.,"Lake":5.,"Mangroves":6.,"Estuary":7.,"Bog":8.,"Swamp":8.,"Marsh":8.}
 ## Drawn heights are compressed above the lowlands (see Planet.sample); lake surfaces follow.
 func vis_h(x):return Planet.lift(x)
 func build_world():
@@ -469,7 +551,7 @@ func build_world():
 				var c=corners[k-1]
 				var other=neighbor(t,(b+c).normalized())
 				var other_hab=HABITATS.get(w.tiles[other].bio,0.) if other>=0 else 0.
-				var cliff_side=1. if w.tiles[other].get("cliff",false) else 0.
+				var cliff_side=1. if w.edge_cliff(id,other) else 0.
 				var index={}
 				var base=tv.size()
 				var wet_base=wv.size()
@@ -518,7 +600,7 @@ func build_world():
 					for q in pts:
 						wv.append(q[0]*(R+level))
 						wn.append(q[0])
-						wc.append(Color(1.-q[3],other_hab/8.,cliff_side))
+						wc.append(Color(1.-q[3],other_hab/10.,cliff_side))
 						wu.append(Vector2(id,habitat))
 						wu2.append(Vector2(max(0.,level-q[1]),2. if ice>0. else q[2][3]))
 					for tri in tris:
@@ -821,14 +903,40 @@ func build_site_textures(rows):
 		var cover=(1.-smoothstep(.29,.68,t.heat))*(1.-dry*.78)
 		site_img.set_pixel(i%64,i/64,Color(c.r,c.g,c.b,cover))
 		var dens=0. if t.water and t.bio!="Mangroves" else float(Habitat.TYPES.get(t.bio,[0])[0])/55.
+		var marsh=1. if t.bio in ["Swamp","Bog","Marsh","Wetland","Mangroves"] else 0.
 		if t.kind=="Mountains":dens*=.67
 		if t.improvement:dens*=.3
-		wood_img.set_pixel(i%64,i/64,Color(clampf(dens,0.,1.),t.p.y*.5+.5,smoothstep(.7,.96,fac.y),0. if t.bio=="Monsoon forest" else 1.))
+		wood_img.set_pixel(i%64,i/64,Color(clampf(dens,0.,1.),t.p.y*.5+.5,smoothstep(.7,.96,fac.y),1.-marsh))
 	site_tex=ImageTexture.create_from_image(site_img)
+	flags_img=Image.create(64,rows,false,Image.FORMAT_RGBA8)
+	flags_tex=ImageTexture.create_from_image(flags_img)
+	refresh_flags()
 	wood_tex=ImageTexture.create_from_image(wood_img)
 	for m in grove_mats+[prop_mat,dim_mesh,terrain_mat]:
 		m.set_shader_parameter("site_tex",site_tex)
 		m.set_shader_parameter("wood_tex",wood_tex)
+		m.set_shader_parameter("flags_tex",flags_tex)
+
+var flags_img
+var flags_tex
+## Living landscape state per cell: r floodplain, g flood water, b wildfire scar (fading in
+## stages as it regrows), a volcanic ash. Read by the terrain and plant shaders.
+func refresh_flags():
+	if not flags_img or not w:return
+	var turn=sim.turn if sim else 1
+	for i in w.tiles.size():
+		var t=w.tiles[i]
+		var fire=0.
+		if t.has("burnt"):
+			var age=turn-int(t.burnt)
+			fire=1. if age<8 else (.66 if age<16 else (.33 if age<24 else 0.))
+		var ash=0.
+		if t.has("ashfall"):
+			var age2=turn-int(t.ashfall)
+			ash=1. if age2<6 else (.6 if age2<12 else (.3 if age2<18 else 0.))
+		var flood=1. if t.has("flooded") and turn-int(t.flooded)<3 else 0.
+		flags_img.set_pixel(i%64,i/64,Color(1. if t.form=="Floodplain" else 0.,flood,fire,ash))
+	flags_tex.update(flags_img)
 
 func fill_instances(mm,items):
 	mm.use_custom_data=true
@@ -868,6 +976,8 @@ func paint():
 		lens_img.set_pixel(i%64,i/64,lens_color(i) if not title else Color(0,0,0,0))
 	state_tex.update(state_img)
 	lens_tex.update(lens_img)
+	refresh_flags()
+	refresh_twisters()
 	var owners=[]
 	for k in 8:
 		var oc=Color(sim.CIVS[sim.players[k].civ][7]) if sim and k<sim.players.size() else Color.WHITE
@@ -1281,6 +1391,10 @@ func _process(delta):
 		world_env.environment.glow_intensity=(.31 if quality>=2 else 0.)+.22*golden*(1.-night)
 		world_env.environment.ambient_light_energy=.58-night*(.31-.1*lunar)+flash*.9*storm
 		sky_mat.set_shader_parameter("flash",flash*storm)
+		if cloud3d_mat.shader:
+			cloud3d_mat.set_shader_parameter("night",night)
+			cloud3d_mat.set_shader_parameter("golden",golden)
+			cloud3d_mat.set_shader_parameter("flash",flash)
 		# Moonlit grade: night keeps its shapes readable but loses daytime color.
 		world_env.environment.ambient_light_color=Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"),morning),golden*.8).lerp(Color("6f88c8"),night)
 		world_env.environment.adjustment_saturation=lerpf(.94,.62,night)

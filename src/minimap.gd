@@ -9,7 +9,8 @@ func _draw():
 	var s=size
 	var k=s.x/atlas.SIZE.x
 	draw_rect(Rect2(Vector2.ZERO,s),Color("0d2435"))
-	for cell in atlas.mini:
+	if atlas.mini_tex:draw_texture_rect(atlas.mini_tex,Rect2(Vector2.ZERO,s),false)
+	for cell in ([] if atlas.mini_tex else atlas.mini):
 		var poly=Transform2D(0.,s,0.,Vector2.ZERO)*cell[2]
 		draw_colored_polygon(poly,cell[1])
 		if cell[2][0].x<.08 or cell[2][0].x>.92:

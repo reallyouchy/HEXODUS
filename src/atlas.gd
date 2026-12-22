@@ -4,6 +4,8 @@ var game
 var globe
 var ui
 var mini=[]
+var mini_tex
+var mini_seen=-1
 var weather=[]
 var elapsed=0.
 var hovered=-1
@@ -50,6 +52,7 @@ func rebuild():
 			var edge=poly[0].y
 			poly=PackedVector2Array([Vector2(0,pt.y),Vector2(1,pt.y),Vector2(1,edge),Vector2(0,edge)])
 		mini.append([pt*SIZE,globe.tint(i),poly])
+	if game.p.seen.size()!=mini_seen:smooth_minimap()
 	weather.clear()
 	var rng=RandomNumberGenerator.new()
 	rng.seed=game.turn
@@ -278,3 +281,24 @@ func trade_arrow(lane):
 			var wing=dir.orthogonal()*span*.54
 			draw_colored_polygon([head,back+wing,back-wing],color)
 		a=b
+
+## The minimap as one continuous picture: every pixel takes the colour of the nearest explored
+## cell, then a soft resample melts cell outlines into coastlines, ranges and regions.
+func smooth_minimap():
+	mini_seen=game.p.seen.size()
+	var wd=180
+	var ht=90
+	var img=Image.create(wd,ht,false,Image.FORMAT_RGBA8)
+	var hint=0
+	var dark=Color("0d2435")
+	for y in ht:
+		var yy=1.-2.*(y+.5)/ht
+		var r=sqrt(maxf(0.,1.-yy*yy))
+		for x in wd:
+			var lon=((x+.5)/wd-.5)*TAU
+			var v=Vector3(sin(lon)*r,yy,cos(lon)*r)
+			hint=game.world.locate(v,hint)
+			img.set_pixel(x,y,globe.tint(hint) if game.p.seen.has(hint) else dark)
+	img.resize(90,45,Image.INTERPOLATE_BILINEAR)
+	img.resize(wd*2,ht*2,Image.INTERPOLATE_CUBIC)
+	mini_tex=ImageTexture.create_from_image(img)

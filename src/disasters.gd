@@ -14,9 +14,10 @@ const KINDS={
 "Tsunami":{"icon":"wave","guard":"Telecommunications","note":"Coasts near faults"},
 "Drought":{"icon":"sun","guard":"Agriculture","note":"Dry grass and desert"},
 "Wildfire":{"icon":"fire","guard":"Architecture","note":"Dry forests and steppe"},
-"Blizzard":{"icon":"snow","guard":"Shelter","note":"Cold lands"}}
+"Blizzard":{"icon":"snow","guard":"Shelter","note":"Cold lands"},
+"Tornado":{"icon":"storm","guard":"Telecommunications","note":"Open interior plains in spring and summer"}}
 const DRY=["Desert","Steppe","Savannah"]
-const BURN=["Forest","Taiga","Steppe","Savannah"]
+const BURN=["Forest","Taiga","Steppe","Savannah","Grassland"]
 
 var recent=[]
 
@@ -38,6 +39,7 @@ func risk(w,i):
 	if t.bio in DRY or (t.wet<.22 and t.heat>.4):out["Drought"]=.009
 	if t.bio in BURN and t.wet<.55 and t.heat>.35:out["Wildfire"]=.007
 	if t.heat<.24 or t.bio in ["Tundra","Ice","Taiga"]:out["Blizzard"]=.010
+	if t.kind=="Plains" and not coast and t.bio in ["Grassland","Savannah","Forest"] and absf(t.p.y)>.28 and absf(t.p.y)<.72:out["Tornado"]=.006
 	return out
 
 ## Worst hazards around a tile (the tile and its neighbors), with the tile that sets each.
@@ -55,6 +57,7 @@ func season_factor(kind,season):
 		"Blizzard":return 2. if season==0 else (.2 if season==2 else 1.)
 		"Flood":return 1.6 if season==1 else 1.
 		"Drought","Wildfire":return 1.7 if season==2 else (.4 if season==0 else 1.)
+		"Tornado":return 1.9 if season==1 else (1.3 if season==2 else .15)
 	return 1.
 
 ## Roll once per round for every settlement. Returns the disasters that struck.
@@ -73,6 +76,8 @@ func play_round(sim):
 		if w.vent_state(i,sim.turn)!=1 or sim.turn-w.tiles[i].get("erupted",-100)<5:continue
 		if rng.randf()>.063*scale:continue
 		w.tiles[i].erupted=sim.turn
+		# Ash falls on the slopes and plains around the vent.
+		for a in w.tiles[i].adj:w.tiles[a].ashfall=sim.turn
 		var affected=sim.cities.filter(func(c):return c.at in w.tiles[i].adj)
 		if affected:
 			strike(sim,"Eruption",affected[0],i,1+int(rng.randf()<.4),rng)
@@ -117,6 +122,7 @@ func strike(sim,kind,c,center,sev,rng):
 					lost.append(b+" collapsed")
 		"Eruption":
 			if w.tiles[center].kind=="Volcano":w.tiles[center].erupted=sim.turn
+			for a in w.tiles[center].adj:w.tiles[a].ashfall=sim.turn
 			c.pop=max(1,c.pop-sev)
 			for i in area:
 				var t=w.tiles[i]
@@ -130,6 +136,7 @@ func strike(sim,kind,c,center,sev,rng):
 			for i in area:
 				var t=w.tiles[i]
 				if t.river>=0 or t.form in ["Floodplain","Delta"]:
+					t.flooded=sim.turn
 					if t.improvement and rng.randf()<.35*sev:
 						lost.append(t.improvement+" washed away")
 						t.improvement=""
@@ -160,6 +167,17 @@ func strike(sim,kind,c,center,sev,rng):
 					t.improvement=""
 					t["burnt"]=sim.turn
 			if c.owner<4:sim.players[c.owner].stock.Wood=max(0,sim.players[c.owner].stock.Wood-6*sev)
+		"Tornado":
+			# A twister tracks across the plains: buildings wrecked, fields stripped.
+			c.hp=max(10,c.hp-15*sev)
+			c.prod=int(c.prod*.6)
+			for i in area:
+				var t=w.tiles[i]
+				if t.improvement and rng.randf()<.2*sev:
+					lost.append(t.improvement+" torn apart")
+					t.improvement=""
+			w.tiles[center].twister=sim.turn
+			hurt(sim,area,18+8*sev)
 		"Blizzard":
 			c.food=max(0,c.food-6*sev)
 			c.prod=max(0,c.prod-8*sev)

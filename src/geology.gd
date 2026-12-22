@@ -37,9 +37,12 @@ static func bend(id):
 
 ## Bends are identical for the cut in the terrain and the surface ribbon.
 static func meander(id,f,t):
-	var k=1. if t.kind=="Plains" else .53
+	var small=t.get("width",.06)<.08
+	var k=(1.45 if small else 1.) if t.kind=="Plains" else .53
 	var phase=fmod(float(id)*2.399963,TAU)
-	return k*sin(PI*f)*(bend(id)*.83+.113*sin(TAU*f+phase)+.039*sin(2.*TAU*f+phase*.51))
+	# Small lowland rivers swing in tight, looping bends (oxbow-like) across flat ground.
+	var loops=.075*sin(3.*TAU*f+phase*1.3) if small and t.kind=="Plains" else 0.
+	return k*sin(PI*f)*(bend(id)*.83+.113*sin(TAU*f+phase)+.039*sin(2.*TAU*f+phase*.51)+loops)
 
 static func fan(f):
 	return smoothstep(.29,.87,f)*(.265+.022*sin(16.*f))

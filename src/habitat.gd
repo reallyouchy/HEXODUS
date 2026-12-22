@@ -20,7 +20,7 @@ const TYPES={
 	"Sea ice":[0,[],"","IceShard"]
 }
 const GROUND=["Fireweed","Lupine","Yarrow","Straw","Sedge","Meadow","Heath","Fern","Rush"]
-const BARE=["Granite","Redstone","Shale","IceShard","Lichen","Snag"]
+const BARE=["Arch","Granite","Redstone","Shale","IceShard","Lichen","Snag"]
 const BROAD=["Teak","Sal","DwarfWillow","DwarfBirch","Birchwood","Aspen","Rowan","Alder","Willow","Meadow","Sedge"]
 static func plant(g,id):
 	var w=g.w
@@ -44,7 +44,7 @@ static func plant(g,id):
 	var seaside=not t.water and t.adj.any(func(i):return w.tiles[i].water and w.tiles[i].kind!="Lake")
 	if seaside and t.bio=="Desert":trees=maxi(trees,6)
 	if seaside and t.bio=="Savannah":trees+=10
-	if t.water and not ice and t.kind!="Lake" and (absf(t.p.y)>.72 or t.adj.any(func(i):return w.tiles[i].bio=="Sea ice")):
+	if t.water and not ice and t.kind!="Lake" and t.adj.any(func(i):return w.tiles[i].bio=="Sea ice"):
 		# Icebergs drifting off the pack ice and in polar seas.
 		for b in 1+rng.randi()%3:
 			var k0=rng.randi()%t.corners.size()
@@ -59,6 +59,7 @@ static func plant(g,id):
 	if t.water and not ice and t.bio!="Mangroves" and not t.adj.any(func(i):return w.tiles[i].kind in ["Hills","Mountains"]):return result
 	var outcrops=6 if t.kind in ["Mountains","Volcano","Hills"] or coastal or t.water else 2
 	if t.get("cliff",false):outcrops=11
+	var arch=t.bio=="Desert" and t.kind in ["Hills","Mountains"] and absi(hash([id,w.world_seed,5]))%3==0
 	if t.bio=="Ice":outcrops=2
 	var herbs=0 if cfg[2]=="" or t.water or t.kind=="Volcano" else (4 if t.bio=="Desert" else (27 if t.bio in ["Tundra","Grassland","Marsh","Savannah","Steppe","Bog"] else 14))
 	var scale=g.cell_scale()
@@ -77,6 +78,7 @@ static func plant(g,id):
 		var rock=n>=trees+herbs
 		var herb=not rock and n>=trees
 		var kind=geo
+		if rock and arch and n==trees+herbs:kind="Arch"
 		var size=rng.randf_range(.061,.161)
 		if rock:
 			if t.water:
@@ -107,6 +109,7 @@ static func plant(g,id):
 				if kind=="Cactus":size*=.62
 				if redwood:size*=1.25
 				if rng.randf()<.032:kind="Snag"
+		if kind=="Arch":size=rng.randf_range(.3,.42)
 		var yaw=rng.randf()*TAU
 		# Sink each plant and stone a little so it grows out of the ground rather than sitting on it.
 		var tr=Transform3D(g.pose(v)*Basis(Vector3.UP,yaw)*Basis.from_scale(Vector3.ONE*size*scale),v*(g.R+h-.002-size*scale*.05))

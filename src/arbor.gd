@@ -207,7 +207,37 @@ static func add_species(meshes):
 	defs["DwarfBirch"]=[109,{"h":.4,"cy":.2,"r":Vector3(.22,.12,.22),"clusters":4,"dark":Color("4e5a26"),"light":Color("9aa040"),"bark":Color("6a5040"),"thick":.014,"lean":.08}]
 	for k in defs:meshes[k]=broadleaf(defs[k][0],defs[k][1])
 	meshes.Bamboo=bamboo(113)
+	meshes.Arch=arch(127)
+
 	meshes.Palm=palm(19)
 	# Distant proxies: a single soft crown and trunk instead of a flat card.
 	meshes.Woodlot=broadleaf(5,{"h":1.08,"cy":.66,"r":Vector3(.3,.38,.26),"clusters":1,"coarse":true,"dark":Color("23391e"),"light":Color("5e7a3c"),"bark":Color("4a3e34"),"thick":.035})
 	meshes.Drylot=broadleaf(6,{"h":1.08,"cy":.7,"r":Vector3(.3,.2,.28),"clusters":1,"coarse":true,"dark":Color("50552c"),"light":Color("9a9450"),"bark":Color("5a4634"),"thick":.035,"flat":true})
+
+## Sandstone arch: two weathered legs joined by a span, banded like the cliffs around it.
+static func arch(seed_value):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=seed_value
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps=14
+	var prev=[]
+	for k in steps+1:
+		var a=PI*k/steps
+		var c=Vector3(cos(a)*.42,sin(a)*.62,0.)
+		var thick=.12+.06*(1.-sin(a))+rng.randf_range(-.01,.01)
+		var ring=[]
+		for j in 6:
+			var b=TAU*j/6.
+			var outward=Vector3(cos(a),sin(a),0.)
+			var off=outward*cos(b)*thick+Vector3(0,0,1)*sin(b)*thick*1.3
+			ring.append([c+off,(outward*cos(b)+Vector3(0,0,1)*sin(b)).normalized(),Color("b5653a").lerp(Color("e0a06a"),.5+.5*sin(c.y*30.+j))])
+		if prev:
+			for j in 6:
+				var j2=(j+1)%6
+				for q in [prev[j],ring[j],ring[j2],prev[j],ring[j2],prev[j2]]:
+					st.set_normal(q[1])
+					st.set_color(q[2].srgb_to_linear())
+					st.add_vertex(q[0]-Vector3(0,.06,0))
+		prev=ring
+	return st.commit()

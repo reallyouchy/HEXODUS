@@ -94,5 +94,9 @@ void fragment(){
 	cloud*=.86+.23*smoothstep(.2,.7,texture_detail);
 	cloud+=vec3(.9,.92,1.)*flash;
 	ALBEDO=cloud*(.91+.09*light)*(1.-.54*night*(1.-flash));
-	ALPHA=soft;
+	// Clouds over explored land thin out where they sit in front of what the camera is looking
+	// at; the edges of the view keep them. The fog-of-war deck stays solid.
+	float centre=length(SCREEN_UV-vec2(.5,.55));
+	float see=mix(.22,1.,smoothstep(.1,.42,centre));
+	ALPHA=soft*(hidden>.5?1.:see);
 }

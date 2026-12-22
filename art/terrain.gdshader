@@ -9,6 +9,7 @@ uniform float reveal=0.;
 uniform sampler2D state : filter_nearest;
 uniform sampler2D lens_tex : filter_nearest;
 uniform sampler2D wood_tex : filter_nearest;
+uniform sampler2D flags_tex : filter_nearest;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ground : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D ground_n : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -53,6 +54,7 @@ void vertex(){
 	if(reveal<.5 && texelFetch(state,ivec2(cells.x%64,cells.x/64),0).r<.5)VERTEX=normalize(VERTEX)*10.02;
 }
 void fragment(){
+	float puddle=0.;
 	vec3 dir=normalize(place);
 	vec3 nm=normalize(mn);
 	if(dot(nm,dir)<0.)nm=-nm;
@@ -142,7 +144,9 @@ void fragment(){
 		vec3 grass_pal=mix(tropic,temperate,tempr);
 		grass_pal*=mix(vec3(.93,1.03,.97),vec3(1.07,.98,.9),smoothstep(.3,.75,f1));
 		grass_pal*=.84+.3*gd.b+(f2-.5)*.18;
-		col=mix(col,grass_pal,meadow*(.62-.25*rain)*(1.-smoothstep(.3,.6,slope)));
+		col=mix(col,grass_pal,meadow*(.72-.2*rain)*(1.-smoothstep(.3,.6,slope)));
+		// The same seasonal shift, gentler, on forest floors, taiga moss and scrub.
+		col=mix(col,col*grass_pal/max(.12,dot(grass_pal,vec3(.333)))*.42,(1.-meadow)*(1.-dry)*(1.-ice)*(1.-basalt)*.22*tempr);
 		// Broad, slow variation so plains never read as one flat swatch: drifts of sage,
 		// olive and straw, patches of bare earth on gentle ground and moss in hollows.
 		float macro=vnoise(place*.38+3.7)*.6+vnoise(place*1.1-1.3)*.4;
@@ -156,6 +160,27 @@ void fragment(){
 		float woods=mix(wood_own,wood_nb,.5*(1.-smoothstep(.0,.55,edge)));
 		float pools=smoothstep(.3,.75,vnoise(place*9.5)*.6+vnoise(place*27.)*.4);
 		col=mix(col,col*vec3(.6,.68,.55),woods*(.35+.45*pools)*(1.-smoothstep(.25,.6,slope)));
+		// Living ground state, blended across the shared edge like the woods above.
+		vec4 fl_own=texelFetch(flags_tex,ivec2(cells.x%64,cells.x/64),0);
+		vec4 fl_nb=texelFetch(flags_tex,ivec2(cells.y%64,cells.y/64),0);
+		vec4 fl=mix(fl_own,fl_nb,.5*(1.-smoothstep(.0,.55,edge)));
+		float wet_own=1.-texelFetch(wood_tex,ivec2(cells.x%64,cells.x/64),0).a;
+		float wet_nb=1.-texelFetch(wood_tex,ivec2(cells.y%64,cells.y/64),0).a;
+		float marsh=mix(wet_own,wet_nb,.5*(1.-smoothstep(.0,.55,edge)));
+		float pool=smoothstep(.56,.68,vnoise(place*8.3)*.6+vnoise(place*23.)*.4+.1*COLOR.a);
+		// Wetlands: dark peaty ground, sedge greens and scattered standing water with sky in it.
+		col=mix(col,col*vec3(.78,.86,.76),marsh*.5);
+		col=mix(col,mix(vec3(.12,.19,.2),vec3(.42,.52,.58),.35+.3*f2),marsh*pool*.85*(1.-smoothstep(.12,.3,slope)));
+		puddle=marsh*pool*(1.-smoothstep(.12,.3,slope));
+		// Floodplains: lush green meadows along the river; in a flood, muddy sheets of water.
+		col=mix(col,vec3(.31,.47,.2)*(.85+.3*gd.g),fl.r*(.3+.45*clamp(COLOR.a*3.,0.,1.))*(1.-dry)*(1.-sw.w*.6));
+		float sheet=fl.g*smoothstep(.25,.55,vnoise(place*6.)*.6+.4*fl.r+.3*clamp(COLOR.a*3.,0.,1.));
+		col=mix(col,mix(vec3(.36,.32,.22),vec3(.3,.38,.4),f2),sheet*.9);
+		puddle=max(puddle,sheet);
+		// Wildfire scars: black ash and charcoal fading back to green in stages; volcanic ash grey.
+		col=mix(col,vec3(.08,.075,.07)+vec3(.06)*f2,fl.b*.82*(1.-smoothstep(.4,.7,slope)));
+		col=mix(col,col*vec3(.75,.85,.6),(1.-fl.b)*step(.01,fl.b)*.3);
+		col=mix(col,vec3(.4,.39,.37)*(.8+.3*gd.b),fl.a*.78);
 		// Leaf litter under temperate woods in autumn.
 		col=mix(col,vec3(.52,.35,.19)*(.8+.4*gd.b),woods*sw.z*tempr*.4*(1.-rain*.5));
 		// Fine grain close to the camera: a third, tighter texture octave.
@@ -298,5 +323,6 @@ void fragment(){
 	float lights=(1.-volcanic)*st.a*night*step(.81-st.a*.24-wired*.12,speck)*smoothstep(.03,.65,edge)*smoothstep(3.,9.,length(VERTEX));
 	lights*=.75+.25*sin(TIME*(1.3+speck*2.)+speck*40.)*(1.-wired);
 	EMISSION=mix(vec3(1.,.6,.26),vec3(1.,.88,.66),wired)*lights*(1.5+wired*.6);
+	EMISSION+=vec3(.05,.07,.09)*puddle*(1.-night);
 	if(reveal>.5 || st.r>.5)EMISSION+=vec3(1.95,.29+.38*lava,.024)*lava*(1.-lens.a*.75);
 }

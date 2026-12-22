@@ -730,7 +730,8 @@ func shape_rivers():
 		if t.floodplain:t.soil=maxf(t.soil,.84)
 		if t.kind=="Hills":
 			if t.form in ["Delta","Floodplain"]:t.form="Valley"
-			t.canyon=t.bio in ["Steppe","Desert"] or t.get("natural_id",-1)==7
+			# Gorges only cut through hills: dry uplands, or big rivers forcing a way through.
+			t.canyon=(t.kind=="Hills" and (t.bio in ["Steppe","Desert"] or t.flow>=6.)) or t.get("natural_id",-1)==7
 			t.falls=not t.canyon and (t.bio in ["Taiga","Forest","Jungle","Monsoon forest","Swamp"] or t.get("natural_id",-1)==1)
 			if t.falls:t.base=maxf(t.base,maxf(.0,q.base)+.087)
 			if t.canyon:t.base=maxf(.158,t.base)
@@ -784,7 +785,7 @@ func sailing_link(a,b):
 
 func channel_floor(t):
 	if t.water:return t.level if t.kind=="Lake" else .0
-	return maxf(.009,t.base-(.115 if t.get("canyon",false) else .026))
+	return maxf(.009,t.base-(.115 if t.get("canyon",false) else (.05 if t.get("navigable",false) else .026)))
 
 func river_height(t,q,f):
 	var a=channel_floor(t)
@@ -1298,7 +1299,7 @@ func sample(v,c,visual=false):
 	if visual:
 		facies/=wsum
 		h=Geology.relief(h,rug,ridge,detail.get_noise_3dv(v*2.3),facies)
-	h=lerpf(h,hsum/wsum,vent*.95)+cone+summit
+	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.25 if visual else 1.)
 	if visual and not cell.water:
 		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
 		var micro=detail.get_noise_3dv(v*3.7)
@@ -1309,7 +1310,7 @@ func sample(v,c,visual=false):
 		var hw=hillw/wsum
 		var mw=mountw/wsum
 		# Plains stay calm; hills and ranges carry the roughness.
-		var calm=lerpf(.45,1.,clampf((hw+mw)*2.2,0.,1.))
+		var calm=lerpf(.3,1.,clampf((hw+mw)*2.2,0.,1.))
 		h+=(absf(micro)*.097+.063*shelves-.025)*detail_weight*(1.-vent)*calm
 		h+=local*(.021*micro+.012*shelves)*(1.-vent)*calm
 		# Hills and ranges blend continuously across neighbors: warped ridged multifractal
@@ -1319,7 +1320,7 @@ func sample(v,c,visual=false):
 			var ra=1.-absf(ridges.get_noise_3dv((v+warp)*2.3))
 			var rb=1.-absf(ridges.get_noise_3dv((v+warp)*5.1+Vector3(2.,9.,4.)))
 			var spur=ra*ra*(.62+.38*rb*rb)
-			h+=hw*(.04+.13*spur+.034*micro-.018*absf(shelves)+.022*absf(detail.get_noise_3dv(v*9.3)))
+			h+=hw*(.052+.17*spur+.042*micro-.018*absf(shelves)+.028*absf(detail.get_noise_3dv(v*9.3)))
 			var shoulder=smoothstep(.07,.38,h)
 			h+=mw*shoulder*(.1*spur*rb+.04*micro+.022*absf(shelves))
 			if dry>.45:
@@ -1337,19 +1338,20 @@ func sample(v,c,visual=false):
 			h=lerpf(h,hsum/wsum-.003+.009*micro+.004*shelves,ww*.7)
 		var ocean=(abyss+coast)/wsum
 		if ocean>0.:
-			if cell.get("cliff",false):
-				# Sea cliffs: the land edge stands up in a rough, rocky wall above the surf.
-				h+=smoothstep(-.012,.02,h)*(.034+.018*absf(micro)+.01*shelves)
-			elif cell.form=="Coast" or ocean>.05:
-				# Beaches: a broad, flat strand just above the water line.
-				h=lerpf(h,.005+.003*micro,(1.-smoothstep(.0,.06,h))*.75)
+			# Sea cliffs follow a coast-wide field, edge by edge and whatever the terrain, so
+			# they come and go along the shore instead of walling whole tiles. Elsewhere the
+			# shore eases into a beach without a flat terrace.
+			var cf=cliff_at(v)
+			var reach=smoothstep(0.,.14,ocean)
+			h+=cf*reach*smoothstep(-.006,.014,h)*(.03+.016*absf(micro)+.008*shelves)
+			h*=lerpf(1.,.45+.55*smoothstep(.0,.05,h),(1.-cf)*reach)
 	if visual and cell.kind=="Lake":
 		# Irregular lake shores: land rises above the water line where the lake thins out,
 		# with coves and points from noise, so no shore follows a straight tile edge.
 		var lw=lakew/wsum
 		var shore=smoothstep(.42,.7,1.-lw+.24*detail.get_noise_3dv(v*6.3)+.08*detail.get_noise_3dv(v*17.))
 		h=lerpf(minf(h,cell.level-.025-.03*lw),maxf(h,cell.level+.007),shore)
-	if visual and cell.water and cliffw>0. and not cell.kind=="Lake":h-=cliffw/wsum*.035
+	if visual and cell.water and not cell.kind=="Lake" and h>-.12:h-=cliff_at(v)*(1.-smoothstep(.2,.9,(abyss+coast)/wsum))*.03
 	if visual and coast>0. and abyss>0.:
 		var depth=abyss/wsum
 		var shelf=coast/wsum
@@ -1387,7 +1389,8 @@ func sample(v,c,visual=false):
 				var lobe=1.-smoothstep(spread*.95,spread*1.25+.06,d+.04*detail.get_noise_3dv(v*4.))
 				var channel=1.-smoothstep(.018,.058,fork)
 				var levee=smoothstep(.04,.07,fork)*(1.-smoothstep(.07,.13,fork))
-				var bar=.016+.018*detail.get_noise_3dv(v*5.)+.008*levee-.042*channel
+				# The fan slopes gently under the sea at its outer edge, with no raised wedge offshore.
+				var bar=.016+.018*detail.get_noise_3dv(v*5.)+.008*levee-.042*channel-.05*smoothstep(.62,1.,f)
 				if terminal=="Wetland":bar=lerpf(bar,.006,.5)
 				var low=1.-smoothstep(.05,.18,h-bar)
 				var shape=mask*lobe*low
@@ -1407,7 +1410,7 @@ func sample(v,c,visual=false):
 		var bed=river_height(t,q,f)
 		var canyon=t.get("canyon",false)
 		var bank_width=maxf(.079,width) if canyon or t.get("falls",false) else width
-		var k2=smoothstep(bank_width*.93,bank_width*(1.72 if canyon else 2.35),d)
+		var k2=smoothstep(bank_width*.93,bank_width*(1.72 if canyon else (1.45 if t.get("navigable",false) else 2.35)),d)
 		if canyon:
 			# Gorge cut down into a plateau: the rim stands level with the tableland and the walls
 			# step down in layered benches (cliff, talus, cliff) to the river on the floor.
@@ -1501,9 +1504,25 @@ func assign_coasts():
 		if not sea:
 			t.erase("cliff")
 			continue
-		var rocky=t.kind in ["Hills","Mountains"] or (t.kind=="Plains" and absi(hash([i,world_seed,47]))%6==0 and t.bio not in ["Desert","Savannah","Mangroves"]+WETLANDS)
-		if rocky and t.river<0:t.cliff=true
+		if t.adj.any(func(a):return edge_cliff(i,a)):t.cliff=true
 		else:t.erase("cliff")
+
+var shore_noise
+func cliff_at(v):
+	if shore_noise==null:shore_noise=noise(2.4,733,2)
+	return smoothstep(.06,.2,shore_noise.get_noise_3dv(v))
+
+## A coast edge is a sea cliff where the shore field runs high there. River mouths and
+## mangrove or wetland shores never are. Land units cannot embark or land across one.
+func edge_cliff(a,b):
+	var u=tiles[a]
+	var o=tiles[b]
+	if u.water==o.water:return false
+	var land=u if not u.water else o
+	var sea=o if not u.water else u
+	if sea.kind=="Lake" or sea.bio=="Sea ice" or land.bio in ["Mangroves"]+WETLANDS:return false
+	if land.river==(b if not u.water else a):return false
+	return cliff_at((u.p+o.p).normalized())>.5
 
 func local_island(v,d):
 	var edge=detail.get_noise_3dv(v*3.6)

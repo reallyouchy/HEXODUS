@@ -11,6 +11,7 @@ uniform float pole;
 uniform float season;
 uniform sampler2D site_tex : filter_nearest;
 uniform sampler2D wood_tex : filter_nearest;
+uniform sampler2D flags_tex : filter_nearest;
 varying float snow;
 varying vec3 ground;
 varying float trop;
@@ -80,6 +81,17 @@ void fragment(){
 	col=mix(col,mix(vec3(.86,.23,.055),vec3(1.,.68,.09),seed),fall*tip*.81);
 	// Snow settles on evergreen boughs; broadleaves go bare and grey in deep winter.
 	float settle=snow;
+	// Deciduous trees beyond the tropics drop their leaves through winter and leaf out again
+	// in spring; wildfire strips and chars a stand until it regrows; volcanic ash greys it.
+	vec4 fl=texelFetch(flags_tex,ivec2(site_id%64,site_id/64),0)*site_w;
+	float leafm=smoothstep(.0,.03,COLOR.g-COLOR.r)*leafy;
+	float wint=-sin(season)*sign(wood_lat);
+	float bare=smoothstep(.15,.6,wint)*deciduous*(1.-trop)*smoothstep(.25,.45,abs(wood_lat))*site_w;
+	float gone=max(bare*.93,fl.b*.97);
+	if(leafm>.5 && fract(sin(dot(floor(local_pos*26.)+seed*13.,vec3(12.9898,78.233,37.719)))*43758.5453)<gone)discard;
+	col=mix(col,vec3(.3,.26,.22),bare*leafm*.6);
+	col=mix(col,vec3(.06,.055,.05),fl.b*.85);
+	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.9+vec3(.14),fl.a*.65);
 	// Monsoon (dry deciduous) forest: lush under the rains, golden-brown and half bare
 	// through the dry season.
 	float mon=1.-texelFetch(wood_tex,ivec2(site_id%64,site_id/64),0).a;

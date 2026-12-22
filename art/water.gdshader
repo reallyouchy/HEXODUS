@@ -84,7 +84,7 @@ void fragment(){
 	float bed=vn3(place*13.)*.72+brk*.28;
 	float shoal=smoothstep(.35,.72,bed+.08*fleck.x);
 	float hf=.5*(1.-smoothstep(0.,.7,inner*(1.+1.1*(bed-.5))));
-	float other_h=floor(other_hab*8.+.5);
+	float other_h=floor(other_hab*10.+.5);
 	col=mix(hab_col(habitat,col,bed,shoal,depth,fleck,brk),hab_col(other_h,col,bed,shoal,depth,fleck,brk),hf);
 	// Surf breaks in broken, irregular lines (never even rings): the phase wanders with
 	// along-shore noise and the sets come and go.
@@ -107,11 +107,14 @@ void fragment(){
 	col=mix(col,vec3(.93,.97,1.),clamp(foam,0.,1.)*.75);
 	// Sea ice: floes split by dark leads, pressure ridges, snow on top, a blue-green edge
 	// where the shelf meets open water.
+	// Pack ice breaks up toward open water into separate floes instead of ending at a hex edge.
 	float floes=vn3(place*21.)*.6+vn3(place*63.)*.4;
-	float leads=smoothstep(.02,.06,abs(vn3(place*14.)-.5));
+	if(ice>1.5 && other_h<8.5)frozen*=smoothstep(.42,.52,floes+inner*.75-.2);
+	// A few narrow dark leads, not a mesh of cracks.
+	float leads=1.-(1.-smoothstep(.0,.012,abs(vn3(place*9.)-.5)))*smoothstep(.55,.7,vn3(place*3.));
 	float ridge_i=smoothstep(.85,.98,abs(sin(dot(place,vec3(130.,70.,90.))+floes*6.)));
 	vec3 icec=mix(vec3(.74,.85,.9),vec3(.93,.95,.97),smoothstep(.3,.8,floes));
-	icec=mix(vec3(.1,.22,.3),icec,leads);
+	icec=mix(vec3(.16,.3,.36),icec,leads);
 	icec+=vec3(.06)*ridge_i;
 	float edge_ice=frozen*(1.-smoothstep(.5,.9,frozen+inner*.3));
 	icec=mix(icec,vec3(.42,.7,.74),edge_ice*.5);
