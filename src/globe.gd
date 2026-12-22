@@ -113,9 +113,9 @@ func _ready():
 	# Stars and the Milky Way on a sky that turns with the planet.
 	env.background_mode=Environment.BG_SKY
 	env.sky=Sky.new()
-	var pano=PanoramaSkyMaterial.new()
-	pano.panorama=preload("res://art/firmament.jpg")
-	env.sky.sky_material=pano
+	var stars=ShaderMaterial.new()
+	stars.shader=preload("res://art/stars.gdshader")
+	env.sky.sky_material=stars
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("bdcee9")
@@ -802,7 +802,7 @@ func river_steps(id,incoming):
 		var width=R*w.spacing*Planet.Geology.channel_width(t,q,f)*(.94+.12*sin(11.*f+id)+.084*cos(17.*f))
 		if not incoming.has(id):width*=.35+.65*smoothstep(0.,.32,f)
 		if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.92
-		elif outlet!="" and outlet!="Lake":width*=1.-.35*smoothstep(.32,.71,f)
+		elif outlet!="" and outlet!="Lake" and not t.get("navigable",false):width*=1.-.35*smoothstep(.32,.71,f)
 		elif q.water:width*=1.+.42*smoothstep(.6,1.,f)
 		width*=Planet.Geology.junction_flare(t,q,f)
 		var shift=0.
@@ -818,11 +818,14 @@ func river_steps(id,incoming):
 		var opacity=1.-smoothstep(.4,.97,f) if outlet!="" or q.water else 1.
 		# Each edge rides on its own bank, and the centre stays above the ground between.
 		var ground=[]
-		for n in 3:
-			ground.append(surface_point((v+side*(n-1.)*width/R).normalized(),hint)[1]+.011)
+		# Across the water: edges and centre, and more points over a delta's levees and bars.
+		var across=5 if outlet in ["Delta","Wetland"] and f>.4 else 3
+		for n in across:
+			ground.append(surface_point((v+side*(2.*n/(across-1.)-1.)*width/R).normalized(),hint)[1]+.011)
 		var hr=clampf(ground[0],h,h+.14)
-		var hl=clampf(ground[2],h,h+.14)
-		var lack=maxf(0.,ground[1]-(hl+hr)*.5)
+		var hl=clampf(ground[across-1],h,h+.14)
+		var lack=0.
+		for n in across:lack=maxf(lack,ground[n]-lerpf(hr,hl,n/(across-1.)))
 		hl+=lack
 		hr+=lack
 		out.append([v,side,width,h,hl,hr,opacity])

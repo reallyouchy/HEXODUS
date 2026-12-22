@@ -20,8 +20,8 @@ void fragment(){
 	float limb=length(cross(eye,ray))-10.;
 	float up=clamp(limb*.8,0.,1.);
 	float east=smoothstep(-.42,.52,ray.x);
-	float cloud=texture(vapour,ray.xz*vec2(1.24,3.4)+vec2(TIME*.003,.07)).r;
-	cloud+=texture(vapour,ray.xz*vec2(3.4,8.)-TIME*.001).r*.32;
+	// No painted clouds on the sky: weather is drawn as 3D clouds in the scene.
+	float cloud=0.;
 	vec3 glow=mix(vec3(.91,.78,.67),vec3(1.,.65,.35),east);
 	glow=mix(glow,vec3(.98,.61,.65),dawn*.71);
 	vec3 zenith=mix(vec3(.25,.48,.74),vec3(.27,.3,.55),golden*.6);
@@ -31,8 +31,6 @@ void fragment(){
 	sky+=vec3(.54,.19,.025)*golden*gilding;
 	sky=mix(sky,vec3(.26,.32,.43)+cloud*.19,storm*.89);
 	sky=mix(sky,vec3(.69,.79,.93),chill*.29);
-	float strands=texture(vapour,ray.xz*vec2(6.,19.)+TIME*.0015).r;
-	sky+=vec3(.17,.11,.068)*smoothstep(.4,.77,cloud)*strands*golden;
 	vec3 moonlight=mix(vec3(.035,.055,.13),vec3(.14,.20,.34),lunar);
 	vec3 col=mix(sky,moonlight+(.035+.09*lunar)*cloud,night);
 	// The moon: its phase follows the turn (8 phases), it rides high at midnight and low at twilight and dawn.

@@ -9,6 +9,8 @@ func _init():
 	var worst=0.
 	var short_rivers=0
 	var short_nav=0
+	var bad_nav=0
+	var low_beach=0
 	for s in seeds:
 		var w=preload("res://src/planet.gd").new()
 		w.generate(s)
@@ -30,6 +32,21 @@ func _init():
 			if t.river>=0 and not fed.has(i) and not t.has("natural_id") and w.branch_length(i,fed,false)<2:
 				short_rivers+=1
 				print("seed ",s," short tributary at ",i)
+			if t.get("navigable",false) and t.river>=0:
+				# A navigable river ends in the sea or a lake, and never flows on into a smaller
+				# or non-navigable river.
+				var q=w.tiles[t.river]
+				if not q.water and (not q.get("navigable",false) or q.flow<t.flow or q.width<t.width-.0001):
+					bad_nav+=1
+					print("seed ",s," navigable ",i," flows into ",t.river," nav=",q.get("navigable",false)," flow ",snappedf(t.flow,.1),"->",snappedf(q.flow,.1)," width ",snappedf(t.width,.001),"->",snappedf(q.width,.001))
+				var j=i
+				var hops=0
+				while j>=0 and not w.tiles[j].water and hops<400:
+					j=w.tiles[j].river
+					hops+=1
+				if j<0 or not w.tiles[j].water or w.tiles[j].bio=="Sea ice" and false:
+					bad_nav+=1
+					print("seed ",s," navigable ",i," never reaches the sea or a lake")
 			if t.get("navigable",false) and not nav_fed.has(i) and w.navigable_branch(i,nav_fed).size()<3:
 				short_nav+=1
 				print("seed ",s," short navigable branch at ",i)
@@ -61,10 +78,32 @@ func _init():
 							worst=maxf(worst,ground-water)
 							if OS.get_environment("DEBUG") and local<40:print(id," ",t.kind," ",t.bio," out=",t.get("outlet","")," can=",t.get("canyon",false)," falls=",t.get("falls",false)," nav=",t.get("navigable",false)," k=",k," half=",half,"/",steps.size()-1," u=",u," ex=",snappedf(ground-water,.001)," q=",w.tiles[t.river].kind)
 		print("seed ",s," points above water: ",local)
+		# Islands: along every bearing from an islet's centre the ground passes through a
+		# dry sand band above sea level before it meets the water.
+		for i in w.tiles.size():
+			var t=w.tiles[i]
+			if not t.get("islet",false):continue
+			var ref=Vector3.UP if absf(t.p.y)<.9 else Vector3.RIGHT
+			var east=ref.cross(t.p).normalized()
+			var north=t.p.cross(east)
+			for b in 24:
+				var dir=east*cos(TAU*b/24.)+north*sin(TAU*b/24.)
+				var sand=0
+				var wet=false
+				for r in 60:
+					var p=(t.p+dir*w.spacing*r/100.).normalized()
+					var h=w.landscape(p,w.locate(p,i))[0]
+					if h<0.:
+						wet=true
+						break
+					if h<.035:sand+=1
+				if not wet or sand<3:
+					low_beach+=1
+					if low_beach<10:print("seed ",s," islet ",i," bearing ",b," sand steps ",sand," reaches sea ",wet)
 		g.free()
 	print("checked ",total," points, ",bad," above water, worst ",snappedf(worst,.0001))
-	print("short tributaries ",short_rivers,", short navigable branches ",short_nav)
-	if bad>0 or short_rivers>0 or short_nav>0:
+	print("short tributaries ",short_rivers,", short navigable branches ",short_nav,", navigable rule breaks ",bad_nav,", submerged island beaches ",low_beach)
+	if bad>0 or short_rivers>0 or short_nav>0 or bad_nav>0 or low_beach>0:
 		print("FAIL • river surface or length")
 		quit(1)
 	else:

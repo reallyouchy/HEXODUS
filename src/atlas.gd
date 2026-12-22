@@ -5,6 +5,8 @@ var globe
 var ui
 var mini=[]
 var mini_tex
+var mini_ids=PackedInt32Array()
+var mini_world=null
 var mini_seen=-1
 var weather=[]
 var elapsed=0.
@@ -286,19 +288,29 @@ func trade_arrow(lane):
 ## cell, then a soft resample melts cell outlines into coastlines, ranges and regions.
 func smooth_minimap():
 	mini_seen=game.p.seen.size()
-	var wd=180
-	var ht=90
+	# Sharp map: sampled at twice the shown size and averaged down, so coasts are crisp
+	# but free of hex stair-steps.
+	var wd=480
+	var ht=240
 	var img=Image.create(wd,ht,false,Image.FORMAT_RGBA8)
-	var hint=0
 	var dark=Color("0d2435")
+	# Which cell each pixel shows is fixed for a world, so it is worked out once.
+	if mini_ids.size()!=wd*ht or mini_world!=game.world:
+		mini_world=game.world
+		mini_ids.resize(wd*ht)
+		var hint=0
+		for y in ht:
+			var yy=1.-2.*(y+.5)/ht
+			var r=sqrt(maxf(0.,1.-yy*yy))
+			for x in wd:
+				var lon=((x+.5)/wd-.5)*TAU
+				hint=game.world.locate(Vector3(sin(lon)*r,yy,cos(lon)*r),hint)
+				mini_ids[y*wd+x]=hint
+	var tints={}
 	for y in ht:
-		var yy=1.-2.*(y+.5)/ht
-		var r=sqrt(maxf(0.,1.-yy*yy))
 		for x in wd:
-			var lon=((x+.5)/wd-.5)*TAU
-			var v=Vector3(sin(lon)*r,yy,cos(lon)*r)
-			hint=game.world.locate(v,hint)
-			img.set_pixel(x,y,globe.tint(hint) if game.p.seen.has(hint) else dark)
-	img.resize(90,45,Image.INTERPOLATE_BILINEAR)
-	img.resize(wd*2,ht*2,Image.INTERPOLATE_CUBIC)
+			var id=mini_ids[y*wd+x]
+			if not tints.has(id):tints[id]=globe.tint(id) if game.p.seen.has(id) else dark
+			img.set_pixel(x,y,tints[id])
+	img.resize(wd/2,ht/2,Image.INTERPOLATE_BILINEAR)
 	mini_tex=ImageTexture.create_from_image(img)

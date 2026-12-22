@@ -84,8 +84,8 @@ func build(sys,s):
 	var e=Environment.new()
 	e.background_mode=Environment.BG_SKY
 	e.sky=Sky.new()
-	var pano=PanoramaSkyMaterial.new()
-	pano.panorama=preload("res://art/firmament.jpg")
+	var pano=ShaderMaterial.new()
+	pano.shader=preload("res://art/stars.gdshader")
 	e.sky.sky_material=pano
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color=Color("3a4a66")

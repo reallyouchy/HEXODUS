@@ -823,7 +823,7 @@ func shape_rivers():
 	for t in tiles:
 		if t.river<0:continue
 		t.width=(.134 if t.navigable else .041)+.012*log(maxf(1.,t.flow))
-		if t.get("natural_id",-1)==1:t.width=.152
+		if t.get("natural_id",-1)==1:t.width=maxf(t.width,.152)
 		if t.get("falls",false):t.width=maxf(t.width,.078)
 	_course.clear()
 
@@ -1369,7 +1369,7 @@ func sample(v,c,visual=false):
 	if visual:
 		facies/=wsum
 		h=Geology.relief(h,rug,ridge,detail.get_noise_3dv(v*2.3),facies)
-	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.45 if visual else 1.)
+	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.55 if visual else 1.)
 	if visual and not cell.water:
 		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
 		var micro=detail.get_noise_3dv(v*3.7)
@@ -1440,8 +1440,16 @@ func sample(v,c,visual=false):
 		var ledge=smoothstep(.34,.68,depth+.105*detail.get_noise_3dv(v*3.4))
 		h+=minf(1.,(shelf+depth)*1.5)*.21*(depth-ledge)
 	if visual and cell.get("islet",false):
+		# A lone island: a rounded crown, a dry sand ring above the tide line all the way
+		# round, then a quick drop into the surrounding sea.
 		var d=cell.p.distance_to(v)/spacing
-		h+=local_island(v,d)
+		var edge=detail.get_noise_3dv(v*3.6)
+		var shore=.37+.05*edge
+		var land_h=maxf(h,.034)+.025*(1.-smoothstep(0.,shore,d))
+		var beach_h=lerpf(.026,.004,smoothstep(shore-.1,shore,d))
+		var hh=lerpf(land_h,beach_h,smoothstep(shore-.14,shore-.08,d))
+		h=lerpf(hh,minf(h,-.006)-.06*smoothstep(shore,shore+.16,d),smoothstep(shore,shore+.02,d))
+	elif visual and cell.water and cell.adj.any(func(a):return tiles[a].get("islet",false)):h=minf(h,-.006)
 	var wet=lake_wet
 	for k in cell.adj.size()+1:
 		var id=c if k==0 else cell.adj[k-1]
@@ -1517,7 +1525,7 @@ func sample(v,c,visual=false):
 		# Navigable rivers sit in a deeper bed below steep earthen banks that show the depth.
 		if t.get("navigable",false) and not canyon:k2=smoothstep(flat_w,flat_w*1.28+.012,d+.006*detail.get_noise_3dv(v*21.))
 		# Toward a delta the main channel hands over to the distributaries and the fan.
-		if terminal in ["Delta","Wetland"]:k2=maxf(k2,smoothstep(.45,.75,f))
+		if terminal in ["Delta","Wetland"] and not t.get("navigable",false):k2=maxf(k2,smoothstep(.45,.75,f))
 		if canyon:
 			# Gorge cut down into a plateau: the rim stands level with the tableland and the walls
 			# step down in layered benches (cliff, talus, cliff) to the river on the floor.
@@ -1650,6 +1658,7 @@ func edge_cliff(a,b):
 	var sea=o if not u.water else u
 	if sea.kind=="Lake" or sea.bio=="Sea ice" or land.bio in ["Mangroves"]+WETLANDS:return false
 	if land.river==(b if not u.water else a):return false
+	if land.get("islet",false):return false
 	return cliff_at((u.p+o.p).normalized())>.5
 
 func local_island(v,d):
@@ -1705,8 +1714,8 @@ func range_spines(v,cell,c):
 			var f=clampf((v-pa).dot(ab)/ab.length_squared(),0.,1.)
 			var ds=v.distance_to(pa+ab*f)/spacing
 			var hs=fmod(float(a*31+b*17)*.6180339,1.)
-			var crest=(.075+.05*hs)*(.75+.25*sin(PI*f))*(1.+.25*detail.get_noise_3dv(v*9.))
-			out=maxf(out,crest*pow(1.-smoothstep(.0,.22+.05*hs,ds),1.6))
+			var crest=(.11+.06*hs)*(.82+.18*sin(PI*f))*(1.+.25*detail.get_noise_3dv(v*9.))
+			out=maxf(out,crest*pow(1.-smoothstep(.0,.27+.05*hs,ds),1.4))
 	return out*clampf(spacing/.0697,.55,1.)
 
 ## Rounded lake field: [water, level, nearness] for points near a lake, else null.

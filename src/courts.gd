@@ -441,9 +441,8 @@ func light_stage(room,env,sky,sun,rim,lamp,motes):
   lamp.light_energy=1.32
   motes.emitting=false
  if key=="Pakal":
-  var stars=PanoramaSkyMaterial.new()
-  stars.panorama=load("res://art/firmament.jpg")
-  stars.energy_multiplier=1.35
+  var stars=ShaderMaterial.new()
+  stars.shader=load("res://art/stars.gdshader")
   env.sky.sky_material=stars
   env.background_energy_multiplier=1.2
   env.ambient_light_color=Color("4c5f9a")

@@ -1061,6 +1061,11 @@ func _unhandled_input(e):
 			surface.drag(e.relative)
 		return
 	if mode!="play" or modal:return
+	# Hold the mouse wheel and drag to turn and tilt the camera.
+	if e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
+		g.heading+=e.relative.x*.006
+		g.tilt_override=clampf((1. if g.tilt_override<0. else g.tilt_override)+e.relative.y*.004,0.,1.26)
+		return
 	if e is InputEventMouseButton:
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
 			g.distance=clamp(g.distance*(1.16 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else .86),1.75*g.cell_scale(),34.)
