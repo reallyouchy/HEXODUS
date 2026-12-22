@@ -87,6 +87,14 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  for i in seats:
   var index = options.civs[i]
   var start = world.starts[i]
+  if world.waterway(start):
+   # A people opens on the bank, not in the river.
+   for j in world.rings(start, 6):
+    if not world.waterway(j) and world.tiles[j].kind not in ["Mountains", "Volcano"] and j not in world.starts:
+     start = j
+     world.tiles[j].res = "Wood"
+     world.starts[i] = j
+     break
   var blank = []
   blank.resize(32)
   blank.fill(0)
@@ -575,7 +583,7 @@ func stage(c):
  if c.get("merged", []): return 6
  var cap = 0
  for t in ["Agriculture", "Metallurgy", "Iron", "Scientific Method", "Steel"]:
-  if has(t, players[c.owner]): cap += 1
+  if has(t, players[c.owner] if c.owner < players.size() else p): cap += 1
  var size = 0
  for n in [1, 3, 5, 8, 11]:
   if c.pop >= n: size += 1

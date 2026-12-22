@@ -23,9 +23,12 @@ func run():
 				if sim.can_move(u,i) and not sim.unit_at(i):
 					dest=i
 					break
+		u.mp=2
+		u.travel_debt=0
 		assert(dest!=u.at)
 		app.order(dest)
 		assert(app.actor==u and app.chosen==dest and u.at==dest)
+		print("order ",n," ",app.g.cached_vision.size()," ",sim.p.vision.size())
 		assert(app.g.cached_vision==sim.p.vision)
 		await process_frame
 	u.mp=2

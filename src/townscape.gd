@@ -159,7 +159,7 @@ func put(out, k, tr, near = 0):
  if k in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.35)
  out.append([k, tr, near])
 
-func age_of(id): return g.sim.players[id].age if id >= 0 and id < g.sim.players.size() else 0
+func age_of(id): return 0 if id < 0 else (g.sim.players[id].age if id < g.sim.players.size() else g.sim.p.age)
 
 ## Levelled ground under the great works. The terrain shader reads the same table.
 func write_pads(dirty):

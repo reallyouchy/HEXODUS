@@ -3132,7 +3132,7 @@ func self_view():
  shade.fill_to = Vector2(0, 1)
  shade.gradient = Gradient.new()
  shade.gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.02, 0.05, 0.08, 0.93)])
- var low = ui.put(d, TextureRect.new(), 0, h - 330, w, 330)
+ var low = ui.put(d, TextureRect.new(), 0, h - 470, w, 470)
  low.texture = shade
  low.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
  for top in [true, false]:

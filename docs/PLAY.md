@@ -89,3 +89,17 @@ Base industry equals population × city means. Each resident starts at 3 industr
 The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each day advances the moon by one phase. Eight phases take one season, or 32 turns. Four seasons make a 128-turn year. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
 
 Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. Sown plots mature at the next season boundary. The photo controls override lighting only.
+
+## New in 0.12
+
+- **World.** Four planet sizes from 1,212 to 10,242 cells, 2–12 peoples and 0–8 city states. Heights cover the same range at every size. On Earth, *True time* brings each people in near the year it entered history.
+- **Calendar.** The game opens near 12,000 BCE and slows as history quickens. The date depends on the turn and the turn limit.
+- **Old Stone Age.** Camps last ten turns, then the band moves on with its stores and may grow to two. Shelter lets people stay. Until Pottery, ground out of sight for more than five turns slips back under the clouds.
+- **Resources.** Crops, herds, ore and shoals spread over their whole tile. Any wooded tile yields wood and any hill yields stone. Tea, cocoa, diamonds and natural gas are new.
+- **Rivers and sea.** Boats use navigable rivers after Sailing. No one can settle on them, and bridging one needs Engineering. Before Steam Engine, sailing against an ocean current costs 2 moves.
+- **Trade.** Lead a Merchant (Trade) to another settlement to lay a trail. After Wheel your cities pave trade lanes one tile a turn for a stone, and with steel they become railroads.
+- **City states** pay friends (20 relations) half their gift and patrons all of it. At 45 relations, 40 gold makes one your vassal. Vassals drift away if neglected.
+- **Barbarian clans** each have a temper: Raiders, Sellswords, Reavers, Wanderers, Keepers or Zealots. Pay tribute for 20 turns of peace, hire them, send them against a rival, storm the camp, or win them over at 50 relations and they build a city state.
+- **Energy.** After Electricity, coal, oil and natural gas plants burn fuel and each needs one resident to run.
+- **Units** have a class, armor and experience, and choose one of up to three traits at each promotion. A unit at 0 HP dies, whatever the cause.
+- **Settings.** Landscape detail runs from Low to Ultra, and *Quick moves* skips movement animation.

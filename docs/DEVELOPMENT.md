@@ -105,3 +105,13 @@ Open unless listed above.
 - Scenes for wonders (orbit, day-night sweep), natural wonders, disasters (shake/tint) and great people.
 - Victory/defeat cinematics; end menu with standings, resident chart and replay (`history`).
 - Title screen shows the galaxy. Debug panel: F12 or the game menu.
+
+## 0.12
+
+- `src/clans.gd` holds city states and barbarian clans. Owners below `players.size()` are peoples; ids from there on are `posts`.
+- `Planet.geodesic` builds a sphere at any frequency (`map.freq`). `depth` still gives the two older sizes.
+- `Planet.shoreline` shapes every sea coast from the blended share of sea, so waterlines and cliffs ignore cell borders.
+- `HIGH` and `DEEP` in planet.gd pin the elevation range on generated maps.
+- `tests/vista.gd` photographs a chosen kind of country (see the header for its environment variables).
+- Leader faces and some clothing use MakeHuman data released as CC0 by Data Collection AB, Joel Palmius and Jonas Hauquier, with CC0 pieces by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront and wdg.
+- This source continues from the 0.11.3 web build, recovered from the compiled package, so some earlier comments are missing.

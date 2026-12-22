@@ -547,8 +547,9 @@ func refine(budget = 5000):
     var d = axis.distance_to(w.tiles[i].p) / w.spacing
     if d > 4.4 or not sim.p.seen.has(i): continue
     var t = w.tiles[i]
-    if t.water and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
-    var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else (1.0 if t.kind == "Hills" or t.get("cliff", false) or t.river >= 0 else 0.3)
+    var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
+    if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
+    var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else (1.0 if t.kind == "Hills" or t.get("cliff", false) or t.river >= 0 or shore else 0.3)
     want.append([d - rough, i])
    want.sort_custom(func(a, b): return a[0] < b[0])
    want = want.slice(0, FINE_CAP[quality])
@@ -1571,11 +1572,11 @@ func encampment(i):
   smoke.cast_shadow = 0
   actors.add_child(smoke)
   smoke.transform = Transform3D(pose(t.p), flame.position + t.p * 0.267 * cell_scale())
- if quality >= 2:
+ if quality > 0:
   var light = OmniLight3D.new()
   actors.add_child(light)
   light.position = flame.position + t.p * 0.062 * cell_scale()
-  light.omni_range = 0.315 * cell_scale()
+  light.omni_range = 0.62 * cell_scale()
   light.light_color = Color("ff862a")
   fires.append(light)
 
@@ -1781,7 +1782,7 @@ func _process(delta):
   sun.light_color = Color("ffe9c6").lerp(low_sun, golden).lerp(Color("86a8ee"), night)
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if quality >= 2 else 0.0) + 0.22 * golden * (1.0 - night)
-  world_env.environment.ambient_light_energy = 0.50 - night * (0.27 - 0.1 * lunar) + flash * 0.9 * storm
+  world_env.environment.ambient_light_energy = 0.50 - night * (0.17 - 0.1 * lunar) + flash * 0.9 * storm
   sky_mat.set_shader_parameter("flash", flash * storm)
   var toward = sun.position.normalized()
   for m in [cover_mat, bank_mat, veil_mat]:
@@ -1829,7 +1830,7 @@ func _process(delta):
   mat.set_shader_parameter("season", Almanac.angle(sim.turn if sim else 1))
   mat.set_shader_parameter("frost", -0.91 * sin(Almanac.angle(sim.turn if sim else 1)))
  for light in fires:
-  light.light_energy = (0.24 + night * 0.99) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
+  light.light_energy = (0.24 + night * 2.6) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
  for m in figures:
   if not motion: continue
   var head = m.get_node(m.get_meta("rig") + "Head") if m.has_meta("rig") else m.get_child(0)

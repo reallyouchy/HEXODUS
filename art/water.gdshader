@@ -100,7 +100,7 @@ void fragment(){
 	col=mix(col,vec3(.93,.96,.96),foam*.86);
 	float orbit=smoothstep(7.,22.,dist);
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
-	ALBEDO=col*(1.-.35*night);
+	ALBEDO=col*(1.-.2*night);
 	ROUGHNESS=mix(mix(.13,.3,orbit),.7,foam);
 	SPECULAR=.55*(1.-foam);
 	// Clear over sand and coral, closed over deep water.
@@ -111,7 +111,9 @@ void fragment(){
 	float fres=.03+.97*pow(1.-clamp(dot(n,VIEW),0.,1.),4.5);
 	vec3 sky=mix(mix(vec3(.30,.48,.68),vec3(.62,.74,.84),fres),mix(vec3(.62,.42,.46),vec3(1.,.67,.38),smoothstep(-.3,.5,VIEW.x+fleck.x)),golden);
 	sky=mix(sky,vec3(.36,.41,.46),storm*.8);
-	EMISSION=sky*fres*.62*(1.-night*.9)*(1.-foam);
+	// Open sea keeps its own blue at dusk and a trace of moonlight at night.
+	EMISSION=deep*(.32*golden*(1.-night)+.42*night);
+	EMISSION+=sky*fres*.62*(1.-night*.9)*(1.-foam);
 	float spark=smoothstep(.30,.46,fleck.x+fleck.y*.7)*near;
 	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.85)*(1.-storm)*(1.-foam);
 	EMISSION*=.45+.55*visibility;

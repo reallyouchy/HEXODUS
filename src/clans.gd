@@ -17,7 +17,7 @@ const STATES = [
 ## [name, temper, what it means, chance of a raid each turn, relations needed for peace, mercenary, price factor]
 const CLANS = [
  ["Wolf clan", "Raiders", "They strike whoever looks weakest and respect only gold or force", 0.16, 12, "Spearmen", 1.0],
- ["Iron clan", "Sellswords", "They seldom raid. Their spears belong to whoever pays", 0.05, -10, "Swordsmen", 0.7],
+ ["Iron clan", "Sellswords", "They seldom raid. Their riders belong to whoever pays", 0.05, -10, "Horsemen", 0.7],
  ["Sea wolves", "Reavers", "They fall on coasts and river towns", 0.15, 15, "Longship", 1.0],
  ["Horse lords", "Wanderers", "They move camp often, raid deep, and honor a gift for a long time", 0.12, 5, "Horsemen", 0.9],
  ["Stone kin", "Keepers", "They leave others alone until someone settles too near", 0.03, -25, "Archers", 1.2],

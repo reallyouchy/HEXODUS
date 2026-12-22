@@ -83,6 +83,7 @@ static func plant(g, id):
   var h = s[0]
   var rock = n >= trees + herbs
   var herb = not rock and n >= trees
+  if not rock and not t.water and seaside and t.bio != "Mangroves" and h < 0.022: continue
   var kind = geo
   var size = rng.randf_range(0.061, 0.161)
   if rock:

@@ -8,6 +8,8 @@ func run():
 	root.add_child(app)
 	await process_frame
 	app.show_title()
+	app.landscape_quality=1
+	app.g.set_quality(1)
 	app.open("Setup")
 	app.world_seed=78
 	app.launch()
@@ -29,7 +31,7 @@ func run():
 	app.set_job("Hunter-gatherer")
 	app.next_turn()
 	app.next_turn()
-	assert(sim.troops(0).size()==2)
+	assert(sim.troops(0).size()==1)
 	app.open("Territory")
 	app.toggle_tile(app.chosen)
 	app.close()

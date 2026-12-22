@@ -1436,6 +1436,29 @@ func ground_color(t):
 ## at unit direction v inside cell c. Pure in v, so shared mesh vertices agree across cells.
 const Geology = preload("res://src/geology.gd")
 # Render-only uplift. Keep movement costs, save data and world generation stable.
+## The meeting of land and sea. The share of sea at a point, bent by coarse and fine noise, gives
+## one wandering waterline with bays, headlands and coves that pays no heed to the cells.
+## Along it the ground either shelves away as a beach or stands up as a cliff on its own scree.
+func shoreline(h, v, sea, steep):
+ var wander = 0.34 * detail.get_noise_3dv(v * 2.1) + 0.19 * detail.get_noise_3dv(v * 5.7) + 0.08 * detail.get_noise_3dv(v * 14.0)
+ var inland = 0.5 - sea + wander
+ # Beach: easing out of the land, then under the surface.
+ var beach = 0.0
+ if inland > 0.0: beach = maxf(h, 0.0) * smoothstep(0.0, 0.34, inland) + 0.045 * inland * (1.0 - smoothstep(0.2, 0.45, inland))
+ else: beach = minf(h, -0.012) * smoothstep(0.0, 0.26, -inland) + 0.05 * inland
+ # Cliff: buttresses and gullies along the face, ledges down it, fallen rock at the foot.
+ var rib = absf(detail.get_noise_3dv(v * 9.0))
+ var face = inland + 0.07 * (rib - 0.2)
+ var crown = maxf(h, 0.02) + (0.075 + 0.11 * absf(detail.get_noise_3dv(v * 3.3)) + 0.05 * rib) * (1.0 - 0.7 * smoothstep(0.14, 0.5, inland))
+ var foot = minf(h, -0.02) * smoothstep(0.0, 0.3, -inland) - 0.018
+ var up = smoothstep(-0.02, 0.085, face)
+ var ledge = up * 3.0
+ up = lerpf(up, (floor(ledge) + smoothstep(0.35, 0.9, fposmod(ledge, 1.0))) / 3.0, 0.45)
+ var scree = 0.03 * smoothstep(-0.09, 0.0, face) * (1.0 - up) * (0.4 + 1.6 * absf(detail.get_noise_3dv(v * 17.0)))
+ var cliff = lerpf(foot, crown, up) + scree
+ var out = lerpf(beach, cliff, smoothstep(0.25, 0.75, steep))
+ return lerpf(h, out, smoothstep(0.004, 0.07, sea) * (1.0 - smoothstep(0.93, 0.996, sea)))
+
 func landscape(v, c):
  return sample(v, c, true)
 
@@ -1501,7 +1524,7 @@ func sample(v, c, visual = false):
     var radius = d * (1.0 + 0.066 * sin(phase * 5.0) + 0.035 * sin(phase * 9.0) + 0.05 * sin(phase * 2.0 + hv * 6.0))
     var crater = 0.132 * (0.8 + 0.6 * hv2)
     var flank = pow(maxf(0.0, 1.0 - maxf(0.0, radius - crater) / (0.38 + 0.16 * hv)), 1.05 + 0.8 * hv2)
-    var bowl = (0.1 + 0.09 * hv2) * (1.0 - smoothstep(crater * 0.47, crater, radius))
+    var bowl = (0.135 + 0.07 * hv2) * (1.0 - smoothstep(crater * 0.47, crater, radius))
     cone += scale * (flank * ((0.28 + 0.3 * hv) + 0.033 * fold) - bowl)
     vent = maxf(vent, 1.0 - smoothstep(0.11, 0.38, d))
    else:
@@ -1520,7 +1543,9 @@ func sample(v, c, visual = false):
   facies /= wsum
   h = Geology.relief(h, rug, ridge, detail.get_noise_3dv(v * 2.3), facies)
  h = lerpf(h, hsum / wsum, vent * 0.95) + (cone + summit) * (1.55 if visual else 1.0)
- if visual and not cell.water:
+ # Ground detail runs on past the cell's edge wherever land has any say, so nothing stops at a border.
+ var sea = (abyss + coast) / wsum
+ if visual and (not cell.water or (sea > 0.0 and sea < 0.995 and cell.kind != "Lake")):
 		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
   var micro = detail.get_noise_3dv(v * 3.7)
   var shelves = ridges.get_noise_3dv(v * 2.8)
@@ -1562,18 +1587,6 @@ func sample(v, c, visual = false):
 
    var ww = wetw / wsum
    h = lerpf(h, hsum / wsum - 0.003 + 0.009 * micro + 0.004 * shelves, ww * 0.7)
-  var ocean = (abyss + coast) / wsum
-  if ocean > 0.0:
-
-
-
-
-
-   var cf = cliff_soft(v)
-   var rag = detail.get_noise_3dv(v * 5.3)
-   var reach = smoothstep(0.0, 0.3, ocean + 0.07 * rag)
-   h += cf * reach * smoothstep(-0.022, 0.04, h + 0.012 * rag) * (0.052 + 0.05 * absf(rag) + 0.03 * absf(micro) + 0.014 * shelves)
-   h *= lerpf(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.05, h), (1.0 - cf) * reach)
  var lake_wet = 0.0
  if visual:
 
@@ -1583,7 +1596,7 @@ func sample(v, c, visual = false):
    var land = lerpf(h, maxf(h, lk[1] + 0.008), lk[2])
    h = lerpf(land, minf(h, lk[1] - 0.022 - 0.03 * lk[0]), lk[0])
    lake_wet = lk[0]
- if visual and cell.water and not cell.kind == "Lake" and h > -0.12: h -= cliff_soft(v) * (1.0 - smoothstep(0.2, 0.9, (abyss + coast) / wsum)) * 0.03
+ if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0 and not cell.get("islet", false): h = shoreline(h, v, sea, cliff_soft(v) * (1.0 - smoothstep(0.0, 0.35, (wetw + icew) / wsum)))
  if visual and coast > 0.0 and abyss > 0.0:
   var depth = abyss / wsum
   var shelf = coast / wsum
