@@ -78,7 +78,6 @@ static func plant(g,id):
 		var rock=n>=trees+herbs
 		var herb=not rock and n>=trees
 		var kind=geo
-		if rock and arch and n==trees+herbs:kind="Arch"
 		var size=rng.randf_range(.061,.161)
 		if rock:
 			if t.water:

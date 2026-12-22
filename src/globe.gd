@@ -526,6 +526,7 @@ func build_world():
 		if not regions.has(key):regions[key]=[]
 		regions[key].append(i)
 	var ranges=[]
+	var arch_normals={}
 	for bucket in regions.values():
 		var start=[tv.size(),ti.size(),wv.size(),wi.size(),cv.size(),ci.size()]
 		var axis=Vector3.ZERO
@@ -634,9 +635,11 @@ func build_world():
 					cu.append(Vector2(id,other))
 					cu2.append(Vector2(q[1],1.))
 				ci.append_array([wall_base,wall_base+1,wall_base+2,wall_base,wall_base+2,wall_base+3])
+			if horizon and w.arch_site(id):add_arch(id,tv,tn,tc,tu,tu2,climate,ti,arch_normals)
 		var bounds=[tv.size(),ti.size(),wv.size(),wi.size(),cv.size(),ci.size()]
 		ranges.append([start,bounds,axis,radius+w.spacing])
 	smooth_normals(tv,tn,ti)
+	for k in arch_normals:tn[k]=arch_normals[k]
 	for region in ranges:
 		var a=region[0]
 		var b=region[1]
@@ -667,6 +670,55 @@ func build_world():
 	for m in [terrain_mat,cover_mat,water_mat,river_mat]:
 		m.set_shader_parameter("state",state_tex)
 		m.set_shader_parameter("lens_tex",lens_tex)
+
+## A natural arch carved from the same sandstone as the hill: part of the terrain mesh, with
+## the terrain's colour, rock facies and lighting, its legs sunk into the bench below.
+func add_arch(id,tv,tn,tc,tu,tu2,climate,ti,normals):
+	var site=w.arch_site(id)
+	var c=site[0]
+	var along=site[1]
+	var span=site[2]*w.spacing*R
+	var rise=site[3]*w.spacing*R
+	var side=along.cross(c).normalized()
+	var s=w.landscape(c,id)
+	var rock=s[4]
+	var feet=[]
+	for e in [-1.,1.]:feet.append(w.landscape((c+along*e*span*.5/R).normalized(),id)[0])
+	var steps=20
+	var sides=9
+	var start=tv.size()
+	for k in steps+1:
+		var f=float(k)/steps
+		var a=PI*f
+		var x=-cos(a)*span*.5
+		var up_k=sin(a)
+		var dir=(c+along*x/R).normalized()
+		var ground=lerpf(feet[0],feet[1],f)
+		var hgt=ground+up_k*rise-.06*(1.-up_k)
+		var o=(along*(-cos(a))*rise+dir*up_k*span*.5).normalized()
+		var wob=.9+.2*sin(f*17.+id)
+		var thick=(.028+.05*pow(1.-up_k,2.))*wob
+		var depth=(.05+.04*pow(1.-up_k,1.5))*(1.1-.2*sin(f*9.+id*.3))
+		for j in sides:
+			var b=TAU*j/sides
+			var n=(o*cos(b)*depth+side*sin(b)*thick).normalized()
+			tv.append(dir*(R+hgt)+o*cos(b)*thick+side*sin(b)*depth)
+			tn.append(n)
+			normals[tv.size()-1]=n
+			var band=.9+.1*sin(hgt*160.+cos(b)*2.)
+			var col=Color(s[1].r*band,s[1].g*band*.97,s[1].b*band*.93,0.)
+			tc.append(col)
+			climate.append_array([rock.x,rock.y,rock.z,rock.w])
+			tu.append(Vector2(id,id))
+			tu2.append(Vector2(1.,s[3]))
+	for k in steps:
+		for j in sides:
+			var j2=(j+1)%sides
+			var q=[start+k*sides+j,start+(k+1)*sides+j,start+(k+1)*sides+j2,start+k*sides+j2]
+			for tri in [[q[0],q[1],q[2]],[q[0],q[2],q[3]]]:
+				var g=(tv[tri[1]]-tv[tri[0]]).cross(tv[tri[2]]-tv[tri[0]])
+				if g.dot(tn[tri[0]])>0.:ti.append_array([tri[0],tri[2],tri[1]])
+				else:ti.append_array(tri)
 
 func arrays_mesh(v,n,c,u,u2,idx,climate=null):
 	var arr=[]
@@ -887,7 +939,7 @@ func site_data(id,s=null):
 	var dry=smoothstep(.26,.96,fac.x)
 	var ice=smoothstep(.7,.96,fac.y)
 	var alt=Planet.unlift(h)
-	var line=.4+s[3]*.6+dry*.5+fac.z*.12-.73*ice
+	var line=.4+s[3]*.82+dry*.95+fac.z*.12-.73*ice
 	var out=[1 if (t.bio in TROPICAL or absf(t.p.y)<.2) else 0,-1. if ice>.5 else line-alt]
 	if not site_cache.has(id):site_cache[id]=out
 	return out

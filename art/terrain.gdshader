@@ -60,7 +60,7 @@ void fragment(){
 	if(dot(nm,dir)<0.)nm=-nm;
 	float alt=length(place)-10.;
 	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
-	if(alt>.025)alt=.025+(alt-.025)/(1.158-2.105*(alt-.025));
+	if(alt>.025)alt=.025+(alt-.025)/(1.3-1.*(alt-.025));
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(face,dir)<0.)face=-face;
 	nm=normalize(mix(nm,face,.16*smoothstep(.18,.54,alt)));
@@ -244,7 +244,7 @@ void fragment(){
 		// Snow line: lower overall, and winter pulls it down further on mountains even at
 		// fairly low latitudes, so modest peaks and warm-biome ranges still wear caps.
 		float freeze_m=max(0.,winter)*smoothstep(.08,.6,lat);
-		float line=.4+warmth*.6+dry*.5+rain*.12-.73*ice-.34*freeze_m;
+		float line=.4+warmth*.82+dry*.95+rain*.12-.73*ice-.34*freeze_m;
 		float pack=alt+relief*.41+(f2-.45)*.21-.34*mask;
 		float snow=max(smoothstep(line-.06,line+.045,pack),ice*.92);
 		snow*=1.-.97*smoothstep(.125+.096*ice,.34+.085*ice,mask);

@@ -691,6 +691,7 @@ func generate(s,settings={}):
 ## Navigation follows an unbroken reach to a lake or sea. A floodplain
 ## is a bank modifier, independent of vegetation, salinity and river size.
 func shape_rivers():
+	_arch.clear()
 	var incoming={}
 	var mouths=[]
 	for i in tiles.size():
@@ -713,6 +714,25 @@ func shape_rivers():
 		if not t.water and t.adj.all(func(j):return tiles[j].water):
 			t.islet=true
 			t.base=maxf(.079,t.base)
+	# Rivers never run through mountains; each river spans at least two tiles and ends in the
+	# sea, a lake, a wetland or a larger river, so no stub or cut-off piece is left on the land.
+	for t in tiles:
+		if t.kind in ["Mountains","Volcano"] or (t.river>=0 and tiles[t.river].kind in ["Mountains","Volcano"]):t.river=-1
+	var pruning=true
+	while pruning:
+		pruning=false
+		var fed={}
+		for t in tiles:
+			if t.river>=0:fed[t.river]=true
+		for i in tiles.size():
+			var t=tiles[i]
+			if t.river<0 or t.has("natural_id"):continue
+			var q=tiles[t.river]
+			var dead=not q.water and q.river<0 and q.bio not in ["Bog","Swamp","Marsh"]
+			var lone=not fed.has(i) and (q.water or q.river<0)
+			if dead or lone:
+				t.river=-1
+				pruning=true
 	for i in tiles.size():
 		var t=tiles[i]
 		t.navigable=false
@@ -763,6 +783,24 @@ func shape_rivers():
 		for a in incoming.get(i,[]):
 			var u=tiles[a]
 			if u.kind=="Plains" and u.flow>=5.5 and u.heat>.11:mouths.append(a)
+	# A navigable run is always longer than two tiles.
+	var seen={}
+	for i in tiles.size():
+		if not tiles[i].navigable or seen.has(i):continue
+		var run=[i]
+		seen[i]=true
+		var k=0
+		while k<run.size():
+			var j=run[k]
+			k+=1
+			var links=incoming.get(j,[]).duplicate()
+			if tiles[j].river>=0:links.append(tiles[j].river)
+			for n in links:
+				if tiles[n].get("navigable",false) and not seen.has(n):
+					seen[n]=true
+					run.append(n)
+		if run.size()<=2:
+			for j in run:tiles[j].navigable=false
 	for t in tiles:
 		if t.river<0:continue
 		t.width=(.134 if t.navigable else .041)+.012*log(maxf(1.,t.flow))
@@ -785,7 +823,10 @@ func sailing_link(a,b):
 
 func channel_floor(t):
 	if t.water:return t.level if t.kind=="Lake" else .0
-	return maxf(.009,t.base-(.115 if t.get("canyon",false) else (.05 if t.get("navigable",false) else .026)))
+	var cut=.115 if t.get("canyon",false) else (.05 if t.get("navigable",false) else .026)
+	# Lowland rivers lie almost level with the plain, in a shallow bed.
+	if t.kind=="Plains" and not t.get("canyon",false):cut=.026 if t.get("navigable",false) else .01
+	return maxf(.009,t.base-cut)
 
 func river_height(t,q,f):
 	var a=channel_floor(t)
@@ -1190,6 +1231,7 @@ func alien(kind):
 
 ## Rebuild derived values after tiles come back from a save.
 func restore():
+	_arch.clear()
 	naturals.clear()
 	for i in tiles.size():
 		if tiles[i].has("natural") and tiles[i].get("wonder_center",i)==i:naturals.append(i)
@@ -1299,7 +1341,7 @@ func sample(v,c,visual=false):
 	if visual:
 		facies/=wsum
 		h=Geology.relief(h,rug,ridge,detail.get_noise_3dv(v*2.3),facies)
-	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.25 if visual else 1.)
+	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.6 if visual else 1.)
 	if visual and not cell.water:
 		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
 		var micro=detail.get_noise_3dv(v*3.7)
@@ -1320,9 +1362,9 @@ func sample(v,c,visual=false):
 			var ra=1.-absf(ridges.get_noise_3dv((v+warp)*2.3))
 			var rb=1.-absf(ridges.get_noise_3dv((v+warp)*5.1+Vector3(2.,9.,4.)))
 			var spur=ra*ra*(.62+.38*rb*rb)
-			h+=hw*(.052+.17*spur+.042*micro-.018*absf(shelves)+.028*absf(detail.get_noise_3dv(v*9.3)))
+			h+=hw*(.064+.27*spur+.05*micro-.018*absf(shelves)+.028*absf(detail.get_noise_3dv(v*9.3)))
 			var shoulder=smoothstep(.07,.38,h)
-			h+=mw*shoulder*(.1*spur*rb+.04*micro+.022*absf(shelves))
+			h+=mw*shoulder*(.14*spur*rb+.04*micro+.022*absf(shelves))
 			if dry>.45:
 				# Layered sedimentary benches with crisp risers.
 				var bench=h*38.+micro*1.2
@@ -1341,9 +1383,12 @@ func sample(v,c,visual=false):
 			# Sea cliffs follow a coast-wide field, edge by edge and whatever the terrain, so
 			# they come and go along the shore instead of walling whole tiles. Elsewhere the
 			# shore eases into a beach without a flat terrace.
-			var cf=cliff_at(v)
-			var reach=smoothstep(0.,.14,ocean)
-			h+=cf*reach*smoothstep(-.006,.014,h)*(.03+.016*absf(micro)+.008*shelves)
+			# The face rounds over at its brow and grades into the hinterland, with a ragged
+			# outline from noise rather than the straight line of the tile edge.
+			var cf=cliff_soft(v)
+			var rag=detail.get_noise_3dv(v*5.3)
+			var reach=smoothstep(0.,.3,ocean+.07*rag)
+			h+=cf*reach*smoothstep(-.022,.04,h+.012*rag)*(.03+.016*absf(micro)+.008*shelves)
 			h*=lerpf(1.,.45+.55*smoothstep(.0,.05,h),(1.-cf)*reach)
 	if visual and cell.kind=="Lake":
 		# Irregular lake shores: land rises above the water line where the lake thins out,
@@ -1351,7 +1396,7 @@ func sample(v,c,visual=false):
 		var lw=lakew/wsum
 		var shore=smoothstep(.42,.7,1.-lw+.24*detail.get_noise_3dv(v*6.3)+.08*detail.get_noise_3dv(v*17.))
 		h=lerpf(minf(h,cell.level-.025-.03*lw),maxf(h,cell.level+.007),shore)
-	if visual and cell.water and not cell.kind=="Lake" and h>-.12:h-=cliff_at(v)*(1.-smoothstep(.2,.9,(abyss+coast)/wsum))*.03
+	if visual and cell.water and not cell.kind=="Lake" and h>-.12:h-=cliff_soft(v)*(1.-smoothstep(.2,.9,(abyss+coast)/wsum))*.03
 	if visual and coast>0. and abyss>0.:
 		var depth=abyss/wsum
 		var shelf=coast/wsum
@@ -1410,7 +1455,10 @@ func sample(v,c,visual=false):
 		var bed=river_height(t,q,f)
 		var canyon=t.get("canyon",false)
 		var bank_width=maxf(.079,width) if canyon or t.get("falls",false) else width
-		var k2=smoothstep(bank_width*.93,bank_width*(1.72 if canyon else (1.45 if t.get("navigable",false) else 2.35)),d)
+		var plain=t.kind=="Plains" and not canyon
+		var k2=smoothstep(bank_width*(.8 if plain else .93),bank_width*(1.72 if canyon else (3. if plain else (1.45 if t.get("navigable",false) else 2.35))),d)
+		# Toward a delta the main channel hands over to the distributaries and the fan.
+		if terminal in ["Delta","Wetland"]:k2=maxf(k2,smoothstep(.3,.62,f))
 		if canyon:
 			# Gorge cut down into a plateau: the rim stands level with the tableland and the walls
 			# step down in layered benches (cliff, talus, cliff) to the river on the floor.
@@ -1423,6 +1471,17 @@ func sample(v,c,visual=false):
 			h=lerpf(cut,h,fade)
 		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
 		wet=max(wet,1.-smoothstep(width*.6,width,d))
+	if visual:
+		# Sandstone bench and buttresses that carry a natural arch, shaped into the ground.
+		var site=arch_site(c)
+		if site:
+			var a0=(site[0]-site[1]*site[2]*.5*spacing).normalized()
+			var a1=(site[0]+site[1]*site[2]*.5*spacing).normalized()
+			var seg=a1-a0
+			var fl=clampf((v-a0).dot(seg)/seg.length_squared(),-.15,1.15)
+			var dl=v.distance_to(a0+seg*fl)/spacing
+			var foot=minf(v.distance_to(a0),v.distance_to(a1))/spacing
+			h+=.024*(1.-smoothstep(.05,.11,dl+.02*detail.get_noise_3dv(v*30.)))+.034*(1.-smoothstep(.02,.075,foot))
 	# Drawn relief: lowlands and foothills lifted, the very highest peaks eased down slightly.
 	if visual:h=lift(h)
 	return [h,col/wsum,wet,heat/wsum,facies]
@@ -1491,8 +1550,8 @@ func karst_towers(v,cell,c):
 
 ## Drawn relief curve (shared with the globe and shaders): lifts lowlands and foothills,
 ## eases the highest summits down slightly.
-static func lift(h):return h if h<=.025 else .025+1.158*(h-.025)/(1.+2.105*(h-.025))
-static func unlift(y):return y if y<=.025 else .025+(y-.025)/(1.158-2.105*(y-.025))
+static func lift(h):return h if h<=.025 else .025+1.3*(h-.025)/(1.+1.*(h-.025))
+static func unlift(y):return y if y<=.025 else .025+(y-.025)/(1.3-1.*(y-.025))
 
 ## Coast types: sea cliffs on hills, mountains and some rocky plains (no landing there),
 ## beaches elsewhere. Deterministic from the tile, so old saves get the same coasts.
@@ -1511,6 +1570,11 @@ var shore_noise
 func cliff_at(v):
 	if shore_noise==null:shore_noise=noise(2.4,733,2)
 	return smoothstep(.06,.2,shore_noise.get_noise_3dv(v))
+
+## Same field, eased, for the drawn cliff faces so they fade in and out along the shore.
+func cliff_soft(v):
+	if shore_noise==null:shore_noise=noise(2.4,733,2)
+	return smoothstep(-.03,.3,shore_noise.get_noise_3dv(v))
 
 ## A coast edge is a sea cliff where the shore field runs high there. River mouths and
 ## mangrove or wetland shores never are. Land units cannot embark or land across one.
@@ -1538,3 +1602,23 @@ func tile_food(t):
 	if t.get("soil",0.)>.7:food+=1
 	if t.improvement=="Farm":food+=3+int(t.river>=0)
 	return food
+
+## Natural sandstone arches stand on some desert hills: centre, span axis, span and rise
+## (both in tile spacings). Shared by the terrain mesh and the ground it is rooted in.
+var _arch={}
+func arch_site(i):
+	if _arch.has(i):return _arch[i]
+	var t=tiles[i]
+	var site=null
+	if not t.water and t.bio=="Desert" and t.kind=="Hills" and t.river<0 and not t.has("natural_id") and absi(hash([i,world_seed,"arch"]))%2==0:
+		var ref=Vector3.UP if absf(t.p.y)<.9 else Vector3.RIGHT
+		var east=ref.cross(t.p).normalized()
+		var north=t.p.cross(east)
+		var ang=fmod(float(i)*2.399963,TAU)
+		var c=(t.p+(east*cos(ang+1.3)+north*sin(ang+1.3))*.15*spacing).normalized()
+		var along=east*cos(ang)+north*sin(ang)
+		along=(along-c*along.dot(c)).normalized()
+		var hid=fmod(float(i)*.6180339,1.)
+		site=[c,along,.34+.06*hid,.27+.09*hid]
+	_arch[i]=site
+	return site
