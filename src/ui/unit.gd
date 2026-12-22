@@ -31,6 +31,9 @@ static func show(app):
    var crop = sim.crop_state(t)
    var caption = {"fertile": "Sow seeds", "growing": "Growing", "ripe": "Harvest plot", "no": "Needs fertile soil"}[crop]
    actions.append([caption, app.sow_plot if crop in ["fertile", "ripe"] and u.mp else Callable(), 0, "Harvest after the season changes"])
+ elif u.kind == "Merchant":
+  hint = "Lead this caravan to another settlement. Its path becomes a trail, and your cities will pave it."
+  actions.append(["Open trade route", app.blaze if u.mp else Callable(), 1, "Works beside or inside another settlement"])
  elif u.kind == "Settler":
   actions.append(["Found village", app.found if u.mp else Callable(), 1, "Settle on free land"])
  elif u.kind == "Missionary":
@@ -53,9 +56,10 @@ static func show(app):
    if actions.size() < 8: actions.append(row)
   actions = actions.slice(0, 12)
  else:
-  hint = "Power %d    ·    Range %d    ·    XP %d    ·    Morale %d" % [sim.power(u), sim.UNITS[u.kind][3], u.xp, u.get("morale", 70.0)]
+  hint = "%s   ·   Power %d   ·   Armor %d   ·   Range %d   ·   Rank %d   ·   XP %d of %d   ·   Morale %d" % [sim.Warfare.arm(u.kind), sim.power(u), sim.Warfare.armor(u), sim.UNITS[u.kind][3], u.rank, u.xp, sim.Warfare.next_level(u), u.get("morale", 70.0)]
   var fort = u.get("fortified", false)
-  actions.append(["Promote  ·  " + str(u.rank), app.promote if u.xp >= 3 else Callable(), 0, "Requires 3 XP"])
+  if sim.Warfare.ready(sim, u):
+   for k in sim.Warfare.offers(u): actions.append([k, app.promote.bind(k), 1, "Promotion   ·   " + sim.Warfare.TRAITS[k][1]])
   actions.append(["Fortified" if fort else "Fortify", app.fortify_unit if not fort and u.mp else Callable(), 3 if fort else 0, "+30% defense until movement"])
   if domain == "Air": actions.append(["Defend  ·  " + ("On" if u.defend else "Off"), func(): app.actor.defend = not app.actor.defend; app.rebuild(), 0, "Intercept aircraft"])
   elif sim.has("Mechanization"): actions.append(["Combine  ·  " + str(u.force), app.combine, 0, "Join an adjacent force"])
@@ -78,9 +82,9 @@ static func show(app):
  supply_label.mouse_filter = Control.MOUSE_FILTER_STOP
  supply_label.tooltip_text = "Winter and spring mud increase losses. War weariness %.0f%%" % sim.p.get("weariness", 0.0)
  ui.meter(d, 16, 76, 226, u.hp * 0.01, Color("93c487"))
- ui.txt(d, "Moves  %d / %d" % [u.mp, sim.moves(u.owner, u.kind)], 16, 88, 136, 25, 15)
+ ui.txt(d, "Moves  %d / %d" % [u.mp, sim.pace(u)], 16, 88, 136, 25, 15)
  ui.txt(d, "Sight  %d" % sim.sight(u), 141, 88, 101, 25, 15, ui.TEXT, false, 2)
- ui.meter(d, 16, 120, 226, float(u.mp) / sim.moves(u.owner, u.kind), ui.GOLD)
+ ui.meter(d, 16, 120, 226, float(u.mp) / sim.pace(u), ui.GOLD)
  ui.glyph(d, "Close", 821, 7, 33, 31, app.select.bind(-1), "Deselect", 2, 16)
  ui.txt(d, hint, 276, 7, 544, 30, 14, ui.MUTED)
  var width = 569.0 / cols

@@ -90,8 +90,8 @@ static func broadleaf(seed_value, p):
  for i in n:
   var c = centres[i]
 
-  var faces_i = faces if i < (1 if OS.has_feature("web") else 3) else geo[2]
-  var s = Vector3(rad.x, rad.y, rad.z) * rng.randf_range(0.42, 0.6)
+  var faces_i = geo[2]
+  var s = Vector3(rad.x, rad.y, rad.z) * rng.randf_range(0.36, 0.5)
   if i == 0: s *= 1.18
   if p.get("flat", false): s.y *= 0.45
   if p.get("droop", false): s.y *= 1.35
@@ -114,8 +114,28 @@ static func broadleaf(seed_value, p):
     st.set_normal(nrm)
     st.set_color(dark.darkened(0.3).lerp(tint.lerp(light, 0.6), shade).srgb_to_linear())
     st.add_vertex(pos)
- var mesh = st.commit()
- return mesh
+ # Sprays of leaves break up the outline and catch the light one by one.
+ var sprays = p.get("sprays", 0 if p.get("coarse", false) else 96)
+ for k in sprays:
+  var c = centres[k % n]
+  var y = rng.randf_range(-0.55, 1.0)
+  var turn = rng.randf() * TAU
+  var d = Vector3(cos(turn) * sqrt(1.0 - y * y), y, sin(turn) * sqrt(1.0 - y * y))
+  var s = rad * 0.54
+  if p.get("flat", false): s.y *= 0.5
+  var at = c + d * s * rng.randf_range(0.92, 1.2)
+  var side = d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized().rotated(d, rng.randf() * PI)
+  var over = side.cross(d)
+  var size = maxf(rad.x, rad.y) * rng.randf_range(0.16, 0.3)
+  var height = clampf((at.y - (top.y - rad.y)) / (2.0 * rad.y), 0.0, 1.0)
+  var tint = dark.lerp(light, clampf(0.15 + 0.75 * height + rng.randf_range(-0.2, 0.25), 0.0, 1.0)).srgb_to_linear()
+  var normal = ((at - top).normalized() * 0.6 + d * 0.5 + Vector3.UP * 0.3).normalized()
+  if p.get("droop", false): over = (over + Vector3.DOWN * 1.6).normalized() * 1.7
+  for q in [-side, over * 0.8, side, -side, side, -over * 0.8]:
+   st.set_normal(normal)
+   st.set_color(tint)
+   st.add_vertex(at + q * size * 0.5 + d * size * (0.12 if q.dot(side) == 0.0 else -0.1))
+ return st.commit()
 
 
 static func palm(seed_value):

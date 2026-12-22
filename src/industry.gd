@@ -2,9 +2,9 @@ extends RefCounted
 ## Production chains. Facilities in settlements turn stockpiled materials into goods each turn,
 ## limited by their workers. Shortfalls are imported automatically once a people trades,
 ## so a map without tin or coal slows an economy instead of stopping it.
-const RAW = ["Wood", "Stone", "Clay", "Copper", "Tin", "Iron", "Coal", "Oil", "Uranium"]
+const RAW = ["Wood", "Stone", "Clay", "Copper", "Tin", "Iron", "Coal", "Oil", "Natural gas", "Uranium"]
 const GOODS = ["Tools", "Bronze", "Steel", "Machinery", "Fuel", "Electronics", "Components"]
-const PRICES = {"Wood": 3, "Stone": 3, "Clay": 3, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Uranium": 30}
+const PRICES = {"Wood": 3, "Stone": 3, "Clay": 3, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Natural gas": 8, "Uranium": 30}
 ## facility: [[inputs, outputs, discovery needed]] tried in order each cycle
 const RECIPES = {
 "Workshop": [[{"Wood": 1, "Stone": 1}, {"Tools": 1}, ""], [{"Copper": 1, "Tin": 1}, {"Bronze": 1}, "Bronze"]],

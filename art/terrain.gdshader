@@ -15,7 +15,7 @@ uniform sampler2D flags_tex : filter_nearest;
 uniform sampler2D pads : filter_nearest;
 uniform sampler2D ground : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D ground_n : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform vec4 owners[8];
+uniform vec4 owners[16];
 varying vec3 place;
 varying vec3 up_v;
 varying vec3 mn;
@@ -36,6 +36,13 @@ varying flat float mark_nb;
 float hash3(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);vec2 b=vec2(0.,1.);return mix(mix(mix(hash3(a),hash3(a+b.yxx),f.x),mix(hash3(a+b.xyx),hash3(a+b.yyx),f.x),f.y),mix(mix(hash3(a+b.xxy),hash3(a+b.yxy),f.x),mix(hash3(a+b.xyy),hash3(a+b.yyy),f.x),f.y),f.z);}
 float hash(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+// Broken rock: sharp crests between hollows at three scales.
+float crag(vec3 q){
+	float a=1.-abs(vnoise(q*3.1)*2.-1.);
+	float b=1.-abs(vnoise(q*7.3+a*.8)*2.-1.);
+	float c=1.-abs(vnoise(q*17.1+b*.6)*2.-1.);
+	return a*a*.55+b*b*.3+c*c*.15;
+}
 vec2 atlas(float id,vec2 coord){
 	vec2 corner=vec2(mod(id,4.),floor(id*.25));
 	return (corner+.003+.994*fract(coord))*vec2(.25,.5);
@@ -166,6 +173,14 @@ void fragment(){
 	vec3 tangent=normalize(cross(abs(dir.y)>.94?vec3(0.,0.,1.):vec3(0.,1.,0.),dir));
 	vec3 bump=tangent*(detail.r-.5)+cross(dir,tangent)*(detail.g-.5);
 	if(alt>0.)nm=normalize(nm+bump*near_d*.42);
+	float craggy=smoothstep(.06,.2,slope)*smoothstep(.05,.16,alt)*(1.-smoothstep(9.,18.,length(VERTEX)));
+	float hollow=.5;
+	if(craggy>.02&&detail_level>=1.){
+		float e=.012;
+		hollow=crag(place);
+		vec3 g=vec3(crag(place+vec3(e,0.,0.)),crag(place+vec3(0.,e,0.)),crag(place+vec3(0.,0.,e)))-hollow;
+		nm=normalize(nm-(g-nm*dot(g,nm))/e*.095*craggy);
+	}
 	NORMAL=normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(nm,0.)).xyz);
 	float lat=abs(dir.y);
 	float grain=hash(floor(place*38.));
@@ -329,16 +344,34 @@ void fragment(){
 			float m1=vnoise(place*7.3+1.7);
 			float m2=vnoise(place*19.+4.);
 			float m3=vnoise(place*2.6-3.);
-			vec3 moss=mix(vec3(.42,.45,.24),vec3(.6,.58,.32),m2);
-			// Autumn colour comes in patches, not a sheet: crimson bearberry, orange dwarf birch
-			// and golden sedge scattered through brown-olive moss.
-			vec3 red=mix(vec3(.52,.2,.12),vec3(.68,.38,.16),smoothstep(.3,.7,m1));
-			red=mix(red,vec3(.74,.6,.3),smoothstep(.55,.8,m2));
-			float patches=smoothstep(.35,.65,m1*.6+m3*.4);
-			vec3 tc=mix(moss,red,clamp(max(fall_t,.45*(1.-summer)+.2),0.,1.)*(.5+.5*patches));
-			tc=mix(tc,vec3(.82,.79,.64),smoothstep(.66,.84,m2*.55+m3*.45)*.75);
-			tc=mix(tc,vec3(.6,.64,.24),clamp(COLOR.a*1.5,0.,1.)*.8);
-			tc*=.86+.28*gd.b;
+			float m4=vnoise(place*61.+9.);
+			float m5=vnoise(place*148.-5.);
+			// Summer: deep green sedge meadow in the hollows, olive moss, grey-green willow on rises.
+			vec3 sedge=mix(vec3(.2,.29,.1),vec3(.4,.45,.17),m4);
+			vec3 moss=mix(vec3(.33,.35,.15),vec3(.53,.5,.24),m2);
+			vec3 warm=mix(moss,sedge,smoothstep(.34,.66,m1*.6+m3*.4-relief*.25));
+			// Autumn arrives plant by plant: bearberry reddens first on dry ground, dwarf birch
+			// burns orange along the slopes, and sedge fades to straw in the wet.
+			vec3 birch=mix(vec3(.6,.25,.07),vec3(.77,.44,.12),m5);
+			vec3 berry=mix(vec3(.38,.08,.07),vec3(.6,.17,.1),m4);
+			vec3 straw=mix(vec3(.55,.44,.19),vec3(.74,.62,.32),m5);
+			float turnp=smoothstep(.3,.62,m2*.5+m4*.35+m1*.15);
+			vec3 burn=mix(straw,birch,turnp);
+			burn=mix(burn,berry,smoothstep(.55,.72,m1*.45+m4*.4+m5*.15));
+			vec3 dead=mix(vec3(.4,.33,.2),vec3(.56,.48,.33),m4);
+			float thaw=clamp(summer*1.4,0.,1.);
+			vec3 tc=mix(dead,warm,thaw);
+			tc=mix(tc,burn,fall_t*(.62+.38*smoothstep(.2,.5,m4)));
+			// Frost-heaved polygons: raised pale lichen rims round darker, wetter centres.
+			float poly=abs(vnoise(place*34.+m2*2.)*2.-1.);
+			float rim=1.-smoothstep(.03,.17,poly);
+			tc=mix(tc,vec3(.67,.66,.52),rim*.34*(1.-.5*thaw));
+			tc=mix(tc,vec3(.76,.74,.6),smoothstep(.7,.86,m2*.5+m5*.5)*.55);
+			// Meltwater stands in the low centres while the ground below stays frozen.
+			float pool=smoothstep(.71,.76,m1*.4+m4*.6)*smoothstep(.12,.03,slope)*max(thaw,fall_t*.6);
+			tc=mix(tc,vec3(.1,.15,.17),pool*.75);
+			tc=mix(tc,vec3(.36,.43,.14),clamp(COLOR.a*1.5,0.,1.)*.7*thaw);
+			tc*=.8+.24*gd.b+.16*m5;
 			col=mix(col,tc,tund*.95);
 		}
 		// Monsoon forest floor: green under the rains, golden leaf litter in the dry months.
@@ -474,6 +507,7 @@ void fragment(){
 		float soaked=clamp(.75*damp+COLOR.a+.6*puddle,0.,1.);
 		col*=mix(vec3(1.),vec3(.69,.79,.82),soaked);
 	}
+	col*=mix(1.,.62+.62*hollow,craggy);
 	float shade=vnoise(place*.87+vec3(TIME*.018,0.,0.));
 	col*=1.-.24*cloud_cover*smoothstep(.33,.69,shade);
 	// Thin atmospheric perspective toward the limb of the globe.
@@ -485,7 +519,7 @@ void fragment(){
 	float far=1.-smoothstep(9.,24.,length(VERTEX));
 	col=mix(col,vec3(.95,.88,.66),grid*far*.82*(1.-smoothstep(.002,.014+min(.045,fwidth(edge)),edge)));
 	if(own>0){
-		vec3 civ=owners[min(own-1,7)].rgb;
+		vec3 civ=owners[min(own-1,15)].rgb;
 		col=mix(col,civ,.07);
 		if(other!=own)col=mix(col,civ,(1.-smoothstep(.004,.053,edge))*.65);
 	}
@@ -509,7 +543,7 @@ void fragment(){
 	}
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;
-	float wired=own>0?owners[min(own-1,7)].a:0.;
+	float wired=own>0?owners[min(own-1,15)].a:0.;
 	float speck=hash(floor(place*(60.+wired*50.)));
 	float lights=(1.-volcanic)*st.a*night*step(.81-st.a*.24-wired*.12,speck)*smoothstep(.03,.65,edge)*smoothstep(3.,9.,length(VERTEX));
 	lights*=.75+.25*sin(TIME*(1.3+speck*2.)+speck*40.)*(1.-wired);

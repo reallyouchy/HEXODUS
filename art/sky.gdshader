@@ -20,13 +20,20 @@ void fragment(){
 	float limb=length(cross(eye,ray))-10.;
 	float up=clamp(limb*.8,0.,1.);
 	float east=smoothstep(-.42,.52,ray.x);
-	// No painted clouds on the sky: weather is drawn as 3D clouds in the scene.
-	float cloud=0.;
+	// Layered cloud receding to the horizon, lit from under when the sun is low.
+	float far=1./(max(limb,0.)*.55+.16);
+	vec2 c0=normalize(ray.xy+1e-4)*far*vec2(.16,.10)+ray.xy*far*.12+vec2(TIME*.0012,0.);
+	float body=texture(vapour,c0).r*.55+texture(vapour,c0*2.3+.4).r*.3+texture(vapour,c0*5.1+.1).r*.15;
+	float under=texture(vapour,c0+vec2(.02,-.03)).r*.55+texture(vapour,c0*2.3+vec2(.43,.36)).r*.3+.075;
+	float cloud=smoothstep(.50-.16*storm,.74-.12*storm,body)*smoothstep(.0,.10,limb);
+	float relief=clamp(.5+(body-under)*3.5,0.,1.);
 	vec3 glow=mix(vec3(.91,.78,.67),vec3(1.,.65,.35),east);
 	glow=mix(glow,vec3(.98,.61,.65),dawn*.71);
 	vec3 zenith=mix(vec3(.25,.48,.74),vec3(.27,.3,.55),golden*.6);
 	vec3 sky=mix(mix(vec3(.78,.85,.92),glow,golden),zenith,pow(smoothstep(.0,1.25,up),.75));
-	sky=mix(sky,mix(vec3(.87,.845,.85),glow,golden),smoothstep(.48,.9,cloud)*.86);
+	vec3 lit=mix(vec3(1.,.985,.95),mix(vec3(1.,.55,.30),vec3(1.,.78,.45),relief),golden);
+	vec3 dim=mix(vec3(.62,.70,.80),vec3(.42,.33,.47),golden);
+	sky=mix(sky,mix(dim,lit,relief),cloud*.85);
 	float gilding=exp(-length((SCREEN_UV-vec2(.82,.085))*vec2(3.6,2.)) * 2.5);
 	sky+=vec3(.54,.19,.025)*golden*gilding;
 	sky=mix(sky,vec3(.26,.32,.43)+cloud*.19,storm*.89);

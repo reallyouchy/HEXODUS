@@ -76,9 +76,9 @@ void fragment(){
 	col*=mix(vec3(.86,.96,1.05),vec3(1.09,1.03,.91),seed);
 	col*=mix(.64,1.04,smoothstep(.015,.5,local_pos.y)*leafy+(1.-leafy));
 	col*=1.+leafy*(tip-.5)*.38;
-	col=mix(col,col*vec3(1.73,1.,.53),max(0.,seasonal)*deciduous*tip);
+	col=mix(col,col*vec3(1.4,1.,.6),max(0.,seasonal)*deciduous*tip);
 	float fall=max(0.,seasonal)*deciduous;
-	col=mix(col,mix(vec3(.86,.23,.055),vec3(1.,.68,.09),seed),fall*tip*.81);
+	col=mix(col,mix(vec3(.68,.24,.09),vec3(.88,.62,.16),seed),fall*tip*(.35+.45*step(.3,seed)));
 	// Snow settles on evergreen boughs; broadleaves go bare and grey in deep winter.
 	float settle=snow;
 	// Deciduous trees beyond the tropics drop their leaves through winter and leaf out again

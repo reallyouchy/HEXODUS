@@ -4,19 +4,19 @@ static func settings(app):
  var ui = app.ui
  var play = app.mode == "play"
  var d = app.frame("Game menu" if play else "Settings", 680, 700)
- var opts = ["Sound", "Day and night", "Weather", "First turns guide", "Reduce motion"]
- var vals = [not app.muted, app.g.cycle, app.weather_on, app.guided, app.calm]
+ var opts = ["Sound", "Day and night", "Weather", "First turns guide", "Reduce motion", "Quick moves"]
+ var vals = [not app.muted, app.g.cycle, app.weather_on, app.guided, app.calm, app.quick]
  for i in opts.size():
-  ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288, 44, app.toggle.bind(i), 3 if vals[i] else 0, "" if i != 4 else "Skip cinematics and steady the camera", 16)
- ui.btn(d, "Landscape   ·   " + ["Low", "Medium", "High", "Ultra"][app.landscape_quality], 344, 196, 288, 44, app.cycle_quality, 2, "Cycle detail, foliage, shadows and effects. Rebuilds the current terrain.", 16)
+  ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288, 44, app.toggle.bind(i), 3 if vals[i] else 0, ["", "", "", "", "Skip cinematics and steady the camera", "Units travel and fight at once, with no animation"][i], 16)
+ ui.btn(d, "Landscape   ·   " + ["Low", "Medium", "High", "Ultra"][app.landscape_quality], 48, 248, 584, 44, app.cycle_quality, 2, "Cycle detail, foliage, shadows and effects. Rebuilds the current terrain.", 16)
  var levels = [0.0, 0.25, 0.5, 0.75, 1.0]
- var y = 262
+ var y = 302
  for row in [["Music", "vol_music"], ["Effects", "vol_fx"], ["Ambience", "vol_amb"]]:
   ui.txt(d, row[0], 52, y + 8, 140, 28, 17, ui.GOLD, true)
   for j in levels.size():
    var cur = absf(app.get(row[1]) - levels[j]) < 0.01
-   ui.btn(d, "%d%%" % int(levels[j] * 100), 200 + j * 88, y, 80, 40, app.set_volume.bind(row[1], levels[j]), 3 if cur else 0, "", 15)
-  y += 50
+   ui.btn(d, "%d%%" % int(levels[j] * 100), 200 + j * 88, y, 80, 34, app.set_volume.bind(row[1], levels[j]), 3 if cur else 0, "", 15)
+  y += 40
  if play:
   ui.btn(d, "Report", 344, 610, 288, 52, app.open.bind("Report"))
   ui.btn(d, "Save game", 48, 424, 288, 44, app.open.bind("Saves"))

@@ -103,7 +103,10 @@ var civ_offset = 0
 var seats = [0, 1, 2, 3]
 var controllers = ["Human", "AI", "AI", "AI"]
 var difficulty = 1
-var turn_limit = 180
+var minors = 4
+var true_time = false
+var quick = false
+var turn_limit = 320
 var disasters = 1
 var reveal = false
 var victories = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
@@ -111,7 +114,7 @@ var map_land = 1
 var map_heat = 1
 var map_wet = 1
 var map_plates = 1
-var map_size = 0
+var map_size = 1
 var map_world = 0
 var tsl = true
 var tree_sel = ""
@@ -273,7 +276,7 @@ func score():
   var age = sim.p.age
   want = ["age_stone", "age_stone", "age_stone", "age_bronze", "age_bronze", "age_bronze", "age_medieval", "age_medieval", "age_medieval", "age_renaissance", "age_industrial", "age_modern", "age_space", "age_space", "age_space"][clamp(age, 0, 14)]
   if modal in ["Audience", "Self"] and partner >= 0:
-   var key = sim.CIVS[sim.players[partner].civ][6] if partner < 4 else sim.posts[partner - 4].type
+   var key = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else sim.posts[partner - sim.players.size()].type
    if ResourceLoader.exists("res://audio/leader_%s.ogg" % key): want = "leader_" + key
  if want == tune: return
  tune = want
@@ -289,6 +292,7 @@ func soundscape(delta):
  score()
  var active = mode == "play" and modal not in ["Pass", "Victory", "Remote"]
  g.motion = not calm
+ g.quick = quick
  field.mix_field(g, sim, active, vol_amb, delta)
 
 func _process(delta):
@@ -405,6 +409,7 @@ func choose(i):
  rebuild()
 
 const LAND_OPTS = [["Archipelago", 0.26], ["Standard", 0.36], ["Continents", 0.44], ["Pangaea", 0.52]]
+const SIZE_OPTS = [["Small · 1,212", {"freq": 11}], ["Standard · 2,562", {"depth": 4}], ["Large · 5,762", {"freq": 24}], ["Huge · 10,242", {"depth": 5}]]
 const HEAT_OPTS = [["Ice age", -0.12], ["Temperate", 0.0], ["Hothouse", 0.1]]
 const WET_OPTS = [["Arid", -0.12], ["Normal", 0.0], ["Lush", 0.12]]
 const PLATE_OPTS = [["Few plates", 6], ["Normal plates", 10], ["Many plates", 16]]
@@ -449,7 +454,7 @@ func select_civ(index):
 
 func setup_civilization(d):
  var index = seats[editing_seat]
- ui.btn(d, "Seat %d   ·   %s    ›" % [editing_seat + 1, controllers[editing_seat]], 876, 85, 236, 42, edit_civ.bind((editing_seat + 1) % 4), 0, "Choose another seat")
+ ui.btn(d, "Seat %d   ·   %s    ›" % [editing_seat + 1, controllers[editing_seat]], 876, 85, 236, 42, edit_civ.bind((editing_seat + 1) % seats.size()), 0, "Choose another seat")
  var list = ui.scroll(d, 38, 154, 482, 501, 42 * sim.CIVS.size())
  var scroll = list.get_parent()
  scroll.name = "Civilizations"
@@ -507,18 +512,39 @@ func setup_civilization(d):
   var data = unit if j == 0 else building
   ui.txt(card, "%s   ·   %d production" % [data[0], data[1]], x, 449, 267, 32, 15, ui.MUTED, false, 0, true)
 
+func set_count(n):
+ var spare = range(sim.CIVS.size()).filter(func(k): return k not in seats)
+ while seats.size() < n:
+  seats.append(spare.pop_front())
+  controllers.append("AI")
+ seats.resize(n)
+ controllers.resize(n)
+ editing_seat = mini(editing_seat, n - 1)
+ rebuild()
+
+func set_minors(n):
+ minors = n
+ rebuild()
+
 func setup_players(d):
- ui.txt(d, "Four peoples share the world. Choose each seat's leader and who plays it. Human seats take turns on this device; online seats join from another computer.", 44, 146, 900, 40, 16, ui.MUTED, false, 0, true)
- for i in 4:
+ ui.txt(d, "Peoples", 44, 124, 120, 34, 18, ui.GOLD, true)
+ for n in range(2, 13):
+  ui.btn(d, str(n), 170 + (n - 2) * 72, 122, 66, 38, set_count.bind(n), 3 if n == seats.size() else 0, "%d peoples share the world" % n, 16)
+ ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
+ for n in 9:
+  ui.btn(d, str(n), 170 + n * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
+ var two = seats.size() > 6
+ var body = ui.scroll(d, 42, 218, 934, 384, 64 * (ceili(seats.size() / 2.0) if two else seats.size()))
+ for i in seats.size():
   var row = sim.CIVS[seats[i]]
-  var y = 192 + i * 100
-  var b = ui.panel(d, 42, y, 916, 90, ui.BLUE, Color(row[7]) if controllers[i] == "Human" else ui.LINE)
-  ui.icon(b, "../civilizations/" + row[6], 7, 22, 30, Color(row[7]))
-  ui.txt(b, "Seat %d" % (i + 1), 42, 6, 100, 24, 14, ui.MUTED)
-  ui.txt(b, row[0] + "   /   " + row[1], 42, 26, 420, 32, 22, ui.PALE, true)
-  ui.txt(b, row[3] + "   ·   " + row[4] + ", " + row[5], 42, 58, 560, 26, 14, ui.TEXT)
-  ui.btn(b, "Leader   ›", 616, 22, 140, 44, edit_civ.bind(i), 0, "Choose this seat’s civilization")
-  ui.btn(b, controllers[i], 770, 22, 130, 44, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer")
+  var w = 452 if two else 910
+  var b = ui.panel(body, (i % 2) * 458 if two else 0, 64 * (int(i / 2.0) if two else i), w, 58, ui.BLUE, Color(row[7]) if controllers[i] == "Human" else ui.LINE)
+  ui.icon(b, "../civilizations/" + row[6], 10, 14, 30, Color(row[7]))
+  ui.txt(b, row[0], 50, 5, 190, 28, 18, ui.PALE, true)
+  ui.txt(b, row[1], 50, 30, 190, 22, 14, ui.MUTED)
+  if not two: ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 360, 28, 15, ui.TEXT)
+  ui.btn(b, "Change   ›", w - 206, 10, 100, 38, edit_civ.bind(i), 0, "Choose this seat’s civilization. " + row[3], 14)
+  ui.btn(b, controllers[i], w - 100, 10, 90, 38, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer", 14)
 
 func toggle_seat(i):
  if i == 0:
@@ -541,15 +567,16 @@ func setup_map(d):
  option_row(d, 150, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; rebuild(), "A new planet from plates, wind and water, or the real Earth")
  if map_world == 1:
   option_row(d, 208, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
+  option_row(d, 488, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples enter the world in the year they did in ours")
   ui.txt(d, "Real coastlines, mountain ranges, plateaus and ocean floors. Climate, rivers and biomes come from the same models as generated worlds. With true starts, Egypt begins on the Nile, the Inca in the Andes, the Tang in the Yellow River valley and the Norse in Scandinavia.", 44, 272, 900, 80, 16, ui.MUTED, false, 0, true)
-  option_row(d, 370, "World size", ["Standard   ·   2,562", "Large   ·   10,242"], map_size, func(j): map_size = j; rebuild(), "Large shows islands and coasts in finer detail")
+  option_row(d, 370, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Large shows islands and coasts in finer detail")
   ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 270, 436, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
   return
  option_row(d, 208, "Land", LAND_OPTS.map(func(x): return x[0]), map_land, func(j): map_land = j; rebuild(), "Share of the surface above the sea")
  option_row(d, 262, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
  option_row(d, 316, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
  option_row(d, 370, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
- option_row(d, 532, "World size", ["Standard   ·   2,562", "Large   ·   10,242"], map_size, func(j): map_size = j; rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
+ option_row(d, 532, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
  ui.txt(d, "Seed", 44, 438, 220, 30, 18, ui.GOLD, true)
  var field = ui.put(d, LineEdit.new(), 270, 430, 240, 44, true)
  field.text = str(world_seed)
@@ -567,8 +594,8 @@ func setup_map(d):
 func setup_game(d):
  option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), "AI production and food: 80%, 100%, 125% or 150%")
  option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated allows two discoveries a turn")
- var limits = [150, 180, 250, 0]
- option_row(d, 276, "Turn limit", ["150", "180", "250", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "At the limit the highest legacy score wins")
+ var limits = [200, 320, 500, 0]
+ option_row(d, 276, "Turn limit", ["200", "320", "500", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "At the limit the highest legacy score wins")
  ui.txt(d, "Victories", 44, 342, 220, 30, 18, ui.GOLD, true)
  var all = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
  for j in all.size():
@@ -596,7 +623,7 @@ func launch():
 
 func online_seats():
  var out = []
- for i in 4:
+ for i in controllers.size():
   if controllers[i] == "Online": out.append(i)
  return out
 
@@ -604,9 +631,10 @@ func start_campaign():
  ui.trace.call("launch")
  sim = Sim.new()
  var humans = controllers.count("Human") + controllers.count("Online")
- var map = {"land": LAND_OPTS[map_land][1], "heat": HEAT_OPTS[map_heat][1], "wet": WET_OPTS[map_wet][1], "plates": PLATE_OPTS[map_plates][1], "depth": 4 + map_size}
- if map_world == 1: map = {"type": "terra", "depth": 4 + map_size, "tsl": tsl}
- sim.setup(world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters})
+ var map = {"land": LAND_OPTS[map_land][1], "heat": HEAT_OPTS[map_heat][1], "wet": WET_OPTS[map_wet][1], "plates": PLATE_OPTS[map_plates][1]}
+ if map_world == 1: map = {"type": "terra", "tsl": tsl}
+ map.merge(SIZE_OPTS[map_size][1])
+ sim.setup(world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1})
  begin_campaign()
  if net.hosting:
   net.assign(online_seats())
@@ -1360,7 +1388,8 @@ func heads_up():
    var x = sqrt(225.0 - y * y) * (1 if lunar_index <= 4 else -1)
    moon.draw_line(Vector2(20 + x * cos(lunar_index * PI / 4.0), 20 + y), Vector2(20 + x, 20 + y), Color("fff1ce"), 1.1)
   moon.draw_arc(Vector2(20, 20), 15, 0, TAU, 48, ui.MUTED, 1.0, true))
- ui.txt(top, "Turn  %03d" % sim.turn, 1266, 12, 157, 37, 22, ui.PALE, true)
+ ui.txt(top, sim.date(), 1262, 6, 166, 30, 20, ui.PALE, true)
+ ui.txt(top, "Turn %d" % sim.turn, 1262, 33, 166, 20, 13, ui.MUTED)
  atlas.land_marks.clear()
  atlas.site_marks.clear()
  if placing and settle:
@@ -1503,11 +1532,19 @@ func improve(k):
  sfx("camp")
  update_map(true)
 
-func promote():
- actor.rank += 1
- actor.xp -= 3
+func promote(k):
+ var msg = sim.Warfare.promote(sim, actor, k)
+ if msg: toast(msg); return
  sfx("discover")
+ toast("%s   ·   %s" % [k, sim.Warfare.TRAITS[k][1]])
  rebuild()
+
+func blaze():
+ var msg = sim.blaze(actor)
+ if msg: toast(msg); return
+ sfx("trade")
+ select(-1, false)
+ update_map(true)
 
 func fortify_unit():
  var msg = sim.fortify(actor)
@@ -2656,18 +2693,19 @@ func diplomacy():
  var d = frame("Diplomacy", 880, 644)
  ui.txt(d, "World powers and independent peoples", 39, 86, 794, 36, 21, ui.GOLD, true)
  var j = 0
- for id in 8:
-  if id == sim.active: continue
-  var power = id < 4
-  var who = sim.players[id] if power else sim.posts[id - 4]
+ var body = ui.scroll(d, 37, 130, 822, 442, 65 * (sim.players.size() + sim.posts.size() - 1))
+ for id in sim.players.size() + sim.posts.size():
+  if id == sim.active or (id < sim.players.size() and sim.players[id].has("dormant")): continue
+  var power = id < sim.players.size()
+  var who = sim.players[id] if power else sim.posts[id - sim.players.size()]
   var known = power or who.at in sim.p.seen
-  var b = ui.btn(d, "", 37, 136 + j * 65, 803, 56, audience_for.bind(id) if known else Callable())
+  var b = ui.btn(body, "", 0, 4 + j * 65, 800, 56, audience_for.bind(id) if known else Callable())
   var color = Color(sim.CIVS[who.civ][7]) if power else ui.GOLD
   ui.diamond(b, 23, 28, color)
   ui.txt(b, sim.label(id) if known else "Unmet", 43, 9, 200, 37, 21, ui.PALE, true)
-  ui.txt(b, sim.CIVS[who.civ][1] if power else ("Barbarian camp" if who.type == "Warden" else "City-state"), 240, 9, 199, 37, 18, ui.TEXT)
+  ui.txt(b, sim.CIVS[who.civ][1] if power else sim.Clans.calling(who), 240, 9, 199, 37, 18, ui.TEXT)
   ui.txt(b, "Relations   %+d" % sim.p.opinion[id] if known else "Explore to meet", 456, 9, 178, 37, 17, ui.MUTED)
-  var state = "At war" if id in sim.p.war else ("Vassal" if power and who.get("overlord", -1) == sim.p.id else ("Allied" if id in sim.p.allies else ("Trading" if id in sim.p.routes else "Peace")))
+  var state = "At war" if id in sim.p.war else ("Vassal" if who.get("overlord", -1) == sim.p.id else ("Allied" if id in sim.p.allies else ("Trading" if id in sim.p.routes else "Peace")))
   if power and known:
    var pacts = sim.accords(sim.p).get(id, [])
    if pacts: ui.txt(b, ", ".join(pacts), 456, 34, 330, 18, 12, ui.GOLD)
@@ -2695,7 +2733,7 @@ func intelligence():
  var y = 140 + max(1, ops.size()) * 50
  ui.txt(d, "Send an agent", 38, y, 300, 30, 20, ui.PALE, true)
  var rivals = []
- for i in 4:
+ for i in sim.players.size():
   if i != p.id and sim.towns(i).size(): rivals.append(i)
  if spy_target not in rivals: spy_target = rivals[0] if rivals.size() else -1
  for j in rivals.size():
@@ -3120,11 +3158,11 @@ func self_view():
 
 func audience():
  var id = partner
- var major = id < 4
+ var major = id < sim.players.size()
  var w = 1440
  var h = 810
  var row = sim.CIVS[sim.players[id].civ] if major else []
- var key = row[6] if major else sim.posts[id - 4].type
+ var key = row[6] if major else sim.posts[id - sim.players.size()].type
  var d = ui.panel(hud, 0, 0, w, h, Color.BLACK, Color(0, 0, 0, 0), 0)
  stage_view(d, w, h, key, Color(row[7]) if major else Color("ecc889"))
  var shade = GradientTexture2D.new()
@@ -3146,12 +3184,12 @@ func audience():
   bars.append(bar)
  var name_text = row[1] if major else sim.label(id)
  ui.txt(d, name_text.to_upper(), 64, h - 340, 900, 58, 44, ui.PALE, true, 0)
- var civ_text = (row[0] + "   ·   " + row[2]) if major else "Free people"
+ var civ_text = (row[0] + "   ·   " + row[2]) if major else "%s   ·   %s" % [sim.Clans.calling(sim.posts[id - sim.players.size()]), sim.Clans.about(sim.posts[id - sim.players.size()])]
  ui.txt(d, civ_text, 68, h - 286, 900, 28, 18, ui.GOLD, false, 0)
  ui.glyph(d, "Close", w - 74, 58, 50, 50, close, "Leave", 2)
  var intro = {"Cleopatra": "The river remembers every bargain. What do you offer?", "Alexander": "Speak plainly. There is still daylight for a march.", "Mansa": "Let our roads carry more than rumors.", "Tomyris": "My riders have seen your banners. Do you come in peace?", "Warden": "Even a stranger may share the fire, for the right price.", "Envoy": "Our gates are open. Will your merchants follow?", "Pachacuti": "The mountains feed those who build upon them. Why have you climbed so far?", "Wu Zetian": "The court has read your letters. Say what the scrolls left out.", "Kamehameha": "Every island hears the canoes before it sees them. Sit, and speak.", "Harald Hardrada": "The sea brought me here. Give me a reason to sail home.", "Cyrus": "Many peoples live under my roads, and all keep their gods. What would you add?", "Himiko": "The spirits told me a stranger would come. Speak, and let us see if they were kind.", "Moctezuma": "The lake city sees far. Your envoys climbed many steps to reach me.", "Amanirenas": "Rome once came south and went home. Choose your words with that in mind.", "Augustus": "I found a city of brick. Tell me what you mean to build.", "Ashoka": "I have seen what conquest costs. Let us speak of something better.", "Genghis Khan": "My horses can drink from your rivers by summer. Persuade me they need not.", "Elizabeth I": "You find us between tides. Be brief, and be worth the hearing.", "Shaka": "You walked past ten thousand shields to stand here. Good. You have courage.", "Napoleon": "You have a quarter of an hour. Nations have changed hands in less.", "Pakal": "The stars turned before your people were born, and they will turn after. Speak."}
  ui.txt(d, "“" + (response if response else intro.get(row[1] if major else key, intro.get(key, ""))) + "”", 68, h - 250, w - 136, 40, 24, ui.TEXT, false, 0)
- var them = sim.players[id] if id < 4 else {}
+ var them = sim.players[id] if id < sim.players.size() else {}
  var grudge = int(them.get("grudges", {}).get(sim.p.id, 0.0))
  ui.txt(d, "Relations   %+d      ·      Grievance   %d" % [sim.p.opinion[id], grudge] + ("      ·      %d gold available" % sim.p.stock.Gold if sim.has("Coinage") else ""), w - 640, h - 330, 576, 26, 16, ui.MUTED, false, 2)
  var mood = clamp((sim.p.opinion[id] + 50.0) / 100.0, 0.0, 1.0)
@@ -3160,7 +3198,7 @@ func audience():
  if id not in sim.p.routes: choices.append("Open route")
  if id not in sim.p.allies and key != "Warden": choices.append("Alliance")
  if major: choices.append("Declare war")
- if not major and sim.has("Coinage"): choices.append("Recruit guide")
+ if major and id not in sim.p.war and false: pass
  if id in sim.p.war: choices = ["Make peace"]
  var width = min(230.0, (w - 136.0) / choices.size())
  for i in choices.size():
@@ -3170,6 +3208,14 @@ func audience():
   b.modulate.a = 0.92
   ui.txt(b, k, 4, 3, width - 18, 28, 17, ui.TEXT, false, 1)
   ui.txt(b, tip, 4, 30, width - 18, 22, 14, ui.GOLD, false, 1)
+ if not major:
+  var asks = sim.Clans.choices(sim, sim.p, sim.posts[id - sim.players.size()])
+  var w3 = min(290.0, (w - 136.0) / asks.size())
+  for i in asks.size():
+   var a = asks[i]
+   var b = ui.btn(d, "", 68 + i * w3, h - 132, w3 - 10, 54, negotiate.bind(a[0]) if a[2] == "" else Callable(), 0, a[2] if a[2] else a[1])
+   ui.txt(b, a[0], 4, 3, w3 - 18, 26, 16, ui.TEXT if a[2] == "" else ui.MUTED, false, 1)
+   ui.txt(b, a[2] if a[2] else a[1], 4, 28, w3 - 18, 20, 13, ui.GOLD if a[2] == "" else ui.MUTED, false, 1)
  if major:
   var mine = sim.accords(sim.p).get(id, [])
   var extra = []
@@ -3208,7 +3254,7 @@ func negotiate(k):
   return
  reaction = 1.0
  var mood = "Angry" if (msg or k in ["Declare war", "Sanctions", "Ultimatum", "Vassalage", "Peace with reparations"]) else "Pleased"
- response = msg if msg else {"Embassy": "Our envoys will keep a house in your capital.", "Open borders": "Your people may cross our lands.", "Research pact": "Our scholars will write to yours.", "Non-aggression": "Neither of us will strike first.", "Defensive pact": "An attack on you is an attack on us.", "Migration accord": "Let families settle where they wish.", "Sanctions": "You will regret closing your markets to us.", "Ultimatum": "Take your gold, and remember this day.", "Peace with reparations": "We will pay. This war is over.", "Vassalage": "We bend the knee.", "Offer gift": "A gracious token. You have our thanks.", "Open route": "Our caravans will leave at sunrise.", "Alliance": "Let this oath bind our peoples.", "Declare war": "Then we will meet on the battlefield.", "Make peace": "We will lay down our arms.", "Recruit guide": "Our warriors will travel with you.", "Exchange maps": "These are the lands we know."}[k]
+ response = msg if msg else {"Embassy": "Our envoys will keep a house in your capital.", "Open borders": "Your people may cross our lands.", "Research pact": "Our scholars will write to yours.", "Non-aggression": "Neither of us will strike first.", "Defensive pact": "An attack on you is an attack on us.", "Migration accord": "Let families settle where they wish.", "Sanctions": "You will regret closing your markets to us.", "Ultimatum": "Take your gold, and remember this day.", "Peace with reparations": "We will pay. This war is over.", "Vassalage": "We bend the knee.", "Offer gift": "A gracious token. You have our thanks.", "Open route": "Our caravans will leave at sunrise.", "Alliance": "Let this oath bind our peoples.", "Declare war": "Then we will meet on the battlefield.", "Make peace": "We will lay down our arms.", "Recruit guide": "Our warriors will travel with you.", "Exchange maps": "These are the lands we know.", "Hire mercenaries": "Your coin buys good spears. Spend them well.", "Offer protection": "We will fly your colors beside our own.", "Pay tribute": "Our fires will stay on this side of the hills.", "Incite raid": "They will hear us before they see us.", "Settle the clan": "Then we will build walls, and call it home.", "Storm the camp": "You will regret this!"}[k]
  sfx("battle" if k == "Declare war" else "trade")
  update_map(true)
  if court_anim:
@@ -3231,13 +3277,13 @@ func cycle_quality():
 
 func save_settings():
  var cf = ConfigFile.new()
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality"]: cf.set_value("game", k, get(k))
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick"]: cf.set_value("game", k, get(k))
  cf.save("user://settings.cfg")
 
 func load_settings():
  var cf = ConfigFile.new()
  if cf.load("user://settings.cfg") != OK: return
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality"]:
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick"]:
   if cf.has_section_key("game", k): set(k, cf.get_value("game", k))
  landscape_quality = clampi(landscape_quality, 0, 3)
  AudioServer.set_bus_mute(0, muted)
@@ -3251,6 +3297,9 @@ func toggle(i):
    g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())
   3: guided = not guided
   4: calm = not calm
+  5:
+   quick = not quick
+   g.quick = quick
  save_settings()
  rebuild()
 
@@ -3268,7 +3317,7 @@ const GUIDE = [
  ["Wonders", "Each wonder takes a whole tile and asks for certain ground: Petra wants dry hills, Machu Picchu a hill under a mountain, Angkor Wat wet tropics. Press ◈ to choose among valid tiles. The land is cleared when the wonder is finished."],
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. A megacity's centre grows onto a second tile and then a third. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal."],
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials feed workshops and building. Energy is measured in megawatts for each city. Each different luxury a city works makes its people happier."],
- ["Energy", "After Electricity, cities draw power for their residents and industry. Coal plants burn coal and pollute. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
+ ["Energy", "After Electricity, cities draw power for their residents and industry. Coal, oil and gas plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
  ["Movement and sight", "Hunters start with two moves and two sight. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Hills extend sight. Forest, taiga and jungle shorten it. High ground and trees can hide units behind them."],
  ["Hunting and gathering", "A hunter away from supply loses 5 HP each turn. Hunt or gather to heal 5 HP per point of local food and collect food or one material. The deposit stays in place."],
  ["City purchases", "Buy units and buildings instantly for three gold per industry. Units also need their material. Research Coinage first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],

@@ -86,7 +86,7 @@ func play_round(sim):
   elif i in sim.p.seen: recent.append({"kind": "Eruption", "at": i, "city": "", "owner": -1, "sev": 1, "msg": "A volcano erupted"})
  for c in sim.cities.duplicate():
   var ex = exposure(w, c.at)
-  var owner = sim.players[c.owner] if c.owner < 4 else null
+  var owner = sim.players[c.owner] if c.owner < sim.players.size() else null
   for kind in ex:
    if kind == "Eruption": continue
    var tile = w.tiles[c.at]
@@ -168,7 +168,7 @@ func strike(sim, kind, c, center, sev, rng):
      if t.improvement: lost.append(t.improvement + " burned")
      t.improvement = ""
      t["burnt"] = sim.turn
-   if c.owner < 4: sim.players[c.owner].stock.Wood = max(0, sim.players[c.owner].stock.Wood - 6 * sev)
+   if c.owner < sim.players.size(): sim.players[c.owner].stock.Wood = max(0, sim.players[c.owner].stock.Wood - 6 * sev)
   "Tornado":
 
    c.hp = max(10, c.hp - 15 * sev)
@@ -190,7 +190,7 @@ func strike(sim, kind, c, center, sev, rng):
  if kind == "Drought": msg += "   ·   harvests fail for %d turns" % c.drought
  if lost.size(): msg += "   ·   " + ", ".join(lost.slice(0, 2))
  if kind in ["Eruption", "Flood"]: msg += "   ·   the soil will be richer"
- if c.owner < 4: sim.log_event(c.owner, msg)
+ if c.owner < sim.players.size(): sim.log_event(c.owner, msg)
  recent.append({"kind": kind, "at": center, "city": c.name, "owner": c.owner, "sev": sev, "msg": msg})
 
 func hurt(sim, area, dmg):

@@ -122,7 +122,7 @@ func ai_spy(sim, f, rng):
   assign(sim, f, f.id, "Counter-intelligence")
   return
  var rivals = []
- for i in 4:
+ for i in sim.players.size():
   if i != f.id and sim.towns(i).size(): rivals.append(i)
  if rivals.is_empty(): return
  rivals.sort_custom(func(a, b): return sim.players[a].tech.size() > sim.players[b].tech.size())
@@ -193,7 +193,7 @@ func propose(sim, rng):
  c.votes = {}
  if c.proposal == "Embargo":
   var best = 0
-  for i in 4:
+  for i in sim.players.size():
    if sim.might(i) + sim.players[i].stock.Gold > sim.might(best) + sim.players[best].stock.Gold: best = i
   c.target = best
 

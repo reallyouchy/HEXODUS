@@ -60,7 +60,7 @@ func play_round(sim, rng):
  emissions = 0.0
  var cities = sim.cities
  for c in cities:
-  if c.owner >= 4: continue
+  if c.owner >= sim.players.size(): continue
   var f = sim.players[c.owner]
   var dirt = 0.0
   for b in c.built: dirt += DIRTY.get(b, 0)
@@ -87,11 +87,11 @@ func play_round(sim, rng):
 ## its rulers; at zero the settlement joins that people without a fight. Garrisons and courts slow it.
 func loyalty(sim):
  for c in sim.cities.duplicate():
-  if c.owner >= 4: continue
+  if c.owner >= sim.players.size(): continue
   var best = -1
   var top = 0
   for id in c.culture:
-   if id != c.owner and id < 4 and c.culture[id] > top:
+   if id != c.owner and id < sim.players.size() and c.culture[id] > top:
     top = c.culture[id]
     best = id
   var l = c.get("loyalty", 100.0)
@@ -166,7 +166,7 @@ func migrate(sim, rng):
  var ranked = []
  var scores = {}
  for c in sim.cities:
-  if c.owner >= 4: continue
+  if c.owner >= sim.players.size(): continue
   c.migration = 0
   scores[c.at] = attraction(sim, c)
   ranked.append(c)
@@ -214,7 +214,7 @@ func migrate(sim, rng):
 ## Revolt where rulers are illegitimate and foreign; secede to the people whose culture holds.
 func revolts(sim, rng):
  for c in sim.cities.duplicate():
-  if c.owner >= 4: continue
+  if c.owner >= sim.players.size(): continue
   var f = sim.players[c.owner]
   var u = sim.unrest(f)
   var own = c.culture.get(c.owner, 0) * 2 >= c.pop
@@ -223,7 +223,7 @@ func revolts(sim, rng):
   var best = -1
   var top = 0
   for id in c.culture:
-   if id != c.owner and id < 4 and c.culture[id] > top:
+   if id != c.owner and id < sim.players.size() and c.culture[id] > top:
     top = c.culture[id]
     best = id
   if best >= 0 and top * 2 >= c.pop and sim.towns(c.owner).size() > 1:
@@ -250,4 +250,4 @@ func deplete(sim, t):
   var gone = t.res
   t.res = ""
   t.erase("reserve")
-  if owner >= 0 and owner < 4: sim.log_event(owner, "The %s deposit is exhausted" % gone.to_lower())
+  if owner >= 0 and owner < sim.players.size(): sim.log_event(owner, "The %s deposit is exhausted" % gone.to_lower())

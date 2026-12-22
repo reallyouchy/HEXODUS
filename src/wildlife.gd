@@ -195,7 +195,7 @@ static func play_round(sim):
    var town = null
    for j in w.tiles[b.at].adj:
     if sim.city_at(j): town = sim.city_at(j)
-   if town and town.owner < 4 and town.pop <= 4 and sim.unit_at(town.at) == null and rng.randf() < 0.35:
+   if town and town.owner < sim.players.size() and town.pop <= 4 and sim.unit_at(town.at) == null and rng.randf() < 0.35:
     town.food = maxf(0.0, town.food - 3)
     town.hp = maxi(20, town.hp - 6)
     sim.log_event(town.owner, "%s raided the herds at %s   ·   3 food lost" % [k[8].capitalize(), town.name])

@@ -129,10 +129,9 @@ func stream(id):
   var t = w.tiles[i]
   if t.river < 0 or (i != id and t.river != id): continue
   var q = w.tiles[t.river]
-  var side = (q.p - t.p).cross(t.p).normalized()
   for k in 13:
    var f = k / 12.0
-   out.append([(t.p.lerp(q.p, f) + side * Geology.meander(i, f, t) * w.spacing).normalized(), Geology.channel_width(t, q, f)])
+   out.append([w.river_at(i, f)[0], Geology.channel_width(t, q, f)])
  streams[id] = out
  return out
 
@@ -189,7 +188,7 @@ func pad_for(id, t, town):
  var firm = 0.0
  if t.get("wonder", "") and t.wonder not in ["Great Wall", "Hoover Dam"]: firm = 0.97
  elif town: firm = 0.72
- elif k in ["Fort", "Quarry", "Coal plant", "Nuclear plant", "Geothermal plant"]: firm = 0.92
+ elif k in ["Fort", "Quarry", "Coal plant", "Gas plant", "Oil plant", "Nuclear plant", "Geothermal plant"]: firm = 0.92
  elif k in ["Farm", "Plantation"]: firm = 0.3
  elif k: firm = 0.45
  if firm == 0.0 or t.water or stream(id).size() > 0 and firm > 0.8 and not t.get("wonder", ""): return null
@@ -216,6 +215,12 @@ func refresh():
  # Which tiles each city's built-up area covers, and how strongly.
  var sprawl = {}
  var hosts = {}
+ # City states are towns like any other, built in the way of their country and age.
+ for post in sim.posts:
+  if post.type != "Envoy" or post.at in hosts or not sim.p.seen.has(post.at): continue
+  var age = sim.p.age
+  hosts[post.at] = {"at": post.at, "owner": post.id, "pop": 7 + 2 * age, "built": ["City walls", "Market", "Temple"] if age > 2 else [], "urban": []}
+  sprawl[post.at] = 0.8
  for c in sim.cities:
   if not sim.p.seen.has(c.at): continue
   hosts[c.at] = c
@@ -289,11 +294,10 @@ func landmark(i, t, out):
    # The curtain stands where the river drops, square to its course.
    var q = w.tiles[t.river]
    var pts = stream(i).filter(func(p): return true)
-   var side = (q.p - t.p).cross(t.p).normalized()
    var f = 0.5
-   var v = (t.p.lerp(q.p, f) + side * Geology.meander(i, f, t) * w.spacing).normalized()
-   var up = (t.p.lerp(q.p, 0.2) + side * Geology.meander(i, 0.2, t) * w.spacing).normalized()
-   var down = (t.p.lerp(q.p, 0.85) + side * Geology.meander(i, 0.85, t) * w.spacing).normalized()
+   var v = w.river_at(i, f)[0]
+   var up = w.river_at(i, 0.2)[0]
+   var down = w.river_at(i, 0.85)[0]
    var low = g.w.landscape(down, w.locate(down, i))[0]
    var high = maxf(g.w.landscape(up, i)[0], low + 0.1)
    var tr = Transform3D((g.pose(v) * Basis(Vector3.UP, yaw_to(up, down))).scaled_local(Vector3(0.62, (high - low + 0.02) / (0.2 * width()), 0.8) * width()), v * (g.R + low + 0.005))
@@ -399,7 +403,7 @@ func great_wall(i, out):
 
 ## Crop choice follows the deposit, then climate, then varies by field.
 func crop_for(t, res, n):
- if meshes.has(res) and res in ["Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates"]: return res
+ if meshes.has(res) and res in ["Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa"]: return res
  var bag = ["Wheat", "Greens", "Barley", "Wheat", "Corn"]
  if t.heat < 0.36: bag = ["Barley", "Potatoes", "Greens", "Barley"]
  elif t.heat > 0.72 and t.wet > 0.5: bag = ["Rice", "Rice", "Greens", "Corn"]
@@ -536,13 +540,13 @@ func infrastructure(i, t, res, out):
    bare[i] = 0.72
    put(out, "Fort", spot(t.p, i, yaw, 1.75))
    scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
-  "Oil well":
+  "Oil well", "Gas well":
    bare[i] = 0.7
    for j in 3: put(out, "Pumpjack", spot(offset(i, sin(yaw + j * 2.1) * 0.15, cos(yaw + j * 2.1) * 0.15), i, yaw + j, 1.5))
    put(out, "Derrick", spot(t.p, i, yaw, 1.5))
    for j in 3: put(out, "Tank", spot(offset(i, 0.2 + 0.055 * (j % 2), -0.06 + 0.06 * j, yaw), i, yaw, 1.3))
    put(out, "Seep", spot(offset(i, -0.17, -0.1, yaw), i, yaw, 1.2, -0.003, 1.0))
-  "Coal plant", "Nuclear plant", "Geothermal plant":
+  "Coal plant", "Nuclear plant", "Geothermal plant", "Gas plant", "Oil plant":
    bare[i] = 0.8
    var v = t.p
    for j in 12:
@@ -587,36 +591,50 @@ func infrastructure(i, t, res, out):
 func afloat(v, yaw, size):
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
 
+const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44, "Cotton": 44, "Sugar": 46, "Tea": 50, "Cocoa": 24, "Coffee": 28, "Spices": 34, "Grapes": 30, "Dates": 12}
+## A resource shows across its whole tile: crops stand edge to edge, herds graze in company, ore
+## breaks the surface in veins, and fish school wherever the water is worth a net.
 func deposit(i, t, res, out):
- var v = offset(i, sin(rand(i, 6) * TAU) * 0.2, cos(rand(i, 6) * TAU) * 0.2)
  if t.water:
-  if meshes.has(res): put(out, res, afloat(v, rand(i, 1) * TAU, 1.7))
+  if not meshes.has(res): return
+  var schools = {"Fish": 5, "Whales": 2, "Pearls": 5}.get(res, 1)
+  for j in schools:
+   var a = j * GOLDEN + rand(i, 6) * TAU
+   var q = 0.12 + 0.26 * sqrt(float(j) / schools)
+   put(out, res, afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, (1.7 if j == 0 else 1.25) * (1.0 + 0.2 * rand(i, j + 4))))
   return
  match res:
-  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", 6, 0.2, out)
-  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", 8, 0.2, out)
-  "Horses": herd(i, "Wild horses", 6, 0.21, out)
-  "Furs": herd(i, "Fox", 4, 0.2, out)
+  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", 11, 0.38, out)
+  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", 15, 0.36, out)
+  "Horses": herd(i, "Wild horses", 9, 0.38, out)
+  "Furs": herd(i, "Fox", 7, 0.38, out)
   "Meat":
    var k = "Hind"
    if t.bio in ["Ice", "Tundra", "Taiga"]: k = "Reindeer"
    elif t.bio in ["Steppe", "Savannah", "Desert"]: k = "Gazelle"
-   herd(i, k, 6, 0.21, out)
-   if k == "Hind": herd(i, "Deer", 1, 0.08, out)
-  "Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates":
-   # Wild stands: loose drifts, not rows.
-   for j in 13:
-    var a = j * GOLDEN
-    var u = offset(i, sin(a) * 0.05 * sqrt(j) + 0.05, cos(a) * 0.05 * sqrt(j) - 0.04)
-    if ground_ok(u, i, 0.03, 0.8): put(out, res, spot(u, i, rand(i, j) * TAU, 1.05, 0.0, 1.0), 1)
+   herd(i, k, 11, 0.38, out)
+   if k == "Hind": herd(i, "Deer", 2, 0.2, out)
   "Wood": scatter(i, "Stump", 7, 0.05, 0.16, 1.7, out, 1)
-  "Oil": put(out, "Seep", spot(v, i, 0.0, 1.7, -0.003, 1.0))
+  "Oil", "Natural gas":
+   for j in 4: put(out, "Seep", spot(offset(i, sin(j * GOLDEN) * 0.09 * j, cos(j * GOLDEN) * 0.09 * j), i, j * 1.7, 1.9 - 0.25 * j, -0.003, 1.0))
   _:
-   if meshes.has(res):
-    if not ground_ok(v, i, 0.03, 0.7): v = offset(i, 0.0, 0.1)
-    put(out, res, spot(v, i, rand(i, 1) * TAU, 1.45, 0.0, 0.7))
-    var u = offset(i, sin(rand(i, 6) * TAU + 1.3) * 0.24, cos(rand(i, 6) * TAU + 1.3) * 0.24)
-    if ground_ok(u, i, 0.03, 0.7): put(out, res, spot(u, i, rand(i, 2) * TAU, 0.8, 0.0, 0.7))
+   if COVER.has(res):
+    # Wild stands follow the lie of the land in drifts that run on to the edge of the tile.
+    var n = COVER[res]
+    for j in n:
+     var a = j * GOLDEN + rand(i, 3)
+     var q = 0.47 * sqrt((j + 0.5) / n)
+     var v = offset(i, sin(a) * q + 0.03 * (rand(i, j) - 0.5), cos(a) * q + 0.03 * (rand(i, j + 9) - 0.5))
+     var id = g.w.locate(v, i)
+     if id != i: continue
+     var ok = ground_ok(v, i, 0.02, 0.9) or (res == "Rice" and depth(v, i) > -0.02 and depth(v, i) < 0.08)
+     if ok: put(out, res, spot(v, i, rand(i, j) * TAU, 0.95 + 0.35 * rand(i, j + 5), 0.0, 1.0), 1)
+   elif meshes.has(res):
+    for j in 8:
+     var a = j * GOLDEN + rand(i, 6) * TAU
+     var q = 0.1 + 0.33 * sqrt(j / 8.0)
+     var v = offset(i, sin(a) * q, cos(a) * q)
+     if ground_ok(v, i, 0.02, 1.0): put(out, res, spot(v, i, rand(i, j) * TAU, (1.55 if j == 0 else 0.75 + 0.5 * rand(i, j + 2)), 0.0, 0.7))
 
 # Cities ---------------------------------------------------------------------------------------
 

@@ -32,18 +32,6 @@ static func relief(h, rug, ridge, fine, facies):
  h += rug * facies.z * mountain * (smoothstep(0.49, 0.91, ridge) - 0.55) * 0.54
  return h + fine * rug * facies.w * 0.29
 
-static func bend(id):
- return (fmod(id * 0.618, 1.0) - 0.5) * 0.3
-
-## Bends are identical for the cut in the terrain and the surface ribbon.
-static func meander(id, f, t):
- var small = t.get("width", 0.06) < 0.08
- var k = (1.45 if small else 1.0) if t.kind == "Plains" else 0.53
- var phase = fmod(float(id) * 2.399963, TAU)
-
- var loops = 0.075 * sin(3.0 * TAU * f + phase * 1.3) if small and t.kind == "Plains" else 0.0
- return k * sin(PI * f) * (bend(id) * 0.83 + 0.113 * sin(TAU * f + phase) + 0.039 * sin(2.0 * TAU * f + phase * 0.51) + loops)
-
 static func fan(f):
  return smoothstep(0.29, 0.87, f) * (0.265 + 0.022 * sin(16.0 * f))
 
@@ -51,10 +39,8 @@ static func channel_width(t, q, f):
  var width = t.get("width", 0.062)
  var start = t.get("join_width", width)
  var end = q.get("join_width", width)
- return width + (start - width) * (1.0 - smoothstep(0.0, 0.32, f)) + (end - width) * smoothstep(0.64, 1.0, f)
+ return width + (start - width) * (1.0 - smoothstep(0.0, 0.4, f)) + (end - width) * smoothstep(0.6, 1.0, f)
 
 
 
-static func junction_flare(t, q, f):
- if q.water or q.river < 0: return 1.0
- return 1.0 + 0.75 * smoothstep(0.72, 1.0, f)
+static func junction_flare(_t, _q, _f): return 1.0

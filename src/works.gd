@@ -17,7 +17,8 @@ const RES = {
 "Clay": ["Material", 0, 1, 0, 0, 0, "Quarry", false], "Salt": ["Material", 1, 0, 2, 0, 0, "Mine", true], "Copper": ["Material", 0, 1, 0, 0, 0, "Mine", false],
 "Tin": ["Material", 0, 1, 0, 0, 0, "Mine", false], "Iron": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Coal": ["Material", 0, 2, 0, 0, 0, "Mine", false],
 "Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Gems": ["Material", 0, 0, 3, 0, 1, "Mine", true],
-"Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false]}
+"Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false],
+"Natural gas": ["Material", 0, 2, 1, 0, 0, "Gas well", false], "Diamonds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true]}
 const GROUPS = ["Plant", "Animal", "Material", "Energy"]
 
 const WOODED = ["Forest", "Taiga", "Jungle", "Monsoon forest"]
@@ -38,7 +39,10 @@ const INFRA = {
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland", "Steppe"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Oil well": {"tech": "Mechanization", "note": "+1 oil and +3 industry", "kinds": ["Plains", "Hills"], "res": ["Oil"], "prod": 3, "stock": "Oil"},
-"Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
+"Gas well": {"tech": "Mechanization", "note": "+1 natural gas and +2 industry", "kinds": ["Plains", "Hills"], "res": ["Natural gas"], "prod": 2, "stock": "Natural gas"},
+"Gas plant": {"tech": "Electricity", "note": "+45 MW. Burns 1 natural gas each turn, cleaner than coal. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 45, "burns": "Natural gas", "dirt": 1},
+"Oil plant": {"tech": "Electricity", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
+"Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
 "Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
 "Geothermal plant": {"tech": "Geology", "note": "+45 MW from volcanic heat", "kinds": ["Plains", "Hills"], "near": ["volcano"], "cost": {"Steel": 1}, "energy": 45},
 "Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open steppe catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Steppe", "Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
@@ -105,6 +109,7 @@ static func suits(sim, id, rule):
  var t = sim.world.tiles[id]
  if t.water != rule.get("water", false): return "Needs open water" if rule.get("water", false) else "Needs land"
  if not t.water and t.kind in ["Mountains", "Volcano"]: return "Too steep"
+ if t.get("navigable", false) and "river" not in rule.get("near", []) and not rule.get("link", false): return "The river covers this ground"
  if t.bio == "Sea ice": return "Frozen over"
  if rule.has("kinds") and t.kind not in rule.kinds: return "Needs " + words(rule.kinds)
  if rule.has("bios") and t.bio not in rule.bios: return "Needs " + words(rule.bios)
@@ -125,6 +130,7 @@ static func improve_check(sim, id, k):
  if sim.city_at(id) or t.has("urban"): return "The city covers this tile"
  if t.get("wonder", ""): return "%s stands here" % t.wonder
  if rule.get("link", false):
+  if t.get("navigable", false) and not sim.has("Engineering"): return "Bridging this river needs Engineering"
   if t.get("road", "") == k or (k == "Road" and t.get("road", "") == "Railroad"): return "Already built"
  elif t.improvement == k: return "Already built"
  var why = suits(sim, id, rule)
@@ -209,10 +215,16 @@ const LOAD = {"Factory": 20, "Foundry": 12, "Refinery": 12, "Electronics plant":
 static func energy(sim, c):
  var f = sim.players[c.owner]
  var made = 0
+ # Every plant that burns fuel needs a crew. A town short of people runs fewer of them.
+ var crew = c.pop
  for id in sim.territory(c):
   var t = sim.world.tiles[id]
   var rule = INFRA.get(t.improvement, {})
-  if rule.has("energy") and t.get("idle", -1) < sim.turn: made += rule.energy
+  if rule.has("energy") and t.get("idle", -1) < sim.turn:
+   if rule.has("burns"):
+    if crew <= 0: continue
+    crew -= 1
+   made += rule.energy
   if t.get("wonder", "") == "Hoover Dam": made += 120
  if "Fusion plant" in c.built: made += 260
  var need = 0

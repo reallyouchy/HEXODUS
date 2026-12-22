@@ -28,12 +28,13 @@ const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.
 ## Free peoples on the Earth map: Wolf clan, Tyre, Iron clan, Byblos.
 const POST_HOMES = [[51.5, 12.5], [33.3, 35.2], [47.5, 104.0], [34.1, 35.6]]
 const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Megalopolis", "Ecumopolis"]
-const CIVIL = ["Hunter-gatherer", "Settler", "Builder", "Missionary", "Great person"]
+const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Builder", "Missionary", "Great person"]
 # prerequisite, production, power, range, moves, material, model, domain
 const UNITS = {
 "Hunter-gatherer": ["", 5, 3, 1, 2, "Wood", "Hunter", "Land"],
 "Settler": ["Agriculture", 13, 0, 0, 2, "Wood", "Worker", "Land"],
 "Builder": ["Agriculture", 9, 0, 0, 3, "Stone", "Worker", "Land"],
+"Merchant": ["Trade", 9, 0, 0, 3, "Wood", "Worker", "Land"],
 "Missionary": ["Shamanism", 10, 0, 0, 3, "Wood", "Worker", "Land"],
 "Great person": ["Never", 0, 0, 0, 3, "Gold", "Worker", "Land"],
 "Spearmen": ["Fire", 8, 12, 1, 2, "Wood", "Soldier", "Land"],

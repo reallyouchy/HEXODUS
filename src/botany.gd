@@ -21,9 +21,9 @@ static func conifer(seed_value, height, radius, dark, light):
   var b = a.rotated(Vector3.UP, TAU / 6.0)
   face(st, a, b, Vector3.UP * height, Color("634337") * rng.randf_range(0.75, 1.08))
 	# Offset whorls of folded boughs, with deep shade below the branch tips.
- for row in 10:
-  var f = row / 10.0
-  var count = 9 - int(f * 4.0)
+ for row in 13:
+  var f = row / 13.0
+  var count = 9 - int(f * 5.0)
   var r = radius * pow(1.0 - f, 0.74)
   var stem = Vector3.UP * height * (0.29 + 0.68 * f)
   for j in count:
@@ -36,6 +36,9 @@ static func conifer(seed_value, height, radius, dark, light):
    face(st, ridge, shoulder + side, tip, tint, true)
    face(st, ridge, tip, shoulder - side, tint.darkened(0.13), true)
    face(st, shoulder - side, tip, shoulder + side, tint.darkened(0.37), true)
+   for e in [-1.0, 1.0]:
+    var root = stem.lerp(tip, 0.45) + side * 0.3 * e
+    face(st, root + Vector3.UP * r * 0.1, root + side * e * 0.55 + direction * r * 0.1, root + side * 1.25 * e + direction * r * 0.34 - Vector3.UP * r * 0.32, tint.lightened(0.05), true)
  return st.commit()
 
 static func flowers(seed_value, tint):
@@ -57,8 +60,8 @@ static func flowers(seed_value, tint):
  return st.commit()
 
 static func add_species(meshes):
- meshes.Fir = conifer(37, 1.46, 0.285, Color("103732"), Color("477348"))
- meshes.Sprig = conifer(64, 1.27, 0.33, Color("132f35"), Color("507770"))
+ meshes.Fir = conifer(37, 1.72, 0.30, Color("0d2a22"), Color("3f6038"))
+ meshes.Sprig = conifer(64, 1.42, 0.33, Color("10291f"), Color("4c6a44"))
  meshes.Cedar = conifer(88, 1.23, 0.36, Color("253b24"), Color("798f48"))
  meshes.Fireweed = flowers(14, Color("e44887"))
  meshes.Lupine = flowers(27, Color("9266cd"))

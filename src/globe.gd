@@ -66,6 +66,7 @@ var fixed_hour = -1.0
 
 var clock = -1.0
 var motion = true
+var quick = false
 
 func set_quality(level):
  quality = clampi(level, 0, 3)
@@ -129,7 +130,7 @@ func _ready():
  env.glow_intensity = 0.31
  env.glow_bloom = 0.02
  env.adjustment_enabled = true
- env.adjustment_contrast = 1.04
+ env.adjustment_contrast = 1.09
  env.adjustment_saturation = 0.94
 
  env.fog_enabled = true
@@ -156,10 +157,28 @@ func _ready():
  sky_dome.visible = false
  add_child(sky_dome)
  river_mat.shader = preload("res://art/river.gdshader")
+ river_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
  cover_mat.shader = preload("res://art/cover.gdshader")
  cover_mat.set_shader_parameter("vapor", load("res://art/vapor.png"))
  cover_mat.render_priority = 2
  water_mat.render_priority = -1
+ bank_mat.shader = preload("res://art/cumulus.gdshader")
+ bank_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+ bank.material_override = bank_mat
+ bank.cast_shadow = 0
+ shell.add_child(bank)
+ veil_mat.shader = preload("res://art/weatherveil.gdshader")
+ veil_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+ var globe_shell = SphereMesh.new()
+ globe_shell.radius = R + 0.72
+ globe_shell.height = globe_shell.radius * 2.0
+ globe_shell.radial_segments = 96
+ globe_shell.rings = 48
+ veil.mesh = globe_shell
+ veil.material_override = veil_mat
+ veil.cast_shadow = 0
+ veil.visible = false
+ shell.add_child(veil)
  if OS.has_feature("web"):
   sun.shadow_enabled = false
  meshmat.vertex_color_use_as_albedo = true
@@ -253,6 +272,54 @@ func strip(st, a, b, width, col, n):
  triangle(st, a - axis, a + axis, b + axis, col, n)
  triangle(st, b + axis, b - axis, a - axis, col, n)
 
+## Cloud heads heaped along the edge of the known world, and the high weather seen from orbit.
+var bank = MultiMeshInstance3D.new()
+var bank_mat = ShaderMaterial.new()
+var veil = MeshInstance3D.new()
+var veil_mat = ShaderMaterial.new()
+func build_bank():
+ var items = []
+ if not title and not full_sight and horizon:
+  var axis = shell.basis.inverse() * Vector3.BACK
+  var scale = cell_scale() * 0.7
+  for i in w.tiles.size():
+   var t = w.tiles[i]
+   if sim.p.seen.has(i) or axis.dot(t.p) < 0.25: continue
+   var n = t.corners.size()
+   var near = false
+   for k in n:
+    var a = t.corners[k]
+    var b = t.corners[k - 1]
+    var o = neighbor(t, (a + b).normalized())
+    if not sim.p.seen.has(o): continue
+    near = true
+    for j in 7:
+     var seed_value = fposmod(sin(i * 12.9898 + o * 4.1 + j * 78.233) * 43758.5453, 1.0)
+     var low = j < 4
+     var f = (j + 0.5) / 4.0 if low else (j - 3.5) / 3.0
+     var v = a.lerp(b, f).lerp(t.p, (0.02 if low else 0.16) + 0.12 * seed_value).normalized()
+     var size = scale * ((0.40 if low else 0.46) + 0.2 * seed_value)
+     items.append([v, (0.12 if low else 0.36) + 0.09 * seed_value, Vector3(1.0, 0.95, 1.0) * size, seed_value, 0.2 if low else 0.8])
+   for j in 3 if near else 1:
+    var seed_value = fposmod(sin(i * 7.77 + j * 39.4) * 24634.63, 1.0)
+    var v = t.p.lerp(t.corners[(j * 2 + int(seed_value * 6.0)) % n], 0.25 + 0.5 * seed_value).normalized()
+    items.append([v, 0.40 + 0.05 * seed_value, Vector3(1.25, 0.62, 1.1) * scale * (0.5 + 0.5 * seed_value), seed_value, 0.9])
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_custom_data = true
+ var ball = SphereMesh.new()
+ ball.radius = 0.5
+ ball.height = 1.0
+ ball.radial_segments = [10, 14, 20, 26][quality]
+ ball.rings = [5, 7, 10, 13][quality]
+ mm.mesh = ball
+ mm.instance_count = items.size()
+ for k in items.size():
+  var e = items[k]
+  mm.set_instance_transform(k, Transform3D(pose(e[0]) * Basis(Vector3.UP, e[3] * TAU) * Basis.from_scale(e[2]), e[0] * (R + e[1])))
+  mm.set_instance_custom_data(k, Color(e[3], e[4], 0, 0))
+ bank.multimesh = mm
+
 const LENS_COLORS = [Color("428bc4"), Color("ff7532")]
 const HAZARD_COLORS = {"Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8")}
 const SUB_DESKTOP = 6
@@ -270,7 +337,7 @@ var lens_tex
 var scatter = {}
 var spots = {}
 var caravans = []
-var grid = 0.28
+var grid = 0.17
 
 func lens_color(i):
  var t = w.tiles[i]
@@ -394,7 +461,7 @@ func prepare_lens():
      if c.culture[id] > n:
       n = c.culture[id]
       top = id
-    col = Color(sim.CIVS[sim.players[top].civ][7]) if top >= 0 and top < 4 else Color("8a8a8a")
+    col = Color(sim.CIVS[sim.players[top].civ][7]) if top >= 0 and top < sim.players.size() else Color("8a8a8a")
     col.a = clamp(0.35 + float(n) / max(1, c.pop) * 0.65, 0.0, 1.0)
    7:
     var top = -1
@@ -403,16 +470,16 @@ func prepare_lens():
      if c.faith[id] > n:
       n = c.faith[id]
       top = id
-    col = Color(sim.CIVS[sim.players[top].civ][7]).lerp(Color.WHITE, 0.25) if top >= 0 and top < 4 and sim.players[top].faith else Color("6a6a6a")
+    col = Color(sim.CIVS[sim.players[top].civ][7]).lerp(Color.WHITE, 0.25) if top >= 0 and top < sim.players.size() and sim.players[top].faith else Color("6a6a6a")
     col.a = clamp(0.3 + float(n) / max(1, c.pop) * 0.7, 0.0, 1.0)
    8:
     if c.owner == me.id: col = Color("f0c464")
     elif c.owner in me.routes: col = Color("67d8c4")
-    elif c.owner < 4 and sim.has_accord(me.id, c.owner, "Sanctions"): col = Color("e07060")
+    elif c.owner < sim.players.size() and sim.has_accord(me.id, c.owner, "Sanctions"): col = Color("e07060")
     else: col = Color("4a5560")
    9:
     if c.owner == me.id: col = Color("f0e6c8")
-    elif c.owner >= 4: col = Color("8a8a8a")
+    elif c.owner >= sim.players.size(): col = Color("8a8a8a")
     elif c.owner in me.war: col = Color("e04a3a")
     elif sim.players[c.owner].get("overlord", -1) == me.id: col = Color("5fb6ff")
     elif c.owner in me.allies: col = Color("67d87a")
@@ -440,7 +507,7 @@ func deck(v, id):
  var key = Vector3i(int(v.x * 20000.0), int(v.y * 20000.0), int(v.z * 20000.0))
  if deck_cache.has(key): return deck_cache[key]
 
- var h = 0.1 + 0.065 * w.detail.get_noise_3dv(v * 3.1)
+ var h = 0.40 + 0.12 * w.detail.get_noise_3dv(v * 3.1)
  deck_cache[key] = h
  return h
 
@@ -461,8 +528,8 @@ var keep_sub = 7
 var fine_tiles = {}
 var fine_job = null
 var fine_layouts = {}
-const FINE = [1, 3, 3, 2]
-const FINE_CAP = [0, 9, 20, 28]
+const FINE = [1, 3, 4, 5]
+const FINE_CAP = [0, 14, 26, 40]
 
 func fine_reset():
  for k in fine_tiles: if is_instance_valid(fine_tiles[k]): fine_tiles[k].queue_free()
@@ -474,11 +541,11 @@ func refine(budget = 5000):
  var began = Time.get_ticks_usec()
  if fine_job == null:
   var want = []
-  if range_now < 5.2:
+  if range_now < 6.5:
    var axis = shell.basis.inverse() * Vector3.BACK
    for i in w.tiles.size():
     var d = axis.distance_to(w.tiles[i].p) / w.spacing
-    if d > 3.6 or not sim.p.seen.has(i): continue
+    if d > 4.4 or not sim.p.seen.has(i): continue
     var t = w.tiles[i]
     if t.water and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
     var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else (1.0 if t.kind == "Hills" or t.get("cliff", false) or t.river >= 0 else 0.3)
@@ -594,8 +661,8 @@ func smooth_normals(tv, tn, ti):
   tn[i] = n.normalized()
 
 var patches = []
-const SCATTER_CAP = 850
-const SCATTER_TRIANGLES = 115000
+const SCATTER_CAP = 1300
+const SCATTER_TRIANGLES = 330000
 
 func local_indices(indices, begin, end, base):
  var local = indices.slice(begin, end)
@@ -638,7 +705,6 @@ func fan_layout(sub, rows):
     faces.append([Vector2i(r - 1, j - 1), Vector2i(r, j), Vector2i(r - 1, j)])
  return [rows, points, faces]
 
-const HABITATS = {"Sea ice": 9.0, "Coral reef": 1.0, "Kelp forest": 2.0, "Seagrass": 3.0, "Abyss": 4.0, "Lake": 5.0, "Mangroves": 6.0, "Estuary": 7.0, "Bog": 8.0, "Swamp": 8.0, "Marsh": 8.0}
 
 func vis_h(x): return Planet.lift(x)
 func build_world():
@@ -650,8 +716,9 @@ func build_world():
  for child in land.get_children():
   land.remove_child(child)
   child.queue_free()
- var sub = [3, 5, 7, 10][quality]
- if w.tiles.size() > 3000: sub = [2, 3, 4, 5][quality]
+ # The everyday mesh stays modest; refine() lays a much finer one under a low camera.
+ var sub = [3, 5, 6, 7][quality]
+ if w.tiles.size() > 3000: sub = [2, 3, 4, 4][quality]
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
  terrain_mat.set_shader_parameter("alien", not horizon)
  terrain_mat.set_shader_parameter("cell_width", w.spacing * R)
@@ -710,8 +777,6 @@ func build_world():
    var tris = layout[2]
    var axes = pose(t.p)
    surface_heights[id] = t.height if t.water else maxf(0.005, w.landscape(t.p, id)[0])
-   var ice = 1.0 if t.bio == "Sea ice" else 0.0
-   var habitat = HABITATS.get(t.bio, 0.0)
 
    var edge_nbr = []
    var seaward = false
@@ -721,14 +786,10 @@ func build_world():
     if o >= 0 and w.tiles[o].water and w.tiles[o].kind != "Lake": seaward = true
    var coast_tile = not t.water and seaward
    var lake_tile = not t.water and not seaward and t.adj.any(func(a): return w.tiles[a].kind == "Lake")
-   if lake_tile: habitat = HABITATS.Lake
-   if t.get("oasis", false): habitat = HABITATS.Lake
    for k in corners.size():
     var b = corners[k]
     var c = corners[k - 1]
     var other = neighbor(t, (b + c).normalized())
-    var other_hab = HABITATS.get(w.tiles[other].bio, 0.0) if other >= 0 else 0.0
-    var cliff_side = 1.0 if w.edge_cliff(id, other) else 0.0
     var index = {}
     var base = tv.size()
     var wet_base = wv.size()
@@ -794,9 +855,10 @@ func build_world():
      for q in pts:
       wv.append(q[0] * (R + level))
       wn.append(q[0])
-      wc.append(Color(1.0 - q[3], other_hab / 10.0, cliff_side))
-      wu.append(Vector2(id, habitat))
-      wu2.append(Vector2(Ground.shelf_depth(w, q[0], maxf(0.0, level - q[1])) if level == 0.0 else maxf(0.0, level - q[1]), 2.0 if ice > 0.0 else q[2][3]))
+      var sea = w.sea_mix(q[0], id)
+      wc.append(sea[0])
+      wu.append(Vector2(id, sea[1]))
+      wu2.append(Vector2(Ground.shelf_depth(w, q[0], maxf(0.0, level - q[1])) if level == 0.0 else maxf(0.0, level - q[1]), q[2][3]))
      for tri in tris:
       var a0 = wet_base + index[tri[0]]
       var a1 = wet_base + index[tri[1]]
@@ -991,70 +1053,42 @@ func surface_point(v, hint):
 
 
 
+## Cross sections of a river's surface. Bed, water's edge and damp bank all follow the drawn ground.
+const RIVER_ACROSS = [-1.9, -1.3, -0.92, -0.45, 0.0, 0.45, 0.92, 1.3, 1.9]
 func river_steps(id, incoming):
  var t = w.tiles[id]
  var q = w.tiles[t.river]
- var a = t.p
- var b = q.p
  var outlet = t.get("outlet", "")
- var steps = 32 if t.get("falls", false) or t.get("canyon", false) else 24
+ var steps = 40 if t.get("falls", false) or t.get("canyon", false) else 28
  var hint = id
  var floor_h = vis_h(q.level) if q.kind == "Lake" else 0.0
  var out = []
  for k in steps + 1:
   var f = float(k) / steps
-  var side = (b - a).cross(a).normalized()
-  var v = (a.lerp(b, f) + side * Planet.Geology.meander(id, f, t) * w.spacing).normalized()
-  var tangent = b - a + side * w.spacing * (Planet.Geology.meander(id, minf(f + 0.002, 1.0), t) - Planet.Geology.meander(id, maxf(0.0, f - 0.002), t)) / 0.004
-  side = tangent.cross(v).normalized()
-  var width = R * w.spacing * Planet.Geology.channel_width(t, q, f) * (0.94 + 0.12 * sin(11.0 * f + id) + 0.084 * cos(17.0 * f))
-  if not incoming.has(id): width *= 0.35 + 0.65 * smoothstep(0.0, 0.32, f)
+  var at = w.river_at(id, f)
+  var v = at[0]
+  var side = at[1]
+  var swell = sin(PI * f)
+  var width = R * w.spacing * Planet.Geology.channel_width(t, q, f) * (1.0 + swell * (0.1 * sin(11.0 * f + id) + 0.07 * cos(17.0 * f)))
+  if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
   if outlet == "Estuary": width += R * w.spacing * Planet.Geology.fan(f) * 0.5
   elif outlet != "" and outlet != "Lake" and not t.get("navigable", false): width *= 1.0 - 0.35 * smoothstep(0.32, 0.71, f)
   elif q.water: width *= 1.0 + 0.42 * smoothstep(0.6, 1.0, f)
-  width *= Planet.Geology.junction_flare(t, q, f)
-  var shift = 0.0
-  if incoming.has(id) and k == 0: shift = -width * 0.67
-  if k == steps: shift = width * 0.64
-  v = (v + tangent.normalized() * shift / R).normalized()
   var mid = surface_point(v, hint)
   hint = mid[0]
-  var bed = Planet.lift(w.river_height(t, q, f))
-  var h = maxf(bed + 0.011, floor_h + 0.006)
+  var h = maxf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.006)
   if outlet != "": h = lerpf(h, floor_h + 0.007, smoothstep(0.29, 0.65, f))
-  h = maxf(h, mid[1] + 0.009)
-  var opacity = 1.0 - smoothstep(0.4, 0.97, f) if outlet != "" or q.water else 1.0
-
-  var ground = []
-
-  var across = 5 if outlet in ["Delta", "Wetland", "Estuary"] and f > 0.4 else 3
-  for n in across:
-   ground.append(surface_point((v + side * (2.0 * n / (across - 1.0) - 1.0) * width / R).normalized(), hint)[1] + 0.011)
-  var hr = clampf(ground[0], h, h + 0.14)
-  var hl = clampf(ground[across - 1], h, h + 0.14)
-  var lack = 0.0
-  for n in across: lack = maxf(lack, ground[n] - lerpf(hr, hl, n / (across - 1.0)))
-  hl += lack
-  hr += lack
-  out.append([v, side, width, h, hl, hr, opacity])
-
-
- for k in out.size() - 1:
-  var a0 = out[k]
-  var a1 = out[k + 1]
-  var mv = a0[0].lerp(a1[0], 0.5).normalized()
-  var ms = a0[1].lerp(a1[1], 0.5).normalized()
-  var mw = (a0[2] + a1[2]) * 0.5
-  var lack = 0.0
-  if a0[6] < 0.1 and a1[6] < 0.1: continue
-  for n in 5:
-   var u = n / 2.0 - 1.0
-   var g = surface_point((mv + ms * u * mw / R).normalized(), hint)[1] + 0.016
-   lack = maxf(lack, g - lerpf((a0[5] + a1[5]) * 0.5, (a0[4] + a1[4]) * 0.5, (u + 1.0) * 0.5))
-  if lack > 0.0:
-   for e in [a0, a1]:
-    e[4] += lack
-    e[5] += lack
+  h = maxf(h, mid[1] + 0.007)
+  var opacity = 1.0 - smoothstep(0.45, 0.97, f) if outlet != "" or q.water else 1.0
+  var row = []
+  for u in RIVER_ACROSS:
+   var p = (v + side * u * width / R).normalized()
+   var ground = surface_point(p, hint)[1]
+   # Water lies level; only where the bank stands higher does the edge climb with it.
+   var top = maxf(ground + 0.006, h) if absf(u) < 1.0 else ground + 0.005
+   if absf(u) > 1.0 and top < h - 0.02: top = lerpf(h, top, 0.5)
+   row.append(p * (R + top))
+  out.append([row, v, width, h, opacity])
  return out
 
 func build_rivers():
@@ -1071,54 +1105,67 @@ func build_rivers():
   var q = w.tiles[t.river]
   var outlet = t.get("outlet", "")
   var floor_h = vis_h(q.level) if q.kind == "Lake" else 0.0
-  var cascade = t.get("falls", false)
+  var falls = 1.0 if t.get("falls", false) else 0.0
+  var start = -w.river_miles(id)
+  var along = start
+  var steps = river_steps(id, incoming)
+  var total = 0.0
+  for k in steps.size() - 1: total += steps[k][1].distance_to(steps[k + 1][1]) * R
+  # The mesh samples the curve more coarsely than the mileage does; stretch to meet exactly.
+  var pace = w.river_miles(id) - (w.river_miles(t.river) if q.river >= 0 else 0.0)
+  pace = pace / total if total > 0.0 else 1.0
   var prev = null
-  var along = 0.0
-  for step in river_steps(id, incoming):
-   var v = step[0]
-   var side = step[1]
-   var width = step[2]
-   var h = step[3]
-   var opacity = step[6]
-   var pl = (v + side * width / R).normalized() * (R + step[4])
-   var pr = (v - side * width / R).normalized() * (R + step[5])
+  var churn = 0.0
+  var grade = 0.0
+  for k in steps.size():
+   var step = steps[k]
+   var f = float(k) / (steps.size() - 1)
    if prev:
-    var seg = prev[0].distance_to(pl)
-    along += seg
-    var steep = clamp((prev[3] - h) / max(seg, 0.001) * 2.4, 0.0, 1.0)
-    for quad in [[prev[0], prev[2], 0.0], [pl, along, 0.0], [prev[1], prev[2], 1.0], [pl, along, 0.0], [pr, along, 1.0], [prev[1], prev[2], 1.0]]:
-     st.set_normal(v)
-     st.set_color(Color(lerpf(t.heat, q.heat, 0.5), prev[4] if quad[1] == prev[2] else opacity, (0.77 if outlet == "Estuary" and opacity < 0.9 else float(t.get("navigable", false))), float(cascade)))
-     st.set_uv(Vector2(quad[2] + id * 2.0, quad[1]))
-     st.set_uv2(Vector2(min(1.0, log(max(1.0, t.flow)) / 3.0), steep))
-     st.add_vertex(quad[0])
-   prev = [pl, pr, along, h, opacity]
+    var seg = maxf(0.001, prev[0][1].distance_to(step[1]) * R)
+    along += seg * pace
+    var fall = clampf((prev[0][3] - step[3]) / seg * 2.0, 0.0, 1.0)
+    grade = lerpf(grade, fall, 0.75)
+    # White water carries on below the drop and settles downstream.
+    churn = maxf(grade, churn - seg * 5.0)
+   var kind = 0.77 if outlet == "Estuary" and step[4] < 0.9 else float(t.get("navigable", false))
+   var heat = lerpf(t.heat, q.heat, f)
+   var flow = lerpf(t.flow, q.flow if q.river >= 0 else t.flow, smoothstep(0.6, 1.0, f))
+   var now = [step, along, Color(heat, step[4], kind, maxf(churn, falls * churn)), Vector2(minf(1.0, log(maxf(1.0, flow)) / 3.0), grade)]
+   if prev:
+    for n in RIVER_ACROSS.size() - 1:
+     for c in [[prev, n], [now, n], [prev, n + 1], [now, n], [now, n + 1], [prev, n + 1]]:
+      st.set_normal(c[0][0][1])
+      st.set_color(c[0][2])
+      st.set_uv(Vector2(id * 8.0 + 2.0 + RIVER_ACROSS[c[1]], c[0][1]))
+      st.set_uv2(c[0][3])
+      st.add_vertex(c[0][0][0][c[1]])
+   prev = now
   if outlet in ["Delta", "Wetland"]:
    for direction in [-1.0, 1.0]: tributary(st, id, t, q, direction, floor_h)
  if any: mesh_node(land, st.commit(), river_mat).cast_shadow = 0
 
 func tributary(st, id, t, q, direction, level):
- var side = (q.p - t.p).cross(t.p).normalized()
  var prev = []
  for k in 21:
   var f = 0.29 + 0.032 * k
-  var bend = Planet.Geology.meander(id, f, t) + direction * Planet.Geology.fan(f)
-  var v = (t.p.lerp(q.p, f) + side * w.spacing * bend).normalized()
-  var rb = w.river_height(t, q, f)
-  rb = Planet.lift(rb)
+  var at = w.river_at(id, f)
+  var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.fan(f)).normalized()
+  var rb = Planet.lift(w.river_height(t, q, f))
   var h = lerpf(rb + 0.012, level + 0.009, smoothstep(0.29, 0.65, f))
   h = maxf(h, surface_point(v, t.river)[1] + 0.008)
-  var r = w.spacing * (0.043 + 0.23 * t.width) * (1.0 - 0.48 * k / 20.0)
-  var pair = [(v - side * r).normalized() * (R + h), (v + side * r).normalized() * (R + h)]
+  var r = w.spacing * (0.03 + 0.2 * t.width) * (1.0 - 0.48 * k / 20.0)
+  var row = []
+  for u in [-1.6, 0.0, 1.6]: row.append((v + at[1] * r * u).normalized() * (R + h))
   if prev:
-   for ix in [0, 2, 1, 2, 3, 1]:
-    var step = k if ix >= 2 else k - 1
-    st.set_color(Color(t.heat, 1.0 - smoothstep(12.0, 20.0, step), 0.22, 0.0))
-    st.set_normal(v)
-    st.set_uv(Vector2(id * 2.0 + ix % 2, step * 0.03))
-    st.set_uv2(Vector2.ZERO)
-    st.add_vertex(pair[ix % 2] if ix >= 2 else prev[ix % 2])
-  prev = pair
+   for n in 2:
+    for c in [[0, n], [1, n], [0, n + 1], [1, n], [1, n + 1], [0, n + 1]]:
+     var step = k - 1 + c[0]
+     st.set_color(Color(t.heat, smoothstep(0.0, 3.0, step) * (1.0 - smoothstep(12.0, 20.0, step)), 0.22, 0.0))
+     st.set_normal(v)
+     st.set_uv(Vector2(id * 8.0 + 2.0 + [-1.6, 0.0, 1.6][c[1]], step * 0.03))
+     st.set_uv2(Vector2.ZERO)
+     st.add_vertex((row if c[0] else prev)[c[1]])
+  prev = row
 
 const Littoral = preload("res://src/littoral.gd")
 const Habitat = preload("res://src/habitat.gd")
@@ -1157,6 +1204,7 @@ func stream_woods():
  if grove_band == 1 and range_now > 6.2 and range_now < 12.6: band = 1
  if grove_band == 2 and range_now > 11.4: band = 2
  if grove_band == band and axis.distance_squared_to(grove_region) < (0.004 if band == 0 else 0.018): return
+ if axis.distance_squared_to(grove_region) > 0.0001: build_bank()
  grove_region = axis
  grove_band = band
  var groups = {}
@@ -1335,11 +1383,12 @@ func paint():
   state_img.set_pixel(i % 64, i / 64, Color(1.0 if seen else 0.0, 1.0 if vis else 0.0, (t.owner + 1) / 255.0, light))
   lens_img.set_pixel(i % 64, i / 64, lens_color(i) if not title else Color(0, 0, 0, 0))
  state_tex.update(state_img)
+ build_bank()
  lens_tex.update(lens_img)
  refresh_flags()
  refresh_twisters()
  var owners = []
- for k in 8:
+ for k in 16:
   var oc = Color(sim.CIVS[sim.players[k].civ][7]) if sim and k < sim.players.size() else Color.WHITE
   oc.a = (1.0 if sim.has("Electricity", sim.players[k]) else 0.0) if sim and k < sim.players.size() else 0.0
   owners.append(oc)
@@ -1366,8 +1415,7 @@ func rebuild():
   if not seen: continue
   if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12:
    var downstream = w.tiles[t.river]
-   var bank = (downstream.p - t.p).cross(t.p).normalized()
-   var center = (t.p.lerp(downstream.p, 0.58) + bank * Planet.Geology.meander(i, 0.58, t) * w.spacing).normalized()
+   var center = w.river_at(i, 0.55)[0]
    var cloud = QuadMesh.new()
    var breadth = R * w.spacing * t.width
    cloud.size = Vector2(breadth * 4.2, breadth * 1.66)
@@ -1555,7 +1603,6 @@ func refresh_units():
  for post in sim.posts:
   if post.at in sim.p.seen:
    if post.type == "Warden": encampment(post.at)
-   else: actor("City2", post.at, 0.47)
  for c in sim.cities:
   if c.at not in sim.p.seen: continue
   if sim.stage(c) == 0: encampment(c.at)
@@ -1724,24 +1771,33 @@ func _process(delta):
   halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0)
   halo.material_override.set_shader_parameter("fade", smoothstep(6.5, 12.0, range_now))
   sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0)
-  sun.position = Vector3(8.6 if sin(hour) >= -0.5 else -8.6, 4.6 + warmth * 1.5, lerpf(7.2 + warmth, 2.95, golden))
-  sun.light_energy = (0.91 + 0.075 * warmth - 0.76 * night + 0.12 * night * lunar) * (1.0 - 0.42 * storm)
+  # The sun never stands straight overhead: slanting light is what gives land its shape.
+  sun.position = Vector3(8.6 if sin(hour) >= -0.5 else -8.6, 4.8 + warmth * 1.5, lerpf(5.4 + warmth, 2.5, golden))
+  sun.light_energy = (1.16 + 0.075 * warmth - 0.76 * night + 0.12 * night * lunar) * (1.0 - 0.42 * storm)
 
 
   var morning = 1.0 if sin(hour) < 0.0 else 0.0
   var low_sun = Color("ff9650").lerp(Color("ffb49a"), morning)
-  sun.light_color = Color("fff0da").lerp(low_sun, golden).lerp(Color("86a8ee"), night)
+  sun.light_color = Color("ffe9c6").lerp(low_sun, golden).lerp(Color("86a8ee"), night)
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if quality >= 2 else 0.0) + 0.22 * golden * (1.0 - night)
-  world_env.environment.ambient_light_energy = 0.58 - night * (0.31 - 0.1 * lunar) + flash * 0.9 * storm
+  world_env.environment.ambient_light_energy = 0.50 - night * (0.27 - 0.1 * lunar) + flash * 0.9 * storm
   sky_mat.set_shader_parameter("flash", flash * storm)
+  var toward = sun.position.normalized()
+  for m in [cover_mat, bank_mat, veil_mat]:
+   m.set_shader_parameter("sun_dir", toward)
+   m.set_shader_parameter("night", night)
+  bank_mat.set_shader_parameter("golden", golden)
+  veil.visible = horizon and range_now > 6.0
+  veil_mat.set_shader_parameter("fade", smoothstep(6.0, 13.0, range_now))
+  veil_mat.set_shader_parameter("cover", w.opts.get("clouds", 0.45))
   if cloud3d_mat.shader:
    cloud3d_mat.set_shader_parameter("night", night)
    cloud3d_mat.set_shader_parameter("golden", golden)
    cloud3d_mat.set_shader_parameter("flash", flash)
 
   world_env.environment.ambient_light_color = Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"), morning), golden * 0.8).lerp(Color("6f88c8"), night)
-  world_env.environment.adjustment_saturation = lerpf(0.94, 0.62, night)
+  world_env.environment.adjustment_saturation = lerpf(1.08, 0.72, night)
   world_env.environment.adjustment_brightness = lerpf(1.0, 0.92, night)
 
   var haze = (1.0 - smoothstep(3.0, 8.0, range_now)) * (1.0 - 0.6 * night)
@@ -1750,6 +1806,7 @@ func _process(delta):
   for m in [cover_mat, terrain_mat, water_mat, aurora_mat, river_mat, sky_mat]:
    if m.shader: m.set_shader_parameter("night", night)
   for m in [terrain_mat, water_mat, river_mat]: m.set_shader_parameter("season", year)
+  river_mat.set_shader_parameter("golden", golden)
   terrain_mat.set_shader_parameter("damp", storm)
   water_mat.set_shader_parameter("storm", storm)
   water_mat.set_shader_parameter("golden", golden)
@@ -1803,7 +1860,7 @@ func _process(delta):
 
 func walk(u, origin):
  var model = actors.get_node_or_null("Order" + str(u.uid))
- if not model or not motion: return
+ if not model or not motion or quick: return
  if model.has_meta("rig"):
   for sign_x in [-1, 1]:
    var leg = model.get_node(model.get_meta("rig") + ("LeftLeg" if sign_x < 0 else "RightLeg"))

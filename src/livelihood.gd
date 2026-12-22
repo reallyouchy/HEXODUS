@@ -145,7 +145,7 @@ static func markets(sim):
   var cursor = 0
   while cursor < network.size():
    for other in sim.players[network[cursor]].routes:
-    if other < 4 and not seen.has(other):
+    if other < sim.players.size() and not seen.has(other):
      network.append(other)
      seen[other] = true
    cursor += 1
