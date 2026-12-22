@@ -127,7 +127,7 @@ void fragment(){
 	float rocky=smoothstep(.12,.21,slope);
 	float rock_id=facies.x>.48?5.:4.;
 	if(rocky>.85)base=rock_id;
-	else if(alt<.026 && facies.y<.68 && COLOR.a<.02)base=2.;
+	else if(alt<.026 && facies.y<.68 && COLOR.a<.02 && facies.w>-.3)base=2.;
 	float boundary=.5*(1.-smoothstep(.0,.44,edge));
 	float inset=base==0.||base==1.?6.:base;
 	float secondary=boundary>.04?adjacent:(rocky>.01?rock_id:inset);
@@ -215,7 +215,8 @@ void fragment(){
 		float ice=smoothstep(.7,.96,facies.y);
 		float tund=smoothstep(.38,.5,facies.y)*(1.-smoothstep(.66,.84,facies.y));
 		float rain=facies.z;
-		float basalt=mark>19.5?0.:facies.w;
+		float basalt=mark>19.5?0.:max(0.,facies.w);
+		float bog=mark>19.5?0.:max(0.,-facies.w);
 		vec3 ink=mix(mineral,detail.bbb,.46);
 		float f1=vnoise(place*3.2);
 		float f2=vnoise(place*12.7+2.);
@@ -288,9 +289,8 @@ void fragment(){
 		fl_own.g=step(.5,fl_own.g);
 		fl_nb.g=step(.5,fl_nb.g);
 		vec4 fl=mix(fl_own,fl_nb,.5*(1.-smoothstep(.0,.55,edge)));
-		float wet_own=1.-wood0.a;
-		float wet_nb=1.-wood1.a;
-		float marsh=mix(wet_own,wet_nb,.5*(1.-smoothstep(.0,.55,edge)));
+		// Wetness comes with the ground itself, blended from every tile around, and frays at its edge.
+		float marsh=smoothstep(.08,.88,bog+(.34*(f1-.5)+.22*(f2-.5)+.12*(vnoise(place*31.)-.5))*smoothstep(0.,.2,bog)*smoothstep(1.,.75,bog));
 		float pool=smoothstep(.56,.68,vnoise(place*8.3)*.6+vnoise(place*23.)*.4+.1*COLOR.a);
 		// Wetlands: dark peaty ground, sedge greens and scattered standing water with sky in it.
 		col=mix(col,col*vec3(.78,.86,.76),marsh*.5);
@@ -349,7 +349,7 @@ void fragment(){
 		col=mix(col,mineral,(.13+.27*gaps+.22*dry)*near_d);
 		// Small marks of life and weather, each in its own country.
 		if(!alien&&near_d>.01){
-			float open_=(1.-ice)*(1.-marsh)*(1.-smoothstep(.14,.3,slope))*near_d;
+			float open_=(1.-ice)*(1.-marsh)*(1.-smoothstep(.1,.4,COLOR.a))*(1.-smoothstep(.14,.3,slope))*near_d;
 			// Paths beaten by herds wander from tile to tile, forking and fading.
 			float path=abs(vnoise(place*3.1+vec3(7.,2.,5.))-.5+.05*(vnoise(place*12.)-.5));
 			path=(1.-smoothstep(.006,.016,path+.006*f3))*smoothstep(.4,.6,vnoise(place*1.7+3.));
@@ -381,6 +381,8 @@ void fragment(){
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
 		beach*=1.-smoothstep(.005,.03,COLOR.a);
+		// Nor is there any sand where the land stands in water.
+		beach*=1.-smoothstep(.04,.4,bog);
 		if(!alien)col=mix(col,vec3(.86,.76,.57)*(.74+.48*gd.b),beach*(1.-ice)*.9);
 		if(tund>.01 && !alien){
 			// Tundra in the warm months: a mosaic of moss and sedge in summer that turns
@@ -423,12 +425,12 @@ void fragment(){
 			col=mix(col,tc,tund*.95);
 		}
 		// Monsoon forest floor: green under the rains, golden leaf litter in the dry months.
-		float mon=1.-wood0.a;
-		if(mon>.5){
+		float mon=mix(1.-smoothstep(.05,.45,abs(wood0.a-.5)),1.-smoothstep(.05,.45,abs(wood1.a-.5)),.5*(1.-smoothstep(.0,.55,edge+.2*(f2-.5))));
+		if(mon>.01&&!alien){
 			float wetm=sin(season)*sign(place.y);
 			float dryness=smoothstep(-.1,.7,-wetm);
-			col=mix(col,col*vec3(.82,1.12,.78),(1.-dryness)*.45);
-			col=mix(col,vec3(.62,.47,.25)*(.8+.4*gd.b),dryness*.5*(1.-smoothstep(.3,.6,slope)));
+			col=mix(col,col*vec3(.82,1.12,.78),(1.-dryness)*.45*mon);
+			col=mix(col,vec3(.62,.47,.25)*(.8+.4*gd.b),dryness*.5*mon*(1.-smoothstep(.3,.6,slope)));
 		}
 		float mask=slope+relief*.11+(f2-.5)*.085;
 		float strata=vnoise(place*vec3(5.,9.,6.)+relief*1.7);
@@ -445,8 +447,8 @@ void fragment(){
 		stone=mix(stone,vec3(.18,.17,.205)*(.66+.58*f2),basalt);
 		// Treeline: moist ranges keep green, scrubby lower slopes; bare rock takes the crests.
 		float treeline=.36+.22*rain-.18*dry;
-		float crags=smoothstep(.13,.36,mask)+smoothstep(treeline,treeline+.38,alt+grit*.28+(f1-.5)*.14)*.84;
-		crags*=1.-rain*.8*(1.-smoothstep(.14,.37,mask));
+		float crags=smoothstep(.10,.25,mask)+smoothstep(treeline,treeline+.38,alt+grit*.28+(f1-.5)*.14)*.84;
+		crags*=1.-rain*.7*(1.-smoothstep(.12,.27,mask));
 		col=mix(col,stone*(.91+.68*relief+.18*ink.g),clamp(crags+basalt*.59,0.,1.));
 		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.42+.2*dry));
 		// Climate sets the snow line. Wind exposure breaks up drifts on steep faces.
@@ -636,7 +638,8 @@ void fragment(){
 	int own=int(st.b*255.+.5);
 	int other=int(neighbor.b*255.+.5);
 	float far=1.-smoothstep(9.,24.,length(VERTEX));
-	col=mix(col,vec3(.95,.88,.66),grid*far*.82*(1.-smoothstep(.002,.014+min(.045,fwidth(edge)),edge)));
+	// The outline of the tiles is not drawn across the beds of lakes and rivers, where water would show it bent.
+	col=mix(col,vec3(.95,.88,.66),grid*(1.-smoothstep(.1,.4,COLOR.a))*far*.82*(1.-smoothstep(.002,.014+min(.045,fwidth(edge)),edge)));
 	if(own>0){
 		vec3 civ=owners[min(own-1,15)].rgb;
 		col=mix(col,civ,.07);

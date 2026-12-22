@@ -44,7 +44,7 @@ void vertex(){
 	// Swash: each wave runs a thin sheet of water up the sand and draws it back.
 	float runup=sin(TIME*.8+vn3(place*4.3)*12.);
 	float open_coast=(1.-COLOR.a)*(1.-smoothstep(.015,.07,depth));
-	VERTEX+=normalize(VERTEX)*open_coast*(.0045*runup+.0025);
+	VERTEX+=normalize(VERTEX)*open_coast*(.0016*runup+.0006);
 	up_v=normalize((MODELVIEW_MATRIX*vec4(VERTEX,0.)).xyz);
 }
 void fragment(){
@@ -87,6 +87,11 @@ void fragment(){
 	col=mix(col,vec3(.055,.20,.15),mixv.g*smoothstep(.38,.66,patchy)*.62);
 	col=mix(col,mix(vec3(.17,.29,.22),vec3(.44,.38,.24),smoothstep(.35,.7,patchy+fine.x*.5)),mixv.b*.4);
 	col=mix(col,mix(vec3(.10,.28,.33),vec3(.03,.12,.18),smoothstep(.02,.16,depth)),mixv.a*.85);
+	// Standing marsh water: brown with peat, green with duckweed in still corners.
+	float mire=smoothstep(.35,.85,min(mixv.a,1.)*mixv.b);
+	vec3 peat=mix(vec3(.17,.21,.17),vec3(.075,.13,.14),smoothstep(.0,.014,depth));
+	peat=mix(peat,vec3(.23,.33,.10),smoothstep(.62,.74,patchy)*.55);
+	col=mix(col,peat,mire*.92);
 	// Breakers: uneven lines that roll shoreward and fall apart, with lace left behind them.
 	float set=vn3(place*4.3+vec3(0.,t*.05,0.));
 	float edge=depth+.010*(patchy-.5)+.012*fleck.x;
@@ -121,6 +126,7 @@ void fragment(){
 	// Clear over sand and coral, closed over deep water.
 	float a=mix(.42,.97,smoothstep(.0,.13,depth));
 	a=mix(a,.80,mixv.b*.6);
+	a=mix(a,.88,mire);
 	ALPHA=clamp(max(a*smoothstep(-.002,.004,depth+.004),foam*.95),0.,1.);
 	ALPHA=mix(ALPHA,1.,orbit*.5);
 	float fres=.03+.97*pow(1.-clamp(dot(n,VIEW),0.,1.),4.5);
@@ -129,6 +135,7 @@ void fragment(){
 	// Open sea keeps its own blue at dusk and a trace of moonlight at night.
 	EMISSION=deep*(.32*golden*(1.-night)+.42*night);
 	EMISSION+=sky*fres*.62*(1.-night*.9)*(1.-foam);
+	EMISSION+=vec3(.20,.27,.31)*mire*(.35+.65*smoothstep(-.1,.15,broad.x+fleck.y))*(1.-night)*.55;
 	float spark=smoothstep(.30,.46,fleck.x+fleck.y*.7)*near;
 	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.85)*(1.-storm)*(1.-foam);
 	EMISSION*=.45+.55*visibility;

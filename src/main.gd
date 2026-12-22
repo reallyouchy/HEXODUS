@@ -1056,8 +1056,8 @@ func inspect_world(e):
    KEY_P, KEY_ESCAPE: set_photo(false)
    KEY_Q: g.heading -= 0.095
    KEY_E: g.heading += 0.095
-   KEY_R: g.tilt_override = clampf((1.0 if g.tilt_override < 0.0 else g.tilt_override) + 0.045, 0.0, 1.26)
-   KEY_F: g.tilt_override = clampf((1.0 if g.tilt_override < 0.0 else g.tilt_override) - 0.045, 0.0, 1.26)
+   KEY_R: g.tilt_override = clampf((g.STEEPEST if g.tilt_override < 0.0 else g.tilt_override) + 0.045, 0.0, 1.26)
+   KEY_F: g.tilt_override = clampf((g.STEEPEST if g.tilt_override < 0.0 else g.tilt_override) - 0.045, 0.0, 1.26)
    KEY_G:
     g.grid = 0.0 if g.grid > 0.0 else 0.28
     g.terrain_mat.set_shader_parameter("grid", g.grid)
@@ -1070,7 +1070,7 @@ func inspect_world(e):
   if e.button_mask & MOUSE_BUTTON_MASK_LEFT: g.drag(e.relative)
   if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
    g.heading += e.relative.x * 0.006
-   g.tilt_override = clampf((1.0 if g.tilt_override < 0.0 else g.tilt_override) + e.relative.y * 0.004, 0.0, 1.26)
+   g.tilt_override = clampf((g.STEEPEST if g.tilt_override < 0.0 else g.tilt_override) + e.relative.y * 0.004, 0.0, 1.26)
 
 ## Intercept before Control nodes eat the click or activate an underlying button.
 func _input(e):
@@ -1146,7 +1146,7 @@ func _unhandled_input(e):
  if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
   g.orbit_return = false
   g.heading += e.relative.x * 0.006
-  g.tilt_override = clampf((1.0 if g.tilt_override < 0.0 else g.tilt_override) + e.relative.y * 0.004, 0.0, 1.26)
+  g.tilt_override = clampf((g.STEEPEST if g.tilt_override < 0.0 else g.tilt_override) + e.relative.y * 0.004, 0.0, 1.26)
   return
  if e is InputEventMouseButton:
   if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:

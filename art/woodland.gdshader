@@ -94,7 +94,7 @@ void fragment(){
 	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.9+vec3(.14),fl.a*.65);
 	// Monsoon (dry deciduous) forest: lush under the rains, golden-brown and half bare
 	// through the dry season.
-	float mon=1.-texelFetch(wood_tex,ivec2(site_id%64,site_id/64),0).a;
+	float mon=1.-2.*abs(texelFetch(wood_tex,ivec2(site_id%64,site_id/64),0).a-.5);
 	if(mon>.5 && site_w>.5){
 		float wetm=sin(season)*sign(wood_lat);
 		float dryness=smoothstep(-.1,.7,-wetm);

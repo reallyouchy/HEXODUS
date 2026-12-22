@@ -1,5 +1,6 @@
 extends SceneTree
 ## Photographs of chosen country for judging the look of the land.
+## EARTH=1 uses the map of the Earth, where a view may also be a place, as latitude_longitude.
 ## VIEWS=River,Coast,... RANGE, TILT, HOUR (radians, 0 is noon), QUALITY, WORLD, TURN, NIGHT, FOG=1 (only what one camp has seen).
 func _initialize(): call_deferred("run")
 func env(k, d): return float(OS.get_environment(k)) if OS.get_environment(k) else d
@@ -10,7 +11,8 @@ func run():
 	var g = preload("res://src/globe.gd").new()
 	root.add_child(g)
 	var sim = preload("res://src/simulation.gd").new()
-	sim.setup(int(env("WORLD", 78)), 0, 1)
+	if OS.get_environment("EARTH"): sim.setup(int(env("WORLD", 78)), 0, 1, 1, {"map": {"type": "terra"}})
+	else: sim.setup(int(env("WORLD", 78)), 0, 1)
 	g.sim = sim
 	g.w = sim.world
 	g.title = false
@@ -46,9 +48,12 @@ func run():
 		g.heading = env("HEAD", 0.0)
 		await process_frame
 		var until = Time.get_ticks_msec() + int(env("FINE", 6000))
+		var laid = -1
 		while g.quality > 0 and Time.get_ticks_msec() < until:
 			g.refine(400000)
-			if g.fine_job == null: break
+			if g.fine_job == null and g.fine_tiles.size() == laid: break
+			laid = g.fine_tiles.size()
+		print("fine tiles ", g.fine_tiles.size())
 		for n in 5:
 			await process_frame
 			if g.wood_job: g.woods_step(0)
@@ -58,6 +63,7 @@ func run():
 	quit()
 func pick(cells, sim, k, nth):
 	if k.is_valid_int(): return int(k)
+	if k.contains("_") and k.get_slice("_", 0).is_valid_float() and k.get_slice("_", 1).is_valid_float(): return sim.world.nearest(sim.world.from_latlon(k.get_slice("_", 0).to_float(), k.get_slice("_", 1).to_float()))
 	if k in ["Home", "World"]: return sim.p.home
 	var out = []
 	for i in cells.size():

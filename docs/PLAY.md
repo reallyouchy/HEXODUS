@@ -37,7 +37,7 @@ Press a mouse button, key, controller button or tap to skip the current cinemati
 
 | Input | Action |
 | --- | --- |
-| Left drag, scroll wheel | Rotate the planet, zoom |
+| Left drag, scroll wheel | Rotate the planet, zoom. The view leans to 45° at most as you come closer |
 | Click a unit or city | Inspect and issue orders |
 | Click a marked neighbor | Walk to an empty tile |
 | Right-click | Move, join a friendly stack or attack a hostile target |

@@ -20,7 +20,7 @@ const TYPES = {
  "Ice": [0, [], "", "IceShard"],
  "Sea ice": [0, [], "", "IceShard"]
 }
-const GROUND = ["Fireweed", "Lupine", "Yarrow", "Straw", "Sedge", "Meadow", "Heath", "Fern", "Rush"]
+const GROUND = ["Fireweed", "Lupine", "Yarrow", "Straw", "Sedge", "Meadow", "Heath", "Fern", "Rush", "Reeds"]
 const BARE = ["Arch", "Granite", "Redstone", "Shale", "IceShard", "Lichen", "Snag"]
 const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge"]
 static func plant(g, id):
@@ -32,6 +32,13 @@ static func plant(g, id):
  if t.bio in coast_flora.MARINE: return coast_flora.bed(g, id, rng)
  var redwood = t.get("natural_id", -1) == 6
  var cfg = TYPES.get("Redwoods" if redwood else t.bio, [0, [], "", "Shale"])
+ # The shores of a lake carry the plants of the country round about, and reeds in the shallows.
+ var lake = t.kind == "Lake"
+ if lake:
+  var near = t.adj.filter(func(a): return not w.tiles[a].water and TYPES.has(w.tiles[a].bio))
+  if near.is_empty(): return []
+  var like = TYPES[w.tiles[near[id % near.size()]].bio]
+  cfg = [int(like[0] * 0.6), like[1], like[2], like[3]]
  var result = []
  var trees = cfg[0]
  var geo = cfg[3]
@@ -56,14 +63,20 @@ static func plant(g, id):
    var trb = Transform3D(g.pose(vb) * Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.7, 1.0) * sz), vb * (g.R - 0.012))
    result.append(["IceShard", trb, f0, g.site_data(id, sb)])
   return result
- if t.water and not ice and t.kind != "Shallow ocean": return result
+ if t.water and not ice and t.kind != "Shallow ocean" and not lake: return result
  var under_cliff = t.water and not ice and t.adj.any(func(i): return w.tiles[i].get("cliff", false))
- if t.water and not ice and t.bio != "Mangroves" and not under_cliff and not t.adj.any(func(i): return w.tiles[i].kind in ["Hills", "Mountains"]): return result
+ if t.water and not lake and not ice and t.bio != "Mangroves" and not under_cliff and not t.adj.any(func(i): return w.tiles[i].kind in ["Hills", "Mountains"]): return result
  var outcrops = 6 if t.kind in ["Mountains", "Volcano", "Hills"] or coastal or t.water else 2
  if t.get("cliff", false): outcrops = 24
  if under_cliff: outcrops = 40
  if t.bio == "Ice": outcrops = 2
- var herbs = 0 if cfg[2] == "" or t.water or t.kind == "Volcano" else (4 if t.bio == "Desert" else (27 if t.bio in ["Tundra", "Grassland", "Marsh", "Savannah", "Steppe", "Bog"] else 14))
+ var herbs = 0 if cfg[2] == "" or t.water and not lake or t.kind == "Volcano" else (4 if t.bio == "Desert" else (27 if t.bio in ["Tundra", "Grassland", "Marsh", "Savannah", "Steppe", "Bog"] else 14))
+ # Wetlands are carpeted: reeds standing in the pools, sedge and tall grass on the ground between.
+ var mire = t.bio in ["Swamp", "Marsh", "Bog", "Wetland"] and t.kind == "Plains"
+ if mire: herbs = {"Swamp": 130, "Marsh": 210, "Bog": 150, "Wetland": 130}[t.bio]
+ if lake:
+  herbs = 0 if cfg[2] == "" else 70
+  outcrops = 8
  var oasis = t.get("oasis", false)
  if oasis:
   trees = 11
@@ -90,28 +103,36 @@ static func plant(g, id):
   var kind = geo
   var size = rng.randf_range(0.061, 0.161)
   if rock:
-   if t.water:
+   if t.water and not lake:
     if ice:
      if rng.randf() > 0.22: continue
      h = -0.012
     elif h < -0.04 or h > 0.02: continue
    elif h < 0.001 or dist < 0.15 or s[2] > 0.5: continue
-   if t.water or coastal or t.kind == "Mountains": size *= 1.38 if not under_cliff else rng.randf_range(1.0, 2.1)
-   if not t.water:
+   if t.water and not lake or coastal or t.kind == "Mountains": size *= 1.38 if not under_cliff else rng.randf_range(1.0, 2.1)
+   if not t.water or lake:
     size *= 0.79
     if h > 0.29: size *= 0.76
     h -= size * 0.067 * scale
   else:
-   if t.bio in ["Swamp", "Bog", "Marsh"] and h > -0.019 and s[2] < 0.15: h = maxf(0.012, h)
-   if h < 0.012 or s[2] > 0.04 or h > 0.26 + 0.24 * t.heat: continue
+   var pool = mire and s.size() > 5 and s[5] != null and s[5].x > h
+   # Reed beds stand here and there along the shallows, never all the way round.
+   if lake and herb and s[2] > 0.05 and s[2] < 1.0 and w.detail.get_noise_3dv(v * 2.7) > -0.02: pool = true
+   if pool and not herb and t.bio != "Swamp": continue
+   if pool and herb and rng.randf() < 0.35: continue
+   if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat: continue
    if herb:
     kind = cfg[2]
-    if s[2] > 0.01 or h < 0.029 or t.bio == "Marsh": kind = "Rush"
+    if s[2] > 0.01 or h < 0.029: kind = "Reeds" if mire or pool else "Rush"
+    elif mire:
+     var patch = w.detail.get_noise_3dv(v * 5.3)
+     kind = "Reeds" if patch > 0.0 else ("Sedge" if patch > -0.12 or t.bio != "Marsh" else "Meadow")
+     if t.bio == "Bog" and rng.randf() < 0.4: kind = "Heath"
     if oasis: kind = "Rush" if dist < 0.27 else "Meadow"
-    elif t.bio in ["Tundra", "Grassland", "Steppe", "Savannah", "Forest", "Bog", "Taiga"]:
+    elif t.bio in ["Tundra", "Grassland", "Steppe", "Savannah", "Forest", "Taiga"]:
      var bloom = w.detail.get_noise_3dv(v * 6.1)
      if bloom > 0.07: kind = "Yarrow" if t.bio in ["Savannah", "Steppe"] else ("Fireweed" if bloom > 0.25 else "Lupine")
-    size *= 0.52
+    size *= 0.52 if not mire else 0.8
    else:
     if dist < 0.155 or w.detail.get_noise_3dv(v * 4.2) < -0.29: continue
     kind = cfg[1][rng.randi() % cfg[1].size()]

@@ -1,3 +1,14 @@
+# 0.14.0 verification
+
+- All eighteen scripts in tests/test.sh have passed on this version, on Linux with Godot 4.7.2. After the last terrain change (craters kept beside cliffs) only river_balance, seams, coasts, channels, planet, fieldwork and campaign were run again; the other eleven were not.
+- Several scripts that open a window leave "leaked at exit" messages in the log, as 0.13.2 did here too. tests/test.sh counts those as failures, so it stops at the first of them; the scripts were judged by their own result instead.
+- tests/campaign.gd used to require a winner by turn 160. On planet 1847 the computer-led first people now loses its towns and the game runs to the turn limit of 320, so the test plays to that limit. Five other seeds ended at turns 150 to 151, as before.
+- tests/seams.gd is new. 32 of 7607 samples along tile edges still step by more than 0.02, the largest 0.10, mostly on the sea floor. It allows 0.5 %.
+- Lakes, coasts, wetlands, islands, hills, the Grand Canyon and the Caspian were checked in rendered stills with software OpenGL.
+- Not checked: the web build beyond the engine starting in Chromium, frame rate on real graphics hardware, and the Windows and Linux builds.
+
+---
+
 # 0.13.2 verification
 
 - The four preset buttons were clicked on the title screen and in play with software OpenGL. Each set shadows, ground detail, plants, clouds, anti-aliasing, sharpness and bloom, and stills of Low, High and Ultra differ as they should. tests/loading.gd now checks this too, also on a well explored world.

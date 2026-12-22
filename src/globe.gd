@@ -39,6 +39,8 @@ var heading = 0.0
 var shake = 0.0
 var night_override = -1.0
 var tilt_override = -1.0
+## Zooming alone never tips the camera further than this. R, F and the middle button still can.
+const STEEPEST = PI / 4.0
 var orbit_return = false
 var cached = {}
 var cached_vision = {}
@@ -814,8 +816,9 @@ func smooth_normals(tv, tn, ti):
   tn[i] = n.normalized()
 
 var patches = []
-const SCATTER_CAP = 1300
-const SCATTER_TRIANGLES = 330000
+## Most plants, and most triangles of them, at the Low and Medium settings. Nearest land comes first.
+const SCATTER_CAP = [3500, 11000]
+const SCATTER_TRIANGLES = [420000, 1500000]
 
 func local_indices(indices, begin, end, base):
  var local = indices.slice(begin, end)
@@ -1045,7 +1048,7 @@ func tile_begin(id, quick):
  elif t.kind == "Mountains" or shoreline: kind = 1
  elif t.river >= 0 or t.kind == "Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false): kind = 3
  return {"id": id, "at": 0, "quick": quick and not open, "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
-  "coast": not t.water and seaward, "lakeside": not t.water and not seaward and lakeside, "cache": {}, "segs": null, "known": {}, "ground_only": tile_mesh.has(id),
+  "coast": not t.water and seaward, "lakeside": not t.water and lakeside, "cache": {}, "segs": null, "known": {}, "ground_only": tile_mesh.has(id),
   "tv": PackedVector3Array(), "tn": PackedVector3Array(), "tc": PackedColorArray(), "cl": PackedFloat32Array(), "tu": PackedVector2Array(), "tu2": PackedVector2Array(), "ti": PackedInt32Array(), "lo": PackedInt32Array(), "rim": PackedInt32Array(),
   "wv": PackedVector3Array(), "wn": PackedVector3Array(), "wc": PackedColorArray(), "wu": PackedVector2Array(), "wu2": PackedVector2Array(), "wi": PackedInt32Array(), "wlo": PackedInt32Array(),
   "rv": PackedVector3Array(), "rn": PackedVector3Array(), "rc": PackedColorArray(), "ru": PackedVector2Array(), "ru2": PackedVector2Array(), "surf": []}
@@ -1097,6 +1100,7 @@ func tile_wedge(job, k):
  var index = {}
  var base = tv.size()
  var lowest = 9.0
+ var mire = false
  var pts = []
  for ij in job.layout[1]:
   var i = ij.x
@@ -1116,6 +1120,7 @@ func tile_wedge(job, k):
   index[ij] = tv.size() - base
   if i == rows: rim_at.append(tv.size())
   pts.append([v, h, s])
+  if s.size() > 5 and s[5] != null and s[5].x > h: mire = true
   tv.append(v * (R + h))
   tn.append(v)
   var col = s[1]
@@ -1155,19 +1160,32 @@ func tile_wedge(job, k):
  var level = vis_h(t.level) if t.kind == "Lake" else 0.0
  if t.get("oasis", false): level = vis_h(w.oasis_level(t))
  if job.lakeside:
-  level = -1.0
-  for o in [job.edge[k], job.edge[k - 1], job.edge[(k + 1) % corners.size()]]:
-   if o >= 0 and w.tiles[o].kind == "Lake": level = maxf(level, vis_h(w.tiles[o].level))
- if not horizon or not (lowest < level + 0.012 or (job.coast and level == 0.0)): return
+  # Between a lake and the sea each side of the tile has the water it faces.
+  var sides = [job.edge[k], job.edge[k - 1], job.edge[(k + 1) % corners.size()]].filter(func(o): return o >= 0 and w.tiles[o].water)
+  if not job.coast or not sides.any(func(o): return w.tiles[o].kind != "Lake") or w.tiles[job.edge[k]].kind == "Lake":
+   level = -1.0
+   for o in sides: if w.tiles[o].kind == "Lake": level = maxf(level, vis_h(w.tiles[o].level))
+   if job.coast and sides.is_empty(): level = 0.0
+ if not horizon or not (mire or lowest < level + 0.012 or (job.coast and level == 0.0)): return
  var wet = job.wv.size()
  for j in sub: job.wlo.append_array([wet, wet + rim_base - base + j + int(flip), wet + rim_base - base + j + int(not flip)])
  for q in pts:
-  job.wv.append(q[0] * (R + level))
-  job.wn.append(q[0])
+  var y = level
   var sea = w.sea_mix(q[0], id)
+  var deep = maxf(0.0, y - q[1])
+  if level == 0.0: deep = Ground.shelf_depth(w, q[0], deep)
+  # Marsh water stands at the height of its own ground and passes under the turf before the sea or a lake.
+  var bog = q[2][5] if q[2].size() > 5 else null
+  if bog != null:
+   y = lerpf(maxf(level, minf(bog.x, q[1]) - 0.02), bog.x, bog.y)
+   deep = lerpf(deep, maxf(0.0, y - q[1]), bog.y)
+   sea[0] = sea[0].lerp(Color(0.0, 0.5, 0.9, 1.0), smoothstep(0.0, 0.3, bog.y))
+  elif mire: y = minf(y, q[1] - 0.01) if level != 0.0 else y
+  job.wv.append(q[0] * (R + y))
+  job.wn.append(q[0])
   job.wc.append(sea[0])
   job.wu.append(Vector2(id, sea[1]))
-  job.wu2.append(Vector2(Ground.shelf_depth(w, q[0], maxf(0.0, level - q[1])) if level == 0.0 else maxf(0.0, level - q[1]), q[2][3]))
+  job.wu2.append(Vector2(deep, q[2][3]))
  for tri in tris: job.wi.append_array([wet + index[tri[0]], wet + index[tri[2 if flip else 1]], wet + index[tri[1 if flip else 2]]])
 
 ## Shade the tile, share the slope of its rim with the neighbours, and hand it to its region.
@@ -1483,7 +1501,7 @@ func river_lines(id, incoming):
  var t = w.tiles[id]
  var q = w.tiles[t.river]
  var outlet = t.get("outlet", "")
- var floor_h = vis_h(q.level) if q.kind == "Lake" else 0.0
+ var floor_h = vis_h(q.level) if q.kind == "Lake" else (vis_h(q.base) - 0.004 if outlet == "Wetland" else 0.0)
  var ends = outlet != "" or q.water
  var out = []
  var churn = 0.0
@@ -1494,7 +1512,7 @@ func river_lines(id, incoming):
   var width = w.spacing * Planet.Geology.channel_width(t, q, f)
   if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
   if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
-  elif ends: width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
+  elif ends and outlet != "Wetland": width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
   var h = maxf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.004)
   if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
   if out:
@@ -1502,11 +1520,14 @@ func river_lines(id, incoming):
    grade = lerpf(grade, clampf((out[-1][2] - h) / seg * 2.0, 0.0, 1.0), 0.75)
    churn = maxf(grade, churn - seg * 5.0)
   var strength = 1.0 - smoothstep(0.55, 0.95, f) if ends else 1.0
+  if q.kind == "Lake": strength = 1.0 - smoothstep(0.66, 0.95, f)
+  # A stream that ends in a marsh is lost among the reeds.
+  if outlet == "Wetland": strength = 1.0 - smoothstep(0.4, 0.68, f)
   var deep = 1.0 if t.get("navigable", false) else 0.3
   if ends: deep = lerpf(deep, 0.45, smoothstep(0.35, 0.9, f))
   out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0)])
  var lines = [out]
- if outlet in ["Delta", "Wetland"]:
+ if outlet == "Delta":
   for direction in [-1.0, 1.0]:
    var arm = []
    for k in 15:
@@ -1617,7 +1638,9 @@ func surf_spots(i):
   if not w.tiles[j].water or not w.edge_cliff(i, j): continue
   var o = w.tiles[j]
   var side = (o.p - t.p).cross(t.p).normalized() * w.spacing
-  for k in 3 if quality > 0 else 1:
+  # Spray goes up here and there, not along the whole foot of the cliff.
+  for k in 3:
+   if fposmod(sin(i * 7.13 + j * 3.7 + k * 41.3) * 9137.7, 1.0) > (0.5 if quality > 0 else 0.3): continue
    var u = (k - 1) * 0.19 + 0.05 * sin(i * 3.1 + j + k)
    var land_side = (t.p + side * u).normalized()
    var sea_side = (o.p + side * u).normalized()
@@ -1644,7 +1667,7 @@ func breakers(group, spots):
  for n in spots.size():
   var s = spots[n]
   var out = s[1].slide(s[0]).normalized()
-  var wide = cell_scale() * lerpf(0.2, 0.34, s[2])
+  var wide = cell_scale() * lerpf(0.13, 0.23, s[2])
   for k in 2:
    var b = Basis(s[0].cross(out), s[0], out)
    b = Basis(s[0], (s[2] - 0.5) * 0.9 + (0.0 if k == 0 else 0.35)) * b
@@ -1662,6 +1685,7 @@ const Habitat = preload("res://src/habitat.gd")
 var groves = Node3D.new()
 var grove_region = Vector3.ZERO
 var grove_band = -1
+var grove_zoom = 0.0
 var blocked = {}
 var scape = preload("res://src/townscape.gd").new()
 var grove_mats = []
@@ -1685,9 +1709,16 @@ func build_scatter():
 
 
 
-func proxy_share(d2, zoom):
- if lush >= 2: return smoothstep(0.3, 0.5, d2)
- return maxf(smoothstep(0.035, 0.125, d2), smoothstep(5.5, 7.5, zoom))
+## How far away, in world units, each plants setting goes on drawing full trees, then lighter ones.
+## Past that stand the lightest, which still have the shape and colour of their kind.
+const FULL_TREES = [1.8, 3.6, 5.6, 8.0]
+const LIGHT_TREES = [4.5, 8.5, 12.5, 17.0]
+## Only every so many plants is kept, at each of the three levels.
+const THIN = [[2, 3, 5], [1, 1, 3], [1, 1, 2], [1, 1, 1]]
+func tree_level(dist, zoom):
+ # The camera looks down from `zoom` above the middle of the view; dist is the squared chord from there.
+ var away = sqrt(zoom * zoom + R * (R + zoom) * dist)
+ return 0 if away < FULL_TREES[lush] else (1 if away < LIGHT_TREES[lush] else 2)
 # Stream a cap around the visible surface. What grows on a tile is worked out once, kept as a
 # block of numbers ready for the graphics card, and only copied after that. A pan is spread over
 # several frames while the old woods stay up, so the camera never waits for it.
@@ -1707,7 +1738,7 @@ func stream_woods():
  if wood_job:
   woods_step(Time.get_ticks_usec() + WOOD_BUDGET)
   return
- if grove_band == band and axis.distance_squared_to(grove_region) < (0.004 if band == 0 else 0.018):
+ if grove_band == band and absf(range_now / maxf(0.1, grove_zoom) - 1.0) < 0.22 and axis.distance_squared_to(grove_region) < (0.004 if band == 0 else 0.018):
   # With nothing else to do, work out what grows on land not looked at yet, a tile every few frames.
   if not title and sim and Engine.get_process_frames() % 3 == 0:
    for n in 60:
@@ -1719,16 +1750,17 @@ func stream_woods():
  if band != 2 and axis.distance_squared_to(grove_region) > 0.0001 and sim and not title and sim.p.seen.size() < w.tiles.size(): build_bank()
  grove_region = axis
  grove_band = band
+ grove_zoom = range_now
  if fresh:
   for set in [scape.bare, scape.towns, w.carve]:
    for i in set: wood_cache.erase(i)
  var candidates = []
- var reach = 1.0 - [0.54, 1.28, 2.1][band] * 0.5
+ var reach = 1.0 - [1.0, 1.35, 1.7][band] * 0.5
  for i in w.tiles.size():
   var c = axis.dot(w.tiles[i].p)
   if c >= reach and laid(i): candidates.append(Vector2(-c, i))
  candidates.sort()
- wood_job = {"band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES}
+ wood_job = {"band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES[mini(lush, 1)]}
  woods_step(0 if wood_nodes.is_empty() else Time.get_ticks_usec() + WOOD_BUDGET)
 
 func woods_step(until):
@@ -1739,10 +1771,10 @@ func woods_step(until):
   if until > 0 and Time.get_ticks_usec() > until: return
   var i = int(job.list[job.at].y)
   job.at += 1
-  if lush < 2 and job.count >= SCATTER_CAP: break
+  if lush < 2 and job.count >= SCATTER_CAP[lush]: break
   var p = w.tiles[i].p
   var dist = 2.0 + 2.0 * job.list[job.at - 1].x
-  if w.tiles[i].bio in Littoral.MARINE and (job.band == 2 or dist > 0.34): continue
+  if w.tiles[i].bio in Littoral.MARINE and (job.band == 2 or dist > 0.5): continue
   var got = woods_of(i, dist, job.band, job.range)
   if lush < 2:
    if got[1] > job.remaining: continue
@@ -1767,12 +1799,13 @@ func woods_step(until):
    inst.multimesh.use_custom_data = true
    inst.multimesh.use_colors = true
    inst.multimesh.mesh = meshes[k]
-   var variant = 2 if k in Habitat.BARE or k in Habitat.Trifles.STILL or k in ["Staghorn", "PlateCoral"] else (1 if k in Habitat.BROAD else 0)
+   var kind = k.get_slice("~", 0)
+   var variant = 2 if kind in Habitat.BARE or kind in Habitat.Trifles.STILL or kind in ["Staghorn", "PlateCoral"] else (1 if kind in Habitat.BROAD else 0)
    inst.material_override = grove_mats[variant + ([0, 5, 7][int(key[-2])])]
    groves.add_child(inst)
    wood_nodes[key] = inst
   pour(inst.multimesh, job.groups[key])
-  inst.cast_shadow = int(shade > 0 and job.band == 0 and k not in Habitat.GROUND)
+  inst.cast_shadow = int(shade > 0 and job.band == 0 and k not in Habitat.GROUND and not k.ends_with("~2"))
   inst.visible = true
 
 ## Fill a multimesh from ready-made numbers, growing it only when it must.
@@ -1792,12 +1825,13 @@ func pack(out, x, tint, r, dim, cell, line):
 func woods_of(i, dist, band, zoom):
  var t = w.tiles[i]
  var worked = scape.bare.has(i) or scape.towns.has(i)
- var fraction = 1.0 if band == 2 else snappedf(proxy_share(dist, zoom), 0.125)
- var step = [3, 1, 1, 1][lush] if dist < 0.14 else [4, 3, 2, 1][lush]
- if fraction >= 1.0: step = maxi(step, 4 if band == 2 else 2)
- var ground = lush > 0 and band < 2 and dist <= 0.16
+ var level = 2 if band == 2 else tree_level(dist, zoom)
+ var step = THIN[lush][level]
+ # Flowers and grasses go further out than the small scenes, which are many times heavier.
+ var ground = lush > 0 and band < 2 and level < 2 and dist <= [0.0, 0.16, 0.3, 0.5][lush] * (1.6 if t.bio in Planet.WETLANDS else 1.0)
+ var scenes = lush > 0 and band < 2 and dist <= [0.0, 0.13, 0.18, 0.28][lush]
  var dim = remembered(i)
- var sig = int(fraction * 8.0) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
+ var sig = level + 4 * int(scenes) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
  if not wood_cache.has(i): wood_cache[i] = {}
  if wood_cache[i].has(sig): return wood_cache[i][sig]
  if not scatter.has(i): scatter[i] = Habitat.plant(self, i)
@@ -1811,11 +1845,12 @@ func woods_of(i, dist, band, zoom):
   if worked and scape.cleared(i, e[1].origin, j): continue
   var k = e[0]
   var trifle = k in Habitat.Trifles.KINDS
-  if (trifle or k in Habitat.GROUND) and not ground: continue
-  if fraction > fposmod(float(i) * 0.381966 + j * 0.618034, 1.0):
-   if trifle or k in Habitat.BARE or k in Habitat.GROUND or k in Littoral.MESHES or j % 3 == 1: continue
-   k = "Drylot" if t.bio in ["Savannah", "Desert", "Steppe"] else "Woodlot"
+  if trifle and not scenes: continue
+  if k in Habitat.GROUND and not ground: continue
+  # From afar only the larger rocks still show.
+  if level == 2 and (k in Littoral.MESHES or k == "Cactus" or k in Habitat.BARE and e[1].basis.x.length() < 0.1 * cell_scale()): continue
   var region = 0
+  if level > 0 and meshes.has(k + "~" + str(level)): k += "~" + str(level)
   if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES and k not in Habitat.Trifles.STILL: region = 1 if t.p.y > 0 else 2
   if lush < 2: cost += weight_of(k)
   count += 1
@@ -1875,6 +1910,8 @@ func build_site_textures(rows):
   var marsh = 1.0 if t.bio in ["Swamp", "Bog", "Marsh", "Wetland", "Mangroves"] else 0.0
   if t.kind == "Mountains": dens *= 0.67
 
+  # Alpha: 1 for ordinary woods, half for monsoon forest, 0 for wetland.
+  if t.bio == "Monsoon forest": marsh = 0.5
   var material = Ground.material(t, Ground.relief(w, i))
   var packed = (material * 32 + roundi(clampf(dens, 0.0, 1.0) * 31.0)) / 255.0
   wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), 1.0 - marsh))
@@ -2326,7 +2363,7 @@ func _process(delta):
   if not zooming: range_now = lerp(range_now, distance, min(1.0, delta * 9.0))
   if orbit_return:
 
-   var usual = clamp((13.0 - range_now) / 9.0, 0.0, 1.13)
+   var usual = clamp((13.0 - range_now) / 10.5, 0.0, STEEPEST)
    var k = minf(1.0, delta * 6.0)
    heading = lerp_angle(heading, 0.0, k)
    if tilt_override >= 0.0: tilt_override = lerpf(tilt_override, usual, k)
@@ -2334,7 +2371,7 @@ func _process(delta):
     heading = 0.0
     tilt_override = -1.0
     orbit_return = false
-  var tilt = clamp((13.0 - range_now) / 9.0, 0.0, 1.13) if tilt_override < 0.0 else tilt_override
+  var tilt = clamp((13.0 - range_now) / 10.5, 0.0, STEEPEST) if tilt_override < 0.0 else tilt_override
   var axis = Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat))
   center_id = w.locate(axis, clampi(center_id, 0, w.tiles.size() - 1))
   var front = sim.skies.covering(w, center_id) if weather_active and laid(center_id) and horizon and not title else null

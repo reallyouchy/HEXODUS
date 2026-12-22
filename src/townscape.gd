@@ -1133,7 +1133,7 @@ func stream_in(force = false):
  for i in cache:
   if cache[i][1].is_empty(): continue
   var d = look.distance_squared_to(g.w.tiles[i].p)
-  if d > [0.62, 1.4, 2.1][near]: continue
+  if d > [1.0, 1.5, 2.1][near]: continue
   var t = g.w.tiles[i]
   var lit = int(t.owner >= 0 and t.owner < g.sim.players.size() and g.sim.has("Electricity", g.sim.players[t.owner]))
   var tier = 2 if near == 2 else int(near > 0 or d > (0.2 if g.quality >= 2 else 0.1))
@@ -1234,7 +1234,7 @@ func draw_herds():
   if not shown.has(b.uid): continue
   var s = shown[b.uid]
   # Nothing beyond the horizon, and no herds at all from orbit.
-  if look.distance_squared_to(tiles[s.at].p) > (0.62 if g.range_now < 6.2 else 1.3): continue
+  if look.distance_squared_to(tiles[s.at].p) > (1.0 if g.range_now < 6.2 else 1.5): continue
   var f = clampf(s.time / STRIDE, 0.0, 1.0)
   if f < 1.0:
    var v = tiles[s.from].p.lerp(tiles[s.at].p, smoothstep(0.0, 1.0, f)).normalized()
