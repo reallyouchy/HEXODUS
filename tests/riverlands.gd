@@ -87,14 +87,15 @@ func run():
 	q.water=false
 	q.kind="Hills"
 	assert(sim.path_turns(u,[n,u.at])==[1,2])
-	t.res="Stone"
+	t.kind="Hills"
+	t.res=""
 	u.hp=25
 	for j in 2:
 		u.mp=2
 		var hp=u.hp
 		var stone=sim.p.stock.Stone
-		assert(sim.harvest(u,false)=="")
-		assert(sim.p.stock.Stone==stone+1 and t.res=="Stone" and t.cooldown==0 and u.hp==hp+w.tile_food(t)*5)
+		assert(sim.harvest(u,false,"Stone")=="")
+		assert(sim.p.stock.Stone==stone+1 and t.cooldown==0 and u.hp==hp+w.tile_food(t)*5)
 	t.res="Meat"
 	u.mp=2
 	var before=u.hp

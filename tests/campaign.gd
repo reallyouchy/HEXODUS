@@ -4,7 +4,8 @@ func _init():
 	var game=Sim.new()
 	game.setup(1847,0,1)
 	var u=game.units[0]
-	assert(game.harvest(u,false)=="")
+	u.at=game.world.patch(u.at,2).filter(func(i):return game.world.tiles[i].bio in game.world.WOODS)[0]
+	assert(game.harvest(u,false,"Wood")=="")
 	assert(game.p.stock.Wood==1)
 	for i in 160:
 		game.ai()

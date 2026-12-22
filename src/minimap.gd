@@ -9,11 +9,9 @@ func _draw():
 	var s=size
 	var k=s.x/atlas.SIZE.x
 	draw_rect(Rect2(Vector2.ZERO,s),Color("0d2435"))
-	for cell in atlas.mini:
-		var poly=Transform2D(0.,s,0.,Vector2.ZERO)*cell[2]
-		draw_colored_polygon(poly,cell[1])
-		if cell[2][0].x<.08 or cell[2][0].x>.92:
-			draw_colored_polygon(Transform2D(0.,Vector2.ONE,0.,Vector2(-s.x if cell[2][0].x>.5 else s.x,0.))*poly,cell[1])
+	# Repeat the world on both sides so cells that cross the date line stay whole.
+	if atlas.mini_mesh.get_surface_count():
+		for lap in [-1,0,1]:draw_mesh(atlas.mini_mesh,null,Transform2D(0.,s,0.,Vector2(lap*s.x,0.)))
 	var g=atlas.globe
 	var p=Vector2(fposmod(.5+g.lon/TAU,1.)*s.x,(1.-sin(g.lat))*.5*s.y)
 	draw_arc(p,clamp(g.range_now*1.9,6,35)*(k*.6 if big else 1.),0,TAU,40,Color("f4d698"),1.4*(2. if big else 1.),true)

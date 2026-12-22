@@ -12,7 +12,7 @@ func _init():
 		var w=sim.world
 		for f in sim.players:
 			var t=w.tiles[f.home]
-			assert(not t.water and t.res=="Wood")
+			assert(not t.water)
 			assert(w.starts.count(f.home)==1)
 			var features=w.start_features(f.home)
 			var rating=w.start_score(features,f.civ)

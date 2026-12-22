@@ -12,6 +12,6 @@ func _init():
 			if t.adj.size()==5:p+=1
 			for n in t.adj:assert(w.tiles[n].adj.has(i))
 		assert(p==12 and w.tiles.size()==2562)
-		for i in w.starts:assert(not w.tiles[i].water and w.tiles[i].res=="Wood")
+		for i in w.starts:assert(not w.tiles[i].water)
 		print(s," ",w.starts," ",count)
 	quit()

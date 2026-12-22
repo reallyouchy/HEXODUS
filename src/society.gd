@@ -97,13 +97,14 @@ func loyalty(sim):
 				top=c.culture[id]
 				best=id
 		var l=c.get("loyalty",100.)
+		if sim.turmoil(sim.players[c.owner]):l=maxf(5.,l-6.)
 		if best<0 or top*3<c.pop*2 or c.pop<3 or best in sim.players[c.owner].war:
 			c["loyalty"]=min(100.,l+4.)
 			continue
 		var rival=sim.players[best]
 		var ruler=sim.players[c.owner]
 		var near=sim.towns(best).any(func(x):return sim.world.near(x.at,c.at)<7)
-		var pull=(rival.culture+rival.tourism*2.)/max(1.,ruler.culture+ruler.tourism*2.)
+		var pull=(sim.influence(rival)+rival.tourism*.2)/max(1.,sim.influence(ruler)+ruler.tourism*.2)
 		if not near or pull<1.3:
 			c["loyalty"]=min(100.,l+2.)
 			continue
@@ -141,6 +142,7 @@ func happiness(sim,c):
 	var f=sim.players[c.owner]
 	var content=living(sim,c)+12+int(f.get("legit",60.)*.12)
 	content+=4*int(sim.follows(c))+4*int(sim.faithful(c))
+	content-=15*int(sim.turmoil(f))+6*int(sim.strained(f))
 	content-=crime(sim,c)/2+6*f.war.size()+int(maxi(0,100-c.hp)*.25)
 	return clampi(content,0,100)
 

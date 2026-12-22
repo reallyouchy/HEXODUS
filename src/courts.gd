@@ -31,32 +31,14 @@ func shot(cam,setup,t,close,drift):
  var a=deg_to_rad(p[0]+(1.-t)*move[0])
  var right=Vector3(cos(a),0,-sin(a))
  var out=Vector3(sin(a),0,cos(a))
- var h=p[2]
- var center=1.54+(h-1.45)*.38
- if key=="Moctezuma":center+=.105
- if key=="Mansa":center+=.074
- var elevation=p[1]
- var offset=.185
- if not setup:
-  h=lerp(2.78,h*lerp(1.09,.86,close),t)
-  center=lerp(1.18,center+.095*close+.038,t)
-  elevation=lerp(1.32+move[1],elevation,t)
-  offset=.097
- var ritual=key=="Moctezuma"
- if ritual:
-  h=1.14 if setup else lerp(2.18,lerp(1.25,.83,close),t)
-  center=1.87 if setup else lerp(1.52,1.84+.045*close,t)
-  elevation=.79 if setup else lerp(.33,1.02,t)
-  offset=.147 if setup else .024
- else:
-  h*=.72 if setup else lerp(.91,.71,t)
-  center+=.116 if setup else .07*t
-  elevation+=(p[1]-1.54)*.38
+ # Frame the whole figure from the floor to the crown. The setup card fills its height; an audience
+ # keeps the feet above the choices at the bottom of the screen.
+ var crown={"Moctezuma":2.82,"Pakal":2.74,"Amanirenas":2.6,"Tomyris":2.5,"Kamehameha":2.55}.get(key,2.42)
+ var h=crown/.9 if setup else lerp(crown/.52,crown/lerp(.66,.69,close),t)
+ var center=.45*h if setup else .25*h
+ var elevation=center+.3+(p[1]-1.4)*.4+(0. if setup else (1.-t)*move[1])
+ var offset=.2
  if key=="Kamehameha":
-  h=lerp(2.89,1.89 if setup else (1.86 if war else 1.64),t)
-  center=lerp(1.02,1.52,t)
-  elevation=lerp(1.56,1.93,t)
-  offset=.123 if setup else .082
   right=Vector3.RIGHT.rotated(Vector3.UP,deg_to_rad(p[0]))
   out=right.cross(Vector3.UP)
  cam.fov=30.

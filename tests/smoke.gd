@@ -17,13 +17,19 @@ func run():
 		app.open(k)
 		await process_frame
 		app.close()
-	app.harvest(false)
+	# Every start has forest close by. Two stones stand in for a trip to the hills.
+	var start=app.actor.at
+	app.actor.at=sim.world.patch(start,2).filter(func(i):return sim.world.tiles[i].bio in sim.world.WOODS)[0]
+	app.harvest(false,"Wood")
+	app.actor.at=start
+	sim.p.stock.Stone=2
 	assert(sim.p.stock.Wood==1)
 	for i in 3:app.next_turn()
 	assert(sim.has("Fire"))
 	app.found()
 	assert(app.settle and app.settle.pop==1)
-	# Work the starting wood for production and the upcoming barter route.
+	# Wood for production and the upcoming barter route.
+	sim.p.stock.Wood=4
 	app.toggle_tile(app.settle.at)
 	app.open("Production")
 	app.set_job("Hunter-gatherer")
@@ -34,6 +40,7 @@ func run():
 	app.toggle_tile(app.chosen)
 	app.close()
 	assert(sim.p.stock.Gold==0)
+	sim.p.stock.Wood=2
 	sim.p.tech.append("Coinage")
 	sim.p.stock.Gold=16
 	app.audience_for(1)
@@ -66,9 +73,22 @@ func run():
 	app.focus_city(sim.towns(0)[0])
 	app.open("Production")
 	app.close()
+	sim.p.tech.append_array(["Government","Metallurgy","Pottery"].filter(func(k):return not sim.has(k)))
 	app.set_gov("Council")
+	sim.p.policies.clear()
 	app.set_policy("Apprentices")
-	assert(sim.policy("Tithes")!="")
+	assert("Apprentices" in sim.p.policies)
+	sim.p.gov_offer=["Monarchy"]
+	app.open("Reform")
+	app.settle_reform("Council")
+	app.open("Government")
+	app.close()
+	app.lens_open=true
+	app.rebuild()
+	app.pick_lens(3)
+	app.focus_unit(sim.troops(0)[0])
+	app.name_unit("Old friend",app.actor)
+	assert(sim.unit_name(app.actor)=="Old friend")
 	app.open("Culture")
 	app.adopt(0)
 	app.open("Legends")

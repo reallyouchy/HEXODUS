@@ -171,7 +171,7 @@ func start_features(i):
 		if n.kind!=n.bio:f[n.kind]=f.get(n.kind,0.)+.7
 		if n.kind=="Lake":f.Lake=1.
 		if n.bio in WETLANDS:f.Wetland=1.
-		if n.res in ["Stone","Copper","Iron","Gold"]:f.ore=f.get("ore",0)+1
+		if n.kind=="Hills" or n.res in ["Copper","Iron","Gold"]:f.ore=f.get("ore",0)+1
 		if n.res=="Gold":f.gold=1.
 		if n.res in ["Cattle","Meat"]:f.game=f.get("game",0)+1
 		if n.res in ["Wheat","Corn","Rice"]:f.grain=1.
@@ -182,6 +182,30 @@ func start_score(features,civ):
 	var result=0.
 	for key in weights:result+=weights[key]*features.get(key,0.)
 	return result
+
+const WOODS=["Forest","Taiga","Jungle"]
+## Materials a tile always offers: stone from hills, wood from forest, taiga and jungle.
+static func sources(t):
+	var out=[]
+	if t.kind=="Hills":out.append("Stone")
+	if t.bio in WOODS and not t.water:out.append("Wood")
+	return out
+
+## Each people starts within a step or two of both stone and wood.
+func provision(id):
+	for want in ["Wood","Stone"]:
+		if patch(id,1).any(func(j):return want in sources(tiles[j])):continue
+		for j in tiles[id].adj+patch(id,2):
+			var t=tiles[j]
+			if j==id or j in starts or t.water or t.kind!="Plains" or t.river>=0 or t.bio in WETLANDS or sources(t):continue
+			if t.adj.any(func(a):return tiles[a].river==j):continue
+			if want=="Wood":t.bio="Taiga" if t.heat<.34 else ("Jungle" if t.heat>.72 and t.wet>.5 else "Forest")
+			else:
+				t.kind="Hills"
+				t.form=""
+				t.rug=.09
+				t.base+=.03
+			break
 
 var opts={}
 func generate(s,settings={}):
@@ -592,6 +616,8 @@ func generate(s,settings={}):
 		elif boundary[i]>5 and plates[t.plate].continental:options+=["Iron","Uranium"]
 		if t.river>=0 and h>.44:options=["Wheat","Rice","Cattle","Wood","Clay"]
 		if rand.randf()<.48 and t.kind not in ["Mountains","Volcano"]:t.res=options[rand.randi()%options.size()]
+		# Every hill yields stone and every forest wood, so neither is a deposit.
+		if t.res in ["Wood","Stone"]:t.res=""
 		if t.kind=="Plains" and h>.4 and t.bio not in WETLANDS and t.adj.filter(func(a):return not tiles[a].water).size()>=4:spots.append(i)
 	for i in n:
 		var t=tiles[i]
@@ -618,19 +644,23 @@ func generate(s,settings={}):
 		var id=-1
 		if opts.has("homes") and k<opts.homes.size():
 			id=home_tile(opts.homes[k])
-			if id in starts:
-				var ring=rings(id,3)
+			# Neighbouring homelands collapse onto the same few cells of a small globe. Spread them out.
+			var gap=3.6 if k<4 else 2.7
+			var crowded=func(j):return starts.any(func(x):return near(j,x)<gap)
+			if id in starts or crowded.call(id):
+				var ring=rings(id,8)
 				var bd=99
 				var alt=-1
 				for j in ring:
-					if not tiles[j].water and tiles[j].kind not in ["Mountains","Volcano"] and j not in starts and ring[j]<bd and ring[j]>=1:
+					if not tiles[j].water and tiles[j].kind not in ["Mountains","Volcano"] and ring[j]<bd and not crowded.call(j):
 						bd=ring[j]
 						alt=j
 				id=alt
 			if id>=0 and id not in starts:
 				starts.append(id)
 				spots.erase(id)
-				tiles[id].res="Wood"
+				tiles[id].res=""
+				provision(id)
 				continue
 			id=-1
 		for i in spots:
@@ -650,13 +680,14 @@ func generate(s,settings={}):
 					break
 		starts.append(id)
 		spots.erase(id)
-		tiles[id].res="Wood"
+		tiles[id].res=""
 		var m=0
 		for a in tiles[id].adj:
 			if tiles[a].water or a in starts or tiles[a].kind in ["Volcano","Mountains"]:continue
 			if tiles[a].res in ["Gold","Iron","Copper"]:continue
-			if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=["Stone","Meat","Wheat"][m]
+			if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=["Meat","Wheat","Cattle"][m]
 			m+=1
+		provision(id)
 	if opts.get("type","earth") not in ["earth","terra"]:alien(opts.type)
 	else:
 		place_naturals(terra_map)

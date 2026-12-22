@@ -27,7 +27,7 @@ func _init():
 			else:
 				dry+=w.tile_food(t)
 				count_dry+=1
-		for u in sim.units:assert(w.tiles[u.at].kind not in ["Mountains","Volcano"] and w.tiles[u.at].res=="Wood")
+		for u in sim.units:assert(w.tiles[u.at].kind not in ["Mountains","Volcano"])
 	print("Mean plains food • river %.2f • other %.2f • crater rims %d/%d"%[float(wet)/count_wet,float(dry)/count_dry,craters,vents])
 	assert(float(wet)/count_wet>float(dry)/count_dry+1. and vents>0 and craters>=vents*.95)
 	print("PASS • eight worlds, starts, footprints, mountain resources, river yields and crater height")

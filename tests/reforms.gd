@@ -1,0 +1,85 @@
+extends SceneTree
+## Terrain materials, supply, disbanding, influence, governments and policies.
+func _init():
+	var S=load("res://src/simulation.gd")
+	for depth in [4,5]:
+		for world in ["earth","terra"]:
+			var sim=S.new()
+			sim.setup(78,0,1,1,{"map":{"depth":depth,"type":world,"tsl":true}})
+			var w=sim.world
+			assert(sim.p.stock.Stone==0)
+			assert(not w.tiles.any(func(t):return t.res in ["Wood","Stone"]))
+			for i in w.starts.size():
+				for j in i:assert(w.near(w.starts[i],w.starts[j])>=2.4)
+	var sim=S.new()
+	sim.setup(78,0,1,1,{})
+	var w=sim.world
+	var u=sim.units[0]
+	var home=u.at
+	# Materials come from the terrain itself.
+	var hill=w.patch(home,2).filter(func(i):return w.tiles[i].kind=="Hills")[0]
+	var wood=w.patch(home,2).filter(func(i):return w.tiles[i].bio in w.WOODS)[0]
+	u.at=hill
+	assert(sim.harvest(u,false,"Stone")=="" and sim.p.stock.Stone==1)
+	u.mp=2
+	u.at=wood
+	assert(sim.harvest(u,false,"Wood")=="" and sim.p.stock.Wood==1)
+	# Supply is free at home and needs a route beyond it.
+	for k in ["Hunting & Gathering","Stone Tools","Fire","Language"]:sim.p.tech.append(k)
+	u.at=home
+	u.mp=2
+	assert(sim.found(u)=="")
+	var c=sim.towns(0)[0]
+	assert(sim.supplied(u) and sim.establish(u)!="")
+	var far=-1
+	for i in w.rings(home,5):
+		u.at=i
+		if w.tiles[i].owner<0 and sim.supply_path(u,home).size()==5:far=i;break
+	u.at=far
+	assert(not sim.supplied(u) and sim.power(u)<sim.UNITS[u.kind][2])
+	u.hp=90
+	assert(sim.establish(u)=="" and sim.supplied(u))
+	c.food=10
+	sim.pay_supply(u)
+	assert(c.food==9 and u.supply==home)
+	c.food=0
+	sim.pay_supply(u)
+	assert(u.supply==-1 and not sim.supplied(u))
+	for i in w.tiles.size():
+		if w.near(i,home)>9.:u.at=i;break
+	assert(sim.establish(u)!="")
+	# Disbanding removes units and camps and leaves nothing behind.
+	var scout=sim.spawn(0,"Scout",home)
+	scout.name="Pathfinder"
+	assert(sim.unit_name(scout)=="Pathfinder" and sim.disband(scout)=="")
+	assert(sim.troops(0).size()==1 and sim.disband_camp(c)=="" and sim.towns(0).is_empty() and sim.troops(0).size()==1)
+	assert(sim.disband(u)!="")
+	u.at=home
+	u.mp=2
+	assert(sim.found(u)=="")
+	c=sim.towns(0)[0]
+	c.pop=5
+	assert(is_equal_approx(sim.influence(sim.p,true),5*(1+.1*sim.income(c)[4])*(1+.01*sim.p.renown)))
+	# Governments and policies come from discoveries.
+	assert(sim.change_gov("Council")!="")
+	sim.p.tech.append_array(["Government","Coinage","Pottery","Metallurgy"])
+	assert(sim.change_gov("Council")=="" and sim.policy_window())
+	assert(sim.policy("Granaries")=="" and sim.policy("Apprentices")!="" and sim.policy("Poetry")!="")
+	sim.turn+=1
+	assert(sim.policy("Granaries")!="")
+	sim.p.stock.Gold=500
+	assert(sim.open_policies()=="" and sim.p.stock.Gold<500 and sim.strained(sim.p) and sim.policy("Granaries")=="")
+	sim.p.tech.append("Laws")
+	sim.discovered("Laws")
+	assert(sim.p.gov_offer==["Monarchy"] and sim.gov_is_free("Monarchy") and sim.policy_window())
+	var legit=sim.p.legit
+	assert(sim.change_gov("Monarchy")=="" and not sim.turmoil(sim.p) and sim.p.legit>=legit-5)
+	assert(sim.change_gov("Council")=="" and sim.turmoil(sim.p) and c.loyalty==75. and sim.unrest(sim.p)>0.)
+	# A long AI campaign on the small globe.
+	sim=S.new()
+	sim.setup(11,0,0,1,{"turn_limit":90})
+	sim.next_turn()
+	assert(sim.winner>=0)
+	print("ai turn %d   tech %s   towns %s   gov %s   influence %s"%[sim.turn,sim.players.map(func(f):return f.tech.size()),sim.players.map(func(f):return sim.towns(f.id).size()),sim.players.map(func(f):return f.gov+str(f.policies)),sim.players.map(func(f):return int(sim.influence(f)))])
+	print("PASS • terrain materials, supply routes, disbanding, influence, governments and policies")
+	quit()

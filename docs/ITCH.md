@@ -13,18 +13,18 @@ Play solo against three AI powers or share a computer with up to three friends. 
 ## Upload settings
 
 1. Create a game project named **HEXODUS**. Set its type to **HTML** and its release status to **In development**.
-2. Upload `HEXODUS-Web-0.9.3.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root.
+2. Upload `HEXODUS-Web-0.9.4.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root.
 3. Set a 16:9 frame, ideally 1280 × 720, enable fullscreen and use click to launch. The single-threaded build needs WebGL 2 and works without shared array buffers.
 4. Upload `HEXODUS-windows.zip` and `HEXODUS-linux.zip` as separate downloadable files for Windows and Linux x86-64.
 5. Use [the cover](images/cover.png) and [gameplay captures](images/) for the listing. Suggested tags include turn-based strategy, 4X, low-poly, singleplayer and local multiplayer.
-6. Test a draft by gathering wood, ending three turns, founding a camp and reloading the autosave. Keep the listing in draft until its owner selects visibility and pricing.
+6. Test a draft by gathering wood, collecting stone, founding a camp and reloading the autosave. Keep the listing in draft until its owner selects visibility and pricing.
 
 ## Subsequent updates
 
 An authenticated itch.io Butler client and an existing project can upload the same packages using the following commands. Set ITCH_PROJECT to the account and project slug joined by a slash.
 
 ```sh
-butler push build/packages/HEXODUS-Web-0.9.3.zip "$ITCH_PROJECT:html5" --userversion 0.1.0
+butler push build/packages/HEXODUS-Web-0.9.4.zip "$ITCH_PROJECT:html5" --userversion 0.1.0
 butler push build/packages/HEXODUS-windows.zip "$ITCH_PROJECT:windows" --userversion 0.1.0
 butler push build/packages/HEXODUS-linux.zip "$ITCH_PROJECT:linux" --userversion 0.1.0
 ```

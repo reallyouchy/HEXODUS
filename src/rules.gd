@@ -11,11 +11,11 @@ const CIVS=[
 ["Tang","Wu Zetian","Chang'an","+3 scholarship in river settlements and +1 per 3 residents","Crossbowmen","Imperial academy","WuZetian","e05757"],
 ["Hawaii","Kamehameha","Kailua","+1 movement at sea and +2 food in coastal settlements","Wa'a","Heiau","Kamehameha","5fb6ff"],
 ["Norse","Harald Hardrada","Trondheim","+5 power at sea and +2 gold in coastal settlements","Longship","Mead hall","Harald","9aa7b8"],
-["Persia","Cyrus","Pasargadae","+2 gold and +1 culture in every settlement","Immortals","Pairidaeza","Cyrus","b07ad8"],
+["Persia","Cyrus","Pasargadae","+2 gold and +10% influence in every settlement","Immortals","Pairidaeza","Cyrus","b07ad8"],
 ["Japan","Himiko","Yamatai","+2 production in coastal settlements and +3 power on land","Samurai","Torii gate","Himiko","f4f0e6"],
 ["Aztec","Moctezuma","Tenochtitlan","+3 food beside lakes or wetlands and +2 power","Eagle warrior","Chinampa","Moctezuma","2fb58a"],
 ["Kush","Amanirenas","Meroe","+2 production from every worked deposit of iron, copper, gold or stone","Ta-Seti archers","Iron forge","Amanirenas","d6884a"],
-["Maya","Pakal","Lakamha'","+2 scholarship and +1 culture in settlements beside jungle or forest","Holkan","Ballcourt","Pakal","e7c65a"]]
+["Maya","Pakal","Lakamha'","+2 scholarship and +10% influence in settlements beside jungle or forest","Holkan","Ballcourt","Pakal","e7c65a"]]
 ## Historical homelands for true starts on the Earth map: [latitude, longitude] per civilization.
 const HOMELANDS=[[29.9,31.2],[40.8,22.5],[11.4,-8.4],[47.0,36.0],[-13.5,-72.0],[34.3,108.9],[19.6,-155.9],[63.4,10.4],[30.2,53.2],[34.7,135.8],[19.4,-99.1],[16.9,33.7],[17.5,-92.0]]
 ## Free peoples on the Earth map: Wolf clan, Tyre, Iron clan, Byblos.
@@ -78,28 +78,66 @@ const UNITS={
 const PRODUCTION_RATES={"Workshop": 1, "Basilikoi": 1, "Mead hall": 1, "Iron forge": 1, "Guild hall": 1, "Factory": 1, "Fusion plant": 2, "Pyramids": 1, "Machu Picchu": 2}
 const BUILD={
 "Library":["Writing",12,"+4 scholarship"],"Workshop":["Engineering",16,"+1 per resident"],"Market":["Trade",14,"+5 gold"],
-"Nilometer":["Agriculture",10,"+5 food"],"Ballcourt":["Agriculture",10,"+5 culture"],"Basilikoi":["Agriculture",10,"+1 per resident"],"Caravanserai":["Agriculture",10,"+6 gold"],"Kurgan":["Agriculture",10,"+5 culture"],"Terrace farm":["Agriculture",10,"+5 food"],"Imperial academy":["Agriculture",10,"+5 scholarship"],"Heiau":["Agriculture",10,"+5 culture"],"Mead hall":["Agriculture",10,"+1 per resident"],"Pairidaeza":["Agriculture",10,"+5 culture"],"Torii gate":["Agriculture",10,"+5 culture"],"Chinampa":["Agriculture",10,"+5 food"],"Iron forge":["Agriculture",10,"+1 per resident"],
+"Nilometer":["Agriculture",10,"+5 food"],"Ballcourt":["Agriculture",10,"+50% influence"],"Basilikoi":["Agriculture",10,"+1 per resident"],"Caravanserai":["Agriculture",10,"+6 gold"],"Kurgan":["Agriculture",10,"+50% influence"],"Terrace farm":["Agriculture",10,"+5 food"],"Imperial academy":["Agriculture",10,"+5 scholarship"],"Heiau":["Agriculture",10,"+50% influence"],"Mead hall":["Agriculture",10,"+1 per resident"],"Pairidaeza":["Agriculture",10,"+50% influence"],"Torii gate":["Agriculture",10,"+50% influence"],"Chinampa":["Agriculture",10,"+5 food"],"Iron forge":["Agriculture",10,"+1 per resident"],
 "Sacred site":["Ritual",18,"Spread faith and hold one work"],"Manor":["Hierarchy",28,"+4 food"],"Guild hall":["Machines",32,"+1 per resident"],
 "Museum":["Printing Press",46,"3 slots for art, artifacts or relics"],"Factory":["Mechanization",62,"+1 per resident, +3 with power"],"Fusion plant":["Fusion Power",115,"+2 per resident, supplies power"],
 "Foundry":["Steel",40,"Turns iron and coal into steel"],"Refinery":["Internal Combustion",55,"Turns oil into fuel"],"Electronics plant":["Materials Science",80,"Turns copper and machinery into electronics"],"Spaceport":["Rocketry",110,"Turns electronics and steel into spacecraft components"],
 "School":["Scholasticism",20,"+2 scholarship and +10 education"],"University":["Scholasticism",42,"+5 scholarship and +15 education"],"Courthouse":["Government",22,"Less crime and steadier rule"],"Hospital":["Medicine",34,"+15 health"],"Recycling center":["Ecology",60,"Halves pollution"],
-"Granary":["Pottery",11,"+3 food"],"Harbor":["Sailing",14,"+4 food"],"Observatory":["Astronomy",24,"+4 scholarship"],"Amphitheater":["Philosophy",26,"+4 culture"],
-"Bank":["Banking",36,"+8 gold"],"Laboratory":["Scientific Method",50,"+8 scholarship"],"Stock exchange":["Stocks",58,"+12 gold"],"Broadcast tower":["Television",54,"+8 culture"],"Airport":["Aviation",60,"+10 gold from visitors"],
+"Granary":["Pottery",11,"+3 food"],"Harbor":["Sailing",14,"+4 food"],"Observatory":["Astronomy",24,"+4 scholarship"],"Amphitheater":["Philosophy",26,"+40% influence"],
+"Bank":["Banking",36,"+8 gold"],"Laboratory":["Scientific Method",50,"+8 scholarship"],"Stock exchange":["Stocks",58,"+12 gold"],"Broadcast tower":["Television",54,"+80% influence"],"Airport":["Aviation",60,"+10 gold from visitors"],
 "Research lab":["Computers",76,"+12 scholarship"],"Arcology":["Planetary Engineering",120,"+15 food"],"Quantum lab":["Quantum Computing",130,"+20 scholarship"],
-"Pyramids":["Masonry",48,"+1 per resident"],"Great Wall":["Architecture",87,"+50 city health"],"Colosseum":["Iron",65,"+10 culture"],
+"Pyramids":["Masonry",48,"+1 per resident"],"Great Wall":["Architecture",87,"+50 city health"],"Colosseum":["Iron",65,"+100% influence"],
 "Hanging Gardens":["Agriculture",55,"+8 food"],"Great Library":["Writing",60,"+8 scholarship"],"Colossus":["Bronze",58,"+8 gold"],
-"Great Lighthouse":["Sailing",50,"+6 food"],"Machu Picchu":["Engineering",72,"+2 per resident"],"Hagia Sophia":["Theology",92,"+12 culture"],
-"Forbidden City":["Architecture",100,"+12 gold"],"Eiffel Tower":["Mechanization",160,"+20 culture"],"Apollo Program":["Rocketry",220,"+25 scholarship"]}
+"Great Lighthouse":["Sailing",50,"+6 food"],"Machu Picchu":["Engineering",72,"+2 per resident"],"Hagia Sophia":["Theology",92,"+120% influence"],
+"Forbidden City":["Architecture",100,"+12 gold"],"Eiffel Tower":["Mechanization",160,"+200% influence"],"Apollo Program":["Rocketry",220,"+25 scholarship"]}
 const WONDERS=["Pyramids","Great Wall","Colosseum","Hanging Gardens","Great Library","Colossus","Great Lighthouse","Machu Picchu","Hagia Sophia","Forbidden City","Eiffel Tower","Apollo Program"]
 const RURAL={"Farm":["Agriculture","+4 food"],"Mine":["Masonry","+1 mined resource"],"Road":["Engineering","Free first road step"],"Power lines":["Mechanization","Share fusion power"]}
-const GOVS={"Council":["Government",1,"+3 scholarship"],"Monarchy":["Bronze",2,"+4 gold"],"Republic":["Iron",3,"+4 culture"],"Federation":["Printing Press",4,"+5 food"],"Union":["Rocketry",5,"+12 production"]}
-const POLICIES={"Granaries":"+2 food","Apprentices":"+2 production","Tithes":"+3 gold","Academies":"+3 scholarship","Conscription":"+4 power","Poetry":"+4 culture"}
+## Governments: discovery, base policy slots, description, bonus per settlement ("legit" and "pow" apply to the whole people).
+## Slots grow by one every three ages after the government first becomes possible.
+const GOVS={
+"Chiefdom":["Hierarchy",1,"+1 production",{"prod":1}],
+"Council":["Government",1,"+3 scholarship",{"sch":3}],
+"Monarchy":["Laws",2,"+4 gold",{"gold":4}],
+"Republic":["Philosophy",2,"+40% influence",{"cult":4}],
+"Theocracy":["Theology",2,"+4 food",{"food":4}],
+"Merchant league":["Banking",3,"+7 gold",{"gold":7}],
+"Federation":["Printing Press",3,"+5 food",{"food":5}],
+"Democracy":["Sociology",3,"+80% influence",{"cult":8}],
+"Technocracy":["Computers",3,"+10 scholarship",{"sch":10}],
+"Union":["Rocketry",4,"+12 production",{"prod":12}],
+"Star league":["Stellar Constitution",4,"+15 gold",{"gold":15}],
+"Galactic assembly":["Galactic Charter",5,"+20 production",{"prod":20}]}
+## Policies: discovery, description, bonus per settlement. "legit", "pow", "health" and "supply" are special.
+const POLICIES={
+"Granaries":["Pottery","+2 food",{"food":2}],
+"Storytelling":["Mythology","+20% influence",{"cult":2}],
+"Apprentices":["Metallurgy","+2 production",{"prod":2}],
+"Conscription":["Bronze","+4 power",{"pow":4}],
+"Poetry":["Poetry","+40% influence",{"cult":4}],
+"Tithes":["Coinage","+3 gold",{"gold":3}],
+"Code of law":["Laws","+1 legitimacy each turn",{"legit":1}],
+"Academies":["Philosophy","+3 scholarship",{"sch":3}],
+"Supply depots":["Engineering","Supply routes are free",{"supply":1}],
+"Guild charters":["Machines","+3 production",{"prod":3}],
+"Free trade":["Banking","+5 gold",{"gold":5}],
+"Patronage":["Painting","+60% influence",{"cult":6}],
+"Standing army":["Gunpowder","+7 power",{"pow":7}],
+"Public schools":["Scientific Method","+5 scholarship",{"sch":5}],
+"Factory acts":["Mechanization","+5 production",{"prod":5}],
+"Public health":["Pharmacology","+15 health",{"health":15}],
+"Social insurance":["Sociology","+5 food",{"food":5}],
+"Mass media":["Television","+80% influence",{"cult":8}],
+"Open data":["Internet","+8 scholarship",{"sch":8}],
+"Automation dividend":["Automation","+8 gold",{"gold":8}],
+"Space mobilization":["Rocketry","+10 production",{"prod":10}],
+"Planetary stewardship":["Planetary Engineering","+8 food",{"food":8}],
+"Stellar doctrine":["Interstellar Propulsion","+15 power",{"pow":15}]}
 ## Tradition families grow out of what a people has actually done. [effect key, amount, description]
 const TRAD_KINDS={
 "Agrarian":["food",2,"+2 food per settlement"],"Scholarly":["sch",2,"+2 scholarship per settlement"],
 "Maritime":["food",1,"+1 food per settlement and +1 movement at sea"],"Pastoral":["food",1,"+1 food per settlement and +1 movement on land"],
 "Martial":["pow",3,"+3 power for every combat unit"],"Mercantile":["gold",3,"+3 gold per settlement"],
-"Artisan":["prod",2,"+2 production per settlement"],"Devotional":["cult",2,"+2 culture per settlement"]}
+"Artisan":["prod",2,"+2 production per settlement"],"Devotional":["cult",2,"+20% influence per settlement"]}
 const TRAD_NAMES={
 "Agrarian":["Hearth songs","Seed keepers","Harvest feast","Orchards","Salt stores","Commons","Three fields","Spice gardens","Botanists","Canal works","Land grants","Hydroponics","Seed vaults","Gardens of air","Living worlds"],
 "Scholarly":["Stone lore","Trail signs","Clay tablets","Surveyors","Astronomers","Philosophers","Scriptoria","Scholasticism","Cartography","Observatories","Inventors","Networking","Simulations","Deep archives","Cosmic schools"],
@@ -115,7 +153,7 @@ const PEOPLE={
 "Hatshepsut":["Merchant","Establish a route","Gain 90 gold","route:1",90],
 "Zoroaster":["Prophet","Discover Ritual","Found a faith and choose a belief","tech:Ritual",0],
 "Hypatia":["Scientist","Build a Library","Complete the focused discovery","build:Library",1],
-"Sappho":["Artist","Reach 35 culture","Compose a work of art","culture:35",0],
+"Sappho":["Artist","Reach 20 influence","Compose a work of art","influence:20",0],
 "Sun Tzu":["General","Win a battle","Promote all troops","win:1",0],
 "Imhotep":["Engineer","Reach 5 residents","Gain 60 production","pop:5",60],
 "Ashoka":["Prophet","Build a sacred site","Choose another belief","build:Sacred site",0],
@@ -124,7 +162,7 @@ const PEOPLE={
 "Herodotus":["Artist","Build the Great Library","Write a history","build:Great Library",0],
 "Zhang Qian":["Explorer","Run trade lanes to two peoples","Chart the lands around every settlement","lanes:2",5],
 "Zheng He":["Admiral","Build a Frigate","+25 sea power","unit:Frigate",0],
-"Murasaki Shikibu":["Artist","Reach 150 culture","Write a tale","culture:150",0],
+"Murasaki Shikibu":["Artist","Reach 120 influence","Write a tale","influence:120",0],
 "Ibn Sina":["Scientist","Build a Hospital","Complete two discoveries","build:Hospital",2],
 "Ibn Battuta":["Merchant","Open three routes","Gain 250 gold","route:3",250],
 "Joan of Arc":["General","Win five battles","Promote all troops","win:5",0],

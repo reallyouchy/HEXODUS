@@ -6,16 +6,16 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## Your first settlement
 
-1. For a repeatable opening, choose Egypt and set the map seed to 78. Your hunter stands on wood. Choose **Gather** before moving. An action uses the rest of the unit’s movement.
-2. End three standard turns to discover Hunting & Gathering, Stone Tools and Fire. Research advances automatically. Press **K** to change direction.
+1. For a repeatable opening, choose Egypt and set the map seed to 78. Any hills give stone and any forest, taiga or jungle gives wood; both lie within two tiles of every start. Move onto one and choose the wood or stone button. An action uses the rest of the unit’s movement.
+2. Collect one stone for Stone Tools, then one stone and one wood for Fire. Press **K** to change direction.
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
-4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city will wait for it. After Coinage, Economy lets you buy supplies. Work the wood tile or establish a barter route for a steady supply.
+4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city will wait for it. After Coinage, Economy lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 5 HP per point of tile food. Food you bring home goes to the first settlement at turn end.
 6. Study Language, open Culture and adopt a tradition. Agriculture changes camps to villages and existing hunters to builders. Train settlers to expand, or improve a rural tile with a builder.
 
 ## River valleys and frontiers
 
-Every civilization begins with one hunter-gatherer and two stone. Scouts can be trained or bought. Hunters away from supply lose 5 HP each turn. A hunter normally moves two tiles and sees two tiles. Hills add one sight. Forest, jungle and taiga remove one. Peaks block vision. A hilltop overlooks ordinary woods and lower hills.
+Every civilization begins with one hunter-gatherer and no materials. Scouts can be trained or bought. Units outside your territory lose 5 HP each turn unless a supply route reaches them. A hunter normally moves two tiles and sees two tiles. Hills add one sight. Forest, jungle and taiga remove one. Peaks block vision. A hilltop overlooks ordinary woods and lower hills.
 
 Each step costs one movement point. Add one for a hill, one for jungle or wetland, one for crossing a river link and one when boarding or landing. Roads cancel hill and vegetation costs. A fresh unit may enter a tile costing more than its allowance, then owes the difference on subsequent turns.
 
@@ -29,7 +29,7 @@ Select a unit to see health, supply, movement, sight and commands at bottom cent
 
 Rivers support faster growth. Nearby settlements exchange ideas, especially along active trade lanes and through religion and migration. Military pressure speeds weapon development. Food security, work, happiness, safety, housing, culture, religion and disasters influence migration. The **Population** tab reports net movement in the most recent round. Households carry their culture and beliefs to their destination.
 
-The Trade and Borders lenses show animated paths. A yellow arrow also appears when a new international lane becomes active. A red lane is being raided. The minimap options include **Wonder names**. Each landmark grants its listed bonuses once per settlement that controls one or more of its tiles.
+The Trade and Borders lenses show animated paths. A yellow arrow also appears when a new international lane becomes active. A grey lane is being raided. A red arrow is the selected unit’s supply route. The minimap options include **Wonder names**. Each landmark grants its listed bonuses once per settlement that controls one or more of its tiles.
 
 Press a mouse button, key, controller button or tap to skip the current cinematic.
 
@@ -42,14 +42,14 @@ Press a mouse button, key, controller button or tap to skip the current cinemati
 | Click a marked neighbor | Walk to an empty tile |
 | Right-click | Move, join a friendly stack or attack a hostile target |
 | H, Tab | Go home, select the next unit |
-| K, L | Open knowledge, cycle lenses |
+| K, L | Open knowledge, next lens (or click the lens name for the full list) |
 | Space or Enter | End turn |
 | Esc | Close the current panel or open the game menu |
 | F5, F9 | Save and load on desktop |
 
 Select a unit and hover over a reachable tile to preview its route, including a single step. Numbered circles mark arrival turns.
 
-Click the rectangular map to turn the globe. The map uses longitude horizontally and the sine of latitude vertically. This preserves relative area. The Borders lens shows gold trade paths and green supply lines. The Resources lens labels known deposits. Hover a council icon for its name.
+Click the rectangular map to turn the globe. The map uses longitude horizontally and the sine of latitude vertically. This preserves relative area. The Borders lens shows gold trade paths. The Resources lens labels known deposits. Hover a council icon for its name.
 
 ## Decisions that matter
 
@@ -57,10 +57,10 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 - **Research** uses materials and practice. Before Coinage, five turns of practice after prerequisites are met allow substitutes for missing materials. After Coinage, choose **Learn now** to spend gold on missing materials or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
 - **Explore the tree** by dragging and scrolling or pinching. **Fit tree** shows the revealed branches. Enter a revealed discovery in the search field and press Enter to center it.
 - **Cities** work one tile per resident, first using the tiles you pin and then their selected focus. Each resident eats two food per round. Borders grow a tile at a time as population and buildings increase. Settlement tiers require both technology and population.
-- **Culture and religion** spread through nearby settlements and trade. Traditions require at least half the population to follow your culture. Choose a tradition for each age, including missed ones. The laurels near the season open Great People. A prophet founds a faith or adds a belief. Build a sacred site and gather five followers there for the Votive sun relic. House a work through the territory panel.
+- **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Choose a tradition for each age, including missed ones. The laurels near the season open Great People. A prophet founds a faith or adds a belief. Build a sacred site and gather five followers there for the Votive sun relic. House a work through the territory panel.
 - **Diplomacy** lets you meet major leaders. Locate smaller powers on the map first. Gifts improve relations. An alliance needs 20 relations. Hotseat partners see treaty requests when they take control. Declaring war terminates trade and alliances.
-- **Government** opens with the Government discovery. An early change within six turns costs 20 gold. Swap one policy each turn. A full government replaces its oldest policy.
-- **Military** units recover near home. A paid supply link extends the range to twelve tiles. Three XP gives a promotion. After Mechanization, merge adjacent troops of the same kind. Aircraft strike from their base or defend against incoming attacks. Missiles are single use. A nuclear strike also damages nearby friendly forces.
+- **Government** types and policies come from discoveries. When a discovery opens a new government you may keep yours or change for free. Otherwise a government should stand for 20 turns: changing sooner costs gold, legitimacy, loyalty and stored food and brings eight turns of turmoil. Each type sets a number of policy slots, which grows with the ages. Every slot can be rewritten for free when a discovery brings a new policy. Rewriting them at another time costs gold and legitimacy and strains the country for four turns.
+- **Military** units recover inside your territory. Beyond it, open a supply route from the unit bar: 1 food a turn and up to 6 tiles before Coinage, 1 gold and up to 12 tiles after. The unit bar also names, skips and disbands units, and a camp can be disbanded from its panel. Three XP gives a promotion. After Mechanization, merge adjacent troops of the same kind. Aircraft strike from their base or defend against incoming attacks. Missiles are single use. A nuclear strike also damages nearby friendly forces.
 
 ## How to win
 
@@ -68,7 +68,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 - **World heritage** — attract 750 visitors after Aviation. Exhibits, culture and wonders bring visitors.
 - **League of nations** — hold five alliances after turn ten.
 - **Dominion** — hold at least four settlements with no rival settlements left.
-- **Legacy** — after 180 rounds, the highest combined score for knowledge, culture, visitors, victories and settlements wins.
+- **Legacy** — after 180 rounds, the highest combined score for knowledge, influence, visitors, victories and settlements wins.
 
 ## Saving
 

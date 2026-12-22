@@ -59,9 +59,9 @@ func _init():
 	assert(game.income(c)[2]==gain+2)
 	assert(game.change_gov("Union")=="")
 	assert(game.policy("Granaries")=="")
-	assert(game.policy("Academies")!="")
-	p.stock.Gold=21
-	assert(game.change_gov("Council")=="" and p.stock.Gold==1)
+	p.stock.Gold=game.gov_price()+1
+	assert(game.change_gov("Council")=="" and p.stock.Gold==1 and game.turmoil(p))
+	p.turmoil=0
 	c.prod=1000
 	p.stock.Components=22
 	for j in 3:game.project()

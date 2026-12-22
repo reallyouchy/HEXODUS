@@ -120,10 +120,9 @@ func context(sim,f):
 	for u in sim.troops(f.id):
 		for j in sim.world.patch(u.at,1):reach[j]=true
 	var towns=sim.towns(f.id)
-	var ctx={"reach":reach,"towns":towns,"pop":0,"stage":0,"built":{},"coast":false,"river":false,"units":{},"res":{},"terrain":{},"scholars":0.}
+	var ctx={"reach":reach,"towns":towns,"pop":0,"stage":0,"built":{},"coast":false,"river":false,"units":{},"res":{},"terrain":{},}
 	for c in towns:
 		ctx.pop+=c.pop
-		ctx.scholars+=sim.income(c)[2]
 		ctx.stage=max(ctx.stage,sim.stage(c))
 		for b in c.built:ctx.built[b]=ctx.built.get(b,0)+1
 		if sim.shore(c)>=0:ctx.coast=true
@@ -134,6 +133,7 @@ func context(sim,f):
 	for i in reach:
 		var t=sim.world.tiles[i]
 		if t.res:ctx.res[t.res]=true
+		for k in sim.Planet.sources(t):ctx.res[k]=true
 		for k in [t.kind,t.bio,t.get("form","")]:
 			if k:ctx.terrain[k]=true
 		if t.bio in sim.Planet.WETLANDS or t.get("floodplain",false):ctx.terrain["Wetland"]=true
@@ -324,7 +324,7 @@ func suggest(sim,f):
 ## Read unlocks from the same rules that gate production and missions.
 func unlocks(sim,name):
 	var out=[]
-	for table in [sim.UNITS,sim.BUILD,sim.RURAL,sim.GOVS,sim.SPACE,sim.StarSystem.MISSIONS,sim.Galaxy.VOYAGES]:
+	for table in [sim.UNITS,sim.BUILD,sim.RURAL,sim.GOVS,sim.POLICIES,sim.SPACE,sim.StarSystem.MISSIONS,sim.Galaxy.VOYAGES]:
 		for item in table:
 			if table[item][0]==name:out.append(item)
 	for item in sim.REVEAL:

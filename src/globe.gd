@@ -253,7 +253,10 @@ func lens_color(i):
 	var t=w.tiles[i]
 	if lens==1 and t.owner>=0:return Color(sim.CIVS[sim.players[t.owner].civ][7])
 	if lens==2:return LENS_COLORS[0].lerp(LENS_COLORS[1],clamp(t.heat,0.,1.))
-	if lens==3 and sim.shown_res(t):return Color("f0c464")
+	if lens==3:
+		if sim.shown_res(t):return Color("f0c464")
+		var offered=Planet.sources(t)
+		if offered:return Color("9aa4ab") if offered[0]=="Stone" else Color("5d9a4e")
 	if lens>=5:return lens_cache.get(i,Color(0,0,0,0))
 	if lens==4:
 		var r=sim.hazards.risk(w,i)
@@ -807,7 +810,29 @@ func paint():
 	river_mat.set_shader_parameter("reveal",1. if title else 0.)
 	cover_mat.set_shader_parameter("weather",w.opts.get("clouds",.5 if title else .22))
 
-func rebuild():
+## Clear the clouds from newly seen cells at once. Props and trees follow in rebuild(false).
+func refresh_fog():
+	if not state_img or not is_same(built_tiles,w.tiles):
+		rebuild()
+		return
+	var changed={}
+	for i in sim.p.seen:
+		if not cached.has(i):changed[i]=true
+	for i in sim.p.vision:
+		if not cached_vision.has(i):changed[i]=true
+	for i in cached_vision:
+		if not sim.p.vision.has(i):changed[i]=true
+	for i in changed:
+		var c=state_img.get_pixel(i%64,i/64)
+		c.r=1. if sim.p.seen.has(i) else 0.
+		c.g=1. if sim.p.vision.has(i) else 0.
+		state_img.set_pixel(i%64,i/64,c)
+	state_tex.update(state_img)
+	cached=sim.p.seen.duplicate()
+	cached_vision=sim.p.vision.duplicate()
+	refresh_units()
+
+func rebuild(repaint=true):
 	if not is_same(built_tiles,w.tiles):build_world()
 	for child in maps.get_children():
 		maps.remove_child(child)
@@ -815,8 +840,8 @@ func rebuild():
 	crowd.clear()
 	blocked.clear()
 	grove_band=-1
-	paint()
-	var rocks={"Copper":"Copper","Tin":"Ore","Iron":"Ore","Gold":"Treasure","Uranium":"Crystal","Stone":"Rocks","Cattle":"Cattle","Meat":"Stag","Furs":"Fox","Wheat":"Grain","Corn":"Grain","Rice":"Reed","Coal":"Ore","Oil":"Crystal","Clay":"Rocks"}
+	if repaint:paint()
+	var rocks={"Copper":"Copper","Tin":"Ore","Iron":"Ore","Gold":"Treasure","Uranium":"Crystal","Cattle":"Cattle","Meat":"Stag","Furs":"Fox","Wheat":"Grain","Corn":"Grain","Rice":"Reed","Coal":"Ore","Oil":"Crystal","Clay":"Rocks"}
 	for i in w.tiles.size():
 		var t=w.tiles[i]
 		var seen=title or sim.p.seen.has(i)

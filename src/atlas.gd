@@ -3,7 +3,16 @@ const Almanac=preload("res://src/almanac.gd")
 var game
 var globe
 var ui
-var mini=[]
+## The minimap is one mesh: every explored cell keeps its own colour in the middle and
+## blends into its neighbours toward the corners.
+var mini_mesh=ArrayMesh.new()
+var mini_of=[null,-1]
+var mini_cells={}
+var mini_tints={}
+var mini_points=PackedVector2Array()
+var mini_colors=PackedColorArray()
+var mini_index=PackedInt32Array()
+const MINI_SEA=Color("0d2435")
 var weather=[]
 var elapsed=0.
 var hovered=-1
@@ -24,7 +33,7 @@ var preview=[]
 var map_origin=Vector2(26,651)
 const SIZE=Vector2(236,118)
 
-func rebuild():
+func rebuild(full=true):
 	var partners=[]
 	for lane in game.p.get("lanes",[]):
 		if lane.partner!=game.active and lane.partner not in partners:
@@ -32,28 +41,93 @@ func rebuild():
 			if game.active in last_lanes and lane.partner not in last_lanes[game.active]:flash_trade(lane.partner)
 	last_lanes[game.active]=partners
 	route_key=[]
-	mini.clear()
-	for i in game.p.seen:
-		var t=game.world.tiles[i]
-		var v=t.p
-		var pt=Vector2(atan2(v.x,v.z)/TAU+.5,(1.-v.y)*.5)
-		# Each explored cell as a filled hexagon in map space, nudged across the date line.
-		var poly=PackedVector2Array()
-		for c in t.corners:
-			var q=Vector2(atan2(c.x,c.z)/TAU+.5,(1.-c.y)*.5)
-			if q.x-pt.x>.5:q.x-=1.
-			elif pt.x-q.x>.5:q.x+=1.
-			poly.append(q.lerp(pt,-.04))
-		# A cell centered on a pole has a full turn of longitude. Project it
-		# as a thin cap so its boundary cannot cross itself at the map seam.
-		if absf(v.y)>.999999:
-			var edge=poly[0].y
-			poly=PackedVector2Array([Vector2(0,pt.y),Vector2(1,pt.y),Vector2(1,edge),Vector2(0,edge)])
-		mini.append([pt*SIZE,globe.tint(i),poly])
+	refresh_mini(full)
 	weather.clear()
 	var rng=RandomNumberGenerator.new()
 	rng.seed=game.turn
 	for j in 135:weather.append(Vector2(rng.randf()*1440,rng.randf()*810))
+
+func flat(v):return Vector2(atan2(v.x,v.z)/TAU+.5,(1.-v.y)*.5)
+
+func add_mini(i):
+	var t=game.world.tiles[i]
+	var pt=flat(t.p)
+	var base=mini_points.size()
+	var beside=[]
+	if absf(t.p.y)>.999999:
+		# A cell centered on a pole has a full turn of longitude. Project it as a thin cap
+		# so its boundary cannot cross itself at the map seam.
+		var edge=flat(t.corners[0]).y
+		mini_points.append_array([Vector2(0,pt.y),Vector2(1,pt.y),Vector2(1,edge),Vector2(0,edge)])
+		mini_index.append_array([base,base+1,base+2,base,base+2,base+3])
+	else:
+		var n=t.corners.size()
+		for c in t.corners:
+			var q=flat(c)
+			if q.x-pt.x>.5:q.x-=1.
+			elif pt.x-q.x>.5:q.x+=1.
+			mini_points.append(q.lerp(pt,.72))
+			mini_points.append(q)
+			# The two neighbours that share this corner.
+			var a=-1
+			var b=-1
+			var da=-2.
+			var db=-2.
+			for j in t.adj:
+				var d=c.dot(game.world.tiles[j].p)
+				if d>da:
+					b=a
+					db=da
+					a=j
+					da=d
+				elif d>db:
+					b=j
+					db=d
+			beside.append([a,b])
+		for k in n:
+			var x=base+2*k
+			var y=base+2*((k+1)%n)
+			if k>0 and k<n-1:mini_index.append_array([base,x,y])
+			mini_index.append_array([x,x+1,y+1,x,y+1,y])
+	mini_colors.resize(mini_points.size())
+	mini_cells[i]=[base,beside]
+
+func refresh_mini(full):
+	var tiles=game.world.tiles
+	if not is_same(mini_of[0],tiles) or mini_of[1]!=game.active:
+		mini_of=[tiles,game.active]
+		mini_cells.clear()
+		mini_tints.clear()
+		mini_points.clear()
+		mini_colors.clear()
+		mini_index.clear()
+	var dirty={}
+	for i in game.p.seen:
+		var fresh=not mini_cells.has(i)
+		if fresh:add_mini(i)
+		elif not full:continue
+		var c=globe.tint(i)
+		if not fresh and mini_tints[i]==c:continue
+		mini_tints[i]=c
+		dirty[i]=true
+		for j in tiles[i].adj:dirty[j]=true
+	if dirty.is_empty():return
+	for i in dirty:
+		if not mini_cells.has(i):continue
+		var cell=mini_cells[i]
+		var own=mini_tints[i]
+		if cell[1].is_empty():
+			for k in 4:mini_colors[cell[0]+k]=own
+		for k in cell[1].size():
+			mini_colors[cell[0]+2*k]=own
+			mini_colors[cell[0]+2*k+1]=(own+mini_tints.get(cell[1][k][0],MINI_SEA)+mini_tints.get(cell[1][k][1],MINI_SEA))/3.
+	var arrays=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=mini_points
+	arrays[Mesh.ARRAY_COLOR]=mini_colors
+	arrays[Mesh.ARRAY_INDEX]=mini_index
+	mini_mesh.clear_surfaces()
+	mini_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 
 func _process(delta):
 	if not visible or not game:return
@@ -148,6 +222,7 @@ func _draw():
 		if t.get("canyon",false):caption+="   ·   Canyon"
 		if t.get("falls",false):caption+="   ·   Falls"
 		if t.kind=="Volcano":caption+="   ·   "+["Dormant","Active","Erupting"][game.world.vent_state(hovered,game.turn)]
+		for k in game.Planet.sources(t):caption+="   ·   "+k
 		if t.has("natural_id") and show.wonders:caption+="   ·   "+t.natural
 		var offset=Vector2(0,40)
 		if previewing:
@@ -211,17 +286,20 @@ func effects():
 	if globe.lens in [1,8] or flash:
 		for lane in game.p.get("lanes",[]):
 			if globe.lens in [1,8] or lane.partner==flash_partner:trade_arrow(lane)
-	if globe.lens==1:
-		for u in game.troops(game.active):
-			if u.supply>=0:route(u.at,u.supply,ui.SEA)
+	supply_arrow()
 
-func route(a,b,color):
-	var p=game.world.tiles[a].p
-	var q=game.world.tiles[b].p
-	for j in 52:
-		var t=fposmod(j/52.+wind*.001,1.)
-		var pos=globe.shell.to_global(p.slerp(q,t)*(10.28+.31*sin(PI*t)))
-		if (globe.cam.global_position-pos).dot(pos)>0:draw_circle(globe.cam.unproject_position(pos),2.15,color)
+## The selected unit's supply route, drawn from its settlement in red.
+var supply_key=[]
+var supply_line=[]
+func supply_arrow():
+	if not mover or mover not in game.units or mover.supply==-1:return
+	var key=[mover.uid,mover.at,mover.supply,game.turn]
+	if key!=supply_key:
+		supply_key=key
+		supply_line=game.supply_path(mover)
+	if supply_line.size()>1:
+		var idle=game.world.tiles[mover.at].owner==mover.owner
+		if not idle:flow_arrow(supply_line,Color(1.,.2,.16),Color(.2,.01,.01,.8))
 
 ## The selected unit's route: its stored orders, or a preview to the tile under the mouse.
 func movement_path():
@@ -261,20 +339,23 @@ func flash_trade(id):
 	flash_until=Time.get_ticks_msec()+9000
 
 func trade_arrow(lane):
-	var path=lane.path
+	flow_arrow(lane.path,Color("9d93ad") if lane.raided else Color(1.,.84,.08),Color(.15,.08,.01,.76))
+
+func flow_arrow(path,color,dark):
 	var clock=Time.get_ticks_msec()*.001
 	var pulse=.5+.5*sin(clock*5.)
-	var color=Color("ff6751") if lane.raided else Color(1.,.79+.18*pulse,.08,.8+.2*pulse)
+	color=color.lightened(.16*pulse)
+	color.a=.84+.16*pulse
 	var a=globe.screen(path[0],.14)
 	for k in range(1,path.size()):
 		var b=globe.screen(path[k],.14)
 		if a.x>-900 and b.x>-900 and a.distance_to(b)>2.:
 			var dir=a.direction_to(b)
-			draw_line(a,b,Color(.15,.08,.01,.76),7.+2.*pulse,true)
-			draw_line(a,b,color,2.8+1.8*pulse,true)
+			draw_line(a,b,dark,9.5+2.*pulse,true)
+			draw_line(a,b,color,4.6+1.8*pulse,true)
 			var head=a.lerp(b,.12+.84*fposmod(clock*1.26,1.))
-			var span=clampf(a.distance_to(b)*.36,4.,13.)
+			var span=clampf(a.distance_to(b)*.42,6.,18.)
 			var back=head-dir*span
-			var wing=dir.orthogonal()*span*.54
+			var wing=dir.orthogonal()*span*.58
 			draw_colored_polygon([head,back+wing,back-wing],color)
 		a=b

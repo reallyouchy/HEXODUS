@@ -292,6 +292,9 @@ func soundscape(delta):
 
 func _process(delta):
 	soundscape(delta)
+	if map_due and Time.get_ticks_msec()>map_due:
+		map_due=0
+		if mode=="play":g.rebuild(false)
 	if modal=="Join" and Engine.get_process_frames()%30==0:
 		var n=net.games().size()
 		if n!=join_seen:
@@ -330,19 +333,16 @@ func _process(delta):
 				if court_mood:court_anim.queue("Idle")
 		close_up=move_toward(close_up,1. if talk_left>0. else 0.,delta*.8)
 		var t=smoothstep(0.,1.,clamp(stage_time/3.2,0.,1.))
-		var far=Vector3(.4,1.45,6.2)
-		var near=Vector3(.18,1.72,3.05).lerp(Vector3(.08,1.84,2.15),smoothstep(0.,1.,close_up))
 		var drift=Vector3.ZERO if calm else Vector3(.03*sin(clock*.37),.02*sin(clock*.53),.02*sin(clock*.29))
-		var look=Vector3(0,1.15,0).lerp(Vector3(-.28,1.5,0).lerp(Vector3(-.2,1.72,0),smoothstep(0.,1.,close_up)),t)
 		if director and director.p:
 			director.process_stage(court,stage_time,modal=="Setup",calm,modal!="Setup" and sim.p!=null and partner in sim.p.war)
 			director.shot(stage_cam,modal=="Setup",1. if modal=="Setup" or calm else t,close_up,drift)
-		elif modal=="Setup":
-			stage_cam.look_at_from_position(Vector3(.1,1.69,3.18)+drift,Vector3(-.63,1.39,0)+drift*.4)
-			stage_cam.fov=32.
 		else:
-			stage_cam.look_at_from_position(far.lerp(near,t)+drift,look+drift*.4)
-			stage_cam.fov=lerp(34.,28.,t)
+			# Whole figure, feet above the choices.
+			var tall=lerpf(4.6,3.5,t)
+			var middle=Vector3(-.2*tall*stage_cam.get_viewport().size.aspect(),.24*tall,0)
+			stage_cam.fov=30.
+			stage_cam.look_at_from_position(middle+Vector3(.1,.35,tall*1.866)+drift,middle+drift*.4)
 		for b in bars:
 			if is_instance_valid(b):
 				b.size.y=lerp(0.,float(b.get_meta("full")),smoothstep(0.,1.,clamp(stage_time/1.2,0.,1.)))
@@ -705,8 +705,8 @@ func home():
 func toast(msg):
 	if is_instance_valid(notice):notice.queue_free()
 	var w=clamp(str(msg).length()*9.3+54.,300.,790.)
-	notice=ui.panel(layer,720-w/2.,682,w,44,ui.INK,ui.GOLD,3,false)
-	ui.txt(notice,msg,7,3,w-14,37,18,ui.PALE,false,1)
+	notice=ui.panel(layer,720-w/2.,500 if modal=="" and mode=="play" else 682,w,44,ui.INK,ui.GOLD,3,false)
+	ui.txt(notice,msg,7,3,w-14,37,18,ui.PALE,false,1).text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	expire=3.3
 
 func open(name):
@@ -723,6 +723,7 @@ func open(name):
 		tree_branch=""
 	if photo:set_photo(false)
 	modal=name
+	expire=minf(expire,.5)
 	page=sim.p.age if name in ["Knowledge","Culture"] else 0
 	if name=="Culture":
 		for age in sim.p.age+1:
@@ -766,6 +767,7 @@ func rebuild():
 		"Trade":trade_view()
 		"Military":military()
 		"Government":government()
+		"Reform":reform_offer()
 		"Diplomacy":diplomacy()
 		"Space":space()
 		"Audience":audience()
@@ -794,6 +796,8 @@ func show_title_back():
 
 func select(i,refresh=true):
 	chosen=i
+	renaming=-1
+	confirming=-1
 	actor=null
 	settle=null
 	if i>=0 and i in sim.p.seen:
@@ -1018,7 +1022,11 @@ func _unhandled_input(e):
 	if cine or mode in ["intro","zoom"]:return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_ESCAPE and modal not in ["Pass","Victory"]:
-			if modal:close()
+			if renaming!=-1 or lens_open:
+				renaming=-1
+				lens_open=false
+				rebuild()
+			elif modal:close()
 			elif mode=="solar":leave_solar()
 			elif mode=="galaxy":open_solar()
 			elif mode=="cosmos":open_galaxy()
@@ -1135,10 +1143,18 @@ func order(i):
 	elif actor:g.walk(actor,origin)
 	play_scenes(natural_scenes())
 
+var map_due=0
 func update_map(full=false):
 	if full or g.cached.size()!=sim.p.seen.size() or g.cached_vision!=sim.p.vision:
-		g.rebuild()
-		atlas.rebuild()
+		if full:
+			g.rebuild()
+			atlas.rebuild()
+			map_due=0
+		else:
+			# Lift the clouds now. Trees and props can wait until the unit has finished walking.
+			g.refresh_fog()
+			atlas.rebuild(false)
+			map_due=Time.get_ticks_msec()+420
 	else:g.refresh_units()
 	rebuild()
 
@@ -1208,7 +1224,8 @@ func next_turn():
 		fresh_tech="%d:%d:"%[sim.turn,sim.active]
 		sfx("discover")
 		var key=sim.p.tech.back()
-		toast(key+" discovered   ·   "+sim.lore.nodes[key].opens+("" if sim.p.tech.size()-old<2 else "   ·   +%d more"%(sim.p.tech.size()-old-1)))
+		var opens=sim.lore.unlocks(sim,key).slice(0,3)
+		toast(key+" discovered"+("   ·   "+", ".join(opens) if opens else "")+("" if sim.p.tech.size()-old<2 else "   ·   +%d more"%(sim.p.tech.size()-old-1)))
 	else:sfx("turn")
 	if before<sim.p.people.size() and sim.humans==1 and not sim.arrivals:toast(sim.p.people.back()+" joins you   ·   Great people")
 	if sim.humans==1:
@@ -1217,6 +1234,7 @@ func next_turn():
 	sim.save_game()
 	update_map(true)
 	if sim.humans==1 and sim.p.id==who_before:play_scenes(queue)
+	offer_reform()
 
 func natural_scenes():
 	var out=[]
@@ -1224,7 +1242,7 @@ func natural_scenes():
 		if f[0]!=sim.p.id:continue
 		var t=sim.world.tiles[f[1]]
 		var e=sim.Planet.NATURALS[t.natural_id]
-		out.append(["natural",f[1],t.natural,"%d tile%s   ·   +%d food   ·   +%d industry   ·   +%d culture per settlement"%[sim.world.polar_cells.size() if t.natural_id==0 else e[0],"" if e[0]==1 and t.natural_id!=0 else "s",e[4],e[5],e[6]],"dawn",str(t.natural_id)])
+		out.append(["natural",f[1],t.natural,"%d tile%s   ·   +%d food   ·   +%d industry   ·   +%d%% influence per settlement"%[sim.world.polar_cells.size() if t.natural_id==0 else e[0],"" if e[0]==1 and t.natural_id!=0 else "s",e[4],e[5],e[6]],"dawn",str(t.natural_id)])
 	sim.natural_finds.clear()
 	return out
 
@@ -1262,7 +1280,10 @@ func pending():
 	if sim.winner>=0 or modal=="Pass":return out
 	for c in sim.towns(sim.active):
 		if not c.job and not seen_todo.has(key+"city"+c.name):out.append(["Choose production",key+"city"+c.name,focus_city.bind(c)])
-	if sim.has("Government") and not p.gov and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",open.bind("Government")])
+	var can_rule=sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
+	if can_rule and not p.gov and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",open.bind("Government")])
+	elif p.gov and p.get("gov_offer",[]) and not seen_todo.has(key+"gov"):out.append(["New government",key+"gov",open.bind("Reform")])
+	if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.has(sim.POLICIES[k][0])):out.append(["Review policies",key+"pol",open.bind("Government")])
 	if sim.has("Language") and not p.trad.has(p.age) and not seen_todo.has(key+"trad"):out.append(["Choose a tradition",key+"trad",open.bind("Culture")])
 	if (fresh_tech==key or not p.target) and not seen_todo.has(key+"tech"):out.append(["Choose a discovery",key+"tech",open.bind("Knowledge")])
 	var idle=idle_units()
@@ -1284,6 +1305,7 @@ func skip_unit():
 	else:rebuild()
 
 func focus_unit(u):
+	renaming=-1
 	select(u.at,false)
 	settle=null
 	actor=u
@@ -1300,6 +1322,18 @@ func focus_city(c):
 	modal=""
 	rebuild()
 
+var lens_open=false
+func lens_menu():
+	var h=LENSES.size()*31+10
+	var d=ui.panel(hud,18,(748 if mini_shut else 622)-h,256,h,ui.INK,ui.GOLD)
+	for j in LENSES.size():
+		ui.btn(d,LENSES[j],6,6+j*31,244,28,pick_lens.bind(j),3 if j==g.lens else 0,"",15)
+
+func pick_lens(j):
+	g.lens=j
+	lens_open=false
+	update_map(true)
+
 func change_lens():
 	g.lens=(g.lens+1)%LENSES.size()
 	update_map(true)
@@ -1313,12 +1347,12 @@ func turns_left(remaining,per_turn):
 func unlocked(k):
 	var p=sim.p
 	match k:
-		"Culture":return sim.has("Language") or p.culture>0
+		"Culture":return sim.has("Language")
 		"Religion":return sim.has("Ritual") or p.faith!=""
 		"Economy":return sim.towns(p.id).size()>0
 		"Gold":return sim.has("Coinage")
 		"Military":return sim.has("Stone Tools") or sim.troops(p.id).any(func(u):return u.kind not in sim.CIVIL and u.kind!="Scout")
-		"Government":return sim.has("Government") or p.gov!=""
+		"Government":return p.gov!="" or sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
 		"Diplomacy":return sim.players.any(func(o):return o.id!=p.id and sim.towns(o.id).any(func(c):return c.at in p.seen))
 		"Space":return sim.has("Rocketry") or p.space.missions.size()>0
 	return true
@@ -1332,7 +1366,7 @@ func heads_up():
 	ui.btn(top,"",84,4,52,52,open.bind("Self"),2,"Your leader and civilization")
 	ui.txt(top,sim.label(p.id),144,4,194,29,21,ui.PALE,true)
 	ui.txt(top,sim.AGES[p.age].to_upper()+" AGE",145,32,198,21,13,ui.MUTED)
-	var stats=[["Gold",p.stock.Gold,"Treasury",ui.GOLD],["Food",p.stock.Food,"Food reserves",Color("b3d77b")],["Wood",p.stock.Wood,"Wood",Color("cdae86")],["Stone",p.stock.Stone,"Stone",Color("b9c4cc")],["Knowledge",str(p.tech.size()),"Discoveries known",Color("7ecaff")],["Culture",p.culture,"Culture",Color("df9fee")]]
+	var stats=[["Gold",p.stock.Gold,"Treasury",ui.GOLD],["Food",p.stock.Food,"Food reserves",Color("b3d77b")],["Wood",p.stock.Wood,"Wood",Color("cdae86")],["Stone",p.stock.Stone,"Stone",Color("b9c4cc")]]
 	stats=stats.filter(func(a):return unlocked(a[0]))
 	for j in stats.size():
 		var a=stats[j]
@@ -1383,8 +1417,10 @@ func heads_up():
 			dot.color=g.HAZARD_COLORS[k]
 			ui.txt(leg,k+("   ·   %d settlements"%exposed[k] if exposed.has(k) else ""),34,4+j*24,214,24,14,ui.TEXT)
 	var m=ui.panel(hud,18,628 if not mini_shut else 754,256,164 if not mini_shut else 38,ui.INK,ui.LINE)
-	ui.btn(m,LENSES[g.lens]+"    ›",6,3,150,30,change_lens,2,"Change map lens   ·   L",16)
-	ui.glyph(m,"Options",164,2,39,32,func():map_opts=not map_opts;rebuild(),"Map options",3 if map_opts else 2,20)
+	var picker=ui.btn(m,"",6,3,150,30,func():lens_open=not lens_open;map_opts=false;rebuild(),3 if lens_open else 2,"Choose a map lens   ·   L for the next one",16)
+	ui.txt(picker,LENSES[g.lens],10,1,108,28,16,ui.TEXT)
+	picker.draw.connect(func():picker.draw_polyline([Vector2(126,18),Vector2(132,12),Vector2(138,18)] if not lens_open else [Vector2(126,12),Vector2(132,18),Vector2(138,12)],ui.GOLD,2.,true))
+	ui.glyph(m,"Options",164,2,39,32,func():map_opts=not map_opts;lens_open=false;rebuild(),"Map options",3 if map_opts else 2,20)
 	ui.glyph(m,"Atlas",209,2,39,32,func():mini_shut=not mini_shut;rebuild(),"Collapse or expand the minimap",2,21)
 	if not mini_shut:
 		var mini=ui.put(m,Mini.new(),10,38,236,118,true)
@@ -1392,15 +1428,14 @@ func heads_up():
 		mini.clip_contents=true
 		ui.glyph(m,"Expand",13,128,26,24,open.bind("Map"),"Open the large map   ·   M",2,16)
 	if map_opts:map_options()
+	if lens_open:lens_menu()
 	if debug_on:debug_panel()
 	var todo=pending()
 	var label=todo[0][0] if todo else "End Turn"
 	var end=ui.btn(hud,label,1186,714,233,76,act_next,1 if not todo else 4,"Space or Enter"+("   ·   Shift+Enter ends the turn now" if todo else ""),25 if not todo else 18,true)
 	if not todo:ui.icon(end,"Next",188,23,30,ui.INK)
-	if actor and actor.owner==sim.active and actor.mp>0 and actor.get("skip",-1)!=sim.turn:
-		ui.btn(hud,"Skip this unit",1186,663,233,40,skip_unit,0,"No orders for this unit this turn")
 	if net.active():
-		ui.btn(hud,"Chat",1186,612,233,40,func():chat_open=not chat_open;rebuild(),3 if chat_open else 0,"Talk with the other players")
+		ui.btn(hud,"Chat",1186,663,233,40,func():chat_open=not chat_open;rebuild(),3 if chat_open else 0,"Talk with the other players")
 		if chat_open:chat_box(hud,480,470)
 	atlas.guiding=actor!=null
 	atlas.cloud=weather_on
@@ -1410,13 +1445,13 @@ func heads_up():
 ## The opening's next step, until the people has three settlements, a government and a tradition.
 func goal(p):
 	var towns=sim.towns(p.id)
-	if not sim.has("Fire"):return "Gather wood with your hunter to discover Fire." if p.stock.Wood==0 else "End turns. Your gathering is working toward Fire."
+	if not sim.has("Fire"):return "Gather stone from hills, then wood from a forest, to discover Fire." if p.stock.Wood==0 or (p.stock.Stone==0 and not sim.has("Stone Tools")) else "End turns. Your gathering is working toward Fire."
 	if not towns:return "Select your hunters and found your first camp."
 	if not towns[0].job and not towns[0].built:return "Open your settlement and choose what to make."
 	if sim.has("Language") and not p.trad.has(p.age):return "Choose a tradition in Culture."
 	if not sim.has("Agriculture"):return "Grow and gather: farming comes from foraging and seasonal camps."
 	if towns.size()<2:return "Make a Settler and found a second settlement."
-	if sim.has("Government") and not p.gov:return "Choose a government in Culture."
+	if unlocked("Government") and not p.gov:return "Choose a government."
 	if towns.size()<3:return "Spread out: three settlements steady the early game."
 	if sim.turn<40 and not sim.has("Writing"):return "Writing opens Libraries. Keep gathering and growing."
 	return ""
@@ -1427,53 +1462,80 @@ func unit_panel():
 	var t=sim.world.tiles[u.at]
 	var actions=[]
 	var domain=sim.UNITS[u.kind][7]
-	var heading=u.get("person",u.kind)
+	var heading=sim.unit_name(u)
+	var at_home=t.owner==u.owner
 	var hint="Right-click a destination to move or attack."
-	var status="Supplied" if sim.supplied(u) else "Unsupplied"
+	var status=("Supplied" if at_home or u.supply==-1 else "Supply route") if sim.supplied(u) else "Unsupplied"
 	if sim.world.waterway(u.at) and domain in ["Land","Armor","Siege"] and sim.has("Sailing") and not sim.city_at(u.at):status="Embarked"
 	if u.kind=="Great person":
 		var why=sim.person_ready(u)
-		hint=sim.PEOPLE.get(heading,["","","",""])[2]
-		actions.append(["Use ability" if not why else why,person_act if not why else Callable(),1,why if why else hint])
+		hint=sim.PEOPLE.get(u.person,["","","",""])[2]
+		actions.append(["Ability","Use ability",person_act if not why else Callable(),1,why if why else hint])
 	elif u.kind=="Hunter-gatherer":
 		var known=sim.shown_res(t)
 		var animal=known in sim.Planet.ANIMALS
-		var ready=u.mp>0 and known!=""
-		hint="Hunt or gather here for +%d HP. Outside supply you lose 5 HP per turn."%(5*sim.food_yield(t))
-		actions.append(["Gather"+("  ·  "+known if known and not animal else ""),harvest.bind(false) if ready and not animal else Callable(),3,hint])
-		actions.append(["Hunt"+("  ·  "+known if animal else ""),harvest.bind(true) if ready and animal else Callable(),3,hint])
-		actions.append(["Found camp" if sim.has("Fire") else "Camp  ·  Needs Fire",found if u.mp and sim.has("Fire") else Callable(),1,"Settle unclaimed land"])
+		var ready=u.mp>0
+		var offered=sim.Planet.sources(t)
+		var heal="Restores %d HP."%(5*sim.food_yield(t))
+		hint="Hunt or gather to recover. Outside territory and supply routes this unit loses 5 HP a turn."
+		if ready and offered.is_empty() and not known:hint="Move onto hills for stone or into a forest for wood."
+		if known and not animal:actions.append(["Gather","Gather "+known.to_lower(),harvest.bind(false) if ready else Callable(),3,"Collect from this deposit. "+heal])
+		actions.append(["Hunter","Hunt "+known.to_lower() if animal else "Hunt",harvest.bind(true) if ready and animal else Callable(),3 if animal else 0,"Hunt for food. "+heal if animal else "No game on this tile."])
+		actions.append(["Wood","Gather wood",harvest.bind(false,"Wood") if ready and "Wood" in offered else Callable(),3 if "Wood" in offered else 0,"Collect 1 wood. "+heal if "Wood" in offered else "Wood comes from any forest, taiga or jungle."])
+		actions.append(["Stone","Gather stone",harvest.bind(false,"Stone") if ready and "Stone" in offered else Callable(),3 if "Stone" in offered else 0,"Collect 1 stone. "+heal if "Stone" in offered else "Stone comes from any hills."])
+		actions.append(["Camp","Found camp",found if u.mp and sim.has("Fire") else Callable(),1 if sim.has("Fire") else 0,"Settle unclaimed land." if sim.has("Fire") else "Discover Fire to build a camp."])
 		if sim.has("Domestication") and not sim.has("Agriculture"):
 			var crop=sim.crop_state(t)
-			var caption={"fertile":"Sow seeds","growing":"Growing","ripe":"Harvest plot","no":"Needs fertile soil"}[crop]
-			actions.append([caption,sow_plot if crop in ["fertile","ripe"] and u.mp else Callable(),0,"Harvest after the season changes"])
+			var caption={"fertile":"Sow seeds","growing":"Growing","ripe":"Harvest plot","no":"Sow seeds"}[crop]
+			actions.append(["Sow",caption,sow_plot if crop in ["fertile","ripe"] and u.mp else Callable(),0,"Needs fertile soil, a river or a wild crop." if crop=="no" else "Seeds can be harvested after the season changes."])
 	elif u.kind=="Settler":
-		actions.append(["Found village",found if u.mp else Callable(),1,"Settle on free land"])
+		actions.append(["Camp","Found village",found if u.mp else Callable(),1,"Settle on free land at least three tiles from another settlement."])
 	elif u.kind=="Missionary":
-		actions.append(["Spread faith",preach if u.mp else Callable(),1,"Convert a nearby settlement to "+sim.p.faith])
+		actions.append(["Religion","Spread faith",preach if u.mp else Callable(),1,"Convert a nearby settlement to "+sim.p.faith+"."])
 	elif u.kind=="Builder":
 		hint="Build improvements on rural tiles inside your borders."
 		for k in sim.RURAL:
 			var can=sim.has(sim.RURAL[k][0])
-			actions.append([k,improve.bind(k) if can and u.mp else Callable(),0,sim.RURAL[k][1] if can else "Requires "+sim.RURAL[k][0]])
+			actions.append(["Power" if k=="Power lines" else k,k,improve.bind(k) if can and u.mp else Callable(),0,sim.RURAL[k][1]+"." if can else "Requires "+sim.RURAL[k][0]+"."])
 	else:
 		hint="Power %d    ·    Range %d    ·    XP %d    ·    Morale %d"%[sim.power(u),sim.UNITS[u.kind][3],u.xp,u.get("morale",70.)]
 		var fort=u.get("fortified",false)
-		actions.append(["Promote  ·  "+str(u.rank),promote if u.xp>=3 else Callable(),0,"Requires 3 XP"])
-		actions.append(["Fortified" if fort else "Fortify",fortify_unit if not fort and u.mp else Callable(),3 if fort else 0,"+30% defense until movement"])
-		if domain=="Air":actions.append(["Defend  ·  "+("On" if u.defend else "Off"),func():actor.defend=not actor.defend;rebuild(),0,"Intercept aircraft"])
-		elif sim.has("Mechanization"):actions.append(["Combine  ·  "+str(u.force),combine,0,"Join an adjacent force"])
-		if sim.has("Coinage"):actions.append(["Cancel supply" if u.supply!=-1 else "Supply  ·  1 gold",supply if sim.towns(sim.active) else Callable(),3 if sim.supplied(u) else 5,"Pay 1 gold per turn to extend supply"])
+		actions.append(["Promote","Promote   ·   rank %d"%u.rank,promote if u.xp>=3 else Callable(),0,"Spend 3 XP for +5 power."])
+		actions.append(["Fortify","Fortified" if fort else "Fortify",fortify_unit if not fort and u.mp else Callable(),3 if fort else 0,"+30% defense until this unit moves."])
+		if domain=="Air":actions.append(["Intercept","Intercept   ·   "+("on" if u.defend else "off"),func():actor.defend=not actor.defend;rebuild(),3 if u.defend else 0,"Meet enemy aircraft in range."])
+		elif sim.has("Mechanization"):actions.append(["Combine","Combine forces   ·   "+str(u.force),combine,0,"Join a matching unit on an adjacent tile, up to three."])
 	var c=sim.city_at(u.at)
-	if c and c.owner==u.owner:actions.append(["Open "+c.name,focus_city.bind(c),3,"Manage this settlement"])
+	if c and c.owner==u.owner:actions.append(["Home","Open "+c.name,focus_city.bind(c),0,"Manage this settlement."])
 	if not u.mp:hint="Movement spent. End the turn to refresh."
 	if u.get("travel_debt",0)>0:hint="Difficult crossing    ·    %d movement still owed"%u.travel_debt
+	var has_town=not sim.towns(u.owner).is_empty()
+	if domain not in ["Air","Space","Missile"] and has_town:
+		var fare="1 gold" if sim.has("Coinage") else "1 food"
+		var reach=sim.supply_range(sim.p)
+		if u.supply!=-1:actions.append(["Supply","Cancel supply route",supply,3,"Stops the route from %s and its upkeep of %s each turn."%[sim.label_city(u.supply),fare]])
+		else:actions.append(["Supply","Establish supply route",supply if not at_home else Callable(),0,"Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Without it the unit loses HP outside your territory."%[reach,fare]])
+	actions.append(["Skip","Skip turn",skip_unit if u.mp>0 and u.get("skip",-1)!=sim.turn else Callable(),0,"No orders for this unit this turn."])
+	actions.append(["Delete","Press again to disband" if confirming==u.uid else "Disband unit",delete_unit,5,"Removes this unit for good. Nothing is refunded."])
 	var d=ui.panel(hud,289,652,862,140,ui.INK,ui.LINE,6)
 	d.name="UnitCommands"
 	ui.block(d,1,1,260,138,Color("102938"))
 	ui.block(d,260,12,1,116,ui.LINE)
 	ui.icon(d,"Hunter" if u.kind in sim.CIVIL else "Military",15,13,31)
-	ui.txt(d,heading,56,8,197,36,18,ui.PALE,true)
+	if renaming==u.uid:
+		var field=ui.put(d,LineEdit.new(),52,9,200,34,true)
+		field.text=heading
+		field.max_length=20
+		field.add_theme_font_override("font",ui.BODY)
+		field.add_theme_font_size_override("font_size",16)
+		field.text_submitted.connect(name_unit.bind(u))
+		(func():
+			if is_instance_valid(field):
+				field.grab_focus()
+				field.select_all()).call_deferred()
+	else:
+		var title=ui.txt(d,heading,56,8,162,36,18 if heading.length()<15 else 14,ui.PALE,true)
+		title.tooltip_text=heading
+		ui.glyph(d,"Rename",222,11,32,31,func():renaming=u.uid;rebuild(),"Rename this unit",2,17)
 	ui.txt(d,"HP  %d"%u.hp,16,48,85,23,15,ui.TEXT)
 	ui.txt(d,status,85,48,157,23,14,ui.SEA if sim.supplied(u) else Color("ecac78"),false,2)
 	ui.meter(d,16,76,226,u.hp*.01,Color("93c487"))
@@ -1482,12 +1544,62 @@ func unit_panel():
 	ui.meter(d,16,120,226,float(u.mp)/sim.moves(u.owner,u.kind),ui.GOLD)
 	ui.glyph(d,"Close",821,7,33,31,select.bind(-1),"Deselect",2,16)
 	ui.txt(d,hint,276,7,544,30,14,ui.MUTED)
-	var cols=clampi(actions.size(),1,3)
-	var width=569./cols
-	for i in actions.size():
-		var a=actions[i]
-		var tall=actions.size()<=3
-		ui.btn(d,a[0],276+width*(i%cols),43+45*int(i/cols),width-7,80 if tall else 39,a[1],a[2],a[3],16)
+	var info=ui.panel(hud,289,552,330,92,ui.INK,ui.GOLD,4,false)
+	info.visible=false
+	var info_name=ui.txt(info,"",14,7,302,25,17,ui.PALE,true)
+	var info_text=ui.txt(info,"",14,33,302,54,14,ui.TEXT,false,0,true)
+	info_text.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	var pitch=minf(74.,578./actions.size())
+	var side=pitch-8.
+	for k in actions.size():
+		var a=actions[k]
+		var x=276+pitch*k
+		var b=ui.glyph(d,a[0],x,44+(74.-side)*.5,side,side,a[2],"",a[3] if a[2].is_valid() or a[3]!=1 else 0,side*.52)
+		if b.disabled:b.modulate.a=.48
+		b.mouse_entered.connect(func():
+			info_name.text=a[1]
+			info_text.text=a[4]
+			info.position.x=clampf(289+x+side*.5-165.,289.,821.)
+			info.visible=true)
+		b.mouse_exited.connect(func():info.visible=false)
+
+var renaming=-1
+var confirming=-1
+func name_unit(text,u):
+	text=text.strip_edges()
+	if text and text!=u.kind:u.name=text
+	else:u.erase("name")
+	renaming=-1
+	rebuild()
+
+func delete_unit():
+	if confirming!=actor.uid:
+		confirming=actor.uid
+		toast("Press again to disband "+sim.unit_name(actor))
+		rebuild()
+		return
+	confirming=-1
+	var msg=sim.disband(actor)
+	if msg:toast(msg);return
+	sfx("tentpeg")
+	toast(sim.p.events[0])
+	select(-1,false)
+	update_map()
+
+func strike_camp():
+	var key=-10-settle.at
+	if confirming!=key:
+		confirming=key
+		toast("Press again to disband %s. Its people will not return as a unit."%settle.name)
+		rebuild()
+		return
+	confirming=-1
+	var msg=sim.disband_camp(settle)
+	if msg:toast(msg);return
+	sfx("tentpeg")
+	toast(sim.p.events[0])
+	select(-1,false)
+	update_map(true)
 
 func preach():
 	var msg=sim.preach(actor)
@@ -1497,17 +1609,17 @@ func preach():
 		select(chosen,false)
 	update_map()
 
-func harvest(hunt):
-	var msg=sim.harvest(actor,hunt)
+func harvest(hunt,material=""):
+	var msg=sim.harvest(actor,hunt,material)
 	if msg:toast(msg);return
-	sfx("brushwood" if sim.world.tiles[actor.at].res=="Wood" else "gather")
+	sfx("brushwood" if material=="Wood" else "gather")
 	toast(sim.p.events[0])
 	update_map(true)
 
 func sow_plot():
 	var msg=sim.sow(actor)
 	if msg:toast(msg);return
-	sfx("brushwood" if sim.world.tiles[actor.at].res=="Wood" else "gather")
+	sfx("gather")
 	toast(sim.p.events[0])
 	update_map(true)
 
@@ -1542,8 +1654,10 @@ func combine():
 	update_map()
 
 func supply():
-	if not sim.has("Coinage"):return
-	actor.supply=sim.towns(sim.active)[0].at if actor.supply<0 else -1
+	if actor.supply!=-1:actor.supply=-1
+	else:
+		var msg=sim.establish(actor)
+		toast(msg if msg else "Supply route open from "+sim.label_city(actor.supply))
 	rebuild()
 
 var city_tab="Production"
@@ -1560,10 +1674,11 @@ func city_panel():
 	ui.txt(d,c.name,60,5,240,31,21,ui.PALE,true)
 	ui.txt(d,sim.CITIES[sim.stage(c)]+"   /   "+str(c.pop)+" residents",61,34,250,24,15,ui.MUTED)
 	ui.glyph(d,"Close",302,4,33,35,select.bind(-1),"Deselect",2,18)
+	if sim.stage(c)==0:ui.glyph(d,"Delete",266,4,33,35,strike_camp,"Disband this camp. Its people scatter and no unit returns.",5 if confirming==-10-c.at else 2,18)
 	ui.rule(d,1,66,338)
 	var minted=sim.has("Coinage")
 	if not minted and city_tab=="Buy":city_tab="Production"
-	ui.txt(d,"Food %+d    Industry +%d    "%[v[0],v[1]]+("Gold +%d    "%v[3] if minted else "")+"Culture +%d"%v[4],8,72,324,24,14,ui.TEXT,false,1)
+	ui.txt(d,"Food %+d    Industry +%d    "%[v[0],v[1]]+("Gold +%d    "%v[3] if minted else "")+"Influence %.1f"%sim.city_influence(c,v),8,72,324,24,14,ui.TEXT,false,1)
 	ui.meter(d,16,98,308,float(c.food)/(6+c.pop*2),Color("aed776"))
 	for j in 3:
 		var k=["Production","Buy","Population"][j]
@@ -2107,8 +2222,8 @@ func tech_detail(d,ctx,name=""):
 		row+=tree_text_height(items)+40
 	var effect=n.effect
 	if effect[0] and effect[1]:
-		var names={"food":"food per settlement","prod":"production per settlement","gold":"gold per settlement","cult":"culture per settlement","sch":"scholarship per settlement","pow":"power for every combat unit","sea":"movement at sea","land":"movement on land"}
-		ui.txt(body,"Lasting effect   +%d %s"%[effect[1],names.get(effect[0],effect[0])],6,row,268,36,14,ui.PALE,false,0,true)
+		var names={"food":"food per settlement","prod":"production per settlement","gold":"gold per settlement","cult":"0% influence per settlement","sch":"scholarship per settlement","pow":"power for every combat unit","sea":"movement at sea","land":"movement on land"}
+		ui.txt(body,"Lasting effect   +%d%s%s"%[effect[1],"" if effect[0]=="cult" else " ",names.get(effect[0],effect[0])],6,row,268,36,14,ui.PALE,false,0,true)
 		row+=40
 	body.custom_minimum_size=Vector2(274,row+8)
 	if not known and st[1]:
@@ -2124,6 +2239,7 @@ func learn_tech(k):
 	tree_pan=null
 	tree_sel=k
 	rebuild()
+	offer_reform()
 
 func pick_tech(k):
 	sim.p.target=k
@@ -2133,8 +2249,8 @@ func pick_tech(k):
 func culture():
 	var p=sim.p
 	var d=frame("Culture  /  Traditions",897,620)
-	ui.txt(d,"Culture    %d       ·       Tourism    %d / 750"%[p.culture,p.tourism],34,87,827,37,21,ui.GOLD,true,1)
-	ui.txt(d,"Traditions apply only where at least half the residents follow your culture.",30,127,837,33,18,ui.MUTED,false,1)
+	ui.txt(d,"Influence    %.1f       ·       Tourism    %d / 750"%[sim.influence(p,true),p.tourism],34,87,827,37,21,ui.GOLD,true,1)
+	ui.txt(d,"Influence is population times its bonuses (renown +%d%%). It spreads your culture to residents here and nearby. Traditions need half a settlement to follow you."%p.get("renown",0),30,127,837,33,18,ui.MUTED,false,1)
 	ui.btn(d,"‹",44,189,59,45,to_page.bind(page-1) if page else Callable())
 	ui.txt(d,sim.AGES[page]+" Age",132,190,635,44,27,ui.PALE,true,1)
 	ui.btn(d,"›",789,189,59,45,to_page.bind(page+1) if page<14 else Callable())
@@ -2152,7 +2268,7 @@ func culture():
 		ui.txt(b,sim.TRAD_KINDS[kind][2],9,92,352,44,16,ui.TEXT,false,1,true)
 		ui.txt(b,"Adopted" if taken==kind else ("Adopt" if can else "Unavailable"),9,144,352,26,17,ui.SEA,false,1)
 	if not taken:ui.txt(d,"Your people's history offers these two: what you farm, sail, trade, build, fight and study decides the families.",57,233,781,18,14,ui.MUTED,false,1)
-	ui.txt(d,"Discover Language to adopt one permanent tradition per age. Aviation turns art, wonders and cultural output into visitors, gold and influence.",57,451,781,76,18,ui.MUTED,false,1,true)
+	ui.txt(d,"Each new age unlocks one permanent tradition once you know Language. Aviation turns art, wonders and influence into visitors and gold.",57,451,781,76,18,ui.MUTED,false,1,true)
 	ui.btn(d,"Great people   /   "+str(p.people.size()),208,545,480,44,open.bind("Legends"),3)
 
 func adopt(kind):
@@ -2312,41 +2428,107 @@ func bank(n):
 func military():
 	var d=frame("Military   /   Forces",920,630)
 	var army=sim.troops(sim.active)
-	ui.txt(d,"Select a unit to command. The Borders lens shows trade and supply routes.",35,85,843,55,18,ui.MUTED,false,0,true)
+	ui.txt(d,"Select a unit to command. Territory supplies units for free. Beyond it they lose HP without a supply route.",35,85,843,55,18,ui.MUTED,false,0,true)
 	var a=ui.scroll(d,35,150,857,358,army.size()*58)
 	for j in army.size():
 		var u=army[j]
 		var b=ui.btn(a,"",0,j*58,827,51,focus_unit.bind(u))
-		ui.txt(b,u.kind,15,8,228,35,19,ui.PALE,true)
+		ui.txt(b,sim.unit_name(u),15,8,228,35,19,ui.PALE,true)
 		ui.txt(b,"%d HP     ·     %d power     ·     %d moves     ·     %d XP"%[u.hp,sim.power(u),u.mp,u.xp],244,9,411,33,17)
 		ui.txt(b,"Supplied" if sim.supplied(u) else "Cut off",672,9,130,33,17,ui.SEA if sim.supplied(u) else Color("f88979"),false,2)
 	ui.txt(d,"Right-click an enemy after declaring war. Earn three XP for a promotion. Mechanization allows up to three matching forces to combine.",35,531,843,69,18,ui.MUTED,false,0,true)
 
 func government():
-	var d=frame("Government",884,646)
+	var d=frame("Government",1120,740)
 	var p=sim.p
-	ui.txt(d,(p.gov+"   ·   legitimacy %d"%int(p.get("legit",60.))) if p.gov else "Discover Government to form a government",35,85,814,43,22,ui.PALE,true,1)
-	ui.txt(d,"Reform before turn %d costs 20 gold and 30 legitimacy. Below 35 legitimacy unrest cuts production; below 15 the government can fall."%p.lock if sim.turn<p.lock else "Legitimacy grows each turn the government endures. Reform costs 10 legitimacy; below 35 unrest cuts production.",35,130,814,40,15,ui.MUTED,false,1,true)
+	var free=sim.gov_is_free("")
+	ui.txt(d,(p.gov+"   ·   legitimacy %d"%int(p.get("legit",60.))+("   ·   turmoil for %d turns"%(p.turmoil-sim.turn) if sim.turmoil(p) else "")) if p.gov else "Choose your first government",35,80,1050,34,22,ui.PALE,true,1)
+	var note="Settled until turn %d. Changing sooner costs %s30 legitimacy, 25 loyalty and half of stored food, then 8 turns of turmoil."%[p.lock,"%d gold, "%sim.gov_price() if sim.has("Coinage") else ""]
+	ui.txt(d,note if p.gov and not free else "A change of government is free now.",35,114,1050,26,15,ui.MUTED,false,1)
 	var i=0
 	for k in sim.GOVS:
 		var row=sim.GOVS[k]
-		var b=ui.btn(d,"",31+i*165,182,157,119,set_gov.bind(k) if sim.has("Government") and sim.has(row[0]) and p.gov!=k else Callable(),0)
+		var known=sim.has(row[0])
+		var b=ui.btn(d,"",31+i%6*177,148+int(i/6.)*104,170,97,set_gov.bind(k) if known and p.gov!=k else Callable(),0 if sim.gov_is_free(k) else 5)
 		if p.gov==k:b.add_theme_stylebox_override("disabled",ui.box(Color("174d51"),ui.SEA))
-		ui.txt(b,k,4,7,149,33,19,ui.GOLD,true,1)
-		ui.txt(b,row[2],4,41,149,27,16,ui.TEXT,false,1)
-		ui.txt(b,str(row[1])+" slots" if sim.has(row[0]) else row[0],4,77,149,27,15,ui.MUTED,false,1)
+		if not known:b.modulate.a=.6
+		ui.txt(b,k,4,5,162,29,16,ui.GOLD,true,1)
+		ui.txt(b,row[2],4,34,162,24,15,ui.TEXT,false,1)
+		ui.txt(b,("In office" if p.gov==k else slots_text(k)) if known else row[0],4,62,162,25,14,ui.SEA if p.gov==k else ui.MUTED,false,1)
 		i+=1
-	ui.rule(d,36,324,810)
-	ui.txt(d,"Policies     /     %d of %d slots"%[p.policies.size(),sim.GOVS[p.gov][1] if p.gov else 0],32,345,810,38,22,ui.PALE,true)
-	i=0
-	for k in sim.POLICIES:
-		ui.btn(d,k+"     ·     "+sim.POLICIES[k],32+i%2*416,395+int(i/2.)*57,402,48,set_policy.bind(k) if p.gov else Callable(),3 if k in p.policies else 0)
-		i+=1
-	ui.txt(d,"One change per turn. When all slots are full, the oldest policy is replaced.",32,569,819,41,17,ui.MUTED)
+	ui.rule(d,36,367,1048)
+	ui.txt(d,"Policies   /   %d of %d slots"%[p.policies.size(),sim.policy_slots(p)],35,377,500,38,21,ui.PALE,true)
+	var window=sim.policy_window()
+	if p.gov and not window:
+		ui.btn(d,"Rewrite early   ·   %s10 legitimacy"%("%d gold, "%sim.policy_price() if sim.has("Coinage") else ""),700,380,386,36,early_policies,5,"Opens every slot for this turn. Strains the country for 4 turns.",15)
+	else:ui.txt(d,"Free to change every slot this turn" if p.gov else "Policies need a government",560,377,526,38,16,ui.SEA if p.gov else ui.MUTED,false,2)
+	var keys=sim.POLICIES.keys()
+	keys.sort_custom(func(a,b):return int(sim.has(sim.POLICIES[a][0]))>int(sim.has(sim.POLICIES[b][0])) if sim.has(sim.POLICIES[a][0])!=sim.has(sim.POLICIES[b][0]) else sim.POLICIES.keys().find(a)<sim.POLICIES.keys().find(b))
+	var body=ui.scroll(d,31,424,1064,300,ceili(keys.size()/3.)*54)
+	for j in keys.size():
+		var k=keys[j]
+		var row=sim.POLICIES[k]
+		var known=sim.has(row[0])
+		var b=ui.btn(body,"",j%3*349,int(j/3.)*54,341,47,set_policy.bind(k) if p.gov and known and window else Callable(),3 if k in p.policies else 0)
+		if k in p.policies:b.add_theme_stylebox_override("disabled",ui.box(Color("174d51"),ui.SEA))
+		elif not known:b.modulate.a=.6
+		ui.txt(b,k,10,2,190,43,16,ui.PALE if known else ui.MUTED)
+		ui.txt(b,row[1] if known else row[0],180,2,152,43,14,ui.TEXT if known else ui.MUTED,false,2,true)
+
+func slots_text(k):
+	var n=sim.policy_slots(sim.p,k)
+	return "%d policy slot%s"%[n,"" if n==1 else "s"]
+
+## Asked each time a discovery opens a new government.
+func offer_reform():
+	if modal in ["","Knowledge"] and not cine and mode=="play" and sim.active<sim.humans and sim.p.gov and sim.p.get("gov_offer",[]):open("Reform")
+
+func reform_offer():
+	var p=sim.p
+	var offer=p.get("gov_offer",[]).filter(func(k):return k!=p.gov)
+	var d=frame("A new form of rule",760,470)
+	if offer.is_empty():
+		ui.txt(d,"The "+p.gov+" stands.",40,200,680,40,22,ui.PALE,true,1)
+		return
+	ui.txt(d,"Your people have imagined another way to govern. Change now and the handover is peaceful. Keep your government and this chance passes.",60,84,640,56,17,ui.MUTED,false,1,true)
+	var cards=[p.gov]+offer.slice(-2)
+	var w=680./cards.size()
+	for i in cards.size():
+		var k=cards[i]
+		var card=ui.panel(d,40+i*w,154,w-12,176,Color("174d51") if i==0 else ui.BLUE,ui.SEA if i==0 else ui.LINE)
+		ui.txt(card,"IN OFFICE" if i==0 else "NEW",6,10,w-24,22,13,ui.SEA if i==0 else ui.GOLD,false,1)
+		ui.txt(card,k,6,34,w-24,36,22 if k.length()<14 else 17,ui.PALE,true,1)
+		ui.txt(card,sim.GOVS[k][2]+"\nper settlement",6,74,w-24,46,16,ui.TEXT,false,1)
+		ui.txt(card,slots_text(k),6,130,w-24,30,16,ui.GOLD,false,1)
+		ui.btn(d,"Keep "+k if i==0 else "Adopt "+k,40+i*w,342,w-12,50,settle_reform.bind(k),3 if i==0 else 1,"",17)
+	ui.btn(d,"Compare all governments",240,408,280,40,open.bind("Government"),0)
+
+func settle_reform(k):
+	if k==sim.p.gov:
+		sim.keep_gov()
+		toast("The %s stands"%k)
+		close()
+		return
+	var msg=sim.change_gov(k)
+	if msg:toast(msg);return
+	sfx("gavel")
+	open("Government")
+
+func early_policies():
+	var msg=sim.open_policies()
+	if msg:toast(msg)
+	rebuild()
 
 func set_gov(k):
+	# A reform that would bring turmoil asks for a second press.
+	if not sim.gov_is_free(k) and confirming!=-1000-sim.GOVS.keys().find(k):
+		confirming=-1000-sim.GOVS.keys().find(k)
+		toast("Changing now brings turmoil. Press %s again to go ahead."%k)
+		return
+	confirming=-1
 	var msg=sim.change_gov(k)
 	if msg:toast(msg)
+	else:sfx("gavel")
 	rebuild()
 
 func set_policy(k):
@@ -3317,9 +3499,9 @@ func audience():
 	ui.txt(d,"“"+(response if response else intro.get(row[1] if major else key,intro.get(key,"")))+"”",68,h-250,w-136,40,24,ui.TEXT,false,0)
 	var them=sim.players[id] if id<4 else {}
 	var grudge=int(them.get("grudges",{}).get(sim.p.id,0.))
-	ui.txt(d,"Relations   %+d      ·      Grievance   %d"%[sim.p.opinion[id],grudge]+("      ·      %d gold available"%sim.p.stock.Gold if sim.has("Coinage") else ""),w-640,h-330,576,26,16,ui.MUTED,false,2)
+	ui.txt(d,"Relations   %+d      ·      Grievance   %d"%[sim.p.opinion[id],grudge]+("      ·      %d gold available"%sim.p.stock.Gold if sim.has("Coinage") else ""),68,62,700,26,16,ui.TEXT)
 	var mood=clamp((sim.p.opinion[id]+50.)/100.,0.,1.)
-	ui.meter(d,w-384,h-298,320,mood,Color("e07060").lerp(ui.SEA,mood))
+	ui.meter(d,68,94,320,mood,Color("e07060").lerp(ui.SEA,mood))
 	var choices=["Offer gift","Exchange maps"] if sim.has("Coinage") else ["Exchange maps"]
 	if id not in sim.p.routes:choices.append("Open route")
 	if id not in sim.p.allies and key!="Warden":choices.append("Alliance")
@@ -3455,20 +3637,22 @@ var guide_cat=0
 var guide_query=""
 const GUIDE=[
 	["Movement and sight","Hunters start with two moves and two sight. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Hills extend sight. Forest, taiga and jungle shorten it. High ground and trees can hide units behind them."],
-	["Hunting and gathering","A hunter away from supply loses 5 HP each turn. Hunt or gather to heal 5 HP per point of local food and collect food or one material. The deposit stays in place."],
+	["Hunting and gathering","Any hills give stone and any forest, taiga or jungle gives wood. Other materials come from deposits. Hunting or gathering heals a hunter by 5 HP per point of local food."],
 	["City purchases","Buy units and buildings instantly for three gold per industry. Units also need their material. Research Coinage first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
 	["Migration","Food, work, housing, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
 	["Sowing and harvest","After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 32 turns) the plot can be harvested for five food, and each harvest moves Agriculture forward."],
 	["Discoveries","Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Learn directly with materials or gold, or set a goal to learn with stockpiled materials at turn end."],
 	["Trade lanes","A route with another people opens a lane from your nearest settlement to theirs, two after Railways. Lanes earn more with distance, a larger partner, goods you lack, markets and harbors, and by sea once you know Sailing. Trade, Engineering, Railways and markets open domestic lanes that send food and production to smaller settlements. Enemy troops standing on a lane cut it. Caravans and ships show the lanes on the globe."],
-	["Cultural identity","Each settlement holds the cultures of its residents. Blended settlements gain culture and scholarship; a foreign majority costs production. Where another people's culture holds two thirds of a settlement and outshines yours nearby, loyalty falls and the settlement can join them peacefully. Courthouses, garrisons and your own culture and tourism hold it."],
-	["First fire","Gather wood with your hunter and end turns: Hunting & Gathering, Stone Tools and Fire, come from what your people do. Select a hunter on open land and found a camp."],
+	["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and scholarship; a foreign majority costs production. Where another people's culture holds two thirds of a settlement and outshines yours nearby, loyalty falls and the settlement can join them peacefully. Courthouses, garrisons and your own influence and tourism hold it."],
+	["First fire","Gather stone from hills and wood from a forest: Hunting & Gathering, Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
 	["Explore","Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
 	["Build","Each resident produces 3 industry plus building and power bonuses. Use + to queue more units. Structures can be built once per settlement. Missing materials can be bought in Economy."],
 	["Discover","Discoveries grow from hunting, farming, building, sailing, trade and study. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
 	["Society","Settlements track education, jobs, living standards, crime and pollution. People move toward better lives. Illegitimate rule over people of another culture risks revolt and secession."],
 	["Diplomacy","Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Sanctions, ultimatums, reparations and vassalage are tools of pressure. The world assembly grows with the ages."],
-	["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Units far from home need supply."],
+	["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. "],
+	["Supply","Units are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Coinage a route costs 1 food a turn and reaches 6 tiles from a settlement. After Coinage it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in red."],
+	["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, legitimacy and loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and legitimacy and strains the country for four turns."],
 	["Planet","Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Industry pollutes and warms the world. Weather fronts slow armies."],
 	["Space","Rocketry opens the star system. Interstellar Propulsion and Stellar Engineering Science open the galaxy, with other star-faring peoples and light-delayed diplomacy. Black Hole Singularity reaches the cosmic web."],
 	["Win","Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup at the top left shows progress. At the turn limit the highest legacy wins."],
@@ -3481,7 +3665,7 @@ func guide_entries():
 		0:
 			for g2 in GUIDE:out.append(g2)
 			for w in sim.Planet.NATURALS:
-				out.append([w[1],"%d hex   ·   +%d food   ·   +%d industry   ·   +%d culture once per settlement controlling part of this wonder."%[w[0],w[4],w[5],w[6]]])
+				out.append([w[1],"%d hex   ·   +%d food   ·   +%d industry   ·   +%d0%% influence once per settlement controlling part of this wonder."%[w[0],w[4],w[5],w[6]]])
 		1:
 			for name in sim.lore.order:
 				var n=sim.lore.nodes[name]
@@ -3697,7 +3881,7 @@ func victory():
 	ui.txt(d,(sim.label(sim.winner)+("" if won else " prevailed")) if sim.winner>=0 else sim.label(sim.players[0].id)+" passed into history",40,84,560,44,30,ui.PALE,true)
 	ui.txt(d,(sim.ending if sim.ending else "")+"    ·    Turn "+str(sim.turn),40,128,560,30,18,ui.GOLD)
 	ui.txt(d,"STANDINGS",40,172,300,24,14,ui.GOLD)
-	var cols=["People","Settlements","Residents","Discoveries","Culture","Wonders"]
+	var cols=["People","Settlements","Residents","Discoveries","Influence","Wonders"]
 	for j in cols.size():ui.txt(d,cols[j],40+([0,180,280,370,470,540][j]),198,120,24,13,ui.MUTED)
 	for i in sim.players.size():
 		var f=sim.players[i]
@@ -3705,7 +3889,7 @@ func victory():
 		for c in sim.towns(f.id):pop+=c.pop
 		var w=sim.wonders.values().count(f.id)
 		var y=226+i*34
-		var vals=[sim.label(f.id),str(sim.towns(f.id).size()),str(pop),str(f.tech.size()),str(f.culture),str(w)]
+		var vals=[sim.label(f.id),str(sim.towns(f.id).size()),str(pop),str(f.tech.size()),str(int(sim.influence(f))),str(w)]
 		for j in vals.size():ui.txt(d,vals[j],40+([0,180,280,370,470,540][j]),y,170,28,16,Color(sim.CIVS[f.civ][7]) if j==0 else ui.TEXT,j==0)
 	var e=sim.history.size()
 	ui.txt(d,"%d turns recorded   ·   %d battles won   ·   %d great people"%[e,sim.players[0].victories,sim.players[0].people.size()],40,376,560,26,15,ui.MUTED)

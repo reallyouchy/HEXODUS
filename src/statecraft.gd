@@ -20,7 +20,7 @@ const MISSIONS={
 const AGENT_TECH=["Writing","Printing Press","Telecommunications","Television","Computers"]
 const RESOLUTIONS={
 "Trade standards":{"tip":"Every trade route earns 2 more gold","tier":0},
-"Heritage accord":{"tip":"+2 culture in every settlement","tier":0},
+"Heritage accord":{"tip":"+20% influence in every settlement","tier":0},
 "Freedom of faith":{"tip":"Missionaries spread faith 50% further","tier":0},
 "Scholars' exchange":{"tip":"Discoveries spread between peoples twice as fast","tier":1},
 "Arms limitation":{"tip":"Military units cost twice the gold to keep supplied","tier":1},
@@ -32,7 +32,7 @@ const RESOLUTIONS={
 "Orbital commons":{"tip":"Every spacefaring people gains a component each turn","tier":3},
 "Colonial rights":{"tip":"Chartered and unchartered colonies alike stay loyal","tier":4},
 "Galactic commons":{"tip":"Warp-capable peoples gain two components each turn","tier":5},
-"Cosmic heritage":{"tip":"+3 culture in every settlement","tier":6}}
+"Cosmic heritage":{"tip":"+30% influence in every settlement","tier":6}}
 const TIERS=[["Regional council","Writing"],["International congress","Printing Press"],["World council","Telecommunications"],["Planetary organization","Rocketry"],["Interplanetary council","Reusable Heavy-Lift Spacecraft"],["Stellar organization","Interstellar Propulsion"],["Galactic organization","Galactic Charter"],["Intergalactic institution","Black Hole Singularity"]]
 
 func agents(sim,f):
@@ -253,7 +253,7 @@ func ai_vote(sim,f,c):
 		"Arms limitation":
 			return 1 if temper>0 or sim.might(f.id)<sim.might(sim.p.id) else 0
 		"Trade standards":return 1 if f.routes.size()>=1 else 0
-		"Heritage accord":return 1 if f.culture>=sim.players.map(func(x):return x.culture).max()*.6 else 0
+		"Heritage accord":return 1 if sim.influence(f)>=sim.players.map(func(x):return sim.influence(x)).max()*.6 else 0
 		"Scholars' exchange":return 1 if f.tech.size()<sim.players.map(func(x):return x.tech.size()).max() else 0
 		"Freedom of faith":return 1 if f.faith else 0
 		"Climate pact":return 1 if temper>=0 else 0

@@ -73,7 +73,7 @@ func setup(s,civ,human_count,pace=1,opts={}):
 	for i in 4:
 		var index=options.civs[i]
 		var start=world.starts[i]
-		p={"id":i,"civ":index,"age":0,"tech":[],"target":"Hunting & Gathering","knowledge":0,"progress":{},"acts":{},"culture":0,"stock":{"Gold":0,"Food":0,"Wood":0,"Stone":2,"Clay":0,"Copper":0,"Tin":0,"Iron":0,"Coal":0,"Oil":0,"Uranium":0,"Tools":0,"Bronze":0,"Steel":0,"Machinery":0,"Fuel":0,"Electronics":0,"Components":0},"gov":"","lock":0,"swapped":0,"policies":[],"trad":{},"faith":"","belief":[],"works":[],"people":[],"routes":[],"opinion":[0,0,0,0,0,0,0,0],"war":[],"allies":[],"bank":0,"tourism":0,"victories":0,"projects":[],"seen":{},"vision":{},"events":[],"home":start,"quests":[],"space":{"missions":[],"sites":{},"probed":{}},"stars":{"voyages":[],"colonies":{},"probed":{}}}
+		p={"id":i,"civ":index,"age":0,"tech":[],"target":"Hunting & Gathering","knowledge":0,"progress":{},"acts":{},"influence":0.,"renown":0,"stock":{"Gold":0,"Food":0,"Wood":0,"Stone":0,"Clay":0,"Copper":0,"Tin":0,"Iron":0,"Coal":0,"Oil":0,"Uranium":0,"Tools":0,"Bronze":0,"Steel":0,"Machinery":0,"Fuel":0,"Electronics":0,"Components":0},"gov":"","lock":0,"policies":[],"trad":{},"faith":"","belief":[],"works":[],"people":[],"routes":[],"opinion":[0,0,0,0,0,0,0,0],"war":[],"allies":[],"bank":0,"tourism":0,"victories":0,"projects":[],"seen":{},"vision":{},"events":[],"home":start,"quests":[],"space":{"missions":[],"sites":{},"probed":{}},"stars":{"voyages":[],"colonies":{},"probed":{}}}
 		players.append(p)
 		spawn(i,"Hunter-gatherer",start)
 		see_unit(p,units.back())
@@ -129,12 +129,12 @@ func see_unit(f,u):
 					break
 		if clear:reveal_cell(f,j)
 
-## The first people to find a natural wonder gain culture; everyone who finds it gains a little.
+## Finding a natural wonder raises a people's renown, a lasting percentage on its influence. The first to see it gains most.
 var natural_finds=[]
 func found_natural(f,j):
 	var t=world.tiles[j]
 	var first=not players.any(func(o):return o!=f and (o.get("aurora_found",false) if t.natural_id==0 else o.seen.has(j)))
-	f.culture+=15 if first else 5
+	f.renown=f.get("renown",0)+(5 if first else 2)
 	if f.id<players.size():log_event(f.id,"Discovered %s%s"%[t.natural,"   ·   first to find it" if first else ""])
 	natural_finds.append([f.id,j])
 
@@ -198,7 +198,7 @@ func within_reach(name):
 func auto_target():
 	return lore.suggest(self,p)
 
-## Scholarship trains specialists for the scholarly branches. It is not spent on discoveries.
+## Scholarship trains specialists who learn from other peoples. It is not spent on discoveries.
 func science():
 	var total=0
 	for c in towns(p.id):total+=income(c)[2]
@@ -216,6 +216,8 @@ func exchange_ideas():
 	var mine=towns(p.id)
 	if not mine:return
 	var ready=[]
+	# Scholars do not make discoveries of their own. They help a people learn from its neighbours.
+	var schooling=1.+minf(2.,science()/40.)
 	for k in lore.order:
 		if k not in p.tech and lore.nodes[k].needs.all(func(dep):return dep in p.tech):ready.append(k)
 	for other in players:
@@ -233,6 +235,7 @@ func exchange_ideas():
 		var trade=p.get("lanes",[]).any(func(l):return l.partner==other.id and not l.raided)
 		var war=other.id in p.war
 		var strength=.45*near_factor+(.45+.65*near_factor)*(int(trade)+.55*int(faith)+int(newcomer))
+		strength*=schooling
 		var military=["Stone Tools","Metallurgy","Bronze","Iron","Engineering","Gunpowder","Mechanization","Aviation","Nuclear Physics","Rocketry"]
 		if war:
 			for k in ready:
@@ -249,9 +252,15 @@ func research():
 	exchange_ideas()
 	var found=lore.advance(self,p)
 	for name in found:discovered(name)
-	if found:p.age=max(p.age,lore.age_of(self,p))
+	if found:come_of_age()
 	if not p.target or p.target in p.tech:p.target=lore.suggest(self,p)
 	return found
+
+## A new age can widen the government's policy slots, which opens them for a free choice.
+func come_of_age():
+	var before=policy_slots(p)
+	p.age=max(p.age,lore.age_of(self,p))
+	if policy_slots(p)>before:p.policy_free=turn+1
 
 ## Learn a discovery now: its prerequisites and requirement are met and its cost is paid.
 func discovered(name):
@@ -259,6 +268,14 @@ func discovered(name):
 	if name=="Agriculture" and towns(p.id):
 		for u in troops(p.id):
 			if u.kind=="Hunter-gatherer":u.kind="Builder"
+	# New forms of rule open a free choice through the end of the people's next turn.
+	for k in GOVS:
+		if GOVS[k][0]==name and p.gov!=k:
+			if not p.has("gov_offer"):p.gov_offer=[]
+			p.gov_offer.append(k)
+			p.gov_free=turn+1
+	for k in POLICIES:
+		if POLICIES[k][0]==name:p.policy_free=turn+1
 
 func learn_now(key):
 	if not key or key in p.tech or not lore.nodes.has(key):return "Choose a discovery"
@@ -270,7 +287,7 @@ func learn_now(key):
 	lore.learn(self,p,key)
 	p.learned=p.get("learned",0)+1
 	discovered(key)
-	p.age=max(p.age,lore.age_of(self,p))
+	come_of_age()
 	if p.target==key:p.target=lore.suggest(self,p)
 	return ""
 
@@ -391,6 +408,7 @@ func health(c):
 	var v=55+12*int(t.river>=0 or shore(c)>=0)
 	for k in ["Medicine","Anatomy","Pharmacology","Pharmacology","Genetics"]:
 		if has(k,f):v+=9
+	v+=rule_bonus(f,"health")
 	v-=4*max(0,c.pop-housing(c)+3)
 	v+=15*int("Hospital" in c.built)
 	v-=int(c.get("pollution",0.)*.6)
@@ -461,7 +479,32 @@ func identity(c):
 ## Legitimacy grows while a government endures and falls with hasty reform. Low legitimacy brings unrest.
 func unrest(f):
 	if not f.gov:return 0.
-	return clamp((35.-f.get("legit",60.))/35.,0.,1.)
+	return clamp((35.-f.get("legit",60.))/35.+.4*int(turmoil(f))+.12*int(strained(f)),0.,1.)
+
+## A government changed before its time leaves the country in turmoil; hasty policy reform only strains it.
+func turmoil(f):return f.get("turmoil",0)>turn
+func strained(f):return f.get("strain",0)>turn
+
+## What a people's government and policies add per settlement, or to the whole people for "pow" and "legit".
+func rule_bonus(f,key):
+	var total=0
+	if GOVS.has(f.gov):total+=GOVS[f.gov][3].get(key,0)
+	for k in f.policies:
+		if POLICIES.has(k):total+=POLICIES[k][2].get(key,0)
+	return total
+
+## Culture is held by people, not stored. Influence is population times its bonuses, and it is what
+## carries a culture into its own settlements and those nearby.
+func city_influence(c,v=null):
+	if c.owner>=players.size():return 0.
+	if v==null:v=income(c)
+	return c.pop*(1.+v[4]*.1)*(1.+players[c.owner].get("renown",0)*.01)
+
+func influence(f,live=false):
+	if live or not f.has("influence"):
+		f.influence=0.
+		for c in towns(f.id):f.influence+=city_influence(c)
+	return f.influence
 
 ## A missionary spends itself to carry the faith into a settlement on or beside its tile.
 func preach(u):
@@ -501,21 +544,27 @@ func found(u):
 	log_event(p.id,name+" founded")
 	return ""
 
-func harvest(u,hunt):
+## A hunter can take the tile's own deposit, or stone from any hills and wood from any forest.
+func harvest(u,hunt,material=""):
 	if u.owner!=active or u.kind!="Hunter-gatherer":return "A hunter-gatherer is needed"
 	if u.mp<=0:return "No movement left"
 	var t=world.tiles[u.at]
-	if not shown_res(t):return "No resource here"
-	if hunt!=(t.res in Planet.ANIMALS):return "Use Hunt for animals and Gather for everything else"
+	var deposit=shown_res(t)
+	var offered=Planet.sources(t)
+	if material and material not in offered:return "No %s here"%material.to_lower()
+	if not hunt and not material and (not deposit or deposit in Planet.ANIMALS) and offered:material=offered[0]
+	if not material:
+		if not deposit:return "No resource here"
+		if hunt!=(deposit in Planet.ANIMALS):return "Use Hunt for animals and Gather for everything else"
 	act("hunt" if hunt else "gather")
-	var key="Food" if hunt or t.res in Planet.PLANTS or t.res=="Fish" else t.res
+	var key=material if material else ("Food" if hunt or deposit in Planet.PLANTS or deposit=="Fish" else deposit)
 	var food=food_yield(t)
 	var n=(food+2*int(hunt and p.civ==3)) if key=="Food" else 1
 	p.stock[key]=p.stock.get(key,0)+n
 	var healed=mini(100-u.hp,5*food)
 	u.hp+=healed
 	u.mp=0
-	log_event(p.id,"Collected %d %s from %s   ·   +%d HP"%[n,key,t.res,healed])
+	log_event(p.id,"Collected %d %s from %s   ·   +%d HP"%[n,key,(t.bio if key=="Wood" else "hills") if material else deposit,healed])
 	return ""
 
 ## Early farming: once a people forages, a hunter can sow a fertile plot or a wild crop.
@@ -552,7 +601,7 @@ func sow(u):
 	return ""
 
 func material_tile(t,f):
-	return shown_res(t,f) in industry.RAW or t.improvement=="Mine"
+	return shown_res(t,f) in industry.RAW or t.improvement=="Mine" or not Planet.sources(t).is_empty()
 
 func work(c):
 	var pool=territory(c)
@@ -561,7 +610,7 @@ func work(c):
 	for i in pool:
 		var t=world.tiles[i]
 		var bonus=0 if c.focus=="Food" else (2 if c.focus=="Balanced" else 12)
-		weights[i]=food_yield(t)+bonus*int(material_tile(t,players[c.owner]))
+		weights[i]=food_yield(t)+bonus*int(shown_res(t,players[c.owner]) in industry.RAW or t.improvement=="Mine")+bonus*.5*int(not Planet.sources(t).is_empty())
 	pool.sort_custom(func(i,j):return weights[i]>weights[j])
 	for x in c.locked+pool:
 		if x in pool and x not in result:result.append(x)
@@ -588,7 +637,6 @@ func city_means(c):
 func income(c):
 	var f=players[c.owner]
 	var b=c.built
-	var pol=f.policies
 	var food=1+int(world.tiles[c.at].river>=0)+int(has("Domestication",f))+8*int(has("Planetary Engineering",f))
 	var prod=c.pop*city_means(c)+38*int(has("Stellar Megastructures",f))+8*int(has("Automation",f))+30*int("Star ark" in f.projects)
 	var sc=1+int(c.pop*.65)+3*int(has("Scholasticism",f))
@@ -613,9 +661,9 @@ func income(c):
 			food+=3
 			gold+=3
 		if f.civ==4 and t.kind in ["Hills","Mountains"]:food+=2
-		if f.civ==11 and t.res in ["Iron","Copper","Gold","Stone"]:prod+=2
+		if f.civ==11 and (t.kind=="Hills" or t.res in ["Iron","Copper","Gold"]):prod+=2
 	if has("Language",f):
-		cult+=1+int(c.pop/2.0)+4*int("Poetry" in pol)+4*int(f.gov=="Republic")+3*int(has("Painting",f))
+		cult+=1+int(c.pop/2.0)+3*int(has("Painting",f))
 		if follows(c):
 			food+=trad_bonus(f,"food")
 			sc+=trad_bonus(f,"sch")
@@ -631,10 +679,11 @@ func income(c):
 		food+=bonus[4]
 		prod+=bonus[5]
 		cult+=bonus[6]
-	prod+=2*int("Apprentices" in pol)+12*int(f.gov=="Union")
-	food+=2*int("Granaries" in pol)+5*int(f.gov=="Federation")
-	gold+=3*int("Tithes" in pol)+4*int(f.gov=="Monarchy")
-	sc+=3*int("Academies" in pol)+3*int(f.gov=="Council")
+	prod+=rule_bonus(f,"prod")
+	food+=rule_bonus(f,"food")
+	gold+=rule_bonus(f,"gold")
+	sc+=rule_bonus(f,"sch")
+	cult+=rule_bonus(f,"cult")
 	if faithful(c):
 		food+=3*int("Stewardship" in f.belief)
 		gold+=4*int("Pilgrimage" in f.belief)
@@ -647,7 +696,7 @@ func income(c):
 			"science","scholarship":sc+=val
 			"food":food+=val
 			"gold":gold+=val
-			"culture":cult+=val
+			"influence":cult+=int(val/10.)
 	food+=c.get("lane_food",0)
 	prod+=c.get("lane_prod",0)
 	# Identity: blended settlements trade ideas; a foreign majority strains its rulers.
@@ -755,7 +804,9 @@ func improve(u,k):
 	t.improvement=k
 	act("farm")
 	u.mp=0
-	if k=="Mine" and shown_res(t) in ["Copper","Tin","Iron","Stone","Uranium","Gold","Coal","Oil","Clay"]:p.stock[t.res]=p.stock.get(t.res,0)+2
+	if k=="Mine":
+		if t.kind=="Hills":p.stock.Stone+=2
+		if shown_res(t) in ["Copper","Tin","Iron","Uranium","Gold","Coal","Oil","Clay"]:p.stock[t.res]=p.stock.get(t.res,0)+2
 	return ""
 
 func spread(c,aspect,id,amount):
@@ -779,15 +830,16 @@ func tick_city(c):
 	c.prod+=v[1]
 	if not c.job and not has("Rocketry"):c.prod=min(c.prod,50+15*p.age)
 	p.stock.Gold+=v[3]
-	p.culture+=v[4]
 	p.tourism+=v[5]
 	for j in work(c):
 		var key=shown_res(world.tiles[j])
 		if key in p.stock and key!="Food":
-			p.stock[key]+=1+int(world.tiles[j].improvement=="Mine" and key in ["Copper","Tin","Iron","Stone","Uranium","Gold","Coal","Oil","Clay"])
+			p.stock[key]+=1+int(world.tiles[j].improvement=="Mine" and key in ["Copper","Tin","Iron","Uranium","Gold","Coal","Oil","Clay"])
 			society.deplete(self,world.tiles[j])
+		var offered=Planet.sources(world.tiles[j])
+		for k in offered:p.stock[k]+=1+int(k=="Stone" and world.tiles[j].improvement=="Mine")
 		if key in Planet.ANIMALS:act("hunt")
-		elif key:act("gather")
+		elif key or offered:act("gather")
 	grow_border(c,border_rate(c))
 	var need=6+c.pop*2
 	var well=health(c)
@@ -808,12 +860,20 @@ func tick_city(c):
 					counts[id]-=1
 					break
 	c.hp=min(c.hp+7,150 if "Great Wall" in c.built else 100)
-	if has("Language"):spread(c,"culture",p.id,2)
+	var sway=city_influence(c,v)
+	if has("Language"):spread(c,"culture",p.id,1+int(sway/6.))
 	if p.faith:spread(c,"faith",p.id,2 if "Sacred site" in c.built else 1)
 	for other in cities:
 		if other.owner==p.id:continue
 		var close=world.near(c.at,other.at)<5 or other.owner in p.routes
-		if close and follows(c):spread(other,"culture",p.id,1+int(v[5]/3.0))
+		if close and follows(c) and has("Language"):
+			# Influence builds up abroad until it wins over whole residents.
+			if not other.has("sway"):other.sway={}
+			other.sway[p.id]=other.sway.get(p.id,0.)+sway/12.+v[5]/3.
+			var won=int(other.sway[p.id])
+			if won:
+				other.sway[p.id]-=won
+				spread(other,"culture",p.id,mini(won,4))
 		if close and faithful(c):spread(other,"faith",p.id,1+int("Sacred site" in c.built))
 	produce(c)
 
@@ -1207,7 +1267,7 @@ func earned(code,local,buildings):
 		"route":return p.routes.size()>=int(arg)
 		"tech":return has(arg)
 		"build":return arg in buildings
-		"culture":return p.culture>=int(arg)
+		"influence":return influence(p)>=int(arg)
 		"win":return p.victories>=int(arg)
 		"pop":return local.any(func(c):return c.pop>=int(arg))
 		"unit":return troops(p.id).any(func(u):return u.kind==arg)
@@ -1261,11 +1321,108 @@ func person_ready(u):
 
 func supplied(u):
 	if (u.kind in CIVIL and u.kind!="Hunter-gatherer") or UNITS[u.kind][7] in ["Air","Space","Missile"]:return true
-	return towns(u.owner).any(func(c):return world.near(u.at,c.at)<(12 if u.supply==c.at else 4))
+	return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and not supply_path(u).is_empty())
+
+## Supply comes for free only inside home territory. Beyond it a route must run from a settlement center:
+## up to 6 tiles for 1 food a turn before coinage, and up to 12 for 1 gold afterwards.
+const SUPPLY_RANGE=6
+func supply_range(f):return SUPPLY_RANGE*(2 if has("Coinage",f) else 1)
+func supply_cost(f):
+	if rule_bonus(f,"supply"):return 0
+	return 2 if statecraft.active(self,"Arms limitation") else 1
+
+func supply_path(u,from=-1):
+	if from<0:from=u.supply
+	var home_town=city_at(from)
+	if home_town==null or home_town.owner!=u.owner:return []
+	var f=players[u.owner]
+	var limit=supply_range(f)
+	var sail=has("Sailing",f) or UNITS[u.kind][7]=="Sea"
+	var hostile={}
+	for v in units:
+		if v.owner in f.war:hostile[v.at]=true
+	var parent={from:-1}
+	var ring_now=[from]
+	for depth in limit+1:
+		if u.at in parent:
+			var path=[]
+			var here=u.at
+			while here!=-1:
+				path.push_front(here)
+				here=parent[here]
+			return path
+		var next=[]
+		for i in ring_now:
+			for j in world.tiles[i].adj:
+				if j in parent:continue
+				var t=world.tiles[j]
+				if j!=u.at and (t.kind in ["Mountains","Volcano"] or hostile.has(j) or (world.waterway(j) and not sail)):continue
+				parent[j]=i
+				next.append(j)
+		ring_now=next
+	return []
+
+## Open a supply route from whichever settlement reaches the unit by the shortest road.
+func establish(u):
+	if world.tiles[u.at].owner==u.owner:return "Already supplied inside your territory"
+	var best=[]
+	for c in towns(u.owner):
+		if world.near(c.at,u.at)>supply_range(players[u.owner])+1.:continue
+		var path=supply_path(u,c.at)
+		if path and (best.is_empty() or path.size()<best.size()):best=path
+	if best.is_empty():return "No settlement within %d tiles can reach this unit"%supply_range(players[u.owner])
+	u.supply=best[0]
+	return ""
+
+func pay_supply(u):
+	if u.supply==-1 or world.tiles[u.at].owner==u.owner:return
+	var why=""
+	var price=supply_cost(p)
+	var from=city_at(u.supply)
+	if supply_path(u).is_empty():why="out of reach"
+	elif has("Coinage"):
+		if p.stock.Gold<price:why="no gold left"
+		else:p.stock.Gold-=price
+	elif from.food<price:why="no food left in "+from.name
+	else:from.food-=price
+	if why:
+		u.supply=-1
+		log_event(p.id,"Supply to %s was cut   ·   %s"%[unit_name(u),why])
+
+func label_city(at):
+	var c=city_at(at)
+	return c.name if c else "a lost settlement"
+
+func unit_name(u):
+	return u.get("name",u.get("person",u.kind))
+
+## Send a unit home for good.
+func disband(u):
+	if u.owner!=active or u not in units:return "Not your unit"
+	if not towns(p.id) and troops(p.id).size()<2:return "Your people would vanish with their last unit"
+	if u.has("person"):p.people.erase(u.person)
+	units.erase(u)
+	log_event(p.id,unit_name(u)+" disbanded")
+	refresh_vision(p)
+	return ""
+
+## Strike a camp. Its people scatter: no unit is returned.
+func disband_camp(c):
+	if c.owner!=active or c not in cities:return "Not your settlement"
+	if stage(c)>0:return "Only a camp can be disbanded"
+	if towns(p.id).size()<2 and not troops(p.id):return "Your people would vanish with their last camp"
+	cities.erase(c)
+	for u in troops(p.id):
+		if u.supply==c.at:u.supply=-1
+	claim_land()
+	update_lanes()
+	log_event(p.id,c.name+" was disbanded")
+	refresh_vision(p)
+	return ""
 
 func power(u):
 	var f=players[u.owner]
-	var v=UNITS[u.kind][2]+u.rank*5+4*int(f.civ==1)+3*int(f.civ==9 and UNITS[u.kind][7]=="Land")+2*int(f.civ==10)+4*int("Conscription" in f.policies)+(lore.bonus(f,"pow")+trad_bonus(f,"pow") if UNITS[u.kind][2]>0 else 0)
+	var v=UNITS[u.kind][2]+u.rank*5+4*int(f.civ==1)+3*int(f.civ==9 and UNITS[u.kind][7]=="Land")+2*int(f.civ==10)+(lore.bonus(f,"pow")+trad_bonus(f,"pow")+rule_bonus(f,"pow") if UNITS[u.kind][2]>0 else 0)
 	if UNITS[u.kind][7]=="Sea" and "Fleet" in f.quests:v+=25
 	if UNITS[u.kind][7]=="Sea" and f.civ==7:v+=5
 	return roundi(v*(.65 if not supplied(u) else 1.0)*(1+.66*(u.force-1)))
@@ -1526,27 +1683,67 @@ func merge(u):
 			return ""
 	return "Bring a matching force alongside"
 
+## A government rules undisturbed until this many turns after it took office.
+const TENURE=20
+
+## Slots depend on the government and grow by one every three ages after it first became possible.
+func policy_slots(f,k=""):
+	if not k:k=f.gov
+	if not GOVS.has(k):return 0
+	return GOVS[k][1]+int(maxi(0,f.age-address(GOVS[k][0])[0])/3.)
+
+func gov_is_free(k):
+	return not p.gov or turn>=p.lock or (k in p.get("gov_offer",[]) and turn<=p.get("gov_free",0))
+
+func gov_price():return 20+10*p.age
+func policy_price():return 8+4*p.age
+
 func change_gov(k):
-	var hasty=p.gov and p.lock>turn
-	if hasty:
-		if not has("Coinage") or p.stock.Gold<20:return "Early reform requires 20 gold"
-		p.stock.Gold-=20
-	var before=p.get("legit",60.)
-	p.legit=max(10.,before-30.) if hasty else (max(40.,before-10.) if p.gov else 60.)
-	if hasty:log_event(p.id,"Hasty reform shook legitimacy")
+	if not GOVS.has(k) or not has(GOVS[k][0]):return "Discover %s first"%(GOVS[k][0] if GOVS.has(k) else k)
+	if k==p.gov:return "Already in office"
+	if not gov_is_free(k):
+		if has("Coinage"):
+			if p.stock.Gold<gov_price():return "Early reform requires %d gold"%gov_price()
+			p.stock.Gold-=gov_price()
+		p.legit=max(10.,p.get("legit",60.)-30.)
+		p.turmoil=turn+8
+		for c in towns(p.id):
+			c.loyalty=maxf(5.,c.get("loyalty",100.)-25.)
+			c.food=int(c.food*.5)
+		log_event(p.id,"The fall of the %s threw the country into turmoil"%p.gov)
+	else:p.legit=60. if not p.gov else max(50.,p.get("legit",60.)-5.)
 	p.gov=k
-	p.lock=turn+6
-	p.policies.clear()
-	p.swapped=0
+	p.lock=turn+TENURE
+	p.gov_offer=[]
+	p.policies=p.policies.slice(0,policy_slots(p))
+	p.policy_free=maxi(p.get("policy_free",0),turn)
+	return ""
+
+## Decline the new governments on offer.
+func keep_gov():
+	p.gov_offer=[]
+
+func policy_window():return turn<=p.get("policy_free",0)
+
+## Rewrite policies early: all slots open for the rest of the turn, at a price.
+func open_policies():
+	if policy_window():return ""
+	if has("Coinage"):
+		if p.stock.Gold<policy_price():return "Early policy reform requires %d gold"%policy_price()
+		p.stock.Gold-=policy_price()
+	p.legit=max(5.,p.get("legit",60.)-10.)
+	p.strain=turn+4
+	p.policy_free=turn
+	log_event(p.id,"Hasty policy reform strained the "+p.gov)
 	return ""
 
 func policy(k):
-	if p.swapped==turn:return "Policies already changed this turn"
+	if not p.gov:return "Form a government first"
+	if not has(POLICIES[k][0]):return "Discover %s first"%POLICIES[k][0]
+	if not policy_window():return "Policies are settled until a new one is discovered"
 	if k in p.policies:p.policies.erase(k)
-	else:
-		if p.policies.size()>=GOVS[p.gov][1]:p.policies.pop_front()
-		p.policies.append(k)
-	p.swapped=turn
+	elif p.policies.size()>=policy_slots(p):return "Every slot is in use. Remove a policy first."
+	else:p.policies.append(k)
 	return ""
 
 ## Send a mission to a body in the star system. Launch windows add a wait before departure.
@@ -1813,11 +2010,31 @@ func approach(u,goal):
 	var path=find_path(u,goal,p,false)
 	return path[0] if path else -1
 
+## Foragers seek whatever the next discovery still lacks.
+func ai_forage(u):
+	var hungry=u.hp<75
+	var want="" if hungry else ("Stone" if p.stock.Stone<1 else ("Wood" if p.stock.Wood<1 else ""))
+	if want:
+		if want not in Planet.sources(world.tiles[u.at]):
+			for j in world.tiles[u.at].adj:
+				if want in Planet.sources(world.tiles[j]) and can_move(u,j) and not unit_at(j) and not city_at(j) and not post_at(j):
+					step(u,j)
+					break
+		if want in Planet.sources(world.tiles[u.at]):
+			harvest(u,false,want)
+			return
+	harvest(u,shown_res(world.tiles[u.at]) in Planet.ANIMALS)
+
+## Take up the newest government on offer and fill the slots with the newest policies.
+func ai_rule():
+	var open=GOVS.keys().filter(func(k):return has(GOVS[k][0]))
+	if open and p.gov!=open.back() and (not p.gov or gov_is_free(open.back()) or turn>=p.lock):change_gov(open.back())
+	if p.gov and policy_window():
+		p.policies=POLICIES.keys().filter(func(k):return has(POLICIES[k][0])).slice(-policy_slots(p))
+
 func ai():
 	if "Language" in p.tech and not p.trad.has(p.age):p.trad[p.age]=trad_options(p)[0]
-	if has("Government") and not p.gov:
-		change_gov("Council")
-		p.policies.append("Academies")
+	ai_rule()
 	for name in p.people.duplicate():
 		use_person(name,"Stewardship" if not p.belief else "Illumination")
 	if not towns(p.id):
@@ -1883,7 +2100,7 @@ func ai():
 	for u in troops(p.id):
 		if u not in units or not u.mp:continue
 		if u.kind=="Hunter-gatherer":
-			if not has("Fire") or u.hp<75:harvest(u,world.tiles[u.at].res in Planet.ANIMALS)
+			if not has("Fire") or u.hp<75:ai_forage(u)
 			continue
 		if u.kind=="Settler":
 			var site=settle_site(u)
@@ -1926,11 +2143,11 @@ func ai():
 		var goal=targets[0].at if targets else p.home
 		opts.sort_custom(func(a,b):return world.near(a,goal)<world.near(b,goal))
 		if targets:
-			if towns(p.id) and p.stock.Gold>8:u.supply=towns(p.id)[0].at
+			if u.supply==-1 and not supplied(u) and (p.stock.Gold>8 or not has("Coinage")):establish(u)
 			var hop=approach(u,goal)
 			if hop>=0:step(u,hop)
 		elif u.kind=="Settler":step(u,opts.back())
-		elif world.near(u.at,p.home)>5:step(u,opts[0])
+		elif world.near(u.at,p.home)>5 or (u.hp<70 and not supplied(u)):step(u,opts[0])
 		else:step(u,opts[(u.uid+turn)%opts.size()])
 	project()
 	if has("Interstellar Propulsion") or has("Stellar Engineering Science"):ai_stars()
@@ -1943,6 +2160,7 @@ func ai():
 				break
 
 func finish_player():
+	if p.get("gov_free",0)<=turn:p.gov_offer=[]
 	research()
 	p.learned=0
 	var orng=RandomNumberGenerator.new()
@@ -1970,10 +2188,7 @@ func finish_player():
 			p.stock.Wood+=1
 	if has("Coinage") and p.bank>0:p.bank+=max(1,int(p.bank*.04))
 	for u in troops(p.id):
-		if u.supply!=-1:
-			var upkeep=2 if statecraft.active(self,"Arms limitation") else 1
-			if p.stock.Gold>=upkeep:p.stock.Gold-=upkeep
-			else:u.supply=-1
+		pay_supply(u)
 		if supplied(u):
 			u.hp=min(100,u.hp+8)
 			u.morale=min(80.,u.get("morale",70.)+3.)
@@ -1989,12 +2204,14 @@ func finish_player():
 	for who in p.get("grudges",{}).keys():
 		p.grudges[who]=max(0.,p.grudges[who]-.5)
 	if p.gov:
-		p.legit=min(100.,p.get("legit",60.)+1.5+.5*int(p.policies.size()>0))
+		p.legit=min(100.,p.get("legit",60.)+(-.5 if turmoil(p) else 1.5)+rule_bonus(p,"legit")+.5*int(p.policies.size()>0))
 		if p.legit<15. and (turn+p.id)%5==0:
 			log_event(p.id,"Unrest toppled the "+p.gov)
 			p.gov=""
 			p.policies.clear()
 			p.legit=40.
+			p.lock=0
+	influence(p,true)
 	refresh_vision(p)
 	if winner<0 and not sandbox:
 		# A path wins only when its conditions hold for three of the people's turns in a row.
@@ -2011,7 +2228,7 @@ func finish_player():
 		if not ending and limit>0 and turn>=limit and p.id==3:
 			var high=-1
 			for f in players:
-				var score=10*f.tech.size()+f.culture+f.tourism+f.victories*30+towns(f.id).size()*100
+				var score=10*f.tech.size()+2*int(influence(f))+f.tourism+f.victories*30+towns(f.id).size()*100
 				if score>high:
 					winner=f.id
 					high=score
@@ -2028,7 +2245,7 @@ func record():
 	for f in players:
 		var pop=0
 		for c in towns(f.id):pop+=c.pop
-		stats.append([towns(f.id).size(),pop,f.tech.size(),f.culture])
+		stats.append([towns(f.id).size(),pop,f.tech.size(),int(influence(f))])
 	history.append([turn,owners,stats])
 
 ## A people is out of the game once it has no settlements and no units left.
@@ -2113,7 +2330,7 @@ func apply_state(a):
 	if not world.tiles[0].has("navigable"):world.shape_rivers()
 	for t in world.tiles:
 		t.cooldown=0
-		if t.kind in ["Mountains","Volcano"]:t.res=""
+		if t.kind in ["Mountains","Volcano"] or t.res in ["Wood","Stone"]:t.res=""
 		if t.has("natural_id"):t.natural=Planet.NATURALS[t.natural_id][1]
 	system.generate(world.world_seed)
 	galaxy.generate(world.world_seed)
@@ -2130,5 +2347,9 @@ func apply_state(a):
 		if not who.has("space"):who.space={"missions":[],"sites":{},"probed":{}}
 		if not who.has("stars"):who.stars={"voyages":[],"colonies":{},"probed":{}}
 		if not who.has("acts"):who.acts={}
+		if who.has("culture"):
+			who.renown=who.get("renown",0)+mini(10,int(who.culture/100.))
+			who.erase("culture")
+		if not who.has("influence"):who.influence=0.
 	p=players[active]
 	return true
