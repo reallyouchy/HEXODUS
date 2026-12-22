@@ -57,16 +57,19 @@ void fragment(){
 	float puddle=0.;
 	vec3 dir=normalize(place);
 	vec3 nm=normalize(mn);
-	if(dot(nm,dir)<0.)nm=-nm;
+	// Carved rock (natural arches, UV2.x 2) keeps its true normals, overhangs and undersides included.
+	float carved=step(1.5,edge);
+	if(dot(nm,dir)<0. && carved<.5)nm=-nm;
+	vec3 outward=carved>.5?nm:dir;
 	float alt=length(place)-10.;
 	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
 	if(alt>.025)alt=.025+(alt-.025)/(1.3-1.*(alt-.025));
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
-	if(dot(face,dir)<0.)face=-face;
+	if(dot(face,outward)<0.)face=-face;
 	nm=normalize(mix(nm,face,.16*smoothstep(.18,.54,alt)));
 	// Preserve some planar rock facets without breaking smooth lowland lighting.
 	vec3 facet=normalize(cross(dFdx(place),dFdy(place)));
-	if(dot(facet,dir)<0.)facet=-facet;
+	if(dot(facet,outward)<0.)facet=-facet;
 	float steep_face=1.-clamp(dot(facet,dir),0.,1.);
 	nm=normalize(mix(nm,facet,.2*smoothstep(.11,.62,steep_face)));
 	float slope=1.-clamp(dot(nm,dir),0.,1.);

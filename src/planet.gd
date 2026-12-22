@@ -692,6 +692,7 @@ func generate(s,settings={}):
 ## is a bank modifier, independent of vegetation, salinity and river size.
 func shape_rivers():
 	_arch.clear()
+	_course.clear()
 	var incoming={}
 	var mouths=[]
 	for i in tiles.size():
@@ -806,6 +807,7 @@ func shape_rivers():
 		t.width=(.134 if t.navigable else .041)+.012*log(maxf(1.,t.flow))
 		if t.get("natural_id",-1)==1:t.width=.152
 		if t.get("falls",false):t.width=maxf(t.width,.078)
+	_course.clear()
 
 	for i in incoming:
 		var q=tiles[i]
@@ -1238,6 +1240,7 @@ func alien(kind):
 ## Rebuild derived values after tiles come back from a save.
 func restore():
 	_arch.clear()
+	_course.clear()
 	naturals.clear()
 	for i in tiles.size():
 		if tiles[i].has("natural") and tiles[i].get("wonder_center",i)==i:naturals.append(i)
@@ -1348,7 +1351,7 @@ func sample(v,c,visual=false):
 	if visual:
 		facies/=wsum
 		h=Geology.relief(h,rug,ridge,detail.get_noise_3dv(v*2.3),facies)
-	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.42 if visual else 1.)
+	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.3 if visual else 1.)
 	if visual and not cell.water:
 		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
 		var micro=detail.get_noise_3dv(v*3.7)
@@ -1360,7 +1363,10 @@ func sample(v,c,visual=false):
 		var mw=mountw/wsum
 		# Plains stay calm; hills and ranges carry the roughness.
 		var calm=lerpf(.3,1.,clampf((hw+mw)*2.2,0.,1.))
-		h+=(absf(micro)*.097+.063*shelves-.025)*detail_weight*(1.-vent)*calm
+		# Hills keep a calm, buildable crown: roughness eases off toward a hill cell's centre.
+		var crown=.3+.7*smoothstep(.1,.42,cell.p.distance_to(v)/spacing) if cell.kind=="Hills" else 1.
+		var hilly=lerpf(1.,.55*crown,clampf(hw*2.,0.,1.))
+		h+=(absf(micro)*.097+.063*shelves-.025)*detail_weight*(1.-vent)*calm*hilly
 		h+=local*(.021*micro+.012*shelves)*(1.-vent)*calm
 		# Hills and ranges blend continuously across neighbors: warped ridged multifractal
 		# spurs and valleys instead of one lump per tile.
@@ -1369,7 +1375,10 @@ func sample(v,c,visual=false):
 			var ra=1.-absf(ridges.get_noise_3dv((v+warp)*2.3))
 			var rb=1.-absf(ridges.get_noise_3dv((v+warp)*5.1+Vector3(2.,9.,4.)))
 			var spur=ra*ra*(.62+.38*rb*rb)
-			h+=hw*(.075+.31*spur+.055*micro-.018*absf(shelves)+.028*absf(detail.get_noise_3dv(v*9.3)))
+			# Rolling, rounded hill forms with only a touch of ridging, not spiky crests.
+			var rnd=.5+.5*detail.get_noise_3dv((v+warp)*2.6)
+			var hill_form=lerpf(rnd*rnd*(3.-2.*rnd),spur,.3)
+			h+=hw*(.075+.25*hill_form*crown+.025*micro*crown-.01*absf(shelves)+.01*absf(detail.get_noise_3dv(v*9.3))*crown)
 			var shoulder=smoothstep(.07,.38,h)
 			h+=mw*shoulder*(.14*spur*rb+.04*micro+.022*absf(shelves))
 			if dry>.45:
@@ -1423,10 +1432,24 @@ func sample(v,c,visual=false):
 		var a=t.p
 		var b=tiles[t.river].p
 		var ab=b-a
-		var f=clamp((v-a).dot(ab)/ab.length_squared(),0.,1.)
-		var center=a+ab*f
-		center+=ab.cross(a).normalized()*spacing*Geology.meander(id,f,t)
-		var d=v.distance_to(center)/spacing
+		var sd=ab.cross(a).normalized()
+		var course=river_course(id,t,a,ab,sd)
+		var f0=clampf((v-a).dot(ab)/ab.length_squared(),0.,1.)
+		if v.distance_to(a+ab*f0)>spacing*(course[33].x+.5):continue
+		# Nearest point on the drawn, meandering course (not on the straight chord), so the
+		# carved bed sits exactly under the water ribbon however tightly the river loops.
+		var f=0.
+		var d=INF
+		for n in 32:
+			var p0=course[n]
+			var seg_v=course[n+1]-p0
+			var u=clampf((v-p0).dot(seg_v)/seg_v.length_squared(),0.,1.)
+			var dd=v.distance_to(p0+seg_v*u)
+			if dd<d:
+				d=dd
+				f=(n+u)/32.
+		var center=a+ab*f+sd*spacing*Geology.meander(id,f,t)
+		d/=spacing
 		var width=Geology.channel_width(t,tiles[t.river],f)
 		var terminal=t.get("outlet","")
 		# Rivers enter lakes smoothly, with no delta fan.
@@ -1460,24 +1483,30 @@ func sample(v,c,visual=false):
 				var cw=.07+.05*(fe-.75)
 				var cut=(1.-smoothstep(cw,cw*2.4,de))*smoothstep(.75,1.05,fe)*(1.-smoothstep(1.55,1.9,fe))
 				h-=cut*(.03+.075*smoothstep(.9,1.6,fe))*(1.-smoothstep(.02,.08,h))
-		if d>maxf(.36 if t.get("canyon",false) else .19,width*3.):continue
+		# The flat bed is at least as wide as the drawn water, which flares at river mouths.
+		var drawn=width*1.15
+		if terminal=="Estuary":drawn+=Geology.fan(f)*.92
+		elif terminal in ["","Lake"] and tiles[t.river].water:drawn*=1.+.42*smoothstep(.6,1.,f)
+		if d>maxf(.42 if t.get("canyon",false) else .19,maxf(width*3.,drawn*1.8)):continue
 		var q=tiles[t.river]
 		var bed=river_height(t,q,f)
 		var canyon=t.get("canyon",false)
 		var bank_width=maxf(.079,width) if canyon or t.get("falls",false) else width
 		var plain=t.kind=="Plains" and not canyon
-		var k2=smoothstep(bank_width*(1.25 if plain else (.93 if canyon else 1.15)),bank_width*(1.72 if canyon else (3. if plain else (1.45 if t.get("navigable",false) else 2.35))),d)
+		# The flat bed is at least as wide as the drawn water, which flares at river mouths.
+		var flat_w=maxf(bank_width*(1.25 if plain else (.93 if canyon else 1.15)),drawn*1.08)
+		var k2=smoothstep(flat_w,maxf(flat_w*1.5,bank_width*(1.72 if canyon else (3. if plain else (1.45 if t.get("navigable",false) else 2.35)))),d)
 		# Toward a delta the main channel hands over to the distributaries and the fan.
-		if terminal in ["Delta","Wetland"]:k2=maxf(k2,smoothstep(.3,.62,f))
+		if terminal in ["Delta","Wetland"]:k2=maxf(k2,smoothstep(.45,.75,f))
 		if canyon:
 			# Gorge cut down into a plateau: the rim stands level with the tableland and the walls
 			# step down in layered benches (cliff, talus, cliff) to the river on the floor.
 			var rim=maxf(h,bed+.15*sqrt(maxf(0.,sin(f*PI)))+.012)
-			var wall=smoothstep(bank_width*.75,bank_width*3.4,d+.012*detail.get_noise_3dv(v*11.))
+			var wall=smoothstep(flat_w,flat_w+bank_width*2.65,d+.012*(detail.get_noise_3dv(v*11.)-1.))
 			var steps=wall*4.
 			var benched=(floor(steps)+smoothstep(.5,.92,fposmod(steps,1.)))/4.
 			var cut=lerpf(bed,rim,lerpf(benched,wall,.25))
-			var fade=smoothstep(bank_width*3.4,bank_width*4.4,d)
+			var fade=smoothstep(flat_w+bank_width*2.65,flat_w+bank_width*3.65,d)
 			h=lerpf(cut,h,fade)
 		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
 		wet=max(wet,1.-smoothstep(width*.6,width,d))
@@ -1516,7 +1545,7 @@ func massif(v,t,id,d,fold,along,east):
 			if tiles[a].kind in ["Mountains","Volcano"]:n+=1
 		_lone[id]=n
 	var company=_lone[id]
-	if company==0:height*=1.15+.2*fmod(hid*3.1,1.)
+	if company==0:height*=.95+.12*fmod(hid*3.1,1.)
 	var a0=ridges.get_noise_3dv(t.p*.7)*TAU+float(id%5)*.21
 	var ax=east*cos(a0)+north*sin(a0)
 	var side=ax.cross(t.p)
@@ -1678,3 +1707,20 @@ func lake_field(v,cell,c):
 			best=minf(best,v.distance_to(t.p+ab*f)/spacing)
 	best+=.07*detail.get_noise_3dv(v*6.3)+.03*detail.get_noise_3dv(v*17.)
 	return [1.-smoothstep(.43,.55,best),level,1.-smoothstep(.55,.85,best)]
+
+## The meandering course of one river cell as a polyline, cached per cell.
+var _course={}
+func river_course(id,t,a,ab,sd):
+	var key=[id,t.river]
+	if _course.has(key):return _course[key]
+	var pts=PackedVector3Array()
+	var amp=0.
+	for n in 33:
+		var f=n/32.
+		var m=Geology.meander(id,f,t)
+		amp=maxf(amp,absf(m))
+		pts.append(a+ab*f+sd*spacing*m)
+	# Last entry: the course's widest swing from the chord, in spacings, for a quick reject.
+	pts.append(Vector3(amp+.55,0.,0.))
+	_course[key]=pts
+	return pts

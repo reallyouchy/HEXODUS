@@ -18,6 +18,12 @@ void vertex(){steep=UV2.y;climate=COLOR.r;point=VERTEX;
 	vec2 info=texelFetch(state,ivec2(id%64,id/64),0).rg;
 	visibility=(reveal<.5 && info.g<.5)?0.:1.;
 	if(reveal<.5 && info.r<.5)VERTEX=vec3(0.);
+	else{
+		// Depth offset toward the eye: the terrain mesh is a coarser triangulation than the
+		// sampled ground, so a facet between bank vertices can sit a hair above the water.
+		vec3 eye=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz-VERTEX;
+		VERTEX+=normalize(eye)*min(.03,length(eye)*.006);
+	}
 }
 void fragment(){
 	float across=abs(UV.x-.5)*2.;

@@ -684,8 +684,10 @@ func build_world():
 		m.set_shader_parameter("state",state_tex)
 		m.set_shader_parameter("lens_tex",lens_tex)
 
-## A natural arch carved from the same sandstone as the hill: part of the terrain mesh, with
-## the terrain's colour, rock facies and lighting, its legs sunk into the bench below.
+## A natural arch carved from the same rock as the mountain: part of the terrain mesh, with
+## the terrain's own material, colour, facies and triplanar texture. Its legs flare into a
+## skirt buried in the rock fin below, and their normals turn to the ground's so the join
+## shades as one surface.
 func add_arch(id,tv,tn,tc,tu,tu2,climate,ti,normals):
 	var site=w.arch_site(id)
 	var c=site[0]
@@ -695,14 +697,22 @@ func add_arch(id,tv,tn,tc,tu,tu2,climate,ti,normals):
 	var side=along.cross(c).normalized()
 	var feet=[]
 	var foot_s=[]
+	var foot_n=[]
 	for e in [-1.,1.]:
-		var fs=w.landscape((c+along*e*span*.5/R).normalized(),id)
+		var fp=(c+along*e*span*.5/R).normalized()
+		var fs=w.landscape(fp,id)
 		feet.append(fs[0])
 		foot_s.append(fs)
-	var s=foot_s[0]
-	var rock=s[4]
-	var steps=20
-	var sides=9
+		var eps=.025/R
+		var p0=fp*(R+fs[0])
+		var pa=(fp+along*eps).normalized()
+		var pb=(fp+side*eps).normalized()
+		var na=(pa*(R+w.landscape(pa,id)[0])-p0).cross(pb*(R+w.landscape(pb,id)[0])-p0).normalized()
+		if na.dot(fp)<0.:na=-na
+		foot_n.append(na)
+	var rock=foot_s[0][4]
+	var steps=24
+	var sides=12
 	var start=tv.size()
 	for k in steps+1:
 		var f=float(k)/steps
@@ -711,24 +721,32 @@ func add_arch(id,tv,tn,tc,tu,tu2,climate,ti,normals):
 		var up_k=sin(a)
 		var dir=(c+along*x/R).normalized()
 		var ground=lerpf(feet[0],feet[1],f)
-		var hgt=ground+up_k*rise-.06*(1.-up_k)
+		# Skirt: the lowest rings swell and sink well into the fin so no edge is left.
+		var low=1.-smoothstep(0.,.3,up_k)
+		var hgt=ground+up_k*rise-.03-.09*low
 		var o=(along*(-cos(a))*rise+dir*up_k*span*.5).normalized()
-		var wob=.9+.2*sin(f*17.+id)
-		var thick=(.038+.11*pow(1.-up_k,2.2))*wob
-		var depth=(.05+.035*pow(1.-up_k,1.5))*(1.1-.2*sin(f*9.+id*.3))
+		var thick=(.036+.1*pow(1.-up_k,2.2))*(1.+1.3*low*low)
+		var depth=(.05+.035*pow(1.-up_k,1.5))*(1.+.7*low*low)*(1.1-.2*sin(f*9.+id*.3))
+		var gn=foot_n[0].slerp(foot_n[1],smoothstep(.3,.7,f))
+		var blend=.9*pow(1.-up_k,3.)
+		var base_col=foot_s[0][1].lerp(foot_s[1][1],f)
 		for j in sides:
 			var b=TAU*j/sides
-			var n=(o*cos(b)*depth+side*sin(b)*thick).normalized()
-			tv.append(dir*(R+hgt)+o*cos(b)*thick+side*sin(b)*depth)
+			var cb=cos(b)
+			var sb=sin(b)
+			# Blocky, weathered section rather than a round tube.
+			var ex=signf(cb)*pow(absf(cb),.55)
+			var ey=signf(sb)*pow(absf(sb),.55)
+			var rough=1.+.14*sin(f*23.+b*3.+id)+.08*sin(f*51.-b*5.)
+			var n=(o*cb/thick+side*sb/depth).normalized().lerp(gn,blend).normalized()
+			tv.append(dir*(R+hgt)+(o*ex*thick+side*ey*depth)*rough)
 			tn.append(n)
 			normals[tv.size()-1]=n
-			var band=.9+.1*sin(hgt*160.+cos(b)*2.)
-			var base_col=foot_s[0][1].lerp(foot_s[1][1],f)
-			var col=Color(base_col.r*band,base_col.g*band*.97,base_col.b*band*.93,0.)
-			tc.append(col)
+			var band=.92+.08*sin(hgt*160.+cb*2.)
+			tc.append(Color(base_col.r*band,base_col.g*band,base_col.b*band,0.))
 			climate.append_array([rock.x,rock.y,rock.z,rock.w])
 			tu.append(Vector2(id,id))
-			tu2.append(Vector2(1.,s[3]))
+			tu2.append(Vector2(2.,foot_s[0][3]))
 	for k in steps:
 		for j in sides:
 			var j2=(j+1)%sides
@@ -759,6 +777,71 @@ func surface_point(v,hint):
 	var s=w.landscape(v,id)
 	return [id,s[0],s[2]]
 
+## The water ribbon of one river cell: per step [centre, side, half width, centre height,
+## left edge height, right edge height, opacity]. The surface never dips below the ground
+## across its width, so no bank or bar shows through it. tests/river_clip.gd checks this.
+func river_steps(id,incoming):
+	var t=w.tiles[id]
+	var q=w.tiles[t.river]
+	var a=t.p
+	var b=q.p
+	var outlet=t.get("outlet","")
+	var steps=32 if t.get("falls",false) or t.get("canyon",false) else 24
+	var hint=id
+	var floor_h=vis_h(q.level) if q.kind=="Lake" else 0.
+	var out=[]
+	for k in steps+1:
+		var f=float(k)/steps
+		var side=(b-a).cross(a).normalized()
+		var v=(a.lerp(b,f)+side*Planet.Geology.meander(id,f,t)*w.spacing).normalized()
+		var tangent=b-a+side*w.spacing*(Planet.Geology.meander(id,minf(f+.002,1.),t)-Planet.Geology.meander(id,maxf(0.,f-.002),t))/.004
+		side=tangent.cross(v).normalized()
+		var width=R*w.spacing*Planet.Geology.channel_width(t,q,f)*(.94+.12*sin(11.*f+id)+.084*cos(17.*f))
+		if not incoming.has(id):width*=.35+.65*smoothstep(0.,.32,f)
+		if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.92
+		elif outlet!="" and outlet!="Lake":width*=1.-.35*smoothstep(.32,.71,f)
+		elif q.water:width*=1.+.42*smoothstep(.6,1.,f)
+		var shift=0.
+		if incoming.has(id) and k==0:shift=-width*.67
+		if k==steps:shift=width*.64
+		v=(v+tangent.normalized()*shift/R).normalized()
+		var mid=surface_point(v,hint)
+		hint=mid[0]
+		var bed=Planet.lift(w.river_height(t,q,f))
+		var h=maxf(bed+.011,floor_h+.006)
+		if outlet!="":h=lerpf(h,floor_h+.007,smoothstep(.29,.65,f))
+		h=maxf(h,mid[1]+.009)
+		var opacity=1.-smoothstep(.4,.97,f) if outlet!="" or q.water else 1.
+		# Each edge rides on its own bank, and the centre stays above the ground between.
+		var ground=[]
+		for n in 3:
+			ground.append(surface_point((v+side*(n-1.)*width/R).normalized(),hint)[1]+.011)
+		var hr=clampf(ground[0],h,h+.08)
+		var hl=clampf(ground[2],h,h+.08)
+		var lack=maxf(0.,ground[1]-(hl+hr)*.5)
+		hl+=lack
+		hr+=lack
+		out.append([v,side,width,h,hl,hr,opacity])
+	# Between steps the water is a straight run from one edge pair to the next: lift both
+	# ends wherever the ground in the middle would rise through it.
+	for k in out.size()-1:
+		var a0=out[k]
+		var a1=out[k+1]
+		var mv=a0[0].lerp(a1[0],.5).normalized()
+		var ms=a0[1].lerp(a1[1],.5).normalized()
+		var mw=(a0[2]+a1[2])*.5
+		var lack=0.
+		if a0[6]<.1 and a1[6]<.1:continue
+		for n in 3:
+			var u=n-1.
+			var g=surface_point((mv+ms*u*mw/R).normalized(),hint)[1]+.011
+			lack=maxf(lack,g-lerpf((a0[5]+a1[5])*.5,(a0[4]+a1[4])*.5,(u+1.)*.5))
+		if lack>0.:
+			for e in [a0,a1]:
+				e[4]+=lack
+				e[5]+=lack
+	return out
+
 func build_rivers():
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -771,77 +854,30 @@ func build_rivers():
 		if t.river<0 or t.kind=="Volcano":continue
 		any=true
 		var q=w.tiles[t.river]
-		var a=t.p
-		var b=q.p
 		var outlet=t.get("outlet","")
-		var steps=32 if t.get("falls",false) or t.get("canyon",false) else 24
-		var prev=null
-		var hint=id
-		var along=0.
 		var floor_h=vis_h(q.level) if q.kind=="Lake" else 0.
-		var gorge=t.get("canyon",false)
 		var cascade=t.get("falls",false)
-		for k in steps+1:
-			var f=float(k)/steps
-			var side=(b-a).cross(a).normalized()
-			var v=(a.lerp(b,f)+side*Planet.Geology.meander(id,f,t)*w.spacing).normalized()
-			var tangent=b-a+side*w.spacing*(Planet.Geology.meander(id,minf(f+.002,1.),t)-Planet.Geology.meander(id,maxf(0.,f-.002),t))/.004
-			side=tangent.cross(v).normalized()
-			var width=R*w.spacing*Planet.Geology.channel_width(t,q,f)*(.94+.12*sin(11.*f+id)+.084*cos(17.*f))
-			if not incoming.has(id):width*=.35+.65*smoothstep(0.,.32,f)
-			if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.92
-			elif outlet!="" and outlet!="Lake":width*=1.-.35*smoothstep(.32,.71,f)
-			elif q.water:width*=1.+.42*smoothstep(.6,1.,f)
-			var mid=surface_point(v,hint)
-			hint=mid[0]
-			var bed=w.river_height(t,q,f)
-			bed=Planet.lift(bed)
-			var h=maxf(bed+.011,floor_h+.006)
-			if not (gorge or cascade):h=maxf(h,mid[1]+.009)
-			elif gorge:h=mid[1]+.008
-			var opacity=1.-smoothstep(.4,.97,f) if outlet!="" or q.water else 1.
-			if outlet!="":h=lerpf(h,floor_h+.007,smoothstep(.29,.65,f))
-			var hl=h
-			var hr=h
-			var shift=0.
-			if incoming.has(id) and k==0:shift=-width*.67
-			if k==steps:shift=width*.64
-			v=(v+tangent.normalized()*shift/R).normalized()
-			if not (gorge or cascade):
-				# Each edge of the water sits on its own bank, so no ground shows through it.
-				for e in 2:
-					var edge_v=(v+side*(width if e==0 else -width)/R).normalized()
-					var bank=surface_point(edge_v,hint)[1]+.005
-					if e==0:hl=clampf(bank,h,h+.035)
-					else:hr=clampf(bank,h,h+.035)
-			var pl=(v+side*width/R).normalized()*(R+hl)
-			var pr=(v-side*width/R).normalized()*(R+hr)
-			var ledges=[]
-			if false:
-				for sign_x in [1.,-1.]:
-					var wall_h=(.126+.018*sin(f*37.+id+sign_x)+.009*sin(f*73.))*smoothstep(0.,.19,f)*(1.-smoothstep(.72,1.,f))
-					ledges.append((v+side*sign_x*(width*1.24+wall_h*.12)/R).normalized()*(R+h+wall_h))
+		var prev=null
+		var along=0.
+		for step in river_steps(id,incoming):
+			var v=step[0]
+			var side=step[1]
+			var width=step[2]
+			var h=step[3]
+			var opacity=step[6]
+			var pl=(v+side*width/R).normalized()*(R+step[4])
+			var pr=(v-side*width/R).normalized()*(R+step[5])
 			if prev:
 				var seg=prev[0].distance_to(pl)
 				along+=seg
 				var steep=clamp((prev[3]-h)/max(seg,.001)*2.4,0.,1.)
 				for quad in [[prev[0],prev[2],0.],[pl,along,0.],[prev[1],prev[2],1.],[pl,along,0.],[pr,along,1.],[prev[1],prev[2],1.]]:
 					st.set_normal(v)
-					st.set_color(Color(lerpf(t.heat,q.heat,f),prev[4] if quad[1]==prev[2] else opacity,(.77 if outlet=="Estuary" and f>.46 else float(t.get("navigable",false))),float(cascade)))
+					st.set_color(Color(lerpf(t.heat,q.heat,.5),prev[4] if quad[1]==prev[2] else opacity,(.77 if outlet=="Estuary" and opacity<.9 else float(t.get("navigable",false))),float(cascade)))
 					st.set_uv(Vector2(quad[2]+id*2.,quad[1]))
 					st.set_uv2(Vector2(min(1.,log(max(1.,t.flow))/3.),steep))
 					st.add_vertex(quad[0])
-				if false:
-					for bank in 2:
-						var foot=[pl,pr][bank]
-						var points=[prev[bank],foot,prev[5][bank],ledges[bank]]
-						for ix in [0,1,2,2,1,3]:
-							st.set_normal((v*.36+side*(-1. if bank==0 else 1.)).normalized())
-							st.set_color(Color(t.heat,1.,.5,0.))
-							st.set_uv(Vector2(id*2.+int(ix>=2),along if ix%2 else prev[2]))
-							st.set_uv2(Vector2.ZERO)
-							st.add_vertex(points[ix])
-			prev=[pl,pr,along,h,opacity,ledges]
+			prev=[pl,pr,along,h,opacity]
 		if outlet in ["Delta","Wetland"]:
 			for direction in [-1.,1.]:tributary(st,id,t,q,direction,floor_h)
 	if any:mesh_node(land,st.commit(),river_mat).cast_shadow=0
@@ -856,6 +892,7 @@ func tributary(st,id,t,q,direction,level):
 		var rb=w.river_height(t,q,f)
 		rb=Planet.lift(rb)
 		var h=lerpf(rb+.012,level+.009,smoothstep(.29,.65,f))
+		h=maxf(h,surface_point(v,t.river)[1]+.008)
 		var r=w.spacing*(.043+.23*t.width)*(1.-.48*k/20.)
 		var pair=[(v-side*r).normalized()*(R+h),(v+side*r).normalized()*(R+h)]
 		if prev:

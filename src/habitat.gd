@@ -10,7 +10,7 @@ const TYPES={
 	"Forest":[47,["Aspen","Rowan","Birchwood","Alder","Fir","Rowan","Aspen","Cedar","Alder","Birchwood"],"Fern","Lichen"],
 	"Monsoon forest":[30,["Teak","Sal","Teak","Bamboo","Sal","Bamboo","Teak"],"Straw","Redstone"],
 	"Jungle":[52,["Canopy","Canopy","Palm","Canopy","Willow"],"Fern","Lichen"],
-	"Savannah":[8,["Thorn","Thorn","SavannaGiant"],"Straw","Redstone"],
+	"Savannah":[5,["Thorn","Thorn","SavannaGiant"],"Straw","Redstone"],
 	"Grassland":[2,["Aspen","Rowan","Alder","Rowan","Birchwood"],"Meadow","Granite"],
 	"Steppe":[1,["Cedar","Snag"],"Straw","Shale"],
 	"Wetland":[14,["Willow","Mangrove","Snag"],"Rush","Lichen"],
@@ -43,7 +43,7 @@ static func plant(g,id):
 	var ice=t.bio=="Sea ice"
 	var seaside=not t.water and t.adj.any(func(i):return w.tiles[i].water and w.tiles[i].kind!="Lake")
 	if seaside and t.bio=="Desert":trees=maxi(trees,6)
-	if seaside and t.bio=="Savannah":trees+=10
+	if seaside and t.bio=="Savannah":trees+=6
 	if t.water and not ice and t.kind!="Lake" and t.adj.any(func(i):return w.tiles[i].bio=="Sea ice"):
 		# Icebergs drifting off the pack ice and in polar seas.
 		for b in 1+rng.randi()%3:
