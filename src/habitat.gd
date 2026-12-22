@@ -85,7 +85,7 @@ static func plant(g,id):
 					if rng.randf()>.22:continue
 					h=-.012
 				elif h<-.04 or h>.02:continue
-			elif h<.001 or dist<.15:continue
+			elif h<.001 or dist<.15 or s[2]>.5:continue
 			if t.water or coastal or t.kind=="Mountains":size*=1.38
 			if not t.water:
 				size*=.79

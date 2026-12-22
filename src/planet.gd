@@ -859,7 +859,12 @@ var naturals=[]
 func natural_fits(k,t):
 	match k:
 		0:return abs(t.p.y)>.84
-		1:return not t.water and t.river>=0
+		1:
+			# A real falls: a sizeable river dropping onto more river, well away from any coast or lake.
+			if t.water or t.river<0 or t.flow<3.:return false
+			var q=tiles[t.river]
+			if q.water or q.river<0 or tiles[q.river].water:return false
+			return not t.adj.any(func(a):return tiles[a].water) and not q.adj.any(func(a):return tiles[a].water)
 		2:return t.bio=="Coral reef"
 		3:return t.kind=="Mountains"
 		4:return t.kind in ["Volcano","Mountains"] and abs(t.p.y)<.49
@@ -906,6 +911,7 @@ func place_naturals(earth):
 			if k not in [0,2] and t.water:continue
 			if k in [3,4] and (t.river>=0 or t.adj.any(func(a):return tiles[a].river==i)):continue
 			if k in [1,5,6,7] and t.kind in ["Mountains","Volcano"]:continue
+			if k==1 and not natural_fits(k,t):continue
 			var score=rand.randf()+5.*int(natural_fits(k,t))
 			if k==3:score+=t.base*4.
 			if k==1 and t.river>=0:score+=1.
@@ -1329,6 +1335,7 @@ func sample(v,c,visual=false):
 				vent=maxf(vent,1.-smoothstep(.11,.38,d))
 			else:
 				summit+=scale*massif(v,t,id,d,fold,along,east)
+	if visual:summit+=range_spines(v,cell,c)
 	if wsum<=0.:return [cell.get("base",0.),color(cell),0.,cell.heat,Vector4.ZERO]
 	var h=hsum/wsum
 	rug/=wsum
@@ -1341,7 +1348,7 @@ func sample(v,c,visual=false):
 	if visual:
 		facies/=wsum
 		h=Geology.relief(h,rug,ridge,detail.get_noise_3dv(v*2.3),facies)
-	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.6 if visual else 1.)
+	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.42 if visual else 1.)
 	if visual and not cell.water:
 		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
 		var micro=detail.get_noise_3dv(v*3.7)
@@ -1362,7 +1369,7 @@ func sample(v,c,visual=false):
 			var ra=1.-absf(ridges.get_noise_3dv((v+warp)*2.3))
 			var rb=1.-absf(ridges.get_noise_3dv((v+warp)*5.1+Vector3(2.,9.,4.)))
 			var spur=ra*ra*(.62+.38*rb*rb)
-			h+=hw*(.064+.27*spur+.05*micro-.018*absf(shelves)+.028*absf(detail.get_noise_3dv(v*9.3)))
+			h+=hw*(.075+.31*spur+.055*micro-.018*absf(shelves)+.028*absf(detail.get_noise_3dv(v*9.3)))
 			var shoulder=smoothstep(.07,.38,h)
 			h+=mw*shoulder*(.14*spur*rb+.04*micro+.022*absf(shelves))
 			if dry>.45:
@@ -1390,12 +1397,15 @@ func sample(v,c,visual=false):
 			var reach=smoothstep(0.,.3,ocean+.07*rag)
 			h+=cf*reach*smoothstep(-.022,.04,h+.012*rag)*(.03+.016*absf(micro)+.008*shelves)
 			h*=lerpf(1.,.45+.55*smoothstep(.0,.05,h),(1.-cf)*reach)
-	if visual and cell.kind=="Lake":
-		# Irregular lake shores: land rises above the water line where the lake thins out,
-		# with coves and points from noise, so no shore follows a straight tile edge.
-		var lw=lakew/wsum
-		var shore=smoothstep(.42,.7,1.-lw+.24*detail.get_noise_3dv(v*6.3)+.08*detail.get_noise_3dv(v*17.))
-		h=lerpf(minf(h,cell.level-.025-.03*lw),maxf(h,cell.level+.007),shore)
+	var lake_wet=0.
+	if visual:
+		# Lake shores follow a rounded field around the lake's cells and the links between
+		# them, crossing tile edges like a sea coast instead of tracing the hexagon.
+		var lk=lake_field(v,cell,c)
+		if lk:
+			var land=lerpf(h,maxf(h,lk[1]+.008),lk[2])
+			h=lerpf(land,minf(h,lk[1]-.022-.03*lk[0]),lk[0])
+			lake_wet=lk[0]
 	if visual and cell.water and not cell.kind=="Lake" and h>-.12:h-=cliff_soft(v)*(1.-smoothstep(.2,.9,(abyss+coast)/wsum))*.03
 	if visual and coast>0. and abyss>0.:
 		var depth=abyss/wsum
@@ -1405,7 +1415,7 @@ func sample(v,c,visual=false):
 	if visual and cell.get("islet",false):
 		var d=cell.p.distance_to(v)/spacing
 		h+=local_island(v,d)
-	var wet=0.
+	var wet=lake_wet
 	for k in cell.adj.size()+1:
 		var id=c if k==0 else cell.adj[k-1]
 		var t=tiles[id]
@@ -1456,7 +1466,7 @@ func sample(v,c,visual=false):
 		var canyon=t.get("canyon",false)
 		var bank_width=maxf(.079,width) if canyon or t.get("falls",false) else width
 		var plain=t.kind=="Plains" and not canyon
-		var k2=smoothstep(bank_width*(.8 if plain else .93),bank_width*(1.72 if canyon else (3. if plain else (1.45 if t.get("navigable",false) else 2.35))),d)
+		var k2=smoothstep(bank_width*(1.25 if plain else (.93 if canyon else 1.15)),bank_width*(1.72 if canyon else (3. if plain else (1.45 if t.get("navigable",false) else 2.35))),d)
 		# Toward a delta the main channel hands over to the distributaries and the fan.
 		if terminal in ["Delta","Wetland"]:k2=maxf(k2,smoothstep(.3,.62,f))
 		if canyon:
@@ -1472,16 +1482,19 @@ func sample(v,c,visual=false):
 		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
 		wet=max(wet,1.-smoothstep(width*.6,width,d))
 	if visual:
-		# Sandstone bench and buttresses that carry a natural arch, shaped into the ground.
+		# A natural arch is a window through a rock fin: the fin rises from the mountainside,
+		# runs out to both feet of the span and stops beneath it, so the arch grows out of it.
 		var site=arch_site(c)
 		if site:
 			var a0=(site[0]-site[1]*site[2]*.5*spacing).normalized()
 			var a1=(site[0]+site[1]*site[2]*.5*spacing).normalized()
 			var seg=a1-a0
-			var fl=clampf((v-a0).dot(seg)/seg.length_squared(),-.15,1.15)
-			var dl=v.distance_to(a0+seg*fl)/spacing
-			var foot=minf(v.distance_to(a0),v.distance_to(a1))/spacing
-			h+=.024*(1.-smoothstep(.05,.11,dl+.02*detail.get_noise_3dv(v*30.)))+.034*(1.-smoothstep(.02,.075,foot))
+			var fl=(v-a0).dot(seg)/seg.length_squared()
+			var dl=v.distance_to(a0+seg*clampf(fl,-1.,2.))/spacing
+			var g=minf(fl,1.-fl)
+			var wall=(1.-smoothstep(0.,.45,-g)) if g<0. else (1.-smoothstep(0.,.13,g))
+			var half=.05+.035*wall+.012*detail.get_noise_3dv(v*24.)
+			h+=wall*(1.-smoothstep(half*.55,half*1.25,dl))*(.105+.012*detail.get_noise_3dv(v*41.))
 	# Drawn relief: lowlands and foothills lifted, the very highest peaks eased down slightly.
 	if visual:h=lift(h)
 	return [h,col/wsum,wet,heat/wsum,facies]
@@ -1550,8 +1563,8 @@ func karst_towers(v,cell,c):
 
 ## Drawn relief curve (shared with the globe and shaders): lifts lowlands and foothills,
 ## eases the highest summits down slightly.
-static func lift(h):return h if h<=.025 else .025+1.3*(h-.025)/(1.+1.*(h-.025))
-static func unlift(y):return y if y<=.025 else .025+(y-.025)/(1.3-1.*(y-.025))
+static func lift(h):return h if h<=.025 else .025+1.05*(h-.025)/(1.+.6*(h-.025))
+static func unlift(y):return y if y<=.025 else .025+(y-.025)/(1.05-.6*(y-.025))
 
 ## Coast types: sea cliffs on hills, mountains and some rocky plains (no landing there),
 ## beaches elsewhere. Deterministic from the tile, so old saves get the same coasts.
@@ -1610,15 +1623,58 @@ func arch_site(i):
 	if _arch.has(i):return _arch[i]
 	var t=tiles[i]
 	var site=null
-	if not t.water and t.bio=="Desert" and t.kind=="Hills" and t.river<0 and not t.has("natural_id") and absi(hash([i,world_seed,"arch"]))%2==0:
+	if not t.water and t.bio in ["Desert","Savannah","Grassland"] and t.kind=="Mountains" and not t.has("natural_id") and absi(hash([i,world_seed,"arch"]))%(2 if t.bio=="Desert" else 4)==0:
 		var ref=Vector3.UP if absf(t.p.y)<.9 else Vector3.RIGHT
 		var east=ref.cross(t.p).normalized()
 		var north=t.p.cross(east)
 		var ang=fmod(float(i)*2.399963,TAU)
-		var c=(t.p+(east*cos(ang+1.3)+north*sin(ang+1.3))*.15*spacing).normalized()
-		var along=east*cos(ang)+north*sin(ang)
-		along=(along-c*along.dot(c)).normalized()
+		# Out on the flank, the span running across the slope so both feet stand level.
+		var out=east*cos(ang)+north*sin(ang)
+		var c=(t.p+out*.21*spacing).normalized()
+		var along=out.cross(c).normalized()
 		var hid=fmod(float(i)*.6180339,1.)
-		site=[c,along,.34+.06*hid,.27+.09*hid]
+		site=[c,along,.3+.05*hid,.22+.07*hid]
 	_arch[i]=site
 	return site
+
+## Saddle ridges along the line between neighbouring mountain cells, so adjacent peaks join
+## into one range instead of standing as separate cones.
+func range_spines(v,cell,c):
+	var ids=[c]
+	ids.append_array(cell.adj)
+	var out=0.
+	for a in ids:
+		if tiles[a].kind!="Mountains":continue
+		for b in tiles[a].adj:
+			if b<=a or not ids.has(b) or tiles[b].kind!="Mountains":continue
+			var pa=tiles[a].p
+			var ab=tiles[b].p-pa
+			var f=clampf((v-pa).dot(ab)/ab.length_squared(),0.,1.)
+			var ds=v.distance_to(pa+ab*f)/spacing
+			var hs=fmod(float(a*31+b*17)*.6180339,1.)
+			var crest=(.075+.05*hs)*(.75+.25*sin(PI*f))*(1.+.25*detail.get_noise_3dv(v*9.))
+			out=maxf(out,crest*pow(1.-smoothstep(.0,.22+.05*hs,ds),1.6))
+	return out*clampf(spacing/.0697,.55,1.)
+
+## Rounded lake field: [water, level, nearness] for points near a lake, else null.
+func lake_field(v,cell,c):
+	var ids=[]
+	if cell.kind=="Lake":ids.append(c)
+	for a in cell.adj:
+		if tiles[a].kind=="Lake":ids.append(a)
+	if ids.is_empty():return null
+	var best=9.
+	var level=tiles[ids[0]].level
+	for a in ids:
+		var t=tiles[a]
+		var dd=v.distance_to(t.p)/spacing
+		if dd<best:
+			best=dd
+			level=t.level
+		for b in t.adj:
+			if b<=a or not ids.has(b):continue
+			var ab=tiles[b].p-t.p
+			var f=clampf((v-t.p).dot(ab)/ab.length_squared(),0.,1.)
+			best=minf(best,v.distance_to(t.p+ab*f)/spacing)
+	best+=.07*detail.get_noise_3dv(v*6.3)+.03*detail.get_noise_3dv(v*17.)
+	return [1.-smoothstep(.43,.55,best),level,1.-smoothstep(.55,.85,best)]

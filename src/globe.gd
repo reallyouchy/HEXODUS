@@ -539,7 +539,7 @@ func build_world():
 			var corners=t.corners
 			var vent=t.kind=="Volcano" and horizon
 			# Coasts get the finer mesh so beaches and cliffs can be sculpted.
-			var shoreline=t.form=="Coast" or t.get("cliff",false) or (t.water and t.kind!="Lake" and t.adj.any(func(a):return not w.tiles[a].water))
+			var shoreline=t.form=="Coast" or t.get("cliff",false) or (t.water and t.kind!="Lake" and t.adj.any(func(a):return not w.tiles[a].water)) or t.kind=="Lake" or t.adj.any(func(a):return w.tiles[a].kind=="Lake")
 			var layout=layouts[2 if vent else (1 if t.kind=="Mountains" or shoreline else (3 if (t.river>=0 or t.kind=="Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet",false)) else 0))]
 			var rows=layout[0]
 			var tris=layout[2]
@@ -547,6 +547,15 @@ func build_world():
 			surface_heights[id]=t.height if t.water else maxf(.005,w.landscape(t.p,id)[0])
 			var ice=1. if t.bio=="Sea ice" else 0.
 			var habitat=HABITATS.get(t.bio,0.)
+			# Land beside a lake carries lake water where its rounded shore reaches over the edge.
+			var edge_nbr=[]
+			var seaward=false
+			for k in corners.size():
+				var o=neighbor(t,(corners[k]+corners[k-1]).normalized())
+				edge_nbr.append(o)
+				if o>=0 and w.tiles[o].water and w.tiles[o].kind!="Lake":seaward=true
+			var lake_tile=not t.water and not seaward and t.adj.any(func(a):return w.tiles[a].kind=="Lake")
+			if lake_tile:habitat=HABITATS.Lake
 			for k in corners.size():
 				var b=corners[k]
 				var c=corners[k-1]
@@ -597,6 +606,10 @@ func build_world():
 					if flip:ti.append_array([a0,a2,a1])
 					else:ti.append_array([a0,a1,a2])
 				var level=vis_h(t.level) if t.kind=="Lake" else 0.
+				if lake_tile:
+					level=-1.
+					for o in [edge_nbr[k],edge_nbr[k-1],edge_nbr[(k+1)%corners.size()]]:
+						if o>=0 and w.tiles[o].kind=="Lake":level=maxf(level,vis_h(w.tiles[o].level))
 				if lowest<level+.012 and w.opts.get("type","earth") in ["earth","terra"]:
 					for q in pts:
 						wv.append(q[0]*(R+level))
@@ -680,10 +693,14 @@ func add_arch(id,tv,tn,tc,tu,tu2,climate,ti,normals):
 	var span=site[2]*w.spacing*R
 	var rise=site[3]*w.spacing*R
 	var side=along.cross(c).normalized()
-	var s=w.landscape(c,id)
-	var rock=s[4]
 	var feet=[]
-	for e in [-1.,1.]:feet.append(w.landscape((c+along*e*span*.5/R).normalized(),id)[0])
+	var foot_s=[]
+	for e in [-1.,1.]:
+		var fs=w.landscape((c+along*e*span*.5/R).normalized(),id)
+		feet.append(fs[0])
+		foot_s.append(fs)
+	var s=foot_s[0]
+	var rock=s[4]
 	var steps=20
 	var sides=9
 	var start=tv.size()
@@ -697,8 +714,8 @@ func add_arch(id,tv,tn,tc,tu,tu2,climate,ti,normals):
 		var hgt=ground+up_k*rise-.06*(1.-up_k)
 		var o=(along*(-cos(a))*rise+dir*up_k*span*.5).normalized()
 		var wob=.9+.2*sin(f*17.+id)
-		var thick=(.028+.05*pow(1.-up_k,2.))*wob
-		var depth=(.05+.04*pow(1.-up_k,1.5))*(1.1-.2*sin(f*9.+id*.3))
+		var thick=(.038+.11*pow(1.-up_k,2.2))*wob
+		var depth=(.05+.035*pow(1.-up_k,1.5))*(1.1-.2*sin(f*9.+id*.3))
 		for j in sides:
 			var b=TAU*j/sides
 			var n=(o*cos(b)*depth+side*sin(b)*thick).normalized()
@@ -706,7 +723,8 @@ func add_arch(id,tv,tn,tc,tu,tu2,climate,ti,normals):
 			tn.append(n)
 			normals[tv.size()-1]=n
 			var band=.9+.1*sin(hgt*160.+cos(b)*2.)
-			var col=Color(s[1].r*band,s[1].g*band*.97,s[1].b*band*.93,0.)
+			var base_col=foot_s[0][1].lerp(foot_s[1][1],f)
+			var col=Color(base_col.r*band,base_col.g*band*.97,base_col.b*band*.93,0.)
 			tc.append(col)
 			climate.append_array([rock.x,rock.y,rock.z,rock.w])
 			tu.append(Vector2(id,id))
@@ -789,6 +807,13 @@ func build_rivers():
 			if incoming.has(id) and k==0:shift=-width*.67
 			if k==steps:shift=width*.64
 			v=(v+tangent.normalized()*shift/R).normalized()
+			if not (gorge or cascade):
+				# Each edge of the water sits on its own bank, so no ground shows through it.
+				for e in 2:
+					var edge_v=(v+side*(width if e==0 else -width)/R).normalized()
+					var bank=surface_point(edge_v,hint)[1]+.005
+					if e==0:hl=clampf(bank,h,h+.035)
+					else:hr=clampf(bank,h,h+.035)
 			var pl=(v+side*width/R).normalized()*(R+hl)
 			var pr=(v-side*width/R).normalized()*(R+hr)
 			var ledges=[]
