@@ -118,6 +118,8 @@ static func plant(g, id):
     if t.bio != "Desert" and rng.randf() < 0.032: kind = "Snag"
   var yaw = rng.randf() * TAU
 
+  # Woodland keeps in step with the houses beside it.
+  size *= 0.84
   var tr = Transform3D(g.pose(v) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size * scale), v * (g.R + h - 0.002 - size * scale * 0.05))
   result.append([kind, tr, dist, g.site_data(id, s)])
  return result

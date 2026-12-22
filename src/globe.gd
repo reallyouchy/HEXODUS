@@ -201,6 +201,13 @@ func _ready():
  halo.material_override = rim
  halo.cast_shadow = 0
  shell.add_child(halo)
+ shell.add_child(scape)
+ scape.setup(self)
+ for k in ["Elephantry"]:
+  var figure = MeshInstance3D.new()
+  figure.name = k
+  figure.mesh = scape.meshes["~" + k]
+  kit.add_child(figure)
  set_quality(quality)
 
 func _exit_tree():
@@ -443,6 +450,136 @@ func wedge(center, b, c, i, j, sub):
  return (center + (b - center) * (float(i) / sub) + (c - center) * (float(j) / sub)).normalized()
 
 ## Averaged face normals across every wedge that shares a point, so the land shades smoothly.
+# Close-up terrain ------------------------------------------------------------------------------
+# Rough tiles under a low camera get a copy with several times the triangles. It is sampled a few
+# milliseconds at a time, meets its neighbours exactly along the rim, and then replaces the original.
+## Where each tile's vertices start and end in the everyday mesh.
+var first_of = {}
+var keep_v = PackedVector3Array()
+var keep_n = PackedVector3Array()
+var keep_sub = 7
+var fine_tiles = {}
+var fine_job = null
+var fine_layouts = {}
+const FINE = [1, 3, 3, 2]
+const FINE_CAP = [0, 9, 20, 28]
+
+func fine_reset():
+ for k in fine_tiles: if is_instance_valid(fine_tiles[k]): fine_tiles[k].queue_free()
+ fine_tiles.clear()
+ fine_job = null
+
+func refine(budget = 5000):
+ if quality < 1 or title or not horizon or first_of.is_empty(): return
+ var began = Time.get_ticks_usec()
+ if fine_job == null:
+  var want = []
+  if range_now < 5.2:
+   var axis = shell.basis.inverse() * Vector3.BACK
+   for i in w.tiles.size():
+    var d = axis.distance_to(w.tiles[i].p) / w.spacing
+    if d > 3.6 or not sim.p.seen.has(i): continue
+    var t = w.tiles[i]
+    if t.water and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
+    var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else (1.0 if t.kind == "Hills" or t.get("cliff", false) or t.river >= 0 else 0.3)
+    want.append([d - rough, i])
+   want.sort_custom(func(a, b): return a[0] < b[0])
+   want = want.slice(0, FINE_CAP[quality])
+  var next = -1
+  for e in want: if not fine_tiles.has(e[1]):
+   next = e[1]
+   break
+  if next < 0: return
+  if fine_tiles.size() >= FINE_CAP[quality]:
+   var wanted = want.map(func(e): return e[1])
+   var changed = false
+   for k in fine_tiles.keys(): if k not in wanted:
+    fine_tiles[k].queue_free()
+    fine_tiles.erase(k)
+    scape.stamp_mark(k)
+    changed = true
+   if changed: scape.pad_tex.update(scape.pad_img)
+  fine_job = {"id": next, "wedge": 0, "at": 0, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "f": PackedFloat32Array(), "i": PackedInt32Array(), "rim": {}}
+ while Time.get_ticks_usec() - began < budget:
+  if fine_step(fine_job):
+   fine_finish(fine_job)
+   fine_job = null
+   return
+
+func fine_step(job):
+ var t = w.tiles[job.id]
+ var sides = t.corners.size()
+ if job.wedge >= sides: return true
+ var much = FINE[quality]
+ var sub = keep_sub * much
+ if not fine_layouts.has(sub): fine_layouts[sub] = fan_layout(sub, sub + 3)
+ var layout = fine_layouts[sub]
+ var rows = layout[0]
+ var last = first_of[job.id][0]
+ if job.at == 0:
+  job.base = job.v.size()
+  job.index = {}
+  # Each wedge of the everyday mesh ends in its rim, sub + 1 vertices long.
+  var span = (first_of[job.id][1] - last) / sides
+  job.edge = last + span * (job.wedge + 1) - keep_sub - 1
+  job.other = neighbor(t, (t.corners[job.wedge] + t.corners[job.wedge - 1]).normalized())
+ var b = t.corners[job.wedge]
+ var c = t.corners[job.wedge - 1]
+ var stop = mini(job.at + 12, layout[1].size())
+ while job.at < stop:
+  var ij = layout[1][job.at]
+  job.at += 1
+  var i = ij.x
+  var j = ij.y
+  job.index[ij] = job.v.size() - job.base
+  var v
+  var pin = null
+  if i == rows:
+   var k = mini(j / much, keep_sub - 1)
+   var f = j / float(much) - k
+   pin = [keep_v[job.edge + k].lerp(keep_v[job.edge + k + 1], f), keep_n[job.edge + k].lerp(keep_n[job.edge + k + 1], f).normalized()]
+   v = pin[0].normalized()
+  elif i == 0: v = t.p
+  else: v = t.p.lerp(b if j == 0 else (c if j == mini(i, sub) else edge_point(b, c, float(j) / mini(i, sub))), float(i) / rows).normalized()
+  var s = w.landscape(v, job.id)
+  if pin:
+   job.rim[job.v.size()] = pin[1]
+   job.v.append(pin[0])
+  else: job.v.append(v * (R + s[0]))
+  job.n.append(v)
+  var col = s[1]
+  col.a = s[2]
+  job.c.append(col)
+  for q in [s[4].x, s[4].y, s[4].z, s[4].w]: job.f.append(q)
+  var coord = Vector2(job.id, job.other)
+  var vent = t.kind == "Volcano"
+  if vent or t.get("natural_id", 0) > 0:
+   var local = pose(t.p).inverse() * (v - t.p)
+   coord += Vector2(local.x, local.z) * (0.5 / w.spacing)
+  job.u.append(coord)
+  job.u2.append(Vector2(1.0 - float(i) / rows, s[3] + (3.0 if vent else 0.0) + 100.0))
+ if job.at >= layout[1].size():
+  var base = job.base
+  var flip = ((job.v[base + job.index[Vector2i(1, 0)]] - job.v[base]).cross(job.v[base + job.index[Vector2i(1, 1)]] - job.v[base])).dot(t.p) > 0
+  for tri in layout[2]:
+   var a0 = base + job.index[tri[0]]
+   var a1 = base + job.index[tri[1]]
+   var a2 = base + job.index[tri[2]]
+   if flip: job.i.append_array([a0, a2, a1])
+   else: job.i.append_array([a0, a1, a2])
+  job.wedge += 1
+  job.at = 0
+ return false
+
+func fine_finish(job):
+ smooth_normals(job.v, job.n, job.i)
+ for k in job.rim: job.n[k] = job.rim[k]
+ var node = mesh_node(land, arrays_mesh(job.v, job.n, job.c, job.u, job.u2, job.i, job.f), terrain_mat)
+ node.cast_shadow = int(quality >= 2)
+ fine_tiles[job.id] = node
+ scape.stamp_mark(job.id)
+ scape.pad_tex.update(scape.pad_img)
+
 func smooth_normals(tv, tn, ti):
  var acc = {}
  for k in range(0, ti.size(), 3):
@@ -506,6 +643,7 @@ const HABITATS = {"Sea ice": 9.0, "Coral reef": 1.0, "Kelp forest": 2.0, "Seagra
 func vis_h(x): return Planet.lift(x)
 func build_world():
  patches.clear()
+ first_of.clear()
  built_tiles = w.tiles
  surface_heights.resize(w.tiles.size())
  deck_cache.clear()
@@ -565,7 +703,9 @@ func build_world():
    var vent = t.kind == "Volcano" and horizon
 
    var shoreline = t.form == "Coast" or t.get("cliff", false) or (t.water and t.kind != "Lake" and t.adj.any(func(a): return not w.tiles[a].water)) or t.kind == "Lake" or t.adj.any(func(a): return w.tiles[a].kind == "Lake") or t.bio == "Sea ice" or (t.water and t.adj.any(func(a): return w.tiles[a].bio == "Sea ice"))
-   var layout = layouts[2 if vent else (1 if t.kind == "Mountains" or shoreline else (3 if (t.river >= 0 or t.kind == "Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false)) else 0))]
+   var first = tv.size()
+   var landmark = t.get("natural_id", 0) > 0 and horizon
+   var layout = layouts[2 if vent or landmark else (1 if t.kind == "Mountains" or shoreline else (3 if (t.river >= 0 or t.kind == "Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false)) else 0))]
    var rows = layout[0]
    var tris = layout[2]
    var axes = pose(t.p)
@@ -620,7 +760,7 @@ func build_world():
      climate.append(rock.z)
      climate.append(rock.w)
      var coord = Vector2(id, other)
-     if vent:
+     if vent or landmark:
       var local = axes.inverse() * (v - t.p)
       coord += Vector2(local.x, local.z) * (0.5 / w.spacing)
      tu.append(coord)
@@ -679,10 +819,15 @@ func build_world():
      var a2 = cloud_base + cidx[tri[2]]
      if flip: ci.append_array([a0, a2, a1])
      else: ci.append_array([a0, a1, a2])
+   first_of[id] = [first, tv.size()]
    if horizon and w.arch_site(id): add_arch(id, tv, tn, tc, tu, tu2, climate, ti, arch_normals)
   var bounds = [tv.size(), ti.size(), wv.size(), wi.size(), cv.size(), ci.size(), coarse.size(), sea_coarse.size()]
   ranges.append([start, bounds, axis, radius + w.spacing])
  smooth_normals(tv, tn, ti)
+ keep_v = tv
+ keep_n = tn
+ keep_sub = sub
+ fine_reset()
  for k in arch_normals: tn[k] = arch_normals[k]
  for region in ranges:
   var a = region[0]
@@ -981,6 +1126,7 @@ var groves = Node3D.new()
 var grove_region = Vector3.ZERO
 var grove_band = -1
 var blocked = {}
+var scape = preload("res://src/townscape.gd").new()
 var grove_mats = []
 var flame_mat = ShaderMaterial.new()
 var smoke_mat = ShaderMaterial.new()
@@ -1023,7 +1169,7 @@ func stream_woods():
  for i in candidates:
   if quality < 2 and count >= SCATTER_CAP: break
   var t = w.tiles[i]
-  if t.improvement: continue
+  var worked = scape.bare.has(i) or scape.towns.has(i)
   var dist = axis.distance_squared_to(t.p)
   if t.bio in Littoral.MARINE and (band == 2 or dist > 0.34): continue
   if not scatter.has(i): scatter[i] = Habitat.plant(self, i)
@@ -1034,6 +1180,7 @@ func stream_woods():
   for j in range(0, list.size(), step):
    var e = list[j]
    if blocked.has(i) and e[2] < 0.43: continue
+   if worked and scape.cleared(i, e[1].origin, j): continue
    var k = e[0]
    if k in Habitat.GROUND and (quality == 0 or band == 2 or dist > 0.16): continue
    if fraction > fposmod(float(i) * 0.381966 + j * 0.618034, 1.0):
@@ -1106,7 +1253,6 @@ func build_site_textures(rows):
   var dens = 0.0 if t.water and t.bio != "Mangroves" else float(Habitat.TYPES.get(t.bio, [0])[0]) / 55.0
   var marsh = 1.0 if t.bio in ["Swamp", "Bog", "Marsh", "Wetland", "Mangroves"] else 0.0
   if t.kind == "Mountains": dens *= 0.67
-  if t.improvement: dens *= 0.3
 
   var material = Ground.material(t, Ground.relief(w, i))
   var packed = (material * 32 + roundi(clampf(dens, 0.0, 1.0) * 31.0)) / 255.0
@@ -1116,7 +1262,7 @@ func build_site_textures(rows):
  flags_tex = ImageTexture.create_from_image(flags_img)
  refresh_flags()
  wood_tex = ImageTexture.create_from_image(wood_img)
- for m in grove_mats + [prop_mat, dim_mesh, terrain_mat]:
+ for m in grove_mats + scape.materials() + [prop_mat, dim_mesh, terrain_mat]:
   m.set_shader_parameter("site_tex", site_tex)
   m.set_shader_parameter("wood_tex", wood_tex)
   m.set_shader_parameter("flags_tex", flags_tex)
@@ -1204,7 +1350,9 @@ func paint():
  cover_mat.set_shader_parameter("weather", w.opts.get("clouds", 0.5 if title else 0.22))
 
 func rebuild():
- if not is_same(built_tiles, w.tiles): build_world()
+ if not is_same(built_tiles, w.tiles):
+  build_world()
+  scape.reset()
  for child in maps.get_children():
   maps.remove_child(child)
   child.queue_free()
@@ -1212,7 +1360,6 @@ func rebuild():
  blocked.clear()
  grove_band = -1
  paint()
- var rocks = {"Copper": "Copper", "Tin": "Ore", "Iron": "Ore", "Gold": "Treasure", "Uranium": "Crystal", "Stone": "Rocks", "Cattle": "Cattle", "Meat": "Stag", "Furs": "Fox", "Wheat": "Grain", "Corn": "Grain", "Rice": "Reed", "Coal": "Ore", "Oil": "Crystal", "Clay": "Rocks"}
  for i in w.tiles.size():
   var t = w.tiles[i]
   var seen = title or sim.p.seen.has(i)
@@ -1236,33 +1383,12 @@ func rebuild():
    smoke.name = "Plume_" + str(i)
    smoke.transform = Transform3D(pose(t.p), place(i) + t.p * plume.size.y * 0.5)
    if erupting: lava_fountain(i)
-  var a = Transform3D(pose(t.p), place(i))
   var occupied = not title and (sim.city_at(i) or sim.post_at(i))
-  if t.improvement == "Farm" and field_code(t, sim.turn if sim else 1):
-   batch(i, housing_style(t, 1), a, 0, 0, 0.105, float(i % 7) * 0.91)
-  elif t.improvement:
-   batch(i, "Grid" if t.improvement == "Power lines" else t.improvement, a, 0, 0, 0.62)
-  if occupied: blocked[i] = true
-  if not title and rocks.has(t.res) and t.get("natural_id", -1) <= 0 and sim.shown_res(t) and not t.cooldown and not occupied:
-   var size = 0.128 if t.res in Planet.ANIMALS else 0.14
-   var model = rocks[t.res]
-   if t.res == "Meat":
-    model = "Hart"
-    if t.bio in ["Ice", "Tundra", "Taiga"]: model = "Caribou"
-    if t.bio in ["Steppe", "Savannah"]: model = "Gazelle"
-    if t.bio == "Desert": model = "Camel"
-    if quality >= 2:
-     var v = t.p.lerp(t.corners[1], 0.44).normalized()
-     var sample_at = w.landscape(v, i)
-     if sample_at[0] > 0.016 and sample_at[2] < 0.1: batch(i, model, Transform3D(pose(v), v * (R + sample_at[0])), 0, 0, size * 0.78, i * 0.7 + 0.37)
-   batch(i, model, spots[i], 0, 0, size, i * 0.7)
+  if not title and sim.post_at(i): blocked[i] = true
   if horizon and quality >= 2 and t.form == "Coast" and i % 6 == 0 and not occupied:
    for j in 3:
     var perch = Transform3D(pose(t.p), place(i) + t.p * (0.28 + j * 0.029))
     batch(i, "Gull", perch, 0.13 * j, 0.08 * j, 0.045, 0.8)
- if not title:
-  for c in sim.cities:
-   if c.at in sim.p.seen: districts(c)
  for k in crowd:
   if not (k == "Cloud" or meshes.has(k)): continue
   var mm = MultiMesh.new()
@@ -1368,6 +1494,7 @@ func actor(k, where, size, port = Vector2.ZERO):
  if k in ["Ranger", "Tracker", "Lodge", "PaleLodge", "Hearth", "Rack", "Hall", "Adobe", "Stilt", "SnowHall", "TowerHouse"]:
   m.material_override = dim_wood if remembered(where) else grove_mats[2]
   for part in m.get_children(): part.material_override = m.material_override
+ if k == "Elephantry": m.material_override = scape.lone_mat
  if k in ["Tracker", "Ranger"]:
   m.set_meta("rig", k)
   figures.append(m)
@@ -1412,57 +1539,9 @@ func housing_style(t, level):
  return "Hall"
 
 
-func districts(c):
- var level = sim.stage(c)
- if level < 1 or c.pop < 2: return
- var center = w.tiles[c.at]
- var sites = sim.territory(c).filter(func(i):
-  var t = w.tiles[i]
-  return i != c.at and i in sim.p.seen and not t.water and not t.improvement and t.kind not in ["Mountains", "Volcano"] and not sim.city_at(i))
- sites.sort_custom(func(i, j): return w.near(c.at, i) < w.near(c.at, j))
- var count = mini(sites.size(), ceili((c.pop - 1) * 0.44))
- for i in sites.slice(0, count):
-  var t = w.tiles[i]
-  var spine = center.p.slide(t.p).normalized()
-  var frame = Basis(t.p.cross(spine), t.p, spine)
-  var base = Transform3D(frame, place(i))
-  if w.landscape(t.p, i)[0] < 0.012: continue
-  blocked[i] = true
-  batch(i, "Farm", base, 0.125, 0.0, 0.29, float(i % 3) * 0.31)
-  batch(i, "Road", base, -0.04, 0.0, 0.65, 0.0, Vector3(0.27, 0.25, 1.0))
-  var style = housing_style(t, level)
-  for n in mini(3, 1 + int(c.pop / 8.0)):
-   var v = (t.p + frame * Vector3(-0.16, 0.0, 0.14 * (n - 1)) * cell_scale() / R).normalized()
-   var h = w.landscape(v, i)[0]
-   if h < 0.01: continue
-   batch(i, style, Transform3D(frame, v * (R + h)), 0.0, 0.0, 0.087, PI * 0.5 + 0.08 * sin(i + n))
- if level >= 2 and level <= 4 and c.pop >= 4:
-  for j in 12:
-   if j % 6 == 0: continue
-   var angle = TAU * j / 12.0
-   var v = (center.p + pose(center.p) * Vector3(sin(angle), 0.0, cos(angle)) * 0.33 * cell_scale() / R).normalized()
-   var h = w.landscape(v, c.at)[0]
-   if h > 0.01: batch(c.at, "Wall", Transform3D(pose(v), v * (R + h)), 0.0, 0.0, 0.18, angle, Vector3(1.0, 0.68, 0.6))
-
-func settlement(c):
- var level = sim.stage(c)
- if level == 0:
-  encampment(c.at)
-  return
- var t = w.tiles[c.at]
- var style = housing_style(t, level)
- var core = actor("City" + str(level), c.at, 0.43)
- var angle = sim.players[c.owner].civ * 0.73 + c.at * 0.371
- core.rotate_object_local(Vector3.UP, angle)
- for j in mini(7, level + 1):
-  var a = angle + j * 2.4
-  var port = Vector2.from_angle(a) * 0.247
-  var v = (t.p + pose(t.p) * Vector3(port.x, 0, port.y) * cell_scale() / R).normalized()
-  if w.landscape(v, c.at)[0] < 0.012: continue
-  actor(style, c.at, 0.091 + 0.016 * sin(j * 4.2), port).rotate_object_local(Vector3.UP, -a)
-
 func unit_size(kind):
- if kind in ["Tracker", "Ranger"]: return 0.16
+ if kind in ["Tracker", "Ranger"]: return 0.12
+ if kind == "Elephantry": return 6.4
  if kind in ["Ship", "Longship", "Galley"]: return 0.4
  return 0.25 if kind in ["Soldier", "Worker", "Archer", "Rifleman", "Infantry", "Mech"] else 0.36
 
@@ -1472,20 +1551,14 @@ func refresh_units():
   child.queue_free()
  figures = []
  fires.clear()
+ scape.refresh()
  for post in sim.posts:
   if post.at in sim.p.seen:
    if post.type == "Warden": encampment(post.at)
    else: actor("City2", post.at, 0.47)
  for c in sim.cities:
   if c.at not in sim.p.seen: continue
-  settlement(c)
-  var n = 0
-  for k in c.built:
-   var names = {"Pyramids": "Pyramid", "Great Wall": "Wall", "Colosseum": "Arena", "Hanging Gardens": "Gardens", "Great Library": "Library", "Colossus": "Colossus", "Great Lighthouse": "Lighthouse", "Machu Picchu": "Terraces", "Hagia Sophia": "Dome", "Forbidden City": "Palace", "Eiffel Tower": "Tower", "Apollo Program": "Launchpad", "Sacred site": "Temple", "Library": "Library", "Market": "Market", "Workshop": "Guild", "Museum": "Museum", "Factory": "Factory", "Fusion plant": "Fusion", "Guild hall": "Guild", "Caravanserai": "Market", "Basilikoi": "Library", "Kurgan": "Temple", "Nilometer": "Temple", "Manor": "Guild", "Imperial academy": "Library", "Heiau": "Temple", "Mead hall": "Guild", "Terrace farm": "Market", "Foundry": "Factory", "Refinery": "Factory", "Electronics plant": "Factory", "Spaceport": "Fusion"}
-   if names.has(k):
-    var radius = 0.285 if n < 8 else 0.156
-    actor(names[k], c.at, 0.234 if k in sim.WONDERS else 0.17, Vector2.from_angle(0.79 * n + 0.72) * radius)
-    n += 1
+  if sim.stage(c) == 0: encampment(c.at)
  caravans = []
  for l in sim.p.get("lanes", []).slice(0, 14):
   var path = l.path.filter(func(i): return i in sim.p.seen)
@@ -1686,11 +1759,13 @@ func _process(delta):
  halo.material_override.set_shader_parameter("sun_world", sun.global_transform.basis.z)
  world_env.environment.sky_rotation = shell.basis.get_euler()
  if visible and is_same(built_tiles, w.tiles) and (not title or showcase):
+  scape.advance(delta)
+  refine()
   stream_woods()
   update_visibility()
  smoke_mat.set_shader_parameter("night", night)
  spray_mat.set_shader_parameter("night", night)
- for mat in grove_mats:
+ for mat in grove_mats + scape.materials():
   mat.set_shader_parameter("night", night)
   mat.set_shader_parameter("breeze", 1.0 + storm * 2.0 if motion else 0.0)
   mat.set_shader_parameter("autumn", -cos(Almanac.angle(sim.turn if sim else 1)))

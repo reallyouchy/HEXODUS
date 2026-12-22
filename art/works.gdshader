@@ -1,0 +1,177 @@
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+// Everything people build, plus animals and deposits. UV.x is a surface code from tools/shapes.py,
+// UV.y a motion, UV2 that motion's pivot height and phase.
+uniform float night;
+uniform float breeze=1.;
+uniform float season;
+uniform float gait=1.;
+uniform float lone=0.;
+uniform vec3 lone_ground : source_color=vec3(.4,.42,.28);
+uniform float detail=1.;
+uniform sampler2D site_tex : filter_nearest;
+uniform sampler2D wood_tex : filter_nearest;
+varying vec3 local_pos;
+varying vec3 local_n;
+varying flat float code;
+varying flat float seed;
+varying flat float memory;
+varying flat float powered;
+varying vec3 ground;
+varying float snow;
+varying float rise;
+float hash(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);vec2 b=vec2(0.,1.);return mix(mix(mix(hash(a),hash(a+b.yxx),f.x),mix(hash(a+b.xyx),hash(a+b.yyx),f.x),f.y),mix(mix(hash(a+b.xxy),hash(a+b.yxy),f.x),mix(hash(a+b.xyy),hash(a+b.yyy),f.x),f.y),f.z);}
+void vertex(){
+	code=floor(UV.x+.5);
+	float motion=floor(UV.y+.5);
+	float r=INSTANCE_CUSTOM.r+.5;
+	bool site=lone<.5;
+	seed=site?mod(floor(r/4.),16.)/15.:.5;
+	int id=int(INSTANCE_CUSTOM.b+.5)+2048*int(floor(r/64.));
+	vec4 land=site?texelFetch(site_tex,ivec2(id%64,id/64),0):vec4(lone_ground,0.);
+	vec4 wood=site?texelFetch(wood_tex,ivec2(id%64,id/64),0):vec4(0.,.5,0.,1.);
+	ground=land.rgb;
+	memory=site?INSTANCE_CUSTOM.g:0.;
+	// The instance colour carries how much electric light this place has.
+	powered=site?step(.5,1.-COLOR.a):1.;
+	float lat=wood.g*2.-1.;
+	float winter=max(0.,-sin(season)*sign(lat));
+	snow=site?max(max(smoothstep(-.06,.045,-INSTANCE_CUSTOM.a+.34*winter*smoothstep(.34,.82,abs(lat))),smoothstep(.26,.76,winter*smoothstep(.5,.9,abs(lat))*land.a)),wood.b*.92):0.;
+	local_pos=VERTEX;
+	local_n=NORMAL;
+	float t=TIME*breeze;
+	if(motion==1.){
+		// Sails and turbine blades turn about z at the pivot height.
+		float a=t*(1.+UV2.y)+seed*6.283;
+		vec2 p=VERTEX.xy-vec2(0.,UV2.x);
+		mat2 m=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
+		VERTEX.xy=m*p+vec2(0.,UV2.x);
+		NORMAL.xy=m*NORMAL.xy;
+	}else if(motion==2.){
+		float a=sin(t*7.5+UV2.y+seed*40.)*.5*gait;
+		float k=clamp((UV2.x-VERTEX.y)/max(.001,UV2.x),0.,1.);
+		VERTEX.z+=a*k*UV2.x;
+		VERTEX.y+=(1.-cos(a))*k*UV2.x+max(0.,cos(t*7.5+UV2.y+seed*40.))*.09*gait*k*UV2.x;
+	}else if(motion==3.){
+		// Grazing: the head dips and lifts in slow turns. Runners keep it up.
+		float dip=smoothstep(.1,.7,sin(t*.42+seed*37.))*(1.-gait);
+		float a=(dip*.95+.05*sin(t*1.9+seed*9.)+gait*.07*sin(t*15.+seed*40.));
+		vec2 p=vec2(VERTEX.z-UV2.y,VERTEX.y-UV2.x);
+		VERTEX.y=UV2.x+p.y*cos(a)-p.x*sin(a);
+		VERTEX.z=UV2.y+p.x*cos(a)+p.y*sin(a);
+	}else if(motion==4.){
+		VERTEX.x+=sin(t*3.1+seed*30.)*.35*(UV2.x-VERTEX.y)*step(VERTEX.y,UV2.x);
+	}else if(motion==5.){
+		VERTEX.y+=UV2.x*sin(t*UV2.y+seed*6.283);
+	}
+	if(gait>.02&&code==11.)VERTEX.y+=.012*gait*abs(sin(t*7.5+seed*40.));
+	rise=VERTEX.y;
+}
+float lines(float v,float w){float f=fwidth(v);v=abs(fract(v)-.5);return smoothstep(.5-w-f,.5-w+f,v)*(1.-smoothstep(.25,.7,f));}
+void fragment(){
+	vec3 n=abs(local_n);
+	// Lift the baked shade and calm the paint so built things share the land's palette.
+	vec3 col=pow(max(vec3(.0005),COLOR.rgb),vec3(.76));
+	col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.86)*.94;
+	vec2 q=n.y>.72?local_pos.xz:(n.x>n.z?local_pos.zy:local_pos.xy);
+	float wall=1.-smoothstep(.5,.75,n.y);
+	float px=max(length(dFdx(local_pos)),length(dFdy(local_pos)));
+	float close=1.-smoothstep(.0012,.006,px);
+	float grain=vnoise(local_pos*430.);
+	float blotch=vnoise(local_pos*46.+seed*9.);
+	float rough=.9;
+	float metal=0.;
+	vec3 glow=vec3(0.);
+	col*=.9+.2*blotch;
+	if(code==1.){
+		vec2 b=q*vec2(62.,130.);
+		b.x+=.5*mod(floor(b.y),2.);
+		float joint=max(lines(b.y,.05),lines(b.x,.035));
+		col*=1.-.3*joint*close;
+		col*=1.+(hash(vec3(floor(b),3.))-.5)*.2*close;
+		col*=1.-.22*smoothstep(.55,.9,vnoise(vec3(q*vec2(90.,14.),2.)))*wall;
+	}else if(code==2.){
+		// Pantiles run down the slope.
+		float across=n.x>n.z?local_pos.z:local_pos.x;
+		float down=local_pos.y*230.;
+		col*=1.-.32*lines(across*150.,.16)*close-.18*lines(down,.1)*close;
+		col*=.88+.3*hash(vec3(floor(across*150.),floor(down),4.))*close;
+	}else if(code==3.){
+		float plank=(n.y>.72?local_pos.x:local_pos.y)*170.;
+		col*=1.-.34*lines(plank,.09)*close;
+		col*=.88+.24*vnoise(vec3(local_pos.x*60.,local_pos.y*500.,local_pos.z*60.));
+	}else if(code==4.||code==5.){
+		// Windows are drawn, not modelled, so a skyline stays cheap.
+		vec2 cell=code==4.?vec2(74.,58.):vec2(96.,70.);
+		vec2 g=q*cell;
+		vec2 f=fract(g);
+		float id=hash(vec3(floor(g),floor(dot(sign(local_n),vec3(1.,2.,4.)))+seed*31.));
+		vec2 aa=fwidth(g);
+		vec2 lo=code==4.?vec2(.27,.22):vec2(.07,.1);
+		vec2 hi=code==4.?vec2(.73,.78):vec2(.93,.9);
+		float pane=smoothstep(lo.x-aa.x,lo.x+aa.x,f.x)*smoothstep(hi.x+aa.x,hi.x-aa.x,f.x)*smoothstep(lo.y-aa.y,lo.y+aa.y,f.y)*smoothstep(hi.y+aa.y,hi.y-aa.y,f.y);
+		pane=mix(pane,(hi.x-lo.x)*(hi.y-lo.y),smoothstep(.35,.9,max(aa.x,aa.y)))*wall;
+		vec3 glass=code==4.?vec3(.05,.06,.075):col*(.55+.5*id);
+		glass=mix(glass,vec3(.42,.55,.68),.32*smoothstep(-.1,.8,local_n.y+.35)+.12*id);
+		if(code==4.)col*=1.-.12*lines(g.y,.05)*close;
+		col=mix(col*(code==5.?.72:1.),glass,pane*(code==4.?.86:.94));
+		rough=mix(rough,.22,pane);
+		float lit=step(powered>.5?.6:.8,fract(id*7.31+seed))*night;
+		glow=mix(vec3(1.,.58,.22),mix(vec3(1.,.8,.5),vec3(.8,.9,1.),step(.85,id)),powered)*pane*lit*(.22+.5*id*id);
+	}else if(code==6.){
+		rough=.42;
+		metal=.35;
+		col*=.92+.16*grain;
+	}else if(code==7.){
+		float leaf=hash(floor(local_pos*vec3(300.)));
+		col*=.72+.55*leaf*close+.25*(1.-close);
+		rough=1.;
+	}else if(code==8.){
+		float w=sin(local_pos.x*190.+TIME*1.3*breeze)+sin(local_pos.z*230.-TIME*1.1*breeze)+sin((local_pos.y*260.+TIME*9.*breeze))*step(.5,wall);
+		col=mix(col,vec3(.5,.66,.75),.14+.07*w);
+		rough=.12;
+	}else if(code==9.){
+		float f=.8+.2*sin(TIME*9.*breeze+local_pos.y*80.+seed*9.);
+		glow=col*(.35+1.7*night)*f;
+	}else if(code==10.){
+		col*=.8+.4*hash(floor(local_pos*vec3(260.,120.,260.)));
+		rough=1.;
+	}else if(code==11.){
+		float fur=vnoise(local_pos*vec3(190.,260.,70.));
+		col=pow(col,vec3(.86))*(.9+.4*fur);
+		rough=1.;
+	}else if(code==12.){
+		float straw=vnoise(vec3(local_pos.x*420.,local_pos.y*60.,local_pos.z*420.));
+		col*=.7+.5*straw;
+		rough=1.;
+	}else if(code==13.){
+		float bed=vnoise(vec3(local_pos.x*30.,local_pos.y*150.+blotch*3.,local_pos.z*30.));
+		col*=.72+.36*bed+.22*(grain-.5);
+		col=mix(col,vec3(.24,.29,.12),smoothstep(.55,.9,local_n.y)*smoothstep(.45,.8,blotch)*.35*(1.-snow));
+	}else if(code==14.)col=mix(col,ground,.45)*(.78+.4*vnoise(local_pos*160.));
+	else if(code==15.)col*=.95+.08*grain;
+	// Footings weather into the soil around them.
+	if(code!=8.&&code!=9.){
+		float low=1.-smoothstep(-.004,.012+.02*blotch,rise);
+		col=mix(col,ground*.72,low*(code==11.?.12:.62));
+	}
+	// Snow settles on what faces the sky.
+	if(code!=9.&&code!=8.)col=mix(col,vec3(.85,.88,.92),snow*smoothstep(.3,.72,local_n.y+.16*(blotch-.5))*(code==11.?.0:.93));
+	if(memory>.5){
+		col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
+		glow*=.3;
+	}
+	ALBEDO=col*.95;
+	ROUGHNESS=rough;
+	METALLIC=metal*.5;
+	SPECULAR=.35;
+	EMISSION=glow+col*vec3(.1,.105,.115)*(1.-night*.93);
+}
+void light(){
+	// Sky light wraps a little way round into shade, as it does on the woods and hills.
+	float ndl=clamp((dot(NORMAL,LIGHT)+.3)/1.3,0.,1.);
+	vec3 h=normalize(VIEW+LIGHT);
+	DIFFUSE_LIGHT+=ndl*mix(ATTENUATION,1.,.18)*LIGHT_COLOR/PI;
+	SPECULAR_LIGHT+=pow(max(0.,dot(NORMAL,h)),mix(90.,8.,ROUGHNESS))*(1.-ROUGHNESS)*.7*ATTENUATION*LIGHT_COLOR/PI;
+}
