@@ -22,7 +22,10 @@ func run():
 	g.set_quality(int(env("QUALITY", 2)))
 	var cells = sim.world.tiles
 	if not OS.get_environment("FOG"):
+		# NEAR=1 lays only the country round the first view, which is much quicker.
+		var mid = cells[maxi(0, pick(cells, sim, OS.get_environment("VIEWS").split(",")[0], int(env("NTH", 0))))].p
 		for i in cells.size():
+			if OS.get_environment("NEAR") and cells[i].p.dot(mid) < 0.8: continue
 			sim.p.seen[i] = true
 			sim.p.vision[i] = true
 	var t0 = Time.get_ticks_msec()

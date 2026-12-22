@@ -196,6 +196,7 @@ func _ready():
  if OS.is_debug_build() and "--capture" in OS.get_cmdline_user_args(): capture.call_deferred()
 
 func setup_title():
+ g.streaming = DisplayServer.get_name() != "headless"
  if is_instance_valid(notice): notice.queue_free()
  sim = Sim.new()
  sim.setup(1847, 0, 1)
@@ -2675,6 +2676,7 @@ func open_surface(name):
  surface.sim = sim
  surface.w = planet
  surface.title = true
+ surface.streaming = true
  surface.showcase = true
  surface.halo.visible = spec[1] > 0.0
  surface.cycle = false

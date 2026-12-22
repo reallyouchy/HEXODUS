@@ -352,8 +352,12 @@ func pad_for(id, t, town):
  if stream(id).size(): h = maxf(0.03, minf(h, g.w.landscape(t.p, id)[0] + 0.02))
  return [h, firm]
 
-func refresh():
+## Where to go on next frame when there was too much new country to furnish in one.
+var cursor = 0
+var unshown = false
+func refresh(from = 0):
  if not g.w: return
+ cursor = 0
  if g.title:
   group.visible = false
   herds.visible = false
@@ -385,9 +389,12 @@ func refresh():
    for j in w.tiles[i].adj:
     if not w.tiles[j].water: sprawl[j] = maxf(sprawl.get(j, 0.0), clampf((r - 0.42) * 0.72, 0.0, 0.8))
  var dirty = []
- for i in w.tiles.size():
+ for i in range(from, w.tiles.size()):
   var t = w.tiles[i]
-  if not sim.p.seen.has(i): continue
+  if not g.laid(i): continue
+  if g.streaming and dirty.size() >= (4 if from > 0 else 12):
+   cursor = i
+   break
   var res = sim.shown_res(t) if not t.cooldown else ""
   var site = t.get("wonder", "") + t.get("building", "")
   if t.get("natural_id", 0) > 0: site += t.natural
@@ -418,8 +425,11 @@ func refresh():
    cache[i][1] = out
    packs.erase(i)
   write_pads(dirty)
-  g.grove_band = -1
- changed = lay_roads(hosts) or changed
+ unshown = unshown or changed
+ if cursor > 0 and band >= 0: return
+ if unshown: g.grove_band = -1
+ changed = lay_roads(hosts) or unshown
+ unshown = false
  if changed or band < 0: stream_in(true)
  stock()
 
@@ -1253,6 +1263,7 @@ func draw_herds():
 
 func advance(delta):
  if g.title: return
+ if cursor > 0: refresh(cursor)
  var was = axis
  stream_in()
  var look = g.shell.basis.inverse() * Vector3.BACK

@@ -10,7 +10,9 @@ varying vec3 place;
 varying flat float code;
 varying vec3 ground;
 float hash(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);vec2 b=vec2(0.,1.);return mix(mix(mix(hash(a),hash(a+b.yxx),f.x),mix(hash(a+b.xyx),hash(a+b.yyx),f.x),f.y),mix(mix(hash(a+b.xxy),hash(a+b.yxy),f.x),mix(hash(a+b.xyy),hash(a+b.yyy),f.x),f.y),f.z);}
+// Ready-made random values, 64 to a side; the card blends between them for us.
+global uniform sampler3D lattice : repeat_enable, filter_linear;
+float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
 void vertex(){
 	place=VERTEX;
 	code=UV2.x;

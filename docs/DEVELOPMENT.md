@@ -117,6 +117,15 @@ Open unless listed above.
 - Leader faces and some clothing use MakeHuman data released as CC0 by Data Collection AB, Joel Palmius and Jonas Hauquier, with CC0 pieces by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront and wdg.
 - This source continues from the 0.11.3 web build, recovered from the compiled package, so some earlier comments are missing.
 
+## 0.13.1
+
+- `globe.gd` cuts ground per tile (`tile_begin`, `tile_step`, `tile_done`) and joins tiles into regions (`join_region`). With `streaming` on, as `main.gd` sets it, only the nearest 150 known tiles are cut while loading; `stream_land` cuts the rest a few milliseconds a frame, nearest first. `shown` holds the tiles whose ground is ready, and `laid(i)` is what fog, scenery and weather ask before showing anything. With `streaming` off, as in the tests, `rebuild` cuts everything known at once.
+- Neighbours share rim samples (`rim_cache`) and rim slopes (`rim_acc`), so tiles cut at different times still meet without a crack. After a large reveal tiles are first cut roughly (`rough_tiles`) and redone near the camera when there is time.
+- `townscape.refresh` furnishes a few tiles a frame while streaming and goes on from `cursor`.
+- `art/lattice.png` (made by `tools/lattice.py`) is a 64 x 64 x 64 block of random values, imported as a 3D texture and shared by every ground, water, river, road and building shader as the global uniform `lattice`.
+- Weather clouds, fronts and twisters appear only over country that has been seen.
+- `planet.gd`: `shoreline` shapes cliffs from smooth waves, and `seaside` lowers and rounds mountains that stand in the sea.
+
 ## 0.13
 
 - `src/earthworks.gd` reshapes ground for quarries, mines, terraces, paddies and the carved wonders.

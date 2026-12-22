@@ -16,9 +16,9 @@ varying vec3 flow;
 varying vec3 up_v;
 varying flat float visibility;
 float h3w(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-	return mix(mix(mix(h3w(i),h3w(i+vec3(1,0,0)),f.x),mix(h3w(i+vec3(0,1,0)),h3w(i+vec3(1,1,0)),f.x),f.y),
-		mix(mix(h3w(i+vec3(0,0,1)),h3w(i+vec3(1,0,1)),f.x),mix(h3w(i+vec3(0,1,1)),h3w(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// Ready-made random values, 64 to a side; the card blends between them for us.
+global uniform sampler3D lattice : repeat_enable, filter_linear;
+float vn3(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
 vec2 tri(vec3 q,vec3 w){return texture(ripples,q.yz).rg*w.x+texture(ripples,q.xz).rg*w.y+texture(ripples,q.xy).rg*w.z-.5;}
 void vertex(){
 	int id=int(UV.x+.5);

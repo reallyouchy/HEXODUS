@@ -1526,19 +1526,20 @@ func shoreline(h, v, sea, steep):
  if inland > 0.0: beach = maxf(h, 0.0) * smoothstep(0.0, 0.34, inland) + 0.045 * inland * (1.0 - smoothstep(0.2, 0.45, inland))
  else: beach = minf(h, -0.012) * smoothstep(0.0, 0.26, -inland) + 0.05 * inland
  # Cliff: buttresses split by joints, broken ledges, a wave-cut shelf, and stacks left standing offshore.
- var rib = absf(detail.get_noise_3dv(v * 9.0))
- var joint = absf(detail.get_noise_3dv(v * 23.0 + Vector3(3.1, 0.7, 1.9)))
- var face = inland + 0.1 * (rib - 0.2) + 0.05 * (joint - 0.18)
- var crown = maxf(h, 0.02) + (0.085 + 0.12 * absf(detail.get_noise_3dv(v * 3.3)) + 0.06 * rib + 0.03 * joint) * (1.0 - 0.7 * smoothstep(0.14, 0.5, inland))
+ # Smooth waves rather than creases, so that nothing runs up to a point.
+ var rib = 0.5 + 0.5 * detail.get_noise_3dv(v * 5.2)
+ var joint = 0.5 + 0.5 * detail.get_noise_3dv(v * 13.0 + Vector3(3.1, 0.7, 1.9))
+ var face = inland + 0.12 * (rib - 0.5) + 0.028 * (joint - 0.5)
+ var crown = maxf(h, 0.02) + (0.105 + 0.07 * smoothstep(-0.4, 0.5, detail.get_noise_3dv(v * 2.6)) + 0.02 * rib) * (1.0 - 0.7 * smoothstep(0.14, 0.5, inland))
  var foot = minf(h, -0.02) * smoothstep(0.05, 0.32, -inland) - 0.014
- var up = smoothstep(-0.015, 0.07, face)
- # Beds dip a little along the coast, so ledges run at a slant and break at the joints.
- var ledge = up * 4.0 + 0.5 * detail.get_noise_3dv(v * 5.0) * up * (1.0 - up) * 4.0
- up = lerpf(up, clampf((floor(ledge) + smoothstep(0.45, 0.85, fposmod(ledge, 1.0))) / 4.0, 0.0, 1.0), 0.62)
- var scree = 0.034 * smoothstep(-0.12, -0.01, face) * (1.0 - up) * (0.25 + 2.0 * joint)
+ var up = smoothstep(-0.035, 0.085, face)
+ # Beds dip a little along the coast, so ledges run at a slant.
+ var ledge = up * 3.0 + 0.4 * detail.get_noise_3dv(v * 4.0) * up * (1.0 - up) * 4.0
+ up = lerpf(up, clampf((floor(ledge) + smoothstep(0.25, 0.9, fposmod(ledge, 1.0))) / 3.0, 0.0, 1.0), 0.45)
+ var scree = 0.03 * smoothstep(-0.14, -0.01, face) * (1.0 - up) * (0.4 + 0.8 * joint)
  var cliff = lerpf(foot, crown, up) + scree
- var stack = smoothstep(0.2, 0.34, detail.get_noise_3dv(v * 4.6 + Vector3(9.0, 2.0, 5.0))) * smoothstep(-0.3, -0.2, inland) * (1.0 - smoothstep(-0.1, -0.05, inland))
- cliff = lerpf(cliff, 0.05 + 0.1 * rib + 0.05 * joint, stack)
+ var stack = smoothstep(0.16, 0.4, detail.get_noise_3dv(v * 3.6 + Vector3(9.0, 2.0, 5.0))) * smoothstep(-0.32, -0.2, inland) * (1.0 - smoothstep(-0.12, -0.05, inland))
+ cliff = lerpf(cliff, 0.055 + 0.03 * rib, stack)
  var out = lerpf(beach, cliff, smoothstep(0.25, 0.75, steep))
  return lerpf(h, out, smoothstep(0.004, 0.07, sea) * (1.0 - smoothstep(0.93, 0.996, sea)))
 
@@ -1572,6 +1573,7 @@ func sample(v, c, visual = false):
  var icew = 0.0
  var wetw = 0.0
  var cliffw = 0.0
+ var worn = 0.0
  var karst = 0.0
  var butte = 0.0
  for k in cell.adj.size() + 1:
@@ -1598,7 +1600,8 @@ func sample(v, c, visual = false):
   if t.kind in ["Mountains", "Volcano"] and d2 < spacing * spacing * 0.36:
    var d = sqrt(d2) / spacing
    # Peaks reach the same heights however finely the planet is divided.
-   var scale = 1.0
+   var scale = seaside(id) if visual else 1.0
+   worn += (1.0 - scale) * wgt
    var along = v - t.p
    var east = t.p.cross(Vector3.UP).normalized()
    var phase = atan2(along.dot(east), along.dot(east.cross(t.p))) + float(id % 17)
@@ -1684,6 +1687,10 @@ func sample(v, c, visual = false):
    h = lerpf(land, minf(h, lk[1] - 0.022 - 0.03 * lk[0]), lk[0])
    lake_wet = lk[0]
  if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0 and not cell.get("islet", false): h = shoreline(h, v, sea, cliff_soft(v) * (1.0 - smoothstep(0.0, 0.35, (wetw + icew) / wsum)))
+ # High ground at the sea's edge has a broad, worn top.
+ if visual and (sea > 0.0 or worn > 0.0) and h > 0.13 and cell.get("natural_id", 0) == 0:
+  var over = h - 0.13
+  h = lerpf(h, 0.13 + over / (1.0 + over * 4.0), maxf(smoothstep(0.0, 0.22, sea), smoothstep(0.0, 0.3, worn / wsum)))
  if visual and coast > 0.0 and abyss > 0.0:
   var depth = abyss / wsum
   var shelf = coast / wsum
@@ -2141,6 +2148,17 @@ func cliff_soft(v):
  return smoothstep(-0.17, 0.14, shore_noise.get_noise_3dv(v))
 
 
+
+## Mountains that stand with their feet in the sea are lower than those inland, so that they end in
+## cliffs and headlands, not in spikes.
+var seaside_of = {}
+func seaside(id):
+ if not seaside_of.has(id):
+  var t = tiles[id]
+  var n = 0
+  for a in t.adj: if tiles[a].water and tiles[a].kind != "Lake": n += 1
+  seaside_of[id] = 1.0 if t.get("natural_id", 0) > 0 else lerpf(1.0, 0.7 if t.kind == "Volcano" else 0.42, minf(1.0, n / 2.0))
+ return seaside_of[id]
 
 func edge_cliff(a, b):
  var u = tiles[a]

@@ -1,3 +1,14 @@
+# 0.13.1 verification
+
+- The seventeen scripts in tests/test.sh passed on Linux with Godot 4.7.2, tests/campaign.gd among them. That script failed on 0.13.0; the fault was not looked for, so its passing now may only be a different course of events.
+- Building the ground for a new game on planet 1847 at High took 1.2 to 2.0 s, against 53.7 s before. Revealing that whole planet at once used to stop the game for about 2 to 3 s; it is now spread over many frames, the longest of them about 0.2 s. All headless, script time only.
+- With software OpenGL the ready-made patterns were no faster than the calculated ones (about 550 ms a frame either way at 1280 x 720). That renderer looks textures up on the processor. The gain on real graphics hardware has not been measured.
+- The web build was started in Chromium with software WebGL and played to the first turn: about 32 s from Begin to the opening view.
+- Streaming, cliffs and the ready-made patterns were checked in rendered stills.
+- Not checked: Windows, online play, Huge and Large planets on screen, frame rate on real graphics hardware, and sound by ear.
+
+---
+
 # 0.13 verification
 
 - Fifteen of the seventeen scripts in tests/test.sh passed on Linux with Godot 4.7.2. Small changes to the cloud wall and natural wonder placement came after those runs, and they were not repeated.

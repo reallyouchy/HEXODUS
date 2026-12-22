@@ -159,7 +159,7 @@ func shaft():
 # Where they grow ------------------------------------------------------------------------------
 
 func cloud(kind, p, size, seed_value, dark, want, up = 0.0):
- return {"k": kind, "p": p.normalized(), "size": KINDS[kind][1] * size, "spin": seed_value * TAU, "seed": seed_value, "dark": dark, "want": want, "have": 0.0, "h": KINDS[kind][0] + up, "period": 70.0 + 60.0 * seed_value, "speed": 0.0}
+ return {"k": kind, "p": p.normalized(), "size": KINDS[kind][1] * size, "spin": seed_value * TAU, "seed": seed_value, "dark": dark, "want": want, "have": 0.0, "open": 1.0, "h": KINDS[kind][0] + up, "period": 70.0 + 60.0 * seed_value, "speed": 0.0}
 
 ## The belts: easterly trades, westerlies, polar easterlies, in radians a second about the axis.
 static func belt(y): return 0.0028 * -cos(3.0 * asin(clampf(y, -1.0, 1.0)))
@@ -224,7 +224,6 @@ func choose():
   c.size = KINDS[kind][1] * size
   c.h = KINDS[kind][0] + up + 0.05 * c.seed
   c.dark = 0.45 if kind == "thunder" else 0.0
-  if not g.title and g.sim and not g.sim.p.seen.has(c.cell) and not g.full_sight: c.want = 0.0
   # Weather systems bring their own cloud and push fair weather aside.
   for f in fronts: if f[3] >= 0 and c.p.angle_to(f[0]) < f[1] * 1.1: c.want = 0.0
 
@@ -274,6 +273,11 @@ func set_fronts(data):
  if g.quality == 0: foul = foul.filter(func(c): return c.seed < 0.6)
  if fair: choose()
 
+## Where the wind has carried a cloud by now.
+func drift(c):
+ if not c.has("cell"): return c.p
+ return c.p.rotated(Vector3.UP, belt(c.p.y) * (1.6 if c.k in ["cirrus", "mackerel"] else 1.0) * (fposmod(clock / c.period + c.seed, 1.0) - 0.5) * c.period)
+
 # Every frame ----------------------------------------------------------------------------------
 
 func tick(delta, eye, motion):
@@ -289,6 +293,12 @@ func tick(delta, eye, motion):
   going = going.filter(func(c): return c.have > 0.01)
   for list in [fair, foul, going]:
    for c in list:
+    if c.want < 0.01 and c.have < 0.01 or axis.dot(c.p) < limit - 0.2: continue
+    # Only country that has been seen has weather; the rest lies under the cloud deck.
+    if not g.title:
+     c.over = g.w.locate(drift(c), c.get("over", c.get("cell", 0)))
+     c.open = float(g.laid(c.over))
+    if c.open < 0.5 and c.have < 0.01: continue
     if c.want < 0.01 and c.have < 0.01 or axis.dot(c.p) < limit - 0.12: continue
     if not shown.has(c.k): shown[c.k] = []
     if shown[c.k].size() < LIMIT: shown[c.k].append(c)
@@ -303,15 +313,13 @@ func tick(delta, eye, motion):
   mm.visible_instance_count = list.size()
   for i in list.size():
    var c = list[i]
-   c.have = lerpf(c.have, c.want, ease_)
+   c.have = lerpf(c.have, c.want * c.open, ease_)
    var life = 1.0
    var p = c.p
-   var turn = 0.0
    if c.has("cell"):
     var f = fposmod(clock / c.period + c.seed, 1.0)
     life = smoothstep(0.0, 0.16, f) * (1.0 - smoothstep(0.8, 1.0, f))
-    turn = belt(p.y) * (1.6 if k in ["cirrus", "mackerel"] else 1.0) * (f - 0.5) * c.period
-    p = p.rotated(Vector3.UP, turn)
+    p = drift(c)
    var size = c.size * (0.45 + 0.55 * life * c.have)
    # High streaks and anvils lie along the wind; heaps face every way.
    var east = Vector3.UP.cross(p).normalized() * (signf(belt(p.y)) if absf(belt(p.y)) > 1e-5 else 1.0)

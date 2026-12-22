@@ -34,7 +34,9 @@ varying float urban;
 varying flat float mark;
 varying flat float mark_nb;
 float hash3(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);vec2 b=vec2(0.,1.);return mix(mix(mix(hash3(a),hash3(a+b.yxx),f.x),mix(hash3(a+b.xyx),hash3(a+b.yyx),f.x),f.y),mix(mix(hash3(a+b.xxy),hash3(a+b.yxy),f.x),mix(hash3(a+b.xyy),hash3(a+b.yyy),f.x),f.y),f.z);}
+// Ready-made random values, 64 to a side; the card blends between them for us.
+global uniform sampler3D lattice : repeat_enable, filter_linear;
+float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
 float hash(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // Broken rock: sharp crests between hollows at three scales.
 float crag(vec3 q){
@@ -366,7 +368,7 @@ void fragment(){
 				float d1=9.,d2=9.;
 				for(int i=0;i<27;i++){
 					vec3 o=vec3(float(i%3)-1.,float((i/3)%3)-1.,float(i/9)-1.);
-					vec3 cp=ip+o+vec3(hash3(ip+o),hash3(ip+o+17.),hash3(ip+o+31.))-sp;
+					vec3 cp=ip+o+texelFetch(lattice,ivec3(ip+o)&ivec3(63),0).gba-sp;
 					float dd=dot(cp,cp);
 					if(dd<d1){d2=d1;d1=dd;}else d2=min(d2,dd);
 				}
@@ -482,7 +484,7 @@ void fragment(){
 				float d1=9.,d2=9.;
 				for(int i=0;i<27;i++){
 					vec3 o=vec3(float(i%3)-1.,float((i/3)%3)-1.,float(i/9)-1.);
-					vec3 cp=ip+o+vec3(hash3(ip+o),hash3(ip+o+17.),hash3(ip+o+31.))-sp;
+					vec3 cp=ip+o+texelFetch(lattice,ivec3(ip+o)&ivec3(63),0).gba-sp;
 					float dd=dot(cp,cp);
 					if(dd<d1){d2=d1;d1=dd;}else d2=min(d2,dd);
 				}
