@@ -70,10 +70,19 @@ var motion = true
 var quick = false
 
 const Pace = preload("res://src/pace.gd")
+## What each preset, Low to Ultra, sets. Browsers go without multisampling below Ultra.
+static func preset(level):
+ var web = OS.has_feature("web")
+ return [
+  {"shadows": 0, "ground": 0, "plants": 0, "clouds": 1, "aa": 0, "scale": 0.6, "bloom": 0},
+  {"shadows": 0, "ground": 1, "plants": 1, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 0},
+  {"shadows": 2, "ground": 2, "plants": 2, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 1},
+  {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1}][level]
+var shade = 2
 ## Finer control than the four presets. -1 follows the preset.
 var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0}
 func apply_visuals():
- var shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
+ shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
  sun.shadow_enabled = shade > 0
  sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][shade]
  sun.shadow_blur = 1.6 if shade >= 2 else 1.0
@@ -87,7 +96,13 @@ func apply_visuals():
  clouds.amount = [0.0, 0.45, 1.0, 1.5][visuals.clouds]
  clouds.wait = 0.0
  clouds.choose()
- fineness = quality if visuals.ground < 0 else visuals.ground
+ var grain = quality if visuals.ground < 0 else visuals.ground
+ if grain != fineness:
+  fineness = grain
+  fine_reset()
+ terrain_mat.set_shader_parameter("detail_level", float(fineness))
+ for region in regions: for node in region.pairs.slice(0, 1): node[0].cast_shadow = int(shade > 0)
+ scape.band = -1
  lush = quality if visuals.plants < 0 else visuals.plants
  wood_cache.clear()
  grove_band = -1
@@ -101,15 +116,18 @@ var lush = 2
 
 func set_quality(level):
  quality = clampi(level, 0, 3)
- sun.shadow_enabled = quality >= 2
-
- sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == 3 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL)
- sun.shadow_blur = 1.6 if quality >= 2 else 1.0
- terrain_mat.set_shader_parameter("detail_level", float(quality))
  apply_visuals()
  if w and is_same(built_tiles, w.tiles):
-  built_tiles = null
-  rebuild()
+  # A well explored world keeps its ground, or it would all go back under cloud to be cut again.
+  # Ground near the camera, plants and sky change at once; the far ground follows on the next load.
+  if streaming and tile_mesh.size() > 150:
+   clouds.seed_sky()
+   clouds.choose()
+   adorn()
+   build_bank()
+  else:
+   built_tiles = null
+   rebuild()
 
 
 func _ready():
@@ -648,7 +666,7 @@ func fine_reset():
  fine_job = null
 
 func refine(budget = 4000):
- if title or tile_mesh.is_empty() or (w.carve.is_empty() and (quality < 1 or not horizon)): return
+ if title or tile_mesh.is_empty() or (w.carve.is_empty() and (fineness < 1 or not horizon)): return
  var began = Time.get_ticks_usec()
  if fine_job == null:
   var want = []
@@ -658,7 +676,7 @@ func refine(budget = 4000):
   for i in w.carve: if laid(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i])
   cuts.sort_custom(func(a, b): return a[0] < b[0])
   cuts = cuts.slice(0, 48)
-  if range_now < 6.5 and quality > 0 and horizon:
+  if range_now < 6.5 and fineness > 0 and horizon:
    for i in w.tiles.size():
     var d = axis.distance_to(w.tiles[i].p) / w.spacing
     if d > 4.4 or w.carve.has(i) or not laid(i): continue
@@ -1262,7 +1280,7 @@ func join_region(n):
  var group = region.group
  var full = mesh_node(group, arrays_mesh(tv, tn, tc, tu, tu2, ti, cl), terrain_mat)
  # Let ridges cast across valleys at the highest detail settings.
- full.cast_shadow = int(quality >= 2)
+ full.cast_shadow = int(shade > 0)
  var low = mesh_node(group, rim_mesh(tv, tn, tc, tu, tu2, lo, cl), terrain_mat)
  low.visible = false
  region.nodes = [full, low]
@@ -1668,7 +1686,7 @@ func build_scatter():
 
 
 func proxy_share(d2, zoom):
- if quality >= 2: return smoothstep(0.3, 0.5, d2)
+ if lush >= 2: return smoothstep(0.3, 0.5, d2)
  return maxf(smoothstep(0.035, 0.125, d2), smoothstep(5.5, 7.5, zoom))
 # Stream a cap around the visible surface. What grows on a tile is worked out once, kept as a
 # block of numbers ready for the graphics card, and only copied after that. A pan is spread over
@@ -1721,12 +1739,12 @@ func woods_step(until):
   if until > 0 and Time.get_ticks_usec() > until: return
   var i = int(job.list[job.at].y)
   job.at += 1
-  if quality < 2 and job.count >= SCATTER_CAP: break
+  if lush < 2 and job.count >= SCATTER_CAP: break
   var p = w.tiles[i].p
   var dist = 2.0 + 2.0 * job.list[job.at - 1].x
   if w.tiles[i].bio in Littoral.MARINE and (job.band == 2 or dist > 0.34): continue
   var got = woods_of(i, dist, job.band, job.range)
-  if quality < 2:
+  if lush < 2:
    if got[1] > job.remaining: continue
    job.remaining -= got[1]
    job.count += got[2]
@@ -1754,7 +1772,7 @@ func woods_step(until):
    groves.add_child(inst)
    wood_nodes[key] = inst
   pour(inst.multimesh, job.groups[key])
-  inst.cast_shadow = int(quality >= 2 and job.band == 0 and k not in Habitat.GROUND)
+  inst.cast_shadow = int(shade > 0 and job.band == 0 and k not in Habitat.GROUND)
   inst.visible = true
 
 ## Fill a multimesh from ready-made numbers, growing it only when it must.
@@ -1799,7 +1817,7 @@ func woods_of(i, dist, band, zoom):
    k = "Drylot" if t.bio in ["Savannah", "Desert", "Steppe"] else "Woodlot"
   var region = 0
   if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES and k not in Habitat.Trifles.STILL: region = 1 if t.p.y > 0 else 2
-  if quality < 2: cost += weight_of(k)
+  if lush < 2: cost += weight_of(k)
   count += 1
   var x = scape.drape(i, j, e[1])
   var site = e[3] if e.size() > 3 and e[3] != null else site_data(i)
@@ -2376,7 +2394,7 @@ func _process(delta):
   var low_sun = Color("ff9650").lerp(Color("ffb49a"), morning)
   sun.light_color = Color("ffe9c6").lerp(low_sun, golden).lerp(Color("86a8ee"), night)
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
-  world_env.environment.glow_intensity = (0.31 if quality >= 2 else 0.0) + 0.22 * golden * (1.0 - night)
+  world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
   world_env.environment.ambient_light_energy = 0.50 - night * (0.17 - 0.1 * lunar) + flash * 0.9 * storm
   sky_mat.set_shader_parameter("flash", flash * storm)
   var toward = sun.position.normalized()

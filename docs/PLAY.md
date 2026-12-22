@@ -106,6 +106,6 @@ Seasons reverse across the equator. Temperate farms and open grasslands yield ex
 
 ## Visual settings
 
-Open **Settings → Advanced visuals**. A preset sets every row marked Auto; the other rows override it: shadows, ground detail, plants, clouds, anti-aliasing, sharpness, bloom, brightness, contrast, colour and a frame limit. If the game runs slowly, lower **Sharpness** first, then **Shadows**.
+Open **Settings → Advanced visuals**. A preset (Low, Medium, High or Ultra) sets shadows, ground detail, plants, clouds, anti-aliasing, sharpness and bloom at once, and the rows below show what it chose. Change any of them and the preset reads Custom. Brightness, contrast, colour and the frame limit are yours alone. On a world you have already explored widely, distant ground takes its new detail the next time you load the campaign. If the game runs slowly, lower **Sharpness** first, then **Shadows**.
 
 The **Shape** row in world setup leans a new planet toward broken coasts, island chains or inland seas.

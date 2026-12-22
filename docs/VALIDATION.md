@@ -1,3 +1,11 @@
+# 0.13.2 verification
+
+- The four preset buttons were clicked on the title screen and in play with software OpenGL. Each set shadows, ground detail, plants, clouds, anti-aliasing, sharpness and bloom, and stills of Low, High and Ultra differ as they should. tests/loading.gd now checks this too, also on a well explored world.
+- The seventeen scripts in tests/test.sh passed on Linux with Godot 4.7.2. tests/fieldwork.gd first had to choose Low through the preset, as the game does, because the rows no longer follow the level by themselves.
+- Not checked: the web build in a browser, and frame rate on real graphics hardware.
+
+---
+
 # 0.13.1 verification
 
 - The seventeen scripts in tests/test.sh passed on Linux with Godot 4.7.2. Ten of them, all that touch terrain or loading, were run again after the last change; the other seven were not.

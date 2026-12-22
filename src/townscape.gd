@@ -1149,7 +1149,7 @@ func stream_in(force = false):
    group.add_child(stands[k])
   g.pour(stands[k].multimesh, crowd[k])
   stands[k].visible = true
-  stands[k].cast_shadow = int(g.quality >= 2 and band == 0)
+  stands[k].cast_shadow = int(g.shade > 0 and band == 0)
 
 ## A tile's buildings as ready-made numbers: worked out once, then only copied as the camera moves.
 var packs = {}
@@ -1183,7 +1183,7 @@ func swarm(k, items, material):
  var inst = MultiMeshInstance3D.new()
  inst.multimesh = mm
  inst.material_override = material
- inst.cast_shadow = int(g.quality >= 2 and band == 0)
+ inst.cast_shadow = int(g.shade > 0 and band == 0)
  return inst
 
 # Wild animals ---------------------------------------------------------------------------------

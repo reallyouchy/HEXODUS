@@ -8,7 +8,7 @@ static func settings(app):
  var vals = [not app.muted, app.g.cycle, app.weather_on, app.guided, app.calm, app.quick]
  for i in opts.size():
   ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288, 44, app.toggle.bind(i), 3 if vals[i] else 0, ["", "", "", "", "Skip cinematics and steady the camera", "Units travel and fight at once, with no animation"][i], 16)
- ui.btn(d, "Landscape   ·   " + ["Low", "Medium", "High", "Ultra"][app.landscape_quality], 48, 248, 288, 44, app.cycle_quality, 2, "Cycle detail, foliage, shadows and effects. Rebuilds the current terrain.", 16)
+ ui.btn(d, "Graphics   ·   " + (["Low", "Medium", "High", "Ultra"][app.landscape_quality] if app.on_preset() else "Custom"), 48, 248, 288, 44, app.cycle_quality, 2, "Next preset: detail, plants, shadows, sharpness and effects", 16)
  ui.btn(d, "Advanced visuals", 344, 248, 288, 44, app.open.bind("Visuals"), 2, "Shadows, ground detail, plants, clouds, sharpness, light and colour", 16)
  var levels = [0.0, 0.25, 0.5, 0.75, 1.0]
  var y = 302
@@ -37,21 +37,22 @@ static func visuals(app):
  var ui = app.ui
  var d = app.frame("Advanced visuals", 860, 720)
  var v = app.g.visuals
- var auto = ["Auto", "Low", "Medium", "High", "Ultra"]
+ var auto = ["Low", "Medium", "High", "Ultra"]
  var rows = [
-  ["Shadows", "shadows", ["Auto", "Off", "Soft", "High", "Ultra"], [-1, 0, 1, 2, 3], "Ultra keeps shadows crisp from the grass to the horizon"],
-  ["Ground detail", "ground", auto, [-1, 0, 1, 2, 3], "How finely the land is cut close to the camera. Ultra doubles it again underfoot"],
-  ["Trees and plants", "plants", auto, [-1, 0, 1, 2, 3], "How thickly woods and meadows grow"],
+  ["Shadows", "shadows", ["Off", "Soft", "High", "Ultra"], [0, 1, 2, 3], "Ultra keeps shadows crisp from the grass to the horizon"],
+  ["Ground detail", "ground", auto, [0, 1, 2, 3], "How finely the land is cut close to the camera. Ultra doubles it again underfoot"],
+  ["Trees and plants", "plants", auto, [0, 1, 2, 3], "How thickly woods and meadows grow"],
   ["Clouds", "clouds", ["Off", "Few", "Normal", "Heavy"], [0, 1, 2, 3], "Fair weather cloud. Storms always show"],
-  ["Smooth edges", "aa", ["Auto", "Off", "2x", "4x", "8x"], [-1, 0, 1, 2, 3], "Multisample anti-aliasing"],
+  ["Smooth edges", "aa", ["Off", "2x", "4x", "8x"], [0, 1, 2, 3], "Multisample anti-aliasing"],
   ["Sharpness", "scale", ["60%", "80%", "100%", "125%", "150%"], [0.6, 0.8, 1.0, 1.25, 1.5], "Resolution of the 3D view. Lower is much faster, higher is crisper"],
-  ["Bloom", "bloom", ["Auto", "Off", "On"], [-1, 0, 1], "Glow around bright light, lava and city lamps"],
+  ["Bloom", "bloom", ["Off", "On"], [0, 1], "Glow around bright light, lava and city lamps"],
   ["Brightness", "light", ["Dim", "Low", "Normal", "Bright", "Vivid"], [0.8, 0.9, 1.0, 1.12, 1.25], ""],
   ["Contrast", "contrast", ["Flat", "Soft", "Normal", "Strong"], [0.86, 0.93, 1.0, 1.08], ""],
   ["Colour", "colour", ["Muted", "Soft", "Normal", "Rich"], [0.7, 0.86, 1.0, 1.15], ""],
   ["Frame limit", "fps", ["None", "30", "60", "120"], [0, 30, 60, 120], "A limit keeps laptops cool and quiet"]]
  ui.txt(d, "Preset", 44, 90, 190, 30, 17, ui.GOLD, true)
- for j in 4: ui.btn(d, ["Low", "Medium", "High", "Ultra"][j], 240 + j * 116, 86, 110, 38, app.set_preset.bind(j), 3 if app.landscape_quality == j else 0, "Sets everything marked Auto. Rebuilds the terrain", 16)
+ if not app.on_preset(): ui.txt(d, "Custom", 710, 94, 110, 26, 15, ui.MUTED)
+ for j in 4: ui.btn(d, ["Low", "Medium", "High", "Ultra"][j], 240 + j * 116, 86, 110, 38, app.set_preset.bind(j), 3 if app.landscape_quality == j and app.on_preset() else 0, "Sets the seven rows below, from shadows to bloom", 16)
  var y = 136
  for row in rows:
   ui.txt(d, row[0], 44, y + 4, 190, 28, 16, ui.PALE, true)

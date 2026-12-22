@@ -7,8 +7,7 @@ func run():
 	root.add_child(app)
 	await process_frame
 	app.show_title()
-	app.landscape_quality=0
-	app.g.set_quality(0)
+	app.set_preset(0)
 	app.open("Setup")
 	app.world_seed=78
 	app.launch()

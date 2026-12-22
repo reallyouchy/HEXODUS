@@ -185,6 +185,10 @@ func _ready():
   add_child(a)
  ui.sound = sfx
  load_settings()
+ # Rows nobody has touched start where the preset puts them.
+ var usual = Globe.preset(landscape_quality)
+ for k in usual: if g.visuals[k] < 0: g.visuals[k] = usual[k]
+ visuals = g.visuals
  g.set_quality(landscape_quality)
  setup_title()
  film = ui.block(layer, 0, 0, 1440, 810, Color.BLACK)
@@ -2672,6 +2676,7 @@ func open_surface(name):
  surface.visible = true
  if surface.quality != landscape_quality:
   surface.built_tiles = null
+  surface.visuals = g.visuals
   surface.set_quality(landscape_quality)
  surface.sim = sim
  surface.w = planet
@@ -3347,16 +3352,19 @@ func set_visual(key, v):
 
 func set_preset(level):
  landscape_quality = level
- for k in ["shadows", "ground", "plants", "bloom", "aa"]: g.visuals[k] = -1
+ g.visuals.merge(Globe.preset(level), true)
+ visuals = g.visuals
  g.set_quality(level)
  save_settings()
  rebuild()
 
 func cycle_quality():
- landscape_quality = (landscape_quality + 1) % 4
- g.set_quality(landscape_quality)
- save_settings()
- rebuild()
+ set_preset((landscape_quality + 1) % 4)
+
+## True while every row still stands where the chosen preset put it.
+func on_preset():
+ var set = Globe.preset(landscape_quality)
+ return set.keys().all(func(k): return is_equal_approx(float(g.visuals[k]), float(set[k])))
 
 func save_settings():
  var cf = ConfigFile.new()

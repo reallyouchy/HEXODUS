@@ -47,5 +47,24 @@ func run():
 	app.arrive()
 	for i in 3: await process_frame
 	await shot("arrived")
+	# Each preset sets every row it owns, in a small known world and in a well explored one.
+	for explored in [false, true]:
+		if explored:
+			for i in app.sim.world.tiles.size():
+				if app.sim.world.tiles[i].p.dot(app.sim.world.tiles[app.home()].p) > 0.5:
+					app.sim.p.seen[i] = true
+			app.g.streaming = false
+			app.g.rebuild()
+			app.g.streaming = true
+			assert(app.g.shown.size() > 150)
+		for level in [0, 3, 1, 2]:
+			var kept = app.g.shown.size()
+			app.set_preset(level)
+			await process_frame
+			assert(app.on_preset() and app.g.quality == level and app.g.fineness == level and app.g.lush == level)
+			assert(app.g.sun.shadow_enabled == (level > 1) and is_equal_approx(root.scaling_3d_scale, 0.6 if level == 0 else 1.0))
+			assert(app.g.shown.size() == kept)
+	app.set_visual("shadows", 0)
+	assert(not app.on_preset() and not app.g.sun.shadow_enabled)
 	print("loading passed")
 	quit()
