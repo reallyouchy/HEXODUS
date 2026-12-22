@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, unshaded, depth_draw_never;
+render_mode blend_mix, cull_disabled, unshaded, depth_prepass_alpha;
+// Low mist pools at the explored boundary.
 // Unexplored cells sit under a cloud deck. UV holds (cell, neighbor); UV2.x is 1 at a cell center.
 uniform float night;
 uniform float golden;
@@ -13,7 +14,7 @@ uniform vec4 fronts[16];
 uniform float kinds[16];
 varying vec3 p;
 varying float edge;
-varying float wall;
+
 varying flat ivec2 cells;
 vec4 cell_data(int id){return texelFetch(state,ivec2(id%64,id/64),0);}
 float puff(vec3 q){
@@ -24,7 +25,7 @@ float puff(vec3 q){
 void vertex(){
 	p=VERTEX;
 	edge=UV2.x;
-	wall=UV2.y;
+
 	cells=ivec2(int(UV.x+.5),int(UV.y+.5));
 }
 void fragment(){
@@ -33,15 +34,10 @@ void fragment(){
 	if(reveal>.5)hidden=0.;
 	float f=puff(p);
 	float soft;
-	if(wall>.5){
-		// Walls only stand on the boundary between hidden and explored cells.
-		if(hidden<.5||other>.5)discard;
-		soft=1.;
-	}
-	else if(hidden>.5)soft=1.;
+	if(hidden>.5)soft=mix(.54,1.,max(other,smoothstep(0.,.55,edge+.16*(f-.5))));
 	else {
 		float billow=puff(p*3.1);
-		float margin=other*(1.-smoothstep(.03,.53,edge+.33*(billow-.5)));
+		float margin=other*.54*(1.-smoothstep(.0,.61,edge+.41*(billow-.5)));
 		soft=max(margin,smoothstep(1.-weather,1.-weather+.18,f+.12*sin(dot(p,vec3(.3,.2,.4))+TIME*.05))*.65);
 	}
 	// Weather fronts: banded rain, dark storms with lightning, snow decks and spiral cyclones.
@@ -77,14 +73,15 @@ void fragment(){
 			storm=max(storm,dens);
 		}
 	}
-	soft=max(soft,min(1.,storm*1.15));
+	// Fronts read as broken, darker cloud bands over the land below, never a white-out.
+	soft=max(soft,min(.82,storm*(.5+.45*smoothstep(.3,.8,f))));
 	if(soft<.02)discard;
 	float light=pow(abs(dot(normalize(NORMAL),VIEW)),1.4);
 	vec3 cloud=mix(vec3(.80,.84,.90),vec3(.98,.99,1.),smoothstep(.12,.88,f));
 	float texture_detail=.52*f+.32*puff(p*3.7)+.16*puff(p*9.4);
 	cloud=mix(vec3(.45,.55,.69),vec3(1.,.935,.83),smoothstep(.15,.85,texture_detail));
-	if(wall>.5)cloud*=.92+.08*edge;
-	vec3 deck=mix(vec3(.93,.95,.98),vec3(.38,.41,.48),clamp(dark/max(storm,.01),0.,1.)*smoothstep(.35,.9,storm));
+	cloud=mix(cloud,vec3(.24,.33,.42),.67*hidden);
+	vec3 deck=mix(vec3(.82,.85,.9),vec3(.32,.35,.42),clamp(dark/max(storm,.01),0.,1.)*smoothstep(.25,.8,storm));
 	cloud=mix(cloud,deck,smoothstep(.05,.5,storm));
 	float winter=-sin(season)*sign(p.y)*smoothstep(.12,.72,abs(normalize(p).y));
 	cloud=mix(cloud,vec3(.69,.78,.91),.24*max(0.,winter));
@@ -92,5 +89,9 @@ void fragment(){
 	cloud*=.86+.23*smoothstep(.2,.7,texture_detail);
 	cloud+=vec3(.9,.92,1.)*flash;
 	ALBEDO=cloud*(.91+.09*light)*(1.-.54*night*(1.-flash));
-	ALPHA=soft;
+	// Clouds over explored land thin out where they sit in front of what the camera is looking
+	// at; the edges of the view keep them. The fog-of-war deck stays solid.
+	float centre=length(SCREEN_UV-vec2(.5,.55));
+	float see=mix(.22,1.,smoothstep(.1,.42,centre));
+	ALPHA=soft*(hidden>.5?1.:see);
 }

@@ -18,6 +18,12 @@ void vertex(){steep=UV2.y;climate=COLOR.r;point=VERTEX;
 	vec2 info=texelFetch(state,ivec2(id%64,id/64),0).rg;
 	visibility=(reveal<.5 && info.g<.5)?0.:1.;
 	if(reveal<.5 && info.r<.5)VERTEX=vec3(0.);
+	else{
+		// Depth offset toward the eye: the terrain mesh is a coarser triangulation than the
+		// sampled ground, so a facet between bank vertices can sit a hair above the water.
+		vec3 eye=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz-VERTEX;
+		VERTEX+=normalize(eye)*min(.03,length(eye)*.006);
+	}
 }
 void fragment(){
 	float across=abs(UV.x-.5)*2.;
@@ -33,6 +39,7 @@ void fragment(){
 	col+=vec3(.9,.75,.55)*pow(ripple,6.)*.35;
 	float foam=smoothstep(.54,.97,ripple+steep*.27-across*.14)*smoothstep(.26,.89,steep);
 	foam=max(.73*foam,smoothstep(.8,.98,across)*(.25+.5*ripple));
+	foam*=COLOR.g;
 	if(COLOR.a>.5){
 		float silk=n2(vec2(UV.x*38.,UV.y*9.-TIME*4.4));
 		foam=max(foam,smoothstep(.18,.73,steep)*(.58+.42*silk));
@@ -44,7 +51,9 @@ void fragment(){
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
 	ALBEDO=col*(1.-.4*night);
 	ROUGHNESS=mix(.12,.6,foam);
-	ALPHA=(1.-smoothstep(.72,1.,across+.23*(ripple-.5)))*.97*COLOR.g;
+	// Toward the mouth the banks feather out and the current calms into the sea.
+	float mouth=1.-COLOR.g;
+	ALPHA=(1.-smoothstep(.72-.45*mouth,1.,across+.23*(ripple-.5)))*.97*COLOR.g*COLOR.g*(3.-2.*COLOR.g);
 	if(COLOR.b>.4 && COLOR.b<.6){
 		float h=UV.x+.095*n2(vec2(UV.y*6.,UV.x*2.));
 		float band=.5+.5*sin(48.*h+sin(h*23.));
