@@ -63,7 +63,7 @@ void fragment(){
 	vec3 outward=carved>.5?nm:dir;
 	float alt=length(place)-10.;
 	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
-	if(alt>.025)alt=.025+(alt-.025)/(1.3-1.*(alt-.025));
+	if(alt>.025)alt=.025+(alt-.025)/(.92-.6*(alt-.025));
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(face,outward)<0.)face=-face;
 	nm=normalize(mix(nm,face,.16*smoothstep(.18,.54,alt)));
@@ -192,6 +192,8 @@ void fragment(){
 			col*=mix(1.,.9+.2*gd2.g,near_d*.8);
 		}
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
+		// River beds and their damp banks stay green, not beach sand.
+		beach*=1.-smoothstep(.005,.03,COLOR.a);
 		if(!alien)col=mix(col,vec3(.86,.76,.57)*(.74+.48*gd.b),beach*(1.-ice)*.9);
 		if(tund>.01 && !alien){
 			// Tundra in the warm months: a mosaic of moss and sedge in summer that turns

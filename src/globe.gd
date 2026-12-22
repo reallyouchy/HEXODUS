@@ -554,6 +554,7 @@ func build_world():
 				var o=neighbor(t,(corners[k]+corners[k-1]).normalized())
 				edge_nbr.append(o)
 				if o>=0 and w.tiles[o].water and w.tiles[o].kind!="Lake":seaward=true
+			var coast_tile=not t.water and seaward
 			var lake_tile=not t.water and not seaward and t.adj.any(func(a):return w.tiles[a].kind=="Lake")
 			if lake_tile:habitat=HABITATS.Lake
 			for k in corners.size():
@@ -610,7 +611,9 @@ func build_world():
 					level=-1.
 					for o in [edge_nbr[k],edge_nbr[k-1],edge_nbr[(k+1)%corners.size()]]:
 						if o>=0 and w.tiles[o].kind=="Lake":level=maxf(level,vis_h(w.tiles[o].level))
-				if lowest<level+.012 and w.opts.get("type","earth") in ["earth","terra"]:
+				# Land on the sea carries water in every wedge, so a shore dipping below sea
+				# level never ends in a straight wedge edge.
+				if (lowest<level+.012 or (coast_tile and level==0.)) and w.opts.get("type","earth") in ["earth","terra"]:
 					for q in pts:
 						wv.append(q[0]*(R+level))
 						wn.append(q[0])
@@ -801,6 +804,7 @@ func river_steps(id,incoming):
 		if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.92
 		elif outlet!="" and outlet!="Lake":width*=1.-.35*smoothstep(.32,.71,f)
 		elif q.water:width*=1.+.42*smoothstep(.6,1.,f)
+		width*=Planet.Geology.junction_flare(t,q,f)
 		var shift=0.
 		if incoming.has(id) and k==0:shift=-width*.67
 		if k==steps:shift=width*.64
@@ -816,8 +820,8 @@ func river_steps(id,incoming):
 		var ground=[]
 		for n in 3:
 			ground.append(surface_point((v+side*(n-1.)*width/R).normalized(),hint)[1]+.011)
-		var hr=clampf(ground[0],h,h+.08)
-		var hl=clampf(ground[2],h,h+.08)
+		var hr=clampf(ground[0],h,h+.14)
+		var hl=clampf(ground[2],h,h+.14)
 		var lack=maxf(0.,ground[1]-(hl+hr)*.5)
 		hl+=lack
 		hr+=lack
@@ -832,9 +836,9 @@ func river_steps(id,incoming):
 		var mw=(a0[2]+a1[2])*.5
 		var lack=0.
 		if a0[6]<.1 and a1[6]<.1:continue
-		for n in 3:
-			var u=n-1.
-			var g=surface_point((mv+ms*u*mw/R).normalized(),hint)[1]+.011
+		for n in 5:
+			var u=n/2.-1.
+			var g=surface_point((mv+ms*u*mw/R).normalized(),hint)[1]+.016
 			lack=maxf(lack,g-lerpf((a0[5]+a1[5])*.5,(a0[4]+a1[4])*.5,(u+1.)*.5))
 		if lack>0.:
 			for e in [a0,a1]:

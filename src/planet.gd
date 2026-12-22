@@ -722,15 +722,18 @@ func shape_rivers():
 	var pruning=true
 	while pruning:
 		pruning=false
-		var fed={}
-		for t in tiles:
-			if t.river>=0:fed[t.river]=true
+		var fed=river_feeds()
 		for i in tiles.size():
 			var t=tiles[i]
 			if t.river<0 or t.has("natural_id"):continue
 			var q=tiles[t.river]
 			var dead=not q.water and q.river<0 and q.bio not in ["Bog","Swamp","Marsh"]
-			var lone=not fed.has(i) and (q.water or q.river<0)
+			# Every headwater branch, tributaries included, runs at least two cells before it
+			# meets the sea, a lake, a wetland or another river.
+			var lone=not fed.has(i) and branch_length(i,fed,false)<2
+			if lone and not dead and i in starts and lengthen_branch(i):
+				pruning=true
+				continue
 			if dead or lone:
 				t.river=-1
 				pruning=true
@@ -784,6 +787,21 @@ func shape_rivers():
 		for a in incoming.get(i,[]):
 			var u=tiles[a]
 			if u.kind=="Plains" and u.flow>=5.5 and u.heat>.11:mouths.append(a)
+	# Every navigable branch, from its first navigable cell to the sea or to a junction with
+	# another navigable branch, is longer than two tiles.
+	var trimming=true
+	while trimming:
+		trimming=false
+		var nav_fed={}
+		for i in tiles.size():
+			var t=tiles[i]
+			if t.navigable and t.river>=0 and tiles[t.river].get("navigable",false):nav_fed[t.river]=nav_fed.get(t.river,0)+1
+		for i in tiles.size():
+			if not tiles[i].navigable or nav_fed.has(i):continue
+			var run=navigable_branch(i,nav_fed)
+			if run.size()<=2:
+				for j in run:tiles[j].navigable=false
+				trimming=true
 	# A navigable run is always longer than two tiles.
 	var seen={}
 	for i in tiles.size():
@@ -827,7 +845,7 @@ func channel_floor(t):
 	if t.water:return t.level if t.kind=="Lake" else .0
 	var cut=.115 if t.get("canyon",false) else (.05 if t.get("navigable",false) else .026)
 	# Lowland rivers lie almost level with the plain, in a shallow bed.
-	if t.kind=="Plains" and not t.get("canyon",false):cut=.026 if t.get("navigable",false) else .01
+	if t.kind=="Plains" and not t.get("canyon",false):cut=.044 if t.get("navigable",false) else .01
 	return maxf(.009,t.base-cut)
 
 func river_height(t,q,f):
@@ -1351,7 +1369,7 @@ func sample(v,c,visual=false):
 	if visual:
 		facies/=wsum
 		h=Geology.relief(h,rug,ridge,detail.get_noise_3dv(v*2.3),facies)
-	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.3 if visual else 1.)
+	h=lerpf(h,hsum/wsum,vent*.95)+(cone+summit)*(1.45 if visual else 1.)
 	if visual and not cell.water:
 		# Fine ridges, benches, hummocks and wind ripple relief within the broad forms.
 		var micro=detail.get_noise_3dv(v*3.7)
@@ -1378,9 +1396,9 @@ func sample(v,c,visual=false):
 			# Rolling, rounded hill forms with only a touch of ridging, not spiky crests.
 			var rnd=.5+.5*detail.get_noise_3dv((v+warp)*2.6)
 			var hill_form=lerpf(rnd*rnd*(3.-2.*rnd),spur,.3)
-			h+=hw*(.075+.25*hill_form*crown+.025*micro*crown-.01*absf(shelves)+.01*absf(detail.get_noise_3dv(v*9.3))*crown)
+			h+=hw*(.083+.28*hill_form*crown+.027*micro*crown-.01*absf(shelves)+.01*absf(detail.get_noise_3dv(v*9.3))*crown)
 			var shoulder=smoothstep(.07,.38,h)
-			h+=mw*shoulder*(.14*spur*rb+.04*micro+.022*absf(shelves))
+			h+=mw*shoulder*(.155*spur*rb+.04*micro+.022*absf(shelves))
 			if dry>.45:
 				# Layered sedimentary benches with crisp risers.
 				var bench=h*38.+micro*1.2
@@ -1484,7 +1502,7 @@ func sample(v,c,visual=false):
 				var cut=(1.-smoothstep(cw,cw*2.4,de))*smoothstep(.75,1.05,fe)*(1.-smoothstep(1.55,1.9,fe))
 				h-=cut*(.03+.075*smoothstep(.9,1.6,fe))*(1.-smoothstep(.02,.08,h))
 		# The flat bed is at least as wide as the drawn water, which flares at river mouths.
-		var drawn=width*1.15
+		var drawn=width*1.15*Geology.junction_flare(t,tiles[t.river],f)
 		if terminal=="Estuary":drawn+=Geology.fan(f)*.92
 		elif terminal in ["","Lake"] and tiles[t.river].water:drawn*=1.+.42*smoothstep(.6,1.,f)
 		if d>maxf(.42 if t.get("canyon",false) else .19,maxf(width*3.,drawn*1.8)):continue
@@ -1496,6 +1514,8 @@ func sample(v,c,visual=false):
 		# The flat bed is at least as wide as the drawn water, which flares at river mouths.
 		var flat_w=maxf(bank_width*(1.25 if plain else (.93 if canyon else 1.15)),drawn*1.08)
 		var k2=smoothstep(flat_w,maxf(flat_w*1.5,bank_width*(1.72 if canyon else (3. if plain else (1.45 if t.get("navigable",false) else 2.35)))),d)
+		# Navigable rivers sit in a deeper bed below steep earthen banks that show the depth.
+		if t.get("navigable",false) and not canyon:k2=smoothstep(flat_w,flat_w*1.28+.012,d+.006*detail.get_noise_3dv(v*21.))
 		# Toward a delta the main channel hands over to the distributaries and the fan.
 		if terminal in ["Delta","Wetland"]:k2=maxf(k2,smoothstep(.45,.75,f))
 		if canyon:
@@ -1509,7 +1529,9 @@ func sample(v,c,visual=false):
 			var fade=smoothstep(flat_w+bank_width*2.65,flat_w+bank_width*3.65,d)
 			h=lerpf(cut,h,fade)
 		elif h>bed or (t.get("falls",false) and f<.56) or (t.get("navigable",false) and not q.water):h=lerpf(bed,h,k2)
-		wet=max(wet,1.-smoothstep(width*.6,width,d))
+		wet=max(wet,1.-smoothstep(width*.6,maxf(width,drawn),d))
+		# Damp, greener banks along the bed instead of bare sand.
+		wet=max(wet,.035*(1.-smoothstep(drawn,drawn*2.2+.04,d)))
 	if visual:
 		# A natural arch is a window through a rock fin: the fin rises from the mountainside,
 		# runs out to both feet of the span and stops beneath it, so the arch grows out of it.
@@ -1592,8 +1614,8 @@ func karst_towers(v,cell,c):
 
 ## Drawn relief curve (shared with the globe and shaders): lifts lowlands and foothills,
 ## eases the highest summits down slightly.
-static func lift(h):return h if h<=.025 else .025+1.05*(h-.025)/(1.+.6*(h-.025))
-static func unlift(y):return y if y<=.025 else .025+(y-.025)/(1.05-.6*(y-.025))
+static func lift(h):return h if h<=.025 else .025+.92*(h-.025)/(1.+.6*(h-.025))
+static func unlift(y):return y if y<=.025 else .025+(y-.025)/(.92-.6*(y-.025))
 
 ## Coast types: sea cliffs on hills, mountains and some rocky plains (no landing there),
 ## beaches elsewhere. Deterministic from the tile, so old saves get the same coasts.
@@ -1650,6 +1672,8 @@ func tile_food(t):
 var _arch={}
 func arch_site(i):
 	if _arch.has(i):return _arch[i]
+	# Natural arches are switched off for now: they never read as part of the rock.
+	if true:return null
 	var t=tiles[i]
 	var site=null
 	if not t.water and t.bio in ["Desert","Savannah","Grassland"] and t.kind=="Mountains" and not t.has("natural_id") and absi(hash([i,world_seed,"arch"]))%(2 if t.bio=="Desert" else 4)==0:
@@ -1724,3 +1748,48 @@ func river_course(id,t,a,ab,sd):
 	pts.append(Vector3(amp+.55,0.,0.))
 	_course[key]=pts
 	return pts
+
+## How many cells feed each river cell.
+func river_feeds():
+	var fed={}
+	for t in tiles:
+		if t.river>=0:fed[t.river]=fed.get(t.river,0)+1
+	return fed
+
+## Cells of a branch from cell i downstream, up to the sea, a lake, a wetland or the next
+## junction (a cell fed by two or more): the branch's length in tiles.
+func branch_length(i,fed,_nav):
+	var n=0
+	var j=i
+	var seen={}
+	while j>=0 and not seen.has(j):
+		var t=tiles[j]
+		if t.water or t.river<0:break
+		if j!=i and fed.get(j,0)>=2:break
+		seen[j]=true
+		n+=1
+		j=t.river
+	return n
+
+func navigable_branch(i,nav_fed):
+	var run=[]
+	var j=i
+	while j>=0 and not run.has(j):
+		var t=tiles[j]
+		if t.water or not t.get("navigable",false):break
+		if j!=i and nav_fed.get(j,0)>=2:break
+		run.append(j)
+		j=t.river if t.river>=0 else -1
+	return run
+
+## A start chosen for its river keeps it: the short branch gains a headwater cell upslope.
+func lengthen_branch(i):
+	var best=-1
+	for j in tiles[i].adj:
+		var u=tiles[j]
+		if u.water or u.river>=0 or u.kind in ["Mountains","Volcano"] or j in starts or u.has("natural_id"):continue
+		if tiles[i].adj.has(j) and (best<0 or u.base>tiles[best].base):best=j
+	if best<0:return false
+	tiles[best].river=i
+	tiles[best].flow=maxf(tiles[best].get("flow",1.),1.)
+	return true

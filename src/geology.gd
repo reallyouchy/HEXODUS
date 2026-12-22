@@ -52,3 +52,9 @@ static func channel_width(t,q,f):
 	var start=t.get("join_width",width)
 	var end=q.get("join_width",width)
 	return width+(start-width)*(1.-smoothstep(.0,.32,f))+(end-width)*smoothstep(.64,1.,f)
+
+## A tributary widens over its last stretch so it meets the larger river in a smooth fillet,
+## not a sharp corner.
+static func junction_flare(t,q,f):
+	if q.water or q.river<0:return 1.
+	return 1.+.75*smoothstep(.72,1.,f)
