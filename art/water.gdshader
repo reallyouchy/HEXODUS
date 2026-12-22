@@ -1,107 +1,142 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, shadows_disabled;
-// Sea and lake surface. UV2.x is the local water depth, UV2.y marks sea ice.
+// Sea and lakes. Everything that colours the water is blended across cells before it gets here:
+// COLOR = reef, weed, silt, lake; UV.y = sheer coast; UV2 = depth, warmth.
 uniform float night;
 uniform float reveal=0.;
-varying flat float visibility;
 uniform float season;
 uniform float storm=0.;
 uniform float golden=0.;
 uniform sampler2D ripples : repeat_enable, filter_linear_mipmap;
 uniform sampler2D state : filter_nearest;
 uniform sampler2D lens_tex : filter_nearest;
+varying flat float visibility;
 varying vec3 place;
 varying float depth;
-varying flat float habitat;
-varying float ice;
+varying float warm;
 varying vec3 up_v;
+varying float sheer;
+varying vec4 mixv;
 float h3w(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-	return mix(mix(mix(h3w(i),h3w(i+vec3(1,0,0)),f.x),mix(h3w(i+vec3(0,1,0)),h3w(i+vec3(1,1,0)),f.x),f.y),
-		mix(mix(h3w(i+vec3(0,0,1)),h3w(i+vec3(1,0,1)),f.x),mix(h3w(i+vec3(0,1,1)),h3w(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// Ready-made random values, 64 to a side; the card blends between them for us.
+global uniform sampler3D lattice : repeat_enable, filter_linear;
+float vn3(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
+// Surface currents: trade winds drive the tropics west, westerlies drive the middle latitudes
+// east, polar easterlies turn it back, and the gyres bend it north and south between them.
+// planet.gd current() is the same formula and moves the ships.
+vec3 current(vec3 d){
+	vec3 east=normalize(vec3(d.z,0.,-d.x)+vec3(1e-4,0.,0.));
+	vec3 north=cross(d,east);
+	float lat=asin(clamp(d.y,-1.,1.)),lon=atan(d.x,d.z);
+	return east*-cos(3.*lat)+north*.8*sin(2.*lon+.9*sin(2.*lat))*sin(3.*abs(lat))*sign(lat);
+}
+vec2 tri(vec3 q,vec3 w){return texture(ripples,q.yz).rg*w.x+texture(ripples,q.xz).rg*w.y+texture(ripples,q.xy).rg*w.z-.5;}
 void vertex(){
 	place=VERTEX;
 	int id=int(UV.x+.5);
-	visibility=(reveal<.5 && texelFetch(state,ivec2(id%64,id/64),0).g<.5)?0.:1.;
+	visibility=reveal<.5?texelFetch(state,ivec2(id%64,id/64),0).g:1.;
 	depth=UV2.x;
-	habitat=UV.y;
-	ice=UV2.y;
-	float wave=sin(dot(VERTEX,vec3(5.1,3.7,4.3))+TIME*1.3)*.5+sin(dot(VERTEX,vec3(-3.3,6.1,2.2))+TIME*1.7)*.5;
+	warm=UV2.y;
+	sheer=UV.y;
+	mixv=COLOR;
+	float wave=sin(dot(VERTEX,vec3(5.1,3.7,4.3))+TIME*1.1)*.5+sin(dot(VERTEX,vec3(-3.3,6.1,2.2))+TIME*1.4)*.5;
 	VERTEX+=normalize(VERTEX)*wave*.004*smoothstep(.0,.05,depth);
+	// Swash: each wave runs a thin sheet of water up the sand and draws it back.
+	float runup=sin(TIME*.8+vn3(place*4.3)*12.);
+	float open_coast=(1.-COLOR.a)*(1.-smoothstep(.015,.07,depth));
+	VERTEX+=normalize(VERTEX)*open_coast*(.0016*runup+.0006);
 	up_v=normalize((MODELVIEW_MATRIX*vec4(VERTEX,0.)).xyz);
 }
 void fragment(){
 	vec3 dir=normalize(place);
+	vec3 w=dir*dir;
+	vec3 flow=current(dir)*(1.-.8*mixv.a);
 	float t=TIME;
-	vec3 q=place*9.;
-	vec3 g=vec3(cos(q.x*1.3+t*1.1)*1.3,cos(q.y*1.7+t*1.4)*1.1,cos(q.z*1.5-t*1.2)*1.2)+vec3(cos(q.y*3.1-t*2.)*.6,cos(q.z*2.7+t*1.7)*.6,cos(q.x*3.3+t*1.9)*.6);
-	vec3 gv=(VIEW_MATRIX*MODEL_MATRIX*vec4(g-dir*dot(g,dir),0.)).xyz;
-	vec3 axis=dir*dir;
-	vec2 wind=vec2(t*.027,-t*.012);
-	vec3 uvw=place*1.32;
-	vec2 fleck=texture(ripples,uvw.yz+wind).rg*axis.x+texture(ripples,uvw.xz+wind).rg*axis.y+texture(ripples,uvw.xy+wind).rg*axis.z-.5;
+	// Two copies of the ripple field carried along by the current, cross-faded so neither smears.
+	float a0=fract(t*.05),a1=fract(t*.05+.5);
+	float swap=abs(a0*2.-1.);
+	vec3 drift=flow*.55;
+	vec2 fine=mix(tri(place*2.1-drift*a0,w),tri(place*2.1-drift*a1+.37,w),swap);
+	vec2 chop=mix(tri(place*5.7-drift*2.4*a0+.2,w),tri(place*5.7-drift*2.4*a1+.71,w),swap);
+	vec2 broad=tri(place*.47-flow*t*.004,w);
+	vec2 fleck=fine*.62+chop*.38;
+	// Long swell from two weather directions, bent and broken by the broad field so no ring or grid shows.
+	float bendy=broad.x*9.+fine.y*2.;
+	float s1=sin(dot(place,vec3(17.,9.,-13.))+bendy-t*.9);
+	float s2=sin(dot(place,vec3(-11.,21.,8.))-bendy*.8-t*.7);
+	float dist=length(VERTEX);
+	float near=1.-smoothstep(4.,15.,dist);
+	float open=smoothstep(.05,.3,depth);
 	vec3 n=normalize(up_v);
-	NORMAL=normalize(n+gv*.048+vec3(fleck,0.)*(.28+storm*.25));
-	float chill=1.-smoothstep(.24,.8,ice);
-	vec3 shallow=mix(vec3(.16,.63,.61),vec3(.34,.51,.57),chill);
-	vec3 mid=mix(vec3(.045,.32,.4),vec3(.14,.29,.4),chill);
-	vec3 deep=vec3(.039,.129,.216);
-	vec3 col=mix(shallow,mid,smoothstep(.0,.09,depth));
-	col=mix(col,deep,smoothstep(.07,.38,depth));
-	// Surf: broken bands of foam rolling in to the shore, a bright wash at the waterline,
-	// and scattered whitecaps further out.
-	float brk=vn3(place*59.+vec3(t*.3,0.,0.));
-	if(habitat>.5){
-		float bed=vn3(place*13.)*.72+brk*.28;
-		float shoal=smoothstep(.35,.72,bed+.08*fleck.x);
-		if(habitat<1.5){
-			vec3 reef=mix(vec3(.09,.71,.69),vec3(.91,.58,.32),smoothstep(.58,.86,bed));
-			col=mix(col,reef,.72*shoal);
-		}else if(habitat<3.5){
-			vec3 blades=habitat<2.5?vec3(.035,.21,.18):vec3(.15,.48,.30);
-			col=mix(col,blades,.67*shoal);
-		}else if(habitat<4.5){
-			col=mix(col,vec3(.017,.058,.139),.64);
-		}else if(habitat>7.5){
-			col=mix(vec3(.09,.23,.23),vec3(.31,.49,.36),bed);
-		}else if(habitat>6.5){
-			float silt=smoothstep(.24,.81,bed+.14*fleck.y+.09*sin(depth*58.+brk*7.));
-			col=mix(vec3(.09,.48,.43),vec3(.74,.59,.32),silt*.83);
-		}else if(habitat>5.5){
-			col=mix(col,vec3(.10,.36,.26),.42+.36*shoal);
-		}else{
-			col=mix(col,vec3(.14,.39,.53),.32+.22*shoal);
-		}
-	}
-	float bands=smoothstep(.55,.9,sin(depth*520.-t*2.4+brk*4.+fleck.x*2.)*.5+.5);
-	float foam=(1.-smoothstep(.0,.03,depth))*bands*(.4+.6*brk);
-	foam+=(1.-smoothstep(.0,.006,depth))*(.55+.35*brk);
-	foam+=smoothstep(.9,.97,vn3(place*55.+vec3(0.,t*.4,t*.2)))*smoothstep(.03,.12,depth)*.18;
-	if(habitat>7.5)foam*=.08;
-	float swell=smoothstep(.14,.35,depth);
-	float line=sin(dot(place,vec3(51.,23.,38.))+t*1.55+brk*6.+fleck.x*2.);
-	float whitecaps=smoothstep(.88,1.,line)*smoothstep(.61,.88,brk+storm*.17+fleck.y*.26);
-	foam+=whitecaps*swell*.64;
-	col+=vec3(.014,.048,.062)*swell*(.5+.5*line);
-	col=mix(col,vec3(.04,.53,.57),.28*(1.-smoothstep(.015,.071,abs(depth-.13))));
-	float lat=abs(dir.y);
-	float winter=(-sin(season)*sign(place.y));
-	float frozen=ice>1.5?1.:1.-smoothstep(.04,.1,ice-(habitat>7.5?.24:.145)*max(0.,winter)*smoothstep(.27,.68,lat));
-	col=mix(col,vec3(.93,.97,1.),clamp(foam,0.,1.)*.75);
-	col=mix(col,vec3(.78,.89,.94)+vec3(.18*brk+fleck.x*.15),frozen);
-	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
-	ALBEDO=col*(1.-.35*night);
-	ROUGHNESS=mix(.08,.6,frozen);
-	SPECULAR=.7;
-	ALPHA=mix(mix(.64,.96,smoothstep(.0,.1,depth)),1.,frozen);
-	if((habitat>.5 && habitat<3.5) || habitat>5.5)ALPHA=mix(.32,.68,smoothstep(.01,.145,depth))+foam*.16;
-	ALPHA=mix(clamp(ALPHA,.28,1.),1.,frozen);
-	float fres=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.);
-	EMISSION=mix(vec3(.26,.42,.61),vec3(1.,.71,.42),smoothstep(.12,.84,VIEW.x+gv.x*.13))*fres*.8*(1.-night);
-	// Long, broken sunset reflection. Sheltered lakes catch more of the sky.
-	float path=exp(-13.*abs(VIEW.x+.21+.10*fleck.x+.025*gv.x));
-	float glow=path*(.22+smoothstep(.38,.85,brk+fleck.y))*(.32+fres);
-	EMISSION+=vec3(1.,.52,.23)*glow*golden*(1.-frozen)*(1.-storm);
-	float sparks=smoothstep(.69,.93,brk+.38*fleck.x+.23*fleck.y);
-	EMISSION+=vec3(1.,.87,.64)*sparks*(.09+.68*fres)*(1.-night*.9)*(1.-frozen);
+	n=normalize(n+vec3(fleck,0.)*(.42+.3*storm)*(.35+.65*near)+vec3(s1,s2,0.)*.022*open*near);
+	NORMAL=n;
+	float patchy=vn3(place*11.)*.6+vn3(place*31.)*.4;
+	float tropics=smoothstep(.45,.75,warm);
+	vec3 shallow=mix(vec3(.27,.45,.44),vec3(.17,.60,.56),tropics);
+	vec3 mid=mix(vec3(.07,.25,.32),vec3(.02,.35,.42),tropics);
+	vec3 deep=mix(vec3(.022,.095,.15),vec3(.012,.085,.185),tropics);
+	float d=max(0.,depth+.05*(patchy-.5)*smoothstep(.01,.08,depth));
+	vec3 col=mix(shallow,mid,smoothstep(.0,.10,d));
+	col=mix(col,deep,smoothstep(.06,.34,d+.07*broad.x));
+	col=mix(col,deep*vec3(.55,.62,.78),smoothstep(.3,.8,d));
+	// Great slow streams of slightly warmer, clearer water.
+	col*=1.+.45*broad.y+.16*fine.x;
+	float reef=mixv.r*smoothstep(.42,.7,patchy+.12*mixv.r)*(1.-smoothstep(.10,.3,d));
+	col=mix(col,mix(vec3(.04,.33,.34),vec3(.36,.32,.20),smoothstep(.62,.85,patchy)),reef*.62);
+	col=mix(col,vec3(.05,.60,.58),mixv.r*(1.-smoothstep(.02,.16,d))*(1.-reef)*.5);
+	col=mix(col,vec3(.055,.20,.15),mixv.g*smoothstep(.38,.66,patchy)*.62);
+	col=mix(col,mix(vec3(.17,.29,.22),vec3(.44,.38,.24),smoothstep(.35,.7,patchy+fine.x*.5)),mixv.b*.4);
+	col=mix(col,mix(vec3(.10,.28,.33),vec3(.03,.12,.18),smoothstep(.02,.16,depth)),mixv.a*.85);
+	// Standing marsh water: brown with peat, green with duckweed in still corners.
+	float mire=smoothstep(.35,.85,min(mixv.a,1.)*mixv.b);
+	vec3 peat=mix(vec3(.17,.21,.17),vec3(.075,.13,.14),smoothstep(.0,.014,depth));
+	peat=mix(peat,vec3(.23,.33,.10),smoothstep(.62,.74,patchy)*.55);
+	col=mix(col,peat,mire*.92);
+	// Breakers: uneven lines that roll shoreward and fall apart, with lace left behind them.
+	float set=vn3(place*4.3+vec3(0.,t*.05,0.));
+	float edge=depth+.010*(patchy-.5)+.012*fleck.x;
+	// Every wave has a steep glassy face, a white crest falling forward and a lacy wake behind.
+	float phase=edge*17.+t*.127+set*1.9;
+	float wv=fract(phase);
+	float height_=smoothstep(.05,.02,edge)*(1.-.75*sheer)*smoothstep(.0,.004,edge)*smoothstep(.22,.5,set+.3*patchy);
+	float crest=smoothstep(.0,.05,wv)*(1.-smoothstep(.09,.2,wv));
+	float wake=smoothstep(.08,.16,wv)*(1.-smoothstep(.2,.78,wv));
+	float glass=smoothstep(.72,.97,wv)*height_*(1.-sheer);
+	float surf=crest*height_*smoothstep(.075,.04,edge+.02*(set-.5));
+	float lace=smoothstep(.52,.78,vn3(place*47.+vec3(t*.25,0.,0.))*.6+vn3(place*103.)*.4);
+	col=mix(col,mix(vec3(.05,.33,.34),vec3(.10,.55,.50),tropics),glass*.55);
+	float runs=.5+.5*sin(t*.8+vn3(place*4.3)*12.);
+	float swash=(1.-smoothstep(.0,.007+.006*runs,edge));
+	float foam=surf*(.75+.5*lace)+wake*height_*lace*.75+swash*(.25+.75*lace);
+	// Against rock the swell bursts, churns white and drains away in streaks.
+	float surge=pow(.5+.5*sin(t*.95+set*14.),3.);
+	float churn=1.-smoothstep(.004,.022+.03*surge,edge);
+	foam+=sheer*churn*(.12+.95*lace*(.4+.7*surge)+.3*surge);
+	foam*=1.-.88*max(mixv.a,mixv.b);
+	// Whitecaps only where wind and swell agree.
+	float caps=smoothstep(.55,1.2,s1*.5+s2*.35+fleck.x*2.2+storm*.7)*lace;
+	foam+=caps*open*(.35+.6*storm)*(1.-mixv.a);
+	foam=clamp(foam,0.,1.);
+	col=mix(col,vec3(.93,.96,.96),foam*.86);
+	float orbit=smoothstep(7.,22.,dist);
+	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
+	ALBEDO=col*(1.-.2*night);
+	ROUGHNESS=mix(mix(.13,.3,orbit),.7,foam);
+	SPECULAR=.55*(1.-foam);
+	// Clear over sand and coral, closed over deep water.
+	float a=mix(.42,.97,smoothstep(.0,.13,depth));
+	a=mix(a,.80,mixv.b*.6);
+	a=mix(a,.88,mire);
+	ALPHA=clamp(max(a*smoothstep(-.002,.004,depth+.004),foam*.95),0.,1.);
+	ALPHA=mix(ALPHA,1.,orbit*.5);
+	float fres=.03+.97*pow(1.-clamp(dot(n,VIEW),0.,1.),4.5);
+	vec3 sky=mix(mix(vec3(.30,.48,.68),vec3(.62,.74,.84),fres),mix(vec3(.62,.42,.46),vec3(1.,.67,.38),smoothstep(-.3,.5,VIEW.x+fleck.x)),golden);
+	sky=mix(sky,vec3(.36,.41,.46),storm*.8);
+	// Open sea keeps its own blue at dusk and a trace of moonlight at night.
+	EMISSION=deep*(.32*golden*(1.-night)+.42*night);
+	EMISSION+=sky*fres*.62*(1.-night*.9)*(1.-foam);
+	EMISSION+=vec3(.20,.27,.31)*mire*(.35+.65*smoothstep(-.1,.15,broad.x+fleck.y))*(1.-night)*.55;
+	float spark=smoothstep(.30,.46,fleck.x+fleck.y*.7)*near;
+	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.85)*(1.-storm)*(1.-foam);
+	EMISSION*=.45+.55*visibility;
 }

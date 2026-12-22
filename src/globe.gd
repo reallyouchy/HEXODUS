@@ -1,1284 +1,2476 @@
 extends Node3D
-const Almanac=preload("res://src/almanac.gd")
-const Planet=preload("res://src/planet.gd")
-const R=10.
+const Ground = preload("res://src/ground.gd")
+const Almanac = preload("res://src/almanac.gd")
+const Planet = preload("res://src/planet.gd")
+const R = 10.0
 var sim
 var w
-var surface_heights=PackedFloat32Array()
-var shell=Node3D.new()
-var cam=Camera3D.new()
-var sun=DirectionalLight3D.new()
-var kit=preload("res://art/kit.glb").instantiate()
-var meshmat=StandardMaterial3D.new()
-var meshes={}
-var crowd={}
-var maps=Node3D.new()
-var actors=Node3D.new()
-var ring=MeshInstance3D.new()
-var figures=[]
-var lat=.23
-var lon=0.
-var range_now=6.4
-var distance=6.4
-var title=true
-var zooming=false
-var phase=0.
-var night=0.
-var cycle=true
-var lens=0
-var season=0
-var time=0.
-var current=-1
-var focus_lon=0.
-var focus_lat=0.
-var auto_orbit=false
-var glide=7.
+var surface_heights = PackedFloat32Array()
+var shell = Node3D.new()
+var cam = Camera3D.new()
+var sun = DirectionalLight3D.new()
+var kit = preload("res://art/kit.glb").instantiate()
+var meshmat = StandardMaterial3D.new()
+var meshes = {}
+var crowd = {}
+var maps = Node3D.new()
+var actors = Node3D.new()
+var ring = MeshInstance3D.new()
+var lat = 0.23
+var lon = 0.0
+var range_now = 6.4
+var distance = 6.4
+var title = true
+var zooming = false
+var phase = 0.0
+var night = 0.0
+var cycle = true
+var lens = 0
+var season = 0
+var time = 0.0
+var current = -1
+var focus_lon = 0.0
+var focus_lat = 0.0
+var auto_orbit = false
+var glide = 7.0
 ## Cinematic controls: camera heading around the focus, shake strength, forced night and tilt.
-var heading=0.
-var shake=0.
-var night_override=-1.
-var tilt_override=-1.
-var cached={}
-var cached_vision={}
-var prop_mat=ShaderMaterial.new()
+var heading = 0.0
+var shake = 0.0
+var night_override = -1.0
+var tilt_override = -1.0
+## Zooming alone never tips the camera further than this. R, F and the middle button still can.
+const STEEPEST = PI / 4.0
+var orbit_return = false
+var cached = {}
+var cached_vision = {}
+var prop_mat = ShaderMaterial.new()
 var dim_mesh
 var dim_wood
 var title_cloud
-var cloud_mesh=SphereMesh.new()
-var world_env=WorldEnvironment.new()
-var halo=MeshInstance3D.new()
+var cloud_mesh = SphereMesh.new()
+var world_env = WorldEnvironment.new()
+var halo = MeshInstance3D.new()
 ## Showcase: an explored view of another world with the in-game camera and no units.
-var showcase=false
-var quality=1 if OS.has_feature("web") else 2
-var sky_mat=ShaderMaterial.new()
-var sky_dome=MeshInstance3D.new()
-var camera_lift=0.
-var storm=0.
-var weather_active=false
-var local_weather=""
-var center_id=0
-var horizon=true
-var fixed_hour=-1.
-var motion=true
+var showcase = false
+var quality = 1 if OS.has_feature("web") else 2
+var sky_mat = ShaderMaterial.new()
+var sky_dome = MeshInstance3D.new()
+var camera_lift = 0.0
+var storm = 0.0
+var flash = 0.0
+var full_sight = false
+var weather_on = true
+var weather_active = false
+var local_weather = ""
+var center_id = 0
+var horizon = true
+var fixed_hour = -1.0
+
+var clock = -1.0
+var motion = true
+var quick = false
+
+const Pace = preload("res://src/pace.gd")
+## What each preset, Low to Ultra, sets. Browsers go without multisampling below Ultra.
+static func preset(level):
+ var web = OS.has_feature("web")
+ return [
+  {"shadows": 0, "ground": 0, "plants": 0, "clouds": 1, "aa": 0, "scale": 0.6, "bloom": 0},
+  {"shadows": 0, "ground": 1, "plants": 1, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 0},
+  {"shadows": 2, "ground": 2, "plants": 2, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 1},
+  {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1}][level]
+var shade = 2
+## Finer control than the four presets. -1 follows the preset.
+var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0}
+func apply_visuals():
+ shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
+ sun.shadow_enabled = shade > 0
+ sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][shade]
+ sun.shadow_blur = 1.6 if shade >= 2 else 1.0
+ RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 4096][shade], shade < 3)
+ var env = world_env.environment
+ if env:
+  env.glow_enabled = quality >= 2 if visuals.bloom < 0 else visuals.bloom == 1
+  env.tonemap_exposure = 0.83 * visuals.light
+  env.adjustment_contrast = 1.09 * visuals.contrast
+  env.adjustment_saturation = 0.94 * visuals.colour
+ clouds.amount = [0.0, 0.45, 1.0, 1.5][visuals.clouds]
+ clouds.wait = 0.0
+ clouds.choose()
+ var grain = quality if visuals.ground < 0 else visuals.ground
+ if grain != fineness:
+  fineness = grain
+  fine_reset()
+ terrain_mat.set_shader_parameter("detail_level", float(fineness))
+ for region in regions: for node in region.pairs.slice(0, 1): node[0].cast_shadow = int(shade > 0)
+ scape.band = -1
+ lush = quality if visuals.plants < 0 else visuals.plants
+ wood_cache.clear()
+ grove_band = -1
+ if is_inside_tree():
+  var vp = get_viewport()
+  vp.scaling_3d_scale = visuals.scale
+  if visuals.aa >= 0: vp.msaa_3d = visuals.aa
+  Engine.max_fps = visuals.fps
+var fineness = 2
+var lush = 2
 
 func set_quality(level):
-	quality=clampi(level,0,3)
-	sun.shadow_enabled=quality>=2
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality==3 else DirectionalLight3D.SHADOW_ORTHOGONAL
-	terrain_mat.set_shader_parameter("detail_level",float(quality))
-	world_env.environment.glow_enabled=quality>=2
-	if w and is_same(built_tiles,w.tiles):
-		built_tiles=null
-		rebuild()
+ quality = clampi(level, 0, 3)
+ apply_visuals()
+ if w and is_same(built_tiles, w.tiles):
+  # A well explored world keeps its ground, or it would all go back under cloud to be cut again.
+  # Ground near the camera, plants and sky change at once; the far ground follows on the next load.
+  if streaming and tile_mesh.size() > 150:
+   clouds.seed_sky()
+   clouds.choose()
+   adorn()
+   build_bank()
+  else:
+   built_tiles = null
+   rebuild()
 
 
 func _ready():
-	add_child(shell)
-	shell.add_child(maps)
-	shell.add_child(groves)
-	for i in 9:
-		var mat=ShaderMaterial.new()
-		mat.shader=preload("res://art/woodland.gdshader")
-		mat.set_shader_parameter("leafy",1. if i<2 or i>4 else 0.)
-		mat.set_shader_parameter("deciduous",1. if i in [1,6,8] else 0.)
-		mat.set_shader_parameter("pole",1. if i in [5,6] else (-1. if i in [7,8] else 0.))
-		mat.set_shader_parameter("graze",1. if i==3 else 0.)
-		mat.set_shader_parameter("bird",1. if i==4 else 0.)
-		grove_mats.append(mat)
-	flame_mat.shader=preload("res://art/fire.gdshader")
-	smoke_mat.shader=preload("res://art/smoke.gdshader")
-	smoke_mat.set_shader_parameter("vapor",preload("res://art/vapor.png"))
-	spray_mat=smoke_mat.duplicate()
-	spray_mat.set_shader_parameter("spray",true)
-	shell.add_child(actors)
-	shell.add_child(ring)
-	add_child(cam)
-	cam.fov=39.
-	cam.near=.08
-	cam.far=190
-	add_child(sun)
-	sun.light_color=Color("ffefcf")
-	sun.shadow_enabled=true
-	sun.directional_shadow_max_distance=33.
-	sun.shadow_bias=.05
-	sun.shadow_normal_bias=.68
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	var env=Environment.new()
+ add_child(shell)
+ shell.add_child(maps)
+ shell.add_child(groves)
+ for i in 9:
+  var mat = ShaderMaterial.new()
+  mat.shader = preload("res://art/woodland.gdshader")
+  mat.set_shader_parameter("leafy", 1.0 if i < 2 or i > 4 else 0.0)
+  mat.set_shader_parameter("deciduous", 1.0 if i in [1, 6, 8] else 0.0)
+  mat.set_shader_parameter("pole", 1.0 if i in [5, 6] else (-1.0 if i in [7, 8] else 0.0))
+  mat.set_shader_parameter("graze", 1.0 if i == 3 else 0.0)
+  mat.set_shader_parameter("bird", 1.0 if i == 4 else 0.0)
+  grove_mats.append(mat)
+ flame_mat.shader = preload("res://art/fire.gdshader")
+ smoke_mat.shader = preload("res://art/smoke.gdshader")
+ smoke_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+ spray_mat = smoke_mat.duplicate()
+ spray_mat.set_shader_parameter("spray", true)
+ shell.add_child(actors)
+ shell.add_child(ring)
+ add_child(cam)
+ cam.fov = 39.0
+ cam.near = 0.08
+ cam.far = 190
+ add_child(sun)
+ sun.light_color = Color("ffefcf")
+ sun.shadow_enabled = true
+ sun.directional_shadow_max_distance = 33.0
+ sun.shadow_bias = 0.05
+ sun.shadow_normal_bias = 0.68
+ sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+ var env = Environment.new()
 	# Stars and the Milky Way on a sky that turns with the planet.
-	env.background_mode=Environment.BG_SKY
-	env.sky=Sky.new()
-	var pano=PanoramaSkyMaterial.new()
-	pano.panorama=preload("res://art/firmament.jpg")
-	env.sky.sky_material=pano
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("bdcee9")
-	env.ambient_light_energy=.72
+ env.background_mode = Environment.BG_SKY
+ env.sky = Sky.new()
+ var stars = ShaderMaterial.new()
+ stars.shader = preload("res://art/stars.gdshader")
+ env.sky.sky_material = stars
+ env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+ env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+ env.ambient_light_color = Color("bdcee9")
+ env.ambient_light_energy = 0.72
 	# Warm, painterly grade: filmic tonemap, soft glow, a little contrast and saturation.
-	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure=.83
-	env.glow_enabled=true
-	env.glow_intensity=.31
-	env.glow_bloom=.02
-	env.adjustment_enabled=true
-	env.adjustment_contrast=1.04
-	env.adjustment_saturation=.94
-	world_env.environment=env
-	add_child(world_env)
-	shell.add_child(land)
-	terrain_mat.shader=preload("res://art/terrain.gdshader")
-	terrain_mat.set_shader_parameter("brush",load("res://art/brush.png"))
-	terrain_mat.set_shader_parameter("ground",load("res://art/ground_albedo.png"))
-	terrain_mat.set_shader_parameter("ground_n",load("res://art/ground_normal.png"))
-	water_mat.shader=preload("res://art/water.gdshader")
-	water_mat.set_shader_parameter("ripples",preload("res://art/ground_albedo.png"))
-	sky_mat.shader=preload("res://art/sky.gdshader")
-	sky_mat.set_shader_parameter("vapour",preload("res://art/vapor.png"))
-	sky_mat.render_priority=-12
-	sky_dome.mesh=QuadMesh.new()
-	sky_dome.mesh.size=Vector2(2,2)
-	sky_dome.material_override=sky_mat
-	sky_dome.extra_cull_margin=160.
-	sky_dome.cast_shadow=0
-	sky_dome.visible=false
-	add_child(sky_dome)
-	river_mat.shader=preload("res://art/river.gdshader")
-	cover_mat.shader=preload("res://art/cover.gdshader")
-	cover_mat.set_shader_parameter("vapor",load("res://art/vapor.png"))
-	cover_mat.render_priority=2
-	water_mat.render_priority=-1
-	if OS.has_feature("web"):
-		sun.shadow_enabled=false
-	meshmat.vertex_color_use_as_albedo=true
-	meshmat.vertex_color_is_srgb=true
-	meshmat.roughness=.88
-	prop_mat.shader=preload("res://art/remembered.gdshader")
-	dim_mesh=prop_mat.duplicate()
-	dim_mesh.set_shader_parameter("always_tint",true)
-	dim_wood=grove_mats[2].duplicate()
-	dim_wood.set_shader_parameter("brightness",0.)
-	grove_mats.append(dim_wood)
-	for pack in [preload("res://art/leaders.glb"),preload("res://art/units.glb"),preload("res://art/fieldwork.glb")]:
-		var extra=pack.instantiate()
-		for c in extra.get_children():
-			c.owner=null
-			extra.remove_child(c)
-			if not kit.has_node(NodePath(str(c.name))):kit.add_child(c)
-			else:c.free()
-		extra.free()
-	for m in kit.get_children():meshes[str(m.name)]=m.mesh
-	var flora=preload("res://art/flora.glb").instantiate()
-	for m in flora.get_children():if m is MeshInstance3D:meshes[str(m.name)]=m.mesh
-	flora.free()
-	preload("res://src/botany.gd").add_species(meshes)
-	Littoral.grow(meshes)
-	cloud_mesh.radius=.5
-	cloud_mesh.height=1
-	cloud_mesh.radial_segments=8
-	cloud_mesh.rings=4
-	var dome=SphereMesh.new()
-	dome.radius=10.64
-	dome.height=21.28
-	dome.radial_segments=128
-	dome.rings=64
-	halo.mesh=dome
-	var rim=ShaderMaterial.new()
-	rim.shader=preload("res://art/rim.gdshader")
-	halo.material_override=rim
-	halo.cast_shadow=0
-	shell.add_child(halo)
-	set_quality(quality)
+ env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+ env.tonemap_exposure = 0.83
+ env.glow_enabled = true
+ env.glow_intensity = 0.31
+ env.glow_bloom = 0.02
+ env.adjustment_enabled = true
+ env.adjustment_contrast = 1.09
+ env.adjustment_saturation = 0.94
+
+ env.fog_enabled = true
+ env.fog_density = 0.0
+ env.fog_sky_affect = 0.0
+ env.fog_light_color = Color("aebfd2")
+ env.fog_sun_scatter = 0.06
+ world_env.environment = env
+ add_child(world_env)
+ shell.add_child(land)
+ terrain_mat.shader = preload("res://art/terrain.gdshader")
+ terrain_mat.set_shader_parameter("ground", load("res://art/ground_albedo.webp"))
+ terrain_mat.set_shader_parameter("ground_n", load("res://art/ground_normal.webp"))
+ water_mat.shader = preload("res://art/water.gdshader")
+ water_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
+ sky_mat.shader = preload("res://art/sky.gdshader")
+ sky_mat.set_shader_parameter("vapour", preload("res://art/vapor.png"))
+ sky_mat.render_priority = -12
+ sky_dome.mesh = QuadMesh.new()
+ sky_dome.mesh.size = Vector2(2, 2)
+ sky_dome.material_override = sky_mat
+ sky_dome.extra_cull_margin = 160.0
+ sky_dome.cast_shadow = 0
+ sky_dome.visible = false
+ add_child(sky_dome)
+ river_mat.shader = preload("res://art/river.gdshader")
+ river_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
+ cover_mat.shader = preload("res://art/cover.gdshader")
+ cover_mat.set_shader_parameter("vapor", load("res://art/vapor.png"))
+ cover_mat.render_priority = 2
+ water_mat.render_priority = -1
+ bank_mat.shader = preload("res://art/cumulus.gdshader")
+ bank_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+ bank.material_override = bank_mat
+ bank.cast_shadow = 0
+ shell.add_child(bank)
+ clouds.setup(self)
+ shell.add_child(clouds)
+ shell.add_child(twister_node)
+ if OS.has_feature("web"):
+  sun.shadow_enabled = false
+ meshmat.vertex_color_use_as_albedo = true
+ meshmat.vertex_color_is_srgb = true
+ meshmat.roughness = 0.88
+ prop_mat.shader = preload("res://art/remembered.gdshader")
+ dim_mesh = prop_mat.duplicate()
+ dim_mesh.set_shader_parameter("always_tint", true)
+ dim_wood = grove_mats[2].duplicate()
+ dim_wood.set_shader_parameter("brightness", 0.0)
+ grove_mats.append(dim_wood)
+ for pack in [preload("res://art/leaders.glb"), preload("res://art/units.glb"), preload("res://art/fieldwork.glb")]:
+  var extra = pack.instantiate()
+  for c in extra.get_children():
+   c.owner = null
+   extra.remove_child(c)
+   if not kit.has_node(NodePath(str(c.name))): kit.add_child(c)
+   else: c.free()
+  extra.free()
+ for m in kit.get_children(): meshes[str(m.name)] = m.mesh
+ var flora = preload("res://art/flora.glb").instantiate()
+ for m in flora.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
+ flora.free()
+ preload("res://src/botany.gd").add_species(meshes)
+ preload("res://src/arbor.gd").add_species(meshes)
+ Habitat.Trifles.add_scenes(meshes)
+ Littoral.grow(meshes)
+ cloud_mesh.radius = 0.5
+ cloud_mesh.height = 1
+ cloud_mesh.radial_segments = 8
+ cloud_mesh.rings = 4
+ var dome = SphereMesh.new()
+ dome.radius = 10.9
+ dome.height = 21.8
+ dome.radial_segments = 128
+ dome.rings = 64
+ halo.mesh = dome
+ var rim = ShaderMaterial.new()
+ rim.shader = preload("res://art/rim.gdshader")
+ halo.material_override = rim
+ halo.cast_shadow = 0
+ shell.add_child(halo)
+ shell.add_child(scape)
+ scape.setup(self)
+ shell.add_child(troops)
+ troops.setup(self)
+ shell.add_child(ribbons)
+ ribbons.g = self
+ for k in ["Elephantry"]:
+  var figure = MeshInstance3D.new()
+  figure.name = k
+  figure.mesh = scape.meshes["~" + k]
+  kit.add_child(figure)
+ set_quality(quality)
 
 func _exit_tree():
-	kit.free()
+ kit.free()
+ if not twister_node.get_parent(): twister_node.free()
 
 func pose(normal):
-	var x=Vector3.UP.cross(normal)
-	if x.length_squared()<.0001:x=Vector3.RIGHT
-	x=x.normalized()
-	return Basis(x,normal,x.cross(normal))
+ var x = Vector3.UP.cross(normal)
+ if x.length_squared() < 0.0001: x = Vector3.RIGHT
+ x = x.normalized()
+ return Basis(x, normal, x.cross(normal))
 
 func place(i):
-	return w.tiles[i].p*(R+(surface_heights[i] if i<surface_heights.size() else w.tiles[i].height))
+ return w.tiles[i].p * (R + (surface_heights[i] if i < surface_heights.size() else w.tiles[i].height))
 
-func mesh_node(parent,mesh,mat):
-	var m=MeshInstance3D.new()
-	m.mesh=mesh
-	m.material_override=mat
-	parent.add_child(m)
-	return m
+func mesh_node(parent, mesh, mat):
+ var m = MeshInstance3D.new()
+ m.mesh = mesh
+ m.material_override = mat
+ parent.add_child(m)
+ return m
 
-func batch(cell,k,base,x,z,size,yaw=0.,factor=Vector3.ONE):
-	if w:
-		size*=cell_scale()
-		x*=cell_scale()
-		z*=cell_scale()
-	if not crowd.has(k):crowd[k]=[]
-	var tr=base.translated_local(Vector3(x,0,z))
-	tr.basis=tr.basis*Basis(Vector3.UP,yaw)*Basis.from_scale(factor*size)
-	crowd[k].append([tr,cell])
+func batch(cell, k, base, x, z, size, yaw = 0.0, factor = Vector3.ONE):
+ if w:
+  size *= cell_scale()
+  x *= cell_scale()
+  z *= cell_scale()
+ if not crowd.has(k): crowd[k] = []
+ var tr = base.translated_local(Vector3(x, 0, z))
+ tr.basis = tr.basis * Basis(Vector3.UP, yaw) * Basis.from_scale(factor * size)
+ crowd[k].append([tr, cell])
 
-func triangle(st,a,b,c,col,n):
-	st.set_color(col)
-	st.set_normal(n)
-	st.add_vertex(a)
-	st.add_vertex(b)
-	st.add_vertex(c)
+func triangle(st, a, b, c, col, n):
+ st.set_color(col)
+ st.set_normal(n)
+ st.add_vertex(a)
+ st.add_vertex(b)
+ st.add_vertex(c)
 
-func strip(st,a,b,width,col,n):
-	var axis=(b-a).cross(n).normalized()*width
-	triangle(st,a-axis,a+axis,b+axis,col,n)
-	triangle(st,b+axis,b-axis,a-axis,col,n)
+func strip(st, a, b, width, col, n):
+ var axis = (b - a).cross(n).normalized() * width
+ triangle(st, a - axis, a + axis, b + axis, col, n)
+ triangle(st, b + axis, b - axis, a - axis, col, n)
 
-const LENS_COLORS=[Color("428bc4"),Color("ff7532")]
-const HAZARD_COLORS={"Earthquake":Color("b08a5a"),"Eruption":Color("e8452a"),"Flood":Color("3f8fe0"),"Hurricane":Color("8fd0e8"),"Tsunami":Color("2a6ab8"),"Drought":Color("e8c048"),"Wildfire":Color("f08a2a"),"Blizzard":Color("eef4ff")}
-const SUB_DESKTOP=6
-const SUB_WEB=4
-var built_tiles=null
-var terrain_mat=ShaderMaterial.new()
-var water_mat=ShaderMaterial.new()
-var river_mat=ShaderMaterial.new()
-var cover_mat=ShaderMaterial.new()
-var land=Node3D.new()
+## Cloud heads heaped along the edge of the known world, and the high weather seen from orbit.
+var bank = MultiMeshInstance3D.new()
+var bank_mat = ShaderMaterial.new()
+var clouds = preload("res://src/clouds.gd").new()
+## The wall of cloud recedes as sight grows and closes in again when land is forgotten. Its heads glide
+## from the old edge to the new one while the deck behind them sinks or rises to match.
+const RECEDE = 0.75
+var before = {}
+var before_of = [-1, null]
+var opening = {}
+var closing = {}
+var shift = 1.0
+var fades = {}
+var veil_img
+var veil_tex
+var heads = {}
+var settled = {}
+var movers = []
+func recede():
+ var known = before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
+ var now = {}
+ for i in sim.p.seen: if shown.has(i): now[i] = true
+ var gained = {}
+ var lost = {}
+ if known:
+  for i in now: if not before.has(i): gained[i] = 0.0
+  for i in before: if not now.has(i): lost[i] = 0.0
+  if gained.is_empty() and lost.is_empty(): return
+ if shift < 1.0 and settled: heads = settled
+ var glide = known and motion and not quick and gained.size() + lost.size() < 220
+ # What was still on its way is where it was going; the next change starts from there.
+ for set in [opening, closing]: for i in set: set_veil(i, 1.0 if set == closing else 0.0)
+ opening = gained if glide else {}
+ closing = lost if glide else {}
+ shift = 0.0 if glide else 1.0
+ # Rings outward from the old edge, so that the deck gives way in step with the wall.
+ for set in [opening, closing]:
+  var ring = []
+  for i in set: if w.tiles[i].adj.any(func(a): return before.has(a) if set == opening else not before.has(a)): ring.append(i)
+  var done = {}
+  for i in ring: done[i] = 0
+  var deep = 0
+  while ring:
+   var next = []
+   for i in ring:
+    for a in w.tiles[i].adj:
+     if set.has(a) and not done.has(a):
+      done[a] = done[i] + 1
+      deep = maxi(deep, done[a])
+      next.append(a)
+   ring = next
+  for i in set: set[i] = 0.55 * done.get(i, 0) / float(deep + 1)
+ before = now.duplicate()
+ before_of = [sim.p.id, w.tiles]
+ for i in w.tiles.size(): if not opening.has(i) and not closing.has(i): set_veil(i, 0.0 if before.has(i) else 1.0)
+ for i in opening: set_veil(i, 1.0)
+ for i in closing: set_veil(i, 0.0)
+ veil_tex.update(veil_img)
+
+func set_veil(i, amount): veil_img.set_pixel(i % 64, i / 64, Color(amount, 0, 0))
+
+func ease_sight(delta):
+ if shift < 1.0:
+  shift = minf(1.0, shift + delta / RECEDE)
+  for i in opening: set_veil(i, 1.0 - smoothstep(opening[i], opening[i] + 0.45, shift))
+  for i in closing: set_veil(i, smoothstep(closing[i], closing[i] + 0.45, shift))
+  veil_tex.update(veil_img)
+  var f = smoothstep(0.0, 1.0, shift)
+  for m in movers: bank.multimesh.set_instance_transform(m[0], head_pose(m[1], m[2], f))
+  if shift >= 1.0:
+   opening = {}
+   closing = {}
+   build_bank()
+ if fades.is_empty(): return
+ for i in fades.keys():
+  var c = state_img.get_pixel(i % 64, i / 64)
+  c.g = move_toward(c.g, fades[i], delta * 2.6)
+  state_img.set_pixel(i % 64, i / 64, c)
+  if absf(c.g - fades[i]) < 0.005: fades.erase(i)
+ state_tex.update(state_img)
+
+## Where a cloud head stands part of the way from one place in the wall to another.
+func head_pose(from, to, f):
+ var v = from[0].slerp(to[0], f).normalized()
+ var size = from[2].lerp(to[2], f)
+ return Transform3D(pose(v) * Basis(Vector3.UP, to[3] * TAU) * Basis.from_scale(size), v * (R + lerpf(from[1], to[1], f)))
+
+func build_bank():
+ var fresh = {}
+ if not title and not full_sight and horizon:
+  var axis = shell.basis.inverse() * Vector3.BACK
+  var scale = cell_scale() * 0.7
+  for i in w.tiles.size():
+   var t = w.tiles[i]
+   if laid(i) or axis.dot(t.p) < 0.25: continue
+   var n = t.corners.size()
+   var near = false
+   for k in n:
+    var a = t.corners[k]
+    var b = t.corners[k - 1]
+    var o = neighbor(t, (a + b).normalized())
+    if not laid(o): continue
+    near = true
+    for j in 7:
+     var seed_value = fposmod(sin(i * 12.9898 + o * 4.1 + j * 78.233) * 43758.5453, 1.0)
+     var low = j < 4
+     var f = (j + 0.5) / 4.0 if low else (j - 3.5) / 3.0
+     var v = a.lerp(b, f).lerp(t.p, (0.02 if low else 0.16) + 0.12 * seed_value).normalized()
+     var size = scale * ((0.40 if low else 0.46) + 0.2 * seed_value)
+     fresh[Vector3i(i, k, j)] = [v, (0.12 if low else 0.36) + 0.09 * seed_value, Vector3(1.0, 0.95, 1.0) * size, seed_value, 0.2 if low else 0.8]
+   for j in 3 if near else 1:
+    var seed_value = fposmod(sin(i * 7.77 + j * 39.4) * 24634.63, 1.0)
+    var v = t.p.lerp(t.corners[(j * 2 + int(seed_value * 6.0)) % n], 0.25 + 0.5 * seed_value).normalized()
+    fresh[Vector3i(i, -1, j)] = [v, 0.40 + 0.05 * seed_value, Vector3(1.25, 0.62, 1.1) * scale * (0.5 + 0.5 * seed_value), seed_value, 0.9]
+ # Pair the heads that leave with the places that open up. Extra ones on either side share a partner,
+ # so the wall thickens or thins inside itself and nothing appears or vanishes in view.
+ var items = []
+ movers = []
+ var gone = []
+ var new = []
+ var moving = shift < 1.0 and heads.size() > 0
+ if moving:
+  # The camera may have turned meanwhile: only heads beside the change take part.
+  var beside = {}
+  for set in [opening, closing]:
+   for i in set:
+    beside[i] = true
+    for a in w.tiles[i].adj: beside[a] = true
+  for key in heads: if not fresh.has(key) and beside.has(key.x): gone.append(heads[key])
+  for key in fresh:
+   if heads.has(key) or not beside.has(key.x): items.append(fresh[key])
+   else: new.append(fresh[key])
+  if gone.is_empty() or new.is_empty(): moving = false
+  settled = fresh
+ if moving:
+  var from = boxed(gone)
+  var into = boxed(new)
+  for e in new: movers.append([items.size() + movers.size(), closest(e, from), e])
+  for e in gone: movers.append([items.size() + movers.size(), e, closest(e, into)])
+  for m in movers: items.append(m[2])
+ else:
+  items = fresh.values()
+  heads = fresh
+ if not moving or shift >= 1.0: heads = fresh
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_custom_data = true
+ var ball = SphereMesh.new()
+ ball.radius = 0.5
+ ball.height = 1.0
+ ball.radial_segments = [10, 14, 20, 26][quality]
+ ball.rings = [5, 7, 10, 13][quality]
+ mm.mesh = ball
+ mm.instance_count = items.size()
+ for k in items.size():
+  var e = items[k]
+  mm.set_instance_transform(k, head_pose(e, e, 1.0))
+  mm.set_instance_custom_data(k, Color(e[3], e[4], 0, 0))
+ for m in movers: mm.set_instance_transform(m[0], head_pose(m[1], m[2], smoothstep(0.0, 1.0, shift)))
+ bank.multimesh = mm
+
+## Heads sorted into boxes a little wider than a tile, so that a partner is found among a few and not
+## among thousands.
+func boxed(list):
+ var boxes = {"all": list}
+ for e in list:
+  var key = Vector3i((e[0] * 9.0).floor())
+  if not boxes.has(key): boxes[key] = []
+  boxes[key].append(e)
+ return boxes
+
+func closest(e, boxes):
+ var at = Vector3i((e[0] * 9.0).floor())
+ var list = []
+ for x in 3: for y in 3: for z in 3: list.append_array(boxes.get(at + Vector3i(x - 1, y - 1, z - 1), []))
+ if list.is_empty():
+  var all = boxes.all
+  for k in range(0, all.size(), maxi(1, all.size() / 60)): list.append(all[k])
+ var best = list[0]
+ var most = -2.0
+ for o in list:
+  # Low heads go to low places and high ones to high.
+  var d = e[0].dot(o[0]) - 0.002 * absf(e[1] - o[1])
+  if d > most:
+   most = d
+   best = o
+ return best
+
+const LENS_COLORS = [Color("428bc4"), Color("ff7532")]
+const HAZARD_COLORS = {"Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8")}
+const SUB_DESKTOP = 6
+const SUB_WEB = 4
+var built_tiles = null
+var terrain_mat = ShaderMaterial.new()
+var water_mat = ShaderMaterial.new()
+var river_mat = ShaderMaterial.new()
+var cover_mat = ShaderMaterial.new()
+var land = Node3D.new()
 var state_img
 var lens_img
 var state_tex
 var lens_tex
-var scatter={}
-var spots={}
-var caravans=[]
-var grid=.28
+var scatter = {}
+var spots = {}
+var grid = 0.17
 
 func lens_color(i):
-	var t=w.tiles[i]
-	if lens==1 and t.owner>=0:return Color(sim.CIVS[sim.players[t.owner].civ][7])
-	if lens==2:return LENS_COLORS[0].lerp(LENS_COLORS[1],clamp(t.heat,0.,1.))
-	if lens==3:
-		if sim.shown_res(t):return Color("f0c464")
-		var offered=Planet.sources(t)
-		if offered:return Color("9aa4ab") if offered[0]=="Stone" else Color("5d9a4e")
-	if lens>=5:return lens_cache.get(i,Color(0,0,0,0))
-	if lens==4:
-		var r=sim.hazards.risk(w,i)
-		if r.is_empty():return Color(0,0,0,0)
-		var top=r.keys()[0]
-		for k in r:if r[k]>r[top]:top=k
-		return HAZARD_COLORS.get(top,Color.WHITE)
-	return Color(0,0,0,0)
+ var t = w.tiles[i]
+ if lens == 1 and t.owner >= 0: return Color(sim.CIVS[sim.players[t.owner].civ][7])
+ if lens==2:return LENS_COLORS[0].lerp(LENS_COLORS[1],clamp(t.heat,0.,1.))
+ if lens==3:
+  if sim.shown_res(t):return Color("f0c464")
+  var offered=Planet.sources(t)
+  if offered:return Color("9aa4ab") if offered[0]=="Stone" else Color("5d9a4e")
+ if lens >= 5: return lens_cache.get(i, Color(0, 0, 0, 0))
+ if lens == 4:
+  var r = sim.hazards.risk(w, i)
+  if r.is_empty(): return Color(0, 0, 0, 0)
+  var top = r.keys()[0]
+  for k in r: if r[k] > r[top]: top = k
+  return HAZARD_COLORS.get(top, Color.WHITE)
+ return Color(0, 0, 0, 0)
 
 ## Send the current weather fronts to the cloud shader.
 func set_fronts(data):
-	weather_active=data[1][0]>=0.
-	cover_mat.set_shader_parameter("fronts",data[0])
-	cover_mat.set_shader_parameter("kinds",data[1])
+ weather_active = data[1][0] >= 0.0
+ cover_mat.set_shader_parameter("fronts", data[0])
+ # Weather over country nobody has seen stays unseen.
+ var kinds = data[1].duplicate()
+ if not title: kinds.fill(-1.0)
+ cover_mat.set_shader_parameter("kinds", kinds)
+ clouds.set_fronts(data)
+
+var cloud3d_mat = ShaderMaterial.new()
+var twister_node = Node3D.new()
+
+func refresh_twisters():
+ if not sim: return
+ if cloud3d_mat.shader == null: cloud3d_mat.shader = preload("res://art/cloud3d.gdshader")
+ for ch in twister_node.get_children(): ch.queue_free()
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  if not t.has("twister") or not laid(i) or sim.turn - int(t.twister) > 1: continue
+  var m = MeshInstance3D.new()
+  var cone = CylinderMesh.new()
+  cone.top_radius = 0.16
+  cone.bottom_radius = 0.025
+  cone.height = 0.62
+  cone.radial_segments = 10
+  cone.rings = 8
+  m.mesh = cone
+  var mat = cloud3d_mat.duplicate()
+  m.material_override = mat
+  mat.set_shader_parameter("force_funnel", 1.0)
+  var v = t.p
+  var h = w.landscape(v, i)[0]
+  m.transform = Transform3D(pose(v), v * (R + h + 0.31))
+  twister_node.add_child(m)
 
 ## Settlement lenses: population, culture, religion, trade, diplomacy and environment.
-var lens_cache={}
+var lens_cache = {}
 func prepare_lens():
-	lens_cache.clear()
-	if lens<5 or sim==null:return
-	var me=sim.p
-	for c in sim.cities:
-		var col=Color(0,0,0,0)
-		match lens:
-			5:col=Color("3a2a5a").lerp(Color("ffd27a"),clamp(c.pop/16.,0.,1.))
-			6:
-				var top=-1
-				var n=0
-				for id in c.culture:
-					if c.culture[id]>n:
-						n=c.culture[id]
-						top=id
-				col=Color(sim.CIVS[sim.players[top].civ][7]) if top>=0 and top<4 else Color("8a8a8a")
-				col.a=clamp(.35+float(n)/max(1,c.pop)*.65,0.,1.)
-			7:
-				var top=-1
-				var n=0
-				for id in c.faith:
-					if c.faith[id]>n:
-						n=c.faith[id]
-						top=id
-				col=Color(sim.CIVS[sim.players[top].civ][7]).lerp(Color.WHITE,.25) if top>=0 and top<4 and sim.players[top].faith else Color("6a6a6a")
-				col.a=clamp(.3+float(n)/max(1,c.pop)*.7,0.,1.)
-			8:
-				if c.owner==me.id:col=Color("f0c464")
-				elif c.owner in me.routes:col=Color("67d8c4")
-				elif c.owner<4 and sim.has_accord(me.id,c.owner,"Sanctions"):col=Color("e07060")
-				else:col=Color("4a5560")
-			9:
-				if c.owner==me.id:col=Color("f0e6c8")
-				elif c.owner>=4:col=Color("8a8a8a")
-				elif c.owner in me.war:col=Color("e04a3a")
-				elif sim.players[c.owner].get("overlord",-1)==me.id:col=Color("5fb6ff")
-				elif c.owner in me.allies:col=Color("67d87a")
-				elif sim.accords(me).get(c.owner,[]).size():col=Color("c8d86a")
-				else:col=Color("b0a080")
-			10:col=Color("67d87a").lerp(Color("8a3a2a"),clamp(c.get("pollution",0.)/40.,0.,1.))
-		for j in sim.territory(c)+[c.at]:lens_cache[j]=col
-	if lens==10:
-		for i in w.tiles.size():
-			var t=w.tiles[i]
-			if t.res in ["Copper","Tin","Iron","Coal","Oil","Gold","Uranium"] and t.has("reserve") and t.reserve<40 and not lens_cache.has(i):lens_cache[i]=Color("e0a040")
+ lens_cache.clear()
+ if lens < 5 or sim == null: return
+ var me = sim.p
+ for c in sim.cities:
+  var col = Color(0, 0, 0, 0)
+  match lens:
+   5: col = Color("3a2a5a").lerp(Color("ffd27a"), clamp(c.pop / 16.0, 0.0, 1.0))
+   6:
+    var top = -1
+    var n = 0
+    for id in c.culture:
+     if c.culture[id] > n:
+      n = c.culture[id]
+      top = id
+    col = Color(sim.CIVS[sim.players[top].civ][7]) if top >= 0 and top < sim.players.size() else Color("8a8a8a")
+    col.a = clamp(0.35 + float(n) / max(1, c.pop) * 0.65, 0.0, 1.0)
+   7:
+    var top = -1
+    var n = 0
+    for id in c.faith:
+     if c.faith[id] > n:
+      n = c.faith[id]
+      top = id
+    col = Color(sim.CIVS[sim.players[top].civ][7]).lerp(Color.WHITE, 0.25) if top >= 0 and top < sim.players.size() and sim.players[top].faith else Color("6a6a6a")
+    col.a = clamp(0.3 + float(n) / max(1, c.pop) * 0.7, 0.0, 1.0)
+   8:
+    if c.owner == me.id: col = Color("f0c464")
+    elif c.owner in me.routes: col = Color("67d8c4")
+    elif c.owner < sim.players.size() and sim.has_accord(me.id, c.owner, "Sanctions"): col = Color("e07060")
+    else: col = Color("4a5560")
+   9:
+    if c.owner == me.id: col = Color("f0e6c8")
+    elif c.owner >= sim.players.size(): col = Color("8a8a8a")
+    elif c.owner in me.war: col = Color("e04a3a")
+    elif sim.players[c.owner].get("overlord", -1) == me.id: col = Color("5fb6ff")
+    elif c.owner in me.allies: col = Color("67d87a")
+    elif sim.accords(me).get(c.owner, []).size(): col = Color("c8d86a")
+    else: col = Color("b0a080")
+   10: col = Color("67d87a").lerp(Color("8a3a2a"), clamp(c.get("pollution", 0.0) / 40.0, 0.0, 1.0))
+  for j in sim.territory(c) + [c.at]: lens_cache[j] = col
+ if lens == 10:
+  for i in w.tiles.size():
+   var t = w.tiles[i]
+   if t.res in ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Uranium"] and t.has("reserve") and t.reserve < 40 and not lens_cache.has(i): lens_cache[i] = Color("e0a040")
 
 func tint(i):
-	var c=lens_color(i)
-	return c if c.a>0 else w.color(w.tiles[i])
+ var c = lens_color(i)
+ return c if c.a > 0 else w.color(w.tiles[i])
 
 ## Canonical point on a cell edge so neighboring cells produce bit-identical vertices.
-func edge_point(a,b,f):
-	if a.x<b.x or (a.x==b.x and (a.y<b.y or (a.y==b.y and a.z<b.z))):return a.lerp(b,f).normalized()
-	return b.lerp(a,1.-f).normalized()
+func edge_point(a, b, f):
+ if a.x < b.x or (a.x == b.x and (a.y < b.y or (a.y == b.y and a.z < b.z))): return a.lerp(b, f).normalized()
+ return b.lerp(a, 1.0 - f).normalized()
 
 ## The cloud deck over unexplored land: a blanket that follows the ground a little above it.
-var deck_cache={}
-func deck(v,id):
-	var key=Vector3i(int(v.x*20000.),int(v.y*20000.),int(v.z*20000.))
-	if deck_cache.has(key):return deck_cache[key]
-	var h=.36
-	deck_cache[key]=h
-	return h
+var deck_cache = {}
+func deck(v, id):
+ var key = Vector3i(int(v.x * 20000.0), int(v.y * 20000.0), int(v.z * 20000.0))
+ if deck_cache.has(key): return deck_cache[key]
 
-func wedge(center,b,c,i,j,sub):
-	if i+j==sub:return edge_point(b,c,float(j)/sub) if j>0 and i>0 else (b if j==0 else c)
-	if i==0 and j==0:return center
-	return (center+(b-center)*(float(i)/sub)+(c-center)*(float(j)/sub)).normalized()
+ var h = 0.40 + 0.12 * w.detail.get_noise_3dv(v * 3.1)
+ deck_cache[key] = h
+ return h
+
+func wedge(center, b, c, i, j, sub):
+ if i + j == sub: return edge_point(b, c, float(j) / sub) if j > 0 and i > 0 else (b if j == 0 else c)
+ if i == 0 and j == 0: return center
+ return (center + (b - center) * (float(i) / sub) + (c - center) * (float(j) / sub)).normalized()
 
 ## Averaged face normals across every wedge that shares a point, so the land shades smoothly.
-func smooth_normals(tv,tn,ti):
-	var acc={}
-	for k in range(0,ti.size(),3):
-		var a=tv[ti[k]]
-		var n=(tv[ti[k+1]]-a).cross(tv[ti[k+2]]-a)
-		if n.dot(a)<0.:n=-n
-		for q in 3:
-			var p=tv[ti[k+q]]
-			acc[p]=acc.get(p,Vector3.ZERO)+n
-	for i in tv.size():
-		var n=acc.get(tv[i],tn[i])
-		tn[i]=n.normalized()
+# Close-up terrain ------------------------------------------------------------------------------
+# Rough tiles under a low camera get a copy with several times the triangles. It is sampled a few
+# milliseconds at a time, meets its neighbours exactly along the rim, and then replaces the original.
+var keep_sub = 7
+var fine_tiles = {}
+var fine_job = null
+var fine_layouts = {}
+## How finely each tile on show is cut, so the ones underfoot can be cut again more finely.
+var fine_grade = {}
+const FINE = [1, 3, 4, 6]
+const FINE_CAP = [0, 14, 26, 44]
+## At the highest setting the tiles right under a low camera get a second, much denser cut.
+const CLOSEST = 11
+func grade_for(i, d):
+ if w.carve.has(i): return [6, 7, 8, 11][fineness]
+ return CLOSEST if fineness == 3 and range_now < 4.2 and d < 1.7 else FINE[fineness]
 
-var patches=[]
-func local_indices(indices,begin,end,base):
-	var local=indices.slice(begin,end)
-	for j in local.size():local[j]-=base
-	return local
+func fine_reset():
+ for k in fine_tiles: if is_instance_valid(fine_tiles[k]): fine_tiles[k].queue_free()
+ fine_tiles.clear()
+ fine_grade.clear()
+ fine_job = null
+
+func refine(budget = 4000):
+ if title or tile_mesh.is_empty() or (w.carve.is_empty() and (fineness < 1 or not horizon)): return
+ var began = Time.get_ticks_usec()
+ if fine_job == null:
+  var want = []
+  var axis = shell.basis.inverse() * Vector3.BACK
+  # Ground reshaped by people exists only in the finer mesh, so it is cut first and from any height.
+  var cuts = []
+  for i in w.carve: if laid(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i])
+  cuts.sort_custom(func(a, b): return a[0] < b[0])
+  cuts = cuts.slice(0, 48)
+  if range_now < 6.5 and fineness > 0 and horizon:
+   for i in w.tiles.size():
+    var d = axis.distance_to(w.tiles[i].p) / w.spacing
+    if d > 4.4 or w.carve.has(i) or not laid(i): continue
+    var t = w.tiles[i]
+    var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
+    if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
+    var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else (1.0 if t.kind == "Hills" or t.get("cliff", false) or t.river >= 0 or shore else 0.3)
+    want.append([d - rough, i])
+   want.sort_custom(func(a, b): return a[0] < b[0])
+   want = want.slice(0, FINE_CAP[fineness])
+  var room = FINE_CAP[fineness] + cuts.size()
+  want = cuts + want
+  var next = -1
+  var much = 0
+  for e in want:
+   var grade = grade_for(e[1], axis.distance_to(w.tiles[e[1]].p) / w.spacing)
+   if fine_grade.get(e[1], 0) < grade:
+    next = e[1]
+    much = grade
+    break
+  if next < 0: return
+  if fine_tiles.size() >= room and not fine_tiles.has(next):
+   var wanted = want.map(func(e): return e[1])
+   var changed = false
+   for k in fine_tiles.keys(): if k not in wanted:
+    fine_tiles[k].queue_free()
+    fine_tiles.erase(k)
+    fine_grade.erase(k)
+    scape.stamp_mark(k)
+    changed = true
+   if changed: scape.pad_tex.update(scape.pad_img)
+  fine_job = {"id": next, "much": much, "wedge": 0, "at": 0, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "f": PackedFloat32Array(), "i": PackedInt32Array(), "rim": {}}
+ if fineness == 3: budget = maxi(budget, 7000)
+ while Time.get_ticks_usec() - began < budget:
+  if fine_step(fine_job):
+   fine_finish(fine_job)
+   fine_job = null
+   return
+
+func fine_step(job):
+ var t = w.tiles[job.id]
+ var sides = t.corners.size()
+ if job.wedge >= sides: return true
+ var much = job.much
+ var sub = keep_sub * much
+ if not fine_layouts.has(sub): fine_layouts[sub] = fan_layout(sub, sub + 3)
+ var layout = fine_layouts[sub]
+ var rows = layout[0]
+ var plain = tile_mesh[job.id]
+ if job.at == 0:
+  job.base = job.v.size()
+  job.index = {}
+  # Each wedge of the everyday mesh ends in its rim, sub + 1 vertices long.
+  var span = plain.body / sides
+  job.edge = span * (job.wedge + 1) - keep_sub - 1
+  job.other = neighbor(t, (t.corners[job.wedge] + t.corners[job.wedge - 1]).normalized())
+ var b = t.corners[job.wedge]
+ var c = t.corners[job.wedge - 1]
+ var stop = mini(job.at + 12, layout[1].size())
+ while job.at < stop:
+  var ij = layout[1][job.at]
+  job.at += 1
+  var i = ij.x
+  var j = ij.y
+  job.index[ij] = job.v.size() - job.base
+  var v
+  var pin = null
+  if i == rows:
+   var k = mini(j / much, keep_sub - 1)
+   var f = j / float(much) - k
+   pin = [plain.tv[job.edge + k].lerp(plain.tv[job.edge + k + 1], f), plain.tn[job.edge + k].lerp(plain.tn[job.edge + k + 1], f).normalized()]
+   v = pin[0].normalized()
+  elif i == 0: v = t.p
+  else: v = t.p.lerp(b if j == 0 else (c if j == mini(i, sub) else edge_point(b, c, float(j) / mini(i, sub))), float(i) / rows).normalized()
+  var s = w.landscape(v, job.id)
+  if pin:
+   job.rim[job.v.size()] = pin[1]
+   job.v.append(pin[0])
+  else: job.v.append(v * (R + s[0]))
+  job.n.append(v)
+  var col = s[1]
+  col.a = s[2]
+  job.c.append(col)
+  for q in [s[4].x, s[4].y, s[4].z, s[4].w]: job.f.append(q)
+  var coord = Vector2(job.id, job.other)
+  var vent = t.kind == "Volcano"
+  if vent or t.get("natural_id", 0) > 0 or w.carve.has(job.id):
+   var local = pose(t.p).inverse() * (v - t.p)
+   coord += Vector2(local.x, local.z) * (0.5 / w.spacing)
+  job.u.append(coord)
+  job.u2.append(Vector2(1.0 - float(i) / rows, s[3] + (3.0 if vent else 0.0) + 100.0))
+ if job.at >= layout[1].size():
+  var base = job.base
+  var flip = ((job.v[base + job.index[Vector2i(1, 0)]] - job.v[base]).cross(job.v[base + job.index[Vector2i(1, 1)]] - job.v[base])).dot(t.p) > 0
+  for tri in layout[2]:
+   var a0 = base + job.index[tri[0]]
+   var a1 = base + job.index[tri[1]]
+   var a2 = base + job.index[tri[2]]
+   if flip: job.i.append_array([a0, a2, a1])
+   else: job.i.append_array([a0, a1, a2])
+  job.wedge += 1
+  job.at = 0
+ return false
+
+## Forget a tile's close-up mesh after its ground changes, so it is cut afresh.
+func recut(i):
+ if fine_job and fine_job.id == i: fine_job = null
+ if fine_tiles.has(i):
+  fine_tiles[i].queue_free()
+  fine_tiles.erase(i)
+ fine_grade.erase(i)
+
+func fine_finish(job):
+ smooth_normals(job.v, job.n, job.i)
+ for k in job.rim: job.n[k] = job.rim[k]
+ var node = mesh_node(land, arrays_mesh(job.v, job.n, job.c, job.u, job.u2, job.i, job.f), terrain_mat)
+ node.cast_shadow = int(quality >= 2)
+ if fine_tiles.has(job.id): fine_tiles[job.id].queue_free()
+ fine_tiles[job.id] = node
+ fine_grade[job.id] = job.much
+ scape.stamp_mark(job.id)
+ scape.pad_tex.update(scape.pad_img)
+
+func smooth_normals(tv, tn, ti):
+ var acc = {}
+ for k in range(0, ti.size(), 3):
+  var a = tv[ti[k]]
+  var n = (tv[ti[k + 1]] - a).cross(tv[ti[k + 2]] - a)
+  if n.dot(a) < 0.0: n = -n
+  for q in 3:
+   var p = tv[ti[k + q]]
+   acc[p] = acc.get(p, Vector3.ZERO) + n
+ for i in tv.size():
+  var n = acc.get(tv[i], tn[i])
+  tn[i] = n.normalized()
+
+var patches = []
+## Most plants, and most triangles of them, at the Low and Medium settings. Nearest land comes first.
+const SCATTER_CAP = [3500, 11000]
+const SCATTER_TRIANGLES = [420000, 1500000]
+
+func local_indices(indices, begin, end, base):
+ var local = indices.slice(begin, end)
+ for j in local.size(): local[j] -= base
+ return local
 
 func update_visibility():
 	# Conservative spherical horizon. Include tall peaks and the exploration deck.
-	var eye=shell.to_local(cam.global_position)
-	var limit=acos(clampf(9.96/eye.length(),0.,1.))
-	var dir=eye.normalized()
-	for patch in patches:
-		patch[0].visible=dir.dot(patch[1])>=cos(minf(PI,limit+patch[2]))
+ var eye = shell.to_local(cam.global_position)
+ var limit = acos(clampf(9.96 / eye.length(), 0.0, 1.0))
+ var dir = eye.normalized()
+ var planes = cam.get_frustum()
+ for patch in patches:
+  var group = patch[0]
+  group.visible = dir.dot(patch[1]) >= cos(minf(PI, limit + patch[2]))
+  if not group.visible: continue
+  var box = shell.global_transform * patch[5]
+  for plane in planes:
+   if plane.distance_to(box.get_center()) > box.size.dot(plane.normal.abs()) * 0.5:
+    group.visible = false
+    break
+  if group.visible:
+   var near = quality >= 2 or (shell.basis.inverse() * Vector3.BACK).angle_to(patch[1]) < 0.36 and range_now < 9.0
+   for pair in patch[3]:
+    pair[0].visible = near
+    pair[1].visible = not near
 
 ## Radial subdivisions preserve a common edge vertex count across quality levels.
 ## Every successive row adds one segment up to the shared outer resolution.
-func fan_layout(sub,rows):
-	var points=[Vector2i(0,0)]
-	var faces=[]
-	for r in range(1,rows+1):
-		var width=mini(r,sub)
-		for j in width+1:
-			points.append(Vector2i(r,j))
-			if j==0:continue
-			faces.append([Vector2i(r-1,j-1),Vector2i(r,j-1),Vector2i(r,j)])
-			if j<=mini(r-1,sub):
-				faces.append([Vector2i(r-1,j-1),Vector2i(r,j),Vector2i(r-1,j)])
-	return [rows,points,faces]
+func fan_layout(sub, rows):
+ var points = [Vector2i(0, 0)]
+ var faces = []
+ for r in range(1, rows + 1):
+  var width = mini(r, sub)
+  for j in width + 1:
+   points.append(Vector2i(r, j))
+   if j == 0: continue
+   faces.append([Vector2i(r - 1, j - 1), Vector2i(r, j - 1), Vector2i(r, j)])
+   if j <= mini(r - 1, sub):
+    faces.append([Vector2i(r - 1, j - 1), Vector2i(r, j), Vector2i(r - 1, j)])
+ return [rows, points, faces]
+
+
+func vis_h(x): return Planet.lift(x)
+# Ground is cut only where it can be seen ------------------------------------------------------
+# A planet's worth of detail takes the better part of a minute, and at the start nearly all of it lies
+# under cloud. So each tile is cut on its own the first time it is seen, nearest first, a few
+# milliseconds a frame. Tiles are then joined into regions, which is what the card draws. The cloud
+# over a tile stays until its ground is ready.
+var streaming = false
+var tile_mesh = {}
+var shown = {}
+var regions = []
+var region_of = PackedInt32Array()
+var rim_cache = {}
+var rim_acc = {}
+var feeders = {}
+var stream_lines = {}
+var queue = []
+var asked = [-1, -1, false]
+var tile_job = null
+var touched = {}
+var flushing = false
+var last_flush = 0
+var layouts = []
+
+func knows(i): return title or full_sight or sim.p.seen.has(i)
+func laid(i): return shown.has(i) and knows(i)
 
 func build_world():
-	patches.clear()
-	built_tiles=w.tiles
-	surface_heights.resize(w.tiles.size())
-	deck_cache.clear()
-	for child in land.get_children():
-		land.remove_child(child)
-		child.queue_free()
-	var sub=[3,5,7,10][quality]
-	if w.tiles.size()>3000:sub=[2,3,4,5][quality]
-	horizon=w.opts.get("type","earth") in ["earth","terra"]
-	terrain_mat.set_shader_parameter("alien",not horizon)
-	var cache={}
-	var tv=PackedVector3Array()
-	var tn=PackedVector3Array()
-	var tc=PackedColorArray()
-	var climate=PackedFloat32Array()
-	var tu=PackedVector2Array()
-	var tu2=PackedVector2Array()
-	var ti=PackedInt32Array()
-	var wv=PackedVector3Array()
-	var wn=PackedVector3Array()
-	var wu=PackedVector2Array()
-	var wu2=PackedVector2Array()
-	var wi=PackedInt32Array()
-	var cv=PackedVector3Array()
-	var cn=PackedVector3Array()
-	var cu=PackedVector2Array()
-	var cu2=PackedVector2Array()
-	var ci=PackedInt32Array()
-	var layouts=[fan_layout(sub,sub),fan_layout(sub,sub+6+quality),fan_layout(sub,sub+9+quality),fan_layout(sub,sub+3+quality)]
-	var cloud_tris=[]
-	for i in 2:
-		for j in 2-i:
-			cloud_tris.append([Vector2i(i,j),Vector2i(i+1,j),Vector2i(i,j+1)])
-			if i+j<1:cloud_tris.append([Vector2i(i+1,j),Vector2i(i+1,j+1),Vector2i(i,j+1)])
-	# Keep common normals even across patch boundaries, then slice for GPU culling.
-	var regions={}
-	for i in w.tiles.size():
-		var key=Vector3i(((w.tiles[i].p+Vector3.ONE)*2.49).floor())
-		if not regions.has(key):regions[key]=[]
-		regions[key].append(i)
-	var ranges=[]
-	for bucket in regions.values():
-		var start=[tv.size(),ti.size(),wv.size(),wi.size(),cv.size(),ci.size()]
-		var axis=Vector3.ZERO
-		for i in bucket:axis+=w.tiles[i].p
-		axis=axis.normalized()
-		var radius=0.
-		for id in bucket:
-			radius=maxf(radius,axis.angle_to(w.tiles[id].p))
-			var t=w.tiles[id]
-			var corners=t.corners
-			var vent=t.kind=="Volcano" and horizon
-			var layout=layouts[2 if vent else (1 if t.kind=="Mountains" else (3 if (t.river>=0 or t.kind=="Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet",false)) else 0))]
-			var rows=layout[0]
-			var tris=layout[2]
-			var axes=pose(t.p)
-			surface_heights[id]=t.height if t.water else maxf(.005,w.landscape(t.p,id)[0])
-			var ice=1. if t.bio=="Sea ice" else 0.
-			var habitat={"Coral reef":1.,"Kelp forest":2.,"Seagrass":3.,"Abyss":4.,"Lake":5.,"Mangroves":6.,"Estuary":7.,"Bog":8.,"Swamp":8.,"Marsh":8.}.get(t.bio,0.)
-			for k in corners.size():
-				var b=corners[k]
-				var c=corners[k-1]
-				var other=neighbor(t,(b+c).normalized())
-				var index={}
-				var base=tv.size()
-				var wet_base=wv.size()
-				var lowest=9.
-				var pts=[]
-				for ij in layout[1]:
-					var i=ij.x
-					var j=ij.y
-					var v=t.p
-					if i>0:
-						var rim=b if j==0 else (c if j==mini(i,sub) else edge_point(b,c,float(j)/mini(i,sub)))
-						v=rim if i==rows else t.p.lerp(rim,float(i)/rows).normalized()
-					var s=cache.get(v)
-					if s==null:
-						s=w.landscape(v,id)
-						cache[v]=s
-					var h=s[0]
-					lowest=min(lowest,h)
-					index[Vector2i(i,j)]=tv.size()-base
-					pts.append([v,h,s])
-					tv.append(v*(R+h))
-					tn.append(v)
-					var col=s[1]
-					col.a=s[2]
-					tc.append(col)
-					var rock=s[4]
-					climate.append(rock.x)
-					climate.append(rock.y)
-					climate.append(rock.z)
-					climate.append(rock.w)
-					var coord=Vector2(id,other)
-					if vent:
-						var local=axes.inverse()*(v-t.p)
-						coord+=Vector2(local.x,local.z)*(.5/w.spacing)
-					tu.append(coord)
-					tu2.append(Vector2(1.-float(i)/rows,s[3]+(3. if vent else 0.)))
-				var flip=((tv[base+index[Vector2i(1,0)]]-tv[base]).cross(tv[base+index[Vector2i(1,1)]]-tv[base])).dot(t.p)>0
-				for tri in tris:
-					var a0=base+index[tri[0]]
-					var a1=base+index[tri[1]]
-					var a2=base+index[tri[2]]
-					if flip:ti.append_array([a0,a2,a1])
-					else:ti.append_array([a0,a1,a2])
-				var level=t.level if t.kind=="Lake" else 0.
-				if lowest<level+.012 and w.opts.get("type","earth") in ["earth","terra"]:
-					for q in pts:
-						wv.append(q[0]*(R+level))
-						wn.append(q[0])
-						wu.append(Vector2(id,habitat))
-						wu2.append(Vector2(max(0.,level-q[1]),2. if ice>0. else q[2][3]))
-					for tri in tris:
-						var a0=wet_base+index[tri[0]]
-						var a1=wet_base+index[tri[1]]
-						var a2=wet_base+index[tri[2]]
-						if flip:wi.append_array([a0,a2,a1])
-						else:wi.append_array([a0,a1,a2])
-				var cloud_base=cv.size()
-				var cidx={}
-				for i in 3:
-					for j in 3-i:
-						var v=wedge(t.p,b,c,i,j,2)
-						cidx[Vector2i(i,j)]=cv.size()-cloud_base
-						cv.append(v*(R+deck(v,id)))
-						cn.append(v)
-						cu.append(Vector2(id,other))
-						cu2.append(Vector2(1.-(i+j)/2.,0.))
-				for tri in cloud_tris:
-					var a0=cloud_base+cidx[tri[0]]
-					var a1=cloud_base+cidx[tri[1]]
-					var a2=cloud_base+cidx[tri[2]]
-					if flip:ci.append_array([a0,a2,a1])
-					else:ci.append_array([a0,a1,a2])
-				# A wall of cloud from the deck down to the ground along this edge, shown only where it faces explored land.
-				var wall_base=cv.size()
-				var out=((b+c)*.5-t.p).normalized()
-				for q in [[b,1.],[c,1.],[c,0.],[b,0.]]:
-					cv.append(q[0]*(R+(deck(q[0],id) if q[1]>0. else -.02)))
-					cn.append(out)
-					cu.append(Vector2(id,other))
-					cu2.append(Vector2(q[1],1.))
-				ci.append_array([wall_base,wall_base+1,wall_base+2,wall_base,wall_base+2,wall_base+3])
-		var bounds=[tv.size(),ti.size(),wv.size(),wi.size(),cv.size(),ci.size()]
-		ranges.append([start,bounds,axis,radius+w.spacing])
-	smooth_normals(tv,tn,ti)
-	for region in ranges:
-		var a=region[0]
-		var b=region[1]
-		var group=Node3D.new()
-		land.add_child(group)
-		var points=tv.slice(a[0],b[0])
-		var high=R+.4
-		for pt in points:high=maxf(high,pt.length()+.56)
-		patches.append([group,region[2],region[3]+acos(9.96/high)])
-		var seg=local_indices(ti,a[1],b[1],a[0])
-		# Let ridges cast across valleys at the highest detail settings.
-		mesh_node(group,arrays_mesh(points,tn.slice(a[0],b[0]),tc.slice(a[0],b[0]),tu.slice(a[0],b[0]),tu2.slice(a[0],b[0]),seg,climate.slice(a[0]*4,b[0]*4)),terrain_mat).cast_shadow=int(quality>=2)
-		if b[2]>a[2]:
-			var water_seg=local_indices(wi,a[3],b[3],a[2])
-			mesh_node(group,arrays_mesh(wv.slice(a[2],b[2]),wn.slice(a[2],b[2]),null,wu.slice(a[2],b[2]),wu2.slice(a[2],b[2]),water_seg),water_mat).cast_shadow=0
-		var sky_seg=local_indices(ci,a[5],b[5],a[4])
-		var cover=mesh_node(group,arrays_mesh(cv.slice(a[4],b[4]),cn.slice(a[4],b[4]),null,cu.slice(a[4],b[4]),cu2.slice(a[4],b[4]),sky_seg),cover_mat)
-		cover.cast_shadow=0
-		cover.name="Cover"
-	build_rivers()
-	build_scatter()
-	var rows=int(ceil(w.tiles.size()/64.))
-	state_img=Image.create(64,rows,false,Image.FORMAT_RGBA8)
-	lens_img=Image.create(64,rows,false,Image.FORMAT_RGBA8)
-	state_tex=ImageTexture.create_from_image(state_img)
-	lens_tex=ImageTexture.create_from_image(lens_img)
-	for m in [terrain_mat,cover_mat,water_mat,river_mat]:
-		m.set_shader_parameter("state",state_tex)
-		m.set_shader_parameter("lens_tex",lens_tex)
+ patches.clear()
+ built_tiles = w.tiles
+ surface_heights.resize(w.tiles.size())
+ deck_cache.clear()
+ for child in land.get_children():
+  land.remove_child(child)
+  child.queue_free()
+ for d in [tile_mesh, shown, rim_cache, rim_acc, feeders, stream_lines, touched, rough_tiles]: d.clear()
+ queue = []
+ asked = [-1, -1, false]
+ tile_job = null
+ flushing = false
+ fine_reset()
+ # The everyday mesh stays modest; refine() lays a much finer one under a low camera.
+ var sub = [3, 4, 5, 6][quality]
+ if w.tiles.size() > 3000: sub = [2, 3, 4, 4][quality]
+ keep_sub = sub
+ horizon = w.opts.get("type", "earth") in ["earth", "terra"]
+ terrain_mat.set_shader_parameter("alien", not horizon)
+ terrain_mat.set_shader_parameter("cell_width", w.spacing * R)
+ # Open sea floor needs no more than its rim.
+ var spokes = [sub, [Vector2i(0, 0)], []]
+ for j in sub + 1:
+  spokes[1].append(Vector2i(sub, j))
+  if j: spokes[2].append([Vector2i(0, 0), Vector2i(sub, j - 1), Vector2i(sub, j)])
+ layouts = [fan_layout(sub, sub), fan_layout(sub, sub + 6 + quality), fan_layout(sub, sub + 9 + quality), fan_layout(sub, sub + 3 + quality), spokes]
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  surface_heights[i] = t.height if t.water else maxf(0.005, w.landscape(t.p, i)[0])
+  if t.river >= 0 and t.kind != "Volcano":
+   if not feeders.has(t.river): feeders[t.river] = []
+   feeders[t.river].append(i)
+  if Pace.on and i % 32 == 0: await Pace.rest(0.33 + 0.12 * i / w.tiles.size(), "Somewhere a small band is keeping a fire alive")
+ build_regions()
+ if Pace.on: await Pace.rest(0.5)
+ for i in first_sight():
+  tile_job = tile_begin(i, false)
+  while not tile_step(tile_job): pass
+  if Pace.on: await Pace.rest(0.5 + 0.4 * tile_mesh.size() / 160.0, "Somewhere a small band is keeping a fire alive")
+ tile_job = null
+ for n in touched.keys():
+  join_region(n)
+  if Pace.on: await Pace.rest(0.9)
+ touched.clear()
+ for i in tile_mesh: shown[i] = true
+ clouds.seed_sky()
+ clouds.choose()
+ build_scatter()
+ var rows = int(ceil(w.tiles.size() / 64.0))
+ state_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
+ lens_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
+ state_tex = ImageTexture.create_from_image(state_img)
+ veil_img = Image.create(64, rows, false, Image.FORMAT_R8)
+ veil_img.fill(Color(1, 0, 0))
+ veil_tex = ImageTexture.create_from_image(veil_img)
+ before_of = [-1, null]
+ fades = {}
+ cover_mat.set_shader_parameter("veil", veil_tex)
+ lens_tex = ImageTexture.create_from_image(lens_img)
+ build_site_textures(rows)
+ for m in [terrain_mat, cover_mat, water_mat, river_mat]:
+  m.set_shader_parameter("state", state_tex)
+  m.set_shader_parameter("lens_tex", lens_tex)
 
-func arrays_mesh(v,n,c,u,u2,idx,climate=null):
-	var arr=[]
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX]=v
-	arr[Mesh.ARRAY_NORMAL]=n
-	if c:arr[Mesh.ARRAY_COLOR]=c
-	arr[Mesh.ARRAY_TEX_UV]=u
-	arr[Mesh.ARRAY_TEX_UV2]=u2
-	arr[Mesh.ARRAY_INDEX]=idx
-	var m=ArrayMesh.new()
-	if climate!=null:
-		arr[Mesh.ARRAY_CUSTOM0]=climate
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	else:m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
-	return m
+## What must stand before the first picture: everything known, or in play only the country nearby.
+func first_sight():
+ var known = []
+ for i in w.tiles.size(): if knows(i): known.append(i)
+ if not streaming or known.size() <= 150: return known
+ var axis = Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat))
+ if not title:
+  var mine = towns_or_troops()
+  if mine >= 0: axis = w.tiles[mine].p
+ known.sort_custom(func(a, b): return axis.dot(w.tiles[a].p) > axis.dot(w.tiles[b].p))
+ return known.slice(0, 150)
 
-func surface_point(v,hint):
-	var id=w.locate(v,hint)
-	var s=w.landscape(v,id)
-	return [id,s[0],s[2]]
+func towns_or_troops():
+ for c in sim.cities: if c.owner == sim.p.id: return c.at
+ for u in sim.units: if u.owner == sim.p.id: return u.at
+ return -1
 
-func build_rivers():
-	var st=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var any=false
-	var incoming={}
-	for tile in w.tiles:
-		if tile.river>=0:incoming[tile.river]=true
-	for id in w.tiles.size():
-		var t=w.tiles[id]
-		if t.river<0 or t.kind=="Volcano":continue
-		any=true
-		var q=w.tiles[t.river]
-		var a=t.p
-		var b=q.p
-		var outlet=t.get("outlet","")
-		var steps=32 if t.get("falls",false) or t.get("canyon",false) else 24
-		var prev=null
-		var hint=id
-		var along=0.
-		var floor_h=q.level if q.kind=="Lake" else 0.
-		var gorge=t.get("canyon",false)
-		var cascade=t.get("falls",false)
-		for k in steps+1:
-			var f=float(k)/steps
-			var side=(b-a).cross(a).normalized()
-			var v=(a.lerp(b,f)+side*Planet.Geology.meander(id,f,t)*w.spacing).normalized()
-			var tangent=b-a+side*w.spacing*(Planet.Geology.meander(id,minf(f+.002,1.),t)-Planet.Geology.meander(id,maxf(0.,f-.002),t))/.004
-			side=tangent.cross(v).normalized()
-			var width=R*w.spacing*Planet.Geology.channel_width(t,q,f)*(.94+.12*sin(11.*f+id)+.084*cos(17.*f))
-			if not incoming.has(id):width*=.35+.65*smoothstep(0.,.32,f)
-			if outlet=="Estuary":width+=R*w.spacing*Planet.Geology.fan(f)*.92
-			elif outlet!="":width*=1.-.35*smoothstep(.32,.71,f)
-			elif q.water:width*=1.+.42*smoothstep(.6,1.,f)
-			var mid=surface_point(v,hint)
-			hint=mid[0]
-			var bed=w.river_height(t,q,f)
-			if bed>.1:bed=.1+(bed-.1)*.89
-			var h=maxf(bed+.011,floor_h+.006)
-			if not (gorge or cascade):h=maxf(h,mid[1]+.009)
-			var opacity=1.-smoothstep(.57,.98,f) if outlet!="" or q.water else 1.
-			if outlet!="":h=lerpf(h,floor_h+.007,smoothstep(.29,.65,f))
-			var hl=h
-			var hr=h
-			var shift=0.
-			if incoming.has(id) and k==0:shift=-width*.67
-			if k==steps:shift=width*.64
-			v=(v+tangent.normalized()*shift/R).normalized()
-			var pl=(v+side*width/R).normalized()*(R+hl)
-			var pr=(v-side*width/R).normalized()*(R+hr)
-			var ledges=[]
-			if gorge:
-				for sign_x in [1.,-1.]:
-					var wall_h=(.126+.018*sin(f*37.+id+sign_x)+.009*sin(f*73.))*smoothstep(0.,.19,f)*(1.-smoothstep(.72,1.,f))
-					ledges.append((v+side*sign_x*(width*1.24+wall_h*.12)/R).normalized()*(R+h+wall_h))
-			if prev:
-				var seg=prev[0].distance_to(pl)
-				along+=seg
-				var steep=clamp((prev[3]-h)/max(seg,.001)*2.4,0.,1.)
-				for quad in [[prev[0],prev[2],0.],[pl,along,0.],[prev[1],prev[2],1.],[pl,along,0.],[pr,along,1.],[prev[1],prev[2],1.]]:
-					st.set_normal(v)
-					st.set_color(Color(lerpf(t.heat,q.heat,f),prev[4] if quad[1]==prev[2] else opacity,(.77 if outlet=="Estuary" and f>.46 else float(t.get("navigable",false))),float(cascade)))
-					st.set_uv(Vector2(quad[2]+id*2.,quad[1]))
-					st.set_uv2(Vector2(min(1.,log(max(1.,t.flow))/3.),steep))
-					st.add_vertex(quad[0])
-				if gorge:
-					for bank in 2:
-						var foot=[pl,pr][bank]
-						var points=[prev[bank],foot,prev[5][bank],ledges[bank]]
-						for ix in [0,1,2,2,1,3]:
-							st.set_normal((v*.36+side*(-1. if bank==0 else 1.)).normalized())
-							st.set_color(Color(t.heat,1.,.5,0.))
-							st.set_uv(Vector2(id*2.+int(ix>=2),along if ix%2 else prev[2]))
-							st.set_uv2(Vector2.ZERO)
-							st.add_vertex(points[ix])
-			prev=[pl,pr,along,h,opacity,ledges]
-		if outlet in ["Delta","Lake","Wetland"]:
-			for direction in [-1.,1.]:tributary(st,id,t,q,direction,floor_h)
-	if any:mesh_node(land,st.commit(),river_mat).cast_shadow=0
+## Bundles of neighbouring tiles that are drawn, or left out of the picture, together.
+func build_regions():
+ regions = []
+ region_of.resize(w.tiles.size())
+ var by = {}
+ for i in w.tiles.size():
+  var key = Vector3i(((w.tiles[i].p + Vector3.ONE) * 2.49).floor())
+  if not by.has(key): by[key] = []
+  by[key].append(i)
+ var cloud_tris = []
+ for i in 2:
+  for j in 2 - i:
+   cloud_tris.append([Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i, j + 1)])
+   if i + j < 1: cloud_tris.append([Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)])
+ for bucket in by.values():
+  var axis = Vector3.ZERO
+  for i in bucket: axis += w.tiles[i].p
+  axis = axis.normalized()
+  var radius = 0.0
+  var cv = PackedVector3Array()
+  var cn = PackedVector3Array()
+  var cu = PackedVector2Array()
+  var cu2 = PackedVector2Array()
+  var ci = PackedInt32Array()
+  var bounds = AABB(axis * R, Vector3.ZERO)
+  for id in bucket:
+   region_of[id] = regions.size()
+   radius = maxf(radius, axis.angle_to(w.tiles[id].p))
+   var t = w.tiles[id]
+   for k in t.corners.size():
+    var b = t.corners[k]
+    var c = t.corners[k - 1]
+    bounds = bounds.expand(b * (R - 0.6)).expand(b * (R + 0.5))
+    var other = neighbor(t, (b + c).normalized())
+    var from = cv.size()
+    var index = {}
+    for i in 3:
+     for j in 3 - i:
+      var v = wedge(t.p, b, c, i, j, 2)
+      index[Vector2i(i, j)] = from + index.size()
+      cv.append(v * (R + deck(v, id)))
+      cn.append(v)
+      cu.append(Vector2(id, other))
+      cu2.append(Vector2(1.0 - (i + j) / 2.0, 0.0))
+    for tri in cloud_tris: ci.append_array([index[tri[0]], index[tri[2]], index[tri[1]]] if (b - t.p).cross(c - t.p).dot(t.p) > 0 else [index[tri[0]], index[tri[1]], index[tri[2]]])
+  var group = Node3D.new()
+  land.add_child(group)
+  var high = R + 1.0
+  var pairs = []
+  patches.append([group, axis, radius + w.spacing + acos(9.96 / high), pairs, high, bounds.grow(0.65)])
+  var cover = mesh_node(group, arrays_mesh(cv, cn, null, cu, cu2, ci), cover_mat)
+  cover.cast_shadow = 0
+  cover.name = "Cover"
+  regions.append({"ids": bucket, "group": group, "pairs": pairs, "nodes": []})
 
-func tributary(st,id,t,q,direction,level):
-	var side=(q.p-t.p).cross(t.p).normalized()
-	var prev=[]
-	for k in 21:
-		var f=.29+.032*k
-		var bend=Planet.Geology.meander(id,f,t)+direction*Planet.Geology.fan(f)
-		var v=(t.p.lerp(q.p,f)+side*w.spacing*bend).normalized()
-		var h=lerpf(w.river_height(t,q,f)+.012,level+.009,smoothstep(.29,.65,f))
-		var r=w.spacing*(.043+.23*t.width)*(1.-.48*k/20.)
-		var pair=[(v-side*r).normalized()*(R+h),(v+side*r).normalized()*(R+h)]
-		if prev:
-			for ix in [0,2,1,2,3,1]:
-				var step=k if ix>=2 else k-1
-				st.set_color(Color(t.heat,1.-smoothstep(12.,20.,step),.22,0.))
-				st.set_normal(v)
-				st.set_uv(Vector2(id*2.+ix%2,step*.03))
-				st.set_uv2(Vector2.ZERO)
-				st.add_vertex(pair[ix%2] if ix>=2 else prev[ix%2])
-		prev=pair
+func tile_begin(id, quick):
+ var t = w.tiles[id]
+ var vent = t.kind == "Volcano" and horizon
+ var landmark = t.get("natural_id", 0) > 0 and horizon
+ var shoreline = t.form == "Coast" or t.get("cliff", false) or t.kind == "Lake" or t.bio == "Sea ice"
+ var open = t.water and t.kind not in ["Lake", "Shallow ocean"] and t.bio != "Sea ice" and not landmark and not t.get("islet", false)
+ var seaward = false
+ var lakeside = false
+ var edge = []
+ for a in t.adj:
+  var q = w.tiles[a]
+  if q.water and q.kind != "Lake": seaward = true
+  if q.kind == "Lake": lakeside = true
+  if t.water and t.kind != "Lake" and not q.water or q.kind == "Lake" or t.water and q.bio == "Sea ice": shoreline = true
+  if not q.water or q.kind in ["Lake", "Shallow ocean"] or q.bio == "Sea ice": open = false
+ for k in t.corners.size(): edge.append(neighbor(t, (t.corners[k] + t.corners[k - 1]).normalized()))
+ var kind = 0
+ if open: kind = 4
+ elif quick: kind = 0
+ elif vent or landmark: kind = 2
+ elif t.kind == "Mountains" or shoreline: kind = 1
+ elif t.river >= 0 or t.kind == "Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false): kind = 3
+ return {"id": id, "at": 0, "quick": quick and not open, "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
+  "coast": not t.water and seaward, "lakeside": not t.water and lakeside, "cache": {}, "segs": null, "known": {}, "ground_only": tile_mesh.has(id),
+  "tv": PackedVector3Array(), "tn": PackedVector3Array(), "tc": PackedColorArray(), "cl": PackedFloat32Array(), "tu": PackedVector2Array(), "tu2": PackedVector2Array(), "ti": PackedInt32Array(), "lo": PackedInt32Array(), "rim": PackedInt32Array(),
+  "wv": PackedVector3Array(), "wn": PackedVector3Array(), "wc": PackedColorArray(), "wu": PackedVector2Array(), "wu2": PackedVector2Array(), "wi": PackedInt32Array(), "wlo": PackedInt32Array(),
+  "rv": PackedVector3Array(), "rn": PackedVector3Array(), "rc": PackedColorArray(), "ru": PackedVector2Array(), "ru2": PackedVector2Array(), "surf": []}
 
-const Littoral=preload("res://src/littoral.gd")
-const Habitat=preload("res://src/habitat.gd")
-var groves=Node3D.new()
-var grove_region=Vector3.ZERO
-var grove_band=-1
-var blocked={}
-var grove_mats=[]
-var flame_mat=ShaderMaterial.new()
-var smoke_mat=ShaderMaterial.new()
-var spray_mat=ShaderMaterial.new()
-var fires=[]
+## One wedge of ground, or of river, or the finishing touches. True once the tile is done.
+func tile_step(job):
+ var sides = w.tiles[job.id].corners.size()
+ var k = job.at
+ job.at += 1
+ if k < sides:
+  tile_wedge(job, k)
+  return false
+ # Better ground under water already laid keeps that water.
+ if job.ground_only:
+  var old = tile_mesh[job.id]
+  for key in ["rv", "rn", "rc", "ru", "ru2", "surf"]: job[key] = old[key]
+  tile_done(job)
+  return true
+ if k < sides * 2:
+  if job.segs == null: job.segs = river_segs(job.id)
+  if job.segs.is_empty(): job.at = sides * 2
+  else:
+   var t = w.tiles[job.id]
+   river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE, job.segs, job.known)
+  return false
+ job.surf = surf_spots(job.id)
+ tile_done(job)
+ return true
+
+func tile_wedge(job, k):
+ var id = job.id
+ var t = w.tiles[id]
+ var corners = t.corners
+ var sub = keep_sub
+ var rows = job.layout[0]
+ var tris = job.layout[2]
+ var b = corners[k]
+ var c = corners[k - 1]
+ var other = job.edge[k]
+ var tv = job.tv
+ var tn = job.tn
+ var tc = job.tc
+ var cl = job.cl
+ var tu = job.tu
+ var tu2 = job.tu2
+ var ti = job.ti
+ var lo = job.lo
+ var rim_at = job.rim
+ var index = {}
+ var base = tv.size()
+ var lowest = 9.0
+ var mire = false
+ var pts = []
+ for ij in job.layout[1]:
+  var i = ij.x
+  var j = ij.y
+  var v = t.p
+  if i > 0:
+   var rim = b if j == 0 else (c if j == mini(i, sub) else edge_point(b, c, float(j) / mini(i, sub)))
+   v = rim if i == rows else t.p.lerp(rim, float(i) / rows).normalized()
+  # Rim samples are shared with the neighbours, so that they meet exactly.
+  var store = rim_cache if i == rows else job.cache
+  var s = store.get(v)
+  if s == null:
+   s = w.landscape(v, id)
+   store[v] = s
+  var h = s[0]
+  lowest = minf(lowest, h)
+  index[ij] = tv.size() - base
+  if i == rows: rim_at.append(tv.size())
+  pts.append([v, h, s])
+  if s.size() > 5 and s[5] != null and s[5].x > h: mire = true
+  tv.append(v * (R + h))
+  tn.append(v)
+  var col = s[1]
+  col.a = s[2]
+  tc.append(col)
+  var rock = s[4]
+  cl.append(rock.x)
+  cl.append(rock.y)
+  cl.append(rock.z)
+  cl.append(rock.w)
+  var coord = Vector2(id, other)
+  if job.vent or job.landmark:
+   var local = job.axes.inverse() * (v - t.p)
+   coord += Vector2(local.x, local.z) * (0.5 / w.spacing)
+  tu.append(coord)
+  tu2.append(Vector2(1.0 - float(i) / rows, s[3] + (3.0 if job.vent else 0.0)))
+ var one = tris[0]
+ var flip = (tv[base + index[one[1]]] - tv[base]).cross(tv[base + index[one[2]]] - tv[base]).dot(t.p) > 0
+ for tri in tris:
+  ti.append(base + index[tri[0]])
+  ti.append(base + index[tri[2 if flip else 1]])
+  ti.append(base + index[tri[1 if flip else 2]])
+ var rim_base = tv.size() - sub - 1
+ for j in sub:
+  lo.append(base)
+  lo.append(rim_base + j + int(flip))
+  lo.append(rim_base + j + int(not flip))
+ job.tv = tv
+ job.tn = tn
+ job.tc = tc
+ job.cl = cl
+ job.tu = tu
+ job.tu2 = tu2
+ job.ti = ti
+ job.lo = lo
+ job.rim = rim_at
+ var level = vis_h(t.level) if t.kind == "Lake" else 0.0
+ if t.get("oasis", false): level = vis_h(w.oasis_level(t))
+ if job.lakeside:
+  # Between a lake and the sea each side of the tile has the water it faces.
+  var sides = [job.edge[k], job.edge[k - 1], job.edge[(k + 1) % corners.size()]].filter(func(o): return o >= 0 and w.tiles[o].water)
+  if not job.coast or not sides.any(func(o): return w.tiles[o].kind != "Lake") or w.tiles[job.edge[k]].kind == "Lake":
+   level = -1.0
+   for o in sides: if w.tiles[o].kind == "Lake": level = maxf(level, vis_h(w.tiles[o].level))
+   if job.coast and sides.is_empty(): level = 0.0
+ if not horizon or not (mire or lowest < level + 0.012 or (job.coast and level == 0.0)): return
+ var wet = job.wv.size()
+ for j in sub: job.wlo.append_array([wet, wet + rim_base - base + j + int(flip), wet + rim_base - base + j + int(not flip)])
+ for q in pts:
+  var y = level
+  var sea = w.sea_mix(q[0], id)
+  var deep = maxf(0.0, y - q[1])
+  if level == 0.0: deep = Ground.shelf_depth(w, q[0], deep)
+  # Marsh water stands at the height of its own ground and passes under the turf before the sea or a lake.
+  var bog = q[2][5] if q[2].size() > 5 else null
+  if bog != null:
+   y = lerpf(maxf(level, minf(bog.x, q[1]) - 0.02), bog.x, bog.y)
+   deep = lerpf(deep, maxf(0.0, y - q[1]), bog.y)
+   sea[0] = sea[0].lerp(Color(0.0, 0.5, 0.9, 1.0), smoothstep(0.0, 0.3, bog.y))
+  elif mire: y = minf(y, q[1] - 0.01) if level != 0.0 else y
+  job.wv.append(q[0] * (R + y))
+  job.wn.append(q[0])
+  job.wc.append(sea[0])
+  job.wu.append(Vector2(id, sea[1]))
+  job.wu2.append(Vector2(deep, q[2][3]))
+ for tri in tris: job.wi.append_array([wet + index[tri[0]], wet + index[tri[2 if flip else 1]], wet + index[tri[1 if flip else 2]]])
+
+## Shade the tile, share the slope of its rim with the neighbours, and hand it to its region.
+func tile_done(job):
+ var id = job.id
+ if tile_mesh.has(id):
+  for p in tile_mesh[id].lean: rim_acc[p] -= tile_mesh[id].lean[p]
+ var tv = job.tv
+ var ti = job.ti
+ var tn = job.tn
+ var acc = {}
+ for k in range(0, ti.size(), 3):
+  var a = tv[ti[k]]
+  var b = tv[ti[k + 1]]
+  var c = tv[ti[k + 2]]
+  var n = (b - a).cross(c - a)
+  if n.dot(a) < 0.0: n = -n
+  acc[a] = acc.get(a, Vector3.ZERO) + n
+  acc[b] = acc.get(b, Vector3.ZERO) + n
+  acc[c] = acc.get(c, Vector3.ZERO) + n
+ for i in tv.size(): tn[i] = acc[tv[i]].normalized()
+ job.tn = tn
+ var lean = {}
+ for i in job.rim: lean[tv[i]] = acc[tv[i]]
+ for p in lean: rim_acc[p] = rim_acc.get(p, Vector3.ZERO) + lean[p]
+ job.lean = lean
+ job.body = tv.size()
+ job.arch = {}
+ if horizon and w.arch_site(id):
+  # Packed arrays inside a dictionary are copies until they are put back.
+  var set = [job.tv, job.tn, job.tc, job.tu, job.tu2, job.cl, job.ti]
+  add_arch(id, set[0], set[1], set[2], set[3], set[4], set[5], set[6], job.arch)
+  job.tv = set[0]
+  job.tn = set[1]
+  job.tc = set[2]
+  job.tu = set[3]
+  job.tu2 = set[4]
+  job.cl = set[5]
+  job.ti = set[6]
+ job.cache = {}
+ job.known = {}
+ job.segs = null
+ tile_mesh[id] = job
+ if job.quick: rough_tiles[id] = true
+ else: rough_tiles.erase(id)
+ touched[region_of[id]] = true
+ for a in w.tiles[id].adj: if tile_mesh.has(a): touched[region_of[a]] = true
+
+func shifted(list, by):
+ var out = list.duplicate()
+ for i in out.size(): out[i] += by
+ return out
+
+## Join a region's finished tiles into the few meshes that are drawn.
+func join_region(n):
+ var region = regions[n]
+ var tv = PackedVector3Array()
+ var tn = PackedVector3Array()
+ var tc = PackedColorArray()
+ var cl = PackedFloat32Array()
+ var tu = PackedVector2Array()
+ var tu2 = PackedVector2Array()
+ var ti = PackedInt32Array()
+ var lo = PackedInt32Array()
+ var wv = PackedVector3Array()
+ var wn = PackedVector3Array()
+ var wc = PackedColorArray()
+ var wu = PackedVector2Array()
+ var wu2 = PackedVector2Array()
+ var wi = PackedInt32Array()
+ var wlo = PackedInt32Array()
+ var rv = PackedVector3Array()
+ var rn = PackedVector3Array()
+ var rc = PackedColorArray()
+ var ru = PackedVector2Array()
+ var ru2 = PackedVector2Array()
+ var surf = []
+ for id in region.ids:
+  if not tile_mesh.has(id): continue
+  var m = tile_mesh[id]
+  var normals = m.tn
+  for i in m.rim: normals[i] = rim_acc[m.tv[i]].normalized()
+  m.tn = normals
+  ti.append_array(shifted(m.ti, tv.size()))
+  lo.append_array(shifted(m.lo, tv.size()))
+  tv.append_array(m.tv)
+  tn.append_array(normals)
+  tc.append_array(m.tc)
+  cl.append_array(m.cl)
+  tu.append_array(m.tu)
+  tu2.append_array(m.tu2)
+  if m.wv.size():
+   wi.append_array(shifted(m.wi, wv.size()))
+   wlo.append_array(shifted(m.wlo, wv.size()))
+   wv.append_array(m.wv)
+   wn.append_array(m.wn)
+   wc.append_array(m.wc)
+   wu.append_array(m.wu)
+   wu2.append_array(m.wu2)
+  rv.append_array(m.rv)
+  rn.append_array(m.rn)
+  rc.append_array(m.rc)
+  ru.append_array(m.ru)
+  ru2.append_array(m.ru2)
+  surf.append_array(m.surf)
+ for node in region.nodes: node.queue_free()
+ region.nodes = []
+ region.pairs.clear()
+ if tv.is_empty(): return
+ var group = region.group
+ var full = mesh_node(group, arrays_mesh(tv, tn, tc, tu, tu2, ti, cl), terrain_mat)
+ # Let ridges cast across valleys at the highest detail settings.
+ full.cast_shadow = int(shade > 0)
+ var low = mesh_node(group, rim_mesh(tv, tn, tc, tu, tu2, lo, cl), terrain_mat)
+ low.visible = false
+ region.nodes = [full, low]
+ region.pairs.append([full, low])
+ if wv.size():
+  var sea = mesh_node(group, arrays_mesh(wv, wn, wc, wu, wu2, wi), water_mat)
+  var far_sea = mesh_node(group, rim_mesh(wv, wn, wc, wu, wu2, wlo), water_mat)
+  sea.cast_shadow = 0
+  far_sea.cast_shadow = 0
+  far_sea.visible = false
+  region.nodes.append_array([sea, far_sea])
+  region.pairs.append([sea, far_sea])
+ if rv.size():
+  var arr = []
+  arr.resize(Mesh.ARRAY_MAX)
+  arr[Mesh.ARRAY_VERTEX] = rv
+  arr[Mesh.ARRAY_NORMAL] = rn
+  arr[Mesh.ARRAY_COLOR] = rc
+  arr[Mesh.ARRAY_TEX_UV] = ru
+  arr[Mesh.ARRAY_TEX_UV2] = ru2
+  var mesh = ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+  var river = mesh_node(group, mesh, river_mat)
+  river.cast_shadow = 0
+  region.nodes.append(river)
+ if surf.size(): region.nodes.append(breakers(group, surf))
+
+## Cut newly seen ground a little every frame, and lift the cloud from it when it is ready.
+func stream_land():
+ var known = [sim.p.id, sim.p.seen.size(), full_sight]
+ if known != asked:
+  asked = known
+  var axis = shell.basis.inverse() * Vector3.BACK
+  queue = []
+  for i in w.tiles.size(): if not tile_mesh.has(i) and knows(i) and (tile_job == null or tile_job.id != i): queue.append(i)
+  # Nearest last, so that they come off the end.
+  queue.sort_custom(func(a, b): return axis.dot(w.tiles[a].p) < axis.dot(w.tiles[b].p))
+ var many = queue.size() > 60
+ if tile_job == null and queue.is_empty() and touched.is_empty() and not flushing:
+  var better = plain_tile()
+  if better < 0: return
+  tile_job = tile_begin(better, false)
+ var until = Time.get_ticks_usec() + (14000 if many else 6000)
+ if not flushing:
+  while Time.get_ticks_usec() < until:
+   if tile_job == null:
+    if queue.is_empty(): break
+    tile_job = tile_begin(queue.pop_back(), many)
+   if tile_step(tile_job): tile_job = null
+  if touched.size() and shift >= 1.0 and (tile_job == null and queue.is_empty() or Time.get_ticks_msec() - last_flush > 1500): flushing = true
+  return
+ # One region a frame; the clouds move once all of them are in place.
+ var n = touched.keys()[0]
+ touched.erase(n)
+ join_region(n)
+ if touched.is_empty():
+  flushing = false
+  last_flush = Time.get_ticks_msec()
+  var fresh = shown.size() < tile_mesh.size()
+  for i in tile_mesh: shown[i] = true
+  if fresh:
+   paint()
+   adorn()
+   if not title: scape.refresh()
+   if not title: grove_region = Vector3.ZERO
+
+## After a great reveal some ground was laid roughly; once there is time, do it properly near the camera.
+func plain_tile():
+ if rough_tiles.is_empty(): return -1
+ var axis = shell.basis.inverse() * Vector3.BACK
+ var best = -1
+ var most = 0.86
+ for i in rough_tiles:
+  var d = axis.dot(w.tiles[i].p)
+  if d > most:
+   most = d
+   best = i
+ return best
+var rough_tiles = {}
+
+func add_arch(id, tv, tn, tc, tu, tu2, climate, ti, normals):
+ var site = w.arch_site(id)
+ var c = site[0]
+ var along = site[1]
+ var span = site[2] * w.spacing * R
+ var rise = site[3] * w.spacing * R
+ var side = along.cross(c).normalized()
+ var feet = []
+ var foot_s = []
+ var foot_n = []
+ for e in [-1.0, 1.0]:
+  var fp = (c + along * e * span * 0.5 / R).normalized()
+  var fs = w.landscape(fp, id)
+  feet.append(fs[0])
+  foot_s.append(fs)
+  var eps = 0.025 / R
+  var p0 = fp * (R + fs[0])
+  var pa = (fp + along * eps).normalized()
+  var pb = (fp + side * eps).normalized()
+  var na = (pa * (R + w.landscape(pa, id)[0]) - p0).cross(pb * (R + w.landscape(pb, id)[0]) - p0).normalized()
+  if na.dot(fp) < 0.0: na = -na
+  foot_n.append(na)
+ var rock = foot_s[0][4]
+ var steps = 24
+ var sides = 12
+ var start = tv.size()
+ for k in steps + 1:
+  var f = float(k) / steps
+  var a = PI * f
+  var x = -cos(a) * span * 0.5
+  var up_k = sin(a)
+  var dir = (c + along * x / R).normalized()
+  var ground = lerpf(feet[0], feet[1], f)
+
+  var low = 1.0 - smoothstep(0.0, 0.3, up_k)
+  var hgt = ground + up_k * rise - 0.03 - 0.09 * low
+  var o = (along * (-cos(a)) * rise + dir * up_k * span * 0.5).normalized()
+  var thick = (0.036 + 0.1 * pow(1.0 - up_k, 2.2)) * (1.0 + 1.3 * low * low)
+  var depth = (0.05 + 0.035 * pow(1.0 - up_k, 1.5)) * (1.0 + 0.7 * low * low) * (1.1 - 0.2 * sin(f * 9.0 + id * 0.3))
+  var gn = foot_n[0].slerp(foot_n[1], smoothstep(0.3, 0.7, f))
+  var blend = 0.9 * pow(1.0 - up_k, 3.0)
+  var base_col = foot_s[0][1].lerp(foot_s[1][1], f)
+  for j in sides:
+   var b = TAU * j / sides
+   var cb = cos(b)
+   var sb = sin(b)
+
+   var ex = signf(cb) * pow(absf(cb), 0.55)
+   var ey = signf(sb) * pow(absf(sb), 0.55)
+   var rough = 1.0 + 0.14 * sin(f * 23.0 + b * 3.0 + id) + 0.08 * sin(f * 51.0 - b * 5.0)
+   var n = (o * cb / thick + side * sb / depth).normalized().lerp(gn, blend).normalized()
+   tv.append(dir * (R + hgt) + (o * ex * thick + side * ey * depth) * rough)
+   tn.append(n)
+   normals[tv.size() - 1] = n
+   var band = 0.92 + 0.08 * sin(hgt * 160.0 + cb * 2.0)
+   tc.append(Color(base_col.r * band, base_col.g * band, base_col.b * band, 0.0))
+   climate.append_array([rock.x, rock.y, rock.z, rock.w])
+   tu.append(Vector2(id, id))
+   tu2.append(Vector2(2.0, foot_s[0][3]))
+ for k in steps:
+  for j in sides:
+   var j2 = (j + 1) % sides
+   var q = [start + k * sides + j, start + (k + 1) * sides + j, start + (k + 1) * sides + j2, start + k * sides + j2]
+   for tri in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
+    var g = (tv[tri[1]] - tv[tri[0]]).cross(tv[tri[2]] - tv[tri[0]])
+    if g.dot(tn[tri[0]]) > 0.0: ti.append_array([tri[0], tri[2], tri[1]])
+    else: ti.append_array(tri)
+
+
+
+func rim_mesh(v, n, c, u, u2, idx, climate = null):
+ var vertices = PackedVector3Array()
+ var normals = PackedVector3Array()
+ var colors = PackedColorArray()
+ var coords = PackedVector2Array()
+ var coords2 = PackedVector2Array()
+ var rock = PackedFloat32Array() if climate != null else null
+ var remap = {}
+ for j in idx.size():
+  var i = idx[j]
+  if not remap.has(i):
+   remap[i] = vertices.size()
+   vertices.append(v[i])
+   normals.append(n[i])
+   colors.append(c[i])
+   coords.append(u[i])
+   coords2.append(u2[i])
+   if rock != null:
+    for k in 4: rock.append(climate[i * 4 + k])
+  idx[j] = remap[i]
+ return arrays_mesh(vertices, normals, colors, coords, coords2, idx, rock)
+
+func arrays_mesh(v, n, c, u, u2, idx, climate = null):
+ var arr = []
+ arr.resize(Mesh.ARRAY_MAX)
+ arr[Mesh.ARRAY_VERTEX] = v
+ arr[Mesh.ARRAY_NORMAL] = n
+ if c: arr[Mesh.ARRAY_COLOR] = c
+ arr[Mesh.ARRAY_TEX_UV] = u
+ arr[Mesh.ARRAY_TEX_UV2] = u2
+ arr[Mesh.ARRAY_INDEX] = idx
+ var m = ArrayMesh.new()
+ if climate != null:
+  arr[Mesh.ARRAY_CUSTOM0] = climate
+  m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+ else: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+ return m
+
+func surface_point(v, hint):
+ var id = w.locate(v, hint)
+ var s = w.landscape(v, id)
+ return [id, s[0], s[2]]
+
+
+
+
+## Every stretch of running water as a line of stations: place, half width, surface height, strength
+## (fades where it joins a sea or lake), direction, climate, depth class, white water, discharge.
+func river_lines(id, incoming):
+ var t = w.tiles[id]
+ var q = w.tiles[t.river]
+ var outlet = t.get("outlet", "")
+ var floor_h = vis_h(q.level) if q.kind == "Lake" else (vis_h(q.base) - 0.004 if outlet == "Wetland" else 0.0)
+ var ends = outlet != "" or q.water
+ var out = []
+ var churn = 0.0
+ var grade = 0.0
+ for k in 37:
+  var f = k / 36.0
+  var at = w.river_at(id, f)
+  var width = w.spacing * Planet.Geology.channel_width(t, q, f)
+  if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
+  if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
+  elif ends and outlet != "Wetland": width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
+  var h = maxf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.004)
+  if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
+  if out:
+   var seg = maxf(0.001, out[-1][0].distance_to(at[0]) * R)
+   grade = lerpf(grade, clampf((out[-1][2] - h) / seg * 2.0, 0.0, 1.0), 0.75)
+   churn = maxf(grade, churn - seg * 5.0)
+  var strength = 1.0 - smoothstep(0.55, 0.95, f) if ends else 1.0
+  if q.kind == "Lake": strength = 1.0 - smoothstep(0.66, 0.95, f)
+  # A stream that ends in a marsh is lost among the reeds.
+  if outlet == "Wetland": strength = 1.0 - smoothstep(0.4, 0.68, f)
+  var deep = 1.0 if t.get("navigable", false) else 0.3
+  if ends: deep = lerpf(deep, 0.45, smoothstep(0.35, 0.9, f))
+  out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0)])
+ var lines = [out]
+ if outlet == "Delta":
+  for direction in [-1.0, 1.0]:
+   var arm = []
+   for k in 15:
+    var f = 0.29 + 0.046 * k
+    var at = w.river_at(id, f)
+    var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.fan(f)).normalized()
+    var r = w.spacing * (0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
+    var h = lerpf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.004, smoothstep(0.29, 0.65, f))
+    arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3])
+   lines.append(arm)
+ return lines
+
+## Rivers are sheets of water laid over the cut ground. Every corner of a fine mesh asks how far it lies
+## from the nearest streams and takes its level, flow and depth from them, so bends never fold,
+## tributaries melt together, and mouths open into the sea without a seam.
+const RIVER_FINE = 4
+func river_segs(c):
+ var near = {}
+ for a in [c] + Array(w.tiles[c].adj):
+  if w.tiles[a].river >= 0 and w.tiles[a].kind != "Volcano": near[a] = true
+  for b in feeders.get(a, []): near[b] = true
+ var out = []
+ for id in near:
+  if not stream_lines.has(id):
+   var segs = []
+   for line in river_lines(id, feeders):
+    for k in line.size() - 1:
+     var run = line[k + 1][0] - line[k][0]
+     # Start, run, both stations, 1 / length squared, midpoint, reach.
+     segs.append([line[k][0], run, line[k], line[k + 1], 1.0 / maxf(1e-9, run.length_squared()), line[k][0] + run * 0.5, run.length() * 0.5 + maxf(line[k][1], line[k + 1][1]) * 1.5])
+   stream_lines[id] = segs
+  out.append_array(stream_lines[id])
+ return out
+
+## Split a piece of ground until its mesh is fine, keeping only what lies close to water.
+func river_sheet(st, c, a, b, d, level, segs, known):
+ var mid = (a + b + d) / 3.0
+ var edge = maxf(a.distance_to(b), maxf(b.distance_to(d), d.distance_to(a)))
+ var radius = maxf(mid.distance_to(a), maxf(mid.distance_to(b), mid.distance_to(d)))
+ # The last ring of corners must still see every stream that its neighbours can.
+ var margin = radius + edge / (1 << level) * 1.1
+ var close = []
+ for s in segs: if mid.distance_to(s[5]) < s[6] + margin: close.append(s)
+ if close.is_empty(): return
+ if level == 0:
+  river_face(st, c, river_corner(a, close, c, edge, known), river_corner(b, close, c, edge, known), river_corner(d, close, c, edge, known))
+  return
+ var ab = (a + b) * 0.5
+ var bd = (b + d) * 0.5
+ var da = (d + a) * 0.5
+ for q in [[a, ab, da], [ab, b, bd], [da, bd, d], [ab, bd, da]]: river_sheet(st, c, q[0], q[1], q[2], level - 1, close, known)
+
+func river_corner(flat, segs, c, edge, known):
+ var key = Vector3i(flat * 40000.0)
+ if known.has(key): return known[key]
+ var v = flat.normalized()
+ var best = INF
+ var total = 0.0
+ var acc = [0.0, 0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0]
+ for s in segs:
+  var u = clampf((v - s[0]).dot(s[1]) * s[4], 0.0, 1.0)
+  var a = s[2]
+  var b = s[3]
+  var half = lerpf(a[1], b[1], u)
+  var away = v.distance_to(s[0] + s[1] * u)
+  if away > half * 1.5 + edge * 1.05: continue
+  var d = away / half
+  best = minf(best, d)
+  var g = 1.0 / (0.02 + d * d)
+  g *= g
+  total += g
+  acc[0] += g * lerpf(a[2], b[2], u)
+  acc[1] += g * lerpf(a[3], b[3], u)
+  acc[2] += g * a[4].lerp(b[4], u)
+  acc[3] += g * lerpf(a[5], b[5], u)
+  acc[4] += g * lerpf(a[6], b[6], u)
+  acc[5] += g * lerpf(a[7], b[7], u)
+  acc[6] += g * lerpf(a[8], b[8], u)
+ if total == 0.0:
+  known[key] = null
+  return null
+ var h = acc[0] / total
+ # Water lies level in its cut bed; only the damp bank climbs with the ground.
+ if best > 0.92:
+  var ground = w.landscape(v, c)[0] + 0.004
+  h = maxf(h, ground) if best < 1.05 else lerpf(h, ground, smoothstep(1.05, 1.5, best))
+ var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total]
+ known[key] = out
+ return out
+
+func river_face(st, c, a, b, d):
+ if a == null or b == null or d == null: return
+ if minf(a[1], minf(b[1], d[1])) > 2.2: return
+ for p in [a, d, b]:
+  st.rv.append(p[0])
+  st.rn.append(p[2])
+  st.rc.append(p[3])
+  st.ru.append(Vector2(c, p[1]))
+  st.ru2.append(Vector2(p[4], 0.0))
+
+## Sea thrown up where swell meets rock: tall sheets of spray along the foot of every cliff.
+var surf_mat = ShaderMaterial.new()
+func surf_spots(i):
+ var spots = []
+ var t = w.tiles[i]
+ if not horizon or t.water: return spots
+ for j in t.adj:
+  if not w.tiles[j].water or not w.edge_cliff(i, j): continue
+  var o = w.tiles[j]
+  var side = (o.p - t.p).cross(t.p).normalized() * w.spacing
+  # Spray goes up here and there, not along the whole foot of the cliff.
+  for k in 3:
+   if fposmod(sin(i * 7.13 + j * 3.7 + k * 41.3) * 9137.7, 1.0) > (0.5 if quality > 0 else 0.3): continue
+   var u = (k - 1) * 0.19 + 0.05 * sin(i * 3.1 + j + k)
+   var land_side = (t.p + side * u).normalized()
+   var sea_side = (o.p + side * u).normalized()
+   # Walk the waterline in from both sides.
+   for n in 5:
+    var m = (land_side + sea_side).normalized()
+    if w.landscape(m, w.locate(m, i))[0] > 0.0: land_side = m
+    else: sea_side = m
+   spots.append([sea_side, (o.p - t.p).normalized(), fposmod(sin(i * 12.9898 + j * 4.1 + k * 78.2) * 43758.5453, 1.0)])
+ return spots
+
+func breakers(group, spots):
+ surf_mat.shader = preload("res://art/breaker.gdshader")
+ surf_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
+ surf_mat.render_priority = 1
+ var quad = QuadMesh.new()
+ quad.subdivide_width = 6
+ quad.center_offset = Vector3(0, 0.5, 0)
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_custom_data = true
+ mm.mesh = quad
+ mm.instance_count = spots.size() * 2
+ for n in spots.size():
+  var s = spots[n]
+  var out = s[1].slide(s[0]).normalized()
+  var wide = cell_scale() * lerpf(0.13, 0.23, s[2])
+  for k in 2:
+   var b = Basis(s[0].cross(out), s[0], out)
+   b = Basis(s[0], (s[2] - 0.5) * 0.9 + (0.0 if k == 0 else 0.35)) * b
+   mm.set_instance_transform(n * 2 + k, Transform3D(b.scaled_local(Vector3(wide, wide * (0.62 if k == 0 else 0.36), 1.0)), s[0] * (R - 0.004) + out * (0.008 + 0.022 * k)))
+   mm.set_instance_custom_data(n * 2 + k, Color(s[2], float(k), 0.0, 0.0))
+ var node = MultiMeshInstance3D.new()
+ node.multimesh = mm
+ node.material_override = surf_mat
+ node.cast_shadow = 0
+ group.add_child(node)
+ return node
+
+const Littoral = preload("res://src/littoral.gd")
+const Habitat = preload("res://src/habitat.gd")
+var groves = Node3D.new()
+var grove_region = Vector3.ZERO
+var grove_band = -1
+var grove_zoom = 0.0
+var blocked = {}
+var scape = preload("res://src/townscape.gd").new()
+var troops = preload("res://src/troops.gd").new()
+var ribbons = preload("res://src/ribbon.gd").new()
+var grove_mats = []
+var flame_mat = ShaderMaterial.new()
+var smoke_mat = ShaderMaterial.new()
+var spray_mat = ShaderMaterial.new()
+var fires = []
 
 func build_scatter():
-	scatter.clear()
-	spots.clear()
-	for id in w.tiles.size():
-		var t=w.tiles[id]
-		var v=t.p.lerp(t.corners[0],.42).normalized()
-		var sh=w.landscape(v,id)[0]
-		if t.water:sh=min(sh,t.height)-.01
-		spots[id]=Transform3D(pose(v),v*(R+max(sh,-.12)))
+ scatter.clear()
+ wood_cache.clear()
+ wood_job = null
+ site_cache.clear()
+ spots.clear()
+ for id in w.tiles.size():
+  var t = w.tiles[id]
+  var v = t.p.lerp(t.corners[0], 0.42).normalized()
+  var sh = w.landscape(v, id)[0]
+  if t.water: sh = min(sh, t.height) - 0.01
+  spots[id] = Transform3D(pose(v), v * (R + max(sh, -0.12)))
 
-# Stream a cap around the visible surface. Only newly visited cells need sampling.
+
+
+## How far away, in world units, each plants setting goes on drawing full trees, then lighter ones.
+## Past that stand the lightest, which still have the shape and colour of their kind.
+const FULL_TREES = [1.8, 3.6, 5.6, 8.0]
+const LIGHT_TREES = [4.5, 8.5, 12.5, 17.0]
+## Only every so many plants is kept, at each of the three levels.
+const THIN = [[2, 3, 5], [1, 1, 3], [1, 1, 2], [1, 1, 1]]
+func tree_level(dist, zoom):
+ # The camera looks down from `zoom` above the middle of the view; dist is the squared chord from there.
+ var away = sqrt(zoom * zoom + R * (R + zoom) * dist)
+ return 0 if away < FULL_TREES[lush] else (1 if away < LIGHT_TREES[lush] else 2)
+# Stream a cap around the visible surface. What grows on a tile is worked out once, kept as a
+# block of numbers ready for the graphics card, and only copied after that. A pan is spread over
+# several frames while the old woods stay up, so the camera never waits for it.
+const WOOD_BUDGET = 2500
+var wood_cache = {}
+var wood_job = null
+var wood_nodes = {}
+var idle_at = 0
 func stream_woods():
-	var axis=shell.basis.inverse()*Vector3.BACK
-	var band=0 if range_now<6.6 else (1 if range_now<12. else 2)
-	if grove_band==0 and range_now<7.:band=0
-	if grove_band==1 and range_now>6.2 and range_now<12.6:band=1
-	if grove_band==2 and range_now>11.4:band=2
-	if grove_band==band and axis.distance_squared_to(grove_region)<(.004 if band==0 else .018):return
-	grove_region=axis
-	grove_band=band
-	var groups={}
-	for i in w.tiles.size():
-		if not title and not sim.p.seen.has(i):continue
-		var t=w.tiles[i]
-		if t.improvement:continue
-		var dist=axis.distance_squared_to(t.p)
-		if dist>[.54,1.28,2.1][band]:continue
-		if t.bio in Littoral.MARINE and (band==2 or dist>.34):continue
-		if not scatter.has(i):scatter[i]=Habitat.plant(self,i)
-		var proxy=band==2 or dist>.40
-		var step=[3,1,1,1][quality] if dist<.14 else [4,3,2,2][quality]
-		if proxy:step=maxi(step,4 if band==2 else 2)
-		var list=scatter[i]
-		for j in range(0,list.size(),step):
-			var e=list[j]
-			if blocked.has(i) and e[2]<.43:continue
-			var k=e[0]
-			if k in Habitat.GROUND and (quality==0 or band==2 or dist>.16):continue
-			if proxy:
-				if k in Habitat.BARE or j%3==1:continue
-				k="Drylot" if t.bio in ["Savannah","Desert","Steppe"] else "Woodlot"
-			var region=0
-			if absf(t.p.y)>.29 and k not in Habitat.BARE and k not in Littoral.MESHES:region=1 if t.p.y>0 else 2
-			var key=k+str(region)
-			if not groups.has(key):groups[key]=[]
-			groups[key].append([e[1],i])
-	for node in groves.get_children():
-		groves.remove_child(node)
-		node.queue_free()
-	for key in groups:
-		var k=key.left(-1)
-		var region=int(key.right(1))
-		var mm=MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=meshes[k]
-		fill_instances(mm,groups[key])
-		var inst=MultiMeshInstance3D.new()
-		inst.multimesh=mm
-		var variant=2 if k in Habitat.BARE or k in ["Staghorn","PlateCoral"] else (1 if k in Habitat.BROAD else 0)
-		inst.material_override=grove_mats[variant+([0,5,7][region])]
-		inst.cast_shadow=int(quality>=2 and band==0 and k not in Habitat.GROUND)
-		groves.add_child(inst)
+ var axis = shell.basis.inverse() * Vector3.BACK
+ var band = 0 if range_now < 6.6 else (1 if range_now < 12.0 else 2)
+ if grove_band == 0 and range_now < 7.0: band = 0
+ if grove_band == 1 and range_now > 6.2 and range_now < 12.6: band = 1
+ if grove_band == 2 and range_now > 11.4: band = 2
+ var fresh = grove_band == -1
+ if fresh: wood_job = null
+ if wood_job:
+  woods_step(Time.get_ticks_usec() + WOOD_BUDGET)
+  return
+ if grove_band == band and absf(range_now / maxf(0.1, grove_zoom) - 1.0) < 0.22 and axis.distance_squared_to(grove_region) < (0.004 if band == 0 else 0.018):
+  # With nothing else to do, work out what grows on land not looked at yet, a tile every few frames.
+  if not title and sim and Engine.get_process_frames() % 3 == 0:
+   for n in 60:
+    idle_at = (idle_at + 1) % w.tiles.size()
+    if not scatter.has(idle_at) and laid(idle_at):
+     scatter[idle_at] = Habitat.plant(self, idle_at)
+     break
+  return
+ if band != 2 and axis.distance_squared_to(grove_region) > 0.0001 and sim and not title and sim.p.seen.size() < w.tiles.size(): build_bank()
+ grove_region = axis
+ grove_band = band
+ grove_zoom = range_now
+ if fresh:
+  for set in [scape.bare, scape.towns, w.carve]:
+   for i in set: wood_cache.erase(i)
+ var candidates = []
+ var reach = 1.0 - [1.0, 1.35, 1.7][band] * 0.5
+ for i in w.tiles.size():
+  var c = axis.dot(w.tiles[i].p)
+  if c >= reach and laid(i): candidates.append(Vector2(-c, i))
+ candidates.sort()
+ wood_job = {"band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES[mini(lush, 1)]}
+ woods_step(0 if wood_nodes.is_empty() else Time.get_ticks_usec() + WOOD_BUDGET)
+
+func woods_step(until):
+ var job = wood_job
+ var east = Vector3.UP.cross(job.axis).normalized()
+ var north = job.axis.cross(east)
+ while job.at < job.list.size():
+  if until > 0 and Time.get_ticks_usec() > until: return
+  var i = int(job.list[job.at].y)
+  job.at += 1
+  if lush < 2 and job.count >= SCATTER_CAP[lush]: break
+  var p = w.tiles[i].p
+  var dist = 2.0 + 2.0 * job.list[job.at - 1].x
+  if w.tiles[i].bio in Littoral.MARINE and (job.band == 2 or dist > 0.5): continue
+  var got = woods_of(i, dist, job.band, job.range)
+  if lush < 2:
+   if got[1] > job.remaining: continue
+   job.remaining -= got[1]
+   job.count += got[2]
+  # Split by direction, so whatever lies outside the picture is never drawn.
+  var sector = 0
+  if job.band < 2 and dist > 0.05: sector = 1 + int(fposmod(atan2(p.dot(north), p.dot(east)) / TAU, 1.0) * 5.999)
+  for key in got[0]:
+   var whole = key + str(sector)
+   if job.groups.has(whole): job.groups[whole].append_array(got[0][key])
+   else: job.groups[whole] = got[0][key].duplicate()
+ wood_job = null
+ for key in wood_nodes: if not job.groups.has(key): wood_nodes[key].visible = false
+ for key in job.groups:
+  var k = key.left(-2)
+  var inst = wood_nodes.get(key)
+  if not inst:
+   inst = MultiMeshInstance3D.new()
+   inst.multimesh = MultiMesh.new()
+   inst.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+   inst.multimesh.use_custom_data = true
+   inst.multimesh.use_colors = true
+   inst.multimesh.mesh = meshes[k]
+   var kind = k.get_slice("~", 0)
+   var variant = 2 if kind in Habitat.BARE or kind in Habitat.Trifles.STILL or kind in ["Staghorn", "PlateCoral"] else (1 if kind in Habitat.BROAD else 0)
+   inst.material_override = grove_mats[variant + ([0, 5, 7][int(key[-2])])]
+   groves.add_child(inst)
+   wood_nodes[key] = inst
+  pour(inst.multimesh, job.groups[key])
+  inst.cast_shadow = int(shade > 0 and job.band == 0 and k not in Habitat.GROUND and not k.ends_with("~2"))
+  inst.visible = true
+
+## Fill a multimesh from ready-made numbers, growing it only when it must.
+func pour(mm, data):
+ var n = data.size() / 20
+ if mm.instance_count < n or mm.instance_count > n * 3 + 64: mm.instance_count = n + n / 4
+ data.resize(mm.instance_count * 20)
+ mm.buffer = data
+ mm.visible_instance_count = n
+
+## One instance as the graphics card wants it: placing, tint, then what the shader needs to know.
+func pack(out, x, tint, r, dim, cell, line):
+ var b = x.basis
+ var o = x.origin
+ out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, tint, r, dim, cell, line]))
+
+func woods_of(i, dist, band, zoom):
+ var t = w.tiles[i]
+ var worked = scape.bare.has(i) or scape.towns.has(i)
+ var level = 2 if band == 2 else tree_level(dist, zoom)
+ var step = THIN[lush][level]
+ # Flowers and grasses go further out than the small scenes, which are many times heavier.
+ var ground = lush > 0 and band < 2 and level < 2 and dist <= [0.0, 0.16, 0.3, 0.5][lush] * (1.6 if t.bio in Planet.WETLANDS else 1.0)
+ var scenes = lush > 0 and band < 2 and dist <= [0.0, 0.13, 0.18, 0.28][lush]
+ var dim = remembered(i)
+ var sig = level + 4 * int(scenes) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
+ if not wood_cache.has(i): wood_cache[i] = {}
+ if wood_cache[i].has(sig): return wood_cache[i][sig]
+ if not scatter.has(i): scatter[i] = Habitat.plant(self, i)
+ var groups = {}
+ var cost = 0
+ var count = 0
+ var list = scatter[i]
+ for j in range(0, list.size(), step):
+  var e = list[j]
+  if blocked.has(i) and e[2] < 0.43: continue
+  if worked and scape.cleared(i, e[1].origin, j): continue
+  var k = e[0]
+  var trifle = k in Habitat.Trifles.KINDS
+  if trifle and not scenes: continue
+  if k in Habitat.GROUND and not ground: continue
+  # From afar only the larger rocks still show.
+  if level == 2 and (k in Littoral.MESHES or k == "Cactus" or k in Habitat.BARE and e[1].basis.x.length() < 0.1 * cell_scale()): continue
+  var region = 0
+  if level > 0 and meshes.has(k + "~" + str(level)): k += "~" + str(level)
+  if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES and k not in Habitat.Trifles.STILL: region = 1 if t.p.y > 0 else 2
+  if lush < 2: cost += weight_of(k)
+  count += 1
+  var x = scape.drape(i, j, e[1])
+  var site = e[3] if e.size() > 3 and e[3] != null else site_data(i)
+  var key = k + str(region)
+  if not groups.has(key): groups[key] = PackedFloat32Array()
+  pack(groups[key], x, 1.0, float(2 * site[0] + 4 * (hash(x.origin) % 16) + 64 * int(i / 2048)), float(dim), float(i % 2048), site[1])
+ var out = [groups, cost, count]
+ wood_cache[i][sig] = out
+ return out
+
+var weights = {}
+func weight_of(k):
+ if not weights.has(k):
+  weights[k] = 0
+  for surface in meshes[k].get_surface_count():
+   weights[k] += maxi(meshes[k].surface_get_array_index_len(surface), meshes[k].surface_get_array_len(surface)) / 3
+ return weights[k]
 
 func remembered(cell):
-	return not title and cell in sim.p.seen and cell not in sim.p.vision
+ return not title and cell in sim.p.seen and cell not in sim.p.vision
 
-func fill_instances(mm,items):
-	mm.use_custom_data=true
-	mm.use_colors=true
-	mm.instance_count=items.size()
-	for j in items.size():
-		var transform=items[j][0]
-		var dim=remembered(items[j][1])
-		var variation=float(hash(transform.origin)%10007)/10007.
-		mm.set_instance_transform(j,transform)
-		mm.set_instance_color(j,Color.WHITE)
-		mm.set_instance_custom_data(j,Color(variation,float(dim),0.,1.))
+const TROPICAL = ["Jungle", "Monsoon forest", "Savannah", "Mangroves", "Swamp", "Desert", "Coral reef", "Seagrass", "Estuary"]
+var site_cache = {}
+var site_tex
+var wood_tex
+
+
+
+func site_data(id, s = null):
+ var t = w.tiles[id]
+ if s == null:
+  if site_cache.has(id): return site_cache[id]
+  s = w.landscape(t.p, id)
+ var h = s[0]
+ var fac = s[4]
+ var dry = smoothstep(0.26, 0.96, fac.x)
+ var ice = smoothstep(0.7, 0.96, fac.y)
+ var alt = Planet.unlift(h)
+ var line = 0.46 + s[3] * 0.86 + dry * 0.95 + fac.z * 0.12 - 0.73 * ice
+ var out = [1 if (t.bio in TROPICAL or absf(t.p.y) < 0.2) else 0, -1.0 if ice > 0.5 else line - alt]
+ if not site_cache.has(id): site_cache[id] = out
+ return out
+
+func build_site_textures(rows):
+ var site_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
+ var wood_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  var c = w.color(t)
+  var fac = Planet.Geology.profile(t)
+  var dry = smoothstep(0.26, 0.96, fac.x)
+  var cover = (1.0 - smoothstep(0.2, 0.5, t.heat)) * (1.0 - dry * 0.78)
+  site_img.set_pixel(i % 64, i / 64, Color(c.r, c.g, c.b, cover))
+  var dens = 0.0 if t.water and t.bio != "Mangroves" else float(Habitat.TYPES.get(t.bio, [0])[0]) / 55.0
+  var marsh = 1.0 if t.bio in ["Swamp", "Bog", "Marsh", "Wetland", "Mangroves"] else 0.0
+  if t.kind == "Mountains": dens *= 0.67
+
+  # Alpha: 1 for ordinary woods, half for monsoon forest, 0 for wetland.
+  if t.bio == "Monsoon forest": marsh = 0.5
+  var material = Ground.material(t, Ground.relief(w, i))
+  var packed = (material * 32 + roundi(clampf(dens, 0.0, 1.0) * 31.0)) / 255.0
+  wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), 1.0 - marsh))
+ site_tex = ImageTexture.create_from_image(site_img)
+ flags_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
+ flags_tex = ImageTexture.create_from_image(flags_img)
+ refresh_flags()
+ wood_tex = ImageTexture.create_from_image(wood_img)
+ for m in grove_mats + scape.materials() + [prop_mat, dim_mesh, terrain_mat]:
+  m.set_shader_parameter("site_tex", site_tex)
+  m.set_shader_parameter("wood_tex", wood_tex)
+  m.set_shader_parameter("flags_tex", flags_tex)
+
+var flags_img
+var flags_tex
+
+
+func field_code(t, turn):
+ if not sim or t.owner < 0 or t.owner >= sim.players.size() or t.improvement not in ["Farm", "Plantation"] or not sim.Life.field(t): return 0
+ if not sim.has("Agriculture", sim.players[t.owner]): return 0
+ var style = 1 + sim.Life.PLANS.find(sim.Life.plan(t, turn))
+ return 32 * style + 8 * t.p.abs().max_axis_index() + roundi(7.0 * sim.Life.fertility(t, turn))
+
+func write_flags(i, turn):
+ var t = w.tiles[i]
+ var fire = 0.0
+ if t.has("burnt"):
+  var age = turn - int(t.burnt)
+  fire = 1.0 if age < 8 else (0.66 if age < 16 else (0.33 if age < 24 else 0.0))
+ var ash = 0.0
+ if t.has("ashfall"):
+  var age = turn - int(t.ashfall)
+  ash = 1.0 if age < 6 else (0.6 if age < 12 else (0.3 if age < 18 else 0.0))
+ var flood = 128 if t.has("flooded") and turn - int(t.flooded) < 3 else 0
+ flags_img.set_pixel(i % 64, i / 64, Color(1.0 if t.form == "Floodplain" else 0.0, (flood + field_code(t, turn)) / 255.0, fire, ash))
+
+func refresh_flags(id = -1):
+ if not flags_img or not w: return
+ var turn = sim.turn if sim else 1
+ if id >= 0: write_flags(id, turn)
+ else:
+  for i in w.tiles.size(): write_flags(i, turn)
+ flags_tex.update(flags_img)
+
+func fill_instances(mm, items):
+ mm.use_custom_data = true
+ mm.use_colors = true
+ mm.instance_count = items.size()
+ for j in items.size():
+  var transform = items[j][0]
+  var id = maxi(0, items[j][1])
+  var dim = remembered(items[j][1])
+  var variation = hash(transform.origin) % 16
+  mm.set_instance_transform(j, transform)
+  mm.set_instance_color(j, Color.WHITE)
+  var site = items[j][2] if items[j].size() > 2 and items[j][2] != null else site_data(id)
+
+  var r = 2 * site[0] + 4 * variation + 64 * int(id / 2048)
+  mm.set_instance_custom_data(j, Color(float(r), float(dim), float(id % 2048), site[1]))
 
 func paint():
-	if not state_img:return
-	if not title:prepare_lens()
-	for i in w.tiles.size():
-		var t=w.tiles[i]
-		var seen=title or sim.p.seen.has(i)
-		var vis=title or sim.p.vision.has(i)
-		var light=0.
-		if not title:
-			var c=sim.city_at(i)
-			var wired=t.owner>=0 and t.owner<sim.players.size() and sim.has("Electricity",sim.players[t.owner])
-			if c:light=clamp(.35+c.pop*.09,0.,1.) if sim.stage(c)>0 else 0.
-			elif t.owner>=0:
-				var reach=2.6 if wired else 1.6
-				var near=sim.cities.filter(func(x):return x.owner==t.owner and x.pop>=(3 if wired else 6) and w.near(x.at,i)<reach)
-				if near:light=clamp(.18+near.map(func(x):return x.pop).max()*.025,0.,.6)*(1.3 if wired else 1.)
-				elif wired and t.improvement!="":light=.12
-		if horizon and t.kind=="Volcano":light=.5*w.vent_state(i,1 if title else sim.turn)
-		state_img.set_pixel(i%64,i/64,Color(1. if seen else 0.,1. if vis else 0.,(t.owner+1)/255.,light))
-		lens_img.set_pixel(i%64,i/64,lens_color(i) if not title else Color(0,0,0,0))
-	state_tex.update(state_img)
-	lens_tex.update(lens_img)
-	var owners=[]
-	for k in 8:
-		var oc=Color(sim.CIVS[sim.players[k].civ][7]) if sim and k<sim.players.size() else Color.WHITE
-		oc.a=(1. if sim.has("Electricity",sim.players[k]) else 0.) if sim and k<sim.players.size() else 0.
-		owners.append(oc)
-	terrain_mat.set_shader_parameter("owners",owners)
-	terrain_mat.set_shader_parameter("grid",0. if title else grid)
-	terrain_mat.set_shader_parameter("reveal",1. if title else 0.)
-	cover_mat.set_shader_parameter("reveal",1. if title else 0.)
-	water_mat.set_shader_parameter("reveal",1. if title else 0.)
-	river_mat.set_shader_parameter("reveal",1. if title else 0.)
-	cover_mat.set_shader_parameter("weather",w.opts.get("clouds",.5 if title else .22))
+ if not state_img: return
+ var soft = not title and motion and before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
+ if not soft: fades = {}
+ if not title:
+  prepare_lens()
+  recede()
+ # Look towns and powers up once, not once for every tile on the planet.
+ var homes = {}
+ var wires = []
+ var bright = {}
+ if not title:
+  for c in sim.cities:
+   if not homes.has(c.at): homes[c.at] = c
+  for q in sim.players: wires.append(sim.has("Electricity", q))
+  for c in sim.cities:
+   var on = c.owner >= 0 and c.owner < wires.size() and wires[c.owner]
+   if c.pop < (3 if on else 6): continue
+   var r = 2.6 if on else 1.6
+   var got = w.rings(c.at, ceili(r) + 1)
+   for i in got: if w.tiles[i].owner == c.owner and w.near(c.at, i) < r: bright[i] = maxi(bright.get(i, 0), c.pop)
+ var tinted = lens != 0 and not title
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  var seen = laid(i)
+  var vis = title or sim.p.vision.has(i)
+  var light = 0.0
+  if not title:
+   var c = homes.get(i)
+   var wired = t.owner >= 0 and t.owner < wires.size() and wires[t.owner]
+   if c: light = clamp(0.35 + c.pop * 0.09, 0.0, 1.0) if sim.stage(c) > 0 else 0.0
+   elif t.owner >= 0:
+    if bright.has(i): light = clamp(0.18 + bright[i] * 0.025, 0.0, 0.6) * (1.3 if wired else 1.0)
+    elif wired and t.improvement != "": light = 0.12
+  if horizon and t.kind == "Volcano": light = 0.5 * w.vent_state(i, 1 if title else sim.turn)
+  var clear_ = float(vis)
+  if soft and seen:
+   var now = state_img.get_pixel(i % 64, i / 64).g
+   if absf(now - clear_) > 0.01:
+    fades[i] = clear_
+    clear_ = now
+   else: fades.erase(i)
+  state_img.set_pixel(i % 64, i / 64, Color(1.0 if seen else 0.0, clear_, (t.owner + 1) / 255.0, light))
+  if tinted: lens_img.set_pixel(i % 64, i / 64, lens_color(i))
+ if not tinted: lens_img.fill(Color(0, 0, 0, 0))
+ state_tex.update(state_img)
+ build_bank()
+ lens_tex.update(lens_img)
+ refresh_flags()
+ refresh_twisters()
+ var owners = []
+ for k in 16:
+  var oc = Color(sim.CIVS[sim.players[k].civ][7]) if sim and k < sim.players.size() else Color.WHITE
+  oc.a = (1.0 if sim.has("Electricity", sim.players[k]) else 0.0) if sim and k < sim.players.size() else 0.0
+  owners.append(oc)
+ terrain_mat.set_shader_parameter("owners", owners)
+ terrain_mat.set_shader_parameter("grid", 0.0 if title else grid)
+ var all_seen = 1.0 if (title or full_sight) and shown.size() == w.tiles.size() else 0.0
+ for m in [terrain_mat, cover_mat, water_mat, river_mat]: m.set_shader_parameter("reveal", all_seen)
+ cover_mat.set_shader_parameter("weather", w.opts.get("clouds", 0.5 if title else 0.22))
 
-## Clear the clouds from newly seen cells at once. Props and trees follow in rebuild(false).
+func rebuild():
+ if not is_same(built_tiles, w.tiles):
+  if Pace.on: await build_world()
+  else: build_world()
+  scape.reset()
+ elif not streaming: catch_up()
+ paint()
+ adorn()
+ if not title: refresh_units()
+ cached = sim.p.seen.duplicate()
+ cached_vision = sim.p.vision.duplicate()
+
+## Lift the clouds at once and leave woods and props for the next full rebuild.
 func refresh_fog():
-	if not state_img or not is_same(built_tiles,w.tiles):
-		rebuild()
-		return
-	var changed={}
-	for i in sim.p.seen:
-		if not cached.has(i):changed[i]=true
-	for i in sim.p.vision:
-		if not cached_vision.has(i):changed[i]=true
-	for i in cached_vision:
-		if not sim.p.vision.has(i):changed[i]=true
-	for i in changed:
-		var c=state_img.get_pixel(i%64,i/64)
-		c.r=1. if sim.p.seen.has(i) else 0.
-		c.g=1. if sim.p.vision.has(i) else 0.
-		state_img.set_pixel(i%64,i/64,c)
-	state_tex.update(state_img)
-	cached=sim.p.seen.duplicate()
-	cached_vision=sim.p.vision.duplicate()
-	refresh_units()
+ if not is_same(built_tiles, w.tiles):
+  rebuild()
+  return
+ paint()
+ refresh_units()
+ cached = sim.p.seen.duplicate()
+ cached_vision = sim.p.vision.duplicate()
 
-func rebuild(repaint=true):
-	if not is_same(built_tiles,w.tiles):build_world()
-	for child in maps.get_children():
-		maps.remove_child(child)
-		child.queue_free()
-	crowd.clear()
-	blocked.clear()
-	grove_band=-1
-	if repaint:paint()
-	var rocks={"Copper":"Copper","Tin":"Ore","Iron":"Ore","Gold":"Treasure","Uranium":"Crystal","Cattle":"Cattle","Meat":"Stag","Furs":"Fox","Wheat":"Grain","Corn":"Grain","Rice":"Reed","Coal":"Ore","Oil":"Crystal","Clay":"Rocks"}
-	for i in w.tiles.size():
-		var t=w.tiles[i]
-		var seen=title or sim.p.seen.has(i)
-		if not seen:continue
-		if horizon and t.get("falls",false) and t.river>=0 and t.heat>.12:
-			var downstream=w.tiles[t.river]
-			var bank=(downstream.p-t.p).cross(t.p).normalized()
-			var center=(t.p.lerp(downstream.p,.58)+bank*Planet.Geology.meander(i,.58,t)*w.spacing).normalized()
-			var cloud=QuadMesh.new()
-			var breadth=R*w.spacing*t.width
-			cloud.size=Vector2(breadth*4.2,breadth*1.66)
-			var mist=mesh_node(maps,cloud,spray_mat)
-			mist.cast_shadow=0
-			mist.transform=Transform3D(pose(center),center*(R+w.river_height(t,downstream,.58)+cloud.size.y*.46))
-		if horizon and t.kind=="Volcano" and w.vent_state(i,1 if title else sim.turn)>0:
-			var erupting=w.vent_state(i,1 if title else sim.turn)==2
-			var plume=QuadMesh.new()
-			plume.size=Vector2(.84,1.5)*cell_scale() if erupting else Vector2(.39,.64)*cell_scale()
-			var smoke=mesh_node(maps,plume,smoke_mat)
-			smoke.cast_shadow=0
-			smoke.name="Plume_"+str(i)
-			smoke.transform=Transform3D(pose(t.p),place(i)+t.p*plume.size.y*.5)
-			if erupting:lava_fountain(i)
-		var a=Transform3D(pose(t.p),place(i))
-		var occupied=not title and (sim.city_at(i) or sim.post_at(i))
-		if t.improvement:
-			batch(i,"Grid" if t.improvement=="Power lines" else t.improvement,a,0,0,.62)
-		if occupied:blocked[i]=true
-		if not title and rocks.has(t.res) and t.get("natural_id",-1)<=0 and sim.shown_res(t) and not t.cooldown and not occupied:
-			var size=.128 if t.res in Planet.ANIMALS else .14
-			var model=rocks[t.res]
-			if t.res=="Meat":
-				model="Hart"
-				if t.bio in ["Ice","Tundra","Taiga"]:model="Caribou"
-				if t.bio in ["Steppe","Savannah"]:model="Gazelle"
-				if t.bio=="Desert":model="Camel"
-				if quality>=2:
-					var v=t.p.lerp(t.corners[1],.44).normalized()
-					var sample_at=w.landscape(v,i)
-					if sample_at[0]>.016 and sample_at[2]<.1:batch(i,model,Transform3D(pose(v),v*(R+sample_at[0])),0,0,size*.78,i*.7+.37)
-			batch(i,model,spots[i],0,0,size,i*.7)
-		if horizon and quality>=2 and t.form=="Coast" and i%6==0 and not occupied:
-			for j in 3:
-				var perch=Transform3D(pose(t.p),place(i)+t.p*(.28+j*.029))
-				batch(i,"Gull",perch,.13*j,.08*j,.045,.8)
-	for k in crowd:
-		if not (k=="Cloud" or meshes.has(k)):continue
-		var mm=MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=cloud_mesh if k=="Cloud" else meshes[k]
-		var wildlife=k in ["Stag","Fox","Cattle","Hart","Camel","Gazelle","Caribou"]
-		fill_instances(mm,crowd[k])
-		var inst=MultiMeshInstance3D.new()
-		inst.multimesh=mm
-		if k!="Cloud":inst.material_override=grove_mats[3] if wildlife else (grove_mats[4] if k=="Gull" else prop_mat)
-		inst.cast_shadow=0
-		maps.add_child(inst)
-	if not title:refresh_units()
-	build_aurora()
-	cached=sim.p.seen.duplicate()
-	cached_vision=sim.p.vision.duplicate()
+## Without streaming, everything known is cut at once.
+func catch_up():
+ for i in w.tiles.size():
+  if tile_mesh.has(i) or not knows(i): continue
+  var job = tile_begin(i, false)
+  while not tile_step(job): pass
+  shown[i] = true
+ for n in touched.keys(): join_region(n)
+ touched.clear()
 
-var aurora_mat=ShaderMaterial.new()
+## Spray, smoke and birds: what hangs in the air over ground that is on show.
+func adorn():
+ for child in maps.get_children():
+  maps.remove_child(child)
+  child.queue_free()
+ crowd.clear()
+ blocked.clear()
+ grove_band = -1
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  var seen = laid(i)
+  if not seen: continue
+  if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12:
+   var downstream = w.tiles[t.river]
+   var center = w.river_at(i, 0.55)[0]
+   var cloud = QuadMesh.new()
+   var breadth = R * w.spacing * t.width
+   cloud.size = Vector2(breadth * 4.2, breadth * 1.66)
+   var mist = mesh_node(maps, cloud, spray_mat)
+   mist.cast_shadow = 0
+   mist.transform = Transform3D(pose(center), center * (R + w.landscape(center, i)[0] + cloud.size.y * 0.46))
+  if horizon and t.kind == "Volcano" and w.vent_state(i, 1 if title else sim.turn) > 0:
+   var erupting = w.vent_state(i, 1 if title else sim.turn) == 2
+   var plume = QuadMesh.new()
+   plume.size = Vector2(0.84, 1.5) * cell_scale() if erupting else Vector2(0.39, 0.64) * cell_scale()
+   var smoke = mesh_node(maps, plume, smoke_mat)
+   smoke.cast_shadow = 0
+   smoke.name = "Plume_" + str(i)
+   smoke.transform = Transform3D(pose(t.p), place(i) + t.p * plume.size.y * 0.5)
+   if erupting: lava_fountain(i)
+  var occupied = not title and (sim.city_at(i) or sim.post_at(i))
+  if not title and sim.post_at(i): blocked[i] = true
+  if horizon and quality >= 2 and t.form == "Coast" and i % 6 == 0 and not occupied:
+   for j in 3:
+    var perch = Transform3D(pose(t.p), place(i) + t.p * (0.28 + j * 0.029))
+    batch(i, "Gull", perch, 0.13 * j, 0.08 * j, 0.045, 0.8)
+ for k in crowd:
+  if not (k == "Cloud" or meshes.has(k)): continue
+  var mm = MultiMesh.new()
+  mm.transform_format = MultiMesh.TRANSFORM_3D
+  mm.mesh = cloud_mesh if k == "Cloud" else meshes[k]
+  var wildlife = k in ["Stag", "Fox", "Cattle", "Hart", "Camel", "Gazelle", "Caribou"]
+  fill_instances(mm, crowd[k])
+  var inst = MultiMeshInstance3D.new()
+  inst.multimesh = mm
+  if k != "Cloud": inst.material_override = grove_mats[3] if wildlife else (grove_mats[4] if k == "Gull" else prop_mat)
+  inst.cast_shadow = 0
+  maps.add_child(inst)
+ build_aurora()
+
+var aurora_mat = ShaderMaterial.new()
 ## A waving curtain of light over the polar natural wonder, brightest at night.
 func lava_fountain(i):
-	var sparks=CPUParticles3D.new()
-	sparks.name="Fountain_"+str(i)
-	sparks.local_coords=true
-	sparks.transform=Transform3D(pose(w.tiles[i].p),place(i)+w.tiles[i].p*.052)
-	sparks.direction=Vector3.UP
-	sparks.spread=29.
-	sparks.amount=76
-	sparks.explosiveness=.56
-	sparks.randomness=.46
-	sparks.lifetime=1.62
-	sparks.gravity=Vector3.DOWN*2.3
-	sparks.initial_velocity_min=1.08
-	sparks.initial_velocity_max=1.81
-	sparks.scale_amount_min=.38
-	sparks.scale_amount_max=1.4
-	var bomb=SphereMesh.new()
-	bomb.radial_segments=5
-	bomb.rings=2
-	bomb.radius=.012*cell_scale()
-	bomb.height=bomb.radius*2.7
-	var mat=StandardMaterial3D.new()
-	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo=true
-	var ramp=Gradient.new()
-	ramp.colors=PackedColorArray([Color(1.,.92,.31),Color(1.,.27,.01),Color(.25,.037,.009)])
-	ramp.offsets=PackedFloat32Array([0.,.53,1.])
-	sparks.color_ramp=ramp
-	bomb.material=mat
-	sparks.mesh=bomb
-	sparks.cast_shadow=0
-	maps.add_child(sparks)
+ var sparks = CPUParticles3D.new()
+ sparks.name = "Fountain_" + str(i)
+ sparks.local_coords = true
+ sparks.transform = Transform3D(pose(w.tiles[i].p), place(i) + w.tiles[i].p * 0.052)
+ sparks.direction = Vector3.UP
+ sparks.spread = 29.0
+ sparks.amount = 76
+ sparks.explosiveness = 0.56
+ sparks.randomness = 0.46
+ sparks.lifetime = 1.62
+ sparks.gravity = Vector3.DOWN * 2.3
+ sparks.initial_velocity_min = 1.08
+ sparks.initial_velocity_max = 1.81
+ sparks.scale_amount_min = 0.38
+ sparks.scale_amount_max = 1.4
+ var bomb = SphereMesh.new()
+ bomb.radial_segments = 5
+ bomb.rings = 2
+ bomb.radius = 0.012 * cell_scale()
+ bomb.height = bomb.radius * 2.7
+ var mat = StandardMaterial3D.new()
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.vertex_color_use_as_albedo = true
+ var ramp = Gradient.new()
+ ramp.colors = PackedColorArray([Color(1.0, 0.92, 0.31), Color(1.0, 0.27, 0.01), Color(0.25, 0.037, 0.009)])
+ ramp.offsets = PackedFloat32Array([0.0, 0.53, 1.0])
+ sparks.color_ramp = ramp
+ bomb.material = mat
+ sparks.mesh = bomb
+ sparks.cast_shadow = 0
+ maps.add_child(sparks)
 
 func build_aurora():
-	if not horizon or w.naturals.is_empty():return
-	if aurora_mat.shader==null:aurora_mat.shader=preload("res://art/aurora.gdshader")
-	for pole in [-1,1]:
-		var st=SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var prev=[]
-		for j in 257:
-			var f=j/256.
-			var a=f*TAU
-			var phi=pole*(deg_to_rad(66.55)+.021*sin(a*6.+pole)+.014*sin(a*13.))
-			var ray=Vector3(cos(phi)*cos(a),sin(phi),cos(phi)*sin(a))
-			var pair=[ray*(R+.36),ray*(R+1.24+.22*sin(a*8.+pole))]
-			if j>0:
-				for n in [0,2,3,0,3,1]:
-					st.set_normal(Vector3(cos(a),0.,sin(a)))
-					st.set_uv(Vector2(f if n>1 else f-1./256.,float(n%2)))
-					st.add_vertex(pair[n%2] if n>1 else prev[n%2])
-			prev=pair
-		var ring_node=mesh_node(maps,st.commit(),aurora_mat)
-		ring_node.name="AuroraNorth" if pole>0 else "AuroraSouth"
-		ring_node.cast_shadow=0
+ if not horizon or w.naturals.is_empty(): return
+ if aurora_mat.shader == null: aurora_mat.shader = preload("res://art/aurora.gdshader")
+ for pole in [-1, 1]:
+  var st = SurfaceTool.new()
+  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+  var prev = []
+  for j in 257:
+   var f = j / 256.0
+   var a = f * TAU
+   var phi = pole * (deg_to_rad(66.55) + 0.021 * sin(a * 6.0 + pole) + 0.014 * sin(a * 13.0))
+   var ray = Vector3(cos(phi) * cos(a), sin(phi), cos(phi) * sin(a))
+   var pair = [ray * (R + 0.36), ray * (R + 1.24 + 0.22 * sin(a * 8.0 + pole))]
+   if j > 0:
+    for n in [0, 2, 3, 0, 3, 1]:
+     st.set_normal(Vector3(cos(a), 0.0, sin(a)))
+     st.set_uv(Vector2(f if n > 1 else f - 1.0 / 256.0, float(n % 2)))
+     st.add_vertex(pair[n % 2] if n > 1 else prev[n % 2])
+   prev = pair
+  var ring_node = mesh_node(maps, st.commit(), aurora_mat)
+  ring_node.name = "AuroraNorth" if pole > 0 else "AuroraSouth"
+  ring_node.cast_shadow = 0
 
-func neighbor(t,dir):
-	var best=-2.
-	var idx=0
-	for i in t.adj:
-		var val=w.tiles[i].p.dot(dir)
-		if val>best:
-			best=val
-			idx=i
-	return idx
+func neighbor(t, dir):
+ var best = -2.0
+ var idx = 0
+ for i in t.adj:
+  var val = w.tiles[i].p.dot(dir)
+  if val > best:
+   best = val
+   idx = i
+ return idx
 
 ## Models and decorations shrink with the cells on larger worlds.
 func cell_scale():
-	return clamp(w.spacing/.0697,.4,1.)
+ return clamp(w.spacing / 0.0697, 0.4, 1.0)
 
-func actor(k,where,size,port=Vector2.ZERO):
-	size*=cell_scale()
-	port*=cell_scale()
-	var m=kit.get_node(k).duplicate()
-	actors.add_child(m)
-	m.material_override=dim_mesh if remembered(where) else meshmat
-	for part in m.get_children():part.material_override=m.material_override
-	var b=pose(w.tiles[where].p)
-	var at=place(where)+b.x*port.x+b.z*port.y
-	if port!=Vector2.ZERO and not w.tiles[where].water:
-		var v=at.normalized()
-		at=v*(R+maxf(.003,w.landscape(v,where)[0]))
-	m.transform=Transform3D(b.scaled_local(Vector3.ONE*size),at)
-	if k in ["Ranger","Tracker","Lodge","PaleLodge","Hearth","Rack","Hall","Adobe","Stilt","SnowHall","TowerHouse"]:
-		m.material_override=dim_wood if remembered(where) else grove_mats[2]
-		for part in m.get_children():part.material_override=m.material_override
-	if k in ["Tracker","Ranger"]:
-		m.set_meta("rig",k)
-		figures.append(m)
-	elif m.get_child_count()>=3:figures.append(m)
-	return m
+func actor(k, where, size, port = Vector2.ZERO):
+ size *= cell_scale()
+ port *= cell_scale()
+ var m = kit.get_node(k).duplicate()
+ actors.add_child(m)
+ m.material_override = dim_mesh if remembered(where) else meshmat
+ for part in m.get_children(): part.material_override = m.material_override
+ var b = pose(w.tiles[where].p)
+ m.transform = Transform3D(b.scaled_local(Vector3.ONE * size), place(where) + b.x * port.x + b.z * port.y)
+ return m
 
-func encampment(i):
-	var t=w.tiles[i]
-	var warm=t.bio in ["Savannah","Desert","Steppe"]
-	var lodge=actor("PaleLodge" if warm else "Lodge",i,.232,Vector2(-.103,-.035))
-	lodge.rotate_object_local(Vector3.UP,.44)
-	var second=actor("Lodge" if warm else "PaleLodge",i,.154,Vector2(.083,-.141))
-	second.rotate_object_local(Vector3.UP,-.51)
-	actor("Rack",i,.118,Vector2(.18,-.045))
-	var base=Vector2(.017,.076)
-	actor("Hearth",i,.109,base)
-	if remembered(i):return
-	var flame=actor("Firelight",i,.118,base)
-	flame.material_override=flame_mat
-	flame.cast_shadow=0
-	if quality>0:
-		var smoke=MeshInstance3D.new()
-		smoke.mesh=QuadMesh.new()
-		smoke.mesh.size=Vector2(.26,.48)*cell_scale()
-		smoke.material_override=smoke_mat
-		smoke.cast_shadow=0
-		actors.add_child(smoke)
-		smoke.transform=Transform3D(pose(t.p),flame.position+t.p*.267*cell_scale())
-	if quality>=2:
-		var light=OmniLight3D.new()
-		actors.add_child(light)
-		light.position=flame.position+t.p*.062*cell_scale()
-		light.omni_range=.315*cell_scale()
-		light.light_color=Color("ff862a")
-		fires.append(light)
-
-func settlement(c):
-	var level=sim.stage(c)
-	if level==0:
-		encampment(c.at)
-		return
-	var t=w.tiles[c.at]
-	var style="Hall"
-	if t.heat<.3:style="SnowHall"
-	elif t.bio in ["Desert","Savannah"]:style="Adobe"
-	elif t.bio in ["Wetland","Marsh","Bog","Swamp","Jungle"]:style="Stilt"
-	if level>=4:style="TowerHouse"
-	var core=actor("City"+str(level),c.at,.43)
-	var angle=sim.players[c.owner].civ*.73+c.at*.371
-	core.rotate_object_local(Vector3.UP,angle)
-	for j in mini(7,level+1):
-		var a=angle+j*2.4
-		var port=Vector2.from_angle(a)*.247
-		var v=(t.p+pose(t.p)*Vector3(port.x,0,port.y)*cell_scale()/R).normalized()
-		if w.landscape(v,c.at)[0]<.012:continue
-		actor(style,c.at,.091+.016*sin(j*4.2),port).rotate_object_local(Vector3.UP,-a)
+## The fire on the green of a camp, the size of the huts around it.
+func campfire(i):
+ if remembered(i): return
+ var v = scape.green(i)
+ var up = v
+ var at = v * (R + scape.level(v, w.locate(v, i)))
+ var s = cell_scale()
+ var flame = kit.get_node("Firelight").duplicate()
+ actors.add_child(flame)
+ flame.transform = Transform3D(pose(v).scaled_local(Vector3.ONE * 0.042 * s), at)
+ flame.material_override = flame_mat
+ for part in flame.get_children(): part.material_override = flame_mat
+ flame.cast_shadow = 0
+ if quality == 0: return
+ var smoke = MeshInstance3D.new()
+ smoke.mesh = QuadMesh.new()
+ smoke.mesh.size = Vector2(0.1, 0.22) * s
+ smoke.material_override = smoke_mat
+ smoke.cast_shadow = 0
+ actors.add_child(smoke)
+ smoke.transform = Transform3D(pose(v), at + up * 0.12 * s)
+ var light = OmniLight3D.new()
+ actors.add_child(light)
+ light.position = at + up * 0.045 * s
+ light.omni_range = 0.34 * s
+ light.light_color = Color("ff862a")
+ fires.append(light)
 
 func refresh_units():
-	for child in actors.get_children():
-		actors.remove_child(child)
-		child.queue_free()
-	figures=[]
-	fires.clear()
-	for post in sim.posts:
-		if post.at in sim.p.seen:
-			if post.type=="Warden":encampment(post.at)
-			else:actor("City2",post.at,.47)
-	for c in sim.cities:
-		if c.at not in sim.p.seen:continue
-		settlement(c)
-		var n=0
-		for k in c.built:
-			var names={"Pyramids":"Pyramid","Great Wall":"Wall","Colosseum":"Arena","Hanging Gardens":"Gardens","Great Library":"Library","Colossus":"Colossus","Great Lighthouse":"Lighthouse","Machu Picchu":"Terraces","Hagia Sophia":"Dome","Forbidden City":"Palace","Eiffel Tower":"Tower","Apollo Program":"Launchpad","Sacred site":"Temple","Library":"Library","Market":"Market","Workshop":"Guild","Museum":"Museum","Factory":"Factory","Fusion plant":"Fusion","Guild hall":"Guild","Caravanserai":"Market","Basilikoi":"Library","Kurgan":"Temple","Nilometer":"Temple","Manor":"Guild","Imperial academy":"Library","Heiau":"Temple","Mead hall":"Guild","Terrace farm":"Market","Foundry":"Factory","Refinery":"Factory","Electronics plant":"Factory","Spaceport":"Fusion"}
-			if names.has(k):
-				var radius=.285 if n<8 else .156
-				actor(names[k],c.at,.234 if k in sim.WONDERS else .17,Vector2.from_angle(.79*n+.72)*radius)
-				n+=1
-	caravans=[]
-	for l in sim.p.get("lanes",[]).slice(0,14):
-		var path=l.path.filter(func(i):return i in sim.p.seen)
-		if path.size()<2:continue
-		var m=actor("Ship" if l.sea else "Worker",path[0],.22 if l.sea else .2)
-		caravans.append([m,path,randf()*path.size(),l.raided])
-	var seen={}
-	for u in sim.units:
-		if u.at in seen or (u.owner!=sim.active and u.at not in sim.p.vision):continue
-		seen[u.at]=true
-		var kind=sim.UNITS[u.kind][6]
-		if kind=="Hunter":kind="Ranger" if u.kind=="Scout" else "Tracker"
-		if sim.UNITS[u.kind][7] in ["Land","Armor","Siege"] and w.waterway(u.at) and not sim.city_at(u.at) and sim.has("Sailing",sim.players[u.owner]):kind="Ship"
-		var hunter=kind in ["Tracker","Ranger"]
-		var size=.13 if hunter else (.21 if kind in ["Soldier","Worker","Archer","Rifleman","Infantry","Mech"] else .34)
-		var m=actor(kind,u.at,size,Vector2(.17,.093) if sim.city_at(u.at) else Vector2.ZERO)
-		if hunter:m.rotate_object_local(Vector3.UP,-.58 if kind=="Tracker" else .93)
-		m.name="Order"+str(u.uid)
-		if kind in ["Plane","Cruiser","Orbital","Jet","Drone","Warpship","Station"]:m.position+=w.tiles[u.at].p*.38
+ for child in actors.get_children():
+  actors.remove_child(child)
+  child.queue_free()
+ fires.clear()
+ scape.refresh()
+ for post in sim.posts:
+  if post.at in sim.p.seen and post.type == "Warden": campfire(post.at)
+ for c in sim.cities:
+  if c.at in sim.p.seen and sim.stage(c) == 0: campfire(c.at)
+ troops.refresh()
+ var done = {}
+ for u in sim.units:
+  if u.at in done or (u.owner != sim.active and u.at not in sim.p.vision): continue
+  done[u.at] = true
+  if sim.UNITS[u.kind][7] != "Space": continue
+  var m = actor(sim.UNITS[u.kind][6], u.at, 0.2)
+  m.position += w.tiles[u.at].p * 0.38
 
 func mark(id):
-	current=id
-	ring.visible=id>=0
-	if id<0:return
-	var st=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var t=w.tiles[id]
-	for j in t.corners.size():
-		var prev=null
-		for k in 5:
-			var v=edge_point(t.corners[j],t.corners[j-1],k/4.)
-			var p=v*(R+max(w.landscape(v,id)[0],t.level if t.kind=="Lake" else 0.)+.03)
-			if prev!=null:strip(st,prev,p,.009*cell_scale(),Color.WHITE,v)
-			prev=p
-	var mat=StandardMaterial3D.new()
-	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color=Color("ffdc78")
-	ring.mesh=st.commit()
-	ring.material_override=mat
-	ring.cast_shadow=0
+ current = id
+ ring.visible = id >= 0
+ if id < 0: return
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var t = w.tiles[id]
+ for j in t.corners.size():
+  var prev = null
+  for k in 5:
+   var v = edge_point(t.corners[j], t.corners[j - 1], k / 4.0)
+   var p = v * (R + max(w.landscape(v, id)[0], t.level if t.kind == "Lake" else 0.0) + 0.03)
+   if prev != null: strip(st, prev, p, 0.009 * cell_scale(), Color.WHITE, v)
+   prev = p
+ var mat = StandardMaterial3D.new()
+ mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.albedo_color = Color("ffdc78")
+ ring.mesh = st.commit()
+ ring.material_override = mat
+ ring.cast_shadow = 0
 
-func focus(id,instant=false):
-	var v=w.tiles[id].p
-	focus_lat=asin(v.y)
-	focus_lon=atan2(v.x,v.z)
-	auto_orbit=not instant
-	glide=7.
-	if instant:
-		lat=focus_lat
-		lon=focus_lon
+func focus(id, instant = false):
+ var v = w.tiles[id].p
+ focus_lat = asin(v.y)
+ focus_lon = atan2(v.x, v.z)
+ auto_orbit = not instant
+ glide = 7.0
+ if instant:
+  lat = focus_lat
+  lon = focus_lon
 
 func pick(pt):
-	var origin=shell.to_local(cam.project_ray_origin(pt))
-	var dir=shell.global_basis.inverse()*cam.project_ray_normal(pt)
-	var d=origin.dot(dir)
-	var disc=d*d-origin.length_squared()+R*R
-	if d>=0. or disc<0.:return -1
-	var dist=-d-sqrt(disc)
-	var i=w.locate((origin+dir*dist).normalized(),clampi(center_id,0,w.tiles.size()-1))
+ var origin = shell.to_local(cam.project_ray_origin(pt))
+ var dir = shell.global_basis.inverse() * cam.project_ray_normal(pt)
+ var d = origin.dot(dir)
+ var disc = d * d - origin.length_squared() + R * R
+ if d >= 0.0 or disc < 0.0: return -1
+ var dist = -d - sqrt(disc)
+ var i = w.locate((origin + dir * dist).normalized(), clampi(center_id, 0, w.tiles.size() - 1))
 	# Iterate against the same climate-conditioned surface used by the mesh.
-	for step in 4:
-		var at=(origin+dir*dist).normalized()
-		var tile=w.tiles[i]
-		var h=tile.height if tile.water else maxf(.0,w.landscape(at,i)[0])
-		var depth=-d-sqrt(maxf(.0,disc+2.*R*h+h*h))
-		dist=lerpf(dist,depth,.8)
-		i=w.locate((origin+dir*dist).normalized(),i)
-	return i
+ for step in 4:
+  var at = (origin + dir * dist).normalized()
+  var tile = w.tiles[i]
+  var h = tile.height if tile.water else maxf(0.0, w.landscape(at, i)[0])
+  var depth = -d - sqrt(maxf(0.0, disc + 2.0 * R * h + h * h))
+  dist = lerpf(dist, depth, 0.8)
+  i = w.locate((origin + dir * dist).normalized(), i)
+ return i
 
 func unit_badge(u):
-	return (.36 if u.kind in ["Hunter-gatherer","Scout"] else .56)*cell_scale()
+ var branch = sim.UNITS[u.kind][7]
+ return (0.62 if branch == "Space" else (0.36 if branch in ["Air", "Missile", "Sea"] else 0.25)) * cell_scale()
 
-func screen(id,offset=.0):
-	var pt=shell.to_global(place(id)+w.tiles[id].p*offset)
-	if (cam.global_position-pt).dot(pt-shell.global_position)<0:return Vector2(-999,-999)
-	return cam.unproject_position(pt)
+func screen(id, offset = 0.0):
+ var pt = shell.to_global(place(id) + w.tiles[id].p * offset)
+ if (cam.global_position - pt).dot(pt - shell.global_position) < 0: return Vector2(-999, -999)
+ return cam.unproject_position(pt)
 
 func drag(delta):
-	auto_orbit=false
-	lon-=delta.x*.000099*range_now/max(.32,cos(lat))
-	lat=clamp(lat+delta.y*.000092*range_now,-1.56,1.56)
+ auto_orbit = false
+ lon -= delta.x * 9.9e-05 * range_now / max(0.32, cos(lat))
+ lat = clamp(lat + delta.y * 9.2e-05 * range_now, -1.56, 1.56)
 
 func _process(delta):
-	if not w or not visible:return
-	time+=delta
-	if title and not showcase:
-		sky_dome.visible=false
-		halo.visible=true
-		lon+=delta*.041
-		shell.position=Vector3(6.7,-2.96,0)
-		cam.position=Vector3(0,0,33)
-		cam.rotation=Vector3.ZERO
-		night=0.
-		sun.position=Vector3(-7,8,-3)
-		sun.light_energy=1.05
-		world_env.environment.ambient_light_energy=.48
-	else:
-		if auto_orbit:
-			lon=lerp_angle(lon,focus_lon,min(1.,delta*glide))
-			lat=lerp(lat,focus_lat,min(1.,delta*glide))
-		shell.position=Vector3.ZERO
-		if not zooming:range_now=lerp(range_now,distance,min(1.,delta*9.))
-		var tilt=clamp((13.-range_now)/9.,0.,1.13) if tilt_override<0. else tilt_override
-		var axis=Vector3(sin(lon)*cos(lat),sin(lat),cos(lon)*cos(lat))
-		center_id=w.locate(axis,clampi(center_id,0,w.tiles.size()-1))
-		var front=sim.skies.covering(w,center_id) if weather_active and horizon and not title else null
-		local_weather=front.kind if front else ""
-		var intensity=0. if not front else (.57 if local_weather=="Rain" else 1.)
-		storm=lerpf(storm,intensity,1.-exp(-delta*2.))
-		var close=1.-smoothstep(3.3,8.5,range_now)
-		var h=maxf(0.,w.landscape(axis,center_id)[0])
-		var eye_dir=Vector3(sin(heading)*sin(tilt),-cos(heading)*sin(tilt),cos(tilt))
-		var inv=Basis(Vector3.UP,lon)*Basis(Vector3.RIGHT,-lat)
-		var eye=Vector3(0,0,R)+eye_dir*range_now
-		var under=inv*eye.normalized()
-		var clearance=w.landscape(under,w.locate(under,center_id))[0]+R+.18-eye.length()
-		camera_lift=maxf(clearance,lerpf(camera_lift,close*(minf(h,.63)+.074),minf(1.,delta*10.)))
-		var target=Vector3(0,0,R+camera_lift)
-		var jolt=Vector3(randf_range(-1,1),randf_range(-1,1),randf_range(-1,1))*shake*.06*range_now
-		cam.position=target+eye_dir*range_now+jolt
-		cam.look_at(target+jolt*.5,Vector3(-sin(heading),cos(heading),0.))
-		var tick=sim.turn if sim else 1
-		var year=Almanac.angle(tick)
-		var lunar=.5-.5*cos(Almanac.moon(tick)*PI*.25)
-		var warmth=Almanac.warmth(tick,w.tiles[center_id]) if horizon else 0.
-		var hour=Almanac.hour(tick)*PI*.5 if cycle else .0
-		if fixed_hour!=-1.:hour=fixed_hour
-		var day=cos(hour)+.14*warmth
-		night=1.-smoothstep(-.56,.17,day)
-		if night_override>=0.:night=night_override
-		var golden=1.-smoothstep(.12,.99,absf(day))
-		sky_mat.set_shader_parameter("chill",maxf(0.,-warmth))
-		sky_mat.set_shader_parameter("lunar",lunar)
-		cover_mat.set_shader_parameter("golden",golden)
-		cover_mat.set_shader_parameter("season",year)
-		sky_dome.visible=horizon and range_now<11.
-		sky_mat.set_shader_parameter("density",1.-smoothstep(6.,11.,range_now))
-		sky_mat.set_shader_parameter("storm",storm)
-		sky_mat.set_shader_parameter("golden",golden)
-		sky_mat.set_shader_parameter("dawn",1. if sin(hour)<0. else 0.)
-		halo.visible=range_now>10.5 and (horizon or w.opts.get("clouds",0.)>0.)
-		sun.directional_shadow_max_distance=clampf(range_now*2.45,6.,34.)
-		sun.position=Vector3(8.6 if sin(hour)>=-.5 else -8.6,4.6+warmth*1.5,lerpf(7.2+warmth,2.95,golden))
-		sun.light_energy=(.91+.075*warmth-.76*night+.12*night*lunar)*(1.-.42*storm)
-		sun.light_color=Color("ffe3ba").lerp(Color("ffaf72"),golden).lerp(Color("86a8ee"),night)
-		world_env.environment.ambient_light_energy=.58-night*(.31-.1*lunar)
-		for m in [cover_mat,terrain_mat,water_mat,aurora_mat,river_mat,sky_mat]:
-			if m.shader:m.set_shader_parameter("night",night)
-		for m in [terrain_mat,water_mat,river_mat]:m.set_shader_parameter("season",year)
-		terrain_mat.set_shader_parameter("damp",storm)
-		water_mat.set_shader_parameter("storm",storm)
-		water_mat.set_shader_parameter("golden",golden)
-	if title and not showcase:sun.light_color=Color("ffddb2")
-	sun.look_at(Vector3.ZERO)
-	shell.basis=Basis(Vector3.RIGHT,lat)*Basis(Vector3.UP,-lon)
-	world_env.environment.sky_rotation=shell.basis.get_euler()
-	if visible and is_same(built_tiles,w.tiles) and (not title or showcase):
-		stream_woods()
-		update_visibility()
-	smoke_mat.set_shader_parameter("night",night)
-	spray_mat.set_shader_parameter("night",night)
-	for mat in grove_mats:
-		mat.set_shader_parameter("night",night)
-		mat.set_shader_parameter("breeze",1.+storm*2. if motion else 0.)
-		mat.set_shader_parameter("autumn",-cos(Almanac.angle(sim.turn if sim else 1)))
-		mat.set_shader_parameter("frost",-.91*sin(Almanac.angle(sim.turn if sim else 1)))
-	for light in fires:
-		light.light_energy=(.24+night*.99)*(.9+.12*sin(time*14.)+.1*cos(time*19.))
-	for m in figures:
-		if not motion:continue
-		var head=m.get_node(m.get_meta("rig")+"Head") if m.has_meta("rig") else m.get_child(0)
-		head.rotation.y=.26*sin(time*1.42+m.position.x)
-		head.rotation.x=.057*sin(time*1.93)
-	for cv in caravans:
-		var m=cv[0]
-		if not is_instance_valid(m):continue
-		var path=cv[1]
-		if cv[3]:
-			m.visible=int(time*2.)%2==0
-			continue
-		var k=fposmod(time*.45+cv[2],path.size()-1.)
-		var i=int(k)
-		var a=place(path[i])
-		var b=place(path[mini(i+1,path.size()-1)])
-		var at=a.lerp(b,k-i)
-		var up=at.normalized()
-		var fwd=(b-a).normalized()
-		if fwd.length_squared()<.5:continue
-		var side=up.cross(fwd).normalized()
-		var size=m.basis.get_scale().x
-		m.transform=Transform3D(Basis(side,up,-fwd).scaled_local(Vector3.ONE*size),at+up*.01)
-		if m.get_child_count()>2:
-			m.get_child(1).rotation.x=.14*sin(time*2.5)
-			m.get_child(2).rotation.x=.32+.085*cos(time*2.5)
-	if ring.material_override:ring.material_override.albedo_color=Color("ffda71").lerp(Color.WHITE,.38+.32*sin(4.*time))
+ if not w or not visible: return
+ cam.fov = 39.0 if title else Ground.view_angle(range_now)
+ time += delta
+ if title and not showcase:
+  sky_dome.visible = false
+  halo.visible = true
+  lon += delta * 0.041
+  shell.position = Vector3(6.7, -2.96, 0)
+  cam.position = Vector3(0, 0, 33)
+  cam.rotation = Vector3.ZERO
+  night = 0.0
+  sun.position = Vector3(-7, 8, -3)
+  sun.light_energy = 1.05
+  world_env.environment.ambient_light_energy = 0.48
+ else:
+  if auto_orbit:
+   lon = lerp_angle(lon, focus_lon, min(1.0, delta * glide))
+   lat = lerp(lat, focus_lat, min(1.0, delta * glide))
+  shell.position = Vector3.ZERO
+  if not zooming: range_now = lerp(range_now, distance, min(1.0, delta * 9.0))
+  if orbit_return:
 
-func walk(u,origin):
-	var model=actors.get_node_or_null("Order"+str(u.uid))
-	if not model or not motion:return
-	if model.has_meta("rig"):
-		for sign_x in [-1,1]:
-			var leg=model.get_node(model.get_meta("rig")+("LeftLeg" if sign_x<0 else "RightLeg"))
-			var stride=leg.create_tween()
-			for angle in [.54,-.53,.44,-.44,0.]:
-				stride.tween_property(leg,"rotation:x",angle*sign_x,.072)
-	var destination=model.position
-	var start=place(origin)
-	model.position=start
-	var tween=model.create_tween()
-	tween.set_trans(Tween.TRANS_SINE)
-	tween.tween_property(model,"position",(destination+start)*.5+start.normalized()*.056,.17)
-	tween.tween_property(model,"position",destination,.19)
+   var usual = clamp((13.0 - range_now) / 10.5, 0.0, STEEPEST)
+   var k = minf(1.0, delta * 6.0)
+   heading = lerp_angle(heading, 0.0, k)
+   if tilt_override >= 0.0: tilt_override = lerpf(tilt_override, usual, k)
+   if absf(wrapf(heading, -PI, PI)) < 0.003 and (tilt_override < 0.0 or absf(tilt_override - usual) < 0.003):
+    heading = 0.0
+    tilt_override = -1.0
+    orbit_return = false
+  var tilt = clamp((13.0 - range_now) / 10.5, 0.0, STEEPEST) if tilt_override < 0.0 else tilt_override
+  var axis = Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat))
+  center_id = w.locate(axis, clampi(center_id, 0, w.tiles.size() - 1))
+  var front = sim.skies.covering(w, center_id) if weather_active and laid(center_id) and horizon and not title else null
+  local_weather = front.kind if front else ""
+  var intensity = 0.0 if not front else (0.57 if local_weather == "Rain" else 1.0)
+  storm = lerpf(storm, intensity, 1.0 - exp(-delta * 2.0))
+
+  if local_weather in ["Storm", "Cyclone"] and motion and randf() < delta * 0.4: flash = 1.0 + randf() * 0.6
+  flash = maxf(0.0, flash - delta * (6.0 + randf() * 8.0))
+  var close = 1.0 - smoothstep(3.3, 8.5, range_now)
+  var h = maxf(0.0, w.landscape(axis, center_id)[0])
+  var eye_dir = Vector3(sin(heading) * sin(tilt), -cos(heading) * sin(tilt), cos(tilt))
+  var inv = Basis(Vector3.UP, lon) * Basis(Vector3.RIGHT, -lat)
+  var eye = Vector3(0, 0, R) + eye_dir * range_now
+  var under = inv * eye.normalized()
+  var clearance = w.landscape(under, w.locate(under, center_id))[0] + R + 0.18 - eye.length()
+  camera_lift = maxf(clearance, lerpf(camera_lift, close * (minf(h, 0.63) + 0.074), minf(1.0, delta * 10.0)))
+  var target = Vector3(0, 0, R + camera_lift)
+  var jolt = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake * 0.06 * range_now
+  cam.position = target + eye_dir * range_now + jolt
+  cam.look_at(target + jolt * 0.5, Vector3(-sin(heading), cos(heading), 0.0))
+  var tick = sim.turn if sim else 1
+  var year = Almanac.angle(tick)
+  var clock_target = (tick - 1) * PI * 0.5
+  if clock < 0.0 or absf(clock_target - clock) > TAU or not motion: clock = clock_target
+  else: clock = lerpf(clock, clock_target, 1.0 - exp(-delta * 1.7))
+  var phase_angle = clock * 0.5 + PI * 0.5
+  var lunar = 0.5 - 0.5 * cos(phase_angle)
+  var warmth = Almanac.warmth(tick, w.tiles[center_id]) if horizon else 0.0
+  var hour = clock if cycle else 0.0
+  if fixed_hour != -1.0: hour = fixed_hour
+  var day = cos(hour) + 0.14 * warmth
+  night = 1.0 - smoothstep(-0.56, 0.17, day)
+  if night_override >= 0.0: night = night_override
+  var golden = 1.0 - smoothstep(0.12, 0.99, absf(day))
+  sky_mat.set_shader_parameter("chill", maxf(0.0, -warmth))
+  sky_mat.set_shader_parameter("lunar", lunar)
+  sky_mat.set_shader_parameter("phase", phase_angle)
+  sky_mat.set_shader_parameter("moon_up", clampf(0.5 - 0.5 * cos(hour), 0.0, 1.0) if cycle else 0.0)
+  cover_mat.set_shader_parameter("golden", golden)
+  cover_mat.set_shader_parameter("season", year)
+  sky_dome.visible = horizon and range_now < 11.0
+  sky_mat.set_shader_parameter("density", 1.0 - smoothstep(6.0, 11.0, range_now))
+  sky_mat.set_shader_parameter("storm", storm)
+  sky_mat.set_shader_parameter("golden", golden)
+  sky_mat.set_shader_parameter("dawn", 1.0 if sin(hour) < 0.0 else 0.0)
+
+  halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0)
+  halo.material_override.set_shader_parameter("fade", smoothstep(6.5, 12.0, range_now))
+  sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0)
+  # The sun never stands straight overhead: slanting light is what gives land its shape.
+  sun.position = Vector3(8.6 if sin(hour) >= -0.5 else -8.6, 4.8 + warmth * 1.5, lerpf(5.4 + warmth, 2.5, golden))
+  sun.light_energy = (1.16 + 0.075 * warmth - 0.76 * night + 0.12 * night * lunar) * (1.0 - 0.42 * storm)
+
+
+  var morning = 1.0 if sin(hour) < 0.0 else 0.0
+  var low_sun = Color("ff9650").lerp(Color("ffb49a"), morning)
+  sun.light_color = Color("ffe9c6").lerp(low_sun, golden).lerp(Color("86a8ee"), night)
+  sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
+  world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
+  world_env.environment.ambient_light_energy = 0.50 - night * (0.17 - 0.1 * lunar) + flash * 0.9 * storm
+  sky_mat.set_shader_parameter("flash", flash * storm)
+  var toward = sun.position.normalized()
+  for m in [cover_mat, bank_mat] + clouds.mats:
+   m.set_shader_parameter("sun_dir", toward)
+   m.set_shader_parameter("night", night)
+  bank_mat.set_shader_parameter("golden", golden)
+  clouds.visible = weather_on and (horizon or w.opts.get("clouds", 0.0) > 0.0)
+  for m in clouds.mats:
+   m.set_shader_parameter("golden", golden)
+   m.set_shader_parameter("flash", flash)
+   m.set_shader_parameter("focus", range_now)
+   m.set_shader_parameter("snowing", float(local_weather == "Snow"))
+   # Low down the view is kept open; from orbit the weather is part of the picture.
+   m.set_shader_parameter("clear", lerpf(1.0, 0.0 if title else 0.4, smoothstep(9.0, 17.0, range_now)))
+  clouds.tick(delta, inv * eye, motion)
+
+  if cloud3d_mat.shader:
+   cloud3d_mat.set_shader_parameter("night", night)
+   cloud3d_mat.set_shader_parameter("golden", golden)
+   cloud3d_mat.set_shader_parameter("flash", flash)
+
+  world_env.environment.ambient_light_color = Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"), morning), golden * 0.8).lerp(Color("6f88c8"), night)
+  world_env.environment.adjustment_saturation = lerpf(1.08, 0.72, night)
+  world_env.environment.adjustment_brightness = lerpf(1.0, 0.92, night)
+
+  var haze = (1.0 - smoothstep(3.0, 8.0, range_now)) * (1.0 - 0.6 * night)
+  world_env.environment.fog_density = (0.009 + 0.008 * storm) * haze if horizon else 0.0
+  world_env.environment.fog_light_color = Color("b4c4d6").lerp(Color("e9bf94"), golden * 0.75).lerp(Color("1d2740"), night).lerp(Color("8e98a4"), storm * 0.6)
+  for m in [cover_mat, terrain_mat, water_mat, aurora_mat, river_mat, sky_mat]:
+   if m.shader: m.set_shader_parameter("night", night)
+  for m in [terrain_mat, water_mat, river_mat]: m.set_shader_parameter("season", year)
+  river_mat.set_shader_parameter("golden", golden)
+  if surf_mat.shader:
+   surf_mat.set_shader_parameter("night", night)
+   surf_mat.set_shader_parameter("storm", storm)
+  terrain_mat.set_shader_parameter("damp", storm)
+  water_mat.set_shader_parameter("storm", storm)
+  water_mat.set_shader_parameter("golden", golden)
+ if title and not showcase: sun.light_color = Color("ffddb2")
+ sun.look_at(Vector3.ZERO)
+ shell.basis = Basis(Vector3.RIGHT, lat) * Basis(Vector3.UP, -lon)
+ halo.material_override.set_shader_parameter("sun_world", sun.global_transform.basis.z)
+ world_env.environment.sky_rotation = shell.basis.get_euler()
+ if visible and is_same(built_tiles, w.tiles) and (not title or showcase):
+  scape.advance(delta)
+  if not title: troops.advance(delta)
+  stream_land()
+  # Fresh ground comes before finer ground.
+  if queue.is_empty() and not flushing: refine()
+  stream_woods()
+  update_visibility()
+  if not title: ease_sight(delta)
+ smoke_mat.set_shader_parameter("night", night)
+ spray_mat.set_shader_parameter("night", night)
+ for mat in grove_mats + scape.materials() + [troops.march]:
+  mat.set_shader_parameter("night", night)
+  mat.set_shader_parameter("breeze", 1.0 + storm * 2.0 if motion else 0.0)
+  mat.set_shader_parameter("autumn", -cos(Almanac.angle(sim.turn if sim else 1)))
+  mat.set_shader_parameter("season", Almanac.angle(sim.turn if sim else 1))
+  mat.set_shader_parameter("frost", -0.91 * sin(Almanac.angle(sim.turn if sim else 1)))
+ for light in fires:
+  light.light_energy = (0.24 + night * 2.6) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
+ if ring.material_override: ring.material_override.albedo_color = Color("ffda71").lerp(Color.WHITE, 0.38 + 0.32 * sin(4.0 * time))
+
+func walk(u, origin): troops.walk(u.uid, origin)

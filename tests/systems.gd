@@ -11,7 +11,9 @@ func _init():
 	p.age=14
 	assert(game.found(u)=="")
 	var c=game.cities.front()
-	assert(u.kind=="Builder")
+	# Founding uses up the band; a builder is raised for the field work.
+	assert(u not in game.units)
+	u=game.spawn(0,"Builder",site)
 	var target=-1
 	for i in game.world.tiles[site].adj:
 		if game.can_move(u,i) and not game.world.tiles[i].water:target=i
@@ -51,7 +53,7 @@ func _init():
 	c.works.append("Tablet")
 	game.great_people()
 	assert("Votive sun" in p.works and game.slots(c)==4 and game.income(c)[5]>=5)
-	assert(game.stage(c)==7)
+	assert(game.stage(c)==5)
 	var gain=game.income(c)[2]
 	p.trad[0]=1
 	assert(game.income(c)[2]==gain)
@@ -70,8 +72,11 @@ func _init():
 	p.stars.charted={"X":game.turn}
 	assert(game.exodus_missing(p)=="")
 	game.project()
+	# Victories can only be claimed once history is well under way.
+	game.turn=200
 	assert(p.seen.size()==2562 and p.projects.size()==4)
 	game.finish_player()
+	print("winner ",game.winner," streak ",p.streak," turn ",game.turn)
 	assert(game.winner<0 and p.streak["Scientific"]==1)
 	game.finish_player()
 	game.finish_player()

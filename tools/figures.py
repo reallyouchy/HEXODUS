@@ -1,0 +1,368 @@
+"""Anatomical figures for the leader audiences.
+
+The body, faces, hair and skins come from the MakeHuman assets, released CC0 by Data Collection AB, Joel Palmius and
+Jonas Hauquier (packaged as the npm module ara3d-data). Point HUMAN_DATA at that package's assets folder.
+Costumes are cut here: shells grown off the body, lofted skirts and sleeves, ribbons laid over the torso, and regalia.
+Blender axes: Z up, the figure faces -Y, metres. Bones, stances and actions are shared with court.py.
+"""
+import gzip, json, os, struct, random
+from math import *
+import numpy as np
+from mathutils import Vector, Quaternion, Matrix
+from mathutils.bvhtree import BVHTree
+A = os.environ.get('HUMAN_DATA', '')
+KIND = dict(Uint32Array='<u4', Uint16Array='<u2', Uint8Array='u1', Float32Array='<f4', Int16Array='<i2', Int8Array='i1', Int32Array='<i4')
+
+def pack(f):
+    b = gzip.decompress(open(os.path.join(A, f), 'rb').read()); n = struct.unpack_from('<I', b, 4)[0]; j = json.loads(b[8:8 + n]); o = 8 + n
+    return j['meta'], {a['name']: np.frombuffer(b, KIND[a['type']], a['length'], o + a['offset']) for a in j['arrays']}
+
+def lin(h):
+    if not isinstance(h, str): return tuple(h)
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(c)
+def mixc(a, b, t): a, b = lin(a), lin(b); return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+GROUP = {'root': 'hips', 'pelvis': 'hips', 'spine05': 'hips', 'spine04': 'spine', 'spine03': 'spine', 'spine02': 'chest', 'spine01': 'chest', 'breast': 'chest', 'clavicle': 'clav',
+         'shoulder01': 'clav', 'upperarm01': 'upperarm', 'upperarm02': 'upperarm', 'lowerarm01': 'forearm', 'lowerarm02': 'forearm', 'wrist': 'hand', 'neck01': 'neck', 'neck02': 'neck', 'neck03': 'neck',
+         'upperleg01': 'thigh', 'upperleg02': 'thigh', 'lowerleg01': 'shin', 'lowerleg02': 'shin', 'foot': 'shin', 'eye': 'eye', 'orbicularis03': 'lid', 'orbicularis04': 'low', 'oculi01': 'brow', 'oculi02': 'brow',
+         'jaw': 'jaw', 'special04': 'jaw', 'oris01': 'jaw', 'oris02': 'jaw', 'oris06': 'jaw', 'oris07': 'jaw', 'risorius03': 'smile', 'oris04': 'head', 'tongue': 'jaw'}
+
+class Human:
+    def __init__(s, sex, race, age=.0, muscle=.5, weight=.5, tall=0., shape={}, height=1.71):
+        meta, a = pack('base.pack'); s.meta = meta; p = a['positions'].reshape(-1, 3).astype(float).copy()
+        s.sex = sex; T = 'web/targets/'
+        mm = 'male' if sex == 'm' else 'female'
+        def add(name, w):
+            if abs(w) < 1e-4: return
+            f = T + name.replace('/', '_', 1) + '.pack'
+            _, d = pack(f); i = np.cumsum(d['idx'].astype(int)); q = np.stack([(d[c + 'lo'].astype(int) | d[c + 'hi'].astype(int) << 8) for c in 'xyz'], 1); q = np.cumsum(q, 0) & 65535; q[q > 32767] -= 65536; p[i] += q * .001 * w
+        ages = (('young', 1 - age), ('old', age)); mus = (('averagemuscle', 1 - abs(2 * muscle - 1)), ('maxmuscle', max(0, 2 * muscle - 1)), ('minmuscle', max(0, 1 - 2 * muscle)))
+        wei = (('averageweight', 1 - abs(2 * weight - 1)), ('maxweight', max(0, 2 * weight - 1)), ('minweight', max(0, 1 - 2 * weight)))
+        for ag, wa in ages:
+            for r, wr in race.items(): add(f'macrodetails/{r}-{mm}-{ag}', wa * wr)
+            for m, wm in mus:
+                for q, ww in wei:
+                    add(f'macrodetails/universal-{mm}-{ag}-{m}-{q}', wa * wm * ww)
+                    add(f'macrodetails/proportions/{mm}-{ag}-{m}-{q}-idealproportions'.replace('proportions/', 'proportions_', 1), wa * wm * ww * .8)
+                    if tall: add(f'macrodetails/height_{mm}-{ag}-{m}-{q}-{"max" if tall > 0 else "min"}height', wa * wm * ww * abs(tall))
+        for k, w in shape.items():
+            pre = k.split('/')[0]
+            if '~' in k: [add(k.replace('~', q), w) for q in 'lr']
+            else: add(k, w)
+        s.raw = p
+        bones = {b['name']: b for b in meta['bones']}; J = {k: p[v].mean(0) for k, v in meta['joints'].items()}
+        s.J = {b: (J[bones[b]['head']], J[bones[b]['tail']]) for b in bones}; s.par = {b: bones[b]['parent'] for b in bones}
+        s.names = [b['name'] for b in meta['bones']]; s.woff, s.wb, s.wv = a['wOff'], a['wBone'], a['wVal']
+        fv = a['faceVerts'].reshape(-1, 4); s.faces = fv; s.fuv = a['faceUVs'].reshape(-1, 4); s.uv = a['uvs'].reshape(-1, 2)
+        s.scale_to = height
+
+    def rows(s, i): return [(s.names[s.wb[k]], float(s.wv[k])) for k in range(s.woff[i], s.woff[i + 1])]
+
+    def pose(s, grip=('R',), curl=.45):
+        """Swing the arms down from the modelling pose, curl the fingers, then move to metres with Z up."""
+        kids = {}
+        for b, q in s.par.items(): kids.setdefault(q, []).append(b)
+        M = {b: np.eye(4) for b in s.names}
+        def turn(b, R):
+            H = np.eye(4); H[:3, :3] = R; c = (M[b] @ np.append(s.J[b][0], 1))[:3]; X = np.eye(4); X[:3, 3] = c; Y = np.eye(4); Y[:3, 3] = -c; K = X @ H @ Y
+            def go(q): M[q] = K @ M[q]; [go(z) for z in kids.get(q, [])]
+            go(b)
+        def at(b, k): return (M[b] @ np.append(s.J[b][k], 1))[:3]
+        def align(b, v, goal, k=1.):
+            v = Vector(v).normalized(); g = Vector(goal).normalized(); q = Quaternion().slerp(v.rotation_difference(g), k); turn(b, np.array(q.to_matrix()))
+        for n, q in (('L', 1), ('R', -1)):
+            align('clavicle.' + n, (q, 0, 0), (q, -.16, 0))
+            align('upperarm01.' + n, at('lowerarm01.' + n, 0) - at('upperarm01.' + n, 0), (q * .27, -1, -.06))
+            align('lowerarm01.' + n, at('wrist.' + n, 0) - at('lowerarm01.' + n, 0), (q * .1, -1, .2))
+            align('wrist.' + n, at('finger3-1.' + n, 0) - at('wrist.' + n, 0), (q * .02, -1, .14))
+            # Curl about the knuckle line.
+            ax = Vector(at('finger2-1.' + n, 0) - at('finger5-1.' + n, 0)).normalized()
+            k = 1.32 if n in grip else curl
+            for f in (2, 3, 4, 5):
+                for j in (1, 2, 3): turn(f'finger{f}-{j}.{n}', np.array(Quaternion(ax, q * k * (1. if j < 3 else .8) * (1 + .06 * (f - 3))).to_matrix()))
+            if n in grip:
+                for j in (1, 2, 3): turn(f'finger1-{j}.{n}', np.array(Quaternion(Vector(at('wrist.' + n, 1) - at('wrist.' + n, 0)).normalized(), -q * .38).to_matrix()))
+        s.M = M; B = np.stack([M[b] for b in s.names]); n = len(s.raw)
+        own = np.repeat(np.arange(n), np.diff(s.woff)); h = np.concatenate([s.raw, np.ones((n, 1))], 1)
+        out = np.zeros((n, 3)); tot = np.zeros(n); np.add.at(tot, own, s.wv); np.add.at(out, own, np.einsum('nij,nj->ni', B[s.wb][:, :3, :], h[own]) * s.wv[:, None]); ok = tot > 0; out[ok] /= tot[ok, None]; out[~ok] = s.raw[~ok]
+        for i in np.where(~ok)[0]: out[i] = s.raw[i]
+        head = .5 * (at('head', 0) + at('head', 1)); floor = out[:13380, 1].min(); s.k = s.scale_to / (head[1] - floor)
+        def world(p): p = np.atleast_2d(p); return np.stack([p[:, 0], -p[:, 2], p[:, 1] - floor], 1) * s.k
+        s.V = world(out); s.joint = lambda b, k=0: Vector(world(at(b, k))[0]); s.B = B; s.world = world
+        s.W = []
+        for i in range(n):
+            w = {}
+            for b, x in s.rows(i): g = s.group(b); w[g] = w.get(g, 0) + x
+            s.W.append(w)
+        return s
+
+    def group(s, b):
+        base, _, side = b.partition('.'); g = GROUP.get(base)
+        if g is None: g = 'hand' if base.startswith(('finger', 'metacarpal')) else 'shin' if base.startswith('toe') else 'jaw' if base.startswith('tongue') else 'head'
+        return g + '.' + side if g in ('clav', 'upperarm', 'forearm', 'hand', 'thigh', 'shin', 'eye', 'lid', 'low', 'brow', 'smile') else g
+
+    def proxy(s, name):
+        """Garment, hair or eye mesh fitted to this body and carried through the same pose."""
+        meta, a = pack(f'proxies/{name}.pack'); n = meta['vertexCount']; r = a['refs'].reshape(n, 3); w = a['weights'].reshape(n, 3); o = a['offsets'].reshape(n, 3)
+        sc = np.array([abs(s.raw[i][c] - s.raw[j][c]) / d for c, (i, j, d) in enumerate(meta['scale'])]) if meta.get('scale') else np.ones(3)
+        p = (s.raw[r] * w[:, :, None]).sum(1) + o * sc
+        out = np.zeros_like(p); W = []
+        for i in range(n):
+            acc = {}; tot = 0
+            for q in range(3):
+                for b, x in s.rows(r[i, q]): acc[b] = acc.get(b, 0) + x * max(0, w[i, q])
+            tot = sum(acc.values()) or 1; m = sum(s.M[b] * x for b, x in acc.items()) / tot if acc else np.eye(4); out[i] = (m @ np.append(p[i], 1))[:3]
+            g = {}
+            for b, x in acc.items(): z = s.group(b); g[z] = g.get(z, 0) + x / tot
+            W.append(g or {'head': 1.})
+        F = []; U = []; k = 0
+        for c in a['faceSizes'].tolist(): F.append(a['faceVerts'][k:k + c].tolist()); U.append(a['faceUVs'][k:k + c].tolist()); k += c
+        return s.world(out), F, a['uvs'].reshape(-1, 2), U, W, meta
+
+class Tailor:
+    def __init__(s, h):
+        s.h = h; s.parts = []; s.hide = set(); s.r = random.Random(7); s.V = h.V[:13380]; s.F = [f for f in h.faces if max(f) < 13380]
+        s.N = s.normals(s.V, s.F); s.body = BVHTree.FromPolygons([Vector(v) for v in s.V], [tuple(map(int, f)) for f in s.F]); s.trees = [s.body]
+        s.main = [max(w, key=w.get) if w else 'head' for w in h.W[:13380]]; s.trunk = BVHTree.FromPolygons([Vector(v) for v in s.V], [tuple(map(int, f)) for f in s.F if not any(s.main[i].startswith(('upperarm', 'forearm', 'hand')) for i in f)])
+        s.head = h.joint('head', 0); s.top = Vector((0, s.V[:, 1][s.V[:, 2] > s.V[:, 2].max() - .02].mean(), s.V[:, 2].max()))
+        s.main = [max(w, key=w.get) if w else 'head' for w in h.W[:13380]]
+    def normals(s, V, F):
+        N = np.zeros_like(V); 
+        for f in F: a, b, c = V[f[0]], V[f[1]], V[f[2]]; n = np.cross(b - a, c - a); N[list(f)] += n
+        return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    def add(s, V, F, col, mat, W, uv=None, fuv=None, solid=True):
+        """col: hex, function of the point, or per-vertex list. W: bone name or per-vertex weights."""
+        V = [Vector(v) for v in V]; C = [lin(col(v)) for v in V] if callable(col) else ([lin(c) for c in col] if isinstance(col, list) and len(col) == len(V) else [lin(col)] * len(V))
+        W = [{W: 1.}] * len(V) if isinstance(W, str) else W; F = [tuple(int(i) for i in f) for f in F]
+        s.parts.append((V, F, C, mat, W, uv, fuv))
+        if solid and mat != 'hair': s.trees.append(BVHTree.FromPolygons(V, F))
+        return len(s.parts) - 1
+    # ---- tailoring
+    def shell(s, sel, d, col, mat='cloth', smooth=2, fold=0., hide=True, thick=True, n=None, grow=None):
+        """Cloth grown off the body wherever sel(point, main bone) holds."""
+        ok = [bool(sel(Vector(s.V[i]), s.main[i])) for i in range(13380)]; F = [f for f in s.F if all(ok[i] for i in f)]
+        if not F: return
+        ids = sorted({int(i) for f in F for i in f}); m = {v: k for k, v in enumerate(ids)}; V = s.V[ids].copy(); N = s.N[ids].copy(); G = [[m[int(i)] for i in f] for f in F]
+        nb = [set() for _ in ids]; cnt = {}
+        for f in G:
+            for a, b in zip(f, f[1:] + f[:1]): nb[a].add(b); nb[b].add(a); e = (min(a, b), max(a, b)); cnt[e] = cnt.get(e, 0) + 1
+        edge = [e for e, c in cnt.items() if c == 1]; rim = {i for e in edge for i in e}
+        V += N * d
+        for _ in range(smooth):
+            Q = V.copy()
+            for i, q in enumerate(nb):
+                if i in rim: q = [x for x in q if x in rim] or q
+                a = V[list(q)].mean(0); Q[i] = V[i] * .4 + a * .6
+            V = Q
+        for _ in range(5):  # draw the hem into a clean line
+            Q = V.copy()
+            for i in rim:
+                q = [x for x in nb[i] if x in rim and cnt.get((min(i, x), max(i, x))) == 1]
+                if len(q) == 2: Q[i] = V[i] * .5 + (V[q[0]] + V[q[1]]) * .25
+            V = Q
+        base = s.V[ids]; gap = ((V - base) * N).sum(1); V += N * np.maximum(0, d * .75 - gap)[:, None]
+        if grow: V = np.array([Vector(v) + Vector(nn) * grow(Vector(v)) for v, nn in zip(V, N)])
+        if fold:
+            for i, v in enumerate(V): a = atan2(v[0], -v[1]); V[i] += N[i] * fold * (sin(v[2] * 46 + 5 * sin(a * 3)) * .5 + sin(v[2] * 23 + a * 9) * .5)
+        W = [s.h.W[i] for i in ids]; P = [Vector(v) for v in V]
+        if thick:  # turn the hem in
+            k = len(P); back = {}
+            for i in rim: back[i] = len(P); P.append(Vector(base[i]) + Vector(N[i]) * .001); W.append(W[i])
+            G2 = []
+            for f in G:
+                for a, b in zip(f, f[1:] + f[:1]):
+                    if cnt[(min(a, b), max(a, b))] == 1: G2.append((b, a, back[a], back[b]))
+            G = G + G2
+        if hide: s.hide |= {tuple(map(int, f)) for f in F}
+        return s.add(P, G, col, mat, W)
+    def radius(s, a, z, cy=0., cx=0., first=0.):
+        """Outer surface distance from the vertical axis at an angle (0 = front)."""
+        d = Vector((sin(a), -cos(a), 0)); o = Vector((cx, cy, z)); best = first
+        for t in s.trees:
+            p = o + d * 1.2; hit = t.ray_cast(p, -d, 1.2)
+            if hit[0]: best = max(best, (hit[0] - o).length)
+        return best
+    def torso(s, a, z, cy=0.):
+        """As radius, but blind to the arms."""
+        d = Vector((sin(a), -cos(a), 0)); o = Vector((0, cy, z)); r = 0; p = o + d * .001; e = 0
+        lim = .24
+        while True:
+            hit = s.trunk.ray_cast(p, d, lim - e)
+            if not hit[0]: break
+            r = (hit[0] - o).length; e = r + .002; p = o + d * e
+            if e > lim: break
+            if r > .08: break
+        return max(r, .07)
+    def loop(s, z, d, n=48, cy=0., fn=None): return [((fn or s.torso)(tau * i / n, z, cy) + d) for i in range(n)]
+    def rings(s, R, col, mat='cloth', W='hips', cy=0., cx=0., close=True, cap=False, thick=.0):
+        """R: list of (z, [radius per angle], cx, cy) from top to bottom."""
+        n = len(R[0][1]); V = []; F = []; X = []
+        for q in R:
+            z, r = q[0], q[1]; ox = q[2] if len(q) > 2 else cx; oy = q[3] if len(q) > 3 else cy
+            for i in range(n): a = tau * i / n; V.append(Vector((ox + sin(a) * r[i], oy - cos(a) * r[i], z + (q[4](a) if len(q) > 4 and q[4] else 0))))
+        for j in range(len(R) - 1):
+            for i in range(n):
+                if not close and i == n - 1: continue
+                k = (i + 1) % n; F.append((j * n + i, (j + 1) * n + i, (j + 1) * n + k, j * n + k))
+        if cap: V.append(Vector((R[0][2] if len(R[0]) > 2 else cx, R[0][3] if len(R[0]) > 3 else cy, R[0][0]))); F += [(len(V) - 1, i, (i + 1) % n) for i in range(n)]
+        if thick: F += [tuple(reversed(f)) for f in F]
+        w = W if isinstance(W, str) or isinstance(W, list) else [W(v) for v in V]
+        return s.add(V, F, col, mat, w)
+    def skirt(s, z0, z1, flare, col, folds=14, amp=.018, d=.012, mat='cloth', steps=22, open=0., cy=.0, W=None, square=0., pinch=0.):
+        """A hanging skirt or gown from the waist to the hem, falling clear of the legs."""
+        n = 128; R = []; keep = [0] * n; r0 = s.r.random() * 9
+        for j in range(steps + 1):
+            t = j / steps; z = z0 + (z1 - z0) * t; row = []
+            raw = [s.torso(tau * i / n, z, cy) if z > s.h.joint('upperleg01.L').z - .02 else s.leg(tau * i / n, z, cy) for i in range(n)]
+            for i in range(n): keep[i] = max(keep[i] * .999, raw[i])
+            sm = [max(keep[i], (keep[i - 3] + keep[(i + 3) % n] + keep[i - 7] + keep[(i + 7) % n] + keep[i - 12] + keep[(i + 12) % n]) / 6) for i in range(n)]
+            for i in range(n):
+                a = tau * i / n; f = sin(a * folds + r0 + 1.3 * sin(a * 3 + t * 1.5)); f = f * .6 + .4 * sin(a * folds * 1.7 + 3 * r0); row.append(sm[i] + d + flare * t ** (1 + pinch) * (1 + square * abs(sin(a)) ** 1.5) + amp * (.25 + t) * f)
+            R.append((z, row, 0, cy))
+        w = W or (lambda v: {'hips': 1.} if v.z < z0 - .1 else {'hips': .5 + .5 * min(1, (z0 - v.z) / .1), 'spine': .5 - .5 * min(1, (z0 - v.z) / .1)})
+        if open:
+            V = []; F = []; m = 100
+            for z, row, ox, oy in R:
+                for i in range(m + 1): a = open / 2 + (tau - open) * i / m; q = a / tau * n; k = int(q) % n; f = q % 1; r = row[k] * (1 - f) + row[(k + 1) % n] * f; V.append(Vector((sin(a) * r, oy - cos(a) * r, z)))
+            for j in range(steps):
+                for i in range(m): b = j * (m + 1) + i; F.append((b, b + m + 1, b + m + 2, b + 1))
+            F += [tuple(reversed(f)) for f in F]; return s.add(V, F, col, mat, [w(v) for v in V])
+        return s.rings(R, col, mat, w)
+    def leg(s, a, z, cy):
+        d = Vector((sin(a), -cos(a), 0)); o = Vector((0, cy, z)); hit = s.trunk.ray_cast(o + d * .33, -d, .33); return (hit[0] - o).length if hit[0] else .05
+    def sleeve(s, side, r0, r1, t0, t1, col, mat='cloth', drop=0., folds=7, amp=.006, lining=None, steps=16):
+        """A sleeve along the arm. t runs 0 shoulder, 1 elbow, 2 wrist. drop hangs the lower edge down."""
+        S = s.h.joint('upperarm01.' + side); E = s.h.joint('lowerarm01.' + side); Q = s.h.joint('wrist.' + side); n = 28; V = []; F = []; W = []
+        for j in range(steps + 1):
+            t = t0 + (t1 - t0) * j / steps; c = S.lerp(E, t) if t < 1 else E.lerp(Q, t - 1); ax = ((E - S).normalized().lerp((Q - E).normalized(), min(1, max(0, (t - .8) / .4)))).normalized(); u = Vector((0, -1, 0)); u = (u - ax * u.dot(ax)).normalized(); v = ax.cross(u); r = r0 + (r1 - r0) * (j / steps) ** 1.3; k = min(1, max(0, (t - .82) / .36))
+            for i in range(n):
+                a = tau * i / n; g = r * (1 + amp / max(r, .01) * sin(folds * a + t * 5)); back = max(0, -cos(a)); V.append(c + u * cos(a) * g + v * sin(a) * g - u * back * drop * (j / steps) ** 1.5 + ax * back * drop * .35 * (j / steps) ** 2)
+                w = {'upperarm.' + side: 1 - k, 'forearm.' + side: k}
+                if t < .15: w = {'clav.' + side: .5 - 3 * t, 'upperarm.' + side: .5 + 3 * t} if t > 0 else {'clav.' + side: .5, 'upperarm.' + side: .5}
+                W.append({a: b for a, b in w.items() if b > 0})
+        for j in range(steps):
+            for i in range(n): k = (i + 1) % n; F.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i))
+        s.add(V, F, col, mat, W); s.add([v for v in V], [tuple(reversed(f)) for f in F], lining or col, mat, W, solid=False)
+    def cloak(s, z0, z1, spread, col, mat='cloth', arc=2.2, folds=15, amp=.022, d=.03, lining=None, top=None):
+        """Falls from the shoulders and down the back; arc is the half angle it wraps round from behind."""
+        n = 96; m = 26; V = []; F = []; W = []; keep = [0] * (n + 1)
+        for j in range(m + 1):
+            t = j / m; z = z0 + (z1 - z0) * t
+            for i in range(n + 1):
+                u = i / n * 2 - 1; a = pi + u * arc; ca = z + (0 if t > 0 else 0)
+                r = s.radius(a, max(z, .5), .0) if z > .75 else 0; keep[i] = max(keep[i], min(r, .34)); 
+            sm = [sum(keep[max(0, min(n, i + q))] for q in range(-6, 7)) / 13 for i in range(n + 1)]
+            for i in range(n + 1):
+                u = i / n * 2 - 1; a = pi + u * arc * (1 - .16 * t); f = sin(u * folds * 1.6 + 1.1 * sin(t * 2.2 + u * 3)); r = max(sm[i], keep[i] * .97) + d + spread * t + amp * (.15 + t) * f
+                V.append(Vector((sin(a) * r, -cos(a) * r, z))); k = min(1, max(0, (z0 - z) / .3)); W.append({'chest': 1 - .6 * k, 'hips': .6 * k} if k > 0 else {'chest': 1.})
+        for j in range(m):
+            for i in range(n): b = j * (n + 1) + i; F.append((b, b + 1, b + n + 2, b + n + 1))
+        s.add(V, [tuple(reversed(f)) for f in F], col, mat, W); s.add([v + Vector((v.x, v.y, 0)).normalized() * -.004 for v in V], F, lining or col, mat, W, solid=False)
+    def ribbon(s, path, w, col, mat='cloth', d=.008, thick=.004, bone=None, n=40, folds=0, cy=0.):
+        """Lay a band over everything already worn. path: (angle, z, optional width factor)."""
+        P = [(p + (1,))[:3] for p in path]; V = []; F = []; W = []; m = 10
+        def cr(t):
+            x = t * (len(P) - 1); i = min(int(x), len(P) - 2); f = x - i; q = [P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]]
+            return [.5 * (2 * q[1][k] + (q[2][k] - q[0][k]) * f + (2 * q[0][k] - 5 * q[1][k] + 4 * q[2][k] - q[3][k]) * f * f + (3 * q[1][k] - q[0][k] - 3 * q[2][k] + q[3][k]) * f ** 3) for k in range(3)]
+        def at(a, z, e): r = max(.03, s.radius(a, z, cy)); return Vector((sin(a) * (r + e), cy - cos(a) * (r + e), z)), r
+        for j in range(n + 1):
+            t = j / n; a, z, k = cr(t); a2, z2, _ = cr(min(1, t + .01)); a1, z1, _ = cr(max(0, t - .01)); p, r = at(a, z, 0); ta, tz = (a2 - a1) * r, z2 - z1; l = hypot(ta, tz) or 1; na, nz = -tz / l, ta / l
+            for i in range(m + 1):
+                e = (i / m - .5) * w * k; q, _ = at(a + na * e / r, z + nz * e, d + thick * (1 - (2 * i / m - 1) ** 6) + (.007 * sin(i / m * folds * pi * 2 + t * 3) if folds else 0)); V.append(q)
+                if bone: W.append({bone: 1.})
+                else: h = s.h.joint('spine03').z; g = min(1, max(0, (q.z - h + .1) / .2)); W.append({x: y for x, y in (('chest', g), ('hips', 1 - g)) if y > 0})
+        for j in range(n):
+            for i in range(m): b = j * (m + 1) + i; F += [(b, b + 1, b + m + 2, b + m + 1), (b, b + m + 1, b + m + 2, b + 1)]
+        return s.add(V, F, col, mat, W)
+    # ---- regalia
+    def headloop(s, z, d=0., n=40):
+        """Outline of the skull at a height, so crowns sit on the head."""
+        c = s.top.y; return [max(.03, s.skull(tau * i / n, z, c)) + d for i in range(n)], c
+    def skull(s, a, z, cy):
+        d = Vector((sin(a), -cos(a), 0)); o = Vector((0, cy, z)); hit = s.body.ray_cast(o + d * .2, -d, .2); r = (hit[0] - o).length if hit[0] else .03
+        return min(r, .098 if abs(sin(a)) > .75 else .125)
+    def crown(s, rows, col, mat='metal', cap=False, n=40, lift=None, cy=0., bone='head'):
+        """rows: (height above the brow line, growth, optional scale). Follows the skull at the brow."""
+        z = s.brow; base, c = s.headloop(z, 0, n); R = []
+        base = [(base[i - 1] + base[i] + base[(i + 1) % n]) / 3 for i in range(n)]
+        for q in rows: k = q[2] if len(q) > 2 else 1; R.append((z + q[0], [b * k + q[1] for b in base], 0, c + cy + (q[3] if len(q) > 3 else 0), lift))
+        R.sort(key=lambda q: -q[0]) if not any(len(q) > 4 for q in rows) else None
+        return s.rings(R, col, mat, bone, cap=cap, thick=1)
+    @property
+    def brow(s): return s.h.joint('eye.L').z + .042
+    def tube(s, pts, rad, col, mat='metal', bone='head', n=8, fine=4, flat=1., W=None):
+        P = [Vector(p) for p in pts]; R = [rad] * len(P) if isinstance(rad, (int, float)) else list(rad)
+        if len(P) > 2:
+            Q = []; T = []
+            for i in range(len(P) - 1):
+                a, b, c, e = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+                for k in range(fine): f = k / fine; Q.append(.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - e) * f * f + (3 * b - a - 3 * c + e) * f ** 3)); T.append(R[i] + (R[i + 1] - R[i]) * f)
+            P, R = Q + [P[-1]], T + [R[-1]]
+        V = []; F = []; u = None
+        for i, p in enumerate(P):
+            t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+            if u is None and flat < 1: u = t.cross(Vector((p.x, p.y - .01, .001)))  # flat pieces lie against the body
+            u = (u - t * u.dot(t)).normalized() if u is not None else t.orthogonal().normalized(); v = t.cross(u)
+            for k in range(n): a = tau * k / n; V.append(p + u * cos(a) * R[i] + v * sin(a) * R[i] * flat)
+        for i in range(len(P) - 1):
+            for k in range(n): j = (k + 1) % n; F.append((i * n + k, i * n + j, (i + 1) * n + j, (i + 1) * n + k))
+        F += [tuple(range(n))[::-1], tuple((len(P) - 1) * n + k for k in range(n))]
+        return s.add(V, F, col, mat, [W(v) for v in V] if W else bone, solid=False)
+    def ball(s, c, r, col, mat='metal', bone='head', n=12, m=8, rot=None):
+        r = (r, r, r) if isinstance(r, (int, float)) else r; V = []; F = []; c = Vector(c)
+        for j in range(m + 1):
+            for i in range(n): a = tau * i / n; b = pi * j / m; q = Vector((sin(b) * cos(a) * r[0], sin(b) * sin(a) * r[1], cos(b) * r[2])); V.append(c + (rot @ q if rot else q))
+        for j in range(m):
+            for i in range(n): k = (i + 1) % n; F.append((j * n + i, (j + 1) * n + i, (j + 1) * n + k, j * n + k))
+        return s.add(V, F, col, mat, bone, solid=False)
+    def plate(s, outline, col, mat, bone, depth, place):
+        """A cut-out shape, thickened. place maps (x, y, layer) to space."""
+        n = len(outline); V = [place(x, y, 0) for x, y in outline] + [place(x, y, depth) for x, y in outline]; F = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]
+        F += [tuple(reversed(f)) for f in F]; return s.add(V, F, col, mat, bone, solid=False)
+    def tuft(s, roots, col, mat='hair', bone='head', length=.05, wide=.006, fall=.6, curl=.0, seg=3, W=None):
+        """Locks of hair, fur or feathers: roots are (point, direction)."""
+        V = []; F = []; C = []; X = []
+        for p, d in roots:
+            p = Vector(p); d = Vector(d).normalized(); k = s.r.uniform(.75, 1.25); side = d.cross(Vector((0, 0, 1))); side = side.normalized() if side.length > .1 else Vector((1, 0, 0)); side = Quaternion(d, s.r.uniform(-.7, .7)) @ side; c = lin(col(p) if callable(col) else col); shade = s.r.uniform(.78, 1.2); c = tuple(min(1, x * shade) for x in c); b = len(V); q = p.copy(); e = d.copy(); L = length(p) if callable(length) else length
+            for j in range(seg + 1):
+                t = j / seg; w = wide * (1 - t ** 1.6 * .92) * (.7 + .5 * sin(pi * min(1, t + .2))); V += [q - side * w, q + side * w, q + e.cross(side).normalized() * w * .7]; C += [tuple(x * (.7 + .45 * t) for x in c)] * 3; X += [W(p) if W else {bone: 1.}] * 3
+                e = (e + Vector((s.r.uniform(-1, 1) * curl, s.r.uniform(-1, 1) * curl, -fall / seg))).normalized(); q = q + e * L * k / seg
+            for j in range(seg):
+                for i in range(3): i2 = (i + 1) % 3; F.append((b + j * 3 + i, b + j * 3 + i2, b + j * 3 + 3 + i2, b + j * 3 + 3 + i))
+        s.parts.append(([Vector(v) for v in V], F + [tuple(reversed(f)) for f in F], C, mat, X, None, None))
+    def scatter(s, sel, n, jitter=1.):
+        """Random points with normals on the bare body."""
+        F = [f for f in s.F if all(sel(Vector(s.V[i])) for i in f)]; out = []
+        if not F: return out
+        ar = np.array([np.linalg.norm(np.cross(s.V[f[1]] - s.V[f[0]], s.V[f[2]] - s.V[f[0]])) for f in F]); ar /= ar.sum(); c = np.cumsum(ar)
+        for _ in range(n): f = F[min(len(F) - 1, int(np.searchsorted(c, s.r.random())))]; w = [s.r.random() for _ in range(4)]; t = sum(w); out.append((Vector(sum(s.V[i] * x for i, x in zip(f, w)) / t), Vector(s.N[list(f)].mean(0))))
+        return out
+    def beard(s, col, length=.04, n=1500, low=0., full=True, moustache=True):
+        """Locks rooted over the jaw, chin and lip."""
+        e = s.h.joint('eye.L'); mo = s.mouth; ear = s.V[:, 0][s.V[:, 2] > e.z].max()
+        def on(p):
+            if p.y > s.top.y + .005: return False
+            if p.z > mo.z + .017: return full and abs(p.x) > .05 and p.z < e.z - .02 and p.y > mo.y + .035
+            if p.z < mo.z - .085 - low: return False
+            if abs(p.x) < .034 and abs(p.z - mo.z) < .0125: return False
+            if abs(p.x) < .034 and p.z > mo.z: return moustache
+            if p.z > mo.z - .012 and abs(p.x) < .04 and not moustache: return False
+            return full and p.z < mo.z + .02 - max(0, .055 - abs(p.x)) * .9 or (not full and abs(p.x) < .024 and p.z < mo.z - .02)
+        R = [(p, (n0 * .55 + Vector((p.x * 2, -.12, -.95))).normalized()) for p, n0 in s.scatter(on, n)]
+        s.tuft(R, col, length=lambda p: length * (.35 + .65 * min(1, max(0, (mo.z + .01 - p.z) / .05))) * (1 if p.z < mo.z else .38), wide=.0042, fall=.5, curl=.09, W=lambda p: {'jaw': 1.} if p.z < mo.z else {'head': 1.})
+    @property
+    def mouth(s):
+        e = s.h.joint('eye.L'); c = e.z - .064 * (1 if s.h.sex == 'm' else .95); d = Vector((0, 1, 0)); hit = s.body.ray_cast(Vector((0, -.4, c)), d); return hit[0] or Vector((0, -.1, c))
+    def stubble(s): pass
+    def face(s, name, dye=None, mat='hair', lift=0.):
+        V, F, uv, U, W, meta = s.h.proxy(name); tex = meta.get('material', {}); 
+        if lift: V = V + np.array([0, 0, lift])
+        if name.startswith('hair_') and 'bangs' not in name:  # keep locks clear of the eyes
+            e = s.h.joint('eye.L'); ok = lambda f: not any(V[i][1] < s.top.y - .062 and V[i][2] < e.z + .04 and abs(V[i][0]) < .072 for i in f)
+            keep = [i for i, f in enumerate(F) if ok(f)]; F = [F[i] for i in keep]; U = [U[i] for i in keep]
+        s.parts.append(([Vector(v) for v in V], [tuple(f) for f in F], [lin(dye or 'ffffff')] * len(V), mat, W, uv, U))
+    def garment(s, name, col, mat='cloth', keep=lambda p: True, grow=0.):
+        V, F, uv, U, W, meta = s.h.proxy(name); F2 = [f for f in F if all(keep(Vector(V[i])) for i in f)]
+        if grow: N = s.normals(np.array(V), [f[:4] for f in F]); V = V + N * grow
+        s.add(V, [tuple(f) for f in F2], col, mat, W); _, a = pack(f'proxies/{name}.pack'); return V

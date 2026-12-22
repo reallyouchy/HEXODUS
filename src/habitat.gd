@@ -1,97 +1,152 @@
 extends RefCounted
+const Trifles = preload("res://src/trifles.gd")
 # Tree community, ground layer, exposed lithology. Counts are per standard cell.
-const TYPES={
-	"Swamp":[31,["Willow","Willow","Alder","Snag"],"Rush","Lichen"],
-	"Marsh":[5,["Willow","Snag"],"Rush","Lichen"],
-	"Bog":[8,["Sprig","Snag","Birchwood"],"Heath","Shale"],
-	"Mangroves":[27,["Mangrove"],"Rush","Lichen"],
-	"Redwoods":[55,["Fir","Fir","Fir","Sprig","Cedar"],"Fern","Lichen"],
-	"Taiga":[51,["Fir","Fir","Sprig","Sprig","Birchwood"],"Heath","Granite"],
-	"Forest":[47,["Fir","Cedar","Fir","Birchwood","Aspen","Sprig","Alder","Sprig","Rowan"],"Fern","Lichen"],
-	"Jungle":[52,["Canopy","Canopy","Palm","Canopy","Willow"],"Fern","Lichen"],
-	"Savannah":[8,["Thorn","Thorn","SavannaGiant"],"Straw","Redstone"],
-	"Grassland":[9,["Cedar","Aspen","Rowan","Alder","Fir"],"Meadow","Granite"],
-	"Steppe":[4,["Cedar","Snag"],"Straw","Shale"],
-	"Wetland":[14,["Willow","Mangrove","Snag"],"Rush","Lichen"],
-	"Tundra":[3,["Sprig","Snag"],"Heath","Shale"],
-	"Desert":[2,["Cactus","Snag"],"Straw","Redstone"],
-	"Ice":[0,[],"","IceShard"],
-	"Sea ice":[0,[],"","IceShard"]
+const TYPES = {
+ "Swamp": [27, ["Willow", "Willow", "Alder", "Snag"], "Rush", "Lichen"],
+ "Marsh": [5, ["Willow", "Snag"], "Rush", "Lichen"],
+ "Bog": [8, ["Sprig", "Snag", "Birchwood"], "Heath", "Shale"],
+ "Mangroves": [24, ["Mangrove"], "Rush", "Lichen"],
+ "Redwoods": [48, ["Fir", "Fir", "Fir", "Sprig", "Cedar"], "Fern", "Lichen"],
+ "Taiga": [42, ["Fir", "Fir", "Sprig", "Sprig", "Birchwood"], "Heath", "Granite"],
+ "Forest": [47, ["Aspen", "Rowan", "Birchwood", "Alder", "Rowan", "Aspen", "Alder", "Birchwood", "Aspen", "Rowan", "Fir"], "Fern", "Lichen"],
+ "Monsoon forest": [26, ["Teak", "Sal", "Teak", "Bamboo", "Sal", "Bamboo", "Teak"], "Straw", "Redstone"],
+ "Jungle": [44, ["Canopy", "Canopy", "Palm", "Canopy", "Willow"], "Fern", "Lichen"],
+ "Savannah": [5, ["Thorn", "Thorn", "SavannaGiant"], "Straw", "Redstone"],
+ "Grassland": [2, ["Aspen", "Rowan", "Alder", "Rowan", "Birchwood"], "Meadow", "Granite"],
+ "Steppe": [1, ["Cedar", "Snag"], "Straw", "Shale"],
+ "Wetland": [14, ["Willow", "Mangrove", "Snag"], "Rush", "Lichen"],
+ "Tundra": [12, ["DwarfWillow", "DwarfWillow", "Sprig", "DwarfBirch", "DwarfWillow", "DwarfBirch"], "Heath", "Shale"],
+ "Desert": [2, ["Cactus", "Thorn"], "Straw", "Redstone"],
+ "Ice": [0, [], "", "IceShard"],
+ "Sea ice": [0, [], "", "IceShard"]
 }
-const GROUND=["Fireweed","Lupine","Yarrow","Straw","Sedge","Meadow","Heath","Fern","Rush"]
-const BARE=["Granite","Redstone","Shale","IceShard","Lichen","Snag"]
-const BROAD=["Birchwood","Aspen","Rowan","Alder","Willow","Meadow","Sedge"]
-static func plant(g,id):
-	var w=g.w
-	var t=w.tiles[id]
-	var rng=RandomNumberGenerator.new()
-	rng.seed=id*7919+w.world_seed
-	var coast_flora=preload("res://src/littoral.gd")
-	if t.bio in coast_flora.MARINE:return coast_flora.bed(g,id,rng)
-	var redwood=t.get("natural_id",-1)==6
-	var cfg=TYPES.get("Redwoods" if redwood else t.bio,[0,[],"","Shale"])
-	var result=[]
-	var trees=cfg[0]
-	var geo=cfg[3]
-	if t.kind=="Volcano":
-		trees=int(trees*.6)
-		geo="IceShard" if t.bio in ["Ice","Tundra"] else ("Redstone" if t.bio in ["Desert","Savannah"] else "Shale")
-	if t.kind=="Mountains":trees=int(trees*.67)
-	if t.res=="Wood" and trees>0:trees=maxi(trees,14)
-	var coastal=t.form=="Coast"
-	var ice=t.bio=="Sea ice"
-	if t.water and not ice and t.kind!="Shallow ocean":return result
-	if t.water and not ice and t.bio!="Mangroves" and not t.adj.any(func(i):return w.tiles[i].kind in ["Hills","Mountains"]):return result
-	var outcrops=6 if t.kind in ["Mountains","Volcano","Hills"] or coastal or t.water else 2
-	if t.bio=="Ice":outcrops=2
-	var herbs=0 if cfg[2]=="" or t.water or t.kind=="Volcano" else (4 if t.bio=="Desert" else (27 if t.bio in ["Tundra","Grassland","Marsh","Savannah","Steppe","Bog"] else 14))
-	var scale=g.cell_scale()
-	for n in trees+herbs+outcrops:
-		var k=rng.randi()%t.corners.size()
-		var a=rng.randf()
-		var b=rng.randf()
-		if a+b>1.:
-			a=1.-a
-			b=1.-b
-		var v=(t.p+(t.corners[k]-t.p)*a+(t.corners[k-1]-t.p)*b).normalized()
-		var dist=v.distance_to(t.p)/w.spacing
-		if t.kind=="Volcano" and dist<.37:continue
-		var s=w.landscape(v,id)
-		var h=s[0]
-		var rock=n>=trees+herbs
-		var herb=not rock and n>=trees
-		var kind=geo
-		var size=rng.randf_range(.061,.161)
-		if rock:
-			if t.water:
-				if ice:
-					if rng.randf()>.22:continue
-					h=-.012
-				elif h<-.04 or h>.02:continue
-			elif h<.001 or dist<.15:continue
-			if t.water or coastal or t.kind=="Mountains":size*=1.38
-			if not t.water:
-				size*=.79
-				if h>.42:size*=.76
-				h-=size*.067*scale
-		else:
-			if t.bio in ["Swamp","Bog","Marsh"] and h>-.019 and s[2]<.15:h=maxf(.012,h)
-			if h<.012 or s[2]>.04 or h>.38+.36*t.heat:continue
-			if herb:
-				kind=cfg[2]
-				if s[2]>.01 or h<.029 or t.bio=="Marsh":kind="Rush"
-				elif t.bio in ["Tundra","Grassland","Steppe","Savannah","Forest","Bog","Taiga"]:
-					var bloom=w.detail.get_noise_3dv(v*6.1)
-					if bloom>.07:kind="Yarrow" if t.bio in ["Savannah","Steppe"] else ("Fireweed" if bloom>.25 else "Lupine")
-				size*=.52
-			else:
-				if dist<.155 or w.detail.get_noise_3dv(v*4.2)<-.29:continue
-				kind=cfg[1][rng.randi()%cfg[1].size()]
-				if t.bio=="Desert" and (h<.035 or s[2]>.01):kind="Palm"
-				if t.bio=="Tundra" or kind=="Cactus":size*=.62
-				if t.bio=="Jungle" or redwood:size*=1.25
-				if rng.randf()<.032:kind="Snag"
-		var yaw=rng.randf()*TAU
-		var tr=Transform3D(g.pose(v)*Basis(Vector3.UP,yaw)*Basis.from_scale(Vector3.ONE*size*scale),v*(g.R+h-.002))
-		result.append([kind,tr,dist])
-	return result
+const GROUND = ["Fireweed", "Lupine", "Yarrow", "Straw", "Sedge", "Meadow", "Heath", "Fern", "Rush", "Reeds"]
+const BARE = ["Arch", "Granite", "Redstone", "Shale", "IceShard", "Lichen", "Snag"]
+const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge"]
+static func plant(g, id):
+ var w = g.w
+ var t = w.tiles[id]
+ var rng = RandomNumberGenerator.new()
+ rng.seed = id * 7919 + w.world_seed
+ var coast_flora = preload("res://src/littoral.gd")
+ if t.bio in coast_flora.MARINE: return coast_flora.bed(g, id, rng)
+ var redwood = t.get("natural_id", -1) == 6
+ var cfg = TYPES.get("Redwoods" if redwood else t.bio, [0, [], "", "Shale"])
+ # The shores of a lake carry the plants of the country round about, and reeds in the shallows.
+ var lake = t.kind == "Lake"
+ if lake:
+  var near = t.adj.filter(func(a): return not w.tiles[a].water and TYPES.has(w.tiles[a].bio))
+  if near.is_empty(): return []
+  var like = TYPES[w.tiles[near[id % near.size()]].bio]
+  cfg = [int(like[0] * 0.6), like[1], like[2], like[3]]
+ var result = []
+ var trees = cfg[0]
+ var geo = cfg[3]
+ if t.kind == "Volcano":
+  trees = int(trees * 0.6)
+  geo = "IceShard" if t.bio in ["Ice", "Tundra"] else ("Redstone" if t.bio in ["Desert", "Savannah"] else "Shale")
+ if t.kind == "Mountains": trees = int(trees * 0.67)
+ if t.res == "Wood" and trees > 0: trees = maxi(trees, 14)
+ var coastal = t.form == "Coast"
+ var ice = t.bio == "Sea ice"
+ var seaside = not t.water and t.adj.any(func(i): return w.tiles[i].water and w.tiles[i].kind != "Lake")
+ if seaside and t.bio == "Desert": trees = maxi(trees, 6)
+ if seaside and t.bio == "Savannah": trees += 6
+ if t.water and not ice and t.kind != "Lake" and t.adj.any(func(i): return w.tiles[i].bio == "Sea ice"):
+
+  for b in 2 + rng.randi() % 4:
+   var k0 = rng.randi() % t.corners.size()
+   var f0 = rng.randf_range(0.1, 0.7)
+   var vb = t.p.lerp(t.corners[k0], f0).normalized()
+   var sb = w.landscape(vb, id)
+   var sz = rng.randf_range(0.18, 0.5) * g.cell_scale()
+   var trb = Transform3D(g.pose(vb) * Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.7, 1.0) * sz), vb * (g.R - 0.012))
+   result.append(["IceShard", trb, f0, g.site_data(id, sb)])
+  return result
+ if t.water and not ice and t.kind != "Shallow ocean" and not lake: return result
+ var under_cliff = t.water and not ice and t.adj.any(func(i): return w.tiles[i].get("cliff", false))
+ if t.water and not lake and not ice and t.bio != "Mangroves" and not under_cliff and not t.adj.any(func(i): return w.tiles[i].kind in ["Hills", "Mountains"]): return result
+ var outcrops = 6 if t.kind in ["Mountains", "Volcano", "Hills"] or coastal or t.water else 2
+ if t.get("cliff", false): outcrops = 24
+ if under_cliff: outcrops = 40
+ if t.bio == "Ice": outcrops = 2
+ var herbs = 0 if cfg[2] == "" or t.water and not lake or t.kind == "Volcano" else (4 if t.bio == "Desert" else (27 if t.bio in ["Tundra", "Grassland", "Marsh", "Savannah", "Steppe", "Bog"] else 14))
+ # Wetlands are carpeted: reeds standing in the pools, sedge and tall grass on the ground between.
+ var mire = t.bio in ["Swamp", "Marsh", "Bog", "Wetland"] and t.kind == "Plains"
+ if mire: herbs = {"Swamp": 130, "Marsh": 210, "Bog": 150, "Wetland": 130}[t.bio]
+ if lake:
+  herbs = 0 if cfg[2] == "" else 70
+  outcrops = 8
+ var oasis = t.get("oasis", false)
+ if oasis:
+  trees = 11
+  herbs = 22
+  outcrops = 5
+ var scale = g.cell_scale()
+ for n in trees + herbs + outcrops:
+  var k = rng.randi() % t.corners.size()
+  var a = rng.randf()
+  var b = rng.randf()
+  if a + b > 1.0:
+   a = 1.0 - a
+   b = 1.0 - b
+  var v = (t.p + (t.corners[k] - t.p) * a + (t.corners[k - 1] - t.p) * b).normalized()
+  var dist = v.distance_to(t.p) / w.spacing
+  if t.kind == "Volcano" and dist < 0.37: continue
+
+  if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): continue
+  var s = w.landscape(v, id)
+  var h = s[0]
+  var rock = n >= trees + herbs
+  var herb = not rock and n >= trees
+  if not rock and not t.water and seaside and t.bio != "Mangroves" and h < 0.022: continue
+  var kind = geo
+  var size = rng.randf_range(0.061, 0.161)
+  if rock:
+   if t.water and not lake:
+    if ice:
+     if rng.randf() > 0.22: continue
+     h = -0.012
+    elif h < -0.04 or h > 0.02: continue
+   elif h < 0.001 or dist < 0.15 or s[2] > 0.5: continue
+   if t.water and not lake or coastal or t.kind == "Mountains": size *= 1.38 if not under_cliff else rng.randf_range(1.0, 2.1)
+   if not t.water or lake:
+    size *= 0.79
+    if h > 0.29: size *= 0.76
+    h -= size * 0.067 * scale
+  else:
+   var pool = mire and s.size() > 5 and s[5] != null and s[5].x > h
+   # Reed beds stand here and there along the shallows, never all the way round.
+   if lake and herb and s[2] > 0.05 and s[2] < 1.0 and w.detail.get_noise_3dv(v * 2.7) > -0.02: pool = true
+   if pool and not herb and t.bio != "Swamp": continue
+   if pool and herb and rng.randf() < 0.35: continue
+   if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat: continue
+   if herb:
+    kind = cfg[2]
+    if s[2] > 0.01 or h < 0.029: kind = "Reeds" if mire or pool else "Rush"
+    elif mire:
+     var patch = w.detail.get_noise_3dv(v * 5.3)
+     kind = "Reeds" if patch > 0.0 else ("Sedge" if patch > -0.12 or t.bio != "Marsh" else "Meadow")
+     if t.bio == "Bog" and rng.randf() < 0.4: kind = "Heath"
+    if oasis: kind = "Rush" if dist < 0.27 else "Meadow"
+    elif t.bio in ["Tundra", "Grassland", "Steppe", "Savannah", "Forest", "Taiga"]:
+     var bloom = w.detail.get_noise_3dv(v * 6.1)
+     if bloom > 0.07: kind = "Yarrow" if t.bio in ["Savannah", "Steppe"] else ("Fireweed" if bloom > 0.25 else "Lupine")
+    size *= 0.52 if not mire else 0.8
+   else:
+    if dist < 0.155 or w.detail.get_noise_3dv(v * 4.2) < -0.29: continue
+    kind = cfg[1][rng.randi() % cfg[1].size()]
+    if t.bio == "Desert" and (h < 0.035 or s[2] > 0.01 or seaside or oasis): kind = "Palm"
+    if kind == "Cactus": size *= 0.62
+    if redwood: size *= 1.25
+    if t.bio == "Forest" and kind in BROAD: size *= 1.15
+    if t.bio != "Desert" and rng.randf() < 0.032: kind = "Snag"
+  var yaw = rng.randf() * TAU
+
+  # Woodland keeps in step with the houses beside it.
+  size *= 0.84
+  var tr = Transform3D(g.pose(v) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size * scale), v * (g.R + h - 0.002 - size * scale * 0.05))
+  result.append([kind, tr, dist, g.site_data(id, s)])
+ # Every third plant or so plays host; their order is kept, so nothing else moves.
+ result.append_array(Trifles.strew(g, id, rng, result.filter(func(e): return e[0] not in GROUND)))
+ return result

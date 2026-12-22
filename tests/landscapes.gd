@@ -8,14 +8,6 @@ func run():
 	if not name:name="views"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://"+name))
 	root.size=Vector2i(1280,720) if full else Vector2i(1024,576)
-	var bg=CanvasLayer.new()
-	bg.layer=-1
-	root.add_child(bg)
-	var pic=TextureRect.new()
-	bg.add_child(pic)
-	pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	pic.texture=load("res://art/firmament.jpg")
-	pic.size=Vector2(1440,810)
 	var g=preload("res://src/globe.gd").new()
 	root.add_child(g)
 	var sim=preload("res://src/simulation.gd").new()
@@ -64,10 +56,13 @@ func run():
 	best["Night"]=home
 	var views=["Camp","Mountains-Desert","Mountains-Ice","Mountains-Forest","River","World"]
 	if full:views+=["Mountains-Taiga","Mountains-Tundra","Mountains-Jungle","Mountains-Grassland","Mountains-Savannah","Volcano","Forest","Grassland","Desert","Tundra","Jungle","Wetland","Coast","Night","Taiga","Steppe","Savannah","Coral reef","Sea ice"]
+	# VIEWS=Camp,River captures a chosen subset; RANGE=1.9 moves the camera in or out.
+	if OS.get_environment("VIEWS"):views=Array(OS.get_environment("VIEWS").split(","))
 	for k in views:
 		if not best.has(k):continue
 		g.focus(best[k],true)
 		g.range_now=26. if k=="World" else (2.25 if k in ["Camp","Night"] else 4.35)
+		if OS.get_environment("RANGE") and k!="World":g.range_now=float(OS.get_environment("RANGE"))
 		g.distance=g.range_now
 		g.night_override=1. if k=="Night" else 0.
 		g.phase=0.

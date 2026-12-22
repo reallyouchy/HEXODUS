@@ -29,7 +29,7 @@ Select a unit to see health, supply, movement, sight and commands at bottom cent
 
 Rivers support faster growth. Nearby settlements exchange ideas, especially along active trade lanes and through religion and migration. Military pressure speeds weapon development. Food security, work, happiness, safety, housing, culture, religion and disasters influence migration. The **Population** tab reports net movement in the most recent round. Households carry their culture and beliefs to their destination.
 
-The Trade and Borders lenses show animated paths. A yellow arrow also appears when a new international lane becomes active. A grey lane is being raided. A red arrow is the selected unit’s supply route. The minimap options include **Wonder names**. Each landmark grants its listed bonuses once per settlement that controls one or more of its tiles.
+The Trade and Borders lenses show routes as glowing ribbons that curve over the land. A gold ribbon also appears when a new international lane becomes active. A grey lane is being raided. A red ribbon is the selected unit’s supply route. The minimap options include **Wonder names**. Each landmark grants its listed bonuses once per settlement that controls one or more of its tiles.
 
 Press a mouse button, key, controller button or tap to skip the current cinematic.
 
@@ -37,7 +37,7 @@ Press a mouse button, key, controller button or tap to skip the current cinemati
 
 | Input | Action |
 | --- | --- |
-| Left drag, scroll wheel | Rotate the planet, zoom |
+| Left drag, scroll wheel | Rotate the planet, zoom. The view leans to 45° at most as you come closer |
 | Click a unit or city | Inspect and issue orders |
 | Click a marked neighbor | Walk to an empty tile |
 | Right-click | Move, join a friendly stack or attack a hostile target |
@@ -60,6 +60,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 - **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Choose a tradition for each age, including missed ones. The laurels near the season open Great People. A prophet founds a faith or adds a belief. Build a sacred site and gather five followers there for the Votive sun relic. House a work through the territory panel.
 - **Diplomacy** lets you meet major leaders. Locate smaller powers on the map first. Gifts improve relations. An alliance needs 20 relations. Hotseat partners see treaty requests when they take control. Declaring war terminates trade and alliances.
 - **Government** types and policies come from discoveries. When a discovery opens a new government you may keep yours or change for free. Otherwise a government should stand for 20 turns: changing sooner costs gold, legitimacy, loyalty and stored food and brings eight turns of turmoil. Each type sets a number of policy slots, which grows with the ages. Every slot can be rewritten for free when a discovery brings a new policy. Rewriting them at another time costs gold and legitimacy and strains the country for four turns.
+- **Cities** show their health under their name, with a blue armor bar above it. Armor grows with the size of the settlement and with City walls. It takes damage first and is patched up each turn.
 - **Military** units recover inside your territory. Beyond it, open a supply route from the unit bar: 1 food a turn and up to 6 tiles before Coinage, 1 gold and up to 12 tiles after. The unit bar also names, skips and disbands units, and a camp can be disbanded from its panel. Three XP gives a promotion. After Mechanization, merge adjacent troops of the same kind. Aircraft strike from their base or defend against incoming attacks. Missiles are single use. A nuclear strike also damages nearby friendly forces.
 
 ## How to win
@@ -89,3 +90,23 @@ Base industry equals population × city means. Each resident starts at 3 industr
 The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each day advances the moon by one phase. Eight phases take one season, or 32 turns. Four seasons make a 128-turn year. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
 
 Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. Sown plots mature at the next season boundary. The photo controls override lighting only.
+
+## New in 0.12
+
+- **World.** Four planet sizes from 1,212 to 10,242 cells, 2–12 peoples and 0–8 city states. Heights cover the same range at every size. On Earth, *True time* brings each people in near the year it entered history.
+- **Calendar.** The game opens near 12,000 BCE and slows as history quickens. The date depends on the turn and the turn limit.
+- **Old Stone Age.** Camps last ten turns, then the band moves on with its stores and may grow to two. Shelter lets people stay. Until Pottery, ground out of sight for more than five turns slips back under the clouds.
+- **Resources.** Crops, herds, ore and shoals spread over their whole tile. Any wooded tile yields wood and any hill yields stone. Tea, cocoa, diamonds and natural gas are new.
+- **Rivers and sea.** Boats use navigable rivers after Sailing. No one can settle on them, and bridging one needs Engineering. Before Steam Engine, sailing against an ocean current costs 2 moves.
+- **Trade.** Lead a Merchant (Trade) to another settlement to lay a trail. After Wheel your cities pave trade lanes one tile a turn for a stone, and with steel they become railroads.
+- **City states** pay friends (20 relations) half their gift and patrons all of it. At 45 relations, 40 gold makes one your vassal. Vassals drift away if neglected.
+- **Barbarian clans** each have a temper: Raiders, Sellswords, Reavers, Wanderers, Keepers or Zealots. Pay tribute for 20 turns of peace, hire them, send them against a rival, storm the camp, or win them over at 50 relations and they build a city state.
+- **Energy.** After Electricity, coal, oil and natural gas plants burn fuel and each needs one resident to run.
+- **Units** have a class, armor and experience, and choose one of up to three traits at each promotion. A unit at 0 HP dies, whatever the cause.
+- **Settings.** Landscape detail runs from Low to Ultra, and *Quick moves* skips movement animation.
+
+## Visual settings
+
+Open **Settings → Advanced visuals**. A preset (Low, Medium, High or Ultra) sets shadows, ground detail, plants, clouds, anti-aliasing, sharpness and bloom at once, and the rows below show what it chose. Change any of them and the preset reads Custom. Brightness, contrast, colour and the frame limit are yours alone. On a world you have already explored widely, distant ground takes its new detail the next time you load the campaign. If the game runs slowly, lower **Sharpness** first, then **Shadows**.
+
+The **Shape** row in world setup leans a new planet toward broken coasts, island chains or inland seas.

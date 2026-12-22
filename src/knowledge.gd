@@ -3,368 +3,375 @@ extends RefCounted
 ## science pool: each discovery within reach advances from its own branch's practical activity,
 ## the institutions that train specialists, and contact with peoples who already know it.
 ##
-const Data=preload("res://src/discoveries.gd")
-const BRANCHES={"Science":"79d5cb","Culture":"edbf78"}
-var nodes={}
-var costs={}
-var reqs={}
-const WAIVE=24
-const VALUE={"Wood":3,"Stone":3,"Clay":3,"Copper":6,"Tin":7,"Iron":10,"Coal":6,"Oil":9,"Uranium":30,"Tools":12,"Bronze":14,"Steel":22,"Machinery":30,"Fuel":18,"Electronics":40,"Components":50}
-const FIXED={"Hunting & Gathering":[{},[]],"Stone Tools":[{"Stone":1},[]],"Fire":[{"Stone":1,"Wood":1},[["a:gather:1"]]],"Language":[{"Wood":1},[["q:3"]]]}
-var order=[]
+const Data = preload("res://src/discoveries.gd")
+const BRANCHES = {"Science": "79d5cb", "Culture": "edbf78"}
+var nodes = {}
+var costs = {}
+var reqs = {}
+const WAIVE = 24
+const VALUE={"Wood":3,"Stone":3,"Copper":6,"Tin":7,"Iron":10,"Coal":6,"Oil":9,"Uranium":30,"Tools":12,"Bronze":14,"Steel":22,"Machinery":30,"Fuel":18,"Electronics":40,"Components":50}
+const FIXED = {"Hunting & Gathering": [{}, []], "Stone Tools": [{"Stone": 1}, []], "Fire": [{"Stone": 1, "Wood": 1}, [["a:gather:1"]]], "Language": [{"Wood": 1}, [["q:3"]]]}
+var order = []
 
 func _init():
-	for row in Data.ROWS:
-		var name=row[0]
-		var ways=[]
-		if row[5]:
-			for alt in row[5].split("/"):
-				ways.append(Array(alt.strip_edges().split(";")))
-		var effect=["",0]
-		if row[6]:
-			var parts=row[6].split(":")
-			effect=[parts[0],int(parts[1])]
-		nodes[name]={"name":name,"age":row[1],"branch":row[2],"needs":row[3],"opens":row[4],"ways":ways,"effect":effect,"icon":row[7]}
-		order.append(name)
-	plan()
+ for row in Data.ROWS:
+  var name = row[0]
+  var ways = []
+  if row[5]:
+   for alt in row[5].split("/"):
+    ways.append(Array(alt.strip_edges().split(";")))
+  var effect = ["", 0]
+  if row[6]:
+   var parts = row[6].split(":")
+   effect = [parts[0], int(parts[1])]
+  nodes[name] = {"name": name, "age": row[1], "branch": row[2], "needs": row[3], "opens": row[4], "ways": ways, "effect": effect, "icon": row[7]}
+  order.append(name)
+ plan()
 
 func migrate(f):
-	var known=[]
-	for old in f.tech:
-		var name=Data.LEGACY.get(old,old)
-		if nodes.has(name) and name not in known:known.append(name)
+ var known = []
+ for old in f.tech:
+  var name = Data.LEGACY.get(old, old)
+  if nodes.has(name) and name not in known: known.append(name)
 	# Restore the primary path so previously learned discoveries remain connected.
-	for i in range(order.size()-1,-1,-1):
-		var name=order[i]
-		if name in known and nodes[name].needs:
-			var parent=nodes[name].needs[0]
-			if parent not in known:known.append(parent)
-	f.tech=known
-	for field in ["wait","progress"]:
-		var values={}
-		for old in f.get(field,{}):
-			var key=Data.LEGACY.get(old,old)
-			if nodes.has(key) and key not in known:
-				values[key]=max(values.get(key,0),f[field][old])
-		f[field]=values
-	f.target=Data.LEGACY.get(f.target,f.target)
-	if not nodes.has(f.target) or f.target in known or not nodes[f.target].needs.all(func(k):return k in known):
-		f.target=order.filter(func(k):return k not in known and nodes[k].needs.all(func(v):return v in known)).front() if known.size()<order.size() else ""
+ for i in range(order.size() - 1, -1, -1):
+  var name = order[i]
+  if name in known and nodes[name].needs:
+   var parent = nodes[name].needs[0]
+   if parent not in known: known.append(parent)
+ f.tech = known
+ for field in ["wait", "progress"]:
+  var values = {}
+  for old in f.get(field, {}):
+   var key = Data.LEGACY.get(old, old)
+   if nodes.has(key) and key not in known:
+    values[key] = max(values.get(key, 0), f[field][old])
+  f[field] = values
+ f.target = Data.LEGACY.get(f.target, f.target)
+ if not nodes.has(f.target) or f.target in known or not nodes[f.target].needs.all(func(k): return k in known):
+  f.target = order.filter(func(k): return k not in known and nodes[k].needs.all(func(v): return v in known)).front() if known.size() < order.size() else ""
 
 ## Each discovery gets a material cost and practice requirements.
 func plan():
-	var tiers=[["Stone","Wood"],["Stone","Wood","Clay"],["Clay","Copper","Tin","Stone"],["Copper","Tin","Wood","Stone"],["Iron","Tools","Stone","Wood"],["Iron","Tools","Coal","Bronze"],["Steel","Coal","Iron","Tools"],["Steel","Machinery","Coal","Oil"],["Machinery","Fuel","Oil","Steel"],["Electronics","Fuel","Machinery","Oil"],["Electronics","Components","Fuel","Uranium"]]
-	for name in order:
-		var n=nodes[name]
-		var cost={}
-		var ways=[]
-		for way in n.ways:
-			var keep=[]
-			for c in way:
-				var q=c.split(":")
-				if q[0]=="s" and n.ways.size()==1:cost[q[1]]=cost.get(q[1],0)+(int(q[2]) if q.size()>2 else 1)
-				else:keep.append(c)
-			if keep:ways.append(keep)
-		var tier=tiers[clampi(n.age*tiers.size()/15,0,tiers.size()-1)]
-		var h=absi(hash(name))
-		var amt=1+n.age/2
-		var m=tier[h%tier.size()]
-		cost[m]=cost.get(m,0)+amt
-		if n.age>0:
-			var m2=tier[(h/7)%tier.size()]
-			if m2!=m:cost[m2]=cost.get(m2,0)+maxi(1,amt/2)
-		if FIXED.has(name):
-			cost=FIXED[name][0].duplicate()
-			ways=FIXED[name][1].duplicate(true)
-		elif not ways:
-			ways=[["p:%d"%maxi(1,n.age*2)]]
-		costs[name]=cost
-		reqs[name]=ways
+ var tiers=[["Stone","Wood"],["Stone","Wood"],["Copper","Tin","Stone"],["Copper","Tin","Wood","Stone"],["Iron","Tools","Stone","Wood"],["Iron","Tools","Coal","Bronze"],["Steel","Coal","Iron","Tools"],["Steel","Machinery","Coal","Oil"],["Machinery","Fuel","Oil","Steel"],["Electronics","Fuel","Machinery","Oil"],["Electronics","Components","Fuel","Uranium"]]
+ for name in order:
+  var n = nodes[name]
+  var cost = {}
+  var ways = []
+  for way in n.ways:
+   var keep = []
+   for c in way:
+    var q = c.split(":")
+    if q[0] == "s" and n.ways.size() == 1: cost[q[1]] = cost.get(q[1], 0) + (int(q[2]) if q.size() > 2 else 1)
+    else: keep.append(c)
+   if keep: ways.append(keep)
+  var tier = tiers[clampi(n.age * tiers.size() / 15, 0, tiers.size() - 1)]
+  var h = absi(hash(name))
+  var amt = 1 + n.age / 2
+  var m = tier[h % tier.size()]
+  cost[m] = cost.get(m, 0) + amt
+  if n.age > 0:
+   var m2 = tier[(h / 7) % tier.size()]
+   if m2 != m: cost[m2] = cost.get(m2, 0) + maxi(1, amt / 2)
+  if FIXED.has(name):
+   cost = FIXED[name][0].duplicate()
+   ways = FIXED[name][1].duplicate(true)
+  elif not ways:
+   ways = [["p:%d" % maxi(1, n.age * 2)]]
+  costs[name] = cost
+  reqs[name] = ways
 
 func work(name):
-	var a=nodes[name].age
-	return roundi((3+4.5*a+1.9*a*a)*(1.+.085*a))
+ var a = nodes[name].age
+ return roundi((3 + 4.5 * a + 1.9 * a * a) * (1.0 + 0.085 * a))
 
-func bonus(f,key):
-	var total=0
-	for k in f.tech:
-		if nodes.has(k) and nodes[k].effect[0]==key:total+=nodes[k].effect[1]
-	return total
+var effects = {}
+func bonus(f, key):
+ var item = effects.get(f.id)
+ if not item or item[0] != f.tech:
+  var totals = {}
+  for k in f.tech:
+   if nodes.has(k):
+    var e = nodes[k].effect
+    totals[e[0]] = totals.get(e[0], 0) + e[1]
+  item = [f.tech.duplicate(), totals]
+  effects[f.id] = item
+ return item[1].get(key, 0)
 
 func describe(clause):
-	var p=clause.split(":")
-	var n=int(p[2]) if p.size()>2 else (int(p[1]) if p.size()>1 and p[1].is_valid_int() else 1)
-	match p[0]:
-		"s":return "Hold %d %s"%[n,p[1]]
-		"r":return p[1]+" within reach"
-		"t":return p[1]+" within reach"
-		"a":return {"gather":"Gather","hunt":"Hunt","build":"Complete builds","harvest":"Harvest","worship":"Worship","sow":"Sow fields","farm":"Improve fields","battle":"Fight battles","voyage":"Make sea voyages","trade":"Trade along routes"}.get(p[1],p[1].capitalize())+(" once" if n==1 else " %d times"%n)
-		"p":return "1 resident" if n==1 else "%d residents"%n
-		"n":return "%d settlement%s"%[n,"" if n==1 else "s"]
-		"g":return "A settlement of stage %d"%n
-		"q":return "A settlement of more than %d residents"%(n-1)
-		"b":return "A "+p[1]
-		"c":return "A coastal settlement"
-		"v":return "A river settlement"
-		"o":return "A trade route"
-		"u":return ("A "+p[1].to_lower()+" unit") if p[1] in ["Land","Sea","Air","Space"] else ("A "+p[1])
-		"j":return "Complete "+p[1]
-		"k":return "%d discoveries known"%n
-	return clause
+ var p = clause.split(":")
+ var n = int(p[2]) if p.size() > 2 else (int(p[1]) if p.size() > 1 and p[1].is_valid_int() else 1)
+ match p[0]:
+  "s": return "Hold %d %s" % [n, p[1]]
+  "r": return p[1] + " within reach"
+  "t": return p[1] + " within reach"
+  "a": return {"gather": "Gather", "hunt": "Hunt", "build": "Complete builds", "harvest": "Harvest", "worship": "Worship", "sow": "Sow fields", "farm": "Improve fields", "battle": "Fight battles", "voyage": "Make sea voyages", "trade": "Trade along routes"}.get(p[1], p[1].capitalize()) + (" once" if n == 1 else " %d times" % n)
+  "p": return "1 resident" if n == 1 else "%d residents" % n
+  "n": return "%d settlement%s" % [n, "" if n == 1 else "s"]
+  "g": return "A settlement of stage %d" % n
+  "q": return "A settlement of more than %d residents" % (n - 1)
+  "b": return "A " + p[1]
+  "c": return "A coastal settlement"
+  "v": return "A river settlement"
+  "o": return "A trade route"
+  "u": return ("A " + p[1].to_lower() + " unit") if p[1] in ["Land", "Sea", "Air", "Space"] else ("A " + p[1])
+  "j": return "Complete " + p[1]
+  "k": return "%d discoveries known" % n
+ return clause
 
 ## Snapshot of what a player can draw on this turn.
-func context(sim,f):
-	var reach={}
-	for i in sim.world.tiles.size():
-		if sim.world.tiles[i].owner==f.id:reach[i]=true
-	for u in sim.troops(f.id):
-		for j in sim.world.patch(u.at,1):reach[j]=true
-	var towns=sim.towns(f.id)
-	var ctx={"reach":reach,"towns":towns,"pop":0,"stage":0,"built":{},"coast":false,"river":false,"units":{},"res":{},"terrain":{},}
-	for c in towns:
-		ctx.pop+=c.pop
-		ctx.stage=max(ctx.stage,sim.stage(c))
-		for b in c.built:ctx.built[b]=ctx.built.get(b,0)+1
-		if sim.shore(c)>=0:ctx.coast=true
-		if sim.world.tiles[c.at].river>=0 or sim.world.tiles[c.at].adj.any(func(a):return sim.world.tiles[a].river==c.at):ctx.river=true
-	for u in sim.troops(f.id):
-		ctx.units[u.kind]=true
-		ctx.units[sim.UNITS[u.kind][7]]=true
-	for i in reach:
-		var t=sim.world.tiles[i]
-		if t.res:ctx.res[t.res]=true
-		for k in sim.Planet.sources(t):ctx.res[k]=true
-		for k in [t.kind,t.bio,t.get("form","")]:
-			if k:ctx.terrain[k]=true
-		if t.bio in sim.Planet.WETLANDS or t.get("floodplain",false):ctx.terrain["Wetland"]=true
-		if t.river>=0:ctx.river_seen=true
-		if t.water and t.kind!="Lake":ctx.terrain["Coast"]=true
-	return ctx
+func context(sim, f):
+ var reach = {}
+ for town in sim.towns(f.id):
+  for i in sim.territory(town): reach[i] = true
+ for u in sim.troops(f.id):
+  for j in sim.world.patch(u.at, 1): reach[j] = true
+ var towns = sim.towns(f.id)
+ var ctx = {"reach": reach, "towns": towns, "pop": 0, "stage": 0, "built": {}, "coast": false, "river": false, "units": {}, "res": {}, "terrain": {}, "scholars": 0.0}
+ for c in towns:
+  ctx.pop += c.pop
+  ctx.stage = max(ctx.stage, sim.stage(c))
+  for b in c.built: ctx.built[b] = ctx.built.get(b, 0) + 1
+  if sim.shore(c) >= 0: ctx.coast = true
+  if sim.world.tiles[c.at].river >= 0 or sim.world.tiles[c.at].adj.any(func(a): return sim.world.tiles[a].river == c.at): ctx.river = true
+ for u in sim.troops(f.id):
+  ctx.units[u.kind] = true
+  ctx.units[sim.UNITS[u.kind][7]] = true
+ for i in reach:
+  var t = sim.world.tiles[i]
+  if t.res: ctx.res[t.res] = true
+  for k in sim.Planet.sources(t):ctx.res[k]=true
+  for k in [t.kind, t.bio, t.get("form", "")]:
+   if k: ctx.terrain[k] = true
+  if t.bio in sim.Planet.WETLANDS or t.get("floodplain", false): ctx.terrain["Wetland"] = true
+  if t.river >= 0: ctx.river_seen = true
+  if t.water and t.kind != "Lake": ctx.terrain["Coast"] = true
+ return ctx
 
-func clause_met(sim,f,ctx,clause):
-	var p=clause.split(":")
-	match p[0]:
-		"s":return f.stock.get(p[1],0)>=(int(p[2]) if p.size()>2 else 1)
-		"r":return ctx.res.has(p[1]) or f.stock.get(p[1],0)>0
-		"t":return ctx.terrain.has(p[1])
-		"a":return f.get("acts",{}).get(p[1],0)>=(int(p[2]) if p.size()>2 else 1)
-		"p":return ctx.pop>=int(p[1])
-		"n":return ctx.towns.size()>=int(p[1])
-		"g":return ctx.stage>=int(p[1])
-		"q":return ctx.towns.any(func(c):return c.pop>=int(p[1]))
-		"b":return ctx.built.has(p[1])
-		"c":return ctx.coast
-		"v":return ctx.river or ctx.has("river_seen")
-		"o":return f.routes.size()>0
-		"u":return ctx.units.has(p[1])
-		"j":return p[1] in f.projects
-		"k":return f.tech.size()>=int(p[1])
-	return false
+func clause_met(sim, f, ctx, clause):
+ var p = clause.split(":")
+ match p[0]:
+  "s": return f.stock.get(p[1], 0) >= (int(p[2]) if p.size() > 2 else 1)
+  "r": return ctx.res.has(p[1]) or f.stock.get(p[1], 0) > 0
+  "t": return ctx.terrain.has(p[1])
+  "a": return f.get("acts", {}).get(p[1], 0) >= (int(p[2]) if p.size() > 2 else 1)
+  "p": return ctx.pop >= int(p[1])
+  "n": return ctx.towns.size() >= int(p[1])
+  "g": return ctx.stage >= int(p[1])
+  "q": return ctx.towns.any(func(c): return c.pop >= int(p[1]))
+  "b": return ctx.built.has(p[1])
+  "c": return ctx.coast
+  "v": return ctx.river or ctx.has("river_seen")
+  "o": return f.routes.size() > 0
+  "u": return ctx.units.has(p[1])
+  "j": return p[1] in f.projects
+  "k": return f.tech.size() >= int(p[1])
+ return false
 
 ## Peoples in contact through routes or alliances who already know a discovery.
-func teachers(sim,f,name):
-	var out=[]
-	for id in f.routes+f.allies:
-		if id<sim.players.size() and name in sim.players[id].tech:out.append(id)
-	return out
+func teachers(sim, f, name):
+ var out = []
+ for id in f.routes + f.allies:
+  if id < sim.players.size() and name in sim.players[id].tech: out.append(id)
+ return out
 
 ## [ready to learn, prerequisites met, requirement met, affordable]
-func status(sim,f,name,ctx):
-	var n=nodes[name]
-	var pre=n.needs.all(func(x):return x in f.tech)
-	var req=requirement_met(sim,f,ctx,name)
-	var ok=affordable(f,name)
-	return [pre and req and ok and name not in f.tech,pre,req,ok]
+func status(sim, f, name, ctx):
+ var n = nodes[name]
+ var pre = n.needs.all(func(x): return x in f.tech)
+ var req = requirement_met(sim, f, ctx, name)
+ var ok = affordable(f, name)
+ return [pre and req and ok and name not in f.tech, pre, req, ok]
 
-func requirement_met(sim,f,ctx,name):
-	if reqs[name].is_empty():return true
-	if f.get("wait",{}).get(name,0)>=WAIVE:return true
-	for way in reqs[name]:
-		if way.all(func(c):return clause_met(sim,f,ctx,c)):return true
-	return false
+func requirement_met(sim, f, ctx, name):
+ if reqs[name].is_empty(): return true
+ if f.get("wait", {}).get(name, 0) >= WAIVE: return true
+ for way in reqs[name]:
+  if way.all(func(c): return clause_met(sim, f, ctx, c)): return true
+ return false
 
 ## Gold that would buy whatever materials are missing for a discovery.
-func shortfall(f,name):
+func shortfall(f, name):
 	# Before minting, a community can develop substitutes through practice.
-	if "Coinage" not in f.tech and f.get("wait",{}).get(name,0)>=5:return 0
-	var g=0
-	for k in costs[name]:g+=maxi(0,costs[name][k]-f.stock.get(k,0))*VALUE.get(k,10)*2
-	return g
+ if "Coinage" not in f.tech and f.get("wait", {}).get(name, 0) >= 5: return 0
+ var g = 0
+ for k in costs[name]: g += maxi(0, costs[name][k] - f.stock.get(k, 0)) * VALUE.get(k, 10) * 2
+ return g
 
-func affordable(f,name):
-	return shortfall(f,name)==0 or ("Coinage" in f.tech and f.stock.get("Gold",0)>=shortfall(f,name))
+func affordable(f, name):
+ return shortfall(f, name) == 0 or ("Coinage" in f.tech and f.stock.get("Gold", 0) >= shortfall(f, name))
 
 func cost_text(name):
-	var parts=[]
-	for k in costs[name]:parts.append("%d %s"%[costs[name][k],k.to_lower()])
-	return ", ".join(parts) if parts else "free"
+ var parts = []
+ for k in costs[name]: parts.append("%d %s" % [costs[name][k], k.to_lower()])
+ return ", ".join(parts) if parts else "free"
 
-func learn(sim,f,name):
-	var gold=shortfall(f,name)
-	for k in costs[name]:f.stock[k]=maxi(0,f.stock.get(k,0)-costs[name][k])
-	f.stock.Gold-=gold
-	grant(f,name)
+func learn(sim, f, name):
+ var gold = shortfall(f, name)
+ for k in costs[name]: f.stock[k] = maxi(0, f.stock.get(k, 0) - costs[name][k])
+ f.stock.Gold -= gold
+ grant(f, name)
 
-func grant(f,name):
-	if name in f.tech:return
-	f.tech.append(name)
-	f.get("progress",{}).erase(name)
-	f.get("wait",{}).erase(name)
+func grant(f, name):
+ if name in f.tech: return
+ f.tech.append(name)
+ f.get("progress", {}).erase(name)
+ f.get("wait", {}).erase(name)
 
 ## One turn of learning. People without a human at the helm learn on their own; a human's
 ## chosen discovery is learned at turn end once ready. Returns names learned this turn.
-func advance(sim,f):
-	var ctx=context(sim,f)
-	if not f.has("progress"):f.progress={}
-	if not f.has("wait"):f.wait={}
-	var found=[]
-	for k in f.progress.keys():
-		if k not in f.tech and f.progress[k]>=6. and nodes.has(k) and nodes[k].needs.all(func(x):return x in f.tech):
-			grant(f,k)
-			found.append(k)
-	for name in order:
-		if name in f.tech:continue
-		if nodes[name].needs.all(func(x):return x in f.tech) and (not requirement_met(sim,f,ctx,name) or ("Coinage" not in f.tech and shortfall(f,name)>0)):f.wait[name]=f.wait.get(name,0)+1
-	var left=int(sim.speed)-f.get("learned",0)
-	if f.id<sim.humans:
-		var t=f.get("target","")
-		if left>0 and t and nodes.has(t) and status(sim,f,t,ctx)[0] and shortfall(f,t)==0:
-			learn(sim,f,t)
-			found.append(t)
-	else:
-		while left>0:
-			var pick=""
-			var best=INF
-			for name in order:
-				if name in f.tech:continue
-				var st=status(sim,f,name,ctx)
-				if not st[0]:continue
-				var s=shortfall(f,name)+(0. if name in sim.SPINE else 2.)
-				if s<best:
-					best=s
-					pick=name
-			if not pick:break
-			learn(sim,f,pick)
-			found.append(pick)
-			left-=1
-	return found
+func advance(sim, f):
+ var ctx = context(sim, f)
+ if not f.has("progress"): f.progress = {}
+ if not f.has("wait"): f.wait = {}
+ var found = []
+ for k in f.progress.keys():
+  if k not in f.tech and f.progress[k] >= 6.0 and nodes.has(k) and nodes[k].needs.all(func(x): return x in f.tech):
+   grant(f, k)
+   found.append(k)
+ for name in order:
+  if name in f.tech: continue
+  if nodes[name].needs.all(func(x): return x in f.tech) and (not requirement_met(sim, f, ctx, name) or ("Coinage" not in f.tech and shortfall(f, name) > 0)): f.wait[name] = f.wait.get(name, 0) + 1
+ var left = int(sim.speed) - f.get("learned", 0)
+ if f.id < sim.humans:
+  var t = f.get("target", "")
+  if left > 0 and t and nodes.has(t) and status(sim, f, t, ctx)[0] and shortfall(f, t) == 0:
+   learn(sim, f, t)
+   found.append(t)
+ else:
+  while left > 0:
+   var pick = ""
+   var best = INF
+   for name in order:
+    if name in f.tech: continue
+    var st = status(sim, f, name, ctx)
+    if not st[0]: continue
+    var s = shortfall(f, name) + (0.0 if name in sim.SPINE else 2.0)
+    if s < best:
+     best = s
+     pick = name
+   if not pick: break
+   learn(sim, f, pick)
+   found.append(pick)
+   left -= 1
+ return found
 
 ## Pack only the revealed forest. Same-age requirements move the child right,
 ## while only the primary parent determines its vertical position.
-const COLUMN=184.
-const ROW=120.
-const GAP=36.
+const COLUMN = 184.0
+const ROW = 120.0
+const GAP = 36.0
 
-func earlier(a,b):
-	var x=nodes[a]
-	var y=nodes[b]
-	if x.branch!=y.branch:return x.branch=="Science"
-	if x.age!=y.age:return x.age<y.age
-	return a.naturalnocasecmp_to(b)<0
+func earlier(a, b):
+ var x = nodes[a]
+ var y = nodes[b]
+ if x.branch != y.branch: return x.branch == "Science"
+ if x.age != y.age: return x.age < y.age
+ return a.naturalnocasecmp_to(b) < 0
 
-func place(name,kids,rows,leaf):
-	var children=kids[name]
-	if children.is_empty():
-		rows[name]=float(leaf)
-		return leaf+1
-	children.sort_custom(earlier)
-	for child in children:leaf=place(child,kids,rows,leaf)
-	rows[name]=(rows[children.front()]+rows[children.back()])*.5
-	return leaf
+func place(name, kids, rows, leaf):
+ var children = kids[name]
+ if children.is_empty():
+  rows[name] = float(leaf)
+  return leaf + 1
+ children.sort_custom(earlier)
+ for child in children: leaf = place(child, kids, rows, leaf)
+ rows[name] = (rows[children.front()] + rows[children.back()]) * 0.5
+ return leaf
 
 func layout(known):
-	var kids={}
-	var roots=[]
-	var sub={}
-	var widths={}
-	for name in order:
-		var n=nodes[name]
-		var parent=n.needs[0] if n.needs else ""
-		if parent and parent not in known and name not in known:continue
-		kids[name]=[]
-		if kids.has(parent):kids[parent].append(name)
-		else:roots.append(name)
-		var depth=0
-		for dep in n.needs:
-			if sub.has(dep) and nodes[dep].age==n.age:depth=maxi(depth,sub[dep]+1)
-		sub[name]=depth
-		widths[n.age]=maxi(widths.get(n.age,0),depth+1)
-	var starts={}
-	var lanes=[]
-	var x=0.
-	for age in widths:
-		starts[age]=x
-		var width=widths[age]*COLUMN+GAP
-		lanes.append([age,x,width])
-		x+=width
-	var rows={}
-	var count=0
-	roots.sort_custom(earlier)
-	for name in roots:count=place(name,kids,rows,count)
-	var pos={}
-	for name in sub:
-		pos[name]=Vector2(starts[nodes[name].age]+GAP/2.+(sub[name]+.5)*COLUMN-32,52+ROW*rows[name])
-	return {"pos":pos,"lanes":lanes,"size":Vector2(x,48+ROW*count)}
+ var kids = {}
+ var roots = []
+ var sub = {}
+ var widths = {}
+ for name in order:
+  var n = nodes[name]
+  var parent = n.needs[0] if n.needs else ""
+  if parent and parent not in known and name not in known: continue
+  kids[name] = []
+  if kids.has(parent): kids[parent].append(name)
+  else: roots.append(name)
+  var depth = 0
+  for dep in n.needs:
+   if sub.has(dep) and nodes[dep].age == n.age: depth = maxi(depth, sub[dep] + 1)
+  sub[name] = depth
+  widths[n.age] = maxi(widths.get(n.age, 0), depth + 1)
+ var starts = {}
+ var lanes = []
+ var x = 0.0
+ for age in widths:
+  starts[age] = x
+  var width = widths[age] * COLUMN + GAP
+  lanes.append([age, x, width])
+  x += width
+ var rows = {}
+ var count = 0
+ roots.sort_custom(earlier)
+ for name in roots: count = place(name, kids, rows, count)
+ var pos = {}
+ for name in sub:
+  pos[name] = Vector2(starts[nodes[name].age] + GAP / 2.0 + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
+ return {"pos": pos, "lanes": lanes, "size": Vector2(x, 48 + ROW * count)}
 
-func suggest(sim,f):
-	var ctx=context(sim,f)
-	var best=""
-	var score=INF
-	for name in order:
-		if name in f.tech:continue
-		var st=status(sim,f,name,ctx)
-		if not st[1]:continue
-		var s=float(shortfall(f,name))+(0. if st[2] else 500.)
-		if name in sim.SPINE:s*=.6
-		if s<score:
-			score=s
-			best=name
-	return best
+func suggest(sim, f):
+ var ctx = context(sim, f)
+ var best = ""
+ var score = INF
+ for name in order:
+  if name in f.tech: continue
+  var st = status(sim, f, name, ctx)
+  if not st[1]: continue
+  var s = float(shortfall(f, name)) + (0.0 if st[2] else 500.0)
+  if name in sim.SPINE: s *= 0.6
+  if s < score:
+   score = s
+   best = name
+ return best
 
 ## Read unlocks from the same rules that gate production and missions.
-func unlocks(sim,name):
-	var out=[]
-	for table in [sim.UNITS,sim.BUILD,sim.RURAL,sim.GOVS,sim.POLICIES,sim.SPACE,sim.StarSystem.MISSIONS,sim.Galaxy.VOYAGES]:
-		for item in table:
-			if table[item][0]==name:out.append(item)
-	for item in sim.REVEAL:
-		if sim.REVEAL[item]==name:out.append(item)
-	if name=="Coinage":out.append_array(["Treasury","Buy production","Buy territory"])
-	if name=="Fire":out.push_front("Camp")
-	if name=="Language":out.push_front("Traditions")
-	if name=="Agriculture":out.push_front("Village")
-	return out
+func unlocks(sim, name):
+ var out = []
+ for table in [sim.UNITS,sim.BUILD,sim.RURAL,sim.GOVS,sim.POLICIES,sim.SPACE,sim.StarSystem.MISSIONS,sim.Galaxy.VOYAGES]:
+  for item in table:
+   if table[item][0] == name: out.append(item)
+ for item in sim.REVEAL:
+  if sim.REVEAL[item] == name: out.append(item)
+ if name == "Coinage": out.append_array(["Treasury", "Buy production", "Buy territory"])
+ if name == "Fire": out.push_front("Camp")
+ if name == "Language": out.push_front("Traditions")
+ if name == "Agriculture": out.push_front("Village")
+ return out
 
 ## Discoveries that list this one as a prerequisite.
 func leads_to(name):
-	return order.filter(func(k):return name in nodes[k].needs)
+ return order.filter(func(k): return name in nodes[k].needs)
 
 ## The age a people has reached: its keystone discovery plus most of the knowledge before it.
-func age_of(sim,f):
-	var age=0
-	for a in range(1,sim.SPINE.size()):
-		if sim.SPINE[a] not in f.tech:break
-		var total=0
-		var known=0
-		for k in order:
-			if nodes[k].age<a:
-				total+=1
-				if k in f.tech:known+=1
-		if known<total*.6:break
-		age=a
-	return age
+func age_of(sim, f):
+ var age = 0
+ for a in range(1, sim.SPINE.size()):
+  if sim.SPINE[a] not in f.tech: break
+  var total = 0
+  var known = 0
+  for k in order:
+   if nodes[k].age < a:
+    total += 1
+    if k in f.tech: known += 1
+  if known < total * 0.6: break
+  age = a
+ return age
 
-func explain(sim,f,name,ctx):
-	var n=nodes[name]
-	var lines=[]
-	for x in n.needs:lines.append([x in f.tech,"Know "+x])
-	for i in reqs[name].size():
-		var parts=[]
-		var ok=true
-		for c in reqs[name][i]:
-			ok=ok and clause_met(sim,f,ctx,c)
-			parts.append(describe(c))
-		lines.append([ok,("" if i==0 else "Or: ")+", ".join(parts)])
-	var w=f.get("wait",{}).get(name,0)
-	if not reqs[name].is_empty() and w>0 and not requirement_met(sim,f,ctx,name):lines.append([false,"Substitutes found in %d turns"%(WAIVE-w)])
-	return lines
+func explain(sim, f, name, ctx):
+ var n = nodes[name]
+ var lines = []
+ for x in n.needs: lines.append([x in f.tech, "Know " + x])
+ for i in reqs[name].size():
+  var parts = []
+  var ok = true
+  for c in reqs[name][i]:
+   ok = ok and clause_met(sim, f, ctx, c)
+   parts.append(describe(c))
+  lines.append([ok, ("" if i == 0 else "Or: ") + ", ".join(parts)])
+ var w = f.get("wait", {}).get(name, 0)
+ if not reqs[name].is_empty() and w > 0 and not requirement_met(sim, f, ctx, name): lines.append([false, "Substitutes found in %d turns" % (WAIVE - w)])
+ return lines

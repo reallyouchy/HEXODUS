@@ -1,59 +1,120 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_disabled;
-// River ribbons. UV.x crosses the channel, UV.y runs downstream; UV2.x is relative discharge,
-// UV2.y how steeply this stretch falls (rapids and white water where it is steep).
+render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, shadows_disabled;
+// Running water, painted with the colours and ripples of water.gdshader so that one melts into the other.
+// UV: cell, square of the distance from midstream in half widths (1 is the water's edge).
+// NORMAL carries the way it flows. COLOR: climate, strength (0 where the sea or a lake takes over),
+// depth class, white water. UV2.x: discharge.
 uniform float night;
-varying float steep;
-float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-varying float climate;
-varying vec3 point;
+uniform float golden=0.;
 uniform float season;
 uniform sampler2D state : filter_nearest;
+uniform sampler2D ripples : repeat_enable, filter_linear_mipmap;
 uniform float reveal=0.;
+varying float off2;
+varying vec3 place;
+varying vec3 flow;
+varying vec3 up_v;
 varying flat float visibility;
-void vertex(){steep=UV2.y;climate=COLOR.r;point=VERTEX;
-	int id=int(floor(UV.x*.5+.01));
-	UV.x=mod(UV.x,2.);
+float h3w(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+// Ready-made random values, 64 to a side; the card blends between them for us.
+global uniform sampler3D lattice : repeat_enable, filter_linear;
+float vn3(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
+vec2 tri(vec3 q,vec3 w){return texture(ripples,q.yz).rg*w.x+texture(ripples,q.xz).rg*w.y+texture(ripples,q.xy).rg*w.z-.5;}
+void vertex(){
+	int id=int(UV.x+.5);
+	off2=UV.y;
+	place=VERTEX;
+	flow=NORMAL;
 	vec2 info=texelFetch(state,ivec2(id%64,id/64),0).rg;
-	visibility=(reveal<.5 && info.g<.5)?0.:1.;
+	visibility=reveal<.5?info.g:1.;
 	if(reveal<.5 && info.r<.5)VERTEX=vec3(0.);
+	else{
+		// Nudge toward the eye: the land between two sampled points can bulge a hair above the water.
+		vec3 eye=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz-VERTEX;
+		VERTEX+=normalize(eye)*min(.03,length(eye)*.006);
+	}
+	up_v=normalize((MODELVIEW_MATRIX*vec4(VERTEX,0.)).xyz);
 }
 void fragment(){
-	float across=abs(UV.x-.5)*2.;
-	vec2 q=vec2(UV.x*6.,UV.y*22.-TIME*(1.6+steep*4.));
-	float ripple=n2(q)*.6+n2(q*2.3+3.)*.4;
-	vec3 deep=mix(vec3(.28,.43,.56),vec3(.09,.40,.46),climate);
-	if(COLOR.b>.75)deep=mix(vec3(.05,.19,.35),vec3(.025,.29,.34),climate);
-	vec3 shallow=vec3(.39,.58,.56);
-	vec3 col=mix(deep,shallow,smoothstep(.2,1.,across)*.8+ripple*.15);
-	if(COLOR.b>.12 && COLOR.b<.34)col=mix(col,vec3(.33,.54,.46),.37);
-	if(COLOR.b>.68 && COLOR.b<.86)col=mix(col,vec3(.70,.55,.31),.29+.38*ripple);
-	// Sky glint on the moving surface.
-	col+=vec3(.9,.75,.55)*pow(ripple,6.)*.35;
-	float foam=smoothstep(.54,.97,ripple+steep*.27-across*.14)*smoothstep(.26,.89,steep);
-	foam=max(.73*foam,smoothstep(.8,.98,across)*(.25+.5*ripple));
-	if(COLOR.a>.5){
-		float silk=n2(vec2(UV.x*38.,UV.y*9.-TIME*4.4));
-		foam=max(foam,smoothstep(.18,.73,steep)*(.58+.42*silk));
-	}
-	col=mix(col,vec3(.92,.95,.93),foam);
-	float freeze=1.-smoothstep(.075,.18,climate+.06*steep-.18*max(0.,(-sin(season)*sign(point.y))));
-	col=mix(col,vec3(.67,.81,.9)+.11*n2(point.xy*65.),freeze);
-	EMISSION=vec3(.37,.52,.63)*(.24+.36*foam)*(1.-night*.85);
-	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
-	ALBEDO=col*(1.-.4*night);
-	ROUGHNESS=mix(.12,.6,foam);
-	ALPHA=(1.-smoothstep(.72,1.,across+.23*(ripple-.5)))*.97*COLOR.g;
-	if(COLOR.b>.4 && COLOR.b<.6){
-		float h=UV.x+.095*n2(vec2(UV.y*6.,UV.x*2.));
-		float band=.5+.5*sin(48.*h+sin(h*23.));
-		float flutes=n2(vec2(UV.y*82.,h*3.));
-		vec3 wall=mix(vec3(.30,.14,.115),vec3(.78,.46,.27),.47*h+.3*flutes+.23*band);
-		wall*=.57+.43*smoothstep(.0,.56,h);
-		ALBEDO=wall*(.74+.26*visibility);
-		EMISSION=wall*.1*(1.-night);
-		ALPHA=1.;
-		ROUGHNESS=.95;
-	}
+	vec3 dir=normalize(place);
+	vec3 w=dir*dir;
+	float white=COLOR.a;
+	float big=COLOR.b;
+	float sea=1.-COLOR.g;
+	float dist=length(VERTEX);
+	float near=1.-smoothstep(4.,15.,dist);
+	float s=sqrt(max(0.,off2));
+	// Ripples ride downstream, quickest in the middle. Two copies cross-fade so neither smears.
+	vec3 run=normalize(flow+vec3(1e-5))*(.35+.65*(1.-min(1.,off2)))*(1.+2.2*white)*(1.-.6*sea);
+	float t=TIME;
+	float a0=fract(t*.22),a1=fract(t*.22+.5);
+	float swap=abs(a0*2.-1.);
+	vec2 fine=mix(tri(place*2.1-run*.32*a0,w),tri(place*2.1-run*.32*a1+.37,w),swap);
+	vec2 chop=mix(tri(place*5.7-run*.8*a0+.2,w),tri(place*5.7-run*.8*a1+.71,w),swap);
+	vec2 tiny=mix(tri(place*13.-run*1.5*a0+.5,w),tri(place*13.-run*1.5*a1+.13,w),swap);
+	vec2 fleck=fine*.5+chop*.42+tiny*.3*near;
+	float patchy=vn3(place*11.)*.6+vn3(place*31.)*.4;
+	float grit=vn3(place*61.);
+	float shore=s+.13*(patchy-.5)+.05*(grit-.5);
+	// Depth, in the sea's own units: a shelving edge, then a channel cut along the middle.
+	float across=clamp(1.-shore*shore,0.,1.);
+	float pool=.75+.5*vn3(place*7.+4.);
+	float depth=across*mix(.05,.20,big)*pool;
+	depth=mix(depth,.075,smoothstep(.0,.7,sea));
+	float warm=COLOR.r;
+	float tropics=smoothstep(.45,.75,warm);
+	vec3 shallow=mix(vec3(.27,.45,.44),vec3(.17,.60,.56),tropics);
+	vec3 mid=mix(vec3(.07,.25,.32),vec3(.02,.35,.42),tropics);
+	vec3 deep=mix(vec3(.022,.095,.15),vec3(.012,.085,.185),tropics);
+	// Fresh water is a shade greener and carries a little earth.
+	float fresh=1.-smoothstep(.0,.6,sea);
+	shallow=mix(shallow,vec3(.30,.42,.31),.38*fresh);
+	mid=mix(mid,vec3(.07,.27,.25),.4*fresh);
+	vec3 col=mix(shallow,mid,smoothstep(.0,.10,depth));
+	col=mix(col,deep,smoothstep(.07,.34,depth+.04*fine.x)*.9);
+	// Gravel and weed show through the shallows, wavering with the surface.
+	vec2 lens=fleck*.05;
+	vec3 under=place-normalize(up_v)*0.+vec3(lens,lens.x)*.6;
+	float stones=vn3(under*47.)*.6+vn3(under*113.)*.4;
+	vec3 bed=mix(vec3(.23,.21,.14),vec3(.56,.50,.36),stones);
+	bed=mix(bed,vec3(.13,.21,.09),.6*smoothstep(.5,.7,vn3(under*17.+9.)));
+	bed*=1.+.7*smoothstep(.10,.3,abs(chop.x+tiny.y))*near;
+	col=mix(col,bed*vec3(.72,.95,.86),.62*exp(-depth*34.)*(1.-smoothstep(.1,.5,sea)));
+	// Long slicks and seams where fast water slides past slow.
+	float seam=fine.x*1.6+chop.y;
+	col*=1.+.34*seam+.10*tiny.x;
+	// Banks stand over the water and shade its edge.
+	col*=mix(1.,mix(.62,1.,smoothstep(.0,.30,1.-shore)),1.-smoothstep(.0,.4,sea));
+	float lace=smoothstep(.50,.76,vn3(place*47.-run*t*.9)*.55+vn3(place*103.-run*t*1.6)*.45);
+	float veil=smoothstep(.3,.8,white);
+	float foam=lace*smoothstep(.04,.45,white)*1.1+veil*(.45+.4*lace);
+	foam+=smoothstep(.17,.32,seam)*lace*(.10+.25*UV2.x)*near;
+	foam+=(1.-smoothstep(.0,.05,abs(shore-.93+.03*sin(t*1.3+patchy*20.))))*lace*.35*(1.-smoothstep(.1,.5,sea));
+	foam=clamp(foam,0.,1.);
+	col=mix(col,vec3(.93,.96,.96),foam*.86);
+	float freeze=1.-smoothstep(.075,.18,warm-.18*max(0.,(-sin(season)*sign(place.y))));
+	freeze*=1.-smoothstep(.2,.7,sea);
+	col=mix(col,mix(vec3(.42,.58,.68),vec3(.70,.79,.84),vn3(place*22.)*.6+.4*vn3(place*61.))*(1.-.3*smoothstep(.06,.0,abs(vn3(place*13.)-.5))),freeze);
+	float bank=smoothstep(.96,1.03,shore);
+	vec3 mud=mix(vec3(.30,.26,.18),vec3(.42,.37,.26),grit)*(.8+.3*stones);
+	col=mix(col,mud,bank);
+	float water=(1.-bank)*(1.-freeze*.8);
+	float a=mix(.60,.97,smoothstep(.0,.07,depth));
+	a=mix(a,1.,max(foam,freeze));
+	a=mix(a,.62*(1.-smoothstep(1.02,1.12+.35*patchy,shore)),bank);
+	// In the mouth the edges go first, then the whole surface hands over to the open water.
+	float hand=1.-smoothstep(.0,.35,sea)*smoothstep(mix(1.,.0,smoothstep(.05,.9,sea)),1.02,shore);
+	ALPHA=clamp(a*hand*smoothstep(0.,1.,COLOR.g),0.,1.);
+	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
+	ALBEDO=col*(1.-.2*night);
+	vec3 n=normalize(normalize(up_v)+vec3(fleck,0.)*(.55+.5*white)*(.35+.65*near)*water);
+	NORMAL=n;
+	ROUGHNESS=mix(.9,mix(.13,.7,foam),water);
+	SPECULAR=.55*(1.-foam)*water;
+	float fres=.03+.97*pow(1.-clamp(dot(n,VIEW),0.,1.),4.5);
+	vec3 sky=mix(mix(vec3(.30,.48,.68),vec3(.62,.74,.84),fres),mix(vec3(.62,.42,.46),vec3(1.,.67,.38),smoothstep(-.3,.5,VIEW.x+fleck.x)),golden);
+	EMISSION=sky*fres*.62*(1.-night*.9)*(1.-foam);
+	float spark=smoothstep(.26,.44,fleck.x+fleck.y*.7)*near;
+	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.85)*(1.-foam);
+	EMISSION*=water*(.45+.55*visibility);
 }

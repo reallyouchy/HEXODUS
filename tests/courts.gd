@@ -12,7 +12,7 @@ func run():
 		root.add_child(actor)
 		var player=actor.find_children("*","AnimationPlayer",true,false)[0]
 		var original=player.get_animation("Greet")
-		director.dress(actor)
+		director.clothe(actor)
 		director.animate(player)
 		assert(original!=player.get_animation("Greet"))
 		for clip in ["Greet","Talk","Idle","Pleased","Angry"]:
@@ -30,5 +30,5 @@ func run():
 			assert(camera.is_position_in_frustum(Vector3(0,1.75,0)))
 		room.free()
 		actor.free()
-	print("PASS • twelve costumes, sets, five animation states and camera paths")
+	print("PASS • every costume, sets, five animation states and camera paths")
 	quit()
