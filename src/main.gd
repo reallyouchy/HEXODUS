@@ -1062,7 +1062,12 @@ func _unhandled_input(e):
 		return
 	if mode!="play" or modal:return
 	# Hold the mouse wheel and drag to turn and tilt the camera.
+	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_MIDDLE:
+		# Letting go of the wheel brings the camera back to its default angle.
+		g.orbit_return=not e.pressed
+		return
 	if e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
+		g.orbit_return=false
 		g.heading+=e.relative.x*.006
 		g.tilt_override=clampf((1. if g.tilt_override<0. else g.tilt_override)+e.relative.y*.004,0.,1.26)
 		return

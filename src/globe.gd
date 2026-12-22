@@ -38,6 +38,7 @@ var heading=0.
 var shake=0.
 var night_override=-1.
 var tilt_override=-1.
+var orbit_return=false
 var cached={}
 var cached_vision={}
 var prop_mat=ShaderMaterial.new()
@@ -1450,6 +1451,16 @@ func _process(delta):
 			lat=lerp(lat,focus_lat,min(1.,delta*glide))
 		shell.position=Vector3.ZERO
 		if not zooming:range_now=lerp(range_now,distance,min(1.,delta*9.))
+		if orbit_return:
+			# After a mouse-wheel orbit the camera eases back to its usual heading and tilt.
+			var usual=clamp((13.-range_now)/9.,0.,1.13)
+			var k=minf(1.,delta*6.)
+			heading=lerp_angle(heading,0.,k)
+			if tilt_override>=0.:tilt_override=lerpf(tilt_override,usual,k)
+			if absf(wrapf(heading,-PI,PI))<.003 and (tilt_override<0. or absf(tilt_override-usual)<.003):
+				heading=0.
+				tilt_override=-1.
+				orbit_return=false
 		var tilt=clamp((13.-range_now)/9.,0.,1.13) if tilt_override<0. else tilt_override
 		var axis=Vector3(sin(lon)*cos(lat),sin(lat),cos(lon)*cos(lat))
 		center_id=w.locate(axis,clampi(center_id,0,w.tiles.size()-1))
