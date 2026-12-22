@@ -1,20 +1,20 @@
 extends RefCounted
 # Tree community, ground layer, exposed lithology. Counts are per standard cell.
 const TYPES = {
- "Swamp": [31, ["Willow", "Willow", "Alder", "Snag"], "Rush", "Lichen"],
+ "Swamp": [27, ["Willow", "Willow", "Alder", "Snag"], "Rush", "Lichen"],
  "Marsh": [5, ["Willow", "Snag"], "Rush", "Lichen"],
  "Bog": [8, ["Sprig", "Snag", "Birchwood"], "Heath", "Shale"],
- "Mangroves": [27, ["Mangrove"], "Rush", "Lichen"],
- "Redwoods": [55, ["Fir", "Fir", "Fir", "Sprig", "Cedar"], "Fern", "Lichen"],
- "Taiga": [51, ["Fir", "Fir", "Sprig", "Sprig", "Birchwood"], "Heath", "Granite"],
- "Forest": [58, ["Aspen", "Rowan", "Birchwood", "Alder", "Rowan", "Aspen", "Alder", "Birchwood", "Aspen", "Rowan", "Fir"], "Fern", "Lichen"],
- "Monsoon forest": [30, ["Teak", "Sal", "Teak", "Bamboo", "Sal", "Bamboo", "Teak"], "Straw", "Redstone"],
- "Jungle": [52, ["Canopy", "Canopy", "Palm", "Canopy", "Willow"], "Fern", "Lichen"],
+ "Mangroves": [24, ["Mangrove"], "Rush", "Lichen"],
+ "Redwoods": [48, ["Fir", "Fir", "Fir", "Sprig", "Cedar"], "Fern", "Lichen"],
+ "Taiga": [42, ["Fir", "Fir", "Sprig", "Sprig", "Birchwood"], "Heath", "Granite"],
+ "Forest": [47, ["Aspen", "Rowan", "Birchwood", "Alder", "Rowan", "Aspen", "Alder", "Birchwood", "Aspen", "Rowan", "Fir"], "Fern", "Lichen"],
+ "Monsoon forest": [26, ["Teak", "Sal", "Teak", "Bamboo", "Sal", "Bamboo", "Teak"], "Straw", "Redstone"],
+ "Jungle": [44, ["Canopy", "Canopy", "Palm", "Canopy", "Willow"], "Fern", "Lichen"],
  "Savannah": [5, ["Thorn", "Thorn", "SavannaGiant"], "Straw", "Redstone"],
  "Grassland": [2, ["Aspen", "Rowan", "Alder", "Rowan", "Birchwood"], "Meadow", "Granite"],
  "Steppe": [1, ["Cedar", "Snag"], "Straw", "Shale"],
  "Wetland": [14, ["Willow", "Mangrove", "Snag"], "Rush", "Lichen"],
- "Tundra": [16, ["DwarfWillow", "DwarfWillow", "Sprig", "DwarfBirch", "DwarfWillow", "DwarfBirch"], "Heath", "Shale"],
+ "Tundra": [12, ["DwarfWillow", "DwarfWillow", "Sprig", "DwarfBirch", "DwarfWillow", "DwarfBirch"], "Heath", "Shale"],
  "Desert": [2, ["Cactus", "Thorn"], "Straw", "Redstone"],
  "Ice": [0, [], "", "IceShard"],
  "Sea ice": [0, [], "", "IceShard"]

@@ -103,13 +103,13 @@ void fragment(){
 	foam+=cliff_v*(1.-smoothstep(.0,.05,depth))*(.35+.65*smoothstep(.4,.9,brk+.3*sin(t*1.7+drift*8.)));
 	float lat=abs(dir.y);
 	float winter=(-sin(season)*sign(place.y));
-	float frozen=ice>1.5?1.:1.-smoothstep(.04,.1,ice-(habitat>7.5?.24:.145)*max(0.,winter)*smoothstep(.27,.68,lat));
+	// Sea ice is real terrain with walls. The water itself never freezes into a flat sheet.
+	float frozen=0.;
 	col=mix(col,vec3(.93,.97,1.),clamp(foam,0.,1.)*.75);
 	// Sea ice: floes split by dark leads, pressure ridges, snow on top, a blue-green edge
 	// where the shelf meets open water.
 	// Pack ice breaks up toward open water into separate floes instead of ending at a hex edge.
 	float floes=vn3(place*21.)*.6+vn3(place*63.)*.4;
-	if(ice>1.5 && other_h<8.5)frozen*=smoothstep(.42,.52,floes+inner*.75-.2);
 	// A few narrow dark leads, not a mesh of cracks.
 	float leads=1.-(1.-smoothstep(.0,.012,abs(vn3(place*9.)-.5)))*smoothstep(.55,.7,vn3(place*3.));
 	float ridge_i=smoothstep(.85,.98,abs(sin(dot(place,vec3(130.,70.,90.))+floes*6.)));

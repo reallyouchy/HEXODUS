@@ -1,0 +1,352 @@
+extends RefCounted
+## What can be built where. Infrastructure belongs to rural tiles, buildings stand in the city or
+## on a matching piece of infrastructure, and each wonder claims a whole tile of the right ground.
+## Every rule here reads the land itself, so the map decides what a people can build.
+const Planet = preload("res://src/planet.gd")
+
+## Resource: [group, food, industry, gold, scholarship, culture, best infrastructure, luxury]
+const RES = {
+"Wheat": ["Plant", 0, 0, 0, 0, 0, "Farm", false], "Rice": ["Plant", 0, 0, 0, 0, 0, "Farm", false], "Corn": ["Plant", 0, 0, 0, 0, 0, "Farm", false],
+"Barley": ["Plant", 0, 0, 1, 0, 0, "Farm", false], "Potatoes": ["Plant", 1, 0, 0, 0, 0, "Farm", false],
+"Grapes": ["Plant", 1, 0, 1, 0, 1, "Plantation", true], "Cotton": ["Plant", 0, 1, 2, 0, 0, "Plantation", true], "Sugar": ["Plant", 1, 0, 2, 0, 0, "Plantation", true],
+"Spices": ["Plant", 1, 0, 3, 0, 0, "Plantation", true], "Coffee": ["Plant", 0, 0, 1, 1, 0, "Plantation", true], "Dates": ["Plant", 2, 0, 1, 0, 0, "Plantation", true],
+"Cattle": ["Animal", 0, 1, 0, 0, 0, "Pasture", false], "Sheep": ["Animal", 1, 1, 0, 0, 0, "Pasture", false], "Horses": ["Animal", 0, 2, 0, 0, 0, "Pasture", false],
+"Furs": ["Animal", 0, 0, 1, 0, 0, "Hunting lodge", true], "Meat": ["Animal", 0, 0, 0, 0, 0, "Hunting lodge", false],
+"Fish": ["Animal", 0, 0, 0, 0, 0, "Fishing boats", false], "Whales": ["Animal", 1, 1, 2, 0, 0, "Fishing boats", true], "Pearls": ["Animal", 0, 0, 3, 0, 1, "Fishing boats", true],
+"Wood": ["Material", 0, 1, 0, 0, 0, "Lumber mill", false], "Stone": ["Material", 0, 1, 0, 0, 0, "Quarry", false], "Marble": ["Material", 0, 1, 0, 0, 2, "Quarry", true],
+"Clay": ["Material", 0, 1, 0, 0, 0, "Quarry", false], "Salt": ["Material", 1, 0, 2, 0, 0, "Mine", true], "Copper": ["Material", 0, 1, 0, 0, 0, "Mine", false],
+"Tin": ["Material", 0, 1, 0, 0, 0, "Mine", false], "Iron": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Coal": ["Material", 0, 2, 0, 0, 0, "Mine", false],
+"Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Gems": ["Material", 0, 0, 3, 0, 1, "Mine", true],
+"Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false]}
+const GROUPS = ["Plant", "Animal", "Material", "Energy"]
+
+const WOODED = ["Forest", "Taiga", "Jungle", "Monsoon forest"]
+const FROZEN = ["Ice", "Sea ice"]
+const GREEN = ["Grassland", "Savannah", "Steppe", "Forest", "Monsoon forest", "Jungle", "Marsh", "Swamp", "Bog", "Wetland", "Taiga"]
+## Infrastructure: what it needs from the land, what it gives, and what it costs to raise.
+## kinds and bios list acceptable ground, not_bios rules ground out, res asks for a deposit,
+## near asks for something beside the tile, any accepts one of several conditions.
+const INFRA = {
+"Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows soil, water and climate", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra"]},
+"Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses"], "bios": ["Grassland", "Steppe", "Savannah"]}, "food": 1, "prod": 2},
+"Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Meat"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
+"Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates"], "gold": 3, "food": 1},
+"Mine": {"tech": "Masonry", "note": "+1 mined resource and +2 industry", "kinds": ["Hills", "Plains"], "any": {"res": ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Gems", "Salt", "Uranium", "Stone", "Clay"], "kinds": ["Hills"]}, "prod": 2},
+"Quarry": {"tech": "Masonry", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble", "Clay"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
+"Lumber mill": {"tech": "Construction", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
+"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls"], "food": 2, "gold": 1},
+"Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland", "Steppe"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
+"Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
+"Oil well": {"tech": "Mechanization", "note": "+1 oil and +3 industry", "kinds": ["Plains", "Hills"], "res": ["Oil"], "prod": 3, "stock": "Oil"},
+"Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
+"Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
+"Geothermal plant": {"tech": "Geology", "note": "+45 MW from volcanic heat", "kinds": ["Plains", "Hills"], "near": ["volcano"], "cost": {"Steel": 1}, "energy": 45},
+"Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open steppe catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Steppe", "Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
+"Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Steppe", "Grassland"], "cost": {"Electronics": 1}, "energy": 30},
+"Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
+"Power lines": {"tech": "Electricity", "note": "Joins this settlement to the national grid", "kinds": ["Plains", "Hills"]},
+"Road": {"tech": "Wheel", "note": "Faster movement and cheaper freight. Shares the tile with anything else", "kinds": ["Plains", "Hills"], "link": true},
+"Railroad": {"tech": "Steam Engine", "note": "+1 industry, and the fastest way over land", "kinds": ["Plains", "Hills"], "link": true, "cost": {"Steel": 1}}}
+
+## Buildings that depend on the land around the settlement.
+const GROUND = {
+"Harbor": {"near": ["coast"]}, "Watermill": {"near": ["river"]}, "Garden": {"any": {"near": ["fresh"], "bios": GREEN}}, "Aqueduct": {"near": ["mountain", "hill", "fresh"]},
+"Observatory": {"any": {"near": ["mountain", "hill"], "bios": ["Desert", "Steppe", "Tundra"]}}, "Stable": {"any": {"near": ["pasture"], "bios": ["Grassland", "Steppe", "Savannah"]}},
+"Park": {"any": {"near": ["fresh"], "bios": GREEN}}, "Spaceport": {"not_bios": ["Ice"]}, "Sawmill": {"near": ["wood"]}}
+## A building raised on matching infrastructure works better: [infrastructure, yield, amount].
+const PAIRS = {
+"Watermill": [["Farm", "food", 3]], "Garden": [["Farm", "culture", 2], ["Plantation", "culture", 3]], "Granary": [["Farm", "food", 3]], "Workshop": [["Mine", "industry", 3], ["Quarry", "industry", 3], ["Lumber mill", "industry", 3]],
+"Sawmill": [["Lumber mill", "industry", 4]], "Stable": [["Pasture", "industry", 3]], "Market": [["Plantation", "gold", 4], ["Pasture", "gold", 2]], "Sacred site": [["Farm", "culture", 2], ["Quarry", "culture", 2]],
+"Observatory": [["Fort", "scholarship", 3], ["Mine", "scholarship", 2]], "Barracks": [["Fort", "industry", 2]], "Foundry": [["Mine", "industry", 4]], "Factory": [["Coal plant", "industry", 5], ["Mine", "industry", 3]],
+"Refinery": [["Oil well", "industry", 5]], "University": [["Farm", "scholarship", 2], ["Hunting lodge", "scholarship", 2]], "Manor": [["Farm", "gold", 3], ["Pasture", "gold", 3], ["Plantation", "gold", 3]],
+"Laboratory": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Research lab": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Library": [["Farm", "scholarship", 1]], "Park": [["Lumber mill", "culture", 3], ["Hunting lodge", "culture", 3]]}
+## The land each wonder asks for. A wonder replaces whatever stood on its tile.
+const SITES = {
+"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland", "Steppe", "Savannah", "Tundra"], "text": "open grassland"},
+"Pyramids": {"kinds": ["Plains"], "any": {"bios": ["Desert"], "near": ["river"]}, "not_bios": WOODED + ["Swamp", "Bog", "Marsh", "Tundra", "Ice"], "text": "desert, or open plains beside a river"},
+"Hanging Gardens": {"kinds": ["Plains", "Hills"], "near": ["fresh"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm land beside fresh water"},
+"Great Library": {"kinds": ["Plains"], "near": ["coast", "fresh"], "city": 1.6, "text": "plains beside the city and near water"},
+"Colossus": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
+"Great Lighthouse": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
+"Petra": {"kinds": ["Hills"], "bios": ["Desert", "Savannah", "Steppe"], "text": "dry hills"},
+"Parthenon": {"kinds": ["Hills"], "not_bios": ["Tundra", "Ice", "Jungle"], "text": "hills"},
+"Colosseum": {"kinds": ["Plains"], "city": 1.6, "not_bios": ["Ice", "Swamp", "Bog", "Marsh"], "text": "plains beside the city"},
+"Moai": {"kinds": ["Plains", "Hills"], "near": ["coast"], "bios": ["Grassland", "Savannah", "Steppe"], "text": "a grassy coast"},
+"Great Wall": {"kinds": ["Hills", "Plains"], "any": {"kinds": ["Hills"], "near": ["mountain"]}, "text": "hills, or plains under a mountain"},
+"Machu Picchu": {"kinds": ["Hills"], "near": ["mountain"], "text": "hills beside a mountain"},
+"Hagia Sophia": {"kinds": ["Plains", "Hills"], "near": ["coast", "fresh"], "city": 2.6, "text": "land near the city beside water"},
+"Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Swamp", "Marsh", "Savannah", "Grassland"], "near": ["fresh", "wood"], "warm": 0.68, "text": "wet tropical plains"},
+"Forbidden City": {"kinds": ["Plains"], "city": 2.6, "bios": ["Grassland", "Forest", "Steppe", "Savannah", "Monsoon forest"], "text": "temperate plains near the city"},
+"Taj Mahal": {"kinds": ["Plains"], "near": ["fresh"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm plains beside fresh water"},
+"Eiffel Tower": {"kinds": ["Plains"], "city": 1.6, "text": "plains beside the city"},
+"Statue of Liberty": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
+"Hoover Dam": {"kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "text": "a river between hills"},
+"Apollo Program": {"kinds": ["Plains"], "any": {"near": ["coast"], "bios": ["Desert", "Savannah", "Steppe", "Grassland"]}, "text": "open plains or a coast"}}
+
+static func near(sim, id, what):
+ var w = sim.world
+ var t = w.tiles[id]
+ match what:
+  "coast": return t.adj.any(func(j): return w.tiles[j].water and w.tiles[j].kind != "Lake" and w.tiles[j].bio != "Sea ice")
+  "river": return t.river >= 0 or t.adj.any(func(j): return w.tiles[j].river == id)
+  "fresh": return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(j): return w.tiles[j].river == id or w.tiles[j].kind == "Lake")
+  "mountain": return t.adj.any(func(j): return w.tiles[j].kind == "Mountains")
+  "hill": return t.kind == "Hills" or t.adj.any(func(j): return w.tiles[j].kind == "Hills")
+  "volcano": return t.get("volcanic", false) or t.adj.any(func(j): return w.tiles[j].kind == "Volcano")
+  "wood": return t.bio in WOODED or t.adj.any(func(j): return w.tiles[j].bio in WOODED)
+  "pasture": return t.adj.any(func(j): return w.tiles[j].improvement == "Pasture" or w.tiles[j].res in ["Cattle", "Horses", "Sheep"])
+ return false
+
+const WORDS = {"coast": "a coast", "river": "a river", "fresh": "fresh water", "mountain": "a mountain", "hill": "hills", "volcano": "volcanic ground", "wood": "woodland", "pasture": "herds"}
+static func words(list): return " or ".join(list.map(func(k): return WORDS.get(k, str(k).to_lower())))
+
+## Empty when the land suits a rule, otherwise a short reason.
+static func suits(sim, id, rule):
+ var t = sim.world.tiles[id]
+ if t.water != rule.get("water", false): return "Needs open water" if rule.get("water", false) else "Needs land"
+ if not t.water and t.kind in ["Mountains", "Volcano"]: return "Too steep"
+ if t.bio == "Sea ice": return "Frozen over"
+ if rule.has("kinds") and t.kind not in rule.kinds: return "Needs " + words(rule.kinds)
+ if rule.has("bios") and t.bio not in rule.bios: return "Needs " + words(rule.bios)
+ if t.bio in rule.get("not_bios", []): return "Not on %s" % t.bio.to_lower()
+ if rule.has("res") and sim.shown_res(t) not in rule.res: return "Needs " + words(rule.res)
+ if rule.has("near") and not rule.near.any(func(k): return near(sim, id, k)): return "Needs %s nearby" % words(rule.near)
+ if t.heat < rule.get("warm", -9.0): return "Too cold"
+ if rule.has("any"):
+  var a = rule.any
+  var ok = t.kind in a.get("kinds", []) or t.bio in a.get("bios", []) or sim.shown_res(t) in a.get("res", ["-"]) or a.get("near", []).any(func(k): return near(sim, id, k))
+  if not ok: return "Needs " + words(a.get("res", []) + a.get("kinds", []) + a.get("bios", []) + a.get("near", []))
+ return ""
+
+## Whether a builder can raise this here. Links share a tile with other work.
+static func improve_check(sim, id, k):
+ var rule = INFRA[k]
+ var t = sim.world.tiles[id]
+ if sim.city_at(id) or t.has("urban"): return "The city covers this tile"
+ if t.get("wonder", ""): return "%s stands here" % t.wonder
+ if rule.get("link", false):
+  if t.get("road", "") == k or (k == "Road" and t.get("road", "") == "Railroad"): return "Already built"
+ elif t.improvement == k: return "Already built"
+ var why = suits(sim, id, rule)
+ if why: return why
+ for m in rule.get("cost", {}):
+  if sim.p.stock.get(m, 0) < rule.cost[m]: return "Needs %d %s" % [rule.cost[m], m.to_lower()]
+ return ""
+
+static func road(t): return t.get("road", "")
+
+## What infrastructure and a deposit add to a worked tile: [food, industry, gold, scholarship, culture].
+static func yields(sim, t, f):
+ var v = [0, 0, 0, 0, 0]
+ var key = sim.shown_res(t, f)
+ var rule = INFRA.get(t.improvement, {})
+ v[0] += rule.get("food", 0)
+ v[1] += rule.get("prod", 0) + int(road(t) == "Railroad")
+ v[2] += rule.get("gold", 0)
+ if RES.has(key):
+  var r = RES[key]
+  var times = 2 if r[6] == t.improvement else 1
+  if r[7] or times == 2:
+   for i in 5: v[i] += r[i + 1] * times
+ return v
+
+## Distinct luxuries a settlement works. Variety, not quantity, keeps people content.
+static func luxuries(sim, c):
+ var seen = {}
+ for i in sim.work(c):
+  var key = sim.shown_res(sim.world.tiles[i], sim.players[c.owner])
+  if RES.has(key) and RES[key][7]: seen[key] = true
+ return seen.size()
+
+## Tiles in a settlement's land where a wonder could stand, best first.
+static func wonder_sites(sim, c, k):
+ var out = []
+ if not SITES.has(k): return out
+ var rule = SITES[k]
+ var taken = sim.reserved(c.owner)
+ for id in sim.territory(c):
+  var t = sim.world.tiles[id]
+  if id == c.at or sim.city_at(id) or t.has("urban") or t.get("wonder", "") or t.get("building", "") or t.has("natural_id") and t.natural_id != 0: continue
+  if taken.has(id) and taken[id] != k: continue
+  if rule.has("city") and sim.world.near(c.at, id) > rule.city: continue
+  if suits(sim, id, rule) == "": out.append(id)
+ var score = func(i):
+  var t = sim.world.tiles[i]
+  return sim.world.near(c.at, i) + 2.0 * int(t.improvement != "") + 1.5 * int(t.res != "") - 1.0 * int(near(sim, i, "river"))
+ out.sort_custom(func(a, b): return score.call(a) < score.call(b))
+ return out
+
+## Tiles whose infrastructure makes this building better.
+static func building_sites(sim, c, k):
+ var out = []
+ var taken = sim.reserved(c.owner)
+ for id in sim.territory(c):
+  var t = sim.world.tiles[id]
+  if t.water or t.get("wonder", "") or t.get("building", "") or t.has("urban") or taken.has(id) and taken[id] != k: continue
+  if pair(k, t): out.append(id)
+ return out
+
+static func pair(k, t):
+ for row in PAIRS.get(k, []):
+  if row[0] == t.improvement: return row
+ return null
+
+## Why the ground around a settlement cannot hold a building, or empty.
+static func building_check(sim, c, k):
+ if not GROUND.has(k): return ""
+ var rule = GROUND[k]
+ var t = sim.world.tiles[c.at]
+ if t.bio in rule.get("not_bios", []): return "Not on %s" % t.bio.to_lower()
+ var places = [c.at] + t.adj
+ if rule.has("near") and not rule.near.any(func(w): return near(sim, c.at, w)): return "Needs " + words(rule.near)
+ if rule.has("any"):
+  var ok = rule.any.get("near", []).any(func(w): return near(sim, c.at, w)) or places.any(func(i): return sim.world.tiles[i].bio in rule.any.get("bios", []))
+  if not ok: return "Needs " + words(rule.any.get("near", []) + rule.any.get("bios", []))
+ return ""
+
+## Electricity in megawatts: [supply from this settlement, demand].
+const LOAD = {"Factory": 20, "Foundry": 12, "Refinery": 12, "Electronics plant": 18, "Spaceport": 25, "Research lab": 12, "Quantum lab": 40, "Broadcast tower": 8, "Airport": 14, "Arcology": 30, "Hospital": 5, "Laboratory": 6, "Train station": 6}
+static func energy(sim, c):
+ var f = sim.players[c.owner]
+ var made = 0
+ for id in sim.territory(c):
+  var t = sim.world.tiles[id]
+  var rule = INFRA.get(t.improvement, {})
+  if rule.has("energy") and t.get("idle", -1) < sim.turn: made += rule.energy
+  if t.get("wonder", "") == "Hoover Dam": made += 120
+ if "Fusion plant" in c.built: made += 260
+ var need = 0
+ if sim.has("Electricity", f):
+  need = 3 * c.pop
+  for b in c.built: need += LOAD.get(b, 0)
+ return [made, need]
+
+## Every settlement on the grid shares its surplus. Returns each one's share of demand met.
+static func grid(sim, f):
+ var pool = 0.0
+ var want = 0.0
+ var linked = []
+ for c in sim.towns(f.id):
+  for id in sim.territory(c):
+   var t = sim.world.tiles[id]
+   var rule = INFRA.get(t.improvement, {})
+   if not rule.has("burns") or sim.turn % rule.get("every", 1): continue
+   if f.stock.get(rule.burns, 0) > 0: f.stock[rule.burns] -= 1
+   else: t.idle = sim.turn + rule.get("every", 1) - 1
+  var e = energy(sim, c)
+  c.energy = [e[0], e[1], minf(1.0, float(e[0]) / maxf(1.0, e[1]))]
+  if "Fusion plant" in c.built or sim.territory(c).any(func(i): return sim.world.tiles[i].improvement == "Power lines"):
+   linked.append(c)
+   pool += maxf(0.0, e[0] - e[1])
+   want += maxf(0.0, e[1] - e[0])
+ for c in linked:
+  var gap = maxf(0.0, c.energy[1] - c.energy[0])
+  if gap > 0.0: c.energy[2] = minf(1.0, (c.energy[0] + gap * minf(1.0, pool / want)) / c.energy[1])
+
+## How far the built-up area reaches from a settlement's heart, in tiles.
+static func reach(sim, c):
+ return 0.42 + 0.034 * minf(c.pop, 36)
+
+static func cores(c): return [c.at] + c.get("urban", [])
+
+static func sprawl_touches(sim, a, b):
+ var limit = reach(sim, a) + reach(sim, b)
+ for i in cores(a):
+  for j in cores(b):
+   if sim.world.near(i, j) <= limit: return true
+ return false
+
+## A megacity's centre spreads to a second tile, then a third.
+static func core_limit(sim, c):
+ var s = sim.stage(c)
+ if s < 5: return 1
+ return 2 if c.pop < 34 and s < 6 else 3
+
+static func core_choice(sim, c):
+ var best = -1
+ var top = -INF
+ for i in cores(c):
+  for j in sim.world.tiles[i].adj:
+   var t = sim.world.tiles[j]
+   if t.water or t.kind in ["Mountains", "Volcano"] or t.owner != c.owner or t.has("urban") or sim.city_at(j) or t.get("wonder", "") or t.has("natural_id"): continue
+   var s = -2.0 * int(t.kind == "Hills") - 1.5 * int(t.res != "") - sim.food_yield(t) * 0.3 + cores(c).filter(func(x): return x in t.adj).size() - 1.5 * int(t.bio in Planet.WETLANDS)
+   if s > top:
+    top = s
+    best = j
+ return best
+
+static func urbanize(sim, c, id):
+ var t = sim.world.tiles[id]
+ if not c.has("urban"): c.urban = []
+ c.urban.append(id)
+ t.urban = c.at
+ t.improvement = ""
+ t.res = ""
+ for k in ["building", "plan", "plan_end", "plan_owner", "sown", "harvest_turn"]: t.erase(k)
+ c.locked.erase(id)
+ sim.Life.clear_forest(sim, id)
+ sim.reset_routes()
+ sim.log_event(c.owner, "%s spreads across a new tile   ·   %d in its centre" % [c.name, cores(c).size()])
+
+## Megalopolis: a neighbour close enough that the two built-up areas already meet.
+static func partner(sim, c):
+ var f = sim.players[c.owner]
+ if not sim.has("Steel", f) or sim.stage(c) < 5 or c.get("merged", []).size() >= 4: return null
+ for b in sim.towns(c.owner):
+  if b != c and b.pop <= c.pop and sim.stage(b) >= 3 and sprawl_touches(sim, c, b): return b
+ return null
+
+static func absorb(sim, a, b):
+ a.pop += b.pop
+ a.people = a.get("people", float(a.pop)) + b.get("people", float(b.pop))
+ a.census = a.pop
+ a.food += b.food
+ a.prod += b.prod
+ a.hp = maxi(a.hp, b.hp)
+ if not a.has("urban"): a.urban = []
+ a.urban.append_array([b.at] + b.get("urban", []))
+ for i in a.urban: sim.world.tiles[i].urban = a.at
+ for i in sim.land_of(b):
+  if i not in a.land: a.land.append(i)
+ for k in b.built: if k not in a.built: a.built.append(k)
+ a.works.append_array(b.works)
+ for aspect in ["culture", "faith"]:
+  for who in b[aspect]: a[aspect][who] = a[aspect].get(who, 0) + b[aspect][who]
+ if not a.has("merged"): a.merged = []
+ a.merged.append_array([b.name] + b.get("merged", []))
+ a.locked.clear()
+ sim.cities.erase(b)
+ for i in range(sim.units.size() - 1, -1, -1):
+  if sim.units[i].supply == b.at: sim.units[i].supply = a.at
+ sim.work_cache.clear()
+ sim.reset_routes()
+ sim.claim_land()
+
+static func form_megalopolis(sim, a):
+ var b = partner(sim, a)
+ if b == null: return "No neighbouring city has grown into this one"
+ absorb(sim, a, b)
+ sim.log_event(a.owner, "%s and %s grew together into a megalopolis" % [a.name, b.name])
+ return ""
+
+## Ecumenopolis: one city around the whole planet. Every people must already stand with you.
+const PLANET_CITY = {"tech": "Megastructural Engineering", "prod": 400}
+static func planet_check(sim, c):
+ var f = sim.players[c.owner]
+ if not sim.has(PLANET_CITY.tech, f): return "Requires " + PLANET_CITY.tech
+ if sim.stage(c) < 6: return "Requires a megalopolis"
+ for other in sim.players:
+  if other.id != f.id and sim.towns(other.id) and other.id not in f.allies and other.get("overlord", -1) != f.id: return "%s must be your ally or vassal" % sim.CIVS[other.civ][0]
+ if c.prod < PLANET_CITY.prod: return "Needs %d stored industry" % PLANET_CITY.prod
+ return ""
+
+static func form_planet_city(sim, c):
+ var why = planet_check(sim, c)
+ if why: return why
+ c.prod -= PLANET_CITY.prod
+ for b in sim.cities.duplicate():
+  if b != c: absorb(sim, c, b)
+ c.planetary = true
+ sim.log_event(c.owner, "%s now covers the planet   ·   an ecumenopolis" % c.name)
+ for other in sim.players: if other.id != c.owner: sim.log_event(other.id, "Your cities joined the ecumenopolis of %s" % c.name)
+ return ""

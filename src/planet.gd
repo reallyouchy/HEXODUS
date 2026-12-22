@@ -3,8 +3,9 @@ extends RefCounted
 ## Worlds grow from tectonic plates: boundaries raise ranges, arcs and rifts, wind carries
 ## rain off warm seas, currents cool or warm coasts and rivers follow a filled drainage graph.
 ## The cells stay the simulation grid; `sample` turns them into one continuous landscape.
-const ANIMALS = ["Cattle", "Furs", "Meat"]
-const PLANTS = ["Rice", "Wheat", "Corn"]
+const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Meat"]
+const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
+const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
 const PALETTE = {"Estuary": "54988b", "Mangroves": "367b69", "Swamp": "4c7045", "Marsh": "8f994a", "Bog": "847041", "Deep ocean": "14477c", "Shallow ocean": "218cb0", "Lake": "40bfce", "Sea ice": "cfebee", "Kelp forest": "147f87", "Seagrass": "1aaa9b", "Coral reef": "32c6c4", "Abyss": "102e5c", "Ice": "e2f2ff", "Tundra": "8a8466", "Taiga": "31553a", "Forest": "3d6430", "Grassland": "86893c", "Desert": "c9a46a", "Savannah": "aa8c47", "Jungle": "295d31", "Monsoon forest": "58703a", "Steppe": "998b55", "Wetland": "4d6c42", "Mare": "5b5d63", "Regolith": "9a9a9e", "Highland": "c7c6c4", "Red dust": "b4573a", "Rust plains": "c97a4e", "Basalt": "4a4040", "Ash": "6f6a66", "Sulfur plains": "d9c25a", "Frost": "dfeaf2", "Ice sheet": "f1f7fb"}
 ## Biomes for worlds other than the home planet, from low ground to high.
@@ -154,7 +155,13 @@ const START_BIASES = [
  ["Coastal hills and mountains", {"coast": 4.0, "Hills": 1.1, "Mountains": 1.3}],
  ["Lakes and wetlands", {"Lake": 3.0, "Wetland": 2.1, "warm": 0.7}],
  ["Metal and stone deposits", {"ore": 2.0, "river": 1.0}],
- ["Rainforest and river lowlands", {"Jungle": 2.6, "river": 1.2, "warm": 1.0}]
+ ["Rainforest and river lowlands", {"Jungle": 2.6, "river": 1.2, "warm": 1.0}],
+ ["Hills and rivers near a mild coast", {"Hills": 1.1, "river": 1.6, "coast": 1.6, "soil": 1.0}],
+ ["Great warm river plains", {"river": 3.4, "warm": 1.6, "soil": 1.6}],
+ ["Open steppe and grassland", {"Steppe": 2.4, "Grassland": 1.6, "game": 1.0}],
+ ["Temperate coasts and green country", {"coast": 4.2, "cool": 0.9, "Forest": 0.8, "Grassland": 0.8}],
+ ["Savannah and cattle country", {"Savannah": 2.4, "game": 1.2, "river": 0.9}],
+ ["Rich river farmland and woods", {"river": 2.4, "soil": 1.8, "Forest": 0.8}]
 ]
 
 func start_features(i):
@@ -171,9 +178,9 @@ func start_features(i):
   if n.kind != n.bio: f[n.kind] = f.get(n.kind, 0.0) + 0.7
   if n.kind == "Lake": f.Lake = 1.0
   if n.bio in WETLANDS: f.Wetland = 1.0
-  if n.res in ["Stone", "Copper", "Iron", "Gold"]: f.ore = f.get("ore", 0) + 1
+  if n.res in ["Stone", "Copper", "Iron", "Gold", "Silver", "Marble"]: f.ore = f.get("ore", 0) + 1
   if n.res == "Gold": f.gold = 1.0
-  if n.res in ["Cattle", "Meat"]: f.game = f.get("game", 0) + 1
+  if n.res in ["Cattle", "Meat", "Horses", "Sheep"]: f.game = f.get("game", 0) + 1
   if n.res in ["Wheat", "Corn", "Rice"]: f.grain = 1.0
  return f
 
@@ -374,7 +381,7 @@ func generate(s, settings = {}):
  for i in n:
   var t = tiles[i]
   var alat = abs(asin(clamp(t.p.y, -1.0, 1.0))) / (PI * 0.5)
-  t.heat = 1.05 - 1.12 * pow(alat, 1.35) - max(0.0, e[i]) * 0.62 + opts.get("heat", 0.0)
+  t.heat = 1.05 - 1.12 * pow(alat, 1.35) - max(0.0, e[i]) * 0.54 + opts.get("heat", 0.0)
   if not terra_map: t.heat += 0.087 * warp.get_noise_3dv(t.p * 1.45)
   t.water = e[i] < 0
   if terra_map and lakes.has(i) and t.water:
@@ -541,11 +548,15 @@ func generate(s, settings = {}):
     if t.kind == "Shallow ocean": t.base = clampf(t.base, -0.095, -0.043)
     else: t.base = minf(t.base, -0.25)
    t.rug = 0.012
-   if h < 0.06: t.bio = "Sea ice"
+   if h < SEA_ICE_T: t.bio = "Sea ice"
    elif t.kind == "Deep ocean" and e[i] < -0.44: t.bio = "Abyss"
    elif t.kind == "Shallow ocean" and r < 0.45: t.bio = "Coral reef" if h > 0.79 else ("Kelp forest" if h < 0.52 else "Seagrass")
    t.res = "Fish" if r > (0.8 if t.kind == "Shallow ocean" else 0.9) else ""
    if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.04: t.res = "Oil"
+   if t.res == "Fish":
+    var luck = absi(hash([i, world_seed, "sea life"])) % 5
+    if luck < 2 and h < 0.62 and t.kind == "Deep ocean": t.res = "Whales"
+    elif luck == 0 and h > 0.68 and t.kind == "Shallow ocean": t.res = "Pearls"
    t.height = t.level if t.kind == "Lake" else 0.0
    continue
   t.kind = "Plains"
@@ -599,22 +610,25 @@ func generate(s, settings = {}):
   t.rug = {"Mountains": 0.2, "Volcano": 0.08, "Hills": 0.09, "Plains": 0.022}[t.kind]
   if t.form == "Plateau": t.rug = 0.025
   t.res = ""
-  var options = ["Meat", "Cattle", "Wheat", "Corn", "Stone"]
+  # Deposits follow the ground: ore in the ranges, salt and spice in dry country, herds on grass.
+  var options = ["Meat", "Cattle", "Wheat", "Corn", "Stone", "Sheep", "Barley"]
   match t.bio:
    "Ice", "Tundra": options = ["Furs", "Furs", "Stone", "Oil"]
    "Taiga": options = ["Wood", "Wood", "Furs", "Meat", "Coal"]
-   "Forest": options = ["Wood", "Wood", "Furs", "Meat", "Coal"]
-   "Jungle": options = ["Wood", "Rice", "Meat", "Corn"]
-   "Monsoon forest": options = ["Wood", "Wood", "Rice", "Cattle", "Meat"]
-   "Desert": options = ["Stone", "Oil", "Copper", "Gold"]
-   "Steppe": options = ["Cattle", "Meat", "Wheat", "Oil"]
-   "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Clay", "Meat"]
+   "Forest": options = ["Wood", "Wood", "Furs", "Meat", "Coal", "Grapes" if h > 0.55 else "Potatoes"]
+   "Jungle": options = ["Wood", "Rice", "Spices", "Meat", "Corn", "Sugar", "Coffee"]
+   "Monsoon forest": options = ["Wood", "Wood", "Rice", "Cattle", "Spices", "Cotton"]
+   "Desert": options = ["Stone", "Oil", "Copper", "Gold", "Salt", "Salt", "Dates" if t.river >= 0 or coast else "Gems"]
+   "Steppe": options = ["Cattle", "Horses", "Sheep", "Wheat", "Oil", "Horses"]
+   "Savannah": options = ["Meat", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Gems"]
+   "Grassland": options = ["Meat", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
+   "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Clay", "Meat", "Sugar" if h > 0.68 else "Clay"]
   if t.kind != "Plains":
-   if boundary[i] <= 3: options = ["Copper", "Tin", "Stone", "Iron", "Gold", "Copper"]
-   else: options = ["Iron", "Stone", "Uranium", "Iron", "Coal"]
-   if volcanic[i]: options = ["Stone", "Gold", "Copper"]
+   if boundary[i] <= 3: options = ["Copper", "Tin", "Stone", "Iron", "Gold", "Silver", "Marble"]
+   else: options = ["Iron", "Stone", "Uranium", "Iron", "Coal", "Marble", "Sheep"]
+   if volcanic[i]: options = ["Stone", "Gold", "Copper", "Gems"]
   elif boundary[i] > 5 and plates[t.plate].continental: options += ["Iron", "Uranium"]
-  if t.river >= 0 and h > 0.44: options = ["Wheat", "Rice", "Cattle", "Wood", "Clay"]
+  if t.river >= 0 and h > 0.44: options = ["Wheat", "Rice" if h > 0.62 else "Barley", "Cattle", "Wood", "Clay", "Dates" if t.bio == "Desert" else ("Sugar" if h > 0.75 else "Potatoes")]
   if rand.randf() < 0.48 and t.kind not in ["Mountains", "Volcano"]: t.res = options[rand.randi() % options.size()]
   if t.kind == "Plains" and h > 0.4 and t.bio not in WETLANDS and t.adj.filter(func(a): return not tiles[a].water).size() >= 4: spots.append(i)
  for i in n:
@@ -879,9 +893,11 @@ const NATURALS = [
  [3, "Redwood National Park", 41.2, -124.0, 2, 2, 2],
  [3, "Grand Canyon", 36.1, -112.1, 0, 2, 4]]
 var naturals = []
-const ICE_T = 0.05
-const TUNDRA_T = 0.25
-const TAIGA_T = 0.46
+## Heat below which each cold biome begins. Lower values hold ice and snow nearer the poles.
+const ICE_T = 0.0
+const SEA_ICE_T = 0.045
+const TUNDRA_T = 0.2
+const TAIGA_T = 0.41
 const TAIGA_W = 0.22
 const DESERT_W = 0.25
 const TROPIC_T = 0.816
@@ -1460,8 +1476,11 @@ func sample(v, c, visual = false):
   var m = icew / wsum + 0.2 * detail.get_noise_3dv(v * 9.0) + 0.09 * detail.get_noise_3dv(v * 23.0)
   var shelf = smoothstep(0.47, 0.5, m)
   var floe = smoothstep(0.62, 0.66, detail.get_noise_3dv(v * 31.0) + 0.5) * smoothstep(0.3, 0.45, m) * (1.0 - shelf)
-  var top = 0.034 + 0.01 * detail.get_noise_3dv(v * 14.0) + 0.006 * absf(detail.get_noise_3dv(v * 47.0))
-  h = lerpf(h, top, maxf(shelf, floe * 0.8))
+  # A tabular shelf: sheer walls, pressure ridges on top and crevasses near the edge.
+  var crev = 1.0 - smoothstep(0.0, 0.07, absf(detail.get_noise_3dv(v * 12.0)))
+  var top = 0.15 + 0.04 * detail.get_noise_3dv(v * 6.0) + 0.022 * absf(detail.get_noise_3dv(v * 37.0)) - 0.045 * crev * (1.0 - smoothstep(0.62, 0.85, m))
+  h = lerpf(h, top, shelf)
+  h = lerpf(h, 0.045 + 0.02 * detail.get_noise_3dv(v * 19.0), floe)
   facies.y = maxf(facies.y, maxf(shelf, floe))
   facies.x *= 1.0 - shelf
  if visual and cell.get("islet", false):

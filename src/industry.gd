@@ -75,7 +75,7 @@ func run(sim, f):
     if not done:
      ledger.short[facility] = ledger.short.get(facility, 0) + 1
      break
-  var grid = fusion and ("Fusion plant" in c.built or sim.territory(c).any(func(i): return sim.world.tiles[i].improvement == "Power lines"))
+  var grid = c.get("energy", [0, 0, 0.0])[2] >= 0.99 and c.energy[0] + int(fusion) > 0
   if "Factory" in c.built and not grid:
    var fuel = "Fuel" if f.stock.get("Fuel", 0) > 0 else "Coal"
    c.powered = take(sim, f, {fuel: 1}, ledger)

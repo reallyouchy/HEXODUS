@@ -17,6 +17,7 @@ var wind = 0
 var guiding = false
 var cloud = false
 var land_marks = {}
+var site_marks = {}
 var last_lanes = {}
 var flash_until = 0
 var flash_partner = -1
@@ -132,6 +133,18 @@ func _draw():
   if show.names and c.at in game.p.seen: tag(globe.screen(c.at, 0.62), "%s   ·   %d" % [c.name, c.pop], Color(game.CIVS[game.players[c.owner].civ][7]), 16)
  for q in game.posts:
   if q.at in game.p.seen: tag(globe.screen(q.at, 0.5), q.label)
+ if show.wonders and globe.range_now < 10.0:
+  for c in game.cities:
+   for k in c.get("sites", {}):
+    if k in game.WONDERS and k in c.built and c.sites[k] in game.p.seen: tag(globe.screen(c.sites[k], 0.5), k, Color("ffe3a8"), 13)
+ for b in game.beasts:
+  if not show.units or b.at not in game.p.vision or globe.range_now > 9.0: continue
+  var spec = game.Wildlife.KINDS[b.kind]
+  var pos = globe.screen(b.at, 0.24)
+  var tone = Color("ef7c62") if spec[5] == "hunt" else (Color("e9b769") if spec[5] == "stand" else Color("a8d58c"))
+  draw_circle(pos, 5.5, ui.INK)
+  draw_circle(pos, 3.8, tone)
+  if b.hp < spec[1]: draw_arc(pos, 8.0, -PI / 2, TAU * float(b.hp) / spec[1] - PI / 2, 20, tone, 2.0, true)
  var done = {}
  for u in game.units:
   if not show.units: break
@@ -154,6 +167,10 @@ func _draw():
   if t.get("falls", false): caption += "   ·   Falls"
   if t.kind == "Volcano": caption += "   ·   " + ["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)]
   if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural
+  for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", "")]:
+   if work: caption += "   ·   " + work
+  var herd = game.beast_at(hovered) if hovered in game.p.vision else null
+  if herd: caption = "%s   ·   %d%% health   ·   %s" % [herd.kind, 100 * herd.hp / game.Wildlife.KINDS[herd.kind][1], {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people"}[game.Wildlife.KINDS[herd.kind][5]]]
   var offset = Vector2(0, 40)
   if previewing:
    if hovered in game.world.tiles[mover.at].adj: caption += "   ·   %d MP" % game.move_cost(mover, mover.at, hovered)
@@ -163,6 +180,12 @@ func _draw():
    offset = Vector2(0, 44 if delta.y >= 0 else -44)
   tag(last_mouse + offset, caption, ui.TEXT, 14)
  if path: draw_route(path)
+ for id in site_marks:
+  var pt = globe.screen(id, 0.05)
+  var glow = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.004)
+  draw_circle(pt, 15.0, Color(ui.INK, 0.85))
+  draw_arc(pt, 15.0, 0, TAU, 28, Color(ui.GOLD, glow), 2.5, true)
+  draw_rect(Rect2(pt - Vector2(4, 4), Vector2(8, 8)), ui.GOLD)
  for id in price_boxes():
   var rect = boxes[id]
   var info = land_marks[id]

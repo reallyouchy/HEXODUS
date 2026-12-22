@@ -517,8 +517,8 @@ func setup_civilization(d):
  ui.txt(portrait, row[0], 22, 108, 280, 44, 30, ui.PALE, true)
  ui.txt(portrait, row[1], 23, 151, 270, 32, 22, Color.WHITE)
  ui.block(card, 2, 232, 584, 2, accent)
- ui.txt(card, "CIVILIZATION BONUS", 22, 244, 545, 24, 14, ui.GOLD)
- ui.txt(card, row[3], 22, 269, 544, 44, 17, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+ ui.txt(card, sim.Civics.TITLES[index].to_upper(), 22, 240, 545, 24, 14, ui.GOLD)
+ ui.txt(card, row[3], 22, 262, 544, 56, 16, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
  var bias = sim.world.START_BIASES[index][0]
  ui.txt(card, "Preferred start    ·    " + bias, 22, 315, 546, 27, 16, accent)
  ui.rule(card, 22, 353, 544)
@@ -804,6 +804,7 @@ func select(i, refresh = true):
  chosen = i
  actor = null
  settle = null
+ placing = ""
  if i >= 0 and i in sim.p.seen:
   actor = sim.unit_at(i, sim.active)
   var city = sim.city_at(i)
@@ -1103,8 +1104,14 @@ func _unhandled_input(e):
        focus_unit(u)
        return
      var i = g.pick(e.position)
+     if placing and settle:
+      if i in atlas.site_marks: place_at(i)
+      else:
+       placing = ""
+       rebuild()
+      return
      if i >= 0:
-      if actor and actor.mp and i in sim.world.tiles[actor.at].adj and not sim.city_at(i) and not sim.post_at(i) and not sim.unit_at(i): order(i)
+      if actor and actor.mp and i in sim.world.tiles[actor.at].adj and not sim.city_at(i) and not sim.post_at(i) and not sim.unit_at(i) and not sim.beast_at(i): order(i)
       else: select(i)
   if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and actor:
    var i = g.pick(e.position)
@@ -1135,7 +1142,8 @@ func order(i):
   return
  actor.erase("path")
  var enemy = sim.unit_at(i) if sim.unit_at(i) else sim.city_at(i)
- var fight = enemy != null and enemy.owner != sim.active
+ var wild = sim.beast_at(i) if i in sim.p.vision else null
+ var fight = wild != null or (enemy != null and enemy.owner != sim.active)
  var msg = sim.step(actor, i)
  if msg: toast(msg); return
  sfx("battle" if fight else ("footfall" if actor.kind in ["Hunter-gatherer", "Scout", "Builder"] else "step"))
@@ -1148,6 +1156,7 @@ func order(i):
  update_map()
  if fight:
   var notes = sim.last_combat.slice(0, 3)
+  if wild: notes = []
   toast(str(sim.p.events[0]) + ("   ·   " + ", ".join(notes) if notes else ""))
   atlas.battle(i)
  elif actor: g.walk(actor, origin)
@@ -1379,6 +1388,10 @@ func heads_up():
   moon.draw_arc(Vector2(20, 20), 15, 0, TAU, 48, ui.MUTED, 1.0, true))
  ui.txt(top, "Turn  %03d" % sim.turn, 1266, 12, 157, 37, 22, ui.PALE, true)
  atlas.land_marks.clear()
+ atlas.site_marks.clear()
+ if placing and settle:
+  var spots = sim.Works.wonder_sites(sim, settle, placing) if placing in sim.WONDERS else sim.Works.building_sites(sim, settle, placing)
+  for i in spots: atlas.site_marks[i] = placing
  atlas.mover = actor if actor and actor.owner == sim.active else null
  var shown = SYSTEMS.filter(unlocked)
  for j in shown.size():
@@ -1431,7 +1444,7 @@ func heads_up():
 func goal(p):
  var towns = sim.towns(p.id)
  if not sim.has("Fire"): return "Gather wood with your hunter to discover Fire." if p.stock.Wood == 0 else "End turns. Your gathering is working toward Fire."
- if not towns: return "Select your hunters and found your first camp."
+ if not towns: return "Select your hunters and found your first camp. They settle there for good."
  if not towns[0].job and not towns[0].built: return "Open your settlement and choose what to make."
  if sim.has("Language") and not p.trad.has(p.age): return "Choose a tradition in Culture."
  if not sim.has("Agriculture"): return "Grow and gather: farming comes from foraging and seasonal camps."
@@ -1462,6 +1475,44 @@ func sow_plot():
  sfx("brushwood" if sim.world.tiles[actor.at].res == "Wood" else "gather")
  toast(sim.p.events[0])
  update_map(true)
+
+func tame():
+ var msg = sim.Wildlife.tame(sim, actor)
+ toast(msg if msg else sim.p.events[0])
+ if not msg: sfx("gather")
+ update_map(true)
+
+func merge_cities():
+ var msg = sim.Works.form_megalopolis(sim, settle)
+ toast(msg if msg else sim.p.events[0])
+ if msg: return
+ sfx("dawn")
+ update_map(true)
+ rebuild()
+
+func planet_city():
+ var msg = sim.Works.form_planet_city(sim, settle)
+ if msg: toast(msg); return
+ sfx("dawn")
+ update_map(true)
+ rebuild()
+ cinematic("Ecumenopolis", "One city now circles the world", "dawn")
+
+## Choosing the tile where a wonder or sited building will stand.
+var placing = ""
+func begin_site(k):
+ placing = "" if placing == k else k
+ if placing: toast("Click a marked tile for the %s   ·   %s" % [k, sim.Works.SITES[k].text if k in sim.WONDERS else "matching infrastructure"])
+ rebuild()
+
+func place_at(id):
+ var k = placing
+ if not sim.set_site(settle, k, id): return
+ placing = ""
+ if sim.can_queue(k, settle): sim.enqueue(k, settle)
+ sfx("select")
+ g.focus(id)
+ rebuild()
 
 func found():
  ui.trace.call("found city")
@@ -1501,7 +1552,7 @@ func supply():
 
 var city_tab = "Production"
 var city_scroll = 0
-const INFRA = ["Granary", "Harbor", "Nilometer", "Terrace farm", "Factory", "Fusion plant", "Foundry", "Refinery", "Electronics plant", "Spaceport", "Recycling center", "Airport", "Broadcast tower", "Arcology"]
+const INFRA = ["Granary", "Harbor", "Watermill", "Sawmill", "Stable", "Aqueduct", "City walls", "Train station", "Nilometer", "Terrace farm", "Factory", "Fusion plant", "Foundry", "Refinery", "Electronics plant", "Spaceport", "Recycling center", "Airport", "Broadcast tower", "Arcology"]
 
 func keep_scroll(body):
  var sc = body.get_parent()
@@ -1509,7 +1560,7 @@ func keep_scroll(body):
  (func(): sc.scroll_vertical = city_scroll).call_deferred()
 
 func job_cost(k):
- return sim.UNITS[k][1] if k in sim.UNITS else sim.BUILD[k][1]
+ return sim.item_cost(k)
 
 func production_groups(c):
  var groups = [["Civilian units", []], ["Military units", []], ["Buildings", []], ["Infrastructure", []], ["Wonders", []]]
@@ -1518,6 +1569,10 @@ func production_groups(c):
   var g_i = (0 if k in sim.CIVIL else 1) if k in sim.UNITS else (4 if k in sim.WONDERS else (3 if k in INFRA else 2))
   groups[g_i][1].append(k)
  return groups
+
+## Wonders a people knows how to build but whose ground this settlement lacks.
+func groundless(c):
+ return sim.WONDERS.filter(func(k): return not sim.wonders.has(k) and k not in c.built and sim.has(sim.BUILD[k][0]) and sim.Works.wonder_sites(sim, c, k).is_empty())
 
 func purchase(k):
  if not sim.buy(settle, k): return
@@ -1552,7 +1607,7 @@ func city_buy(d, c):
   y += 36
   for k in group[1]:
    var cost = sim.gold_cost(k)
-   var material = sim.UNITS[k][5] if k in sim.UNITS else ""
+   var material = sim.material(k) if k in sim.UNITS else ""
    var missing = material != "" and sim.p.stock.get(material, 0) < 1
    var hint = "Consumes 1 " + material if material else sim.BUILD[k][2]
    var b = ui.btn(body, "", 4, y, 302, 33, purchase.bind(k) if gold >= cost and not missing else Callable(), 0, hint)
@@ -1585,6 +1640,8 @@ func city_production(d, c, v):
  var groups = production_groups(c)
  var rows = 0
  for grp in groups: if grp[1]: rows += 1 + grp[1].size()
+ var barren = groundless(c)
+ if barren: rows += 1 + barren.size()
  var a = ui.scroll(d, 8, y + 4, 330, 470 - y, max(10, rows * 40))
  keep_scroll(a)
  var ry = 0
@@ -1594,16 +1651,28 @@ func city_production(d, c, v):
   ry += 40
   for k in grp[1]:
    var unit = k in sim.UNITS
-   var missing = unit and sim.p.stock.get(sim.UNITS[k][5], 0) < 1
-   var tip = ("%s   ·   power %d   ·   uses 1 %s" % [sim.UNITS[k][7], sim.UNITS[k][2], sim.UNITS[k][5]]) if unit else sim.BUILD[k][2]
+   var missing = unit and sim.p.stock.get(sim.material(k), 0) < 1
+   var tip = ("%s   ·   power %d   ·   uses 1 %s" % [sim.UNITS[k][7], sim.UNITS[k][2], sim.material(k)]) if unit else sim.BUILD[k][2]
+   var spots = [] if unit else (sim.Works.wonder_sites(sim, c, k) if k in sim.WONDERS else sim.Works.building_sites(sim, c, k))
+   if k in sim.WONDERS: tip += "   ·   stands on " + sim.Works.SITES[k].text
+   elif sim.Works.PAIRS.has(k): tip += "   ·   better on " + ", ".join(sim.Works.PAIRS[k].map(func(r): return "%s (+%d %s)" % [r[0].to_lower(), r[2], r[1]]))
    var count = queue.count(k) + int(c.job == k)
    var action = queue_job.bind(k) if sim.can_queue(k, c) else Callable()
-   var b = ui.btn(a, "", 4, ry, 258, 36, action, 3 if count else 0, tip)
-   ui.txt(b, k, 9, 5, 155, 26, 15, Color("ff9783") if missing else ui.PALE)
+   var b = ui.btn(a, "", 4, ry, 216 if spots else 258, 36, action, 3 if count else 0, tip)
+   ui.txt(b, k, 9, 5, 140 if spots else 155, 26, 15, Color("ff9783") if missing else ui.PALE)
    var status = turns_left(job_cost(k) - (c.prod if not c.job else 0), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit else ("Building" if k == c.job else "Queued")
-   ui.txt(b, status, 150, 6, 100, 24, 13, ui.SEA, false, 2)
+   ui.txt(b, status, 118 if spots else 150, 6, 92 if spots else 100, 24, 12 if spots else 13, ui.SEA, false, 2)
+   if spots: ui.btn(a, "◈", 224, ry, 38, 36, begin_site.bind(k), 3 if placing == k or c.get("sites", {}).has(k) else 0, "Choose its tile on the map", 17)
    ui.btn(a, "+" if action.is_valid() else "✓", 266, ry, 40, 36, action, 0, "Add to queue" if action.is_valid() else "Already ordered", 18)
+   ry += 40
+ if barren:
+  ui.txt(a, "WONDERS THAT NEED OTHER GROUND", 8, ry + 12, 300, 24, 13, ui.MUTED)
+  ry += 40
+  for k in barren:
+   var b = ui.btn(a, "", 4, ry, 302, 36, Callable(), 0, "%s   ·   needs %s inside your borders" % [sim.BUILD[k][2], sim.Works.SITES[k].text])
+   ui.txt(b, k, 9, 5, 130, 26, 14, ui.MUTED)
+   ui.txt(b, sim.Works.SITES[k].text, 128, 6, 168, 24, 11, ui.MUTED, false, 2)
    ry += 40
 
 func queue_job(k):
@@ -1625,7 +1694,7 @@ func production():
   var unit = k in sim.UNITS
   var data = sim.UNITS[k] if unit else sim.BUILD[k]
   var detail = "%s   ·   %d power   ·   1 %s" % [data[7], data[2], data[5]] if unit else data[2]
-  var missing = unit and sim.p.stock.get(data[5], 0) < 1
+  var missing = unit and sim.p.stock.get(sim.material(k), 0) < 1
   var b = ui.btn(a, "", 0, j * 57, 811, 50, set_job.bind(k) if sim.can_queue(k, c) else Callable(), 3 if c.job == k else 0)
   var count = c.get("queue", []).count(k) + int(c.job == k)
   ui.txt(b, k + (" ×%d" % count if count else ""), 15, 8, 224, 32, 19, ui.PALE, true)
@@ -2084,7 +2153,7 @@ func religion():
  var p = sim.p
  var prophets = p.people.filter(func(k): return sim.PEOPLE[k][0] == "Prophet")
  ui.txt(d, p.faith if p.faith else "A faith awaits its prophet", 27, 94, 770, 43, 26, ui.PALE, true, 1)
- ui.txt(d, ("Choose a belief with " + prophets[0]) if prophets else "The first to discover Ritual earns Zoroaster. The first sacred site earns Ashoka.", 35, 145, 752, 46, 18, ui.MUTED, false, 1, true)
+ ui.txt(d, ("Choose a belief with " + prophets[0]) if prophets else "The first to discover Ritual earns Zoroaster. The first sacred site earns Nagarjuna.", 35, 145, 752, 46, 18, ui.MUTED, false, 1, true)
  var j = 0
  for key in sim.BELIEFS:
   var taken = key in p.belief
@@ -3317,6 +3386,14 @@ func leave_game():
 var guide_cat = 0
 var guide_query = ""
 const GUIDE = [
+ ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. Train new hunters or a scout from the camp to keep exploring and hunting."],
+ ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill gives food, heals the hunter and brings hides, which stand in for wood when you train early units. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them."],
+ ["Infrastructure", "Builders raise farms, pastures, plantations, mines, quarries, lumber mills, windmills, forts, fisheries, roads and power plants on rural tiles. Each needs the right ground. The builder's panel lists what suits the tile first and explains what is missing. A deposit gives twice as much with its own infrastructure. Roads share a tile with anything else."],
+ ["Buildings and their sites", "Buildings join the city. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
+ ["Wonders", "Each wonder takes a whole tile and asks for certain ground: Petra wants dry hills, Machu Picchu a hill under a mountain, Angkor Wat wet tropics. Press ◈ to choose among valid tiles. The land is cleared when the wonder is finished."],
+ ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. A megacity's centre grows onto a second tile and then a third. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal."],
+ ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials feed workshops and building. Energy is measured in megawatts for each city. Each different luxury a city works makes its people happier."],
+ ["Energy", "After Electricity, cities draw power for their residents and industry. Coal plants burn coal and pollute. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
  ["Movement and sight", "Hunters start with two moves and two sight. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Hills extend sight. Forest, taiga and jungle shorten it. High ground and trees can hide units behind them."],
  ["Hunting and gathering", "A hunter away from supply loses 5 HP each turn. Hunt or gather to heal 5 HP per point of local food and collect food or one material. The deposit stays in place."],
  ["City purchases", "Buy units and buildings instantly for three gold per industry. Units also need their material. Research Coinage first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
@@ -3356,9 +3433,12 @@ func guide_entries():
   3:
    for k in sim.BUILD:
     var b = sim.BUILD[k]
-    out.append([k, "%s   ·   %d industry   ·   requires %s" % [b[2], b[1], b[0]]])
+    var where = "   ·   stands on " + sim.Works.SITES[k].text if k in sim.WONDERS else ""
+    out.append([k, "%s   ·   %d industry   ·   requires %s%s" % [b[2], b[1], b[0], where]])
+   for k in sim.RURAL: out.append([k, "Infrastructure   ·   %s   ·   requires %s" % [sim.RURAL[k][1], sim.RURAL[k][0]]])
+   for k in sim.Works.RES: out.append([k, "%s resource   ·   best with a %s%s" % [sim.Works.RES[k][0], sim.Works.RES[k][6].to_lower(), "   ·   luxury" if sim.Works.RES[k][7] else ""]])
   4:
-   for row in sim.CIVS: out.append([row[0] + "   ·   " + row[1], "Capital %s. %s. Unique: %s and %s." % [row[2], row[3], row[4], row[5]]])
+   for row in sim.CIVS: out.append([row[0] + "   ·   " + row[1], "%s   ·   %s. Unique: %s and %s. Capital %s." % [sim.Civics.TITLES[sim.CIVS.find(row)], row[3], row[4], row[5], row[2]]])
   5:
    for k in sim.hazards.KINDS: out.append([k, "Strikes: " + sim.hazards.KINDS[k].note.to_lower() + ". Softened by " + sim.hazards.KINDS[k].guard + "."])
    for k in sim.statecraft.RESOLUTIONS: out.append([k, "Resolution of the " + sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0].to_lower() + ": " + sim.statecraft.RESOLUTIONS[k].tip])

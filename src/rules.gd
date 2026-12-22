@@ -2,23 +2,29 @@ extends RefCounted
 const AGES = ["Old Stone", "Middle Stone", "New Stone", "Copper", "Bronze", "Iron", "Early Middle", "High Middle", "Late Middle", "Early Modern", "Industrial", "Information", "Planetary", "Stellar", "Galactic"]
 var TREE = preload("res://src/discoveries.gd").by_age()
 const SPINE = ["Hunting & Gathering", "Domestication", "Agriculture", "Metallurgy", "Bronze", "Iron", "Machines", "Architecture", "Printing Press", "Scientific Method", "Mechanization", "Computers", "Fusion Power", "Interstellar Propulsion", "Universal Law"]
-const TEMPER = [0, -8, 10, -5, 2, 0, 4, -10, 6, -3, -7, 1, 0]
+const TEMPER = [0, -8, 10, -5, 2, 0, 4, -10, 6, -3, -7, 1, 0, -2, 12, -11, 1, -9, -8]
 const CIVS = [
-["Egypt", "Cleopatra", "Memphis", "9% split between food and gold on desert or river sites", "Medjay", "Nilometer", "Cleopatra", "41dbc1"],
-["Macedon", "Alexander", "Pella", "+1 power", "Companion", "Basilikoi", "Alexander", "ff8267"],
-["Mali", "Mansa Musa", "Niani", "9% settlement output as gold", "Mandekalu", "Caravanserai", "Mansa", "f3bf53"],
-["Scythia", "Tomyris", "Issyk", "+1 land move and +1 on the hunt", "Horse Archer", "Kurgan", "Tomyris", "cd9ff6"],
-["Inca", "Pachacuti", "Cusco", "9% as food on worked hills", "Warak'aq", "Terrace farm", "Pachacuti", "c9e265"],
-["Tang", "Wu Zetian", "Chang'an", "9% as scholarship on rivers", "Crossbowmen", "Imperial academy", "WuZetian", "e05757"],
-["Hawaii", "Kamehameha", "Kailua", "+1 sea move and 9% as food on coasts", "Wa'a", "Heiau", "Kamehameha", "5fb6ff"],
-["Norse", "Harald Hardrada", "Trondheim", "+1 sea power and 9% as gold on coasts", "Longship", "Mead hall", "Harald", "9aa7b8"],
-["Persia", "Cyrus", "Pasargadae", "9% as culture", "Immortals", "Pairidaeza", "Cyrus", "b07ad8"],
-["Japan", "Himiko", "Yamatai", "9% as production on coasts", "Samurai", "Torii gate", "Himiko", "f4f0e6"],
-["Aztec", "Moctezuma", "Tenochtitlan", "9% as food on wetlands or lakes", "Eagle warrior", "Chinampa", "Moctezuma", "2fb58a"],
-["Kush", "Amanirenas", "Meroe", "9% as production on worked metal or stone", "Ta-Seti archers", "Iron forge", "Amanirenas", "d6884a"],
-["Maya", "Pakal", "Lakamha'", "9% as scholarship in jungle or forest", "Holkan", "Ballcourt", "Pakal", "e7c65a"]]
+["Egypt", "Cleopatra", "Memphis", "Wonders cost 25% less industry. Worked river, floodplain and oasis tiles give +1 food", "Medjay", "Nilometer", "Cleopatra", "41dbc1"],
+["Macedon", "Alexander", "Pella", "+20% attack beside a friendly unit, +2 power, and garrisons near a city add up to +6 industry. Captured cities bring 40 culture", "Companion", "Basilikoi", "Alexander", "ff8267"],
+["Mali", "Mansa Musa", "Niani", "+1 gold from worked desert, +3 from gold and salt, +2 per route. Purchases cost a third less", "Mandekalu", "Caravanserai", "Mansa", "f3bf53"],
+["Scythia", "Tomyris", "Issyk", "Mounted units ride in pairs, move 2 further and hit the wounded 25% harder. Steppe and herds feed +1, and every hunt brings 3 more food", "Horse Archer", "Kurgan", "Tomyris", "cd9ff6"],
+["Inca", "Pachacuti", "Cusco", "Farms can climb any hill. Worked hills give +2 food, and defenders on hills hold 20% better", "Warak'aq", "Terrace farm", "Pachacuti", "c9e265"],
+["Tang", "Wu Zetian", "Chang'an", "Each school, library, academy and laboratory adds +2 scholarship. River capitals learn faster still", "Crossbowmen", "Imperial academy", "WuZetian", "e05757"],
+["Hawaii", "Kamehameha", "Kailua", "+1 sea move. Every worked water tile gives +1 food and +1 culture", "Wa'a", "Heiau", "Kamehameha", "5fb6ff"],
+["Norse", "Harald Hardrada", "Trondheim", "+20% attack on coasts and at sea, victories bring plunder, and taiga and tundra feed +1", "Longship", "Mead hall", "Harald", "9aa7b8"],
+["Persia", "Cyrus", "Pasargadae", "At peace with every people, settlements earn 25% more gold and culture", "Immortals", "Pairidaeza", "Cyrus", "b07ad8"],
+["Japan", "Himiko", "Yamatai", "Every building adds +1 industry, up to 10. Units fight harder as they are wounded", "Samurai", "Torii gate", "Himiko", "f4f0e6"],
+["Aztec", "Moctezuma", "Tenochtitlan", "Lakes, wetlands and floodplains give +2 food. Each victory brings 8 culture and 8 industry", "Eagle warrior", "Chinampa", "Moctezuma", "2fb58a"],
+["Kush", "Amanirenas", "Meroe", "Archers strike 30% harder. Mines, quarries and metal give +2 industry", "Ta-Seti archers", "Iron forge", "Amanirenas", "d6884a"],
+["Maya", "Pakal", "Lakamha'", "Worked jungle and forest give +1 scholarship each, and woodland defenders hold 25% better", "Holkan", "Ballcourt", "Pakal", "e7c65a"],
+["Rome", "Augustus", "Roma", "Settlers and builders cost 30% less. Worked roads add +1 industry each, and every settlement you found strengthens all the others", "Praetorian", "Forum", "Augustus", "c8455a"],
+["Maurya", "Ashoka", "Pataliputra", "Settlements that share your faith grow: +10% food, +2 food, +2 culture and 3 more housing. Your cities defend 20% better", "War elephant", "Stupa", "Ashoka", "f0913c"],
+["Mongolia", "Genghis Khan", "Karakorum", "Mounted units cost 25% less, move 1 further and charge 30% harder over open plains. Routes and pastures earn +2 gold", "Keshig", "Ger camp", "Genghis", "4f9fd0"],
+["England", "Elizabeth I", "London", "Ships cost 30% less and sail 2 further. Coastal settlements earn +3 gold, and +3 more with a Harbor", "Ship of the line", "Playhouse", "Elizabeth", "e8e0f0"],
+["Zulu", "Shaka", "Bulawayo", "Melee units cost 30% less and move 1 further. Each friend beside a target adds 12% to the attack. Herds give +2 industry", "Impi", "Ikanda", "Shaka", "b8d04a"],
+["France", "Napoleon", "Paris", "New troops start with 2 XP. Artillery hits 30% harder, massed columns 15% harder, and each wonder adds +4 culture", "Old Guard", "Salon", "Napoleon", "5b78e8"]]
 ## Historical homelands for true starts on the Earth map: [latitude, longitude] per civilization.
-const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.5, -72.0], [34.3, 108.9], [19.6, -155.9], [63.4, 10.4], [30.2, 53.2], [34.7, 135.8], [19.4, -99.1], [16.9, 33.7], [17.5, -92.0]]
+const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.5, -72.0], [34.3, 108.9], [19.6, -155.9], [63.4, 10.4], [30.2, 53.2], [34.7, 135.8], [19.4, -99.1], [16.9, 33.7], [17.5, -92.0], [41.9, 12.5], [25.6, 85.1], [47.2, 102.8], [51.5, -0.6], [-28.3, 31.4], [48.9, 2.3]]
 ## Free peoples on the Earth map: Wolf clan, Tyre, Iron clan, Byblos.
 const POST_HOMES = [[51.5, 12.5], [33.3, 35.2], [47.5, 104.0], [34.1, 35.6]]
 const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Megalopolis", "Ecumopolis"]
@@ -74,12 +80,21 @@ const UNITS = {
 "Drone swarm": ["Internet", 68, 76, 9, 1, "Electronics", "Drone", "Air"],
 "Warp frigate": ["Interstellar Propulsion", 130, 96, 8, 10, "Components", "Warpship", "Space"],
 "Battle station": ["Stellar Megastructures", 210, 150, 10, 3, "Components", "Station", "Space"],
+"Praetorian": ["Iron", 22, 37, 1, 2, "Iron", "Soldier", "Land"],
+"War elephant": ["Metallurgy", 18, 30, 1, 2, "Wood", "Elephantry", "Land"],
+"Keshig": ["Horseriding", 16, 23, 3, 5, "Wood", "MountedBow", "Land"],
+"Ship of the line": ["Cartography", 40, 56, 4, 6, "Wood", "Galleon", "Sea"],
+"Impi": ["Fire", 9, 15, 1, 3, "Wood", "Soldier", "Land"],
+"Old Guard": ["Gunpowder", 36, 52, 2, 3, "Tools", "Rifleman", "Land"],
 "Star cruiser": ["Antimatter", 150, 108, 9, 9, "Uranium", "Cruiser", "Space"]}
 # technology, cost, benefit
-const PRODUCTION_RATES = {"Workshop": 1, "Basilikoi": 1, "Mead hall": 1, "Iron forge": 1, "Guild hall": 1, "Factory": 1, "Fusion plant": 2, "Pyramids": 1, "Machu Picchu": 2}
+const PRODUCTION_RATES = {"Workshop": 1, "Basilikoi": 1, "Mead hall": 1, "Iron forge": 1, "Guild hall": 1, "Factory": 1, "Fusion plant": 2, "Pyramids": 1, "Machu Picchu": 2, "Ikanda": 1}
 const BUILD = {
 "Library": ["Writing", 12, "+4 scholarship"], "Workshop": ["Engineering", 16, "+1 per resident"], "Market": ["Trade", 14, "+5 gold"],
 "Nilometer": ["Agriculture", 10, "+5 food"], "Ballcourt": ["Agriculture", 10, "+5 culture"], "Basilikoi": ["Agriculture", 10, "+1 per resident"], "Caravanserai": ["Agriculture", 10, "+6 gold"], "Kurgan": ["Agriculture", 10, "+5 culture"], "Terrace farm": ["Agriculture", 10, "+5 food"], "Imperial academy": ["Agriculture", 10, "+5 scholarship"], "Heiau": ["Agriculture", 10, "+5 culture"], "Mead hall": ["Agriculture", 10, "+1 per resident"], "Pairidaeza": ["Agriculture", 10, "+5 culture"], "Torii gate": ["Agriculture", 10, "+5 culture"], "Chinampa": ["Agriculture", 10, "+5 food"], "Iron forge": ["Agriculture", 10, "+1 per resident"],
+"Forum": ["Agriculture", 10, "+5 gold"], "Stupa": ["Agriculture", 10, "+5 culture"], "Ger camp": ["Agriculture", 10, "+5 food"], "Playhouse": ["Agriculture", 10, "+5 culture"], "Ikanda": ["Agriculture", 10, "+1 per resident"], "Salon": ["Agriculture", 10, "+5 culture"],
+"Monument": ["Stone Tools", 8, "+2 culture"], "Garden": ["Agriculture", 13, "+3 culture"], "Watermill": ["Wheel", 15, "+4 industry"], "Barracks": ["Bronze", 18, "New troops start with 3 XP"], "Stable": ["Horseriding", 18, "+4 industry"], "City walls": ["Masonry", 20, "+40 settlement health"],
+"Temple": ["Religion", 20, "+4 culture"], "Aqueduct": ["Engineering", 26, "Room for 4 more residents"], "Bathhouse": ["Engineering", 24, "+10 health"], "Sawmill": ["Machines", 28, "+6 industry"], "Theater": ["Theater", 30, "+6 culture"], "Park": ["Botany", 36, "+6 culture and +5 health"], "Train station": ["Steam Engine", 44, "+10 gold"],
 "Sacred site": ["Ritual", 18, "Spread faith and hold one work"], "Manor": ["Hierarchy", 28, "+4 food"], "Guild hall": ["Machines", 32, "+1 per resident"],
 "Museum": ["Printing Press", 46, "3 slots for art, artifacts or relics"], "Factory": ["Mechanization", 62, "+1 per resident, +3 with power"], "Fusion plant": ["Fusion Power", 115, "+2 per resident, supplies power"],
 "Foundry": ["Steel", 40, "Turns iron and coal into steel"], "Refinery": ["Internal Combustion", 55, "Turns oil into fuel"], "Electronics plant": ["Materials Science", 80, "Turns copper and machinery into electronics"], "Spaceport": ["Rocketry", 110, "Turns electronics and steel into spacecraft components"],
@@ -90,9 +105,9 @@ const BUILD = {
 "Pyramids": ["Masonry", 48, "+1 per resident"], "Great Wall": ["Architecture", 87, "+50 city health"], "Colosseum": ["Iron", 65, "+10 culture"],
 "Hanging Gardens": ["Agriculture", 55, "+8 food"], "Great Library": ["Writing", 60, "+8 scholarship"], "Colossus": ["Bronze", 58, "+8 gold"],
 "Great Lighthouse": ["Sailing", 50, "+6 food"], "Machu Picchu": ["Engineering", 72, "+2 per resident"], "Hagia Sophia": ["Theology", 92, "+12 culture"],
-"Forbidden City": ["Architecture", 100, "+12 gold"], "Eiffel Tower": ["Mechanization", 160, "+20 culture"], "Apollo Program": ["Rocketry", 220, "+25 scholarship"]}
-const WONDERS = ["Pyramids", "Great Wall", "Colosseum", "Hanging Gardens", "Great Library", "Colossus", "Great Lighthouse", "Machu Picchu", "Hagia Sophia", "Forbidden City", "Eiffel Tower", "Apollo Program"]
-const RURAL = {"Farm": ["Agriculture", "Raise crop yields according to soil, water and climate"], "Mine": ["Masonry", "+1 mined resource"], "Road": ["Engineering", "Free first road step"], "Power lines": ["Mechanization", "Share fusion power"]}
+"Forbidden City": ["Architecture", 100, "+12 gold"], "Stonehenge": ["Shamanism", 26, "+5 culture"], "Petra": ["Masonry", 56, "+10 gold"], "Parthenon": ["Philosophy", 70, "+10 culture"], "Moai": ["Sculpture", 54, "+8 culture"], "Angkor Wat": ["Architecture", 90, "+12 food"],
+"Taj Mahal": ["Architecture", 98, "+14 culture"], "Statue of Liberty": ["Structural Engineering", 150, "+18 culture"], "Hoover Dam": ["Electricity", 140, "+20 industry and +120 MW"], "Eiffel Tower": ["Mechanization", 160, "+20 culture"], "Apollo Program": ["Rocketry", 220, "+25 scholarship"]}
+const WONDERS = ["Pyramids", "Great Wall", "Colosseum", "Hanging Gardens", "Great Library", "Colossus", "Great Lighthouse", "Machu Picchu", "Hagia Sophia", "Forbidden City", "Eiffel Tower", "Apollo Program", "Stonehenge", "Petra", "Parthenon", "Moai", "Angkor Wat", "Taj Mahal", "Statue of Liberty", "Hoover Dam"]
 const GOVS = {"Council": ["Government", 1, "+3 scholarship"], "Monarchy": ["Bronze", 2, "+4 gold"], "Republic": ["Iron", 3, "+4 culture"], "Federation": ["Printing Press", 4, "+5 food"], "Union": ["Rocketry", 5, "+12 production"]}
 const POLICIES = {"Granaries": "+2 food", "Apprentices": "+2 production", "Tithes": "+3 gold", "Academies": "+3 scholarship", "Conscription": "+4 power", "Poetry": "+4 culture"}
 ## Tradition families grow out of what a people has actually done. [effect key, amount, description]
@@ -119,7 +134,7 @@ const PEOPLE = {
 "Sappho": ["Artist", "Reach 35 culture", "Compose a work of art", "culture:35", 0],
 "Sun Tzu": ["General", "Win a battle", "Promote all troops", "win:1", 0],
 "Imhotep": ["Engineer", "Reach 5 residents", "Gain 60 production", "pop:5", 60],
-"Ashoka": ["Prophet", "Build a sacred site", "Choose another belief", "build:Sacred site", 0],
+"Nagarjuna": ["Prophet", "Build a sacred site", "Choose another belief", "build:Sacred site", 0],
 "Hammurabi": ["Statesman", "Discover Law", "+30 legitimacy and +10 relations with every people", "tech:Law", 30],
 "Archimedes": ["Scientist", "Discover Engineering", "Complete the focused discovery", "tech:Engineering", 1],
 "Herodotus": ["Artist", "Build the Great Library", "Write a history", "build:Great Library", 0],

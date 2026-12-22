@@ -1088,7 +1088,7 @@ func site_data(id, s = null):
  var dry = smoothstep(0.26, 0.96, fac.x)
  var ice = smoothstep(0.7, 0.96, fac.y)
  var alt = Planet.unlift(h)
- var line = 0.4 + s[3] * 0.82 + dry * 0.95 + fac.z * 0.12 - 0.73 * ice
+ var line = 0.46 + s[3] * 0.86 + dry * 0.95 + fac.z * 0.12 - 0.73 * ice
  var out = [1 if (t.bio in TROPICAL or absf(t.p.y) < 0.2) else 0, -1.0 if ice > 0.5 else line - alt]
  if not site_cache.has(id): site_cache[id] = out
  return out
@@ -1101,7 +1101,7 @@ func build_site_textures(rows):
   var c = w.color(t)
   var fac = Planet.Geology.profile(t)
   var dry = smoothstep(0.26, 0.96, fac.x)
-  var cover = (1.0 - smoothstep(0.29, 0.68, t.heat)) * (1.0 - dry * 0.78)
+  var cover = (1.0 - smoothstep(0.2, 0.5, t.heat)) * (1.0 - dry * 0.78)
   site_img.set_pixel(i % 64, i / 64, Color(c.r, c.g, c.b, cover))
   var dens = 0.0 if t.water and t.bio != "Mangroves" else float(Habitat.TYPES.get(t.bio, [0])[0]) / 55.0
   var marsh = 1.0 if t.bio in ["Swamp", "Bog", "Marsh", "Wetland", "Mangroves"] else 0.0

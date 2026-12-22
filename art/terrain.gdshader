@@ -304,15 +304,15 @@ void fragment(){
 		col=mix(col,stone*(.91+.68*relief+.18*ink.g),clamp(crags+basalt*.59,0.,1.));
 		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.42+.2*dry));
 		// Climate sets the snow line. Wind exposure breaks up drifts on steep faces.
-		float freeze=max(0.,winter)*smoothstep(.22,.74,lat);
+		float freeze=max(0.,winter)*smoothstep(.5,.9,lat);
 		// Snow line: lower overall, and winter pulls it down further on mountains even at
 		// fairly low latitudes, so modest peaks and warm-biome ranges still wear caps.
-		float freeze_m=max(0.,winter)*smoothstep(.08,.6,lat);
-		float line=.4+warmth*.82+dry*.95+rain*.12-.73*ice-.34*freeze_m;
+		float freeze_m=max(0.,winter)*smoothstep(.34,.82,lat);
+		float line=.46+warmth*.86+dry*.95+rain*.12-.73*ice-.34*freeze_m;
 		float pack=alt+relief*.41+(f2-.45)*.21-.34*mask;
 		float snow=max(smoothstep(line-.06,line+.045,pack),ice*.92);
 		snow*=1.-.97*smoothstep(.125+.096*ice,.34+.085*ice,mask);
-		float cover=freeze*(1.-smoothstep(.29,.68,warmth))*(1.-dry*.78);
+		float cover=freeze*(1.-smoothstep(.2,.5,warmth))*(1.-dry*.78);
 		snow=max(snow,smoothstep(.26,.76,cover+relief*.31+.18*(f2-.5))*(1.-smoothstep(.17,.54,mask)));
 		if(alien)snow*=ice;
 		vec3 frost=mix(vec3(.53,.66,.78),vec3(.88,.87,.86),.23+.52*f2+.2*gd.a);

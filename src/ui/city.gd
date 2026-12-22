@@ -17,6 +17,12 @@ static func show(app):
  if not minted and app.city_tab == "Buy": app.city_tab = "Production"
  ui.txt(d, "Food %+d    Industry +%d    " % [v[0], v[1]] + ("Gold +%d    " % v[3] if minted else "") + "Culture +%d" % v[4], 8, 72, 324, 24, 14, ui.TEXT, false, 1)
  ui.meter(d, 16, 98, 308, float(c.food) / (sim.Life.DATA.reserve * c.pop), Color("aed776"))
+ var pair = sim.Works.partner(sim, c)
+ var whole = sim.Works.planet_check(sim, c) == ""
+ if pair or whole:
+  var join = ui.panel(app.hud, 18, 630 if app.mini_shut else 100, 340, 38, ui.INK, ui.GOLD, 4)
+  if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "Join every city on the planet into one", 16)
+  else: ui.btn(join, "Join with " + pair.name, 3, 3, 334, 32, app.merge_cities, 1, "The two cities have grown into each other. Together they become a megalopolis", 16)
  var tabs = ["Production", "Buy", "Population"]
  if sim.has("Agriculture"): tabs.append("Fields")
  if app.city_tab not in tabs: app.city_tab = "Production"
@@ -32,6 +38,16 @@ static func show(app):
  elif app.city_tab == "Production": app.city_production(d, c, v)
  elif app.city_tab == "Fields": fields(app, d, c)
  else: population(app, d, c)
+
+static func _power(sim, c):
+ var luxury = sim.Works.luxuries(sim, c)
+ var core = sim.Works.cores(c).size()
+ var text = "%d %s   ·   centre covers %d %s" % [luxury, "luxury" if luxury == 1 else "luxuries", core, "tile" if core == 1 else "tiles"]
+ if sim.has("Electricity"):
+  var e = sim.Works.energy(sim, c)
+  var met = c.get("energy", [0, 0, 0.0])[2]
+  text = "Energy %d of %d MW   ·   %.0f%% met   ·   %d luxuries" % [e[0], e[1], met * 100.0, luxury]
+ return text
 
 static func population(app, d, c):
  var ui = app.ui
@@ -49,6 +65,7 @@ static func population(app, d, c):
   "Births %.1f   ·   Deaths %.1f per 1,000" % rates,
   "%s   ·   Health %d   ·   Education %d" % ["Fresh water" if sim.Life.fresh(sim, c) else "No fresh water", sim.health(c), soc.education(sim, c)],
   "Housing %d / %d   ·   Migration %+d   ·   Food %+.2f / k" % [c.pop, sim.housing(c), c.get("migration", 0), float(sim.income(c)[0]) / c.pop],
+  _power(sim, c),
   "%d farmers   ·   %d laborers   ·   %d specialists" % [jobs.Farmers, jobs.Laborers, jobs.Specialists],
   "Wages %.1f   ·   Buildings %.1f   ·   Weariness %.0f%%" % [c.get("wages", 0.0), c.get("maintenance", 0.0), sim.p.get("weariness", 0.0)],
   "National costs %d   ·   Freight %.1f   ·   Units %.1f" % [sim.p.get("expenses", 0), sim.p.get("freight", 0.0), sim.troops(c.owner).size() * sim.Life.DATA.unit],
@@ -64,7 +81,7 @@ static func population(app, d, c):
  var offset = info.size() * 21
  var a = ui.scroll(d, 8, 186, 330, 242, offset + tiles.size() * 34)
  for j in info.size():
-  ui.txt(a, info[j], 6, j * 21, 300, 21, 13, ui.GOLD if j in [0, 6, 11] else ui.TEXT)
+  ui.txt(a, info[j], 6, j * 21, 300, 21, 13, ui.GOLD if j in [0, 7, 12] else ui.TEXT)
  app.keep_scroll(a)
  for j in tiles.size():
   var id = tiles[j]
@@ -77,7 +94,8 @@ static func population(app, d, c):
    tip += "\nSoil %.0f%%   ·   Warm %.2f days   ·   %s" % [100.0 * sim.Life.fertility(t, sim.turn), sim.Life.warm_days(t), "Irrigated" if sim.Life.watered(t) else "Rain-fed"]
   if t.res in sim.Planet.ANIMALS or t.res == "Fish": tip += "\nStock %.0f%%" % [sim.Life.stock(t, sim.turn) * 100.0]
   b.tooltip_text = tip
-  ui.txt(b, t.bio + ("   " + sim.shown_res(t) if sim.shown_res(t) else ""), 8, 3, 150, 24, 13, ui.TEXT)
+  var built = t.get("wonder", "") if t.get("wonder", "") else (t.get("building", "") if t.get("building", "") else t.improvement)
+  ui.txt(b, (built if built else t.bio) + ("   " + sim.shown_res(t) if sim.shown_res(t) else ""), 8, 3, 150, 24, 13, ui.TEXT)
   ui.txt(b, "%d food" % out, 150, 3, 90, 24, 12, ui.GOLD)
   ui.txt(b, "Fallow" if resting else "Pinned" if id in c.locked else ("Work" if id in worked else ""), 232, 3, 62, 24, 12, ui.SEA, false, 2)
  var u = sim.unit_at(c.at, c.owner)

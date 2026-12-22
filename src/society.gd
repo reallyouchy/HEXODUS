@@ -13,7 +13,7 @@ extends RefCounted
 const SCHOOLS = {"School": 10, "University": 15, "Library": 10, "Imperial academy": 15, "Basilikoi": 10, "Museum": 5, "Electronics plant": 5}
 const EDU_TECH = [["Writing", 8], ["Scholasticism", 20], ["Printing Press", 8], ["Scientific Method", 8], ["Computers", 10], ["Internet", 10], ["Artificial Intelligence", 10]]
 const DIRTY = {"Factory": 3, "Foundry": 3, "Refinery": 4, "Electronics plant": 1, "Spaceport": 2}
-const FINITE = ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Uranium"]
+const FINITE = ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Silver", "Gems", "Uranium"]
 
 var warming = 0.0  # degrees of global warming
 var emissions = 0.0  # this round's total
@@ -64,6 +64,7 @@ func play_round(sim, rng):
   var f = sim.players[c.owner]
   var dirt = 0.0
   for b in c.built: dirt += DIRTY.get(b, 0)
+  for i in sim.territory(c): dirt += sim.Works.INFRA.get(sim.world.tiles[i].improvement, {}).get("dirt", 0)
   if "Fusion Power" in f.tech: dirt *= 0.4
   if "Recycling center" in c.built: dirt *= 0.5
   if "Ecology" in f.tech: dirt *= 0.75
@@ -122,7 +123,7 @@ func loyalty(sim):
 ## Warming turns the coldest land and sea ice into tundra and open water, a few cells a round.
 func melt(sim, rng):
  var w = sim.world
- var line = 0.09 + 0.035 * warming
+ var line = 0.02 + 0.035 * warming
  for k in int(warming * 2):
   var i = rng.randi() % w.tiles.size()
   var t = w.tiles[i]
@@ -139,7 +140,7 @@ func melt(sim, rng):
 func happiness(sim, c):
  var f = sim.players[c.owner]
  var content = living(sim, c) + 12 + int(f.get("legit", 60.0) * 0.12)
- content += 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c))
+ content += 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 3 * mini(5, sim.Works.luxuries(sim, c))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.size() + int(maxi(0, 100 - c.hp) * 0.25)
  return clampi(content, 0, 100)
 

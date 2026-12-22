@@ -44,8 +44,8 @@ void vertex(){
 	float lat=wood.g*2.-1.;
 	wood_lat=lat;
 	float winter=-sin(season)*sign(lat);
-	float freeze=max(0.,winter)*smoothstep(.22,.74,abs(lat));
-	float freeze_m=max(0.,winter)*smoothstep(.08,.6,abs(lat));
+	float freeze=max(0.,winter)*smoothstep(.5,.9,abs(lat));
+	float freeze_m=max(0.,winter)*smoothstep(.34,.82,abs(lat));
 	snow=max(max(smoothstep(-.06,.045,-INSTANCE_CUSTOM.a+.34*freeze_m),smoothstep(.26,.76,freeze*cover)),wood.b*.92);
 	// Single meshes (buildings) carry no site data.
 	site_w=INSTANCE_CUSTOM==vec4(0.)?0.:1.;

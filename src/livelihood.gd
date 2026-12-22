@@ -96,7 +96,7 @@ static func crop(t, turn):
 
 const PLANS = ["Rotation", "Intensive", "Fallow"]
 static func field(t):
- return not t.water and t.kind not in ["Mountains", "Volcano"] and (t.res in Planet.PLANTS or (t.improvement == "Farm" and t.res not in Planet.ANIMALS and t.res != "Fish"))
+ return not t.water and t.kind not in ["Mountains", "Volcano"] and (t.res in Planet.PLANTS or (t.improvement == "Farm" and t.res not in Planet.ANIMALS and t.res not in ["Fish"]))
 
 static func plan(t, turn):
  if turn < t.get("plan_end", 0) and t.owner == t.plan_owner and field(t): return t.plan
@@ -132,7 +132,7 @@ static func freight(sim, path):
  var total = 0
  for i in path.slice(1):
   var t = sim.world.tiles[i]
-  var mode = "Sea" if t.water else ("River" if t.river >= 0 else ("Road" if t.improvement == "Road" else "Land"))
+  var mode = "Sea" if t.water else ("River" if t.river >= 0 else ("Road" if t.get("road", "") else "Land"))
   total += DATA.travel[mode]
  return total
 
@@ -191,7 +191,7 @@ static func pay(sim):
 static func loss(sim, u):
  var t = sim.world.tiles[u.at]
  var season = Calendar.season(sim.turn, t.p.y)
- var mud = season == 0 and Calendar.rain(sim.turn, t) > DATA.mud_rain and t.improvement != "Road"
+ var mud = season == 0 and Calendar.rain(sim.turn, t) > DATA.mud_rain and not t.get("road", "")
  return DATA.loss + int(season == 3) * DATA.winter + int(mud) * DATA.mud
 
 static func war_plan(sim):
