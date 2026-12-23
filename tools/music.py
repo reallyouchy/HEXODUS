@@ -198,7 +198,8 @@ RULERS = {'Washington': 'ionian 60 flute',
     'PedroII': 'ionian 64 strings',
     'Attila': 'aeolian 50 horn',
     'JohnII': 'dorian 60 strings',
-    'William': 'ionian 62 bell'}
+    'William': 'ionian 62 bell',
+    'David': 'phrygdom 62 pluck'}
 def motif(name, seed, scale, root, voice, drone=True):
     rs = np.random.default_rng(seed)
     beat = .42; dur = 9.

@@ -242,9 +242,17 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  if options.map.get("type", "") == "terra":
   if options.map.get("tsl", true):
    var homes = []
-   for i in seats: homes.append(HOMELANDS[options.civs[i]])
-   options.map.homes = homes + POST_HOMES
-  else: options.map.erase("homes")
+   var seconds = []
+   for i in seats:
+    homes.append(HOMELANDS[options.civs[i]])
+    seconds.append(Planet.Earth.SECOND.get(CIVS[options.civs[i]][6], []))
+   options.map.bag = Clans.muster(s, homes, options.map, int(options.minors))
+   for name in options.map.bag.names:
+    homes.append(Planet.Earth.STATE_HOMES[name])
+   options.map.homes = homes
+   options.map.seconds = seconds
+  else:
+   for k in ["homes", "seconds", "bag"]: options.map.erase(k)
  options.map = options.map.duplicate(true)
  options.map.start_civs = options.civs.duplicate()
  options.map.seats = seats
@@ -285,18 +293,20 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
 
 ## With true-time starts a people enters history when it did in ours. The game opens in the first
 ## player's own era; those who come later arrive with what the world already knows.
-const ERA = {"Cleopatra": -3100, "Amanirenas": -2500, "WuZetian": -2000, "Pakal": -2000, "Tomyris": -900, "Augustus": -753, "Alexander": -808, "Cyrus": -550, "Ashoka": -322, "Nobunaga": 188, "Kamehameha": 400, "Mansa": 1235, "Harald": 872, "Elizabeth": 927, "Napoleon": 843, "Genghis": 1206, "Moctezuma": 1325, "Pachacuti": 1200, "Shaka": 1709, "Washington": 1607, "Charlemagne": 481, "Saladin": 1171, "Suleyman": 1299, "Akbar": 1526, "Bolivar": 1499, "Catherine": 862, "Boudicca": -800, "Sejong": 918, "Gajah": 1293, "Hiawatha": 1142, "Nzinga": 1390, "Justinian": 330, "Frederick": 1525, "Isabella": 711, "Harun": 750, "Sargon": -2334, "Ashurbanipal": -2025, "Gilgamesh": -3500, "Nebuchadnezzar": -626, "Jayavarman": 802, "Kupe": 950, "Hammurabi": -1894, "Ramses": -1550, "Pericles": -800, "Leonidas": -900, "QinShiHuang": -770, "Julius": -509, "Ezana": -50, "Dido": -814, "PedroII": 1500, "Attila": 370, "JohnII": 1139, "William": 1100}
+const ERA = {"David": -1010, "Cleopatra": -3100, "Amanirenas": -2500, "WuZetian": -2000, "Pakal": -2000, "Tomyris": -900, "Augustus": -753, "Alexander": -808, "Cyrus": -550, "Ashoka": -322, "Nobunaga": 188, "Kamehameha": 400, "Mansa": 1235, "Harald": 872, "Elizabeth": 927, "Napoleon": 843, "Genghis": 1206, "Moctezuma": 1325, "Pachacuti": 1200, "Shaka": 1709, "Washington": 1607, "Charlemagne": 481, "Saladin": 1171, "Suleyman": 1299, "Akbar": 1526, "Bolivar": 1499, "Catherine": 862, "Boudicca": -800, "Sejong": 918, "Gajah": 1293, "Hiawatha": 1142, "Nzinga": 1390, "Justinian": 330, "Frederick": 1525, "Isabella": 711, "Harun": 750, "Sargon": -2334, "Ashurbanipal": -2025, "Gilgamesh": -3500, "Nebuchadnezzar": -626, "Jayavarman": 802, "Kupe": 950, "Hammurabi": -1894, "Ramses": -1550, "Pericles": -800, "Leonidas": -900, "QinShiHuang": -770, "Julius": -509, "Ezana": -50, "Dido": -814, "PedroII": 1500, "Attila": 370, "JohnII": 1139, "William": 1100}
 func true_time():
  var years = players.map(func(f): return ERA.get(CIVS[f.civ][6], -3000))
- var opens = years[0]
- for i in range(1, humans): opens = mini(opens, years[i])
+ # A lone player whose people come late watches the world grow until their hour strikes.
+ var watch = humans == 1 and players.size() > 1
+ var opens = years.min() if watch else years.slice(0, humans).min()
  # A few generations of grace lets the first people settle before its neighbors arrive.
  turn = maxi(1, turn_of(opens) - 6)
  for f in players:
-  if f.id >= humans and turn_of(years[f.id]) > turn:
-   f.dormant = turn_of(years[f.id])
+  if (watch or f.id >= humans) and turn_of(years[f.id]) - (6 if f.id < humans else 0) > turn:
+   f.dormant = turn_of(years[f.id]) - (6 if f.id < humans else 0)
    units = units.filter(func(u): return u.owner != f.id)
   else: inherit(f)
+ if players[0].has("dormant"): refresh_vision(players[0])
 
 ## Give a people the discoveries of the present age.
 func inherit(f):
@@ -314,9 +324,13 @@ func inherit(f):
 
 func awaken(f):
  f.erase("dormant")
+ if f.id < humans:
+  options.entered = turn
+  if not options.reveal: f.seen.clear()
+ f.vision.clear()
  var at = f.home
  if world.tiles[at].owner >= 0 or city_at(at):
-  var ring = world.rings(at, 6)
+  var ring = world.rings(at, 14)
   for j in ring:
    var t = world.tiles[j]
    if not t.water and t.owner < 0 and t.kind not in ["Mountains", "Volcano"] and not t.get("navigable", false) and unit_at(j) == null:
@@ -367,10 +381,29 @@ func reserved(owner):
    if k == c.job or k in c.get("queue", []): out[c.sites[k]] = k
  return out
 
-func log_event(who, msg):
+func log_event(who, msg, at = -1):
+ if who < maxi(1, humans): note(who, msg, at)
  var a = players[who].events
  a.push_front(msg)
  if a.size() > 40: a.pop_back()
+
+## The same news, kept with its place and turn for the stack of notices at the edge of the screen.
+func note(who, msg, at = -1):
+ var f = players[who]
+ if f.has("dormant"): return
+ if at < 0:
+  for c in cities:
+   if c.name in msg:
+    at = c.at
+    break
+ if at < 0:
+  for q in posts:
+   if q.at >= 0 and q.label in msg:
+    at = q.at
+    break
+ if not f.has("notes"): f.notes = []
+ f.notes.append([turn, msg, at])
+ if f.notes.size() > 60: f.notes.pop_front()
 
 func reveal_cell(f, j):
  var t = world.tiles[j]
@@ -433,6 +466,12 @@ func found_natural(f, j):
  natural_finds.append([f.id, j])
 
 func refresh_vision(f):
+ if f.has("dormant"):
+  # History can be watched from above before a people enters it.
+  for i in world.tiles.size():
+   f.seen[i] = true
+   f.vision[i] = true
+  return
  f.vision.clear()
  Strike.settle(self)
  for u in troops(f.id):
@@ -2347,7 +2386,7 @@ func bury():
   if u.hp > 0: continue
   units.erase(u)
   var why = "without supply" if not supplied(u) else "to the elements"
-  log_event(u.owner, "%s perished %s" % [u.get("person", u.kind), why])
+  log_event(u.owner, "%s perished %s" % [u.get("person", u.kind), why], u.at)
 
 var last_combat = []
 
@@ -2572,11 +2611,12 @@ func bombard(c, id):
  c.fired = turn
  var n = maxi(4, int((12 + 5 * players[c.owner].age + armor_max(c) * 0.1) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
  v.hp -= n
- log_event(v.owner, "%s fired on your %s for %d" % [c.name, unit_name(v).to_lower(), n])
+ log_event(v.owner, "%s fired on your %s for %d" % [c.name, unit_name(v).to_lower(), n], v.at)
  log_event(c.owner, "%s fired on a %s for %d%s" % [c.name, v.kind.to_lower(), n, "   ·   destroyed" if v.hp <= 0 else ""])
  if v.hp <= 0:
   players[c.owner].victories += 1
   units.erase(v)
+  log_event(v.owner, "%s was destroyed by the guns of %s" % [unit_name(v), c.name], v.at)
  shot(c.owner, c.at, id, "Catapult" if players[c.owner].age < 8 else "Artillery", v.owner)
  return ""
 
@@ -2627,7 +2667,7 @@ func attack(u, target, is_city):
  u.xp += 2
  if not is_city and target.kind not in CIVIL: target.xp += 1
  if not is_city: target["morale"] = max(5.0, target.get("morale", 70.0) - 10.0)
- log_event(target.owner, "%s struck for %d" % ([u.kind, damage]))
+ log_event(target.owner, "%s of %s struck your %s for %d" % [unit_name(u), label(p.id), target.name if is_city else unit_name(target).to_lower(), damage], target.at)
  log_event(p.id, "%s dealt %d damage" % [u.kind, damage])
  # Only troops at the gates can take a city. Bombs, shells and warheads leave it defenceless.
  if is_city and target.hp <= 0 and (dist > 1.5 or mode in ["Air", "Missile"]):
@@ -2643,6 +2683,7 @@ func attack(u, target, is_city):
    if world.near(v.at, target.at) < 3.2: v.morale = max(5.0, v.get("morale", 70.0) - 8.0)
   if is_city:
    p.captures = p.get("captures", 0) + 1
+   log_event(target.owner, "%s has fallen to %s" % [target.name, label(p.id)], target.at)
    target.owner = p.id
    target.job = ""
    target.hp = 55
@@ -2657,6 +2698,8 @@ func attack(u, target, is_city):
   else:
    if target.has("trade"): Trade.pillage(self, u, target)
    units.erase(target)
+   log_event(target.owner, "%s was destroyed by %s" % [unit_name(target), label(p.id)], target.at)
+ if u.hp <= 0 and mode not in ["Air", "Missile"]: log_event(p.id, "%s was lost in the attack" % unit_name(u), u.at)
  if u.hp <= 0 or mode == "Missile": units.erase(u)
  return ""
 
@@ -3297,7 +3340,8 @@ func finish_player():
  influence(p,true)
  refresh_vision(p)
  forget(p)
- if winner < 0 and not sandbox:
+ # Nothing is decided while the player only watches, nor in the first years after they enter history.
+ if winner < 0 and not sandbox and not players[0].has("dormant") and turn >= options.get("entered", -99) + 40:
 		# A path wins only when its conditions hold for three of the people's turns in a row.
   if not p.has("streak"): p.streak = {}
   for row in standings(p):
@@ -3360,7 +3404,9 @@ func next_turn():
    statecraft.congress_round(self, srng)
   p = players[active]
   if p.has("dormant"):
-   if turn < p.dormant: continue
+   if turn < p.dormant:
+    if active < maxi(1, humans): break
+    continue
    awaken(p)
   if active < maxi(1, humans): break
   ai()

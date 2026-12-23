@@ -33,12 +33,10 @@ const CLANS = [
  ["Stone kin", "Keepers", "They leave others alone until someone settles too near", 0.03, -25, "Archers", 1.2],
  ["Ash people", "Zealots", "They hate cities, and the larger the city the more they hate it", 0.18, 30, "Spearmen", 1.4]]
 
-static func setup(sim, minors):
- var n = sim.players.size()
- var states = mini(minors, STATES.size())
- # Each world draws its own set. Rapa Nui is always among them.
+## The order in which the city states are drawn for a world. Rapa Nui is always among them.
+static func draw(seed_):
  var rng = RandomNumberGenerator.new()
- rng.seed = hash([sim.world.world_seed, "states"])
+ rng.seed = hash([seed_, "states"])
  var bag = range(STATES.size())
  for j in range(bag.size() - 1, 0, -1):
   var other = rng.randi() % (j + 1)
@@ -47,8 +45,35 @@ static func setup(sim, minors):
   bag[other] = keep
  bag.erase(RAPA)
  bag.push_front(RAPA)
- var clans = clampi(int(sim.world.tiles.size() / 900.0) + 1, 1, CLANS.size())
- for j in states + clans:
+ return bag
+
+static func clan_count(n): return clampi(int(n / 900.0) + 1, 1, CLANS.size())
+
+## On the real Earth every small power stands where it stood, so those whose ground is free are drawn first.
+static func muster(seed_, homes, map, minors):
+ var n = 10 * map.freq * map.freq + 2 if map.has("freq") else 10 * int(pow(4, map.get("depth", 4))) + 2
+ var gap = sqrt(TAU * 2.0 / n) * 1.07 * 3.0
+ var at = func(h): return Vector3(cos(deg_to_rad(h[0])) * sin(deg_to_rad(h[1])), sin(deg_to_rad(h[0])), cos(deg_to_rad(h[0])) * cos(deg_to_rad(h[1])))
+ var taken = homes.map(func(h): return at.call(h))
+ var free = []
+ var tight = []
+ var places = load("res://src/earth.gd").STATE_HOMES
+ for j in draw(seed_):
+  var v = at.call(places[STATES[j][0]])
+  if taken.any(func(x): return x.angle_to(v) < gap): tight.append(j)
+  else:
+   free.append(j)
+   if free.size() <= minors: taken.append(v)
+ var bag = free + tight
+ var names = bag.slice(0, mini(minors, bag.size())).map(func(j): return STATES[j][0])
+ for j in clan_count(n): names.append(CLANS[j][0])
+ return {"order": bag, "names": names}
+
+static func setup(sim, minors):
+ var n = sim.players.size()
+ var states = mini(minors, STATES.size())
+ var bag = sim.options.map.bag.order if sim.options.map.has("bag") else draw(sim.world.world_seed)
+ for j in states + clan_count(sim.world.tiles.size()):
   if n + j >= sim.world.starts.size(): break
   var state = j < states
   var row = STATES[bag[j]] if state else CLANS[j - states]
@@ -341,7 +366,7 @@ static func defend(sim, post):
   if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44: continue
   var hurt = (8 if post.type == "Envoy" else 5) + 2 * f.age
   u.hp -= hurt
-  sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt])
+  sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt], u.at)
   sim.bury()
   return
 

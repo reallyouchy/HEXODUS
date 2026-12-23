@@ -350,19 +350,15 @@ func garment(name, above, below):
     mat.set_shader_parameter("cut", 0.42 if bits[0] == "Hair" else 0.3)
     mat.set_shader_parameter("lash", float(bits[0] == "Lash"))
    "Eye", "Teeth":
-    mat = StandardMaterial3D.new()
-    if bits[0] == "Eye":
-     mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-     mat.alpha_scissor_threshold = 0.5
-    mat.albedo_texture = load("res://art/court/tex/%s" % ("teeth.jpg" if bits[0] == "Teeth" else "eye_" + bits[1] + ".png"))
-    mat.roughness = 0.07 if bits[0] == "Eye" else 0.4
-    mat.metallic_specular = 0.75
+    mat.shader = load("res://art/eye.gdshader")
+    mat.set_shader_parameter("tex", load("res://art/court/tex/%s" % ("teeth.jpg" if bits[0] == "Teeth" else "eye_" + bits[1] + ".png")))
+    mat.set_shader_parameter("wet", float(bits[0] == "Eye"))
    _:
     mat.shader = load("res://art/figure.gdshader")
     mat.set_shader_parameter("kind", KINDS.get(bits[0], 0))
   wardrobe[name] = mat
  var out = wardrobe[name]
- if out is ShaderMaterial and not bits[0] in ["Hair", "Lash"]:
+ if out is ShaderMaterial and not bits[0] in ["Hair", "Lash", "Eye", "Teeth"]:
   out.set_shader_parameter("above", above)
   out.set_shader_parameter("below", below)
  return out

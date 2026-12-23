@@ -124,6 +124,9 @@ RULERS = {
  'JohnII': who('m', {CA: 1}, .25, .6, .58, 1.75, YM, 'e6bd9c', 'brown', '04', '2a1b14', S(L=((-.45, -.35, 0), (-.85, 0, -.2), (0, 0, 0)), R=((-.3, -.12, 0), (-1.4, 0, -.5), (0, 0, 0)), sp=(.08, 0, -.1), hd=(.04, 0, .15)),
     [('hd', 0, .06, 1, 0), ('fL', 2, .08, 1, 0), ('hd', 2, .1, 1, 1)], dict(Greet=[K(.35, L=HEART, sp=(.1, 0, 0), hd=(.08, 0, 0)), K(.7, L=SWEEP)], Talk=[K(.3, L=((-.9, -.1, 0), (-.7, 0, -.3), (0, 0, 0)), hd=(.12, 0, 0)), K(.7, L=OPEN)], Angry=[K(.3, L=((-.3, .05, 0), (-1.0, 0, -1.0), (0, 0, 0)), hd=(.12, 0, -.2)), K(.7, L=((-.3, .05, 0), (-1.0, 0, -1.0), (0, 0, 0)), sp=(.14, 0, -.1), hd=(.08, 0, 0))], Pleased=[K(.45, R=((-.9, -.2, 0), (-1.0, 0, 0), (0, 0, 0)), hd=(-.05, .06, 0))]), 'chart', .8, None,
     nose_scale_vert_incr=.4, nose_point_down=.2, head_rectangular=.4, cheek_volume_incr=.25, eye_eyefold_angle_down=.3, mouth_lowerlip_volume_incr=.3),
+ 'David': who('m', {CA: .8, AF: .2}, .22, .68, .42, 1.76, MM, 'd9a47c', 'brownlight', '04', '4a2a18', S(R=STAFF, L=BELLY, tL=(-.1, -.05, 0), hd=(.03, 0, .06)),
+    [('hd', 1, .04, 1, 0), ('fL', 0, .05, 1, 0), ('hd', 2, .1, 1, 1)], dict(Greet=[K(.4, L=OPEN, sp=(.12, 0, 0), hd=(.1, 0, 0)), K(.7, L=HEART)], Talk=[K(.35, L=OFFER, hd=(.04, .05, 0)), K(.7, L=PALM)], Angry=[K(.35, L=((-.5, -.2, 0), (-1.8, 0, 0), (0, 0, 0)), hd=(.05, 0, 0)), K(.7, L=POINT, sp=(.08, 0, 0), hd=(-.02, .1, 0))], Pleased=[K(.45, L=HEART, hd=(.12, 0, 0)), K(.75, L=HIGH, hd=(-.15, 0, 0))]), 'shepherd',
+    nose_hump_incr=.45, nose_scale_vert_incr=.15, cheek_bones_incr=.35, head_oval=.4, mouth_lowerlip_volume_incr=.25),
  'William': who('m', {CA: 1}, .45, .5, .4, 1.74, MM, 'edc6aa', 'brown', '03', '6e4526', S(L=((.25, -.4, 0), (-.7, 0, .6), (0, 0, 0)), R=((-.2, -.05, 0), (-1.45, 0, -.8), (0, 0, 0)), tL=(-.12, -.05, 0), sp=(0, 0, .12), hd=(.03, .04, -.18)),
     [('hd', 1, .045, 1, 0), ('fR', 0, .04, 1, 0), ('hd', 2, .11, 1, 2)], dict(Greet=[K(.4, R=((-.2, -.5, 0), (-.9, 0, .1), (0, 0, 0)), sp=(.18, 0, 0), hd=(.12, 0, 0)), K(.7, hd=(0, 0, 0))], Talk=[K(.35, R=OFFER, hd=(.05, .06, 0)), K(.7, R=OPEN)], Angry=[K(.35, R=((-.5, -.2, 0), (-1.8, 0, 0), (0, 0, 0)), hd=(.05, 0, 0)), K(.7, R=OFFER, sp=(.06, 0, 0), hd=(-.02, .1, 0))], Pleased=[K(.45, R=HEART, hd=(.12, 0, 0))]), '', .7,
     nose_scale_vert_incr=.4, nose_hump_incr=.3, cheek_volume_decr=.5, head_oval=.6, eye_bag_incr=.4, forehead_scale_vert_incr=.3, eye_eyefold_angle_down=.3),
@@ -175,11 +178,11 @@ def plaid(p): a, b = (polar(p) * 7) % 1, (p.z * 15) % 1; return 'c8923a' if a < 
 
 class Ruler(Fig):
     def build(s):
-        L = s.L; h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], tall=L['tall'], shape=L['face'], height=L['height'] - .02)
+        L = s.L; h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], tall=L['tall'], shape=settle(s.key, L), height=L['height'] - .02)
         g = L['grip'] if L['grip'] is not None else (('R',) if L['prop'] else ()); h.pose(grip=g, curl=.38); t = Tailor(h); t.single = True; s.h = h; s.t = t; J = h.joint; s.k = L['height'] / 1.75
         s.hip = J('upperleg01.L').z; s.waist = J('spine04').z + .03; s.ribs = J('spine03').z; s.bust = J('spine02').z + .02; s.sh = J('upperarm01.L'); s.neck = J('neck01'); s.eye = J('eye.L'); s.knee = J('lowerleg01.L').z; s.ankle = J('foot.L').z
-        s.grips = {n: (J('finger3-1.' + n) + J('finger2-2.' + n) + J('finger4-2.' + n) + J('finger1-3.' + n)) / 4 for n in 'LR'}; s.grip = s.grips['R']; b = L['brow']
-        t.face('eyes_high-poly', mat='Eye|' + L['eye']); e = 'eyelashes0' + ('2' if s.m else '1'); t.face('eyelashes_' + e, '120d0b', 'Lash|' + e); t.face('eyebrows_' + b, L['dye'], 'Lash|' + b); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|'); s.makeup = {}
+        s.grips = {n: h.palm(n) for n in 'LR'}; s.grip = s.grips['R']; b = L['brow']
+        t.face('eyes_high-poly', mat='Eye|' + L['eye']); e = 'eyelashes0' + ('2' if s.m else '1'); t.face('eyelashes_' + e, '120d0b', 'Lash|' + e); t.face('eyebrows_' + b, L['dye'], 'Lash|' + b); t.bristle('eyebrows_' + b, L['dye'], 150 if s.m else 90, .0105 if s.m else .0075); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|'); s.makeup = {}
         getattr(s, s.key.lower())(t); s.held(t)
     def skin(s):
         super().skin(); f = s.makeup.get('paint')
@@ -200,7 +203,7 @@ class Ruler(Fig):
         t = s.t; z = t.brow; c = t.top.y; t.crown([(high, size * .3, .5), (high * .85, size * .7, .76), (high * .5, size, .95), (.02, size * .8), (-.012, size * .5)], col, 'cloth', cap=True)
         for k in range(wraps):
             q = k / wraps; lean = (.028 if k % 2 else -.028) * (1 - q * .5); m = 30; sc = 1.02 - .4 * q ** 2
-            t.tube([(sin(a) * (r := (t.skull(a, z, c) + size * .95) * sc), c - cos(a) * r, z + .0 + high * .82 * q + lean * cos(a) + .012 * sin(a * 2 + k)) for a in np.linspace(0, tau, m)], wide, (col, shade)[k % 2], 'cloth', fine=1, n=8, flat=.75)
+            t.tube([(sin(a) * (r := (t.skull(a, z, c) + size * .95) * sc), c - cos(a) * r, max(z + high * .82 * q + lean * cos(a) + .012 * sin(a * 2 + k), z + (wide + .012) * max(0, cos(a)) - .02 * max(0, -cos(a)))) for a in np.linspace(0, tau, m)], wide, (col, shade)[k % 2], 'cloth', fine=1, n=8, flat=.75)
     def jewel(s, z, r=.014, gem='b8283a', plume=None, L=.16, out=.03):
         t = s.t; c = t.top.y; y = c - t.skull(0, t.brow, c) - out; t.ball((0, y, t.brow + z), (r * 1.7, r * .6, r * 2), GOLD); t.ball((0, y - r * .6, t.brow + z), (r, r * .6, r * 1.2), gem, 'gem')
         if plume: [s.plume((x, y + .004, t.brow + z + r), (x * 6, y + .05, t.brow + z + L - abs(x) * 2), .013, plume[0], plume[1], curve=.2) for x in (-.006, 0, .006)]
@@ -512,6 +515,12 @@ class Ruler(Fig):
         F = [q for j in range(3) for i in range(n) for q in ((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i), (j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n))]; t.add(V, F, 'fbf8f0', 'lace', 'neck'); [s.cuff(m, 1.92, 2.0, 'fbf8f0', .02, 'lace') for m in 'LR']; t.cloak(s.sh.z + .05, s.hip - .1, .14, lambda p: G if p.z < s.hip - .06 else '1f1c1a', arc=1.2, folds=7, lining='5a4a34'); s.scabbard('17120f', G, 0., .66)
         s.cap_hair('6e4526', .02, .006); s.curls('6e4526', 240, .018, -.03); t.beard('7a4c2a', .03, 1700); m = t.mouth; t.tuft([(Vector((x, m.y + .002, m.z - .035)), Vector((-x * 6, -.35, -1))) for x in np.linspace(-.016, .016, 70)], '8a5a34', length=.045, wide=.0045, fall=.3, bone='jaw'); t.crown([(.085, .0, .6), (.07, .008, .85), (.04, .012, .98), (.022, .01)], '1a1715', 'cloth', cap=True)
 
+    def david(s, t):
+        W, B, P, G = 'efe4cc', '27407e', '6a2450', GOLD; s.robe(lambda p: (B if int(polar(p) * 16) % 2 else G) if .07 < p.z < .1 or .13 < p.z < .16 else W, .09, 1.55, .04, .08, 17, .018, .01); s.sash(s.waist, .07, lambda p: (B, G, P)[int(p.z * 80) % 3], .022); s.tail(.35, s.waist, .55, .06, lambda p: G if p.z < .6 else B)
+        s.collar(.055, .11, lambda g, p: G if int(g * 130) % 3 else B, .02); [s.cuff(n, 1.5, 1.6, G) for n in 'LR']; t.cloak(s.sh.z + .045, .05, .2, lambda p: G if p.z < .13 or abs(p.z - .2) < .01 else P, arc=1.55, folds=12, lining='2a1a3a'); t.ribbon([(-2.2, s.sh.z), (-1.0, s.sh.z + .045), (-.3, s.sh.z - .01), (.5, s.sh.z + .01), (1.1, s.sh.z + .045)], .1, P, d=.02, folds=4); t.ball((.12, s.neck.y - .11, s.sh.z + .015), (.024, .014, .024), G, 'metal', 'chest')
+        t.tube([(-.13, -.12, s.waist - .02), (-.16, -.13, s.waist - .16), (-.13, -.135, s.waist - .24), (-.1, -.13, s.waist - .14), (-.11, -.12, s.waist - .02)], .006, '6a4428', 'leather', 'hips'); s.sandals('6a4428')  # the sling is still on his belt
+        s.hair('bob01', '5a3018'); s.curls('6a3a1e', 420, .018, -.05); t.beard('5a3018', .05, 2300, low=.008); s.circlet(G, .03, ['27407e', 'b8283a', 'f4eee0'], 12, 9, .045)
+
     # ---- what they carry, laid along the grip
     def held(s, t):
         k = s.L['prop']; U = Vector((0, -1, 0)); at0 = lambda n: (lambda d, x=0., z=0.: s.grips[n] + U * d + Vector((x, 0, z))); at = at0('R'); B = 'hand.R'; G = GOLD
@@ -529,6 +538,7 @@ class Ruler(Fig):
         elif k == 'katana': rod(-.17, .06, .0135, '1a1a20'); [t.ball(at(-.16 + .032 * i), (.0145, .009, .0145), 'e6dcc4', 'cloth', B, 8, 5) for i in range(7)]; t.ball(at(.066), (.036, .005, .036), 'b98a3a', 'metal', B, 20); blade(.075, .78, .0155, 'dfe4e8', curve=.085, tip=12, th=.004)
         elif k == 'marsword': hilt('b5782c', .06, .09, '5a1a16', .02); blade(.075, .74, .03, '8d8f92', tip=2.2, th=.008); [t.ball(at(.066, 0, z), .011, 'b8283a', 'gem', B) for z in (-.058, .058)]
         elif k == 'spear': rod(-1.05, 1.0, .0125); t.tube([at(.93), at(1.02)], [.017, .012], BRONZE, 'metal', B); blade(.98, .28, .036, tip=1.2); t.tuft([(at(.9 - .01 * i), Vector((cos(i), .4, sin(i)))) for i in range(60)], '9c2a1c', 'fur', B, .08, .008, .6)
+        elif k == 'shepherd': rod(-1.0, .62, .0125, '7a5230'); t.tube([at(.62 + .13 * sin(a) + .02 * a, 0, .075 * (1 - cos(a))) for a in np.linspace(0, 3.6, 16)], .0115, '7a5230', 'leather', B, 9, 2); [t.tube([at(q), at(q + .03)], .016, G, 'metal', B) for q in (.5, .56)]
         elif k == 'dory': rod(-1.08, 1.05, .013, '7a5230'); t.tube([at(.98), at(1.07)], [.018, .012], BRONZE, 'metal', B); blade(1.03, .26, .028, 'c9a25a', tip=1.6); t.tube([at(-1.08), at(-1.22)], [.015, .002], BRONZE, 'metal', B)
         elif k == 'cane': rod(-.12, .78, .0105, '4a2c1a'); t.tube([at(-.12, 0, -.045), at(-.13), at(-.12, 0, .045)], [.01, .014, .01], 'd9c28a', 'bone', B)
         elif k == 'sceptre': rod(-.28, .34, .0105, G, 'metal'); [t.ball(at(-.25 + .09 * i), .0155, G, 'metal', B, 10, 6) for i in range(7)]; t.ball(at(.38), (.024, .034, .024), 'eaf4fb', 'gem', B); [t.tube([at(.43 + .02 * i, q * .008), at(.47, q * .035), at(.45, q * .05)], [.009, .008, .002], G, 'metal', B) for q in (1, -1) for i in (0,)]

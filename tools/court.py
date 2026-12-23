@@ -68,6 +68,28 @@ def E(x=0, y=0, z=0): return Euler((x, y, z), 'XYZ').to_quaternion()
 def mirror(v): return (v[0], -v[1], -v[2])
 def smooth(t): t = max(0., min(1., t)); return t*t*(3 - 2*t)
 
+# How each face is set when nobody has yet said anything.
+SET = {
+ 'stern': {'eyebrows-~-down': .55, 'eye-~-slit': .3, 'mouth-compression': .4, 'mouth-depression': .25, 'nose-compression': .35},
+ 'fierce': {'eyebrows-~-down': .95, 'nose-~-elevation': .3, 'nose-~-dilatation': .5, 'mouth-depression-retraction': .3, 'nose-compression': .5, 'eye-~-slit': .15},
+ 'proud': {'eyebrows-~-extern-up': .4, 'eyebrows-~-down': .3, 'eye-~-slit': .35, 'mouth-elevation': .3, 'mouth-compression': .2},
+ 'grave': {'eyebrows-~-inner-up': .5, 'eyebrows-~-down': .35, 'mouth-depression': .35, 'eye-~-slit': .15},
+ 'wry': {'eyebrows-~-down': .25, 'eyebrows-~-extern-up': .3, 'eye-~-slit': .4, 'mouth-corner-puller': .3},
+ 'warm': {'eyebrows-~-inner-up': .2, 'eye-~-slit': .3, 'mouth-corner-puller': .4},
+}
+MOODS = dict(Cleopatra='wry', Alexander='stern', Mansa='warm', Tomyris='fierce', Pachacuti='proud', WuZetian='proud', Kamehameha='fierce', Harald='fierce', Cyrus='warm', Moctezuma='grave', Amanirenas='fierce', Pakal='proud', Augustus='stern', Ashoka='grave', Genghis='stern', Elizabeth='proud', Shaka='fierce', Napoleon='stern', Warden='stern', Envoy='wry', David='grave',
+ Washington='stern', Charlemagne='proud', Saladin='grave', Suleyman='proud', Akbar='wry', Nobunaga='fierce', Bolivar='grave', Catherine='wry', Boudicca='fierce', Sejong='warm', Gajah='stern', Hiawatha='grave', Nzinga='proud', Justinian='grave', Theodora='proud', Frederick='wry', Isabella='grave', Harun='wry', Sargon='stern', Ashurbanipal='fierce', Gilgamesh='fierce', Nebuchadnezzar='proud', Jayavarman='warm', Kupe='stern', Hammurabi='grave', Ramses='proud', Pericles='stern', Leonidas='fierce', QinShiHuang='stern', Julius='wry', Ezana='grave', Dido='grave', PedroII='warm', Attila='fierce', JohnII='stern', William='grave')
+def settle(key, L):
+    """Lines, lids and brow over the bare likeness."""
+    out = dict(L['face']); m = L['sex'] == 'm'; a = L['age']; soft = 1. if m else .72
+    for k, w in SET[MOODS.get(key, 'stern')].items(): out['unit:' + k] = w * soft
+    def more(k, w): out[k] = out.get(k, 0) + w
+    more('mouth/mouth-laugh-lines-in', (.35 if m else .12) + .5 * a); more('cheek/~-cheek-inner-decr', .3 if m else .15); more('cheek/~-cheek-bones-incr', .2)
+    if m: more('eyebrows/eyebrows-trans-forward', .35); more('chin/chin-bones-incr', .25); more('nose/nose-volume-incr', .12)
+    if m and 'eyes/~-eye-scale-incr' not in out: more('eyes/~-eye-scale-decr', .22)
+    if a > .25: more('eyes/~-eye-bag-incr', .35 * a + .1); more('eyes/~-eye-eyefold-angle-down', .25 * a)
+    return out
+
 STANCES = {
  # Arm poses (upperarm, forearm, hand) as world-axis eulers, all written for the left arm and
  # mirrored for the right. X<0 raises forward; Y<0 swings out; after a forward bend, Z<0 turns inward.
@@ -212,11 +234,11 @@ class Fig:
     def __init__(s, key, L): s.key = key; s.L = L; s.m = L['sex'] == 'm'
 
     def build(s):
-        L = s.L; h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], shape=L['face'], height=1.71 if s.m else 1.645)
+        L = s.L; h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], shape=settle(s.key, L), height=1.71 if s.m else 1.645)
         h.pose(grip=('R',) if L['prop'] else (), curl=.42); t = Tailor(h); s.h = h; s.t = t
         J = h.joint; s.hip = J('upperleg01.L').z; s.waist = J('spine04').z + .03; s.ribs = J('spine03').z; s.bust = J('spine02').z + .02; s.sh = J('upperarm01.L'); s.neck = J('neck01'); s.eye = J('eye.L')
-        s.knee = J('lowerleg01.L').z; s.ankle = J('foot.L').z; s.grip = (J('finger3-1.R') + J('finger2-2.R') + J('finger4-2.R') + J('finger1-3.R')) / 4
-        t.face('eyes_high-poly', mat='Eye|' + L['eye']); t.face('eyelashes_eyelashes0' + ('1' if not s.m else '2'), '120d0b', 'Lash|eyelashes0' + ('1' if not s.m else '2')); t.face('eyebrows_' + L['brow'], L['dye'], 'Lash|' + L['brow']); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|')
+        s.knee = J('lowerleg01.L').z; s.ankle = J('foot.L').z; s.grip = h.palm('R')
+        t.face('eyes_high-poly', mat='Eye|' + L['eye']); t.face('eyelashes_eyelashes0' + ('1' if not s.m else '2'), '120d0b', 'Lash|eyelashes0' + ('1' if not s.m else '2')); t.face('eyebrows_' + L['brow'], L['dye'], 'Lash|' + L['brow']); t.bristle('eyebrows_' + L['brow'], L['dye'], 150 if s.m else 90, .0105 if s.m else .0075); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|')
         getattr(s, s.key.lower())(t); s.prop(t)
 
     # ---- patterns shared by several wardrobes
@@ -667,7 +689,7 @@ ACTIONS_NOTE = None
 def animate(fig):
     arm = fig.arm; bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='POSE'); rest = {b.name: b.matrix_local.to_quaternion() for b in arm.data.bones}
     for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
-    arm.animation_data_create(); st = STANCES[fig.L['idle']]['R']; upright = -(pi / 2 + st[0][0] + st[1][0]) if fig.L['prop'] and fig.L['idle'] not in ('restless', 'crossed', 'boisterous') else 0
+    arm.animation_data_create(); staff = fig.L['prop'] in ('spear', 'assegai', 'staff'); st = STANCES[fig.L['idle']]['R']; upright = -(pi / 2 + st[0][0] + st[1][0]) if fig.L['prop'] and fig.L['idle'] not in ('restless', 'crossed', 'boisterous') else 0
     for name, dur in ACTIONS:
         dur = dur / max(.6, min(1.4, fig.L['tempo'])) if name in ('Idle', 'Talk') else dur; act = bpy.data.actions.new(name); act.use_fake_user = True; arm.animation_data.action = act; frames = int(dur * FPS)
         for fr in range(0, frames + 1, 2):
@@ -679,7 +701,11 @@ def animate(fig):
                 elif g == 'lid': q = E(.62 * shut)
                 elif g == 'low': q = E(-.12 * shut)
                 elif g == 'smile': lo = (sg * .012 * smile, .004 * smile, (.018 if name != 'Angry' else -.008) * smile)
-                elif g == 'hand' and side == 'R' and upright: q = E(max(-.75, min(.4, upright * .85))) if name not in ('Greet',) else E(max(-.75, min(.4, upright * .85)))
+                elif g == 'hand' and side == 'R' and upright and not staff: q = E(max(-.75, min(.4, upright * .85))) if name not in ('Greet',) else E(max(-.75, min(.4, upright * .85)))
+                elif n == 'hand.R' and staff and name != 'Angry':  # what stands on the ground is held upright
+                    z = (P['upperarm.R'][0] @ P['forearm.R'][0]).inverted() @ E(-pi / 2 - .05, 0, 0)
+                    if z.w < 0: z.negate()
+                    q = Quaternion().slerp(z, min(1, 1.3 / max(z.angle, 1e-5)))
                 pb.rotation_quaternion = r.inverted() @ q @ r; pb.scale = (1, 1, 1); pb.location = r.inverted() @ Vector(lo) if lo else (0, 0, 0); pb.keyframe_insert('rotation_quaternion', frame=fr + 1)
                 if g in ('brow', 'smile'): pb.keyframe_insert('location', frame=fr + 1)
         arm.animation_data.action = None

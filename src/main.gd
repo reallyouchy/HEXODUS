@@ -312,6 +312,9 @@ func _process(delta):
    join_seen = n
    rebuild()
  clock += delta
+ if watching() and watch_on and not skipping and modal == "" and not cine:
+  watch_due += delta * Watch.RATES[watch_rate]
+  if watch_due > 1.3: watch_step()
  if is_instance_valid(notice):
   expire -= delta
   notice.modulate.a = clamp(expire * 2, 0.0, 1.0)
@@ -344,6 +347,7 @@ func _process(delta):
   close_up = move_toward(close_up, 1.0 if talk_left > 0.0 else 0.0, delta * 0.8)
   var t = smoothstep(0.0, 1.0, clamp(stage_time / 3.2, 0.0, 1.0))
   var drift = Vector3.ZERO if calm else Vector3(0.03 * sin(clock * 0.37), 0.02 * sin(clock * 0.53), 0.02 * sin(clock * 0.29))
+  if "temper" in director: director.temper = "" if court_mood == "Idle" else court_mood
   director.process_stage(court, stage_time, modal == "Setup", calm, modal != "Setup" and sim.p != null and partner in sim.p.war)
   director.shot(stage_cam, modal == "Setup", 1.0 if modal == "Setup" or calm else t, close_up, drift)
   for b in bars:
@@ -490,6 +494,10 @@ func setup_civilization(d):
    ui.block(b, 0, 2, 3, 35, ui.GOLD)
    ui.diamond(b, 437, 20, ui.GOLD, 5.0)
   elif taken >= 0: ui.txt(b, "P%d" % (taken + 1), 417, 1, 40, 36, 14, ui.MUTED, false, 1)
+  var rivals = clashes(i).filter(func(k): return k != index or i == index)
+  if rivals:
+   ui.alert(b, 400, 19)
+   b.tooltip_text = tip + "\n" + clash_text(rivals)
  var row = sim.CIVS[index]
  var accent = Color(row[7])
  var card = ui.panel(d, 524, 154, 588, 501, Color("164447"), ui.LINE)
@@ -564,6 +572,10 @@ func setup_players(d):
   ui.icon(b, "../civilizations/" + row[6], 10, 14, 30, Color(row[7]))
   ui.txt(b, row[0], 50, 5, 190, 28, 18, ui.PALE, true)
   ui.txt(b, row[1], 50, 30, 190, 22, 14, ui.MUTED)
+  var rivals = clashes(seats[i])
+  if rivals:
+   ui.alert(b, 40, 14)
+   b.tooltip_text = clash_text(rivals)
   if not two: ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 360, 28, 15, ui.TEXT)
   ui.btn(b, "Change   ›", w - 206, 10, 100, 38, edit_civ.bind(i), 0, "Choose this seat’s civilization. " + row[3], 14)
   ui.btn(b, controllers[i], w - 100, 10, 90, 38, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer", 14)
@@ -579,6 +591,20 @@ func toggle_seat(i):
  ordered.sort_custom(func(a, b): return rank[a] < rank[b])
  controllers = ["Human"] + ordered
  rebuild()
+
+## The peoples whose homelands lie too close to this one to share the map they are set to play on.
+func clashes(civ):
+ if map_world != 1 or not tsl: return []
+ var o = SIZE_OPTS[map_size][1]
+ var n = 10 * o.freq * o.freq + 2 if o.has("freq") else 10 * int(pow(4, o.get("depth", 4))) + 2
+ var gap = sqrt(TAU * 2.0 / n) * 1.07 * (2.5 if n < 2000 else 3.3)
+ var at = func(k):
+  var h = sim.HOMELANDS[k]
+  return Vector3(cos(deg_to_rad(h[0])) * sin(deg_to_rad(h[1])), sin(deg_to_rad(h[0])), cos(deg_to_rad(h[0])) * cos(deg_to_rad(h[1])))
+ return seats.filter(func(k): return k != civ and at.call(k).angle_to(at.call(civ)) < gap)
+
+func clash_text(rivals):
+ return "True start conflict: shares its homeland with %s. Whoever holds the later seat begins at another place their people held" % ", ".join(rivals.map(func(k): return sim.CIVS[k][0]))
 
 func option_row(d, y, label, names, current, setter, tip = ""):
  ui.txt(d, label, 44, y + 8, 220, 30, 18, ui.GOLD, true)
@@ -750,6 +776,10 @@ func begin_campaign():
  mode = "zoom"
  modal = ""
  clock = 0
+ watch_from = sim.turn
+ watch_on = true
+ skipping = false
+ headlines.clear()
  var at = home()
  g.focus(at, true)
  select(at, false)
@@ -790,6 +820,7 @@ func toast(msg):
 
 func open(name):
  ui.trace.call(name)
+ if watching() and name not in ["Menu", "Settings", "Visuals", "Report", "Saves", "Field Guide", "Map"]: return
  if name == "Setup":
   roll_seed()
   editing_seat = 0
@@ -836,6 +867,7 @@ func rebuild():
  elif mode == "galaxy": galaxy_panel()
  elif mode == "cosmos": cosmos_panel()
  elif mode == "surface": surface_panel()
+ elif watching(): Watch.show(self)
  else: heads_up()
  match modal:
   "": pass
@@ -886,6 +918,9 @@ func select(i, refresh = true):
   actor = sim.unit_at(i, sim.active)
   var city = sim.city_at(i)
   var post = sim.post_at(i)
+  if sim.p.has("dormant"):
+   g.mark(i)
+   return
   if refresh and not actor and post:
    audience_for(post.id)
    return
@@ -1682,7 +1717,90 @@ func pending():
  if idle: out.append(["Unit needs orders", "", cycle_unit])
  return out
 
+## Watching history before one's own people enter it.
+const Watch = preload("res://src/ui/watch.gd")
+var watch_on = true
+var watch_rate = 0
+var watch_due = 0.0
+var watch_from = 1
+var skipping = false
+var headlines = []
+func watching(): return mode == "play" and sim.p != null and sim.p.has("dormant")
+func look(i):
+ g.focus(i)
+ modal = ""
+ if sim.p.has("dormant"): g.mark(i)
+ else: select(i)
+
+func watch_pause():
+ watch_on = not watch_on
+ rebuild()
+
+func watch_pace(j):
+ watch_rate = j
+ watch_on = true
+ rebuild()
+
+func watch_turn():
+ var old = [sim.cities.map(func(c): return c.name), sim.wonders.duplicate(), sim.players.filter(func(f): return f.has("dormant")).map(func(f): return f.id), sim.cities.map(func(c): return c.owner)]
+ var owner_of = {}
+ for c in sim.cities: owner_of[c.name] = c.owner
+ sim.next_turn()
+ sim.arrivals.clear()
+ sim.natural_finds.clear()
+ sim.unveiled.clear()
+ sim.strikes.clear()
+ for f in sim.players: if f.id in old[2] and not f.has("dormant") and f.id != sim.p.id: headline("%s enters history" % sim.CIVS[f.civ][0])
+ for c in sim.cities:
+  if c.name not in old[0]: headline("%s founded by %s" % [c.name, sim.CIVS[sim.players[c.owner].civ][0]])
+  elif owner_of[c.name] != c.owner: headline("%s takes %s" % [sim.CIVS[sim.players[c.owner].civ][0], c.name])
+ for k in sim.wonders: if not old[1].has(k): headline("%s: %s" % [sim.CIVS[sim.players[sim.wonders[k]].civ][0], k])
+ return sim.cities.size() != old[0].size() or sim.wonders.size() != old[1].size()
+
+func headline(text):
+ headlines.append([sim.date(), text])
+ if headlines.size() > 7: headlines.pop_front()
+
+func watch_step():
+ watch_due = 0.0
+ var grown = watch_turn()
+ if not sim.p.has("dormant") or sim.winner >= 0: return enter_history()
+ g.season = Almanac.season(sim.turn)
+ if grown: update_map(true)
+ else:
+  g.refresh_units()
+  rebuild()
+
+func watch_skip():
+ if skipping: return
+ skipping = true
+ rebuild()
+ var last = Time.get_ticks_msec()
+ while sim.p.has("dormant") and sim.winner < 0:
+  watch_turn()
+  if Time.get_ticks_msec() - last > 90:
+   rebuild()
+   await get_tree().process_frame
+   if not is_inside_tree() or mode != "play": return
+   last = Time.get_ticks_msec()
+ skipping = false
+ enter_history()
+
+func enter_history():
+ headlines.clear()
+ modal = ""
+ g.season = Almanac.season(sim.turn)
+ select(home(), false)
+ update_map(true)
+ g.focus(home(), true)
+ sim.save_game()
+ if sim.winner >= 0: return end_game()
+ cinematic("%s enters history" % sim.CIVS[sim.p.civ][0], "%s   ·   %s" % [sim.date(), sim.Civics.TITLES[sim.p.civ]], "dawn")
+ # The camera circles during the scene, then comes back to the people's first camp.
+ if cine: cine_then = func(): g.focus(home(), true)
+
 func act_next():
+ if sim.p.has("dormant"): return watch_pause()
  var todo = pending()
  if not todo:
   next_turn()
@@ -1901,14 +2019,7 @@ func heads_up():
   var spots = sim.Works.wonder_sites(sim, settle, placing) if placing in sim.WONDERS else sim.Works.building_sites(sim, settle, placing)
   for i in spots: atlas.site_marks[i] = placing
  atlas.mover = actor if actor and actor.owner == sim.active else null
- # Rulers who want a word stand after the menu, each a click from their court.
- var waiting = sim.asks(sim.active)
- for j in waiting.size():
-  var row = sim.CIVS[sim.players[waiting[j].from].civ]
-  var x = 18 + 52 * (SYSTEMS.filter(unlocked).size() + 2 + j)
-  var b = ui.glyph(hud, "../civilizations/" + row[6], x, 61, 48, 46, audience_for.bind(waiting[j].from), "%s of %s seeks an audience   ·   %s" % [row[1], row[0], waiting[j].kind], 0, 34)
-  b.get_child(0).modulate = Color(row[7])
-  ui.alert(hud, x + 45, 65)
+ preload("res://src/ui/notes.gd").show(self)
  research_box(ready_techs())
  atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"]]}
@@ -2443,7 +2554,7 @@ func knowledge():
  ui.btn(d, (tree_branch if tree_branch else "All branches") + "   ›", 1068, 84, 190, 38, cycle_branch, 0, "Filter by branch")
  ui.btn(d, "−", 1270, 84, 40, 38, zoom_tree.bind(-0.12), 0, "Zoom out")
  ui.btn(d, "+", 1314, 84, 40, 38, zoom_tree.bind(0.12), 0, "Zoom in")
- var view = ui.put(d, Control.new(), 346, 134, 1012, 604, true)
+ var view = ui.put(d, Control.new(), 346, 134, 752, 604, true)
  view.clip_contents = true
  ui.panel(view, 0, 0, 752, 604, Color("123639f2"), ui.LINE, 3, false)
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
@@ -2517,7 +2628,7 @@ func tech_list(d, ctx):
   elif lore.nodes[name].needs and tree_map.pos.has(lore.nodes[name].needs[0]): coming.append(name)
  var groups = [["Ready to unlock", ready], ["Revealed", open_now], ["Coming next", coming], ["Known", known]]
  if tree_filter: groups = [groups[[0, 3, 0, 1][tree_filter]]] + ([groups[2]] if tree_filter == 3 else [])
- tree_list = ui.panel(d, 24, 134, 250, 604, Color("123639f2"), ui.LINE, 3)
+ tree_list = ui.panel(d, 1108, 134, 250, 604, Color("123639f2"), ui.LINE, 3)
  var rows = 0
  for e in groups: rows += e[1].size() * 32 + (34 if e[1] else 0)
  var a = ui.scroll(tree_list, 5, 5, 243, 594, maxi(rows + 4, 40))
@@ -3465,38 +3576,98 @@ func reply(ask, agree):
   talk_left = 2.2
   court_mood = "Pleased" if agree and not why else "Angry"
 
+## A ruler's portrait, taken in their own court by tools/faces.gd.
+func face(parent, key, x, y, px):
+ var path = "res://art/faces/%s.webp" % key.to_lower()
+ if not ResourceLoader.exists(path): return null
+ var pic = ui.put(parent, TextureRect.new(), x, y, px, px)
+ pic.texture = load(path)
+ pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+ return pic
+
+## Every power and people as a card with its leader's face. A card opens the audience.
 func diplomacy():
- var d = frame("Diplomacy", 880, 644)
- ui.txt(d, "World powers and independent peoples", 39, 86, 794, 36, 21, ui.GOLD, true)
- var j = 0
- var body = ui.scroll(d, 37, 130, 822, 442, 65 * (sim.players.size() + sim.posts.size() - 1))
+ var d = frame("Diplomacy", 1240, 700)
+ var powers = []
+ var peoples = []
  for id in sim.players.size() + sim.posts.size():
-  if id == sim.active or (id < sim.players.size() and sim.players[id].has("dormant")) or (id >= sim.players.size() and sim.posts[id - sim.players.size()].get("fallen", false)): continue
-  var power = id < sim.players.size()
-  var who = sim.players[id] if power else sim.posts[id - sim.players.size()]
-  var known = power or who.at in sim.p.seen
-  var b = ui.btn(body, "", 0, 4 + j * 65, 800, 56, audience_for.bind(id) if known else Callable())
-  var color = Color(sim.CIVS[who.civ][7]) if power else ui.GOLD
-  ui.diamond(b, 23, 28, color)
-  var ask = ask_of(id) if power else null
-  if ask:
-   ui.alert(b, 14, 14)
-   ui.txt(b, "Denounces you" if ask.kind == "Denounce" else ("Demands tribute" if ask.kind == "Ultimatum" else "Asks: " + ask.kind), 43, 34, 390, 18, 13, Color("ff9a86"))
-  ui.txt(b, sim.label(id) if known else "Unmet", 43, 9, 200, 37, 21, ui.PALE, true)
-  ui.txt(b, sim.CIVS[who.civ][1] if power else sim.Clans.calling(who), 240, 9, 199, 37, 18, ui.TEXT)
-  ui.txt(b, "Relations   %+d" % sim.p.opinion[id] if known else "Explore to meet", 456, 9, 178, 37, 17, ui.MUTED)
-  var state = "At war" if id in sim.p.war else (("Vassal" if power else "Suzerain") if who.get("overlord", -1) == sim.p.id else ("Allied" if id in sim.p.allies else ("Trading" if id in sim.p.routes else "Peace")))
-  if not power and known and id not in sim.p.war:
-   if sim.Clans.waiting(who, sim.active): ui.alert(b, 14, 14)
-   var favor = sim.Clans.quest(who, sim.active)
-   if favor and favor.has("text"): ui.txt(b, "Favor: " + favor.text, 43, 34, 390, 18, 13, ui.GOLD)
-  if power and known:
-   var pacts = sim.accords(sim.p).get(id, [])
-   if pacts: ui.txt(b, ", ".join(pacts), 456, 34, 330, 18, 12, ui.GOLD)
-  ui.txt(b, state if known else "", 639, 9, 142, 37, 18, ui.SEA if state != "At war" else Color("ff796d"), false, 2)
-  j += 1
- ui.btn(d, "Intelligence   /   %d agents" % sim.statecraft.agents(sim, sim.p), 37, 585, 395, 44, open.bind("Intelligence"), 3)
- ui.btn(d, sim.statecraft.title(sim) if sim.statecraft.congress_open(sim) else "Regional council   ·   after Writing", 445, 585, 395, 44, open.bind("Congress") if sim.statecraft.congress_open(sim) else Callable(), 3)
+  if id < sim.players.size():
+   if id != sim.active and not sim.players[id].has("dormant"): powers.append(id)
+  elif not sim.posts[id - sim.players.size()].get("fallen", false): peoples.append(id)
+ # Those already met stand first.
+ peoples = peoples.filter(func(i): return met(i)) + peoples.filter(func(i): return not met(i))
+ var deep = 0
+ if powers: deep += 40 + ceili(powers.size() / 6.0) * 264
+ if peoples: deep += 40 + ceili(peoples.size() / 3.0) * 102
+ var body = ui.scroll(d, 32, 82, 1190, 546, deep)
+ var y = 0
+ if powers:
+  ui.txt(body, "World powers", 4, y, 600, 34, 20, ui.GOLD, true)
+  for j in powers.size(): leader_card(body, powers[j], 2 + (j % 6) * 195, y + 40 + int(j / 6) * 264)
+  y += 40 + ceili(powers.size() / 6.0) * 264
+ if peoples:
+  ui.txt(body, "City states and free peoples", 4, y, 600, 34, 20, ui.GOLD, true)
+  for j in peoples.size(): people_card(body, peoples[j], 2 + (j % 3) * 390, y + 40 + int(j / 3) * 102)
+ ui.btn(d, "Intelligence   /   %d agents" % sim.statecraft.agents(sim, sim.p), 32, 642, 580, 44, open.bind("Intelligence"), 3)
+ ui.btn(d, sim.statecraft.title(sim) if sim.statecraft.congress_open(sim) else "Regional council   ·   after Writing", 628, 642, 580, 44, open.bind("Congress") if sim.statecraft.congress_open(sim) else Callable(), 3)
+
+func met(id): return id < sim.players.size() or sim.posts[id - sim.players.size()].at in sim.p.seen
+
+## How a power or people stands toward the player, along the line at y.
+func standing_line(b, id, state, x, y, w):
+ var regard = sim.p.opinion[id]
+ ui.txt(b, state, x, y, w - 60, 20, 14, Color("ff796d") if id in sim.p.war else ui.SEA)
+ ui.txt(b, "%+d" % regard, x + w - 60, y, 60, 20, 14, ui.SEA if regard > 0 else (Color("ff796d") if regard < 0 else ui.MUTED), false, 2)
+
+func treaty_with(id, bound):
+ if id in sim.p.war: return "At war"
+ if bound: return "Vassal" if id < sim.players.size() else "Suzerain"
+ return "Allied" if id in sim.p.allies else ("Trading" if id in sim.p.routes else "Peace")
+
+func leader_card(body, id, x, y):
+ var who = sim.players[id]
+ var row = sim.CIVS[who.civ]
+ var b = ui.btn(body, "", x, y, 187, 256, audience_for.bind(id))
+ b.name = "Leader%d" % id
+ face(b, row[6], 6, 6, 175)
+ ui.block(b, 6, 181, 175, 3, Color(row[7]))
+ ui.txt(b, row[1], 6, 185, 175, 26, 17, ui.PALE, true, 1)
+ ui.txt(b, sim.label(id), 6, 210, 175, 20, 14, ui.TEXT, false, 1)
+ standing_line(b, id, treaty_with(id, who.get("overlord", -1) == sim.p.id), 10, 231, 167)
+ # What stands between you is written across the foot of the portrait.
+ var pacts = sim.accords(sim.p).get(id, [])
+ var note = ", ".join(pacts)
+ var ask = ask_of(id)
+ if note: b.tooltip_text = note
+ if ask:
+  note = "Denounces you" if ask.kind == "Denounce" else ("Demands tribute" if ask.kind == "Ultimatum" else "Asks: " + ask.kind)
+  ui.alert(b, 171, 14)
+ if note:
+  ui.block(b, 6, 157, 175, 24, Color("0a2022d0"))
+  ui.txt(b, note, 10, 158, 167, 22, 13, Color("ff9a86") if ask else ui.GOLD, false, 1).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+func people_card(body, id, x, y):
+ var post = sim.posts[id - sim.players.size()]
+ var known = post.at in sim.p.seen
+ var b = ui.btn(body, "", x, y, 382, 94, audience_for.bind(id) if known else Callable())
+ b.name = "Leader%d" % id
+ if not known:
+  ui.block(b, 6, 6, 82, 82, Color("0c2a2d"))
+  ui.txt(b, "?", 6, 22, 82, 50, 36, ui.MUTED, true, 1)
+  ui.txt(b, "Unmet", 100, 18, 270, 30, 18, ui.MUTED, true)
+  ui.txt(b, "Explore to meet", 100, 48, 270, 22, 14, ui.MUTED)
+  return
+ face(b, post.type, 6, 6, 82)
+ ui.txt(b, sim.label(id), 100, 4, 240, 28, 18, ui.PALE, true)
+ if post.type == "Envoy": emblem(b, sim.Clans.unique(post), 346, 8, 26)
+ var favor = sim.Clans.quest(post, sim.active) if id not in sim.p.war else null
+ var asks = favor and favor.has("text")
+ ui.txt(b, sim.Clans.calling(post), 100, 30, 270, 20, 14, ui.TEXT)
+ ui.txt(b, "Favor: " + favor.text if asks else sim.Clans.about(post), 100, 49, 274, 20, 13, ui.GOLD if asks else ui.MUTED).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+ standing_line(b, id, treaty_with(id, post.get("overlord", -1) == sim.p.id), 100, 69, 274)
+ b.tooltip_text = sim.Clans.about(post) + ("\nFavor: " + favor.text if asks else "")
+ if sim.Clans.waiting(post, sim.active): ui.alert(b, 84, 12)
 
 var spy_target = -1
 

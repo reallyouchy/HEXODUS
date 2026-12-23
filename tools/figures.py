@@ -46,7 +46,13 @@ class Human:
                     add(f'macrodetails/universal-{mm}-{ag}-{m}-{q}', wa * wm * ww)
                     add(f'macrodetails/proportions/{mm}-{ag}-{m}-{q}-idealproportions'.replace('proportions/', 'proportions_', 1), wa * wm * ww * .8)
                     if tall: add(f'macrodetails/height_{mm}-{ag}-{m}-{q}-{"max" if tall > 0 else "min"}height', wa * wm * ww * abs(tall))
+        units, d = pack('web/targets/expression-units.pack'); kin = {'caucasian': 'caucasian', 'african': 'african', 'asian': 'asian'}[max(race, key=race.get)]
         for k, w in shape.items():
+            if k.startswith('unit:'):  # the set of the features at rest: a knit brow, a pressed lip
+                name = k[5:]; sides = [name.replace('~', x) for x in ('left', 'right')] if '~' in name else [name]
+                for x in sides:
+                    o, c, q0 = units['targets'][f'expression/units/{kin}/{x}']; i = np.cumsum(d['idx'][o:o + c].astype(int)); q = np.stack([(d[z + 'lo'][o:o + c].astype(int) | d[z + 'hi'][o:o + c].astype(int) << 8) for z in 'xyz'], 1); q = np.cumsum(q, 0) & 65535; q[q > 32767] -= 65536; p[i] += q * q0 * w
+                continue
             pre = k.split('/')[0]
             if '~' in k: [add(k.replace('~', q), w) for q in 'lr']
             else: add(k, w)
@@ -78,11 +84,13 @@ class Human:
             align('wrist.' + n, at('finger3-1.' + n, 0) - at('wrist.' + n, 0), (q * .02, -1, .14))
             # Curl about the knuckle line.
             ax = Vector(at('finger2-1.' + n, 0) - at('finger5-1.' + n, 0)).normalized()
-            k = 1.32 if n in grip else curl
+            hold = n in grip
             for f in (2, 3, 4, 5):
-                for j in (1, 2, 3): turn(f'finger{f}-{j}.{n}', np.array(Quaternion(ax, q * k * (1. if j < 3 else .8) * (1 + .06 * (f - 3))).to_matrix()))
-            if n in grip:
-                for j in (1, 2, 3): turn(f'finger1-{j}.{n}', np.array(Quaternion(Vector(at('wrist.' + n, 1) - at('wrist.' + n, 0)).normalized(), -q * .38).to_matrix()))
+                for j, g in ((1, 1.12), (2, 1.42), (3, .95)) if hold else ((1, curl * (.55 + .22 * (f - 2))), (2, curl * (.95 + .16 * (f - 2))), (3, curl * .7)):
+                    turn(f'finger{f}-{j}.{n}', np.array(Quaternion(ax, -q * g * (1 + .03 * (f - 3))).to_matrix()))
+            # The thumb closes over the first two fingers, or lies easily beside them.
+            for j, k in ((1, .3), (2, .75), (3, .85)) if hold else ((1, .16), (2, .3), (3, .3)):
+                b = f'finger1-{j}.{n}'; goal = (at('finger2-2.' + n, 1) + at('finger3-2.' + n, 1)) / 2 if hold else at('finger2-1.' + n, 1); align(b, at(b, 1) - at(b, 0), goal - at(b, 0), k)
         s.M = M; B = np.stack([M[b] for b in s.names]); n = len(s.raw)
         own = np.repeat(np.arange(n), np.diff(s.woff)); h = np.concatenate([s.raw, np.ones((n, 1))], 1)
         out = np.zeros((n, 3)); tot = np.zeros(n); np.add.at(tot, own, s.wv); np.add.at(out, own, np.einsum('nij,nj->ni', B[s.wb][:, :3, :], h[own]) * s.wv[:, None]); ok = tot > 0; out[ok] /= tot[ok, None]; out[~ok] = s.raw[~ok]
@@ -96,6 +104,10 @@ class Human:
             for b, x in s.rows(i): g = s.group(b); w[g] = w.get(g, 0) + x
             s.W.append(w)
         return s
+
+    def palm(s, n):
+        """Where a haft sits in a closed hand."""
+        J = s.joint; return (J('finger3-1.' + n) + J('finger3-2.' + n) + J('finger3-3.' + n) + J('finger3-3.' + n, 1) + J('finger4-1.' + n) + J('finger4-2.' + n) + J('finger4-3.' + n) + J('finger4-3.' + n, 1)) / 8
 
     def group(s, b):
         base, _, side = b.partition('.'); g = GROUP.get(base)
@@ -362,6 +374,15 @@ class Tailor:
             e = s.h.joint('eye.L'); ok = lambda f: not any(V[i][1] < s.top.y - .062 and V[i][2] < e.z + .04 and abs(V[i][0]) < .072 for i in f)
             keep = [i for i, f in enumerate(F) if ok(f)]; F = [F[i] for i in keep]; U = [U[i] for i in keep]
         s.parts.append(([Vector(v) for v in V], [tuple(f) for f in F], [lin(dye or 'ffffff')] * len(V), mat, W, uv, U))
+    def bristle(s, name, col, n=130, length=.0105):
+        """Hairs along the brow, sweeping up from the nose and out to the temple."""
+        V, F, uv, U, W, meta = s.h.proxy(name); V = np.array(V); R = []; E = {}
+        ar = np.array([np.linalg.norm(np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]])) for f in F]); c = np.cumsum(ar / ar.sum()); xs = np.abs(V[:, 0]); lo, hi = xs.min(), xs.max()
+        for _ in range(n * 2):
+            f = F[min(len(F) - 1, int(np.searchsorted(c, s.r.random())))]; w = np.array([s.r.random() for _ in f]) + .05; w /= w.sum(); p = (V[list(f)] * w[:, None]).sum(0); u = (abs(p[0]) - lo) / (hi - lo)
+            z = V[np.abs(np.abs(V[:, 0]) - abs(p[0])) < .004][:, 2]; mid = (z.min() + z.max()) / 2 if len(z) else p[2]; p[2] = mid + (p[2] - mid) * .62  # the texture's margin is bare
+            q = 1 if p[0] > 0 else -1; p = Vector(p) + Vector((0, -.0012, 0)); E[tuple(p)] = 'brow.' + ('L' if q > 0 else 'R'); R.append((p, Vector((q * (.35 + .8 * u), -.1 + .5 * u, .95 - 1.15 * u))))
+        s.tuft(R, col, length=length, wide=.0011, fall=.12, curl=.06, seg=2, W=lambda p: {'brow.' + ('L' if p.x > 0 else 'R'): 1.})
     def garment(s, name, col, mat='cloth', keep=lambda p: True, grow=0.):
         V, F, uv, U, W, meta = s.h.proxy(name); F2 = [f for f in F if all(keep(Vector(V[i])) for i in f)]
         if grow: N = s.normals(np.array(V), [f[:4] for f in F]); V = V + N * grow

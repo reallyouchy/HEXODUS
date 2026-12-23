@@ -95,7 +95,7 @@ const HOMES = {
 "Scythia": ["Tengrism", "Göbekli Tepe", "Magus"], "Mongolia": ["Tengrism", "Göbekli Tepe", "Magus"], "Huns": ["Tengrism", "Göbekli Tepe", "Zealot"],
 "Tang": ["Taoism", "Temple of Heaven", "Warrior monk"], "Qin": ["Taoism", "Temple of Heaven", "Warrior monk"], "Korea": ["Buddhism", "Temple of Heaven", "Bhikkhu"], "Japan": ["Shinto", "Ise Grand Shrine", "Sōhei"],
 "Persia": ["Zoroastrianism", "Fire Temple of Yazd", "Magus"], "Maurya": ["Buddhism", "Mahabodhi Temple", "Bhikkhu"], "Khmer": ["Hinduism", "Varanasi ghats", "Bhikkhu"], "Majapahit": ["Hinduism", "Borobudur", "Bhikkhu"],
-"Norse": ["Norse faith", "Uppsala temple", "Zealot"], "Iceni": ["Druidry", "Newgrange", "Druid"], "Aksum": ["Christianity", "Lalibela", "Palmer"], "Byzantium": ["Christianity", "Mount Athos", "Hospitaller"],
+"Norse": ["Norse faith", "Uppsala temple", "Zealot"], "Iceni": ["Druidry", "Newgrange", "Druid"], "Israel": ["Judaism", "Temple of Solomon", "Palmer"], "Aksum": ["Christianity", "Lalibela", "Palmer"], "Byzantium": ["Christianity", "Mount Athos", "Hospitaller"],
 "Franks": ["Christianity", "Church of the Holy Sepulchre", "Knight Templar"], "France": ["Christianity", "Church of the Holy Sepulchre", "Knight Templar"], "England": ["Christianity", "Church of the Holy Sepulchre", "Hospitaller"],
 "Castile": ["Christianity", "Church of the Holy Sepulchre", "Inquisitor"], "Portugal": ["Christianity", "Church of the Holy Sepulchre", "Jesuit"], "Russia": ["Christianity", "Mount Athos", "Palmer"],
 "Aztec": ["Children of the Sun", "Teotihuacan", "Zealot"], "Maya": ["The Coiled Serpent", "Teotihuacan", "Magus"], "Inca": ["Children of the Sun", "Teotihuacan", "Palmer"],

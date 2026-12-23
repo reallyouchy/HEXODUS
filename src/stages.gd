@@ -9,6 +9,69 @@ extends "res://src/courts.gd"
 ## cam: settled [height angle, frame height, side offset, lens], arriving [azimuth, height angle, frame height, side], seconds, manner, amount
 ## enter: [x, z, first yaw, seconds, gait], then yaw is where they settle
 const SCENES = {
+ "Cleopatra": {"sky": ["2a3868", "c8788a", "ffb868", "ffd8a0", "7a5a78", 0.42, 0.25, 2.4], "sun": [150, 11, "ffb868", 1.5, 0.02], "rim": [160, 20, "ffb060", 2.4], "key": [-34, 28, "ffe2bc", 1.15], "amb": ["a088a8", 0.38], "fog": ["e8a880", 0.0062], "exp": 0.94, "water": ["1f5a74", -1.15, -6.6, 0.012], "floor": [0, "dcc49a", "a8885e", 26, 0.35], "fx": ["petals", 40, "f8d0c8"], "mist": [[-24, 0.6, 0.4, "f0c0a0"]],
+  "cam": [[1.0, 3.1, 0.2, 32.0], [-30, 3.0, 4.0, 0.05], 5.4, "truck", 0.03], "enter": [-0.8, -1.3, 40, 3.2, "glide"], "yaw": 12, "top": 1.9,
+  "lines": ["The lighthouse saw your sails an hour before you saw my city. What do you offer?", "The river remembers a generous hand. So shall I.", "Rome has tried that tone with me. Rome stayed for supper."]},
+ "Alexander": {"sky": ["34609c", "a8b8c8", "ffd09a", "ffe8c8", "8a8c9c", 0.36, 0.0, 1.8], "sun": [-62, 18, "ffd49a", 1.6, 0.0], "rim": [150, 26, "ffd8a0", 1.7], "key": [28, 28, "fff0dc", 0.8], "amb": ["98a4c0", 0.36], "fog": ["ecc8a0", 0.0058], "exp": 0.89, "land": ["flat", "a08a58", "b89c68", 2.5], "floor": [6, "a88a5c", "8a6e48", 26, 0.0], "fx": ["dust", 130], "smoke": [[-10.0, -20, 8, "e8d8c0", 0.3]],
+  "cam": [[-3.0, 3.1, 0.2, 31.0], [36, 1.0, 3.6, 0.12], 4.6, "wind", 1.0], "enter": [1.2, -1.6, -40, 2.8, "stomp"], "yaw": -12, "top": 1.92,
+  "lines": ["Babylon by noon, and there is still daylight after that. Speak plainly.", "Good. Ride with me, and they will argue for a thousand years about who had the idea.", "I cut the last knot somebody showed me. You are welcome to be the next."]},
+ "Mansa": {"sky": ["2f6cb0", "9cc0d8", "f8deb0", "fff4dc", "c0b8b0", 0.24, 0.0, 1.4], "sun": [-52, 46, "fff0cc", 1.7, 0.0], "rim": [146, 36, "ffe4b0", 1.5], "key": [32, 28, "fff0d8", 0.95], "amb": ["a8b0c4", 0.4], "fog": ["ecd0a0", 0.005], "exp": 0.88, "land": ["dunes", "d0a060", "e0b878", 3.0], "floor": [10, "d0a468", "b88850", 26, 0.0], "fx": ["dust", 100],
+  "cam": [[-4.0, 3.2, 0.2, 34.0], [-20, 9.0, 5.2, 0.05], 5.8, "crane", 1.2], "enter": [0.9, -1.2, -36, 3.8, "walk"], "yaw": 10, "top": 2.0,
+  "lines": ["Mind the baskets. I left some gold in Cairo once, and the price has not recovered.", "Then let a hundred camels carry my thanks, and stay to see the library.", "I could buy your kingdom before the evening prayer. Do not tempt an honest man."]},
+ "Tomyris": {"sky": ["3a2448", "b04a50", "ff9048", "ffb878", "5a3450", 0.5, 0.2, 2.8], "sun": [162, 7, "ff9a50", 1.4, 0.03], "rim": [-150, 18, "ff8a48", 2.9], "key": [38, 26, "ffd4ac", 1.35], "amb": ["94708c", 0.36], "fog": ["d8784c", 0.0074], "exp": 0.93, "land": ["steppe", "8a7a40", "a08c4c", 3.0], "floor": [11, "8a7c42", "6a6034", 26, 0.0], "fx": ["dust", 120], "fires": [[-1.9, 0.75, -2.6, 0.55, 3.4, 1.0]],
+  "cam": [[-1.0, 3.0, 0.2, 30.0], [-40, 0.0, 3.0, 0.2], 4.4, "wind", 1.3], "enter": [-1.4, -1.8, 50, 2.8, "walk"], "yaw": -14, "top": 1.95,
+  "lines": ["My riders counted your fires three nights ago. Do you come in peace?", "Drink from this. It is only mare's milk. The other cup I keep for liars.", "I promised a great king his fill of blood, and I kept my word. Ask his head."]},
+ "Pachacuti": {"sky": ["3a78b8", "b8d0dc", "f8f0dc", "ffffff", "a8b8c4", 0.6, 0.0, 1.0], "sun": [58, 34, "fff0cc", 1.6, 0.0], "rim": [-148, 32, "fff0d0", 1.7], "key": [-30, 28, "fff2de", 0.85], "amb": ["a4b8cc", 0.4], "fog": ["d8e0dc", 0.0105], "exp": 0.86, "land": ["shore", "6f8f3e", "7f9a4a", 1.5], "floor": [0, "a8a294", "8a8678", 26, 0.0], "fx": ["dust", 50], "mist": [[-9, 0.6, 0.55, "f4f8f8"], [-24, 5.0, 0.85, "f8fbfb"], [-34, 9.0, 0.7, "f0f6f8"]],
+  "cam": [[-7.0, 3.2, 0.2, 37.0], [22, 10.0, 6.2, 0.05], 6.2, "crane", 1.4], "enter": [0.0, 0.0, 70, 2.8, "turn"], "yaw": 14, "top": 2.02,
+  "lines": ["You have climbed above the condors. Catch your breath before you bargain.", "The Sun is my father, and he approves of you. See, he has moved the cloud.", "I am called the one who overturns the world. It was not a boast. It was a report."]},
+ "WuZetian": {"sky": ["100c1c", "2a1a30", "6a3a40", "8a5a58", "1c1424", 0.4, 0.4, 1.0], "sun": [-126, 38, "ffd09a", 0.7, 0.0], "rim": [152, 30, "ffb070", 2.3], "key": [-36, 30, "ffe2be", 1.55], "amb": ["9a6a60", 0.42], "fog": ["6a3428", 0.013], "exp": 0.98, "night": 0.5, "floor": [1, "7a3a24", "4a2016", 40, 0.7], "fx": ["dust", 90], "fires": [[-6.4, 3.9, -6.2, 0.0, 6.0, 1.2], [-1.0, 4.2, -6.4, 0.0, 6.0, 1.2], [5.9, 3.9, -6.0, 0.0, 6.0, 1.0]], "smoke": [[-2.5, -2.9, 2.6, "f0dcc8", 0.34], [2.3, -2.9, 2.6, "f0dcc8", 0.3]],
+  "cam": [[-1.0, 3.1, 0.2, 35.0], [0, 7.0, 6.4, 0.0], 6.6, "push", 0.05], "enter": [0.0, -2.6, 0, 4.8, "glide"], "yaw": 10, "top": 1.86,
+  "lines": ["The court has read your letters aloud. Say what the scrolls left out.", "So there is a wit abroad after all. You may approach one step.", "I was told a woman could not sit in that chair. I had the chair made larger."]},
+ "Kamehameha": {"sky": ["1f3a74", "c06a80", "ffa060", "ffc898", "5a4468", 0.5, 0.3, 2.0], "sun": [-154, 9, "ffa860", 1.35, 0.026], "rim": [-140, 20, "ffa058", 2.5], "key": [36, 28, "ffdcb8", 1.35], "amb": ["9080ac", 0.4], "fog": ["e09878", 0.0052], "exp": 0.93, "fire": ["ff6a28", 0.4], "land": ["shore", "c8a878", "b89868", 1.0], "water": ["1c5a80", -0.75, -9.5, 0.022], "floor": [10, "d0ac7c", "a88458", 26, 0.0], "fx": ["embers", 26], "smoke": [[-16.0, -60, 34, "6a4a50", 0.5]],
+  "cam": [[-2.0, 3.2, 0.2, 33.0], [28, 1.0, 4.0, 0.15], 5.0, "breathe", 0.025], "enter": [1.2, -1.4, -44, 3.0, "stomp"], "yaw": 12, "top": 2.2,
+  "lines": ["The mountain is awake tonight, and she is in a better mood than I am. Sit, and speak.", "Then let the old ones and the children lie down on the roadside in safety. That is my law.", "I threw an army off a cliff at Nu'uanu. The view there is very fine. Shall I show you?"]},
+ "Harald": {"sky": ["0a1430", "1c3a58", "5a7a90", "7a90a8", "1a2438", 0.34, 0.9, 1.4], "sun": [148, 30, "b8d0f0", 0.95, 0.0], "rim": [156, 26, "9cd8d8", 2.4], "key": [-38, 28, "ffd8b0", 1.7], "amb": ["6a86ac", 0.46], "fog": ["3c5870", 0.0078], "exp": 1.0, "night": 0.55, "land": ["shore", "5a6a58", "6a7468", 1.5], "water": ["12304a", -0.5, -5.0, 0.012], "floor": [7, "dfe6ec", "5a5248", 26, 0.0], "fx": ["snow", 170], "aurora": 1.0, "fires": [[-6.2, 1.4, -3.6, 0.0, 5.0, 1.3]],
+  "cam": [[-3.0, 3.2, 0.2, 35.0], [-34, 0.0, 4.0, 0.12], 5.2, "hand", 0.01], "enter": [-1.4, -1.8, 46, 3.0, "stomp"], "yaw": -12, "top": 2.02,
+  "lines": ["I have served emperors, robbed cities and buried brothers. Give me a reason to sail home.", "Ha! Fill the horn. This one may sit on my side of the fire.", "Seven feet of ground is what they offer men like me. You will need less."]},
+ "Cyrus": {"sky": ["2a70b8", "94c4e0", "fae8c4", "fffaf0", "b0b8c0", 0.3, 0.0, 1.2], "sun": [-54, 40, "fff0cc", 1.65, 0.0], "rim": [148, 32, "ffeabc", 1.5], "key": [30, 28, "fff2de", 0.85], "amb": ["a4b8d0", 0.4], "fog": ["ecdcbc", 0.0052], "exp": 0.86, "land": ["flat", "7f9450", "98a45c", 2.0], "floor": [0, "dcc8a0", "b89c70", 26, 0.15], "fx": ["petals", 50, "f8c8d0"],
+  "cam": [[-6.0, 3.2, 0.2, 36.0], [4, 14.0, 6.6, 0.0], 6.2, "crane", 1.0], "enter": [-1.0, -2.0, -14, 4.0, "walk"], "yaw": 12, "top": 2.02,
+  "lines": ["Twenty peoples built this hall, and each carved it in their own fashion. What would you add?", "Keep your gods, your roof and your roads. I ask only for your friendship.", "I opened the gates of Babylon without a battle. Do not oblige me to do it the other way."]},
+ "Moctezuma": {"sky": ["0c1030", "2c2450", "8a4460", "a86a78", "1c1834", 0.42, 0.8, 2.2], "sun": [-140, 34, "c8b8f0", 0.9, -0.024], "rim": [152, 28, "ff9a58", 2.6], "key": [-36, 28, "ffd4a4", 1.75], "amb": ["7a6aa0", 0.48], "fog": ["5a3a58", 0.0085], "exp": 1.02, "night": 0.6, "fire": ["ff6a30", 0.35], "floor": [0, "a89078", "786450", 26, 0.3], "fx": ["embers", 44], "fires": [[-1.9, 1.12, -2.6, 0.6, 4.0, 1.4], [2.2, 1.12, -2.8, 0.6, 4.0, 1.3], [-8.8, 1.12, -4.3, 0.6, 4.0, 1.1]],
+  "cam": [[-7.0, 3.3, 0.2, 36.0], [18, -14.0, 5.0, 0.1], 6.0, "crane", 1.0], "enter": [0.0, 0.0, -80, 3.0, "turn"], "yaw": 12, "top": 2.45,
+  "lines": ["The lake city sees far. I have had you painted since you left the coast.", "Bring cacao, the good cups, and flowers. We have a guest, not an omen.", "There are a hundred and fourteen steps up that temple. You would not walk down."]},
+ "Amanirenas": {"sky": ["3a1a34", "b83c34", "ff8a3c", "ffb070", "5a2430", 0.44, 0.0, 2.6], "sun": [156, 9, "ffa050", 1.5, 0.045], "rim": [160, 20, "ff9448", 2.8], "key": [-36, 28, "ffd8b0", 1.7], "amb": ["a87070", 0.42], "fog": ["d86a3c", 0.0066], "exp": 0.95, "land": ["dunes", "b8683c", "d08450", 3.5], "floor": [10, "c8784a", "a05a34", 26, 0.0], "fx": ["dust", 140],
+  "cam": [[-4.0, 3.2, 0.2, 33.0], [30, 0.0, 3.8, 0.15], 5.2, "orbit", 4.0], "enter": [1.2, -1.6, -40, 3.0, "stomp"], "yaw": 14, "top": 1.98,
+  "lines": ["Mind your feet. That is Caesar under the step, and I like him where he is.", "Good. The Kandake keeps her friends as she keeps her eye: the one that is left is sharp.", "Rome sent me arrows and called them a gift. I told them they would need them back."]},
+ "Pakal": {"sky": ["060a20", "142a4a", "3a5a68", "5a7a88", "0e1a2c", 0.3, 1.3, 1.0], "sun": [142, 40, "b0c8f0", 1.0, 0.0], "rim": [154, 28, "8ad8d0", 2.4], "key": [-34, 28, "ffd6a8", 1.7], "amb": ["5a86a0", 0.5], "fog": ["2c4c54", 0.0095], "exp": 1.04, "night": 0.55, "floor": [0, "8a9080", "5a6456", 26, 0.2], "fx": ["fireflies", 90], "mist": [[-9, 0.7, 0.5, "7aa8a8"], [-20, 2.0, 0.5, "88b4b8"]], "fires": [[-1.9, 0.9, -2.4, 0.5, 3.8, 1.3], [2.0, 0.9, -2.5, 0.5, 3.8, 1.2]],
+  "cam": [[-8.0, 3.2, 0.2, 36.0], [-14, -16.0, 5.4, 0.05], 6.4, "crane", 1.4], "enter": [0.0, 0.0, 60, 3.0, "turn"], "yaw": 10, "top": 2.35,
+  "lines": ["The stars turned before your people were born, and they will turn after. Speak.", "It is written, then. I shall have it carved where the rain cannot read it.", "I have already built my tomb. Few men are so well prepared for a quarrel."]},
+ "Augustus": {"sky": ["2468b8", "88b8e4", "f4ead4", "ffffff", "a8b4c4", 0.36, 0.0, 1.1], "sun": [-56, 44, "fff4dc", 1.65, 0.0], "rim": [148, 34, "fff0d0", 1.5], "key": [32, 28, "fff4e6", 0.75], "amb": ["a4b8d8", 0.38], "fog": ["e8e0d0", 0.0046], "exp": 0.84, "floor": [0, "e4d8c0", "c0b098", 40, 0.25], "fx": ["petals", 30, "e06070"],
+  "cam": [[-6.0, 3.1, 0.2, 35.0], [-24, 4.0, 4.6, 0.06], 5.6, "orbit", -4.0], "enter": [-1.1, -1.8, 20, 3.6, "walk"], "yaw": 13, "top": 1.88,
+  "lines": ["I found a city of brick. Tell me what you mean to build.", "Make haste slowly, and we shall do very well together.", "I closed the doors of war with my own hands. They open just as easily."]},
+ "Ashoka": {"sky": ["2c3468", "b86a7c", "ffb070", "ffd4a8", "6a4c70", 0.4, 0.3, 2.0], "sun": [164, 9, "ffb870", 1.35, 0.03], "rim": [156, 20, "ffb468", 2.3], "key": [-34, 28, "ffe0bc", 1.35], "amb": ["a088a4", 0.42], "fog": ["e0a080", 0.0062], "exp": 0.95, "land": ["flat", "8a8a4c", "a09a58", 1.5], "floor": [0, "d0a47c", "a87a54", 26, 0.15], "fx": ["petals", 50, "ffb040"], "fires": [[-3.0, 0.2, -2.6, 0.0, 3.4, 0.8], [2.6, 0.2, -2.6, 0.0, 3.4, 0.7]],
+  "cam": [[-6.0, 3.2, 0.2, 35.0], [-10, 9.0, 5.8, 0.02], 6.4, "breathe", 0.02], "enter": [-0.8, -1.8, 16, 4.4, "walk"], "yaw": 12, "top": 1.95,
+  "lines": ["I counted the dead at Kalinga. I have not finished counting. Let us speak of something better.", "This gives me more joy than a province. I shall set it in stone, and spare the elephants.", "I put down the sword. I did not forget where I put it."]},
+ "Genghis": {"sky": ["1f5cb0", "7cb0e0", "e8eef0", "ffffff", "98a8bc", 0.4, 0.0, 2.6], "sun": [-58, 28, "fff0d4", 1.6, 0.0], "rim": [148, 28, "fff0d4", 1.7], "key": [32, 26, "fff0e0", 0.85], "amb": ["9cb4d4", 0.4], "fog": ["d4dce0", 0.0050], "exp": 0.86, "land": ["steppe", "a09858", "b0a468", 3.0], "floor": [11, "a49a58", "7c7844", 26, 0.0], "fx": ["snow", 60], "smoke": [[-5.2, -9.6, 7, "f0f0f0", 0.25], [7.2, -13, 6, "f0f0f0", 0.25]],
+  "cam": [[-3.0, 3.1, 0.2, 34.0], [-44, 1.0, 4.6, 0.12], 5.0, "wind", 1.1], "enter": [0.0, 0.0, 110, 2.6, "turn"], "yaw": -12, "top": 1.92,
+  "lines": ["Everything the sky covers has been promised to me. Which part did you say was yours?", "Good. You may keep your walls. My horses do not like walls, but they like you.", "An arrow alone is easily broken. I have brought all of them."]},
+ "Elizabeth": {"sky": ["5a7898", "a8b8c4", "f0e4cc", "fff6e4", "78889a", 0.6, 0.0, 1.4], "sun": [152, 24, "fff0d0", 1.3, 0.0], "rim": [154, 30, "fff0d4", 1.9], "key": [-34, 30, "ffeedc", 1.35], "amb": ["a89c98", 0.46], "fog": ["c0b4a0", 0.0062], "exp": 0.93, "water": ["3a5c70", -1.6, -9.0, 0.01], "floor": [1, "8a5c38", "5a3820", 40, 0.6], "fx": ["dust", 90], "shafts": [[-5.55, 5.6, -5.6, 8, 2.4, 24, "fff0d0", 0.34], [-2.05, 5.6, -5.6, 8, 2.4, 24, "fff0d0", 0.34], [1.45, 5.6, -5.6, 8, 2.4, 24, "fff0d0", 0.3]],
+  "cam": [[-1.0, 3.1, 0.2, 34.0], [-22, 2.0, 4.6, 0.1], 5.8, "truck", 0.03], "enter": [-1.4, -1.0, 60, 4.0, "glide"], "yaw": -10, "top": 1.96,
+  "lines": ["You find us between tides. Be brief, and be worth the hearing.", "We are pleased. Do note it down, for it is not a thing we say twice.", "I have the heart and stomach of a king. Pray do not ask to see the temper."]},
+ "Shaka": {"sky": ["2f6cac", "a8c0c8", "ffd890", "fff0d0", "a09890", 0.4, 0.0, 1.6], "sun": [60, 26, "ffdc98", 1.7, 0.0], "rim": [-150, 28, "ffd890", 1.8], "key": [-30, 28, "fff0d4", 1.1], "amb": ["a4acb8", 0.42], "fog": ["e8c88c", 0.0060], "exp": 0.9, "land": ["flat", "98863c", "b09a50", 2.5], "floor": [6, "a87c4c", "8a6238", 26, 0.0], "fx": ["dust", 160], "props": [["~Cow", -4.4, -9.5, 85, 0.7], ["~Cow", 3.4, -11.0, 85, -0.8], ["~Cow", 5.0, -12.6, 85, 0.4], ["~Cow", -2.4, -12.0, 85, 2.0]], "smoke": [[-10.6, -11, 6, "e8e0d0", 0.26]],
+  "cam": [[-3.0, 3.1, 0.2, 33.0], [40, -2.0, 3.4, 0.15], 4.2, "hand", 0.012], "enter": [1.4, -1.8, -40, 2.4, "stomp"], "yaw": 14, "top": 2.0,
+  "lines": ["You walked past ten thousand shields to stand here. Good. You have courage.", "Bayete! Let the regiments drum it. This one eats with us tonight.", "My men dance barefoot on thorns when I ask it. What do yours do?"]},
+ "Napoleon": {"sky": ["5a6c88", "c0a8a0", "ffc88c", "ffe4c4", "8a8490", 0.55, 0.0, 1.8], "sun": [-160, 10, "ffd08c", 1.35, 0.035], "rim": [-146, 22, "ffd090", 2.3], "key": [38, 28, "ffeedc", 1.25], "amb": ["a4a8bc", 0.44], "fog": ["dcc4ac", 0.0125], "exp": 0.93, "land": ["flat", "7a7c4c", "8c8a58", 2.0], "floor": [11, "7c7a48", "62603a", 26, 0.0], "fx": ["dust", 70], "mist": [[-6.0, 0.5, 0.5, "f4e0c8"], [-14, 0.9, 0.65, "f8e4cc"], [-26, 1.8, 0.6, "f8dcc0"]],
+  "cam": [[-1.0, 3.0, 0.2, 31.0], [-26, 1.0, 4.2, 0.12], 5.0, "breathe", 0.02], "enter": [-1.3, -1.5, 40, 3.2, "walk"], "yaw": -12, "top": 1.82,
+  "lines": ["You have a quarter of an hour. Nations have changed hands in less.", "Excellent. A soldier will fight long and hard for a bit of ribbon, and I for a good clause.", "That is the sun of Austerlitz behind you. Two emperors found it rather in their eyes."]},
+ "Warden": {"sky": ["28384c", "7a8898", "d8c4a8", "e8dcc8", "4a5664", 0.72, 0.0, 1.6], "sun": [150, 16, "ffe0b0", 1.2, 0.0], "rim": [154, 24, "ffd8a4", 2.2], "key": [-38, 28, "fff0dc", 1.4], "amb": ["8098ac", 0.44], "fog": ["a8b0b0", 0.0092], "exp": 0.95, "land": ["flat", "5f6c44", "6f7a50", 2.5], "floor": [11, "66704a", "4c5438", 26, 0.0], "fx": ["leaves", 30, "c88a3a"], "mist": [[-7, 0.6, 0.5, "d0d8d8"], [-18, 1.6, 0.6, "d8dcdc"]], "fires": [[-2.2, 0.25, -2.95, 0.7, 4.2, 1.4]],
+  "cam": [[-3.0, 3.1, 0.2, 34.0], [-28, 0.0, 3.8, 0.12], 5.0, "breathe", 0.02], "enter": [-1.0, -1.6, 40, 3.2, "walk"], "yaw": -10, "top": 1.95,
+  "lines": ["Even a stranger may share the fire, for the right price.", "Then the stones have heard it, and they forget nothing.", "Your road ends at the tree line. So have other people's."]},
+ "Envoy": {"sky": ["2478b8", "8ccce0", "faf0d4", "ffffff", "a8bcc8", 0.34, 0.0, 1.2], "sun": [-54, 40, "fff4d8", 1.65, 0.0], "rim": [148, 30, "fff0d0", 1.6], "key": [32, 26, "fff2e0", 0.95], "amb": ["a0bccc", 0.42], "fog": ["dce4dc", 0.0050], "exp": 0.86, "water": ["1c6a84", -1.2, -5.9, 0.014], "floor": [0, "d8c4a0", "b09870", 26, 0.1], "fx": ["dust", 50],
+  "cam": [[-2.0, 3.1, 0.2, 34.0], [26, 4.0, 4.4, 0.08], 5.0, "truck", 0.03], "enter": [1.0, -1.4, -36, 3.2, "walk"], "yaw": 12, "top": 1.84,
+  "lines": ["Our gates are open. Will your merchants follow?", "Then we understand each other. Take a fig, and bring ships.", "We are a small city with a long memory and a great many creditors. Consider it."]},
+ "David": {"sky": ["3a5c9c", "d8a0a0", "ffc880", "ffe4b8", "8a7a98", 0.42, 0.0, 2.2], "sun": [-150, 13, "ffd08c", 1.45, 0.026], "rim": [-146, 24, "ffcc84", 2.3], "key": [36, 28, "ffe8cc", 1.25], "amb": ["b0a0b4", 0.44], "fog": ["ecc49c", 0.0058], "exp": 0.92, "land": ["flat", "a09058", "b8a068", 2.0], "floor": [0, "dcc090", "b49668", 26, 0.12], "fx": ["dust", 90], "shafts": [[-3.6, 9.0, -14.0, 20, 3.4, 20, "ffe4b0", 0.3], [1.8, 9.0, -16.0, 20, 2.6, 16, "ffe4b0", 0.24]], "fires": [[2.5, 1.9, -2.9, 0.0, 3.6, 1.0]],
+  "cam": [[-4.0, 3.1, 0.2, 34.0], [-26, 6.0, 5.0, 0.06], 5.8, "orbit", -3.5], "enter": [-1.0, -1.6, 24, 3.6, "walk"], "yaw": 13, "top": 1.88,
+  "lines": ["I kept sheep on that hill before I kept a kingdom. Sit. What do you need?", "Then I will make a song of it, and they will still be singing it when we are dust.", "They sent a giant once, in bronze to the eyebrows. I had five stones, and used one."]},
  "Washington": {"sky": ["26395c", "8a8fa6", "f2b98a", "ffd9b4", "5d6680", 0.56, 0.25, 1.6], "sun": [-168, 5, "ffc08a", 1.0, 0.0], "rim": [-150, 22, "ffc89a", 2.2], "key": [38, 34, "e6ecff", 1.5], "amb": ["8ea4c8", 0.34], "fog": ["b9a9a8", 0.011], "exp": 0.95, "water": ["1a2c3c", -0.62, 1.4, 0.03], "fx": ["snow", 260], "mist": [[-16, 0.8, 0.5, "d8c4be"], [-38, 2.0, 0.6, "e8c8b0"]],
   "cam": [[-1.0, 3.35, 0.19, 27.0], [-34, 3.0, 5.2, 0.05], 5.2, "sea", 1.2], "enter": [0.0, 0.0, 74, 3.4, "turn"], "yaw": 14, "top": 2.02,
   "lines": ["The river is full of ice, and still we cross. State your business before we reach the bank.", "That is honourably offered. You have my word, and I do not spend it lightly.", "I have watched men march barefoot in the snow. You will not frighten me with paper."]},
@@ -137,6 +200,7 @@ static func gathering(k):
  return busy
 
 ## Strides laid over whatever the ruler's arms are doing.
+const Life = preload("res://src/life.gd")
 class Stride extends SkeletonModifier3D:
  var phase = 0.0
  var reach = 0.0
@@ -163,6 +227,8 @@ var mood_mat
 var elapsed = 99.0
 var still_life = false
 var stride
+var lives = []
+var halo
 var consort
 var consort_anim
 var lead_anim
@@ -170,6 +236,7 @@ var sky_mat
 var hull
 var world
 var level = 0.0
+var temper = ""
 
 func _init(id):
  super(id)
@@ -214,6 +281,7 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  sky_mat.set_shader_parameter("sun_col", Color(set.sun[2]))
  sky_mat.set_shader_parameter("disc", absf(set.sun[4]))
  sky_mat.set_shader_parameter("crescent", 1.0 if set.sun[4] < 0.0 else 0.0)
+ sky_mat.set_shader_parameter("aurora", set.get("aurora", 0.0))
  if set.has("fire"): sky_mat.set_shader_parameter("fire", Color(Color(set.fire[0]), set.fire[1]))
  dome.material_override = sky_mat
  dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -255,6 +323,28 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  fill.light_energy = 0.6
  fill.light_specular = 0.2
  room.add_child(fill)
+ # A small warm light beside the lens finds the eyes and lifts the face out of its own shadow.
+ var catch = OmniLight3D.new()
+ catch.light_cull_mask = 2
+ catch.position = Vector3(-0.55 if set.key[0] > 0.0 else 0.75, set.top + 0.12, 2.1)
+ catch.omni_range = 3.2
+ catch.omni_attenuation = 0.8
+ catch.light_color = Color(set.key[2]).lerp(Color("fff1e0"), 0.5)
+ catch.light_energy = 0.55 + 0.45 * set.get("night", 0.0)
+ catch.light_specular = 1.6
+ room.add_child(catch)
+ # Air between the ruler and what lies behind them, brightest round the head, so the figure stands clear.
+ halo = MeshInstance3D.new()
+ halo.mesh = QuadMesh.new()
+ halo.mesh.size = Vector2(5.4, 4.6)
+ halo.position = Vector3(0.1, set.top - 0.25, -1.5)
+ var glow = ShaderMaterial.new()
+ glow.shader = load("res://art/halo.gdshader")
+ glow.set_shader_parameter("tint", Color(Color(set.sky[3]).lerp(Color(set.sun[2]), 0.5), 0.2 if set.get("night", 0.0) < 0.3 else 0.13))
+ halo.material_override = glow
+ halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ room.add_child(halo)
+ bokeh(room)
  # Sky light bounced back on whatever faces the camera, or a set lit from behind would be all silhouette.
  var bounce = DirectionalLight3D.new()
  bounce.light_cull_mask = 1
@@ -270,6 +360,31 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  lamp.light_color = Color(set.key[2])
  lamp.light_energy = set.key[3] * 2.9
  weather(motes)
+
+## Dust and sparks drifting close to the lens, far out of focus.
+func bokeh(room):
+ var m = CPUParticles3D.new()
+ m.amount = 16
+ m.lifetime = 9.0
+ m.preprocess = 9.0
+ m.position = Vector3(-0.5, set.top - 0.5, 1.7)
+ m.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+ m.emission_box_extents = Vector3(1.9, 0.9, 0.5)
+ m.gravity = Vector3(0.004, 0.006, 0)
+ m.initial_velocity_min = 0.01
+ m.initial_velocity_max = 0.05
+ m.scale_amount_min = 0.018
+ m.scale_amount_max = 0.06
+ m.mesh = QuadMesh.new()
+ var fade = Gradient.new()
+ fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+ fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+ m.color_ramp = fade
+ var mat = ShaderMaterial.new()
+ mat.shader = load("res://art/bokeh.gdshader")
+ mat.set_shader_parameter("tint", Color(Color("ffb060") if set.has("fires") else Color(set.sun[2]), 0.16))
+ m.material_override = mat
+ room.add_child(m)
 
 func aim(light, d):
  light.look_at_from_position(bearing(d[0], maxf(d[1], 12.0)) * 8.0, Vector3.ZERO)
@@ -461,6 +576,11 @@ func clothe(actor):
  if stride == null and sk.size():
   stride = Stride.new()
   sk[0].add_child(stride)
+ if sk.size():
+  var life = Life.new()
+  life.seed_ = float(hash(actor.name) % 100)
+  sk[0].add_child(life)
+  lives.append(life)
  # The empress rules beside her husband, and answers in her own way.
  if key == "Justinian" and consort == null:
   consort = load("res://art/court/Theodora.glb").instantiate()
@@ -478,6 +598,9 @@ func process_stage(actor, seconds, setup, calm, hostile):
  elapsed = 99.0 if setup or calm else seconds
  still_life = calm
  war = hostile
+ for life in lives:
+  life.calm = calm
+  life.mood = temper
  var e = set.enter
  var u = clampf(elapsed / e[3], 0.0, 1.0)
  var k = 1.0 - pow(1.0 - u, 2.2)
@@ -505,7 +628,12 @@ func process_stage(actor, seconds, setup, calm, hostile):
   var now = lead_anim.current_animation
   if now and consort_anim.current_animation != now: consort_anim.play(now, 0.3)
 
+## How near the talk is held: the ruler from the knee up, their set still filling the frame behind.
+const CLOSE = 0.64
 func shot(cam, setup, _t, close, drift):
+ for life in lives:
+  life.eye_on = cam
+  life.talking = close > 0.02
  var c = set.cam
  var rest = c[0]
  var go = c[1]
@@ -513,7 +641,8 @@ func shot(cam, setup, _t, close, drift):
  var past = 0.0 if setup or still_life else maxf(0.0, elapsed - c[2] * 0.7)
  var az = go[0] * (1.0 - t)
  var el = lerpf(go[1], rest[0], t)
- var h = lerpf(go[2], rest[1] * (1.0 - 0.06 * close), t)
+ var h = lerpf(go[2], rest[1] * CLOSE * (1.0 - 0.13 * close), t)
+ h = maxf(h, 1.5)
  var side = lerpf(go[3], rest[2], t)
  var lens = rest[3]
  var roll = 0.0

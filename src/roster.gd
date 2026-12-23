@@ -39,7 +39,8 @@ const PERKS = {
  49: {"yield": [[2, 2, "scholar"], [4, 2, "arts"], [3, 1, "bio", ["Jungle"]], [2, 2, "peace"]]},
  50: {"price": ["mounted", 0.7], "att": [1.2, "mounted", 0, "scourge of God"], "win": {"gold": 10}, "sack": 30},
  51: {"price": ["sea", 0.8], "moves": ["sea", 2], "yield": [[3, 3, "route"], [2, 2, "named", ["Harbor", "Lighthouse"]]]},
- 52: {"def": [1.2, "city"], "yield": [[0, 2, "marsh"], [3, 1, "marsh"], [3, 1, "route"]]}
+ 52: {"def": [1.2, "city"], "yield": [[0, 2, "marsh"], [3, 1, "marsh"], [3, 1, "route"]]},
+ 53: {"att": [1.25, "larger", 0, "David and Goliath"], "def": [1.2, "hills"], "yield": [[4, 3, "faith"], [2, 2, "faith"]]}
 }
 
 static func group(sim, k, which):

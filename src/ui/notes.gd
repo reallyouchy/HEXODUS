@@ -1,0 +1,104 @@
+extends RefCounted
+## The stack of notices at the right edge: one square for each kind of news, the newest at the bottom.
+## A click goes to what it is about, a right click puts it away.
+const KEEP = 3
+## [what the message says, icon, color, where a click leads when no place is known]
+const KINDS = [
+["was destroyed|perished|killed your|fell to|destroyed your|shot down|was lost in|has fallen|captured your|disbanded|nuclear|within the blast|ash", "Military", "e8604c", "Chronicle"],
+["struck your|fired on your|attacked your|raided|pillaged a|Supply to|bar the road|fought off", "Fortify", "f0954c", "Chronicle"],
+["war with|declared war|pact|signed|denounced|declined|vassal|proposal|accepted|protest|peace|First contact|entered history|World Congress|session|assembly", "Diplomacy", "8fb8f0", "Diplomacy"],
+["suzerain|asks a favor|thanks you|sends you soldiers|under your protection|camp is broken|its gift|drove off", "Power", "d8b0f0", "Diplomacy"],
+["faith|Missionaries|Schism|holy city|Reformation|reached .* faith", "Religion", "e8d890", "Religion"],
+["joins your people|welcomes|holds the|finished a task|dig|great find", "Legends", "f0c464", "Legends"],
+["completed", "Victory", "f0c464", "Chronicle"],
+["^Discovered", "Pin", "8fe0c0", "Chronicle"],
+["Unrest|Revolt|Crime|loyalty|seceded|turmoil|strained|chose to join|joined you|Agitators|Saboteurs|agent|Agents", "Citizen", "f0a0a0", "Government"],
+["merchant|Merchants|route", "Gold", "f0d060", "Chronicle"],
+["finished a|needs|no tile left|spreads|grew together|thinning|exhausted|ecumenopolis|covers", "Workshop", "b8d8c8", "Chronicle"],
+["established|surveyed|Colony|Launched|Habitat|Terraforming|Wormhole|Expedition", "Space", "a8c0ff", "Space"],
+["Earthquake|earthquake|erupt|Erupt|flood|Flood|storm|Hurricane|drought|Drought|fire|blizzard|Blizzard|tsunami|Tsunami|quake", "Pillage", "f0b070", "Chronicle"],
+["victory within reach", "Victory", "e8604c", "Victory"]]
+## What the player did with their own hands needs no notice.
+const OWN = "bound for|dealt|Captured |Pillaged|Collected|Harvested|Seeds sown|Brought down|Tamed|retrained|breaks camp|leaves|You are at war| founded$|struck open|Discovered .* · "
+
+static var rules = {}
+static func hit(pattern, text):
+ if not rules.has(pattern): rules[pattern] = RegEx.create_from_string(pattern)
+ return rules[pattern].search(text) != null
+
+static func kind(text):
+ if hit(OWN, text) and not hit("^Discovered .*first to find", text): return -1
+ for k in KINDS.size(): if hit(KINDS[k][0], text): return k
+ return -1
+
+static func show(m):
+ var sim = m.sim
+ var p = sim.p
+ var rows = []
+ var shelf = p.get("notes", []).filter(func(n): return sim.turn - n[0] < KEEP)
+ if p.has("notes"): p.notes = shelf
+ var groups = {}
+ for n in shelf:
+  var k = kind(n[1])
+  if k < 0: continue
+  # News of one kind in one turn shares a square.
+  var key = "%d:%d" % [n[0], k]
+  if not groups.has(key):
+   groups[key] = {"kind": k, "list": []}
+   rows.append(groups[key])
+  groups[key].list.append(n)
+ for u in sim.troops(p.id):
+  if sim.Warfare.ready(sim, u): rows.append({"unit": u})
+ for o in sim.asks(sim.active): rows.append({"ask": o})
+ for q in sim.posts:
+  if q.at in p.seen and sim.Clans.waiting(q, sim.active): rows.append({"post": q})
+ var foot = 624 if m.net.active() else 670
+ var room = int((foot - 150) / 50.0) + 1
+ if rows.size() > room: rows = rows.slice(rows.size() - room)
+ for j in rows.size():
+  var r = rows[rows.size() - 1 - j]
+  var y = foot - 50 * j
+  var tip = ""
+  var icon = ""
+  var color = m.ui.GOLD
+  var go
+  var away = Callable()
+  var count = 0
+  if r.has("ask"):
+   var row = sim.CIVS[sim.players[r.ask.from].civ]
+   icon = "../civilizations/" + row[6]
+   color = Color(row[7])
+   tip = "%s of %s offers: %s" % [row[1], row[0], r.ask.kind]
+   go = m.audience_for.bind(r.ask.from)
+  elif r.has("post"):
+   icon = "Power"
+   color = Color("d8b0f0")
+   tip = "%s has something to ask of you" % r.post.label
+   go = m.audience_for.bind(r.post.id)
+  elif r.has("unit"):
+   icon = "Promote"
+   color = Color("f0c464")
+   tip = "%s has earned a promotion" % sim.unit_name(r.unit)
+   go = m.focus_unit.bind(r.unit)
+  else:
+   var k = KINDS[r.kind]
+   icon = k[1]
+   color = Color(k[2])
+   count = r.list.size()
+   tip = "\n".join(r.list.slice(-7).map(func(n): return n[1]))
+   var at = -1
+   for n in r.list: if n[2] >= 0: at = n[2]
+   away = func():
+    for n in r.list: p.notes.erase(n)
+    m.rebuild()
+   go = func():
+    for n in r.list: p.notes.erase(n)
+    if at >= 0: m.look(at)
+    else: m.open(k[3])
+  var b = m.ui.btn(m.hud, "", 1378, y, 44, 44, go, 0, tip)
+  b.name = "Notice%d" % j
+  m.ui.block(b, 0, 0, 3, 44, color)
+  m.ui.icon(b, icon, 8, 7, 30, color)
+  if count > 1: m.ui.txt(b, str(count), 26, 25, 16, 18, 12, m.ui.PALE, true, 2)
+  if r.has("ask") or r.has("post") or r.has("unit"): m.ui.alert(m.hud, 1381, y + 3)
+  if away.is_valid(): b.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: away.call())

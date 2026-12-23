@@ -111,7 +111,7 @@ static func strike(sim, u, b):
   sim.log_event(u.owner, "%s struck %s for %d%s" % [u.get("person", u.kind), k[8], damage, "   ·   %d damage taken" % hurt if hurt else ""])
   if u.hp <= 0:
    sim.units.erase(u)
-   sim.log_event(u.owner, "%s fell to %s" % [u.get("person", u.kind), k[8]])
+   sim.log_event(u.owner, "%s fell to %s" % [u.get("person", u.kind), k[8]], u.at)
   return ""
  # The kill feeds whoever made it.
  sim.beasts.erase(b)
@@ -220,10 +220,10 @@ static func maul(sim, b, u, rng):
  var who = u.get("person", u.kind)
  if u.hp <= 0:
   sim.units.erase(u)
-  sim.log_event(u.owner, "%s killed your %s" % [k[8].capitalize(), who])
+  sim.log_event(u.owner, "%s killed your %s" % [k[8].capitalize(), who], u.at)
  else:
   if sim.UNITS[u.kind][2] > 0: b.hp -= 6 + int(sim.power(u) * 0.8)
-  sim.log_event(u.owner, "%s attacked your %s   ·   %d damage" % [k[8].capitalize(), who, hurt])
+  sim.log_event(u.owner, "%s attacked your %s   ·   %d damage" % [k[8].capitalize(), who, hurt], u.at)
   if b.hp <= 0:
    sim.beasts.erase(b)
    sim.gain(sim.players[u.owner], "Food", k[2], sim.nearest(sim.players[u.owner], u.at))

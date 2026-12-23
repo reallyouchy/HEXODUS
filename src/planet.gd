@@ -225,7 +225,8 @@ const START_BIASES = [
  ["Rainforest by the sea", {"Jungle": 2.0, "coast": 3.0, "warm": 1.2}],
  ["Wide grassland and grazing herds", {"Grassland": 2.8, "game": 1.2}],
  ["Ocean coasts", {"coast": 4.6, "sea": 0.8, "Hills": 0.6}],
- ["Low rivers and wet coasts", {"Wetland": 2.4, "coast": 3.0, "river": 2.0, "cool": 0.6}]
+ ["Low rivers and wet coasts", {"Wetland": 2.4, "coast": 3.0, "river": 2.0, "cool": 0.6}],
+ ["Dry hills above a warm sea", {"Hills": 2.2, "coast": 1.4, "warm": 1.0, "river": 0.8}]
 ]
 
 func start_features(i):
@@ -280,6 +281,7 @@ func provision(id):
 
 var opts = {}
 const Pace = preload("res://src/pace.gd")
+const Earth = preload("res://src/earth.gd")
 func generate(s, settings = {}):
  polar_cells.clear()
  opts = settings
@@ -606,15 +608,7 @@ func generate(s, settings = {}):
    e[i] -= min(0.05, 0.012 * log(flow[i]))
 
  if terra_map:
-  for path in EARTH_RIVERS:
-   var chain = trace(path)
-   for k in chain.size() - 1:
-    var a = chain[k]
-    var b = chain[k + 1]
-    if tiles[a].water: continue
-    if tiles[a].river < 0: tiles[a].river = b
-    tiles[a].flow = max(tiles[a].flow, 3.0 + k * 1.6)
-    if tiles[b].water and tiles[b].kind != "Lake": break
+  Earth.rivers(self, e)
 	# Landforms and biomes.
  var land_e = []
  var relief_rank = e.duplicate()
@@ -716,8 +710,10 @@ func generate(s, settings = {}):
   var land_h = minf(0.03 + e[i] * 0.4 + maxf(0.0, e[i] - 0.18) * 0.6, 0.5)
   # Open country lies low and level, so hills and ranges stand clear of it.
   if t.kind == "Plains" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.62
+  # Hills keep their broken ground, but the ground itself rises a little less.
+  if t.kind == "Hills" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.72
   t.base = land_h
-  t.rug = {"Mountains": 0.2, "Volcano": 0.08, "Hills": 0.09, "Plains": 0.011}[t.kind]
+  t.rug = {"Mountains": 0.2, "Volcano": 0.08, "Hills": 0.08, "Plains": 0.011}[t.kind]
   if t.form == "Plateau": t.rug = 0.025
   t.res = ""
   # Deposits follow the ground: ore in the ranges, salt and spice in dry country, herds on grass.
@@ -766,19 +762,26 @@ func generate(s, settings = {}):
   var best = -INF
   var id = -1
   if opts.has("homes") and k < opts.homes.size():
-   id = home_tile(opts.homes[k])
-   # Neighbouring homelands collapse onto the same few cells of a small globe. Spread them out.
-   var gap=3.6 if k<4 else 2.7
-   var crowded=func(j):return starts.any(func(x):return near(j,x)<gap)
-   if id in starts or crowded.call(id):
-    var ring=rings(id,8)
-    var bd = 99
-    var alt = -1
-    for j in ring:
-     if not tiles[j].water and tiles[j].kind not in ["Mountains","Volcano"] and ring[j]<bd and not crowded.call(j):
-      bd = ring[j]
-      alt = j
-    id = alt
+   # Neighbouring homelands collapse onto the same few cells of a small globe. A people that finds its own
+   # ground taken goes to the next place it truly held, and only then to the nearest open country.
+   var gap = (2.5 if n < 2000 else 3.3) if k < seats else 2.4
+   var crowded = func(j): return j < 0 or starts.any(func(x): return near(j, x) < gap)
+   var tries = [opts.homes[k]] + (opts.seconds[k] if opts.has("seconds") and k < opts.seconds.size() else [])
+   for h in tries:
+    var j = home_tile(h)
+    if not crowded.call(j):
+     id = j
+     break
+   if id < 0:
+    var first = from_latlon(opts.homes[k][0], opts.homes[k][1])
+    var bd = -2.0
+    for j in n:
+     var t = tiles[j]
+     if t.water or t.kind in ["Mountains", "Volcano"] or t.bio in ["Ice", "Tundra"] or t.p.dot(first) <= bd or crowded.call(j): continue
+     # Somewhere with room to grow, not a bare islet.
+     if t.adj.filter(func(q): return not tiles[q].water).size() < (3 if k < seats else 2): continue
+     bd = t.p.dot(first)
+     id = j
    if id >= 0 and id not in starts:
     starts.append(id)
     spots.erase(id)
@@ -816,6 +819,7 @@ func generate(s, settings = {}):
   settle_lakes()
  else:
   place_naturals(terra_map)
+  if terra_map: Earth.settle(self, starts)
   settle_lakes()
   shape_rivers()
   assign_coasts()
@@ -907,11 +911,11 @@ func shape_rivers():
   t.outlet = ""
   if t.bio in ["Marsh", "Bog", "Swamp"] and t.kind == "Plains" and not t.has("natural_id"):
 			# Closed, saturated basins absorb small tributaries.
-   if t.river >= 0 and t.flow < 7.0 and not tiles[t.river].water and t.adj.any(func(j): return tiles[j].river == i): t.river = -1
+   if not Earth.on(self) and t.river >= 0 and t.flow < 7.0 and not tiles[t.river].water and t.adj.any(func(j): return tiles[j].river == i): t.river = -1
    if t.river < 0:
     marshes.append(i)
 				# Divert a small upland brook into a nearby low-lying reed bed.
-    if not t.adj.any(func(j): return tiles[j].river == i):
+    if not Earth.on(self) and not t.adj.any(func(j): return tiles[j].river == i):
      for j in t.adj:
       var stream = tiles[j]
       if stream.river < 0 or stream.flow >= 4.8 or stream.base < 0.036 or stream.has("natural_id"): continue
@@ -1206,7 +1210,7 @@ func dress(k, area):
  if not SETTING.has(k): return
  var need = SETTING[k]
  for id in area:
-  for a in [id] + tiles[id].adj:
+  for a in [id] + ([] if opts.get("type", "") == "terra" else tiles[id].adj):
    var o = tiles[a]
    if o.water or o.bio in need[2] or a in starts or o.get("natural_id", k) != k: continue
    o.bio = need[3]
@@ -1381,71 +1385,6 @@ const KOPPEN = {1: [0.95, "Jungle"], 2: [0.86, "Jungle"], 3: [0.55, "Savannah"],
 ## Lakes that must show even where they are smaller than a cell.
 const EARTH_LAKES = [[-1.0, 33.0], [-6.5, 29.7], [-12.0, 34.5], [47.7, -87.5], [44.0, -87.0], [44.8, -82.4], [42.2, -81.2], [43.7, -77.9], [53.5, 108.0], [66.0, -121.0],
 [61.5, -114.0], [52.5, -97.8], [61.0, 31.5], [-15.9, -69.3], [13.2, 14.2], [46.5, 74.5], [45.0, 59.5], [11.6, -85.4], [42.0, 50.5], [39.0, 51.5], [45.5, 49.5], [38.0, -112.5], [46.5, 17.7], [6.5, -1.5]]
-## Water passages from one sea to the next (later entries win where they cross).
-const EARTH_SEAWAYS = [
-[[36.0, -7.5], [35.95, -5.5], [36.2, -3.5]],
-[[39.6, 25.6], [40.2, 26.4], [40.7, 27.8], [41.2, 29.0], [41.8, 29.6]],
-[[28.0, 33.5], [24.0, 36.5], [20.0, 38.6], [16.0, 41.0], [13.4, 42.9], [12.6, 43.4], [12.0, 44.6]],
-[[29.4, 48.7], [27.0, 51.0], [26.3, 54.0], [26.4, 56.4], [25.0, 57.8]],
-[[6.5, 96.5], [4.6, 98.9], [2.9, 100.8], [1.6, 102.6], [1.15, 103.9], [2.2, 105.6]],
-[[49.5, -4.8], [50.3, -1.0], [51.0, 1.5], [52.5, 3.0]],
-[[57.4, 11.0], [56.0, 12.6], [55.0, 13.0]],
-[[64.0, -170.0], [65.8, -168.8], [67.0, -168.5]],
-[[22.5, 117.5], [24.0, 118.8], [25.5, 119.8]],
-[[33.5, 127.5], [34.6, 129.0], [36.0, 130.5]],
-[[-9.8, 139.5], [-10.0, 142.2], [-10.2, 143.8]],
-[[-39.6, 143.5], [-39.6, 146.0], [-39.4, 148.5]],
-[[31.5, -114.6], [28.0, -112.0], [24.0, -109.3]],
-[[45.5, 13.0], [43.0, 15.5], [40.5, 18.8]],
-[[60.5, -64.5], [62.0, -70.0], [63.0, -77.0]]]
-## Land bridges between continents and peninsulas that must stay joined.
-const EARTH_ISTHMUSES = [
-[[30.0, 31.2], [30.4, 32.5], [30.6, 34.0]],
-[[17.0, -94.5], [14.5, -89.0], [12.5, -86.0], [10.0, -84.0], [9.0, -79.7], [7.8, -77.4], [6.5, -75.5]],
-[[13.0, 99.3], [10.0, 98.9], [7.0, 100.3], [5.5, 101.0]],
-[[32.5, -116.0], [28.0, -113.5], [24.0, -110.6]],
-[[45.5, 9.5], [43.0, 12.0], [41.0, 15.0], [38.6, 16.2]],
-[[56.5, 9.2], [55.0, 9.0]],
-[[38.5, 126.5], [36.5, 127.5], [35.0, 127.0]]]
-## Islands that should survive at any map size.
-const EARTH_ISLANDS = [[7.8, 80.7], [23.7, 121.0], [19.2, 109.7], [21.8, -79.0], [22.4, -83.2], [19.0, -71.0], [18.1, -77.3], [18.2, -66.5], [37.5, 14.2], [40.1, 9.0], [42.1, 9.1], [35.2, 24.9],
-[35.0, 33.2], [64.9, -18.5], [53.2, -8.0], [-19.0, 46.7], [-42.0, 146.6], [-38.5, 176.0], [-43.5, 170.5], [19.6, -155.5], [21.4, -157.9], [28.3, -16.5], [38.5, -28.0], [-17.8, 178.0],
-[-17.6, -149.4], [-27.1, -109.4], [26.5, 128.0], [-8.4, 115.2], [-9.2, 125.0], [12.5, 54.0], [-51.7, -59.5], [-0.6, -90.5], [78.5, 17.0], [35.9, 14.4], [39.6, 2.9], [-20.2, 57.5], [-13.8, -172.0], [-21.2, -175.2], [13.4, 144.8]]
-## Great rivers, source to mouth.
-const EARTH_RIVERS = [
-[[-2.0, 30.0], [-1.0, 33.0], [2.0, 32.5], [4.0, 31.6], [9.5, 31.0], [12.0, 32.5], [15.6, 32.5], [18.0, 33.9], [19.8, 33.0], [22.0, 31.5], [24.1, 32.9], [27.0, 31.2], [30.0, 31.2], [31.5, 31.0]],
-[[-15.0, -71.5], [-10.0, -74.0], [-4.5, -73.6], [-3.2, -68.0], [-3.1, -60.0], [-2.5, -55.0], [-1.5, -52.0], [-0.3, -50.0]],
-[[-11.0, 27.0], [-6.0, 26.5], [0.0, 25.2], [2.1, 22.5], [1.0, 17.5], [-2.0, 16.2], [-4.3, 15.3], [-6.0, 12.3]],
-[[10.0, -10.5], [13.0, -7.5], [16.3, -3.0], [16.0, 0.5], [13.5, 2.1], [11.0, 4.0], [7.8, 6.7], [5.3, 6.4]],
-[[47.2, -95.2], [44.9, -93.1], [41.5, -90.6], [38.7, -90.2], [37.0, -89.2], [35.1, -90.1], [32.3, -90.9], [30.4, -91.2], [29.0, -89.3]],
-[[45.0, -111.5], [47.5, -111.2], [47.6, -106.0], [46.8, -100.8], [44.4, -100.3], [41.3, -96.0], [39.1, -94.6], [38.8, -90.2]],
-[[33.0, 91.0], [32.5, 97.5], [27.0, 100.0], [28.8, 104.6], [29.6, 106.5], [30.8, 111.3], [30.6, 114.3], [31.2, 118.5], [31.4, 121.8]],
-[[35.0, 96.0], [36.0, 103.8], [40.8, 107.0], [40.5, 111.0], [37.0, 110.5], [34.6, 110.3], [34.8, 114.0], [36.7, 117.0], [37.8, 119.0]],
-[[33.0, 94.0], [30.0, 97.5], [24.0, 99.8], [20.3, 100.1], [18.0, 102.6], [15.0, 105.8], [11.6, 104.9], [10.0, 106.5]],
-[[30.9, 79.0], [29.9, 78.1], [27.0, 80.0], [25.4, 82.0], [25.6, 85.1], [25.0, 87.8], [23.0, 90.0], [22.0, 90.6]],
-[[31.0, 81.5], [34.0, 77.6], [35.5, 75.0], [33.0, 72.0], [30.5, 71.0], [28.0, 69.0], [25.4, 68.4], [24.0, 67.5]],
-[[29.4, 84.0], [29.3, 90.0], [29.3, 94.5], [28.0, 95.3], [26.2, 91.7], [25.3, 89.7], [23.5, 90.0]],
-[[39.0, 40.0], [37.4, 42.6], [35.0, 43.5], [33.3, 44.4], [31.0, 47.4], [30.0, 48.5]],
-[[39.5, 38.5], [36.8, 38.0], [35.0, 40.4], [33.3, 43.0], [31.0, 46.0], [31.0, 47.4]],
-[[48.0, 8.2], [48.4, 10.0], [48.2, 16.4], [47.5, 19.0], [45.3, 19.0], [44.8, 20.5], [44.6, 22.6], [43.7, 24.5], [44.1, 27.0], [45.2, 28.5], [45.2, 29.6]],
-[[57.0, 33.0], [57.6, 39.9], [56.3, 44.0], [55.8, 49.1], [53.2, 50.2], [48.7, 44.5], [46.4, 48.0], [45.8, 47.9]],
-[[46.6, 8.6], [47.6, 9.7], [47.6, 7.6], [49.0, 8.4], [50.0, 8.3], [51.8, 6.1], [51.9, 4.0]],
-[[50.0, 87.0], [53.3, 83.8], [58.0, 82.0], [61.0, 69.0], [66.5, 66.5], [67.5, 72.5]],
-[[50.5, 95.0], [53.7, 91.4], [56.0, 92.9], [58.4, 92.2], [61.5, 90.0], [67.5, 86.5], [72.0, 82.5]],
-[[54.0, 108.0], [57.0, 108.0], [60.0, 114.0], [61.2, 121.0], [62.0, 129.7], [66.0, 123.5], [70.0, 127.0], [72.4, 126.5]],
-[[53.0, 121.5], [50.3, 127.5], [48.0, 132.5], [48.5, 135.1], [50.6, 137.0], [53.0, 140.5]],
-[[61.0, -117.5], [62.0, -121.0], [65.3, -126.8], [68.0, -133.8], [69.2, -135.0]],
-[[60.7, -135.0], [63.0, -139.0], [66.6, -145.0], [65.0, -152.0], [62.5, -160.0], [62.6, -164.5]],
-[[43.5, -79.0], [45.5, -73.6], [46.8, -71.2], [48.5, -68.5], [49.5, -65.0]],
-[[-21.0, -48.0], [-23.0, -53.7], [-27.0, -55.9], [-27.5, -58.8], [-31.6, -60.7], [-33.9, -59.0], [-34.5, -58.0]],
-[[3.5, -66.0], [4.0, -67.6], [7.0, -66.5], [8.0, -63.5], [8.4, -61.5], [8.6, -60.5]],
-[[-11.5, 24.0], [-15.0, 22.7], [-17.9, 25.9], [-16.0, 29.0], [-15.6, 30.4], [-16.5, 33.0], [-18.0, 35.4], [-18.8, 36.3]],
-[[-36.0, 148.0], [-35.0, 144.0], [-34.2, 140.5], [-35.5, 139.3]],
-[[50.0, -116.0], [52.0, -118.0], [49.0, -118.0], [46.2, -119.2], [45.7, -121.5], [46.2, -124.0]],
-[[40.0, -106.0], [38.3, -109.5], [36.0, -111.8], [36.1, -114.5], [34.0, -114.5], [32.7, -114.6], [31.8, -115.0]],
-[[37.8, -107.0], [35.0, -106.6], [32.0, -106.5], [29.5, -104.4], [29.0, -101.0], [26.0, -98.0], [25.9, -97.2]],
-[[34.0, -84.0], [32.0, -84.8], [30.4, -84.9], [29.7, -85.0]]]
-
 var earth_img: Image
 func earth_at(lat, lon):
  if earth_img == null:
@@ -1504,6 +1443,8 @@ func from_latlon(lat, lon):
 var lakes = {}
 var home_cells = {}
 func terra(e, volcanic, boundary):
+ var share = PackedFloat32Array()
+ share.resize(tiles.size())
  lakes.clear()
  var homes = {}
  home_cells = homes
@@ -1541,52 +1482,31 @@ func terra(e, volcanic, boundary):
   if top == 0 and asin(t.p.y) < -1.0: top = 30
   t.kg = top
   t.green = green / pts.size()
+  share[i] = land
   if land >= 0.45 and elev < 0.02: elev = 0.03
   if land < 0.45 and elev >= 0.0: elev = -0.03
   if land < 0.45 and lake >= 0.3 and lake >= land * 0.6:
    lakes[i] = true
    elev = -0.03
-  if homes.has(i) and elev < 0.03: elev = 0.06
   e[i] = elev + detail.get_noise_3dv(t.p) * 0.015
   volcanic[i] = geo & 1 != 0
   boundary[i] = 1 if geo & 2 else 6
-	# Hand fixes that the cell grid would otherwise lose: named lakes, sea passages, land bridges, islands.
- for q in EARTH_LAKES:
-  var id = nearest(from_latlon(q[0], q[1]))
-  if homes.has(id): continue
-  lakes[id] = true
-  e[id] = min(e[id], -0.03)
- var opened = {}
- for path in EARTH_SEAWAYS:
-  for id in trace(path):
-   if homes.has(id): continue
-   e[id] = min(e[id], -0.05)
-   lakes.erase(id)
-   opened[id] = true
- for path in EARTH_ISTHMUSES:
-  for id in trace(path):
-   e[id] = max(e[id], 0.04)
-   lakes.erase(id)
-	# The busiest straits stay open even where a land bridge crowds them.
- for k in [0, 1, 4]:
-  for id in trace(EARTH_SEAWAYS[k]):
-   if homes.has(id): continue
-   e[id] = min(e[id], -0.05)
-   opened[id] = true
- for q in EARTH_ISLANDS:
-  var id = nearest(from_latlon(q[0], q[1]))
-  if opened.has(id) or lakes.has(id): continue
-  e[id] = max(e[id], 0.035)
+ Earth.shape(self, e, lakes, share)
+ for id in homes: if e[id] > 0.0: e[id] = maxf(e[id], 0.05)
+ Earth.raise(self, e, lakes, homes)
 
+## The dry, open cell nearest to a place, on whatever shore is closest.
 func home_tile(h):
- var id = nearest(from_latlon(h[0], h[1]))
- if not tiles[id].water and tiles[id].kind not in ["Mountains", "Volcano"]: return id
- var dist = rings(id, 3)
- var best = id
- var bd = 99
- for j in dist:
-  if not tiles[j].water and tiles[j].kind not in ["Mountains", "Volcano"] and dist[j] < bd:
-   bd = dist[j]
+ var at = from_latlon(h[0], h[1])
+ var id = nearest(at)
+ var best = -1
+ var bd = -2.0
+ for j in rings(id, 3):
+  var t = tiles[j]
+  if t.water or t.kind in ["Mountains", "Volcano"] or t.bio == "Ice": continue
+  var d = tiles[j].p.dot(at)
+  if d > bd:
+   bd = d
    best = j
  return best
 

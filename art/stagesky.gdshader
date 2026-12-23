@@ -15,6 +15,7 @@ uniform float disc=0.;
 uniform float crescent=0.;
 uniform vec4 fire : source_color=vec4(0.);
 uniform float bolt=0.;
+uniform float aurora=0.;
 varying vec3 d;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -32,6 +33,16 @@ void fragment(){
 		vec3 g=n*130.;vec2 q=n.xy/(1.2-n.z)*190.;float r=hash(floor(q));vec2 f=fract(q)-.5;
 		c+=vec3(.8,.88,1.)*step(.985,r)*smoothstep(.32,.0,length(f))*(.4+.6*hash(floor(q)+7.))*(.8+.2*sin(TIME*2.+r*900.))*stars*smoothstep(.02,.22,h);
 		c+=vec3(.3,.34,.5)*pow(fbm(n.xy*4.+n.z),3.)*stars*exp(-pow(n.y-n.x*.6-.42,2.)*22.)*1.3;
+	}
+	if(aurora>0.){
+		// Two hanging curtains, folded by slow noise and rayed from below.
+		for(int i=0;i<2;i++){
+			float k=float(i);float x=n.x*2.2+k*.9;float w=(fbm(vec2(x*1.4+TIME*.03,k*5.+TIME*.02))-.5)*.5;
+			float base=.2+.13*k+w*.5+n.x*.16;float y=(h-base)/(.3+.1*k);
+			float ray=.45+.55*noise(vec2(x*26.+w*20.,TIME*.25+k));
+			float g=smoothstep(0.,.08,y)*exp(-max(0.,y)*2.6)*ray;
+			c+=mix(vec3(.12,.95,.5),vec3(.45,.25,.85),clamp(y*1.1,0.,1.))*g*aurora*(.5-.16*k);
+		}
 	}
 	if(disc>0.){
 		float a=acos(clamp(dot(n,normalize(sun_dir)),-1.,1.));

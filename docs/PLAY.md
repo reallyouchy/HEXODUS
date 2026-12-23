@@ -132,8 +132,20 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.20
+
+- **Israel** joins the game under David, with the Gibborim and the City of David.
+- **Five prophets**: Abraham, the Buddha, Jesus, Muhammad and Nanak. Muhammad is shown veiled, as in Ottoman and Persian painting.
+- **The Earth map** is set by hand at every size: straits, land bridges, ranges with their passes, islands with open water round them, rivers that run unbroken to the sea, and deposits where they are found. Lakes give way to land on the smaller globes and never touch the sea.
+- **True starts** hold for city states and clans too. A red mark in the player and civilization lists shows peoples whose homelands clash. The later seat begins at another place its people held.
+- **True time.** If your people come late, you watch history from above with the whole map open. Pause, change the pace, or go straight to your people. No one can win while you watch, or for 40 turns after you enter.
+- **Notices** stack up from the bottom right: offers, promotions, losses, city work, faith, trade and more. Click one to go to it, right-click to put it away.
+- **Rulers** have new faces, hair, hands and expressions, and each stands in a place of their own.
+- **Diplomacy** is a gallery of faces. **Knowledge** keeps its detail clear of the list. Hills stand a little lower.
+
 ## New in 0.19
 
+- **Diplomacy** shows every ruler's face, with treaties, demands and relations on each card. Choose a card to speak with them.
 - **One stockpile.** Gold, wood, stone, horses, copper, tin, bronze, iron, steel, coal, oil, uranium and aluminium belong to the whole people and stand in the top bar. Mounted troops need horses, tanks and aircraft need oil, and aircraft and spacecraft parts need aluminium. Hides, tools, machinery, fuel, electronics and natural gas are gone. Older saves are converted.
 - **Food** is not stored. Each city shows its surplus and the turns until its next resident. A shortfall shrinks it.
 - **Top bar.** Your people stand on the left, the stockpile in the middle, and the date, turn, age and menu on the right. The buttons for each system sit below it.
