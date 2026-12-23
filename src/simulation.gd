@@ -392,7 +392,7 @@ func reveal_cell(f, j):
 func see(f, id, r):
  for j in world.patch(id, r): reveal_cell(f, j)
 
-const THICK = ["Forest", "Jungle", "Monsoon forest", "Taiga", "Swamp", "Mangroves"]
+const THICK = ["Forest", "Jungle", "Taiga", "Swamp", "Mangroves"]
 func sight(u):
  var t = world.tiles[u.at]
  if UNITS[u.kind][7] in ["Air", "Space"]: return 5
@@ -1877,14 +1877,7 @@ func great_people():
    log_event(p.id, k + " joins your people")
    for other in players:
     if other.id != p.id: log_event(other.id, "%s welcomes %s, %s" % [label(p.id), k, PEOPLE[k][0].to_lower()])
- if "Stone mask" not in p.quests and p.seen.size() >= 120:
-  p.quests.append("Stone mask")
-  Treasures.acquire(self, p, "Stone mask", "Artifact found")
- if p.faith:
-  for k in Treasures.RELICS:
-   if not legends.has(k) and earned(Treasures.RELICS[k][1], local, buildings):
-    legends[k] = p.id
-    Treasures.acquire(self, p, k, "Relic earned")
+ Treasures.pilgrimage(self, p, local, buildings)
 
 func earned(code, local, buildings):
  var part = code.split(":")
@@ -2234,7 +2227,7 @@ func combat_mods(u, target, is_city):
   if there.kind == "Hills":
    dfn *= 1.25
    notes.append("hills +25% defense")
-  if there.bio in ["Forest", "Jungle", "Monsoon forest", "Taiga"]:
+  if there.bio in ["Forest", "Jungle", "Taiga"]:
    dfn *= 1.2
    notes.append(there.bio.to_lower() + " +20% defense")
   if there.bio in Planet.WETLANDS:

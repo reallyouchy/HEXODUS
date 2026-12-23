@@ -424,14 +424,6 @@ void fragment(){
 			tc*=.8+.24*gd.b+.16*m5;
 			col=mix(col,tc,tund*.95);
 		}
-		// Monsoon forest floor: green under the rains, golden leaf litter in the dry months.
-		float mon=mix(1.-smoothstep(.05,.45,abs(wood0.a-.5)),1.-smoothstep(.05,.45,abs(wood1.a-.5)),.5*(1.-smoothstep(.0,.55,edge+.2*(f2-.5))));
-		if(mon>.01&&!alien){
-			float wetm=sin(season)*sign(place.y);
-			float dryness=smoothstep(-.1,.7,-wetm);
-			col=mix(col,col*vec3(.82,1.12,.78),(1.-dryness)*.45*mon);
-			col=mix(col,vec3(.62,.47,.25)*(.8+.4*gd.b),dryness*.5*mon*(1.-smoothstep(.3,.6,slope)));
-		}
 		float mask=slope+relief*.11+(f2-.5)*.085;
 		float strata=vnoise(place*vec3(5.,9.,6.)+relief*1.7);
 		vec3 stone=mix(vec3(.3,.3,.32),vec3(.66,.6,.52),clamp(.63*f1+.39*f3+.15*strata,0.,1.));

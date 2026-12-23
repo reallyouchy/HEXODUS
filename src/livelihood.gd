@@ -99,7 +99,7 @@ static func field(t):
 
 static func clear_forest(sim, i, c = null):
  var t = sim.world.tiles[i]
- if t.bio not in ["Forest", "Jungle", "Taiga", "Monsoon forest"]: return
+ if t.bio not in ["Forest", "Jungle", "Taiga"]: return
  t.bio = "Grassland"
  t.cleared = true
  if t.res == "Wood": t.res = ""

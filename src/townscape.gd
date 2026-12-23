@@ -152,8 +152,8 @@ func rand(id, k): return fposmod(sin(float(id) * 12.9898 + float(k) * 78.233) * 
 
 func climate(t):
  if t.heat < 0.3: return "cold"
- if t.bio in ["Desert", "Savannah", "Steppe"] and t.heat > 0.45: return "dry"
- if t.bio in ["Wetland", "Marsh", "Bog", "Swamp", "Jungle", "Mangroves", "Monsoon forest"]: return "wet"
+ if t.bio in ["Desert", "Savannah"] and t.heat > 0.45: return "dry"
+ if t.bio in ["Wetland", "Marsh", "Bog", "Swamp", "Jungle", "Mangroves"]: return "wet"
  return "wood"
 
 # Building the land ----------------------------------------------------------------------------
@@ -862,7 +862,7 @@ func deposit(i, t, res, out):
   "Meat":
    var k = "Hind"
    if t.bio in ["Ice", "Tundra", "Taiga"]: k = "Reindeer"
-   elif t.bio in ["Steppe", "Savannah", "Desert"]: k = "Gazelle"
+   elif t.bio in ["Savannah", "Desert"]: k = "Gazelle"
    herd(i, k, much.call(11), 0.38, out)
    if k == "Hind": herd(i, "Deer", 2, 0.2, out)
   "Wood": scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)

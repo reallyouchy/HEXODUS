@@ -9,11 +9,9 @@ const TYPES = {
  "Redwoods": [48, ["Fir", "Fir", "Fir", "Sprig", "Cedar"], "Fern", "Lichen"],
  "Taiga": [42, ["Fir", "Fir", "Sprig", "Sprig", "Birchwood"], "Heath", "Granite"],
  "Forest": [47, ["Aspen", "Rowan", "Birchwood", "Alder", "Rowan", "Aspen", "Alder", "Birchwood", "Aspen", "Rowan", "Fir"], "Fern", "Lichen"],
- "Monsoon forest": [26, ["Teak", "Sal", "Teak", "Bamboo", "Sal", "Bamboo", "Teak"], "Straw", "Redstone"],
  "Jungle": [44, ["Canopy", "Canopy", "Palm", "Canopy", "Willow"], "Fern", "Lichen"],
  "Savannah": [5, ["Thorn", "Thorn", "SavannaGiant"], "Straw", "Redstone"],
  "Grassland": [2, ["Aspen", "Rowan", "Alder", "Rowan", "Birchwood"], "Meadow", "Granite"],
- "Steppe": [1, ["Cedar", "Snag"], "Straw", "Shale"],
  "Wetland": [14, ["Willow", "Mangrove", "Snag"], "Rush", "Lichen"],
  "Tundra": [12, ["DwarfWillow", "DwarfWillow", "Sprig", "DwarfBirch", "DwarfWillow", "DwarfBirch"], "Heath", "Shale"],
  "Desert": [2, ["Cactus", "Thorn"], "Straw", "Redstone"],
@@ -70,7 +68,7 @@ static func plant(g, id):
  if t.get("cliff", false): outcrops = 24
  if under_cliff: outcrops = 40
  if t.bio == "Ice": outcrops = 2
- var herbs = 0 if cfg[2] == "" or t.water and not lake or t.kind == "Volcano" else (4 if t.bio == "Desert" else (27 if t.bio in ["Tundra", "Grassland", "Marsh", "Savannah", "Steppe", "Bog"] else 14))
+ var herbs = 0 if cfg[2] == "" or t.water and not lake or t.kind == "Volcano" else (4 if t.bio == "Desert" else (27 if t.bio in ["Tundra", "Grassland", "Marsh", "Savannah", "Bog"] else 14))
  # Wetlands are carpeted: reeds standing in the pools, sedge and tall grass on the ground between.
  var mire = t.bio in ["Swamp", "Marsh", "Bog", "Wetland"] and t.kind == "Plains"
  if mire: herbs = {"Swamp": 130, "Marsh": 210, "Bog": 150, "Wetland": 130}[t.bio]
@@ -132,9 +130,9 @@ static func plant(g, id):
      kind = "Reeds" if patch > 0.0 else ("Sedge" if patch > -0.12 or t.bio != "Marsh" else "Meadow")
      if t.bio == "Bog" and rng.randf() < 0.4: kind = "Heath"
     if oasis: kind = "Rush" if dist < 0.27 else "Meadow"
-    elif t.bio in ["Tundra", "Grassland", "Steppe", "Savannah", "Forest", "Taiga"]:
+    elif t.bio in ["Tundra", "Grassland", "Savannah", "Forest", "Taiga"]:
      var bloom = w.detail.get_noise_3dv(v * 6.1)
-     if bloom > 0.07: kind = "Yarrow" if t.bio in ["Savannah", "Steppe"] else ("Fireweed" if bloom > 0.25 else "Lupine")
+     if bloom > 0.07: kind = "Yarrow" if t.bio in ["Savannah"] else ("Fireweed" if bloom > 0.25 else "Lupine")
     size *= 0.52 if not mire else 0.8
    else:
     if dist < 0.155 or w.detail.get_noise_3dv(v * 4.2) < -0.29: continue

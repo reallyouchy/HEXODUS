@@ -7,7 +7,7 @@ const CIVS = [
 ["Egypt", "Cleopatra", "Memphis", "Wonders cost 25% less industry. Worked river, floodplain and oasis tiles give +1 food", "Medjay", "Nilometer", "Cleopatra", "41dbc1"],
 ["Macedon", "Alexander", "Pella", "+20% attack beside a friendly unit, +2 power, and garrisons near a city add up to +6 industry. Captured cities bring 40 renown", "Companion", "Basilikoi", "Alexander", "ff8267"],
 ["Mali", "Mansa Musa", "Niani", "+1 gold from worked desert, +3 from gold and salt, +2 per route. Purchases cost a third less", "Mandekalu", "Caravanserai", "Mansa", "f3bf53"],
-["Scythia", "Tomyris", "Issyk", "Mounted units ride in pairs, move 2 further and hit the wounded 25% harder. Steppe and herds feed +1, and every hunt brings 3 more food", "Horse Archer", "Kurgan", "Tomyris", "cd9ff6"],
+["Scythia", "Tomyris", "Issyk", "Mounted units ride in pairs, move 2 further and hit the wounded 25% harder. Grassland and herds feed +1, and every hunt brings 3 more food", "Horse Archer", "Kurgan", "Tomyris", "cd9ff6"],
 ["Inca", "Pachacuti", "Cusco", "Farms can climb any hill. Worked hills give +2 food, and defenders on hills hold 20% better", "Warak'aq", "Terrace farm", "Pachacuti", "c9e265"],
 ["Tang", "Wu Zetian", "Chang'an", "Each school, library, academy and laboratory adds +2 scholarship. River capitals learn faster still", "Crossbowmen", "Imperial academy", "WuZetian", "e05757"],
 ["Hawaii", "Kamehameha", "Kailua", "+1 sea move. Every worked water tile gives +1 food and +10% influence", "Wa'a", "Heiau", "Kamehameha", "5fb6ff"],

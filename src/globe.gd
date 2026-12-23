@@ -1895,7 +1895,7 @@ func weight_of(k):
 func remembered(cell):
  return not title and cell in sim.p.seen and cell not in sim.p.vision
 
-const TROPICAL = ["Jungle", "Monsoon forest", "Savannah", "Mangroves", "Swamp", "Desert", "Coral reef", "Seagrass", "Estuary"]
+const TROPICAL = ["Jungle", "Savannah", "Mangroves", "Swamp", "Desert", "Coral reef", "Seagrass", "Estuary"]
 var site_cache = {}
 var site_tex
 var wood_tex
@@ -1931,8 +1931,7 @@ func build_site_textures(rows):
   var marsh = 1.0 if t.bio in ["Swamp", "Bog", "Marsh", "Wetland", "Mangroves"] else 0.0
   if t.kind == "Mountains": dens *= 0.67
 
-  # Alpha: 1 for ordinary woods, half for monsoon forest, 0 for wetland.
-  if t.bio == "Monsoon forest": marsh = 0.5
+  # Alpha: 1 for ordinary woods, 0 for wetland.
   var material = Ground.material(t, Ground.relief(w, i))
   var packed = (material * 32 + roundi(clampf(dens, 0.0, 1.0) * 31.0)) / 255.0
   wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), 1.0 - marsh))

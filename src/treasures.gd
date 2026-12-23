@@ -15,7 +15,7 @@ const ITEMS = {
 "Prelude in C": ["Music", "Johann Sebastian Bach", "Broken chords, one after another, like light through glass"],
 "Ode to Joy": ["Music", "Ludwig van Beethoven", "All people become brothers"],
 "Maple Leaf Rag": ["Music", "Scott Joplin", "Ragtime steps out into the world"],
-"Stone mask": ["Artifact", "Early wanderers", "A face carved before there were cities"],
+"Stone mask": ["Artifact", "Ruins", "A face carved before there were cities"],
 "Painted amphora": ["Artifact", "Ruins", "Runners circle a wine jar without end"],
 "Bronze cauldron": ["Artifact", "Ruins", "Beast masks watch from its sides"],
 "Clay tablet": ["Artifact", "Ruins", "A complaint about poor copper"],
@@ -33,16 +33,18 @@ const ITEMS = {
 "Pilgrim's staff": ["Relic", "The holy roads", "Worn smooth by ten thousand miles"],
 "Holy chalice": ["Relic", "The great dome", "Raised once a year before the crowd"],
 "Scroll of the covenant": ["Relic", "The scholars of the faith", "Its words are read but never touched"]}
+## The path of a faith, one task after another. Only the current task counts, and the first people to finish a
+## task keeps its relic. Whoever finishes it later still moves on to the next.
 const RELICS = {
 "Votive sun": ["Five believers in a city with a sacred site", "devout:5"],
 "Founder's reliquary": ["Three cities that share your faith", "faithful:3"],
 "Prayer wheel": ["Four temples and sacred sites", "temples:4"],
+"Scroll of the covenant": ["Discover Theology", "tech:Theology"],
 "Pilgrim's staff": ["Your faith leads in two foreign cities", "converts:2"],
-"Holy chalice": ["Build Hagia Sophia", "build:Hagia Sophia"],
-"Scroll of the covenant": ["Hold a faith and discover Theology", "tech:Theology"]}
+"Holy chalice": ["Build Hagia Sophia", "build:Hagia Sophia"]}
 const SONGS = {"O Vis Aeternitatis": "work_vis", "Prelude in C": "work_prelude", "Ode to Joy": "work_joy", "Maple Leaf Rag": "work_rag"}
 const DIGGERS = ["Archeologist", "Paleontologist"]
-const RUINS = ["Painted amphora", "Bronze cauldron", "Clay tablet", "Gold burial mask", "Jade figurine"]
+const RUINS = ["Stone mask", "Painted amphora", "Bronze cauldron", "Clay tablet", "Gold burial mask", "Jade figurine"]
 const FOSSILS = ["Tyrant skull", "Three-horned skull", "Giant ammonite", "Mammoth tusk", "Trilobite", "Dinosaur nest"]
 const ANY = ["Painting", "Writing", "Music", "Artifact", "Relic"]
 ## Slots by building, listed by what each accepts.
@@ -93,6 +95,17 @@ static func house_all(sim, f):
   for c in sim.towns(f.id):
    if place(sim, f, c, w): break
 
+## The relic whose task a people is working on, or "" before it has a faith and after the last one.
+static func quest(f): return RELICS.keys()[f.get("pilgrimage", 0)] if f.faith and f.get("pilgrimage", 0) < RELICS.size() else ""
+
+## At most one task a turn.
+static func pilgrimage(sim, f, local, buildings):
+ var k = quest(f)
+ if k == "" or not (sim.legends.get(k, -1) == f.id or sim.earned(RELICS[k][1], local, buildings)): return
+ f.pilgrimage = f.get("pilgrimage", 0) + 1
+ if not sim.legends.has(k): acquire(sim, f, k, "Relic earned")
+ elif sim.legends[k] != f.id: sim.log_event(f.id, "The faithful finished a task   ·   %s holds the %s" % [sim.label(sim.legends[k]), k])
+
 static func acquire(sim, f, w, news):
  f.works.append(w)
  sim.legends[w] = f.id
@@ -107,7 +120,7 @@ static func site(sim, id):
  if t.water or t.has("dug") or t.kind in ["Mountains", "Volcano"] or t.has("natural_id"): return ""
  var h = absi(hash([sim.world.world_seed, id, "dig"])) % 100
  if h < 2 and t.bio not in ["Ice"]: return "Archeologist"
- if h > 95 and (t.kind == "Hills" or t.bio in ["Desert", "Steppe", "Savannah", "Tundra"]): return "Paleontologist"
+ if h > 95 and (t.kind == "Hills" or t.bio in ["Desert", "Savannah", "Tundra"]): return "Paleontologist"
  return ""
 
 static func sites(sim, f, who = ""):

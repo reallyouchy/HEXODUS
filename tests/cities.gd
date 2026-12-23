@@ -108,6 +108,24 @@ func run():
 	assert(sim.pillage(legion)=="" and sim.world.tiles[legion.at].improvement=="")
 	var copy=Sim.new()
 	assert(copy.from_bytes(sim.to_bytes()) and copy.cities[0].stock==c.stock and copy.cities[0].holy==0)
+	# Relics need a faith and come one task at a time, in order.
+	var faith=p.faith
+	var had=sim.legends.keys().filter(func(k):return sim.Treasures.kind(k)=="Relic")
+	for k in had:sim.legends.erase(k)
+	p.pilgrimage=0
+	p.faith=""
+	sim.great_people()
+	assert(sim.Treasures.quest(p)=="" and not sim.legends.has("Scroll of the covenant"))
+	p.faith=faith if faith else "Sun"
+	p.tech.append("Theology")
+	c.faith.clear()
+	sim.great_people()
+	assert(sim.Treasures.quest(p)=="Votive sun" and not sim.legends.has("Scroll of the covenant"))
+	c.faith[0]=5
+	if "Sacred site" not in c.built:c.built.append("Sacred site")
+	sim.great_people()
+	assert(sim.legends.get("Votive sun",-1)==0 and sim.Treasures.quest(p)=="Founder's reliquary")
+	assert(not sim.legends.has("Stone mask") or sim.world.tiles.any(func(t):return t.has("dug")))
 	# Sight from a town follows the ground.
 	var ground=sim.world.tiles[c.at]
 	var seen={}

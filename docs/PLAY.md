@@ -121,7 +121,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **Technology list.** The left side of the knowledge tree lists ready technologies first, then revealed ones, then the next to come in grey, then known ones.
 - **Trade.** Select a merchant, press the trade route button and click a destination. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Coinage a route barters goods; after it, routes earn gold. The selected route is gold.
 - **Camps** show how many turns are left before they disband.
-- **Great People and Works** sits in the row of buttons at the top left. The date, age and turn are on the turn button at the bottom right. It lists great people, and every city's slots for great works, relics and artifacts.
+- **Great People and Works** sits in the row of buttons at the top left. The date, age and turn are on the turn button at the bottom right. It lists great people, and every city's slots for great works, relics and artifacts. Artifacts come only from digs by archeologists and paleontologists. Relics need a religion: its tasks count one after another, and the first people to finish a task keeps its relic.
 
 ## Fighting at a distance (0.17)
 

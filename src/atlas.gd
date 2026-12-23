@@ -171,7 +171,7 @@ func _draw():
    for k in food:
     var row = int(k / 6)
     var across = mini(6, food - row * 6)
-    draw_texture_rect(GRAIN, Rect2(pos + Vector2((k % 6 - (across - 1) / 2.0) * 10.0 - 9, row * 17.0 - 9), Vector2(18, 18)), false)
+    draw_texture_rect(GRAIN, Rect2(pos + Vector2((k % 6 - (across - 1) / 2.0) * 15.0 - 11, row * 20.0 - 11), Vector2(22, 22)), false)
  if show.wonders and globe.range_now < 18:
   for i in game.world.naturals:
    if game.world.tiles[i].get("natural_id", -1) == 0:

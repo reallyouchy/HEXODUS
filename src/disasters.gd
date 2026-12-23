@@ -14,11 +14,11 @@ const KINDS = {
 "Hurricane": {"icon": "storm", "guard": "Telecommunications", "note": "Warm, wet coasts"},
 "Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults"},
 "Drought": {"icon": "sun", "guard": "Agriculture", "note": "Dry grass and desert"},
-"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and steppe"},
+"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and grassland"},
 "Blizzard": {"icon": "snow", "guard": "Shelter", "note": "Cold lands"},
 "Tornado": {"icon": "storm", "guard": "Telecommunications", "note": "Open interior plains in spring and summer"}}
-const DRY = ["Desert", "Steppe", "Savannah"]
-const BURN = ["Forest", "Taiga", "Steppe", "Savannah", "Grassland"]
+const DRY = ["Desert", "Savannah"]
+const BURN = ["Forest", "Taiga", "Savannah", "Grassland"]
 
 var recent = []
 

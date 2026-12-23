@@ -31,7 +31,7 @@ static func yield_change(turn, t):
  if t.water or t.kind in ["Mountains", "Volcano"] or absf(t.p.y) < 0.1: return 0
  var s = season(turn, t.p.y)
  if s == 3 and heat(turn, t) < 0.24 and t.bio != "Ice": return -1
- if s == 2 and (t.improvement == "Farm" or t.bio in ["Grassland", "Steppe"]): return 1
- if s == 1 and t.river < 0 and rain(turn, t) < 0.22 and t.bio in ["Savannah", "Steppe", "Grassland"]: return -1
+ if s == 2 and (t.improvement == "Farm" or t.bio in ["Grassland"]): return 1
+ if s == 1 and t.river < 0 and rain(turn, t) < 0.22 and t.bio in ["Savannah", "Grassland"]: return -1
  if s == 1 and t.bio == "Savannah" and rain(turn, t) > 0.54: return 1
  return 0

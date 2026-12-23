@@ -6,20 +6,20 @@ const Almanac = preload("res://src/almanac.gd")
 
 ## power, toughness, food, hides, speed, temper, herd size, country, plural, tame form
 const KINDS = {
-"Deer": [2, 34, 5, 1, 2, "flee", 5, ["Forest", "Grassland", "Taiga", "Monsoon forest"], "deer", ""],
+"Deer": [2, 34, 5, 1, 2, "flee", 5, ["Forest", "Grassland", "Taiga", "Jungle"], "deer", ""],
 "Reindeer": [3, 40, 6, 1, 2, "flee", 6, ["Tundra", "Taiga"], "reindeer", ""],
-"Gazelle": [1, 24, 4, 1, 3, "flee", 6, ["Savannah", "Desert", "Steppe"], "gazelles", ""],
-"Wild horses": [4, 48, 6, 1, 3, "flee", 5, ["Steppe", "Grassland"], "wild horses", "Horses"],
-"Mouflon": [3, 32, 4, 2, 2, "flee", 5, ["Steppe", "Tundra", "Desert", "Grassland"], "wild sheep", "Sheep"],
+"Gazelle": [1, 24, 4, 1, 3, "flee", 6, ["Savannah", "Desert"], "gazelles", ""],
+"Wild horses": [4, 48, 6, 1, 3, "flee", 5, ["Grassland"], "wild horses", "Horses"],
+"Mouflon": [3, 32, 4, 2, 2, "flee", 5, ["Tundra", "Desert", "Grassland"], "wild sheep", "Sheep"],
 "Aurochs": [12, 86, 9, 2, 1, "stand", 4, ["Grassland", "Forest", "Marsh", "Savannah"], "aurochs", "Cattle"],
-"Bison": [13, 92, 10, 2, 1, "stand", 6, ["Steppe", "Grassland"], "bison", ""],
-"Boar": [9, 46, 5, 1, 1, "stand", 4, ["Forest", "Jungle", "Monsoon forest", "Swamp"], "boar", ""],
+"Bison": [13, 92, 10, 2, 1, "stand", 6, ["Grassland"], "bison", ""],
+"Boar": [9, 46, 5, 1, 1, "stand", 4, ["Forest", "Jungle", "Swamp"], "boar", ""],
 "Bear": [17, 96, 7, 2, 1, "stand", 1, ["Forest", "Taiga", "Tundra"], "a bear", ""],
 "Mammoth": [24, 170, 20, 4, 1, "stand", 3, ["Tundra", "Taiga", "Ice"], "mammoths", ""],
-"Elephant": [22, 160, 16, 2, 1, "stand", 4, ["Savannah", "Jungle", "Monsoon forest"], "elephants", ""],
-"Wolves": [11, 44, 2, 2, 2, "hunt", 5, ["Taiga", "Forest", "Tundra", "Steppe"], "a wolf pack", ""],
-"Lions": [15, 62, 3, 2, 2, "hunt", 4, ["Savannah", "Steppe"], "a pride of lions", ""],
-"Tiger": [19, 74, 3, 2, 2, "hunt", 1, ["Jungle", "Monsoon forest", "Swamp"], "a tiger", ""],
+"Elephant": [22, 160, 16, 2, 1, "stand", 4, ["Savannah", "Jungle"], "elephants", ""],
+"Wolves": [11, 44, 2, 2, 2, "hunt", 5, ["Taiga", "Forest", "Tundra", "Grassland"], "a wolf pack", ""],
+"Lions": [15, 62, 3, 2, 2, "hunt", 4, ["Savannah"], "a pride of lions", ""],
+"Tiger": [19, 74, 3, 2, 2, "hunt", 1, ["Jungle", "Swamp"], "a tiger", ""],
 "Crocodile": [16, 80, 4, 2, 1, "hunt", 2, ["Swamp", "Marsh", "Mangroves", "Savannah"], "crocodiles", ""]}
 const PREY = ["Deer", "Reindeer", "Gazelle", "Wild horses", "Mouflon", "Boar"]
 

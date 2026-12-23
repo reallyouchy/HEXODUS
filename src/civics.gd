@@ -44,7 +44,7 @@ static func income(sim, c, worked, coastal, v):
   0: v[0] += count.call(func(t): return t.river >= 0 or t.get("floodplain", false) or t.get("oasis", false))
   1: v[1] += mini(6, sim.troops(f.id).filter(func(u): return w.near(u.at, c.at) < 2.1 and u.kind not in sim.CIVIL).size() * 2)
   2: v[3] += count.call(func(t): return t.bio == "Desert") + 3 * count.call(func(t): return t.res in ["Gold", "Salt"]) + 2 * f.routes.size()
-  3: v[0] += count.call(func(t): return t.bio == "Steppe" or t.res in ["Horses", "Cattle", "Sheep"])
+  3: v[0] += count.call(func(t): return t.bio == "Grassland" or t.res in ["Horses", "Cattle", "Sheep"])
   4: v[0] += 2 * count.call(func(t): return t.kind == "Hills")
   5: v[2] += 2 * c.built.filter(func(b): return b in SCHOLARLY).size() + 2 * int(w.tiles[c.at].river >= 0)
   6:
@@ -60,7 +60,7 @@ static func income(sim, c, worked, coastal, v):
     v[4] += 2 + ceili(v[4] * 0.25)
   10: v[0] += 2 * count.call(func(t): return t.kind == "Lake" or t.bio in Planet.WETLANDS or t.get("floodplain", false))
   11: v[1] += 2 * count.call(func(t): return t.improvement in ["Mine", "Quarry"] or t.res in ["Iron", "Copper", "Gold", "Stone"])
-  12: v[2] += count.call(func(t): return t.bio in ["Jungle", "Forest", "Monsoon forest"])
+  12: v[2] += count.call(func(t): return t.bio in ["Jungle", "Forest"])
   13: v[1] += mini(6, count.call(func(t): return t.get("road", "") != "")) + mini(4, sim.towns(f.id).size())
   14:
    if sim.faithful(c):

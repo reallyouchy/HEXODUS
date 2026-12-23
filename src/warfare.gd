@@ -25,7 +25,7 @@ const NOTES = {
 
 const MOUNTED = ["Light cavalry", "Heavy cavalry"]
 const LEVELS = [3, 8, 15, 24, 35, 48]
-const WOODS = ["Forest", "Jungle", "Monsoon forest", "Taiga"]
+const WOODS = ["Forest", "Jungle", "Taiga"]
 
 ## Promotion: [arms that may take it, what it does]. Three are offered at each new level.
 const TRAITS = {

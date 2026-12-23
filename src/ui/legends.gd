@@ -74,7 +74,7 @@ static func works(app, d):
   ui.txt(side, T.about(pick), 12, 342, 228, 62, 14, ui.TEXT, false, 0, true)
   ui.btn(side, "Listen" if T.SONGS.has(pick) else "View", 12, 412, 228, 36, app.show_work.bind(pick), 1)
   if pick not in p.works: ui.btn(side, "Move to storage", 12, 454, 228, 34, app.store_work.bind(pick), 0, "", 15)
- else: ui.txt(side, "Artists make great works. Faith earns relics. Archeologists and paleontologists dig up artifacts at sites marked on the map.", 12, 288, 228, 130, 14, ui.MUTED, false, 0, true)
+ else: ui.txt(side, "Artists make great works. A religion earns relics by finishing tasks in order. Archeologists and paleontologists dig up artifacts at sites marked on the map.", 12, 288, 228, 130, 14, ui.MUTED, false, 0, true)
  var towns = sim.towns(p.id)
  var rows = towns.map(func(c): return [c, T.slots(c)])
  rows.sort_custom(func(a, b): return a[1].size() > b[1].size())
@@ -98,11 +98,17 @@ static func works(app, d):
    ui.txt(a, s.building, x - 4, yy + SIZE, SIZE + 8, 22, 11, ui.MUTED, false, 1)
   if r[1]: y += ceili(r[1].size() / 8.0) * 104
   y += 6
- ui.txt(a, "RELICS OF THE FAITHFUL", 6, y + 4, 400, 24, 13, ui.GOLD)
+ var now = T.quest(p)
+ ui.txt(a, "THE PATH OF THE FAITHFUL", 6, y + 4, 230, 24, 13, ui.GOLD)
+ ui.txt(a, "Tasks count in this order" if p.faith else "Found a religion to begin", 236, y + 4, 470, 24, 13, ui.MUTED, false, 2)
  y += 32
+ var step = 0
  for k in T.RELICS:
   var owner = sim.legends.get(k, -1)
-  ui.txt(a, k, 8, y, 190, 24, 14, ui.PALE if owner < 0 else ui.MUTED)
-  ui.txt(a, T.RELICS[k][0], 200, y, 350, 24, 14, ui.TEXT if owner < 0 else ui.MUTED)
-  ui.txt(a, sim.label(owner) if owner >= 0 else "Unclaimed", 560, y, 146, 24, 14, ui.SEA if owner == p.id else ui.MUTED, false, 2)
+  var done = step < p.get("pilgrimage", 0)
+  if k == now: ui.panel(a, 2, y, 706, 25, ui.BLUE, ui.GOLD, 3, false)
+  ui.txt(a, "%d.  %s" % [step + 1, k], 8, y, 200, 24, 14, ui.PALE if done or k == now else ui.MUTED)
+  ui.txt(a, T.RELICS[k][0], 212, y, 330, 24, 14, ui.TEXT if k == now else ui.MUTED)
+  ui.txt(a, ("✓  " if done else "") + (sim.label(owner) if owner >= 0 else ("Current task" if k == now else "Unclaimed")), 540, y, 160, 24, 14, ui.SEA if done or k == now else ui.MUTED, false, 2)
   y += 26
+  step += 1
