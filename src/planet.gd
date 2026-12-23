@@ -1825,23 +1825,23 @@ func sample(v, c, visual = false):
   # Knolls with hollows between them. Each breaks off in a rock wall on some sides and runs out in a
   # long even slope on the others.
   var knoll = detail.get_noise_3dv(v * 1.9 + Vector3(7.7, 3.2, 5.1)) + 0.05 * detail.get_noise_3dv(v * 11.0)
-  var gentle = lerpf(0.045, 0.42, smoothstep(0.08, 0.36, detail.get_noise_3dv(v * 1.4 + Vector3(2.9, 6.4, 0.8))))
+  var gentle = lerpf(0.17, 0.42, smoothstep(0.08, 0.36, detail.get_noise_3dv(v * 1.4 + Vector3(2.9, 6.4, 0.8))))
   var rise = 0.6 * (h - flat) + smoothstep(0.25, 0.8, hillw / wsum) * (0.165 * smoothstep(-0.04 - gentle, -0.04 + gentle, knoll) - 0.02)
   var tame = 0.185 * tanh(rise / 0.185) if rise > 0.0 else 0.05 * tanh(rise / 0.05)
-  var bare = 0.45 + 0.55 * smoothstep(-0.24, 0.06, detail.get_noise_3dv(v * 3.1 + Vector3(4.4, 8.1, 2.6)))
-  var lift_off = maxf(0.6, smoothstep(-0.02, 0.045, tame))
+  var bare = 0.05 + 0.6 * smoothstep(-0.24, 0.06, detail.get_noise_3dv(v * 3.1 + Vector3(4.4, 8.1, 2.6)))
+  var lift_off = maxf(0.35, smoothstep(-0.02, 0.05, tame))
   # Beds of hard rock: treads and risers, tilted and broken so that no ledge runs far.
   var bed = tame / 0.088 + 0.75 * detail.get_noise_3dv(v * 4.3) + 0.2 * detail.get_noise_3dv(v * 15.0)
   var ledge = (floor(bed) + smoothstep(0.5, 0.82, fposmod(bed, 1.0)) - 0.5) - bed + 0.5
-  tame += 0.115 * ledge * bare * lift_off
+  tame += 0.045 * ledge * bare * lift_off
   var knob = 1.0 - absf(ridges.get_noise_3dv(v * 6.5 + Vector3(1.0, 5.0, 3.0)))
-  tame += lift_off * (0.04 + 0.1 * bare) * (knob * knob - 0.68) + 0.04 * lift_off * detail.get_noise_3dv(v * 21.0)
+  tame += lift_off * (0.016 + 0.04 * bare) * (knob * knob - 0.68) + 0.012 * lift_off * detail.get_noise_3dv(v * 21.0)
   # Outcrops and gullies between the ledges.
   var crag = 1.0 - absf(ridges.get_noise_3dv(v * 12.0 + Vector3(6.0, 2.0, 9.0)))
-  tame += lift_off * (0.02 + 0.05 * bare) * (crag * crag - 0.68)
+  tame += lift_off * (0.004 + 0.016 * bare) * (crag * crag - 0.68)
   # Close humps and dips all over, so that no hill tile can pass for a plain.
   var hump = detail.get_noise_3dv(v * 6.0 + Vector3(3.3, 9.1, 1.7))
-  tame = maxf(tame + 0.17 * hump, -0.03 + 0.03 * hump)
+  tame = maxf(tame + 0.15 * hump, -0.03 + 0.03 * hump)
   # The middle is a level shelf for camps, towns and works.
   if cell.kind == "Hills": tame = lerpf(tame, 0.09, 0.78 * (1.0 - smoothstep(0.12, 0.3, v.distance_to(cell.p) / spacing)))
   # Thin soil: the ground turns stony on the humps and dark in the dips.
