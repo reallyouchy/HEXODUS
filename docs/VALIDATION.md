@@ -1,3 +1,13 @@
+# 0.29.0 verification
+
+- 81 great falls on 24 generated worlds and three sizes of the true Earth: every one has its full height. On 0.28.0, one of the falls was almost flat on 5 of the 24, because a second falls lower down the same river lifted the ground beneath it.
+- tests/heritage.gd now also checks that no river enters a wonder except the one it is made of, and that no great falls is lower than it should be.
+- 29 of the 30 scripts in tests/test.sh pass. tests/seams.gd fails as on 0.28.0, with 15 steps.
+- Niagara was judged by eye on Standard, Large and one generated world, Iguazu on Standard, Huge and one generated world, Angel Falls on Standard only.
+- Not checked: frame rate on real graphics hardware, and the Windows and Linux builds.
+
+---
+
 # 0.28.0 verification
 
 - Work needed before a wonder in front of the camera shows its true shape, measured without a display on Victoria Falls and the Grand Canyon: 0.4 s, against 1.7 s on 0.27.0, and more of it is done in every frame. In full it takes about 270 to 320 frames, against 360 to 380.

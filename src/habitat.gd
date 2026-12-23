@@ -53,7 +53,10 @@ static func plant(g, id):
  if t.kind == "Volcano":
   trees = int(trees * 0.6)
   geo = "IceShard" if t.bio in ["Ice", "Tundra"] else ("Redstone" if t.bio in ["Desert", "Savannah"] else "Shale")
- if t.kind == "Mountains": trees = int(trees * 0.67)
+ # Angel Falls: the table and the country at its foot carry the very woods of the jungle around them.
+ var mesa = t.get("natural_id", -1) == 16
+ var foot = w.Landmarks.lift_of(w, t) if mesa else 0.0
+ if t.kind == "Mountains" and not mesa: trees = int(trees * 0.67)
  if t.res == "Wood" and trees > 0: trees = maxi(trees, 14)
  var coastal = t.form == "Coast"
  var ice = t.bio == "Sea ice"
@@ -132,7 +135,9 @@ static func plant(g, id):
    if lake and herb and s[2] > 0.05 and s[2] < 1.0 and w.detail.get_noise_3dv(v * 2.7) > -0.02: pool = true
    if pool and not herb and t.bio != "Swamp": continue
    if pool and herb and rng.randf() < 0.35: continue
-   if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat: continue
+   if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat and not mesa: continue
+   # Nothing clings to the walls between.
+   if mesa and h > foot + 0.09 and h < foot + 0.33: continue
    # The brink of a great falls stays open, so that the water can be seen.
    if falls >= 0 and w.Landmarks.gorge_at(w, falls, pours, v).x < (0.27 if pours == 24 else 0.36): continue
    if falls >= 0:
@@ -153,7 +158,7 @@ static func plant(g, id):
      if bloom > 0.07: kind = "Yarrow" if t.bio in ["Savannah"] else ("Fireweed" if bloom > 0.25 else "Lupine")
     size *= 0.52 if not mire else 0.8
    else:
-    if dist < 0.155 or w.detail.get_noise_3dv(v * 4.2) < -0.29: continue
+    if dist < 0.155 and not mesa or w.detail.get_noise_3dv(v * 4.2) < -0.29: continue
     kind = cfg[1][rng.randi() % cfg[1].size()]
     if t.bio == "Desert" and (h < 0.035 or s[2] > 0.01 or seaside or oasis): kind = "Palm"
     if kind == "Cactus": size *= 0.62

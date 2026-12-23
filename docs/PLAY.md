@@ -132,6 +132,14 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.29
+
+- **Niagara Falls** has its two falls: the Horseshoe at the head of the gorge and the American Falls on the wall beside it, with wooded Goat Island between them.
+- **Iguazu Falls** is taller and always keeps its full height, with steep walls. No great falls stands on the same river as another any more, unless a world has no other place for it.
+- **No river runs into a natural wonder** except the one the wonder is made of. Other streams turn aside.
+- **Angel Falls** carries the same woods on its summit as the jungle around it.
+- The mist over falls fades out above the water instead of being cut off by it.
+
 ## New in 0.28
 
 - **Wonders appear in their true shape much sooner.** The ones before the camera are cut first, quickly at first and then in full, and the rest are made ready while nothing else is waiting. Falls and lakes show only once the ground that holds them stands.

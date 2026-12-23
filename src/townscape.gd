@@ -497,19 +497,9 @@ func landmark(i, t, out):
   1: bare[i] = 0.3
   24:
    if i == t.wonder_center: jungle_ledges(i, 24, out)
-  25: bare[i] = 0.35
-  16:
-   # Rain forest covers the table from rim to rim, and thins out where the ground breaks into gullies.
-   var foot = w.Landmarks.lift_of(w, t) + 0.24
-   for j in 340:
-    var a = j * GOLDEN
-    var r = 0.6 * sqrt((j + 0.5) / 340.0)
-    var v = offset(i, sin(a) * r, cos(a) * r)
-    if w.locate(v, i) != i or level(v, i) < foot or slope(v, i) > 0.9: continue
-    if depth(v, i) < 0.03: continue
-    var tall = w.detail.get_noise_3dv(v * 7.0) > -0.1
-    if not tall and j % 3: continue
-    put(out, "Cloud forest", spot(v, i, a, (0.5 if tall else 0.32) + 0.3 * rand(i, j), 0.004), 1)
+  25:
+   bare[i] = 0.35
+   if i == t.wonder_center: goat_island(i, out)
   26, 31:
    bare[i] = 0.2 if t.natural_id == 26 else 0.45
    # Pines on the meadows' edge and wherever the rim is broken enough to hold soil.
@@ -602,6 +592,13 @@ func landmark(i, t, out):
     var f = (int(j / 2.0) - 3.5) * 0.115 + 0.03 * (rand(i, j) - 0.5)
     var s = (0.105 + 0.03 * rand(i, j + 30)) * (1.0 if j % 2 else -1.0) - w.Landmarks.avenue_bend(f)
     put(out, "Baobab_%d" % (j % 3), spot(along(i, 23, f, s), i, j * GOLDEN, 0.86 + 0.3 * rand(i, j + 60)))
+
+## The woods of Goat Island, between the two falls of Niagara.
+func goat_island(i, out):
+ var L = g.w.Landmarks
+ for j in 26:
+  var v = L.gorge_rim(g.w, i, 25, L.GOAT + (rand(i, j) - 0.5) * 0.1, 0.012 + 0.06 * rand(i, j + 40))[0]
+  put(out, "Redwood_%d" % (j % 3), spot(v, g.w.locate(v, i), j * GOLDEN, 0.1 + 0.05 * rand(i, j + 80), 0.004), 1)
 
 ## Rain forest on the islets and on the ledge halfway down the falls of Iguazu.
 func jungle_ledges(i, k, out):

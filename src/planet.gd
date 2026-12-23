@@ -928,6 +928,43 @@ func settle_beds():
  # Nothing beside a lake is cut below its water, or the lake would run out over the banks.
  for i in order: tiles[i].bed = maxf(tiles[i].bed, beside_lake(tiles[i]))
 
+## No river touches a wonder but the one it is made of, which enters it at the head. Any other stream that
+## would run into one turns aside to the nearest water it can reach, or dries up.
+func free_wonders():
+ for t in tiles: if t.get("natural_id", 0) > 0 and t.natural_id not in RIVERINE: t.river = -1
+ var fed = {}
+ for i in tiles.size():
+  var q = tiles[i].river
+  if q < 0 or tiles[q].get("natural_id", 0) <= 0: continue
+  if not fed.has(q): fed[q] = []
+  fed[q].append(i)
+ for id in fed:
+  var t = tiles[id]
+  var stem = -1
+  # The lake above a falls is all the river it needs.
+  var own = t.natural_id in RIVERINE and t.wonder_center == id and not t.has("inlet")
+  for j in fed[id]:
+   if tiles[j].get("wonder_center", -1) == t.wonder_center and tiles[j].get("natural_id", 0) == t.natural_id: continue
+   if own and (stem < 0 or tiles[j].flow > tiles[stem].flow): stem = j
+  for j in fed[id]:
+   if j == stem or tiles[j].get("natural_id", 0) == t.natural_id: continue
+   tiles[j].river = turn_aside(j)
+
+func turn_aside(j):
+ var best = -1
+ for a in tiles[j].adj:
+  var o = tiles[a]
+  if o.get("natural_id", 0) > 0 or o.kind in ["Mountains", "Volcano"] or not o.water and (o.river < 0 or o.base > tiles[j].base + 0.03): continue
+  if best >= 0 and o.base >= tiles[best].base: continue
+  # Never back into itself.
+  var k = a
+  var steps = 0
+  while k >= 0 and k != j and steps < 400:
+   k = -1 if tiles[k].water else tiles[k].river
+   steps += 1
+  if k < 0: best = a
+ return best
+
 ## Navigation follows an unbroken reach to a lake or sea. A floodplain
 ## is a bank modifier, independent of vegetation, salinity and river size.
 func shape_rivers():
@@ -958,6 +995,7 @@ func shape_rivers():
    t.base = maxf(0.079, t.base)
 
 
+ free_wonders()
  for t in tiles:
   if t.kind in ["Mountains", "Volcano"] or (t.river >= 0 and tiles[t.river].kind in ["Mountains", "Volcano"]): t.river = -1
  var pruning = true
@@ -1000,7 +1038,7 @@ func shape_rivers():
    var smoke = t.get("natural_id", -1) in FALLS and t.wonder_center == i
    if smoke or t.get("natural_id", -1) in FALLS + [30]: t.canyon = false
    t.falls = smoke or (not t.canyon and t.get("natural_id", -1) not in FALLS and t.bio in ["Taiga", "Forest", "Jungle", "Swamp"])
-   if t.falls: t.base = maxf(t.base, maxf(0.0, q.base) + ({1: 0.17, 24: 0.2, 25: 0.17}[t.natural_id] if smoke else 0.06))
+   if t.falls: t.base = maxf(t.base, maxf(0.0, q.base) + (FALL_RISE[t.natural_id] if smoke else 0.06))
    if t.canyon: t.base = maxf(0.158 if t.get("natural_id", -1) == 7 else 0.09, t.base)
   if q.water:
    if q.kind == "Lake": t.outlet = "Lake"
@@ -1023,7 +1061,9 @@ func shape_rivers():
    var j = above.pop_back()
    if met.has(j): continue
    met[j] = true
-   tiles[j].base = maxf(tiles[j].base, tiles[i].base + 0.004)
+   # A second falls farther up the same river stands higher still, and keeps its full drop.
+   var step = FALL_RISE[tiles[j].natural_id] if tiles[j].falls and tiles[j].get("natural_id", -1) in FALLS else 0.004
+   tiles[j].base = maxf(tiles[j].base, tiles[tiles[j].river].base + step)
    above.append_array(incoming.get(j, []))
  mouths.sort_custom(func(a, b): return tiles[a].flow > tiles[b].flow)
  var selected = []
@@ -1229,6 +1269,8 @@ const TRIOS = [26, 27, 31]
 const RIVERINE = [1, 7, 24, 25, 30]
 ## The great waterfalls.
 const FALLS = [1, 24, 25]
+## How far the plateau of each stands above the gorge below it.
+const FALL_RISE = {1: 0.17, 24: 0.26, 25: 0.17}
 const Heritage = preload("res://src/heritage.gd")
 var naturals = []
 ## The cells of the true Earth that belong to wonders, and the wonders that found no room: see heritage.gd.
@@ -1468,6 +1510,16 @@ func footprint(k, center, taken):
   area.append(best)
  return area
 
+func shares_river(i):
+ for id in [i] + naturals.filter(func(n): return tiles[n].get("natural_id", -1) in FALLS):
+  var k = id
+  var steps = 0
+  while k >= 0 and steps < 400:
+   if k != id and (k == i or id == i and tiles[k].get("natural_id", -1) in FALLS): return true
+   k = -1 if tiles[k].water else tiles[k].river
+   steps += 1
+ return false
+
 ## Whether a wonder set here would redress country that belongs to another.
 func clash(k, area, realm):
  for id in area:
@@ -1540,6 +1592,11 @@ func place_naturals(earth):
     elif (k in RIVERINE or k == 25) and t.river >= 0: score += 7.0
     else:
      for other in naturals: score -= 3.0 * max(0.0, 1.0 - t.p.angle_to(tiles[other].p) / 0.6)
+    if k in FALLS and not earth and t.adj.any(func(a): return tiles[a].river == i and tiles[a].kind not in ["Mountains", "Volcano"]): score += 4.0
+    # One river carries one great falls, or the upper would lose its height to the lower.
+    if k in FALLS and not earth and shares_river(i):
+     if pass_ < 3: continue
+     score -= 20.0
     if score <= best: continue
     var group = footprint(k, i, taken)
     # The big ones keep off the slopes of a volcano, whose crater they would smooth away.
