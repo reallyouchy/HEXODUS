@@ -4433,7 +4433,7 @@ func guide_entries():
    for k in sim.hazards.KINDS: out.append([k, "Strikes: %s. Harm: %s. Gift: %s. Softened by %s." % [sim.hazards.KINDS[k].note.to_lower(), sim.hazards.KINDS[k].harm, sim.hazards.KINDS[k].gift, sim.hazards.KINDS[k].guard]])
    for k in sim.Planet.NATURALS.size():
     var e = sim.Planet.NATURALS[k]
-    out.append([e[1], "Natural wonder   ·   %s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence per settlement" % [sim.Planet.HABITAT[k], e[4], e[5], e[6]]])
+    out.append([e[1], "Natural wonder   ·   %s%s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence per settlement" % [sim.Planet.HABITAT[k], "   ·   Impassable" if k > 0 else "", e[4], e[5], e[6]]])
    for k in sim.statecraft.RESOLUTIONS: out.append([k, "Resolution of the " + sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0].to_lower() + ": " + sim.statecraft.RESOLUTIONS[k].tip])
    for k in sim.ties.PROPOSALS: out.append([k, "Interstellar proposal: " + sim.ties.PROPOSALS[k].tip])
    for k in sim.statecraft.MISSIONS: out.append([k, "Agent mission: " + sim.statecraft.MISSIONS[k].tip])

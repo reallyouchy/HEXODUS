@@ -257,7 +257,7 @@ func _draw():
   if t.get("falls", false): caption += "   ·   Falls"
   if t.kind == "Volcano": caption += "   ·   " + ["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)]
   for k in game.Planet.sources(t):caption+="   ·   "+k
-  if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural
+  if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural + ("   ·   impassable" if game.world.barred(hovered) else "")
   for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", "")]:
    if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   var held = game.shown_res(t)
@@ -409,7 +409,7 @@ func routes():
  if mover and mover in game.units and mover.has("trade") and mover.trade.path.size() > 1: out.trade = [mover.trade.path, Color(1.0, 0.76, 0.16)]
  if walking():
   var path = movement_path()
-  if path: out.walk = [[mover.at] + path, WALK]
+  if path: out.walk = [[mover.at] + path, ATTACK if game.fights_at(mover, path.back()) else WALK]
  if mover and mover in game.units and mover.supply != -1 and game.world.tiles[mover.at].owner != mover.owner:
   var key = [mover.uid, mover.at, mover.supply, game.turn]
   if key != supply_key:
@@ -419,13 +419,26 @@ func routes():
  return out
 
 const WALK = Color(0.2, 0.86, 0.84)
+## The way turns red when it ends in a fight.
+const ATTACK = Color(1.0, 0.2, 0.14)
 func walking(): return mover and mover in game.units and game.UNITS[mover.kind][7] not in ["Air", "Missile"]
 
-## Fences the ground the selected unit can cover this turn.
+## Fences the ground the selected unit can cover this turn. Roads, discoveries and the movements of others
+## change it as well as the unit itself, so it is worked out afresh a few times a second.
+var reach_due = 0
+var reach_was = []
 func reach():
- if not walking() or mover.mp <= 0 or aim or not visible: return globe.ribbons.ring({}, null)
- var key = [mover.uid, mover.at, mover.mp, game.turn, game.p.seen.size(), globe.surface_heights.size()]
- if key != globe.ribbons.fence_key: globe.ribbons.ring(game.within(mover), key)
+ if not walking() or mover.mp <= 0 or aim or not visible:
+  reach_was = []
+  return globe.ribbons.ring({}, null)
+ var now = [mover.uid, mover.at, mover.mp, game.turn, game.p.seen.size()]
+ if now == reach_was and Time.get_ticks_msec() < reach_due: return
+ reach_was = now
+ reach_due = Time.get_ticks_msec() + 350
+ var area = game.within(mover)
+ var list = area.keys()
+ list.sort()
+ globe.ribbons.ring(area, [[mover.uid, mover.at], list, globe.surface_heights.size()])
 
 ## The selected unit's route: its stored orders, or a preview to the tile under the mouse.
 func movement_path():
@@ -441,17 +454,18 @@ func movement_path():
 ## The way itself is a ribbon on the ground. Here go the turns it takes.
 func draw_route(path):
  var turns = game.path_turns(mover, path)
+ var tone = Color("ff7a66") if game.fights_at(mover, path.back()) else ui.SEA
  for k in path.size():
   var pt = globe.screen(path[k], 0.08)
   if pt.x < -900: continue
   var last = k == path.size() - 1 or turns[k + 1] != turns[k]
   if last:
    draw_circle(pt, 11, ui.INK)
-   draw_arc(pt, 11, 0, TAU, 24, ui.SEA, 2.0, true)
+   draw_arc(pt, 11, 0, TAU, 24, tone, 2.0, true)
    var txt = str(turns[k])
    var w = ui.BODY.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-   draw_string(ui.BODY, pt + Vector2(-w / 2.0, 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ui.SEA)
-  else: draw_circle(pt, 4, Color("f4d698"))
+   draw_string(ui.BODY, pt + Vector2(-w / 2.0, 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tone)
+  else: draw_circle(pt, 4, tone)
 
 func flash_trade(id):
  flash_owner = game.active

@@ -38,7 +38,7 @@ static func fits(sim, kind, id):
 
 static func open(sim, id):
  var t = sim.world.tiles[id]
- return not t.water and t.kind not in ["Mountains", "Volcano"] and not t.has("urban") and not t.get("wonder", "") and sim.city_at(id) == null and sim.unit_at(id) == null and sim.post_at(id) == null and at(sim, id) == null
+ return not t.water and not sim.world.barred(id) and t.kind not in ["Mountains", "Volcano"] and not t.has("urban") and not t.get("wonder", "") and sim.city_at(id) == null and sim.unit_at(id) == null and sim.post_at(id) == null and at(sim, id) == null
 
 static func add(sim, kind, id):
  sim.uid += 1

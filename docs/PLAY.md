@@ -132,6 +132,12 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.23
+
+- **Natural wonders are impassable** to people, ships and animals, and no town can stand on one. The polar auroras are only light in the sky and stop nobody.
+- **Reach of a unit:** one unbroken outline round the outside, without lines between the tiles inside. It includes the game and enemies the unit could attack this turn, and keeps up with roads, discoveries and the movements of others.
+- **Attacks:** a unit's path turns red when it ends in a fight.
+
 ## New in 0.22
 
 - **Hills:** neighbouring hills form one stretch of high country: tablelands with long scarps, rolling downs or parallel ridges. No tile makes a ring of its own any more.

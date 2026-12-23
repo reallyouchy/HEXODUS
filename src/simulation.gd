@@ -270,7 +270,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   if world.waterway(start):
    # A people opens on the bank, not in the river.
    for j in world.rings(start, 6):
-    if not world.waterway(j) and world.tiles[j].kind not in ["Mountains", "Volcano"] and j not in world.starts:
+    if not world.waterway(j) and not world.barred(j) and world.tiles[j].kind not in ["Mountains", "Volcano"] and j not in world.starts:
      start = j
      world.starts[i] = j
      break
@@ -333,7 +333,7 @@ func awaken(f):
   var ring = world.rings(at, 14)
   for j in ring:
    var t = world.tiles[j]
-   if not t.water and t.owner < 0 and t.kind not in ["Mountains", "Volcano"] and not t.get("navigable", false) and unit_at(j) == null:
+   if not t.water and t.owner < 0 and not world.barred(j) and t.kind not in ["Mountains", "Volcano"] and not t.get("navigable", false) and unit_at(j) == null:
     at = j
     break
  f.home = at
@@ -1020,6 +1020,7 @@ func found(u):
  if u.kind == "Hunter-gatherer" and not has("Fire"): return "Discover Fire to build a camp"
  if u.kind not in ["Hunter-gatherer", "Settler"]: return "A settler is needed"
  if world.waterway(u.at): return "A settlement needs dry ground. The river is for boats"
+ if world.barred(u.at): return "Nobody settles on a natural wonder. Found the town beside it"
  if t.kind in ["Mountains", "Volcano"] or t.owner not in [-1, p.id] or post_at(u.at): return "Choose habitable land that no other people holds"
  if built_on(u.at): return "A city has already built here"
  if world.tiles[u.at].get("fallout", 0) > turn: return "Radioactive ash covers this ground"
@@ -1691,7 +1692,7 @@ func trace_lane(a, b, sail):
     return path
    for i in world.tiles[here].adj:
     var t = world.tiles[i]
-    if t.bio == "Sea ice" or t.kind in ["Mountains", "Volcano"]: continue
+    if t.bio == "Sea ice" or t.kind in ["Mountains", "Volcano"] or world.barred(i) and i != b.at: continue
     if i != b.at and world.waterway(i):
      if not sail or (sail < 2 and t.water and not t.adj.any(func(j): return not world.tiles[j].water)): continue
     var n = d + (1 if t.water else 2)
@@ -2180,7 +2181,7 @@ func supply_path(u,from=-1):
    for j in world.tiles[i].adj:
     if j in parent:continue
     var t=world.tiles[j]
-    if j!=u.at and (t.kind in ["Mountains","Volcano"] or hostile.has(j) or (world.waterway(j) and not sail)):continue
+    if j!=u.at and (t.kind in ["Mountains","Volcano"] or world.barred(j) or hostile.has(j) or (world.waterway(j) and not sail)):continue
     parent[j]=i
     next.append(j)
   ring_now=next
@@ -2263,6 +2264,8 @@ func passable(u, id, origin = -1):
  var tile = world.tiles[id]
 
  if tile.get("bio", "") == "Sea ice": return false
+ # A town that an older game let grow on a wonder can still be reached.
+ if world.barred(id) and city_at(id) == null: return false
  if mode == "Sea": return world.sailing_link(origin, id)
 
  var here = world.tiles[origin]
@@ -2295,14 +2298,26 @@ func move_cost(u, a, b):
  if not world.waterway(b) and not t.get("road", ""): cost += int(t.kind == "Hills") + int(t.bio == "Jungle" or t.bio in Planet.WETLANDS)
  return cost
 
-## Every tile a unit can stand on before this turn is over, by the same rules step() goes by.
+## Whether going to a tile means a fight: game in sight, or anyone this people is at war with.
+func fights_at(u, id):
+ if UNITS[u.kind][2] <= 0 or id < 0: return false
+ if id in p.vision and beast_at(id): return true
+ if prey(u, id): return true
+ var town = city_at(id)
+ var post = post_at(id)
+ if town and town.owner in p.war or post and post.id in p.war: return true
+ return id in p.vision and units.any(func(v): return v.at == id and v.owner in p.war)
+
+## Every tile a unit can get to before this turn is over, by the same rules step() goes by, and those
+## where it would arrive to fight.
 func within(u):
  var out = {}
  if u.mp <= 0 or UNITS[u.kind][7] in ["Air", "Missile"]: return out
  var blocked = {}
  for other in units: if other.owner != u.owner and other.at in p.vision: blocked[other.at] = true
  for town in cities: if town.owner != u.owner: blocked[town.at] = true
- for q in posts: if not q.get("fallen", false): blocked[q.at] = true
+ # People without weapons walk into a free town as guests.
+ for q in posts: if not q.get("fallen", false) and UNITS[u.kind][2] > 0: blocked[q.at] = true
  for b in beasts: if b.at in p.vision: blocked[b.at] = true
  var full = moves(u.owner, u.kind)
  # Moves left on arrival, kept apart for units that have had their one free ride on the rails.
@@ -2314,7 +2329,13 @@ func within(u):
   var left = best[at]
   if left <= 0: continue
   for n in world.tiles[at.x].adj:
-   if n in blocked or n not in p.seen or not passable(u, n, at.x): continue
+   # A step into the unknown is allowed from where the unit stands, not further on.
+   if n not in p.seen and at.x != u.at: continue
+   if n in blocked:
+    # An attack takes any move at all, whatever the ground.
+    if not out.has(n) and passable(u, n, at.x) and fights_at(u, n): out[n] = true
+    continue
+   if not passable(u, n, at.x): continue
    var price = move_cost(u, at.x, n)
    var rail = at.y == 0 and world.tiles[n].get("road", "") == "Railroad" and world.tiles[at.x].get("road", "") == "Railroad"
    if rail: price = 0
@@ -3088,7 +3109,7 @@ func settle_site(u):
  var anchors = [p.home] + towns(p.id).map(func(c): return c.at)
  for i in world.tiles.size():
   var t = world.tiles[i]
-  if t.get("navigable", false) or t.water or t.owner >= 0 or t.kind in ["Mountains", "Volcano"]: continue
+  if t.get("navigable", false) or t.water or t.owner >= 0 or world.barred(i) or t.kind in ["Mountains", "Volcano"]: continue
   if not anchors.any(func(a): return world.near(a, i) < 7.0): continue
   if crowded(i): continue
   var score = 0.0

@@ -1116,6 +1116,9 @@ func current(v):
 func waterway(i):
  return tiles[i].water or tiles[i].get("navigable", false)
 
+## Natural wonders are to be looked at, not walked over. The auroras are only light in the sky.
+func barred(id): return tiles[id].get("natural_id", 0) > 0
+
 func sailing_link(a, b):
  var u = tiles[a]
  var v = tiles[b]

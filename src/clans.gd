@@ -286,7 +286,7 @@ static func wander(sim, post, reach):
  for k in 60:
   var i = rng.randi() % sim.world.tiles.size()
   var t = sim.world.tiles[i]
-  if t.water or t.owner >= 0 or t.kind in ["Mountains", "Volcano"] or sim.world.near(i, post.at) > reach or sim.post_at(i) or sim.unit_at(i) or sim.crowded(i, post): continue
+  if t.water or t.owner >= 0 or sim.world.barred(i) or t.kind in ["Mountains", "Volcano"] or sim.world.near(i, post.at) > reach or sim.post_at(i) or sim.unit_at(i) or sim.crowded(i, post): continue
   post.at = i
   return
 

@@ -27,12 +27,14 @@ func sync(routes):
   add_child(node)
   live[k] = [sig, node]
 
-## The ground a unit can cover this turn, fenced with light. `area` holds the tiles, `key` tells one from another.
+## The ground a unit can cover this turn, with one unbroken curtain of light round the outside.
 var fence = null
 var fence_key = null
 var fence_age = 0.0
 func ring(area, key):
  if key == fence_key: return
+ # The same unit in the same place: its outline changes without rising from the ground again.
+ var same = fence != null and key != null and fence_key != null and key[0] == fence_key[0]
  fence_key = key
  if fence:
   fence.queue_free()
@@ -41,44 +43,55 @@ func ring(area, key):
  fence = MeshInstance3D.new()
  fence.mesh = enclose(area)
  fence.cast_shadow = 0
- fence.material_override = ShaderMaterial.new()
- fence.material_override.shader = preload("res://art/reach.gdshader")
- fence.material_override.render_priority = 3
- fence_age = 0.0
+ var light = ShaderMaterial.new()
+ light.shader = preload("res://art/reach.gdshader")
+ light.render_priority = 3
+ # Where hills or woods stand in front, a faint trace shows through, so that the line never seems broken.
+ if not through:
+  through = Shader.new()
+  through.code = light.shader.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3")
+ light.next_pass = ShaderMaterial.new()
+ light.next_pass.shader = through
+ light.next_pass.render_priority = 3
+ fence.material_override = light
+ fence_age = 9.0 if same else 0.0
  add_child(fence)
+ grow()
+
+var through = null
+func grow():
+ for m in [fence.material_override, fence.material_override.next_pass]: m.set_shader_parameter("born", minf(1.0, fence_age * 1.8))
 
 func _process(delta):
- if not fence: return
+ if not fence or fence_age > 1.0: return
  fence_age += delta if g.motion else 9.0
- if fence_age < 1.0 + 2.0 * delta or not g.motion: fence.material_override.set_shader_parameter("born", fence_age * 1.8)
+ grow()
 
-const CUTS = 5
+const CUTS = 8
 func enclose(area):
+ fresh()
  var w = g.w
  var size = g.cell_scale()
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ # Edges that meet at a corner share the one height worked out for it.
+ var posts = {}
  for i in area:
   var t = w.tiles[i]
   for k in t.corners.size():
    var a = t.corners[k]
    var b = t.corners[k - 1]
    var other = g.neighbor(t, (a + b).normalized())
-   var outer = not area.has(other)
-   if not outer and other < i: continue
+   if area.has(other): continue
    var last = null
    for s in CUTS + 1:
     var f = s / float(CUTS)
-    var v = g.edge_point(a, b, f)
-    var h = g.R + (0.0 if t.water else level(v, i)) + 0.012 * size
-    # The curtain stands a little inside the edge, so that it hugs the tiles it belongs to.
-    var inward = (t.p - v).normalized()
-    var row
-    if outer: row = [(v + inward * 0.03 * w.spacing).normalized() * h, (v + inward * 0.03 * w.spacing).normalized() * (h + 0.2 * size)]
-    else: row = [v * (h + 0.01 * size) + inward * 0.008 * size, v * (h + 0.01 * size) - inward * 0.008 * size]
+    var v = a if s == 0 else (b if s == CUTS else a.lerp(b, f).normalized())
+    if not posts.has(v): posts[v] = g.R + maxf(level(v, i), level(v, other)) + 0.012 * size
+    var row = [v * posts[v], v * (posts[v] + 0.2 * size)]
     if last:
-     for q in [[last, 0, f - 1.0 / CUTS], [last, 1, f - 1.0 / CUTS], [row, 1, f], [last, 0, f - 1.0 / CUTS], [row, 1, f], [row, 0, f]]:
-      st.set_color(Color.WHITE if outer else Color.BLACK)
+     var from = f - 1.0 / CUTS
+     for q in [[last, 0, from], [last, 1, from], [row, 1, f], [last, 0, from], [row, 1, f], [row, 0, f]]:
       st.set_uv(Vector2(q[2], q[1]))
       st.add_vertex(q[0][q[1]])
     last = row
@@ -96,11 +109,15 @@ func level(v, id):
   known[key] = maxf(0.0, g.scape.level(v, id))
  return known[key]
 
-func weave(path):
+## Forgets the heights of a world that has gone.
+func fresh():
  var stamp = [g.w.get_instance_id(), g.surface_heights.size()]
  if stamp != known_for:
   known_for = stamp
   known.clear()
+
+func weave(path):
+ fresh()
  var tiles = g.w.tiles
  # Ease the zigzag of tile centres first, then run one curve through what is left.
  var knots = []
