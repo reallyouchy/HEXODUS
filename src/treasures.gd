@@ -32,7 +32,7 @@ static func slug(name):
  return out
 static func picture(name): return "res://art/works/%s.webp" % slug(name)
 ## The picture to show, or a plain stand-in while one is missing.
-static func shown(name): return picture(name) if ResourceLoader.exists(picture(name)) else "res://art/works/stone_mask.webp"
+static func shown(name): return picture(name) if ResourceLoader.exists(picture(name)) else "res://art/works/mask_of_pakal.webp"
 static func works_of(person): return ITEMS.keys().filter(func(k): return ITEMS[k][1] == person)
 
 ## Campaigns from before 0.32 kept invented pieces. Each becomes a real one.

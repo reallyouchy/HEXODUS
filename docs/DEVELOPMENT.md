@@ -113,7 +113,10 @@ Open unless listed above.
 - `src/loyalty.gd` holds loyalty, rebels and free cities; `src/projects.gd` the projects; `src/realms.gd` the rules of the three space ages and `src/ui/realms.gd` their panels.
 - `src/spacescape.gd` is the base of the three space maps: `orrery.gd` (planets), `starmap.gd` (the galaxy) and `webmap.gd` (the cosmic web). Each sets its own camera environment. World textures come from `tools/worlds.py`.
 - Path, sight and border caches in `simulation.gd` are cleared by `reset_routes()` and `redraw_borders()`. Call the first after land, roads or towns change and the second after only territory does.
-- `src/trade.gd` moves merchants a turn at a time; `src/treasures.gd` holds great works, relics and artifacts. The list itself is `src/collection.gd`. Pictures come from `tools/museum.py` (photographs in the public domain) and `tools/pages.py` (pages and scores); tunes from `tools/songs.py` and `tools/treasures.py music`.
+- `src/trade.gd` moves merchants a turn at a time; `src/treasures.gd` holds great works, relics and artifacts. The list itself is `src/collection.gd`. Every one has its own handmade piece and shares nothing but its stand:
+  - `tools/sculpt/` models relics, artifacts and fossils in code (`kit.py` has the clay, `make.py [names]` writes `art/works/models/*.glb`; needs numpy, scipy, scikit-image, pillow and fast-simplification).
+  - `tools/paint.py <studies> [names]` paints the paintings stroke by stroke at the proportions of the originals. The studies are not in the repository. `tools/pages.py` sets the writings and scores, `tools/songs.py` and `tools/treasures.py music` play the tunes.
+  - `src/pedestal.gd` puts a piece on its altar, plinth or column. `gallery()` in `src/main.gd` shows it and lets the player turn it. `tools/pedestals.gd` renders the icons after a model changes.
 - `src/strike.gd` has the rules for aircraft, missiles and nuclear arms, and `src/sortie.gd` flies them and any other arcing shot. `Simulation.bombard` is a city's own fire.
 - `tools/uniques.py` writes `art/uniquetroops.glb` and `art/uniques.glb`. `Townscape.STATURE` keeps wonders in scale with each other.
 - `Works.SITES` lists what each wonder asks of its land.

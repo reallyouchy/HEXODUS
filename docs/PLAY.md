@@ -142,6 +142,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **Great people and relics take three steps each**, listed as you go. Claim a great person or pass on them for gold.
 - **Beliefs come in three tiers**, one for each of your first three prophets. A faith has one holy unit and one holy building. Holy units carry a set number of sermons.
 - **Real works only.** 88 great writings, paintings, pieces of music, relics, artifacts and fossils, each one real, with its picture, its words or its tune.
+- **A museum you can turn.** Each piece is made by hand after the real one and stands before a grey wall in colored light: relics on an altar in gold, artifacts and fossils on a plinth in teal, great works on a Greek column in purple. Drag to turn it. It stays while you hold it. Click to move on.
 - **Megacities** can grow their center over two more tiles, neighboring ones can join into a megalopolis, and late in the game every city on the planet can become one ecumenopolis.
 
 ### Into space

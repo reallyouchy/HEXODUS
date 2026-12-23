@@ -84,7 +84,10 @@ static func tile(app, parent, w, x, y, action, tip, chosen = false):
  var ui = app.ui
  var b = ui.btn(parent, "", x, y, SIZE, SIZE, action, 3 if chosen else 0, tip)
  if w:
-  var pic = ui.put(b, TextureRect.new(), 4, 4, SIZE - 8, SIZE - 8)
+  var glow = ui.put(b, ColorRect.new(), 3, 3, SIZE - 6, SIZE - 6)
+  glow.color = preload("res://src/pedestal.gd").hue(app.sim.Treasures.kind(w)).lerp(Color(0.34, 0.34, 0.36), 0.6)
+  glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  var pic = ui.put(b, TextureRect.new(), 6, 6, SIZE - 12, SIZE - 12)
   pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
   pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
   pic.texture = load(app.sim.Treasures.shown(w))

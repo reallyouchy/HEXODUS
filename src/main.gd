@@ -135,6 +135,8 @@ var tech_box
 var click_id = 0
 
 func _ready():
+ # On the web the leaders' courts travel in a file of their own: itch.io takes none above 200 MB.
+ if OS.has_feature("web"): ProjectSettings.load_resource_pack("courts.pck", false)
  ui.trace = func(label): get_node("/root/Log").action(sim, label)
  get_tree().auto_accept_quit = false
  net.name = "Net"
@@ -296,7 +298,10 @@ func _process(delta):
   expire -= delta
   notice.modulate.a = clamp(expire * 2, 0.0, 1.0)
  if cine:
-  cine_t += delta
+  # A piece in someone's hands is not taken away.
+  if grip: grip_hold = 5.0
+  elif grip_hold > 0.0: grip_hold -= delta
+  if grip_hold <= 0.0 or cine_t < 2.0 or cine_mode != "work": cine_t += delta
   var q = cine_t * 5.8 / cine_len
   if cine_mode == "":
    g.lon += delta * 0.18
@@ -310,6 +315,7 @@ func _process(delta):
   if text: text.modulate.a = smoothstep(0.8, 1.8, cine_t) * (1.0 - smoothstep(4.6, 5.4, q))
   var hall = cine.get_node_or_null("Gallery")
   if hall: hall.modulate.a = smoothstep(0.3, 1.4, cine_t) * (1.0 - smoothstep(4.8, 5.6, q))
+  if hall: get_viewport().disable_3d = hall.modulate.a > 0.98
   var tint = cine.get_node_or_null("Tint")
   if tint: tint.modulate.a = smoothstep(0.0, 1.5, cine_t) * (1.0 - smoothstep(5.0, 5.8, q))
   if cine_t >= cine_len: end_cinematic()
@@ -984,6 +990,11 @@ func point_at(i):
 ## A short cinematic: letterbox, a slow sweep around the planet and a title card.
 ## The work itself, framed in the middle of the screen. Music plays its opening while it is shown.
 var song
+const Pedestal = preload("res://src/pedestal.gd")
+var stand = null
+var grip = false
+var gripped = 0.0
+var grip_hold = 0.0
 func gallery(w):
  var T = sim.Treasures
  var hall = Control.new()
@@ -991,20 +1002,31 @@ func gallery(w):
  hall.modulate.a = 0.0
  hall.mouse_filter = Control.MOUSE_FILTER_IGNORE
  cine.add_child(hall)
- var art = load(T.shown(w))
- # The frame takes the shape of the original, never a square of its own.
- var shape = art.get_size()
+ cine.move_child(hall, 0)
  var words = T.words(w)
- var room = Vector2(560, 420) if words else Vector2(900, 420)
- var big = shape * minf(room.x / shape.x, room.y / shape.y)
- var mid = Vector2(400 if words else 720, 312)
- ui.panel(hall, mid.x - big.x / 2 - 14, mid.y - big.y / 2 - 14, big.x + 28, big.y + 28, Color("1c130b"), ui.GOLD, 6, false)
- ui.panel(hall, mid.x - big.x / 2 - 4, mid.y - big.y / 2 - 4, big.x + 8, big.y + 8, Color("0c0805"), Color("7d5f33"), 2, false)
- var pic = ui.put(hall, TextureRect.new(), mid.x - big.x / 2, mid.y - big.y / 2, big.x, big.y)
+ var vp = SubViewport.new()
+ vp.size = Vector2i(Vector2(1440, 810) * clampf(get_viewport().get_screen_transform().get_scale().x, 0.6, 1.5))
+ vp.own_world_3d = true
+ vp.msaa_3d = Viewport.MSAA_2X if OS.has_feature("web") else Viewport.MSAA_4X
+ vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+ hall.add_child(vp)
+ stand = Pedestal.new(T.slug(w), T.kind(w), load(T.shown(w)))
+ vp.add_child(stand)
+ stand.compose(words != "")
+ grip = false
+ grip_hold = 0.0
+ var pic = ui.put(hall, TextureRect.new(), 0, 0, 1440, 810)
  pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
- pic.texture = art
- if words: ui.txt(hall, "“" + words + "”", 760, 130, 560, 360, 30 if words.length() < 130 else 23, ui.PALE, true, 1, true)
- var about = "   ·   ".join([T.dated(w), T.about(w), T.size(w)].filter(func(x): return x != ""))
+ pic.texture = vp.get_texture()
+ var low = GradientTexture2D.new()
+ low.fill_to = Vector2(0, 1)
+ low.gradient = Gradient.new()
+ low.gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.01, 0.01, 0.02, 0.93)])
+ low.gradient.offsets = PackedFloat32Array([0.0, 0.5])
+ ui.put(hall, TextureRect.new(), 0, 470, 1440, 340).texture = low
+ if words: ui.txt(hall, "“" + words + "”", 780, 120, 540, 380, 30 if words.length() < 130 else 23, ui.PALE, true, 1, true)
+ cine.get_node("Hint").text = "Drag to turn it   ·   Click to skip"
+ var about = "   ·   ".join([T.dated(w), T.size(w)].filter(func(x): return x != ""))
  ui.txt(cine.get_node("Words"), about, 120, 682, 1200, 44, 16, ui.TEXT, false, 1, true)
  if not sim.Treasures.SONGS.has(w): return
  music.stream_paused = true
@@ -1038,8 +1060,8 @@ func cinematic(title, line, sound = "sting", force = false):
  words.name = "Words"
  words.modulate.a = 0.0
  cine.add_child(words)
- ui.txt(cine, "Click or press any button to skip", 980, 756, 408, 28, 15, ui.MUTED, false, 2)
- ui.txt(words, title.to_upper(), 0, 560, 1440, 80, 56, ui.PALE, true, 1)
+ ui.txt(cine, "Click or press any button to skip", 980, 756, 408, 28, 15, ui.MUTED, false, 2).name = "Hint"
+ ui.txt(words, title.to_upper(), 0, 560, 1440, 80, 56 if title.length() < 32 else 40, ui.PALE, true, 1)
  ui.txt(words, line, 0, 640, 1440, 40, 22, ui.GOLD, false, 1)
  cine_t = 0.0
  cine_keep = g.distance
@@ -1056,6 +1078,8 @@ func end_cinematic():
  if is_instance_valid(song): song.queue_free()
  music.stream_paused = false
  cine = null
+ stand = null
+ get_viewport().disable_3d = false
  g.distance = cine_keep
  hud.visible = true
  atlas.visible = mode == "play" and modal == ""
@@ -1280,6 +1304,26 @@ func _input(e):
   return
  if not cine and mode not in ["intro", "zoom"]: return
  if e is InputEventKey and e.echo: return
+ if cine and is_instance_valid(stand):
+  # Dragging turns the piece on its stand. A click that does not move still skips.
+  if e is InputEventMouseMotion:
+   if grip:
+    gripped += absf(e.relative.x) + absf(e.relative.y)
+    if gripped > 6.0: stand.drag(e.relative.x)
+   get_viewport().set_input_as_handled()
+   return
+  if e is InputEventScreenTouch or e is InputEventScreenDrag: return
+  if e is InputEventMouseButton:
+   get_viewport().set_input_as_handled()
+   if e.button_index != MOUSE_BUTTON_LEFT: return
+   if e.pressed:
+    grip = true
+    gripped = 0.0
+   elif grip:
+    grip = false
+    stand.release()
+    if gripped <= 6.0: end_cinematic()
+   return
  if not (e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton or e is InputEventScreenTouch) or not e.pressed: return
  get_viewport().set_input_as_handled()
  dragging = false
