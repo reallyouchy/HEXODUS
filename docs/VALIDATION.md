@@ -1,3 +1,13 @@
+# 0.27.0 verification
+
+- tests/heritage.gd is new. At all four sizes of the true Earth, every wonder stands on its hand-picked tiles, no two share a tile, every river that enters the Grand Canyon, the Li or one of the great falls reaches the sea, and every wonder on a people's home tile is left out and reported. It also starts all 54 peoples together at each size, each on valid ground.
+- Turns with 54 peoples took about 0.2 s on Small and 0.3 s on Huge, in the first three turns of a game on a Linux machine without a display. Late games with a full roster were not measured.
+- 29 of the 30 scripts in tests/test.sh pass. tests/seams.gd still fails on the same lone island as on 0.26.0, with the same number of steps (16).
+- The wonders were judged by eye in rendered stills, mostly on the Standard Earth, some on Small and Large. Their look on Huge and on generated worlds was not reviewed one by one.
+- Not checked: frame rate on real graphics hardware, and the Windows and Linux builds.
+
+---
+
 # 0.26.0 verification
 
 - Cliffs are the same height on every kind of map. The brink of a cliff on flat coast measures 0.148 on the true Earth and 0.149 on generated worlds, and lone islands follow the same limit.

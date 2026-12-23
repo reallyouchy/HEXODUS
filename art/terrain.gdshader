@@ -16,7 +16,7 @@ uniform sampler2D flags_tex : filter_nearest;
 uniform sampler2D pads : filter_nearest;
 uniform sampler2D ground : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D ground_n : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform vec4 owners[16];
+uniform vec4 owners[64];
 varying vec3 place;
 varying vec3 up_v;
 varying vec3 mn;
@@ -487,7 +487,7 @@ void fragment(){
 		snow*=1.-.97*smoothstep(.125+.096*ice,.34+.085*ice,mask);
 		float cover=freeze*(1.-smoothstep(.2,.5,warmth))*(1.-dry*.78);
 		snow=max(snow,smoothstep(.26,.76,cover+relief*.31+.18*(f2-.5))*(1.-smoothstep(.17,.54,mask)));
-		if(mark==5.||mark==14.||mark==17.||mark==30.)snow=0.;
+		if(mark==5.||mark==14.||mark==17.||mark==30.||mark>=35.&&mark<=44.)snow=0.;
 		if(alien)snow*=ice;
 		vec3 frost=mix(vec3(.53,.66,.78),vec3(.88,.87,.86),.23+.52*f2+.2*gd.a);
 		col=mix(col,frost*(.85+.28*gd.a-.25*cracks),snow);
@@ -594,6 +594,80 @@ void fragment(){
 				col=mix(col,poolc,flat_*smoothstep(.55,.85,chalk)*(.45+.5*brim));
 				puddle=max(puddle,.7*flat_*smoothstep(.55,.85,chalk)*brim);
 				snow=0.;
+			}
+			if(mark==2.||mark==35.||mark==36.){
+				// The faces of the great falls: brown basalt or grey dolomite in level courses, wet and mossed.
+				float cut_=smoothstep(.16,.34,slope)*smoothstep(.0,.04,alt);
+				vec3 face_=mark!=36.?mix(vec3(.22,.15,.11),vec3(.40,.27,.19),f2):mix(vec3(.30,.28,.25),vec3(.52,.48,.42),f2);
+				face_*=.7+.45*smoothstep(0.,.4,fract(alt*34.+f1));
+				face_=mix(face_,vec3(.16,.27,.09),(mark==2.?.2:.55)*smoothstep(.5,.72,vnoise(place*19.)));
+				col=mix(col,face_,cut_*.92);
+			}
+			if(mark==37.||mark_nb==37.){
+				// Yosemite: pale granite, polished and streaked black where water runs, over deep green meadow.
+				float w=(mark==37.?1.-sh:0.)+(mark_nb==37.?sh:0.);
+				float wall_=smoothstep(.10,.30,slope);
+				float drip=vnoise(vec3(place.x*31.,alt*3.,place.z*31.))*.6+vnoise(vec3(place.x*67.,alt*5.,place.z*67.))*.4;
+				vec3 gran=mix(vec3(.62,.60,.57),vec3(.90,.87,.81),f2*.6+gd.b*.4);
+				gran=mix(gran,vec3(.66,.56,.45),.5*smoothstep(.5,.7,f1));
+				gran=mix(gran,vec3(.25,.25,.26),.6*smoothstep(.56,.74,drip)*smoothstep(.2,.45,slope));
+				float bald=max(wall_,smoothstep(.16,.24,alt)*smoothstep(.44,.60,f1*.7+f2*.3));
+				bald=max(bald,smoothstep(.42,.5,alt));
+				col=mix(col,gran,w*bald*.95);
+			}
+			if((mark==38.||mark_nb==38.)&&alt>.004){
+				// Galápagos: mossy uplands in the mist, dry scrub below, bare black lava at the shore and in the craters.
+				vec3 up_=mix(vec3(.36,.36,.19),mix(vec3(.17,.31,.11),vec3(.33,.43,.17),f2),smoothstep(.045,.10,alt+.03*(f1-.5)));
+				up_=mix(up_*(.8+.4*gd.b),mix(vec3(.10,.095,.09),vec3(.24,.19,.16),f2),smoothstep(.25,.6,facies.w));
+				col=mix(col,up_,smoothstep(.004,.012,alt));
+			}
+			if(mark==39.||mark==40.){
+				float high=mark==39.?.17:.13;
+				// Alpine rock: slate and gneiss in slanting beds on the Matterhorn, pale rose granite in Paine.
+				float tilt=alt*24.+dot(place,vec3(3.1,1.7,-2.3))+f1*2.2;
+				vec3 rock_=mark==39.?mix(vec3(.30,.28,.28),vec3(.52,.47,.41),f2*.62+.16*smoothstep(.2,.7,fract(tilt*.4))+.22*vnoise(place*23.))
+					:mix(vec3(.44,.42,.41),vec3(.74,.67,.61),f2*.6+.4*vnoise(vec3(place.x*43.,alt*4.,place.z*43.)));
+				if(mark==40.)rock_=mix(rock_,mix(vec3(.10,.10,.12),vec3(.22,.21,.22),f2),smoothstep(.25,.6,facies.w));
+				float bare_=max(smoothstep(high,high+.10,alt+.10*(f1-.5)),smoothstep(.22,.4,slope));
+				col=mix(col,rock_*(.78+.42*gd.b),bare_);
+				// Snow lies wherever a ledge or a couloir will hold it, and spreads into glaciers below the walls.
+				float ledge_=mark==39.?1.-smoothstep(.36,.56,slope+.30*(f2-.5)+.16*(f1-.5)):1.-smoothstep(.16,.34,slope+.16*(f2-.5));
+				float hold=ledge_*smoothstep(high+.06,high+.17,alt+.10*(f1-.5));
+				if(mark==40.)hold=max(hold,smoothstep(.78,.92,facies.y+.08*(f2-.5))*(1.-.8*smoothstep(.50,.66,slope+.30*(f2-.5)+.16*(f1-.5))));
+				if(mark==39.)hold=max(hold,.8*smoothstep(.5,.72,vnoise(vec3(vent_xy*24.,alt*5.))*.6+f2*.4)*smoothstep(.28,.45,alt));
+				col=mix(col,vec3(.90,.93,.97)*(.9+.12*gd.a),hold*(1.-.7*smoothstep(.25,.6,facies.w)));
+			}
+			if(mark==41.){
+				// Li: woods down to the water on every hill, grey limestone where they are too steep to root.
+				float hill_=smoothstep(.075,.12,alt);
+				float bare_=.8*smoothstep(.70,.88,slope+.40*(f2-.5));
+				vec3 lime=mix(vec3(.44,.44,.40),vec3(.70,.67,.58),f2)*(.75+.35*vnoise(vec3(place.x*37.,alt*3.,place.z*37.)));
+				vec3 leaf=mix(vec3(.12,.27,.10),vec3(.30,.45,.17),f2)*(.72+.55*gd.b);
+				col=mix(col,mix(leaf,lime,bare_),hill_);
+			}
+			if(mark==42.){
+				// Lysefjord: grey gneiss in long horizontal joints, stained dark by rain, with heather in the hollows on top.
+				float wall_=smoothstep(.16,.34,slope);
+				float drip=vnoise(vec3(place.x*33.,alt*2.,place.z*33.));
+				vec3 gneiss=mix(vec3(.46,.45,.45),vec3(.76,.73,.69),f2*.6+gd.b*.4)*(.74+.34*smoothstep(0.,.3,fract(alt*17.+f1*1.3)));
+				gneiss=mix(gneiss,vec3(.20,.20,.21),.55*smoothstep(.52,.72,drip)*wall_);
+				float top_=(1.-wall_)*smoothstep(.10,.18,alt);
+				col=mix(col,gneiss,max(wall_,top_*smoothstep(.36,.54,f2*.4+f1*.6)));
+				col*=mix(1.,.55,wall_*smoothstep(.03,.0,alt));
+			}
+			if(mark==43.&&chalk<.02){
+				// The floor of the grove: moss and fallen leaves in green shade.
+				col=mix(col,mix(vec3(.16,.24,.08),vec3(.34,.33,.14),f2)*(.8+.4*gd.b),.75*(1.-smoothstep(.40,.60,r0+.10*(f1-.5))));
+			}
+			if(mark==44.){
+				// Crater Lake: grey and rust pumice in bedded walls, old snow under the rim, woods lower down.
+				float in_=1.-smoothstep(.34,.38,r0);
+				vec3 pum=mix(vec3(.36,.32,.29),vec3(.60,.53,.45),f2)*(.75+.4*smoothstep(0.,.35,fract(alt*30.+f1*1.5)));
+				pum=mix(pum,vec3(.50,.27,.19),.45*smoothstep(.58,.72,f1));
+				float bare_=max(in_*smoothstep(.14,.17,r0),smoothstep(.27,.36,alt+.10*(f2-.5)));
+				col=mix(col,pum,bare_);
+				float old=smoothstep(.28,.35,alt+.16*(f1-.5)+.08*(f2-.5))*(1.-smoothstep(.18,.34,slope));
+				col=mix(col,vec3(.90,.93,.97)*(.9+.12*gd.a),old*.92);
 			}
 			if(mark==17.){
 				// Tepui walls: pink-grey sandstone streaked dark by seeping water, over a wet green top.
@@ -704,7 +778,7 @@ void fragment(){
 	// The outline of the tiles is not drawn across the beds of lakes and rivers, where water would show it bent.
 	col=mix(col,vec3(.95,.88,.66),grid*(1.-smoothstep(.1,.4,COLOR.a))*far*.82*(1.-smoothstep(.002,.014+min(.045,fwidth(edge)),edge)));
 	if(own>0){
-		vec3 civ=owners[min(own-1,15)].rgb;
+		vec3 civ=owners[min(own-1,63)].rgb;
 		col=mix(col,civ,.07);
 		if(other!=own)col=mix(col,civ,(1.-smoothstep(.004,.053,edge))*.65);
 	}
@@ -728,7 +802,7 @@ void fragment(){
 	}
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;
-	float wired=own>0?owners[min(own-1,15)].a:0.;
+	float wired=own>0?owners[min(own-1,63)].a:0.;
 	float speck=hash(floor(place*(60.+wired*50.)));
 	float lights=(1.-volcanic)*st.a*night*step(.81-st.a*.24-wired*.12,speck)*smoothstep(.03,.65,edge)*smoothstep(3.,9.,length(VERTEX));
 	lights*=.75+.25*sin(TIME*(1.3+speck*2.)+speck*40.)*(1.-wired);

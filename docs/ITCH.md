@@ -8,12 +8,12 @@ Look past the clouds. A coastline offers a new home. A distant fleet offers a ch
 
 Choose from 53 leaders and explore a new world shaped by your civilization’s preferred terrain. Build a river settlement, pick traditions and policies, bargain with neighbors and protect the routes that supply your forces. Win through tourism, alliances, conquest, legacy or a final galactic launch.
 
-Play solo against three AI powers or share a computer with up to three friends. This early alpha supports mouse and keyboard. For a repeatable opening, choose Egypt and set the map seed to 78.
+Play solo against as few as one AI power or as many as 53, or share a computer with friends. 34 natural wonders, from Iguazu Falls to Lysefjord, stand on the real Earth map where they stand in ours. This early alpha supports mouse and keyboard. For a repeatable opening, choose Egypt and set the map seed to 78.
 
 ## Upload settings
 
 1. Create a game project named **HEXODUS**. Set its type to **HTML** and its release status to **In development**.
-2. Upload `HEXODUS-v0.26.0-web.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root.
+2. Upload `HEXODUS-v0.27.0-web.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root.
 3. Set a 16:9 frame, ideally 1280 × 720, enable fullscreen and use click to launch. The single-threaded build needs WebGL 2 and works without shared array buffers.
 4. Upload `HEXODUS-windows.zip` and `HEXODUS-linux.zip` as separate downloadable files for Windows and Linux x86-64.
 5. Use [the cover](images/cover.png) and [gameplay captures](images/) for the listing. Suggested tags include turn-based strategy, 4X, low-poly, singleplayer and local multiplayer.
@@ -24,9 +24,9 @@ Play solo against three AI powers or share a computer with up to three friends. 
 An authenticated itch.io Butler client and an existing project can upload the same packages using the following commands. Set ITCH_PROJECT to the account and project slug joined by a slash.
 
 ```sh
-butler push build/HEXODUS-v0.26.0-web.zip "$ITCH_PROJECT:html5" --userversion 0.26.0
-butler push build/packages/HEXODUS-windows.zip "$ITCH_PROJECT:windows" --userversion 0.26.0
-butler push build/packages/HEXODUS-linux.zip "$ITCH_PROJECT:linux" --userversion 0.26.0
+butler push build/HEXODUS-v0.27.0-web.zip "$ITCH_PROJECT:html5" --userversion 0.27.0
+butler push build/packages/HEXODUS-windows.zip "$ITCH_PROJECT:windows" --userversion 0.27.0
+butler push build/packages/HEXODUS-linux.zip "$ITCH_PROJECT:linux" --userversion 0.27.0
 ```
 
 Keep account credentials outside this repository.

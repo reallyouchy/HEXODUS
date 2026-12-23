@@ -41,7 +41,10 @@ func run():
 	print("build ms ", Time.get_ticks_msec() - t0)
 	g.fixed_hour = env("HOUR", 0.7)
 	for e in views:
-		g.focus(e[1], true)
+		# PART looks at another tile of the same wonder.
+		var part = sim.world.Landmarks.table(sim.world, e[1]) if cells[e[1]].has("natural_id") and cells[e[1]].natural_id > 0 else [e[1]]
+		var aim = part[mini(int(env("PART", 0)), part.size() - 1)]
+		g.focus(aim, true)
 		g.range_now = env("RANGE", 2.6)
 		g.distance = g.range_now
 		g.tilt_override = env("TILT", 0.95)
@@ -51,7 +54,7 @@ func run():
 			g.heading = atan2(look.x, look.z) + env("HEAD", 0.0)
 		for n in 90:
 			await process_frame
-			if (g.shell.basis.inverse() * Vector3.BACK).distance_to(cells[e[1]].p) < 0.25: break
+			if (g.shell.basis.inverse() * Vector3.BACK).distance_to(cells[aim].p) < 0.25: break
 		var until = Time.get_ticks_msec() + 40000
 		# Done once a whole pass finds nothing left to cut more finely.
 		while Time.get_ticks_msec() < until:

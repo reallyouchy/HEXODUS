@@ -2113,7 +2113,7 @@ func paint():
  refresh_flags()
  refresh_twisters()
  var owners = []
- for k in 16:
+ for k in 64:
   var oc = Color(sim.CIVS[sim.players[k].civ][7]) if sim and k < sim.players.size() else Color.WHITE
   oc.a = (1.0 if sim.has("Electricity", sim.players[k]) else 0.0) if sim and k < sim.players.size() else 0.0
   owners.append(oc)
@@ -2168,7 +2168,7 @@ func adorn():
   var t = w.tiles[i]
   var seen = laid(i)
   if not seen: continue
-  if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12 and t.get("natural_id", -1) != 1:
+  if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12 and t.get("natural_id", -1) not in Planet.FALLS:
    var breadth = R * w.spacing * t.width
    haze(w.river_at(i, 0.55)[0], Vector2(breadth * 4.2, breadth * 1.66), i)
   if horizon and t.get("natural_id", -1) > 0 and t.get("wonder_center", i) == i: wonder_air(i, t)
@@ -2217,6 +2217,31 @@ func wonder_air(i, t):
   1:
    great_falls(i, t, ax)
    for k in 5: haze(at.call(0.07, (k - 2) * 0.15), Vector2(0.34, 0.36 + 0.08 * (k % 2)) * u, i, 0.42)
+  24:
+   great_falls(i, t, ax)
+   for k in 3: haze(at.call(0.04 + 0.07 * k, 0.0), Vector2(0.3, 0.4 - 0.06 * k) * u, i, 0.42)
+   for k in 10: haze(rim_at(i, 24, (k - 4.5) * 0.17, -0.07), Vector2(0.2, 0.17) * u, i, 0.34)
+  25:
+   great_falls(i, t, ax)
+   for k in 5: haze(rim_at(i, 25, (k - 2) * 0.09, -0.06), Vector2(0.24, 0.34 + 0.06 * (k % 2)) * u, i, 0.42)
+   for k in 3: haze(rim_at(i, 25, 0.34 + 0.08 * k, -0.045), Vector2(0.16, 0.14) * u, i, 0.34)
+  26:
+   var st = water_sheet()
+   # Yosemite Falls in three leaps on the sunny side, Bridalveil across from El Capitan, Nevada Fall at the head.
+   leap(st, i, ax, 0.44, -1.0, 0.014)
+   leap(st, i, ax, 1.02, 1.0, 0.009)
+   leap(st, i, ax, 0.4, 1.0, 0.007)
+   lay_water(st)
+  29:
+   var e = Planet.Landmarks.LAKE_PAINE
+   tarn_water(i, ax, e[0], e[1], e[2] * 1.25, e[3] * 1.3, 2.0)
+  31:
+   # Two white threads run down the walls of the fjord.
+   var st = water_sheet()
+   leap(st, i, ax, 0.34, 1.0, 0.007, 31)
+   leap(st, i, ax, 0.16, -1.0, 0.006, 31)
+   lay_water(st)
+  33: tarn_water(i, ax, 0.0, 0.0, 0.335, 0.335, 1.0)
   11: for k in 4: haze(at.call(0.12 * sin(k * 1.9), 0.12 * cos(k * 1.9)), Vector2(0.24, 0.3) * u, i)
   14: stone_arch(i, ax)
   16:
@@ -2253,15 +2278,67 @@ func lay_water(st):
  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
  mesh_node(maps, mesh, river_mat).cast_shadow = 0
 
+## A brook laid along points on the ground, given as [ahead, aside].
+func brook(st, i, ax, pts, half, up):
+ var last = null
+ var low = INF
+ for k in pts.size():
+  var e = pts[k]
+  var way = Vector2(pts[mini(k + 1, pts.size() - 1)][0] - pts[maxi(k - 1, 0)][0], pts[mini(k + 1, pts.size() - 1)][1] - pts[maxi(k - 1, 0)][1]).normalized()
+  var mid = at_facet(ax, e[0], e[1])
+  low = minf(low, w.landscape(mid, w.locate(mid, i))[0])
+  var row = []
+  for q in [-1.0, 0.0, 1.0]: row.append([at_facet(ax, e[0] - way.y * half * q, e[1] + way.x * half * q) * (R + low + up * w.lay), (ax[0] * way.x + ax[1] * way.y).normalized(), absf(q), 0.0, smoothstep(0.0, 0.15, float(k) / pts.size())])
+  if last:
+   water_quad(st, i, last[0], last[1], row[1], row[0])
+   water_quad(st, i, last[1], last[2], row[2], row[1])
+  last = row
+
+## Water that drops from the rim of a valley into it. `side` says which rim, `f` how far along.
+func leap(st, i, ax, f, side, half, wonder = 26):
+ var L = Planet.Landmarks
+ var from = (L.yosemite_bend(f) + side * (L.yosemite_half(f) + 0.1)) if wonder == 26 else (L.fjord_bend(f) + side * (L.fjord_half(f) + 0.08))
+ # Look the other way from the rim: forward is out over the valley.
+ var turned = [-ax[1] * side, ax[0] * side, (ax[2] + (ax[0] * f + ax[1] * from) * w.spacing).normalized()]
+ var ground = func(x): return w.landscape(at_facet(turned, x, 0.0), w.locate(at_facet(turned, x, 0.0), i))[0]
+ var lip = 0.0
+ var top = ground.call(0.0)
+ while lip < 0.2 and ground.call(lip + 0.006) > top - 0.05 * w.lay: lip += 0.006
+ var low = INF
+ var foot = 0.03
+ for k in 12:
+  var g_ = ground.call(lip + 0.01 + 0.008 * k)
+  if g_ < low - 0.012: foot = 0.01 + 0.008 * k
+  low = minf(low, g_)
+ low = maxf(low, 0.0)
+ for k in 5: pane(st, i, turned, lip - 0.06 + k * 0.012, lip - 0.048 + k * 0.012, half * 0.8, half * 0.8, 0.005, 0.1 + 0.1 * k, k / 4.0)
+ curtain(st, i, turned, lip - 0.003, func(_s): return 0.0, -half, half, 4, ground.call(lip) + 0.005, low, foot + 0.006, [])
+ haze(at_facet(turned, lip + 0.035, 0.0), Vector2(0.13, 0.1) * R * w.spacing, i, 0.34)
+
+## Still water held up in a hollow: level, round, and cut off by the ground it lies in.
+func tarn_water(i, ax, f0, s0, long, wide, tint):
+ var st = water_sheet()
+ var y = R + Planet.Landmarks.tarn(w, i, w.tiles[i].natural_id) * w.lay
+ var last = null
+ for k in 49:
+  var a = TAU * k / 48.0
+  var row = []
+  for n in 7:
+   var x = n / 6.0
+   row.append([at_facet(ax, f0 + cos(a) * long * x, s0 + sin(a) * wide * x) * y, ax[0], 0.35 * x, 0.0, 1.0])
+  if last: for n in 6: water_quad(st, i, last[n], last[n + 1], row[n + 1], row[n], tint)
+  last = row
+ lay_water(st)
+
 ## Corners are [place, flow, across (0 midstream, 1 bank), white water, strength].
-func water_quad(st, i, a, b, c, d):
+func water_quad(st, i, a, b, c, d, tint = 0.0):
  var heat = w.tiles[i].heat
  for e in [a, b, c, a, c, d]:
   st.v.append(e[0])
   st.n.append(e[1])
   st.c.append(Color(heat, e[4], 0.6, e[3]))
   st.u.append(Vector2(i, e[2] * e[2]))
-  st.u2.append(Vector2(0.7, 0.0))
+  st.u2.append(Vector2(0.7, tint))
 
 func at_facet(ax, f, s): return (ax[2] + (ax[0] * f + ax[1] * s) * w.spacing).normalized()
 
@@ -2288,35 +2365,115 @@ func curtain(st, i, ax, f, lip, s0, s1, n, top, low, far, gaps):
    for q in [a, b]:
     var v = at_facet(ax, f + lip.call(q) + far * (0.72 + 0.28 * sin(q * 61.0)) * sqrt(x), q)
     row.append([v * (R + lerpf(top, low, x)), (-v + ax[0] * 0.2).normalized(), 0.1, lerpf(0.35, 1.0, sqrt(x)), 1.0])
-   if last: water_quad(st, i, last[0], last[1], row[1], row[0])
+   if last: water_quad(st, i, last[0], last[1], row[1], row[0], -1.0)
    last = row
 
+func rim_at(i, k, u, out): return Planet.Landmarks.gorge_rim(w, i, k, u, out)[0]
+
+## Water that pours over the rim of a gorge from `u0` to `u1` along it, standing off the wall by `from` and by `far` at its foot.
+func rim_curtain(st, i, k, u0, u1, top, low, from, far, gaps):
+ var L = Planet.Landmarks
+ var n = maxi(2, roundi((u1 - u0) / 0.013))
+ for j in n:
+  var a = lerpf(u0, u1, float(j) / n)
+  var b = lerpf(u0, u1, float(j + 1) / n)
+  if gaps.any(func(e): return absf((a + b) * 0.5 - e) < 0.009): continue
+  var last = null
+  for r in 9:
+   var x = r / 8.0
+   var row = []
+   for q in [a, b]:
+    var e = L.gorge_rim(w, i, k, q, -from - far * (0.72 + 0.28 * sin(q * 61.0)) * sqrt(x))
+    row.append([e[0] * (R + lerpf(top, low, x)), (-e[0] + e[1] * 0.2).normalized(), 0.1, lerpf(0.35, 1.0, sqrt(x)), 1.0])
+   if last: water_quad(st, i, last[0], last[1], row[1], row[0], -1.0)
+   last = row
+
+## The great falls: the river spread out above them, the sheets that drop, and the churned water they drop into.
 func great_falls(i, t, ax):
  if t.river < 0: return
  var L = Planet.Landmarks
  var q = w.tiles[t.river]
+ var kind = t.natural_id
  var top = vis_h(w.river_height(t, q, 0.27)) + 0.012 * w.lay
  var low = vis_h(w.river_height(t, q, 0.36)) + 0.012 * w.lay
  var st = water_sheet()
+ if kind == 1:
+  var side = L.FACE[1]
+  var lip = func(s): return L.falls_lip(s)
+  var last = null
+  for j in 19:
+   var x = j / 18.0
+   var f = lerpf(-0.42, 0.0, x)
+   var row = []
+   for k in 65:
+    var c = k / 32.0 - 1.0
+    var s = c * (L.fan_half(-f, 1) + 0.02)
+    row.append([at_facet(ax, f + lip.call(s) * x * x, s) * (R + top + 0.001), (ax[0] + ax[1] * c * 0.4).normalized(), absf(c), 0.5 * pow(x, 9.0), smoothstep(0.0, 0.2, x)])
+   if last: for k in 64: water_quad(st, i, last[k], last[k + 1], row[k + 1], row[k])
+   last = row
+  curtain(st, i, ax, 0.0, lip, 0.01 - side, side - 0.01, 84, top, low, 0.026, L.PARTS[1])
+  for k in 48:
+   var a = lerpf(-side - 0.01, side + 0.01, k / 48.0)
+   var b = lerpf(-side - 0.01, side + 0.01, (k + 1) / 48.0)
+   for n in 4:
+    var row = []
+    for e in [[n, a], [n, b], [n + 1, b], [n + 1, a]]: row.append([at_facet(ax, lip.call(e[1]) + lerpf(0.004, 0.1, e[0] / 4.0), e[1]) * (R + low + 0.001), ax[0], 0.3, lerpf(0.8, 0.4, sqrt(e[0] / 4.0)), 1.0])
+    water_quad(st, i, row[0], row[1], row[2], row[3])
+  lay_water(st)
+  return
+ # The river above lies in a pan the ground holds for it. The sheet is a net of small squares over that pan, and
+ # those that would hang out over the gorge are drawn back to its rim.
+ var step = 0.028
+ var net = {}
+ var place_ = func(a, b):
+  var key = Vector2i(a, b)
+  if net.has(key): return net[key]
+  var f = a * step
+  var s = b * step
+  var v = at_facet(ax, f, s)
+  var g = L.gorge_at(w, i, kind, v)
+  var half = L.gorge_half(kind, g.z)
+  var pan = L.gorge_pan(kind, g.z)
+  var rim = L.gorge_rim(w, i, kind, g.z)
+  var over = g.x < half
+  var up = L.feed_at(w, i, kind, v)
+  var fan = L.fan_half(up.y, kind) + 0.05 - up.x if f < 0.08 else -1.0
+  var in_ = up.y < (0.95 if t.has("inlet") else 0.62) and (fan > 0.0 or pan > 0.0 and g.x < half + pan + 0.03)
+  var close = 1.0 - smoothstep(0.0, 0.16, g.x - half)
+  var way = ax[0].lerp(rim[1], close * float(pan > 0.0)).normalized()
+  net[key] = [[(rim[0] if over else v) * (R + top + 0.001), way, clampf(1.0 - maxf(fan * 6.0, (half + pan - g.x) * 12.0), 0.0, 0.8), 0.5 * pow(close, 9.0), smoothstep(0.62, 0.5, up.y) if not t.has("inlet") else 1.0], in_, over]
+  return net[key]
+ for a in range(-34, 44):
+  for b in range(-27, 28):
+   var c = [place_.call(a, b), place_.call(a + 1, b), place_.call(a + 1, b + 1), place_.call(a, b + 1)]
+   if c.any(func(e): return not e[1]) or c.all(func(e): return e[2]): continue
+   water_quad(st, i, c[0][0], c[3][0], c[2][0], c[1][0])
+ if kind == 24:
+  var ledge = vis_h(w.unlift(lerpf(w.lift(w.river_height(t, q, 0.36)), w.lift(w.river_height(t, q, 0.27)), 0.46))) + 0.014 * w.lay
+  for e in [[-0.8, -0.185], [0.185, 0.8]]:
+   rim_curtain(st, i, 24, e[0], e[1], top, ledge, 0.0, 0.018, L.PARTS[24])
+   rim_curtain(st, i, 24, e[0], e[1], ledge, low, L.LEDGE, 0.022, L.PARTS[24])
+  rim_curtain(st, i, 24, -0.185, 0.185, top, low, 0.0, 0.03, [])
+ else:
+  rim_curtain(st, i, 25, -0.21, 0.21, top, low, 0.0, 0.03, [])
+  rim_curtain(st, i, 25, 0.3, 0.53, top, low, 0.0, 0.022, [])
+ # Churned water fills the gorge under the falls and quietens as it goes.
+ var g = L.gorge(w, i, kind)
+ var end = 0.9 if kind == 24 else 0.62
+ var head = L.GORGE[kind] * PI * 0.5
+ var rows = 30
  var last = null
- for j in 15:
-  var x = j / 14.0
-  var f = lerpf(-0.42, 0.0, x)
+ for n in rows + 1:
+  var x = float(n) / rows
+  var u = lerpf(0.0, head + end, x)
+  var a = L.gorge_rim(w, i, kind, -u, 0.004)[0]
+  var b = L.gorge_rim(w, i, kind, u, 0.004)[0]
   var row = []
-  for k in 33:
-   var c = k / 16.0 - 1.0
-   var s = c * (L.fan_half(f) + 0.02)
-   row.append([at_facet(ax, f + L.falls_lip(s) * x * x, s) * (R + top + 0.001), (ax[0] + ax[1] * c * 0.4).normalized(), absf(c), 0.5 * pow(x, 9.0), smoothstep(0.0, 0.2, x)])
-  if last: for k in 32: water_quad(st, i, last[k], last[k + 1], row[k + 1], row[k])
+  for m in 9:
+   var c = m / 4.0 - 1.0
+   row.append([a.lerp(b, m / 8.0).normalized() * (R + low + 0.001), ax[0], absf(c) * 0.6, maxf(0.75 * smoothstep(0.55, 0.0, x), 0.8 * smoothstep(0.55, 1.0, absf(c)) * L.pours(kind, signf(c) * u)), 1.0 - smoothstep(0.8, 1.0, x)])
+  if last: for m in 8: water_quad(st, i, last[m], last[m + 1], row[m + 1], row[m])
   last = row
- curtain(st, i, ax, 0.0, L.falls_lip, -0.34, 0.34, 56, top, low, 0.026, L.ISLES)
- # Churned water fills the cleft from end to end.
- for k in 24:
-  var a = lerpf(-0.36, 0.36, k / 24.0)
-  var b = lerpf(-0.36, 0.36, (k + 1) / 24.0)
-  var row = []
-  for e in [[0.004, a, 1.0], [0.004, b, 1.0], [0.125, b, 0.45], [0.125, a, 0.45]]: row.append([at_facet(ax, L.falls_lip(e[1]) + e[0], e[1]) * (R + low + 0.001), ax[0], 0.3, e[2], 1.0])
-  water_quad(st, i, row[0], row[1], row[2], row[3])
  lay_water(st)
 
 ## A free-standing arch in the very rock it stands on: same colours, same beds, same shader as the ground.

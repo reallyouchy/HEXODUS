@@ -85,12 +85,29 @@ void fragment(){
 	col*=1.+.34*seam+.10*tiny.x;
 	// Banks stand over the water and shade its edge.
 	col*=mix(1.,mix(.62,1.,smoothstep(.0,.30,1.-shore)),1.-smoothstep(.0,.4,sea));
+	// Lakes that natural wonders hold: 1 is the ink blue of a drowned crater, 2 the milky green under a glacier.
+	float tarn=smoothstep(.5,.9,UV2.y);
+	float milk=smoothstep(1.4,1.8,UV2.y);
+	vec3 still=mix(mix(vec3(.045,.29,.52),vec3(.010,.075,.30),smoothstep(.95,.70,s*2.857)),vec3(.16,.50,.52)*(.92+.16*patchy),milk);
+	col=mix(col,still*(1.+.10*fine.x),tarn);
 	float lace=smoothstep(.50,.76,vn3(place*47.-run*t*.9)*.55+vn3(place*103.-run*t*1.6)*.45);
+	lace=mix(.42,lace,1.-smoothstep(.3,.8,length(fwidth(place))*103.));
+	// From far off the foam blends into one white instead of glittering.
+	lace=mix(.42,lace,1.-smoothstep(5.,13.,dist));
 	float veil=smoothstep(.3,.8,white);
 	float foam=lace*smoothstep(.04,.45,white)*1.1+veil*(.45+.4*lace);
 	foam+=smoothstep(.17,.32,seam)*lace*(.10+.25*UV2.x)*near;
 	foam+=(1.-smoothstep(.0,.05,abs(shore-.93+.03*sin(t*1.3+patchy*20.))))*lace*.35*(1.-smoothstep(.1,.5,sea));
 	foam=clamp(foam,0.,1.);
+	// Falling water: long threads that break into spray on the way down.
+	float drop=smoothstep(-.5,-.9,UV2.y);
+	float fall=length(place);
+	// Threads finer than a pixel would crawl, so they melt away first.
+	float px=length(fwidth(dir));
+	float thread=mix(.5,vn3(dir*470.+vec3(fall*5.+t*2.6)),1.-smoothstep(.25,.6,px*470.))*.5+mix(.5,vn3(dir*1150.+vec3(fall*9.+t*4.4)),1.-smoothstep(.25,.6,px*1150.))*.5;
+	thread=mix(.56,smoothstep(.22,.74,thread),1.-.75*smoothstep(4.,12.,dist));
+	col=mix(col,mix(vec3(.30,.55,.60),vec3(.80,.88,.90),smoothstep(.0,.6,thread+.4*white)),drop);
+	foam=mix(foam,clamp(thread*(.55+.65*white),0.,1.),drop);
 	col=mix(col,vec3(.93,.96,.96),foam*.86);
 	float freeze=1.-smoothstep(.075,.18,warm-.18*max(0.,(-sin(season)*sign(place.y))));
 	freeze*=1.-smoothstep(.2,.7,sea);
@@ -101,6 +118,7 @@ void fragment(){
 	float water=(1.-bank)*(1.-freeze*.8);
 	float a=mix(.60,.97,smoothstep(.0,.07,depth));
 	a=mix(a,1.,max(foam,freeze));
+	a=mix(a,.45+.6*thread+.2*white,drop);
 	a=mix(a,.62*(1.-smoothstep(1.02,1.12+.35*patchy,shore)),bank);
 	// In the mouth the edges go first, then the whole surface hands over to the open water.
 	float hand=1.-smoothstep(.0,.35,sea)*smoothstep(mix(1.,.0,smoothstep(.05,.9,sea)),1.02,shore);

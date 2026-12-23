@@ -282,7 +282,8 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   # Rivers and climate settle after the starts are chosen, so check for wood and stone once more.
   world.provision(start)
   var blank = []
-  blank.resize(32)
+  # One opinion for every people, city state and clan in the world.
+  blank.resize(maxi(32, seats + int(options.minors) + 32))
   blank.fill(0)
   p = {"id": i, "civ": index, "age": 0, "tech": [], "target": "Hunting & Gathering", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
