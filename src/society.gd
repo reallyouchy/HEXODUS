@@ -131,6 +131,8 @@ func melt(sim, rng):
    if t.bio == "Sea ice":
     t.bio = t.kind
     sim.lane_cache.clear()
+    sim.lane_trees.clear()
+    sim.lane_ground.clear()
     t.heat += 0.03
    elif t.bio == "Ice":
     t.bio = "Tundra"

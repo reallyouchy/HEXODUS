@@ -118,8 +118,8 @@ static func acquire(sim, f, w, news):
 
 ## Places where the past lies close to the surface. They show once a people knows what to look for.
 static func site(sim, id):
- var t = sim.world.tiles[id]
- if t.water or t.has("dug") or t.kind in ["Mountains", "Volcano"] or t.has("natural_id"): return ""
+ var t: Dictionary = sim.world.tiles[id]
+ if t.water or t.kind == "Mountains" or t.kind == "Volcano" or t.has("dug") or t.has("natural_id"): return ""
  var h = absi(hash([sim.world.world_seed, id, "dig"])) % 100
  if h < 2 and t.bio not in ["Ice"]: return "Archeologist"
  if h > 95 and (t.kind == "Hills" or t.bio in ["Desert", "Savannah", "Tundra"]): return "Paleontologist"

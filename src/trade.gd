@@ -301,6 +301,8 @@ static func sync(sim):
 
 static func ai_route(sim, u):
  var f = sim.players[u.owner]
+ # With every route taken there is no use in weighing up destinations.
+ if not u.has("trade") and running(sim, f).size() >= capacity(sim, f): return false
  var busy = running(sim, f).map(func(v): return v.trade.to)
  for d in targets(sim, u):
   if d.at not in busy and establish(sim, u, d.at) == "": return true

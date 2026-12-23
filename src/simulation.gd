@@ -187,7 +187,12 @@ func import_missing(c, k):
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
 const OBSOLETE = {"Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", ""], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Celestial Navigation", "Frigate"], "Frigate": ["Steam Engine", "Ironclad"], "Galleon": ["Steam Engine", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Rocketry", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Knights": ["Gunpowder", "Hussars"], "Hussars": ["Mechanization", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Bronze Guard": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steam Engine", "Riflemen"], "Riflemen": ["Television", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Refrigeration", ""], "Amphitheater": ["Movies", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Refrigeration", ""], "Windmill": ["Electricity", ""]}
+var successors = {}
 func successor(k):
+ if not successors.has(k): successors[k] = find_successor(k)
+ return successors[k]
+
+func find_successor(k):
  if OBSOLETE.has(k): return OBSOLETE[k]
  if k not in UNITS or k in CIVIL: return ["", ""]
  # A leader's own troops serve until their whole way of fighting is over.
@@ -589,13 +594,14 @@ func exchange_ideas():
   if k not in p.tech and lore.nodes[k].needs.all(func(dep): return dep in p.tech): ready.append(k)
  for other in players:
   if other.id == p.id: continue
+  var theirs = towns(other.id)
   var distance = INF
   var faith = false
   var newcomer = false
   for a in mine:
    if a.faith.get(other.id, 0) > 0: faith = true
    if a.get("newcomers", -1) == other.id and a.get("contact_end", 0) >= turn: newcomer = true
-   for b in towns(other.id):
+   for b in theirs:
     distance = minf(distance, world.near(a.at, b.at))
     if b.faith.get(p.id, 0) > 0: faith = true
   var near_factor = clampf(1.0 - distance / 14.0, 0.0, 1.0)
@@ -732,6 +738,8 @@ var sites = {}
 func reset_routes():
  territory_cache.clear()
  lane_cache.clear()
+ lane_trees.clear()
+ lane_ground.clear()
  approaches.clear()
  sites.clear()
 
@@ -1145,10 +1153,13 @@ func assign(c):
  if snapshot and work_cache.has(c.at): return work_cache[c.at]
  var f = players[c.owner] if c.owner < players.size() else p
  var spots = []
- for i in territory(c):
-  var t = world.tiles[i]
-  if t.kind in ["Mountains", "Volcano"] and not t.has("natural_id") or t.get("fallout", 0) > turn: continue
-  if t.get("navigable", false) and i != c.at and t.improvement == "" and not has("Fishing", f): continue
+ var ground: Array = world.tiles
+ var fishing: bool = has("Fishing", f)
+ for i: int in territory(c):
+  var t: Dictionary = ground[i]
+  var land: String = t.kind
+  if (land == "Mountains" or land == "Volcano") and not t.has("natural_id") or t.get("fallout", 0) > turn: continue
+  if not fishing and t.get("navigable", false) and i != c.at and t.improvement == "": continue
   var v = Works.yields(self, t, f)
   v[0] += food_yield(t)
   v.append(int(material_tile(t, f)))
@@ -1165,13 +1176,15 @@ func assign(c):
  for hungry in 2:
   var w = FOCUS_WEIGHTS.get(c.focus, FOCUS_WEIGHTS.Balanced).duplicate()
   if hungry: w[0] = maxf(w[0] * 2.5, 2.4)
-  for e in spots:
-   var score = 0.0
-   for j in 6: score += w[j] * e[1][j]
-   if e.size() < 3: e.append(score)
-   else: e[2] = score
-  var order = spots.duplicate()
-  order.sort_custom(func(a, b): return a[2] > b[2] if a[2] != b[2] else str(a[0]) < str(b[0]))
+  # Best first, then by name. Plain arrays compare natively, which a sorting function cannot match for speed.
+  # Places nobody would take are left out from the start.
+  var order = []
+  for e: Array in spots:
+   var score: float = 0.0
+   var gives: Array = e[1]
+   for j: int in 6: score += w[j] * gives[j]
+   if score > 0.3: order.append([-score, str(e[0]), e[0]])
+  order.sort()
   out = {"tiles": [], "desks": {}, "idle": 0}
   var left = c.pop
   var food = 1 - 2 * c.pop
@@ -1186,15 +1199,15 @@ func assign(c):
    if n <= 0: continue
    out.desks[k] = n
    left -= n
-  for e in order:
+  for e: Array in order:
    if left <= 0: break
-   if e[2] <= 0.3: continue
-   if e[0] is int:
-    if e[0] in out.tiles: continue
-    out.tiles.append(e[0])
+   var place = e[2]
+   if place is int:
+    if place in out.tiles: continue
+    out.tiles.append(place)
    else:
-    if out.desks.get(e[0], 0) >= desk(e[0])[0]: continue
-    out.desks[e[0]] = out.desks.get(e[0], 0) + 1
+    if out.desks.get(place, 0) >= desk(place)[0]: continue
+    out.desks[place] = out.desks.get(place, 0) + 1
    left -= 1
   out.idle = left
   for e in spots:
@@ -1395,14 +1408,17 @@ func income(c, worked = null):
  if statecraft.active(self, "Cosmic heritage"): cult += 3
  return [food - c.pop * 2, prod, sc, (gold + visitors if has("Currency", f) else 0), cult + 2 * c.works.size(), visitors]
 
+## Troops and buildings that belong to one people alone.
+var own_orders = {}
 func allowed(k, c):
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
  if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and not obsolete(k) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
  if obsolete(k): return false
- var unique = CIVS.map(func(x): return x[4])
- var structures = CIVS.map(func(x): return x[5])
- if k in unique and k != CIVS[p.civ][4]: return false
- if k in structures and k != CIVS[p.civ][5]: return false
+ if own_orders.is_empty():
+  for x in CIVS:
+   own_orders[x[4]] = true
+   own_orders[x[5]] = true
+ if own_orders.has(k) and k != CIVS[p.civ][4] and k != CIVS[p.civ][5]: return false
  if k in c.built or k in wonders: return false
  if k == "Palace" or (Clans.teacher(k) >= 0 and not Clans.granted(self, p, k)): return false
  if k == "Sacred site" and not faithful(c): return false
@@ -1591,7 +1607,9 @@ func spread(c, aspect, id, amount):
  if aspect == "faith" and statecraft.active(self, "Freedom of faith"): amount = int(ceil(amount * 1.5))
  for j in amount:
   if tally.get(id, 0) >= c.pop: break
-  if tally.values().reduce(func(a, b): return a + b, 0) >= c.pop:
+  var held_by = 0
+  for other in tally: held_by += tally[other]
+  if held_by >= c.pop:
    for other in tally:
     if other != id and tally[other] > 0:
      tally[other] -= 1
@@ -1672,36 +1690,72 @@ func lane_path(a, b):
 
 ## The easiest way for a merchant. Water costs half as much as land, so goods take ship wherever a coast allows.
 ## With sail 0 only land is open, 1 adds waters in sight of a shore, 2 adds the open ocean.
+## One search from a settlement finds the way to every other, so it is kept until the sea ice moves.
+## Tiles nobody passes through (wonders, closed water) are still reached as the end of a road.
+var lane_trees = {}
+var lane_ground = PackedByteArray()
 func trace_lane(a, b, sail):
- var rings = [[a.at], [], []]
- var cost = {a.at: 0}
- var parent = {a.at: -1}
- var d = 0
- var idle = 0
+ var key = Vector2i(a.at, sail)
+ if not lane_trees.has(key): lane_trees[key] = lane_tree(a.at, sail)
+ var parent: PackedInt32Array = lane_trees[key]
+ var here: int = b.at
+ if here != a.at and parent[here] < 0: return []
+ var path = []
+ while here != -1:
+  path.append(here)
+  here = parent[here]
+ path.reverse()
+ return path
+
+## 0 never, 1 land, 2 water near a shore, 3 open sea, 4 a navigable river; 8 more for a natural wonder.
+func survey_lanes():
+ lane_ground.resize(world.tiles.size())
+ for i in world.tiles.size():
+  var t = world.tiles[i]
+  var code = 1
+  if t.bio == "Sea ice" or t.kind in ["Mountains", "Volcano"]: code = 0
+  else:
+   if t.water:
+    code = 3
+    for j in t.adj:
+     if not world.tiles[j].water:
+      code = 2
+      break
+   elif t.get("navigable", false): code = 4
+   if world.barred(i): code += 8
+  lane_ground[i] = code
+
+func lane_tree(from: int, sail: int):
+ if lane_ground.size() != world.tiles.size(): survey_lanes()
+ var ground: PackedByteArray = lane_ground
+ var tiles: Array = world.tiles
+ var cost := PackedInt32Array()
+ cost.resize(tiles.size())
+ cost.fill(1 << 30)
+ var parent := PackedInt32Array()
+ parent.resize(tiles.size())
+ parent.fill(-1)
+ cost[from] = 0
+ var rings = [[from], [], []]
+ var d := 0
+ var idle := 0
  while idle < 3:
-  var ring_now = rings[d % 3]
+  var ring_now: Array = rings[d % 3]
   rings[d % 3] = []
   idle = 0 if ring_now else idle + 1
-  for here in ring_now:
+  for here: int in ring_now:
    if cost[here] != d: continue
-   if here == b.at:
-    var path = []
-    while here != -1:
-     path.push_front(here)
-     here = parent[here]
-    return path
-   for i in world.tiles[here].adj:
-    var t = world.tiles[i]
-    if t.bio == "Sea ice" or t.kind in ["Mountains", "Volcano"] or world.barred(i) and i != b.at: continue
-    if i != b.at and world.waterway(i):
-     if not sail or (sail < 2 and t.water and not t.adj.any(func(j): return not world.tiles[j].water)): continue
-    var n = d + (1 if t.water else 2)
-    if cost.get(i, 1 << 30) <= n: continue
+   for i: int in tiles[here].adj:
+    var code := ground[i]
+    if code == 0: continue
+    var kind := code & 7
+    var n := d + (2 if kind == 1 or kind == 4 else 1)
+    if cost[i] <= n: continue
     cost[i] = n
     parent[i] = here
-    rings[n % 3].append(i)
+    if code < 8 and (kind == 1 or sail > 1 or sail == 1 and kind != 3): rings[n % 3].append(i)
   d += 1
- return []
+ return parent
 
 func goods_near(c):
  var out = {}
@@ -2365,10 +2419,12 @@ func find_path(u, goal, f = null, explored = true):
  var dist = {u.at: 0}
  var buckets = [[u.at]]
  var priority = {u.at: 0}
- var cost = 0
+ var cost: int = 0
+ var ground: Array = world.tiles
+ var seen: Dictionary = f.seen
  while cost < buckets.size():
-  var bucket = buckets[cost]
-  for here in bucket:
+  var bucket: Array = buckets[cost]
+  for here: int in bucket:
    if priority[here] != cost: continue
    if here == goal:
     var path = []
@@ -2377,15 +2433,19 @@ func find_path(u, goal, f = null, explored = true):
      path.push_front(at)
      at = parent[at]
     return path
-   for n in world.tiles[here].adj:
-    if (explored and n not in f.seen) or not passable(u, n, here): continue
-    var alt = dist[here] + move_cost(u, here, n)
-    if alt >= dist.get(n, 1000000): continue
-    if n != goal and n in blocked: continue
+   var spent: int = dist[here]
+   for n: int in ground[here].adj:
+    # Every step costs at least one, so most neighbors can be dismissed before their ground is looked at.
+    var known: int = dist.get(n, 1000000)
+    if spent + 1 >= known or (explored and not seen.has(n)): continue
+    if n != goal and blocked.has(n): continue
+    if not passable(u, n, here): continue
+    var alt: int = spent + move_cost(u, here, n)
+    if alt >= known: continue
     dist[n] = alt
     parent[n] = here
 
-    var rank = alt if explored else maxi(cost, alt + int(1.45 * world.near(n, goal)))
+    var rank: int = alt if explored else maxi(cost, alt + int(1.45 * world.near(n, goal)))
     priority[n] = rank
     while buckets.size() <= rank: buckets.append([])
     buckets[rank].append(n)

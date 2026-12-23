@@ -93,11 +93,14 @@ func geodesic(a, b, c, f):
 func patch(id, radius):
  var out = [id]
  var begin = 0
+ var met = {id: true}
  for k in radius:
   var end = out.size()
   for j in range(begin, end):
    for n in tiles[out[j]].adj:
-    if n not in out: out.append(n)
+    if met.has(n): continue
+    met[n] = true
+    out.append(n)
   begin = end
  return out
 

@@ -90,9 +90,11 @@ static func unique(post): return STATES[post.get("trait", 0)][5] if post.type ==
 static func unique_kind(post): return STATES[post.get("trait", 0)][6]
 
 ## The city state that teaches this unit, structure, infrastructure or bonus, or -1.
+static var teachers = {}
 static func teacher(k):
- for j in STATES.size(): if STATES[j][5] == k: return j
- return -1
+ if teachers.is_empty():
+  for j in STATES.size(): if not teachers.has(STATES[j][5]): teachers[STATES[j][5]] = j
+ return teachers.get(k, -1)
 
 ## Only the suzerain of a living city state has its gift. Whoever conquers it gets the walls and nothing else.
 static func granted(sim, f, k):

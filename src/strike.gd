@@ -81,7 +81,29 @@ static func check(sim, u, id):
 static func targets(sim, u):
  var p = platform(sim, u)
  if p.has("why") or (sim.UNITS[u.kind][2] <= 0 and u.kind not in NUKES): return []
- return sim.world.patch(p.at, p.range + 1).filter(func(i): return check(sim, u, i) == "")
+ # The same rules as check(), with everything that holds for the whole sweep worked out once.
+ var f = sim.players[u.owner]
+ var free = mode(sim, u) == "Missile" or u.kind in NUKES
+ var far: float = p.range + 0.44
+ var tiles: Array = sim.world.tiles
+ var towns = {}
+ for c in sim.cities: if not towns.has(c.at): towns[c.at] = c.owner in f.war
+ var posts = {}
+ for q in sim.posts: if not posts.has(q.at): posts[q.at] = q.id in f.war
+ var foes = {}
+ for v in sim.units: if v.owner in f.war: foes[v.at] = true
+ var out = []
+ for i: int in sim.world.patch(p.at, p.range + 1):
+  if (not free and not f.seen.has(i)) or sim.world.near(p.at, i) > far: continue
+  if towns.get(i, false) or posts.get(i, false) or (foes.has(i) and f.vision.has(i)):
+   out.append(i)
+   continue
+  if towns.has(i) or posts.has(i): continue
+  var holder = tiles[i].owner
+  var hostile = holder in f.war
+  if holder >= 0 and holder != u.owner and not hostile: continue
+  if free or (hostile and works_at(sim, i)): out.append(i)
+ return out
 
 ## The nearest enemy aircraft on guard over a tile. A defender covers six tiles round its city, a patrol four
 ## round the tile it circles. Each rises once a turn.
