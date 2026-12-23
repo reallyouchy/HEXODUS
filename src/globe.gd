@@ -687,13 +687,18 @@ func fine_reset():
  fine_tiles.clear()
  fine_grade.clear()
  fine_job = null
+ fine_rest = []
 
+var fine_rest = []
 func refine(budget = 4000):
  if title or tile_mesh.is_empty() or (w.carve.is_empty() and w.naturals.is_empty() and (fineness < 1 or not horizon)): return
  var began = Time.get_ticks_usec()
  if fine_job == null:
   var want = []
   var axis = shell.basis.inverse() * Vector3.BACK
+  # Once everything in view is as fine as it should be, there is nothing to look for until something moves.
+  var still = [axis, range_now, fineness, horizon, fine_grade.size(), shown.size(), w.carve.size(), sim.turn if sim else 0]
+  if still == fine_rest: return
   # Ground reshaped by people exists only in the finer mesh, so it is cut first and from any height.
   var cuts = []
   for i in w.carve: if laid(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i])
@@ -723,7 +728,9 @@ func refine(budget = 4000):
     next = e[1]
     much = grade
     break
-  if next < 0: return
+  if next < 0:
+   fine_rest = still
+   return
   if fine_tiles.size() >= room and not fine_tiles.has(next):
    var wanted = want.map(func(e): return e[1])
    var changed = false
@@ -809,6 +816,7 @@ func fine_step(job):
 
 ## Forget a tile's close-up mesh after its ground changes, so it is cut afresh.
 func recut(i):
+ fine_rest = []
  w.fresh()
  scape.loosen(i)
  if fine_job and fine_job.id == i: fine_job = null
@@ -857,17 +865,21 @@ func update_visibility():
  var limit = acos(clampf(9.96 / eye.length(), 0.0, 1.0))
  var dir = eye.normalized()
  var planes = cam.get_frustum()
+ var place: Transform3D = shell.global_transform
+ var facing: Vector3 = shell.basis.inverse() * Vector3.BACK
  for patch in patches:
   var group = patch[0]
-  group.visible = dir.dot(patch[1]) >= cos(minf(PI, limit + patch[2]))
-  if not group.visible: continue
-  var box = shell.global_transform * patch[5]
-  for plane in planes:
-   if plane.distance_to(box.get_center()) > box.size.dot(plane.normal.abs()) * 0.5:
-    group.visible = false
-    break
-  if group.visible:
-   var near = quality >= 2 or (shell.basis.inverse() * Vector3.BACK).angle_to(patch[1]) < 0.36 and range_now < 9.0
+  # Settle the answer first and say it once: showing and hiding a region again costs as much as drawing it.
+  var seen: bool = dir.dot(patch[1]) >= cos(minf(PI, limit + patch[2]))
+  if seen:
+   var box: AABB = place * patch[5]
+   for plane: Plane in planes:
+    if plane.distance_to(box.get_center()) > box.size.dot(plane.normal.abs()) * 0.5:
+     seen = false
+     break
+  group.visible = seen
+  if seen:
+   var near = quality >= 2 or facing.angle_to(patch[1]) < 0.36 and range_now < 9.0
    for pair in patch[3]:
     pair[0].visible = near
     pair[1].visible = not near
@@ -2569,6 +2581,12 @@ func drag(delta):
  lon -= delta.x * 9.9e-05 * range_now / max(0.32, cos(lat))
  lat = clamp(lat + delta.y * 9.2e-05 * range_now, -1.56, 1.56)
 
+## Hands a value to a material only when it differs from the one already there. Most of what the sky, the
+## season and the weather say stays the same from one frame to the next, and telling the card costs time.
+func tell(m, key: StringName, value):
+ if m.get_shader_parameter(key) != value: m.set_shader_parameter(key, value)
+
+var sun_was = Vector3.ZERO
 func _process(delta):
  if not w or not visible: return
  cam.fov = 39.0 if title else Ground.view_angle(range_now)
@@ -2639,20 +2657,20 @@ func _process(delta):
   night = 1.0 - smoothstep(-0.56, 0.17, day)
   if night_override >= 0.0: night = night_override
   var golden = 1.0 - smoothstep(0.12, 0.99, absf(day))
-  sky_mat.set_shader_parameter("chill", maxf(0.0, -warmth))
-  sky_mat.set_shader_parameter("lunar", lunar)
-  sky_mat.set_shader_parameter("phase", phase_angle)
-  sky_mat.set_shader_parameter("moon_up", clampf(0.5 - 0.5 * cos(hour), 0.0, 1.0) if cycle else 0.0)
-  cover_mat.set_shader_parameter("golden", golden)
-  cover_mat.set_shader_parameter("season", year)
+  tell(sky_mat, "chill", maxf(0.0, -warmth))
+  tell(sky_mat, "lunar", lunar)
+  tell(sky_mat, "phase", phase_angle)
+  tell(sky_mat, "moon_up", clampf(0.5 - 0.5 * cos(hour), 0.0, 1.0) if cycle else 0.0)
+  tell(cover_mat, "golden", golden)
+  tell(cover_mat, "season", year)
   sky_dome.visible = horizon and range_now < 11.0
-  sky_mat.set_shader_parameter("density", 1.0 - smoothstep(6.0, 11.0, range_now))
-  sky_mat.set_shader_parameter("storm", storm)
-  sky_mat.set_shader_parameter("golden", golden)
-  sky_mat.set_shader_parameter("dawn", 1.0 if sin(hour) < 0.0 else 0.0)
+  tell(sky_mat, "density", 1.0 - smoothstep(6.0, 11.0, range_now))
+  tell(sky_mat, "storm", storm)
+  tell(sky_mat, "golden", golden)
+  tell(sky_mat, "dawn", 1.0 if sin(hour) < 0.0 else 0.0)
 
   halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0)
-  halo.material_override.set_shader_parameter("fade", smoothstep(6.5, 12.0, range_now))
+  tell(halo.material_override, "fade", smoothstep(6.5, 12.0, range_now))
   sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0)
   # The sun never stands straight overhead: slanting light is what gives land its shape.
   sun.position = Vector3(8.6 if sin(hour) >= -0.5 else -8.6, 4.8 + warmth * 1.5, lerpf(5.4 + warmth, 2.5, golden))
@@ -2665,26 +2683,26 @@ func _process(delta):
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
   world_env.environment.ambient_light_energy = 0.50 - night * (0.17 - 0.1 * lunar) + flash * 0.9 * storm
-  sky_mat.set_shader_parameter("flash", flash * storm)
+  tell(sky_mat, "flash", flash * storm)
   var toward = sun.position.normalized()
   for m in [cover_mat, bank_mat] + clouds.mats:
-   m.set_shader_parameter("sun_dir", toward)
-   m.set_shader_parameter("night", night)
-  bank_mat.set_shader_parameter("golden", golden)
+   tell(m, "sun_dir", toward)
+   tell(m, "night", night)
+  tell(bank_mat, "golden", golden)
   clouds.visible = weather_on and (horizon or w.opts.get("clouds", 0.0) > 0.0)
   for m in clouds.mats:
-   m.set_shader_parameter("golden", golden)
-   m.set_shader_parameter("flash", flash)
-   m.set_shader_parameter("focus", range_now)
-   m.set_shader_parameter("snowing", float(local_weather == "Snow"))
+   tell(m, "golden", golden)
+   tell(m, "flash", flash)
+   tell(m, "focus", range_now)
+   tell(m, "snowing", float(local_weather == "Snow"))
    # Low down the view is kept open; from orbit the weather is part of the picture.
-   m.set_shader_parameter("clear", lerpf(1.0, 0.0 if title else 0.4, smoothstep(9.0, 17.0, range_now)))
+   tell(m, "clear", lerpf(1.0, 0.0 if title else 0.4, smoothstep(9.0, 17.0, range_now)))
   clouds.tick(delta, inv * eye, motion)
 
   if cloud3d_mat.shader:
-   cloud3d_mat.set_shader_parameter("night", night)
-   cloud3d_mat.set_shader_parameter("golden", golden)
-   cloud3d_mat.set_shader_parameter("flash", flash)
+   tell(cloud3d_mat, "night", night)
+   tell(cloud3d_mat, "golden", golden)
+   tell(cloud3d_mat, "flash", flash)
 
   world_env.environment.ambient_light_color = Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"), morning), golden * 0.8).lerp(Color("6f88c8"), night)
   world_env.environment.adjustment_saturation = lerpf(1.08, 0.72, night)
@@ -2694,20 +2712,25 @@ func _process(delta):
   world_env.environment.fog_density = (0.009 + 0.008 * storm) * haze if horizon else 0.0
   world_env.environment.fog_light_color = Color("b4c4d6").lerp(Color("e9bf94"), golden * 0.75).lerp(Color("1d2740"), night).lerp(Color("8e98a4"), storm * 0.6)
   for m in [cover_mat, terrain_mat, water_mat, aurora_mat, river_mat, sky_mat]:
-   if m.shader: m.set_shader_parameter("night", night)
-  for m in [terrain_mat, water_mat, river_mat]: m.set_shader_parameter("season", year)
-  river_mat.set_shader_parameter("golden", golden)
+   if m.shader: tell(m, "night", night)
+  for m in [terrain_mat, water_mat, river_mat]: tell(m, "season", year)
+  tell(river_mat, "golden", golden)
   if surf_mat.shader:
-   surf_mat.set_shader_parameter("night", night)
-   surf_mat.set_shader_parameter("storm", storm)
-  terrain_mat.set_shader_parameter("damp", storm)
-  water_mat.set_shader_parameter("storm", storm)
-  water_mat.set_shader_parameter("golden", golden)
+   tell(surf_mat, "night", night)
+   tell(surf_mat, "storm", storm)
+  tell(terrain_mat, "damp", storm)
+  tell(water_mat, "storm", storm)
+  tell(water_mat, "golden", golden)
  if title and not showcase: sun.light_color = Color("ffddb2")
- sun.look_at(Vector3.ZERO)
- shell.basis = Basis(Vector3.RIGHT, lat) * Basis(Vector3.UP, -lon)
- halo.material_override.set_shader_parameter("sun_world", sun.global_transform.basis.z)
- world_env.environment.sky_rotation = shell.basis.get_euler()
+ if not sun.position.is_equal_approx(sun_was):
+  sun_was = sun.position
+  sun.look_at(Vector3.ZERO)
+ # Turning the shell moves every region, wood and town in it, so a globe at rest is left alone.
+ var turned = Basis(Vector3.RIGHT, lat) * Basis(Vector3.UP, -lon)
+ var moved: bool = turned != shell.basis
+ if moved: shell.basis = turned
+ tell(halo.material_override, "sun_world", sun.global_transform.basis.z)
+ if moved: world_env.environment.sky_rotation = shell.basis.get_euler()
  if visible and is_same(built_tiles, w.tiles) and (not title or showcase):
   scape.advance(delta)
   if not title: troops.advance(delta)
@@ -2717,14 +2740,16 @@ func _process(delta):
   stream_woods()
   update_visibility()
   if not title: ease_sight(delta)
- smoke_mat.set_shader_parameter("night", night)
- spray_mat.set_shader_parameter("night", night)
+ tell(smoke_mat, "night", night)
+ tell(spray_mat, "night", night)
+ var circle = Almanac.angle(sim.turn if sim else 1)
+ var breeze = 1.0 + storm * 2.0 if motion else 0.0
  for mat in grove_mats + scape.materials() + [troops.march]:
-  mat.set_shader_parameter("night", night)
-  mat.set_shader_parameter("breeze", 1.0 + storm * 2.0 if motion else 0.0)
-  mat.set_shader_parameter("autumn", -cos(Almanac.angle(sim.turn if sim else 1)))
-  mat.set_shader_parameter("season", Almanac.angle(sim.turn if sim else 1))
-  mat.set_shader_parameter("frost", -0.91 * sin(Almanac.angle(sim.turn if sim else 1)))
+  tell(mat, "night", night)
+  tell(mat, "breeze", breeze)
+  tell(mat, "autumn", -cos(circle))
+  tell(mat, "season", circle)
+  tell(mat, "frost", -0.91 * sin(circle))
  for light in fires:
   light.light_energy = (0.24 + night * 2.6) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
  if ring.material_override: ring.material_override.albedo_color = Color("ffda71").lerp(Color.WHITE, 0.38 + 0.32 * sin(4.0 * time))

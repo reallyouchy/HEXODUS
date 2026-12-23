@@ -9,10 +9,14 @@ func _ready():
  land.show_behind_parent = true
  land.mouse_filter = Control.MOUSE_FILTER_IGNORE
  add_child(land)
+var last = []
 func _process(_delta):
  land.size = size
  land.material = atlas.mini_mat if atlas else null
- queue_redraw()
+ # The small map only has the view to show, so it waits until that moves.
+ var now = [size, atlas.globe.lon, atlas.globe.lat, atlas.globe.range_now] if atlas else []
+ if big or now != last: queue_redraw()
+ last = now
 func _draw():
  if not atlas: return
  var s = size

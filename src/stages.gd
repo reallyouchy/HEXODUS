@@ -190,6 +190,8 @@ static func gather(k):
   if fetching.has(path) or not ResourceLoader.exists(path): continue
   fetching[path] = null
   ResourceLoader.load_threaded_request(path)
+  # In a browser there is no background to load in, so one file at a time, with a picture drawn in between.
+  if not OS.has_feature("threads"): return
 static func gathering(k):
  var busy = false
  for path in files(k):
@@ -197,6 +199,11 @@ static func gathering(k):
   match ResourceLoader.load_threaded_get_status(path):
    ResourceLoader.THREAD_LOAD_IN_PROGRESS: busy = true
    ResourceLoader.THREAD_LOAD_LOADED: fetching[path] = ResourceLoader.load_threaded_get(path)
+ if not busy:
+  for path in files(k):
+   if fetching.has(path) or not ResourceLoader.exists(path): continue
+   gather(k)
+   return true
  return busy
 
 ## Strides laid over whatever the ruler's arms are doing.

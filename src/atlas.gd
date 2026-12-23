@@ -171,10 +171,12 @@ func _draw():
  var path = movement_path() if moving and game.UNITS[mover.kind][7] not in ["Air", "Missile"] else []
  var previewing = not path.is_empty() and path.back() == hovered
  if globe.range_now < 14:
-  for i in game.p.seen:
+  # Unless every deposit is to be marked, only the one under the pointer matters.
+  for i in game.p.seen if globe.lens == 3 or show.res else ([hovered] if hovered in game.p.seen else []):
    var t = game.world.tiles[i]
+   if not t.res or t.cooldown: continue
    var r = game.shown_res(t)
-   if not r or t.cooldown or (globe.lens != 3 and i != hovered and not show.res): continue
+   if not r: continue
    if previewing and i == hovered and globe.lens != 3: continue
    coin(globe.screen(i, 0.23), r)
  if show.yield and globe.range_now < 12:
@@ -235,12 +237,14 @@ func _draw():
   draw_circle(pos, 3.8, tone)
   if b.hp < spec[1]: draw_arc(pos, 8.0, -PI / 2, TAU * float(b.hp) / spec[1] - PI / 2, 20, tone, 2.0, true)
  var done = {}
+ var walled = {}
+ for c in game.cities: walled[c.at] = true
  for u in game.units:
   if not show.units: break
   if u.at in done or (u.owner != game.active and u.at not in game.p.vision): continue
   done[u.at] = 1
   var pos = globe.screen(u.at, globe.unit_badge(u))
-  if game.city_at(u.at): pos.x += 42
+  if walled.has(u.at): pos.x += 42
   var col = Color(game.CIVS[game.players[u.owner].civ][7])
   draw_circle(pos, 16, ui.INK)
   draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)

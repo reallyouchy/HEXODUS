@@ -63,6 +63,7 @@ func reset():
  cache.clear()
  edges.clear()
  strips.clear()
+ road_jobs = null
  sure_id = -1
  pads.clear()
  bare.clear()
@@ -1147,26 +1148,38 @@ func lay_roads(hosts):
  var sig = str(hash(list.map(func(i): return [i, w.tiles[i].get("road", ""), age_of(w.tiles[i].owner) >= 5, hosts.has(i)])))
  if sig == road_stamp: return false
  road_stamp = sig
- var tv = PackedVector3Array()
- var tn = PackedVector3Array()
- var tu = PackedVector2Array()
- var tu2 = PackedVector2Array()
+ road_jobs = []
+ road_at = 0
  for i in list:
   var t = w.tiles[i]
   var mates = t.adj.filter(func(j): return linked(j, hosts) and not w.tiles[j].water)
   if hosts.has(i) and t.get("road", "") == "" and mates.is_empty(): continue
   if mates.is_empty() and t.get("road", ""): mates = [t.adj[0]]
-  if not strips.has(i): strips[i] = {}
   for j in mates:
    var rail = t.get("road", "") == "Railroad" and (w.tiles[j].get("road", "") == "Railroad" or hosts.has(j))
    var code = 2.0 if rail else (1.0 if age_of(t.owner) >= 5 else 0.0)
-   var key = j * 4 + int(code)
-   if not strips[i].has(key): strips[i][key] = strip(i, j, code)
-   var got = strips[i][key]
-   tv.append_array(got[0])
-   tn.append_array(got[1])
-   tu.append_array(got[2])
-   tu2.append_array(got[3])
+   road_jobs.append([i, j, code])
+ # A great reveal can uncover a thousand stretches at once. The old roads stay until the new ones are ready.
+ return pave_on(Time.get_ticks_usec() + 8000 if g.streaming and not g.Pace.on else 0)
+
+var road_jobs = null
+var road_at = 0
+func pave_on(until = 0):
+ while road_at < road_jobs.size():
+  stretch(road_jobs[road_at])
+  road_at += 1
+  if until > 0 and Time.get_ticks_usec() > until: return false
+ var tv = PackedVector3Array()
+ var tn = PackedVector3Array()
+ var tu = PackedVector2Array()
+ var tu2 = PackedVector2Array()
+ for job in road_jobs:
+  var got = stretch(job)
+  tv.append_array(got[0])
+  tn.append_array(got[1])
+  tu.append_array(got[2])
+  tu2.append_array(got[3])
+ road_jobs = null
  paths.mesh = null
  if tv.is_empty(): return true
  var arr = []
@@ -1187,6 +1200,13 @@ func loosen(i):
  sure_id = -1
  strips.erase(i)
  for j in g.w.tiles[i].adj: strips.erase(j)
+
+func stretch(job):
+ var i = job[0]
+ var key = job[1] * 4 + int(job[2])
+ if not strips.has(i): strips[i] = {}
+ if not strips[i].has(key): strips[i][key] = strip(i, job[1], job[2])
+ return strips[i][key]
 
 func strip(i, j, code):
  var w = g.w
@@ -1388,6 +1408,7 @@ func draw_herds():
 func advance(delta):
  if g.title: return
  if cursor > 0: refresh(cursor)
+ elif road_jobs != null: pave_on(Time.get_ticks_usec() + 5000)
  var was = axis
  stream_in()
  var look = g.shell.basis.inverse() * Vector3.BACK

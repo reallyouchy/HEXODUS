@@ -4018,6 +4018,17 @@ func drop_stages():
 
 ## Build a court. Paced building loads in the background and spreads the work over several frames.
 var raising = {}
+func passed_over(key):
+ if stage_want == key or not is_instance_valid(stage_host): return false
+ raising.erase(key)
+ return true
+
+## A ruler's scene that fills the window hides the planet, so the planet need not be drawn behind it.
+func cover_world(d):
+ var view = get_viewport()
+ view.disable_3d = true
+ d.tree_exiting.connect(func(): view.disable_3d = false)
+
 func raise_stage(key, w, h, paced):
  if raising.has(key): return
  raising[key] = true
@@ -4025,14 +4036,22 @@ func raise_stage(key, w, h, paced):
  if paced:
   if Stages.has(key):
    Stages.gather(key)
-   while Stages.gathering(key): await get_tree().process_frame
+   while Stages.gathering(key):
+    await get_tree().process_frame
+    if passed_over(key): return
   else:
    Courts.warm(key)
-   while Courts.warming(key): await get_tree().process_frame
+   while Courts.warming(key):
+    await get_tree().process_frame
+    if passed_over(key): return
   await get_tree().process_frame
+  # Whoever leafs quickly through the rulers only waits for the one they stop at.
+  if passed_over(key): return
  var made = Stages.new(key) if Stages.has(key) else Courts.new(key)
  made.stock(g.scape.meshes)
- if paced: await get_tree().process_frame
+ if paced:
+  await get_tree().process_frame
+  if passed_over(key): return
  var vp = SubViewport.new()
  vp.size = Vector2i(w, h)
  vp.own_world_3d = true
@@ -4091,9 +4110,17 @@ func raise_stage(key, w, h, paced):
  motes.material_override = mm
  room.add_child(motes)
  made.light_stage(room, env, sky, sun, rim, lamp, motes)
- if paced: await get_tree().process_frame
+ if paced:
+  await get_tree().process_frame
+  if passed_over(key):
+   pic.free()
+   return
  made.scenery(room)
- if paced: await get_tree().process_frame
+ if paced:
+  await get_tree().process_frame
+  if passed_over(key):
+   pic.free()
+   return
  var actor = load(path).instantiate()
  room.add_child(actor)
  actor.position = Vector3(0, 0.14, 0)
@@ -4126,6 +4153,7 @@ func raise_stage(key, w, h, paced):
 ## Your own leader in their scene, with the civilization's bonus, unique unit and structure.
 func self_view():
  var d = ui.panel(hud, 0, 0, 1440, 810, Color.BLACK, Color(0, 0, 0, 0), 0)
+ cover_world(d)
  partner = sim.p.id
  leader_sheet(d, sim.CIVS[sim.p.civ])
  ui.glyph(d, "Close", 1366, 58, 50, 50, close, "Close", 2)
@@ -4180,6 +4208,7 @@ func audience():
  var row = sim.CIVS[sim.players[id].civ] if major else []
  var key = row[6] if major else sim.posts[id - sim.players.size()].type
  var d = ui.panel(hud, 0, 0, w, h, Color.BLACK, Color(0, 0, 0, 0), 0)
+ cover_world(d)
  stage_view(d, w, h, key, Color(row[7]) if major else Color("ecc889"))
  var shade = GradientTexture2D.new()
  shade.fill_from = Vector2(0, 0)
