@@ -24,6 +24,9 @@ static func rain(turn, t):
  var lat = absf(t.p.y)
  var monsoon = sin(a) * signf(t.p.y)
  return clampf(t.wet + smoothstep(0.035, 0.3, lat) * lerpf(0.24 * monsoon, 0.14 * cos(a) * signf(t.p.y) - 0.09 * monsoon, smoothstep(0.35, 0.62, lat)), 0.0, 1.0)
+## What the year does to a field: a lean winter, a green spring, a full autumn. The tropics hardly notice.
+static func harvest(turn, t):
+ return 1.0 + [0.0, 0.15, 0.4, -0.45][season(turn, t.p.y)] * smoothstep(0.08, 0.4, absf(t.p.y))
 static func yield_change(turn, t):
  if t.water or t.kind in ["Mountains", "Volcano"] or absf(t.p.y) < 0.1: return 0
  var s = season(turn, t.p.y)

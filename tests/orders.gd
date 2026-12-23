@@ -44,7 +44,7 @@ func run():
 		for i in 3:await process_frame
 		root.get_texture().get_image().save_png("/workspace/scratch/city3.png")
 	c.prod=100
-	sim.p.stock.Wood=5
+	for k in ["Wood","Stone","Meat"]:c.stock[k]=60
 	for j in 3:sim.produce(c)
 	assert(c.job=="Hunter-gatherer" and c.built==["Workshop"] and sim.city_means(c)==4)
 	c.built.append("Factory")

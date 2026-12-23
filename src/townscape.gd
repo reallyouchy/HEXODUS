@@ -41,7 +41,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/uniques.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -161,7 +161,7 @@ func climate(t):
 ## Working buildings are drawn a little over scale so they hold their own beside mature trees.
 const LARGE = ["Farmhouse", "Barn", "Silo", "Haystack", "Villa", "Ranch", "Kiosk", "Adit", "Headframe", "Spoil", "Blocks", "Sawmill shed", "Logs", "Stump", "Lodge cabin", "Pumpjack", "Derrick", "Tank", "Coal plant", "Nuclear plant", "Geothermal plant", "Windmill", "Turbine", "Trawler", "Skiff", "Net buoys", "Fish", "Whales", "Pearls", "Pylon"]
 func put(out, k, tr, near = 0):
- if k in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.35)
+ if k in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.6)
  out.append([k, tr, near])
 
 func age_of(id): return 0 if id < 0 else (g.sim.players[id].age if id < g.sim.players.size() else g.sim.p.age)
@@ -501,7 +501,7 @@ func landmark(i, t, out):
    put(out, "Delicate Arch", spot(t.p, i, rand(i, 1) * TAU, 1.1))
 
 ## Buildings with a look of their own. The rest borrow a close relation.
-const LOOKS = {"Nilometer": "Temple", "Ballcourt": "Pyramid shrine", "Basilikoi": "Museum", "Caravanserai": "Market", "Kurgan": "Sacred site", "Terrace farm": "Granary", "Imperial academy": "Pagoda", "Heiau": "Sacred site", "Mead hall": "House_cold_1", "Pairidaeza": "Garden", "Tenshu": "Barracks", "Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Library", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hacienda": "Villa", "Hermitage": "Museum", "Nemeton": "Sacred site", "Hall of Worthies": "Pagoda", "Candi bentar": "Pyramid shrine", "Longhouse": "House_cold_1", "Kilombo": "Barracks", "Basilica": "Temple", "Exerzierhaus": "Barracks", "Misión": "Temple", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Ziggurat": "Pyramid shrine", "Processional way": "Monument", "Arogyasala": "Pagoda", "Marae": "House_cold_1", "Edubba": "Library", "Mortuary temple": "Temple", "Odeon": "Theater", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Courthouse", "Stele field": "Monument", "Cothon": "Harbor", "Imperial observatory": "Observatory", "Wagon ring": "Ger", "Feitoria": "Harbor", "Polder mill": "Windmill", "Chinampa": "Garden", "Iron forge": "Forge", "Forum": "Courthouse", "Ger camp": "Ger", "Playhouse": "Theater", "Ikanda": "Barracks", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}
+const LOOKS = {"Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}
 func model_for(k, owner = -1):
  if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
   var civ = g.sim.CIVS[g.sim.players[owner].civ][0]
@@ -510,6 +510,9 @@ func model_for(k, owner = -1):
   if civ == "Maurya": return "Stupa"
  return LOOKS.get(k, k)
 
+## Wonders share one scale, eased so that the smallest still read beside the Eiffel Tower. Real height in
+## meters sets the order; footprints stay inside a tile.
+const STATURE = {"Stonehenge": 0.6, "Pyramids": 1.14, "Hanging Gardens": 0.7, "Great Library": 0.78, "Colossus": 0.46, "Great Lighthouse": 0.68, "Parthenon": 0.7, "Colosseum": 0.8, "Moai": 0.5, "Chichen Itza": 0.8, "Potala Palace": 1.05, "Neuschwanstein": 0.74, "Hagia Sophia": 0.74, "Angkor Wat": 1.08, "Forbidden City": 1.06, "Taj Mahal": 0.96, "Eiffel Tower": 1.62, "Statue of Liberty": 0.68, "Apollo Program": 0.92}
 func wonder(i, k, out):
  var w = g.w
  var t = w.tiles[i]
@@ -548,7 +551,7 @@ func wonder(i, k, out):
  if k == "Machu Picchu":
   var peak = t.adj.filter(func(j): return w.tiles[j].kind == "Mountains")
   if peak: yaw = yaw_to(t.p, w.tiles[peak[0]].p) + PI
- put(out, k, spot(v, i, yaw, size))
+ put(out, k, spot(v, i, yaw, size * STATURE.get(k, 1.0)))
 
 ## Works that stand in ground shaped for them: only the masonry is a model, the rock is the land.
 func carved_wonder(i, k, e, out):
@@ -783,6 +786,9 @@ func infrastructure(i, t, res, out):
    bare[i] = 0.72
    put(out, "Fort", spot(t.p, i, yaw, 1.75))
    scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
+  "Missile silo":
+   bare[i] = 0.7
+   put(out, "Missile silo", spot(t.p, i, yaw, 2.4))
   "Oil well", "Gas well":
    bare[i] = 0.7
    for j in 3: put(out, "Pumpjack", spot(offset(i, sin(yaw + j * 2.1) * 0.15, cos(yaw + j * 2.1) * 0.15), i, yaw + j, 1.5))
@@ -925,14 +931,14 @@ func town(c, out):
      break
   ring += 1
   if placed == null: continue
-  var size = 1.35 if e[1] not in ["Airport", "Arc_0"] else 1.6
+  var size = 1.65 if e[1] not in ["Airport", "Arc_0"] else 1.9
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
-  taken.append([placed[0], 0.055 * size])
+  taken.append([placed[0], 0.05 * size])
  if "City walls" in c.built and age < 8: walls(c, out, taken)
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
  var planned = age >= 5
- var step = 0.052 if stage < 5 else 0.05
+ var step = 0.06 if stage < 5 else 0.056
  var wanted = int(4 + c.pop * 6.5 * (1.0 if stage < 5 else 0.85) * (1.0 + 0.1 * stage))
  var cap = [150, 220, 330, 460][g.quality]
  if c.get("planetary", false): cap = 60
@@ -976,8 +982,8 @@ func town(c, out):
   var pick = int(r * 97.0)
   var k = home(stage, age, mid, r, style, pick, civ, c)
   var yaw = base + (PI * 0.5 * int(pick % 2) if planned else atan2(lot[1].dot(g.pose(t.p).x), lot[1].dot(g.pose(t.p).z)) + (r - 0.5) * 0.9 + PI * int(pick % 2))
-  var size = 1.12 * (0.9 + 0.22 * rand(done, 8))
-  if k.begins_with("Terrace") or k.begins_with("Block"): size = 1.0
+  var size = 1.34 * (0.9 + 0.22 * rand(done, 8))
+  if k.begins_with("Terrace") or k.begins_with("Block"): size = 1.12
   var tr = spot(v, id, yaw, size)
   if k.begins_with("Tower") or k.begins_with("Arc"): tr.basis = tr.basis.scaled_local(Vector3(1.0, 0.5 + 0.45 * mid + 0.3 * r, 1.0))
   put(out, k, tr, 0 if mid > 0.45 or done % 3 == 0 else 2)

@@ -278,6 +278,8 @@ func _ready():
  shell.add_child(troops)
  troops.setup(self)
  shell.add_child(ribbons)
+ shell.add_child(sorties)
+ sorties.g = self
  ribbons.g = self
  for k in ["Elephantry"]:
   var figure = MeshInstance3D.new()
@@ -1706,6 +1708,7 @@ var blocked = {}
 var scape = preload("res://src/townscape.gd").new()
 var troops = preload("res://src/troops.gd").new()
 var ribbons = preload("res://src/ribbon.gd").new()
+var sorties = preload("res://src/sortie.gd").new()
 var grove_mats = []
 var flame_mat = ShaderMaterial.new()
 var smoke_mat = ShaderMaterial.new()
@@ -1950,8 +1953,7 @@ var flags_tex
 func field_code(t, turn):
  if not sim or t.owner < 0 or t.owner >= sim.players.size() or t.improvement not in ["Farm", "Plantation"] or not sim.Life.field(t): return 0
  if not sim.has("Agriculture", sim.players[t.owner]): return 0
- var style = 1 + sim.Life.PLANS.find(sim.Life.plan(t, turn))
- return 32 * style + 8 * t.p.abs().max_axis_index() + roundi(7.0 * sim.Life.fertility(t, turn))
+ return 32 + 8 * t.p.abs().max_axis_index() + roundi(7.0 * sim.Life.fertility(t, turn))
 
 func write_flags(i, turn):
  var t = w.tiles[i]
@@ -2315,7 +2317,22 @@ func pick(pt):
 
 func unit_badge(u):
  var branch = sim.UNITS[u.kind][7]
- return (0.62 if branch == "Space" else (0.36 if branch in ["Air", "Missile", "Sea"] else 0.25 * [1.0, 1.25, 1.55][troops.size])) * cell_scale()
+ return (0.62 if branch == "Space" else (0.36 if branch in ["Air", "Missile", "Sea"] else 0.29 * [1.0, 1.25, 1.55][troops.size])) * cell_scale()
+
+## A point given in the globe's own space, or far off screen when the planet hides it.
+func screen_at(v):
+ var pt = shell.to_global(v)
+ if (cam.global_position - pt).dot(pt - shell.global_position) < 0: return Vector2(-999, -999)
+ return cam.unproject_position(pt)
+
+## Height of a flight over the ground, 0 to 1 along the way. Missiles climb into a tall arc, aircraft cruise.
+func arc_point(from, to, f, plane = false):
+ var a = w.tiles[from].p
+ var b = w.tiles[to].p
+ var span = a.angle_to(b) * R
+ var ends = lerpf(place(from).length(), place(to).length(), f)
+ var rise = minf(0.5, 0.2 + span * 0.1) * (1.0 - pow(absf(f * 2.0 - 1.0), 4.0)) if plane else clampf(span * 0.42, 0.35, 4.0) * 4.0 * f * (1.0 - f)
+ return (a.slerp(b, f) if span > 0.001 else a) * (ends + 0.05 + rise)
 
 func screen(id, offset = 0.0):
  var pt = shell.to_global(place(id) + w.tiles[id].p * offset)

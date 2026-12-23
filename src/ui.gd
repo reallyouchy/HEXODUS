@@ -2,11 +2,13 @@ extends RefCounted
 const GOLD = Color("ecc889")
 const PALE = Color("ffe9b6")
 const TEXT = Color("ecf2f2")
-const MUTED = Color("a4bdc7")
-const SEA = Color("67d8c4")
-const INK = Color("0a1a26ea")
-const LINE = Color("786c52")
-const BLUE = Color("132e40")
+const MUTED = Color("b4d2cf")
+const SEA = Color("7deedb")
+## One look everywhere: teal panels with a gold rim, carved gold titles and solid gold for the main action.
+const INK = Color("174d51f4")
+const DARK = Color("142133")
+const LINE = Color("b99b62")
+const BLUE = Color("10393e")
 const CLEAR = Color(0, 0, 0, 0)
 const ROMAN = preload("res://art/Cinzel.ttf")
 const BODY = preload("res://art/Lato.ttf")
@@ -44,6 +46,7 @@ func put(parent, obj, x, y, w, h, mouse = false):
 
 func panel(parent, x, y, w, h, bg = INK, border = LINE, r = 3, mouse = true):
  var p = put(parent, Panel.new(), x, y, w, h, mouse)
+ if border == LINE and h > 65 and mouse: border = GOLD
  var st = box(bg, border, maxi(r, 4))
  if h > 65 and mouse:
   st.shadow_color = Color(0, 0, 0, 0.4)
@@ -85,15 +88,18 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
  b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
  b.add_theme_font_override("font", ROMAN if roman else BODY)
  b.add_theme_font_size_override("font_size", size)
- var c = [BLUE, Color("dfbc7e"), CLEAR, Color("174d51"), Color("101f2b"), Color("4a2330")][mode]
- var border = [Color("385364"), PALE, CLEAR, SEA, Color("293d4a"), Color("ae5862")][mode]
+ # A chosen tab or option turns gold like the main action. Rows that carry their own labels stay teal.
+ var gold = mode == 1 or (mode == 3 and s != "")
+ var c = [BLUE, Color("dfbc7e"), CLEAR, Color("dfbc7e") if gold else Color("23716d"), Color("0f3337"), Color("5a2733")][mode]
+ var border = [Color("8f8258"), PALE, CLEAR, PALE if gold else GOLD, Color("4b6a5c"), Color("d0716f")][mode]
  b.add_theme_stylebox_override("normal", box(c, border))
- b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if mode == 1 else Color("274859"), GOLD)))
- b.add_theme_stylebox_override("pressed", accent(box(Color("17616b"), PALE), PALE, true))
- b.add_theme_stylebox_override("disabled", box(Color("0b1b26"), Color("203340")))
- b.add_theme_color_override("font_color", Color("142133") if mode == 1 else (GOLD if roman else TEXT))
- b.add_theme_color_override("font_hover_color", INK if mode == 1 else PALE)
- b.add_theme_color_override("font_disabled_color", Color("7993a3"))
+ b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else Color("22666a"), GOLD)))
+ b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else Color("2a7f7a"), PALE), PALE, true))
+ b.add_theme_stylebox_override("disabled", box(Color("143f43"), Color("3c6562")))
+ b.add_theme_color_override("font_color", DARK if gold else (GOLD if roman else TEXT))
+ b.add_theme_color_override("font_hover_color", DARK if gold else PALE)
+ b.add_theme_color_override("font_pressed_color", DARK if gold else PALE)
+ b.add_theme_color_override("font_disabled_color", Color("8fb0ac"))
  if action is Callable and action.is_valid():
   b.pressed.connect(func():
    if trace.is_valid(): trace.call(s if s else tip)
@@ -105,8 +111,18 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
 
 func glyph(parent, k, x, y, w, h, action, tip, mode = 0, px = 26):
  var b = btn(parent, "", x, y, w, h, action, mode, tip)
- icon(b, k, (w - px) / 2.0, (h - px) / 2.0, px, INK if mode == 1 else GOLD)
+ icon(b, k, (w - px) / 2.0, (h - px) / 2.0, px, DARK if mode == 1 else GOLD)
  return b
+
+## A red mark that asks for attention, centered on (x, y).
+func alert(parent, x, y):
+ var d = put(parent, Control.new(), x - 10, y - 10, 20, 20)
+ d.z_index = 2
+ d.draw.connect(func():
+  d.draw_circle(Vector2(10, 10), 10, Color("ffe9b6"))
+  d.draw_circle(Vector2(10, 10), 8.6, Color("d2342c")))
+ txt(d, "!", 0, -1, 20, 20, 14, Color.WHITE, false, 1)
+ return d
 
 func diamond(parent, x, y, c = GOLD, r = 4.0):
  var d = block(parent, x, y - r * 1.414, r * 2, r * 2, c)
@@ -118,7 +134,7 @@ func rule(parent, x, y, w, c = LINE):
  diamond(parent, x + w * 0.5, y, GOLD, 3.5)
 
 func meter(parent, x, y, w, ratio, col = SEA):
- block(parent, x, y, w, 4, Color("263c4a"))
+ block(parent, x, y, w, 4, Color("0d3135"))
  block(parent, x, y, w * clamp(ratio, 0.0, 1.0), 4, col)
 
 func scroll(parent, x, y, w, h, content_h):

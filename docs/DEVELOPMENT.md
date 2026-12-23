@@ -108,6 +108,16 @@ Open unless listed above.
 - Victory/defeat cinematics; end menu with standings, resident chart and replay (`history`).
 - Title screen shows the galaxy. Debug panel: F12 or the game menu.
 
+## 0.17
+
+- `src/trade.gd` moves merchants a turn at a time; `src/treasures.gd` holds great works, relics and artifacts. Their pictures and songs come from `tools/treasures.py`.
+- `src/strike.gd` has the rules for aircraft, missiles and nuclear arms, and `src/sortie.gd` flies them and any other arcing shot. `Simulation.bombard` is a city's own fire.
+- `tools/uniques.py` writes `art/uniquetroops.glb` and `art/uniques.glb`. `Townscape.STATURE` keeps wonders in scale with each other.
+- `Works.SITES` lists what each wonder asks of its land.
+- `ui.gd` sets the one panel style: teal, gold rim, gold main button. Use its constants instead of new colors.
+- `art/icons/res` has one coin picture per resource, drawn by `Atlas.coin`.
+- `tests/cities.gd` and `tests/arsenal.gd` cover the new rules.
+
 ## 0.12
 
 - `src/clans.gd` holds city states and barbarian clans. Owners below `players.size()` are peoples; ids from there on are `posts`.

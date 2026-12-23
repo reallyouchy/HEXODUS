@@ -27,8 +27,7 @@ func education(sim, c):
  return clampi(v, 0, 100)
 
 func jobs(sim, c):
- var staffed = c.built.filter(func(b): return b in sim.BUILD and b not in sim.WONDERS).size()
- return sim.work(c).size() + 2 * staffed + 1
+ return c.pop - maxi(0, sim.assign(c).idle - 1)
 
 func unemployed(sim, c):
  return max(0, c.pop - jobs(sim, c))

@@ -163,7 +163,7 @@ func run():
 	assert(c.job=="" and "Workshop" in c.built and c.prod==2 and not sim.buy(c,"Workshop"))
 	app.purchase("Scout")
 	print("after buying ",sim.troops(0).map(func(q):return q.kind)," ",sim.p.stock.Wood)
-	assert(sim.troops(0).size()==1 and sim.p.stock.Wood>=19)
+	assert(sim.troops(0).size()==1 and sim.held(sim.p,"Wood")<20)
 	sim.p.stock.Gold=0
 	assert(not sim.buy(c,"Scout"))
 	app.city_tab="Population"
@@ -176,9 +176,14 @@ func run():
 	var d=sim.cities[1]
 	sim.active=0
 	sim.p=sim.players[0]
-	assert(sim.diplomacy(1,"Open route",true)=="")
+	sim.see(sim.p,d.at,1)
+	sim.p.tech.append_array(["Compass","Wheel","Steam Engine"])
+	var trader=sim.spawn(0,"Merchant",c.at)
+	print(sim.Trade.establish(sim,trader,d.at))
+	assert(trader.has("trade"))
 	assert(sim.p.lanes.size()>=1)
-	app.show_lane(1)
+	app.show_lane(trader.uid)
+	assert(app.atlas.routes().has("trade"))
 	var path=sim.p.lanes[0].path
 	assert(path.front()==c.at and path.back()==d.at)
 	for j in range(1,path.size()):assert(path[j] in w.tiles[path[j-1]].adj and w.tiles[path[j]].kind not in ["Volcano","Mountains"])

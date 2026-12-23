@@ -11,23 +11,25 @@ func _init():
 	p.age=14
 	assert(game.found(u)=="")
 	var c=game.cities.front()
-	# Founding uses up the band; a builder is raised for the field work.
+	# Founding uses up the band. Cities raise infrastructure themselves.
 	assert(u not in game.units)
-	u=game.spawn(0,"Builder",site)
+	u=game.spawn(0,"Settler",site)
 	var target=-1
 	for i in game.world.tiles[site].adj:
 		if game.can_move(u,i) and not game.world.tiles[i].water:target=i
 	assert(target>=0)
 	u.mp=2
 	assert(game.step(u,target)=="")
-	assert(game.improve(u,"Farm")=="")
+	game.units.erase(u)
+	c.stock.Wood=9
+	assert(game.improve_check(c,"Farm",target)=="" and game.complete_item(c,"Farm@%d"%target))
+	assert(c.stock.Wood<9)
 	assert(game.world.tiles[target].improvement=="Farm")
-	p.stock.Wood=3
-	assert(game.diplomacy(1,"Open route")!="")
-	assert(game.offers.size()==1 and not p.routes)
+	assert(game.diplomacy(1,"Trade pact")!="")
+	assert(game.offers.size()==1 and not game.has_accord(0,1,"Trade pact"))
 	game.p=game.players[1]
 	game.answer(game.offers.front(),true)
-	assert(1 in p.routes and 0 in game.p.routes)
+	assert(game.has_accord(0,1,"Trade pact"))
 	game.p=p
 	game.diplomacy(1,"Declare war")
 	assert(not p.routes and 1 in p.war and 0 in game.players[1].war)
@@ -50,9 +52,9 @@ func _init():
 	game.spread(c,"faith",0,19)
 	assert(game.allowed("Sacred site",c))
 	c.built=["Museum","Sacred site","Pyramids"]
-	c.works.append("Tablet")
+	assert(c.get("holy",-1)==0)
 	game.great_people()
-	assert("Votive sun" in p.works and game.slots(c)==4 and game.income(c)[5]>=5)
+	assert("Votive sun" in c.works and game.slots(c)==4 and game.income(c)[5]>=5)
 	assert(game.stage(c)==5)
 	var gain=game.income(c)[2]
 	p.trad[0]=1

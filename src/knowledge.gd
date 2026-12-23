@@ -148,11 +148,17 @@ func context(sim, f):
   if t.water and t.kind != "Lake": ctx.terrain["Coast"] = true
  return ctx
 
+## Materials count wherever they lie: a people's settlements pool what a discovery asks for.
+var keeper
+func held(f, k):
+ var sim = keeper.get_ref() if keeper else null
+ return sim.held(f, k) if sim else f.stock.get(k, 0)
+
 func clause_met(sim, f, ctx, clause):
  var p = clause.split(":")
  match p[0]:
-  "s": return f.stock.get(p[1], 0) >= (int(p[2]) if p.size() > 2 else 1)
-  "r": return ctx.res.has(p[1]) or f.stock.get(p[1], 0) > 0
+  "s": return held(f, p[1]) >= (int(p[2]) if p.size() > 2 else 1)
+  "r": return ctx.res.has(p[1]) or held(f, p[1]) > 0
   "t": return ctx.terrain.has(p[1])
   "a": return f.get("acts", {}).get(p[1], 0) >= (int(p[2]) if p.size() > 2 else 1)
   "p": return ctx.pop >= int(p[1])
@@ -195,7 +201,7 @@ func shortfall(f, name):
 	# Before minting, a community can develop substitutes through practice.
  if "Coinage" not in f.tech and f.get("wait", {}).get(name, 0) >= 5: return 0
  var g = 0
- for k in costs[name]: g += maxi(0, costs[name][k] - f.stock.get(k, 0)) * VALUE.get(k, 10) * 2
+ for k in costs[name]: g += maxi(0, costs[name][k] - held(f, k)) * VALUE.get(k, 10) * 2
  return g
 
 func affordable(f, name):
@@ -208,7 +214,7 @@ func cost_text(name):
 
 func learn(sim, f, name):
  var gold = shortfall(f, name)
- for k in costs[name]: f.stock[k] = maxi(0, f.stock.get(k, 0) - costs[name][k])
+ for k in costs[name]: sim.spend(f, k, mini(costs[name][k], held(f, k)))
  f.stock.Gold -= gold
  grant(f, name)
 

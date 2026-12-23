@@ -38,7 +38,8 @@ func run():
 	app.next_turn()
 	app.next_turn()
 	assert(sim.troops(0).size()==1)
-	app.open("Territory")
+	app.focus_city(sim.towns(0)[0])
+	app.city_tab="Population"
 	app.toggle_tile(app.chosen)
 	app.close()
 	assert(sim.p.stock.Gold==0)
@@ -47,8 +48,9 @@ func run():
 	sim.p.stock.Gold=16
 	app.audience_for(1)
 	app.negotiate("Offer gift")
-	app.negotiate("Open route")
-	assert(1 in sim.p.routes)
+	sim.p.tech.append("Trade")
+	app.negotiate("Trade pact")
+	assert(sim.has_accord(0,1,"Trade pact"))
 	app.negotiate("Alliance")
 	assert(1 in sim.p.allies)
 	app.negotiate("Declare war")
@@ -71,7 +73,7 @@ func run():
 		app.next_turn()
 		await process_frame
 	assert(sim.has("Agriculture"))
-	assert(sim.troops(0)[0].kind=="Builder")
+	assert(sim.troops(0)[0].kind=="Settler")
 	app.focus_city(sim.towns(0)[0])
 	app.open("Production")
 	app.close()

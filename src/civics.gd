@@ -24,13 +24,14 @@ static func moves(f, k, domain):
 
 ## Industry needed for an item, after a people's own traditions.
 static func price(sim, f, k):
- var base = sim.UNITS[k][1] if k in sim.UNITS else sim.BUILD[k][1]
+ k = sim.order_name(k)
+ var base = sim.UNITS[k][1] if k in sim.UNITS else (sim.BUILD[k][1] if k in sim.BUILD else 6 + 4 * sim.address(Works.INFRA[k].tech)[0] - 2 * int(Works.INFRA[k].get("link", false)))
  match f.civ:
   0: if k in sim.WONDERS: base *= 0.75
   15: if k in MOUNTED: base *= 0.75
   16: if k in sim.UNITS and sim.UNITS[k][7] == "Sea": base *= 0.7
   17: if k in MELEE: base *= 0.7
-  13: if k in ["Settler", "Builder"]: base *= 0.7
+  13: if k == "Settler" or k in Works.INFRA: base *= 0.7
  return maxi(1, roundi(base * Roster.price(sim, f, k)))
 
 static func gold_rate(f): return 2.0 if f.civ == 2 else 3.0
@@ -136,7 +137,7 @@ static func victory(sim, u, target, is_city):
   1: if is_city: sim.honor(f, 40)
   7:
    if sim.has("Coinage", f): f.stock.Gold += 15
-   else: f.stock.Food += 6
+   else: sim.gain(f, "Food", 6)
   10:
    sim.honor(f, 8)
    var home = sim.towns(f.id)

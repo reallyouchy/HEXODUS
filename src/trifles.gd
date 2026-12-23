@@ -9,7 +9,7 @@ const COUNTRY = {
  "Taiga": ["Deadfall", "Mossrock", "Toadstools", "Stump", "Cairn"],
  "Monsoon forest": ["Deadfall", "Bigleaf", "Toadstools", "Termites", "Brush"],
  "Jungle": ["Bigleaf", "Bigleaf", "Deadfall", "Mossrock", "Toadstools"],
- "Savannah": ["Termites", "Tussock", "Pebbles", "Bones", "Tussock", "Burrow"],
+ "Savannah": ["Tussock", "Pebbles", "Tussock", "Burrow", "Tussock", "Pebbles"],
  "Grassland": ["Tussock", "Pebbles", "Burrow", "Mossrock", "Tussock", "Brush"],
  "Steppe": ["Tussock", "Pebbles", "Tumble", "Burrow", "Bones", "Tussock"],
  "Desert": ["Pebbles", "Agave", "Tumble", "Bones", "Pebbles", "Agave"],

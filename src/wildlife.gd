@@ -117,8 +117,8 @@ static func strike(sim, u, b):
  sim.beasts.erase(b)
  var f = sim.players[u.owner]
  var food = k[2] + int(f.civ == 3) * 3
- f.stock.Food += food
- f.stock.Hides = f.stock.get("Hides", 0) + k[3]
+ sim.gain(f, "Food", food, sim.nearest(f, b.at))
+ sim.gain(f, "Hides", k[3], sim.nearest(f, b.at))
  u.hp = mini(100, u.hp + 4 * k[2])
  u.xp += 2 if k[0] > 10 else 1
  u.at = b.at if sim.can_move(u, b.at) and spec[3] == 1 else u.at
@@ -227,8 +227,8 @@ static func maul(sim, b, u, rng):
   sim.log_event(u.owner, "%s attacked your %s   ·   %d damage" % [k[8].capitalize(), who, hurt])
   if b.hp <= 0:
    sim.beasts.erase(b)
-   sim.players[u.owner].stock.Food += k[2]
-   sim.players[u.owner].stock.Hides = sim.players[u.owner].stock.get("Hides", 0) + k[3]
+   sim.gain(sim.players[u.owner], "Food", k[2], sim.nearest(sim.players[u.owner], u.at))
+   sim.gain(sim.players[u.owner], "Hides", k[3], sim.nearest(sim.players[u.owner], u.at))
    sim.log_event(u.owner, "%s fought off the attack   ·   %d food, %d hides" % [who, k[2], k[3]])
 
 ## Herds drift with the seasons and keep clear of settled land.

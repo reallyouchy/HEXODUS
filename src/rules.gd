@@ -17,7 +17,7 @@ const CIVS = [
 ["Aztec", "Moctezuma", "Tenochtitlan", "Lakes, wetlands and floodplains give +2 food. Each victory brings 8 renown and 8 industry", "Eagle warrior", "Chinampa", "Moctezuma", "2fb58a"],
 ["Kush", "Amanirenas", "Meroe", "Archers strike 30% harder. Mines, quarries and metal give +2 industry", "Ta-Seti archers", "Iron forge", "Amanirenas", "d6884a"],
 ["Maya", "Pakal", "Lakamha'", "Worked jungle and forest give +1 scholarship each, and woodland defenders hold 25% better", "Holkan", "Ballcourt", "Pakal", "e7c65a"],
-["Rome", "Augustus", "Roma", "Settlers and builders cost 30% less. Worked roads add +1 industry each, and every settlement you found strengthens all the others", "Praetorian", "Forum", "Augustus", "c8455a"],
+["Rome", "Augustus", "Roma", "Settlers and improvements cost 30% less. Worked roads add +1 industry each, and every settlement you found strengthens all the others", "Praetorian", "Forum", "Augustus", "c8455a"],
 ["Maurya", "Ashoka", "Pataliputra", "Settlements that share your faith grow: +10% food, +2 food, +20% influence and 3 more housing. Your cities defend 20% better", "War elephant", "Stupa", "Ashoka", "f0913c"],
 ["Mongolia", "Genghis Khan", "Karakorum", "Mounted units cost 25% less, move 1 further and charge 30% harder over open plains. Routes and pastures earn +2 gold", "Keshig", "Ger camp", "Genghis", "4f9fd0"],
 ["England", "Elizabeth I", "London", "Ships cost 30% less and sail 2 further. Coastal settlements earn +3 gold, and +3 more with a Harbor", "Ship of the line", "Playhouse", "Elizabeth", "e8e0f0"],
@@ -62,12 +62,13 @@ const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.
 ## Free peoples on the Earth map: Wolf clan, Tyre, Iron clan, Byblos.
 const POST_HOMES = [[51.5, 12.5], [33.3, 35.2], [47.5, 104.0], [34.1, 35.6]]
 const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Megalopolis", "Ecumopolis"]
-const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Builder", "Missionary", "Great person"]
+const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Missionary", "Great person", "Archeologist", "Paleontologist"]
 # prerequisite, production, power, range, moves, material, model, domain
 const UNITS = {
 "Hunter-gatherer": ["", 5, 3, 1, 2, "Wood", "Hunter", "Land"],
 "Settler": ["Agriculture", 13, 0, 0, 2, "Wood", "Worker", "Land"],
-"Builder": ["Agriculture", 9, 0, 0, 3, "Stone", "Worker", "Land"],
+"Archeologist": ["Archeology", 40, 0, 0, 3, "Tools", "Worker", "Land"],
+"Paleontologist": ["Paleontology", 42, 0, 0, 3, "Tools", "Worker", "Land"],
 "Merchant": ["Trade", 9, 0, 0, 3, "Wood", "Worker", "Land"],
 "Missionary": ["Shamanism", 10, 0, 0, 3, "Wood", "Worker", "Land"],
 "Great person": ["Never", 0, 0, 0, 3, "Gold", "Worker", "Land"],
@@ -95,7 +96,8 @@ const UNITS = {
 "Missile": ["Rocketry", 43, 70, 7, 1, "Steel", "Rocket", "Missile"],
 "Tank": ["Mechanization", 52, 55, 2, 4, "Machinery", "Armor", "Land"],
 "Air wing": ["Aviation", 62, 61, 8, 1, "Machinery", "Plane", "Air"],
-"Nuclear missile": ["Nuclear Physics", 95, 150, 15, 1, "Uranium", "Rocket", "Missile"],
+"Atomic bomb": ["Nuclear Physics", 90, 120, 9, 1, "Uranium", "Rocket", "Missile"],
+"Nuclear missile": ["Rocketry", 110, 150, 15, 1, "Uranium", "Rocket", "Missile"],
 "Orbital fleet": ["Rocketry", 105, 77, 6, 7, "Components", "Orbital", "Space"],
 "Scout": ["", 6, 4, 1, 4, "Wood", "Hunter", "Land"],
 "Chariot": ["Wheel", 13, 17, 1, 4, "Wood", "Chariot", "Land"],
@@ -263,12 +265,19 @@ const PEOPLE = {
 "Ibn Sina": ["Scientist", "Build a Hospital", "Complete two discoveries", "build:Hospital", 2],
 "Ibn Battuta": ["Merchant", "Open three routes", "Gain 250 gold", "route:3", 250],
 "Joan of Arc": ["General", "Win five battles", "Promote all troops", "win:5", 0],
-"Leonardo da Vinci": ["Engineer", "Discover Printing", "Gain 120 production", "tech:Printing", 120],
+"Leonardo da Vinci": ["Engineer", "Discover Printing Press", "Gain 120 production", "tech:Printing Press", 120],
 "Magellan": ["Explorer", "Discover Cartography", "Chart the lands around every settlement", "tech:Cartography", 7],
 "Isaac Newton": ["Scientist", "Discover Classical Physics", "Complete two discoveries", "tech:Classical Physics", 2],
 "Adam Smith": ["Merchant", "Build a Stock exchange", "Gain 500 gold", "build:Stock exchange", 500],
 "Frida Kahlo": ["Artist", "Build a Museum", "Paint a work of art", "build:Museum", 0],
 "Florence Nightingale": ["Statesman", "Discover Vaccination", "+30 legitimacy and +10 relations with every people", "tech:Vaccination", 30],
+"Hildegard of Bingen": ["Artist", "Discover Scholasticism", "Compose a chant", "tech:Scholasticism", 0],
+"William Shakespeare": ["Artist", "Build a Theater", "Write a play", "build:Theater", 0],
+"Johann Sebastian Bach": ["Artist", "Discover Opera", "Compose a prelude", "tech:Opera", 0],
+"Katsushika Hokusai": ["Artist", "Discover Painting", "Cut a print of the sea", "tech:Painting", 0],
+"Ludwig van Beethoven": ["Artist", "Reach 250 influence", "Compose a symphony", "influence:250", 0],
+"Vincent van Gogh": ["Artist", "Discover Photography", "Paint the night sky", "tech:Photography", 0],
+"Scott Joplin": ["Artist", "Discover Jazz", "Compose a rag", "tech:Jazz", 0],
 "Nikola Tesla": ["Engineer", "Discover Electricity", "Gain 250 production", "tech:Electricity", 250],
 "Ada Lovelace": ["Scientist", "Discover Computing", "Complete three discoveries", "tech:Computing", 3],
 "Marie Curie": ["Scientist", "Discover Fission", "Complete three discoveries", "tech:Fission", 3],

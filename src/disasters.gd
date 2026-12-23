@@ -168,7 +168,7 @@ func strike(sim, kind, c, center, sev, rng):
      if t.improvement: lost.append(t.improvement + " burned")
      t.improvement = ""
      t["burnt"] = sim.turn
-   if c.owner < sim.players.size(): sim.players[c.owner].stock.Wood = max(0, sim.players[c.owner].stock.Wood - 6 * sev)
+   if c.owner < sim.players.size(): sim.spend(sim.players[c.owner], "Wood", mini(int(6 * sev), sim.stores(c).get("Wood", 0)), c)
   "Tornado":
 
    c.hp = max(10, c.hp - 15 * sev)

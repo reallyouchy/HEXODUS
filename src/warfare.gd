@@ -14,7 +14,7 @@ const ARMS = {
 "Galley": ["Light naval melee", 4], "Wa'a": ["Light naval melee", 2], "Longship": ["Light naval melee", 6], "Submarine": ["Light naval ranged", 20], "Frigate": ["Light naval ranged", 12], "Destroyer": ["Light naval ranged", 28],
 "Galleon": ["Heavy naval ranged", 16], "Ship of the line": ["Heavy naval ranged", 20], "Ironclad": ["Heavy naval melee", 44], "Battleship": ["Heavy naval ranged", 50],
 "Air wing": ["Light air", 4], "Jet fighter": ["Light air", 10], "Drone swarm": ["Light air", 0], "Bomber": ["Heavy air", 14],
-"Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0],
+"Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0], "Atomic bomb": ["Ballistic", 0],
 "Orbital fleet": ["Light space", 18], "Warp frigate": ["Light space", 26], "Star cruiser": ["Heavy space", 40], "Battle station": ["Heavy space", 58]}
 
 const NOTES = {

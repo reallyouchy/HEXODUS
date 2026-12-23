@@ -231,9 +231,7 @@ func congress_round(sim, rng):
   c.active.append(c.proposal)
   if c.proposal == "Embargo":
    var t = c.target
-   for f in sim.players:
-    f.routes.erase(t)
-   sim.players[t].routes.clear()
+   sim.Trade.sever(sim, t, -1)
  c.history.push_front("Turn %d   ·   %s" % [sim.turn, line.trim_prefix("Congress   ·   ")])
  for f in sim.players: sim.log_event(f.id, line)
  c.next = sim.turn + max(6, 12 - tier(sim))

@@ -48,6 +48,7 @@ const INFRA = {
 "Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open steppe catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Steppe", "Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
 "Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Steppe", "Grassland"], "cost": {"Electronics": 1}, "energy": 30},
 "Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
+"Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Joins this settlement to the national grid", "kinds": ["Plains", "Hills"]},
 "Road": {"tech": "Wheel", "note": "Faster movement and cheaper freight. Shares the tile with anything else", "kinds": ["Plains", "Hills"], "link": true},
 "Railroad": {"tech": "Steam Engine", "note": "+1 industry, and the fastest way over land", "kinds": ["Plains", "Hills"], "link": true, "cost": {"Steel": 1}}}
@@ -66,29 +67,39 @@ const PAIRS = {
 "Laboratory": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Research lab": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Library": [["Farm", "scholarship", 1]], "Park": [["Lumber mill", "culture", 3], ["Hunting lodge", "culture", 3]]}
 ## The land each wonder asks for. A wonder replaces whatever stood on its tile.
 const SITES = {
-"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland", "Steppe", "Savannah", "Tundra"], "text": "open grassland"},
-"Pyramids": {"kinds": ["Plains"], "any": {"bios": ["Desert"], "near": ["river"]}, "not_bios": WOODED + ["Swamp", "Bog", "Marsh", "Tundra", "Ice"], "text": "desert, or open plains beside a river"},
-"Hanging Gardens": {"kinds": ["Plains", "Hills"], "near": ["fresh"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm land beside fresh water"},
-"Great Library": {"kinds": ["Plains"], "near": ["coast", "fresh"], "city": 1.6, "text": "plains beside the city and near water"},
-"Colossus": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
-"Great Lighthouse": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
-"Petra": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Desert", "Savannah", "Steppe"], "text": "desert hills or mountains"},
-"Parthenon": {"kinds": ["Hills"], "not_bios": ["Tundra", "Ice", "Jungle"], "text": "hills"},
-"Colosseum": {"kinds": ["Plains"], "city": 1.6, "not_bios": ["Ice", "Swamp", "Bog", "Marsh"], "text": "plains beside the city"},
-"Moai": {"kinds": ["Plains", "Hills"], "near": ["coast"], "bios": ["Grassland", "Savannah", "Steppe"], "text": "a grassy coast"},
-"Great Wall": {"kinds": ["Hills", "Plains"], "any": {"kinds": ["Hills"], "near": ["mountain"]}, "text": "hills, or plains under a mountain"},
+"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland", "Steppe"], "with": ["Sacred site"], "text": "open grassland or steppe"},
+"Pyramids": {"kinds": ["Plains"], "bios": ["Desert"], "text": "desert plains"},
+"Hanging Gardens": {"kinds": ["Plains"], "near": ["river"], "bios": ["Desert", "Steppe", "Savannah", "Grassland"], "text": "open plains beside a river"},
+"Great Library": {"kinds": ["Plains"], "near": ["coast", "fresh"], "city": 1.6, "with": ["Library"], "text": "plains beside the city and near water"},
+"Colossus": {"kinds": ["Plains", "Hills"], "near": ["coast"], "city": 2.6, "with": ["Harbor"], "text": "a coast near the city"},
+"Great Lighthouse": {"kinds": ["Plains", "Hills"], "near": ["coast"], "with": ["Harbor"], "text": "a coast"},
+"Petra": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Desert"], "text": "desert hills or mountains"},
+"Parthenon": {"kinds": ["Hills"], "bios": ["Grassland", "Steppe", "Savannah", "Forest", "Desert"], "city": 2.6, "text": "a hill near the city in open country"},
+"Colosseum": {"kinds": ["Plains"], "city": 1.6, "with": ["Barracks"], "bios": ["Grassland", "Steppe", "Savannah", "Forest", "Desert"], "text": "dry plains beside the city"},
+"Moai": {"kinds": ["Plains", "Hills"], "near": ["coast"], "bios": ["Grassland", "Savannah"], "text": "a grassy coast"},
+"Great Wall": {"kinds": ["Hills", "Plains"], "any": {"kinds": ["Hills"], "near": ["mountain"]}, "with": ["City walls"], "text": "hills, or plains under a mountain"},
 "Machu Picchu": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Ice", "Tundra", "Desert"], "text": "a green mountain, or hills beside one"},
-"Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Savannah"], "near": ["wood"], "warm": 0.62, "text": "level jungle"},
-"Potala Palace": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Jungle", "Ice", "Desert", "Savannah"], "text": "high ground among mountains"},
+"Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest"], "warm": 0.62, "text": "level jungle"},
+"Potala Palace": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Jungle", "Ice", "Desert", "Savannah"], "with": ["Temple"], "text": "high ground among mountains"},
 "Neuschwanstein": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Forest", "Taiga", "Grassland"], "near": ["wood"], "text": "wooded hills or mountains"},
-"Hagia Sophia": {"kinds": ["Plains", "Hills"], "near": ["coast", "fresh"], "city": 2.6, "text": "land near the city beside water"},
-"Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Swamp", "Marsh", "Savannah", "Grassland"], "near": ["fresh", "wood"], "warm": 0.68, "text": "wet tropical plains"},
-"Forbidden City": {"kinds": ["Plains"], "city": 2.6, "bios": ["Grassland", "Forest", "Steppe", "Savannah", "Monsoon forest"], "text": "temperate plains near the city"},
-"Taj Mahal": {"kinds": ["Plains"], "near": ["fresh"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm plains beside fresh water"},
-"Eiffel Tower": {"kinds": ["Plains"], "city": 1.6, "text": "plains beside the city"},
-"Statue of Liberty": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
+"Hagia Sophia": {"kinds": ["Plains", "Hills"], "near": ["coast", "fresh"], "city": 1.6, "with": ["Temple"], "text": "land beside the city and beside water"},
+"Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Swamp", "Marsh"], "near": ["fresh", "wood"], "warm": 0.68, "with": ["Temple"], "text": "wet tropical plains"},
+"Forbidden City": {"kinds": ["Plains"], "city": 1.6, "capital": true, "bios": ["Grassland", "Forest", "Steppe", "Monsoon forest"], "text": "temperate plains beside the capital"},
+"Taj Mahal": {"kinds": ["Plains"], "near": ["river"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm plains beside a river"},
+"Eiffel Tower": {"kinds": ["Plains"], "city": 1.6, "with": ["Factory"], "text": "plains beside the city"},
+"Statue of Liberty": {"kinds": ["Plains", "Hills"], "near": ["coast"], "city": 2.6, "with": ["Harbor"], "text": "a coast near the city"},
 "Hoover Dam": {"kinds": ["Hills", "Plains"], "bios": ["Desert", "Savannah", "Steppe"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "text": "a river through dry hills"},
-"Apollo Program": {"kinds": ["Plains"], "any": {"near": ["coast"], "bios": ["Desert", "Savannah", "Steppe", "Grassland"]}, "text": "open plains or a coast"}}
+"Apollo Program": {"kinds": ["Plains"], "near": ["coast"], "warm": 0.75, "with": ["Spaceport"], "text": "a level coast"}}
+
+## The full condition in words: ground first, then what the city must already have.
+static func demand(k):
+ var rule = SITES[k]
+ return rule.text + (", and a " + " and ".join(rule.with.map(func(b): return b.to_lower())) if rule.has("with") else "")
+
+static func prepared(sim, c, k):
+ var rule = SITES[k]
+ if rule.get("capital", false) and c.at != sim.players[c.owner].home: return false
+ return rule.get("with", []).all(func(b): return b in c.built)
 
 static func near(sim, id, what):
  var w = sim.world
@@ -138,8 +149,6 @@ static func improve_check(sim, id, k):
  elif t.improvement == k: return "Already built"
  var why = suits(sim, id, rule)
  if why: return why
- for m in rule.get("cost", {}):
-  if sim.p.stock.get(m, 0) < rule.cost[m]: return "Needs %d %s" % [rule.cost[m], m.to_lower()]
  return ""
 
 static func road(t): return t.get("road", "")
@@ -172,6 +181,7 @@ static func wonder_sites(sim, c, k):
  var out = []
  if not SITES.has(k): return out
  var rule = SITES[k]
+ if not prepared(sim, c, k): return out
  var taken = sim.reserved(c.owner)
  for id in sim.territory(c):
   var t = sim.world.tiles[id]
@@ -246,7 +256,7 @@ static func grid(sim, f):
    var t = sim.world.tiles[id]
    var rule = INFRA.get(t.improvement, {})
    if not rule.has("burns") or sim.turn % rule.get("every", 1): continue
-   if f.stock.get(rule.burns, 0) > 0: f.stock[rule.burns] -= 1
+   if sim.held(f, rule.burns) > 0: sim.spend(f, rule.burns, 1, c if sim.at_hand(c, rule.burns) > 0 else null)
    else: t.idle = sim.turn + rule.get("every", 1) - 1
   var e = energy(sim, c)
   c.energy = [e[0], e[1], minf(1.0, float(e[0]) / maxf(1.0, e[1]))]
@@ -297,7 +307,7 @@ static func urbanize(sim, c, id):
  t.urban = c.at
  t.improvement = ""
  t.res = ""
- for k in ["building", "plan", "plan_end", "plan_owner", "sown", "harvest_turn"]: t.erase(k)
+ for k in ["building", "sown", "harvest_turn"]: t.erase(k)
  c.locked.erase(id)
  sim.Life.clear_forest(sim, id)
  sim.reset_routes()
@@ -316,6 +326,9 @@ static func absorb(sim, a, b):
  a.people = a.get("people", float(a.pop)) + b.get("people", float(b.pop))
  a.census = a.pop
  a.food += b.food
+ for k in sim.stores(b): sim.stores(a)[k] = a.stock.get(k, 0) + b.stock[k]
+ a.desks = {}
+ if b.has("holy") and not a.has("holy"): a.holy = b.holy
  a.prod += b.prod
  a.hp = maxi(a.hp, b.hp)
  if not a.has("urban"): a.urban = []
