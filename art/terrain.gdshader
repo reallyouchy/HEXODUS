@@ -124,7 +124,9 @@ void fragment(){
 	if(abs(dir.y)>.94)uv=place.xz*1.2;
 	float warp=vnoise(place*3.8);
 	uv+=vec2(warp,vnoise(place*4.7+8.))*.19;
-	float rocky=smoothstep(.12,.21,slope);
+	// Hillsides keep their turf on slopes that would be bare rock on a mountain or a sea cliff.
+	float turf=smoothstep(.05,.1,alt)*(1.-smoothstep(.36,.52,alt))*(1.-facies.x);
+	float rocky=smoothstep(.12+.13*turf,.21+.25*turf,slope);
 	float rock_id=facies.x>.48?5.:4.;
 	if(rocky>.85)base=rock_id;
 	else if(alt<.026 && facies.y<.68 && COLOR.a<.02 && facies.w>-.3)base=2.;
@@ -178,7 +180,7 @@ void fragment(){
 	vec3 tangent=normalize(cross(abs(dir.y)>.94?vec3(0.,0.,1.):vec3(0.,1.,0.),dir));
 	vec3 bump=tangent*(detail.r-.5)+cross(dir,tangent)*(detail.g-.5);
 	if(alt>0.)nm=normalize(nm+bump*near_d*.42);
-	float craggy=smoothstep(.06,.2,slope)*smoothstep(.05,.16,alt)*(1.-smoothstep(9.,18.,length(VERTEX)));
+	float craggy=smoothstep(.06+.14*turf,.2+.22*turf,slope)*smoothstep(.05,.16,alt)*(1.-smoothstep(9.,18.,length(VERTEX)));
 	// Sea cliffs are bare rock right down to the water.
 	float seacliff=smoothstep(.2,.42,slope)*smoothstep(-.03,.0,alt)*(1.-smoothstep(.2,.4,alt));
 	craggy=max(craggy,seacliff*(1.-smoothstep(9.,18.,length(VERTEX))));
@@ -433,7 +435,7 @@ void fragment(){
 			tc*=.8+.24*gd.b+.16*m5;
 			col=mix(col,tc,tund*.95);
 		}
-		float mask=slope+relief*.11+(f2-.5)*.085;
+		float mask=slope-.12*turf+relief*.11+(f2-.5)*.085;
 		float strata=vnoise(place*vec3(5.,9.,6.)+relief*1.7);
 		vec3 stone=mix(vec3(.3,.3,.32),vec3(.66,.6,.52),clamp(.63*f1+.39*f3+.15*strata,0.,1.));
 		vec3 sandstone=mix(vec3(.56,.26,.15),vec3(.91,.63,.38),strata*.46+f2*.54);
