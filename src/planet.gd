@@ -1842,6 +1842,10 @@ func sample(v, c, visual = false):
   var step = step_at.call(v)
   if cell.kind == "Hills": step = lerpf(step, roundf(step_at.call(cell.p)), 1.0 - smoothstep(0.14, 0.3, v.distance_to(cell.p) / spacing))
   rise += 0.12 * step * smoothstep(0.02, 0.07, rise)
+  # Soft swells roll over the tops, lower in the middle where people build.
+  var swell = detail.get_noise_3dv(v * 5.0 + Vector3(6.0, 2.0, 9.0)) + 0.35 * detail.get_noise_3dv(v * 9.0)
+  if cell.kind == "Hills": swell *= lerpf(0.4, 1.0, smoothstep(0.12, 0.3, v.distance_to(cell.p) / spacing))
+  rise += 0.075 * swell * smoothstep(0.02, 0.07, rise)
   h = lerpf(h, flat + rise + 0.1 * (h - flat), share)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum)
  var lake_wet = 0.0
