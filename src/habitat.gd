@@ -83,6 +83,9 @@ static func plant(g, id):
   herbs = 22
   outcrops = 5
  var scale = g.cell_scale()
+ trees = ceili(trees * g.density)
+ herbs = ceili(herbs * g.density)
+ outcrops = ceili(outcrops * g.density)
  for n in trees + herbs + outcrops:
   var k = rng.randi() % t.corners.size()
   var a = rng.randf()

@@ -81,7 +81,7 @@ static func preset(level):
   {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1}][level]
 var shade = 2
 ## Finer control than the four presets. -1 follows the preset.
-var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0}
+var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1}
 func apply_visuals():
  shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
  sun.shadow_enabled = shade > 0
@@ -101,12 +101,21 @@ func apply_visuals():
  if grain != fineness:
   fineness = grain
   fine_reset()
- terrain_mat.set_shader_parameter("detail_level", float(fineness))
+ terrain_mat.set_shader_parameter("detail_level", minf(fineness, 0.5) if visuals.scenery == 0 else float(fineness))
  for region in regions: for node in region.pairs.slice(0, 1): node[0].cast_shadow = int(shade > 0)
  scape.band = -1
  lush = quality if visuals.plants < 0 else visuals.plants
  wood_cache.clear()
  grove_band = -1
+ var thick = [0.5, 1.0, 1.5][clampi(visuals.scenery, 0, 2)]
+ if thick != density:
+  density = thick
+  scatter.clear()
+  wood_job = null
+  if w and sim and not title and is_same(built_tiles, w.tiles): scape.refresh()
+ if troops.size != clampi(visuals.units, 0, 2):
+  troops.size = clampi(visuals.units, 0, 2)
+  if w and sim and not title and is_same(built_tiles, w.tiles): troops.refresh()
  if is_inside_tree():
   var vp = get_viewport()
   vp.scaling_3d_scale = visuals.scale
@@ -114,6 +123,8 @@ func apply_visuals():
   Engine.max_fps = visuals.fps
 var fineness = 2
 var lush = 2
+## Share of trees, plants, rocks and deposits shown: the Scenery setting.
+var density = 1.0
 
 func set_quality(level):
  quality = clampi(level, 0, 3)
@@ -1767,7 +1778,7 @@ func stream_woods():
   var c = axis.dot(w.tiles[i].p)
   if c >= reach and laid(i): candidates.append(Vector2(-c, i))
  candidates.sort()
- wood_job = {"band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES[mini(lush, 1)]}
+ wood_job = {"band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES[mini(lush, 1)] * maxf(1.0, density)}
  woods_step(0 if wood_nodes.is_empty() else Time.get_ticks_usec() + WOOD_BUDGET)
 
 func woods_step(until):
@@ -1778,7 +1789,7 @@ func woods_step(until):
   if until > 0 and Time.get_ticks_usec() > until: return
   var i = int(job.list[job.at].y)
   job.at += 1
-  if lush < 2 and job.count >= SCATTER_CAP[lush]: break
+  if lush < 2 and job.count >= SCATTER_CAP[lush] * maxf(1.0, density): break
   var p = w.tiles[i].p
   var dist = 2.0 + 2.0 * job.list[job.at - 1].x
   if w.tiles[i].bio in Littoral.MARINE and (job.band == 2 or dist > 0.5): continue
@@ -2304,7 +2315,7 @@ func pick(pt):
 
 func unit_badge(u):
  var branch = sim.UNITS[u.kind][7]
- return (0.62 if branch == "Space" else (0.36 if branch in ["Air", "Missile", "Sea"] else 0.25)) * cell_scale()
+ return (0.62 if branch == "Space" else (0.36 if branch in ["Air", "Missile", "Sea"] else 0.25 * [1.0, 1.25, 1.55][troops.size])) * cell_scale()
 
 func screen(id, offset = 0.0):
  var pt = shell.to_global(place(id) + w.tiles[id].p * offset)

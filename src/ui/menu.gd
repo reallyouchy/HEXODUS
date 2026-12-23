@@ -39,6 +39,8 @@ static func visuals(app):
  var v = app.g.visuals
  var auto = ["Low", "Medium", "High", "Ultra"]
  var rows = [
+  ["Unit size", "units", ["Small", "Standard", "Large"], [0, 1, 2], "How large units stand beside buildings and trees"],
+  ["Scenery", "scenery", ["Less", "Standard", "Extra"], [0, 1, 2], "Trees, plants, rocks, resources and ground texture. Less shows half as many, Extra half as many again"],
   ["Shadows", "shadows", ["Off", "Soft", "High", "Ultra"], [0, 1, 2, 3], "Ultra keeps shadows crisp from the grass to the horizon"],
   ["Ground detail", "ground", auto, [0, 1, 2, 3], "How finely the land is cut close to the camera. Ultra doubles it again underfoot"],
   ["Trees and plants", "plants", auto, [0, 1, 2, 3], "How thickly woods and meadows grow"],
@@ -52,14 +54,14 @@ static func visuals(app):
   ["Frame limit", "fps", ["None", "30", "60", "120"], [0, 30, 60, 120], "A limit keeps laptops cool and quiet"]]
  ui.txt(d, "Preset", 44, 90, 190, 30, 17, ui.GOLD, true)
  if not app.on_preset(): ui.txt(d, "Custom", 710, 94, 110, 26, 15, ui.MUTED)
- for j in 4: ui.btn(d, ["Low", "Medium", "High", "Ultra"][j], 240 + j * 116, 86, 110, 38, app.set_preset.bind(j), 3 if app.landscape_quality == j and app.on_preset() else 0, "Sets the seven rows below, from shadows to bloom", 16)
+ for j in 4: ui.btn(d, ["Low", "Medium", "High", "Ultra"][j], 240 + j * 116, 86, 110, 38, app.set_preset.bind(j), 3 if app.landscape_quality == j and app.on_preset() else 0, "Sets the rows from shadows to bloom", 16)
  var y = 136
  for row in rows:
   ui.txt(d, row[0], 44, y + 4, 190, 28, 16, ui.PALE, true)
   for j in row[2].size():
    var on = absf(float(v[row[1]]) - float(row[3][j])) < 0.01
-   ui.btn(d, row[2][j], 240 + j * 116, y, 110, 36, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
-  y += 46
+   ui.btn(d, row[2][j], 240 + j * 116, y, 110, 33, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
+  y += 39
  ui.btn(d, "Back", 240, 654, 342, 46, app.open.bind("Settings"), 1, "", 18, true)
 
 static func report(app):

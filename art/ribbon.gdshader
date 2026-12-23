@@ -16,6 +16,6 @@ void fragment(){
 	float pulse=.82+.18*sin(TIME*2.6-UV.y*.12);
 	float rim=smoothstep(.16,.02,d)*core;
 	float tail=smoothstep(0.,3.5,UV.y);
-	ALBEDO=mix(tint.rgb,vec3(1.),band*.42*core+rim*.18);
-	ALPHA=clamp((core*(.3+.42*band+.22*rim)+halo*.24)*pulse*tail*tint.a,0.,1.);
+	ALBEDO=mix(tint.rgb,vec3(1.),band*.6*core+rim*.18);
+	ALPHA=clamp((core*(.26+.58*band+.22*rim)+halo*.24)*pulse*tail*tint.a,0.,1.);
 }

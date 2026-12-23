@@ -405,6 +405,7 @@ func refresh(from = 0):
   var season = Almanac.season(sim.turn, t.p.y) if t.improvement in ["Farm", "Plantation"] else 0
   var sig = "" if not (t.improvement or res or site or t.get("road", "") or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
   var c = hosts.get(i, null) if i in hosts and hosts[i].at == i else null
+  if res: sig += "|%.1f" % g.density
   if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()), str(c.get("planetary", false))]
   if not cache.has(i) and sig == "": continue
   if cache.has(i) and cache[i][0] == sig: continue
@@ -837,32 +838,34 @@ const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44
 ## A resource shows across its whole tile: crops stand edge to edge, herds graze in company, ore
 ## breaks the surface in veins, and fish school wherever the water is worth a net.
 func deposit(i, t, res, out):
+ var much = func(n): return maxi(1, roundi(n * g.density))
  if t.water:
   if not meshes.has(res): return
   var schools = {"Fish": 5, "Whales": 2, "Pearls": 5}.get(res, 1)
+  schools = much.call(schools)
   for j in schools:
    var a = j * GOLDEN + rand(i, 6) * TAU
    var q = 0.12 + 0.26 * sqrt(float(j) / schools)
    put(out, res, afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, (1.7 if j == 0 else 1.25) * (1.0 + 0.2 * rand(i, j + 4))))
   return
  match res:
-  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", 11, 0.38, out)
-  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", 15, 0.36, out)
-  "Horses": herd(i, "Wild horses", 9, 0.38, out)
-  "Furs": herd(i, "Fox", 7, 0.38, out)
+  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(11), 0.38, out)
+  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", much.call(15), 0.36, out)
+  "Horses": herd(i, "Wild horses", much.call(9), 0.38, out)
+  "Furs": herd(i, "Fox", much.call(7), 0.38, out)
   "Meat":
    var k = "Hind"
    if t.bio in ["Ice", "Tundra", "Taiga"]: k = "Reindeer"
    elif t.bio in ["Steppe", "Savannah", "Desert"]: k = "Gazelle"
-   herd(i, k, 11, 0.38, out)
+   herd(i, k, much.call(11), 0.38, out)
    if k == "Hind": herd(i, "Deer", 2, 0.2, out)
-  "Wood": scatter(i, "Stump", 7, 0.05, 0.16, 1.7, out, 1)
+  "Wood": scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
   "Oil", "Natural gas":
    for j in 4: put(out, "Seep", spot(offset(i, sin(j * GOLDEN) * 0.09 * j, cos(j * GOLDEN) * 0.09 * j), i, j * 1.7, 1.9 - 0.25 * j, -0.003, 1.0))
   _:
    if COVER.has(res):
     # Wild plants grow in a few loose tufts. Sown fields appear only with a farm or plantation.
-    var n = int(COVER[res] / 4.0)
+    var n = much.call(COVER[res] / 4.0)
     for j in n:
      var a = j * GOLDEN + rand(i, 3)
      var q = 0.47 * sqrt((j + 0.5) / n)
@@ -872,9 +875,10 @@ func deposit(i, t, res, out):
      var ok = ground_ok(v, i, 0.02, 0.9) or (res == "Rice" and depth(v, i) > -0.02 and depth(v, i) < 0.08)
      if ok: put(out, res, spot(v, i, rand(i, j) * TAU, 0.95 + 0.35 * rand(i, j + 5), 0.0, 1.0), 1)
    elif meshes.has(res):
-    for j in 8:
+    var veins = much.call(8)
+    for j in veins:
      var a = j * GOLDEN + rand(i, 6) * TAU
-     var q = 0.1 + 0.33 * sqrt(j / 8.0)
+     var q = 0.1 + 0.33 * sqrt(j / float(veins))
      var v = offset(i, sin(a) * q, cos(a) * q)
      if ground_ok(v, i, 0.02, 1.0): put(out, res, spot(v, i, rand(i, j) * TAU, (1.55 if j == 0 else 0.75 + 0.5 * rand(i, j + 2)), 0.0, 0.7))
 

@@ -9,8 +9,12 @@ var facing = {}
 var trains = []
 
 ## Model, how many, spacing between them, size. Several rows make a mixed company.
-## A little larger than life, so that an army stands out among houses.
-const GROW = 1.5
+## Larger than life, so that an army stands out among houses. The Unit size setting picks the column:
+## people and riders first, then engines, then ships and aircraft, which are long to begin with.
+const GROW = [[1.5, 2.3, 3.1], [1.5, 2.0, 2.5], [1.5, 1.7, 1.95]]
+const LONG = ["Air wing", "Bomber", "Jet fighter"]
+var size = 1
+func grow(kind, sea): return GROW[2 if sea or kind in LONG else (1 if ENGINES.has(kind) else 0)][size]
 const FOOT = [8, 0.062, 1.0]
 const RIDE = [5, 0.11, 0.95]
 const CAST = {
@@ -118,7 +122,7 @@ func stand(s, v, id, yaw, lift = 0.0):
  for part in s.parts:
   for j in part[1].size():
    var r = part[1][j]
-   var a = Vector2(r[1], r[2]) * GROW
+   var a = Vector2(r[1], r[2]) * s.grow * (0.94 if s.grow > 2.0 else 1.0)
    var b = g.pose(v) * Basis(Vector3.UP, yaw)
    var at = (v + (b.x * a.x + b.z * a.y) * g.w.spacing).normalized()
    var where = g.w.locate(at, id)
@@ -131,8 +135,8 @@ func stand(s, v, id, yaw, lift = 0.0):
    # Everyone faces along the company's heading rather than their own north.
    var fwd = b.z.slide(tr.basis.y.normalized()).normalized()
    var up = tr.basis.y.normalized()
-   var size = r[3] * GROW * g.scape.width()
-   tr.basis = Basis(up.cross(fwd), up, fwd).scaled_local(Vector3.ONE * size)
+   var big = r[3] * s.grow * g.scape.width()
+   tr.basis = Basis(up.cross(fwd), up, fwd).scaled_local(Vector3.ONE * big)
    part[0].multimesh.set_instance_transform(j, tr)
 
 ## Where a company stands on its tile: the middle, or the green beside a town.
@@ -151,6 +155,7 @@ func refresh():
    var age = sim.players[u.owner].age
    boat = "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
   var s = assemble(ranks(u.kind, u.hp, boat), self)
+  s.grow = grow(u.kind, boat != "" or sim.UNITS[u.kind][7] == "Sea")
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
   s.lift = height_of(u.kind)
   s.at = u.at
@@ -165,6 +170,7 @@ func refresh():
   if l.sea == false and age >= 9: rows = [["Handcart", 0.0, 0.05, 1.0], ["Packhorse", 0.0, -0.06, 0.9], ["Merchant", 0.05, 0.05, 0.9]]
   var s = assemble(rows, self)
   s.sea = l.sea
+  s.grow = grow("", l.sea)
   s.path = path
   s.phase = randf() * path.size()
   for part in s.parts: part[0].material_override = march
