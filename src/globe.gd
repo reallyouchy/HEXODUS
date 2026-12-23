@@ -3481,3 +3481,5 @@ func _process(delta):
   tell(mat, "frost", -0.91 * sin(circle))
  for light in fires:
   light.light_energy = (0.24 + night * 2.6) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
+
+func walk(u, origin): troops.walk(u.uid, origin)

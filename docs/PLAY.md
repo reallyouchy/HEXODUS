@@ -21,15 +21,15 @@ Each step costs one movement point. Add one for a hill, one for jungle or wetlan
 
 Zoom in to see ribbon grass, kelp, coral colonies and shoreline mangroves. The continental shelf ends at the dark blue drop into the deep ocean. At river mouths, look for branching deltas or sediment plumes in estuaries. Some inland streams spread into wetland pools.
 
-A broad, dark channel on plains is navigable. Research **Sailing** to embark a land unit or launch a ship. Ships follow connected channel tiles to a lake or the sea. A city on the channel gives its own units shore access. Narrow streams use the regular crossing cost. Hover over a tile to see its channel type.
+A broad, dark channel on plains is navigable. Research **Seafaring** to embark a land unit on shallow sea, lakes and navigable rivers. Ships follow connected channel tiles to a lake or the sea. A city on the channel gives its own units shore access. Narrow streams use the regular crossing cost. Hover over a tile to see its channel type.
 
 A floodplain adds food and flood risk to a lowland river. Swamps favor warm, wet ground. Look for marshes near shorelines and bogs in cooler lowlands. Mangroves grow in sheltered coastal water. Volcanoes have dormant, active and erupting phases. Smoke and lava signal activity. Both polar circles share the Polar Auroras discovery.
 
 Select a unit to see health, supply, movement, sight and commands at bottom center. The **Currency** discovery opens the treasury and enables purchases. Before then, use barter and local materials. The **Buy** tab spends three gold per industry. Units also require the listed material. Buying a queued building removes its order and keeps stored industry. Click the price on an adjacent map tile to purchase it. Rotate or zoom if labels overlap. The **Next** marker shows the next automatic expansion and its estimated turn count.
 
-Rivers support faster growth. Nearby settlements exchange ideas, especially along active trade lanes and through religion and migration. Military pressure speeds weapon development. Food security, work, happiness, safety, housing, culture, religion and disasters influence migration. The **Population** tab reports net movement in the most recent round. Households carry their culture and beliefs to their destination.
+Rivers support faster growth. Nearby settlements exchange ideas, especially along active trade lanes and through religion and migration. Military pressure speeds weapon development. Food security, work, happiness, safety, loyalty, culture, religion and disasters influence migration. The **Population** tab reports net movement in the most recent round. Households carry their culture and beliefs to their destination.
 
-The Trade and Borders lenses show routes as glowing ribbons that curve over the land. A gold ribbon also appears when a new international lane becomes active. A grey lane is being raided. A red ribbon is the selected unit’s supply route. The minimap options include **Wonder names**. Each landmark grants its listed bonuses once per settlement that controls one or more of its tiles.
+The Trade lens shows every trade route of your people, each with its two cities and its goods or gold. The Religion and Culture lenses draw an arrow and a number for the pressure each city puts on its neighbors, and the share of each faith or culture inside a city. The Population lens gives the growth rate and the turns to the next resident. The Trade and Borders lenses show routes as glowing ribbons that curve over the land. A gold ribbon also appears when a new international lane becomes active. A grey lane is being raided. A red ribbon is the selected unit’s supply route. The minimap options include **Wonder names**. Each landmark grants its listed bonuses once per settlement that controls one or more of its tiles.
 
 Press a mouse button, key, controller button or tap to skip the current cinematic.
 
@@ -57,16 +57,16 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 - **Research** uses materials and practice. Before Currency, five turns of practice after prerequisites are met allow substitutes for missing materials. After Currency, choose **Learn now** to spend gold on missing materials or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
 - **Explore the tree** by dragging and scrolling or pinching. **Fit tree** shows the revealed branches. Enter a revealed discovery in the search field and press Enter to center it.
 - **Cities** work one tile per resident, first using the tiles you pin and then their selected focus. Each resident eats two food per round. Borders grow a tile at a time as population and buildings increase. Settlement tiers require both technology and population.
-- **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Choose a tradition for each age, including missed ones. The laurels near the season open Great People. Your first prophet founds a religion: choose a historical symbol, or an invented one that you name yourself, then a belief, a sacred site and a holy unit. Each later prophet reforms the faith with another belief, up to three. After that a new belief replaces the oldest. Holy fighters grow stronger with each age and holy preachers convert in their own ways. The city where it is founded becomes the holy city and raises your sacred site at once. The Relics tab of the Religion screen lists the tasks that earn relics. Finish them in any order. House a work through the territory panel.
+- **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Drag a tradition from the deck into the slot of its age, including missed ones. The laurels near the season open Great People. Your first prophet founds a religion: choose a historical symbol, or an invented one that you name yourself, then a first-tier belief, a sacred site and a holy unit. Your second and third prophets add a belief of the second and third tier, each stronger than the last. Any later prophet is a missionary with a powerful sermon. Holy units can spread the faith a few times each; the last sermon uses them up. Holy fighters grow stronger with each age and holy preachers convert in their own ways. The city where it is founded becomes the holy city and raises your sacred site at once. The Relics tab of the Religion screen lists the three steps that earn each relic. House a work through the territory panel.
 - **Diplomacy** lets you meet major leaders. Locate smaller powers on the map first. Gifts improve relations. An alliance needs 20 relations. Hotseat partners see treaty requests when they take control. A red mark on Diplomacy, on a ruler's emblem beside it and over their settlements means that ruler wants something: open their court to answer. Requests lapse after ten turns. Declaring war terminates trade and alliances.
-- **Government** types and policies come from discoveries. When a discovery opens a new government you may keep yours or change for free. Otherwise a government should stand for 20 turns: changing sooner costs gold, legitimacy, loyalty and two harvests and brings eight turns of turmoil. Each type sets a number of policy slots, which grows with the ages. Every slot can be rewritten for free when a discovery brings a new policy. Rewriting them at another time costs gold and legitimacy and strains the country for four turns.
-- **Visual options** are under Menu, Advanced visuals. Unit size is Small, Standard or Large. Scenery is Less, Standard or Extra and thins or thickens trees, plants, rocks and resources.
+- **Government** types and policies come from discoveries. When a discovery opens a new government you may keep yours or change for free. Otherwise a government should stand for 20 turns: changing sooner costs gold, legitimacy, loyalty and two harvests and brings eight turns of turmoil. Each type sets a number of policy slots, which grows with the ages. Drag a policy from the deck on the left into a slot. Every slot can be rewritten for free when a discovery brings a new policy. Rewriting them at another time costs gold and legitimacy and strains the country for four turns.
+- **Visual options** are under Menu, Advanced visuals. Unit size is Small, Standard or Large. Scenery is Less, Standard or Extra and thins or thickens trees, plants, rocks and resources. **Render distance** sets how far from the center of the view plants, buildings and shadows are drawn; a shorter one is the quickest way to speed up a large world.
 - **Cities** show their health under their name, with a blue armor bar above it. Armor grows with the size of the settlement and with City walls. It takes damage first and is patched up each turn.
 - **Military** units recover inside your territory. Beyond it, open a supply route from the unit bar: 1 wood a turn and up to 6 tiles before Currency, 1 gold and up to 12 tiles after. The unit bar also names, skips and disbands units, and a camp can be disbanded from its panel. Three XP gives a promotion. After Mechanization, merge adjacent troops of the same kind. Aircraft strike from their base or defend against incoming attacks. Missiles are single use. A nuclear strike also damages nearby friendly forces.
 
 ## How to win
 
-- **Galactic exodus** — stockpile capital industry and launch the satellite, lunar port, star ark and Exodus in order. End the turn after the last launch.
+- **Galactic exodus** — build a launch pad, then complete the Satellite, Spacewalk, Moon landing, Lunar port, Star ark and Exodus projects in a city, in order.
 - **World heritage** — attract 750 visitors after Aviation. Exhibits, culture and wonders bring visitors.
 - **League of nations** — hold five alliances after turn ten.
 - **Dominion** — hold at least four settlements with no rival settlements left.
@@ -82,7 +82,7 @@ Windows users can extract the ZIP and run HEXODUS.exe. Linux users can extract i
 
 Right-click again to move the selected unit while it has movement left. Explored land keeps its relief and scenery beyond sight, with the same muted colors applied to terrain and features.
 
-Choose an item or its + button to append an order. Units can repeat. Each structure can be ordered once per city. Use × to cancel an order while keeping stored industry.
+Choose an item or its + button to append an order. Materials are paid the moment an order joins the queue, and come back if you cancel it. Units can repeat. Each structure can be ordered once per city. Use × to cancel an order: its materials return and stored industry is kept.
 
 Base industry equals population × city means. Each resident starts at 3 industry. Production buildings increase this rate, and a powered Factory adds another 2 per resident. Special bonuses apply separately. Tiles supply food and materials. Use Materials focus to prioritize resources.
 
@@ -98,7 +98,7 @@ Seasons reverse across the equator. Temperate farms and open grasslands yield ex
 - **Calendar.** The game opens near 12,000 BCE and slows as history quickens. The date depends on the turn and the turn limit.
 - **Old Stone Age.** Camps last ten turns, then the band moves on with its stores and may grow to two. Shelter lets people stay. Until Pottery, ground out of sight for more than five turns slips back under the clouds.
 - **Resources.** Crops, herds, ore and shoals spread over their whole tile. Any wooded tile yields wood and any hill yields stone. Tea, cocoa, diamonds and aluminium are new.
-- **Rivers and sea.** Boats use navigable rivers after Sailing. No one can settle on them, and bridging one needs Engineering. Before Steam Engine, sailing against an ocean current costs 2 moves.
+- **Rivers and sea.** Boats use navigable rivers after Seafaring. No one can settle on them, and bridging one needs Engineering. Before Steam Engine, sailing against an ocean current costs 2 moves.
 - **Trade.** Lead a Merchant (Trade) to another settlement to lay a trail. After Wheel your cities pave trade lanes one tile a turn for a stone, and with steel they become railroads.
 - **City states** pay friends (20 relations) half their gift and a suzerain all of it. They ask favors, shown with a red mark; each one met is worth 20 relations. At 45 relations, 40 gold makes you suzerain: the city state becomes your ally, shares its sight and opens a unit, building, improvement or bonus that nobody else has. Rapa Nui teaches Moai, raised on coasts for stone. Neglected, they drift away.
 - **Barbarian clans** each have a temper: Raiders, Sellswords, Reavers, Wanderers, Keepers or Zealots. Pay tribute for 20 turns of peace, hire them, send them against a rival, storm the camp, or win them over at 50 relations and they build a city state.
@@ -121,7 +121,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **Technology list.** The left side of the knowledge tree lists ready technologies first, then revealed ones, then the next to come in grey, then known ones.
 - **Trade.** Select a merchant, press the trade route button and click a destination. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Currency a route barters goods; after it, routes earn gold. The selected route is gold.
 - **Camps** show how many turns are left before they disband.
-- **Great People and Works** sits in the row of buttons at the top left. The date, age and turn are on the turn button at the bottom right. It lists great people, and every city's slots for great works, relics and artifacts. Artifacts come only from digs by archeologists and paleontologists. Relics need a religion: the Religion screen lists their tasks, which count in any order, and the first people to finish a task keeps its relic.
+- **Great People and Works** sits in the row of buttons at the top left. The date, age and turn are on the turn button at the bottom right. It lists great people, and every city's slots for great works, relics and artifacts. Every great person and every relic takes three steps, and a great person cannot arrive before their own age. Claim a great person, or pass: they become free for others again and, after Currency, you are paid in gold. Artifacts come only from digs by archeologists and paleontologists. Relics need a religion, and the first people to finish the three steps keeps the relic.
 
 ## Fighting at a distance (0.17)
 
@@ -131,6 +131,36 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Military supply routes are green, trade routes gold and attacks red.
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
+
+## New in 0.32
+
+### On the ground
+
+- **Loyalty.** Culture, faith, happiness, health, safety, spies, buildings and distance all pull on a city. A disloyal one breeds rebels; a very disloyal one breaks away as a free city, and later joins whichever people has the strongest influence on it.
+- **Plague** joins the natural disasters, and every disaster that strikes you has its own short film, which any key skips.
+- **Orders are paid up front.** Education, luxuries, living standards and housing are gone; happiness and health cover what they did.
+- **Great people and relics take three steps each**, listed as you go. Claim a great person or pass on them for gold.
+- **Beliefs come in three tiers**, one for each of your first three prophets. A faith has one holy unit and one holy building. Holy units carry a set number of sermons.
+- **Real works only.** 88 great writings, paintings, pieces of music, relics, artifacts and fossils, each one real, with its picture, its words or its tune.
+- **Megacities** can grow their center over two more tiles, neighboring ones can join into a megalopolis, and late in the game every city on the planet can become one ecumenopolis.
+
+### Into space
+
+- **Projects** are a third thing a city can make. The Satellite, the Spacewalk and the Moon landing, from a launch pad, open the **solar system**, now lit and textured like the real one.
+- Send any unit to orbit with the right discovery, then on to other worlds. Mines, stations and gas harvesters stand where you build them.
+- **The planetary, stellar and galactic ages** each have a map, orders, structures and projects of their own: worlds to settle, stars to claim and the filaments of the cosmic web to light.
+
+### Easier to read
+
+- City and wonder names stand on plates in the colors of their people, with the capital star, the holy city mark, and the faith and culture of the city.
+- Units on the map wear the same icon as in the production list. Borders and the selected tile have the soft rounded outline of a unit's reach.
+- Government, Culture and Victory are split in two: what you have on one side, what you can choose on the other. Policies and traditions are cards to drag.
+- The lenses for trade, religion, culture and population show numbers, shares and arrows.
+
+### Faster
+
+- Turns on the largest worlds take about a third of the time to think through, clouds lift sooner, and **Reveal map** clears the side you are looking at first.
+- **Render distance**, in Advanced visuals, trims what is drawn far away.
 
 ## New in 0.31
 
