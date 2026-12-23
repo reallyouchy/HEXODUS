@@ -140,6 +140,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **Disasters:** every disaster you can see has its own scene, one after another. Any key skips one.
 - **Camera shake:** a setting of its own turns it off completely. Shaking also ends with whatever caused it.
 - **Notices:** a right click puts away any square at the right edge, offers and promotions included.
+- **Movement:** a selected unit's reach this turn is fenced by a rising curtain of teal light. Its path is a teal ribbon in the style of the trade routes, with the turns it takes marked along it.
 - **Skip turn:** lets go of the unit. The next one waiting is selected, or none if all have orders.
 - **Wonders:** Meteor Crater is wider, with desert-coloured walls. Devils Tower is broader.
 

@@ -2295,6 +2295,40 @@ func move_cost(u, a, b):
  if not world.waterway(b) and not t.get("road", ""): cost += int(t.kind == "Hills") + int(t.bio == "Jungle" or t.bio in Planet.WETLANDS)
  return cost
 
+## Every tile a unit can stand on before this turn is over, by the same rules step() goes by.
+func within(u):
+ var out = {}
+ if u.mp <= 0 or UNITS[u.kind][7] in ["Air", "Missile"]: return out
+ var blocked = {}
+ for other in units: if other.owner != u.owner and other.at in p.vision: blocked[other.at] = true
+ for town in cities: if town.owner != u.owner: blocked[town.at] = true
+ for q in posts: if not q.get("fallen", false): blocked[q.at] = true
+ for b in beasts: if b.at in p.vision: blocked[b.at] = true
+ var full = moves(u.owner, u.kind)
+ # Moves left on arrival, kept apart for units that have had their one free ride on the rails.
+ var rode = int(u.get("rode", -1) == turn)
+ var best = {Vector2i(u.at, rode): u.mp}
+ var open = [Vector2i(u.at, rode)]
+ while open:
+  var at = open.pop_front()
+  var left = best[at]
+  if left <= 0: continue
+  for n in world.tiles[at.x].adj:
+   if n in blocked or n not in p.seen or not passable(u, n, at.x): continue
+   var price = move_cost(u, at.x, n)
+   var rail = at.y == 0 and world.tiles[n].get("road", "") == "Railroad" and world.tiles[at.x].get("road", "") == "Railroad"
+   if rail: price = 0
+   if left < mini(full, price): continue
+   var rest = maxi(0, left - price)
+   if rest > 0 and Warfare.held(self, u, at.x, n): rest = 0
+   var key = Vector2i(n, 1 if rail else at.y)
+   out[n] = true
+   if rest <= best.get(key, -1): continue
+   best[key] = rest
+   open.append(key)
+ out[u.at] = true
+ return out
+
 ## Integer cost buckets give a stable least-cost search on the spherical graph.
 func find_path(u, goal, f = null, explored = true):
  if f == null: f = p

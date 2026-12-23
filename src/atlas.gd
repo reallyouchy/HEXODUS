@@ -88,7 +88,9 @@ func _process(delta):
  if not visible or not game: return
  elapsed += delta
  if elapsed < 0.038: return
- if globe.ribbons: globe.ribbons.sync(routes())
+ if globe.ribbons:
+  globe.ribbons.sync(routes())
+  reach()
  wind += 1
  var mouse = get_global_mouse_position()
  var view = Vector3(globe.lat, globe.lon, globe.range_now)
@@ -405,6 +407,9 @@ func routes():
    n += 1
    if lane.path.size() > 1 and (globe.lens in [1, 8] or lane.partner == flash_partner): out["trade%d" % n] = [lane.path, Color("9d93ad") if lane.raided else Color(1.0, 0.76, 0.16)]
  if mover and mover in game.units and mover.has("trade") and mover.trade.path.size() > 1: out.trade = [mover.trade.path, Color(1.0, 0.76, 0.16)]
+ if walking():
+  var path = movement_path()
+  if path: out.walk = [[mover.at] + path, WALK]
  if mover and mover in game.units and mover.supply != -1 and game.world.tiles[mover.at].owner != mover.owner:
   var key = [mover.uid, mover.at, mover.supply, game.turn]
   if key != supply_key:
@@ -412,6 +417,15 @@ func routes():
    supply_line = game.supply_path(mover)
   if supply_line.size() > 1: out.supply = [supply_line, Color(0.25, 0.95, 0.38)]
  return out
+
+const WALK = Color(0.2, 0.86, 0.84)
+func walking(): return mover and mover in game.units and game.UNITS[mover.kind][7] not in ["Air", "Missile"]
+
+## Fences the ground the selected unit can cover this turn.
+func reach():
+ if not walking() or mover.mp <= 0 or aim or not visible: return globe.ribbons.ring({}, null)
+ var key = [mover.uid, mover.at, mover.mp, game.turn, game.p.seen.size(), globe.surface_heights.size()]
+ if key != globe.ribbons.fence_key: globe.ribbons.ring(game.within(mover), key)
 
 ## The selected unit's route: its stored orders, or a preview to the tile under the mouse.
 func movement_path():
@@ -424,25 +438,19 @@ func movement_path():
   if preview: return preview
  return path
 
+## The way itself is a ribbon on the ground. Here go the turns it takes.
 func draw_route(path):
  var turns = game.path_turns(mover, path)
- var prev = globe.screen(mover.at, 0.08)
- for k in path.size():
-  var pt = globe.screen(path[k], 0.08)
-  if pt.x > -900 and prev.x > -900:
-   draw_line(prev, pt, ui.INK, 5.0, true)
-   draw_line(prev, pt, Color("f4d698"), 3.0, true)
-  prev = pt
  for k in path.size():
   var pt = globe.screen(path[k], 0.08)
   if pt.x < -900: continue
   var last = k == path.size() - 1 or turns[k + 1] != turns[k]
   if last:
    draw_circle(pt, 11, ui.INK)
-   draw_arc(pt, 11, 0, TAU, 24, Color("f4d698"), 2.0, true)
+   draw_arc(pt, 11, 0, TAU, 24, ui.SEA, 2.0, true)
    var txt = str(turns[k])
    var w = ui.BODY.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-   draw_string(ui.BODY, pt + Vector2(-w / 2.0, 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("f4d698"))
+   draw_string(ui.BODY, pt + Vector2(-w / 2.0, 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ui.SEA)
   else: draw_circle(pt, 4, Color("f4d698"))
 
 func flash_trade(id):
