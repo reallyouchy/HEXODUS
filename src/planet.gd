@@ -709,7 +709,7 @@ func generate(s, settings = {}):
   t.soil = clamp(0.25 + (0.3 if t.river >= 0 else 0.0) + (0.2 if t.form in ["Floodplain", "Delta", "Valley"] else 0.0) + (0.15 if volcanic[i] or patch(i, 1).any(func(a): return volcanic[a]) else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
   var land_h = minf(0.03 + e[i] * 0.4 + maxf(0.0, e[i] - 0.18) * 0.6, 0.5)
   # Open country lies low and level, so hills and ranges stand clear of it.
-  if t.kind == "Plains" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.62
+  if t.kind == "Plains" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.54
   # Hills keep their broken ground, but the ground itself rises a little less.
   if t.kind == "Hills" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.55
   t.base = land_h
@@ -1817,6 +1817,8 @@ func sample(v, c, visual = false):
   facies.y = maxf(facies.y, maxf(shelf, floe))
   facies.x *= 1.0 - shelf
  if visual and sea > 0.0: h = islets(h, raw, v, cell, c)
+ # Open plains lie nearly level.
+ if visual and sea <= 0.0 and not cell.water: h = lerpf(h, hsum / wsum, 0.45 * (1.0 - clampf((hillw + mountw + lakew) / wsum * 4.0, 0.0, 1.0)) * (1.0 - vent))
  # Each hill tile is one broad rise with a level top at a height of its own. Where two heights meet, or a
  # hill meets the plain, there is a single slope: long and easy in most places, a rock wall in a few.
  if visual and hillw > 0.0:
@@ -1825,7 +1827,7 @@ func sample(v, c, visual = false):
   # Bend the outlines so that no hill shows the shape of its tile.
   var bent = v + spacing * 0.34 * Vector3(detail.get_noise_3dv(v * 1.5 + Vector3(7.7, 3.2, 5.1)), detail.get_noise_3dv(v * 1.5 + Vector3(2.9, 6.4, 0.8)), detail.get_noise_3dv(v * 1.5 + Vector3(4.4, 8.1, 2.6)))
   var wall = smoothstep(-0.12, 0.16, detail.get_noise_3dv(v * 1.4 + Vector3(1.0, 5.0, 3.0)))
-  var sharp = lerpf(11.0, 48.0, wall)
+  var sharp = lerpf(13.0, 72.0, wall)
   var near_d = INF
   for k in cell.adj.size() + 1: near_d = minf(near_d, bent.distance_squared_to(tiles[c if k == 0 else cell.adj[k - 1]].p))
   var rise = 0.0
@@ -1837,7 +1839,7 @@ func sample(v, c, visual = false):
    if tiles[id].kind == "Hills": rise += grip * (0.03 + 0.1 * fmod(float(id) * 0.7548776, 1.0))
   rise /= pull
   # One bold step crosses the hill, from a lower side to a higher one. The middle stays level on its own side.
-  var soft = lerpf(0.2, 0.035, wall)
+  var soft = lerpf(0.16, 0.022, wall)
   var step_at = func(q): return smoothstep(-soft, soft, detail.get_noise_3dv(q * 2.3 + Vector3(3.3, 9.1, 1.7)))
   var step = step_at.call(v)
   if cell.kind == "Hills": step = lerpf(step, roundf(step_at.call(cell.p)), 1.0 - smoothstep(0.14, 0.3, v.distance_to(cell.p) / spacing))
