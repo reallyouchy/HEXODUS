@@ -6,7 +6,7 @@ func _init():
 		sim.setup(seed_no,0,1,1,{"map":{"type":"earth" if seed_no==78 else "terra"}})
 		var w=sim.world
 		var u=sim.units[0]
-		assert(sim.p.stock.Gold==0 and not sim.has("Coinage"))
+		assert(sim.p.stock.Gold==0 and not sim.has("Currency"))
 		var tested=false
 		for i in w.tiles.size():
 			var t=w.tiles[i]

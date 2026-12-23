@@ -24,7 +24,7 @@ func price(f, k):
  return PRICES.get(k, 8)
 
 func can_import(sim, f):
- return sim.has("Coinage", f) and (f.routes.size() > 0 or sim.has("Trade", f))
+ return sim.has("Currency", f) and (f.routes.size() > 0 or sim.has("Trade", f))
 
 ## Take inputs from stock, importing what is missing if allowed. Returns false and takes nothing if short.
 func take(sim, f, c, inputs, ledger):

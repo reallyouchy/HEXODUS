@@ -44,7 +44,7 @@ func run():
 	app.close()
 	assert(sim.p.stock.Gold==0)
 	sim.p.stock.Wood=2
-	sim.p.tech.append("Coinage")
+	sim.p.tech.append("Currency")
 	sim.p.stock.Gold=16
 	app.audience_for(1)
 	app.negotiate("Offer gift")

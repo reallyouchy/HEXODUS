@@ -5,7 +5,7 @@ func _init():
 	var game=Sim.new()
 	game.setup(78,0,1)
 	var lore=game.lore
-	assert(lore.order.size()==103)
+	assert(lore.order.size()==165)
 	assert(lore.layout([]).pos.keys()==["Hunting & Gathering"])
 	game.p.stock.merge({"Stone":2,"Wood":1},true)
 	game.act("gather")
@@ -15,7 +15,7 @@ func _init():
 		assert(name in game.p.tech)
 	var p=game.p
 	var visible=lore.layout(p.tech).pos
-	assert("Shelter" in visible and "Music" not in visible)
+	assert("Seafaring" in visible and "Shelter" in visible and "Music" not in visible)
 	var restored=Sim.new()
 	assert(restored.from_bytes(game.to_bytes()))
 	assert(restored.p.tech==p.tech)
@@ -46,7 +46,7 @@ func _init():
 		extra+=maxi(0,n.needs.size()-1)
 		p.wait[name]=lore.WAIVE
 		assert(game.learn_now(name)=="",name)
-	assert(extra==85)
+	assert(extra==193)
 	assert(p.age==14)
 	var full=lore.layout(p.tech)
 	assert(full.lanes.size()==15)
@@ -58,5 +58,5 @@ func _init():
 		for other in lore.order:
 			var b=full.pos[other]
 			if name!=other and a.x==b.x:assert(absf(a.y-b.y)>=lore.ROW)
-	print("PASS • all 103 icons and discoveries, 102 primary links, secondary links, visibility, layout, game gates, saves and first fire")
+	print("PASS • all 165 icons and discoveries, 164 primary links, 193 secondary links, visibility, layout, game gates, saves and first fire")
 	quit()

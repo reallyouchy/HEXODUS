@@ -1321,7 +1321,7 @@ func _unhandled_input(e):
    elif dragging:
     dragging = false
     if not dragged:
-     if settle and city_tab == "Buy" and sim.has("Coinage"):
+     if settle and city_tab == "Buy" and sim.has("Currency"):
       var id = atlas.price_at(e.position)
       if id >= 0:
        if sim.p.stock.Gold < sim.land_price(settle, id): toast("Not enough gold")
@@ -1890,7 +1890,7 @@ func unlocked(k):
  match k:
   "Culture":return sim.has("Language")
   "Religion": return sim.has("Ritual") or p.faith != ""
-  "Gold": return sim.has("Coinage")
+  "Gold": return sim.has("Currency")
   "Government":return p.gov!="" or sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
   "Diplomacy": return not sim.asks(p.id).is_empty() or sim.posts.any(func(q): return q.at in p.seen) or sim.players.any(func(o): return o.id != p.id and sim.towns(o.id).any(func(c): return c.at in p.seen))
   "Space": return sim.has("Rocketry") or p.space.missions.size() > 0
@@ -1927,7 +1927,7 @@ func research_box(ready):
  for c in lore.costs[k]:
   var have = sim.held(sim.p, c)
   costs.append([have >= lore.costs[k][c], "%s %d of %d" % [c, mini(have, lore.costs[k][c]), lore.costs[k][c]]])
- if costs and lore.affordable(sim.p, k) and costs.any(func(a): return not a[0]): costs = [[true, "Materials covered" + (" with %d gold" % lore.shortfall(sim.p, k) if sim.has("Coinage") else " by substitutes")]]
+ if costs and lore.affordable(sim.p, k) and costs.any(func(a): return not a[0]): costs = [[true, "Materials covered" + (" with %d gold" % lore.shortfall(sim.p, k) if sim.has("Currency") else " by substitutes")]]
  lines = lines + costs
  var h = 46 + lines.size() * 22 + (38 if met else 6)
  var b = ui.panel(hud, side, 116, 266, h, Color("1d585bf2") if met else ui.INK, ui.GOLD if met else ui.LINE, 4)
@@ -2048,7 +2048,7 @@ func heads_up():
   if sim.UNITS[actor.kind][3] > 1: atlas.strike_from = actor.at
  atlas.dig_marks = sim.Treasures.sites(sim, p) if sim.has("Archeology") else []
  if routing and actor:
-  for t in sim.Trade.targets(sim, actor): atlas.route_marks[t.at] = [t.name, "%d gold" % t.value if sim.has("Coinage") else "Barter", (t.path.size() - 1)]
+  for t in sim.Trade.targets(sim, actor): atlas.route_marks[t.at] = [t.name, "%d gold" % t.value if sim.has("Currency") else "Barter", (t.path.size() - 1)]
  if placing in sim.Works.INFRA and settle:
   for i in sim.improve_sites(settle, placing): atlas.site_marks[i] = placing
  elif placing and settle:
@@ -2862,7 +2862,7 @@ func tech_detail(d, ctx, name = ""):
  ui.rule(body, 5, row, 268)
  ui.txt(body, "COST", 6, row + 6, 268, 22, 13, ui.GOLD)
  var short = lore.shortfall(p, name)
- ui.txt(body, lore.cost_text(name).capitalize() + ("" if short == 0 or known else "   (missing materials: %d gold)" % short if sim.has("Coinage") else "   ·   substitutes in %d turns" % maxi(1, 5 - sim.p.get("wait", {}).get(name, 0))), 6, row + 28, 268, 40, 14, ui.TEXT if st[3] or known else Color("e9a9a0"), false, 0, true)
+ ui.txt(body, lore.cost_text(name).capitalize() + ("" if short == 0 or known else "   (missing materials: %d gold)" % short if sim.has("Currency") else "   ·   substitutes in %d turns" % maxi(1, 5 - sim.p.get("wait", {}).get(name, 0))), 6, row + 28, 268, 40, 14, ui.TEXT if st[3] or known else Color("e9a9a0"), false, 0, true)
  row += 72
  ui.rule(body, 5, row, 268)
  ui.txt(body, "REQUIRES", 6, row + 6, 268, 22, 13, ui.GOLD)
@@ -3112,14 +3112,14 @@ func believe(key):
  update_map(true)
 
 func buy(k, cost):
- if not sim.has("Coinage") or cost != sim.industry.price(sim.p, k) or cost > sim.p.stock.Gold: return
+ if not sim.has("Currency") or cost != sim.industry.price(sim.p, k) or cost > sim.p.stock.Gold: return
  sim.p.stock.Gold -= cost
  sim.gain(sim.p, k, 1, settle)
  sfx("trade")
  rebuild()
 
 func bank(n):
- if not sim.has("Coinage") or not sim.has("Banking") or n > sim.p.stock.Gold or n < -sim.p.bank: return
+ if not sim.has("Currency") or not sim.has("Banking") or n > sim.p.stock.Gold or n < -sim.p.bank: return
  sim.p.bank += n
  sim.p.stock.Gold -= n
  rebuild()
@@ -3129,7 +3129,7 @@ func government():
  var p = sim.p
  var free=sim.gov_is_free("")
  ui.txt(d,(p.gov+"   ·   legitimacy %d"%int(p.get("legit",60.))+("   ·   turmoil for %d turns"%(p.turmoil-sim.turn) if sim.turmoil(p) else "")) if p.gov else "Choose your first government",35,80,1050,34,22,ui.PALE,true,1)
- var note="Settled until turn %d. Changing sooner costs %s30 legitimacy, 25 loyalty and two harvests, then 8 turns of turmoil."%[p.lock,"%d gold, "%sim.gov_price() if sim.has("Coinage") else ""]
+ var note="Settled until turn %d. Changing sooner costs %s30 legitimacy, 25 loyalty and two harvests, then 8 turns of turmoil."%[p.lock,"%d gold, "%sim.gov_price() if sim.has("Currency") else ""]
  ui.txt(d,note if p.gov and not free else "A change of government is free now.",35,114,1050,26,15,ui.MUTED,false,1)
  var i = 0
  for k in sim.GOVS:
@@ -3146,7 +3146,7 @@ func government():
  ui.txt(d,"Policies   /   %d of %d slots"%[p.policies.size(),sim.policy_slots(p)],35,377,500,38,21,ui.PALE,true)
  var window=sim.policy_window()
  if p.gov and not window:
-  ui.btn(d,"Rewrite early   ·   %s10 legitimacy"%("%d gold, "%sim.policy_price() if sim.has("Coinage") else ""),700,380,386,36,early_policies,5,"Opens every slot for this turn. Strains the country for 4 turns.",15)
+  ui.btn(d,"Rewrite early   ·   %s10 legitimacy"%("%d gold, "%sim.policy_price() if sim.has("Currency") else ""),700,380,386,36,early_policies,5,"Opens every slot for this turn. Strains the country for 4 turns.",15)
  else:ui.txt(d,"Free to change every slot this turn" if p.gov else "Policies need a government",560,377,526,38,16,ui.SEA if p.gov else ui.MUTED,false,2)
  var keys=sim.POLICIES.keys()
  keys.sort_custom(func(a,b):return int(sim.has(sim.POLICIES[a][0]))>int(sim.has(sim.POLICIES[b][0])) if sim.has(sim.POLICIES[a][0])!=sim.has(sim.POLICIES[b][0]) else sim.POLICIES.keys().find(a)<sim.POLICIES.keys().find(b))
@@ -4201,17 +4201,17 @@ func audience():
  ui.txt(d, "“" + (response if response else ASKS.get(ask.kind, ask.kind) if ask else Stages.line(key, "greet") if Stages.has(key) else intro.get(row[1] if major else key, intro.get(key, ""))) + "”", 68, h - 250, w - 136, 40, 24, ui.TEXT, false, 0)
  var them = sim.players[id] if id < sim.players.size() else {}
  var grudge = int(them.get("grudges", {}).get(sim.p.id, 0.0))
- ui.txt(d, ("Relations   %+d      ·      Grievance   %d" % [sim.p.opinion[id], grudge] if major else "Relations   %+d" % sim.p.opinion[id]) + ("      ·      %d gold available" % sim.p.stock.Gold if sim.has("Coinage") else ""), w - 640, h - 330, 576, 26, 16, ui.MUTED, false, 2)
+ ui.txt(d, ("Relations   %+d      ·      Grievance   %d" % [sim.p.opinion[id], grudge] if major else "Relations   %+d" % sim.p.opinion[id]) + ("      ·      %d gold available" % sim.p.stock.Gold if sim.has("Currency") else ""), w - 640, h - 330, 576, 26, 16, ui.MUTED, false, 2)
  var mood = clamp((sim.p.opinion[id] + 50.0) / 100.0, 0.0, 1.0)
  ui.meter(d, w - 384, h - 298, 320, mood, Color("e07060").lerp(ui.SEA, mood))
  if ask:
   # What they came to say is answered before anything else is discussed.
   var hostile = ask.kind == "Denounce"
   ui.txt(d, "They denounce you before the world" if hostile else ("Demand   ·   25 gold" if ask.kind == "Ultimatum" else "Request   ·   " + ask.kind), 68, h - 206, 700, 28, 17, ui.GOLD)
-  ui.btn(d, ("Make amends   ·   " + ("8 gold" if sim.has("Coinage") else "4 wood")) if hostile else "Accept", 68, h - 170, 300, 56, reply.bind(ask, true), 1, "", 19)
+  ui.btn(d, ("Make amends   ·   " + ("8 gold" if sim.has("Currency") else "4 wood")) if hostile else "Accept", 68, h - 170, 300, 56, reply.bind(ask, true), 1, "", 19)
   ui.btn(d, "Dismiss them" if hostile else "Refuse", 380, h - 170, 220, 56, reply.bind(ask, false), 5, "", 19)
   return
- var choices = ["Offer gift", "Exchange maps"] if sim.has("Coinage") else ["Exchange maps"]
+ var choices = ["Offer gift", "Exchange maps"] if sim.has("Currency") else ["Exchange maps"]
  if major and sim.accord_gate(id, "Trade pact") == "": choices.append("Trade pact")
  if major and id not in sim.p.allies: choices.append("Alliance")
  choices.append("Declare war")
@@ -4251,7 +4251,7 @@ func audience():
   var mine = sim.accords(sim.p).get(id, [])
   var extra = []
   for k in ["Embassy", "Open borders", "Research pact", "Non-aggression", "Defensive pact", "Migration accord", "Sanctions", "Ultimatum", "Peace with reparations", "Vassalage"]:
-   if k in mine or (not sim.has("Coinage") and k in ["Embassy", "Ultimatum", "Peace with reparations"]): continue
+   if k in mine or (not sim.has("Currency") and k in ["Embassy", "Ultimatum", "Peace with reparations"]): continue
    if sim.accord_gate(id, k) == "" or (k in ["Open borders", "Research pact", "Non-aggression", "Defensive pact"] and "Embassy" in mine): extra.append(k)
   extra = extra.slice(0, 6)
   var w2 = min(205.0, (w - 136.0) / max(1, extra.size()))
@@ -4375,11 +4375,11 @@ const GUIDE = [
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
  ["Movement and sight", "Hunters start with two moves and two sight. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering","Any hills give stone and any forest, taiga or jungle gives wood. Other materials come from deposits. Hunting or gathering heals a hunter by 5 HP per point of local food."],
- ["City purchases", "Gold replaces industry at three gold each. The materials must still be in your stockpile, and wonders cannot be bought. Research Coinage first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
+ ["City purchases", "Gold replaces industry at three gold each. The materials must still be in your stockpile, and wonders cannot be bought. Research Currency first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, housing, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
  ["Discoveries", "Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Learn directly with materials or gold, or set a goal. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
- ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Coinage merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
+ ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and scholarship; a foreign majority costs production. Where another people's culture holds two thirds of a settlement and outshines yours nearby, loyalty falls and the settlement can join them peacefully. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Hunting & Gathering, Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
@@ -4389,7 +4389,7 @@ const GUIDE = [
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Sanctions, ultimatums, reparations and vassalage are tools of pressure. The world assembly grows with the ages."],
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. "],
- ["Supply","Units are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Coinage a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Coinage it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
+ ["Supply","Units are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, legitimacy and loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and legitimacy and strains the country for four turns."],
  ["Planet", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Industry pollutes and warms the world. Weather fronts slow armies."],
  ["Space", "Rocketry opens the star system. Interstellar Propulsion and Stellar Engineering Science open the galaxy, with other star-faring peoples and light-delayed diplomacy. Black Hole Singularity reaches the cosmic web."],
@@ -4486,7 +4486,7 @@ func dbg_reveal():
  for i in sim.world.tiles.size():
   sim.p.seen[i] = true
 func dbg_rich():
- if sim.has("Coinage"): sim.p.stock.Gold += 500
+ if sim.has("Currency"): sim.p.stock.Gold += 500
  for k in sim.p.stock: if k != "Gold": sim.p.stock[k] += 50
 func dbg_age(all):
  var limit = 99 if all else sim.p.age + 1

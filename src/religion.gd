@@ -272,7 +272,7 @@ static func convert(sim, u, target):
   "Jesuit": if f.target and f.target not in f.tech: f.progress[f.target] = f.progress.get(f.target, 0.0) + 2.0
   "Magus": sim.honor(f, 12)
   "Palmer":
-   if sim.has("Coinage", f): f.stock.Gold += 25
+   if sim.has("Currency", f): f.stock.Gold += 25
    else: f.stock.Wood += 5
  u.charges = u.get("charges", 3 if u.kind == "Bhikkhu" else 1) - 1
  u.mp = 0

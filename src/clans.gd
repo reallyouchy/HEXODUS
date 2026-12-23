@@ -130,7 +130,7 @@ static func choices(sim, f, post):
  var out = []
  var cost = price(sim, f, post)
  var why = ""
- if not sim.has("Coinage", f): why = "Needs Coinage"
+ if not sim.has("Currency", f): why = "Needs Currency"
  elif gold < cost: why = "Needs %d gold" % cost
  elif sim.turn - post.get("hired", -99) < 8: why = "Their companies are away"
  elif post.type == "Envoy" and f.opinion[id] < 5: why = "Needs 5 relations"
@@ -144,9 +144,9 @@ static func choices(sim, f, post):
   out.append(["Become suzerain", "40 gold   ·   ally, sight and " + unique(post), why])
  else:
   var truce = post.truce.get(f.id, -1) - sim.turn
-  out.append(["Pay tribute", "%d gold   ·   20 turns of peace" % (6 + 3 * f.age), "Peace for %d turns" % truce if truce > 0 else ("Needs Coinage" if not sim.has("Coinage", f) else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
+  out.append(["Pay tribute", "%d gold   ·   20 turns of peace" % (6 + 3 * f.age), "Peace for %d turns" % truce if truce > 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
   var foe = rival(sim, f, post)
-  out.append(["Incite raid", "%d gold   ·   against %s" % [cost + 5, sim.label(foe) if foe >= 0 else "nobody near"], "No rival within reach" if foe < 0 else ("Needs Coinage" if not sim.has("Coinage", f) else ("Needs %d gold" % (cost + 5) if gold < cost + 5 else ""))])
+  out.append(["Incite raid", "%d gold   ·   against %s" % [cost + 5, sim.label(foe) if foe >= 0 else "nobody near"], "No rival within reach" if foe < 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (cost + 5) if gold < cost + 5 else ""))])
   out.append(["Settle the clan", "50 relations   ·   they found a city state", "" if f.opinion[id] >= 50 else "Needs 50 relations"])
  return out
 
@@ -248,11 +248,11 @@ static func assault(sim, u, post):
 
 static func disperse(sim, f, post):
  var loot = 12 + 6 * f.age
- if sim.has("Coinage", f): f.stock.Gold += loot
+ if sim.has("Currency", f): f.stock.Gold += loot
  else: sim.gain(f, "Wood", 6)
  sim.honor(f, 6)
  f.camps = f.get("camps", 0) + 1
- sim.log_event(f.id, "The %s camp is broken   ·   +%s, +6 renown" % [post.label, "%d gold" % loot if sim.has("Coinage", f) else "6 food"])
+ sim.log_event(f.id, "The %s camp is broken   ·   +%s, +6 renown" % [post.label, "%d gold" % loot if sim.has("Currency", f) else "6 food"])
  f.war.erase(post.id)
  f.opinion[post.id] = -10
  wander(sim, post, 12.0)
@@ -434,7 +434,7 @@ static func quests(sim, f):
 
 ## Computer peoples court the small powers they can reach.
 static func ai(sim, f):
- if (sim.turn + f.id) % 6 or not sim.has("Coinage", f) or f.stock.Gold < 30: return
+ if (sim.turn + f.id) % 6 or not sim.has("Currency", f) or f.stock.Gold < 30: return
  var near = live(sim).filter(func(q): return q.at in f.seen and q.id not in f.war)
  if near.is_empty(): return
  var post = near[(sim.turn / 6 + f.id) % near.size()]

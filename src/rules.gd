@@ -231,7 +231,7 @@ const POLICIES={
 "Apprentices":["Metallurgy","+2 production",{"prod":2}],
 "Conscription":["Bronze","+4 power",{"pow":4}],
 "Poetry":["Poetry","+40% influence",{"cult":4}],
-"Tithes":["Coinage","+3 gold",{"gold":3}],
+"Tithes":["Currency","+3 gold",{"gold":3}],
 "Code of law":["Laws","+1 legitimacy each turn",{"legit":1}],
 "Academies":["Philosophy","+3 scholarship",{"sch":3}],
 "Supply depots":["Engineering","Supply routes are free",{"supply":1}],
@@ -323,6 +323,6 @@ const BORN = {"Imhotep": -2650, "Enheduanna": -2285, "Abraham": -1800, "Hammurab
 "Ibn Battuta": 1304, "Zheng He": 1371, "Kabir": 1398, "Joan of Arc": 1412, "Leonardo da Vinci": 1452, "Nanak": 1469, "Magellan": 1480, "Martin Luther": 1483, "Teresa of Ávila": 1515, "William Shakespeare": 1564, "Isaac Newton": 1642,
 "Johann Sebastian Bach": 1685, "Adam Smith": 1723, "Katsushika Hokusai": 1760, "Ludwig van Beethoven": 1770, "Ada Lovelace": 1815, "Florence Nightingale": 1820, "Vincent van Gogh": 1853, "Nikola Tesla": 1856, "Marie Curie": 1867, "Scott Joplin": 1868,
 "Mahatma Gandhi": 1869, "Frida Kahlo": 1907, "Katherine Johnson": 1918, "Yuri Gagarin": 1934, "Valentina Tereshkova": 1937}
-const MARKETS = ["Coinage", "Banking", "Stocks", "Fiat Currency", "Cryptocurrency"]
+const MARKETS = ["Currency", "Banking", "Stocks", "Fiat Currency", "Cryptocurrency"]
 # discovery, production, effect, spacecraft components
 const SPACE = {"Satellite": ["Rocketry", 80, "Reveal the planet", 2], "Lunar port": ["Rocketry", 140, "+15 scholarship", 4], "Star ark": ["Interstellar Propulsion", 260, "+30 production", 6], "Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", 10]}

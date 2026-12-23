@@ -81,7 +81,7 @@ static func value(sim, f, from, d, path):
 
 static func money(sim, f):
  var k = "Barter"
- if sim.has("Coinage", f):
+ if sim.has("Currency", f):
   for m in sim.MARKETS: if sim.has(m, f): k = m
  return k
 
@@ -127,7 +127,7 @@ static func sever(sim, a, b):
 ## better fed city to the hungrier one, where it helps families settle.
 static func load_cargo(sim, f, u, here, there):
  u.trade.cargo = {}
- var hold = (2 + int(f.age / 2.0)) if not sim.has("Coinage", f) else 1 + int(f.age / 4.0)
+ var hold = (2 + int(f.age / 2.0)) if not sim.has("Currency", f) else 1 + int(f.age / 4.0)
  if here == null:
   u.trade.cargo = {["Stone", "Wood", "Copper"][(u.trade.trips + u.uid) % (3 if sim.has("Metallurgy", f) else 2)]: hold}
   return
@@ -219,10 +219,10 @@ static func arrive(sim, f, u, from, d):
   unload_cargo(sim, u, d.city)
   load_cargo(sim, f, u, d.city, from)
   tr.got = tr.cargo.duplicate()
-  if sim.has("Coinage", f):
+  if sim.has("Currency", f):
    var lane = sim.lane_path(from, d)
    tr.purse = value(sim, f, from, d, lane if lane else tr.path)
-   if d.owner != f.id and d.owner < sim.players.size() and sim.has("Coinage", sim.players[d.owner]): sim.players[d.owner].stock.Gold += maxi(1, int(tr.purse * 0.35))
+   if d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]): sim.players[d.owner].stock.Gold += maxi(1, int(tr.purse * 0.35))
   tr.word = mingle(sim, f, from, d)
   tr.out = false
   var back = sim.lane_path(d, from)
@@ -261,8 +261,8 @@ static func calls(sim, c):
   var from = sim.city_at(tr.from)
   var d = stop(sim, tr.to)
   if from == null or d == null: continue
-  var gold = value(sim, f, from, d, tr.path) if sim.has("Coinage", f) else 0
-  var pays = gold > 0 and d.owner != f.id and d.owner < sim.players.size() and sim.has("Coinage", sim.players[d.owner])
+  var gold = value(sim, f, from, d, tr.path) if sim.has("Currency", f) else 0
+  var pays = gold > 0 and d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner])
   var left = 0.0
   for i in tr.leg.slice(tr.step + 1):
    var t = sim.world.tiles[i]
@@ -276,11 +276,11 @@ static func calls(sim, c):
 static func pillage(sim, u, prey):
  var f = sim.players[u.owner]
  var loot = prey.trade.purse + 4 + 2 * f.age
- if sim.has("Coinage", f): f.stock.Gold += loot
+ if sim.has("Currency", f): f.stock.Gold += loot
  for k in prey.trade.cargo: sim.gain(f, k, prey.trade.cargo[k], sim.nearest(f, u.at))
  var them = sim.players[prey.owner]
  sim.remember(them, f.id, 4.0, sim.label(f.id) + " pillaged our merchants")
- sim.log_event(f.id, "Pillaged a merchant of %s%s" % [sim.label(prey.owner), "   ·   +%d gold" % loot if sim.has("Coinage", f) else ""])
+ sim.log_event(f.id, "Pillaged a merchant of %s%s" % [sim.label(prey.owner), "   ·   +%d gold" % loot if sim.has("Currency", f) else ""])
  prey.erase("trade")
 
 ## Partners and lanes follow from the merchants now on the road.
@@ -296,7 +296,7 @@ static func sync(sim):
     if tr.owner < sim.players.size() and f.id not in sim.players[tr.owner].routes: sim.players[tr.owner].routes.append(f.id)
    var from = sim.city_at(tr.from)
    var d = stop(sim, tr.to)
-   var worth = value(sim, f, from, d, tr.path) if from and d and sim.has("Coinage", f) else 0
+   var worth = value(sim, f, from, d, tr.path) if from and d and sim.has("Currency", f) else 0
    f.lanes.append({"a": tr.a, "b": tr.b, "partner": tr.owner, "path": tr.path, "sea": tr.path.any(func(i): return sim.world.tiles[i].water), "gold": worth, "raided": tr.held, "uid": u.uid, "out": tr.out, "trips": tr.trips})
 
 static func ai_route(sim, u):

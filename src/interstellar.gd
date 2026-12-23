@@ -73,7 +73,7 @@ func turn(sim, f, rng):
     row.rel -= 2
     sim.log_event(f.id, "The %s declined: %s" % [name, m.kind.to_lower()])
   if "Trade compact" in row.treaties:
-   if sim.has("Coinage", f): f.stock.Gold += 8
+   if sim.has("Currency", f): f.stock.Gold += 8
    f.stock.Components = f.stock.get("Components", 0) + 2
   if q and not "Non-aggression" in row.treaties:
    for col in f.stars.colonies:
@@ -99,7 +99,7 @@ func independence(sim, f, rng):
 
 func charter(sim, f, col):
  if not f.stars.colonies.has(col): return "Not your colony"
- if not sim.has("Coinage", f) or f.stock.Gold < 20: return "A charter costs 20 gold"
+ if not sim.has("Currency", f) or f.stock.Gold < 20: return "A charter costs 20 gold"
  if not f.stars.has("charters"): f.stars.charters = []
  if col in f.stars.charters: return "Already chartered"
  f.stock.Gold -= 20

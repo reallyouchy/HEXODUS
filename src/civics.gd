@@ -136,7 +136,7 @@ static func victory(sim, u, target, is_city):
  match f.civ:
   1: if is_city: sim.honor(f, 40)
   7:
-   if sim.has("Coinage", f): f.stock.Gold += 15
+   if sim.has("Currency", f): f.stock.Gold += 15
    else: sim.gain(f, "Wood", 6)
   10:
    sim.honor(f, 8)

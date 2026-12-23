@@ -362,7 +362,7 @@ func strike(sim, kind, c, center, sev, rng):
    sim.feed(c, 2 * sev)
    gift = "the swarm was eaten too, and its remains feed the soil"
  var words = ["", "", "severe ", "catastrophic "][sev]
- var msg = "%s%s struck %s" % [words.capitalize() if words else "", kind.to_lower() if words else kind, c.name]
+ var msg = "%s%s struck %s" % [words.capitalize() + " " if words else "", kind.to_lower() if words else kind, c.name]
  if start_pop > c.pop: msg += "   ·   %d %s lost" % [start_pop - c.pop, "resident" if start_pop - c.pop == 1 else "residents"]
  if kind == "Drought": msg += "   ·   harvests fail for %d turns" % c.drought
  if lost.size(): msg += "   ·   " + ", ".join(lost.slice(0, 2))

@@ -199,13 +199,13 @@ func requirement_met(sim, f, ctx, name):
 ## Gold that would buy whatever materials are missing for a discovery.
 func shortfall(f, name):
 	# Before minting, a community can develop substitutes through practice.
- if "Coinage" not in f.tech and f.get("wait", {}).get(name, 0) >= 5: return 0
+ if "Currency" not in f.tech and f.get("wait", {}).get(name, 0) >= 5: return 0
  var g = 0
  for k in costs[name]: g += maxi(0, costs[name][k] - held(f, k)) * VALUE.get(k, 10) * 2
  return g
 
 func affordable(f, name):
- return shortfall(f, name) == 0 or ("Coinage" in f.tech and f.stock.get("Gold", 0) >= shortfall(f, name))
+ return shortfall(f, name) == 0 or ("Currency" in f.tech and f.stock.get("Gold", 0) >= shortfall(f, name))
 
 func cost_text(name):
  var parts = []
@@ -237,7 +237,7 @@ func advance(sim, f):
    found.append(k)
  for name in order:
   if name in f.tech: continue
-  if nodes[name].needs.all(func(x): return x in f.tech) and (not requirement_met(sim, f, ctx, name) or ("Coinage" not in f.tech and shortfall(f, name) > 0)): f.wait[name] = f.wait.get(name, 0) + 1
+  if nodes[name].needs.all(func(x): return x in f.tech) and (not requirement_met(sim, f, ctx, name) or ("Currency" not in f.tech and shortfall(f, name) > 0)): f.wait[name] = f.wait.get(name, 0) + 1
  var left = int(sim.speed) - f.get("learned", 0)
  if f.id < sim.humans:
   var t = f.get("target", "")
@@ -342,7 +342,7 @@ func unlocks(sim, name):
    if table[item][0] == name and not sim.Faiths.UNITS.has(item) and sim.Clans.teacher(item) < 0 and item != "Palace": out.append(item)
  for item in sim.REVEAL:
   if sim.REVEAL[item] == name: out.append(item)
- if name == "Coinage": out.append_array(["Treasury", "Buy production", "Buy territory"])
+ if name == "Currency": out.append_array(["Treasury", "Buy production", "Buy territory"])
  if name == "Fire": out.push_front("Camp")
  if name == "Language": out.push_front("Traditions")
  if name == "Agriculture": out.push_front("Village")

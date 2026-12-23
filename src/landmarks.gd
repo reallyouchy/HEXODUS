@@ -224,7 +224,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, CHALK, 0.62 * (1.0 - smoothstep(0.78, 0.98, d)))
   18:
    # Travertine: hot water has laid down scalloped basins, one under another, over a whole hillside.
-   var env = (1.0 - smoothstep(0.26, 0.58, absf(s) + 0.1 * n1)) * (1.0 - smoothstep(0.34, 0.86, -f)) * (1.0 - smoothstep(0.4, 0.5, f))
+   var env = (1.0 - smoothstep(0.26, 0.5, absf(s) + 0.1 * n1)) * (1.0 - smoothstep(0.3, 0.52, -f + 0.1 * n1)) * (1.0 - smoothstep(0.4, 0.5, f)) * (1.0 - smoothstep(0.41, 0.54, d + 0.08 * n1))
    var run = clampf((0.42 - f - 0.35 * s * s + 0.05 * n1) / 0.72, 0.0, 1.0)
    var q = run * 7.0 + 0.5 * sin(s * 34.0 + 9.0 * floorf(run * 7.0)) + 1.6 * n1
    var part = fposmod(q, 1.0)

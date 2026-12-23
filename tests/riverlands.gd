@@ -132,7 +132,7 @@ func run():
 	app.city_tab="Buy"
 	app.rebuild()
 	assert(app.city_tab=="Production" and not app.atlas.land_marks)
-	sim.p.tech.append("Coinage")
+	sim.p.tech.append("Currency")
 	app.g.focus(c.at,true)
 	app.g.range_now=5.
 	app.g.distance=5.

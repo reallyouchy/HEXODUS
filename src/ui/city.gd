@@ -33,7 +33,7 @@ static func show(app):
  ui.glyph(d, "Close", 302, 4, 33, 35, app.select.bind(-1), "Deselect", 2, 18)
  if sim.stage(c) == 0: ui.glyph(d, "Delete", 266, 4, 33, 35, app.strike_camp, "Disband this camp. Its people scatter and no unit returns.", 5 if app.confirming == -10 - c.at else 2, 18)
  ui.rule(d, 1, 66, 338)
- var minted = sim.has("Coinage")
+ var minted = sim.has("Currency")
  if not minted and app.city_tab == "Buy": app.city_tab = "Production"
  ui.txt(d, "Food %+d   Industry +%d   " % [v[0], v[1]] + ("Gold +%d   " % v[3] if minted else "") + "Influence %d" % roundi(sim.city_influence(c, v)), 4, 72, 332, 24, 13, ui.TEXT, false, 1)
  # Food is not stored. The bar shows how near the next resident is at the present surplus.
@@ -62,7 +62,7 @@ static func show(app):
    if k == "Population": app.g.focus(c.at)
    if k == "Trade": app.survey_trade(c)
    app.rebuild()
-  var tab = ui.btn(d, k, [10, 98, 150, 242][j], 108, [86, 50, 90, 88][j], 32, Callable() if locked else swap, 3 if app.city_tab == k else 0, "Research Coinage to use the treasury" if locked else "", 14)
+  var tab = ui.btn(d, k, [10, 98, 150, 242][j], 108, [86, 50, 90, 88][j], 32, Callable() if locked else swap, 3 if app.city_tab == k else 0, "Research Currency to use the treasury" if locked else "", 14)
   if k == "Trade" and idle(app).size() and sim.Trade.running(sim, sim.p).size() < sim.Trade.capacity(sim, sim.p): ui.alert(tab, 84, 5)
  if app.city_tab == "Buy": app.city_buy(d, c)
  elif app.city_tab == "Production": app.city_production(d, c, v)
@@ -80,7 +80,7 @@ static func trade(app, d, c):
  var ui = app.ui
  var sim = app.sim
  var p = sim.p
- var minted = sim.has("Coinage")
+ var minted = sim.has("Currency")
  var rows = sim.Trade.calls(sim, c)
  var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
  var raw = sim.industry.RAW if minted else []
@@ -143,7 +143,7 @@ static func population(app, d, c, v):
  var sim = app.sim
  for i in sim.FOCUS.size():
   var k = sim.FOCUS[i]
-  var open = not (k == "Gold" and not sim.has("Coinage"))
+  var open = not (k == "Gold" and not sim.has("Currency"))
   ui.glyph(d, FOCUS_ICONS[k], 14 + i * 53, 146, 48, 34, app.set_focus.bind(k) if open else Callable(), k + "   ·   residents who are not pinned follow this", 3 if c.focus == k else 0, 20)
  var roles = sim.assign(c)
  ui.txt(d, "%s focus   ·   %d of %d pinned" % [c.focus, sim.pins(c), c.pop], 14, 182, 230, 24, 13, ui.MUTED)

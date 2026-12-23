@@ -63,7 +63,7 @@ func _init():
  assert(is_equal_approx(sim.influence(sim.p,true),5*(1+.1*sim.income(c)[4])*(1+.00125*sim.p.renown)))
  # Governments and policies come from discoveries.
  assert(sim.change_gov("Council")!="")
- sim.p.tech.append_array(["Government","Coinage","Pottery","Metallurgy"])
+ sim.p.tech.append_array(["Government","Currency","Pottery","Metallurgy"])
  assert(sim.change_gov("Council")=="" and sim.policy_window())
  assert(sim.policy("Granaries")=="" and sim.policy("Apprentices")!="" and sim.policy("Poetry")!="")
  sim.turn+=1

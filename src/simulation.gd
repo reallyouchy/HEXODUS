@@ -179,7 +179,7 @@ func import_price(c, k):
 func import_missing(c, k):
  var f = players[c.owner]
  var cost_g = import_price(c, k)
- if not has("Coinage", f) or cost_g > f.stock.Gold: return false
+ if not has("Currency", f) or cost_g > f.stock.Gold: return false
  f.stock.Gold -= cost_g
  var short = lacking(c, k)
  for m in short: gain(f, m, short[m], c)
@@ -209,7 +209,7 @@ func upgrade_check(u):
  var next = successor(u.kind)[1]
  if not next or not obsolete(u.kind) or not has(UNITS[next][0]): return "Nothing newer to train them as"
  if world.tiles[u.at].owner != u.owner: return "Return to your own territory first"
- if not has("Coinage"): return "Requires Coinage"
+ if not has("Currency"): return "Requires Currency"
  if p.stock.Gold < upgrade_price(u): return "Costs %d gold" % upgrade_price(u)
  return ""
 func upgrade(u):
@@ -513,7 +513,7 @@ func towns(id):
  return cities.filter(func(c): return c.owner == id)
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Gems": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Coinage", "Iron": "Bronze", "Coal": "Iron", "Oil": "Mechanization", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Electricity"}
+const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Gems": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Mechanization", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Electricity"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -794,7 +794,7 @@ func land_price(c, id):
  return 6 + int(world.near(c.at, id) * 4) + maxi(0, c.land.size() - 7) + 4 * int(shown_res(t) != "") + 10 * int(t.has("natural_id"))
 
 func buy_land(c, id):
- if not has("Coinage"): return false
+ if not has("Currency"): return false
  if c.owner != active or c not in cities or id not in border_choices(c): return false
  var price = land_price(c, id)
  if p.stock.Gold < price: return false
@@ -820,7 +820,7 @@ func item_cost(k, f = null): return Civics.price(self, f if f else p, k)
 
 ## Gold replaces labor, never materials, and no wonder was ever bought.
 func buy_check(c, k):
- if not has("Coinage"): return "Requires Coinage"
+ if not has("Currency"): return "Requires Currency"
  if c.owner != active or c not in cities: return "Not your city"
  if order_name(k) in WONDERS: return "Wonders cannot be bought"
  if not allowed(k, c): return "Not available here"
@@ -1157,7 +1157,7 @@ func assign(c):
   if not d or c.pop < 2: continue
   var v = [0, 0, 0, 0, 0, 0]
   v[d[1]] = d[2]
-  if d[1] == 2 and not has("Coinage", f): continue
+  if d[1] == 2 and not has("Currency", f): continue
   for n in d[0]: spots.append([k, v])
  var out = {}
  var pinned = c.get("desks", {})
@@ -1365,7 +1365,7 @@ func income(c, worked = null):
   cult += 1
  if c.get("holy", -1) == c.owner:
   cult += 3
-  if has("Coinage", players[c.owner]): gold += mini(12, cities.filter(func(o): return o.at != c.at and o.faith.get(c.owner, 0) * 2 >= o.pop).size())
+  if has("Currency", players[c.owner]): gold += mini(12, cities.filter(func(o): return o.at != c.at and o.faith.get(c.owner, 0) * 2 >= o.pop).size())
  for w in c.works:
   if Treasures.kind(w) == "Artifact": sc += 2
   elif Treasures.kind(w) == "Relic" and faithful(c): gold += 2
@@ -1392,7 +1392,7 @@ func income(c, worked = null):
   food = int(food * (m if food > 0 else 1.0))
  if statecraft.active(self, "Heritage accord"): cult += 2
  if statecraft.active(self, "Cosmic heritage"): cult += 3
- return [food - c.pop * 2, prod, sc, (gold + visitors if has("Coinage", f) else 0), cult + 2 * c.works.size(), visitors]
+ return [food - c.pop * 2, prod, sc, (gold + visitors if has("Currency", f) else 0), cult + 2 * c.works.size(), visitors]
 
 func allowed(k, c):
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
@@ -1612,7 +1612,7 @@ func tick_city(c):
   var tile = world.tiles[j]
   var key = shown_res(tile)
   if key in Planet.ANIMALS or key == "Fish": Life.catch_stock(tile, turn)
-  if key in p.stock and (key != "Gold" or has("Coinage")):
+  if key in p.stock and (key != "Gold" or has("Currency")):
    gain(p, key, 1 + int(Works.RES.get(key, ["", 0, 0, 0, 0, 0, ""])[6] == tile.improvement), c)
    society.deplete(self, world.tiles[j])
   var made = Works.INFRA.get(tile.improvement, {}).get("stock", "")
@@ -1650,7 +1650,7 @@ func tick_city(c):
  produce(c)
 
 func currency():
- if not has("Coinage"): return "Barter"
+ if not has("Currency"): return "Barter"
  var k = "Barter"
  for m in MARKETS:
   if has(m): k = m
@@ -1757,10 +1757,10 @@ func answer(proposal, accept):
  var sender = players[proposal.from]
  if proposal.kind == "Denounce":
   if accept:
-   var coin = has("Coinage")
+   var coin = has("Currency")
    if (p.stock.Gold < 8 if coin else p.stock.Wood < 4): return "Amends cost 8 gold" if coin else "Amends cost 4 wood"
    p.stock["Gold" if coin else "Wood"] -= 8 if coin else 4
-   if coin and has("Coinage", sender): sender.stock.Gold += 8
+   if coin and has("Currency", sender): sender.stock.Gold += 8
    if not coin: sender.stock.Wood += 4
    remember(sender, p.id, -minf(10.0, sender.get("grudges", {}).get(p.id, 0.0)), label(p.id) + " made amends")
   shift(sender, p.id, 12 if accept else -3)
@@ -1830,7 +1830,7 @@ func remember(f, who, amount, note):
  if f.memory.size() > 6: f.memory.pop_back()
 
 func diplomacy(id, choice, approved = false):
- if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Coinage"): return "Requires Coinage"
+ if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
  var f = players[id] if id < players.size() else null
  if f and id >= humans and not approved and choice in ["Exchange maps", "Trade pact", "Alliance", "Make peace", "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord", "Ultimatum", "Peace with reparations", "Vassalage"]:
   var refusal = weigh(f, choice)
@@ -1840,7 +1840,7 @@ func diplomacy(id, choice, approved = false):
  var gate = accord_gate(id, choice) if f else ""
  if gate: return gate
  if f and id < humans and not approved and choice in ["Exchange maps", "Trade pact", "Alliance", "Make peace", "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord", "Ultimatum", "Peace with reparations", "Vassalage"]:
-  if choice == "Make peace" and has("Coinage") and p.stock.Gold < 12: return "Peace costs 12 gold"
+  if choice == "Make peace" and has("Currency") and p.stock.Gold < 12: return "Peace costs 12 gold"
   if choice == "Alliance" and p.opinion[id] < 20: return "Reach 20 relations first"
   if choice == "Exchange maps" and p.opinion[id] < 10: return "Reach 10 relations first"
   if p.id >= humans:
@@ -1854,7 +1854,7 @@ func diplomacy(id, choice, approved = false):
   "Offer gift":
    if p.stock.Gold < 8: return "You need 8 gold"
    p.stock.Gold -= 8
-   if f and has("Coinage", f): f.stock.Gold += 8
+   if f and has("Currency", f): f.stock.Gold += 8
    p.opinion[id] += 15
   "Trade pact":
    if not f: return "Send a merchant instead"
@@ -1913,7 +1913,7 @@ func diplomacy(id, choice, approved = false):
     for other in players:
      if other.id != p.id and other.id != id and id in other.allies: remember(other, p.id, 15.0, label(p.id) + " attacked our ally " + label(id))
   "Make peace":
-   if has("Coinage"):
+   if has("Currency"):
     if p.stock.Gold < 12: return "Peace costs 12 gold"
     p.stock.Gold -= 12
    p.war.erase(id)
@@ -2056,7 +2056,7 @@ func accord_turn():
   var tribute = max(1, towns(p.id).size())
   var pay = min(tribute, p.stock.Gold)
   p.stock.Gold -= pay
-  if has("Coinage", players[lord]): players[lord].stock.Gold += pay
+  if has("Currency", players[lord]): players[lord].stock.Gold += pay
   for enemy in players[lord].war:
    if enemy < players.size() and enemy != p.id and enemy not in p.war: p.war.append(enemy)
 
@@ -2109,7 +2109,7 @@ func use_person(k, belief = "", rite = {}):
    var why = Faiths.reform(self, p, belief if belief else Faiths.pick_belief(self, p)) if p.faith else Faiths.found(self, p, rite if rite else Faiths.default_rite(self, p, belief))
    if why: return why
   "Merchant":
-   if has("Coinage"): p.stock.Gold += PEOPLE[k][4]
+   if has("Currency"): p.stock.Gold += PEOPLE[k][4]
    else: gain(p, "Wood", 8)
   "Statesman":
    p.legit = min(100.0, p.get("legit", 60.0) + PEOPLE[k][4])
@@ -2150,7 +2150,7 @@ func supplied(u):
 ## Supply comes for free only inside home territory. Beyond it a route must run from a settlement center:
 ## up to 6 tiles for 1 food a turn before coinage, and up to 12 for 1 gold afterwards.
 const SUPPLY_RANGE=6
-func supply_range(f):return SUPPLY_RANGE*(2 if has("Coinage",f) else 1)
+func supply_range(f):return SUPPLY_RANGE*(2 if has("Currency",f) else 1)
 func supply_cost(f):
  if rule_bonus(f,"supply"):return 0
  return 2 if statecraft.active(self,"Arms limitation") else 1
@@ -2204,7 +2204,7 @@ func pay_supply(u):
  var price=supply_cost(p)
  var from=city_at(u.supply)
  if supply_path(u).is_empty():why="out of reach"
- elif has("Coinage"):
+ elif has("Currency"):
   if p.stock.Gold<price:why="no gold left"
   else:p.stock.Gold-=price
  elif p.stock.Wood<price:why="no wood left"
@@ -2578,7 +2578,7 @@ func pillage(u):
   var n = maxi(1, int(need[m] / 2.0))
   gain(p, m, n, nearest(p, u.at))
   loot.append("+%d %s" % [n, m.to_lower()])
- if has("Coinage"):
+ if has("Currency"):
   p.stock.Gold += 4 + 2 * p.age
   loot.append("+%d gold" % (4 + 2 * p.age))
  u.hp = mini(100, u.hp + 15)
@@ -2756,7 +2756,7 @@ func change_gov(k):
  if not GOVS.has(k) or not has(GOVS[k][0]):return "Discover %s first"%(GOVS[k][0] if GOVS.has(k) else k)
  if k==p.gov:return "Already in office"
  if not gov_is_free(k):
-  if has("Coinage"):
+  if has("Currency"):
    if p.stock.Gold<gov_price():return "Early reform requires %d gold"%gov_price()
    p.stock.Gold-=gov_price()
   p.legit=max(10.,p.get("legit",60.)-30.)
@@ -2782,7 +2782,7 @@ func policy_window():return turn<=p.get("policy_free",0)
 ## Rewrite policies early: all slots open for the rest of the turn, at a price.
 func open_policies():
  if policy_window():return ""
- if has("Coinage"):
+ if has("Currency"):
   if p.stock.Gold<policy_price():return "Early policy reform requires %d gold"%policy_price()
   p.stock.Gold-=policy_price()
  p.legit=max(5.,p.get("legit",60.)-10.)
@@ -3127,7 +3127,7 @@ func ai_improvement(c):
 func ai_able(c, k):
  var need = lacking(c, k)
  if not need: return true
- return need.keys().all(func(m): return held(p, m) >= bill(k)[m]) or (has("Coinage") and import_price(c, k) * 2 < p.stock.Gold)
+ return need.keys().all(func(m): return held(p, m) >= bill(k)[m]) or (has("Currency") and import_price(c, k) * 2 < p.stock.Gold)
 
 func ai():
  if "Language" in p.tech and not p.trad.has(p.age): p.trad[p.age] = trad_options(p)[0]
@@ -3158,7 +3158,7 @@ func ai():
    for kind in ["Vassalage", "Peace with reparations"]:
     if accord_gate(enemy, kind) == "" and diplomacy(enemy, kind) == "": break
    if enemy not in p.war: continue
-  if turn - since >= 12 and might(p.id) < might(enemy) * 1.1 and (not has("Coinage") or p.stock.Gold >= 12):
+  if turn - since >= 12 and might(p.id) < might(enemy) * 1.1 and (not has("Currency") or p.stock.Gold >= 12):
    diplomacy(enemy, "Make peace")
  if turn > 8 and turn % 9 == p.id % 9 and has("Trade") and towns(p.id):
   for id in p.routes:
@@ -3292,7 +3292,7 @@ func ai():
   var goal = targets[0].at if targets else p.home
   opts.sort_custom(func(a, b): return world.near(a, goal) < world.near(b, goal))
   if targets:
-   if u.supply==-1 and not supplied(u) and (p.stock.Gold>8 or not has("Coinage")):establish(u)
+   if u.supply==-1 and not supplied(u) and (p.stock.Gold>8 or not has("Currency")):establish(u)
    var hop = approach(u, goal)
    if hop >= 0: step(u, hop)
   elif u.kind == "Settler": step(u, opts.back())
@@ -3327,7 +3327,7 @@ func finish_player():
  update_lanes()
  for c in towns(p.id): tick_city(c)
  Life.pay(self)
- if has("Coinage") and p.bank > 0: p.bank += max(1, int(p.bank * 0.04))
+ if has("Currency") and p.bank > 0: p.bank += max(1, int(p.bank * 0.04))
  for u in troops(p.id):
   pay_supply(u)
   if supplied(u):
@@ -3508,9 +3508,9 @@ func apply_state(a):
  galaxy.generate(world.world_seed)
  cosmos.generate(world.world_seed)
  for who in players:
-  if a[0] < 4 or "Currency" in who.tech or who.get("target", "") == "Currency": lore.migrate(who)
+  lore.migrate(who)
   if not who.has("aurora_found"): who.aurora_found = world.polar_cells.any(func(j): return j in who.seen)
-  if not has("Coinage", who):
+  if not has("Currency", who):
    who.stock.Gold = 0
    who.bank = 0
   for k in Industry.RAW + Industry.GOODS:
