@@ -23,13 +23,32 @@ const BARE = ["Arch", "Granite", "Redstone", "Shale", "IceShard", "Lichen", "Sna
 ## The great peaks and cones keep their woods below this height, in the units of the ground itself.
 const TREELINE = {3: 0.1, 4: 0.13, 9: 0.2, 28: 0.19, 29: 0.1, 33: 0.3}
 const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge"]
+## Everything that grows on a tile, worked out in one go.
 static func plant(g, id):
+ var bed = sow(g, id)
+ grow(bed, 0)
+ return bed.list
+
+## Go on with a tile until the clock says `until`. True when all of it stands.
+static func grow(bed, until):
+ while bed.at < bed.count:
+  if until > 0 and Time.get_ticks_usec() > until: return false
+  bed.each.call(bed.at)
+  bed.at += 1
+ if bed.each and not bed.has("done"):
+  bed.done = true
+  bed.end.call()
+ return true
+
+static func ready_bed(list): return {"count": 0, "each": null, "list": list, "at": 0}
+
+static func sow(g, id):
  var w = g.w
  var t = w.tiles[id]
  var rng = RandomNumberGenerator.new()
  rng.seed = id * 7919 + w.world_seed
  var coast_flora = preload("res://src/littoral.gd")
- if t.bio in coast_flora.MARINE: return coast_flora.bed(g, id, rng)
+ if t.bio in coast_flora.MARINE: return ready_bed(coast_flora.bed(g, id, rng))
  var redwood = t.get("natural_id", -1) == 6
  var cfg = TYPES.get("Redwoods" if redwood else t.bio, [0, [], "", "Shale"])
  # Conifers belong to the high wonders, whatever the woods round about are made of.
@@ -40,7 +59,7 @@ static func plant(g, id):
  var lake = t.kind == "Lake"
  if lake:
   var near = t.adj.filter(func(a): return not w.tiles[a].water and TYPES.has(w.tiles[a].bio))
-  if near.is_empty(): return []
+  if near.is_empty(): return ready_bed([])
   var like = TYPES[w.tiles[near[id % near.size()]].bio]
   cfg = [int(like[0] * 0.6), like[1], like[2], like[3]]
  var falls = -1
@@ -73,10 +92,10 @@ static func plant(g, id):
    var sz = rng.randf_range(0.18, 0.5) * g.cell_scale()
    var trb = Transform3D(g.pose(vb) * Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.7, 1.0) * sz), vb * (g.R - 0.012))
    result.append(["IceShard", trb, f0, g.site_data(id, sb)])
-  return result
- if t.water and not ice and t.kind != "Shallow ocean" and not lake: return result
+  return ready_bed(result)
+ if t.water and not ice and t.kind != "Shallow ocean" and not lake: return ready_bed(result)
  var under_cliff = t.water and not ice and t.adj.any(func(i): return w.tiles[i].get("cliff", false))
- if t.water and not lake and not ice and t.bio != "Mangroves" and not under_cliff and not t.adj.any(func(i): return w.tiles[i].kind in ["Hills", "Mountains"]): return result
+ if t.water and not lake and not ice and t.bio != "Mangroves" and not under_cliff and not t.adj.any(func(i): return w.tiles[i].kind in ["Hills", "Mountains"]): return ready_bed(result)
  var outcrops = 6 if t.kind in ["Mountains", "Volcano", "Hills"] or coastal or t.water else 2
  if t.get("cliff", false): outcrops = 24
  if under_cliff: outcrops = 40
@@ -97,7 +116,7 @@ static func plant(g, id):
  trees = ceili(trees * g.density)
  herbs = ceili(herbs * g.density)
  outcrops = ceili(outcrops * g.density)
- for n in trees + herbs + outcrops:
+ var each = func(n):
   var k = rng.randi() % t.corners.size()
   var a = rng.randf()
   var b = rng.randf()
@@ -106,24 +125,24 @@ static func plant(g, id):
    b = 1.0 - b
   var v = (t.p + (t.corners[k] - t.p) * a + (t.corners[k - 1] - t.p) * b).normalized()
   var dist = v.distance_to(t.p) / w.spacing
-  if t.kind == "Volcano" and dist < 0.37: continue
+  if t.kind == "Volcano" and dist < 0.37: return
 
-  if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): continue
+  if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): return
   var s = w.landscape(v, id)
   # Height as it would be on a world of standard size.
   var h = s[0] / w.lay
   var rock = n >= trees + herbs
   var herb = not rock and n >= trees
-  if not rock and not t.water and seaside and t.bio != "Mangroves" and h < 0.022: continue
+  if not rock and not t.water and seaside and t.bio != "Mangroves" and h < 0.022: return
   var kind = geo
   var size = rng.randf_range(0.061, 0.161)
   if rock:
    if t.water and not lake:
     if ice:
-     if rng.randf() > 0.22: continue
+     if rng.randf() > 0.22: return
      h = -0.012
-    elif h < -0.04 or h > 0.02: continue
-   elif h < 0.001 or dist < 0.15 or s[2] > 0.5 or h > treeline: continue
+    elif h < -0.04 or h > 0.02: return
+   elif h < 0.001 or dist < 0.15 or s[2] > 0.5 or h > treeline: return
    if t.water and not lake or coastal or t.kind == "Mountains": size *= 1.38 if not under_cliff else rng.randf_range(1.0, 2.1)
    if not t.water or lake:
     size *= 0.79
@@ -133,18 +152,18 @@ static func plant(g, id):
    var pool = mire and s.size() > 5 and s[5] != null and s[5].x > h * w.lay
    # Reed beds stand here and there along the shallows, never all the way round.
    if lake and herb and s[2] > 0.05 and s[2] < 1.0 and w.detail.get_noise_3dv(v * 2.7) > -0.02: pool = true
-   if pool and not herb and t.bio != "Swamp": continue
-   if pool and herb and rng.randf() < 0.35: continue
-   if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat and not mesa: continue
+   if pool and not herb and t.bio != "Swamp": return
+   if pool and herb and rng.randf() < 0.35: return
+   if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat and not mesa: return
    # Nothing clings to the walls between.
-   if mesa and h > foot + 0.09 and h < foot + 0.33: continue
+   if mesa and h > foot + 0.09 and h < foot + 0.33: return
    # The brink of a great falls stays open, so that the water can be seen.
-   if falls >= 0 and w.Landmarks.gorge_at(w, falls, pours, v).x < (0.27 if pours == 24 else 0.36): continue
+   if falls >= 0 and w.Landmarks.gorge_at(w, falls, pours, v).x < (0.27 if pours == 24 else 0.36): return
    if falls >= 0:
     var brook = w.Landmarks.feed_at(w, falls, pours, v)
-    if brook.y < 0.95 and brook.x < w.Landmarks.fan_half(brook.y, pours) + 0.06: continue
-    if brook.y < 1.4 and brook.x < 0.5 and h < w.Landmarks.lift_of(w, w.tiles[falls]) + 0.014: continue
-   if h > treeline or t.get("natural_id", 0) == 33 and dist < 0.38: continue
+    if brook.y < 0.95 and brook.x < w.Landmarks.fan_half(brook.y, pours) + 0.06: return
+    if brook.y < 1.4 and brook.x < 0.5 and h < w.Landmarks.lift_of(w, w.tiles[falls]) + 0.014: return
+   if h > treeline or t.get("natural_id", 0) == 33 and dist < 0.38: return
    if herb:
     kind = cfg[2]
     if s[2] > 0.01 or h < 0.029: kind = "Reeds" if mire or pool else "Rush"
@@ -158,7 +177,7 @@ static func plant(g, id):
      if bloom > 0.07: kind = "Yarrow" if t.bio in ["Savannah"] else ("Fireweed" if bloom > 0.25 else "Lupine")
     size *= 0.52 if not mire else 0.8
    else:
-    if dist < 0.155 and not mesa or w.detail.get_noise_3dv(v * 4.2) < -0.29: continue
+    if dist < 0.155 and not mesa or w.detail.get_noise_3dv(v * 4.2) < -0.29: return
     kind = cfg[1][rng.randi() % cfg[1].size()]
     if t.bio == "Desert" and (h < 0.035 or s[2] > 0.01 or seaside or oasis): kind = "Palm"
     if kind == "Cactus": size *= 0.62
@@ -172,5 +191,5 @@ static func plant(g, id):
   var tr = Transform3D(g.pose(v) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size * scale), v * (g.R + h * w.lay - 0.002 - size * scale * 0.05))
   result.append([kind, tr, dist, g.site_data(id, s)])
  # Every third plant or so plays host; their order is kept, so nothing else moves.
- result.append_array(Trifles.strew(g, id, rng, result.filter(func(e): return e[0] not in GROUND)))
- return result
+ var end = func(): result.append_array(Trifles.strew(g, id, rng, result.filter(func(e): return e[0] not in GROUND)))
+ return {"count": trees + herbs + outcrops, "each": each, "end": end, "list": result, "at": 0}

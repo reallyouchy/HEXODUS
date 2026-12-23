@@ -1,3 +1,16 @@
+# 0.31.0 verification
+
+- Iguazu in the running game at Medium, 0.30.0 against 0.31.0: 4.26 and 2.67 million triangles a frame close up, 3.47 and 2.61 million from farther out, with about a quarter fewer draw calls. On a software renderer a frame took 11 to 25 per cent less time; the runs vary by about as much as the lower figure.
+- The same view with and without the plants that are now left out, from four distances: not one pixel differs. The ground with the old and the new shader, on two wonders: not one pixel differs.
+- Shadows, and small scenery far away, now use lighter meshes. That is a close likeness and not the same pixel for pixel; judged by eye at Iguazu from four distances and at the bamboo grove.
+- The largest crack along the edges of Iguazu was 0.034 of a unit, about a tenth of a tile, and is now 0.000001. tests/cracks.gd is new and checks this for Iguazu, Victoria Falls and the Grand Canyon. It fails on 0.30.0.
+- Panning at one pace, the longest single pause for plants and cloud fell from 23 to 12 ms.
+- 30 of the 31 scripts in tests/test.sh pass. tests/seams.gd fails as before, with 16 steps.
+- The web build was started in Chromium and a campaign opened without errors.
+- Not checked: frame rate on real graphics hardware, loading older saves, and the Windows and Linux builds.
+
+---
+
 # 0.30.0 verification
 
 - Time spent on the full ground of a wonder in Chromium, 0.29.0 against 0.30.0: Iguazu 3.8 s and 1.2 s, Niagara 3.6 s and 1.0 s, Grand Canyon 4.0 s and 2.2 s.

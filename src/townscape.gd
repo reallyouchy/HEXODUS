@@ -600,23 +600,14 @@ func goat_island(i, out):
   var v = L.gorge_rim(g.w, i, 25, L.GOAT + (rand(i, j) - 0.5) * 0.1, 0.012 + 0.06 * rand(i, j + 40))[0]
   put(out, "Redwood_%d" % (j % 3), spot(v, g.w.locate(v, i), j * GOLDEN, 0.1 + 0.05 * rand(i, j + 80), 0.004), 1)
 
-## Rain forest on the islets and on the ledge halfway down the falls of Iguazu.
+## Rain forest on the plateau behind the brink, right up to the water.
 func jungle_ledges(i, k, out):
  var w = g.w
  var L = w.Landmarks
- # And on the plateau behind the brink, right up to the water.
  for j in 90:
   var v = L.gorge_rim(w, i, k, lerpf(-1.25, 1.25, (j + rand(i, j + 500)) / 90.0), 0.13 + 0.2 * rand(i, j + 600))[0]
   if L.feed_at(w, i, k, v).x < 0.3: continue
   put(out, "Cloud forest", spot(v, w.locate(v, i), j * GOLDEN, 0.36 + 0.3 * rand(i, j + 700), 0.004), 1)
- for j in 90:
-  var u = lerpf(-0.8, 0.8, (j + rand(i, j)) / 90.0)
-  var near = L.PARTS[k].map(func(a): return absf(a - u)).min() < 0.018
-  if L.iguazu_ledge(u) < 0.5 and not near: continue
-  var off = -0.018 - 0.02 * rand(i, j + 90) if not near or j % 3 else 0.03
-  if not near and rand(i, j + 200) < 0.45: continue
-  var v = L.gorge_rim(w, i, k, u, off)[0]
-  put(out, "Cloud forest", spot(v, w.locate(v, i), j * GOLDEN, 0.17 + 0.12 * rand(i, j + 40), 0.004), 1)
 
 ## A point so far along the way a wonder faces and so far to its side, in tile widths.
 func along(i, k, f, s):

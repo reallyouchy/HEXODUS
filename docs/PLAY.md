@@ -132,13 +132,19 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.31
+
+- **Smoother, with the same picture.** Plants outside the view are no longer drawn, shadows are cheaper to throw, and the ground skips work that would not show. Moving across the map stutters less.
+- The globe always keeps its full sharpness in a browser. In 0.30 it could turn less sharp on a slow computer.
+- **Iguazu Falls** is one unbroken wall of water. The dark ledge and the gaps across it are gone.
+- **No more cracks** between a natural wonder and the land beside it.
+
 ## New in 0.30
 
 - **Natural wonders reach their full detail much sooner.** Their ground takes about a third of the work it did, and a slow computer now spends far more of each frame on it. The wonder you look at comes first.
 - **Every wonder on a river has that river above it and below it**: the great falls, the Grand Canyon and the Li River. Niagara may be fed straight from the lake beside it, as in life.
 - **Water no longer climbs the walls of a gorge.**
 - **The walls of the great falls** take the colour of the rock and soil around them.
-- In a browser, the globe is drawn a little less sharply when the computer cannot keep up. Text and buttons stay sharp.
 
 ## New in 0.29
 

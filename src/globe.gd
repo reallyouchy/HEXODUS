@@ -113,6 +113,7 @@ func apply_visuals():
  if thick != density:
   density = thick
   scatter.clear()
+  bed = {}
   wood_job = null
   if w and sim and not title and is_same(built_tiles, w.tiles): scape.refresh()
  if troops.size != clampi(visuals.units, 0, 2):
@@ -120,44 +121,9 @@ func apply_visuals():
   if w and sim and not title and is_same(built_tiles, w.tiles): troops.refresh()
  if is_inside_tree():
   var vp = get_viewport()
-  ease_step = 0
-  ease_over = false
-  ease_clock = 0.0
-  ease_frames = 0
   vp.scaling_3d_scale = visuals.scale
   if visuals.aa >= 0: vp.msaa_3d = visuals.aa
   Engine.max_fps = visuals.fps
-## In a browser the globe is drawn with fewer dots when frames take too long, step by step, and only for as long as
-## that helps. Text and buttons stay sharp.
-const EASE = [1.0, 0.85, 0.7, 0.6]
-var ease_step = 0
-var ease_over = false
-var ease_clock = 0.0
-var ease_frames = 0
-var ease_was = INF
-func ease_picture(delta):
- if ease_over or title or not is_inside_tree(): return
- # Only an idle, steady picture tells how long the drawing itself takes.
- if gliding or fine_job or tile_job or flushing or wood_job or queue.size() or delta > 1.0: return
- ease_clock += delta
- ease_frames += 1
- if ease_clock < 1.5 or ease_frames < 6: return
- var mean = ease_clock / ease_frames
- ease_clock = 0.0
- ease_frames = 0
- if ease_step > 0 and mean > ease_was * 0.94:
-  # It made no difference, so the dots are not to blame.
-  ease_step -= 1
-  ease_over = true
- elif mean < maxf(0.034, 1.25 / visuals.fps if visuals.fps > 0 else 0.0): return
- elif ease_step == EASE.size() - 1:
-  ease_over = true
-  return
- else:
-  ease_step += 1
-  ease_was = mean
- get_viewport().scaling_3d_scale = visuals.scale * EASE[ease_step]
-
 var fineness = 2
 var lush = 2
 ## Share of trees, plants, rocks and deposits shown: the Scenery setting.
@@ -456,7 +422,15 @@ func head_pose(from, to, f):
  var size = from[2].lerp(to[2], f)
  return Transform3D(pose(v) * Basis(Vector3.UP, to[3] * TAU) * Basis.from_scale(size), v * (R + lerpf(from[1], to[1], f)))
 
+## The wall is built well past the horizon, and again only when the view comes near the end of it.
+var bank_axis = Vector3.ZERO
+func bank_short():
+ if bank_axis == Vector3.ZERO: return true
+ var eye = shell.global_transform.affine_inverse() * cam.global_position
+ return eye.angle_to(bank_axis) + acos(clampf(R / eye.length(), -1.0, 1.0)) + 0.16 > acos(0.25)
+
 func build_bank():
+ bank_axis = shell.basis.inverse() * Vector3.BACK
  var fresh = {}
  if not title and not full_sight and horizon:
   var axis = shell.basis.inverse() * Vector3.BACK
@@ -506,29 +480,56 @@ func build_bank():
  if moving:
   var from = boxed(gone)
   var into = boxed(new)
-  for e in new: movers.append([items.size() + movers.size(), closest(e, from), e])
-  for e in gone: movers.append([items.size() + movers.size(), e, closest(e, into)])
-  for m in movers: items.append(m[2])
+  for e in new: movers.append([movers.size(), closest(e, from), e])
+  for e in gone: movers.append([movers.size(), e, closest(e, into)])
  else:
   items = fresh.values()
   heads = fresh
  if not moving or shift >= 1.0: heads = fresh
+ # Heads at rest stand in blocks, so that those outside the picture are left out of it. The ones on the move are apart.
+ var blocks = {}
+ for e in items:
+  var key = Vector3i(((e[0] + Vector3.ONE) * 1.9).floor())
+  if not blocks.has(key): blocks[key] = []
+  blocks[key].append(e)
+ bank_blocks = []
+ for node in bank.get_children():
+  bank.remove_child(node)
+  node.queue_free()
+ for list in blocks.values():
+  var node = MultiMeshInstance3D.new()
+  node.multimesh = heap(list.size())
+  for k in list.size():
+   node.multimesh.set_instance_transform(k, head_pose(list[k], list[k], 1.0))
+   node.multimesh.set_instance_custom_data(k, Color(list[k][3], list[k][4], 0, 0))
+  node.material_override = bank_mat
+  node.cast_shadow = 0
+  bank.add_child(node)
+  var middle = Vector3.ZERO
+  for e in list: middle += e[0]
+  middle = middle.normalized()
+  var wide = 0.0
+  for e in list: wide = maxf(wide, middle.angle_to(e[0]))
+  bank_blocks.append([node, middle, wide])
+ var mm = heap(movers.size())
+ for m in movers:
+  mm.set_instance_transform(m[0], head_pose(m[1], m[2], smoothstep(0.0, 1.0, shift)))
+  mm.set_instance_custom_data(m[0], Color(m[2][3], m[2][4], 0, 0))
+ bank.multimesh = mm
+
+var bank_blocks = []
+var head_mesh = SphereMesh.new()
+func heap(n):
  var mm = MultiMesh.new()
  mm.transform_format = MultiMesh.TRANSFORM_3D
  mm.use_custom_data = true
- var ball = SphereMesh.new()
- ball.radius = 0.5
- ball.height = 1.0
- ball.radial_segments = [10, 14, 20, 26][quality]
- ball.rings = [5, 7, 10, 13][quality]
- mm.mesh = ball
- mm.instance_count = items.size()
- for k in items.size():
-  var e = items[k]
-  mm.set_instance_transform(k, head_pose(e, e, 1.0))
-  mm.set_instance_custom_data(k, Color(e[3], e[4], 0, 0))
- for m in movers: mm.set_instance_transform(m[0], head_pose(m[1], m[2], smoothstep(0.0, 1.0, shift)))
- bank.multimesh = mm
+ head_mesh.radius = 0.5
+ head_mesh.height = 1.0
+ head_mesh.radial_segments = [10, 14, 20, 26][quality]
+ head_mesh.rings = [5, 7, 10, 13][quality]
+ mm.mesh = head_mesh
+ mm.instance_count = n
+ return mm
 
 ## Heads sorted into boxes a little wider than a tile, so that a partner is found among a few and not
 ## among thousands.
@@ -719,16 +720,17 @@ func grade_for(i, d):
 ## Pieces along one side of a tile that carries a natural wonder: at full detail, on the first quick cut that already
 ## has the right shape, and in the country around it. The everyday mesh differs from size to size, so count pieces.
 const WONDER_CUT = [28, 38, 50, 72]
-const KIN_CUT = [14, 18, 22, 28]
 ## Wonders that lie flat, where half the detail is plenty.
 const FLAT_WONDERS = [2, 5, 8, 15, 20, 23, 32]
 func pieces(n): return maxi(1, ceili(n / float(keep_sub)))
 ## The first quick cut has half the pieces of the full one, which then takes over all that it worked out.
-func first_grade(i, full): return full if kin.has(i) or full < 6 else full / 2
+func first_grade(i, full): return full / 2 if full == pieces(WONDER_CUT[fineness] * 0.5) * 2 else full
 func wonder_grade(i):
  var k = w.tiles[i].get("natural_id", 0)
- if k <= 0: return pieces(KIN_CUT[fineness])
- return pieces(WONDER_CUT[fineness] * (0.5 if k in FLAT_WONDERS else 1.0) * 0.5) * 2
+ var half = pieces(WONDER_CUT[fineness] * 0.5)
+ # Beside a wonder half as many, so that a shared edge can be cut alike on both sides.
+ if k <= 0: return half
+ return half if k in FLAT_WONDERS else half * 2
 
 ## The country right beside a wonder whose landform reaches over the border. Edges between two such tiles are cut in
 ## full, so that a gorge can pass from one to the next.
@@ -767,6 +769,19 @@ func across(i, k):
   mates_of[i] = list
  return mates_of[i][k]
 
+func know_middles():
+ if middles.size() != w.tiles.size() or not is_same(middles_of, w.tiles):
+  middles_of = w.tiles
+  middles.clear()
+  sights.clear()
+  kin.clear()
+  for i in w.tiles.size():
+   middles.append(w.tiles[i].p)
+   var k = w.tiles[i].get("natural_id", 0)
+   if k <= 0: continue
+   sights.append(i)
+   if k not in FLAT_WONDERS: for a in w.tiles[i].adj: if w.tiles[a].get("natural_id", 0) <= 0: kin[a] = true
+
 var fine_rest = []
 func refine(budget = 4000, only_wonders = false):
  if title or tile_mesh.is_empty() or (w.carve.is_empty() and w.naturals.is_empty() and (fineness < 1 or not horizon)): return
@@ -776,17 +791,7 @@ func refine(budget = 4000, only_wonders = false):
   # Once everything in view is as fine as it should be, there is nothing to look for until something moves.
   var still = [axis, range_now, fineness, horizon, fine_grade.size(), shown.size(), w.carve.size(), sim.turn if sim else 0]
   if still == fine_rest: return
-  if middles.size() != w.tiles.size() or not is_same(middles_of, w.tiles):
-   middles_of = w.tiles
-   middles.clear()
-   sights.clear()
-   kin.clear()
-   for i in w.tiles.size():
-    middles.append(w.tiles[i].p)
-    var k = w.tiles[i].get("natural_id", 0)
-    if k <= 0: continue
-    sights.append(i)
-    if k not in FLAT_WONDERS: for a in w.tiles[i].adj: if w.tiles[a].get("natural_id", 0) <= 0: kin[a] = true
+  know_middles()
   # What to cut and how finely, in order: [distance, tile, grade].
   var by_distance = func(a, b): return a[0] < b[0]
   # Ground reshaped by people exists only in the finer mesh, so it is cut first and from any height.
@@ -913,6 +918,25 @@ var fine_seed = {}
 ## Ground along the border of two finely cut tiles, worked out by whichever comes first and used by both.
 var border = {}
 
+func border_point(job, b: Vector3, c: Vector3, f: float, t):
+ var at = 0 if f <= 0.0 else (2 if f >= 1.0 else 1)
+ var v: Vector3 = b if at == 0 else (c if at == 2 else edge_point(b, c, f))
+ var spot = Vector3i((v * 20000.0).round())
+ if not job.near.has(spot):
+  var s = w.landscape(v, job.id)
+  var on = v * (R + s[0])
+  # Measured the same way from both sides, so that the light agrees across the edge.
+  var along = (c - b).normalized() * w.spacing * (0.02 if job.id < job.other else -0.02)
+  var out = along.cross(v)
+  var q1 = (v + along).normalized()
+  var q2 = (v + out).normalized()
+  var lean = (q1 * (R + w.landscape(q1, job.id)[0]) - on).cross(q2 * (R + w.landscape(q2, job.id)[0]) - on).normalized()
+  var plain = tile_mesh[job.id]
+  # A corner belongs to a third tile as well and keeps the place it has in the everyday mesh.
+  if at != 1: on = plain.tv[job.edge + (0 if at == 0 else keep_sub)]
+  job.near[spot] = [s, on, lean if lean.dot(v) > 0.0 else -lean]
+ return job.near[spot]
+
 ## Work on one tile until the clock runs out. True once every point and every slope is known.
 func fine_step(job, until):
  var t = w.tiles[job.id]
@@ -935,6 +959,8 @@ func fine_step(job, until):
   job.other = neighbor(t, (t.corners[job.wedge] + t.corners[job.wedge - 1]).normalized())
   job.keen = keen(job.id) and keen(job.other)
   job.near = {}
+  job.seam = keep_sub * pieces(WONDER_CUT[fineness] * 0.5)
+  if sub % job.seam: job.seam = sub
   if job.keen:
    var pair = Vector2i(mini(job.id, job.other), maxi(job.id, job.other))
    if not border.has(pair): border[pair] = {}
@@ -1008,21 +1034,18 @@ func fine_step(job, until):
   else:
    var s
    if pin and job.keen and j > 0 and j < sub:
-    # Both sides of this edge are cut in full, so it need not follow the few points of the everyday mesh.
-    var spot = Vector3i((v * 100000.0).round())
-    if not job.near.has(spot):
-     s = w.landscape(v, job.id)
-     var on = v * (R + s[0])
-     # Measured the same way from both sides, so that the light agrees across the edge.
-     var along = (c - b).normalized() * w.spacing * (0.02 if job.id < job.other else -0.02)
-     var out = along.cross(v)
-     var q1 = (v + along).normalized()
-     var q2 = (v + out).normalized()
-     var lean = (q1 * (R + w.landscape(q1, job.id)[0]) - on).cross(q2 * (R + w.landscape(q2, job.id)[0]) - on).normalized()
-     job.near[spot] = [s, on, lean if lean.dot(v) > 0.0 else -lean]
-    var got = job.near[spot]
-    s = got[0]
-    pin = [got[1], got[2]]
+    # Both sides of this edge are cut in full, so it need not follow the few points of the everyday mesh. They may
+    # be cut with different numbers of pieces, so both follow the same line, bent only where each of them has a point.
+    var coarse: int = sub / job.seam
+    var low = j - j % coarse
+    var x: float = float(j - low) / coarse
+    var here = border_point(job, b, c, float(low) / sub, t)
+    s = here[0]
+    pin = [here[1], here[2]]
+    if x > 0.0:
+     var next = border_point(job, b, c, float(low + coarse) / sub, t)
+     pin = [here[1].lerp(next[1], x), here[2].lerp(next[2], x).normalized()]
+     s = [lerpf(here[0][0], next[0][0], x), here[0][1].lerp(next[0][1], x), lerpf(here[0][2], next[0][2], x), lerpf(here[0][3], next[0][3], x), here[0][4].lerp(next[0][4], x)]
    else: s = w.landscape(v, job.id)
    h = s[0]
    col = s[1]
@@ -1167,6 +1190,8 @@ func update_visibility():
  var planes = cam.get_frustum()
  var place: Transform3D = shell.global_transform
  var facing: Vector3 = shell.basis.inverse() * Vector3.BACK
+ # The wall of cloud stands up to one unit high, and shows that much farther round the globe.
+ for block in bank_blocks: block[0].visible = dir.dot(block[1]) >= cos(minf(PI, limit + block[2] + 0.45))
  for i: int in fine_tiles: fine_tiles[i].visible = dir.dot(w.tiles[i].p) >= cos(minf(PI, limit + w.spacing + 0.4))
  for patch in patches:
   var group = patch[0]
@@ -2067,6 +2092,7 @@ var fires = []
 
 func build_scatter():
  scatter.clear()
+ bed = {}
  wood_cache.clear()
  wood_job = null
  site_cache.clear()
@@ -2113,12 +2139,12 @@ func stream_woods():
   # With nothing else to do, work out what grows on land not looked at yet, a tile every few frames.
   if not title and sim and Engine.get_process_frames() % 3 == 0:
    for n in 60:
-    idle_at = (idle_at + 1) % w.tiles.size()
     if not scatter.has(idle_at) and laid(idle_at):
-     scatter[idle_at] = Habitat.plant(self, idle_at)
+     sown(idle_at, Time.get_ticks_usec() + 1500)
      break
+    idle_at = (idle_at + 1) % w.tiles.size()
   return
- if band != 2 and axis.distance_squared_to(grove_region) > 0.0001 and sim and not title and sim.p.seen.size() < w.tiles.size(): build_bank()
+ if band != 2 and sim and not title and sim.p.seen.size() < w.tiles.size() and bank_short(): build_bank()
  grove_region = axis
  grove_band = band
  grove_zoom = range_now
@@ -2127,20 +2153,34 @@ func stream_woods():
    for i in set: wood_cache.erase(i)
  var candidates = []
  var reach = 1.0 - [1.0, 1.35, 1.7][band] * 0.5
- for i in w.tiles.size():
-  var c = axis.dot(w.tiles[i].p)
+ know_middles()
+ for i: int in middles.size():
+  var c: float = axis.dot(middles[i])
   if c >= reach and laid(i): candidates.append(Vector2(-c, i))
  candidates.sort()
- wood_job = {"band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES[mini(lush, 1)] * maxf(1.0, density)}
- woods_step(0 if wood_nodes.is_empty() else Time.get_ticks_usec() + WOOD_BUDGET)
+ wood_job = {"blocks": [], "band": band, "axis": axis, "range": range_now, "list": candidates, "at": 0, "groups": {}, "count": 0, "remaining": SCATTER_TRIANGLES[mini(lush, 1)] * maxf(1.0, density)}
+ # The search is enough for one frame; the plants follow from the next one on.
+ if wood_nodes.is_empty(): woods_step(0)
+
+## What grows on a tile, worked out a few plants at a time when there is a clock to keep to. True once all of it is known.
+var bed = {}
+func sown(i, until):
+ if scatter.has(i): return true
+ if bed.get("tile", -1) != i:
+  bed = Habitat.sow(self, i)
+  bed.tile = i
+ if not Habitat.grow(bed, until): return false
+ scatter[i] = bed.list
+ bed = {}
+ return true
 
 func woods_step(until):
  var job = wood_job
- var east = Vector3.UP.cross(job.axis).normalized()
- var north = job.axis.cross(east)
+ var began: int = job.at
  while job.at < job.list.size():
   if until > 0 and Time.get_ticks_usec() > until: return
   var i = int(job.list[job.at].y)
+  if not sown(i, until): return
   job.at += 1
   if lush < 2 and job.count >= SCATTER_CAP[lush] * maxf(1.0, density): break
   var p = w.tiles[i].p
@@ -2151,17 +2191,66 @@ func woods_step(until):
    if got[1] > job.remaining: continue
    job.remaining -= got[1]
    job.count += got[2]
-  # Split by direction, so whatever lies outside the picture is never drawn.
-  var sector = 0
-  if job.band < 2 and dist > 0.05: sector = 1 + int(fposmod(atan2(p.dot(north), p.dot(east)) / TAU, 1.0) * 5.999)
-  for key in got[0]:
-   var whole = key + str(sector)
-   if job.groups.has(whole): job.groups[whole].append_array(got[0][key])
-   else: job.groups[whole] = got[0][key].duplicate()
+  job.blocks.append([p * (R + 0.06), got[0]])
+ # Handing them to the card is a frame's work of its own.
+ if until > 0 and job.at - began > 6: return
  wood_job = null
- for key in wood_nodes: if not job.groups.has(key): wood_nodes[key].visible = false
- for key in job.groups:
-  var k = key.left(-2)
+ wood_set = job.blocks
+ wood_near = job.band == 0
+ cull_woods(true)
+
+## Only plants in the picture, or close to its edge, are handed to the card: up close that is one in four or fewer.
+## The blocks above stay at hand, so when the view moves the right ones are put together again in an instant.
+var wood_set = []
+var wood_near = false
+var wood_drawn = PackedByteArray()
+var wood_view = []
+var wood_wide = false
+func cull_woods(force = false):
+ if wood_set.is_empty() and not force: return
+ var place: Transform3D = shell.global_transform
+ var view = [place, cam.global_transform, cam.fov]
+ if not force and view == wood_view and (gliding or not wood_wide): return
+ wood_view = view
+ var local: Transform3D = place.affine_inverse()
+ var eye: Vector3 = local * cam.global_position
+ var planes = []
+ for plane: Plane in cam.get_frustum(): planes.append(local * plane)
+ # A tile with its tallest trees, and beyond that a strip for what comes into view next.
+ var size: float = w.spacing * R * 0.62 + 0.14
+ # The strip is wide while the view moves and nearly nothing once it rests.
+ var strip: float = 0.3 + 0.05 * range_now if gliding else 0.02
+ # Trees outside the picture may still throw their shadow into it.
+ var throw_: float = maxf(strip, 0.7) if shade > 0 and wood_near else 0.0
+ var casting = PackedByteArray()
+ casting.resize(wood_set.size())
+ var horizon_: float = -sqrt(maxf(0.0, eye.length_squared() - 99.0)) - size - 1.6
+ var want = PackedByteArray()
+ want.resize(wood_set.size())
+ var missing: bool = force or wood_drawn.size() != wood_set.size()
+ var many: int = 0
+ var kept: int = 0
+ for n: int in wood_set.size():
+  var p: Vector3 = wood_set[n][0]
+  var out: float = -INF
+  for plane: Plane in planes: out = maxf(out, plane.distance_to(p))
+  # Behind the curve of the globe nothing shows.
+  if eye.distance_to(p) > -horizon_: out = INF
+  casting[n] = int(out < size + throw_)
+  if out < size + strip:
+   want[n] = 1
+   many += 1
+  if missing: continue
+  kept += wood_drawn[n]
+  if out < size and wood_drawn[n] == 0: missing = true
+ if not missing and (gliding or not wood_wide and kept < many * 1.5 + 12): return
+ wood_drawn = want
+ wood_wide = gliding
+ var groups = gather(want)
+ var shadows = gather(casting) if throw_ > 0.0 else {}
+ for key in wood_nodes: if not groups.has(key): wood_nodes[key].visible = false
+ for key in groups:
+  var k = key.left(-1)
   var inst = wood_nodes.get(key)
   if not inst:
    inst = MultiMeshInstance3D.new()
@@ -2170,14 +2259,104 @@ func woods_step(until):
    inst.multimesh.use_custom_data = true
    inst.multimesh.use_colors = true
    inst.multimesh.mesh = meshes[k]
-   var kind = k.get_slice("~", 0)
-   var variant = 2 if kind in Habitat.BARE or kind in Habitat.Trifles.STILL or kind in ["Staghorn", "PlateCoral"] else (1 if kind in Habitat.BROAD else 0)
-   inst.material_override = grove_mats[variant + ([0, 5, 7][int(key[-2])])]
+   inst.material_override = grove_mats[leaf_kind(k) + ([0, 5, 7][int(key[-1])])]
    groves.add_child(inst)
    wood_nodes[key] = inst
-  pour(inst.multimesh, job.groups[key])
-  inst.cast_shadow = int(shade > 0 and job.band == 0 and k not in Habitat.GROUND and not k.ends_with("~2"))
+  pour(inst.multimesh, groups[key])
+  inst.cast_shadow = 0
   inst.visible = true
+ for key in shade_nodes: if not shadows.has(key): shade_nodes[key].visible = false
+ for key in shadows:
+  var k = key.left(-1)
+  if k in Habitat.GROUND or k.ends_with("~2"): continue
+  var inst = shade_nodes.get(key)
+  if not inst:
+   inst = MultiMeshInstance3D.new()
+   inst.multimesh = MultiMesh.new()
+   inst.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+   inst.multimesh.use_custom_data = true
+   inst.multimesh.use_colors = true
+   inst.multimesh.mesh = lighter(k, 14, true)
+   inst.material_override = grove_mats[leaf_kind(k) + ([0, 5, 7][int(key[-1])])]
+   inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+   groves.add_child(inst)
+   shade_nodes[key] = inst
+  pour(inst.multimesh, shadows[key])
+  inst.visible = true
+
+## The plants of the chosen tiles, sorted by kind.
+func gather(want: PackedByteArray):
+ var groups = {}
+ for n: int in wood_set.size():
+  if want[n] == 0: continue
+  var got: Dictionary = wood_set[n][1]
+  for key: String in got:
+   if groups.has(key): groups[key].append_array(got[key])
+   else: groups[key] = got[key].duplicate()
+ return groups
+
+func leaf_kind(k):
+ var kind = k.get_slice("~", 0)
+ return 2 if kind in Habitat.BARE or kind in Habitat.Trifles.STILL or kind in ["Staghorn", "PlateCoral"] else (1 if kind in Habitat.BROAD else 0)
+
+## Shadows are thrown by a plainer copy of each plant: nobody can tell from its shadow, and the shadow map is drawn
+## afresh in every frame.
+var shade_nodes = {}
+var lighter_cache = {}
+## The same mesh with corners closer together than a small fraction of its size made one. What is left keeps its
+## colours and its outline; `bare_` keeps the outline only, for shadows.
+func lighter(k, cells, bare_ = false):
+ var name_ = k + str(cells) + str(bare_)
+ if lighter_cache.has(name_): return lighter_cache[name_]
+ var from = meshes[k]
+ var out = from
+ if bare_ or weight_of(k) > 120:
+  var box: AABB = from.get_aabb()
+  var step: float = maxf(box.size.x, maxf(box.size.y, box.size.z)) / cells
+  out = ArrayMesh.new()
+  for surface in from.get_surface_count():
+   var data = from.surface_get_arrays(surface)
+   var v: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+   var idx = data[Mesh.ARRAY_INDEX]
+   if idx == null or idx.is_empty(): idx = PackedInt32Array(range(v.size()))
+   var sums = {}
+   var home = []
+   for p: Vector3 in v:
+    var at = Vector3i(((p - box.position) / step).round())
+    home.append(at)
+    sums[at] = sums.get(at, Vector4.ZERO) + Vector4(p.x, p.y, p.z, 1.0)
+   for n: int in v.size():
+    var q: Vector4 = sums[home[n]]
+    v[n] = Vector3(q.x, q.y, q.z) / q.w
+   var keep = PackedInt32Array()
+   var met = {}
+   for n: int in range(0, idx.size(), 3):
+    var a = home[idx[n]]
+    var b = home[idx[n + 1]]
+    var c = home[idx[n + 2]]
+    if a == b or b == c or a == c: continue
+    var face = [a, b, c]
+    face.sort()
+    if met.has(face): continue
+    met[face] = true
+    keep.append_array([idx[n], idx[n + 1], idx[n + 2]])
+   if bare_ and not keep.is_empty():
+    var spots_ = PackedVector3Array()
+    var number = {}
+    for at in sums:
+     number[at] = spots_.size()
+     var q: Vector4 = sums[at]
+     spots_.append(Vector3(q.x, q.y, q.z) / q.w)
+    for n: int in keep.size(): keep[n] = number[home[keep[n]]]
+    v = spots_
+    data.fill(null)
+   if keep.is_empty(): keep = idx
+   data[Mesh.ARRAY_VERTEX] = v
+   data[Mesh.ARRAY_INDEX] = keep
+   out.add_surface_from_arrays(from.surface_get_primitive_type(surface), data)
+   if from.surface_get_material(surface): out.surface_set_material(surface, from.surface_get_material(surface))
+ lighter_cache[name_] = out
+ return out
 
 ## Fill a multimesh from ready-made numbers, growing it only when it must.
 func pour(mm, data):
@@ -2221,6 +2400,9 @@ func woods_of(i, dist, band, zoom):
   # From afar only the larger rocks still show.
   if level == 2 and (k in Littoral.MESHES or k == "Cactus" or k in Habitat.BARE and e[1].basis.x.length() < 0.1 * cell_scale()): continue
   var region = 0
+  if level > 0 and not meshes.has(k + "~" + str(level)) and weight_of(k) > 300:
+   # Small and heavy things have no lighter version of their own.
+   meshes[k + "~" + str(level)] = lighter(k, 30 if level == 1 else 16)
   if level > 0 and meshes.has(k + "~" + str(level)): k += "~" + str(level)
   if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES and k not in Habitat.Trifles.STILL: region = 1 if t.p.y > 0 else 2
   if lush < 2: cost += weight_of(k)
@@ -2783,11 +2965,8 @@ func great_falls(i, t, ax):
    if c.any(func(e): return not e[1]) or c.all(func(e): return e[2]): continue
    water_quad(st, i, c[0][0], c[3][0], c[2][0], c[1][0])
  if kind == 24:
-  var ledge = vis_h(w.unlift(lerpf(w.lift(w.river_height(t, q, 0.36)), w.lift(w.river_height(t, q, 0.27)), 0.46))) + 0.014 * w.lay
-  for e in [[-0.8, -0.185], [0.185, 0.8]]:
-   rim_curtain(st, i, 24, e[0], e[1], top, ledge, 0.0, 0.018, L.PARTS[24])
-   rim_curtain(st, i, 24, e[0], e[1], ledge, low, L.LEDGE, 0.022, L.PARTS[24])
-  rim_curtain(st, i, 24, -0.185, 0.185, top, low, 0.0, 0.03, [])
+  # One unbroken wall of water, from one side of the gorge round to the other.
+  rim_curtain(st, i, 24, -0.82, 0.82, top, low, 0.0, 0.028, [])
  else:
   rim_curtain(st, i, 25, -0.21, 0.21, top, low, 0.0, 0.03, [])
   rim_curtain(st, i, 25, 0.37, 0.615, top, low, 0.0, 0.022, [])
@@ -3257,8 +3436,8 @@ func _process(delta):
   if queue.is_empty() and not flushing: refine()
   elif not flushing: refine(4000, true)
   stream_woods()
+  cull_woods()
   update_visibility()
-  if OS.has_feature("web"): ease_picture(delta)
   if not title: ease_sight(delta)
  tell(smoke_mat, "night", night)
  tell(spray_mat, "night", night)

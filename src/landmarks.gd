@@ -117,8 +117,6 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     pour = maxf(pour, slot)
    var scree = 0.045 * (1.0 - pour) * smoothstep(half * 0.72, half, g.x)
    y = lerpf(y, minf(y, foot - 0.014 + scree), open * smoothstep(0.0, 0.25, env))
-   # Half the water of Iguazu falls in two leaps, by way of a ledge full of trees.
-   if k == 24: y = maxf(y, lerpf(y, lerpf(foot, high, 0.46) + 0.01 * n2, env * iguazu_ledge(u) * smoothstep(half - LEDGE - 0.006, half - LEDGE + 0.004, g.x) * open))
    if k == 25:
     # Goat Island stands between the two falls and runs a little way upstream.
     y = maxf(y, lerpf(y, high + 0.026, env * (1.0 - open) * (1.0 - smoothstep(0.066, 0.082, absf(u - GOAT) + 0.008 * n2)) * (1.0 - smoothstep(half + 0.078, half + 0.1, g.x + 0.01 * n2))))
@@ -616,9 +614,6 @@ static func gorge_pan(k, u):
   25: return 0.1 * (1.0 - smoothstep(0.18, 0.24, absf(u))) + 0.165 * smoothstep(0.1, 0.24, u) * (1.0 - smoothstep(0.36, 0.44, u)) + 0.1 * smoothstep(0.32, 0.42, u) * (1.0 - smoothstep(0.57, 0.68, u))
  return 0.0
 static func grove_path(f): return 0.075 * sin(f * 7.0)
-const LEDGE = 0.05
-## Sheer in the Devil's Throat, in two leaps everywhere else.
-static func iguazu_ledge(u): return smoothstep(0.17, 0.2, absf(u)) * (1.0 - smoothstep(0.76, 0.82, absf(u)))
 
 ## Level of a lake that a wonder holds high above the sea, as it is drawn.
 static func tarn(w, id, k):
@@ -630,7 +625,7 @@ static func tarn(w, id, k):
 
 ## How far to each side the face of each great falls reaches.
 const FACE = {1: 0.4}
-const PARTS = {1: ISLES, 24: [-0.73, -0.55, -0.41, -0.24, 0.23, 0.37, 0.5, 0.69], 25: []}
+const PARTS = {1: ISLES, 24: [], 25: []}
 const GOAT = 0.285
 const ISLES = [-0.235, -0.07, 0.05, 0.19]
 ## The centre of the six-sided cell a point falls in.
