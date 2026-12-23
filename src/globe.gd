@@ -434,7 +434,7 @@ func build_bank():
    for k in n:
     var a = t.corners[k]
     var b = t.corners[k - 1]
-    var o = neighbor(t, (a + b).normalized())
+    var o = across(i, k)
     if not laid(o): continue
     near = true
     for j in 7:
@@ -689,6 +689,20 @@ func fine_reset():
  fine_job = null
  fine_rest = []
 
+## Where every tile stands and which are natural wonders, so the search below need not open each tile.
+var middles = PackedVector3Array()
+var middles_of = null
+var sights = []
+## The tile across each side of a tile. The grid never changes, so it is asked only once.
+var mates_of = {}
+func across(i, k):
+ if not mates_of.has(i):
+  var t = w.tiles[i]
+  var list = []
+  for n in t.corners.size(): list.append(neighbor(t, (t.corners[n] + t.corners[n - 1]).normalized()))
+  mates_of[i] = list
+ return mates_of[i][k]
+
 var fine_rest = []
 func refine(budget = 4000):
  if title or tile_mesh.is_empty() or (w.carve.is_empty() and w.naturals.is_empty() and (fineness < 1 or not horizon)): return
@@ -699,17 +713,24 @@ func refine(budget = 4000):
   # Once everything in view is as fine as it should be, there is nothing to look for until something moves.
   var still = [axis, range_now, fineness, horizon, fine_grade.size(), shown.size(), w.carve.size(), sim.turn if sim else 0]
   if still == fine_rest: return
+  if middles.size() != w.tiles.size() or not is_same(middles_of, w.tiles):
+   middles_of = w.tiles
+   middles.clear()
+   sights.clear()
+   for i in w.tiles.size():
+    middles.append(w.tiles[i].p)
+    if w.tiles[i].get("natural_id", 0) > 0: sights.append(i)
   # Ground reshaped by people exists only in the finer mesh, so it is cut first and from any height.
   var cuts = []
   for i in w.carve: if laid(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i])
   # So is the ground of the natural wonders, once they are near enough to be told apart.
   if range_now < 9.0:
-   for i in w.tiles.size(): if w.tiles[i].get("natural_id", 0) > 0 and laid(i) and axis.distance_to(w.tiles[i].p) < 0.5: cuts.append([axis.distance_to(w.tiles[i].p), i])
+   for i in sights: if laid(i) and axis.distance_to(w.tiles[i].p) < 0.5: cuts.append([axis.distance_to(w.tiles[i].p), i])
   cuts.sort_custom(func(a, b): return a[0] < b[0])
   cuts = cuts.slice(0, 48)
   if range_now < 6.5 and fineness > 0 and horizon:
-   for i in w.tiles.size():
-    var d = axis.distance_to(w.tiles[i].p) / w.spacing
+   for i: int in middles.size():
+    var d: float = axis.distance_to(middles[i]) / w.spacing
     if d > 4.4 or w.carve.has(i) or w.tiles[i].get("natural_id", 0) > 0 or not laid(i): continue
     var t = w.tiles[i]
     var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
@@ -928,6 +949,7 @@ func laid(i): return shown.has(i) and knows(i)
 
 func build_world():
  w.fresh()
+ mates_of.clear()
  patches.clear()
  built_tiles = w.tiles
  surface_heights.resize(w.tiles.size())
@@ -1392,9 +1414,11 @@ func stream_land():
   if touched.size() and shift >= 1.0 and (tile_job == null and queue.is_empty() or Time.get_ticks_msec() - last_flush > 1500): flushing = true
   return
  # One region a frame; the clouds move once all of them are in place.
- var n = touched.keys()[0]
- touched.erase(n)
- join_region(n)
+ # Ground cut afresh in between, as by a meteorite, may have joined the last of them already.
+ if touched.size():
+  var n = touched.keys()[0]
+  touched.erase(n)
+  join_region(n)
  if touched.is_empty():
   flushing = false
   last_flush = Time.get_ticks_msec()

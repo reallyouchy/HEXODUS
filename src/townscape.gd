@@ -64,6 +64,8 @@ func reset():
  edges.clear()
  strips.clear()
  road_jobs = null
+ road_todo = []
+ paved = false
  sure_id = -1
  pads.clear()
  bare.clear()
@@ -1149,7 +1151,6 @@ func lay_roads(hosts):
  if sig == road_stamp: return false
  road_stamp = sig
  road_jobs = []
- road_at = 0
  for i in list:
   var t = w.tiles[i]
   var mates = t.adj.filter(func(j): return linked(j, hosts) and not w.tiles[j].water)
@@ -1159,27 +1160,43 @@ func lay_roads(hosts):
    var rail = t.get("road", "") == "Railroad" and (w.tiles[j].get("road", "") == "Railroad" or hosts.has(j))
    var code = 2.0 if rail else (1.0 if age_of(t.owner) >= 5 else 0.0)
    road_jobs.append([i, j, code])
- # A great reveal can uncover a thousand stretches at once. The old roads stay until the new ones are ready.
- return pave_on(Time.get_ticks_usec() + 8000 if g.streaming and not g.Pace.on else 0)
+ # A great reveal can uncover a thousand stretches at once. Those before the camera come first, and the old
+ # roads stay until the new ones are ready.
+ var look = g.shell.basis.inverse() * Vector3.BACK
+ road_todo = road_jobs.filter(func(job): return not has_strip(job))
+ var first = not paved
+ paved = true
+ if not first and g.streaming and not g.Pace.on and road_todo.size() > 24:
+  road_todo = road_todo.map(func(job): return [look.dot(w.tiles[job[0]].p), job])
+  road_todo.sort()
+  road_todo = road_todo.map(func(e): return e[1])
+  road_due = Time.get_ticks_msec() + 500
+  return pave_on(Time.get_ticks_usec() + 8000)
+ return pave_on()
 
 var road_jobs = null
-var road_at = 0
+var road_todo = []
+## False until the roads of this world have been laid once, all together, as the world opens.
+var paved = false
+var road_due = 0
 func pave_on(until = 0):
- while road_at < road_jobs.size():
-  stretch(road_jobs[road_at])
-  road_at += 1
-  if until > 0 and Time.get_ticks_usec() > until: return false
+ while road_todo.size():
+  stretch(road_todo.pop_back())
+  if until > 0 and Time.get_ticks_usec() > until: break
+ if road_todo.size() and Time.get_ticks_msec() < road_due: return false
+ road_due = Time.get_ticks_msec() + 500
  var tv = PackedVector3Array()
  var tn = PackedVector3Array()
  var tu = PackedVector2Array()
  var tu2 = PackedVector2Array()
  for job in road_jobs:
+  if road_todo.size() and not has_strip(job): continue
   var got = stretch(job)
   tv.append_array(got[0])
   tn.append_array(got[1])
   tu.append_array(got[2])
   tu2.append_array(got[3])
- road_jobs = null
+ if road_todo.is_empty(): road_jobs = null
  paths.mesh = null
  if tv.is_empty(): return true
  var arr = []
@@ -1201,6 +1218,7 @@ func loosen(i):
  strips.erase(i)
  for j in g.w.tiles[i].adj: strips.erase(j)
 
+func has_strip(job): return strips.has(job[0]) and strips[job[0]].has(job[1] * 4 + int(job[2]))
 func stretch(job):
  var i = job[0]
  var key = job[1] * 4 + int(job[2])
@@ -1408,7 +1426,7 @@ func draw_herds():
 func advance(delta):
  if g.title: return
  if cursor > 0: refresh(cursor)
- elif road_jobs != null: pave_on(Time.get_ticks_usec() + 5000)
+ elif road_jobs != null: pave_on(Time.get_ticks_usec() + clampi(int(delta * 300000.0), 5000, 60000))
  var was = axis
  stream_in()
  var look = g.shell.basis.inverse() * Vector3.BACK
