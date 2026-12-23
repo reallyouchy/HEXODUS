@@ -1760,7 +1760,8 @@ func shore_line(v: Vector3, sea: float) -> float:
  var bend: float = 0.36 * detail.get_noise_3dv(v * 1.6) + 0.1 * detail.get_noise_3dv(v * 4.7)
  return 0.5 - sea + bend * minf(1.0, 5.0 * sea * (1.0 - sea))
 
-func shoreline(h: float, v: Vector3, sea: float, steep: float) -> float:
+## `tall` is above zero only on the real cliff coasts of the true Earth, which stand twice as high.
+func shoreline(h: float, v: Vector3, sea: float, steep: float, tall: float = 0.0) -> float:
  var inland: float = shore_line(v, sea)
  # Beach: a definite waterline. The sand rises steadily away from it on one side and falls steadily on
  # the other, so there are no hollows for the sea to fill and no shoals to break the line.
@@ -1773,8 +1774,8 @@ func shoreline(h: float, v: Vector3, sea: float, steep: float) -> float:
  var joint: float = 0.5 + 0.5 * detail.get_noise_3dv(v * 13.0 + Vector3(3.1, 0.7, 1.9))
  var face: float = inland + 0.07 * (rib - 0.5) + 0.02 * (joint - 0.5)
  # High ground comes down toward the sea before it breaks off.
- var ceiling: float = 0.125 + 0.045 * rib + 0.5 * smoothstep(0.0, 0.62, inland)
- var crown: float = smin(maxf(h, 0.05) + 0.06 * (1.0 - smoothstep(0.0, 0.5, inland)), ceiling, 0.05)
+ var ceiling: float = 0.125 + 0.08 * tall + 0.045 * rib + 0.5 * smoothstep(0.0, 0.62, inland)
+ var crown: float = smin(maxf(h, 0.05 + 0.03 * tall) + (0.06 + 0.05 * tall) * (1.0 - smoothstep(0.0, 0.5, inland)), ceiling, 0.05)
  var foot: float = minf(h, -0.02) * smoothstep(0.05, 0.32, -inland) - 0.014
  var up: float = smoothstep(-0.03, 0.06, face)
  # Beds dip a little along the coast, so ledges run at a slant.
@@ -2046,9 +2047,18 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var tussock: float = absf(detail.get_noise_3dv(v * 13.0))
    h = lerpf(h, hsum / wsum + 0.005 + 0.012 * tussock + 0.004 * micro, ww)
  # A tile with cliffs stands a little higher as a whole, so its slope up to them is long and even.
- if visual and cliffw > 0.0: h += 0.05 * cliffw / wsum
+ var raised: float = 0.0
+ if visual and cliffw > 0.0:
+  h += (0.05 if shores.is_empty() else 0.1) * cliffw / wsum
+  if shores.size(): raised = 0.1 * cliffw / wsum
  var raw: float = h
- if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0: h = lerpf(shoreline(h, v, sea, maxf(cliff_soft(v, c), chalk_shore(v, cell, c) if about.chalk else 0.0) * (1.0 - smoothstep(0.0, 0.35, (wetw + icew + havenw) / wsum))), h, summit_keep)
+ if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0:
+  var rise: float = shore_rise(v, c)
+  var steep: float = maxf(smoothstep(-0.13, 0.12, rise), chalk_shore(v, cell, c) if about.chalk else 0.0)
+  var tall: float = 0.0 if shores.is_empty() else smoothstep(-0.02, 0.12, rise)
+  # Where the rules say cliff the ground is a cliff, not half of one.
+  steep = maxf(steep, smoothstep(-0.05, 0.03, rise) if tall > 0.0 else 0.0)
+  h = lerpf(shoreline(h, v, sea, steep * (1.0 - smoothstep(0.0, 0.35, (wetw + icew + havenw) / wsum)), tall), h, summit_keep)
  # High ground at the sea's edge has a broad, worn top.
  if visual and (sea > 0.0 or worn > 0.0) and h > 0.13 and cell.get("natural_id", 0) == 0:
   var over: float = h - 0.13
@@ -2073,7 +2083,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
   facies.x *= 1.0 - shelf
  if visual and sea > 0.0 and about.islets: h = islets(h, raw, v, cell, c)
  # Open plains lie nearly level.
- if visual and sea <= 0.0 and not cell.water: h = lerpf(h, hsum / wsum, 0.45 * (1.0 - clampf((hillw + mountw + lakew) / wsum * 4.0, 0.0, 1.0)) * (1.0 - vent))
+ if visual and sea <= 0.0 and not cell.water: h = lerpf(h, hsum / wsum + raised, 0.45 * (1.0 - clampf((hillw + mountw + lakew) / wsum * 4.0, 0.0, 1.0)) * (1.0 - vent))
  # Hills that touch are one piece of high country. The tiles only say where it begins and ends; what it
  # looks like comes from the region, so no hill shows the shape or the middle of its tile.
  if visual and hillw > 0.0:

@@ -1,3 +1,10 @@
+# 0.25.1 verification
+
+- Cliff coasts on the true Earth stand higher. Measured just behind the waterline on flat land, the typical cliff rose from about 0.06 to 0.09, against 0.02 for a beach. About one cliff edge in ten is still low, mostly where a cliff coast passes into a beach.
+- Seen in rendered stills on the Standard size: the Nullarbor, the Atlantic coast of the Sahara, Patagonia, the Atacama and Big Sur.
+
+---
+
 # 0.25.0 verification
 
 - Oases, 86 of them on twelve worlds against 0.24.0: the steepest slope beside the water fell by half on average, the hollow is about 43 % shallower, and height steps where the tile meets its neighbours fell from 117 to 2 of 516 edges.
