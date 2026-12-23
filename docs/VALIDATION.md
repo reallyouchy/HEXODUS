@@ -1,3 +1,14 @@
+# 0.30.0 verification
+
+- Time spent on the full ground of a wonder in Chromium, 0.29.0 against 0.30.0: Iguazu 3.8 s and 1.2 s, Niagara 3.6 s and 1.0 s, Grand Canyon 4.0 s and 2.2 s.
+- Until Iguazu stood in full in a running game loop, with frames made slow on purpose: 22.8 s and 5.2 s at about 10 frames a second, 9.5 s and 2.6 s at about 30.
+- Rivers on 20 generated worlds and three sizes of the true Earth: every wonder on a river has one above it, three or more tiles long unless it starts at a lake, and one below it. On 0.29.0 most Grand Canyons and many Li Rivers had none above. tests/heritage.gd now checks this.
+- 29 of the 30 scripts in tests/test.sh pass. tests/seams.gd fails as before, now with 16 steps against 15.
+- Judged by eye: Iguazu, Niagara and the Grand Canyon on the true Earth and on generated worlds, at full and at half detail, Victoria Falls on the true Earth, and the Li River on one generated world.
+- Not checked: frame rate on real graphics hardware, loading older saves, and the Windows and Linux builds.
+
+---
+
 # 0.29.0 verification
 
 - 81 great falls on 24 generated worlds and three sizes of the true Earth: every one has its full height. On 0.28.0, one of the falls was almost flat on 5 of the 24, because a second falls lower down the same river lifted the ground beneath it.

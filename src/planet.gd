@@ -950,6 +950,69 @@ func free_wonders():
    if j == stem or tiles[j].get("natural_id", 0) == t.natural_id: continue
    tiles[j].river = turn_aside(j)
 
+## A wonder that a river runs through always has that river above it as well as below. Where the world gave it none,
+## or only a stub, one is led in from the country above, a few tiles long.
+func feed_wonders():
+ for id in naturals:
+  var t = tiles[id]
+  if t.get("natural_id", -1) not in RIVERINE or t.river < 0 or t.has("inlet"): continue
+  var down = {id: true}
+  var k = t.river
+  while k >= 0 and not down.has(k):
+   down[k] = true
+   k = -1 if tiles[k].water else tiles[k].river
+  var fed = river_feeds()
+  var head = id
+  var course = [id]
+  while course.size() < 5:
+   var up = -1
+   if fed.has(head):
+    for j in tiles.size(): if tiles[j].river == head and not down.has(j) and (up < 0 or tiles[j].flow > tiles[up].flow): up = j
+   if up < 0:
+    up = spring_above(head, course, down)
+    if up < 0: break
+    tiles[up].river = head
+    tiles[up].flow = maxf(tiles[up].get("flow", 1.0), maxf(1.0, minf(tiles[head].flow, 6.0) - 0.8))
+   if tiles[up].kind in ["Mountains", "Volcano"]: break
+   tiles[up].base = maxf(tiles[up].base, tiles[head].base + 0.002) if head == id and t.natural_id != 7 else tiles[up].base
+   course.append(up)
+   head = up
+
+## The tile a river could come from to reach `head`: dry land on its far side, and higher ground if there is any.
+func spring_above(head, course, down):
+ var t = tiles[head]
+ var ahead = (tiles[t.river].p - t.p).normalized()
+ var best = -1
+ var score = -INF
+ for pass_ in 2:
+  if best >= 0: break
+  for a in t.adj:
+   var o = tiles[a]
+   if o.water or a in course or down.has(a) or o.get("natural_id", 0) > 0 or o.kind == "Volcano": continue
+   # A mountain is worn down to a hill only when there is no other way in.
+   if o.kind == "Mountains" and (pass_ == 0 or course.size() > 1): continue
+   if a in starts and pass_ == 0 or o.river >= 0 and pass_ == 0 and course.size() > 1: continue
+   if o.river >= 0 and leads_to_wonder(a): continue
+   var s = 2.5 * -ahead.dot((o.p - t.p).normalized()) + 3.0 * o.base + 0.8 * float(o.river >= 0)
+   # Clear of the river farther down, so that the two do not run side by side.
+   s -= 1.2 * o.adj.filter(func(b): return b != head and (b in course or down.has(b) or tiles[b].water or tiles[b].river >= 0)).size()
+   if s > score:
+    score = s
+    best = a
+ if best >= 0 and tiles[best].kind == "Mountains":
+  tiles[best].kind = "Hills"
+  tiles[best].rug = minf(tiles[best].rug, 0.08)
+ return best
+
+func leads_to_wonder(i):
+ var k = tiles[i].river
+ var steps = 0
+ while k >= 0 and steps < 400:
+  if tiles[k].get("natural_id", 0) > 0: return true
+  k = -1 if tiles[k].water else tiles[k].river
+  steps += 1
+ return false
+
 func turn_aside(j):
  var best = -1
  for a in tiles[j].adj:
@@ -998,6 +1061,7 @@ func shape_rivers():
  free_wonders()
  for t in tiles:
   if t.kind in ["Mountains", "Volcano"] or (t.river >= 0 and tiles[t.river].kind in ["Mountains", "Volcano"]): t.river = -1
+ feed_wonders()
  var pruning = true
  while pruning:
   pruning = false
@@ -2438,14 +2502,23 @@ func sample(v: Vector3, c: int, visual: bool = false):
 
   var f: float = 0.0
   var d: float = INF
-  for n: int in 32:
+  # Every fourth bend first, and then only the stretch around the nearest of them.
+  var about_n: int = 0
+  for n: int in range(0, 33, 4):
+   var gap: float = v.distance_squared_to(course[n])
+   if gap < d:
+    d = gap
+    about_n = n
+  d = INF
+  for n: int in range(maxi(0, about_n - 5), mini(32, about_n + 5)):
    var p0: Vector3 = course[n]
    var seg_v: Vector3 = course[n + 1] - p0
    var u: float = clampf((v - p0).dot(seg_v) / seg_v.length_squared(), 0.0, 1.0)
-   var dd: float = v.distance_to(p0 + seg_v * u)
+   var dd: float = v.distance_squared_to(p0 + seg_v * u)
    if dd < d:
     d = dd
     f = (n + u) / 32.0
+  d = sqrt(d)
   var ck = mini(int(f * 32.0), 31)
   var center = course[ck].lerp(course[ck + 1], f * 32.0 - ck)
   d /= spacing

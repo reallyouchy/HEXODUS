@@ -120,9 +120,44 @@ func apply_visuals():
   if w and sim and not title and is_same(built_tiles, w.tiles): troops.refresh()
  if is_inside_tree():
   var vp = get_viewport()
+  ease_step = 0
+  ease_over = false
+  ease_clock = 0.0
+  ease_frames = 0
   vp.scaling_3d_scale = visuals.scale
   if visuals.aa >= 0: vp.msaa_3d = visuals.aa
   Engine.max_fps = visuals.fps
+## In a browser the globe is drawn with fewer dots when frames take too long, step by step, and only for as long as
+## that helps. Text and buttons stay sharp.
+const EASE = [1.0, 0.85, 0.7, 0.6]
+var ease_step = 0
+var ease_over = false
+var ease_clock = 0.0
+var ease_frames = 0
+var ease_was = INF
+func ease_picture(delta):
+ if ease_over or title or not is_inside_tree(): return
+ # Only an idle, steady picture tells how long the drawing itself takes.
+ if gliding or fine_job or tile_job or flushing or wood_job or queue.size() or delta > 1.0: return
+ ease_clock += delta
+ ease_frames += 1
+ if ease_clock < 1.5 or ease_frames < 6: return
+ var mean = ease_clock / ease_frames
+ ease_clock = 0.0
+ ease_frames = 0
+ if ease_step > 0 and mean > ease_was * 0.94:
+  # It made no difference, so the dots are not to blame.
+  ease_step -= 1
+  ease_over = true
+ elif mean < maxf(0.034, 1.25 / visuals.fps if visuals.fps > 0 else 0.0): return
+ elif ease_step == EASE.size() - 1:
+  ease_over = true
+  return
+ else:
+  ease_step += 1
+  ease_was = mean
+ get_viewport().scaling_3d_scale = visuals.scale * EASE[ease_step]
+
 var fineness = 2
 var lush = 2
 ## Share of trees, plants, rocks and deposits shown: the Scenery setting.
@@ -684,15 +719,16 @@ func grade_for(i, d):
 ## Pieces along one side of a tile that carries a natural wonder: at full detail, on the first quick cut that already
 ## has the right shape, and in the country around it. The everyday mesh differs from size to size, so count pieces.
 const WONDER_CUT = [28, 38, 50, 72]
-const FIRST_CUT = 16
 const KIN_CUT = [14, 18, 22, 28]
 ## Wonders that lie flat, where half the detail is plenty.
 const FLAT_WONDERS = [2, 5, 8, 15, 20, 23, 32]
 func pieces(n): return maxi(1, ceili(n / float(keep_sub)))
+## The first quick cut has half the pieces of the full one, which then takes over all that it worked out.
+func first_grade(i, full): return full if kin.has(i) or full < 6 else full / 2
 func wonder_grade(i):
  var k = w.tiles[i].get("natural_id", 0)
  if k <= 0: return pieces(KIN_CUT[fineness])
- return pieces(WONDER_CUT[fineness] * (0.5 if k in FLAT_WONDERS else 1.0))
+ return pieces(WONDER_CUT[fineness] * (0.5 if k in FLAT_WONDERS else 1.0) * 0.5) * 2
 
 ## The country right beside a wonder whose landform reaches over the border. Edges between two such tiles are cut in
 ## full, so that a gorge can pass from one to the next.
@@ -712,6 +748,8 @@ func fine_reset():
  fine_grade.clear()
  fine_job = null
  fine_rest = []
+ border.clear()
+ fine_seed.clear()
  kin.clear()
  middles_of = null
 
@@ -768,7 +806,8 @@ func refine(budget = 4000, only_wonders = false):
   later.sort_custom(by_distance)
   near = near.slice(0, 60)
   later = later.slice(0, 40)
-  var rough_first = func(e): return [e[0] - 1.4 * w.spacing, e[1], mini(e[2], pieces(FIRST_CUT))]
+  # The country beside a wonder comes after the wonder itself and is cut only once.
+  var rough_first = func(e): return [e[0] - (0.5 if kin.has(e[1]) else 1.4) * w.spacing, e[1], first_grade(e[1], e[2])]
   near += near.map(rough_first)
   near.sort_custom(by_distance)
   var want = cuts + near
@@ -799,6 +838,8 @@ func refine(budget = 4000, only_wonders = false):
   if not only_wonders and not fine_tiles.has(id):
    var wanted = {}
    for e in want: wanted[e[1]] = true
+   # A wonder once cut stays cut.
+   for i in sights: wanted[i] = true
    if fine_tiles.size() >= wanted.size():
     var changed = false
     for k in fine_tiles.keys(): if not wanted.has(k):
@@ -810,45 +851,137 @@ func refine(budget = 4000, only_wonders = false):
     if changed:
      scape.pad_tex.update(scape.pad_img)
      show_air()
-  fine_job = {"id": id, "much": want[next][2], "haste": next < urgent, "wedge": 0, "at": 0, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "f": PackedFloat32Array(), "i": PackedInt32Array(), "rim": {}}
+  fine_job = {"id": id, "much": want[next][2], "haste": next < urgent, "wedge": 0, "at": 0, "face": 0, "bases": [], "hems": [], "v": PackedVector3Array(), "n": PackedVector3Array(), "h": PackedFloat32Array(), "e": PackedFloat32Array(), "c": PackedColorArray(), "o": PackedVector4Array(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "rep": PackedInt32Array(), "sum": PackedVector3Array(), "i": PackedInt32Array(), "rim": {}}
  if only_wonders and not fine_job.haste: return
  if fineness == 3: budget = maxi(budget, 7000)
- # A wonder in front of the camera is worth a slower frame, most of all until it has its shape.
- if fine_job.haste: budget = maxi(budget, 12000 if fine_job.much <= pieces(FIRST_CUT) else 11000)
- while Time.get_ticks_usec() - began < budget:
-  if fine_step(fine_job):
+ # What the rest of the frame takes sets the pace: on a slow machine a fixed few milliseconds a frame would keep a
+ # wonder rough for minutes. While the view moves, smoothness comes first.
+ if gliding: budget = maxi(budget, 9000) if fine_job.haste else budget
+ else: budget = maxi(budget, clampi(int(frame_rest * 0.6), 12000, 40000) if fine_job.haste else mini(int(frame_rest * 0.2), 9000))
+ var until = began + budget
+ while Time.get_ticks_usec() < until:
+  if fine_step(fine_job, until):
    fine_finish(fine_job)
    fine_job = null
-   return
+   break
+ fine_spent = Time.get_ticks_usec() - began
 
-func fine_step(job):
+## How long the last frame took apart from this work, how long this work took in it, both in microseconds, and
+## whether the view is on the move.
+var frame_rest = 0.0
+var fine_spent = 0
+var gliding = false
+
+## The points of one wedge in the order they are worked out: every second one first, then those between. Each of the
+## latter knows the two it lies between, so that level ground need not be sampled as closely as a cliff.
+func fine_layout(sub):
+ var plain = fan_layout(sub, sub)
+ var rows = plain[0]
+ var order = [[], [], []]
+ for p in plain[1]: order[0 if p.x >= sub or p.x % 4 == 0 and p.y % 4 == 0 else (1 if p.x % 2 == 0 and p.y % 2 == 0 else 2)].append(p)
+ var points = order[0] + order[1] + order[2]
+ var at = {}
+ for n in points.size(): at[points[n]] = n
+ var from = PackedInt32Array()
+ var to = PackedInt32Array()
+ for p in points:
+  var step = 0
+  if p.x < sub:
+   if p.x % 2 or p.y % 2: step = 1
+   elif p.x % 4 or p.y % 4: step = 2
+  # The points on either side along whichever line of the net this one stands on.
+  var way = Vector2i((p.x / step) % 2, (p.y / step) % 2) * step if step else Vector2i.ZERO
+  var known = step > 0 and at.has(p - way) and at.has(p + way) and p.x + way.x <= sub
+  from.append(at[p - way] if known else -1)
+  to.append(at[p + way] if known else -1)
+ var faces = [PackedInt32Array(), PackedInt32Array()]
+ for tri in plain[2]:
+  faces[0].append_array([at[tri[0]], at[tri[1]], at[tri[2]]])
+  faces[1].append_array([at[tri[0]], at[tri[2]], at[tri[1]]])
+ # Down the two sides of the wedge, which its neighbours share, and along the edge of the tile.
+ var left = PackedInt32Array()
+ var right = {}
+ for r in rows + 1:
+  left.append(at[Vector2i(r, 0)])
+  right[at[Vector2i(r, mini(r, sub))]] = r
+ var rim = PackedInt32Array()
+ for j in sub + 1: rim.append(at[Vector2i(rows, j)])
+ return {"rows": rows, "at": at, "points": points, "coarse": order[0].size() + order[1].size(), "from": from, "to": to, "faces": faces, "left": left, "right": right, "rim": rim, "one": at[Vector2i(1, 0)], "two": at[Vector2i(1, 1)]}
+
+## The last rough cut of each wonder tile, kept until the full one has been made.
+var fine_seed = {}
+## Ground along the border of two finely cut tiles, worked out by whichever comes first and used by both.
+var border = {}
+
+## Work on one tile until the clock runs out. True once every point and every slope is known.
+func fine_step(job, until):
  var t = w.tiles[job.id]
  var sides = t.corners.size()
- if job.wedge >= sides: return true
+ if job.wedge >= sides: return fine_slopes(job, until)
  var much = job.much
  var sub = keep_sub * much
- if not fine_layouts.has(sub): fine_layouts[sub] = fan_layout(sub, sub + 3)
+ if not fine_layouts.has(sub): fine_layouts[sub] = fine_layout(sub)
  var layout = fine_layouts[sub]
- var rows = layout[0]
+ var rows = layout.rows
+ var points = layout.points
+ var from: PackedInt32Array = layout.from
+ var to: PackedInt32Array = layout.to
  var plain = tile_mesh[job.id]
  if job.at == 0:
   job.base = job.v.size()
-  job.index = {}
   # Each wedge of the everyday mesh ends in its rim, sub + 1 vertices long.
   var span = plain.body / sides
   job.edge = span * (job.wedge + 1) - keep_sub - 1
   job.other = neighbor(t, (t.corners[job.wedge] + t.corners[job.wedge - 1]).normalized())
   job.keen = keen(job.id) and keen(job.other)
+  job.near = {}
+  if job.keen:
+   var pair = Vector2i(mini(job.id, job.other), maxi(job.id, job.other))
+   if not border.has(pair): border[pair] = {}
+   job.near = border[pair]
+ var base: int = job.base
  var b = t.corners[job.wedge]
  var c = t.corners[job.wedge - 1]
- var stop = mini(job.at + 12, layout[1].size())
- while job.at < stop:
-  var ij = layout[1][job.at]
+ var built: bool = w.carve.has(job.id)
+ # How far the ground may leave the straight line between two points before what lies between them is looked at.
+ var slack: float = (0.0014 if sub < 28 else 0.0026) * w.lay
+ var local_uv: bool = t.kind == "Volcano" or t.get("natural_id", 0) > 0 or built
+ var vent: float = 3.0 if t.kind == "Volcano" else 0.0
+ var turned = pose(t.p).inverse()
+ # What the rough cut of this tile already found out.
+ var rough = fine_seed.get(job.id)
+ if rough and rough.much * 2 != much: rough = null
+ var rough_at = fine_layouts[keep_sub * rough.much].at if rough else {}
+ while job.at < points.size():
+  if job.at % 8 == 0 and Time.get_ticks_usec() > until: return false
+  var n: int = job.at
   job.at += 1
+  var ij: Vector2i = points[n]
   var i = ij.x
   var j = ij.y
-  job.index[ij] = job.v.size() - job.base
-  var v
+  var twin = -1
+  if job.wedge > 0 and i < rows and layout.right.has(n): twin = job.bases[job.wedge - 1] + layout.left[layout.right[n]]
+  var one = from[n]
+  var two = to[n]
+  if twin < 0 and one >= 0 and n >= layout.coarse and not built:
+   var p1 = base + one
+   var p2 = base + two
+   var h1: float = job.h[p1]
+   var h2: float = job.h[p2]
+   if maxf(job.e[p1], job.e[p2]) < slack and absf(h1 - h2) < 0.035 * w.lay and absf(job.c[p1].a - job.c[p2].a) < 0.03 and job.o[p1].distance_squared_to(job.o[p2]) < 0.01:
+    var v1: Vector3 = (job.n[p1] + job.n[p2]).normalized()
+    var h: float = (h1 + h2) * 0.5
+    job.v.append(v1 * (R + h))
+    job.n.append(v1)
+    job.h.append(h)
+    job.e.append(0.0)
+    job.c.append(job.c[p1].lerp(job.c[p2], 0.5))
+    job.o.append((job.o[p1] + job.o[p2]) * 0.5)
+    job.u.append((job.u[p1] + job.u[p2]) * 0.5)
+    job.u2.append((job.u2[p1] + job.u2[p2]) * 0.5)
+    job.rep.append(base + n)
+    continue
+  var v: Vector3
   var pin = null
   if i == rows:
    var k = mini(j / much, keep_sub - 1)
@@ -857,65 +990,142 @@ func fine_step(job):
    v = pin[0].normalized()
   elif i == 0: v = t.p
   else: v = t.p.lerp(b if j == 0 else (c if j == mini(i, sub) else edge_point(b, c, float(j) / mini(i, sub))), float(i) / rows).normalized()
-  var s = w.landscape(v, job.id)
-  if pin and job.keen and j > 0 and j < sub:
-   # Both sides of this edge are cut in full, so it need not follow the few points of the everyday mesh.
-   var on = v * (R + s[0])
-   # Measured the same way from both sides, so that the light agrees across the edge.
-   var along = (c - b).normalized() * w.spacing * (0.02 if job.id < job.other else -0.02)
-   var out = along.cross(v)
-   var p1 = (v + along).normalized()
-   var p2 = (v + out).normalized()
-   var lean = (p1 * (R + w.landscape(p1, job.id)[0]) - on).cross(p2 * (R + w.landscape(p2, job.id)[0]) - on).normalized()
-   pin = [on, lean if lean.dot(v) > 0.0 else -lean]
+  var h: float
+  var col: Color
+  var facies: Vector4
+  var warm: float
+  if twin >= 0:
+   h = job.h[twin]
+   col = job.c[twin]
+   facies = job.o[twin]
+   warm = job.u2[twin].y
+  elif rough and not pin and i % 2 == 0 and j % 2 == 0:
+   var old: int = rough.bases[job.wedge] + rough_at[Vector2i(i / 2, j / 2)]
+   h = rough.h[old]
+   col = rough.c[old]
+   facies = rough.o[old]
+   warm = rough.u2[old].y
+  else:
+   var s
+   if pin and job.keen and j > 0 and j < sub:
+    # Both sides of this edge are cut in full, so it need not follow the few points of the everyday mesh.
+    var spot = Vector3i((v * 100000.0).round())
+    if not job.near.has(spot):
+     s = w.landscape(v, job.id)
+     var on = v * (R + s[0])
+     # Measured the same way from both sides, so that the light agrees across the edge.
+     var along = (c - b).normalized() * w.spacing * (0.02 if job.id < job.other else -0.02)
+     var out = along.cross(v)
+     var q1 = (v + along).normalized()
+     var q2 = (v + out).normalized()
+     var lean = (q1 * (R + w.landscape(q1, job.id)[0]) - on).cross(q2 * (R + w.landscape(q2, job.id)[0]) - on).normalized()
+     job.near[spot] = [s, on, lean if lean.dot(v) > 0.0 else -lean]
+    var got = job.near[spot]
+    s = got[0]
+    pin = [got[1], got[2]]
+   else: s = w.landscape(v, job.id)
+   h = s[0]
+   col = s[1]
+   col.a = s[2]
+   facies = s[4]
+   warm = s[3] + vent + 100.0
   if pin:
    job.rim[job.v.size()] = pin[1]
    job.v.append(pin[0])
-  else: job.v.append(v * (R + s[0]))
+  else: job.v.append(v * (R + h))
   job.n.append(v)
-  var col = s[1]
-  col.a = s[2]
+  job.h.append(h)
+  # How far off the straight line this point was found to lie, for the sake of those next to it.
+  job.e.append(absf(h - (job.h[base + one] + job.h[base + two]) * 0.5) if one >= 0 and n < layout.coarse else 0.0)
   job.c.append(col)
-  for q in [s[4].x, s[4].y, s[4].z, s[4].w]: job.f.append(q)
+  job.o.append(facies)
   var coord = Vector2(job.id, job.other)
-  var vent = t.kind == "Volcano"
-  if vent or t.get("natural_id", 0) > 0 or w.carve.has(job.id):
-   var local = pose(t.p).inverse() * (v - t.p)
+  if local_uv:
+   var local = turned * (v - t.p)
    coord += Vector2(local.x, local.z) * (0.5 / w.spacing)
   job.u.append(coord)
-  job.u2.append(Vector2(1.0 - float(i) / rows, s[3] + (3.0 if vent else 0.0) + 100.0))
- if job.at >= layout[1].size():
-  var base = job.base
-  var flip = ((job.v[base + job.index[Vector2i(1, 0)]] - job.v[base]).cross(job.v[base + job.index[Vector2i(1, 1)]] - job.v[base])).dot(t.p) > 0
-  for tri in layout[2]:
-   var a0 = base + job.index[tri[0]]
-   var a1 = base + job.index[tri[1]]
-   var a2 = base + job.index[tri[2]]
-   if flip: job.i.append_array([a0, a2, a1])
-   else: job.i.append_array([a0, a1, a2])
-  if job.keen:
-   # A hem hangs from the edge, so that no light shows between two sides cut with different numbers of pieces.
-   var hem = job.v.size()
-   for q in sub + 1:
-    var from = base + job.index[Vector2i(rows, q)]
-    job.rim[job.v.size()] = job.rim[from]
-    job.v.append(job.v[from] * (1.0 - 0.006))
-    job.n.append(job.n[from])
-    job.c.append(job.c[from])
-    for x in 4: job.f.append(job.f[from * 4 + x])
-    job.u.append(job.u[from])
-    job.u2.append(job.u2[from])
-   for q in sub:
-    var a0 = base + job.index[Vector2i(rows, q)]
-    var a1 = base + job.index[Vector2i(rows, q + 1)]
-    job.i.append_array([a0, hem + q, a1, a1, hem + q, hem + q + 1] if flip else [a0, a1, hem + q, a1, hem + q + 1, hem + q])
-  job.wedge += 1
-  job.at = 0
+  job.u2.append(Vector2(1.0 - float(i) / rows, warm))
+  job.rep.append(twin if twin >= 0 else base + n)
+ # The last wedge meets the first, and all of them meet in the middle.
+ for r in rows:
+  var at = base + layout.left[r]
+  if r == 0: job.rep[at] = job.bases[0] + layout.left[0] if job.wedge > 0 else at
+  elif job.wedge == sides - 1: for k in layout.right: if layout.right[k] == r: job.rep[at] = k
+ job.bases.append(base)
+ var flip: bool = ((job.v[base + layout.one] - job.v[base]).cross(job.v[base + layout.two] - job.v[base])).dot(t.p) > 0
+ for q: int in layout.faces[int(flip)]: job.i.append(base + q)
+ if job.keen: job.hems.append([base, flip])
+ job.wedge += 1
+ job.at = 0
  return false
+
+## Average the slopes of the faces that meet at each point, a few hundred faces at a time.
+func fine_slopes(job, until):
+ if job.sum.is_empty(): job.sum.resize(job.v.size())
+ var tv: PackedVector3Array = job.v
+ var ti: PackedInt32Array = job.i
+ var rep: PackedInt32Array = job.rep
+ var sum: PackedVector3Array = job.sum
+ job.sum = null
+ var k: int = job.face
+ while k < ti.size():
+  if k % 192 == 0 and Time.get_ticks_usec() > until: break
+  var i0: int = ti[k]
+  var i1: int = ti[k + 1]
+  var i2: int = ti[k + 2]
+  k += 3
+  var a: Vector3 = tv[i0]
+  var n: Vector3 = (tv[i1] - a).cross(tv[i2] - a)
+  if n.dot(a) < 0.0: n = -n
+  i0 = rep[i0]
+  i1 = rep[i1]
+  i2 = rep[i2]
+  sum[i0] += n
+  sum[i1] += n
+  sum[i2] += n
+ job.sum = sum
+ job.face = k
+ return k >= ti.size()
+
+func fine_finish(job):
+ var sub = keep_sub * job.much
+ var layout = fine_layouts[sub]
+ var tn: PackedVector3Array = job.n
+ var sum: PackedVector3Array = job.sum
+ var rep: PackedInt32Array = job.rep
+ var up: PackedVector3Array = tn.duplicate()
+ for k in tn.size():
+  var n: Vector3 = sum[rep[k]]
+  tn[k] = n.normalized() if n != Vector3.ZERO else up[k]
+ for k in job.rim: tn[k] = job.rim[k]
+ fine_seed.erase(job.id)
+ if w.tiles[job.id].get("natural_id", 0) > 0 and job.much * 2 == wonder_grade(job.id): fine_seed[job.id] = {"much": job.much, "bases": job.bases, "h": job.h, "c": job.c.duplicate(), "o": job.o.duplicate(), "u2": job.u2.duplicate()}
+ # A hem hangs from the edge, so that no light shows between two sides cut with different numbers of pieces.
+ for e in job.hems:
+  var hem = job.v.size()
+  for q in sub + 1:
+   var from = e[0] + layout.rim[q]
+   job.v.append(job.v[from] * (1.0 - 0.006))
+   tn.append(tn[from])
+   for key in ["c", "u", "u2", "o"]: job[key].append(job[key][from])
+  for q in sub:
+   var a0 = e[0] + layout.rim[q]
+   var a1 = e[0] + layout.rim[q + 1]
+   job.i.append_array([a0, hem + q, a1, a1, hem + q, hem + q + 1] if e[1] else [a0, a1, hem + q, a1, hem + q + 1, hem + q])
+ var node = mesh_node(land, arrays_mesh(job.v, tn, job.c, job.u, job.u2, job.i, job.o.to_byte_array().to_float32_array()), terrain_mat)
+ node.cast_shadow = int(quality >= 2)
+ if fine_tiles.has(job.id): fine_tiles[job.id].queue_free()
+ fine_tiles[job.id] = node
+ fine_grade[job.id] = job.much
+ if w.tiles[job.id].get("natural_id", 0) > 0: show_air()
+ scape.stamp_mark(job.id)
+ scape.pad_tex.update(scape.pad_img)
 
 ## Forget a tile's close-up mesh after its ground changes, so it is cut afresh.
 func recut(i):
  fine_rest = []
+ border.clear()
+ fine_seed.erase(i)
  w.fresh()
  scape.loosen(i)
  if fine_job and fine_job.id == i: fine_job = null
@@ -925,18 +1135,7 @@ func recut(i):
  fine_grade.erase(i)
  show_air()
 
-func fine_finish(job):
- smooth_normals(job.v, job.n, job.i)
- for k in job.rim: job.n[k] = job.rim[k]
- var node = mesh_node(land, arrays_mesh(job.v, job.n, job.c, job.u, job.u2, job.i, job.f), terrain_mat)
- node.cast_shadow = int(quality >= 2)
- if fine_tiles.has(job.id): fine_tiles[job.id].queue_free()
- fine_tiles[job.id] = node
- fine_grade[job.id] = job.much
- if w.tiles[job.id].get("natural_id", 0) > 0: show_air()
- scape.stamp_mark(job.id)
- scape.pad_tex.update(scape.pad_img)
-
+## Average the slopes of the faces that meet at each point.
 func smooth_normals(tv, tn, ti):
  var acc = {}
  for k in range(0, ti.size(), 3):
@@ -968,6 +1167,7 @@ func update_visibility():
  var planes = cam.get_frustum()
  var place: Transform3D = shell.global_transform
  var facing: Vector3 = shell.basis.inverse() * Vector3.BACK
+ for i: int in fine_tiles: fine_tiles[i].visible = dir.dot(w.tiles[i].p) >= cos(minf(PI, limit + w.spacing + 0.4))
  for patch in patches:
   var group = patch[0]
   # Settle the answer first and say it once: showing and hiding a region again costs as much as drawing it.
@@ -1760,7 +1960,10 @@ func river_corner(flat, segs, c, edge, known):
  # Water lies level in its cut bed; only the damp bank climbs with the ground.
  if best > 0.92:
   var ground = w.landscape(v, c)[0] + 0.004
-  h = maxf(h, ground) if best < 1.05 else lerpf(h, ground, smoothstep(1.05, 1.5, best))
+  # It climbs a bank and not a cliff: against a wall it stays level and ends in the rock.
+  var climb = (ground - h) / w.lay
+  h = maxf(h, minf(ground, h + 0.02 * w.lay)) if best < 1.05 else lerpf(h, minf(ground, h + 0.02 * w.lay), smoothstep(1.05, 1.5, best))
+  acc[1] *= 1.0 - smoothstep(0.02, 0.045, climb)
  var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total]
  known[key] = out
  return out
@@ -3041,6 +3244,9 @@ func _process(delta):
  var turned = Basis(Vector3.RIGHT, lat) * Basis(Vector3.UP, -lon)
  var moved: bool = turned != shell.basis
  if moved: shell.basis = turned
+ gliding = moved or zooming or absf(range_now - distance) > 0.02
+ frame_rest = clampf(delta * 1000000.0 - fine_spent, 0.0, 200000.0)
+ fine_spent = 0
  tell(halo.material_override, "sun_world", sun.global_transform.basis.z)
  if moved: world_env.environment.sky_rotation = shell.basis.get_euler()
  if visible and is_same(built_tiles, w.tiles) and (not title or showcase):
@@ -3052,6 +3258,7 @@ func _process(delta):
   elif not flushing: refine(4000, true)
   stream_woods()
   update_visibility()
+  if OS.has_feature("web"): ease_picture(delta)
   if not title: ease_sight(delta)
  tell(smoke_mat, "night", night)
  tell(spray_mat, "night", night)

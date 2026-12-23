@@ -613,7 +613,9 @@ void fragment(){
 				vec3 face_=mark!=36.?mix(vec3(.22,.15,.11),vec3(.40,.27,.19),f2):mix(vec3(.30,.28,.25),vec3(.52,.48,.42),f2);
 				face_*=.7+.45*smoothstep(0.,.4,fract(alt*34.+f1));
 				face_=mix(face_,vec3(.16,.27,.09),(mark==2.?.2:.55)*smoothstep(.5,.72,vnoise(place*19.)));
-				col=mix(col,face_,cut_*.92);
+				// Cut from the very rock of the country around: its colour rules, and the more so toward the border.
+				float level_=.74+.4*smoothstep(0.,.4,fract(alt*34.+f1));
+				col=mix(col,mix(col*level_,face_,.3*smoothstep(.05,.45,edge)),cut_*smoothstep(.0,.2,edge));
 			}
 			if(mark==37.||mark_nb==37.){
 				// Yosemite: pale granite, polished and streaked black where water runs, over deep green meadow.
