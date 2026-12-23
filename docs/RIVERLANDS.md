@@ -23,7 +23,7 @@ Each wonder contributes once per settlement. The first explorer receives 15 cult
 
 These four generated sheets contain 64 reference studies for Earth terrain. They are concept art. The game draws procedural geometry and materials. The first three sheets progress from plains to hills, mountains and volcanoes. Wetland highlands are exploratory concepts. The generator places wetlands on plains.
 
-- [Cold](TileReferences/Cold.png) covers ice, tundra, taiga and steppe.
+- [Cold](TileReferences/Cold.png) covers ice, tundra and taiga.
 - [Warm](TileReferences/Warm.png) covers desert, savannah, jungle and grassland.
 - [Valleys](TileReferences/Valleys.png) covers forest, wetlands and river variations.
 - [Water](TileReferences/Water.png) covers oceans, reefs, seagrass, kelp, ice, lakes and coasts.

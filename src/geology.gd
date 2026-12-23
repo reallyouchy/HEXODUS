@@ -3,8 +3,8 @@ extends RefCounted
 ## independent of the simulation's terrain class, latitude and elevation.
 const FACIES = {
  "Desert": Vector4(1, 0, 0, 0), "Savannah": Vector4(0.37, 0, 0.08, 0),
- "Steppe": Vector4(0.21, 0.04, 0, 0), "Grassland": Vector4(0.06, 0, 0.18, 0),
- "Forest": Vector4(0, 0, 0.58, 0), "Jungle": Vector4(0, 0, 1, 0), "Monsoon forest": Vector4(0.2, 0, 0.55, 0),
+ "Grassland": Vector4(0.06, 0, 0.18, 0),
+ "Forest": Vector4(0, 0, 0.58, 0), "Jungle": Vector4(0, 0, 1, 0),
  "Swamp": Vector4(0, 0, 0.91, 0), "Marsh": Vector4(0, 0, 0.48, 0), "Bog": Vector4(0.14, 0.1, 0.23, 0), "Mangroves": Vector4(0, 0, 0.8, 0), "Wetland": Vector4(0, 0, 0.82, 0), "Taiga": Vector4(0, 0.26, 0.37, 0),
  "Tundra": Vector4(0, 0.55, 0, 0), "Ice": Vector4(0, 1, 0, 0),
  "Sea ice": Vector4(0, 1, 0, 0), "Red dust": Vector4(0.84, 0, 0, 0),

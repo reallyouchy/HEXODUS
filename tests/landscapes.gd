@@ -55,7 +55,7 @@ func run():
 	best["World"]=home
 	best["Night"]=home
 	var views=["Camp","Mountains-Desert","Mountains-Ice","Mountains-Forest","River","World"]
-	if full:views+=["Mountains-Taiga","Mountains-Tundra","Mountains-Jungle","Mountains-Grassland","Mountains-Savannah","Volcano","Forest","Grassland","Desert","Tundra","Jungle","Wetland","Coast","Night","Taiga","Steppe","Savannah","Coral reef","Sea ice"]
+	if full:views+=["Mountains-Taiga","Mountains-Tundra","Mountains-Jungle","Mountains-Grassland","Mountains-Savannah","Volcano","Forest","Grassland","Desert","Tundra","Jungle","Wetland","Coast","Night","Taiga","Savannah","Coral reef","Sea ice"]
 	# VIEWS=Camp,River captures a chosen subset; RANGE=1.9 moves the camera in or out.
 	if OS.get_environment("VIEWS"):views=Array(OS.get_environment("VIEWS").split(","))
 	for k in views:

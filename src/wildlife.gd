@@ -6,20 +6,20 @@ const Almanac = preload("res://src/almanac.gd")
 
 ## power, toughness, food, hides, speed, temper, herd size, country, plural, tame form
 const KINDS = {
-"Deer": [2, 34, 5, 1, 2, "flee", 5, ["Forest", "Grassland", "Taiga", "Monsoon forest"], "deer", ""],
+"Deer": [2, 34, 5, 1, 2, "flee", 5, ["Forest", "Grassland", "Taiga", "Jungle"], "deer", ""],
 "Reindeer": [3, 40, 6, 1, 2, "flee", 6, ["Tundra", "Taiga"], "reindeer", ""],
-"Gazelle": [1, 24, 4, 1, 3, "flee", 6, ["Savannah", "Desert", "Steppe"], "gazelles", ""],
-"Wild horses": [4, 48, 6, 1, 3, "flee", 5, ["Steppe", "Grassland"], "wild horses", "Horses"],
-"Mouflon": [3, 32, 4, 2, 2, "flee", 5, ["Steppe", "Tundra", "Desert", "Grassland"], "wild sheep", "Sheep"],
+"Gazelle": [1, 24, 4, 1, 3, "flee", 6, ["Savannah", "Desert"], "gazelles", ""],
+"Wild horses": [4, 48, 6, 1, 3, "flee", 5, ["Grassland"], "wild horses", "Horses"],
+"Mouflon": [3, 32, 4, 2, 2, "flee", 5, ["Tundra", "Desert", "Grassland"], "wild sheep", "Sheep"],
 "Aurochs": [12, 86, 9, 2, 1, "stand", 4, ["Grassland", "Forest", "Marsh", "Savannah"], "aurochs", "Cattle"],
-"Bison": [13, 92, 10, 2, 1, "stand", 6, ["Steppe", "Grassland"], "bison", ""],
-"Boar": [9, 46, 5, 1, 1, "stand", 4, ["Forest", "Jungle", "Monsoon forest", "Swamp"], "boar", ""],
+"Bison": [13, 92, 10, 2, 1, "stand", 6, ["Grassland"], "bison", ""],
+"Boar": [9, 46, 5, 1, 1, "stand", 4, ["Forest", "Jungle", "Swamp"], "boar", ""],
 "Bear": [17, 96, 7, 2, 1, "stand", 1, ["Forest", "Taiga", "Tundra"], "a bear", ""],
 "Mammoth": [24, 170, 20, 4, 1, "stand", 3, ["Tundra", "Taiga", "Ice"], "mammoths", ""],
-"Elephant": [22, 160, 16, 2, 1, "stand", 4, ["Savannah", "Jungle", "Monsoon forest"], "elephants", ""],
-"Wolves": [11, 44, 2, 2, 2, "hunt", 5, ["Taiga", "Forest", "Tundra", "Steppe"], "a wolf pack", ""],
-"Lions": [15, 62, 3, 2, 2, "hunt", 4, ["Savannah", "Steppe"], "a pride of lions", ""],
-"Tiger": [19, 74, 3, 2, 2, "hunt", 1, ["Jungle", "Monsoon forest", "Swamp"], "a tiger", ""],
+"Elephant": [22, 160, 16, 2, 1, "stand", 4, ["Savannah", "Jungle"], "elephants", ""],
+"Wolves": [11, 44, 2, 2, 2, "hunt", 5, ["Taiga", "Forest", "Tundra", "Grassland"], "a wolf pack", ""],
+"Lions": [15, 62, 3, 2, 2, "hunt", 4, ["Savannah"], "a pride of lions", ""],
+"Tiger": [19, 74, 3, 2, 2, "hunt", 1, ["Jungle", "Swamp"], "a tiger", ""],
 "Crocodile": [16, 80, 4, 2, 1, "hunt", 2, ["Swamp", "Marsh", "Mangroves", "Savannah"], "crocodiles", ""]}
 const PREY = ["Deer", "Reindeer", "Gazelle", "Wild horses", "Mouflon", "Boar"]
 
@@ -117,8 +117,8 @@ static func strike(sim, u, b):
  sim.beasts.erase(b)
  var f = sim.players[u.owner]
  var food = k[2] + int(f.civ == 3) * 3
- f.stock.Food += food
- f.stock.Hides = f.stock.get("Hides", 0) + k[3]
+ sim.gain(f, "Food", food, sim.nearest(f, b.at))
+ sim.gain(f, "Hides", k[3], sim.nearest(f, b.at))
  u.hp = mini(100, u.hp + 4 * k[2])
  u.xp += 2 if k[0] > 10 else 1
  u.at = b.at if sim.can_move(u, b.at) and spec[3] == 1 else u.at
@@ -227,8 +227,8 @@ static func maul(sim, b, u, rng):
   sim.log_event(u.owner, "%s attacked your %s   ·   %d damage" % [k[8].capitalize(), who, hurt])
   if b.hp <= 0:
    sim.beasts.erase(b)
-   sim.players[u.owner].stock.Food += k[2]
-   sim.players[u.owner].stock.Hides = sim.players[u.owner].stock.get("Hides", 0) + k[3]
+   sim.gain(sim.players[u.owner], "Food", k[2], sim.nearest(sim.players[u.owner], u.at))
+   sim.gain(sim.players[u.owner], "Hides", k[3], sim.nearest(sim.players[u.owner], u.at))
    sim.log_event(u.owner, "%s fought off the attack   ·   %d food, %d hides" % [who, k[2], k[3]])
 
 ## Herds drift with the seasons and keep clear of settled land.

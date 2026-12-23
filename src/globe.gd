@@ -278,6 +278,8 @@ func _ready():
  shell.add_child(troops)
  troops.setup(self)
  shell.add_child(ribbons)
+ shell.add_child(sorties)
+ sorties.g = self
  ribbons.g = self
  for k in ["Elephantry"]:
   var figure = MeshInstance3D.new()
@@ -1706,6 +1708,7 @@ var blocked = {}
 var scape = preload("res://src/townscape.gd").new()
 var troops = preload("res://src/troops.gd").new()
 var ribbons = preload("res://src/ribbon.gd").new()
+var sorties = preload("res://src/sortie.gd").new()
 var grove_mats = []
 var flame_mat = ShaderMaterial.new()
 var smoke_mat = ShaderMaterial.new()
@@ -1892,7 +1895,7 @@ func weight_of(k):
 func remembered(cell):
  return not title and cell in sim.p.seen and cell not in sim.p.vision
 
-const TROPICAL = ["Jungle", "Monsoon forest", "Savannah", "Mangroves", "Swamp", "Desert", "Coral reef", "Seagrass", "Estuary"]
+const TROPICAL = ["Jungle", "Savannah", "Mangroves", "Swamp", "Desert", "Coral reef", "Seagrass", "Estuary"]
 var site_cache = {}
 var site_tex
 var wood_tex
@@ -1928,8 +1931,7 @@ func build_site_textures(rows):
   var marsh = 1.0 if t.bio in ["Swamp", "Bog", "Marsh", "Wetland", "Mangroves"] else 0.0
   if t.kind == "Mountains": dens *= 0.67
 
-  # Alpha: 1 for ordinary woods, half for monsoon forest, 0 for wetland.
-  if t.bio == "Monsoon forest": marsh = 0.5
+  # Alpha: 1 for ordinary woods, 0 for wetland.
   var material = Ground.material(t, Ground.relief(w, i))
   var packed = (material * 32 + roundi(clampf(dens, 0.0, 1.0) * 31.0)) / 255.0
   wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), 1.0 - marsh))
@@ -1950,8 +1952,7 @@ var flags_tex
 func field_code(t, turn):
  if not sim or t.owner < 0 or t.owner >= sim.players.size() or t.improvement not in ["Farm", "Plantation"] or not sim.Life.field(t): return 0
  if not sim.has("Agriculture", sim.players[t.owner]): return 0
- var style = 1 + sim.Life.PLANS.find(sim.Life.plan(t, turn))
- return 32 * style + 8 * t.p.abs().max_axis_index() + roundi(7.0 * sim.Life.fertility(t, turn))
+ return 32 + 8 * t.p.abs().max_axis_index() + roundi(7.0 * sim.Life.fertility(t, turn))
 
 func write_flags(i, turn):
  var t = w.tiles[i]
@@ -1963,6 +1964,10 @@ func write_flags(i, turn):
  if t.has("ashfall"):
   var age = turn - int(t.ashfall)
   ash = 1.0 if age < 6 else (0.6 if age < 12 else (0.3 if age < 18 else 0.0))
+ # Radioactive ground is written as burnt and ash-covered at once. The shader reads the pair as fallout.
+ if t.get("fallout", 0) > turn:
+  fire = 1.0
+  ash = 1.0
  var flood = 128 if t.has("flooded") and turn - int(t.flooded) < 3 else 0
  flags_img.set_pixel(i % 64, i / 64, Color(1.0 if t.form == "Floodplain" else 0.0, (flood + field_code(t, turn)) / 255.0, fire, ash))
 
@@ -1992,6 +1997,7 @@ func fill_instances(mm, items):
 
 func paint():
  if not state_img: return
+ if aurora_mat.shader: light_aurora()
  var soft = not title and motion and before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
  if not soft: fades = {}
  if not title:
@@ -2168,7 +2174,26 @@ func lava_fountain(i):
  sparks.cast_shadow = 0
  maps.add_child(sparks)
 
+## The lights show only over the stretches of polar sky that have been discovered.
+var aurora_seen = PackedByteArray()
+func light_aurora():
+ var sky = PackedByteArray()
+ sky.resize(256)
+ for j in w.polar_cells:
+  if not knows(j): continue
+  var v = w.tiles[j].p
+  var at = fposmod(atan2(v.z, v.x) / TAU, 1.0) * 128.0
+  var wide = ceili(w.spacing / maxf(0.2, Vector2(v.x, v.z).length()) / TAU * 128.0 * 0.6)
+  for k in range(-wide, wide + 1): sky[posmod(int(at) + k, 128) + (128 if v.y > 0.0 else 0)] = 255
+ if sky == aurora_seen: return
+ aurora_seen = sky
+ aurora_mat.set_shader_parameter("found", ImageTexture.create_from_image(Image.create_from_data(128, 2, false, Image.FORMAT_L8, sky)))
+ for n in ["AuroraNorth", "AuroraSouth"]:
+  var ring = maps.get_node_or_null(n)
+  if ring: ring.visible = sky.slice(128 if n == "AuroraNorth" else 0, 256 if n == "AuroraNorth" else 128).has(255)
+
 func build_aurora():
+ aurora_seen = PackedByteArray()
  if not horizon or w.naturals.is_empty(): return
  if aurora_mat.shader == null: aurora_mat.shader = preload("res://art/aurora.gdshader")
  for pole in [-1, 1]:
@@ -2190,6 +2215,7 @@ func build_aurora():
   var ring_node = mesh_node(maps, st.commit(), aurora_mat)
   ring_node.name = "AuroraNorth" if pole > 0 else "AuroraSouth"
   ring_node.cast_shadow = 0
+ light_aurora()
 
 func neighbor(t, dir):
  var best = -2.0
@@ -2315,7 +2341,22 @@ func pick(pt):
 
 func unit_badge(u):
  var branch = sim.UNITS[u.kind][7]
- return (0.62 if branch == "Space" else (0.36 if branch in ["Air", "Missile", "Sea"] else 0.25 * [1.0, 1.25, 1.55][troops.size])) * cell_scale()
+ return (0.62 if branch == "Space" else ([0.4, 0.43, 0.46][troops.size] if branch in ["Air", "Missile", "Sea"] else 0.29 * [1.2, 1.55, 1.9][troops.size])) * cell_scale()
+
+## A point given in the globe's own space, or far off screen when the planet hides it.
+func screen_at(v):
+ var pt = shell.to_global(v)
+ if (cam.global_position - pt).dot(pt - shell.global_position) < 0: return Vector2(-999, -999)
+ return cam.unproject_position(pt)
+
+## Height of a flight over the ground, 0 to 1 along the way. Missiles climb into a tall arc, aircraft cruise.
+func arc_point(from, to, f, plane = false):
+ var a = w.tiles[from].p
+ var b = w.tiles[to].p
+ var span = a.angle_to(b) * R
+ var ends = lerpf(place(from).length(), place(to).length(), f)
+ var rise = minf(0.5, 0.2 + span * 0.1) * (1.0 - pow(absf(f * 2.0 - 1.0), 4.0)) if plane else clampf(span * 0.42, 0.35, 4.0) * 4.0 * f * (1.0 - f)
+ return (a.slerp(b, f) if span > 0.001 else a) * (ends + 0.05 + rise)
 
 func screen(id, offset = 0.0):
  var pt = shell.to_global(place(id) + w.tiles[id].p * offset)

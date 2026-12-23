@@ -4,7 +4,7 @@ func _initialize():
 	var S=load("res://src/simulation.gd")
 	var E=load("res://src/emblems.gd")
 	var sim=S.new()
-	sim.setup(78,0,0,1,{})
+	sim.setup(78,0,1,1,{})
 	var F=sim.Faiths
 	for k in sim.UNITS.keys()+sim.BUILD.keys()+F.MARKS.keys()+F.SITES.keys():
 		assert(E.ICONS.has(k) and load("res://art/icons/"+E.of(k)+".svg")!=null,k)
@@ -22,6 +22,9 @@ func _initialize():
 	c.faith={0:6}
 	assert(sim.income(c)[1]>=before[1]+3)
 	assert(sim.allowed("Zealot",c) and not sim.allowed("Ghazi",c) and sim.title("Sacred site")=="Oracle of Delphi")
+	# The holy city raises its shrine at once.
+	assert("Sacred site" in c.built and c.holy==0)
+	c.built.erase("Sacred site")
 	var science=sim.income(c)[2]
 	c.built.append("Sacred site")
 	assert(sim.income(c)[2]>=science+4)

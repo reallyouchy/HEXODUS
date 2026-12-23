@@ -7,7 +7,7 @@ const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Meat"]
 const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
 const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
-const PALETTE = {"Estuary": "54988b", "Mangroves": "367b69", "Swamp": "4c7045", "Marsh": "8f994a", "Bog": "847041", "Deep ocean": "14477c", "Shallow ocean": "218cb0", "Lake": "40bfce", "Sea ice": "cfebee", "Kelp forest": "147f87", "Seagrass": "1aaa9b", "Coral reef": "32c6c4", "Abyss": "102e5c", "Ice": "e2f2ff", "Tundra": "8a8466", "Taiga": "31553a", "Forest": "3d6430", "Grassland": "86893c", "Desert": "c9a46a", "Savannah": "aa8c47", "Jungle": "295d31", "Monsoon forest": "58703a", "Steppe": "998b55", "Wetland": "4d6c42", "Mare": "5b5d63", "Regolith": "9a9a9e", "Highland": "c7c6c4", "Red dust": "b4573a", "Rust plains": "c97a4e", "Basalt": "4a4040", "Ash": "6f6a66", "Sulfur plains": "d9c25a", "Frost": "dfeaf2", "Ice sheet": "f1f7fb"}
+const PALETTE = {"Estuary": "54988b", "Mangroves": "367b69", "Swamp": "4c7045", "Marsh": "8f994a", "Bog": "847041", "Deep ocean": "14477c", "Shallow ocean": "218cb0", "Lake": "40bfce", "Sea ice": "cfebee", "Kelp forest": "147f87", "Seagrass": "1aaa9b", "Coral reef": "32c6c4", "Abyss": "102e5c", "Ice": "e2f2ff", "Tundra": "8a8466", "Taiga": "31553a", "Forest": "3d6430", "Grassland": "86893c", "Desert": "c9a46a", "Savannah": "aa8c47", "Jungle": "295d31", "Wetland": "4d6c42", "Mare": "5b5d63", "Regolith": "9a9a9e", "Highland": "c7c6c4", "Red dust": "b4573a", "Rust plains": "c97a4e", "Basalt": "4a4040", "Ash": "6f6a66", "Sulfur plains": "d9c25a", "Frost": "dfeaf2", "Ice sheet": "f1f7fb"}
 ## Biomes for worlds other than the home planet, from low ground to high.
 const ALIEN = {"moon": ["Mare", "Regolith", "Highland"], "rust": ["Red dust", "Rust plains", "Basalt"], "ember": ["Sulfur plains", "Basalt", "Ash"], "ice": ["Frost", "Ice sheet", "Ice sheet"]}
 const LAND_SHARE = 0.36
@@ -188,7 +188,7 @@ const START_BIASES = [
  ["Rainforest and river lowlands", {"Jungle": 2.6, "river": 1.2, "warm": 1.0}],
  ["Hills and rivers near a mild coast", {"Hills": 1.1, "river": 1.6, "coast": 1.6, "soil": 1.0}],
  ["Great warm river plains", {"river": 3.4, "warm": 1.6, "soil": 1.6}],
- ["Open steppe and grassland", {"Steppe": 2.4, "Grassland": 1.6, "game": 1.0}],
+ ["Open grassland", {"Grassland": 2.4, "game": 1.0}],
  ["Temperate coasts and green country", {"coast": 4.2, "cool": 0.9, "Forest": 0.8, "Grassland": 0.8}],
  ["Savannah and cattle country", {"Savannah": 2.4, "game": 1.2, "river": 0.9}],
  ["Rich river farmland and woods", {"river": 2.4, "soil": 1.8, "Forest": 0.8}],
@@ -206,9 +206,9 @@ const START_BIASES = [
  ["Savannah and high stone", {"Savannah": 2.2, "Hills": 1.2, "river": 1.0, "warm": 0.8}],
  ["Mild coasts and narrow seas", {"coast": 3.8, "river": 1.2, "soil": 1.3, "Hills": 0.8}],
  ["Cool plains and rivers", {"Grassland": 1.6, "river": 1.8, "cool": 1.0, "soil": 1.2}],
- ["Dry uplands near the sea", {"coast": 3.0, "Hills": 1.4, "Steppe": 0.6, "soil": 0.8}],
+ ["Dry uplands near the sea", {"coast": 3.0, "Hills": 1.4, "Grassland": 0.6, "soil": 0.8}],
  ["Great rivers in dry country", {"river": 3.6, "Desert": 1.2, "soil": 1.0}],
- ["Rivers across open plains", {"river": 3.6, "Grassland": 0.8, "Steppe": 0.8, "grain": 0.8}],
+ ["Rivers across open plains", {"river": 3.6, "Grassland": 0.8, "grain": 0.8}],
  ["Rivers under rocky hills", {"river": 2.8, "Hills": 1.6, "ore": 0.8}],
  ["Marshes and river mouths", {"river": 3.2, "Wetland": 1.8, "soil": 1.0, "warm": 0.6}],
  ["Broad river plains", {"river": 3.8, "soil": 1.6, "warm": 0.8}],
@@ -223,7 +223,7 @@ const START_BIASES = [
  ["Highlands above a warm sea", {"Hills": 2.0, "Mountains": 1.2, "coast": 1.4, "warm": 0.6}],
  ["Harbors on a warm coast", {"coast": 4.6, "warm": 1.0, "soil": 1.0}],
  ["Rainforest by the sea", {"Jungle": 2.0, "coast": 3.0, "warm": 1.2}],
- ["Wide steppe and grazing herds", {"Steppe": 2.8, "Grassland": 1.4, "game": 1.2}],
+ ["Wide grassland and grazing herds", {"Grassland": 2.8, "game": 1.2}],
  ["Ocean coasts", {"coast": 4.6, "sea": 0.8, "Hills": 0.6}],
  ["Low rivers and wet coasts", {"Wetland": 2.4, "coast": 3.0, "river": 2.0, "cool": 0.6}]
 ]
@@ -254,7 +254,7 @@ func start_score(features, civ):
  for key in weights: result += weights[key] * features.get(key, 0.0)
  return result
 
-const WOODS=["Forest","Taiga","Jungle","Monsoon forest"]
+const WOODS=["Forest","Taiga","Jungle"]
 ## Materials a tile always offers: stone from hills, wood from forest, taiga and jungle.
 static func sources(t):
  var out=[]
@@ -692,10 +692,8 @@ func generate(s, settings = {}):
   elif h < TUNDRA_T: t.bio = "Tundra"
   elif h < TAIGA_T: t.bio = "Taiga" if w > TAIGA_W else "Grassland"
   elif w < DESERT_W: t.bio = "Desert"
-  # Between rainforest and open savannah lie woods that live by one wet season.
-  elif h > TROPIC_T: t.bio = "Jungle" if w > JUNGLE_W else ("Monsoon forest" if w > MONSOON_W else "Savannah")
-  # Dry grass thins toward the desert on both sides of it.
-  elif w < STEPPE_W: t.bio = "Savannah" if h > 0.7 else "Steppe"
+  elif h > TROPIC_T: t.bio = "Jungle" if w > JUNGLE_W else "Savannah"
+  elif w < DRY_W: t.bio = "Savannah" if h > 0.7 else "Grassland"
   elif w < GRASS_W: t.bio = "Grassland"
   else: t.bio = "Forest" if w > FOREST_W else "Grassland"
   if terra_map and KOPPEN.has(t.get("kg", 0)):
@@ -714,7 +712,7 @@ func generate(s, settings = {}):
    if damp and h < 0.46 and w > 0.36 and r < 0.26: t.bio = "Bog"
    elif damp and h > 0.47 and w > 0.62 and r < 0.12: t.bio = "Swamp"
    elif (lake or t.river >= 0 or coast) and w > 0.4 and r > 0.91: t.bio = "Marsh"
-  t.soil = clamp(0.25 + (0.3 if t.river >= 0 else 0.0) + (0.2 if t.form in ["Floodplain", "Delta", "Valley"] else 0.0) + (0.15 if volcanic[i] or patch(i, 1).any(func(a): return volcanic[a]) else 0.0) + (0.15 if t.bio in ["Grassland", "Steppe", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
+  t.soil = clamp(0.25 + (0.3 if t.river >= 0 else 0.0) + (0.2 if t.form in ["Floodplain", "Delta", "Valley"] else 0.0) + (0.15 if volcanic[i] or patch(i, 1).any(func(a): return volcanic[a]) else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
   var land_h = minf(0.03 + e[i] * 0.4 + maxf(0.0, e[i] - 0.18) * 0.6, 0.5)
   # Open country lies low and level, so hills and ranges stand clear of it.
   if t.kind == "Plains" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.62
@@ -728,12 +726,10 @@ func generate(s, settings = {}):
    "Ice", "Tundra": options = ["Furs", "Furs", "Natural gas", "Oil", "Meat"]
    "Taiga": options = ["Wood", "Furs", "Furs", "Meat", "Coal", "Natural gas"]
    "Forest": options = ["Wood", "Wood", "Furs", "Meat", "Coal", "Grapes" if h > 0.55 else "Potatoes"]
-   "Jungle": options = ["Cocoa", "Rice", "Spices", "Meat", "Cocoa", "Sugar", "Coffee", "Diamonds"]
-   "Monsoon forest": options = ["Tea", "Tea", "Rice", "Cattle", "Spices", "Cotton", "Wood"]
+   "Jungle": options = ["Cocoa", "Rice", "Spices", "Meat", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Cocoa", "Cotton"]
    "Desert": options = ["Natural gas", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Dates" if t.river >= 0 or coast else "Gems"]
-   "Steppe": options = ["Cattle", "Horses", "Sheep", "Wheat", "Oil", "Horses"]
    "Savannah": options = ["Meat", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds"]
-   "Grassland": options = ["Meat", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
+   "Grassland": options = ["Meat", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
    "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Meat", "Sugar" if h > 0.68 else "Rice"]
   if t.kind != "Plains":
    if boundary[i] <= 3: options = ["Copper", "Tin", "Stone", "Iron", "Gold", "Silver", "Marble"]
@@ -966,8 +962,8 @@ func shape_rivers():
   if t.kind == "Hills":
    if t.form in ["Delta", "Floodplain"]: t.form = "Valley"
 
-   t.canyon = (t.kind == "Hills" and (t.bio in ["Steppe", "Desert"] or t.flow >= 6.0)) or t.get("natural_id", -1) == 7
-   t.falls = not t.canyon and (t.bio in ["Taiga", "Forest", "Jungle", "Monsoon forest", "Swamp"] or t.get("natural_id", -1) == 1)
+   t.canyon = (t.kind == "Hills" and (t.bio in ["Desert"] or t.flow >= 6.0)) or t.get("natural_id", -1) == 7
+   t.falls = not t.canyon and (t.bio in ["Taiga", "Forest", "Jungle", "Swamp"] or t.get("natural_id", -1) == 1)
    if t.falls: t.base = maxf(t.base, maxf(0.0, q.base) + 0.06)
    if t.canyon: t.base = maxf(0.158 if t.get("natural_id", -1) == 7 else 0.09, t.base)
   if q.water:
@@ -1152,9 +1148,8 @@ const TAIGA_T = 0.41
 const TAIGA_W = 0.13
 const DESERT_W = 0.200
 const TROPIC_T = 0.816
-const JUNGLE_W = 0.630
-const MONSOON_W = 0.5
-const STEPPE_W = 0.262
+const JUNGLE_W = 0.5
+const DRY_W = 0.262
 const GRASS_W = 0.34
 const HIGH = 0.42
 const DEEP = 0.62
@@ -1163,16 +1158,16 @@ const FOREST_W = 0.375
 ## The country each land wonder belongs to: the heat it needs, the biomes that may surround it, and
 ## the one that takes over any neighbour that does not belong.
 const SETTING = {
- 1: [0.62, 2.0, ["Savannah", "Monsoon forest"], "Savannah"],
+ 1: [0.62, 2.0, ["Savannah", "Jungle"], "Savannah"],
  4: [0.6, 2.0, ["Savannah"], "Savannah"],
  5: [0.36, 2.0, ["Desert"], "Desert"],
  6: [0.38, 0.74, ["Forest"], "Forest"],
  7: [0.4, 2.0, ["Desert"], "Desert"],
  8: [0.45, 2.0, ["Desert"], "Desert"],
  9: [0.34, 0.76, ["Forest", "Grassland"], "Forest"],
- 11: [0.2, 0.64, ["Taiga", "Forest", "Steppe"], "Taiga"],
- 13: [0.46, 0.9, ["Forest", "Monsoon forest", "Jungle"], "Forest"],
- 14: [0.4, 2.0, ["Desert", "Steppe"], "Desert"]}
+ 11: [0.2, 0.64, ["Taiga", "Forest", "Grassland"], "Taiga"],
+ 13: [0.46, 0.9, ["Forest", "Jungle"], "Forest"],
+ 14: [0.4, 2.0, ["Desert"], "Desert"]}
 
 func inland(t): return not t.adj.any(func(a): return tiles[a].water)
 
@@ -1270,7 +1265,7 @@ func place_naturals(earth):
     if k in [1, 7] and not natural_fits(k, t, false): continue
     var score = rand.randf() + 5.0 * int(natural_fits(k, t))
     if k == 3: score += t.base * 4.0 + 0.5 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
-    if k == 4: score += 1.2 * t.adj.filter(func(a): return tiles[a].river < 0).size() + 0.7 * t.adj.filter(func(a): return tiles[a].bio in ["Savannah", "Steppe", "Monsoon forest"]).size()
+    if k == 4: score += 1.2 * t.adj.filter(func(a): return tiles[a].river < 0).size() + 0.7 * t.adj.filter(func(a): return tiles[a].bio in ["Savannah", "Grassland", "Jungle"]).size()
     if k in [4, 9]: score -= 0.6 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
     if k == 1 and t.river >= 0: score += 1.0
     if k == 2: score += t.heat + int(t.kind == "Shallow ocean")
@@ -1315,7 +1310,7 @@ func place_naturals(earth):
     tile.rug = 0.081
    if k == 1 and id == area[0] and tile.river >= 0:
     tile.kind = "Hills"
-    if tile.bio in WETLANDS or tile.bio in ["Desert", "Steppe"]: tile.bio = "Savannah"
+    if tile.bio in WETLANDS or tile.bio in ["Desert"]: tile.bio = "Savannah"
     tile.base = maxf(tile.base, tiles[tile.river].base + 0.145)
    if k == 8:
     tile.bio = "Desert"
@@ -1637,6 +1632,7 @@ func restore():
  polar_bands()
 
  for t in tiles:
+  # Older saves had two more kinds of country.
   if t.bio == "Steppe": t.bio = "Grassland"
   if t.bio == "Monsoon forest": t.bio = "Jungle"
  assign_coasts()
@@ -2226,7 +2222,7 @@ func landforms(h, v, cell, c):
   var list = []
   var luck = absi(hash([c, world_seed, "form"])) % 100
   if cell.kind == "Plains" and not cell.water and cell.river < 0 and cell.get("natural_id", -1) < 1 and cell.form not in ["Coast", "Delta", "Island"] and not cell.get("oasis", false) and not cell.adj.any(func(a): return tiles[a].river == c or tiles[a].water):
-   var style = {"Desert": [34, 3, 0.10, 0.075, 0], "Steppe": [16, 2, 0.07, 0.07, 0], "Savannah": [26, 3, 0.06, 0.06, 1], "Tundra": [30, 3, 0.045, 0.075, 1], "Grassland": [30, 4, 0.02, 0.1, 2], "Taiga": [20, 4, 0.02, 0.1, 2]}.get(cell.bio, null)
+   var style = {"Desert": [34, 3, 0.10, 0.075, 0], "Savannah": [26, 3, 0.06, 0.06, 1], "Tundra": [30, 3, 0.045, 0.075, 1], "Grassland": [30, 4, 0.02, 0.1, 2], "Taiga": [20, 4, 0.02, 0.1, 2]}.get(cell.bio, null)
    if style and luck < style[0]:
     var u = cell.p.cross(Vector3.UP if absf(cell.p.y) < 0.9 else Vector3.RIGHT).normalized()
     var o = cell.p.cross(u)

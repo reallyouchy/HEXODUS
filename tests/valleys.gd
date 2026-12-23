@@ -22,7 +22,7 @@ func run():
 		sim.p.seen[i]=true
 		sim.p.vision[i]=true
 		var t=w.tiles[i]
-		if t.kind!="Plains" or t.bio not in ["Forest","Grassland","Steppe","Taiga"] or t.height<.045 or t.height>.24:continue
+		if t.kind!="Plains" or t.bio not in ["Forest","Grassland","Taiga"] or t.height<.045 or t.height>.24:continue
 		var score=0.
 		var ridge=null
 		var high=0.

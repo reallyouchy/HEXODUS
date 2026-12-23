@@ -17,6 +17,21 @@ PORT = "M3 27 Q7 24 11 27 T19 27 T29 27 "
 
 # One drawing for each kind of thing. 32 x 32 grid, stroke only.
 ART = {
+    "capital": "M16 3 19.6 12 29 12.6 21.8 18.6 24.2 28 16 22.8 7.8 28 10.2 18.6 3 12.6 12.4 12Z",
+    "palace": "M3 28 V15 H9 V28 M23 28 V15 H29 V28 M9 28 V12 H23 V28 M8 12 16 6 24 12 M16 6 V2 H21 V5 H16 M13 28 V21 Q16 18 19 21 V28 M2 28 H30 M3 15 6 11 9 15 M23 15 26 11 29 15 M13 16 H13.1 M19 16 H19.1",
+    "dye": "M4 12 H28 V22 Q28 28 22 28 H10 Q4 28 4 22Z M4 17 Q10 13 16 17 T28 17 M16 3 Q21 9 16 10 Q11 9 16 3Z",
+    "papyrus": "M9 29 V13 M16 29 V9 M23 29 V13 M4 13 Q9 4 14 13Z M11 9 Q16 0 21 9Z M18 13 Q23 4 28 13Z M5 29 H27",
+    "enclosure": "M3 28 V14 Q16 8 29 14 V28 M3 14 Q16 20 29 14 M12 15 14 5 H18 L20 15 M13 28 V22 H19 V28 M3 28 H29 M6 20 H10 M22 20 H26",
+    "quill": "M6 29 Q8 14 27 3 Q27 16 14 20 Q10 21 8 24 M12 17 20 11 M15 29 H28",
+    "silk": "M6 28 Q3 12 16 5 Q29 12 26 28 M9 10 Q16 16 23 10 M7 18 Q16 24 25 18 M16 5 V2 M6 28 Q16 23 26 28",
+    "canal": "M4 28 Q12 24 11 16 T18 4 M14 28 Q22 24 21 16 T28 4 M4 14 V8 M4 8 1 5 M4 8 7 5 M27 28 V22 M27 22 24 19 M27 22 30 19",
+    "islet": "M5 22 V14 H27 V22 M5 18 H27 M3 26 Q7 23 11 26 T19 26 T29 26 M12 14 V9 H20 V14 M10 9 16 4 22 9Z",
+    "dig": "M5 27 19 13 M14 5 Q23 4 27 9 Q28 18 27 18 L23 13 19 9Z M20 28 H29 M22 24 H27",
+    "bone": "M9 13 A4 4 0 1 1 12 8 L23 19 A4 4 0 1 1 26 24 A4 4 0 1 1 20 24 L9 13Z",
+    "derrick": "M8 28 14 4 H18 L24 28 M10 20 H22 M12 12 H20 M10 20 20 12 M22 20 12 12 M4 28 H28",
+    "geothermal": "M4 28 H28 M8 28 V20 H24 V28 M10 16 Q7 12 10 9 T10 3 M16 16 Q13 12 16 9 T16 3 M22 16 Q19 12 22 9 T22 3",
+    "solar": "M3 27 8 14 H24 L29 27Z M5.5 20.5 H26.5 M16 14 V27 M16 9 V3 M9 9 6 5 M23 9 26 5",
+    "turbine": "M16 14 V29 M16 14 16 3 19 8Z M16 14 26 19 20 19Z M16 14 6 19 9 14Z M10 29 H22",
     # people on foot
     "spear": "M6 28 24 8 M24 8 28 3 27 9Z " + C(13, 16, 7),
     "settler": C(9, 8, 3) + "M9 11 V20 M9 20 5 28 M9 20 13 28 M9 14 15 17 M17 28 V20 L23 14 29 20 V28Z M23 28 V23",
@@ -316,9 +331,15 @@ OF = {
     "Harbor": "harbor", "Observatory": "observatory", "Amphitheater": "stage", "Bank": "bank", "Laboratory": "lab", "Stock exchange": "stocks", "Broadcast tower": "tower",
     "Airport": "airport", "Research lab": "microscope", "Arcology": "arcology", "Quantum lab": "quantum",
 
+    "Palace": "palace", "Murex dye works": "dye", "Papyrus house": "papyrus", "Great Enclosure": "enclosure", "Scriptorium": "quill", "Moai": "moai", "Mulberry grove": "silk", "Canal garden": "canal", "Reef islet": "islet", "Platform mound": "ziggurat",
+    "Camel archer": "mountbow", "Argive hoplite": "legion", "Gurkha": "khopesh", "Archeologist": "dig", "Paleontologist": "bone", "Atomic bomb": "bomber", "Capital": "capital",
+    "Whispering oaks": "grove", "Ragusan charter": "scrolls", "Forge treaty": "forge", "Peaceful plazas": "forum",
+    "Farm": "../icons/Farm", "Pasture": "ranch", "Hunting lodge": "../icons/Hunter", "Plantation": "garden", "Mine": "../icons/Mine", "Quarry": "../icons/Stone", "Lumber mill": "saw", "Fishing boats": "harbor", "Windmill": "windmill", "Fort": "castle",
+    "Road": "../icons/Road", "Railroad": "train", "Missile silo": "nuke", "Oil well": "derrick", "Gas well": "derrick", "Offshore platform": "derrick", "Power lines": "../icons/Power",
+    "Coal plant": "factory", "Oil plant": "refinery", "Gas plant": "refinery", "Nuclear plant": "fusion", "Geothermal plant": "geothermal", "Solar farm": "solar", "Wind farm": "turbine", "Hydro dam": "hoover",
     "Pyramids": "pyramids", "Great Wall": "greatwall", "Colosseum": "colosseum", "Hanging Gardens": "hanging", "Great Library": "greatlibrary", "Colossus": "colossus",
     "Great Lighthouse": "lighthouse", "Machu Picchu": "machu", "Hagia Sophia": "hagia", "Forbidden City": "forbidden", "Eiffel Tower": "eiffel", "Apollo Program": "apollo",
-    "Stonehenge": "stonehenge", "Petra": "petra", "Parthenon": "parthenon", "Moai": "moai", "Angkor Wat": "angkor", "Taj Mahal": "taj", "Statue of Liberty": "liberty",
+    "Stonehenge": "stonehenge", "Petra": "petra", "Parthenon": "parthenon", "Angkor Wat": "angkor", "Taj Mahal": "taj", "Statue of Liberty": "liberty",
     "Hoover Dam": "hoover", "Chichen Itza": "chichen", "Potala Palace": "potala", "Neuschwanstein": "neuschwanstein",
 }
 

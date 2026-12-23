@@ -342,6 +342,15 @@ void fragment(){
 		col=mix(col,vec3(.08,.075,.07)+vec3(.06)*f2,fl.b*.82*(1.-smoothstep(.4,.7,slope)));
 		col=mix(col,col*vec3(.75,.85,.6),(1.-fl.b)*step(.01,fl.b)*.3);
 		col=mix(col,vec3(.4,.39,.37)*(.8+.3*gd.b),fl.a*.78);
+		// Fallout: pale grey-green ash in drifts over scorched ground, with a sick glow in the cracks.
+		float hot=smoothstep(.45,.95,fl.a*fl.b);
+		if(hot>.01){
+			float drift=vnoise(place*8.)*.65+.35*f2;
+			vec3 ashes=mix(vec3(.13,.13,.12),vec3(.47,.48,.42),smoothstep(.3,.72,drift));
+			float seam=1.-smoothstep(.0,.045,abs(vnoise(place*17.+4.)-.5));
+			ashes=mix(ashes,vec3(.55,.85,.18),seam*.55);
+			col=mix(col,ashes,hot*.9);
+		}
 		// Leaf litter under temperate woods in autumn.
 		col=mix(col,vec3(.52,.35,.19)*(.8+.4*gd.b),woods*sw.z*tempr*.4*(1.-rain*.5));
 		// Dark loam between stems. Pebbles catch light above the finer soil.
@@ -423,14 +432,6 @@ void fragment(){
 			tc=mix(tc,vec3(.36,.43,.14),clamp(COLOR.a*1.5,0.,1.)*.7*thaw);
 			tc*=.8+.24*gd.b+.16*m5;
 			col=mix(col,tc,tund*.95);
-		}
-		// Monsoon forest floor: green under the rains, golden leaf litter in the dry months.
-		float mon=mix(1.-smoothstep(.05,.45,abs(wood0.a-.5)),1.-smoothstep(.05,.45,abs(wood1.a-.5)),.5*(1.-smoothstep(.0,.55,edge+.2*(f2-.5))));
-		if(mon>.01&&!alien){
-			float wetm=sin(season)*sign(place.y);
-			float dryness=smoothstep(-.1,.7,-wetm);
-			col=mix(col,col*vec3(.82,1.12,.78),(1.-dryness)*.45*mon);
-			col=mix(col,vec3(.62,.47,.25)*(.8+.4*gd.b),dryness*.5*mon*(1.-smoothstep(.3,.6,slope)));
 		}
 		float mask=slope+relief*.11+(f2-.5)*.085;
 		float strata=vnoise(place*vec3(5.,9.,6.)+relief*1.7);

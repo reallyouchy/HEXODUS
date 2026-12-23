@@ -74,8 +74,19 @@ void fragment(){
 	}
 	ALBEDO=col;
 	float wired=own>0?owners[min(own-1,7)].a:0.;
-	float speck=hash(floor(place*(60.+wired*50.)));
-	float lights=wet?0.:st.a*night*step(.62-st.a*.35-wired*.12,speck);
-	lights*=.75+.25*sin(TIME*(1.3+speck*2.)+speck*40.)*(1.-wired);
-	EMISSION+=mix(vec3(1.,.6,.26),vec3(1.,.88,.66),wired)*lights*(1.5+wired*.6);
+	// Lit streets: small round lamps with soft edges over a warm pool of light. Lamps finer than a couple of
+	// pixels melt into the pool, so nothing sparkles from afar.
+	float town=wet?0.:st.a*night;
+	if(town>.001){
+		vec3 g=place*(17.+wired*7.);
+		vec3 id=floor(g);
+		float pick=hash(id+7.);
+		vec3 at=.3+.4*vec3(hash(id+13.),hash(id+29.),hash(id+41.));
+		float d=length(fract(g)-at);
+		float px=max(length(dFdx(g)),length(dFdy(g)));
+		float lamp=smoothstep(.26,.04,d)*step(1.-st.a*.42-wired*.1,pick)*(1.-smoothstep(.1,.3,px));
+		lamp*=.85+.15*sin(TIME*(.8+pick)+pick*40.)*(1.-wired);
+		float pool=.075+.05*(grain*.5+.5);
+		EMISSION+=mix(vec3(1.,.6,.26),vec3(1.,.86,.62),wired)*town*(pool+lamp*(.8+wired*.4));
+	}
 }

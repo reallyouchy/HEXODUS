@@ -6,6 +6,7 @@ const ARMS = {
 "Hunter-gatherer": ["Recon", 0], "Scout": ["Recon", 0], "Ranger": ["Recon", 6],
 "Spearmen": ["Anti-cavalry", 4], "Impi": ["Anti-cavalry", 4], "Pikemen": ["Anti-cavalry", 14], "Anti-tank gun": ["Anti-cavalry", 10], "Missile team": ["Anti-cavalry", 20],
 "Continental": ["Land ranged", 8], "Paladin": ["Heavy cavalry", 36], "Mamluk": ["Light cavalry", 14], "Janissary": ["Land ranged", 10], "Mansabdar": ["Heavy cavalry", 28], "Llanero": ["Light cavalry", 8], "Cossack": ["Light cavalry", 12], "Carbantos": ["Light cavalry", 8], "Hwacha": ["Siege", 4], "Jong": ["Heavy naval ranged", 18], "Mohawk warrior": ["Land melee", 6], "Imbangala": ["Land melee", 14], "Bucellarii": ["Heavy cavalry", 26], "Potsdam Giants": ["Land ranged", 12], "Conquistador": ["Heavy cavalry", 24], "Ghulam": ["Light cavalry", 10], "Nim warrior": ["Land melee", 12], "Siege tower": ["Siege", 10], "War cart": ["Heavy cavalry", 10], "Kasir guard": ["Land melee", 18], "Ballista elephant": ["Heavy cavalry", 20], "Toa": ["Land melee", 6], "Redum": ["Anti-cavalry", 8], "Khepesh chariot": ["Light cavalry", 8], "Trireme": ["Light naval melee", 8], "Spartiate": ["Land melee", 20], "Terracotta guard": ["Land ranged", 10], "Legio X Equestris": ["Land melee", 20], "Sarawit": ["Anti-cavalry", 12], "Sacred Band": ["Land melee", 18], "Dragão": ["Light cavalry", 12], "Hun raider": ["Light cavalry", 6], "Caravel": ["Light naval ranged", 14], "Watergeus": ["Light naval ranged", 14],
+"Camel archer": ["Light cavalry", 6], "Argive hoplite": ["Anti-cavalry", 14], "Gurkha": ["Land ranged", 8],
 "Knight Templar": ["Heavy cavalry", 30], "Hospitaller": ["Heavy cavalry", 26], "Warrior monk": ["Land melee", 8], "Sōhei": ["Anti-cavalry", 14], "Ghazi": ["Light cavalry", 10], "Zealot": ["Land melee", 4], "Nihang": ["Land melee", 14], "Druid": ["Land ranged", 2],
 "Medjay": ["Land melee", 8], "Eagle warrior": ["Land melee", 6], "Holkan": ["Land melee", 6], "Bronze Guard": ["Land melee", 16], "Immortals": ["Land melee", 12], "Samurai": ["Land melee", 20], "Legion": ["Land melee", 20], "Praetorian": ["Land melee", 24], "Infantry": ["Land melee", 16], "Mech infantry": ["Land melee", 34],
 "Archers": ["Land ranged", 2], "Warak'aq": ["Land ranged", 2], "Ta-Seti archers": ["Land ranged", 2], "Crossbowmen": ["Land ranged", 8], "Musketeers": ["Land ranged", 6], "Riflemen": ["Land ranged", 8], "Old Guard": ["Land ranged", 12],
@@ -15,7 +16,7 @@ const ARMS = {
 "Galley": ["Light naval melee", 4], "Wa'a": ["Light naval melee", 2], "Longship": ["Light naval melee", 6], "Submarine": ["Light naval ranged", 20], "Frigate": ["Light naval ranged", 12], "Destroyer": ["Light naval ranged", 28],
 "Galleon": ["Heavy naval ranged", 16], "Ship of the line": ["Heavy naval ranged", 20], "Ironclad": ["Heavy naval melee", 44], "Battleship": ["Heavy naval ranged", 50],
 "Air wing": ["Light air", 4], "Jet fighter": ["Light air", 10], "Drone swarm": ["Light air", 0], "Bomber": ["Heavy air", 14],
-"Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0],
+"Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0], "Atomic bomb": ["Ballistic", 0],
 "Orbital fleet": ["Light space", 18], "Warp frigate": ["Light space", 26], "Star cruiser": ["Heavy space", 40], "Battle station": ["Heavy space", 58]}
 
 const NOTES = {
@@ -26,7 +27,7 @@ const NOTES = {
 
 const MOUNTED = ["Light cavalry", "Heavy cavalry"]
 const LEVELS = [3, 8, 15, 24, 35, 48]
-const WOODS = ["Forest", "Jungle", "Monsoon forest", "Taiga"]
+const WOODS = ["Forest", "Jungle", "Taiga"]
 
 ## Promotion: [arms that may take it, what it does]. Three are offered at each new level.
 const TRAITS = {

@@ -21,22 +21,27 @@ const RES = {
 "Natural gas": ["Material", 0, 2, 1, 0, 0, "Gas well", false], "Diamonds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true]}
 const GROUPS = ["Plant", "Animal", "Material", "Energy"]
 
-const WOODED = ["Forest", "Taiga", "Jungle", "Monsoon forest"]
+const WOODED = ["Forest", "Taiga", "Jungle"]
 const FROZEN = ["Ice", "Sea ice"]
-const GREEN = ["Grassland", "Savannah", "Steppe", "Forest", "Monsoon forest", "Jungle", "Marsh", "Swamp", "Bog", "Wetland", "Taiga"]
+const GREEN = ["Grassland", "Savannah", "Forest", "Jungle", "Marsh", "Swamp", "Bog", "Wetland", "Taiga"]
 ## Infrastructure: what it needs from the land, what it gives, and what it costs to raise.
 ## kinds and bios list acceptable ground, not_bios rules ground out, res asks for a deposit,
 ## near asks for something beside the tile, any accepts one of several conditions.
 const INFRA = {
 "Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows soil, water and climate", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra"]},
-"Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses"], "bios": ["Grassland", "Steppe", "Savannah"]}, "food": 1, "prod": 2},
+"Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Meat"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates"], "gold": 3, "food": 1},
 "Mine": {"tech": "Masonry", "note": "+1 mined resource and +2 industry", "kinds": ["Hills", "Plains"], "any": {"res": ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Gems", "Salt", "Uranium"], "kinds": ["Hills"]}, "prod": 2},
 "Quarry": {"tech": "Masonry", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Construction", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls"], "food": 2, "gold": 1},
-"Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland", "Steppe"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
+"Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
+"Moai": {"tech": "Sculpture", "note": "+3 influence and +1 scholarship. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "near": ["coast"], "cult": 3, "lore": 1},
+"Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
+"Canal garden": {"tech": "Agriculture", "note": "+4 food from ditches that carry the river inland", "kinds": ["Plains"], "near": ["river"], "food": 4},
+"Reef islet": {"tech": "Fishing", "note": "+3 food, +1 industry and +1 gold. Basalt islets raised on the shallows", "water": true, "near": ["coast"], "food": 3, "prod": 1, "gold": 1},
+"Platform mound": {"tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Oil well": {"tech": "Mechanization", "note": "+1 oil and +3 industry", "kinds": ["Plains", "Hills"], "res": ["Oil"], "prod": 3, "stock": "Oil"},
 "Gas well": {"tech": "Mechanization", "note": "+1 natural gas and +2 industry", "kinds": ["Plains", "Hills"], "res": ["Natural gas"], "prod": 2, "stock": "Natural gas"},
@@ -45,9 +50,10 @@ const INFRA = {
 "Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
 "Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
 "Geothermal plant": {"tech": "Geology", "note": "+45 MW from volcanic heat", "kinds": ["Plains", "Hills"], "near": ["volcano"], "cost": {"Steel": 1}, "energy": 45},
-"Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open steppe catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Steppe", "Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
-"Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Steppe", "Grassland"], "cost": {"Electronics": 1}, "energy": 30},
+"Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open grassland catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
+"Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Electronics": 1}, "energy": 30},
 "Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
+"Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Joins this settlement to the national grid", "kinds": ["Plains", "Hills"]},
 "Road": {"tech": "Wheel", "note": "Faster movement and cheaper freight. Shares the tile with anything else", "kinds": ["Plains", "Hills"], "link": true},
 "Railroad": {"tech": "Steam Engine", "note": "+1 industry, and the fastest way over land", "kinds": ["Plains", "Hills"], "link": true, "cost": {"Steel": 1}}}
@@ -55,7 +61,7 @@ const INFRA = {
 ## Buildings that depend on the land around the settlement.
 const GROUND = {
 "Harbor": {"near": ["coast"]}, "Watermill": {"near": ["river"]}, "Garden": {"any": {"near": ["fresh"], "bios": GREEN}}, "Aqueduct": {"near": ["mountain", "hill", "fresh"]},
-"Observatory": {"any": {"near": ["mountain", "hill"], "bios": ["Desert", "Steppe", "Tundra"]}}, "Stable": {"any": {"near": ["pasture"], "bios": ["Grassland", "Steppe", "Savannah"]}},
+"Observatory": {"any": {"near": ["mountain", "hill"], "bios": ["Desert", "Tundra"]}}, "Stable": {"any": {"near": ["pasture"], "bios": ["Grassland", "Savannah"]}},
 "Park": {"any": {"near": ["fresh"], "bios": GREEN}}, "Spaceport": {"not_bios": ["Ice"]}, "Sawmill": {"near": ["wood"]}}
 ## A building raised on matching infrastructure works better: [infrastructure, yield, amount].
 const PAIRS = {
@@ -66,29 +72,38 @@ const PAIRS = {
 "Laboratory": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Research lab": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Library": [["Farm", "scholarship", 1]], "Park": [["Lumber mill", "culture", 3], ["Hunting lodge", "culture", 3]]}
 ## The land each wonder asks for. A wonder replaces whatever stood on its tile.
 const SITES = {
-"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland", "Steppe", "Savannah", "Tundra"], "text": "open grassland"},
-"Pyramids": {"kinds": ["Plains"], "any": {"bios": ["Desert"], "near": ["river"]}, "not_bios": WOODED + ["Swamp", "Bog", "Marsh", "Tundra", "Ice"], "text": "desert, or open plains beside a river"},
-"Hanging Gardens": {"kinds": ["Plains", "Hills"], "near": ["fresh"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm land beside fresh water"},
-"Great Library": {"kinds": ["Plains"], "near": ["coast", "fresh"], "city": 1.6, "text": "plains beside the city and near water"},
-"Colossus": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
-"Great Lighthouse": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
-"Petra": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Desert", "Savannah", "Steppe"], "text": "desert hills or mountains"},
-"Parthenon": {"kinds": ["Hills"], "not_bios": ["Tundra", "Ice", "Jungle"], "text": "hills"},
-"Colosseum": {"kinds": ["Plains"], "city": 1.6, "not_bios": ["Ice", "Swamp", "Bog", "Marsh"], "text": "plains beside the city"},
-"Moai": {"kinds": ["Plains", "Hills"], "near": ["coast"], "bios": ["Grassland", "Savannah", "Steppe"], "text": "a grassy coast"},
-"Great Wall": {"kinds": ["Hills", "Plains"], "any": {"kinds": ["Hills"], "near": ["mountain"]}, "text": "hills, or plains under a mountain"},
+"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland"], "with": ["Sacred site"], "text": "open grassland"},
+"Pyramids": {"kinds": ["Plains"], "bios": ["Desert"], "text": "desert plains"},
+"Hanging Gardens": {"kinds": ["Plains"], "near": ["river"], "bios": ["Desert", "Savannah", "Grassland"], "text": "open plains beside a river"},
+"Great Library": {"kinds": ["Plains"], "near": ["coast", "fresh"], "city": 1.6, "with": ["Library"], "text": "plains beside the city and near water"},
+"Colossus": {"kinds": ["Plains", "Hills"], "near": ["coast"], "city": 2.6, "with": ["Harbor"], "text": "a coast near the city"},
+"Great Lighthouse": {"kinds": ["Plains", "Hills"], "near": ["coast"], "with": ["Harbor"], "text": "a coast"},
+"Petra": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Desert"], "text": "desert hills or mountains"},
+"Parthenon": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah", "Forest", "Desert"], "city": 2.6, "text": "a hill near the city in open country"},
+"Colosseum": {"kinds": ["Plains"], "city": 1.6, "with": ["Barracks"], "bios": ["Grassland", "Savannah", "Forest", "Desert"], "text": "dry plains beside the city"},
+"Great Wall": {"kinds": ["Hills", "Plains"], "any": {"kinds": ["Hills"], "near": ["mountain"]}, "with": ["City walls"], "text": "hills, or plains under a mountain"},
 "Machu Picchu": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Ice", "Tundra", "Desert"], "text": "a green mountain, or hills beside one"},
-"Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Savannah"], "near": ["wood"], "warm": 0.62, "text": "level jungle"},
-"Potala Palace": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Jungle", "Ice", "Desert", "Savannah"], "text": "high ground among mountains"},
+"Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle"], "warm": 0.62, "text": "level jungle"},
+"Potala Palace": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Jungle", "Ice", "Desert", "Savannah"], "with": ["Temple"], "text": "high ground among mountains"},
 "Neuschwanstein": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Forest", "Taiga", "Grassland"], "near": ["wood"], "text": "wooded hills or mountains"},
-"Hagia Sophia": {"kinds": ["Plains", "Hills"], "near": ["coast", "fresh"], "city": 2.6, "text": "land near the city beside water"},
-"Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle", "Monsoon forest", "Swamp", "Marsh", "Savannah", "Grassland"], "near": ["fresh", "wood"], "warm": 0.68, "text": "wet tropical plains"},
-"Forbidden City": {"kinds": ["Plains"], "city": 2.6, "bios": ["Grassland", "Forest", "Steppe", "Savannah", "Monsoon forest"], "text": "temperate plains near the city"},
-"Taj Mahal": {"kinds": ["Plains"], "near": ["fresh"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm plains beside fresh water"},
-"Eiffel Tower": {"kinds": ["Plains"], "city": 1.6, "text": "plains beside the city"},
-"Statue of Liberty": {"kinds": ["Plains", "Hills"], "near": ["coast"], "text": "a coast"},
-"Hoover Dam": {"kinds": ["Hills", "Plains"], "bios": ["Desert", "Savannah", "Steppe"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "text": "a river through dry hills"},
-"Apollo Program": {"kinds": ["Plains"], "any": {"near": ["coast"], "bios": ["Desert", "Savannah", "Steppe", "Grassland"]}, "text": "open plains or a coast"}}
+"Hagia Sophia": {"kinds": ["Plains", "Hills"], "near": ["coast", "fresh"], "city": 1.6, "with": ["Temple"], "text": "land beside the city and beside water"},
+"Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle", "Swamp", "Marsh"], "near": ["fresh", "wood"], "warm": 0.68, "with": ["Temple"], "text": "wet tropical plains"},
+"Forbidden City": {"kinds": ["Plains"], "city": 1.6, "capital": true, "bios": ["Grassland", "Forest"], "text": "temperate plains beside the capital"},
+"Taj Mahal": {"kinds": ["Plains"], "near": ["river"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm plains beside a river"},
+"Eiffel Tower": {"kinds": ["Plains"], "city": 1.6, "with": ["Factory"], "text": "plains beside the city"},
+"Statue of Liberty": {"kinds": ["Plains", "Hills"], "near": ["coast"], "city": 2.6, "with": ["Harbor"], "text": "a coast near the city"},
+"Hoover Dam": {"kinds": ["Hills", "Plains"], "bios": ["Desert", "Savannah"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "text": "a river through dry hills"},
+"Apollo Program": {"kinds": ["Plains"], "near": ["coast"], "warm": 0.75, "with": ["Spaceport"], "text": "a level coast"}}
+
+## The full condition in words: ground first, then what the city must already have.
+static func demand(k):
+ var rule = SITES[k]
+ return rule.text + (", and a " + " and ".join(rule.with.map(func(b): return b.to_lower())) if rule.has("with") else "")
+
+static func prepared(sim, c, k):
+ var rule = SITES[k]
+ if rule.get("capital", false) and c.at != sim.players[c.owner].home: return false
+ return rule.get("with", []).all(func(b): return b in c.built)
 
 static func near(sim, id, what):
  var w = sim.world
@@ -138,8 +153,6 @@ static func improve_check(sim, id, k):
  elif t.improvement == k: return "Already built"
  var why = suits(sim, id, rule)
  if why: return why
- for m in rule.get("cost", {}):
-  if sim.p.stock.get(m, 0) < rule.cost[m]: return "Needs %d %s" % [rule.cost[m], m.to_lower()]
  return ""
 
 static func road(t): return t.get("road", "")
@@ -149,9 +162,12 @@ static func yields(sim, t, f):
  var v = [0, 0, 0, 0, 0]
  var key = sim.shown_res(t, f)
  var rule = INFRA.get(t.improvement, {})
+ if sim.Clans.teacher(t.improvement) >= 0 and not sim.Clans.granted(sim, f, t.improvement): rule = {}
  v[0] += rule.get("food", 0)
  v[1] += rule.get("prod", 0) + int(road(t) == "Railroad")
  v[2] += rule.get("gold", 0)
+ v[3] += rule.get("lore", 0)
+ v[4] += rule.get("cult", 0)
  if RES.has(key):
   var r = RES[key]
   var times = 2 if r[6] == t.improvement else 1
@@ -172,6 +188,7 @@ static func wonder_sites(sim, c, k):
  var out = []
  if not SITES.has(k): return out
  var rule = SITES[k]
+ if not prepared(sim, c, k): return out
  var taken = sim.reserved(c.owner)
  for id in sim.territory(c):
   var t = sim.world.tiles[id]
@@ -246,7 +263,7 @@ static func grid(sim, f):
    var t = sim.world.tiles[id]
    var rule = INFRA.get(t.improvement, {})
    if not rule.has("burns") or sim.turn % rule.get("every", 1): continue
-   if f.stock.get(rule.burns, 0) > 0: f.stock[rule.burns] -= 1
+   if sim.held(f, rule.burns) > 0: sim.spend(f, rule.burns, 1, c if sim.at_hand(c, rule.burns) > 0 else null)
    else: t.idle = sim.turn + rule.get("every", 1) - 1
   var e = energy(sim, c)
   c.energy = [e[0], e[1], minf(1.0, float(e[0]) / maxf(1.0, e[1]))]
@@ -297,7 +314,7 @@ static func urbanize(sim, c, id):
  t.urban = c.at
  t.improvement = ""
  t.res = ""
- for k in ["building", "plan", "plan_end", "plan_owner", "sown", "harvest_turn"]: t.erase(k)
+ for k in ["building", "sown", "harvest_turn"]: t.erase(k)
  c.locked.erase(id)
  sim.Life.clear_forest(sim, id)
  sim.reset_routes()
@@ -316,6 +333,9 @@ static func absorb(sim, a, b):
  a.people = a.get("people", float(a.pop)) + b.get("people", float(b.pop))
  a.census = a.pop
  a.food += b.food
+ for k in sim.stores(b): sim.stores(a)[k] = a.stock.get(k, 0) + b.stock[k]
+ a.desks = {}
+ if b.has("holy") and not a.has("holy"): a.holy = b.holy
  a.prod += b.prod
  a.hp = maxi(a.hp, b.hp)
  if not a.has("urban"): a.urban = []

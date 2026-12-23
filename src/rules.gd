@@ -7,7 +7,7 @@ const CIVS = [
 ["Egypt", "Cleopatra", "Memphis", "Wonders cost 25% less industry. Worked river, floodplain and oasis tiles give +1 food", "Medjay", "Nilometer", "Cleopatra", "41dbc1"],
 ["Macedon", "Alexander", "Pella", "+20% attack beside a friendly unit, +2 power, and garrisons near a city add up to +6 industry. Captured cities bring 40 renown", "Companion", "Basilikoi", "Alexander", "ff8267"],
 ["Mali", "Mansa Musa", "Niani", "+1 gold from worked desert, +3 from gold and salt, +2 per route. Purchases cost a third less", "Mandekalu", "Caravanserai", "Mansa", "f3bf53"],
-["Scythia", "Tomyris", "Issyk", "Mounted units ride in pairs, move 2 further and hit the wounded 25% harder. Steppe and herds feed +1, and every hunt brings 3 more food", "Horse Archer", "Kurgan", "Tomyris", "cd9ff6"],
+["Scythia", "Tomyris", "Issyk", "Mounted units ride in pairs, move 2 further and hit the wounded 25% harder. Grassland and herds feed +1, and every hunt brings 3 more food", "Horse Archer", "Kurgan", "Tomyris", "cd9ff6"],
 ["Inca", "Pachacuti", "Cusco", "Farms can climb any hill. Worked hills give +2 food, and defenders on hills hold 20% better", "Warak'aq", "Terrace farm", "Pachacuti", "c9e265"],
 ["Tang", "Wu Zetian", "Chang'an", "Each school, library, academy and laboratory adds +2 scholarship. River capitals learn faster still", "Crossbowmen", "Imperial academy", "WuZetian", "e05757"],
 ["Hawaii", "Kamehameha", "Kailua", "+1 sea move. Every worked water tile gives +1 food and +10% influence", "Wa'a", "Heiau", "Kamehameha", "5fb6ff"],
@@ -17,7 +17,7 @@ const CIVS = [
 ["Aztec", "Moctezuma", "Tenochtitlan", "Lakes, wetlands and floodplains give +2 food. Each victory brings 8 renown and 8 industry", "Eagle warrior", "Chinampa", "Moctezuma", "2fb58a"],
 ["Kush", "Amanirenas", "Meroe", "Archers strike 30% harder. Mines, quarries and metal give +2 industry", "Ta-Seti archers", "Iron forge", "Amanirenas", "d6884a"],
 ["Maya", "Pakal", "Lakamha'", "Worked jungle and forest give +1 scholarship each, and woodland defenders hold 25% better", "Holkan", "Ballcourt", "Pakal", "e7c65a"],
-["Rome", "Augustus", "Roma", "Settlers and builders cost 30% less. Worked roads add +1 industry each, and every settlement you found strengthens all the others", "Praetorian", "Forum", "Augustus", "c8455a"],
+["Rome", "Augustus", "Roma", "Settlers and improvements cost 30% less. Worked roads add +1 industry each, and every settlement you found strengthens all the others", "Praetorian", "Forum", "Augustus", "c8455a"],
 ["Maurya", "Ashoka", "Pataliputra", "Settlements that share your faith grow: +10% food, +2 food, +20% influence and 3 more housing. Your cities defend 20% better", "War elephant", "Stupa", "Ashoka", "f0913c"],
 ["Mongolia", "Genghis Khan", "Karakorum", "Mounted units cost 25% less, move 1 further and charge 30% harder over open plains. Routes and pastures earn +2 gold", "Keshig", "Ger camp", "Genghis", "4f9fd0"],
 ["England", "Elizabeth I", "London", "Ships cost 30% less and sail 2 further. Coastal settlements earn +3 gold, and +3 more with a Harbor", "Ship of the line", "Playhouse", "Elizabeth", "e8e0f0"],
@@ -62,12 +62,13 @@ const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.
 ## Free peoples on the Earth map: Wolf clan, Tyre, Iron clan, Byblos.
 const POST_HOMES = [[51.5, 12.5], [33.3, 35.2], [47.5, 104.0], [34.1, 35.6]]
 const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Megalopolis", "Ecumopolis"]
-const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Builder", "Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer", "Great person"]
+const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer", "Great person", "Archeologist", "Paleontologist"]
 # prerequisite, production, power, range, moves, material, model, domain
 const UNITS = {
 "Hunter-gatherer": ["", 5, 3, 1, 2, "Wood", "Hunter", "Land"],
 "Settler": ["Agriculture", 13, 0, 0, 2, "Wood", "Worker", "Land"],
-"Builder": ["Agriculture", 9, 0, 0, 3, "Stone", "Worker", "Land"],
+"Archeologist": ["Archeology", 40, 0, 0, 3, "Tools", "Worker", "Land"],
+"Paleontologist": ["Paleontology", 42, 0, 0, 3, "Tools", "Worker", "Land"],
 "Merchant": ["Trade", 9, 0, 0, 3, "Wood", "Worker", "Land"],
 "Missionary": ["Shamanism", 10, 0, 0, 3, "Wood", "Worker", "Land"],
 "Knight Templar": ["Ritual", 18, 16, 1, 4, "Wood", "Knight", "Land"],
@@ -109,7 +110,8 @@ const UNITS = {
 "Missile": ["Rocketry", 43, 70, 7, 1, "Steel", "Rocket", "Missile"],
 "Tank": ["Mechanization", 52, 55, 2, 4, "Machinery", "Armor", "Land"],
 "Air wing": ["Aviation", 62, 61, 8, 1, "Machinery", "Plane", "Air"],
-"Nuclear missile": ["Nuclear Physics", 95, 150, 15, 1, "Uranium", "Rocket", "Missile"],
+"Atomic bomb": ["Nuclear Physics", 90, 120, 9, 1, "Uranium", "Rocket", "Missile"],
+"Nuclear missile": ["Rocketry", 110, 150, 15, 1, "Uranium", "Rocket", "Missile"],
 "Orbital fleet": ["Rocketry", 105, 77, 6, 7, "Components", "Orbital", "Space"],
 "Scout": ["", 6, 4, 1, 4, "Wood", "Hunter", "Land"],
 "Chariot": ["Wheel", 13, 17, 1, 4, "Wood", "Chariot", "Land"],
@@ -154,6 +156,9 @@ const UNITS = {
 "Redum": ["Bronze", 14, 25, 1, 3, "Bronze", "Soldier", "Land"],
 "Khepesh chariot": ["Wheel", 14, 22, 2, 4, "Wood", "Chariot", "Land"],
 "Trireme": ["Sailing", 13, 21, 1, 5, "Wood", "Ship", "Sea"],
+"Camel archer": ["Horseriding", 15, 19, 2, 4, "Wood", "MountedBow", "Land"],
+"Argive hoplite": ["Bronze", 16, 26, 1, 2, "Bronze", "Soldier", "Land"],
+"Gurkha": ["Gunpowder", 32, 44, 2, 3, "Tools", "Soldier", "Land"],
 "Spartiate": ["Bronze", 18, 32, 1, 2, "Bronze", "Soldier", "Land"],
 "Terracotta guard": ["Iron", 18, 29, 3, 2, "Iron", "Archer", "Land"],
 "Legio X Equestris": ["Iron", 22, 36, 1, 3, "Iron", "Soldier", "Land"],
@@ -184,6 +189,7 @@ const UNITS = {
 # technology, cost, benefit
 const PRODUCTION_RATES = {"Tenshu": 1, "Longhouse": 1, "Exerzierhaus": 1, "Syssitia": 1, "Workshop": 1, "Basilikoi": 1, "Mead hall": 1, "Iron forge": 1, "Guild hall": 1, "Factory": 1, "Fusion plant": 2, "Pyramids": 1, "Machu Picchu": 2, "Ikanda": 1}
 const BUILD = {
+"Palace": ["", 0, "+30% influence"], "Murex dye works": ["Trade", 16, "+7 gold"], "Papyrus house": ["Writing", 18, "+6 scholarship"], "Great Enclosure": ["Masonry", 22, "+6 industry"], "Scriptorium": ["Writing", 20, "+60% influence"],
 "Library": ["Writing", 12, "+4 scholarship"], "Workshop": ["Engineering", 16, "+1 per resident"], "Market": ["Trade", 14, "+5 gold"],
 "Nilometer": ["Agriculture", 10, "+5 food"], "Ballcourt": ["Agriculture", 10, "+50% influence"], "Basilikoi": ["Agriculture", 10, "+1 per resident"], "Caravanserai": ["Agriculture", 10, "+6 gold"], "Kurgan": ["Agriculture", 10, "+50% influence"], "Terrace farm": ["Agriculture", 10, "+5 food"], "Imperial academy": ["Agriculture", 10, "+5 scholarship"], "Heiau": ["Agriculture", 10, "+50% influence"], "Mead hall": ["Agriculture", 10, "+1 per resident"], "Pairidaeza": ["Agriculture", 10, "+50% influence"], "Tenshu": ["Agriculture", 10, "+1 per resident"], "Chinampa": ["Agriculture", 10, "+5 food"], "Iron forge": ["Agriculture", 10, "+1 per resident"],
 "Meeting house": ["Agriculture", 10, "+50% influence"], "Palatine school": ["Agriculture", 10, "+4 scholarship"], "Madrasa": ["Agriculture", 10, "+4 scholarship"], "Külliye": ["Agriculture", 10, "+50% influence"], "Ibadat Khana": ["Agriculture", 10, "+50% influence"], "Hacienda": ["Agriculture", 10, "+5 food"], "Hermitage": ["Agriculture", 10, "+50% influence"], "Nemeton": ["Agriculture", 10, "+50% influence"], "Hall of Worthies": ["Agriculture", 10, "+4 scholarship"], "Candi bentar": ["Agriculture", 10, "+5 gold"], "Longhouse": ["Agriculture", 10, "+1 per resident"], "Kilombo": ["Agriculture", 10, "+5 gold"], "Basilica": ["Agriculture", 10, "+50% influence"], "Exerzierhaus": ["Agriculture", 10, "+1 per resident"], "Misión": ["Agriculture", 10, "+50% influence"], "House of Wisdom": ["Agriculture", 10, "+4 scholarship"], "Tablet house": ["Agriculture", 10, "+4 scholarship"], "Royal library": ["Agriculture", 10, "+4 scholarship"], "Ziggurat": ["Agriculture", 10, "+50% influence"], "Processional way": ["Agriculture", 10, "+50% influence"], "Arogyasala": ["Agriculture", 10, "+5 food"], "Marae": ["Agriculture", 10, "+50% influence"], "Edubba": ["Agriculture", 10, "+4 scholarship"], "Mortuary temple": ["Agriculture", 10, "+50% influence"], "Odeon": ["Agriculture", 10, "+50% influence"], "Syssitia": ["Agriculture", 10, "+1 per resident"], "Straight road": ["Agriculture", 10, "+6 industry"], "Rostra": ["Agriculture", 10, "+50% influence"], "Stele field": ["Agriculture", 10, "+50% influence"], "Cothon": ["Agriculture", 10, "+5 gold"], "Imperial observatory": ["Agriculture", 10, "+4 scholarship"], "Wagon ring": ["Agriculture", 10, "+5 food"], "Feitoria": ["Agriculture", 10, "+5 gold"], "Polder mill": ["Agriculture", 10, "+5 food"], 
@@ -200,9 +206,9 @@ const BUILD = {
 "Pyramids":["Masonry",48,"+1 per resident"],"Great Wall":["Architecture",87,"+50 city health"],"Colosseum":["Iron",65,"+100% influence"],
 "Hanging Gardens": ["Agriculture", 55, "+8 food"], "Great Library": ["Writing", 60, "+8 scholarship"], "Colossus": ["Bronze", 58, "+8 gold"],
 "Great Lighthouse": ["Sailing", 50, "+6 food"], "Machu Picchu": ["Engineering", 72, "+2 per resident"], "Hagia Sophia": ["Theology", 92, "+120% influence"],
-"Forbidden City": ["Architecture", 100, "+12 gold"], "Stonehenge": ["Shamanism", 26, "+50% influence"], "Petra": ["Masonry", 56, "+10 gold"], "Parthenon": ["Philosophy", 70, "+100% influence"], "Moai": ["Sculpture", 54, "+80% influence"], "Angkor Wat": ["Architecture", 90, "+12 food"],
+"Forbidden City": ["Architecture", 100, "+12 gold"], "Stonehenge": ["Shamanism", 26, "+50% influence"], "Petra": ["Masonry", 56, "+10 gold"], "Parthenon": ["Philosophy", 70, "+100% influence"], "Angkor Wat": ["Architecture", 90, "+12 food"],
 "Taj Mahal": ["Architecture", 98, "+140% influence"], "Statue of Liberty": ["Structural Engineering", 150, "+180% influence"], "Chichen Itza": ["Astronomy", 64, "+90% influence"], "Potala Palace": ["Architecture", 92, "+120% influence"], "Neuschwanstein": ["Mechanization", 130, "+160% influence"], "Hoover Dam": ["Electricity", 140, "+20 industry and +120 MW"], "Eiffel Tower": ["Mechanization", 160, "+200% influence"], "Apollo Program": ["Rocketry", 220, "+25 scholarship"]}
-const WONDERS = ["Pyramids", "Great Wall", "Colosseum", "Hanging Gardens", "Great Library", "Colossus", "Great Lighthouse", "Machu Picchu", "Hagia Sophia", "Forbidden City", "Eiffel Tower", "Apollo Program", "Stonehenge", "Petra", "Parthenon", "Moai", "Angkor Wat", "Taj Mahal", "Statue of Liberty", "Hoover Dam", "Chichen Itza", "Potala Palace", "Neuschwanstein"]
+const WONDERS = ["Pyramids", "Great Wall", "Colosseum", "Hanging Gardens", "Great Library", "Colossus", "Great Lighthouse", "Machu Picchu", "Hagia Sophia", "Forbidden City", "Eiffel Tower", "Apollo Program", "Stonehenge", "Petra", "Parthenon", "Angkor Wat", "Taj Mahal", "Statue of Liberty", "Hoover Dam", "Chichen Itza", "Potala Palace", "Neuschwanstein"]
 ## Governments: discovery, base policy slots, description, bonus per settlement ("legit" and "pow" apply to the whole people).
 ## Slots grow by one every three ages after the government first becomes possible.
 const GOVS={
@@ -270,14 +276,14 @@ const PEOPLE = {
 "Mahavira": ["Prophet", "Reach 8 residents", "Found a religion, or reform yours with a new belief", "pop:8", 0],
 "Adi Shankara": ["Prophet", "Discover Theology", "Found a religion, or reform yours with a new belief", "tech:Theology", 0],
 "Kabir": ["Prophet", "Reach 90 influence", "Found a religion, or reform yours with a new belief", "influence:90", 0],
-"Hildegard of Bingen": ["Prophet", "Build a University", "Found a religion, or reform yours with a new belief", "build:University", 0],
+"Teresa of Ávila": ["Prophet", "Build a University", "Found a religion, or reform yours with a new belief", "build:University", 0],
 "Martin Luther": ["Prophet", "Discover Printing Press", "Found a religion, or reform yours with a new belief", "tech:Printing Press", 0],
 "Hypatia": ["Scientist", "Build a Library", "Complete the focused discovery", "build:Library", 1],
 "Sappho":["Artist","Reach 20 influence","Compose a work of art","influence:20",0],
 "Sun Tzu": ["General", "Win a battle", "Promote all troops", "win:1", 0],
 "Imhotep": ["Engineer", "Reach 5 residents", "Gain 60 production", "pop:5", 60],
 "Nagarjuna": ["Prophet", "Build a sacred site", "Found a religion, or reform yours with a new belief", "build:Sacred site", 0],
-"Hammurabi": ["Statesman", "Discover Law", "+30 legitimacy and +10 relations with every people", "tech:Law", 30],
+"Hammurabi": ["Statesman", "Discover Laws", "+30 legitimacy and +10 relations with every people", "tech:Laws", 30],
 "Archimedes": ["Scientist", "Discover Engineering", "Complete the focused discovery", "tech:Engineering", 1],
 "Herodotus": ["Artist", "Build the Great Library", "Write a history", "build:Great Library", 0],
 "Zhang Qian": ["Explorer", "Run trade lanes to two peoples", "Chart the lands around every settlement", "lanes:2", 5],
@@ -286,15 +292,22 @@ const PEOPLE = {
 "Ibn Sina": ["Scientist", "Build a Hospital", "Complete two discoveries", "build:Hospital", 2],
 "Ibn Battuta": ["Merchant", "Open three routes", "Gain 250 gold", "route:3", 250],
 "Joan of Arc": ["General", "Win five battles", "Promote all troops", "win:5", 0],
-"Leonardo da Vinci": ["Engineer", "Discover Printing", "Gain 120 production", "tech:Printing", 120],
+"Leonardo da Vinci": ["Engineer", "Discover Printing Press", "Gain 120 production", "tech:Printing Press", 120],
 "Magellan": ["Explorer", "Discover Cartography", "Chart the lands around every settlement", "tech:Cartography", 7],
 "Isaac Newton": ["Scientist", "Discover Classical Physics", "Complete two discoveries", "tech:Classical Physics", 2],
 "Adam Smith": ["Merchant", "Build a Stock exchange", "Gain 500 gold", "build:Stock exchange", 500],
 "Frida Kahlo": ["Artist", "Build a Museum", "Paint a work of art", "build:Museum", 0],
-"Florence Nightingale": ["Statesman", "Discover Vaccination", "+30 legitimacy and +10 relations with every people", "tech:Vaccination", 30],
+"Florence Nightingale": ["Statesman", "Discover Pharmacology", "+30 legitimacy and +10 relations with every people", "tech:Pharmacology", 30],
+"Hildegard of Bingen": ["Artist", "Discover Scholasticism", "Compose a chant", "tech:Scholasticism", 0],
+"William Shakespeare": ["Artist", "Build a Theater", "Write a play", "build:Theater", 0],
+"Johann Sebastian Bach": ["Artist", "Discover Opera", "Compose a prelude", "tech:Opera", 0],
+"Katsushika Hokusai": ["Artist", "Discover Painting", "Cut a print of the sea", "tech:Painting", 0],
+"Ludwig van Beethoven": ["Artist", "Reach 250 influence", "Compose a symphony", "influence:250", 0],
+"Vincent van Gogh": ["Artist", "Discover Photography", "Paint the night sky", "tech:Photography", 0],
+"Scott Joplin": ["Artist", "Discover Jazz", "Compose a rag", "tech:Jazz", 0],
 "Nikola Tesla": ["Engineer", "Discover Electricity", "Gain 250 production", "tech:Electricity", 250],
-"Ada Lovelace": ["Scientist", "Discover Computing", "Complete three discoveries", "tech:Computing", 3],
-"Marie Curie": ["Scientist", "Discover Fission", "Complete three discoveries", "tech:Fission", 3],
+"Ada Lovelace": ["Scientist", "Discover Computers", "Complete three discoveries", "tech:Computers", 3],
+"Marie Curie": ["Scientist", "Discover Nuclear Physics", "Complete three discoveries", "tech:Nuclear Physics", 3],
 "Mahatma Gandhi": ["Statesman", "Have twelve settlements", "+30 legitimacy and +10 relations with every people", "towns:12", 30],
 "Yuri Gagarin": ["Astronaut", "Launch a satellite", "Gain 6 spacecraft components", "project:Satellite", 6],
 "Katherine Johnson": ["Scientist", "Discover Rocketry", "Complete three discoveries", "tech:Rocketry", 3],

@@ -11,7 +11,7 @@ const DATA = {
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 6, "rest": 12.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "education": 0.2, "urban": 10.0, "medicine": 12.0,
- "crowd": 22.0, "water": 4.0, "cohort": 2.2, "ration": 2.0, "reserve": 4.0,
+ "crowd": 22.0, "water": 4.0, "cohort": 2.2, "ration": 2.0, "reserve": 8.0,
  "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
  "depletion": 0.014, "fallow": 0.021, "rotation": 0.015,
  "game": 0.13, "fish": 0.21, "catch": 0.17, "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
@@ -94,33 +94,16 @@ static func crop(t, turn):
  return food
 
 
-const PLANS = ["Rotation", "Intensive", "Fallow"]
 static func field(t):
  return not t.water and t.kind not in ["Mountains", "Volcano"] and (t.res in Planet.PLANTS or (t.improvement == "Farm" and t.res not in Planet.ANIMALS and t.res not in ["Fish"]))
 
-static func plan(t, turn):
- if turn < t.get("plan_end", 0) and t.owner == t.plan_owner and field(t): return t.plan
- return "Rotation"
-
-static func soil_after(t, turn, rotate, intensive = false):
- var loss = DATA.depletion * (1.0 + t.get("erosion", 0.0))
- var change = DATA.rotation if rotate else -loss * (DATA.intensive_cost if intensive else 1.0)
- return clampf(fertility(t, turn) + change, DATA.min_soil, 1.0)
-
-static func cultivate(t, turn, rotate, intensive = false):
- if t.get("cropped", 0) == turn: return
- var soil = soil_after(t, turn, rotate, intensive)
- t.depleted = maxf(0.0, t.get("depleted", 0.0) + t.soil - soil)
- t.soil = soil
- t.cropped = turn
-
-static func clear_forest(sim, i):
+static func clear_forest(sim, i, c = null):
  var t = sim.world.tiles[i]
- if t.bio not in ["Forest", "Jungle", "Taiga", "Monsoon forest"]: return
+ if t.bio not in ["Forest", "Jungle", "Taiga"]: return
  t.bio = "Grassland"
  t.cleared = true
  if t.res == "Wood": t.res = ""
- sim.p.stock.Wood += 2
+ sim.gain(sim.p, "Wood", 2, c if c else sim.nearest(sim.p, i))
  for j in [i] + t.adj:
   var q = sim.world.tiles[j]
   if q.water: continue
@@ -158,7 +141,7 @@ static func markets(sim):
     available.Food += c.food
   for id in network:
    for k in DATA.basket:
-    for res in DATA.basket[k]: available[k] += sim.players[id].stock.get(res, 0)
+    if k != "Food": for res in DATA.basket[k]: available[k] += sim.held(sim.players[id], res)
   var prices = {}
   for k in available:
    prices[k] = maxi(1, roundi(DATA.price[k] * clampf(sqrt(demand / available[k]), DATA.price_floor, DATA.price_ceiling)))
@@ -166,7 +149,7 @@ static func markets(sim):
 
 static func pay(sim):
  var f = sim.p
- f.weariness = clampf(f.get("weariness", 0.0) + (-DATA.recover if not f.war else DATA.wear), 0.0, DATA.exhaustion)
+ f.weariness = clampf(f.get("weariness", 0.0) + (DATA.wear if f.war.any(func(w): return w < sim.players.size()) else -DATA.recover), 0.0, DATA.exhaustion)
  if not sim.has("Coinage"): return
  var cost = DATA.unit * sim.troops(f.id).size()
  for c in sim.towns(f.id):
@@ -177,7 +160,7 @@ static func pay(sim):
  f.freight = 0.0
  for l in f.lanes:
   if not l.raided:
-   l.cost = freight(sim, l.path)
+   l.cost = freight(sim, l.path) * 0.5
    f.freight += l.cost * DATA.freight_scale
  f.expenses = roundi(cost + f.freight)
  f.stock.Gold = maxi(0, f.stock.Gold - f.expenses)

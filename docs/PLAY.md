@@ -9,9 +9,9 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 1. For a repeatable opening, choose Egypt and set the map seed to 78. Any hills give stone and any forest, taiga or jungle gives wood; both lie within two tiles of every start. Move onto one and choose the wood or stone button. An action uses the rest of the unit’s movement.
 2. Collect one stone for Stone Tools, then one stone and one wood for Fire. Press **K** to change direction.
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
-4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city will wait for it. After Coinage, Economy lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
+4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Coinage, Economy lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 5 HP per point of tile food. Food you bring home goes to the first settlement at turn end.
-6. Study Language, open Culture and adopt a tradition. Agriculture changes camps to villages and existing hunters to builders. Train settlers to expand, or improve a rural tile with a builder.
+6. Study Language, open Culture and adopt a tradition. Agriculture turns camps into villages and hunters into settlers. Train settlers to expand. Cities build their own infrastructure on the rural tiles they own.
 
 ## River valleys and frontiers
 
@@ -57,7 +57,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 - **Research** uses materials and practice. Before Coinage, five turns of practice after prerequisites are met allow substitutes for missing materials. After Coinage, choose **Learn now** to spend gold on missing materials or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
 - **Explore the tree** by dragging and scrolling or pinching. **Fit tree** shows the revealed branches. Enter a revealed discovery in the search field and press Enter to center it.
 - **Cities** work one tile per resident, first using the tiles you pin and then their selected focus. Each resident eats two food per round. Borders grow a tile at a time as population and buildings increase. Settlement tiers require both technology and population.
-- **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Choose a tradition for each age, including missed ones. The laurels near the season open Great People. Your first prophet founds a religion: choose a historical symbol, or an invented one that you name yourself, then a belief, a sacred site and a holy unit. Each later prophet reforms the faith with another belief, up to three. After that a new belief replaces the oldest. Holy fighters grow stronger with each age and holy preachers convert in their own ways. Build your sacred site and gather five followers there for the Votive sun relic. House a work through the territory panel.
+- **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Choose a tradition for each age, including missed ones. The laurels near the season open Great People. Your first prophet founds a religion: choose a historical symbol, or an invented one that you name yourself, then a belief, a sacred site and a holy unit. Each later prophet reforms the faith with another belief, up to three. After that a new belief replaces the oldest. Holy fighters grow stronger with each age and holy preachers convert in their own ways. The city where it is founded becomes the holy city and raises your sacred site at once. The Relics tab of the Religion screen lists the tasks that earn relics. Finish them in any order. House a work through the territory panel.
 - **Diplomacy** lets you meet major leaders. Locate smaller powers on the map first. Gifts improve relations. An alliance needs 20 relations. Hotseat partners see treaty requests when they take control. A red mark on Diplomacy, on a ruler's emblem beside it and over their settlements means that ruler wants something: open their court to answer. Requests lapse after ten turns. Declaring war terminates trade and alliances.
 - **Government** types and policies come from discoveries. When a discovery opens a new government you may keep yours or change for free. Otherwise a government should stand for 20 turns: changing sooner costs gold, legitimacy, loyalty and stored food and brings eight turns of turmoil. Each type sets a number of policy slots, which grows with the ages. Every slot can be rewritten for free when a discovery brings a new policy. Rewriting them at another time costs gold and legitimacy and strains the country for four turns.
 - **Visual options** are under Menu, Advanced visuals. Unit size is Small, Standard or Large. Scenery is Less, Standard or Extra and thins or thickens trees, plants, rocks and resources.
@@ -100,7 +100,7 @@ Seasons reverse across the equator. Temperate farms and open grasslands yield ex
 - **Resources.** Crops, herds, ore and shoals spread over their whole tile. Any wooded tile yields wood and any hill yields stone. Tea, cocoa, diamonds and natural gas are new.
 - **Rivers and sea.** Boats use navigable rivers after Sailing. No one can settle on them, and bridging one needs Engineering. Before Steam Engine, sailing against an ocean current costs 2 moves.
 - **Trade.** Lead a Merchant (Trade) to another settlement to lay a trail. After Wheel your cities pave trade lanes one tile a turn for a stone, and with steel they become railroads.
-- **City states** pay friends (20 relations) half their gift and patrons all of it. At 45 relations, 40 gold makes one your vassal. Vassals drift away if neglected.
+- **City states** pay friends (20 relations) half their gift and a suzerain all of it. They ask favors, shown with a red mark; each one met is worth 20 relations. At 45 relations, 40 gold makes you suzerain: the city state becomes your ally, shares its sight and opens a unit, building, improvement or bonus that nobody else has. Rapa Nui teaches Moai, raised on coasts for stone. Neglected, they drift away.
 - **Barbarian clans** each have a temper: Raiders, Sellswords, Reavers, Wanderers, Keepers or Zealots. Pay tribute for 20 turns of peace, hire them, send them against a rival, storm the camp, or win them over at 50 relations and they build a city state.
 - **Energy.** After Electricity, coal, oil and natural gas plants burn fuel and each needs one resident to run.
 - **Units** have a class, armor and experience, and choose one of up to three traits at each promotion. A unit at 0 HP dies, whatever the cause.
@@ -111,3 +111,34 @@ Seasons reverse across the equator. Temperate farms and open grasslands yield ex
 Open **Settings → Advanced visuals**. A preset (Low, Medium, High or Ultra) sets shadows, ground detail, plants, clouds, anti-aliasing, sharpness and bloom at once, and the rows below show what it chose. Change any of them and the preset reads Custom. Brightness, contrast, colour and the frame limit are yours alone. On a world you have already explored widely, distant ground takes its new detail the next time you load the campaign. If the game runs slowly, lower **Sharpness** first, then **Shadows**.
 
 The **Shape** row in world setup leans a new planet toward broken coasts, island chains or inland seas.
+
+## Running cities (0.17)
+
+- **People.** Open a city and choose Population. Figures stand on the tiles and beside each building in the right panel. Click one to pin a resident there. The city places everyone else by the focus you pick; Balanced is the default.
+- **Stores.** Every city keeps its own food and materials. Units, buildings, infrastructure and wonders cost materials as well as labor. Labor is residents times means, plus building bonuses.
+- **Building.** Buildings stand in the city. Infrastructure goes on rural tiles the city owns. Farms run themselves and follow the season. Wonders need the right land and cannot be bought.
+- **Sight.** Settlements see three tiles, one more on hills and one less in thick woods. Mountains, hills and woods block the view.
+- **Technology list.** The left side of the knowledge tree lists ready technologies first, then revealed ones, then the next to come in grey, then known ones.
+- **Trade.** Select a merchant, press the trade route button and click a destination. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Coinage a route barters goods; after it, routes earn gold. The selected route is gold.
+- **Camps** show how many turns are left before they disband.
+- **Great People and Works** sits in the row of buttons at the top left. The date, age and turn are on the turn button at the bottom right. It lists great people, and every city's slots for great works, relics and artifacts. Artifacts come only from digs by archeologists and paleontologists. Relics need a religion: the Religion screen lists their tasks, which count in any order, and the first people to finish a task keeps its relic.
+
+## Fighting at a distance (0.17)
+
+- Select a ranged unit, or a city with enemy troops within two tiles, and point at a marked enemy: a red arc shows the shot. Click to fire. A city fires once a turn.
+- Aircraft and missiles live in cities. They can strike a tile, defend their city or patrol a tile, and aircraft always return. Missiles and bombs are used up.
+- The Atomic bomb needs a rested Bomber in the same city. Later nuclear missiles launch from a missile silo, a submarine or an aircraft.
+- Military supply routes are green, trade routes gold and attacks red.
+- Combat units can pillage enemy land. Civilians are captured, not killed.
+- The city where a faith is founded becomes its holy city. A religious victory needs it.
+
+## New in 0.18
+
+- **Knowledge** is trimmed to the 103 discoveries that open something. The selected discovery and your research goal sit at the top left.
+- **Red marks** on the system buttons say that something waits: a ruler's request, a favor asked by a city state, a discovery ready to learn, an open policy slot, a tradition to choose, a prophet, an idle merchant, a promotion or a rival close to winning.
+- **Rulers** come to you with requests and denunciations. The mark on Diplomacy and on their city leads to them. A ruler who declares war on you says so in person.
+- **War on free peoples.** Declare war on a city state or a barbarian camp from its audience, then attack it. Its suzerain will join in. A conquered city state is yours, but what it taught is lost for good. A broken camp gives up its loot and moves on. Settlements keep three tiles from both.
+- **Capitals** carry a star and a palace in the style of their people. Holy cities carry the sign of their faith and its shrine.
+- **Sea trade.** With Sailing, merchants take ship along coasts. Celestial Navigation or the Compass opens the ocean. A tile of water counts as half a tile toward the range of a route, and ships cover it faster than carts on open ground. Compass and Steam Engine make them faster still.
+- **Nuclear arms** level seven tiles: every building and improvement goes, and only wonders stand. Radioactive ash then covers those tiles, for 8 turns after an atomic bomb and 12 after a nuclear missile. It wounds units and cities every turn, stops all work there and bars new settlements. Missiles and nuclear arms can be sent to any tile in range, empty or not, except your own cities and the land of peoples you are at peace with.
+- **Stockpile.** Each city shows what it holds at the top of its panel on every tab.

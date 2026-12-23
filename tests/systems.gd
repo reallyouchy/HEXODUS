@@ -11,23 +11,25 @@ func _init():
 	p.age=14
 	assert(game.found(u)=="")
 	var c=game.cities.front()
-	# Founding uses up the band; a builder is raised for the field work.
+	# Founding uses up the band. Cities raise infrastructure themselves.
 	assert(u not in game.units)
-	u=game.spawn(0,"Builder",site)
+	u=game.spawn(0,"Settler",site)
 	var target=-1
 	for i in game.world.tiles[site].adj:
 		if game.can_move(u,i) and not game.world.tiles[i].water:target=i
 	assert(target>=0)
 	u.mp=2
 	assert(game.step(u,target)=="")
-	assert(game.improve(u,"Farm")=="")
+	game.units.erase(u)
+	c.stock.Wood=9
+	assert(game.improve_check(c,"Farm",target)=="" and game.complete_item(c,"Farm@%d"%target))
+	assert(c.stock.Wood<9)
 	assert(game.world.tiles[target].improvement=="Farm")
-	p.stock.Wood=3
-	assert(game.diplomacy(1,"Open route")!="")
-	assert(game.offers.size()==1 and not p.routes)
+	assert(game.diplomacy(1,"Trade pact")!="")
+	assert(game.offers.size()==1 and not game.has_accord(0,1,"Trade pact"))
 	game.p=game.players[1]
 	game.answer(game.offers.front(),true)
-	assert(1 in p.routes and 0 in game.p.routes)
+	assert(game.has_accord(0,1,"Trade pact"))
 	game.p=p
 	game.diplomacy(1,"Declare war")
 	assert(not p.routes and 1 in p.war and 0 in game.players[1].war)
@@ -39,20 +41,27 @@ func _init():
 	game.spawn(0,"Legion",site)
 	assert(game.merge(platoon)=="" and platoon.force==2)
 	var wing=game.spawn(1,"Air wing",target)
-	wing.defend=true
+	wing.defend=false
 	var rocket=game.spawn(0,"Missile",site)
 	assert(game.attack(rocket,wing,false)=="")
-	assert(wing.hp<100 and wing.hp>20 and rocket not in game.units)
+	assert(wing.hp<100 and wing.hp>0 and rocket not in game.units)
+	# A wing on guard rises to meet a bomber.
+	wing.hp=100
+	wing.defend=true
+	var bomber=game.spawn(0,"Bomber",site)
+	assert(game.attack(bomber,wing,false)=="" and bomber.hp<100 and wing.rose==game.turn)
 	game.great_people()
 	assert("Zoroaster" in p.people)
 	game.use_person("Zoroaster","Pilgrimage")
 	c.pop=19
 	game.spread(c,"faith",0,19)
+	assert("Sacred site" in c.built)
+	c.built.erase("Sacred site")
 	assert(game.allowed("Sacred site",c))
 	c.built=["Museum","Sacred site","Pyramids"]
-	c.works.append("Tablet")
+	assert(c.get("holy",-1)==0)
 	game.great_people()
-	assert("Votive sun" in p.works and game.slots(c)==4 and game.income(c)[5]>=5)
+	assert("Votive sun" in c.works and game.slots(c)==4 and game.income(c)[5]>=5)
 	assert(game.stage(c)==5)
 	var gain=game.income(c)[2]
 	p.trad[0]=1

@@ -1,5 +1,5 @@
 extends RefCounted
-## Production chains. Facilities in settlements turn stockpiled materials into goods each turn,
+## Production chains. Facilities turn the materials in their own city's stores into goods each turn,
 ## limited by their workers. Shortfalls are imported automatically once a people trades,
 ## so a map without tin or coal slows an economy instead of stopping it.
 const RAW = ["Wood", "Stone", "Copper", "Tin", "Iron", "Coal", "Oil", "Natural gas", "Uranium"]
@@ -26,11 +26,11 @@ func can_import(sim, f):
  return sim.has("Coinage", f) and (f.routes.size() > 0 or sim.has("Trade", f))
 
 ## Take inputs from stock, importing what is missing if allowed. Returns false and takes nothing if short.
-func take(sim, f, inputs, ledger):
+func take(sim, f, c, inputs, ledger):
  var cost = 0
  var buy = {}
  for k in inputs:
-  var short = max(0, inputs[k] - f.stock.get(k, 0))
+  var short = max(0, inputs[k] - sim.at_hand(c, k))
   if short > 0:
    if k in GOODS or not can_import(sim, f): return false
    buy[k] = short
@@ -41,9 +41,9 @@ func take(sim, f, inputs, ledger):
   f.stock.Gold -= cost
   ledger.spent += cost
   for k in buy:
-   f.stock[k] = f.stock.get(k, 0) + buy[k]
+   sim.gain(f, k, buy[k], c)
    ledger.imports[k] = ledger.imports.get(k, 0) + buy[k]
- for k in inputs: f.stock[k] -= inputs[k]
+ for k in inputs: sim.spend(f, k, inputs[k], c)
  return true
 
 func run(sim, f):
@@ -51,7 +51,7 @@ func run(sim, f):
   if not f.stock.has(k): f.stock[k] = 0
  var ledger = {"made": {}, "short": {}, "imports": {}, "spent": 0}
  var towns = sim.towns(f.id)
- var target = 12 + 6 * towns.size()
+ var target = 14
  var fusion = towns.any(func(c): return "Fusion plant" in c.built)
  for c in towns:
   c.powered = true
@@ -63,11 +63,11 @@ func run(sim, f):
     var idle = true
     for r in RECIPES[facility]:
      if r[2] and not sim.has(r[2], f): continue
-     if r[1].keys().all(func(k): return f.stock.get(k, 0) >= target): continue
+     if r[1].keys().all(func(k): return sim.at_hand(c, k) >= target): continue
      idle = false
-     if take(sim, f, r[0], ledger):
+     if take(sim, f, c, r[0], ledger):
       for k in r[1]:
-       f.stock[k] = f.stock.get(k, 0) + r[1][k]
+       sim.gain(f, k, r[1][k], c)
        ledger.made[k] = ledger.made.get(k, 0) + r[1][k]
       done = true
       break
@@ -77,8 +77,8 @@ func run(sim, f):
      break
   var grid = c.get("energy", [0, 0, 0.0])[2] >= 0.99 and c.energy[0] + int(fusion) > 0
   if "Factory" in c.built and not grid:
-   var fuel = "Fuel" if f.stock.get("Fuel", 0) > 0 else "Coal"
-   c.powered = take(sim, f, {fuel: 1}, ledger)
+   var fuel = "Fuel" if sim.at_hand(c, "Fuel") > 0 else "Coal"
+   c.powered = take(sim, f, c, {fuel: 1}, ledger)
    if not c.powered: ledger.short["Power"] = ledger.short.get("Power", 0) + 1
  f.industry = ledger
  return ledger

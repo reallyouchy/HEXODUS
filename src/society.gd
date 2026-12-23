@@ -27,8 +27,7 @@ func education(sim, c):
  return clampi(v, 0, 100)
 
 func jobs(sim, c):
- var staffed = c.built.filter(func(b): return b in sim.BUILD and b not in sim.WONDERS).size()
- return sim.work(c).size() + 2 * staffed + 1
+ return c.pop - maxi(0, sim.assign(c).idle - 1)
 
 func unemployed(sim, c):
  return max(0, c.pop - jobs(sim, c))
@@ -143,7 +142,7 @@ func happiness(sim, c):
  var content = living(sim, c) + 12 + int(f.get("legit", 60.0) * 0.12)
  content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 3 * mini(5, sim.Works.luxuries(sim, c))
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
- content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.size() + int(maxi(0, 100 - c.hp) * 0.25)
+ content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
  return clampi(content, 0, 100)
 
 func attraction(sim, c):

@@ -6,9 +6,9 @@ var targets = {}
 var timer = 0.0
 var veil = AudioEffectLowPassFilter.new()
 const BEDS = {
- "Taiga": "boreal", "Forest": "boreal", "Jungle": "canopy", "Monsoon forest": "canopy", "Tundra": "ridgewind",
+ "Taiga": "boreal", "Forest": "boreal", "Jungle": "canopy", "Tundra": "ridgewind",
  "Ice": "ridgewind", "Sea ice": "ridgewind", "Marsh": "reedbed", "Swamp": "reedbed", "Bog": "reedbed", "Mangroves": "reedbed", "Wetland": "reedbed", "Lake": "brook",
- "Desert": "dunes", "Steppe": "dunes"
+ "Desert": "dunes"
 }
 func _ready():
  for bus_name in ["Ambience", "Foley"]:

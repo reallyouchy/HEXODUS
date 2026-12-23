@@ -5,6 +5,7 @@ func run():
 	var profiles=preload("res://src/courts.gd")
 	for row in preload("res://src/rules.gd").CIVS:
 		var key=row[6]
+		if preload("res://src/stages.gd").has(key):continue
 		var director=profiles.new(key)
 		assert(director.p)
 		var scene=load("res://art/court/%s.glb"%key)

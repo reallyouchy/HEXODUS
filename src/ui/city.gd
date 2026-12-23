@@ -1,171 +1,182 @@
 extends RefCounted
+## The settlement's panels. On the left: production, purchases or the people. While the people are open,
+## a matching panel on the right lists the jobs inside buildings, and the map shows a figure on every tile
+## the city can work.
 
+## The panels reach down to the minimap, and stop short of it when the button for joining cities needs the room.
+static func depth(app):
+ var c = app.settle
+ var join = app.sim.Works.partner(app.sim, c) or app.sim.Works.planet_check(app.sim, c) == ""
+ return (746 if app.mini_shut else 620) - 76 - (44 if join else 0)
 
 static func show(app):
  var ui = app.ui
  var sim = app.sim
  var c = app.settle
  var v = sim.income(c)
- var d = ui.panel(app.hud, 18, 140, 340, 482, ui.INK, ui.LINE, 4)
- ui.block(d, 1, 1, 338, 66, Color("102838"))
- ui.icon(d, "Government", 14, 15, 34)
+ var tall = depth(app)
+ var d = ui.panel(app.hud, 18, 76, 340, tall, ui.INK, ui.LINE, 4)
+ ui.block(d, 1, 1, 338, 66, Color("1a5053"))
+ var seat = sim.is_capital(c)
+ ui.icon(d, "../production/capital" if seat else "Home", 14, 15, 34).tooltip_text = "Capital" if seat else ""
  ui.txt(d, c.name, 60, 5, 240, 31, 21, ui.PALE, true)
- ui.txt(d, sim.CITIES[sim.stage(c)] + "   /   " + "%.2fk people" % c.get("people", float(c.pop)), 61, 34, 250, 24, 15, ui.MUTED)
+ ui.txt(d, sim.CITIES[sim.stage(c)] + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
+ var left = sim.camp_left(c)
+ if left >= 0:
+  var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
+  note.mouse_filter = Control.MOUSE_FILTER_STOP
+  note.tooltip_text = "Camps follow the herds. Discover Shelter to stay for good."
+ elif c.has("holy"): 
+  ui.txt(d, "Holy city", 200, 34, 104, 24, 14, ui.GOLD, false, 2).tooltip_text = "Holy city of the " + sim.players[c.holy].faith
+  ui.icon(d, sim.Emblems.of(sim.players[c.holy].mark) if sim.players[c.holy].get("mark", "") else "Religion", 308, 37, 22)
+ if c.owner == sim.active and sim.bombard_targets(c): ui.glyph(d, "Bomb", 262, 4, 35, 33, app.aim_for.bind("bombard"), "Bombard enemy troops within %d tiles, once a turn" % sim.TOWN_RANGE, 5, 21)
  ui.glyph(d, "Close", 302, 4, 33, 35, app.select.bind(-1), "Deselect", 2, 18)
  if sim.stage(c) == 0: ui.glyph(d, "Delete", 266, 4, 33, 35, app.strike_camp, "Disband this camp. Its people scatter and no unit returns.", 5 if app.confirming == -10 - c.at else 2, 18)
  ui.rule(d, 1, 66, 338)
  var minted = sim.has("Coinage")
  if not minted and app.city_tab == "Buy": app.city_tab = "Production"
- ui.txt(d, "Food %+d    Industry +%d    " % [v[0], v[1]] + ("Gold +%d    " % v[3] if minted else "") + "Influence %.1f" % sim.city_influence(c, v), 8, 72, 324, 24, 14, ui.TEXT, false, 1)
+ ui.txt(d, "Food %+d   Industry +%d   " % [v[0], v[1]] + ("Gold +%d   " % v[3] if minted else "") + "Influence %d" % roundi(sim.city_influence(c, v)), 4, 72, 332, 24, 13, ui.TEXT, false, 1)
  ui.meter(d, 16, 98, 308, float(c.food) / (sim.Life.DATA.reserve * c.pop), Color("aed776"))
  var pair = sim.Works.partner(sim, c)
  var whole = sim.Works.planet_check(sim, c) == ""
  if pair or whole:
-  var join = ui.panel(app.hud, 18, 630 if app.mini_shut else 100, 340, 38, ui.INK, ui.GOLD, 4)
+  var join = ui.panel(app.hud, 18, 76 + tall + 6, 340, 38, ui.INK, ui.GOLD, 4)
   if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "Join every city on the planet into one", 16)
   else: ui.btn(join, "Join with " + pair.name, 3, 3, 334, 32, app.merge_cities, 1, "The two cities have grown into each other. Together they become a megalopolis", 16)
+ # The stockpile stays in view on every tab. What the tabs hold hangs below it.
+ var strip = stockpile(app, d, c, v)
+ d = ui.put(d, Control.new(), 0, strip, 340, tall - strip)
+ d.mouse_filter = Control.MOUSE_FILTER_IGNORE
  var tabs = ["Production", "Buy", "Population"]
- if sim.has("Agriculture"): tabs.append("Fields")
  if app.city_tab not in tabs: app.city_tab = "Production"
- var widths = [91, 53, 88, 68] if tabs.size() == 4 else [102, 102, 102]
- var x = 14
- for j in tabs.size():
+ for j in 3:
   var k = tabs[j]
   var locked = k == "Buy" and not minted
-  var swap = func(): app.city_tab = k; app.city_scroll = 0; app.rebuild()
-  ui.btn(d, k, x, 108, widths[j], 32, Callable() if locked else swap, 3 if app.city_tab == k else 0, "Research Coinage to use the treasury" if locked else "", 14)
-  x += widths[j] + 4
+  var swap = func():
+   app.city_tab = k
+   app.placing = ""
+   app.city_scroll = 0
+   if k == "Population": app.g.focus(c.at)
+   app.rebuild()
+  ui.btn(d, k, 14 + j * 106, 108, 102, 32, Callable() if locked else swap, 3 if app.city_tab == k else 0, "Research Coinage to use the treasury" if locked else "", 14)
  if app.city_tab == "Buy": app.city_buy(d, c)
  elif app.city_tab == "Production": app.city_production(d, c, v)
- elif app.city_tab == "Fields": fields(app, d, c)
- else: population(app, d, c)
+ else:
+  population(app, d, c, v)
+  jobs(app, c)
+
+const GOOD_ICONS = {"Food": "Food", "Wood": "Wood", "Stone": "Stone", "Hides": "res/Furs", "Tools": "Workshop", "Bronze": "../production/shield", "Steel": "../production/forge", "Machinery": "Options", "Fuel": "../production/refinery", "Electronics": "../production/chip"}
+
+## Everything this city holds, as icons with amounts. Returns how much room it took.
+static func stockpile(app, d, c, v):
+ var ui = app.ui
+ var sim = app.sim
+ var held = sim.stores(c)
+ var list = [["Food", int(c.food), v[0]], ["Wood", held.get("Wood", 0), 0], ["Stone", held.get("Stone", 0), 0]]
+ for k in held: if held[k] > 0 and k not in ["Food", "Wood", "Stone"]: list.append([k, held[k], 0])
+ var rows = mini(4, ceili(list.size() / 5.0))
+ var tall = 28 + rows * 30
+ var b = ui.panel(d, 10, 108, 320, tall, Color("123f42"), ui.GOLD, 4, false)
+ ui.txt(b, "STOCKPILE", 0, 2, 320, 22, 14, ui.GOLD, true, 1)
+ for j in mini(20, list.size()):
+  var e = list[j]
+  var cell = ui.put(b, Control.new(), 6 + j % 5 * 62, 25 + int(j / 5) * 30, 61, 28)
+  cell.mouse_filter = Control.MOUSE_FILTER_STOP
+  cell.tooltip_text = "%s   ·   %d%s" % [e[0], e[1], "   ·   %+d each turn" % e[2] if e[2] else ""]
+  var file = GOOD_ICONS.get(e[0], "res/" + e[0])
+  var art = ui.icon(cell, file if ResourceLoader.exists("res://art/icons/%s.svg" % file) else "Economy", 0, 1, 25, Color.WHITE if file.begins_with("res/") else ui.GOLD)
+  art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  ui.txt(cell, str(e[1]), 28, 1, 33, 25, 17 if e[1] < 1000 else 13, ui.PALE if e[1] else ui.MUTED)
+ return tall + 8
 
 static func _power(sim, c):
  var luxury = sim.Works.luxuries(sim, c)
- var core = sim.Works.cores(c).size()
- var text = "%d %s   ·   centre covers %d %s" % [luxury, "luxury" if luxury == 1 else "luxuries", core, "tile" if core == 1 else "tiles"]
  if sim.has("Electricity"):
   var e = sim.Works.energy(sim, c)
-  var met = c.get("energy", [0, 0, 0.0])[2]
-  text = "Energy %d of %d MW   ·   %.0f%% met   ·   %d luxuries" % [e[0], e[1], met * 100.0, luxury]
- return text
+  return "%d of %d MW   ·   %.0f%% met" % [e[0], e[1], c.get("energy", [0, 0, 0.0])[2] * 100.0]
+ return "%d" % luxury
 
-static func population(app, d, c):
+const FOCUS_ICONS = {"Balanced": "Government", "Food": "Food", "Production": "Mine", "Gold": "Gold", "Science": "Knowledge", "Culture": "Culture"}
+
+static func population(app, d, c, v):
  var ui = app.ui
  var sim = app.sim
- for i in 3:
-  var k = ["Balanced", "Food", "Industry"][i]
-  ui.btn(d, "Materials" if k == "Industry" else k, 14 + i * 104, 148, 100, 32, app.set_focus.bind(k), 3 if c.focus == k else 0, "Residents not pinned follow this focus", 14)
- var jobs = sim.occupations(c)
+ for i in sim.FOCUS.size():
+  var k = sim.FOCUS[i]
+  var open = not (k == "Gold" and not sim.has("Coinage"))
+  ui.glyph(d, FOCUS_ICONS[k], 14 + i * 53, 146, 48, 34, app.set_focus.bind(k) if open else Callable(), k + "   ·   residents who are not pinned follow this", 3 if c.focus == k else 0, 20)
+ var roles = sim.assign(c)
+ ui.txt(d, "%s focus   ·   %d of %d pinned" % [c.focus, sim.pins(c), c.pop], 14, 182, 230, 24, 13, ui.MUTED)
+ if sim.pins(c): ui.btn(d, "Release all", 244, 184, 82, 24, app.unpin_all, 0, "Let every resident follow the focus", 12)
+ var staffed = roles.desks.values().reduce(func(a, b): return a + b, 0)
  var soc = sim.society
- var rate = sim.border_rate(c)
- var grow = max(0.0, sim.border_cost(c) - c.get("border", 0.0))
  var rates = soc.vital(sim, c)
- var prices = sim.p.get("prices", sim.Life.DATA.price)
- var info = [
-  "Births %.1f   ·   Deaths %.1f per 1,000" % rates,
-  "%s   ·   Health %d   ·   Education %d" % ["Fresh water" if sim.Life.fresh(sim, c) else "No fresh water", sim.health(c), soc.education(sim, c)],
-  "Housing %d / %d   ·   Migration %+d   ·   Food %+.2f / k" % [c.pop, sim.housing(c), c.get("migration", 0), float(sim.income(c)[0]) / c.pop],
-  _power(sim, c),
-  "%d farmers   ·   %d laborers   ·   %d specialists" % [jobs.Farmers, jobs.Laborers, jobs.Specialists],
-  "Wages %.1f   ·   Buildings %.1f   ·   Weariness %.0f%%" % [c.get("wages", 0.0), c.get("maintenance", 0.0), sim.p.get("weariness", 0.0)],
-  "National costs %d   ·   Freight %.1f   ·   Units %.1f" % [sim.p.get("expenses", 0), sim.p.get("freight", 0.0), sim.troops(c.owner).size() * sim.Life.DATA.unit],
-  "Network prices   /   stock against demand",
-  "Food %d   ·   Wood %d   ·   Stone %d" % [prices.Food, prices.Wood, prices.Stone],
-  "Metals %d   ·   Fuel %d   ·   Goods %d" % [prices.Metals, prices.Fuel, prices.Goods],
-  "Living %d   ·   Crime %d   ·   Happiness %d" % [soc.living(sim, c), soc.crime(sim, c), soc.happiness(sim, c)],
-  "%s   ·   Loyalty %d   ·   Border in %s" % [sim.identity(c), c.get("loyalty", 100), app.turns_left(grow, rate)],
-  "Tap to pin a tile. Hover for yield factors."
- ]
- var tiles = sim.territory(c)
- var worked = sim.work(c)
- var offset = info.size() * 21
- var a = ui.scroll(d, 8, 186, 330, 242, offset + tiles.size() * 34)
- for j in info.size():
-  ui.txt(a, info[j], 6, j * 21, 300, 21, 13, ui.GOLD if j in [0, 7, 12] else ui.TEXT)
+ var left = maxf(0.0, sim.border_cost(c) - c.get("border", 0.0))
+ var rows = [
+  ["Residents", "%d of %d housed" % [c.pop, sim.housing(c)]],
+  ["At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size(), staffed, roles.idle]],
+  ["Growth", "Births %.1f   ·   Deaths %.1f per 1,000" % rates],
+  ["Migration", "%+d" % c.get("migration", 0)],
+  ["Health", "%d   ·   %s" % [sim.health(c), "fresh water" if sim.Life.fresh(sim, c) else "no fresh water"]],
+  ["Education", "%d" % soc.education(sim, c)],
+  ["Living standard", "%d   ·   Crime %d   ·   Happiness %d" % [soc.living(sim, c), soc.crime(sim, c), soc.happiness(sim, c)]],
+  ["Culture", "%s   ·   Loyalty %d" % [sim.identity(c), c.get("loyalty", 100)]],
+  ["Border", "Next tile in %s" % app.turns_left(left, sim.border_rate(c))],
+  ["Upkeep", "Wages %.1f   ·   Buildings %.1f" % [c.get("wages", 0.0), c.get("maintenance", 0.0)]],
+  ["Energy" if sim.has("Electricity") else "Luxuries", _power(sim, c)]]
+ var a = ui.scroll(d, 8, 212, 330, d.size.y - 218, rows.size() * 24)
  app.keep_scroll(a)
- for j in tiles.size():
-  var id = tiles[j]
-  var t = sim.world.tiles[id]
-  var out = sim.food_yield(t)
-  var resting = sim.Life.plan(t, sim.turn) == "Fallow"
-  var b = ui.btn(a, "", 4, offset + j * 34, 300, 30, Callable() if resting else app.toggle_tile.bind(id), 3 if id in worked else 0)
-  var tip = "Rain %.0f%%   ·   Erosion %.0f%%   ·   Flood %.2f%%" % [100.0 * sim.Almanac.rain(sim.turn, t), 100.0 * t.get("erosion", 0.0), 100.0 * sim.hazards.risk(sim.world, id).get("Flood", 0.0)]
-  if not t.water:
-   tip += "\nSoil %.0f%%   ·   Warm %.2f days   ·   %s" % [100.0 * sim.Life.fertility(t, sim.turn), sim.Life.warm_days(t), "Irrigated" if sim.Life.watered(t) else "Rain-fed"]
-  if t.res in sim.Planet.ANIMALS or t.res == "Fish": tip += "\nStock %.0f%%" % [sim.Life.stock(t, sim.turn) * 100.0]
-  b.tooltip_text = tip
-  var built = t.get("wonder", "") if t.get("wonder", "") else (t.get("building", "") if t.get("building", "") else t.improvement)
-  ui.txt(b, (sim.title(built) if built else t.bio) + ("   " + sim.shown_res(t) if sim.shown_res(t) else ""), 8, 3, 150, 24, 13, ui.TEXT)
-  ui.txt(b, "%d food" % out, 150, 3, 90, 24, 12, ui.GOLD)
-  ui.txt(b, "Fallow" if resting else "Pinned" if id in c.locked else ("Work" if id in worked else ""), 232, 3, 62, 24, 12, ui.SEA, false, 2)
- var u = sim.unit_at(c.at, c.owner)
- if u: ui.btn(d, "Select " + u.kind, 14, 434, 312, 38, app.focus_unit.bind(u))
- else: ui.btn(d, "House a work   /   %d slots" % sim.slots(c), 14, 434, 312, 38, app.house_work if sim.p.works and sim.slots(c) > c.works.size() else Callable())
+ var y = 0
+ for r in rows:
+  ui.txt(a, r[0], 6, y, 96, 22, 13, ui.MUTED)
+  ui.txt(a, r[1], 102, y, 208, 22, 12 if r[1].length() > 34 else 13, ui.TEXT)
+  y += 24
 
-static func fields(app, d, c):
+const MADE = ["food", "industry", "gold", "scholarship", "influence"]
+static func jobs(app, c):
  var ui = app.ui
  var sim = app.sim
- var life = sim.Life
- var turn = sim.turn
- var plots = sim.territory(c).filter(func(i): return life.field(sim.world.tiles[i]))
- if plots.is_empty():
-  ui.icon(d, "Food", 146, 207, 48)
-  ui.txt(d, "No fields yet", 14, 263, 312, 32, 20, ui.PALE, true, 1)
-  ui.txt(d, "Build a farm away from wildlife or claim wheat, rice or corn.", 24, 301, 292, 68, 16, ui.TEXT, false, 1, true)
-  return
- var worked = sim.work(c)
- ui.txt(d, "Food per worker   ·   %d-turn plans" % sim.Almanac.SEASON, 14, 146, 312, 23, 15, ui.GOLD)
- ui.txt(d, "Intensive drains soil faster. Fallow frees a worker.", 14, 170, 312, 21, 13, ui.MUTED)
- var body = ui.scroll(d, 10, 198, 326, 272, plots.size() * 136)
- app.keep_scroll(body)
- for j in plots.size():
-  var id = plots[j]
-  var t = sim.world.tiles[id]
-  var order = life.plan(t, turn)
-  var resting = order == "Fallow"
-  var soil = life.fertility(t, turn)
-  var card = ui.panel(body, 3, 136 * j, 302, 130, Color("102838"), ui.LINE, 4, false)
-  var label = t.res if t.res in sim.Planet.PLANTS else "Farm"
-  ui.btn(card, "%s  ·  %d" % [label, id], 6, 5, 113, 27, app.g.focus.bind(id), 2, "Locate this field", 14)
-  var status = "Resting" if resting else "Worked" if id in worked else "Idle"
-  ui.txt(card, status, 123, 5, 78, 27, 14, ui.SEA if id in worked else ui.MUTED, false, 1)
-  ui.btn(card, "Unpin" if id in c.locked else "Pin", 215, 5, 80, 27, Callable() if resting else app.toggle_tile.bind(id), 0, "Reserve a worker for this field", 14)
-  var supply = "Irrigated" if life.watered(t) else "Rain-fed"
-  ui.txt(card, "Soil %.0f%%   ·   Rain %.0f%%   ·   %s" % [100.0 * soil, 100.0 * sim.Almanac.rain(turn, t), supply], 10, 34, 282, 21, 14, ui.TEXT)
-  ui.meter(card, 10, 57, 282, soil, Color("aed776"))
-  var tips = ["A recovery crop every %d seasons." % life.DATA.rotation_cycle, "Up to %.0f%% more food on fertile soil. Soil loss ×%.1f." % [100.0 * life.DATA.intensive_gain, life.DATA.intensive_cost], "Stop production and recover up to %.1f soil points per turn." % (100.0 * life.DATA.fallow)]
-  for k in life.PLANS.size():
-   var plan = life.PLANS[k]
-   var text = "%s  %d" % [plan, sim.food_yield(t, plan)]
-   ui.btn(card, text, 7 + k * 97, 69, 94, 31, app.plan_field.bind(id, plan), 3 if plan == order else 0, tips[k], 13)
-  var recovery = sim.rotating(id, sim.p) and order == "Rotation"
-  var after = life.soil_after(t, turn, recovery, order == "Intensive") if id in worked else life.fertility(t, turn + 1)
-  var note = "Recovery crop" if recovery else "Normal crop"
-  if order != "Rotation": note = "Rotation in %d turns" % (t.plan_end - turn)
-  elif id not in worked: note = "Unworked"
-  ui.txt(card, "Next soil %.1f%%   ·   %s" % [100.0 * after, note], 10, 102, 282, 22, 13, ui.GOLD if after < soil else ui.SEA)
+ var d = ui.panel(app.hud, 1082, 76, 340, 520 if app.net.active() else 544, ui.INK, ui.LINE, 4)
+ d.name = "CityJobs"
+ ui.block(d, 1, 1, 338, 66, Color("1a5053"))
+ ui.icon(d, "Workshop", 14, 15, 34)
+ ui.txt(d, "Buildings", 60, 5, 240, 31, 21, ui.PALE, true)
+ ui.txt(d, "Click a figure to pin a resident there", 61, 34, 270, 24, 14, ui.MUTED)
+ ui.rule(d, 1, 66, 338)
+ var roles = sim.assign(c)
+ var staffed = c.built.filter(func(k): return sim.desk(k))
+ var rest = c.built.filter(func(k): return not sim.desk(k))
+ var a = ui.scroll(d, 8, 76, 330, d.size.y - 82, 56 + staffed.size() * 56 + (34 + rest.size() * 40 if rest else 0) + (60 if not c.built else 0))
+ var y = 0
+ var hall = ui.panel(a, 4, y, 302, 50, ui.BLUE, ui.LINE, 3, false)
+ ui.txt(hall, "City center", 10, 2, 180, 24, 16, ui.PALE)
+ ui.txt(hall, "+1 industry each", 10, 25, 180, 20, 12, ui.MUTED)
+ for n in mini(5, roles.idle): ui.icon(hall, "Citizen", 266 - n * 26, 12, 26, ui.SEA)
+ if roles.idle > 5: ui.txt(hall, "%d" % roles.idle, 112, 12, 40, 26, 15, ui.SEA, false, 2)
+ y += 56
+ for k in staffed:
+  var job = sim.desk(k)
+  var here = roles.desks.get(k, 0)
+  var held = mini(here, c.get("desks", {}).get(k, 0))
+  var b = ui.panel(a, 4, y, 302, 50, ui.BLUE, ui.SEA if here else ui.LINE, 3, false)
+  ui.txt(b, k, 10, 2, 184, 24, 16 if k.length() < 18 else 13, ui.PALE)
+  ui.txt(b, "+%d %s each" % [job[2], MADE[job[1]]] if c.pop > 1 else "Opens at two residents", 10, 25, 190, 20, 12, ui.MUTED)
+  for n in job[0]:
+   var pinned = n < held
+   var tip = "Pinned here. Click to release" if pinned else ("Works here now. Click to pin" if n < here else "Free place. Click to pin a resident here")
+   var at = 262 - (job[0] - 1 - n) * 36
+   var e = ui.btn(b, "", at, 7, 34, 36, app.toggle_desk.bind(k, not pinned) if c.pop > 1 else Callable(), 0, tip)
+   ui.icon(e, "Citizen", 4, 5, 26, ui.GOLD if pinned else (ui.SEA if n < here else Color("4a6070")))
+   if pinned: ui.icon(e, "Lock", 20, 22, 13, ui.PALE)
+  y += 56
+ if rest:
+  ui.txt(a, "WITHOUT JOBS", 8, y + 6, 290, 24, 13, ui.GOLD)
+  y += 34
+  for k in rest:
+   var b = ui.panel(a, 4, y, 302, 36, Color("18494c"), ui.LINE, 3, false)
+   ui.txt(b, k, 10, 4, 130, 28, 14, ui.TEXT)
+   ui.txt(b, sim.BUILD[k][2] if sim.BUILD.has(k) else "", 136, 4, 158, 28, 11, ui.MUTED, false, 2)
+   y += 40
+ if not c.built: ui.txt(a, "Build a library, market or workshop to give residents work in town.", 10, y, 290, 50, 14, ui.MUTED, false, 1, true)
 
-static func territory(app):
- var c = app.settle
- var ui = app.ui
- var sim = app.sim
- var d = app.frame("Territory   /   " + c.name, 790, 636)
- for i in 3:
-  var k = ["Balanced", "Food", "Industry"][i]
-  ui.btn(d, "Materials" if k == "Industry" else k, 34 + i * 242, 94, 231, 42, app.set_focus.bind(k), 3 if c.focus == k else 0)
- ui.txt(d, "Pin priority tiles. Remaining residents follow the chosen focus.", 34, 149, 728, 36, 17, ui.MUTED)
- var tiles = sim.territory(c)
- var worked = sim.work(c)
- var a = ui.scroll(d, 34, 196, 730, 361, tiles.size() * 49)
- for j in tiles.size():
-  var id = tiles[j]
-  var t = sim.world.tiles[id]
-  var out = sim.food_yield(t)
-  var resting = sim.Life.plan(t, sim.turn) == "Fallow"
-  var b = ui.btn(a, "", 0, j * 49, 695, 43, Callable() if resting else app.toggle_tile.bind(id), 3 if id in worked else 0)
-  ui.txt(b, ("%02d    " % j) + t.bio + "   " + sim.shown_res(t), 13, 6, 306, 30, 17, ui.TEXT)
-  ui.txt(b, "%d food" % out, 317, 6, 199, 30, 16, ui.GOLD)
-  ui.txt(b, "Fallow" if resting else "Pinned" if id in c.locked else ("Working" if id in worked else "Idle"), 530, 6, 147, 30, 16, ui.SEA, false, 2)
- ui.btn(d, "Store next artifact   /   %d free slots" % (sim.slots(c) - c.works.size()), 35, 574, 438, 39, app.house_work if sim.p.works and sim.slots(c) > c.works.size() else Callable())
- ui.btn(d, "Done", 568, 574, 183, 39, app.close, 1)
+static func territory(app): show(app)

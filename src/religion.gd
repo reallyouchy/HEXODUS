@@ -130,6 +130,7 @@ static func found(sim, f, rite):
  f.belief = [rite.belief]
  # The founders' own settlements are the first to listen.
  for c in sim.towns(f.id): sim.spread(c, "faith", f.id, 2)
+ sim.consecrate(f)
  for other in sim.players: sim.log_event(other.id, "%s founded %s" % [sim.label(f.id), f.faith])
  return ""
 

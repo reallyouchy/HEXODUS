@@ -6,12 +6,13 @@ var meshes = {}
 var march
 var squads = {}
 var facing = {}
-var trains = []
+## Torches, lanterns and later lamps that companies light at night: [squad, flame, light].
+var torches = []
 
 ## Model, how many, spacing between them, size. Several rows make a mixed company.
 ## Larger than life, so that an army stands out among houses. The Unit size setting picks the column:
 ## people and riders first, then engines, then ships and aircraft, which are long to begin with.
-const GROW = [[1.5, 2.3, 3.1], [1.5, 2.0, 2.5], [1.5, 1.7, 1.95]]
+const GROW = [[2.5, 3.6, 4.7], [2.35, 3.1, 3.8], [2.2, 2.6, 3.0]]
 const LONG = ["Air wing", "Bomber", "Jet fighter"]
 var size = 1
 func grow(kind, sea): return GROW[2 if sea or kind in LONG else (1 if ENGINES.has(kind) else 0)][size]
@@ -21,22 +22,23 @@ const CAST = {
 "Hunter-gatherer": [["Hunter", 2], ["Huntress", 2], ["Settler woman", 1], ["Hunter", 1]],
 "Scout": [["Scout", 3]],
 "Settler": [["Handcart", 1], ["Settler", 2], ["Settler woman", 2], ["Packhorse", 1], ["Settler", 1]],
-"Builder": [["Worker", 4], ["Handcart", 1]],
+"Archeologist": [["Digger", 2], ["Worker", 2]],
+"Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],
 "Missionary": [["Priest", 4]], "Dervish": [["Priest", 3]], "Bhikkhu": [["Priest", 5]], "Jesuit": [["Priest", 3], ["Noble", 1]], "Inquisitor": [["Priest", 2], ["Swordsman", 2]], "Magus": [["Noble", 1], ["Priest", 3]], "Palmer": [["Priest", 2], ["Packhorse", 1], ["Settler", 1]], "Druid": [["Priest", 3], ["Archer", 3]],
 "Great person": [["Noble", 1], ["Settler", 2]]}
-const LOOKS = {"Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Musketeer", "Janissary": "Musketeer", "Mohawk warrior": "Tribal", "Imbangala": "Tribal", "Potsdam Giants": "Musketeer", "Nim warrior": "Hoplite", "Kasir guard": "Hoplite", "Toa": "Tribal", "Redum": "Spearman", "Spartiate": "Hoplite", "Terracotta guard": "Crossbowman", "Legio X Equestris": "Legionary", "Sarawit": "Spearman", "Sacred Band": "Hoplite", 
-"Spearmen": "Spearman", "Medjay": "Spearman", "Immortals": "Hoplite", "Bronze Guard": "Hoplite", "Legion": "Legionary", "Praetorian": "Legionary",
-"Samurai": "Samurai", "Eagle warrior": "Tribal", "Holkan": "Tribal", "Impi": "Tribal", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
-"Crossbowmen": "Crossbowman", "Pikemen": "Pikeman", "Musketeers": "Musketeer", "Riflemen": "Rifleman", "Old Guard": "Rifleman", "Infantry": "Trooper", "Missile team": "Missileer"}
-const RIDERS = {"Knight Templar": "Knight", "Hospitaller": "Knight", "Ghazi": "Horseman", "Paladin": "Knight", "Mamluk": "Horseman", "Mansabdar": "Knight", "Llanero": "Hussar", "Cossack": "Hussar", "Bucellarii": "Horse archer", "Conquistador": "Knight", "Ghulam": "Horse archer", "Dragão": "Hussar", "Hun raider": "Horse archer", "Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
+const LOOKS = {"Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Continental", "Janissary": "Janissary", "Mohawk warrior": "Mohawk", "Imbangala": "Imbangala", "Potsdam Giants": "Grenadier", "Nim warrior": "Holy guard", "Kasir guard": "Holy guard", "Toa": "Toa", "Redum": "Holy guard", "Spartiate": "Spartiate", "Terracotta guard": "Terracotta guard", "Legio X Equestris": "Praetorian", "Sarawit": "Spearman", "Sacred Band": "Hoplite", 
+"Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Bronze Guard": "Hoplite", "Legion": "Legionary", "Praetorian": "Praetorian",
+"Samurai": "Samurai", "Eagle warrior": "Eagle knight", "Holkan": "Maya holkan", "Impi": "Zulu warrior", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
+"Crossbowmen": "Crossbowman", "Pikemen": "Pikeman", "Musketeers": "Musketeer", "Riflemen": "Rifleman", "Old Guard": "Old Guard", "Infantry": "Trooper", "Missile team": "Missileer"}
+const RIDERS = {"Camel archer": "Horse archer", "Knight Templar": "Knight", "Hospitaller": "Knight", "Ghazi": "Horseman", "Paladin": "Knight", "Mamluk": "Mamluk", "Mansabdar": "Knight", "Llanero": "Hussar", "Cossack": "Cossack", "Bucellarii": "Horse archer", "Conquistador": "Conquistador", "Ghulam": "Mamluk", "Dragão": "Hussar", "Hun raider": "Horse archer", "Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
 # Model, count, spacing, size, crew
-const ENGINES = {"Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Catapult", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Catapult", 2, 0.17, 1.05, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["~Elephantry", 3, 0.17, 1.9, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Galley", 1, 0.3, 1.5, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
+const ENGINES = {"Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Hwacha", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Siege tower", 1, 0.17, 0.95, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["~Elephantry", 3, 0.17, 1.9, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Trireme", 1, 0.3, 1.45, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
 "Chariot": ["Chariot", 3, 0.17, 0.95, ""], "War elephant": ["~Elephantry", 3, 0.17, 1.9, ""],
 "Catapult": ["Catapult", 2, 0.17, 0.95, "Swordsman"], "Trebuchet": ["Trebuchet", 1, 0.2, 1.0, "Swordsman"], "Cannon": ["Cannon", 2, 0.14, 1.1, "Musketeer"],
 "Artillery": ["Howitzer", 2, 0.15, 1.1, "Rifleman"], "Anti-tank gun": ["Howitzer", 2, 0.15, 0.9, "Trooper"], "Rocket artillery": ["Rocket truck", 2, 0.17, 1.0, "Trooper"],
 "Tank": ["Tank", 3, 0.17, 0.85, ""], "Battle tank": ["Battle tank", 3, 0.19, 0.85, ""], "Mech infantry": ["Mech", 4, 0.13, 0.9, ""], "Helicopter": ["Helicopter", 2, 0.24, 1.0, ""],
-"Missile": ["Missile", 1, 0.2, 1.0, "Trooper"], "Nuclear missile": ["Missile", 1, 0.2, 1.4, "Trooper"], "Cruise missile": ["Missile", 2, 0.16, 0.75, ""],
+"Missile": ["Missile", 1, 0.2, 1.0, "Trooper"], "Nuclear missile": ["Missile", 1, 0.2, 1.4, "Trooper"], "Atomic bomb": ["Atomic bomb", 1, 0.2, 1.2, "Trooper"], "Cruise missile": ["Missile", 2, 0.16, 0.75, ""],
 "Air wing": ["Fighter", 3, 0.26, 1.0, ""], "Bomber": ["Bomber", 2, 0.36, 0.95, ""], "Jet fighter": ["Jet", 3, 0.26, 1.0, ""], "Drone swarm": ["Drone", 6, 0.13, 0.9, ""],
 "Galley": ["Galley", 1, 0.3, 1.5, ""], "Wa'a": ["Canoe", 2, 0.22, 1.3, ""], "Longship": ["Longship", 1, 0.3, 1.5, ""], "Frigate": ["Galleon", 1, 0.3, 1.25, ""], "Galleon": ["Galleon", 1, 0.3, 1.5, ""],
 "Ship of the line": ["Galleon", 1, 0.3, 1.7, ""], "Ironclad": ["Ironclad", 1, 0.3, 1.5, ""], "Destroyer": ["Destroyer", 1, 0.3, 1.35, ""], "Battleship": ["Battleship", 1, 0.3, 1.45, ""], "Submarine": ["Submarine", 1, 0.3, 1.35, ""]}
@@ -46,16 +48,16 @@ func setup(globe):
  march = g.scape.lone_mat.duplicate()
  march.set_shader_parameter("gait", 1.0)
  g.scape.lone_mat.set_shader_parameter("gait", 0.0)
- var scene = preload("res://art/troops.glb").instantiate()
- for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
- scene.free()
+ for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb")]:
+  var scene = pack.instantiate()
+  for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
+  scene.free()
  meshes["~Elephantry"] = g.scape.meshes.get("~Elephantry", null)
 
 func clear():
  for s in squads.values(): s.node.queue_free()
- for s in trains: s.node.queue_free()
  squads = {}
- trains = []
+ torches = []
 
 func afloat(u): return g.w.tiles[u.at].water or (g.w.waterway(u.at) and g.sim.UNITS[u.kind][7] == "Sea")
 
@@ -122,7 +124,7 @@ func stand(s, v, id, yaw, lift = 0.0):
  for part in s.parts:
   for j in part[1].size():
    var r = part[1][j]
-   var a = Vector2(r[1], r[2]) * s.grow * (0.94 if s.grow > 2.0 else 1.0)
+   var a = Vector2(r[1], r[2]) * s.grow * 0.94 * minf(1.0, pow(3.0 / s.grow, 0.6))
    var b = g.pose(v) * Basis(Vector3.UP, yaw)
    var at = (v + (b.x * a.x + b.z * a.y) * g.w.spacing).normalized()
    var where = g.w.locate(at, id)
@@ -162,19 +164,111 @@ func refresh():
   if not facing.has(u.uid): facing[u.uid] = fposmod(u.uid * 2.4, TAU)
   squads[u.uid] = s
   stand(s, post(u.at), u.at, facing[u.uid], s.lift)
- for l in sim.p.get("lanes", []).slice(0, 14):
-  var path = l.path.filter(func(i): return i in sim.p.seen)
-  if path.size() < 2 or l.raided: continue
-  var age = sim.p.age
-  var rows = [["Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad"), 0.0, 0.0, 0.9]] if l.sea else ([["Merchant", 0.0, 0.1, 0.9], ["Packhorse", 0.0, 0.02, 0.85], ["Packhorse", 0.02, -0.07, 0.85], ["Merchant", -0.02, -0.14, 0.9]] if age < 9 else [["Rocket truck", 0.0, 0.0, 0.7]])
-  if l.sea == false and age >= 9: rows = [["Handcart", 0.0, 0.05, 1.0], ["Packhorse", 0.0, -0.06, 0.9], ["Merchant", 0.05, 0.05, 0.9]]
-  var s = assemble(rows, self)
-  s.sea = l.sea
-  s.grow = grow("", l.sea)
-  s.path = path
-  s.phase = randf() * path.size()
-  for part in s.parts: part[0].material_override = march
-  trains.append(s)
+  if sim.has("Fire", sim.players[u.owner]) and s.lift == 0.0: kindle(s, sim.players[u.owner])
+
+## Once a people has fire, its companies carry their own light after dark.
+func kindle(s, f):
+ var modern = g.sim.has("Electricity", f)
+ for part in s.parts:
+  for j in range(0, part[1].size(), 3):
+   if torches.size() > 60: return
+   var pole = MeshInstance3D.new()
+   pole.mesh = stick()
+   pole.material_override = wood
+   pole.cast_shadow = 0
+   s.node.add_child(pole)
+   var flame
+   if modern:
+    flame = MeshInstance3D.new()
+    flame.mesh = bulb()
+    flame.material_override = lamp
+   else:
+    flame = g.kit.get_node("Firelight").duplicate()
+    flame.material_override = g.flame_mat
+    for bit in flame.get_children(): bit.material_override = g.flame_mat
+   flame.cast_shadow = 0
+   s.node.add_child(flame)
+   var glow = MeshInstance3D.new()
+   glow.mesh = halo_mesh
+   glow.material_override = halo_cool if modern else halo_warm
+   glow.cast_shadow = 0
+   s.node.add_child(glow)
+   var light = null
+   if j == 0 and not s.has("lit"):
+    s.lit = true
+    light = OmniLight3D.new()
+    light.light_color = Color("ffe9c0") if modern else Color("ff9a45")
+    light.omni_range = 0.4 * g.cell_scale()
+    light.shadow_enabled = false
+    s.node.add_child(light)
+   torches.append([s, part[0], j, pole, flame, light, modern, s.get("sea", false), glow])
+ carry()
+
+## A soft halo around each flame, so that it shows from afar.
+var halo_mesh = QuadMesh.new()
+var halo_warm = halo(Color(1.0, 0.55, 0.2, 0.55))
+var halo_cool = halo(Color(1.0, 0.88, 0.62, 0.45))
+func halo(c):
+ halo_mesh.size = Vector2(0.11, 0.11)
+ var m = flat(c, true)
+ var fade = GradientTexture2D.new()
+ fade.gradient = Gradient.new()
+ fade.gradient.set_color(0, Color(1, 1, 1, 1))
+ fade.gradient.set_color(1, Color(1, 1, 1, 0))
+ fade.gradient.add_point(0.35, Color(1, 1, 1, 0.3))
+ fade.fill = GradientTexture2D.FILL_RADIAL
+ fade.fill_from = Vector2(0.5, 0.5)
+ fade.fill_to = Vector2(0.5, 0.0)
+ m.albedo_texture = fade
+ m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+ m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+ return m
+
+var wood = flat(Color("5a3c22"))
+var lamp = flat(Color("fff0c4"), true)
+func flat(c, glow = false):
+ var m = StandardMaterial3D.new()
+ m.albedo_color = c
+ if glow: m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ return m
+var stick_mesh
+func stick():
+ if not stick_mesh:
+  stick_mesh = CylinderMesh.new()
+  stick_mesh.top_radius = 0.0011
+  stick_mesh.bottom_radius = 0.0008
+  stick_mesh.height = 0.032
+  stick_mesh.radial_segments = 5
+  stick_mesh.rings = 1
+ return stick_mesh
+var bulb_mesh
+func bulb():
+ if not bulb_mesh:
+  bulb_mesh = SphereMesh.new()
+  bulb_mesh.radius = 0.0032
+  bulb_mesh.height = 0.0064
+  bulb_mesh.radial_segments = 8
+  bulb_mesh.rings = 4
+ return bulb_mesh
+
+func carry():
+ var dark = g.night > 0.55
+ var flick = 0.85 + 0.15 * sin(g.time * 11.0) * sin(g.time * 7.3)
+ for t in torches:
+  t[3].visible = dark and not t[7]
+  t[4].visible = dark
+  t[8].visible = dark
+  if t[5]: t[5].visible = dark
+  if not dark: continue
+  var tr = t[1].multimesh.get_instance_transform(t[2])
+  var hand = Vector3(0.0125, 0.062, 0.012) if not t[7] else Vector3(0.0, 0.09, -0.06)
+  t[3].transform = tr * Transform3D(Basis(), hand - Vector3(0, 0.017, 0))
+  t[4].transform = tr * Transform3D(Basis().scaled(Vector3.ONE * (1.0 if t[6] else 0.0085)), hand)
+  t[8].position = tr * hand
+  if t[5]:
+   t[5].position = tr * (hand + Vector3(0, 0.02, 0.01))
+   t[5].light_energy = (0.75 if t[6] else 0.85 * flick) * smoothstep(0.55, 0.8, g.night)
 
 func walk(uid, origin):
  if not squads.has(uid) or origin == squads[uid].at: return
@@ -205,16 +299,4 @@ func advance(delta):
   if f >= 1.0:
    s.erase("time")
    for part in s.parts: part[0].material_override = g.scape.lone_mat
- if not g.motion: return
- var look = g.shell.basis.inverse() * Vector3.BACK
- for s in trains:
-  # There and back again.
-  var span = s.path.size() - 1.0
-  var k = pingpong(g.time * 0.22 + s.phase, span)
-  var back = fposmod(g.time * 0.22 + s.phase, span * 2.0) > span
-  var i = mini(int(k), s.path.size() - 2)
-  var a = g.w.tiles[s.path[i]].p
-  var b = g.w.tiles[s.path[i + 1]].p
-  var v = a.lerp(b, k - i).normalized()
-  s.node.visible = look.distance_squared_to(v) < 1.2
-  if s.node.visible: stand(s, v, g.w.locate(v, s.path[i]), g.scape.yaw_to(v, a if back else b))
+ carry()

@@ -14,11 +14,11 @@ const KINDS = {
 "Hurricane": {"icon": "storm", "guard": "Telecommunications", "note": "Warm, wet coasts"},
 "Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults"},
 "Drought": {"icon": "sun", "guard": "Agriculture", "note": "Dry grass and desert"},
-"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and steppe"},
+"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and grassland"},
 "Blizzard": {"icon": "snow", "guard": "Shelter", "note": "Cold lands"},
 "Tornado": {"icon": "storm", "guard": "Telecommunications", "note": "Open interior plains in spring and summer"}}
-const DRY = ["Desert", "Steppe", "Savannah"]
-const BURN = ["Forest", "Taiga", "Steppe", "Savannah", "Grassland"]
+const DRY = ["Desert", "Savannah"]
+const BURN = ["Forest", "Taiga", "Savannah", "Grassland"]
 
 var recent = []
 
@@ -168,7 +168,7 @@ func strike(sim, kind, c, center, sev, rng):
      if t.improvement: lost.append(t.improvement + " burned")
      t.improvement = ""
      t["burnt"] = sim.turn
-   if c.owner < sim.players.size(): sim.players[c.owner].stock.Wood = max(0, sim.players[c.owner].stock.Wood - 6 * sev)
+   if c.owner < sim.players.size(): sim.spend(sim.players[c.owner], "Wood", mini(int(6 * sev), sim.stores(c).get("Wood", 0)), c)
   "Tornado":
 
    c.hp = max(10, c.hp - 15 * sev)
