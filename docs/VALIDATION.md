@@ -1,3 +1,14 @@
+# 0.25.0 verification
+
+- Oases, 86 of them on twelve worlds against 0.24.0: the steepest slope beside the water fell by half on average, the hollow is about 43 % shallower, and height steps where the tile meets its neighbours fell from 117 to 2 of 516 edges.
+- tests/shores.gd is new. It asks 65 known places on the true Earth whether their shore is cliff or beach. Small 62, Standard 61, Large 60 and Huge 63 are right. The rest are places where a tile is wider than the real stretch of coast, or where a river mouth or a landing place keeps the shore low.
+- The shores come from src/shores.gd, written by hand from general geographic knowledge, not from survey data. Islands of a single tile always keep their beach, so that boats can land.
+- A loaded world used to come back with a few cliffs in other places. It now matches the world that was saved, and tests/shores.gd checks it. Apart from that, turns played from four saves are identical to 0.23.0.
+- These scripts fail on 0.23.0 in the same way and were left alone: seams (one lone island), riverlands, scenes, stars and tour.
+- Not checked: frame rate on real graphics hardware, and the Windows and Linux builds.
+
+---
+
 # 0.14.0 verification
 
 - All eighteen scripts in tests/test.sh have passed on this version, on Linux with Godot 4.7.2. After the last terrain change (craters kept beside cliffs) only river_balance, seams, coasts, channels, planet, fieldwork and campaign were run again; the other eleven were not.

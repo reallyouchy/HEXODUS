@@ -3610,6 +3610,8 @@ func apply_state(a):
  society.warming = a[20] if a.size() >= 21 else 0.0
  history = a[21] if a.size() >= 22 else []
  beasts = a[22] if a.size() >= 23 else []
+ # The shores of the true Earth are not stored, so the world has to know what it is.
+ world.opts.type = options.get("map", {}).get("type", "earth")
  world.restore()
  if not world.tiles[0].has("navigable"): world.shape_rivers()
  for t in world.tiles:

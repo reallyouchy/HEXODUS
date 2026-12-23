@@ -295,6 +295,7 @@ func provision(id):
 var opts = {}
 const Pace = preload("res://src/pace.gd")
 const Earth = preload("res://src/earth.gd")
+const Shores = preload("res://src/shores.gd")
 func generate(s, settings = {}):
  polar_cells.clear()
  opts = settings
@@ -1107,7 +1108,7 @@ func sea_mix(v, c):
   if t.kind == "Lake" or t.get("oasis", false): out.a += k * 1.3
   else: out += SEA_LIFE.get(t.bio, Color(0, 0, 0, 0)) * k
  if tiles[c].kind == "Lake" or tiles[c].get("oasis", false): out.a = maxf(out.a, sum)
- return [out / maxf(sum, 0.001), cliff_soft(v)]
+ return [out / maxf(sum, 0.001), cliff_soft(v, c)]
 
 ## Ocean surface current at a point; art/water.gdshader draws the same field.
 func current(v):
@@ -1708,11 +1709,11 @@ func restore():
   # Older saves had two more kinds of country.
   if t.bio == "Steppe": t.bio = "Grassland"
   if t.bio == "Monsoon forest": t.bio = "Jungle"
- assign_coasts()
  var total = 0.0
  for t in tiles: total += t.p.distance_to(tiles[t.adj[0]].p)
  spacing = total / max(1, tiles.size())
  grain()
+ assign_coasts()
 
 ## Crops colour the ground only where a farm or plantation has been built.
 const STAND = {"Wheat": Color("c9a03c"), "Barley": Color("bfa858"), "Rice": Color("7fae45"), "Corn": Color("7f963a"), "Cotton": Color("b9b48c"), "Sugar": Color("86a848"), "Potatoes": Color("5f7a38"), "Tea": Color("3f7a34"), "Salt": Color("e6dfd2")}
@@ -1838,6 +1839,7 @@ class Look:
  var islets = false
  var chalk = false
  var springs = []
+ var stature = PackedFloat64Array()
 var _looks = {}
 var _look_frame = -1
 func fresh(): _looks.clear()
@@ -1879,6 +1881,10 @@ func look(c: int, visual: bool) -> Look:
   out.col.append(color(t))
   out.rock.append(Geology.profile(t) if visual else Vector4.ZERO)
   out.what.append(what)
+  # Hills right behind a real beach are low ones.
+  var stature: float = 1.0
+  if visual and shores.size() and shores[id] < 0.0 and land == "Hills" and t.adj.any(func(a): return tiles[a].water and tiles[a].kind != "Lake"): stature = lerpf(1.0, 0.35, -shores[id])
+  out.stature.append(stature)
   out.any |= what
   if t.get("islet", false): out.islets = true
   if t.get("natural_id", -1) == 17: out.chalk = true
@@ -2042,7 +2048,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
  # A tile with cliffs stands a little higher as a whole, so its slope up to them is long and even.
  if visual and cliffw > 0.0: h += 0.05 * cliffw / wsum
  var raw: float = h
- if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0: h = lerpf(shoreline(h, v, sea, maxf(cliff_soft(v), chalk_shore(v, cell, c) if about.chalk else 0.0) * (1.0 - smoothstep(0.0, 0.35, (wetw + icew + havenw) / wsum))), h, summit_keep)
+ if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0: h = lerpf(shoreline(h, v, sea, maxf(cliff_soft(v, c), chalk_shore(v, cell, c) if about.chalk else 0.0) * (1.0 - smoothstep(0.0, 0.35, (wetw + icew + havenw) / wsum))), h, summit_keep)
  # High ground at the sea's edge has a broad, worn top.
  if visual and (sea > 0.0 or worn > 0.0) and h > 0.13 and cell.get("natural_id", 0) == 0:
   var over: float = h - 0.13
@@ -2084,10 +2090,17 @@ func sample(v: Vector3, c: int, visual: bool = false):
   for k: int in near_at.size():
    var grip: float = exp(-sharp * (bent.distance_squared_to(near_at[k]) - near_d) / (spacing * spacing))
    pull += grip
-   if near_what[k] & LOOK_HIGH: within += grip
+   if near_what[k] & LOOK_HIGH: within += grip * about.stature[k]
   var rise: float = highland(v, wall) * within / pull
   h = lerpf(h, flat + rise + 0.08 * (h - flat), share)
  if visual and mountw > 0.0: h = stand(h, v, cell, c, sea)
+ # On the true Earth hills behind a real beach come down to it, instead of standing in the surf.
+ if visual and sea > 0.004 and lakew == 0.0 and not shores.is_empty() and cell.get("natural_id", 0) <= 0:
+  var low: float = (1.0 - cliff_soft(v, c)) * smoothstep(0.004, 0.1, sea) * (1.0 - vent)
+  if low > 0.0:
+   var back: float = shore_line(v, sea)
+   var apron: float = 0.003 + (BEACH * back + 0.45 * maxf(0.0, back - 0.08) if back > 0.0 else 0.17 * back)
+   h = lerpf(h, minf(h, smin(h, apron, 0.01) if back > 0.0 else apron), low * (1.0 - smoothstep(0.16, 0.48, back)))
  if visual: h = sculpt(h, v, cell, c, hsum / wsum, sea, dye)
  var lake_wet: float = 0.0
  var dam: float = -9.0
@@ -2627,6 +2640,8 @@ func assign_havens():
   if not open and best >= 0: tiles[best].haven = true
 
 func assign_coasts():
+ # On the true Earth the shores are the real ones.
+ shores = Shores.survey(self) if Earth.on(self) else PackedFloat32Array()
  assign_havens()
  for i in tiles.size():
   var t = tiles[i]
@@ -2639,9 +2654,25 @@ func assign_coasts():
   else: t.erase("cliff")
 
 var shore_noise: FastNoiseLite
-func cliff_at(v: Vector3) -> float:
+var shores = PackedFloat32Array()
+## Above zero the shore stands up, below it lies flat. `c` is the cell that asks, or one beside it.
+func shore_rise(v: Vector3, c: int) -> float:
  if shore_noise == null: grain()
- return smoothstep(-0.06, 0.08, shore_noise.get_noise_3dv(v))
+ var own: float = shore_noise.get_noise_3dv(v)
+ if shores.is_empty(): return own
+ var near: Array = tiles[c].adj
+ var r2: float = spacing * spacing * 1.08
+ var sum: float = 0.0
+ var total: float = 0.0
+ for k: int in near.size() + 1:
+  var id: int = c if k == 0 else near[k - 1]
+  var g: float = 1.0 - v.distance_squared_to(tiles[id].p) / r2
+  if g <= 0.0: continue
+  g *= g
+  sum += g
+  total += g * shores[id]
+ return 0.15 * own + (0.3 * total / sum if sum > 0.0 else 0.0)
+func cliff_at(v: Vector3, c: int) -> float: return smoothstep(-0.06, 0.08, shore_rise(v, c))
 
 
 ## The shore of the White Cliffs is a wall from end to end.
@@ -2651,9 +2682,7 @@ func chalk_shore(v, cell, c):
   if tiles[i].get("natural_id", -1) == 17: out = maxf(out, 1.0 - smoothstep(0.72, 0.98, v.distance_to(tiles[i].p) / spacing))
  return out
 
-func cliff_soft(v: Vector3) -> float:
- if shore_noise == null: grain()
- return smoothstep(-0.13, 0.12, shore_noise.get_noise_3dv(v))
+func cliff_soft(v: Vector3, c: int) -> float: return smoothstep(-0.13, 0.12, shore_rise(v, c))
 
 
 
@@ -2678,7 +2707,7 @@ func edge_cliff(a, b):
  if land.river == (b if not u.water else a): return false
  if land.get("natural_id", -1) == 17: return true
  if land.get("islet", false) or land.get("haven", false): return false
- return cliff_at((u.p + o.p).normalized()) > 0.5
+ return cliff_at((u.p + o.p).normalized(), a) > 0.5
 
 func local_island(v, d):
  var edge = detail.get_noise_3dv(v * 3.6)
