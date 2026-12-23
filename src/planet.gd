@@ -1837,6 +1837,7 @@ class Look:
  var streams = []
  var islets = false
  var chalk = false
+ var springs = []
 var _looks = {}
 var _look_frame = -1
 func fresh(): _looks.clear()
@@ -1850,9 +1851,13 @@ func look(c: int, visual: bool) -> Look:
   var t: Dictionary = tiles[id]
   var land: String = t.kind
   var bio: String = t.bio
-  var ground = t.get("base", t.height)
-  # High ranges stand on lower ground than their mean height, so that there are valleys between the peaks.
-  if visual and ground > 0.24 and land == "Mountains": ground = 0.24 + (ground - 0.24) * 0.35
+  var ground = footing(t) if visual else t.get("base", t.height)
+  if visual and t.get("oasis", false):
+   ground = oasis_ground(t)
+   # A wonder next door keeps its own shape.
+   var guard = PackedVector3Array()
+   for a in t.adj: if tiles[a].get("natural_id", 0) > 0: guard.append(tiles[a].p)
+   out.springs.append([t.p, oasis_level(t), guard])
   var what = 0
   match land:
    "Deep ocean": what = LOOK_ABYSS
@@ -2100,6 +2105,15 @@ func sample(v: Vector3, c: int, visual: bool = false):
    facies.x = maxf(facies.x, 0.8 * strand)
    col = col.lerp(Color(0.78, 0.68, 0.48) * wsum, 0.8 * strand)
    dam = lk[1] + 0.006 - 0.3 * smoothstep(1.02, 1.3, lk[3]) - 2.0 * lk[0] - 0.6 * smoothstep(0.0, 0.2, sea)
+ # Around a spring the country eases down from all sides, across the neighbouring tiles as well.
+ for spring: Array in about.springs:
+  var far: float = v.distance_to(spring[0]) / spacing
+  if far >= 0.98: continue
+  var ease: float = 1.0 - smoothstep(0.22, 0.98, far)
+  for q: Vector3 in spring[2]: ease *= smoothstep(0.52, 0.72, v.distance_to(q) / spacing)
+  var soft: float = spring[1] + 0.012 + 0.008 * detail.get_noise_3dv(v * 3.7)
+  soft = lerpf(soft, maxf(soft, hsum / wsum), smoothstep(0.2, 0.75, far))
+  h = lerpf(h, soft, ease)
  var wet: float = lake_wet
  # Where running water has cut the ground, and nothing else may shape it.
  var run: float = 0.0
@@ -2216,16 +2230,16 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var wall: float = (1.0 - smoothstep(0.0, 0.45, -g)) if g < 0.0 else (1.0 - smoothstep(0.0, 0.13, g))
    var half = 0.05 + 0.035 * wall + 0.012 * detail.get_noise_3dv(v * 24.0)
    h += wall * (1.0 - smoothstep(half * 0.55, half * 1.25, dl)) * (0.105 + 0.012 * detail.get_noise_3dv(v * 41.0))
- if visual and cell.get("oasis", false):
-
-  var d = cell.p.distance_to(v) / spacing
-  var lvl = oasis_level(cell)
-  var rim = 0.17 + 0.035 * detail.get_noise_3dv(v * 7.0)
-  var pond = 1.0 - smoothstep(rim - 0.03, rim + 0.01, d)
-  var green = 1.0 - smoothstep(rim + 0.06, 0.44 + 0.05 * detail.get_noise_3dv(v * 5.0), d)
-  # The sand slopes down to the spring from all sides without a drop.
-  h = lerpf(smin(h, lvl + 0.01 + 0.16 * maxf(0.0, d - rim), 0.015), h, smoothstep(0.36, 0.52, d))
-  h = maxf(h, lvl + 0.005 + 0.006 * smoothstep(rim, rim + 0.12, d))
+ for spring: Array in about.springs:
+  var d: float = v.distance_to(spring[0]) / spacing
+  if d > 0.8: continue
+  var lvl: float = spring[1]
+  var rim: float = 0.17 + 0.05 * detail.get_noise_3dv(v * 7.0)
+  var pond: float = 1.0 - smoothstep(rim - 0.03, rim + 0.01, d)
+  # Grass follows the damp ground out in tongues and thins into the sand.
+  var green: float = 1.0 - smoothstep(rim + 0.05, 0.56, d + 0.3 * detail.get_noise_3dv(v * 4.0) + 0.1 * detail.get_noise_3dv(v * 11.0))
+  green *= 1.0 - smoothstep(0.5, 0.75, d)
+  h = maxf(h, lerpf(lvl + 0.005 + 0.006 * smoothstep(rim, rim + 0.12, d), h, smoothstep(0.3, 0.45, d)))
   h = lerpf(h, lvl - 0.005 - 0.011 * (1.0 - smoothstep(0.0, rim, d)), pond)
   wet = maxf(wet, maxf(pond, 0.03 * green))
   col = col.lerp(Color(0.3, 0.44, 0.18) * wsum, green * (1.0 - pond) * 0.75)
@@ -2989,4 +3003,15 @@ func assign_oases():
   t.base = maxf(t.base, around / t.adj.size() - 0.008)
   room -= 1
 
-func oasis_level(t): return t.base - 0.008
+## The height a tile's country is built on. High ranges stand on lower ground than their mean height, so
+## that there are valleys between the peaks.
+func footing(t):
+ var ground = t.get("base", t.height)
+ return 0.24 + (ground - 0.24) * 0.35 if ground > 0.24 and t.kind == "Mountains" else ground
+
+## An oasis lies at the mean height of the country around it, never in a pit of its own.
+func oasis_ground(t):
+ var around = 0.0
+ for a in t.adj: around += footing(tiles[a])
+ return maxf(t.base, around / t.adj.size())
+func oasis_level(t): return oasis_ground(t) - 0.008
