@@ -122,6 +122,9 @@ func alert(parent, x, y):
   d.draw_circle(Vector2(10, 10), 10, Color("ffe9b6"))
   d.draw_circle(Vector2(10, 10), 8.6, Color("d2342c")))
  txt(d, "!", 0, -1, 20, 20, 14, Color.WHITE, false, 1)
+ # Nothing drawn later may cover it. Marks on the HUD itself are raised once the HUD is complete.
+ d.set_meta("alert", true)
+ if parent is Button or parent is Panel: d.move_to_front.call_deferred()
  return d
 
 func diamond(parent, x, y, c = GOLD, r = 4.0):

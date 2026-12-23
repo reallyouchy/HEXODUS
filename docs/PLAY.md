@@ -9,7 +9,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 1. For a repeatable opening, choose Egypt and set the map seed to 78. Any hills give stone and any forest, taiga or jungle gives wood; both lie within two tiles of every start. Move onto one and choose the wood or stone button. An action uses the rest of the unit’s movement.
 2. Collect one stone for Stone Tools, then one stone and one wood for Fire. Press **K** to change direction.
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
-4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Coinage, Economy lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
+4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Coinage, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 5 HP per point of tile food. Food you bring home goes to the first settlement at turn end.
 6. Study Language, open Culture and adopt a tradition. Agriculture turns camps into villages and hunters into settlers. Train settlers to expand. Cities build their own infrastructure on the rural tiles they own.
 
@@ -135,11 +135,14 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 ## New in 0.18
 
 - **Knowledge** is trimmed to the 103 discoveries that open something. The selected discovery and your research goal sit at the top left.
-- **Red marks** on the system buttons say that something waits: a ruler's request, a favor asked by a city state, a discovery ready to learn, an open policy slot, a tradition to choose, a prophet, an idle merchant, a promotion or a rival close to winning.
+- **Red marks** on the system buttons say that something waits: a ruler's request, a favor asked by a city state, a discovery ready to learn, an open policy slot, a tradition to choose, a prophet or a rival close to winning.
 - **Rulers** come to you with requests and denunciations. The mark on Diplomacy and on their city leads to them. A ruler who declares war on you says so in person.
 - **War on free peoples.** Declare war on a city state or a barbarian camp from its audience, then attack it. Its suzerain will join in. A conquered city state is yours, but what it taught is lost for good. A broken camp gives up its loot and moves on. Settlements keep three tiles from both.
 - **Capitals** carry a star and a palace in the style of their people. Holy cities carry the sign of their faith and its shrine.
 - **Sea trade.** With Sailing, merchants take ship along coasts. Celestial Navigation or the Compass opens the ocean. A tile of water counts as half a tile toward the range of a route, and ships cover it faster than carts on open ground. Compass and Steam Engine make them faster still.
 - **Nuclear arms** level seven tiles: every building and improvement goes, and only wonders stand. Radioactive ash then covers those tiles, for 8 turns after an atomic bomb and 12 after a nuclear missile. It wounds units and cities every turn, stops all work there and bars new settlements. Missiles and nuclear arms can be sent to any tile in range, empty or not, except your own cities and the land of peoples you are at peace with.
 - **Stockpile.** Each city shows what it holds at the top of its panel on every tab.
+- **Trade tab.** A city's Trade tab lists its routes with the city at the other end, the turns left and what each side trades and earns, and draws them on the map as gold arrows. Buying materials and banking are there too. The Economy and Military menus are gone.
+- **Own look for every people.** All 53 civilizations' special units and buildings have their own model, with a picture on the selection and leader screens.
+- **Maps** are drawn at full sharpness, with smooth coasts and relief. More coasts end in cliffs, and landing parties need a beach.
 - **Great people** stand in one row from Imhotep to Valentina Tereshkova, in the order they lived. Each has a portrait of the same figure that walks the map.

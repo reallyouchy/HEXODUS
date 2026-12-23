@@ -47,9 +47,9 @@ static func show(app):
  var strip = stockpile(app, d, c, v)
  d = ui.put(d, Control.new(), 0, strip, 340, tall - strip)
  d.mouse_filter = Control.MOUSE_FILTER_IGNORE
- var tabs = ["Production", "Buy", "Population"]
+ var tabs = ["Production", "Buy", "Population", "Trade"]
  if app.city_tab not in tabs: app.city_tab = "Production"
- for j in 3:
+ for j in 4:
   var k = tabs[j]
   var locked = k == "Buy" and not minted
   var swap = func():
@@ -57,10 +57,13 @@ static func show(app):
    app.placing = ""
    app.city_scroll = 0
    if k == "Population": app.g.focus(c.at)
+   if k == "Trade": app.survey_trade(c)
    app.rebuild()
-  ui.btn(d, k, 14 + j * 106, 108, 102, 32, Callable() if locked else swap, 3 if app.city_tab == k else 0, "Research Coinage to use the treasury" if locked else "", 14)
+  var tab = ui.btn(d, k, [10, 98, 150, 242][j], 108, [86, 50, 90, 88][j], 32, Callable() if locked else swap, 3 if app.city_tab == k else 0, "Research Coinage to use the treasury" if locked else "", 14)
+  if k == "Trade" and idle(app).size() and sim.Trade.running(sim, sim.p).size() < sim.Trade.capacity(sim, sim.p): ui.alert(tab, 84, 5)
  if app.city_tab == "Buy": app.city_buy(d, c)
  elif app.city_tab == "Production": app.city_production(d, c, v)
+ elif app.city_tab == "Trade": trade(app, d, c)
  else:
   population(app, d, c, v)
   jobs(app, c)
@@ -88,6 +91,64 @@ static func stockpile(app, d, c, v):
   art.mouse_filter = Control.MOUSE_FILTER_IGNORE
   ui.txt(cell, str(e[1]), 28, 1, 33, 25, 17 if e[1] < 1000 else 13, ui.PALE if e[1] else ui.MUTED)
  return tall + 8
+
+static func idle(app): return app.sim.troops(app.sim.active).filter(func(u): return u.kind == "Merchant" and not u.has("trade"))
+
+static func goods(cargo): return ", ".join(cargo.keys().map(func(k): return "%d %s" % [cargo[k], k.to_lower()]))
+
+## The routes of this city as gold arrows on the map and as cards here, then a market for materials and the bank.
+static func trade(app, d, c):
+ var ui = app.ui
+ var sim = app.sim
+ var p = sim.p
+ var minted = sim.has("Coinage")
+ var rows = sim.Trade.calls(sim, c)
+ var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
+ var raw = sim.industry.RAW if minted else []
+ var banked = sim.has("Banking") and minted
+ ui.txt(d, "%d of %d routes in use%s" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p), "   ·   %d gold" % p.stock.Gold if minted else ""], 10, 146, 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (40 + ceili(raw.size() / 2.0) * 40 if raw else 0) + (84 if banked else 0)
+ var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
+ app.keep_scroll(a)
+ var y = 0
+ for u in free:
+  var b = ui.btn(a, "Merchant ready   ·   choose a route", 4, y, 304, 38, app.focus_unit.bind(u), 1, "Select this merchant, then Establish trade route", 14)
+  b.name = "Idle%d" % u.uid
+  y += 44
+ if not rows:
+  ui.txt(a, "No routes yet. Train a Merchant and send it to another settlement." if sim.has("Trade") else "Discover Trade to train merchants.", 6, y, 300, 48, 14, ui.MUTED, false, 1, true)
+  y += 54
+ for r in rows:
+  var b = ui.btn(a, "", 4, y, 304, 132, app.show_lane.bind(r.unit.uid) if not r.guest else Callable(), 5 if r.held else 0, "" if r.guest else "Follow this merchant")
+  if r.guest: b.add_theme_stylebox_override("disabled", ui.box(ui.BLUE, ui.LINE))
+  ui.txt(b, "%s   →   %s" % [r.a, r.b], 10, 4, 284, 26, 16 if r.a.length() + r.b.length() < 24 else 13, ui.PALE, true)
+  var bar = ui.block(b, 10, 34, 284, 6, Color("0d2f33"))
+  bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  ui.block(b, 10, 34, 284 * r.part, 6, Color("9d93ad") if r.held else ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
+  ui.block(b, 151, 31, 2, 12, ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
+  var state = "Road barred by raiders" if r.held else ("%s   ·   %d turn%s to %s" % ["Outbound" if r.out else "Returning", r.turns, "" if r.turns == 1 else "s", r.b if r.out else r.a])
+  ui.txt(b, state, 10, 44, 220, 20, 12, Color("ff9783") if r.held else ui.SEA)
+  ui.txt(b, "%d%%" % roundi(r.part * 100), 236, 44, 58, 20, 12, ui.MUTED, false, 2)
+  for side in 2:
+   var gives = r.sent if side == 0 else r.got
+   var pay = r.gold if side == 0 else r.share
+   ui.txt(b, r.a if side == 0 else r.b, 10, 66 + side * 32, 92, 30, 12, ui.GOLD, false, 0, true)
+   ui.txt(b, "Sends " + (goods(gives) if gives else ("contacts and goodwill" if side == 0 or not r.out or r.unit.trade.trips else "its goods after the first visit")), 104, 65 + side * 32, 192, 17, 12, ui.TEXT)
+   ui.txt(b, "Earns " + ", ".join([("%d gold a trip" % pay) if pay else "", goods(r.got if side == 0 else r.sent)].filter(func(x): return x != "")) if pay or (r.got if side == 0 else r.sent) else "Earns friendship", 104, 80 + side * 32, 192, 17, 12, ui.SEA)
+  y += 138
+ if raw:
+  ui.txt(a, "BUY MATERIALS FOR " + c.name.to_upper(), 6, y + 8, 300, 24, 13, ui.GOLD)
+  y += 40
+  for j in raw.size():
+   var cost = sim.industry.price(p, raw[j])
+   var b = ui.btn(a, "", 4 + j % 2 * 154, y + int(j / 2) * 40, 150, 35, app.buy.bind(raw[j], cost) if p.stock.Gold >= cost else Callable(), 0, "Buy 1 %s for %d gold" % [raw[j].to_lower(), cost])
+   ui.txt(b, raw[j], 8, 4, 90, 26, 13, ui.TEXT)
+   ui.txt(b, "%d g" % cost, 94, 4, 48, 26, 13, ui.SEA if p.stock.Gold >= cost else Color("ff9783"), false, 2)
+  y += ceili(raw.size() / 2.0) * 40
+ if banked:
+  ui.txt(a, "BANK   ·   %d DEPOSITED   ·   4%% A TURN" % p.bank, 6, y + 8, 300, 24, 13, ui.GOLD)
+  ui.btn(a, "Deposit 20", 4, y + 38, 150, 35, app.bank.bind(20) if p.stock.Gold >= 20 else Callable(), 0, "", 14)
+  ui.btn(a, "Withdraw all", 158, y + 38, 150, 35, app.bank.bind(-p.bank) if p.bank else Callable(), 0, "", 14)
 
 static func _power(sim, c):
  var luxury = sim.Works.luxuries(sim, c)

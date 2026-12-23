@@ -100,7 +100,9 @@ static func establish(sim, u, at):
   if leg.is_empty(): return "No way through from here"
  u.trade = {"from": from.at, "to": at, "owner": d.owner, "a": from.name, "b": d.name, "path": d.path, "leg": leg, "step": 0, "out": true, "cargo": {}, "purse": 0, "trips": 0, "held": false}
  u.erase("path")
- if u.at == from.at: load_cargo(sim, f, u, from, d.city)
+ if u.at == from.at:
+  load_cargo(sim, f, u, from, d.city)
+  u.trade.sent = u.trade.cargo.duplicate()
  sim.log_event(f.id, "A merchant leaves %s for %s   ·   %d tiles" % [from.name, d.name, d.path.size() - 1])
  sync(sim)
  return ""
@@ -214,6 +216,7 @@ static func arrive(sim, f, u, from, d):
   # The far market: hand over the goods, take theirs, and pocket the price.
   unload_cargo(sim, u, d.city)
   load_cargo(sim, f, u, d.city, from)
+  tr.got = tr.cargo.duplicate()
   if sim.has("Coinage", f):
    var lane = sim.lane_path(from, d)
    tr.purse = value(sim, f, from, d, lane if lane else tr.path)
@@ -242,6 +245,30 @@ static func arrive(sim, f, u, from, d):
    tr.leg = path.duplicate()
   else: tr.leg.reverse()
   load_cargo(sim, f, u, from, d.city)
+  tr.sent = tr.cargo.duplicate()
+
+## Every route that ends in this city, its own first, then the other routes of its people:
+## [{unit, a, b, path, held, out, part, turns, sent, got, gold, share, guest}]
+static func calls(sim, c):
+ var out = []
+ for u in sim.units:
+  if not u.has("trade"): continue
+  var tr = u.trade
+  if u.owner != c.owner and tr.to != c.at: continue
+  var f = sim.players[u.owner]
+  var from = sim.city_at(tr.from)
+  var d = stop(sim, tr.to)
+  if from == null or d == null: continue
+  var gold = value(sim, f, from, d, tr.path) if sim.has("Coinage", f) else 0
+  var pays = gold > 0 and d.owner != f.id and d.owner < sim.players.size() and sim.has("Coinage", sim.players[d.owner])
+  var left = 0.0
+  for i in tr.leg.slice(tr.step + 1):
+   var t = sim.world.tiles[i]
+   left += {"Railroad": 0.34, "Road": 0.5, "Trail": 0.75}.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
+  var part = tr.step / maxf(1.0, tr.leg.size() - 1.0) * 0.5 + (0.0 if tr.out else 0.5)
+  out.append({"unit": u, "a": tr.a, "b": tr.b, "path": tr.path, "held": tr.held, "out": tr.out, "part": part, "turns": maxi(1, ceili(left / maxf(1.0, sim.pace(u)))), "sent": tr.get("sent", tr.cargo if tr.out else {}), "got": tr.get("got", {} if tr.out else tr.cargo), "gold": gold, "share": maxi(1, int(gold * 0.35)) if pays else 0, "guest": u.owner != c.owner, "here": c.at in [tr.from, tr.to]})
+ out.sort_custom(func(a, b): return [int(not a.here), int(a.guest), a.unit.uid] < [int(not b.here), int(b.guest), b.unit.uid])
+ return out
 
 ## Soldiers who catch a merchant keep what it carried. The victim remembers.
 static func pillage(sim, u, prey):

@@ -3,8 +3,7 @@ const Almanac = preload("res://src/almanac.gd")
 var game
 var globe
 var ui
-var mini_tex
-var mini_ids = PackedInt32Array()
+var mini_mat
 var mini_world = null
 var mini_seen = -1
 var weather = []
@@ -60,6 +59,8 @@ var strike_from = -1
 var seats = {}
 var last_lanes = {}
 var flash_until = 0
+## The city whose trade tab is open. Its routes show as gold arrows.
+var trade_city = null
 var flash_partner = -1
 var flash_owner = -1
 var show = {"wonders": true, "res": false, "yield": false, "names": true, "units": true}
@@ -391,6 +392,12 @@ var supply_key = []
 var supply_line = []
 func routes():
  var out = {}
+ if trade_city:
+  var k = 0
+  for row in game.Trade.calls(game, trade_city):
+   k += 1
+   if row.path.size() > 1: out["city%d" % k] = [row.path, Color("9d93ad") if row.held else Color(1.0, 0.76, 0.16)]
+  return out
  var flash = flash_owner == game.active and Time.get_ticks_msec() < flash_until
  if globe.lens in [1, 8] or flash:
   var n = 0
@@ -443,18 +450,20 @@ func flash_trade(id):
  flash_partner = id
  flash_until = Time.get_ticks_msec() + 9000
 
+## What the minimap's shader needs: a rough index of tiles, their centres and neighbours, and a colour for each.
 func smooth_minimap():
  mini_seen = game.p.seen.size()
-
-
- var wd = 480
- var ht = 240
- var img = Image.create(wd, ht, false, Image.FORMAT_RGBA8)
- var dark = Color("194d50")
-
- if mini_ids.size() != wd * ht or mini_world != game.world:
+ var tiles = game.world.tiles
+ var rows = ceili(tiles.size() / 64.0)
+ if not mini_mat:
+  mini_mat = ShaderMaterial.new()
+  mini_mat.shader = preload("res://art/minimap.gdshader")
+ if mini_world != game.world:
   mini_world = game.world
-  mini_ids.resize(wd * ht)
+  var wd = 256
+  var ht = 128
+  var ids = PackedByteArray()
+  ids.resize(wd * ht * 2)
   var hint = 0
   for y in ht:
    var yy = 1.0 - 2.0 * (y + 0.5) / ht
@@ -462,14 +471,21 @@ func smooth_minimap():
    for x in wd:
     var lon = ((x + 0.5) / wd - 0.5) * TAU
     hint = game.world.locate(Vector3(sin(lon) * r, yy, cos(lon) * r), hint)
-    mini_ids[y * wd + x] = hint
- var tints = {}
- for y in ht:
-  for x in wd:
-   var id = mini_ids[y * wd + x]
-   if not tints.has(id): tints[id] = globe.tint(id) if game.p.seen.has(id) else dark
-   img.set_pixel(x, y, tints[id])
- # Neighbouring tiles melt into each other, but the picture keeps its full resolution.
- img.resize(wd / 2, ht / 2, Image.INTERPOLATE_BILINEAR)
- img.resize(wd, ht, Image.INTERPOLATE_CUBIC)
- mini_tex = ImageTexture.create_from_image(img)
+    ids.encode_u16((y * wd + x) * 2, hint)
+  var centers = Image.create(64, rows, false, Image.FORMAT_RGBAF)
+  var links = Image.create(384, rows, false, Image.FORMAT_RF)
+  for i in tiles.size():
+   var v = tiles[i].p
+   centers.set_pixel(i % 64, int(i / 64), Color(v.x, v.y, v.z))
+   for k in mini(6, tiles[i].adj.size()): links.set_pixel(i % 64 * 6 + k, int(i / 64), Color(tiles[i].adj[k] + 1.0, 0, 0))
+  mini_mat.set_shader_parameter("ids", ImageTexture.create_from_image(Image.create_from_data(wd, ht, false, Image.FORMAT_RG8, ids)))
+  mini_mat.set_shader_parameter("centers", ImageTexture.create_from_image(centers))
+  mini_mat.set_shader_parameter("links", ImageTexture.create_from_image(links))
+  mini_mat.set_shader_parameter("spacing", tiles[0].p.distance_to(tiles[tiles[0].adj[0]].p))
+ var tints = Image.create(64, rows, false, Image.FORMAT_RGBA8)
+ for i in game.p.seen:
+  var c = globe.tint(i)
+  # Above 0.75 is land: plains, then hills, then mountains.
+  c.a = 0.5 if tiles[i].water else (1.0 if tiles[i].kind in ["Mountains", "Volcano"] else (0.9 if tiles[i].kind == "Hills" else 0.8))
+  tints.set_pixel(i % 64, int(i / 64), c)
+ mini_mat.set_shader_parameter("tints", ImageTexture.create_from_image(tints))

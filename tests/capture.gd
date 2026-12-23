@@ -34,7 +34,7 @@ func _process(_delta):
 		340:app.open("Knowledge")
 		360:grab("cap_tree")
 		365:app.close()
-		370:app.open("Economy")
+		370:app.open("Government")
 		385:grab("cap_economy")
 		390:app.close()
 		392:app.open("Chronicle")

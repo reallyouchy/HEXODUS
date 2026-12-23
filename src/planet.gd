@@ -1697,10 +1697,10 @@ func shoreline(h, v, sea, steep):
  var joint = 0.5 + 0.5 * detail.get_noise_3dv(v * 13.0 + Vector3(3.1, 0.7, 1.9))
  var face = inland + 0.07 * (rib - 0.5) + 0.02 * (joint - 0.5)
  # High ground comes down toward the sea before it breaks off.
- var ceiling = 0.082 + 0.03 * rib + 0.5 * smoothstep(0.0, 0.62, inland)
- var crown = smin(maxf(h, 0.02) + 0.02 * (1.0 - smoothstep(0.0, 0.5, inland)), ceiling, 0.05)
+ var ceiling = 0.125 + 0.045 * rib + 0.5 * smoothstep(0.0, 0.62, inland)
+ var crown = smin(maxf(h, 0.05) + 0.06 * (1.0 - smoothstep(0.0, 0.5, inland)), ceiling, 0.05)
  var foot = minf(h, -0.02) * smoothstep(0.05, 0.32, -inland) - 0.014
- var up = smoothstep(-0.035, 0.085, face)
+ var up = smoothstep(-0.03, 0.06, face)
  # Beds dip a little along the coast, so ledges run at a slant.
  var ledge = up * 3.0 + 0.4 * detail.get_noise_3dv(v * 4.0) * up * (1.0 - up) * 4.0
  up = lerpf(up, clampf((floor(ledge) + smoothstep(0.25, 0.9, fposmod(ledge, 1.0))) / 3.0, 0.0, 1.0), 0.45)
@@ -1760,6 +1760,7 @@ func sample(v, c, visual = false):
  var wetw = 0.0
  var sogw = 0.0
  var cliffw = 0.0
+ var havenw = 0.0
  var worn = 0.0
  var karst = 0.0
  var butte = 0.0
@@ -1784,6 +1785,7 @@ func sample(v, c, visual = false):
   if t.bio in MIRES and not t.water: wetw += wgt
   if t.bio in SOGGY: sogw += wgt
   if t.get("cliff", false): cliffw += wgt
+  if t.get("haven", false): havenw += wgt
   wsum += wgt
   if t.kind in ["Mountains", "Volcano"] and d2 < spacing * spacing * 0.36:
    var d = sqrt(d2) / spacing
@@ -1869,9 +1871,9 @@ func sample(v, c, visual = false):
    var tussock = absf(detail.get_noise_3dv(v * 13.0))
    h = lerpf(h, hsum / wsum + 0.005 + 0.012 * tussock + 0.004 * micro, ww)
  # A tile with cliffs stands a little higher as a whole, so its slope up to them is long and even.
- if visual and cliffw > 0.0: h += 0.034 * cliffw / wsum
+ if visual and cliffw > 0.0: h += 0.05 * cliffw / wsum
  var raw = h
- if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0: h = lerpf(shoreline(h, v, sea, cliff_soft(v) * (1.0 - smoothstep(0.0, 0.35, (wetw + icew) / wsum))), h, summit_keep)
+ if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0: h = lerpf(shoreline(h, v, sea, cliff_soft(v) * (1.0 - smoothstep(0.0, 0.35, (wetw + icew + havenw) / wsum))), h, summit_keep)
  # High ground at the sea's edge has a broad, worn top.
  if visual and (sea > 0.0 or worn > 0.0) and h > 0.13 and cell.get("natural_id", 0) == 0:
   var over = h - 0.13
@@ -1903,8 +1905,8 @@ func sample(v, c, visual = false):
   # Knolls with hollows between them. Each breaks off in a rock wall on some sides and runs out in a
   # long even slope on the others.
   var knoll = detail.get_noise_3dv(v * 1.9 + Vector3(7.7, 3.2, 5.1)) + 0.05 * detail.get_noise_3dv(v * 11.0)
-  var gentle = lerpf(0.06, 0.42, smoothstep(-0.02, 0.3, detail.get_noise_3dv(v * 1.4 + Vector3(2.9, 6.4, 0.8))))
-  var rise = 0.6 * (h - flat) + smoothstep(0.25, 0.8, hillw / wsum) * (0.2 * smoothstep(-0.04 - gentle, -0.04 + gentle, knoll) - 0.02)
+  var gentle = lerpf(0.045, 0.42, smoothstep(0.08, 0.36, detail.get_noise_3dv(v * 1.4 + Vector3(2.9, 6.4, 0.8))))
+  var rise = 0.6 * (h - flat) + smoothstep(0.25, 0.8, hillw / wsum) * (0.225 * smoothstep(-0.04 - gentle, -0.04 + gentle, knoll) - 0.02)
   var tame = 0.25 * tanh(rise / 0.25) if rise > 0.0 else 0.05 * tanh(rise / 0.05)
   var bare = smoothstep(-0.24, 0.06, detail.get_noise_3dv(v * 3.1 + Vector3(4.4, 8.1, 2.6)))
   var lift_off = smoothstep(0.015, 0.07, tame)
@@ -2376,7 +2378,30 @@ static func unlift(y): return y if y <= 0.025 else 0.025 + (y - 0.025) / (0.92 -
 
 
 
+## Every land keeps one shore where a boat can be drawn up, however steep the rest of it is.
+func assign_havens():
+ var seen = {}
+ for i in tiles.size():
+  tiles[i].erase("haven")
+ for i in tiles.size():
+  if tiles[i].water or seen.has(i): continue
+  var land = [i]
+  seen[i] = true
+  var open = false
+  var best = -1
+  for x in land:
+   for a in tiles[x].adj:
+    if not tiles[a].water:
+     if not seen.has(a):
+      seen[a] = true
+      land.append(a)
+    elif tiles[a].kind != "Lake":
+     if not edge_cliff(x, a): open = true
+     elif tiles[x].kind != "Mountains" and best < 0: best = x
+  if not open and best >= 0: tiles[best].haven = true
+
 func assign_coasts():
+ assign_havens()
  for i in tiles.size():
   var t = tiles[i]
   if t.water: continue
@@ -2390,12 +2415,12 @@ func assign_coasts():
 var shore_noise
 func cliff_at(v):
  if shore_noise == null: shore_noise = noise(2.4, 733, 2)
- return smoothstep(0.2, 0.34, shore_noise.get_noise_3dv(v))
+ return smoothstep(-0.06, 0.08, shore_noise.get_noise_3dv(v))
 
 
 func cliff_soft(v):
  if shore_noise == null: shore_noise = noise(2.4, 733, 2)
- return smoothstep(0.12, 0.42, shore_noise.get_noise_3dv(v))
+ return smoothstep(-0.13, 0.12, shore_noise.get_noise_3dv(v))
 
 
 
@@ -2418,7 +2443,7 @@ func edge_cliff(a, b):
  var sea = o if not u.water else u
  if sea.kind == "Lake" or sea.bio == "Sea ice" or land.bio in ["Mangroves"] + WETLANDS: return false
  if land.river == (b if not u.water else a): return false
- if land.get("islet", false): return false
+ if land.get("islet", false) or land.get("haven", false): return false
  return cliff_at((u.p + o.p).normalized()) > 0.5
 
 func local_island(v, d):

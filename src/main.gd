@@ -11,7 +11,7 @@ const Orrery = preload("res://src/orrery.gd")
 const Starmap = preload("res://src/starmap.gd")
 const Webmap = preload("res://src/webmap.gd")
 const Netplay = preload("res://src/netplay.gd")
-const SYSTEMS = ["Knowledge", "Culture", "Religion", "Economy", "Military", "Government", "Diplomacy", "Space"]
+const SYSTEMS = ["Knowledge", "Culture", "Religion", "Government", "Diplomacy", "Space"]
 const SEASONS = ["Spring", "Summer", "Autumn", "Winter"]
 const LENSES = ["Terrain", "Borders", "Climate", "Resources", "Hazards", "Population", "Culture", "Religion", "Trade", "Diplomacy", "Environment"]
 var ui = UI.new()
@@ -493,35 +493,46 @@ func setup_civilization(d):
  var row = sim.CIVS[index]
  var accent = Color(row[7])
  var card = ui.panel(d, 524, 154, 588, 501, Color("164447"), ui.LINE)
- var portrait = ui.put(card, Control.new(), 2, 2, 584, 230)
+ var portrait = ui.put(card, Control.new(), 2, 2, 584, 176)
  portrait.clip_contents = true
- stage_view(portrait, 584, 230, row[6], accent)
+ stage_view(portrait, 584, 176, row[6], accent)
  var grad = GradientTexture2D.new()
  grad.fill_from = Vector2(0.0, 0.0)
  grad.fill_to = Vector2(0.52, 0.0)
  grad.gradient = Gradient.new()
  grad.gradient.colors = PackedColorArray([Color("133a3cef"), Color("133a3c00")])
- var veil = ui.put(portrait, TextureRect.new(), 0, 0, 584, 230)
+ var veil = ui.put(portrait, TextureRect.new(), 0, 0, 584, 176)
  veil.texture = grad
- ui.icon(portrait, "../civilizations/" + row[6], 22, 24, 58, accent)
- ui.txt(portrait, row[0], 22, 108, 280, 44, 30, ui.PALE, true)
- ui.txt(portrait, row[1], 23, 151, 270, 32, 22, Color.WHITE)
- ui.block(card, 2, 232, 584, 2, accent)
- ui.txt(card, sim.Civics.TITLES[index].to_upper(), 22, 240, 545, 24, 14, ui.GOLD)
- ui.txt(card, row[3], 22, 262, 544, 56, 16, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+ ui.icon(portrait, "../civilizations/" + row[6], 22, 14, 50, accent)
+ ui.txt(portrait, row[0], 22, 74, 280, 44, 30, ui.PALE, true)
+ ui.txt(portrait, row[1], 23, 117, 270, 32, 22, Color.WHITE)
+ ui.block(card, 2, 178, 584, 2, accent)
+ ui.txt(card, sim.Civics.TITLES[index].to_upper(), 22, 185, 545, 24, 14, ui.GOLD)
+ ui.txt(card, row[3], 22, 207, 544, 56, 16, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
  var bias = sim.world.START_BIASES[index][0]
- ui.txt(card, "Preferred start    ·    " + bias, 22, 315, 546, 27, 16, accent)
- ui.rule(card, 22, 353, 544)
+ ui.txt(card, "Preferred start    ·    " + bias, 22, 262, 546, 27, 16, accent)
+ ui.rule(card, 22, 297, 544)
  var unit = sim.UNITS[row[4]]
  var building = sim.BUILD[row[5]]
  for j in 2:
   var x = 22 + j * 278
-  ui.txt(card, ["UNIQUE UNIT", "UNIQUE STRUCTURE"][j], x, 363, 263, 23, 14, ui.GOLD)
-  ui.txt(card, row[4 + j], x, 388, 264, 30, 19, ui.PALE, true)
-  var stats = "%d power   ·   %d range   ·   %d moves" % [unit[2], unit[3], unit[4]] if j == 0 else building[2]
-  ui.txt(card, stats, x, 421, 266, 26, 16, ui.TEXT)
+  signature(card, row, j, x, 312, 120)
+  ui.txt(card, ["UNIQUE UNIT", "UNIQUE STRUCTURE"][j], x + 130, 311, 140, 20, 12, ui.GOLD)
+  ui.txt(card, row[4 + j], x + 130, 332, 140, 46, 17, ui.PALE, true, 0, true)
   var data = unit if j == 0 else building
-  ui.txt(card, "%s   ·   %d production" % [data[0], data[1]], x, 449, 267, 32, 15, ui.MUTED, false, 0, true)
+  ui.txt(card, "%s\n%d production" % [data[0], data[1]], x + 130, 382, 140, 50, 14, ui.MUTED, false, 0, true)
+  var stats = "%d power   ·   %d range   ·   %d moves" % [unit[2], unit[3], unit[4]] if j == 0 else building[2]
+  ui.txt(card, stats, x, 442, 266, 48, 15, ui.TEXT, false, 0, true)
+
+## A picture of a civilization's own unit (j = 0) or building (j = 1), from tools/gallery.gd.
+func signature(parent, row, j, x, y, size):
+ var edge = ui.panel(parent, x, y, size, size, ui.INK, Color(row[7]), 3)
+ edge.tooltip_text = row[4 + j]
+ var pic = ui.put(edge, TextureRect.new(), 2, 2, size - 4, size - 4)
+ pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+ pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ pic.texture = load("res://art/signature/%s_%s.webp" % [row[6].to_lower(), ["unit", "seat"][j]])
 
 func set_count(n):
  var spare = range(sim.CIVS.size()).filter(func(k): return k not in seats)
@@ -832,9 +843,6 @@ func rebuild():
   "Knowledge": knowledge()
   "Culture": culture()
   "Religion": religion()
-  "Economy": economy()
-  "Trade": trade_view()
-  "Military": military()
   "Government": government()
   "Reform":reform_offer()
   "Diplomacy": diplomacy()
@@ -1733,9 +1741,7 @@ func unlocked(k):
  match k:
   "Culture":return sim.has("Language")
   "Religion": return sim.has("Ritual") or p.faith != ""
-  "Economy": return sim.towns(p.id).size() > 0
   "Gold": return sim.has("Coinage")
-  "Military": return sim.has("Stone Tools") or sim.troops(p.id).any(func(u): return u.kind not in sim.CIVIL and u.kind != "Scout")
   "Government":return p.gov!="" or sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
   "Diplomacy": return not sim.asks(p.id).is_empty() or sim.posts.any(func(q): return q.at in p.seen) or sim.players.any(func(o): return o.id != p.id and sim.towns(o.id).any(func(c): return c.at in p.seen))
   "Space": return sim.has("Rocketry") or p.space.missions.size() > 0
@@ -1753,8 +1759,9 @@ func ready_techs():
 
 ## The goal discovery and what it still asks for, at the top left.
 func research_box(ready):
- # Top left, stepping aside while a city's panel is open.
- var side = 368 if settle and actor == null else 18
+ # Top left, out of the way while a city's panel is open.
+ if settle and actor == null: return
+ var side = 18
  var k = sim.p.target
  if not k or k in sim.p.tech: k = ""
  if k == "":
@@ -1792,24 +1799,25 @@ func research_box(ready):
 ## The date, age, turn and hour share one block with the turn button. A click anywhere on it goes on.
 func turn_dock(todo, label):
  var p = sim.p
- var dock = ui.panel(hud, 1186, 652, 236, 140, ui.INK, ui.LINE, 4)
  var phase = Almanac.moon(sim.turn)
  var local = Almanac.season(sim.turn, sim.world.tiles[p.home].p.y)
  var hint = "Space or Enter" + ("   ·   Shift+Enter ends the turn now" if todo else "")
- var facts = ui.btn(dock, "", 1, 1, 234, 76, act_next, 2, "%s, moon %d of 8 (one moon cycle is one season)   ·   Year %d\n%s" % [Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn), hint])
- var moon = ui.put(facts, Control.new(), 8, 17, 40, 40)
+ # One button: the date and what comes next stand on the same face.
+ var facts = ui.btn(hud, "", 1186, 652, 236, 140, act_next, 1, "%s, moon %d of 8 (one moon cycle is one season)   ·   Year %d\n%s" % [Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn), hint])
+ var moon = ui.put(facts, Control.new(), 12, 14, 40, 40)
+ moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
  moon.draw.connect(func():
-  moon.draw_circle(Vector2(20, 20), 15, ui.BLUE)
+  moon.draw_circle(Vector2(20, 20), 16, ui.DARK)
   for y in range(-14, 15):
    var x = sqrt(225.0 - y * y) * (1 if phase <= 4 else -1)
    moon.draw_line(Vector2(20 + x * cos(phase * PI / 4.0), 20 + y), Vector2(20 + x, 20 + y), Color("fff1ce"), 1.1)
-  moon.draw_arc(Vector2(20, 20), 15, 0, TAU, 48, ui.MUTED, 1.0, true))
- ui.txt(facts, sim.date(), 56, 4, 112, 28, 18, ui.PALE, true)
- ui.txt(facts, "Turn %d" % sim.turn, 160, 6, 66, 24, 14, ui.GOLD, false, 2)
- ui.txt(facts, sim.AGES[p.age] + " Age", 56, 29, 172, 20, 14, ui.TEXT)
- ui.txt(facts, "%s  ·  Day %d  ·  %s" % [SEASONS[local], Almanac.day(sim.turn) + 1, Almanac.HOURS[Almanac.hour(sim.turn)]], 56, 49, 176, 20, 13, ui.SEA)
- var end = ui.btn(dock, label, 5, 78, 226, 57, act_next, 1, hint, 23 if not todo else 17, true)
- if not todo: ui.icon(end, "Next", 185, 14, 29, ui.DARK)
+  moon.draw_arc(Vector2(20, 20), 15, 0, TAU, 48, ui.DARK, 1.5, true))
+ ui.txt(facts, sim.date(), 60, 8, 112, 28, 18, ui.DARK, true)
+ ui.txt(facts, "Turn %d" % sim.turn, 158, 10, 66, 24, 14, ui.DARK, false, 2)
+ ui.txt(facts, sim.AGES[p.age] + " Age", 60, 32, 168, 20, 14, ui.DARK)
+ ui.txt(facts, "%s  ·  Day %d  ·  %s" % [SEASONS[local], Almanac.day(sim.turn) + 1, Almanac.HOURS[Almanac.hour(sim.turn)]], 60, 51, 172, 20, 13, Color("3d4a3c"))
+ ui.txt(facts, label, 8, 84, 190 if not todo else 220, 44, 25 if not todo else 19, ui.DARK, true, 1)
+ if not todo: ui.icon(facts, "Next", 186, 88, 30, ui.DARK)
 
 ## What has happened in a system that its people should look at. Shown as a red mark on its button.
 var rival_near = {}
@@ -1824,8 +1832,6 @@ func news(k):
   "Culture": return sim.has("Language") and not p.trad.has(p.age)
   "Religion": return Faiths.prophet(sim, p) != ""
   "Legends": return not p.people.is_empty()
-  "Economy": return sim.troops(p.id).any(func(u): return u.kind == "Merchant" and (not u.has("trade") or u.trade.held))
-  "Military": return sim.troops(p.id).any(func(u): return sim.Warfare.ready(sim, u))
   "Victory":
    var key = "%d:%d" % [sim.turn, sim.active]
    if not rival_near.has(key): rival_near = {key: sim.players.any(func(f): return f.id != p.id and not f.has("dormant") and sim.towns(f.id).size() > 0 and sim.standings(f).any(func(row): return row[1] >= 0.8 and row[1] < 1.0))}
@@ -1841,7 +1847,7 @@ func heads_up():
  var shown = SYSTEMS.filter(unlocked)
  shown.append("Legends")
  shown.append("Victory")
- var tips = {"Legends": "Great people and works", "Economy": "Economy" + ("   ·   %d gold" % p.stock.Gold if unlocked("Gold") else "")}
+ var tips = {"Legends": "Great people and works"}
  var ready = ready_techs()
  for j in shown.size():
   var k = shown[j]
@@ -1883,7 +1889,8 @@ func heads_up():
   var b = ui.glyph(hud, "../civilizations/" + row[6], x, 12, 50, 48, audience_for.bind(waiting[j].from), "%s of %s seeks an audience   ·   %s" % [row[1], row[0], waiting[j].kind], 0, 34)
   b.get_child(0).modulate = Color(row[7])
   ui.alert(hud, x + 48, 15)
- if not (settle and city_tab == "Population"): research_box(ready)
+ research_box(ready)
+ atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"]]}
  if legends.has(g.lens):
   var rows = legends[g.lens]
@@ -1926,6 +1933,7 @@ func heads_up():
  atlas.cloud = weather_on
  if actor: preload("res://src/ui/unit.gd").show(self)
  elif settle: preload("res://src/ui/city.gd").show(self)
+ for mark in hud.get_children(): if mark.has_meta("alert"): mark.move_to_front()
 
 ## The opening's next step, until the people has three settlements, a government and a tradition.
 func goal(p):
@@ -2936,85 +2944,10 @@ func believe(key):
  if not why: sfx("discover")
  update_map(true)
 
-func barter_panel(d, p, count):
- ui.txt(d, "Stores and barter", 44, 96, 910, 42, 25, ui.PALE, true)
- ui.txt(d, "Research Coinage to open the treasury and buy land, goods and production.", 44, 148, 915, 30, 18, ui.MUTED)
- var items = sim.industry.RAW + sim.industry.GOODS
- for i in items.size():
-  var k = items[i]
-  var card = ui.panel(d, 42 + i % 4 * 230, 203 + int(i / 4) * 74, 218, 60, ui.BLUE, ui.LINE)
-  ui.txt(card, k, 12, 12, 142, 36, 17, ui.TEXT)
-  ui.txt(card, str(sim.held(p, k)), 152, 12, 51, 36, 21, ui.GOLD, false, 2)
- ui.txt(d, "Totals across your cities. Each city keeps its own stores.   ·   %d foreign trade routes" % count, 44, 523, 920, 50, 18, ui.SEA)
- ui.btn(d, "View trade routes", 42, 603, 285, 52, open.bind("Trade"))
- ui.btn(d, "Trade pacts", 340, 603, 285, 52, open.bind("Diplomacy"), 3)
- ui.btn(d, "Knowledge", 638, 603, 285, 52, open.bind("Knowledge"))
-
-func economy():
- var d = frame("Economy   /   " + sim.currency(), 1000, 700)
- var p = sim.p
- var ind = sim.industry
- var lanes = p.get("lanes", [])
- var abroad = lanes.filter(func(l): return l.partner != p.id)
- if not sim.has("Coinage"):
-  barter_panel(d, p, abroad.size())
-  return
- ui.txt(d, "Treasury   %d     ·     %d foreign routes, %d gold a round trip     ·     %d domestic routes" % [p.stock.Gold, abroad.size(), abroad.reduce(func(a, l): return a + l.gold, 0), lanes.size() - abroad.size()], 41, 82, 900, 38, 21, ui.PALE, true)
- ui.txt(d, "Each city keeps its own stores; these are totals. New monetary systems make every route pay more.   ·   Planet warming +%.1f°   ·   world emissions %d" % [sim.society.warming, int(sim.society.emissions)], 41, 118, 900, 30, 16, ui.MUTED)
- for j in 6:
-  var k = ["Barter"] + sim.MARKETS
-  var b = ui.panel(d, 38 + j * 155, 152, 148, 40, ui.BLUE, ui.SEA if sim.currency() == k[j] else ui.LINE)
-  ui.txt(b, k[j], 4, 4, 140, 31, 16, ui.SEA if sim.currency() == k[j] else ui.TEXT, false, 1)
- ui.txt(d, "Materials", 41, 204, 300, 30, 20, ui.PALE, true)
- var i = 0
- for k in ind.RAW:
-  var cost = ind.price(p, k)
-  var can = p.stock.Gold >= cost
-  ui.btn(d, "%s   %d   ·   buy 1 for %d" % [k, sim.held(p, k), cost], 40 + i % 3 * 310, 240 + int(i / 3.0) * 46, 300, 40, buy.bind(k, cost) if can else Callable(), 0, "Delivered to your capital")
-  i += 1
- ui.txt(d, "Goods", 41, 384, 300, 30, 20, ui.PALE, true)
- var ledger = p.get("industry", {"made": {}, "short": {}, "imports": {}, "spent": 0})
- for j in ind.GOODS.size():
-  var k = ind.GOODS[j]
-  var b = ui.panel(d, 40 + j * 133, 418, 127, 62, ui.BLUE, ui.LINE)
-  ui.txt(b, k, 4, 2, 119, 24, 14, ui.GOLD, false, 1)
-  ui.txt(b, str(sim.held(p, k)), 4, 24, 119, 22, 18, ui.TEXT, false, 1)
-  var made = ledger.made.get(k, 0)
-  ui.txt(b, ("+%d last turn" % made) if made else "idle", 4, 44, 119, 16, 11, ui.SEA if made else ui.MUTED, false, 1)
- var chain = "Workshops make tools from wood and stone, and bronze from copper and tin. Foundries make steel from iron and coal or charcoal. Factories turn steel and tools into machinery and need coal or fuel to run at full strength. Refineries turn oil into fuel. Electronics plants and spaceports build the components that launches need."
- ui.txt(d, chain, 41, 488, 920, 64, 14, ui.MUTED, false, 0, true)
- var notes = []
- for k in ledger.short: notes.append("%s short of inputs" % k if k != "Power" else "A factory ran without power")
- var imports = []
- for k in ledger.imports: imports.append("%d %s" % [ledger.imports[k], k])
- var status = ("Imported " + ", ".join(imports) + " for %d gold. " % ledger.spent if imports else ("Imports start with trade routes or the Trade discovery. " if not ind.can_import(sim, p) else "No imports needed. ")) + (". ".join(notes) + "." if notes else "")
- ui.txt(d, status, 41, 550, 920, 40, 15, ui.TEXT, false, 0, true)
- ui.rule(d, 38, 596, 920)
- ui.txt(d, "Bank   /   %d deposited   ·   4%% interest per turn" % p.bank, 40, 606, 520, 34, 17, ui.GOLD)
- ui.btn(d, "Deposit 20", 40, 644, 180, 40, bank.bind(20) if sim.has("Banking") and p.stock.Gold >= 20 else Callable())
- ui.btn(d, "Withdraw all", 232, 644, 180, 40, bank.bind(-p.bank) if p.bank else Callable())
- ui.btn(d, "Trade routes", 440, 644, 170, 40, open.bind("Trade"), 0, "Every lane, what it earns and whether raiders have cut it")
- ui.btn(d, "Trade pacts", 620, 644, 340, 40, open.bind("Diplomacy"), 3)
-
-func trade_view():
- var d = frame("Trade routes", 900, 614)
- var p = sim.p
- var lanes = p.get("lanes", [])
- ui.txt(d, "%d of %d routes in use. Each city allows one; engineering, banking, railways and trading halls add more. Merchants trade at the far end and pay when they return. Longer roads, larger partners, goods you lack, markets and pacts raise the value." % [lanes.size(), sim.Trade.capacity(sim, p)], 40, 82, 820, 48, 15, ui.MUTED, false, 0, true)
- if lanes.is_empty(): ui.txt(d, "No merchants on the road. Train a Merchant, select it and choose Establish trade route.", 40, 150, 800, 30, 17, ui.TEXT)
- var a = ui.scroll(d, 34, 138, 832, 456, lanes.size() * 42)
- for j in lanes.size():
-  var l = lanes[j]
-  var abroad = l.partner != p.id
-  var b = ui.btn(a, "", 4, j * 42, 800, 38, show_lane.bind(l.uid), 5 if l.raided else 0, "Show this merchant")
-  ui.txt(b, "%s   →   %s" % [l.a, l.b], 12, 4, 310, 28, 16, ui.PALE)
-  ui.txt(b, (sim.label(l.partner) if abroad else "Domestic") + "   ·   %s   ·   %d tiles   ·   %s" % ["by sea" if l.sea else "overland", l.path.size() - 1, "outbound" if l.out else "returning"], 326, 6, 330, 26, 14, ui.MUTED)
-  ui.txt(b, "Road barred" if l.raided else ("%d gold a trip" % l.gold if sim.has("Coinage") else "Barter"), 640, 6, 146, 26, 15, Color("e07060") if l.raided else ui.GOLD, false, 2)
-
 func buy(k, cost):
  if not sim.has("Coinage") or cost != sim.industry.price(sim.p, k) or cost > sim.p.stock.Gold: return
  sim.p.stock.Gold -= cost
- sim.gain(sim.p, k, 1)
+ sim.gain(sim.p, k, 1, settle)
  sfx("trade")
  rebuild()
 
@@ -3023,19 +2956,6 @@ func bank(n):
  sim.p.bank += n
  sim.p.stock.Gold -= n
  rebuild()
-
-func military():
- var d = frame("Military   /   Forces", 920, 630)
- var army = sim.troops(sim.active)
- ui.txt(d,"Select a unit to command. Territory supplies units for free. Beyond it they lose HP without a supply route.",35,85,843,55,18,ui.MUTED,false,0,true)
- var a = ui.scroll(d, 35, 150, 857, 358, army.size() * 58)
- for j in army.size():
-  var u = army[j]
-  var b = ui.btn(a, "", 0, j * 58, 827, 51, focus_unit.bind(u))
-  ui.txt(b,sim.unit_name(u),15,8,228,35,19,ui.PALE,true)
-  ui.txt(b, "%d HP     ·     %d power     ·     %d moves     ·     %d XP" % [u.hp, sim.power(u), u.mp, u.xp], 244, 9, 411, 33, 17)
-  ui.txt(b, "Supplied" if sim.supplied(u) else "Cut off", 672, 9, 130, 33, 17, ui.SEA if sim.supplied(u) else Color("f88979"), false, 2)
- ui.txt(d, "Right-click an enemy after declaring war. Earn three XP for a promotion. Mechanization allows up to three matching forces to combine.", 35, 531, 843, 69, 18, ui.MUTED, false, 0, true)
 
 func government():
  var d=frame("Government",1120,740)
@@ -4008,8 +3928,15 @@ func leader_sheet(d, row, lift = 0):
  for i in 3:
   var card = ui.panel(d, 68 + i * 440, h - 236 - lift, 420, 150, Color("12383bd8"), ui.LINE)
   ui.block(card, 0, 0, 420, 4, Color(row[7]))
-  ui.txt(card, cards[i][0], 18, 16, 390, 24, 14, ui.GOLD)
-  ui.txt(card, cards[i][1], 18, 48, 390, 90, 17, ui.TEXT, false, 0, true)
+  if i == 0:
+   ui.txt(card, cards[i][0], 18, 16, 390, 24, 14, ui.GOLD)
+   ui.txt(card, cards[i][1], 18, 48, 390, 90, 17, ui.TEXT, false, 0, true)
+   continue
+  signature(card, row, i - 1, 10, 13, 128)
+  var label = cards[i][0].split("   ·   ")
+  ui.txt(card, label[0], 152, 12, 260, 22, 13, ui.GOLD)
+  ui.txt(card, label[1], 152, 32, 260, 34, 20, ui.PALE, true)
+  ui.txt(card, cards[i][1], 152, 68, 260, 72, 15, ui.TEXT, false, 0, true)
 
 func audience():
  var id = partner
@@ -4109,6 +4036,13 @@ func audience():
    b.modulate.a = 0.9
    ui.txt(b, k, 4, 2, w2 - 18, 26, 15, ui.TEXT if why == "" else ui.MUTED, false, 1)
    ui.txt(b, tips[k] if why == "" else why, 4, 26, w2 - 18, 20, 12, ui.GOLD if why == "" else ui.MUTED, false, 1)
+
+## Draw back far enough to see where this city's merchants go.
+func survey_trade(c):
+ g.focus(c.at)
+ var far = 0
+ for r in sim.Trade.calls(sim, c): far = maxi(far, r.path.size())
+ if far: g.distance = clampf(maxf(g.distance, far * sim.world.spacing * 8.0), 3.4, 16.0)
 
 func show_lane(uid):
  for u in sim.troops(sim.active):

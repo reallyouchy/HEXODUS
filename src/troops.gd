@@ -32,8 +32,8 @@ const LOOKS = {"Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk"
 "Crossbowmen": "Crossbowman", "Pikemen": "Pikeman", "Musketeers": "Musketeer", "Riflemen": "Rifleman", "Old Guard": "Old Guard", "Infantry": "Trooper", "Missile team": "Missileer"}
 const RIDERS = {"Camel archer": "Horse archer", "Knight Templar": "Knight", "Hospitaller": "Knight", "Ghazi": "Horseman", "Paladin": "Knight", "Mamluk": "Mamluk", "Mansabdar": "Knight", "Llanero": "Hussar", "Cossack": "Cossack", "Bucellarii": "Horse archer", "Conquistador": "Conquistador", "Ghulam": "Mamluk", "Dragão": "Hussar", "Hun raider": "Horse archer", "Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
 # Model, count, spacing, size, crew
-const ENGINES = {"Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Hwacha", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Siege tower", 1, 0.17, 0.95, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["~Elephantry", 3, 0.17, 1.9, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Trireme", 1, 0.3, 1.45, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
-"Chariot": ["Chariot", 3, 0.17, 0.95, ""], "War elephant": ["~Elephantry", 3, 0.17, 1.9, ""],
+const ENGINES = {"Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Hwacha", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Siege tower", 1, 0.17, 0.95, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["Ballista elephant", 3, 0.17, 0.95, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Trireme", 1, 0.3, 1.45, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
+"Chariot": ["Chariot", 3, 0.17, 0.95, ""], "War elephant": ["War elephant", 3, 0.17, 0.95, ""],
 "Catapult": ["Catapult", 2, 0.17, 0.95, "Swordsman"], "Trebuchet": ["Trebuchet", 1, 0.2, 1.0, "Swordsman"], "Cannon": ["Cannon", 2, 0.14, 1.1, "Musketeer"],
 "Artillery": ["Howitzer", 2, 0.15, 1.1, "Rifleman"], "Anti-tank gun": ["Howitzer", 2, 0.15, 0.9, "Trooper"], "Rocket artillery": ["Rocket truck", 2, 0.17, 1.0, "Trooper"],
 "Tank": ["Tank", 3, 0.17, 0.85, ""], "Battle tank": ["Battle tank", 3, 0.19, 0.85, ""], "Mech infantry": ["Mech", 4, 0.13, 0.9, ""], "Helicopter": ["Helicopter", 2, 0.24, 1.0, ""],
@@ -47,7 +47,7 @@ func setup(globe):
  march = g.scape.lone_mat.duplicate()
  march.set_shader_parameter("gait", 1.0)
  g.scape.lone_mat.set_shader_parameter("gait", 0.0)
- for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb")]:
+ for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb"), preload("res://art/signature.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
   scene.free()
@@ -77,10 +77,12 @@ func ranks(kind, hp, boat = "", person = ""):
  var spec
  var crew = ""
  if ENGINES.has(kind):
-  spec = ENGINES[kind]
+  spec = ENGINES[kind].duplicate()
   crew = spec[4]
  elif RIDERS.has(kind): spec = [RIDERS[kind]] + RIDE
  else: spec = [LOOKS.get(kind, "Spearman")] + FOOT
+ # A people's own soldiers, riders, engines and ships wear their own look.
+ if meshes.has(kind): spec[0] = kind
  # Losses thin the ranks.
  var n = maxi(1, ceili(spec[1] * clampf(hp / 100.0, 0.1, 1.0)))
  var wide = spec[1] if spec[1] <= 3 else (3 if spec[1] == 5 else ceili(spec[1] / 2.0))

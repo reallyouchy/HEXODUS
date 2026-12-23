@@ -41,7 +41,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -511,7 +511,7 @@ func model_for(k, owner = -1):
   if civ == "Maurya": return "Stupa"
  if k == "Sacred site" and owner >= 0 and owner < g.sim.players.size():
   return g.sim.Faiths.SITES.get(g.sim.players[owner].get("site", ""), ["", {}, k])[2]
- return LOOKS.get(k, k)
+ return k if meshes.has(k) else LOOKS.get(k, k)
 
 ## Wonders share one scale, eased so that the smallest still read beside the Eiffel Tower. Real height in
 ## meters sets the order; footprints stay inside a tile.

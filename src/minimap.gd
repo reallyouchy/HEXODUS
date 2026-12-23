@@ -3,13 +3,20 @@ extends Control
 var atlas
 var big = false
 var on_pick = Callable()
-func _process(_delta): queue_redraw()
+var land
+func _ready():
+ land = ColorRect.new()
+ land.show_behind_parent = true
+ land.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ add_child(land)
+func _process(_delta):
+ land.size = size
+ land.material = atlas.mini_mat if atlas else null
+ queue_redraw()
 func _draw():
  if not atlas: return
  var s = size
  var k = s.x / atlas.SIZE.x
- draw_rect(Rect2(Vector2.ZERO, s), Color("0d2435"))
- if atlas.mini_tex: draw_texture_rect(atlas.mini_tex, Rect2(Vector2.ZERO, s), false)
  var g = atlas.globe
  var p = Vector2(fposmod(0.5 + g.lon / TAU, 1.0) * s.x, (1.0 - sin(g.lat)) * 0.5 * s.y)
  draw_arc(p, clamp(g.range_now * 1.9, 6, 35) * (k * 0.6 if big else 1.0), 0, TAU, 40, Color("f4d698"), 1.4 * (2.0 if big else 1.0), true)
