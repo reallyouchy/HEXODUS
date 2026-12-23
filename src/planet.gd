@@ -628,14 +628,16 @@ func generate(s, settings = {}):
    var local = 0.0
    for a in tiles[i].adj: local += e[a]
    local /= tiles[i].adj.size()
-   relief_rank[i] = minf(0.255, e[i] * 0.54) + 0.54 * (e[i] - local) + 0.27 * belts[i] + 0.038 * int(boundary[i] < 2)
-  land_e.append(relief_rank[i])
+   relief_rank[i] = minf(0.255, e[i] * 0.54) + 0.34 * (e[i] - local) + 0.36 * belts[i] + 0.038 * int(boundary[i] < 2)
+ if not terra_map: relief_rank = gather(relief_rank)
+ for i in n: if not tiles[i].water: land_e.append(relief_rank[i])
  land_e.sort()
  var peak = land_e[int(land_e.size() * 0.9)] if land_e.size() else 0.3
  var hill = land_e[int(land_e.size() * 0.7)] if land_e.size() else 0.17
  if terra_map:
   peak = 0.25
   hill = 0.1
+ if not terra_map: link_ranges(relief_rank, peak)
  var spots = []
  for i in n:
   var t = tiles[i]
@@ -1337,6 +1339,16 @@ func footprint(k, center, taken):
   area.append(best)
  return area
 
+## Whether a wonder set here would redress country that belongs to another.
+func clash(k, area, realm):
+ for id in area:
+  for a in [id] + tiles[id].adj:
+   var other = realm.get(a, k)
+   if other == k or tiles[a].water: continue
+   if not SETTING.has(k) or not SETTING.has(other): continue
+   if SETTING[k][3] not in SETTING[other][2] or tiles[a].bio not in SETTING[k][2]: return true
+ return false
+
 func place_naturals(earth):
  naturals.clear()
  _marks.clear()
@@ -1346,6 +1358,8 @@ func place_naturals(earth):
  _gorges.clear()
  _lone.clear()
  var taken = {}
+ # Which wonder the country round each one was dressed for.
+ var realm = {}
  for j in starts:
   taken[j] = 0
   if not earth:
@@ -1391,6 +1405,11 @@ func place_naturals(earth):
      for other in naturals: score -= 3.0 * max(0.0, 1.0 - t.p.angle_to(tiles[other].p) / 0.6)
     if score <= best: continue
     var group = footprint(k, i, taken)
+    # Never on ground that another wonder needs in a different dress, unless nothing else is left.
+    if group and not earth and clash(k, group, realm):
+     if pass_ < 3: continue
+     score -= 40.0
+     if score <= best: continue
     if group:
      best = score
      area = group
@@ -1402,7 +1421,9 @@ func place_naturals(earth):
   # the next wonder is set at least two tiles away while there is room.
   if not earth and k != 0:
    for id in area:
+    realm[id] = k
     for a in tiles[id].adj:
+     realm[a] = k
      taken[a] = mini(taken.get(a, 9), 1)
      for b in tiles[a].adj: taken[b] = mini(taken.get(b, 9), 2)
   for id in area:
@@ -1882,16 +1903,14 @@ func sample(v, c, visual = false):
   var shelves = ridges.get_noise_3dv(v * 2.8)
   var dry = facies.x
   var detail_weight = clampf(rug * 5.0, 0.09, 1.0)
-  var local = 1.0 - smoothstep(0.32, 0.51, v.distance_to(cell.p) / spacing)
   var hw = hillw / wsum
   var mw = mountw / wsum
 
   var calm = lerpf(0.13, 1.0, clampf((hw + mw) * 2.2, 0.0, 1.0))
 
-  var crown = 0.3 + 0.7 * smoothstep(0.1, 0.42, cell.p.distance_to(v) / spacing) if cell.kind == "Hills" else 1.0
-  var hilly = lerpf(1.0, 0.55 * crown, clampf(hw * 2.0, 0.0, 1.0))
+  var hilly = lerpf(1.0, 0.45, clampf(hw * 2.0, 0.0, 1.0))
   h += (absf(micro) * 0.097 + 0.063 * shelves - 0.025) * detail_weight * (1.0 - vent) * calm * hilly
-  h += local * (0.021 * micro + 0.012 * shelves) * (1.0 - vent) * calm
+  h += 0.6 * (0.021 * micro + 0.012 * shelves) * (1.0 - vent) * calm
 
 
   if hw + mw > 0.02:
@@ -1902,7 +1921,7 @@ func sample(v, c, visual = false):
 
    var rnd = 0.5 + 0.5 * detail.get_noise_3dv((v + warp) * 2.6)
    var hill_form = lerpf(rnd * rnd * (3.0 - 2.0 * rnd), spur, 0.3)
-   h += hw * (0.075 + 0.20 * hill_form * crown + 0.018 * micro * crown - 0.01 * absf(shelves) + 0.01 * absf(detail.get_noise_3dv(v * 9.3)) * crown)
+   h += hw * (0.075 + 0.18 * hill_form + 0.014 * micro - 0.01 * absf(shelves) + 0.01 * absf(detail.get_noise_3dv(v * 9.3)))
    var shoulder = smoothstep(0.07, 0.38, h)
    h += mw * shoulder * (0.155 * spur * rb + 0.04 * micro + 0.022 * absf(shelves))
    if dry > 0.45:
@@ -1948,36 +1967,26 @@ func sample(v, c, visual = false):
  if visual and sea > 0.0: h = islets(h, raw, v, cell, c)
  # Open plains lie nearly level.
  if visual and sea <= 0.0 and not cell.water: h = lerpf(h, hsum / wsum, 0.45 * (1.0 - clampf((hillw + mountw + lakew) / wsum * 4.0, 0.0, 1.0)) * (1.0 - vent))
- # Each hill tile is one broad rise with a level top at a height of its own. Where two heights meet, or a
- # hill meets the plain, there is a single slope: long and easy in most places, a rock wall in a few.
+ # Hills that touch are one piece of high country. The tiles only say where it begins and ends; what it
+ # looks like comes from the region, so no hill shows the shape or the middle of its tile.
  if visual and hillw > 0.0:
   var flat = hsum / wsum
   var share = clampf(hillw / wsum * 1.6, 0.0, 1.0) * (1.0 - smoothstep(0.05, 0.3, mountw / wsum)) * (1.0 - summit_keep)
-  # Bend the outlines so that no hill shows the shape of its tile.
-  var bent = v + spacing * 0.34 * Vector3(detail.get_noise_3dv(v * 1.5 + Vector3(7.7, 3.2, 5.1)), detail.get_noise_3dv(v * 1.5 + Vector3(2.9, 6.4, 0.8)), detail.get_noise_3dv(v * 1.5 + Vector3(4.4, 8.1, 2.6)))
-  var wall = smoothstep(-0.2, 0.08, detail.get_noise_3dv(v * 1.4 + Vector3(1.0, 5.0, 3.0)))
-  var sharp = lerpf(19.0, 96.0, wall)
+  var bent = v + spacing * 0.46 * Vector3(detail.get_noise_3dv(v * 1.5 + Vector3(7.7, 3.2, 5.1)), detail.get_noise_3dv(v * 1.5 + Vector3(2.9, 6.4, 0.8)), detail.get_noise_3dv(v * 1.5 + Vector3(4.4, 8.1, 2.6)))
+  # The edge is a long easy slope in some places and a wall of rock in others.
+  var wall = smoothstep(-0.16, 0.1, detail.get_noise_3dv(v * 0.9 + Vector3(1.0, 5.0, 3.0)))
+  var sharp = lerpf(13.0, 80.0, wall)
   var near_d = INF
   for k in cell.adj.size() + 1: near_d = minf(near_d, bent.distance_squared_to(tiles[c if k == 0 else cell.adj[k - 1]].p))
-  var rise = 0.0
+  var within = 0.0
   var pull = 0.0
   for k in cell.adj.size() + 1:
    var id = c if k == 0 else cell.adj[k - 1]
    var grip = exp(-sharp * (bent.distance_squared_to(tiles[id].p) - near_d) / (spacing * spacing))
    pull += grip
-   if tiles[id].kind == "Hills": rise += grip * (0.055 + 0.095 * fmod(float(id) * 0.7548776, 1.0))
-  rise /= pull
-  # One bold step crosses the hill, from a lower side to a higher one. The middle stays level on its own side.
-  var soft = lerpf(0.16, 0.022, wall)
-  var step_at = func(q): return smoothstep(-soft, soft, detail.get_noise_3dv(q * 2.3 + Vector3(3.3, 9.1, 1.7)))
-  var step = step_at.call(v)
-  if cell.kind == "Hills": step = lerpf(step, roundf(step_at.call(cell.p)), 1.0 - smoothstep(0.14, 0.3, v.distance_to(cell.p) / spacing))
-  rise += 0.12 * step * smoothstep(0.02, 0.07, rise)
-  # Soft swells roll over the tops, lower in the middle where people build.
-  var swell = detail.get_noise_3dv(v * 5.0 + Vector3(6.0, 2.0, 9.0)) + 0.35 * detail.get_noise_3dv(v * 9.0)
-  if cell.kind == "Hills": swell *= lerpf(0.4, 1.0, smoothstep(0.12, 0.3, v.distance_to(cell.p) / spacing))
-  rise += 0.075 * swell * smoothstep(0.02, 0.07, rise)
-  h = lerpf(h, flat + rise + 0.1 * (h - flat), share)
+   if tiles[id].kind in ["Hills", "Mountains", "Volcano"]: within += grip
+  var rise = highland(v, wall) * within / pull
+  h = lerpf(h, flat + rise + 0.08 * (h - flat), share)
  if visual and mountw > 0.0: h = stand(h, v, cell, c, sea)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum, sea, dye)
  var lake_wet = 0.0
@@ -2168,6 +2177,29 @@ func sample(v, c, visual = false):
 
 
 
+## The shape of high country, the same whichever tile asks. Regions differ: stepped tablelands, rolling
+## downs, or long parallel ridges. Everything is drawn out along a grain, so nothing closes into a ring.
+const GRAIN_A = Vector3(0.62, 0.35, -0.70)
+const GRAIN_B = Vector3(-0.48, 0.52, 0.71)
+func highland(v, wall):
+ var bend = Vector3(detail.get_noise_3dv(v * 0.6 + Vector3(2.0, 0.0, 7.0)), detail.get_noise_3dv(v * 0.6 + Vector3(5.0, 3.0, 1.0)), detail.get_noise_3dv(v * 0.6 + Vector3(8.0, 6.0, 4.0))) * 0.05 * lay
+ var q = v + bend
+ var qa = q - GRAIN_A * q.dot(GRAIN_A) * 0.68
+ var qb = q - GRAIN_B * q.dot(GRAIN_B) * 0.6
+ var where = detail.get_noise_3dv(v * 0.3 + Vector3(11.0, 2.0, 6.0))
+ var high = 0.035 * detail.get_noise_3dv(v * 0.45 + Vector3(3.0, 9.0, 2.0))
+ var fine = detail.get_noise_3dv(v * 5.0 + Vector3(6.0, 2.0, 9.0))
+ # Tableland: broad levels parted by long scarps.
+ var level = detail.get_noise_3dv(qb * 0.95 + Vector3(3.3, 9.1, 1.7))
+ var soft = lerpf(0.13, 0.03, wall)
+ var table = 0.105 + 0.075 * smoothstep(-soft, soft, level + 0.1) + 0.06 * smoothstep(-soft, soft, level - 0.2) + 0.012 * fine
+ # Downs: whalebacks and shallow dales.
+ var downs = 0.115 + 0.17 * detail.get_noise_3dv(qb * 1.1 + Vector3(1.0, 4.0, 8.0)) + 0.03 * detail.get_noise_3dv(qa * 3.0) + 0.012 * fine
+ # Ridges: spurs side by side with valleys between them.
+ var spine = 1.0 - absf(ridges.get_noise_3dv(qa * 1.9 + Vector3(4.0, 1.0, 6.0)))
+ var comb = 0.045 + 0.2 * spine * spine * spine + 0.045 * detail.get_noise_3dv(qa * 2.6) + 0.016 * fine
+ return maxf(0.05, high + lerpf(lerpf(table, downs, smoothstep(-0.16, -0.04, where)), comb, smoothstep(0.05, 0.17, where)))
+
 var _lone = {}
 func massif(v, t, id, d, fold, along, east):
  var north = east.cross(t.p)
@@ -2221,6 +2253,34 @@ func kin(id):
    if tiles[a].kind in ["Mountains", "Volcano"]: n += 1
   _lone[id] = n
  return _lone[id]
+
+## High ground keeps company: each tile leans toward the country round it, most of all toward its two
+## highest neighbours, which draws peaks out into lines instead of scattering them.
+func gather(rank):
+ var out = rank.duplicate()
+ for i in rank.size():
+  if tiles[i].water: continue
+  var best = -1.0
+  var next = -1.0
+  for a in tiles[i].adj:
+   if tiles[a].water: continue
+   if rank[a] > best:
+    next = best
+    best = rank[a]
+   elif rank[a] > next: next = rank[a]
+  if next > -1.0: out[i] = 0.62 * rank[i] + 0.38 * (best + next) * 0.5
+ return out
+
+## Closes the gaps in broken ranges and wears down most of the mountains that stand alone.
+func link_ranges(rank, peak):
+ var high = func(a): return not tiles[a].water and rank[a] >= peak
+ for i in rank.size():
+  if tiles[i].water or rank[i] >= peak or rank[i] < peak - 0.05 or tiles[i].river >= 0: continue
+  var ends = tiles[i].adj.filter(high)
+  # Only a real gap, with ends that do not already touch.
+  if ends.size() == 2 and ends[1] not in tiles[ends[0]].adj: rank[i] = peak
+ for i in rank.size():
+  if high.call(i) and not tiles[i].adj.any(high) and absi(hash([i, world_seed, "alone"])) % 10 < 6: rank[i] = peak - 0.0001
 
 ## Breaks the smooth outline of the land into capes, bays, fjords and gulfs.
 ## `fray` roughens every shore, `rifts` opens long narrow seas like the Red Sea or the Baltic.
@@ -2578,9 +2638,14 @@ func stand(h, v, cell, c, sea):
   # Three or four ribs run down from the top, hollowed between, and break up lower down.
   var ribs = 3.0 + float(id % 2)
   var rib = pow(absf(cos(turn * ribs * 0.5 + hid * 6.0 + 1.2 * n1)), 2.5)
-  var r = d * (1.24 - 0.42 * rib) + 0.05 * n1 + 0.014 * detail.get_noise_3dv(v * 19.0)
+  # In a range a ridge runs out toward every neighbour, so the crest line carries on from peak to peak.
+  if d > 0.02:
+   for a in t.adj:
+    if tiles[a].kind != "Mountains": continue
+    rib = maxf(rib, smoothstep(0.8, 0.99, off.dot((tiles[a].p - t.p).normalized()) / d + 0.05 * n1))
+  var r = d * (1.3 - 0.52 * rib) + 0.05 * n1 + 0.014 * detail.get_noise_3dv(v * 19.0)
   var foot = lift(clampf(t.get("base", 0.1), 0.04, 0.24) + 0.35 * maxf(0.0, t.get("base", 0.1) - 0.24))
-  var tall = (0.3 + 0.13 * hid2)
+  var tall = 0.42 + 0.19 * hid2
   var peak = foot - 0.04 + tall * pow(clampf(1.0 - r / 0.54, 0.0, 1.0), 0.95 + 0.35 * hid)
   peak = lerpf(peak, y, smoothstep(0.42, 0.56, d))
   y = lerpf(y, Landmarks.smax(y, peak, 0.03), 1.0 - smoothstep(0.25, 0.7, sea))
@@ -2602,13 +2667,13 @@ func join_range(summit, v, cell, c, share):
    var sway = ab.cross(pa).normalized() * spacing * (hs - 0.5) * 0.24 * sin(PI * f)
    var ds = v.distance_to(pa + ab * f + sway) / spacing
    var high = lerpf(peak_height(a) * seaside(a), peak_height(b) * seaside(b), f)
-   var crest = high * (0.92 - (0.16 + 0.16 * hs) * sin(PI * f)) * (1.0 + 0.22 * detail.get_noise_3dv(v * 6.0))
+   var crest = high * (0.96 - (0.1 + 0.15 * hs) * sin(PI * f)) * (1.0 + 0.22 * detail.get_noise_3dv(v * 6.0))
    out = maxf(out, crest * pow(1.0 - smoothstep(0.0, 0.44 + 0.08 * hs, ds), 1.7))
- var high_plain = 0.06 * smoothstep(0.5, 0.96, share) * (1.0 + 0.35 * detail.get_noise_3dv(v * 3.0))
+ var high_plain = 0.08 * smoothstep(0.5, 0.96, share) * (1.0 + 0.35 * detail.get_noise_3dv(v * 3.0))
  # Broken crests keep the long ridges from looking poured.
  var edge = 1.0 - absf(ridges.get_noise_3dv(v * 4.6 + Vector3(6.0, 2.0, 7.0)))
  var body = maxf(out, high_plain)
- body += minf(1.0, body * 6.0) * 0.075 * (edge * edge - 0.5)
+ body += minf(1.0, body * 6.0) * 0.07 * (edge * edge - 0.4)
  return maxf(0.0, -smin(-summit * 1.12, -body, 0.035)) if out + high_plain > 0.0 else summit
 
 

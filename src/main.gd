@@ -61,6 +61,7 @@ var vol_music = 1.0
 var vol_fx = 1.0
 var vol_amb = 1.0
 var calm = false
+var camera_shake = true
 var cine = null
 var cine_t = 0.0
 var cine_len = 5.8
@@ -272,6 +273,7 @@ func soundscape(delta):
  score()
  var active = mode == "play" and modal not in ["Pass", "Victory", "Remote"]
  g.motion = not calm
+ g.steady = calm or not camera_shake
  g.quick = quick
  field.mix_field(g, sim, active, vol_amb, delta)
 
@@ -1009,6 +1011,8 @@ func cinematic(title, line, sound = "sting", force = false):
  sfx("whoosh")
 
 func end_cinematic():
+ # A disaster that is skipped stops there, rather than playing on over the next scene.
+ if cine and cine_mode == "disaster" and cine_t < cine_len: g.calamity.clear()
  if cine and cine_mode == "war": leave_war()
  if cine: cine.queue_free()
  if is_instance_valid(song): song.queue_free()
@@ -1052,7 +1056,8 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
   if staged:
    var ev = staged
    staged = null
-   get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(cine): disaster_fx(ev))
+   var here = cine
+   get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(here) and here == cine: disaster_fx(ev))
  if kind == "work": gallery(sub)
  g.focus(at)
  g.glide = 4.0
@@ -1161,10 +1166,9 @@ func end_game():
  var won = sim.winner >= 0 and sim.winner < sim.humans and sim.humans == 1 or (sim.humans > 1 and sim.winner >= 0 and sim.winner < sim.humans)
  var lost_out = sim.humans == 1 and sim.eliminated(sim.players[0])
  var path = sim.win_path if sim.win_path else "Legacy"
- calm = false
  if won:
   var e = ENDINGS.get(path, ENDINGS.Legacy)
-  cinematic(e[0], e[1] % sim.label(sim.winner), e[2])
+  cinematic(e[0], e[1] % sim.label(sim.winner), e[2], true)
   cine_len = 8.0
   cine_dist = e[4]
   var tint = ColorRect.new()
@@ -1176,7 +1180,7 @@ func end_game():
   cine.move_child(tint, 0)
  else:
   var why = (sim.label(sim.players[0].id) + " has passed into history") if lost_out else ("%s won by %s" % [sim.label(sim.winner), path.to_lower()])
-  cinematic("Defeat", why, "quake")
+  cinematic("Defeat", why, "quake", true)
   cine_len = 8.0
   cine_dist = 1.25
   g.world_env.environment.adjustment_saturation = 0.12
@@ -1621,16 +1625,13 @@ func next_turn():
  g.reground(struck.filter(func(ev): return ev.kind == "Meteorite").map(func(ev): return ev.path[0]))
  var mine = struck.filter(func(ev): return ev.owner == sim.p.id)
  mine.sort_custom(func(a, b): return a.sev > b.sev)
- # A stone from the sky is worth seeing wherever it falls.
- mine.append_array(struck.filter(func(ev): return ev.kind == "Meteorite" and ev not in mine))
- for ev in struck: if mine.is_empty() or ev != mine[0]: disaster_fx(ev)
- for ev in struck: if ev.owner < 0 and ev not in mine: toast(ev.msg)
+ # Every disaster in sight has its own scene: the player's own first, the worst of them leading.
+ mine.append_array(struck.filter(func(ev): return ev not in mine))
  var queue = []
  staged = null
- if mine.size() and sim.humans >= 1 and sim.active < sim.humans:
-  var ev = mine[0]
-  staged = ev
-  queue.append(["disaster", stage_spot(ev), ev.kind, ev.msg, DISASTER_SOUND[ev.kind], ev.kind])
+ for ev in mine:
+  if sim.humans == 1 and sim.active < sim.humans: queue.append(["disaster", stage_spot(ev), ev.kind, ev.msg, DISASTER_SOUND[ev.kind], ev.kind, ev])
+  else: disaster_fx(ev)
  for k in sim.wonders:
   if not wonders_before.has(k) and sim.wonders[k] == sim.p.id:
    var home_city = sim.towns(sim.p.id).filter(func(c): return k in c.built)
@@ -1710,9 +1711,12 @@ func play_scenes(queue):
   cine_then = func(): play_scenes(rest)
   return
  var s0 = queue.pop_front()
+ if s0.size() > 6: staged = s0[6]
  if s0[0] == "war": war_scene(s0[1])
  else: scene(s0[0], s0[1], s0[2], s0[3], s0[4], s0[5])
- if queue.size() and cine: cine_then = func(): play_scenes(queue)
+ if queue.is_empty(): return
+ if cine: cine_then = func(): play_scenes(queue)
+ else: play_scenes(queue)
 
 func cycle_unit():
  var army = idle_units()
@@ -1842,8 +1846,11 @@ func act_next():
 func skip_unit():
  actor.skip = sim.turn
  var rest = idle_units()
- if rest: focus_unit(rest[0])
- else: rebuild()
+ if rest: return focus_unit(rest[0])
+ # Nobody else is waiting, so the skipped unit is let go.
+ actor = null
+ select(-1, false)
+ rebuild()
 
 func focus_unit(u):
  renaming=-1
@@ -4325,13 +4332,13 @@ func on_preset():
 
 func save_settings():
  var cf = ConfigFile.new()
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]: cf.set_value("game", k, get(k))
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]: cf.set_value("game", k, get(k))
  cf.save("user://settings.cfg")
 
 func load_settings():
  var cf = ConfigFile.new()
  if cf.load("user://settings.cfg") != OK: return
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]:
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]:
   if cf.has_section_key("game", k): set(k, cf.get_value("game", k))
  landscape_quality = clampi(landscape_quality, 0, 3)
  for k in visuals: if g.visuals.has(k): g.visuals[k] = visuals[k]
@@ -4347,6 +4354,7 @@ func toggle(i):
    g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())
   3: guided = not guided
   4: calm = not calm
+  6: camera_shake = not camera_shake
   5:
    quick = not quick
    g.quick = quick
@@ -4667,6 +4675,7 @@ func victory():
  var r = Replay.new()
  r.game = sim
  r.ui = ui
+ r.atlas = atlas
  ui.put(d, r, 630, 112, 510, 255, true)
  ui.btn(d, "Return to title", 40, 620, 280, 52, show_title, 0, "", 20, true)
  if won: ui.btn(d, "Keep playing", 340, 620, 280, 52, keep_playing, 1, "Continue the campaign as a sandbox", 20, true)

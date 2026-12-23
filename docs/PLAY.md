@@ -132,6 +132,17 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.22
+
+- **Hills:** neighbouring hills form one stretch of high country: tablelands with long scarps, rolling downs or parallel ridges. No tile makes a ring of its own any more.
+- **Mountains:** taller peaks and sharper ridges, with crests that run on from peak to peak. More mountains stand in long ranges, and few stand alone.
+- **Minimap:** shows rivers. The replay at the end of a game plays on the same map.
+- **Disasters:** every disaster you can see has its own scene, one after another. Any key skips one.
+- **Camera shake:** a setting of its own turns it off completely. Shaking also ends with whatever caused it.
+- **Notices:** a right click puts away any square at the right edge, offers and promotions included.
+- **Skip turn:** lets go of the unit. The next one waiting is selected, or none if all have orders.
+- **Wonders:** Meteor Crater is wider, with desert-coloured walls. Devils Tower is broader.
+
 ## New in 0.21
 
 - **Natural wonders** are part of the ground itself. All 24 were rebuilt: Angel Falls and Zhangjiajie cover three tiles, and the Giant's Causeway runs from the shore out into the sea.

@@ -36,6 +36,8 @@ var glide = 7.0
 ## Cinematic controls: camera heading around the focus, shake strength, forced night and tilt.
 var heading = 0.0
 var shake = 0.0
+## Set by the player: the camera never shakes at all.
+var steady = false
 var night_override = -1.0
 var tilt_override = -1.0
 ## Zooming alone never tips the camera further than this. R, F and the middle button still can.
@@ -2610,7 +2612,10 @@ func _process(delta):
   var clearance = w.landscape(under, w.locate(under, center_id))[0] + R + 0.18 - eye.length()
   camera_lift = maxf(clearance, lerpf(camera_lift, close * (minf(h, 0.63) + 0.074), minf(1.0, delta * 10.0)))
   var target = Vector3(0, 0, R + camera_lift)
+  if steady: shake = 0.0
   var jolt = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake * 0.06 * range_now
+  # Whatever set it off, a shake dies away by itself.
+  shake = move_toward(shake, 0.0, delta * 2.5)
   cam.position = target + eye_dir * range_now + jolt
   cam.look_at(target + jolt * 0.5, Vector3(-sin(heading), cos(heading), 0.0))
   var tick = sim.turn if sim else 1

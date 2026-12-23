@@ -482,10 +482,19 @@ func smooth_minimap():
   mini_mat.set_shader_parameter("centers", ImageTexture.create_from_image(centers))
   mini_mat.set_shader_parameter("links", ImageTexture.create_from_image(links))
   mini_mat.set_shader_parameter("spacing", tiles[0].p.distance_to(tiles[tiles[0].adj[0]].p))
+ paint_minimap(mini_mat, game.p.seen)
+
+## Lays the colours and rivers of some tiles on a map: those a people has seen, or all of them.
+func paint_minimap(mat, shown):
+ var tiles = game.world.tiles
+ var rows = ceili(tiles.size() / 64.0)
  var tints = Image.create(64, rows, false, Image.FORMAT_RGBA8)
- for i in game.p.seen:
+ var streams = Image.create(64, rows, false, Image.FORMAT_RGF)
+ for i in shown:
   var c = globe.tint(i)
   # Above 0.75 is land: plains, then hills, then mountains.
   c.a = 0.5 if tiles[i].water else (1.0 if tiles[i].kind in ["Mountains", "Volcano"] else (0.9 if tiles[i].kind == "Hills" else 0.8))
   tints.set_pixel(i % 64, int(i / 64), c)
- mini_mat.set_shader_parameter("tints", ImageTexture.create_from_image(tints))
+  if tiles[i].river >= 0 and not tiles[i].water: streams.set_pixel(i % 64, int(i / 64), Color(tiles[i].river + 1.0, 1.0 if tiles[i].get("navigable", false) else clampf(log(maxf(1.0, tiles[i].get("flow", 1.0))) / 5.0, 0.0, 0.8), 0))
+ mat.set_shader_parameter("streams", ImageTexture.create_from_image(streams))
+ mat.set_shader_parameter("tints", ImageTexture.create_from_image(tints))

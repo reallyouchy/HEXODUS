@@ -8,7 +8,7 @@ extends RefCounted
 ## rock or dark lava, and how strongly each covers the country's own soil.
 enum {ICE, CHALK, OCHRE, LAVA}
 ## Wonders whose ground is shaped here, and how far each reaches.
-const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.8, 20: 0.95, 21: 1.0, 22: 0.9, 23: 0.9}
+const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.9, 20: 0.95, 21: 1.0, 22: 0.95, 23: 0.9}
 ## Peaks worked out here and not by the ranges around them.
 const PEAKS = [3, 4, 9, 16]
 
@@ -235,14 +235,14 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
   19:
    # A bundle of columns as tall as a town, flaring at the foot into a cone of its own fallen rock.
    var r = d + 0.03 * n1
-   y = lerpf(y, low, 1.0 - smoothstep(0.35, 0.75, d))
-   y += 0.1 * big * pow(1.0 - smoothstep(0.1, 0.56, r), 1.5) + 0.012 * n2 * (1.0 - smoothstep(0.16, 0.4, d)) * smoothstep(0.14, 0.18, d)
+   y = lerpf(y, low, 1.0 - smoothstep(0.4, 0.86, d))
+   y += 0.11 * big * pow(1.0 - smoothstep(0.16, 0.68, r), 1.5) + 0.012 * n2 * (1.0 - smoothstep(0.24, 0.5, d)) * smoothstep(0.2, 0.25, d)
    var q = Vector2(f * 0.92, s * 1.08).length() * (1.0 + 0.055 * absf(sin(turn * 10.0)) + 0.03 * sin(turn * 2.0 + 1.0))
-   var up = 1.0 - smoothstep(0.088, 0.112, q)
-   var flare = pow(1.0 - smoothstep(0.1, 0.2, q), 2.2)
-   y += big * maxf(0.34 * up + 0.02 * n2 * up, 0.2 * flare)
-   stain(dye, LAVA, 0.42 * (1.0 - smoothstep(0.16, 0.23, r)))
-   stain(dye, OCHRE, 0.45 * smoothstep(0.2, 0.3, r) * (1.0 - smoothstep(0.34, 0.5, r + 0.1 * n2)))
+   var up = 1.0 - smoothstep(0.148, 0.18, q)
+   var flare = pow(1.0 - smoothstep(0.17, 0.31, q), 2.2)
+   y += big * maxf(0.41 * up + 0.007 * n2 * up, 0.2 * flare)
+   stain(dye, LAVA, 0.42 * (1.0 - smoothstep(0.25, 0.33, r)))
+   stain(dye, OCHRE, 0.45 * smoothstep(0.28, 0.4, r) * (1.0 - smoothstep(0.44, 0.62, r + 0.1 * n2)))
   20:
    # The Richat Structure: a worn-down dome whose hard beds stand up as rings, one inside another.
    var r = d + 0.022 * n1
@@ -266,9 +266,9 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, ICE, ice)
    stain(dye, LAVA, 0.9 * exp(-pow((absf(s) - side) / 0.035, 2.0)) * smoothstep(-0.98, -0.7, f) * (1.0 - smoothstep(front, front + 0.1, f)))
   22:
-   y = crater(y, low, d, 0.27, big, n1, n2)
-   stain(dye, OCHRE, 0.8 * (1.0 - smoothstep(0.24, 0.62, d + 0.2 * n2)))
-   stain(dye, CHALK, 0.45 * (1.0 - smoothstep(0.3, 0.7, d + 0.25 * n1)))
+   # Broad and shallow, with walls of the desert's own sand and stone.
+   y = lerpf(crater(y, low, d, 0.41, big * 0.8, n1, n2), y, smoothstep(0.7, 0.93, d))
+   stain(dye, OCHRE, 1.0 - smoothstep(0.4, 0.6, d + 0.1 * n1))
   23:
    y = lerpf(y, low, 1.0 - smoothstep(0.45, 0.85, d))
    var lane = absf(s + avenue_bend(f)) + 0.008 * n2

@@ -1,6 +1,7 @@
 extends SceneTree
 func _init():
-	for s in [1847,12,34803,102,1,998,20004]:
+	var seeds=Array(OS.get_environment("SEEDS").split(",",false)).map(func(x):return int(x))
+	for s in seeds if seeds else [1847,12,34803,102,1,998,20004]:
 		var w=preload("res://src/planet.gd").new()
 		w.generate(s)
 		var p=0

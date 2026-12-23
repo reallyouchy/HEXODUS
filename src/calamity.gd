@@ -249,7 +249,7 @@ func stand(node, v, way, near, up = 0.0):
  node.transform = Transform3D(Basis(v.cross(z).normalized(), v, z), v * (g.R + ground(v, near) + up))
 
 func tremble(e, much, from = 0.0, over = 3.0):
- e.steps.append(func(t, _a): if t >= from: g.shake = maxf(g.shake, much * exp(-(t - from) / over * 2.0)))
+ e.steps.append(func(t, a): if t >= from: g.shake = maxf(g.shake, much * exp(-(t - from) / over * 2.0) * (1.0 - smoothstep(0.7, 0.92, a))))
 
 func rain(e, n, slant, from = 0.0):
  spray(e, e.stage, {"n": n, "life": 0.55, "box": Vector3(1.5, 0.05, 1.5), "at": Vector3(0, 0.95 * e.u, 0), "dir": Vector3(slant, -1, 0), "spread": 2.0, "speed": 2.6, "lump": Vector3(0.0035, 0.075, 0.0035), "align": true, "faint": true, "bright": true, "size": 1.0, "start": 1.0, "tint": [Color(0.75, 0.83, 0.92, 0.5), Color(0.75, 0.83, 0.92, 0.35)], "on": from, "off": e.len - 1.4})

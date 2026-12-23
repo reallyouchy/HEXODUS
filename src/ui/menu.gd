@@ -8,8 +8,9 @@ static func settings(app):
  var vals = [not app.muted, app.g.cycle, app.weather_on, app.guided, app.calm, app.quick]
  for i in opts.size():
   ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288, 44, app.toggle.bind(i), 3 if vals[i] else 0, ["", "", "", "", "Skip cinematics and steady the camera", "Units travel and fight at once, with no animation"][i], 16)
- ui.btn(d, "Graphics   ·   " + (["Low", "Medium", "High", "Ultra"][app.landscape_quality] if app.on_preset() else "Custom"), 48, 248, 288, 44, app.cycle_quality, 2, "Next preset: detail, plants, shadows, sharpness and effects", 16)
- ui.btn(d, "Advanced visuals", 344, 248, 288, 44, app.open.bind("Visuals"), 2, "Shadows, ground detail, plants, clouds, sharpness, light and colour", 16)
+ ui.btn(d, "Graphics   ·   " + (["Low", "Medium", "High", "Ultra"][app.landscape_quality] if app.on_preset() else "Custom"), 48, 248, 190, 44, app.cycle_quality, 2, "Next preset: detail, plants, shadows, sharpness and effects", 16)
+ ui.btn(d, "Advanced visuals", 246, 248, 188, 44, app.open.bind("Visuals"), 2, "Shadows, ground detail, plants, clouds, sharpness, light and colour", 16)
+ ui.btn(d, "Camera shake   ·   " + ("On" if app.camera_shake else "Off"), 442, 248, 190, 44, app.toggle.bind(6), 3 if app.camera_shake else 0, "Whether quakes, storms and explosions shake the view", 16)
  var levels = [0.0, 0.25, 0.5, 0.75, 1.0]
  var y = 302
  for row in [["Music", "vol_music"], ["Effects", "vol_fx"], ["Ambience", "vol_amb"]]:

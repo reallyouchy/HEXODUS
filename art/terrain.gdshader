@@ -520,6 +520,12 @@ void fragment(){
 				col=mix(col,salt,smoothstep(.3,.75,w+.3*(f2-.5)));
 				snow=0.;
 			}
+			// The meteor crater: walls of sand and buff stone in level beds, like the desert round it.
+			if((mark==33.||mark_nb==33.)&&redrock>.02){
+				vec3 buff=mix(vec3(.62,.44,.26),vec3(.76,.59,.38),f2);
+				buff=mix(buff,vec3(.55,.35,.21),smoothstep(.35,.65,fract(alt*26.+f1*2.))*smoothstep(.12,.3,slope)*.7);
+				col=mix(col,buff,smoothstep(.02,.6,redrock)*.9);
+			}
 			if(mark==8.||mark_nb==8.){
 				float w=(mark==8.?1.-sh:0.)+(mark_nb==8.?sh:0.);
 				float lay=alt*46.+f1*1.6;

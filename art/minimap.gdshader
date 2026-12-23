@@ -5,6 +5,11 @@ uniform sampler2D ids : filter_nearest, repeat_disable;
 uniform sampler2D centers : filter_nearest, repeat_disable;
 uniform sampler2D links : filter_nearest, repeat_disable;
 uniform sampler2D tints : filter_nearest, repeat_disable;
+// Where each tile's river runs on to (its id and one), and how broad it is.
+uniform sampler2D streams : filter_nearest, repeat_disable;
+// Who holds each tile, for the replay: a colour, and alpha where anyone does.
+uniform sampler2D holders : filter_nearest, repeat_disable;
+uniform float political=0.;
 uniform float spacing=.05;
 uniform vec4 unknown : source_color=vec4(.055,.18,.2,1.);
 ivec2 cell(int i){return ivec2(i%64,i/64);}
@@ -53,6 +58,27 @@ void fragment(){
 			tone+=vec4(t.rgb,1.)*own;high+=(t.a-.8)*5.*own;
 		}else sea+=vec4(t.rgb,1.)*w;
 	}
+	// The nearest stream, from this tile or any beside it. The wandering of p makes it wind.
+	float pix=fwidth(UV.y)*2.,stream=0.;
+	vec4 held=vec4(0.);float same=0.,near=0.;
+	vec4 mine=texelFetch(holders,cell(id),0);
+	for(int k=-1;k<6;k++){
+		int j=k<0?id:link(id,k);if(j<0)continue;
+		vec3 a=texelFetch(centers,cell(j),0).rgb;
+		vec4 s=texelFetch(streams,cell(j),0);
+		if(s.r>.5){
+			vec3 ab=texelFetch(centers,cell(int(s.r+.5)-1),0).rgb-a;
+			float d=distance(p,a+ab*clamp(dot(p-a,ab)/dot(ab,ab),0.,1.));
+			float wide=max(spacing*(.035+.05*s.g),pix*(.75+.5*s.g));
+			stream=max(stream,1.-smoothstep(wide-pix*.5,wide+pix*.6,d));
+		}
+		if(political>0.){
+			float d=distance(p,a)/spacing,w=pow(max(0.,1.-d*d/2.1),8.);
+			vec4 h=texelFetch(holders,cell(j),0);
+			held+=vec4(h.rgb*h.a,h.a)*w;near+=w;
+			if(distance(h,mine)<.02)same+=w;
+		}
+	}
 	float f=land.a/max(1e-5,land.a+sea.a);
 	float aa=max(fwidth(f),.03);
 	vec3 water=sea.a>0.?sea.rgb/sea.a:land.rgb/max(1e-5,land.a);
@@ -68,13 +94,23 @@ void fragment(){
 	float mottle=fbm(p*(5.5/spacing))-.5,speck=noise(p*(17./spacing))-.5;
 	ground*=1.+mottle*.55+speck*.22*fine;
 	ground=mix(ground,ground*vec3(1.1,1.02,.86),smoothstep(.0,.25,noise(p*(1.7/spacing)+40.)-.5)*.5);
-	ground=mix(ground,mix(ground,vec3(.5,.47,.43),.55)*(.7+.6*ha),mount);
-	ground*=1.+lit*(.1+.28*hill+.45*mount);
-	ground=mix(ground,vec3(.86,.88,.9),mount*smoothstep(.54,.76,ha)*.6);
+	float crisp=mix(.3,1.,fine);
+	ground=mix(ground,mix(ground,vec3(.5,.47,.43),.55)*mix(1.,.7+.6*ha,crisp),mount);
+	ground*=1.+lit*(.1+.28*hill+.45*mount)*crisp;
+	ground=mix(ground,vec3(.86,.88,.9),mount*mix(.12,smoothstep(.54,.76,ha),crisp)*.6);
 	water*=1.+(fbm(p*(3./spacing))-.5)*.16;
 	water=mix(water,water*1.12+.015,smoothstep(.12,.5,f));
 	ground*=1.-.22*(1.-smoothstep(.5,.62,f))*step(1e-5,sea.a);
+	ground=mix(ground,mix(vec3(.12,.55,.72),vec3(.1,.4,.55),smoothstep(.1,.5,fine)),stream*.95);
 	vec3 col=mix(water,ground,smoothstep(.5-aa,.5+aa,f));
+	if(political>0.&&mine.a>.5){
+		// Land keeps its relief under the colour of its people, which deepens to a line at the border.
+		float line_=1.-smoothstep(.56,.8,same/max(1e-9,near));
+		float light_=clamp(dot(col,vec3(.35,.5,.15))*2.2,.45,1.25);
+		vec3 tint_=mine.rgb*light_;
+		col=mix(col,tint_,(.34+.3*smoothstep(.45,.55,f))*political);
+		col=mix(col,mine.rgb*1.1,line_*.85*political);
+	}
 	float known=seen/max(1e-5,all);
 	COLOR=vec4(mix(unknown.rgb,col,smoothstep(.38,.62,known)),1.);
 }

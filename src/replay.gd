@@ -3,37 +3,51 @@ extends Control
 var game
 var ui
 var frame = 0.0
-var pts = []
-var land = []
+var atlas
+var map
+var holders
+var shown = -1
 var playing = true
 var dragging = false
+## The same drawing as the minimap, with the whole world on it and every people's land in its colour.
 func _ready():
- for t in game.world.tiles:
-  var v = t.p
-  pts.append(Vector2(atan2(v.x, v.z) / TAU + 0.5, (1.0 - v.y) * 0.5))
-  land.append(not t.water)
+ atlas.smooth_minimap()
+ map = ColorRect.new()
+ map.show_behind_parent = true
+ map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ map.material = atlas.mini_mat.duplicate()
+ map.material.set_shader_parameter("political", 1.0)
+ atlas.paint_minimap(map.material, range(game.world.tiles.size()))
+ add_child(map)
+
+func hold(k):
+ if k == shown: return
+ shown = k
+ var owners = game.history[k][1]
+ var rows = ceili(game.world.tiles.size() / 64.0)
+ var colors = game.players.map(func(f): return Color(game.CIVS[f.civ][7]))
+ var img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
+ for i in owners.size():
+  var o = owners[i] - 1
+  if o >= 0: img.set_pixel(i % 64, int(i / 64), colors[o] if o < colors.size() else Color("a89a78"))
+ if holders: holders.update(img)
+ else:
+  holders = ImageTexture.create_from_image(img)
+  map.material.set_shader_parameter("holders", holders)
+
 func _process(delta):
  if playing and game.history.size():
   frame = fmod(frame + delta * max(4.0, game.history.size() / 12.0), game.history.size() + 8.0)
+ map.size = size
  queue_redraw()
 func _draw():
  var s = size
- draw_rect(Rect2(Vector2.ZERO, s), Color("0b1d2b"))
  if not game.history.size():
   draw_string(ui.BODY, Vector2(20, s.y / 2), "No turns recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("8aa0b0"))
   return
  var k = mini(int(frame), game.history.size() - 1)
  var snap = game.history[k]
- var owners = snap[1]
- var r = max(1.6, s.x / 236.0 * 1.6)
- for i in pts.size():
-  var o = owners[i] - 1 if i < owners.size() else -1
-  var c
-  if o >= 0 and o < game.players.size(): c = Color(game.CIVS[game.players[o].civ][7])
-  elif o >= 0: c = Color("a89a78")
-  elif land[i]: c = Color("31404a")
-  else: continue
-  draw_circle(pts[i] * s, r, c)
+ hold(k)
  draw_rect(Rect2(0, s.y - 28, s.x, 28), Color("071520d0"))
  draw_string(ui.BODY, Vector2(10, s.y - 9), "Turn %d" % snap[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f0e6c8"))
  draw_rect(Rect2(90, s.y - 16, s.x - 110, 4), Color("1c3849"))

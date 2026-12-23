@@ -31,6 +31,12 @@ static func kind(text):
  for k in KINDS.size(): if hit(KINDS[k][0], text): return k
  return -1
 
+## A lasting name for a notice that is not news.
+static func mark(r):
+ if r.has("unit"): return "unit:%d:%d" % [r.unit.get("uid", -1), r.unit.get("rank", 0)]
+ if r.has("ask"): return "ask:%d" % hash([r.ask.from, r.ask.kind, r.ask.get("turn", 0)])
+ return "post:%d" % hash([r.post.id, r.quest.get("kind", ""), r.quest.get("until", r.quest.get("turn", 0))])
+
 static func show(m):
  var sim = m.sim
  var p = sim.p
@@ -47,11 +53,13 @@ static func show(m):
    groups[key] = {"kind": k, "list": []}
    rows.append(groups[key])
   groups[key].list.append(n)
+ # Requests and promotions are put away by a name of their own, so the same one stays gone.
+ var gone = p.get("put_away", [])
  for u in sim.troops(p.id):
-  if sim.Warfare.ready(sim, u): rows.append({"unit": u})
- for o in sim.asks(sim.active): rows.append({"ask": o})
+  if sim.Warfare.ready(sim, u) and mark({"unit": u}) not in gone: rows.append({"unit": u})
+ for o in sim.asks(sim.active): if mark({"ask": o}) not in gone: rows.append({"ask": o})
  for q in sim.posts:
-  if q.at in p.seen and sim.Clans.waiting(q, sim.active): rows.append({"post": q})
+  if q.at in p.seen and sim.Clans.waiting(q, sim.active) and mark({"post": q, "quest": sim.Clans.quest(q, sim.active)}) not in gone: rows.append({"post": q})
  var foot = 624 if m.net.active() else 670
  var room = int((foot - 150) / 50.0) + 1
  if rows.size() > room: rows = rows.slice(rows.size() - room)
@@ -62,7 +70,10 @@ static func show(m):
   var icon = ""
   var color = m.ui.GOLD
   var go
-  var away = Callable()
+  var away = func():
+   var name = mark(r if not r.has("post") else {"post": r.post, "quest": sim.Clans.quest(r.post, sim.active)})
+   p.put_away = p.get("put_away", []).slice(-40) + [name]
+   m.rebuild()
   var count = 0
   if r.has("ask"):
    var row = sim.CIVS[sim.players[r.ask.from].civ]
@@ -101,4 +112,7 @@ static func show(m):
   m.ui.icon(b, icon, 8, 7, 30, color)
   if count > 1: m.ui.txt(b, str(count), 26, 25, 16, 18, 12, m.ui.PALE, true, 2)
   if r.has("ask") or r.has("post") or r.has("unit"): m.ui.alert(m.hud, 1381, y + 3)
-  if away.is_valid(): b.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: away.call())
+  b.gui_input.connect(func(e):
+   if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+    b.accept_event()
+    away.call_deferred())
