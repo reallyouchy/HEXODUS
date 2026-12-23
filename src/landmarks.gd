@@ -104,8 +104,10 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # The gorge itself: bare walls, a little fallen rock at their feet, and water from side to side under the falls.
    var rough = (0.012 * n2 + 0.02 * n1) * (1.0 - pour)
    # Where no water comes over, the wall leans back and its brim is worn round.
-   var lean = (1.0 - pour) * (0.05 if k == 1 else 0.085)
-   var open = 1.0 - smoothstep(half - 0.004 - 0.3 * lean, half + 0.012 + lean, g.x + rough)
+   var lean = (1.0 - pour) * {1: 0.05, 24: 0.035, 25: 0.085}[k]
+   # The walls beside a falls line up with it, and lean back only farther on.
+   if k == 25: lean *= smoothstep(0.64, 0.82, u) if u > 0.0 else smoothstep(-0.22, -0.4, u)
+   var open = 1.0 - smoothstep(half - 0.004 - (0.3 * lean if k == 1 else 0.0), half + 0.012 + lean, g.x + rough)
    var bench = 0.0
    if k == 1:
     # One long cleft lies straight across the river; the gorge leaves it by a gap in the far wall.
@@ -119,7 +121,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    if k == 24: y = maxf(y, lerpf(y, lerpf(foot, high, 0.46) + 0.01 * n2, env * iguazu_ledge(u) * smoothstep(half - LEDGE - 0.006, half - LEDGE + 0.004, g.x) * open))
    if k == 25:
     # Goat Island stands between the two falls and runs a little way upstream.
-    y = maxf(y, lerpf(y, high + 0.026, env * (1.0 - open) * (1.0 - smoothstep(0.026, 0.04, absf(u - GOAT) + 0.006 * n2)) * (1.0 - smoothstep(half + 0.1, half + 0.15, g.x))))
+    y = maxf(y, lerpf(y, high + 0.026, env * (1.0 - open) * (1.0 - smoothstep(0.066, 0.082, absf(u - GOAT) + 0.008 * n2)) * (1.0 - smoothstep(half + 0.078, half + 0.1, g.x + 0.01 * n2))))
    # Wooded islets part the water along the brink.
    for a in PARTS[k]:
     var isle = Vector2((f - falls_lip(s) + 0.03) * 0.6, s - a).length() if k == 1 else Vector2((g.x - half - 0.03) * 0.6, u - a).length()
@@ -598,19 +600,20 @@ static func gorge_half(k, u):
  var x = absf(u)
  match k:
   24: return GORGE[24] * (1.0 + 0.07 * sin(u * 34.0) + 0.05 * sin(u * 59.0 + 1.0)) * (1.0 - 0.3 * smoothstep(0.75, 1.15, x))
-  25: return GORGE[25] * (1.0 + 0.03 * sin(u * 40.0)) * (1.0 - 0.22 * smoothstep(0.55, 0.9, x))
+  25: return GORGE[25] * (1.0 + 0.03 * sin(u * 40.0)) * (1.0 - 0.22 * smoothstep(0.66, 1.0, x))
  return GORGE[1]
 
 ## Where water comes over the rim, and how far back from it the river lies spread out there.
 static func pours(k, u):
  match k:
   24: return 1.0 - smoothstep(0.78, 0.84, absf(u))
-  25: return maxf(1.0 - smoothstep(0.2, 0.22, absf(u)), smoothstep(0.29, 0.31, u) * (1.0 - smoothstep(0.52, 0.55, u)))
+  # The Horseshoe at the head of the gorge, and the American Falls on the wall beyond Goat Island.
+  25: return maxf(1.0 - smoothstep(0.2, 0.22, absf(u)), smoothstep(0.36, 0.38, u) * (1.0 - smoothstep(0.6, 0.63, u)))
  return 0.0
 static func gorge_pan(k, u):
  match k:
   24: return 0.085 * (1.0 - smoothstep(0.55, 0.86, absf(u)))
-  25: return 0.1 * (1.0 - smoothstep(0.18, 0.24, absf(u))) + 0.085 * smoothstep(0.12, 0.3, u) * (1.0 - smoothstep(0.48, 0.58, u))
+  25: return 0.1 * (1.0 - smoothstep(0.18, 0.24, absf(u))) + 0.165 * smoothstep(0.1, 0.24, u) * (1.0 - smoothstep(0.36, 0.44, u)) + 0.1 * smoothstep(0.32, 0.42, u) * (1.0 - smoothstep(0.57, 0.68, u))
  return 0.0
 static func grove_path(f): return 0.075 * sin(f * 7.0)
 const LEDGE = 0.05
@@ -628,7 +631,7 @@ static func tarn(w, id, k):
 ## How far to each side the face of each great falls reaches.
 const FACE = {1: 0.4}
 const PARTS = {1: ISLES, 24: [-0.73, -0.55, -0.41, -0.24, 0.23, 0.37, 0.5, 0.69], 25: []}
-const GOAT = 0.255
+const GOAT = 0.285
 const ISLES = [-0.235, -0.07, 0.05, 0.19]
 ## The centre of the six-sided cell a point falls in.
 static func comb(f, s, size):

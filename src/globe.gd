@@ -2311,7 +2311,7 @@ func wonder_air(i, t):
   25:
    great_falls(i, t, ax)
    for k in 5: haze(rim_at(i, 25, (k - 2) * 0.09, -0.06), Vector2(0.24, 0.34 + 0.06 * (k % 2)) * u, i, 0.42)
-   for k in 3: haze(rim_at(i, 25, 0.34 + 0.08 * k, -0.045), Vector2(0.16, 0.14) * u, i, 0.34)
+   for k in 3: haze(rim_at(i, 25, 0.41 + 0.08 * k, -0.045), Vector2(0.16, 0.14) * u, i, 0.34)
   26:
    var st = water_sheet()
    # Yosemite Falls in three leaps on the sunny side, Bridalveil across from El Capitan, Nevada Fall at the head.
@@ -2572,7 +2572,7 @@ func great_falls(i, t, ax):
   var y = top + 0.001
   # At its edge the sheet dips under the bank, so that no loose border shows.
   if in_ and not over and maxf(fan - 0.05, half + pan - g.x if pan > 0.0 else -1.0) < 0.0: y = minf(y, w.landscape(v, w.locate(v, i))[0] - 0.004)
-  net[key] = [[(rim[0] if over else v) * (R + y), way, clampf(1.0 - maxf(fan * 6.0, (half + pan - g.x) * 12.0), 0.0, 0.8), 0.5 * pow(close, 9.0), smoothstep(0.62, 0.5, up.y) if not t.has("inlet") else 1.0], in_, over]
+  net[key] = [[(rim[0] if over else v) * (R + y), way, clampf(1.0 - maxf(fan * 6.0, (half + pan - g.x) * 12.0), 0.0, 0.8), 0.5 * pow(close, 9.0), (smoothstep(0.62, 0.5, up.y) if not t.has("inlet") else smoothstep(0.95, 0.82, up.y)) * (1.0 if over else smoothstep(0.0, 0.035, maxf(fan, half + pan + 0.03 - g.x if pan > 0.0 else -1.0)))], in_, over]
   return net[key]
  for a in range(-48, 62):
   for b in range(-38, 39):
@@ -2587,7 +2587,7 @@ func great_falls(i, t, ax):
   rim_curtain(st, i, 24, -0.185, 0.185, top, low, 0.0, 0.03, [])
  else:
   rim_curtain(st, i, 25, -0.21, 0.21, top, low, 0.0, 0.03, [])
-  rim_curtain(st, i, 25, 0.3, 0.53, top, low, 0.0, 0.022, [])
+  rim_curtain(st, i, 25, 0.37, 0.615, top, low, 0.0, 0.022, [])
  # Churned water fills the gorge under the falls and quietens as it goes.
  var g = L.gorge(w, i, kind)
  var end = 0.9 if kind == 24 else 0.62

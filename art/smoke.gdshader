@@ -19,9 +19,10 @@ void fragment(){
 	ALBEDO=mix(vec3(.97,.82,.65),vec3(.69,.73,.81),h)*(1.-night*.51);
 	ALPHA=plume*(1.-h)*smoothstep(.0,.06,h)*smoothstep(.1,.88,smoke)*.79;
 	if(spray){
+		// The foot of the cloud hangs below the water, so it fades out before it gets there and shows no cut edge.
 		float droplets=texture(vapor,UV*vec2(2.3,1.4)+vec2(TIME*.072,TIME*.48)).r;
-		float arc=1.-smoothstep(.22,.53,length(vec2(UV.x-.5,(h-.29)*.77)));
+		float arc=1.-smoothstep(.22,.53,length(vec2(UV.x-.5,(h-.36)*.77)));
 		ALBEDO=vec3(.82,.94,1.)*(1.-.68*night);
-		ALPHA=arc*(1.-h)*smoothstep(.0,.19,h)*(.23+.60*droplets);
+		ALPHA=arc*(1.-h)*smoothstep(.17,.40,h)*(.23+.60*droplets);
 	}
 }
