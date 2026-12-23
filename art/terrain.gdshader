@@ -240,9 +240,11 @@ void fragment(){
 		col*=.85+.20*f1+.10*f2+mix(grit,gd.b-.5,dry)*.34;
 		col=mix(col,vec3(.86,.68,.44)*(.72+.44*gd.b+.16*f2),dry*.69);
 		// Desert floor: wind ripples on open sand, darker gravel pavement and pale pans.
+		if(dry>0.){
 		float ripples=sin(dot(place,vec3(97.,31.,57.))+f1*7.+f2*3.)*.5+.5;
 		col*=1.+dry*(1.-smoothstep(.1,.3,slope))*((ripples-.5)*.1*near_d+(smoothstep(.6,.8,f1)-.5)*.12);
 		col=mix(col,vec3(.55,.42,.3)*(.8+.4*gd.r),dry*smoothstep(.7,.85,vnoise(place*4.1+7.))*.35);
+		}
 		// Interleaved patches of upland heather, sunlit grass and wetter hollows.
 		float pasture=meadow*(1.-smoothstep(.10,.30,slope))*(1.-smoothstep(.24,.55,alt));
 		float stems=smoothstep(.31,.73,f2*.52+gd.r*.34+ink.r*.23);
@@ -283,15 +285,19 @@ void fragment(){
 		// olive and straw, patches of bare earth on gentle ground and moss in hollows.
 		float macro=vnoise(place*.38+3.7)*.6+vnoise(place*1.1-1.3)*.4;
 		col*=mix(vec3(.9,.95,.86),vec3(1.07,1.02,.92),macro);
+		if(meadow>0.){
 		float soil=smoothstep(.66,.8,vnoise(place*6.3+9.)*.7+gd.r*.3)*(1.-smoothstep(.12,.3,slope))*meadow*(1.-rain*.7);
 		col=mix(col,vec3(.43,.34,.24)*(.8+.4*gd.b),soil*.55*(1.-ice));
+		}
 		// Forest floor: under woodland the ground darkens and turns mossy in uneven pools of shade,
 		// so canopies sit in their own shadow instead of on a bright lawn.
 		float wood_own=mod(packed0,32.)/31.;
 		float wood_nb=mod(packed1,32.)/31.;
 		float woods=mix(wood_own,wood_nb,.5*(1.-smoothstep(.0,.55,edge)));
+		if(woods>0.){
 		float pools=smoothstep(.3,.75,vnoise(place*9.5)*.6+vnoise(place*27.)*.4);
 		col=mix(col,col*vec3(.6,.68,.55),woods*(.35+.45*pools)*(1.-smoothstep(.25,.6,slope)));
+		}
 		// Living ground state, blended across the shared edge like the woods above.
 		vec4 fl_own=texelFetch(flags_tex,ivec2(cells.x%64,cells.x/64),0);
 		vec4 fl_nb=texelFetch(flags_tex,ivec2(cells.y%64,cells.y/64),0);
@@ -300,12 +306,15 @@ void fragment(){
 		fl_nb.g=step(.5,fl_nb.g);
 		vec4 fl=mix(fl_own,fl_nb,.5*(1.-smoothstep(.0,.55,edge)));
 		// Wetness comes with the ground itself, blended from every tile around, and frays at its edge.
-		float marsh=smoothstep(.08,.88,bog+(.34*(f1-.5)+.22*(f2-.5)+.12*(vnoise(place*31.)-.5))*smoothstep(0.,.2,bog)*smoothstep(1.,.75,bog));
+		float marsh=0.;
+		if(bog>0.){
+		marsh=smoothstep(.08,.88,bog+(.34*(f1-.5)+.22*(f2-.5)+.12*(vnoise(place*31.)-.5))*smoothstep(0.,.2,bog)*smoothstep(1.,.75,bog));
 		float pool=smoothstep(.56,.68,vnoise(place*8.3)*.6+vnoise(place*23.)*.4+.1*COLOR.a);
 		// Wetlands: dark peaty ground, sedge greens and scattered standing water with sky in it.
 		col=mix(col,col*vec3(.78,.86,.76),marsh*.5);
 		col=mix(col,mix(vec3(.12,.19,.2),vec3(.42,.52,.58),.35+.3*f2),marsh*pool*.85*(1.-smoothstep(.12,.3,slope)));
 		puddle=marsh*pool*(1.-smoothstep(.12,.3,slope));
+		}
 		// Floodplains: lush green meadows along the river; in a flood, muddy sheets of water.
 		col=mix(col,vec3(.31,.47,.2)*(.85+.3*gd.g),fl.r*(.3+.45*clamp(COLOR.a*3.,0.,1.))*(1.-dry)*(1.-sw.w*.6));
 		// Small irregular parcels on the actual land surface. Fade the drill
@@ -345,7 +354,7 @@ void fragment(){
 			yard=mix(yard,col,.22);
 			col=mix(col,yard,worn*.8*(1.-smoothstep(.02,.0,alt)));
 		}
-		float sheet=fl.g*smoothstep(.25,.55,vnoise(place*6.)*.6+.4*fl.r+.3*clamp(COLOR.a*3.,0.,1.));
+		float sheet=fl.g<=0.?0.:fl.g*smoothstep(.25,.55,vnoise(place*6.)*.6+.4*fl.r+.3*clamp(COLOR.a*3.,0.,1.));
 		col=mix(col,mix(vec3(.36,.32,.22),vec3(.3,.38,.4),f2),sheet*.9);
 		puddle=max(puddle,sheet);
 		// Wildfire scars: black ash and charcoal fading back to green in stages; volcanic ash grey.
@@ -374,13 +383,16 @@ void fragment(){
 			path=(1.-smoothstep(.006,.016,path+.006*f3))*smoothstep(.4,.6,vnoise(place*1.7+3.));
 			col=mix(col,mix(vec3(.47,.38,.25),vec3(.66,.52,.35),dry)*(.85+.3*gd.b),path*.42*open_*(1.-rain*.6));
 			// Drifts of clover, buttercup and daisy through open grass.
-			float bloom=smoothstep(.56,.7,vnoise(place*9.+11.))*(1.-woods)*(1.-dry)*(1.-tund);
+			float bloom=smoothstep(.56,.7,vnoise(place*9.+11.))*(1.-woods)*(1.-dry)*(1.-tund)*open_;
+			if(bloom>0.){
 			float petal=smoothstep(.70,.80,vnoise(place*139.+vec3(3.,9.,1.)));
 			vec3 hue=mix(vec3(.93,.90,.80),mix(vec3(.93,.75,.22),vec3(.70,.45,.72),step(.6,vnoise(place*5.-6.))),step(.45,vnoise(place*6.+2.)));
-			col=mix(col,hue,bloom*petal*.8*open_*clamp(1.-sw.w-.5*sw.z,0.,1.));
+			col=mix(col,hue,bloom*petal*.8*clamp(1.-sw.w-.5*sw.z,0.,1.));
+			}
 			// Moss and needles in patches under trees.
-			col=mix(col,mix(vec3(.24,.33,.10),vec3(.40,.29,.16),smoothstep(.42,.6,vnoise(place*21.+5.)))*(.8+.4*gd.b),woods*.38*open_);
+			if(woods*open_>0.)col=mix(col,mix(vec3(.24,.33,.10),vec3(.40,.29,.16),smoothstep(.42,.6,vnoise(place*21.+5.)))*(.8+.4*gd.b),woods*.38*open_);
 			// Dry pans crack into plates; pale salt gathers in the lowest.
+			if(dry*open_>0.){
 			float pan=smoothstep(.58,.72,vnoise(place*2.9-4.))*dry*(1.-smoothstep(.04,.12,slope));
 			if(pan>.02){
 				vec3 sp=place*29.,ip=floor(sp);
@@ -396,6 +408,7 @@ void fragment(){
 			}
 			// Dark gravel left lying where the wind has carried off the sand.
 			col=mix(col,vec3(.42,.32,.24)*(.7+.6*gd.g),smoothstep(.6,.72,vnoise(place*4.6+8.))*smoothstep(.5,.62,vnoise(place*83.))*dry*.5*open_);
+			}
 		}
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
@@ -444,23 +457,29 @@ void fragment(){
 			col=mix(col,tc,tund*.95);
 		}
 		float mask=slope-.12*turf+relief*.11+(f2-.5)*.085;
-		float strata=vnoise(place*vec3(5.,9.,6.)+relief*1.7);
-		vec3 stone=mix(vec3(.3,.3,.32),vec3(.66,.6,.52),clamp(.63*f1+.39*f3+.15*strata,0.,1.));
+		// Treeline: moist ranges keep green, scrubby lower slopes; bare rock takes the crests.
+		float treeline=.36+.22*rain-.18*dry;
+		float crags=smoothstep(.10,.25,mask)+smoothstep(treeline,treeline+.38,alt+grit*.28+(f1-.5)*.14)*.84;
+		crags*=1.-rain*.7*(1.-smoothstep(.12,.27,mask));
+		crags=clamp(crags+basalt*.59,0.,1.);
+		// Bare rock is worked out only where some of it shows.
+		float strata=0.;
+		vec3 stone=vec3(0.);
+		float cracks=smoothstep(.26,.45,-relief)*ice;
+		if(crags>0.||seacliff>.01||volcanic>.5){
+		strata=vnoise(place*vec3(5.,9.,6.)+relief*1.7);
+		stone=mix(vec3(.3,.3,.32),vec3(.66,.6,.52),clamp(.63*f1+.39*f3+.15*strata,0.,1.));
 		vec3 sandstone=mix(vec3(.56,.26,.15),vec3(.91,.63,.38),strata*.46+f2*.54);
 		stone=mix(stone,sandstone,dry);
 		stone=mix(stone,vec3(.36,.38,.36)*(.65+.6*f1),rain*.7);
 		stone=mix(stone,vec3(.18,.31,.44)+vec3(.26,.32,.34)*f2,ice);
-		float cracks=smoothstep(.26,.45,-relief)*ice;
 		float beds=2.*vnoise(place*15.+f1*2.+relief)-1.;
 		float fissures=smoothstep(.73,.95,abs(beds))*(1.-smoothstep(.32,.66,gd.r));
 		stone*=1.-.35*cracks-.24*fissures+.12*beds;
 		stone=mix(stone,stone*vec3(.72,.81,1.04),smoothstep(.05,.41,-relief));
 		stone=mix(stone,vec3(.18,.17,.205)*(.66+.58*f2),basalt);
-		// Treeline: moist ranges keep green, scrubby lower slopes; bare rock takes the crests.
-		float treeline=.36+.22*rain-.18*dry;
-		float crags=smoothstep(.10,.25,mask)+smoothstep(treeline,treeline+.38,alt+grit*.28+(f1-.5)*.14)*.84;
-		crags*=1.-rain*.7*(1.-smoothstep(.12,.27,mask));
-		col=mix(col,stone*(.91+.68*relief+.18*ink.g),clamp(crags+basalt*.59,0.,1.));
+		col=mix(col,stone*(.91+.68*relief+.18*ink.g),crags);
+		}
 		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.42+.2*dry));
 		float white=0.;
 		if(!alien&&(chalk>.02||redrock>.02)){
@@ -780,8 +799,7 @@ void fragment(){
 		col*=mix(vec3(1.),vec3(.69,.79,.82),soaked);
 	}
 	col*=mix(1.,.62+.62*hollow,craggy);
-	float shade=vnoise(place*.87+vec3(TIME*.018,0.,0.));
-	col*=1.-.24*cloud_cover*smoothstep(.33,.69,shade);
+	if(cloud_cover>0.)col*=1.-.24*cloud_cover*smoothstep(.33,.69,vnoise(place*.87+vec3(TIME*.018,0.,0.)));
 	// Thin atmospheric perspective toward the limb of the globe.
 	float air=pow(1.-clamp(dot(-normalize(VERTEX),up_v),0.,1.),3.);
 	col=mix(col,vec3(.50,.63,.77),.1*air*(1.-night));
