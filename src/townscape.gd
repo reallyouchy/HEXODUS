@@ -61,6 +61,9 @@ func materials(): return [mat, walk_mat, lone_mat, road_mat]
 
 func reset():
  cache.clear()
+ edges.clear()
+ strips.clear()
+ sure_id = -1
  pads.clear()
  bare.clear()
  towns.clear()
@@ -86,25 +89,34 @@ func offset(id, x, z, yaw = 0.0):
  return (t.p + (b.x * x + b.z * z) * g.w.spacing).normalized()
 
 ## 1 at a tile's centre, 0 on its rim: the same measure the terrain mesh carries in UV2.
-func depth(v, id):
- var t = g.w.tiles[id]
- var d = v / maxf(0.2, v.dot(t.p)) - t.p
- var out = 0.0
- for k in t.corners.size():
-  var a = t.corners[k] / t.corners[k].dot(t.p) - t.p
-  var b = t.corners[k - 1] / t.corners[k - 1].dot(t.p) - t.p
-  var n = (b - a).cross(t.p)
-  var span = n.dot(a)
-  if absf(span) > 1e-9: out = maxf(out, n.dot(d) / span)
+## The sides of a tile never move, so each is worked out once.
+var edges = {}
+func depth(v: Vector3, id: int) -> float:
+ var t: Dictionary = g.w.tiles[id]
+ var p: Vector3 = t.p
+ if not edges.has(id):
+  var list = []
+  for k in t.corners.size():
+   var a = t.corners[k] / t.corners[k].dot(t.p) - t.p
+   var b = t.corners[k - 1] / t.corners[k - 1].dot(t.p) - t.p
+   var n = (b - a).cross(t.p)
+   var span = n.dot(a)
+   if absf(span) > 1e-9: list.append([n, span])
+  edges[id] = list
+ var d: Vector3 = v / maxf(0.2, v.dot(p)) - p
+ var out: float = 0.0
+ for e: Array in edges[id]:
+  var n: Vector3 = e[0]
+  out = maxf(out, n.dot(d) / e[1])
  return 1.0 - out
 
-func level(v, id):
- var h = g.w.landscape(v, id)[0]
+func level(v: Vector3, id: int) -> float:
+ var h: float = g.w.landscape(v, id)[0]
  if pads.has(id): h = lerpf(h, pads[id][0], smoothstep(0.12, 0.5, depth(v, id)) * pads[id][1])
  return h
 
 func spot(v, id, yaw = 0.0, size = 1.0, sink = 0.0, tilt = 0.0):
- var h = level(v, id)
+ var h: float = sure_h if v == sure_v and id == sure_id else level(v, id)
  var b = g.pose(v)
  if tilt > 0.0:
   var e = 0.03
@@ -140,13 +152,29 @@ func stream(id):
  streams[id] = out
  return out
 
-func dry(v, id, margin):
- for p in stream(id):
+func dry(v: Vector3, id: int, margin: float) -> bool:
+ for p: Array in stream(id):
   if v.distance_to(p[0]) / g.w.spacing < p[1] + margin: return false
  return true
 
-func ground_ok(v, id, margin = 0.04, steep = 0.55):
- return level(v, id) > 0.012 and dry(v, id, margin) and slope(v, id) < steep
+## The last spot found good to build on, whose height is wanted again a moment later.
+var sure_v = Vector3.ZERO
+var sure_id = -1
+var sure_h: float = 0.0
+func ground_ok(v: Vector3, id: int, margin: float = 0.04, steep: float = 0.55) -> bool:
+ # Water is the cheapest thing to look for, and the lie of the land the dearest.
+ if not dry(v, id, margin): return false
+ var h: float = level(v, id)
+ if h <= 0.012: return false
+ var b: Basis = g.pose(v)
+ var run: float = 0.05 * width()
+ var reach: float = g.w.spacing
+ if absf(level((v + b.x * 0.05 * reach).normalized(), id) - h) / run >= steep: return false
+ if absf(level((v + b.z * 0.05 * reach).normalized(), id) - h) / run >= steep: return false
+ sure_v = v
+ sure_id = id
+ sure_h = h
+ return true
 
 func rand(id, k): return fposmod(sin(float(id) * 12.9898 + float(k) * 78.233) * 43758.5453, 1.0)
 
@@ -357,6 +385,8 @@ var cursor = 0
 var unshown = false
 func refresh(from = 0):
  if not g.w: return
+ g.w.fresh()
+ sure_id = -1
  cursor = 0
  if g.title:
   group.visible = false
@@ -411,6 +441,7 @@ func refresh(from = 0):
   if cache.has(i) and cache[i][0] == sig: continue
   changed = true
   dirty.append(i)
+  loosen(i)
   cache[i] = [sig, []]
   pads.erase(i)
   bare.erase(i)
@@ -950,7 +981,7 @@ func town(c, out):
     var v = offset(cores[ring % cores.size()], sin(a) * q, cos(a) * q)
     var id = w.locate(v, c.at)
     if w.tiles[id].improvement or w.tiles[id].get("wonder", "") or w.tiles[id].water: continue
-    if ground_ok(v, id, 0.07, 0.5) and fits.call(v, id, 0.1 if k == "Palace" or (k == "Sacred site" and c.has("holy")) else 0.062):
+    if fits.call(v, id, 0.1 if k == "Palace" or (k == "Sacred site" and c.has("holy")) else 0.062) and ground_ok(v, id, 0.07, 0.5):
      placed = [v, id, a + PI]
      break
   ring += 1
@@ -974,11 +1005,16 @@ func town(c, out):
  var seen = {}
  for core in cores:
   var span = int(ceil((reach + 0.12) / step)) + 1
-  for a in range(-span, span + 1):
-   for b in range(-span, span + 1):
+  var heart: Vector3 = w.tiles[core].p
+  var turned: Basis = g.pose(heart) * Basis(Vector3.UP, base)
+  # Nothing beyond this can be moved back inside by the wandering of the streets.
+  var brink: float = (reach + 0.18) * (reach + 0.18)
+  for a: int in range(-span, span + 1):
+   for b: int in range(-span, span + 1):
     # Streets: old quarters wander, planned ones keep a grid with avenues.
-    var x = a * step
-    var z = b * step
+    var x: float = a * step
+    var z: float = b * step
+    if x * x + z * z > brink: continue
     if planned:
      if posmod(a, 4) == 0 or posmod(b, 5) == 0: continue
     else:
@@ -988,13 +1024,13 @@ func town(c, out):
      if rand(n, 3) < 0.16: continue
     var d = Vector2(x, z).length()
     if d > reach + 0.1: continue
-    var v = offset(core, x, z, base)
+    var v: Vector3 = (heart + (turned.x * x + turned.z * z) * w.spacing).normalized()
     var key = Vector3i((v * 1600.0 / (w.spacing / 0.0697)).round())
     if seen.has(key): continue
     seen[key] = true
     var score = d + 0.1 * rand(a * 31 + b, core) + 0.05 * sin(atan2(x, z) * 3.0 + core)
     lots.append([score, v, core, d, a, b])
- lots.sort_custom(func(p, q): return p[0] < q[0])
+ lots.sort()
  var done = 0
  for lot in lots:
   if done >= wanted: break
@@ -1002,7 +1038,7 @@ func town(c, out):
   var id = w.locate(v, lot[2])
   var q = w.tiles[id]
   if q.water or q.kind in ["Mountains", "Volcano"] or q.get("wonder", "") or (q.improvement and id not in cores and (q.improvement in ["Farm", "Plantation", "Pasture"] or depth(v, id) > 0.3)) or (q.owner != c.owner and q.owner >= 0): continue
-  if not ground_ok(v, id, 0.035, 0.62) or not fits.call(v, id, 0.022): continue
+  if not fits.call(v, id, 0.022) or not ground_ok(v, id, 0.035, 0.62): continue
   if lot[2] != c.at and id not in cores and depth(v, id) > 0.8: continue
   var mid = clampf(1.0 - lot[3] / maxf(0.2, reach), 0.0, 1.0)
   var r = rand(done * 7 + c.at, 5)
@@ -1111,48 +1147,87 @@ func lay_roads(hosts):
  var sig = str(hash(list.map(func(i): return [i, w.tiles[i].get("road", ""), age_of(w.tiles[i].owner) >= 5, hosts.has(i)])))
  if sig == road_stamp: return false
  road_stamp = sig
- var st = SurfaceTool.new()
- st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var any = false
+ var tv = PackedVector3Array()
+ var tn = PackedVector3Array()
+ var tu = PackedVector2Array()
+ var tu2 = PackedVector2Array()
  for i in list:
   var t = w.tiles[i]
   var mates = t.adj.filter(func(j): return linked(j, hosts) and not w.tiles[j].water)
   if hosts.has(i) and t.get("road", "") == "" and mates.is_empty(): continue
   if mates.is_empty() and t.get("road", ""): mates = [t.adj[0]]
+  if not strips.has(i): strips[i] = {}
   for j in mates:
    var rail = t.get("road", "") == "Railroad" and (w.tiles[j].get("road", "") == "Railroad" or hosts.has(j))
    var code = 2.0 if rail else (1.0 if age_of(t.owner) >= 5 else 0.0)
-   var a = t.p
-   var b = w.tiles[j].p
-   var side = (b - a).cross(a).normalized()
-   var bend = 0.05 * sin(float(mini(i, j) * 7 + maxi(i, j) * 3))
-   if i > j: bend = -bend
-   var prev = []
-   var broad = (0.02 if code == 1.0 else 0.017) * w.spacing
-   var along = 0.0
-   for k in 15:
-    var f = k / 28.0
-    var v = (a.lerp(b, f) + side * bend * sin(PI * f) * w.spacing).normalized()
-    var id = w.locate(v, i)
-    var pair = []
-    for e in [-1.0, 0.0, 1.0]:
-     var u = (v + side * broad * e).normalized()
-     var h = level(u, id)
-     for p in stream(id): if u.distance_to(p[0]) / w.spacing < p[1] + 0.02: h = maxf(h, w.landscape(p[0], id)[0] + 0.055 * w.lay)
-     pair.append(u * (g.R + maxf(h, 0.006) + 0.0045))
-    if prev:
-     var len = prev[1].distance_to(pair[1])
-     for s in 2:
-      for q in [[prev[s], s, along], [pair[s], s, along + len], [pair[s + 1], s + 1, along + len], [prev[s], s, along], [pair[s + 1], s + 1, along + len], [prev[s + 1], s + 1, along]]:
-       st.set_normal(v)
-       st.set_uv(Vector2(q[1] * 0.5, q[2] / width()))
-       st.set_uv2(Vector2(code, i))
-       st.add_vertex(q[0])
-     along += len
-     any = true
-    prev = pair
- paths.mesh = st.commit() if any else null
+   var key = j * 4 + int(code)
+   if not strips[i].has(key): strips[i][key] = strip(i, j, code)
+   var got = strips[i][key]
+   tv.append_array(got[0])
+   tn.append_array(got[1])
+   tu.append_array(got[2])
+   tu2.append_array(got[3])
+ paths.mesh = null
+ if tv.is_empty(): return true
+ var arr = []
+ arr.resize(Mesh.ARRAY_MAX)
+ arr[Mesh.ARRAY_VERTEX] = tv
+ arr[Mesh.ARRAY_NORMAL] = tn
+ arr[Mesh.ARRAY_TEX_UV] = tu
+ arr[Mesh.ARRAY_TEX_UV2] = tu2
+ var mesh = ArrayMesh.new()
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+ paths.mesh = mesh
  return true
+
+## Each half of a road between two tiles, kept until the ground near it changes, so that one new stretch
+## does not lay every road in the world again.
+var strips = {}
+func loosen(i):
+ sure_id = -1
+ strips.erase(i)
+ for j in g.w.tiles[i].adj: strips.erase(j)
+
+func strip(i, j, code):
+ var w = g.w
+ var tv = PackedVector3Array()
+ var tn = PackedVector3Array()
+ var tu = PackedVector2Array()
+ var tu2 = PackedVector2Array()
+ var a: Vector3 = w.tiles[i].p
+ var b: Vector3 = w.tiles[j].p
+ var side = (b - a).cross(a).normalized()
+ var bend = 0.05 * sin(float(mini(i, j) * 7 + maxi(i, j) * 3))
+ if i > j: bend = -bend
+ var prev = []
+ var broad = (0.02 if code == 1.0 else 0.017) * w.spacing
+ var along = 0.0
+ var fords = {}
+ for k in 15:
+  var f = k / 28.0
+  var v = (a.lerp(b, f) + side * bend * sin(PI * f) * w.spacing).normalized()
+  var id = w.locate(v, i)
+  var pair = []
+  for e in [-1.0, 0.0, 1.0]:
+   var u = (v + side * broad * e).normalized()
+   var h = level(u, id)
+   for p in stream(id):
+    if u.distance_to(p[0]) / w.spacing >= p[1] + 0.02: continue
+    var ford = [p[0], id]
+    if not fords.has(ford): fords[ford] = w.landscape(p[0], id)[0] + 0.055 * w.lay
+    h = maxf(h, fords[ford])
+   pair.append(u * (g.R + maxf(h, 0.006) + 0.0045))
+  if prev:
+   var len = prev[1].distance_to(pair[1])
+   for s in 2:
+    for q in [[prev[s], s, along], [pair[s], s, along + len], [pair[s + 1], s + 1, along + len], [prev[s], s, along], [pair[s + 1], s + 1, along + len], [prev[s + 1], s + 1, along]]:
+     tn.append(v)
+     tu.append(Vector2(q[1] * 0.5, q[2] / width()))
+     tu2.append(Vector2(code, i))
+     tv.append(q[0])
+   along += len
+  prev = pair
+ return [tv, tn, tu, tu2]
 
 # Drawing --------------------------------------------------------------------------------------
 
@@ -1172,6 +1247,7 @@ func cleared(i, at, k):
 
 func stream_in(force = false):
  if g.title or not visible: return
+ sure_id = -1
  var look = g.shell.basis.inverse() * Vector3.BACK
  var near = 0 if g.range_now < 6.2 else (1 if g.range_now < 13.0 else 2)
  if not force and near == band and look.distance_squared_to(axis) < [0.004, 0.02, 0.05][near]: return

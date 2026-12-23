@@ -17,14 +17,14 @@ static func profile(t):
  if t.kind == "Volcano": v.w = 1.0
  return v
 
-static func relief(h, rug, ridge, fine, facies):
- var mountain = smoothstep(0.045, 0.25, rug)
+static func relief(h: float, rug: float, ridge: float, fine: float, facies: Vector4) -> float:
+ var mountain: float = smoothstep(0.045, 0.25, rug)
 	# Sandstone benches with a resistant cap and deeply incised channels.
- var dry = smoothstep(0.31, 0.94, facies.x)
+ var dry: float = smoothstep(0.31, 0.94, facies.x)
 
- var bed = h * 4.3 + fine * 0.55 + ridge * 0.45
- var ledge = (floor(bed) + smoothstep(0.3, 0.62, fposmod(bed, 1.0))) / 4.3
- var mesa = lerpf(h, ledge, 0.7) - maxf(0.0, 0.59 - ridge) * rug * 0.94
+ var bed: float = h * 4.3 + fine * 0.55 + ridge * 0.45
+ var ledge: float = (floor(bed) + smoothstep(0.3, 0.62, fposmod(bed, 1.0))) / 4.3
+ var mesa: float = lerpf(h, ledge, 0.7) - maxf(0.0, 0.59 - ridge) * rug * 0.94
  h = lerpf(h, mesa, dry * (0.2 + 0.45 * mountain))
 	# Glacial troughs, broad ice sheets and aretes above the snowfield.
  h += rug * facies.y * (0.19 - 0.44 * absf(fine) + 0.35 * maxf(0.0, ridge - 0.78))
@@ -32,7 +32,7 @@ static func relief(h, rug, ridge, fine, facies):
  h += rug * facies.z * mountain * (smoothstep(0.49, 0.91, ridge) - 0.55) * 0.54
  return h + fine * rug * facies.w * 0.29
 
-static func fan(f):
+static func fan(f: float) -> float:
  return smoothstep(0.29, 0.87, f) * (0.265 + 0.022 * sin(16.0 * f))
 
 static func channel_width(t, q, f):

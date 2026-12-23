@@ -809,6 +809,8 @@ func fine_step(job):
 
 ## Forget a tile's close-up mesh after its ground changes, so it is cut afresh.
 func recut(i):
+ w.fresh()
+ scape.loosen(i)
  if fine_job and fine_job.id == i: fine_job = null
  if fine_tiles.has(i):
   fine_tiles[i].queue_free()
@@ -913,6 +915,7 @@ func knows(i): return title or full_sight or sim.p.seen.has(i)
 func laid(i): return shown.has(i) and knows(i)
 
 func build_world():
+ w.fresh()
  patches.clear()
  built_tiles = w.tiles
  surface_heights.resize(w.tiles.size())
@@ -1353,6 +1356,7 @@ func join_region(n):
 
 ## Cut newly seen ground a little every frame, and lift the cloud from it when it is ready.
 func stream_land():
+ w.fresh()
  var known = [sim.p.id, sim.p.seen.size(), full_sight]
  if known != asked:
   asked = known
@@ -1721,6 +1725,7 @@ func night_now(): return night
 
 ## Cut the ground of some tiles afresh after it has changed for good, as where a meteorite fell.
 func reground(ids):
+ w.fresh()
  var all = {}
  for i in ids:
   all[i] = true
@@ -2020,6 +2025,7 @@ func fill_instances(mm, items):
   mm.set_instance_custom_data(j, Color(float(r), float(dim), float(id % 2048), site[1]))
 
 func paint():
+ w.fresh()
  if not state_img: return
  if aurora_mat.shader: light_aurora()
  var soft = not title and motion and before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
@@ -2115,6 +2121,7 @@ func catch_up():
 
 ## Spray, smoke and birds: what hangs in the air over ground that is on show.
 func adorn():
+ w.fresh()
  for child in maps.get_children():
   maps.remove_child(child)
   child.queue_free()
