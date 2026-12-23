@@ -52,7 +52,7 @@ static func show(app):
   hint = "This is a promising site." if here else "Travel to a dig site marked on the map."
   actions.append(["Pin", "Excavate", app.excavate if here and u.mp else Callable(), 1, "Uncover an artifact for your museums"])
  elif u.kind == "Settler":
-  actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Settle at least two tiles from any other settlement"])
+  actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:
   if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0] + ("   ·   %d left" % u.get("charges", 3) if u.kind == "Bhikkhu" else "")
   actions.append(["Religion", "Spread faith", app.preach if u.mp else Callable(), 1, "Convert a nearby settlement to " + sim.p.faith])

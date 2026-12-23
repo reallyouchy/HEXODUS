@@ -992,9 +992,9 @@ func preach(u):
  if target.owner < players.size() and target.owner != p.id: log_event(target.owner, "Missionaries of " + p.faith + " reached " + target.name)
  return ""
 
-## Settlements may stand two tiles apart, never side by side, whether they belong to a great people, a city state or a clan.
+## Two empty tiles lie between any two settlements, whether they belong to a great people, a city state or a clan.
 func crowded(id, but = null):
- var ring = [id] + world.tiles[id].adj
+ var ring = world.patch(id, 2)
  return cities.any(func(c): return c.at in ring) or posts.any(func(q): return not is_same(q, but) and q.at in ring)
 
 ## A tile that a city has built on stays with that city.
@@ -1023,7 +1023,7 @@ func found(u):
  if t.kind in ["Mountains", "Volcano"] or t.owner not in [-1, p.id] or post_at(u.at): return "Choose habitable land that no other people holds"
  if built_on(u.at): return "A city has already built here"
  if world.tiles[u.at].get("fallout", 0) > turn: return "Radioactive ash covers this ground"
- if crowded(u.at): return "Settle at least two tiles from any city, city state or camp"
+ if crowded(u.at): return "Leave two empty tiles between this and any city, city state or camp"
  var count = towns(p.id).size()
  var name = CIVS[p.civ][2] if count == 0 else ["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][count % 8] + " " + str(count)
  var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn}
@@ -3061,7 +3061,6 @@ func settle_site(u):
   for j in [i] + t.adj:
    score += world.tile_food(world.tiles[j]) * 1.5 + (1.5 if world.tiles[j].res else 0.0)
   score += 7.0 * int(t.river >= 0) + 2.0 * int(t.form == "Coast") - world.near(u.at, i) * 0.6
-  if cities.any(func(c): return world.near(c.at, i) < 2.6): score -= 6.0
   if score > top:
    top = score
    best = i

@@ -1,5 +1,5 @@
 extends SceneTree
-## Settlements stand two tiles apart, also on their own people's land, and never share a tile.
+## Two empty tiles lie between settlements, also on their own people's land, and never share a tile.
 const S=preload("res://src/simulation.gd")
 func _init():
 	var tried=0
@@ -9,16 +9,16 @@ func _init():
 		sim.p.tech.append("Fire")
 		assert(sim.found(sim.troops(0)[0])=="")
 		var a=sim.towns(0)[0]
-		for i in sim.world.patch(a.at,2): if i not in a.land: sim.annex(a,i)
+		for i in sim.world.patch(a.at,3): if i not in a.land: sim.annex(a,i)
 		var fit=func(i):
 			var t=sim.world.tiles[i]
 			return not t.water and not sim.world.waterway(i) and t.kind not in ["Mountains","Volcano"] and t.owner==0
 		var u=sim.spawn(0,"Settler",sim.world.tiles[a.at].adj[0])
 		u.mp=3
-		for i in sim.world.tiles[a.at].adj.filter(fit):
+		for i in sim.world.patch(a.at,2).filter(fit):
 			u.at=i
 			assert(sim.found(u)!="")
-		var far=sim.world.patch(a.at,2).filter(func(i):return i!=a.at and i not in sim.world.tiles[a.at].adj and fit.call(i) and not sim.crowded(i))
+		var far=sim.world.patch(a.at,3).filter(func(i):return i not in sim.world.patch(a.at,2) and fit.call(i) and not sim.crowded(i))
 		if far.is_empty(): continue
 		u.at=far[0]
 		assert(sim.found(u)=="")
