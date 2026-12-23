@@ -143,7 +143,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **True time.** If your people come late, you watch history from above with the whole map open. Pause, change the pace, or go straight to your people. No one can win while you watch, or for 40 turns after you enter.
 - **Notices** stack up from the bottom right: offers, promotions, losses, city work, faith, trade and more. Click one to go to it, right-click to put it away.
 - **Rulers** have new faces, hair, hands and expressions, and each stands in a place of their own.
-- **Diplomacy** is a gallery of faces. **Knowledge** keeps its detail clear of the list. Hills stand lower but keep their broken ground.
+- **Diplomacy** is a gallery of faces. **Knowledge** keeps its detail clear of the list. Hills stand lower, with rocky, broken ground, level sites to build on and open valleys for their rivers.
 
 ## New in 0.19
 

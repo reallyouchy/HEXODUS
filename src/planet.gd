@@ -1828,15 +1828,25 @@ func sample(v, c, visual = false):
   var gentle = lerpf(0.045, 0.42, smoothstep(0.08, 0.36, detail.get_noise_3dv(v * 1.4 + Vector3(2.9, 6.4, 0.8))))
   var rise = 0.6 * (h - flat) + smoothstep(0.25, 0.8, hillw / wsum) * (0.165 * smoothstep(-0.04 - gentle, -0.04 + gentle, knoll) - 0.02)
   var tame = 0.185 * tanh(rise / 0.185) if rise > 0.0 else 0.05 * tanh(rise / 0.05)
-  var bare = smoothstep(-0.24, 0.06, detail.get_noise_3dv(v * 3.1 + Vector3(4.4, 8.1, 2.6)))
-  var lift_off = smoothstep(0.015, 0.07, tame)
+  var bare = 0.45 + 0.55 * smoothstep(-0.24, 0.06, detail.get_noise_3dv(v * 3.1 + Vector3(4.4, 8.1, 2.6)))
+  var lift_off = maxf(0.6, smoothstep(-0.02, 0.045, tame))
   # Beds of hard rock: treads and risers, tilted and broken so that no ledge runs far.
   var bed = tame / 0.088 + 0.75 * detail.get_noise_3dv(v * 4.3) + 0.2 * detail.get_noise_3dv(v * 15.0)
   var ledge = (floor(bed) + smoothstep(0.5, 0.82, fposmod(bed, 1.0)) - 0.5) - bed + 0.5
-  tame += 0.088 * ledge * bare * lift_off
+  tame += 0.115 * ledge * bare * lift_off
   var knob = 1.0 - absf(ridges.get_noise_3dv(v * 6.5 + Vector3(1.0, 5.0, 3.0)))
-  tame += lift_off * (0.025 + 0.075 * bare) * (knob * knob - 0.6) + 0.02 * lift_off * detail.get_noise_3dv(v * 21.0)
-  if cell.kind == "Hills": tame = lerpf(tame, 0.11, 0.55 * (1.0 - smoothstep(0.1, 0.26, v.distance_to(cell.p) / spacing)))
+  tame += lift_off * (0.04 + 0.1 * bare) * (knob * knob - 0.68) + 0.04 * lift_off * detail.get_noise_3dv(v * 21.0)
+  # Outcrops and gullies between the ledges.
+  var crag = 1.0 - absf(ridges.get_noise_3dv(v * 12.0 + Vector3(6.0, 2.0, 9.0)))
+  tame += lift_off * (0.02 + 0.05 * bare) * (crag * crag - 0.68)
+  # Close humps and dips all over, so that no hill tile can pass for a plain.
+  var hump = detail.get_noise_3dv(v * 6.0 + Vector3(3.3, 9.1, 1.7))
+  tame = maxf(tame + 0.17 * hump, -0.03 + 0.03 * hump)
+  # The middle is a level shelf for camps, towns and works.
+  if cell.kind == "Hills": tame = lerpf(tame, 0.09, 0.78 * (1.0 - smoothstep(0.12, 0.3, v.distance_to(cell.p) / spacing)))
+  # Thin soil: the ground turns stony on the humps and dark in the dips.
+  var stony = clampf(0.3 + 1.6 * hump + 0.5 * (bare - 0.6), 0.0, 1.0)
+  col = col.lerp(Color(0.47, 0.42, 0.32) * wsum, 0.42 * share * stony)
   h = lerpf(h, flat + tame, share)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum)
  var lake_wet = 0.0
@@ -1858,6 +1868,9 @@ func sample(v, c, visual = false):
  var wet = lake_wet
  # Where running water has cut the ground, and nothing else may shape it.
  var run = 0.0
+ # Among hills a stream runs in a wide open valley, not between walls.
+ var upland = clampf(hillw / wsum * 1.8, 0.0, 1.0) if visual else 0.0
+ var reach = lerpf(0.42, 0.58, upland)
  for k in cell.adj.size() + 1:
   var id = c if k == 0 else cell.adj[k - 1]
   var t = tiles[id]
@@ -1868,7 +1881,7 @@ func sample(v, c, visual = false):
   var sd = ab.cross(a).normalized()
   var course = river_course(id, t, a, ab, sd)
   var f0 = clampf((v - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-  if v.distance_to(a + ab * f0) > spacing * (course[33].x + 0.5): continue
+  if v.distance_to(a + ab * f0) > spacing * (course[33].x + 0.08 + reach): continue
 
 
   var f = 0.0
@@ -1924,7 +1937,7 @@ func sample(v, c, visual = false):
   var drawn = width * 1.15 * Geology.junction_flare(t, tiles[t.river], f)
   if terminal == "Estuary": drawn += Geology.fan(f) * 0.5
   elif terminal in ["", "Lake"] and tiles[t.river].water: drawn *= 1.0 + 0.42 * smoothstep(0.6, 1.0, f)
-  if d > maxf(0.42, maxf(width * 3.0, drawn * 1.8)): continue
+  if d > maxf(reach, maxf(width * 3.0, drawn * 1.8)): continue
   var q = tiles[t.river]
   var bed = river_height(t, q, f)
   var canyon = t.get("natural_id", -1) == 7
@@ -1934,14 +1947,14 @@ func sample(v, c, visual = false):
   var flat_w = maxf(bank_width * (1.25 if plain else (0.93 if canyon else 1.15)), drawn * 1.08)
   var k2 = smoothstep(flat_w, maxf(flat_w * 1.5, bank_width * (1.72 if canyon else ((2.1 if t.get("navigable", false) else 2.6) if plain else (1.45 if t.get("navigable", false) else 2.35)))), d)
 
-  if t.get("navigable", false) and not canyon: k2 = smoothstep(flat_w, flat_w * 1.28 + 0.012, d + 0.006 * detail.get_noise_3dv(v * 21.0))
+  if t.get("navigable", false) and not canyon: k2 = smoothstep(flat_w, flat_w * lerpf(1.28, 1.6, upland) + lerpf(0.012, 0.05, upland), d + 0.006 * detail.get_noise_3dv(v * 21.0))
 
   if terminal in ["Delta", "Wetland"] and not t.get("navigable", false): k2 = maxf(k2, smoothstep(0.45, 0.75, f))
   if visual and not canyon:
    # The country leans toward the stream, so what is left of the bank is low.
-   var bank = 0.055 if t.get("canyon", false) else (0.028 if plain else 0.036)
-   var valley = bed + bank + 0.62 * maxf(0.0, d - flat_w)
-   h = lerpf(smin(h, valley, 0.025), h, smoothstep(0.28, 0.42, d))
+   var bank = lerpf(0.055 if t.get("canyon", false) else (0.028 if plain else 0.036), 0.024, upland)
+   var valley = bed + bank + lerpf(0.62, 0.34, upland) * maxf(0.0, d - flat_w)
+   h = lerpf(smin(h, valley, 0.025), h, smoothstep(lerpf(0.28, 0.24, upland), reach, d))
   if canyon:
 
 

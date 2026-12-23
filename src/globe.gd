@@ -703,7 +703,7 @@ func refine(budget = 4000):
     var t = w.tiles[i]
     var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
     if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
-    var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else (1.0 if t.kind == "Hills" or t.get("cliff", false) or t.river >= 0 or shore else 0.3)
+    var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else 1.5 if t.kind == "Hills" else (1.0 if t.get("cliff", false) or t.river >= 0 or shore else 0.3)
     want.append([d - rough, i])
    want.sort_custom(func(a, b): return a[0] < b[0])
    want = want.slice(0, FINE_CAP[fineness])
@@ -1063,8 +1063,8 @@ func tile_begin(id, quick):
  if open: kind = 4
  elif quick: kind = 0
  elif vent or landmark: kind = 2
- elif t.kind == "Mountains" or shoreline: kind = 1
- elif t.river >= 0 or t.kind == "Hills" or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false): kind = 3
+ elif t.kind in ["Mountains", "Hills"] or shoreline: kind = 1
+ elif t.river >= 0 or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false): kind = 3
  return {"id": id, "at": 0, "quick": quick and not open, "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
   "coast": not t.water and seaward, "lakeside": not t.water and lakeside, "cache": {}, "segs": null, "known": {}, "ground_only": tile_mesh.has(id),
   "tv": PackedVector3Array(), "tn": PackedVector3Array(), "tc": PackedColorArray(), "cl": PackedFloat32Array(), "tu": PackedVector2Array(), "tu2": PackedVector2Array(), "ti": PackedInt32Array(), "lo": PackedInt32Array(), "rim": PackedInt32Array(),
