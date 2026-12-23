@@ -180,8 +180,8 @@ func write_pads(dirty):
   pad_img.set_pixel(i % 64, i / 64, Color(p[0], p[1], towns.get(i, 0.0), mark_of(i)))
  pad_tex.update(pad_img)
 
-## Which landmark's ground a tile wears, plus 32 while a finer copy of its terrain is on show.
-func mark_of(i): return maxf(0.0, g.w.tiles[i].get("natural_id", -1) + 1.0) + 32.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else Earthworks.MARK[g.w.carve[i].kind] + 32.0 * int(g.fine_tiles.has(i))
+## Which landmark's ground a tile wears, plus 64 while a finer copy of its terrain is on show.
+func mark_of(i): return maxf(0.0, g.Planet.Landmarks.mark(g.w.tiles[i].get("natural_id", -1))) + 64.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else Earthworks.MARK[g.w.carve[i].kind] + 64.0 * int(g.fine_tiles.has(i))
 
 func stamp_mark(i):
  var c = pad_img.get_pixel(i % 64, i / 64)
@@ -460,20 +460,8 @@ func compose(i, out, hosts, sprawl):
 func landmark(i, t, out):
  var w = g.w
  match t.natural_id:
-  1:
-   if i != t.wonder_center or t.river < 0: return
-   # The curtain stands where the river drops, square to its course.
-   var q = w.tiles[t.river]
-   var pts = stream(i).filter(func(p): return true)
-   var f = 0.5
-   var v = w.river_at(i, f)[0]
-   var up = w.river_at(i, 0.2)[0]
-   var down = w.river_at(i, 0.85)[0]
-   var low = g.w.landscape(down, w.locate(down, i))[0]
-   var high = maxf(g.w.landscape(up, i)[0], low + 0.1)
-   var tr = Transform3D((g.pose(v) * Basis(Vector3.UP, yaw_to(up, down))).scaled_local(Vector3(0.62, (high - low + 0.02) / (0.2 * width()), 0.8) * width()), v * (g.R + low + 0.005))
-   put(out, "Victoria Falls", tr)
-  5: bare[i] = 0.97
+  1: bare[i] = 0.3
+  5, 20, 22: bare[i] = 0.97
   6:
    # Old growth: giants in loose company, their crowns well clear of the ordinary forest.
    for j in 26:
@@ -481,24 +469,46 @@ func landmark(i, t, out):
     var r = 0.5 * sqrt((j + 0.5) / 26.0)
     var v = offset(i, sin(a) * r, cos(a) * r)
     if depth(v, i) > 0.04 and ground_ok(v, i, 0.05, 1.4): put(out, "Redwood_%d" % (j % 3), spot(v, i, a, 0.82 + 0.4 * rand(i, j)))
-  8:
-   bare[i] = 0.82
-   put(out, "Uluru", spot(t.p, i, rand(i, 1) * TAU, 1.08))
-  10:
-   bare[i] = 0.9
-   var dir = Vector3.ZERO
-   for j in t.adj: if w.tiles[j].water: dir += w.tiles[j].p - t.p
-   put(out, "Giant's Causeway", spot((t.p + dir.normalized() * 0.1 * w.spacing).normalized(), i, yaw_to(t.p, t.p + dir), 1.12, 0.01))
+  8, 10, 14: bare[i] = 0.9
+  9: bare[i] = 0.5
   11:
-   bare[i] = 0.8
-   for j in 3: put(out, "Geyser", spot(offset(i, sin(j * 2.2 + i) * 0.36, cos(j * 2.2 + i) * 0.36), i, j, 0.8 + 0.3 * rand(i, j)))
-  12: put(out, "Ha Long Bay", afloat(t.p, rand(i, 1) * TAU, 1.12))
-  13:
-   bare[i] = 0.7
-   put(out, "Zhangjiajie Pillars", spot(t.p, i, rand(i, 1) * TAU, 1.12, 0.02))
-  14:
-   bare[i] = 0.75
-   put(out, "Delicate Arch", spot(t.p, i, rand(i, 1) * TAU, 1.1))
+   bare[i] = 0.93
+   for j in 3: put(out, "Geyser", spot(offset(i, sin(j * 2.2 + i) * 0.4, cos(j * 2.2 + i) * 0.4), i, j, 0.8 + 0.3 * rand(i, j)))
+  12, 13:
+   # Trees take hold on every ledge and summit.
+   for j in 420:
+    var a = j * GOLDEN
+    var r = 0.52 * sqrt((j + 0.5) / 420.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    var y = level(v, i)
+    if t.water and y < 0.035 or slope(v, i) > 1.1: continue
+    var high = t.water or y > level(t.p, i) + 0.12
+    if high or j % 5 == 0: put(out, "Cloud forest", spot(v, i, a, (0.5 if high else 0.8) + 0.35 * rand(i, j), 0.004), 1)
+  17: bare[i] = 0.35
+  18: bare[i] = 0.8
+  19: bare[i] = 0.4
+  21:
+   bare[i] = 0.9
+   # Ice broken from the front drifts out across the bay.
+   for j in 9:
+    var v = along(i, 21, 0.5 + 0.3 * rand(i, j), (rand(i, j + 20) - 0.5) * 0.7)
+    var q = w.locate(v, i)
+    if w.tiles[q].water: put(out, "Berg_%d" % (j % 2), afloat(v, rand(i, j + 40) * TAU, 0.55 + 0.6 * rand(i, j + 60)))
+  23:
+   bare[i] = 0.86
+   for j in 16:
+    var f = (int(j / 2.0) - 3.5) * 0.115 + 0.03 * (rand(i, j) - 0.5)
+    var s = (0.105 + 0.03 * rand(i, j + 30)) * (1.0 if j % 2 else -1.0) - w.Landmarks.avenue_bend(f)
+    put(out, "Baobab_%d" % (j % 3), spot(along(i, 23, f, s), i, j * GOLDEN, 0.86 + 0.3 * rand(i, j + 60)))
+
+## A point so far along the way a wonder faces and so far to its side, in tile widths.
+func along(i, k, f, s):
+ var ax = g.w.facet(i, k)
+ return (g.w.tiles[i].p + (ax[0] * f + ax[1] * s) * g.w.spacing).normalized()
+
+func face_yaw(i, k):
+ var p = g.w.tiles[i].p
+ return yaw_to(p, p + g.w.facet(i, k)[0] * 0.05)
 
 ## Buildings with a look of their own. The rest borrow a close relation.
 const LOOKS = {"Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}

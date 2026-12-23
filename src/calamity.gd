@@ -1,0 +1,502 @@
+extends Node3D
+## What a disaster looks like: ground that splits, water that climbs, fire that runs, things that fall from
+## the sky. Each one is a small stage that plays for some seconds over the real land and clears itself away.
+var g
+var live = []
+const LENGTH = {"Meteorite": 9.0, "Tornado": 11.0, "Tsunami": 9.0, "Hurricane": 10.0, "Wildfire": 10.0, "Eruption": 10.0}
+const MOST = 5
+const GROUND = preload("res://art/omen.gdshader")
+const PUFF = preload("res://art/omenpuff.gdshader")
+const AIR = preload("res://art/omenair.gdshader")
+
+static func length(kind): return LENGTH.get(kind, 8.5)
+
+func clear():
+ for e in live: if is_instance_valid(e.node): e.node.queue_free()
+ live.clear()
+
+func _process(delta):
+ for e in live.duplicate():
+  e.t += minf(delta, 0.1)
+  var age = e.t / e.len
+  if age >= 1.0:
+   e.node.queue_free()
+   live.erase(e)
+   continue
+  for m in e.mats: m.set_shader_parameter("age", clampf((e.t - m.get_meta("from", 0.0)) / m.get_meta("span", e.len), 0.0, 1.0))
+  for q in e.parts:
+   if q.has("on") and e.t >= q.on:
+    q.node.emitting = true
+    q.erase("on")
+   if q.has("off") and e.t >= q.off:
+    q.node.emitting = false
+    q.erase("off")
+  for f in e.steps: f.call(e.t, age)
+
+## Play one event. `at` is the tile struck, `path` every tile it crossed.
+func play(ev):
+ if live.size() >= MOST or not g.w: return
+ if ev.kind == "Meteorite" and ev.get("path"): ev = ev.merged({"at": ev.path[0]}, true)
+ var w = g.w
+ var u = g.R * w.spacing
+ var tile = w.tiles[ev.at]
+ var e = {"t": 0.0, "len": length(ev.kind), "node": Node3D.new(), "mats": [], "parts": [], "steps": [], "u": u, "at": ev.at, "n": tile.p, "sev": ev.get("sev", 1), "path": ev.get("path", [ev.at])}
+ add_child(e.node)
+ e.stage = Node3D.new()
+ e.stage.transform = Transform3D(g.pose(tile.p), tile.p * (g.R + ground(tile.p, ev.at)))
+ e.node.add_child(e.stage)
+ match ev.kind:
+  "Earthquake": quake(e)
+  "Eruption": eruption(e)
+  "Flood": flood(e)
+  "Hurricane": hurricane(e)
+  "Tsunami": tsunami(e)
+  "Drought": drought(e)
+  "Wildfire": wildfire(e)
+  "Blizzard": blizzard(e)
+  "Tornado": tornado(e)
+  "Meteorite": meteorite(e)
+  "Avalanche": avalanche(e)
+  "Sandstorm": sandstorm(e)
+  "Locusts": locusts(e)
+ live.append(e)
+
+# Building blocks -----------------------------------------------------------------------------
+
+func ground(v, near): return maxf(0.0, g.w.landscape(v, g.w.locate(v, near))[0])
+
+func shade(e, shader, values, from = 0.0, span = 0.0):
+ var m = ShaderMaterial.new()
+ m.shader = shader
+ for k in values: m.set_shader_parameter(k, values[k])
+ m.set_shader_parameter("night", g.night_now())
+ m.set_meta("from", from)
+ m.set_meta("span", span if span > 0.0 else e.len - from)
+ e.mats.append(m)
+ return m
+
+func body(e, parent, mesh, mat):
+ var m = MeshInstance3D.new()
+ m.mesh = mesh
+ m.material_override = mat
+ m.cast_shadow = 0
+ m.extra_cull_margin = 3.0
+ parent.add_child(m)
+ return m
+
+## A sheet laid over the land around a point, `reach` tile widths from the middle to its edge.
+func drape(e, at, reach, kind, values = {}, from = 0.0, span = 0.0, cuts = 30, up = 0.01, toward = Vector3.ZERO, flat = -1.0):
+ var w = g.w
+ var v = PackedVector3Array()
+ var uv = PackedVector2Array()
+ var idx = PackedInt32Array()
+ var z = toward.slide(at).normalized() if toward.length() > 0.001 else g.pose(at).z
+ var x = z.cross(at).normalized()
+ var cell = w.locate(at, e.at)
+ for a in cuts + 1:
+  for b in cuts + 1:
+   var p = Vector2(a, b) / cuts * 2.0 - Vector2.ONE
+   var q = (at + (x * p.x + z * p.y) * reach * w.spacing).normalized()
+   v.append(q * (g.R + (ground(q, cell) if flat < 0.0 else flat) + up))
+   uv.append(p * reach)
+   if a and b: 
+    var k = a * (cuts + 1) + b
+    idx.append_array([k, k - 1, k - cuts - 1, k - 1, k - cuts - 2, k - cuts - 1])
+ var arr = []
+ arr.resize(Mesh.ARRAY_MAX)
+ arr[Mesh.ARRAY_VERTEX] = v
+ arr[Mesh.ARRAY_TEX_UV] = uv
+ arr[Mesh.ARRAY_INDEX] = idx
+ var mesh = ArrayMesh.new()
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+ var mat = shade(e, GROUND, {"kind": kind, "reach": reach}.merged(values), from, span)
+ mat.render_priority = 1
+ body(e, e.node, mesh, mat)
+ return mat
+
+## Billows, flames, specks or lumps thrown from a point. Sizes and speeds are in tile widths.
+func spray(e, parent, o):
+ var u = e.u
+ var fx = CPUParticles3D.new()
+ fx.local_coords = o.get("local", true)
+ fx.amount = maxi(2, int(o.get("n", 40) * (1.0 if g.quality >= 2 else 0.6)))
+ fx.lifetime = o.get("life", 2.0)
+ fx.one_shot = o.get("once", false)
+ fx.explosiveness = o.get("burst", 0.0)
+ fx.randomness = 0.5
+ fx.direction = o.get("dir", Vector3.UP)
+ fx.spread = o.get("spread", 25.0)
+ fx.initial_velocity_min = o.get("speed", 0.4) * u * 0.55
+ fx.initial_velocity_max = o.get("speed", 0.4) * u
+ fx.gravity = Vector3(0, -o.get("fall", 0.0) * u, 0) + o.get("push", Vector3.ZERO) * u
+ fx.damping_min = o.get("drag", 0.0) * u
+ fx.damping_max = o.get("drag", 0.0) * u
+ if o.has("box"):
+  fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+  fx.emission_box_extents = o.box * u
+ elif o.has("ring"):
+  fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+  fx.emission_ring_axis = Vector3.UP
+  fx.emission_ring_radius = o.ring * u
+  fx.emission_ring_inner_radius = o.get("inner", o.ring * 0.6) * u
+  fx.emission_ring_height = o.get("tall", 0.02) * u
+ else:
+  fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+  fx.emission_sphere_radius = o.get("from", 0.04) * u
+ if o.has("whirl"):
+  fx.orbit_velocity_min = o.whirl
+  fx.orbit_velocity_max = o.whirl
+ if o.has("around"):
+  fx.tangential_accel_min = o.around * u * 0.7
+  fx.tangential_accel_max = o.around * u
+  fx.radial_accel_min = -o.around * u * 1.6
+  fx.radial_accel_max = -o.around * u
+ fx.scale_amount_min = o.get("size", 0.2) * 0.6
+ fx.scale_amount_max = o.get("size", 0.2)
+ var grow = Curve.new()
+ grow.add_point(Vector2(0, o.get("start", 0.35)))
+ grow.add_point(Vector2(1, o.get("end", 1.0)))
+ fx.scale_amount_curve = grow
+ var ramp = Gradient.new()
+ var tints = o.get("tint", [Color(0.6, 0.5, 0.4, 0.8), Color(0.6, 0.5, 0.4, 0.0)])
+ ramp.offsets = PackedFloat32Array(range(tints.size()).map(func(k): return float(k) / (tints.size() - 1)))
+ ramp.colors = PackedColorArray(tints)
+ fx.color_ramp = ramp
+ if o.has("lump"):
+  # Solid pieces: rock, timber, hail.
+  var m = BoxMesh.new()
+  m.size = o.lump * u
+  fx.mesh = m
+  fx.particle_flag_align_y = o.get("align", false)
+  fx.angle_min = -180.0
+  fx.angle_max = 180.0
+  fx.angular_velocity_min = -400.0 if not o.get("align", false) else 0.0
+  fx.angular_velocity_max = 400.0 if not o.get("align", false) else 0.0
+  var mat = StandardMaterial3D.new()
+  mat.vertex_color_use_as_albedo = true
+  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if o.get("bright", false) else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+  if o.get("faint", false): mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+  fx.material_override = mat
+ else:
+  var m = QuadMesh.new()
+  m.size = Vector2.ONE * u
+  fx.mesh = m
+  var mat = ShaderMaterial.new()
+  mat.shader = PUFF
+  mat.set_shader_parameter("look", o.get("look", 0))
+  mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+  mat.set_shader_parameter("night", g.night_now())
+  mat.render_priority = o.get("order", 3)
+  fx.material_override = mat
+ fx.cast_shadow = 0
+ fx.extra_cull_margin = 4.0
+ fx.emitting = false
+ fx.position = o.get("at", Vector3.ZERO)
+ parent.add_child(fx)
+ var q = {"node": fx, "on": o.get("on", 0.0)}
+ if o.has("off"): q.off = o.off
+ e.parts.append(q)
+ return fx
+
+## A turned or curtained surface, `rows` of [radius or offset, height].
+func funnel_mesh(u, tall, foot, head, sides = 28, rows = 18):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for r in rows + 1:
+  var h = float(r) / rows
+  var rad = lerpf(foot, head, pow(h, 2.4)) + foot * 0.6 * exp(-h * 14.0)
+  for s in sides + 1:
+   var a = TAU * s / sides
+   st.set_uv(Vector2(float(s) / sides, h))
+   st.set_normal(Vector3(cos(a), 0.2, sin(a)).normalized())
+   st.add_vertex(Vector3(cos(a) * rad, h * tall, sin(a) * rad) * u)
+ for r in rows:
+  for s in sides:
+   var k = r * (sides + 1) + s
+   for i in [k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1]: st.add_index(i)
+ return st.commit()
+
+func wall_mesh(u, wide, tall, bow, lean, cuts = 40, rows = 12, curl = 0.0):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for r in rows + 1:
+  var h = float(r) / rows
+  for s in cuts + 1:
+   var x = (float(s) / cuts - 0.5) * wide
+   # The face of a wave is hollow and its crest hangs forward.
+   var z = lean * h + curl * (pow(h, 3.0) * 1.5 - sin(h * PI) * 0.55) - bow * x * x
+   var y = h * tall if curl == 0.0 else tall * sin(h * PI * 0.56) / sin(PI * 0.5)
+   st.set_uv(Vector2(float(s) / cuts, h))
+   st.set_normal(Vector3(0, 0.3, 1).normalized())
+   st.add_vertex(Vector3(x, y - x * x * u / (2.0 * g.R), z) * u)
+ for r in rows:
+  for s in cuts:
+   var k = r * (cuts + 1) + s
+   for i in [k, k + 1, k + cuts + 1, k + 1, k + cuts + 2, k + cuts + 1]: st.add_index(i)
+ return st.commit()
+
+## The way the open sea lies from a tile, or any way at all.
+func seaward(i):
+ var w = g.w
+ var out = Vector3.ZERO
+ for a in w.tiles[i].adj: if w.tiles[a].water: out += w.tiles[a].p - w.tiles[i].p
+ out = out.slide(w.tiles[i].p)
+ return out.normalized() if out.length() > 0.01 else g.pose(w.tiles[i].p).x
+
+## Stand a node on the land, facing along `way`.
+func stand(node, v, way, near, up = 0.0):
+ var z = way.slide(v).normalized()
+ node.transform = Transform3D(Basis(v.cross(z).normalized(), v, z), v * (g.R + ground(v, near) + up))
+
+func tremble(e, much, from = 0.0, over = 3.0):
+ e.steps.append(func(t, _a): if t >= from: g.shake = maxf(g.shake, much * exp(-(t - from) / over * 2.0)))
+
+func rain(e, n, slant, from = 0.0):
+ spray(e, e.stage, {"n": n, "life": 0.55, "box": Vector3(1.5, 0.05, 1.5), "at": Vector3(0, 0.95 * e.u, 0), "dir": Vector3(slant, -1, 0), "spread": 2.0, "speed": 2.6, "lump": Vector3(0.0035, 0.075, 0.0035), "align": true, "faint": true, "bright": true, "size": 1.0, "start": 1.0, "tint": [Color(0.75, 0.83, 0.92, 0.5), Color(0.75, 0.83, 0.92, 0.35)], "on": from, "off": e.len - 1.4})
+
+const DUST = Color(0.62, 0.53, 0.41)
+func soil(i, k = 1.0):
+ var c = g.w.landscape(g.w.tiles[i].p, i)[1]
+ return Color(c.r, c.g, c.b).lerp(DUST, 0.65) * k
+
+static func fade(c, a): return Color(c.r, c.g, c.b, a)
+
+# The disasters -------------------------------------------------------------------------------
+
+func quake(e):
+ var tone = soil(e.at)
+ drape(e, e.n, 1.35, 0, {"tone": tone}, 0.3, 0.0, 44, 0.008)
+ for k in 3: drape(e, e.n, 1.9, 5, {"tone": tone.lightened(0.2)}, 0.2 + k * 0.9, 1.5, 24, 0.014)
+ for k in 9:
+  var a = k * 2.4
+  var r = 0.15 + 0.095 * k
+  var v = (e.n + (g.pose(e.n).x * cos(a) + g.pose(e.n).z * sin(a)) * r * g.w.spacing).normalized()
+  var spot = Node3D.new()
+  e.node.add_child(spot)
+  stand(spot, v, g.pose(e.n).z, e.at)
+  spray(e, spot, {"n": 13, "life": 2.6, "speed": 0.3, "spread": 40.0, "size": 0.3, "from": 0.07, "drag": 0.06, "tint": [fade(tone, 0.0), fade(tone, 0.75), fade(tone.lightened(0.15), 0.0)], "on": 0.35 + k * 0.13, "off": 3.8})
+  if k % 2 == 0: spray(e, spot, {"n": 12, "life": 1.0, "once": true, "burst": 0.9, "speed": 0.75, "fall": 1.6, "spread": 35.0, "lump": Vector3(0.022, 0.017, 0.02), "size": 1.0, "start": 1.0, "tint": [tone.darkened(0.45), tone.darkened(0.45)], "on": 0.4 + k * 0.12})
+ tremble(e, 1.6, 0.2, 4.5)
+
+func eruption(e):
+ var ash = Color(0.17, 0.155, 0.15)
+ var top = Vector3(0, 0.02 * e.u, 0)
+ for i in [e.at] + g.w.tiles[e.at].adj: if g.w.tiles[i].kind == "Volcano":
+  stand(e.stage, g.w.tiles[i].p, g.pose(e.n).z, i)
+  break
+ # A column of ash climbs, spreads, and snows out over the country round it.
+ spray(e, e.stage, {"n": 90, "life": 4.2, "speed": 0.85, "spread": 9.0, "drag": 0.13, "size": 1.0, "start": 0.16, "from": 0.05, "at": top, "push": Vector3(0.05, 0, 0.02), "tint": [Color(0.95, 0.4, 0.1, 0.95), fade(ash, 0.97), fade(ash.lightened(0.14), 0.85), fade(ash.lightened(0.25), 0.0)], "off": 7.0})
+ spray(e, e.stage, {"n": 34, "life": 3.6, "speed": 0.55, "spread": 90.0, "ring": 0.12, "drag": 0.12, "size": 0.55, "fall": 0.05, "at": top, "tint": [fade(ash.lightened(0.1), 0.9), fade(ash.lightened(0.2), 0.0)], "on": 0.6, "off": 5.0, "dir": Vector3(1, 0.05, 0)})
+ spray(e, e.stage, {"n": 60, "life": 1.5, "speed": 1.15, "spread": 24.0, "fall": 1.25, "look": 3, "size": 0.09, "start": 1.0, "end": 0.4, "at": top, "tint": [Color(1, 0.85, 0.45, 1), Color(1, 0.35, 0.05, 1), Color(0.5, 0.06, 0.02, 0)], "off": 7.5, "order": 5})
+ spray(e, e.stage, {"n": 26, "life": 1.9, "speed": 1.35, "spread": 34.0, "fall": 1.35, "lump": Vector3(0.03, 0.026, 0.028), "bright": true, "size": 1.0, "start": 1.0, "at": top, "tint": [Color(1, 0.6, 0.2), Color(0.6, 0.12, 0.04), Color(0.1, 0.06, 0.05)], "off": 7.0})
+ spray(e, e.stage, {"n": 110, "life": 3.2, "box": Vector3(1.2, 0.02, 1.2), "dir": Vector3.DOWN, "speed": 0.35, "spread": 12.0, "size": 0.022, "start": 1.0, "at": Vector3(0, 1.0 * e.u, 0), "tint": [Color(0.4, 0.39, 0.38, 0.0), Color(0.42, 0.41, 0.4, 0.9), Color(0.42, 0.41, 0.4, 0.0)], "on": 2.0, "off": 7.6})
+ tremble(e, 1.1, 0.0, 6.0)
+
+func flood(e):
+ var w = g.w
+ var tile = w.tiles[e.at]
+ var low = ground(tile.p, e.at)
+ if tile.river >= 0: low = minf(low, ground(w.river_at(e.at, 0.4)[0], e.at) + 0.012)
+ var mat = drape(e, e.n, 1.25, 2, {"tone": Color(0.36, 0.28, 0.18)}, 0.4, 0.0, 26, 0.0, Vector3.ZERO, low - 0.01)
+ var high = 0.03 + 0.016 * e.sev
+ e.steps.append(func(_t, age): mat.set_shader_parameter("rise", high * smoothstep(0.03, 0.42, age) * (1.0 - 0.8 * smoothstep(0.72, 1.0, age))))
+ rain(e, 260, 0.15)
+ clouds_over(e, Color(0.36, 0.39, 0.44), 16)
+ # Timber and thatch turn over in the current.
+ spray(e, e.stage, {"n": 22, "life": 3.4, "box": Vector3(0.7, 0.0, 0.5), "dir": Vector3(1, 0, 0.35), "speed": 0.26, "spread": 12.0, "lump": Vector3(0.05, 0.01, 0.014), "size": 1.0, "start": 1.0, "at": Vector3(0, low - ground(tile.p, e.at) + high * 0.8, 0), "tint": [Color(0.33, 0.24, 0.15), Color(0.4, 0.3, 0.18)], "on": 2.8, "off": 6.0})
+
+func clouds_over(e, tone, n):
+ spray(e, e.stage, {"n": n, "life": 4.0, "box": Vector3(1.0, 0.05, 1.0), "at": Vector3(0, 1.05 * e.u, 0), "speed": 0.07, "spread": 180.0, "size": 1.35, "start": 0.7, "tint": [fade(tone, 0.0), fade(tone, 0.85), fade(tone, 0.0)], "off": e.len - 2.6, "order": 4})
+
+func hurricane(e):
+ var disc = PlaneMesh.new()
+ disc.size = Vector2.ONE * 4.6 * e.u
+ disc.subdivide_width = 1
+ for k in 2:
+  var mat = shade(e, AIR, {"part": 2, "seed": 3.0 + k * 7.0})
+  mat.render_priority = 4 + k
+  var top = body(e, e.stage, disc, mat)
+  top.position.y = (0.82 + 0.13 * k) * e.u
+  top.scale = Vector3.ONE * (1.0 - 0.14 * k)
+ drape(e, e.n, 2.0, 7, {"tone": Color(0.03, 0.05, 0.09)}, 0.0, 0.0, 18, 0.02)
+ rain(e, 320, 0.95, 0.6)
+ spray(e, e.stage, {"n": 60, "life": 1.3, "ring": 0.75, "inner": 0.25, "tall": 0.2, "dir": Vector3(0, 1, 0), "speed": 0.2, "whirl": 0.0, "around": 1.9, "lump": Vector3(0.026, 0.007, 0.012), "size": 1.0, "start": 1.0, "at": Vector3(0, 0.14 * e.u, 0), "tint": [Color(0.4, 0.33, 0.22), Color(0.3, 0.38, 0.2)], "on": 1.0, "off": 8.4})
+ spray(e, e.stage, {"n": 40, "life": 1.6, "ring": 1.0, "inner": 0.4, "around": 1.5, "speed": 0.1, "size": 0.42, "at": Vector3(0, 0.08 * e.u, 0), "tint": [Color(0.8, 0.86, 0.92, 0.0), Color(0.82, 0.88, 0.94, 0.5), Color(0.85, 0.9, 0.95, 0.0)], "on": 0.8, "off": 8.4})
+ tremble(e, 0.3, 0.5, 9.0)
+
+func tsunami(e):
+ var way = -seaward(e.at)
+ var wave = Node3D.new()
+ e.node.add_child(wave)
+ var tall = 0.2 + 0.05 * e.sev
+ var mat = shade(e, AIR, {"part": 3, "seed": 2.0}, 0.0, 5.2)
+ mat.render_priority = 3
+ body(e, wave, wall_mesh(e.u, 2.7, tall, 0.09, 0.05, 48, 14, 0.09), mat)
+ # The back of the wave slopes away to the sea behind it.
+ var back = body(e, wave, wall_mesh(e.u, 2.7, tall * 0.97, 0.09, 0.42), mat)
+ back.position.z = -0.4 * e.u
+ spray(e, wave, {"n": 70, "life": 0.9, "box": Vector3(1.15, 0.02, 0.03), "at": Vector3(0, tall * 0.95, 0.06) * e.u, "dir": Vector3(0, 1, 0.7), "speed": 0.45, "fall": 0.7, "spread": 30.0, "size": 0.17, "tint": [Color(0.95, 0.98, 1, 0.9), Color(0.9, 0.96, 1, 0.0)], "off": 4.3, "order": 5})
+ spray(e, wave, {"n": 46, "life": 1.0, "box": Vector3(1.2, 0.02, 0.04), "at": Vector3(0, 0.02, 0.1) * e.u, "dir": Vector3(0, 0.6, 1), "speed": 0.4, "spread": 50.0, "size": 0.26, "tint": [Color(0.93, 0.97, 1, 0.9), Color(0.9, 0.95, 1, 0.0)], "off": 4.6})
+ e.steps.append(func(t, _a):
+  var x = clampf(t / 4.6, 0.0, 1.0)
+  var v = (e.n + way * lerpf(-1.9, 0.12, x * (0.65 + 0.35 * x)) * g.w.spacing).normalized()
+  var y = smoothstep(0.0, 0.55, x) * (1.0 - smoothstep(0.84, 1.0, x))
+  var z = way.slide(v).normalized()
+  wave.transform = Transform3D(Basis(v.cross(z).normalized(), v * maxf(0.02, y), z), v * (g.R + 0.004 + ground(v, e.at) * smoothstep(0.6, 1.0, x)))
+  wave.visible = x < 1.0)
+ # Then the water is simply everywhere, and drains back the way it came.
+ var home = ground(e.n, e.at)
+ var sheet = drape(e, e.n, 1.3, 2, {"tone": Color(0.20, 0.34, 0.34)}, 3.3, 0.0, 26, 0.0, way, 0.004)
+ e.steps.append(func(t, _a): sheet.set_shader_parameter("rise", (home + 0.035) * smoothstep(3.3, 4.8, t) * (1.0 - smoothstep(6.4, 8.8, t))))
+ spray(e, e.stage, {"n": 24, "life": 2.6, "box": Vector3(0.5, 0.0, 0.5), "dir": g.pose(e.n).inverse() * -way, "speed": 0.2, "spread": 16.0, "lump": Vector3(0.05, 0.01, 0.014), "size": 1.0, "start": 1.0, "at": Vector3(0, 0.04, 0), "tint": [Color(0.36, 0.27, 0.17), Color(0.36, 0.27, 0.17)], "on": 4.8, "off": 6.6})
+ tremble(e, 0.9, 2.6, 4.0)
+
+func drought(e):
+ drape(e, e.n, 1.3, 1, {}, 0.0, 0.0, 36, 0.007)
+ for k in 3:
+  # Dust devils wander over the cracked ground.
+  var devil = Node3D.new()
+  e.node.add_child(devil)
+  var mat = shade(e, AIR, {"part": 0, "tone": Color(0.76, 0.62, 0.42), "seed": k * 3.0})
+  mat.render_priority = 3
+  body(e, devil, funnel_mesh(e.u, 0.42 + 0.1 * k, 0.012, 0.06, 16, 12), mat)
+  spray(e, devil, {"n": 14, "life": 1.0, "ring": 0.05, "around": 0.4, "speed": 0.12, "size": 0.14, "tint": [fade(DUST, 0.0), fade(DUST, 0.6), fade(DUST, 0.0)], "off": 7.0})
+  var a0 = k * 2.1
+  e.steps.append(func(t, _a):
+   var way = g.pose(e.n).x * cos(a0 + t * 0.22) + g.pose(e.n).z * sin(a0 + t * 0.31)
+   stand(devil, (e.n + way * (0.35 + 0.2 * k) * g.w.spacing).normalized(), way, e.at))
+ spray(e, e.stage, {"n": 34, "life": 3.0, "box": Vector3(1.0, 0.01, 1.0), "dir": Vector3(1, 0.12, 0.2), "speed": 0.2, "spread": 14.0, "size": 0.5, "tint": [Color(0.85, 0.72, 0.5, 0.0), Color(0.85, 0.72, 0.5, 0.3), Color(0.85, 0.72, 0.5, 0.0)], "off": 6.4})
+
+func wildfire(e):
+ var smoke = Color(0.2, 0.185, 0.175)
+ var k = 0
+ for i in e.path.slice(0, 9 if g.quality >= 2 else 6):
+  var t0 = 0.55 * k
+  k += 1
+  var p = g.w.tiles[i].p
+  drape(e, p, 0.72, 3, {}, t0, maxf(3.0, e.len - t0), 16, 0.012)
+  var spot = Node3D.new()
+  e.node.add_child(spot)
+  stand(spot, p, g.pose(p).z, i)
+  spray(e, spot, {"n": 46, "life": 0.85, "look": 1, "box": Vector3(0.36, 0.0, 0.36), "speed": 0.16, "spread": 10.0, "size": 0.24, "start": 0.8, "end": 0.25, "at": Vector3(0, 0.07 * e.u, 0), "tint": [Color(1, 1, 1, 1), Color(1, 1, 1, 0.6)], "on": t0 + 0.3, "off": minf(8.2, t0 + 4.8), "order": 5})
+  spray(e, spot, {"n": 24, "life": 3.4, "box": Vector3(0.25, 0.0, 0.25), "speed": 0.36, "spread": 12.0, "push": Vector3(0.07, 0, 0.03), "size": 0.68, "start": 0.25, "at": Vector3(0, 0.12 * e.u, 0), "tint": [Color(0.55, 0.25, 0.1, 0.3), fade(smoke, 0.92), fade(smoke.lightened(0.2), 0.0)], "on": t0 + 0.4, "off": 7.2})
+  spray(e, spot, {"n": 16, "life": 1.8, "look": 3, "box": Vector3(0.3, 0.0, 0.3), "speed": 0.5, "spread": 25.0, "push": Vector3(0.1, 0, 0), "size": 0.03, "start": 1.0, "tint": [Color(1, 0.7, 0.25, 1), Color(1, 0.25, 0.05, 0)], "on": t0 + 0.5, "off": 8.0, "order": 6})
+
+func blizzard(e):
+ drape(e, e.n, 1.6, 4, {}, 0.0, 0.0, 48, 0.016)
+ spray(e, e.stage, {"n": 420, "life": 1.1, "box": Vector3(1.4, 0.5, 1.2), "at": Vector3(-0.5, 0.45, 0) * e.u, "dir": Vector3(1, -0.3, 0.2), "speed": 1.5, "spread": 7.0, "look": 3, "size": 0.034, "start": 1.0, "tint": [Color(1, 1, 1, 0.9), Color(0.95, 0.98, 1, 0.8)], "off": 7.0, "order": 6})
+ spray(e, e.stage, {"n": 42, "life": 2.2, "box": Vector3(1.3, 0.12, 1.2), "at": Vector3(-0.6, 0.16, 0) * e.u, "dir": Vector3(1, 0, 0.2), "speed": 0.85, "spread": 6.0, "size": 0.85, "start": 0.7, "tint": [Color(0.9, 0.94, 0.99, 0.0), Color(0.9, 0.94, 0.99, 0.5), Color(0.92, 0.95, 1, 0.0)], "off": 6.4})
+ clouds_over(e, Color(0.62, 0.67, 0.74), 14)
+
+func tornado(e):
+ var storm = Node3D.new()
+ e.node.add_child(storm)
+ var points = e.path.map(func(i): return g.w.tiles[i].p)
+ if points.size() < 2: points.append((e.n + g.pose(e.n).x * g.w.spacing).normalized())
+ var tone = Color(0.36, 0.35, 0.35)
+ var dirt = soil(e.at, 0.8)
+ for k in 2:
+  var mat = shade(e, AIR, {"part": 0, "tone": tone.lightened(0.12 * k), "seed": 4.0 * k})
+  mat.render_priority = 3 + k
+  body(e, storm, funnel_mesh(e.u, 0.8, 0.034 - 0.01 * k, 0.27 - 0.08 * k, 32, 22), mat)
+ # The parent storm turns slowly overhead, a collar of cloud round the top of the funnel.
+ spray(e, storm, {"n": 40, "life": 2.6, "ring": 0.5, "inner": 0.12, "tall": 0.06, "around": 0.35, "at": Vector3(0, 0.79, 0.1) * e.u, "speed": 0.05, "spread": 180.0, "size": 0.52, "start": 0.7, "tint": [fade(tone, 0.0), fade(tone.lightened(0.1), 0.8), fade(tone, 0.0)], "off": e.len - 2.4, "order": 6})
+ spray(e, storm, {"n": 46, "life": 1.1, "ring": 0.13, "inner": 0.04, "around": 1.5, "speed": 0.28, "spread": 60.0, "size": 0.27, "tint": [fade(dirt, 0.0), fade(dirt, 0.85), fade(dirt.lightened(0.12), 0.0)], "off": e.len - 1.6})
+ spray(e, storm, {"n": 54, "life": 1.5, "ring": 0.14, "inner": 0.05, "around": 3.2, "speed": 0.6, "spread": 16.0, "lump": Vector3(0.03, 0.007, 0.012), "size": 1.0, "start": 1.0, "tint": [Color(0.42, 0.32, 0.2), Color(0.25, 0.34, 0.16)], "off": e.len - 1.6})
+ e.steps.append(func(_t, age):
+  var x = clampf(age * 1.04, 0.0, 0.9999) * (points.size() - 1)
+  var k = int(x)
+  var v = points[k].slerp(points[k + 1], x - k)
+  var way = (points[k + 1] - points[k]).normalized()
+  v = (v + way.cross(v) * 0.13 * g.w.spacing * sin(age * 19.0)).normalized()
+  stand(storm, v, -way, e.at)
+  storm.basis = storm.basis.scaled_local(Vector3(1, smoothstep(0.0, 0.08, age) * (1.0 - 0.4 * smoothstep(0.92, 1.0, age)) + 0.001, 1)))
+ tremble(e, 0.35, 0.5, 10.0)
+
+func meteorite(e):
+ var u = e.u
+ var land = 1.9
+ var n = e.n
+ var hit = n * (g.R + maxf(0.0, ground(n, e.at)))
+ var from = hit + (n * 4.6 + g.pose(n).x * 4.4 - g.pose(n).z * 2.0) * u
+ var star = Node3D.new()
+ e.node.add_child(star)
+ var away = (from - hit).normalized()
+ star.basis = Basis(away.cross(n).normalized(), away, away.cross(n).normalized().cross(away))
+ star.position = from
+ var ball = SphereMesh.new()
+ ball.radius = 0.055 * u
+ ball.height = 0.11 * u
+ var hot = StandardMaterial3D.new()
+ hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ hot.albedo_color = Color(1, 0.96, 0.82)
+ body(e, star, ball, hot)
+ var tail = shade(e, AIR, {"part": 4})
+ tail.render_priority = 5
+ body(e, star, funnel_mesh(u, 1.7, 0.05, 0.16, 20, 14), tail)
+ spray(e, star, {"n": 40, "life": 0.35, "look": 3, "size": 0.42, "start": 1.0, "end": 0.6, "speed": 0.1, "tint": [Color(1, 0.8, 0.45, 0.8), Color(1, 0.45, 0.12, 0.0)], "off": land, "order": 6})
+ # Smoke stays behind where it has passed.
+ spray(e, star, {"n": 70, "life": 2.6, "local": false, "size": 0.32, "start": 0.4, "speed": 0.05, "spread": 180.0, "tint": [Color(1, 0.7, 0.4, 0.9), Color(0.5, 0.46, 0.44, 0.7), Color(0.5, 0.48, 0.47, 0.0)], "off": land})
+ e.steps.append(func(t, _a):
+  star.position = from.lerp(hit, minf(1.0, t / land))
+  if t >= land: star.visible = false)
+ var tone = soil(e.at)
+ var size = 0.75 + 0.25 * e.sev
+ var once = [false]
+ e.steps.append(func(t, _a):
+  if t >= land and not once[0]:
+   once[0] = true
+   g.sorties.burst(hit, 0.42 * size)
+   if hit_sound.is_valid(): hit_sound.call())
+ for k in 2: drape(e, n, 1.7, 5, {"tone": tone.lightened(0.35)}, land + 0.12 * k, 1.5, 34, 0.02)
+ drape(e, n, 0.95 * size, 3, {}, land, 5.0, 24, 0.012)
+ spray(e, e.stage, {"n": 60, "life": 2.0, "once": true, "burst": 0.97, "speed": 1.5, "spread": 48.0, "fall": 1.5, "lump": Vector3(0.036, 0.03, 0.033), "bright": true, "size": size, "start": 1.0, "tint": [Color(1, 0.75, 0.35), Color(0.55, 0.16, 0.06), Color(0.14, 0.1, 0.09)], "on": land})
+ spray(e, e.stage, {"n": 52, "life": 3.6, "once": true, "burst": 0.9, "speed": 1.15, "spread": 20.0, "drag": 0.3, "size": 0.8 * size, "start": 0.25, "from": 0.1, "tint": [Color(1, 0.6, 0.25, 1), fade(tone.darkened(0.45), 0.95), fade(tone.darkened(0.2), 0.0)], "on": land})
+ spray(e, e.stage, {"n": 54, "life": 2.8, "once": true, "burst": 0.95, "ring": 0.15, "dir": Vector3.UP, "spread": 88.0, "speed": 1.2, "drag": 0.42, "size": 0.62 * size, "start": 0.35, "tint": [fade(tone, 0.95), fade(tone.lightened(0.1), 0.0)], "on": land})
+ tremble(e, 2.2, land, 3.2)
+
+var hit_sound = Callable()
+
+func avalanche(e):
+ var cold = g.w.tiles[e.at].heat < 0.42
+ var tone = Color(0.88, 0.92, 0.97) if cold else Color(0.36, 0.28, 0.2)
+ var goal = g.w.tiles[e.path[1]].p if e.path.size() > 1 else (e.n + g.pose(e.n).z * g.w.spacing).normalized()
+ var way = (goal - e.n).slide(e.n).normalized()
+ var mid = e.n.slerp(goal, 0.55).normalized()
+ drape(e, mid, 0.85, 6, {"tone": tone}, 0.5, 0.0, 34, 0.012, way)
+ var front = Node3D.new()
+ e.node.add_child(front)
+ e.steps.append(func(t, _a):
+  var x = clampf((t - 0.3) / 3.2, 0.0, 1.0)
+  stand(front, e.n.slerp(goal, x * x * 1.05), way, e.at))
+ spray(e, front, {"n": 80, "life": 2.0, "local": false, "box": Vector3(0.2, 0.03, 0.04), "speed": 0.35, "spread": 65.0, "size": 0.46, "start": 0.35, "drag": 0.1, "tint": [fade(tone, 0.95), fade(tone.lightened(0.08), 0.8), fade(tone, 0.0)], "on": 0.3, "off": 3.9})
+ spray(e, front, {"n": 40, "life": 1.1, "box": Vector3(0.2, 0.02, 0.04), "dir": Vector3(0, 0.7, 1), "speed": 0.6, "spread": 30.0, "fall": 1.2, "lump": Vector3(0.036, 0.03, 0.034), "size": 1.0, "start": 1.0, "tint": [tone.darkened(0.25), tone.darkened(0.4)], "on": 0.4, "off": 3.4})
+ tremble(e, 1.0, 0.4, 4.5)
+
+func sandstorm(e):
+ # It comes rolling toward whoever is watching.
+ var way = (g.shell.to_local(g.cam.global_position) - e.n * g.R).slide(e.n).normalized() if g.cam.is_inside_tree() else g.pose(e.n).x
+ if way.length() < 0.5: way = g.pose(e.n).x
+ way = way.rotated(e.n, 0.35)
+ var tone = Color(0.78, 0.58, 0.36)
+ var front = Node3D.new()
+ e.node.add_child(front)
+ for k in 2:
+  var mat = shade(e, AIR, {"part": 1, "tone": tone.darkened(0.05 * k), "seed": 5.0 * k})
+  mat.render_priority = 3
+  body(e, front, wall_mesh(e.u, 3.3 - 0.25 * k, 0.85 - 0.08 * k, 0.1, 0.06, 40, 12), mat).position.z = (-0.2 * k) * e.u
+ spray(e, front, {"n": 150, "life": 1.7, "box": Vector3(1.45, 0.26, 0.16), "at": Vector3(0, 0.26, 0.0) * e.u, "dir": Vector3(0, 0.8, 1), "speed": 0.22, "spread": 40.0, "size": 0.62, "start": 0.5, "tint": [fade(tone, 0.0), fade(tone, 0.85), fade(tone, 0.0)], "off": 6.8, "order": 5})
+ spray(e, front, {"n": 160, "life": 0.9, "box": Vector3(1.4, 0.3, 0.5), "at": Vector3(0, 0.3, 0.1) * e.u, "dir": Vector3(0.2, 0, 1), "speed": 1.2, "spread": 8.0, "look": 3, "size": 0.02, "start": 1.0, "tint": [Color(0.95, 0.78, 0.5, 0.9), Color(0.9, 0.7, 0.45, 0.4)], "off": 7.0, "order": 6})
+ e.steps.append(func(_t, age): stand(front, (e.n + way * lerpf(-1.7, 1.5, age) * g.w.spacing).normalized(), way, e.at, -0.03))
+ drape(e, e.n, 1.8, 7, {"tone": Color(0.42, 0.28, 0.13)}, 0.6, 0.0, 16, 0.018)
+
+func locusts(e):
+ var dark = Color(0.2, 0.17, 0.08)
+ drape(e, e.n, 1.3, 7, {"tone": Color(0.1, 0.09, 0.03)}, 0.0, 0.0, 16, 0.016)
+ var swarm = Node3D.new()
+ e.node.add_child(swarm)
+ spray(e, swarm, {"n": 34, "life": 2.2, "box": Vector3(0.62, 0.14, 0.5), "at": Vector3(0, 0.26, 0) * e.u, "speed": 0.16, "spread": 180.0, "look": 2, "size": 0.85, "start": 0.9, "tint": [fade(dark, 0.0), fade(dark, 1.0), fade(dark, 0.0)], "off": 6.6, "order": 4})
+ spray(e, swarm, {"n": 240, "life": 1.4, "box": Vector3(0.7, 0.16, 0.6), "at": Vector3(0, 0.2, 0) * e.u, "speed": 0.45, "spread": 180.0, "around": 0.8, "lump": Vector3(0.011, 0.0035, 0.005), "size": 1.0, "start": 1.0, "tint": [Color(0.42, 0.36, 0.14), Color(0.26, 0.22, 0.08)], "off": 7.0})
+ e.steps.append(func(t, _a):
+  var way = g.pose(e.n).x * sin(t * 0.7) * 0.5 + g.pose(e.n).z * sin(t * 0.5 + 1.0) * 0.45
+  stand(swarm, (e.n + way * g.w.spacing).normalized(), g.pose(e.n).z, e.at))

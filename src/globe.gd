@@ -280,6 +280,8 @@ func _ready():
  shell.add_child(ribbons)
  shell.add_child(sorties)
  sorties.g = self
+ shell.add_child(calamity)
+ calamity.g = self
  ribbons.g = self
  for k in ["Elephantry"]:
   var figure = MeshInstance3D.new()
@@ -519,7 +521,7 @@ func closest(e, boxes):
  return best
 
 const LENS_COLORS = [Color("428bc4"), Color("ff7532")]
-const HAZARD_COLORS = {"Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8")}
+const HAZARD_COLORS = {"Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8"), "Avalanche": Color("b8c8dc"), "Sandstorm": Color("c89a5a"), "Locusts": Color("8a8f3a")}
 const SUB_DESKTOP = 6
 const SUB_WEB = 4
 var built_tiles = null
@@ -574,19 +576,17 @@ func refresh_twisters():
   var t = w.tiles[i]
   if not t.has("twister") or not laid(i) or sim.turn - int(t.twister) > 1: continue
   var m = MeshInstance3D.new()
-  var cone = CylinderMesh.new()
-  cone.top_radius = 0.16
-  cone.bottom_radius = 0.025
-  cone.height = 0.62
-  cone.radial_segments = 10
-  cone.rings = 8
-  m.mesh = cone
-  var mat = cloud3d_mat.duplicate()
+  m.mesh = calamity.funnel_mesh(R * w.spacing, 0.95, 0.025, 0.24)
+  var mat = ShaderMaterial.new()
+  mat.shader = calamity.AIR
+  mat.set_shader_parameter("part", 0)
+  mat.set_shader_parameter("age", 0.5)
+  mat.set_shader_parameter("tone", Color(0.38, 0.37, 0.37))
+  mat.set_shader_parameter("seed", float(i % 13))
+  mat.render_priority = 3
   m.material_override = mat
-  mat.set_shader_parameter("force_funnel", 1.0)
-  var v = t.p
-  var h = w.landscape(v, i)[0]
-  m.transform = Transform3D(pose(v), v * (R + h + 0.31))
+  m.cast_shadow = 0
+  m.transform = Transform3D(pose(t.p), t.p * (R + w.landscape(t.p, i)[0]))
   twister_node.add_child(m)
 
 ## Settlement lenses: population, culture, religion, trade, diplomacy and environment.
@@ -677,6 +677,7 @@ const FINE_CAP = [0, 14, 26, 44]
 const CLOSEST = 11
 func grade_for(i, d):
  if w.carve.has(i): return [6, 7, 8, 11][fineness]
+ if w.tiles[i].get("natural_id", 0) > 0: return [6, 8, 10, 13][fineness]
  return CLOSEST if fineness == 3 and range_now < 4.2 and d < 1.7 else FINE[fineness]
 
 func fine_reset():
@@ -686,7 +687,7 @@ func fine_reset():
  fine_job = null
 
 func refine(budget = 4000):
- if title or tile_mesh.is_empty() or (w.carve.is_empty() and (fineness < 1 or not horizon)): return
+ if title or tile_mesh.is_empty() or (w.carve.is_empty() and w.naturals.is_empty() and (fineness < 1 or not horizon)): return
  var began = Time.get_ticks_usec()
  if fine_job == null:
   var want = []
@@ -694,12 +695,15 @@ func refine(budget = 4000):
   # Ground reshaped by people exists only in the finer mesh, so it is cut first and from any height.
   var cuts = []
   for i in w.carve: if laid(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i])
+  # So is the ground of the natural wonders, once they are near enough to be told apart.
+  if range_now < 9.0:
+   for i in w.tiles.size(): if w.tiles[i].get("natural_id", 0) > 0 and laid(i) and axis.distance_to(w.tiles[i].p) < 0.5: cuts.append([axis.distance_to(w.tiles[i].p), i])
   cuts.sort_custom(func(a, b): return a[0] < b[0])
   cuts = cuts.slice(0, 48)
   if range_now < 6.5 and fineness > 0 and horizon:
    for i in w.tiles.size():
     var d = axis.distance_to(w.tiles[i].p) / w.spacing
-    if d > 4.4 or w.carve.has(i) or not laid(i): continue
+    if d > 4.4 or w.carve.has(i) or w.tiles[i].get("natural_id", 0) > 0 or not laid(i): continue
     var t = w.tiles[i]
     var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
     if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
@@ -1709,6 +1713,23 @@ var scape = preload("res://src/townscape.gd").new()
 var troops = preload("res://src/troops.gd").new()
 var ribbons = preload("res://src/ribbon.gd").new()
 var sorties = preload("res://src/sortie.gd").new()
+var calamity = preload("res://src/calamity.gd").new()
+func night_now(): return night
+
+## Cut the ground of some tiles afresh after it has changed for good, as where a meteorite fell.
+func reground(ids):
+ var all = {}
+ for i in ids:
+  all[i] = true
+  for a in w.tiles[i].adj: all[a] = true
+ for i in all:
+  recut(i)
+  if surface_heights.size() > i and not w.tiles[i].water: surface_heights[i] = maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
+  if not tile_mesh.has(i): continue
+  var job = tile_begin(i, false)
+  while not tile_step(job): pass
+ for n in touched.keys(): join_region(n)
+ touched.clear()
 var grove_mats = []
 var flame_mat = ShaderMaterial.new()
 var smoke_mat = ShaderMaterial.new()
@@ -2101,15 +2122,10 @@ func adorn():
   var t = w.tiles[i]
   var seen = laid(i)
   if not seen: continue
-  if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12:
-   var downstream = w.tiles[t.river]
-   var center = w.river_at(i, 0.55)[0]
-   var cloud = QuadMesh.new()
+  if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12 and t.get("natural_id", -1) != 1:
    var breadth = R * w.spacing * t.width
-   cloud.size = Vector2(breadth * 4.2, breadth * 1.66)
-   var mist = mesh_node(maps, cloud, spray_mat)
-   mist.cast_shadow = 0
-   mist.transform = Transform3D(pose(center), center * (R + w.landscape(center, i)[0] + cloud.size.y * 0.46))
+   haze(w.river_at(i, 0.55)[0], Vector2(breadth * 4.2, breadth * 1.66), i)
+  if horizon and t.get("natural_id", -1) > 0 and t.get("wonder_center", i) == i: wonder_air(i, t)
   if horizon and t.kind == "Volcano" and w.vent_state(i, 1 if title else sim.turn) > 0:
    var erupting = w.vent_state(i, 1 if title else sim.turn) == 2
    var plume = QuadMesh.new()
@@ -2138,6 +2154,181 @@ func adorn():
   inst.cast_shadow = 0
   maps.add_child(inst)
  build_aurora()
+
+func haze(at, size, i, drop = 0.46):
+ var cloud = QuadMesh.new()
+ cloud.size = size
+ var mist = mesh_node(maps, cloud, spray_mat)
+ mist.cast_shadow = 0
+ mist.transform = Transform3D(pose(at), at * (R + w.landscape(at, i)[0] + size.y * drop))
+
+## The spray of great falls, the steam of hot springs and the cloud that gathers between stone pillars.
+func wonder_air(i, t):
+ var u = R * w.spacing
+ var ax = w.facet(i, t.natural_id)
+ var at = func(f, s): return (ax[2] + (ax[0] * f + ax[1] * s) * w.spacing).normalized()
+ match t.natural_id:
+  1:
+   great_falls(i, t, ax)
+   for k in 5: haze(at.call(0.07, (k - 2) * 0.15), Vector2(0.34, 0.36 + 0.08 * (k % 2)) * u, i, 0.42)
+  11: for k in 4: haze(at.call(0.12 * sin(k * 1.9), 0.12 * cos(k * 1.9)), Vector2(0.24, 0.3) * u, i)
+  14: stone_arch(i, ax)
+  16:
+   var lip = 0.2
+   var top = w.landscape(at.call(lip, 0.0), i)[0]
+   while lip < 0.6 and w.landscape(at.call(lip + 0.01, 0.0), w.locate(at.call(lip + 0.01, 0.0), i))[0] > top - 0.05: lip += 0.01
+   top = w.landscape(at.call(lip, 0.0), i)[0]
+   var foot = at.call(lip + 0.07, 0.0)
+   var low = w.landscape(foot, w.locate(foot, i))[0]
+   # The river runs out of its gully, leaps clear of the wall and gathers again among the trees.
+   var st = water_sheet()
+   curtain(st, i, ax, lip - 0.006, func(_s): return 0.0, -0.02, 0.02, 5, top + 0.006, low, 0.06, [])
+   for k in 10:
+    var f0 = lip - 0.16 + k * 0.016
+    pane(st, i, ax, f0, f0 + 0.016, 0.013, 0.013, 0.007, k / 9.0 * 0.3)
+   for k in 14:
+    var f0 = lip + 0.05 + k * 0.02
+    pane(st, i, ax, f0, f0 + 0.02, 0.026 - 0.0008 * k, 0.026 - 0.0008 * (k + 1), 0.006, 0.9 * (1.0 - k / 14.0), 1.0 - k / 14.0)
+   lay_water(st)
+   haze(foot, Vector2(0.24, 0.2) * u, i, 0.36)
+  18: haze(at.call(-0.3, 0.1), Vector2(0.22, 0.18) * u, i)
+
+## Falling and spreading water, made of the same stuff as the rivers: see river.gdshader for what each part means.
+func water_sheet(): return {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array()}
+func lay_water(st):
+ var data = []
+ data.resize(Mesh.ARRAY_MAX)
+ data[Mesh.ARRAY_VERTEX] = st.v
+ data[Mesh.ARRAY_NORMAL] = st.n
+ data[Mesh.ARRAY_COLOR] = st.c
+ data[Mesh.ARRAY_TEX_UV] = st.u
+ data[Mesh.ARRAY_TEX_UV2] = st.u2
+ var mesh = ArrayMesh.new()
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+ mesh_node(maps, mesh, river_mat).cast_shadow = 0
+
+## Corners are [place, flow, across (0 midstream, 1 bank), white water, strength].
+func water_quad(st, i, a, b, c, d):
+ var heat = w.tiles[i].heat
+ for e in [a, b, c, a, c, d]:
+  st.v.append(e[0])
+  st.n.append(e[1])
+  st.c.append(Color(heat, e[4], 0.6, e[3]))
+  st.u.append(Vector2(i, e[2] * e[2]))
+  st.u2.append(Vector2(0.7, 0.0))
+
+func at_facet(ax, f, s): return (ax[2] + (ax[0] * f + ax[1] * s) * w.spacing).normalized()
+
+## One reach of a brook that follows the ground.
+func pane(st, i, ax, f0, f1, half0, half1, up, white, strength = 1.0):
+ var row = []
+ for e in [[f0, half0], [f1, half1]]:
+  var mid = at_facet(ax, e[0], 0.0)
+  var y = R + w.landscape(mid, w.locate(mid, i))[0] + up
+  for q in [-1.0, 0.0, 1.0]: row.append([at_facet(ax, e[0], q * e[1]) * y, ax[0], absf(q), white, strength])
+ water_quad(st, i, row[0], row[1], row[4], row[3])
+ water_quad(st, i, row[1], row[2], row[5], row[4])
+
+## A sheet of falling water between two sides, bowing out from its lip.
+func curtain(st, i, ax, f, lip, s0, s1, n, top, low, far, gaps):
+ for k in n:
+  var a = lerpf(s0, s1, float(k) / n)
+  var b = lerpf(s0, s1, float(k + 1) / n)
+  if gaps.any(func(g): return absf((a + b) * 0.5 - g) < 0.014): continue
+  var last = null
+  for r in 9:
+   var x = r / 8.0
+   var row = []
+   for q in [a, b]:
+    var v = at_facet(ax, f + lip.call(q) + far * (0.72 + 0.28 * sin(q * 61.0)) * sqrt(x), q)
+    row.append([v * (R + lerpf(top, low, x)), (-v + ax[0] * 0.2).normalized(), 0.1, lerpf(0.35, 1.0, sqrt(x)), 1.0])
+   if last: water_quad(st, i, last[0], last[1], row[1], row[0])
+   last = row
+
+func great_falls(i, t, ax):
+ if t.river < 0: return
+ var L = Planet.Landmarks
+ var q = w.tiles[t.river]
+ var top = Planet.lift(w.river_height(t, q, 0.27)) + 0.012
+ var low = Planet.lift(w.river_height(t, q, 0.36)) + 0.012
+ var st = water_sheet()
+ var last = null
+ for j in 15:
+  var x = j / 14.0
+  var f = lerpf(-0.42, 0.0, x)
+  var row = []
+  for k in 33:
+   var c = k / 16.0 - 1.0
+   var s = c * (L.fan_half(f) + 0.02)
+   row.append([at_facet(ax, f + L.falls_lip(s) * x * x, s) * (R + top + 0.001), (ax[0] + ax[1] * c * 0.4).normalized(), absf(c), 0.5 * pow(x, 9.0), smoothstep(0.0, 0.2, x)])
+  if last: for k in 32: water_quad(st, i, last[k], last[k + 1], row[k + 1], row[k])
+  last = row
+ curtain(st, i, ax, 0.0, L.falls_lip, -0.34, 0.34, 56, top, low, 0.026, L.ISLES)
+ # Churned water fills the cleft from end to end.
+ for k in 24:
+  var a = lerpf(-0.36, 0.36, k / 24.0)
+  var b = lerpf(-0.36, 0.36, (k + 1) / 24.0)
+  var row = []
+  for e in [[0.004, a, 1.0], [0.004, b, 1.0], [0.125, b, 0.45], [0.125, a, 0.45]]: row.append([at_facet(ax, L.falls_lip(e[1]) + e[0], e[1]) * (R + low + 0.001), ax[0], 0.3, e[2], 1.0])
+  water_quad(st, i, row[0], row[1], row[2], row[3])
+ lay_water(st)
+
+## A free-standing arch in the very rock it stands on: same colours, same beds, same shader as the ground.
+func stone_arch(i, ax):
+ var v = PackedVector3Array()
+ var n = PackedVector3Array()
+ var c = PackedColorArray()
+ var u = PackedVector2Array()
+ var u2 = PackedVector2Array()
+ var cl = PackedFloat32Array()
+ var idx = PackedInt32Array()
+ var unit = R * w.spacing
+ var mid = at_facet(ax, 0.0, 0.0)
+ var up = mid
+ var across = ax[1]
+ var front = across.cross(up).normalized()
+ var feet = []
+ for e in [-1.0, 1.0]: feet.append(w.landscape(at_facet(ax, 0.0, e * 0.135), i))
+ var steps = 44
+ var sides = 22
+ for k in steps + 1:
+  var x = float(k) / steps
+  var a = PI * x
+  var ground = lerpf(feet[0][0], feet[1][0], x)
+  # A stout leg and a slender one hold up a heavy, level crown.
+  var arch = signf(-cos(a)) * pow(absf(cos(a)), 0.72)
+  var tall = pow(sin(a), 0.62)
+  var foot = pow(1.0 - tall, 3.0)
+  var thick = (0.03 + 0.016 * (1.0 - x) + 0.022 * pow(tall, 6.0) + 0.05 * foot) * unit
+  thick *= 1.0 - 0.3 * exp(-pow((x - 0.8) / 0.07, 2.0))
+  var deep = thick * lerpf(1.25, 0.95, tall)
+  var heart = mid * (R + ground - 0.035) + across * arch * (0.135 + 0.012 * tall) * unit + up * tall * 0.3 * unit
+  var way = (across * sin(a) + up * cos(a)).normalized()
+  var out = way.cross(front).normalized()
+  var here = feet[0] if x < 0.5 else feet[1]
+  for j in sides:
+   var b = TAU * j / sides
+   var ex = signf(cos(b)) * pow(absf(cos(b)), 0.75)
+   var ey = signf(sin(b)) * pow(absf(sin(b)), 0.75)
+   var p = heart + out * ex * thick + front * ey * deep
+   var dir = p.normalized()
+   # Beds and joints of the sandstone stand out as ribs, the same beds that show in the fins behind.
+   var rib = 0.07 * sin(p.length() * 170.0 + 3.0 * w.detail.get_noise_3dv(dir * 30.0)) + 0.26 * w.detail.get_noise_3dv(p * 1.7) + 0.12 * w.detail.get_noise_3dv(p * 5.0)
+   p += (out * ex * thick + front * ey * deep) * rib
+   v.append(p)
+   n.append((out * cos(b) + front * sin(b)).normalized())
+   c.append(Color(here[1].r, here[1].g, here[1].b, 0.0))
+   var o = pose(w.tiles[i].p).inverse() * (dir - w.tiles[i].p)
+   u.append(Vector2(i, i) + Vector2(o.x, o.z) * (0.5 / w.spacing))
+   u2.append(Vector2(2.0, here[3] + 100.0))
+   cl.append_array([here[4].x, here[4].y, -1.0, here[4].w])
+ for k in steps:
+  for j in sides:
+   var q = [k * sides + j, (k + 1) * sides + j, (k + 1) * sides + (j + 1) % sides, k * sides + (j + 1) % sides]
+   for tri in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
+    if (v[tri[1]] - v[tri[0]]).cross(v[tri[2]] - v[tri[0]]).dot(n[tri[0]]) > 0.0: tri = [tri[0], tri[2], tri[1]]
+    idx.append_array(tri)
+ mesh_node(maps, arrays_mesh(v, n, c, u, u2, idx, cl), terrain_mat).cast_shadow = 1
 
 var aurora_mat = ShaderMaterial.new()
 ## A waving curtain of light over the polar natural wonder, brightest at night.

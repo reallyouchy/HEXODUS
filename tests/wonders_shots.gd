@@ -1,0 +1,66 @@
+extends SceneTree
+## Close photographs of the natural wonders, laying only the country around each one.
+## VIEWS=8,9 (natural ids, or a kind: Mountains, Hills, River) WORLD, RANGE, TILT, HEAD, HOUR, SERIES, EARTH, NTH
+func _initialize(): call_deferred("run")
+func env(k, d): return float(OS.get_environment(k)) if OS.get_environment(k) else d
+func run():
+	var series = OS.get_environment("SERIES") if OS.get_environment("SERIES") else "wonders"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://" + series))
+	root.size = Vector2i(int(env("W", 800)), int(env("H", 450)))
+	var g = preload("res://src/globe.gd").new()
+	root.add_child(g)
+	var sim = preload("res://src/simulation.gd").new()
+	sim.setup(int(env("WORLD", 78)), 0, 1, 1, {"map": {"type": "terra"}} if OS.get_environment("EARTH") else {})
+	g.sim = sim
+	g.w = sim.world
+	g.title = false
+	g.cycle = false
+	g.set_fronts(sim.skies.packed_empty())
+	sim.turn = int(env("TURN", 3))
+	g.set_quality(int(env("QUALITY", 2)))
+	g.clouds.amount = 0.0
+	g.clouds.visible = false
+	var cells = sim.world.tiles
+	var views = []
+	for k in OS.get_environment("VIEWS").split(","):
+		if k.is_valid_int():
+			for i in sim.world.naturals: if cells[i].natural_id == int(k): views.append([cells[i].natural.replace(" ", "_"), i])
+		else:
+			var list = range(cells.size()).filter(func(i): return (cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else cells[i].kind == k and not cells[i].has("natural_id")) and absf(cells[i].p.y) < 0.75)
+			if list: views.append([k, list[int(env("NTH", 0)) * 13 % list.size()]])
+	sim.p.seen.clear()
+	sim.p.vision.clear()
+	for e in views:
+		for i in sim.world.patch(e[1], 7):
+			sim.p.seen[i] = true
+			sim.p.vision[i] = true
+	var t0 = Time.get_ticks_msec()
+	g.rebuild()
+	print("build ms ", Time.get_ticks_msec() - t0)
+	g.fixed_hour = env("HOUR", 0.7)
+	for e in views:
+		g.focus(e[1], true)
+		g.range_now = env("RANGE", 2.6)
+		g.distance = g.range_now
+		g.tilt_override = env("TILT", 0.95)
+		g.heading = env("HEAD", 0.0)
+		if OS.get_environment("FRONT") and sim.world.Landmarks.REACH.has(cells[e[1]].get("natural_id", -1)):
+			var look = g.pose(cells[e[1]].p).inverse() * sim.world.facet(e[1], cells[e[1]].natural_id)[0]
+			g.heading = atan2(look.x, look.z) + env("HEAD", 0.0)
+		for n in 90:
+			await process_frame
+			if (g.shell.basis.inverse() * Vector3.BACK).distance_to(cells[e[1]].p) < 0.25: break
+		var until = Time.get_ticks_msec() + 40000
+		# Done once a whole pass finds nothing left to cut more finely.
+		while Time.get_ticks_msec() < until:
+			g.refine(400000)
+			if g.fine_job == null:
+				g.refine(1)
+				if g.fine_job == null: break
+		for n in 4:
+			await process_frame
+			if g.wood_job: g.woods_step(0)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("user://%s/%s.jpg" % [series, e[0]], 0.92)
+		print(e[0], " ", e[1], " ", cells[e[1]].bio, "  cut ", g.fine_grade.get(e[1], 0), " of ", g.fine_grade.size(), "  ", Time.get_ticks_msec() - t0)
+	quit()

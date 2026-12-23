@@ -218,6 +218,32 @@ def motif(name, seed, scale, root, voice, drone=True):
     n = len(tr); tr *= np.minimum(1, (n - np.arange(n)) / (SR*1.5))
     write(name, master(reverb(tr, 2., .3), .65))
 
+def disasters():
+    """Wind, water, fire, wings and a falling star. Each fades in and out so that it can end anywhere."""
+    def bed(sec): n = int(SR*sec); t = np.arange(n)/SR; return n, t, np.minimum(1, t/.7) * np.minimum(1, (sec - t)/1.6), rng.normal(0, 1, n)
+    slow = lambda n, rate: np.interp(np.arange(n), np.linspace(0, n, max(4, int(n/SR*rate))), rng.uniform(0, 1, max(4, int(n/SR*rate))))
+    n, t, env, w = bed(9)
+    howl = np.zeros(n)
+    for f, a in ((210, 1.), (340, .7), (520, .4)):
+        ph = np.cumsum(2*np.pi*f*(1 + .35*(slow(n, 1.1) - .5))/SR); howl += a*np.sin(ph + lp_fast(w, 30)*2)*slow(n, 1.6)**2
+    write('gale', master((lp_fast(w, 420)*1.6*(.5 + slow(n, 1.3)) + howl*.13)*env, .7))
+    n, t, env, w = bed(8); swell = np.interp(t, (0, 2.6, 4.2, 5.2, 8), (.12, .45, 1, .75, .2))
+    write('surf', master((lp_fast(w, 240)*2.2 + (w - lp_fast(w, 1500))*.22*(.4 + slow(n, 7)))*swell*env, .85))
+    n, t, env, w = bed(8); crack = np.zeros(n)
+    for k in range(260):
+        at = rng.integers(0, n - 2000); m = int(rng.uniform(150, 1400)); crack[at:at + m] += rng.normal(0, 1, m)*np.exp(-np.arange(m)/(m*.18))*rng.uniform(.2, 1.4)
+    write('blaze', master((lp_fast(w, 180)*3.2*(.6 + .6*slow(n, 3)) + crack*.55)*env, .75))
+    n, t, env, w = bed(7.5); buzz = np.zeros(n)
+    for k in range(16):
+        f = rng.uniform(150, 260); ph = np.cumsum(2*np.pi*f*(1 + .05*slow(n, 6))/SR); buzz += np.sign(np.sin(ph))*slow(n, 2)**2
+    write('swarm', master((lp_fast(buzz, 1500)*.4 + (w - lp_fast(w, 3000))*.5*(.4 + .6*slow(n, 9)))*env, .5))
+    n = int(SR*2.6); t = np.arange(n)/SR; w = rng.normal(0, 1, n); roar = np.interp(t, (0, 1.9, 2.4, 2.6), (.03, 1, .8, 0))
+    ph = np.cumsum(2*np.pi*np.interp(t, (0, 2.6), (900, 160))/SR)
+    write('meteor', master((lp_fast(w, 900) + .16*np.sin(ph))*roar, .8))
+    n = SR*5; t = np.arange(n)/SR; w = rng.normal(0, 1, n)
+    boom = np.sin(2*np.pi*(26*t + 22*(1 - np.exp(-t*5))/5*1.6))*np.exp(-t*1.1)*1.4 + lp_fast(w, 130)*4*np.exp(-t*1.3) + w*np.exp(-t*16)
+    write('impact', master(boom, .95))
+
 def sfx():
     n = SR*3; t = np.arange(n)/SR
     rumble = lp_fast(rng.normal(0, 1, n), 90) * (1 - np.exp(-t*4)) * np.exp(-t*.9)
@@ -227,6 +253,7 @@ def sfx():
     crack = rng.normal(0, 1, n) * np.exp(-t*14) * .9
     roll = lp_fast(rng.normal(0, 1, n), 300) * np.exp(-t*.8) * (1 - np.exp(-t*8))
     write('thunder', master(crack + roll*1.4, .85))
+    disasters()
     n = int(SR*1.2); t = np.arange(n)/SR
     g = np.zeros(n)
     for at in (0, .35):
@@ -267,5 +294,6 @@ def main():
             if want and k not in want and want != ['motifs']: continue
             motif('leader_' + k, 40 + i, scale, root, voice)
     if on('sfx'): sfx()
+    elif on('disasters'): disasters()
 
 main()

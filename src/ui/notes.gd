@@ -16,7 +16,7 @@ const KINDS = [
 ["merchant|Merchants|route", "Gold", "f0d060", "Chronicle"],
 ["finished a|needs|no tile left|spreads|grew together|thinning|exhausted|ecumenopolis|covers", "Workshop", "b8d8c8", "Chronicle"],
 ["established|surveyed|Colony|Launched|Habitat|Terraforming|Wormhole|Expedition", "Space", "a8c0ff", "Space"],
-["Earthquake|earthquake|erupt|Erupt|flood|Flood|storm|Hurricane|drought|Drought|fire|blizzard|Blizzard|tsunami|Tsunami|quake", "Pillage", "f0b070", "Chronicle"],
+["Meteorite|meteorite|Avalanche|avalanche|Sandstorm|sandstorm|Locusts|locusts|Tornado|tornado|Wildfire|Earthquake|earthquake|erupt|Erupt|flood|Flood|storm|Hurricane|drought|Drought|fire|blizzard|Blizzard|tsunami|Tsunami|quake", "Pillage", "f0b070", "Chronicle"],
 ["victory within reach", "Victory", "e8604c", "Victory"]]
 ## What the player did with their own hands needs no notice.
 const OWN = "bound for|dealt|Captured |Pillaged|Collected|Harvested|Seeds sown|Brought down|Tamed|retrained|breaks camp|leaves|You are at war| founded$|struck open|Discovered .* · "

@@ -24,6 +24,9 @@ varying float warmth;
 varying vec2 vent_xy;
 varying flat float volcanic;
 varying vec4 facies;
+// White rock and red rock laid down by the named wonders: they ride below zero in two channels of CUSTOM0.
+varying float chalk;
+varying float redrock;
 uniform float detail_level=2.;
 uniform float cloud_cover=.4;
 uniform float damp=0.;
@@ -56,6 +59,10 @@ void vertex(){
 	edge=UV2.x;
 	vent_xy=(UV-floor(UV+vec2(.5)))*2.;
 	facies=CUSTOM0;
+	chalk=max(0.,-facies.x);
+	redrock=max(0.,-facies.z);
+	facies.x=max(0.,facies.x);
+	facies.z=max(0.,facies.z);
 	cells=ivec2(int(UV.x+.5),int(UV.y+.5));
 	// Built ground is levelled toward one height and eases back to the natural slope at the rim.
 	urban=0.;
@@ -77,10 +84,10 @@ void vertex(){
 		}
 		float share=.5*(1.-smoothstep(.0,.6,edge));
 		urban=mix(pad.b,pad_nb.b,share);
-		mark=mod(pad.a,32.);
-		mark_nb=mod(pad_nb.a,32.);
+		mark=mod(pad.a,64.);
+		mark_nb=mod(pad_nb.a,64.);
 		// Where a finer copy of this tile is on show, the everyday mesh folds away.
-		if(pad.a>=32.&&fine<.5)VERTEX=vec3(0.);
+		if(pad.a>=64.&&fine<.5)VERTEX=vec3(0.);
 	}
 	// Unexplored land lies flat under the level cloud deck.
 	if(reveal<.5 && texelFetch(state,ivec2(cells.x%64,cells.x/64),0).r<.5)VERTEX=normalize(VERTEX)*10.02;
@@ -96,8 +103,8 @@ void fragment(){
 	float alt=length(place)-10.;
 	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
 	// Pits may go below the level of the sea and still be dry land.
-	float cut=mark>19.5?clamp(facies.w,0.,1.):0.;
-	if(mark>19.5)alt=max(alt,.03);
+	float cut=(mark>19.5&&mark<29.5)?clamp(facies.w,0.,1.):0.;
+	if((mark>19.5&&mark<29.5))alt=max(alt,.03);
 	if(alt>.025)alt=.025+(alt-.025)/(.92-.6*(alt-.025));
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(face,outward)<0.)face=-face;
@@ -125,7 +132,7 @@ void fragment(){
 	float warp=vnoise(place*3.8);
 	uv+=vec2(warp,vnoise(place*4.7+8.))*.19;
 	// Hillsides keep their turf on slopes that would be bare rock on a mountain or a sea cliff.
-	float turf=smoothstep(.05,.1,alt)*(1.-smoothstep(.36,.52,alt))*(1.-facies.x);
+	float turf=smoothstep(.05,.1,alt)*(1.-smoothstep(.36,.52,alt))*(1.-facies.x)*(1.-smoothstep(.3,.7,max(chalk,redrock)));
 	float rocky=smoothstep(.12+.13*turf,.21+.25*turf,slope);
 	float rock_id=facies.x>.48?5.:4.;
 	if(rocky>.85)base=rock_id;
@@ -217,8 +224,8 @@ void fragment(){
 		float ice=smoothstep(.7,.96,facies.y);
 		float tund=smoothstep(.38,.5,facies.y)*(1.-smoothstep(.66,.84,facies.y));
 		float rain=facies.z;
-		float basalt=mark>19.5?0.:max(0.,facies.w);
-		float bog=mark>19.5?0.:max(0.,-facies.w);
+		float basalt=(mark>19.5&&mark<29.5)?0.:max(0.,facies.w);
+		float bog=(mark>19.5&&mark<29.5)?0.:max(0.,-facies.w);
 		vec3 ink=mix(mineral,detail.bbb,.46);
 		float f1=vnoise(place*3.2);
 		float f2=vnoise(place*12.7+2.);
@@ -454,6 +461,20 @@ void fragment(){
 		crags*=1.-rain*.7*(1.-smoothstep(.12,.27,mask));
 		col=mix(col,stone*(.91+.68*relief+.18*ink.g),clamp(crags+basalt*.59,0.,1.));
 		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.42+.2*dry));
+		float white=0.;
+		if(!alien&&(chalk>.02||redrock>.02)){
+			float red=smoothstep(.08,.75,redrock+.3*(f2-.5)+.2*(f1-.5));
+			float beds3=fract(alt*34.+f1*2.2+f2*.4);
+			vec3 rust=mix(vec3(.60,.28,.16),vec3(.86,.54,.33),f2*.55+.45*gd.b);
+			rust*=mix(1.,.78+.3*smoothstep(0.,.3,beds3),smoothstep(.06,.2,slope));
+			col=mix(col,rust,red*.88);
+			// A light hand leaves the turf on level ground and shows white only where the land is cut.
+			white=max(smoothstep(.62,.92,chalk+.16*(f2-.5)),smoothstep(.08,.45,chalk)*smoothstep(.13,.27,slope));
+			float flint=smoothstep(0.,.1,fract(alt*58.+f1*1.3))*smoothstep(1.,.86,fract(alt*58.+f1*1.3));
+			vec3 lime=mix(vec3(.80,.78,.71),vec3(.96,.95,.90),f2*.5+gd.b*.5);
+			lime*=mix(1.,.84+.16*flint,smoothstep(.2,.4,slope))*(.9+.2*gd.g);
+			col=mix(col,lime,white);
+		}
 		// Climate sets the snow line. Wind exposure breaks up drifts on steep faces.
 		float freeze=max(0.,winter)*smoothstep(.5,.9,lat);
 		// Snow line: lower overall, and winter pulls it down further on mountains even at
@@ -465,7 +486,7 @@ void fragment(){
 		snow*=1.-.97*smoothstep(.125+.096*ice,.34+.085*ice,mask);
 		float cover=freeze*(1.-smoothstep(.2,.5,warmth))*(1.-dry*.78);
 		snow=max(snow,smoothstep(.26,.76,cover+relief*.31+.18*(f2-.5))*(1.-smoothstep(.17,.54,mask)));
-		if(mark==5.)snow=0.;
+		if(mark==5.||mark==14.||mark==17.||mark==30.)snow=0.;
 		if(alien)snow*=ice;
 		vec3 frost=mix(vec3(.53,.66,.78),vec3(.88,.87,.86),.23+.52*f2+.2*gd.a);
 		col=mix(col,frost*(.85+.28*gd.a-.25*cracks),snow);
@@ -481,8 +502,8 @@ void fragment(){
 		if((mark>1.5||mark_nb>1.5)&&!alien){
 			float sh=.5*(1.-smoothstep(.0,.5,edge+.12*(f2-.5)));
 			float r0=length(vent_xy);
-			if(mark==6.||mark_nb==6.){
-				float w=(mark==6.?1.-sh:0.)+(mark_nb==6.?sh:0.);
+			if((mark==6.||mark_nb==6.)&&chalk>.02){
+				float w=chalk;
 				// Salt polygons: raised white seams round faintly blue, sky-holding pans.
 				vec3 sp=place*13.;
 				vec3 ip=floor(sp);
@@ -495,7 +516,7 @@ void fragment(){
 				}
 				float seam=1.-smoothstep(.02,.13,sqrt(d2)-sqrt(d1));
 				vec3 salt=mix(vec3(.80,.86,.92),vec3(1.,.985,.95),clamp(seam+.4*f1,0.,1.))*(.93+.1*gd.b);
-				col=mix(col,salt,smoothstep(.42,.6,w));
+				col=mix(col,salt,smoothstep(.3,.75,w+.3*(f2-.5)));
 				snow=0.;
 			}
 			if(mark==8.||mark_nb==8.){
@@ -508,15 +529,11 @@ void fragment(){
 				col=mix(col,mix(vec3(.74,.46,.29)*(.85+.3*f2),strat,smoothstep(.06,.2,slope)),w);
 				snow*=1.-w;
 			}
-			if(mark==9.||mark==15.){
-				float w=smoothstep(.05,.4,edge+.1*(f2-.5));
-				col=mix(col,mix(vec3(.72,.35,.2),vec3(.84,.5,.3),f2)*(.85+.3*gd.b),w*.85);
-			}
 			if(mark==4.||mark==5.||mark==10.){
 				// Summits hold their snow all year; fingers of it run down the gullies.
-				float cap=mark==4.?.5:(mark==5.?.325:.62);
+				float cap=mark==4.?.34:(mark==5.?.325:.40);
 				float gully=.09*sin(atan(vent_xy.y,vent_xy.x)*(mark==10.?11.:7.)+f1*5.);
-				float hold=smoothstep(cap-.03,cap+.05,alt+gully+.12*(f2-.5)-(mark==4.?.22*slope:0.));
+				float hold=smoothstep(cap-.03,cap+.05,alt+gully+.12*(f2-.5)-(mark==4.?.95*max(0.,slope-.16+.12*(f1-.5)):0.));
 				if(mark==5.){
 					// Kibo's ice lies on the flat top and hangs a little way over the rim in uneven tongues.
 					float tongue2=vnoise(vec3(normalize(vent_xy+1e-5)*2.3,2.))*.75+vnoise(vec3(normalize(vent_xy+1e-5)*4.7,5.))*.25;
@@ -525,24 +542,60 @@ void fragment(){
 				vec3 bare_rock=mark==4.?mix(vec3(.3,.31,.35),vec3(.55,.52,.47),f2):mix(vec3(.3,.25,.25),vec3(.45,.37,.34),f2);
 				float up_high=mark==5.?smoothstep(.2,.3,alt):smoothstep(.14,.3,alt);
 				col=mix(col,bare_rock*(.75+.5*gd.b),up_high*.8);
-				if(mark==4.)col=mix(col,vec3(.74,.62,.44),up_high*.55*smoothstep(.03,.0,abs(alt-.5+.03*(f2-.5))));
+				if(mark==4.)col=mix(col,vec3(.74,.62,.44),up_high*.6*smoothstep(.05,.0,abs(alt-.92+.05*(f2-.5))));
 				col=mix(col,vec3(.9,.93,.97)*(.9+.12*gd.a),hold);
 			}
 			if(mark==12.){
-				// Heat bands of a hot spring: deep blue throat, turquoise, green, yellow, orange, rust streamers.
-				float r=r0+.022*(f2-.5)+.03*(f1-.5);
-				float ray=.5+.5*sin(atan(vent_xy.y,vent_xy.x)*23.+f2*6.);
-				vec3 hot=vec3(.03,.16,.42);
-				hot=mix(hot,vec3(.05,.45,.68),smoothstep(.06,.12,r));
-				hot=mix(hot,vec3(.25,.72,.62),smoothstep(.125,.15,r));
-				hot=mix(hot,vec3(.93,.83,.25),smoothstep(.155,.185,r));
-				hot=mix(hot,vec3(.88,.43,.1),smoothstep(.19,.235,r));
-				hot=mix(hot,vec3(.55,.24,.12),smoothstep(.25,.31,r));
-				float fade=1.-smoothstep(.27+.14*ray,.36+.14*ray,r);
-				vec3 sinter=vec3(.82,.77,.68)*(.88+.2*gd.b);
-				col=mix(col,mix(sinter,hot,fade),smoothstep(.04,.3,edge));
+				// Heat bands of a hot spring: deep blue throat, turquoise, green, yellow, orange. Beyond the brim
+				// mats of rust and ochre follow the runoff in thin branching streams and fade into the turf.
+				float ang=atan(vent_xy.y,vent_xy.x);
+				float r=r0+.02*(f2-.5)+.035*(f1-.5);
+				vec3 ring_=vec3(cos(ang),sin(ang),0.);
+				float ray=vnoise(ring_*3.4+vec3(f1*1.4,0.,r0*4.))*.5+vnoise(ring_*9.+vec3(0.,f1,r0*9.))*.3+f2*.2;
+				vec3 hot=vec3(.02,.13,.40);
+				hot=mix(hot,vec3(.05,.42,.68),smoothstep(.05,.11,r));
+				hot=mix(hot,vec3(.22,.70,.62),smoothstep(.115,.145,r));
+				hot=mix(hot,vec3(.90,.80,.28),smoothstep(.15,.18,r));
+				hot=mix(hot,vec3(.84,.44,.13),smoothstep(.185,.22,r));
+				hot=mix(hot,vec3(.52,.27,.15),smoothstep(.23,.33,r));
+				float reach_=.24+.30*smoothstep(.42,.72,ray);
+				float fade=1.-smoothstep(reach_-.12,reach_+.06,r);
+				col=mix(col,hot,fade*mix(1.,.8,smoothstep(.2,.4,r)));
 				puddle=max(puddle,1.-smoothstep(.13,.2,r));
 				snow=0.;
+			}
+			if(mark==13.){
+				// Jungle on the crowns of the drowned hills; bare lime where they fall sheer to the water.
+				float crown=smoothstep(.016,.045,alt)*(1.-smoothstep(.34,.62,slope+.3*(f2-.5)));
+				col=mix(col,mix(vec3(.13,.25,.08),vec3(.30,.42,.15),f2)*(.75+.5*gd.b),crown);
+				col*=mix(1.,.5,smoothstep(.022,.008,alt)*smoothstep(.0,.006,alt));
+			}
+			if(mark==11.||mark_nb==11.){
+				// Columns of basalt: pale worn heads, dark sides, weed and wet stone near the sea.
+				float col_=smoothstep(.45,.75,facies.w);
+				vec3 head=mix(vec3(.31,.29,.27),vec3(.55,.50,.42),f2*.6+gd.b*.4);
+				head=mix(head,vec3(.36,.36,.20),.4*smoothstep(.5,.7,f1));
+				head=mix(head,vec3(.13,.13,.12),1.-smoothstep(.004,.022,alt));
+				head=mix(head,vec3(.17,.16,.155),smoothstep(.07,.3,steep_face));
+				col=mix(col,head,col_);
+			}
+			if(mark==19.&&chalk>.3){
+				// Water the colour of the sky stands in every basin of the travertine.
+				float flat_=1.-smoothstep(.035,.10,slope);
+				float brim=smoothstep(.42,.6,vnoise(place*31.)*.4+vnoise(place*11.)*.6+.12*flat_);
+				vec3 poolc=mix(vec3(.38,.74,.80),vec3(.68,.88,.90),f2);
+				col=mix(col,poolc,flat_*smoothstep(.55,.85,chalk)*(.45+.5*brim));
+				puddle=max(puddle,.7*flat_*smoothstep(.55,.85,chalk)*brim);
+				snow=0.;
+			}
+			if(mark==17.){
+				// Tepui walls: pink-grey sandstone streaked dark by seeping water, over a wet green top.
+				float wall_=smoothstep(.24,.42,slope)*smoothstep(.04,.1,alt);
+				float drip=vnoise(vec3(normalize(vent_xy+1e-5)*21.,alt*2.));
+				vec3 face_=mix(vec3(.66,.48,.38),vec3(.84,.70,.58),f2)*(.72+.4*smoothstep(0.,.25,fract(alt*22.+f1)));
+				face_=mix(face_,vec3(.25,.23,.22),.6*smoothstep(.55,.75,drip));
+				col=mix(col,face_,wall_);
+				col=mix(col,mix(vec3(.22,.32,.15),vec3(.42,.45,.32),f2)*(.8+.4*gd.b),(1.-wall_)*smoothstep(.24,.34,alt));
 			}
 		}
 		// Tilted beds and joints on sea cliffs, a dark wet foot and a band of weed at the tide line.
@@ -556,14 +609,14 @@ void fragment(){
 			float tide=1.-smoothstep(.006,.034,alt+.012*(f2-.5));
 			rockc=mix(rockc,rockc*vec3(.42,.46,.44),tide);
 			rockc=mix(rockc,vec3(.16,.21,.09),.55*smoothstep(.012,.02,alt)*(1.-smoothstep(.022,.036,alt))*f3);
-			col=mix(col,rockc,seacliff*(1.-snow));
+			col=mix(col,rockc,seacliff*(1.-snow)*(1.-white));
 		}
 		// Swash leaves the lowest sand dark and shining.
-		float wetsand=(1.-smoothstep(.004,.011,alt+.004*(f2-.5)))*(1.-smoothstep(.1,.2,slope))*(1.-step(19.5,mark));
+		float wetsand=(1.-smoothstep(.004,.011,alt+.004*(f2-.5)))*(1.-smoothstep(.1,.2,slope))*(1.-step(19.5,mark)*(1.-step(29.5,mark)));
 		col*=1.-.3*wetsand;
 		puddle=max(puddle,.22*wetsand);
 		// Ground cut or built up by people wears the stone it was cut from.
-		if(mark>19.5){
+		if((mark>19.5&&mark<29.5)){
 			float inl=smoothstep(.02,.16,edge+.08*(f2-.5));
 			float steep=smoothstep(.1,.32,slope);
 			float grit2=.8+.4*gd.b;

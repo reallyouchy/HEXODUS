@@ -229,43 +229,17 @@ func title_galaxy():
  starmap.visible = true
  starmap.cam.current = true
 
-## A short burst on the globe where a disaster struck: dust, ash, water or flame.
+## The disaster itself, played out over the land it struck.
 func disaster_fx(ev):
- var tint = {"Earthquake": Color(0.75, 0.62, 0.45), "Eruption": Color(1.0, 0.42, 0.15), "Flood": Color(0.45, 0.7, 0.95), "Hurricane": Color(0.85, 0.9, 1.0), "Tsunami": Color(0.5, 0.8, 1.0), "Drought": Color(1.0, 0.82, 0.45), "Wildfire": Color(1.0, 0.5, 0.12), "Blizzard": Color(0.95, 0.97, 1.0)}.get(ev.kind, Color.WHITE)
- var fx = CPUParticles3D.new()
- g.add_child(fx)
- var n = g.w.tiles[ev.at].p
- fx.position = g.place(ev.at)
- fx.basis = g.pose(n)
- fx.amount = 36 + 18 * ev.sev
- fx.lifetime = 2.4
- fx.one_shot = true
- fx.explosiveness = 0.65
- fx.direction = Vector3.UP
- fx.spread = 55.0 if ev.kind in ["Hurricane", "Blizzard", "Flood", "Tsunami"] else 25.0
- fx.initial_velocity_min = 0.15
- fx.initial_velocity_max = 0.3 + 0.2 * ev.sev
- fx.gravity = Vector3(0, -0.25 if ev.kind == "Eruption" else 0.08, 0)
- fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
- fx.emission_sphere_radius = 0.3 * g.cell_scale()
- fx.scale_amount_min = 0.05
- fx.scale_amount_max = 0.14
- var m = SphereMesh.new()
- m.radius = 0.5
- m.height = 1.0
- m.radial_segments = 6
- m.rings = 3
- fx.mesh = m
- var mat = StandardMaterial3D.new()
- mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.vertex_color_use_as_albedo = true
- mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- fx.material_override = mat
- var ramp = Gradient.new()
- ramp.colors = PackedColorArray([tint, Color(tint.r, tint.g, tint.b, 0.0)])
- fx.color_ramp = ramp
- fx.emitting = true
- get_tree().create_timer(3.0).timeout.connect(fx.queue_free)
+ g.calamity.hit_sound = sfx.bind("impact")
+ g.calamity.play(ev)
+
+const DISASTER_SOUND = {"Earthquake": "quake", "Eruption": "quake", "Flood": "surf", "Hurricane": "gale", "Tsunami": "surf", "Drought": "gale", "Wildfire": "blaze", "Blizzard": "gale", "Tornado": "gale", "Meteorite": "meteor", "Avalanche": "quake", "Sandstorm": "gale", "Locusts": "swarm"}
+var staged = null
+## Where to look: the crater, or the middle of the track.
+func stage_spot(ev):
+ if ev.kind == "Meteorite": return ev.path[0]
+ return ev.path[int(ev.path.size() / 2.0)] if ev.kind in ["Tornado", "Avalanche"] else ev.at
 
 func sfx(k):
  click_id = (click_id + 1) % effect_pool.size()
@@ -611,23 +585,59 @@ func option_row(d, y, label, names, current, setter, tip = ""):
  for j in names.size():
   ui.btn(d, names[j], 270 + j * 172, y, 164, 44, setter.bind(j), 3 if j == current else 0, tip)
 
+## The natural wonders the next world may hold.
+var wanted = range(Sim.Planet.NATURALS.size())
+var picking = false
+func wonder_words(): return "All %d" % wanted.size() if wanted.size() == Sim.Planet.NATURALS.size() else ("None" if wanted.is_empty() else "%d of %d chosen" % [wanted.size(), Sim.Planet.NATURALS.size()])
+func toggle_wonder(k):
+ if k in wanted: wanted.erase(k)
+ else: wanted.append(k)
+ rebuild()
+
+func some_wonders(n):
+ var all = range(Sim.Planet.NATURALS.size())
+ all.shuffle()
+ wanted = all.slice(0, n)
+ rebuild()
+
+func setup_wonders(d):
+ var list = Sim.Planet.NATURALS
+ ui.txt(d, "Natural wonders", 44, 122, 300, 34, 22, ui.GOLD, true)
+ ui.txt(d, wonder_words() + "   ·   each one appears where its own kind of country is found", 300, 128, 660, 28, 16, ui.MUTED)
+ for j in list.size():
+  var e = list[j]
+  var b = ui.btn(d, e[1], 44 + (j % 4) * 230, 166 + int(j / 4.0) * 62, 222, 54, toggle_wonder.bind(j), 3 if j in wanted else 0, "%s   ·   %s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence" % [Sim.Planet.HABITAT[j], "%d tiles" % e[0] if e[0] > 1 else "1 tile", e[4], e[5], e[6]], 15)
+  if j not in wanted: b.modulate.a = 0.62
+ ui.btn(d, "All", 44, 548, 130, 44, func(): wanted = range(list.size()); rebuild())
+ ui.btn(d, "None", 182, 548, 130, 44, func(): wanted = []; rebuild())
+ ui.btn(d, "Surprise me with 8", 320, 548, 230, 44, some_wonders.bind(8), 0, "Eight wonders drawn at random")
+ ui.btn(d, "Done", 734, 548, 222, 44, func(): picking = false; rebuild(), 3)
+
+func wonder_row(d, y):
+ ui.txt(d, "Natural wonders", 44, y + 8, 220, 30, 18, ui.GOLD, true)
+ ui.btn(d, wonder_words() + "   ›", 270, y, 336, 44, func(): picking = true; rebuild(), 0, "Choose which natural wonders this world may hold")
+
 func setup_map(d):
- option_row(d, 150, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; rebuild(), "A new planet from plates, wind and water, or the real Earth")
+ if picking:
+  setup_wonders(d)
+  return
+ option_row(d, 150 if map_world == 1 else 118, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; rebuild(), "A new planet from plates, wind and water, or the real Earth")
  if map_world == 1:
   option_row(d, 208, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
   option_row(d, 488, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples enter the world in the year they did in ours")
   ui.txt(d, "Real coastlines, mountain ranges, plateaus and ocean floors. Climate, rivers and biomes come from the same models as generated worlds. With true starts, Egypt begins on the Nile, the Inca in the Andes, the Tang in the Yellow River valley and the Norse in Scandinavia.", 44, 272, 900, 80, 16, ui.MUTED, false, 0, true)
   option_row(d, 370, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Large shows islands and coasts in finer detail")
   ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 270, 436, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
+  wonder_row(d, 544)
   return
- option_row(d, 208, "Land", LAND_OPTS.map(func(x): return x[0]), map_land, func(j): map_land = j; rebuild(), "Share of the surface above the sea")
- option_row(d, 262, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
- option_row(d, 316, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
- option_row(d, 370, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
- option_row(d, 582, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
- option_row(d, 532, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
- ui.txt(d, "Seed", 44, 438, 220, 30, 18, ui.GOLD, true)
- var field = ui.put(d, LineEdit.new(), 270, 430, 240, 44, true)
+ option_row(d, 168, "Land", LAND_OPTS.map(func(x): return x[0]), map_land, func(j): map_land = j; rebuild(), "Share of the surface above the sea")
+ option_row(d, 218, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
+ option_row(d, 268, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
+ option_row(d, 318, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
+ option_row(d, 468, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
+ option_row(d, 418, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
+ ui.txt(d, "Seed", 44, 376, 220, 30, 18, ui.GOLD, true)
+ var field = ui.put(d, LineEdit.new(), 270, 368, 240, 44, true)
  field.text = str(world_seed)
  field.add_theme_font_override("font", ui.BODY)
  field.add_theme_font_size_override("font_size", 18)
@@ -636,9 +646,10 @@ func setup_map(d):
   rebuild())
  field.focus_exited.connect(func():
   if field.text.is_valid_int(): world_seed = clampi(int(field.text), 1, 999999))
- ui.btn(d, "Reroll", 526, 430, 150, 44, func(): roll_seed(); rebuild())
- ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 700, 430, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
- ui.txt(d, "Plates, wind and water shape the world from these settings. The same seed and settings always make the same planet.", 44, 486, 900, 40, 15, ui.MUTED, false, 0, true)
+ ui.btn(d, "Reroll", 526, 368, 150, 44, func(): roll_seed(); rebuild())
+ ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 700, 368, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
+ wonder_row(d, 518)
+ ui.txt(d, "Plates, wind and water shape the world from these settings. The same seed and settings always make the same planet.", 44, 576, 900, 40, 15, ui.MUTED, false, 0, true)
 
 func setup_game(d):
  option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), "AI production and food: 80%, 100%, 125% or 150%")
@@ -651,7 +662,7 @@ func setup_game(d):
   var k = all[j]
   ui.btn(d, k, 270 + (j % 3) * 228, 334 + int(j / 3.0) * 52, 220, 44, toggle_victory.bind(k), 3 if k in victories else 0, "Turn this path to victory on or off")
  ui.txt(d, "With every path turned off, the campaign runs to its turn limit, or as a sandbox if there is none.", 44, 446, 900, 40, 15, ui.MUTED, false, 0, true)
- option_row(d, 494, "Disasters", ["Off", "Normal", "Frequent"], disasters, func(j): disasters = j; rebuild(), "Earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts, droughts, wildfires and blizzards")
+ option_row(d, 494, "Disasters", ["Off", "Normal", "Frequent"], disasters, func(j): disasters = j; rebuild(), "Earthquakes on faults, eruptions at volcanoes, floods on rivers, storms and tsunamis on coasts, tornadoes, wildfires, droughts, sandstorms, locusts, blizzards, avalanches and the rare meteorite. Each does harm, and each leaves something useful behind")
 
 func toggle_victory(k):
  if k in victories: victories.erase(k)
@@ -719,6 +730,7 @@ func start_campaign():
  map.merge(SHAPE_OPTS[map_shape][1])
  if map_world == 1: map = {"type": "terra", "tsl": tsl}
  map.merge(SIZE_OPTS[map_size][1])
+ map.wonders = wanted.duplicate()
  var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1}]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
@@ -1024,6 +1036,9 @@ func end_cinematic():
 const SCENE_LEN = {"wonder": 9.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0}
 func scene(kind, at, title, line, sound = "sting", sub = ""):
  if (calm and kind != "work") or sim.humans != 1:
+  if kind == "disaster" and staged:
+   disaster_fx(staged)
+   staged = null
   toast(title + "   ·   " + line)
   sfx(sound)
   return
@@ -1031,10 +1046,17 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
  cine_mode = kind
  cine_kind = sub
  cine_len = SCENE_LEN[kind]
+ if kind == "disaster":
+  cine_len = g.calamity.length(sub) - 0.6
+  # The camera needs a moment to arrive before the show begins.
+  if staged:
+   var ev = staged
+   staged = null
+   get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(cine): disaster_fx(ev))
  if kind == "work": gallery(sub)
  g.focus(at)
  g.glide = 4.0
- var tint = {"disaster": {"Eruption": Color(0.6, 0.15, 0.02, 0.22), "Wildfire": Color(0.6, 0.2, 0.02, 0.2), "Flood": Color(0.05, 0.2, 0.4, 0.22), "Tsunami": Color(0.05, 0.25, 0.45, 0.22), "Hurricane": Color(0.1, 0.12, 0.18, 0.3), "Blizzard": Color(0.8, 0.85, 0.95, 0.25), "Drought": Color(0.55, 0.4, 0.1, 0.2), "Earthquake": Color(0.3, 0.22, 0.12, 0.18)}.get(sub, Color(0, 0, 0, 0.2)),
+ var tint = {"disaster": {"Eruption": Color(0.6, 0.15, 0.02, 0.22), "Wildfire": Color(0.6, 0.2, 0.02, 0.2), "Flood": Color(0.05, 0.2, 0.4, 0.22), "Tsunami": Color(0.05, 0.25, 0.45, 0.22), "Hurricane": Color(0.1, 0.12, 0.18, 0.3), "Blizzard": Color(0.8, 0.85, 0.95, 0.25), "Drought": Color(0.55, 0.4, 0.1, 0.2), "Earthquake": Color(0.3, 0.22, 0.12, 0.12), "Tornado": Color(0.12, 0.14, 0.16, 0.22), "Meteorite": Color(0.35, 0.15, 0.03, 0.12), "Sandstorm": Color(0.5, 0.33, 0.12, 0.2), "Locusts": Color(0.3, 0.28, 0.08, 0.14), "Avalanche": Color(0.6, 0.68, 0.78, 0.12)}.get(sub, Color(0, 0, 0, 0.2)),
   "person": Color(0.95, 0.75, 0.35, 0.12), "wonder": Color(1, 0.85, 0.55, 0.06), "natural": Color(0.4, 0.7, 0.9, 0.06), "work": Color(0.02, 0.03, 0.06, 0.62), "nuke": Color(0.5, 0.18, 0.04, 0.14)}
  var c = tint[kind]
  var rect = ColorRect.new()
@@ -1109,10 +1131,12 @@ func scene_step():
    g.heading = lerp(-0.5, 0.5, smoothstep(0.0, 1.0, f))
    if cine_kind == "0": g.night_override = smoothstep(0.0, 0.3, f) * 0.95
   "disaster":
-   g.distance = lerp(cine_keep, 4.2, smoothstep(0.0, 0.2, f))
-   g.tilt_override = 0.85
-   g.shake = (1.0 - f) * (1.2 if cine_kind in ["Earthquake", "Eruption", "Tsunami"] else 0.15)
-   if cine_kind in ["Hurricane", "Blizzard", "Flood"]: g.night_override = 0.35
+   # Wide enough to see it come, then in close.
+   var close = {"Hurricane": 5.4, "Meteorite": 4.4, "Eruption": 4.6, "Tornado": 3.9, "Sandstorm": 4.2}.get(cine_kind, 3.6)
+   g.distance = lerp(cine_keep, close, smoothstep(0.0, 0.18, f)) - 0.35 * f
+   g.tilt_override = 1.0 if cine_kind not in ["Hurricane", "Flood", "Earthquake", "Drought", "Wildfire"] else 0.82
+   g.heading = lerp(-0.18, 0.18, f)
+   if cine_kind in ["Hurricane", "Blizzard", "Flood", "Tornado"]: g.night_override = 0.25 * smoothstep(0.0, 0.15, f)
   "nuke":
    g.distance = lerp(4.6, 6.4, smoothstep(0.0, 1.0, f))
    g.tilt_override = 1.05
@@ -1594,12 +1618,19 @@ func next_turn():
    update_map(true)
    return
  var struck = sim.hazards.recent.filter(func(ev): return ev.at in sim.p.seen)
- for ev in struck: disaster_fx(ev)
+ g.reground(struck.filter(func(ev): return ev.kind == "Meteorite").map(func(ev): return ev.path[0]))
  var mine = struck.filter(func(ev): return ev.owner == sim.p.id)
+ mine.sort_custom(func(a, b): return a.sev > b.sev)
+ # A stone from the sky is worth seeing wherever it falls.
+ mine.append_array(struck.filter(func(ev): return ev.kind == "Meteorite" and ev not in mine))
+ for ev in struck: if mine.is_empty() or ev != mine[0]: disaster_fx(ev)
+ for ev in struck: if ev.owner < 0 and ev not in mine: toast(ev.msg)
  var queue = []
+ staged = null
  if mine.size() and sim.humans >= 1 and sim.active < sim.humans:
   var ev = mine[0]
-  queue.append(["disaster", ev.at, ev.kind, ev.msg, "quake" if ev.kind in ["Earthquake", "Eruption", "Tsunami"] else ("thunder" if ev.kind in ["Hurricane", "Flood", "Blizzard"] else "battle"), ev.kind])
+  staged = ev
+  queue.append(["disaster", stage_spot(ev), ev.kind, ev.msg, DISASTER_SOUND[ev.kind], ev.kind])
  for k in sim.wonders:
   if not wonders_before.has(k) and sim.wonders[k] == sim.p.id:
    var home_city = sim.towns(sim.p.id).filter(func(c): return k in c.built)
@@ -4391,7 +4422,10 @@ func guide_entries():
   4:
    for row in sim.CIVS: out.append([row[0] + "   ·   " + row[1], "%s   ·   %s. Unique: %s and %s. Capital %s." % [sim.Civics.TITLES[sim.CIVS.find(row)], row[3], row[4], row[5], row[2]]])
   5:
-   for k in sim.hazards.KINDS: out.append([k, "Strikes: " + sim.hazards.KINDS[k].note.to_lower() + ". Softened by " + sim.hazards.KINDS[k].guard + "."])
+   for k in sim.hazards.KINDS: out.append([k, "Strikes: %s. Harm: %s. Gift: %s. Softened by %s." % [sim.hazards.KINDS[k].note.to_lower(), sim.hazards.KINDS[k].harm, sim.hazards.KINDS[k].gift, sim.hazards.KINDS[k].guard]])
+   for k in sim.Planet.NATURALS.size():
+    var e = sim.Planet.NATURALS[k]
+    out.append([e[1], "Natural wonder   ·   %s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence per settlement" % [sim.Planet.HABITAT[k], e[4], e[5], e[6]]])
    for k in sim.statecraft.RESOLUTIONS: out.append([k, "Resolution of the " + sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0].to_lower() + ": " + sim.statecraft.RESOLUTIONS[k].tip])
    for k in sim.ties.PROPOSALS: out.append([k, "Interstellar proposal: " + sim.ties.PROPOSALS[k].tip])
    for k in sim.statecraft.MISSIONS: out.append([k, "Agent mission: " + sim.statecraft.MISSIONS[k].tip])
@@ -4505,7 +4539,11 @@ func dbg_strike(kind, at):
  var rng = RandomNumberGenerator.new()
  rng.randomize()
  sim.hazards.strike(sim, kind, towns[0], towns[0].at, 3, rng)
- if sim.hazards.recent: disaster_fx(sim.hazards.recent.back())
+ if sim.hazards.recent:
+  staged = sim.hazards.recent.back()
+  if kind == "Meteorite": g.reground([staged.path[0]])
+  scene("disaster", stage_spot(staged), kind, staged.msg, DISASTER_SOUND[kind], kind)
+  return
  toast(kind + " struck " + towns[0].name)
 func dbg_win(path):
  sim.winner = sim.active
