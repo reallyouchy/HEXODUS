@@ -10,36 +10,45 @@ static func show(app):
  if app.legend_tab == 0: people(app, d)
  else: works(app, d)
 
-static func age_of(sim, code):
- var arg = code.get_slice(":", 1)
- match code.get_slice(":", 0):
-  "tech": return sim.address(arg)[0]
-  "build", "wonder": if sim.BUILD.has(arg): return sim.address(sim.BUILD[arg][0])[0]
-  "unit": if sim.UNITS.has(arg): return sim.address(sim.UNITS[arg][0])[0]
- return -1
+static func portrait(k): return "res://art/people/%s.webp" % k.to_snake_case().validate_filename().replace(" ", "_")
 
+static func years(sim, k):
+ var y = sim.BORN[k]
+ if y < 1300: return "c. %d %s" % [absi(y), "BCE" if y < 0 else "CE"]
+ return "born %d" % y
+
+const CARD = 236
+## One long row, from the first of them to the last.
 static func people(app, d):
  var ui = app.ui
  var sim = app.sim
  ui.txt(d, "The first people to meet a requirement earns the great person", 460, 86, 566, 30, 15, ui.MUTED, false, 2)
  var keys = sim.PEOPLE.keys()
- keys.sort_custom(func(a, b): return [int(a not in sim.p.people), age_of(sim, sim.PEOPLE[a][3]), a] < [int(b not in sim.p.people), age_of(sim, sim.PEOPLE[b][3]), b])
- var a = ui.scroll(d, 34, 132, 996, 536, keys.size() * 62)
+ keys.sort_custom(func(a, b): return sim.BORN[a] < sim.BORN[b])
+ var a = ui.strip(d, 34, 132, 992, 536, keys.size() * CARD - 12)
+ var first = -1
  for j in keys.size():
   var k = keys[j]
   var item = sim.PEOPLE[k]
   var mine = k in sim.p.people
   var owner = sim.legends.get(k, -1)
-  var b = ui.panel(a, 0, j * 62, 970, 56, ui.BLUE if mine else ui.INK, ui.GOLD if mine else ui.LINE, 3, false)
-  ui.txt(b, k, 14, 3, 250, 28, 17, ui.PALE if owner < 0 or mine else ui.MUTED, true)
-  ui.txt(b, item[0], 15, 29, 120, 22, 14, ui.SEA)
-  var age = age_of(sim, item[3])
-  ui.txt(b, sim.AGES[age] + " Age" if age >= 0 else "Any age", 270, 14, 150, 28, 15, ui.GOLD if age <= sim.p.age else ui.MUTED)
-  ui.txt(b, item[1], 424, 3, 380, 26, 15)
+  if mine and first < 0: first = j
+  var b = ui.panel(a, j * CARD, 0, CARD - 12, 514, ui.BLUE if mine else ui.INK, ui.GOLD if mine else ui.LINE, 3, false)
+  b.mouse_filter = Control.MOUSE_FILTER_PASS
+  var pic = ui.put(b, TextureRect.new(), 7, 7, CARD - 26, CARD - 26)
+  pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+  pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+  pic.texture = load(portrait(k))
+  if owner >= 0 and not mine: pic.modulate = Color(0.5, 0.55, 0.6)
+  ui.txt(b, k, 6, 222, CARD - 24, 30, 16 if k.length() < 19 else 14, ui.PALE if owner < 0 or mine else ui.MUTED, true, 1)
+  ui.txt(b, "%s   ·   %s" % [item[0], years(sim, k)], 6, 252, CARD - 24, 24, 14, ui.SEA, false, 1)
+  ui.rule(b, 14, 282, CARD - 40)
+  ui.txt(b, item[1], 12, 292, CARD - 36, 46, 16, ui.PALE, false, 1, true)
   var made = sim.Treasures.by(k) if item[0] == "Artist" else ""
-  ui.txt(b, ("Creates %s" % made) if made else item[2], 424, 28, 380, 22, 14, ui.MUTED)
-  if mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 826, 9, 130, 38, app.use_person.bind(k), 1)
-  else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else "Unclaimed"), 816, 14, 140, 28, 15, ui.SEA if mine else ui.MUTED, false, 2)
+  ui.txt(b, ("Creates %s" % made) if made else item[2], 12, 344, CARD - 36, 90, 14, ui.MUTED, false, 1, true)
+  if mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 460, CARD - 40, 40, app.use_person.bind(k), 1)
+  else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else "Unclaimed"), 12, 464, CARD - 36, 30, 15, ui.SEA if mine else ui.MUTED, false, 1)
+ if first > 1: a.get_parent().set_deferred("scroll_horizontal", first * CARD - CARD)
 
 const SIZE = 74
 static func tile(app, parent, w, x, y, action, tip, chosen = false):

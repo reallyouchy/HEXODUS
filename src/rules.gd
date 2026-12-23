@@ -312,6 +312,12 @@ const PEOPLE = {
 "Yuri Gagarin": ["Astronaut", "Launch a satellite", "Gain 6 spacecraft components", "project:Satellite", 6],
 "Katherine Johnson": ["Scientist", "Discover Rocketry", "Complete three discoveries", "tech:Rocketry", 3],
 "Valentina Tereshkova": ["Astronaut", "Build a Lunar port", "Gain 12 spacecraft components", "project:Lunar port", 12]}
+## When each of them lived, by birth or by tradition. Years before the common era are negative.
+const BORN = {"Imhotep": -2650, "Enheduanna": -2285, "Hammurabi": -1810, "Hatshepsut": -1507, "Zoroaster": -1000, "Pythia": -700, "Sappho": -630, "Laozi": -600, "Mahavira": -599, "Sun Tzu": -544,
+"Herodotus": -484, "Archimedes": -287, "Zhang Qian": -164, "Nagarjuna": 150, "Mani": 216, "Hypatia": 360, "Adi Shankara": 788, "Murasaki Shikibu": 973, "Ibn Sina": 980, "Hildegard of Bingen": 1098,
+"Ibn Battuta": 1304, "Zheng He": 1371, "Kabir": 1398, "Joan of Arc": 1412, "Leonardo da Vinci": 1452, "Magellan": 1480, "Martin Luther": 1483, "Teresa of Ávila": 1515, "William Shakespeare": 1564, "Isaac Newton": 1642,
+"Johann Sebastian Bach": 1685, "Adam Smith": 1723, "Katsushika Hokusai": 1760, "Ludwig van Beethoven": 1770, "Ada Lovelace": 1815, "Florence Nightingale": 1820, "Vincent van Gogh": 1853, "Nikola Tesla": 1856, "Marie Curie": 1867, "Scott Joplin": 1868,
+"Mahatma Gandhi": 1869, "Frida Kahlo": 1907, "Katherine Johnson": 1918, "Yuri Gagarin": 1934, "Valentina Tereshkova": 1937}
 const MARKETS = ["Coinage", "Banking", "Stocks", "Fiat Currency", "Cryptocurrency"]
 # discovery, production, effect, spacecraft components
 const SPACE = {"Satellite": ["Rocketry", 80, "Reveal the planet", 2], "Lunar port": ["Rocketry", 140, "+15 scholarship", 4], "Star ark": ["Interstellar Propulsion", 260, "+30 production", 6], "Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", 10]}

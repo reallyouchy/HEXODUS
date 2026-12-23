@@ -25,8 +25,7 @@ const CAST = {
 "Archeologist": [["Digger", 2], ["Worker", 2]],
 "Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],
-"Missionary": [["Priest", 4]], "Dervish": [["Priest", 3]], "Bhikkhu": [["Priest", 5]], "Jesuit": [["Priest", 3], ["Noble", 1]], "Inquisitor": [["Priest", 2], ["Swordsman", 2]], "Magus": [["Noble", 1], ["Priest", 3]], "Palmer": [["Priest", 2], ["Packhorse", 1], ["Settler", 1]], "Druid": [["Priest", 3], ["Archer", 3]],
-"Great person": [["Noble", 1], ["Settler", 2]]}
+"Missionary": [["Priest", 4]], "Dervish": [["Priest", 3]], "Bhikkhu": [["Priest", 5]], "Jesuit": [["Priest", 3], ["Noble", 1]], "Inquisitor": [["Priest", 2], ["Swordsman", 2]], "Magus": [["Noble", 1], ["Priest", 3]], "Palmer": [["Priest", 2], ["Packhorse", 1], ["Settler", 1]], "Druid": [["Priest", 3], ["Archer", 3]]}
 const LOOKS = {"Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Continental", "Janissary": "Janissary", "Mohawk warrior": "Mohawk", "Imbangala": "Imbangala", "Potsdam Giants": "Grenadier", "Nim warrior": "Holy guard", "Kasir guard": "Holy guard", "Toa": "Toa", "Redum": "Holy guard", "Spartiate": "Spartiate", "Terracotta guard": "Terracotta guard", "Legio X Equestris": "Praetorian", "Sarawit": "Spearman", "Sacred Band": "Hoplite", 
 "Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Bronze Guard": "Hoplite", "Legion": "Legionary", "Praetorian": "Praetorian",
 "Samurai": "Samurai", "Eagle warrior": "Eagle knight", "Holkan": "Maya holkan", "Impi": "Zulu warrior", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
@@ -48,7 +47,7 @@ func setup(globe):
  march = g.scape.lone_mat.duplicate()
  march.set_shader_parameter("gait", 1.0)
  g.scape.lone_mat.set_shader_parameter("gait", 0.0)
- for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb")]:
+ for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
   scene.free()
@@ -62,9 +61,11 @@ func clear():
 func afloat(u): return g.w.tiles[u.at].water or (g.w.waterway(u.at) and g.sim.UNITS[u.kind][7] == "Sea")
 
 ## Who stands where: [model, x, z, size], x to the right and z ahead, in tile widths.
-func ranks(kind, hp, boat = ""):
+func ranks(kind, hp, boat = "", person = ""):
  var out = []
  if boat: return [[boat, 0.0, 0.0, 1.3]]
+ # A great person walks alone, a head taller than any company.
+ if person and meshes.has(person): return [[person, 0.0, 0.0, 1.5]]
  if CAST.has(kind):
   var file = []
   for e in CAST[kind]: for j in e[1]: file.append(e[0])
@@ -156,7 +157,7 @@ func refresh():
   if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.has("Sailing", sim.players[u.owner]):
    var age = sim.players[u.owner].age
    boat = "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
-  var s = assemble(ranks(u.kind, u.hp, boat), self)
+  var s = assemble(ranks(u.kind, u.hp, boat, u.get("person", "")), self)
   s.grow = grow(u.kind, boat != "" or sim.UNITS[u.kind][7] == "Sea")
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
   s.lift = height_of(u.kind)

@@ -137,6 +137,15 @@ func meter(parent, x, y, w, ratio, col = SEA):
  block(parent, x, y, w, 4, Color("0d3135"))
  block(parent, x, y, w * clamp(ratio, 0.0, 1.0), 4, col)
 
+## The same, sideways: one row that the wheel and the bar move left and right.
+func strip(parent, x, y, w, h, content_w):
+ var sc = put(parent, ScrollContainer.new(), x, y, w, h, true)
+ sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ var body = put(sc, Control.new(), 0, 0, content_w, h - 18)
+ body.custom_minimum_size = Vector2(content_w, h - 18)
+ body.mouse_filter = Control.MOUSE_FILTER_PASS
+ return body
+
 func scroll(parent, x, y, w, h, content_h):
  var sc = put(parent, ScrollContainer.new(), x, y, w, h, true)
  sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
