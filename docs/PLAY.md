@@ -94,7 +94,7 @@ Seasons reverse across the equator. Temperate farms and open grasslands yield ex
 
 ## New in 0.12
 
-- **World.** Four planet sizes from 1,212 to 10,242 cells, 2–12 peoples and 0–8 city states. Heights cover the same range at every size. On Earth, *True time* brings each people in near the year it entered history.
+- **World.** Four planet sizes from 1,212 to 10,242 cells, 2–54 peoples and 0–8 city states. Heights cover the same range at every size. On Earth, *True time* brings each people in near the year it entered history.
 - **Calendar.** The game opens near 12,000 BCE and slows as history quickens. The date depends on the turn and the turn limit.
 - **Old Stone Age.** Camps last ten turns, then the band moves on with its stores and may grow to two. Shelter lets people stay. Until Pottery, ground out of sight for more than five turns slips back under the clouds.
 - **Resources.** Crops, herds, ore and shoals spread over their whole tile. Any wooded tile yields wood and any hill yields stone. Tea, cocoa, diamonds and aluminium are new.
@@ -132,6 +132,29 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.28
+
+- **Wonders appear in their true shape much sooner.** The ones before the camera are cut first, quickly at first and then in full, and the rest are made ready while nothing else is waiting. Falls and lakes show only once the ground that holds them stands.
+- **Great falls** keep their gorges from tile to tile, with walls that lean back and worn brims, and the water no longer spills over its banks.
+- **Grand Canyon:** deeper, and cut into a level plateau, so its walls no longer rise above the country round it.
+- **Perito Moreno** is a river of ice that winds down a mountain valley and spreads out over the water.
+- **White Cliffs of Dover:** two tiles, with one long clean wall of chalk.
+- **Torres del Paine** is larger, and its lake has the water of every other lake.
+- **Angel Falls** has rain forest on top. The Li River's hills are mostly bare, and the bamboo grove is more open.
+- **Grand Prismatic Spring** lies level with the country round it.
+
+## New in 0.27
+
+- **Ten new wonders:** Iguazu Falls, Niagara Falls, Yosemite Valley, the Galápagos Islands, the Matterhorn, Torres del Paine, the Li River, Lysefjord, Bamboo Grove and Crater Lake. Together with the older ones there are 34.
+- **Wonders and rivers.** The Grand Canyon, the great falls and the Li River always lie along a river. The canyon and the gorges below the falls are cut along the very line the water follows.
+- **Wonders on the true Earth** have a hand-picked place at every world size. If a people starts on that ground, the people keeps it and the wonder is left out. A red **!** marks it in New game, Map, Natural wonders, and pointing at the mark says who is in the way.
+- **Peoples:** New game, Players: from 2 up to all 54 civilizations can share a world. Large rosters suit large maps.
+- **Climate of the true Earth:** the Great Basin is mostly desert, and jungle covers more of India, South-East Asia and south China.
+- **Disasters.** Meteorites, avalanches, sandstorms and locusts join tornadoes, tsunamis, earthquakes and the rest. Each one plays out over the land, does its harm, and leaves something useful behind.
+- **Knowledge.** The full tree of 165 discoveries is back, with all its links.
+- **The same ground on every map size.** Hills, cliffs and mountains keep their proportions from Small to Huge.
+- **New faces for old wonders:** Victoria Falls drops into a real cleft with a zigzag gorge, and redwoods, baobabs and bamboo have proper boughs instead of round puffs.
+
 ## New in 0.23
 
 - **Natural wonders are impassable** to people, ships and animals, and no town can stand on one. The polar auroras are only light in the sky and stop nobody.
@@ -154,9 +177,6 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 
 - **Natural wonders** are part of the ground itself. All 24 were rebuilt: Angel Falls and Zhangjiajie cover three tiles, and the Giant's Causeway runs from the shore out into the sea.
 - **Choose the wonders.** New game, Map, Natural wonders: tick the ones this world may hold, or draw eight at random.
-- **Disasters.** Meteorites, avalanches, sandstorms and locusts join tornadoes, tsunamis, earthquakes and the rest. Each one plays out over the land, does its harm, and leaves something useful behind.
-- **Knowledge.** The full tree of 165 discoveries is back, with all its links.
-- **The same ground on every map size.** Hills, cliffs and mountains keep their proportions from Small to Huge.
 
 ## New in 0.20
 

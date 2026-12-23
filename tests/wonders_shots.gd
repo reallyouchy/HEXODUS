@@ -12,6 +12,7 @@ func run():
 	var sim = preload("res://src/simulation.gd").new()
 	var map = {"type": "terra"} if OS.get_environment("EARTH") else {}
 	if OS.get_environment("FREQ"): map.freq = int(env("FREQ", 11))
+	if OS.get_environment("DEPTH"): map.depth = int(env("DEPTH", 5))
 	sim.setup(int(env("WORLD", 78)), 0, 1, 1, {"map": map})
 	g.sim = sim
 	g.w = sim.world
@@ -41,7 +42,10 @@ func run():
 	print("build ms ", Time.get_ticks_msec() - t0)
 	g.fixed_hour = env("HOUR", 0.7)
 	for e in views:
-		g.focus(e[1], true)
+		# PART looks at another tile of the same wonder.
+		var part = sim.world.Landmarks.table(sim.world, e[1]) if cells[e[1]].has("natural_id") and cells[e[1]].natural_id > 0 else [e[1]]
+		var aim = part[mini(int(env("PART", 0)), part.size() - 1)]
+		g.focus(aim, true)
 		g.range_now = env("RANGE", 2.6)
 		g.distance = g.range_now
 		g.tilt_override = env("TILT", 0.95)
@@ -51,9 +55,15 @@ func run():
 			g.heading = atan2(look.x, look.z) + env("HEAD", 0.0)
 		for n in 90:
 			await process_frame
-			if (g.shell.basis.inverse() * Vector3.BACK).distance_to(cells[e[1]].p) < 0.25: break
-		var until = Time.get_ticks_msec() + 40000
+			if (g.shell.basis.inverse() * Vector3.BACK).distance_to(cells[aim].p) < 0.25: break
+		var until = Time.get_ticks_msec() + int(1000 * env("SECS", 40))
 		# Done once a whole pass finds nothing left to cut more finely.
+		if OS.get_environment("LIVE"):
+			# As a player sees it: only what the game itself has cut after so many frames.
+			var from = Time.get_ticks_msec()
+			for n in int(env("LIVE", 30)): await process_frame
+			print("live ms ", Time.get_ticks_msec() - from, " fine ", g.fine_grade.size())
+			until = 0
 		while Time.get_ticks_msec() < until:
 			g.refine(400000)
 			if g.fine_job == null:

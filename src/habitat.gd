@@ -20,6 +20,8 @@ const TYPES = {
 }
 const GROUND = ["Fireweed", "Lupine", "Yarrow", "Straw", "Sedge", "Meadow", "Heath", "Fern", "Rush", "Reeds"]
 const BARE = ["Arch", "Granite", "Redstone", "Shale", "IceShard", "Lichen", "Snag"]
+## The great peaks and cones keep their woods below this height, in the units of the ground itself.
+const TREELINE = {3: 0.1, 4: 0.13, 9: 0.2, 28: 0.19, 29: 0.1, 33: 0.3}
 const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge"]
 static func plant(g, id):
  var w = g.w
@@ -30,6 +32,10 @@ static func plant(g, id):
  if t.bio in coast_flora.MARINE: return coast_flora.bed(g, id, rng)
  var redwood = t.get("natural_id", -1) == 6
  var cfg = TYPES.get("Redwoods" if redwood else t.bio, [0, [], "", "Shale"])
+ # Conifers belong to the high wonders, whatever the woods round about are made of.
+ if t.get("natural_id", -1) in [26, 28, 31, 33]: cfg = TYPES.Taiga
+ # Nothing but bamboo grows in the grove.
+ if t.get("natural_id", -1) == 32: cfg = [0, [], "Fern", "Lichen"]
  # The shores of a lake carry the plants of the country round about, and reeds in the shallows.
  var lake = t.kind == "Lake"
  if lake:
@@ -37,6 +43,10 @@ static func plant(g, id):
   if near.is_empty(): return []
   var like = TYPES[w.tiles[near[id % near.size()]].bio]
   cfg = [int(like[0] * 0.6), like[1], like[2], like[3]]
+ var falls = -1
+ for a in t.adj + [id]: if w.tiles[a].get("natural_id", -1) in w.FALLS: falls = w.tiles[a].wonder_center
+ var pours = w.tiles[falls].natural_id if falls >= 0 else -1
+ var treeline = TREELINE.get(t.get("natural_id", -1), INF)
  var result = []
  var trees = cfg[0]
  var geo = cfg[3]
@@ -110,7 +120,7 @@ static func plant(g, id):
      if rng.randf() > 0.22: continue
      h = -0.012
     elif h < -0.04 or h > 0.02: continue
-   elif h < 0.001 or dist < 0.15 or s[2] > 0.5: continue
+   elif h < 0.001 or dist < 0.15 or s[2] > 0.5 or h > treeline: continue
    if t.water and not lake or coastal or t.kind == "Mountains": size *= 1.38 if not under_cliff else rng.randf_range(1.0, 2.1)
    if not t.water or lake:
     size *= 0.79
@@ -123,6 +133,13 @@ static func plant(g, id):
    if pool and not herb and t.bio != "Swamp": continue
    if pool and herb and rng.randf() < 0.35: continue
    if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat: continue
+   # The brink of a great falls stays open, so that the water can be seen.
+   if falls >= 0 and w.Landmarks.gorge_at(w, falls, pours, v).x < (0.27 if pours == 24 else 0.36): continue
+   if falls >= 0:
+    var brook = w.Landmarks.feed_at(w, falls, pours, v)
+    if brook.y < 0.95 and brook.x < w.Landmarks.fan_half(brook.y, pours) + 0.06: continue
+    if brook.y < 1.4 and brook.x < 0.5 and h < w.Landmarks.lift_of(w, w.tiles[falls]) + 0.014: continue
+   if h > treeline or t.get("natural_id", 0) == 33 and dist < 0.38: continue
    if herb:
     kind = cfg[2]
     if s[2] > 0.01 or h < 0.029: kind = "Reeds" if mire or pool else "Rush"

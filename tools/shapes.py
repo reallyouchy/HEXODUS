@@ -234,7 +234,9 @@ class Shape:
 def bake(shapes, rays=20, ground=0.):
     """Ambient occlusion from Blender's ray caster, multiplied into the vertex colours."""
     try: from mathutils.bvhtree import BVHTree
-    except ImportError: import bpy; from mathutils.bvhtree import BVHTree
+    except ImportError:
+        try: import bpy; from mathutils.bvhtree import BVHTree
+        except ImportError: return bake_plain(shapes, rays)
     from mathutils import Vector
     g = np.random.default_rng(5).normal(size=(rays, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
     for s in shapes:
@@ -251,6 +253,26 @@ def bake(shapes, rays=20, ground=0.):
                     elif q[1] < -.05 and p[1] >= 0 and -p[1] / q[1] < reach * .5: hit += .45
                 memo[key] = 1 - .62 * hit / rays
             s.c[i] = s.c[i] * memo[key]
+
+def bake_plain(shapes, rays):
+    """The same shading worked out with numpy alone, for machines without Blender. Slower, so only for small sets."""
+    g = np.random.default_rng(5).normal(size=(rays, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
+    for s in shapes:
+        if not s.ao or not s.f: continue
+        v = np.array(s.v); n = np.array(s.n); f = np.array(s.f, int); size = max(np.ptp(v, axis=0)); reach = size * .3
+        key, at = np.unique(np.round(np.hstack([v, n]), 4), axis=0, return_inverse=True); at = at.reshape(-1)
+        a, e1, e2 = v[f[:, 0]], v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]
+        shade = np.ones(len(key))
+        for i, q in enumerate(key):
+            p, m = q[:3], q[3:]; d = g * np.sign(g @ m)[:, None] + m * .35; d /= np.maximum(1e-9, np.linalg.norm(d, axis=1))[:, None]
+            t = p + m * size * .002 - a; k = np.cross(t, e1); w2 = (e2 * k).sum(1)
+            h = np.cross(d[:, None], e2[None]); det = (h * e1[None]).sum(2); inv = np.where(np.abs(det) < 1e-14, 0, 1 / np.where(det == 0, 1, det))
+            u = (h * t[None]).sum(2) * inv; w = (d @ k.T) * inv; far = w2[None] * inv
+            far = np.where((u >= 0) & (w >= 0) & (u + w <= 1) & (far > 0) & (far < reach) & (inv != 0), far, np.inf).min(1)
+            got = np.isfinite(far); down = (d[:, 1] < -.05) & (p[1] >= 0) & ~got
+            hit = (1 - .6 * far[got] / reach).sum() + .45 * (-p[1] / np.where(down, d[:, 1], -1) < reach * .5)[down].sum()
+            shade[i] = 1 - .62 * hit / rays
+        s.c = [c * shade[j] for c, j in zip(s.c, at)]
 
 def write(path, shapes):
     blob = bytearray(); views = []; acc = []; meshes = []; nodes = []

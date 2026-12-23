@@ -534,8 +534,14 @@ func set_minors(n):
 
 func setup_players(d):
  ui.txt(d, "Peoples", 44, 124, 120, 34, 18, ui.GOLD, true)
- for n in range(2, 13):
-  ui.btn(d, str(n), 170 + (n - 2) * 72, 122, 66, 38, set_count.bind(n), 3 if n == seats.size() else 0, "%d peoples share the world" % n, 16)
+ var most = sim.CIVS.size()
+ ui.btn(d, "−", 170, 122, 46, 38, set_count.bind(maxi(2, seats.size() - 1)), 0, "One people fewer", 20)
+ ui.txt(d, str(seats.size()), 216, 128, 52, 28, 20, ui.PALE, true, 1)
+ ui.btn(d, "+", 268, 122, 46, 38, set_count.bind(mini(most, seats.size() + 1)), 0, "One people more, up to all %d" % most, 20)
+ var presets = [2, 4, 6, 8, 12, 16, 24, 32, most]
+ for j in presets.size():
+  var n = presets[j]
+  ui.btn(d, "All %d" % n if n == most else str(n), 330 + j * 69, 122, 92 if n == most else 63, 38, set_count.bind(n), 3 if n == seats.size() else 0, "%d peoples share the world%s" % [n, ". A crowded world suits a large map, and turns take longer" if n > 12 else ""], 16)
  ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
  for n in 9:
   ui.btn(d, str(n), 170 + n * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
@@ -568,11 +574,23 @@ func toggle_seat(i):
  controllers = ["Human"] + ordered
  rebuild()
 
+func cell_count():
+ var o = SIZE_OPTS[map_size][1]
+ return 10 * o.freq * o.freq + 2 if o.has("freq") else 10 * int(pow(4, o.get("depth", 4))) + 2
+
+## Chosen wonders that the real Earth has no room for, because a people starts there or another wonder holds the ground.
+func lost_wonders():
+ if map_world != 1: return {}
+ return Sim.Planet.Heritage.survey(cell_count(), wanted, seats if tsl else []).lost
+
+func lost_text(why):
+ var names = why.map(func(j): return sim.CIVS[j][0] if j >= 0 else Sim.Planet.NATURALS[-1 - j][1])
+ return "Left out of this world: %s %s on the same ground" % [", ".join(names), "begins" if why[0] >= 0 and names.size() == 1 else ("begin" if why[0] >= 0 else "stands")]
+
 ## The peoples whose homelands lie too close to this one to share the map they are set to play on.
 func clashes(civ):
  if map_world != 1 or not tsl: return []
- var o = SIZE_OPTS[map_size][1]
- var n = 10 * o.freq * o.freq + 2 if o.has("freq") else 10 * int(pow(4, o.get("depth", 4))) + 2
+ var n = cell_count()
  var gap = sqrt(TAU * 2.0 / n) * 1.07 * (2.5 if n < 2000 else 3.3)
  var at = func(k):
   var h = sim.HOMELANDS[k]
@@ -605,19 +623,28 @@ func some_wonders(n):
 func setup_wonders(d):
  var list = Sim.Planet.NATURALS
  ui.txt(d, "Natural wonders", 44, 122, 300, 34, 22, ui.GOLD, true)
- ui.txt(d, wonder_words() + "   ·   each one appears where its own kind of country is found", 300, 128, 660, 28, 16, ui.MUTED)
+ ui.txt(d, wonder_words() + "   ·   " + ("each one stands where it does on Earth" if map_world == 1 else "each one appears where its own kind of country is found"), 300, 128, 660, 28, 16, ui.MUTED)
+ var lost = lost_wonders()
  for j in list.size():
   var e = list[j]
-  var b = ui.btn(d, e[1], 44 + (j % 4) * 230, 166 + int(j / 4.0) * 62, 222, 54, toggle_wonder.bind(j), 3 if j in wanted else 0, "%s   ·   %s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence" % [Sim.Planet.HABITAT[j], "%d tiles" % e[0] if e[0] > 1 else "1 tile", e[4], e[5], e[6]], 15)
+  var b = ui.btn(d, e[1], 44 + (j % 5) * 184, 164 + int(j / 5.0) * 54, 177, 47, toggle_wonder.bind(j), 3 if j in wanted else 0, "%s   ·   %s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence" % [Sim.Planet.HABITAT[j], "%d tiles" % e[0] if e[0] > 1 else "1 tile", e[4], e[5], e[6]], 14)
   if j not in wanted: b.modulate.a = 0.62
- ui.btn(d, "All", 44, 548, 130, 44, func(): wanted = range(list.size()); rebuild())
- ui.btn(d, "None", 182, 548, 130, 44, func(): wanted = []; rebuild())
- ui.btn(d, "Surprise me with 8", 320, 548, 230, 44, some_wonders.bind(8), 0, "Eight wonders drawn at random")
- ui.btn(d, "Done", 734, 548, 222, 44, func(): picking = false; rebuild(), 3)
+  if lost.has(j):
+   ui.alert(b, 167, 10)
+   b.tooltip_text = lost_text(lost[j]) + "\n" + b.tooltip_text
+ ui.btn(d, "All", 44, 552, 130, 44, func(): wanted = range(list.size()); rebuild())
+ ui.btn(d, "None", 182, 552, 130, 44, func(): wanted = []; rebuild())
+ ui.btn(d, "Surprise me with 8", 320, 552, 230, 44, some_wonders.bind(8), 0, "Eight wonders drawn at random")
+ ui.btn(d, "Done", 734, 552, 222, 44, func(): picking = false; rebuild(), 3)
 
 func wonder_row(d, y):
  ui.txt(d, "Natural wonders", 44, y + 8, 220, 30, 18, ui.GOLD, true)
- ui.btn(d, wonder_words() + "   ›", 270, y, 336, 44, func(): picking = true; rebuild(), 0, "Choose which natural wonders this world may hold")
+ var b = ui.btn(d, wonder_words() + "   ›", 270, y, 336, 44, func(): picking = true; rebuild(), 0, "Choose which natural wonders this world may hold")
+ var lost = lost_wonders()
+ if lost.is_empty(): return
+ ui.alert(b, 326, 10)
+ b.tooltip_text = "\n".join(lost.keys().map(func(k): return Sim.Planet.NATURALS[k][1] + "   ·   " + lost_text(lost[k])))
+ ui.txt(d, "%d left out by start locations" % lost.size(), 622, y + 11, 340, 28, 15, ui.MUTED)
 
 func setup_map(d):
  if picking:

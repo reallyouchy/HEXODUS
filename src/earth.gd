@@ -137,8 +137,14 @@ const DEPOSITS = [
 ## Country the coarse climate survey blurs: [latitude, longitude, reach in degrees, biome].
 const BIOMES = [[-4.0, -62.0, 11.0, "Jungle"], [0.6, 21.0, 7.0, "Jungle"], [1.0, 113.6, 5.0, "Jungle"], [-5.6, 142.0, 6.0, "Jungle"], [-1.0, 101.6, 4.0, "Jungle"], [39.6, -98.6, 7.0, "Grassland"], [49.4, -104.0, 5.0, "Grassland"],
 [34.4, -88.0, 6.0, "Forest"], [41.0, -78.0, 5.0, "Forest"], [48.0, 36.0, 6.0, "Grassland"], [48.4, 62.0, 7.0, "Grassland"], [47.4, 106.0, 5.0, "Grassland"], [42.6, 104.6, 4.0, "Desert"], [39.0, 83.0, 5.0, "Desert"], [50.4, 11.0, 5.0, "Forest"],
-[27.0, 72.0, 3.0, "Desert"], [22.0, 79.0, 5.0, "Savannah"], [25.8, 82.0, 4.0, "Grassland"], [30.0, 114.6, 6.0, "Forest"], [35.6, 115.0, 4.0, "Grassland"], [23.0, 12.0, 14.0, "Desert"], [23.0, 46.0, 8.0, "Desert"], [-34.6, -62.0, 5.0, "Grassland"], [-24.0, -68.8, 3.4, "Desert"],
-[-25.0, 128.0, 9.0, "Desert"], [-33.0, 147.6, 4.0, "Grassland"], [-23.0, 17.0, 4.0, "Desert"], [-3.0, 35.4, 4.0, "Savannah"], [13.0, 4.0, 5.0, "Savannah"], [33.0, 43.6, 2.6, "Grassland"], [31.0, 45.6, 2.0, "Grassland"]]
+[27.0, 72.0, 3.0, "Desert"], [21.4, 76.6, 4.0, "Savannah"], [26.4, 80.6, 3.6, "Grassland"], [30.6, 114.6, 4.2, "Forest"], [35.6, 115.0, 4.0, "Grassland"], [23.0, 12.0, 14.0, "Desert"], [23.0, 46.0, 8.0, "Desert"], [-34.6, -62.0, 5.0, "Grassland"], [-24.0, -68.8, 3.4, "Desert"],
+[-25.0, 128.0, 9.0, "Desert"], [-33.0, 147.6, 4.0, "Grassland"], [-23.0, 17.0, 4.0, "Desert"], [-3.0, 35.4, 4.0, "Savannah"], [13.0, 4.0, 5.0, "Savannah"], [33.0, 43.6, 2.6, "Grassland"], [31.0, 45.6, 2.0, "Grassland"],
+# The rain forests of monsoon Asia: the Ghats, Odisha, Bengal and Assam, Burma to Vietnam, Malaya, the Philippines, and the south of China up to the Nanling hills.
+[9.4, 77.0, 3.0, "Jungle"], [14.4, 75.6, 3.2, "Jungle"], [18.4, 73.8, 2.4, "Jungle"], [20.6, 84.0, 4.2, "Jungle"], [23.6, 89.6, 4.0, "Jungle"], [26.4, 93.2, 3.4, "Jungle"],
+[21.6, 95.6, 4.6, "Jungle"], [16.6, 98.0, 4.0, "Jungle"], [16.6, 103.4, 5.6, "Jungle"], [12.4, 106.4, 5.0, "Jungle"], [20.8, 104.0, 4.6, "Jungle"], [23.8, 100.6, 3.4, "Jungle"], [4.0, 102.0, 5.0, "Jungle"], [12.0, 122.6, 8.0, "Jungle"],
+[-25.7, -54.0, 4.4, "Jungle"], [23.4, 107.6, 4.2, "Jungle"], [24.0, 112.4, 4.0, "Jungle"], [25.2, 117.4, 4.2, "Jungle"], [19.2, 109.8, 2.0, "Jungle"], [23.6, 121.0, 2.0, "Jungle"],
+# The Great Basin and the deserts south of it, ranges and all: Nevada and Utah, the Mojave, the Colorado Plateau, Sonora and Chihuahua.
+[40.2, -116.6, 4.6, "Desert", true], [39.4, -113.0, 3.2, "Desert", true], [36.6, -115.6, 3.8, "Desert", true], [36.8, -110.4, 3.6, "Desert", true], [32.8, -112.6, 4.4, "Desert", true], [29.4, -105.4, 3.8, "Desert", true]]
 
 const NILE = ["Nile", [-2.0, 30.0], [4.0, 30.6], [12.0, 29.6], [18.0, 28.4], [24.0, 28.6], [28.0, 29.6], [30.6, 30.2], [33.0, 30.0]]
 ## Great rivers from source to mouth, the greatest first. A later one that meets an earlier becomes its tributary.
@@ -232,6 +238,7 @@ static func shape(w, e, lakes, share):
    lakes.erase(id)
    e[id] = maxf(e[id], 0.045) if land else minf(e[id], -0.05)
  var small = w.tiles.size() < 2000
+ if w.heritage: w.Heritage.claim(w, e, lakes, lock)
  # Suez and Panama come before everything.
  for k in 2: line.call(BRIDGES[k], true, 2.0)
  for k in STRAITS.size(): line.call(STRAITS[k], false, 0.6 if small and k >= 5 else 2.0)
@@ -246,20 +253,23 @@ static func shape(w, e, lakes, share):
  for id in lakes: lock[id] = false
  # Islands: land with a moat. Where the grid is too coarse for both the island and its strait, the coast behind gives way,
  # and where even that is held by something above, the island moves to the nearest free water or is left out.
+ # Ground already given to a wonder of the islands belongs to whatever island it lies on.
+ var given = w.heritage.get("cells", {}).keys().filter(func(id): return lock.get(id, false) and w.heritage.cells[id] in w.Heritage.ISLANDERS)
  for k in ISLANDS.size():
   # Britain and Honshu are too large and too storied to lose a cell to a lesser channel.
   if k == 2: for path in SEAS: line.call(path, false, 0.7 if small else 0.9)
   var row = ISLANDS[k]
+  if row[0] == "Galápagos" and w.heritage and 27 in w.heritage.cells.values(): continue
   var most = 2.0 if k < 2 else (0.45 if small else (0.6 if w.tiles.size() < 4000 else 0.8))
   var cells = []
   for p in w.trace(row.slice(1)) if row.size() > 2 else [w.nearest(latlon(row[1], w))]:
-   if fits(w, p, lock, cells, share, most): cells.append(p)
+   if p in given or fits(w, p, lock, cells + given, share, most): cells.append(p)
   if cells.is_empty():
    var home = latlon(row[1], w)
    var around = w.rings(w.nearest(home), 1).keys()
    around.sort_custom(func(a, b): return w.tiles[a].p.dot(home) > w.tiles[b].p.dot(home))
    for p in around:
-    if fits(w, p, lock, cells, share, most):
+    if fits(w, p, lock, cells + given, share, most):
      cells = [p]
      break
   # Whatever the survey itself shows as part of the same island comes along if it touches nothing else.
@@ -283,14 +293,16 @@ static func shape(w, e, lakes, share):
 static func drain(w, e, lakes):
  var n = w.tiles.size()
  var cap = 1 if n < 2000 else (2 if n < 4000 else (4 if n < 8000 else 99))
+ var keep_ = w.Heritage.kept(w)
  var fill = func(id):
+  if id in keep_: return
   lakes.erase(id)
   e[id] = maxf(e[id], 0.05)
  var again = true
  while again:
   again = false
   for id in lakes.keys():
-   if w.tiles[id].adj.any(func(a): return e[a] <= 0.0 and not lakes.has(a)):
+   if id not in keep_ and w.tiles[id].adj.any(func(a): return e[a] <= 0.0 and not lakes.has(a)):
     fill.call(id)
     again = true
  var seen = {}
@@ -336,7 +348,7 @@ static func raise(w, e, lakes, homes):
   var run = 0
   var cells = w.trace(path) if path.size() > 1 else [w.nearest(latlon(path[0], w))]
   for id in cells:
-   if e[id] <= 0.0 or lakes.has(id) or homes.has(id): continue
+   if e[id] <= 0.0 or lakes.has(id) or homes.has(id) or w.heritage.get("cells", {}).has(id): continue
    var gap = gaps.has(id) or run >= 5
    run = 0 if gap else run + 1
    e[id] = clampf(e[id], 0.12, 0.16) if gap else maxf(e[id], 0.3)
@@ -346,8 +358,8 @@ static func settle(w, starts):
  for b in BIOMES:
   var at = latlon(b, w)
   for t in w.tiles:
-   if t.water or t.kind in ["Mountains", "Volcano"] or t.bio in ["Ice", "Bog", "Swamp", "Marsh"]: continue
-   if t.p.angle_to(at) < deg_to_rad(b[2]) and not (b[3] == "Desert" and (t.river >= 0 or t.adj.any(func(a): return w.tiles[a].river >= 0 and not w.tiles[a].water))): t.bio = b[3]
+   if t.water or t.get("natural_id", 0) > 0 or t.kind in ["Mountains", "Volcano"] and not (b[3] == "Desert" and b.size() > 4) or t.bio in ["Ice", "Bog", "Swamp", "Marsh"]: continue
+   if t.p.angle_to(at) < deg_to_rad(b[2]) and not (b[3] == "Desert" and b.size() < 5 and (t.river >= 0 or t.adj.any(func(a): return w.tiles[a].river >= 0 and not w.tiles[a].water))): t.bio = b[3]
  # On small globes the richest few of each kind are enough.
  var most = 5 if w.tiles.size() < 2000 else (8 if w.tiles.size() < 4000 else 99)
  var set_ = {}
@@ -359,7 +371,7 @@ static func settle(w, starts):
    var spot = [id] + w.tiles[id].adj
    for j in spot:
     var t = w.tiles[j]
-    if set_.has(j) or j in starts or t.kind in ["Mountains", "Volcano", "Lake"] or t.water != sea or t.bio in ["Ice", "Sea ice"]: continue
+    if set_.has(j) or j in starts or t.get("natural_id", 0) > 0 or t.kind in ["Mountains", "Volcano", "Lake"] or t.water != sea or t.bio in ["Ice", "Sea ice"]: continue
     t.res = row[0]
     set_[j] = true
     break
@@ -369,7 +381,22 @@ static func on(w): return w.opts.get("type", "") == "terra"
 ## Cuts every great river into the grid: one unbroken course from its source to the sea or to an older river.
 static func rivers(w, e):
  var few = 24 if w.tiles.size() < 2000 else (44 if w.tiles.size() < 4000 else RIVERS.size())
+ var cells = w.heritage.get("cells", {})
+ var hosts = {}
+ # The rivers that carry a wonder come first and keep exactly to the cells chosen for them.
+ for k in w.Heritage.COURSES.get(w.tiles.size(), {}):
+  if k not in cells.values(): continue
+  var course = w.Heritage.COURSES[w.tiles.size()][k]
+  for j in course.size() - 1:
+   var t = w.tiles[course[j]]
+   if t.water: continue
+   t.river = course[j + 1]
+   t.flow = maxf(t.flow, 5.0 + j * 1.4)
+   e[course[j]] = minf(e[course[j]], 0.2)
+   hosts[course[j]] = k
+  if k == 25: w.tiles[course[0]].inlet = w.Heritage.LAKES[w.tiles.size()][2]
  for row in RIVERS.slice(0, few):
+  if w.Heritage.HOSTED.values().any(func(name): return name == row[0] and w.Heritage.HOSTED.find_key(name) in hosts.values()): continue
   var chain = []
   # On the smallest globe the true Nile would fall into the Red Sea.
   if row[0] == "Nile" and w.tiles.size() < 2000: row = NILE
@@ -415,6 +442,12 @@ static func rivers(w, e):
   # A source on ground an older river already drains moves down to where this one goes its own way.
   while line.size() > 2 and w.tiles[line[0]].river >= 0 and w.tiles[line[1]].river >= 0: line.pop_front()
   if w.tiles[line[0]].river >= 0: line.pop_front()
+  # No other river may cross a wonder. One that would starts below it, or is left out if it ends there.
+  for j in range(line.size() - 1, -1, -1):
+   if cells.has(line[j]) and not w.tiles[line[j]].water:
+    line = line.slice(j + 1)
+    break
+  if line.size() < 2: continue
   for j in line.size() - 1:
    var a = line[j]
    var b = line[j + 1]

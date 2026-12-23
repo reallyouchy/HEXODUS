@@ -1,3 +1,23 @@
+# 0.28.0 verification
+
+- Work needed before a wonder in front of the camera shows its true shape, measured without a display on Victoria Falls and the Grand Canyon: 0.4 s, against 1.7 s on 0.27.0, and more of it is done in every frame. In full it takes about 270 to 320 frames, against 360 to 380.
+- 29 of the 30 scripts in tests/test.sh pass. tests/seams.gd fails on the same edges as on 0.27.0, 15 steps against 16.
+- Fourteen generated worlds, Small and Standard, hold all 34 wonders, with Dover now two tiles long.
+- The changed wonders were judged by eye in rendered stills on the true Earth: the canyon on Standard, Large and a generated world, Perito Moreno on Standard, Large and two generated worlds, Dover on all four sizes, the others mostly on Standard. The falls were not looked at again on Huge after their walls were eased.
+- Not checked: frame rate on real graphics hardware, and the Windows and Linux builds.
+
+---
+
+# 0.27.0 verification
+
+- tests/heritage.gd is new. At all four sizes of the true Earth, every wonder stands on its hand-picked tiles, no two share a tile, every river that enters the Grand Canyon, the Li or one of the great falls reaches the sea, and every wonder on a people's home tile is left out and reported. It also starts all 54 peoples together at each size, each on valid ground.
+- Turns with 54 peoples took about 0.2 s on Small and 0.3 s on Huge, in the first three turns of a game on a Linux machine without a display. Late games with a full roster were not measured.
+- 29 of the 30 scripts in tests/test.sh pass. tests/seams.gd still fails on the same lone island as on 0.26.0, with the same number of steps (16).
+- The wonders were judged by eye in rendered stills, mostly on the Standard Earth, some on Small and Large. Their look on Huge and on generated worlds was not reviewed one by one.
+- Not checked: frame rate on real graphics hardware, and the Windows and Linux builds.
+
+---
+
 # 0.26.0 verification
 
 - Cliffs are the same height on every kind of map. The brink of a cliff on flat coast measures 0.148 on the true Earth and 0.149 on generated worlds, and lone islands follow the same limit.
