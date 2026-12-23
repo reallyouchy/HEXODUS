@@ -1,3 +1,11 @@
+# 0.26.0 verification
+
+- Cliffs are the same height on every kind of map. The brink of a cliff on flat coast measures 0.148 on the true Earth and 0.149 on generated worlds, and lone islands follow the same limit.
+- Lone islands have a cliff or a beach on each edge. Where every edge of an island or a continent would be a wall, one edge, not the whole tile, stays open for boats. tests/shores.gd checks that every land has such an edge.
+- tests/seams.gd still fails on one lone island whose neighbouring sea floor steps by 0.10, as it did on 0.23.0.
+
+---
+
 # 0.25.1 verification
 
 - Cliff coasts on the true Earth stand higher. Measured just behind the waterline on flat land, the typical cliff rose from about 0.06 to 0.09, against 0.02 for a beach. About one cliff edge in ten is still low, mostly where a cliff coast passes into a beach.

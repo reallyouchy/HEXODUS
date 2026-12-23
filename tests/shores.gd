@@ -31,7 +31,7 @@ func _init():
 				for i in w.rings(w.nearest(at), 2):
 					if w.tiles[i].water: continue
 					for j in w.tiles[i].adj:
-						if not w.tiles[j].water or w.tiles[j].kind == "Lake" or w.tiles[j].bio == "Sea ice" or w.tiles[i].get("islet", false): continue
+						if not w.tiles[j].water or w.tiles[j].kind == "Lake" or w.tiles[j].bio == "Sea ice": continue
 						edges.append([((w.tiles[i].p + w.tiles[j].p) * 0.5).normalized().distance_to(at), w.edge_cliff(i, j)])
 						assert(w.edge_cliff(i, j) == w.edge_cliff(j, i))
 				if edges.is_empty(): continue
@@ -64,6 +64,7 @@ func _init():
 					var ll = w.latlon(ends[0].slerp(ends[1], k / 24.0))
 					var o = Vector2i(int(fposmod((ll[1] + 180.0) * 4.0, 1440.0)), clampi(int((90.0 - ll[0]) * 4.0), 1, 718))
 					for p in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN]: img.set_pixelv(Vector2i(posmod(o.x + p.x, 1440), o.y + p.y), Color("ff3020") if high else Color("ffe070"))
+		landings(w)
 		if draw: img.save_png(draw[0] + size[0] + ".png")
 		print("%s: %d of %d known shores right, %d%% of the coast is cliff. Not right: %s" % [size[0], right, asked, 100 * steep / maxi(1, shore), ", ".join(wrong)])
 		if right < asked * 0.85: failed = true
@@ -72,9 +73,37 @@ func _init():
 	for map in [{"type": "terra", "freq": 11}, {"type": "earth"}]:
 		var sim = preload("res://src/simulation.gd").new()
 		sim.setup(5, 0, 1, 1, {"map": map})
+		landings(sim.world)
 		var again = preload("res://src/simulation.gd").new()
 		assert(again.from_bytes(sim.to_bytes()))
 		for i in sim.world.tiles.size():
 			for j in sim.world.tiles[i].adj: assert(sim.world.edge_cliff(i, j) == again.world.edge_cliff(i, j))
 	print("PASS • the shores of the true Earth")
 	quit()
+
+## Every island and continent keeps at least one edge where a boat can land, and lone islands have both kinds.
+func landings(w):
+	var seen = {}
+	var walls = 0
+	var lone = 0
+	for i in w.tiles.size():
+		if w.tiles[i].get("islet", false):
+			lone += 1
+			if w.tiles[i].adj.any(func(j): return w.edge_cliff(i, j)): walls += 1
+		if w.tiles[i].water or seen.has(i): continue
+		var land = [i]
+		seen[i] = true
+		var shore = 0
+		var open = 0
+		for x in land:
+			for j in w.tiles[x].adj:
+				if not w.tiles[j].water:
+					if not seen.has(j):
+						seen[j] = true
+						land.append(j)
+				elif w.tiles[j].kind != "Lake":
+					shore += 1
+					if not w.edge_cliff(x, j): open += 1
+		assert(shore == 0 or open > 0)
+	print("  %d of %d lone islands have cliffs" % [walls, lone])
+	if lone > 5: assert(walls > 0)

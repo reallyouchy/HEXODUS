@@ -1760,15 +1760,9 @@ func shore_line(v: Vector3, sea: float) -> float:
  var bend: float = 0.36 * detail.get_noise_3dv(v * 1.6) + 0.1 * detail.get_noise_3dv(v * 4.7)
  return 0.5 - sea + bend * minf(1.0, 5.0 * sea * (1.0 - sea))
 
-## `tall` is above zero only on the real cliff coasts of the true Earth, which stand twice as high.
-func shoreline(h: float, v: Vector3, sea: float, steep: float, tall: float = 0.0) -> float:
- var inland: float = shore_line(v, sea)
- # Beach: a definite waterline. The sand rises steadily away from it on one side and falls steadily on
- # the other, so there are no hollows for the sea to fill and no shoals to break the line.
- var beach: float = 0.0
- if inland > 0.0: beach = lerpf(0.003 + BEACH * inland, maxf(h, 0.024), smoothstep(0.05, 0.4, inland))
- else: beach = lerpf(0.003 + 0.17 * inland, minf(h, -0.03), smoothstep(0.06, 0.4, -inland))
- # Cliff: the country rises gently toward the brink and simply stops there. The brink is never higher
+## The country rises gently toward the brink and simply stops there. `inland` is the distance behind the waterline.
+func sea_wall(h: float, v: Vector3, inland: float, tall: float) -> float:
+ # Cliff: the brink is never higher
  # than the slope that leads up to it, so no lip or wall stands along the shore.
  var rib: float = 0.5 + 0.5 * detail.get_noise_3dv(v * 5.2)
  var joint: float = 0.5 + 0.5 * detail.get_noise_3dv(v * 13.0 + Vector3(3.1, 0.7, 1.9))
@@ -1785,11 +1779,22 @@ func shoreline(h: float, v: Vector3, sea: float, steep: float, tall: float = 0.0
  var cliff: float = lerpf(foot, crown, up) + scree
  var stack: float = smoothstep(0.16, 0.4, detail.get_noise_3dv(v * 3.6 + Vector3(9.0, 2.0, 5.0))) * smoothstep(-0.32, -0.2, inland) * (1.0 - smoothstep(-0.12, -0.05, inland))
  cliff = lerpf(cliff, 0.03 + 0.03 * rib, stack)
+ return cliff
+
+## `tall` is how surely the shore is a cliff; the surest ones stand highest.
+func shoreline(h: float, v: Vector3, sea: float, steep: float, tall: float = 0.0) -> float:
+ var inland: float = shore_line(v, sea)
+ # Beach: a definite waterline. The sand rises steadily away from it on one side and falls steadily on
+ # the other, so there are no hollows for the sea to fill and no shoals to break the line.
+ var beach: float = 0.0
+ if inland > 0.0: beach = lerpf(0.003 + BEACH * inland, maxf(h, 0.024), smoothstep(0.05, 0.4, inland))
+ else: beach = lerpf(0.003 + 0.17 * inland, minf(h, -0.03), smoothstep(0.06, 0.4, -inland))
+ var cliff: float = sea_wall(h, v, inland, tall)
  var out: float = lerpf(beach, cliff, smoothstep(0.25, 0.75, steep))
  return lerpf(h, out, smoothstep(0.004, 0.07, sea) * (1.0 - smoothstep(0.93, 0.996, sea)))
 
 ## A lone island and the sea floor around it are one shape, worked out the same way on its own tile and
-## on every tile beside it: a low crown, a beach, and a shelf that slopes away evenly into the deep.
+## on every tile beside it: a low crown, a beach or a cliff on each side, and a shelf that slopes away evenly into the deep.
 func islets(h, raw, v, cell, c):
  for k in cell.adj.size() + 1:
   var id = c if k == 0 else cell.adj[k - 1]
@@ -1798,10 +1803,27 @@ func islets(h, raw, v, cell, c):
   if d > 1.0: continue
   # Bays and points at two scales, so no two islands are the same round button.
   var r = d + 0.17 * detail.get_noise_3dv(v * 1.9 + Vector3(1.3, 4.1, 2.2)) + 0.07 * detail.get_noise_3dv(v * 6.1)
-  var inland = 0.38 - r
+  var inland = 0.43 - r
+  var ring: Array = walls.get(id, [])
   var shape
   if inland > 0.0: shape = lerpf(0.003 + 0.1 * inland, maxf(raw, 0.034) + 0.025, smoothstep(0.03, 0.24, inland))
   else: shape = lerpf(0.003 + 0.16 * inland, minf(raw, -0.03), smoothstep(0.05, 0.42, -inland))
+  # Each edge of the island is a cliff or a beach of its own.
+  if 1.0 in ring:
+   # The high ground behind the cliffs comes down to the beaches in one long slope.
+   if inland > 0.0: shape = lerpf(0.003 + 0.12 * inland, maxf(raw, 0.13), clampf((inland - 0.03) / 0.27, 0.0, 1.0))
+   var out: Vector3 = (v - tiles[id].p) / (spacing * maxf(d, 0.12))
+   var steep: float = 0.0
+   var sum: float = 0.0
+   # Sharp at the water, where each edge has its own say, and soft on the land behind.
+   var grip: float = lerpf(12.0, 4.0, smoothstep(0.02, 0.16, inland))
+   for j: int in ring.size():
+    var g: float = exp(-grip * out.distance_squared_to((tiles[tiles[id].adj[j]].p - tiles[id].p).normalized()))
+    steep += g * ring[j]
+    sum += g
+   steep = smoothstep(0.25, 0.75, steep / maxf(sum, 0.000001))
+   # No higher than the cliffs of the mainland, unless the island itself is.
+   shape = lerpf(shape, smin(sea_wall(maxf(raw, 0.13), v, inland, 1.0), maxf(raw, 0.168), 0.01), steep)
   h = lerpf(shape, h, smoothstep(0.66, 0.98, d))
  return h
 
@@ -1823,7 +1845,6 @@ const LOOK_ICE = 32
 const LOOK_MIRE = 64
 const LOOK_SOG = 128
 const LOOK_CLIFF = 256
-const LOOK_HAVEN = 512
 const LOOK_VOLCANO = 1024
 const LOOK_HIGH = 4 + 8 + 1024
 class Look:
@@ -1841,6 +1862,7 @@ class Look:
  var chalk = false
  var springs = []
  var stature = PackedFloat64Array()
+ var landings = PackedVector3Array()
 var _looks = {}
 var _look_frame = -1
 func fresh(): _looks.clear()
@@ -1873,7 +1895,7 @@ func look(c: int, visual: bool) -> Look:
   if bio in MIRES and not t.water: what |= LOOK_MIRE
   if bio in SOGGY: what |= LOOK_SOG
   if t.get("cliff", false): what |= LOOK_CLIFF
-  if t.get("haven", false): what |= LOOK_HAVEN
+  if t.has("haven") and not t.get("islet", false): out.landings.append((t.p + tiles[t.haven].p).normalized())
   out.ids.append(id)
   out.at.append(t.p)
   out.ground.append(ground)
@@ -1917,7 +1939,6 @@ func sample(v: Vector3, c: int, visual: bool = false):
  var wetw: float = 0.0
  var sogw: float = 0.0
  var cliffw: float = 0.0
- var havenw: float = 0.0
  var dye = [0.0, 0.0, 0.0, 0.0]
  var worn: float = 0.0
  var karst: float = 0.0
@@ -1963,7 +1984,6 @@ func sample(v: Vector3, c: int, visual: bool = false):
   if what & LOOK_MIRE: wetw += wgt
   if what & LOOK_SOG: sogw += wgt
   if what & LOOK_CLIFF: cliffw += wgt
-  if what & LOOK_HAVEN: havenw += wgt
   if what & (LOOK_MOUNT | LOOK_VOLCANO) and d2 < spacing * spacing * 0.36:
    var id: int = near_ids[k]
    var t: Dictionary = tiles[id]
@@ -2049,16 +2069,19 @@ func sample(v: Vector3, c: int, visual: bool = false):
  # A tile with cliffs stands a little higher as a whole, so its slope up to them is long and even.
  var raised: float = 0.0
  if visual and cliffw > 0.0:
-  h += (0.05 if shores.is_empty() else 0.1) * cliffw / wsum
-  if shores.size(): raised = 0.1 * cliffw / wsum
+  raised = 0.1 * cliffw / wsum
+  h += raised
  var raw: float = h
  if visual and sea > 0.004 and sea < 0.996 and lakew == 0.0:
   var rise: float = shore_rise(v, c)
   var steep: float = maxf(smoothstep(-0.13, 0.12, rise), chalk_shore(v, cell, c) if about.chalk else 0.0)
-  var tall: float = 0.0 if shores.is_empty() else smoothstep(-0.02, 0.12, rise)
+  var tall: float = maxf(smoothstep(-0.02, 0.08, rise), chalk_shore(v, cell, c) if about.chalk else 0.0)
   # Where the rules say cliff the ground is a cliff, not half of one.
-  steep = maxf(steep, smoothstep(-0.05, 0.03, rise) if tall > 0.0 else 0.0)
-  h = lerpf(shoreline(h, v, sea, steep * (1.0 - smoothstep(0.0, 0.35, (wetw + icew + havenw) / wsum)), tall), h, summit_keep)
+  steep = maxf(steep, smoothstep(-0.05, 0.03, rise))
+  # One edge of a walled island is left open, so that boats can land.
+  var landing: float = 0.0
+  for at: Vector3 in about.landings: landing = maxf(landing, 1.0 - smoothstep(0.3, 0.55, v.distance_to(at) / spacing))
+  h = lerpf(shoreline(h, v, sea, steep * (1.0 - smoothstep(0.0, 0.35, (wetw + icew) / wsum)) * (1.0 - landing), tall), h, summit_keep)
  # High ground at the sea's edge has a broad, worn top.
  if visual and (sea > 0.0 or worn > 0.0) and h > 0.13 and cell.get("natural_id", 0) == 0:
   var over: float = h - 0.13
@@ -2287,7 +2310,16 @@ func sample(v: Vector3, c: int, visual: bool = false):
   mire = Vector2(lift(level) * lay, hold)
  if visual:
   # Dry land behind the beach never dips to the sea, or every swell would stand in the hollows.
-  if sea < 0.9 and not cell.water or sea > 0.0 and sea < 0.9 and lakew == 0.0:
+  # A lone island has a waterline of its own and needs no such floor.
+  var alone: bool = false
+  if about.islets:
+   var nearest_land: float = INF
+   for k: int in near_ids.size():
+    var gap: float = v.distance_squared_to(near_at[k])
+    if gap < nearest_land and not tiles[near_ids[k]].water:
+     nearest_land = gap
+     alone = tiles[near_ids[k]].get("islet", false)
+  if not alone and (sea < 0.9 and not cell.water or sea > 0.0 and sea < 0.9 and lakew == 0.0):
    var inland: float = shore_line(v, sea)
    var floor_h: float = minf(0.003 + (BEACH if inland > 0.0 else 3.0) * inland, 0.024)
    h = maxf(h, floor_h - 0.6 * run)
@@ -2630,6 +2662,7 @@ static func unlift(y: float) -> float: return y if y <= 0.025 else 0.025 + (y - 
 ## Every land keeps one shore where a boat can be drawn up, however steep the rest of it is.
 func assign_havens():
  var seen = {}
+ walls.clear()
  for i in tiles.size():
   tiles[i].erase("haven")
  for i in tiles.size():
@@ -2637,7 +2670,7 @@ func assign_havens():
   var land = [i]
   seen[i] = true
   var open = false
-  var best = -1
+  var best = []
   for x in land:
    for a in tiles[x].adj:
     if not tiles[a].water:
@@ -2646,9 +2679,16 @@ func assign_havens():
       land.append(a)
     elif tiles[a].kind != "Lake":
      if not edge_cliff(x, a): open = true
-     elif tiles[x].kind != "Mountains" and best < 0: best = x
-  if not open and best >= 0: tiles[best].haven = true
+     else:
+      # The lowest stretch of the wall makes the best landing, away from the mountains if it can be.
+      var cost = edge_rise(x, a) + (10.0 if tiles[x].kind == "Mountains" else 0.0)
+      if best.is_empty() or cost < best[0]: best = [cost, x, a]
+  if not open and best: tiles[best[1]].haven = best[2]
+ for i in tiles.size():
+  if tiles[i].get("islet", false): walls[i] = tiles[i].adj.map(func(a): return 1.0 if edge_cliff(i, a) else 0.0)
 
+## Which edges of each lone island are cliffs, in the order of its neighbours.
+var walls = {}
 func assign_coasts():
  # On the true Earth the shores are the real ones.
  shores = Shores.survey(self) if Earth.on(self) else PackedFloat32Array()
@@ -2682,7 +2722,6 @@ func shore_rise(v: Vector3, c: int) -> float:
   sum += g
   total += g * shores[id]
  return 0.15 * own + (0.3 * total / sum if sum > 0.0 else 0.0)
-func cliff_at(v: Vector3, c: int) -> float: return smoothstep(-0.06, 0.08, shore_rise(v, c))
 
 
 ## The shore of the White Cliffs is a wall from end to end.
@@ -2716,8 +2755,15 @@ func edge_cliff(a, b):
  if sea.kind == "Lake" or sea.bio == "Sea ice" or land.bio in ["Mangroves"] + WETLANDS: return false
  if land.river == (b if not u.water else a): return false
  if land.get("natural_id", -1) == 17: return true
- if land.get("islet", false) or land.get("haven", false): return false
- return cliff_at((u.p + o.p).normalized(), a) > 0.5
+ if land.has("haven") and land.haven == (b if not u.water else a): return false
+ return edge_rise(a, b) > 0.01
+
+## How steep one edge is. The edges of a lone island differ more among themselves, so that few are all wall.
+func edge_rise(a, b) -> float:
+ var v: Vector3 = (tiles[a].p + tiles[b].p).normalized()
+ var out: float = shore_rise(v, a)
+ if tiles[a].get("islet", false) or tiles[b].get("islet", false): out += 0.35 * detail.get_noise_3dv(v * 1.4)
+ return out
 
 func local_island(v, d):
  var edge = detail.get_noise_3dv(v * 3.6)
