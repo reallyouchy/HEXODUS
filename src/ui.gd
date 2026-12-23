@@ -38,7 +38,7 @@ func accent(st, under = GOLD, press = false):
  return st
 
 func put(parent, obj, x, y, w, h, mouse = false):
- parent.add_child(obj)
+ if parent: parent.add_child(obj)
  obj.position = Vector2(x, y)
  obj.size = Vector2(w, h)
  if not mouse: obj.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,3 +162,14 @@ func scroll(parent, x, y, w, h, content_h):
  var body = put(sc, Control.new(), 0, 0, w - 18, content_h)
  body.custom_minimum_size = Vector2(w - 18, content_h)
  return body
+
+## Lets a card be picked up and carried. What it carries is handed to whatever it is dropped on.
+func carry(b, load_, caption):
+ b.set_drag_forwarding(func(_at):
+  var card = panel(null, 0, 0, 170, 46, BLUE, GOLD, 5, false)
+  txt(card, caption, 4, 6, 162, 34, 15, PALE, true, 1)
+  b.set_drag_preview(card)
+  return load_, Callable(), Callable())
+
+func welcome(b, takes, act):
+ b.set_drag_forwarding(Callable(), func(_at, what): return takes.call(what), func(_at, what): act.call_deferred(what))

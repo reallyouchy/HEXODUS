@@ -21,7 +21,8 @@ const KINDS = {
 "Meteorite": {"icon": "star", "guard": "Rocketry", "note": "Anywhere on land, very rarely", "harm": "the blast flattens all around it and leaves a crater for good", "gift": "iron from the sky, and new questions for scholars"},
 "Avalanche": {"icon": "snow", "guard": "Engineering", "note": "Below steep mountains, in cold or wet country", "harm": "snow, mud and rock bury works and travellers", "gift": "broken stone lies ready to use"},
 "Sandstorm": {"icon": "storm", "guard": "Shelter", "note": "Open desert", "harm": "work stops and travellers are lost", "gift": "dust feeds the fields downwind"},
-"Locusts": {"icon": "sun", "guard": "Agriculture", "note": "Farms beside dry grassland", "harm": "harvests are stripped", "gift": "their remains feed the soil"}}
+"Locusts": {"icon": "sun", "guard": "Agriculture", "note": "Farms beside dry grassland", "harm": "harvests are stripped", "gift": "their remains feed the soil"},
+"Plague": {"icon": "plague", "guard": "Medicine", "note": "Crowded, unhealthy settlements, and any town that trades with a sick one", "harm": "residents fall ill and die, and health stays low until it passes", "gift": "scholars learn from it"}}
 const DRY = ["Desert", "Savannah"]
 const BURN = ["Forest", "Taiga", "Savannah", "Grassland"]
 
@@ -100,8 +101,9 @@ func play_round(sim):
   # The sky is the same over every town, so it is no part of the lens that shows where hazards lie.
   ex["Meteorite"] = [0.0006, c.at]
   var owner = sim.players[c.owner] if c.owner < sim.players.size() else null
+  if c.pop >= 5: ex["Plague"] = [contagion(sim, c), c.at]
   for kind in ex:
-   if kind == "Eruption": continue
+   if kind == "Eruption" or kind == "Plague" and c.get("plague", 0) > sim.turn - 12: continue
    var tile = w.tiles[c.at]
    var season = (Almanac.season(sim.turn, tile.p.y) + 1) % 4
    var factor = lerpf(1.0, season_factor(kind, season), smoothstep(0.06, 0.48, absf(tile.p.y)))
@@ -119,6 +121,19 @@ func play_round(sim):
     if kind == "Earthquake": sea_answers(sim, c, sev, rng)
     break
  return recent
+
+## Sickness breeds where people crowd without clean water and care, and it travels with caravans and ships.
+func contagion(sim, c):
+ var r = 0.002 + 0.00025 * c.pop + 0.0004 * maxf(0.0, 55.0 - sim.health(c))
+ for o in sim.cities:
+  if o.at == c.at or o.get("plague", 0) <= sim.turn: continue
+  if sim.world.near(o.at, c.at) < 6.0: r += 0.05
+ if c.owner < sim.players.size():
+  for t in sim.players[c.owner].get("lanes", []):
+   if t.path.is_empty() or c.at not in [t.path[0], t.path[-1]]: continue
+   var o = sim.city_at(t.path[-1] if t.path[0] == c.at else t.path[0])
+   if o and o.get("plague", 0) > sim.turn: r += 0.05
+ return r
 
 ## What strikes country where nobody lives. It is seen, heard and remembered by whoever knows the land.
 const WILD = {"Meteorite": 0.005, "Tornado": 0.03, "Wildfire": 0.03, "Avalanche": 0.02, "Sandstorm": 0.02}
@@ -361,6 +376,13 @@ func strike(sim, kind, c, center, sev, rng):
     if t.improvement in ["Farm", "Plantation"]: enrich(t, 0.08)
    sim.feed(c, 2 * sev)
    gift = "the swarm was eaten too, and its remains feed the soil"
+  "Plague":
+   var mild = 0.5 if f and "Seed vault" in f.projects else 1.0
+   c.plague = sim.turn + maxi(2, int((2 + 2 * sev) * mild))
+   c.pop = maxi(1, c.pop - maxi(1, int(c.pop * 0.07 * sev * mild)))
+   if f:
+    study(sim, f, 0.5 * sev)
+    gift = "scholars learn from it"
  var words = ["", "", "severe ", "catastrophic "][sev]
  var msg = "%s%s struck %s" % [words.capitalize() + " " if words else "", kind.to_lower() if words else kind, c.name]
  if start_pop > c.pop: msg += "   ·   %d %s lost" % [start_pop - c.pop, "resident" if start_pop - c.pop == 1 else "residents"]

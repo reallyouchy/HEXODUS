@@ -4,14 +4,14 @@ const Calendar = preload("res://src/almanac.gd")
 
 
 const DATA = {
- "birth_diet": 5.0, "birth_care": 3.0, "birth_water": 2.0, "birth_crowd": 5.0, "urban_scale": 16.0,
+ "birth_diet": 5.0, "birth_care": 3.0, "birth_water": 2.0, "birth_crowd": 9.0, "urban_scale": 16.0,
  "min_birth": 6.0, "min_death": 4.0, "health": 11.0, "hunger": 32.0, "famine": 20.0, "min_people": 0.1,
  "irrigation": 0.55, "soil_base": 0.45, "rain_base": 0.14, "winter_crop": 0.2,
  "farm": 6.0, "wild_crop": 3.4, "arid": 0.16, "seed_stock": 0.04, "min_soil": 0.05,
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 6, "rest": 12.0, "garrison": 8,
- "birth": 46.0, "death": 32.0, "education": 0.2, "urban": 10.0, "medicine": 12.0,
- "crowd": 22.0, "water": 4.0, "cohort": 2.2, "ration": 2.0,
+ "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
+ "crowd": 7.0, "water": 4.0, "cohort": 2.2, "ration": 2.0,
  "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
  "depletion": 0.014, "fallow": 0.021, "rotation": 0.015,
  "game": 0.13, "fish": 0.21, "catch": 0.17, "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
@@ -30,13 +30,14 @@ static func fresh(sim, c):
 
 static func rates(sim, c, net):
  var f = sim.players[c.owner]
- var crowd = maxf(0.0, float(c.pop) / sim.housing(c) - 1.0)
+ # Families grow while there is food to spare. As the surplus runs out, so does growth.
+ var crowd = 1.0 - clampf(net / (DATA.surplus * c.pop + 1.0), 0.0, 1.0)
  var water = float(fresh(sim, c))
  var diet = clampf(net / (DATA.ration * c.pop), -1.0, 1.0)
  var care = sim.health(c) * 0.01
  var sanitation = 0.5 * int("Engineering" in f.tech) + 0.5 * int("Medicine" in f.tech)
  var urban = minf(1.0, c.pop / DATA.urban_scale)
- var births = DATA.birth + diet * DATA.birth_diet + care * DATA.birth_care + water * DATA.birth_water - sim.society.education(sim, c) * DATA.education - urban * DATA.urban - crowd * DATA.birth_crowd
+ var births = DATA.birth + diet * DATA.birth_diet + care * DATA.birth_care + water * DATA.birth_water - f.age * DATA.modern - urban * DATA.urban - crowd * DATA.birth_crowd
  var deaths = DATA.death + DATA.crowd * crowd - care * DATA.health - DATA.medicine * sanitation - water * DATA.water - minf(0.0, diet) * DATA.hunger
  return [maxf(DATA.min_birth, births), maxf(DATA.min_death, deaths)]
 

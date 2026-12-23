@@ -207,7 +207,6 @@ static func advance(sim, u):
   u.at = next
   if not t.water and not t.get("road", ""):
    t.road = "Trail"
-   sim.lane_cache.clear()
   sim.see(f, next, 1)
  u.mp = 0
 

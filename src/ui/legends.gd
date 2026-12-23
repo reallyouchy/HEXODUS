@@ -10,7 +10,9 @@ static func show(app):
  if app.legend_tab == 0: people(app, d)
  else: works(app, d)
 
-static func portrait(k): return "res://art/people/%s.webp" % k.to_snake_case().validate_filename().replace(" ", "_")
+static func portrait(k):
+ var path = "res://art/people/%s.webp" % k.to_snake_case().validate_filename().replace(" ", "_")
+ return path if ResourceLoader.exists(path) else ""
 
 static func years(sim, k):
  var y = sim.BORN[k]
@@ -18,37 +20,64 @@ static func years(sim, k):
  return "born %d" % y
 
 const CARD = 236
-## One long row, from the first of them to the last.
+const FILTERS = ["All", "Within reach", "Waiting", "Yours", "Prophet", "Artist"]
+## One long row, from the first of them to the last. Each asks for three deeds, and none comes before their time.
 static func people(app, d):
  var ui = app.ui
  var sim = app.sim
- ui.txt(d, "The first people to meet a requirement earns the great person", 460, 86, 566, 30, 15, ui.MUTED, false, 2)
+ var p = sim.p
+ var claims = p.get("claims", [])
  var keys = sim.PEOPLE.keys()
+ var steps = {}
+ for k in keys: steps[k] = sim.Greats.peek(p, "deeds", k).count(true)
  keys.sort_custom(func(a, b): return sim.BORN[a] < sim.BORN[b])
- var a = ui.strip(d, 34, 132, 992, 536, keys.size() * CARD - 12)
+ match app.legend_filter:
+  1: keys = keys.filter(func(k): return not sim.legends.has(k) and sim.Greats.age(k) <= p.age + 1)
+  2: keys = claims.duplicate()
+  3: keys = keys.filter(func(k): return k in p.people)
+  4, 5: keys = keys.filter(func(k): return sim.PEOPLE[k][0] == FILTERS[app.legend_filter])
+ if app.legend_filter == 1: keys.sort_custom(func(a, b): return steps[a] > steps[b] or (steps[a] == steps[b] and sim.Greats.age(a) < sim.Greats.age(b)))
+ for j in FILTERS.size(): ui.btn(d, FILTERS[j] + ("  %d" % claims.size() if j == 2 and claims else ""), 460 + j * 95, 84, 91, 34, func(): app.legend_filter = j; app.rebuild(), 3 if app.legend_filter == j else 0, "", 13)
+ # Whoever waits for an answer stands first.
+ keys = keys.filter(func(k): return k in claims) + keys.filter(func(k): return k not in claims)
+ var a = ui.strip(d, 34, 132, 992, 536, maxi(1, keys.size()) * CARD - 12)
+ if not keys: ui.txt(a, "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
  var first = -1
  for j in keys.size():
   var k = keys[j]
   var item = sim.PEOPLE[k]
-  var mine = k in sim.p.people
+  var mine = k in p.people
+  var asks = k in claims
   var owner = sim.legends.get(k, -1)
   if mine and first < 0: first = j
-  var b = ui.panel(a, j * CARD, 0, CARD - 12, 514, ui.BLUE if mine else ui.INK, ui.GOLD if mine else ui.LINE, 3, false)
+  var b = ui.panel(a, j * CARD, 0, CARD - 12, 514, ui.BLUE if mine or asks else ui.INK, ui.GOLD if mine or asks else ui.LINE, 3, false)
   b.mouse_filter = Control.MOUSE_FILTER_PASS
   var pic = ui.put(b, TextureRect.new(), 7, 7, CARD - 26, CARD - 26)
   pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
   pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-  pic.texture = load(portrait(k))
-  if owner >= 0 and not mine: pic.modulate = Color(0.5, 0.55, 0.6)
-  ui.txt(b, k, 6, 222, CARD - 24, 30, 16 if k.length() < 19 else 14, ui.PALE if owner < 0 or mine else ui.MUTED, true, 1)
-  ui.txt(b, "%s   ·   %s" % [item[0], years(sim, k)], 6, 252, CARD - 24, 24, 14, ui.SEA, false, 1)
-  ui.rule(b, 14, 282, CARD - 40)
-  ui.txt(b, item[1], 12, 292, CARD - 36, 46, 16, ui.PALE, false, 1, true)
-  var made = sim.Treasures.by(k) if item[0] == "Artist" else ""
-  ui.txt(b, ("Creates %s" % made) if made else item[2], 12, 344, CARD - 36, 90, 14, ui.MUTED, false, 1, true)
-  if mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 460, CARD - 40, 40, app.use_person.bind(k), 1)
-  else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else "Unclaimed"), 12, 464, CARD - 36, 30, 15, ui.SEA if mine else ui.MUTED, false, 1)
- if first > 1: a.get_parent().set_deferred("scroll_horizontal", first * CARD - CARD)
+  if portrait(k): pic.texture = load(portrait(k))
+  else: ui.icon(b, sim.Emblems.of(sim.Treasures.kind(sim.Treasures.works_of(k)[0]) + " work") if sim.Treasures.works_of(k) else "Legends", 47, 47, 130, ui.GOLD)
+  if owner >= 0 and not mine and not asks: pic.modulate = Color(0.5, 0.55, 0.6)
+  ui.txt(b, k, 6, 218, CARD - 24, 28, 16 if k.length() < 19 else 14, ui.PALE if owner < 0 or mine or asks else ui.MUTED, true, 1)
+  ui.txt(b, "%s   ·   %s" % [item[0], years(sim, k)], 6, 244, CARD - 24, 22, 13, ui.SEA, false, 1)
+  ui.rule(b, 14, 270, CARD - 40)
+  var early = sim.Greats.age(k) > p.age
+  ui.txt(b, "From the %s Age" % sim.AGES[sim.Greats.age(k)], 6, 274, CARD - 24, 22, 13, ui.MUTED if not early else Color("ecac78"), false, 1)
+  var got = sim.Greats.peek(p, "deeds", k)
+  var codes = sim.Greats.codes(sim, k)
+  for s in 3:
+   var done = got[s] or mine or asks
+   ui.txt(b, "✓" if done else str(s + 1), 10, 300 + s * 34, 18, 32, 14, ui.SEA if done else ui.GOLD)
+   ui.txt(b, sim.Greats.words(codes[s]), 28, 300 + s * 34, CARD - 50, 32, 13, ui.SEA if done else ui.TEXT, false, 0, true)
+  var made = sim.Treasures.works_of(k)
+  ui.txt(b, ("Creates " + ", ".join(made)) if made and item[0] == "Artist" else item[2], 10, 404, CARD - 32, 52, 13, ui.MUTED, false, 1, true)
+  if asks:
+   var gold = sim.Greats.gift(p) if sim.has("Currency") else 0
+   ui.btn(b, "Claim", 12, 462, 98, 40, app.welcome_person.bind(k), 1, k + " joins your people")
+   ui.btn(b, "Pass" + (" +%d" % gold if gold else ""), 114, 462, 98, 40, app.pass_person.bind(k), 0, "Let them go. Any other people may earn them" + ("  ·  +%d gold" % gold if gold else ""), 15)
+  elif mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 462, CARD - 40, 40, app.use_person.bind(k), 1)
+  else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else ("Passed on" if k in p.get("passed", []) else "Unclaimed")), 12, 466, CARD - 36, 30, 15, ui.SEA if mine else ui.MUTED, false, 1)
+ if first > 1 and app.legend_filter == 0 and not claims: a.get_parent().set_deferred("scroll_horizontal", first * CARD - CARD)
 
 const SIZE = 74
 static func tile(app, parent, w, x, y, action, tip, chosen = false):
@@ -58,8 +87,7 @@ static func tile(app, parent, w, x, y, action, tip, chosen = false):
   var pic = ui.put(b, TextureRect.new(), 4, 4, SIZE - 8, SIZE - 8)
   pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
   pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-  var path = app.sim.Treasures.picture(w)
-  pic.texture = load(path if ResourceLoader.exists(path) else "res://art/works/stone_mask.png")
+  pic.texture = load(app.sim.Treasures.shown(w))
  return b
 
 static func works(app, d):
@@ -83,7 +111,7 @@ static func works(app, d):
   ui.txt(side, T.about(pick), 12, 342, 228, 62, 14, ui.TEXT, false, 0, true)
   ui.btn(side, "Listen" if T.SONGS.has(pick) else "View", 12, 412, 228, 36, app.show_work.bind(pick), 1)
   if pick not in p.works: ui.btn(side, "Move to storage", 12, 454, 228, 34, app.store_work.bind(pick), 0, "", 15)
- else: ui.txt(side, "Artists make great works. Relics are earned in the Religion menu. Archeologists and paleontologists dig up artifacts at sites marked on the map.", 12, 288, 228, 130, 14, ui.MUTED, false, 0, true)
+ else: ui.txt(side, "Artists make great works. Relics are earned in three steps each, listed in the Religion menu. Archeologists and paleontologists dig up artifacts at sites marked on the map.", 12, 288, 228, 130, 14, ui.MUTED, false, 0, true)
  var towns = sim.towns(p.id)
  var rows = towns.map(func(c): return [c, T.slots(c)])
  rows.sort_custom(func(a, b): return a[1].size() > b[1].size())

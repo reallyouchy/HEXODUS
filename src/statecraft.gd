@@ -105,6 +105,12 @@ func succeed(sim, f, t, o):
    sim.log_event(t.id, "Saboteurs wrecked the workshops of " + c.name)
   "Incite unrest":
    t.legit = max(0.0, t.get("legit", 60.0) - 15.0)
+   var weak = sim.towns(t.id)
+   weak.sort_custom(func(a, b): return a.get("loyalty", 100.0) < b.get("loyalty", 100.0))
+   if weak:
+    weak[0].agitated = sim.turn + 6
+    weak[0].loyalty = maxf(1.0, weak[0].get("loyalty", 100.0) - 15.0)
+    sim.log_event(t.id, "Foreign agents stir %s against you   ·   loyalty falls" % weak[0].name)
    sim.log_event(f.id, "Agitators stirred unrest in " + name)
    sim.log_event(t.id, "Agitators stirred unrest against the " + (t.gov if t.gov else "elders"))
 

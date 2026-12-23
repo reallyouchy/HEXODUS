@@ -28,20 +28,24 @@ func _initialize():
 	var science=sim.income(c)[2]
 	c.built.append("Sacred site")
 	assert(sim.income(c)[2]>=science+4)
-	sim.use_person("Nagarjuna","Tithe")
-	sim.use_person("Mani","Holy war")
-	assert(f.belief.size()==3)
-	sim.use_person("Laozi","Almsgiving")
-	assert(f.belief==["Tithe","Holy war","Almsgiving"])
+	# One belief from each tier, in order. A fourth prophet comes only as a missionary.
+	assert(F.next_tier(f)==2 and sim.use_person("Nagarjuna","Almsgiving")!="")
+	for k in ["Nagarjuna","Mani"]:
+		assert(sim.use_person(k,F.open_beliefs(f)[0])=="",k)
+	assert(f.belief.size()==3 and F.complete(f) and f.belief.map(func(b):return F.tier(b))==[1,2,3])
+	assert(sim.use_person("Laozi","")!="" and "Laozi" in f.people)
 	for k in F.BELIEFS:
+		assert(E.ICONS.has(k),k)
 		f.belief=[k]
-		sim.income(c);sim.health(c);sim.housing(c);sim.item_cost("Zealot")
+		sim.income(c);sim.health(c);sim.item_cost("Zealot")
 	for k in F.UNITS:
 		var v=sim.spawn(0,k,c.at)
 		sim.power(v)
-		if k in F.PREACHERS:
+		if F.preacher(sim,v):
 			c.faith={0:0,1:2}
-			assert(sim.preach(v)=="" and (v in sim.units)==(k=="Bhikkhu"))
+			var left=F.charges(sim,v)
+			assert(left>0 and sim.preach(v)=="")
+			assert((v in sim.units)==(left>1),k)
 		sim.units.erase(v)
 	for i in range(1,4):
 		sim.p=sim.players[i]

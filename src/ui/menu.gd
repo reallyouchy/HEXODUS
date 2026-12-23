@@ -36,12 +36,13 @@ static func settings(app):
 ## Every visual setting on its own row. "Auto" follows the preset at the top.
 static func visuals(app):
  var ui = app.ui
- var d = app.frame("Advanced visuals", 860, 720)
+ var d = app.frame("Advanced visuals", 860, 726)
  var v = app.g.visuals
  var auto = ["Low", "Medium", "High", "Ultra"]
  var rows = [
   ["Unit size", "units", ["Small", "Standard", "Large"], [0, 1, 2], "How large units stand beside buildings and trees"],
   ["Scenery", "scenery", ["Less", "Standard", "Extra"], [0, 1, 2], "Trees, plants, rocks, resources and ground texture. Less shows half as many, Extra half as many again"],
+  ["Render distance", "view", ["Auto", "Near", "Medium", "Far", "Whole"], [-1, 0, 1, 2, 3], "How far woods, towns, herds, fine ground and shadows are drawn. Nearer is much faster on large or late maps"],
   ["Shadows", "shadows", ["Off", "Soft", "High", "Ultra"], [0, 1, 2, 3], "Ultra keeps shadows crisp from the grass to the horizon"],
   ["Ground detail", "ground", auto, [0, 1, 2, 3], "How finely the land is cut close to the camera. Ultra doubles it again underfoot"],
   ["Trees and plants", "plants", auto, [0, 1, 2, 3], "How thickly woods and meadows grow"],
@@ -61,9 +62,9 @@ static func visuals(app):
   ui.txt(d, row[0], 44, y + 4, 190, 28, 16, ui.PALE, true)
   for j in row[2].size():
    var on = absf(float(v[row[1]]) - float(row[3][j])) < 0.01
-   ui.btn(d, row[2][j], 240 + j * 116, y, 110, 33, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
-  y += 39
- ui.btn(d, "Back", 240, 654, 342, 46, app.open.bind("Settings"), 1, "", 18, true)
+   ui.btn(d, row[2][j], 240 + j * 116, y, 110, 31, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
+  y += 36
+ ui.btn(d, "Back", 240, 666, 342, 46, app.open.bind("Settings"), 1, "", 18, true)
 
 static func report(app):
  var d = app.frame("Report   /   Last 50 log lines", 1100, 680)

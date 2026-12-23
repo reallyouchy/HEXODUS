@@ -812,7 +812,8 @@ void fragment(){
 	if(own>0){
 		vec3 civ=owners[min(own-1,63)].rgb;
 		col=mix(col,civ,.07);
-		if(other!=own)col=mix(col,civ,(1.-smoothstep(.004,.053,edge))*.65);
+		// Close by, a curtain of light marks the border. From far off a painted line takes its place.
+		if(other!=own)col=mix(col,civ,(1.-smoothstep(.004,.053,edge))*.65*smoothstep(11.,17.,length(VERTEX)));
 	}
 	float visibility=reveal<.5?st.g:1.;
 	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));

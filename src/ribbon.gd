@@ -67,35 +67,111 @@ func _process(delta):
  fence_age += delta if g.motion else 9.0
  grow()
 
-const CUTS = 8
-func enclose(area):
+## Territory: a low, steady curtain in each people's colour. It is woven anew only when land changes hands.
+var realms = {}
+var still = null
+func borders(areas):
+ for k in realms.keys():
+  if not areas.has(k):
+   realms[k][1].queue_free()
+   realms.erase(k)
+ for k in areas:
+  var key = [areas[k][2], g.surface_heights.size()]
+  if realms.has(k):
+   if realms[k][0] == key: continue
+   realms[k][1].queue_free()
+  if not still:
+   still = Shader.new()
+   still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot*=.86;fade*=.72;")
+  var node = curtain(areas[k][0], still, areas[k][1], 0.11, 0.045)
+  node.material_override.set_shader_parameter("born", 1.0)
+  add_child(node)
+  realms[k] = [key, node]
+
+## The chosen tile: the same rounded outline in glowing gold.
+var chosen = null
+func select(id):
+ if chosen: chosen.queue_free()
+ chosen = null
+ if id < 0: return
+ chosen = curtain({id: true}, preload("res://art/reach.gdshader"), Color("ffc53d"), 0.2, 0.05)
+ for m in [chosen.material_override, chosen.material_override.next_pass]:
+  m.set_shader_parameter("born", 1.0)
+  m.set_shader_parameter("glow", 1.0)
+ add_child(chosen)
+
+func curtain(area, light, tint, height, inset):
+ var node = MeshInstance3D.new()
+ node.mesh = enclose(area, height, inset)
+ node.cast_shadow = 0
+ var m = ShaderMaterial.new()
+ m.shader = light
+ m.render_priority = 3
+ m.set_shader_parameter("tint", tint)
+ m.next_pass = ShaderMaterial.new()
+ m.next_pass.shader = Shader.new()
+ m.next_pass.shader.code = light.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.22")
+ m.next_pass.render_priority = 3
+ m.next_pass.set_shader_parameter("tint", tint)
+ node.material_override = m
+ return node
+
+const CUTS = 6
+## One unbroken curtain round the outside of an area, its corners rounded off. Tiles nobody has seen carry none.
+func enclose(area, height = 0.2, inset = 0.0):
  fresh()
  var w = g.w
  var size = g.cell_scale()
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- # Edges that meet at a corner share the one height worked out for it.
- var posts = {}
+ # Every edge between inside and outside, by the corner it starts from.
+ var from = {}
  for i in area:
   var t = w.tiles[i]
   for k in t.corners.size():
-   var a = t.corners[k]
-   var b = t.corners[k - 1]
+   var a = t.corners[k - 1]
+   var b = t.corners[k]
    var other = g.neighbor(t, (a + b).normalized())
    if area.has(other): continue
-   var last = null
-   for s in CUTS + 1:
-    var f = s / float(CUTS)
-    var v = a if s == 0 else (b if s == CUTS else a.lerp(b, f).normalized())
-    if not posts.has(v): posts[v] = g.R + maxf(level(v, i), level(v, other)) + 0.012 * size
-    var row = [v * posts[v], v * (posts[v] + 0.2 * size)]
-    if last:
-     var from = f - 1.0 / CUTS
-     for q in [[last, 0, from], [last, 1, from], [row, 1, f], [last, 0, from], [row, 1, f], [row, 0, f]]:
-      st.set_uv(Vector2(q[2], q[1]))
-      st.add_vertex(q[0][q[1]])
-    last = row
+   var key = Vector3i(a * 9000.0)
+   if not from.has(key): from[key] = []
+   from[key].append([a, b, i, other])
+ while from:
+  var at = from.keys()[0]
+  var loop = []
+  while from.has(at):
+   var e = from[at].pop_back()
+   if from[at].is_empty(): from.erase(at)
+   var mid = w.tiles[e[2]].p
+   for s in CUTS: loop.append([e[0].lerp(e[1], s / float(CUTS)).lerp(mid, inset), e[2], e[3]])
+   at = Vector3i(e[1] * 9000.0)
+  if loop.size() < CUTS * 3: continue
+  var n = loop.size()
+  var line = loop.map(func(q): return q[0])
+  for pass_ in 5:
+   var soft = line.duplicate()
+   for j in n: soft[j] = (line[j - 1] + line[j] * 2.0 + line[(j + 1) % n]) * 0.25
+   line = soft
+  var row = []
+  for j in n:
+   var v = line[j].normalized()
+   var h = g.R + maxf(crest(v, loop[j][1]), crest(v, loop[j][2])) + 0.012 * size
+   row.append([v * h, v * (h + height * size)])
+  for j in n:
+   if not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
+   var a = row[j]
+   var b = row[(j + 1) % n]
+   var u = float(j % CUTS) / CUTS
+   var z = u + 1.0 / CUTS
+   for q in [[a, 0, u], [a, 1, u], [b, 1, z], [a, 0, u], [b, 1, z], [b, 0, z]]:
+    st.set_uv(Vector2(q[2], q[1]))
+    st.add_vertex(q[0][q[1]])
  return st.commit()
+
+## The ground, or the face of a lake lying over it.
+func crest(v, id):
+ var t = g.w.tiles[id]
+ return maxf(level(v, id), g.vis_h(t.level)) if t.kind == "Lake" else level(v, id)
 
 const STEPS = 10
 ## Ground heights already worked out, so that a route which follows the mouse only pays for its new end.

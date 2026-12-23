@@ -1,5 +1,7 @@
 extends Control
 const Almanac = preload("res://src/almanac.gd")
+const Arms = preload("res://src/heraldry.gd")
+const Lenses = preload("res://src/lenses.gd")
 var game
 var globe
 var ui
@@ -101,13 +103,38 @@ func _process(delta):
  queue_redraw()
  elapsed = 0.0
 
-func tag(pos, caption, col = Color("f0cf8d"), r = 14):
- var w = ui.BODY.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r).x + 19
- var rect = Rect2(pos - Vector2(w / 2.0, 14), Vector2(w, 27))
- draw_rect(rect, Color("153f42ea"))
- draw_rect(rect, col, false, 1.0)
- draw_string(ui.BODY, rect.position + Vector2(9, 18), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r, col)
+var plates = {}
+## A name plate like the panels of the interface: slightly rounded, a thin bright rim over a deep ground.
+func plate(rect, rim, ground, wide = 1):
+ var key = [rim, ground, wide]
+ if not plates.has(key):
+  var st = ui.box(Color(ground, 0.94), rim, 6, wide)
+  st.shadow_color = Color(0, 0, 0, 0.35)
+  st.shadow_size = 4
+  st.shadow_offset = Vector2(0, 2)
+  plates[key] = st
+ draw_style_box(plates[key], rect)
+
+func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, ground = null, tail = []):
+ var w = ui.BODY.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r).x
+ var px = r + 6.0
+ var whole = w + 18 + signs.size() * (px + 3) + tail.size() * (px + 3) + (3 if tail else 0)
+ var rect = Rect2(pos - Vector2(whole / 2.0, 14), Vector2(whole, 27))
+ plate(rect, col if rim == null else rim, ui.INK if ground == null else ground, 1 if rim == null else 2)
+ var x = rect.position.x + 9
+ for s in signs:
+  picture(s[0], Vector2(x + px / 2.0, rect.get_center().y), px, s[1])
+  x += px + 3
+ draw_string(ui.BODY, Vector2(x, rect.position.y + 18), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r, col)
+ x += w + 6
+ for s in tail:
+  picture(s[0], Vector2(x + px / 2.0, rect.get_center().y), px, s[1])
+  x += px + 3
  return rect
+
+func picture(k, at, px, tone = Color.WHITE):
+ if not ui.icons.has(k): ui.icons[k] = load("res://art/icons/%s.svg" % k)
+ if ui.icons[k]: draw_texture_rect(ui.icons[k], Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
 
 ## Each deposit has its own painted coin. Its rim tells plants, animals and minerals apart.
 const GRAIN = preload("res://art/icons/Grain.svg")
@@ -124,13 +151,6 @@ func coin(pos, k, r = 16.0):
  if coins[k]: draw_texture_rect(coins[k], Rect2(pos - Vector2.ONE * r * 0.76, Vector2.ONE * r * 1.52), false)
  else: draw_string(ui.BODY, pos + Vector2(-r, 5), k.left(2), HORIZONTAL_ALIGNMENT_CENTER, r * 2, 14, ui.TEXT)
 
-## The round marks beside a city's name: a star for a capital, the sign of a faith for its holy city.
-func seal(pos, icon, tone):
- if not ui.icons.has(icon): ui.icons[icon] = load("res://art/icons/%s.svg" % icon)
- draw_circle(pos, 14, ui.INK)
- draw_arc(pos, 13, 0, TAU, 40, tone, 2.0, true)
- draw_texture_rect(ui.icons[icon], Rect2(pos - Vector2(9, 9), Vector2(18, 18)), false, ui.PALE)
-
 func alarm(pos):
  draw_circle(pos, 11, ui.PALE)
  draw_circle(pos, 9.5, Color("d8402f"))
@@ -145,7 +165,7 @@ func city_bars(c, pos):
   bar(Rect2(pos.x - w / 2, y, w, 7), float(game.armor_of(c)) / full, Color("9fc4dc"))
   y += 9
  var f = clampf(float(c.hp) / game.city_max(c), 0.0, 1.0)
- bar(Rect2(pos.x - w / 2, y, w, 7), f, Color("e2574c").lerp(Color("79c86a"), smoothstep(0.25, 0.8, f)))
+ if f < 1.0 or full > 0: bar(Rect2(pos.x - w / 2, y, w, 7), f, Color("e2574c").lerp(Color("79c86a"), smoothstep(0.25, 0.8, f)))
 
 func bar(rect, f, col):
  draw_rect(rect.grow(1), Color("153f42ea"))
@@ -185,11 +205,12 @@ func _draw():
    var pos = globe.screen(i, 0.1)
    if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810: continue
    var food = game.food_yield(t)
-   # Rows of up to six stalks, so that rich land stays tidy.
+   # Rows of up to four small stalks, side by side and never touching. They shrink as the view pulls back.
+   var px = clampf(17.0 - globe.range_now * 0.6, 9.0, 14.0)
    for k in food:
-    var row = int(k / 6)
-    var across = mini(6, food - row * 6)
-    draw_texture_rect(GRAIN, Rect2(pos + Vector2((k % 6 - (across - 1) / 2.0) * 15.0 - 11, row * 20.0 - 11), Vector2(22, 22)), false)
+    var row = int(k / 4)
+    var across = mini(4, food - row * 4)
+    draw_texture_rect(GRAIN, Rect2(pos + Vector2((k % 4 - (across - 1) / 2.0) * (px + 2.0) - px / 2.0, (row - (ceili(food / 4.0) - 1) / 2.0) * (px + 3.0) - px / 2.0), Vector2(px, px)), false)
  if show.wonders and globe.range_now < 18:
   for i in game.world.naturals:
    if game.world.tiles[i].get("natural_id", -1) == 0:
@@ -201,33 +222,45 @@ func _draw():
      var pole = game.world.tiles[j].p.y > 0.0
      if not nearest.has(pole) or pt.distance_squared_to(Vector2(720, 405)) < nearest[pole].distance_squared_to(Vector2(720, 405)): nearest[pole] = pt
     for pole in nearest: tag(nearest[pole], "✦  " + ("Aurora Borealis" if pole else "Aurora Australis"), Color("b0f7df"), 14)
-   elif i in game.p.seen: tag(globe.screen(i, 0.9), "✦  " + game.world.tiles[i].natural, Color("ffd27a"), 14)
+   elif i in game.p.seen: named(globe.screen(i, 0.9), game.world.tiles[i].natural, game.world.tiles[i].owner, "Star")
+ if globe.lens in [6, 7]: draw_flows()
+ if globe.lens == 8: draw_lanes()
+ var asking = {}
+ for o in game.asks(game.active): asking[o.from] = true
  for c in game.cities:
-  if show.names and c.at in game.p.seen:
-   var pos = globe.screen(c.at, 0.42)
-   if pos.x < -900: continue
-   var left = game.camp_left(c) if c.owner == game.active else -1
-   var extra = ("   ·   %d turn%s left" % [left, "" if left == 1 else "s"]) if left >= 0 else ""
-   var tone = Color(game.CIVS[game.players[c.owner].civ][7])
-   var box = tag(pos, "%s   ·   %d%s" % [c.name, c.pop, extra], tone, 16)
-   var mark = Vector2(box.position.x - 15, box.get_center().y)
-   if game.is_capital(c):
-    seal(mark, "../production/capital", Color("ffd76a"))
-    mark.x -= 30
-   if c.has("holy"): seal(mark, game.Emblems.of(game.players[c.holy].mark) if game.players[c.holy].get("mark", "") else "Religion", tone)
-   city_bars(c, pos)
-   if game.asks(game.active).any(func(o): return o.from == c.owner): alarm(Vector2(box.end.x + 9, box.position.y))
+  if not show.names or c.at not in game.p.seen: continue
+  var pos = globe.screen(c.at, 0.42)
+  if pos.x < -120 or pos.x > 1560 or pos.y < -60 or pos.y > 870: continue
+  var left = game.camp_left(c) if c.owner == game.active else -1
+  var extra = ("   ·   %d turn%s left" % [left, "" if left == 1 else "s"]) if left >= 0 else ""
+  var signs = []
+  if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
+  if c.has("holy"): signs.append(["../production/holycity", Color("ffe9b6")])
+  # Behind the name: whose culture leads here, then whose faith.
+  var tail = []
+  var folk = Arms.leader(game, c.culture)
+  tail.append([Arms.crest(game, folk if folk >= 0 else c.owner), Arms.main(game, folk if folk >= 0 else c.owner).lightened(0.25)])
+  var creed = Arms.leader(game, c.faith)
+  if creed >= 0 and game.players[creed].faith: tail.append([Arms.faith_sign(game, creed), Arms.main(game, creed).lightened(0.45)])
+  var box = tag(pos, "%s   %d%s" % [c.name, c.pop, extra], ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
+  city_bars(c, pos)
+  if c.owner == game.active and c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn: picture("../production/plague" if c.get("plague", 0) > game.turn else "../production/rebel", Vector2(box.position.x - 15, box.get_center().y), 24, Color("ff8a70"))
+  if asking.has(c.owner): alarm(Vector2(box.end.x + 9, box.position.y))
+  if globe.lens in [5, 6, 7]: city_lens(c, Vector2(pos.x, pos.y + (42 if game.armor_max(c) > 0 or c.hp < game.city_max(c) else 27)))
  for q in game.posts:
-  if q.at not in game.p.seen: continue
+  if q.at < 0 or q.at not in game.p.seen: continue
   var pos = globe.screen(q.at, 0.5)
   if pos.x < -900: continue
-  var box = tag(pos, q.label, Color("ff8a70") if q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE))
+  var tone = Color("ff8a70") if q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
+  var mark = "../production/rebel" if q.has("rebel") else ("../production/free" if q.type == "Free" else "")
+  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, [[mark, tone]] if mark else [])
+  if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
   if q.hp < 100: bar(Rect2(box.position.x, box.end.y + 3, box.size.x, 6), q.hp / 100.0, Color("e2574c").lerp(Color("79c86a"), q.hp / 100.0))
   if game.Clans.waiting(q, game.active): alarm(Vector2(box.end.x + 9, box.position.y))
  if show.wonders and globe.range_now < 10.0:
   for c in game.cities:
    for k in c.get("sites", {}):
-    if k in game.WONDERS and k in c.built and c.sites[k] in game.p.seen: tag(globe.screen(c.sites[k], 0.5), k, Color("ffe3a8"), 13)
+    if k in game.WONDERS and k in c.built and c.sites[k] in game.p.seen: named(globe.screen(c.sites[k], 0.5), k, c.owner, game.Emblems.of(k))
  for b in game.beasts:
   if not show.units or b.at not in game.p.vision or globe.range_now > 9.0: continue
   var spec = game.Wildlife.KINDS[b.kind]
@@ -246,11 +279,11 @@ func _draw():
   var pos = globe.screen(u.at, globe.unit_badge(u))
   if walled.has(u.at): pos.x += 42
   var col = Color(game.CIVS[game.players[u.owner].civ][7])
-  draw_circle(pos, 16, ui.INK)
+  draw_circle(pos, 16, Arms.deep(game, u.owner))
+  draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
   draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
   if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
-  var k = "Hunter" if u.kind in game.CIVIL else "Military"
-  if k in ui.icons: draw_texture_rect(ui.icons[k], Rect2(pos - Vector2(10, 10), Vector2(20, 20)), false, ui.PALE)
+  picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
   if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
  if hovered in game.p.seen and last_mouse.y < 645 and last_mouse.y > 140 and people_marks == null and last_mouse.x > 338 and last_mouse.x < 1210 and globe.lens != 3:
   var t = game.world.tiles[hovered]
@@ -260,7 +293,6 @@ func _draw():
   if t.get("canyon", false): caption += "   ·   Canyon"
   if t.get("falls", false): caption += "   ·   Falls"
   if t.kind == "Volcano": caption += "   ·   " + ["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)]
-  for k in game.Planet.sources(t):caption+="   ·   "+k
   if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural + ("   ·   impassable" if game.world.barred(hovered) else "")
   for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", "")]:
    if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
@@ -275,7 +307,13 @@ func _draw():
    if res and not t.cooldown and globe.range_now < 14: caption += "   ·   " + res
    var delta = globe.screen(hovered, 0.08) - globe.screen(mover.at, 0.08)
    offset = Vector2(0, 44 if delta.y >= 0 else -44)
-  tag(last_mouse + offset, caption, ui.TEXT, 14)
+  var box = tag(last_mouse + offset, caption, ui.TEXT, 14)
+  if t.has("natural_id") and show.wonders:
+   var row = game.Planet.NATURALS[t.natural_id]
+   var gains = []
+   for j in 3: if row[4 + j]: gains.append("+%d %s" % [row[4 + j], ["food", "production", "culture"][j]])
+   var mine = t.owner == game.active
+   if gains: tag(Vector2(box.get_center().x, box.end.y + 17), "%s each turn %s" % [", ".join(gains), "for you" if mine else "to whoever holds this land"], ui.GOLD if mine else ui.SEA, 13)
  if path: draw_route(path)
  if aim: draw_aim()
  elif moving and mover.get("patrol", -1) >= 0: draw_arc_path(mover.at, mover.patrol, ACCENT.patrol, true)
@@ -314,6 +352,103 @@ func _draw():
   draw_rect(rect, tint, false, 2.0 if hover or info[1] else 1.0)
   draw_string(ui.BODY, rect.position + Vector2(0, 19), "%d g" % info[0], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, tint)
   if info[1]: tag(rect.get_center() - Vector2(0, 28), "Next ~%dt" % info[1], ui.GOLD, 13)
+
+## The name of a wonder, in the colours of the people who hold it.
+func named(pos, caption, owner, sign):
+ if pos.x < -200 or pos.x > 1640: return
+ if owner >= 0 and owner < game.players.size(): tag(pos, caption, ui.PALE, 13, [[sign, Color("ffd27a")]], Arms.main(game, owner), Arms.deep(game, owner))
+ else: tag(pos, caption, Color("ffd27a"), 13, [[sign, Color("ffd27a")]])
+
+# ---- lenses
+
+## An arrow bowed to the right of the straight way, so that pressure in both directions can be read.
+func bow(from, to, tone, wide):
+ var a = game.world.tiles[from].p
+ var b = game.world.tiles[to].p
+ var side = a.cross(b).normalized()
+ var far = a.distance_to(b)
+ var line = PackedVector2Array()
+ for k in range(3, 38):
+  var f = k / 40.0
+  var v = (a.slerp(b, f) + side * sin(f * PI) * far * 0.12).normalized()
+  var pt = globe.screen_at(v * (globe.R + 0.12 + sin(f * PI) * far * 1.6))
+  if pt.x > -900: line.append(pt)
+ if line.size() < 6: return Vector2(-999, -999)
+ draw_polyline(line, Color(0.02, 0.05, 0.08, 0.7), wide + 3.0, true)
+ draw_polyline(line, tone, wide, true)
+ var tip = line[-1]
+ var way = (tip - line[-4]).normalized()
+ if way == Vector2.ZERO: way = Vector2.DOWN
+ var big = 9.0 + wide
+ draw_colored_polygon(PackedVector2Array([tip + way * big * 0.5, tip - way * big + way.orthogonal() * big * 0.62, tip - way * big - way.orthogonal() * big * 0.62]), tone)
+ return line[line.size() / 2]
+
+var flow_key = []
+var flow_list = []
+var growing = {}
+func draw_flows():
+ var key = [globe.lens, game.turn, game.active, game.cities.size()]
+ if key != flow_key:
+  flow_key = key
+  flow_list = Lenses.flows(game, "culture" if globe.lens == 6 else "faith").filter(func(e): return e.to in game.p.seen and e.from in game.p.seen and e.n >= 0.05)
+  flow_list.sort_custom(func(x, y): return x.n > y.n)
+ var notes = []
+ for e in flow_list.slice(0, 90):
+  var tone = Arms.main(game, e.id).lightened(0.12)
+  var mid = bow(e.from, e.to, tone, clampf(1.6 + e.n * 0.7, 2.0, 7.0))
+  if mid.x > 0 and mid.x < 1440 and mid.y > 60 and mid.y < 810: notes.append([mid, "+%.1f" % e.n if e.n < 10.0 else "+%d" % e.n, tone])
+ var taken = []
+ for n in notes:
+  if taken.any(func(q): return q.distance_to(n[0]) < 26.0): continue
+  taken.append(n[0])
+  tag(n[0], n[1], ui.PALE, 13, [], n[2])
+
+## Under a name: how fast a town grows, or how its people are divided.
+func city_lens(c, at):
+ if globe.lens == 5:
+  if growing.get("key") != [game.turn, game.active]: growing = {"key": [game.turn, game.active]}
+  if not growing.has(c.at): growing[c.at] = Lenses.growth(game, c)
+  var g = growing[c.at]
+  var word = "next resident in %d turn%s" % [g[1], "" if g[1] == 1 else "s"] if g[1] > 0 else ("steady" if g[1] == 0 else "shrinking")
+  tag(at, "%+.1f%% a turn   ·   %s" % [g[0], word], Color("ff9783") if g[1] < 0 else (Color("b8dd7c") if g[1] > 0 else ui.MUTED), 13)
+  return
+ var rows = Arms.shares(game, c, "culture" if globe.lens == 6 else "faith").slice(0, 4)
+ var rest = 100.0 - rows.reduce(func(s, r): return s + r[1], 0.0)
+ if rest >= 1.0: rows.append([-1, rest])
+ var w = maxf(110.0, rows.size() * 62.0)
+ plate(Rect2(at.x - w / 2.0 - 5, at.y - 13, w + 10, 33), ui.LINE, ui.INK)
+ var x = at.x - w / 2.0
+ for r in rows:
+  draw_rect(Rect2(x, at.y - 8, w * r[1] / 100.0, 6), Arms.main(game, r[0]) if r[0] >= 0 else Color("7d8a8c"))
+  x += w * r[1] / 100.0
+ x = at.x - w / 2.0
+ var step = w / rows.size()
+ for r in rows:
+  if r[0] >= 0: picture(Arms.crest(game, r[0]) if globe.lens == 6 else Arms.faith_sign(game, r[0]), Vector2(x + 9, at.y + 9), 15, Arms.main(game, r[0]).lightened(0.2))
+  draw_string(ui.BODY, Vector2(x + (20 if r[0] >= 0 else 4), at.y + 14), "%d%%%s" % [roundi(r[1]), "" if r[0] >= 0 else " none"], HORIZONTAL_ALIGNMENT_LEFT, step, 12, ui.PALE)
+  x += step
+
+## Every route that touches your settlements, with what it earns and who runs it.
+func draw_lanes():
+ for lane in lanes():
+  var mid = globe.screen(lane.path[lane.path.size() / 2], 0.34)
+  if mid.x < 0 or mid.x > 1440 or mid.y < 70: continue
+  var what = "%s – %s" % [lane.a, lane.b]
+  if lane.gold: what += "   ·   %d gold a trip" % lane.gold
+  tag(mid, what + ("   ·   barred by raiders" if lane.raided else ""), Color("c9bfda") if lane.raided else (ui.GOLD if lane.mine else ui.SEA), 13)
+
+var lane_key = []
+var lane_list = []
+func lanes():
+ var key = [game.turn, game.active, game.units.size(), game.p.get("lanes", []).size()]
+ if key == lane_key: return lane_list
+ lane_key = key
+ lane_list = []
+ for f in game.players:
+  for lane in f.get("lanes", []):
+   if lane.path.size() < 2 or f.id != game.active and lane.partner != game.active: continue
+   lane_list.append({"path": lane.path, "raided": lane.raided, "gold": lane.gold, "mine": f.id == game.active, "a": lane.a, "b": lane.b})
+ return lane_list
 
 ## A figure over every tile the city can work: teal where someone works, gold where they are pinned.
 func draw_people(c):
@@ -405,7 +540,12 @@ func routes():
    if row.path.size() > 1: out["city%d" % k] = [row.path, Color("9d93ad") if row.held else Color(1.0, 0.76, 0.16)]
   return out
  var flash = flash_owner == game.active and Time.get_ticks_msec() < flash_until
- if globe.lens in [1, 8] or flash:
+ if globe.lens == 8:
+  var n = 0
+  for lane in lanes():
+   n += 1
+   out["trade%d" % n] = [lane.path, Color("9d93ad") if lane.raided else (Color(1.0, 0.76, 0.16) if lane.mine else Color(0.35, 0.85, 0.8))]
+ elif globe.lens == 1 or flash:
   var n = 0
   for lane in game.p.get("lanes", []):
    n += 1

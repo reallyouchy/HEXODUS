@@ -51,8 +51,19 @@ func _init():
 	var bomber=game.spawn(0,"Bomber",site)
 	assert(game.attack(bomber,wing,false)=="" and bomber.hp<100 and wing.rose==game.turn)
 	game.great_people()
-	assert("Zoroaster" in p.people)
-	game.use_person("Zoroaster","Pilgrimage")
+	assert("Zoroaster" not in p.people and p.deeds["Zoroaster"].size()==3)
+	# Three finished deeds bring an offer, which the player claims or passes on.
+	p.age=9
+	p.deeds["Zoroaster"]=[true,true,true]
+	p.deeds["Homer"]=[true,true,true]
+	game.great_people()
+	assert("Zoroaster" in p.claims and "Homer" in p.claims)
+	game.Greats.claim(game,p,"Zoroaster")
+	p.tech.append("Currency")
+	var purse=p.stock.Gold
+	game.Greats.pass_on(game,p,"Homer")
+	assert(p.stock.Gold>purse and not game.legends.has("Homer") and "Homer" not in p.people)
+	game.use_person("Zoroaster",game.Faiths.open_beliefs(p)[0])
 	c.pop=19
 	game.spread(c,"faith",0,19)
 	assert("Sacred site" in c.built)
@@ -61,7 +72,7 @@ func _init():
 	c.built=["Museum","Sacred site","Pyramids"]
 	assert(c.get("holy",-1)==0)
 	game.great_people()
-	assert("Votive sun" in c.works and game.slots(c)==4 and game.income(c)[5]>=5)
+	assert(game.slots(c)==4 and game.income(c)[5]>=5)
 	assert(game.stage(c)==5)
 	var gain=game.income(c)[2]
 	p.trad[0]=1
@@ -74,16 +85,35 @@ func _init():
 	assert(game.change_gov("Council")=="" and p.stock.Gold==1 and game.turmoil(p))
 	p.turmoil=0
 	c.prod=1000
-	p.stock.Components=22
-	for j in 3:game.project()
-	assert(game.exodus_missing(p)!="")
-	p.stars.colonies={"A":game.turn,"B":game.turn}
-	p.stars.charted={"X":game.turn}
-	assert(game.exodus_missing(p)=="")
-	game.project()
+	# The road to the stars: a launch pad, then one project after another.
+	assert(game.Projects.check(game,p,c,"Satellite")!="" and not game.Projects.spacefaring(p))
+	var pad=game.territory(c).filter(func(i):return i!=c.at)[0]
+	game.world.tiles[pad].improvement="Launch pad"
+	for k in game.Projects.ROAD:
+		if k=="Exodus":
+			assert(game.exodus_missing(p)!="" and game.Projects.check(game,p,c,k)!="")
+			p.stars.colonies={"A":game.turn,"B":game.turn}
+			p.stars.charted={"X":game.turn}
+		p.stock.Components=30
+		assert(game.Projects.check(game,p,c,k)=="",k)
+		assert(game.complete_item(c,k),k)
+	assert(p.projects.size()==6 and p.stock.Components==20)
+	# A craft climbs to orbit, crosses to another world and builds there.
+	var R=game.Realms
+	var ship=game.spawn(0,"Orbital fleet",c.at)
+	assert(R.orbit(game,p,ship)=="" and ship not in game.units)
+	var fleet=R.state(p).fleet[0]
+	assert(R.send(game,p,fleet,"Moon")=="" and fleet.to=="Moon")
+	R.state(p).Energy=50.0
+	for i in 8:
+		game.turn+=1
+		R.turn(game,p)
+	assert(fleet.at=="Moon" and p.space.probed.has("Moon"))
+	assert(R.build(game,p,"Solar collector","Moon")=="" and R.income(game,p).Energy>=4.0)
+	assert(R.begin(game,p,"Asteroid capture","Belt")!="")
 	# Victories can only be claimed once history is well under way.
 	game.turn=200
-	assert(p.seen.size()==2562 and p.projects.size()==4)
+	assert(p.seen.size()==2562 and p.projects.size()==6)
 	game.finish_player()
 	print("winner ",game.winner," streak ",p.streak," turn ",game.turn)
 	assert(game.winner<0 and p.streak["Scientific"]==1)

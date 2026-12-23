@@ -25,6 +25,7 @@ static func moves(f, k, domain):
 ## Industry needed for an item, after a people's own traditions.
 static func price(sim, f, k):
  k = sim.order_name(k)
+ if sim.Projects.ROWS.has(k): return sim.Projects.ROWS[k][1]
  var base = sim.UNITS[k][1] if k in sim.UNITS else (sim.BUILD[k][1] if k in sim.BUILD else 6 + 4 * sim.address(Works.INFRA[k].tech)[0] - 2 * int(Works.INFRA[k].get("link", false)))
  match f.civ:
   0: if k in sim.WONDERS: base *= 0.75
@@ -73,10 +74,10 @@ static func income(sim, c, worked, coastal, v):
  Roster.income(sim, c, worked, coastal, v)
  return v
 
-static func housing(sim, c):
+static func vigor(sim, c):
  match civ(sim, c.owner):
-  14: return 3 * int(sim.faithful(c))
- return Roster.PERKS.get(civ(sim, c.owner), {}).get("housing", 0)
+  14: return 9 * int(sim.faithful(c))
+ return Roster.PERKS.get(civ(sim, c.owner), {}).get("vigor", 0)
 
 static func walls(sim, c): return 0
 

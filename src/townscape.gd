@@ -408,8 +408,12 @@ func refresh(from = 0):
  var hosts = {}
  # City states are towns like any other, built in the way of their country and age.
  for post in sim.posts:
-  if post.type != "Envoy" or post.at in hosts or not sim.p.seen.has(post.at): continue
+  if post.type not in ["Envoy", "Free"] or post.at in hosts or not sim.p.seen.has(post.at): continue
   var age = sim.p.age
+  if post.type == "Free":
+   hosts[post.at] = post.city.merged({"owner": post.id}, true)
+   sprawl[post.at] = 0.8
+   continue
   hosts[post.at] = {"at": post.at, "owner": post.id, "pop": 7 + 2 * age, "built": ["City walls", "Market", "Temple"] if age > 2 else [], "urban": []}
   sprawl[post.at] = 0.8
  for post in sim.posts:
@@ -917,6 +921,10 @@ func infrastructure(i, t, res, out):
    bare[i] = 0.72
    put(out, "Fort", spot(t.p, i, yaw, 1.75))
    scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
+  "Launch pad":
+   bare[i] = 0.8
+   put(out, "Spaceport", spot(t.p, i, yaw, 1.5))
+   scatter(i, "Tank", 4, 0.24, 0.32, 1.2, out)
   "Missile silo":
    bare[i] = 0.7
    put(out, "Missile silo", spot(t.p, i, yaw, 2.4))
@@ -1369,7 +1377,7 @@ func stream_in(force = false):
  for i in cache:
   if cache[i][1].is_empty(): continue
   var d = look.distance_squared_to(g.w.tiles[i].p)
-  if d > [1.0, 1.5, 2.1][near]: continue
+  if d > [1.0, 1.5, 2.1][near] * g.reach_far: continue
   var t = g.w.tiles[i]
   var lit = int(t.owner >= 0 and t.owner < g.sim.players.size() and g.sim.has("Electricity", g.sim.players[t.owner]))
   var tier = 2 if near == 2 else int(near > 0 or d > (0.2 if g.quality >= 2 else 0.1))
@@ -1470,7 +1478,7 @@ func draw_herds():
   if not shown.has(b.uid): continue
   var s = shown[b.uid]
   # Nothing beyond the horizon, and no herds at all from orbit.
-  if look.distance_squared_to(tiles[s.at].p) > (1.0 if g.range_now < 6.2 else 1.5): continue
+  if look.distance_squared_to(tiles[s.at].p) > (1.0 if g.range_now < 6.2 else 1.5) * g.reach_far: continue
   var f = clampf(s.time / STRIDE, 0.0, 1.0)
   if f < 1.0:
    var v = tiles[s.from].p.lerp(tiles[s.at].p, smoothstep(0.0, 1.0, f)).normalized()

@@ -81,8 +81,8 @@ func run():
 	# Treasures take fitting slots.
 	c.built.append_array(["Museum","Theater"])
 	p.people=["Ludwig van Beethoven","Katsushika Hokusai"]
-	for k in p.people.duplicate():sim.use_person(k)
-	assert("Ode to Joy" in c.works and "The Great Wave" in c.works and sim.unveiled.size()==2)
+	while p.people:sim.use_person(p.people[0])
+	assert("Ode to Joy" in c.works+p.works and "The Great Wave" in c.works+p.works and sim.unveiled.size()==5)
 	for k in sim.Treasures.ITEMS:assert(ResourceLoader.exists(sim.Treasures.picture(k)),k)
 	for k in sim.Treasures.SONGS.values():assert(ResourceLoader.exists("res://audio/%s.ogg"%k),k)
 	for id in sim.world.tiles.size():p.seen[id]=true
@@ -93,7 +93,7 @@ func run():
 	assert(sim.Treasures.excavate(sim,digger)=="" and sim.Treasures.excavate(sim,digger)!="")
 	# War: civilians are taken, land is pillaged, routes end.
 	p.people.append("Zoroaster")
-	sim.use_person("Zoroaster","Pilgrimage")
+	sim.use_person("Zoroaster",sim.Faiths.open_beliefs(p)[0])
 	assert(sim.holy_city(0)==c)
 	sim.diplomacy(1,"Declare war")
 	assert(1 in p.war and not m.has("trade"))
@@ -115,17 +115,23 @@ func run():
 	p.relics=[]
 	p.faith=""
 	sim.great_people()
-	assert(p.relics.is_empty() and not sim.legends.has("Scroll of the covenant"))
+	assert(p.relics.is_empty() and not sim.legends.has("Dead Sea Scrolls"))
+	# Each relic asks for three things, in any order, and they need not all hold at once.
 	p.faith=faith if faith else "Sun"
 	p.tech.append("Theology")
+	if "Library" not in c.built:c.built.append("Library")
 	c.faith.clear()
 	sim.great_people()
-	assert("Scroll of the covenant" in p.relics and not sim.legends.has("Votive sun"))
+	assert(p.relic_deeds["Dead Sea Scrolls"].count(true)==2 and "Dead Sea Scrolls" not in p.relics)
 	c.faith[0]=5
-	if "Sacred site" not in c.built:c.built.append("Sacred site")
+	var follow=c.duplicate(true)
+	follow.at=d.at
+	follow.pop=5
+	sim.cities.append(follow)
 	sim.great_people()
-	assert(sim.legends.get("Votive sun",-1)==0 and "Votive sun" in p.relics)
-	assert(not sim.legends.has("Stone mask") or sim.world.tiles.any(func(t):return t.has("dug")))
+	sim.cities.erase(follow)
+	assert("Dead Sea Scrolls" in p.relics and sim.legends["Dead Sea Scrolls"]==0)
+	assert(not sim.legends.has("Mask of Pakal") or sim.world.tiles.any(func(t):return t.has("dug")))
 	# Sight from a town follows the ground.
 	var ground=sim.world.tiles[c.at]
 	var seen={}

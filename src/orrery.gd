@@ -1,231 +1,502 @@
-extends Node3D
-## 3D strategic map of the home star system. Distances use a square-root scale so the
-## inner worlds and the outer giants fit on one screen; motion follows the turn clock.
+extends "res://src/spacescape.gd"
+## The home star system. Distances follow a square root, so that the inner worlds and the outer giants share one
+## picture, and every orbit moves with the turn clock. Fleets, works and structures are drawn where they are.
 var system
-var sim
-var cam = Camera3D.new()
-var yaw = 0.6
-var pitch = 0.72
-var distance = 46.0
-var nodes = {}
-var orbit_mat = StandardMaterial3D.new()
-var selected = ""
-var marker = MeshInstance3D.new()
-var flights = Node3D.new()
-var drift = 0.0
+var shown_turn = -1.0
+var spin = 0.0
+var belt
+var orbits = {}
+var dress = {}
+var glint = {}
+var follow = true
+var light = OmniLight3D.new()
+const SKIN = {"Ember": "ember", "Veil": "veil", "Rust": "rust", "Titanus": "titanus", "Ochre": "ochre", "Glacier": "glacier", "Rime": "rime", "Wanderer": "wanderer", "Moon": "moon", "Comet Ilar": "wanderer"}
+const AIR = {"Veil": Color(0.98, 0.86, 0.6, 0.9), "Home": Color(0.4, 0.66, 1.0, 1.0), "Rust": Color(0.95, 0.68, 0.5, 0.3), "Titanus": Color(0.95, 0.82, 0.66, 0.35), "Ochre": Color(0.98, 0.9, 0.68, 0.35), "Glacier": Color(0.66, 0.95, 1.0, 0.6), "Rime": Color(0.4, 0.6, 1.0, 0.7)}
+const LEAN = {"Home": 0.41, "Rust": 0.44, "Ochre": 0.47, "Glacier": 1.5, "Rime": 0.49, "Titanus": 0.05}
+const RUNS = ["Ember", "Rust", "Wanderer", "Moon"]
+const SUN = 1.7
 
-func scale_au(a):
- return 4.6 * sqrt(a)
+func scale_au(a): return 1.6 + 4.6 * sqrt(a)
 
-func _ready():
- add_child(cam)
- cam.fov = 42.0
- cam.far = 400.0
- orbit_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- orbit_mat.albedo_color = Color(0.55, 0.7, 0.9, 0.35)
- orbit_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- add_child(flights)
- var ring = TorusMesh.new()
- ring.inner_radius = 0.55
- ring.outer_radius = 0.62
- marker.mesh = ring
- var mm = StandardMaterial3D.new()
- mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mm.albedo_color = Color("ffdc78")
- marker.material_override = mm
- add_child(marker)
-
-func sphere(r, col, glow = 0.0):
+func ball(r, mat, detail = 48):
  var m = MeshInstance3D.new()
  var s = SphereMesh.new()
  s.radius = r
  s.height = r * 2
- s.radial_segments = 28
- s.rings = 14
+ s.radial_segments = detail
+ s.rings = detail / 2
  m.mesh = s
- var mat = StandardMaterial3D.new()
- mat.albedo_color = col
- mat.roughness = 0.85
- if glow > 0:
-  mat.emission_enabled = true
-  mat.emission = col
-  mat.emission_energy_multiplier = glow
  m.material_override = mat
  return m
 
-func circle(r, ecc = 0.0):
- var im = ImmediateMesh.new()
- im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
- for k in 129:
-  var t = TAU * k / 128.0
-  var rr = r
-  if ecc > 0: rr = r * (1.0 - ecc * ecc) / (1.0 + ecc * cos(t))
-  im.surface_add_vertex(Vector3(cos(t) * rr, 0, sin(t) * rr))
- im.surface_end()
+func world_mat(name, kind, order = 0):
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/world.gdshader")
+ var k = SKIN.get(name, ["moon", "icemoon", "sulfur"][order % 3] if kind == "Moon" else "ember")
+ mat.set_shader_parameter("map", load("res://art/space/%s.webp" % k))
+ if ResourceLoader.exists("res://art/space/%s_n.webp" % k):
+  mat.set_shader_parameter("bump", load("res://art/space/%s_n.webp" % k))
+  mat.set_shader_parameter("relief", 0.9)
+ if AIR.has(name): mat.set_shader_parameter("air", AIR[name])
+ return mat
+
+## The people's own planet, painted from its map as it stands today, with the lamps of its cities.
+var home_key = []
+var home_map
+var home_lamps
+func home_paint(mat):
+ var w = sim.world
+ var key = [w.world_seed, sim.turn / 10, sim.cities.size()]
+ if key != home_key:
+  home_key = key
+  var wide = 512
+  var high = 256
+  var img = Image.create(wide, high, true, Image.FORMAT_RGBA8)
+  var tones = []
+  for t in w.tiles:
+   var c = w.color(t)
+   c.a = 0.0 if t.water and t.bio != "Sea ice" else 1.0
+   tones.append(c)
+  var id = 0
+  for y in high:
+   var lat = PI * (y + 0.5) / high
+   for x in wide:
+    var lon = TAU * (x + 0.5) / wide
+    var v = Vector3(sin(lon) * sin(lat), cos(lat), cos(lon) * sin(lat))
+    # A ragged edge, so that the hexagons do not show from space.
+    v = (v + Vector3(sin(v.y * 71.0 + v.z * 37.0), sin(v.z * 67.0 + v.x * 41.0), sin(v.x * 73.0 + v.y * 43.0)) * w.spacing * 0.22).normalized()
+    id = w.locate(v, id)
+    img.set_pixel(x, y, tones[id])
+  img.generate_mipmaps()
+  home_map = ImageTexture.create_from_image(img)
+  var lamps = Image.create(wide, high, false, Image.FORMAT_RGB8)
+  for c in sim.cities:
+   if c.pop < 5: continue
+   var v = w.tiles[c.at].p
+   var at = Vector2(fposmod(atan2(v.x, v.z), TAU) / TAU * wide, acos(clampf(v.y, -1.0, 1.0)) / PI * high)
+   var r = 1.0 + sqrt(c.pop) * 0.55
+   for dy in range(-6, 7):
+    for dx in range(-6, 7):
+     var g = exp(-(dx * dx + dy * dy) / (r * r)) * (0.55 + 0.45 * fposmod(sin(dx * 12.9 + dy * 78.2 + c.at) * 43.7, 1.0))
+     var px = posmod(int(at.x) + dx, wide)
+     var py = clampi(int(at.y) + dy, 0, high - 1)
+     var was = lamps.get_pixel(px, py)
+     lamps.set_pixel(px, py, Color(maxf(was.r, g), maxf(was.g, g * 0.78), maxf(was.b, g * 0.42)))
+  home_lamps = ImageTexture.create_from_image(lamps)
+ mat.set_shader_parameter("map", home_map)
+ mat.set_shader_parameter("lamps", home_lamps)
+ mat.set_shader_parameter("sea", 1.0)
+ mat.set_shader_parameter("cloud", preload("res://art/space/clouds.webp"))
+ mat.set_shader_parameter("cloudy", 0.9)
+
+func orbit_line(b):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_LINE_STRIP)
+ for k in 257:
+  var t = TAU * k / 256.0
+  var r = b.a
+  if b.has("ecc"): r = b.a * (1.0 - b.ecc * b.ecc) / (1.0 + b.ecc * cos(t))
+  st.set_uv(Vector2(k / 256.0, 0))
+  st.add_vertex(Vector3(cos(t), 0, sin(t)) * scale_au(r))
  var m = MeshInstance3D.new()
- m.mesh = im
- m.material_override = orbit_mat
+ m.mesh = st.commit()
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/orbit.gdshader")
+ if b.get("home", false): mat.set_shader_parameter("tint", Color(0.49, 0.93, 0.86, 0.75))
+ m.material_override = mat
+ orbits[b.name] = mat
  return m
 
+func annulus(a, b):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for k in 128:
+  for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
+   var t = TAU * v[0] / 128.0
+   st.set_uv(Vector2(v[1], 0.5))
+   st.add_vertex(Vector3(cos(t), 0, sin(t)) * (b if v[1] else a))
+ return st.commit()
+
 func build(sys, s):
+ var again = system == sys
  system = sys
  sim = s
- for k in nodes: nodes[k].queue_free()
- nodes.clear()
- var sun = sphere(1.6, Color("ffd98a"), 3.0)
+ wipe()
+ orbits = {}
+ dress = {}
+ glint = {}
+ bounds = [0.9, 130.0]
+ if not again: shown_turn = -1.0
+ backdrop(preload("res://art/space/milkyway.webp"), 0.55, 0.12)
+ light = OmniLight3D.new()
+ light.omni_range = 320.0
+ light.light_energy = 3.0
+ light.omni_attenuation = 0.05
+ light.light_color = Color("fff2dc")
+ add_child(light)
+ var hot = {"F7": Color(1.0, 0.98, 0.96), "G2": Color(1.0, 0.95, 0.84), "G5": Color(1.0, 0.92, 0.78), "G8": Color(1.0, 0.89, 0.72), "K1": Color(1.0, 0.8, 0.58)}.get(system.star["class"], Color(1.0, 0.95, 0.84))
+ var sm = ShaderMaterial.new()
+ sm.shader = preload("res://art/star.gdshader")
+ sm.set_shader_parameter("map", preload("res://art/space/sun.webp"))
+ sm.set_shader_parameter("tint", hot)
+ var sun = ball(SUN, sm, 64)
+ sun.set_meta("wide", SUN)
  add_child(sun)
  nodes["Star"] = sun
- var light = OmniLight3D.new()
- light.omni_range = 260.0
- light.light_energy = 2.2
- light.omni_attenuation = 0.2
- sun.add_child(light)
- var env = WorldEnvironment.new()
- var e = Environment.new()
- e.background_mode = Environment.BG_SKY
- e.sky = Sky.new()
- var pano = ShaderMaterial.new()
- pano.shader = preload("res://art/stars.gdshader")
- e.sky.sky_material = pano
- e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
- e.ambient_light_color = Color("3a4a66")
- e.ambient_light_energy = 0.6
- env.environment = e
- sun.add_child(env)
+ var crown = MeshInstance3D.new()
+ var q = QuadMesh.new()
+ q.size = Vector2.ONE * SUN * 12.0
+ crown.mesh = q
+ var cm = ShaderMaterial.new()
+ cm.shader = preload("res://art/corona.gdshader")
+ cm.set_shader_parameter("disc", 1.0 / 6.0)
+ cm.set_shader_parameter("tint", hot * Color(1.0, 0.8, 0.52))
+ crown.material_override = cm
+ crown.custom_aabb = AABB(Vector3.ONE * -SUN * 7, Vector3.ONE * SUN * 14)
+ sun.add_child(crown)
+ for b in system.bodies:
+  add_child(orbit_line(b))
+  if b.kind == "Belt":
+   add_belt(b)
+   continue
+  var holder = Node3D.new()
+  add_child(holder)
+  nodes[b.name] = holder
+  var r = maxf(0.2, b.radius) if b.kind != "Comet" else 0.1
+  holder.set_meta("wide", r)
+  var axis = Node3D.new()
+  axis.rotation = Vector3(0.0, 0.7, LEAN.get(b.name, 0.08))
+  holder.add_child(axis)
+  var mat = world_mat(b.name, b.kind)
+  if b.home: home_paint(mat)
+  var m = ball(r, mat, 72 if b.radius > 0.5 or b.home else 48)
+  axis.add_child(m)
+  dress[b.name] = {"ball": m, "mat": mat, "axis": axis, "r": r}
+  if AIR.has(b.name) and AIR[b.name].a >= 0.3:
+   var am = ShaderMaterial.new()
+   am.shader = preload("res://art/air.gdshader")
+   am.set_shader_parameter("tint", AIR[b.name])
+   holder.add_child(ball(r * 1.05, am, 48))
+  if b.name in ["Ochre", "Glacier"]:
+   var a = r * (1.28 if b.name == "Ochre" else 1.7)
+   var z = r * (2.3 if b.name == "Ochre" else 1.8)
+   var ring_ = MeshInstance3D.new()
+   ring_.mesh = annulus(a, z)
+   var rm = ShaderMaterial.new()
+   rm.shader = preload("res://art/rings.gdshader")
+   rm.set_shader_parameter("map", preload("res://art/space/rings.png"))
+   rm.set_shader_parameter("radius", r)
+   ring_.material_override = rm
+   axis.add_child(ring_)
+   dress[b.name].ring = rm
+   if b.name == "Ochre":
+    mat.set_shader_parameter("ring_in", a)
+    mat.set_shader_parameter("ring_out", z)
+  if b.kind == "Comet": add_tails(holder)
+  var name = title("Home" if b.home else b.name, Color("7deedb") if b.home else Color("d9e4ee"), 24 if b.home else 20, -16)
+  holder.add_child(name)
+  labels[b.name] = name
+  for j in b.moons.size():
+   var moon = b.moons[j]
+   var mr = maxf(0.075, moon.radius)
+   var mn = ball(mr, world_mat(moon.name, "Moon", j + 1 if not b.home else 0), 32)
+   mn.set_meta("wide", mr)
+   holder.add_child(mn)
+   nodes[moon.name] = mn
+   var tag = title(moon.name, Color("aebccb"), 15, -14)
+   mn.add_child(tag)
+   labels[moon.name] = tag
+ furnish()
+ place()
+ if not again: middle = Vector3.ZERO
+
+func add_belt(b):
+ # Rocks of three shapes, tumbling on their own orbits.
+ belt = Node3D.new()
+ add_child(belt)
+ var rng = RandomNumberGenerator.new()
+ rng.seed = 11
+ for shape in 3:
+  var st = SurfaceTool.new()
+  var base = SphereMesh.new()
+  base.radius = 0.05
+  base.height = 0.1
+  base.radial_segments = 9
+  base.rings = 5
+  st.create_from(base, 0)
+  var data = MeshDataTool.new()
+  data.create_from_surface(st.commit(), 0)
+  for i in data.get_vertex_count():
+   var v = data.get_vertex(i)
+   var d = v.normalized()
+   data.set_vertex(i, v * (0.72 + 0.4 * sin(d.x * 4.1 + shape * 2.0) * cos(d.y * 3.7 + shape) + 0.26 * sin(d.z * 7.3 + d.x * 5.0)) * Vector3(1.25, 0.8, 0.95))
+  var arr = ArrayMesh.new()
+  data.commit_to_surface(arr)
+  var tidy = SurfaceTool.new()
+  tidy.create_from(arr, 0)
+  tidy.generate_normals()
+  var mm = MultiMesh.new()
+  mm.transform_format = MultiMesh.TRANSFORM_3D
+  mm.use_colors = true
+  mm.mesh = tidy.commit()
+  mm.instance_count = 620
+  for k in 620:
+   var t = rng.randf() * TAU
+   var r = scale_au(b.a * (1.0 + rng.randfn(0.0, 0.12)))
+   var big = 0.3 + pow(rng.randf(), 5.0) * 2.4
+   mm.set_instance_transform(k, Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU).scaled(Vector3.ONE * big), Vector3(cos(t) * r, rng.randfn(0.0, 0.16), sin(t) * r)))
+   mm.set_instance_color(k, Color("8d8071").lerp(Color("4f4a45"), rng.randf()).lerp(Color("b08c62"), pow(rng.randf(), 3.0)))
+  var inst = MultiMeshInstance3D.new()
+  inst.multimesh = mm
+  var mat = StandardMaterial3D.new()
+  mat.vertex_color_use_as_albedo = true
+  mat.roughness = 0.95
+  inst.material_override = mat
+  belt.add_child(inst)
+ var hub = Node3D.new()
+ hub.position = Vector3(scale_au(b.a), 0, 0)
+ hub.set_meta("wide", 0.2)
+ belt.add_child(hub)
+ nodes[b.name] = hub
+ var name = title(b.name, Color("cbbfae"), 20, -26)
+ hub.add_child(name)
+ labels[b.name] = name
+
+func add_tails(holder):
+ holder.add_child(flare(1.1, Color(0.7, 0.9, 1.0, 0.9)))
+ for k in 2:
+  var pivot = Node3D.new()
+  pivot.name = "Tail%d" % k
+  holder.add_child(pivot)
+  for turn in 2:
+   var m = MeshInstance3D.new()
+   var q = QuadMesh.new()
+   q.size = Vector2(0.9 if k == 0 else 1.7, 6.5 if k == 0 else 4.4)
+   q.center_offset = Vector3(0, -q.size.y / 2.0, 0)
+   m.mesh = q
+   m.rotation.y = turn * PI / 2
+   var mat = ShaderMaterial.new()
+   mat.shader = preload("res://art/tail.gdshader")
+   mat.set_shader_parameter("tint", Color(0.45, 0.72, 1.0) if k == 0 else Color(1.0, 0.86, 0.62))
+   mat.set_shader_parameter("power", 0.9 if k == 0 else 0.5)
+   m.material_override = mat
+   pivot.add_child(m)
+
+## Where a body stands. A comet's distance changes along the way.
+func body_pos(b, turn):
+ if b.kind == "Belt": return Vector3(cos(turn * 0.05), 0, sin(turn * 0.05)) * scale_au(b.a)
+ var p = system.position(b, turn)
+ var dir = p.normalized()
+ return Vector3(dir.x, 0, dir.y) * scale_au(p.length())
+
+func spot_of(name, turn):
+ if name == "Star": return Vector3.ZERO
+ var host = system.parent_of(name)
+ if host:
+  var moon = system.find(name)
+  var t = moon.phase + TAU * turn / moon.period
+  return body_pos(host, turn) + Vector3(cos(t), 0, sin(t)) * moon.r
+ return body_pos(system.find(name), turn)
+
+func size_of(name): return SUN * 1.25 if name == "Star" else nodes[name].get_meta("wide", 0.2) if nodes.has(name) else 0.3
+
+## Everything people have put into space: stations, collectors, shields, fleets, probes and tugs.
+const PARTS = {"Solar collector": "collector", "Orbital shipyard": "station", "Orbital habitat": "station", "Fuel depot": "ship", "Belt foundry": "station", "Ice observatory": "probe", "Radiation shield": "collector"}
+var riders = []
+func furnish():
+ for c in moving.get_children(): c.queue_free()
+ riders = []
+ if sim == null: return
+ var f = sim.p
+ var R = sim.Realms
+ var tone = Color(sim.CIVS[f.civ][7])
+ var placed = {}
+ var hang = func(thing, place, size, lift = 0.0):
+  moving.add_child(thing)
+  thing.scale = Vector3.ONE * size
+  var k = placed.get(place, 0)
+  placed[place] = k + 1
+  riders.append({"node": thing, "place": place, "far": size_of(place) * 1.45 + 0.09 + 0.05 * k, "from": k * 2.1, "lean": 0.35 * (k % 3 - 1), "pace": 0.5 - 0.05 * mini(k, 6), "lift": lift})
+ for place in f.space.get("sites", {}): hang.call(craft("station", tone), place, 0.16)
+ if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.18)
+ if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.1)
+ for place in R.state(f).built:
+  if place != "Star" and system.find(place) == null: continue
+  for k in R.state(f).built[place]:
+   if k == "Dyson swarm": swarm(tone)
+   else: hang.call(craft(PARTS.get(k, "station"), tone), place, 0.3 if place == "Star" else 0.17)
+ for s in R.state(f).fleet:
+  if s.scale != "planetary": continue
+  var ship = craft(craft_kind(s.unit.kind), tone)
+  var mark = badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.35), 0.0003, 70)
+  ship.add_child(mark)
+  if not s.to: hang.call(ship, s.at, 0.2)
+  else:
+   moving.add_child(ship)
+   ship.scale = Vector3.ONE * 0.24
+   riders.append({"node": ship, "trip": [s.at, s.to, s.since, s.due]})
+   path(s.at, s.to, s.since, s.due, tone)
+ for m in f.space.get("missions", []):
+  var probe = craft("probe", tone)
+  moving.add_child(probe)
+  probe.scale = Vector3.ONE * 0.2
+  probe.add_child(badge(sim.Emblems.of("Satellite"), Color("ffdc78"), 0.00026, 70))
+  riders.append({"node": probe, "trip": [system.bodies[2].name, m.target, m.launched, m.arrive]})
+  path(system.bodies[2].name, m.target, m.launched, m.arrive, Color("ffdc78"))
+ for w in R.state(f).work:
+  if R.PROJECTS[w.kind][0] != "planetary": continue
+  var home = system.bodies[2].name
+  var tug = craft("ship", tone)
+  moving.add_child(tug)
+  tug.scale = Vector3.ONE * 0.22
+  tug.add_child(badge(sim.Emblems.of(w.kind), Color("ffdc78"), 0.0003, 70))
+  var since = w.get("since", w.due - R.PROJECTS[w.kind][5])
+  if w.kind in ["Asteroid capture", "Comet harvest"]:
+   # Out empty, home again with the rock in tow.
+   var rock = ball(0.42, skin(Color("8a7a68") if w.kind == "Asteroid capture" else Color("cfe6f2"), 0.1), 10)
+   rock.position = Vector3(0, 0, 0.9)
+   tug.add_child(rock)
+   riders.append({"node": tug, "round": [home, w.place, since, w.due], "rock": rock})
+   path(w.place, home, (since + w.due) / 2.0, w.due, Color("ffb765"))
+  elif w.kind == "Giant skimming":
+   riders.append({"node": tug, "skim": w.place})
+   tug.add_child(flare(1.6, Color(1.0, 0.7, 0.4, 0.8)))
+  elif w.kind == "Grand tour": riders.append({"node": tug, "tour": [since, w.due]})
+  else: riders.append({"node": tug, "place": w.place, "far": size_of(w.place) * 1.9, "from": 0.0, "lean": 0.4, "pace": 0.8, "lift": 0.0})
+ if R.state(f).get("guard", 0) or "Planetary defense" in R.state(f).done:
+  var am = ShaderMaterial.new()
+  am.shader = preload("res://art/air.gdshader")
+  am.set_shader_parameter("tint", Color(0.35, 1.0, 0.85, 0.55))
+  var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
+  moving.add_child(shell)
+  riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+
+## A cloud of mirrors around the star.
+func swarm(tone):
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.mesh = brick(Vector3(0.12, 0.12, 0.006))
+ mm.instance_count = 520
+ for k in 520:
+  var y = 1.0 - 2.0 * (k + 0.5) / 520.0
+  var a = k * 2.399963
+  var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+  mm.set_instance_transform(k, Transform3D(Basis.looking_at(-v, Vector3.UP if absf(v.y) < 0.95 else Vector3.RIGHT), v * SUN * (1.45 + 0.12 * (k % 3))))
+ var inst = MultiMeshInstance3D.new()
+ inst.multimesh = mm
+ inst.material_override = skin(Color("d9b56a").lerp(tone, 0.25), 0.85, 0.35)
+ moving.add_child(inst)
+ riders.append({"node": inst, "swarm": true})
+
+func between(a, b, since, due, turn):
+ var f = clampf((turn - since) / maxf(0.01, due - since), 0.0, 1.0)
+ var from = spot_of(a, since)
+ var to = spot_of(b, due)
+ var side = Vector3(from.z - to.z, 0, to.x - from.x) * 0.22
+ var mid = (from + to) / 2.0 + side + Vector3(0, from.distance_to(to) * 0.08, 0)
+ return from.lerp(mid, f).lerp(mid.lerp(to, f), f)
+
+func path(a, b, since, due, col):
+ var pts = []
+ for k in 49: pts.append(between(a, b, since, due, lerpf(since, due, k / 48.0)))
+ moving.add_child(course(pts, col, (sim.turn - since) / maxf(1.0, due - since)))
+
+func place():
+ var turn = shown_turn if shown_turn >= 0.0 else float(sim.turn)
  for b in system.bodies:
   if b.kind == "Belt":
-   var mm = MultiMesh.new()
-   mm.transform_format = MultiMesh.TRANSFORM_3D
-   var rock = SphereMesh.new()
-   rock.radius = 0.07
-   rock.height = 0.14
-   rock.radial_segments = 6
-   rock.rings = 3
-   mm.mesh = rock
-   mm.instance_count = 260
-   var rng = RandomNumberGenerator.new()
-   rng.seed = 11
-   for k in 260:
-    var t = rng.randf() * TAU
-    var r = scale_au(b.a * rng.randf_range(0.86, 1.14))
-    mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(0.5, 1.6)), Vector3(cos(t) * r, rng.randf_range(-0.25, 0.25), sin(t) * r)))
-   var inst = MultiMeshInstance3D.new()
-   inst.multimesh = mm
-   var rm = StandardMaterial3D.new()
-   rm.albedo_color = Color(system.KINDS.Belt)
-   inst.material_override = rm
-   add_child(inst)
-   nodes[b.name] = inst
-   add_child(circle(scale_au(b.a)))
+   belt.rotation.y = -turn * 0.05
    continue
-  var col = Color(system.KINDS[b.kind])
-  if b.home: col = Color("3f8fd6")
-  var m = sphere(max(0.18, b.radius), col, 0.15 if b.kind == "Comet" else 0.0)
-  add_child(m)
-  nodes[b.name] = m
-  add_child(circle(scale_au(b.a) if not b.has("ecc") else scale_au(b.a), b.get("ecc", 0.0)))
-  if b.kind == "Gas giant" and b.name == "Ochre":
-   var ring = MeshInstance3D.new()
-   var t = TorusMesh.new()
-   t.inner_radius = b.radius * 1.3
-   t.outer_radius = b.radius * 1.9
-   ring.mesh = t
-   ring.scale = Vector3(1, 0.04, 1)
-   var rmat = StandardMaterial3D.new()
-   rmat.albedo_color = Color("cdb48a")
-   ring.material_override = rmat
-   m.add_child(ring)
-  if b.kind == "Comet":
-   var tail = MeshInstance3D.new()
-   var cone = CylinderMesh.new()
-   cone.top_radius = 0.0
-   cone.bottom_radius = 0.28
-   cone.height = 3.0
-   tail.mesh = cone
-   var tm = StandardMaterial3D.new()
-   tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-   tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-   tm.albedo_color = Color(0.8, 0.92, 1.0, 0.35)
-   tail.material_override = tm
-   tail.name = "Tail"
-   m.add_child(tail)
-  for moon in b.moons:
-   var mn = sphere(max(0.08, moon.radius), Color(system.KINDS.Moon))
-   m.add_child(mn)
-   nodes[moon.name] = mn
- place(0.0)
-
-func body_pos(b, turn):
- if b.kind == "Belt": return Vector3(scale_au(b.a), 0, 0)
- var p = system.position(b, turn)
- var r = p.length()
- var d = scale_au(r)
- var dir = p.normalized() if r > 0 else Vector2.RIGHT
- return Vector3(dir.x * d, 0, dir.y * d)
-
-func place(extra):
- var turn = float(sim.turn) + extra
- for b in system.bodies:
-  if b.kind == "Belt": continue
   var n = nodes[b.name]
   n.position = body_pos(b, turn)
+  orbits[b.name].set_shader_parameter("at", fposmod(system.angle(b, turn) / TAU, 1.0))
+  var d = dress[b.name]
+  d.ball.rotation.y = spin * (0.5 if b.radius > 0.5 else 0.22)
+  if d.has("ring"):
+   d.ring.set_shader_parameter("middle", n.position)
+   d.mat.set_shader_parameter("middle", n.position)
+   d.mat.set_shader_parameter("pole", d.axis.global_basis.y.normalized())
   if b.kind == "Comet":
-   var tail = n.get_node("Tail")
    var away = n.position.normalized()
-   tail.position = away * 1.6
-   tail.basis = Basis(Quaternion(Vector3.DOWN, away))
+   var near = clampf(16.0 / maxf(4.0, n.position.length()), 0.35, 1.7)
+   for k in 2:
+    var t = n.get_node("Tail%d" % k)
+    var dir = away if k == 0 else (away + Vector3(-away.z, 0, away.x) * -0.35).normalized()
+    t.basis = Basis(Quaternion(Vector3.DOWN, dir)).scaled(Vector3.ONE * near)
   for moon in b.moons:
    var t = moon.phase + TAU * turn / moon.period
-   nodes[moon.name].position = Vector3(cos(t), 0, sin(t)) * moon.r
- if selected and nodes.has(selected):
-  marker.visible = true
-  marker.global_position = nodes[selected].global_position
-  marker.scale = Vector3.ONE * max(1.0, (system.find(selected).radius if system.find(selected) else 0.5) * 2.2)
- else: marker.visible = false
- for c in flights.get_children(): c.queue_free()
- var home = system.bodies[2]
- for mission in sim.p.get("space", {}).get("missions", []):
-  var target = system.find(mission.target)
-  var host = system.parent_of(mission.target)
-  if host: target = host
-  if target == null: continue
-  var start = mission.launched
-  var span = max(1.0, mission.arrive - start)
-  var f = clamp((turn - start) / span, 0.0, 1.0)
-  var a = body_pos(home, start)
-  var b2 = body_pos(target, mission.arrive)
-  var dot = sphere(0.12, Color("ffdc78"), 2.0)
-  flights.add_child(dot)
-  dot.position = a.lerp(b2, f) + Vector3(0, sin(f * PI) * 2.0, 0)
+   nodes[moon.name].position = Vector3(cos(t), 0.06 * sin(t), sin(t)) * moon.r
+   nodes[moon.name].rotation.y = -t
+ var here = float(sim.turn) + fposmod(turn, 1.0) * 0.0 + (turn - float(sim.turn))
+ for e in riders:
+  if e.has("swarm"): e.node.rotation.y = spin * 0.06
+  elif e.has("place"):
+   var a = e.from + spin * e.pace
+   var at = spot_of(e.place, turn) if e.place == "Star" or not nodes.has(e.place) else nodes[e.place].global_position
+   e.node.position = at + Vector3(cos(a), sin(a) * e.lean, sin(a)) * e.far
+   if e.far > 0.0: e.node.look_at(e.node.position + Vector3(-sin(a), cos(a) * e.lean, cos(a)))
+  elif e.has("trip"): fly(e.node, between(e.trip[0], e.trip[1], e.trip[2], e.trip[3], here), between(e.trip[0], e.trip[1], e.trip[2], e.trip[3], here + 0.05), spot_of(e.trip[1], e.trip[3]))
+  elif e.has("round"):
+   var r = e.round
+   var half = (r[2] + r[3]) / 2.0
+   var back = here > half
+   e.rock.visible = back
+   if back: fly(e.node, between(r[1], r[0], half, r[3], here), between(r[1], r[0], half, r[3], here + 0.05), spot_of(r[0], r[3]))
+   else: fly(e.node, between(r[0], r[1], r[2], half, here), between(r[0], r[1], r[2], half, here + 0.05), spot_of(r[1], half))
+  elif e.has("skim"):
+   var a = spin * 0.9
+   var r = size_of(e.skim) * (1.03 + 0.35 * absf(sin(a * 0.5)))
+   e.node.position = nodes[e.skim].global_position + Vector3(cos(a), 0.15, sin(a)) * r
+   e.node.look_at(e.node.position + Vector3(-sin(a), 0, cos(a)))
+  elif e.has("tour"):
+   var stops = ["Home", "Rust", "Titanus", "Ochre", "Glacier", "Rime"]
+   var f = clampf((here - e.tour[0]) / maxf(1.0, e.tour[1] - e.tour[0]), 0.0, 0.999) * (stops.size() - 1)
+   var a = spot_of(system.bodies[2].name if int(f) == 0 else stops[int(f)], here)
+   var b = spot_of(stops[int(f) + 1], here)
+   fly(e.node, a.lerp(b, fposmod(f, 1.0)) + Vector3(0, 0.5, 0), b, b)
+
+func fly(node, at, ahead, goal):
+ node.position = at
+ var way = ahead if at.distance_to(ahead) > 0.0005 else goal
+ if at.distance_to(way) > 0.0005 and absf((way - at).normalized().y) < 0.99: node.look_at(way)
 
 func _process(delta):
  if not visible or system == null: return
- drift += delta * 0.08
- place(fmod(drift, 1.0))
- cam.position = Vector3(cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch)) * distance
- cam.look_at(Vector3.ZERO)
+ spin += delta
+ # The clock runs a little way into the turn and waits there; a new turn carries every world onward.
+ var goal = float(sim.turn) + 0.45
+ if shown_turn < 0.0 or absf(goal - shown_turn) > 12.0: shown_turn = float(sim.turn)
+ shown_turn = move_toward(shown_turn, goal, delta * maxf(0.012, (goal - shown_turn - 0.45) * 0.9))
+ place()
+ var at = nodes[selected].global_position if follow and selected and nodes.has(selected) else Vector3.ZERO
+ var near = size_of(selected) * 2.4 if follow and selected else 4.0
+ bounds[0] = maxf(0.5, near)
+ distance = maxf(distance, bounds[0])
+ aim(delta, at)
+ marker.visible = selected != "" and nodes.has(selected)
+ if marker.visible:
+  marker.global_position = nodes[selected].global_position
+  marker.scale = Vector3.ONE * maxf(size_of(selected) * 3.3, eased * 0.045)
+  marker.material_override.albedo_color.a = 0.85 if eased > size_of(selected) * 9.0 else 0.0
+ for k in labels:
+  var host = system.parent_of(k)
+  labels[k].visible = eased < 9.0 if host else true
+  labels[k].global_position = nodes[k].global_position - cam.global_basis.y * size_of(k) * 1.12
 
-func drag(rel):
- yaw += rel.x * 0.006
- pitch = clamp(pitch + rel.y * 0.005, 0.12, 1.45)
-
-func zoom(step):
- distance = clamp(distance * step, 12.0, 120.0)
+## Swing round to the side of a world that the star lights.
+func face_light():
+ if selected in ["", "Star"] or not nodes.has(selected): return
+ var p = spot_of(selected, shown_turn if shown_turn >= 0.0 else float(sim.turn))
+ turn_to = atan2(-p.z, -p.x) + 0.85
 
 func pick(pt):
- var best = ""
- var dist = 36.0
- for k in nodes:
-  if k == "Star" or not nodes[k] is MeshInstance3D: continue
-  var w = nodes[k].global_position
-  if cam.is_position_behind(w): continue
-  var d = cam.unproject_position(w).distance_to(pt)
-  if d < dist:
-   dist = d
-   best = k
+ var best = super(pt)
+ if best: return best
  for b in system.bodies:
-  if b.kind == "Belt" and best == "":
-   var c = cam.unproject_position(Vector3.ZERO)
-   var r = cam.unproject_position(Vector3(scale_au(b.a), 0, 0)).distance_to(c)
-   if abs(pt.distance_to(c) - r) < 14: best = b.name
- return best
+  if b.kind != "Belt": continue
+  var from = cam.project_ray_origin(pt)
+  var way = cam.project_ray_normal(pt)
+  if absf(way.y) < 0.01: continue
+  var hit = from - way * from.y / way.y
+  if (hit - from).dot(way) > 0 and absf(hit.length() - scale_au(b.a)) < 0.9: return b.name
+ return ""

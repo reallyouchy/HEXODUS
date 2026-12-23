@@ -156,7 +156,7 @@ func refresh():
   done[u.at] = true
   if sim.UNITS[u.kind][7] == "Space": continue
   var boat = ""
-  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.has("Sailing", sim.players[u.owner]):
+  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.has("Seafaring", sim.players[u.owner]):
    var age = sim.players[u.owner].age
    boat = "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
   var s = assemble(ranks(u.kind, u.hp, boat, u.get("person", "")), self)

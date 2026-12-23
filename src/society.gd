@@ -1,30 +1,18 @@
 extends RefCounted
 
-## Society and environment: education, jobs, living standards, migration, crime, revolts and
-## secession; pollution, a warming climate, melting ice and finite deposits.
+## Society and environment: jobs, happiness, migration and crime; pollution, a warming climate,
+## melting ice and finite deposits. Loyalty, rebels and free cities live in loyalty.gd.
 ##
-## Each settlement tracks education (from institutions), jobs (worked land plus staffed
-## buildings) and a living standard built from health, housing room, wealth and education.
-## People drift toward better living standards along routes and borders. Idle, poor, crowded
-## places breed crime. Where legitimacy is low and the people do not share their rulers'
-## culture, settlements revolt or secede to the people whose culture they share.
-## Industry pollutes; pollution harms health locally and warms the planet. Warming melts ice,
-## dries the land and feeds storms. Mines and wells deplete.
-const SCHOOLS = {"School": 10, "University": 15, "Library": 10, "Imperial academy": 15, "Basilikoi": 10, "Museum": 5, "Electronics plant": 5}
-const EDU_TECH = [["Writing", 8], ["Scholasticism", 20], ["Printing Press", 8], ["Scientific Method", 8], ["Computers", 10], ["Internet", 10], ["Artificial Intelligence", 10]]
+## Happiness comes from health, prosperity, pleasures, faith and peace. People drift toward happier places
+## along routes and borders. Idle, crowded places breed crime. Industry pollutes; pollution harms health
+## locally and warms the planet. Warming melts ice, dries the land and feeds storms.
+## Places people go to be glad.
+const DELIGHTS = {"Garden": 3, "Amphitheater": 5, "Theater": 5, "Park": 5, "Bathhouse": 4, "Colosseum": 8, "Ballcourt": 4, "Market": 2, "Broadcast tower": 3, "Museum": 3, "Salon": 3, "Playhouse": 3, "Odeon": 3}
 const DIRTY = {"Factory": 3, "Foundry": 3, "Refinery": 4, "Electronics plant": 1, "Spaceport": 2}
 const FINITE = ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Silver", "Gems", "Uranium"]
 
 var warming = 0.0  # degrees of global warming
 var emissions = 0.0  # this round's total
-
-func education(sim, c):
- var f = sim.players[c.owner]
- var v = 5
- for b in c.built: v += SCHOOLS.get(b, 0)
- for k in EDU_TECH:
-  if k[0] in f.tech: v += k[1]
- return clampi(v, 0, 100)
 
 func jobs(sim, c):
  return c.pop - maxi(0, sim.assign(c).idle - 1)
@@ -32,23 +20,21 @@ func jobs(sim, c):
 func unemployed(sim, c):
  return max(0, c.pop - jobs(sim, c))
 
-func wealth(sim, c):
+func prosperity(sim, c):
  var f = sim.players[c.owner]
  var towns = max(1, sim.towns(f.id).size())
  return clampi(int(30.0 * f.stock.Gold / max(1.0, towns * c.pop * 6.0)) + int(10 * f.routes.size()), 0, 100)
 
-## Living standard 0-100 from health, room to live, wealth, education and work.
-func living(sim, c):
- var room = clamp((sim.housing(c) - c.pop + 2) * 8, 0, 30)
- var idle = unemployed(sim, c) * 6
- return clampi(int(sim.health(c) * 0.35 + room + wealth(sim, c) * 0.2 + education(sim, c) * 0.25 - idle - c.get("pollution", 0.0) * 0.5), 0, 100)
-
 func crime(sim, c):
  var f = sim.players[c.owner]
- var v = unemployed(sim, c) * 6 + max(0, c.pop - 6) * 2 + int(30.0 * sim.unrest(f)) - education(sim, c) / 5
+ var v = unemployed(sim, c) * 6 + max(0, c.pop - 6) * 2 + int(30.0 * sim.unrest(f)) - 2 * f.age
  if "Government" in f.tech: v -= 8
- if "Courthouse" in c.built: v -= 10
+ if "Laws" in f.tech: v -= 4
+ if "Courthouse" in c.built: v -= 14
+ if "Barracks" in c.built: v -= 3
+ if c.get("agitated", 0) > sim.turn: v += 12
  return clampi(v, 0, 100)
+
 ## Births and deaths per settlement, shown to the player; growth itself uses the food model.
 func vital(sim, c):
  return sim.Life.rates(sim, c, sim.income(c)[0])
@@ -79,46 +65,7 @@ func play_round(sim, rng):
  warming = clamp(warming + emissions * 0.0004 - 0.004, 0.0, 6.0)
  if warming > 0.5: melt(sim, rng)
  migrate(sim, rng)
- revolts(sim, rng)
- loyalty(sim)
-
-## Loyalty drifts down where another people's culture holds two thirds of a settlement and outshines
-## its rulers; at zero the settlement joins that people without a fight. Garrisons and courts slow it.
-func loyalty(sim):
- for c in sim.cities.duplicate():
-  if c.owner >= sim.players.size(): continue
-  var best = -1
-  var top = 0
-  for id in c.culture:
-   if id != c.owner and id < sim.players.size() and c.culture[id] > top:
-    top = c.culture[id]
-    best = id
-  var l=c.get("loyalty",100.)
-  if sim.turmoil(sim.players[c.owner]):l=maxf(5.,l-6.)
-  if best < 0 or top * 3 < c.pop * 2 or c.pop < 3 or best in sim.players[c.owner].war:
-   c["loyalty"] = min(100.0, l + 4.0)
-   continue
-  var rival = sim.players[best]
-  var ruler = sim.players[c.owner]
-  var near = sim.towns(best).any(func(x): return sim.world.near(x.at, c.at) < 7)
-  var pull=(sim.influence(rival)+rival.tourism*.2)/max(1.,sim.influence(ruler)+ruler.tourism*.2)
-  if not near or pull < 1.3:
-   c["loyalty"] = min(100.0, l + 2.0)
-   continue
-  var drop = clamp(pull * 2.0, 2.0, 8.0)
-  if "Courthouse" in c.built: drop *= 0.6
-  if sim.unit_at(c.at) and sim.unit_at(c.at).owner == c.owner: drop *= 0.7
-  c["loyalty"] = l - drop
-  if l >= 50.0 and c.loyalty < 50.0: sim.log_event(c.owner, "%s is drawn to %s culture   ·   loyalty falling" % [c.name, sim.CIVS[rival.civ][0]])
-  if c.loyalty <= 0.0 and sim.towns(c.owner).size() > 1:
-   var old = c.owner
-   c.owner = best
-   sim.claim_land()
-   c.job = ""
-   c.locked.clear()
-   c["loyalty"] = 60.0
-   sim.log_event(old, "%s chose to join %s" % [c.name, sim.label(best)])
-   sim.log_event(best, "%s left %s and joined you, drawn by your culture" % [c.name, sim.label(old)])
+ sim.Loyalty.play_round(sim, rng)
 
 ## Warming turns the coldest land and sea ice into tundra and open water, a few cells a round.
 func melt(sim, rng):
@@ -141,18 +88,19 @@ func melt(sim, rng):
 ## Compare food security and opportunities once per round, before any family moves.
 func happiness(sim, c):
  var f = sim.players[c.owner]
- var content = living(sim, c) + 12 + int(f.get("legit", 60.0) * 0.12)
- content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 3 * mini(5, sim.Works.luxuries(sim, c))
+ var content = 24 + int(sim.health(c) * 0.42) + int(prosperity(sim, c) * 0.22) + int(f.get("legit", 60.0) * 0.12)
+ for b in DELIGHTS: if b in c.built: content += DELIGHTS[b]
+ content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 2 * mini(4, c.works.size())
+ content -= unemployed(sim, c) * 4 + int(c.get("pollution", 0.0) * 0.4)
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
  return clampi(content, 0, 100)
 
 func attraction(sim, c):
  var food = sim.income(c)[0]
- var room = sim.housing(c) - c.pop
  var hazard = maxi(0, c.get("shock_end", 0) - sim.turn)
  var work = clampi(jobs(sim, c) - c.pop, -4, 3)
- return happiness(sim, c) + clampi(food, -4, 4) * 5 + clampi(room, -8, 4) * 3 + work * 4 - crime(sim, c) / 3 - 10 * hazard - 14 * int(c.get("drought", 0) > 0) - int(c.pop * 0.8)
+ return happiness(sim, c) + clampi(food, -4, 4) * 5 + work * 4 - crime(sim, c) / 3 - 10 * hazard - 14 * int(c.get("drought", 0) > 0) - int(c.pop * 0.8)
 
 func transfer(low, high, aspect):
  var key = -1
@@ -175,6 +123,7 @@ func migrate(sim, rng):
   ranked.append(c)
  sim.snapshot = false
  sim.work_cache.clear()
+ sim.shifts.clear()
  ranked.sort_custom(func(a, b): return scores[a.at] < scores[b.at] if scores[a.at] != scores[b.at] else a.at < b.at)
  for low in ranked:
   if low.pop <= 1 or low.migration or sim.turn < low.get("move_after", 0): continue
@@ -203,7 +152,7 @@ func migrate(sim, rng):
   target.migration = 1
   low.move_after = sim.turn + 4
   target.move_after = sim.turn + 4
-  var reason = "food, work and housing"
+  var reason = "food, work and a better life"
   if low.get("shock_end", 0) > sim.turn: reason = "safety after " + low.get("shock", "disaster")
   elif f.war: reason = "shelter from war"
   elif crime(sim, low) > 30: reason = "safety from crime"
@@ -213,35 +162,6 @@ func migrate(sim, rng):
    sim.log_event(target.owner, msg)
    target.newcomers = low.owner
    target.contact_end = sim.turn + 6
-
-## Revolt where rulers are illegitimate and foreign; secede to the people whose culture holds.
-func revolts(sim, rng):
- for c in sim.cities.duplicate():
-  if c.owner >= sim.players.size(): continue
-  var f = sim.players[c.owner]
-  var u = sim.unrest(f)
-  var own = c.culture.get(c.owner, 0) * 2 >= c.pop
-  if u < 0.4 or own or c.pop < 3: continue
-  if rng.randf() > 0.06 * u: continue
-  var best = -1
-  var top = 0
-  for id in c.culture:
-   if id != c.owner and id < sim.players.size() and c.culture[id] > top:
-    top = c.culture[id]
-    best = id
-  if best >= 0 and top * 2 >= c.pop and sim.towns(c.owner).size() > 1:
-   var old = c.owner
-   c.owner = best
-   sim.claim_land()
-   c.job = ""
-   c.locked.clear()
-   sim.log_event(old, "%s seceded and joined %s" % [c.name, sim.label(best)])
-   sim.log_event(best, "%s seceded from %s and joined you" % [c.name, sim.label(old)])
-  else:
-   c.prod = 0
-   c.hp = max(30, c.hp - 25)
-   c.pop = max(1, c.pop - 1)
-   sim.log_event(c.owner, "Revolt in %s   ·   work stopped" % c.name)
 
 ## Deposits run out as they are worked.
 func deplete(sim, t):
