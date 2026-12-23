@@ -45,7 +45,8 @@ static func show(app):
   actions.append(["Economy", "Open trade route", app.blaze if u.mp else Callable(), 1, "Works beside or inside another settlement"])
  elif u.kind == "Settler":
   actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Settle on free land"])
- elif u.kind == "Missionary":
+ elif u.kind in sim.Faiths.PREACHERS:
+  if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0] + ("   ·   %d left" % u.get("charges", 3) if u.kind == "Bhikkhu" else "")
   actions.append(["Religion", "Spread faith", app.preach if u.mp else Callable(), 1, "Convert a nearby settlement to " + sim.p.faith])
  elif u.kind == "Builder":
   hint = "%s   ·   %s%s" % [t.bio, t.kind.to_lower(), "   ·   " + sim.shown_res(t) if sim.shown_res(t) else ""]

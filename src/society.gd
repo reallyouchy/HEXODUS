@@ -141,7 +141,7 @@ func melt(sim, rng):
 func happiness(sim, c):
  var f = sim.players[c.owner]
  var content = living(sim, c) + 12 + int(f.get("legit", 60.0) * 0.12)
- content += 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 3 * mini(5, sim.Works.luxuries(sim, c))
+ content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 3 * mini(5, sim.Works.luxuries(sim, c))
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.size() + int(maxi(0, 100 - c.hp) * 0.25)
  return clampi(content, 0, 100)

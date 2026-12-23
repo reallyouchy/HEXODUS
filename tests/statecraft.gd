@@ -18,8 +18,8 @@ func _initialize():
 	var f=sim.players[0]
 	f.faith="Way of Memphis"
 	f.belief=["Stewardship"]
-	assert(sim.statecraft.reform(sim,f,"Pilgrimage")=="")
-	assert(f.faith.begins_with("Reformed") and "Pilgrimage" in f.belief)
+	assert(sim.Faiths.reform(sim,f,"Pilgrimage")=="")
+	assert(f.belief==["Stewardship","Pilgrimage"])
 	assert(sim.save_game("statecraft_test"))
 	var b=S.new()
 	assert(b.load_game("statecraft_test"))

@@ -132,6 +132,7 @@ func _draw():
    if pos.x < -900: continue
    tag(pos, "%s   ·   %d" % [c.name, c.pop], Color(game.CIVS[game.players[c.owner].civ][7]), 16)
    city_bars(c, pos)
+   if game.asks(game.active).any(func(o): return o.from == c.owner): tag(pos + Vector2(0, -31), "!", Color("ff8a70"), 17)
  for q in game.posts:
   if q.at in game.p.seen: tag(globe.screen(q.at, 0.5), q.label)
  if show.wonders and globe.range_now < 10.0:
@@ -170,7 +171,7 @@ func _draw():
   for k in game.Planet.sources(t):caption+="   ·   "+k
   if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural
   for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", "")]:
-   if work: caption += "   ·   " + work
+   if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   var herd = game.beast_at(hovered) if hovered in game.p.vision else null
   if herd: caption = "%s   ·   %d%% health   ·   %s" % [herd.kind, 100 * herd.hp / game.Wildlife.KINDS[herd.kind][1], {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people"}[game.Wildlife.KINDS[herd.kind][5]]]
   var offset = Vector2(0, 40)

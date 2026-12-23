@@ -333,7 +333,7 @@ func unlocks(sim, name):
  var out = []
  for table in [sim.UNITS,sim.BUILD,sim.RURAL,sim.GOVS,sim.POLICIES,sim.SPACE,sim.StarSystem.MISSIONS,sim.Galaxy.VOYAGES]:
   for item in table:
-   if table[item][0] == name: out.append(item)
+   if table[item][0] == name and not sim.Faiths.UNITS.has(item): out.append(item)
  for item in sim.REVEAL:
   if sim.REVEAL[item] == name: out.append(item)
  if name == "Coinage": out.append_array(["Treasury", "Buy production", "Buy territory"])

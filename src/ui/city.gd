@@ -96,7 +96,7 @@ static func population(app, d, c):
   if t.res in sim.Planet.ANIMALS or t.res == "Fish": tip += "\nStock %.0f%%" % [sim.Life.stock(t, sim.turn) * 100.0]
   b.tooltip_text = tip
   var built = t.get("wonder", "") if t.get("wonder", "") else (t.get("building", "") if t.get("building", "") else t.improvement)
-  ui.txt(b, (built if built else t.bio) + ("   " + sim.shown_res(t) if sim.shown_res(t) else ""), 8, 3, 150, 24, 13, ui.TEXT)
+  ui.txt(b, (sim.title(built) if built else t.bio) + ("   " + sim.shown_res(t) if sim.shown_res(t) else ""), 8, 3, 150, 24, 13, ui.TEXT)
   ui.txt(b, "%d food" % out, 150, 3, 90, 24, 12, ui.GOLD)
   ui.txt(b, "Fallow" if resting else "Pinned" if id in c.locked else ("Work" if id in worked else ""), 232, 3, 62, 24, 12, ui.SEA, false, 2)
  var u = sim.unit_at(c.at, c.owner)

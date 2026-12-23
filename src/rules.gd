@@ -62,7 +62,7 @@ const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.
 ## Free peoples on the Earth map: Wolf clan, Tyre, Iron clan, Byblos.
 const POST_HOMES = [[51.5, 12.5], [33.3, 35.2], [47.5, 104.0], [34.1, 35.6]]
 const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Megalopolis", "Ecumopolis"]
-const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Builder", "Missionary", "Great person"]
+const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Builder", "Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer", "Great person"]
 # prerequisite, production, power, range, moves, material, model, domain
 const UNITS = {
 "Hunter-gatherer": ["", 5, 3, 1, 2, "Wood", "Hunter", "Land"],
@@ -70,6 +70,20 @@ const UNITS = {
 "Builder": ["Agriculture", 9, 0, 0, 3, "Stone", "Worker", "Land"],
 "Merchant": ["Trade", 9, 0, 0, 3, "Wood", "Worker", "Land"],
 "Missionary": ["Shamanism", 10, 0, 0, 3, "Wood", "Worker", "Land"],
+"Knight Templar": ["Ritual", 18, 16, 1, 4, "Wood", "Knight", "Land"],
+"Hospitaller": ["Ritual", 17, 12, 1, 3, "Wood", "Knight", "Land"],
+"Warrior monk": ["Ritual", 14, 14, 1, 3, "Wood", "Soldier", "Land"],
+"Sōhei": ["Ritual", 15, 14, 1, 2, "Wood", "Soldier", "Land"],
+"Ghazi": ["Ritual", 15, 14, 1, 4, "Wood", "Horseman", "Land"],
+"Zealot": ["Ritual", 11, 12, 1, 2, "Wood", "Soldier", "Land"],
+"Nihang": ["Ritual", 15, 14, 1, 3, "Wood", "Soldier", "Land"],
+"Druid": ["Ritual", 14, 10, 2, 2, "Wood", "Archer", "Land"],
+"Dervish": ["Ritual", 12, 0, 0, 5, "Wood", "Worker", "Land"],
+"Bhikkhu": ["Ritual", 18, 0, 0, 3, "Wood", "Worker", "Land"],
+"Jesuit": ["Ritual", 12, 0, 0, 3, "Wood", "Worker", "Land"],
+"Inquisitor": ["Ritual", 13, 0, 0, 3, "Wood", "Worker", "Land"],
+"Magus": ["Ritual", 12, 0, 0, 3, "Wood", "Worker", "Land"],
+"Palmer": ["Ritual", 12, 0, 0, 3, "Wood", "Worker", "Land"],
 "Great person": ["Never", 0, 0, 0, 3, "Gold", "Worker", "Land"],
 "Spearmen": ["Fire", 8, 12, 1, 2, "Wood", "Soldier", "Land"],
 "Archers": ["Stone Tools", 11, 11, 3, 2, "Wood", "Archer", "Land"],
@@ -248,12 +262,21 @@ const TRADS = [["Hearth songs", "Stone lore"], ["Seed keepers", "Trail signs"], 
 ## Great people: [kind, how to earn them first, what using them does, condition code, amount]
 const PEOPLE = {
 "Hatshepsut": ["Merchant", "Establish a route", "Gain 90 gold", "route:1", 90],
-"Zoroaster": ["Prophet", "Discover Ritual", "Found a faith and choose a belief", "tech:Ritual", 0],
+"Zoroaster": ["Prophet", "Discover Ritual", "Found a religion, or reform yours with a new belief", "tech:Ritual", 0],
+"Enheduanna": ["Prophet", "Discover Poetry", "Found a religion, or reform yours with a new belief", "tech:Poetry", 0],
+"Laozi": ["Prophet", "Discover Philosophy", "Found a religion, or reform yours with a new belief", "tech:Philosophy", 0],
+"Pythia": ["Prophet", "Build a Temple", "Found a religion, or reform yours with a new belief", "build:Temple", 0],
+"Mani": ["Prophet", "Open two routes", "Found a religion, or reform yours with a new belief", "route:2", 0],
+"Mahavira": ["Prophet", "Reach 8 residents", "Found a religion, or reform yours with a new belief", "pop:8", 0],
+"Adi Shankara": ["Prophet", "Discover Theology", "Found a religion, or reform yours with a new belief", "tech:Theology", 0],
+"Kabir": ["Prophet", "Reach 90 influence", "Found a religion, or reform yours with a new belief", "influence:90", 0],
+"Hildegard of Bingen": ["Prophet", "Build a University", "Found a religion, or reform yours with a new belief", "build:University", 0],
+"Martin Luther": ["Prophet", "Discover Printing Press", "Found a religion, or reform yours with a new belief", "tech:Printing Press", 0],
 "Hypatia": ["Scientist", "Build a Library", "Complete the focused discovery", "build:Library", 1],
 "Sappho":["Artist","Reach 20 influence","Compose a work of art","influence:20",0],
 "Sun Tzu": ["General", "Win a battle", "Promote all troops", "win:1", 0],
 "Imhotep": ["Engineer", "Reach 5 residents", "Gain 60 production", "pop:5", 60],
-"Nagarjuna": ["Prophet", "Build a sacred site", "Choose another belief", "build:Sacred site", 0],
+"Nagarjuna": ["Prophet", "Build a sacred site", "Found a religion, or reform yours with a new belief", "build:Sacred site", 0],
 "Hammurabi": ["Statesman", "Discover Law", "+30 legitimacy and +10 relations with every people", "tech:Law", 30],
 "Archimedes": ["Scientist", "Discover Engineering", "Complete the focused discovery", "tech:Engineering", 1],
 "Herodotus": ["Artist", "Build the Great Library", "Write a history", "build:Great Library", 0],
@@ -276,7 +299,6 @@ const PEOPLE = {
 "Yuri Gagarin": ["Astronaut", "Launch a satellite", "Gain 6 spacecraft components", "project:Satellite", 6],
 "Katherine Johnson": ["Scientist", "Discover Rocketry", "Complete three discoveries", "tech:Rocketry", 3],
 "Valentina Tereshkova": ["Astronaut", "Build a Lunar port", "Gain 12 spacecraft components", "project:Lunar port", 12]}
-const BELIEFS = {"Stewardship": "+3 food in faithful cities", "Pilgrimage": "+4 gold in faithful cities", "Illumination": "+1 scholarship per follower"}
 const MARKETS = ["Coinage", "Banking", "Stocks", "Fiat Currency", "Cryptocurrency"]
 # discovery, production, effect, spacecraft components
 const SPACE = {"Satellite": ["Rocketry", 80, "Reveal the planet", 2], "Lunar port": ["Rocketry", 140, "+15 scholarship", 4], "Star ark": ["Interstellar Propulsion", 260, "+30 production", 6], "Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", 10]}

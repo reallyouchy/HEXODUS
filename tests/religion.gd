@@ -1,0 +1,66 @@
+extends SceneTree
+## Founding, reforming, holy units, sites, envoys and declarations of war.
+func _initialize():
+	var S=load("res://src/simulation.gd")
+	var E=load("res://src/emblems.gd")
+	var sim=S.new()
+	sim.setup(78,0,0,1,{})
+	var F=sim.Faiths
+	for k in sim.UNITS.keys()+sim.BUILD.keys()+F.MARKS.keys()+F.SITES.keys():
+		assert(E.ICONS.has(k) and load("res://art/icons/"+E.of(k)+".svg")!=null,k)
+	var f=sim.p
+	var u=sim.troops(0)[0]
+	f.tech.append_array(["Fire","Ritual","Language"])
+	assert(sim.found(u)=="")
+	var c=sim.towns(0)[0]
+	c.pop=6
+	var before=sim.income(c)
+	f.people=["Zoroaster","Nagarjuna","Mani","Laozi"]
+	var rite={"mark":"The Open Eye","name":"Order of Dawn","belief":"Ora et labora","site":"Oracle of Delphi","unit":"Zealot"}
+	assert(sim.use_person("Zoroaster","",{"mark":"","name":""})!="" and "Zoroaster" in f.people)
+	assert(sim.use_person("Zoroaster","",rite)=="" and f.faith=="Order of Dawn")
+	c.faith={0:6}
+	assert(sim.income(c)[1]>=before[1]+3)
+	assert(sim.allowed("Zealot",c) and not sim.allowed("Ghazi",c) and sim.title("Sacred site")=="Oracle of Delphi")
+	var science=sim.income(c)[2]
+	c.built.append("Sacred site")
+	assert(sim.income(c)[2]>=science+4)
+	sim.use_person("Nagarjuna","Tithe")
+	sim.use_person("Mani","Holy war")
+	assert(f.belief.size()==3)
+	sim.use_person("Laozi","Almsgiving")
+	assert(f.belief==["Tithe","Holy war","Almsgiving"])
+	for k in F.BELIEFS:
+		f.belief=[k]
+		sim.income(c);sim.health(c);sim.housing(c);sim.item_cost("Zealot")
+	for k in F.UNITS:
+		var v=sim.spawn(0,k,c.at)
+		sim.power(v)
+		if k in F.PREACHERS:
+			c.faith={0:0,1:2}
+			assert(sim.preach(v)=="" and (v in sim.units)==(k=="Bhikkhu"))
+		sim.units.erase(v)
+	for i in range(1,4):
+		sim.p=sim.players[i]
+		sim.p.people=["Kabir"]
+		assert(sim.use_person("Kabir")=="" and sim.p.faith!="")
+	var marks=sim.players.map(func(q):return q.mark)
+	for m in marks:assert(m=="" or marks.count(m)==1,str(marks))
+	# An envoy waits for an answer; war is announced once.
+	sim.p=sim.players[1]
+	sim.p.stock.Wood=5
+	sim.p.opinion[0]=30
+	sim.diplomacy(0,"Alliance")
+	sim.p=f
+	assert(sim.asks(0).size()==1)
+	assert(sim.answer(sim.asks(0)[0],true)=="" and 1 in f.allies and sim.asks(0).is_empty())
+	sim.p=sim.players[2]
+	sim.send(0,"Denounce")
+	sim.diplomacy(0,"Declare war")
+	assert(f.war_news==[2] and sim.asks(0).is_empty())
+	sim.p=f
+	var twin=S.new()
+	assert(twin.from_bytes(sim.to_bytes()) and twin.p.site=="Oracle of Delphi")
+	for i in 40:sim.next_turn()
+	print("PASS • religion, envoys and war news")
+	quit()

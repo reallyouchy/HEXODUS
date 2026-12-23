@@ -17,6 +17,7 @@ const Wildlife = preload("res://src/wildlife.gd")
 const Society = preload("res://src/society.gd")
 const Clans = preload("res://src/clans.gd")
 const Warfare = preload("res://src/warfare.gd")
+const Faiths = preload("res://src/religion.gd")
 var society = Society.new()
 ## Infrastructure by name: [discovery, what it does].
 var RURAL = Works.INFRA.keys().reduce(func(d, k): d[k] = [Works.INFRA[k].tech, Works.INFRA[k].note]; return d, {})
@@ -100,7 +101,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   var blank = []
   blank.resize(32)
   blank.fill(0)
-  p = {"id": i, "civ": index, "age": 0, "tech": [], "target": "Hunting & Gathering", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Food": 0, "Wood": 0, "Hides": 0, "Stone": 0, "Copper": 0, "Tin": 0, "Iron": 0, "Coal": 0, "Oil": 0, "Natural gas": 0, "Uranium": 0, "Tools": 0, "Bronze": 0, "Steel": 0, "Machinery": 0, "Fuel": 0, "Electronics": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
+  p = {"id": i, "civ": index, "age": 0, "tech": [], "target": "Hunting & Gathering", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Food": 0, "Wood": 0, "Hides": 0, "Stone": 0, "Copper": 0, "Tin": 0, "Iron": 0, "Coal": 0, "Oil": 0, "Natural gas": 0, "Uranium": 0, "Tools": 0, "Bronze": 0, "Steel": 0, "Machinery": 0, "Fuel": 0, "Electronics": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
   spawn(i, "Hunter-gatherer", start)
   see_unit(p, units.back())
@@ -579,6 +580,17 @@ func buy_land(c, id):
 func gold_cost(k):
  return int(Civics.gold_rate(p) * item_cost(k))
 
+## The name players see: a faith's sacred site goes by the place it honors.
+func title(k, f = null):
+ if f == null: f = p
+ return f.site if k == "Sacred site" and f.get("site", "") else k
+
+func about(k, f = null):
+ if f == null: f = p
+ if k in Faiths.UNITS: return Faiths.UNITS[k][0]
+ if k == "Sacred site" and f.get("site", ""): return "%s. Spreads faith and holds one work" % Faiths.SITES[f.site][0]
+ return BUILD[k][2] if k in BUILD else ""
+
 func item_cost(k, f = null): return Civics.price(self, f if f else p, k)
 
 func buy(c, k):
@@ -621,7 +633,7 @@ func housing(c):
  var t = world.tiles[c.at]
  var fresh = t.river >= 0 or t.adj.any(func(a): return world.tiles[a].river == c.at or world.tiles[a].kind == "Lake")
  var h = 4 + stage(c) * 3 + 2 * int(fresh) + int(shore(c) >= 0) + 4 * c.get("urban", []).size() + 4 * int("Aqueduct" in c.built) + 9 * c.get("merged", []).size()
- h += Civics.housing(self, c)
+ h += Civics.housing(self, c) + Faiths.local(self, c, "housing")
  for k in [["Shelter", 1], ["Masonry", 1], ["Architecture", 4], ["Steam Engine", 2], ["Automation", 3], ["Engineered Biospheres", 5], ["Megastructural Engineering", 3]]:
   if has(k[0], f): h += k[1]
  return h
@@ -633,7 +645,7 @@ func health(c):
  var v = 55 + 12 * int(t.river >= 0 or shore(c) >= 0)
  for k in ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetics"]:
   if has(k, f): v += 9
- v+=rule_bonus(f,"health")
+ v+=rule_bonus(f,"health")+Faiths.local(self,c,"health")
  v -= 4 * max(0, c.pop - housing(c) + 3)
  v += 15 * int("Hospital" in c.built) + 10 * int("Bathhouse" in c.built) + 5 * int("Park" in c.built)
  v -= int(c.get("pollution", 0.0) * 0.6)
@@ -745,8 +757,7 @@ func preach(u):
    target = c
    break
  if target == null: return "Stand on or beside a settlement that is not fully converted"
- spread(target, "faith", p.id, 3 + int("Sacred site" in target.built))
- units.erase(u)
+ if Faiths.convert(self, u, target): units.erase(u)
  act("worship")
  log_event(p.id, p.faith + " reached " + target.name)
  if target.owner < players.size() and target.owner != p.id: log_event(target.owner, "Missionaries of " + p.faith + " reached " + target.name)
@@ -980,10 +991,12 @@ func income(c, worked = null):
  gold+=rule_bonus(f,"gold")
  sc+=rule_bonus(f,"sch")
  cult+=rule_bonus(f,"cult")
- if faithful(c):
-  food += 3 * int("Stewardship" in f.belief)
-  gold += 4 * int("Pilgrimage" in f.belief)
- if "Illumination" in f.belief: sc += c.faith.get(f.id, 0)
+ var blessing = Faiths.yields(self, c)
+ food += blessing[0]
+ prod += blessing[1]
+ gold += blessing[2]
+ sc += blessing[3]
+ cult += blessing[4]
  for key in b:
   if key in PRODUCTION_RATES or key in ["Sacred site", "Great Wall", "Museum"]: continue
   var detail = BUILD[key][2].split(" ")
@@ -1030,6 +1043,7 @@ func allowed(k, c):
  if k in c.built or k in wonders: return false
  if k == "Sacred site" and not faithful(c): return false
  if k == "Missionary" and not p.faith: return false
+ if Faiths.UNITS.has(k) and k != p.get("holy", ""): return false
  if k in UNITS and UNITS[k][7] == "Sea" and shore(c) < 0: return false
  if Works.building_check(self, c, k): return false
  if k in WONDERS and has(BUILD[k][0]) and Works.wonder_sites(self, c, k).is_empty(): return false
@@ -1137,7 +1151,7 @@ func complete_item(c, k):
    for other in players:
     if other.id != p.id: log_event(other.id, "%s completed the %s" % [label(p.id), k])
  act("build")
- log_event(p.id, c.name + " completed " + k)
+ log_event(p.id, c.name + " completed " + title(k))
  return true
 
 func improve(u, k):
@@ -1213,7 +1227,7 @@ func tick_city(c):
  c.armor = min(armor_of(c) + 6, armor_max(c))
  var sway = city_influence(c, v)
  if has("Language"): spread(c, "culture", p.id, 1 + int(sway / 6.0))
- if p.faith: spread(c, "faith", p.id, 2 if "Sacred site" in c.built else 1)
+ if p.faith: spread(c, "faith", p.id, (2 if "Sacred site" in c.built else 1) + Faiths.wide(p, "spread"))
  for other in cities:
   if other.owner == p.id: continue
   var close = world.near(c.at, other.at) < 5 or other.owner in p.routes
@@ -1225,7 +1239,7 @@ func tick_city(c):
    if won:
     other.sway[p.id]-=won
     spread(other,"culture",p.id,mini(won,4))
-  if close and faithful(c): spread(other, "faith", p.id, 1 + int("Sacred site" in c.built))
+  if close and faithful(c): spread(other, "faith", p.id, 1 + int("Sacred site" in c.built) + Faiths.wide(p, "spread"))
  produce(c)
 
 func currency():
@@ -1333,17 +1347,73 @@ func update_lanes():
   if l.raided and l.partner != p.id and turn % 3 == 0: log_event(p.id, "Raiders cut the lane from %s to %s" % [l.a, l.b])
  p.lanes = lanes
 
+func send(id, choice):
+ offers.append({"from": p.id, "to": id, "kind": choice, "turn": turn})
+ if p.id < humans: return
+ if not p.has("asked"): p.asked = {}
+ p.asked["%d %s" % [id, choice]] = turn
+
+## Requests from computer-led rulers that a player has yet to answer.
+func asks(id):
+ return offers.filter(func(o): return o.to == id and o.from >= humans)
+
+## Two peoples have met once either has seen a settlement of the other.
+func met(a, b):
+ return towns(b.id).any(func(c): return c.at in a.seen) or towns(a.id).any(func(c): return c.at in b.seen)
+
+func shift(f, id, n):
+ f.opinion[id] += n
+ players[id].opinion[f.id] = f.opinion[id]
+
+## A computer-led ruler takes stock of each player: seek trade, maps or an alliance, press a demand or denounce them.
+func petition():
+ if (turn + p.id * 2) % 6 or not towns(p.id): return
+ for id in humans:
+  var f = players[id]
+  if id == p.id or id in p.war or f.has("dormant") or not towns(id) or not met(f, p) or asks(id).any(func(o): return o.from == p.id): continue
+  var grudge = p.get("grudges", {}).get(id, 0.0)
+  var mood = p.opinion[id] + TEMPER[p.civ] - grudge
+  var wants = []
+  if mood <= -12 or grudge >= 12: wants = ["Ultimatum", "Denounce"]
+  else:
+   if p.opinion[id] >= 20 and id not in p.allies: wants.append("Alliance")
+   if id not in p.routes and p.stock.Wood > 0: wants.append("Open route")
+   if p.opinion[id] >= 10: wants.append("Exchange maps")
+  for kind in wants:
+   if turn - p.get("asked", {}).get("%d %s" % [id, kind], -99) < 20: continue
+   if kind == "Denounce":
+    shift(p, id, -5)
+    send(id, kind)
+    for other in players: if other.id != p.id: log_event(other.id, "%s denounced %s" % [label(p.id), label(id)])
+   else: diplomacy(id, kind)
+   if asks(id).any(func(o): return o.from == p.id): break
+
 func answer(proposal, accept):
  var sender = players[proposal.from]
+ if proposal.kind == "Denounce":
+  if accept:
+   var coin = has("Coinage")
+   if (p.stock.Gold < 8 if coin else p.stock.Food < 4): return "Amends cost 8 gold" if coin else "Amends cost 4 food"
+   p.stock["Gold" if coin else "Food"] -= 8 if coin else 4
+   if coin and has("Coinage", sender): sender.stock.Gold += 8
+   if not coin: sender.stock.Food += 4
+   remember(sender, p.id, -minf(10.0, sender.get("grudges", {}).get(p.id, 0.0)), label(p.id) + " made amends")
+  shift(sender, p.id, 12 if accept else -3)
+  offers.erase(proposal)
+  return ""
  offers.erase(proposal)
+ if not accept and sender.id >= humans:
+  shift(sender, p.id, -10 if proposal.kind == "Ultimatum" else -2)
+  if proposal.kind == "Ultimatum": remember(sender, p.id, 6.0, label(p.id) + " refused our demand")
  if not accept:
   log_event(sender.id, label(p.id) + " declined your proposal")
-  return
+  return ""
  var recipient = p
  p = sender
  var msg = diplomacy(recipient.id, proposal.kind, true)
  p = recipient
  if msg: log_event(p.id, msg)
+ return msg
 
 ## Military strength a people can bring to bear.
 func might(id):
@@ -1409,8 +1479,11 @@ func diplomacy(id, choice, approved = false):
   if choice == "Make peace" and has("Coinage") and p.stock.Gold < 12: return "Peace costs 12 gold"
   if choice == "Alliance" and p.opinion[id] < 20: return "Reach 20 relations first"
   if choice == "Exchange maps" and p.opinion[id] < 10: return "Reach 10 relations first"
-  if not offers.any(func(o): return o.from == p.id and o.to == id and o.kind == choice):
-   offers.append({"from": p.id, "to": id, "kind": choice})
+  if p.id >= humans:
+   # A ruler sends one envoy at a time and does not repeat a refused request at once.
+   if offers.any(func(o): return o.from == p.id and o.to == id): return "An envoy is already waiting"
+   if turn - p.get("asked", {}).get("%d %s" % [id, choice], -99) < (8 if choice == "Make peace" else 20): return "They were asked not long ago"
+  if not offers.any(func(o): return o.from == p.id and o.to == id and o.kind == choice): send(id, choice)
   return "Your proposal awaits a reply."
  if not f and choice in ["Hire mercenaries", "Offer protection", "Pay tribute", "Incite raid", "Settle the clan", "Storm the camp"]: return Clans.act(self, p, posts[id - players.size()], choice)
  match choice:
@@ -1447,7 +1520,9 @@ func diplomacy(id, choice, approved = false):
     if f and other.id != p.id and other.id != id and "Defensive pact" in accords(other).get(id, []) and p.id not in other.war:
      other.war.append(p.id)
      if other.id not in p.war: p.war.append(other.id)
+     herald(p, other.id)
      log_event(other.id, "Your defensive pact with %s drew you into war with %s" % [label(id), label(p.id)])
+     herald(other, p.id)
      log_event(p.id, "%s honored its pact with %s and declared war on you" % [label(other.id), label(id)])
    if f and f.get("overlord", -1) == p.id: f.erase("overlord")
    offers = offers.filter(func(o): return not (o.from in [p.id, id] and o.to in [p.id, id]))
@@ -1459,6 +1534,7 @@ func diplomacy(id, choice, approved = false):
     f.routes.erase(p.id)
     f.allies.erase(p.id)
     f.war.append(p.id)
+    herald(p, id)
     if not f.has("war_since"): f.war_since = {}
     f.war_since[p.id] = turn
     if not p.has("war_since"): p.war_since = {}
@@ -1523,6 +1599,12 @@ func diplomacy(id, choice, approved = false):
   f.opinion[p.id] = p.opinion[id]
   log_event(id, label(p.id) + "   ·   " + choice)
  return ""
+
+## A declaration of war waits here until the player it was made on has seen it delivered.
+func herald(f, id):
+ if id >= humans: return
+ if not players[id].has("war_news"): players[id].war_news = []
+ if f.id not in players[id].war_news: players[id].war_news.append(f.id)
 
 ## Treaties between two peoples, kept on both sides.
 func accords(f):
@@ -1636,13 +1718,13 @@ func earned(code, local, buildings):
    return partners.size() >= int(arg)
  return false
 
-func use_person(k, belief = ""):
- if k not in p.people: return
+## A prophet founds a religion with the given rites, or adds a belief to the one a people has.
+func use_person(k, belief = "", rite = {}):
+ if k not in p.people: return ""
  match PEOPLE[k][0]:
   "Prophet":
-   if not belief: return
-   p.faith = "Way of " + CIVS[p.civ][2]
-   p.belief.append(belief)
+   var why = Faiths.reform(self, p, belief if belief else Faiths.pick_belief(self, p)) if p.faith else Faiths.found(self, p, rite if rite else Faiths.default_rite(self, p, belief))
+   if why: return why
   "Merchant":
    if has("Coinage"): p.stock.Gold += PEOPLE[k][4]
    else: p.stock.Wood += 5
@@ -1658,7 +1740,7 @@ func use_person(k, belief = ""):
     if Warfare.fights(self, u): u.xp = maxi(u.xp, Warfare.next_level(u))
   "Admiral": p.quests.append("Fleet")
   "Engineer":
-   if not towns(p.id): return
+   if not towns(p.id): return "Found a settlement first"
    towns(p.id)[0].prod += PEOPLE[k][4]
   "Scientist":
    for n in PEOPLE[k][4]:
@@ -1667,6 +1749,7 @@ func use_person(k, belief = ""):
   "Artist": p.works.append("Art of " + k)
  p.people.erase(k)
  units = units.filter(func(u): return u.get("person", "") != k)
+ return ""
 
 ## Where a great person must stand to act: most work from home territory; travellers act anywhere.
 func person_ready(u):
@@ -1783,6 +1866,7 @@ func power(u):
  var v = UNITS[u.kind][2] + u.rank * 5 + 2 * int(f.civ == 1 and UNITS[u.kind][2] > 0) + (rule_bonus(f, "pow") + lore.bonus(f, "pow") + trad_bonus(f, "pow") if UNITS[u.kind][2] > 0 else 0)
  if UNITS[u.kind][7] == "Sea" and "Fleet" in f.quests: v += 25
  if UNITS[u.kind][7] == "Sea" and f.civ == 7: v += 1
+ v = Faiths.power(self, u, v)
  return roundi(v * (0.65 if not supplied(u) else 1.0) * (1 + 0.66 * (u.force - 1)))
 
 func can_move(u, id):
@@ -2067,6 +2151,7 @@ func attack(u, target, is_city):
  if target.hp <= 0:
   p.victories += 1
   Civics.victory(self, u, target, is_city)
+  Faiths.victory(self, u)
   u.xp += 3
   u.morale = min(100.0, u.get("morale", 70.0) + 12.0)
   for v in troops(target.owner):
@@ -2480,7 +2565,7 @@ func ai():
  if "Language" in p.tech and not p.trad.has(p.age): p.trad[p.age] = trad_options(p)[0]
  ai_rule()
  for name in p.people.duplicate():
-  use_person(name, "Stewardship" if not p.belief else "Illumination")
+  use_person(name)
  if not towns(p.id):
   for u in troops(p.id):
    if u.kind in ["Hunter-gatherer", "Settler"] and has("Fire"):
@@ -2488,7 +2573,7 @@ func ai():
     break
  if turn % 7 == p.id % 7 and towns(p.id):
   for other in players:
-   if other.id == p.id or other.id in p.war: continue
+   if other.id == p.id or other.id in p.war or (other.id < humans and not met(other, p)): continue
    var done = false
    for kind in ["Embassy", "Research pact", "Open borders", "Non-aggression", "Migration accord", "Defensive pact"]:
     if accord_gate(other.id, kind) == "" and p.opinion[other.id] >= (-10 if kind == "Embassy" else 10):
@@ -2507,6 +2592,7 @@ func ai():
  if turn > 8 and not p.routes and towns(p.id):
   var id = (p.id + 1) % players.size()
   if id not in p.war and id >= humans: diplomacy(id, "Open route")
+ petition()
  Life.war_plan(self)
  for c in towns(p.id):
   if c in cities and Works.partner(self, c): Works.form_megalopolis(self, c)
@@ -2530,8 +2616,8 @@ func ai():
    c.job = "Settler"
   elif not troops(p.id).any(func(v): return v.kind in ["Builder", "Hunter-gatherer"]) and turn % 5 == p.id % 5 and p.stock.get(material("Builder" if has("Agriculture") else "Hunter-gatherer"), 0) > 0:
    c.job = "Builder" if has("Agriculture") else "Hunter-gatherer"
-  elif p.faith and allowed("Missionary", c) and troops(p.id).all(func(u): return u.kind != "Missionary") and turn % 6 == p.id and p.stock.Wood > 0:
-   c.job = "Missionary"
+  elif p.faith and allowed("Missionary", c) and troops(p.id).all(func(u): return u.kind not in Faiths.PREACHERS) and turn % 6 == p.id and p.stock.Wood > 0:
+   c.job = p.holy if p.holy in Faiths.PREACHERS and allowed(p.holy, c) else "Missionary"
   else:
    var army = troops(p.id).filter(func(u): return u.kind not in CIVIL and u.kind != "Scout" and UNITS[u.kind][7] in ["Land", "Siege"])
    var cap = 4 + int(p.age / 3) + int(not p.war.is_empty()) * 2
@@ -2540,11 +2626,11 @@ func ai():
     var d = UNITS[k]
     if k in CIVIL or k == "Scout" or d[7] not in ["Land", "Siege"] or not allowed(k, c) or p.stock.get(d[5], 0) <= 0: continue
     var sieges = army.filter(func(u): return UNITS[u.kind][7] == "Siege").size()
-    var worth = func(n): return UNITS[n][2] * (0.55 if UNITS[n][7] == "Siege" and sieges * 3 >= army.size() else 1.0)
+    var worth = func(n): return (UNITS[n][2] + Faiths.growth(p, n)) * (0.55 if UNITS[n][7] == "Siege" and sieges * 3 >= army.size() else 1.0)
     if best == "" or worth.call(k) > worth.call(best): best = k
    if best and army.size() >= cap:
     army.sort_custom(func(a, b): return UNITS[a.kind][2] < UNITS[b.kind][2])
-    if UNITS[army[0].kind][2] * 1.6 < UNITS[best][2] and not p.war: units.erase(army[0])
+    if (UNITS[army[0].kind][2] + Faiths.growth(p, army[0].kind)) * 1.6 < UNITS[best][2] and not p.war: units.erase(army[0])
     else: best = ""
    if best: c.job = best
  for u in troops(p.id):
@@ -2578,7 +2664,7 @@ func ai():
      step(u, hop)
      if u.at == site and u.mp >= 0: found(u)
      continue
-  if u.kind == "Missionary":
+  if u.kind in Faiths.PREACHERS:
    if preach(u) == "": continue
    var goals = cities.filter(func(c): return c.owner not in p.war and c.faith.get(p.id, 0) * 2 < c.pop)
    goals.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
@@ -2667,6 +2753,7 @@ func finish_player():
   u.mp = maxi(0, budget)
   u.travel_debt = maxi(0, -budget)
   u.road = false
+ Faiths.mend(self, p)
  skies.apply_units(self, p)
  bury()
  great_people()
@@ -2746,6 +2833,7 @@ func next_turn():
    Life.markets(self)
    Clans.play_round(self, srng)
    statecraft.schisms(self)
+   offers = offers.filter(func(o): return turn - o.get("turn", turn) < 10)
    statecraft.congress_round(self, srng)
   p = players[active]
   if p.has("dormant"):
@@ -2841,6 +2929,7 @@ func apply_state(a):
    who.renown=who.get("renown",0)+mini(80,int(who.culture/12.))
    who.erase("culture")
   if not who.has("influence"):who.influence=0.
+  Faiths.migrate(self, who)
  p = players[active]
  if a.size() < 23: Wildlife.populate(self)
  for c in cities:

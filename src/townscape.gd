@@ -508,6 +508,8 @@ func model_for(k, owner = -1):
   if civ in ["Han", "China", "Japan"]: return "Pagoda"
   if civ in ["Aztec", "Aztecs", "Maya", "Inca"]: return "Pyramid shrine"
   if civ == "Maurya": return "Stupa"
+ if k == "Sacred site" and owner >= 0 and owner < g.sim.players.size():
+  return g.sim.Faiths.SITES.get(g.sim.players[owner].get("site", ""), ["", {}, k])[2]
  return LOOKS.get(k, k)
 
 func wonder(i, k, out):

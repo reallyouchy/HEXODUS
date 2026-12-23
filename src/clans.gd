@@ -58,7 +58,7 @@ static func soldier(sim, f, post):
  var best = "Spearmen"
  for k in sim.UNITS:
   var u = sim.UNITS[k]
-  if u[7] == "Land" and u[2] > sim.UNITS[best][2] and sim.has(u[0], f): best = k
+  if u[7] == "Land" and not sim.Faiths.UNITS.has(k) and u[2] > sim.UNITS[best][2] and sim.has(u[0], f): best = k
  return best
 
 ## What can be asked of a small power now: [name, note, reason it is refused or ""].

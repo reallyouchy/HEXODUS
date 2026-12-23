@@ -31,7 +31,7 @@ static func price(sim, f, k):
   16: if k in sim.UNITS and sim.UNITS[k][7] == "Sea": base *= 0.7
   17: if k in MELEE: base *= 0.7
   13: if k in ["Settler", "Builder"]: base *= 0.7
- return maxi(1, roundi(base * Roster.price(sim, f, k)))
+ return maxi(1, roundi(base * Roster.price(sim, f, k) * sim.Faiths.price(f, k)))
 
 static func gold_rate(f): return 2.0 if f.civ == 2 else 3.0
 

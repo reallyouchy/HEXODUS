@@ -7,7 +7,7 @@ extends RefCounted
 ## counter-intelligence. A caught agent costs relations and leaves a grievance.
 ## Schisms: a faith carried into another people's cities can break away there and become
 ## that people's own reformed church when relations sour. A people may also reform its own
-## faith, trading legitimacy for a new tenet.
+## faith when a new prophet arises.
 ## World Congress: once someone has Printing, the peoples meet every ten turns and vote on a
 ## resolution. Votes follow relations, interests and temperament; passed resolutions stay in
 ## force and change the world economy, culture, science and war.
@@ -143,6 +143,7 @@ func schisms(sim):
    if held.size() >= 2 and cold:
     f.faith = "Reformed " + g.faith.trim_prefix("Reformed ")
     f.belief = g.belief.duplicate()
+    for k in ["mark", "site", "holy"]: f[k] = g.get(k, "")
     for c in sim.towns(f.id):
      var n = c.faith.get(g.id, 0)
      c.faith.erase(g.id)
@@ -152,19 +153,6 @@ func schisms(sim):
     sim.log_event(f.id, "Schism   ·   your people broke from %s and founded the %s" % [g.faith, f.faith])
     sim.log_event(g.id, "Schism   ·   %s broke from your faith and founded the %s" % [sim.label(f.id), f.faith])
     break
-
-## A people reforms its own faith: a new tenet replaces the oldest, at a cost in legitimacy.
-func reform(sim, f, belief):
- if not f.faith: return "Found a faith first"
- if belief in f.belief: return "That tenet is already held"
- if f.get("reformed", -99) > sim.turn - 25: return "Your faith was reformed recently"
- if f.belief.size(): f.belief.remove_at(0)
- f.belief.append(belief)
- f.reformed = sim.turn
- if f.gov: f.legit = max(0.0, f.get("legit", 60.0) - 12.0)
- if not f.faith.begins_with("Reformed "): f.faith = "Reformed " + f.faith
- sim.log_event(f.id, "Reformation   ·   the %s now holds %s" % [f.faith, belief])
- return ""
 
 ## ---------------------------------------------------------------- World Congress
 func congress_open(sim):
