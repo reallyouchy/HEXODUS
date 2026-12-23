@@ -342,7 +342,7 @@ func pad_for(id, t, town):
  var firm = 0.0
  if t.get("wonder", "") and t.wonder not in ["Great Wall", "Hoover Dam"]: firm = 0.97
  elif town: firm = 0.72
- elif k in ["Fort", "Quarry", "Coal plant", "Gas plant", "Oil plant", "Nuclear plant", "Geothermal plant"]: firm = 0.92
+ elif k in ["Fort", "Quarry", "Coal plant", "Oil plant", "Nuclear plant", "Geothermal plant"]: firm = 0.92
  elif k in ["Farm", "Plantation"]: firm = 0.3
  elif k: firm = 0.45
  if firm == 0.0 or g.w.carve.has(id) or t.water or stream(id).size() > 0 and firm > 0.8 and not t.get("wonder", ""): return null
@@ -802,13 +802,13 @@ func infrastructure(i, t, res, out):
   "Missile silo":
    bare[i] = 0.7
    put(out, "Missile silo", spot(t.p, i, yaw, 2.4))
-  "Oil well", "Gas well":
+  "Oil well":
    bare[i] = 0.7
    for j in 3: put(out, "Pumpjack", spot(offset(i, sin(yaw + j * 2.1) * 0.15, cos(yaw + j * 2.1) * 0.15), i, yaw + j, 1.5))
    put(out, "Derrick", spot(t.p, i, yaw, 1.5))
    for j in 3: put(out, "Tank", spot(offset(i, 0.2 + 0.055 * (j % 2), -0.06 + 0.06 * j, yaw), i, yaw, 1.3))
    put(out, "Seep", spot(offset(i, -0.17, -0.1, yaw), i, yaw, 1.2, -0.003, 1.0))
-  "Coal plant", "Nuclear plant", "Geothermal plant", "Gas plant", "Oil plant":
+  "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant":
    bare[i] = 0.8
    var v = t.p
    for j in 12:
@@ -879,7 +879,7 @@ func deposit(i, t, res, out):
    herd(i, k, much.call(11), 0.38, out)
    if k == "Hind": herd(i, "Deer", 2, 0.2, out)
   "Wood": scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
-  "Oil", "Natural gas":
+  "Oil":
    for j in 4: put(out, "Seep", spot(offset(i, sin(j * GOLDEN) * 0.09 * j, cos(j * GOLDEN) * 0.09 * j), i, j * 1.7, 1.9 - 0.25 * j, -0.003, 1.0))
   _:
    if COVER.has(res):

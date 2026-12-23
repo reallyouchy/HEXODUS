@@ -334,7 +334,7 @@ func draw_people(c):
   var v = game.Works.yields(game, t, game.players[c.owner])
   var row = [[v[0] + game.food_yield(t), Color("b8dd7c")], [v[1], Color("f0a868")], [v[2] if game.has("Coinage") else 0, Color("ffd76a")], [v[3], Color("86c8ff")], [v[4], Color("d9a0f0")]].filter(func(e): return e[0] > 0)
   var res = game.shown_res(t)
-  if res in game.p.stock and res not in ["Food", "Gold"]: row.append(["+", Color("e8ecee")])
+  if res in game.p.stock and res != "Gold": row.append(["+", Color("e8ecee")])
   if row.is_empty(): continue
   var w = row.size() * 14.0
   draw_rect(Rect2(pt + Vector2(-w / 2.0 - 3, 20), Vector2(w + 6, 17)), Color("153f42e0"))

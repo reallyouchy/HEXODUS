@@ -18,7 +18,7 @@ const RES = {
 "Tin": ["Material", 0, 1, 0, 0, 0, "Mine", false], "Iron": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Coal": ["Material", 0, 2, 0, 0, 0, "Mine", false],
 "Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Gems": ["Material", 0, 0, 3, 0, 1, "Mine", true],
 "Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false],
-"Natural gas": ["Material", 0, 2, 1, 0, 0, "Gas well", false], "Diamonds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true]}
+"Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true]}
 const GROUPS = ["Plant", "Animal", "Material", "Energy"]
 
 const WOODED = ["Forest", "Taiga", "Jungle"]
@@ -32,7 +32,7 @@ const INFRA = {
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Meat"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates"], "gold": 3, "food": 1},
-"Mine": {"tech": "Masonry", "note": "+1 mined resource and +2 industry", "kinds": ["Hills", "Plains"], "any": {"res": ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Gems", "Salt", "Uranium"], "kinds": ["Hills"]}, "prod": 2},
+"Mine": {"tech": "Masonry", "note": "+1 mined resource and +2 industry", "kinds": ["Hills", "Plains"], "any": {"res": ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Gems", "Salt", "Uranium", "Aluminium"], "kinds": ["Hills"]}, "prod": 2},
 "Quarry": {"tech": "Masonry", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Construction", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls"], "food": 2, "gold": 1},
@@ -44,14 +44,12 @@ const INFRA = {
 "Platform mound": {"tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Oil well": {"tech": "Mechanization", "note": "+1 oil and +3 industry", "kinds": ["Plains", "Hills"], "res": ["Oil"], "prod": 3, "stock": "Oil"},
-"Gas well": {"tech": "Mechanization", "note": "+1 natural gas and +2 industry", "kinds": ["Plains", "Hills"], "res": ["Natural gas"], "prod": 2, "stock": "Natural gas"},
-"Gas plant": {"tech": "Electricity", "note": "+45 MW. Burns 1 natural gas each turn, cleaner than coal. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 45, "burns": "Natural gas", "dirt": 1},
 "Oil plant": {"tech": "Electricity", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
 "Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
 "Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
 "Geothermal plant": {"tech": "Geology", "note": "+45 MW from volcanic heat", "kinds": ["Plains", "Hills"], "near": ["volcano"], "cost": {"Steel": 1}, "energy": 45},
 "Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open grassland catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
-"Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Electronics": 1}, "energy": 30},
+"Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Aluminium": 1}, "energy": 30},
 "Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
 "Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Joins this settlement to the national grid", "kinds": ["Plains", "Hills"]},
@@ -263,7 +261,7 @@ static func grid(sim, f):
    var t = sim.world.tiles[id]
    var rule = INFRA.get(t.improvement, {})
    if not rule.has("burns") or sim.turn % rule.get("every", 1): continue
-   if sim.held(f, rule.burns) > 0: sim.spend(f, rule.burns, 1, c if sim.at_hand(c, rule.burns) > 0 else null)
+   if sim.held(f, rule.burns) > 0: sim.spend(f, rule.burns, 1)
    else: t.idle = sim.turn + rule.get("every", 1) - 1
   var e = energy(sim, c)
   c.energy = [e[0], e[1], minf(1.0, float(e[0]) / maxf(1.0, e[1]))]
@@ -332,8 +330,6 @@ static func absorb(sim, a, b):
  a.pop += b.pop
  a.people = a.get("people", float(a.pop)) + b.get("people", float(b.pop))
  a.census = a.pop
- a.food += b.food
- for k in sim.stores(b): sim.stores(a)[k] = a.stock.get(k, 0) + b.stock[k]
  a.desks = {}
  if b.has("holy") and not a.has("holy"): a.holy = b.holy
  a.prod += b.prod

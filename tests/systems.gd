@@ -21,9 +21,9 @@ func _init():
 	u.mp=2
 	assert(game.step(u,target)=="")
 	game.units.erase(u)
-	c.stock.Wood=9
+	game.p.stock.Wood=9
 	assert(game.improve_check(c,"Farm",target)=="" and game.complete_item(c,"Farm@%d"%target))
-	assert(c.stock.Wood<9)
+	assert(game.p.stock.Wood<9)
 	assert(game.world.tiles[target].improvement=="Farm")
 	assert(game.diplomacy(1,"Trade pact")!="")
 	assert(game.offers.size()==1 and not game.has_accord(0,1,"Trade pact"))

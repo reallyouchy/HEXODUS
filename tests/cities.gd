@@ -13,15 +13,15 @@ func run():
 	assert(sim.camp_left(c)==sim.NOMAD)
 	p.tech=sim.TREE.reduce(func(a,b):return a+b,[])
 	assert(sim.camp_left(c)==-1)
-	# Bills come out of the city's own stores, and labor waits for them.
-	c.stock={}
+	# Bills come out of the common stockpile, and labor waits for them.
+	for k in p.stock:p.stock[k]=0
 	c.prod=500
 	c.job="Library"
 	sim.produce(c)
 	assert(c.job=="Library" and "Library" not in c.built)
-	for k in sim.bill("Library"):c.stock[k]=sim.bill("Library")[k]
+	for k in sim.bill("Library"):p.stock[k]=sim.bill("Library")[k]
 	sim.produce(c)
-	assert("Library" in c.built and c.stock.Stone==0)
+	assert("Library" in c.built and p.stock.Stone==0)
 	p.stock.Gold=9999
 	assert(sim.buy_check(c,"Stonehenge")!="" and not sim.allowed("Hunter-gatherer",c) and not sim.allowed("Catapult",c))
 	# Residents: pins hold, the rest follow the focus, nobody works twice.
@@ -107,7 +107,7 @@ func run():
 	legion.mp=2
 	assert(sim.pillage(legion)=="" and sim.world.tiles[legion.at].improvement=="")
 	var copy=Sim.new()
-	assert(copy.from_bytes(sim.to_bytes()) and copy.cities[0].stock==c.stock and copy.cities[0].holy==0)
+	assert(copy.from_bytes(sim.to_bytes()) and copy.players[0].stock==p.stock and copy.cities[0].holy==0)
 	# Relics need a faith and count in any order.
 	var faith=p.faith
 	var had=sim.legends.keys().filter(func(k):return sim.Treasures.kind(k)=="Relic")

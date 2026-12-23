@@ -137,7 +137,7 @@ static func victory(sim, u, target, is_city):
   1: if is_city: sim.honor(f, 40)
   7:
    if sim.has("Coinage", f): f.stock.Gold += 15
-   else: sim.gain(f, "Food", 6)
+   else: sim.gain(f, "Wood", 6)
   10:
    sim.honor(f, 8)
    var home = sim.towns(f.id)

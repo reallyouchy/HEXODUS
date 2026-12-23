@@ -58,7 +58,7 @@ func run():
 		tiles[pit].improvement="Missile silo"
 		if k=="Atomic bomb":sim.spawn(0,"Bomber",c.at)
 		if spec[0]!="Never" and spec[0]!="":check(spec[0] in sim.lore.order,k+": unknown technology "+spec[0])
-		for m in sim.bill(k):check(m in p.stock or m in sim.stores(c),k+": unknown material "+m)
+		for m in sim.bill(k):check(m in p.stock,k+": unknown material "+m)
 		# Raise it where its people and time allow.
 		var home=p.civ
 		for q in sim.CIVS.size():if sim.CIVS[q][4]==k:p.civ=q

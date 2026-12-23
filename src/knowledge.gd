@@ -9,7 +9,7 @@ var nodes = {}
 var costs = {}
 var reqs = {}
 const WAIVE = 24
-const VALUE={"Wood":3,"Stone":3,"Copper":6,"Tin":7,"Iron":10,"Coal":6,"Oil":9,"Uranium":30,"Tools":12,"Bronze":14,"Steel":22,"Machinery":30,"Fuel":18,"Electronics":40,"Components":50}
+const VALUE={"Wood":3,"Stone":3,"Copper":6,"Tin":7,"Iron":10,"Coal":6,"Oil":9,"Uranium":30,"Horses":8,"Bronze":14,"Steel":22,"Aluminium":18,"Components":50}
 const FIXED = {"Hunting & Gathering": [{}, []], "Stone Tools": [{"Stone": 1}, []], "Fire": [{"Stone": 1, "Wood": 1}, [["a:gather:1"]]], "Language": [{"Wood": 1}, [["q:3"]]]}
 var order = []
 
@@ -53,7 +53,7 @@ func migrate(f):
 
 ## Each discovery gets a material cost and practice requirements.
 func plan():
- var tiers=[["Stone","Wood"],["Stone","Wood"],["Copper","Tin","Stone"],["Copper","Tin","Wood","Stone"],["Iron","Tools","Stone","Wood"],["Iron","Tools","Coal","Bronze"],["Steel","Coal","Iron","Tools"],["Steel","Machinery","Coal","Oil"],["Machinery","Fuel","Oil","Steel"],["Electronics","Fuel","Machinery","Oil"],["Electronics","Components","Fuel","Uranium"]]
+ var tiers=[["Stone","Wood"],["Stone","Wood"],["Copper","Tin","Stone"],["Copper","Tin","Wood","Stone"],["Iron","Bronze","Stone","Wood"],["Iron","Copper","Coal","Bronze"],["Steel","Coal","Iron","Bronze"],["Steel","Iron","Coal","Oil"],["Aluminium","Steel","Oil","Coal"],["Aluminium","Copper","Steel","Oil"],["Aluminium","Components","Steel","Uranium"]]
  for name in order:
   var n = nodes[name]
   var cost = {}

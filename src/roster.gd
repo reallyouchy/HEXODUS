@@ -51,8 +51,8 @@ static func group(sim, k, which):
   "land": return row[7] == "Land" or row[7] == "Siege"
   "sea": return row[7] == "Sea"
   "siege": return row[7] == "Siege"
-  "mounted": return "cavalry" in arm and not "Anti" in arm and not "Mechan" in row[0] and row[5] not in ["Machinery"]
-  "melee": return arm in ["Land melee", "Anti-cavalry"] and row[5] not in ["Steel", "Electronics"]
+  "mounted": return "cavalry" in arm and not "Anti" in arm and not "Mechan" in row[0] and row[6] != "Armor"
+  "melee": return arm in ["Land melee", "Anti-cavalry"] and row[5] not in ["Steel", "Aluminium"]
   "shot": return arm in ["Land ranged", "Siege"]
  return false
 

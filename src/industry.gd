@@ -1,25 +1,26 @@
 extends RefCounted
-## Production chains. Facilities turn the materials in their own city's stores into goods each turn,
-## limited by their workers. Shortfalls are imported automatically once a people trades,
+## Production chains. Facilities turn materials from the common stockpile into metals and spacecraft parts each
+## turn, limited by their workers. Shortfalls are imported automatically once a people trades,
 ## so a map without tin or coal slows an economy instead of stopping it.
-const RAW = ["Wood", "Stone", "Copper", "Tin", "Iron", "Coal", "Oil", "Natural gas", "Uranium"]
-const GOODS = ["Tools", "Bronze", "Steel", "Machinery", "Fuel", "Electronics", "Components"]
-const PRICES = {"Wood": 3, "Stone": 3, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Natural gas": 8, "Uranium": 30}
+const RAW = ["Wood", "Stone", "Horses", "Copper", "Tin", "Iron", "Coal", "Oil", "Uranium", "Aluminium"]
+const GOODS = ["Bronze", "Steel", "Components"]
+const PRICES = {"Wood": 3, "Stone": 3, "Horses": 7, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Uranium": 30, "Aluminium": 14}
+## The whole stockpile, in the order the top bar shows it.
+const LEDGER = ["Gold", "Wood", "Stone", "Horses", "Copper", "Tin", "Bronze", "Iron", "Steel", "Coal", "Oil", "Uranium", "Aluminium"]
 ## facility: [[inputs, outputs, discovery needed]] tried in order each cycle
 const RECIPES = {
-"Workshop": [[{"Wood": 1, "Stone": 1}, {"Tools": 1}, ""], [{"Copper": 1, "Tin": 1}, {"Bronze": 1}, "Bronze"]],
+"Stable": [[{}, {"Horses": 1}, ""]],
+"Workshop": [[{"Copper": 1, "Tin": 1}, {"Bronze": 1}, "Bronze"]],
 "Foundry": [[{"Iron": 2, "Coal": 1}, {"Steel": 1}, ""], [{"Iron": 2, "Wood": 3}, {"Steel": 1}, ""]],
-"Factory": [[{"Steel": 1, "Tools": 1}, {"Machinery": 1}, ""]],
-"Refinery": [[{"Oil": 1}, {"Fuel": 2}, ""]],
-"Electronics plant": [[{"Copper": 1, "Machinery": 1}, {"Electronics": 1}, ""]],
-"Spaceport": [[{"Electronics": 1, "Steel": 1}, {"Components": 1}, ""]]}
-const CHAIN = ["Workshop", "Foundry", "Refinery", "Factory", "Electronics plant", "Spaceport"]
+"Refinery": [[{"Coal": 2}, {"Oil": 1}, ""]],
+"Spaceport": [[{"Aluminium": 1, "Steel": 1}, {"Components": 1}, ""]]}
+const CHAIN = ["Stable", "Workshop", "Foundry", "Refinery", "Spaceport"]
 const RESERVE = 30
 const IMPORT_CAP = 8
 
 func price(f, k):
  for group in f.get("prices", {}):
-  if k in preload("res://src/livelihood.gd").DATA.basket[group]: return f.prices[group]
+  if k in preload("res://src/livelihood.gd").DATA.basket.get(group, []): return f.prices[group]
  return PRICES.get(k, 8)
 
 func can_import(sim, f):
@@ -51,13 +52,14 @@ func run(sim, f):
   if not f.stock.has(k): f.stock[k] = 0
  var ledger = {"made": {}, "short": {}, "imports": {}, "spent": 0}
  var towns = sim.towns(f.id)
- var target = 14
+ var target = 14 + 4 * towns.size()
  var fusion = towns.any(func(c): return "Fusion plant" in c.built)
  for c in towns:
   c.powered = true
-  var workers = 1 + int(c.pop / 6)
+  var crew = 1 + int(c.pop / 6)
   for facility in CHAIN:
    if not facility in c.built: continue
+   var workers = 1 if facility == "Stable" else crew
    for cycle in workers:
     var done = false
     var idle = true
@@ -77,7 +79,7 @@ func run(sim, f):
      break
   var grid = c.get("energy", [0, 0, 0.0])[2] >= 0.99 and c.energy[0] + int(fusion) > 0
   if "Factory" in c.built and not grid:
-   var fuel = "Fuel" if sim.at_hand(c, "Fuel") > 0 else "Coal"
+   var fuel = "Oil" if sim.at_hand(c, "Oil") > sim.at_hand(c, "Coal") else "Coal"
    c.powered = take(sim, f, c, {fuel: 1}, ledger)
    if not c.powered: ledger.short["Power"] = ledger.short.get("Power", 0) + 1
  f.industry = ledger

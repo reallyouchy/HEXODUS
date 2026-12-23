@@ -119,6 +119,8 @@ if __name__ == "__main__":
         v = np.array(s.v); top = v[:, 1].max()
         for i in range(len(v)): s.c[i] = s.c[i] * (.72 + .34 * min(1, max(0, v[i, 1]) / top))
         s.v = [p * K for p in v]; s.u2 = [(a * K, b) for a, b in s.u2]
+    import works
+    B += [s for s in works.S if s.name == "Aluminium"]
     for s in B:
         v = np.array(s.v); n = np.array(s.n); lo, hi = v[:, 1].min(), v[:, 1].max()
         for i in range(len(v)): s.c[i] = s.c[i] * (.7 + .3 * min(1, (v[i, 1] - lo) / (hi - lo + 1e-6) * 1.8)) * (.75 + .25 * min(1, max(0, n[i][1] + 1)))

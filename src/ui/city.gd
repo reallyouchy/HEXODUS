@@ -7,7 +7,7 @@ extends RefCounted
 static func depth(app):
  var c = app.settle
  var join = app.sim.Works.partner(app.sim, c) or app.sim.Works.planet_check(app.sim, c) == ""
- return (746 if app.mini_shut else 620) - 76 - (44 if join else 0)
+ return (746 if app.mini_shut else 620) - 116 - (44 if join else 0)
 
 static func show(app):
  var ui = app.ui
@@ -15,7 +15,7 @@ static func show(app):
  var c = app.settle
  var v = sim.income(c)
  var tall = depth(app)
- var d = ui.panel(app.hud, 18, 76, 340, tall, ui.INK, ui.LINE, 4)
+ var d = ui.panel(app.hud, 18, 116, 340, tall, ui.INK, ui.LINE, 4)
  ui.block(d, 1, 1, 338, 66, Color("1a5053"))
  var seat = sim.is_capital(c)
  ui.icon(d, "../production/capital" if seat else "Home", 14, 15, 34).tooltip_text = "Capital" if seat else ""
@@ -36,15 +36,18 @@ static func show(app):
  var minted = sim.has("Coinage")
  if not minted and app.city_tab == "Buy": app.city_tab = "Production"
  ui.txt(d, "Food %+d   Industry +%d   " % [v[0], v[1]] + ("Gold +%d   " % v[3] if minted else "") + "Influence %d" % roundi(sim.city_influence(c, v)), 4, 72, 332, 24, 13, ui.TEXT, false, 1)
- ui.meter(d, 16, 98, 308, float(c.food) / (sim.Life.DATA.reserve * c.pop), Color("aed776"))
+ # Food is not stored. The bar shows how near the next resident is at the present surplus.
+ var grow = sim.Life.growth(sim, c, v[0])
+ var word = "next resident in %d turn%s" % [grow[1], "" if grow[1] == 1 else "s"] if grow[1] > 0 else ("steady" if grow[1] == 0 else "shrinking")
+ ui.meter(d, 16, 98, 308, grow[0], Color("aed776") if grow[1] >= 0 else Color("ff9783"))
+ ui.txt(d, "Growth   ·   " + word, 4, 107, 332, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"), false, 1)
  var pair = sim.Works.partner(sim, c)
  var whole = sim.Works.planet_check(sim, c) == ""
  if pair or whole:
-  var join = ui.panel(app.hud, 18, 76 + tall + 6, 340, 38, ui.INK, ui.GOLD, 4)
+  var join = ui.panel(app.hud, 18, 116 + tall + 6, 340, 38, ui.INK, ui.GOLD, 4)
   if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "Join every city on the planet into one", 16)
   else: ui.btn(join, "Join with " + pair.name, 3, 3, 334, 32, app.merge_cities, 1, "The two cities have grown into each other. Together they become a megalopolis", 16)
- # The stockpile stays in view on every tab. What the tabs hold hangs below it.
- var strip = stockpile(app, d, c, v)
+ var strip = 24
  d = ui.put(d, Control.new(), 0, strip, 340, tall - strip)
  d.mouse_filter = Control.MOUSE_FILTER_IGNORE
  var tabs = ["Production", "Buy", "Population", "Trade"]
@@ -68,30 +71,6 @@ static func show(app):
   population(app, d, c, v)
   jobs(app, c)
 
-const GOOD_ICONS = {"Food": "Food", "Wood": "Wood", "Stone": "Stone", "Hides": "res/Furs", "Tools": "Workshop", "Bronze": "../production/shield", "Steel": "../production/forge", "Machinery": "Options", "Fuel": "../production/refinery", "Electronics": "../production/chip"}
-
-## Everything this city holds, as icons with amounts. Returns how much room it took.
-static func stockpile(app, d, c, v):
- var ui = app.ui
- var sim = app.sim
- var held = sim.stores(c)
- var list = [["Food", int(c.food), v[0]], ["Wood", held.get("Wood", 0), 0], ["Stone", held.get("Stone", 0), 0]]
- for k in held: if held[k] > 0 and k not in ["Food", "Wood", "Stone"]: list.append([k, held[k], 0])
- var rows = mini(4, ceili(list.size() / 5.0))
- var tall = 28 + rows * 30
- var b = ui.panel(d, 10, 108, 320, tall, Color("123f42"), ui.GOLD, 4, false)
- ui.txt(b, "STOCKPILE", 0, 2, 320, 22, 14, ui.GOLD, true, 1)
- for j in mini(20, list.size()):
-  var e = list[j]
-  var cell = ui.put(b, Control.new(), 6 + j % 5 * 62, 25 + int(j / 5) * 30, 61, 28)
-  cell.mouse_filter = Control.MOUSE_FILTER_STOP
-  cell.tooltip_text = "%s   ·   %d%s" % [e[0], e[1], "   ·   %+d each turn" % e[2] if e[2] else ""]
-  var file = GOOD_ICONS.get(e[0], "res/" + e[0])
-  var art = ui.icon(cell, file if ResourceLoader.exists("res://art/icons/%s.svg" % file) else "Economy", 0, 1, 25, Color.WHITE if file.begins_with("res/") else ui.GOLD)
-  art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  ui.txt(cell, str(e[1]), 28, 1, 33, 25, 17 if e[1] < 1000 else 13, ui.PALE if e[1] else ui.MUTED)
- return tall + 8
-
 static func idle(app): return app.sim.troops(app.sim.active).filter(func(u): return u.kind == "Merchant" and not u.has("trade"))
 
 static func goods(cargo): return ", ".join(cargo.keys().map(func(k): return "%d %s" % [cargo[k], k.to_lower()]))
@@ -106,7 +85,7 @@ static func trade(app, d, c):
  var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
  var raw = sim.industry.RAW if minted else []
  var banked = sim.has("Banking") and minted
- ui.txt(d, "%d of %d routes in use%s" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p), "   ·   %d gold" % p.stock.Gold if minted else ""], 10, 146, 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
  var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (40 + ceili(raw.size() / 2.0) * 40 if raw else 0) + (84 if banked else 0)
  var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
  app.keep_scroll(a)
@@ -137,7 +116,7 @@ static func trade(app, d, c):
    ui.txt(b, "Earns " + ", ".join([("%d gold a trip" % pay) if pay else "", goods(r.got if side == 0 else r.sent)].filter(func(x): return x != "")) if pay or (r.got if side == 0 else r.sent) else "Earns friendship", 104, 80 + side * 32, 192, 17, 12, ui.SEA)
   y += 138
  if raw:
-  ui.txt(a, "BUY MATERIALS FOR " + c.name.to_upper(), 6, y + 8, 300, 24, 13, ui.GOLD)
+  ui.txt(a, "BUY MATERIALS", 6, y + 8, 300, 24, 13, ui.GOLD)
   y += 40
   for j in raw.size():
    var cost = sim.industry.price(p, raw[j])

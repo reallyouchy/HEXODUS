@@ -11,13 +11,13 @@ const DATA = {
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 6, "rest": 12.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "education": 0.2, "urban": 10.0, "medicine": 12.0,
- "crowd": 22.0, "water": 4.0, "cohort": 2.2, "ration": 2.0, "reserve": 8.0,
+ "crowd": 22.0, "water": 4.0, "cohort": 2.2, "ration": 2.0,
  "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
  "depletion": 0.014, "fallow": 0.021, "rotation": 0.015,
  "game": 0.13, "fish": 0.21, "catch": 0.17, "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
  "travel": {"Sea": 1, "River": 2, "Road": 5, "Land": 20}, "freight_scale": 0.018,
- "price": {"Food": 2, "Wood": 3, "Stone": 3, "Metals": 8, "Fuel": 9, "Goods": 12},
- "basket": {"Food": ["Food"], "Wood": ["Wood"], "Stone": ["Stone"], "Metals": ["Copper", "Iron", "Tin", "Steel", "Bronze"], "Fuel": ["Coal", "Oil", "Fuel"], "Goods": ["Tools", "Machinery", "Components", "Electronics"]},
+ "price": {"Wood": 3, "Stone": 3, "Horses": 7, "Metals": 8, "Fuel": 9},
+ "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Tin", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
  "reserve_gold": 195, "patronage": 0.32, "culture_cost": 12,
  "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 5, "mud": 3,
  "faith_share": 0.6, "faith_peoples": 2, "tourism": 2200, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,
@@ -46,11 +46,10 @@ static func demographics(sim, c, net):
  c.deaths = v[1]
 
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
- if c.food < 0: c.deaths += DATA.famine
+ if net < 0: c.deaths += DATA.famine * minf(1.0, -net / (DATA.ration * c.pop))
  c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * DATA.cohort / 1000.0))
  c.pop = maxi(1, roundi(c.people))
  c.census = c.pop
- c.food = clampf(c.food, 0.0, DATA.reserve * c.pop)
  for aspect in [c.culture, c.faith]:
   var excess = aspect.values().reduce(func(a, b): return a + b, 0) - c.pop
   for id in aspect:
@@ -58,6 +57,15 @@ static func demographics(sim, c, net):
    var n = mini(excess, aspect[id])
    aspect[id] -= n
    excess -= n
+
+## [share of the way to the next resident, turns until then, or below zero while the city shrinks or stands still]
+static func growth(sim, c, net):
+ var v = rates(sim, c, net)
+ var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
+ var deaths = v[1] + (DATA.famine * minf(1.0, -net / (DATA.ration * c.pop)) if net < 0 else 0.0)
+ var gain = people * (v[0] - deaths) * DATA.cohort / 1000.0
+ var left = c.pop + 0.5 - people
+ return [clampf(1.0 - left, 0.0, 1.0), ceili(left / gain) if gain > 0.0005 else (0 if gain > -0.0005 else -1)]
 
 static func warm_days(t):
  if not t.has("warm_days"):
@@ -138,10 +146,9 @@ static func markets(sim):
   for c in sim.cities:
    if c.owner in network:
     demand += c.pop
-    available.Food += c.food
   for id in network:
    for k in DATA.basket:
-    if k != "Food": for res in DATA.basket[k]: available[k] += sim.held(sim.players[id], res)
+    for res in DATA.basket[k]: available[k] += sim.held(sim.players[id], res)
   var prices = {}
   for k in available:
    prices[k] = maxi(1, roundi(DATA.price[k] * clampf(sqrt(demand / available[k]), DATA.price_floor, DATA.price_ceiling)))

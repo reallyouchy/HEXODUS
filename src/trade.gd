@@ -70,7 +70,7 @@ static func targets(sim, u):
 ## Gold a full round trip earns. Longer roads pay more in all, and better roads bring the money home sooner.
 static func value(sim, f, from, d, path):
  var near_goods = sim.goods_near(from)
- var theirs = sim.goods_near(d.city) if d.city else {"Hides": true}
+ var theirs = sim.goods_near(d.city) if d.city else {"Furs": true}
  var lacking = theirs.keys().filter(func(k): return not near_goods.has(k)).size()
  var halls = ["Market", "Caravanserai", "Feitoria", "Bank", "Stock exchange", "Harbor"]
  var per = 2 + 2 * (sim.MARKETS.find(money(sim, f)) + 1) + int(d.pop / 4.0) + mini(3, lacking) + 2 * from.built.filter(func(b): return b in halls).size()
@@ -123,30 +123,32 @@ static func sever(sim, a, b):
   if a in pair and (b < 0 or b in pair): cancel(sim, u, "the border closed")
  sync(sim)
 
-const CARGO = ["Wood", "Stone", "Copper", "Tin", "Iron", "Coal", "Oil", "Natural gas", "Uranium", "Hides", "Tools", "Bronze", "Steel", "Machinery", "Fuel", "Electronics"]
-## Take aboard what this place has most of and the other end has least of.
+## Abroad, take aboard what this people has most of and the other has least of. At home, carry food from the
+## better fed city to the hungrier one, where it helps families settle.
 static func load_cargo(sim, f, u, here, there):
  u.trade.cargo = {}
  var hold = (2 + int(f.age / 2.0)) if not sim.has("Coinage", f) else 1 + int(f.age / 4.0)
  if here == null:
-  u.trade.cargo = {["Hides", "Stone", "Wood", "Copper"][(u.trade.trips + u.uid) % 4 if sim.has("Metallurgy", f) else (u.trade.trips + u.uid) % 3]: hold}
+  u.trade.cargo = {["Stone", "Wood", "Copper"][(u.trade.trips + u.uid) % (3 if sim.has("Metallurgy", f) else 2)]: hold}
   return
+ if there and here.owner == there.owner:
+  if here.food > 1 and here.food > there.food: u.trade.cargo["Food"] = mini(2 * hold + 2, ceili(here.food))
+  return
+ if here.owner >= sim.players.size(): return
+ var mine = sim.players[here.owner].stock
+ var theirs = sim.players[there.owner].stock if there and there.owner < sim.players.size() else {}
  var best = ""
  var top = 0
- for k in CARGO:
-  var gap = sim.stores(here).get(k, 0) - (sim.stores(there).get(k, 0) if there else 0)
+ for k in sim.industry.LEDGER:
+  if k in ["Gold", "Uranium"]: continue
+  var gap = mine.get(k, 0) - theirs.get(k, 0)
   if gap > top + 1:
    top = gap
    best = k
  if best:
   var n = mini(hold, ceili(top / 2.0))
-  here.stock[best] -= n
+  mine[best] -= n
   u.trade.cargo[best] = n
- var spare = int(here.food) - 2 * here.pop
- if there and spare > 4 and there.food < here.food:
-  var n = mini(hold + 2, int(spare / 2.0))
-  here.food -= n
-  u.trade.cargo["Food"] = n
 
 static func unload_cargo(sim, u, city):
  var said = []

@@ -224,7 +224,7 @@ static func assault(sim, u, post):
 static func disperse(sim, f, post):
  var loot = 12 + 6 * f.age
  if sim.has("Coinage", f): f.stock.Gold += loot
- else: sim.gain(f, "Food", 6)
+ else: sim.gain(f, "Wood", 6)
  sim.honor(f, 6)
  f.camps = f.get("camps", 0) + 1
  sim.log_event(f.id, "The %s camp is broken   ·   +%s, +6 renown" % [post.label, "%d gold" % loot if sim.has("Coinage", f) else "6 food"])
@@ -248,7 +248,7 @@ static func conquer(sim, f, post):
   sim.log_event(other.id, "%s conquered %s   ·   its gift, %s, is lost" % [sim.label(f.id), post.label, unique(post)])
  for u in sim.units: if u.has("trade") and u.trade.get("to", -1) == at: sim.Trade.cancel(sim, u, "the city fell")
  post.at = -1
- var c = {"at": at, "owner": f.id, "name": post.label, "pop": 3, "people": 3.0, "census": 3, "food": 6, "stock": {}, "desks": {}, "prod": 0, "job": "", "built": ["City walls"], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 50, "locked": [], "born": sim.turn}
+ var c = {"at": at, "owner": f.id, "name": post.label, "pop": 3, "people": 3.0, "census": 3, "food": 2, "desks": {}, "prod": 0, "job": "", "built": ["City walls"], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 50, "locked": [], "born": sim.turn}
  sim.world.tiles[at].improvement = ""
  sim.cities.append(c)
  f.captures = f.get("captures", 0) + 1
@@ -293,9 +293,9 @@ static func raid(sim, post, hired = false):
  else:
   var gold = mini(f.stock.Gold, 5 + 3 * f.age)
   f.stock.Gold -= gold
-  best.food = maxf(0.0, best.food - 5.0)
+  sim.blight(best, 2)
   best.hp = maxi(20, best.hp - 14)
-  sim.log_event(best.owner, "The %s raided %s   ·   %s5 food lost" % [post.label, best.name, "%d gold and " % gold if gold else ""])
+  sim.log_event(best.owner, "The %s raided %s   ·   %sharvests lost" % [post.label, best.name, "%d gold and " % gold if gold else ""])
  if hired: post.target = -1
 
 ## Patrons collect what their city states give.
@@ -311,7 +311,7 @@ static func income(sim, f):
   sim.honor(f, y.get("culture", 0) * share)
   f.knowledge += int(ceil(y.get("lore", 0) * share))
   if capital:
-   capital.food += y.get("food", 0) * share
+   sim.feed(capital, y.get("food", 0) * share)
    capital.prod += int(y.get("industry", 0) * share)
    if rank == 2 and y.has("troops") and sim.turn % int(y.troops) == 0:
     sim.spawn(f.id, soldier(sim, f, post), capital.at)

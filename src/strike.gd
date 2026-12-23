@@ -210,8 +210,7 @@ static func blast(sim, u, id):
   c.prod = 0
   c.job = ""
   c.queue = []
-  c.food = 0
-  for k in sim.stores(c): c.stock[k] = int(c.stock[k] * 0.25)
+  sim.blight(c, 4)
  for q in sim.posts:
   if q.at in ring: q.hp = 1 if q.at == id else maxi(1, q.hp - 80)
  for i in ring:

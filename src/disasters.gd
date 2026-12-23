@@ -133,7 +133,7 @@ func strike(sim, kind, c, center, sev, rng):
     t.soil = min(1.0, t.soil + 0.15)
    hurt(sim, area, 25 + 12 * sev)
   "Flood":
-   c.food = 0
+   sim.blight(c, 1 + sev)
    if sev >= 3: c.pop = max(1, c.pop - 1)
    for i in area:
     var t = w.tiles[i]
@@ -158,7 +158,6 @@ func strike(sim, kind, c, center, sev, rng):
      t.improvement = ""
    hurt(sim, area, 30)
   "Drought":
-   c.food = 0
    c["drought"] = 2 + 2 * sev
   "Wildfire":
    if sev >= 3: c.pop = max(1, c.pop - 1)
@@ -168,7 +167,7 @@ func strike(sim, kind, c, center, sev, rng):
      if t.improvement: lost.append(t.improvement + " burned")
      t.improvement = ""
      t["burnt"] = sim.turn
-   if c.owner < sim.players.size(): sim.spend(sim.players[c.owner], "Wood", mini(int(6 * sev), sim.stores(c).get("Wood", 0)), c)
+   if c.owner < sim.players.size(): sim.spend(sim.players[c.owner], "Wood", mini(int(6 * sev), sim.at_hand(c, "Wood")), c)
   "Tornado":
 
    c.hp = max(10, c.hp - 15 * sev)
@@ -181,7 +180,7 @@ func strike(sim, kind, c, center, sev, rng):
    w.tiles[center].twister = sim.turn
    hurt(sim, area, 18 + 8 * sev)
   "Blizzard":
-   c.food = max(0, c.food - 6 * sev)
+   sim.blight(c, sev)
    c.prod = max(0, c.prod - 8 * sev)
    hurt(sim, area, 15 + 8 * sev)
  var words = ["", "", "severe ", "catastrophic "][sev]

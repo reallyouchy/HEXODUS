@@ -36,13 +36,13 @@ func run():
 	app.found()
 	var c=app.settle
 	assert(c and sim.city_means(c)==3)
-	# Nothing can be ordered that the city's own stores do not cover, earlier orders included.
-	c.stock.clear()
+	# Nothing can be ordered that the stockpile does not cover, earlier orders included.
+	sim.p.stock.Wood=0
 	assert(not sim.enqueue("Hunter-gatherer",c))
-	c.stock.Wood=1
+	sim.p.stock.Wood=1
 	assert(sim.enqueue("Hunter-gatherer",c) and not sim.enqueue("Hunter-gatherer",c))
 	c.job=""
-	for k in ["Wood","Stone"]:c.stock[k]=60
+	for k in ["Wood","Stone"]:sim.p.stock[k]=60
 	for k in ["Hunter-gatherer","Hunter-gatherer","Workshop","Hunter-gatherer","Hunter-gatherer","Hunter-gatherer"]:
 		app.queue_job(k)
 		await process_frame
@@ -51,7 +51,7 @@ func run():
 		for i in 3:await process_frame
 		root.get_texture().get_image().save_png("/workspace/scratch/city3.png")
 	c.prod=100
-	for k in ["Wood","Stone","Meat"]:c.stock[k]=60
+	for k in ["Wood","Stone"]:sim.p.stock[k]=60
 	for j in 3:sim.produce(c)
 	assert(c.job=="Hunter-gatherer" and c.built==["Workshop"] and sim.city_means(c)==4)
 	c.built.append("Factory")

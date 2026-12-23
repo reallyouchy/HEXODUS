@@ -660,7 +660,7 @@ func generate(s, settings = {}):
    elif t.kind == "Deep ocean" and e[i] < -0.44: t.bio = "Abyss"
    elif t.kind == "Shallow ocean" and r < 0.45: t.bio = "Coral reef" if h > 0.79 else ("Kelp forest" if h < 0.52 else "Seagrass")
    t.res = "Fish" if r > (0.72 if t.kind == "Shallow ocean" else 0.88) else ""
-   if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05: t.res = "Oil" if rand.randf() < 0.6 else "Natural gas"
+   if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05: t.res = "Oil" if rand.randf() < 0.6 else ""
    if t.res == "Fish":
     var luck = absi(hash([i, world_seed, "sea life"])) % 5
     if luck < 2 and h < 0.62 and t.kind == "Deep ocean": t.res = "Whales"
@@ -723,11 +723,11 @@ func generate(s, settings = {}):
   # Deposits follow the ground: ore in the ranges, salt and spice in dry country, herds on grass.
   var options = ["Meat", "Cattle", "Wheat", "Corn", "Stone", "Sheep", "Barley"]
   match t.bio:
-   "Ice", "Tundra": options = ["Furs", "Furs", "Natural gas", "Oil", "Meat"]
-   "Taiga": options = ["Wood", "Furs", "Furs", "Meat", "Coal", "Natural gas"]
+   "Ice", "Tundra": options = ["Furs", "Furs", "Aluminium", "Oil", "Meat"]
+   "Taiga": options = ["Wood", "Furs", "Furs", "Meat", "Coal", "Aluminium"]
    "Forest": options = ["Wood", "Wood", "Furs", "Meat", "Coal", "Grapes" if h > 0.55 else "Potatoes"]
-   "Jungle": options = ["Cocoa", "Rice", "Spices", "Meat", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Cocoa", "Cotton"]
-   "Desert": options = ["Natural gas", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Dates" if t.river >= 0 or coast else "Gems"]
+   "Jungle": options = ["Cocoa", "Rice", "Spices", "Meat", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
+   "Desert": options = ["Aluminium", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Dates" if t.river >= 0 or coast else "Gems"]
    "Savannah": options = ["Meat", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds"]
    "Grassland": options = ["Meat", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
    "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Meat", "Sugar" if h > 0.68 else "Rice"]

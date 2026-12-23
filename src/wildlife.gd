@@ -1,7 +1,7 @@
 extends RefCounted
 ## Living animals that share the map. Herds graze, migrate and bolt from people; predators stalk
 ## herds, hunters and small camps; the great beasts stand their ground. For early peoples they are
-## food, hides and danger at once. Species keep to the country they evolved for.
+## food and danger at once. Species keep to the country they evolved for.
 const Almanac = preload("res://src/almanac.gd")
 
 ## power, toughness, food, hides, speed, temper, herd size, country, plural, tame form
@@ -118,7 +118,6 @@ static func strike(sim, u, b):
  var f = sim.players[u.owner]
  var food = k[2] + int(f.civ == 3) * 3
  sim.gain(f, "Food", food, sim.nearest(f, b.at))
- sim.gain(f, "Hides", k[3], sim.nearest(f, b.at))
  u.hp = mini(100, u.hp + 4 * k[2])
  u.xp += 2 if k[0] > 10 else 1
  u.at = b.at if sim.can_move(u, b.at) and spec[3] == 1 else u.at
@@ -127,7 +126,7 @@ static func strike(sim, u, b):
   sim.honor(f, 3)
   extra = " and 3 renown"
  sim.see_unit(f, u)
- sim.log_event(u.owner, "Brought down %s   ·   %d food, %d hides%s" % [k[8], food, k[3], extra])
+ sim.log_event(u.owner, "Brought down %s   ·   %d food%s" % [k[8], food, extra])
  return ""
 
 ## Domesticate a calm herd beside a hunter: its animals become a lasting resource.
@@ -196,9 +195,9 @@ static func play_round(sim):
    for j in w.tiles[b.at].adj:
     if sim.city_at(j): town = sim.city_at(j)
    if town and town.owner < sim.players.size() and town.pop <= 4 and sim.unit_at(town.at) == null and rng.randf() < 0.35:
-    town.food = maxf(0.0, town.food - 3)
+    sim.blight(town, 1)
     town.hp = maxi(20, town.hp - 6)
-    sim.log_event(town.owner, "%s raided the herds at %s   ·   3 food lost" % [k[8].capitalize(), town.name])
+    sim.log_event(town.owner, "%s raided the herds at %s   ·   a harvest lost" % [k[8].capitalize(), town.name])
     continue
    var goal = -1
    var best = 3.6
@@ -228,8 +227,7 @@ static func maul(sim, b, u, rng):
   if b.hp <= 0:
    sim.beasts.erase(b)
    sim.gain(sim.players[u.owner], "Food", k[2], sim.nearest(sim.players[u.owner], u.at))
-   sim.gain(sim.players[u.owner], "Hides", k[3], sim.nearest(sim.players[u.owner], u.at))
-   sim.log_event(u.owner, "%s fought off the attack   ·   %d food, %d hides" % [who, k[2], k[3]])
+   sim.log_event(u.owner, "%s fought off the attack   ·   %d food" % [who, k[2]])
 
 ## Herds drift with the seasons and keep clear of settled land.
 static func wander(sim, b, rng):

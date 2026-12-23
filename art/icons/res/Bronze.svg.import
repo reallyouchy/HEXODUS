@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy1tp17p6g8u5"
-path="res://.godot/imported/Natural gas.svg-e869944d4374ec2a5e7ac73bc0289cf1.ctex"
+uid="uid://ceubhdkih7cy2"
+path="res://.godot/imported/Bronze.svg-f54720498339d03a922799f7facecd67.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/res/Natural gas.svg"
-dest_files=["res://.godot/imported/Natural gas.svg-e869944d4374ec2a5e7ac73bc0289cf1.ctex"]
+source_file="res://art/icons/res/Bronze.svg"
+dest_files=["res://.godot/imported/Bronze.svg-f54720498339d03a922799f7facecd67.ctex"]
 
 [params]
 

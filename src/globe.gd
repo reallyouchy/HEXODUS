@@ -635,7 +635,7 @@ func prepare_lens():
  if lens == 10:
   for i in w.tiles.size():
    var t = w.tiles[i]
-   if t.res in ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Uranium"] and t.has("reserve") and t.reserve < 40 and not lens_cache.has(i): lens_cache[i] = Color("e0a040")
+   if t.res in ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Uranium", "Aluminium"] and t.has("reserve") and t.reserve < 40 and not lens_cache.has(i): lens_cache[i] = Color("e0a040")
 
 func tint(i):
  var c = lens_color(i)

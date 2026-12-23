@@ -59,24 +59,12 @@ var unveiled = []
 var p
 func _init(): lore.keeper = weakref(self)
 
-## Stores. Gold and spacecraft parts belong to the whole people. Food, wood, stone, metal and goods lie in the
-## city that gathered them. A band that has not settled yet carries what it has.
-const SHARED = ["Gold", "Components"]
-func stores(c):
- if not c.has("stock"): c.stock = {}
- return c.stock
+## Stores. Every material belongs to the whole people and is spent from one stockpile. Food is never stored:
+## each city's surplus feeds its own growth, turn by turn.
+func held(f, k): return f.stock.get(k, 0)
 
-func held(f, k):
- var n = f.stock.get(k, 0)
- if k in SHARED: return n
- for c in towns(f.id): n += int(c.food) if k == "Food" else stores(c).get(k, 0)
- return n
-
-## What a city can put its hands on: its own stores and anything the band is still carrying.
-func at_hand(c, k):
- var f = players[c.owner]
- if k in SHARED: return f.stock.get(k, 0)
- return f.stock.get(k, 0) + (int(c.food) if k == "Food" else stores(c).get(k, 0))
+## What a city can put its hands on.
+func at_hand(c, k): return players[c.owner].stock.get(k, 0)
 
 func nearest(f, at):
  var best = null
@@ -84,42 +72,56 @@ func nearest(f, at):
  return best
 
 func gain(f, k, n, c = null):
- if c == null and k not in SHARED:
-  var mine = towns(f.id)
-  if mine: c = mine[0]
- if k in SHARED or c == null: f.stock[k] = f.stock.get(k, 0) + n
- elif k == "Food": c.food += n
- else: stores(c)[k] = stores(c).get(k, 0) + n
+ if k == "Food":
+  if c: feed(c, n)
+ else: f.stock[k] = f.stock.get(k, 0) + n
 
-## Draw on a city's stores, then on the band's packs. With no city named, every settlement gives in turn.
-func spend(f, k, n, c = null):
- var places = [c] if c else towns(f.id)
- if k not in SHARED:
-  for q in places:
-   var have = int(q.food) if k == "Food" else stores(q).get(k, 0)
-   var used = mini(n, have)
-   if used <= 0: continue
-   if k == "Food": q.food -= used
-   else: q.stock[k] = have - used
-   n -= used
- if n > 0: f.stock[k] = maxi(0, f.stock.get(k, 0) - n)
+## Food from beyond a city's own fields, such as game or a merchant's load, lets more families settle at once.
+func feed(c, n): c.people = c.get("people", float(c.pop)) + 0.03 * n
 
-## Whatever the band still carries is unloaded in its first settlement.
-func unload(f):
- var mine = towns(f.id)
- if not mine: return
- for k in f.stock:
-  if k in SHARED or f.stock[k] == 0: continue
-  gain(f, k, f.stock[k], mine[0])
-  f.stock[k] = 0
+## Harvests fail for a while: floods, raids and turmoil.
+func blight(c, turns): c.drought = maxi(c.get("drought", 0), turns)
+
+func spend(f, k, n, _c = null): f.stock[k] = maxi(0, f.stock.get(k, 0) - n)
+
+## Older campaigns kept stores in every city and more kinds of goods. Pour them together.
+const RETIRED = {"Hides": "Wood", "Tools": "Iron", "Machinery": "Steel", "Fuel": "Oil", "Electronics": "Aluminium", "Natural gas": "Oil"}
+func pool_stores():
+ for c in cities:
+  if c.has("stock") and c.owner < players.size():
+   var f = players[c.owner]
+   for k in c.stock: if k != "Food": f.stock[k] = f.stock.get(k, 0) + int(c.stock[k])
+   c.food = 0
+  c.erase("stock")
+  for k in ["Gas well", "Gas plant"]:
+   c.job = c.job.replace(k, k.replace("Gas", "Oil"))
+   c.queue = c.get("queue", []).map(func(q): return q.replace(k, k.replace("Gas", "Oil")))
+ for f in players:
+  f.stock.erase("Food")
+  for k in RETIRED:
+   if f.stock.has(k): f.stock[RETIRED[k]] = f.stock.get(RETIRED[k], 0) + f.stock[k]
+   f.stock.erase(k)
+  f.erase("prices")
+ for t in world.tiles:
+  if t.res == "Natural gas": t.res = "Oil"
+  if t.improvement in ["Gas well", "Gas plant"]: t.improvement = t.improvement.replace("Gas", "Oil")
+ for u in units:
+  if not u.has("trade"): continue
+  for part in ["cargo", "sent", "got"]:
+   for k in u.trade.get(part, {}).keys():
+    if RETIRED.has(k):
+     u.trade[part][RETIRED[k]] = u.trade[part].get(RETIRED[k], 0) + u.trade[part][k]
+     u.trade[part].erase(k)
 
 ## Work orders are plain names, except improvements, which carry their tile: "Farm@412".
 func order_name(k): return k.get_slice("@", 0)
 func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
-const RURAL_BILL = {"Farm": {"Wood": 1}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Oil well": {"Steel": 1}, "Gas well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Road": {"Stone": 1}}
-const MADE = ["Tools", "Bronze", "Steel", "Machinery", "Fuel", "Electronics", "Components", "Uranium"]
+const RURAL_BILL = {"Farm": {"Wood": 1}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Road": {"Stone": 1}}
+const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
+const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
+const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
 var bills = {}
 func bill(k):
  k = order_name(k)
@@ -129,7 +131,9 @@ func bill(k):
   var d = UNITS[k]
   out[d[5]] = 1 + int(d[1] / (45.0 if d[5] in MADE else 20.0)) + int(k == "Settler")
   if d[7] == "Sea": out[d[5]] += 1
-  elif d[7] in ["Land", "Siege"] and d[5] in ["Copper", "Iron", "Bronze", "Tools"]: out["Wood"] = 1
+  elif d[7] in ["Land", "Siege"] and d[5] in ["Copper", "Iron", "Bronze"]: out["Wood"] = 1
+  if d[6] in MOUNTED and k not in ["Camel archer", "Hospitaller"]: out["Horses"] = 1
+  if d[6] in MOTORED or k == "Helicopter": out["Oil"] = 1
   if d[7] == "Siege" and d[5] != "Steel": out["Stone"] = 2
  elif k in BUILD:
   var d = BUILD[k]
@@ -139,7 +143,7 @@ func bill(k):
   elif era < 6: out = {"Wood": ceili(n * 0.5), "Stone": ceili(n * 0.6)}
   elif era < 9: out = {"Wood": ceili(n * 0.35), "Stone": ceili(n * 0.6), "Iron": 1 + int(n / 4.0)}
   elif era < 11: out = {"Stone": ceili(n * 0.6), "Steel": 1 + int(n / 5.0)}
-  else: out = {"Stone": ceili(n * 0.4), "Steel": 2, "Electronics": 1}
+  else: out = {"Stone": ceili(n * 0.4), "Steel": 2, "Aluminium": 1}
   if k in WONDERS: out["Stone"] = out.get("Stone", 0) + 2 + int(d[1] / 20.0)
   if k in ["Foundry", "Factory", "Refinery", "Electronics plant"]: out = {"Stone": 4, "Iron": 2, "Wood": 2}
  elif k in Works.INFRA:
@@ -148,27 +152,18 @@ func bill(k):
  bills[k] = out
  return out
 
-## What a city still lacks for an order. Hides stand in for wood among peoples who hunt.
+## What the stockpile still lacks for an order.
 func lacking(c, k):
  var out = {}
  var need = bill(k)
  for m in need:
   var have = at_hand(c, m)
-  if m == "Wood": have += at_hand(c, "Hides")
   if have < need[m]: out[m] = need[m] - have
  return out
 
 func settle_bill(c, k):
- var f = players[c.owner]
  var need = bill(k)
- for m in need:
-  var n = need[m]
-  if m == "Wood":
-   var wood = mini(n, at_hand(c, "Wood"))
-   spend(f, "Wood", wood, c)
-   n -= wood
-   m = "Hides"
-  if n > 0: spend(f, m, n, c)
+ for m in need: spend(players[c.owner], m, need[m])
 
 func bill_text(k, sep = ", "):
  var need = bill(k)
@@ -276,7 +271,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   var blank = []
   blank.resize(32)
   blank.fill(0)
-  p = {"id": i, "civ": index, "age": 0, "tech": [], "target": "Hunting & Gathering", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Food": 0, "Wood": 0, "Hides": 0, "Stone": 0, "Copper": 0, "Tin": 0, "Iron": 0, "Coal": 0, "Oil": 0, "Natural gas": 0, "Uranium": 0, "Tools": 0, "Bronze": 0, "Steel": 0, "Machinery": 0, "Fuel": 0, "Electronics": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
+  p = {"id": i, "civ": index, "age": 0, "tech": [], "target": "Hunting & Gathering", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
   spawn(i, "Hunter-gatherer", start)
   see_unit(p, units.back())
@@ -479,7 +474,7 @@ func towns(id):
  return cities.filter(func(c): return c.owner == id)
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Gems": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Coinage", "Iron": "Bronze", "Coal": "Iron", "Oil": "Mechanization", "Natural gas": "Mechanization", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Electricity"}
+const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Gems": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Coinage", "Iron": "Bronze", "Coal": "Iron", "Oil": "Mechanization", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Electricity"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -645,8 +640,6 @@ func break_camps():
   for k in clampi(c.pop, 1, 2):
    var band = spawn(p.id, "Hunter-gatherer", c.at)
    band.hp = 100
-  p.stock.Food += int(c.food)
-  for k in stores(c): p.stock[k] = p.stock.get(k, 0) + c.stock[k]
   p.stock.Wood += 1
   honor(p, 2)
   log_event(p.id, "The band breaks camp and follows the herds   ·   +2 renown, +1 wood")
@@ -970,15 +963,15 @@ func found(u):
  if crowded(u.at): return "Settle at least three tiles from any city, city state or camp"
  var count = towns(p.id).size()
  var name = CIVS[p.civ][2] if count == 0 else ["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][count % 8] + " " + str(count)
- var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": p.stock.Food, "stock": {}, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn}
+ var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn}
  if u.kind == "Hunter-gatherer":
   c.prod = 4
   if count == 0: p.stock.Wood += 1
- elif count: c.stock = {"Wood": 2, "Stone": 1}
+ elif count:
+  gain(p, "Wood", 2)
+  gain(p, "Stone", 1)
  world.tiles[u.at].improvement = ""
- p.stock.Food = 0
  cities.append(c)
- unload(p)
  claim_land()
  u.mp = 0
  # The band that founds a camp settles down and becomes its first residents.
@@ -1363,7 +1356,7 @@ func shortage(c, k):
  var out = {}
  var orders = c.get("queue", []) + ([c.job] if c.job else [])
  for m in need:
-  var have = at_hand(c, m) + (at_hand(c, "Hides") if m == "Wood" else 0)
+  var have = at_hand(c, m)
   for o in orders: have -= bill(o).get(m, 0)
   if have < need[m]: out[m] = need[m] - maxi(0, have)
  return out
@@ -1373,7 +1366,7 @@ func has_choice(c):
  if (UNITS.keys() + BUILD.keys()).any(func(k): return can_queue(k, c) and (k not in WONDERS or Works.wonder_sites(self, c, k).size() > 0)): return true
  return Works.INFRA.keys().any(func(k): return has(Works.INFRA[k].tech, players[c.owner]) and shortage(c, k).is_empty() and improve_sites(c, k).size() > 0)
 
-## An order needs its materials in the city's own stores before it can join the queue.
+## An order needs its materials in the stockpile before it can join the queue.
 func can_queue(k, c):
  return shortage(c, k).is_empty() and allowed(k, c) and (k in UNITS or k not in Works.INFRA) and (k in UNITS or (k != c.job and k not in c.get("queue", [])))
 
@@ -1448,7 +1441,7 @@ func produce(c):
   # Labor waits for materials without piling up forever. A computer people ships or buys what it lacks.
   c.prod = mini(c.prod, cost_p + 12 + 4 * p.age)
   c.waiting = c.get("waiting", 0) + 1
-  if p.id >= humans and (haul(c, short) or import_missing(c, k)): pass
+  if p.id >= humans and import_missing(c, k): pass
   else:
    if c.waiting == 1: log_event(p.id, "%s needs %s for %s" % [c.name, ", ".join(short.keys().map(func(m): return "%d %s" % [short[m], m.to_lower()])), order_name(k)])
    if p.id >= humans and c.waiting > 3:
@@ -1461,19 +1454,6 @@ func produce(c):
  c.prod -= cost_p
  c.job = ""
  next_in_queue(c)
-
-## Bring materials over from the people's other settlements, if they have enough between them.
-func haul(c, short):
- if short.keys().any(func(m): return held(p, m) - at_hand(c, m) < short[m]): return false
- for m in short:
-  for o in towns(p.id):
-   if o == c or short[m] <= 0: continue
-   var n = mini(short[m], stores(o).get(m, 0))
-   if n <= 0: continue
-   o.stock[m] -= n
-   gain(p, m, n, c)
-   short[m] -= n
- return true
 
 func complete_item(c, k):
  if lacking(c, k): return false
@@ -1559,7 +1539,7 @@ func tick_city(c):
  if c.get("drought", 0) > 0:
   c.drought -= 1
   v[0] = min(v[0], int(v[0] * 0.35))
- c.food += v[0]
+ c.food = v[0]
  c.prod += v[1]
  if not c.job and not has("Rocketry"): c.prod = min(c.prod, 50 + 15 * p.age)
  p.stock.Gold += v[3]
@@ -1568,7 +1548,7 @@ func tick_city(c):
   var tile = world.tiles[j]
   var key = shown_res(tile)
   if key in Planet.ANIMALS or key == "Fish": Life.catch_stock(tile, turn)
-  if key in p.stock and key != "Food" and (key != "Gold" or has("Coinage")):
+  if key in p.stock and (key != "Gold" or has("Coinage")):
    gain(p, key, 1 + int(Works.RES.get(key, ["", 0, 0, 0, 0, 0, ""])[6] == tile.improvement), c)
    society.deplete(self, world.tiles[j])
   var made = Works.INFRA.get(tile.improvement, {}).get("stock", "")
@@ -1714,10 +1694,10 @@ func answer(proposal, accept):
  if proposal.kind == "Denounce":
   if accept:
    var coin = has("Coinage")
-   if (p.stock.Gold < 8 if coin else p.stock.Food < 4): return "Amends cost 8 gold" if coin else "Amends cost 4 food"
-   p.stock["Gold" if coin else "Food"] -= 8 if coin else 4
+   if (p.stock.Gold < 8 if coin else p.stock.Wood < 4): return "Amends cost 8 gold" if coin else "Amends cost 4 wood"
+   p.stock["Gold" if coin else "Wood"] -= 8 if coin else 4
    if coin and has("Coinage", sender): sender.stock.Gold += 8
-   if not coin: sender.stock.Food += 4
+   if not coin: sender.stock.Wood += 4
    remember(sender, p.id, -minf(10.0, sender.get("grudges", {}).get(p.id, 0.0)), label(p.id) + " made amends")
   shift(sender, p.id, 12 if accept else -3)
   offers.erase(proposal)
@@ -2163,8 +2143,8 @@ func pay_supply(u):
  elif has("Coinage"):
   if p.stock.Gold<price:why="no gold left"
   else:p.stock.Gold-=price
- elif from.food<price:why="no food left in "+from.name
- else:from.food-=price
+ elif p.stock.Wood<price:why="no wood left"
+ else:p.stock.Wood-=price
  if why:
   u.supply=-1
   log_event(p.id,"Supply to %s was cut   ·   %s"%[unit_name(u),why])
@@ -2715,7 +2695,7 @@ func change_gov(k):
   p.turmoil=turn+8
   for c in towns(p.id):
    c.loyalty=maxf(5.,c.get("loyalty",100.)-25.)
-   c.food=int(c.food*.5)
+   blight(c,2)
   log_event(p.id,"The fall of the %s threw the country into turmoil"%p.gov)
  else:p.legit=60. if not p.gov else max(50.,p.get("legit",60.)-5.)
  p.gov = k
@@ -2834,8 +2814,9 @@ func space_turn():
    "Mining station":
     gain(p, "Iron", 3)
     gain(p, "Copper", 1)
+    gain(p, "Aluminium", 1)
    "Helium-3 harvester":
-    gain(p, "Fuel", 2)
+    gain(p, "Oil", 2)
     gain(p, "Uranium", 1)
 
 ## Off-world settlement: habitats placed on a body's own surface map, and terraforming.
@@ -3066,7 +3047,7 @@ func ai_improvement(c):
   var t = world.tiles[id]
   if id == c.at: continue
   if short and t.improvement in ["", "Farm", "Windmill"]:
-   for k in ["Hydro dam", "Geothermal plant", "Nuclear plant", "Solar farm", "Wind farm", "Gas plant", "Coal plant", "Oil plant"]:
+   for k in ["Hydro dam", "Geothermal plant", "Nuclear plant", "Solar farm", "Wind farm", "Coal plant", "Oil plant"]:
     if improve_check(c, k, id) == "" and (not Works.INFRA[k].has("burns") or held(p, Works.INFRA[k].burns) > 4): return "%s@%d" % [k, id]
   if t.improvement == "":
    var best = Works.RES.get(shown_res(t), ["", 0, 0, 0, 0, 0, ""])[6]
@@ -3277,7 +3258,6 @@ func finish_player():
  space_turn()
  update_lanes()
  for c in towns(p.id): tick_city(c)
- unload(p)
  Life.pay(self)
  if has("Coinage") and p.bank > 0: p.bank += max(1, int(p.bank * 0.04))
  for u in troops(p.id):
@@ -3462,7 +3442,7 @@ func apply_state(a):
   if not has("Coinage", who):
    who.stock.Gold = 0
    who.bank = 0
-  for k in Industry.RAW + Industry.GOODS + ["Hides"]:
+  for k in Industry.RAW + Industry.GOODS:
    if not who.stock.has(k): who.stock[k] = 0
   if not who.has("progress"): who.progress = {}
   if not who.has("space"): who.space = {"missions": [], "sites": {}, "probed": {}}
@@ -3490,8 +3470,8 @@ func apply_state(a):
    t.improvement = "Moai"
  for q in posts:
   if q.get("overlord", -1) >= 0 and q.id not in players[q.overlord].allies: players[q.overlord].allies.append(q.id)
+ pool_stores()
  for c in cities:
-  stores(c)
   if not c.has("desks"): c.desks = {}
   if c.focus == "Industry": c.focus = "Production"
   if order_name(c.job) not in UNITS and order_name(c.job) not in BUILD and "@" not in c.job: c.job = ""

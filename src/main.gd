@@ -784,7 +784,7 @@ func home():
 func toast(msg):
  if is_instance_valid(notice): notice.queue_free()
  var w = clamp(str(msg).length() * 9.3 + 54.0, 300.0, 790.0)
- notice = ui.panel(layer, 720 - w / 2.0, 76, w, 44, ui.INK, ui.GOLD, 3, false)
+ notice = ui.panel(layer, 720 - w / 2.0, 116, w, 44, ui.INK, ui.GOLD, 3, false)
  ui.txt(notice, msg, 7, 3, w - 14, 37, 18, ui.PALE, false, 1)
  expire = 3.3
 
@@ -1766,9 +1766,9 @@ func research_box(ready):
  if not k or k in sim.p.tech: k = ""
  if k == "":
   if not ready: return
-  var b = ui.btn(hud, "", side, 72, 266, 40, open.bind("Knowledge"), 0, "Open the knowledge tree")
+  var b = ui.btn(hud, "", side, 116, 266, 40, open.bind("Knowledge"), 0, "Open the knowledge tree")
   ui.txt(b, "%d discover%s ready to learn" % [ready.size(), "y" if ready.size() == 1 else "ies"], 12, 5, 240, 30, 15, ui.GOLD)
-  ui.alert(hud, side + 264, 75)
+  ui.alert(hud, side + 264, 119)
   return
  var lore = sim.lore
  var n = lore.nodes[k]
@@ -1781,7 +1781,7 @@ func research_box(ready):
  if costs and lore.affordable(sim.p, k) and costs.any(func(a): return not a[0]): costs = [[true, "Materials covered" + (" with %d gold" % lore.shortfall(sim.p, k) if sim.has("Coinage") else " by substitutes")]]
  lines = lines + costs
  var h = 46 + lines.size() * 22 + (38 if met else 6)
- var b = ui.panel(hud, side, 72, 266, h, Color("1d585bf2") if met else ui.INK, ui.GOLD if met else ui.LINE, 4)
+ var b = ui.panel(hud, side, 116, 266, h, Color("1d585bf2") if met else ui.INK, ui.GOLD if met else ui.LINE, 4)
  b.name = "Research"
  ui.icon(b, "../knowledge/" + n.icon, 9, 7, 30, Color(lore.BRANCHES[n.branch]))
  ui.btn(b, "", 4, 3, 258, 38, func(): tree_sel = k; tree_pan = null; open("Knowledge"), 2, "Open the knowledge tree")
@@ -1794,30 +1794,63 @@ func research_box(ready):
   row.tooltip_text = lines[j][1]
  if met:
   ui.btn(b, "Learn now", 10, h - 36, 246, 30, learn_tech.bind(k), 1, "Pay the cost and learn it now", 15)
-  ui.alert(hud, side + 264, 75)
+  ui.alert(hud, side + 264, 119)
 
 ## The date, age, turn and hour share one block with the turn button. A click anywhere on it goes on.
 func turn_dock(todo, label):
+ var hint = "Space or Enter" + ("   ·   Shift+Enter ends the turn now" if todo else "")
+ var b = ui.btn(hud, label, 1186, 722, 236, 70, act_next, 1, hint, 25 if not todo else 19, true)
+ if not todo: ui.icon(b, "Next", 194, 20, 30, ui.DARK)
+
+## The bar along the top: your people, the one stockpile every city draws on, then the
+## date and the menu. The systems stand in a row of their own below it.
+func top_bar():
  var p = sim.p
+ var bar = ui.panel(hud, 0, 0, 1440, 54, ui.INK, ui.LINE, 0)
+ var self_btn = ui.btn(bar, "", 6, 4, 48, 46, open.bind("Self"), 0, "%s   ·   %s Age   ·   your leader and civilization" % [sim.label(p.id), sim.AGES[p.age]])
+ ui.icon(self_btn, "../civilizations/" + sim.CIVS[p.civ][6], 6, 5, 36, Color(sim.CIVS[p.civ][7]))
+ var shown = SYSTEMS.filter(unlocked)
+ shown.append("Legends")
+ shown.append("Victory")
+ var tips = {"Legends": "Great people and works"}
+ var x = 18
+ for k in shown:
+  ui.glyph(hud, k, x, 61, 48, 46, open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 0, 27)
+  if news(k): ui.alert(hud, x + 45, 65)
+  if k == "Legends" and (p.people or p.works): ui.txt(hud, str(p.people.size() + p.works.size()), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
+  x += 52
+ var list = sim.industry.LEDGER
+ x = 76
+ var step = (1100.0 - x) / list.size()
+ var made = p.get("industry", {}).get("made", {})
+ for j in list.size():
+  var k = list[j]
+  var n = p.stock.get(k, 0)
+  var cell = ui.put(bar, Control.new(), x + j * step, 6, step, 42)
+  cell.name = "Stock" + k
+  cell.mouse_filter = Control.MOUSE_FILTER_STOP
+  cell.tooltip_text = "%s   ·   %d%s" % [k, n, "   ·   %d made last turn" % made[k] if made.get(k, 0) else ""]
+  var art = ui.icon(cell, "res/" + k, 0, 8, 26, Color.WHITE if n else Color(1, 1, 1, 0.5))
+  art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  var text = str(n) if n < 10000 else "%dk" % int(n / 1000.0)
+  ui.txt(cell, text, 28, 8, step - 28, 26, 15 if text.length() < 5 else 12, ui.PALE if n else ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
  var phase = Almanac.moon(sim.turn)
  var local = Almanac.season(sim.turn, sim.world.tiles[p.home].p.y)
- var hint = "Space or Enter" + ("   ·   Shift+Enter ends the turn now" if todo else "")
- # One button: the date and what comes next stand on the same face.
- var facts = ui.btn(hud, "", 1186, 652, 236, 140, act_next, 1, "%s, moon %d of 8 (one moon cycle is one season)   ·   Year %d\n%s" % [Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn), hint])
- var moon = ui.put(facts, Control.new(), 12, 14, 40, 40)
+ var clock = ui.put(bar, Control.new(), 1116, 4, 262, 46)
+ clock.name = "Clock"
+ clock.mouse_filter = Control.MOUSE_FILTER_STOP
+ clock.tooltip_text = "%s, moon %d of 8 (one moon cycle is one season)   ·   Year %d" % [Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn)]
+ var moon = ui.put(clock, Control.new(), 2, 3, 40, 40)
  moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
  moon.draw.connect(func():
-  moon.draw_circle(Vector2(20, 20), 16, ui.DARK)
+  moon.draw_circle(Vector2(20, 20), 15, ui.BLUE)
   for y in range(-14, 15):
-   var x = sqrt(225.0 - y * y) * (1 if phase <= 4 else -1)
-   moon.draw_line(Vector2(20 + x * cos(phase * PI / 4.0), 20 + y), Vector2(20 + x, 20 + y), Color("fff1ce"), 1.1)
-  moon.draw_arc(Vector2(20, 20), 15, 0, TAU, 48, ui.DARK, 1.5, true))
- ui.txt(facts, sim.date(), 60, 8, 112, 28, 18, ui.DARK, true)
- ui.txt(facts, "Turn %d" % sim.turn, 158, 10, 66, 24, 14, ui.DARK, false, 2)
- ui.txt(facts, sim.AGES[p.age] + " Age", 60, 32, 168, 20, 14, ui.DARK)
- ui.txt(facts, "%s  ·  Day %d  ·  %s" % [SEASONS[local], Almanac.day(sim.turn) + 1, Almanac.HOURS[Almanac.hour(sim.turn)]], 60, 51, 172, 20, 13, Color("3d4a3c"))
- ui.txt(facts, label, 8, 84, 190 if not todo else 220, 44, 25 if not todo else 19, ui.DARK, true, 1)
- if not todo: ui.icon(facts, "Next", 186, 88, 30, ui.DARK)
+   var w = sqrt(225.0 - y * y) * (1 if phase <= 4 else -1)
+   moon.draw_line(Vector2(20 + w * cos(phase * PI / 4.0), 20 + y), Vector2(20 + w, 20 + y), Color("fff1ce"), 1.1)
+  moon.draw_arc(Vector2(20, 20), 15, 0, TAU, 48, ui.MUTED, 1.0, true))
+ for e in [[sim.date(), 46, 0, 130, 17, ui.PALE, true, 0], ["Turn %d" % sim.turn, 176, 1, 82, 15, ui.GOLD, false, 2], ["%s Age  ·  %s  ·  Day %d  ·  %s" % [sim.AGES[p.age], SEASONS[local], Almanac.day(sim.turn) + 1, Almanac.HOURS[Almanac.hour(sim.turn)]], 46, 24, 214, 12, ui.SEA, false, 0]]:
+  ui.txt(clock, e[0], e[1], e[2], e[3], 22, e[4], e[5], e[6], e[7]).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ ui.glyph(bar, "Menu", 1386, 4, 48, 46, open.bind("Menu"), "Game menu   ·   Esc", 0, 26)
 
 ## What has happened in a system that its people should look at. Shown as a red mark on its button.
 var rival_near = {}
@@ -1841,20 +1874,7 @@ func news(k):
 ## Loose buttons along the top: your people first, then each system. The menu keeps the right corner.
 func heads_up():
  var p = sim.p
- ui.glyph(hud, "Menu", 1372, 12, 50, 48, open.bind("Menu"), "Game menu   ·   Esc", 0, 27)
- var self_btn = ui.btn(hud, "", 18, 12, 50, 48, open.bind("Self"), 0, "%s   ·   %s Age   ·   your leader and civilization" % [sim.label(p.id), sim.AGES[p.age]])
- ui.icon(self_btn, "../civilizations/" + sim.CIVS[p.civ][6], 7, 6, 36, Color(sim.CIVS[p.civ][7]))
- var shown = SYSTEMS.filter(unlocked)
- shown.append("Legends")
- shown.append("Victory")
- var tips = {"Legends": "Great people and works"}
- var ready = ready_techs()
- for j in shown.size():
-  var k = shown[j]
-  var x = 72 + 54 * j
-  ui.glyph(hud, k, x, 12, 50, 48, open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 0, 27)
-  if news(k): ui.alert(hud, x + 48, 15)
-  if k == "Legends" and (p.people or p.works): ui.txt(hud, str(p.people.size() + p.works.size()), x + 28, 38, 21, 20, 13, ui.PALE, false, 2)
+ top_bar()
  atlas.land_marks.clear()
  atlas.site_marks.clear()
  atlas.people_marks = settle if settle and city_tab == "Population" and actor == null else null
@@ -1885,11 +1905,11 @@ func heads_up():
  var waiting = sim.asks(sim.active)
  for j in waiting.size():
   var row = sim.CIVS[sim.players[waiting[j].from].civ]
-  var x = 84 + 54 * (shown.size() + j)
-  var b = ui.glyph(hud, "../civilizations/" + row[6], x, 12, 50, 48, audience_for.bind(waiting[j].from), "%s of %s seeks an audience   ·   %s" % [row[1], row[0], waiting[j].kind], 0, 34)
+  var x = 18 + 52 * (SYSTEMS.filter(unlocked).size() + 2 + j)
+  var b = ui.glyph(hud, "../civilizations/" + row[6], x, 61, 48, 46, audience_for.bind(waiting[j].from), "%s of %s seeks an audience   ·   %s" % [row[1], row[0], waiting[j].kind], 0, 34)
   b.get_child(0).modulate = Color(row[7])
-  ui.alert(hud, x + 48, 15)
- research_box(ready)
+  ui.alert(hud, x + 45, 65)
+ research_box(ready_techs())
  atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"]]}
  if legends.has(g.lens):
@@ -1927,7 +1947,7 @@ func heads_up():
  var label = todo[0][0] if todo else "End Turn"
  turn_dock(todo, label)
  if net.active():
-  ui.btn(hud,"Chat",1186,604,236,40,func():chat_open=not chat_open;rebuild(),3 if chat_open else 0,"Talk with the other players")
+  ui.btn(hud,"Chat",1186,676,236,40,func():chat_open=not chat_open;rebuild(),3 if chat_open else 0,"Talk with the other players")
   if chat_open: chat_box(hud, 480, 390)
  atlas.guiding = actor != null
  atlas.cloud = weather_on
@@ -2229,7 +2249,7 @@ func city_production(d, c, v):
    var missing = not short.is_empty()
    var tip = about(k)
    var spots = [] if unit else (sim.improve_sites(c, k) if land else (sim.Works.wonder_sites(sim, c, k) if k in sim.WONDERS else sim.Works.building_sites(sim, c, k)))
-   if missing: tip += "\nNeeds " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in this city's stores"
+   if missing: tip += "\nNeeds " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in your stockpile"
    if k in sim.WONDERS: tip += "\nStands on " + sim.Works.demand(k)
    elif sim.Works.PAIRS.has(k): tip += "\nBetter on " + ", ".join(sim.Works.PAIRS[k].map(func(r): return "%s (+%d %s)" % [r[0].to_lower(), r[2], r[1]]))
    var count = (queue + [c.job]).filter(func(x): return sim.order_name(x) == k).size()
@@ -2962,7 +2982,7 @@ func government():
  var p = sim.p
  var free=sim.gov_is_free("")
  ui.txt(d,(p.gov+"   ·   legitimacy %d"%int(p.get("legit",60.))+("   ·   turmoil for %d turns"%(p.turmoil-sim.turn) if sim.turmoil(p) else "")) if p.gov else "Choose your first government",35,80,1050,34,22,ui.PALE,true,1)
- var note="Settled until turn %d. Changing sooner costs %s30 legitimacy, 25 loyalty and half of stored food, then 8 turns of turmoil."%[p.lock,"%d gold, "%sim.gov_price() if sim.has("Coinage") else ""]
+ var note="Settled until turn %d. Changing sooner costs %s30 legitimacy, 25 loyalty and two harvests, then 8 turns of turmoil."%[p.lock,"%d gold, "%sim.gov_price() if sim.has("Coinage") else ""]
  ui.txt(d,note if p.gov and not free else "A change of government is free now.",35,114,1050,26,15,ui.MUTED,false,1)
  var i = 0
  for k in sim.GOVS:
@@ -3981,7 +4001,7 @@ func audience():
   # What they came to say is answered before anything else is discussed.
   var hostile = ask.kind == "Denounce"
   ui.txt(d, "They denounce you before the world" if hostile else ("Demand   ·   25 gold" if ask.kind == "Ultimatum" else "Request   ·   " + ask.kind), 68, h - 206, 700, 28, 17, ui.GOLD)
-  ui.btn(d, ("Make amends   ·   " + ("8 gold" if sim.has("Coinage") else "4 food")) if hostile else "Accept", 68, h - 170, 300, 56, reply.bind(ask, true), 1, "", 19)
+  ui.btn(d, ("Make amends   ·   " + ("8 gold" if sim.has("Coinage") else "4 wood")) if hostile else "Accept", 68, h - 170, 300, 56, reply.bind(ask, true), 1, "", 19)
   ui.btn(d, "Dismiss them" if hostile else "Refuse", 380, h - 170, 220, 56, reply.bind(ask, false), 5, "", 19)
   return
  var choices = ["Offer gift", "Exchange maps"] if sim.has("Coinage") else ["Exchange maps"]
@@ -4136,33 +4156,33 @@ const GUIDE = [
  ["Aircraft, missiles and nuclear arms", "A nuclear blast levels seven tiles, all but the wonders, and leaves radioactive ash that harms units and cities for 8 to 12 turns. Missiles can be sent to any tile in range. Aircraft and missiles live in cities. Select one and press Attack or Launch: a red arc follows the pointer to show the flight, and a click sends it. Aircraft strike a tile, defend the skies within six tiles of their city, or patrol a tile, and are home again before the turn ends. Missiles and bombs are used up. The first atomic bomb needs a bomber in the same city to carry it. Nuclear missiles launch from a missile silo near their city, from a submarine that has taken one aboard, or from an aircraft. A nuclear blast kills everyone on the tile, burns the land around it and turns the world against you. Bombing leaves a city defenceless, but only troops at its gates can take it."],
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP."],
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city. It spreads that faith to every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
- ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add their food and materials to the city's own stores every turn. Fields give less in winter and more in autumn."],
+ ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music. Relics come only after founding a religion, by finishing its tasks in any order; the Religion screen lists them, and the first people to finish each one keeps the relic. Artifacts come only from archeologists and paleontologists, who dig at sites marked on the map. Libraries, theaters, temples, museums and some wonders have slots for them. The Great People and Works panel shows every city's slots and lets you move works between them."],
  ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. Train new hunters or a scout from the camp to keep exploring and hunting."],
- ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill gives food, heals the hunter and brings hides, which stand in for wood when you train early units. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them."],
+ ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them."],
  ["Infrastructure", "Cities raise infrastructure on the rural tiles they control: farms, pastures, plantations, mines, quarries, lumber mills, windmills, forts, fisheries, roads and power plants. Choose one under Production, then click a marked tile. Each costs industry and materials and needs the right ground. A deposit gives twice as much with its own infrastructure. Roads share a tile with anything else."],
  ["Buildings and their sites", "Buildings join the city. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
  ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought."],
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. A megacity's centre grows onto a second tile and then a third. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal."],
- ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials feed workshops and building. Energy is measured in megawatts for each city. Each different luxury a city works makes its people happier."],
- ["Energy", "After Electricity, cities draw power for their residents and industry. Coal, oil and gas plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
+ ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials go into one stockpile shared by all your cities, shown in the top bar. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city. Each different luxury a city works makes its people happier."],
+ ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
  ["Movement and sight", "Hunters start with two moves and two sight. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering","Any hills give stone and any forest, taiga or jungle gives wood. Other materials come from deposits. Hunting or gathering heals a hunter by 5 HP per point of local food."],
- ["City purchases", "Gold replaces industry at three gold each. The materials must still be in the city's stores, and wonders cannot be bought. Research Coinage first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
+ ["City purchases", "Gold replaces industry at three gold each. The materials must still be in your stockpile, and wonders cannot be bought. Research Coinage first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, housing, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
- ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested for five food, and each harvest moves Agriculture forward."],
+ ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
  ["Discoveries", "Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Learn directly with materials or gold, or set a goal. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
- ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Coinage merchants barter surplus goods. Afterwards they mostly earn gold. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
+ ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Coinage merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and scholarship; a foreign majority costs production. Where another people's culture holds two thirds of a settlement and outshines yours nearby, loyalty falls and the settlement can join them peacefully. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Hunting & Gathering, Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
- ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also use wood, stone and metals from the city's own stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
+ ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also use wood, stone and metals from your stockpile. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
  ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and study. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
  ["Society", "Settlements track education, jobs, living standards, crime and pollution. People move toward better lives. Illegitimate rule over people of another culture risks revolt and secession."],
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Sanctions, ultimatums, reparations and vassalage are tools of pressure. The world assembly grows with the ages."],
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. "],
- ["Supply","Units are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Coinage a route costs 1 food a turn and reaches 6 tiles from a settlement. After Coinage it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
+ ["Supply","Units are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Coinage a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Coinage it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, legitimacy and loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and legitimacy and strains the country for four turns."],
  ["Planet", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Industry pollutes and warms the world. Weather fronts slow armies."],
  ["Space", "Rocketry opens the star system. Interstellar Propulsion and Stellar Engineering Science open the galaxy, with other star-faring peoples and light-delayed diplomacy. Black Hole Singularity reaches the cosmic web."],
