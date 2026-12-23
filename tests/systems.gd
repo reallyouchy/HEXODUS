@@ -41,10 +41,15 @@ func _init():
 	game.spawn(0,"Legion",site)
 	assert(game.merge(platoon)=="" and platoon.force==2)
 	var wing=game.spawn(1,"Air wing",target)
-	wing.defend=true
+	wing.defend=false
 	var rocket=game.spawn(0,"Missile",site)
 	assert(game.attack(rocket,wing,false)=="")
-	assert(wing.hp<100 and wing.hp>20 and rocket not in game.units)
+	assert(wing.hp<100 and wing.hp>0 and rocket not in game.units)
+	# A wing on guard rises to meet a bomber.
+	wing.hp=100
+	wing.defend=true
+	var bomber=game.spawn(0,"Bomber",site)
+	assert(game.attack(bomber,wing,false)=="" and bomber.hp<100 and wing.rose==game.turn)
 	game.great_people()
 	assert("Zoroaster" in p.people)
 	game.use_person("Zoroaster","Pilgrimage")

@@ -3,12 +3,19 @@ extends RefCounted
 ## a matching panel on the right lists the jobs inside buildings, and the map shows a figure on every tile
 ## the city can work.
 
+## The panels reach down to the minimap, and stop short of it when the button for joining cities needs the room.
+static func depth(app):
+ var c = app.settle
+ var join = app.sim.Works.partner(app.sim, c) or app.sim.Works.planet_check(app.sim, c) == ""
+ return (746 if app.mini_shut else 620) - 76 - (44 if join else 0)
+
 static func show(app):
  var ui = app.ui
  var sim = app.sim
  var c = app.settle
  var v = sim.income(c)
- var d = ui.panel(app.hud, 18, 76, 340, 502, ui.INK, ui.LINE, 4)
+ var tall = depth(app)
+ var d = ui.panel(app.hud, 18, 76, 340, tall, ui.INK, ui.LINE, 4)
  ui.block(d, 1, 1, 338, 66, Color("1a5053"))
  ui.icon(d, "Government", 14, 15, 34)
  ui.txt(d, c.name, 60, 5, 240, 31, 21, ui.PALE, true)
@@ -30,7 +37,7 @@ static func show(app):
  var pair = sim.Works.partner(sim, c)
  var whole = sim.Works.planet_check(sim, c) == ""
  if pair or whole:
-  var join = ui.panel(app.hud, 18, 583, 340, 38, ui.INK, ui.GOLD, 4)
+  var join = ui.panel(app.hud, 18, 76 + tall + 6, 340, 38, ui.INK, ui.GOLD, 4)
   if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "Join every city on the planet into one", 16)
   else: ui.btn(join, "Join with " + pair.name, 3, 3, 334, 32, app.merge_cities, 1, "The two cities have grown into each other. Together they become a megalopolis", 16)
  var tabs = ["Production", "Buy", "Population"]
@@ -87,7 +94,7 @@ static func population(app, d, c, v):
   ["Upkeep", "Wages %.1f   ·   Buildings %.1f" % [c.get("wages", 0.0), c.get("maintenance", 0.0)]],
   ["Energy" if sim.has("Electricity") else "Luxuries", _power(sim, c)]]
  var goods = sim.stores(c).keys().filter(func(k): return c.stock[k] > 0)
- var a = ui.scroll(d, 8, 212, 330, 284, rows.size() * 24 + 34 + ceili((goods.size() + 1) / 2.0) * 27)
+ var a = ui.scroll(d, 8, 212, 330, d.size.y - 218, rows.size() * 24 + 34 + ceili((goods.size() + 1) / 2.0) * 27)
  app.keep_scroll(a)
  ui.txt(a, "STORES IN " + c.name.to_upper(), 6, 0, 300, 24, 13, ui.GOLD)
  var y = 26
@@ -107,7 +114,7 @@ const MADE = ["food", "industry", "gold", "scholarship", "influence"]
 static func jobs(app, c):
  var ui = app.ui
  var sim = app.sim
- var d = ui.panel(app.hud, 1082, 76, 340, 502, ui.INK, ui.LINE, 4)
+ var d = ui.panel(app.hud, 1082, 76, 340, 520 if app.net.active() else 544, ui.INK, ui.LINE, 4)
  d.name = "CityJobs"
  ui.block(d, 1, 1, 338, 66, Color("1a5053"))
  ui.icon(d, "Workshop", 14, 15, 34)
@@ -117,7 +124,7 @@ static func jobs(app, c):
  var roles = sim.assign(c)
  var staffed = c.built.filter(func(k): return sim.desk(k))
  var rest = c.built.filter(func(k): return not sim.desk(k))
- var a = ui.scroll(d, 8, 76, 330, 420, 56 + staffed.size() * 56 + (34 + rest.size() * 40 if rest else 0) + (60 if not c.built else 0))
+ var a = ui.scroll(d, 8, 76, 330, d.size.y - 82, 56 + staffed.size() * 56 + (34 + rest.size() * 40 if rest else 0) + (60 if not c.built else 0))
  var y = 0
  var hall = ui.panel(a, 4, y, 302, 50, ui.BLUE, ui.LINE, 3, false)
  ui.txt(hall, "City center", 10, 2, 180, 24, 16, ui.PALE)

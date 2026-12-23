@@ -12,7 +12,7 @@ var torches = []
 ## Model, how many, spacing between them, size. Several rows make a mixed company.
 ## Larger than life, so that an army stands out among houses. The Unit size setting picks the column:
 ## people and riders first, then engines, then ships and aircraft, which are long to begin with.
-const GROW = [[1.85, 2.75, 3.65], [1.8, 2.4, 2.95], [1.75, 2.0, 2.3]]
+const GROW = [[2.5, 3.6, 4.7], [2.35, 3.1, 3.8], [2.2, 2.6, 3.0]]
 const LONG = ["Air wing", "Bomber", "Jet fighter"]
 var size = 1
 func grow(kind, sea): return GROW[2 if sea or kind in LONG else (1 if ENGINES.has(kind) else 0)][size]
@@ -124,7 +124,7 @@ func stand(s, v, id, yaw, lift = 0.0):
  for part in s.parts:
   for j in part[1].size():
    var r = part[1][j]
-   var a = Vector2(r[1], r[2]) * s.grow * (0.94 if s.grow > 2.0 else 1.0)
+   var a = Vector2(r[1], r[2]) * s.grow * 0.94 * minf(1.0, pow(3.0 / s.grow, 0.6))
    var b = g.pose(v) * Basis(Vector3.UP, yaw)
    var at = (v + (b.x * a.x + b.z * a.y) * g.w.spacing).normalized()
    var where = g.w.locate(at, id)

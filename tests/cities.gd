@@ -108,5 +108,17 @@ func run():
 	assert(sim.pillage(legion)=="" and sim.world.tiles[legion.at].improvement=="")
 	var copy=Sim.new()
 	assert(copy.from_bytes(sim.to_bytes()) and copy.cities[0].stock==c.stock and copy.cities[0].holy==0)
+	# Sight from a town follows the ground.
+	var ground=sim.world.tiles[c.at]
+	var seen={}
+	for look in [["Plains","Grassland",3],["Hills","Grassland",4],["Plains","Jungle",2]]:
+		ground.kind=look[0]
+		ground.bio=look[1]
+		assert(sim.town_sight(c)==look[2])
+		p.vision.clear()
+		sim.see_town(p,c)
+		assert(ground.adj.all(func(i):return p.vision.has(i)))
+		seen[look[2]]=p.vision.size()
+	assert(seen[4]>seen[3] and seen[3]>=seen[2])
 	print("PASS • stores, residents, seasons, merchants, treasures, captives, pillage and holy cities")
 	quit()

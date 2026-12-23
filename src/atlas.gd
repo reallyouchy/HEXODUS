@@ -176,7 +176,7 @@ func _draw():
     for j in game.world.polar_cells:
      if j not in game.p.seen: continue
      var pt = globe.screen(j, 0.72)
-     if pt.x < 0.0 or pt.x > 1440.0 or pt.y < 60.0 or pt.y > 760.0: continue
+     if pt.x < 0.0 or pt.x > 1440.0 or pt.y < 8.0 or pt.y > 760.0: continue
      var pole = game.world.tiles[j].p.y > 0.0
      if not nearest.has(pole) or pt.distance_squared_to(Vector2(720, 405)) < nearest[pole].distance_squared_to(Vector2(720, 405)): nearest[pole] = pt
     for pole in nearest: tag(nearest[pole], "✦  " + ("Aurora Borealis" if pole else "Aurora Australis"), Color("b0f7df"), 14)

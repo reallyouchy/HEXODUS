@@ -9,7 +9,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 1. For a repeatable opening, choose Egypt and set the map seed to 78. Any hills give stone and any forest, taiga or jungle gives wood; both lie within two tiles of every start. Move onto one and choose the wood or stone button. An action uses the rest of the unit’s movement.
 2. Collect one stone for Stone Tools, then one stone and one wood for Fire. Press **K** to change direction.
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
-4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city will wait for it. After Coinage, Economy lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
+4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Coinage, Economy lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 5 HP per point of tile food. Food you bring home goes to the first settlement at turn end.
 6. Study Language, open Culture and adopt a tradition. Agriculture turns camps into villages and hunters into settlers. Train settlers to expand. Cities build their own infrastructure on the rural tiles they own.
 
@@ -117,9 +117,11 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **People.** Open a city and choose Population. Figures stand on the tiles and beside each building in the right panel. Click one to pin a resident there. The city places everyone else by the focus you pick; Balanced is the default.
 - **Stores.** Every city keeps its own food and materials. Units, buildings, infrastructure and wonders cost materials as well as labor. Labor is residents times means, plus building bonuses.
 - **Building.** Buildings stand in the city. Infrastructure goes on rural tiles the city owns. Farms run themselves and follow the season. Wonders need the right land and cannot be bought.
+- **Sight.** Settlements see three tiles, one more on hills and one less in thick woods. Mountains, hills and woods block the view.
+- **Technology list.** The left side of the knowledge tree lists ready technologies first, then revealed ones, then the next to come in grey, then known ones.
 - **Trade.** Select a merchant, press the trade route button and click a destination. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Coinage a route barters goods; after it, routes earn gold. The selected route is gold.
 - **Camps** show how many turns are left before they disband.
-- **Great People and Works** sits in the top right row. It lists great people, and every city's slots for great works, relics and artifacts.
+- **Great People and Works** sits in the row of buttons at the top left. The date, age and turn are on the turn button at the bottom right. It lists great people, and every city's slots for great works, relics and artifacts.
 
 ## Fighting at a distance (0.17)
 

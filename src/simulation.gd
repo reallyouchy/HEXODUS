@@ -399,17 +399,28 @@ func sight(u):
  var base = 3 if u.kind == "Scout" or UNITS[u.kind][7] == "Sea" else 2
  return maxi(1, base + int(t.kind == "Hills") - int(t.bio in THICK))
 
-func see_unit(f, u):
- var source = world.tiles[u.at]
+func see_unit(f, u): survey(f, u.at, sight(u), UNITS[u.kind][7] in ["Air", "Space"])
+
+## A settlement looks out over its land by the same rules: hills carry its sight, thick woods shorten it.
+func town_sight(c): return 3 + int(world.tiles[c.at].kind == "Hills") - int(world.tiles[c.at].bio in THICK)
+
+func see_town(f, c):
+ survey(f, c.at, town_sight(c))
+ # People always know the land they hold nearby.
+ for j in world.rings(c.at, 3):
+  if world.tiles[j].owner == c.owner: reveal_cell(f, j)
+
+## Look out from a tile. Mountains, and from low ground hills and thick woods, hide what lies behind them.
+func survey(f, at, reach, high = false):
+ var source = world.tiles[at]
  var elevated = source.kind == "Hills"
- var high = UNITS[u.kind][7] in ["Air", "Space"]
- var rings = world.rings(u.at, sight(u))
+ var rings = world.rings(at, reach)
  for j in rings:
   var clear = true
   if not high:
    for step_n in range(1, rings[j]):
     var dir = source.p.slerp(world.tiles[j].p, float(step_n) / rings[j])
-    var t = world.tiles[world.locate(dir, u.at)]
+    var t = world.tiles[world.locate(dir, at)]
     if t.kind in ["Mountains", "Volcano"] or (not elevated and (t.kind == "Hills" or t.bio in THICK)) or (t.kind == "Hills" and t.bio in THICK):
      clear = false
      break
@@ -430,7 +441,7 @@ func refresh_vision(f):
  for u in troops(f.id):
   see_unit(f, u)
   if u.get("patrol", -1) >= 0: see(f, u.patrol, 3)
- for c in towns(f.id): see(f, c.at, 3)
+ for c in towns(f.id): see_town(f, c)
  if "Satellite" in f.projects:
   for i in world.tiles.size():
    f.seen[i] = true
@@ -929,7 +940,7 @@ func found(u):
  u.mp = 0
  # The band that founds a camp settles down and becomes its first residents.
  units.erase(u)
- see(p, c.at, 3)
+ see_town(p, c)
  log_event(p.id, name + " founded")
  return ""
 
@@ -1293,8 +1304,25 @@ func allowed(k, c):
  if k in WONDERS and has(BUILD[k][0]) and Works.wonder_sites(self, c, k).is_empty(): return false
  return has(UNITS[k][0] if k in UNITS else BUILD[k][0])
 
+## What is missing for one more order, once everything already ordered here has taken its share.
+func shortage(c, k):
+ var need = bill(k)
+ var out = {}
+ var orders = c.get("queue", []) + ([c.job] if c.job else [])
+ for m in need:
+  var have = at_hand(c, m) + (at_hand(c, "Hides") if m == "Wood" else 0)
+  for o in orders: have -= bill(o).get(m, 0)
+  if have < need[m]: out[m] = need[m] - maxi(0, have)
+ return out
+
+## Whether this city could be given any order at all.
+func has_choice(c):
+ if (UNITS.keys() + BUILD.keys()).any(func(k): return can_queue(k, c) and (k not in WONDERS or Works.wonder_sites(self, c, k).size() > 0)): return true
+ return Works.INFRA.keys().any(func(k): return has(Works.INFRA[k].tech, players[c.owner]) and shortage(c, k).is_empty() and improve_sites(c, k).size() > 0)
+
+## An order needs its materials in the city's own stores before it can join the queue.
 func can_queue(k, c):
- return allowed(k, c) and (k in UNITS or k not in Works.INFRA) and (k in UNITS or (k != c.job and k not in c.get("queue", [])))
+ return shortage(c, k).is_empty() and allowed(k, c) and (k in UNITS or k not in Works.INFRA) and (k in UNITS or (k != c.job and k not in c.get("queue", [])))
 
 func enqueue(k, c):
  if not can_queue(k, c): return false
@@ -2473,7 +2501,7 @@ func attack(u, target, is_city):
    target.locked.clear()
    target.desks = {}
    claim_land()
-   see(p, target.at, 3)
+   see_town(p, target)
    log_event(p.id, "Captured " + target.name)
    for v in units.duplicate(): if v.at == target.at and v.owner != p.id and v.owner in p.war and civilian(v): seize(u, v)
   else:

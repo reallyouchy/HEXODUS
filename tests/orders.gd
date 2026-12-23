@@ -36,6 +36,13 @@ func run():
 	app.found()
 	var c=app.settle
 	assert(c and sim.city_means(c)==3)
+	# Nothing can be ordered that the city's own stores do not cover, earlier orders included.
+	c.stock.clear()
+	assert(not sim.enqueue("Hunter-gatherer",c))
+	c.stock.Wood=1
+	assert(sim.enqueue("Hunter-gatherer",c) and not sim.enqueue("Hunter-gatherer",c))
+	c.job=""
+	for k in ["Wood","Stone"]:c.stock[k]=60
 	for k in ["Hunter-gatherer","Hunter-gatherer","Workshop","Hunter-gatherer","Hunter-gatherer","Hunter-gatherer"]:
 		app.queue_job(k)
 		await process_frame
