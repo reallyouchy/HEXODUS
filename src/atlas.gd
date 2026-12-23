@@ -167,8 +167,11 @@ func _draw():
    var pos = globe.screen(i, 0.1)
    if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810: continue
    var food = game.food_yield(t)
-   var step = minf(15.0, 84.0 / maxi(1, food))
-   for k in food: draw_texture_rect(GRAIN, Rect2(pos + Vector2((k - (food - 1) / 2.0) * step - 11, -11), Vector2(22, 22)), false)
+   # Rows of up to six stalks, so that rich land stays tidy.
+   for k in food:
+    var row = int(k / 6)
+    var across = mini(6, food - row * 6)
+    draw_texture_rect(GRAIN, Rect2(pos + Vector2((k % 6 - (across - 1) / 2.0) * 10.0 - 9, row * 17.0 - 9), Vector2(18, 18)), false)
  if show.wonders and globe.range_now < 18:
   for i in game.world.naturals:
    if game.world.tiles[i].get("natural_id", -1) == 0:
