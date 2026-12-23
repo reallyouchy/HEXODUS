@@ -72,7 +72,7 @@ static func bed(g, id, rng):
    for j in 5:
     var f = (low + high) * 0.5
     var test = (t.p.lerp(toward, f) + offset).normalized()
-    if w.landscape(test, w.locate(test, id))[0] < -0.006: low = f
+    if w.landscape(test, w.locate(test, id))[0] < -0.006 * w.lay: low = f
     else: high = f
    v = (t.p.lerp(toward, maxf(0.08, low - rng.randf() * 0.12)) + offset).normalized()
   var height = w.landscape(v, w.locate(v, id))[0]

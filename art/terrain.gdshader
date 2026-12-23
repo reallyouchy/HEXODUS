@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // UV holds (cell, neighbor across this wedge's edge); UV2.x is 1 at a cell center, 0 on its edge.
 uniform float season;
 uniform float cell_width=.7;
+uniform float land_scale=1.;
 uniform float night;
 uniform float grid=.35;
 uniform float reveal=0.;
@@ -100,7 +101,7 @@ void fragment(){
 	float carved=step(1.5,edge);
 	if(dot(nm,dir)<0. && carved<.5)nm=-nm;
 	vec3 outward=carved>.5?nm:dir;
-	float alt=length(place)-10.;
+	float alt=(length(place)-10.)/land_scale;
 	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
 	// Pits may go below the level of the sea and still be dry land.
 	float cut=(mark>19.5&&mark<29.5)?clamp(facies.w,0.,1.):0.;

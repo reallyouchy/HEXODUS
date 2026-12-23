@@ -277,8 +277,8 @@ static func strew(g, id, rng, hosts):
   var h = s[0]
   var kind = list[int(pow(rng.randf(), 1.25) * list.size())]
   var wet = s[2] > 0.3
-  if h < 0.004: continue
-  if seaside and h < 0.03 and t.bio not in ["Ice", "Tundra"]: kind = "Driftwood"
+  if h < 0.004 * w.lay: continue
+  if seaside and h < 0.03 * w.lay and t.bio not in ["Ice", "Tundra"]: kind = "Driftwood"
   elif wet:
    if t.bio not in ["Swamp", "Marsh", "Bog", "Wetland"]: continue
    kind = "Lilies"

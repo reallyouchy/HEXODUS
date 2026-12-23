@@ -62,7 +62,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
  var t = w.tiles[id]
  var n1 = w.detail.get_noise_3dv(v * 6.0)
  var n2 = w.detail.get_noise_3dv(v * 19.0)
- var big = clampf(w.spacing / 0.0697, 0.55, 1.15)
+ var big = 1.0
  var y = P.lift(h)
  var low = P.lift(maxf(0.03, plain))
  var ax = w.facet(id, k)

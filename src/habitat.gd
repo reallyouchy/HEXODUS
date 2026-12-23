@@ -97,7 +97,8 @@ static func plant(g, id):
 
   if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): continue
   var s = w.landscape(v, id)
-  var h = s[0]
+  # Height as it would be on a world of standard size.
+  var h = s[0] / w.lay
   var rock = n >= trees + herbs
   var herb = not rock and n >= trees
   if not rock and not t.water and seaside and t.bio != "Mangroves" and h < 0.022: continue
@@ -114,9 +115,9 @@ static func plant(g, id):
    if not t.water or lake:
     size *= 0.79
     if h > 0.29: size *= 0.76
-    h -= size * 0.067 * scale
+    h -= size * 0.067 * scale / w.lay
   else:
-   var pool = mire and s.size() > 5 and s[5] != null and s[5].x > h
+   var pool = mire and s.size() > 5 and s[5] != null and s[5].x > h * w.lay
    # Reed beds stand here and there along the shallows, never all the way round.
    if lake and herb and s[2] > 0.05 and s[2] < 1.0 and w.detail.get_noise_3dv(v * 2.7) > -0.02: pool = true
    if pool and not herb and t.bio != "Swamp": continue
@@ -146,7 +147,7 @@ static func plant(g, id):
 
   # Woodland keeps in step with the houses beside it.
   size *= 0.84
-  var tr = Transform3D(g.pose(v) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size * scale), v * (g.R + h - 0.002 - size * scale * 0.05))
+  var tr = Transform3D(g.pose(v) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size * scale), v * (g.R + h * w.lay - 0.002 - size * scale * 0.05))
   result.append([kind, tr, dist, g.site_data(id, s)])
  # Every third plant or so plays host; their order is kept, so nothing else moves.
  result.append_array(Trifles.strew(g, id, rng, result.filter(func(e): return e[0] not in GROUND)))

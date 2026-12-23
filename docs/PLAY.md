@@ -132,6 +132,14 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.21
+
+- **Natural wonders** are part of the ground itself. All 24 were rebuilt: Angel Falls and Zhangjiajie cover three tiles, and the Giant's Causeway runs from the shore out into the sea.
+- **Choose the wonders.** New game, Map, Natural wonders: tick the ones this world may hold, or draw eight at random.
+- **Disasters.** Meteorites, avalanches, sandstorms and locusts join tornadoes, tsunamis, earthquakes and the rest. Each one plays out over the land, does its harm, and leaves something useful behind.
+- **Knowledge.** The full tree of 165 discoveries is back, with all its links.
+- **The same ground on every map size.** Hills, cliffs and mountains keep their proportions from Small to Huge.
+
 ## New in 0.20
 
 - **Settlements** need two empty tiles between them, and may stand on land you already hold. The new one takes over nearby tiles that no older city stands beside or has built on.

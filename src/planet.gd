@@ -18,6 +18,16 @@ var world_seed = 0
 var midpoints = {}
 var rand = RandomNumberGenerator.new()
 var spacing = 0.07
+## Width of a tile against one on the standard world. Ground is always worked out as if tiles were that
+## wide and then scaled, so hills, cliffs and peaks have the same proportions on every size of world.
+var lay = 1.0
+func grain():
+ lay = clampf(spacing / 0.0751, 0.4, 1.7)
+ if absf(lay - 1.0) < 0.02: lay = 1.0
+ detail = noise(9.0 / lay, 610, 3)
+ ridges = noise(5.2 / lay, 352, 4)
+ shore_noise = noise(2.4 / lay, 733, 2)
+
 var detail
 var ridges
 
@@ -1675,8 +1685,7 @@ func restore():
  var total = 0.0
  for t in tiles: total += t.p.distance_to(tiles[t.adj[0]].p)
  spacing = total / max(1, tiles.size())
- detail = noise(9.0, 610, 3)
- ridges = noise(5.2, 352, 4)
+ grain()
 
 ## Crops colour the ground only where a farm or plantation has been built.
 const STAND = {"Wheat": Color("c9a03c"), "Barley": Color("bfa858"), "Rice": Color("7fae45"), "Corn": Color("7f963a"), "Cotton": Color("b9b48c"), "Sugar": Color("86a848"), "Potatoes": Color("5f7a38"), "Tea": Color("3f7a34"), "Salt": Color("e6dfd2")}
@@ -1776,9 +1785,7 @@ func landscape(v, c):
 
 func sample(v, c, visual = false):
  var facies = Vector4.ZERO
- if detail == null:
-  detail = noise(9.0, 610, 3)
-  ridges = noise(5.2, 352, 4)
+ if detail == null: grain()
  var r2 = spacing * spacing * 1.08
  var hsum = 0.0
  var rug = 0.0
@@ -1888,7 +1895,7 @@ func sample(v, c, visual = false):
 
 
   if hw + mw > 0.02:
-   var warp = Vector3(detail.get_noise_3dv(v * 1.7 + Vector3(5.2, 1.3, 8.8)), detail.get_noise_3dv(v * 1.7 + Vector3(9.1, 4.4, 2.7)), detail.get_noise_3dv(v * 1.7 + Vector3(1.9, 7.3, 3.1))) * 0.09
+   var warp = Vector3(detail.get_noise_3dv(v * 1.7 + Vector3(5.2, 1.3, 8.8)), detail.get_noise_3dv(v * 1.7 + Vector3(9.1, 4.4, 2.7)), detail.get_noise_3dv(v * 1.7 + Vector3(1.9, 7.3, 3.1))) * 0.09 * lay
    var ra = 1.0 - absf(ridges.get_noise_3dv((v + warp) * 2.3))
    var rb = 1.0 - absf(ridges.get_noise_3dv((v + warp) * 5.1 + Vector3(2.0, 9.0, 4.0)))
    var spur = ra * ra * (0.62 + 0.38 * rb * rb)
@@ -2140,14 +2147,14 @@ func sample(v, c, visual = false):
   # Away from the pools the sheet stays under the ground.
   if pool <= 0.0: level = minf(level, h - 0.004)
   wet = maxf(wet, 0.9 * pool)
-  mire = Vector2(lift(level), hold)
+  mire = Vector2(lift(level) * lay, hold)
  if visual:
   # Dry land behind the beach never dips to the sea, or every swell would stand in the hollows.
   if sea < 0.9 and not cell.water or sea > 0.0 and sea < 0.9 and lakew == 0.0:
    var inland = shore_line(v, sea)
    var floor_h = minf(0.003 + (BEACH if inland > 0.0 else 3.0) * inland, 0.024)
    h = maxf(h, floor_h - 0.6 * run)
-  h = lift(maxf(h, dam))
+  h = lift(maxf(h, dam)) * lay
  # Basalt counts up from zero and marsh counts down, so one number carries both to the shader
  # and wet ground fades into dry without regard to the cells.
  if visual:
@@ -2356,7 +2363,7 @@ func sculpt(h, v, cell, c, plain, sea, dye):
    # Struck from the sky. The scar stays for good, though grass returns to it.
    if d < 0.8:
     var n1 = detail.get_noise_3dv(v * 6.0)
-    h = unlift(Landmarks.crater(lift(h), lift(maxf(0.09, plain)), d, t.crater, clampf(spacing / 0.0697, 0.55, 1.15), n1, detail.get_noise_3dv(v * 19.0)))
+    h = unlift(Landmarks.crater(lift(h), lift(maxf(0.09, plain)), d, t.crater, 1.0, n1, detail.get_noise_3dv(v * 19.0)))
     Landmarks.stain(dye, Landmarks.LAVA, 0.55 * (1.0 - smoothstep(t.crater * 0.8, t.crater * 2.4, d + 0.12 * n1)))
   elif d < Landmarks.REACH[m[0]]: h = Landmarks.shape(self, m[0], m[1], v, d, h, plain, sea, dye)
  if cell.kind == "Plains": h = landforms(h, v, cell, c)
@@ -2468,7 +2475,7 @@ func assign_coasts():
 
 var shore_noise
 func cliff_at(v):
- if shore_noise == null: shore_noise = noise(2.4, 733, 2)
+ if shore_noise == null: grain()
  return smoothstep(-0.06, 0.08, shore_noise.get_noise_3dv(v))
 
 
@@ -2480,7 +2487,7 @@ func chalk_shore(v, cell, c):
  return out
 
 func cliff_soft(v):
- if shore_noise == null: shore_noise = noise(2.4, 733, 2)
+ if shore_noise == null: grain()
  return smoothstep(-0.13, 0.12, shore_noise.get_noise_3dv(v))
 
 
@@ -2573,7 +2580,7 @@ func stand(h, v, cell, c, sea):
   var rib = pow(absf(cos(turn * ribs * 0.5 + hid * 6.0 + 1.2 * n1)), 2.5)
   var r = d * (1.24 - 0.42 * rib) + 0.05 * n1 + 0.014 * detail.get_noise_3dv(v * 19.0)
   var foot = lift(clampf(t.get("base", 0.1), 0.04, 0.24) + 0.35 * maxf(0.0, t.get("base", 0.1) - 0.24))
-  var tall = (0.3 + 0.13 * hid2) * clampf(spacing / 0.0697, 0.6, 1.1)
+  var tall = (0.3 + 0.13 * hid2)
   var peak = foot - 0.04 + tall * pow(clampf(1.0 - r / 0.54, 0.0, 1.0), 0.95 + 0.35 * hid)
   peak = lerpf(peak, y, smoothstep(0.42, 0.56, d))
   y = lerpf(y, Landmarks.smax(y, peak, 0.03), 1.0 - smoothstep(0.25, 0.7, sea))

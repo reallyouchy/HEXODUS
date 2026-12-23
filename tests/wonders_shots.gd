@@ -10,7 +10,9 @@ func run():
 	var g = preload("res://src/globe.gd").new()
 	root.add_child(g)
 	var sim = preload("res://src/simulation.gd").new()
-	sim.setup(int(env("WORLD", 78)), 0, 1, 1, {"map": {"type": "terra"}} if OS.get_environment("EARTH") else {})
+	var map = {"type": "terra"} if OS.get_environment("EARTH") else {}
+	if OS.get_environment("FREQ"): map.freq = int(env("FREQ", 11))
+	sim.setup(int(env("WORLD", 78)), 0, 1, 1, {"map": map})
 	g.sim = sim
 	g.w = sim.world
 	g.title = false

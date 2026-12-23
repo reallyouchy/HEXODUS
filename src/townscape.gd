@@ -220,12 +220,12 @@ func carving(id, t):
    # The face is worked back into the hill, so the pit sits a little below the high ground.
    if kind == "Mine": e.at = offset(id, sin(yaw) * 0.05, cos(yaw) * 0.05)
    var wet = t.adj.any(func(j): return w.tiles[j].water or w.tiles[j].river >= 0)
-   e.base = maxf(w.landscape(e.at, id)[0] - W * (0.17 if kind == "Quarry" else 0.035), 0.014 if wet else -0.12)
+   e.base = maxf(w.landscape(e.at, id)[0] - W * (0.17 if kind == "Quarry" else 0.035), (0.014 if wet else -0.12) * w.lay)
   "Petra":
    yaw = sunward(id)
    var low = 9.0
    for j in 5: low = minf(low, w.landscape(offset(id, 0.08 * (j - 2), 0.15, yaw), id)[0])
-   e.base = maxf(0.03, low)
+   e.base = maxf(0.03 * w.lay, low)
   "Machu Picchu":
    yaw = sunward(id)
    var mean = 0.0
@@ -268,7 +268,7 @@ func carving(id, t):
     yaw = sunward(id)
     var high = 0.0
     for j in 8: high += w.landscape(offset(id, 0.17 * sin(j * TAU / 8.0), 0.17 * cos(j * TAU / 8.0)), id)[0] / 8.0
-    e.base = maxf(high, 0.03) + Earthworks.CRAGS[kind][2] * W
+    e.base = maxf(high, 0.03 * w.lay) + Earthworks.CRAGS[kind][2] * W
  var frame = g.pose(t.p) * Basis(Vector3.UP, yaw)
  e.ex = frame.x
  e.ez = frame.z
@@ -349,7 +349,7 @@ func pad_for(id, t, town):
  var mean = 0.0
  for j in 7: mean += g.w.landscape(offset(id, 0.17 * sin(j * TAU / 6.0) * int(j > 0), 0.17 * cos(j * TAU / 6.0) * int(j > 0)), id)[0]
  var h = maxf(mean / 7.0, 0.034)
- if stream(id).size(): h = maxf(0.03, minf(h, g.w.landscape(t.p, id)[0] + 0.02))
+ if stream(id).size(): h = maxf(0.03 * g.w.lay, minf(h, g.w.landscape(t.p, id)[0] + 0.02 * g.w.lay))
  return [h, firm]
 
 ## Where to go on next frame when there was too much new country to furnish in one.
@@ -1138,7 +1138,7 @@ func lay_roads(hosts):
     for e in [-1.0, 0.0, 1.0]:
      var u = (v + side * broad * e).normalized()
      var h = level(u, id)
-     for p in stream(id): if u.distance_to(p[0]) / w.spacing < p[1] + 0.02: h = maxf(h, w.landscape(p[0], id)[0] + 0.055)
+     for p in stream(id): if u.distance_to(p[0]) / w.spacing < p[1] + 0.02: h = maxf(h, w.landscape(p[0], id)[0] + 0.055 * w.lay)
      pair.append(u * (g.R + maxf(h, 0.006) + 0.0045))
     if prev:
      var len = prev[1].distance_to(pair[1])

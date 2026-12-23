@@ -884,7 +884,7 @@ func fan_layout(sub, rows):
  return [rows, points, faces]
 
 
-func vis_h(x): return Planet.lift(x)
+func vis_h(x): return Planet.lift(x) * w.lay
 # Ground is cut only where it can be seen ------------------------------------------------------
 # A planet's worth of detail takes the better part of a minute, and at the start nearly all of it lies
 # under cloud. So each tile is cut on its own the first time it is seen, nearest first, a few
@@ -931,6 +931,7 @@ func build_world():
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
  terrain_mat.set_shader_parameter("alien", not horizon)
  terrain_mat.set_shader_parameter("cell_width", w.spacing * R)
+ terrain_mat.set_shader_parameter("land_scale", w.lay)
  # Open sea floor needs no more than its rim.
  var spokes = [sub, [Vector2i(0, 0)], []]
  for j in sub + 1:
@@ -1535,7 +1536,7 @@ func river_lines(id, incoming):
   if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
   if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
   elif ends and outlet != "Wetland": width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
-  var h = maxf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.004)
+  var h = maxf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004)
   if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
   if out:
    var seg = maxf(0.001, out[-1][0].distance_to(at[0]) * R)
@@ -1557,7 +1558,7 @@ func river_lines(id, incoming):
     var at = w.river_at(id, f)
     var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.fan(f)).normalized()
     var r = w.spacing * (0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
-    var h = lerpf(Planet.lift(w.river_height(t, q, f)) + 0.011, floor_h + 0.004, smoothstep(0.29, 0.65, f))
+    var h = lerpf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004, smoothstep(0.29, 0.65, f))
     arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3])
    lines.append(arm)
  return lines
@@ -1932,7 +1933,7 @@ func site_data(id, s = null):
  var fac = s[4]
  var dry = smoothstep(0.26, 0.96, fac.x)
  var ice = smoothstep(0.7, 0.96, fac.y)
- var alt = Planet.unlift(h)
+ var alt = Planet.unlift(h / w.lay)
  var line = 0.46 + s[3] * 0.86 + dry * 0.95 + fac.z * 0.12 - 0.73 * ice
  var out = [1 if (t.bio in TROPICAL or absf(t.p.y) < 0.2) else 0, -1.0 if ice > 0.5 else line - alt]
  if not site_cache.has(id): site_cache[id] = out
@@ -2176,7 +2177,7 @@ func wonder_air(i, t):
   16:
    var lip = 0.2
    var top = w.landscape(at.call(lip, 0.0), i)[0]
-   while lip < 0.6 and w.landscape(at.call(lip + 0.01, 0.0), w.locate(at.call(lip + 0.01, 0.0), i))[0] > top - 0.05: lip += 0.01
+   while lip < 0.6 and w.landscape(at.call(lip + 0.01, 0.0), w.locate(at.call(lip + 0.01, 0.0), i))[0] > top - 0.05 * w.lay: lip += 0.01
    top = w.landscape(at.call(lip, 0.0), i)[0]
    var foot = at.call(lip + 0.07, 0.0)
    var low = w.landscape(foot, w.locate(foot, i))[0]
@@ -2249,8 +2250,8 @@ func great_falls(i, t, ax):
  if t.river < 0: return
  var L = Planet.Landmarks
  var q = w.tiles[t.river]
- var top = Planet.lift(w.river_height(t, q, 0.27)) + 0.012
- var low = Planet.lift(w.river_height(t, q, 0.36)) + 0.012
+ var top = vis_h(w.river_height(t, q, 0.27)) + 0.012 * w.lay
+ var low = vis_h(w.river_height(t, q, 0.36)) + 0.012 * w.lay
  var st = water_sheet()
  var last = null
  for j in 15:
@@ -2491,7 +2492,7 @@ func mark(id):
   var prev = null
   for k in 5:
    var v = edge_point(t.corners[j], t.corners[j - 1], k / 4.0)
-   var p = v * (R + max(w.landscape(v, id)[0], t.level if t.kind == "Lake" else 0.0) + 0.03)
+   var p = v * (R + max(w.landscape(v, id)[0], vis_h(t.level) if t.kind == "Lake" else 0.0) + 0.03)
    if prev != null: strip(st, prev, p, 0.009 * cell_scale(), Color.WHITE, v)
    prev = p
  var mat = StandardMaterial3D.new()

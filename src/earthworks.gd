@@ -66,7 +66,7 @@ static func shape(w, g, v, c, s):
    var f = fposmod(q, 1.0)
    var lip = 0.16 * smoothstep(0.52, 0.6, f) * (1.0 - smoothstep(0.68, 0.76, f))
    y = (floorf(q) + smoothstep(0.72, 0.96, f) + lip - 0.75 * n1) * rise * W
-   hold *= smoothstep(0.02, 0.03, h) * (1.0 - smoothstep(0.03, 0.12, s[2]))
+   hold *= smoothstep(0.02, 0.03, h / w.lay) * (1.0 - smoothstep(0.03, 0.12, s[2]))
    cut = 0.55 + 0.45 * smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.5, 0.58, f))
   "Petra":
    # A sandstone massif with a sunken court; its back wall is dressed flat to take the temple front.
