@@ -43,7 +43,9 @@ static func plant(g, id):
   if near.is_empty(): return []
   var like = TYPES[w.tiles[near[id % near.size()]].bio]
   cfg = [int(like[0] * 0.6), like[1], like[2], like[3]]
- var falls = t.wonder_center if t.get("natural_id", -1) in w.FALLS else -1
+ var falls = -1
+ for a in t.adj + [id]: if w.tiles[a].get("natural_id", -1) in w.FALLS: falls = w.tiles[a].wonder_center
+ var pours = w.tiles[falls].natural_id if falls >= 0 else -1
  var treeline = TREELINE.get(t.get("natural_id", -1), INF)
  var result = []
  var trees = cfg[0]
@@ -132,7 +134,11 @@ static func plant(g, id):
    if pool and herb and rng.randf() < 0.35: continue
    if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat: continue
    # The brink of a great falls stays open, so that the water can be seen.
-   if falls >= 0 and w.Landmarks.gorge_at(w, falls, t.natural_id, v).x < (0.27 if t.natural_id == 24 else 0.36): continue
+   if falls >= 0 and w.Landmarks.gorge_at(w, falls, pours, v).x < (0.27 if pours == 24 else 0.36): continue
+   if falls >= 0:
+    var brook = w.Landmarks.feed_at(w, falls, pours, v)
+    if brook.y < 0.95 and brook.x < w.Landmarks.fan_half(brook.y, pours) + 0.06: continue
+    if brook.y < 1.4 and brook.x < 0.5 and h < w.Landmarks.lift_of(w, w.tiles[falls]) + 0.014: continue
    if h > treeline or t.get("natural_id", 0) == 33 and dist < 0.38: continue
    if herb:
     kind = cfg[2]

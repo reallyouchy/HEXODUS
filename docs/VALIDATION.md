@@ -1,3 +1,13 @@
+# 0.28.0 verification
+
+- Work needed before a wonder in front of the camera shows its true shape, measured without a display on Victoria Falls and the Grand Canyon: 0.4 s, against 1.7 s on 0.27.0, and more of it is done in every frame. In full it takes about 270 to 320 frames, against 360 to 380.
+- 29 of the 30 scripts in tests/test.sh pass. tests/seams.gd fails on the same edges as on 0.27.0, 15 steps against 16.
+- Fourteen generated worlds, Small and Standard, hold all 34 wonders, with Dover now two tiles long.
+- The changed wonders were judged by eye in rendered stills on the true Earth: the canyon on Standard, Large and a generated world, Perito Moreno on Standard, Large and two generated worlds, Dover on all four sizes, the others mostly on Standard. The falls were not looked at again on Huge after their walls were eased.
+- Not checked: frame rate on real graphics hardware, and the Windows and Linux builds.
+
+---
+
 # 0.27.0 verification
 
 - tests/heritage.gd is new. At all four sizes of the true Earth, every wonder stands on its hand-picked tiles, no two share a tile, every river that enters the Grand Canyon, the Li or one of the great falls reaches the sea, and every wonder on a people's home tile is left out and reported. It also starts all 54 peoples together at each size, each on valid ground.

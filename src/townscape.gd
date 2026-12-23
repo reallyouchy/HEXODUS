@@ -498,6 +498,18 @@ func landmark(i, t, out):
   24:
    if i == t.wonder_center: jungle_ledges(i, 24, out)
   25: bare[i] = 0.35
+  16:
+   # Rain forest covers the table from rim to rim, and thins out where the ground breaks into gullies.
+   var foot = w.Landmarks.lift_of(w, t) + 0.24
+   for j in 340:
+    var a = j * GOLDEN
+    var r = 0.6 * sqrt((j + 0.5) / 340.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) != i or level(v, i) < foot or slope(v, i) > 0.9: continue
+    if depth(v, i) < 0.03: continue
+    var tall = w.detail.get_noise_3dv(v * 7.0) > -0.1
+    if not tall and j % 3: continue
+    put(out, "Cloud forest", spot(v, i, a, (0.5 if tall else 0.32) + 0.3 * rand(i, j), 0.004), 1)
   26, 31:
    bare[i] = 0.2 if t.natural_id == 26 else 0.45
    # Pines on the meadows' edge and wherever the rim is broken enough to hold soil.
@@ -530,25 +542,27 @@ func landmark(i, t, out):
     put(out, "Redwood_%d" % (j % 3), spot(v, i, a, 0.13 + 0.07 * rand(i, j), 0.004), 1)
   28, 33: bare[i] = 0.3
   30:
-   # Every hill is wooded to the top; bamboo and palms line the water between them.
+   # Bare limestone, with a tuft of trees on a crown here and there and a little bamboo by the water.
+   bare[i] = 0.94
    for j in 460:
     var a = j * GOLDEN
     var r = 0.6 * sqrt((j + 0.5) / 460.0)
     var v = offset(i, sin(a) * r, cos(a) * r)
     if w.locate(v, i) != i or slope(v, i) > 2.4: continue
-    if level(v, i) > w.Landmarks.lift_of(w, t) + 0.06: put(out, "Cloud forest", spot(v, i, a, 0.42 + 0.3 * rand(i, j), 0.004), 1)
-    elif j % 7 == 0 and depth(v, i) > 0.03 and ground_ok(v, i, 0.03, 0.5): put(out, "Moso_%d" % (j % 3), spot(v, i, a, 0.34 + 0.12 * rand(i, j)))
+    if level(v, i) > w.Landmarks.lift_of(w, t) + 0.06:
+     if j % 6 == 0: put(out, "Cloud forest", spot(v, i, a, 0.42 + 0.3 * rand(i, j), 0.004), 1)
+    elif j % 38 == 0 and depth(v, i) > 0.03 and ground_ok(v, i, 0.03, 0.5): put(out, "Moso_%d" % (j % 3), spot(v, i, a, 0.34 + 0.12 * rand(i, j)))
   32:
    bare[i] = 1.0
    # Canes stand shoulder to shoulder on both sides of one winding path.
-   for j in 125:
+   for j in 58:
     var a = j * GOLDEN
-    var r = 0.52 * sqrt((j + 0.5) / 125.0)
+    var r = 0.52 * sqrt((j + 0.5) / 58.0)
     var v = offset(i, sin(a) * r, cos(a) * r)
     var q = (v - t.p) / w.spacing
     var ax = w.facet(i, 32)
-    if absf(q.dot(ax[1]) - w.Landmarks.grove_path(q.dot(ax[0]))) < 0.062 or not ground_ok(v, i, 0.02, 0.9): continue
-    put(out, "Moso_%d" % (j % 3), spot(v, i, a * 3.0, 0.68 + 0.5 * rand(i, j)))
+    if absf(q.dot(ax[1]) - w.Landmarks.grove_path(q.dot(ax[0]))) < 0.075 or not ground_ok(v, i, 0.02, 0.9): continue
+    put(out, "Moso_%d" % (j % 3), spot(v, i, a * 3.0, 0.6 + 0.42 * rand(i, j)))
   5, 20, 22: bare[i] = 0.97
   6:
    # Old growth: giants in loose company, their crowns well clear of the ordinary forest.
@@ -579,7 +593,7 @@ func landmark(i, t, out):
    bare[i] = 0.9
    # Ice broken from the front drifts out across the bay.
    for j in 9:
-    var v = along(i, 21, 0.5 + 0.3 * rand(i, j), (rand(i, j + 20) - 0.5) * 0.7)
+    var v = along(i, 21, 0.94 + 0.32 * rand(i, j), (rand(i, j + 20) - 0.5) * 0.9)
     var q = w.locate(v, i)
     if w.tiles[q].water: put(out, "Berg_%d" % (j % 2), afloat(v, rand(i, j + 40) * TAU, 0.55 + 0.6 * rand(i, j + 60)))
   23:

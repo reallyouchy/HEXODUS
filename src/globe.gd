@@ -679,8 +679,32 @@ const FINE_CAP = [0, 14, 26, 44]
 const CLOSEST = 11
 func grade_for(i, d):
  if w.carve.has(i): return [6, 7, 8, 11][fineness]
- if w.tiles[i].get("natural_id", 0) > 0: return [6, 8, 10, 13][fineness]
  return CLOSEST if fineness == 3 and range_now < 4.2 and d < 1.7 else FINE[fineness]
+
+## Pieces along one side of a tile that carries a natural wonder: at full detail, on the first quick cut that already
+## has the right shape, and in the country around it. The everyday mesh differs from size to size, so count pieces.
+const WONDER_CUT = [28, 38, 50, 72]
+const FIRST_CUT = 16
+const KIN_CUT = [14, 18, 22, 28]
+## Wonders that lie flat, where half the detail is plenty.
+const FLAT_WONDERS = [2, 5, 8, 15, 20, 23, 32]
+func pieces(n): return maxi(1, ceili(n / float(keep_sub)))
+func wonder_grade(i):
+ var k = w.tiles[i].get("natural_id", 0)
+ if k <= 0: return pieces(KIN_CUT[fineness])
+ return pieces(WONDER_CUT[fineness] * (0.5 if k in FLAT_WONDERS else 1.0))
+
+## The country right beside a wonder whose landform reaches over the border. Edges between two such tiles are cut in
+## full, so that a gorge can pass from one to the next.
+var kin = {}
+func keen(i): return w.tiles[i].get("natural_id", 0) > 0 or kin.has(i)
+
+## Falling water and lakes of a wonder wait until the ground that holds them has been cut.
+var airs = {}
+func show_air():
+ for i in airs:
+  var ready = title or w.Landmarks.table(w, i).all(func(a): return fine_grade.has(a))
+  for node in airs[i]: if is_instance_valid(node): node.visible = ready
 
 func fine_reset():
  for k in fine_tiles: if is_instance_valid(fine_tiles[k]): fine_tiles[k].queue_free()
@@ -688,6 +712,8 @@ func fine_reset():
  fine_grade.clear()
  fine_job = null
  fine_rest = []
+ kin.clear()
+ middles_of = null
 
 ## Where every tile stands and which are natural wonders, so the search below need not open each tile.
 var middles = PackedVector3Array()
@@ -704,11 +730,10 @@ func across(i, k):
  return mates_of[i][k]
 
 var fine_rest = []
-func refine(budget = 4000):
+func refine(budget = 4000, only_wonders = false):
  if title or tile_mesh.is_empty() or (w.carve.is_empty() and w.naturals.is_empty() and (fineness < 1 or not horizon)): return
  var began = Time.get_ticks_usec()
  if fine_job == null:
-  var want = []
   var axis = shell.basis.inverse() * Vector3.BACK
   # Once everything in view is as fine as it should be, there is nothing to look for until something moves.
   var still = [axis, range_now, fineness, horizon, fine_grade.size(), shown.size(), w.carve.size(), sim.turn if sim else 0]
@@ -717,53 +742,79 @@ func refine(budget = 4000):
    middles_of = w.tiles
    middles.clear()
    sights.clear()
+   kin.clear()
    for i in w.tiles.size():
     middles.append(w.tiles[i].p)
-    if w.tiles[i].get("natural_id", 0) > 0: sights.append(i)
+    var k = w.tiles[i].get("natural_id", 0)
+    if k <= 0: continue
+    sights.append(i)
+    if k not in FLAT_WONDERS: for a in w.tiles[i].adj: if w.tiles[a].get("natural_id", 0) <= 0: kin[a] = true
+  # What to cut and how finely, in order: [distance, tile, grade].
+  var by_distance = func(a, b): return a[0] < b[0]
   # Ground reshaped by people exists only in the finer mesh, so it is cut first and from any height.
   var cuts = []
-  for i in w.carve: if laid(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i])
-  # So is the ground of the natural wonders, once they are near enough to be told apart.
-  if range_now < 9.0:
-   for i in sights: if laid(i) and axis.distance_to(w.tiles[i].p) < 0.5: cuts.append([axis.distance_to(w.tiles[i].p), i])
-  cuts.sort_custom(func(a, b): return a[0] < b[0])
+  for i in w.carve: if laid(i) and axis.distance_to(w.tiles[i].p) < 1.25: cuts.append([axis.distance_to(w.tiles[i].p), i, grade_for(i, 0.0)])
+  cuts.sort_custom(by_distance)
   cuts = cuts.slice(0, 48)
-  if range_now < 6.5 and fineness > 0 and horizon:
-   for i: int in middles.size():
-    var d: float = axis.distance_to(middles[i]) / w.spacing
-    if d > 4.4 or w.carve.has(i) or w.tiles[i].get("natural_id", 0) > 0 or not laid(i): continue
-    var t = w.tiles[i]
-    var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
-    if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice" and t.get("natural_id", 0) <= 0: continue
-    var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.get("natural_id", 0) > 0 or t.bio == "Sea ice" else 1.5 if t.kind == "Hills" else (1.0 if t.get("cliff", false) or t.river >= 0 or shore else 0.3)
-    want.append([d - rough, i])
-   want.sort_custom(func(a, b): return a[0] < b[0])
-   want = want.slice(0, FINE_CAP[fineness])
-  var room = FINE_CAP[fineness] + cuts.size()
-  want = cuts + want
+  # Then the wonders: those near the camera at once, first roughly and then in full, and the rest while there is
+  # nothing better to do, so that they stand ready before anyone comes to look.
+  var near = []
+  var later = []
+  for i in sights + kin.keys():
+   if w.carve.has(i) or not laid(i): continue
+   var d: float = axis.distance_to(middles[i])
+   (near if d < 0.5 and range_now < 9.0 else later).append([d + (0.6 * w.spacing if kin.has(i) else 0.0), i, wonder_grade(i)])
+  near.sort_custom(by_distance)
+  later.sort_custom(by_distance)
+  near = near.slice(0, 60)
+  later = later.slice(0, 40)
+  var rough_first = func(e): return [e[0] - 1.4 * w.spacing, e[1], mini(e[2], pieces(FIRST_CUT))]
+  near += near.map(rough_first)
+  near.sort_custom(by_distance)
+  var want = cuts + near
+  var urgent = want.size()
+  if not only_wonders:
+   var close = []
+   if range_now < 6.5 and fineness > 0 and horizon:
+    for i: int in middles.size():
+     var d: float = axis.distance_to(middles[i]) / w.spacing
+     if d > 4.4 or w.carve.has(i) or keen(i) or not laid(i): continue
+     var t = w.tiles[i]
+     var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
+     if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice": continue
+     var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice" else 1.5 if t.kind == "Hills" else (1.0 if t.get("cliff", false) or t.river >= 0 or shore else 0.3)
+     close.append([d - rough, i, grade_for(i, d)])
+    close.sort_custom(by_distance)
+    close = close.slice(0, FINE_CAP[fineness])
+   want += close + later.map(rough_first) + later.slice(0, 16)
   var next = -1
-  var much = 0
-  for e in want:
-   var grade = grade_for(e[1], axis.distance_to(w.tiles[e[1]].p) / w.spacing)
-   if fine_grade.get(e[1], 0) < grade:
-    next = e[1]
-    much = grade
+  for n in want.size():
+   if fine_grade.get(want[n][1], 0) < want[n][2]:
+    next = n
     break
   if next < 0:
-   fine_rest = still
+   if not only_wonders: fine_rest = still
    return
-  if fine_tiles.size() >= room and not fine_tiles.has(next):
-   var wanted = want.map(func(e): return e[1])
-   var changed = false
-   for k in fine_tiles.keys(): if k not in wanted:
-    fine_tiles[k].queue_free()
-    fine_tiles.erase(k)
-    fine_grade.erase(k)
-    scape.stamp_mark(k)
-    changed = true
-   if changed: scape.pad_tex.update(scape.pad_img)
-  fine_job = {"id": next, "much": much, "wedge": 0, "at": 0, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "f": PackedFloat32Array(), "i": PackedInt32Array(), "rim": {}}
+  var id = want[next][1]
+  if not only_wonders and not fine_tiles.has(id):
+   var wanted = {}
+   for e in want: wanted[e[1]] = true
+   if fine_tiles.size() >= wanted.size():
+    var changed = false
+    for k in fine_tiles.keys(): if not wanted.has(k):
+     fine_tiles[k].queue_free()
+     fine_tiles.erase(k)
+     fine_grade.erase(k)
+     scape.stamp_mark(k)
+     changed = true
+    if changed:
+     scape.pad_tex.update(scape.pad_img)
+     show_air()
+  fine_job = {"id": id, "much": want[next][2], "haste": next < urgent, "wedge": 0, "at": 0, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "u2": PackedVector2Array(), "f": PackedFloat32Array(), "i": PackedInt32Array(), "rim": {}}
+ if only_wonders and not fine_job.haste: return
  if fineness == 3: budget = maxi(budget, 7000)
+ # A wonder in front of the camera is worth a slower frame, most of all until it has its shape.
+ if fine_job.haste: budget = maxi(budget, 12000 if fine_job.much <= pieces(FIRST_CUT) else 11000)
  while Time.get_ticks_usec() - began < budget:
   if fine_step(fine_job):
    fine_finish(fine_job)
@@ -787,6 +838,7 @@ func fine_step(job):
   var span = plain.body / sides
   job.edge = span * (job.wedge + 1) - keep_sub - 1
   job.other = neighbor(t, (t.corners[job.wedge] + t.corners[job.wedge - 1]).normalized())
+  job.keen = keen(job.id) and keen(job.other)
  var b = t.corners[job.wedge]
  var c = t.corners[job.wedge - 1]
  var stop = mini(job.at + 12, layout[1].size())
@@ -806,6 +858,16 @@ func fine_step(job):
   elif i == 0: v = t.p
   else: v = t.p.lerp(b if j == 0 else (c if j == mini(i, sub) else edge_point(b, c, float(j) / mini(i, sub))), float(i) / rows).normalized()
   var s = w.landscape(v, job.id)
+  if pin and job.keen and j > 0 and j < sub:
+   # Both sides of this edge are cut in full, so it need not follow the few points of the everyday mesh.
+   var on = v * (R + s[0])
+   # Measured the same way from both sides, so that the light agrees across the edge.
+   var along = (c - b).normalized() * w.spacing * (0.02 if job.id < job.other else -0.02)
+   var out = along.cross(v)
+   var p1 = (v + along).normalized()
+   var p2 = (v + out).normalized()
+   var lean = (p1 * (R + w.landscape(p1, job.id)[0]) - on).cross(p2 * (R + w.landscape(p2, job.id)[0]) - on).normalized()
+   pin = [on, lean if lean.dot(v) > 0.0 else -lean]
   if pin:
    job.rim[job.v.size()] = pin[1]
    job.v.append(pin[0])
@@ -831,6 +893,22 @@ func fine_step(job):
    var a2 = base + job.index[tri[2]]
    if flip: job.i.append_array([a0, a2, a1])
    else: job.i.append_array([a0, a1, a2])
+  if job.keen:
+   # A hem hangs from the edge, so that no light shows between two sides cut with different numbers of pieces.
+   var hem = job.v.size()
+   for q in sub + 1:
+    var from = base + job.index[Vector2i(rows, q)]
+    job.rim[job.v.size()] = job.rim[from]
+    job.v.append(job.v[from] * (1.0 - 0.006))
+    job.n.append(job.n[from])
+    job.c.append(job.c[from])
+    for x in 4: job.f.append(job.f[from * 4 + x])
+    job.u.append(job.u[from])
+    job.u2.append(job.u2[from])
+   for q in sub:
+    var a0 = base + job.index[Vector2i(rows, q)]
+    var a1 = base + job.index[Vector2i(rows, q + 1)]
+    job.i.append_array([a0, hem + q, a1, a1, hem + q, hem + q + 1] if flip else [a0, a1, hem + q, a1, hem + q + 1, hem + q])
   job.wedge += 1
   job.at = 0
  return false
@@ -845,6 +923,7 @@ func recut(i):
   fine_tiles[i].queue_free()
   fine_tiles.erase(i)
  fine_grade.erase(i)
+ show_air()
 
 func fine_finish(job):
  smooth_normals(job.v, job.n, job.i)
@@ -854,6 +933,7 @@ func fine_finish(job):
  if fine_tiles.has(job.id): fine_tiles[job.id].queue_free()
  fine_tiles[job.id] = node
  fine_grade[job.id] = job.much
+ if w.tiles[job.id].get("natural_id", 0) > 0: show_air()
  scape.stamp_mark(job.id)
  scape.pad_tex.update(scape.pad_img)
 
@@ -957,7 +1037,7 @@ func build_world():
  for child in land.get_children():
   land.remove_child(child)
   child.queue_free()
- for d in [tile_mesh, shown, rim_cache, rim_acc, feeders, stream_lines, touched, rough_tiles]: d.clear()
+ for d in [falls_done, tile_mesh, shown, rim_cache, rim_acc, feeders, stream_lines, touched, rough_tiles]: d.clear()
  queue = []
  asked = [-1, -1, false]
  tile_job = null
@@ -1206,7 +1286,9 @@ func tile_wedge(job, k):
   ti.append(base + index[tri[2 if flip else 1]])
   ti.append(base + index[tri[1 if flip else 2]])
  var rim_base = tv.size() - sub - 1
- for j in sub:
+ # From afar a tile is a plain fan, but the shape of a wonder is the whole point of it.
+ if job.landmark: lo.append_array(ti.slice(ti.size() - tris.size() * 3))
+ else: for j in sub:
   lo.append(base)
   lo.append(rim_base + j + int(flip))
   lo.append(rim_base + j + int(not flip))
@@ -2163,6 +2245,7 @@ func adorn():
   child.queue_free()
  crowd.clear()
  blocked.clear()
+ airs.clear()
  grove_band = -1
  for i in w.tiles.size():
   var t = w.tiles[i]
@@ -2171,7 +2254,10 @@ func adorn():
   if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12 and t.get("natural_id", -1) not in Planet.FALLS:
    var breadth = R * w.spacing * t.width
    haze(w.river_at(i, 0.55)[0], Vector2(breadth * 4.2, breadth * 1.66), i)
-  if horizon and t.get("natural_id", -1) > 0 and t.get("wonder_center", i) == i: wonder_air(i, t)
+  if horizon and t.get("natural_id", -1) > 0 and t.get("wonder_center", i) == i:
+   var before = maps.get_child_count()
+   wonder_air(i, t)
+   airs[i] = maps.get_children().slice(before)
   if horizon and t.kind == "Volcano" and w.vent_state(i, 1 if title else sim.turn) > 0:
    var erupting = w.vent_state(i, 1 if title else sim.turn) == 2
    var plume = QuadMesh.new()
@@ -2200,6 +2286,7 @@ func adorn():
   inst.cast_shadow = 0
   maps.add_child(inst)
  build_aurora()
+ show_air()
 
 func haze(at, size, i, drop = 0.46):
  var cloud = QuadMesh.new()
@@ -2234,7 +2321,7 @@ func wonder_air(i, t):
    lay_water(st)
   29:
    var e = Planet.Landmarks.LAKE_PAINE
-   tarn_water(i, ax, e[0], e[1], e[2] * 1.25, e[3] * 1.3, 2.0)
+   lake_sheet(i, ax, e[0], e[1], e[2] * 1.25, e[3] * 1.3)
   31:
    # Two white threads run down the walls of the fjord.
    var st = water_sheet()
@@ -2330,6 +2417,41 @@ func tarn_water(i, ax, f0, s0, long, wide, tint):
   last = row
  lay_water(st)
 
+## A lake that a wonder holds, drawn with the very water of every other lake.
+func lake_sheet(i, ax, f0, s0, long, wide):
+ var level = Planet.Landmarks.tarn(w, i, w.tiles[i].natural_id)
+ var st = water_sheet()
+ var warm = w.tiles[i].heat
+ var net = []
+ for n in 9:
+  for k in 48:
+   var a = TAU * k / 48.0
+   var v = at_facet(ax, f0 + cos(a) * long * n / 8.0, s0 + sin(a) * wide * n / 8.0)
+   var id = w.locate(v, i)
+   net.append([v, id, maxf(0.0, level * w.lay - w.landscape(v, id)[0])])
+ for n in 8:
+  for k in 48:
+   var a = net[n * 48 + k]
+   var b = net[n * 48 + (k + 1) % 48]
+   var c = net[(n + 1) * 48 + (k + 1) % 48]
+   var d = net[(n + 1) * 48 + k]
+   for e in [a, c, b, a, d, c]:
+    st.v.append(e[0] * (R + level * w.lay))
+    st.n.append(e[0])
+    st.c.append(Color(0, 0, 0, 1))
+    st.u.append(Vector2(e[1], 0.0))
+    st.u2.append(Vector2(e[2], warm))
+ var data = []
+ data.resize(Mesh.ARRAY_MAX)
+ data[Mesh.ARRAY_VERTEX] = st.v
+ data[Mesh.ARRAY_NORMAL] = st.n
+ data[Mesh.ARRAY_COLOR] = st.c
+ data[Mesh.ARRAY_TEX_UV] = st.u
+ data[Mesh.ARRAY_TEX_UV2] = st.u2
+ var mesh = ArrayMesh.new()
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+ mesh_node(maps, mesh, water_mat).cast_shadow = 0
+
 ## Corners are [place, flow, across (0 midstream, 1 bank), white water, strength].
 func water_quad(st, i, a, b, c, d, tint = 0.0):
  var heat = w.tiles[i].heat
@@ -2389,6 +2511,8 @@ func rim_curtain(st, i, k, u0, u1, top, low, from, far, gaps):
    last = row
 
 ## The great falls: the river spread out above them, the sheets that drop, and the churned water they drop into.
+## The water of each great falls, worked out once.
+var falls_done = {}
 func great_falls(i, t, ax):
  if t.river < 0: return
  var L = Planet.Landmarks
@@ -2396,7 +2520,11 @@ func great_falls(i, t, ax):
  var kind = t.natural_id
  var top = vis_h(w.river_height(t, q, 0.27)) + 0.012 * w.lay
  var low = vis_h(w.river_height(t, q, 0.36)) + 0.012 * w.lay
+ if falls_done.has(i):
+  lay_water(falls_done[i])
+  return
  var st = water_sheet()
+ falls_done[i] = st
  if kind == 1:
   var side = L.FACE[1]
   var lip = func(s): return L.falls_lip(s)
@@ -2423,7 +2551,7 @@ func great_falls(i, t, ax):
   return
  # The river above lies in a pan the ground holds for it. The sheet is a net of small squares over that pan, and
  # those that would hang out over the gorge are drawn back to its rim.
- var step = 0.028
+ var step = 0.02
  var net = {}
  var place_ = func(a, b):
   var key = Vector2i(a, b)
@@ -2441,10 +2569,13 @@ func great_falls(i, t, ax):
   var in_ = up.y < (0.95 if t.has("inlet") else 0.62) and (fan > 0.0 or pan > 0.0 and g.x < half + pan + 0.03)
   var close = 1.0 - smoothstep(0.0, 0.16, g.x - half)
   var way = ax[0].lerp(rim[1], close * float(pan > 0.0)).normalized()
-  net[key] = [[(rim[0] if over else v) * (R + top + 0.001), way, clampf(1.0 - maxf(fan * 6.0, (half + pan - g.x) * 12.0), 0.0, 0.8), 0.5 * pow(close, 9.0), smoothstep(0.62, 0.5, up.y) if not t.has("inlet") else 1.0], in_, over]
+  var y = top + 0.001
+  # At its edge the sheet dips under the bank, so that no loose border shows.
+  if in_ and not over and maxf(fan - 0.05, half + pan - g.x if pan > 0.0 else -1.0) < 0.0: y = minf(y, w.landscape(v, w.locate(v, i))[0] - 0.004)
+  net[key] = [[(rim[0] if over else v) * (R + y), way, clampf(1.0 - maxf(fan * 6.0, (half + pan - g.x) * 12.0), 0.0, 0.8), 0.5 * pow(close, 9.0), smoothstep(0.62, 0.5, up.y) if not t.has("inlet") else 1.0], in_, over]
   return net[key]
- for a in range(-34, 44):
-  for b in range(-27, 28):
+ for a in range(-48, 62):
+  for b in range(-38, 39):
    var c = [place_.call(a, b), place_.call(a + 1, b), place_.call(a + 1, b + 1), place_.call(a, b + 1)]
    if c.any(func(e): return not e[1]) or c.all(func(e): return e[2]): continue
    water_quad(st, i, c[0][0], c[3][0], c[2][0], c[1][0])
@@ -2918,6 +3049,7 @@ func _process(delta):
   stream_land()
   # Fresh ground comes before finer ground.
   if queue.is_empty() and not flushing: refine()
+  elif not flushing: refine(4000, true)
   stream_woods()
   update_visibility()
   if not title: ease_sight(delta)

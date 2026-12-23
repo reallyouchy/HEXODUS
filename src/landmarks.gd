@@ -96,15 +96,21 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var fan = 1.0 - smoothstep(fan_half(up.y, k) - 0.01, fan_half(up.y, k) + 0.04, up.x)
    if k == 1: fan = (1.0 - smoothstep(fan_half(-f, k) - 0.01, fan_half(-f, k) + 0.04, absf(s))) * smoothstep(-0.6, -0.5, f) * smoothstep(0.03, 0.0, f - falls_lip(s))
    else: fan = maxf(fan * smoothstep(0.04, 0.0, f), (1.0 - smoothstep(half + gorge_pan(k, u) - 0.02, half + gorge_pan(k, u) + 0.02, g.x)) * smoothstep(0.0, 0.01, gorge_pan(k, u)))
-   y = lerpf(y, high - 0.022, fan * env)
+   # A bank stands all round the wide water, however low the country behind it lies.
+   var bank = (1.0 - smoothstep(0.09, 0.17, up.x - fan_half(up.y, k))) * (1.0 - smoothstep(0.5, 0.64, up.y)) * smoothstep(0.02, -0.02, f) if k != 1 else 0.0
+   if k != 1: bank = maxf(bank, (1.0 - smoothstep(0.09, 0.17, g.x - half - gorge_pan(k, u))) * smoothstep(0.0, 0.01, gorge_pan(k, u)))
+   y = maxf(y, lerpf(y, high + 0.01 + 0.006 * absf(n1), bank))
+   y = lerpf(y, high - 0.022, fan * maxf(env, bank))
    # The gorge itself: bare walls, a little fallen rock at their feet, and water from side to side under the falls.
    var rough = (0.012 * n2 + 0.02 * n1) * (1.0 - pour)
-   var open = 1.0 - smoothstep(half - 0.004, half + 0.012, g.x + rough)
+   # Where no water comes over, the wall leans back and its brim is worn round.
+   var lean = (1.0 - pour) * (0.05 if k == 1 else 0.085)
+   var open = 1.0 - smoothstep(half - 0.004 - 0.3 * lean, half + 0.012 + lean, g.x + rough)
    var bench = 0.0
    if k == 1:
     # One long cleft lies straight across the river; the gorge leaves it by a gap in the far wall.
     var lip = falls_lip(s)
-    var slot = smoothstep(lip - 0.004, lip + 0.008, f) * (1.0 - smoothstep(0.085, 0.097, f - lip + 0.012 * n1)) * (1.0 - smoothstep(FACE[1], FACE[1] + 0.02, absf(s) + 0.015 * n2))
+    var slot = smoothstep(lip - 0.004, lip + 0.008, f) * (1.0 - smoothstep(0.08, 0.125, f - lip + 0.012 * n1)) * (1.0 - smoothstep(FACE[1], FACE[1] + 0.045, absf(s) + 0.015 * n2))
     open = maxf(open, slot)
     pour = maxf(pour, slot)
    var scree = 0.045 * (1.0 - pour) * smoothstep(half * 0.72, half, g.x)
@@ -119,7 +125,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     var isle = Vector2((f - falls_lip(s) + 0.03) * 0.6, s - a).length() if k == 1 else Vector2((g.x - half - 0.03) * 0.6, u - a).length()
     y = maxf(y, lerpf(y, high + 0.022, (1.0 - smoothstep(0.012, 0.028, isle)) * env * (1.0 - open)))
    # Upstream the river keeps the bed it cut for itself.
-   stain(dye, FIRM, smoothstep(0.0, 0.3, env) * (1.0 - smoothstep(0.42, 0.55, up.y) * float(up.x < g.x)))
+   stain(dye, FIRM, maxf(smoothstep(0.0, 0.3, env), bank) * (1.0 - smoothstep(0.42, 0.55, up.y) * float(up.x < g.x)))
    # A lake beside the gorge does not fill it.
    stain(dye, SUNK, open * smoothstep(0.1, 0.4, env))
    stain(dye, LAVA, 0.3 * open * env)
@@ -184,8 +190,8 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
   11:
    y = lerpf(y, low, 1.0 - smoothstep(0.38, 0.72, d))
    var r = d + 0.02 * n1
-   # A low mound of its own making, with a brimming pool sunk in the top.
-   y += 0.016 * (1.0 - smoothstep(0.2, 0.46, r)) - 0.024 * (1.0 - smoothstep(0.12, 0.2, r))
+   # Level with the country round it: only a skin of sinter and a brimming pool.
+   y += 0.008 * (1.0 - smoothstep(0.2, 0.46, r)) - 0.016 * (1.0 - smoothstep(0.12, 0.2, r))
    stain(dye, CHALK, 0.8 * (1.0 - smoothstep(0.24, 0.62, d + 0.3 * n1 + 0.1 * n2)))
   12:
    # Drowned limestone hills: steep islands standing straight out of green water.
@@ -252,9 +258,10 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, OCHRE, 0.45 * smoothstep(0.27, 0.33, r) * (1.0 - smoothstep(0.36, 0.46, r)))
   17:
    # Low rolling downs that end in one long wall of chalk. The cliff itself is cut by the shoreline.
-   var own = 1.0 - smoothstep(0.42, 0.98, d)
-   var downs = low + big * (0.1 + 0.03 * n1 + 0.012 * sin(f * 14.0 + 3.0 * n1))
-   y = lerpf(y, downs, own * (1.0 - smoothstep(0.3, 0.9, sea)))
+   var own = 1.0 - smoothstep(0.62, 0.98, d)
+   var downs = low + big * (0.1 + 0.03 * n1 + 0.008 * sin(f * 9.0 + 3.0 * n1))
+   # The turf runs level right up to the brink, and the wall drops from there in one clean face.
+   y = lerpf(y, downs, own * lerpf(1.0, smoothstep(0.35, 0.8, y / maxf(low + 0.1, 0.01)), smoothstep(0.0, 0.12, sea)))
    stain(dye, CHALK, 0.62 * (1.0 - smoothstep(0.78, 0.98, d)))
   18:
    # Travertine: hot water has laid down scalloped basins, one under another, over a whole hillside.
@@ -288,19 +295,37 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, LAVA, 0.5 * env * (1.0 - smoothstep(0.12, 0.42, ring)))
    stain(dye, OCHRE, 0.75 * env)
   21:
-   # A river of ice comes down between the hills and breaks off in a blue wall over the water.
+   # A river of ice. It gathers high between the mountains, winds down a valley that it fills from side to side,
+   # and spreads out over the water, where it breaks off in a blue wall.
    # Beside Torres del Paine it rises at the foot of that range instead of running over it.
-   var head = 0.36 if w.tiles[id].adj.any(func(a): return w.tiles[a].get("natural_id", -1) == 29) else 0.0
-   var side = 0.24 + 0.05 * n1 + 0.2 * maxf(0.0, -f)
-   var front = 0.4 + 0.035 * sin(s * 23.0) + 0.06 * n1
-   var ice = (1.0 - smoothstep(side - 0.05, side, absf(s))) * (1.0 - smoothstep(front - 0.012, front + 0.012, f)) * smoothstep(-0.98 + head, -0.72 + head, f)
-   var crev = (1.0 - smoothstep(0.0, 0.3, absf(sin(f * 46.0 + 7.0 * n1 + s * s * 30.0)))) * smoothstep(-0.5, 0.1, f)
-   var top = maxf(0.0, minf(low, 0.05)) + big * (0.12 + 0.13 * smoothstep(0.2, -0.9, f) - 0.05 * s * s / (side * side) + 0.022 * absf(n2) - 0.035 * crev)
-   y = lerpf(y, maxf(top, y * float(sea < 0.02) * 0.8), ice)
-   # Banks of rubble pushed up along both sides.
-   y += 0.035 * big * exp(-pow((absf(s) - side - 0.02) / 0.03, 2.0)) * (1.0 - smoothstep(0.1, 0.3, f)) * smoothstep(-0.9 + head, -0.6 + head, f) * (1.0 - smoothstep(0.1, 0.5, sea))
-   stain(dye, ICE, ice)
-   stain(dye, LAVA, 0.9 * exp(-pow((absf(s) - side) / 0.035, 2.0)) * smoothstep(-0.98 + head, -0.7 + head, f) * (1.0 - smoothstep(front, front + 0.1, f)))
+   var head = 0.3 if w.tiles[id].adj.any(func(a): return w.tiles[a].get("natural_id", -1) == 29) else 0.0
+   var way = s - 0.12 * sin(f * 4.2 + 0.5) * (1.0 - smoothstep(0.2, 0.7, f))
+   var side = lerpf(0.13, 0.24, smoothstep(-0.9, 0.0, f)) + 0.025 * n1 + 0.27 * pow(smoothstep(0.3, 0.88, f), 1.3)
+   var front = 0.84 - 0.75 * way * way + 0.02 * sin(way * 23.0) + 0.04 * n1
+   var ice = (1.0 - smoothstep(side - 0.04, side, absf(way))) * (1.0 - smoothstep(front - 0.012, front + 0.012, f)) * smoothstep(-1.0 + head, -0.78 + head, f)
+   var crev = (1.0 - smoothstep(0.0, 0.26, absf(sin(f * 30.0 + 3.0 * n1 + way * way * 26.0)))) * smoothstep(0.1, 0.6, f)
+   var fall = smoothstep(0.35, -1.0, f)
+   var top = maxf(0.0, minf(low, 0.03)) + big * (0.055 + 0.19 * fall - 0.03 * way * way / (side * side) + 0.004 * n2 + 0.006 * cos(way * 42.0 + 2.0 * n1) - 0.013 * crev)
+   # The valley: slopes that climb away from the ice, highest at the back and low where they reach the bay.
+   var out_ = absf(way) - side
+   if out_ > -0.03:
+    var rise = maxf(0.0, out_)
+    var crest = 0.5 + 0.5 * sin(f * 9.0 + signf(way) * 1.7 + 4.0 * n1)
+    var spine = 1.0 - absf(w.ridges.get_noise_3dv(v * 3.1))
+    var on = (1.0 - smoothstep(0.62, 0.98, d)) * (1.0 - smoothstep(0.12, 0.42, sea)) * (1.0 - smoothstep(0.25, 0.55, f))
+    var peak = (0.16 + 0.12 * crest + 0.11 * spine * spine + 0.03 * absf(n2)) * lerpf(1.25, 0.7, smoothstep(-0.5, 0.35, f))
+    # Whatever stood here before leans back from the ice in an even slope.
+    y = lerpf(y, minf(y, smin(y, top + 0.02 + 0.09 * smoothstep(0.0, 0.09, rise) + 0.7 * rise, 0.03)), 1.0 - smoothstep(0.62, 0.95, d))
+    y = lerpf(y, maxf(y, top + 0.015 + big * (0.085 * smoothstep(0.0, 0.1, rise) + peak * smoothstep(0.03, 0.42, rise))), on)
+    stain(dye, ICE, 0.95 * on * smoothstep(0.26, 0.36, (y - low) / big + 0.1 * n1 + 0.04 * n2))
+   y = lerpf(y, maxf(top, y * float(sea < 0.02) * 0.6), ice)
+   # Rubble along both edges, and a dark band down the middle where two streams of ice have met.
+   y += 0.014 * big * exp(-pow((absf(way) - side - 0.015) / 0.022, 2.0)) * (1.0 - smoothstep(0.25, 0.5, f)) * smoothstep(-0.9 + head, -0.6 + head, f) * (1.0 - smoothstep(0.1, 0.5, sea))
+   # More than whole: the shader draws this as solid glacier, not as snowy ground.
+   stain(dye, ICE, 1.6 * ice)
+   stain(dye, ICE, 1.6 * (1.0 - smoothstep(side - 0.03, side, absf(way))) * smoothstep(0.4, 0.5, f) * (1.0 - smoothstep(front + 0.07, front + 0.1, f)))
+   stain(dye, LAVA, 0.8 * exp(-pow((absf(way) - side + 0.01) / 0.022, 2.0)) * smoothstep(-0.98 + head, -0.7 + head, f) * (1.0 - smoothstep(0.3, 0.55, f)))
+   stain(dye, LAVA, 0.6 * exp(-pow((way - 0.035 - 0.02 * n1) / 0.011, 2.0)) * smoothstep(-0.98 + head, -0.7 + head, f) * (1.0 - smoothstep(0.3, 0.7, f)))
   22:
    # Broad and shallow, with walls of the desert's own sand and stone.
    y = lerpf(crater(y, low, d, 0.41, big * 0.8, n1, n2), y, smoothstep(0.7, 0.93, d))
@@ -383,9 +408,9 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var past = maxf(0.0, maxf(-f - 0.05, f - 1.08))
    var spur = 0.5 + 0.5 * sin(f * 21.0 + 5.0 * n1 + 2.0 * over)
    var back = Vector2(past, over).length() * (1.28 - 0.42 * spur * smoothstep(0.04, 0.2, absf(over))) + 0.03 * n1
-   y += env * big * (0.19 * pow(clampf(1.0 - back / 0.44, 0.0, 1.0), 1.25) + 0.012 * n2 * smoothstep(0.4, 0.2, back))
+   y += env * big * (0.27 * pow(clampf(1.0 - back / 0.5, 0.0, 1.0), 1.25) + 0.012 * n2 * smoothstep(0.4, 0.2, back))
    # Paine Grande: a broad white mountain with lesser summits on its shoulders.
-   for e in [[0.99, 0.01, 0.39, 0.4], [0.83, -0.05, 0.27, 0.3], [1.16, -0.03, 0.29, 0.32], [1.0, -0.18, 0.25, 0.3]]:
+   for e in [[1.02, 0.0, 0.57, 0.48], [0.85, -0.05, 0.4, 0.36], [1.21, -0.03, 0.42, 0.37], [1.03, -0.2, 0.36, 0.35]]:
     var q = Vector2(f - e[0], over - e[1])
     if q.length() > e[3]: continue
     var rib = pow(absf(cos(atan2(q.y, q.x) * 2.5 + e[0] * 5.0)), 2.0)
@@ -404,10 +429,11 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     var q = Vector2(f - e[0], over - e[1]).rotated(e[4])
     var g = pow(pow(absf(q.x), 2.6) + pow(absf(q.y * 1.12), 2.6), 1.0 / 2.6) / e[2] + 0.1 * n1
     if g > 2.6: continue
-    g += 0.05 * absf(sin(atan2(q.y, q.x) * 6.0)) * smoothstep(0.3, 0.8, g)
-    var shaft = 1.0 - smoothstep(0.42, 1.12, g)
-    var crown = 1.0 - 0.16 * g - 0.14 * q.x / e[2]
-    y = smax(y, low + big * e[3] * maxf(shaft * crown, 0.5 * pow(1.0 - smoothstep(0.6, 2.6, g), 1.3)), 0.01)
+    # Cracks run the whole height of the walls, and the tops are broken, not rounded.
+    g += 0.09 * absf(sin(atan2(q.y, q.x) * 5.0 + e[4])) * smoothstep(0.25, 0.8, g) + 0.05 * n2
+    var shaft = 1.0 - smoothstep(0.5, 1.2, g)
+    var crown = 1.0 - 0.1 * g - 0.2 * q.x / e[2] - 0.12 * floor(1.5 + 1.5 * sin(q.y / e[2] * 3.0 + e[4])) / 3.0 + 0.08 * n2
+    y = smax(y, low + big * e[3] * maxf(shaft * crown, 0.6 * pow(1.0 - smoothstep(0.6, 2.6, g), 1.2)), 0.01)
    var pool = Vector2((f - LAKE_PAINE[0]) / LAKE_PAINE[2], (s - LAKE_PAINE[1]) / LAKE_PAINE[3]).length() + 0.22 * n1 + 0.08 * sin(f * 17.0)
    var shore = tarn(w, id, k)
    # A low bank all round holds the water in.
@@ -467,9 +493,9 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
 
 ## The line the Paine massif stands on, then its towers (along, across, half width, height, turn) and its horns (the
 ## last number says which way they lean).
-const PAINE = -0.17
-const TOWERS = [[-0.08, 0.02, 0.092, 0.37, 0.3], [0.05, -0.03, 0.108, 0.44, 0.9], [0.17, 0.02, 0.09, 0.34, 1.4]]
-const HORNS = [[0.42, 0.03, 0.15, 0.35, 1.0], [0.6, 0.0, 0.16, 0.4, 1.0]]
+const PAINE = -0.2
+const TOWERS = [[-0.13, 0.02, 0.125, 0.45, 0.3], [0.05, -0.04, 0.15, 0.54, 0.9], [0.23, 0.02, 0.12, 0.41, 1.4]]
+const HORNS = [[0.46, 0.03, 0.185, 0.48, 1.0], [0.67, 0.0, 0.2, 0.55, 1.0]]
 ## The lake: ahead, aside, half its length and half its breadth.
 const LAKE_PAINE = [0.5, 0.33, 0.42, 0.085]
 static func yosemite_bend(f): return 0.05 * sin(f * 4.4 + 0.4)

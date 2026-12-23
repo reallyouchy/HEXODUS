@@ -473,7 +473,7 @@ void fragment(){
 			white=max(smoothstep(.62,.92,chalk+.16*(f2-.5)),smoothstep(.08,.45,chalk)*smoothstep(.13,.27,slope));
 			float flint=smoothstep(0.,.1,fract(alt*58.+f1*1.3))*smoothstep(1.,.86,fract(alt*58.+f1*1.3));
 			vec3 lime=mix(vec3(.80,.78,.71),vec3(.96,.95,.90),f2*.5+gd.b*.5);
-			lime*=mix(1.,.84+.16*flint,smoothstep(.2,.4,slope))*(.9+.2*gd.g);
+			lime*=mix(1.,(mark==18.?.95+.05*flint:.84+.16*flint),smoothstep(.2,.4,slope))*(.9+.2*gd.g);
 			col=mix(col,lime,white);
 		}
 		// Climate sets the snow line. Wind exposure breaks up drifts on steep faces.
@@ -498,6 +498,18 @@ void fragment(){
 			float crev=smoothstep(.82,.96,abs(sin(alt*310.+f1*9.+f2*4.)))*(1.-smoothstep(.0008,.003,fwidth(alt)));
 			vec3 glacier=mix(vec3(.62,.76,.86),vec3(.82,.9,.95),f2)*(1.-.35*crev);
 			col=mix(col,glacier,tongue*cold*.85);
+		}
+		// A river of solid ice: white and faintly blue on top, deep blue where it breaks or cracks open.
+		float solid_ice=alien?0.:smoothstep(1.02,1.3,facies.y);
+		if(solid_ice>.01){
+			float broad=vnoise(place*2.4);
+			vec3 top_ice=mix(vec3(.66,.82,.92),vec3(.90,.95,.98),smoothstep(.25,.75,broad*.8+f2*.2));
+			float wall_=smoothstep(.10,.42,slope);
+			vec3 deep_ice=mix(vec3(.16,.47,.74),vec3(.46,.74,.90),smoothstep(.0,.2,alt)*.7+.3*f2);
+			vec3 glacier_=mix(top_ice,deep_ice,wall_);
+			glacier_=mix(glacier_,vec3(.33,.35,.37)*(.8+.4*f2),.75*smoothstep(.1,.7,facies.w));
+			col=mix(col,glacier_,solid_ice);
+			snow=max(snow*(1.-solid_ice),0.);
 		}
 		// Named landmarks wear their own ground, blended over the shared edge into the country around.
 		if((mark>1.5||mark_nb>1.5)&&!alien){

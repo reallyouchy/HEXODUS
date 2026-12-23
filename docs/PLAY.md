@@ -132,6 +132,17 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.28
+
+- **Wonders appear in their true shape much sooner.** The ones before the camera are cut first, quickly at first and then in full, and the rest are made ready while nothing else is waiting. Falls and lakes show only once the ground that holds them stands.
+- **Great falls** keep their gorges from tile to tile, with walls that lean back and worn brims, and the water no longer spills over its banks.
+- **Grand Canyon:** deeper, and cut into a level plateau, so its walls no longer rise above the country round it.
+- **Perito Moreno** is a river of ice that winds down a mountain valley and spreads out over the water.
+- **White Cliffs of Dover:** two tiles, with one long clean wall of chalk.
+- **Torres del Paine** is larger, and its lake has the water of every other lake.
+- **Angel Falls** has rain forest on top. The Li River's hills are mostly bare, and the bamboo grove is more open.
+- **Grand Prismatic Spring** lies level with the country round it.
+
 ## New in 0.27
 
 - **Ten new wonders:** Iguazu Falls, Niagara Falls, Yosemite Valley, the Galápagos Islands, the Matterhorn, Torres del Paine, the Li River, Lysefjord, Bamboo Grove and Crater Lake. Together with the older ones there are 34.
