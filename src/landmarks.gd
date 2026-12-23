@@ -130,7 +130,6 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, FIRM, maxf(smoothstep(0.0, 0.3, env), bank) * (1.0 - smoothstep(0.42, 0.55, up.y) * float(up.x < g.x)))
    # A lake beside the gorge does not fill it.
    stain(dye, SUNK, open * smoothstep(0.1, 0.4, env))
-   stain(dye, LAVA, 0.3 * open * env)
   2:
    # Coral ribbons break the surface around turquoise lagoons.
    var maze = absf(w.ridges.get_noise_3dv(v * 3.4))
@@ -551,16 +550,17 @@ static func gorge(w, id, k):
 
 ## Where a point lies about the gorge: how far from its middle, how far down it, and the place on its rim, counted
 ## from the head of the gorge along either wall.
-static func gorge_at(w, id, k, v):
+static func gorge_at(w, id, k, v: Vector3):
  var g = gorge(w, id, k)
- var pts = g[0]
- var best = INF
- var at = 0
- var x = 0.0
- for n in pts.size() - 1:
-  var ab = pts[n + 1] - pts[n]
-  var u = clampf((v - pts[n]).dot(ab) / ab.length_squared(), 0.0, 1.0)
-  var gap = v.distance_squared_to(pts[n] + ab * u)
+ var pts: PackedVector3Array = g[0]
+ var best: float = INF
+ var at: int = 0
+ var x: float = 0.0
+ for n: int in pts.size() - 1:
+  var from: Vector3 = pts[n]
+  var ab: Vector3 = pts[n + 1] - from
+  var u: float = clampf((v - from).dot(ab) / ab.length_squared(), 0.0, 1.0)
+  var gap: float = v.distance_squared_to(from + ab * u)
   if gap < best:
    best = gap
    at = n
@@ -735,7 +735,7 @@ static func fan_half(x, k = 1):
  if k == 25: return lerpf(0.12, 0.22, smoothstep(0.5, 0.1, x))
  return lerpf(0.09, 0.38, smoothstep(0.46, 0.02, x))
 ## The river above a falls, from the brink upward. For a point: how far from it, and how far above the brink.
-static func feed_at(w, id, k, v):
+static func feed_at(w, id, k, v: Vector3):
  var key = [id, "feed"]
  if not w._facets.has(key):
   var line = PackedVector3Array()
@@ -746,14 +746,15 @@ static func feed_at(w, id, k, v):
   var run = PackedFloat32Array([0.0])
   for n in range(1, line.size()): run.append(run[n - 1] + line[n].distance_to(line[n - 1]) / w.spacing)
   w._facets[key] = [line, run]
- var pts = w._facets[key][0]
- var miles = w._facets[key][1]
- var best = INF
- var x = 0.0
- for n in pts.size() - 1:
-  var ab = pts[n + 1] - pts[n]
-  var u = clampf((v - pts[n]).dot(ab) / ab.length_squared(), 0.0, 1.0)
-  var gap = v.distance_squared_to(pts[n] + ab * u)
+ var pts: PackedVector3Array = w._facets[key][0]
+ var miles: PackedFloat32Array = w._facets[key][1]
+ var best: float = INF
+ var x: float = 0.0
+ for n: int in pts.size() - 1:
+  var from: Vector3 = pts[n]
+  var ab: Vector3 = pts[n + 1] - from
+  var u: float = clampf((v - from).dot(ab) / ab.length_squared(), 0.0, 1.0)
+  var gap: float = v.distance_squared_to(from + ab * u)
   if gap < best:
    best = gap
    x = lerpf(miles[n], miles[n + 1], u)

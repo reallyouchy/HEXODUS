@@ -66,6 +66,11 @@ func rivers(w, where):
 			check(drop > (0.17 if k == 24 else 0.11), "%s is only %.3f high on %s" % [Planet.NATURALS[k][1], drop, where])
 		if k not in w.RIVERINE: continue
 		check(t.river >= 0, "%s is dry at %d on %s" % [Planet.NATURALS[k][1], i, where])
+		if t.get("wonder_center", i) == i and not t.has("inlet"):
+			# A river runs in at the head, from at least two tiles farther up, and out again at the foot.
+			var up = w.river_stem(i)
+			check(up >= 0, "no river runs into %s on %s" % [Planet.NATURALS[k][1], where])
+			check(up < 0 or w.river_stem(up) >= 0 or w.tiles[up].adj.any(func(a): return w.tiles[a].kind in ["Mountains", "Volcano", "Lake"]), "only a stub feeds %s on %s" % [Planet.NATURALS[k][1], where])
 		if t.river < 0: continue
 		check(t.river in t.adj, "%s's river leaps on %s" % [Planet.NATURALS[k][1], where])
 		var steps = 0
