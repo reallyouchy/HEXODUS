@@ -522,6 +522,11 @@ func shown_res(t, f = null):
  var need = REVEAL.get(t.res, "")
  return t.res if need == "" or need in f.tech else ""
 
+## A material stands in the top bar once its people know how to find or make it, or have some in store.
+func stocks(k):
+ if k in ["Wood", "Stone"] or p.stock.get(k, 0) > 0: return true
+ return has({"Bronze": "Bronze", "Steel": "Steel"}.get(k, REVEAL.get(k, "")))
+
 func troops(id):
  return units.filter(func(u): return u.owner == id)
 
@@ -987,9 +992,27 @@ func preach(u):
  if target.owner < players.size() and target.owner != p.id: log_event(target.owner, "Missionaries of " + p.faith + " reached " + target.name)
  return ""
 
-## Every settlement keeps its distance, whether it belongs to a great people, a city state or a clan.
+## Settlements may stand two tiles apart, never side by side, whether they belong to a great people, a city state or a clan.
 func crowded(id, but = null):
- return cities.any(func(c): return world.near(c.at, id) < 2.6) or posts.any(func(q): return not is_same(q, but) and q.at >= 0 and world.near(q.at, id) < 2.6)
+ var ring = [id] + world.tiles[id].adj
+ return cities.any(func(c): return c.at in ring) or posts.any(func(q): return not is_same(q, but) and q.at in ring)
+
+## A tile that a city has built on stays with that city.
+func built_on(id):
+ var t = world.tiles[id]
+ return t.has("urban") or t.get("wonder", "") != "" or cities.any(func(c): return id in c.get("sites", {}).values())
+
+## A new settlement takes its hex and the free ones around it, and the hexes of its own people that no older city stands beside or has built on.
+func share_land(id, who):
+ var land = []
+ for j in [id] + world.tiles[id].adj:
+  var holder = null
+  for c in cities: if j in land_of(c): holder = c
+  if holder != null:
+   if holder.owner != who or j != id and (j in world.tiles[holder.at].adj or built_on(j)): continue
+   for c in cities: c.land.erase(j)
+  land.append(j)
+ return land
 
 func found(u):
  if not u.mp: return "No movement left"
@@ -997,9 +1020,10 @@ func found(u):
  if u.kind == "Hunter-gatherer" and not has("Fire"): return "Discover Fire to build a camp"
  if u.kind not in ["Hunter-gatherer", "Settler"]: return "A settler is needed"
  if world.waterway(u.at): return "A settlement needs dry ground. The river is for boats"
- if t.kind in ["Mountains", "Volcano"] or t.owner != -1 or post_at(u.at): return "Choose unclaimed, habitable land"
+ if t.kind in ["Mountains", "Volcano"] or t.owner not in [-1, p.id] or post_at(u.at): return "Choose habitable land that no other people holds"
+ if built_on(u.at): return "A city has already built here"
  if world.tiles[u.at].get("fallout", 0) > turn: return "Radioactive ash covers this ground"
- if crowded(u.at): return "Settle at least three tiles from any city, city state or camp"
+ if crowded(u.at): return "Settle at least two tiles from any city, city state or camp"
  var count = towns(p.id).size()
  var name = CIVS[p.civ][2] if count == 0 else ["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][count % 8] + " " + str(count)
  var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn}
@@ -1010,6 +1034,7 @@ func found(u):
   gain(p, "Wood", 2)
   gain(p, "Stone", 1)
  world.tiles[u.at].improvement = ""
+ c.land = share_land(u.at, p.id)
  cities.append(c)
  claim_land()
  u.mp = 0
@@ -3019,7 +3044,7 @@ func project():
  log_event(p.id, "Launched " + k)
 
 # Prefer a short path toward an opponent. Breadth-first search avoids getting stuck at coasts.
-## AI settlers pick the best open site near home: food, rivers, coast and deposits, three tiles from any settlement.
+## AI settlers pick the best open site near home: food, rivers, coast and deposits, with room to grow where there is some.
 func settle_site(u):
  var best = -1
  var top = -99.0
@@ -3036,6 +3061,7 @@ func settle_site(u):
   for j in [i] + t.adj:
    score += world.tile_food(world.tiles[j]) * 1.5 + (1.5 if world.tiles[j].res else 0.0)
   score += 7.0 * int(t.river >= 0) + 2.0 * int(t.form == "Coast") - world.near(u.at, i) * 0.6
+  if cities.any(func(c): return world.near(c.at, i) < 2.6): score -= 6.0
   if score > top:
    top = score
    best = i

@@ -134,6 +134,8 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 
 ## New in 0.20
 
+- **Settlements** may stand two tiles apart, with one tile between them, and on land you already hold. The new one takes over nearby tiles that no older city stands beside or has built on.
+- **The top bar** shows only the materials your people know or hold, beside your ruler and people by name.
 - **Israel** joins the game under David, with the Gibborim and the City of David.
 - **Five prophets**: Abraham, the Buddha, Jesus, Muhammad and Nanak. Muhammad is shown veiled, as in Ottoman and Persian painting.
 - **The Earth map** is set by hand at every size: straits, land bridges, ranges with their passes, islands with open water round them, rivers that run unbroken to the sea, and deposits where they are found. Lakes give way to land on the smaller globes and never touch the sea.

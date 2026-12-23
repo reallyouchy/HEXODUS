@@ -1927,6 +1927,9 @@ func top_bar():
  var bar = ui.panel(hud, 0, 0, 1440, 54, ui.INK, ui.LINE, 0)
  var self_btn = ui.btn(bar, "", 6, 4, 48, 46, open.bind("Self"), 0, "%s   ·   %s Age   ·   your leader and civilization" % [sim.label(p.id), sim.AGES[p.age]])
  ui.icon(self_btn, "../civilizations/" + sim.CIVS[p.civ][6], 6, 5, 36, Color(sim.CIVS[p.civ][7]))
+ ui.fit(ui.txt(bar, sim.CIVS[p.civ][1], 62, 5, 142, 24, 17, ui.PALE, true), 142)
+ ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, Color(sim.CIVS[p.civ][7])), 142)
+ ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
  shown.append("Legends")
  shown.append("Victory")
@@ -1937,9 +1940,9 @@ func top_bar():
   if news(k): ui.alert(hud, x + 45, 65)
   if k == "Legends" and (p.people or p.works): ui.txt(hud, str(p.people.size() + p.works.size()), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
   x += 52
- var list = sim.industry.LEDGER
- x = 76
- var step = (1100.0 - x) / list.size()
+ var list = sim.industry.LEDGER.filter(func(k): return sim.stocks(k))
+ x = 224
+ var step = (1100.0 - x) / sim.industry.LEDGER.size()
  var made = p.get("industry", {}).get("made", {})
  for j in list.size():
   var k = list[j]
@@ -1952,6 +1955,8 @@ func top_bar():
   art.mouse_filter = Control.MOUSE_FILTER_IGNORE
   var text = str(n) if n < 10000 else "%dk" % int(n / 1000.0)
   ui.txt(cell, text, 28, 8, step - 28, 26, 15 if text.length() < 5 else 12, ui.PALE if n else ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ # A fine line parts the stockpile from the date.
+ ui.block(bar, 1104, 11, 1, 32, Color(ui.LINE, 0.8))
  var phase = Almanac.moon(sim.turn)
  var local = Almanac.season(sim.turn, sim.world.tiles[p.home].p.y)
  var clock = ui.put(bar, Control.new(), 1116, 4, 262, 46)
@@ -1967,7 +1972,7 @@ func top_bar():
    moon.draw_line(Vector2(20 + w * cos(phase * PI / 4.0), 20 + y), Vector2(20 + w, 20 + y), Color("fff1ce"), 1.1)
   moon.draw_arc(Vector2(20, 20), 15, 0, TAU, 48, ui.MUTED, 1.0, true))
  for e in [[sim.date(), 46, 0, 130, 17, ui.PALE, true, 0], ["Turn %d" % sim.turn, 176, 1, 82, 15, ui.GOLD, false, 2], ["%s Age  ·  %s  ·  Day %d  ·  %s" % [sim.AGES[p.age], SEASONS[local], Almanac.day(sim.turn) + 1, Almanac.HOURS[Almanac.hour(sim.turn)]], 46, 24, 214, 12, ui.SEA, false, 0]]:
-  ui.txt(clock, e[0], e[1], e[2], e[3], 22, e[4], e[5], e[6], e[7]).mouse_filter = Control.MOUSE_FILTER_IGNORE
+  ui.fit(ui.txt(clock, e[0], e[1], e[2], e[3], 22, e[4], e[5], e[6], e[7]), e[3]).mouse_filter = Control.MOUSE_FILTER_IGNORE
  ui.glyph(bar, "Menu", 1386, 4, 48, 46, open.bind("Menu"), "Game menu   ·   Esc", 0, 26)
 
 ## What has happened in a system that its people should look at. Shown as a red mark on its button.

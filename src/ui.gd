@@ -60,6 +60,13 @@ func block(parent, x, y, w, h, c):
  el.color = c
  return el
 
+## Shrink a one-line label until its text fits the width.
+func fit(label, w):
+ var size = label.get_theme_font_size("font_size")
+ while size > 9 and label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w: size -= 1
+ label.add_theme_font_size_override("font_size", size)
+ return label
+
 func txt(parent, s, x, y, w, h = 28, size = 18, color = TEXT, roman = false, align = 0, wrap = false):
  var a = Label.new()
  a.text = str(s)
