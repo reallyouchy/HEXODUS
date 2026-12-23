@@ -330,7 +330,7 @@ class Tailor:
                 e = (e + Vector((s.r.uniform(-1, 1) * curl, s.r.uniform(-1, 1) * curl, -fall / seg))).normalized(); q = q + e * L * k / seg
             for j in range(seg):
                 for i in range(3): i2 = (i + 1) % 3; F.append((b + j * 3 + i, b + j * 3 + i2, b + j * 3 + 3 + i2, b + j * 3 + 3 + i))
-        s.parts.append(([Vector(v) for v in V], F + [tuple(reversed(f)) for f in F], C, mat, X, None, None))
+        s.parts.append(([Vector(v) for v in V], F + ([] if getattr(s, 'single', False) else [tuple(reversed(f)) for f in F]), C, mat, X, None, None))
     def scatter(s, sel, n, jitter=1.):
         """Random points with normals on the bare body."""
         F = [f for f in s.F if all(sel(Vector(s.V[i])) for i in f)]; out = []

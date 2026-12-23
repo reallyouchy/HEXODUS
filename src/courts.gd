@@ -11,7 +11,6 @@ const PROFILES = {
  "Kamehameha": [-19, 1.08, 1.74, 19, -4, 5, 16, 2, 0.91, "b92622", "ffcf37"],
  "Harald": [25, 1.29, 1.58, -21, -6, 15, 4, 12, 1.06, "203451", "a2b7bd"],
  "Cyrus": [-18, 1.59, 1.51, 12, 3, 12, 8, 5, 0.84, "46256e", "41beb1"],
- "Himiko": [12, 2.03, 1.63, 16, -7, 19, 3, 7, 0.76, "81313e", "f8ebcd"],
  "Moctezuma": [-6, 1.17, 1.86, -13, 5, 7, 15, 3, 0.99, "086969", "41c88e"],
  "Amanirenas": [20, 1.24, 1.48, -16, -3, 3, 8, 14, 1.02, "1b3c61", "ea7542"],
  "Augustus": [-16, 1.42, 1.56, 15, -3, 7, 8, 4, 0.9, "7a2450", "f3ede0"],
@@ -35,7 +34,7 @@ func _init(id):
 
 func shot(cam, setup, t, close, drift):
  # Each entrance approaches from a different landmark or height.
- var move = {"Cleopatra": [-26, 0.4], "Alexander": [37, -0.87], "Mansa": [-19, 0.85], "Tomyris": [33, -0.53], "Pachacuti": [-12, 1.65], "WuZetian": [0, 0.57], "Harald": [-36, -0.69], "Cyrus": [24, 0.71], "Himiko": [-27, 1.15], "Amanirenas": [31, -0.89], "Augustus": [44, 1.35], "Ashoka": [-41, 0.3], "Genghis": [52, -0.8], "Elizabeth": [-34, 1.7], "Shaka": [38, -0.95], "Napoleon": [-48, 0.95]}.get(key, [p[3] * 0.69, 0.0])
+ var move = {"Cleopatra": [-26, 0.4], "Alexander": [37, -0.87], "Mansa": [-19, 0.85], "Tomyris": [33, -0.53], "Pachacuti": [-12, 1.65], "WuZetian": [0, 0.57], "Harald": [-36, -0.69], "Cyrus": [24, 0.71], "Amanirenas": [31, -0.89], "Augustus": [44, 1.35], "Ashoka": [-41, 0.3], "Genghis": [52, -0.8], "Elizabeth": [-34, 1.7], "Shaka": [38, -0.95], "Napoleon": [-48, 0.95]}.get(key, [p[3] * 0.69, 0.0])
  var a = deg_to_rad(p[0] + (1.0 - t) * move[0])
  var right = Vector3(cos(a), 0, -sin(a))
  var out = Vector3(sin(a), 0, cos(a))
@@ -144,8 +143,6 @@ func animate(player):
        if bone == "upperarm.R": e.x += 21 * beat
       "Cyrus":
        if bone == "upperarm.L": e.z += 23 * beat
-      "Himiko":
-       if bone == "spine": e.x += 14 * beat
       "Moctezuma":
        if bone == "head": e.y -= 8 * beat
       "Amanirenas":
@@ -169,7 +166,6 @@ const SETS = {
  "WuZetian": {"land": ["hills", "5f7a48", "7d8a66", 12.0], "water": "", "floor": ["8f8a80", "9c2a22"], "cols": ["Column_lacquer", "red"], "props": [["Forbidden City", 1, -36, 42, 0.0], ["Pagoda", -9.5, -16, 55, 0.0], ["Pagoda", 14, -24, 70, 0.4], ["Balustrade", -3.9, -3.6, 15, 0.0], ["Balustrade", 3.9, -3.6, 15, 0.0]], "trees": ["Blossom", 26, 0.9]},
  "Harald": {"land": ["fjord", "56683f", "7f858a", 30.0], "water": "2e5568", "floor": ["6b4b32", "203451"], "cols": ["Post_carved", "blue"], "props": [["Longship", 3.8, -13, 15, 1.2], ["Longship", -8, -18, 15, 0.9], ["Longship", 12, -26, 15, 1.7], ["Shield stand", -2.9, -2.4, 13, 0.4]], "trees": ["Pine_court", 46, 0.9]},
  "Cyrus": {"land": ["hills", "a99a66", "b9a383", 14.0], "water": "", "floor": ["d5c5a0", "46256e"], "cols": ["Column_persian", "purple"], "props": [["Hanging Gardens", 8, -30, 26, 0.3], ["Column_persian", -6, -9, 17, 0.0], ["Column_persian", -8.4, -12, 17, 0.0], ["Column_persian", 6.6, -9, 17, 0.0], ["Column_persian", 9, -12, 17, 0.0], ["Balustrade", 0, -5.5, 15, 0.0]], "trees": ["Cypress", 40, 0.8]},
- "Himiko": {"land": ["volcano", "5b6f45", "6b6a70", 34.0], "water": "4d6f8e", "floor": ["6a4a35", "81313e"], "cols": ["", "white"], "props": [["Torii", 0.6, -9, 15, 0.0], ["Torii", 1.4, -17, 14, 0.0], ["Pagoda", -11, -20, 55, 0.0]], "trees": ["Blossom", 32, 0.9]},
  "Moctezuma": {"land": ["hills", "3d5a3c", "4a5a58", 16.0], "water": "", "floor": ["8a8072", "0c6b63"], "cols": ["", "green"], "props": [["Step temple", 7.5, -24, 16, -0.2], ["Step temple", -14, -34, 18, 0.3]], "trees": ["Palm_court", 24, 0.8]},
  "Amanirenas": {"land": ["dunes", "c98f56", "d9a56c", 6.0], "water": "", "floor": ["b5794a", "1b3c61"], "cols": ["Column_lotus", "red"], "props": [["Kush pyramid", -7, -17, 14, 0.2], ["Kush pyramid", -13, -23, 17, 0.0], ["Kush pyramid", 14, -26, 16, 0.4], ["Kush pyramid", 2, -32, 15, 0.1], ["~Elephantry", 5.4, -9, 80, -0.5], ["~Elephant", 9.4, -13, 80, -0.8]], "trees": ["Acacia_court", 14, 0.8]},
  "Augustus": {"land": ["hills", "77803f", "9c9468", 8.0], "water": "", "floor": ["e4dccb", "7a2450"], "cols": ["Column_marble", "purple"], "props": [["Colosseum", 11, -34, 28, 0.3], ["Column_marble", -5.6, -8, 16, 0.0], ["Column_marble", -7.8, -10.4, 16, 0.0], ["Column_marble", -10, -12.8, 16, 0.0], ["Courthouse", -12, -24, 70, 0.4], ["Arch gate", 1.5, -26, 11, 0.0], ["Standard eagle", -2.35, -1.7, 14, 0.2], ["Standard eagle", 2.75, -2.1, 14, -0.2], ["Balustrade", 4.4, -5.2, 15, 0.0]], "trees": ["Cypress", 34, 0.9]},
@@ -235,7 +231,7 @@ func scenery(room):
  paving.shader = preload("res://art/paving.gdshader")
  paving.set_shader_parameter("stone", Color(set.floor[0]))
  paving.set_shader_parameter("inlay", Color(set.floor[1]))
- paving.set_shader_parameter("planks", 1.0 if key in ["Harald", "Elizabeth", "Himiko", "Genghis", "Tomyris"] else 0.0)
+ paving.set_shader_parameter("planks", 1.0 if key in ["Harald", "Elizabeth", "Genghis", "Tomyris"] else 0.0)
  slab.material_override = paving
  b.add_child(slab)
  for e in set.props:
@@ -253,6 +249,8 @@ func scenery(room):
   var h = rise(set, x, z)
   if set.water and h < 0.0: continue
   model(b, tree[0], x, h, z, 16.0 * tree[2] * (0.75 + 0.5 * absf(sin(i * 3.7))), i * 2.4)
+
+func haze(): return Color(LIGHTS[key][1])
 
 ## Rolling country behind the terrace, painted by height and slope.
 func landscape(b, set):
@@ -277,8 +275,8 @@ func landscape(b, set):
  m.shader = preload("res://art/courtland.gdshader")
  m.set_shader_parameter("low", Color(set.land[1]))
  m.set_shader_parameter("high", Color(set.land[2]))
- m.set_shader_parameter("snowline", {"peaks": 13.0, "fjord": 12.0, "volcano": 17.0}.get(set.land[0], 99.0))
- m.set_shader_parameter("haze", Color(LIGHTS[key][1]))
+ m.set_shader_parameter("snowline", set.land[4] if set.land.size() > 4 else {"peaks": 13.0, "fjord": 12.0, "volcano": 17.0}.get(set.land[0], 99.0))
+ m.set_shader_parameter("haze", haze())
  m.set_shader_parameter("dry", 1.0 if set.land[0] == "dunes" else 0.0)
  ground.material_override = m
  b.add_child(ground)
@@ -369,11 +367,12 @@ func garment(name, above, below):
   out.set_shader_parameter("below", below)
  return out
 
+func stuff(): return stage_mat
 func model(b, k, x, y, z, size, yaw):
  if not library.has(k): return
  var n = MeshInstance3D.new()
  n.mesh = library[k]
- n.material_override = stage_mat
+ n.material_override = stuff()
  n.position = Vector3(x, y, z)
  n.rotation.y = yaw
  n.scale = Vector3.ONE * size
@@ -429,7 +428,7 @@ const LIGHTS = {
  "Mansa": ["182653", "eead4f", "50cee1"], "Tomyris": ["481a38", "ff7744", "fdb96b"],
  "Pachacuti": ["22507d", "ffc17a", "9fdfff"], "WuZetian": ["170c26", "ea4934", "ffac55"],
  "Kamehameha": ["19346d", "ff875a", "74e8ff"], "Harald": ["061733", "367996", "7efee1"],
- "Cyrus": ["221237", "d6776b", "f3b45a"], "Himiko": ["241736", "ca7eac", "87b6ff"],
+ "Cyrus": ["221237", "d6776b", "f3b45a"], 
  "Moctezuma": ["010316", "321129", "51acfe"], "Amanirenas": ["401432", "fa6229", "ffca68"],
  "Augustus": ["3a66a8", "f3cf9a", "9cc4ff"], "Ashoka": ["35589a", "ffb870", "ffd9a0"], "Genghis": ["2c5fae", "cfe0ee", "a8d4ff"], "Elizabeth": ["3c5a7c", "e9c9a0", "a5c8ea"], "Shaka": ["3b5fa0", "ffb466", "ffd08a"], "Napoleon": ["46607f", "e0c3a4", "b5cdea"],
  "Pakal": ["02040d", "1b2440", "7fa6ff"],

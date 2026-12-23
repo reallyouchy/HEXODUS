@@ -114,7 +114,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
 
 ## With true-time starts a people enters history when it did in ours. The game opens in the first
 ## player's own era; those who come later arrive with what the world already knows.
-const ERA = {"Cleopatra": -3100, "Amanirenas": -2500, "WuZetian": -2000, "Pakal": -2000, "Tomyris": -900, "Augustus": -753, "Alexander": -808, "Cyrus": -550, "Ashoka": -322, "Himiko": 188, "Kamehameha": 400, "Mansa": 1235, "Harald": 872, "Elizabeth": 927, "Napoleon": 843, "Genghis": 1206, "Moctezuma": 1325, "Pachacuti": 1200, "Shaka": 1709}
+const ERA = {"Cleopatra": -3100, "Amanirenas": -2500, "WuZetian": -2000, "Pakal": -2000, "Tomyris": -900, "Augustus": -753, "Alexander": -808, "Cyrus": -550, "Ashoka": -322, "Nobunaga": 188, "Kamehameha": 400, "Mansa": 1235, "Harald": 872, "Elizabeth": 927, "Napoleon": 843, "Genghis": 1206, "Moctezuma": 1325, "Pachacuti": 1200, "Shaka": 1709, "Washington": 1607, "Charlemagne": 481, "Saladin": 1171, "Suleyman": 1299, "Akbar": 1526, "Bolivar": 1499, "Catherine": 862, "Boudicca": -800, "Sejong": 918, "Gajah": 1293, "Hiawatha": 1142, "Nzinga": 1390, "Justinian": 330, "Frederick": 1525, "Isabella": 711, "Harun": 750, "Sargon": -2334, "Ashurbanipal": -2025, "Gilgamesh": -3500, "Nebuchadnezzar": -626, "Jayavarman": 802, "Kupe": 950, "Hammurabi": -1894, "Ramses": -1550, "Pericles": -800, "Leonidas": -900, "QinShiHuang": -770, "Julius": -509, "Ezana": -50, "Dido": -814, "PedroII": 1500, "Attila": 370, "JohnII": 1139, "William": 1100}
 func true_time():
  var years = players.map(func(f): return ERA.get(CIVS[f.civ][6], -3000))
  var opens = years[0]
@@ -2793,6 +2793,8 @@ func apply_state(a):
  players = a[3]
  units = a[4]
  cities = a[5]
+ # Japan kept a torii gate before Nobunaga raised his keep.
+ for c in cities: c.built = c.built.map(func(b): return "Tenshu" if b == "Torii gate" else b)
  posts = a[6]
  legends = a[7]
  wonders = a[8]

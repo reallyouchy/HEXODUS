@@ -164,6 +164,41 @@ def age_track(name, seed, bpm, bars, scale, root, lead, chords, perc=None, padcu
     tr = reverb(tr, 2.6, verb)
     write(name, master(tr, .7))
 
+RULERS = {'Washington': 'ionian 60 flute',
+    'Charlemagne': 'dorian 55 horn',
+    'Saladin': 'phrygdom 57 pluck',
+    'Suleyman': 'double 59 strings',
+    'Akbar': 'mixolydian 62 kora',
+    'Nobunaga': 'minpenta 62 flute',
+    'Bolivar': 'aeolian 62 pluck',
+    'Catherine': 'aeolian 60 strings',
+    'Boudicca': 'minpenta 52 horn',
+    'Sejong': 'penta 64 flute',
+    'Gajah': 'penta 57 bell',
+    'Hiawatha': 'minpenta 64 flute',
+    'Nzinga': 'minpenta 60 kora',
+    'Justinian': 'phrygian 55 strings',
+    'Frederick': 'aeolian 67 flute',
+    'Isabella': 'phrygdom 64 pluck',
+    'Harun': 'double 62 pluck',
+    'Sargon': 'phrygian 57 horn',
+    'Ashurbanipal': 'double 55 kora',
+    'Gilgamesh': 'minpenta 50 horn',
+    'Nebuchadnezzar': 'phrygdom 60 bell',
+    'Jayavarman': 'penta 60 bell',
+    'Kupe': 'ionian 57 flute',
+    'Hammurabi': 'phrygian 62 pluck',
+    'Ramses': 'double 58 horn',
+    'Pericles': 'dorian 64 pluck',
+    'Leonidas': 'phrygian 52 horn',
+    'QinShiHuang': 'penta 52 bell',
+    'Julius': 'mixolydian 55 horn',
+    'Ezana': 'penta 62 kora',
+    'Dido': 'phrygdom 62 kora',
+    'PedroII': 'ionian 64 strings',
+    'Attila': 'aeolian 50 horn',
+    'JohnII': 'dorian 60 strings',
+    'William': 'ionian 62 bell'}
 def motif(name, seed, scale, root, voice, drone=True):
     rs = np.random.default_rng(seed)
     beat = .42; dur = 9.
@@ -226,8 +261,9 @@ def main():
             ('Cleopatra', 'double', 62, 'pluck'), ('Alexander', 'dorian', 62, 'horn'), ('Mansa', 'penta', 60, 'kora'),
             ('Tomyris', 'aeolian', 57, 'horn'), ('Pachacuti', 'minpenta', 64, 'flute'), ('WuZetian', 'penta', 62, 'pluck'),
             ('Kamehameha', 'ionian', 60, 'kora'), ('Harald', 'aeolian', 52, 'horn'), ('Warden', 'minpenta', 57, 'flute'),
-            ('Envoy', 'mixolydian', 62, 'bell'), ('Cyrus', 'double', 60, 'strings'), ('Himiko', 'penta', 64, 'flute'),
-            ('Moctezuma', 'minpenta', 57, 'flute'), ('Amanirenas', 'phrygdom', 59, 'kora')]):
+            ('Envoy', 'mixolydian', 62, 'bell'), ('Cyrus', 'double', 60, 'strings'), 
+            ('Moctezuma', 'minpenta', 57, 'flute'), ('Amanirenas', 'phrygdom', 59, 'kora')] + [(k, *(int(x) if x.isdigit() else x for x in v.split())) for k, v in RULERS.items()]):
+            if want and k not in want and want != ['motifs']: continue
             motif('leader_' + k, 40 + i, scale, root, voice)
     if on('sfx'): sfx()
 

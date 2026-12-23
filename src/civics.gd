@@ -2,12 +2,14 @@ extends RefCounted
 ## What makes each civilization play differently. Every people has a way of living that rewards a
 ## particular kind of map and strategy, so choosing a leader changes where to settle and what to build.
 const Works = preload("res://src/works.gd")
+const Roster = preload("res://src/roster.gd")
 const Planet = preload("res://src/planet.gd")
-const MOUNTED = ["Horse Archer", "Horsemen", "Chariot", "Companion", "Mandekalu", "Knights", "Keshig", "War elephant"]
-const BOWS = ["Archers", "Ta-Seti archers", "Crossbowmen", "Warak'aq", "Horse Archer", "Keshig"]
-const MELEE = ["Spearmen", "Bronze Guard", "Legion", "Impi", "Praetorian", "Immortals", "Samurai", "Eagle warrior", "Holkan", "Medjay"]
-const SCHOLARLY = ["Library", "School", "University", "Imperial academy", "Observatory", "Laboratory", "Research lab"]
-const TITLES = ["Gift of the river", "Hammer and anvil", "Lords of the gold road", "Riders of the open steppe", "Terraces in the sky", "Imperial examinations", "Wayfinders", "Sea kings", "The King's Peace", "Shrine islands", "Lake city", "Land of the bow", "Keepers of the long count", "All roads lead here", "The Dhamma", "The great migration", "Mistress of the seas", "Horns of the buffalo", "The Grand Army"]
+const MOUNTED = ["Horse Archer", "Horsemen", "Chariot", "Companion", "Mandekalu", "Knights", "Keshig", "War elephant", "Paladin", "Mamluk", "Mansabdar", "Llanero", "Cossack", "Carbantos", "Bucellarii", "Conquistador", "Ghulam", "War cart", "Ballista elephant", "Khepesh chariot", "Dragão", "Hun raider"]
+const BOWS = ["Archers", "Ta-Seti archers", "Crossbowmen", "Warak'aq", "Horse Archer", "Keshig", "Bucellarii", "Ghulam", "Terracotta guard", "Hun raider"]
+const MELEE = ["Spearmen", "Bronze Guard", "Legion", "Impi", "Praetorian", "Immortals", "Samurai", "Eagle warrior", "Holkan", "Medjay", "Mohawk warrior", "Imbangala", "Nim warrior", "Kasir guard", "Toa", "Redum", "Spartiate", "Legio X Equestris", "Sarawit", "Sacred Band"]
+const SCHOLARLY = ["Library", "School", "University", "Imperial academy", "Observatory", "Laboratory", "Research lab", "Palatine school", "Madrasa", "Hall of Worthies", "House of Wisdom", "Tablet house", "Royal library", "Edubba", "Imperial observatory"]
+const TITLES = ["Gift of the river", "Hammer and anvil", "Lords of the gold road", "Riders of the open steppe", "Terraces in the sky", "Imperial examinations", "Wayfinders", "Sea kings", "The King's Peace", "Rule the realm by force", "Lake city", "Land of the bow", "Keepers of the long count", "All roads lead here", "The Dhamma", "The great migration", "Mistress of the seas", "Horns of the buffalo", "The Grand Army",
+"The Delaware crossing", "Father of Europe", "Righteousness of the faith", "The Lawgiver", "Peace with all", "The Liberator", "The brightest star of the north", "Fury of the Iceni", "Correct sounds for the people", "The Palapa oath", "The Great Law of Peace", "She who would not kneel", "One empire, one law, one throne for two", "First servant of the state", "The keys of Granada", "The round city", "King of the four quarters", "King of the world, reader of tablets", "He who saw the deep", "Builder of Babylon", "A hundred and two hospitals", "The long white cloud", "An eye for an eye", "The great builder", "The school of Hellas", "Come and take them", "All under heaven, one measure", "The die is cast", "The cross on the coin", "An ox hide's worth of land", "The scholar emperor", "The scourge of God", "The perfect prince", "I will maintain"]
 
 static func civ(sim, owner): return sim.players[owner].civ if owner >= 0 and owner < sim.players.size() else -1
 
@@ -18,7 +20,7 @@ static func moves(f, k, domain):
   15: return int(k in MOUNTED)
   16: return 2 * int(domain == "Sea")
   17: return int(k in MELEE)
- return 0
+ return Roster.moves(f, k, domain)
 
 ## Industry needed for an item, after a people's own traditions.
 static func price(sim, f, k):
@@ -29,7 +31,7 @@ static func price(sim, f, k):
   16: if k in sim.UNITS and sim.UNITS[k][7] == "Sea": base *= 0.7
   17: if k in MELEE: base *= 0.7
   13: if k in ["Settler", "Builder"]: base *= 0.7
- return maxi(1, roundi(base))
+ return maxi(1, roundi(base * Roster.price(sim, f, k)))
 
 static func gold_rate(f): return 2.0 if f.civ == 2 else 3.0
 
@@ -55,9 +57,6 @@ static func income(sim, c, worked, coastal, v):
    if f.war.is_empty():
     v[3] += ceili(v[3] * 0.25)
     v[4] += 2 + ceili(v[4] * 0.25)
-  9:
-   v[1] += mini(10, c.built.size())
-   v[4] += int(coastal) * 2
   10: v[0] += 2 * count.call(func(t): return t.kind == "Lake" or t.bio in Planet.WETLANDS or t.get("floodplain", false))
   11: v[1] += 2 * count.call(func(t): return t.improvement in ["Mine", "Quarry"] or t.res in ["Iron", "Copper", "Gold", "Stone"])
   12: v[2] += count.call(func(t): return t.bio in ["Jungle", "Forest", "Monsoon forest"])
@@ -70,13 +69,13 @@ static func income(sim, c, worked, coastal, v):
   16: v[3] += int(coastal) * (3 + 3 * int("Harbor" in c.built))
   17: v[1] += count.call(func(t): return t.res in ["Cattle", "Sheep"] or t.improvement == "Pasture") * 2
   18: v[4] += 4 * c.built.filter(func(b): return b in sim.WONDERS).size() + 1
+ Roster.income(sim, c, worked, coastal, v)
  return v
 
 static func housing(sim, c):
  match civ(sim, c.owner):
   14: return 3 * int(sim.faithful(c))
-  9: return 2
- return 0
+ return Roster.PERKS.get(civ(sim, c.owner), {}).get("housing", 0)
 
 static func walls(sim, c): return 0
 
@@ -86,6 +85,7 @@ static func trained(sim, c, u):
   var twin = sim.spawn(c.owner, u.kind, c.at)
   twin.hp = 70
  if civ(sim, c.owner) == 18 and sim.UNITS[u.kind][2] > 0: u.xp += 2
+ if sim.UNITS[u.kind][2] > 0: u.xp += Roster.PERKS.get(civ(sim, c.owner), {}).get("xp", 0)
 
 ## Ground only this people knows how to use.
 static func adapts(sim, k, id):
@@ -109,8 +109,6 @@ static func battle(sim, u, target, is_city):
   7:
    if here.form == "Coast" or sim.UNITS[u.kind][7] == "Sea": att = 1.2
    note = "coastal raid +20%" if att > 1.0 else ""
-  9:
-   att = 1.0 + 0.2 * (1.0 - u.hp / 100.0)
   11:
    if u.kind in BOWS: att = 1.3
    note = "Kushite bows +30%" if att > 1.0 else ""
@@ -128,7 +126,8 @@ static func battle(sim, u, target, is_city):
   4: if here.kind == "Hills": dfn = 1.2
   14: if is_city: dfn = 1.2
   12: if here.bio in Works.WOODED: dfn = 1.25
- return [att, dfn, note]
+ var perk = Roster.battle(sim, u, target, is_city, close)
+ return [att * perk[0], dfn * perk[1], note + perk[2]]
 
 ## Spoils a victory brings, on top of the ordinary rewards.
 static func victory(sim, u, target, is_city):
@@ -143,3 +142,4 @@ static func victory(sim, u, target, is_city):
    var home = sim.towns(f.id)
    if home: home[0].prod += 8
   15: if is_city: target.pop += 1
+ Roster.victory(sim, u, target, is_city)

@@ -246,7 +246,7 @@ def bake(shapes, rays=20, ground=0.):
             if key not in memo:
                 hit = 0.; d = g * np.sign(g @ n)[:, None] + n * .35; o = Vector(p + n * size * .002)
                 for q in d:
-                    q = q / np.linalg.norm(q); h = tree.ray_cast(o, Vector(q), reach)
+                    q = q / max(1e-9, np.linalg.norm(q)); h = tree.ray_cast(o, Vector(q), reach)
                     if h[0] is not None: hit += 1 - .6 * h[3] / reach
                     elif q[1] < -.05 and p[1] >= 0 and -p[1] / q[1] < reach * .5: hit += .45
                 memo[key] = 1 - .62 * hit / rays

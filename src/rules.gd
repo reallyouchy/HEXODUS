@@ -2,7 +2,7 @@ extends RefCounted
 const AGES = ["Old Stone", "Middle Stone", "New Stone", "Copper", "Bronze", "Iron", "Early Middle", "High Middle", "Late Middle", "Early Modern", "Industrial", "Information", "Planetary", "Stellar", "Galactic"]
 var TREE = preload("res://src/discoveries.gd").by_age()
 const SPINE = ["Hunting & Gathering", "Domestication", "Agriculture", "Metallurgy", "Bronze", "Iron", "Machines", "Architecture", "Printing Press", "Scientific Method", "Mechanization", "Computers", "Fusion Power", "Interstellar Propulsion", "Universal Law"]
-const TEMPER = [0, -8, 10, -5, 2, 0, 4, -10, 6, -3, -7, 1, 0, -2, 12, -11, 1, -9, -8]
+const TEMPER = [0, -8, 10, -5, 2, 0, 4, -10, 6, -10, -7, 1, 0, -2, 12, -11, 1, -9, -8, 4, -3, 5, -5, 6, -1, -2, -11, 5, -6, 8, -4, 1, -7, -8, 7, -9, -11, 3, -5, 9, 6, 4, -6, 3, -12, -10, -9, 4, 2, 9, -14, 1, 5]
 const CIVS = [
 ["Egypt", "Cleopatra", "Memphis", "Wonders cost 25% less industry. Worked river, floodplain and oasis tiles give +1 food", "Medjay", "Nilometer", "Cleopatra", "41dbc1"],
 ["Macedon", "Alexander", "Pella", "+20% attack beside a friendly unit, +2 power, and garrisons near a city add up to +6 industry. Captured cities bring 40 renown", "Companion", "Basilikoi", "Alexander", "ff8267"],
@@ -13,7 +13,7 @@ const CIVS = [
 ["Hawaii", "Kamehameha", "Kailua", "+1 sea move. Every worked water tile gives +1 food and +10% influence", "Wa'a", "Heiau", "Kamehameha", "5fb6ff"],
 ["Norse", "Harald Hardrada", "Trondheim", "+20% attack on coasts and at sea, victories bring plunder, and taiga and tundra feed +1", "Longship", "Mead hall", "Harald", "9aa7b8"],
 ["Persia", "Cyrus", "Pasargadae", "At peace with every people, settlements earn 25% more gold and influence", "Immortals", "Pairidaeza", "Cyrus", "b07ad8"],
-["Japan", "Himiko", "Yamatai", "Every building adds +1 industry, up to 10. Units fight harder as they are wounded", "Samurai", "Torii gate", "Himiko", "f4f0e6"],
+["Japan", "Oda Nobunaga", "Azuchi", "Ranged troops and siege engines cost 25% less and strike 15% harder. Every building adds +1 industry, up to 8", "Samurai", "Tenshu", "Nobunaga", "f4f0e6"],
 ["Aztec", "Moctezuma", "Tenochtitlan", "Lakes, wetlands and floodplains give +2 food. Each victory brings 8 renown and 8 industry", "Eagle warrior", "Chinampa", "Moctezuma", "2fb58a"],
 ["Kush", "Amanirenas", "Meroe", "Archers strike 30% harder. Mines, quarries and metal give +2 industry", "Ta-Seti archers", "Iron forge", "Amanirenas", "d6884a"],
 ["Maya", "Pakal", "Lakamha'", "Worked jungle and forest give +1 scholarship each, and woodland defenders hold 25% better", "Holkan", "Ballcourt", "Pakal", "e7c65a"],
@@ -22,9 +22,43 @@ const CIVS = [
 ["Mongolia", "Genghis Khan", "Karakorum", "Mounted units cost 25% less, move 1 further and charge 30% harder over open plains. Routes and pastures earn +2 gold", "Keshig", "Ger camp", "Genghis", "4f9fd0"],
 ["England", "Elizabeth I", "London", "Ships cost 30% less and sail 2 further. Coastal settlements earn +3 gold, and +3 more with a Harbor", "Ship of the line", "Playhouse", "Elizabeth", "e8e0f0"],
 ["Zulu", "Shaka", "Bulawayo", "Melee units cost 30% less and move 1 further. Each friend beside a target adds 12% to the attack. Herds give +2 industry", "Impi", "Ikanda", "Shaka", "b8d04a"],
-["France", "Napoleon", "Paris", "New troops start with 2 XP. Artillery hits 30% harder, massed columns 15% harder, and each wonder adds +40% influence", "Old Guard", "Salon", "Napoleon", "5b78e8"]]
+["France", "Napoleon", "Paris", "New troops start with 2 XP. Artillery hits 30% harder, massed columns 15% harder, and each wonder adds +40% influence", "Old Guard", "Salon", "Napoleon", "5b78e8"],
+["United States", "George Washington", "Philadelphia", "Units fight 20% harder on their own soil, and troops cost 10% less. Each settlement earns +2 gold and +1 influence", "Continental", "Meeting house", "Washington", "6f94d8"],
+["Franks", "Charlemagne", "Aachen", "Mounted units cost 20% less and charge 15% harder. Schools and libraries add +2 scholarship, and shared faith +3 influence", "Paladin", "Palatine school", "Charlemagne", "5c7fd0"],
+["Ayyubids", "Saladin", "Damascus", "Settlements that share your faith earn +3 gold and +2 scholarship. Cities defend 25% better, and beaten foes yield 12 renown", "Mamluk", "Madrasa", "Saladin", "e2b63c"],
+["Ottomans", "Suleyman", "Istanbul", "Siege engines cost 25% less and hit cities 25% harder. Coastal settlements earn +3 gold, and wonders cost 15% less", "Janissary", "Külliye", "Suleyman", "d24a50"],
+["Mughals", "Akbar", "Agra", "Each people you are at peace with brings every settlement +1 influence and +1 gold, up to 4. Elephants cost 30% less", "Mansabdar", "Ibadat Khana", "Akbar", "d8703f"],
+["Gran Colombia", "Simón Bolívar", "Bogotá", "Land units move 1 further. Troops fight 15% harder in hills, jungle and mountains, and victories bring 12 renown", "Llanero", "Hacienda", "Bolivar", "f0c838"],
+["Russia", "Catherine the Great", "St Petersburg", "Worked forest, taiga and tundra give +1 gold. Each theater, museum and wonder adds +3 influence. Two more residents fit in every city", "Cossack", "Hermitage", "Catherine", "8fb8e0"],
+["Iceni", "Boudicca", "Camulodunum", "Units fight up to 30% harder as they are wounded. Worked forest gives +1 industry, and captured cities bring 40 renown and 20 gold", "Carbantos", "Nemeton", "Boudicca", "6fb060"],
+["Korea", "Sejong", "Hanyang", "Every school, library and laboratory adds +2 scholarship and +1 influence. River farms give +1 food", "Hwacha", "Hall of Worthies", "Sejong", "78c0c8"],
+["Majapahit", "Gajah Mada", "Trowulan", "Ships cost 20% less and sail 1 further. Every settlement you hold adds +1 gold to each of the others, up to 6", "Jong", "Candi bentar", "Gajah", "c86a48"],
+["Haudenosaunee", "Hiawatha", "Onondaga", "Worked forest gives +1 food and +1 industry. Woodland defenders hold 30% better, and peace adds +3 influence", "Mohawk warrior", "Longhouse", "Hiawatha", "b06ad0"],
+["Ndongo", "Nzinga", "Kabasa", "Routes earn +3 gold. Troops strike 20% harder against larger empires, and savannah gives +1 food", "Imbangala", "Kilombo", "Nzinga", "e08a3a"],
+["Byzantium", "Justinian and Theodora", "Constantinople", "Wonders cost 15% less. Shared faith gives +3 influence, +2 gold and +2 scholarship. Cities defend 15% better", "Bucellarii", "Basilica", "Justinian", "b058b8"],
+["Prussia", "Frederick the Great", "Potsdam", "Troops cost 10% less and start with 1 XP. An attack beside two friends lands 20% harder. Schools add +1 scholarship", "Potsdam Giants", "Exerzierhaus", "Frederick", "7088b0"],
+["Castile", "Isabella", "Toledo", "Ships sail 1 further. Shared faith brings +4 gold and +2 influence. Troops strike rivals of other faiths 15% harder", "Conquistador", "Misión", "Isabella", "e0a23c"],
+["Abbasids", "Harun al-Rashid", "Baghdad", "Routes bring +2 gold and +1 scholarship each. Schools and libraries add +2 scholarship. River capitals learn faster", "Ghulam", "House of Wisdom", "Harun", "38a89a"],
+["Akkad", "Sargon", "Agade", "Melee units cost 20% less. Each settlement you hold adds +1 industry to the others, up to 6. Captured cities bring 40 renown and 20 gold", "Nim warrior", "Tablet house", "Sargon", "c8a060"],
+["Assyria", "Ashurbanipal", "Nineveh", "Siege engines cost 20% less and strike 20% harder. Victories bring 8 gold, and each library adds +3 scholarship", "Siege tower", "Royal library", "Ashurbanipal", "b04838"],
+["Sumer", "Gilgamesh", "Uruk", "Settlements defend 30% better. Worked forest gives +1 industry and river tiles +1 food. Hard blows beside a friend, +15%", "War cart", "Ziggurat", "Gilgamesh", "4f9c78"],
+["Neo-Babylon", "Nebuchadnezzar II", "Babylon", "Wonders cost 20% less and add +3 influence each. Gardens, temples and walls add +2 influence", "Kasir guard", "Processional way", "Nebuchadnezzar", "3f74d0"],
+["Khmer", "Jayavarman VII", "Angkor Thom", "Three more residents fit in every settlement. Lakes, wetlands and river tiles give +1 food, and temples add +4 influence", "Ballista elephant", "Arogyasala", "Jayavarman", "88a850"],
+["Māori", "Kupe", "Hawaiki", "Sea units move 2 further. Worked sea tiles give +1 food, and untouched forest +1 influence", "Toa", "Marae", "Kupe", "4aa8c8"],
+["Babylon", "Hammurabi", "Babilim", "Every settlement gains +2 scholarship and +2 influence while at peace. Each courthouse, market and library adds +2 gold", "Redum", "Edubba", "Hammurabi", "d0b070"],
+["Ramesside Egypt", "Ramses II", "Pi-Ramesses", "Wonders cost 20% less. Chariots and riders strike 20% harder. Desert tiles give +1 industry", "Khepesh chariot", "Mortuary temple", "Ramses", "e8c068"],
+["Athens", "Pericles", "Athens", "Each theater, museum, school and wonder adds +2 influence. Coastal settlements earn +2 gold and +1 scholarship. Ships cost 15% less", "Trireme", "Odeon", "Pericles", "68a0e0"],
+["Sparta", "Leonidas", "Sparta", "Melee units cost 15% less, start with 2 XP and fight 15% harder. Defenders in hills hold 25% better", "Spartiate", "Syssitia", "Leonidas", "b02c34"],
+["Qin", "Qin Shi Huang", "Xianyang", "Wonders and walls cost 25% less. Every building adds +1 industry, up to 6, and worked mines and quarries +1", "Terracotta guard", "Straight road", "QinShiHuang", "7a6a9c"],
+["Roman Republic", "Julius Caesar", "Roma Antiqua", "Land units move 1 further. Attacks beside a friend land 15% harder. Captured cities bring 60 renown and 20 gold", "Legio X Equestris", "Rostra", "Julius", "d83848"],
+["Aksum", "Ezana", "Aksum", "Routes earn +2 gold and +1 influence. Shared faith gives +3 influence. Worked hills give +1 food", "Sarawit", "Stele field", "Ezana", "58b078"],
+["Carthage", "Dido", "Qart-Hadasht", "Coastal settlements earn +4 gold and +1 food. Settlers and ships cost 20% less", "Sacred Band", "Cothon", "Dido", "a04890"],
+["Brazil", "Pedro II", "Rio de Janeiro", "Schools and laboratories add +2 scholarship, theaters and museums +2 influence. Worked jungle gives +1 gold. Peace adds +2 scholarship", "Dragão", "Imperial observatory", "PedroII", "4cb050"],
+["Huns", "Attila", "Etzelburg", "Mounted units cost 30% less and strike 20% harder. Victories bring 10 gold, and captured cities 30 renown and 20 gold", "Hun raider", "Wagon ring", "Attila", "8a7a5a"],
+["Portugal", "John II", "Lisboa", "Ships cost 20% less and sail 2 further. Each route earns +3 gold, and harbors +2 scholarship", "Caravel", "Feitoria", "JohnII", "58a878"],
+["Netherlands", "William of Orange", "Delft", "Wetland, lake and floodplain tiles give +2 food and +1 gold. Cities defend 20% better, and routes earn +1 gold", "Watergeus", "Polder mill", "William", "f08030"]]
 ## Historical homelands for true starts on the Earth map: [latitude, longitude] per civilization.
-const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.5, -72.0], [34.3, 108.9], [19.6, -155.9], [63.4, 10.4], [30.2, 53.2], [34.7, 135.8], [19.4, -99.1], [16.9, 33.7], [17.5, -92.0], [41.9, 12.5], [25.6, 85.1], [47.2, 102.8], [51.5, -0.6], [-28.3, 31.4], [48.9, 2.3]]
+const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.5, -72.0], [34.3, 108.9], [19.6, -155.9], [63.4, 10.4], [30.2, 53.2], [35.2, 136.1], [19.4, -99.1], [16.9, 33.7], [17.5, -92.0], [41.9, 12.5], [25.6, 85.1], [47.2, 102.8], [51.5, -0.6], [-28.3, 31.4], [48.9, 2.3], [39.9, -75.2], [50.8, 6.1], [33.5, 36.3], [41.0, 29.0], [27.2, 78.0], [4.6, -74.1], [59.9, 30.3], [52.6, 1.3], [37.6, 127.0], [-7.6, 112.4], [42.9, -76.1], [-9.7, 15.6], [41.0, 28.9], [52.4, 13.1], [39.9, -4.0], [33.3, 44.4], [33.1, 44.1], [36.4, 43.2], [31.3, 45.6], [32.5, 44.4], [13.4, 103.9], [-41.3, 174.8], [32.5, 44.4], [30.8, 31.8], [38.0, 23.7], [37.1, 22.4], [34.4, 108.7], [44.1, 12.4], [14.1, 38.7], [36.9, 10.3], [-22.9, -43.2], [47.2, 20.1], [38.7, -9.1], [52.0, 4.4]]
 ## Free peoples on the Earth map: Wolf clan, Tyre, Iron clan, Byblos.
 const POST_HOMES = [[51.5, 12.5], [33.3, 35.2], [47.5, 104.0], [34.1, 35.6]]
 const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Megalopolis", "Ecumopolis"]
@@ -81,6 +115,40 @@ const UNITS = {
 "Drone swarm": ["Internet", 68, 76, 9, 1, "Electronics", "Drone", "Air"],
 "Warp frigate": ["Interstellar Propulsion", 130, 96, 8, 10, "Components", "Warpship", "Space"],
 "Battle station": ["Stellar Megastructures", 210, 150, 10, 3, "Components", "Station", "Space"],
+"Continental": ["Gunpowder", 30, 44, 2, 3, "Tools", "Soldier", "Land"],
+"Paladin": ["Stirrup", 26, 40, 1, 4, "Iron", "Knight", "Land"],
+"Mamluk": ["Horseriding", 18, 28, 1, 5, "Iron", "Horseman", "Land"],
+"Janissary": ["Gunpowder", 30, 46, 2, 3, "Tools", "Soldier", "Land"],
+"Mansabdar": ["Stirrup", 25, 37, 1, 4, "Iron", "Knight", "Land"],
+"Llanero": ["Horseriding", 17, 25, 1, 6, "Wood", "Horseman", "Land"],
+"Cossack": ["Gunpowder", 29, 41, 1, 6, "Iron", "Horseman", "Land"],
+"Carbantos": ["Wheel", 13, 21, 1, 5, "Wood", "Chariot", "Land"],
+"Hwacha": ["Gunpowder", 33, 46, 3, 2, "Wood", "Catapult", "Siege"],
+"Jong": ["Cartography", 37, 50, 3, 6, "Wood", "Galleon", "Sea"],
+"Mohawk warrior": ["Stone Tools", 11, 17, 1, 3, "Wood", "Soldier", "Land"],
+"Imbangala": ["Iron", 20, 33, 1, 3, "Iron", "Soldier", "Land"],
+"Bucellarii": ["Horseriding", 22, 32, 2, 4, "Iron", "MountedBow", "Land"],
+"Potsdam Giants": ["Gunpowder", 34, 49, 2, 3, "Tools", "Rifleman", "Land"],
+"Conquistador": ["Gunpowder", 31, 45, 1, 4, "Iron", "Soldier", "Land"],
+"Ghulam": ["Horseriding", 18, 26, 2, 5, "Iron", "MountedBow", "Land"],
+"Nim warrior": ["Bronze", 15, 27, 1, 3, "Bronze", "Soldier", "Land"],
+"Siege tower": ["Bronze", 20, 29, 1, 2, "Wood", "Catapult", "Siege"],
+"War cart": ["Wheel", 11, 18, 1, 4, "Wood", "Chariot", "Land"],
+"Kasir guard": ["Iron", 20, 35, 1, 2, "Iron", "Soldier", "Land"],
+"Ballista elephant": ["Metallurgy", 20, 30, 2, 2, "Wood", "Elephantry", "Land"],
+"Toa": ["Stone Tools", 11, 18, 1, 3, "Wood", "Soldier", "Land"],
+"Redum": ["Bronze", 14, 25, 1, 3, "Bronze", "Soldier", "Land"],
+"Khepesh chariot": ["Wheel", 14, 22, 2, 4, "Wood", "Chariot", "Land"],
+"Trireme": ["Sailing", 13, 21, 1, 5, "Wood", "Ship", "Sea"],
+"Spartiate": ["Bronze", 18, 32, 1, 2, "Bronze", "Soldier", "Land"],
+"Terracotta guard": ["Iron", 18, 29, 3, 2, "Iron", "Archer", "Land"],
+"Legio X Equestris": ["Iron", 22, 36, 1, 3, "Iron", "Soldier", "Land"],
+"Sarawit": ["Iron", 19, 31, 1, 3, "Iron", "Soldier", "Land"],
+"Sacred Band": ["Bronze", 18, 30, 1, 2, "Bronze", "Soldier", "Land"],
+"Dragão": ["Gunpowder", 30, 42, 1, 5, "Iron", "Horseman", "Land"],
+"Hun raider": ["Horseriding", 14, 22, 2, 6, "Wood", "MountedBow", "Land"],
+"Caravel": ["Cartography", 32, 43, 3, 8, "Wood", "Galleon", "Sea"],
+"Watergeus": ["Cartography", 34, 46, 3, 6, "Wood", "Galleon", "Sea"],
 "Praetorian": ["Iron", 22, 37, 1, 2, "Iron", "Soldier", "Land"],
 "War elephant": ["Metallurgy", 18, 30, 1, 2, "Wood", "Elephantry", "Land"],
 "Keshig": ["Horseriding", 16, 23, 3, 5, "Wood", "MountedBow", "Land"],
@@ -100,10 +168,11 @@ const UNITS = {
 "Bomber": ["Aviation", 70, 74, 9, 1, "Machinery", "Plane", "Air"],
 "Cruise missile": ["Rocketry", 34, 58, 9, 1, "Steel", "Rocket", "Missile"]}
 # technology, cost, benefit
-const PRODUCTION_RATES = {"Workshop": 1, "Basilikoi": 1, "Mead hall": 1, "Iron forge": 1, "Guild hall": 1, "Factory": 1, "Fusion plant": 2, "Pyramids": 1, "Machu Picchu": 2, "Ikanda": 1}
+const PRODUCTION_RATES = {"Tenshu": 1, "Longhouse": 1, "Exerzierhaus": 1, "Syssitia": 1, "Workshop": 1, "Basilikoi": 1, "Mead hall": 1, "Iron forge": 1, "Guild hall": 1, "Factory": 1, "Fusion plant": 2, "Pyramids": 1, "Machu Picchu": 2, "Ikanda": 1}
 const BUILD = {
 "Library": ["Writing", 12, "+4 scholarship"], "Workshop": ["Engineering", 16, "+1 per resident"], "Market": ["Trade", 14, "+5 gold"],
-"Nilometer": ["Agriculture", 10, "+5 food"], "Ballcourt": ["Agriculture", 10, "+50% influence"], "Basilikoi": ["Agriculture", 10, "+1 per resident"], "Caravanserai": ["Agriculture", 10, "+6 gold"], "Kurgan": ["Agriculture", 10, "+50% influence"], "Terrace farm": ["Agriculture", 10, "+5 food"], "Imperial academy": ["Agriculture", 10, "+5 scholarship"], "Heiau": ["Agriculture", 10, "+50% influence"], "Mead hall": ["Agriculture", 10, "+1 per resident"], "Pairidaeza": ["Agriculture", 10, "+50% influence"], "Torii gate": ["Agriculture", 10, "+50% influence"], "Chinampa": ["Agriculture", 10, "+5 food"], "Iron forge": ["Agriculture", 10, "+1 per resident"],
+"Nilometer": ["Agriculture", 10, "+5 food"], "Ballcourt": ["Agriculture", 10, "+50% influence"], "Basilikoi": ["Agriculture", 10, "+1 per resident"], "Caravanserai": ["Agriculture", 10, "+6 gold"], "Kurgan": ["Agriculture", 10, "+50% influence"], "Terrace farm": ["Agriculture", 10, "+5 food"], "Imperial academy": ["Agriculture", 10, "+5 scholarship"], "Heiau": ["Agriculture", 10, "+50% influence"], "Mead hall": ["Agriculture", 10, "+1 per resident"], "Pairidaeza": ["Agriculture", 10, "+50% influence"], "Tenshu": ["Agriculture", 10, "+1 per resident"], "Chinampa": ["Agriculture", 10, "+5 food"], "Iron forge": ["Agriculture", 10, "+1 per resident"],
+"Meeting house": ["Agriculture", 10, "+50% influence"], "Palatine school": ["Agriculture", 10, "+4 scholarship"], "Madrasa": ["Agriculture", 10, "+4 scholarship"], "Külliye": ["Agriculture", 10, "+50% influence"], "Ibadat Khana": ["Agriculture", 10, "+50% influence"], "Hacienda": ["Agriculture", 10, "+5 food"], "Hermitage": ["Agriculture", 10, "+50% influence"], "Nemeton": ["Agriculture", 10, "+50% influence"], "Hall of Worthies": ["Agriculture", 10, "+4 scholarship"], "Candi bentar": ["Agriculture", 10, "+5 gold"], "Longhouse": ["Agriculture", 10, "+1 per resident"], "Kilombo": ["Agriculture", 10, "+5 gold"], "Basilica": ["Agriculture", 10, "+50% influence"], "Exerzierhaus": ["Agriculture", 10, "+1 per resident"], "Misión": ["Agriculture", 10, "+50% influence"], "House of Wisdom": ["Agriculture", 10, "+4 scholarship"], "Tablet house": ["Agriculture", 10, "+4 scholarship"], "Royal library": ["Agriculture", 10, "+4 scholarship"], "Ziggurat": ["Agriculture", 10, "+50% influence"], "Processional way": ["Agriculture", 10, "+50% influence"], "Arogyasala": ["Agriculture", 10, "+5 food"], "Marae": ["Agriculture", 10, "+50% influence"], "Edubba": ["Agriculture", 10, "+4 scholarship"], "Mortuary temple": ["Agriculture", 10, "+50% influence"], "Odeon": ["Agriculture", 10, "+50% influence"], "Syssitia": ["Agriculture", 10, "+1 per resident"], "Straight road": ["Agriculture", 10, "+6 industry"], "Rostra": ["Agriculture", 10, "+50% influence"], "Stele field": ["Agriculture", 10, "+50% influence"], "Cothon": ["Agriculture", 10, "+5 gold"], "Imperial observatory": ["Agriculture", 10, "+4 scholarship"], "Wagon ring": ["Agriculture", 10, "+5 food"], "Feitoria": ["Agriculture", 10, "+5 gold"], "Polder mill": ["Agriculture", 10, "+5 food"], 
 "Forum": ["Agriculture", 10, "+5 gold"], "Stupa": ["Agriculture", 10, "+50% influence"], "Ger camp": ["Agriculture", 10, "+5 food"], "Playhouse": ["Agriculture", 10, "+50% influence"], "Ikanda": ["Agriculture", 10, "+1 per resident"], "Salon": ["Agriculture", 10, "+50% influence"],
 "Monument": ["Stone Tools", 8, "+20% influence"], "Garden": ["Agriculture", 13, "+30% influence"], "Watermill": ["Wheel", 15, "+4 industry"], "Barracks": ["Bronze", 18, "New troops start with 3 XP"], "Stable": ["Horseriding", 18, "+4 industry"], "City walls": ["Masonry", 20, "+40 settlement health"],
 "Temple": ["Religion", 20, "+40% influence"], "Aqueduct": ["Engineering", 26, "Room for 4 more residents"], "Bathhouse": ["Engineering", 24, "+10 health"], "Sawmill": ["Machines", 28, "+6 industry"], "Theater": ["Theater", 30, "+60% influence"], "Park": ["Botany", 36, "+60% influence and +5 health"], "Train station": ["Steam Engine", 44, "+10 gold"],

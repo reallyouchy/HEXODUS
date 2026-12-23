@@ -25,13 +25,13 @@ const CAST = {
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],
 "Missionary": [["Priest", 4]],
 "Great person": [["Noble", 1], ["Settler", 2]]}
-const LOOKS = {
+const LOOKS = {"Continental": "Musketeer", "Janissary": "Musketeer", "Mohawk warrior": "Tribal", "Imbangala": "Tribal", "Potsdam Giants": "Musketeer", "Nim warrior": "Hoplite", "Kasir guard": "Hoplite", "Toa": "Tribal", "Redum": "Spearman", "Spartiate": "Hoplite", "Terracotta guard": "Crossbowman", "Legio X Equestris": "Legionary", "Sarawit": "Spearman", "Sacred Band": "Hoplite", 
 "Spearmen": "Spearman", "Medjay": "Spearman", "Immortals": "Hoplite", "Bronze Guard": "Hoplite", "Legion": "Legionary", "Praetorian": "Legionary",
 "Samurai": "Samurai", "Eagle warrior": "Tribal", "Holkan": "Tribal", "Impi": "Tribal", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
 "Crossbowmen": "Crossbowman", "Pikemen": "Pikeman", "Musketeers": "Musketeer", "Riflemen": "Rifleman", "Old Guard": "Rifleman", "Infantry": "Trooper", "Missile team": "Missileer"}
-const RIDERS = {"Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
+const RIDERS = {"Paladin": "Knight", "Mamluk": "Horseman", "Mansabdar": "Knight", "Llanero": "Hussar", "Cossack": "Hussar", "Bucellarii": "Horse archer", "Conquistador": "Knight", "Ghulam": "Horse archer", "Dragão": "Hussar", "Hun raider": "Horse archer", "Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
 # Model, count, spacing, size, crew
-const ENGINES = {
+const ENGINES = {"Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Catapult", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Catapult", 2, 0.17, 1.05, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["~Elephantry", 3, 0.17, 1.9, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Galley", 1, 0.3, 1.5, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
 "Chariot": ["Chariot", 3, 0.17, 0.95, ""], "War elephant": ["~Elephantry", 3, 0.17, 1.9, ""],
 "Catapult": ["Catapult", 2, 0.17, 0.95, "Swordsman"], "Trebuchet": ["Trebuchet", 1, 0.2, 1.0, "Swordsman"], "Cannon": ["Cannon", 2, 0.14, 1.1, "Musketeer"],
 "Artillery": ["Howitzer", 2, 0.15, 1.1, "Rifleman"], "Anti-tank gun": ["Howitzer", 2, 0.15, 0.9, "Trooper"], "Rocket artillery": ["Rocket truck", 2, 0.17, 1.0, "Trooper"],

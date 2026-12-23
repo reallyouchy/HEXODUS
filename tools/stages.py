@@ -1,0 +1,877 @@
+"""Hand-built sets for the leader scenes: python tools/stages.py [Keys]. Writes art/stages/<Key>.glb.
+
+Authored in metres at one sixteenth size, in the camera's frame: the ruler stands at the origin facing +z and the
+view runs away down -z. The lower two fifths of the screen carry the talks, so what matters rises above eye level,
+and landmarks stand left of centre because the ruler stands right of it.
+"""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shapes import *
+from math import sqrt, hypot, floor
+OAK = '6f4c30'; GOLD = 'd9a441'; IRON = '4a4c50'; MARBLE = 'e6dfcf'; DARK = '1c1714'; BRONZE = '9a7038'
+SETS = {}
+def atan2_(y, x): return math.atan2(y, x)
+def stage(f): SETS[f.__name__] = f; return f
+
+# ---- a kit of parts
+def cloth(s, x, y, z, w, h, col, yaw=0, wave=.08, turns=2.2, fork=0, m=14, n=10, sag=0.):
+    """A hanging or flying cloth from its top left corner. col may be a function of (u, v)."""
+    v = []; f = []; c = []; ph = s.rng.random() * 6
+    for j in range(n + 1):
+        for i in range(m + 1):
+            u, t = i / m, j / n; q = u - fork * max(0, u - .7) * (1 - abs(2 * t - 1)) * 2; v.append((w * q, -h * t - sag * sin(pi * u), wave * w * u * sin(u * turns * tau + t * 1.6 + ph))); c.append(hexcol(col(u, t) if callable(col) else col) * (.86 + .14 * cos(u * turns * tau + t * 1.6 + ph)))
+    for j in range(n):
+        for i in range(m): a = j * (m + 1) + i; f.append((a, a + 1, a + m + 2, a + m + 1))
+    with s.push(x, y, z, yaw): s.add(v, f, None, PLASTER, smooth=True, cols=c, sheet=True, jitter=.01); s.add(v, [q[::-1] for q in f], None, PLASTER, smooth=True, cols=c, sheet=True, jitter=.01)
+def low(z, h): return min(h, (.5 + 1.5 * (1 - z / 6)) * .97) if z > -14 else h  # what the frame can hold at that depth
+def flag(s, x, y, z, h, w, hh, col, yaw=0, tip=GOLD, r=.035, **k): h = low(z, h) if y == 0 else h; s.rod((x, y, z), (x, y + h, z), r, OAK, WOOD, n=8); s.lathe(x, y + h, z, [(r * 1.6, 0), (r * 2.4, r * 2), (.002, r * 7)], tip, METAL, 8); cloth(s, x, y + h - .05, z, w, hh, col, yaw, **k)
+def nobori(s, x, y, z, h, w, col, yaw=0): h = low(z, h); s.rod((x, y, z), (x, y + h, z), .03, DARK, WOOD, n=6); s.rod((x, y + h - .05, z), (x + w * cos(yaw), y + h - .05, z - w * sin(yaw)), .02, DARK, WOOD, n=5); cloth(s, x, y + h - .06, z, w, h * .72, col, yaw, wave=.12, turns=.8, m=18, n=44)
+def merlons(s, x, y, z, w, col, yaw=0, step=1.1, h=.7, d=.4, code=STONE, top=1.):
+    n = max(2, int(w / step))
+    with s.push(x, y, z, yaw): [s.box(-w / 2 + step * .5 + (w - step) * i / (n - 1), 0, 0, step * .58, h, d, col, code, top=top) for i in range(n)]
+def wall(s, x, z, w, h, d, col, yaw=0, y=0, code=STONE, mer=True, step=1.1): s.box(x, y, z, w, h, d, col, code, yaw); mer and merlons(s, x, y + h, z, w, col, yaw, step, step * .6, d * .8, code)
+def tower(s, x, z, w, h, col, y=0, code=STONE, step=.9, round_=False, top=1.):
+    if round_: s.cyl(x, y, z, w / 2, h, col, code, 20, top=w / 2 * top); [s.box(x + cos(a) * w * .46, y + h, z + sin(a) * w * .46, w * .16, w * .17, w * .12, col, code, yaw=-a + pi / 2) for a in np.linspace(0, tau, 10, False)]
+    else: s.box(x, y, z, w, h, w, col, code, top=top); [merlons(s, x + dx * w * .5 * top, y + h, z + dz * w * .5 * top, w * top, col, yw, step, step * .6, .3, code) for dx, dz, yw in ((0, 1, 0), (0, -1, 0), (1, 0, pi / 2), (-1, 0, pi / 2))]
+def column(s, x, y, z, r, h, col, n=24, cap=None, flutes=0, code=PLASTER, base=True, square=True):
+    cap = cap or col
+    if base: s.box(x, y, z, r * 3, r * .5, r * 3, cap, code); s.lathe(x, y + r * .5, z, [(r * 1.35, 0), (r * 1.4, r * .2), (r * 1.1, r * .4), (r * 1.2, r * .6), (r, r * .75)], cap, code, n)
+    if flutes:
+        v = []; f = []; m = flutes * 2; R = 6
+        for k in range(R + 1):
+            q = r * (1 - .16 * (k / R) ** 1.5)
+            for i in range(m): a = pi * i / flutes; w = q * (1 if i % 2 else .9); v.append((x + cos(a) * w, y + r + (h - r * 2.6) * k / R, z + sin(a) * w))
+        for k in range(R):
+            for i in range(m): j = (i + 1) % m; f.append((k * m + i, k * m + j, k * m + m + j, k * m + m + i))
+        s.add(v, f, col, code, smooth=True, jitter=.02)
+    else: s.cyl(x, y + r * .8, z, r, h - r * 2.4, col, code, n, top=r * .88)
+    s.lathe(x, y + h - r * 1.7, z, [(r * .9, 0), (r * 1.05, r * .2), (r, r * .35), (r * 1.45, r * 1.2)], cap, code, n)
+    if square: s.box(x, y + h - r * .5, z, r * 3, r * .5, r * 3, cap, code)
+def voussoirs(s, x, y, z, r, t, d, cols, yaw=0, n=13, point=0., legs=0., inner=None, a0=0, a1=pi):
+    """An arch ring of cut stones. point > 0 makes it pointed, cols alternate."""
+    def at(q, a): px = -cos(a) * q; return (px, sin(a) * q * (1 + point * (1 - abs(cos(a)))))
+    with s.push(x, y, z, yaw):
+        for i in range(n):
+            a, b = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n; q = [at(r, a), at(r, b), at(r + t, b), at(r + t, a)]; v = [(p[0], p[1], e * d / 2) for e in (-1, 1) for p in q]; s.add(v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], cols[i % len(cols)], PLASTER)
+        if legs: [s.box(e * (r + t / 2), -legs, 0, t, legs, d, cols[0], PLASTER) for e in (-1, 1)]
+def arcwall(s, x, y, z, w, h, d, r, spring, col, yaw=0, point=0., n=16, code=PLASTER, soffit=None):
+    """Wall face with one arched opening, solid above and at the sides."""
+    def at(a): return (-cos(a) * r, spring + sin(a) * r * (1 + point * (1 - abs(cos(a)))))
+    with s.push(x, y, z, yaw):
+        for e in (-1, 1): s.box(e * (w / 2 + r) / 2, 0, 0, w / 2 - r, h, d, col, code)
+        pts = [at(pi * i / n) for i in range(n + 1)]
+        for zz in (-d / 2, d / 2): s.sheet([p for i in range(n) for p in ((*pts[i], zz), (*pts[i + 1], zz), (pts[i + 1][0], h, zz), (pts[i][0], h, zz))], [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(n)], col, code, (0, 0, zz))
+        s.add([(p[0], p[1], q * d / 2) for p in pts for q in (-1, 1)], [(2 * i + 1, 2 * i, 2 * i + 2, 2 * i + 3) for i in range(n)], soffit or col, code, sheet=True); s.add([(p[0], p[1], q * d / 2) for p in pts for q in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], soffit or col, code, sheet=True)
+def onion(s, x, y, z, r, h, col, tip=GOLD, code=PLASTER, bulge=.25, n=24, ribs=0): s.dome(x, y, z, r, h, col, code, n, 10, .02, bulge); s.rod((x, y + h * .97, z), (x, y + h * 1.3, z), r * .035, tip, METAL); s.blob(x, y + h * 1.08, z, r * .08, tip, METAL); [s.loft([(x + cos(a) * r * 1.01 * (cos(b) + bulge * sin(2 * b)), y + h * sin(b), z + sin(a) * r * 1.01 * (cos(b) + bulge * sin(2 * b))) for b in np.linspace(0, 1.45, 8)], [r * .03] * 8, tip, METAL, 5) for a in np.linspace(0, tau, ribs, False)]
+def minaret(s, x, z, h, r, col, y=0, roof='58666e'):
+    s.cyl(x, y, z, r * 1.5, h * .16, col, PLASTER, 12, top=r * 1.1); s.cyl(x, y + h * .16, z, r, h * .62, col, PLASTER, 16, top=r * .82)
+    for k in (.42, .62, .78): s.lathe(x, y + h * k - r * .6, z, [(r * .85, 0), (r * 1.6, r * .6), (r * 1.6, r * .95), (r * .8, r * .96)], col, PLASTER, 16)
+    s.lathe(x, y + h * .78, z, [(r * .84, 0), (r * .02, h * .2)], roof, METAL, 16); s.rod((x, y + h * .97, z), (x, y + h * 1.03, z), r * .08, GOLD, METAL)
+def man(s, x, y, z, h, tunic, skin='9c6a48', yaw=0, helm=None, spear=0, shield=None, pose='stand', cape=None, pants=None, crest=None, shcol=None, plume=None):
+    """A bystander or statue. shield is a radius; pose stand, seat, row or kneel."""
+    with s.push(x, y, z, yaw, h / 1.75):
+        hip = .92 if pose in ('stand', 'march') else .5; q = skin if pants is None else pants
+        for e in (-1, 1):
+            if pose == 'stand': s.loft([(e * .1, 0, .05), (e * .1, .08, 0), (e * .1, .5, .02), (e * .09, hip, 0)], [.05, .05, .065, .09], q, PLAIN, 7)
+            elif pose == 'march': s.loft([(e * .1, 0, e * .24), (e * .1, .5, e * .16), (e * .09, hip, 0)], [.05, .065, .09], q, PLAIN, 7)
+            else: s.loft([(e * .13, .02, .5), (e * .13, .48, .45), (e * .1, .5, 0)], [.06, .075, .1], q, PLAIN, 7)
+        s.loft([(0, hip - (.3 if pose in ('stand', 'march') else .02), 0), (0, hip, 0), (0, hip + .28, 0), (0, hip + .5, 0), (0, hip + .58, 0)], [(.2, .16), (.16, .12), (.19, .13), (.2, .12), (.07, .07)], tunic, PLAIN, 10, fine=2)
+        for e in (-1, 1):
+            S = (e * .21, hip + .48, 0); end = (e * .34, hip + .52, .22) if spear and e > 0 else ((e * .16, hip + .3, .42) if pose == 'row' or shield and e < 0 else (e * .27, hip + .0, .1)); mid = tuple((a + b) / 2 + c for a, b, c in zip(S, end, (e * .08, -.08, -.02))); s.loft([S, mid, end], [.06, .048, .036], tunic if not spear else skin, PLAIN, 6); s.blob(*end, .045, skin, PLAIN, n=6)
+        s.cyl(0, hip + .55, 0, .055, .1, skin, PLAIN, 7); s.blob(0, hip + .74, .01, .098, skin, PLAIN, 1.25, 7 if s.name == 'Far' else 12)
+        if s.name != 'Far':  s.loft([(0, hip + .77, .095), (0, hip + .72, .125), (0, hip + .705, .1)], [.012, .02, .012], skin, PLAIN, 6); s.blob(0, hip + .655, .05, .052, skin, PLAIN, .8, 8); [s.blob(e * .038, hip + .765, .097, .013, '1a1410', PLAIN, .7, 6) for e in (-1, 1)]; [s.blob(e * .1, hip + .74, 0, .022, skin, PLAIN, 1.4, 6) for e in (-1, 1)]
+        same = s.name == 'Far' or str(skin) == str(tunic); hair = skin if same else ('1c1613', '3a281c', '5a4028', '2a201a')[int(abs(x * 7 + z * 13)) % 4]
+        if not same and not helm: s.blob(0, hip + .768, -.02, .104, hair, FUR, 1.18, 10); s.loft([(0, hip + .8, -.08), (0, hip + .66, -.075)], [(.085, .04), (.06, .03)], hair, FUR, 8)
+        if not same and int(abs(x * 11 + z * 5)) % 3: s.loft([(0, hip + .7, .085), (0, hip + .64, .1), (0, hip + .59, .075)], [(.05, .022), (.05, .03), (.02, .012)], hair, FUR, 8)
+        if not same: s.lathe(0, hip + .02, 0, [(.172, 0), (.172, .045)], '3a261a', PLAIN, 12, sz=.75); pose == 'stand' and s.lathe(0, hip - .42, 0, [(.24, 0), (.2, .2), (.165, .44)], tunic, PLASTER, 14, sz=.85); [s.blob(e * .1, .05, .06, .065, '2a1c14', PLAIN, .7, 7) for e in (-1, 1) if pose == 'stand']
+        if helm: s.dome(0, hip + .74, 0, .118, .16, helm, METAL if helm != DARK else PLAIN, 10, 4)
+        if crest: s.loft([(0, hip + .84, -.16), (0, hip + 1.0, -.04), (0, hip + .98, .1)], [(.02, .05), (.022, .07), (.015, .03)], crest, FUR, 6, fine=2)
+        if cape: s.loft([(0, hip + .52, -.06), (0, hip + .1, -.17), (0, .25, -.24)], [(.2, .05), (.25, .05), (.3, .04)], cape, PLASTER, 10, fine=2)
+        if spear: s.rod((.34, 0, .24), (.34, spear, .22), .014, OAK, WOOD, n=5); s.lathe(.34, spear, .22, [(.014, 0), (.03, .08), (.001, .26)], 'b9bec4', METAL, 6)
+        if shield: s.lathe(-.17, 0, 0, [(0.001, 0)], tunic, PLAIN, 3); [s.lathe(0, 0, 0, [(shield, 0), (shield * .96, .02), (shield * .5, .07), (.001, .09)], shcol or helm or GOLD, METAL, 20) for _ in (s.push(-.2, hip + .22, .44, 0, 1, pi / 2),)]; s.stack.pop()
+def tent(s, x, z, w, h, a, b, yaw=0, y=0, n=16, fl=None):
+    with s.push(x, y, z, yaw):
+        for i in range(n):
+            p, q = tau * i / n, tau * (i + 1) / n; c = (a, b)[i % 2]; L = lambda k, r, yy: (cos(k) * r, yy, sin(k) * r); s.add([L(p, w * .5, 0), L(q, w * .5, 0), L(q, w * .52, h * .45), L(p, w * .52, h * .45)], [(0, 1, 2, 3), (3, 2, 1, 0)], c, PLASTER, sheet=True); s.add([L(p, w * .58, h * .43), L(q, w * .58, h * .43), L(q, w * .22, h * .72), L(p, w * .22, h * .72)], [(0, 1, 2, 3), (3, 2, 1, 0)], c, PLASTER, sheet=True); s.add([L(p, w * .22, h * .72), L(q, w * .22, h * .72), (0, h, 0)], [(0, 1, 2), (2, 1, 0)], c, PLASTER, sheet=True)
+        s.rod((0, h * .9, 0), (0, h * 1.22, 0), .035, OAK, WOOD); cloth(s, 0, h * 1.22, 0, w * .32, h * .13, fl or b, .4, fork=.4)
+def house(s, x, z, w, h, d, col, roof=None, yaw=0, y=0, win=(2, 2), rc='8a4a34', kind='gable', wc='2a211c', code=PLASTER):
+    with s.push(x, y, z, yaw):
+        s.box(0, -.3, 0, w, h + .3, d, col, code); a, b = win; [s.box(-w / 2 + w * (i + .5) / a, h * (j + .35) / b, d / 2, w * .11, h / b * .4, .06, wc, PLAIN) for i in range(a) for j in range(b)]
+        if roof: (s.gable if kind == 'gable' else s.hip)(0, h, 0, w, roof, d, rc, TILE)
+        elif kind == 'flat': [s.box(0, h, q * d / 2, w, .25, .15, col, code) for q in (-1, 1)]
+def crag(s, x, y, z, w, h, d, col, n=11, rows=7, rough=.16, yaw=0, smooth=True): s.rock(x, y, z, w, h, d, col, ROCK, n, rough, yaw, smooth, rows)
+def pot(s, x, y, z, r, col, band=None): s.lathe(x, y, z, [(r * .45, 0), (r, r * .9), (r * .95, r * 1.4), (r * .45, r * 1.95), (r * .55, r * 2.15)], col, PLASTER, 16); band and s.lathe(x, y + r * 1.0, z, [(r * 1.01, 0), (r * 1.01, r * .2)], band, PLASTER, 16)
+def wheel(s, x, y, z, r, col=OAK, n=10, yaw=0, w=.06):
+    with s.push(x, y, z, yaw): s.loft([(cos(a) * r, sin(a) * r, 0) for a in np.linspace(0, tau, 25)], [(w, w)] * 25, col, WOOD, 6); [s.rod((0, 0, 0), (cos(a) * r, sin(a) * r, 0), w * .5, col, WOOD, n=5) for a in np.linspace(0, tau, n, False)]; s.rod((0, 0, -w * 2), (0, 0, w * 2), w * 1.7, IRON, METAL, n=10)
+def hang(s, x, y, z, L, r, col=GOLD, glow='ffcf80', n=8):
+    """A hanging lamp ring."""
+    s.rod((x, y, z), (x, y + L, z), .012, col, METAL); s.loft([(x + cos(a) * r, y, z + sin(a) * r) for a in np.linspace(0, tau, 21)], [.02] * 21, col, METAL, 5); [s.rod((x + cos(a) * r, y, z + sin(a) * r), (x, y + L * .4, z), .008, col, METAL, n=4) for a in np.linspace(0, tau, 4, False)]; [(s.lathe(x + cos(a) * r, y - .02, z + sin(a) * r, [(.02, 0), (.045, .1), (.035, .12)], 'cfe0e0', PLASTER, 8), s.blob(x + cos(a) * r, y + .13, z + sin(a) * r, .03, glow, GLOW, 1.7, 6)) for a in np.linspace(0, tau, n, False)]
+def candle(s, x, y, z, h=.2, r=.016): s.cyl(x, y, z, r, h, 'efe6cf', PLASTER, 8); s.blob(x, y + h + .035, z, .016, 'ffd080', GLOW, 2., 6)
+def tree(s, x, y, z, h, cols, trunk='5d4632', n=26, spread=.34, flat=.8, t=.38, bare=False):
+    r = s.rng; T = h * t; s.loft([(x, y - .3, z), (x + h * .02, y + T * .6, z), (x - h * .01, y + T, z), (x, y + h * .75, z)], [h * .038, h * .026, h * .018, h * .006], trunk, WOOD, 9, fine=2)
+    for i in range(n):
+        a = i * 2.4; d = spread * h * sqrt((i + .5) / n); yy = T + (h - T) * (1 - (i / n) * .5) * r.uniform(.35, 1.)
+        if bare:
+            m = (x + cos(a) * d * .5, y + yy * .8, z + sin(a) * d * .5); e = (x + cos(a) * d, y + yy, z + sin(a) * d); s.loft([(x, y + T * .8 + yy * .15, z), m, e], [h * .011, h * .007, h * .002], trunk, WOOD, 5); [s.rod(m, (m[0] + r.uniform(-1, 1) * h * .1, m[1] + r.uniform(.3, 1) * h * .12, m[2] + r.uniform(-1, 1) * h * .1), h * .004, trunk, WOOD, h * .001, 4) for _ in range(3)]
+        else: [s.blob(x + cos(a) * d + r.uniform(-1, 1) * h * .07, y + yy + r.uniform(-1, 1) * h * .06, z + sin(a) * d + r.uniform(-1, 1) * h * .07, h * r.uniform(.045, .085), cols[(i + q) % len(cols)], sy=flat, n=6) for q in range(3)]; i % 4 == 0 and s.rod((x, y + T * .8, z), (x + cos(a) * d * .8, y + yy, z + sin(a) * d * .8), h * .008, trunk, WOOD, n=5)
+def conifer(s, x, y, z, h, cols, w=.24, tiers=9, trunk='4f3b2b', low=.2):
+    s.loft([(x, y - .3, z), (x, y + h * .5, z), (x, y + h * .97, z)], [h * .03, h * .02, h * .004], trunk, WOOD, 9)
+    for k in range(tiers):
+        yy = y + h * (low + (.98 - low) * k / tiers); q = w * h * (1 - k / (tiers + .6)) * s.rng.uniform(.85, 1.1)
+        for i in range(9): a = i * tau / 9 + k; s.loft([(x, yy + q * .2, z), (x + cos(a) * q * .6, yy + q * .05, z + sin(a) * q * .6), (x + cos(a) * q, yy - q * .28, z + sin(a) * q)], [(q * .1, .05 * h / 9), (q * .24, .06 * h / 9), (.02, .01)], cols[(i + k) % len(cols)], LEAF, 6)
+def palm(s, x, y, z, h, n=16, fr=.36, lean=.08, royal=False):
+    r = s.rng; tx = x + h * lean; s.loft([(x, y - .3, z), (x + h * lean * .3, y + h * .5, z), (tx, y + h, z)], [h * .03, h * (.026 if royal else .02), h * .016], 'b9b0a0' if royal else '8a6a48', WOOD, 10, fine=3)
+    if royal: s.cyl(tx, y + h * .97, z, h * .017, h * .12, '6f8f4a', PLASTER, 10); y += h * .1
+    for i in range(n):
+        a = i * 2.4; l = h * r.uniform(.85, 1.1) * fr; e = r.uniform(.1, .5); s.loft([(tx, y + h, z), (tx + cos(a) * l * .4, y + h + l * e * .5, z + sin(a) * l * .4), (tx + cos(a) * l * .8, y + h + l * (e * .4 - .1), z + sin(a) * l * .8), (tx + cos(a) * l, y + h - l * .3, z + sin(a) * l)], [(.05 * l / 2, .03), (.24 * l / 2, .03), (.2 * l / 2, .025), (.02, .01)], ('4c7a34', '5f8f3e', '6d7f3a')[i % 3], LEAF, 5, fine=3)
+def boat(s, x, z, L, W, H, col, yaw=0, y=0, sail=None, mast=0, trim=OAK, rise=1., men=0, lateen=False, mc='8a5a3a'):
+    with s.push(x, y, z, yaw):
+        n = 14; v = []; f = []
+        for i in range(n + 1):
+            t = i / n; w = W * sin(pi * (.03 + .94 * t)) ** .6; sh = H * (1 + rise * abs(2 * t - 1) ** 2.6)
+            for q, yy in ((-1, sh), (-.9, H * .4), (-.4, -.3 * H), (.4, -.3 * H), (.9, H * .4), (1, sh)): v.append(((t - .5) * L, yy, q * w / 2))
+        for i in range(n):
+            for k in range(5): a = i * 6 + k; f.append((a, a + 1, a + 7, a + 6))
+        s.add(v, f, col, WOOD, sheet=True); s.add(v, [q[::-1] for q in f], col, WOOD, sheet=True); [s.loft([v[i * 6 + q] for i in range(n + 1)], [.05 * L / 8] * (n + 1), trim, WOOD, 6) for q in (0, 5)]
+        if mast:
+            s.rod((0, 0, 0), (0, mast, 0), .045 * L / 8, OAK, WOOD)
+            if sail and lateen: a, b = (-L * .28, mast * .35, .05), (L * .22, mast * 1.18, .05); s.rod(a, b, .035 * L / 8, OAK, WOOD); c = (L * .38, H * 1.6, W * .2); q = [a, b, c]; m = tuple(sum(p[i] for p in q) / 3 + (0, 0, W * .3)[i] for i in range(3)); s.add(q + [m], [(0, 1, 3), (1, 2, 3), (2, 0, 3)], sail, PLASTER, sheet=True, smooth=True); s.add(q + [m], [(3, 1, 0), (3, 2, 1), (3, 0, 2)], sail, PLASTER, sheet=True, smooth=True)
+            elif sail: cloth(s, -L * .2, mast * .95, .06, L * .4, mast * .6, sail, 0, wave=.05, turns=.5)
+        for i in range(men): man(s, -L * .32 + L * .62 * i / max(1, men - 1), H * .15, 0, 1.6, mc, yaw=pi / 2, pose='row'); s.rod((-L * .32 + L * .62 * i / max(1, men - 1), H * 1.2, .1), (-L * .36 + L * .62 * i / max(1, men - 1), -.2, W * 1.1), .025, OAK, WOOD)
+def fence(s, pts, h, col=OAK, r=.05, tip=True): [s.loft([(x, 0, z), (x, h, z), (x, h + r * 3, z)], [r, r, .004], col, WOOD, 6) for x, z in pts]
+def rug(s, x, z, w, d, col, trim, yaw=0, y=.02): s.box(x, y, z, w, .015, d, trim, PLASTER, yaw); s.box(x, y + .012, z, w * .9, .012, d * .86, col, PLASTER, yaw); s.box(x, y + .02, z, w * .5, .01, d * .4, trim, PLASTER, yaw)
+def books(s, x, y, z, n=5, yaw=0): h = 0; [(s.box(x, y + (h := h + .055) - .055, z, .34, .05, .25, c, PLASTER, yaw + s.rng.uniform(-.3, .3))) for c in (['6b2420', '2a4a5a', '7a5a2a', '3a4a2a', '4a2a4a'] * 3)[:n]]
+def statue(s, x, y, z, h, col): s.box(x, y, z, h * .4, h * .4, h * .4, col, PLASTER); man(s, x, y + h * .4, z, h * .85, col, col)
+
+# ---- the scenes
+@stage
+def Washington(s, f):
+    W = '6a4c34'; r = s.rng  # a Durham boat, seen from amidships
+    for q, zz in ((1, .95), (-1, -1.1)):
+        s.loft([(-7, 1.15, zz * .6), (-4.5, .75, zz * 1.05), (-1, .55, zz * 1.1), (2.4, .6, zz * 1.02), (4.6, 1.0, zz * .5), (5.6, 1.5, 0)], [(.07, .1)] * 6, '4a3424', WOOD, 8, fine=3)
+        for k in range(4): s.loft([(-7, .95 - k * .2, zz * .58), (-4.5, .55 - k * .2, zz * 1.02), (-1, .35 - k * .2, zz * 1.07), (2.4, .4 - k * .2, zz * .99), (4.6, .8 - k * .2, zz * .48), (5.6, 1.3 - k * .2, 0)], [(.05, .12)] * 6, (W, '5c4130')[k % 2], WOOD, 6, fine=3)
+    s.box(-1, -.08, -.05, 11, .08, 1.9, '7a5a40', WOOD)
+    for i, x in enumerate((-4.6, -3.5, -2.4, -1.4, 1.5, 2.6)): s.box(x, .42, -.05, .24, .06, 1.9, W, WOOD); man(s, x, -.02, -.62, 1.72, ('2f3f5a', '6a4a34', '4a5040', '7a2f2a', '3a3a44', '5a4a3a')[i], 'd0a080', yaw=pi / 2 + r.uniform(-.2, .2), pose='row', helm=DARK, pants='8a7a62'); s.rod((x + .25, .95, -.7), (x - .7, -.5, -2.6), .026, OAK, WOOD); s.loft([(x - .7, -.5, -2.6), (x - .95, -.8, -3.1)], [(.09, .015), (.1, .012)], OAK, WOOD, 6)
+    def stripes(u, v): return 'efe6d2' if u < .4 and v < .54 and min(hypot((u - .2) * 1.6 - cos(a) * .16, v - .27 - sin(a) * .16) for a in np.linspace(0, tau, 13, False)) < .026 else ('27406e' if u < .4 and v < .54 else ('a8322c', 'efe6d2')[int(v * 13) % 2])
+    man(s, -1.75, 0, -.15, 1.78, '3a4a6a', 'd0a080', yaw=.5, helm=DARK, cape='4a3a30'); s.rod((-1.35, .1, -1.0), (-1.3, 2.9, -1.0), .028, OAK, WOOD); cloth(s, -1.3, 2.42, -1.0, -1.75, 1.1, stripes, 0, wave=.09, m=40, n=26)
+    for i in range(60): a = r.uniform(-24, 18); z = -2.6 - 34 * r.random() ** 1.3; q = r.uniform(.5, 2.2) * (1 - z * .02); f.rock(a, -.62, z, q * 1.6, r.uniform(.12, .4), q, ('dfe8ee', 'c4d6e2', 'eef3f6')[i % 3], PLASTER, 8, .3, r.random() * 6, rows=2)
+    for i, (x, z) in enumerate(((-8, -13), (-15, -20), (3.5, -19), (-4, -27), (9, -30))): boat(f, x, z, 9, 2, .8, '5a4230', y=-.55, yaw=.12 * i, men=5, mc=('2f3f5a', '6a4a34')[i % 2]); [man(f, x + q, -.2, z - .2, 1.7, '3a4460', 'c09070', helm=DARK) for q in (-1, .4)]
+    for i in range(46): x = -44 + i * 1.95; tree(f, x + r.uniform(-1, 1), .8, -44 - r.random() * 9, r.uniform(6, 11), None, '3a322e', 11, .32, bare=True)
+    house(f, -12, -46, 5, 2.6, 4, 'b9ada0', 2, y=1, rc='e2e8ee'); f.rod((-10.6, 3, -46), (-10.6, 5.2, -46), .3, '7a6a60', STONE)
+@stage
+def Charlemagne(s, f):
+    A = ('efe6d6', '4a4a52'); W = 'cbbfa8'; R = 9.6  # Aachen: the octagon and its striped arches
+    for i in range(8):
+        a = tau * (i + .5) / 8; x, z = sin(a) * R, cos(a) * R - 6.2
+        if z > 2.2: continue
+        yw = a; L = 2 * R * sin(pi / 8) * 1.08; s.box(x + cos(a) * L / 2 * 1.0, 0, z - sin(a) * L / 2, 1.5, 15, 1.5, W, STONE, yaw=a + pi / 8); s.box(x - cos(a) * L / 2, 0, z + sin(a) * L / 2, 1.5, 15, 1.5, W, STONE, yaw=a - pi / 8)
+        arcwall(s, x, 0, z, L, 5.6, 1.1, 2.3, 2.7, W, yw, code=STONE); voussoirs(s, x, 2.7, z, 2.3, .62, 1.25, A, yw, 17, legs=0)
+        s.box(x, 5.6, z, L, .35, 1.6, MARBLE, PLASTER, yaw=yw); arcwall(s, x, 5.95, z, L, 7.4, 1.1, 2.3, 4.2, W, yw, code=STONE); voussoirs(s, x, 10.15, z, 2.3, .6, 1.25, A, yw, 17)
+        for q in (-.78, .78): column(s, x + cos(a) * q, 5.95, z - sin(a) * q, .17, 3.4, ('5a3a3a', '3f5a50', '6a5a5a')[i % 3], 16, 'e9dfc8')
+        s.box(x, 9.35, z, 4.5, .22, .4, MARBLE, PLASTER, yaw=yw); [column(s, x + cos(a) * q, 9.55, z - sin(a) * q, .12, 2.0, '5a3a3a', 12, 'e9dfc8') for q in (-.78, .78)]
+        for k in range(15): q = -2.1 + k * .3; s.rod((x + cos(a) * q, 5.95, z - sin(a) * q), (x + cos(a) * q, 7.0, z - sin(a) * q), .02, BRONZE, METAL, n=4)
+        s.rod((x - cos(a) * 2.2, 7.0, z + sin(a) * 2.2), (x + cos(a) * 2.2, 7.0, z - sin(a) * 2.2), .035, BRONZE, METAL)
+        f.box(x * 1.62, 0, (z + 6.2) * 1.62 - 6.2, 12, 15, .4, '8a7c68', STONE, yaw=yw); [f.box(x * 1.6 + cos(a) * q, 7.2, (z + 6.2) * 1.6 - 6.2 - sin(a) * q, 1.1, 3.4, .3, 'ffe6b0', GLOW, yaw=yw) for q in (-2, 2)]
+    for k in range(6): s.box(-4.3, k * .2, -9.2, 3.0 - k * .18, .2, 3.4 - k * .42, MARBLE, PLASTER)
+    s.box(-4.3, 1.2, -9.9, 1.3, .9, 1.0, 'ddd2bd', PLASTER); s.box(-4.3, 1.2, -10.35, 1.3, 2.4, .14, 'ddd2bd', PLASTER); s.lathe(-4.3, 3.6, -10.35, [(.65, 0), (.5, .4), (.001, .62)], 'ddd2bd', PLASTER, 20, sz=.11); [s.box(-4.3 + q * .62, 1.2, -9.8, .12, 1.45, 1.1, 'ddd2bd', PLASTER) for q in (-1, 1)]
+    hang(s, -2.2, 4.4, -6.5, 9, 1.7, GOLD, n=24); [s.box(-2.2 + cos(a) * 1.7, 4.3, -6.5 + sin(a) * 1.7, .3, .55, .3, GOLD, METAL, yaw=-a, top=.6) for a in np.linspace(0, tau, 8, False)]
+    for x, z in ((-2.7, -2.8), (2.6, -3.2), (-6.8, -5.2)): s.lathe(x, 0, z, [(.22, 0), (.05, .12), (.04, 1.3), (.09, 1.35), (.05, 1.42)], GOLD, METAL, 12); candle(s, x, 1.42, z, .4, .035)
+    [man(s, x, 0, z, 1.75, c, 'c99a78', yaw=y, cape=cc) for x, z, c, cc, y in ((-7.2, -7.4, '7a2f2a', 'e6dcc6', .7), (-6.4, -8.4, '3a4a34', '2a2f4a', .5), (3.8, -8.6, 'e6dcc6', '8a2a2a', -.5))]
+@stage
+def Saladin(s, f):
+    L = 'd8bd8e'; r = s.rng  # the Noble Sanctuary from the Mount of Olives, tents of the besiegers near
+    cx, cz = -8.5, -40; f.box(cx, -1, cz, 26, 3.4, 18, 'd9c6a0', STONE)
+    f.lathe(cx, 2.4, cz, [(5.6, 0), (5.6, 4.0)], '2f7fa0', PLASTER, 8, smooth=False); f.lathe(cx, 2.4, cz, [(5.7, 0), (5.7, 1.5)], 'e8dfcc', PLASTER, 8, smooth=False); f.lathe(cx, 6.2, cz, [(5.75, 0), (5.75, .5)], 'e6c36a', PLASTER, 8, smooth=False)
+    for i in range(8):
+        a = tau * (i + .5) / 8
+        for q in np.linspace(-1.55, 1.55, 5): x, z = cx + sin(a) * 5.24 + cos(a) * q, cz + cos(a) * 5.24 - sin(a) * q; f.box(x, 4.0, z, .46, 1.5, .14, '174a6a', PLASTER, yaw=a); f.lathe(x, 5.5, z, [(.23, 0), (.001, .25)], '174a6a', PLASTER, 8)
+    f.cyl(cx, 6.7, cz, 2.9, 2.2, '3a8fb0', PLASTER, 32); f.cyl(cx, 8.7, cz, 3.0, .25, GOLD, METAL, 32); onion(f, cx, 8.9, cz, 2.95, 3.6, 'e8b040', GOLD, METAL, .1, 32, 16)
+    for q in range(-3, 4): voussoirs(f, cx + q * 1.9 + 8, 2.4 + 1.2, cz + 8.4, .75, .22, .4, ('e6d8b8', 'c9b48a'), n=9, legs=1.2)
+    for i in range(9): x = -32 + i * 7.6; wall(f, x, -30 + .3 * i % 2, 7.6, 3.4, 1, 'c9ac7c', y=-1.5); tower(f, x, -29.8, 2.6, 5.0, 'd2b686', y=-1.5)
+    for i in range(70): x = r.uniform(-34, 30); z = -44 - r.random() * 26; w = r.uniform(1.6, 3); h = r.uniform(1.6, 3.6) + (-z - 44) * .06; f.box(x, .4, z, w, h, w, mix('d8bd8e', 'b99668', r.random()), PLASTER); r.random() < .35 and f.dome(x, .4 + h, z, w * .4, w * .36, 'e2cfa6', PLASTER, 12, 5); f.box(x + w * .2, .4 + h * .5, z + w / 2, w * .16, h * .22, .05, DARK)
+    for x, z, h in ((4, -48, 9), (-22, -52, 10), (14, -55, 8)): minaret(f, x, z, h, .55, 'e2cfa6', 1, 'c9ac7c')
+    for x, z, w, h in ((-7.4, -9, 3.6, 3.2), (-9.6, -13, 4.4, 4), (5.4, -12, 4.2, 3.8), (-13.5, -18, 4, 3.6), (9.5, -17, 4, 3.6)): tent(s, x, z, w, h, 'e6cf98', 'c8962c', y=-.3, fl='e2b12a')
+    for x, z, h, y in ((-4.6, -5.4, 3.5, .2), (-6.0, -7.6, 3.8, .1), (3.1, -5.2, 3.6, -.1), (-7, -9.5, 4, 0)): flag(s, x, 0, z, h, 1.25, .8, lambda u, v: '7a1f22' if hypot((u - .45) * 1.5, v - .5) < .16 or abs(v - .5) > .44 else 'e6b52e', y, fork=.35)
+    man(s, -3.5, 0, -5.4, 1.75, '8a6a2a', yaw=.4, helm='b8b8b8', spear=2.6, shield=.32, shcol='8a5a2a'); man(s, 4.2, 0, -7.6, 1.75, '2a4a3a', yaw=-.3, helm='c9a24a', spear=2.6); [s.box(x, 0, z, 1.1, .5, .8, L, STONE, yaw=y) for x, z, y in ((-1.7, -2.0, .3), (2.4, -2.6, -.4), (-2.6, -2.3, 1))]
+@stage
+def Suleyman(s, f):
+    I = ('f2f0ea', '1f5fa8', '1f8a8a', 'b5342c'); M = 'e9e4d8'  # a kiosk of Topkapi over the Golden Horn
+    tile = lambda x, y, z, w, h, n, m: [s.box(x - w / 2 + w * (i + .5) / n, y + h * (j + .5) / m - h / m * .48, z, w / n * .94, h / m * .94, .03, I[(i * 2 + j * 3 + (i * j) % 3) % 4 if (i + j) % 2 else 0], PLASTER) for i in range(n) for j in range(m)]
+    for x in (-6.2, -2.6, 3.4): column(s, x, 0, -3.4, .17, 3.1, 'd6d2c6' if x > -4 else '5a7a6a', 24, 'e2c060')
+    for x0, x1 in ((-9.8, -6.2), (-6.2, -2.6), (-2.6, 3.4)): r = (x1 - x0) / 2 - .22; voussoirs(s, (x0 + x1) / 2, 3.1, -3.4, r, .34, .4, ('f0ebdd', '8c3a34'), n=17 if r < 2 else 25, point=.12)
+    tile(-7.9, 0, -3.62, 3.2, 1.0, 14, 5)
+    for i in range(34): x = -6 + i * .28; s.lathe(x, 0, -3.5, [(.05, 0), (.035, .06), (.075, .22), (.035, .5), (.05, .62)], M, PLASTER, 8) if -6 < x < 3.2 else None
+    s.box(-1.4, .62, -3.5, 9.4, .1, .24, M, PLASTER); s.box(-1.4, 0, -3.5, 9.4, .06, .3, M, PLASTER)
+    s.box(-4.6, 0, -2.6, 2.6, .36, 1.0, '7a1f2a', PLASTER); [s.blob(x, .52, -2.75, .3, c, PLASTER, .6, 14) for x, c in ((-5.5, 'd8aa48'), (-4.8, '1f6a7a'), (-4.0, 'a82a30'))]; rug(s, -.6, -.6, 4.6, 2.6, '8a1f2a', 'd8aa48'); s.lathe(-3.0, 0, -1.9, [(.2, 0), (.04, .1), (.04, .5), (.34, .56), (.34, .6)], 'c9963a', METAL, 16); s.lathe(-3.0, .6, -1.9, [(.05, 0), (.09, .1), (.03, .2), (.05, .28)], '1f5fa8', PLASTER, 12); [s.lathe(-3 + dx, .86, -1.9, [(.012, 0), (.012, .14), (.035, .2), (.004, .28)], c, PLASTER, 6) for dx, c in ((0, 'c0202c'), (.05, 'e0a030'), (-.04, 'c0202c'))]
+    hang(s, -4.4, 2.7, -3.0, 1.4, .3, n=8); hang(s, .6, 3.0, -3.1, 1.4, .3, n=8)
+    def mosque(x, z, k, y=0, mins=4):  # cascading half domes, as Sinan drew them
+        with f.push(x, y, z, .25, k):
+            f.box(0, 0, 0, 12, 3.6, 12, 'cfc8ba', STONE); f.box(0, 3.6, 0, 8.4, 1.8, 8.4, 'cfc8ba', STONE); f.cyl(0, 5.4, 0, 3.7, 1, 'cfc8ba', PLASTER, 24); f.dome(0, 6.4, 0, 3.7, 2.7, '6d7d88', METAL, 28, 8); f.rod((0, 9, 0), (0, 10, 0), .07, GOLD, METAL)
+            for a in range(4): q = a * pi / 2; f.dome(sin(q) * 4, 4.2, cos(q) * 4, 2.9, 2.0, '6d7d88', METAL, 20, 6); [f.dome(sin(q + e) * 6.0, 3.4, cos(q + e) * 6.0, 1.1, .9, '6d7d88', METAL, 14, 5) for e in (-.45, .45, .785)]; [f.box(sin(q) * 6.02 + cos(q) * e, .8, cos(q) * 6.02 - sin(q) * e, .5, 1.6, .1, 'ffcf80', GLOW, yaw=q) for e in (-3.6, -1.8, 0, 1.8, 3.6)]
+            [minaret(f, dx * 6.6, dz * 6.6, 14, .38, 'd8d1c2') for dx, dz in ((-1, 1), (1, 1), (-1, -1), (1, -1))[:mins]]
+    mosque(-11, -56, 1.05, 2.2); mosque(8, -66, .75, 2.5, 2); mosque(-31, -70, .7, 2.5, 2); r = f.rng
+    for i in range(150): x = r.uniform(-48, 34); z = -46 - r.random() * 26; w = r.uniform(1.2, 2.4); h = r.uniform(1, 2.2); y = max(0, (-z - 46) * .09) - .1; f.box(x, y, z, w, h, w, mix('b99a80', 'd8c8b0', r.random()), PLASTER); f.hip(x, y + h, z, w, .6, w, '8a4a3a', TILE); r.random() < .5 and f.box(x, y + h * .4, z + w / 2, .26, .36, .05, 'ffb860', GLOW)
+    for i in range(16): x = r.uniform(-44, 30); f.tree(x, r.uniform(0, 2), -46 - r.random() * 20, r.uniform(3, 5), 'cypress', '1f2f2a')
+    for x, z, y in ((-13, -30, .3), (9, -34, -.2), (-24, -34, .1), (0, -41, 0)): boat(f, x, z, 7, 1.3, .5, '4a2f22', y=-1.55, yaw=y, sail='e6d8bc', mast=5, lateen=True)
+@stage
+def Akbar(s, f):
+    R = 'a8482f'; R2 = 'c0603f'; L = '8a3a26'; r = f.rng  # Fatehpur Sikri
+    def chhatri(g, x, y, z, w, h, dome=R): [g.box(x + a * w * .4, y, z + b * w * .4, w * .1, h, w * .1, R2, PLASTER) for a in (-1, 1) for b in (-1, 1)]; g.box(x, y + h, z, w * 1.25, w * .08, w * 1.25, R, PLASTER); g.dome(x, y + h + w * .08, z, w * .46, w * .44, dome, PLASTER, 16, 7, .01, .12); g.rod((x, y + h + w * .5, z), (x, y + h + w * .75, z), w * .025, GOLD, METAL)
+    with f.push(-7.5, 0, -25, .28):  # Panch Mahal, five storeys of pillars
+        for k, (n, m) in enumerate(((9, 6), (7, 5), (5, 4), (3, 3))):
+            y = k * 2.05; f.box(0, y, 0, n * 1.25 + .5, .22, m * 1.25 + .5, R, PLASTER); f.box(0, y + 1.86, 0, n * 1.25 + .9, .12, m * 1.25 + .9, L, PLASTER)
+            for i in range(n):
+                for j in range(m):
+                    if i in (0, n - 1) or j in (0, m - 1): X, Z = (i - (n - 1) / 2) * 1.25, (j - (m - 1) / 2) * 1.25; f.lathe(X, y + .2, Z, [(.17, 0), (.12, .2), (.11, 1.3), (.22, 1.62)], R2, PLASTER, 8); f.box(X, y + 1.62, Z, .5, .1, .16, R2, PLASTER); f.box(X, y + 1.62, Z, .16, .1, .5, R2, PLASTER)
+            if k < 3: [f.box((i - n) * .6 + .3, y + 2.0, m * .62 + .2, .5, .42, .05, L, PLASTER) for i in range(2 * n)]
+        chhatri(f, 0, 8.2, 0, 2.2, 1.5)
+    with f.push(17, 0, -46, -.3):  # Buland Darwaza
+        f.box(0, 0, 0, 17, 2.4, 9, R, STONE); arcwall(f, 0, 2.4, 0, 9, 13, 3, 2.6, 7, R2, point=.25, soffit=L); f.box(0, 2.4, -1.4, 6, 11, .3, L, PLASTER); voussoirs(f, 0, 9.4, 1.55, 2.6, .3, .1, ('efe2c8',), n=20, point=.25, legs=7); [f.box(q * 6, 2.4, -.4, 3.4, 10.4, 2.4, R2, PLASTER) for q in (-1, 1)]; [f.box(q * 6, 3.2 + 3.1 * k, .82, 1.6, 2.2, .1, L, PLASTER) for q in (-1, 1) for k in range(3)]; [chhatri(f, x, 15.4, 0, 1.1, 1.0, 'efe2c8') for x in np.linspace(-3.8, 3.8, 7)]; f.stairs(0, 0, 7, 15, 9, 2.4, 9, R, PLASTER, .0)
+    for x in np.linspace(-34, 34, 24): column(f, x, 0, -52, .3, 4, R2, 8);
+    f.box(0, 4, -52, 72, 1.1, 3, R, STONE); [chhatri(f, x, 5.1, -52, 1.8, 1.4) for x in np.linspace(-32, 32, 9)]; f.box(0, 0, -54, 72, 4.2, .4, L, STONE)
+    s.box(-4.4, 0, -9.6, 11, .24, 7.4, R2, PLASTER); s.box(-4.4, .1, -9.6, 10.2, .16, 6.6, '3a7a80', WATER); s.box(-4.4, .1, -9.6, 3, .42, 3, R, PLASTER); [s.box(-4.4 + dx * 3.3, .22, -9.6 + dz * 2.3, 3.8 if dx else .7, .2, .7 if dx else 2.2, R2, PLASTER) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]; chhatri(s, -4.4, .5, -9.6, 2.0, 1.9)
+    rug(s, 0, -.3, 4, 2.6, '7a1f2a', 'd8a24a'); s.box(1.9, 0, -1.6, 1.2, .5, 1.0, 'c9963a', PLASTER); s.blob(1.9, .62, -1.6, .5, 'a82a30', PLASTER, .35, 16)
+    for q, z in ((-2.6, -3.0), (3.2, -3.4)): s.rod((q, 0, z), (q, 3.4, z), .03, GOLD, METAL); s.lathe(q, 3.0, z, [(.85, 0), (.8, .06), (.02, .5)], 'b5232c', PLASTER, 20); s.lathe(q, 2.8, z, [(.86, 0), (.85, .2)], GOLD, PLASTER, 20); [s.blob(q + cos(a) * .85, 2.78, z + sin(a) * .85, .04, GOLD, METAL, n=6) for a in np.linspace(0, tau, 20, False)]
+    [man(s, x, 0, z, 1.7, c, yaw=y, helm=h) for x, z, c, h, y in ((-3.4, -4.4, 'e6d8b8', 'c0402a', .5), (4.2, -5, '3a6a4a', 'e6b040', -.5), (-6.4, -5.2, 'c98a2c', 'efe2c8', .6))]
+@stage
+def Nobunaga(s, f):
+    W = 'ece4d4'; T = '2f343c'; r = f.rng  # Azuchi, the keep that announced him
+    with f.push(-6.4, -1.6, -31, .35):
+        for k in range(6): f.box(0, -.5 + k * 1.05, 0, 13 - k * .75, 1.05, 11 - k * .7, mix('6d6a66', '8a857c', (k % 2) * .5), ROCK, top=.965)
+        y = 5.8; w, d = 8.4, 7.2
+        for k in range(5):
+            h = 2.0 - k * .12; c = (DARK, W, DARK, 'a82a22', 'd9a441')[k]; f.box(0, y, 0, w, h, d, c, PLASTER if k != 4 else METAL)
+            for i in range(int(w / 1.1)): x = -w / 2 + (i + .7) * w / (int(w / 1.1) + .4); f.box(x, y + h * .3, d / 2, .34, h * .42, .06, 'ffb050' if (i + k) % 3 == 0 else '181412', GLOW if (i + k) % 3 == 0 else PLAIN)
+            f.box(0, y + h * .92, 0, w * 1.02, .1, d * 1.02, '7a2a20', WOOD); f.hip(0, y + h, 0, w * 1.12, 1.15, d * 1.12, T, TILE, sweep=.55, over=.16, ridge=.3); k in (0, 2) and f.gable(0, y + h + .1, d * .5, w * .42, 1.25, d * .35, T, TILE); f.box(0, y + h + .2, 0, w * .7, 1.0, d * .7, c, PLASTER); y += h + .85; w *= .8; d *= .8
+        for q in (-1, 1): f.loft([(q * 1.5, y - .1, 0), (q * 1.7, y + .35, 0), (q * 1.45, y + .75, 0)], [.14, .12, .02], GOLD, METAL, 8, fine=2)
+    for x, z, w in ((-20, -22, 9), (4, -31, 10), (-26, -34, 12)): f.box(x, -.4, z, w, 2.6, 2, '77726a', ROCK, top=.94); f.box(x, 2.2, z, w, 1.6, 1.6, W, PLASTER); f.hip(x, 3.8, z, w, 1, 2, T, TILE, sweep=.4)
+    crest = lambda u, v: DARK if any(hypot((u - .5) * .55 - cos(a) * .1, (v - q) * 2.6 - sin(a) * .1) < .085 for q in (.14, .4) for a in np.linspace(.3, tau + .3, 5, False)) else 'e0b030'
+    for i, (x, z) in enumerate(((-4.6, -4.4), (-6.0, -6.0), (-7.6, -7.8), (-10, -10), (2.6, -4.4), (3.9, -6.4), (5.6, -8.6), (-13, -13))): nobori(s, x, 0, z, 4.4, .62, crest if i % 3 else (lambda u, v: 'b52a24' if v < .86 else DARK), .3 if x < 0 else -.2)
+    for i in range(13):  # ashigaru behind the palisade of Nagashino
+        x = -9.4 + i * 1.5
+        if abs(x) < 1.6: continue
+        z = -7.4 - abs(x) * .28; man(s, x, 0, z, 1.65, '3a2f34', 'b98a66', yaw=.1, helm=DARK, pants='2a2a34', spear=0 if i % 2 else 3.6); s.lathe(x, 1.62, z, [(.3, 0), (.001, .16)], '1a1718', METAL, 12)
+    for i in range(26): x = -10 + i * .78; z = -5.8 - abs(x) * .25; abs(x) > 1.4 and s.rod((x, 0, z), (x, 1.5, z), .045, '4a3828', WOOD, .03)
+    [s.rod((a, y, -5.8 - abs(a) * .25), (b, y, -5.8 - abs(b) * .25), .035, '4a3828', WOOD) for y in (.6, 1.15) for a, b in ((-10, -1.5), (1.5, 9.5))]
+    s.box(-2.1, 0, -1.7, .5, .45, .4, DARK, WOOD); s.box(-2.1, .45, -1.7, .62, .06, .5, 'a82a22', WOOD); s.dome(-2.1, .51, -1.7, .17, .2, '2a2c34', METAL, 16, 6); s.loft([(-2.28, .6, -1.6), (-2.4, .85, -1.55), (-2.3, 1.05, -1.55)], [.03, .025, .004], GOLD, METAL, 6); s.loft([(-1.92, .6, -1.6), (-1.8, .85, -1.55), (-1.9, 1.05, -1.55)], [.03, .025, .004], GOLD, METAL, 6)
+@stage
+def Bolivar(s, f):
+    r = s.rng; col3 = lambda u, v: 'e8b92c' if v < .5 else ('2446a0' if v < .75 else 'b5232c')  # over the Páramo de Pisba
+    for x, z, w, h in ((-3.4, -4.6, 3, 1.7), (3.6, -4, 2.6, 1.3), (-7, -8, 5, 3.4), (6.8, -8.5, 5, 2.8), (-1.6, -2.9, 1, .5), (2.2, -2.2, .8, .35)): crag(s, x, -.3, z, w, h, w * .7, mix('55565c', '77756f', r.random()), yaw=r.random() * 6)
+    for x, z, w, h, d in ((-19, -50, 44, 19, 26), (-1, -64, 44, 17, 24), (18, -56, 46, 18, 26), (36, -66, 46, 22, 26), (-40, -62, 50, 22, 26)):
+        def ridge(x=x, z=z, w=w, h=h, d=d):
+            n = 44; R = 22; v = []; c = []; g = f.rng; ph = [g.random() * 6 for _ in range(6)]
+            for j in range(R + 1):
+                t = j / R
+                for i in range(n): a = tau * i / n; q = (1 - t) ** 1.12 * (1 + .26 * sin(3 * a + ph[0]) + .2 * sin(7 * a + ph[1] + t * 4) + .1 * sin(15 * a + ph[3] + t * 7) + .1 * g.uniform(-1, 1)); hh = h * t ** .92 * (1 + .05 * g.uniform(-1, 1)); v.append((x + sin(a) * w * .5 * q, hh - 2, z + cos(a) * d * .5 * q)); sn = min(1, max(0, (hh / h - .42 + .16 * sin(5 * a + ph[2])) * 6)); c.append(mix('4c5058', 'eef3fa', sn))
+            f.add(v, [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(R) for i in range(n)], None, ROCK, smooth=False, cols=c)
+        ridge()
+    flag(s, -2.1, 0, -2.6, 4.3, 2.4, 1.5, col3, .15, wave=.13, m=22, n=12)
+    for i in range(34):  # the army of the Andes strung out along the trail
+        t = i / 33; x = -5 - 9 * sin(t * 5.2) * (1 - t * .4) - t * 3; z = -7.5 - t * 30; y = t * t * 6.5; man(s if i < 12 else f, x, y - .1, z, 1.7, ('2a3a5a', '7a2f28', '8a7a5a', '3a4a3a')[i % 4], 'a87a58', yaw=.6 + pi * (i % 5 == 0), helm=DARK if i % 3 else None, pants='8a8070', spear=2.0 if i % 2 else 0, cape='6a5040' if i % 3 == 0 else None); i % 9 == 4 and flag(s if i < 12 else f, x + .5, y, z, 3.4, 1.4, .9, col3, .2)
+    s.rod((4.6, 0, -5.4), (4.7, 2.7, -5.4), .06, '5a4a3a', WOOD); s.rod((4.05, 2.0, -5.4), (5.3, 2.05, -5.4), .05, '5a4a3a', WOOD); [crag(s, 4.65 + q * .3, 0, -5.4 + .2 * q, .6, .4, .5, '6a6a6a') for q in (-1, 0, 1)]
+    for i in range(40): x = r.uniform(-12, 12); z = -2.5 - r.random() * 12; abs(x) > 1.3 and [s.loft([(x, 0, z), (x + cos(a) * .12, .3, z + sin(a) * .12), (x + cos(a) * .34, .42, z + sin(a) * .34)], [(.03, .008), (.035, .008), (.004, .003)], ('8a8f5a', '6f7a4a')[i % 2], LEAF, 4) for a in np.linspace(0, tau, 9, False)]
+    for i in range(9): x = -9 + i * 2.3; z = -9 - (i * 7 % 5); s.cyl(x, 0, z, .14, 1.1, '5a4a38', WOOD, 8); [s.loft([(x, 1.1, z), (x + cos(a) * .3, 1.5, z + sin(a) * .3), (x + cos(a) * .55, 1.35, z + sin(a) * .55)], [(.05, .01), (.07, .012), (.006, .004)], '9aa88a', LEAF, 5) for a in np.linspace(0, tau, 14, False)]
+@stage
+def Catherine(s, f):
+    W = 'eef0ee'; G = 'e0b850'; M = '1f7a5e'  # the Winter Palace
+    for i in range(5):
+        x = -9.6 + i * 4.1; column(s, x + 2.05, .5, -7.4, .3, 5.4, M, 28, G); s.box(x + 2.05, 0, -7.4, 1.05, .5, 1.05, W, PLASTER); s.box(x + 2.05, .06, -6.86, .8, .38, .03, G, METAL)
+        for e in (-1, 1): s.box(x + e * 1.35, 0, -8, .5, 6.4, .5, W, PLASTER)
+        s.box(x, 0, -8, 2.3, .6, .4, W, PLASTER); voussoirs(s, x, 4.3, -7.8, 1.12, .16, .3, (G,), n=14, legs=3.7); [s.box(x + q * .55, .6, -8, .05, 4.8, .06, W, WOOD) for q in (-1, 0, 1)]; [s.box(x, .6 + k * .72, -8, 2.2, .05, .06, W, WOOD) for k in range(7)]
+        s.loft([(x - .5, 5.9, -7.72), (x - .2, 6.15, -7.68), (x, 5.95, -7.66), (x + .2, 6.15, -7.68), (x + .5, 5.9, -7.72)], [.06, .07, .09, .07, .06], G, METAL, 8, fine=3)
+        for e in (-1, 1): cloth(s, x + e * 1.2, 5.5, -7.6, -e * .62, 5.0, 'a8283a', 0, wave=.2, turns=2, m=12)
+    s.box(-1.4, 6.4, -8, 24, .4, 1.2, W, PLASTER); s.box(-1.4, 6.5, -7.36, 24, .14, .1, G, METAL); [s.box(-13 + i * .5, 6.75, -7.5, .24, .18, .3, G, METAL) for i in range(47)]; s.box(-1.4, 7, -8, 24, 2, 1.4, W, PLASTER)
+    def chandelier(x, y, z, k):
+        s.rod((x, y, z), (x, y + 3, z), .02 * k, G, METAL)
+        for R, yy, n in ((1.0, 0, 18), (.7, .42, 12), (.36, .8, 7)):
+            s.loft([(x + cos(a) * R * k, y + yy * k, z + sin(a) * R * k) for a in np.linspace(0, tau, 25)], [.03 * k] * 25, G, METAL, 6)
+            for i in range(n): a = tau * i / n; X, Z = x + cos(a) * R * k, z + sin(a) * R * k; candle(s, X, y + yy * k, Z, .13 * k, .014 * k); [s.dot(X, y + yy * k - .07 * k * j, Z, .022 * k, 'f4faff', GLOW if (i + j) % 3 == 0 else GLASS) for j in range(1, 5)]
+            for i in range(n): a = tau * i / n; [s.dot(x + cos(a) * R * k * (1 - t), y + yy * k + t * .5 * k, z + sin(a) * R * k * (1 - t), .016 * k, 'eef6ff', PLASTER) for t in (.25, .5, .75)]
+    chandelier(-3.6, 3.75, -4.2, 1.); chandelier(4.4, 4.1, -5.4, .8)
+    s.box(-6.6, 0, -5.4, 3.0, .18, 2.0, 'a02434', PLASTER); s.box(-6.6, .18, -5.6, 2.4, .18, 1.4, 'a02434', PLASTER); s.box(-6.6, .36, -5.7, .95, .5, .8, 'a02434', PLASTER); s.box(-6.6, .86, -6.1, .95, 1.3, .1, 'a02434', PLASTER); [s.lathe(-6.6 + e * .5, .36, -6.1 + d, [(.05, 0), (.045, h), (.08, h + .06), (.001, h + .16)], G, METAL, 10) for e in (-1, 1) for d, h in ((0, 1.85), (.75, .75))]; s.loft([(-7.1, 2.16, -6.1), (-6.85, 2.45, -6.1), (-6.6, 2.62, -6.1), (-6.35, 2.45, -6.1), (-6.1, 2.16, -6.1)], [.06, .05, .09, .05, .06], G, METAL, 8, fine=3)
+    for x, z in ((2.7, -2.7), (-2.6, -2.6)): s.lathe(x, 0, z, [(.26, 0), (.1, .1), (.06, .5), (.1, .9), (.05, 1.3), (.2, 1.36)], G, METAL, 16); [candle(s, x + cos(a) * .2, 1.4 + .16 * (i % 2), z + sin(a) * .2, .2) for i, a in enumerate(np.linspace(0, tau, 7, False))]
+    r = f.rng  # outside: the frozen Neva and the Peter and Paul spire
+    f.box(-10, 0, -60, 40, 4, 6, 'c9b8a0', STONE); f.box(-8, 4, -60, 5, 6, 5, 'e2c878', PLASTER); f.lathe(-8, 10, -60, [(2, 0), (1.2, 2.6), (.5, 3.4), (.02, 14)], G, METAL, 12); [house(f, x, -58, 6, r.uniform(4, 6), 5, ('d8c890', 'c89a80', 'a8b8b0')[i % 3], 2, win=(5, 2), rc='dfe6ee', wc='ffc070', code=PLASTER) for i, x in enumerate(np.linspace(-34, 30, 11))]
+@stage
+def Boudicca(s, f):
+    r = s.rng; C = 'b9ab98'; burnt = '2a201c'  # Camulodunum burns; the temple of Claudius last
+    with f.push(-8.5, .6, -30, .4):
+        for k in range(4): f.box(0, k * .35, 0, 13 - k * .6, .35, 18 - k * .6, C, STONE)
+        for i in range(6): column(f, -5 + i * 2, 1.4, 7.8, .48, (7.4, 7.4, 7.4, 4.4, 7.4, 2.4)[i], C, 16, flutes=12)
+        for i in range(6): column(f, -5, 1.4, 5.6 - i * 2.4, .48, 7.4 if i != 3 else 3, C, 16, flutes=12); column(f, 5, 1.4, 5.6 - i * 2.4, .48, 7.4, C, 16)
+        f.box(-2.6, 8.8, 7.8, 7, .9, 1.6, C, STONE); f.box(0, 1.4, -1, 8, 7, 13, '8a7464', STONE); f.sheet([(-6.2, 9.7, 8), (2.4, 9.7, 8), (0, 12.3, 8)], [(0, 1, 2)], '9a8a78', STONE, (0, 0, 1)); [f.rod((-5.6, 9.7, 7 - k * 2), (0, 12.6, 7 - k * 2), .16, burnt, WOOD) for k in range(7)]; [f.rod((0, 12.6, 7 - k * 2), (5.6, 9.7 - (k % 3) * 1.2, 7 - k * 2), .16, burnt, WOOD) for k in range(7)]
+    for i in range(16):
+        x = r.uniform(-34, 26); z = -17 - r.random() * 26; w = r.uniform(3, 5); h = r.uniform(2.2, 3.4)
+        if abs(x + 8) < 9 and z < -20: continue
+        f.box(x, 0, z, w, h, w * .8, '6a5444', PLASTER); [f.rod((x - w / 2 + w * k / 4, h, z), (x, h + 1.9, z), .09, burnt, WOOD) for k in range(5)]; [f.box(x + e * w * .25, h * .3, z + w * .41, .7, 1.1, .05, 'ff7a20', GLOW) for e in (-1, 1)]
+    def chariot(x, z, yaw):
+        with s.push(x, 0, z, yaw): [wheel(s, 0, .5, e * .72, .5, '5a3a24', 10, 0, .045) for e in (-1, 1)]; s.rod((0, .5, -.75), (0, .5, .75), .05, IRON, METAL); s.box(0, .55, 0, 1.2, .07, 1.1, '7a5434', WOOD); [s.loft([(-.5, .6, e * .55), (-.2, 1.15, e * .56), (.3, 1.15, e * .56), (.55, .6, e * .55)], [.035] * 4, '7a5434', WOOD, 6, fine=4) for e in (-1, 1)]; [s.box(0, .66, e * .55, .7, .34, .03, ('8a2a24', '2a4a6a')[e > 0], PLASTER) for e in (-1, 1)]; s.loft([(.5, .56, 0), (1.6, .75, 0), (2.9, 1.0, 0)], [.05] * 3, '5a3a24', WOOD, 6, fine=2); s.rod((2.8, 1.02, -.6), (2.8, 1.02, .6), .045, '5a3a24', WOOD); [s.rod((-.3, .6, e * .4), (-.5, 2.5, e * .5), .015, OAK, WOOD) for e in (-1, 1)]
+    chariot(-3.3, -3.9, .35); chariot(-9, -10.5, .15); wo = lambda u, v: '2a5f9c' if abs(hypot((u - .5) * 1.4, v - .5) - .22) < .05 else '7a2a20'; flag(s, -2.2, 0, -5.6, 3.9, 1.5, 1.0, wo, .3, fork=.3, tip='b0793a'); flag(s, 4.6, 0, -7, 4.2, 1.5, 1.0, wo, -.2, fork=.3, tip='b0793a')
+    for i in range(22): x = -11 + i * 1.02 + r.uniform(-.3, .3); z = -7.5 - r.random() * 5; abs(x - .2) > 1.3 and man(s, x, 0, z, r.uniform(1.6, 1.85), ('5a6a34', '7a3a26', '3a4a5a', '8a6a3a')[i % 4], 'c8987a', yaw=pi * .9 + r.uniform(-.5, .9), spear=2.4 if i % 3 else 0, shield=.36 if i % 2 else None, shcol=('8a2a24', '2a4a6a', 'b98a3a')[i % 3], pants='6a5a44', cape='4a3a2a' if i % 4 == 0 else None)
+    for i in range(8): x = (-1.9, 1.9, -2.8, 2.9, -4.4, 3.8, 1.2, -1.2)[i]; z = -1.9 - i * .23; s.box(x, 0, z, r.uniform(.4, .9), r.uniform(.2, .5), .5, C, STONE, yaw=r.random() * 3)
+    s.cyl(2.7, 0, -3.3, .38, 1.5, C, PLASTER, 16, top=.36); s.loft([(3.4, .36, -2.7), (5.6, .36, -3.7)], [.36, .34], C, PLASTER, 16)
+@stage
+def Sejong(s, f):
+    R = '8f2a22'; Gn = '2f7a62'; r = s.rng  # Geunjeongjeon, the sun, moon and five peaks behind the throne
+    n, m = 96, 44; X0, X1, Y0, Y1 = -5.4, .9, .95, 3.12; v = []; c = []
+    peaks = [(.5, .82, .13), (.3, .66, .12), (.7, .66, .12), (.12, .54, .12), (.88, .54, .12)]
+    for j in range(m + 1):
+        for i in range(n + 1):
+            u, t = i / n, j / m; col = '2a5f9a'; h = 0
+            for a, b, w in peaks: q = b - abs(u - a) / w * .34 * (1 + .25 * sin(u * 90)); h = max(h, q)
+            if t < h: col = ('2f7a5a', '3f8f6a', '256a52', '1f5f66')[int((h - t) * 26 + 2 * sin(u * 40)) % 4]
+            if hypot((u - .16) * 2.3, t - .84) < .085: col = 'f4f0e2'
+            if hypot((u - .84) * 2.3, t - .84) < .085: col = 'd8301f'
+            if t < .22: col = ('e8efe8', '3a7a9a', '2a5f8a')[int(t * 34 + 1.6 * abs(sin(u * 30))) % 3]
+            if abs(u - .5) < .025 and t < .5 or (abs(u - .06) < .012 or abs(u - .94) < .012) and .1 < t < .62: col = '9a3a24' if abs(u - .5) > .1 else 'e6f0f0'
+            v.append((X0 + (X1 - X0) * u, Y0 + (Y1 - Y0) * t, -6.6)); c.append(hexcol(col))
+    s.add(v, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)], None, PLASTER, cols=c, sheet=True, jitter=.01); [s.box((X0 + X1) / 2, y, -6.62, X1 - X0 + .3, .14, .1, R, WOOD) for y in (.84, 3.12)]; [s.box(x, .85, -6.62, .13, 2.35, .1, GOLD if 0 else R, WOOD) for x in (X0 - .06, X1 + .06)]
+    s.box(-2.25, 0, -6, 7.6, .5, 3.2, R, WOOD); s.box(-2.25, .5, -6, 7.2, .45, 2.8, '7a241c', WOOD); [s.box(-5.7 + i * .58, .12, -4.38, .44, .3, .04, (Gn, GOLD)[i % 2], PLASTER) for i in range(13)]; [s.box(-5.8 + i * .36, .95, -4.66, .05, .42, .05, R, WOOD) for i in range(21) if not 7 < i < 13]; [s.box(x, 1.36, -4.66, 2.5, .07, .08, GOLD, METAL) for x in (-4.6, .1)]
+    s.box(-2.25, .95, -5.7, 1.7, .5, 1.0, '9c2f26', WOOD); s.box(-2.25, 1.45, -6.1, 1.7, .42, .12, '9c2f26', WOOD); s.box(-2.25, 1.5, -6.02, 1.3, .26, .05, GOLD, METAL); [s.loft([(-2.25 + e * .85, 1.85, -6.1), (-2.25 + e * 1.0, 2.1, -6.1), (-2.25 + e * .8, 2.18, -6.1)], [.06, .05, .02], GOLD, METAL, 8, fine=2) for e in (-1, 1)]
+    for x, z in ((-7.4, -4.6), (2.8, -4.6), (-7.4, -8), (2.8, -8), (-11.6, -6), (7.2, -6), (-6.6, -1.6)): s.cyl(x, 0, z, .42, .25, 'b9b2a4', PLASTER, 20); s.cyl(x, .2, z, .3, 6.4, R, PLASTER, 24); [s.lathe(x, 5.2 + k * .28, z, [(.315, 0), (.315, .24)], (Gn, 'd8a040', '2a5f9a', 'c0402a')[k], PLASTER, 24) for k in range(4)]
+    for z in (-4.6, -8):
+        s.box(-2, 5.5, z, 20, .55, .42, Gn, WOOD); s.box(-2, 6.1, z, 20, .3, .6, 'b5402a', WOOD)
+        for i in range(40): x = -11.8 + i * .5; s.box(x, 5.62, z + .22, .3, .3, .04, ('d8a040', '2a5f9a', 'e6dcc4', 'c0402a')[i % 4], PLASTER); s.loft([(x, 6.3, z + .1), (x, 6.45, z + .5), (x, 6.75, z + .62)], [.07, .09, .05], (Gn, 'c0402a')[i % 2], WOOD, 6)
+    for i in range(9):  # lattice doors to the courtyard night
+        x = -14 + i * 2.6
+        if -6 < x < 1.6: continue
+        [s.box(x + q * .3, 0, -9.4, .05, 4.6, .06, Gn, WOOD) for q in range(-4, 5)]; [s.box(x, .5 + k * .3, -9.4, 2.4, .04, .06, Gn, WOOD) for k in range(14)]; s.box(x, 0, -9.46, 2.5, .8, .06, R, WOOD)
+    s.box(-2.25, 0, -9.8, 7.8, 7, .1, '5a2a20', WOOD)
+    with s.push(-4.1, 0, -2.5):  # armillary sphere
+        s.lathe(0, 0, 0, [(.42, 0), (.38, .1), (.1, .16), (.08, .7), (.2, .78)], '6a4a24', METAL, 16); [s.loft([(cos(a) * .42 * cos(t), 1.25 + sin(a) * .42, cos(a) * .42 * sin(t)) for a in np.linspace(0, tau, 33)], [(.02, .012)] * 33, 'd8aa48', METAL, 6) for t in (0, pi / 2, .8)]; s.loft([(cos(a) * .43, 1.25 + sin(a) * .15, sin(a) * .4) for a in np.linspace(0, tau, 33)], [(.022, .012)] * 33, 'f0cc70', METAL, 6); s.blob(0, 1.25, 0, .1, '3a6a9a', METAL, 1, 12)
+    s.box(-2.4, 0, -1.9, 1.2, .34, .6, '5a2f1c', WOOD); books(s, -2.7, .34, -1.9, 4); [s.box(-2.25 + (i % 6) * .075, .34, -2.05 + (i // 6) * .08, .055, .05, .055, 'b98a48', METAL) for i in range(24)]
+    for x, z in ((-5.6, -3.4), (2.3, -3.0), (4.4, -4)): s.lathe(x, 0, z, [(.2, 0), (.05, .08), (.035, 1.3), (.12, 1.34)], BRONZE, METAL, 12); s.lathe(x, 1.36, z, [(.16, 0), (.2, .16), (.15, .36)], 'ffc470', GLOW, 6, smooth=False); s.lathe(x, 1.72, z, [(.22, 0), (.02, .12)], R, WOOD, 6, smooth=False)
+@stage
+def Gajah(s, f):
+    B = 'a8512f'; B2 = '8a3f26'; r = s.rng  # Trowulan: the split gate of Majapahit
+    for q in (-1, 1):
+        with s.push(-4.0 + q * 1.35, 0, -10.5, .12):
+            w = 3.4
+            for k in range(13):
+                h = .62; W = w * (1 - .062 * k) * (1.12 if k % 4 == 3 else 1); s.box(q * W / 2 - q * 0, k * h, 0, W, h, 2.4 * (1 - .05 * k) * (1.1 if k % 4 == 3 else 1), (B, B2)[k % 4 == 3], STONE); k % 4 == 3 and [s.box(q * W * u, k * h + h, 0, .28, .4, 2.0 * (1 - .05 * k), B, STONE, top=.4) for u in (.5, .75, .97)]
+            s.box(q * .9, 8.0, 0, .9, 1.1, .8, B2, STONE, top=.2); s.box(q * 5.4, 0, 0, 5.4, 2.3, .8, B, STONE); s.box(q * 5.4, 2.3, 0, 5.6, .3, 1.1, B2, STONE)
+    for q in (-1, 1): X = -4 + q * 2.6; s.box(X, 0, -8.6, .9, .7, .9, '6a665e', ROCK); man(s, X, .7, -8.6, 1.5, '6f6b62', '6f6b62', pose='kneel', helm='5f5b54'); s.rod((X + .35, .7, -8.2), (X + .45, 1.8, -8.2), .07, '6f6b62', ROCK, .12)
+    for i in range(6): s.box(-4, -.1 + i * .0, -8.4 + i * .9, 2.6, .12, .8, '9a8a78', STONE)
+    def meru(g, x, z, n, k, y=0):
+        with g.push(x, y, z, .2, k):
+            g.box(0, 0, 0, 4.2, 1.2, 4.2, B, STONE); g.box(0, 1.2, 0, 2.4, 1.6, 2.4, B2, STONE); [g.box(a * 1.6, 1.2, b * 1.6, .16, 1.7, .16, OAK, WOOD) for a in (-1, 1) for b in (-1, 1)]
+            for i in range(n): W = 4.6 * (1 - i * .72 / n); g.hip(0, 2.8 + i * .92, 0, W, .8, W, '3a2c24', THATCH, over=.05, ridge=.25); g.box(0, 3.3 + i * .92, 0, W * .3, .6, W * .3, '7a4a2a', WOOD)
+            g.rod((0, 2.8 + n * .92, 0), (0, 3.6 + n * .92, 0), .06, GOLD, METAL)
+    meru(f, -13, -21, 7, 1.); meru(f, 6.2, -20, 5, 1.); meru(f, 12, -27, 9, 1.1); meru(f, -21, -30, 11, 1.2)
+    for k in range(9):  # paddies stepping up the slope
+        z = -26 - k * 3.4; y = -.4 + k * .75; f.loft([(x, y + .3 * sin(x * .3 + k), z + 1.6 * sin(x * .16 + k * .7)) for x in np.linspace(-44, 40, 30)], [(1.9, .42)] * 30, ('6f9a3a', '86ad48', '5f8a38')[k % 3], CROP, 8)
+    n = 30; R = 14; v = []; c = []
+    for j in range(R + 1):  # Penanggungan and its smoke
+        t = j / R
+        for i in range(n): a = tau * i / n; q = (1 - t) ** 1.55 * 27 + 1.6 + 1.0 * sin(a * 9) * (1 - t) * (.5 + t); v.append((-14 + sin(a) * q, -1 + 21 * t - (1.4 if j == R else 0), -78 + cos(a) * q)); c.append(mix('3f5a44', '6a6470', min(1, t * 1.3)))
+    f.add(v, [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(R) for i in range(n)], None, ROCK, smooth=True, cols=c)
+    for x, z in ((-2.4, -3.6), (3.0, -4.6), (-7.8, -8)): s.loft([(x, 0, z), (x + .1, 2.6, z), (x - .3, 4.0, z + .1), (x - 1.2, 4.6, z + .2), (x - 1.7, 3.9, z + .3)], [.05, .045, .035, .02, .008], 'c9b45a', WOOD, 6, fine=3); [cloth(s, x - .02 + dx, y, z + .06, .2, .9, ('f1e6c8', 'd8a030')[k % 2], 0, m=3, n=6) for k, (dx, y) in enumerate(((0, 3.2), (-.2, 3.9), (-.75, 4.4), (-1.2, 4.5)))]
+    for x, z, c in ((-2.0, -2.4, 'd8a030'), (2.8, -3.0, 'e6dcc4')): s.rod((x, 0, z), (x, 2.7, z), .025, OAK, WOOD); s.lathe(x, 2.45, z, [(.7, 0), (.02, .3)], c, PLASTER, 20); s.lathe(x, 2.28, z, [(.71, 0), (.7, .18)], '8f2a24', PLASTER, 20)
+    for i in range(12): palm(f, r.uniform(-30, 26), 0, -17 - r.random() * 16, r.uniform(5, 8))
+    [man(s, x, 0, z, 1.65, c, 'a06a44', yaw=.3, spear=2.7, pants=p) for x, z, c, p in ((-6.6, -6.8, 'a06a44', '5a2f1c'), (-1.9, -7, 'a06a44', '2a3a5a'), (4.4, -7.2, 'a06a44', '5a2f1c'))]
+@stage
+def Hiawatha(s, f):
+    BK = '8a6a4a'; r = s.rng; A = ('c8421f', 'e08a24', 'd8b030', 'a82f1c', 'e06a1c')  # Onondaga: the longhouse and the Tree of Peace
+    def longhouse(g, x, z, L, w, h, yaw, y=0):
+        with g.push(x, y, z, yaw):
+            n = 14; v = []; prof = [(-w / 2, 0), (-w / 2, h * .5)] + [(-w / 2 * cos(a), h * .5 + h * .5 * sin(a)) for a in np.linspace(.2, pi - .2, 9)] + [(w / 2, h * .5), (w / 2, 0)]
+            for k in range(n):
+                z0, z1 = -L / 2 + L * k / n, -L / 2 + L * (k + 1) / n + .08; q = 1 + .012 * (k % 2)
+                for a, b in zip(prof, prof[1:]): e = r.uniform(.97, 1.03) * q; g.add([(a[0] * e, a[1] * e, z0), (b[0] * e, b[1] * e, z0), (b[0] * e, b[1] * e, z1), (a[0] * e, a[1] * e, z1)], [(0, 1, 2, 3), (3, 2, 1, 0)], mix(BK, ('5f4630', 'a8845e')[r.random() < .5], r.random() * .7), WOOD, sheet=True)
+            for k in range(8): z0 = -L / 2 + L * k / 7; [g.rod((a[0] * 1.05, a[1] * 1.05, z0), (b[0] * 1.05, b[1] * 1.05, z0), .05, '4a3626', WOOD) for a, b in zip(prof, prof[1:])]
+            for q in (1.6, 3): [g.rod((e * w * .54, q * h / 5, -L / 2), (e * w * .54, q * h / 5, L / 2), .045, '4a3626', WOOD) for e in (-1, 1)]
+            g.add([(p[0], p[1], L / 2) for p in prof], [tuple(range(len(prof)))], '7a5a3e', WOOD, sheet=True); g.add([(p[0], p[1], L / 2) for p in prof], [tuple(range(len(prof)))[::-1]], '7a5a3e', WOOD, sheet=True); g.box(0, 0, L / 2, 1.2, 2.0, .12, DARK, PLAIN); g.box(.2, .1, L / 2 + .06, .8, 1.8, .05, '9a6f48', FUR); [g.dot(dx, 2.6, L / 2 + .06, .13, c, PLASTER) for dx, c in ((-.5, 'a82f1c'), (0, 'efe6d2'), (.5, 'a82f1c'))]
+    longhouse(s, -6.6, -13, 13, 4.8, 4.4, .55); longhouse(f, -17, -24, 16, 5, 4.6, .4); longhouse(f, 8.5, -25, 14, 5, 4.6, -.5)
+    x, z = 3.9, -8.5; conifer(s, x, 0, z, 15, ('2f5a44', '3a6a4e', '26483a'), .2, 12, '6a5040', .28); s.loft([(x, 15.1, z), (x, 15.5, z), (x + .1, 15.75, z + .2)], [.16, .2, .08], '3a2a20', FUR, 8); s.blob(x + .1, 15.85, z + .24, .12, 'f4f0e6', PLASTER)
+    [s.loft([(x, .5, z), (x + cos(a) * 1.0, .16, z + sin(a) * 1.0), (x + cos(a) * 2.6, -.05, z + sin(a) * 2.6)], [.24, .17, .05], 'd8cfc0', WOOD, 7, fine=2) for a in (0, pi / 2, pi, -pi / 2)]
+    for i in range(34): X = r.uniform(-36, 32); Z = -19 - r.random() * 26; tree(f, X, 0, Z, r.uniform(6, 11), [A[(i + k) % 5] for k in (0, 1, 0, 2)], n=20)
+    for i in range(12): conifer(f, r.uniform(-36, 32), 0, -30 - r.random() * 20, r.uniform(9, 14), ('2f5a44', '26483a'), .2, 8)
+    boat(s, -1.9, -17.5, 6, .95, .42, 'c9a26a', yaw=.2, y=-.35, rise=1.6, men=2, mc='8a5a3a'); boat(s, -3.4, -5.8, 5, .85, .4, 'b98a58', yaw=.7, rise=1.6)
+    [s.blob(-1.95 + cos(a) * .48, .06, -3.3 + sin(a) * .48, .15, '6a6660', ROCK, .7, 7) for a in np.linspace(0, tau, 11, False)]; [s.rod((-1.95 + cos(a) * .4, .04, -3.3 + sin(a) * .4), (-1.95 - cos(a) * .08, .42, -3.3 - sin(a) * .08), .055, '3a2a20', WOOD) for a in np.linspace(0, tau, 7, False)]
+    [man(s, X, 0, Z, 1.72, c, 'a87450', yaw=y, cape=q, pants='9a7048') for X, Z, c, q, y in ((-3.3, -4.6, 'b08050', '6a4a30', .9), (-4.6, -5.4, '3a4a6a', None, .8), (1.4, -5.8, 'b98a5a', '7a2f24', -.7))]
+    for q in (-5.2, -4.4): s.rod((q, 0, -4.2), (q, 1.9, -4.2), .035, OAK, WOOD)
+    s.rod((-5.4, 1.85, -4.2), (-4.2, 1.85, -4.2), .03, OAK, WOOD); [s.loft([(-5.3 + .1 * i, 1.8, -4.18), (-5.3 + .1 * i, 1.4, -4.14)], [.035, .02], ('d8a830', 'a8482c', 'e6c860')[i % 3], CROP, 6) for i in range(11)]
+@stage
+def Nzinga(s, f):
+    r = s.rng; K = ('3a3436', '4a4042', '544846')  # Pungo a Ndongo, the black rocks
+    for x, z, w, h, d in ((-9, -30, 11, 13, 9), (-17, -36, 13, 17, 11), (-3.4, -38, 8, 11, 8), (3.4, -44, 11, 13.5, 9), (12, -36, 10, 11, 9), (-27, -42, 14, 13, 12), (21, -44, 13, 16, 12), (-12.4, -24, 4, 4.4, 4)):
+        n = 20; R = 12; v = []; c = []; ph = r.random() * 6
+        for j in range(R + 1):
+            t = j / R
+            for i in range(n): a = tau * i / n; q = cos(t * pi / 2) ** .42 * (1 + .1 * sin(3 * a + ph) + .06 * sin(5 * a + ph * 2 + t * 5) + .02 * r.uniform(-1, 1)); v.append((x + sin(a) * w * .5 * q, h * sin(t * pi / 2) ** .8 - .5, z + cos(a) * d * .5 * q)); c.append(mix(K[int(a * 5 + ph) % 3], '8a6a50', max(0, .5 * sin(a * 7 + ph) * (1 - t))))
+        f.add(v, [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(R) for i in range(n)], None, ROCK, smooth=True, cols=c)
+    def baobab(g, x, z, h):
+        g.loft([(x, -.3, z), (x, h * .3, z), (x, h * .55, z), (x, h * .7, z)], [h * .17, h * .13, h * .12, h * .05], '8a7466', WOOD, 14, fine=2)
+        for i in range(9): a = i * 2.4; L = h * r.uniform(.24, .42); e = (x + cos(a) * L, h * r.uniform(.82, 1.02), z + sin(a) * L); g.loft([(x, h * .56, z), (x + cos(a) * L * .5, h * .72, z + sin(a) * L * .5), e], [h * .05, h * .03, h * .007], '8a7466', WOOD, 7); [g.rod(e, (e[0] + r.uniform(-1, 1) * h * .1, e[1] + h * r.uniform(.02, .1), e[2] + r.uniform(-1, 1) * h * .1), h * .006, '7a6458', WOOD, .004) for _ in range(4)]; g.blob(e[0], e[1] + h * .03, e[2], h * .055, '7a7a3a', LEAF, .5)
+    baobab(s, -5.6, -12, 8.6); baobab(f, 7.4, -18, 8); baobab(f, -20, -22, 8)
+    for x, z, k in ((-8.8, -9.8, 1.), (3.8, -12.4, 1.), (-12.6, -13.5, 1.1), (8.8, -12, 1.)): s.cyl(x, 0, z, 1.5 * k, 1.7, 'b07a4a', PLASTER, 20); [s.lathe(x, .7 + j * .3, z, [(1.52 * k, 0), (1.52 * k, .1)], ('efe2c8', '7a2f20')[j % 2], PLASTER, 20) for j in range(2)]; s.lathe(x, 1.6, z, [(2.1 * k, 0), (1.3 * k, 1.0), (.03, 2.1)], 'b0904a', THATCH, 24); s.box(x + .1, 0, z + 1.5 * k, .7, 1.4, .1, DARK)
+    rug(s, -.2, -.5, 3.6, 2.4, 'b5402a', 'd8a24a'); s.box(-1.9, 0, -1.9, .85, .4, .7, '4a2c1a', WOOD); s.box(-1.9, .4, -2.2, .85, 1.0, .1, '4a2c1a', WOOD); s.box(-1.9, .4, -1.88, .8, .06, .62, 'd29a4c', FUR); [s.lathe(-1.9 + e * .42, .4, -2.2, [(.05, 0), (.05, 1.05), (.09, 1.15), (.001, 1.3)], GOLD, METAL, 8) for e in (-1, 1)]
+    for x, z, h in ((2.4, -2.4, .9), (2.95, -2.7, .7), (3.3, -2.2, .55)): s.lathe(x, 0, z, [(.16, 0), (.24, h * .6), (.22, h)], '7a4a2a', WOOD, 16); s.cyl(x, h, z, .23, .02, 'e6d2ac', PLASTER, 16); [s.rod((x + cos(a) * .235, h, z + sin(a) * .235), (x + cos(a + .3) * .2, h * .35, z + sin(a + .3) * .2), .008, 'e6d2ac', PLAIN, n=4) for a in np.linspace(0, tau, 10, False)]
+    [man(s, x, 0, z, 1.75, c, '5a3a2a', yaw=y, spear=2.6, shield=.42, shcol='c9a06a') for x, z, c, y in ((-3.6, -4.6, '7a2f20', .5), (-5.1, -5.6, 'd8a24a', .5), (-6.8, -6.8, '7a2f20', .6), (4.2, -5.4, 'd8a24a', -.5), (5.6, -6.6, '7a2f20', -.6))]
+    flag(s, -2.7, 0, -3.6, 3.6, 1.3, .9, lambda u, v: 'd8a24a' if abs(u - .5) + abs(v - .5) < .28 else '8a2a20', .2)
+    for i in range(6): x = (-9, 9, -14, 13, -4, 6)[i]; f.loft([(x, 0, -14), (x + .2, 3.4, -14), (x + .5, 4.4, -14)], [.12, .08, .04], '7a5a3a', WOOD, 6); [f.blob(x + .5 + cos(a) * 1.6, 4.5 + .2 * sin(a * 3), -14 + sin(a) * 1.4, .8, '7a7a34', LEAF, .3) for a in np.linspace(0, tau, 7, False)]
+@stage
+def Justinian(s, f):
+    G = 'd9a03a'; M = 'd8d2c6'; n = 40  # San Vitale: the apse of gold
+    v = []; c = []; R = 5.2; r = s.rng
+    for j in range(23):  # the half dome
+        b = pi / 2 * j / 22
+        for i in range(n + 1):
+            a = pi * i / n; u = i / n; t = j / 22; col = mix('d8a23a', 'f2cc66', r.random()); X = (u - .5) * pi
+            if t < .16: col = hexcol(('4a7a3a', '6a9a4a')[(i + j) % 2])
+            if hypot(X, (t - .42) * 1.5) < .3 and t < .62: col = hexcol('2a4a9a' if t < .38 else 'f1ead6')
+            if abs(X) < .16 and .2 < t < .52: col = hexcol('6a2a6a' if t < .42 else 'd8a888')
+            for e, k in ((-.75, 'f1ead6'), (.75, 'f1ead6'), (-1.15, '8a3a2a'), (1.15, '3a6a5a')):
+                if abs(X - e) < .11 and .12 < t < .5: col = hexcol(k if t < .42 else 'd8a888')
+                if abs(hypot(X - e, (t - .47) * 1.4) - .1) < .03: col = hexcol('f6e6a8')
+            v.append((-1.6 - cos(a) * R * cos(b), 2.1 + sin(b) * R * .72, -9.5 - sin(a) * R * cos(b) * .9)); c.append(hexcol(col))
+    s.add(v, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(22) for i in range(n)], None, METAL, cols=c, sheet=True, jitter=.12); s.add(v, [(j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1) for j in range(22) for i in range(n)], None, METAL, cols=c, sheet=True, jitter=.12)
+    for i in range(n):
+        a = pi * (i + .5) / n; x, z = -1.6 - cos(a) * R, -9.5 - sin(a) * R * .9; k = i % 13; s.box(x, 0, z, .5, 2.1, .14, ('7a5a60', '4f6a5c', 'c9bfae', '8a4a40')[(i // 3) % 4], PLASTER, yaw=atan2_(cos(a), sin(a))); s.box(x, 1.95, z, .5, .2, .24, G, METAL, yaw=atan2_(cos(a), sin(a)))
+    for u in (.25, .5, .75): a = pi * u; x, z = -1.6 - cos(a) * (R - .1), -9.5 - sin(a) * (R - .1) * .9; s.box(x, .55, z, .7, .9, .1, 'ffeec0', GLOW, yaw=atan2_(cos(a), sin(a))); voussoirs(s, x, 1.4, z, .35, .1, .2, (G,), yaw=atan2_(cos(a), sin(a)), n=9, legs=.85)
+    voussoirs(s, -1.6, 2.1, -9.4, R, 1.0, .9, (G, 'c98a2c', '3a5a8a', G, '8a3a2a'), n=45); s.box(-1.6 - R - 1.8, 0, -9.2, 2.6, 12, 1.4, M, STONE); s.box(-1.6 + R + 1.8, 0, -9.2, 2.6, 12, 1.4, M, STONE)
+    def basket(x, z, h, col): s.box(x, 0, z, .9, .3, .9, M, PLASTER); s.lathe(x, .3, z, [(.4, 0), (.42, .12), (.33, .24), (.3, .3)], M, PLASTER, 24); s.cyl(x, .6, z, .28, h - 1.6, col, PLASTER, 24, top=.25); s.lathe(x, h - 1.0, z, [(.26, 0), (.3, .08), (.34, .2), (.56, .8)], 'efe8d8', PLASTER, 4, smooth=False, yaw=pi / 4 * 0); s.box(x, h - .2, z, .95, .3, .95, 'efe8d8', PLASTER); [s.loft([(x + cos(a) * .3, h - .95, z + sin(a) * .3), (x + cos(a + .5) * .46, h - .3, z + sin(a + .5) * .46)], [.03, .03], G, METAL, 5) for a in np.linspace(0, tau, 12, False)]
+    for q in (-1, 1):
+        for k, (x, z) in enumerate(((3.6, -7.2), (4.9, -4.6), (6.6, -2.2))):
+            X = -1.6 + q * (x + 1.0); basket(X, z, 4.2, ('5a7a6a', '7a5a62', '6a6a72')[k]);
+            if k < 2: nx, nz = ((4.9, -4.6), (6.6, -2.2))[k]; NX = -1.6 + q * (nx + 1.0); L = hypot(NX - X, nz - z); voussoirs(s, (X + NX) / 2, 4.3, (z + nz) / 2, L / 2 - .35, .4, .7, ('efe6d2', G, '8a3a2a', G), yaw=atan2_(nz - z, NX - X) * -1, n=19); s.box((X + NX) / 2, 6.0, (z + nz) / 2, L + .6, 3.4, .6, 'c9973a', METAL, yaw=-atan2_(nz - z, NX - X))
+    hang(s, -4.2, 3.7, -5.2, 6, .62, n=12); hang(s, 2.9, 3.9, -6, 6, .5, n=10); hang(s, -1.6, 4.4, -8.6, 6, .8, n=16)
+    s.box(-1.6, 0, -11, 2.4, 1.1, 1.1, 'efe6d2', PLASTER); s.box(-1.6, 1.1, -11, 2.7, .14, 1.4, 'efe6d2', PLASTER); s.box(-1.6, .2, -10.42, 1.9, .7, .05, '7a1f2a', PLASTER); [s.rod((-1.6, y, -10.9), (-1.6 + dx, y + dy, -10.9), .035, 'f0cc60', METAL) for y, dx, dy in ((1.24, 0, .8), (1.75, .24, 0), (1.75, -.24, 0))]
+    [man(s, x, 0, z, 1.78, c, 'd0a080', yaw=y, helm=h, spear=sp, cape=cp, shield=sh, shcol='3a6a4a') for x, z, c, h, sp, cp, sh, y in ((-5.4, -4.8, 'efe6d2', None, 0, '5a2a5a', None, .6), (-6.3, -4.1, '8a3a2a', GOLD, 2.5, None, .4, .7), (-4.6, -6.2, 'd9c9a0', None, 0, None, None, .4), (3.0, -4.6, '8a3a2a', GOLD, 2.5, None, .4, -.6))]
+
+@stage
+def Frederick(s, f):
+    Y = 'e2b85a'; ST = 'e6ddc8'; r = f.rng  # Sanssouci and its vineyard terraces
+    for k in range(6):
+        z = -19 - k * 4.0; y = k * .62; f.box(-5, y - .62, z - 20, 52, .62, 40, '6a7a4a', EARTH); f.box(-5, y, z - .05, 52, .55, .4, 'c9bda0', STONE); f.box(-5, y + .55, z, 52, .1, .6, ST, PLASTER)
+        for i in range(34): x = -30 + i * 1.5; abs(x + 5) > 2.6 and (f.box(x, y + .1, z + .22, 1.1, .42, .06, ('3a5a4a', '46684a', '3a5a4a', 'c98a48')[(i + k) % 4], LEAF if (i + k) % 4 < 3 else GLOW), i % 2 == 0 and f.tree(x + .7, y + .62, z - .8, 1.5, 'cypress', '35502f'))
+        f.stairs(-5, y, z + 1.5, 4.4, 2.6, .62, 5, ST, PLASTER, 0)
+    y0 = 3.5
+    with f.push(-5, y0, -46):
+        f.box(0, 0, 0, 36, 5, 6, Y, PLASTER); f.box(0, 5, 0, 36.6, .5, 6.6, ST, PLASTER); f.hip(0, 5.5, 0, 36, 1.4, 6, '6a7f74', METAL); [f.lathe(x, 5.5, 3.2, [(.2, 0), (.1, .2), (.3, .6), (.12, .9), (.2, 1.0)], ST, PLASTER, 10) for x in np.linspace(-17, 17, 18)]
+        for x in np.linspace(-16.5, 16.5, 15):
+            if abs(x) > 3.4: f.box(x, .3, 3.0, 1.2, 3.3, .1, 'ffcf80' if int(x * 3) % 3 else 'ffe0a0', GLOW); voussoirs(f, x, 3.6, 3.05, .6, .16, .14, (ST,), n=8); [f.box(x, .3 + q * .8, 3.08, 1.2, .06, .05, ST, WOOD) for q in range(5)]
+            man(f, x + 1.18, .2, 3.25, 4.4, ST, ST)
+        f.lathe(0, 0, 3, [(3.9, 0), (3.9, 5.2)], Y, PLASTER, 28); f.lathe(0, 5.2, 3, [(4.1, 0), (4.1, .5)], ST, PLASTER, 28); f.dome(0, 5.7, 3, 3.9, 3.3, '5f8a78', METAL, 32, 9); f.blob(0, 9.1, 3, .4, GOLD, METAL); [f.box(sin(a) * 3.92, .3, 3 + cos(a) * 3.92, 1.3, 3.7, .1, 'ffd890', GLOW, yaw=a) for a in (-.9, -.3, .3, .9)]
+    s.lathe(-5, 0, -13, [(4.2, 0), (4.4, .5), (4.0, .55), (3.9, .2)], ST, PLASTER, 40); s.cyl(-5, .15, -13, 3.95, .2, '4a7a9a', WATER, 40); s.lathe(-5, .2, -13, [(.7, 0), (.3, .5), (.35, .9), (1.3, 1.3), (1.2, 1.36)], ST, PLASTER, 24); [s.loft([(-5, 1.4, -13), (-5 + cos(a) * .5 * k, 1.4 + 2.6 / k, -13 + sin(a) * .5 * k), (-5 + cos(a) * 1.5 * k, .4, -13 + sin(a) * 1.5 * k)], [.05, .035, .02], 'cfe4f0', GLASS, 5, fine=4) for k in (1, 2) for a in np.linspace(0, tau, 10, False)]
+    for x, z in ((-10.6, -11), (.6, -11.4), (5.4, -9.4), (-14, -9)): statue(s, x, 0, z, 2.9, 'e9e4d8')
+    for i in range(8): x = (-8.4, -3, 3.4, 8, -12, 11, 14, -16)[i]; z = -8 - i % 3; s.box(x, 0, z, .8, .7, .8, ST, WOOD, top=1.05); s.tree(x, .7, z, 1.9, 'round', '3f5f34')
+    s.rod((-1.75, 0, -1.3), (-1.75, 1.05, -1.3), .022, '6a4426', WOOD); [s.rod((-1.75, .12, -1.3), (-1.75 + cos(a) * .28, 0, -1.3 + sin(a) * .28), .018, '6a4426', WOOD) for a in (0, 2.1, 4.2)]; s.add([(-2.1, 1.05, -1.2), (-1.4, 1.05, -1.2), (-1.4, 1.5, -1.42), (-2.1, 1.5, -1.42)], [(0, 1, 2, 3), (3, 2, 1, 0)], '6a4426', WOOD, sheet=True); [s.add([(x, 1.1, -1.18), (x + .3, 1.1, -1.18), (x + .3, 1.46, -1.38), (x, 1.46, -1.38)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'f4ecd8', PLASTER, sheet=True) for x in (-2.07, -1.73)]
+    for x, z in ((-2.35, -1.6), (2.2, -2.2), (-3.6, -3.2), (3.6, -3.6)): s.lathe(x, 0, z, [(.17, 0), (.045, .08), (.03, 1.25), (.13, 1.3)], 'c9ccd0', METAL, 12); [candle(s, x + cos(a) * .1, 1.32, z + sin(a) * .1, .2) for a in np.linspace(0, tau, 4, False)]
+    def hound(x, z, yaw, k=.75, col='8a7a6a'):
+        with s.push(x, 0, z, yaw, k): s.loft([(-.42, .62, 0), (-.1, .56, 0), (.25, .6, 0), (.45, .72, 0), (.53, .82, 0)], [(.1, .13), (.085, .1), (.12, .17), (.08, .1), (.06, .07)], col, FUR, 10, fine=3); s.loft([(.5, .85, 0), (.62, .84, 0), (.8, .78, 0)], [.07, .055, .02], col, FUR, 8, fine=2); [s.loft([(a, .55, e * .06), (a + d, .28, e * .06), (a + .02, .0, e * .06)], [.055, .026, .02], col, FUR, 6, fine=2) for a, d in ((-.38, -.09), (.3, .04)) for e in (-1, 1)]; s.loft([(-.48, .6, 0), (-.66, .4, 0), (-.8, .36, 0)], [.02, .015, .005], col, FUR, 5, fine=2); [s.loft([(.52, .9, e * .04), (.45, .9, e * .09)], [.03, .006], col, FUR, 5) for e in (-1, 1)]
+    hound(1.15, -.5, 2.6, .5); hound(-1.0, -1.0, .4, .46, 'b9a890')
+@stage
+def Isabella(s, f):
+    R = 'b5653f'; R2 = 'c98058'; r = f.rng  # Granada, January 1492
+    f.push(1, -4.4, -4)
+    f.loft([(-44, 0, -40), (-24, 3, -38), (-8, 5.4, -36), (8, 3.6, -38), (24, 0, -42)], [(9, 3), (10, 4), (11, 5), (10, 4), (8, 2)], '6a7248', EARTH, 16, fine=4)
+    def tw(x, z, w, h, y=8.6): f.box(x, y - 3, z, w, h + 3, w, mix(R, R2, r.random()), PLASTER); merlons(f, x, y + h, z + w / 2, w, R2, step=.7, h=.45, d=.3, code=PLASTER); [f.box(x + e * w * .2, y + h * .55, z + w / 2, w * .13, h * .16, .06, DARK) for e in (-1, 1)]
+    for x, z, w, h in ((-13, -33.6, 4.2, 6.2), (-8.4, -33.6, 2.6, 4.4), (-4.4, -33, 3.6, 7.2), (.4, -34, 2.4, 4), (-18, -35, 3, 4.6), (5, -35, 3.2, 3.6)): tw(x, z, w, h)
+    for a, b in ((-20, -13), (-13, -4), (-4, 7)): f.box((a + b) / 2, 5.4, -34.6, b - a, 5.4, 1, R, PLASTER); merlons(f, (a + b) / 2, 10.8, -34.2, b - a, R2, step=.7, h=.45, d=.3, code=PLASTER)
+    f.box(-9, 9, -38, 9, 3, 6, R2, PLASTER); f.hip(-9, 12, -38, 9, 1.4, 6, '9a5a3a', TILE); f.box(-1.6, 9, -39, 5, 4.4, 5, 'e2cfa8', PLASTER); f.box(-1.6, 13.2, -39, 5.3, .5, 5.3, 'd0b888', PLASTER); [f.tree(r.uniform(-30, 16), r.uniform(2.6, 5), -31 - r.random() * 3, r.uniform(2.5, 4.2), 'cypress', '35502f') for _ in range(34)]
+    f.stack.pop()
+    for i in range(60): x = r.uniform(-34, 26); z = -22 - r.random() * 8; w = r.uniform(1.4, 2.6); h = r.uniform(1.3, 2.6); f.box(x, .0, z, w, h, w, 'ece2d0', PLASTER); f.hip(x, h, z, w, .6, w, 'a8603c', TILE); f.box(x, h * .4, z + w / 2, .3, .45, .05, DARK)
+    arms = lambda u, v: (('b5282c' if (hypot((u % .5 - .25) * 2, (v % .5 - .25) * 2) > .24) else 'e8c050') if (u < .5) == (v < .5) else ('f1ead8' if hypot((u % .5 - .25) * 2, (v % .5 - .25) * 2) > .26 else '6a2a6a'))
+    for x, z, h, y in ((-2.3, -3.0, 4.0, .15), (-4.0, -5.4, 4.4, .1), (3.4, -4.8, 4.1, -.15), (-7.8, -9, 4.4, .1)): flag(s, x, 0, z, h, 1.7, 1.25, arms, y, wave=.09, m=26, n=22)
+    for x, z, w, h, a, b in ((-5.8, -8, 4, 3.7, 'f1ead8', 'b5282c'), (5.6, -9.4, 4.2, 3.9, 'f1ead8', 'd8aa48'), (-11, -12, 4.2, 3.8, 'f1ead8', '3a5a8a'), (10, -14, 4, 3.6, 'f1ead8', 'b5282c')): tent(s, x, z, w, h, a, b)
+    [man(s, x, 0, z, 1.78, c, 'd0a080', yaw=y, helm='c8ccd0', spear=2.8, cape=cp, pants='9aa0a6') for x, z, c, cp, y in ((-3.4, -4.4, 'a8adb2', 'b5282c', .4), (2.7, -4.0, 'a8adb2', '3a3a6a', -.4), (-6.2, -5.6, 'a8adb2', None, .5), (4.7, -6.0, 'a8adb2', None, -.5))]; man(s, -4.6, 0, -4.0, 1.72, '2a2422', 'd0a080', yaw=.5)
+    s.box(2.0, 0, -1.8, .7, .75, .6, '6a4426', WOOD); s.box(2.0, .75, -1.8, 1.0, .05, .8, 'a8283a', PLASTER); s.lathe(2.1, .8, -1.8, [(.09, 0), (.02, .04), (.02, .4), (.03, .44)], GOLD, METAL, 10); [s.rod(a, b, .016, GOLD, METAL) for a, b in (((2.1, 1.2, -1.8), (2.1, 1.62, -1.8)), ((1.98, 1.48, -1.8), (2.22, 1.48, -1.8)))]; rug(s, 0, -.3, 3.6, 2.6, '4a2a5a', 'd8aa48')
+@stage
+def Harun(s, f):
+    r = f.rng; E = 'c9a878'; N = 'b5946a'  # Madinat al-Salam by night
+    f.box(-9, 0, -44, 60, 3.6, 2, N, STONE); merlons(f, -9, 3.6, -43.4, 60, N, step=1.1); [(f.cyl(x, 0, -43, 1.6, 4.8, E, PLASTER, 18), merlons(f, x, 4.8, -41.8, 2.4, E, step=.7)) for x in np.linspace(-37, 19, 11)]
+    with f.push(-9.5, 1, -56): f.box(0, 0, 0, 13, 6.5, 11, E, PLASTER); arcwall(f, 0, 0, 6.4, 6.4, 8.4, 1.8, 2.1, 3.7, 'd8bc8c', point=.25, soffit='2f7a7a'); f.box(0, 0, 5.7, 4.2, 6.2, .1, 'ffb860', GLOW); [f.box(e * (4.6 + .0), 1.0 + 2.6 * k, 5.6, 1.2, 1.7, .1, 'ffb050', GLOW) for e in (-1, 1) for k in (0, 1)]; f.cyl(0, 6.5, 0, 4.2, 2.0, 'd8bc8c', PLASTER, 28); f.lathe(0, 8.1, 0, [(4.24, 0), (4.24, .3)], '2f8a7a', PLASTER, 28); onion(f, 0, 8.5, 0, 4.1, 5.2, '2f8a66', GOLD, PLASTER, .12, 32, 16); f.loft([(-.5, 15.1, 0), (0, 15.3, 0), (.5, 15.4, 0), (.7, 15.8, 0)], [.14, .2, .16, .08], GOLD, METAL, 8, fine=2); f.rod((0, 15.3, 0), (.1, 16.2, 0), .1, GOLD, METAL); f.rod((.0, 15.9, 0), (1.3, 16.2, 0), .03, GOLD, METAL)
+    for i in range(110): x = r.uniform(-44, 32); z = -48 - r.random() * 24; w = r.uniform(1.6, 3); h = r.uniform(2, 4.6); (abs(x + 9.5) < 8.5 and z > -64) or (f.box(x, 0, z, w, h + 1.4, w, mix(E, '9a7a58', r.random()), PLASTER), r.random() < .4 and f.dome(x, h + 1.4, z, w * .42, w * .4, ('c9a878', '2f8a7a')[r.random() < .3], PLASTER, 12, 5), f.box(x + r.uniform(-.3, .3), h * .75, z + w / 2, .3, .42, .05, ('ffb050', 'ffd080')[r.random() < .4], GLOW))
+    for x, z, h in ((5, -52, 11), (-27, -56, 12), (17, -60, 11)): minaret(f, x, z, h, .55, 'd8bc8c', 0, '2f8a7a')
+    for i in range(20): palm(f, r.uniform(-34, 26), -.2, -39 - r.random() * 3, r.uniform(4, 7))
+    for x, z, y in ((-13, -20, .2), (6.4, -24, -.3), (-19, -27, .1), (-1, -33, .3), (11, -28, 0)): boat(f, x, z, 6, 1.3, .5, '4a3020', y=-1.05, yaw=y, sail='d8c8a8' if x < 0 else None, mast=4.4, lateen=True); f.blob(x + 1.6, .1, z + .3, .13, 'ffb050', GLOW, 1.2)
+    T = ('2f8a8a', 'e6dcc4', '2a4f8a', 'd8aa48')  # the pavilion on the bank
+    for x0, x1, rr in ((-8.2, -4.6, 1.45), (-4.6, 3.2, 3.35)): X = (x0 + x1) / 2; arcwall(s, X, 0, -3.6, x1 - x0, 5.6, .5, rr, 2.0, 'cfae7c', point=.22, soffit='2f7a7a'); voussoirs(s, X, 2.0, -3.32, rr, .3, .08, T, n=33, point=.22, legs=2.0); [s.box(X - (x1 - x0) / 2 + .2 + i * .3, 5.2, -3.32, .24, .3, .06, T[i % 4], PLASTER) for i in range(int((x1 - x0) / .3))]
+    for i in range(24): x = -8 + i * .46; s.box(x, 0, -3.5, .07, .7, .07, '6a4426', WOOD)
+    s.box(-2.6, .7, -3.5, 11.2, .08, .2, '6a4426', WOOD)
+    for x, y, z in ((-2.9, 2.75, -2.6), (-4.6, 2.5, -3.0), (2.3, 2.9, -2.8), (-6.4, 2.7, -3.2)): s.rod((x, y + .4, z), (x, y + 3, z), .008, GOLD, METAL); s.lathe(x, y, z, [(.04, 0), (.15, .1), (.17, .22), (.08, .36), (.02, .44)], 'ffb450', GLOW, 8, smooth=False); [s.loft([(x + cos(a) * .05, y, z + sin(a) * .05), (x + cos(a) * .17, y + .1, z + sin(a) * .17), (x + cos(a) * .18, y + .24, z + sin(a) * .18), (x, y + .46, z)], [.01] * 4, GOLD, METAL, 4) for a in np.linspace(0, tau, 8, False)]
+    rug(s, -.4, -.7, 4.8, 2.8, '7a1f2a', '2a4f6a'); [s.blob(x, .2, z, .36, c, PLASTER, .5, 16) for x, z, c in ((-3.7, -2.3, 'a82a30'), (-4.5, -2.0, 'd8aa48'), (-3.0, -2.6, '2f6a7a'))]; books(s, -2.3, 0, -1.6, 6); books(s, -2.75, 0, -1.4, 3, .6); s.lathe(-1.9, 0, -2.2, [(.16, 0), (.03, .05), (.03, .4), (.26, .46), (.27, .5)], 'c9963a', METAL, 16); pot(s, -1.9, .5, -2.2, .07, '2f8a8a'); [s.blob(-1.8 + .06 * i, .53, -2.1, .035, 'b5402a', PLASTER) for i in range(3)]
+@stage
+def Sargon(s, f):
+    M = 'b98a5a'; M2 = 'a07448'; r = f.rng  # Agade by the river, first of empires
+    def zig(x, z, tiers, y=0, yaw=.3):
+        with f.push(x, y, z, yaw):
+            h0 = 0
+            for w, d, h in tiers:
+                f.box(0, h0, 0, w, h, d, mix(M, M2, r.random() * .6), STONE, top=.94)
+                for i in range(int(w / 1.5)): X = -w / 2 + .75 + i * (w - 1.5) / max(1, int(w / 1.5) - 1); f.box(X * .98, h0, d / 2 * .985, .6, h * .98, .5, M2, STONE, top=.94)
+                f.box(0, h0 + h, 0, w * .95, .25, d * .95, 'c9a070', PLASTER); h0 += h + .2
+            w, d, h = tiers[0]; f.add([(-1.4, 0, d / 2 + 8), (1.4, 0, d / 2 + 8), (1.4, h, d / 2 - .3), (-1.4, h, d / 2 - .3), (-1.4, 0, d / 2 - .3), (1.4, 0, d / 2 - .3)], [(0, 1, 2, 3), (0, 3, 4), (1, 5, 2)], 'c9a070', STONE, sheet=True); [f.box(0, h * i / 18, d / 2 + 8 - 8.3 * i / 18, 2.6, .16, .5, 'd8b484', STONE) for i in range(18)]
+            f.box(0, h0, 0, 3.2, 2.4, 2.8, 'e6dcc4', PLASTER); f.box(0, h0, 1.42, .9, 1.7, .1, DARK); merlons(f, 0, h0 + 2.4, 1.2, 3.2, '3a6a9a', step=.5, h=.35, d=.3, code=PLASTER)
+    zig(-6.5, -39, ((18, 14, 5), (12.5, 9.6, 3.2), (7.5, 6, 2.4)))
+    for i in range(14): x = -40 + i * 5.6; wall(f, x, -27, 5.6, 2.9, 1.2, M, y=-.2, step=.8); tower(f, x + 2.8, -26.6, 2, 4.0, M2, y=-.2, step=.7)
+    for i in range(80): x = r.uniform(-40, 34); z = -30 - r.random() * 22; w = r.uniform(1.6, 3.2); h = r.uniform(1.4, 2.6); (abs(x + 6.5) < 12 and z < -28 and z > -48) or (f.box(x, 0, z, w, h, w, mix(M, 'd8b484', r.random()), PLASTER), f.box(x, h, z, w * 1.02, .2, w * 1.02, M2, PLASTER), f.box(x, h * .3, z + w / 2, .4, .7, .05, DARK))
+    for i in range(26): palm(f, r.uniform(-34, 28), -.2, -23 - r.random() * 3.5, r.uniform(5, 8))
+    for x, z in ((-4.2, -12), (3.6, -16), (-11, -17)): s.lathe(x, -.75, z, [(.5, 0), (1.15, .25), (1.3, .75), (1.2, .85)], '6a4a2e', THATCH, 20); man(s, x, -.45, z, 1.6, 'd8c49a', 'a06a48', yaw=.4)
+    boat(s, -8.5, -14, 6.5, 1.3, .5, 'a07a48', yaw=.2, y=-.7, rise=2.2, sail='e0cc9c', mast=3.6)
+    for i in range(130): x = r.uniform(-13, 12); z = -5.2 - r.random() * 3.2; abs(x) > 1.6 and (s.loft([(x, -.3, z), (x + .05, 1.0, z), (x + r.uniform(-.3, .3), r.uniform(1.5, 2.3), z + .1)], [(.016, .01), (.018, .008), (.003, .003)], ('8a9a4a', '6f8a3f', 'a8a05a')[i % 3], LEAF, 4), i % 3 == 0 and s.loft([(x, 1.7, z), (x + .02, 2.0, z)], [.03, .012], 'c9a878', FUR, 5))
+    s.push(-1.9, 0, -.6, 0, .8)
+    s.loft([(-2.9, 0, -3.1), (-2.9, 1.7, -3.1), (-2.85, 2.7, -3.1), (-2.75, 3.1, -3.1)], [(.68, .16), (.62, .15), (.42, .12), (.1, .06)], '5f5650', ROCK, 16, fine=3); [man(s, x, y, -2.92, h, '7a6f66', '7a6f66', yaw=.3) for x, y, h in ((-2.8, 1.75, .8), (-3.2, 1.05, .46), (-2.95, 1.0, .46), (-2.7, 1.05, .46), (-3.1, .45, .46), (-2.8, .45, .46), (-2.5, .5, .46))]; s.lathe(-2.8, 2.75, -2.97, [(.07, 0), (.001, .02)], GOLD, METAL, 8); s.stack.pop()
+    [man(s, x, 0, z, 1.72, c, 'a06a48', yaw=y, helm=BRONZE, spear=2.5, shield=.4, shcol='8a5a34') for x, z, c, y in ((-4.6, -4.2, 'd8c49a', .5), (3.2, -3.8, '8a3a24', -.5), (4.6, -4.4, 'd8c49a', -.6))]; pot(s, 1.9, 0, -2.1, .3, 'b5744a', '3a2a22'); pot(s, 2.5, 0, -2.5, .22, 'c98a5a')
+@stage
+def Ashurbanipal(s, f):
+    A = 'c9b48e'; r = s.rng; L = 'd2bf9a'  # Nineveh: the library and the lion hunt
+    s.box(-2, 0, -9.4, 26, 7, .5, '7a4a34', PLASTER); arc = -4.0
+    s.box(arc, 0, -9.1, 3.0, 4.9, .3, DARK); s.box(arc, 0, -9.0, 2.4, 4.5, .3, 'ffd890', GLOW); voussoirs(s, arc, 4.1, -8.9, 1.5, .45, .5, ('2a4f8a', 'd8aa48', 'efe6d2'), n=21)
+    def lamassu(x, z, q):
+        with s.push(x, 0, z, 0, 1.0):
+            s.box(0, 0, 0, 1.5, .25, 2.6, A, PLASTER); s.loft([(0, 1.9, -1.2), (0, 1.95, -.4), (0, 2.1, .5), (0, 2.5, .9)], [(.42, .5), (.44, .52), (.5, .62), (.4, .5)], L, PLASTER, 14, fine=3); [s.loft([(e * .28, .25, zz), (e * .28, .9, zz + .05), (e * .26, 1.7, zz)], [.15, .13, .2], L, PLASTER, 8, fine=2) for e in (-1, 1) for zz in (-1.0, .25, .85)]
+            s.loft([(0, 2.7, .95), (0, 3.2, 1.05), (0, 3.7, 1.1)], [(.3, .3), (.28, .3), (.27, .29)], L, PLASTER, 14, fine=2); s.blob(0, 3.5, 1.15, .33, 'd8c49e', PLASTER, 1.2, 14); s.loft([(0, 3.35, 1.4), (0, 2.9, 1.45), (0, 2.5, 1.35)], [(.24, .1), (.24, .12), (.17, .08)], 'a8906a', PLASTER, 10, fine=2); s.cyl(0, 3.78, 1.05, .33, .5, 'e0ccA0'.lower(), PLASTER, 18); [s.loft([(e * .33, 3.8 + .1 * k, 1.05), (e * .3, 3.86 + .1 * k, 1.36), (0, 3.92 + .1 * k, 1.4)], [.03, .035, .01], GOLD, PLASTER, 6, fine=2) for e in (-1, 1) for k in range(3)]
+            for e in (-1, 1): [s.loft([(e * .4, 2.3 + .05 * k, .5), (e * .62, 3.0 + .13 * k, -.1 - .1 * k), (e * .6, 3.2 + .2 * k, -.8 - .16 * k)], [(.07, .12), (.06, .13), (.01, .04)], ('d8c49e', 'b0422c', '2a4f8a')[k % 3], PLASTER, 6, fine=3) for k in range(6)]
+            s.loft([(0, 3.62, 1.46), (0, 3.44, 1.56), (0, 3.4, 1.46)], [.04, .07, .04], 'd8c49e', PLASTER, 6); [s.blob(e * .13, 3.6, 1.43, .06, '3a2c24', PLAIN, .5) for e in (-1, 1)]; [s.loft([(e * .03, 3.7, 1.47), (e * .15, 3.74, 1.45), (e * .27, 3.67, 1.36)], [.03, .035, .02], 'a8906a', PLASTER, 6, fine=2) for e in (-1, 1)]
+    s.push(-1.9, 0, -2.2, 0, .74); lamassu(-6.0, -7.8, 1); lamassu(.2, -7.8, -1); s.stack.pop()
+    def lion(g, x, y, z, k, yaw=0, col=L):
+        with g.push(x, y, z, yaw, k): g.loft([(-.8, .7, 0), (-.3, .68, 0), (.3, .75, 0), (.7, .92, 0)], [(.1, .2), (.1, .17), (.12, .25), (.1, .22)], col, PLASTER, 10, fine=3); g.blob(.75, .98, 0, .27, mix(col, '7a5a3a', .4), PLASTER, 1, 12); g.loft([(.85, 1.02, 0), (1.08, .97, 0)], [.15, .08], col, PLASTER, 8); [g.loft([(a, .62, 0), (a + d, .3, 0), (a + d * 1.6, .02, 0)], [.1, .06, .05], col, PLASTER, 6, fine=2) for a, d in ((-.7, -.16), (-.52, .1), (.38, .14), (.55, .3))]; g.loft([(-.85, .8, 0), (-1.15, .7, 0), (-1.3, .95, 0)], [.045, .035, .06], col, PLASTER, 6, fine=3)
+    for j in range(3):  # reliefs along the right wall and the far left
+        y = .5 + j * 1.35; s.box(4.6, y, -9.0, 8.4, 1.22, .22, A, PLASTER); s.box(-12, y, -9.0, 7, 1.22, .22, A, PLASTER)
+        for i in range(5): lion(s, 1.4 + i * 1.75 + .3 * j, y + .04, -8.86, .82, 0, mix(L, A, .4)) if (i + j) % 3 else man(s, 1.4 + i * 1.75 + .3 * j, y + .05, -8.86, 1.08, L, L, yaw=-1.2, spear=1.6)
+        for i in range(3): lion(s, -14 + i * 2.2, y + .04, -8.86, .82, 0, mix(L, A, .4))
+    [s.box(-14 + i * .42, 5.35 + .5 * (k), -9.05, .36, .42, .2, ('2a4f8a', 'd8aa48', 'efe6d2', 'b0422c')[(i + 2 * k) % 4], PLASTER) for i in range(66) for k in range(2) if not (-5.7 < -14 + i * .42 < -2.3)]
+    def shelf(x, z, yaw, w=2.6):
+        with s.push(x, 0, z, yaw):
+            [s.box(e * w / 2, 0, 0, .1, 3.0, .5, '5a3a24', WOOD) for e in (-1, 1)]
+            for k in range(6): s.box(0, .15 + k * .52, 0, w, .06, .5, '5a3a24', WOOD); X = -w / 2 + .14;
+            for k in range(6):
+                X = -w / 2 + .14
+                while X < w / 2 - .14: t = r.uniform(.05, .1); h = r.uniform(.24, .38); s.box(X, .21 + k * .52, .05, t, h, .28, mix('c98a58', 'a86a40', r.random()), PLASTER, yaw=r.uniform(-.1, .1)); X += t + r.uniform(.01, .05)
+    shelf(-8.9, -4.6, .75); shelf(3.6, -4.8, -.55); shelf(6.0, -3.2, -.9); shelf(-10.6, -2.4, 1.1)
+    s.box(-2.7, 0, -2.6, 1.5, .8, .8, '6a4426', WOOD); [s.box(-3.2 + i * .28, .8 + .05 * (i % 2), -2.6 + .1 * sin(i * 3), .2, .06, .28, 'c98a58', PLASTER, yaw=i) for i in range(5)]; [s.box(-3.3 + i * .2, .8, -2.2, .03, .02, .2, 'e6d8b8', WOOD, yaw=.4 * i) for i in range(3)]
+    for x, z in ((-5.4, -5.6), (1.0, -6.0), (2.5, -2.6), (-7.0, -2.0)): s.lathe(x, 0, z, [(.26, 0), (.06, .1), (.045, 1.35), (.24, 1.5), (.26, 1.56)], BRONZE, METAL, 14)
+    for x in (-9.3, 2.0, 8): column(s, x, 0, -6.8, .3, 6, '6a3424', 20, 'd8aa48')
+    s.box(-2, 6.6, -6.8, 26, .5, .6, '4a2c1c', WOOD); [s.box(-14 + i * 1.3, 7.1, -5, .3, .3, 9, '4a2c1c', WOOD) for i in range(20)]
+@stage
+def Gilgamesh(s, f):
+    r = s.rng; BK = ('6a4630', '5a3a2a', '7a5438'); Gs = ('24462e', '30583a', '1c3826', '3d6a44')  # the Cedar Forest of Humbaba
+    def cedar(g, x, z, R, h=26, lim=True):
+        n = 22; K = 12; v = []; c = []; ph = r.random() * 6
+        for j in range(K + 1):
+            t = j / K; y = -.4 + h * t
+            for i in range(n): a = tau * i / n; flare = 1 + 1.3 * max(0, 1 - y / 2.2) ** 2.2 * (.55 + .45 * sin(5 * a + ph)); q = R * (1 - .45 * t) * flare * (1 + .07 * sin(9 * a + ph + t * 4) + .03 * r.uniform(-1, 1)); v.append((x + sin(a) * q, y, z + cos(a) * q)); c.append(mix(BK[int(i + ph) % 3], '4a5a30', .35 * max(0, sin(a + ph)) * max(0, 1 - t * 2)))
+        g.add(v, [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(K) for i in range(n)], None, WOOD, smooth=True, cols=c)
+        if lim:
+            for i in range(9):
+                a = i * 2.4 + ph; y = r.uniform(4, 11); L = r.uniform(2.5, 5); e = (x + cos(a) * L, y + .3, z + sin(a) * L); g.loft([(x, y - .5, z), (x + cos(a) * L * .5, y, z + sin(a) * L * .5), e], [R * .2, R * .12, .03], BK[0], WOOD, 7, fine=2); [g.blob(x + cos(a + d) * L * u, y + .25 + .15 * d, z + sin(a + d) * L * u, r.uniform(.7, 1.3), Gs[(i + k) % 4], LEAF, .28, 9) for k, (u, d) in enumerate(((.55, .1), (.75, -.15), (.95, .05), (1.1, .2)))]
+    for x, z, R in ((-4.6, -7.4, .95), (-8.8, -10, 1.15), (4.9, -7.6, 1.05), (-2.1, -13.5, 1.0), (2.6, -15, .9), (8.6, -12, 1.2), (-6.4, -17, 1.1), (-13.5, -15, 1.3)): cedar(s, x, z, R)
+    for i in range(34): x = r.uniform(-30, 28); z = -20 - r.random() * 26; cedar(f, x, z, r.uniform(.6, 1.1), 24, False)
+    s.loft([(-7.6, .7, -4.7), (-3.2, .62, -4.3), (-1.3, .55, -3.9)], [.62, .56, .5], BK[2], WOOD, 18, fine=2); s.loft([(-1.32, .55, -3.9), (-1.2, .55, -3.87)], [.5, .02], 'd8a870', WOOD, 18); [s.rod((-6 + i * 1.1, .9, -4.5), (-6.2 + i * 1.1, 2.1, -4.2 + .3 * (i % 2)), .09, BK[1], WOOD, .03) for i in range(4)]
+    s.lathe(2.1, 0, -3.0, [(.95, -.1), (.72, .3), (.66, .75), (.66, .8)], BK[1], WOOD, 18); [s.add([(2.1 + .64 * cos(a), .8, -3 + .64 * sin(a)), (2.1, 1.0, -3), (2.1 + .64 * cos(a + .4), .8, -3 + .64 * sin(a + .4))], [(0, 1, 2), (2, 1, 0)], 'd8a870', WOOD, sheet=True) for a in np.linspace(0, tau, 16, False)]
+    with s.push(-3.1, .1, -11.6, .25, 1.5):  # the guardian's face, grown into the rock
+        crag(s, 0, -.6, -.8, 4, 3.6, 2.4, '4a5044', 14, 7, .12); s.blob(0, 1.35, .25, .85, '5a6050', ROCK, 1.15, 16)
+        for e in (-1, 1): s.blob(e * .33, 1.6, .98, .17, '0f120e', PLAIN, .8, 10); s.blob(e * .33, 1.6, 1.08, .055, 'ffb040', GLOW); s.loft([(e * .08, 1.85, 1.0), (e * .36, 1.95, 1.0), (e * .65, 1.75, .8)], [.09, .1, .05], '6a705e', ROCK, 8, fine=2)
+        for k in range(7): s.loft([(cos(a) * (.18 + .09 * k), .95 - .0 * k + sin(a) * (.1 + .065 * k), 1.1 - .035 * k) for a in np.linspace(pi, tau, 12)], [.045] * 12, ('6a705e', '4a5044')[k % 2], ROCK, 6, fine=2)
+        [s.loft([(-.3 + .12 * i, .98, 1.12), (-.3 + .12 * i, .86, 1.16)], [.035, .006], 'd8d0b8', PLASTER, 5) for i in range(6)]
+    for i in range(170): x = r.uniform(-11, 11); z = -1.6 - r.random() * 11; abs(x) > 1.2 and [s.loft([(x, 0, z), (x + cos(a) * .22, .38, z + sin(a) * .22), (x + cos(a) * .55, .3, z + sin(a) * .55)], [(.03, .006), (.075, .006), (.006, .003)], ('3f7a3a', '57903f', '2f5f34')[i % 3], LEAF, 4) for a in np.linspace(i, i + tau, 7, False)]
+    [crag(s, x, -.15, z, w, w * .5, w * .8, '55604a', yaw=x) for x, z, w in ((-2.2, -1.9, .8), (3.4, -2.3, 1.1), (-5.2, -3.2, 1.4), (1.4, -2.4, .5))]
+@stage
+def Nebuchadnezzar(s, f):
+    B = '1f4f9c'; B2 = '2a63b0'; G = 'e0b048'; W = 'f1e8d6'  # the Ishtar Gate and the Processional Way
+    def beast(g, x, y, z, k, kind, yaw=0, col=G):
+        with g.push(x, y, z, yaw, k):
+            if kind == 'lion': g.loft([(-.8, .7, 0), (-.3, .68, 0), (.3, .75, 0), (.7, .92, 0)], [(.05, .2), (.05, .17), (.06, .25), (.05, .22)], W, PLASTER, 8, fine=2); g.blob(.75, .98, 0, .2, G, PLASTER, 1.2, 10); g.loft([(.85, 1.02, .04), (1.08, .97, .04)], [.13, .07], W, PLASTER, 6); g.loft([(-.85, .8, 0), (-1.15, .7, 0), (-1.3, .95, 0)], [.045, .035, .06], G, PLASTER, 6, fine=2)
+            elif kind == 'bull': g.loft([(-.8, .85, 0), (0, .85, 0), (.7, .95, 0)], [(.05, .24), (.05, .22), (.06, .27)], G, PLASTER, 8, fine=2); g.loft([(.75, 1.1, .02), (1.05, 1.0, .03)], [.14, .08], G, PLASTER, 6); g.loft([(.85, 1.22, 0), (1.05, 1.4, 0), (1.0, 1.55, 0)], [.04, .03, .01], W, PLASTER, 5); g.loft([(-.85, .95, 0), (-1.0, .5, 0)], [.03, .05], B, PLASTER, 5)
+            else: g.loft([(-.8, .75, 0), (0, .75, 0), (.55, .85, 0), (.85, 1.35, 0), (1.0, 1.7, 0), (1.2, 1.65, 0)], [(.04, .16), (.04, .15), (.05, .18), (.04, .09), (.04, .09), (.03, .05)], W, PLASTER, 8, fine=3); g.loft([(-.8, .8, 0), (-1.1, 1.1, 0), (-1.2, 1.7, 0)], [.05, .04, .015], W, PLASTER, 6, fine=2); g.rod((1.0, 1.75, 0), (1.05, 2.0, 0), .025, G, PLASTER)
+            [g.loft([(a, .65, 0), (a + d, .33, 0), (a + d * 1.5, .02, 0)], [.09, .055, .05], W if kind != 'bull' else G, PLASTER, 6, fine=2) for a, d in ((-.7, -.12), (-.52, .1), (.38, .12), (.55, .26))]
+    with s.push(-4.4, 0, -21, .22):
+        for q in (-1, 1):
+            for back, k in ((0, 1.), (-5.5, 1.28)):
+                X = q * 4.3 * (1 if back == 0 else 1.05); w = 4.0 * (1 if back == 0 else 1.15); h = 9.6 * k; s.box(X, 0, back, w, h, 3.4, B, STONE); [s.box(X, y, back + 1.74, w * 1.005, .22, .06, c, PLASTER) for y, c in ((.4, G), (h - 1.6, G), (h - 1.3, W), (h - 1.0, G))]; s.box(X, h, back, w * 1.1, .5, 3.8, B2, PLASTER)
+                for i in range(5): Y = h + .5; [s.box(X - w * .46 + i * w * .23, Y + .26 * j, back + 1.6, w * .19 * (1 - j * .3), .26, .5, (B2, G)[j == 2], PLASTER) for j in range(3)]
+                for row in range(5): [beast(s, X - w * .24 + e * w * .5, 1.1 + row * 1.42 * k, back + 1.74, .62, ('dragon', 'bull')[row % 2]) for e in (0, 1)]
+                [s.dot(X - w * .42 + i * w * .14, h - 1.95, back + 1.75, .16, (W, G)[i % 2], PLASTER) for i in range(7)]
+        arcwall(s, 0, 0, .3, 4.8, 9.6, 2.6, 1.75, 4.8, B, code=STONE, soffit='d8b070'); voussoirs(s, 0, 4.8, 1.66, 1.75, .36, .1, (G, W, B2), n=21, legs=4.8); [beast(s, e * .95 - .1, 7.4, 1.64, .62, 'dragon') for e in (-1, 1)]; [s.box(-2 + i * 1.0, 9.6 + .3 * j, 1.3, .8 * (1 - j * .3), .3, .5, (B2, G)[j == 2], PLASTER) for i in range(5) for j in range(3)]
+    for q, x0 in ((-1, -9.2), (1, 6.0)):  # striding lions along the way
+        with s.push(x0, 0, -10, q * -.1):
+            s.box(0, 0, 0, 1.4, 4.2, 18, B, STONE); s.box(-q * .72, .5, 0, .06, .16, 18, G, PLASTER); s.box(-q * .72, 2.7, 0, .06, .16, 18, G, PLASTER); [s.box(0, 4.2 + .26 * j, -8.6 + i * 1.35, 1.0 * (1 - .15 * j), .26, .9 * (1 - j * .3), (B2, G)[j == 2], PLASTER) for i in range(14) for j in range(3)]
+            for i in range(5): beast(s, -q * .76, .9, -7 + i * 3.4, 1.2, 'lion', -pi / 2 if q < 0 else pi / 2 + pi)
+    r = f.rng
+    with f.push(9, 0, -62, .3):  # Etemenanki
+        w = 24
+        for k in range(7): f.box(0, k * 2.5, 0, w, 2.5, w, (('c9a070', 'b98a5a', 'd8b484', 'a8603c', 'e6d8b8', '8a7a9a', B)[k]), STONE, top=.96); w -= 3.1
+        f.box(0, 17.5, 0, 4, 2.4, 4, B2, PLASTER)
+    for k in range(4): f.box(-24 + k * .6, k * 2.4, -44, 16 - k * 3, 2.4, 9 - k * 1.5, 'c09468', STONE); [f.blob(-31 + k * 1.8 + i * (14 - k * 3) / 8, k * 2.4 + 2.7, -40.2 - k * .8, r.uniform(.6, 1.1), ('4a7a3a', '5f9048', '3a6034')[i % 3]) for i in range(9)]; [palm(f, -29 + k * 1.7 + i * 3, k * 2.4 + 2.4, -42, 3.4) for i in range(4 - k // 2)]
+    for x, z in ((-3.2, -5.4), (3.8, -6), (-6.2, -8.6)): palm(s, x, 0, z, 5.4, 18, .36)
+    [man(s, x, 0, z, 1.72, c, 'a87450', yaw=y, helm=h, spear=sp) for x, z, c, h, sp, y in ((-3.6, -7.6, 'd8aa48', '3a2a20', 2.4, .3), (-5.4, -10, B2, '3a2a20', 2.4, .3), (2.2, -8.4, 'd8aa48', '3a2a20', 2.4, -.2), (-1.8, -12, 'efe6d2', None, 0, .2), (-2.6, -13, 'b5432e', None, 0, .1), (-4.4, -14, 'efe6d2', None, 0, .3))]
+@stage
+def Jayavarman(s, f):
+    r = s.rng; K = ('6f7068', '7d7c70', '5f6258', '857f70')  # the Bayon, its towers all faces
+    def face(g, w):
+        """The half smile of the Bayon, on the +z side of a tower."""
+        g.loft([(0, -1.0 * w, .62 * w), (0, -.5 * w, .86 * w), (0, .1 * w, .92 * w), (0, .75 * w, .82 * w), (0, 1.0 * w, .6 * w)], [(.42 * w, .16 * w), (.66 * w, .24 * w), (.74 * w, .24 * w), (.7 * w, .2 * w), (.6 * w, .1 * w)], K[1], ROCK, 16, fine=4, up=(0, 0, 1)); g.loft([(0, .3 * w, 1.1 * w), (0, -.02 * w, 1.22 * w), (0, -.16 * w, 1.24 * w), (0, -.22 * w, 1.1 * w)], [(.07 * w, .06 * w), (.1 * w, .08 * w), (.19 * w, .09 * w), (.1 * w, .04 * w)], K[3], ROCK, 10, fine=2, up=(0, 0, 1))
+        for e in (-1, 1):
+            g.loft([(e * .1 * w, .32 * w, 1.1 * w), (e * .32 * w, .4 * w, 1.07 * w), (e * .58 * w, .28 * w, .92 * w)], [.05 * w, .06 * w, .03 * w], K[3], ROCK, 7, fine=2); g.loft([(e * .13 * w, .16 * w, 1.08 * w), (e * .32 * w, .19 * w, 1.1 * w), (e * .52 * w, .12 * w, .95 * w)], [(.03 * w, .06 * w)] * 3, K[1], ROCK, 7, fine=2); g.loft([(e * .13 * w, .1 * w, 1.1 * w), (e * .32 * w, .07 * w, 1.13 * w), (e * .52 * w, .09 * w, .97 * w)], [.014 * w] * 3, '2f322c', ROCK, 5, fine=2); g.loft([(e * .74 * w, .4 * w, .55 * w), (e * .8 * w, 0, .55 * w), (e * .76 * w, -.6 * w, .52 * w)], [(.06 * w, .12 * w), (.08 * w, .15 * w), (.05 * w, .09 * w)], K[3], ROCK, 8, fine=2)
+        for y, k in ((-.4, 1.), (-.5, .92)): g.loft([(-.36 * w * k, y * w + .07 * w, .98 * w), (-.18 * w, y * w + .01 * w, 1.15 * w), (0, y * w, 1.17 * w), (.18 * w, y * w + .01 * w, 1.15 * w), (.36 * w * k, y * w + .07 * w, .98 * w)], [.02 * w, .05 * w, .055 * w, .05 * w, .02 * w], K[3], ROCK, 8, fine=3)
+        g.box(0, .78 * w, .72 * w, 1.5 * w, .22 * w, .5 * w, K[2], ROCK); [g.dot(-.6 * w + i * .2 * w, .9 * w, 1.0 * w, .08 * w, K[3], ROCK) for i in range(7)]
+    def ftower(g, x, z, w, y, yaw):
+        with g.push(x, y, z, yaw):
+            g.box(0, -y - .5, 0, w * 2.6, y + .5, w * 2.6, K[2], STONE); g.box(0, 0, 0, w * 2.0, w * 1.0, w * 2.0, K[0], STONE); g.box(0, w, 0, w * 1.6, w * 2.2, w * 1.6, K[0], STONE)
+            for a in range(4):
+                with g.push(0, w * 2.1, 0, a * pi / 2): face(g, w * .98)
+            for k in range(5): g.lathe(0, w * (3.1 + .3 * k), 0, [(w * (.95 - .16 * k), 0), (w * (.98 - .16 * k), w * .12), (w * (.78 - .16 * k), w * .3)], K[k % 4], ROCK, 14); [g.box(cos(b) * w * (.92 - .16 * k), w * (3.2 + .3 * k), sin(b) * w * (.92 - .16 * k), w * .14, w * .26, w * .14, K[3], ROCK, top=.2) for b in np.linspace(0, tau, 10, False)]
+    ftower(s, -7.6, -20, 1.8, .1, .3); ftower(f, -16, -27, 1.8, .8, .5); ftower(f, 6.4, -27, 1.8, .9, -.2); ftower(f, -2.6, -36, 2.6, 2.4, .1); ftower(f, 12, -29, 1.8, 2, -.35); ftower(f, -22, -31, 1.9, 2, .5)
+    for z, h, w in ((-21, 2.2, 40), (-28, 3.8, 34)): f.box(-4, -.5, z, w, h, 1.4, K[0], STONE); [f.box(-4 - w / 2 + i * 2.1, h - .5, z, 1.3, .7, 1.0, K[3], STONE, top=.7) for i in range(int(w / 2.1))]; [f.box(-4 - w / 2 + 1 + i * 2.1, .1, z + .72, .9, h * .55, .08, '2a2c26') for i in range(int(w / 2.1))]
+    for q, x0 in ((-1, -3.0), (1, 3.9)):  # the naga causeway
+        s.loft([(x0, .85, -15), (x0, .85, -9), (x0, .85, -4.4), (x0, 1.15, -3.4), (x0, 1.8, -3.0)], [.2, .2, .2, .2, .16], K[1], ROCK, 10, fine=3); [s.loft([(x0, 1.7, -3.05), (x0 + a * .3, 2.2, -2.95), (x0 + a * .5, 2.62 - abs(a) * .28, -2.7)], [.12, .15, .05], K[3], ROCK, 8, fine=2) for a in np.linspace(-1.2, 1.2, 7)]; [man(s, x0 + q * .1, -.1, -4.8 - i * 1.5, 1.25, K[i % 4], K[(i + 1) % 4], yaw=q * -1.2, pose='seat', helm=None) for i in range(7)]
+    for i in range(24): x = r.uniform(-34, 30); z = -27 - r.random() * 20; tree(f, x, 0, z, r.uniform(9, 15), ('2f5a34', '3a6a3a', '244a2c', '4a7a40'), '8a8070', 20, .3)
+    x, z = 7.4, -12.5; s.loft([(x, 1.8, z), (x + .3, 7, z), (x + .2, 13, z)], [1.0, .75, .4], 'a89c86', WOOD, 14, fine=2); [s.loft([(x + cos(a) * .6, 2.8, z + sin(a) * .6), (x + cos(a) * 1.5, 1.6, z + sin(a) * 1.5), (x + cos(a) * 2.4, .1, z + sin(a) * 2.6), (x + cos(a) * 3.6, -.1, z + sin(a) * 3.8)], [.35, .26, .18, .05], 'a89c86', WOOD, 8, fine=3) for a in np.linspace(.3, tau + .3, 9, False)]; s.box(x + .4, 0, z - .6, 3.2, 1.8, 2.8, K[2], STONE); [s.blob(x + cos(i * 2.4) * 2.6, 10 + (i % 4), z + sin(i * 2.4) * 2.4, 1.5, ('2f5a34', '3a6a3a')[i % 2]) for i in range(14)]
+    for i in range(16): x = r.uniform(-12, 11); z = -7 - r.random() * 7; -2.6 < x < 3.4 or (s.lathe(x, -.42, z, [(.3, 0), (.32, .02)], '4a7a4a', LEAF, 12), i % 2 and s.lathe(x + .1, -.4, z, [(.02, 0), (.1, .12), (.001, .22)], 'e8a0b8', PLASTER, 8))
+@stage
+def Kupe(s, f):
+    W = '7a5232'; W2 = '9a6c42'; R = '8a2f22'; r = s.rng  # Matawhaorua, a double-hulled voyager
+    for zz in (1.75, -2.6): s.loft([(-9, 1.0, zz), (-6, .1, zz), (0, -.25, zz), (6, .1, zz), (8.6, 1.2, zz)], [(.12, .3), (.4, .5), (.48, .55), (.4, .5), (.1, .25)], W, WOOD, 12, fine=3); [s.rod((-5 + i * .9, .28, zz), (-4.6 + i * .9, .34, zz), .02, 'e6dcc4', WOOD) for i in range(12)]; s.loft([(-7, .75, zz), (0, .3, zz), (7, .78, zz)], [(.05, .1)] * 3, R, WOOD, 6, fine=4)
+    for i in range(9): x = -4.6 + i * 1.12; s.rod((x, .2, -2.9), (x, .2, 2.0), .08, W2, WOOD)
+    for i in range(26): s.box(0, .0, -2.05 + i * .145, 9.8, .06, .13, mix('a87c4e', '8a6038', r.random()), WOOD)
+    def claw(x, z, h, w, col, lean=.0):  # crab-claw sail
+        s.rod((x, 0, z), (x + .1, h * .72, z), .06, W, WOOD); a = (x + .2, .5, z + .05); m = 14; v = []; f_ = []; c = []
+        for j in range(m + 1):
+            t = j / m; l = (a[0] - w * .28 * t + -.25 * sin(t * pi), a[1] + (h - .3) * t, a[2]); q = (a[0] + w * .75 * t ** .8, a[1] + (h - 1.0) * t ** 1.25, a[2])
+            for i in range(11): u = i / 10; v.append((l[0] + (q[0] - l[0]) * u, l[1] + (q[1] - l[1]) * u - .55 * t * sin(pi * u), z + .05 + .45 * t * sin(pi * u))); c.append(hexcol(col) * (.9 + .1 * ((j * 2 + i) % 3 > 0)) if not (i in (0, 10) or j % 5 == 0) else hexcol('8a5a34'))
+        f_ = [(j * 11 + i, j * 11 + i + 1, j * 11 + 12 + i, j * 11 + 11 + i) for j in range(m) for i in range(10)]; s.add(v, f_, None, PLASTER, smooth=True, cols=c, sheet=True); s.add(v, [q[::-1] for q in f_], None, PLASTER, smooth=True, cols=c, sheet=True); s.loft([v[j * 11] for j in range(m + 1)], [.05] * (m + 1), W, WOOD, 6); s.loft([v[j * 11 + 10] for j in range(m + 1)], [.05] * (m + 1), W, WOOD, 6); [s.loft([v[m * 11 + i], (v[m * 11 + i][0] + .15, v[m * 11 + i][1] + .3, v[m * 11 + i][2])], [(.03, .01), (.004, .003)], '2a201a', FUR, 4) for i in range(0, 11, 2)]
+    claw(-3.3, -1.3, 7.4, 4.6, 'd8bd86'); claw(2.6, -1.9, 6.4, 3.8, 'cfae74')
+    for a, b in (((-3.2, 5.3, -1.3), (-5.6, .5, -2.4)), ((-3.2, 5.3, -1.3), (-5.4, .5, 1.6)), ((2.7, 4.6, -1.9), (4.8, .5, -2.6)), ((-3.2, 5.3, -1.3), (2.7, 4.6, -1.9))): s.rod(a, b, .012, 'c9b48a', PLAIN)
+    s.loft([(-9, 1.0, -2.6), (-9.6, 2.0, -2.6), (-9.5, 3.4, -2.6), (-9.0, 4.0, -2.6)], [(.1, .35), (.08, .32), (.06, .22), (.02, .05)], R, WOOD, 10, fine=3); [s.loft([(-9.45 + cos(a) * .2 * (1 - a / 14), 2.0 + k * .7 + sin(a) * .2 * (1 - a / 14), -2.5) for a in np.linspace(0, 11, 20)], [.03] * 20, 'e6b0a0'.lower(), WOOD, 5) for k in range(3)]; [s.loft([(-9.2 + .1 * i, 3.9, -2.6), (-9.7 + .1 * i, 4.5 + .1 * i, -2.6)], [(.05, .015), (.008, .004)], '2a201a', FUR, 5) for i in range(5)]
+    s.box(-2.4, .06, -1.6, 1.5, .1, 1.0, W, WOOD); [s.rod((-3.1 + i * .7, .1, -2.0 + j * .8), (-3.1 + i * .7, 1.2, -2.0 + j * .8), .035, W, WOOD) for i in (0, 2) for j in (0, 1)]; s.gable(-2.4, 1.15, -1.6, 1.8, .55, 1.2, 'c0a060', THATCH); [s.lathe(1.7 + .34 * i, .06, -1.9, [(.1, 0), (.17, .16), (.12, .36), (.05, .4)], 'b98a4a', PLASTER, 12) for i in range(3)]; [s.blob(3.0 + .2 * i, .16, -1.4, .11, '7a5a34', FUR) for i in range(4)]
+    [man(s, x, .06, z, 1.75, 'c0a070', '9a6644', yaw=y, pose=p, pants='9a6644') for x, z, y, p in ((-4.4, -.9, 1.2, 'row'), (-4.6, .6, 1.4, 'row'), (3.9, -1.4, -.9, 'stand'))]; s.rod((4.2, 1.4, -1.6), (6.8, -.8, -2.2), .05, W, WOOD, .04); s.loft([(6.4, -.4, -2.1), (7.1, -1.1, -2.3)], [(.2, .03), (.24, .02)], W, WOOD, 6)
+    for x, z, w, h in ((-20, -92, 46, 9), (8, -98, 40, 6), (-46, -96, 40, 7)): crag(f, x, -2, z, w, h, 12, '3f5f54', 20, 8, .22)
+    for i in range(9): x = (-7, -9, -5.5, 4, 6, -11, 2, -3, 8)[i]; y = 5.5 + (i * 7 % 5) * .7; z = -13 - i * 1.3; [f.loft([(x, y, z), (x + e * .45, y + .2, z), (x + e * .95, y + .02, z - .1)], [(.09, .03), (.08, .02), (.01, .005)], 'f4f6f6', PLASTER, 5, fine=2) for e in (-1, 1)]; f.loft([(x, y - .02, z - .3), (x, y, z), (x, y, z + .3)], [.02, .08, .03], 'f4f6f6', PLASTER, 6, fine=2)
+    for x, z in ((-5.4, -9), (-7, -10.4)): f.loft([(x - .9, -1.0, z), (x - .3, -.1, z), (x + .4, .1, z), (x + 1.1, -.5, z)], [.06, .22, .24, .07], '4a5a66', PLASTER, 10, fine=3); f.loft([(x + .05, .25, z), (x - .15, .6, z)], [(.03, .15), (.01, .03)], '4a5a66', PLASTER, 6)
+@stage
+def Hammurabi(s, f):
+    M = 'c99a68'; M2 = 'b08050'; r = s.rng  # the court of Shamash, the laws standing in it
+    s.box(-4, 0, -14, 30, 7.4, 2, M, PLASTER)
+    for i in range(19): x = -18.4 + i * 1.6; abs(x + 4.0) > 2.6 and (s.box(x, 0, -12.9, .85, 7.4, .5, M2, PLASTER), s.box(x, 0, -12.7, .45, 7.4, .3, M, PLASTER))
+    merlons(s, -4, 7.4, -13.4, 30, M, step=1.0, h=.8, d=.6, code=PLASTER, top=.4); [s.box(-7.6 + e * 7.2 + 0, 0, -12.6, 3.0, 9.6, 2.4, M, PLASTER, top=.96) for e in (0, 1)]; [merlons(s, -7.6 + e * 7.2, 9.6, -11.6, 3.0, M2, step=.75, h=.6, d=.4, code=PLASTER, top=.4) for e in (0, 1)]
+    s.box(-4, 0, -12.9, 4.2, 6, .3, '5a3a26', WOOD); voussoirs(s, -4, 4.4, -12.6, 1.7, .5, .5, ('2a5f9a', 'e0b048', 'efe2c4'), n=17, legs=4.4); s.box(-4, 0, -12.7, 3.4, 4.4, .3, '3a2418', WOOD)
+    X, Y, Z = -4, 3.0, -12.35; s.lathe(0, 0, 0, [(.001, 0)], GOLD, METAL, 3)  # the sun disk of the god of justice
+    with s.push(X, Y, Z, 0, 1, pi / 2): s.lathe(0, 0, 0, [(1.15, 0), (1.15, .12), (.95, .16), (.3, .2), (.001, .26)], 'e0a83a', METAL, 32); [s.loft([(cos(a) * .3, .22, sin(a) * .3), (cos(a) * .62, .24, sin(a) * .62), (cos(a) * 1.02, .18, sin(a) * 1.02)], [(.12, .05), (.09, .05), (.01, .02)], 'f6d070', METAL, 6) for a in np.linspace(0, tau, 4, False)]; [s.loft([(cos(a + k * .08) * .35, .2, sin(a + k * .08) * .35), (cos(a + k * .1) * .95, .17, sin(a + k * .1) * .95)], [.025, .02], 'b5432e', METAL, 5) for a in np.linspace(pi / 4, tau + pi / 4, 4, False) for k in (-1, 0, 1)]
+    s.push(-1.7, 0, -1.2, .25, .76)
+    s.box(-2.75, 0, -3.5, 1.7, .35, 1.2, 'b9a080', STONE); s.loft([(-2.75, .35, -3.5), (-2.75, 1.4, -3.5), (-2.75, 2.5, -3.5), (-2.72, 2.95, -3.5), (-2.7, 3.12, -3.5)], [(.52, .3), (.48, .28), (.44, .25), (.36, .2), (.1, .06)], '3a373e', PLASTER, 20, fine=3)
+    for j in range(26):
+        y = .5 + j * .062; w = .46 - j * .002
+        for i in range(17): a = -1.15 + i * 2.3 / 16; r.random() < .86 and s.box(-2.75 + sin(a) * w * 1.03, y, -3.5 + cos(a) * w * .61, .02 + .02 * r.random(), .03, .012, '9a95a0', PLAIN, yaw=a)
+    man(s, -2.98, 2.18, -3.27, .56, '6a6670', '6a6670', yaw=1.2); man(s, -2.52, 2.2, -3.27, .6, '6a6670', '6a6670', yaw=-1.2, pose='seat'); s.box(-2.5, 2.14, -3.3, .24, .2, .16, '6a6670', PLASTER); [s.rod((-2.5, 2.7, -3.3), (-2.5 + cos(a) * .16, 2.7 + sin(a) * .13, -3.28), .008, '9a95a0', PLAIN) for a in np.linspace(.4, 2.7, 5)]; s.stack.pop()
+    for x, z, h in ((-10.4, -9.6, 6.6), (3.4, -10.2, 6.2), (8, -9, 6.8), (-6.8, -10.6, 5.6)): palm(s, x, 0, z, h, 18); s.lathe(x, 0, z, [(1.0, 0), (1.0, .4), (.85, .42), (.8, .25)], M2, PLASTER, 16)
+    [man(s, x, 0, z, 1.7, c, 'a87450', yaw=y, pose=p) for x, z, c, y, p in ((-5.0, -4.8, 'efe2c4', .7, 'kneel'), (-6.2, -5.4, 'b5432e', .8, 'stand'), (-7.4, -5.8, 'd8c49a', .8, 'stand'), (2.6, -4.6, 'efe2c4', -.6, 'stand'), (3.5, -5.2, '7a5a3a', -.7, 'stand'), (-8.4, -7, '3a5a8a', .8, 'stand'))]
+    [pot(s, x, 0, z, q, c, b) for x, z, q, c, b in ((1.9, -2.2, .28, 'b5744a', '2a2422'), (2.45, -2.0, .2, 'c98a5a', None), (2.4, -2.7, .34, 'a8683e', '2a2422'), (-1.6, -2.0, .18, 'c98a5a', None))]; [s.rod((e, 5.0, -12.2), (e, 5.0, -8.4), .07, OAK, WOOD) for e in (-9.5, 1.4)]; cloth(s, 1.4, 5.0, -8.6, 6.2, 3.4, lambda u, v: ('b5432e', 'e6d4a8')[int(u * 8) % 2], 0, wave=.02)
+    f.box(12, 0, -34, 14, 5, 12, M2, STONE); f.box(12, 5, -34, 9, 4, 8, M, STONE); f.box(12, 9, -34, 5, 3, 5, '2a5f9a', PLASTER)
+@stage
+def Ramses(s, f):
+    K = 'd0986a'; K2 = 'b87f55'; K3 = 'e0ac7c'; r = f.rng  # Abu Simbel at the winter sunrise
+    with f.push(-7, -.6, -31, .16):
+        crag(f, -2, 0, -9, 52, 20, 18, 'c08a60', 26, 10, .1); f.box(0, 0, 0, 25, 14.6, 5, K, STONE, top=.94); f.box(0, 14.6, 0, 23.9, 1.0, 5, K2, PLASTER); [f.loft([(-11 + i * 1.05, 15.6, 2.0), (-11 + i * 1.05, 16.1, 2.0), (-11 + i * 1.05, 16.5, 2.0)], [.3, .34, .18], K3, PLASTER, 6) for i in range(22)]; f.box(0, 0, 2.6, 2.2, 5.2, .4, '1a120e'); f.box(0, 5.2, 2.7, 3.0, .5, .5, K2, PLASTER); man(f, 0, 6.3, 2.5, 3.4, K3, K3); f.lathe(0, 9.3, 2.5, [(.5, 0), (.5, .1)], 'e0b048', METAL, 16)
+        for n_, x in enumerate((-9.2, -4.5, 4.5, 9.2)):
+            with f.push(x, 0, 3.4, 0, 1.02):
+                f.box(0, 0, 0, 4.0, 1.2, 4.4, K2, PLASTER); f.box(0, 1.2, -.9, 3.2, 3.6, 2.4, K2, PLASTER); f.box(0, 1.2, -1.7, 3.2, 8, .9, K2, PLASTER)
+                for e in (-1, 1): f.loft([(e * .75, 1.3, 1.9), (e * .75, 1.5, 1.2), (e * .72, 3, 1.25), (e * .72, 4.6, 1.2), (e * .72, 4.9, .8)], [(.45, .25), (.5, .45), (.52, .52), (.6, .5), (.6, .5)], K, PLASTER, 12, fine=2); f.loft([(e * .72, 5.1, 1.0), (e * .72, 5.2, -.4)], [(.62, .5), (.66, .56)], K, PLASTER, 12); f.loft([(e * 1.55, 8.4, -.6), (e * 1.7, 7, -.5), (e * 1.3, 5.9, .2), (e * .85, 5.75, 1.0)], [.5, .42, .36, .26], K, PLASTER, 10, fine=2)
+                f.loft([(0, 5.0, -.6), (0, 6.4, -.6), (0, 7.8, -.6), (0, 8.7, -.6)], [(1.1, .8), (1.05, .8), (1.45, .85), (1.0, .7)], K, PLASTER, 16, fine=2); f.box(0, 4.5, 1.36, .9, 1.0, .2, K3, PLASTER)
+                if n_ == 1: f.rock(.4, 8.7, -.6, 1.5, .5, 1.3, K2, ROCK); f.rock(1.5, 0, 4.6, 3, 1.9, 2.4, K, ROCK, yaw=.6); f.rock(-1.4, 0, 5, 1.7, 1.1, 1.5, K3, ROCK)  # one lies broken, as it has since his own reign
+                else:
+                    f.loft([(0, 8.6, -.6), (0, 9.1, -.5), (0, 9.8, -.35), (0, 10.5, -.4), (0, 10.9, -.5)], [(.5, .5), (.62, .6), (.74, .72), (.7, .7), (.5, .5)], K3, PLASTER, 16, fine=3); [f.loft([(e * .5, 10.9, -.6), (e * 1.15, 10.2, -.7), (e * 1.15, 9.1, -.5), (e * .8, 8.3, .1)], [(.3, .3), (.34, .28), (.38, .24), (.26, .12)], K2, PLASTER, 8, fine=3) for e in (-1, 1)]; f.cyl(0, 10.8, -.55, .72, 1.5, K, PLASTER, 16, top=.86); f.loft([(0, 12.1, -.8), (0, 13.4, -.9)], [.42, .3], K, PLASTER, 12); f.loft([(0, 9.15, .25), (0, 8.4, .35)], [.18, .24], K2, PLASTER, 8)
+                    [f.blob(e * .28, 10.0, .33, .1, '3a2418', PLAIN, .6) for e in (-1, 1)]; f.loft([(0, 10.0, .36), (0, 9.7, .52), (0, 9.62, .4)], [.07, .11, .06], K3, PLASTER, 6); f.loft([(-.24, 9.45, .3), (0, 9.42, .42), (.24, 9.45, .3)], [.05, .06, .05], K2, PLASTER, 6)
+        [f.box(-11.5 + i * 1.1, 0, 6.6, .5, .7, .5, K2, STONE) for i in range(22) if abs(-11.5 + i * 1.1) > 1.5]
+    for x, z, y in ((-3.6, -7.5, .35), (4.4, -8.4, -.3)): s.box(x, 0, z, 1.0, .7, 2.6, K2, STONE, yaw=y);
+    for x, z, y in ((-3.6, -7.5, .35), (4.4, -8.4, -.3)):  # rams along the approach
+        with s.push(x, .7, z, y): s.loft([(0, .35, -1.0), (0, .4, 0), (0, .5, .7)], [(.4, .36), (.38, .36), (.36, .42)], K, PLASTER, 12, fine=2); s.loft([(0, .85, .75), (0, 1.15, .95), (0, 1.0, 1.3)], [(.26, .28), (.25, .26), (.13, .13)], K3, PLASTER, 10, fine=2); [s.loft([(e * .2 + e * .12 * k / 12, 1.2 + .2 * sin(k * .45), .85 - .2 * cos(k * .45)) for k in range(13)], [.08 - .005 * k for k in range(13)], K2, PLASTER, 6) for e in (-1, 1)]; [s.loft([(e * .28, .12, .3), (e * .28, .1, 1.2)], [.13, .1], K, PLASTER, 8) for e in (-1, 1)]
+    for x, z in ((-2.5, -3.6), (2.9, -4.2)): s.rod((x, 0, z), (x, 4.2, z), .05, 'a8602c', WOOD); cloth(s, x, 4.15, z, .5, 2.2, ('b5332a', '2a5f9a')[x > 0], .2, wave=.3, m=6, n=12)
+    [man(s, x, 0, z, 1.72, 'f1e8d6', '9a6242', yaw=y, spear=2.4 if sp else 0, shield=.36 if sp else None, shcol='e6d2ac', pants='9a6242') for x, z, y, sp in ((-4.8, -5.2, .5, 1), (-6.4, -6.2, .5, 1), (3.7, -5.6, -.4, 1), (5.4, -6.4, -.5, 1), (-3.0, -5.8, .3, 0))]; [s.lathe(x, 0, -2.4, [(.16, 0), (.05, .1), (.045, .9), (.2, 1.05), (.22, 1.1)], 'd8aa48', METAL, 14) for x in (-1.9, 1.9)]
+@stage
+def Pericles(s, f):
+    M = 'efe6d2'; r = f.rng; ROCKC = 'a89a84'  # from the Pnyx to the Acropolis
+    crag(f, -9, -2, -47, 42, 11.4, 22, ROCKC, 26, 6, .1, smooth=False); f.box(-9, 6.6, -47, 33, 1.6, 15, 'b9ab94', STONE)
+    f.temple(-4.6, 8.0, -48, 8.4, 16, 6.8, M, 'c9a48a', 8, 15, yaw=.5, cella='e2d6c0'); f.temple(-19.5, 7.8, -45, 7, 6, 4.6, M, 'c9a48a', 6, 4, yaw=.35); f.temple(-13.6, 8, -52, 4.6, 7, 4.4, M, 'c9a48a', 4, 6, yaw=.5); f.box(-13, 8, -45, 1.4, 1.4, 1.4, M, PLASTER); man(f, -13, 9.4, -45, 5.4, 'b98a3e', 'b98a3e', helm='d9aa58', spear=2.9, shield=.4, shcol='d9aa58', crest='b98a3e')
+    for i in range(90): x = r.uniform(-40, 30); z = -20 - r.random() * 14; w = r.uniform(1.5, 3); h = r.uniform(1.3, 2.4); f.box(x, -1.2, z, w, h, w * 1.2, 'e2d2b6', PLASTER); f.gable(x, h - 1.2, z, w, .6, w * 1.2, 'b06a48', TILE)
+    f.temple(8.5, -1, -30, 6, 12, 5, M, 'b06a48', 6, 11, yaw=1.0)
+    for i in range(26): x = r.uniform(-34, 26); tree(f, x, -1.0, -18 - r.random() * 16, r.uniform(2.6, 4), ('7f8f68', '8f9f78', '6a7a56'), n=14, spread=.4) if i % 3 else f.tree(x, -1, -18 - r.random() * 12, 5, 'cypress')
+    s.box(.2, 0, -3.4, 5.4, .3, 3.4, 'c9bda6', STONE); s.box(.4, .3, -3.9, 4.2, .3, 2.4, 'c9bda6', STONE); s.box(.6, .6, -4.2, 2.6, 1.1, 1.7, 'd2c7b0', STONE)
+    for i in range(46): a = -1.25 + i * .034 * 1.6; R_ = 7 + (i * 7 % 5) * 1.1; x = sin(a) * R_ * 1.35 - 1.0; z = -cos(a) * R_ - 1.2; (abs(x) > 1.9) and man(s, x, -.35 - .05 * R_, z, r.uniform(1.6, 1.78), ('efe6d2', 'd8c8a8', 'b0603c', '6a8aa0', 'c9a86a')[i % 5], 'c8966c', yaw=atan2_(-x, -z - .0), cape=('efe6d2', '8a4a3a', '4a6a80')[i % 3] if i % 2 else None)
+    [column(s, x, -.3, z, .34, h, M, 24, flutes=16) for x, z, h in ((-6.2, -9.6, 5.8), (-8.4, -10.4, 5.8), (5.8, -8.6, 5.8))]; s.box(-7.3, 5.5, -10, 3.4, .6, 1.0, M, PLASTER, yaw=.35)
+    x, z = 4.4, -5.8; tree(s, x, 0, z, 4.8, ('7f8f68', '95a57e', '6a7a56', '88986f'), '7a6a56', 34, .36, .7, .36); s.box(-2.3, 0, -1.9, .8, .9, .8, 'd2c7b0', PLASTER); s.lathe(-2.3, .9, -1.9, [(.14, 0), (.24, .25), (.26, .5), (.12, .72), (.18, .8)], 'b5542c', PLASTER, 16); s.lathe(-2.3, 1.12, -1.9, [(.247, 0), (.262, .2)], '1c1714', PLASTER, 16)
+@stage
+def Leonidas(s, f):
+    r = s.rng; K = ('6a625a', '7a7064', '5a5450')  # the Hot Gates: mountain on one hand, sea on the other
+    for i, (x, z, w, h) in enumerate(((-9.5, -13, 10, 11), (-11, -22, 13, 16), (-12.5, -33, 16, 20), (-17, -46, 24, 25), (-7.4, -7.4, 4.4, 4.6), (-6.4, -18, 5, 6))):
+        n = 15; R = 9; v = []; c = []
+        for j in range(R + 1):
+            t = j / R
+            for q in range(n): a = tau * q / n; k = (1 - .72 * t ** 1.4) * r.uniform(.86, 1.12) * (1 + .1 * sin(4 * a + i)); v.append((x + sin(a) * w * .5 * k, -1 + h * t * r.uniform(.96, 1.04), z + cos(a) * w * .5 * k)); c.append(mix(K[(q + i) % 3], '5a6040', .35 if r.random() < .2 else 0))
+        s.add(v, [(j * n + q, j * n + (q + 1) % n, j * n + n + (q + 1) % n, j * n + n + q) for j in range(R) for q in range(n)] + [tuple(range(R * n, R * n + n))], None, ROCK, cols=c)
+    for j in range(5):  # the Phocian wall
+        for i in range(17 - j): x = -7.4 + i * .86 + (j % 2) * .4; (i + j * 3) % 11 and s.box(x, j * .36, -6.6 + .3 * sin(i), .82, .38, .8, mix('8a7f70', '6f665a', r.random()), STONE, yaw=r.uniform(-.06, .06))
+    for i in range(16): x = -7.2 + i * .98; abs(x - .1) > 1.3 and man(s, x, 0, -4.9 - .25 * abs(sin(i * 2)), 1.78, 'b98a3e', 'c08a64', yaw=.12, helm='b98a3e', crest='a81c20', cape='9c1a1e', spear=2.7, shield=.45, shcol='b98a3e', pants='b98a3e')
+    for i in range(64): x = r.uniform(-7, 7); z = -1.4 - r.random() * 5; abs(x) > .9 and (s.rod((x, -.02, z), (x + r.uniform(-.1, .1), .7, z - .34), .009, 'b99a6a', WOOD), s.loft([(x, .6, z - .3), (x + .01, .78, z - .39)], [(.03, .006), (.025, .004)], 'e6dcc4', PLASTER, 4))
+    for x, z, y in ((-1.9, -2.0, .5), (2.1, -2.5, -.7), (3.4, -3.5, .2)):
+        with s.push(x, .1, z, y, 1, .5): s.lathe(0, 0, 0, [(.44, 0), (.42, .02), (.2, .1), (.001, .12)], ('8c1418', 'b98a3e')[x > 3], METAL, 28); s.box(0, .11, 0, .06, .02, .5, 'd9aa58', METAL)
+    r2 = f.rng
+    for i in range(34): x = 3 + r2.random() * 40; z = -34 - r2.random() * 40; boat(f, x, z, 5.5, 1.2, .6, '4a3024', y=-1.9, yaw=r2.uniform(-.3, .3), sail=('c9a86a', '8a3a4a')[i % 2], mast=4, rise=1.6)
+    for i in range(70): x = -4 + r2.random() * 9 - 0; z = -30 - r2.random() * 14; man(f, x, -.6, z, 1.7, ('7a3a5a', '3a5a7a', 'c9963a', '8a4a2a')[i % 4], '9a6a48', helm='c9963a' if i % 3 == 0 else None, spear=2.6)
+    [flag(f, x, -.6, z, 5, 1.8, 1.2, lambda u, v: 'e0b048' if abs(u - .5) + abs(v - .5) < .25 else '5a2a6a', .1) for x, z in ((-2, -31), (2.6, -33), (5, -31))]
+@stage
+def QinShiHuang(s, f):
+    r = s.rng; T = ('8a6a52', '7a5c48', '96745a', '6f5648')  # the army under Mount Li
+    def soldier(g, x, z, k, yaw=0): col = T[k % 4]; man(g, x, 0, z, 1.85, col, mix(col, 'b08a6c', .4), yaw=yaw, pants=mix(col, '3a2c24', .3)); g.blob(x + .03, 1.93, z - .02, .06, mix(col, '2a201c', .5), PLASTER); [g.box(x, 1.02 + .13 * j, z + .13, .36, .1, .06, mix(col, '4a3a30', .35 * (j % 2)), PLASTER, yaw=yaw) for j in range(4)]; k % 3 == 0 and (g.rod((x + .3, 0, z + .16), (x + .3, 2.7, z + .16), .018, '4a3424', WOOD), g.lathe(x + .3, 2.7, z + .16, [(.03, 0), (.035, .06), (.002, .3)], '7f9a7a', METAL, 5))
+    def horse(g, x, z, col):
+        with g.push(x, 0, z, 0, 1.0): g.loft([(0, 1.12, -.75), (0, 1.1, -.2), (0, 1.12, .4), (0, 1.3, .62)], [(.24, .27), (.23, .26), (.25, .29), (.18, .24)], col, PLASTER, 12, fine=2); g.loft([(0, 1.3, .6), (0, 1.75, .85), (0, 1.95, .95)], [(.14, .22), (.11, .16), (.09, .12)], col, PLASTER, 10, fine=2); g.loft([(0, 1.98, .92), (0, 1.86, 1.2), (0, 1.72, 1.36)], [.11, .1, .07], col, PLASTER, 8, fine=2); [g.loft([(e * .15, 1.0, zz), (e * .15, .5, zz + .03), (e * .15, 0, zz)], [.1, .055, .06], col, PLASTER, 7) for e in (-1, 1) for zz in (-.65, .45)]; g.loft([(0, 1.25, -.85), (0, .9, -1.05), (0, .6, -1.0)], [.06, .07, .02], mix(col, '2a201c', .4), PLASTER, 6, fine=2)
+    lanes = (-9.8, -6.6, -3.4, 3.6, 6.8)
+    for li, x0 in enumerate(lanes):
+        for row in range(15):
+            z = -3.6 - row * 1.35 - (1.6 if li in (2, 3) else 0); g = s if row < 5 else f
+            if row in (4, 9) : [horse(g, x0 + q, z, T[(li + i) % 4]) for i, q in enumerate((-.75, 0, .75))]; continue
+            if row in (5, 10): continue
+            for q in (-.95, -.32, .32, .95): soldier(g, x0 + q, z, r.randrange(12))
+    for x in (-8.2, -5.0, 5.2, -11.4, 8.4): s.box(x, 0, -16.5, .9, 1.3, 22, '9a7a5a', EARTH); [s.box(x, .1 + .28 * k, -5.5, .92, .02, .02, '6a5038', EARTH) for k in range(5)]
+    for i in range(7): z = -4 - i * 3; s.box(-1.5, 5.0, z, 26, .42, .42, '4a3222', WOOD); [s.box(x, 0, z, .4, 5.0, .4, '6a2a1e', WOOD) for x in (-11.4, -5.0, 5.2, 8.4) for _ in (0,)]
+    for i in range(26): s.box(-14 + i, 5.42, -13, .3, .2, 22, '3a281c', WOOD)
+    [voussoirs(f, -1.4, 1.2, -26 - k * .01, 3.2 + k * .5, .5, .8, ('7a5a3e', '5a4230'), n=17, legs=1.2) for k in range(3)]; f.box(-1.4, 0, -27, 26, 8, .6, '6a4e38', EARTH); f.box(-1.4, 0, -26.6, 5.6, 4.0, .2, '1a1210')
+    for q in (-1, 1): [s.box(-1.0 + q * 2.6 + .0, 0, -2.6 - k, .7, .24, .7, '8a7a66', STONE) for k in ()]; X = -.0 + q * 2.05; s.lathe(X - (0 if q > 0 else .1), 0, -2.2, [(.32, 0), (.14, .16), (.1, .9), (.34, 1.05), (.4, 1.3), (.36, 1.32)], '5f7a5e', METAL, 16); [s.loft([(X + cos(a) * .3, 1.1, -2.2 + sin(a) * .3), (X + cos(a) * .46, 1.45, -2.2 + sin(a) * .46)], [.03, .02], '7f9a7a', METAL, 5) for a in (0, 2.1, 4.2)]
+    with s.push(-1.5, 0, -9.4, 0, 1.0):  # the bronze chariot
+        [wheel(s, e * .95, .62, 0, .62, '7f8f6a', 20, pi / 2, .035) for e in (-1, 1)]; s.box(0, .6, 0, 1.5, .5, 1.3, '8a9a72', METAL); s.box(0, 1.1, -.35, 1.4, 1.0, .6, '7a8a66', METAL); s.lathe(0, 2.4, 0, [(1.3, 0), (1.25, .06), (.02, .32)], 'a8b088', METAL, 28); s.rod((0, 1.1, 0), (0, 2.45, 0), .035, '7f8f6a', METAL); [horse(s, -.9 + .6 * i, 2.3, '8f9a78') for i in range(4)]; man(s, 0, .7, .4, 1.6, '7f8f6a', '9aa880', pose='seat')
+    [cloth(s, x, 4.9, -5.2, 1.0, 3.4, lambda u, v: 'b9974a' if abs(u - .5) > .43 or v > .95 or hypot((u - .5) * .3, v - .3) < .05 else '17131a', 0, wave=.08, turns=1) for x in (-7.2, 4.6)]
+@stage
+def Julius(s, f):
+    r = s.rng; SH = 'a8242c'  # January, the bank of the Rubicon
+    st = 'a89c88';
+    with s.push(-6.2, 0, -10.5, .5): [voussoirs(s, x, -.5, 0, 1.5, .4, 2.6, ('b9ad98', '9a8f7c'), n=13) for x in (-2.2, 2.2)]; [s.add([(a, -.6, e * 1.3), (b, -.6, e * 1.3), (b, 1.7 - .14 * abs(b), e * 1.3), (a, 1.7 - .14 * abs(a), e * 1.3)], [(0, 1, 2, 3), (3, 2, 1, 0)], st, STONE, sheet=True) for e in (-1, 1) for a, b in ((-6.4, -3.9), (-.3, .3), (3.9, 6.4))]; s.loft([(-7, .9, 0), (-3.5, 1.45, 0), (0, 1.75, 0), (3.5, 1.45, 0), (7, .9, 0)], [(1.45, .18)] * 5, st, STONE, 8, fine=3); [s.loft([(-7, 1.35, e * 1.3), (-3.5, 1.9, e * 1.3), (0, 2.2, e * 1.3), (3.5, 1.9, e * 1.3), (7, 1.35, e * 1.3)], [(.13, .3)] * 5, 'b9ad98', STONE, 6, fine=3) for e in (-1, 1)]
+    def legion(g, x, z, yaw=0, k=0):
+        man(g, x, 0, z, 1.72, SH, 'c8966c', yaw=yaw, helm='a8adb0', pants='c8966c', spear=2.3, pose='stand')
+        with g.push(x, 0, z, yaw): v = [(sin(a) * .42, .25 + 1.1 * j, .34 + cos(a) * .22) for j in (0, 1) for a in np.linspace(-.9, .9, 7)]; q = [(i, i + 1, i + 8, i + 7) for i in range(6)]; g.add(v, q, '9c1f26', PLASTER, sheet=True, smooth=True); g.add(v, [w[::-1] for w in q], '7a4a2a', PLASTER, sheet=True, smooth=True); g.blob(0, .8, .58, .1, 'd9aa58', METAL); g.box(0, .3, .57, .03, 1.0, .01, 'e0b048', METAL); g.box(0, .78, .55, .5, .03, .03, 'e0b048', METAL)
+    for i in range(13): legion(s, -3.4 - i * .85, -4.8 - (i % 3) * 1.0 - i * .12, .25)
+    for i in range(9): legion(s, 2.6 + i * .85, -5.4 - (i % 3) * 1.0, -.2)
+    for i in range(110): legion(f, -24 + (i % 28) * 1.5 + r.uniform(-.1, .1), -19 - (i // 28) * 1.7, .1)
+    def eagle(x, z, h=3.7):
+        h = low(z, h) - .85
+        s.rod((x, 0, z), (x, h, z), .035, '7a5030', WOOD, n=8); s.loft([(x, h + .02, z), (x, h + .25, z + .04), (x, h + .4, z + .1), (x, h + .4, z + .22)], [(.07, .07), (.12, .13), (.07, .07), (.02, .02)], 'f0c860', METAL, 10, fine=2); [s.loft([(x + e * .08, h + .25, z), (x + e * .32, h + .6, z - .02), (x + e * .5, h + .75, z - .04)], [(.12, .03), (.14, .025), (.02, .01)], 'f0c860', METAL, 8, fine=2) for e in (-1, 1)]; s.box(x, h - .12, z, .34, .12, .16, 'f0c860', METAL)
+        cloth(s, x - .36, h - .35, z + .05, .72, .75, lambda u, v: 'f0c860' if v > .88 or abs(v - .5) < .16 and .16 < u < .84 and int(u * 14) % 2 else SH, 0, wave=.06, turns=1); s.rod((x - .4, h - .34, z + .05), (x + .4, h - .34, z + .05), .02, 'f0c860', METAL); [s.lathe(x, h - 1.4 - k * .28, z, [(.16, 0), (.17, .05), (.14, .1)], 'f0c860', METAL, 16) for k in range(3)]
+    eagle(-2.5, -3.9, 4.6); eagle(-4.6, -5.0, 4.6); eagle(2.3, -4.6, 4.6)
+    for i in range(22): x = -34 + i * 3.1 + r.uniform(-.8, .8); z = -30 - r.random() * 10; h = r.uniform(8, 12); f.loft([(x, -.3, z), (x, h * .5, z), (x, h, z)], [.2, .12, .02], '4a4038', WOOD, 7); [f.loft([(x, h * (.2 + .7 * k / 16), z), (x + cos(k * 2.4) * h * .06, h * (.3 + .7 * k / 16), z + sin(k * 2.4) * h * .06), (x + cos(k * 2.4) * h * .075, h * (.42 + .62 * k / 16), z + sin(k * 2.4) * h * .075)], [.05, .035, .008], '5a4e44', WOOD, 5) for k in range(17)]
+    for i in range(6): x = -20 + i * 7.6; z = -25; f.box(x, 0, z, 3.4, 1.1, 3, 'c9b48e', PLASTER); f.gable(x, 1.1, z, 3.4, 1.3, 3, 'd8c49e', PLASTER);
+    for i in range(80): x = r.uniform(-12, 11); z = -2 - r.random() * 7; abs(x) > 1.5 and s.loft([(x, 0, z), (x + .06, .5, z), (x + r.uniform(-.3, .3), r.uniform(.6, .95), z)], [(.012, .008), (.012, .006), (.002, .002)], ('a89a6a', '8a8456', 'c0b080')[i % 3], LEAF, 4)
+    [crag(s, x, -.2, z, w, w * .45, w * .7, '8a8278', yaw=x) for x, z, w in ((-2.0, -2.0, .9), (2.4, -2.4, 1.2), (-5, -7.4, 1.6), (1.7, -8.0, 1.3))]
+@stage
+def Ezana(s, f):
+    G = '8f918e'; G2 = '7c7f7d'; r = f.rng  # the stelae field at Aksum
+    def stele(g, x, z, h, w, st, yaw=0, y=0, roll=0):
+        h *= .7; w *= .86
+        with g.push(x, y, z, yaw, 1, 0, roll):
+            g.box(0, 0, 0, w * 1.9, .3, w * 1.5, 'a89f90', STONE); g.box(0, .3, 0, w, h - .3 - w * .9, w * .62, G, PLASTER, top=.78); W = w * .78; Y = h - w * .9; g.lathe(0, Y, 0, [(W * .52, 0), (W * .56, W * .3), (W * .44, W * .75), (W * .02, W * 1.05)], G, PLASTER, 20, sz=.5)
+            for k in range(st):
+                y0 = .3 + (h - .6 - w) * (k + .06) / st; q = 1 - .22 * (y0 / h); H = (h - w) / st
+                if k == 0: g.box(0, y0, w * .31, w * .34, H * .72, .06, G2, PLASTER); g.lathe(0, y0 + H * .36, w * .345, [(.05, 0), (.05, .02)], '3a3a38', METAL, 10); g.box(0, y0 + H * .76, w * .305, w * .5, H * .06, .1, G2, PLASTER)
+                else:
+                    [g.box(e * w * .2 * q, y0 + H * .22, w * .31 * q, w * .22, H * .5, .05, '4a4c4a', PLASTER) for e in (-1, 1)]; [g.box(e * w * .2 * q, y0 + H * .44, w * .32 * q, w * .22, H * .04, .05, G, PLASTER) for e in (-1, 1)]
+                [g.cyl(-w * .4 * q + i * w * .2 * q, y0 + H * .86, w * .31 * q, w * .045, .001 + w * .06, 'a0a29e', PLASTER, 8) for i in range(5)]; g.box(0, y0 + H * .97, 0, w * 1.02 * q, H * .05, w * .65 * q, G2, PLASTER)
+    stele(s, -4.3, -13.5, 11.2, 1.7, 9, .15); stele(s, -9.4, -18, 13.2, 1.9, 10, .2); stele(f, 4.8, -22, 11.5, 1.7, 8, -.15); stele(f, -1.0, -27, 10, 1.5, 7, .05); stele(f, -16, -26, 9, 1.5, 6, .2, roll=.05); stele(f, 11, -30, 10, 1.6, 6, -.2)
+    for i in range(22): x = r.uniform(-22, 18); z = -9 - r.random() * 20; h = r.uniform(1.2, 4); abs(x) > 2 and f.box(x, -.2, z, .6, h, .4, G2, ROCK, yaw=r.uniform(-.4, .4), top=.7)
+    with s.push(5.6, .5, -8.4, .5, 1, 0, pi / 2 - .06): s.box(0, 0, 0, 1.3, 3.2, .9, G, PLASTER, top=.95); s.box(.1, 3.5, 0, 1.25, 2.6, .85, G, PLASTER, top=.9)
+    f.box(-19, 0, -38, 14, 1.6, 11, 'a8937a', STONE); f.box(-19, 1.6, -38, 11, 5.4, 8, 'b9a284', STONE); [f.box(-19 - 5 + i * 1.1, 2.1 + 1.25 * j, -33.95, .3, .3, .4, '6a4a30', WOOD) for i in range(10) for j in range(4)]; [f.box(-21.5 + 2.5 * i, 2.8, -33.96, 1.0, 1.8, .1, DARK) for i in range(3)]; f.box(-19, 7, -38, 11.4, .5, 8.4, 'a8937a', STONE); f.rod((-19, 7.5, -36), (-19, 10, -36), .08, GOLD, METAL); f.rod((-19.7, 9.2, -36), (-18.3, 9.2, -36), .08, GOLD, METAL); f.stairs(-19, 0, -32.6, 6, 4, 1.6, 7, 'b9a284', STONE, 0)
+    for x, z, w, h, d in ((-26, -84, 32, 15, 16), (4, -92, 26, 19, 16), (28, -82, 28, 14, 16), (-52, -92, 34, 18, 16), (52, -92, 32, 18, 16)):  # flat-topped ambas
+        n = 22; v = []; c = []
+        for j, (t, q) in enumerate(((0, 1.25), (.35, .95), (.42, .78), (.9, .7), (1, .66), (1.02, .4))):
+            for i in range(n): a = tau * i / n; k = q * (1 + .13 * sin(3 * a + x) + .06 * r.uniform(-1, 1)); v.append((x + sin(a) * w / 2 * k, h * t - 2, z + cos(a) * d / 2 * k)); c.append(mix('6f7a5a', '8a7466', min(1, t * 1.6)))
+        f.add(v, [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(5) for i in range(n)] + [tuple(range(5 * n, 6 * n))], None, ROCK, cols=c)
+    tree(f, 14, 0, -18, 9, ('4f6f38', '5f7f42', '40602f'), '8a7a66', 30, .42, .6); tree(f, -26, 0, -22, 8, ('4f6f38', '5f7f42', '40602f'), '8a7a66', 30, .42, .6)
+    [man(s, x, 0, z, 1.75, c, '6a4430', yaw=y, cape=cp, spear=sp, shield=.36 if sp else None, shcol='8a5a34') for x, z, c, cp, sp, y in ((-3.2, -5.0, 'f1e8d6', 'f1e8d6', 0, .5), (-4.3, -5.8, 'f1e8d6', '1f6a44', 0, .5), (3.2, -5.4, 'c9a24a', None, 2.6, -.4), (-6.6, -7.4, 'f1e8d6', None, 2.6, .5), (4.6, -6.6, 'f1e8d6', None, 2.6, -.5))]; s.rod((-3.0, 0, -5.0), (-3.0, 2.7, -5), .03, OAK, WOOD); s.lathe(-3.0, 2.45, -5.0, [(.85, 0), (.75, .16), (.02, .42)], 'c0282c', PLASTER, 20); s.lathe(-3.0, 2.3, -5.0, [(.87, 0), (.85, .16)], GOLD, PLASTER, 20)
+@stage
+def Dido(s, f):
+    L = 'dcc7a0'; P = '6a1f5a'; r = f.rng  # Carthage: the round war harbour under the Byrsa
+    cx, cz = -8, -34
+    for i in range(44):
+        a = tau * i / 44
+        if sin(a) > .93: continue
+        x, z = cx + cos(a) * 15, cz + sin(a) * 11; f.box(x + cos(a) * 1.4, -1.2, z + sin(a) * 1.4, 2.2, 3.6, 3.4, L, PLASTER, yaw=-a + pi / 2); column(f, x, -1.2, z, .26, 3.4, 'efe6d2', 12); f.box(x + cos(a) * .3, 2.2, z + sin(a) * .3, 2.3, .4, 1, 'efe6d2', PLASTER, yaw=-a + pi / 2); f.box(x + cos(a) * .7, -1.2, z + sin(a) * .7, 1.2, 2.4, .1, '3a2a26', PLAIN, yaw=-a + pi / 2)
+    f.cyl(cx, -1.4, cz, 5.2, 1.0, L, STONE, 32); [column(f, cx + cos(a) * 4.6, -.4, cz + sin(a) * 3.6, .24, 3.0, 'efe6d2', 12) for a in np.linspace(0, tau, 18, False)]; f.cyl(cx, 2.6, cz, 5, .5, 'efe6d2', PLASTER, 32); f.box(cx, 3.1, cz, 3.2, 4.2, 3.2, L, PLASTER); merlons(f, cx, 7.3, cz + 1.5, 3.2, 'efe6d2', step=.7, h=.4, d=.3, code=PLASTER); f.cyl(cx, 7.3, cz, .8, 1.6, 'efe6d2', PLASTER, 16); f.dome(cx, 8.9, cz, .9, .7, P, PLASTER, 16)
+    f.loft([(-36, 0, -62), (-16, 4.4, -60), (2, 6.4, -58), (20, 3.4, -60), (40, 0, -64)], [(9, 3), (11, 5), (12, 7), (11, 4), (8, 2)], '8a7a52', EARTH, 16, fine=4)
+    for i in range(150): x = r.uniform(-34, 30); z = -47 - r.random() * 12; y = max(0, 11.5 - abs(x - 2) * .38) * (min(1, (-z - 47) / 11)); w = r.uniform(1.6, 3); h = r.uniform(2, 5); f.box(x, y - 1, z, w, h + 1, w, mix('e6d4b0', 'c9a878', r.random()), PLASTER); [f.box(x + e * w * .22, y + h * q, z + w / 2, .3, .5, .05, 'ffb860' if r.random() < .3 else DARK, GLOW if 0 else PLAIN) for e in (-1, 1) for q in (.3, .65)]
+    f.temple(2, 13.0, -58, 8, 12, 7, 'efe6d2', 'a8583c', 6, 9, yaw=.1); f.box(2, 11.6, -58, 13, 1.6, 16, L, STONE)
+    for x, z, y, sl in ((-12, -17, .2, P), (7.5, -19, -.15, 'a8324a'), (-14, -20, .3, P), (3.5, -28, 0, 'e6d2ac')): boat(f, x, z, 8.5, 1.9, .8, '5a3424', y=-1.3, yaw=y, sail=lambda u, v, c=sl: 'e0b048' if hypot(u - .5, v - .5) < .13 else c, mast=6, rise=2.0); f.blob(x + 4.3 * cos(y), .9, z - 4.3 * sin(y), .2, 'e6d2ac', PLASTER)
+    for x in (-6.4, 3.7): column(s, x, 0, -3.2, .26, 4.4, 'efe6d2', 24, 'e0b048', flutes=16); [s.loft([(x + e * .3, 3.95, -3.2), (x + e * .55, 4.25, -3.2), (x + e * .35, 4.45, -3.2)], [.1, .11, .05], 'e0b048', METAL, 8, fine=2) for e in (-1, 1)]
+    s.box(-2, 4.4, -3.2, 14, .6, .8, 'efe6d2', PLASTER); [s.box(-8.6 + i * .55, 4.55, -2.78, .32, .3, .05, (P, 'e0b048')[i % 2], PLASTER) for i in range(25)]
+    for x, w, c in ((-6.1, 1.0, P), (3.4, -1.1, P), (-6.8, -1.0, 'a83a6a')): cloth(s, x, 4.4, -3.0, w, 4.0, c, 0, wave=.22, turns=2, m=18, n=14, sag=.2)
+    s.box(-1.4, 0, -3.3, 10, .3, .3, 'efe6d2', PLASTER); s.box(-3.7, 0, -1.9, 1.7, .42, .75, '6a4426', WOOD); s.box(-3.7, .42, -1.9, 1.6, .12, .7, P, PLASTER); s.blob(-4.35, .66, -1.9, .24, 'e0b048', PLASTER, .6, 14); [pot(s, x, 0, z, q, c, b) for x, z, q, c, b in ((2.2, -2.2, .3, 'b5744a', P), (2.75, -2.5, .22, 'e6d2ac', 'a8324a'), (-2.2, -2.3, .2, 'e0b048', None))]; [s.loft([(2.2 + .05 * cos(k), .6, -2.2), (2.2 + .25 * cos(k * 2.4), 1.2, -2.2 + .25 * sin(k * 2.4)), (2.2 + .5 * cos(k * 2.4), 1.25 + .1 * (k % 3), -2.2 + .5 * sin(k * 2.4))], [(.02, .01), (.05, .01), (.005, .005)], ('4a7a3a', '6a9048')[k % 2], LEAF, 4) for k in range(12)]
+@stage
+def PedroII(s, f):
+    r = s.rng  # Rio from the veranda of São Cristóvão
+    def morro(x, z, w, h, d, col='5a6a5e', green=.5, ph=0.):
+        n = 26; R = 14; v = []; c = []
+        for j in range(R + 1):
+            t = j / R
+            for i in range(n): a = tau * i / n; q = cos(t * pi / 2) ** .62 * (1 + .09 * sin(3 * a + ph) + .04 * sin(7 * a + ph)); v.append((x + sin(a) * w * .5 * q, -1.5 + h * sin(t * pi / 2) ** .85, z + cos(a) * d * .5 * q)); g = max(0, 1 - t / max(.01, green)) + .4 * (t > .93) + .25 * max(0, sin(a * 3 + ph)); c.append(mix(col, '3a6a3c', min(1, g)))
+        f.add(v, [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(R) for i in range(n)], None, ROCK, smooth=True, cols=c)
+    morro(-8, -58, 10, 12.6, 10, '6d6a66', .3, 1); morro(-17.5, -56, 15, 6.6, 12, '5f6a5a', .75, 2); morro(9, -84, 34, 14, 14, '4f6a5a', 1.1, .4); morro(27, -80, 30, 17, 16, '4f665c', .8, 3); morro(-42, -84, 38, 17, 16, '4f6a5a', 1.1, 5); morro(-24, -100, 40, 15, 12, '5a7066', 1.1, 2)
+    for i in range(80): x = r.uniform(-34, 26); z = -33 - r.random() * 8; w = r.uniform(1.4, 2.8); h = r.uniform(1.3, 2.6); f.box(x, -1, z, w, h + .6, w, ('f1e6d0', 'e8c890', 'd8a890', 'cfe0e0')[i % 4], PLASTER); f.hip(x, h - .4, z, w, .7, w, 'b0603c', TILE); f.box(x, h * .2, z + w / 2, .3, .6, .05, '3a4a4a')
+    f.box(3, -1, -36, 3.6, 5, 5, 'f1e6d0', PLASTER); [(f.box(3 + e * 1.4, 4, -34.2, 1.2, 3, 1.2, 'f1e6d0', PLASTER), f.lathe(3 + e * 1.4, 7, -34.2, [(.7, 0), (.6, .5), (.02, 1.4)], '6a8a9a', PLASTER, 12)) for e in (-1, 1)]
+    for x, z, y in ((-4, -26, .2), (6.6, -27, -.1), (-15, -29, .1)): boat(f, x, z, 6, 1.4, .6, '3a2a24', y=-1.75, yaw=y, sail='f4eee0', mast=5, lateen=True)
+    for x, z, h in ((-7.4, -12, 3.6), (-10, -15.4, 4.4), (5.4, -13, 3.8), (8.6, -17, 4.8), (-13.4, -20, 5.6), (12.4, -21, 5.6)): palm(s, x, -.4, z, h, 18, .26, .0, True)
+    M = 'f1ead8'; s.box(-1.5, 0, -3.5, 16, .14, .42, M, PLASTER); s.box(-1.5, .82, -3.5, 16, .13, .4, M, PLASTER); [s.lathe(-9.3 + i * .29, .14, -3.5, [(.08, 0), (.05, .06), (.105, .22), (.05, .5), (.045, .58), (.08, .68)], M, PLASTER, 10) for i in range(54)]; [s.box(x, 0, -3.5, .55, 1.0, .55, M, PLASTER) for x in (-5.4, -1.5, 3.2)]
+    for x in (-5.4, 3.2): pot(s, x, 1.0, -3.5, .24, 'c9743e'); [s.loft([(x, 1.45, -3.5), (x + cos(a) * .3, 1.9, -3.5 + sin(a) * .3), (x + cos(a) * .7, 1.75, -3.5 + sin(a) * .7)], [(.03, .01), (.08, .01), (.006, .004)], ('3f7a3a', '5a9a48')[k % 2], LEAF, 5) for k, a in enumerate(np.linspace(0, tau, 14, False))]
+    with s.push(-2.7, 0, -2.2):  # his telescope
+        [s.rod((0, 1.1, 0), (cos(a) * .5, 0, sin(a) * .5), .03, '6a4426', WOOD) for a in (.4, 2.5, 4.6)]; s.blob(0, 1.15, 0, .07, 'd8aa48', METAL); s.rod((.5, .95, .35), (-.55, 1.75, -.4), .06, 'c9963a', METAL, .085, 16); s.rod((-.55, 1.75, -.4), (-.72, 1.88, -.52), .1, 'e0b850', METAL, .1, 16); s.rod((.5, .95, .35), (.62, .86, .44), .035, '2a2422', METAL, .04, 12)
+    s.box(2.4, 0, -2.0, 1.1, .74, .7, '5a3220', WOOD); s.box(2.4, .74, -2.0, 1.3, .05, .85, '6a3c26', WOOD); books(s, 2.1, .79, -2.0, 5); books(s, 2.75, .79, -1.95, 3, .5); s.lathe(2.75, 1.0, -2.0, [(.07, 0), (.02, .04), (.02, .1)], 'c9963a', METAL, 10); s.blob(2.75, 1.27, -2.0, .16, '5a8aa0', PLASTER, 1, 16); s.box(2.1, 1.08, -1.9, .3, .16, .2, '6a4426', WOOD); s.lathe(2.1, 1.24, -1.9, [(.02, 0), (.02, .08), (.05, .14)], '1c1714', METAL, 10)
+    x, y, z = -1.5, 1.0, -3.5; s.loft([(x, y + .05, z + .25), (x, y + .1, z + .05), (x, y + .35, z - .05), (x, y + .55, z + .02)], [.02, .07, .1, .07], '2a5fc0', PLASTER, 10, fine=2); s.loft([(x, y + .12, z + .02), (x, y - .4, z + .3)], [.05, .02], 'e8b030', PLASTER, 6); s.loft([(x, y + .6, z + .04), (x, y + .6, z + .16), (x, y + .5, z + .2)], [.06, .05, .01], '1c1a1c', PLASTER, 6, fine=2); s.loft([(x, y + .5, z + .06), (x, y + .2, z + .09)], [.07, .08], 'e8b030', PLASTER, 8)
+@stage
+def Attila(s, f):
+    r = s.rng; r2 = f.rng  # the wagon camp before a burning city
+    f.box(-10, 0, -58, 40, 5, 2, '3a302c', STONE); merlons(f, -10, 5, -57.4, 40, '3a302c', step=1.4); [tower(f, x, -57, 4, h, '453832', step=1) for x, h in ((-30, 8), (-20, 7), (-12, 10), (-3, 7.4), (6, 8.6))]
+    for i in range(40): x = -28 + r2.random() * 36; z = -62 - r2.random() * 10; w = r2.uniform(2, 4); h = r2.uniform(5, 9); f.box(x, 0, z, w, h, w, '2a2220', STONE); [f.box(x + e * w * .25, h * .72, z + w / 2, .7, 1.1, .1, 'ff7a24', GLOW) for e in (-1, 1)]; [f.rod((x - w / 2, h, z), (x + w * .1, h + 1.8, z), .15, '1c1614', WOOD) for _ in (0,)]
+    f.box(-9, 0, -64, 5, 11, 5, '332a28', STONE); f.lathe(-9, 11, -64, [(3.2, 0), (.2, 5)], '221a18', TILE, 8); [f.box(-9 + e, 8, -61.4, .9, 1.8, .1, 'ff8a30', GLOW) for e in (-1.1, 1.1)]
+    def wagon(g, x, z, yaw, k=1., c='c9b48e'):
+        with g.push(x, 0, z, yaw, k):
+            [wheel(g, a, .6, e * 1.0, .6, '4a3222', 10, 0, .06) for a in (-1.1, 1.1) for e in (-1, 1)]; g.box(0, .75, 0, 3.6, .16, 1.9, '6a4a30', WOOD); [g.box(0, .9 + .2 * j, e * .95, 3.6, .15, .06, '7a5636', WOOD) for j in range(3) for e in (-1, 1)]
+            g.lathe(0, .9, 0, [(1.35, 0), (1.35, 1.0), (.7, 1.6), (.25, 1.75)], c, FUR, 20, sx=1.2, sz=.85); [g.lathe(0, 1.2 + .4 * j, 0, [(1.37, 0), (1.37, .09)], ('8a2a20', '3a2a20')[j % 2], PLASTER, 20, sx=1.2, sz=.85) for j in range(2)]; g.rod((1.9, .8, 0), (3.6, .5, 0), .06, '4a3222', WOOD)
+    wagon(s, -5.6, -8.6, .35); wagon(s, 5.2, -9.4, -.3, 1., 'b0986a'); wagon(s, -11, -13, .2); wagon(f, 2.4, -17, .1); wagon(f, -17, -20, .3); wagon(f, 11, -18, -.2); wagon(f, -7, -23, 0)
+    def rider(g, x, z, yaw, k=0):
+        with g.push(x, 0, z, yaw, .95):
+            col = ('4a3626', '6a4a30', '2a221e', '8a7a66')[k % 4]; g.loft([(0, 1.08, -.8), (0, 1.05, -.2), (0, 1.08, .4), (0, 1.25, .65)], [(.23, .26), (.22, .25), (.24, .28), (.16, .22)], col, FUR, 10, fine=2); g.loft([(0, 1.25, .6), (0, 1.65, .95), (0, 1.75, 1.08)], [(.12, .2), (.1, .15), (.08, .11)], col, FUR, 8, fine=2); g.loft([(0, 1.78, 1.02), (0, 1.62, 1.3), (0, 1.48, 1.44)], [.1, .09, .06], col, FUR, 8, fine=2); [g.loft([(e * .14, 1.0, zz), (e * .14, .5, zz + d), (e * .14, 0, zz + d * .4)], [.1, .05, .055], col, FUR, 6) for e, zz, d in ((-1, -.68, .06), (1, -.68, -.1), (-1, .48, .16), (1, .48, 0))]; g.loft([(0, 1.2, -.9), (0, .85, -1.15), (0, .4, -1.1)], [.05, .08, .02], '1c1614', FUR, 6, fine=2); man(g, 0, .86, -.05, 1.62, ('6a3a26', '4a4a3a', '7a5a34')[k % 3], '9a6a48', pose='kneel', helm=('4a3626', IRON)[k % 2], spear=2.6 if k % 2 else 0, cape='3a2c22')
+    [rider(s, x, z, y, k) for k, (x, z, y) in enumerate(((-3.6, -6.4, .7), (3.4, -6.2, -.8), (-8.4, -7.6, .9), (7.6, -7.4, -.9)))]; [rider(f, -26 + i * 2.5 + r2.uniform(-.6, .6), -26 - r2.random() * 6, r2.uniform(-.5, .5), i) for i in range(20)]
+    for x, z in ((-2.1, -2.8), (2.5, -3.2), (-6.6, -5.4)): s.rod((x, 0, z), (x, 4.0, z), .04, '4a3222', WOOD); s.lathe(x, 3.5, z, [(.2, 0), (.22, .06), (.04, .2)], 'c9963a', METAL, 14); s.blob(x, 4.12, z + .04, .13, 'e0d4b8', PLASTER, 1.1, 10); [s.loft([(x + cos(a) * .18, 3.5, z + sin(a) * .18), (x + cos(a) * .24 + .12, 3.0, z + sin(a) * .24), (x + cos(a) * .16 + .34, 2.4, z + sin(a) * .16)], [.03, .036, .004], ('8a2a20', '1c1614', '5a3a26')[k % 3], FUR, 5, fine=2) for k, a in enumerate(np.linspace(0, tau, 18, False))]
+    [s.rod((-2.9 + .16 * cos(a) + r.uniform(-.7, .7), .12 + .12 * j, -4.2 + .16 * sin(a) + r.uniform(-.7, .7)), (-2.9 + r.uniform(-.8, .8), .16 + .12 * j, -4.2 + r.uniform(-.8, .8)), .06, '4a3626', WOOD) for j in range(5) for a in np.linspace(0, tau, 8, False)]; [s.blob(2.0 + .3 * i, .12, -2.0 - .2 * (i % 2), .13, 'd8ccb0', PLASTER, .9, 9) for i in range(3)]
+@stage
+def JohnII(s, f):
+    ST = 'd8c6a0'; r = s.rng  # the map room over the Tagus
+    for x in (-8.6, -5.0, -1.4, 3.6): s.box(x, 0, -4.4, .8, .5, .8, ST, PLASTER); [s.loft([(x + cos(t * 5 + e) * .13, .5 + 2.5 * t, -4.4 + sin(t * 5 + e) * .13) for t in np.linspace(0, 1, 15)], [.13] * 15, (ST, 'c9b48a')[int(e) % 2], PLASTER, 8) for e in (0, 2.1, 4.2)]; s.lathe(x, 3.0, -4.4, [(.28, 0), (.32, .1), (.28, .2), (.46, .5)], ST, PLASTER, 8); s.box(x, 3.5, -4.4, .9, .2, .8, ST, PLASTER); [s.blob(x + cos(a) * .34, 3.3, -4.4 + sin(a) * .34, .08, 'c9b48a', PLASTER) for a in np.linspace(0, tau, 8, False)]
+    for a, b in ((-8.6, -5), (-5, -1.4), (-1.4, 3.6)): w = b - a; X = (a + b) / 2; R_ = w / 2 - .42; arcwall(s, X, 3.7, -4.4, w, 3.6, .6, R_, 0, ST, point=.15); voussoirs(s, X, 3.7, -4.06, R_, .16, .12, ('c9b48a',), n=22, point=.15); voussoirs(s, X, 3.7, -4.06, R_ + .2, .07, .1, (ST,), n=22, point=.15); [s.blob(X - cos(q) * (R_ + .1), 3.7 + sin(q) * (R_ + .1) * (1 + .15 * (1 - abs(cos(q)))), -3.98, .09, 'b9a478', PLASTER) for q in np.linspace(.15, pi - .15, 13)]
+    s.box(-2.4, 0, -4.4, 12, .75, .4, ST, PLASTER); s.box(-2.4, .75, -4.4, 12, .1, .6, 'c9b48a', PLASTER); s.box(-11, 0, -2, .6, 8, 6, ST, STONE); s.box(6.6, 0, -4.2, 5.4, 8, .8, ST, STONE)
+    s.box(6.0, 1.2, -3.74, 3.0, 2.0, .06, '6a4426', WOOD); n, m = 48, 30; v = []; c = []  # a painted chart on the wall
+    for j in range(m + 1):
+        for i in range(n + 1): u, t = i / n, j / m; land = sin(u * 9) * .22 + sin(u * 4 + t * 7) * .24 + .2 * sin(t * 12 + u * 3); v.append((4.62 + 2.76 * u, 1.3 + 1.8 * t, -3.69)); c.append(hexcol('b98a4a' if land > .2 else 'e8d8ac' if land < .14 else '5a3a20'))
+    s.add(v, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)], None, PLASTER, cols=c, sheet=True)
+    s.box(-3.5, .72, -2.2, 3.0, .1, 1.3, '5a3420', WOOD); [s.lathe(-3.5 + a * 1.3, 0, -2.2 + b * .5, [(.08, 0), (.05, .1), (.1, .35), (.05, .6), (.08, .72)], '5a3420', WOOD, 10) for a in (-1, 1) for b in (-1, 1)]; s.box(-3.4, .82, -2.1, 1.9, .012, .95, 'ecdcb0', PLASTER, yaw=.05); [s.rod((-3.4 + cos(a) * .02, .835, -2.1), (-3.4 + cos(a) * .85, .835, -2.1 + sin(a) * .42), .004, ('8a2a20', '2a5a3a')[k % 2], PLAIN, n=4) for k, a in enumerate(np.linspace(0, tau, 16, False))]; [s.blob(-3.4 + r.uniform(-.7, .7), .835, -2.1 + r.uniform(-.35, .35), r.uniform(.06, .16), 'b98a4a', PLASTER, .08, 8) for _ in range(9)]; [s.rod((-4.8 + .1 * i, .88, -2.6), (-4.6 + .1 * i, .88, -1.8), .04, 'e2cf9c', PLASTER, n=10) for i in range(4)]; candle(s, -2.2, .82, -2.5, .26, .022); candle(s, -2.05, .82, -2.4, .18, .022)
+    s.lathe(-2.6, 0, -3.1, [(.3, 0), (.05, .1), (.05, .8)], '5a3420', WOOD, 12); s.blob(-2.6, 1.28, -3.1, .42, 'c9b078', PLASTER, 1, 24); [s.blob(-2.6 + .4 * sin(a) * cos(b), 1.28 + .4 * sin(b), -3.1 + .4 * cos(a) * cos(b), .1, '7a8a4a', PLASTER, .5) for a, b in ((.2, .3), (-.5, -.1), (.6, -.4), (-.2, .7), (.9, .2), (-.9, .4))]; s.loft([(-2.6 + cos(a) * .47, 1.28 + sin(a) * .47, -3.1) for a in np.linspace(0, tau, 33)], [(.03, .015)] * 33, 'd8aa48', METAL, 6); s.loft([(-2.6 + cos(a) * .48, 1.28, -3.1 + sin(a) * .48) for a in np.linspace(0, tau, 33)], [(.015, .03)] * 33, 'd8aa48', METAL, 6)
+    s.cyl(2.7, 0, -3.0, .24, 2.1, 'e0d2b0', PLASTER, 16, top=.22); s.box(2.7, 2.1, -3.0, .6, .55, .42, 'e0d2b0', PLASTER); s.box(2.7, 2.2, -2.78, .3, .32, .03, '2a4a8a', PLASTER); [s.dot(2.7 + dx, 2.36 + dy, -2.76, .035, 'f1ead8', PLASTER) for dx, dy in ((0, 0), (.08, 0), (-.08, 0), (0, .09), (0, -.09))]; s.box(2.7, 2.65, -3.0, .13, .75, .12, 'e0d2b0', PLASTER); s.box(2.7, 3.0, -3.0, .55, .13, .12, 'e0d2b0', PLASTER)
+    cross = lambda u, v: 'b5232c' if (abs(u - .5) < .1 and .14 < v < .86) or (abs(v - .5) < .1 and .14 < u < .86) else 'f1e8d2'
+    for x, z, k, y in ((-4.6, -19, 1., .3), (-11.5, -26, 1.1, .15), (4.2, -24, 1., -.25), (-2, -36, 1.2, .1), (10, -36, 1.2, 0)):
+        with f.push(x, -2.4, z, y, k): boat(f, 0, 0, 10, 3, 1.6, '5a3a26', rise=.7, trim='8a5a34'); f.box(-3.6, 1.7, 0, 2.6, 1.3, 2.2, '6a4430', WOOD); [f.rod((mx, 1, 0), (mx, h, 0), .1, OAK, WOOD) for mx, h in ((-2.6, 7), (.6, 9.4), (3.4, 7.4))]; cloth(f, -1.1, 8.8, .15, 3.4, 4.4, cross, 0, wave=.03, turns=.5, m=20, n=20); cloth(f, 2.3, 7.0, .15, 2.4, 3.2, cross, 0, wave=.03, turns=.5, m=20, n=20); cloth(f, -3.6, 6.6, .1, 2.0, 2.8, 'e6dcc0', 0, wave=.03, turns=.5); [f.rod((mx, h, 0), (e * 4.6, 1.8, 0), .02, OAK, PLAIN) for mx, h, e in ((-2.6, 7, -1), (3.4, 7.4, 1))]; cloth(f, .6, 10.0, 0, 1.4, .5, 'b5232c', 0, fork=.3)
+    r = f.rng; f.loft([(-46, -1, -66), (-22, 3, -62), (0, 1.6, -64), (22, 4, -64), (46, 0, -68)], [(9, 3), (11, 5), (11, 4), (11, 6), (9, 3)], '7a7a50', EARTH, 14, fine=4); [(f.box(x := r.uniform(-34, 34), (y := r.uniform(1, 6)), z := -56 - y * .7, w := r.uniform(1.4, 2.8), 2, w, ('f1e6d0', 'e6cfa8')[i % 2], PLASTER), f.hip(x, y + 2, z, w, .7, w, 'b0603c', TILE)) for i in range(90)]; [tower(f, x, -61, 3, 5, 'c9b48a', y=6.5) for x in (-25, -20, -15)]; f.box(-20, 6.5, -61.4, 10, 3.6, 1, 'c9b48a', STONE)
+@stage
+def William(s, f):
+    r = f.rng; BR = '9a5238'  # Leiden, 1574: the dykes cut, the fleet of beggars on the fields
+    def mill(g, x, z, h, a0, y=0):
+        with g.push(x, y, z, .25):
+            g.lathe(0, 0, 0, [(h * .24, 0), (h * .2, h * .22), (h * .13, h * .72)], '5a4634', THATCH, 8, smooth=False); g.lathe(0, 0, 0, [(h * .25, 0), (h * .235, h * .16)], BR, STONE, 8, smooth=False); g.lathe(0, h * .72, 0, [(h * .15, 0), (h * .13, h * .1), (h * .02, h * .2)], '4a3a2c', THATCH, 10); g.lathe(0, h * .2, 0, [(h * .3, 0), (h * .3, h * .02)], OAK, WOOD, 12); g.box(0, .1, h * .235, h * .09, h * .15, .1, '2f5a3a', WOOD); g.box(0, h * .42, h * .165, h * .05, h * .06, .08, 'f1ead8', PLASTER)
+            Y = h * .8; g.moving(TURN, Y / 16, .1); L = h * .5
+            for k in range(4):
+                a = a0 + k * pi / 2; c, q = cos(a), sin(a); P = lambda u, w: (c * u - q * w, Y + q * u + c * w, h * .2); g.rod(P(0, 0), P(L, 0), h * .012, OAK, WOOD); [g.rod(P(L * (.18 + .8 * i / 12), 0), P(L * (.18 + .8 * i / 12), h * .09), h * .004, OAK, WOOD, n=4) for i in range(13)]; [g.rod(P(L * .18, w), P(L * .98, w), h * .004, OAK, WOOD, n=4) for w in (h * .045, h * .09)]; g.add([P(L * .2, .02), P(L * .97, .02), P(L * .97, h * .085), P(L * .2, h * .085)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'd8c49a', PLASTER, sheet=True)
+            g.still(); g.rod((0, Y, 0), (0, Y, h * .22), h * .02, OAK, WOOD)
+    mill(s, -5.6, -21, 8.2, .4, -.2); mill(f, 6.6, -28, 9, 1.0, -.2); mill(f, -20, -31, 10, .1, -.2); mill(f, 16, -40, 10, .7, -.2)
+    for i in range(46): x = -30 + i * 1.35 + r.uniform(-.2, .2); z = -50 - r.random() * 3; w = r.uniform(1.4, 2.0); h = r.uniform(2.6, 4.6); f.box(x, -.3, z, w, h, 3, (BR, '8a4a3a', 'b0785a', '7a4a3a')[i % 4], PLASTER); [f.box(x, h - .3 + .32 * k, z + 1.3, w * (1 - .24 * k), .34, .3, (BR, 'b0785a')[i % 2], PLASTER) for k in range(4)]; f.gable(x, h - .3, z, w, 1.1, 3, '5a3a30', TILE); [f.box(x + e * w * .22, h * q, z + 1.52, .24, .4, .05, 'e6dcc4' if r.random() < .2 else '2a2422') for e in (-1, 1) for q in (.25, .55)]
+    with f.push(-9, -.3, -56): f.box(0, 0, 0, 14, 7, 6, 'a88a70', STONE); f.gable(0, 7, 0, 6, 4, 14, '4a4a50', TILE, yaw=pi / 2); f.box(7.5, 0, 0, 4, 12, 4, 'b0947a', STONE); f.lathe(7.5, 12, 0, [(2.3, 0), (1.5, 1.6), (1.3, 3.4), (1.7, 3.6), (.6, 5.4), (.03, 10)], '4a4a52', TILE, 8, smooth=False); [f.box(-5.6 + 2.2 * i, 1.6, 3.02, .9, 4, .1, '3a4450') for i in range(6)]
+    f.box(-4, -.4, -48, 70, 1.6, 1.4, 'a07a60', STONE); [f.cyl(x, -.4, -47.4, 1.5, 3.2, 'a07a60', STONE, 14) for x in (-32, -16, 2, 18)]; [f.lathe(x, 2.8, -47.4, [(1.8, 0), (.03, 2.4)], '4a4a52', TILE, 14) for x in (-32, -16, 2, 18)]
+    prince = lambda u, v: ('e07818', 'f1ead8', '2a4a8a')[min(2, int(v * 3))]
+    for x, z, y in ((-13, -17, .25), (9.5, -20, -.2), (-17, -25, .15), (13, -29, .1), (-1.5, -36, 0)): boat(f if z < -20 else s, x, z, 7.5, 2.1, .8, '4a3626', y=-.8, yaw=y, sail='b0643a' if z % 2 else 'e0d2b0', mast=5.6, rise=.6, lateen=True); flag(f if z < -20 else s, x - 3 * cos(y), 0, z + 3 * sin(y), 2.6, 1.3, .8, prince, .1)
+    flag(s, -2.2, 0, -2.7, 4.3, 2.1, 1.4, prince, .12, wave=.1, m=20, n=12)
+    for x0, x1, z in ((-14, -1.8, -5.2), (2.4, 12, -5.6)): [s.rod((x, -.5, z + .1 * sin(x)), (x, .55, z + .1 * sin(x)), .07, '4a3c30', WOOD) for x in np.arange(x0, x1, .8)]; s.rod((x0, .4, z), (x1, .4, z), .05, '5a4a3a', WOOD)
+    for i in range(150): x = r.uniform(-13, 12); z = -3.2 - r.random() * 3; abs(x) > 1.4 and s.loft([(x, -.2, z), (x + .04, .5, z), (x + r.uniform(-.25, .25), r.uniform(.7, 1.2), z)], [(.012, .008), (.014, .006), (.002, .002)], ('7a8a4a', '9a9858', '5f7a40')[i % 3], LEAF, 4)
+    s.loft([(3.4, 0, -4.4), (3.5, 1.1, -4.4), (3.2, 1.9, -4.4)], [.32, .3, .36], '5a4a38', WOOD, 12, fine=2); [s.loft([(3.2, 1.9, -4.4), (3.2 + cos(a) * .5, 3.0, -4.4 + sin(a) * .5), (3.2 + cos(a) * 1.0, 4.3 + .4 * sin(a * 3), -4.4 + sin(a) * 1.0)], [.05, .03, .006], '7a6a48', WOOD, 5, fine=2) for a in np.linspace(0, tau, 26, False)]
+    [man(s, x, 0, z, 1.76, c, 'd0a080', yaw=y, helm=h, spear=sp, pants='3a3430') for x, z, c, h, sp, y in ((-3.4, -4.0, '3a3a44', IRON, 3.2, .5), (-4.6, -4.4, '6a4a34', IRON, 3.2, .6), (2.4, -3.8, '4a5040', DARK, 0, -.5))]; s.box(-1.75, 0, -1.8, .7, .62, .6, '5a3a26', WOOD); s.box(-1.75, .62, -1.8, .5, .02, .36, 'f1e6cc', PLASTER, yaw=.2); s.box(-1.9, .64, -1.75, .1, .05, .1, 'b5232c', PLASTER)
+
+if __name__ == '__main__':
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../art/stages'); os.makedirs(out, exist_ok=True); import traceback
+    for k in [a for a in sys.argv[1:] if a in SETS] or list(SETS):
+        try:
+            s, f = Shape('Near', sum(map(ord, k))), Shape('Far', sum(map(ord, k)) + 7); s.push(k=1 / 16); f.push(k=1 / 16); SETS[k](s, f); L = [q for q in (s, f) if q.f]; bake(L, 7); p = os.path.join(out, k + '.glb'); write(p, L); print(k, [q.tris() for q in L], os.path.getsize(p) // 1024, 'KB', flush=True)
+        except Exception: print('FAILED', k); traceback.print_exc()

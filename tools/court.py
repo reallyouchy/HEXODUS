@@ -42,8 +42,6 @@ LEADERS = {
     face=face(head_square=.4, nose_scale_vert_incr=.3, cheek_bones_incr=.4, brows_trans_down=.3)),
  'Cyrus': dict(sex='m', race={CA: .85, AS: .15}, age=.3, muscle=.6, weight=.5, skin='middleage_caucasian_male', tint='d6aa84', eye='brown', brow='eyebrow004', dye='1b1310', idle='generous', tempo=.8, prop='staff',
     face=face(nose_hump_incr=.7, nose_scale_vert_incr=.2, eye_scale_incr=.2, head_oval=.4)),
- 'Himiko': dict(sex='f', race={AS: 1}, age=.1, muscle=.35, weight=.42, skin='young_asian_female', tint='fff0e6', eye='blackbrown', brow='eyebrow007', dye='15100f', idle='sleeves', tempo=.7, prop='',
-    face=face(head_oval=.6, mouth_scale_horiz_decr=.35, eye_epicanthus_in=.35)),
  'Moctezuma': dict(sex='m', race={AS: .75, CA: .25}, age=.25, muscle=.72, weight=.42, skin='young_asian_male', tint='b9835c', eye='blackbrown', brow='eyebrow002', dye='120e0c', idle='stately', tempo=.85, prop='staff',
     face=face(nose_hump_incr=.7, cheek_bones_incr=.7, head_diamond=.3, mouth_lowerlip_volume_incr=.3)),
  'Amanirenas': dict(sex='f', race={AF: 1}, age=.2, muscle=.75, weight=.55, skin='middleage_african_female', tint='a88672', eye='blackbrown', brow='eyebrow009', dye='0f0b09', idle='mighty', tempo=.9, prop='sword',

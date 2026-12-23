@@ -3159,6 +3159,7 @@ var stage_want = ""
 var stage_host
 var stage_curtain
 const Courts = preload("res://src/courts.gd")
+const Stages = preload("res://src/stages.gd")
 
 func stage_view(parent, w, h, key, _banner = Color("ecc889")):
  stage_want = key
@@ -3177,14 +3178,14 @@ func stage_view(parent, w, h, key, _banner = Color("ecc889")):
   stage_curtain = null
   take_stage(key)
   return
- var tone = Color(Courts.LIGHTS[key][0]).darkened(0.35)
+ var tone = Color(Stages.tone(key, 0)).darkened(0.35)
  stage_curtain = ui.block(stage_host, 0, 0, w, h, tone)
  var emblem = "res://art/civilizations/%s.svg" % key
  if ResourceLoader.exists(emblem):
   var mark = ui.put(stage_curtain, TextureRect.new(), w * 0.5 - 60, h * 0.42 - 60, 120, 120)
   mark.texture = load(emblem)
   mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-  mark.modulate = Color(Courts.LIGHTS[key][1], 0.35)
+  mark.modulate = Color(Color(Stages.tone(key, 1)), 0.35)
  raise_stage(key, w, h, is_inside_tree())
 
 ## Put a finished stage on screen and let its ruler greet the visitor.
@@ -3236,10 +3237,14 @@ func raise_stage(key, w, h, paced):
  raising[key] = true
  var path = "res://art/court/%s.glb" % key
  if paced:
-  Courts.warm(key)
-  while Courts.warming(key): await get_tree().process_frame
+  if Stages.has(key):
+   Stages.gather(key)
+   while Stages.gathering(key): await get_tree().process_frame
+  else:
+   Courts.warm(key)
+   while Courts.warming(key): await get_tree().process_frame
   await get_tree().process_frame
- var made = Courts.new(key)
+ var made = Stages.new(key) if Stages.has(key) else Courts.new(key)
  made.stock(g.scape.meshes)
  if paced: await get_tree().process_frame
  var vp = SubViewport.new()
@@ -3405,8 +3410,8 @@ func audience():
  var civ_text = (row[0] + "   ·   " + row[2]) if major else "%s   ·   %s" % [sim.Clans.calling(sim.posts[id - sim.players.size()]), sim.Clans.about(sim.posts[id - sim.players.size()])]
  ui.txt(d, civ_text, 68, h - 286, 900, 28, 18, ui.GOLD, false, 0)
  ui.glyph(d, "Close", w - 74, 58, 50, 50, close, "Leave", 2)
- var intro = {"Cleopatra": "The river remembers every bargain. What do you offer?", "Alexander": "Speak plainly. There is still daylight for a march.", "Mansa": "Let our roads carry more than rumors.", "Tomyris": "My riders have seen your banners. Do you come in peace?", "Warden": "Even a stranger may share the fire, for the right price.", "Envoy": "Our gates are open. Will your merchants follow?", "Pachacuti": "The mountains feed those who build upon them. Why have you climbed so far?", "Wu Zetian": "The court has read your letters. Say what the scrolls left out.", "Kamehameha": "Every island hears the canoes before it sees them. Sit, and speak.", "Harald Hardrada": "The sea brought me here. Give me a reason to sail home.", "Cyrus": "Many peoples live under my roads, and all keep their gods. What would you add?", "Himiko": "The spirits told me a stranger would come. Speak, and let us see if they were kind.", "Moctezuma": "The lake city sees far. Your envoys climbed many steps to reach me.", "Amanirenas": "Rome once came south and went home. Choose your words with that in mind.", "Augustus": "I found a city of brick. Tell me what you mean to build.", "Ashoka": "I have seen what conquest costs. Let us speak of something better.", "Genghis Khan": "My horses can drink from your rivers by summer. Persuade me they need not.", "Elizabeth I": "You find us between tides. Be brief, and be worth the hearing.", "Shaka": "You walked past ten thousand shields to stand here. Good. You have courage.", "Napoleon": "You have a quarter of an hour. Nations have changed hands in less.", "Pakal": "The stars turned before your people were born, and they will turn after. Speak."}
- ui.txt(d, "“" + (response if response else intro.get(row[1] if major else key, intro.get(key, ""))) + "”", 68, h - 250, w - 136, 40, 24, ui.TEXT, false, 0)
+ var intro = {"Cleopatra": "The river remembers every bargain. What do you offer?", "Alexander": "Speak plainly. There is still daylight for a march.", "Mansa": "Let our roads carry more than rumors.", "Tomyris": "My riders have seen your banners. Do you come in peace?", "Warden": "Even a stranger may share the fire, for the right price.", "Envoy": "Our gates are open. Will your merchants follow?", "Pachacuti": "The mountains feed those who build upon them. Why have you climbed so far?", "Wu Zetian": "The court has read your letters. Say what the scrolls left out.", "Kamehameha": "Every island hears the canoes before it sees them. Sit, and speak.", "Harald Hardrada": "The sea brought me here. Give me a reason to sail home.", "Cyrus": "Many peoples live under my roads, and all keep their gods. What would you add?", "Moctezuma": "The lake city sees far. Your envoys climbed many steps to reach me.", "Amanirenas": "Rome once came south and went home. Choose your words with that in mind.", "Augustus": "I found a city of brick. Tell me what you mean to build.", "Ashoka": "I have seen what conquest costs. Let us speak of something better.", "Genghis Khan": "My horses can drink from your rivers by summer. Persuade me they need not.", "Elizabeth I": "You find us between tides. Be brief, and be worth the hearing.", "Shaka": "You walked past ten thousand shields to stand here. Good. You have courage.", "Napoleon": "You have a quarter of an hour. Nations have changed hands in less.", "Pakal": "The stars turned before your people were born, and they will turn after. Speak."}
+ ui.txt(d, "“" + (response if response else Stages.line(key, "greet") if Stages.has(key) else intro.get(row[1] if major else key, intro.get(key, ""))) + "”", 68, h - 250, w - 136, 40, 24, ui.TEXT, false, 0)
  var them = sim.players[id] if id < sim.players.size() else {}
  var grudge = int(them.get("grudges", {}).get(sim.p.id, 0.0))
  ui.txt(d, "Relations   %+d      ·      Grievance   %d" % [sim.p.opinion[id], grudge] + ("      ·      %d gold available" % sim.p.stock.Gold if sim.has("Coinage") else ""), w - 640, h - 330, 576, 26, 16, ui.MUTED, false, 2)
@@ -3473,6 +3478,8 @@ func negotiate(k):
  reaction = 1.0
  var mood = "Angry" if (msg or k in ["Declare war", "Sanctions", "Ultimatum", "Vassalage", "Peace with reparations"]) else "Pleased"
  response = msg if msg else {"Embassy": "Our envoys will keep a house in your capital.", "Open borders": "Your people may cross our lands.", "Research pact": "Our scholars will write to yours.", "Non-aggression": "Neither of us will strike first.", "Defensive pact": "An attack on you is an attack on us.", "Migration accord": "Let families settle where they wish.", "Sanctions": "You will regret closing your markets to us.", "Ultimatum": "Take your gold, and remember this day.", "Peace with reparations": "We will pay. This war is over.", "Vassalage": "We bend the knee.", "Offer gift": "A gracious token. You have our thanks.", "Open route": "Our caravans will leave at sunrise.", "Alliance": "Let this oath bind our peoples.", "Declare war": "Then we will meet on the battlefield.", "Make peace": "We will lay down our arms.", "Recruit guide": "Our warriors will travel with you.", "Exchange maps": "These are the lands we know.", "Hire mercenaries": "Your coin buys good spears. Spend them well.", "Offer protection": "We will fly your colors beside our own.", "Pay tribute": "Our fires will stay on this side of the hills.", "Incite raid": "They will hear us before they see us.", "Settle the clan": "Then we will build walls, and call it home.", "Storm the camp": "You will regret this!"}[k]
+ var who = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else ""
+ if Stages.has(who) and not msg: response = Stages.line(who, mood)
  sfx("battle" if k == "Declare war" else "trade")
  update_map(true)
  if court_anim:
