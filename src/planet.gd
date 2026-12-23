@@ -711,7 +711,7 @@ func generate(s, settings = {}):
   # Open country lies low and level, so hills and ranges stand clear of it.
   if t.kind == "Plains" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.62
   # Hills keep their broken ground, but the ground itself rises a little less.
-  if t.kind == "Hills" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.72
+  if t.kind == "Hills" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.55
   t.base = land_h
   t.rug = {"Mountains": 0.2, "Volcano": 0.08, "Hills": 0.08, "Plains": 0.011}[t.kind]
   if t.form == "Plateau": t.rug = 0.025
@@ -1826,8 +1826,8 @@ func sample(v, c, visual = false):
   # long even slope on the others.
   var knoll = detail.get_noise_3dv(v * 1.9 + Vector3(7.7, 3.2, 5.1)) + 0.05 * detail.get_noise_3dv(v * 11.0)
   var gentle = lerpf(0.045, 0.42, smoothstep(0.08, 0.36, detail.get_noise_3dv(v * 1.4 + Vector3(2.9, 6.4, 0.8))))
-  var rise = 0.6 * (h - flat) + smoothstep(0.25, 0.8, hillw / wsum) * (0.225 * smoothstep(-0.04 - gentle, -0.04 + gentle, knoll) - 0.02)
-  var tame = 0.25 * tanh(rise / 0.25) if rise > 0.0 else 0.05 * tanh(rise / 0.05)
+  var rise = 0.6 * (h - flat) + smoothstep(0.25, 0.8, hillw / wsum) * (0.165 * smoothstep(-0.04 - gentle, -0.04 + gentle, knoll) - 0.02)
+  var tame = 0.185 * tanh(rise / 0.185) if rise > 0.0 else 0.05 * tanh(rise / 0.05)
   var bare = smoothstep(-0.24, 0.06, detail.get_noise_3dv(v * 3.1 + Vector3(4.4, 8.1, 2.6)))
   var lift_off = smoothstep(0.015, 0.07, tame)
   # Beds of hard rock: treads and risers, tilted and broken so that no ledge runs far.
@@ -1836,7 +1836,7 @@ func sample(v, c, visual = false):
   tame += 0.088 * ledge * bare * lift_off
   var knob = 1.0 - absf(ridges.get_noise_3dv(v * 6.5 + Vector3(1.0, 5.0, 3.0)))
   tame += lift_off * (0.025 + 0.075 * bare) * (knob * knob - 0.6) + 0.02 * lift_off * detail.get_noise_3dv(v * 21.0)
-  if cell.kind == "Hills": tame = lerpf(tame, 0.15, 0.55 * (1.0 - smoothstep(0.1, 0.26, v.distance_to(cell.p) / spacing)))
+  if cell.kind == "Hills": tame = lerpf(tame, 0.11, 0.55 * (1.0 - smoothstep(0.1, 0.26, v.distance_to(cell.p) / spacing)))
   h = lerpf(h, flat + tame, share)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum)
  var lake_wet = 0.0
