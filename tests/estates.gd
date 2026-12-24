@@ -31,7 +31,7 @@ func run():
 		for i in sim.world.tiles.size():
 			var t = sim.world.tiles[i]
 			if t.water or t.kind != "Plains" or t.river >= 0 or at.values().any(func(j): return sim.world.near(i, j) < 5.0) or Works.suits(sim, i, Works.SITES[row[1]]) != "" or t.adj.any(func(j): return sim.world.tiles[j].water): continue
-			c = {"at": i, "owner": 0, "name": row[1], "pop": 4 + int(row[0]) * 2, "people": 9.0, "census": 9, "food": 2, "desks": {}, "prod": 0, "job": "", "built": ["Palace", "Market", "Library", "Temple", "Granary", row[1]], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": 0, "sites": {row[1]: i}}
+			c = {"at": i, "owner": 0, "name": row[1], "pop": 4 + int(row[0]) * 2, "people": 9.0, "census": 9, "food": 2, "desks": {}, "prod": 0, "job": "", "built": Array(OS.get_environment("BUILT").split(",", false)) + ["Palace", "Market", "Library", "Temple", "Granary", row[1]], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": 0, "sites": {row[1]: i}}
 			break
 		if c == null: continue
 		sim.cities.append(c)
@@ -57,7 +57,7 @@ func run():
 					sim.p.vision[q] = true
 				j += 1
 	for k in (names if not OS.get_environment("TOWNS") and not OS.get_environment("CAMP") else []):
-		var fit = range(sim.world.tiles.size()).filter(func(i): return Works.suits(sim, i, Works.SITES[k]) == "" and not at.values().any(func(j): return sim.world.near(i, j) < 3.0) and not sim.world.tiles[i].get("natural_id", 0) > 0)
+		var fit = range(sim.world.tiles.size()).filter(func(i): return Works.suits(sim, i, Works.SITES[k]) == "" and not sim.posts.any(func(q): return q.at == i) and not at.values().any(func(j): return sim.world.near(i, j) < 3.0) and not sim.world.tiles[i].get("natural_id", 0) > 0)
 		if fit.is_empty():
 			print("NO SITE ", k)
 			continue
@@ -72,6 +72,10 @@ func run():
 		sim.Life.clear_forest(sim, at[k])
 	g.rebuild()
 	g.fixed_hour = env("HOUR", 0.62)
+	# YEAR turns the seasons, in radians: 0 spring, 1.57 summer, 3.14 autumn, 4.71 winter. ALIVE=1 adds birds, mist and lights.
+	g.fixed_year = env("YEAR", -99.0)
+	var alive = preload("res://src/presence.gd").new()
+	g.land.add_child(alive)
 	for k in at:
 		g.focus(at[k], true)
 		g.range_now = env("RANGE", 1.5)
@@ -95,11 +99,19 @@ func run():
 			for n in 20:
 				r.progress(env("RAISE", 0.5))
 				await process_frame
+		if OS.get_environment("ALIVE"):
+			g.motion = true
+			for n in 40:
+				alive.update(g, sim, 0.1)
+				await process_frame
 		for n in 5:
 			await process_frame
 			if g.wood_job: g.woods_step(0)
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg("user://estates/%s.jpg" % k.replace(" ", "_"), 0.9)
 		var e = sim.world.carve.get(at[k])
-		print(k, " ", at[k], " ", sim.world.tiles[at[k]].kind, " of ", counts[k], " k ", e.k if e else 0, " fine ", g.fine_grade.get(at[k], 0))
+		if OS.get_environment("LIST"):
+			print("CITY ", sim.city_at(at[k]), " WONDER ", sim.world.tiles[at[k]].get("wonder", ""), " has ", g.scape.meshes.has(k))
+			for q in g.scape.cache.get(at[k], ["", []])[1].slice(0, 6): print("PUT ", str(q).left(300))
+		print(k, " ", at[k], " ", sim.world.tiles[at[k]].kind, " of ", counts[k], " k ", e.k if e else 0, " fine ", g.fine_grade.get(at[k], 0), " base ", e.base if e else 0, " ground ", sim.world.landscape(e.at, at[k])[0] if e else 0)
 	quit()

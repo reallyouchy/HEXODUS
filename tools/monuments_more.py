@@ -24,7 +24,8 @@ def face(s, x, y, z, w, h, c, yaw=0):
 
 def redeemer():
     s = fresh("Christ the Redeemer", 2.0, 31); c = 'e6e3d8'
-    s.lathe(0, -9, 0, [(17, 0), (17, 9.2), (16.2, 9.2)], 'a9a598', STONE, 24); [s.box(sin(tau * i / 28) * 16.6, 0, cos(tau * i / 28) * 16.6, 3.2, 1.1, .4, 'c9c5b8', STONE, yaw=tau * i / 28) for i in range(28)]
+    # A narrow terrace on the bare summit: the land itself is the pedestal.
+    s.lathe(0, -7, 0, [(9.5, 0), (8.6, 7.1), (8, 7.1)], '9a968a', STONE, 20); [s.box(sin(tau * i / 20) * 8.2, 0, cos(tau * i / 20) * 8.2, 2.4, .9, .3, 'c9c5b8', STONE, yaw=tau * i / 20) for i in range(20) if i not in (0, 1, 19)]
     s.box(0, 0, 0, 8.4, 8, 8.4, '3c3a38', STONE, top=.92); s.arch(0, 0, 4.2, 5, 6, .5, 'c9c5b8', STONE)
     s.lathe(0, 8, 0, [(3.7, 0), (3.2, 6), (2.7, 13), (2.9, 18), (3.1, 21), (2.2, 23.6), (1, 24.4)], c, STONE, 18, sz=.8)
     for i in range(9): a = pi * (i - 4) / 8; s.loft([(sin(a) * 3.8, 8, cos(a) * 3.1), (sin(a) * 3, 17, cos(a) * 2.5), (sin(a) * 2.6, 24, cos(a) * 2.1)], [.42, .34, .26], mix(c, 'b9b6aa', .3), STONE, 5)
@@ -32,7 +33,7 @@ def redeemer():
         s.loft([(q * 1.6, 28.4, 0), (q * 6, 28.8, 0), (q * 11, 28.9, .2)], [(1.7, 1.9), (1.4, 1.6), (.9, .9)], c, STONE, 9); s.loft([(q * 2, 26.8, 0), (q * 6, 26.4, 0), (q * 9.6, 27.2, 0)], [(1.3, 2.2), (1.1, 2), (.8, .9)], mix(c, 'c4c0b2', .35), STONE, 8)
         s.loft([(q * 11, 28.9, .2), (q * 13.4, 28.8, .4)], [(.6, .42), (.4, .2)], c, STONE, 7)
     s.lathe(0, 30, 0, [(1.7, 0), (1, .9), (1, 1.5), (1.5, 2.4), (1.6, 3.9), (1, 5), (.1, 5.3)], c, STONE, 12); s.box(0, 31.4, 1, 1.3, 1.6, .9, mix(c, 'b9b6aa', .4), STONE, top=.8)
-    steps(s, 0, 16, 7, 9, 26, 18, 'b9b5a7', y=-9); [s.box(x * 4.2, -9, 27, .5, 5, 20, 'c9c5b8', STONE, top=.8) for x in (-1, 1)]; folk(s, 18, 11, 4, z=11); [s.lathe(sin(a) * 13, 0, cos(a) * 13, [(.4, 0), (.7, 1), (.3, 1.2)], 'fff0c8', GLOW, 6) for a in (.8, 2.3, 4, 5.5)]
+    steps(s, 0, 9, 4.5, 6, 10, 12, 'b9b5a7', y=-6); folk(s, 12, 6, 2, z=6.6); [s.lathe(sin(a) * 7.4, 0, cos(a) * 7.4, [(.3, 0), (.5, .8), (.2, 1)], 'fff0c8', GLOW, 6) for a in (.8, 2.3, 4, 5.5)]
 
 def thom():
     s = fresh("Angkor Thom", 1.35, 32); c = '9c957f'; d = '857e69'
@@ -97,22 +98,29 @@ def simbel():
     folk(s, 14, 24, 6, z=24); [torch(s, q * 5, 14, 2) for q in (-1, 1)]
 
 def terracotta():
-    s = fresh("Terracotta Army", 1.25, 36); c = 'b39068'; r = s.rng
-    s.box(0, -6.4, 0, 96, .5, 68, '9c7850', EARTH); wall(s, 0, 0, 98, 70, 6.2, 2, 'a9855a', y=-6.2, code=EARTH); [s.box(-48 + i * 8, -6, 0, 2.6, 4.4, 66, 'ab875c', EARTH) for i in range(1, 12)]
+    # As the First Emperor's craftsmen left it: painted ranks in earthen trenches, half of them already roofed with
+    # logs, matting and soil, inside a rammed-earth bank with timber gate towers.
+    s = fresh("Terracotta Army", 1.25, 36); r = s.rng; E = '9d8163'; T = '4a4f54'; R = '8e2f26'
+    s.box(0, -4, 0, 108, 4.6, 78, '8f7557', PLASTER); robes = ['b23a2e', '3f7a4e', '6a3f86', '2f6fa0', 'c79a3a', '9c4b3b', 'a08163']
+    for q in (-1, 1): s.box(0, .6, q * 36.5, 104, 5.2, 5, E, PLASTER, top=.8); s.box(q * 50, .6, 0, 5, 5.2, 70, E, PLASTER, top=.8)
+    for i in range(1, 12): s.box(-48 + i * 8, .6, 0, 2.6, 4.2, 66, 'a48768', PLASTER, top=.8)
     for i in range(12):
-        x = -44 + i * 8 if i < 12 else 0
-        for j in range(24):
+        x = -44 + i * 8
+        for j in range(17):
             z = 31 - j * 2.6
-            for q in (-1.3, 1.3):
-                if r.random() < .05: continue
-                if j in (6, 14) and i % 2: continue
-                figure(s, x + q, -6, z, 3, r.choice(['a08163', '94775a', 'ab8c6c', '8d7460']))
             if j in (6, 14) and i % 2:
-                for q in (-1, 1): s.loft([(x + q * 1, -3.9, z - 1.8), (x + q, -3.8, z), (x + q, -3.7, z + 1.4), (x + q, -2.4, z + 2.3), (x + q, -2.5, z + 3)], [.5, .65, .6, .34, .26], '8d6f52', PLAIN, 6); [s.rod((x + q + a, -6, z + b), (x + q + a, -4, z + b), .16, '8d6f52', n=4) for a in (-.3, .3) for b in (-1.4, 1.2)]
-    for i in range(13): x = -48 + i * 8; s.loft([(x, 4.5, -39), (x, 12, -20), (x, 14.6, 0), (x, 12, 20), (x, 4.5, 39)], [.42] * 5, 'dfe5e8', METAL, 5)   # The great hall, open to the sky at its near end.
-    for z0, z1, y0, y1 in ((-39, -26, 4.5, 9.8),): s.sheet([(-49, y0, z0), (49, y0, z0), (49, y1, z1), (-49, y1, z1)], [(0, 1, 2, 3)], 'c3ccd0', PLAIN, (0, 1, 0))
-    for q in (-1, 1): s.box(0, 0, q * 39, 100, 4.6, 1.2, 'd8cfbb', FACADE); s.box(q * 49.5, 0, 0, 1, 5, 78, 'd8cfbb', FACADE)
-    s.box(0, 0, 45, 30, 9, 11, 'd3c6aa', FACADE); s.hip(0, 9, 45, 32, 4, 13, '5d6168', sweep=.12); s.box(0, 0, 50.8, 6, 5, .4, '6b2f2a', WOOD); folk(s, 14, 26, 4, z=57)
+                for q in (-1, 1): s.loft([(x + q * 1, 2.7, z - 1.8), (x + q, 2.8, z), (x + q, 2.9, z + 1.4), (x + q, 4.2, z + 2.3), (x + q, 4.1, z + 3)], [.5, .65, .6, .34, .26], r.choice(['6b4630', '3f322a', '8d6f52']), PLAIN, 6); [s.rod((x + q + a, .6, z + b), (x + q + a, 2.6, z + b), .16, '5f4a38', n=4) for a in (-.3, .3) for b in (-1.4, 1.2)]
+                continue
+            for q in (-1.3, 1.3): figure(s, x + q, .6, z, 3, r.choice(robes))
+        for j in range(12 + (i % 3)): s.rod((x - 4.2, 5, -31 + j * 1.5 + r.uniform(-.1, .1)), (x + 4.2, 5, -31 + j * 1.5), .42, r.choice(['7a5636', '6b4a2e', '86613e']), WOOD, n=5)
+    s.box(-6, 5.3, -27, 92, 1.5, 9, 'a58a55', THATCH, top=.96); s.box(-6, 6.6, -28.5, 90, 1.6, 6, '9a7a4c', PLASTER, top=.9)
+    def pavilion(x, z, w, d, h):
+        s.box(x, 0, z, w + 3, 2.4, d + 3, 'b9a27c', STONE, top=.94); s.box(x, 2.4, z, w * .8, h, d * .7, 'd8c7a2', PLASTER)
+        [s.cyl(x + w * (u - .5) * .98, 2.4, z + q * d * .47, .42, h, R, WOOD, 7) for u in (0, .2, .4, .6, .8, 1) for q in (-1, 1)]; s.box(x, 2.4 + h, z, w * 1.06, .8, d * 1.04, R, WOOD); s.hip(x, 3.2 + h, z, w * 1.22, h * .85, d * 1.3, T, sweep=.14)
+    pavilion(0, 50, 26, 11, 6); [pavilion(q * 47, 44, 9, 8, 9) for q in (-1, 1)]; [pavilion(q * 47, -42, 8, 7, 7) for q in (-1, 1)]
+    steps(s, 0, 57, 8, 2.4, 4, 6, 'b9a27c'); s.gable(-30, 0, 49, 12, 3.4, 7, 'a8885a', THATCH); [s.cyl(-30 + a * 5, 0, 49 + b * 3, .25, 3.4, '6b4a2e', WOOD, 5) for a in (-1, 1) for b in (-1, 1)]
+    for i in range(7): figure(s, -34 + i * 1.6, 0, 48 + (i % 2) * 2, 3, robes[i])
+    s.lathe(30, 0, 50, [(4.4, 0), (4.2, 3), (2.6, 5.6), (1, 6.2), (1, 7.6)], 'a5673f', STONE, 12); s.box(30, 0, 54.2, 1.8, 2, .5, 'ff9a40', GLOW); folk(s, 16, 40, 6, z=59)
 
 def prambanan():
     s = fresh("Prambanan", 1.25, 37); c = 'a39a8a'; d = '8b8274'
@@ -141,8 +149,6 @@ def bagan():
     def zedi(x, z, R, k=c, code=STONE): [s.box(0 + x, i * R * .22, z, R * (3 - i * .45), R * .22, R * (3 - i * .45), k, STONE) for i in range(3)]; stupa(s, x, R * .66, z, R, k, code, 1.7, 16)
     temple(0, -6, 34, 52, True, True); temple(-41, 16, 21, 33); temple(42, 12, 22, 36, True); zedi(-38, -34, 9, G, METAL); temple(36, -36, 17, 27); temple(4, 40, 12, 19); zedi(-20, 44, 4.5); zedi(28, 44, 4.2, 'ece4d2', PLASTER)
     for x, z, w, h in ((-60, -10, 9, 14), (62, -14, 9, 15), (-60, 42, 9, 14), (60, 40, 10, 15), (-8, -48, 10, 16), (-60, -52, 8, 13), (60, -54, 9, 14), (-42, 58, 7, 11), (44, 60, 7, 11)): temple(x, z, w, h, yaw=r.uniform(-.2, .2))
-    for x, y, z, k in ((-26, 58, 22, 'b5402e'), (30, 72, -20, 'd9a03a'), (6, 88, 34, '3f6a80')):   # Balloons over the plain.
-        s.lathe(x, y, z, [(1.2, 0), (4.6, 4), (6, 8.5), (4.6, 12.5), (.1, 14)], k, PLAIN, 14); s.box(x, y - 3.6, z, 1.7, 1.4, 1.7, OAK, WOOD); [s.rod((x + a, y - 2.4, z + b), (x + a * 1.3, y + .4, z + b * 1.3), .06, OAK, n=3) for a in (-.8, .8) for b in (-.8, .8)]; s.blob(x, y - 1, z, .5, 'ffb04a', GLOW)
     folk(s, 12, 24, 4, z=26); [torch(s, q * 8, 17) for q in (-1, 1)]
 
 def tikal():
@@ -357,7 +363,9 @@ def alhambra():
         for q in (-1, 1): s.box(x + q * a / 2, 1, z, 6, 9, b + 6, w, FACADE); s.gable(x + q * a / 2, 10.6, z, 7, 2.6, b + 6, roof, TILE); s.box(x, 1, z + q * b / 2, a, 9, 6, w, FACADE); s.gable(x, 10.6, z + q * b / 2, 7, 2.6, a + 6, roof, TILE, yaw=pi / 2); arcade(s, x, 1, z + q * (b / 2 - 3.4), a - 7, 7, 7, w); arcade(s, x + q * (a / 2 - 3.4), 1, z, b - 7, 7, 8, w, pi / 2)
     s.box(2, .8, -4, 7, .6, 26, 'e8dcc6', STONE); s.box(2, 1.4, -4, 5.6, .1, 24.6, '4f9a98', WATER); [s.box(2 + q * 5, 1, -4, 1.4, 1.2, 25, '3f6a38', LEAF) for q in (-1, 1)]
     s.lathe(36, 1, -4, [(.8, 0), (.8, 1.4), (2.6, 2), (2.7, 2.4), (.1, 2.2)], 'f4efe2', STONE, 14); [s.box(36 + sin(a) * 2.2, 1, -4 + cos(a) * 2.2, .7, 1.2, 1.4, 'f4efe2', STONE, yaw=a) for a in [tau * i / 12 for i in range(12)]]; [s.box(36, 1.02, -4, a, .08, b, '4f9a98', WATER) for a, b in ((20, .7), (.7, 12))]
-    s.box(-22, 1, 6, 34, 13, 34, 'd3b48c', FACADE); s.box(-22, 14, 6, 35, 1, 35, w, STONE); s.lathe(-22, 14, 6, [(11.6, 0), (11.6, 1.4), (10.8, 1.4), (10.8, -.4)], w, STONE, 28); s.lathe(-22, 14.4, 6, [(10.8, 0), (.1, .1)], '6b5a48', PLAIN, 24)
+    # The Mexuar, its oratory and a garden court with a long pool.
+    s.box(-26, 1, -10, 24, 9, 16, w, FACADE); s.hip(-26, 10, -10, 25, 3.4, 17, roof); s.box(-26, 1, 14, 24, 7, 9, w, FACADE); s.gable(-26, 8, 14, 9, 2.4, 25, roof, TILE, yaw=pi / 2); arcade(s, -26, 1, 9, 22, 6, 7, w)
+    s.box(-26, .8, 3, 16, .5, 3, '4f9a98', WATER); [s.box(-26 + q * 6, .8, 3 + p * 3.4, 9, 1.2, 1.2, '3f6a38', LEAF) for q in (-1, 1) for p in (-1, 1)]; [s.tree(-40, .4, z, 8, 'cypress') for z in (-14, -6, 2, 10, 18)]
     for i in range(10): x = 14 + i * 4.6; s.tree(x, .4, 22, 9, 'cypress'); s.box(x, .5, 26, 3, 1.3, 1.2, '4a7038', LEAF)
     s.box(36, .5, 18, 34, .3, 3, '4f9a98', WATER); [s.lathe(24 + i * 6, .8, 18, [(.1, 0), (.24, 1), (.05, 2)], 'dff2f4', WATER, 5) for i in range(5)]; s.rod((-55, 28, -24), (-55, 37, -24), .2, OAK, WOOD); s.sheet([(-55, 36.6, -24), (-50, 36, -23), (-50, 33.4, -23), (-55, 34, -24)], [(0, 1, 2, 3)], 'b5402e', PLAIN, (0, 0, 1)); folk(s, 16, 40, 3, y=.6, z=24); [torch(s, q * 6, 33, -1) for q in (-1, 1)]
 
@@ -400,4 +408,49 @@ def pisa():
     s.dome(-52, 19, -6, 13.2, 17, 'b5715a', TILE, 24, 8); s.lathe(-52, 35, -6, [(2.4, 0), (1.8, 3), (.1, 5)], lead, METAL, 10); s.person(-52, 40, -6, 3, G)
     s.box(0, 0, -46, 116, 13, 9, c, FACADE); s.gable(0, 13.6, -46, 9, 3, 116, lead, TILE, yaw=pi / 2); arcade(s, 0, 0, -41, 114, 10, 26, WHITE); folk(s, 26, 56, 8, z=14); [s.box(x, 0, 32, 1, 1, 1, d, STONE) for x in (-50, -25, 25, 50)]
 
-MORE = [redeemer, thom, burj, pantheon, simbel, terracotta, prambanan, bagan, tikal, sagrada, michel, notre, basil, meenakshi, vegas, opera, artemis, zeus, mausoleum, alhambra, himeji, pisa]
+def sigiriya():
+    """Lion Rock: a sheer column of gneiss with a king's palace, pools and a well on its summit and a lion crouched at its stair."""
+    s = fresh("Sigiriya", 1.1, 52); r = s.rng; b = 'b0704a'; d = '96593a'; t = 'a4512f'; p = 'e8dcc0'
+    N = 84; lv = [(-78, 1.12), (-66, 1.08), (-54, 1.04), (-42, 1.0), (-30, .97), (-19, .99), (-9, 1.03), (-3, 1.01), (0, .96)]; A, B = 60, 38; v = []; cs = []
+    lv = [(p[0] + (q[0] - p[0]) * t / 3, p[1] + (q[1] - p[1]) * t / 3) for p, q in zip(lv, lv[1:]) for t in range(3)] + [lv[-1]]
+    ph = [r.random() * tau for _ in range(5)]; base = np.array(hexcol('c79a70')); dark = np.array(hexcol('7d6350')); pale = np.array(hexcol('e2c198'))
+    for j, (y, k) in enumerate(lv):
+        for i in range(N):
+            a = tau * i / N; w = 1 + .035 * sin(3 * a + ph[0]) + .03 * sin(5 * a + ph[1]) + .018 * sin(11 * a + ph[2] + y * .05) + .012 * sin(19 * a + ph[3]) + .02 * sin(y * .21 + 2 * a + ph[4]) + (.05 * abs(sin(8 * a + ph[2] + .03 * y)) ** .5 - .05 + .016 * (r.random() - .5) - .03 * max(0, sin(y * .33 + 1.5 * sin(3 * a)))) * (y < -1)
+            v.append((sin(a) * A * k * w, y, cos(a) * B * k * w)); m = max(0, sin(13 * a + ph[1]) * sin(7 * a + ph[3])); q = max(0, sin(9 * a + ph[2])) * .5
+            cs.append((base * (1 - m) + dark * m) * (1 - q * .5) + pale * q * .5)
+    f = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(lv) - 1) for i in range(N)]
+    s.add(v, f, None, ROCK, True, .04, cs, sheet=True)
+    v = [(0, .1, 0)] + [v[(len(lv) - 1) * N + i] for i in range(N)]; s.sheet(v, [(0, 1 + i, 1 + (i + 1) % N) for i in range(N)], '8f9a52', EARTH, (0, 1, 0))
+    # Brick terraces climb to the palace at the western end.
+    for x, z, w, h, l in ((-6, -2, 92, 2.4, 52), (-22, -3, 54, 5, 42), (-25, -4, 44, 8, 32), (30, 4, 26, 3.6, 30)): s.box(x, 0, z, w, h, l, b, STONE, top=.985); s.box(x, h, z, w * .985, .3, l * .985, 'c98f66', STONE)
+    def hall(x, y, z, w, l, h):
+        s.box(x, y, z, w * .78, h, l * .7, p, PLASTER); [s.cyl(x + q * w * .46, y, z - l * .44 + i * l * .22, .4, h, '6b2f22', WOOD, 6) for q in (-1, 1) for i in range(5)]; [s.box(x + (i - 1) * w * .24, y, z + l * .36, 1.4, h * .7, .3, '4a2a1c', WOOD) for i in range(3)]
+        s.hip(x, y + h, z, w * 1.16, h * .5, l * 1.16, t, sweep=.08); s.box(x, y + h * 1.42, z, w * .62, h * .5, l * .5, p, PLASTER); s.hip(x, y + h * 1.92, z, w * .84, h * .6, l * .74, t, sweep=.1); s.rod((x, y + h * 2.4, z), (x, y + h * 2.95, z), .25, G, METAL)
+    hall(-29, 8.3, -5, 22, 22, 5.4); hall(-9, 5.3, -14, 12, 11, 4); hall(-9, 5.3, 9, 12, 10, 3.8); hall(33, 3.9, -4, 13, 11, 4)
+    # The great cistern cut in the rock, a small pool, and the well with its winding post.
+    for x, z, w, l, y in ((11, 0, 9, 28, 2.4), (35, 13, 10, 6, 3.9)):
+        [s.box(x + q * (w / 2 + .8), y, z, 1.6, 1.3, l + 3.2, 'cbb591', STONE) for q in (-1, 1)]; [s.box(x, y, z + q * (l / 2 + .8), w, 1.3, 1.6, 'cbb591', STONE) for q in (-1, 1)]; s.box(x, y, z, w, .75, l, '3f8f92', WATER); [s.box(x - w / 2 + 1 + i * .9, y, z, .9, 1.25 - i * .16, l * .3, 'bfa77f', STONE) for i in range(4)]
+    X, Y, Z = 23, 3.9, 11; s.lathe(X, Y, Z, [(3.6, 0), (3.6, 2.4), (2.8, 2.4), (2.8, .8)], 'd8c6a4', STONE, 16); s.lathe(X, Y + 1.6, Z, [(2.8, 0), (.05, .02)], '3f8f92', WATER, 14); s.lathe(X, Y, Z, [(5.2, 0), (5.2, .5), (.1, .52)], 'bda583', STONE, 16)
+    for q in (-1, 1): s.cyl(X + q * 3.9, Y, Z, .34, 7, OAK, WOOD, 6)
+    s.rod((X - 4.6, Y + 5.6, Z), (X + 4.6, Y + 5.6, Z), .42, OAK, WOOD); s.rod((X, Y + 5.6, Z), (X, Y + 2.6, Z), .1, 'cbb591', PLAIN); s.cyl(X, Y + 2.3, Z, .7, 1.2, OAK, WOOD, 7); s.hip(X, Y + 7, Z, 10, 2.8, 6, t)
+    wall(s, 0, 0, 0, 0, 1, 1, b) if 0 else [s.box(sin(a) * A * .93, 0, cos(a) * B * .93, 6.6, 1.8, 1, b, STONE, yaw=math.atan2(cos(a) * A, -sin(a) * B) - pi / 2) for a in [tau * i / 44 for i in range(44)] if abs(sin(a)) > .12 or cos(a) < 0]
+    for x, z in ((-46, 12), (-44, -18), (2, 20), (20, -20), (44, 14), (46, -8), (-40, 17), (22, 19), (4, -23)): s.tree(x, 1 if abs(x) < 40 else 0, z, r.uniform(5, 8), 'round')
+    # The lion terrace on the northern flank: paws, jaws and mane of brick about the stair.
+    s.box(0, -78, 52, 58, 46, 34, 'a08062', ROCK, top=.8); s.box(0, -32, 52, 46, 1, 27, b, STONE); [s.box(q * 23, -31, 52, 1, 1.8, 27, d, STONE) for q in (-1, 1)]
+    for q in (-1, 1):
+        s.loft([(q * 11, -30, 38), (q * 11.5, -28.6, 50), (q * 11.5, -28.4, 58), (q * 11.5, -29.4, 62)], [(4.6, 5), (4.4, 3.4), (4.8, 3.4), (3.6, 2)], 'c08457', STONE, 10, fine=2); [s.loft([(q * 11.5 + k * 2.5, -29.4, 60), (q * 11.5 + k * 2.5, -29.2, 63.6), (q * 11.5 + k * 2.5, -31, 65.4)], [(1.3, 1.6), (1.2, 1.5), (.3, .3)], 'dcb48a', STONE, 7) for k in (-1, 0, 1)]
+        s.loft([(q * 13, -31, 36), (q * 12, -18, 37), (q * 8, -7, 38)], [(6.5, 6), (6, 6), (5, 5)], 'b87a50', STONE, 10, fine=2)
+        s.blob(q * 5.4, -6.6, 50.6, 1.0, 'c9a36a', STONE); s.blob(q * 5.4, -6.5, 51.3, .55, '2a1712', PLAIN); s.loft([(q * 8, -3, 42), (q * 9.4, .6, 41.5)], [(2.2, 1.4), (.5, .4)], 'c08457', STONE, 7)
+        [s.loft([(q * (2.6 + k * 2), -16.6, 51 - k), (q * (2.6 + k * 2), -19, 51.4 - k)], [.6, .1], 'f4ead2', STONE, 5) for k in (0, 1)]
+    for i in range(13): a = pi * (i - 6) / 7; s.loft([(sin(a) * 9, -9 + cos(a) * 7, 42), (sin(a) * 13.4, -9 + cos(a) * 10.6, 40), (sin(a) * 14.6, -10.4 + cos(a) * 11.6, 38)], [(2.8, 2.6), (2.2, 2.2), (.6, .6)], ('9c5733', '86482b')[i % 2], STONE, 7)
+    s.loft([(0, -9, 36), (0, -8.4, 44), (0, -8.8, 48.6)], [(9.4, 9), (9.2, 8.4), (7, 6)], 'c08457', STONE, 14, fine=2); s.loft([(0, -10.4, 47), (0, -11.4, 53), (0, -11.8, 54.6)], [(5, 4.2), (4.2, 3.2), (3, 2.2)], 'd09a6c', STONE, 12); s.box(0, -10.6, 54.8, 3, 1.6, 1, '3a221c', PLAIN)
+    s.box(0, -31, 44, 9, 14.4, 7, '2a1712', PLAIN); steps(s, 0, 60, 7, 14, 14, 18, 'd6b78c', y=-31)
+    # Mirror wall and painted gallery along the face, and the zigzag stair to the top.
+    for i in range(11):
+        a = .42 + i * .1; x, z = sin(a) * A * 1.05, cos(a) * B * 1.08; q = math.atan2(cos(a) * A, -sin(a) * B) - pi / 2; y = -31 + i * .5
+        s.box(x, y, z, 6.8, .7, 4.6, d, STONE, yaw=q); s.box(x * 1.035, y, z * 1.05, 6.8, 3.2, .7, 'e0a85c', PLASTER, yaw=q); s.box(x * .985, y + 5, z * .985, 5, 3.6, 1.2, ('d98a4a', 'c7a04e', 'b5653f')[i % 3], PLASTER, yaw=q)
+    for i in range(24): x = -9 - 13 * abs((i / 8) % 2 - 1); s.box(-16 + (x + 15), -16 + i * .68, 37.6 - i * .02, 2, .6, 4, 'd6b78c', STONE)
+    folk(s, 14, 30, 6, z=16, y=2.7); folk(s, 12, 16, 5, z=57, y=-31); [torch(s, q * 6, 63, -31, 4) for q in (-1, 1)]
+
+MORE = [sigiriya, redeemer, thom, burj, pantheon, simbel, terracotta, prambanan, bagan, tikal, sagrada, michel, notre, basil, meenakshi, vegas, opera, artemis, zeus, mausoleum, alhambra, himeji, pisa]

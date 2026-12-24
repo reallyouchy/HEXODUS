@@ -1266,7 +1266,7 @@ func town(c, out):
   if rock and rock.kind == k:
    put(out, k, Transform3D((g.pose(rock.at) * Basis(Vector3.UP, rock.yaw)).scaled_local(Vector3.ONE * width() * rock.k), rock.at * (g.R + rock.base)))
    Estates.dress(self, core, rock, out)
-   hearts[core] = [rock.at, rock.base, rock.k, rock.yaw]
+   hearts[core] = [rock.at, rock.base, rock.k, rock.yaw, k]
    taken.append([rock.at, rock.k * maxf(rock.d.c[0], rock.d.c[1]) + 0.05])
    continue
   var size = Estates.fit(k, form)
@@ -1285,7 +1285,7 @@ func town(c, out):
     spot_v = v
   var tr = spot(spot_v, core, turn, size)
   put(out, k, tr)
-  hearts[core] = [spot_v, tr.origin.length() - g.R, size, turn]
+  hearts[core] = [spot_v, tr.origin.length() - g.R, size, turn, k]
   var f = g.pose(spot_v) * Basis(Vector3.UP, turn)
   var hx = form.size.x * 0.5 * size
   var hz = form.size.z * 0.5 * size
@@ -1334,7 +1334,7 @@ func town(c, out):
   elif k == "Sacred site" and c.has("holy"): size = 2.2
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
   taken.append([placed[0], 0.05 * size])
- if "City walls" in c.built and age < 8: walls(c, out, taken)
+ if "City walls" in c.built and (age < 8 or "Processional way" in c.built): walls(c, out, taken)
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
  var planned = age >= 5
@@ -1492,16 +1492,36 @@ func bank(cores):
 func walls(c, out, taken):
  var r = clampf(Works.reach(g.sim, c) * 0.62, 0.3, 0.46)
  var n = int(TAU * r / 0.068)
+ # Babylon's walls are glazed blue, and the gate of Ishtar opens at the end of the Processional way.
+ var blue = "Processional way" in c.built
+ var gate = 0
+ if blue:
+  var best = -9.0
+  for k in n:
+   var a = TAU * k / n
+   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
+   var v = offset(c.at, sin(a) * wob, cos(a) * wob)
+   var id = g.w.locate(v, c.at)
+   if level(v, id) < 0.014 or g.w.tiles[id].water or not dry(v, id, 0.03): continue
+   var score = -absf(angle_difference(a, sunward(c.at))) - 2.0 * slope(v, id)
+   if score > best:
+    best = score
+    gate = k
  for k in n:
   var a = TAU * k / n
   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
   var v = offset(c.at, sin(a) * wob, cos(a) * wob)
   var id = g.w.locate(v, c.at)
   if level(v, id) < 0.014 or g.w.tiles[id].water or not dry(v, id, 0.01): continue
+  if blue and k == gate:
+   put(out, "Ishtar Gate", spot(v, id, a, 1.45))
+   taken.append([v, 0.075])
+   continue
+  if blue and mini(posmod(k - gate, n), posmod(gate - k, n)) == 1: continue
   if k % 5 == 0:
-   put(out, "City tower", spot(v, id, a, 1.5))
+   put(out, "Glazed tower" if blue else "City tower", spot(v, id, a, 1.5))
    taken.append([v, 0.02])
-  if k % 10 != 7: put(out, "City wall", spot(v, id, a, 1.2))
+  if k % 10 != 7 or blue: put(out, "Glazed wall" if blue else "City wall", spot(v, id, a, 1.2))
   taken.append([v, 0.012])
 
 func aqueduct(c, out, taken):
@@ -1797,6 +1817,8 @@ var folds = {}
 func herd_pack(b, s, v, id):
  var out = {}
  var count = maxi(1, ceili(b.n * float(b.hp) / Wildlife.full(b)))
+ # Beside a great work, never on its court.
+ if g.w.tiles[id].get("wonder", ""): v = offset(id, 0.4, 0.34)
  var site = g.site_data(id)
  var poses = camp_poses(b, id) if b.kind == "Barbarian camp" else range(count).map(func(j): return pose_of(b, j, v, id, s.yaw))
  for e in poses:

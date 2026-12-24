@@ -16,6 +16,7 @@ const ICONS = {
 "Notre-Dame": "../production/notre",
 "Leaning Tower of Pisa": "../production/pisa",
 "Himeji Castle": "../production/himeji",
+"Sigiriya": "../production/sigiriya",
 "Saint Basil's Cathedral": "../production/basil",
 "Meenakshi Temple": "../production/meenakshi",
 "Sagrada Família": "../production/sagrada",

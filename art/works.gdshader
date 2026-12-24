@@ -170,9 +170,32 @@ void fragment(){
 		col=mix(col,vec3(.24,.29,.12),smoothstep(.55,.9,local_n.y)*smoothstep(.45,.8,blotch)*.35*(1.-snow));
 	}else if(code==14.)col=mix(col,ground,.45)*(.78+.4*vnoise(local_pos*160.));
 	else if(code==15.)col*=.95+.08*grain;
+	// Relief: courses, tiles, boards and grain catch the light instead of being only painted on.
+	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&code!=11.){
+		float h=.35*grain+.25*blotch;
+		if(code==1.){vec2 b=q*vec2(62.,130.);b.x+=.5*mod(floor(b.y),2.);h+=.55*(hash(vec3(floor(b),3.))*.5-max(lines(b.y,.07),lines(b.x,.05)));}
+		else if(code==2.)h+=.9*abs(sin((n.x>n.z?local_pos.z:local_pos.x)*150.*3.1416));
+		else if(code==3.)h-=.7*lines((n.y>.72?local_pos.x:local_pos.y)*170.,.1);
+		else if(code==13.)h+=1.6*vnoise(vec3(local_pos.x*30.,local_pos.y*150.+blotch*3.,local_pos.z*30.))+.8*vnoise(local_pos*140.);
+		else if(code==4.)h+=.5*smoothstep(.75,.9,rough);
+		vec3 px_=dFdx(VERTEX),py_=dFdy(VERTEX);
+		vec3 r1=cross(py_,NORMAL),r2=cross(NORMAL,px_);
+		float det=dot(px_,r1);
+		vec3 tilt_=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*.0011;
+		float lim=abs(det)*.7/max(1e-12,length(tilt_));
+		NORMAL=normalize(abs(det)*NORMAL-tilt_*min(1.,lim)*close);
+	}
+	// Rain leaves dark runs below ledges, and sun bleaches the heights.
+	if(flood>0.&&code!=8.&&code!=9.&&code!=6.){
+		float run_=smoothstep(.52,.86,vnoise(vec3(q.x*150.,local_pos.y*9.,q.x*40.)))*wall;
+		col*=1.-.2*run_;
+		col*=mix(.9,1.07,smoothstep(0.,1.,rise/max(.01,flood)));
+	}
 	// Footings weather into the soil around them.
 	if(code!=8.&&code!=9.){
 		float low=1.-smoothstep(-.004,.012+.02*blotch,rise);
+		// Works that hang below their court, like the lion of Sigiriya, keep their own stone.
+		if(flood>0.)low*=smoothstep(-.03,-.008,rise);
 		col=mix(col,ground*.72,low*(code==11.?.12:.62));
 	}
 	// Snow settles on what faces the sky.

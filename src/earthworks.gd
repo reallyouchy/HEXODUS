@@ -44,7 +44,7 @@ static func shape(w, g, v, c, s):
   s[0] = made[0]
   s[4].w = made[1]
   return s
- var hold = smoothstep(0.02, 0.2, depth(t, v))
+ var hold = smoothstep(0.0, 0.26, depth(t, v))
  if hold <= 0.0:
   s[4].w = 0.0
   return s
@@ -82,14 +82,25 @@ static func shape(w, g, v, c, s):
    hold *= smoothstep(0.02, 0.03, h / w.lay) * (1.0 - smoothstep(0.03, 0.12, s[2]))
    cut = 0.55 + 0.45 * smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.5, 0.58, f))
   "Petra":
-   # A sandstone massif with a sunken court; its back wall is dressed flat to take the temple front.
-   var side = smoothstep(0.125, 0.19, absf(x))
-   var front = -0.07 + side * (0.2 + 0.09 * n1 + 0.035 * sin(x * 21.0 + g.seed))
-   var wall = 1.0 - smoothstep(0.0, 0.02 + 0.05 * side, z - front)
-   var top = 0.4 + 0.07 * n1 + 0.03 * absf(n2) - 0.1 * side * smoothstep(0.0, 0.25, z + 0.07)
+   # A canyon in a sandstone plateau. Sheer walls close round a sunken court; the back one is dressed flat to take
+   # the temple front, and the only way in is the siq, a winding crack through the wall before it.
+   var side = smoothstep(0.12, 0.17, absf(x))
+   var bay = 0.17 + 0.05 * n1 + 0.018 * sin(z * 34.0 + g.seed) + 0.012 * n2
+   var back = -0.07 + side * (0.03 + 0.06 * n1)
+   var siq = 0.045 * sin(z * 23.0 + 1.1)
+   var crack = absf(x - siq) - 0.02 - 0.006 * n2
+   var court = maxf(maxf(absf(x) - bay, back - z), z - 0.185 - 0.03 * n1)
+   # Out past the siq the country opens again.
+   var inside = minf(court, crack if z > 0.1 else 9.0)
+   var wall = smoothstep(0.0, 0.018 + 0.04 * side, inside)
+   var rim = 1.0 - smoothstep(0.27, 0.44, sqrt(x * x + z * z) + 0.09 * n1 + 0.03 * n2)
+   var top = lerpf(0.34, 0.15, smoothstep(-0.02, 0.24, z)) + 0.06 * n1 + 0.03 * absf(n2)
+   # Domes and gullies break the plateau's top.
+   top -= 0.09 * absf(w.ridges.get_noise_3dv(v * 7.0)) * smoothstep(0.02, 0.09, inside)
    var ledge = lerpf(wall, (floorf(wall * 5.0) + smoothstep(0.5, 0.95, fposmod(wall * 5.0, 1.0))) / 5.0, side)
-   y = lerpf(minf(h, g.base) + 0.004 * W * n2, maxf(h, g.base + top * W), ledge)
-   cut = (1.0 - side) * (1.0 - smoothstep(0.02, 0.05, -0.07 - z))
+   var low = lerpf(h, minf(h, g.base) + 0.004 * W * n2, maxf(rim, 1.0 - smoothstep(0.0, 0.04, inside)))
+   y = lerpf(low, maxf(h, g.base + top * W), ledge * rim)
+   cut = (1.0 - side) * smoothstep(0.02, 0.05, z - back + 0.03) * (1.0 - smoothstep(0.0, 0.03, z + 0.05)) + 0.5 * (1.0 - smoothstep(-0.02, 0.01, court))
   "Machu Picchu":
    # A levelled saddle between two peaks. Terraces step down the sunny side, cliffs fall on the flanks.
    var ragged = 0.05 * n1 + 0.02 * n2
@@ -121,7 +132,10 @@ static func shape(w, g, v, c, s):
    gap += (0.05 * n1 + 0.02 * n2) * far
    var q = clampf((gap - g.floor) / 0.15, 0.0, 1.0)
    var bench = (floorf(q * 4.0) + smoothstep(0.35, 0.9, fposmod(q * 4.0, 1.0))) / 4.0
-   y = maxf(h, g.base + W * (0.3 + 0.05 * n1) * lerpf(q, bench, 0.75)) if q > 0.0 else h
+   # The plateau slopes off into the country around, further on some sides than on others.
+   var fall = 1.0 - smoothstep(0.16, 0.44, sqrt(x * x + z * z) + 0.13 * n1 + 0.05 * n2)
+   fall = maxf(fall, 0.0) * (1.0 - 0.35 * absf(w.ridges.get_noise_3dv(v * 6.0)) * (1.0 - fall))
+   y = maxf(h, lerpf(h, g.base + W * (0.3 + 0.05 * n1), lerpf(q, bench, 0.75) * fall)) if q > 0.0 else h
    cut = (1.0 - smoothstep(0.05, 0.1, absf(z))) * float(q > 0.0) * 0.5
  s[0] = lerpf(h, y, hold)
  s[4].w = cut * hold

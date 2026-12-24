@@ -24,6 +24,14 @@ def settle(s):
     used = sorted({i for f in s.f for i in f}); at = {q: i for i, q in enumerate(used)}
     for a in 'vncu': setattr(s, a, [getattr(s, a)[i] for i in used])
     s.u2 = [s.u2[i] for i in used]; s.f = [tuple(at[i] for i in f) for f in s.f]
+def tame(s):
+    """One paint box for every work: hot reds, blues and oranges are brought towards the weathered colours of the rest."""
+    for i, u in enumerate(s.u):
+        if u[0] in (GLOW, METAL, WATER, LEAF): continue
+        c = np.array(s.c[i], float); top = c[:3].max()
+        if top <= 0: continue
+        sat = 1 - c[:3].min() / top
+        if sat > .72: c[:3] += (c[:3] @ (.3, .59, .11) - c[:3]) * (sat - .72) * .85; s.c[i] = c
 def lamps(s):
     """Marks the walls that floodlights and torches warm after dark. UV2.x is how high their light climbs."""
     top = max(p[1] for p in s.v)
@@ -359,6 +367,10 @@ def lalibela():
             for x in (-1.5, 1.5): s.box(x, 7.2, 5.95, 1, 1.5, .25, DARK); s.box(x, 8.7, 5.95, .5, .5, .25, DARK); s.box(x, 6.9, 6, 1.4, .25, .35, 'cc7a62', ROCK); s.box(x, 4.4, 5.98, .9, 1.2, .2, '3a221c')
             s.box(0, 1.35, 6, 1.7, 3.2, .3, '4a2a1c' if a == 0 else '8a4433', WOOD); [s.box(q * 6 * .985, 1.3 + i * 1.5, q2 * 2.5, .5, .4, .5, 'cc7a62', ROCK) for q in (-1, 1) for q2 in (-1, 1) for i in range(1, 6)]
     steps(s, 0, 7.3, 2.4, 1.3, 2, 5, d); s.lathe(8.6, 0, 8.2, [(1.9, 0), (1.9, .3), (1.6, .3)], d, ROCK, 10); s.lathe(8.6, .15, 8.2, [(1.6, 0), (1.6, .05)], '4a7a5a', WATER, 10)
+    for a in range(4):
+        with s.push(yaw=a * pi / 2):
+            for x in (-1.5, 1.5): s.arch(x, 6.9, 6.02, 1.5, 2.2, .3, 'cc7a62', ROCK); s.box(x, 5.7, 6.02, 1.2, .16, .25, 'cc7a62', ROCK); s.box(x, 4.2, 6.02, 1.2, .16, .25, 'cc7a62', ROCK)
+            [s.box(q * 2.45, 1.3, 5.9, .28, 9, .28, 'c9745c', ROCK) for q in (-1, 1)]; [s.rod((x, 10.05, 5.9), (x, 9.3, 6.5), .1, 'cc7a62', ROCK, n=5) for x in (-1.8, 1.8)]; s.box(0, 4.5, 6.02, 2.2, .3, .4, 'cc7a62', ROCK)
     folk(s, 12, 9.5, 1.3, 1.6, z=9.6, col=('f6f2e8', 'f6f2e8', 'e9c25a', 'f6f2e8')); s.person(0, 1.35, 6.9, 1.7, 'c0392b'); [torch(s, x, 8.8, 0, 1.4) for x in (-3, 3)]
 def teotihuacan():
     s = fresh("Teotihuacan", .58, 22); c = 'b5936c'; red = 'a8492f'; pale = 'd9c7a0'
@@ -408,6 +420,9 @@ def athos():
     s.box(-W / 2 + 7, 0, -D / 2 + 6, 13, 34, 13, 'cbbb97', STONE, top=.96); battlements(s, -W / 2 + 7, -D / 2 + 6, 12.6, 12.6, 34, c, 5, 2); [s.box(-W / 2 + 7 + q, 24, -D / 2 + 12.4, 1, 3, .3, DARK) for q in (-2.6, 2.6)]
     s.box(4, 0, -1, 24, 10, 14, red, PLASTER); s.gable(4, 10, -1, 7, 2.4, 25, '6f7f86', METAL, yaw=pi / 2)
     for x, z, r, h in ((4, -1, 4, 14), (-5, -5, 2.3, 11.5), (-5, 3, 2.3, 11.5), (13, -5, 2.3, 11.5), (13, 3, 2.3, 11.5)): s.lathe(x, 10, z, [(r, 0), (r, h - 10), (r * 1.1, h - 9.7)], red, FACADE, 10); s.dome(x, h + .2, z, r * 1.06, r * .8, '6f7f86', METAL, 12, 5); s.rod((x, h + r * .8, z), (x, h + r * .8 + 2.2, z), .12, G, METAL); s.box(x, h + r * .8 + 1.5, z, 1, .22, .22, G, METAL)
+    for q in (-1, 1): arcade(s, 0, 0, q * (D / 2 - 9), W - 18, 6, 11, w); arcade(s, q * (W / 2 - 9), 0, 0, D - 18, 6, 8, w, pi / 2)
+    for i in range(7): x = -30 + i * 10; s.box(x, 18, -D / 2 + 8.6, 1.4, 5, 1.4, 'cbbb97', STONE); s.box(x, 23, -D / 2 + 8.6, 2, .5, 2, CLAY, TILE)
+    s.lathe(-13, 0, -2, [(3, 0), (3, 1), (2.6, 1)], w, STONE, 12); s.lathe(-13, .7, -2, [(2.6, 0), (2.6, .05)], '4f9a98', WATER, 12); [s.cyl(-13 + sin(a) * 2.8, 0, -2 + cos(a) * 2.8, .2, 4, w, STONE, 6) for a in [tau * i / 8 for i in range(8)]]; s.dome(-13, 4, -2, 3.2, 2, 'a83e2e', TILE, 12, 4)
     s.tree(-20, 0, 8, 11, 'cypress'); s.tree(24, 0, 9, 10, 'cypress'); s.tree(-14, 0, 10, 8, 'cypress'); s.arch(12, 0, D / 2 + .8, 6, 8, 1.4, 'e6d9b8', STONE); s.box(12, 0, D / 2 + .5, 3.4, 5, .5, DARK)
     folk(s, 10, 15, 3, z=10, col=('1f1f22', '2a2a2e'))
 def ellora():
@@ -448,6 +463,37 @@ def marae():
     [torch(s, x, z, 0, 2) for x in (-24, 24) for z in (-9, 14)]; folk(s, 20, 20, 7, z=8, col=('b5402e', 'd9a93a', '8a5a3a', 'e2dccb'))
 
 # Pieces the grounds and the towns are dressed with ------------------------------------------------
+def ishtar():
+    """Babylon's walls: glazed blue brick with gold bands and cream lions, and the gate of Ishtar."""
+    B = '2458b4'; D = '1b4690'; G = 'e0b048'; W = 'f1e6cc'; L = 'c9a46a'
+    def p(name): s = Shape(name, 7); OUT.append(s); s.k = 1; s.dy = 0; s.prop = True; return s
+    def crown(s, w, y, z, n, d=.0035):
+        for q in range(n): x = (q + .5) / n * w - w / 2; s.box(x, y, z, w / n * .62, .004, d, B, TILE); s.box(x, y + .004, z, w / n * .3, .0026, d, B, TILE)
+    def beasts(s, w, y, z, n):
+        for q in range(n): x = (q + .5) / n * w - w / 2; s.box(x, y, z, .0062, .0024, .0012, W, PLASTER); s.box(x + .0035, y + .0016, z, .0022, .0026, .0014, L, PLASTER); [s.box(x + a, y - .0024, z, .001, .0026, .0011, W, PLASTER) for a in (-.0024, .0024)]
+    s = p("Glazed wall"); s.box(0, -.05, 0, .062, .054, .012, 'b59a72', STONE); s.box(0, .004, 0, .062, .024, .0105, B, STONE)
+    for y in (.0055, .0235): s.box(0, y, 0, .0622, .0016, .0112, G, PLASTER)
+    [beasts(s, .056, .013, q * .0055, 4) for q in (-1, 1)]; [crown(s, .062, .028, q * .0036, 6) for q in (-1, 1)]
+    s = p("Glazed tower"); s.box(0, -.05, 0, .026, .054, .026, 'b59a72', STONE); s.box(0, .004, 0, .0235, .044, .0235, B, STONE)
+    for y in (.006, .022, .044): s.box(0, y, 0, .0245, .0018, .0245, G, PLASTER)
+    s.box(0, .048, 0, .0265, .004, .0265, D, STONE); [crown(s, .0265, .052, q * .0115, 4) for q in (-1, 1)]
+    for a in (0, pi / 2, pi, -pi / 2):
+        with s.push(yaw=a): beasts(s, .02, .013, .012, 2); beasts(s, .02, .031, .012, 2); s.box(-.012, .052, 0, .0035, .004, .006, B, TILE)
+    s = p("Ishtar Gate")
+    for q in (-1, 1):
+        x = q * .026; s.box(x, -.05, 0, .025, .054, .034, 'b59a72', STONE); s.box(x, .004, 0, .023, .07, .032, B, STONE)
+        for y in (.006, .026, .046, .068): s.box(x, y, 0, .0238, .002, .0328, G, PLASTER)
+        for z in (-1, 1):
+            for y in (.014, .034, .055):
+                with s.push(x=x): beasts(s, .019, y, z * .0163, 2)
+        s.box(x, .074, 0, .026, .004, .035, D, STONE)
+        with s.push(x=x): [crown(s, .026, .078, z * .0155, 4) for z in (-1, 1)]
+        for z in (-1, 1): [s.box(x + a * .0112, .078, z * .005, .0035, .006, .005, B, TILE) for a in (-1, 1)]
+    s.box(0, -.05, 0, .03, .051, .03, 'cbb88c', STONE); s.arch(0, .001, 0, .03, .05, .026, B, STONE, hole=.62); s.box(0, .05, 0, .03, .006, .027, B, STONE); s.box(0, .056, 0, .031, .002, .028, G, PLASTER)
+    [crown(s, .029, .058, z * .012, 5) for z in (-1, 1)]; s.box(0, .001, .0, .0186, .034, .003, '5a3c22', WOOD)
+    [s.dot(-.012 + .006 * i, .053, z * .0142, .0014, G, METAL) for i in range(5) for z in (-1, 1)]
+    s.box(0, -.04, .045, .02, .0425, .06, 'd2c096', STONE)
+
 def props():
     def p(name, seed=1): s = Shape(name, seed); OUT.append(s); s.k = 1; s.dy = 0; s.prop = True; s.push(k=U * 1.35); return s
     def beast(s, c, neck, hump):
@@ -489,13 +535,37 @@ def secular():
     s = again(old.library, .76); [s.lathe(x, 0, .3, [(.008, 0), (.006, .1), (.0004, .115)], 'c98a6a', STONE, 4) for x in (-.24, .24)]; [s.person(x, .1, .2, .03, 'd8ceb6') for x in (-.23, .23)]
     s = again(old.colossus, .56); [s.box(x, -.08, .24, .035, .1, .12, 'cbbd9c', STONE) for x in (-.12, .12)]; s.box(0, -.08, .13, .4, .075, .05, 'cbbd9c', STONE)
     s = again(old.lighthouse, .86, lambda p, c: c == ROCK); wall(s, 0, 0, .4, .4, .05, .012, 'd8cbab', y=0, gate=.06); s.blob(0, .447, 0, .02, 'ffdf9a', GLOW)
-    s = again(old.petra, .95); [s.box(q * .1, .02, -.03, .018, .05, .02, 'c97f5c', STONE) for q in (-1, 1)]
+    # Buttresses, string courses, colonnades about the court, store rooms and fuel for the fire.
+    for y, w in ((.1, .131), (.16, .126), (.22, .121)): s.box(0, y, 0, w + .008, .005, w + .008, 'efe5cd', STONE)
+    for q in (-1, 1):
+        for p in (-1, 1): s.box(q * .062, .05, p * .062, .016, .23, .016, 'd3c4a2', STONE, top=.7)
+        for i in range(9): s.column(-.13 + i * .0325, .05, q * .15, .0035, .035, 'efe5cd', 7); s.column(q * .15, .05, -.13 + i * .0325, .0035, .035, 'efe5cd', 7)
+        s.gable(0, .085, q * .155, .026, .012, .3, 'b8653f', TILE, yaw=pi / 2); s.gable(q * .155, .085, 0, .026, .012, .3, 'b8653f', TILE)
+    for i in range(12): a = tau * i / 12; s.box(sin(a) * .046, .4, cos(a) * .046, .004, .02, .004, 'efe5cd', STONE, yaw=a)
+    for i in range(10): s.rod((-.12, .052, -.1 + i * .005), (-.08, .052, -.1 + i * .005), .003, OAK, WOOD, n=5)
+    for i in range(14): s.person(r.uniform(-.12, .12), .05, r.choice((-1, 1)) * r.uniform(.09, .13), .015, r.choice(['ece4d2', '9c4b3b', '46657c', 'c9a24e']))
+    s = again(old.petra, .95)
+    # Steps, tombs and an open theatre cut into the same rock, with camels resting before the doors.
+    for x, w, h in ((-.17, .05, .12), (.165, .045, .1), (-.23, .04, .085), (.22, .042, .13)):
+        s.box(x, -.02, -.05, w, h, .03, 'c97f5c', ROCK); s.box(x, .012, -.034, w * .3, h * .42, .003, '2a1712'); [s.column(x + q * w * .36, .0, -.032, .0035, h * .7, 'dd9a74', 7) for q in (-1, 1)]; s.box(x, h * .72 - .01, -.032, w * 1.05, .006, .008, 'ecb48c', STONE); s.gable(x, h * .72 - .004, -.032, w * .7, .012, .008, 'ecb48c', STONE)
+        for i in range(4): s.box(x + (i - 1.5) * w * .22, h - .02, -.036, w * .1, .012, .006, 'ecb48c', STONE)
+    for i in range(6): s.box(0, .098 - .0, -.0355, .19 - i * .002, .0016, .004, 'f2c49e', STONE)
+    for i in range(16): s.box(-.094 + i * .0125, .1235, -.012, .004, .004, .004, 'f2c49e', STONE)
+    for i in range(6): s.person(r.uniform(-.12, .12), 0, r.uniform(.03, .16), .014, r.choice(['e7dcc6', '7c4a33', '3f5a70', 'c9a24e']))
+    pass; [s.box(q * .1, .02, -.03, .018, .05, .02, 'c97f5c', STONE) for q in (-1, 1)]
     s = again(old.parthenon, .86, lambda p, c: c in (LEAF, WOOD), -.072)
     with s.push(.29, .072, .02, -pi / 2): s.temple(0, 0, 0, .05, .04, .05, 'e9dfc8', 'cbb793', 4, 3, 2); [s.stairs(0, 0, .06, .05, .03, .012, 4, 'ded0b0') for q in (0,)]
-    s = again(old.colosseum, 1.0); [s.rod((sin(tau * i / 40) * .32, .19, cos(tau * i / 40) * .267), (sin(tau * i / 40) * .328, .212, cos(tau * i / 40) * .273), .0012, OAK, WOOD, n=4) for i in range(40) if not .9 < tau * (i + .5) / 40 < 3]
+    s = again(old.colosseum, 1.0); [s.rod((sin(tau * i / 40) * .32, .19, cos(tau * i / 40) * .267), (sin(tau * i / 40) * .328, .212, cos(tau * i / 40) * .273), .0012, OAK, WOOD, n=4) for i in range(40)]; [s.sheet([(sin(a) * .325, .207, cos(a) * .27), (sin(a + .15) * .325, .207, cos(a + .15) * .27), (sin(a + .15) * .2, .196, cos(a + .15) * .166), (sin(a) * .2, .196, cos(a) * .166)], [(0, 1, 2, 3)], ('d9cdb0', 'c9b48c')[i % 2], PLAIN, (0, 1, 0)) for i, a in enumerate([tau * i / 40 for i in range(40)]) if i % 10 < 6]
     old.S.clear(); old.wall_pieces()
     for s in list(old.S): s.stack = [np.eye(4)]; s.k = 1; s.dy = 0; OUT.append(s)
     s = OUT[-2]; [s.box(x, .03, q * .057, .02, .006, .006, 'cbbda2', STONE) for x in (-.03, .03) for q in (-1, 1)]; s.lathe(-.04, .128, -.04, [(.008, 0), (.01, .008), (.001, .03)], 'ff9d3c', GLOW, 7); s.box(.0, .0, .06, .03, .05, .01, DARK)
+    # Arrow slits, drip courses, a stair on the span and a second roof beam give the wall its age.
+    for y in (-.02, .03, .1): s.box(0, y, 0, .117, .003, .117, 'cbbda2', STONE)
+    for q in (-1, 1): [s.box(q * .058, .062, x, .003, .024, .012, '2b2520') for x in (-.03, 0, .03)]; [s.cyl(q * .03, .128, p * .03, .003, .036, '8e2f26', WOOD, 6) for p in (-1, 1)]; [s.box(q * .04, .124, x, .034, .004, .004, 'cbbda2', STONE) for x in (-.04, -.02, 0, .02, .04)]
+    for i in range(3): s.person(-.03 + i * .03, .128, .044, .016, ('8e2f26', '3f5a70', 'c79a3a')[i])
+    s = OUT[-1]
+    for i in range(6): s.box(0, .055, -.042 + i * .0166, .036, .0022, .0035, 'd6c8ac', STONE)
+    for q in (-1, 1): s.box(q * .0245, .02, 0, .0025, .003, .1, 'cbbda2', STONE); [s.box(q * .0245, -.02 - .03 * k, -.03 + .03 * i, .002, .006, .016, mix('b3a187', '8f7f68', (i + k) % 2 * .6), STONE) for i in range(3) for k in range(2)]; s.box(q * .022, .052, 0, .006, .006, .1, 'bfae92', STONE)
     s = again(old.machu, 1.0)
     with s.push(-.03, 0, .012):   # Temple of the Sun, the ushnu platform and the long stair.
         s.box(-.05, 0, .035, .03, .012, .022, 'a7a28f', STONE); s.box(-.05, .012, .035, .02, .01, .014, 'a7a28f', STONE); [s.box(.075, -.002, .05 + i * .006, .012, .003 + .001 * i, .006, 'b3ae9b', STONE) for i in range(9)]; [s.person(r.uniform(-.08, .08), .006, r.uniform(-.02, .03), .009, r.choice(['b5402e', 'd9a93a', 'e8dfca'])) for i in range(12)]
@@ -518,10 +588,10 @@ if __name__ == "__main__":
     for f in HOLY: f()
     sys.modules['monuments'] = sys.modules['__main__']; from monuments_more import MORE
     for f in MORE: f()
-    props(); want = [a for a in sys.argv[1:] if a != '--sizes']
+    props(); ishtar(); want = [a for a in sys.argv[1:] if a != '--sizes']
     if want: OUT[:] = [s for s in OUT if s.name in want]
     for s in OUT:
-        settle(s)
+        settle(s); tame(s)
         if s.name not in ("Moai", "Cloud forest", "Inca house") and not hasattr(s, 'prop'): lamps(s)
         v = np.array(s.v); print('%-30s %6d  %.2f x %.2f x %.2f  from %.3f' % (s.name, s.tris(), *np.ptp(v, axis=0), v[:, 1].min()))
     if '--sizes' in sys.argv: sys.exit()

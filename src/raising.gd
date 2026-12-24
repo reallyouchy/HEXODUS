@@ -9,6 +9,7 @@ var wide = 0.4
 var mats = []
 var frames = []
 var dust
+var fine = 1.0
 
 func setup(globe, id, k):
  g = globe
@@ -49,21 +50,23 @@ func setup(globe, id, k):
   m.set_meta("rest", m.transform)
   add_child(m)
   frames.append([m, k])
- var step = 0.055
+ # Scaffolds shrink with a small work, so that they dress it rather than bury it.
+ fine = clampf(size / 0.8, 0.42, 1.1)
+ var step = 0.075 * fine
  for n in int(hx * 2.0 / step) + 1:
   var x = -hx + n * step
   if n % 2 == 0:
-   stand.call("Scaffold", x, hz, 0.0, 1.2)
-   stand.call("Scaffold", x, -hz, PI, 1.2)
+   stand.call("Scaffold", x, hz, 0.0, 1.2 * fine)
+   stand.call("Scaffold", x, -hz, PI, 1.2 * fine)
  for n in int(hz * 2.0 / step) + 1:
   var z = -hz + n * step
   if n % 2 == 1:
-   stand.call("Scaffold", hx, z, PI * 0.5, 1.2)
-   stand.call("Scaffold", -hx, z, -PI * 0.5, 1.2)
- stand.call("Crane", hx + 0.03, hz + 0.03, PI * 1.25, 1.6)
- stand.call("Crane", -hx - 0.03, -hz - 0.03, PI * 0.25, 1.6)
- stand.call("Work yard", hx + 0.05, 0.0, 0.0, 1.3)
- stand.call("Work yard", -hx * 0.5, hz + 0.06, 0.4, 1.3)
+   stand.call("Scaffold", hx, z, PI * 0.5, 1.2 * fine)
+   stand.call("Scaffold", -hx, z, -PI * 0.5, 1.2 * fine)
+ stand.call("Crane", hx + 0.03, hz + 0.03, PI * 1.25, 1.6 * fine)
+ stand.call("Crane", -hx - 0.03, -hz - 0.03, PI * 0.25, 1.6 * fine)
+ stand.call("Work yard", hx + 0.05, 0.0, 0.0, 1.3 * fine)
+ stand.call("Work yard", -hx * 0.5, hz + 0.06, 0.4, 1.3 * fine)
  dust = CPUParticles3D.new()
  dust.amount = 46
  dust.lifetime = 1.7
@@ -114,7 +117,7 @@ func progress(f):
  for e in frames:
   var tr = e[0].get_meta("rest")
   # Scaffolds climb with the walls.
-  var lift = maxf(1.0, minf(h, tall * 0.8) / (0.085 * g.scape.width())) if e[1] == "Scaffold" else (clampf(tall / (0.13 * g.scape.width()), 1.0, 3.2) if e[1] == "Crane" else 1.0)
+  var lift = maxf(1.0, minf(h, tall * 0.8) / (0.085 * fine * g.scape.width())) if e[1] == "Scaffold" else (clampf(tall / (0.13 * fine * g.scape.width()), 1.0, 3.2) if e[1] == "Crane" else 1.0)
   tr.basis = tr.basis.scaled_local(Vector3(1.0, lift, 1.0) * maxf(0.01, grow))
   if e[1] == "Crane": tr.basis = tr.basis * Basis(Vector3.UP, 0.7 * sin(f * 19.0 + e[0].position.x * 9.0))
   e[0].transform = tr

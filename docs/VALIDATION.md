@@ -1,3 +1,12 @@
+# 0.35.0 verification
+
+- All 52 wonders of the open country were photographed in the running game after the last change to models and stone, and judged by eye for scale, seat and borders. Afterwards 8 were corrected and photographed again. The 15 wonders of the city centre were seen earlier in this release, before the new relief on stone and tile, except the Parthenon and the Colosseum.
+- The wonder scene was run in the game for Sigiriya, from building through a day, dusk, night and dawn, and it handed the calendar back at the end. The other wonders use the same scene but were not watched one by one.
+- Pass: tests/smoke, systems, hordes, cities, reforms, religion, earthworks, campaign, suzerain and orders. The rest of tests/test.sh was not run for this release.
+- Not checked: frame rate on real graphics hardware, sound by ear, a campaign played in the browser, loading older saves, and the Windows and Linux builds, which were not made.
+
+---
+
 # 0.34.0 verification
 
 - This version merges two lines of work, 0.33.0 and pull request 6. Of the 31 scripts in tests/test.sh, 29 pass after the merge. tests/channels.gd and tests/seams.gd fail as they did on 0.32.0. Six rules tests were run again after the last corrections and pass: campaign, systems, religion, suzerain, smoke and cities.

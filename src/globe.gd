@@ -66,6 +66,10 @@ var local_weather = ""
 var center_id = 0
 var horizon = true
 var fixed_hour = -1.0
+## A scene can hold the world at any time of year. Below -90 the calendar decides.
+var fixed_year = -99.0
+var year_now = 0.0
+var hour_now = 0.0
 
 var clock = -1.0
 var motion = true
@@ -3631,7 +3635,7 @@ func _process(delta):
   cam.position = target + eye_dir * range_now + jolt
   cam.look_at(target + jolt * 0.5, Vector3(-sin(heading), cos(heading), 0.0))
   var tick = sim.turn if sim else 1
-  var year = Almanac.angle(tick)
+  var year = fixed_year if fixed_year > -90.0 else Almanac.angle(tick)
   var clock_target = (tick - 1) * PI * 0.5
   if clock < 0.0 or absf(clock_target - clock) > TAU or not motion: clock = clock_target
   else: clock = lerpf(clock, clock_target, 1.0 - exp(-delta * 1.7))
@@ -3640,6 +3644,8 @@ func _process(delta):
   var warmth = Almanac.warmth(tick, w.tiles[center_id]) if horizon else 0.0
   var hour = clock if cycle else 0.0
   if fixed_hour != -1.0: hour = fixed_hour
+  if fixed_year > -90.0 and horizon: warmth = Almanac.warmth(0, w.tiles[center_id], year)
+  hour_now = hour
   var day = cos(hour) + 0.14 * warmth
   night = 1.0 - smoothstep(-0.56, 0.17, day)
   if night_override >= 0.0: night = night_override
@@ -3669,7 +3675,7 @@ func _process(delta):
   sun.light_color = Color("ffe9c6").lerp(low_sun, golden).lerp(Color("86a8ee"), night)
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
-  world_env.environment.ambient_light_energy = 0.50 - night * (0.17 - 0.1 * lunar) + flash * 0.9 * storm
+  world_env.environment.ambient_light_energy = 0.50 + night * (0.06 + 0.12 * lunar) + flash * 0.9 * storm
   tell(sky_mat, "flash", flash * storm)
   var toward = sun.position.normalized()
   for m in [cover_mat, bank_mat] + clouds.mats:
@@ -3693,7 +3699,7 @@ func _process(delta):
 
   world_env.environment.ambient_light_color = Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"), morning), golden * 0.8).lerp(Color("6f88c8"), night)
   world_env.environment.adjustment_saturation = lerpf(1.08, 0.72, night)
-  world_env.environment.adjustment_brightness = lerpf(1.0, 0.92, night)
+  world_env.environment.adjustment_brightness = lerpf(1.0, 1.04, night)
 
   var haze = (1.0 - smoothstep(3.0, 8.0, range_now)) * (1.0 - 0.6 * night)
   world_env.environment.fog_density = (0.009 + 0.008 * storm) * haze if horizon else 0.0
@@ -3735,9 +3741,10 @@ func _process(delta):
  tell(smoke_mat, "night", night)
  tell(spray_mat, "night", night)
  tell(steam_mat, "night", night)
- var circle = Almanac.angle(sim.turn if sim else 1)
+ var circle = fixed_year if fixed_year > -90.0 else Almanac.angle(sim.turn if sim else 1)
+ year_now = circle
  var breeze = 1.0 + storm * 2.0 if motion else 0.0
- for q in get_tree().get_nodes_in_group("petals"): q.visible = motion and Almanac.blossom(sim.turn if sim else 1, q.get_meta("side")) > 0.1
+ for q in get_tree().get_nodes_in_group("petals"): q.visible = motion and Almanac.flowering(circle, q.get_meta("side")) > 0.1
  for mat in grove_mats + scape.materials() + [troops.march]:
   tell(mat, "night", night)
   tell(mat, "breeze", breeze)

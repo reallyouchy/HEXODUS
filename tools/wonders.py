@@ -214,8 +214,6 @@ def colosseum():
     for lv in range(4):
         for i in range(N):
             a = tau * (i + .5) / N
-            broken = lv >= 2 and .9 < a < 3.0 or lv == 1 and 1.5 < a < 2.3
-            if broken: continue
             p, q = pt(tau * i / N, 1), pt(tau * (i + 1) / N, 1); l = math.dist(p, q); yaw = math.atan2(q[0] - p[0], q[1] - p[1]) + pi / 2; x, z = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
             col = mix(c, 'b99d70', r.random() * .5)
             if lv < 3:
@@ -229,7 +227,7 @@ def colosseum():
     for q in range(rows):
         k0 = .93 - q * .045; h = .15 * (1 - q / rows) ** 1.05 + .02; v = []; f = []
         for i in range(N):
-            a = tau * i / N; hh = h * (.72 if 1.2 < a < 2.7 and q < 4 else 1)
+            a = tau * i / N; hh = h
             for k, yy in ((k0, hh), (k0 - .046, hh), (k0 - .046, max(.0, hh - .03))): x, z = pt(a, k); v.append((x, yy, z))
         for i in range(N): j = (i + 1) % N; f += [(3 * i, 3 * j, 3 * j + 1, 3 * i + 1), (3 * i + 1, 3 * j + 1, 3 * j + 2, 3 * i + 2)]
         s.sheet(v, f, mix(c, 'a08a64', (q % 2) * .35), STONE, (0, 1, 0))
@@ -238,7 +236,7 @@ def colosseum():
     for i in range(-5, 6): s.box(i * .02, .0195, -.05, .005, .003, .13, '7a6448', STONE)
     v = []; f = []
     for i in range(N):
-        a = tau * i / N; top = .15 if not 1.2 < a < 2.7 else .11
+        a = tau * i / N; top = .15
         for k in (.93, .97): x, z = pt(a, k); v += [(x, 0, z), (x, top, z)]
     for i in range(N):
         j = (i + 1) % N; f += [(4 * i, 4 * j, 4 * j + 1, 4 * i + 1), (4 * i + 1, 4 * j + 1, 4 * j + 3, 4 * i + 3), (4 * i + 2, 4 * i + 3, 4 * j + 3, 4 * j + 2)]
@@ -400,10 +398,6 @@ def sophia():
             for sx in (-1, 1): s.dome(sx * .072, .005, .052, .046, .034, lead, METAL, 14, 5)
     s.box(0, y, .235, .3, .06, .11, w, FACADE); 
     for i in range(6): s.dome(-.125 + i * .05, y + .06, .26, .022, .014, lead, METAL, 10, 3)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            x, z = sx * .205, sz * .215; s.box(x, y, z, .034, .07, .034, w, STONE); s.lathe(x, y + .07, z, [(.0145, 0), (.0125, .015), (.0115, .16), (.018, .166), (.018, .176), (.0095, .177), (.0085, .235), (.013, .239), (.013, .245), (.007, .246), (.007, .262)], w, STONE, 12)
-            s.lathe(x, y + .332, z, [(.0095, 0), (.0004, .06)], lead, METAL, 10); s.cyl(x, y + .39, z, .001, .014, 'e3bb58', METAL, 4)
     for sx in (-1, 1):
         for i in range(3): s.dome(sx * .19, y + .04, -.08 + i * .075, .03, .024, lead, METAL, 12, 4); s.cyl(sx * .19, y, -.08 + i * .075, .03, .04, w, FACADE, 8, smooth=False)
     for i in range(12): a = r.random() * tau; s.tree(sin(a) * .235, y, .28 * cos(a), .055, r.choice(['cypress', 'round']))

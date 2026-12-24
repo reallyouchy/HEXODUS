@@ -1742,6 +1742,8 @@ func complete_item(c, k):
    return false
   use_paid(c, k)
   c.built.append(k)
+  # The gate of Ishtar comes with the blue walls it was built into.
+  if k == "Processional way" and "City walls" not in c.built: c.built.append("City walls")
   raise_work(c, k)
   if k in WONDERS:
    wonders[k] = p.id

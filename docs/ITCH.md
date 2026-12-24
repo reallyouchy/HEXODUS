@@ -8,7 +8,7 @@ Look past the clouds. A coastline offers a new home. A distant fleet offers a ch
 
 Choose from 71 leaders and explore a new world shaped by your civilization’s preferred terrain. Build a river settlement, pick traditions and policies, bargain with neighbors and protect the routes that supply your forces. Win through tourism, alliances, conquest, legacy or a final galactic launch. Then leave: send crews to the planets, claim star systems and light the cosmic web.
 
-Play solo against as few as one AI power or as many as 70, or share a computer with friends. 66 great wonders can be built, each with land, water and life of its own, and 59 natural wonders, from Iguazu Falls to Lysefjord, stand on the real Earth map where they stand in ours. This early alpha supports mouse and keyboard. For a repeatable opening, choose Egypt and set the map seed to 78.
+Play solo against as few as one AI power or as many as 70, or share a computer with friends. 67 great wonders can be built, each with land, water and life of its own, and 59 natural wonders, from Iguazu Falls to Lysefjord, stand on the real Earth map where they stand in ours. This early alpha supports mouse and keyboard. For a repeatable opening, choose Egypt and set the map seed to 78.
 
 ## Upload settings
 

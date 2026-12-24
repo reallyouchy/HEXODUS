@@ -225,7 +225,7 @@ void fragment(){
 		float ice=smoothstep(.7,.96,facies.y);
 		float tund=smoothstep(.38,.5,facies.y)*(1.-smoothstep(.66,.84,facies.y));
 		float rain=facies.z;
-		float basalt=(mark>99.5||mark>19.5&&mark<29.5)?0.:max(0.,facies.w);
+		float basalt=(mark>99.5||mark>19.5&&mark<29.5)?0.:max(0.,facies.w)*(mark==47.?smoothstep(0.,.34,edge):1.);
 		float bog=(mark>99.5||mark>19.5&&mark<29.5)?0.:max(0.,-facies.w);
 		vec3 ink=mix(mineral,detail.bbb,.46);
 		float f1=vnoise(place*3.2);
@@ -930,7 +930,7 @@ void fragment(){
 			}
 			if(mark==47.||mark_nb==47.){
 				// Parícutin: soot-black ash and clinker, rusted and yellowed round the vent.
-				float ash=smoothstep(.18,.55,facies.w);
+				float ash=smoothstep(.18,.55,facies.w)*(mark==47.?smoothstep(.02,.34,edge+.3*(f1-.5)+.12*(f2-.5))*smoothstep(0.,.16,edge):0.);
 				vec3 cinder=mix(vec3(.075,.07,.07),vec3(.23,.20,.185),f2*.6+gd.b*.4);
 				cinder=mix(cinder,vec3(.40,.20,.12),mark==47.?.75*(1.-smoothstep(.06,.20,r0+.07*(f1-.5))):0.);
 				cinder=mix(cinder,vec3(.70,.62,.36),mark==47.?.5*(1.-smoothstep(.02,.10,r0+.05*(f2-.5))):0.);

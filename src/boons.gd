@@ -72,6 +72,7 @@ const DATA = {
 "Statue of Zeus": {"text": "The thunderer favors you: all your present troops rise a level, and troops cost 15% less in every city", "once": [["drill", 1]], "all": {"army%": 15}},
 "Mausoleum at Halicarnassus": {"text": "One slot for any great work. The dead are remembered: +4 influence for each great person who has served you", "per": [["people", "cult", 4, 40]]},
 "Alhambra": {"text": "One slot for writing. +15% scholarship and +15% influence here, and 40 more armor", "city": {"sci%": 15, "cult%": 15, "armor": 40}},
+"Sigiriya": {"text": "The lion on the rock: its city has 50 more armor and 10 more guard strength, and a great artist comes to paint its gallery", "city": {"armor": 50, "guard": 10}, "once": [["great", "Artist"]]},
 "Himeji Castle": {"text": "The white heron: a great general joins you, its city has 60 more armor and 15 more guard strength, and land troops move 1 farther from home soil", "rule": {"march": 1}, "city": {"armor": 60, "guard": 15}, "once": [["great", "General"]]},
 "Leaning Tower of Pisa": {"text": "Two weights fall together: a great scientist joins you, and +10% scholarship in every city", "all": {"sci%": 10}, "once": [["great", "Scientist"]]}}
 

@@ -277,6 +277,11 @@ func soundscape(delta):
  g.motion = not calm
  g.steady = calm or not camera_shake
  g.quick = quick
+ if not is_instance_valid(presence):
+  presence = preload("res://src/presence.gd").new()
+  g.land.add_child(presence)
+ if active: presence.update(g, sim, delta)
+ field.voice = "workyard" if is_instance_valid(site_works) and cine_t < RAISE else presence.bed
  field.mix_field(g, sim, active, vol_amb, delta)
 
 func _process(delta):
@@ -1098,6 +1103,7 @@ func end_cinematic():
  if is_instance_valid(site_works): site_works.finish()
  site_works = null
  if cine_mode == "wonder": g.fixed_hour = -1.0
+ g.fixed_year = -99.0
  if cine: cine.queue_free()
  if is_instance_valid(song): song.queue_free()
  music.stream_paused = false
@@ -1126,6 +1132,8 @@ func end_cinematic():
 ## Seconds of building at the start of a wonder's scene.
 const RAISE = 5.6
 var site_works = null
+var presence = null
+var hammer = 0.0
 const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0}
 func scene(kind, at, title, line, sound = "sting", sub = ""):
  if (calm and kind != "work") or sim.humans != 1 or mode != "play":
@@ -1155,6 +1163,7 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
   site_works = preload("res://src/raising.gd").new()
   g.land.add_child(site_works)
   site_works.setup(g, at, title)
+  hammer = 0.8
  g.focus(at)
  g.glide = 4.0
  var tint = {"disaster": {"Eruption": Color(0.6, 0.15, 0.02, 0.22), "Wildfire": Color(0.6, 0.2, 0.02, 0.2), "Flood": Color(0.05, 0.2, 0.4, 0.22), "Tsunami": Color(0.05, 0.25, 0.45, 0.22), "Hurricane": Color(0.1, 0.12, 0.18, 0.3), "Blizzard": Color(0.8, 0.85, 0.95, 0.25), "Drought": Color(0.55, 0.4, 0.1, 0.2), "Earthquake": Color(0.3, 0.22, 0.12, 0.12), "Tornado": Color(0.12, 0.14, 0.16, 0.22), "Meteorite": Color(0.35, 0.15, 0.03, 0.12), "Sandstorm": Color(0.5, 0.33, 0.12, 0.2), "Locusts": Color(0.3, 0.28, 0.08, 0.14), "Avalanche": Color(0.6, 0.68, 0.78, 0.12), "Plague": Color(0.24, 0.28, 0.08, 0.26)}.get(sub, Color(0, 0, 0, 0.2)),
@@ -1228,7 +1237,12 @@ func scene_step():
    g.tilt_override = lerpf(0.6, 1.0, smoothstep(0.0, 0.2, f)) - 0.1 * sin(orbit * PI)
    g.heading = 0.05 * cine_t + TAU * smoothstep(0.0, 1.0, orbit) - 0.5
    g.fixed_hour = -1.3 + (TAU * 2.0 * done if done < 1.0 else (TAU + 0.9) * smoothstep(0.0, 1.0, orbit))
+   # A year of building, then a year around the finished work, ending in today's season.
+   g.fixed_year = Almanac.angle(sim.turn) + TAU * (done if done < 1.0 else smoothstep(0.0, 0.96, orbit))
    if is_instance_valid(site_works): site_works.progress(done)
+   if done < 0.9 and cine_t > hammer:
+    hammer = cine_t + randf_range(0.45, 0.9)
+    sfx("tentpeg")
   "natural":
    var far = 1.5 if cine_kind == "0" else 1.0
    g.distance = lerp(5.5, 3.6, smoothstep(0.0, 1.0, f)) * far
