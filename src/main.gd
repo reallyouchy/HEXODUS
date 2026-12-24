@@ -226,11 +226,11 @@ func title_galaxy():
  if starmap.galaxy != sim.galaxy: starmap.build(sim.galaxy, sim)
  starmap.selected = ""
  starmap.plain = true
- # Seen from halfway up, the disc fills the screen with its heart above the buttons.
- starmap.pitch = PI * 0.25
+ # Close and low, with as much sky above the disc as below it.
+ starmap.pitch = 0.42
  starmap.distance = 82.0
  starmap.cam.h_offset = 0.0
- starmap.cam.v_offset = -5.0
+ starmap.cam.v_offset = -11.3
  starmap.visible = true
  starmap.cam.current = true
 
