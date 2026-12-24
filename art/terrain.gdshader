@@ -506,7 +506,7 @@ void fragment(){
 		snow*=1.-.97*smoothstep(.125+.096*ice,.34+.085*ice,mask);
 		float cover=freeze*(1.-smoothstep(.2,.5,warmth))*(1.-dry*.78);
 		snow=max(snow,smoothstep(.26,.76,cover+relief*.31+.18*(f2-.5))*(1.-smoothstep(.17,.54,mask)));
-		if(mark==5.||mark==10.||mark==29.||mark==14.||mark==17.||mark==30.||mark>=35.&&mark<=51.||mark==54.||mark==58.||mark>=59.&&mark<=64.)snow=0.;
+		if(mark==5.||mark==10.||mark==14.||mark==17.||mark==30.||mark>=35.&&mark<=51.||mark==54.||mark==58.||mark>=59.&&mark<=64.)snow=0.;
 		if(alien)snow*=ice;
 		vec3 frost=mix(vec3(.53,.66,.78),vec3(.88,.87,.86),.23+.52*f2+.2*gd.a);
 		col=mix(col,frost*(.85+.28*gd.a-.25*cracks),snow);
@@ -580,7 +580,7 @@ void fragment(){
 					float rib=vnoise(vec3(way*11.,r0*2.5))*.6+vnoise(vec3(way*25.,r0*4.+7.))*.4;
 					hold=1.-smoothstep(-.012,.016,r0-.155-.13*smoothstep(.2,.8,tongue2)-.2*(rib-.45)+.03*(f2-.5));
 					// Bare ash about the crater, and a dark rim where the wind keeps the rock clean.
-					hold*=1.-.9*smoothstep(.02,.0,abs(r0-.05+.02*(f1-.5))-.008);
+					hold*=1.-.9*smoothstep(.02,.0,abs(r0-.05+.05*(rib-.5))-.006)*smoothstep(.36,.56,vnoise(vec3(way*2.2,9.)));
 					hold*=1.-.85*smoothstep(.5,.62,f1*.6+rib*.4)*smoothstep(.07,.1,r0);
 				}
 				if(mark==10.){
@@ -601,7 +601,7 @@ void fragment(){
 				if(mark==4.)col=mix(col,vec3(.74,.62,.44),up_high*.6*smoothstep(.05,.0,abs(alt-.92+.05*(f2-.5))));
 				col=mix(col,vec3(.9,.93,.97)*(.9+.12*gd.a),hold);
 			}
-			if(mark==29.){
+			if(mark==39.){
 				// The Matterhorn: grey gneiss in tilted beds, a warm glow on the crown, and snow caught on every ledge.
 				vec3 rock_=mix(vec3(.25,.25,.28),vec3(.56,.53,.50),f2*.5+gd.b*.5);
 				rock_*=.76+.34*smoothstep(0.,.45,fract(alt*26.+place.x*3.+f1*1.6));
@@ -657,8 +657,8 @@ void fragment(){
 				float flat_=1.-smoothstep(.035,.10,slope);
 				float brim=smoothstep(.42,.6,vnoise(place*31.)*.4+vnoise(place*11.)*.6+.12*flat_);
 				vec3 poolc=mix(vec3(.38,.74,.80),vec3(.68,.88,.90),f2);
-				col=mix(col,poolc,flat_*smoothstep(.55,.85,chalk)*(.45+.5*brim));
-				puddle=max(puddle,.7*flat_*smoothstep(.55,.85,chalk)*brim);
+				col=mix(col,poolc,flat_*smoothstep(.55,.85,chalk)*(.15+.5*brim));
+				puddle=max(puddle,.6*flat_*smoothstep(.55,.85,chalk)*brim);
 				snow=0.;
 			}
 			if(mark==2.||mark==35.||mark==36.){
@@ -696,7 +696,7 @@ void fragment(){
 				up_=mix(up_,flow_*.8,(1.-smoothstep(.004,.016,alt))*(1.-smoothstep(.1,.4,chalk))*.8);
 				col=mix(col,up_,smoothstep(.001,.008,alt));
 			}
-			if(mark==39.||mark==40.){
+			if(mark==40.){
 				float high=mark==39.?.17:.13;
 				// Alpine rock: slate and gneiss in slanting beds on the Matterhorn, pale rose granite in Paine.
 				float tilt=alt*24.+dot(place,vec3(3.1,1.7,-2.3))+f1*2.2;

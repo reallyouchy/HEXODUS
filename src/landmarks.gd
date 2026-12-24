@@ -193,7 +193,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var r = d + 0.012 * n1
    var own = 1.0 - smoothstep(0.42, 0.95, d)
    y = lerpf(y, low, own * land)
-   y += land * big * (0.46 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 1.85) - 0.022 * (1.0 - smoothstep(0.012, 0.045, d)) - 0.007 * absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.2, d) * (1.0 - smoothstep(0.35, 0.7, d)))
+   y += land * big * (0.335 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 1.6) - 0.016 * (1.0 - smoothstep(0.012, 0.045, d)) - 0.007 * absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.2, d) * (1.0 - smoothstep(0.35, 0.7, d)))
    stain(dye, LAVA, 0.5 * land * (1.0 - smoothstep(0.24, 0.5, d + 0.12 * n1)))
   10:
    # Forty thousand columns: a pavement that leaves the land, steps down and runs out under the sea.
@@ -297,14 +297,14 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y = lerpf(y, low, 1.0 - smoothstep(0.45, 0.92, d))
    var brow = 0.105 * big * hill
    var spread = 0.16 + 0.2 * smoothstep(-0.25, 0.4, f)
-   var env = (1.0 - smoothstep(spread, spread + 0.16, absf(s) + 0.12 * n1 + 0.03 * n2)) * smoothstep(-0.34, -0.2, f + 0.08 * n1) * (1.0 - smoothstep(0.4, 0.58, f + 0.1 * n1))
+   var env = (1.0 - smoothstep(spread - 0.05, spread + 0.24, absf(s) + 0.2 * n1 + 0.06 * n2)) * smoothstep(-0.46, -0.16, f + 0.16 * n1 + 0.05 * n2) * (1.0 - smoothstep(0.34, 0.66, f + 0.16 * n1 + 0.05 * n2))
    # Each step is a flat pool with a low lip, and its edge swells out in lobes.
    var lobe = 0.5 * absf(sin(s * 19.0 + 5.0 * n1)) + 0.9 * w.detail.get_noise_3dv(v * 9.0)
    var q = brow / 0.0105 + 0.55 * lobe
    var part = fposmod(q, 1.0)
    var stair = floorf(q) + smoothstep(0.62, 0.94, part) + 0.1 * smoothstep(0.44, 0.56, part) * (1.0 - smoothstep(0.58, 0.68, part))
-   y += lerpf(brow, (stair - 0.33 * lobe) * 0.0105, 0.85 * smoothstep(0.15, 0.7, env) * smoothstep(0.01, 0.03, brow))
-   stain(dye, CHALK, smoothstep(0.0, 0.8, env))
+   y += lerpf(brow, (stair - 0.33 * lobe) * 0.0105, 0.85 * smoothstep(0.3, 0.8, env) * smoothstep(0.01, 0.03, brow))
+   stain(dye, CHALK, env)
   19:
    # A bundle of columns as tall as a town, flaring at the foot into a cone of its own fallen rock.
    var r = d + 0.03 * n1
@@ -452,15 +452,15 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # Flat faces between four straight ridges: the plan of the peak is a square stood on its corner.
    var plan = r0 * (absf(cos(a)) + absf(sin(a)))
    var r = lerpf(plan, r0, 0.18) * (1.0 + 0.05 * sin(a * 2.0 + 0.6)) + 0.01 * n1 * smoothstep(0.02, 0.15, r0)
-   var spire = 0.45 * clampf(1.0 - r / 0.72, 0.0, 1.0) + 0.55 * pow(clampf(1.0 - r / 0.55, 0.0, 1.0), 1.7)
+   var spire = 0.72 * clampf(1.0 - r / 0.8, 0.0, 1.0) + 0.28 * pow(clampf(1.0 - r / 0.4, 0.0, 1.0), 1.6)
    # The shoulder on the Hörnli ridge, and the snowfields and spurs its feet stand in.
    var ridge = pow(absf(cos(a * 2.0)), 3.0)
    var notch = 0.022 * exp(-pow((r0 - 0.15) / 0.03, 2.0)) * ridge
    var spur = 1.0 - absf(w.ridges.get_noise_3dv(v * 3.2))
-   var skirt = big * (0.17 + 0.1 * spur * spur) * pow(clampf(1.0 - (d + 0.05 * n1) / 0.95, 0.0, 1.0), 1.15)
+   var skirt = big * (0.13 + 0.09 * spur * spur) * pow(clampf(1.0 - (d + 0.05 * n1) / 0.95, 0.0, 1.0), 1.15)
    var env = 1.0 - smoothstep(0.6, 0.96, d)
    y = lerpf(y, minf(y, low + 0.12) , env)
-   y = maxf(y, lerpf(y, low + skirt + big * (0.52 * spire + notch) + 0.007 * n2 * smoothstep(0.03, 0.12, r0), env))
+   y = maxf(y, lerpf(y, low + skirt + big * (0.42 * spire + notch) + 0.007 * n2 * smoothstep(0.03, 0.12, r0), env))
   29:
    # One long massif over both tiles, rising out of the steppe in spurs and scree: three blunt towers of granite close
    # together at one end, the horns with their dark caps in the middle, snowy Paine Grande at the other, and a lake
