@@ -798,6 +798,24 @@ func landmark(i, t, out):
     var f = (int(j / 2.0) - 3.5) * 0.115 + 0.03 * (rand(i, j) - 0.5)
     var s = (0.105 + 0.03 * rand(i, j + 30)) * (1.0 if j % 2 else -1.0) - w.Landmarks.avenue_bend(f)
     put(out, "Baobab_%d" % (j % 3), spot(along(i, 23, f, s), i, j * GOLDEN, 0.86 + 0.3 * rand(i, j + 60)))
+   # And all over the plain beyond, far apart, no two alike: old squat giants, tall slim ones, and saplings.
+   var stood = []
+   for j in 44:
+    var a_ = j * GOLDEN + rand(i, 71) * TAU
+    var r = 0.6 * sqrt((j + 0.5) / 44.0) * (0.92 + 0.16 * rand(i, j + 80))
+    var v = offset(i, sin(a_) * r, cos(a_) * r)
+    if w.locate(v, i) != i or not ground_ok(v, i, 0.04): continue
+    var ax = w.facet(i, 23)
+    var way = (v - w.tiles[i].p) / w.spacing
+    var at = Vector2(way.dot(ax[0]), way.dot(ax[1]))
+    if absf(at.y + w.Landmarks.avenue_bend(at.x)) < 0.17 and absf(at.x) < 0.5: continue
+    if stood.any(func(o): return o.distance_to(v) < 0.105 * w.spacing): continue
+    stood.append(v)
+    var age = rand(i, j + 90)
+    var tr = spot(v, i, rand(i, j + 100) * TAU, 0.34 + 0.8 * age * age + 0.12 * rand(i, j + 110))
+    var girth = 0.78 + 0.6 * rand(i, j + 120)
+    tr.basis = tr.basis * Basis.from_scale(Vector3(girth, 1.3 - 0.35 * girth, girth))
+    put(out, "Baobab_%d" % (int(rand(i, j + 130) * 3.0) % 3), tr)
 
 ## The woods of Goat Island, between the two falls of Niagara.
 func goat_island(i, out):

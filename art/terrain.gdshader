@@ -574,10 +574,23 @@ void fragment(){
 				float hold=smoothstep(cap-.03,cap+.05,alt+gully+.12*(f2-.5)-(mark==4.?1.5*max(0.,slope-.16+.12*(f1-.5)):0.));
 				if(mark==5.){
 					// Kibo's ice lies on the flat top and hangs a little way over the rim in uneven tongues.
+					// Below it the snow streams down between the ribs, farther on one side than the other.
+					vec2 way=normalize(vent_xy+1e-5);
 					float tongue2=vnoise(vec3(normalize(vent_xy+1e-5)*2.3,2.))*.75+vnoise(vec3(normalize(vent_xy+1e-5)*4.7,5.))*.25;
-					hold=1.-smoothstep(-.012,.014,r0-.1-.075*smoothstep(.25,.8,tongue2)+.03*(f2-.5)+.02*(f1-.5));
+					float rib=vnoise(vec3(way*11.,r0*2.5))*.6+vnoise(vec3(way*25.,r0*4.+7.))*.4;
+					hold=1.-smoothstep(-.012,.016,r0-.155-.13*smoothstep(.2,.8,tongue2)-.2*(rib-.45)+.03*(f2-.5));
+					// Bare ash about the crater, and a dark rim where the wind keeps the rock clean.
+					hold*=1.-.9*smoothstep(.02,.0,abs(r0-.05+.02*(f1-.5))-.008);
+					hold*=1.-.85*smoothstep(.5,.62,f1*.6+rib*.4)*smoothstep(.07,.1,r0);
 				}
-				vec3 bare_rock=mark==4.?mix(vec3(.3,.31,.35),vec3(.55,.52,.47),f2):mix(vec3(.3,.25,.25),vec3(.45,.37,.34),f2);
+				if(mark==10.){
+					// Fuji's white cap: whole at the crown, then long clean streaks with bare cinder between them.
+					vec2 way=normalize(vent_xy+1e-5);
+					float streak=vnoise(vec3(way*8.,r0*1.6))*.6+vnoise(vec3(way*19.,r0*2.5+3.))*.4;
+					hold=1.-smoothstep(-.012,.012,r0-.2-.34*(streak-.45)+.02*(f2-.5));
+					hold*=1.-.8*smoothstep(.62,.7,streak*.55+vnoise(vec3(way*31.,r0*3.))*.45)*smoothstep(.08,.16,r0);
+				}
+				vec3 bare_rock=mark==4.?mix(vec3(.3,.31,.35),vec3(.55,.52,.47),f2):(mark==5.?mix(vec3(.17,.155,.17),vec3(.33,.28,.27),f2):mix(vec3(.23,.23,.28),vec3(.37,.34,.37),f2));
 				float up_high=mark==5.?smoothstep(.2,.3,alt):smoothstep(.14,.3,alt);
 				if(mark==5.){
 					// Rainforest girdles the mountain, then heath, then bare cinder.
@@ -589,13 +602,17 @@ void fragment(){
 				col=mix(col,vec3(.9,.93,.97)*(.9+.12*gd.a),hold);
 			}
 			if(mark==29.){
-				// The Matterhorn: dark gneiss with old gold in it, snow on every ledge and on the fields about its feet.
-				vec3 rock_=mix(vec3(.24,.23,.24),vec3(.55,.50,.44),f2*.55+gd.b*.45)*(.78+.3*smoothstep(0.,.4,fract(alt*30.+f1*1.5)));
-				rock_=mix(rock_,vec3(.60,.47,.32),.35*smoothstep(.55,.72,f1));
-				float high_=smoothstep(.13,.2,alt+.06*(f2-.5));
-				col=mix(col,rock_,max(high_,smoothstep(.25,.4,slope)*smoothstep(.05,.1,alt)));
-				float lie_=smoothstep(.19,.27,alt+.1*(f1-.5)+.06*(f2-.5))*(1.-smoothstep(.27,.40,slope+.18*(f2-.5)-.1*smoothstep(.4,.6,alt)));
-				col=mix(col,vec3(.90,.93,.97)*(.88+.16*gd.a),lie_);
+				// The Matterhorn: grey gneiss in tilted beds, a warm glow on the crown, and snow caught on every ledge.
+				vec3 rock_=mix(vec3(.25,.25,.28),vec3(.56,.53,.50),f2*.5+gd.b*.5);
+				rock_*=.76+.34*smoothstep(0.,.45,fract(alt*26.+place.x*3.+f1*1.6));
+				rock_=mix(rock_,vec3(.72,.48,.27),.55*smoothstep(.42,.62,alt+.12*(f1-.5)));
+				float high_=smoothstep(.12,.2,alt+.08*(f2-.5));
+				// Russet heath on the lower spurs.
+				col=mix(col,mix(vec3(.30,.24,.13),vec3(.46,.33,.18),f2)*(.8+.4*gd.b),.75*smoothstep(.07,.11,alt+.04*(f1-.5)));
+				col=mix(col,rock_,max(high_,smoothstep(.3,.45,slope)*smoothstep(.05,.1,alt)));
+				float dust_=smoothstep(.40,.62,vnoise(vec3(place.x*30.,alt*44.+f1*3.,place.z*30.))*.55+gd.a*.2+f2*.3);
+				float field_=1.-smoothstep(.26,.42,slope+.16*(f2-.5));
+				col=mix(col,vec3(.90,.93,.97)*(.88+.16*gd.a),smoothstep(.17,.25,alt+.1*(f1-.5)+.06*(f2-.5))*max(field_,dust_*.85)*(1.-.45*smoothstep(.5,.62,alt)));
 			}
 			if(mark==12.){
 				// Heat bands of a hot spring: deep blue throat, turquoise, green, yellow, orange. Beyond the brim

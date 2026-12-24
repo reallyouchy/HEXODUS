@@ -193,7 +193,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var r = d + 0.012 * n1
    var own = 1.0 - smoothstep(0.42, 0.95, d)
    y = lerpf(y, low, own * land)
-   y += land * big * (0.52 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 2.05) - 0.04 * (1.0 - smoothstep(0.015, 0.055, d)) - 0.009 * absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.2, d) * (1.0 - smoothstep(0.35, 0.7, d)))
+   y += land * big * (0.46 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 1.85) - 0.022 * (1.0 - smoothstep(0.012, 0.045, d)) - 0.007 * absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.2, d) * (1.0 - smoothstep(0.35, 0.7, d)))
    stain(dye, LAVA, 0.5 * land * (1.0 - smoothstep(0.24, 0.5, d + 0.12 * n1)))
   10:
    # Forty thousand columns: a pavement that leaves the land, steps down and runs out under the sea.
@@ -446,7 +446,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, CHALK, smoothstep(0.016, 0.004, land) * smoothstep(-0.03, -0.004, land) * smoothstep(-0.05, 0.12, n1) * (1.0 - black))
   28:
    # Four faces, four ridges and a bent tip. It stands alone above its glaciers and meadows.
-   var lean = off - ax[0] * 0.05 * smoothstep(0.3, 0.0, d)
+   var lean = off - ax[0] * 0.075 * smoothstep(0.36, 0.0, d)
    var a = atan2(lean.dot(ax[1]), lean.dot(ax[0]))
    var r0 = lean.length()
    # Flat faces between four straight ridges: the plan of the peak is a square stood on its corner.
@@ -457,7 +457,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var ridge = pow(absf(cos(a * 2.0)), 3.0)
    var notch = 0.022 * exp(-pow((r0 - 0.15) / 0.03, 2.0)) * ridge
    var spur = 1.0 - absf(w.ridges.get_noise_3dv(v * 3.2))
-   var skirt = big * (0.15 + 0.09 * spur * spur) * pow(clampf(1.0 - (d + 0.05 * n1) / 0.95, 0.0, 1.0), 1.15)
+   var skirt = big * (0.17 + 0.1 * spur * spur) * pow(clampf(1.0 - (d + 0.05 * n1) / 0.95, 0.0, 1.0), 1.15)
    var env = 1.0 - smoothstep(0.6, 0.96, d)
    y = lerpf(y, minf(y, low + 0.12) , env)
    y = maxf(y, lerpf(y, low + skirt + big * (0.52 * spire + notch) + 0.007 * n2 * smoothstep(0.03, 0.12, r0), env))
@@ -809,7 +809,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # Old joints split the rock into blocks and buttresses.
    var seam = absf(w.ridges.get_noise_3dv(v * 15.0))
    form *= 0.8 + 0.42 * smoothstep(0.0, 0.3, seam)
-   y = maxf(y, maxf(y, 0.0) * float(f < 1.1) + form * own - 0.05 * float(f >= 1.1) * float(form < 0.02))
+   y = maxf(y, lerpf(y, maxf(y, 0.0) + form * own, smoothstep(0.0, 0.012, form)))
    for e in [[1.29, 0.0, 0.045, 0.085], [1.38, 0.012, 0.03, 0.05], [1.45, 0.0, 0.02, 0.028]]:
     var r = Vector2(f - e[0], s - e[1]).length() + 0.012 * n2
     if r < e[2] * 1.5: y = maxf(y, lerpf(-0.05, big * e[3], 1.0 - smoothstep(e[2] * 0.5, e[2] * 1.35, r)))
@@ -1142,7 +1142,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     var q = absf(line - 0.02) / maxf(0.04, minf(shore, 0.24) * (0.62 + 0.38 * spur))
     form = smax(form, big * crest * (0.8 + 0.2 * spur) * smoothstep(0.0, 0.72, 1.0 - q) * (1.0 + 0.3 * w.ridges.get_noise_3dv(v * 9.0)), 0.015)
    form *= lerpf(1.0, smoothstep(shore + 0.02, shore - 0.05, absf(line)), out)
-   y = lerpf(y, maxf(y, lerpf(low, minf(low, 0.03), out) * smoothstep(0.0, 0.03, form) + form), own * land)
+   y = lerpf(y, maxf(y, lerpf(low, minf(low, 0.03), out) * smoothstep(0.0, 0.03, form) + form), own * land * smoothstep(0.003, 0.014, form))
    stain(dye, SUNK, (1.0 - smoothstep(0.9, 1.0, d)) * out * smoothstep(shore + 0.01, shore + 0.05, absf(line)))
  return P.unlift(y)
 

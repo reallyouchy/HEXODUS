@@ -3177,14 +3177,17 @@ func kilimanjaro(h, v, t, id, d, plain):
  var r = d + 0.014 * detail.get_noise_3dv(v * 3.0)
  var own = 1.0 - smoothstep(0.4, 0.8, d)
  h = lerpf(h, plain, own)
- # A flat top, shoulders that fall away and then run out for ever: a shield, not a dome.
- var steep = clampf((r - 0.12) / 0.56, 0.0, 1.0)
- var cone = 0.19 * pow(1.0 - steep, 1.4) * (1.0 - 0.12 * smoothstep(0.0, 0.08, steep) * absf(sin(turn * 2.0 + 0.7))) + 0.12 * pow(1.0 - smoothstep(0.1, wide * 1.15, r), 1.3)
- var bowl = 0.018 * (1.0 - smoothstep(0.06, 0.095, r)) - 0.012 * (1.0 - smoothstep(0.0, 0.04, r))
- var at = Vector2(along.dot(east), along.dot(north)) / spacing - Vector2(0.36, 0.04)
+ # Kibo: a broad flat summit, one side of its rim a little the higher, round shoulders, and flanks that run out for
+ # ever. Close-set ribs of lava stream straight down them from the rim.
+ var steep = clampf((r - 0.13) / 0.5, 0.0, 1.0)
+ var cone = 0.2 * (1.0 - lerpf(steep, smoothstep(0.0, 1.0, steep), 0.6)) + 0.12 * pow(1.0 - smoothstep(0.1, wide * 1.15, r), 1.3)
+ cone += 0.022 * cos(turn - 0.9) * smoothstep(0.04, 0.15, r) * (1.0 - smoothstep(0.17, 0.34, r))
+ var bowl = 0.009 * (1.0 - smoothstep(0.08, 0.13, r)) + 0.008 * (1.0 - smoothstep(0.025, 0.05, r))
+ var at = Vector2(along.dot(east), along.dot(north)) / spacing - Vector2(0.45, 0.05)
  var crag = absf(ridges.get_noise_3dv(v * 6.0))
- var mawenzi = (0.075 + 0.09 * crag) * (1.0 - smoothstep(0.0, 0.14, at.length() + 0.06 * crag))
- var gullies = 0.011 * absf(sin(turn * 8.0 + 2.0 * detail.get_noise_3dv(v * 2.0))) * smoothstep(0.21, 0.3, r) * (1.0 - smoothstep(0.36, 0.55, r))
+ var mawenzi = (0.05 + 0.08 * crag) * (1.0 - smoothstep(0.0, 0.13, at.length() + 0.06 * crag))
+ var bend = 2.5 * detail.get_noise_3dv(v * 2.0)
+ var gullies = (0.009 * absf(sin(turn * 9.0 + bend)) + 0.005 * absf(sin(turn * 17.0 - bend * 1.6))) * smoothstep(0.17, 0.27, r) * (1.0 - smoothstep(0.4, 0.62, r))
  return h + cone - bowl + mawenzi - gullies
 
 ## Landforms of the named wonders. Each fades out before the next ring of tiles, so shared edges agree.
