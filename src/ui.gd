@@ -119,30 +119,41 @@ func txt(parent, s, x, y, w, h = 28, size = 18, color = TEXT, roman = false, ali
  if wrap: a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  return put(parent, a, x, y, w, h)
 
-## The name of the game, centred on a point, with a hexagon for its O. The sides are cut heavier than the slopes, as Cinzel cuts its round letters.
-func wordmark(parent, x, y, size):
+## The name of the game, centred on a point, with a hexagon for its O. It is cut like Cinzel's own letters:
+## full stems for the uprights, a lighter stroke for slopes that fall to the right, hairlines for those that rise.
+func wordmark(parent, x, y, size, col = Color("020306"), edge = Color("dfbc7e")):
  var el = Control.new()
  el.mouse_filter = Control.MOUSE_FILTER_IGNORE
  var cap = size * 0.7
- var wide = cap * 0.93
+ var wide = cap * 0.95
  var gap = size * 0.055
  var a = ROMAN.get_string_size("HEX", 0, -1, size).x
  var b = ROMAN.get_string_size("DUS", 0, -1, size).x
  var all = a + b + wide + gap * 2.0
  el.draw.connect(func():
-  el.draw_string(ROMAN, Vector2(0, cap), "HEX", 0, -1, size, PALE)
-  el.draw_string(ROMAN, Vector2(a + wide + gap * 2.0, cap), "DUS", 0, -1, size, PALE)
+  # A hairline of gold round the black of space, so the name reads over the bright heart and the dark sky alike.
+  var line = maxf(3.0, size * 0.03)
+  el.draw_string_outline(ROMAN, Vector2(0, cap), "HEX", 0, -1, size, int(line * 2.4), edge)
+  el.draw_string_outline(ROMAN, Vector2(a + wide + gap * 2.0, cap), "DUS", 0, -1, size, int(line * 2.4), edge)
+  el.draw_string(ROMAN, Vector2(0, cap), "HEX", 0, -1, size, col)
+  el.draw_string(ROMAN, Vector2(a + wide + gap * 2.0, cap), "DUS", 0, -1, size, col)
   var mid = Vector2(a + gap + wide * 0.5, cap * 0.5)
   var outer = []
-  var inner = []
+  for k in 6: outer.append(Vector2(sin(k * PI / 3.0) / 0.8660254 * wide * 0.5, -cos(k * PI / 3.0) * cap * 0.54))
+  # Each side is moved inward by its own weight; the inner corners are where the moved sides meet.
+  var weight = [0.05, 0.078, 0.026, 0.05, 0.078, 0.026]
+  var lines = []
   for k in 6:
-   var d = Vector2(sin(k * PI / 3.0) / 0.8660254, -cos(k * PI / 3.0))
-   outer.append(mid + d * Vector2(wide * 0.5, cap * 0.54))
-   inner.append(mid + d * Vector2(wide * 0.5 - size * 0.085, cap * 0.54 - size * 0.062))
+   var d = (outer[(k + 1) % 6] - outer[k]).normalized()
+   lines.append([outer[k] + Vector2(-d.y, d.x) * weight[k] * size, d])
+  var inner = []
+  for k in 6: inner.append(Geometry2D.line_intersects_line(lines[k][0], lines[k][1], lines[(k + 5) % 6][0], lines[(k + 5) % 6][1]))
+  var close = func(ring): return PackedVector2Array((ring + [ring[0], ring[1]]).map(func(v): return mid + v))
+  for ring in [outer, inner]: el.draw_polyline(close.call(ring), edge, line, true)
   for k in 6:
    var n = (k + 1) % 6
-   el.draw_colored_polygon(PackedVector2Array([outer[k], outer[n], inner[n], inner[k]]), PALE)
-  for ring in [outer, inner]: el.draw_polyline(PackedVector2Array(ring + [ring[0]]), PALE, 1.0, true))
+   el.draw_colored_polygon(PackedVector2Array([mid + outer[k], mid + outer[n], mid + inner[n], mid + inner[k]]), col)
+  for ring in [outer, inner]: el.draw_polyline(close.call(ring), col, 1.0, true))
  return put(parent, el, x - all * 0.5, y - cap * 0.5, all, cap)
 
 func icon(parent, k, x, y, width = 24, c = GOLD):

@@ -344,7 +344,7 @@ func _process(delta):
    if is_instance_valid(b):
     b.size.y = lerp(0.0, float(b.get_meta("full")), smoothstep(0.0, 1.0, clamp(stage_time / 1.2, 0.0, 1.0)))
     if b.has_meta("bottom"): b.position.y = b.get_meta("bottom") - b.size.y
- if mode in ["intro", "title"]: starmap.yaw += delta * 0.025
+ if mode in ["intro", "title"]: starmap.yaw += delta * 0.05
  if mode == "loading" and is_instance_valid(gauge) and not gate:
   gauge.scale.x = move_toward(gauge.scale.x, Pace.progress, delta * 0.5)
   if Pace.note and gauge_note.text != Pace.note: gauge_note.text = Pace.note
@@ -384,15 +384,15 @@ func show_title(back = false):
 
 ## The name and the ways in, as one block in the middle of the screen. They step aside while a window is open.
 func title_text():
- ui.wordmark(hud, 720, 232, 112)
+ ui.wordmark(hud, 720, 234, 150)
  var can = FileAccess.file_exists("user://campaign.sav")
- ui.btn(hud, "New Civilization", 539, 314, 362, 59, open.bind("Setup"), 1, "", 24, true)
- ui.btn(hud, "Continue", 539, 385, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
- ui.btn(hud, "Load", 724, 385, 177, 50, func(): open("Saves"), 0, "Saved games", 21, true)
- ui.btn(hud, "Encyclopedia", 539, 446, 362, 50, func(): open("Field Guide"), 0, "", 21, true)
- ui.btn(hud, "Settings", 539, 507, 362, 50, func(): open("Settings"), 0, "", 21, true)
- ui.btn(hud, "Join online game", 539, 568, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
- ui.rule(hud, 538, 621, 364)
+ ui.btn(hud, "New Civilization", 539, 321, 362, 59, open.bind("Setup"), 1, "", 24, true)
+ ui.btn(hud, "Continue", 539, 392, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
+ ui.btn(hud, "Load", 724, 392, 177, 50, func(): open("Saves"), 0, "Saved games", 21, true)
+ ui.btn(hud, "Encyclopedia", 539, 453, 362, 50, func(): open("Field Guide"), 0, "", 21, true)
+ ui.btn(hud, "Settings", 539, 514, 362, 50, func(): open("Settings"), 0, "", 21, true)
+ ui.btn(hud, "Join online game", 539, 575, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
+ ui.rule(hud, 538, 628, 364)
  ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 747, 325, 30, 14, ui.MUTED, true)
  if not OS.has_feature("web"): ui.btn(hud, "Exit", 1262, 734, 143, 41, shutdown, 2, "Quit HEXODUS", 17, true)
 
