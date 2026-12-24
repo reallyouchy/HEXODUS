@@ -1,0 +1,72 @@
+extends RefCounted
+## Projects: work that leaves an achievement behind instead of a unit or a building. A city takes one on like
+## any other order. The road to space runs through them, one after another, from a launch pad.
+
+## name: [discovery, industry, what it does, bill, project that must come first, needs a launch pad]
+const ROWS = {
+"Satellite": ["Rocketry", 80, "Reveals the whole planet", {"Components": 2}, "", true],
+"Spacewalk": ["Rocketry", 100, "+1 movement for every craft in space", {"Components": 2}, "Satellite", true],
+"Moon landing": ["Rocketry", 140, "Opens the solar system: orbits, missions and fleets", {"Components": 3}, "Spacewalk", true],
+"Lunar port": ["Reusable Heavy-Lift Spacecraft", 180, "+15 scholarship. Craft launch from the Moon a turn sooner", {"Components": 4}, "Moon landing", true],
+"Star ark": ["Interstellar Propulsion", 260, "+30 industry", {"Components": 6}, "Lunar port", true],
+"Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", {"Components": 10}, "Star ark", true],
+"Harvest festival": ["Agriculture", 24, "+6 renown, and this city grows more loyal", {}, "", false],
+"Public works": ["Masonry", 34, "+25 loyalty here, and wounds to the walls are mended", {"Stone": 3}, "", false],
+"Great games": ["Philosophy", 60, "+15 renown and +10 loyalty in every city", {"Wood": 4}, "", false],
+"World's fair": ["Mechanization", 150, "+40 renown and +60 tourism", {"Steel": 3}, "", false],
+"Seed vault": ["Genetics", 160, "Plague and famine do half the harm to your people, for good", {"Steel": 3}, "", false],
+"Clean skies": ["Carbon Capture", 200, "Cools the planet by a fifth of a degree", {"Aluminium": 3}, "", false]}
+## These can be done once by each people. The rest may be repeated.
+const ONCE = ["Satellite", "Spacewalk", "Moon landing", "Lunar port", "Star ark", "Exodus", "Seed vault"]
+const ROAD = ["Satellite", "Spacewalk", "Moon landing", "Lunar port", "Star ark", "Exodus"]
+const PAD = "Launch pad"
+
+static func pad(sim, f):
+ for c in sim.towns(f.id): for i in sim.territory(c): if sim.world.tiles[i].improvement == PAD: return i
+ return -1
+
+## Work it takes. Orders on the ground cost twice what the table says, like everything else a city makes.
+static func price(k): return ROWS[k][1] * (1 if k in ROAD else 2)
+
+static func done(f, k): return k in f.projects
+
+## The way to the stars is open once a people has walked on the Moon.
+static func spacefaring(f): return f != null and "Moon landing" in f.projects
+
+## Why a city cannot take this on, or "".
+static func check(sim, f, c, k):
+ var row = ROWS[k]
+ if not sim.has(row[0], f): return "Discover " + row[0]
+ if k in ONCE and done(f, k): return "Already done"
+ if row[4] and not done(f, row[4]): return "Complete %s first" % row[4]
+ if row[5] and pad(sim, f) < 0: return "Build a launch pad first"
+ if k in ONCE and sim.towns(f.id).any(func(o): return (o != c) and (o.job == k or k in o.get("queue", []))): return "Another city is working on it"
+ if k == "Exodus" and sim.exodus_missing(f): return "Needs " + sim.exodus_missing(f)
+ return ""
+
+static func finish(sim, f, c, k):
+ if k in ONCE: f.projects.append(k)
+ match k:
+  "Satellite": sim.refresh_vision(f)
+  "Harvest festival":
+   sim.honor(f, 6)
+   c.loyalty = minf(100.0, c.get("loyalty", 100.0) + 15.0)
+  "Public works":
+   c.loyalty = minf(100.0, c.get("loyalty", 100.0) + 25.0)
+   c.hp = sim.city_max(c)
+   c.armor = sim.armor_max(c)
+  "Great games":
+   sim.honor(f, 15)
+   for o in sim.towns(f.id): o.loyalty = minf(100.0, o.get("loyalty", 100.0) + 10.0)
+  "World's fair":
+   sim.honor(f, 40)
+   f.tourism += 60
+  "Clean skies": sim.society.warming = maxf(0.0, sim.society.warming - 0.2)
+ sim.act("project")
+ if k in ROAD: for o in sim.players: if o.id != f.id: sim.log_event(o.id, "%s completed the %s project" % [sim.label(f.id), k])
+
+## What stands between a people and the solar system, as [step, finished].
+static func road(sim, f):
+ var out = [["Build a launch pad", pad(sim, f) >= 0 or not f.projects.is_empty()]]
+ for k in ROAD.slice(0, 3): out.append([k, done(f, k)])
+ return out

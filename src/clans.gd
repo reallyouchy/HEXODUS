@@ -20,7 +20,7 @@ const STATES = [
  ["Ragusa", "Merchant city", "+4 gold each turn", {"gold": 4}, "Spearmen", "Ragusan charter", "bonus", "Two more trade routes"],
  ["Kathmandu", "Mountain city", "+2 renown and +1 scholarship each turn", {"culture": 2, "lore": 1}, "Archers", "Gurkha", "unit", "Infantry that strikes 35% harder in hills and woods"],
  ["Hattusa", "Forge city", "+3 industry each turn in your capital", {"industry": 3}, "Chariot", "Forge treaty", "bonus", "Military units cost 15% less"],
- ["Caral", "Garden city", "+4 food each turn in your capital", {"food": 4}, "Archers", "Peaceful plazas", "bonus", "Room for 3 more residents in every settlement"],
+ ["Caral", "Garden city", "+4 food each turn in your capital", {"food": 4}, "Archers", "Peaceful plazas", "bonus", "+9 health in every settlement"],
  ["Cahokia", "Mound city", "+3 industry each turn in your capital", {"industry": 3}, "Archers", "Platform mound", "infrastructure", "+2 influence, +1 food and +1 gold on open plains"],
  ["Armagh", "Monastery city", "+2 renown and +2 scholarship each turn", {"culture": 2, "lore": 2}, "Spearmen", "Scriptorium", "structure", "+60% influence"],
  ["Beirut", "Printing city", "+3 scholarship and +1 gold each turn", {"lore": 3, "gold": 1}, "Galley", "Printing quarter", "structure", "+7 scholarship"],
@@ -85,7 +85,11 @@ static func setup(sim, minors):
   var row = STATES[bag[j]] if state else CLANS[j - states]
   sim.posts.append({"at": sim.world.starts[n + j], "type": "Envoy" if state else "Warden", "label": row[0], "id": n + j, "trait": bag[j] if state else j - states, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
 
+## A free city is a town that broke away from its rulers.
+const FREE = ["Free city", "Free city", "It broke away from its rulers and joins whichever people's influence wins it over", 0.0, "Spearmen", "", 1.0]
+static func guise(post): return "Envoy" if post.type == "Free" else post.type
 static func row(post):
+ if post.type == "Free": return FREE
  var list = STATES if post.type == "Envoy" else CLANS
  return list[clampi(post.get("trait", 0), 0, list.size() - 1)]
 
@@ -124,7 +128,7 @@ static func price(sim, f, post):
 ## The best soldier the small power can field in this age.
 static func soldier(sim, f, post):
  var r = row(post)
- if f.age < 5: return r[4] if post.type == "Envoy" else r[5]
+ if f.age < 5: return r[4] if post.type in ["Envoy", "Free"] else r[5]
  var best = "Spearmen"
  for k in sim.UNITS:
   var u = sim.UNITS[k]
@@ -143,7 +147,11 @@ static func choices(sim, f, post):
  elif sim.turn - post.get("hired", -99) < 8: why = "Their companies are away"
  elif post.type == "Envoy" and f.opinion[id] < 5: why = "Needs 5 relations"
  out.append(["Hire mercenaries", "%d gold   ·   %s" % [cost, soldier(sim, f, post)], why])
- if post.type == "Envoy":
+ if post.type == "Free":
+  why = "Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % court_price(f) if gold < court_price(f) else ("They remember your rule" if post.from == id_of(f) and sim.turn - post.since < 12 else ""))
+  out.append(["Win hearts", "%d gold   ·   your influence here grows" % court_price(f), why])
+ elif post.has("rebel"): out.clear()
+ elif post.type == "Envoy":
   why = ""
   if post.get("overlord", -1) == f.id: why = "You are their suzerain"
   elif f.opinion[id] < 45: why = "Needs 45 relations"
@@ -157,6 +165,9 @@ static func choices(sim, f, post):
   out.append(["Incite raid", "%d gold   ·   against %s" % [cost + 5, sim.label(foe) if foe >= 0 else "nobody near"], "No rival within reach" if foe < 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (cost + 5) if gold < cost + 5 else ""))])
   out.append(["Settle the clan", "50 relations   ·   they found a city state", "" if f.opinion[id] >= 50 else "Needs 50 relations"])
  return out
+
+static func id_of(f): return f.id
+static func court_price(f): return 25 + 10 * f.age
 
 static func rival(sim, f, post):
  var best = -1
@@ -173,6 +184,11 @@ static func act(sim, f, post, k):
  for c in choices(sim, f, post): if c[0] == k and c[2]: return c[2]
  var cost = price(sim, f, post)
  match k:
+  "Win hearts":
+   f.stock.Gold -= court_price(f)
+   post.gift[f.id] = minf(3.0, post.gift.get(f.id, 0.0) + 0.9)
+   f.opinion[post.id] += 6
+   sim.log_event(f.id, "Your gifts were shared out in the squares of %s" % post.label)
   "Hire mercenaries":
    f.stock.Gold -= cost
    var at = sim.towns(f.id)[0].at if sim.towns(f.id) else sim.p.home
@@ -229,7 +245,7 @@ static func release(sim, post):
  post.overlord = -1
 
 ## Their walls and spears, which grow with the age of the attacker.
-static func guard(f, post): return (16.0 + 7.0 * f.age if post.type == "Envoy" else 10.0 + 4.0 * f.age) + 0.1 * post.hp
+static func guard(f, post): return (16.0 + 7.0 * f.age if post.type in ["Envoy", "Free"] else 10.0 + 4.0 * f.age) + 0.1 * post.hp
 
 ## Troops, ships, guns and aircraft strike a city state or a camp. Only troops at the gates can take it.
 static func assault(sim, u, post):
@@ -255,6 +271,12 @@ static func assault(sim, u, post):
  return ""
 
 static func disperse(sim, f, post):
+ if post.has("rebel"):
+  var home = sim.city_at(post.rebel)
+  if home: home.loyalty = minf(100.0, home.get("loyalty", 40.0) + 20.0)
+  sim.log_event(f.id, "The %s are scattered" % post.label.to_lower())
+  sim.Loyalty.end(sim, post)
+  return
  var loot = 12 + 6 * f.age
  if sim.has("Currency", f): f.stock.Gold += loot
  else: sim.gain(f, "Wood", 6)
@@ -269,6 +291,10 @@ static func disperse(sim, f, post):
 
 ## The city joins its conqueror, but what it taught its suzerain is lost to everyone.
 static func conquer(sim, f, post):
+ if post.type == "Free":
+  sim.Loyalty.join(sim, post, f.id, true)
+  f.captures = f.get("captures", 0) + 1
+  return
  var at = post.at
  release(sim, post)
  post.fallen = true
@@ -353,6 +379,9 @@ static func income(sim, f):
 static func play_round(sim, rng):
  for post in sim.posts:
   if not post.has("truce") or post.get("fallen", false): continue
+  if post.type == "Free" or post.has("rebel"):
+   defend(sim, post)
+   continue
   post.hp = mini(100, post.hp + 3)
   defend(sim, post)
   if post.type == "Envoy":
@@ -372,7 +401,7 @@ static func defend(sim, post):
  for u in sim.units:
   var f = sim.players[u.owner]
   if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44: continue
-  var hurt = (8 if post.type == "Envoy" else 5) + 2 * f.age
+  var hurt = (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
   u.hp -= hurt
   sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt], u.at)
   sim.bury()
@@ -450,7 +479,7 @@ static func ai(sim, f):
  if post.type == "Warden" and f.opinion[post.id] < 5 and post.truce.get(f.id, -1) < sim.turn and f.war.is_empty() and sim.towns(f.id).any(func(c): return sim.world.near(c.at, post.at) < 6.0) and sim.troops(f.id).filter(func(u): return u.kind not in sim.CIVIL).size() >= 4:
   sim.diplomacy(post.id, "Declare war")
   return
- for k in ["Become suzerain", "Pay tribute" if f.stock.Gold < 90 else "Hire mercenaries"]:
+ for k in ["Win hearts", "Become suzerain", "Pay tribute" if f.stock.Gold < 90 else "Hire mercenaries"]:
   if choices(sim, f, post).any(func(c): return c[0] == k and c[2] == "") and (k != "Become suzerain" or f.stock.Gold >= 60):
    act(sim, f, post, k)
    return

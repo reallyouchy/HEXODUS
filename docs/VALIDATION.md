@@ -1,3 +1,13 @@
+# 0.34.0 verification
+
+- This version merges two lines of work, 0.33.0 and pull request 6. Of the 31 scripts in tests/test.sh, 29 pass after the merge. tests/channels.gd and tests/seams.gd fail as they did on 0.32.0. Six rules tests were run again after the last corrections and pass: campaign, systems, religion, suzerain, smoke and cities.
+- Looked at by eye: Government and Governors, Advanced visuals, a founded city and its production, Great People, Religion, Culture, the world council, and the Encyclopedia pages for a house of worship and for projects.
+- The web build is 133.9 MB for index.pck and 74 ruler halls: 88 files, 406 MB unpacked, 368 MB zipped. In headless Chromium it loads and draws Cleopatra's hall in the new-game window with no errors.
+- The Windows build is one file, 474 MB, 394 MB zipped. Its game data was started in the Linux engine; the program itself was not run on Windows.
+- Not checked: frame rate on real graphics hardware, a campaign played in the browser, loading older saves, and a Linux build.
+
+---
+
 # 0.33.0 verification
 
 - All 72 halls were photographed at High on a software renderer and judged by eye, before and after. After the last corrections 19 rulers were photographed again. Angry and Pleased were seen for four rulers, faces for eight, the new-game card for four, Low for three and Ultra for five. The Advanced visuals window was checked at 1440 by 810.

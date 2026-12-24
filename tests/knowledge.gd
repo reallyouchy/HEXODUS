@@ -22,7 +22,7 @@ func _init():
 	var legacy={"tech":["Stone Tools","Fire","Archery"],"target":"Foraging"}
 	lore.migrate(legacy)
 	assert(legacy.tech.size()==3 and "Hunting & Gathering" in legacy.tech)
-	for table in [game.UNITS,game.BUILD,game.RURAL,game.GOVS,game.POLICIES,game.SPACE,game.StarSystem.MISSIONS,game.Galaxy.VOYAGES]:
+	for table in [game.UNITS,game.BUILD,game.RURAL,game.GOVS,game.POLICIES,game.Projects.ROWS,game.StarSystem.MISSIONS,game.Galaxy.VOYAGES]:
 		for row in table.values():
 			assert(row[0] in ["","Never"] or lore.nodes.has(row[0]),str(row[0]))
 	for tech in game.SPINE+game.REVEAL.values()+game.MARKETS:assert(lore.nodes.has(tech))

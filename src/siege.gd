@@ -117,6 +117,7 @@ static func seized(sim, c, loser):
  c.erase("puppet")
  c.erase("razing")
  c.erase("governor")
+ for g in sim.players[loser].get("governors", []): if g.city == c.at: g.city = -1
  c.queue = []
  for v in sim.units.duplicate():
   if v.at == c.at and v.owner == loser and slot(sim, v) == "combat":

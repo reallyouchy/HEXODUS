@@ -1,6 +1,7 @@
 extends RefCounted
 ## Religions: a symbol and name, one house of worship, one holy unit and up to three beliefs.
-## The first prophet founds a faith. Every later prophet reforms it with one more belief.
+## The first prophet founds a faith on a belief of the first tier. The second and third prophets each add one
+## of the next tier. Every prophet after that is a missionary beyond compare.
 const LIMIT = 3
 ## Default name: [icon, historical]. Invented signs invite the player to write a name of their own.
 const MARKS = {
@@ -13,36 +14,51 @@ const MARKS = {
 ## Effects in settlements that follow the faith (or, for sites, that hold the site). Yields are
 ## [food, industry, gold, scholarship, influence x10%]. Keys: all, coast, river, hills, big (8+ residents),
 ## war, peace, per ([yield index, residents who follow for each +1]), with ([buildings, yield]).
-## Whole-people effects: spread, preach, power, home, heal, price, zeal. Local: housing, health, content.
+## Whole-people effects: spread, preach, power, home, heal, price, zeal. Local: health, content.
 const BELIEFS = {
-"Stewardship": ["+3 food in faithful cities", {"all": [3, 0, 0, 0, 0]}],
-"Pilgrimage": ["+4 gold in faithful cities", {"all": [0, 0, 4, 0, 0]}],
-"Illumination": ["+1 scholarship per follower at home", {"per": [3, 1]}],
-"Ora et labora": ["+4 industry in faithful cities", {"all": [0, 4, 0, 0, 0]}],
-"Sacred kingship": ["+30% influence in faithful cities", {"all": [0, 0, 0, 0, 3]}],
-"Tithe": ["+1 gold for every 2 followers at home", {"per": [2, 2]}],
-"Monastic scriptoria": ["+3 scholarship, +3 more with a Library or School", {"all": [0, 0, 0, 3, 0], "with": [["Library", "School"], [0, 0, 0, 3, 0]]}],
-"River blessings": ["+5 food in faithful river cities", {"river": [5, 0, 0, 0, 0]}],
-"Lord of the tides": ["+3 food and +3 gold in faithful coastal cities", {"coast": [3, 0, 3, 0, 0]}],
-"High places": ["+4 industry and +20% influence beside hills", {"hills": [0, 4, 0, 0, 2]}],
-"Ancestor veneration": ["+20% influence, happier residents", {"all": [0, 0, 0, 0, 2], "content": 8}],
-"Ahimsa": ["+3 food and +2 scholarship while at peace", {"peace": [3, 0, 0, 2, 0]}],
-"Holy war": ["+5 industry at war. Troops gain +3 power", {"war": [0, 5, 0, 0, 0], "power": 3}],
-"Defender of the faith": ["Troops gain +8 power on home soil", {"home": 8}],
-"Almsgiving": ["+10 health and happier residents", {"health": 10, "content": 6}],
-"Ritual purity": ["+15 health and +1 food", {"health": 15, "all": [1, 0, 0, 0, 0]}],
-"Caravans of faith": ["Faith spreads faster. +2 gold", {"spread": 1, "all": [0, 0, 2, 0, 0]}],
-"Missionary zeal": ["Preachers convert 3 more residents", {"preach": 3}],
-"Cathedral builders": ["+3 more housing. +3 gold with a Temple", {"housing": 3, "with": [["Temple"], [0, 0, 3, 0, 0]]}],
-"Festival calendar": ["+2 food and +20% influence", {"all": [2, 0, 0, 0, 2]}],
-"Divine craftsmen": ["+1 industry for every 2 followers at home", {"per": [1, 2]}],
-"Oracles and omens": ["+4 scholarship in faithful cities", {"all": [0, 0, 0, 4, 0]}],
-"Warrior saints": ["Holy units cost 30% less and hit harder", {"price": 0.7, "zeal": 5}],
-"Healing shrines": ["Troops recover 6 more health each turn", {"heal": 6}],
-"Urban ministry": ["+5 gold and +4 scholarship in cities of 8 or more", {"big": [0, 0, 5, 4, 0]}],
-"Mystery rites": ["+1 influence step for every 3 followers", {"per": [4, 3]}],
-"Sabbath rest": ["+2 housing, happier residents, +2 scholarship", {"housing": 2, "content": 6, "all": [0, 0, 0, 2, 0]}],
-"Mandate of Heaven": ["+3 gold, +3 industry in cities of 8 or more", {"big": [0, 3, 3, 0, 0], "content": 3}]}
+"Stewardship": ["+2 food in faithful cities", {"all": [2, 0, 0, 0, 0]}, 1, "wheat"],
+"Pilgrimage": ["+3 gold in faithful cities", {"all": [0, 0, 3, 0, 0]}, 1, "palmer"],
+"Ora et labora": ["+3 industry in faithful cities", {"all": [0, 3, 0, 0, 0]}, 1, "pray"],
+"River blessings": ["+4 food in faithful river cities", {"river": [4, 0, 0, 0, 0]}, 1, "canal"],
+"Lord of the tides": ["+2 food and +2 gold in faithful coastal cities", {"coast": [2, 0, 2, 0, 0]}, 1, "tide"],
+"High places": ["+3 industry and +10% influence beside hills", {"hills": [0, 3, 0, 0, 1]}, 1, "peak"],
+"Ancestor veneration": ["+10% influence, happier residents", {"all": [0, 0, 0, 0, 1], "content": 6}, 1, "candles"],
+"Ahimsa": ["+2 food and +2 scholarship while at peace", {"peace": [2, 0, 0, 2, 0]}, 1, "ahimsa"],
+"Ritual purity": ["+12 health", {"health": 12}, 1, "lotus"],
+"Caravans of faith": ["Faith spreads faster. +1 gold", {"spread": 1, "all": [0, 0, 1, 0, 0]}, 1, "wagons"],
+"Festival calendar": ["+1 food and +10% influence", {"all": [1, 0, 0, 0, 1]}, 1, "feast"],
+"Almsgiving": ["+6 health and happier residents", {"health": 6, "content": 5}, 1, "alms"],
+"Illumination": ["+1 scholarship per follower at home", {"per": [3, 1]}, 2, "lamp"],
+"Tithe": ["+1 gold for every follower at home", {"per": [2, 1]}, 2, "tithe"],
+"Monastic scriptoria": ["+5 scholarship, +4 more with a Library or School", {"all": [0, 0, 0, 5, 0], "with": [["Library", "School"], [0, 0, 0, 4, 0]]}, 2, "scrolls"],
+"Divine craftsmen": ["+1 industry for every follower at home", {"per": [1, 1]}, 2, "forge"],
+"Oracles and omens": ["+7 scholarship in faithful cities", {"all": [0, 0, 0, 7, 0]}, 2, "eye"],
+"Healing shrines": ["Troops recover 10 more health each turn. +8 health", {"heal": 10, "health": 8}, 2, "heal"],
+"Defender of the faith": ["Troops gain +12 power on home soil", {"home": 12}, 2, "shield"],
+"Missionary zeal": ["Every spread of the faith converts 3 more residents", {"preach": 3, "spread": 1}, 2, "horn"],
+"Cathedral builders": ["+3 gold and +20% influence. +5 gold more with a Temple", {"all": [0, 0, 3, 0, 2], "with": [["Temple"], [0, 0, 5, 0, 0]]}, 2, "basilica"],
+"Sabbath rest": ["Much happier residents, +4 scholarship and +6 health", {"health": 6, "content": 10, "all": [0, 0, 0, 4, 0]}, 2, "moons"],
+"Sacred kingship": ["+80% influence and +4 gold in faithful cities", {"all": [0, 0, 4, 0, 8]}, 3, "crown"],
+"Holy war": ["+12 industry at war. Troops gain +8 power", {"war": [0, 12, 0, 0, 0], "power": 8}, 3, "sword"],
+"Warrior saints": ["Holy units cost 40% less and hit much harder", {"price": 0.6, "zeal": 14, "power": 3}, 3, "halo"],
+"Urban ministry": ["+12 gold and +10 scholarship in cities of 8 or more", {"big": [0, 0, 12, 10, 0]}, 3, "forum"],
+"Mystery rites": ["+10% influence for every follower at home, happier residents", {"per": [4, 1], "content": 6}, 3, "masks"],
+"Mandate of Heaven": ["+6 of every yield in cities of 8 or more, and steadier rule", {"big": [6, 6, 6, 6, 2], "content": 6}, 3, "heaven"],
+"Promised land": ["+8 food and +6 industry in faithful cities", {"all": [8, 6, 0, 0, 0]}, 3, "zion"]}
+## Each prophet opens the next tier: the founder brings a belief of the first, the second and third the rest.
+static func tier(k): return BELIEFS[k][2] if BELIEFS.has(k) else 1
+static func next_tier(f): return clampi(f.get("belief", []).size() + 1, 1, LIMIT) if f.get("faith", "") else 1
+static func open_beliefs(f): return BELIEFS.keys().filter(func(k): return tier(k) == next_tier(f) and k not in f.get("belief", []))
+static func complete(f): return f.get("faith", "") != "" and f.belief.size() >= LIMIT
+
+## How often each kind of preacher can spread the faith before its work is done.
+const CHARGES = {"Missionary": 2, "Dervish": 3, "Bhikkhu": 5, "Jesuit": 3, "Inquisitor": 3, "Magus": 3, "Palmer": 3, "Prophet": 4}
+static func preacher(sim, u): return u.kind == "Missionary" or UNITS.has(u.kind) or prophetic(sim, u)
+static func prophetic(sim, u): return u.has("person") and sim.PEOPLE.get(u.person, [""])[0] == "Prophet"
+static func charges(sim, u): return u.get("charges", CHARGES.Prophet if prophetic(sim, u) else CHARGES.get(u.kind, 1))
+static func strength(sim, u, f):
+ var n = 3 + wide(f, "preach") + 2 * int(u.kind == "Dervish")
+ return n * 2 + 4 + f.age if prophetic(sim, u) else n
 
 ## Holy places of the world. Each can be raised once, like any wonder: [effect, details, icon, where].
 const HOLY = {
@@ -65,7 +81,7 @@ const HOLY = {
 "Lalibela": ["+4 industry beside hills, +10% influence and +2 gold", {"all": [0, 0, 2, 0, 1], "hills": [0, 4, 0, 0, 0]}, "lalibela", "Ethiopia"],
 "Teotihuacan": ["+4 industry and +2 food", {"all": [2, 4, 0, 0, 0]}, "teotihuacan", "Mexico"],
 "Uppsala temple": ["+4 industry, troops trained by faith are +2 stronger", {"all": [0, 4, 0, 0, 0], "power": 2}, "uppsala", "Sweden"],
-"Mount Athos": ["+3 scholarship and +3 housing", {"all": [0, 0, 0, 3, 0], "housing": 3}, "athos", "Greece"],
+"Mount Athos": ["+3 scholarship and +9 health", {"all": [0, 0, 0, 3, 0], "health": 9}, "athos", "Greece"],
 "Ellora Caves": ["+3 industry and +3 scholarship", {"all": [0, 3, 0, 3, 0]}, "ellora", "India"],
 "Taputapuātea": ["+2 food. +4 food and +2 gold on the coast", {"all": [2, 0, 0, 0, 0], "coast": [4, 0, 2, 0, 0]}, "marae", "Raiatea"]}
 
@@ -102,12 +118,12 @@ const UNITS = {
 "Zealot": ["+50% power on home soil", "zealot"],
 "Nihang": ["Recovers 15 extra health a turn, anywhere", "nihang"],
 "Druid": ["Strikes at 2 tiles. +30% in woods. Heals nearby troops 6", "druid"],
-"Dervish": ["Preacher. Moves 5 and converts 2 more residents", "dervish"],
-"Bhikkhu": ["Preacher. Can preach three times", "bhikkhu"],
-"Jesuit": ["Preacher. Each conversion advances your chosen discovery", "jesuit"],
-"Inquisitor": ["Preacher. Drives out rival faiths before converting", "inquisitor"],
-"Magus": ["Preacher. Each conversion earns 12 renown", "magus"],
-"Palmer": ["Preacher. Each conversion earns 25 gold, or 5 food before coinage", "palmer"]}
+"Dervish": ["Preacher. Moves 5, spreads 3 times and converts 2 more residents", "dervish"],
+"Bhikkhu": ["Preacher. Spreads the faith 5 times", "bhikkhu"],
+"Jesuit": ["Preacher. Spreads 3 times. Each advances your chosen discovery", "jesuit"],
+"Inquisitor": ["Preacher. Spreads 3 times and drives out rival faiths", "inquisitor"],
+"Magus": ["Preacher. Spreads 3 times. Each earns 12 renown", "magus"],
+"Palmer": ["Preacher. Spreads 3 times. Each earns 25 gold, or 5 wood before coinage", "palmer"]}
 const PREACHERS = ["Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer"]
 
 ## What computer-led peoples lean toward: [symbol, site, unit].
@@ -154,6 +170,7 @@ static func check(sim, f, rite):
  if holder(sim, rite.mark) >= 0: return "Another people carries that symbol"
  if not str(rite.get("name", "")).strip_edges(): return "Name your religion"
  if not BELIEFS.has(rite.get("belief", "")): return "Choose a belief"
+ if tier(rite.belief) != 1: return "A new faith begins with a belief of the first tier"
  if not SITES.has(rite.get("site", "")): return "Choose a house of worship"
  if not UNITS.has(rite.get("unit", "")): return "Choose a holy unit"
  return ""
@@ -172,21 +189,22 @@ static func found(sim, f, rite):
  for other in sim.players: sim.log_event(other.id, "%s founded %s" % [sim.label(f.id), f.faith])
  return ""
 
-## A later prophet adds a belief. Past the third, the new belief takes the place of the oldest.
+## The second and third prophets each add a belief of the next tier.
 static func reform(sim, f, belief):
  if not f.faith: return "Found a faith first"
+ if complete(f): return "Your faith holds all three beliefs. Send the prophet to spread it"
  if not BELIEFS.has(belief): return "Choose a belief"
  if belief in f.belief: return "That belief is already held"
- if f.belief.size() >= LIMIT: f.belief.remove_at(0)
+ if tier(belief) != next_tier(f): return "Choose a belief of tier %d" % next_tier(f)
  f.belief.append(belief)
- sim.log_event(f.id, "Reformation   ·   %s now holds %s" % [f.faith, belief])
+ sim.log_event(f.id, "%s now holds %s" % [f.faith, belief])
  return ""
 
 static func pick_belief(sim, f):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, f.id, f.belief.size(), "belief"])
- var free = BELIEFS.keys().filter(func(k): return k not in f.belief)
- return free[rng.randi() % free.size()]
+ var free = open_beliefs(f)
+ return free[rng.randi() % free.size()] if free else ""
 
 static func default_rite(sim, f, belief = ""):
  var home = HOMES.get(sim.CIVS[f.civ][0], ["", "", ""])
@@ -305,15 +323,21 @@ static func mend(sim, f):
 ## What a preacher does on reaching a settlement. Returns whether the unit is spent.
 static func convert(sim, u, target):
  var f = sim.players[u.owner]
- if u.kind == "Inquisitor":
+ var saint = prophetic(sim, u)
+ if u.kind == "Inquisitor" or saint:
   for id in target.faith.keys(): if id != f.id: target.faith.erase(id)
- sim.spread(target, "faith", f.id, 3 + int("Sacred site" in target.built) + wide(f, "preach") + 2 * int(u.kind == "Dervish"))
+ var left = charges(sim, u) - 1
+ sim.spread(target, "faith", f.id, strength(sim, u, f) + int("Sacred site" in target.built))
+ if saint:
+  # A prophet's words travel on to the cities around.
+  for o in sim.cities:
+   if o != target and o.owner not in f.war and sim.world.near(o.at, target.at) < 5.5: sim.spread(o, "faith", f.id, 2)
  match u.kind:
   "Jesuit": if f.target and f.target not in f.tech: f.progress[f.target] = f.progress.get(f.target, 0.0) + 2.0
   "Magus": sim.honor(f, 12)
   "Palmer":
    if sim.has("Currency", f): f.stock.Gold += 25
    else: f.stock.Wood += 5
- u.charges = u.get("charges", 3 if u.kind == "Bhikkhu" else 1) - 1
+ u.charges = left
  u.mp = 0
- return u.charges <= 0
+ return left <= 0

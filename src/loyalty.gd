@@ -1,0 +1,232 @@
+extends RefCounted
+## Loyalty: how far a city's people stand by their rulers. Culture, faith, happiness, health, crime, buildings,
+## garrisons and foreign agents all push it up or down each turn. An unloyal city may raise rebels. One whose
+## loyalty is spent breaks away as a free city, and stays free until some people's influence wins it over.
+const UNREST = 40.0
+const REVOLT = 12.0
+const THRESHOLD = 4.0
+const STEADY = {"Palace": 3.0, "Courthouse": 2.0, "Monument": 0.5, "City walls": 0.5, "Barracks": 0.5, "Amphitheater": 0.5, "Broadcast tower": 1.0, "Sacred site": 0.5}
+
+## Everything that moves loyalty this turn: [[what, how much]], strongest first.
+static func factors(sim, c):
+ var f = sim.players[c.owner]
+ var pop = maxf(1.0, c.pop)
+ var out = []
+ var own = c.culture.get(c.owner, 0) / pop
+ var rival = 0.0
+ for id in c.culture: if id != c.owner: rival = maxf(rival, c.culture[id] / pop)
+ out.append(["Shared culture" if own >= rival else "Foreign culture", clampf(3.0 * own - 5.0 * rival, -4.0, 3.0)])
+ if f.faith or not c.faith.is_empty():
+  var ours = c.faith.get(c.owner, 0) / pop if f.faith else 0.0
+  var theirs = 0.0
+  for id in c.faith: if id != c.owner: theirs = maxf(theirs, c.faith[id] / pop)
+  out.append(["Shared faith" if ours >= theirs else "Foreign faith", clampf(2.0 * ours - 2.5 * theirs, -2.5, 2.0)])
+ out.append(["Happiness", clampf((sim.society.happiness(sim, c) - 45) / 14.0, -3.0, 3.0)])
+ out.append(["Health", clampf((sim.health(c) - 45) / 30.0, -1.5, 1.5)])
+ out.append(["Crime", -clampf(sim.society.crime(sim, c) / 18.0, 0.0, 4.0)])
+ var steady = 0.0
+ for b in STEADY: if b in c.built: steady += STEADY[b]
+ if steady > 0.0: out.append(["Public buildings", minf(steady, 5.0)])
+ var guard = sim.unit_at(c.at)
+ if guard and guard.owner == c.owner and guard.kind not in sim.CIVIL: out.append(["Garrison", 1.0])
+ var seat = sim.capital(c.owner)
+ if seat and seat.at != c.at: out.append(["Distance from the capital", -minf(2.0, sim.world.near(seat.at, c.at) / (10.0 + 2.0 * f.age))])
+ var chief = sim.Governors.sum(sim, c, "loyal")
+ if chief: out.append(["Governor", float(chief)])
+ if sim.Siege.besieged(sim, c): out.append(["Under siege", -3.0])
+ if c.get("agitated", 0) > sim.turn: out.append(["Foreign agents", -5.0])
+ if sim.turmoil(f): out.append(["Turmoil", -4.0])
+ elif sim.strained(f): out.append(["Strained rule", -1.5])
+ var law = (f.get("legit", 60.0) - 50.0) / 25.0
+ if f.gov: out.append(["Legitimacy", clampf(law, -2.0, 1.5)])
+ if f.get("weariness", 0.0) > 8.0: out.append(["War weariness", -minf(2.0, f.weariness / 25.0)])
+ if c.get("taken", -99) + 12 > sim.turn: out.append(["Conquered lately", -2.5])
+ if c.get("food", 0) < 0: out.append(["Hunger", -1.5])
+ out = out.filter(func(r): return absf(r[1]) >= 0.05)
+ out.sort_custom(func(a, b): return absf(a[1]) > absf(b[1]))
+ return out
+
+static func change(sim, c): return clampf(factors(sim, c).reduce(func(s, r): return s + r[1], 0.0), -8.0, 6.0)
+
+static func mood(l): return "Devoted" if l >= 80 else ("Loyal" if l >= 60 else ("Restless" if l >= UNREST else ("Unloyal" if l >= REVOLT else "On the edge of revolt")))
+
+static func rebels(sim, c):
+ for q in sim.posts: if q.get("rebel", -1) == c.at and not q.get("fallen", false): return q
+ return null
+
+static func play_round(sim, rng):
+ for c in sim.cities.duplicate():
+  if c.owner >= sim.players.size() or c.get("planetary", false): continue
+  var was = c.get("loyalty", 100.0)
+  # A camp or a first village has no one to rebel against.
+  if sim.turn < c.get("born", 0) + 10 or c.pop < 2:
+   c.loyalty = was
+   continue
+  var l = clampf(was + change(sim, c), 0.0, 100.0)
+  c.loyalty = l
+  if was >= UNREST and l < UNREST: sim.log_event(c.owner, "%s is growing disloyal   ·   rebels may rise" % c.name)
+  if was >= REVOLT and l < REVOLT: sim.log_event(c.owner, "%s is on the edge of revolt" % c.name)
+  var last = sim.towns(c.owner).size() < 2
+  if l < UNREST and c.pop >= 3 and rebels(sim, c) == null and rng.randf() < 0.05 + (UNREST - l) * 0.004: rise(sim, c, rng)
+  if l <= 0.0 and not last and not sim.is_capital(c): secede(sim, c)
+ for q in sim.posts.duplicate():
+  if q.type == "Free" and not q.get("fallen", false): free_turn(sim, q)
+  elif q.has("rebel") and not q.get("fallen", false): rebel_turn(sim, q, rng)
+
+## A slot in the list of small powers, reused once its last holder is gone.
+static func post(sim, row):
+ for q in sim.posts:
+  if q.get("fallen", false) and q.get("spare", false):
+   var id = q.id
+   q.clear()
+   q.merge(row)
+   q.id = id
+   for f in sim.players:
+    f.opinion[id] = 0
+    f.war.erase(id)
+   return q
+ if sim.players.size() + sim.posts.size() >= sim.players[0].opinion.size():
+  for f in sim.players: f.opinion.append(0)
+ row.id = sim.players.size() + sim.posts.size()
+ sim.posts.append(row)
+ return row
+
+static func rise(sim, c, rng):
+ var w = sim.world
+ var spots = w.tiles[c.at].adj.filter(func(i):
+  var t = w.tiles[i]
+  return not w.waterway(i) and t.kind not in ["Mountains", "Volcano"] and not t.has("urban") and not t.get("wonder", "") and not w.barred(i) and sim.unit_at(i) == null and sim.post_at(i) == null)
+ if spots.is_empty(): return
+ var at = spots[rng.randi() % spots.size()]
+ var f = sim.players[c.owner]
+ var q = post(sim, {"at": at, "type": "Warden", "label": "Rebels of " + c.name, "trait": 5, "overlord": -1, "hp": 45 + 6 * mini(8, c.pop), "truce": {}, "hired": -99, "target": -1, "rebel": c.at, "until": sim.turn + 24})
+ if q.id not in f.war: f.war.append(q.id)
+ f.opinion[q.id] = -60
+ f.seen[at] = true
+ sim.log_event(c.owner, "Rebels have risen beside %s" % c.name, at)
+
+static func rebel_turn(sim, q, rng):
+ var c = sim.city_at(q.rebel)
+ if c == null or sim.turn > q.until or c.get("loyalty", 100.0) > 65.0:
+  if c: sim.log_event(c.owner, "The %s laid down their arms" % q.label.to_lower().replace("rebels", "rebels"))
+  end(sim, q)
+  return
+ if rng.randf() > 0.4: return
+ var guards = sim.troops(c.owner).filter(func(u): return sim.UNITS[u.kind][2] > 0 and u.at == c.at)
+ if guards:
+  guards[0].hp = maxi(8, guards[0].hp - 12)
+  q.hp -= 15
+  if q.hp <= 0:
+   sim.log_event(c.owner, "The garrison of %s put down the rebels" % c.name)
+   c.loyalty = minf(100.0, c.loyalty + 12.0)
+   end(sim, q)
+ else:
+  c.hp = maxi(15, c.hp - 14)
+  c.prod = int(c.prod * 0.8)
+  sim.log_event(c.owner, "Rebels fought in the streets of %s" % c.name)
+
+static func end(sim, q):
+ for f in sim.players:
+  f.war.erase(q.id)
+  f.allies.erase(q.id)
+  f.routes.erase(q.id)
+ q.fallen = true
+ q.spare = true
+ q.hp = 0
+ q.at = -1
+ q.erase("city")
+ q.erase("rebel")
+
+## The city shuts its gates to its rulers and governs itself.
+static func secede(sim, c):
+ var old = c.owner
+ var f = sim.players[old]
+ var gang = rebels(sim, c)
+ if gang: end(sim, gang)
+ sim.cities.erase(c)
+ for g in f.get("governors", []): if g.city == c.at: g.city = -1
+ for k in ["puppet", "razing", "fell", "revolt"]: c.erase(k)
+ for u in sim.units:
+  if u.supply == c.at: u.supply = -1
+  if u.has("trade") and c.at in [u.trade.get("to", -1), u.trade.get("from", -1)]: sim.Trade.cancel(sim, u, "the city broke away")
+ # Troops caught inside are put out of the gates.
+ for u in sim.units:
+  if u.at != c.at: continue
+  var out = sim.world.tiles[c.at].adj.filter(func(i): return not sim.world.waterway(i) and sim.world.tiles[i].kind not in ["Mountains", "Volcano"] and sim.unit_at(i) == null)
+  if out: u.at = out[0]
+ c.job = ""
+ c.queue = []
+ c.erase("paid")
+ var q = post(sim, {"at": c.at, "type": "Free", "label": c.name, "trait": 3, "overlord": -1, "hp": maxi(50, c.hp), "truce": {}, "hired": -99, "target": -1, "city": c, "from": old, "since": sim.turn, "pull": {}, "gift": {}, "suitor": -1})
+ for other in sim.players: other.opinion[q.id] = -20 if other.id == old else 0
+ sim.claim_land()
+ sim.work_cache.clear()
+ sim.shifts.clear()
+ sim.redraw_borders()
+ sim.seat()
+ sim.log_event(old, "%s has broken away and is now a free city" % c.name, c.at)
+ for other in sim.players: if other.id != old: sim.log_event(other.id, "%s broke away from %s   ·   win it over with influence" % [c.name, sim.label(old)], c.at)
+ sim.refresh_vision(f)
+
+## How strongly one people draws a free city.
+static func pull(sim, f, q):
+ var c = q.city
+ var mine = sim.towns(f.id)
+ if mine.is_empty() or q.id in f.war: return 0.0
+ var near = INF
+ for t in mine: near = minf(near, sim.world.near(t.at, q.at))
+ var reach = 1.6 if near < 5.0 else (1.0 if near < 9.0 else (0.5 if near < 14.0 else 0.15))
+ var v = reach * (0.4 + clampf(sim.influence(f) / (30.0 + 25.0 * f.age), 0.0, 3.0))
+ v += 2.5 * c.culture.get(f.id, 0) / maxf(1.0, c.pop)
+ if f.faith: v += 1.5 * c.faith.get(f.id, 0) / maxf(1.0, c.pop)
+ if q.id in f.routes: v += 0.8
+ v += clampf(f.opinion[q.id] / 40.0, -1.0, 1.5) + q.get("gift", {}).get(f.id, 0.0)
+ if q.from == f.id: v *= 0.5 if sim.turn - q.since < 12 else 0.85
+ return maxf(0.0, v)
+
+static func free_turn(sim, q):
+ var c = q.city
+ q.hp = mini(100, q.hp + 3)
+ var best = -1
+ q.pull = {}
+ for f in sim.players:
+  if f.has("dormant"): continue
+  var v = pull(sim, f, q)
+  if v > 0.3: q.pull[f.id] = v
+  if v > q.pull.get(best, 0.0): best = f.id
+  if q.get("gift", {}).has(f.id): q.gift[f.id] = maxf(0.0, q.gift[f.id] - 0.05)
+ if best >= 0 and q.pull[best] > 1.0 and (sim.turn + q.id) % 3 == 0: sim.spread(c, "culture", best, 1)
+ if best < 0 or q.pull[best] < THRESHOLD or sim.turn - q.since < 5:
+  q.suitor = -1
+  return
+ # The stronger the influence, the sooner the gates open.
+ var wait = clampi(roundi(44.0 / q.pull[best]), 3, 12)
+ if q.suitor != best:
+  q.suitor = best
+  q.joins = sim.turn + wait
+  sim.log_event(best, "%s is won over by your influence   ·   joins in %d turns" % [q.label, wait], q.at)
+  return
+ q.joins = mini(q.joins, sim.turn + wait)
+ if sim.turn >= q.joins: join(sim, q, best)
+
+static func join(sim, q, id, taken = false):
+ var c = q.city
+ var f = sim.players[id]
+ c.owner = id
+ c.hp = 60 if taken else 100
+ c.loyalty = 50.0 if taken else 75.0
+ if taken: c.taken = sim.turn
+ c.locked = []
+ c.desks = {}
+ c.born = mini(c.get("born", 0), sim.turn - 20)
+ c.land = c.get("land", [c.at]).filter(func(i): return sim.world.tiles[i].owner < 0 or i == c.at)
+ for i in sim.world.patch(c.at, 1): if i not in c.land and sim.world.tiles[i].owner < 0: c.land.append(i)
+ end(sim, q)
+ sim.cities.append(c)
+ sim.claim_land()
+ sim.work_cache.clear()
+ sim.shifts.clear()
+ sim.redraw_borders()
+ sim.see_town(f, c)
+ sim.seat()
+ for other in sim.players: sim.log_event(other.id, ("%s took the free city of %s" if taken else "%s has joined %s of its own will") % ([sim.label(id), c.name] if taken else [c.name, sim.label(id)]), c.at)

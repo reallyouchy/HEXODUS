@@ -36,9 +36,9 @@ static func book(app):
   add.call(1, where, k, facts, body, Lore.UNITS.get(k, ""), ["unit", k])
  for k in sim.PEOPLE:
   var e = sim.PEOPLE[k]
-  add.call(1, "Great people", k, [["Calling", e[0]], ["Lived", years(app, k)], ["Earned by", e[1]]], ("Creates %s" % sim.Treasures.by(k)) if e[0] == "Artist" else e[2], "", ["pic", app.Legends.portrait(k)])
+  add.call(1, "Great people", k, [["Calling", e[0]], ["Lived", years(app, k)], ["Earned by", "   ·   ".join(sim.Greats.codes(sim, k).map(func(c): return sim.Greats.words(c)))]], ("Creates %s" % " and ".join(sim.Treasures.works_of(k))) if e[0] == "Artist" and sim.Treasures.works_of(k) else e[2], "", ["pic", app.Legends.portrait(k)])
  # Structures
- for i in sim.CITIES.size(): add.call(2, "Settlements", sim.CITIES[i], [["Stage", "%d of %d" % [i + 1, sim.CITIES.size()]]], "A settlement grows from one stage to the next as its people increase and its housing allows. Each stage works more land.", ["A ring of hides round a fire.", "Fields, a well and a few dozen roofs.", "Streets, trades and a market day.", "Walls, quarters, law and strangers.", "A million lives and never quite asleep.", "Ten million people under one name.", "Cities that have grown into each other until no one can say where one ends.", "A whole world paved, lit and lived in."][i])
+ for i in sim.CITIES.size(): add.call(2, "Settlements", sim.CITIES[i], [["Stage", "%d of %d" % [i + 1, sim.CITIES.size()]]], "A settlement grows from one stage to the next as its people increase. Each stage works more land.", ["A ring of hides round a fire.", "Fields, a well and a few dozen roofs.", "Streets, trades and a market day.", "Walls, quarters, law and strangers.", "A million lives and never quite asleep.", "Ten million people under one name.", "Cities that have grown into each other until no one can say where one ends.", "A whole world paved, lit and lived in."][i])
  for k in sim.BUILD:
   var b = sim.BUILD[k]
   var wonder = k in sim.WONDERS
@@ -57,7 +57,15 @@ static func book(app):
   var e = sim.Faiths.SITES[k]
   var by = sim.Faiths.MARKS.keys().filter(func(f): return sim.Faiths.MARKS[f][0] == e[3])
   add.call(2, "Houses of worship", k, [["Faith", ", ".join(by) if by else "Chosen by its founder"]], e[0] + " in every city that builds one", e[4] + ".", ["mesh", e[2]])
- for k in sim.SPACE: add.call(2, "Space", k, [["Discovery", sim.SPACE[k][0]], ["Cost", "%d industry" % sim.launch_price(k) if sim.has_method("launch_price") else str(sim.SPACE[k][1])]], sim.SPACE[k][2])
+ for k in sim.Projects.ROWS:
+  var e = sim.Projects.ROWS[k]
+  var facts = [["Discovery", e[0]], ["Cost", "%d industry" % sim.Projects.price(k)]]
+  if e[4]: facts.append(["After", e[4]])
+  if e[5]: facts.append(["Needs", "A launch pad"])
+  if e[3]: facts.append(["Materials", ", ".join(e[3].keys().map(func(m): return "%d %s" % [e[3][m], m.to_lower()]))])
+  add.call(2, "Projects", k, facts, e[2] + "." + ("
+Each people can do this once." if k in sim.Projects.ONCE else "
+A city can do this again and again."), "", ["mesh", k])
  # Land
  for k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: add.call(3, "Terrain", k, [], {"Plains": "Easy to cross and to build on.", "Hills": "Slower to climb. Troops here defend better.", "Mountains": "Impassable to armies on foot. Mines and steep wonders can use the slopes.", "Volcano": "Impassable. It may erupt, burn what stands near and leave rich soil.", "River": "Fresh water for farms and mills. Great rivers carry ships."}[k], Lore.LAND[k], ["pic", land(k)])
  for k in Lore.LAND:
@@ -83,7 +91,7 @@ static func book(app):
   if got: facts.append(["Yield", ", ".join(got)])
   var used = sim.UNITS.keys().filter(func(u): return str(sim.UNITS[u][5]) == k)
   if used: facts.append(["Needed for", ", ".join(used.slice(0, 7))])
-  add.call(4, {"Plant": "Plants", "Animal": "Animals", "Mineral": "Minerals"}.get(e[0], e[0]), k, facts, "A luxury: each different one makes every city happier." if e[7] else "It adds to the hex it lies on once the hex is improved.", Lore.RES.get(k, ""), ["mesh", k])
+  add.call(4, {"Plant": "Plants", "Animal": "Animals", "Mineral": "Minerals"}.get(e[0], e[0]), k, facts, "It adds to the hex it lies on once the hex is improved.", Lore.RES.get(k, ""), ["mesh", k])
  # Peoples
  for row in sim.CIVS: add.call(5, "Civilizations", "%s   ·   %s" % [row[0], row[1]], [["Capital", row[2]], ["Unique unit", row[4]], ["Unique building", row[5]]], row[3], sim.Civics.TITLES[sim.CIVS.find(row)] + ".", ["pic", "res://art/faces/%s.webp" % row[6].to_lower()])
  for row in sim.Clans.STATES: add.call(5, "City states", row[0], [["Character", row[1]], ["Friends gain", row[2]], ["Suzerain may " + ("train" if row[6] == "unit" else "build"), row[5]]], row[7] + ".\nThe suzerain also speaks for its votes in the world council.", "", ["pic", "res://art/faces/state_%s.webp" % row[0].to_snake_case()])
@@ -103,9 +111,9 @@ static func book(app):
  for k in sim.Faiths.MARKS:
   var site = sim.Faiths.SITES.keys().filter(func(s): return sim.Faiths.SITES[s][3] == sim.Faiths.MARKS[k][0])
   add.call(7, "Religions", k, [["House of worship", ", ".join(site)]] if site else [], "A great prophet founds it. It spreads by preachers, trade and holy wonders.", "", ["mesh", sim.Faiths.SITES[site[0]][2]] if site else [])
- for k in sim.Faiths.BELIEFS: add.call(7, "Beliefs", k, [], sim.Faiths.BELIEFS[k][0])
- for k in sim.Treasures.ITEMS: add.call(7, "Great works", k, [["Kind", sim.Treasures.ITEMS[k][0]], ["Maker", sim.Treasures.ITEMS[k][1]], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", sim.Treasures.ITEMS[k][2] + ".", ["pic", sim.Treasures.picture(k)])
- for k in sim.Treasures.RELICS: add.call(7, "Relics", k, [["Found by", sim.Treasures.RELICS[k][0]], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", "", ["pic", sim.Treasures.picture(k)])
+ for k in sim.Faiths.BELIEFS: add.call(7, "Beliefs", k, [["Tier", str(sim.Faiths.BELIEFS[k][2])]], sim.Faiths.BELIEFS[k][0])
+ for k in sim.Treasures.ITEMS: add.call(7, "Great works", k, [["Kind", sim.Treasures.ITEMS[k][0]], ["Maker", sim.Treasures.ITEMS[k][1]], ["Date", sim.Treasures.dated(k)], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", sim.Treasures.ITEMS[k][2] + ".", ["pic", sim.Treasures.shown(k)])
+ for k in sim.Treasures.RELICS: add.call(7, "Relics", k, [["Earned by", "   ·   ".join(sim.Treasures.RELICS[k].map(func(c): return sim.Greats.words(c)))], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", "", ["pic", sim.Treasures.shown(k)])
  return out
 
 static func land(k): return "res://art/atlas/%s.webp" % k.to_snake_case().validate_filename().replace("'", "").replace(" ", "_")

@@ -26,9 +26,9 @@ func run():
 	app.arrive()
 	var sim = app.sim
 	app.dbg_rich()
-	for k in ["Currency", "Writing", "Bronze", "Agriculture"]: if k not in sim.p.tech: sim.p.tech.append(k)
+	for k in ["Currency", "Writing", "Bronze", "Agriculture", "Fire", "Language", "Hierarchy"]: if k not in sim.p.tech: sim.p.tech.append(k)
 	if sim.towns(0).is_empty():
-		var s = sim.units.filter(func(u): return u.owner == 0 and u.kind in ["Settler", "Founder"])
+		var s = sim.units.filter(func(u): return u.owner == 0 and u.kind in ["Settler", "Founder", "Hunter-gatherer"])
 		if s: sim.found(s[0])
 	for i in 9: sim.p.opinion[sim.players.size()] = 34
 	for w in want:
@@ -46,10 +46,14 @@ func run():
 				app.open("Audience")
 				for k in 90: await process_frame
 			"council": app.open("Congress")
-			"governors": app.open("Governors")
+			"governors":
+				app.gov_tab = "Governors"
+				app.open("Government")
+				app.gov_tab = "Governors"
+				app.rebuild()
 			"guide": app.open("Guide")
 			"ency":
-				for k in ["Winged hussar", "Chichen Itza", "Mosque", "Farm", "Iron", "Wolves", "Hannibal", "Savannah", "Bronze", "Buddhism", "Durban"]:
+				for k in ["Satellite", "Sue the Tyrannosaurus", "Winged hussar", "Chichen Itza", "Mosque", "Farm", "Iron", "Wolves", "Hannibal", "Savannah", "Bronze", "Buddhism", "Durban"]:
 					print("seek ", k, " ", app.Encyclopedia.seek(app, k))
 					app.open("Field Guide")
 					for n in 20: await process_frame
@@ -57,7 +61,10 @@ func run():
 			"map", "setup", "seats": pass
 			"city":
 				app.close()
-				if sim.towns(0): app.open_city(sim.towns(0)[0]) if app.has_method("open_city") else app.pick(sim.towns(0)[0].at)
+				if sim.towns(0): app.select(sim.towns(0)[0].at)
+			"Production":
+				app.settle = sim.towns(0)[0]
+				app.open(w)
 			_: app.open(w)
 		if w not in ["setup", "seats"]: await shot(w)
 	quit()
