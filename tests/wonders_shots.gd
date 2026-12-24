@@ -29,7 +29,7 @@ func run():
 		if k.is_valid_int():
 			for i in sim.world.naturals: if cells[i].natural_id == int(k): views.append([cells[i].natural.replace(" ", "_"), i])
 		else:
-			var list = range(cells.size()).filter(func(i): return (cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].has("amazon") and cells[i].get("outlet", "") == "Delta" if k == "Mouth" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else (cells[i].kind == k or cells[i].bio == k and (cells[i].water or cells[i].kind == "Plains")) and not cells[i].has("natural_id")) and absf(cells[i].p.y) < 0.75)
+			var list = range(cells.size()).filter(func(i): return (cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].has("amazon") and cells[i].get("outlet", "") == "Delta" if k == "Mouth" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else (cells[i].kind == k or cells[i].bio == k and (cells[i].water or cells[i].kind == "Plains")) and not cells[i].has("natural_id")) and absf(cells[i].p.y) < env("LAT", 0.75) and (k != "Plains" or cells[i].bio == "Grassland"))
 			if list: views.append([k, list[int(env("NTH", 0)) * 13 % list.size()]])
 	sim.p.seen.clear()
 	sim.p.vision.clear()
