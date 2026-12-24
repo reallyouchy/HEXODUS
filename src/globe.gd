@@ -1137,9 +1137,16 @@ func fine_finish(job):
  var sum: PackedVector3Array = job.sum
  var rep: PackedInt32Array = job.rep
  var up: PackedVector3Array = tn.duplicate()
+ var thor: bool = w.tiles[job.id].get("natural_id", 0) == 50
  for k in tn.size():
   var n: Vector3 = sum[rep[k]]
   tn[k] = n.normalized() if n != Vector3.ZERO else up[k]
+  if thor and up[k] != Vector3.ZERO:
+   var way: Vector3 = Planet.Landmarks.overhang(w, job.id, up[k])
+   if way == Vector3.ZERO: continue
+   job.v[k] = (up[k] + way).normalized() * job.v[k].length()
+   # The underside of the brow looks down.
+   tn[k] = (tn[k] - up[k] * 0.3 * smoothstep(0.3, 0.8, 1.0 - absf(tn[k].dot(up[k])))).normalized()
  for k in job.rim: tn[k] = job.rim[k]
  fine_seed.erase(job.id)
  if w.tiles[job.id].get("natural_id", 0) > 0 and job.much * 2 == wonder_grade(job.id): fine_seed[job.id] = {"much": job.much, "bases": job.bases, "h": job.h, "c": job.c.duplicate(), "o": job.o.duplicate(), "u2": job.u2.duplicate()}

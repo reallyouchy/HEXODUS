@@ -901,7 +901,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var swell = w.detail.get_noise_3dv(v * 2.4)
    var rough = w.ridges.get_noise_3dv(v * 7.0)
    var fine = w.ridges.get_noise_3dv(v * 17.0)
-   var bend = 0.1 * sin(f * 3.4 + 0.5) - 0.12 * f + 0.08 * swell
+   var bend = thor_bend(w, f, v)
    var side = signf(s - bend)
    var out = absf(s - bend)
    var half = 0.17 + 0.05 * sin(f * 2.3 + 1.0) + 0.06 * n1
@@ -913,13 +913,13 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    form += big * 0.07 * cones * smoothstep(half * 0.35, half, out) * (1.0 - climb)
    form += 0.012 * smoothstep(0.1, 0.4, w.detail.get_noise_3dv(v * 13.0)) * (1.0 - climb)
    # Thor. How far behind the brink, and how far along the pass from the summit.
-   var past = -(s - bend) - 0.2 + 0.035 * n1 + 0.012 * fine
-   var beside = f - 0.03 - 0.16 * maxf(0.0, past)
+   var prow_ = prow(w, ax, v, bend, n1)
+   var past = prow_.x
+   var beside = prow_.y
    if past > -0.1:
     # The skyline: a hooked summit, a high shoulder on one hand and a broken stair on the other.
-    var sky = 0.52 * exp(-pow(absf(beside) / 0.33, 1.75)) + 0.17 * exp(-pow((beside - 0.42) / 0.17, 2.0)) + 0.13 * exp(-pow((beside + 0.46) / 0.18, 2.0))
-    var lean = 0.035 * exp(-pow(beside / 0.2, 2.0))
-    var wall = smoothstep(-0.03 - lean, 0.045 - lean, past + 0.014 * sin(beside * 44.0 + 4.0 * n1))
+    var sky = 0.55 * exp(-pow(absf(beside) / 0.33, 1.75)) + 0.17 * exp(-pow((beside - 0.42) / 0.17, 2.0)) + 0.13 * exp(-pow((beside + 0.46) / 0.18, 2.0))
+    var wall = smoothstep(FOOT, BRINK, past)
     var back = pow(clampf(1.0 - maxf(0.0, past - 0.08) / 0.78, 0.0, 1.0), 1.45)
     var thor = big * sky * wall * back * (1.0 + 0.16 * rough * smoothstep(0.02, 0.2, past) + 0.05 * fine)
     form = smax(form, thor, 0.04)
@@ -1183,6 +1183,33 @@ static func fjord_half(f): return 0.085 + 0.012 * sin(f * 13.0) + 0.09 * smooths
 ## The islands of the Galápagos in degrees east and north of their middle: breadth, height, turn and how slender.
 ## The first five are the volcanoes of Isabela, joined by necks of lava.
 const DEGREE = 0.55
+## Thor's great face runs from its foot to its brink, as shares of a tile behind the line of the pass.
+const FOOT = -0.07
+const BRINK = 0.1
+static func thor_bend(w, f, v): return 0.1 * sin(f * 3.4 + 0.5) - 0.12 * f + 0.08 * w.detail.get_noise_3dv(v * 2.4)
+static func prow(w, ax, v, bend, n1):
+ var off = (v - ax[2]) / w.spacing
+ var f = off.dot(ax[0])
+ var past = -(off.dot(ax[1]) - bend) - 0.2 + 0.03 * n1 + 0.012 * w.ridges.get_noise_3dv(v * 17.0)
+ var beside = f - 0.03 - 0.16 * maxf(0.0, past)
+ return Vector2(past + 0.012 * sin(beside * 44.0 + 4.0 * n1), beside)
+
+## No height can hang over another, so the ground of the great face is moved sideways once it is cut: scree at the foot,
+## a wall scooped inward above it, and the summit leaning out over the valley. The way each point moves, and how much.
+static func overhang(w, id, v):
+ var ax = w.facet(id, 50)
+ var off = (v - ax[2]) / w.spacing
+ if off.length() > 0.95: return Vector3.ZERO
+ var f = off.dot(ax[0])
+ var at = prow(w, ax, v, thor_bend(w, f, v), w.detail.get_noise_3dv(v * 6.0))
+ var p = at.x
+ if p < FOOT or p > 0.46: return Vector3.ZERO
+ var much = exp(-pow(absf(at.y) / 0.42, 3.0)) * (1.0 - smoothstep(0.3, 0.48, whole_gap(w, w.tiles[id].wonder_center, v)))
+ var q = smoothstep(FOOT, BRINK, p)
+ var to = FOOT + 0.105 * smoothstep(0.0, 0.38, q) - 0.095 * smoothstep(0.42, 1.0, q)
+ var move = to - p if p < BRINK else (FOOT + 0.01 - BRINK) * (1.0 - smoothstep(BRINK, 0.46, p))
+ return -ax[1] * move * much * w.spacing
+
 ## Hot springs round Old Faithful: ahead, aside and radius.
 const GEYSER_POOLS = [[0.27, 0.12, 0.062], [0.1, -0.31, 0.085], [-0.27, -0.1, 0.05], [-0.14, 0.28, 0.07], [0.3, -0.16, 0.04], [-0.33, 0.13, 0.035]]
 const ISLES_OF_TORTOISES = [[-0.86, 0.66, 0.27, 0.1, 0.5, 1.15], [-0.77, 0.33, 0.25, 0.09, 0.0, 1.0], [-0.58, 0.0, 0.27, 0.11, 0.0, 1.0], [-0.55, -0.42, 0.4, 0.13, 0.15, 1.3], [-0.97, -0.56, 0.27, 0.13, -0.3, 1.2],
