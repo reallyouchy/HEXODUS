@@ -2002,7 +2002,7 @@ func place_naturals(earth):
     # No great range or cone crowds the shore beside them.
     for a in tile.adj:
      var o = tiles[a]
-     if o.water or a in starts or o.has("natural_id"): continue
+     if o.water or a in starts or o.has("natural_id") or o.adj.any(func(b): return tiles[b].get("natural_id", 0) == 28): continue
      if o.kind in ["Mountains", "Volcano"] and k != 46 or o.kind == "Volcano": o.kind = "Hills" if k != 47 else "Plains"
      if k != 46: o.rug = minf(o.rug, 0.03)
      if k == 45:
@@ -3175,11 +3175,11 @@ func kilimanjaro(h, v, t, id, d, plain):
  var north = t.p.cross(east)
  var turn = atan2(along.dot(east), along.dot(north))
  var r = d + 0.014 * detail.get_noise_3dv(v * 3.0)
- var own = 1.0 - smoothstep(0.36, 0.56, d)
+ var own = 1.0 - smoothstep(0.4, 0.8, d)
  h = lerpf(h, plain, own)
  # A flat top, shoulders that fall away and then run out for ever: a shield, not a dome.
- var steep = clampf((r - 0.1) / 0.5, 0.0, 1.0)
- var cone = 0.22 * pow(1.0 - steep, 1.75) * (1.0 - 0.12 * smoothstep(0.0, 0.08, steep) * absf(sin(turn * 2.0 + 0.7))) + 0.13 * pow(1.0 - smoothstep(0.05, wide, r), 1.6)
+ var steep = clampf((r - 0.12) / 0.56, 0.0, 1.0)
+ var cone = 0.19 * pow(1.0 - steep, 1.4) * (1.0 - 0.12 * smoothstep(0.0, 0.08, steep) * absf(sin(turn * 2.0 + 0.7))) + 0.12 * pow(1.0 - smoothstep(0.1, wide * 1.15, r), 1.3)
  var bowl = 0.018 * (1.0 - smoothstep(0.06, 0.095, r)) - 0.012 * (1.0 - smoothstep(0.0, 0.04, r))
  var at = Vector2(along.dot(east), along.dot(north)) / spacing - Vector2(0.36, 0.04)
  var crag = absf(ridges.get_noise_3dv(v * 6.0))

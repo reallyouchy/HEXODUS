@@ -295,15 +295,15 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # way to its foot. The hill itself is grass, and rises and falls with the country round it.
    var hill = pow(1.0 - smoothstep(0.05, 0.8, Vector2(f * 0.85 + 0.16, s * 0.8).length() + 0.05 * n1), 1.25)
    y = lerpf(y, low, 1.0 - smoothstep(0.45, 0.92, d))
-   var brow = 0.15 * big * hill
+   var brow = 0.105 * big * hill
    var spread = 0.16 + 0.2 * smoothstep(-0.25, 0.4, f)
    var env = (1.0 - smoothstep(spread, spread + 0.16, absf(s) + 0.12 * n1 + 0.03 * n2)) * smoothstep(-0.34, -0.2, f + 0.08 * n1) * (1.0 - smoothstep(0.4, 0.58, f + 0.1 * n1))
    # Each step is a flat pool with a low lip, and its edge swells out in lobes.
    var lobe = 0.5 * absf(sin(s * 19.0 + 5.0 * n1)) + 0.9 * w.detail.get_noise_3dv(v * 9.0)
-   var q = brow / 0.0125 + 0.55 * lobe
+   var q = brow / 0.0105 + 0.55 * lobe
    var part = fposmod(q, 1.0)
    var stair = floorf(q) + smoothstep(0.62, 0.94, part) + 0.1 * smoothstep(0.44, 0.56, part) * (1.0 - smoothstep(0.58, 0.68, part))
-   y += lerpf(brow, (stair - 0.55 * lobe * 0.6) * 0.0125, 0.85 * smoothstep(0.15, 0.7, env) * smoothstep(0.01, 0.03, brow))
+   y += lerpf(brow, (stair - 0.33 * lobe) * 0.0105, 0.85 * smoothstep(0.15, 0.7, env) * smoothstep(0.01, 0.03, brow))
    stain(dye, CHALK, smoothstep(0.0, 0.8, env))
   19:
    # A bundle of columns as tall as a town, flaring at the foot into a cone of its own fallen rock.
@@ -452,7 +452,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # Flat faces between four straight ridges: the plan of the peak is a square stood on its corner.
    var plan = r0 * (absf(cos(a)) + absf(sin(a)))
    var r = lerpf(plan, r0, 0.18) * (1.0 + 0.05 * sin(a * 2.0 + 0.6)) + 0.01 * n1 * smoothstep(0.02, 0.15, r0)
-   var spire = 0.3 * clampf(1.0 - r / 0.62, 0.0, 1.0) + 0.7 * pow(clampf(1.0 - r / 0.5, 0.0, 1.0), 1.5)
+   var spire = 0.45 * clampf(1.0 - r / 0.72, 0.0, 1.0) + 0.55 * pow(clampf(1.0 - r / 0.55, 0.0, 1.0), 1.7)
    # The shoulder on the Hörnli ridge, and the snowfields and spurs its feet stand in.
    var ridge = pow(absf(cos(a * 2.0)), 3.0)
    var notch = 0.022 * exp(-pow((r0 - 0.15) / 0.03, 2.0)) * ridge
@@ -797,7 +797,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y = lerpf(y, lerpf(low + 0.012 + 0.012 * n1, minf(y, low), out), own * 0.85)
    # One even taper from the breadth of the mainland to nothing.
    var shore = 0.03 + 0.62 * pow(clampf((1.25 - f) / 1.85, 0.0, 1.0), 2.1) + 0.016 * n1
-   y = lerpf(y, minf(y, -0.05), flank * out * smoothstep(shore, shore + 0.1, absf(spine)))
+   y = lerpf(y, minf(y, -0.05 - 0.08 * smoothstep(0.05, 0.22, absf(spine) - shore)), flank * out * smoothstep(shore, shore + 0.1, absf(spine)))
    # Sand from side to side as far as the last crag.
    var sand = (1.0 - smoothstep(shore * 0.75, shore + 0.05, absf(spine))) * (1.0 - smoothstep(1.1, 1.24, f)) * out
    y = lerpf(y, maxf(y, 0.016 + 0.004 * n1), sand * own)
@@ -813,7 +813,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    for e in [[1.29, 0.0, 0.045, 0.085], [1.38, 0.012, 0.03, 0.05], [1.45, 0.0, 0.02, 0.028]]:
     var r = Vector2(f - e[0], s - e[1]).length() + 0.012 * n2
     if r < e[2] * 1.5: y = maxf(y, lerpf(-0.05, big * e[3], 1.0 - smoothstep(e[2] * 0.5, e[2] * 1.35, r)))
-   stain(dye, SUNK, own * out * smoothstep(shore + 0.03, shore + 0.1, absf(spine)) * float(form < 0.01))
+   stain(dye, SUNK, flank * out * smoothstep(shore + 0.01, shore + 0.05, absf(spine)) * float(form < 0.01))
    stain(dye, OCHRE, own * smoothstep(0.012, 0.035, form))
    stain(dye, CHALK, own * (1.0 - smoothstep(0.01, 0.03, form)) * smoothstep(-0.1, 0.35, f) * smoothstep(shore + 0.05, shore - 0.05, absf(spine)))
   48:
@@ -1143,7 +1143,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     form = smax(form, big * crest * (0.8 + 0.2 * spur) * smoothstep(0.0, 0.72, 1.0 - q) * (1.0 + 0.3 * w.ridges.get_noise_3dv(v * 9.0)), 0.015)
    form *= lerpf(1.0, smoothstep(shore + 0.02, shore - 0.05, absf(line)), out)
    y = lerpf(y, maxf(y, lerpf(low, minf(low, 0.03), out) * smoothstep(0.0, 0.03, form) + form), own * land)
-   stain(dye, SUNK, own * out * smoothstep(shore + 0.03, shore + 0.1, absf(line)))
+   stain(dye, SUNK, (1.0 - smoothstep(0.9, 1.0, d)) * out * smoothstep(shore + 0.01, shore + 0.05, absf(line)))
  return P.unlift(y)
 
 ## Everest where three tiles meet, then Lhotse, Nuptse, Changtse, Makalu and Cho Oyu: ahead, aside, height, reach, turn.

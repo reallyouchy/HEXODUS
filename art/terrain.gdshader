@@ -569,7 +569,7 @@ void fragment(){
 			}
 			if(mark==4.||mark==5.||mark==10.){
 				// Summits hold their snow all year; fingers of it run down the gullies.
-				float cap=mark==4.?.44:(mark==5.?.325:.37);
+				float cap=mark==4.?.44:(mark==5.?.325:.47);
 				float gully=mark==4.?.2*(vnoise(vec3(place.x*21.,alt*2.,place.z*21.))-.5):.09*sin(atan(vent_xy.y,vent_xy.x)*(mark==10.?11.:7.)+f1*5.);
 				float hold=smoothstep(cap-.03,cap+.05,alt+gully+.12*(f2-.5)-(mark==4.?1.5*max(0.,slope-.16+.12*(f1-.5)):0.));
 				if(mark==5.){
