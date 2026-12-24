@@ -1104,7 +1104,11 @@ func fine_step(job, until):
 
 ## Average the slopes of the faces that meet at each point, a few hundred faces at a time.
 func fine_slopes(job, until):
- if job.sum.is_empty(): job.sum.resize(job.v.size())
+ var thor: bool = w.tiles[job.id].get("natural_id", 0) == 50
+ var ups: PackedVector3Array = job.n
+ if job.sum.is_empty():
+  job.sum.resize(job.v.size())
+  if thor: for q in ups.size(): job.v[q] = (ups[q] + Planet.Landmarks.overhang(w, job.id, ups[q])).normalized() * job.v[q].length()
  var tv: PackedVector3Array = job.v
  var ti: PackedInt32Array = job.i
  var rep: PackedInt32Array = job.rep
@@ -1119,7 +1123,10 @@ func fine_slopes(job, until):
   k += 3
   var a: Vector3 = tv[i0]
   var n: Vector3 = (tv[i1] - a).cross(tv[i2] - a)
-  if n.dot(a) < 0.0: n = -n
+  # Rock that hangs over faces down, so there the side a face belongs to is told from where its corners stood before.
+  if thor:
+   if (ups[i1] - ups[i0]).cross(ups[i2] - ups[i0]).dot(ups[i0]) < 0.0: n = -n
+  elif n.dot(a) < 0.0: n = -n
   i0 = rep[i0]
   i1 = rep[i1]
   i2 = rep[i2]
@@ -1129,6 +1136,15 @@ func fine_slopes(job, until):
  job.sum = sum
  job.face = k
  return k >= ti.size()
+
+## The way the ground faces at a point of a face that has been moved sideways.
+func leaning(id, v):
+ var out = []
+ var side = v.cross(Vector3.UP).normalized() * 0.012 * w.spacing
+ for q in [v, (v + side).normalized(), (v + side.cross(v)).normalized()]:
+  out.append((q + Planet.Landmarks.overhang(w, id, q)).normalized() * (R + w.landscape(q, w.locate(q, id))[0]))
+ var n = (out[1] - out[0]).cross(out[2] - out[0]).normalized()
+ return n if side.cross(side.cross(v)).dot(v) > 0.0 else -n
 
 func fine_finish(job):
  var sub = keep_sub * job.much
@@ -1141,13 +1157,9 @@ func fine_finish(job):
  for k in tn.size():
   var n: Vector3 = sum[rep[k]]
   tn[k] = n.normalized() if n != Vector3.ZERO else up[k]
-  if thor and up[k] != Vector3.ZERO:
-   var way: Vector3 = Planet.Landmarks.overhang(w, job.id, up[k])
-   if way == Vector3.ZERO: continue
-   job.v[k] = (up[k] + way).normalized() * job.v[k].length()
-   # The underside of the brow looks down.
-   tn[k] = (tn[k] - up[k] * 0.3 * smoothstep(0.3, 0.8, 1.0 - absf(tn[k].dot(up[k])))).normalized()
- for k in job.rim: tn[k] = job.rim[k]
+ for k in job.rim:
+  tn[k] = job.rim[k]
+  if thor and Planet.Landmarks.overhang(w, job.id, up[k]) != Vector3.ZERO: tn[k] = leaning(job.id, up[k])
  fine_seed.erase(job.id)
  if w.tiles[job.id].get("natural_id", 0) > 0 and job.much * 2 == wonder_grade(job.id): fine_seed[job.id] = {"much": job.much, "bases": job.bases, "h": job.h, "c": job.c.duplicate(), "o": job.o.duplicate(), "u2": job.u2.duplicate()}
  # A hem hangs from the edge, so that no light shows between two sides cut with different numbers of pieces.
