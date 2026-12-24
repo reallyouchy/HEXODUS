@@ -1144,7 +1144,7 @@ func thor_corner(v):
  var id = w.locate(v, 0)
  if w.tiles[id].get("natural_id", 0) != 50: return false
  for a in 6:
-  var x = pose(v).basis.x.rotated(v, a * TAU / 6.0)
+  var x = pose(v).x.rotated(v, a * TAU / 6.0)
   if w.tiles[w.locate((v + x * 0.05 * w.spacing).normalized(), id)].get("natural_id", 0) != 50: return false
  return true
 
