@@ -1205,7 +1205,7 @@ static func overhang(w, id, v):
  var at = prow(w, ax, v, thor_bend(w, f, v), w.detail.get_noise_3dv(v * 6.0))
  var p = at.x
  if p < FOOT or p > 0.46: return Vector3.ZERO
- var much = exp(-pow(absf(at.y) / 0.42, 3.0)) * (1.0 - smoothstep(0.3, 0.48, whole_gap(w, w.tiles[id].wonder_center, v)))
+ var much = exp(-pow(absf(at.y) / 0.42, 3.0)) * (1.0 - smoothstep(0.1, 0.27, whole_gap(w, w.tiles[id].wonder_center, v)))
  var q = clampf((p - FOOT) / (BRINK - FOOT) * 2.0 - 1.0, 0.0, 1.0)
  var stand = (FOOT + BRINK) * 0.5
  var to = stand + 0.034 * sin(PI * pow(q, 0.8)) - 0.024 * smoothstep(0.55, 1.0, q)
