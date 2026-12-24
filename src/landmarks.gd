@@ -1005,9 +1005,10 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var rise = 0.012 * smoothstep(0.012, -0.015, gap) + 0.022 * smoothstep(0.0, -0.15, gap) if gap < 0.012 else -0.3 * (gap - 0.012)
    # Most of the coast breaks off in dark ribbed cliffs, with a beach or a fjord head here and there between them.
    var bold = smoothstep(-0.2, 0.02, w.detail.get_noise_3dv(v * 3.1 + Vector3(2.0, 6.0, 1.0)))
-   # Round the foot of Hekla the land runs down green and easy to beaches of black sand.
-   var lee = 1.0 - smoothstep(0.34, 0.5, at.distance_to(Vector2(-0.2, -0.16)) + 0.05 * n1)
-   bold *= 1.0 - lee
+   # Round the foot of Hekla the land is green. On the south it runs down easily to beaches of black sand; the north is cliffs.
+   var lawn = 1.0 - smoothstep(0.34, 0.5, at.distance_to(Vector2(-0.2, -0.16)) + 0.05 * n1)
+   var lee = lawn * smoothstep(0.02, -0.1, at.y)
+   bold = maxf(bold * (1.0 - lee), lawn - lee)
    var brink = gap + 0.018 * absf(w.ridges.get_noise_3dv(v * 15.0)) + 0.01 * n2
    if gap < 0.012: rise = lerpf(rise, (0.074 + 0.03 * rag + 0.012 * n1) * smoothstep(0.012, -0.022, brink) + 0.012 * smoothstep(-0.02, -0.2, gap), bold)
    var up = clampf(-gap / 0.22, 0.0, 1.0)
@@ -1042,7 +1043,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var ice = smoothstep(1.0, 0.95, cap)
    y = maxf(y, ground)
    # Below the ice the ground is tundra, green, scarlet or white by the season.
-   stain(dye, ICE, maxf(0.58 * smoothstep(0.0, -0.02, gap) * (1.0 - lee), 1.3 * maxf(ice, snow)))
+   stain(dye, ICE, maxf(0.58 * smoothstep(0.0, -0.02, gap) * (1.0 - lawn), 1.3 * maxf(ice, snow)))
    stain(dye, LAVA, maxf(maxf(0.5 * south, lee) * smoothstep(0.03, 0.01, gap) * smoothstep(-0.075, -0.045, gap + 0.02 * n1), 0.7 * float(r < 1.15) * smoothstep(0.75, 0.35, r + 0.35 * n1) * (1.0 - snow)) * (1.0 - ice))
   55:
    # Acadia: domes of pink granite that the ice rounded on one side and broke on the other, a long pond lying between them,
