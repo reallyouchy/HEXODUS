@@ -980,7 +980,8 @@ func fine_step(job, until):
   job.keen = keen(job.id) and keen(job.other)
   job.near = {}
   job.seam = keep_sub * pieces(WONDER_CUT[fineness] * 0.5)
-  if sub % job.seam: job.seam = sub
+  # Thor's face crosses the border between its own tiles, and is far too steep for a line with half the points.
+  if sub % job.seam or (t.get("natural_id", 0) == 50 and w.tiles[job.other].get("natural_id", 0) == 50): job.seam = sub
   if job.keen:
    var pair = Vector2i(mini(job.id, job.other), maxi(job.id, job.other))
    if not border.has(pair): border[pair] = {}
@@ -1034,6 +1035,7 @@ func fine_step(job, until):
    var f = j / float(much) - k
    pin = [plain.tv[job.edge + k].lerp(plain.tv[job.edge + k + 1], f), plain.tn[job.edge + k].lerp(plain.tn[job.edge + k + 1], f).normalized()]
    v = pin[0].normalized()
+   if t.get("natural_id", 0) == 50 and (j == 0 or j == sub) and thor_corner(v): pin[0] = v * (R + w.landscape(v, job.id)[0])
   elif i == 0: v = t.p
   else: v = t.p.lerp(b if j == 0 else (c if j == mini(i, sub) else edge_point(b, c, float(j) / mini(i, sub))), float(i) / rows).normalized()
   var h: float
@@ -1136,6 +1138,15 @@ func fine_slopes(job, until):
  job.sum = sum
  job.face = k
  return k >= ti.size()
+
+## Whether all three tiles that meet at a corner are Thor's.
+func thor_corner(v):
+ var id = w.locate(v, 0)
+ if w.tiles[id].get("natural_id", 0) != 50: return false
+ for a in 6:
+  var x = pose(v).basis.x.rotated(v, a * TAU / 6.0)
+  if w.tiles[w.locate((v + x * 0.05 * w.spacing).normalized(), id)].get("natural_id", 0) != 50: return false
+ return true
 
 ## The way the ground faces at a point of a face that has been moved sideways.
 func leaning(id, v):
