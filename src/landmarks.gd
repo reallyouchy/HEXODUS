@@ -1117,7 +1117,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var neck = exp(-pow((f - 0.68) / 0.07, 2.0))
    var shore = lerpf(lerpf(0.62, 0.22, smoothstep(0.12, 0.55, f)), 0.06, smoothstep(0.72, 1.3, f)) + 0.045 * n1 + 0.014 * n2
    shore -= 0.06 * exp(-pow((f - 0.62) / 0.055, 2.0)) * float(line > 0.0) + 0.05 * neck + 0.3 * smoothstep(1.29, 1.4, f)
-   y = lerpf(y, minf(y, -0.05), (1.0 - smoothstep(0.9, 1.0, d)) * out * smoothstep(shore, shore + 0.1, absf(line)))
+   y = lerpf(y, minf(y, -0.05 - 0.07 * smoothstep(0.06, 0.25, absf(line) - shore)), (1.0 - smoothstep(0.9, 1.0, d)) * out * smoothstep(shore, shore + 0.1, absf(line)))
    var dry = 1.0 - smoothstep(shore, shore + 0.045, absf(line))
    y = lerpf(y, maxf(y, 0.014 + 0.03 * smoothstep(0.0, 0.1, shore - absf(line))), dry * out * own)
    # The table, longer from side to side than from front to back.
@@ -1133,7 +1133,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var top = big * (0.2 + 0.003 * n1 - 0.02 * smoothstep(0.0, 0.06, f)) + 0.002 * n2
    var form = maxf(skirt, lerpf(skirt, top, wall))
    # Devil's Peak, Lion's Head, Signal Hill below it, and the last crag.
-   for e in [[-0.06, -0.47, 0.19, 0.18, 1.0], [-0.12, 0.47, 0.13, 0.13, 0.8], [-0.28, 0.5, 0.16, 0.05, 1.4], [1.22, 0.0, 0.12, 0.085, 0.7]]:
+   for e in [[-0.06, -0.47, 0.19, 0.18, 1.0], [-0.12, 0.47, 0.16, 0.155, 0.8], [-0.28, 0.5, 0.16, 0.05, 1.4], [1.22, 0.0, 0.12, 0.085, 0.7]]:
     var q = Vector2(f - e[0], (line if e[0] > 1.0 else s) - e[1])
     var r = q.length() / e[2] * (1.0 + 0.1 * cos(atan2(q.y, q.x) * 3.0 + e[1] * 9.0)) + 0.1 * n1
     form = smax(form, big * e[3] * pow(clampf(1.0 - r, 0.0, 1.0), e[4]), 0.015)
