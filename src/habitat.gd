@@ -1,4 +1,5 @@
 extends RefCounted
+const ESTATES = preload("res://src/estates.gd").DATA
 const Trifles = preload("res://src/trifles.gd")
 # Tree community, ground layer, exposed lithology. Counts are per standard cell.
 const TYPES = {
@@ -49,13 +50,14 @@ static func sow(g, id):
  rng.seed = id * 7919 + w.world_seed
  var coast_flora = preload("res://src/littoral.gd")
  # Islands that are wonders carry the full-grown country of their own shores, not the weed of the sea they stand in.
- var isle = t.get("natural_id", -1) in [43, 44, 49, 54, 58]
+ var works = ESTATES.get(t.get("wonder", ""), {}).has("i")
+ var isle = works or t.get("natural_id", -1) in [43, 44, 49, 54, 58]
  if isle:
   t = t.duplicate()
   t.water = false
   t.kind = "Plains"
   t.form = ""
-  t.bio = {43: "Savannah", 54: "Tundra"}.get(t.natural_id, "Jungle")
+  t.bio = "Grassland" if works else {43: "Savannah", 54: "Tundra"}.get(t.natural_id, "Jungle")
  if t.bio in coast_flora.MARINE: return ready_bed(coast_flora.bed(g, id, rng))
  var redwood = t.get("natural_id", -1) == 6
  var cfg = TYPES.get("Redwoods" if redwood else t.bio, [0, [], "", "Shale"])
@@ -63,6 +65,9 @@ static func sow(g, id):
  if t.get("natural_id", -1) in [26, 28, 31, 33]: cfg = TYPES.Taiga
  # Iceland has the dwarf scrub and heath of the tundra, and no trees.
  if t.get("natural_id", -1) == 54: cfg = [90, ["DwarfWillow", "DwarfBirch", "DwarfWillow"], "Heath", "Shale"]
+ # A wonder brings its own planting with it.
+ var estate = ESTATES.get(t.get("wonder", ""))
+ if estate and estate.has("t"): cfg = estate.t
  # Tall pines close in round Old Faithful, and nothing smaller.
  if t.get("natural_id", -1) == 52: cfg = [110, ["Fir", "Fir", "Sprig"], "", "Granite"]
  # The cherries of Yoshino, thousands together, with a few old cedars dark among them.
@@ -82,7 +87,7 @@ static func sow(g, id):
  var treeline = TREELINE.get(t.get("natural_id", -1), INF)
  var result = []
  var trees = cfg[0]
- if isle: trees = {43: 46, 44: 420, 49: 90, 54: 90, 58: 170}[t.natural_id]
+ if isle and not works: trees = {43: 46, 44: 420, 49: 90, 54: 90, 58: 170}[t.natural_id]
  # The forest is thickest about the cenote, where there is always water.
  if t.get("natural_id", -1) == 56: trees = 120
  # Acadia is one unbroken wood of maple, birch and spruce, thicker than any about it.

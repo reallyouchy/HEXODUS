@@ -5,10 +5,10 @@ const TEXT = Color("ecf2f2")
 const MUTED = Color("b4d2cf")
 const SEA = Color("7deedb")
 ## One look everywhere: teal panels with a gold rim, carved gold titles and solid gold for the main action.
-const INK = Color("174d51f4")
+const INK = Color("1f6b6ed2")
 const DARK = Color("142133")
 const LINE = Color("b99b62")
-const BLUE = Color("10393e")
+const BLUE = Color("185a5fb8")
 const CLEAR = Color(0, 0, 0, 0)
 const ROMAN = preload("res://art/Cinzel.ttf")
 const BODY = preload("res://art/Lato.ttf")
@@ -25,6 +25,8 @@ func box(c, edge = LINE, r = 3, w = 1):
  s.content_margin_left = 5
  s.content_margin_right = 5
  s.anti_aliasing = true
+ # Clear fills show wherever the soft edges of the fill and its line overlap, so theirs are kept narrow.
+ if c.a > 0.0 and c.a < 0.99: s.anti_aliasing_size = 0.3
  return s
 
 
@@ -51,9 +53,47 @@ func panel(parent, x, y, w, h, bg = INK, border = LINE, r = 3, mouse = true):
  if h > 65 and mouse:
   st.shadow_color = Color(0, 0, 0, 0.4)
   st.shadow_size = 12
-  st.shadow_offset = Vector2(0, 3)
  p.add_theme_stylebox_override("panel", st)
+ if teal(bg):
+  st.bg_color = Color(bg, 0.0)
+  st.draw_center = false
+  wash(p, h > 65 and mouse)
  return p
+
+static var washes = {}
+static func teal(c): return c.a > 0.3 and c.v < 0.5 and c.g > c.r * 1.45 and c.b > c.r * 1.45
+
+## Panels are glass: a teal light that deepens from the top corner down, with the world showing through.
+func wash(p, big):
+ if not washes.has(big):
+  var g = Gradient.new()
+  g.offsets = PackedFloat32Array([0.0, 0.32, 1.0])
+  g.colors = PackedColorArray([Color("318f8cd2"), Color("1b686dda"), Color("0e4350e2")] if big else [Color("2c8583b8"), Color("1a6469c0"), Color("124c58cc")])
+  var t = GradientTexture2D.new()
+  t.gradient = g
+  t.width = 128
+  t.height = 128
+  t.fill_from = Vector2(0.1, 0.0)
+  t.fill_to = Vector2(0.75, 1.0)
+  var m = ShaderMaterial.new()
+  m.shader = preload("res://art/glass.gdshader")
+  m.set_shader_parameter("pane", t)
+  washes[big] = m
+ # The pane has the frame's own corners and ends beneath the middle of its line, so nothing shows outside
+ # the outline and no gap opens within it, whatever the size of the window.
+ var frame = p.get_theme_stylebox("panel")
+ var cut = StyleBoxFlat.new()
+ cut.bg_color = Color.WHITE
+ cut.set_corner_radius_all(frame.corner_radius_top_left)
+ cut.corner_detail = frame.corner_detail
+ cut.set_expand_margin_all(-0.5 * frame.border_width_left)
+ var r = Panel.new()
+ r.add_theme_stylebox_override("panel", cut)
+ r.material = washes[big]
+ r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ r.set_anchors_preset(Control.PRESET_FULL_RECT)
+ r.show_behind_parent = true
+ p.add_child(r, false, Node.INTERNAL_MODE_FRONT)
 
 func block(parent, x, y, w, h, c):
  var el = put(parent, ColorRect.new(), x, y, w, h)
@@ -97,12 +137,12 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
  b.add_theme_font_size_override("font_size", size)
  # A chosen tab or option turns gold like the main action. Rows that carry their own labels stay teal.
  var gold = mode == 1 or (mode == 3 and s != "")
- var c = [BLUE, Color("dfbc7e"), CLEAR, Color("dfbc7e") if gold else Color("23716d"), Color("0f3337"), Color("5a2733")][mode]
+ var c = [BLUE, Color("dfbc7e"), CLEAR, Color("dfbc7e") if gold else Color("2f918ad8"), Color("12444a9c"), Color("5a2733e0")][mode]
  var border = [Color("8f8258"), PALE, CLEAR, PALE if gold else GOLD, Color("4b6a5c"), Color("d0716f")][mode]
  b.add_theme_stylebox_override("normal", box(c, border))
- b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else Color("22666a"), GOLD)))
- b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else Color("2a7f7a"), PALE), PALE, true))
- b.add_theme_stylebox_override("disabled", box(Color("143f43"), Color("3c6562")))
+ b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else Color("2f8d8edc"), GOLD)))
+ b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else Color("37a39cdc"), PALE), PALE, true))
+ b.add_theme_stylebox_override("disabled", box(Color("164a4f8c"), Color("4b7c78")))
  b.add_theme_color_override("font_color", DARK if gold else (GOLD if roman else TEXT))
  b.add_theme_color_override("font_hover_color", DARK if gold else PALE)
  b.add_theme_color_override("font_pressed_color", DARK if gold else PALE)
@@ -144,7 +184,7 @@ func rule(parent, x, y, w, c = LINE):
  diamond(parent, x + w * 0.5, y, GOLD, 3.5)
 
 func meter(parent, x, y, w, ratio, col = SEA):
- block(parent, x, y, w, 4, Color("0d3135"))
+ block(parent, x, y, w, 4, Color("0a2b30b0"))
  block(parent, x, y, w * clamp(ratio, 0.0, 1.0), 4, col)
 
 ## The same, sideways: one row that the wheel and the bar move left and right.

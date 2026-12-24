@@ -37,7 +37,7 @@ const INFRA = {
 "Lumber mill": {"tech": "Construction", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls"], "food": 2, "gold": 1},
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
-"Moai": {"tech": "Sculpture", "note": "+3 influence and +1 scholarship. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "near": ["coast"], "cult": 3, "lore": 1},
+"Moai": {"tech": "Sculpture", "note": "+3 influence and +1 scholarship. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
 "Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
 "Canal garden": {"tech": "Agriculture", "note": "+4 food from ditches that carry the river inland", "kinds": ["Plains"], "near": ["river"], "food": 4},
 "Reef islet": {"tech": "Fishing", "note": "+3 food, +1 industry and +1 gold. Basalt islets raised on the shallows", "water": true, "near": ["coast"], "food": 3, "prod": 1, "gold": 1},
@@ -56,8 +56,8 @@ const INFRA = {
 "Launch pad": {"tech": "Rocketry", "note": "Opens space projects and lets craft reach orbit", "kinds": ["Plains"], "not_bios": ["Ice", "Jungle", "Swamp", "Marsh", "Wetland"], "cost": {"Steel": 4, "Stone": 4}},
 "Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Joins this settlement to the national grid", "kinds": ["Plains", "Hills"]},
-"Road": {"tech": "Wheel", "note": "Faster movement and cheaper freight. Shares the tile with anything else", "kinds": ["Plains", "Hills"], "link": true},
-"Railroad": {"tech": "Steam Engine", "note": "+1 industry, and the fastest way over land", "kinds": ["Plains", "Hills"], "link": true, "cost": {"Steel": 1}}}
+"Road": {"tech": "Wheel", "note": "Runs to the city you choose, at a price for every tile. Faster movement and cheaper freight", "kinds": ["Plains", "Hills"], "link": true},
+"Railroad": {"tech": "Steam Engine", "note": "Runs to the city you choose, at a price for every tile, and costs less over an existing road. +1 industry on its tiles, and the fastest way over land", "kinds": ["Plains", "Hills"], "link": true, "cost": {"Steel": 1}}}
 
 ## Buildings that depend on the land around the settlement.
 const GROUND = {
@@ -75,59 +75,87 @@ const PAIRS = {
 ## Buildings that can only stand on finished infrastructure. The others also fit in the city center.
 const TIED = ["Sawmill", "Stable"]
 const SITES = {
-"Göbekli Tepe": {"kinds": ["Hills"], "text": "a hill"},
-"Oracle of Delphi": {"any": {"near": ["mountain", "hill"]}, "text": "land beside hills or mountains"},
-"Temple of Solomon": {"any": {"kinds": ["Hills"], "near": ["hill"]}, "text": "a hill or the land beside it"},
-"Church of the Holy Sepulchre": {"kinds": ["Plains"], "city": 1.6, "with": ["Temple"], "text": "plains beside the city"},
-"Great Mosque of Djenné": {"kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "near": ["river", "fresh"], "text": "open plains near fresh water"},
-"Great Mosque of Samarra": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "text": "dry plains"},
-"Mahabodhi Temple": {"kinds": ["Plains"], "any": {"near": ["wood", "fresh"]}, "text": "plains near woods or fresh water"},
-"Varanasi ghats": {"near": ["river"], "text": "a river bank"},
-"Ise Grand Shrine": {"any": {"near": ["wood"]}, "text": "woodland or the land beside it"},
-"Harmandir Sahib": {"kinds": ["Plains"], "near": ["fresh"], "text": "plains near fresh water"},
-"Fire Temple of Yazd": {"bios": ["Desert", "Savannah"], "text": "desert or savannah"},
-"Temple of Heaven": {"kinds": ["Plains"], "city": 1.6, "text": "plains beside the city"},
-"Borobudur": {"any": {"near": ["volcano", "hill", "wood"]}, "text": "land near hills, woods or a volcano"},
-"Shwedagon Pagoda": {"any": {"kinds": ["Hills"], "near": ["fresh", "coast"]}, "text": "a hill, or land near water"},
-"Karnak": {"kinds": ["Plains"], "near": ["river"], "text": "plains beside a river"},
-"Newgrange": {"bios": ["Grassland", "Forest"], "text": "grassland or forest"},
-"Lalibela": {"kinds": ["Hills"], "text": "a hill"},
-"Teotihuacan": {"kinds": ["Plains"], "text": "open plains"},
-"Uppsala temple": {"any": {"bios": ["Taiga", "Tundra", "Forest"], "near": ["wood"]}, "text": "northern woods or the land beside them"},
-"Mount Athos": {"near": ["coast"], "text": "a coast"},
-"Ellora Caves": {"kinds": ["Hills"], "text": "a hill"},
-"Taputapuātea": {"near": ["coast"], "text": "a coast"},
-"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland"], "with": ["Sacred site"], "text": "open grassland"},
-"Pyramids": {"kinds": ["Plains"], "bios": ["Desert"], "text": "desert plains"},
-"Hanging Gardens": {"kinds": ["Plains"], "near": ["river"], "bios": ["Desert", "Savannah", "Grassland"], "text": "open plains beside a river"},
-"Great Library": {"kinds": ["Plains"], "near": ["coast", "fresh"], "city": 1.6, "with": ["Library"], "text": "plains beside the city and near water"},
-"Colossus": {"kinds": ["Plains", "Hills"], "near": ["coast"], "city": 2.6, "with": ["Harbor"], "text": "a coast near the city"},
-"Great Lighthouse": {"kinds": ["Plains", "Hills"], "near": ["coast"], "with": ["Harbor"], "text": "a coast"},
-"Petra": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Desert"], "text": "desert hills or mountains"},
-"Parthenon": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah", "Forest", "Desert"], "city": 2.6, "text": "a hill near the city in open country"},
-"Colosseum": {"kinds": ["Plains"], "city": 1.6, "with": ["Barracks"], "bios": ["Grassland", "Savannah", "Forest", "Desert"], "text": "dry plains beside the city"},
-"Great Wall": {"kinds": ["Hills", "Plains"], "any": {"kinds": ["Hills"], "near": ["mountain"]}, "with": ["City walls"], "text": "hills, or plains under a mountain"},
-"Machu Picchu": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Ice", "Tundra", "Desert"], "text": "a green mountain, or hills beside one"},
-"Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle"], "warm": 0.62, "text": "level jungle"},
-"Potala Palace": {"steep": true, "kinds": ["Mountains", "Hills"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "not_bios": ["Jungle", "Ice", "Desert", "Savannah"], "with": ["Temple"], "text": "high ground among mountains"},
-"Neuschwanstein": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Forest", "Taiga", "Grassland"], "near": ["wood"], "text": "wooded hills or mountains"},
-"Hagia Sophia": {"kinds": ["Plains", "Hills"], "near": ["coast", "fresh"], "city": 1.6, "with": ["Temple"], "text": "land beside the city and beside water"},
-"Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle", "Swamp", "Marsh"], "near": ["fresh", "wood"], "warm": 0.68, "with": ["Temple"], "text": "wet tropical plains"},
-"Forbidden City": {"kinds": ["Plains"], "city": 1.6, "capital": true, "bios": ["Grassland", "Forest"], "text": "temperate plains beside the capital"},
-"Taj Mahal": {"kinds": ["Plains"], "near": ["river"], "not_bios": ["Tundra", "Ice", "Taiga"], "text": "warm plains beside a river"},
-"Eiffel Tower": {"kinds": ["Plains"], "city": 1.6, "with": ["Factory"], "text": "plains beside the city"},
-"Statue of Liberty": {"kinds": ["Plains", "Hills"], "near": ["coast"], "city": 2.6, "with": ["Harbor"], "text": "a coast near the city"},
+"Göbekli Tepe": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah", "Desert"], "text": "a dry or grassy hill"},
+"Oracle of Delphi": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah", "Forest"], "near": ["mountain", "hill"], "warm": 0.38, "cool": 0.75, "text": "a hillside in a mild country"},
+"Temple of Solomon": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah", "Desert"], "warm": 0.42, "text": "a dry, warm hill"},
+"Church of the Holy Sepulchre": {"kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah", "Desert"], "warm": 0.42, "city": 1.6, "with": ["Temple"], "faith": true, "text": "dry, open country"},
+"Great Mosque of Djenné": {"kinds": ["Plains"], "bios": ["Savannah", "Desert"], "near": ["bank"], "warm": 0.55, "faith": true, "text": "a hot, dry floodplain beside a river"},
+"Great Mosque of Samarra": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "near": ["bank"], "warm": 0.5, "faith": true, "text": "dry plains beside a river"},
+"Mahabodhi Temple": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Jungle"], "near": ["fresh", "wood"], "warm": 0.55, "faith": true, "text": "warm plains near woods or fresh water"},
+"Varanasi ghats": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Jungle"], "near": ["river"], "warm": 0.5, "text": "a warm riverbank on the plains"},
+"Ise Grand Shrine": {"kinds": ["Plains", "Hills"], "bios": ["Forest"], "text": "deep temperate forest"},
+"Harmandir Sahib": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "near": ["fresh", "bank"], "warm": 0.45, "faith": true, "text": "warm plains with water for its pool"},
+"Fire Temple of Yazd": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "text": "dry plains"},
+"Temple of Heaven": {"kinds": ["Plains"], "bios": ["Grassland", "Forest"], "cool": 0.66, "city": 1.6, "text": "temperate green plains"},
+"Borobudur": {"kinds": ["Plains", "Hills"], "bios": ["Jungle"], "near": ["volcano", "hill"], "warm": 0.6, "text": "jungle beneath hills or volcanoes"},
+"Shwedagon Pagoda": {"kinds": ["Plains", "Hills"], "bios": ["Jungle", "Savannah", "Grassland"], "near": ["hill"], "warm": 0.58, "faith": true, "text": "a hill, or land beside one, in a hot country"},
+"Karnak": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "near": ["bank"], "warm": 0.5, "text": "dry plains beside a river"},
+"Newgrange": {"kinds": ["Plains", "Hills"], "bios": ["Grassland"], "near": ["bank", "fresh", "hill"], "cool": 0.62, "text": "green grassland above a river, in a mild country"},
+"Lalibela": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah", "Desert"], "warm": 0.45, "text": "warm highland hills of soft rock"},
+"Teotihuacan": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Desert"], "near": ["hill", "mountain"], "warm": 0.45, "text": "a dry valley floor below hills or mountains"},
+"Uppsala temple": {"kinds": ["Plains"], "bios": ["Taiga", "Forest", "Tundra", "Grassland"], "near": ["wood"], "cool": 0.52, "text": "northern plains beside dark woods"},
+"Mount Athos": {"kinds": ["Plains", "Hills", "Mountains"], "bios": ["Grassland", "Forest", "Savannah"], "steep": true, "near": ["coast"], "warm": 0.35, "cool": 0.75, "faith": true, "text": "a steep wooded headland above the sea"},
+"Ellora Caves": {"kinds": ["Hills"], "bios": ["Savannah", "Desert", "Grassland", "Jungle"], "warm": 0.5, "text": "warm hills of solid rock"},
+"Taputapuātea": {"kinds": ["Plains"], "bios": ["Jungle", "Grassland", "Savannah"], "near": ["coast"], "warm": 0.58, "text": "a tropical shore"},
+"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland"], "cool": 0.62, "with": ["Sacred site"], "text": "open grassland plains in a mild country"},
+"Pyramids": {"kinds": ["Plains"], "bios": ["Desert"], "near": ["bank"], "text": "desert plains beside a river"},
+"Hanging Gardens": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Desert"], "near": ["bank"], "warm": 0.5, "text": "warm, open plains beside a river"},
+"Great Library": {"kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah", "Desert"], "near": ["coast"], "warm": 0.45, "city": 1.6, "with": ["Library"], "text": "a warm, open coast"},
+"Colossus": {"not_bios": ["Ice", "Tundra", "Taiga"], "water": true, "isle": true, "city": 2.6, "with": ["Harbor"], "text": "shallow water off the shore near the city"},
+"Great Lighthouse": {"not_bios": ["Ice", "Tundra", "Taiga"], "water": true, "isle": true, "with": ["Harbor"], "text": "shallow water just off the shore"},
+"Petra": {"kinds": ["Hills", "Mountains"], "bios": ["Desert"], "steep": true, "text": "desert hills or mountains"},
+"Parthenon": {"kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["hill"], "warm": 0.4, "text": "warm open country with hills"},
+"Colosseum": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "warm": 0.4, "city": 1.6, "with": ["Barracks"], "text": "warm, open plains"},
+"Great Wall": {"kinds": ["Hills"], "bios": ["Grassland", "Forest", "Savannah", "Taiga", "Desert"], "with": ["City walls"], "text": "a line of hills"},
+"Machu Picchu": {"kinds": ["Hills", "Mountains"], "bios": ["Jungle", "Forest", "Grassland"], "steep": true, "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "warm": 0.4, "text": "green heights among mountains, never dry or frozen"},
+"Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle"], "warm": 0.6, "text": "flat jungle"},
+"Potala Palace": {"kinds": ["Hills", "Mountains"], "bios": ["Grassland", "Taiga", "Tundra", "Forest"], "steep": true, "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "cool": 0.6, "with": ["Temple"], "text": "high, cold country among mountains"},
+"Neuschwanstein": {"kinds": ["Hills", "Mountains"], "bios": ["Forest", "Taiga", "Grassland"], "steep": true, "near": ["wood"], "any": {"kinds": ["Mountains"], "near": ["mountain"]}, "cool": 0.62, "text": "wooded heights under mountains in a cool country"},
+"Hagia Sophia": {"kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah", "Forest"], "near": ["coast", "fresh"], "cool": 0.75, "city": 1.6, "with": ["Temple"], "faith": true, "text": "mild country beside the sea or a strait of fresh water"},
+"Angkor Wat": {"kinds": ["Plains"], "bios": ["Jungle"], "near": ["fresh"], "warm": 0.6, "with": ["Temple"], "text": "flat jungle with fresh water for its moat"},
+"Forbidden City": {"kinds": ["Plains"], "bios": ["Grassland", "Forest"], "cool": 0.66, "city": 1.6, "capital": true, "text": "broad green plains in a temperate country"},
+"Taj Mahal": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "near": ["bank"], "warm": 0.5, "text": "warm, open plains beside a river"},
+"Eiffel Tower": {"kinds": ["Plains"], "bios": ["Grassland", "Forest"], "near": ["bank"], "cool": 0.66, "city": 1.6, "with": ["Factory"], "text": "temperate green plains beside a river"},
+"Statue of Liberty": {"not_bios": ["Ice", "Desert"], "water": true, "isle": true, "city": 2.6, "with": ["Harbor"], "text": "shallow water off the shore near the city"},
 "Hoover Dam": {"kinds": ["Hills", "Plains"], "bios": ["Desert", "Savannah"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "text": "a river through dry hills"},
-"Apollo Program": {"kinds": ["Plains"], "near": ["coast"], "warm": 0.75, "with": ["Spaceport"], "text": "a level coast"}}
+"Apollo Program": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Marsh", "Swamp"], "near": ["coast"], "warm": 0.5, "with": ["Spaceport"], "text": "warm, flat coast"},
+"Temple of Artemis": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Marsh"], "near": ["coast", "fresh"], "warm": 0.4, "text": "low, watered ground near the coast"},
+"Statue of Zeus": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Forest"], "near": ["hill"], "warm": 0.38, "cool": 0.76, "text": "a wooded valley floor beside hills"},
+"Mausoleum at Halicarnassus": {"kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah", "Desert"], "near": ["coast"], "warm": 0.42, "city": 2.6, "text": "a warm, dry coast"},
+"Abu Simbel": {"kinds": ["Hills", "Plains"], "bios": ["Desert", "Savannah"], "near": ["river"], "warm": 0.5, "text": "a hot, dry riverbank, facing the water"},
+"Terracotta Army": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Forest"], "near": ["hill", "mountain"], "cool": 0.72, "with": ["Barracks"], "text": "plains of deep soil below hills or mountains"},
+"Pantheon": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "warm": 0.4, "city": 1.6, "with": ["Temple"], "text": "warm, open plains"},
+"Tikal": {"kinds": ["Plains", "Hills"], "bios": ["Jungle"], "warm": 0.6, "text": "jungle"},
+"Prambanan": {"kinds": ["Plains"], "bios": ["Jungle", "Grassland"], "near": ["volcano", "hill"], "warm": 0.58, "with": ["Temple"], "text": "hot green plains beneath hills or volcanoes"},
+"Angkor Thom": {"kinds": ["Plains"], "bios": ["Jungle"], "warm": 0.6, "with": ["City walls"], "text": "flat jungle"},
+"Bagan": {"kinds": ["Plains"], "bios": ["Savannah", "Grassland", "Desert"], "near": ["bank"], "warm": 0.5, "faith": true, "text": "a hot, dry plain beside a river"},
+"Mont-Saint-Michel": {"water": true, "isle": true, "cool": 0.75, "faith": true, "not_bios": ["Ice", "Desert", "Jungle"], "text": "shallow tidal water off a cool, green coast"},
+"Alhambra": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah", "Forest"], "near": ["mountain", "hill"], "warm": 0.4, "cool": 0.78, "city": 2.6, "text": "a hill in a warm country"},
+"Notre-Dame": {"kinds": ["Plains"], "bios": ["Grassland", "Forest"], "near": ["bank"], "cool": 0.68, "city": 1.6, "with": ["Temple"], "faith": true, "text": "temperate plains beside a river"},
+"Leaning Tower of Pisa": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Forest"], "near": ["coast", "fresh", "bank"], "warm": 0.35, "cool": 0.76, "city": 2.6, "with": ["Market"], "text": "soft plains near a river or the sea"},
+"Sigiriya": {"steep": true, "kinds": ["Hills", "Mountains"], "bios": ["Jungle", "Forest", "Savannah", "Grassland"], "near": ["wood"], "warm": 0.55, "text": "a height in hot, wooded country"},
+"Himeji Castle": {"kinds": ["Hills"], "bios": ["Grassland", "Forest"], "cool": 0.68, "with": ["Barracks"], "text": "a green hill in a temperate country"},
+"Saint Basil's Cathedral": {"kinds": ["Plains"], "bios": ["Grassland", "Forest", "Taiga", "Tundra"], "cool": 0.5, "city": 1.6, "with": ["City walls"], "faith": true, "text": "cold northern plains"},
+"Meenakshi Temple": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah", "Jungle"], "warm": 0.58, "city": 2.6, "with": ["Temple"], "faith": true, "text": "hot plains"},
+"Sagrada Família": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "near": ["coast", "fresh"], "warm": 0.4, "city": 1.6, "with": ["Temple"], "faith": true, "text": "a mild, open coast or riverside"},
+"Christ the Redeemer": {"kinds": ["Hills", "Mountains"], "bios": ["Jungle", "Forest", "Grassland"], "steep": true, "near": ["coast"], "warm": 0.5, "faith": true, "text": "a green, warm height over the sea"},
+"Las Vegas Strip": {"kinds": ["Plains"], "bios": ["Desert"], "with": ["Broadcast tower"], "text": "desert plains"},
+"Sydney Opera House": {"water": true, "isle": true, "city": 2.6, "with": ["Theater"], "not_bios": ["Ice", "Tundra"], "text": "shallow water beside a mild shore near the city"},
+"Burj Khalifa": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "near": ["coast", "fresh"], "warm": 0.5, "with": ["Stock exchange"], "text": "dry plains near water"}}
+
+## Wonders of the street: these rise in the middle of the city itself, with a square before them and the
+## town all round. The rest take a tile of country of their own.
+const HEART = ["Las Vegas Strip", "Burj Khalifa", "Parthenon", "Notre-Dame", "Pantheon", "Sagrada Família", "Saint Basil's Cathedral", "Hagia Sophia", "Church of the Holy Sepulchre", "Colosseum", "Great Library", "Meenakshi Temple", "Great Mosque of Djenné", "Fire Temple of Yazd", "Mausoleum at Halicarnassus"]
 
 ## The full condition in words: ground first, then what the city must already have.
 static func demand(k):
  var rule = SITES[k]
- return rule.text + (", and a " + " and ".join(rule.with.map(func(b): return b.to_lower())) if rule.has("with") else "")
+ return rule.text + (". It rises in the city centre" if k in HEART else "") + (", and a " + " and ".join(rule.with.map(func(b): return b.to_lower())) if rule.has("with") else "") + (". Your people must have founded a religion" if rule.get("faith", false) else "")
 
 static func prepared(sim, c, k):
  var rule = SITES[k]
- if rule.get("capital", false) and c.at != sim.players[c.owner].home: return false
+ if rule.get("capital", false) and not sim.is_capital(c): return false
+ if rule.get("faith", false) and not sim.players[c.owner].get("faith", ""): return false
  return rule.get("with", []).all(func(b): return b in c.built)
 
 static func near(sim, id, what):
@@ -136,6 +164,7 @@ static func near(sim, id, what):
  match what:
   "coast": return t.adj.any(func(j): return w.tiles[j].water and w.tiles[j].kind != "Lake" and w.tiles[j].bio != "Sea ice")
   "river": return t.river >= 0 or t.adj.any(func(j): return w.tiles[j].river == id)
+  "bank": return near(sim, id, "river") or t.adj.any(func(j): return w.tiles[j].river >= 0)
   "fresh": return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(j): return w.tiles[j].river == id or w.tiles[j].kind == "Lake")
   "mountain": return t.adj.any(func(j): return w.tiles[j].kind == "Mountains")
   "hill": return t.kind == "Hills" or t.adj.any(func(j): return w.tiles[j].kind == "Hills")
@@ -144,7 +173,7 @@ static func near(sim, id, what):
   "pasture": return t.adj.any(func(j): return w.tiles[j].improvement == "Pasture" or w.tiles[j].res in ["Cattle", "Horses", "Sheep"])
  return false
 
-const WORDS = {"coast": "a coast", "river": "a river", "fresh": "fresh water", "mountain": "a mountain", "hill": "hills", "volcano": "volcanic ground", "wood": "woodland", "pasture": "herds"}
+const WORDS = {"coast": "a coast", "river": "a river", "bank": "a river", "fresh": "fresh water", "mountain": "a mountain", "hill": "hills", "volcano": "volcanic ground", "wood": "woodland", "pasture": "herds"}
 static func words(list): return " or ".join(list.map(func(k): return WORDS.get(k, str(k).to_lower())))
 
 ## Empty when the land suits a rule, otherwise a short reason.
@@ -154,12 +183,14 @@ static func suits(sim, id, rule):
  if not t.water and (t.kind == "Volcano" or t.kind == "Mountains" and not rule.get("steep", false)): return "Too steep"
  if t.get("navigable", false) and "river" not in rule.get("near", []) and not rule.get("link", false): return "The river covers this ground"
  if t.bio == "Sea ice": return "Frozen over"
+ if rule.has("isle") and (t.kind != "Shallow ocean" or not t.adj.any(func(j): return not sim.world.tiles[j].water)): return "Needs shallow water beside the shore"
  if rule.has("kinds") and t.kind not in rule.kinds: return "Needs " + words(rule.kinds)
  if rule.has("bios") and t.bio not in rule.bios: return "Needs " + words(rule.bios)
  if t.bio in rule.get("not_bios", []): return "Not on %s" % t.bio.to_lower()
  if rule.has("res") and sim.shown_res(t) not in rule.res: return "Needs " + words(rule.res)
  if rule.has("near") and not rule.near.any(func(k): return near(sim, id, k)): return "Needs %s nearby" % words(rule.near)
  if t.heat < rule.get("warm", -9.0): return "Too cold"
+ if t.heat > rule.get("cool", 9.0): return "Too warm"
  if rule.has("any"):
   var a = rule.any
   var ok = t.kind in a.get("kinds", []) or t.bio in a.get("bios", []) or sim.shown_res(t) in a.get("res", ["-"]) or a.get("near", []).any(func(k): return near(sim, id, k))
@@ -206,16 +237,21 @@ static func wonder_sites(sim, c, k):
  if not SITES.has(k): return out
  var rule = SITES[k]
  if not prepared(sim, c, k): return out
+ if k in HEART:
+  # One to each centre tile, and only on a tile whose own land and climate are right for it.
+  var full = {}
+  for q in HEART: if q != k and c.get("sites", {}).has(q) and (q in c.built or q == c.job or q in c.get("queue", [])): full[c.sites[q]] = true
+  return cores(c).filter(func(i): return not full.has(i) and suits(sim, i, rule) == "")
  var taken = sim.reserved(c.owner)
  for id in sim.territory(c):
   var t = sim.world.tiles[id]
-  if id == c.at or sim.city_at(id) or t.has("urban") or t.get("wonder", "") or t.get("building", "") or t.has("natural_id") and t.natural_id != 0: continue
+  if id == c.at or sim.city_at(id) or sim.posts.any(func(q): return q.at == id) or t.has("urban") or t.get("wonder", "") or t.get("building", "") or t.has("natural_id") and t.natural_id != 0: continue
   if taken.has(id) and taken[id] != k: continue
   if rule.has("city") and sim.world.near(c.at, id) > rule.city: continue
   if suits(sim, id, rule) == "": out.append(id)
  var score = func(i):
   var t = sim.world.tiles[i]
-  return sim.world.near(c.at, i) + 2.0 * int(t.improvement != "") + 1.5 * int(t.res != "") - 1.0 * int(near(sim, i, "river"))
+  return sim.world.near(c.at, i) + 2.0 * int(t.improvement != "") + 1.5 * int(t.res != "") + 1.5 * int(k != "Hoover Dam" and near(sim, i, "river")) - 1.5 * int(rule.has("bios") and t.bio == rule.bios[0]) - 1.0 * int(rule.has("kinds") and t.kind == rule.kinds[0])
  out.sort_custom(func(a, b): return score.call(a) < score.call(b))
  return out
 

@@ -106,7 +106,7 @@ static func show(app):
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
  d.name = "UnitCommands"
- ui.block(d, 1, 1, 260, 138, Color("1a5053"))
+ ui.block(d, 1, 1, 260, 138, Color("2f9a955c"))
  ui.block(d, 260, 12, 1, 116, ui.LINE)
  ui.icon(d, sim.Emblems.of(sim.title(u.kind)), 15, 13, 31)
  if app.renaming == u.uid:

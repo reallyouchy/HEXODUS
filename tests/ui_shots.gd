@@ -12,6 +12,7 @@ func run():
 	root.add_child(app)
 	await process_frame
 	app.show_title()
+	if "title" in OS.get_environment("SHOTS").split(","): await shot("title", 30)
 	var want = OS.get_environment("SHOTS").split(",")
 	app.open("Setup")
 	if "setup" in want: await shot("setup")
@@ -58,7 +59,11 @@ func run():
 					app.open("Field Guide")
 					for n in 20: await process_frame
 					await shot("ency_" + k.replace(" ", "_"))
-			"map", "setup", "seats": pass
+			"map", "setup", "seats", "title": pass
+			"galaxy":
+				app.close()
+				app.open_galaxy()
+				for k in 30: await process_frame
 			"city":
 				app.close()
 				if sim.towns(0): app.select(sim.towns(0)[0].at)
@@ -66,5 +71,5 @@ func run():
 				app.settle = sim.towns(0)[0]
 				app.open(w)
 			_: app.open(w)
-		if w not in ["setup", "seats"]: await shot(w)
+		if w not in ["setup", "seats", "title"]: await shot(w)
 	quit()

@@ -51,6 +51,12 @@ func setup(globe):
     meshes[k] = m.mesh
     heights[k] = m.mesh.get_aabb().end.y
   scene.free()
+ var troops = preload("res://art/troops.glb").instantiate()
+ for m in troops.get_children():
+  if str(m.name) in ["Tribal", "Spearman", "Archer", "Horseman", "Horse archer", "Swordsman"]:
+   meshes["~" + str(m.name)] = m.mesh
+   heights["~" + str(m.name)] = m.mesh.get_aabb().end.y
+ troops.free()
  for n in 3:
   meshes["Liana_%d" % n] = preload("res://src/arbor.gd").liana(41 + n)
   heights["Liana_%d" % n] = 0.0
@@ -215,7 +221,10 @@ func write_pads(dirty):
  pad_tex.update(pad_img)
 
 ## Which landmark's ground a tile wears, plus 128 while a finer copy of its terrain is on show.
-func mark_of(i): return maxf(0.0, g.Planet.Landmarks.mark(g.w.tiles[i].get("natural_id", -1))) + 128.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else Earthworks.MARK[g.w.carve[i].kind] + 128.0 * int(g.fine_tiles.has(i))
+func mark_of(i): return maxf(0.0, g.Planet.Landmarks.mark(g.w.tiles[i].get("natural_id", -1))) + 128.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else ground_of(g.w.carve[i]) + 128.0 * int(g.fine_tiles.has(i))
+
+## The stone a shaped tile shows: that of its trade, or of the wonder that stands on it.
+func ground_of(e): return Earthworks.MARK[e.kind] if Earthworks.MARK.has(e.kind) else Estates.STONE[e.d.p]
 
 func stamp_mark(i):
  var c = pad_img.get_pixel(i % 64, i / 64)
@@ -224,8 +233,11 @@ func stamp_mark(i):
 
 ## Ground people have cut or raised here, as a shape for the terrain itself, or null.
 const Earthworks = preload("res://src/earthworks.gd")
+const Estates = preload("res://src/estates.gd")
 var pools = {}
 var draped = {}
+## Where the wonders inside cities ended up: place, height, size and turn, by centre tile.
+var hearts = {}
 ## Fronts look south, toward the usual camera, give or take a little.
 func sunward(id):
  var p = g.w.tiles[id].p
@@ -236,9 +248,24 @@ func carving(id, t):
  var w = g.w
  var kind = ""
  var k = t.get("wonder", "")
- if t.water or t.get("natural_id", 0) > 0: return null
+ if t.get("natural_id", 0) > 0 or t.water and not Estates.DATA.get(k, {}).has("i"): return null
+ # A town can hold a hill of its own under a wonder, as Athens holds the Acropolis.
+ if k == "" and (t.has("urban") or g.sim.city_at(id)):
+  for c in g.sim.cities:
+   for q in c.get("sites", {}):
+    if c.sites[q] != id or q not in Works.HEART or q not in c.built or Estates.DATA[q].get("l", 0.0) <= 0.05: continue
+    if w.carve.has(id) and w.carve[id].kind == q: return w.carve[id]
+    w.carve.erase(id)
+    var e = Estates.seat(self, id, q)
+    e.d = e.d.duplicate()
+    e.d.erase("v")
+    return e
  if Earthworks.MARK.has(k): kind = k
- elif k: return null
+ elif k:
+  if not Estates.DATA.has(k) or not Estates.DATA[k].has("c"): return null
+  if w.carve.has(id) and w.carve[id].kind == k: return w.carve[id]
+  w.carve.erase(id)
+  return Estates.seat(self, id, k)
  elif t.improvement == "Quarry": kind = "Quarry"
  elif t.improvement == "Mine" and t.kind == "Hills": kind = "Mine"
  elif t.improvement in ["Farm", "Plantation"] and t.kind == "Hills":
@@ -297,16 +324,15 @@ func carving(id, t):
     var x = sin(a) * q
     var z = cos(a) * q
     e.grid.append(Vector3(x, z, w.landscape(offset(id, x, z, yaw), id)[0]))
-  _:
-   if Earthworks.CRAGS.has(kind):
-    yaw = sunward(id)
-    var high = 0.0
-    for j in 8: high += w.landscape(offset(id, 0.17 * sin(j * TAU / 8.0), 0.17 * cos(j * TAU / 8.0)), id)[0] / 8.0
-    e.base = maxf(high, 0.03 * w.lay) + Earthworks.CRAGS[kind][2] * W
  var frame = g.pose(t.p) * Basis(Vector3.UP, yaw)
  e.ex = frame.x
  e.ez = frame.z
  e.yaw = yaw
+ e.d = Estates.DATA.get(kind, {})
+ e.k = 1.0
+ e.mid = 1.0
+ e.land = 1.0
+ e.lots = []
  return e
 
 func reshape(i, t):
@@ -361,10 +387,10 @@ func reservoir(i, e, crest):
    row.append(v * (g.R + y))
   if prev:
    for n in 8: for q in [[prev, n, -1], [row, n, 0], [prev, n + 1, -1], [row, n, 0], [row, n + 1, 0], [prev, n + 1, -1]]:
-    st.set_normal(q[0][q[1]].normalized())
+    st.set_normal(e.ez)
     st.set_color(Color(t.heat, 1.0, 1.0, 0.0))
-    st.set_uv(Vector2(i * 8.0 + 2.0 + 0.8 * (q[1] - 4) / 4.0, -0.03 * (k + q[2])))
-    st.set_uv2(Vector2(0.6, 0.0))
+    st.set_uv(Vector2(i, 0.8 * pow((q[1] - 4) / 4.0, 2.0)))
+    st.set_uv2(Vector2(0.2, 0.0))
     st.add_vertex(q[0][q[1]])
   prev = row
  drain(i)
@@ -375,7 +401,7 @@ func pad_for(id, t, town):
  var k = t.improvement
  var firm = 0.0
  if t.get("wonder", "") and t.wonder not in ["Great Wall", "Hoover Dam"]: firm = 0.97
- elif town: firm = 0.72
+ elif town: firm = 0.72 if not g.sim.cities.any(func(c): return c.get("sites", {}).values().has(id) and Works.HEART.any(func(q): return c.sites.get(q, -1) == id and q in c.built)) else 0.97
  elif k in ["Fort", "Quarry", "Coal plant", "Oil plant", "Nuclear plant", "Geothermal plant"]: firm = 0.92
  elif k in ["Farm", "Plantation"]: firm = 0.3
  elif k: firm = 0.45
@@ -849,48 +875,25 @@ func model_for(k, owner = -1):
   return g.sim.Faiths.SITES.get(g.sim.players[owner].get("site", ""), ["", {}, k])[2]
  return k if meshes.has(k) else LOOKS.get(k, k)
 
-## Wonders share one scale, eased so that the smallest still read beside the Eiffel Tower. Real height in
-## meters sets the order; footprints stay inside a tile.
-const STATURE = {"Stonehenge": 0.6, "Pyramids": 1.14, "Hanging Gardens": 0.7, "Great Library": 0.78, "Colossus": 0.46, "Great Lighthouse": 0.68, "Parthenon": 0.7, "Colosseum": 0.8, "Moai": 0.5, "Chichen Itza": 0.8, "Potala Palace": 1.05, "Neuschwanstein": 0.74, "Hagia Sophia": 0.74, "Angkor Wat": 1.08, "Forbidden City": 1.06, "Taj Mahal": 0.96, "Eiffel Tower": 1.62, "Statue of Liberty": 0.68, "Apollo Program": 0.92}
 func wonder(i, k, out):
- var w = g.w
- var t = w.tiles[i]
- if w.carve.has(i):
-  carved_wonder(i, k, w.carve[i], out)
-  return
- bare[i] = 0.86
- if k == "Great Wall":
+ var e = g.w.carve.get(i)
+ bare[i] = 0.97
+ if e and e.d.has("c"):
+  put(out, k, Transform3D((g.pose(e.at) * Basis(Vector3.UP, e.yaw)).scaled_local(Vector3.ONE * width() * e.k), e.at * (g.R + e.base)))
+  pond(i, e)
+ elif e: carved_wonder(i, k, e, out)
+ else:
+  bare[i] = 0.5
   great_wall(i, out)
-  return
- var yaw = rand(i, 3) * TAU
- var shift = Vector2.ZERO
- var size = 0.98
- var sea = t.adj.filter(func(j): return w.tiles[j].water)
- if sea:
-  # Turn the front, and a coastal wonder's plinth, toward open water.
-  var dir = Vector3.ZERO
-  for j in sea: dir += w.tiles[j].p - t.p
-  if dir.length() > 0.001:
-   yaw = yaw_to(t.p, t.p + dir)
-   if k in ["Colossus", "Great Lighthouse", "Statue of Liberty"]: shift = Vector2(sin(yaw), cos(yaw)) * 0.1
- var v = offset(i, shift.x, shift.y)
- if k == "Hoover Dam" and stream(i).size():
-  var next = w.tiles[t.river].p if t.river >= 0 else t.p
-  yaw = yaw_to(t.p, next)
- elif stream(i).size():
-  var best = -1.0
-  for j in 12:
-   var u = offset(i, sin(j * TAU / 12.0) * 0.2, cos(j * TAU / 12.0) * 0.2)
-   var gap = 9.0
-   for p in stream(i): gap = minf(gap, u.distance_to(p[0]) / w.spacing - p[1])
-   if gap > best:
-    best = gap
-    v = u
-  size = clampf(best * 2.5, 0.52, 0.8)
- if k == "Machu Picchu":
-  var peak = t.adj.filter(func(j): return w.tiles[j].kind == "Mountains")
-  if peak: yaw = yaw_to(t.p, w.tiles[peak[0]].p) + PI
- put(out, k, spot(v, i, yaw, size * STATURE.get(k, 1.0)))
+  e = {"d": Estates.DATA[k], "at": g.w.tiles[i].p, "ex": g.pose(g.w.tiles[i].p).x, "ez": g.pose(g.w.tiles[i].p).z, "yaw": 0.0, "k": 1.0, "mid": 1.0, "land": 1.0, "seed": 0.0, "width": width(), "base": 0.0, "lots": []}
+ Estates.dress(self, i, e, out)
+
+func pond(i, e):
+ var mesh = Estates.water(self, i, e)
+ drain(i)
+ if mesh:
+  pools[i] = g.mesh_node(g.land, mesh, g.river_mat)
+  pools[i].cast_shadow = 0
 
 ## Works that stand in ground shaped for them: only the masonry is a model, the rock is the land.
 func carved_wonder(i, k, e, out):
@@ -913,8 +916,6 @@ func carved_wonder(i, k, e, out):
     if g.w.landscape(v, i)[4].w < 0.03 and slope(v, i) < 1.9:
      put(out, "Cloud forest", spot(v, i, a, 0.7 + 0.5 * rand(i, j), 0.004), 1)
   "Petra": put(out, k, spot(offset(i, 0.0, -0.01, e.yaw), i, e.yaw, 1.0))
-  "Parthenon": put(out, k, spot(g.w.tiles[i].p, i, e.yaw, 0.92, 0.069))
-  _: put(out, k, spot(g.w.tiles[i].p, i, e.yaw, 1.0, 0.2))
 
 ## The wall climbs from one side of its tile to the other along the highest ground.
 func great_wall(i, out):
@@ -1255,6 +1256,48 @@ func town(c, out):
  var reach = Works.reach(sim, c)
  var base = rand(c.at, 1) * TAU
  var taken = [[green(c.at), 0.135 if stage > 0 else 0.1]]
+ # A cathedral, a forum or a great mosque takes the best ground first, with an open square before its doors.
+ hearts.erase(c.at)
+ for k in c.get("sites", {}):
+  if k not in Works.HEART or k not in c.built or w.tiles[c.sites[k]].get("wonder", "") == k or not meshes.has(k): continue
+  var core = c.sites[k]
+  var form: AABB = meshes[k].get_aabb()
+  var rock = w.carve.get(core)
+  if rock and rock.kind == k:
+   put(out, k, Transform3D((g.pose(rock.at) * Basis(Vector3.UP, rock.yaw)).scaled_local(Vector3.ONE * width() * rock.k), rock.at * (g.R + rock.base)))
+   Estates.dress(self, core, rock, out)
+   hearts[core] = [rock.at, rock.base, rock.k, rock.yaw, k]
+   taken.append([rock.at, rock.k * maxf(rock.d.c[0], rock.d.c[1]) + 0.05])
+   continue
+  var size = Estates.fit(k, form)
+  var span = 0.5 * size * Vector2(form.size.x, form.size.z).length()
+  var turn = sunward(core)
+  var best = -9.0
+  var spot_v = w.tiles[core].p
+  for j in 25:
+   var q = 0.045 * sqrt(float(j))
+   var v = offset(core, sin(j * GOLDEN) * q, cos(j * GOLDEN) * q)
+   var gap = 0.5
+   for p in stream(core): gap = minf(gap, v.distance_to(p[0]) / w.spacing - p[1])
+   var score = minf(gap, span + 0.03) * 4.0 - q - 0.6 * slope(v, core) - 0.5 * maxf(0.0, 0.16 + span * 0.5 - v.distance_to(taken[0][0]) / w.spacing)
+   if score > best:
+    best = score
+    spot_v = v
+  var tr = spot(spot_v, core, turn, size)
+  put(out, k, tr)
+  hearts[core] = [spot_v, tr.origin.length() - g.R, size, turn, k]
+  var f = g.pose(spot_v) * Basis(Vector3.UP, turn)
+  var hx = form.size.x * 0.5 * size
+  var hz = form.size.z * 0.5 * size
+  var disc = minf(hx, hz)
+  for j in 5: taken.append([(spot_v + (f.x * lerpf(-hx + disc, hx - disc, j / 4.0) + f.z * lerpf(-hz + disc, hz - disc, j / 4.0)) * w.spacing).normalized(), disc * 1.12])
+  taken.append([(spot_v + f.z * (hz + 0.06) * w.spacing).normalized(), 0.06])
+  for e in [["Fountain" if age > 3 else "Well", 0.0, hz + 0.055, 1.5], ["Statue", -hx * 0.7, hz + 0.04, 1.3], ["Statue", hx * 0.7, hz + 0.04, 1.3]]:
+   var v = (spot_v + (f.x * e[1] + f.z * e[2]) * w.spacing).normalized()
+   if ground_ok(v, core, 0.02, 0.8): put(out, e[0], spot(v, core, turn, e[3]))
+  for j in 6:
+   var v = (spot_v + (f.x * (hx + 0.025) * (1 if j % 2 else -1) + f.z * lerpf(-hz, hz, (j / 2) / 2.0)) * w.spacing).normalized()
+   if ground_ok(v, core, 0.02, 0.8): put(out, ["Cypress tree", "Shade tree"][int(style != "dry")], spot(v, core, j, 1.1), 1)
  var fits = func(v, id, r):
   for q in taken: if v.distance_to(q[0]) < (q[1] + r) * w.spacing: return false
   return true
@@ -1291,7 +1334,7 @@ func town(c, out):
   elif k == "Sacred site" and c.has("holy"): size = 2.2
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
   taken.append([placed[0], 0.05 * size])
- if "City walls" in c.built and age < 8: walls(c, out, taken)
+ if "City walls" in c.built and (age < 8 or "Processional way" in c.built): walls(c, out, taken)
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
  var planned = age >= 5
@@ -1349,7 +1392,49 @@ func town(c, out):
   var tr = spot(v, id, yaw, size)
   if k.begins_with("Tower") or k.begins_with("Arc"): tr.basis = tr.basis.scaled_local(Vector3(1.0, 0.5 + 0.45 * mid + 0.3 * r, 1.0))
   put(out, k, tr, 0 if mid > 0.45 or done % 3 == 0 else 2)
+  # On a slope a house stands on a footing of stone.
+  if age >= 2 and slope(v, id) > 0.22 and not k.begins_with("Hut"): put(out, "Footing", spot(v, id, yaw, size), 1)
   done += 1
+  # What people keep about their doors: trees for shade, beds of greens at the edge of town, carts, light in the street.
+  var side = 1.0 if r > 0.5 else -1.0
+  var by = (v + (tr.basis.x.normalized() * side * 0.031 + tr.basis.z.normalized() * 0.006) * w.spacing).normalized()
+  var extra = ""
+  var big = 1.0
+  match (done * 7 + c.at) % 9:
+   0, 5: extra = {"dry": "Olive", "wood": "Shade tree", "wet": "Dates", "cold": "Shade tree"}[style]
+   1: extra = "Lamp" if age >= 8 else ("Torch" if age >= 3 else "")
+   3: extra = "Kitchen garden" if mid < 0.4 and age >= 2 and age < 10 else ("Shade tree" if age >= 10 else "")
+   7: extra = "Cart" if age >= 3 and age < 10 else ""
+  if extra and meshes.has(extra) and ground_ok(by, id, 0.02, 0.6) and fits.call(by, id, 0.012): put(out, extra, spot(by, id, yaw + r * 3.0, big * (0.9 + 0.3 * r)), 1)
+ market_day(c, out, stage, age, fits, taken)
+ waterfront(cores, out, age)
+
+## Stalls and a well by the green, where the lanes meet.
+func market_day(c, out, stage, age, fits, taken):
+ if stage < 1: return
+ var mid = green(c.at)
+ var b = g.pose(mid)
+ var put_by = func(k, a, r, size):
+  var v = (mid + (b.x * sin(a) + b.z * cos(a)) * r * g.w.spacing).normalized()
+  var id = g.w.locate(v, c.at)
+  if meshes.has(k) and ground_ok(v, id, 0.02, 0.6): put(out, k, spot(v, id, a + PI, size), 1)
+ put_by.call("Fountain" if age >= 5 else "Well", 0.0, 0.0 if age >= 5 else 0.035, 1.3)
+ if age >= 10: return
+ for j in clampi(stage + int("Market" in c.built) * 3, 1, 8): put_by.call("Stall_%d" % (j % 3), j * TAU / 8.0 + rand(c.at, 4), 0.082 + 0.012 * (j % 2), 1.15)
+
+## Boats drawn up at the landing of any town on the water.
+func waterfront(cores, out, age):
+ var land_ = shore(cores)
+ if land_ == null: return
+ var v = land_[0]
+ var id = land_[1]
+ var yaw = land_[2]
+ var dir = g.pose(v) * Vector3(sin(yaw), 0, cos(yaw))
+ var side = g.pose(v) * Vector3(cos(yaw), 0, -sin(yaw))
+ for j in 5:
+  var u = (v + (dir * (0.05 + 0.05 * (j % 2)) + side * (j - 2) * 0.075) * g.w.spacing).normalized()
+  var here = g.w.locate(u, id)
+  if g.w.landscape(u, here)[0] < -0.002: out.append(["Rowboat" if age < 8 or j % 2 else "Skiff", afloat(u, yaw + j, 1.1), 1])
 
 ## Open ground beside the middle of a settlement: the camp fire burns here and garrisons muster on it.
 func green(id):
@@ -1407,16 +1492,36 @@ func bank(cores):
 func walls(c, out, taken):
  var r = clampf(Works.reach(g.sim, c) * 0.62, 0.3, 0.46)
  var n = int(TAU * r / 0.068)
+ # Babylon's walls are glazed blue, and the gate of Ishtar opens at the end of the Processional way.
+ var blue = "Processional way" in c.built
+ var gate = 0
+ if blue:
+  var best = -9.0
+  for k in n:
+   var a = TAU * k / n
+   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
+   var v = offset(c.at, sin(a) * wob, cos(a) * wob)
+   var id = g.w.locate(v, c.at)
+   if level(v, id) < 0.014 or g.w.tiles[id].water or not dry(v, id, 0.03): continue
+   var score = -absf(angle_difference(a, sunward(c.at))) - 2.0 * slope(v, id)
+   if score > best:
+    best = score
+    gate = k
  for k in n:
   var a = TAU * k / n
   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
   var v = offset(c.at, sin(a) * wob, cos(a) * wob)
   var id = g.w.locate(v, c.at)
   if level(v, id) < 0.014 or g.w.tiles[id].water or not dry(v, id, 0.01): continue
+  if blue and k == gate:
+   put(out, "Ishtar Gate", spot(v, id, a, 1.45))
+   taken.append([v, 0.075])
+   continue
+  if blue and mini(posmod(k - gate, n), posmod(gate - k, n)) == 1: continue
   if k % 5 == 0:
-   put(out, "City tower", spot(v, id, a, 1.5))
+   put(out, "Glazed tower" if blue else "City tower", spot(v, id, a, 1.5))
    taken.append([v, 0.02])
-  if k % 10 != 7: put(out, "City wall", spot(v, id, a, 1.2))
+  if k % 10 != 7 or blue: put(out, "Glazed wall" if blue else "City wall", spot(v, id, a, 1.2))
   taken.append([v, 0.012])
 
 func aqueduct(c, out, taken):
@@ -1436,7 +1541,7 @@ func aqueduct(c, out, taken):
 
 # Roads ----------------------------------------------------------------------------------------
 
-func linked(i, hosts): return g.w.tiles[i].get("road", "") != "" or hosts.has(i)
+func linked(i, hosts): return g.w.tiles[i].get("road", "") != "" or g.w.tiles[i].get("wonder", "") != "" or hosts.has(i)
 
 func lay_roads(hosts):
  var w = g.w
@@ -1569,7 +1674,13 @@ func strip(i, j, code):
 func cleared(i, at, k):
  var cut = bare.get(i, 0.0)
  var v = at.normalized()
- if g.w.carve.has(i): return g.w.landscape(v, i)[4].w > 0.12 or slope(v, i) > 1.5
+ if g.w.carve.has(i):
+  var e = g.w.carve[i]
+  if e.lots:
+   var p = Estates.local(g.w, e, v)
+   for q in e.lots: if absf(q.x - p.x) + absf(q.y - p.y) < 0.045: return true
+  if e.d.has("c") and not Estates.open(e, Estates.local(g.w, e, v), 0.012): return true
+  return g.w.landscape(v, i)[4].w > 0.12 or slope(v, i) > 1.5
  if cut > 0.0 and cut < 1.0 and depth(v, i) > 1.0 - cut: return true
  if towns.get(i, 0.0) <= 0.0: return false
  for c in g.sim.cities:
@@ -1646,14 +1757,44 @@ func swarm(k, items, material):
 
 # Wild animals ---------------------------------------------------------------------------------
 
+const BANDS = {"Raiders": ["Tribal", "Tribal", "Archer", "Spearman"], "Horse raiders": ["Horseman", "Horse archer"], "War band": ["Swordsman", "Spearman", "Archer", "Tribal", "Swordsman"]}
 const PACKS = {"Deer": ["Deer", "Hind"], "Lions": ["Lions", "Lioness"]}
 func pose_of(b, j, v, id, yaw):
  var cast = PACKS.get(b.kind, [b.kind])
  var k = cast[0] if j == 0 or cast.size() == 1 else cast[1]
+ if BANDS.has(b.kind): k = BANDS[b.kind][j % BANDS[b.kind].size()]
  var a = j * GOLDEN + b.uid
  var q = 0.0 if b.n == 1 else 0.115 * sqrt(j + 0.35)
  var u = (v + g.pose(v) * Vector3(sin(a) * q, 0, cos(a) * q) * g.w.spacing).normalized()
  return ["~" + k, spot(u, id, yaw + 0.5 * sin(j * 5.1 + b.uid), scale_of(k) * (1.0 if j % 4 else 0.86), 0.0, 0.6)]
+
+## Huts round a fire, then a fence of stakes, then watchtowers and a hall.
+func camp_poses(b, id):
+ var out = []
+ var lvl = b.get("level", 1)
+ var hut = "Hut_%s_" % climate(g.w.tiles[id])
+ var ring = [4, 7, 10][lvl - 1]
+ var add = func(k, x, z, turn, size): if meshes.has(k): out.append([k, spot(offset(id, x, z), id, turn, size)])
+ for j in ring:
+  var a = j * TAU / ring + b.uid
+  var r = 0.11 + 0.035 * (j % 2) + 0.02 * lvl
+  add.call("Ger" if j % 3 == 2 else hut + str(j % 2), sin(a) * r, cos(a) * r, a + PI, 2.0)
+ add.call("Torch", 0.0, 0.0, 0.0, 2.2)
+ add.call("Logs", 0.05, 0.03, 0.8, 1.2)
+ add.call("Cart", -0.06, 0.04, 0.8, 1.4)
+ if lvl > 1:
+  var n = 20
+  for j in n:
+   if j == 0: continue
+   var a = j * TAU / n + b.uid
+   add.call("Fence", sin(a) * 0.25, cos(a) * 0.25, a, 2.0)
+ if lvl > 2:
+  add.call("Longhouse", 0.0, -0.06, 0.3 + b.uid, 1.1)
+  for j in 3: add.call("City tower", sin(j * TAU / 3 + b.uid) * 0.25, cos(j * TAU / 3 + b.uid) * 0.25, 0.0, 1.0)
+ for j in 2 + lvl:
+  var a = j * GOLDEN + b.uid
+  add.call("~Tribal", sin(a) * (0.05 + 0.02 * j), cos(a) * (0.05 + 0.02 * j), a, scale_of("Tribal") * 0.62)
+ return out
 
 func stock():
  var live = {}
@@ -1675,10 +1816,12 @@ var rests = {}
 var folds = {}
 func herd_pack(b, s, v, id):
  var out = {}
- var count = maxi(1, ceili(b.n * float(b.hp) / Wildlife.KINDS[b.kind][1]))
+ var count = maxi(1, ceili(b.n * float(b.hp) / Wildlife.full(b)))
+ # Beside a great work, never on its court.
+ if g.w.tiles[id].get("wonder", ""): v = offset(id, 0.4, 0.34)
  var site = g.site_data(id)
- for j in count:
-  var e = pose_of(b, j, v, id, s.yaw)
+ var poses = camp_poses(b, id) if b.kind == "Barbarian camp" else range(count).map(func(j): return pose_of(b, j, v, id, s.yaw))
+ for e in poses:
   if not out.has(e[0]): out[e[0]] = PackedFloat32Array()
   g.pack(out[e[0]], e[1], 1.0, float(2 * site[0] + 4 * (hash(e[1].origin) % 16) + 64 * int(id / 2048)), 0.0, float(id % 2048), site[1])
  return out
@@ -1702,7 +1845,7 @@ func draw_herds():
     if running.has(k): running[k].append_array(got[k])
     else: running[k] = got[k]
   else:
-   var sig = "%d %d %d %.2f %d" % [s.at, b.n, b.hp, s.yaw, g.quality]
+   var sig = "%d %d %d %.2f %d" % [s.at, b.n + 100 * b.get("level", 0), b.hp, s.yaw, g.quality]
    if not rests.has(b.uid) or rests[b.uid][0] != sig: rests[b.uid] = [sig, herd_pack(b, s, tiles[s.at].p, s.at)]
    var got = rests[b.uid][1]
    for k in got:

@@ -1,6 +1,13 @@
 extends "res://src/spacescape.gd"
 ## The home galaxy. One unit is a thousand light years. Claims, relays, raids, fleets and works stand where they are.
 var galaxy
+## The title shows the galaxy alone, with nothing marked on it.
+var plain = false:
+ set(v):
+  plain = v
+  if nodes.has("Home"): for c in nodes.Home.get_children(): c.visible = not v
+  for sys in galaxy.systems if galaxy else []: if sys.kind == "Black hole" and nodes.has(sys.name) and sys.name != "Core": nodes[sys.name].visible = not v
+  moving.visible = not v
 
 func _ready():
  super()
@@ -27,39 +34,74 @@ func sheet(tex, size, tilt = Vector3.ZERO, col = Color.WHITE):
  m.rotation = tilt
  return m
 
+var old = Vector3.ZERO
+## Many small lights at once. `place` gives each its spot, size and colour.
+func suns(_rng, count, size, place):
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_colors = true
+ var quad = QuadMesh.new()
+ quad.size = Vector2.ONE * size
+ mm.mesh = quad
+ mm.instance_count = count
+ for k in count:
+  var e = place.call(k)
+  mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * e[1]), e[0]))
+  mm.set_instance_color(k, e[2])
+ var m = MultiMeshInstance3D.new()
+ m.multimesh = mm
+ var mat = flare(1.0, Color.WHITE).material_override
+ mat.vertex_color_use_as_albedo = true
+ m.material_override = mat
+ return m
+
 func build(g, s):
  galaxy = g
  sim = s
  wipe()
  backdrop(preload("res://art/deepfield.jpg"), 0.35)
- add_child(sheet(preload("res://art/space/galaxy.webp"), 120.0, Vector3.ZERO, Color(0.72, 0.72, 0.72)))
- add_child(flare(17.0, Color(1.0, 0.8, 0.5, 0.3)))
- # A haze of suns that gives the disc its thickness.
+ # The disc is a body of light, walked through by its shader, with a drum of air around it to draw on.
+ var body = MeshInstance3D.new()
+ var drum = BoxMesh.new()
+ drum.size = Vector3(118, 14, 118)
+ body.mesh = drum
+ var smoke = ShaderMaterial.new()
+ smoke.shader = preload("res://art/galaxy.gdshader")
+ smoke.set_shader_parameter("chart", preload("res://art/space/galaxy.webp"))
+ smoke.set_shader_parameter("steps", 20 if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") else 34)
+ smoke.render_priority = -20
+ body.material_override = smoke
+ body.cast_shadow = 0
+ body.sorting_offset = -200.0
+ add_child(body)
  var rng = RandomNumberGenerator.new()
  rng.seed = 5
- var mm = MultiMesh.new()
- mm.transform_format = MultiMesh.TRANSFORM_3D
- mm.use_colors = true
- var quad = QuadMesh.new()
- quad.size = Vector2.ONE * 0.5
- mm.mesh = quad
- mm.instance_count = 5200
- for k in 5200:
-  var t = rng.randf_range(0.02, 1.0)
-  var ang = (k % 4) * TAU / 4.0 + t * 4.2 + rng.randfn(0.0, 0.24)
-  var r = t * 50.0 + rng.randfn(0.0, 1.4)
-  if k % 6 == 0:
-   r = absf(rng.randfn(0.0, 5.0))
+ # Suns along the arms, a swarm round the middle and a thin halo far above and below the disc.
+ add_child(suns(rng, 11000, 0.34, func(k):
+  var t = pow(rng.randf(), 0.8)
+  var r = t * 49.0 + rng.randfn(0.0, 0.9)
+  var ang = (k % 4) * TAU / 4.0 + t * 4.2 + rng.randfn(0.0, 0.13 if k % 3 else 0.34)
+  if k % 7 == 0:
+   r = absf(rng.randfn(0.0, 4.6))
    ang = rng.randf() * TAU
-  var thick = 0.7 + 3.0 * exp(-r / 5.0)
-  mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * (0.35 + pow(rng.randf(), 6.0) * 2.2)), Vector3(cos(ang) * r, rng.randfn(0.0, thick * 0.5), sin(ang) * r)))
-  mm.set_instance_color(k, Color("9fbcff").lerp(Color("ffd9a8"), clampf(rng.randf() * 0.7 + 0.6 * exp(-r / 9.0), 0.0, 1.0)))
- var haze = MultiMeshInstance3D.new()
- haze.multimesh = mm
- var hm = flare(1.0, Color(1, 1, 1, 0.8)).material_override
- hm.vertex_color_use_as_albedo = true
- haze.material_override = hm
- add_child(haze)
+  var tall = 0.3 + 0.016 * r + 2.1 * exp(-r / 3.6)
+  var warm = clampf(1.25 * exp(-r / 10.0) + 0.25 * rng.randf(), 0.0, 1.0)
+  var col = [Color("8fb4ff"), Color("b9d2ff"), Color("ffffff"), Color("ffd9a8"), Color("ff9f7a")][mini(4, int(pow(rng.randf(), 1.6) * 5.0))].lerp(Color("ffcf94"), warm)
+  return [Vector3(cos(ang) * r, rng.randfn(0.0, tall), sin(ang) * r), 0.3 + pow(rng.randf(), 9.0) * 3.4, Color(col, 0.35 + 0.65 * rng.randf())]))
+ add_child(suns(rng, 1500, 0.3, func(_k):
+  var v = Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * (8.0 + 62.0 * pow(rng.randf(), 1.4))
+  return [v, 0.3 + 0.7 * rng.randf(), Color(Color("ffe2bd"), 0.12 + 0.3 * rng.randf())]))
+ # Star nurseries hang as rosy clouds just off the plane.
+ add_child(suns(rng, 420, 1.9, func(k):
+  var t = 0.18 + 0.8 * rng.randf()
+  var ang = (k % 4) * TAU / 4.0 + t * 4.2 + rng.randfn(0.0, 0.07)
+  var r = t * 48.0
+  return [Vector3(cos(ang) * r, rng.randfn(0.0, 0.4), sin(ang) * r), 0.4 + 1.1 * rng.randf(), Color([Color("ff4f86"), Color("ff7aa8"), Color("5fd8e0"), Color("7f8cff")][rng.randi() % 4], 0.07 + 0.13 * rng.randf())]))
+ # Old globular clusters circle the whole.
+ add_child(suns(rng, 26 * 60, 0.24, func(k):
+  if k % 60 == 0: old = Vector3(rng.randfn(), rng.randfn() * 0.8, rng.randfn()).normalized() * rng.randf_range(12.0, 44.0)
+  var v = Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.32 * pow(rng.randf(), 0.7)
+  return [old + v, 0.4 + 0.7 * rng.randf(), Color(Color("ffdca6"), 0.5)]))
  for q in galaxy.polities:
   if not q.has("home"): continue
   var i = q.home if q.home is int else galaxy.find(q.home)
@@ -114,6 +156,8 @@ func build(g, s):
   if sys.name == "Home":
    n.add_child(flare(2.4, Color(0.4, 0.95, 0.82), ring()))
    n.add_child(title("Home", Color("7deedb"), 24, -36))
+   for c in n.get_children(): c.visible = not plain
+ plain = plain
  refresh()
 
 func refresh():

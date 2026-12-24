@@ -104,8 +104,8 @@ void fragment(){
 	float alt=(length(place)-10.)/land_scale;
 	// Heights are drawn compressed; color by the geological altitude so snow and treelines hold.
 	// Pits may go below the level of the sea and still be dry land.
-	float cut=(mark>19.5&&mark<29.5)?clamp(facies.w,0.,1.):0.;
-	if((mark>19.5&&mark<29.5))alt=max(alt,.03);
+	float cut=(mark>99.5||mark>19.5&&mark<29.5)?clamp(facies.w,0.,1.):0.;
+	if((mark>99.5||mark>19.5&&mark<29.5))alt=max(alt,.03);
 	if(alt>.025)alt=.025+(alt-.025)/(.92-.6*(alt-.025));
 	vec3 face=normalize(cross(dFdx(place),dFdy(place)));
 	if(dot(face,outward)<0.)face=-face;
@@ -225,8 +225,8 @@ void fragment(){
 		float ice=smoothstep(.7,.96,facies.y);
 		float tund=smoothstep(.38,.5,facies.y)*(1.-smoothstep(.66,.84,facies.y));
 		float rain=facies.z;
-		float basalt=(mark>19.5&&mark<29.5)?0.:max(0.,facies.w);
-		float bog=(mark>19.5&&mark<29.5)?0.:max(0.,-facies.w);
+		float basalt=(mark>99.5||mark>19.5&&mark<29.5)?0.:max(0.,facies.w)*(mark==47.?smoothstep(0.,.34,edge):1.);
+		float bog=(mark>99.5||mark>19.5&&mark<29.5)?0.:max(0.,-facies.w);
 		vec3 ink=mix(mineral,detail.bbb,.46);
 		float f1=vnoise(place*3.2);
 		float f2=vnoise(place*12.7+2.);
@@ -930,7 +930,7 @@ void fragment(){
 			}
 			if(mark==47.||mark_nb==47.){
 				// Parícutin: soot-black ash and clinker, rusted and yellowed round the vent.
-				float ash=smoothstep(.18,.55,facies.w);
+				float ash=smoothstep(.18,.55,facies.w)*(mark==47.?smoothstep(.02,.34,edge+.3*(f1-.5)+.12*(f2-.5))*smoothstep(0.,.16,edge):0.);
 				vec3 cinder=mix(vec3(.075,.07,.07),vec3(.23,.20,.185),f2*.6+gd.b*.4);
 				cinder=mix(cinder,vec3(.40,.20,.12),mark==47.?.75*(1.-smoothstep(.06,.20,r0+.07*(f1-.5))):0.);
 				cinder=mix(cinder,vec3(.70,.62,.36),mark==47.?.5*(1.-smoothstep(.02,.10,r0+.05*(f2-.5))):0.);
@@ -1069,11 +1069,11 @@ void fragment(){
 			col=mix(col,rockc,seacliff*(1.-snow)*(1.-white));
 		}
 		// Swash leaves the lowest sand dark and shining.
-		float wetsand=(1.-smoothstep(.004,.011,alt+.004*(f2-.5)))*(1.-smoothstep(.1,.2,slope))*(1.-step(19.5,mark)*(1.-step(29.5,mark)));
+		float wetsand=(1.-smoothstep(.004,.011,alt+.004*(f2-.5)))*(1.-smoothstep(.1,.2,slope))*(1.-(step(19.5,mark)*(1.-step(29.5,mark))+step(99.5,mark)));
 		col*=1.-.3*wetsand;
 		puddle=max(puddle,.22*wetsand);
 		// Ground cut or built up by people wears the stone it was cut from.
-		if((mark>19.5&&mark<29.5)){
+		if((mark>99.5||mark>19.5&&mark<29.5)){
 			float inl=smoothstep(.02,.16,edge+.08*(f2-.5));
 			float steep=smoothstep(.1,.32,slope);
 			float grit2=.8+.4*gd.b;
@@ -1082,7 +1082,25 @@ void fragment(){
 			float bed=hash(vec3(floor(alt*52.+f1*1.2),3.,1.));
 			vec3 red=mix(mix(vec3(.55,.27,.17),vec3(.86,.55,.36),bed),vec3(.80,.62,.47),step(.8,bed));
 			red*=.82+.3*smoothstep(0.,.3,fract(alt*52.+f1*1.2))+.3*(gd.r-.5);
-			if(mark<20.5){
+			if(mark>99.5){
+				// The stone a wonder stands in: its court is paved with it, paths are worn to it, crags show it.
+				vec3 st=mark<100.5?vec3(.70,.65,.55):(mark<101.5?vec3(.80,.66,.45):(mark<102.5?vec3(.66,.38,.26):(mark<103.5?vec3(.47,.46,.43):(mark<104.5?vec3(.27,.26,.26):(mark<105.5?vec3(.64,.47,.34):(mark<106.5?vec3(.82,.80,.75):vec3(.62,.57,.46)))))));
+				// Where the working changes quickly the ground is at an edge, not on a lawn or a bank.
+				float still_=1.-smoothstep(6.,20.,length(vec2(dFdx(cut),dFdy(cut)))/max(1e-5,length(fwidth(place))));
+				// The tile's own ground runs right up to the walls. It is only worn, a little more the nearer one comes.
+				float patch_=smoothstep(.38,.72,f2*.7+f1*.3+.2*(gd.g-.5));
+				vec3 track=mix(col,st*vec3(.94,.88,.78)*grit2,.62);
+				vec3 worn=mix(col,st*vec3(.92,.88,.80)*grit2,(mark>106.5?.12:.24)+(mark>106.5?.34:.42)*patch_);
+				vec3 lawn=mix(col,mix(vec3(.24,.40,.13),vec3(.38,.52,.20),f2)*(.8+.4*gd.b),.6-.3*dry);
+				vec3 bank=mix(col,st*.62*grit2,.5);
+				vec3 crag=mix(st*.62,st*1.08,f1*.45+f2*.55)*(.66+.68*gd.g)*(.93+.07*step(.3,fract(alt*30.+f1*3.4+f2)));
+				col=mix(col,crag,.8*smoothstep(.3,.55,slope+.3*(f2-.5)+.15*(f1-.5))*(1.-snow));
+				col=mix(col,lawn,smoothstep(.12,.36,cut)*still_*(1.-steep));
+				col=mix(col,bank,smoothstep(.42,.54,cut)*still_);
+				col=mix(col,track,smoothstep(.6,.78,cut)*(1.-smoothstep(.8,.95,cut)));
+				col=mix(col,worn,smoothstep(.45,1.,cut)*(1.-.8*steep));
+				if(cut>.3)snow*=.5;
+			}else if(mark<20.5){
 				vec3 pale=mix(vec3(.66,.61,.53),vec3(.82,.78,.69),f2);
 				pale=mix(pale,pale*vec3(1.05,.86,.7),dry*.7);
 				// Drill lines down the faces, pale dust and wheel tracks on the benches.

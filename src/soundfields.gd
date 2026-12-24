@@ -4,6 +4,8 @@ const Almanac = preload("res://src/almanac.gd")
 var playing = {}
 var targets = {}
 var timer = 0.0
+## The sound of the wonder in view, or of the men building it.
+var voice = ""
 var veil = AudioEffectLowPassFilter.new()
 const BEDS = {
  "Taiga": "boreal", "Forest": "boreal", "Jungle": "canopy", "Tundra": "ridgewind",
@@ -57,6 +59,7 @@ func mix_field(g, sim, enabled, gain, delta):
      var stage = sim.stage(c)
      var key = "embers" if stage == 0 else ("workyard" if stage < 4 else "foundry")
      add_layer(key, 0.94 if i == focus else 0.29)
+   if voice: add_layer(voice, 1.0)
    if g.local_weather != "":
     add_layer("ridgewind" if g.local_weather == "Snow" else "showers", 1.0)
    var keys = targets.keys()
@@ -67,27 +70,27 @@ func mix_field(g, sim, enabled, gain, delta):
   if enabled: add_layer("orbits", 1.0)
   for k in targets:
    if playing.has(k) or targets[k] < 0.025 or playing.size() >= 12: continue
-   var voice = AudioStreamPlayer.new()
-   voice.stream = load("res://audio/%s.ogg" % k)
-   voice.stream.loop = true
-   voice.bus = "Ambience"
-   voice.volume_db = -70.0
-   add_child(voice)
-   voice.play(fmod(g.time, voice.stream.get_length()))
-   playing[k] = voice
+   var one = AudioStreamPlayer.new()
+   one.stream = load("res://audio/%s.ogg" % k)
+   one.stream.loop = true
+   one.bus = "Ambience"
+   one.volume_db = -70.0
+   add_child(one)
+   one.play(fmod(g.time, one.stream.get_length()))
+   playing[k] = one
  # Close to the ground sound is bright and near; a few kilometres up only the low notes carry.
  var near = pow(1.0 - smoothstep(2.4, 12.0, g.range_now), 1.6) * 1.25
  var open = 1.0 - smoothstep(3.0, 14.0, g.range_now)
  veil.cutoff_hz = lerpf(veil.cutoff_hz, 320.0 * pow(56.0, open), 1.0 - exp(-delta * 4.0))
  for k in playing.keys():
-  var voice = playing[k]
+  var one = playing[k]
   var target = targets.get(k, 0.0) * gain * near
   if k == "orbits": target = targets.get(k, 0.0) * gain * smoothstep(13.0, 30.0, g.range_now) * 0.55
   elif k == "ridgewind": target = targets.get(k, 0.0) * gain * maxf(near, 0.8 * smoothstep(5.0, 10.0, g.range_now) * (1.0 - smoothstep(12.0, 22.0, g.range_now)))
-  if k == "orbits": voice.pitch_scale = 0.5
-  var value = lerpf(db_to_linear(voice.volume_db), target * 0.157, 1.0 - exp(-delta * 2.1))
-  voice.volume_db = linear_to_db(maxf(1e-05, value))
+  if k == "orbits": one.pitch_scale = 0.5
+  var value = lerpf(db_to_linear(one.volume_db), target * 0.157, 1.0 - exp(-delta * 2.1))
+  one.volume_db = linear_to_db(maxf(1e-05, value))
   if target <= 0.001 and value < 0.0009:
-   voice.stop()
-   voice.queue_free()
+   one.stop()
+   one.queue_free()
    playing.erase(k)

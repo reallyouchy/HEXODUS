@@ -38,7 +38,7 @@ const COUNCIL_AGE = 10
 const TIERS = [["World council", "Steam Engine"], ["Planetary organization", "Rocketry"], ["Interplanetary council", "Reusable Heavy-Lift Spacecraft"], ["Stellar organization", "Interstellar Propulsion"], ["Galactic organization", "Galactic Charter"], ["Intergalactic institution", "Black Hole Singularity"]]
 
 func agents(sim, f):
- var n = 0
+ var n = sim.Boons.rule(sim, f, "agents")
  for t in AGENT_TECH:
   if t in f.tech: n += 1
  return n

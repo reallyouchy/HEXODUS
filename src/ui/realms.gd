@@ -134,7 +134,7 @@ static func right(app, scale, place, heading, under, facts, missions):
  var f = sim.p
  var kind = R.kind(sim, scale, place)
  var d = ui.panel(app.hud, 1092, 72, 330, 640, ui.INK, ui.LINE, 4)
- ui.block(d, 1, 1, 328, 66, Color("1a5053"))
+ ui.block(d, 1, 1, 328, 66, Color("2f9a955c"))
  ui.fit(ui.txt(d, heading, 16, 6, 300, 32, 22, ui.PALE, true), 296)
  ui.txt(d, under, 16, 38, 300, 24, 14, ui.MUTED)
  var tabs = TABS if scale != "galactic" else TABS.slice(0, 3)

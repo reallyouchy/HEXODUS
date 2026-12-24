@@ -157,7 +157,7 @@ static func markets(sim):
 
 static func pay(sim):
  var f = sim.p
- f.weariness = clampf(f.get("weariness", 0.0) + (DATA.wear if f.war.any(func(w): return w < sim.players.size()) else -DATA.recover), 0.0, DATA.exhaustion)
+ f.weariness = clampf(f.get("weariness", 0.0) + (DATA.wear if f.war.any(func(w): return w < sim.players.size()) else -DATA.recover * (1 + sim.Boons.rule(sim, f, "rest"))), 0.0, DATA.exhaustion)
  if not sim.has("Currency"): return
  var cost = DATA.unit * sim.troops(f.id).size()
  for c in sim.towns(f.id):

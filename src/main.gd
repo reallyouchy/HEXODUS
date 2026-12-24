@@ -225,6 +225,7 @@ func title_galaxy():
  backplate.texture = load("res://art/firmament.jpg")
  if starmap.galaxy != sim.galaxy: starmap.build(sim.galaxy, sim)
  starmap.selected = ""
+ starmap.plain = true
  starmap.pitch = 0.42
  starmap.distance = 82.0
  starmap.cam.h_offset = -14.0
@@ -276,6 +277,11 @@ func soundscape(delta):
  g.motion = not calm
  g.steady = calm or not camera_shake
  g.quick = quick
+ if not is_instance_valid(presence):
+  presence = preload("res://src/presence.gd").new()
+  g.land.add_child(presence)
+ if active: presence.update(g, sim, delta)
+ field.voice = "workyard" if is_instance_valid(site_works) and cine_t < RAISE else presence.bed
  field.mix_field(g, sim, active, vol_amb, delta)
 
 func _process(delta):
@@ -374,7 +380,7 @@ func show_title():
  else: title_galaxy()
  var tint = GradientTexture2D.new()
  tint.gradient = Gradient.new()
- tint.gradient.colors = PackedColorArray([Color("113436c9"), Color("11353800")])
+ tint.gradient.colors = PackedColorArray([Color("1a6468a8"), Color("1a646800")])
  tint.fill_to = Vector2(0.52, 0)
  var veil = ui.put(hud, TextureRect.new(), 0, 0, 1440, 810)
  veil.texture = tint
@@ -500,7 +506,7 @@ func setup_civilization(d):
  grad.fill_from = Vector2(0.0, 0.0)
  grad.fill_to = Vector2(0.52, 0.0)
  grad.gradient = Gradient.new()
- grad.gradient.colors = PackedColorArray([Color("133a3cef"), Color("133a3c00")])
+ grad.gradient.colors = PackedColorArray([Color("17595dd8"), Color("17595d00")])
  var veil = ui.put(portrait, TextureRect.new(), 0, 0, 584, 176)
  veil.texture = grad
  ui.icon(portrait, "../civilizations/" + row[6], 22, 14, 50, accent)
@@ -916,9 +922,9 @@ func close():
  rebuild()
 
 func frame(caption, w = 860, h = 614):
- var shade = ui.panel(hud, 0, 0, 1440, 810, Color("0f2e309e"), ui.CLEAR)
+ var shade = ui.panel(hud, 0, 0, 1440, 810, Color("0f3a3e66"), ui.CLEAR)
  var d = ui.panel(shade, (1440 - w) / 2.0, (810 - h) / 2.0, w, h, ui.INK, ui.GOLD, 5)
- ui.block(d, 2, 2, w - 4, 68, Color("1a5053"))
+ ui.block(d, 2, 2, w - 4, 68, Color("2f9a955c"))
  ui.txt(d, caption, 70, 11, w - 140, 46, 30, ui.PALE, true, 1)
  ui.rule(d, 1, 70, w - 2, ui.GOLD)
  if caption not in ["Victory", "Defeat"]: ui.glyph(d, "Close", w - 58, 13, 43, 42, close, "Close  ·  Esc", 2)
@@ -942,6 +948,7 @@ func rebuild():
   "Religion": religion()
   "Government": government()
   "Reform":reform_offer()
+  "Capital":capital_choice()
   "Diplomacy": diplomacy()
   "Audience": audience()
   "Self": self_view()
@@ -1093,6 +1100,10 @@ func end_cinematic():
  # A disaster that is skipped stops there, rather than playing on over the next scene.
  if cine and cine_mode == "disaster" and cine_t < cine_len: g.calamity.clear()
  if cine and cine_mode == "war": leave_war()
+ if is_instance_valid(site_works): site_works.finish()
+ site_works = null
+ if cine_mode == "wonder": g.fixed_hour = -1.0
+ g.fixed_year = -99.0
  if cine: cine.queue_free()
  if is_instance_valid(song): song.queue_free()
  music.stream_paused = false
@@ -1118,7 +1129,12 @@ func end_cinematic():
 
 ## A scene made for its subject: wonders orbit through a day and night; natural wonders get a slow
 ## reveal; disasters shake or darken; a great person gets a close, warm shot. Any key or click skips.
-const SCENE_LEN = {"wonder": 9.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0}
+## Seconds of building at the start of a wonder's scene.
+const RAISE = 5.6
+var site_works = null
+var presence = null
+var hammer = 0.0
+const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0}
 func scene(kind, at, title, line, sound = "sting", sub = ""):
  if (calm and kind != "work") or sim.humans != 1 or mode != "play":
   if kind == "disaster" and staged:
@@ -1143,6 +1159,11 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
   var row = sim.hazards.KINDS.get(sub, {})
   if row: ui.txt(cine.get_node("Words"), "%s   ·   %s" % [row.harm.capitalize() if row.harm.length() < 20 else row.harm[0].to_upper() + row.harm.substr(1), "Your people know how to soften the blow" if sim.has(row.guard) else row.guard + " would soften the blow"], 120, 682, 1200, 30, 16, ui.TEXT, false, 1)
  if kind == "work": gallery(sub)
+ if kind == "wonder":
+  site_works = preload("res://src/raising.gd").new()
+  g.land.add_child(site_works)
+  site_works.setup(g, at, title)
+  hammer = 0.8
  g.focus(at)
  g.glide = 4.0
  var tint = {"disaster": {"Eruption": Color(0.6, 0.15, 0.02, 0.22), "Wildfire": Color(0.6, 0.2, 0.02, 0.2), "Flood": Color(0.05, 0.2, 0.4, 0.22), "Tsunami": Color(0.05, 0.25, 0.45, 0.22), "Hurricane": Color(0.1, 0.12, 0.18, 0.3), "Blizzard": Color(0.8, 0.85, 0.95, 0.25), "Drought": Color(0.55, 0.4, 0.1, 0.2), "Earthquake": Color(0.3, 0.22, 0.12, 0.12), "Tornado": Color(0.12, 0.14, 0.16, 0.22), "Meteorite": Color(0.35, 0.15, 0.03, 0.12), "Sandstorm": Color(0.5, 0.33, 0.12, 0.2), "Locusts": Color(0.3, 0.28, 0.08, 0.14), "Avalanche": Color(0.6, 0.68, 0.78, 0.12), "Plague": Color(0.24, 0.28, 0.08, 0.26)}.get(sub, Color(0, 0, 0, 0.2)),
@@ -1209,10 +1230,19 @@ func scene_step():
     cine_t = minf(cine_t, 1.8)
    elif is_instance_valid(court) and court_mood == "": court_mood = "Angry"
   "wonder":
-   g.distance = lerp(cine_keep, 3.4, smoothstep(0.0, 0.25, f))
-   g.tilt_override = lerp(0.6, 1.02, smoothstep(0.0, 0.3, f))
-   g.heading = cine_t * 0.55
-   g.night_override = 0.5 - 0.5 * cos(f * TAU)
+   # Days rush past while it goes up, then the camera circles the finished work from dawn, through noon and dusk, to dawn.
+   var done = clampf(cine_t / RAISE, 0.0, 1.0)
+   var orbit = clampf((cine_t - RAISE) / (cine_len - RAISE), 0.0, 1.0)
+   g.distance = lerpf(lerpf(cine_keep, 1.3, smoothstep(0.0, 0.16, f)), 1.85, smoothstep(0.32, 0.75, f))
+   g.tilt_override = lerpf(0.6, 1.0, smoothstep(0.0, 0.2, f)) - 0.1 * sin(orbit * PI)
+   g.heading = 0.05 * cine_t + TAU * smoothstep(0.0, 1.0, orbit) - 0.5
+   g.fixed_hour = -1.3 + (TAU * 2.0 * done if done < 1.0 else (TAU + 0.9) * smoothstep(0.0, 1.0, orbit))
+   # A year of building, then a year around the finished work, ending in today's season.
+   g.fixed_year = Almanac.angle(sim.turn) + TAU * (done if done < 1.0 else smoothstep(0.0, 0.96, orbit))
+   if is_instance_valid(site_works): site_works.progress(done)
+   if done < 0.9 and cine_t > hammer:
+    hammer = cine_t + randf_range(0.45, 0.9)
+    sfx("tentpeg")
   "natural":
    var far = 1.5 if cine_kind == "0" else 1.0
    g.distance = lerp(5.5, 3.6, smoothstep(0.0, 1.0, f)) * far
@@ -1820,7 +1850,7 @@ func next_turn():
  for k in sim.wonders:
   if not wonders_before.has(k) and sim.wonders[k] == sim.p.id:
    var home_city = sim.towns(sim.p.id).filter(func(c): return k in c.built)
-   if home_city: queue.append(["wonder", home_city[0].at, k, "Completed in " + home_city[0].name, "dawn", ""])
+   if home_city: queue.append(["wonder", home_city[0].get("sites", {}).get(k, home_city[0].at), k, "Completed in " + home_city[0].name, "dawn", ""])
  for u in sim.units:
   if u.get("uid", -1) in sim.arrivals and u.owner == sim.p.id:
    queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.PEOPLE[u.person][2], "discover", ""])
@@ -2226,6 +2256,7 @@ func heads_up():
  top_bar()
  atlas.land_marks.clear()
  atlas.site_marks.clear()
+ atlas.site_notes.clear()
  atlas.people_marks = settle if settle and city_tab == "Population" and actor == null else null
  atlas.route_marks.clear()
  atlas.strike_marks = [[], []]
@@ -2252,6 +2283,9 @@ func heads_up():
   for i in sim.Works.core_tiles(sim, settle): atlas.site_marks[i] = placing
  elif placing in sim.Works.INFRA and settle:
   for i in sim.improve_sites(settle, placing): atlas.site_marks[i] = placing
+  if sim.Highways.link(placing): for i in atlas.site_marks:
+   var tiles = sim.Highways.missing(sim, settle, placing, i).size()
+   atlas.site_notes[i] = "%s   ·   %d tile%s   ·   %s" % [sim.city_at(i).name, tiles, "" if tiles == 1 else "s", turns_left(sim.city_cost(settle, "%s@%d" % [placing, i]), max(1, sim.income(settle)[1]))]
  elif placing and settle:
   var spots = sim.Works.wonder_sites(sim, settle, placing) if placing in sim.WONDERS else sim.Works.building_sites(sim, settle, placing)
   for i in spots: atlas.site_marks[i] = placing
@@ -2425,7 +2459,8 @@ func sited(k): return rural(k) or k in sim.WONDERS or k in sim.Works.PAIRS and (
 
 func begin_site(k):
  placing = "" if placing == k else k
- if placing: toast("Click a marked tile for the %s%s" % [sim.title(k).to_lower(), "   ·   " + sim.Works.demand(k) if k in sim.WONDERS else ""])
+ if placing and sim.Highways.link(k): toast("Click the city this %s should reach. Each tile takes %d industry" % [k.to_lower(), sim.item_cost(k)])
+ elif placing: toast("Click a marked tile for the %s%s" % [sim.title(k).to_lower(), "   ·   " + sim.Works.demand(k) if k in sim.WONDERS else ""])
  rebuild()
 
 func place_at(id):
@@ -2547,7 +2582,7 @@ func about(k):
  if k in sim.UNITS: text = "%s   ·   power %d" % [sim.UNITS[k][7], sim.UNITS[k][2]]
  elif rural(k): text = sim.RURAL[k][1]
  elif k in sim.Projects.ROWS: text = "Project   ·   " + sim.Projects.ROWS[k][2]
- else: text = sim.BUILD[k][2]
+ else: text = sim.about(k) if k in sim.WONDERS else sim.BUILD[k][2]
  var bill = sim.bill_text(k)
  return text + "\nCosts %d industry%s" % [sim.item_cost(k), "   ·   %s, paid when it is ordered" % bill if bill else ""]
 
@@ -2621,6 +2656,7 @@ func city_production(d, c, v):
  if c.job:
   var short = sim.lacking(c, c.job) if not sim.paid(c, c.job) else {}
   var doing = sim.order_name(c.job)
+  var bound = " to " + sim.city_at(sim.order_site(c.job)).name if sim.Highways.link(doing) and sim.city_at(sim.order_site(c.job)) else ""
   emblem(now, doing, 8, 3, 28)
   ui.txt(now, sim.title(doing), 42, 3, 160, 26, 15 if sim.title(doing).length() > 14 else 17, ui.PALE, true)
   if short: ui.txt(d, "Needs " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])), 14, y + 51, 312, 20, 12, Color("ff9783"), false, 1)
@@ -2666,7 +2702,7 @@ func city_production(d, c, v):
    emblem(b, k, 6, 6, 28)
    ui.txt(b, sim.title(k), 42, 1, 130, 22, 14 if sim.title(k).length() < 15 else 12, ui.PALE)
    ui.txt(b, sim.bill_text(k), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
-   var status = turns_left(sim.city_cost(c, k) - sim.progress(c, k), max(1, v[1]))
+   var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, k) - sim.progress(c, k), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
    ui.txt(b, status, 172, 1, 80, 22, 11, ui.SEA, false, 2)
    ui.btn(a, "+" if action.is_valid() or missing else "✓", 266, ry, 40, 40, action, 0, "Add to queue" if action.is_valid() else ("Not enough materials" if missing else "Already ordered"), 18)
@@ -2675,7 +2711,7 @@ func city_production(d, c, v):
   ui.txt(a, "WONDERS WITH UNMET CONDITIONS", 8, ry + 12, 300, 24, 13, ui.MUTED)
   ry += 40
   for k in barren:
-   var b = ui.btn(a, "", 4, ry, 302, 36, Callable(), 0, "%s   ·   needs %s" % [sim.BUILD[k][2], sim.Works.demand(k)])
+   var b = ui.btn(a, "", 4, ry, 302, 36, Callable(), 0, "%s   ·   needs %s" % [sim.about(k), sim.Works.demand(k)])
    emblem(b, k, 5, 4, 28, true)
    ui.txt(b, k, 38, 5, 116, 26, 14, ui.MUTED)
    ui.txt(b, sim.Works.demand(k), 154, 6, 142, 24, 11, ui.MUTED, false, 2)
@@ -2886,7 +2922,7 @@ func knowledge():
   var mode = 3 if known else (1 if name == p.target else (0 if st[1] else 4))
   var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), mode)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  if name == tree_sel: card.add_theme_stylebox_override("normal", ui.box(Color("1d585b"), ui.GOLD, 5, 2))
+  if name == tree_sel: card.add_theme_stylebox_override("normal", ui.box(Color("2f918ad0"), ui.GOLD, 5, 2))
   var col = Color(lore.BRANCHES[n.branch])
   if not known and not st[1]: col = col.darkened(0.36)
   ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.DARK if mode == 1 and name != tree_sel else col)
@@ -2900,7 +2936,7 @@ func knowledge():
    motion.tween_property(card, "position", at, 0.32)
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
- ui.block(view, 1, 573, 750, 30, Color("143e40f5"))
+ ui.block(view, 1, 573, 750, 30, Color("1c6468b0"))
  ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to learn", 0, 575, 752, 25, 13, ui.MUTED, false, 1)
  tint_tree(ctx)
  tech_list(d, ctx)
@@ -3418,7 +3454,7 @@ func reform_offer():
  var w=680./cards.size()
  for i in cards.size():
   var k=cards[i]
-  var card=ui.panel(d,40+i*w,154,w-12,176,Color("1d585b") if i==0 else ui.BLUE,ui.SEA if i==0 else ui.LINE)
+  var card=ui.panel(d,40+i*w,154,w-12,176,Color("2f918ad0") if i==0 else ui.BLUE,ui.SEA if i==0 else ui.LINE)
   ui.txt(card,"IN OFFICE" if i==0 else "NEW",6,10,w-24,22,13,ui.SEA if i==0 else ui.GOLD,false,1)
   ui.txt(card,k,6,34,w-24,36,22 if k.length()<14 else 17,ui.PALE,true,1)
   ui.txt(card,sim.GOVS[k][2]+"\nper settlement",6,74,w-24,46,16,ui.TEXT,false,1)
@@ -3435,7 +3471,7 @@ func settle_reform(k):
  var msg=sim.change_gov(k)
  if msg:toast(msg);return
  sfx("gavel")
- open("Government")
+ open("Capital" if sim.p.get("choose_capital",false) else "Government")
 
 func early_policies():
  var msg=sim.open_policies()
@@ -3451,7 +3487,43 @@ func set_gov(k):
  confirming=-1
  var msg = sim.change_gov(k)
  if msg: toast(msg)
- else:sfx("gavel")
+ else:
+  sfx("gavel")
+  if sim.p.get("choose_capital",false):
+   open("Capital")
+   return
+ rebuild()
+
+## The first government needs a seat. Every city is listed with what speaks for it.
+func capital_choice():
+ var mine=sim.towns(sim.p.id)
+ mine.sort_custom(func(a,b):return a.pop>b.pop)
+ var d=frame("Choose your capital",760,540)
+ ui.txt(d,"Your first government needs a seat. The palace rises there, loyalty is strongest near it, and some wonders can only stand beside it.",60,84,640,56,17,ui.MUTED,false,1,true)
+ var a=ui.scroll(d,40,152,690,330,maxi(320,mine.size()*62))
+ for i in mine.size():
+  var c=mine[i]
+  var v=sim.income(c)
+  var b=ui.btn(a,"",0,i*62,664,54,settle_capital.bind(c.at),3 if i==0 else 0,"Make %s the capital"%c.name)
+  emblem(b,"Capital",12,11,32)
+  ui.txt(b,c.name,56,4,220,28,20,ui.PALE,true)
+  ui.txt(b,"%d resident%s   ·   %d building%s"%[c.pop,"" if c.pop==1 else "s",c.built.size(),"" if c.built.size()==1 else "s"],56,29,240,22,14,ui.MUTED)
+  var land=[]
+  if sim.shore(c)>=0:land.append("coast")
+  if sim.world.tiles[c.at].river>=0:land.append("river")
+  if sim.world.tiles[c.at].kind=="Hills":land.append("hill")
+  ui.txt(b,"%d industry   ·   %d scholarship%s"%[v[1],v[2],"   ·   "+", ".join(land) if land else ""],300,14,350,26,15,ui.SEA,false,2)
+ ui.txt(d,"You can close this and keep %s."%sim.capital(sim.p.id).name,60,494,640,28,15,ui.MUTED,false,1)
+
+func settle_capital(at):
+ var c=sim.city_at(at)
+ if c==null or c.owner!=sim.p.id:return
+ sim.crown(c)
+ sfx("dawn")
+ close()
+ g.focus(at)
+ toast("%s is your capital"%c.name)
+ update_map(true)
  rebuild()
 
 func set_policy(k):
@@ -3488,6 +3560,7 @@ func open_galaxy():
  orrery.visible = false
  webmap.visible = false
  starmap.build(sim.galaxy, sim)
+ starmap.plain = false
  starmap.cam.h_offset = 0.0
  starmap.pitch = 0.95
  starmap.distance = 90.0
@@ -4554,10 +4627,11 @@ const GUIDE = [
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics come after founding a religion: each asks for three steps, listed in the Religion screen, and the first people to finish them keeps it. Artifacts come from archeologists and paleontologists, who dig at sites marked on the map. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Great People and Works panel moves works between them."],
  ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. Train new hunters or a scout from the camp to keep exploring and hunting."],
- ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them."],
+ ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
+ ["Barbarian camps", "Camps rise in open country that nobody can see. They grow from huts to a stronghold and send out raiders, horsemen and war bands that rob travellers, burn infrastructure and besiege towns. Some ask for tribute and may still betray you. A town they storm is razed; a people's last town is only sacked. Scouts, forts and patrols keep hidden country watched, and burning a camp pays gold."],
  ["Infrastructure", "Cities raise infrastructure on the rural tiles they control: farms, pastures, plantations, mines, quarries, lumber mills, windmills, forts, fisheries, roads and power plants. Choose one under Production, then click a marked tile. Each costs industry and materials and needs the right ground. A deposit gives twice as much with its own infrastructure. Roads share a tile with anything else."],
  ["Buildings and their sites", "Buildings join the city. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
- ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought."],
+ ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought. Notre-Dame, the Pantheon, the Colosseum and others like them rise in the city centre instead, one to each centre tile. Every wonder has a bonus of its own. Where a wonder belongs to a faith, you must found a religion first."],
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials go into one stockpile shared by all your cities, shown in the top bar. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],

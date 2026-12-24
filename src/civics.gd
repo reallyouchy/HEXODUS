@@ -25,7 +25,7 @@ static func moves(f, k, domain):
 ## Industry needed for an item, after a people's own traditions.
 static func price(sim, f, k):
  k = sim.order_name(k)
- if sim.Projects.ROWS.has(k): return sim.Projects.price(k)
+ if sim.Projects.ROWS.has(k): return roundi(sim.Projects.price(k) * (1.0 - (sim.Boons.rule(sim, f, "space%") / 100.0 if sim.Projects.ROWS[k][5] else 0.0)))
  var base = sim.UNITS[k][1] if k in sim.UNITS else (sim.BUILD[k][1] if k in sim.BUILD else 6 + 4 * sim.address(Works.INFRA[k].tech)[0] - 2 * int(Works.INFRA[k].get("link", false)))
  match f.civ:
   0: if k in sim.WONDERS: base *= 0.75
@@ -33,6 +33,8 @@ static func price(sim, f, k):
   16: if k in sim.UNITS and sim.UNITS[k][7] == "Sea": base *= 0.7
   17: if k in MELEE: base *= 0.7
   13: if k == "Settler" or k in Works.INFRA: base *= 0.7
+ if k in Works.INFRA: base *= 1.0 - sim.Boons.rule(sim, f, "infra%") / 100.0
+ if k in sim.WONDERS: base *= 1.0 - sim.Boons.rule(sim, f, "wonder%") / 100.0
  # Everything takes twice the work it did before 0.32.
  base *= 2
  return maxi(1, roundi(base * Roster.price(sim, f, k) * sim.Faiths.price(f, k) * (0.85 if sim.UNITS.has(k) and sim.UNITS[k][2] > 0 and sim.Clans.granted(sim, f, "Forge treaty") else 1.0)))

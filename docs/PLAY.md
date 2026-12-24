@@ -132,6 +132,25 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.35
+- **67 wonders, one list.** Holy wonders and wonders are the same thing now. Some still ask you to found a religion first. 23 are new, among them Sigiriya (Lion Rock), the Alhambra, Angkor Thom, Bagan, the Burj Khalifa, Christ the Redeemer, Himeji Castle, the Las Vegas Strip, Mont-Saint-Michel, Notre-Dame, the Pantheon, Prambanan, the Sagrada Família, the Sydney Opera House, the Terracotta Army and Tikal, with the rest of the seven wonders of the ancient world and the new seven.
+- **Every wonder shapes its land.** It takes a whole tile and brings its own hills, water, planting, village and animals, and the ground runs into the country around it. Neuschwanstein stands on a crag, Lalibela is sunk in rock, and Machu Picchu has its peaks.
+- **Islands.** The Statue of Liberty, the Colossus, the Great Lighthouse, Mont-Saint-Michel and the Sydney Opera House are built in shallow water beside the shore, on land they raise for themselves.
+- **Wonders in the city.** The Parthenon on its acropolis, the Colosseum, the Pantheon, Notre-Dame, Hagia Sophia, the Burj Khalifa, the Las Vegas Strip and others rise in the city centre, one to each centre tile, and the town grows round them.
+- **Sizes that agree.** Wonders are drawn to one scale taken from their real size.
+- **A bonus of its own** for every wonder: lasting, local or given once.
+- **Strict ground.** Each wonder asks for its own kind of land, climate and surroundings, and Production tells you which. Abu Simbel and Varanasi need a river, Neuschwanstein needs mountains and woods beside it, and Lion Rock needs a height in hot, wooded country.
+- **As their builders left them.** Later additions are gone. The Terracotta Army lies in its earthen pits, the Colosseum has its awning, and Hagia Sophia is the church of Justinian.
+- **Wonder scenes** show the building going up through a year of seasons, then an orbit through a day, a night and another year.
+- **Life around wonders.** Gulls, storks, incense, blossom, fireflies, spray, falling leaves and searchlights belong to the places they suit, each with its own sound. Stone, tile and timber now have relief that catches the light, and lamps wash the walls at night.
+- **Roads** go to a city you choose. The price is industry for each tile of the way, and upgrades work the same.
+- **Choose your capital** when you form your first government.
+- **Ice-age beasts.** Mammoths, woolly rhinos, giant elk, giant sloths, sabertooths, cave lions, dire wolves and cave bears fill the stone ages, attack boldly, and die out little by little.
+- **Barbarian camps** rise where nobody is looking, grow, and send out bands that rob, burn, ask tribute, break their word and besiege towns. A town they storm is razed. A people's last town is only sacked.
+- **A new look.** Panels are clear teal glass, and the galaxy is a real body of light with depth, dust and many thousands of suns.
+- **Babylon's Processional way** brings the Ishtar Gate and blue glazed city walls.
+- **Towns** have markets, wells, fountains, street lamps, shade trees, gardens, carts and boats.
+
 ## New in 0.34
 
 This version joins the two halves of 0.32: sieges, governors, the world council and 71 peoples on one side, loyalty, the ages of space and the museum on the other.
@@ -163,7 +182,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Captured cities** can be annexed, made a puppet or razed, and the world remembers which.
 - **World council** from the Industrial age, with terraced seats, votes for peoples and city states, and a world election.
 - **Governors** with eleven lines of promotions, unlocked by governments and assigned to cities.
-- **Houses of worship** for each faith. The old sacred sites are now holy wonders.
+- **Houses of worship** for each faith. The old sacred sites are now wonders like any other, some of which ask for a faith of your own.
 - **Great works, relics and artifacts** each give their city a gift of their own.
 - **Industry is no longer stored**, everything costs twice as much to build, and units learn half as fast. Each border hex costs more than the last, and cities grow from the center outward.
 - **Thirteen great people**, from Themistocles to Mae Jemison.

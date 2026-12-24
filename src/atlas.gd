@@ -18,6 +18,7 @@ var guiding = false
 var cloud = false
 var land_marks = {}
 var site_marks = {}
+var site_notes = {}
 ## The city whose residents are being placed, or null.
 var people_marks = null
 var route_marks = {}
@@ -111,7 +112,6 @@ func plate(rect, rim, ground, wide = 1):
   var st = ui.box(Color(ground, 0.94), rim, 6, wide)
   st.shadow_color = Color(0, 0, 0, 0.35)
   st.shadow_size = 4
-  st.shadow_offset = Vector2(0, 2)
   plates[key] = st
  draw_style_box(plates[key], rect)
 
@@ -146,7 +146,7 @@ func coin(pos, k, r = 16.0):
   var path = "res://art/icons/res/%s.svg" % k
   coins[k] = load(path) if ResourceLoader.exists(path) else null
  draw_circle(pos + Vector2(0, 2), r + 1.5, Color(0, 0, 0, 0.35))
- draw_circle(pos, r, Color("194b4ff2"))
+ draw_circle(pos, r, Color("1f6d70d8"))
  draw_arc(pos, r, 0, TAU, 40, RIMS.get(game.Works.RES.get(k, ["Material"])[0], ui.TEXT), 2.0, true)
  if coins[k]: draw_texture_rect(coins[k], Rect2(pos - Vector2.ONE * r * 0.76, Vector2.ONE * r * 1.52), false)
  else: draw_string(ui.BODY, pos + Vector2(-r, 5), k.left(2), HORIZONTAL_ALIGNMENT_CENTER, r * 2, 14, ui.TEXT)
@@ -172,7 +172,7 @@ func city_bars(c, pos):
  if f < 1.0 or full > 0: bar(Rect2(pos.x - w / 2, y, w, 7), f, Color("e2574c").lerp(Color("79c86a"), smoothstep(0.25, 0.8, f)))
 
 func bar(rect, f, col):
- draw_rect(rect.grow(1), Color("153f42ea"))
+ draw_rect(rect.grow(1), Color("1c6468c8"))
  draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(f, 0.0, 1.0), rect.size.y)), col)
 
 func _draw():
@@ -270,12 +270,13 @@ func _draw():
   if not show.units or b.at not in game.p.vision or globe.range_now > 9.0: continue
   var spec = game.Wildlife.KINDS[b.kind]
   var pos = globe.screen(b.at, 0.24)
-  var tone = Color("ef7c62") if spec[5] == "hunt" else (Color("e9b769") if spec[5] == "stand" else Color("a8d58c"))
+  var tone = Color("e2413a") if b.has("tribe") else Color("ef7c62") if spec[5] == "hunt" else (Color("e9b769") if spec[5] == "stand" else Color("a8d58c"))
   # The same round badge that people's units wear, with a paw in it and a rim that says how the animal takes to people.
   pos.y -= 26
   draw_circle(pos, 14, Color("2a2f1e"))
-  draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / spec[1] - PI / 2, 30, tone, 2.4, true)
-  paw(pos, tone.lightened(0.45))
+  draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, tone, 2.4, true)
+  if b.has("tribe"): picture("../production/rebel", pos, 20, Color("ffb09a"))
+  else: paw(pos, tone.lightened(0.45))
  var done = {}
  var walled = {}
  for c in game.cities: walled[c.at] = true
@@ -307,7 +308,7 @@ func _draw():
   var held = game.shown_res(t)
   if held and not previewing and show.res: caption += "   ·   " + held
   var herd = game.beast_at(hovered) if hovered in game.p.vision else null
-  if herd: caption = "%s   ·   %d%% health   ·   %s" % [herd.kind, 100 * herd.hp / game.Wildlife.KINDS[herd.kind][1], {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people"}[game.Wildlife.KINDS[herd.kind][5]]]
+  if herd: caption = "%s   ·   %d%% health   ·   %s" % [herd.kind, 100 * herd.hp / game.Wildlife.full(herd), {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people", "raid": "raids and burns", "camp": "sends out raiders"}[game.Wildlife.KINDS[herd.kind][5]]]
   var offset = Vector2(0, 40)
   if previewing:
    if hovered in game.world.tiles[mover.at].adj: caption += "   ·   %d MP" % game.move_cost(mover, mover.at, hovered)
@@ -350,13 +351,14 @@ func _draw():
   draw_circle(pt, 15.0, Color(ui.INK, 0.85))
   draw_arc(pt, 15.0, 0, TAU, 28, Color(ui.GOLD, glow), 2.5, true)
   draw_rect(Rect2(pt - Vector2(4, 4), Vector2(8, 8)), ui.GOLD)
+  if site_notes.has(id) and pt.x > -900: tag(pt + Vector2(0, 32), site_notes[id], ui.GOLD if hovered == id else ui.SEA, 14)
  for id in price_boxes():
   var rect = boxes[id]
   var info = land_marks[id]
   var hover = rect.has_point(last_mouse)
   var tint = ui.GOLD if info[1] else ui.SEA
   if info[0] > game.p.stock.Gold: tint = Color("ef967e")
-  draw_rect(rect, Color("1d585b") if hover else ui.INK)
+  draw_rect(rect, Color("2f918ad0") if hover else ui.INK)
   draw_rect(rect, tint, false, 2.0 if hover or info[1] else 1.0)
   draw_string(ui.BODY, rect.position + Vector2(0, 19), "%d g" % info[0], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, tint)
   if info[1]: tag(rect.get_center() - Vector2(0, 28), "Next ~%dt" % info[1], ui.GOLD, 13)
@@ -472,7 +474,7 @@ func draw_people(c):
   var pinned = id in c.locked
   var hot = last_mouse.distance_to(pt) < 19
   var tint = ui.GOLD if pinned else (ui.SEA if on else Color("8297a3"))
-  draw_circle(pt, 18, Color("153f42f0") if on else Color("153f42b0"))
+  draw_circle(pt, 18, Color("1f7074e0") if on else Color("1c646890"))
   draw_arc(pt, 18, 0, TAU, 32, ui.PALE if hot else tint, 2.6 if on or hot else 1.2, true)
   if "Citizen" not in ui.icons: ui.icons["Citizen"] = load("res://art/icons/Citizen.svg")
   draw_texture_rect(ui.icons["Citizen"], Rect2(pt - Vector2(13, 14), Vector2(26, 26)), false, tint)
@@ -486,7 +488,7 @@ func draw_people(c):
   if res in game.p.stock and res != "Gold": row.append(["+", Color("e8ecee")])
   if row.is_empty(): continue
   var w = row.size() * 14.0
-  draw_rect(Rect2(pt + Vector2(-w / 2.0 - 3, 20), Vector2(w + 6, 17)), Color("153f42e0"))
+  draw_rect(Rect2(pt + Vector2(-w / 2.0 - 3, 20), Vector2(w + 6, 17)), Color("1c6468c0"))
   for j in row.size(): draw_string(ui.BODY, pt + Vector2(-w / 2.0 + j * 14.0, 33), str(row[j][0]), HORIZONTAL_ALIGNMENT_CENTER, 14, 13, row[j][1])
 
 func person_at(pos):

@@ -5,8 +5,8 @@ static func card(app, parent, x, y, w, h, sign, title, text, state, action):
  # States: 0 open, 1 chosen, 2 locked, 3 empty slot.
  var ui = app.ui
  var b = ui.btn(parent, "", x, y, w, h, action, 3 if state == 1 else 0, "")
- if state == 1: b.add_theme_stylebox_override("disabled", ui.box(Color("1d585b"), ui.SEA, 5))
- elif state == 3: b.add_theme_stylebox_override("disabled", ui.box(Color("0d3034"), Color(ui.LINE, 0.55), 5))
+ if state == 1: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 5))
+ elif state == 3: b.add_theme_stylebox_override("disabled", ui.box(Color("12444a90"), Color(ui.LINE, 0.55), 5))
  elif state == 2: b.modulate.a = 0.55
  if sign: ui.icon(b, sign, (w - 38) / 2.0, 9, 38, ui.GOLD if state == 1 else (ui.MUTED if state in [2, 3] else ui.PALE))
  var top = 50 if sign else 12
@@ -74,7 +74,7 @@ static func government(app):
   var row = sim.GOVS[k]
   var known = sim.has(row[0])
   var b = ui.btn(d, "", 668 + i % 2 * 305, 284 + int(i / 2) * tall, 299, tall - 6, app.set_gov.bind(k) if known and p.gov != k else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
-  if p.gov == k: b.add_theme_stylebox_override("disabled", ui.box(Color("1d585b"), ui.SEA, 4))
+  if p.gov == k: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 4))
   if not known: b.modulate.a = 0.55
   var mid = (tall - 6) / 2.0
   ui.icon(b, sim.Emblems.of(k), 10, mid - 17, 34, ui.GOLD if p.gov == k else ui.PALE)

@@ -35,6 +35,7 @@ const ANY = ["Painting", "Writing", "Music", "Artifact", "Relic"]
 const SLOTS = {
 "Museum": [["Painting", "Artifact"], ["Painting", "Artifact"], ["Painting", "Artifact", "Relic"]], "Sacred site": [["Relic"]], "Temple": [["Relic"]],
 "Library": [["Writing"]], "University": [["Writing", "Artifact"]], "Theater": [["Music"]], "Amphitheater": [["Writing", "Music"]], "Broadcast tower": [["Music"]], "Palace": [ANY],
+"Temple of Solomon": [["Relic"]], "Church of the Holy Sepulchre": [["Relic"]], "Mahabodhi Temple": [["Relic"]], "Shwedagon Pagoda": [["Relic"]], "Mount Athos": [["Writing"]], "Pantheon": [["Relic"], ["Painting", "Artifact"]], "Terracotta Army": [["Artifact"]], "Mont-Saint-Michel": [["Relic"], ["Writing"]], "Notre-Dame": [["Music"], ["Relic"]], "Sydney Opera House": [["Music"], ["Music"], ["Music"]], "Mausoleum at Halicarnassus": [ANY], "Alhambra": [["Writing"]], "Neuschwanstein": [["Painting"]], "Göbekli Tepe": [["Artifact"]], "Newgrange": [["Relic"]],
 "Great Library": [["Writing"], ["Writing"]], "Hagia Sophia": [["Relic"], ["Relic"]], "Parthenon": [ANY], "Taj Mahal": [ANY], "Potala Palace": [["Relic"]], "Forbidden City": [["Painting", "Artifact"]],
 "Hermitage": [["Painting", "Artifact"], ["Painting", "Artifact"]], "Salon": [["Painting", "Music"]], "Playhouse": [["Writing", "Music"]], "Odeon": [["Music"]], "Mortuary temple": [["Artifact", "Relic"]], "Royal library": [["Writing"]], "House of Wisdom": [["Writing"]]}
 
