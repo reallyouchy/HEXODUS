@@ -723,14 +723,8 @@ func landmark(i, t, out):
   11:
    bare[i] = 0.93
   52:
-   # Lodgepole pines stand round the clearing, a few of them long dead and white to the knee.
-   bare[i] = 0.72
-   for j in 150:
-    var a = j * GOLDEN
-    var r = 0.38 + 0.2 * sqrt((j + 0.5) / 150.0)
-    var v = offset(i, sin(a) * r, cos(a) * r)
-    if w.locate(v, i) != i or slope(v, i) > 0.7 or not ground_ok(v, i, 0.03, 0.6) or w.detail.get_noise_3dv(v * 5.0) < -0.12: continue
-    put(out, "Black pine", spot(v, i, a, 0.95 + 0.5 * rand(i, j), 0.003), 1)
+   # The pines round the clearing are ordinary woods: see Habitat.
+   pass
   53:
    bare[i] = 1.0
    # Date palms at Ein Gedi, and nothing else that grows.

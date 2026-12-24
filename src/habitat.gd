@@ -63,6 +63,8 @@ static func sow(g, id):
  if t.get("natural_id", -1) in [26, 28, 31, 33]: cfg = TYPES.Taiga
  # Iceland has the dwarf scrub and heath of the tundra, and no trees.
  if t.get("natural_id", -1) == 54: cfg = [90, ["DwarfWillow", "DwarfBirch", "DwarfWillow"], "Heath", "Shale"]
+ # Tall pines close in round Old Faithful, and nothing smaller.
+ if t.get("natural_id", -1) == 52: cfg = [110, ["Fir", "Fir", "Sprig"], "", "Granite"]
  # Nothing but bamboo grows in the grove.
  if t.get("natural_id", -1) == 32: cfg = [0, [], "Fern", "Lichen"]
  # The shores of a lake carry the plants of the country round about, and reeds in the shallows.
@@ -132,6 +134,7 @@ static func sow(g, id):
   trees = 11
   herbs = 22
   outcrops = 5
+ if t.get("natural_id", -1) == 52: outcrops = 0
  var scale = g.cell_scale()
  trees = ceili(trees * g.density)
  herbs = ceili(herbs * g.density)
@@ -146,6 +149,7 @@ static func sow(g, id):
   var v = (t.p + (t.corners[k] - t.p) * a + (t.corners[k - 1] - t.p) * b).normalized()
   var dist = v.distance_to(t.p) / w.spacing
   if t.kind == "Volcano" and dist < 0.37 or t.get("natural_id", 0) == 56 and dist < 0.36: return
+  if t.get("natural_id", 0) == 52 and dist + 0.16 * w.detail.get_noise_3dv(v * 3.0) < 0.42: return
 
   if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): return
   var s = w.landscape(v, id)
@@ -212,6 +216,9 @@ static func sow(g, id):
     if t.bio == "Desert" and (h < 0.035 or s[2] > 0.01 or seaside or oasis): kind = "Palm"
     if kind == "Cactus": size *= 0.62
     if redwood: size *= 1.25
+    if t.get("natural_id", 0) == 52:
+     size = lerpf(0.12, 0.17, inverse_lerp(0.061, 0.161, size))
+     if kind == "Snag": kind = "Fir"
     if t.bio == "Forest" and kind in BROAD: size *= 1.15
     if t.bio != "Desert" and rng.randf() < 0.032: kind = "Snag"
   var yaw = rng.randf() * TAU

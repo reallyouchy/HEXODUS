@@ -833,6 +833,10 @@ void fragment(){
 				vec3 sinter=mix(vec3(.70,.67,.61),vec3(.91,.89,.85),f2*.55+gd.b*.45);
 				sinter=mix(sinter,vec3(.55,.52,.42),.5*smoothstep(.5,.7,f1));
 				float fray=smoothstep(.12,.55,chalk+.5*(f2-.5)+.25*(gd.b-.5));
+				// Grass yellowed by the steam, then the pan, bleached at its rim and wet and grey about the vent.
+				col=mix(col,mix(vec3(.60,.54,.26),vec3(.72,.65,.38),f2)*(.85+.3*gd.a),.8*smoothstep(.0,.12,chalk));
+				float wet_=1.-smoothstep(.1,.3,r0+.14*(f1-.5)+.1*(f2-.5));
+				sinter=mix(sinter,mix(vec3(.40,.40,.41),vec3(.74,.74,.74),smoothstep(.3,.7,f2*.6+gd.b*.4)),.75*wet_);
 				col=mix(col,sinter,fray*.92);
 				// The threads of run-off are wet stone, grey and tan. Colour belongs to the prismatic spring.
 				vec3 mat_=mix(vec3(.47,.43,.37),vec3(.62,.55,.45),f2);

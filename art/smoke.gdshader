@@ -26,7 +26,7 @@ void fragment(){
 		float puff=slow*.65+fine_*.35;
 		float open=smoothstep(.22,1.,h);
 		float off_=abs(UV.x-.36-.34*open*open-.03*sin(h*9.-TIME*.9)*open+.16*open*(puff-.5));
-		float wide=.02+.012*sin(TIME*2.1)*h+.24*pow(open,.75);
+		float wide=.045+.012*sin(TIME*2.1)*h+.27*pow(open,.6);
 		float body=1.-smoothstep(wide*.25,wide,off_);
 		ALBEDO=mix(vec3(.80,.85,.92),vec3(1.),smoothstep(.25,.65,puff+.25*(.5-off_/max(wide,.01))))*(1.-night*.55);
 		ALPHA=body*(1.-smoothstep(.55,.98,h))*smoothstep(.0,.03,h)*mix(.95,smoothstep(.18,.62,puff),open)*.92;

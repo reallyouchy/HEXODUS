@@ -961,8 +961,8 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var apron = 1.0 - smoothstep(0.2, 0.6, d + 0.26 * n1 + 0.08 * n2)
    # A broad low shield, so gentle that only its steps show it.
    var step_ = clampf(1.0 - (d + 0.05 * n1 + 0.008 * n2) / 0.44, 0.0, 1.0) * 5.0
-   y += 0.0065 * (floorf(step_) + smoothstep(0.72, 1.0, step_ - floorf(step_)))
-   y += 0.042 * pow(clampf(1.0 - (d + 0.012 * n1) / 0.1, 0.0, 1.0), 0.75) * (1.0 + 0.3 * n2)
+   y += 0.0035 * (floorf(step_) + smoothstep(0.72, 1.0, step_ - floorf(step_)))
+   y += 0.03 * pow(clampf(1.0 - (d + 0.012 * n1) / 0.085, 0.0, 1.0), 0.75) * (1.0 + 0.3 * n2)
    if d < 0.024: y -= 0.03 * (1.0 - smoothstep(0.008, 0.024, d))
    var run = INF
    for e in [0.5, 1.7, 2.6, 3.6, 4.7, 5.6]: run = minf(run, absf(wrapf(turn - e - (0.9 * n1 + 1.1 * sin(d * 7.0 + e)) * d, -PI, PI)) * d)
