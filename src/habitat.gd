@@ -155,6 +155,8 @@ static func sow(g, id):
   var h = s[0] / w.lay
   var rock = n >= trees + herbs
   var herb = not rock and n >= trees
+  # Iceland is bare: grass, ash, rock and ice.
+  if t.get("natural_id", 0) == 54 and not rock: return
   if t.get("natural_id", 0) == 50 and w.Landmarks.overhang(w, id, v) != Vector3.ZERO: return
   if t.get("natural_id", 0) == 55 and h < w.Landmarks.tarn(w, id, 55) + 0.003: return
   if not rock and not t.water and seaside and t.bio != "Mangroves" and h < 0.022: return

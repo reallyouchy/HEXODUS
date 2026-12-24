@@ -780,6 +780,9 @@ void fragment(){
 				land_=mix(land_,mix(vec3(.20,.19,.19),vec3(.42,.39,.36),f2)*bed_,smoothstep(.42,.7,slope+.15*(f2-.5))*.92);
 				vec3 lava_=mix(vec3(.06,.06,.065),vec3(.20,.19,.19),f2*.5+gd.b*.5);
 				land_=mix(land_,mix(lava_,land_,.75*smoothstep(.45,.62,f1)*smoothstep(.03,.05,alt)),smoothstep(.2,.6,facies.w));
+				// In winter snow covers the whole island. Only the steepest rock and the wet black sand stay bare.
+				float white_=smoothstep(.1,.6,max(0.,winter)+.3*(f1-.5)+.15*(f2-.5))*(1.-smoothstep(.34,.6,slope+.12*(f2-.5)))*smoothstep(.006,.022,alt);
+				land_=mix(land_,vec3(.89,.92,.96)*(.9+.12*gd.a),white_*.94);
 				float frost_=smoothstep(1.,1.2,facies.y);
 				vec3 ice_=mix(vec3(.90,.95,.99),vec3(.62,.80,.90),smoothstep(.12,.4,slope)*.8+.2*f2);
 				ice_=mix(ice_,vec3(.40,.44,.48),.35*smoothstep(.62,.75,vnoise(place*70.))*smoothstep(1.3,1.1,facies.y));
