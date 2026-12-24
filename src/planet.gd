@@ -2631,7 +2631,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
  if visual:
   facies /= wsum
   h = Geology.relief(h, rug, ridge, detail.get_noise_3dv(v * 2.3), facies)
- h = lerpf(h, hsum / wsum, vent * 0.95) + (cone + summit) * (1.3 if visual else 1.0)
+ h = lerpf(h, hsum / wsum, vent * 0.95) + (cone + summit) * (1.12 if visual else 1.0)
  # Ground detail runs on past the cell's edge wherever land has any say, so nothing stops at a border.
  var sea: float = (abyss + coast) / wsum
  if visual and (not cell.water or (sea > 0.0 and sea < 0.995 and cell.kind != "Lake")):
