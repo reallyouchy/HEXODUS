@@ -815,7 +815,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    for e in [[1.36, 0.0, 0.042, 0.08], [1.43, 0.012, 0.028, 0.046], [1.48, 0.0, 0.018, 0.026]]:
     var r = Vector2(f - e[0], s - e[1]).length() + 0.012 * n2
     if r < e[2] * 1.5: y = maxf(y, lerpf(-0.05, big * e[3], 1.0 - smoothstep(e[2] * 0.5, e[2] * 1.35, r)))
-   stain(dye, SUNK, flank * out * smoothstep(shore - 0.05, shore - 0.01, absf(spine)) * float(form < 0.01))
+   stain(dye, SUNK, flank * out)
    stain(dye, OCHRE, own * smoothstep(0.012, 0.035, form))
    stain(dye, CHALK, own * (1.0 - smoothstep(0.01, 0.03, form)) * smoothstep(-0.1, 0.35, f) * smoothstep(shore + 0.05, shore - 0.05, absf(spine)))
   48:
