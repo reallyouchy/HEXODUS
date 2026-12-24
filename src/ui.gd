@@ -25,6 +25,8 @@ func box(c, edge = LINE, r = 3, w = 1):
  s.content_margin_left = 5
  s.content_margin_right = 5
  s.anti_aliasing = true
+ # Clear fills show wherever the soft edges of the fill and its line overlap, so theirs are kept narrow.
+ if c.a > 0.0 and c.a < 0.99: s.anti_aliasing_size = 0.3
  return s
 
 
@@ -51,7 +53,6 @@ func panel(parent, x, y, w, h, bg = INK, border = LINE, r = 3, mouse = true):
  if h > 65 and mouse:
   st.shadow_color = Color(0, 0, 0, 0.4)
   st.shadow_size = 12
-  st.shadow_offset = Vector2(0, 3)
  p.add_theme_stylebox_override("panel", st)
  if teal(bg):
   st.bg_color = Color(bg, 0.0)
@@ -74,18 +75,25 @@ func wash(p, big):
   t.height = 128
   t.fill_from = Vector2(0.1, 0.0)
   t.fill_to = Vector2(0.75, 1.0)
-  washes[big] = t
- var r = TextureRect.new()
- r.texture = washes[big]
- r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+  var m = ShaderMaterial.new()
+  m.shader = preload("res://art/glass.gdshader")
+  m.set_shader_parameter("pane", t)
+  washes[big] = m
+ # The pane has the frame's own corners and ends beneath the middle of its line, so nothing shows outside
+ # the outline and no gap opens within it, whatever the size of the window.
+ var frame = p.get_theme_stylebox("panel")
+ var cut = StyleBoxFlat.new()
+ cut.bg_color = Color.WHITE
+ cut.set_corner_radius_all(frame.corner_radius_top_left)
+ cut.corner_detail = frame.corner_detail
+ cut.set_expand_margin_all(-0.5 * frame.border_width_left)
+ var r = Panel.new()
+ r.add_theme_stylebox_override("panel", cut)
+ r.material = washes[big]
  r.mouse_filter = Control.MOUSE_FILTER_IGNORE
  r.set_anchors_preset(Control.PRESET_FULL_RECT)
  r.show_behind_parent = true
  p.add_child(r, false, Node.INTERNAL_MODE_FRONT)
- r.offset_left = 1
- r.offset_top = 1
- r.offset_right = -1
- r.offset_bottom = -1
 
 func block(parent, x, y, w, h, c):
  var el = put(parent, ColorRect.new(), x, y, w, h)

@@ -112,7 +112,6 @@ func plate(rect, rim, ground, wide = 1):
   var st = ui.box(Color(ground, 0.94), rim, 6, wide)
   st.shadow_color = Color(0, 0, 0, 0.35)
   st.shadow_size = 4
-  st.shadow_offset = Vector2(0, 2)
   plates[key] = st
  draw_style_box(plates[key], rect)
 
