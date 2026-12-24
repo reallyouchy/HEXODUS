@@ -124,7 +124,7 @@ Open unless listed above.
 - `src/parley.gd` weighs, counters and seals bargains; `src/ui/table.gd` is the table. A deal is `{give, take, pacts}` as its proposer sees it.
 - `src/money.gd` holds currencies, exchange rates and how they spread (`city.coin`, `player.coin`); `src/ui/mint.gd` is its window.
 - City stores live in `city.stock`; `player.stock` is the sum of them, kept by `tally()`. Use `gain`, `spend` and, in tests, `stash`.
-- `src/ui/stores.gd` draws a city's stores and `src/ui/museum.gd` the museum.
+- `src/ui/stores.gd` draws a city's stores and `src/ui/museum.gd` the museum halls.
 - `src/trade.gd` moves merchants a turn at a time; `src/treasures.gd` holds great works, relics and artifacts. The list itself is `src/collection.gd`. Every one has its own handmade piece and shares nothing but its stand:
   - `tools/sculpt/` models relics, artifacts and fossils in code (`kit.py` has the clay, `make.py [names]` writes `art/works/models/*.glb`; needs numpy, scipy, scikit-image, pillow and fast-simplification).
   - `tools/paint.py <studies> [names]` paints the paintings stroke by stroke at the proportions of the originals. The studies are not in the repository. `tools/pages.py` sets the writings and scores, `tools/songs.py` and `tools/treasures.py music` play the tunes.

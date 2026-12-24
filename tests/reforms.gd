@@ -20,12 +20,14 @@ func _init():
  var hill=w.patch(home,2).filter(func(i):return w.tiles[i].kind=="Hills")[0]
  var wood=w.patch(home,2).filter(func(i):return w.tiles[i].bio in w.WOODS)[0]
  u.at=hill
- assert(sim.harvest(u,false,"Stone")=="" and sim.p.stock.Stone==1)
+ assert(sim.harvest(u,"Stone")!="")
+ sim.p.tech.append("Stone Tools")
+ assert(sim.harvest(u,"Stone")=="" and sim.p.stock.Stone==1)
  u.mp=2
  u.at=wood
- assert(sim.harvest(u,false,"Wood")=="" and sim.p.stock.Wood==1)
+ assert(sim.harvest(u,"Wood")=="" and sim.p.stock.Wood==1)
  # Supply is free at home and needs a route beyond it.
- for k in ["Hunting & Gathering","Stone Tools","Fire","Language"]:sim.p.tech.append(k)
+ for k in ["Hunting & Gathering","Fire","Language"]:sim.p.tech.append(k)
  u.at=home
  u.mp=2
  assert(sim.found(u)=="")

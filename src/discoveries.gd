@@ -4,11 +4,11 @@ extends RefCounted
 const ROWS = [
  ["Hunting & Gathering", 0, "Culture", [], "Systematic hunting, foraging, tracking, and seasonal use of wild food resources.", "", "", "hunting_gathering"],
  ["Stone Tools", 0, "Science", ["Hunting & Gathering"], "Foundational shaped-stone technology.", "", "", "stone_tools"],
- ["Fire", 0, "Science", ["Stone Tools"], "Controlled fire for cooking, warmth, tool production, and environmental manipulation.", "s:Wood;a:gather:1 / t:Volcano", "", "fire"],
+ ["Fire", 0, "Science", ["Stone Tools"], "Controlled fire for cooking, warmth, tool production, and environmental manipulation.", "a:forage:1 / a:kill:1", "", "fire"],
  ["Language", 0, "Culture", ["Stone Tools"], "Complex symbolic communication supporting cumulative knowledge.", "", "", "language"],
  ["Shelter", 0, "Science", ["Fire"], "Durable protection from climate and predators.", "", "", "shelter"],
  ["Music", 0, "Culture", ["Language", "Fire"], "Rhythm, song and instruments that bind groups together and pass on memory.", "", "cult:1", "music"],
- ["Seafaring", 0, "Science", ["Fire", "Language"], "Purpose-built travel on water.", "", "sch:1", "seafaring"],
+ ["Seafaring", 0, "Science", ["Fire", "Language"], "Purpose-built travel on water. Civilians and light troops can cross the shallows.", "a:shore:1", "sch:1", "seafaring"],
  ["Ritual", 0, "Culture", ["Language", "Music"], "Repeated ceremonies that mark seasons, hunts and life events and give the group a shared identity.", "", "", "ritual"],
  ["Trade", 0, "Culture", ["Language", "Shelter"], "Exchange of resources between groups.", "", "", "trade"],
  ["Fishing", 1, "Science", ["Seafaring", "Shelter"], "Systematic aquatic food acquisition.", "t:Coast / t:Lake / v", "food:1", "fishing"],

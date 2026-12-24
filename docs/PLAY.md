@@ -4,7 +4,7 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
-## New in 0.36.0
+## New in 0.37.0
 
 - **Bargain for anything.** Click a ruler's portrait at the top right and choose **Trade and treaties**. Put gold, goods, maps, works, cities, treaties and promises of war or peace on either side. They accept, refuse or counter, and they bring offers of their own.
 - **Every city has its own stores**, shown as squares on the right. Tap a good to call for more from sister cities.
@@ -24,7 +24,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## River valleys and frontiers
 
-Every civilization begins with one hunter-gatherer and no materials. Scouts can be trained or bought. Units outside your territory lose 5 HP each turn unless a supply route reaches them. A hunter normally moves two tiles and sees two tiles. Hills add one sight. Forest, jungle and taiga remove one. Peaks block vision. A hilltop overlooks ordinary woods and lower hills.
+Every civilization begins with one hunter-gatherer and no materials. Scouts can be trained or bought after Domestication. Units outside your territory lose 5 HP each turn unless a supply route reaches them. A hunter normally moves two tiles and sees two tiles. Hills add one sight. Forest, jungle and taiga remove one. Peaks block vision. A hilltop overlooks ordinary woods and lower hills.
 
 Each step costs one movement point. Add one for a hill, one for jungle or wetland, one for crossing a river link and one when boarding or landing. Roads cancel hill and vegetation costs. A fresh unit may enter a tile costing more than its allowance, then owes the difference on subsequent turns.
 
@@ -140,6 +140,18 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Military supply routes are green, trade routes gold and attacks red.
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
+
+## New in 0.36
+
+- **First steps.** Your first government asks you to choose a capital. Hunting and gathering are one action that brings home whatever the land offers. Stone Tools adds cutting wood and quarrying stone, the stone warrior and the wood spearman (range 2, one wood). Scouts come with Domestication, one person and a dog. Fire needs a food resource or a wild animal, Seafaring needs a river, wetland or shore. Nights are dark until Fire.
+- **Camps.** A camp is a fire and the people round it: 5 turns, or 10 with Shelter. Camps can raise standing stones, stone circles, alignments, earth mounds and earth tombs, which outlast them.
+- **The past stays in the ground.** Archeologists dig where camps, stones, towns and ancient wonders really stood. Paleontologists can search any open ground and need luck.
+- **The National Museum.** Six connected rooms hold everything your cities show. Arrow keys walk from piece to piece; drag to pick one up and turn it; music plays at the music volume. Pieces without a home stand grey at the end of each room.
+- **Conquest.** Only melee troops take a city.
+- **Land.** Angel Falls, Table Mountain (three tiles), the Cliffs of Moher, Acadia (two tiles), Bromo, Fuji, Kilimanjaro, Vesuvius, Krakatoa, Parícutin and Torres del Paine are reshaped, and hills now run down to a wonder instead of ending in a ring.
+- **Title screen.** The galaxy fills the middle of the screen, and the name wears a hexagon.
+- **Disasters.** Hurricanes wind the sky's own clouds round a small eye, up where the storm clouds are. Tsunamis spread from the sea floor, break on the shore and drown the lowlands.
+- **Interface.** The whole knowledge tree is always drawn: gold is learned, glowing is ready, teal is open and grey is still to come.
 
 ## New in 0.35
 - **67 wonders, one list.** Holy wonders and wonders are the same thing now. Some still ask you to found a religion first. 23 are new, among them Sigiriya (Lion Rock), the Alhambra, Angkor Thom, Bagan, the Burj Khalifa, Christ the Redeemer, Himeji Castle, the Las Vegas Strip, Mont-Saint-Michel, Notre-Dame, the Pantheon, Prambanan, the Sagrada Família, the Sydney Opera House, the Terracotta Army and Tikal, with the rest of the seven wonders of the ancient world and the new seven.

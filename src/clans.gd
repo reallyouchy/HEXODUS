@@ -259,9 +259,9 @@ static func assault(sim, u, post):
  var hurt = clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100)
  post.hp -= hurt
  sim.log_event(f.id, "%s dealt %d damage to %s" % [sim.unit_name(u), hurt, post.label])
- if post.hp <= 0 and not close:
+ if post.hp <= 0 and not (close and (sim.storms(u.kind) or post.type == "Warden")):
   post.hp = 1
-  sim.log_event(f.id, "%s has no defences left. Send troops in to take it" % post.label)
+  sim.log_event(f.id, "%s has no defences left. Send in melee troops to take it" % post.label)
  if post.hp <= 0:
   f.victories += 1
   if post.type == "Warden": disperse(sim, f, post)
@@ -320,7 +320,7 @@ static func wander(sim, post, reach):
  for k in 60:
   var i = rng.randi() % sim.world.tiles.size()
   var t = sim.world.tiles[i]
-  if t.water or t.owner >= 0 or sim.world.barred(i) or t.kind in ["Mountains", "Volcano"] or sim.world.near(i, post.at) > reach or sim.post_at(i) or sim.unit_at(i) or sim.crowded(i, post): continue
+  if t.water or t.owner >= 0 or sim.world.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.world.near(i, post.at) > reach or sim.post_at(i) or sim.unit_at(i) or sim.crowded(i, post): continue
   post.at = i
   return
 

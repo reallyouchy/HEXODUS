@@ -26,7 +26,7 @@ func _process(_delta):
 		112:grab("cap_setup_game")
 		114:app.launch()
 		260:grab("cap_arrive")
-		270:app.harvest(false)
+		270:app.harvest()
 		280:
 			for i in 3:app.next_turn()
 		300:app.found()

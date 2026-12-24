@@ -19,8 +19,9 @@ func grow(kind, sea): return GROW[2 if sea or kind in LONG else (1 if ENGINES.ha
 const FOOT = [8, 0.062, 1.0]
 const RIDE = [5, 0.11, 0.95]
 const CAST = {
-"Hunter-gatherer": [["Hunter", 2], ["Huntress", 2], ["Settler woman", 1], ["Hunter", 1]],
-"Scout": [["Scout", 3]],
+"Hunter-gatherer": [["Settler", 2], ["Huntress", 1], ["Settler woman", 2], ["Huntress", 1]],
+# With stone tools the same band carries spears, axes and hammerstones.
+"Toolmakers": [["Hunter", 2], ["Axeman", 1], ["Quarrier", 1], ["Settler woman", 1], ["Axeman", 1]],
 "Settler": [["Handcart", 1], ["Settler", 2], ["Settler woman", 2], ["Packhorse", 1], ["Settler", 1]],
 "Archeologist": [["Digger", 2], ["Worker", 2]],
 "Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
@@ -42,6 +43,7 @@ const ENGINES = {"Chang suek": ["War elephant", 3, 0.17, 0.95, ""], "Sangara": [
 "Galley": ["Galley", 1, 0.3, 1.5, ""], "Wa'a": ["Canoe", 2, 0.22, 1.3, ""], "Longship": ["Longship", 1, 0.3, 1.5, ""], "Frigate": ["Galleon", 1, 0.3, 1.25, ""], "Galleon": ["Galleon", 1, 0.3, 1.5, ""],
 "Ship of the line": ["Galleon", 1, 0.3, 1.7, ""], "Ironclad": ["Ironclad", 1, 0.3, 1.5, ""], "Destroyer": ["Destroyer", 1, 0.3, 1.35, ""], "Battleship": ["Battleship", 1, 0.3, 1.45, ""], "Submarine": ["Submarine", 1, 0.3, 1.35, ""]}
 
+const StoneAge = preload("res://src/stoneage.gd")
 func setup(globe):
  g = globe
  march = g.scape.lone_mat.duplicate()
@@ -51,6 +53,8 @@ func setup(globe):
   var scene = pack.instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
   scene.free()
+ StoneAge.figures(meshes)
+ meshes["Dog"] = g.scape.meshes.get("Dog", null)
  meshes["~Elephantry"] = g.scape.meshes.get("~Elephantry", null)
 
 func clear():
@@ -66,6 +70,11 @@ func ranks(kind, hp, boat = "", person = ""):
  if boat: return [[boat, 0.0, 0.0, 1.3]]
  # A great person walks alone, a head taller than any company.
  if person and meshes.has(person): return [[person, 0.0, 0.0, 1.5]]
+ if kind == "Scout": return [["Scout", -0.012, 0.0, 1.05], ["Dog", 0.03, 0.022, 1.9]]
+ if kind == "Stone warrior":
+  var n = maxi(1, ceili(6 * clampf(hp / 100.0, 0.1, 1.0)))
+  for j in n: out.append([["Stone warrior", "Club bearer"][j % 2], (j % 3 - 1) * 0.062, -(j / 3) * 0.078 + 0.03, 0.98 + 0.03 * (j % 3)])
+  return out
  if CAST.has(kind):
   var file = []
   for e in CAST[kind]: for j in e[1]: file.append(e[0])
@@ -156,10 +165,10 @@ func refresh():
   done[u.at] = true
   if sim.UNITS[u.kind][7] == "Space": continue
   var boat = ""
-  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.has("Seafaring", sim.players[u.owner]):
+  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.sailing(sim.players[u.owner]):
    var age = sim.players[u.owner].age
    boat = "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
-  var s = assemble(ranks(u.kind, u.hp, boat, u.get("person", "")), self)
+  var s = assemble(ranks("Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, boat, u.get("person", "")), self)
   s.grow = grow(u.kind, boat != "" or sim.UNITS[u.kind][7] == "Sea")
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
   s.lift = height_of(u.kind)

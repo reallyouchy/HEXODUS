@@ -8,6 +8,7 @@ const RELICS = Collection.RELICS
 const SONGS = Collection.SONGS
 const RUINS = Collection.RUINS
 const FOSSILS = Collection.FOSSILS
+const STONE_AGE = Collection.STONE_AGE
 const OLD = Collection.OLD
 ## What each one gives the city that keeps it. Shares of influence count in steps of 10%.
 const GIFTS = {
@@ -117,32 +118,52 @@ static func acquire(sim, f, w, news):
  sim.log_event(f.id, "%s   ·   %s" % [news, w])
  sim.unveiled.append([f.id, w])
 
-## Places where the past lies close to the surface. They show once a people knows what to look for.
+## Where people once lived and built, the ground remembers. Camps, standing stones, old towns and wonders all
+## become digs a while after the last of their builders has gone. The first layer laid down is the one found.
+const BURIAL = 20
 static func site(sim, id):
  var t: Dictionary = sim.world.tiles[id]
- if t.water or t.kind == "Mountains" or t.kind == "Volcano" or t.has("dug") or t.has("natural_id"): return ""
- var h = absi(hash([sim.world.world_seed, id, "dig"])) % 100
- if h < 2 and t.bio not in ["Ice"]: return "Archeologist"
- if h > 95 and (t.kind == "Hills" or t.bio in ["Desert", "Savannah", "Tundra"]): return "Paleontologist"
- return ""
+ if not t.has("past") or t.has("dug") or t.water or t.has("urban") or sim.turn - t.past.turn < BURIAL or sim.city_at(id) or sim.post_at(id): return ""
+ return "Archeologist"
+
+## Bones lie under any country at all, and nothing on the map gives them away.
+static func bones(sim, id):
+ var t: Dictionary = sim.world.tiles[id]
+ var open = t.kind == "Hills" or t.bio in ["Desert", "Savannah", "Tundra"]
+ return absi(hash([sim.world.world_seed, id, "bones"])) % 100 < (24 if open else 12)
+
+## Why this scholar cannot dig here, or "".
+static func dig_check(sim, u):
+ var t: Dictionary = sim.world.tiles[u.at]
+ if u.kind == "Archeologist": return "" if site(sim, u.at) == u.kind else "Nobody lived here long ago. Old camps, stones, towns and wonders show on the map"
+ if t.water or t.kind == "Volcano" or t.has("urban") or sim.city_at(u.at): return "Fossils need open ground"
+ return "This ground has been searched" if t.has("searched") else ""
 
 static func sites(sim, f, who = ""):
  var out = []
- var open = DIGGERS.filter(func(k): return sim.has(sim.UNITS[k][0], f) and (who == "" or who == k))
- if open.is_empty(): return out
- for id in f.seen: if site(sim, id) in open: out.append(id)
+ if who == "Paleontologist" or not sim.has("Archeology", f): return out
+ for id in f.seen: if site(sim, id) == "Archeologist": out.append(id)
  return out
 
 static func excavate(sim, u):
  if u.mp <= 0: return "No movement left"
- if site(sim, u.at) != u.kind: return "No %s here. Marked sites show on the map" % ("ruins" if u.kind == "Archeologist" else "fossil beds")
+ var why = dig_check(sim, u)
+ if why: return why
  var f = sim.players[u.owner]
  var t = sim.world.tiles[u.at]
  if t.owner >= 0 and t.owner in f.war: return "Not on enemy ground"
- t.dug = true
  u.mp = 0
- var pool = (RUINS if u.kind == "Archeologist" else FOSSILS).filter(func(k): return not sim.legends.has(k))
- if pool: acquire(sim, f, pool[(u.at + sim.turn) % pool.size()], "Artifact found")
+ var pool = FOSSILS
+ if u.kind == "Archeologist":
+  t.dug = true
+  pool = STONE_AGE if t.past.age < 2 else RUINS
+ else:
+  t.searched = true
+  if not bones(sim, u.at):
+   sim.log_event(f.id, "Only rock and roots here   ·   the search goes on")
+   return ""
+ var left = pool.filter(func(k): return not sim.legends.has(k))
+ if left: acquire(sim, f, left[(u.at + sim.turn) % left.size()], "Fossil found" if u.kind == "Paleontologist" else "Found at the %s" % t.past.what)
  else:
   sim.honor(f, 4)
   sim.log_event(f.id, "The dig filled in our picture of the past   ·   +4 renown")

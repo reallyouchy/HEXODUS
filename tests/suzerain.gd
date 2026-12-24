@@ -46,7 +46,7 @@ func _init():
 	assert(post.id in f.war and post.id not in f.allies and sim.Works.yields(sim,tile,f)[4]<3)
 	# Conquest wins the walls, never the gift.
 	var gate=sim.world.tiles[post.at].adj.filter(func(j):return not sim.world.tiles[j].water)[0]
-	sim.spawn(0,"Musketeers",gate)
+	sim.spawn(0,"Legion",gate)
 	var u=sim.units.back()
 	var guard=0
 	var at=post.at

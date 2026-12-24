@@ -90,16 +90,17 @@ func run():
 	t.kind="Hills"
 	t.res=""
 	u.hp=25
+	if not sim.has("Stone Tools"):sim.p.tech.append("Stone Tools")
 	for j in 2:
 		u.mp=2
 		var hp=u.hp
 		var stone=sim.p.stock.Stone
-		assert(sim.harvest(u,false,"Stone")=="")
+		assert(sim.harvest(u,"Stone")=="")
 		assert(sim.p.stock.Stone==stone+1 and t.cooldown==0 and u.hp==hp+w.tile_food(t)*5)
 	t.res="Meat"
 	u.mp=2
 	var before=u.hp
-	assert(sim.harvest(u,true)=="" and t.res=="Meat" and u.hp>before)
+	assert(sim.harvest(u)=="" and t.res=="Meat" and u.hp>before)
 	assert(not sim.supplied(u))
 	w.tiles[n]=copy
 	w.tiles[u.at]=old
@@ -161,6 +162,9 @@ func run():
 	c.prod=2
 	app.purchase("Workshop")
 	assert(c.job=="" and "Workshop" in c.built and c.prod==2 and not sim.buy(c,"Workshop"))
+	app.purchase("Scout")
+	assert(sim.troops(0).is_empty())
+	sim.p.tech.append("Domestication")
 	app.purchase("Scout")
 	print("after buying ",sim.troops(0).map(func(q):return q.kind)," ",sim.p.stock.Wood)
 	assert(sim.troops(0).size()==1 and sim.held(sim.p,"Wood")<20)

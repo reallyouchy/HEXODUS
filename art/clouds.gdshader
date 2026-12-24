@@ -11,6 +11,8 @@ uniform vec3 sun_dir=vec3(.6,.4,.7);
 // How far away the ground the camera looks at is, and how firmly to clear the view to it.
 uniform float focus=5.;
 uniform float clear=1.;
+// How fast a wide storm falls away with the curve of the globe.
+uniform float curve=0.;
 uniform sampler2D vapor : repeat_enable, filter_linear_mipmap;
 varying vec2 uv;
 varying vec3 across;
@@ -40,7 +42,7 @@ void vertex(){
 		// Seen from the side a ball is as tall as the cloud there; seen from above, as wide.
 		float tall=mix(UV2.y,UV2.x,abs(dot(up,toward)));
 		vec2 q=UV*vec2(UV2.x,tall)*1.62;
-		rise=VERTEX.y+q.y*(1.-abs(dot(up,toward)));
+		rise=VERTEX.y+curve*dot(VERTEX.xz,VERTEX.xz)+q.y*(1.-abs(dot(up,toward)));
 		swell=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 		vec3 w=at+(across*q.x+upward*q.y)*size;
 		VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;

@@ -569,9 +569,13 @@ void fragment(){
 			}
 			if(mark==4.||mark==5.||mark==10.){
 				// Summits hold their snow all year; fingers of it run down the gullies.
+				// These two are drawn larger than their own tile, with the same bands and streaks.
+				float big_=mark==5.?1.45:(mark==10.?1.5:1.);
+				float r0=length(vent_xy)/big_;
+				float alt_=alt/(mark==4.?1.:1.33);
 				float cap=mark==4.?.44:(mark==5.?.325:.47);
-				float gully=mark==4.?.2*(vnoise(vec3(place.x*21.,alt*2.,place.z*21.))-.5):.09*sin(atan(vent_xy.y,vent_xy.x)*(mark==10.?11.:7.)+f1*5.);
-				float hold=smoothstep(cap-.03,cap+.05,alt+gully+.12*(f2-.5)-(mark==4.?1.5*max(0.,slope-.16+.12*(f1-.5)):0.));
+				float gully=mark==4.?.2*(vnoise(vec3(place.x*21.,alt_*2.,place.z*21.))-.5):.09*sin(atan(vent_xy.y,vent_xy.x)*(mark==10.?11.:7.)+f1*5.);
+				float hold=smoothstep(cap-.03,cap+.05,alt_+gully+.12*(f2-.5)-(mark==4.?1.5*max(0.,slope-.16+.12*(f1-.5)):0.));
 				if(mark==5.){
 					// Kibo's ice lies on the flat top and hangs a little way over the rim in uneven tongues.
 					// Below it the snow streams down between the ribs, farther on one side than the other.
@@ -592,14 +596,14 @@ void fragment(){
 				}
 				vec3 was_=col;
 				vec3 bare_rock=mark==4.?mix(vec3(.3,.31,.35),vec3(.55,.52,.47),f2):(mark==5.?mix(vec3(.17,.155,.17),vec3(.33,.28,.27),f2):mix(vec3(.23,.23,.28),vec3(.37,.34,.37),f2));
-				float up_high=mark==5.?smoothstep(.2,.3,alt):smoothstep(.14,.3,alt);
+				float up_high=mark==5.?smoothstep(.2,.3,alt_):smoothstep(.14,.3,alt_);
 				if(mark==5.){
 					// Rainforest girdles the mountain, then heath, then bare cinder.
-					col=mix(col,mix(vec3(.13,.21,.08),vec3(.27,.35,.14),f2)*(.8+.4*gd.b),.8*smoothstep(.02,.42,edge+.35*(f1-.5)+.2*(f2-.5))*smoothstep(.09,.13,alt+.05*(f1-.5))*(1.-smoothstep(.17,.23,alt+.06*(f2-.5))));
-					col=mix(col,vec3(.45,.41,.27)*(.85+.3*gd.b),.6*smoothstep(.17,.22,alt+.05*(f2-.5)));
+					col=mix(col,mix(vec3(.13,.21,.08),vec3(.27,.35,.14),f2)*(.8+.4*gd.b),.8*smoothstep(.02,.42,edge+.35*(f1-.5)+.2*(f2-.5))*smoothstep(.09,.13,alt_+.05*(f1-.5))*(1.-smoothstep(.17,.23,alt_+.06*(f2-.5))));
+					col=mix(col,vec3(.45,.41,.27)*(.85+.3*gd.b),.6*smoothstep(.17,.22,alt_+.05*(f2-.5)));
 				}
 				col=mix(col,bare_rock*(.75+.5*gd.b),up_high*.8);
-				if(mark==4.)col=mix(col,vec3(.74,.62,.44),up_high*.6*smoothstep(.05,.0,abs(alt-.92+.05*(f2-.5))));
+				if(mark==4.)col=mix(col,vec3(.74,.62,.44),up_high*.6*smoothstep(.05,.0,abs(alt_-.92+.05*(f2-.5))));
 				col=mix(col,vec3(.9,.93,.97)*(.9+.12*gd.a),hold);
 				// The cone wears the colours of the country at its foot.
 				if(mark!=4.)col=mix(was_,col,smoothstep(.08,.55,edge+.4*(f1-.5)+.25*(f2-.5)));
@@ -786,17 +790,18 @@ void fragment(){
 				col=mix(col,gran,bare_*smoothstep(.03,.06,alt));
 				col=mix(col,vec3(.93,.86,.70)*(.92+.12*gd.b),smoothstep(.0,.004,alt)*(1.-smoothstep(.013,.022,alt+.006*(f2-.5)))*(1.-bare_));
 			}
-			if(mark==66.){
+			if(mark==66.||mark_nb==66.){
 				// Acadia: a forest floor that turns with the year, blueberry barrens like embers on the domes, and granite pink as salmon.
-				float in_=smoothstep(-.05,.42,edge+.5*(f1-.5)+.2*(f2-.5));
+				float near_=(mark==66.?1.-sh:0.)+(mark_nb==66.?sh:0.);
+				float in_=smoothstep(.12,.95,near_+.55*(f1-.5)+.25*(f2-.5));
 				float hemi_=sign(place.y);
 				float fall_=clamp(-cos(season)*hemi_*1.4,0.,1.);
 				float spring_=max(0.,cos(season)*hemi_);
 				vec3 floor_=mix(vec3(.13,.25,.09),vec3(.32,.42,.15),f2)*(.8+.4*gd.b);
 				floor_=mix(floor_,floor_*vec3(1.05,1.35,.8),spring_*.6);
-				vec3 ember=mix(mix(vec3(.62,.08,.05),vec3(.88,.34,.07),smoothstep(.3,.6,f1)),vec3(.92,.68,.14),smoothstep(.55,.8,f2));
-				floor_=mix(floor_,ember*(.8+.35*gd.b),fall_*.9);
-				vec3 rock_=mix(vec3(.64,.45,.38),vec3(.90,.70,.60),f2*.5+gd.b*.5);
+				vec3 ember=mix(mix(vec3(.42,.17,.10),vec3(.56,.32,.14),smoothstep(.3,.6,f1)),vec3(.60,.50,.22),smoothstep(.55,.8,f2));
+				floor_=mix(floor_,ember*(.8+.35*gd.b),fall_*.6);
+				vec3 rock_=mix(vec3(.56,.46,.41),vec3(.78,.67,.60),f2*.5+gd.b*.5);
 				rock_=mix(rock_,vec3(.40,.38,.37),.45*smoothstep(.55,.75,f1));
 				rock_*=.82+.25*vnoise(vec3(place.x*55.,alt*70.,place.z*55.));
 				float bald=smoothstep(.19,.25,alt+.06*(f1-.5))*smoothstep(.35,.6,f2*.6+gd.a*.4);
@@ -814,7 +819,6 @@ void fragment(){
 				floor_=mix(floor_,mix(vec3(.50,.26,.10),vec3(.70,.45,.17),f2)*(.8+.35*gd.b),clamp(-cos(season)*sign(place.y)*1.4,0.,1.)*.75);
 				float fallen_=smoothstep(-.4,.15,phase_)*(1.-smoothstep(.7,1.15,phase_));
 				floor_=mix(floor_,mix(vec3(.90,.62,.72),vec3(.98,.86,.90),gd.a),fallen_*smoothstep(.38,.62,f2*.6+gd.b*.4)*.8);
-				floor_=mix(floor_,mix(vec3(.62,.52,.38),vec3(.76,.67,.52),gd.a),smoothstep(.25,.7,redrock)*.85);
 				col=mix(col,floor_,in_*.92*smoothstep(-.004,.004,alt));
 			}
 			if(mark==67.){
@@ -904,7 +908,7 @@ void fragment(){
 				float drift_=smoothstep(.17,.28,alt+.12*(f1-.5)+.08*(f2-.5))*(1.-smoothstep(.3,.45,slope+.14*(f2-.5)));
 				col=mix(col,vec3(.88,.92,.96)*(.86+.2*gd.a),near_*drift_);
 			}
-			if((mark==60.||mark_nb==60.)&&alt>.001){
+			if((abs(mark-60.)<.4||abs(mark_nb-60.)<.4)&&alt>.001){
 				// Krakatoa: green again on the old rim, bands of ash and lava in the great cut, bare black on the child.
 				vec3 leaf_=mix(vec3(.10,.22,.08),vec3(.27,.38,.13),f2)*(.78+.45*gd.b);
 				float cut_=max(smoothstep(.2,.6,redrock),smoothstep(.5,.75,slope+.15*(f2-.5)));
@@ -918,23 +922,26 @@ void fragment(){
 				clinker=mix(clinker,vec3(.42,.24,.13),.55*smoothstep(.085,.125,alt)*smoothstep(.35,.6,f1));
 				col=mix(col,clinker,new_);
 			}
-			if(mark==59.||mark_nb==59.){
+			if(abs(mark-59.)<.4||abs(mark_nb-59.)<.4){
 				// Bromo: a grey sea of sand, pale fluted ash on the cones, brown clinker, green only up the outer walls.
 				float in_=smoothstep(.15,.6,facies.w);
 				vec3 ash_=mix(vec3(.40,.375,.35),vec3(.60,.565,.52),f2*.6+gd.b*.4)*(.88+.2*sin(dot(place,vec3(160.,40.,130.))+f1*9.)*.5);
 				vec3 cone_=mix(vec3(.27,.24,.22),vec3(.52,.47,.42),f2*.5+.5*vnoise(vec3(place.x*66.,alt*4.,place.z*66.)));
-				cone_=mix(cone_,vec3(.24,.32,.13),.55*smoothstep(.45,.62,f1)*(1.-smoothstep(.17,.24,alt)));
-				col=mix(col,mix(ash_,cone_,smoothstep(.12,.3,slope)),in_);
-				float wall_=(1.-in_)*(mark==59.?1.:0.)*smoothstep(.3,.55,slope+.2*(f2-.5));
-				col=mix(col,mix(vec3(.25,.23,.18),vec3(.45,.42,.33),f2),wall_*.7);
+				// Grass and fern climb the ribs right up to the caps; only the gullies and the mouths stay ash.
+				vec3 fern_=mix(vec3(.15,.28,.08),vec3(.36,.47,.17),f2)*(.8+.4*gd.b);
+				cone_=mix(cone_,fern_,.78*smoothstep(.30,.50,f1*.55+f2*.3+.7*max(0.,alt-.08))*smoothstep(.04,.075,alt));
+				col=mix(col,mix(ash_,cone_,max(smoothstep(.1,.24,slope),smoothstep(.1,.15,alt))),in_);
+				// The caldera wall: bare grey bluffs inside, fern and grass over its crest and down its back.
+				float wall_=(1.-in_)*(mark==59.?smoothstep(.0,.2,edge+.1*(f1-.5)):0.)*smoothstep(.1,.35,slope+.2*(f2-.5));
+				col=mix(col,mix(vec3(.19,.28,.10),vec3(.38,.46,.19),f2),wall_*.7);
 			}
-			if(mark==47.||mark_nb==47.){
+			if(abs(mark-47.)<.4||abs(mark_nb-47.)<.4){
 				// Parícutin: soot-black ash and clinker, rusted and yellowed round the vent.
-				float ash=smoothstep(.18,.55,facies.w)*(mark==47.?smoothstep(.02,.34,edge+.3*(f1-.5)+.12*(f2-.5))*smoothstep(0.,.16,edge):0.);
+				float ash=smoothstep(.18,.55,facies.w+.15*(f2-.5));
 				vec3 cinder=mix(vec3(.075,.07,.07),vec3(.23,.20,.185),f2*.6+gd.b*.4);
-				cinder=mix(cinder,vec3(.40,.20,.12),mark==47.?.75*(1.-smoothstep(.06,.20,r0+.07*(f1-.5))):0.);
-				cinder=mix(cinder,vec3(.70,.62,.36),mark==47.?.5*(1.-smoothstep(.02,.10,r0+.05*(f2-.5))):0.);
-				cinder=mix(cinder,vec3(.24,.30,.14),.35*smoothstep(.62,.8,f1)*smoothstep(.45,.6,r0));
+				cinder=mix(cinder,vec3(.40,.20,.12),mark==47.?.75*(1.-smoothstep(.09,.30,r0+.07*(f1-.5))):0.);
+				cinder=mix(cinder,vec3(.70,.62,.36),mark==47.?.5*(1.-smoothstep(.03,.15,r0+.05*(f2-.5))):0.);
+				cinder=mix(cinder,vec3(.24,.30,.14),.35*smoothstep(.62,.8,f1)*smoothstep(.67,.9,r0));
 				col=mix(col,cinder,ash);
 			}
 			if(mark==48.||mark_nb==48.){
@@ -994,9 +1001,15 @@ void fragment(){
 			if(mark==56.||mark_nb==56.){
 				// Moher: thin beds of flagstone and dark shale, ledges green with thrift, wet black feet.
 				float wall_=smoothstep(.08,.35,facies.w)*smoothstep(.08,.26,slope+.1*(f2-.5));
-				float leaf_=fract(alt*46.+f1*.8);
-				vec3 bed_=mix(vec3(.20,.18,.165),vec3(.52,.46,.38),smoothstep(.25,.6,leaf_)*(.5+.5*f2));
-				bed_=mix(bed_,vec3(.33,.40,.19),.55*smoothstep(.7,.85,leaf_)*smoothstep(.45,.65,f1));
+				// The beds differ in thickness and tone, pinch out along the cliff, and are cut by joints and falls of rock.
+				float lay_=alt*27.+1.5*vnoise(place*7.)+.5*f1;
+				float bed0=hash(vec3(floor(lay_),7.,2.));
+				float line_=smoothstep(0.,.3,fract(lay_))*smoothstep(1.,.75,fract(lay_));
+				float joint_=vnoise(vec3(place.x*75.,alt*9.,place.z*75.));
+				float scar_=vnoise(place*vec3(17.,9.,17.));
+				vec3 bed_=mix(vec3(.17,.155,.145),vec3(.50,.45,.37),clamp(.16+.26*bed0+.42*joint_+.3*(scar_-.5)+.2*(f2-.5),0.,1.));
+				bed_*=mix(1.,.72+.28*line_,smoothstep(.35,.65,vnoise(place*vec3(23.,41.,23.))));
+				bed_=mix(bed_,vec3(.29,.38,.16),.7*smoothstep(.52,.72,f1*.6+scar_*.4)*(1.-smoothstep(.5,1.1,slope))*smoothstep(.05,.1,alt));
 				bed_*=mix(.5,1.,smoothstep(.0,.05,alt))*(.8+.35*gd.b);
 				vec3 turf=mix(vec3(.24,.38,.13),vec3(.45,.56,.23),f2)*(.85+.3*gd.b);
 				col=mix(col,turf,.6*(1.-wall_)*smoothstep(.0,.5,mark==56.?edge+.3*(f1-.5):0.));
@@ -1025,7 +1038,7 @@ void fragment(){
 				// The Amazon: leaf mould and fern under the trees, red-brown mud where the flood has been.
 				col=mix(col,mix(vec3(.10,.22,.07),vec3(.26,.40,.13),f2)*(.8+.4*gd.b),.7*smoothstep(.0,.5,edge+.3*(f1-.5)));
 			}
-			if(mark==50.||mark_nb==50.){
+			if(abs(mark-50.)<.4||abs(mark_nb-50.)<.4){
 				// Vesuvius: ash grey and rose cinders on the cone, old lava streaks, woods and vines up to its foot.
 				float up_=smoothstep(.2,.5,facies.w);
 				vec3 ash=mix(vec3(.27,.23,.215),vec3(.52,.44,.39),f2*.6+gd.b*.4);
@@ -1045,14 +1058,18 @@ void fragment(){
 				fyn=mix(fyn,vec3(.63,.60,.53),.4*smoothstep(.62,.76,f2));
 				col=mix(col,mix(fyn,sand,wall_),w*smoothstep(.03,.09,alt));
 			}
-			if(mark==17.){
+			if(mark==17.||mark_nb==17.){
+				float in17=(mark==17.?1.-sh:0.)+(mark_nb==17.?sh:0.);
 				// Tepui walls: pink-grey sandstone streaked dark by seeping water, over a wet green top.
 				float wall_=smoothstep(.24,.42,slope)*smoothstep(.04,.1,alt);
-				float drip=vnoise(vec3(normalize(vent_xy+1e-5)*21.,alt*2.));
-				vec3 face_=mix(vec3(.66,.48,.38),vec3(.84,.70,.58),f2)*(.72+.4*smoothstep(0.,.25,fract(alt*22.+f1)));
+				float drip=vnoise(vec3(place.x*64.,alt*3.,place.z*64.));
+				vec3 face_=mix(vec3(.66,.48,.38),vec3(.84,.70,.58),f2)*(.62+.3*vnoise(vec3(place.x*9.,alt*26.,place.z*9.))+.3*vnoise(vec3(place.x*90.,alt*8.,place.z*90.)));
 				face_=mix(face_,vec3(.25,.23,.22),.6*smoothstep(.55,.75,drip));
-				col=mix(col,face_,wall_);
-				col=mix(col,mix(vec3(.22,.32,.15),vec3(.42,.45,.32),f2)*(.8+.4*gd.b),(1.-wall_)*smoothstep(.24,.34,alt));
+				col=mix(col,face_,wall_*in17);
+				// Bare black rock and bog on the summit, cloud forest on the aprons.
+				vec3 crown_=mix(mix(vec3(.20,.29,.13),vec3(.38,.42,.27),f2),vec3(.27,.26,.25),smoothstep(.45,.65,f1))*(.8+.4*gd.b);
+				col=mix(col,crown_,in17*(1.-wall_)*smoothstep(.27,.36,alt));
+				col=mix(col,mix(vec3(.08,.19,.06),vec3(.22,.35,.11),f2)*(.8+.4*gd.b),.8*in17*(1.-wall_)*(1.-smoothstep(.24,.3,alt))*smoothstep(.09,.13,alt));
 			}
 		}
 		// Tilted beds and joints on sea cliffs, a dark wet foot and a band of weed at the tide line.

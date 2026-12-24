@@ -1,0 +1,175 @@
+extends RefCounted
+## What the first peoples made and wore: clubs and axes of stone, a dog at heel, people sitting by a fire, and the
+## great stones and mounds that outlast every camp. All of it is cut here from code, in the format of the other models.
+const Arbor = preload("res://src/arbor.gd")
+const WOODEN = 3.0
+const FUR = 11.0
+const ROCKY = 13.0
+const EARTHY = 14.0
+const LICHEN = Color("8c8a7e")
+const TURF = Color("7f9a52")
+
+static func open():
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ return st
+
+static func corner(st, p, n, c, code):
+ st.set_normal(n)
+ st.set_color(c)
+ st.set_uv(Vector2(code, 0))
+ st.set_uv2(Vector2.ZERO)
+ st.add_vertex(p)
+
+## The soft grain of every hand-made surface.
+static func grain(p, k): return sin(p.x * 11.0 + k) * sin(p.y * 9.0 + k * 1.7) * sin(p.z * 10.0 + k * 2.3)
+
+## An uneven boulder or upright: a ball pressed toward a box, narrower at the top, with a broken face.
+static func stone(st, at, size, yaw, seed_value, col = LICHEN, lean = 0.0, square = 0.55, taper = 0.3, code = ROCKY):
+ var ico = Arbor.ico()
+ var spin = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean)
+ var pts = []
+ for tri in ico[1]:
+  var a = ico[0][tri[0]]
+  var b = ico[0][tri[1]]
+  var c = ico[0][tri[2]]
+  var ab = (a + b).normalized()
+  var bc = (b + c).normalized()
+  var ca = (c + a).normalized()
+  pts.append_array([[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]])
+ var form = func(v):
+  var m = maxf(absf(v.x), maxf(absf(v.y), absf(v.z)))
+  var q = v.lerp(v / m * 0.86, square) * (1.0 + 0.13 * grain(v * 0.5, seed_value) + 0.05 * grain(v * 1.6, seed_value * 3.1))
+  var up = q.y * 0.5 + 0.5
+  var thin = 1.0 - taper * smoothstep(0.2, 1.0, up)
+  return at + spin * Vector3(q.x * thin * size.x, up * size.y, q.z * thin * size.z)
+ for t in pts:
+  var p = [form.call(t[0]), form.call(t[1]), form.call(t[2])]
+  var n = (p[2] - p[0]).cross(p[1] - p[0]).normalized()
+  if n.dot(spin * (t[0] + t[1] + t[2])) < 0.0: n = -n
+  var shade = col * (0.9 + 0.2 * absf(grain(t[0] * 2.0, seed_value + 5.0)))
+  shade.a = 1.0
+  for k in 3: corner(st, p[k], n.lerp((spin * t[k]).normalized(), 0.45).normalized(), shade.darkened(0.3 * (1.0 - smoothstep(0.0, 0.35, t[k].y * 0.5 + 0.5))), code)
+
+static func rod(st, a, b, ra, rb, col, code = WOODEN, sides = 6):
+ var axis = (b - a).normalized()
+ var side = axis.cross(Vector3.FORWARD if absf(axis.z) < 0.9 else Vector3.RIGHT).normalized()
+ var up = axis.cross(side)
+ for i in sides:
+  var n0 = side * cos(TAU * i / sides) + up * sin(TAU * i / sides)
+  var n1 = side * cos(TAU * (i + 1) / sides) + up * sin(TAU * (i + 1) / sides)
+  for e in [[a + n0 * ra, n0], [a + n1 * ra, n1], [b + n1 * rb, n1], [a + n0 * ra, n0], [b + n1 * rb, n1], [b + n0 * rb, n0]]: corner(st, e[0], e[1], col, code)
+  corner(st, b, axis, col, code)
+  corner(st, b + n0 * rb, axis, col, code)
+  corner(st, b + n1 * rb, axis, col, code)
+
+## A rounded hill of turf, low at the hem so that it runs out into the grass around it.
+static func hill(st, rx, rz, h, col, seed_value, steep = 1.0):
+ var rings = 10
+ var sides = 28
+ var at = func(i, j):
+  var r = float(i) / rings
+  var a = TAU * j / sides
+  var y = pow(0.5 + 0.5 * cos(PI * r), steep) * h * (1.0 + 0.05 * sin(a * 3.0 + seed_value) * r) - 0.012 * r
+  return Vector3(sin(a) * rx * r, y, cos(a) * rz * r)
+ var way = func(i, j):
+  var e = at.call(minf(rings, i + 0.5), j) - at.call(maxf(0.0, i - 0.5), j)
+  var f = at.call(maxf(i, 0.4), j + 0.5) - at.call(maxf(i, 0.4), j - 0.5)
+  var n = e.cross(f).normalized()
+  return n if n.y > 0.0 else -n
+ for i in rings:
+  for j in sides:
+   for k in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]:
+    corner(st, at.call(k[0], k[1]), way.call(k[0], k[1]), col * Color(1, 1, 1) * (0.94 + 0.1 * absf(sin(k[1] * 2.3 + k[0]))), EARTHY)
+
+## A copy of a finished model with its points moved by `form` and its colours by `dye`.
+static func remake(mesh, form = Callable(), dye = Callable()):
+ var a = mesh.surface_get_arrays(0)
+ if form.is_valid(): for i in a[0].size(): a[0][i] = form.call(a[0][i])
+ if dye.is_valid(): for i in a[3].size(): a[3][i] = dye.call(a[3][i], a[0][i])
+ var out = ArrayMesh.new()
+ out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+ return out
+
+## A figure with something in its hand.
+static func arm(mesh, add):
+ var out = remake(mesh)
+ var st = open()
+ add.call(st)
+ st.commit(out)
+ return out
+
+static func sit(p):
+ var hip = 0.026
+ if p.y > hip: return Vector3(p.x, p.y - 0.019, p.z)
+ var t = (hip - p.y) / hip
+ return Vector3(p.x * (1.0 + 0.5 * t), 0.003 + 0.004 * (1.0 - t) + 0.3 * maxf(0.0, p.z + 0.008), p.z + 0.021 * t)
+
+## Everything the companies wear and hold.
+static func figures(meshes):
+ if not meshes.has("Settler"): return
+ var grip = Vector3(0.0105, 0.027, 0.008)
+ var bark = Color("6d4a2a")
+ var flint = Color("5f6468")
+ meshes["Stone warrior"] = arm(meshes.Settler, func(st):
+  rod(st, grip - Vector3(0, 0.006, 0.003), grip + Vector3(0.004, 0.026, 0.006), 0.0011, 0.0019, bark)
+  stone(st, grip + Vector3(0.0042, 0.021, 0.0062), Vector3(0.0048, 0.0085, 0.0042), 0.4, 3.0, flint, 0.1, 0.2, 0.1)
+  rod(st, grip + Vector3(0.0036, 0.021, 0.0052), grip + Vector3(0.0044, 0.0245, 0.0064), 0.0031, 0.0031, Color("b79a63")))
+ meshes["Club bearer"] = arm(meshes["Settler woman"] if meshes.has("Settler woman") else meshes.Settler, func(st):
+  rod(st, grip - Vector3(0, 0.005, 0.002), grip + Vector3(0.002, 0.018, 0.005), 0.0011, 0.0024, bark)
+  rod(st, grip + Vector3(0.002, 0.018, 0.005), grip + Vector3(0.0032, 0.028, 0.0075), 0.0028, 0.0036, bark.lightened(0.12))
+  for j in 5: stone(st, grip + Vector3(0.0028 + 0.0032 * sin(j * 1.3), 0.0215 + 0.001 * j, 0.0065 + 0.0032 * cos(j * 1.3)), Vector3(0.0011, 0.0022, 0.0011), j, 2.0 + j, Color("cfc9b8"), 0.0, 0.1))
+ meshes["Axeman"] = arm(meshes.Settler, func(st):
+  rod(st, grip - Vector3(0, 0.008, 0.002), grip + Vector3(0.001, 0.022, 0.004), 0.0011, 0.0013, bark)
+  stone(st, grip + Vector3(0.001, 0.0165, 0.0065), Vector3(0.0014, 0.0055, 0.0062), 0.0, 6.0, Color("7d8478"), 0.0, 0.1, 0.0))
+ meshes["Quarrier"] = arm(meshes["Huntress"] if meshes.has("Huntress") else meshes.Settler, func(st):
+  rod(st, grip - Vector3(0, 0.004, 0.002), grip + Vector3(0.001, 0.014, 0.003), 0.0011, 0.0013, bark)
+  stone(st, grip + Vector3(0.001, 0.0095, 0.003), Vector3(0.0035, 0.0065, 0.0035), 0.3, 9.0, Color("9a948a"), 0.0, 0.3, 0.0))
+ meshes["Wood spearman"] = arm(meshes.Settler, func(st):
+  rod(st, grip + Vector3(-0.001, -0.022, -0.016), grip + Vector3(0.002, 0.036, 0.02), 0.0009, 0.0008, Color("8a6338"))
+  rod(st, grip + Vector3(0.002, 0.036, 0.02), grip + Vector3(0.0025, 0.0435, 0.0247), 0.001, 0.0001, Color("3a2718"))
+  for j in 2: rod(st, Vector3(-0.004 + 0.004 * j, 0.018, -0.0085), Vector3(-0.007 + 0.006 * j, 0.062, -0.0095), 0.0008, 0.0003, Color("7a5530")))
+
+## Folk by the fire and what stays in the ground after them, for the town drawer.
+static func stage(meshes, people):
+ var names = ["Settler", "Settler woman", "Huntress"]
+ for j in 3: if people.has(names[j]): meshes["Sitter_%d" % j] = remake(people[names[j]], sit)
+ if meshes.has("~Wolves"): meshes["Dog"] = dog(meshes["~Wolves"])
+ var st = open()
+ stone(st, Vector3(0, -0.02, 0), Vector3(0.03, 0.19, 0.022), 0.3, 1.0, LICHEN, 0.05, 0.6, 0.35)
+ for j in 5: stone(st, Vector3(0.05 * sin(j * 1.35), -0.006, 0.045 * cos(j * 1.35)), Vector3(0.012, 0.018, 0.011), j, 4.0 + j, LICHEN.darkened(0.12), 0.0, 0.3)
+ meshes["Standing stone"] = st.commit()
+ st = open()
+ for row in 5:
+  for k in 9:
+   var f = k / 8.0
+   var tall = lerpf(0.1, 0.045, f) * (0.86 + 0.28 * absf(sin(row * 5.1 + k * 2.7)))
+   stone(st, Vector3((row - 2) * 0.072 + 0.008 * sin(k * 2.1 + row), -0.012, (k - 4) * 0.082 + 0.01 * sin(row * 3.3 + k)), Vector3(0.017, tall + 0.012, 0.014), row + k * 1.7, row * 9.0 + k, LICHEN.lerp(Color("a39c86"), absf(sin(k + row * 2.0)) * 0.6), 0.06 * sin(k * 3.0), 0.5, 0.35)
+ meshes["Stone alignment"] = st.commit()
+ st = open()
+ for j in 14:
+  var a = TAU * j / 14.0
+  var tall = 0.1 + 0.03 * absf(sin(j * 2.9))
+  stone(st, Vector3(sin(a) * 0.24, -0.014, cos(a) * 0.24), Vector3(0.026, tall, 0.013), a, 20.0 + j, LICHEN.lerp(Color("9a8f7a"), 0.5 * absf(sin(j * 1.7))), 0.05 * sin(j * 4.0), 0.6, 0.3)
+ stone(st, Vector3(0, -0.012, 0.02), Vector3(0.05, 0.034, 0.03), 0.5, 41.0, LICHEN.darkened(0.08), 0.0, 0.75, 0.05)
+ stone(st, Vector3(0.05, -0.012, 0.35), Vector3(0.024, 0.13, 0.018), 0.3, 47.0, LICHEN, 0.12, 0.5, 0.4)
+ meshes["Stone circle"] = st.commit()
+ st = open()
+ hill(st, 0.27, 0.27, 0.12, TURF, 1.0, 1.15)
+ meshes["Earth mound"] = st.commit()
+ st = open()
+ hill(st, 0.24, 0.33, 0.1, TURF, 4.0, 0.8)
+ for s in [-1.0, 1.0]: stone(st, Vector3(0.028 * s, -0.01, 0.285), Vector3(0.014, 0.068, 0.014), 0.2 * s, 51.0 + s, LICHEN, 0.0, 0.7, 0.1)
+ stone(st, Vector3(0, 0.05, 0.283), Vector3(0.052, 0.02, 0.022), 0.05, 57.0, LICHEN.lightened(0.05), 0.0, 0.75, 0.05)
+ stone(st, Vector3(0, -0.01, 0.262), Vector3(0.022, 0.06, 0.008), 0.0, 59.0, Color("1c1a18"), 0.0, 0.9, 0.0)
+ for j in 22:
+  var a = 0.32 + (TAU - 0.64) * j / 21.0
+  stone(st, Vector3(sin(a) * 0.215, -0.008, cos(a) * 0.298), Vector3(0.014, 0.026 + 0.008 * absf(sin(j * 2.2)), 0.011), a, 60.0 + j, LICHEN.darkened(0.1), 0.0, 0.5, 0.2)
+ meshes["Earth tomb"] = st.commit()
+
+## The first dog is a small wolf in a tan coat with a pale chest, and its tail is up.
+static func dog(wolf):
+ var top = wolf.get_aabb().end.y
+ return remake(wolf, func(p): return Vector3(p.x * 1.15, p.y * 0.94 + 0.35 * maxf(0.0, -p.z - 0.005), p.z * 0.9), func(c, p):
+  var tan_ = Color("a8713a").lerp(Color("e8d6b4"), 1.0 - smoothstep(0.15, 0.5, p.y / top) if p.z > -0.002 else 0.0)
+  return tan_ * (0.55 + 1.6 * c.get_luminance()) if c.get_luminance() > 0.045 else c)

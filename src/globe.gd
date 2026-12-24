@@ -2112,7 +2112,9 @@ func surf_spots(i):
     var m = (land_side + sea_side).normalized()
     if w.landscape(m, w.locate(m, i))[0] > 0.0: land_side = m
     else: sea_side = m
-   spots.append([sea_side, (o.p - t.p).normalized(), fposmod(sin(i * 12.9898 + j * 4.1 + k * 78.2) * 43758.5453, 1.0)])
+   # The whole Atlantic comes in under the Cliffs of Moher.
+   var grand = 1.0 if t.get("natural_id", -1) == 45 or o.get("natural_id", -1) == 45 else 0.0
+   spots.append([sea_side, (o.p - t.p).normalized(), fposmod(sin(i * 12.9898 + j * 4.1 + k * 78.2) * 43758.5453, 1.0), grand])
  return spots
 
 func breakers(group, spots):
@@ -2130,12 +2132,12 @@ func breakers(group, spots):
  for n in spots.size():
   var s = spots[n]
   var out = s[1].slide(s[0]).normalized()
-  var wide = cell_scale() * lerpf(0.13, 0.23, s[2])
+  var wide = cell_scale() * lerpf(0.13, 0.23, s[2]) * (1.0 + 0.8 * s[3])
   for k in 2:
    var b = Basis(s[0].cross(out), s[0], out)
    b = Basis(s[0], (s[2] - 0.5) * 0.9 + (0.0 if k == 0 else 0.35)) * b
    mm.set_instance_transform(n * 2 + k, Transform3D(b.scaled_local(Vector3(wide, wide * (0.62 if k == 0 else 0.36), 1.0)), s[0] * (R - 0.004) + out * (0.008 + 0.022 * k)))
-   mm.set_instance_custom_data(n * 2 + k, Color(s[2], float(k), 0.0, 0.0))
+   mm.set_instance_custom_data(n * 2 + k, Color(s[2], float(k), s[3], 0.0))
  var node = MultiMeshInstance3D.new()
  node.multimesh = mm
  node.material_override = surf_mat
@@ -2680,7 +2682,7 @@ func paint(brief = false):
   oc.a = (1.0 if sim.has("Electricity", sim.players[k]) else 0.0) if sim and k < sim.players.size() else 0.0
   owners.append(oc)
  terrain_mat.set_shader_parameter("owners", owners)
- terrain_mat.set_shader_parameter("grid", 0.0 if title else grid)
+ terrain_mat.set_shader_parameter("grid", 0.0 if title or staging else grid)
  var all_seen = 1.0 if (title or full_sight) and shown.size() == w.tiles.size() else 0.0
  for m in [terrain_mat, cover_mat, water_mat, river_mat]: m.set_shader_parameter("reveal", all_seen)
  cover_mat.set_shader_parameter("weather", w.opts.get("clouds", 0.5 if title else 0.22))
@@ -2806,9 +2808,6 @@ func wonder_air(i, t):
    leap(st, i, ax, 1.02, 1.0, 0.009)
    leap(st, i, ax, 0.4, 1.0, 0.007)
    lay_water(st)
-  29:
-   var e = Planet.Landmarks.LAKE_PAINE
-   lake_sheet(i, ax, e[0], e[1], e[2] * 1.25, e[3] * 1.3)
   31:
    # Two white threads run down the walls of the fjord.
    var st = water_sheet()
@@ -2826,7 +2825,12 @@ func wonder_air(i, t):
    for e in [[0.07, 0.013], [-0.1, 0.009]]: seaward(st, i, turned, e[0], e[1])
    lay_water(st)
   42: for k in 9: haze(at.call(0.42 * sin(k * 2.4), 0.42 * cos(k * 2.4)), Vector2(0.42, 0.13) * u, i, 0.17)
-  45: for k in 7: haze(at.call(0.42 + 0.04 * sin(k * 2.0), 0.24 * (k - 3)), Vector2(0.16, 0.12 + 0.06 * (k % 3)) * u, i, 0.36)
+  45:
+   # Spray hangs at the foot of the wall, wherever the wall happens to run.
+   for k in 9:
+    var out = 0.1
+    while out < 1.2 and w.landscape(at.call(out, 0.2 * (k - 4)), w.locate(at.call(out, 0.2 * (k - 4)), i))[0] > 0.0: out += 0.03
+    if out < 1.2: haze(at.call(out + 0.05, 0.2 * (k - 4)), Vector2(0.3, 0.2 + 0.09 * (k % 3)) * u, i, 0.36)
   46:
    # Bowen Falls and Stirling Falls, hung with their own weather.
    var st = water_sheet()
@@ -2877,17 +2881,18 @@ func wonder_air(i, t):
    for k in 4: haze(at.call(0.52, (k - 1.5) * 0.24), Vector2(0.26, 0.17 + 0.06 * (k % 2)) * u, i, 0.34)
    haze(at.call(L_BLOW + 0.27, 0.0), Vector2(0.34, 0.12) * u, i, 0.3)
   36, 39, 48, 49:
+   var grown = Planet.Landmarks.GROWN.get(int(t.natural_id), 0.7)
    var plume = QuadMesh.new()
-   plume.size = (Vector2(0.24, 0.4) if t.natural_id in [36, 48, 49] else Vector2(0.17, 0.26)) * cell_scale()
+   plume.size = (Vector2(0.24, 0.4) if t.natural_id in [36, 48, 49] else Vector2(0.17, 0.26)) * cell_scale() * grown
    var smoke = mesh_node(maps, plume, smoke_mat)
    smoke.cast_shadow = 0
-   var vent = at.call(0.1, -0.13) if t.natural_id == 48 else ((t.p + t.p.cross(Vector3.UP.cross(t.p).normalized()) * -0.055 * w.spacing + Vector3.UP.cross(t.p).normalized() * 0.01 * w.spacing).normalized() if t.natural_id == 49 else t.p)
+   var vent = at.call(Planet.Landmarks.BROMO.x * grown, Planet.Landmarks.BROMO.y * grown) if t.natural_id == 48 else ((t.p + t.p.cross(Vector3.UP.cross(t.p).normalized()) * -0.055 * grown * w.spacing + Vector3.UP.cross(t.p).normalized() * 0.01 * grown * w.spacing).normalized() if t.natural_id == 49 else t.p)
    smoke.transform = Transform3D(pose(vent), vent * (R + w.landscape(vent, i)[0] + plume.size.y * 0.46))
-   if t.natural_id == 48: for k in 6: haze(at.call(0.3 * sin(k * 2.4), 0.34 * cos(k * 2.4)), Vector2(0.36, 0.05) * u, i, 0.16)
+   if t.natural_id == 48: for k in 6: haze(at.call(0.28 * sin(k * 2.4), 0.28 * cos(k * 2.4)), Vector2(0.26, 0.04) * u, i, 0.14)
   40:
    # The tablecloth: cloud that pours over the edge of the summit when the south-easter blows.
-   for k in 6: haze(at.call(-0.05 + 0.05 * sin(k * 2.1), -0.3 + 0.12 * k), Vector2(0.26, 0.05) * u, i, 0.14)
-   for k in 4: haze(at.call(-0.22, -0.24 + 0.16 * k), Vector2(0.18, 0.06) * u, i, 0.06)
+   for k in 10: haze(at.call(-0.05 + 0.05 * sin(k * 2.1), -0.55 + 0.125 * k), Vector2(0.28, 0.05) * u, i, 0.14)
+   for k in 7: haze(at.call(-0.27, -0.48 + 0.17 * k), Vector2(0.18, 0.06) * u, i, 0.06)
   33: tarn_water(i, ax, 0.0, 0.0, 0.335, 0.335, 1.0)
   11:
    for e in Planet.Landmarks.SPRINGS: haze((t.p + (pose(t.p).x * e[0] + pose(t.p).z * e[1]) * w.spacing).normalized(), Vector2(0.13, 0.16) * u, i)
@@ -3501,9 +3506,18 @@ func trace(node, id, color, wide):
  node.material_override = mat
  node.cast_shadow = 0
 
+## Borders, the chosen tile and the grid leave the stage while a scene plays.
+var staging = false
+func lines_off(on):
+ staging = on
+ ribbons.visible = not on
+ if glow_ring: glow_ring.visible = not on and glow_id >= 0
+ terrain_mat.set_shader_parameter("grid", 0.0 if title or on else grid)
+
 ## Outlines of every people's land, as far as it is known: {owner: [tiles, colour, key]}.
 var land_key = 0
 func outline():
+ lines_off(staging)
  if not ribbons or title or not sim: return
  var areas = {}
  for i in w.tiles.size():

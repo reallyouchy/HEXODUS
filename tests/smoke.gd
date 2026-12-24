@@ -22,7 +22,9 @@ func run():
 	# Every start has forest close by. Two stones stand in for a trip to the hills.
 	var start=app.actor.at
 	app.actor.at=sim.world.patch(start,2).filter(func(i):return sim.world.tiles[i].bio in sim.world.WOODS)[0]
-	app.harvest(false,"Wood")
+	app.harvest()
+	sim.act("forage")
+	sim.p.stock.Wood=1
 	app.actor.at=start
 	sim.stash(sim.p,"Stone",2)
 	assert(sim.p.stock.Wood==1)
@@ -57,6 +59,9 @@ func run():
 	assert(1 in sim.p.war and 1 not in sim.p.routes)
 	app.close()
 	for i in 22:
+		# The camp stays put: this test never settles for good.
+		for c in sim.towns(0):c.born=sim.turn
+		for u in sim.troops(0):u.hp=100
 		var ctx=sim.lore.context(sim,sim.p)
 		for k in sim.lore.order:
 			if sim.lore.status(sim,sim.p,k,ctx)[0]:

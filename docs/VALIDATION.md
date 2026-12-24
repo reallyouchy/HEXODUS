@@ -1,3 +1,10 @@
+# 0.36.0 verification
+
+- All 32 suites in `tests/test.sh` were run one by one. 31 pass. `seams` fails on one sample out of 7,772: a step of 0.10 where a small arctic islet meets an estuary on seed 78 (Earth, starting places). The same sample fails in 0.35.0.
+- Tests written for the old opening rules (separate hunt and gather, scouts from the start, dig sites on random ground, a tree that grows) were rewritten for the new ones.
+- `channels` failed in 0.35.0 because a stretch of the Amazon ran through hills. It passes now.
+- Wonders, disasters, the museum and the menus were checked in rendered pictures with software OpenGL. The Windows build has not been run on Windows.
+
 # 0.35.0 verification
 
 - All 52 wonders of the open country were photographed in the running game after the last change to models and stone, and judged by eye for scale, seat and borders. Afterwards 8 were corrected and photographed again. The 15 wonders of the city centre were seen earlier in this release, before the new relief on stone and tile, except the Parthenon and the Colosseum.

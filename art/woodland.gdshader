@@ -84,8 +84,8 @@ void fragment(){
 	float blaze=step(.72,woods)*step(woods,.88)*site_w*leafy*deciduous;
 	float pick=fract(seed*7.31+.13*float(site_id%5));
 	vec3 flame=mix(mix(vec3(.86,.09,.05),vec3(.97,.36,.04),smoothstep(.2,.5,pick)),vec3(1.,.74,.08),smoothstep(.6,.8,pick));
-	flame=mix(vec3(dot(flame,vec3(.3,.59,.11))),flame,.84)*.9;
-	col=mix(col,flame*(.75+.45*tip)*visibility,blaze*smoothstep(.02,.4,max(0.,seasonal))*.86);
+	flame=mix(vec3(dot(flame,vec3(.3,.59,.11))),flame,.58)*.8;
+	col=mix(col,flame*(.75+.45*tip)*visibility,blaze*smoothstep(.02,.4,max(0.,seasonal))*.62);
 	col=mix(col,col*vec3(.98,1.3,.72),blaze*max(0.,-seasonal)*.7);
 	// Yoshino: cloud-pink flower on bare boughs for the heart of spring, then green leaf, then russet.
 	float cherry=step(.9,woods)*step(woods,.97)*site_w*leafy*deciduous;

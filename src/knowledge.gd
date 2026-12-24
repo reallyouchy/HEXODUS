@@ -10,7 +10,7 @@ var costs = {}
 var reqs = {}
 const WAIVE = 24
 const VALUE={"Wood":3,"Stone":3,"Copper":6,"Tin":7,"Iron":10,"Coal":6,"Oil":9,"Uranium":30,"Horses":8,"Bronze":14,"Steel":22,"Aluminium":18,"Components":50}
-const FIXED = {"Hunting & Gathering": [{}, []], "Stone Tools": [{"Stone": 1}, []], "Fire": [{"Stone": 1, "Wood": 1}, [["a:gather:1"]]], "Language": [{"Wood": 1}, [["q:3"]]]}
+const FIXED = {"Hunting & Gathering": [{}, []], "Stone Tools": [{"Stone": 1}, []], "Fire": [{"Stone": 1, "Wood": 1}, [["a:forage:1"], ["a:kill:1"]]], "Language": [{}, [["q:2"]]]}
 var order = []
 
 func _init():
@@ -105,11 +105,11 @@ func describe(clause):
   "s": return "Hold %d %s" % [n, p[1]]
   "r": return p[1] + " within reach"
   "t": return p[1] + " within reach"
-  "a": return {"gather": "Gather", "hunt": "Hunt", "build": "Complete builds", "harvest": "Harvest", "worship": "Worship", "sow": "Sow fields", "farm": "Improve fields", "battle": "Fight battles", "voyage": "Make sea voyages", "trade": "Trade along routes"}.get(p[1], p[1].capitalize()) + (" once" if n == 1 else " %d times" % n)
+  "a": return {"forage": "Hunt or gather where there is food", "kill": "Bring down a wild animal", "shore": "Hunt or gather by a river, a wetland or the coast", "gather": "Gather", "hunt": "Hunt", "build": "Complete builds", "harvest": "Harvest", "worship": "Worship", "sow": "Sow fields", "farm": "Improve fields", "battle": "Fight battles", "voyage": "Make sea voyages", "trade": "Trade along routes"}.get(p[1], p[1].capitalize()) + (" once" if n == 1 else " %d times" % n)
   "p": return "1 resident" if n == 1 else "%d residents" % n
   "n": return "%d settlement%s" % [n, "" if n == 1 else "s"]
   "g": return "A settlement of stage %d" % n
-  "q": return "A settlement of more than %d residents" % (n - 1)
+  "q": return "A settlement of more than %d resident%s" % [n - 1, "" if n == 2 else "s"]
   "b": return "A " + p[1]
   "c": return "A coastal settlement"
   "v": return "A river settlement"
@@ -262,7 +262,7 @@ func advance(sim, f):
    left -= 1
  return found
 
-## Pack only the revealed forest. Same-age requirements move the child right,
+## The whole forest, from the first hunt to the last star. Same-age requirements move the child right,
 ## while only the primary parent determines its vertical position.
 const COLUMN = 184.0
 const ROW = 120.0
@@ -275,17 +275,28 @@ func earlier(a, b):
  if x.age != y.age: return x.age < y.age
  return a.naturalnocasecmp_to(b) < 0
 
-func place(name, kids, rows, leaf):
- var children = kids[name]
- if children.is_empty():
-  rows[name] = float(leaf)
-  return leaf + 1
- children.sort_custom(earlier)
- for child in children: leaf = place(child, kids, rows, leaf)
- rows[name] = (rows[children.front()] + rows[children.back()]) * 0.5
- return leaf
+## Branches side by side, each moved down until it clears the ones above it in every column they share.
+func pack(names, from, kids, column):
+ var out = {"rows": {}, "low": {}, "high": {}, "heads": []}
+ for name in names:
+  var one = pack(kids[name], column[name], kids, column)
+  var y = (one.heads[0] + one.heads[-1]) * 0.5 if one.heads else 0.0
+  one.rows[name] = y
+  # The line that leads to it takes room as well.
+  for c in range(from + 1, column[name] + 1):
+   one.low[c] = y
+   one.high[c] = y
+  var shift = 0.0 if out.heads.is_empty() else -INF
+  for c in one.low: if out.high.has(c): shift = maxf(shift, out.high[c] + 1.0 - one.low[c])
+  if shift == -INF: shift = 0.0
+  for n in one.rows: out.rows[n] = one.rows[n] + shift
+  for c in one.low:
+   out.low[c] = minf(out.low.get(c, INF), one.low[c] + shift)
+   out.high[c] = maxf(out.high.get(c, -INF), one.high[c] + shift)
+  out.heads.append(y + shift)
+ return out
 
-func layout(known):
+func layout(_known = []):
  var kids = {}
  var roots = []
  var sub = {}
@@ -293,7 +304,6 @@ func layout(known):
  for name in order:
   var n = nodes[name]
   var parent = n.needs[0] if n.needs else ""
-  if parent and parent not in known and name not in known: continue
   kids[name] = []
   if kids.has(parent): kids[parent].append(name)
   else: roots.append(name)
@@ -310,10 +320,20 @@ func layout(known):
   var width = widths[age] * COLUMN + GAP
   lanes.append([age, x, width])
   x += width
- var rows = {}
- var count = 0
+ # Every branch is drawn as close to its neighbours as its own outline allows, column by column.
+ var first = {}
+ var sum = 0
+ for age in widths:
+  first[age] = sum
+  sum += widths[age]
+ var column = {}
+ for name in sub: column[name] = first[nodes[name].age] + sub[name]
  roots.sort_custom(earlier)
- for name in roots: count = place(name, kids, rows, count)
+ var forest = pack(roots, -1, kids, column)
+ var rows = forest.rows
+ var top = rows.values().min()
+ for name in rows: rows[name] -= top
+ var count = rows.values().max() + 1.0
  var pos = {}
  for name in sub:
   pos[name] = Vector2(starts[nodes[name].age] + GAP / 2.0 + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])

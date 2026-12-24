@@ -1,9 +1,10 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode cull_disabled, specular_schlick_ggx, depth_draw_never, shadows_disabled;
 // Soft lit billows of dust, ash, smoke, snow and flame that always face the eye. COLOR tints each one.
 // look: 0 billow, 1 flame, 2 swarm of specks, 3 plain soft glow.
 uniform int look=0;
 uniform float night=0.;
+uniform highp sampler2D behind : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D vapor : repeat_enable, filter_linear;
 varying float seed;
 void vertex(){
@@ -22,10 +23,15 @@ void fragment(){
 	float d=length(p)+(body-.5)*.85;
 	float a=1.-smoothstep(.35,.98,d);
 	vec3 col=COLOR.rgb;
+	vec3 shine=vec3(0.);
+	// A billow is a ball of cloud: its face turns with the lumps on it, so the sun finds one side and not the other.
+	float z=sqrt(max(0.,1.-min(1.,dot(p,p))));
+	vec2 slope=vec2(dFdx(n),dFdy(n))/max(vec2(1e-5),fwidth(UV));
+	vec3 round_=normalize(vec3(p.x-clamp(slope.x*.07,-.5,.5),-p.y+clamp(slope.y*.07,-.5,.5),z*.8+.25));
 	if(look==0){
-		vec3 up=normalize((VIEW_MATRIX*vec4(normalize(INV_VIEW_MATRIX[3].xyz),0.)).xyz);
-		float lit=.42+.78*clamp((body-.5)*2.3-p.y*.42+.45,0.,1.);
-		col*=lit*(1.-.66*night);
+		col*=.72+.5*clamp((body-.5)*2.+.5,0.,1.);
+		// Sunlight that has come through the cloud fills its dark side.
+		shine=col*.16*(1.-.8*night);
 	}else if(look==1){
 		float lick=1.-smoothstep(.1,.95,abs(p.x)*(1.3+.9*(1.-UV.y))+(1.-UV.y)*.75+(m-.5)*1.1);
 		a=lick*smoothstep(1.,.86,UV.y);
@@ -38,6 +44,15 @@ void fragment(){
 		a=pow(max(0.,1.-length(p)),1.6);
 		col*=1.6;
 	}
-	ALBEDO=col;
-	ALPHA=clamp(a*COLOR.a,0.,1.);
+	if(look==1||look==3){shine=col;col=vec3(0.);}
+	// It fades where it meets the ground, a tree or a wall, and never cuts them with an edge.
+	vec4 back=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(behind,SCREEN_UV).r*2.-1.,1.);
+	float gap=VERTEX.z-back.z/back.w;
+	float soft=look==3?1.:smoothstep(0.,look==1?.03:.16,gap+(look==1?.03:.05)*z);
+	ALBEDO=min(col,vec3(1.));
+	EMISSION=shine;
+	NORMAL=round_;
+	ROUGHNESS=1.;
+	SPECULAR=0.;
+	ALPHA=clamp(a*COLOR.a*soft,0.,1.);
 }
