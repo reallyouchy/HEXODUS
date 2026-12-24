@@ -1,6 +1,6 @@
 # 0.32.0 verification
 
-- tests/heritage.gd finds all 57 natural wonders in fitting places on the four true Earths and on two random worlds, with all 71 peoples together: 0 faults. tests/riverlands.gd and tests/smoke.gd pass.
+- tests/heritage.gd finds all 58 natural wonders in fitting places on the four true Earths and on two random worlds, with all 71 peoples together: 0 faults. tests/riverlands.gd and tests/smoke.gd pass.
 - @TESTS@
 - Every natural wonder and biome was photographed on the true Earth with tests/wonders_shots.gd; the same pictures are in the Encyclopedia.
 - The web build is @SIZE@. @WEB@

@@ -3231,7 +3231,7 @@ func petals(i):
  fall.transform = Transform3D(pose(w.tiles[i].p), place(i) + w.tiles[i].p * 0.16 * cell_scale())
  fall.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
  fall.emission_box_extents = Vector3(0.42 * R * w.spacing, 0.05 * cell_scale(), 0.42 * R * w.spacing)
- fall.amount = 110 if quality >= 1 else 50
+ fall.amount = 160 if quality >= 1 else 70
  fall.lifetime = 5.0
  fall.preprocess = 5.0
  fall.direction = Vector3(1, -0.4, 0.3)
@@ -3241,7 +3241,7 @@ func petals(i):
  fall.initial_velocity_max = 0.05 * cell_scale()
  fall.angle_max = 360.0
  var leaf = QuadMesh.new()
- leaf.size = Vector2(0.011, 0.008) * cell_scale()
+ leaf.size = Vector2(0.0055, 0.004) * cell_scale()
  var mat = StandardMaterial3D.new()
  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
  mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES

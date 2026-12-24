@@ -219,7 +219,7 @@ static func sow(g, id):
     if kind == "Cactus": size *= 0.62
     if redwood: size *= 1.25
     if t.get("natural_id", 0) == 57:
-     size = lerpf(0.105, 0.16, inverse_lerp(0.061, 0.161, size))
+     size = lerpf(0.07, 0.115, inverse_lerp(0.061, 0.161, size))
      if kind == "Snag": kind = "Cherry"
     if t.get("natural_id", 0) == 52:
      size = lerpf(0.12, 0.17, inverse_lerp(0.061, 0.161, size))
