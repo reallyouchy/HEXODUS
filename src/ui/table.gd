@@ -1,0 +1,204 @@
+extends RefCounted
+## The bargaining table in a ruler's court. Your side stands on the left and theirs on the right, with the ruler
+## in clear view between them. A tap puts one more of a thing on the table; the small minus takes it back.
+
+static func state(app):
+ if app.table == null or app.table.with != app.partner: app.table = {"with": app.partner, "deal": app.sim.Parley.blank(), "theirs": false, "ask": null, "note": "", "scroll": [0, 0]}
+ return app.table
+
+static func step(k):
+ var n = 5 if k == "Gold" else 1
+ if Input.is_key_pressed(KEY_SHIFT): n *= 10
+ return n
+
+static func edit(app, act):
+ var t = state(app)
+ act.call(t.deal)
+ t.theirs = false
+ t.note = ""
+ app.rebuild()
+
+static func change(app, side, k, n, most):
+ edit(app, func(deal):
+  var now = clampi(deal[side].goods.get(k, 0) + n, 0, most)
+  if now: deal[side].goods[k] = now
+  else: deal[side].goods.erase(k))
+
+static func flick(app, list_of, k):
+ edit(app, func(deal):
+  var list = list_of.call(deal)
+  if k in list: list.erase(k)
+  else: list.append(k))
+
+static func draw(app, d):
+ var ui = app.ui
+ var sim = app.sim
+ var me = sim.p
+ var them = sim.players[app.partner]
+ var t = state(app)
+ var deal = t.deal
+ for side in ["give", "take"]: half(app, d, side, me if side == "give" else them, them if side == "give" else me)
+ # What is sworn over the table, in the middle and low, clear of the ruler's face.
+ var row = sim.CIVS[them.civ]
+ var words = t.note if t.note else ("What will you put on the table?" if sim.Parley.empty(deal) else "And what do you say to this?")
+ var pacts = sim.Parley.PACTS.filter(func(k): return k != "Make peace" or them.id in me.war)
+ var deep = ceili(pacts.size() / 4.0) * 36 + 62
+ ui.txt(d, "“" + words + "”", 372, 752 - deep - 54, 696, 50, 20, ui.PALE, true, 1, true)
+ var mid = ui.panel(d, 372, 752 - deep, 696, deep, Color(0.03, 0.12, 0.14, 0.72), Color(ui.LINE, 0.6), 6)
+ var icons = {"Make peace": "Diplomacy", "Embassy": "Home", "Trade pact": "Gold", "Open borders": "Road", "Non-aggression": "Fortify", "Research pact": "Knowledge", "Migration accord": "Citizen", "Defensive pact": "Fortify", "Alliance": "Combine"}
+ var wide = 680.0 / 4.0
+ for i in pacts.size():
+  var k = pacts[i]
+  var on = k in deal.pacts
+  var why = sim.Parley.bar(sim, me, them, k, deal.pacts)
+  var held = k in sim.accords(me).get(them.id, []) or (k == "Alliance" and them.id in me.allies)
+  var b = ui.btn(mid, "", 8 + i % 4 * wide, 8 + int(i / 4.0) * 36, wide - 6, 32, flick.bind(app, func(x): return x.pacts, k) if on or why == "" else Callable(), 3 if on else 0, "In force" if held else (why if why else TIPS.get(k, "")))
+  ui.icon(b, icons[k], 7, 6, 20, ui.PALE if on else ui.GOLD)
+  ui.txt(b, k, 32, 1, wide - 42, 29, 13, ui.PALE if on else ui.TEXT)
+ var foot = 8 + ceili(pacts.size() / 4.0) * 36
+ var short_ = sim.Parley.check(sim, me, them, deal)
+ var live = not sim.Parley.empty(deal)
+ var human = them.id < sim.humans
+ var main = "Accept" if t.theirs else ("Send offer" if human else "Propose")
+ var go = settle.bind(app) if t.theirs else propose.bind(app)
+ var y = foot + 4
+ ui.btn(mid, main, 8, y, 200, 36, go if live and short_ == "" else Callable(), 1, short_, 17)
+ ui.btn(mid, "What would you offer?", 214, y, 200, 36, ask.bind(app) if not human else Callable(), 0, "They fill in their own side for what you have put down, or name a bargain of their own", 15)
+ ui.btn(mid, "Refuse" if t.theirs else "Clear", 420, y, 130, 36, refuse.bind(app) if t.theirs else clear.bind(app) if live else Callable(), 0, "", 15)
+ ui.btn(mid, "Back", 556, y, 132, 36, leave.bind(app), 0, "Rise from the table", 15)
+
+const TIPS = {"Make peace": "The fighting ends", "Embassy": "Envoys in each capital. Other treaties rest on it", "Trade pact": "Merchants earn half as much again between you", "Open borders": "Armies may cross", "Non-aggression": "Breaking it costs legitimacy", "Research pact": "Each side learns what the other knows", "Migration accord": "People may move freely", "Defensive pact": "If one is attacked, both fight", "Alliance": "Allies in all things"}
+
+static func half(app, d, side, f, g):
+ var ui = app.ui
+ var sim = app.sim
+ var t = state(app)
+ var deal = t.deal
+ var mine = side == "give"
+ var x = 24 if mine else 1086
+ var col = Color(sim.CIVS[f.civ][7])
+ var box = ui.panel(d, x, 116, 330, 636, Color(0.03, 0.12, 0.14, 0.72), Color(ui.LINE, 0.6), 6)
+ ui.block(box, 0, 0, 330, 3, col)
+ app.face(box, sim.CIVS[f.civ][6], 10, 12, 40)
+ ui.txt(box, "You give" if mine else "They give", 60, 8, 180, 26, 18, ui.PALE, true)
+ ui.txt(box, sim.label(f.id), 60, 32, 200, 20, 13, col.lightened(0.3))
+ var goods = sim.Parley.goods(sim, f, g)
+ var terms = sim.Parley.terms(sim, f, g)
+ for k in deal[side].terms: if k not in terms: terms.append(k)
+ var rows = ceili(goods.size() / 4.0)
+ var a = ui.scroll(box, 8, 60, 318, 568, rows * 82 + 34 + terms.size() * 36 + 6)
+ var index = 0 if mine else 1
+ var sc = a.get_parent()
+ sc.get_v_scroll_bar().value_changed.connect(func(v): t.scroll[index] = v)
+ (func(): if is_instance_valid(sc): sc.scroll_vertical = t.scroll[index]).call_deferred()
+ for i in goods.size():
+  var k = goods[i][0]
+  var most = goods[i][1]
+  var n = deal[side].goods.get(k, 0)
+  var cell = ui.btn(a, "", i % 4 * 74, int(i / 4) * 82, 70, 78, change.bind(app, side, k, step(k), most) if most > n else Callable(), 3 if n else 0, "%s   ·   %d held%s" % [k, most, "   ·   Shift adds ten at a time"])
+  if n: cell.modulate = Color.WHITE
+  cell.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == 2 and n: change(app, side, k, -step(k), most))
+  ui.icon(cell, "res/" + k if ResourceLoader.exists("res://art/icons/res/%s.svg" % k) else "Workshop", 20, 6, 30, Color.WHITE)
+  if n:
+   ui.txt(cell, str(n), 2, 36, 66, 22, 17, ui.PALE, true, 1)
+   ui.btn(a, "−", i % 4 * 74 + 3, int(i / 4) * 82 + 3, 20, 20, change.bind(app, side, k, -step(k), most), 0, "Take some back", 14)
+  ui.txt(cell, "of %d" % most if n else str(most), 2, 56, 66, 18, 12, ui.MUTED, false, 1)
+ var y = rows * 82 + 4
+ ui.txt(a, "PROMISES", 4, y, 280, 22, 12, ui.GOLD)
+ y += 26
+ for k in terms:
+  var on = k in deal[side].terms
+  var text = sim.Parley.word(sim, k).replace("Your maps", "Maps" if not mine else "Your maps")
+  var b = ui.btn(a, "", 0, y, 292, 32, flick.bind(app, func(x_): return x_[side].terms, k), 3 if on else 0, "")
+  ui.icon(b, "Atlas" if k == "Maps" else ("Military" if k.begins_with("War") else ("Diplomacy" if k.begins_with("Peace") else ("Home" if k.begins_with("City") else "Legends"))), 7, 6, 20, ui.PALE if on else ui.GOLD)
+  ui.fit(ui.txt(b, text, 34, 1, 252, 29, 14, ui.PALE if on else ui.TEXT), 246)
+  y += 36
+
+static func speak(app, note, mood):
+ state(app).note = note
+ app.court_says(mood)
+ app.rebuild()
+
+static func propose(app):
+ var sim = app.sim
+ var t = state(app)
+ var g = sim.players[app.partner]
+ if g.id < sim.humans:
+  sim.send_deal(g.id, t.deal.duplicate(true))
+  t.deal = sim.Parley.blank()
+  return speak(app, "Your offer waits for their reply.", "Pleased")
+ var r = sim.Parley.weigh(sim, sim.p, g, t.deal)
+ match r[0]:
+  "yes": close(app, r[1])
+  "counter":
+   t.deal = r[2]
+   t.theirs = true
+   app.sfx("select")
+   speak(app, r[1], "Stern")
+  _:
+   app.sfx("tap")
+   speak(app, r[1], "Angry")
+
+static func ask(app):
+ var sim = app.sim
+ var t = state(app)
+ var c = sim.Parley.answer(sim, sim.p, sim.players[app.partner], t.deal)
+ if c == null: return speak(app, "I want nothing you have today.", "Stern")
+ var same = str(c) == str(t.deal)
+ t.deal = c
+ t.theirs = not same
+ speak(app, "For that alone? I could give you nothing back." if same else ("This is what I would put against it." if not sim.Parley.empty(c) else "I want nothing you have today."), "Stern")
+
+## Both sides have agreed to what lies on the table.
+static func settle(app): close(app, "Done. Let it be written down.")
+
+static func close(app, words):
+ var sim = app.sim
+ var t = state(app)
+ var why = ""
+ if t.ask:
+  # An offer they brought, taken as it stands or as you both changed it.
+  sim.offers.erase(t.ask)
+ why = sim.Parley.seal(sim, sim.p, sim.players[app.partner], t.deal)
+ if why: return speak(app, why, "Stern")
+ t.deal = sim.Parley.blank()
+ t.theirs = false
+ t.ask = null
+ sim.update_lanes()
+ app.sfx("trade")
+ # They are standing here: no need to call them back to say it again.
+ sim.p.get("peace_news", []).erase(app.partner)
+ t.note = words
+ app.court_says("Pleased")
+ app.update_map(true)
+
+static func refuse(app):
+ var t = state(app)
+ if t.ask: app.sim.answer(t.ask, false)
+ t.ask = null
+ t.deal = app.sim.Parley.blank()
+ t.theirs = false
+ speak(app, "As you like. The door stays open.", "Stern")
+
+static func clear(app):
+ var t = state(app)
+ t.deal = app.sim.Parley.blank()
+ t.theirs = false
+ t.note = ""
+ app.rebuild()
+
+static func leave(app):
+ app.table = null
+ app.bargaining = false
+ app.rebuild()
+
+## Open the table on an offer a ruler has brought.
+static func open_ask(app, o):
+ app.bargaining = true
+ app.table = null
+ var t = state(app)
+ t.deal = app.sim.Parley.flip(o.deal)
+ t.theirs = true
+ t.ask = o
+ t.note = "I have a bargain for you. Look it over."
+ app.rebuild()

@@ -19,6 +19,7 @@ var cloud = false
 var land_marks = {}
 var site_marks = {}
 var site_notes = {}
+var hush = false  # notes wait for the pointer
 ## The city whose residents are being placed, or null.
 var people_marks = null
 var route_marks = {}
@@ -116,11 +117,19 @@ func plate(rect, rim, ground, wide = 1):
   plates[key] = st
  draw_style_box(plates[key], rect)
 
+## Labels keep out from under the panels of an open city.
+func covered(rect):
+ var app = get_parent()
+ while app and app.get("settle") == null and app.get("hud") == null: app = app.get_parent()
+ if app == null or app.get("settle") == null or app.get("actor") != null: return false
+ return rect.intersects(Rect2(18, 116, 344, 694)) or (app.settle.owner == game.active and rect.intersects(Rect2(1078, 114, 344, 520)))
+
 func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, ground = null, tail = []):
  var w = ui.BODY.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r).x
  var px = r + 6.0
  var whole = w + 18 + signs.size() * (px + 3) + tail.size() * (px + 3) + (3 if tail else 0)
  var rect = Rect2(pos - Vector2(whole / 2.0, 14), Vector2(whole, 27))
+ if covered(rect): return
  plate(rect, col if rim == null else rim, ui.INK if ground == null else ground, 1 if rim == null else 2)
  var x = rect.position.x + 9
  for s in signs:
@@ -354,10 +363,11 @@ func _draw():
   draw_circle(pt, 15.0, Color(ui.INK, 0.85))
   draw_arc(pt, 15.0, 0, TAU, 28, Color(ui.GOLD, glow), 2.5, true)
   draw_rect(Rect2(pt - Vector2(4, 4), Vector2(8, 8)), ui.GOLD)
-  if site_notes.has(id) and pt.x > -900: tag(pt + Vector2(0, 32), site_notes[id], ui.GOLD if hovered == id else ui.SEA, 14)
+  if site_notes.has(id) and pt.x > -900 and (not hush or hovered == id): tag(pt + Vector2(0, 32), site_notes[id], ui.GOLD if hovered == id else ui.SEA, 14)
  for id in price_boxes():
   var rect = boxes[id]
   var info = land_marks[id]
+  if covered(rect): continue
   var hover = rect.has_point(last_mouse)
   var tint = ui.GOLD if info[1] else ui.SEA
   if info[0] > game.p.stock.Gold: tint = Color("ef967e")
@@ -679,7 +689,7 @@ func paint_holders():
  var img = Image.create(64, ceili(tiles.size() / 64.0), false, Image.FORMAT_RGBA8)
  for i in who.size():
   if who[i] >= 0: img.set_pixel(i % 64, int(i / 64), colors[who[i]] if who[i] < colors.size() else Color("a89a78"))
- mini_mat.set_shader_parameter("political", 1.0)
+ mini_mat.set_shader_parameter("political", 1.35)
  mini_mat.set_shader_parameter("holders", ImageTexture.create_from_image(img))
 
 ## Lays the colours and rivers of some tiles on a map: those a people has seen, or all of them.

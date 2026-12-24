@@ -22,7 +22,7 @@ func _init():
  u.at=hill
  assert(sim.harvest(u,"Stone")!="")
  sim.p.tech.append("Stone Tools")
- assert(sim.harvest(u,"Stone")=="" and sim.p.stock.Stone==0 and u.pack.Stone==1 and sim.held(sim.p,"Stone")==1)
+ assert(sim.harvest(u,"Stone")=="" and sim.p.stock.Stone==1 and u.pack.Stone==1 and sim.held(sim.p,"Stone")==1)
  u.mp=2
  u.at=wood
  assert(sim.harvest(u,"Wood")=="" and sim.held(sim.p,"Wood")==1)
@@ -78,10 +78,10 @@ func _init():
  assert(not sim.supplied(u) and sim.power(u)<sim.UNITS[u.kind][2])
  u.hp=90
  assert(sim.establish(u)=="" and sim.supplied(u))
- sim.p.stock.Wood=10
+ sim.stash(sim.p,"Wood",10)
  sim.pay_supply(u)
  assert(sim.p.stock.Wood==9 and u.supply==home)
- sim.p.stock.Wood=0
+ sim.stash(sim.p,"Wood",0)
  sim.pay_supply(u)
  assert(u.supply==-1 and not sim.supplied(u))
  for i in w.tiles.size():

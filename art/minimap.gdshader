@@ -109,7 +109,7 @@ void fragment(){
 		float light_=clamp(dot(col,vec3(.35,.5,.15))*2.2,.45,1.25);
 		vec3 tint_=mine.rgb*light_;
 		col=mix(col,tint_,(.34+.3*smoothstep(.45,.55,f))*political);
-		col=mix(col,mine.rgb*1.1,line_*.85*political);
+		col=mix(col,mine.rgb*1.1,min(1.,line_*.85*political));
 	}
 	float known=seen/max(1e-5,all);
 	COLOR=vec4(mix(unknown.rgb,col,smoothstep(.38,.62,known)),1.);

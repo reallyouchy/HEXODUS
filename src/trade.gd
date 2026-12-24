@@ -75,8 +75,15 @@ static func value(sim, f, from, d, path):
  var halls = ["Market", "Caravanserai", "Feitoria", "Bank", "Stock exchange", "Harbor"]
  var per = 2 + 2 * (sim.MARKETS.find(money(sim, f)) + 1) + int(d.pop / 4.0) + mini(3, lacking) + 2 * from.built.filter(func(b): return b in halls).size()
  if sim.statecraft.active(sim, "Trade standards"): per += 2
+ # Fine things fill the purse: each luxury either city works, and more again for what the other has never seen.
+ var ours = sim.luxuries(from)
+ var fine = sim.luxuries(d.city) if d.city else []
+ per += 2 * ours.size() + fine.size() + 2 * ours.filter(func(k): return k not in fine).size()
  if d.owner == f.id: per = maxi(1, int(per * 0.5))
- elif sim.has_accord(f.id, d.owner, "Trade pact"): per = int(per * 1.5)
+ else:
+  if sim.has_accord(f.id, d.owner, "Trade pact"): per = int(per * 1.5)
+  if d.owner < sim.players.size(): per = int(per * clampf(sim.Money.cross(f, sim.players[d.owner]), 0.7, 1.5))
+ if sim.Money.boon(f, "Trade coin"): per = ceili(per * 1.2)
  return maxi(2, roundi(per * (path.size() - 1) * 0.42))
 
 static func money(sim, f):
@@ -133,10 +140,19 @@ static func load_cargo(sim, f, u, here, there):
   return
  if there and here.owner == there.owner:
   if here.food > 1 and here.food > there.food: u.trade.cargo["Food"] = mini(2 * hold + 2, ceili(here.food))
+  # Between sisters a merchant also evens out the stores.
+  var spare = ""
+  for k in sim.industry.LEDGER:
+   if k == "Gold": continue
+   if sim.at_hand(here, k) - sim.at_hand(there, k) > (sim.at_hand(here, spare) - sim.at_hand(there, spare) if spare else 2): spare = k
+  if spare:
+   var n = mini(2 * hold + 1, int((sim.at_hand(here, spare) - sim.at_hand(there, spare)) / 2.0))
+   sim.spend(f, spare, n, here)
+   u.trade.cargo[spare] = n
   return
  if here.owner >= sim.players.size(): return
- var mine = sim.players[here.owner].stock
- var theirs = sim.players[there.owner].stock if there and there.owner < sim.players.size() else {}
+ var mine = here.get("stock", {})
+ var theirs = there.get("stock", {}) if there else {}
  var best = ""
  var top = 0
  for k in sim.industry.LEDGER:
@@ -147,7 +163,7 @@ static func load_cargo(sim, f, u, here, there):
    best = k
  if best:
   var n = mini(hold, ceili(top / 2.0))
-  mine[best] -= n
+  sim.spend(f, best, n, here)
   u.trade.cargo[best] = n
 
 static func unload_cargo(sim, u, city):

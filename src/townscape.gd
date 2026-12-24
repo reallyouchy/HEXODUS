@@ -1211,6 +1211,7 @@ const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44
 ## A resource shows across its whole tile: crops stand edge to edge, herds graze in company, ore
 ## breaks the surface in veins, and fish school wherever the water is worth a net.
 func deposit(i, t, res, out):
+ if res in Works.GEMS and not meshes.has(res): res = "Gems"
  var much = func(n): return maxi(1, roundi(n * g.density))
  if t.water:
   if not meshes.has(res): return

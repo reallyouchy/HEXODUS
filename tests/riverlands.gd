@@ -123,21 +123,21 @@ func run():
 		assert(ids.size()==w.NATURALS[k][0])
 		assert(ids.all(func(j):return j==i or w.tiles[j].adj.any(func(a):return a in ids)))
 	sim.p.tech.append_array(["Fire","Sailing","Engineering"])
-	sim.p.stock.Wood=20
+	sim.stash(sim.p,"Wood",20)
 	sim.p.stock.Gold=1000
 	u.mp=2
 	assert(sim.found(u)=="")
 	var c=sim.cities[0]
 	assert(not sim.buy_land(c,sim.border_choices(c)[0]) and not sim.buy(c,"Scout"))
 	app.focus_city(c)
-	app.city_tab="Buy"
+	app.city_tab="Production";app.paying=true
 	app.rebuild()
 	assert(app.city_tab=="Production" and not app.atlas.land_marks)
 	sim.p.tech.append("Currency")
 	app.g.focus(c.at,true)
 	app.g.range_now=5.
 	app.g.distance=5.
-	app.city_tab="Buy"
+	app.city_tab="Production";app.paying=true
 	app.rebuild()
 	await process_frame
 	assert(app.atlas.land_marks.size()>1)

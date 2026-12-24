@@ -24,6 +24,14 @@ var pull = 0.0
 var seen = Vector3(0, 0.9, 7.0)
 var words = {}
 var tabs = []
+var places = null
+
+## The museum window. Everything a people keeps is seen, shown and stored from here.
+static func visit(app_):
+ var d = app_.frame("The National Museum", 1380, 770)
+ var m = load("res://src/ui/museum.gd").new()
+ app_.ui.put(d, m, 0, 0, 1380, 770, false)
+ m.setup(app_)
 
 static func room_of(sim, w):
  if w in sim.Treasures.FOSSILS: return 1
@@ -49,7 +57,7 @@ func setup(app_):
  var sim = app.sim
  mouse_filter = MOUSE_FILTER_IGNORE
  bays = plan(sim, sim.p)
- for k in bays.size(): if bays[k].work != "" and bays[k].work == app.museum_at: at = k
+ for k in bays.size(): if bays[k].work != "" and bays[k].work == app.legend_pick: at = k
  walk = at
  var view = ui.put(self, TextureRect.new(), 24, 130, 1332, 520, true)
  stage = SubViewport.new()
@@ -252,7 +260,9 @@ func arrive():
  var ui = app.ui
  var T = app.sim.Treasures
  var b = bays[at]
- app.museum_at = b.work
+ app.legend_pick = b.work
+ if places: places.queue_free()
+ places = null
  furnish()
  for r in 6: tabs[r].add_theme_stylebox_override("normal", ui.box(Color("2f918ad0") if r == b.room else Color("10383e80"), ui.GOLD if r == b.room else ui.LINE, 4))
  var inside = bays.filter(func(x): return x.room == b.room and x.work != "")
@@ -274,11 +284,26 @@ func arrive():
 
 func act():
  var b = bays[at]
- if b.city: app.store_work(b.work)
- else:
-  app.legend_pick = b.work
-  app.legend_tab = 2
-  app.rebuild()
+ if b.city: return app.store_work(b.work)
+ if places:
+  places.queue_free()
+  places = null
+  return
+ # Every city with room for it, and what would hold it there.
+ var ui = app.ui
+ var T = app.sim.Treasures
+ var rows = app.sim.towns(app.sim.p.id).filter(func(c): return T.fits(c, b.work))
+ var tall = mini(6, maxi(1, rows.size())) * 42
+ places = ui.panel(self, 1016, 600 - tall, 330, tall + 44, Color("0b2a2ef0"), ui.LINE, 4)
+ ui.txt(places, "CHOOSE A PLACE", 14, 8, 300, 24, 13, ui.GOLD)
+ if not rows: ui.txt(places, "No free place takes this. Libraries, theaters, temples and museums hold works", 14, 30, 302, 44, 13, ui.MUTED, false, 0, true)
+ var a = ui.scroll(places, 8, 36, 314, tall, maxi(1, rows.size()) * 42)
+ for j in rows.size():
+  var c = rows[j]
+  var free = T.slots(c).filter(func(s): return s.item == "" and T.kind(b.work) in s.takes)
+  var row = ui.btn(a, "", 0, j * 42, 300, 37, app.house_work.bind(c), 0, "Show it in " + c.name)
+  ui.txt(row, c.name, 12, 3, 150, 30, 16, ui.PALE, true)
+  ui.txt(row, free[0].building if free else "", 160, 3, 130, 30, 13, ui.SEA, false, 2)
 
 ## In the music gallery the piece in front of you is played, as loud as the music is set.
 func play(w):

@@ -1,8 +1,23 @@
+# 0.38.0 verification
+
+- This version joins 0.37.0 (pull request 9) with the bands' own stockpiles, guard duty, workable and mostly impassable wonders and territory on the minimap. All 32 suites in `tests/test.sh` were run after the merge. 31 pass. `seams` fails, as in 0.36.0 and 0.37.0.
+- `reforms` and `riverlands` were updated for the new rules; `reforms` also covers depositing, guard duty, food from worked wonders and the tech prompt.
+- Seen in rendered pictures with software OpenGL: the title, the unit bar of a band and of a warrior, the minimap and the aurora label.
+- Not checked: the Windows program on Windows, a browser campaign, older saves, and frame rate on real graphics hardware.
+
+---
+
 # 0.37.0 verification
 
-- All 32 suites in `tests/test.sh` were run, four at a time. 31 pass. `seams` fails, as it did in 0.36.0; terrain shape was not touched. `reforms` and `riverlands` were updated for the band's own stockpile, civilian supply and stronger healing, and `reforms` now covers depositing, guard duty, food from worked wonders and the tech prompt.
-- Seen in rendered pictures with software OpenGL: the unit bar of a band and of a warrior, territory on the minimap, the aurora label and the title screen.
-- Not checked: the Windows build on Windows, a campaign played in the browser, and frame rate on real graphics hardware.
+- This version merges the branch with trade talks, city stores and rebuilt rulers into 0.36.0. Every suite in `tests/test.sh` was run after the merge, along with solar, stars and worlds_cap. All pass except `seams`, which fails on the same single sample as 0.36.0.
+- Tests that expected a discovery on the spot now wait for its study to end, and tests that wrote to the common stockpile now fill a city's stores.
+- All 74 rulers were built again and their portraits photographed. The faces were looked at in those pictures; only some were seen at full length.
+- The title, bargaining table, museum, tree, currency, government, culture and city screens were looked at in rendered pictures with software OpenGL.
+- The web build is 149.5 MB for index.pck and 74 ruler halls: 89 files, 499 MB unpacked, 456 MB zipped, just inside the 500 MB that itch.io allows. In headless Chromium it loads to the title screen with no errors.
+- The Windows build is one file, 567 MB, 482 MB zipped. Its game data was started in the Linux engine; the program itself was not run on Windows.
+- Not checked: frame rate on real graphics hardware, a long campaign to weigh the slower pace of discovery, a browser campaign, older saves, and the Windows program on Windows.
+
+---
 
 # 0.36.0 verification
 

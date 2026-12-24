@@ -1,19 +1,12 @@
 extends RefCounted
-## Great people on one tab, and every city's great works, relics and artifacts on the other.
+## Great people, in one long row. What they make is kept in the museum.
 
 static func show(app):
  var ui = app.ui
  var sim = app.sim
- var hall = app.legend_tab == 1
- var d = app.frame("The National Museum" if hall else "Great People and Works", 1380 if hall else 1060, 770 if hall else 690)
- var tabs = ["Great people", "Museum", "Homes for works"]
- for j in 3: ui.btn(d, tabs[j], 34 + j * 206, 82, 198, 38, func(): app.legend_tab = j; app.rebuild(), 3 if app.legend_tab == j else 0, "", 17)
- if app.legend_tab == 0: people(app, d)
- elif hall:
-  var m = preload("res://src/ui/museum.gd").new()
-  ui.put(d, m, 0, 0, 1380, 770, false)
-  m.setup(app)
- else: works(app, d)
+ var d = app.frame("Great People", 1060, 690)
+ ui.btn(d, "Open the museum", 34, 82, 198, 38, app.open.bind("Museum"), 0, "Every great work, relic and artifact you hold", 16)
+ people(app, d)
 
 static func portrait(k):
  var path = "res://art/people/%s.webp" % k.to_snake_case().validate_filename().replace(" ", "_")
@@ -97,51 +90,3 @@ static func tile(app, parent, w, x, y, action, tip, chosen = false):
   pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
   pic.texture = load(app.sim.Treasures.shown(w))
  return b
-
-static func works(app, d):
- var ui = app.ui
- var sim = app.sim
- var T = sim.Treasures
- var p = sim.p
- var pick = app.legend_pick
- ui.txt(d, "Choose a work, then an empty slot for it", 660, 86, 366, 30, 15, ui.MUTED, false, 2)
- # What is waiting for a home, and a closer look at the chosen work.
- var side = ui.panel(d, 34, 132, 252, 536, ui.BLUE, ui.LINE, 3, false)
- ui.txt(side, "IN STORAGE", 12, 6, 220, 24, 13, ui.GOLD)
- # As many as there are: the wheel runs through them all.
- var shelf = ui.scroll(side, 6, 34, 244, 238, ceili(p.works.size() / 3.0) * 78)
- ui.txt(side, str(p.works.size()), 180, 6, 58, 24, 13, ui.MUTED, false, 2)
- for j in p.works.size():
-  var w = p.works[j]
-  tile(app, shelf, w, 1 + j % 3 * 76, int(j / 3) * 78, app.pick_work.bind(w), "%s   ·   %s" % [w, T.kind(w)], pick == w)
- if not p.works: ui.txt(side, "Nothing in storage", 12, 34, 220, 28, 15, ui.MUTED)
- ui.rule(side, 8, 278, 236)
- if pick:
-  ui.txt(side, pick, 12, 286, 228, 30, 18, ui.PALE, true, 0)
-  ui.txt(side, "%s   ·   %s" % [T.kind(pick), T.maker(pick)], 12, 316, 228, 24, 14, ui.SEA)
-  ui.txt(side, T.about(pick), 12, 342, 228, 62, 14, ui.TEXT, false, 0, true)
-  ui.btn(side, "Listen" if T.SONGS.has(pick) else "View", 12, 412, 228, 36, app.show_work.bind(pick), 1)
-  if pick not in p.works: ui.btn(side, "Move to storage", 12, 454, 228, 34, app.store_work.bind(pick), 0, "", 15)
- else: ui.txt(side, "Artists make great works. Relics are earned in three steps each, listed in the Religion menu. Archeologists and paleontologists dig up artifacts at sites marked on the map.", 12, 288, 228, 130, 14, ui.MUTED, false, 0, true)
- var towns = sim.towns(p.id)
- var rows = towns.map(func(c): return [c, T.slots(c)])
- rows.sort_custom(func(a, b): return a[1].size() > b[1].size())
- var high = 0
- for r in rows: high += 44 + maxi(1, ceili(r[1].size() / 8.0)) * 104 if r[1] else 44
- var a = ui.scroll(d, 298, 132, 732, 536, high)
- var y = 0
- for r in rows:
-  ui.txt(a, r[0].name, 6, y, 300, 34, 19, ui.PALE, true)
-  ui.txt(a, "%d of %d slots filled" % [r[1].filter(func(s): return s.item != "").size(), r[1].size()] if r[1] else "No slots. Libraries, theaters, temples and museums hold works", 250, y + 3, 456, 28, 14, ui.MUTED, false, 2)
-  y += 38
-  for j in r[1].size():
-   var s = r[1][j]
-   var x = 4 + j % 8 * 88
-   var yy = y + int(j / 8) * 104
-   var fits = pick != "" and s.item == "" and T.kind(pick) in s.takes
-   var act = app.pick_work.bind(s.item) if s.item else (app.house_work.bind(r[0]) if fits else Callable())
-   var b = tile(app, a, s.item, x, yy, act, "%s   ·   %s" % [s.building, s.item if s.item else "accepts " + ", ".join(s.takes).to_lower()], fits or (s.item != "" and s.item == pick))
-   if s.item == "": ui.txt(b, "\n".join(s.takes) if s.takes.size() < 4 else "Any work", 2, 6, SIZE - 4, SIZE - 12, 12, ui.SEA if fits else ui.MUTED, false, 1)
-   ui.txt(a, s.building, x - 4, yy + SIZE, SIZE + 8, 22, 11, ui.MUTED, false, 1)
-  if r[1]: y += ceili(r[1].size() / 8.0) * 104
-  y += 6

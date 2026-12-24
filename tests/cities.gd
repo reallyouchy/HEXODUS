@@ -16,12 +16,12 @@ func run():
 	p.tech=sim.TREE.reduce(func(a,b):return a+b,[])
 	assert(sim.camp_left(c)==-1)
 	# Bills come out of the common stockpile, and labor waits for them.
-	for k in p.stock:p.stock[k]=0
+	for k in p.stock:sim.stash(p,k,0)
 	c.prod=500
 	c.job="Library"
 	sim.produce(c)
 	assert(c.job=="Library" and "Library" not in c.built)
-	for k in sim.bill("Library"):p.stock[k]=sim.bill("Library")[k]
+	for k in sim.bill("Library"):sim.stash(p,k,sim.bill("Library")[k])
 	sim.produce(c)
 	assert("Library" in c.built and p.stock.Stone==0)
 	p.stock.Gold=9999

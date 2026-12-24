@@ -67,7 +67,7 @@ func check(sim, f, name):
 func launch(sim, f, name):
  var why = check(sim, f, name)
  if why: return why
- f.stock.Components -= EXPEDITION.components
+ sim.spend(f, "Components", EXPEDITION.components)
  if not f.stars.has("expeditions"): f.stars.expeditions = []
  f.stars.expeditions.append({"target": name, "launched": sim.turn, "arrive": sim.turn + turns_to(find(name))})
  sim.log_event(f.id, "Wormhole expedition bound for %s, %d turns" % [name, turns_to(find(name))])

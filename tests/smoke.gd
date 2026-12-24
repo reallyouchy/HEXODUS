@@ -24,16 +24,16 @@ func run():
 	app.actor.at=sim.world.patch(start,2).filter(func(i):return sim.world.tiles[i].bio in sim.world.WOODS)[0]
 	app.harvest()
 	sim.act("forage")
-	sim.p.stock.Wood=1
+	sim.stash(sim.p,"Wood",1)
 	app.actor.at=start
-	sim.p.stock.Stone=2
+	sim.stash(sim.p,"Stone",2)
 	assert(sim.p.stock.Wood==1)
 	for i in 3:app.next_turn()
 	assert(sim.has("Fire"))
 	app.found()
 	assert(app.settle and app.settle.pop==1)
 	# Wood for production and the upcoming barter route.
-	sim.p.stock.Wood=4
+	sim.stash(sim.p,"Wood",4)
 	app.toggle_tile(app.settle.at)
 	app.open("Production")
 	app.set_job("Hunter-gatherer")
@@ -45,7 +45,7 @@ func run():
 	app.toggle_tile(app.chosen)
 	app.close()
 	assert(sim.p.stock.Gold==0)
-	sim.p.stock.Wood=2
+	sim.stash(sim.p,"Wood",2)
 	sim.p.tech.append("Currency")
 	sim.p.stock.Gold=16
 	app.audience_for(1)
@@ -74,9 +74,12 @@ func run():
 			if not sim.has(k):sim.p.tech.append(k)
 		sim.p.wait["Agriculture"]=99
 		sim.p.target="Agriculture"
-		for k in ["Stone","Wood"]:sim.p.stock[k]+=20
-		app.next_turn()
-		await process_frame
+		for k in ["Stone","Wood"]:sim.stash(sim.p,k,sim.p.stock[k]+20)
+		# Study takes its time.
+		for i in 3:
+			for c in sim.towns(0):c.born=sim.turn
+			app.next_turn()
+			await process_frame
 	assert(sim.has("Agriculture"))
 	assert(sim.troops(0)[0].kind=="Settler")
 	app.focus_city(sim.towns(0)[0])

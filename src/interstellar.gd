@@ -74,7 +74,7 @@ func turn(sim, f, rng):
     sim.log_event(f.id, "The %s declined: %s" % [name, m.kind.to_lower()])
   if "Trade compact" in row.treaties:
    if sim.has("Currency", f): f.stock.Gold += 8
-   f.stock.Components = f.stock.get("Components", 0) + 2
+   sim.gain(f, "Components", 2)
   if q and not "Non-aggression" in row.treaties:
    for col in f.stars.colonies:
     var i = gx.find(col)

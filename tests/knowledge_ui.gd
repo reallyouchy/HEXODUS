@@ -23,7 +23,10 @@ func run():
 	click(first.get_global_rect().get_center())
 	await process_frame
 	print("after click ",app.sim.p.tech," ",app.tree_cards.keys())
+	assert(app.sim.p.tech==[] and app.sim.lore.begun(app.sim.p,"Hunting & Gathering"))
+	app.sim.research()
 	assert(app.sim.p.tech==["Hunting & Gathering"])
+	app.rebuild()
 	await create_timer(.5).timeout
 	var next=app.tree_cards["Stone Tools"][0]
 	click(next.get_global_rect().get_center())

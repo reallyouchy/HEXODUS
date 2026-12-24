@@ -25,7 +25,7 @@ static func show(app):
   var ready = u.mp > 0
   var heal = "Restores %d HP." % sim.forage_heal(t)
   hint = "Carrying " + sim.pack_text(u) if u.get("pack", {}) else "Hunt and gather to recover. The band carries what it finds."
-  if ready and pool.is_empty(): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
+  if ready and pool.is_empty() and not u.get("pack", {}): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
   actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Finds %s, as luck has it. %s" % [" or ".join(pool.map(func(k): return k.to_lower())), heal] if pool else "Nothing to find on this tile."])
   if sim.has("Stone Tools"):
    actions.append(["Wood", "Chop wood", app.harvest.bind("Wood") if ready and "Wood" in offered else Callable(), 3 if "Wood" in offered else 0, "Cut 1 wood with stone axes. " + heal if "Wood" in offered else "Wood comes from any forest, taiga or jungle."])

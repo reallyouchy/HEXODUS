@@ -337,7 +337,7 @@ static func convert(sim, u, target):
   "Magus": sim.honor(f, 12)
   "Palmer":
    if sim.has("Currency", f): f.stock.Gold += 25
-   else: f.stock.Wood += 5
+   else: sim.gain(f, "Wood", 5)
  u.charges = left
  u.mp = 0
  return left <= 0
