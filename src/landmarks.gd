@@ -915,12 +915,14 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var prow_ = prow(w, ax, v, bend, n1)
    var past = prow_.x
    var beside = prow_.y
-   if past > -0.1:
+   if past > FOOT:
     # The skyline: a hooked summit, a high shoulder on one hand and a broken stair on the other.
-    var sky = 0.55 * exp(-pow(absf(beside) / 0.33, 1.75)) + 0.17 * exp(-pow((beside - 0.42) / 0.17, 2.0)) + 0.13 * exp(-pow((beside + 0.46) / 0.18, 2.0))
-    var wall = smoothstep(FOOT, BRINK, past)
-    var back = pow(clampf(1.0 - maxf(0.0, past - 0.08) / 0.78, 0.0, 1.0), 1.45)
-    var thor = big * sky * wall * back * (1.0 + 0.16 * rough * smoothstep(0.02, 0.2, past) + 0.05 * fine)
+    var sky = 0.57 * exp(-pow(absf(beside) / 0.34, 2.2)) + 0.17 * exp(-pow((beside - 0.42) / 0.17, 2.0)) + 0.13 * exp(-pow((beside + 0.46) / 0.18, 2.0))
+    # An apron of scree steepens into buttresses, and from the middle up there is nothing but wall.
+    var t_ = clampf((past - FOOT) / (BRINK - FOOT), 0.0, 1.0)
+    var wall = 0.42 * pow(t_ * 2.0, 1.7) if t_ < 0.5 else 0.42 + 0.58 * sin((t_ - 0.5) * PI)
+    var back = pow(clampf(1.0 - maxf(0.0, past - 0.13) / 0.78, 0.0, 1.0), 1.12)
+    var thor = big * sky * wall * back * (1.0 + 0.07 * rough * smoothstep(0.1, 0.3, past) + (0.03 + 0.09 * wall * (1.0 - wall)) * fine)
     form = smax(form, thor, 0.001 + 0.04 * wall)
    # Across the pass, lower and farther off, stand two blunt towers of Asgard.
    for e in [[0.24, 0.34, 0.2, 0.3], [-0.16, 0.42, 0.19, 0.25]]:
@@ -928,7 +930,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     var drum = 1.0 - smoothstep(e[2] * 0.4, e[2] * 1.35, q)
     form = smax(form, big * e[3] * drum * (1.0 + 0.15 * n1), 0.001 + 0.05 * drum)
    # Toward the sea it breaks off as every coast about it does, in ribs and gullies down to banded cliffs.
-   form += big * (0.05 * rough + 0.02 * fine) * smoothstep(0.12, 0.35, past)
+   form += big * (0.05 * rough + 0.02 * fine) * smoothstep(0.35, 0.6, past)
    y = lerpf(y, maxf(low + form, y * smoothstep(0.0, 0.3, sea)), env * (1.0 - smoothstep(0.16, 0.42, sea + 0.12 * n1)))
    # Only the pass itself comes down to the water, over a delta of gravel and a beach.
    var mouth = (1.0 - smoothstep(half * 0.75, half + 0.16, out)) * smoothstep(0.01, 0.12, sea) * (1.0 - smoothstep(0.75, 1.0, d))
@@ -1182,7 +1184,7 @@ static func fjord_half(f): return 0.085 + 0.012 * sin(f * 13.0) + 0.09 * smooths
 ## The first five are the volcanoes of Isabela, joined by necks of lava.
 const DEGREE = 0.55
 ## Thor's great face runs from its foot to its brink, as shares of a tile behind the line of the pass.
-const FOOT = -0.07
+const FOOT = -0.17
 const BRINK = 0.1
 static func thor_bend(w, f, v): return 0.1 * sin(f * 3.4 + 0.5) - 0.12 * f + 0.08 * w.detail.get_noise_3dv(v * 2.4)
 static func prow(w, ax, v, bend, n1):
@@ -1203,9 +1205,10 @@ static func overhang(w, id, v):
  var p = at.x
  if p < FOOT or p > 0.46: return Vector3.ZERO
  var much = exp(-pow(absf(at.y) / 0.42, 3.0)) * (1.0 - smoothstep(0.3, 0.48, whole_gap(w, w.tiles[id].wonder_center, v)))
- var q = smoothstep(FOOT, BRINK, p)
- var to = FOOT + 0.105 * smoothstep(0.0, 0.38, q) - 0.095 * smoothstep(0.42, 1.0, q)
- var move = to - p if p < BRINK else (FOOT + 0.01 - BRINK) * (1.0 - smoothstep(BRINK, 0.46, p))
+ var q = clampf((p - FOOT) / (BRINK - FOOT) * 2.0 - 1.0, 0.0, 1.0)
+ var stand = (FOOT + BRINK) * 0.5
+ var to = stand + 0.034 * sin(PI * pow(q, 0.8)) - 0.024 * smoothstep(0.55, 1.0, q)
+ var move = 0.0 if p < stand else (to - p if p < BRINK else (stand - 0.024 - BRINK) * (1.0 - smoothstep(BRINK, 0.46, p)))
  return -ax[1] * move * much * w.spacing
 
 ## Hot springs round Old Faithful: ahead, aside and radius.

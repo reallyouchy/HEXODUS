@@ -821,7 +821,11 @@ void fragment(){
 			if(mark==61.||mark_nb==61.){
 				// Thor wears Yosemite's granite, with old snow lying on the heights.
 				float near_=(mark==61.?1.-sh:0.)+(mark_nb==61.?sh:0.);
-				float drift_=smoothstep(.27,.4,alt+.16*(f1-.5)+.1*(f2-.5))*(1.-smoothstep(.2,.36,slope+.16*(f2-.5)));
+				// The great face is dark, streaked and bare; snow lies unbroken on the long back.
+				float sheer_=smoothstep(.42,.62,slope+.08*(f2-.5))*smoothstep(.1,.18,alt);
+				float seam_=vnoise(vec3(place.x*95.,alt*7.,place.z*95.));
+				col=mix(col,mix(vec3(.27,.28,.31),vec3(.47,.46,.46),f2*.4+seam_*.6),near_*sheer_*.88);
+				float drift_=smoothstep(.17,.28,alt+.12*(f1-.5)+.08*(f2-.5))*(1.-smoothstep(.3,.45,slope+.14*(f2-.5)));
 				col=mix(col,vec3(.88,.92,.96)*(.86+.2*gd.a),near_*drift_);
 			}
 			if((mark==60.||mark_nb==60.)&&alt>.001){
