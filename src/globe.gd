@@ -2847,7 +2847,9 @@ func wonder_air(i, t):
    for k in 6: haze(at.call(-0.05 + 0.05 * sin(k * 2.1), -0.3 + 0.12 * k), Vector2(0.26, 0.05) * u, i, 0.14)
    for k in 4: haze(at.call(-0.22, -0.24 + 0.16 * k), Vector2(0.18, 0.06) * u, i, 0.06)
   33: tarn_water(i, ax, 0.0, 0.0, 0.335, 0.335, 1.0)
-  11: for k in 4: haze(at.call(0.12 * sin(k * 1.9), 0.12 * cos(k * 1.9)), Vector2(0.24, 0.3) * u, i)
+  11:
+   for e in Planet.Landmarks.SPRINGS: haze((t.p + (pose(t.p).x * e[0] + pose(t.p).z * e[1]) * w.spacing).normalized(), Vector2(0.13, 0.16) * u, i)
+   for k in 4: haze(at.call(0.12 * sin(k * 1.9), 0.12 * cos(k * 1.9)), Vector2(0.24, 0.3) * u, i)
   14: stone_arch(i, ax)
   16:
    var lip = 0.2

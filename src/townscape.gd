@@ -628,7 +628,7 @@ func landmark(i, t, out):
    bare[i] = 0.85
    if i == t.wonder_center:
     for j in 60:
-     var u = along(i, 47, -0.55 + 0.85 * rand(i, j), (rand(i, j + 40) - 0.5) * 1.0)
+     var u = along(i, 47, -0.55 + 0.5 * rand(i, j), (rand(i, j + 40) - 0.5) * 1.0)
      if w.locate(u, i) == i and ground_ok(u, i, 0.02, 0.3) and slope(u, i) < 0.7: put(out, "Cardon", spot(u, i, j * GOLDEN, 0.8 + 0.5 * rand(i, j + 80), 0.002), 1)
   48:
    # Casuarinas and tree ferns on the outer slopes, tussock on the sand's edge, nothing at all on the ash.

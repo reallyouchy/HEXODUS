@@ -188,13 +188,16 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y += big * rock * (0.13 + 0.06 * (1.0 - q * q) + 0.02 * n1 - 0.008 * (0.5 + 0.5 * sin(s * 80.0 + 9.0 * n1)) * smoothstep(0.95, 0.5, q))
    stain(dye, OCHRE, maxf(rock, 0.72 * (1.0 - smoothstep(0.3, 0.95, d + 0.34 * n1 + 0.08 * n2))))
   9:
-   # The long concave sweep of a young cone, all the way out into the woods.
+   # Fuji after its photograph: a small level rim, the steepest ground just below it, and one long curve easing out to
+   # nothing. It is a good deal wider than it is tall.
    var land = 1.0 - smoothstep(0.0, 0.45, sea)
-   var r = d + 0.012 * n1
+   var r = d + 0.006 * n1
    var own = 1.0 - smoothstep(0.42, 0.95, d)
    y = lerpf(y, low, own * land)
-   y += land * big * ((0.22 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 3.6) + 0.235 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 1.55)) - 0.012 * (1.0 - smoothstep(0.006, 0.024, d)) - 0.007 * absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.2, d) * (1.0 - smoothstep(0.35, 0.7, d)))
-   stain(dye, LAVA, 0.5 * land * (1.0 - smoothstep(0.24, 0.5, d + 0.12 * n1)))
+   var t_ = clampf((r - 0.045) / 0.72, 0.0, 1.0)
+   var rib = absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.16, d) * (1.0 - smoothstep(0.3, 0.6, d))
+   y += land * big * (0.215 * pow(1.0 - t_, 1.95) - 0.009 * (1.0 - smoothstep(0.012, 0.04, d)) - 0.0045 * rib)
+   stain(dye, LAVA, 0.4 * land * (1.0 - smoothstep(0.24, 0.5, d + 0.12 * n1)))
   10:
    # Forty thousand columns: a pavement that leaves the land, steps down and runs out under the sea.
    var other = -1
@@ -219,6 +222,10 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var r = d + 0.02 * n1
    # Level with the country round it: only a skin of sinter and a brimming pool.
    y += 0.008 * (1.0 - smoothstep(0.2, 0.46, r)) - 0.016 * (1.0 - smoothstep(0.12, 0.2, r))
+   # Two lesser springs lie beside it. The terrain shader paints them at the same places.
+   var east = Vector3.UP.cross(t.p).normalized()
+   var south = east.cross(t.p)
+   for e in SPRINGS: y -= 0.01 * (1.0 - smoothstep(0.1, 0.2, Vector2(off.dot(east) - e[0], off.dot(south) - e[1]).length() / e[2]))
    stain(dye, CHALK, 0.8 * (1.0 - smoothstep(0.24, 0.62, d + 0.3 * n1 + 0.1 * n2)))
   12:
    # Drowned limestone hills: steep islands standing straight out of green water.
@@ -797,12 +804,17 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y = lerpf(y, lerpf(low + 0.012 + 0.012 * n1, minf(y, low), out), own * 0.85)
    # One even taper from the breadth of the mainland to nothing.
    var shore = 0.03 + 0.62 * pow(clampf((1.25 - f) / 1.85, 0.0, 1.0), 2.1) + 0.016 * n1 + 0.035 * exp(-pow((f - 0.66) / 0.08, 2.0))
+   # Round the feet of both crags the land is bare rock that drops straight into the sea. Sand lies only between them.
+   var rocky = smoothstep(-0.1, 0.06, f) * (1.0 - smoothstep(0.54, 0.6, f) * (1.0 - smoothstep(0.73, 0.78, f)))
+   shore *= lerpf(1.0, 0.86, rocky * (1.0 - smoothstep(0.6, 0.8, f)))
    y = lerpf(y, minf(y, -0.05 - 0.08 * smoothstep(0.05, 0.22, absf(spine) - shore)), flank * out * smoothstep(shore - 0.02, shore + 0.17, absf(spine)))
    # Sand from side to side as far as the last crag.
    var sand = (1.0 - smoothstep(shore * 0.75, shore + 0.05, absf(spine))) * (1.0 - smoothstep(1.04, 1.12, f)) * out
    y = lerpf(y, maxf(y, 0.016 + 0.004 * n1), smoothstep(0.35, 0.95, sand) * (1.0 - smoothstep(0.9, 1.0, d)))
    # The beach slopes down to the water on both sides: no bank, no step.
    y = lerpf(y, minf(y, 0.002 + 0.09 * maxf(0.0, shore + 0.01 - absf(spine))), out * (1.0 - smoothstep(0.86, 1.0, d)))
+   var ledge = rocky * (1.0 - smoothstep(1.06, 1.12, f)) * (1.0 - smoothstep(shore - 0.025, shore + 0.012, absf(spine) + 0.03 * n2 + 0.02 * n1))
+   y = lerpf(y, maxf(y, big * (0.058 - 0.014 * smoothstep(0.6, 1.0, f)) + 0.012 * n1), ledge)
    var form = 0.0
    for e in CAPE:
     var q = Vector2((f - e[0]) / e[2], (spine - e[1]) / e[3])
@@ -811,13 +823,13 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # Old joints split the rock into blocks and buttresses.
    var seam = absf(w.ridges.get_noise_3dv(v * 9.0))
    form *= 0.86 + 0.18 * smoothstep(0.0, 0.16, seam)
-   y = maxf(y, lerpf(y, maxf(y, 0.0) + form * own, smoothstep(0.0, 0.012, form)))
+   y = maxf(y, lerpf(y, maxf(y, 0.0) + form * own * lerpf(1.0, 0.82, rocky), smoothstep(0.0, 0.012, form)))
    for e in [[1.36, 0.0, 0.042, 0.08], [1.43, 0.012, 0.028, 0.046], [1.48, 0.0, 0.018, 0.026]]:
     var r = Vector2(f - e[0], s - e[1]).length() + 0.012 * n2
     if r < e[2] * 1.5: y = maxf(y, lerpf(-0.05, big * e[3], 1.0 - smoothstep(e[2] * 0.5, e[2] * 1.35, r)))
    stain(dye, SUNK, flank * out)
-   stain(dye, OCHRE, own * smoothstep(0.012, 0.035, form))
-   stain(dye, CHALK, own * (1.0 - smoothstep(0.01, 0.03, form)) * smoothstep(-0.1, 0.35, f) * smoothstep(shore + 0.05, shore - 0.05, absf(spine)))
+   stain(dye, OCHRE, maxf(own * smoothstep(0.012, 0.035, form), rocky * out * (1.0 - smoothstep(0.93, 1.0, d))))
+   stain(dye, CHALK, own * (1.0 - rocky) * (1.0 - smoothstep(0.01, 0.03, form)) * smoothstep(-0.1, 0.35, f) * smoothstep(shore + 0.05, shore - 0.05, absf(spine)))
   48:
    # A sea of grey sand that runs out level into the country round it. Bromo smokes in the middle with its wide low crater, Batok
    # stands beside it ribbed like a pudding mould, and Semeru looks over the southern wall.
@@ -1239,6 +1251,8 @@ static func overhang(w, id, v):
  var move = 0.0 if p < stand else (to - p if p < BRINK else (stand - 0.024 - BRINK) * (1.0 - smoothstep(BRINK, 0.46, p)))
  return -ax[1] * move * much * w.spacing
 
+## The lesser springs beside Grand Prismatic: east, south, size.
+const SPRINGS = [[0.33, -0.2, 0.5], [-0.25, 0.33, 0.4]]
 const ISLES_OF_TORTOISES = [[-0.86, 0.66, 0.27, 0.1, 0.5, 1.15], [-0.77, 0.33, 0.25, 0.09, 0.0, 1.0], [-0.58, 0.0, 0.27, 0.11, 0.0, 1.0], [-0.55, -0.42, 0.4, 0.13, 0.15, 1.3], [-0.97, -0.56, 0.27, 0.13, -0.3, 1.2],
  [-1.22, 0.14, 0.27, 0.14, 0.0, 1.0], [0.0, 0.36, 0.31, 0.1, 0.25, 1.4], [0.3, -0.12, 0.35, 0.1, 0.0, 1.2], [0.71, -0.4, 0.24, 0.075, 0.6, 1.5], [0.22, -0.98, 0.24, 0.07, 0.0, 1.1], [0.28, 0.98, 0.22, 0.06, 0.4, 1.2]]
 

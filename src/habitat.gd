@@ -66,7 +66,7 @@ static func sow(g, id):
  # Tall pines close in round Old Faithful, and nothing smaller.
  if t.get("natural_id", -1) == 52: cfg = [110, ["Fir", "Fir", "Sprig"], "", "Granite"]
  # The cherries of Yoshino, thousands together, with a few old cedars dark among them.
- if t.get("natural_id", -1) == 57: cfg = [150, ["Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cedar"], "Meadow", "Lichen"]
+ if t.get("natural_id", -1) == 57: cfg = [82, ["Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cedar"], "Meadow", "Lichen"]
  # Nothing but bamboo grows in the grove.
  if t.get("natural_id", -1) == 32: cfg = [0, [], "Fern", "Lichen"]
  # The shores of a lake carry the plants of the country round about, and reeds in the shallows.
@@ -151,6 +151,8 @@ static func sow(g, id):
   var v = (t.p + (t.corners[k] - t.p) * a + (t.corners[k - 1] - t.p) * b).normalized()
   var dist = v.distance_to(t.p) / w.spacing
   if t.kind == "Volcano" and dist < 0.37 or t.get("natural_id", 0) == 56 and dist < 0.36: return
+  # Glades open between the cherries.
+  if t.get("natural_id", 0) == 57 and n < trees and w.detail.get_noise_3dv(v * 4.6) < -0.1: return
   if t.get("natural_id", 0) == 11 and dist < 0.4: return
   if t.get("natural_id", 0) == 52 and dist + 0.16 * w.detail.get_noise_3dv(v * 3.0) < 0.42: return
 
@@ -220,7 +222,7 @@ static func sow(g, id):
     if kind == "Cactus": size *= 0.62
     if redwood: size *= 1.25
     if t.get("natural_id", 0) == 57:
-     size = lerpf(0.07, 0.115, inverse_lerp(0.061, 0.161, size))
+     size = lerpf(0.075, 0.13, inverse_lerp(0.061, 0.161, size))
      if kind == "Snag": kind = "Cherry"
     if t.get("natural_id", 0) == 52:
      size = lerpf(0.12, 0.17, inverse_lerp(0.061, 0.161, size))

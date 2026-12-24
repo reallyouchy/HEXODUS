@@ -587,7 +587,7 @@ void fragment(){
 					// Fuji's white cap: whole at the crown, then long clean streaks with bare cinder between them.
 					vec2 way=normalize(vent_xy+1e-5);
 					float streak=vnoise(vec3(way*8.,r0*1.6))*.6+vnoise(vec3(way*19.,r0*2.5+3.))*.4;
-					hold=1.-smoothstep(-.012,.012,r0-.2-.34*(streak-.45)+.02*(f2-.5));
+					hold=1.-smoothstep(-.012,.012,r0-.235-.3*(streak-.45)+.02*(f2-.5));
 					hold*=1.-.8*smoothstep(.62,.7,streak*.55+vnoise(vec3(way*31.,r0*3.))*.45)*smoothstep(.08,.16,r0);
 				}
 				vec3 was_=col;
@@ -623,20 +623,26 @@ void fragment(){
 			if(mark==12.){
 				// Heat bands of a hot spring: deep blue throat, turquoise, green, yellow, orange. Beyond the brim
 				// mats of rust and ochre follow the runoff in thin branching streams and fade into the turf.
-				float ang=atan(vent_xy.y,vent_xy.x);
-				float r=r0+.02*(f2-.5)+.035*(f1-.5);
-				vec3 ring_=vec3(cos(ang),sin(ang),0.);
-				float ray=vnoise(ring_*3.4+vec3(f1*1.4,0.,r0*4.))*.5+vnoise(ring_*9.+vec3(0.,f1,r0*9.))*.3+f2*.2;
-				vec3 hot=vec3(.02,.13,.40);
-				hot=mix(hot,vec3(.05,.42,.68),smoothstep(.05,.11,r));
-				hot=mix(hot,vec3(.22,.70,.62),smoothstep(.115,.145,r));
-				hot=mix(hot,vec3(.90,.80,.28),smoothstep(.15,.18,r));
-				hot=mix(hot,vec3(.84,.44,.13),smoothstep(.185,.22,r));
-				hot=mix(hot,vec3(.52,.27,.15),smoothstep(.23,.33,r));
-				float reach_=.24+.30*smoothstep(.42,.72,ray);
-				float fade=1.-smoothstep(reach_-.12,reach_+.06,r);
-				col=mix(col,hot,fade*mix(1.,.8,smoothstep(.2,.4,r)));
-				puddle=max(puddle,1.-smoothstep(.13,.2,r));
+				// The lesser springs first, so that the great one lies over them.
+				for(int k=2;k>=0;k--){
+					vec3 spring_=k==0?vec3(0.,0.,1.):(k==1?vec3(.33,-.2,.5):vec3(-.25,.33,.4));
+					vec2 from_=(vent_xy-spring_.xy)/spring_.z;
+					float from0=length(from_);
+					float ang=atan(from_.y,from_.x);
+					float r=from0+(.02*(f2-.5)+.035*(f1-.5))*mix(1.,.7,step(.5,float(k)));
+					vec3 ring_=vec3(cos(ang),sin(ang),0.);
+					float ray=vnoise(ring_*3.4+vec3(f1*1.4,0.,from0*4.))*.5+vnoise(ring_*9.+vec3(0.,f1,from0*9.))*.3+f2*.2;
+					vec3 hot=k==1?vec3(.02,.30,.42):vec3(.02,.13,.40);
+					hot=mix(hot,vec3(.05,.42,.68),smoothstep(.05,.11,r));
+					hot=mix(hot,vec3(.22,.70,.62),smoothstep(.115,.145,r));
+					hot=mix(hot,vec3(.90,.80,.28),smoothstep(.15,.18,r));
+					hot=mix(hot,vec3(.84,.44,.13),smoothstep(.185,.22,r));
+					hot=mix(hot,vec3(.52,.27,.15),smoothstep(.23,.33,r));
+					float reach_=.24+(k==0?.30:.16)*smoothstep(.42,.72,ray);
+					float fade=1.-smoothstep(reach_-.12,reach_+.06,r);
+					col=mix(col,hot,fade*mix(1.,.8,smoothstep(.2,.4,r)));
+					puddle=max(puddle,1.-smoothstep(.13,.2,r));
+				}
 				snow=0.;
 			}
 			if(mark==13.){
