@@ -112,7 +112,7 @@ def write(name, x):
                     os.path.join(OUT, name + '.ogg')], check=True)
     print('wrote', name, round(len(x)/SR, 1), 's')
 
-SCALES = {
+SCALES = {'phrygian': (0, 1, 3, 5, 7, 8, 10), 
  'dorian': [0, 2, 3, 5, 7, 9, 10], 'aeolian': [0, 2, 3, 5, 7, 8, 10], 'ionian': [0, 2, 4, 5, 7, 9, 11],
  'mixolydian': [0, 2, 4, 5, 7, 9, 10], 'phrygdom': [0, 1, 4, 5, 7, 8, 10], 'penta': [0, 2, 4, 7, 9],
  'minpenta': [0, 3, 5, 7, 10], 'double': [0, 1, 4, 5, 7, 8, 11], 'lydian': [0, 2, 4, 6, 7, 9, 11]}
@@ -199,7 +199,26 @@ RULERS = {'Washington': 'ionian 60 flute',
     'Attila': 'aeolian 50 horn',
     'JohnII': 'dorian 60 strings',
     'William': 'ionian 62 bell',
-    'David': 'phrygdom 62 pluck'}
+    'David': 'phrygdom 62 pluck',
+    'Quanah': 'minpenta 59 flute',
+    'Lincoln': 'ionian 57 strings',
+    'Darius': 'double 57 horn',
+    'Timur': 'phrygdom 55 horn',
+    'MariaTheresa': 'ionian 65 strings',
+    'Samudragupta': 'penta 64 pluck',
+    'Rajaraja': 'double 64 pluck',
+    'Tamar': 'dorian 57 horn',
+    'Casimir': 'dorian 62 bell',
+    'Askia': 'minpenta 62 kora',
+    'Gustavus': 'aeolian 60 horn',
+    'Cnut': 'aeolian 57 kora',
+    'Ram': 'penta 67 bell',
+    'Otto': 'dorian 52 horn',
+    'Stephen': 'dorian 64 horn',
+    'Conqueror': 'mixolydian 52 strings',
+    'Mansur': 'phrygdom 60 pluck',
+    'Pakal': 'minpenta 55 flute', 'Augustus': 'ionian 59 horn', 'Ashoka': 'lydian 60 kora', 'Genghis': 'minpenta 50 strings', 'Elizabeth': 'dorian 65 pluck2',
+    'Shaka': 'penta 53 kora', 'Napoleon': 'aeolian 60 horn'}
 def motif(name, seed, scale, root, voice, drone=True):
     rs = np.random.default_rng(seed)
     beat = .42; dur = 9.

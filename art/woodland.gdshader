@@ -79,6 +79,14 @@ void fragment(){
 	col=mix(col,col*vec3(1.4,1.,.6),max(0.,seasonal)*deciduous*tip);
 	float fall=max(0.,seasonal)*deciduous;
 	col=mix(col,mix(vec3(.68,.24,.09),vec3(.88,.62,.16),seed),fall*tip*(.35+.45*step(.3,seed)));
+	// Acadia burns: maples in scarlet, birches in gold, oaks in copper, and the greenest of springs before it.
+	float woods=texelFetch(wood_tex,ivec2(site_id%64,site_id/64),0).a;
+	float blaze=step(.72,woods)*step(woods,.88)*site_w*leafy*deciduous;
+	float pick=fract(seed*7.31+.13*float(site_id%5));
+	vec3 flame=mix(mix(vec3(.86,.09,.05),vec3(.97,.36,.04),smoothstep(.2,.5,pick)),vec3(1.,.74,.08),smoothstep(.6,.8,pick));
+	flame=mix(vec3(dot(flame,vec3(.3,.59,.11))),flame,.84)*.9;
+	col=mix(col,flame*(.75+.45*tip)*visibility,blaze*smoothstep(.02,.4,max(0.,seasonal))*.86);
+	col=mix(col,col*vec3(.98,1.3,.72),blaze*max(0.,-seasonal)*.7);
 	// Snow settles on evergreen boughs; broadleaves go bare and grey in deep winter.
 	float settle=snow;
 	// Deciduous trees beyond the tropics drop their leaves through winter and leaf out again

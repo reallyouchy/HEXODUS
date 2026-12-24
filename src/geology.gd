@@ -35,11 +35,19 @@ static func relief(h: float, rug: float, ridge: float, fine: float, facies: Vect
 static func fan(f: float) -> float:
  return smoothstep(0.29, 0.87, f) * (0.265 + 0.022 * sin(16.0 * f))
 
+## How far apart the arms of a delta part, as shares of its spread. The Amazon has three on either side of the main stream.
+static func arms(t): return [0.6, 1.25, 1.95] if t.has("amazon") else [1.0]
+
+## How wide a delta has spread. The Amazon parts well inland, so that whole islands stand between its arms.
+static func spread(t, f): return 0.3 * smoothstep(-0.05, 0.5, f) + 0.012 * sin(16.0 * f) if t.has("amazon") else fan(f)
+
 static func channel_width(t, q, f):
  var width = t.get("width", 0.062)
  var start = t.get("join_width", width)
  var end = q.get("join_width", width)
- return width + (start - width) * (1.0 - smoothstep(0.0, 0.4, f)) + (end - width) * smoothstep(0.6, 1.0, f)
+ var here = width + (start - width) * (1.0 - smoothstep(0.0, 0.4, f)) + (end - width) * smoothstep(0.6, 1.0, f)
+ # In the delta the main stream is only the first among many.
+ return here * lerpf(1.0, 0.36, smoothstep(0.1, 0.36, f)) if t.has("amazon") and t.get("outlet", "") == "Delta" else here
 
 
 

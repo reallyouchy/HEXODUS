@@ -4,9 +4,11 @@ extends RefCounted
 const KEEP = 3
 ## [what the message says, icon, color, where a click leads when no place is known]
 const KINDS = [
+["Governor", "Government", "9fe0b8", "Government"],
+["under siege|siege of|Rebels|burns   |is no more|Refugees|destroyed in the razing|Order returned|fires in", "Pillage", "f0846c", "Chronicle"],
 ["was destroyed|perished|killed your|fell to|destroyed your|shot down|was lost in|has fallen|captured your|disbanded|nuclear|within the blast|ash", "Military", "e8604c", "Chronicle"],
 ["struck your|fired on your|attacked your|raided|pillaged a|Supply to|bar the road|fought off", "Fortify", "f0954c", "Chronicle"],
-["war with|declared war|pact|signed|denounced|declined|vassal|proposal|accepted|protest|peace|First contact|entered history|World Congress|session|assembly", "Diplomacy", "8fb8f0", "Diplomacy"],
+["war with|declared war|pact|signed|denounced|declined|vassal|proposal|accepted|protest|peace|First contact|entered history|World Congress|session|assembly|council|Council|election|annexed|puppet of|put .* to the torch", "Diplomacy", "8fb8f0", "Diplomacy"],
 ["suzerain|asks a favor|thanks you|sends you soldiers|under your protection|camp is broken|its gift|drove off", "Power", "d8b0f0", "Diplomacy"],
 ["faith|Missionaries|Schism|holy city|Reformation|reached .* faith", "Religion", "e8d890", "Religion"],
 ["joins your people|welcomes|holds the|finished a task|dig|great find", "Legends", "f0c464", "Legends"],
@@ -17,7 +19,8 @@ const KINDS = [
 ["finished a|needs|no tile left|spreads|grew together|thinning|exhausted|ecumenopolis|covers", "Workshop", "b8d8c8", "Chronicle"],
 ["established|surveyed|Colony|Launched|Habitat|Terraforming|Wormhole|Expedition", "Space", "a8c0ff", "Space"],
 ["Meteorite|meteorite|Avalanche|avalanche|Sandstorm|sandstorm|Locusts|locusts|Tornado|tornado|Wildfire|Earthquake|earthquake|erupt|Erupt|flood|Flood|storm|Hurricane|drought|Drought|fire|blizzard|Blizzard|tsunami|Tsunami|quake", "Pillage", "f0b070", "Chronicle"],
-["victory within reach", "Victory", "e8604c", "Victory"]]
+["victory within reach", "Victory", "e8604c", "Victory"],
+["", "Ability", "cfe0dc", "Chronicle"]]
 ## What the player did with their own hands needs no notice.
 const OWN = "bound for|dealt|Captured |Pillaged|Collected|Harvested|Seeds sown|Brought down|Tamed|retrained|breaks camp|leaves|You are at war| founded$|struck open|Discovered .* · "
 
@@ -29,7 +32,8 @@ static func hit(pattern, text):
 static func kind(text):
  if hit(OWN, text) and not hit("^Discovered .*first to find", text): return -1
  for k in KINDS.size(): if hit(KINDS[k][0], text): return k
- return -1
+ # Anything else still earns a square, with the plain scroll of the chronicle on it.
+ return KINDS.size() - 1
 
 ## A lasting name for a notice that is not news.
 static func mark(r):

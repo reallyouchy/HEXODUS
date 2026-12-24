@@ -73,7 +73,7 @@ func _init():
 	p.stock.Gold=game.gov_price()+1
 	assert(game.change_gov("Council")=="" and p.stock.Gold==1 and game.turmoil(p))
 	p.turmoil=0
-	c.prod=1000
+	p.launch_work=4000
 	p.stock.Components=22
 	for j in 3:game.project()
 	assert(game.exodus_missing(p)!="")

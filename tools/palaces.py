@@ -168,7 +168,62 @@ def gabled(s, a):
         x = -.032 + i * .016; s.box(x, -.009, -.006, .0155, h, .034, c, FACADE); s.gable(x, -.009 + h, -.006, .0155, .012, .034, SLATE, TILE); [s.box(x, -.009 + h + j * .004, .0118, .0155 - j * .004, .004, .002, c, FACADE) for j in range(3)]
     s.box(0, .03, -.006, .009, .02, .009, WHITE, FACADE); s.lathe(0, .05, -.006, [(.0068, 0), (.004, .006), (.0002, .018)], a, METAL, 8); s.box(0, -.0092, .03, .09, .001, .01, '3f7f98', WATER); door(s, .0118, .006, .01, a, -.009)
 
-STYLE = dict(zip(range(53), [nile, hellene, sahel, steppe, andes, china, pacific, northern, persia, japan, meso, nile, meso, rome, india, steppe, castle, kraal, baroque, republic, carolingian, islam, ottoman, india, republic, russia, celtic, korea, java, longhouse, kraal, byzantium, baroque, castle, islam, mesopotamia, mesopotamia, mesopotamia, mesopotamia, khmer, pacific, mesopotamia, nile, hellene, hellene, china, rome, aksum, punic, baroque, hunnic, baroque, gabled]))
+def tipis(s, a):
+    s.box(0, Y, 0, .094, .004, .09, 'a08c52', EARTH, top=.95)
+    for x, z, r, h, c in ((0, -.01, .02, .056, 'e8dcc0'), (-.032, .014, .012, .034, 'dccba4'), (.032, .012, .012, .035, 'e2d2ae'), (-.026, -.03, .011, .031, 'd4c096'), (.028, -.03, .012, .033, 'e8dcc0')):
+        s.lathe(x, -.01, z, [(r, 0), (r * .52, h * .48), (r * .1, h * .92)], c, THATCH, 14); s.lathe(x, -.01, z, [(r * 1.01, 0), (r * .86, h * .13)], a, PLAIN, 14); s.lathe(x, -.01 + h * .62, z, [(r * .4, 0), (r * .24, h * .16)], '3a2a20', PLAIN, 14); [s.rod((x, -.01 + h * .85, z), (x + sin(q) * r * .3, -.01 + h * 1.14, z + cos(q) * r * .3), .0005, OAK, WOOD) for q in (0, 1.3, 2.6, 3.9, 5.2)]; s.box(x, -.01, z + r * .9, r * .4, h * .22, .001, '2c211c')
+    s.rod((0, -.01, .034), (0, .03, .034), .0009, OAK, WOOD); s.box(.004, .016, .034, .0008, .013, .009, a); s.lathe(0, -.01, .034, [(.006, 0), (.004, .003)], '6a5a48', STONE, 9)
+def registan(s, a):
+    s.box(0, Y, 0, .094, .008, .09, 'd8c49a', STONE); T = '2f8fa8'
+    for x, z, yw, w, h in ((0, -.03, 0, .04, .04), (-.034, .004, pi / 2, .034, .032), (.034, .004, -pi / 2, .034, .032)):
+        with s.push(x, -.006, z, yw): s.box(0, 0, 0, w, h * .55, .018, 'dcc294', FACADE); s.box(0, 0, .008, w * .46, h, .006, T, TILE); s.arch(0, 0, .0115, w * .34, h * .84, .002, a, TILE); [s.lathe(q * w * .52, 0, .008, [(.0028, 0), (.0022, h * 1.1), (.0032, h * 1.12), (.0002, h * 1.2)], T, TILE, 10) for q in (-1, 1)]
+    s.dome(.0, .018, -.036, .011, .016, a, TILE, 20, bulge=.12); s.dome(-.036, .013, .004, .008, .012, T, TILE, 16, bulge=.12); s.box(0, -.006, .008, .03, .001, .03, 'eadcb4', STONE)
+def gopura(s, a):
+    s.box(0, Y, 0, .092, .008, .09, 'c9b48a', STONE); crenels(s, .09, .088, -.006, 'd8c49a', 10)
+    for x, z, w, n in ((0, -.014, .032, 7), (0, .036, .026, 5)):
+        for i in range(n): k = 1 - i * .105; s.box(x, -.006 + i * .008, z, w * k, .0075, w * .66 * k, (a, 'd8a860', '4a9a8a', 'e0c890')[i % 4], FACADE); s.box(x, .0008 + i * .008, z, w * k * 1.06, .0012, w * .7 * k, LIME, STONE)
+        y = -.006 + n * .008; s.loft([(x - w * .2, y + .002, z), (x + w * .2, y + .002, z)], [(.005, .005)] * 2, a, TILE, 10); [s.lathe(x + q * w * .13, y + .006, z, [(.0011, 0), (.0002, .006)], G, METAL, 8) for q in (-1, 0, 1)]
+    s.colonnade(-.03, -.006, .008, .02, .05, .012, .001, 4, 7, 'b8a078'); s.box(-.03, .006, .008, .022, .002, .052, 'c9b48a', STONE); s.box(.03, -.006, .006, .022, .001, .03, '3f8fb0', WATER); [s.tree(.034, -.006, z, .022, 'palm') for z in (-.034, .032)]
+def svan(s, a):
+    s.box(0, Y, 0, .09, .012, .084, '7f8a5a', ROCK, top=.88); C = 'b0a48c'
+    for x, z, h in ((-.022, -.018, .064), (.024, -.02, .052), (.004, .02, .046)): s.box(x, -.006, z, .011, h, .011, C, FACADE, top=.86); s.box(x, -.006 + h, z, .0125, .006, .0125, C, STONE); s.gable(x, h, z, .012, .006, .012, SLATE, TILE)
+    s.lathe(0, -.004, -.012, [(.013, 0), (.013, .018)], 'd8c8a0', FACADE, 12); s.lathe(0, .014, -.012, [(.008, 0), (.008, .016)], 'd8c8a0', FACADE, 12); s.lathe(0, .03, -.012, [(.0095, 0), (.0002, .02)], a, TILE, 12); s.rod((0, .049, -.012), (0, .056, -.012), .0006, G, METAL)
+    [s.box(x, -.006, z, .016, .012, .013, 'a89a80', FACADE) or s.gable(x, .006, z, .014, .006, .018, CLAY, TILE) for x, z in ((-.028, .014), (.028, .012), (-.012, .034))]
+def wat(s, a):
+    s.box(0, Y, 0, .094, .006, .09, 'cfc6b0', STONE); s.box(0, -.008, .012, .034, .006, .046, WHITE, STONE); s.box(0, -.002, .012, .026, .014, .038, WHITE, FACADE)
+    for i, (w, l, y) in enumerate(((.042, .052, .012), (.032, .044, .017), (.022, .036, .022))): s.hip(0, y, .012, w, .011, l, (a, '3f8a5a', a)[i], TILE, sweep=.55, ridge=.8)
+    for x, z, k in ((0, -.03, 1.3), (-.034, -.026, .7), (.034, -.026, .7), (-.036, .03, .55), (.036, .03, .55)): s.lathe(x, -.008, z, [(.012 * k, 0), (.012 * k, .004 * k), (.009 * k, .006 * k), (.0095 * k, .012 * k), (.005 * k, .02 * k), (.0025 * k, .026 * k), (.0002, .046 * k)], G if k > 1 else WHITE, METAL if k > 1 else PLASTER, 16)
+def motte(s, a):
+    s.box(0, Y, 0, .094, .005, .09, '7f9a52', LEAF, top=.96); s.lathe(-.014, -.01, -.016, [(.028, 0), (.015, .022), (.0148, .023)], '86a058', LEAF, 24); s.box(-.014, .012, -.016, .015, .026, .013, 'd8d0bc', FACADE); crenels(s, .001, .001, -1, OAK, 1)
+    with s.push(-.014, .038, -.016): crenels(s, .015, .013, 0, 'd8d0bc', 4)
+    [s.rod((-.014 + sin(q) * .0145, .012, -.016 + cos(q) * .0145), (-.014 + sin(q) * .0145, .02, -.016 + cos(q) * .0145), .0008, OAK, WOOD) for q in np.linspace(0, tau, 26, False)]; [s.rod((.012 + sin(q) * .03, -.01, .014 + cos(q) * .026), (.012 + sin(q) * .03, .002, .014 + cos(q) * .026), .0011, OAK, WOOD) for q in np.linspace(0, tau, 44, False)]
+    s.box(.014, -.01, .008, .018, .01, .03, 'cbb48a', PLASTER); s.gable(.014, 0, .008, .032, .011, .022, STRAW, THATCH, yaw=pi / 2); [s.box(x, -.01, z, .01, .007, .01, 'b99a6a', PLASTER) or s.gable(x, -.003, z, .012, .006, .012, STRAW, THATCH) for x, z in ((.032, .024), (-.004, .026))]; flag(s, -.014, .038, -.016, .02, a); s.stairs(-.002, -.01, .0, .006, .02, .02, 7, OAK)
+def kasbah(s, a):
+    s.box(0, Y, 0, .094, .006, .09, 'c98a5a', STONE); W = 'c8694a'
+    for q in (-1, 1): s.box(q * .038, -.008, 0, .006, .02, .08, W, FACADE); s.box(0, -.008, q * .037, .076, .02, .006, W, FACADE)
+    for x in (-1, 1):
+        for z in (-1, 1): s.box(x * .038, -.008, z * .037, .012, .03, .012, W, FACADE, top=.88); [s.box(x * .038 + dx, .022, z * .037 + dz, .003, .004, .003, W, STONE) for dx in (-.0035, .0035) for dz in (-.0035, .0035)]
+    s.box(-.022, -.008, -.022, .0125, .058, .0125, 'd07a52', FACADE); [s.box(-.022, .006 + i * .014, -.0155, .008, .008, .0008, a if i % 2 else '2f8f7a', TILE) for i in range(3)]; s.box(-.022, .05, -.022, .0075, .012, .0075, 'd07a52', FACADE); [s.blob(-.022, .064 + i * .004, -.022, .0022 - i * .0005, G, METAL) for i in range(3)]
+    s.box(.01, -.008, -.02, .036, .02, .02, 'e8cfa4', FACADE); s.hip(.01, .012, -.02, .04, .012, .024, '2f8f5a', TILE, ridge=.5); s.box(.004, -.0075, .012, .026, .002, .03, '3f9fb8', WATER); [s.box(.004 + x * .018, -.008, .012, .005, .004, .034, '6f9a44', LEAF) for x in (-1, 1)]
+    [s.tree(x, -.008, z, .024, 'palm') for x, z in ((-.022, .02), (.03, .026), (.03, .0), (-.022, .002))]; s.box(0, -.008, .039, .018, .026, .008, 'd89a6a', FACADE); s.arch(0, -.008, .0435, .009, .018, .002, a, TILE)
+def press(s):
+    s.box(0, Y, 0, .078, .006, .066, 'cfc2a4', STONE)
+    for x, h in ((-.024, .034), (0, .04), (.024, .032)): s.box(x, -.008, -.01, .022, h, .03, ('ecd9b0', 'd8b48a', 'e8cfae')[int(x * 100) % 3], FACADE); s.hip(x, h - .008, -.01, .025, .009, .033, CLAY, TILE, ridge=.4); [s.arch(x + q * .005, h * .45, .006, .005, .009, .001, '5a7a8a', GLASS) for q in (-1, 1)]
+    s.rod((-.034, .008, .018), (.034, .008, .018), .0006, OAK, WOOD); [s.box(-.028 + i * .008, .001, .018, .006, .007, .0005, 'f6f0de') for i in range(8)]; s.box(.02, -.008, .024, .01, .008, .007, OAK, WOOD)
+def cigar(s):
+    s.box(0, Y, 0, .078, .006, .068, 'd8cbb0', STONE); s.box(0, -.008, -.008, .062, .036, .032, 'e8a860', FACADE); s.box(0, .028, -.008, .065, .003, .035, 'f6ead0', STONE); s.box(0, .031, -.008, .02, .01, .012, 'f6ead0', FACADE); s.dome(0, .041, -.008, .007, .008, '7a9a8a', METAL, 14)
+    s.colonnade(0, -.008, .014, .062, .01, .018, .0011, 8, 2, 'f8f0e0'); s.box(0, .01, .014, .065, .002, .013, 'f6ead0', STONE); [s.tree(x, -.008, .026, .034, 'palm') for x in (-.03, .03)]; [s.box(-.022 + i * .011, -.008, .027, .006, .003, .005, '7a4a26', LEAF) for i in range(5)]
+def pearl(s):
+    for x, z, y in ((-.1, .02, .4), (.09, -.07, -.7), (.03, .13, 1.2)):
+        with s.push(x, -.012, z, y): s.loft([(0, .01, -.07), (0, .0, -.03), (0, 0, .03), (0, .014, .075)], [(.004, .008), (.02, .014), (.02, .014), (.003, .01)], '7a4e2c', WOOD, 9, fine=3); s.rod((0, .0, .0), (.004, .11, -.005), .0022, OAK, WOOD); s.add([(0, .11, -.03), (.03, .03, .04), (.0, .025, -.06)], [(0, 1, 2), (2, 1, 0)], 'f4ead2', PLASTER, sheet=True); [s.blob(q * .006, .02, .02 - q * .03, .006, 'a86a44') for q in (-1, 1)]
+    for x, z in ((-.03, -.11), (.13, .06), (-.13, .12)): s.blob(x, -.008, z, .008, 'c8483a'); s.blob(x + .014, -.008, z + .01, .006, 'f4efe2')
+def dredge(s):
+    s.box(0, Y, 0, .5, .004, .42, 'b99a6a', EARTH); s.box(.0, -.0095, .02, .34, .002, .22, '5a9a9a', WATER)
+    s.box(-.02, -.008, .02, .16, .022, .07, '6a5a4a', WOOD); s.box(-.04, .014, .02, .1, .045, .055, 'b8b0a0', METAL); s.gable(-.04, .059, .02, .06, .02, .11, 'a8523a', METAL, yaw=pi / 2); s.lathe(-.07, .06, .02, [(.007, 0), (.006, .05)], '3a3634', METAL, 10)
+    s.rod((.04, .04, .02), (.17, -.008, .02), .009, '8a8a88', METAL); [s.box(.05 + i * .02, .046 - i * .0075, .02, .014, .012, .02, '6a4a30', METAL) for i in range(6)]
+    for x, z, k in ((-.18, -.14, 1.), (.17, -.15, .8), (.2, .15, .7)): s.lathe(x, -.012, z, [(.05 * k, 0), (.0, .045 * k)], 'c9b48a', EARTH, 12)
+    [s.tree(x, -.01, z, .09, 'palm') for x, z in ((-.22, .1), (-.2, .17), (.1, -.18), (-.05, .19))]
+STYLE = dict(zip(range(71), [nile, hellene, sahel, steppe, andes, china, pacific, northern, persia, japan, meso, nile, meso, rome, india, steppe, castle, kraal, baroque, republic, carolingian, islam, ottoman, india, republic, russia, celtic, korea, java, longhouse, kraal, byzantium, baroque, castle, islam, mesopotamia, mesopotamia, mesopotamia, mesopotamia, khmer, pacific, mesopotamia, nile, hellene, hellene, china, rome, aksum, punic, baroque, hunnic, baroque, gabled, mesopotamia, tipis, republic, persia, registan, baroque, india, gopura, svan, castle, sahel, baroque, northern, wat, carolingian, castle, motte, kasbah]))
 
 def mulberry(s):
     s.box(0, Y, 0, .4, .004, .36, '8a9a52', LEAF)
@@ -208,9 +263,9 @@ if __name__ == "__main__":
     out = []
     src = open(os.path.join(ROOT, "src/rules.gd")).read(); src = src[src.index("const CIVS"):]
     accents = re.findall(r'^\["[^\n]*?"([0-9a-f]{6})"', src, re.M)
-    assert len(accents) == 53, len(accents)
-    for i in range(53): s = Shape("Palace_%d" % i, i + 1); STYLE[i](s, mix(accents[i], 'b08a5a', .12) if 0 else accents[i]); out.append(s)
-    for n, f in (("Mulberry grove", mulberry), ("Canal garden", canals), ("Reef islet", reef), ("Platform mound", mound), ("Murex dye works", murex), ("Papyrus house", papyrus), ("Great Enclosure", enclosure), ("Scriptorium", scriptorium)): s = Shape(n, 5); f(s); out.append(s)
+    assert len(accents) == 71, len(accents)
+    for i in range(71): s = Shape("Palace_%d" % i, i + 1); STYLE[i](s, mix(accents[i], 'b08a5a', .12) if 0 else accents[i]); out.append(s)
+    for n, f in (("Mulberry grove", mulberry), ("Canal garden", canals), ("Reef islet", reef), ("Platform mound", mound), ("Murex dye works", murex), ("Papyrus house", papyrus), ("Great Enclosure", enclosure), ("Scriptorium", scriptorium), ("Printing quarter", press), ("Cigar hall", cigar), ("Pearl bank", pearl), ("Tin dredge", dredge)): s = Shape(n, 5); f(s); out.append(s)
     for s in out:
         v = np.array(s.v); n = np.array(s.n); lo, hi = v[:, 1].min(), v[:, 1].max()
         for i in range(len(v)): s.c[i] = s.c[i] * (.7 + .3 * min(1, (v[i, 1] - lo) / (hi - lo + 1e-6) * 1.8)) * (.75 + .25 * min(1, max(0, n[i][1] + 1)))

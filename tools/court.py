@@ -78,6 +78,7 @@ SET = {
  'warm': {'eyebrows-~-inner-up': .2, 'eye-~-slit': .3, 'mouth-corner-puller': .4},
 }
 MOODS = dict(Cleopatra='wry', Alexander='stern', Mansa='warm', Tomyris='fierce', Pachacuti='proud', WuZetian='proud', Kamehameha='fierce', Harald='fierce', Cyrus='warm', Moctezuma='grave', Amanirenas='fierce', Pakal='proud', Augustus='stern', Ashoka='grave', Genghis='stern', Elizabeth='proud', Shaka='fierce', Napoleon='stern', Warden='stern', Envoy='wry', David='grave',
+ Quanah='grave', Lincoln='grave', Darius='proud', Timur='fierce', MariaTheresa='warm', Samudragupta='warm', Rajaraja='proud', Tamar='proud', Casimir='warm', Askia='grave', Gustavus='fierce', Cnut='wry', Ram='warm', Otto='stern', Stephen='grave', Conqueror='stern', Mansur='proud',
  Washington='stern', Charlemagne='proud', Saladin='grave', Suleyman='proud', Akbar='wry', Nobunaga='fierce', Bolivar='grave', Catherine='wry', Boudicca='fierce', Sejong='warm', Gajah='stern', Hiawatha='grave', Nzinga='proud', Justinian='grave', Theodora='proud', Frederick='wry', Isabella='grave', Harun='wry', Sargon='stern', Ashurbanipal='fierce', Gilgamesh='fierce', Nebuchadnezzar='proud', Jayavarman='warm', Kupe='stern', Hammurabi='grave', Ramses='proud', Pericles='stern', Leonidas='fierce', QinShiHuang='stern', Julius='wry', Ezana='grave', Dido='grave', PedroII='warm', Attila='fierce', JohnII='stern', William='grave')
 def settle(key, L):
     """Lines, lids and brow over the bare likeness."""

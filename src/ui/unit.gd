@@ -82,6 +82,10 @@ static func show(app):
    var why = sim.upgrade_check(u)
    actions.append(["Promote", "Retrain as " + sim.successor(u.kind)[1].to_lower(), app.retrain if not why else Callable(), 1, why if why else "Costs %d gold" % sim.upgrade_price(u)])
   if not flies and sim.has("Mechanization"): actions.append(["Combine", "Combine  ·  " + str(u.force), app.combine, 0, "Join an adjacent force"])
+ var pal = sim.Siege.partner(sim, u)
+ if pal or sim.Siege.companion(sim, u):
+  var other = pal if pal else sim.Siege.companion(sim, u)
+  actions.append(["Combine", "Unlink" if pal else "Link units", app.link_unit, 3 if pal else 1, ("Travelling with " if pal else "Travel together with ") + sim.unit_name(other)])
  var c = sim.city_at(u.at)
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
  if not u.mp and not u.has("trade") and not app.aiming: hint = "Movement spent. End the turn to refresh."

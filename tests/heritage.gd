@@ -58,9 +58,11 @@ func rivers(w, where):
 	for i in w.tiles.size():
 		var t = w.tiles[i]
 		var k = t.get("natural_id", -1)
+		# The Okavango always comes in from the country above, and always ends there.
+		if k == 51 and t.wonder_center == i: check(w.feeder(i) >= 0 and t.river < 0, "the Okavango does not end in its delta on %s" % where)
 		# No river may touch a wonder but the one it is made of, and that one enters at the head.
 		if t.river >= 0 and w.tiles[t.river].get("natural_id", 0) > 0 and w.tiles[t.river].wonder_center != t.get("wonder_center", -1):
-			check(w.tiles[t.river].natural_id in w.RIVERINE and w.tiles[t.river].wonder_center == t.river, "a river runs into %s on %s" % [w.tiles[t.river].natural, where])
+			check(w.tiles[t.river].natural_id in w.RIVERINE + [51] and w.tiles[t.river].wonder_center == t.river, "a river runs into %s on %s" % [w.tiles[t.river].natural, where])
 		if k in w.FALLS and t.wonder_center == i and t.river >= 0:
 			var drop = w.lift(w.channel_floor(t)) - w.lift(w.channel_floor(w.tiles[t.river]))
 			check(drop > (0.17 if k == 24 else 0.11), "%s is only %.3f high on %s" % [Planet.NATURALS[k][1], drop, where])

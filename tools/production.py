@@ -157,6 +157,28 @@ ART = {
     "observatory": "M5 28 V18 H27 V28Z M7 18 Q7 8 16 8 Q25 8 25 18 M15 9 23 1 27 5 19 13 M13 28 V23 H19 V28",
     "wagons": "M3 18 V12 Q3 6 10 6 H20 Q27 6 27 12 V18Z M10 6 V18 M20 6 V18 M27 18 31 15 " + C(9, 24, 4) + C(21, 24, 4),
     "feitoria": "M3 24 V14 L10 8 17 14 V24 M8 24 V18 H12 V24 M17 24 H29 M21 24 V8 H28 L26 11 28 14 H21 " + PORT,
+    "riad": "M3 29 H29 V9 H3Z M3 9 6 4 H26 L29 9 M11 29 V20 Q11 14 16 12 Q21 14 21 20 V29 M6 14 H8 M24 14 H26 M14 29 V26 H18 V29",
+    "press": "M6 4 V28 M26 4 V28 M4 28 H28 M6 7 H26 M16 7 V14 M12 10 H20 M10 14 H22 V17 H10Z M8 22 H24 M10 19.5 H22",
+    "cigar": "M3 18 24 10 26 15 5 23Z M20 11.6 22 16.6 M27 9 Q30 6 27 3 M24 8 Q27 5 24 2 M4 28 H28",
+    "pearl": "M16 27 Q5 26 3 14 Q9 11 16 14 Q23 11 29 14 Q27 26 16 27Z M16 14 V27 M9 13 11 25 M23 13 21 25 M16 3 A3.6 3.6 0 1 0 16.1 3",
+    "dredge": "M3 24 H23 L20 28 H6Z M7 24 V15 H16 V24 M10 15 V8 M16 17 28 27 M20 16 A3 3 0 1 0 20.1 16 M24 20 A3 3 0 1 0 24.1 20",
+    "surf": "M2 27 Q9 26 11 18 Q13 7 23 7 Q29 8 29 14 Q26 10 21 13 Q17 17 21 22 Q25 26 30 27Z M4 10 A4 4 0 1 1 4.1 10",
+    "warpony": "M4 27 9 17 Q9 11 16 10 L20 4 21 8 28 13 26 16 21 15 23 27 M9 17 8 27 M18 20 V27 M9 13 4 16 M13 15 A2 2 0 1 0 13.1 15 M22 5 27 2",
+    "wicker": "M8 3 H24 V29 H8Z M8 9 16 3 24 11 8 25 M24 5 8 19 M12 29 24 17 M20 29 24 24 M8 14 24 29",
+    "wings": "M16 29 V8 M16 8 Q11 3 5 4 Q9 9 8 16 Q12 14 16 18 M16 8 Q21 3 27 4 Q23 9 24 16 Q20 14 16 18 M8 8 13 11 M24 8 19 11 M12 25 H20",
+    "buckler": "M20 4 A9 9 0 1 0 20.1 4 M20 10 A3 3 0 1 0 20.1 10 M3 29 14 18 M3 24 8 29",
+    "kite": "M16 3 Q26 3 26 11 Q25 21 16 30 Q7 21 6 11 Q6 3 16 3Z M16 3 V30 M6 12 H26",
+    "tipi": "M16 6 4 28 H28Z M16 6 12 2 M16 6 20 2 M13 28 16 18 19 28 M9 19 H23",
+    "apadana": "M3 28 H29 M4 6 H28 V10 H4Z M7 10 V28 M13 10 V28 M19 10 V28 M25 10 V28 M5 13 H9 M11 13 H15 M17 13 H21 M23 13 H27",
+    "coffee": "M5 12 H23 V20 Q23 27 16 27 H12 Q5 27 5 20Z M23 14 H26 Q29 14 29 17 Q29 21 23 21 M3 30 H26 M11 9 Q9 6 11 3 M17 9 Q15 6 17 3",
+    "vihara": "M3 28 H29 M6 28 V16 H26 V28 M9 16 V10 H23 V16 M12 10 V6 H20 V10 M16 6 V2 M10 28 V22 M16 28 V22 M22 28 V22",
+    "gopuram": "M4 28 V22 H28 V28Z M6 22 8 16 H24 L26 22 M8 16 10 11 H22 L24 16 M10 11 12 6 H20 L22 11 M12 6 Q16 1 20 6 M14 28 V24 H18 V28",
+    "svan": "M12 28 V9 H10 V3 H13 V6 H15 V3 H17 V6 H19 V3 H22 V9 H20 V28Z M12 9 H20 M16 13 V16 M22 28 V19 L27 16 30 19 V28Z M2 28 H30",
+    "arcade": "M2 28 V12 L6 6 H26 L30 12 V28Z M2 12 H30 M5 28 V21 Q8 16 11 21 V28 M13 28 V21 Q16 16 19 21 V28 M21 28 V21 Q24 16 27 21 V28",
+    "ringfort": "M16 3 A13 13 0 1 0 16.1 3 M16 3 V9 M16 23 V29 M3 16 H9 M23 16 H29 M11 11 H15 V15 H11Z M17 17 H21 V21 H17Z",
+    "wat": "M3 28 H29 M5 28 V20 H27 V28 M2 20 Q10 18 16 9 Q22 18 30 20 M16 9 V3 M10 28 V20 M22 28 V20 M14 28 V23 H18 V28 M8 16 Q13 13 16 6",
+    "pfalz": "M2 28 H20 V16 H2Z M2 16 5 10 H17 L20 16 M20 28 V10 L25 4 30 10 V28Z M5 24 V21 H8 V24 M11 24 V21 H14 V24 M25 4 V1 M24 28 V22 H27 V28",
+    "motte": "M2 28 Q8 27 10 18 H20 Q22 27 30 28Z M11 18 V8 H19 V18 M10 8 H12 V5 H14 V8 H16 V5 H18 V8 H20 M23 24 V19 M26 26 V21 M29 27 V22 M15 18 V13",
     "sling": "M5 3 Q8 14 17 21 M5 3 Q4 16 14 25 M14 25 Q16 29 20 27 Q22 23 17 21 M24 5 A3 3 0 1 0 24.1 5",
     "zion": "M3 28 H29 M6 28 V24 H10 V20 H14 V16 M26 28 V24 H22 V20 H18 V16 M10 16 H22 V6 H20 V8 H17.5 V6 H14.5 V8 H12 V6 H10Z M14.5 16 V12 H17.5 V16",
     "windmill": "M11 28 13 14 H19 L21 28Z M16 11 26 2 28 5 18 13 M16 11 25 20 28 18 M16 11 6 20 4 17 14 10 M16 11 7 2 4 4 M14 28 V23 H18 V28",
@@ -302,6 +324,9 @@ OF = {
     "Hunter-gatherer": "../icons/Hunter", "Settler": "settler", "Builder": "builder", "Merchant": "merchant", "Missionary": "missionary", "Great person": "person",
     "Scout": "../icons/Atlas", "Spearmen": "spear", "Archers": "bow", "Warak'aq": "bow", "Ta-Seti archers": "bow", "Crossbowmen": "crossbow", "Terracotta guard": "crossbow",
     "Medjay": "khopesh", "Immortals": "shield", "Samurai": "katana", "Eagle warrior": "eagle", "Holkan": "club", "Bronze Guard": "guard", "Legion": "legion",
+    "Saadi arquebusier": "musket", "Riad": "riad", "Printing quarter": "press", "Cigar hall": "cigar", "Pearl bank": "pearl", "Tin dredge": "dredge", "Golden mile": "surf", "Colorado": "rifle",
+    "Comanche rider": "warpony", "Iron Brigade": "rifle", "Sparabara": "wicker", "Qauchin": "sabre", "Grenzer": "musket", "Ashvapati": "mountbow", "Sangara": "galley", "Khevsur": "buckler", "Winged hussar": "wings", "Songhai lancer": "horseman", "Hakkapeliitta": "sabre", "Huscarl": "axe", "Chang suek": "elephant", "Loricatus": "knight", "Íjász": "mountbow", "Norman knight": "kite",
+    "Sun lodge": "tipi", "Land-grant college": "university", "Apadana": "apadana", "Registan": "madrasa", "Coffee house": "coffee", "Mahavihara": "vihara", "Gopuram": "gopuram", "Svan tower": "svan", "Sukiennice": "arcade", "Sankore hall": "djenne", "Bruk": "foundry", "Trelleborg": "ringfort", "Wat": "wat", "Kaiserpfalz": "pfalz", "Ispán castle": "castle", "Motte and bailey": "motte",
     "Mohawk warrior": "tomahawk", "Imbangala": "axe", "Nim warrior": "khopesh", "Kasir guard": "guard", "Toa": "club", "Redum": "axe", "Spartiate": "helmet",
     "Legio X Equestris": "legion", "Sarawit": "shield", "Sacred Band": "helmet", "Gibborim": "sling", "Praetorian": "sword", "Impi": "shield", "Pikemen": "pike",
     "Musketeers": "musket", "Continental": "musket", "Janissary": "turban", "Potsdam Giants": "mitre", "Conquistador": "morion", "Old Guard": "bearskin",
@@ -350,6 +375,7 @@ root = Path(__file__).resolve().parent.parent
 faith = (root / "src/religion.gd").read_text()
 OF.update(re.findall(r'^"([^"]+)": \[.*, "([a-z]+)", "[^"]+"\],?\}?$', faith.split("const SITES")[1].split("const UNITS")[0], re.M))
 OF.update(re.findall(r'"([^"]+)": \["([a-z]+)", (?:true|false)\]', faith))
+OF.update(re.findall(r'^"([^"]+)": \["[^"]*", \{.*?\}, "([a-z]+)", "[^"]+"\]', faith, re.M))
 out = root / "art/production"
 out.mkdir(exist_ok=True)
 for name, d in ART.items():

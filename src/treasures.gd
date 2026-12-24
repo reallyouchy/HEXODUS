@@ -33,12 +33,30 @@ const ITEMS = {
 "Pilgrim's staff": ["Relic", "The holy roads", "Worn smooth by ten thousand miles"],
 "Holy chalice": ["Relic", "The great dome", "Raised once a year before the crowd"],
 "Scroll of the covenant": ["Relic", "The scholars of the faith", "Its words are read but never touched"]}
+## What each one gives the city that keeps it. Shares of influence count in steps of 10%.
+const GIFTS = {
+"Ode to Aphrodite": {"happy": 6, "cult": 1}, "The Histories": {"sci": 4}, "The Tale of Genji": {"cult": 3}, "Hamlet": {"cult": 2, "tour": 2},
+"The Great Wave": {"food": 2, "tour": 2}, "The Starry Night": {"tour": 5}, "The Two Selves": {"cult": 2, "happy": 3},
+"O Vis Aeternitatis": {"faith": 2, "cult": 1}, "Prelude in C": {"sci": 2, "cult": 1}, "Ode to Joy": {"happy": 8}, "Maple Leaf Rag": {"gold": 3, "happy": 3},
+"Stone mask": {"cult": 2, "food": 1}, "Painted amphora": {"gold": 3, "food": 1}, "Bronze cauldron": {"prod": 4}, "Clay tablet": {"gold": 5}, "Gold burial mask": {"gold": 4, "tour": 2}, "Jade figurine": {"health": 8, "cult": 1},
+"Tyrant skull": {"tour": 5}, "Three-horned skull": {"tour": 3, "sci": 2}, "Giant ammonite": {"sci": 4}, "Mammoth tusk": {"prod": 3, "tour": 1}, "Trilobite": {"sci": 3, "cult": 1}, "Dinosaur nest": {"food": 3, "sci": 1},
+"Votive sun": {"food": 3, "faith": 1}, "Founder's reliquary": {"faith": 3}, "Prayer wheel": {"faith": 2, "happy": 4}, "Pilgrim's staff": {"gold": 4, "faith": 1}, "Holy chalice": {"health": 10, "faith": 1}, "Scroll of the covenant": {"sci": 3, "faith": 1}}
+const GIFT_WORDS = {"food": "+%d food", "prod": "+%d industry", "sci": "+%d scholarship", "gold": "+%d gold", "cult": "+%d0%% influence", "tour": "+%d tourism", "faith": "+%d religious pressure", "happy": "+%d happiness", "health": "+%d health", "housing": "+%d housing"}
+static func bonus(name):
+ if GIFTS.has(name): return GIFTS[name]
+ return [{"cult": 2}, {"tour": 3}, {"gold": 4}, {"happy": 5}, {"sci": 3}, {"housing": 2}][absi(hash(name)) % 6]
+static func gives(name): return " and ".join(bonus(name).keys().map(func(k): return GIFT_WORDS[k] % bonus(name)[k]))
+static func sum(_sim, c, key):
+ var n = 0
+ for w in c.works: n += bonus(w).get(key, 0)
+ return n
+
 ## The path of a faith, one task after another. Only the current task counts, and the first people to finish a
 ## task keeps its relic. Whoever finishes it later still moves on to the next.
 const RELICS = {
-"Votive sun": ["Five believers in a city with a sacred site", "devout:5"],
+"Votive sun": ["Five believers in a city with a house of worship", "devout:5"],
 "Founder's reliquary": ["Three cities that share your faith", "faithful:3"],
-"Prayer wheel": ["Four temples and sacred sites", "temples:4"],
+"Prayer wheel": ["Four temples and houses of worship", "temples:4"],
 "Scroll of the covenant": ["Discover Theology", "tech:Theology"],
 "Pilgrim's staff": ["Your faith leads in two foreign cities", "converts:2"],
 "Holy chalice": ["Build Hagia Sophia", "build:Hagia Sophia"]}

@@ -19,13 +19,30 @@ static func show(app):
  ui.block(d, 1, 1, 338, 66, Color("1a5053"))
  var seat = sim.is_capital(c)
  ui.icon(d, "../production/capital" if seat else "Home", 14, 15, 34).tooltip_text = "Capital" if seat else ""
- ui.txt(d, c.name, 60, 5, 240, 31, 21, ui.PALE, true)
+ if app.renaming == -2 - c.at:
+  var field = ui.put(d, LineEdit.new(), 56, 3, 196, 32, true)
+  field.text = c.name
+  field.max_length = 18
+  field.add_theme_font_override("font", ui.BODY)
+  field.add_theme_font_size_override("font_size", 16)
+  field.text_submitted.connect(app.name_city.bind(c))
+  (func():
+   if is_instance_valid(field):
+    field.grab_focus()
+    field.select_all()).call_deferred()
+ else:
+  var wide = minf(188, ui.ROMAN.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
+  ui.txt(d, c.name, 60, 5, 190, 31, 21, ui.PALE, true)
+  if c.owner == sim.active: ui.glyph(d, "Rename", 64 + wide, 8, 26, 26, func(): app.renaming = -2 - c.at; app.rebuild(), "Rename this city", 2, 15)
  ui.txt(d, sim.CITIES[sim.stage(c)] + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
  var left = sim.camp_left(c)
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
   note.tooltip_text = "Camps follow the herds. Discover Shelter to stay for good."
+ elif sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or sim.Siege.puppet(c) or c.has("razing"):
+  var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
+  ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)
  elif c.has("holy"): 
   ui.txt(d, "Holy city", 200, 34, 104, 24, 14, ui.GOLD, false, 2).tooltip_text = "Holy city of the " + sim.players[c.holy].faith
   ui.icon(d, sim.Emblems.of(sim.players[c.holy].mark) if sim.players[c.holy].get("mark", "") else "Religion", 308, 37, 22)
@@ -161,6 +178,8 @@ static func population(app, d, c, v):
   ["Education", "%d" % soc.education(sim, c)],
   ["Living standard", "%d   ·   Crime %d   ·   Happiness %d" % [soc.living(sim, c), soc.crime(sim, c), soc.happiness(sim, c)]],
   ["Culture", "%s   ·   Loyalty %d" % [sim.identity(c), c.get("loyalty", 100)]],
+  ["Defense", "Strength %d   ·   Armor %d of %d   ·   Health %d" % [sim.Siege.strength(sim, c), sim.armor_of(c), sim.armor_max(c), c.hp]],
+  ["Governor", sim.Governors.of(sim, c).name if sim.Governors.of(sim, c) else "None posted"],
   ["Border", "Next tile in %s" % app.turns_left(left, sim.border_rate(c))],
   ["Upkeep", "Wages %.1f   ·   Buildings %.1f" % [c.get("wages", 0.0), c.get("maintenance", 0.0)]],
   ["Energy" if sim.has("Electricity") else "Luxuries", _power(sim, c)]]

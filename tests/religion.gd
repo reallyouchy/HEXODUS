@@ -16,18 +16,18 @@ func _initialize():
 	c.pop=6
 	var before=sim.income(c)
 	f.people=["Zoroaster","Nagarjuna","Mani","Laozi"]
-	var rite={"mark":"The Open Eye","name":"Order of Dawn","belief":"Ora et labora","site":"Oracle of Delphi","unit":"Zealot"}
+	var rite={"mark":"The Open Eye","name":"Order of Dawn","belief":"Ora et labora","site":"Church","unit":"Zealot"}
 	assert(sim.use_person("Zoroaster","",{"mark":"","name":""})!="" and "Zoroaster" in f.people)
 	assert(sim.use_person("Zoroaster","",rite)=="" and f.faith=="Order of Dawn")
 	c.faith={0:6}
 	assert(sim.income(c)[1]>=before[1]+3)
-	assert(sim.allowed("Zealot",c) and not sim.allowed("Ghazi",c) and sim.title("Sacred site")=="Oracle of Delphi")
+	assert(sim.allowed("Zealot",c) and not sim.allowed("Ghazi",c) and sim.title("Sacred site")=="Church")
 	# The holy city raises its shrine at once.
 	assert("Sacred site" in c.built and c.holy==0)
 	c.built.erase("Sacred site")
-	var science=sim.income(c)[2]
+	var culture_=sim.income(c)[5]
 	c.built.append("Sacred site")
-	assert(sim.income(c)[2]>=science+4)
+	assert(sim.income(c)[5]>=culture_)
 	sim.use_person("Nagarjuna","Tithe")
 	sim.use_person("Mani","Holy war")
 	assert(f.belief.size()==3)
@@ -63,7 +63,7 @@ func _initialize():
 	assert(f.war_news==[2] and sim.asks(0).is_empty())
 	sim.p=f
 	var twin=S.new()
-	assert(twin.from_bytes(sim.to_bytes()) and twin.p.site=="Oracle of Delphi")
+	assert(twin.from_bytes(sim.to_bytes()) and twin.p.site=="Church")
 	for i in 40:sim.next_turn()
 	print("PASS • religion, envoys and war news")
 	quit()

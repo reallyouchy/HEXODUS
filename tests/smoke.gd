@@ -35,8 +35,8 @@ func run():
 	app.toggle_tile(app.settle.at)
 	app.open("Production")
 	app.set_job("Hunter-gatherer")
-	app.next_turn()
-	app.next_turn()
+	# Everything costs twice as much as it once did, so the first band takes a few turns.
+	for n in 12: if sim.troops(0).is_empty(): app.next_turn()
 	assert(sim.troops(0).size()==1)
 	app.focus_city(sim.towns(0)[0])
 	app.city_tab="Population"

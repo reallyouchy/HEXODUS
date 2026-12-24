@@ -48,6 +48,7 @@ func crime(sim, c):
  var v = unemployed(sim, c) * 6 + max(0, c.pop - 6) * 2 + int(30.0 * sim.unrest(f)) - education(sim, c) / 5
  if "Government" in f.tech: v -= 8
  if "Courthouse" in c.built: v -= 10
+ v += 15 * int(c.get("uneasy", 0) > sim.turn) + 25 * int(sim.Siege.revolting(sim, c)) - sim.Governors.sum(sim, c, "crime")
  return clampi(v, 0, 100)
 ## Births and deaths per settlement, shown to the player; growth itself uses the food model.
 func vital(sim, c):
@@ -68,6 +69,7 @@ func play_round(sim, rng):
   if "Recycling center" in c.built: dirt *= 0.5
   if "Ecology" in f.tech: dirt *= 0.75
   if sim.statecraft.active(sim, "Climate pact"): dirt *= 0.6
+  dirt *= 1.0 - sim.Governors.sum(sim, c, "clean") / 100.0
   c["pollution"] = clamp(c.get("pollution", 0.0) * 0.9 + dirt, 0.0, 60.0)
   emissions += dirt
 		# Crime skims the treasury.
@@ -145,6 +147,8 @@ func happiness(sim, c):
  content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 3 * mini(5, sim.Works.luxuries(sim, c))
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
+ content += sim.Governors.sum(sim, c, "happy") + sim.Treasures.sum(sim, c, "happy")
+ content -= 20 * int(sim.Siege.besieged(sim, c)) + 25 * int(sim.Siege.revolting(sim, c)) + 8 * int(c.get("uneasy", 0) > sim.turn)
  return clampi(content, 0, 100)
 
 func attraction(sim, c):

@@ -8,11 +8,11 @@ extends RefCounted
 ## rock or dark lava, and how strongly each covers the country's own soil.
 enum {ICE, CHALK, OCHRE, LAVA, FIRM, SUNK}
 ## Wonders whose ground is shaped here, and how far each reaches.
-const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.9, 20: 0.95, 21: 1.0, 22: 0.95, 23: 0.9, 24: 1.0, 25: 1.0, 26: 1.0, 27: 1.0, 28: 0.95, 29: 1.0, 30: 0.72, 31: 1.0, 32: 0.8, 33: 0.98}
+const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.9, 20: 0.95, 21: 1.0, 22: 0.95, 23: 0.9, 24: 1.0, 25: 1.0, 26: 1.0, 27: 1.0, 28: 0.95, 29: 1.0, 30: 0.72, 31: 1.0, 32: 0.8, 33: 0.98, 34: 1.0, 35: 1.0, 36: 0.98, 37: 0.9, 38: 0.86, 41: 0.8, 39: 1.0, 40: 1.0, 43: 0.95, 44: 1.0, 45: 1.0, 46: 1.0, 47: 1.0, 48: 1.0, 49: 0.95, 50: 1.0, 51: 1.0, 52: 0.9, 53: 1.0, 54: 1.0, 55: 1.0, 56: 0.8}
 ## Wonders of several tiles that are shaped as one. Their distances are measured from the whole of them.
-const WHOLE = [1, 24, 25, 26, 27, 29, 31]
+const WHOLE = [1, 3, 24, 25, 26, 27, 29, 31, 35, 37, 40, 44, 45, 46, 47, 50, 51, 53, 54]
 ## Peaks worked out here and not by the ranges around them.
-const PEAKS = [3, 4, 9, 16, 26, 28, 29, 31, 33]
+const PEAKS = [3, 4, 9, 16, 26, 28, 29, 31, 33, 35, 36, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49, 50, 53, 54]
 
 ## The number the terrain shader knows a wonder's ground by. 20 to 29 belong to people's own earthworks.
 static func mark(k): return k + 1 if k < 19 else k + 11
@@ -31,11 +31,24 @@ static func facing(w, id, k):
   1, 24, 25:
    if t.river >= 0: out = w.river_at(id, 0.4)[0] - w.river_at(id, 0.23)[0]
   10: for a in t.adj: if w.tiles[a].water and w.tiles[a].get("natural_id", -1) == 10: out = w.tiles[a].p - t.p
-  26, 29, 31:
+  44:
+   # Along the chain of islands, always toward the north and east.
+   for a in table(w, t.wonder_center): if a != t.wonder_center: out = w.tiles[a].p - w.tiles[t.wonder_center].p
+   var up = Vector3.UP.slide(t.p).normalized()
+   if out.dot(up + 0.4 * Vector3.UP.cross(t.p).normalized()) < 0.0: out = -out
+  54:
+   # Ahead is west, so that north is always on the same hand.
+   for a in table(w, t.wonder_center): if a != t.wonder_center: out = w.tiles[a].p - w.tiles[t.wonder_center].p
+   if out.dot(Vector3.UP.cross(t.p)) > 0.0: out = -out
+  45: for b in table(w, t.wonder_center): for a in w.tiles[b].adj: if w.tiles[a].water and w.tiles[a].kind != "Lake": out += w.tiles[a].p - w.tiles[b].p
+  26, 29, 31, 35, 37, 40, 46, 47, 51, 53:
    # Down the valley between the outer two tiles, or toward the lake.
    for a in table(w, t.wonder_center): if a != t.wonder_center: out += w.tiles[a].p - w.tiles[t.wonder_center].p
-  27: out = Vector3.UP
-  17, 21: for a in t.adj: if w.tiles[a].water and w.tiles[a].kind != "Lake": out += w.tiles[a].p - t.p
+  27, 38, 41, 43, 49: out = Vector3.UP
+  # The wall looks toward the midday sun.
+  # The pass opens to the south, where the sun and the traveller come from.
+  50: out = Vector3.DOWN if t.p.y > 0.0 else Vector3.UP
+  17, 21, 34, 39, 55: for a in t.adj: if w.tiles[a].water and w.tiles[a].kind != "Lake": out += w.tiles[a].p - t.p
   18, 16:
    for a in t.adj:
     var o = w.tiles[a]
@@ -133,16 +146,32 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var maze = absf(w.ridges.get_noise_3dv(v * 3.4))
    y = lerpf(y, -0.05 + 0.046 * (1.0 - smoothstep(0.02, 0.13, maze)), 1.0 - smoothstep(0.4, 0.58, d))
   3:
-   # A three-sided pyramid. Knife ridges run out into the range, with hollowed, fluted faces between.
-   var ridge = pow(absf(cos(turn * 1.5 + 0.6)), 5.0)
-   var r = d * (1.2 - 0.5 * ridge) + 0.014 * n1
-   var face = pow(clampf(1.0 - r / 0.78, 0.0, 1.0), 1.12 - 0.12 * ridge)
-   var flute = absf(sin(turn * 11.0 + 2.5 * n1)) * smoothstep(0.03, 0.16, d) * (1.0 - smoothstep(0.35, 0.6, d)) * (1.0 - ridge)
-   var peak = 0.12 + 0.86 * big * face - 0.03 * flute + 0.012 * n2 * smoothstep(0.02, 0.1, d)
-   # Lhotse and Nuptse stand off to one side on the same ridge.
-   var second = (off - ax[0] * 0.36 - ax[1] * 0.1).length()
-   peak = smax(peak, 0.1 + 0.46 * big * pow(clampf(1.0 - second / 0.42, 0.0, 1.0), 1.1) + 0.02 * n2, 0.03)
-   y = lerpf(y, smax(y, peak, 0.05), 1.0 - smoothstep(0.72, 0.98, d))
+   # The roof of the world, over three tiles: a three-sided pyramid where they meet, and its great neighbours on
+   # knife ridges round about it. Between them lie the hanging valleys and the long white Western Cwm.
+   off = (v - ax[2]) / w.spacing
+   f = off.dot(ax[0])
+   s = off.dot(ax[1])
+   var env = 1.0 - smoothstep(0.45, 0.95, d)
+   var fold = 1.0 - absf(w.ridges.get_noise_3dv(v * 2.2))
+   var peak = 0.16 + 0.2 * fold * fold + 0.03 * n1 + 0.012 * n2
+   for e in GIANTS:
+    var q = Vector2(f - e[0], s - e[1])
+    var gap = q.length()
+    if gap > e[3]: continue
+    var a = atan2(q.y, q.x) + e[4]
+    var ridge = pow(absf(cos(a * 1.5)), 5.0)
+    var r = gap * (1.2 - 0.52 * ridge) + 0.02 * n1 * smoothstep(0.0, 0.1, gap)
+    var face = pow(clampf(1.0 - r / (e[3] * 0.86), 0.0, 1.0), 1.22 - 0.16 * ridge)
+    var flute = absf(sin(a * 9.0 + 2.5 * n1)) * smoothstep(0.03, 0.16, gap) * (1.0 - smoothstep(0.35, 0.6, gap)) * (1.0 - ridge)
+    peak = smax(peak, 0.14 + e[2] * face - 0.035 * flute + 0.014 * n2 * smoothstep(0.02, 0.1, gap), 0.035)
+   # Arêtes tie the summits together.
+   for n in range(1, GIANTS.size()):
+    var a = Vector2(GIANTS[n][0], GIANTS[n][1])
+    var u = clampf(Vector2(f, s).dot(a) / a.length_squared(), 0.0, 1.0)
+    var gap = Vector2(f, s).distance_to(a * u) + 0.015 * n1
+    var crest = lerpf(GIANTS[0][2], GIANTS[n][2], u) * (0.94 - 1.05 * u * (1.0 - u)) + 0.1
+    peak = smax(peak, crest - 1.5 * gap + 0.014 * n2, 0.03)
+   y = lerpf(y, smax(y, peak * lerpf(0.62, 1.0, env), 0.05), env)
   5:
    # The pan is dead level and frays out into the sand in bays and fingers.
    var r = pan_gap(w, id, v) + 0.17 * n1 + 0.05 * n2
@@ -230,7 +259,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, OCHRE, 1.0 - smoothstep(0.45, 0.92, d + 0.2 * n1))
   15:
    var r = d + 0.018 * w.detail.get_noise_3dv(v * 5.0)
-   y = lerpf(y, -0.03 + 0.03 * exp(-pow((r - 0.24) / 0.045, 2.0)) - 0.5 * (1.0 - smoothstep(0.17, 0.215, r)), 1.0 - smoothstep(0.42, 0.58, d))
+   y = lerpf(y, -0.03 + 0.03 * exp(-pow((r - 0.355) / 0.05, 2.0)) - 0.5 * (1.0 - smoothstep(0.265, 0.325, r)), 1.0 - smoothstep(0.46, 0.6, d))
   16:
    # Auyan-tepui: one great table of sandstone across several tiles. Sheer walls stand on a wooded skirt
    # of fallen rock, and the level top is cut by gullies.
@@ -284,15 +313,27 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    stain(dye, LAVA, 0.42 * (1.0 - smoothstep(0.25, 0.33, r)))
    stain(dye, OCHRE, 0.45 * smoothstep(0.28, 0.4, r) * (1.0 - smoothstep(0.44, 0.62, r + 0.1 * n2)))
   20:
-   # The Richat Structure: a worn-down dome whose hard beds stand up as rings, one inside another.
-   var r = d + 0.022 * n1
-   var env = 1.0 - smoothstep(0.56, 0.86, r)
-   var ring = 0.5 + 0.5 * cos(maxf(0.0, r - 0.03) * TAU / 0.145)
+   # The Richat Structure: a dome worn flat, whose hard beds stand up as broken ridges round one another. They are
+   # oval, lean outward, change in height all the way round, and dry washes have cut through them.
+   var slow = w.detail.get_noise_3dv(v * 2.1)
+   var q = Vector2(f * 0.93 + 0.02, s * 1.07 - 0.015)
+   var r = q.length() * (1.0 + 0.035 * sin(turn * 2.0 + 0.7) + 0.022 * sin(turn * 3.0 + 2.0)) + 0.13 * slow + 0.028 * n1
+   var env = 1.0 - smoothstep(0.52, 0.84, r + 0.05 * n1)
    y = lerpf(y, low, 1.0 - smoothstep(0.45, 0.9, d))
-   y += env * big * (0.012 + 0.034 * ring * smoothstep(0.05, 0.12, r) * (1.0 + 0.35 * n2 + 0.8 * n1))
-   stain(dye, CHALK, 0.92 * env * smoothstep(0.62, 0.9, ring))
-   stain(dye, LAVA, 0.5 * env * (1.0 - smoothstep(0.12, 0.42, ring)))
-   stain(dye, OCHRE, 0.75 * env)
+   var wash = smoothstep(0.02, 0.09, absf(w.ridges.get_noise_3dv(v * 1.7 + Vector3(5.1, 2.2, 0.4))))
+   var stand = 0.0
+   var pale = 0.0
+   for e in BEDS:
+    var x = r - e[0] - 0.02 * w.detail.get_noise_3dv(v * 7.0 + Vector3(e[0] * 40.0, 0.0, 0.0))
+    # Steep toward the middle, a long slope away from it.
+    var bed = smoothstep(-0.4 * e[1], 0.0, x) * (1.0 - smoothstep(0.0, e[1], x))
+    var whole = smoothstep(-0.34, 0.12, w.detail.get_noise_3dv(v * 2.6 + Vector3(0.0, e[0] * 31.0, 0.0)) + e[3])
+    stand = maxf(stand, bed * e[2] * (0.25 + 0.75 * whole) * (0.35 + 0.65 * wash))
+    pale = maxf(pale, bed * (0.35 + 0.65 * whole) * e[4])
+   y += env * big * (0.006 + stand + 0.006 * n2 + 0.02 * (1.0 - smoothstep(0.0, 0.3, r)) + 0.008 * slow)
+   stain(dye, CHALK, 0.9 * env * smoothstep(0.35, 0.85, pale + 0.25 * n2))
+   stain(dye, LAVA, 0.62 * env * (1.0 - smoothstep(0.15, 0.55, pale)) * smoothstep(0.05, 0.16, r) * (0.6 + 0.8 * maxf(0.0, slow + 0.3)))
+   stain(dye, OCHRE, 0.7 * env * (1.0 - 0.5 * smoothstep(0.1, 0.4, n1 + 0.2)))
   21:
    # A river of ice. It gathers high between the mountains, winds down a valley that it fills from side to side,
    # and spreads out over the water, where it breaks off in a blue wall.
@@ -365,24 +406,40 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    form = smax(form, low + big * (0.08 + 0.38 * dome), 0.03) if hd.length() < 0.26 and wall > 0.5 else form
    y = lerpf(y, form, env)
   27:
-   # The archipelago as it lies: the seahorse of Isabela with its five volcanoes, Fernandina in its crook, and the
-   # lesser islands strung out to the east. Low shields, black at the shore, with a sunken crater on top.
-   y = lerpf(y, minf(y, -0.045), 1.0 - smoothstep(0.55, 0.95, d))
-   var land = -0.08
+   # The archipelago as it lies: the seahorse of Isabela with its five volcanoes, Fernandina in its crook, and the lesser
+   # islands strung out to the east. Each is a broad shield, dry and stony below and green in the mist, whose lava has run
+   # down to the sea in long tongues, so that no shore is round. Between them the water is shoal and clear.
+   var near_isle = INF
+   var rag = Vector2(w.ridges.get_noise_3dv(v * 6.0), w.ridges.get_noise_3dv(v * 6.0 + Vector3(3.1, 7.7, 1.3))) * 0.075 + Vector2(n1, w.detail.get_noise_3dv(v * 6.0 + Vector3(9, 4, 2))) * 0.03
+   var land = -0.6
    var black = 0.0
    for e in ISLES_OF_TORTOISES:
-    var q = Vector2(s - e[0] * DEGREE, f - e[1] * DEGREE).rotated(e[4])
+    var q = (Vector2(s - e[0] * DEGREE, f - e[1] * DEGREE) + rag * minf(1.0, e[2] * 5.0)).rotated(e[4])
     q.y *= e[5]
-    var gap = q.length() / (e[2] * DEGREE)
-    if gap > 1.9: continue
-    gap += 0.16 * n1 + 0.06 * n2
-    var hill = 0.022 + e[3] * big * pow(clampf(1.0 - gap, 0.0, 1.0), 0.9) if gap < 1.0 else 0.022 - 0.16 * (gap - 1.0)
-    var pit = 1.0 - smoothstep(0.16, 0.25, gap)
-    if e[3] > 0.06: hill -= e[3] * 0.42 * pit
-    land = smax(land, hill, 0.012)
-    if gap < 1.3: black = maxf(black, maxf(smoothstep(0.7, 0.95, gap + 0.3 * n1), pit * float(e[3] > 0.06)) if hill > land - 0.02 else 0.0)
-   y = maxf(y, land)
-   stain(dye, LAVA, 0.95 * black * smoothstep(-0.03, 0.0, land))
+    var far = q.length()
+    var gap = far / (e[2] * DEGREE * 1.14)
+    near_isle = minf(near_isle, far - e[2] * DEGREE)
+    if gap > 2.4: continue
+    var a = q.angle()
+    # Tongues of lava lengthen the shore, and the sea eats bays between them.
+    gap += 0.11 * sin(a * 3.0 + e[0] * 20.0) + 0.07 * sin(a * 7.0 + e[1] * 30.0) + 0.1 * n1 + 0.05 * n2
+    var up = clampf(1.0 - gap, 0.0, 1.0)
+    var high = e[3] * 0.72
+    # Low, level country almost to the middle, and there one worn cone with a bowl in its top.
+    var cone = pow(clampf(1.0 - gap / 0.46, 0.0, 1.0), 1.35)
+    var hill = 0.026 * smoothstep(0.0, 0.16, up) + 0.016 * up * (1.0 + 0.8 * n1) + 0.003 * n2 * up + big * high * cone * (1.0 + 0.1 * n1) if gap < 1.0 else -0.09 * (gap - 1.0) - 0.28 * (gap - 1.0) * (gap - 1.0)
+    if gap < 0.13:
+     hill = minf(hill, 0.04 + big * high * (0.5 + 0.8 * maxf(0.0, gap - 0.05)))
+     black = maxf(black, 0.7 * smoothstep(0.12, 0.08, gap))
+    # Fresh flows: narrow at the rim, broad at the coast.
+    if gap < 1.25 and e[3] > 0.05: black = maxf(black, smoothstep(0.55, 0.9, sin(a * 4.0 + e[0] * 17.0 + 2.2 * n1)) * smoothstep(0.08, 0.3, gap) * (0.6 + 0.4 * float(e[0] < -0.5)))
+    land = smax(land, hill, 0.016)
+   # They stand together on one drowned platform, whose edge follows their shores and then falls away to the deep.
+   var fall_ = near_isle + 0.09 * n1 + 0.05 * rag.x
+   var shelf = -0.035 - 0.05 * smoothstep(0.02, 0.22, fall_) - 0.2 * smoothstep(0.2, 0.62, fall_)
+   y = maxf(lerpf(y, shelf, 1.0 - smoothstep(0.4, 0.88, d + 0.1 * n1)), land)
+   stain(dye, LAVA, black * smoothstep(-0.02, 0.004, land))
+   stain(dye, CHALK, smoothstep(0.016, 0.004, land) * smoothstep(-0.03, -0.004, land) * smoothstep(-0.05, 0.12, n1) * (1.0 - black))
   28:
    # Four faces, four ridges and a bent tip. It stands alone above its glaciers and meadows.
    var lean = off - ax[0] * 0.05 * smoothstep(0.3, 0.0, d)
@@ -488,7 +545,623 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y = maxf(y, lake + big * (0.085 * (1.0 - wiz / 0.062) - 0.02 * (1.0 - smoothstep(0.006, 0.014, wiz))) if wiz < 0.1 else y)
    stain(dye, CHALK, 0.35 * smoothstep(0.27, 0.3, r) * (1.0 - smoothstep(0.335, 0.36, r)))
    stain(dye, LAVA, 0.5 * (1.0 - smoothstep(0.05, 0.08, wiz)))
+  34:
+   # A shelf of dark latite, level on top and sheer to the sea. Waves have driven a tunnel under it to a shaft that
+   # opens on the headland, and there each swell comes up as a tower of spray.
+   var own = 1.0 - smoothstep(0.62, 0.98, d)
+   var shelf = low + big * (0.135 + 0.03 * n1 + 0.005 * n2 + 0.05 * smoothstep(0.42, 0.2, absf(s)) * smoothstep(-0.2, 0.1, f) - 0.05 * smoothstep(0.24, 0.5, f))
+   # The rock breaks off in blocks and steps.
+   var block = comb(f, s, 0.05)
+   shelf += 0.026 * (fposmod(sin(block.x * 91.7 + block.y * 47.3) * 4375.85, 1.0) - 0.5) * smoothstep(0.0, 0.25, f)
+   y = lerpf(y, shelf, own * lerpf(1.0, smoothstep(0.35, 0.8, y / maxf(low + 0.1, 0.01)), smoothstep(0.0, 0.12, sea)))
+   var hole = Vector2((f - BLOW) * 1.0, s * 0.8).length() + 0.02 * n1 + 0.008 * n2
+   var open = 1.0 - smoothstep(0.088, 0.106, hole)
+   # A cleft runs on from it to the edge of the cliff.
+   var cleft = (1.0 - smoothstep(0.022 + 0.05 * smoothstep(0.3, 0.55, f), 0.042 + 0.06 * smoothstep(0.3, 0.55, f), absf(s + 0.03 * sin(f * 19.0)) + 0.01 * n2)) * smoothstep(BLOW, BLOW + 0.05, f)
+   y -= 0.05 * (1.0 - smoothstep(0.1, 0.24, hole)) * own
+   y = lerpf(y, -0.03, open)
+   y = lerpf(y, minf(y, -0.02), cleft * own)
+   stain(dye, LAVA, own * smoothstep(-0.22, 0.12, f + 0.25 * n1))
+   stain(dye, SUNK, maxf(open, cleft * own))
+  35:
+   # A drowned valley behind a narrow mouth, with bald domes of granite on either hand and the Organ Pipes behind.
+   var land = 1.0 - smoothstep(0.35, 0.75, sea)
+   var env = (1.0 - smoothstep(0.4, 0.92, d)) * land
+   var swell = w.detail.get_noise_3dv(v * 2.6)
+   y = lerpf(y, low + 0.012 + big * (0.035 * maxf(0.0, swell + 0.1) + 0.012 * n1), env)
+   for e in RIO:
+    var q = Vector2(f - e[0], s - e[1])
+    if q.length() > e[2] * 1.7: continue
+    q.x *= e[4]
+    var gap = q.length() / e[2] + 0.07 * n1 + 0.02 * n2
+    # A loaf stood on end: nearly upright below, round on top, on a skirt of forest.
+    var dome = pow(maxf(0.0, 1.0 - pow(clampf(gap, 0.0, 1.0), 2.6)), 0.75)
+    var skirt = 0.3 * pow(1.0 - smoothstep(0.7, 1.7, gap), 1.5)
+    y = maxf(y, low + big * e[3] * maxf(dome, skirt) * land)
+    stain(dye, FIRM, 1.0 - smoothstep(1.0, 1.3, gap))
+   var shore = Vector2((f - 0.36) / 0.43, (s + 0.02) / 0.4).length() + 0.36 * w.detail.get_noise_3dv(v * 3.3) + 0.12 * n1
+   var bay = 1.0 - smoothstep(0.86, 0.96, shore)
+   var neck = (1.0 - smoothstep(0.085 + 0.1 * smoothstep(1.02, 1.3, f), 0.125 + 0.1 * smoothstep(1.02, 1.3, f), absf(s - 0.02) + 0.02 * n1)) * smoothstep(0.55, 0.62, f)
+   var cut = maxf(bay, neck) * (1.0 - smoothstep(0.85, 1.05, d))
+   for e in [[0.3, 0.1, 0.09], [0.47, -0.17, 0.05], [0.2, -0.16, 0.035], [0.56, 0.14, 0.03]]:
+    # Governador, Paquetá and the smaller islands of the bay.
+    cut *= smoothstep(e[2] * 0.75, e[2], Vector2(f - e[0], (s - e[1]) * 0.8).length() + 0.02 * n1)
+   # Beaches slope into the water; only the domes meet it in a wall.
+   y = lerpf(y, minf(y, low + 0.006), (1.0 - smoothstep(0.96, 1.12, shore)) * (1.0 - smoothstep(0.0, 0.2, y - low - 0.05)))
+   y = lerpf(y, -0.05, cut)
+   stain(dye, SUNK, cut)
+  36:
+   # A cone of black ash that rose out of a cornfield, and the lava that crept from its foot over the farms.
+   var env = 1.0 - smoothstep(0.55, 0.95, d)
+   y = lerpf(y, low + 0.02 * n1, env)
+   var tongue = d + 0.16 * sin(turn * 3.0 + 1.1) * smoothstep(0.2, 0.5, d) + 0.17 * w.detail.get_noise_3dv(v * 3.1) + 0.03 * n1
+   var flow = (1.0 - smoothstep(0.52, 0.58, tongue)) * (1.0 - smoothstep(0.0, 0.2, sea))
+   var crust = absf(w.ridges.get_noise_3dv(v * 7.0))
+   y += flow * big * (0.026 + 0.03 * crust + 0.012 * n2)
+   var r = d + 0.01 * n1
+   var cone = 0.215 * pow(clampf(1.0 - r / 0.47, 0.0, 1.0), 1.2) - 0.005 * absf(sin(turn * 13.0 + 2.0 * n1)) * smoothstep(0.08, 0.2, d) * (1.0 - smoothstep(0.25, 0.38, d))
+   # The rim stands higher on one side, and the bowl inside it is wide and deep.
+   var rim = 0.158 + 0.01 * sin(turn + 0.6) + 0.005 * n1
+   if r < 0.12: cone = minf(cone, lerpf(rim - 0.055, rim, smoothstep(0.02, 0.105, r)))
+   # Sapichu, the little cone that burst out of its side.
+   var child = (off - ax[0] * 0.27 - ax[1] * 0.14).length()
+   cone = smax(cone, 0.06 * clampf(1.0 - child / 0.14, 0.0, 1.0) - 0.025 * (1.0 - smoothstep(0.01, 0.035, child)), 0.015)
+   y += big * maxf(0.0, cone)
+   stain(dye, LAVA, maxf(flow, 1.0 - smoothstep(0.34, 0.5, r + 0.08 * n1)))
+  37:
+   # More than a thousand hills, all of one shape and nearly one size, standing in rows over level green country.
+   off = (v - ax[2]) / w.spacing
+   f = off.dot(ax[0])
+   s = off.dot(ax[1])
+   var dry = 1.0 - smoothstep(0.02, 0.3, sea)
+   var env = (1.0 - smoothstep(0.35, 0.62, d + 0.05 * n1)) * dry
+   y = lerpf(y, low + 0.008 * n1, (1.0 - smoothstep(0.45, 0.85, d)) * dry)
+   var heap = 0.0
+   for n in 2:
+    var e = comb(f + 0.35 * n, s + 0.21 * n, 0.33)
+    var pick = fposmod(sin(e.x * 91.7 + e.y * 47.3 + n * 5.0) * 4375.85, 1.0)
+    if n == 1 and pick < 0.6: continue
+    var other = fposmod(pick * 17.31, 1.0)
+    var q = Vector2(f + 0.35 * n - e.x - 0.07 * (pick - 0.5), s + 0.21 * n - e.y - 0.07 * (other - 0.5))
+    # A haycock: round on top, sweeping out softly at the foot.
+    var gap = clampf(q.length() / (0.15 + 0.03 * other), 0.0, 1.0)
+    heap = smax(heap, (0.07 + 0.035 * pick) * (0.7 if n else 1.0) * pow(1.0 - gap * gap, 1.6), 0.018)
+   y += big * heap * env
+   stain(dye, OCHRE, 0.3 * env * smoothstep(0.01, 0.045, heap))
+  38:
+   # An island like no other: a tableland of pale limestone with a wall round it, granite needles in the middle,
+   # white dunes along the south shore and a long finger pointing east.
+   y = lerpf(y, minf(y, -0.045), 1.0 - smoothstep(0.45, 0.7, d))
+   # Its true outline, in degrees east and north of the middle: Ras Shu'ab in the west, Qalansiyah, Hadibo and Ras
+   # Hawlaf on the north shore, Ras Erissel in the far east, and the long even bow of the Nowgad coast.
+   var east = Vector3.UP.cross(ax[2]).normalized()
+   var north = ax[2].cross(east)
+   off = (v - ax[2]) / w.spacing
+   var at = Vector2(off.dot(east) / 1.25, off.dot(north) / 1.42)
+   var gap = inside(at, SOCOTRA) + 0.012 * n1 + 0.004 * n2
+   y = lerpf(y, minf(y, -0.045), 1.0 - smoothstep(0.05, 0.22, gap))
+   var rise = 0.022 * smoothstep(0.012, -0.012, gap) if gap < 0.012 else -0.35 * (gap - 0.012)
+   var nowgad = smoothstep(-0.1, -0.045, at.y + 0.1 * absf(at.x) + 0.02 * n1)
+   var mesa = smoothstep(-0.028, -0.052, gap) * nowgad
+   var gully = smoothstep(0.0, 0.07, absf(w.ridges.get_noise_3dv(v * 6.0)))
+   var ground = rise + big * mesa * (0.05 + 0.014 * n1) * (0.5 + 0.5 * gully) + 0.003 * n2 * mesa
+   var core = Vector2((at.x - 0.11) / 0.17, (at.y - 0.04) / 0.085).length() + 0.12 * n1
+   var spire = pow(absf(w.ridges.get_noise_3dv(v * 11.0)) * 2.2, 0.8)
+   ground += big * (1.0 - smoothstep(0.2, 1.05, core)) * (0.07 + 0.13 * spire) * smoothstep(0.0, -0.03, gap)
+   # The dunes lie heaped along the southern plain.
+   var dune = (1.0 - nowgad) * smoothstep(0.004, -0.02, gap) * smoothstep(0.42, 0.3, absf(at.x))
+   ground += 0.012 * dune * (1.0 + 0.5 * sin(at.x * 70.0 + 6.0 * n1))
+   y = maxf(y, ground)
+   stain(dye, CHALK, maxf(0.95 * dune, 0.4 * mesa * smoothstep(0.8, 1.1, core)))
+   stain(dye, LAVA, 0.4 * (1.0 - smoothstep(0.7, 1.0, core)) * smoothstep(0.0, -0.03, gap))
+  41:
+   # Jeju: lava fields and stone-walled farms climbing by uneven shoulders to Hallasan, whose crater holds a lake; crags on
+   # its western face, a handful of old cones, the dome of Sanbangsan, the tuff crown of Seongsan standing in the surf,
+   # and along the south shore a wall of black basalt columns that breaks down into the sea.
+   var at = jeju(ax, v, w.spacing)
+   var rag = Vector2(w.ridges.get_noise_3dv(v * 5.0), w.ridges.get_noise_3dv(v * 5.0 + Vector3(3.1, 7.7, 1.3))) * 0.055
+   var gap = inside(at + rag, JEJU) + 0.014 * n1 + 0.007 * n2
+   y = lerpf(y, minf(y, -0.045), 1.0 - smoothstep(0.05, 0.22, gap))
+   var south = smoothstep(0.02, -0.08, at.y) * smoothstep(0.46, 0.3, absf(at.x + 0.02))
+   var rise = 0.014 * smoothstep(0.016, -0.03, gap) if gap < 0.016 else -0.34 * (gap - 0.016)
+   var from = at - HALLA
+   var far = from.length()
+   var swing = atan2(from.y, from.x)
+   var up = clampf(-gap / 0.27, 0.0, 1.0)
+   var gully = absf(w.ridges.get_noise_3dv(v * 7.5))
+   # Broad shoulders, longer to east and west, cut by ravines that open downhill.
+   var flank = pow(clampf(1.0 - Vector2(from.x / 0.52, from.y / 0.3).length() + 0.1 * n1, 0.0, 1.0), 1.55)
+   var ground = rise + 0.012 * up + big * (0.15 * flank - 0.05 * flank * (1.0 - flank) * smoothstep(0.3, 0.02, gully)) + 0.006 * n1 * up + 0.0025 * n2 * up
+   var lip = 0.068 + 0.012 * sin(swing * 2.0 + 0.8) + 0.007 * sin(swing * 5.0 + 1.0)
+   var rim = 0.055 + 0.022 * sin(swing + 2.6) + 0.02 * absf(n2)
+   if far < 0.24: ground += big * rim * (pow(clampf(1.0 - (far - lip) / (0.17 - 0.05 * smoothstep(0.2, 0.9, -cos(swing))), 0.0, 1.0), 1.7) if far > lip else 1.0 - 1.25 * smoothstep(lip, lip * 0.42, far))
+   # The crags of Yeongsil stand out of the woods on the south-west side.
+   var spur = pow(maxf(0.0, 1.0 - 3.2 * absf(w.ridges.get_noise_3dv(v * 17.0))), 2.0)
+   var crag = smoothstep(0.09, 0.13, far) * smoothstep(0.24, 0.17, far) * smoothstep(-0.1, 0.5, -from.dot(Vector2(0.85, 0.52)) / maxf(far, 0.01))
+   ground += big * 0.05 * spur * crag
+   for e in OREUM:
+    var q = at - Vector2(e[0], e[1])
+    var r = Vector2(q.x, q.y * (1.0 + 0.35 * sin(e[0] * 40.0))).length() / e[2] + 0.16 * n1 + 0.06 * n2
+    if r < 1.0: ground += big * e[3] * (pow(1.0 - r, 0.8) - 0.75 * maxf(0.0, 0.42 - r - 0.2 * q.x / e[2]))
+   # Sanbangsan, a plug of bare rock with trees on its head.
+   var plug = (at - Vector2(-0.33, -0.14)).length() + 0.007 * n1 + 0.005 * w.ridges.get_noise_3dv(v * 19.0)
+   if plug < 0.095: ground = maxf(ground, 0.02 + big * (0.03 * smoothstep(0.095, 0.05, plug) + 0.085 * smoothstep(0.058, 0.034, plug) * (1.0 - 0.3 * plug / 0.05)))
+   var crown = (at - Vector2(0.565, 0.13)).length() + 0.01 * n1 + 0.004 * n2
+   if crown < 0.085: ground = maxf(ground, 0.012 + big * (0.075 * (1.0 - smoothstep(0.045, 0.068, crown)) * (0.8 + 0.2 * sin(swing * 9.0)) - 0.04 * (1.0 - smoothstep(0.01, 0.04, crown))))
+   # The columns: every six-sided cell keeps one height, tall at the cliff and lower step by step out to sea.
+   if south > 0.0 and gap > -0.075 and gap < 0.075:
+    var cell = comb(at.x, at.y, 0.021)
+    var own = fposmod(sin(cell.x * 191.7 + cell.y * 347.3) * 4375.85, 1.0)
+    var out = inside(Vector2(cell.x, cell.y) + rag, JEJU) + 0.014 * n1
+    var post = lerpf(0.05, 0.036, own) if out < -0.012 else lerpf(0.03, -0.012, clampf((out + 0.012) / 0.06 + 0.5 * (own - 0.5), 0.0, 1.0))
+    if out < 0.055: ground = lerpf(ground, maxf(ground, post) if out < -0.012 else post, south * smoothstep(-0.075, -0.05, gap))
+   y = maxf(y, ground)
+   stain(dye, LAVA, clampf(0.9 * south * smoothstep(-0.05, -0.02, gap) + 0.5 * smoothstep(-0.016, 0.006, gap) * smoothstep(-0.1, 0.12, n1), 0.0, 1.0))
+  43:
+   # Komodo: bare, sharp-backed hills the colour of a lion, deep bays between them, and beaches that are truly pink.
+   var east = Vector3.UP.cross(ax[2]).normalized()
+   var north = ax[2].cross(east)
+   off = (v - ax[2]) / w.spacing
+   var at = Vector2(off.dot(east) / 1.12, off.dot(north) / 1.04)
+   # Open water all round it, whatever lies in the next hex.
+   var gap = minf(inside(at, KOMODO), minf(minf(at.distance_to(Vector2(0.43, -0.3)) - 0.075, at.distance_to(Vector2(0.38, 0.33)) - 0.05), at.distance_to(Vector2(-0.4, -0.3)) - 0.045)) + 0.012 * n1 + 0.004 * n2
+   y = lerpf(y, minf(y, -0.045), 1.0 - smoothstep(0.03, 0.1, gap))
+   var rise = 0.02 * smoothstep(0.014, -0.014, gap) if gap < 0.014 else -0.3 * (gap - 0.014)
+   var crest = 1.0 - smoothstep(0.0, 0.42, absf(w.ridges.get_noise_3dv(v * 2.7)))
+   var back = smoothstep(-0.02, -0.17, gap)
+   y = maxf(y, rise + big * back * (0.016 + 0.05 * smoothstep(0.35, 0.95, crest) * smoothstep(-0.03, 0.14, w.ridges.get_noise_3dv(v * 2.0 + Vector3(5, 1, 3))) + 0.006 * n1 + 0.0015 * n2))
+   stain(dye, CHALK, 0.9 * smoothstep(-0.04, -0.012, gap) * smoothstep(0.03, 0.0, gap) * smoothstep(-0.05, 0.12, n1))
+  44:
+   # Palawan, long and thin from Bugsuk to El Nido. Where its limestone meets the western sea a river comes out of
+   # the mountain, eight kilometres after going in.
+   off = (v - ax[2]) / w.spacing
+   var at = Vector2(off.dot(ax[0]), off.dot(ax[1]) + 0.03 * sin(off.dot(ax[0]) * 3.0))
+   var gap = inside(at, PALAWAN)
+   for e in [[0.57, 0.22, 0.05], [-1.02, 0.1, 0.035], [0.74, 0.17, 0.03], [0.93, -0.2, 0.03], [0.82, -0.21, 0.022], [0.4, -0.2, 0.024]]: gap = minf(gap, at.distance_to(Vector2(e[0], e[1])) - e[2])
+   gap += 0.012 * n1 + 0.004 * n2
+   y = lerpf(y, minf(y, -0.045), 1.0 - smoothstep(0.05, 0.2, gap))
+   var rise = 0.02 * smoothstep(0.012, -0.012, gap) if gap < 0.012 else -0.3 * (gap - 0.012)
+   var crest = 1.0 - minf(1.0, absf(w.ridges.get_noise_3dv(v * 5.0)) * 2.4)
+   var ground = rise + big * smoothstep(-0.01, -0.1, gap) * (0.05 + 0.085 * crest + 0.07 * exp(-pow((at.x + 0.6) / 0.17, 2.0)) + 0.05 * exp(-pow((at.x - 0.02) / 0.1, 2.0)))
+   # Karst: towers of grey limestone round the river's mouth, and again behind El Nido.
+   var karst = maxf(1.0 - smoothstep(0.06, 0.16, at.distance_to(Vector2(CAVE.x, CAVE.y + 0.05))), 0.9 * smoothstep(0.74, 0.84, at.x))
+   var tower = comb(at.x, at.y, 0.062)
+   var pick = fposmod(sin(tower.x * 91.7 + tower.y * 47.3) * 4375.85, 1.0)
+   ground += big * karst * smoothstep(0.004, -0.02, gap) * (0.03 + 0.1 * pick) * (1.0 - smoothstep(0.014, 0.03, at.distance_to(tower) + 0.006 * n2))
+   y = maxf(y, ground)
+   # The lagoon before the cave, clear and green.
+   var lagoon = 1.0 - smoothstep(0.7, 1.05, Vector2((at.x - CAVE.x) / 0.04, (at.y - CAVE.y + 0.02) / 0.075).length() + 0.1 * n1)
+   y = lerpf(y, minf(y, -0.022), lagoon)
+   stain(dye, SUNK, lagoon)
+   stain(dye, LAVA, 0.6 * karst * smoothstep(0.0, -0.02, gap))
+   stain(dye, CHALK, 0.9 * smoothstep(-0.03, -0.01, gap) * smoothstep(0.03, 0.0, gap) * (1.0 - karst))
+  45:
+   # Eight kilometres of flagstone and shale, laid flat as pages, cut off square by the Atlantic wherever the shore runs.
+   off = (v - ax[2]) / w.spacing
+   f = off.dot(ax[0])
+   s = off.dot(ax[1])
+   var env = 1.0 - smoothstep(0.72, 1.0, d)
+   var bay = 0.14 * sin(s * 11.0 + 0.6) + 0.07 * sin(s * 25.0 + 2.0)
+   # Measured against the height of the tile itself, which does not sink toward the sea as open country does.
+   var flat = P.lift(t.base)
+   var rim = smoothstep(0.1, 0.24, y / flat + bay * smoothstep(0.02, 0.2, sea))
+   # The fields climb steadily toward the sea, and the highest ground of all is the brink.
+   var top = flat * 0.9 + big * 0.085 * smoothstep(0.0, 0.42, sea) + 0.004 * n1 + 0.0015 * n2
+   # The face goes down in ledges, one bed after another.
+   var tread = (floorf(rim * 6.0) + smoothstep(0.0, 0.5, rim * 6.0 - floorf(rim * 6.0))) / 6.0
+   var coast = smoothstep(0.0, 0.1, sea)
+   y = lerpf(y, top, env * lerpf(1.0, tread, coast))
+   if rim <= 0.0: y = lerpf(y, minf(y, -0.03), env * coast)
+   stain(dye, LAVA, env * coast * smoothstep(1.0, 0.86, rim))
+   stain(dye, SUNK, env * coast * smoothstep(0.02, 0.0, rim))
+  46:
+   # Piopiotahi: an ice-cut arm of the sea between walls that go straight up out of the water, wooded wherever a tree
+   # can hold, and Mitre Peak standing over it.
+   var land = 1.0 - smoothstep(0.35, 0.75, sea)
+   var env = (1.0 - smoothstep(0.5, 0.95, d)) * land
+   var crest = 1.0 - minf(1.0, absf(w.ridges.get_noise_3dv(v * 3.6)) * 2.3)
+   var spur = 1.0 - minf(1.0, absf(w.ridges.get_noise_3dv(v * 9.0)) * 2.2)
+   var out = s - fjord_bend(f) * 1.3
+   var half = 0.105 + 0.014 * sin(f * 9.0 + 1.0) + 0.09 * smoothstep(0.8, 1.3, f) - 0.03 * smoothstep(0.3, -0.2, f)
+   var bank = absf(out) - half + 0.014 * n1 + 0.012 * sin(f * 21.0 + 3.0 * n1)
+   var high = low + big * (0.11 + 0.14 * crest + 0.04 * spur) * (1.0 - 0.62 * smoothstep(0.1, 0.85, d))
+   # Mitre Peak: four ridges to a leaning point, right at the water's edge.
+   var q = Vector2(f - 0.46, out + half + 0.15)
+   var a = atan2(q.y, q.x)
+   var girth = q.length() * (1.0 + 0.16 * cos(a * 4.0 + 0.7)) / 0.23
+   high = smax(high, low + big * (0.37 * pow(clampf(1.0 - girth, 0.0, 1.0), 0.95) + 0.03 * spur * clampf(1.0 - girth, 0.0, 1.0)), 0.02)
+   # The Lion lies across from it.
+   var lion = Vector2((f - 0.6) / 0.2, (out - half - 0.13) / 0.12).length()
+   high = smax(high, low + big * 0.24 * sqrt(clampf(1.0 - lion, 0.0, 1.0)), 0.02)
+   y = lerpf(y, high, env)
+   var cut = (1.0 - smoothstep(0.0, 0.07, bank)) * smoothstep(-0.32, -0.22, f + 0.02 * n1) * (1.0 - smoothstep(0.85, 1.05, d))
+   y = lerpf(y, -0.07, cut)
+   stain(dye, SUNK, cut)
+   stain(dye, ICE, env * smoothstep(0.24, 0.31, y - low + 0.03 * n1) * 0.9)
+   stain(dye, LAVA, env * 0.5 * smoothstep(0.0, 0.03, bank))
+  47:
+   # The Baja ends in a spine of old granite that walks out into two seas: high broken summits, a saddle of sand where
+   # the lovers' beach lies open to both waters, one last crag with the arch at its foot, and the stacks beyond.
+   var own = 1.0 - smoothstep(0.62, 0.97, d)
+   var spine = s - 0.06 * sin(f * 4.2 + 0.4) - 0.03 * n1
+   var out = smoothstep(-0.42, -0.1, f)
+   # Cut away on both flanks well past the edge of the hex, so the land narrows in one long line to the last rock.
+   var flank = 1.0 - smoothstep(0.9, 1.0, d)
+   y = lerpf(y, lerpf(low + 0.012 + 0.012 * n1, minf(y, low), out), own * 0.85)
+   var shore = lerpf(0.62, 0.13, smoothstep(-0.5, 0.72, f)) + 0.03 * n1 + 0.05 * exp(-pow((f - 0.66) / 0.1, 2.0))
+   y = lerpf(y, minf(y, -0.05), flank * out * smoothstep(shore, shore + 0.1, absf(spine)))
+   # Sand from side to side as far as the last crag.
+   var sand = (1.0 - smoothstep(shore * 0.75, shore + 0.05, absf(spine))) * (1.0 - smoothstep(0.98, 1.1, f)) * out
+   y = lerpf(y, maxf(y, 0.016 + 0.004 * n1), sand * own)
+   var form = 0.0
+   for e in CAPE:
+    var q = Vector2((f - e[0]) / e[2], (spine - e[1]) / e[3])
+    var r = q.length() + 0.3 * absf(w.ridges.get_noise_3dv(v * 8.0)) + 0.12 * n2
+    if r < 1.0: form = smax(form, big * e[4] * pow(1.0 - r, 0.62), 0.012)
+   # Old joints split the rock into blocks and buttresses.
+   var seam = absf(w.ridges.get_noise_3dv(v * 15.0))
+   form *= 0.8 + 0.42 * smoothstep(0.0, 0.3, seam)
+   y = maxf(y, y * float(f < 0.98) + form * own - 0.05 * float(f >= 0.98) * float(form < 0.02))
+   for e in [[1.27, 0.02, 0.05, 0.12], [1.36, -0.05, 0.034, 0.07], [1.2, 0.17, 0.03, 0.04]]:
+    var r = Vector2(f - e[0], s - e[1]).length() + 0.012 * n2
+    if r < e[2] * 1.5: y = maxf(y, lerpf(-0.05, big * e[3], 1.0 - smoothstep(e[2] * 0.5, e[2] * 1.35, r)))
+   stain(dye, SUNK, own * out * smoothstep(shore + 0.03, shore + 0.1, absf(spine)) * float(form < 0.01))
+   stain(dye, OCHRE, own * smoothstep(0.012, 0.035, form))
+   stain(dye, CHALK, own * (1.0 - smoothstep(0.01, 0.03, form)) * smoothstep(-0.1, 0.35, f) * smoothstep(shore + 0.05, shore - 0.05, absf(spine)))
+  48:
+   # A sea of grey sand that runs out level into the country round it. Bromo smokes in the middle with its wide low crater, Batok
+   # stands beside it ribbed like a pudding mould, and Semeru looks over the southern wall.
+   # Where the sea comes close the wall is down, and the ash runs out to a black shore.
+   var own = (1.0 - smoothstep(0.5, 0.92, d + 0.1 * n1)) * (1.0 - smoothstep(0.05, 0.2, sea) * smoothstep(0.36, 0.5, d))
+   var floor_ = low + 0.012
+   # No old rim stands up round it, not even as a lip along the shore.
+   y = lerpf(y, minf(y, floor_ + 0.004 * n1), 1.0 - smoothstep(0.88, 1.0, d))
+   y = lerpf(y, floor_ + 0.004 * n1 + 0.0015 * n2, own)
+   # Bromo: ash fluted by rain, and a mouth nearly as wide as the mountain.
+   var a = Vector2(f - 0.1, s + 0.13)
+   var ar = a.length() + 0.008 * n1
+   var at = atan2(a.y, a.x)
+   if ar < 0.27:
+    var cone = 0.082 * pow(1.0 - ar / 0.27, 0.95) * 1.35 - 0.005 * absf(sin(at * 11.0 + 3.0 * n1)) * smoothstep(0.09, 0.14, ar) * smoothstep(0.26, 0.18, ar)
+    if ar < 0.095: cone = lerpf(0.018, 0.071 + 0.006 * sin(at * 2.0), smoothstep(0.018, 0.09, ar))
+    y = maxf(y, floor_ + big * cone * own)
+   # Batok: steep, even and deeply ribbed, green in its gullies.
+   var b = Vector2(f - 0.16, s - 0.17)
+   var br = b.length() + 0.004 * n1
+   if br < 0.18:
+    var rib = absf(sin(atan2(b.y, b.x) * 6.5 + 0.8 * n1))
+    y = maxf(y, floor_ + big * (0.128 * minf(1.0, pow(1.0 - br / 0.18, 0.85) * 1.12) - 0.017 * (1.0 - rib) * smoothstep(0.03, 0.08, br) * smoothstep(0.18, 0.13, br)))
+   # Semeru.
+   var c = Vector2(f + 0.3, s - 0.02)
+   var cr = c.length() + 0.012 * n1
+   if cr < 0.32: y = maxf(y, floor_ + big * (0.25 * pow(1.0 - cr / 0.32, 1.35) - 0.006 * absf(sin(atan2(c.y, c.x) * 9.0))) * own)
+   stain(dye, LAVA, own * smoothstep(0.62, 0.42, d + 0.07 * n1))
+  49:
+   # What the night of August 1883 left: a drowned caldera, and round it the worn edges of the old island. Rakata is
+   # the half of a great cone that did not fall, open toward the middle in one curved cliff. Sertung and Panjang lie low and
+   # long to either side, and in the middle of the deep water the child, Anak Krakatau, builds itself up again.
+   var env = 1.0 - smoothstep(0.62, 0.92, d)
+   var east = Vector3.UP.cross(ax[2]).normalized()
+   off = (v - ax[2]) / w.spacing
+   var n3 = w.detail.get_noise_3dv(v * 42.0)
+   var ridge = 1.0 - absf(w.ridges.get_noise_3dv(v * 9.0))
+   var at = Vector2(off.dot(east), -off.dot(ax[2].cross(east))) / 0.92
+   # Every shore wanders in and out, as surf leaves it.
+   at += Vector2(n1, w.detail.get_noise_3dv(v * 6.0 + Vector3(9, 4, 2))) * 0.045 + Vector2(n2, n3) * 0.01
+   # The sea floor falls gently from the shoals into the caldera.
+   var pit = 1.0 - smoothstep(0.1, 0.36, at.length())
+   y = lerpf(y, minf(y, lerpf(-0.035, -0.13, pit)), env)
+   var form = -0.05
+   # Rakata. The slope steepens toward the summit and runs out in a broad apron cut by ravines.
+   var q = at - Vector2(0.08, -0.27)
+   var r = q.length() / 0.36
+   var way = atan2(q.y, q.x)
+   var ravine = pow(absf(sin(way * 7.0 + 2.6 * n1 + 1.2 * r)), 0.7)
+   var cone = 0.0
+   if r < 1.2:
+    cone = 0.035 * (1.0 - smoothstep(0.55, 1.04, r)) + 0.215 * pow(clampf(1.0 - r / 0.94, 0.0, 1.0), 1.6) - 0.018 * (1.0 - ravine) * smoothstep(0.1, 0.35, r) * smoothstep(0.95, 0.6, r)
+    cone += 0.012 * (ridge - 0.7) * smoothstep(1.0, 0.7, r) + 0.004 * n2 - 0.03 * smoothstep(0.94, 1.18, r)
+   # The caldera's edge bites into it as an arc, with fallen rock at the foot.
+   var bite = at.distance_to(Vector2(0.03, 0.09)) - 0.35 - 0.035 * n1 - 0.012 * n2
+   var stand = smoothstep(-0.03, 0.045, bite)
+   if r < 1.2: form = maxf(form, lerpf(-0.05 + 0.05 * smoothstep(-0.09, -0.02, bite) + 0.012 * n2, cone, stand))
+   # Sertung, Panjang and little Polish Hat: humped backs with beaches outside and broken bluffs within.
+   var bluff = 0.0
+   for e in [[-0.43, 0.13, 0.1, 0.27, 0.34, 0.085], [0.42, 0.17, 0.075, 0.2, -0.38, 0.06], [-0.24, -0.12, 0.035, 0.05, 0.2, 0.022]]:
+    var u = (at - Vector2(e[0], e[1])).rotated(e[4])
+    u.x += 0.5 * u.y * u.y * signf(-e[0]) * 3.0
+    var g = Vector2(u.x / e[2], u.y / e[3]).length()
+    if g > 1.4: continue
+    var side = u.x * signf(-e[0]) / e[2]
+    var hump = 0.016 * (1.0 - smoothstep(0.7, 1.05, g)) + e[5] * pow(clampf(1.0 - g * g, 0.0, 1.0), 1.1) * (0.72 + 0.5 * n1 + 0.35 * (ridge - 0.6)) * (1.0 + 0.45 * smoothstep(-0.2, 0.6, side)) - 0.05 * smoothstep(0.98, 1.35, g)
+    form = maxf(form, big * hump)
+    bluff = maxf(bluff, smoothstep(0.35, 0.65, side) * float(g < 1.05))
+   # The child: a low black apron of lava with lobes in the surf, a grey cone off its middle, a horseshoe crater inside.
+   var c = at - Vector2(0.0, 0.07)
+   var turn_ = atan2(c.y, c.x)
+   var cr = c.length() + 0.014 * sin(turn_ * 3.0 + 1.0) + 0.009 * sin(turn_ * 7.0) + 0.02 * n1
+   if cr < 0.24:
+    var k_ = c - Vector2(0.012, -0.012)
+    var kr = k_.length() + 0.006 * n1
+    var child = 0.02 * (1.0 - smoothstep(0.13, 0.185, cr)) + 0.005 * n2 + 0.003 * n3 - 0.05 * smoothstep(0.17, 0.24, cr)
+    child += 0.088 * pow(clampf(1.0 - kr / 0.12, 0.0, 1.0), 1.15) - 0.003 * absf(sin(atan2(k_.y, k_.x) * 9.0 + n1)) * smoothstep(0.03, 0.06, kr)
+    if kr < 0.034: child = lerpf(0.05, minf(child, 0.084), smoothstep(0.006, 0.032, kr))
+    form = maxf(form, big * child)
+    stain(dye, LAVA, smoothstep(0.21, 0.18, cr))
+   y = lerpf(y, maxf(y, form), env)
+   stain(dye, OCHRE, env * maxf(smoothstep(0.75, 0.3, stand) * float(r < 1.1), 0.7 * bluff) * smoothstep(0.004, 0.02, form))
+  50:
+   # Akshayuk Pass on Baffin. Everything gives way to Thor: a single dark prow of granite that leans over the valley, a
+   # vertical mile on one side and one long ridge down the other. The pass at its foot was planed by ice, so its walls
+   # lean back, fans of fallen rock lie against them, and old moraines cross its floor.
+   off = (v - ax[2]) / w.spacing
+   f = off.dot(ax[0])
+   s = off.dot(ax[1])
+   var env = 1.0 - smoothstep(0.5, 0.95, d)
+   var swell = w.detail.get_noise_3dv(v * 2.4)
+   var rough = w.ridges.get_noise_3dv(v * 7.0)
+   var fine = w.ridges.get_noise_3dv(v * 17.0)
+   var bend = 0.1 * sin(f * 3.4 + 0.5) - 0.12 * f + 0.08 * swell
+   var side = signf(s - bend)
+   var out = absf(s - bend)
+   var half = 0.17 + 0.05 * sin(f * 2.3 + 1.0) + 0.06 * n1
+   # The valley sides: a U, steep in the middle and easing out above, notched by side streams.
+   var climb = clampf((out - half) / (0.26 + 0.1 * swell), 0.0, 1.0)
+   var rim = big * (0.17 + 0.06 * swell + 0.035 * rough) * (1.0 - 0.62 * smoothstep(0.12, 0.85, d))
+   var form = rim * smoothstep(0.0, 1.0, climb) * (1.0 - 0.3 * pow(maxf(0.0, 1.0 - 3.0 * absf(rough)), 2.0) * (1.0 - climb))
+   var cones = maxf(0.0, w.detail.get_noise_3dv(v * 9.0 + Vector3(4, 1, 6)))
+   form += big * 0.07 * cones * smoothstep(half * 0.35, half, out) * (1.0 - climb)
+   form += 0.012 * smoothstep(0.1, 0.4, w.detail.get_noise_3dv(v * 13.0)) * (1.0 - climb)
+   # Thor. How far behind the brink, and how far along the pass from the summit.
+   var past = -(s - bend) - 0.2 + 0.035 * n1 + 0.012 * fine
+   var beside = f - 0.03 - 0.16 * maxf(0.0, past)
+   if past > -0.1:
+    # The skyline: a hooked summit, a high shoulder on one hand and a broken stair on the other.
+    var sky = 0.52 * exp(-pow(absf(beside) / 0.33, 1.75)) + 0.17 * exp(-pow((beside - 0.42) / 0.17, 2.0)) + 0.13 * exp(-pow((beside + 0.46) / 0.18, 2.0))
+    var lean = 0.035 * exp(-pow(beside / 0.2, 2.0))
+    var wall = smoothstep(-0.03 - lean, 0.045 - lean, past + 0.014 * sin(beside * 44.0 + 4.0 * n1))
+    var back = pow(clampf(1.0 - maxf(0.0, past - 0.08) / 0.78, 0.0, 1.0), 1.45)
+    var thor = big * sky * wall * back * (1.0 + 0.16 * rough * smoothstep(0.02, 0.2, past) + 0.05 * fine)
+    form = smax(form, thor, 0.04)
+   # Across the pass, lower and farther off, stand two blunt towers of Asgard.
+   if side > 0.0:
+    for e in [[0.24, 0.34, 0.2, 0.3], [-0.16, 0.42, 0.19, 0.25]]:
+     var drum = Vector2(f - e[0], out - half - e[1])
+     var q = drum.length() + 0.05 * n1 + 0.02 * fine
+     form = smax(form, big * e[3] * (1.0 - smoothstep(e[2] * 0.4, e[2] * 1.35, q)) * (1.0 + 0.15 * n1), 0.05)
+   # Toward the sea it breaks off as every coast about it does, in ribs and gullies down to banded cliffs.
+   form += big * (0.05 * rough + 0.02 * fine) * smoothstep(0.12, 0.35, past)
+   y = lerpf(y, maxf(low + form, y * smoothstep(0.0, 0.3, sea)), env * (1.0 - smoothstep(0.16, 0.42, sea + 0.12 * n1)))
+  51:
+   # Level as a table: the river drops its sand and spreads. Low islands stand where termites and trees have built them.
+   var env = 1.0 - smoothstep(0.6, 0.98, d)
+   var fan = delta(w, id, v)
+   y += env * 0.007 * smoothstep(0.12, 0.4, n1) * (1.0 - fan.x)
+   stain(dye, CHALK, env * smoothstep(0.3, 0.46, n1) * (1.0 - smoothstep(0.0, 0.3, fan.x)) * 0.5)
+  52:
+   # A geyser basin: terraces of white sinter in low steps, the worn cone of the geyser on the highest, hot pools of
+   # blue ringed with gold round about it, and warm run-off in orange that wanders away to the trees.
+   y = lerpf(y, low, 1.0 - smoothstep(0.5, 0.85, d))
+   var r = d + 0.05 * n1 + 0.012 * n2
+   var apron = 1.0 - smoothstep(0.24, 0.56, d + 0.3 * n1 + 0.12 * n2)
+   var step_ = clampf(1.0 - (d + 0.09 * n1 + 0.02 * n2) / 0.4, 0.0, 1.0) * 4.0
+   y += 0.013 * (floorf(step_) + smoothstep(0.72, 1.0, step_ - floorf(step_)))
+   y += 0.05 * pow(clampf(1.0 - r / 0.11, 0.0, 1.0), 0.8) * (1.0 + 0.5 * n2)
+   if d < 0.024: y -= 0.03 * (1.0 - smoothstep(0.008, 0.024, d))
+   var run = INF
+   var warm = 0.0
+   for e in GEYSER_POOLS:
+    var q = Vector2(f - e[0], s - e[1])
+    var o = q.length() / e[2] + 0.35 * n1 + 0.12 * n2
+    if o < 2.4:
+     y += 0.008 * exp(-pow((o - 1.15) / 0.25, 2.0)) - 0.018 * smoothstep(1.0, 0.7, o)
+     # Deep blue at the heart is told from the orange of the run-off by depth of colour alone.
+     warm = maxf(warm, 1.0 * smoothstep(1.05, 0.75, o))
+     apron = maxf(apron, smoothstep(2.4, 1.2, o))
+    # Each pool spills outward in a ribbon of its own.
+    var away = Vector2(e[0], e[1]).normalized()
+    var along_ = q.dot(away)
+    if along_ > 0.0: run = minf(run, absf(q.dot(away.orthogonal()) + 0.05 * sin(along_ * 16.0 + e[0] * 20.0) + 0.05 * n1) + 0.05 * along_)
+   for e in [0.5, 3.6]: run = minf(run, absf(wrapf(turn - e - (0.9 * n1 + 1.1 * sin(d * 7.0 + e)) * d, -PI, PI)) * d)
+   var flow_ = 0.55 * smoothstep(0.05, 0.012, run + 0.02 * n2) * smoothstep(0.05, 0.13, d) * smoothstep(0.62, 0.36, d + 0.2 * n1)
+   y -= 0.002 * flow_
+   stain(dye, CHALK, apron)
+   stain(dye, OCHRE, maxf(flow_, warm))
+  53:
+   # The lowest shore on Earth: a long bright lake lying open in the desert, wide in the north, pinched by the Lisan and
+   # shallow in the south, with the level desert running up to it on every side.
+   off = (v - ax[2]) / w.spacing
+   f = off.dot(ax[0])
+   s = off.dot(ax[1]) + 0.07 * sin(f * 2.6 + 0.5)
+   var env = 1.0 - smoothstep(0.55, 0.97, d)
+   var lake = tarn(w, id, k)
+   var half = 0.225 * pow(maxf(0.0, 1.0 - pow(absf(f) / 0.8, 2.2)), 0.6) * (1.0 - 0.3 * smoothstep(0.1, 0.5, f))
+   var gap = absf(s) - half if absf(f) < 0.8 else Vector2(absf(f) - 0.8, s).length()
+   gap = maxf(gap, 0.1 - Vector2((f - 0.26) * 0.7, s - 0.2).length())
+   gap += 0.045 * n1 + 0.014 * n2
+   # The country goes down to it by long easy slopes, for its shore lies far below the sea. Nothing stands up round it.
+   var country = lerpf(minf(y, P.lift(0.09)), P.lift(0.075), env)
+   var shore = lerpf(lake + 0.024 * smoothstep(0.0, 0.03, gap), country, smoothstep(0.03, 0.42, gap + 0.03 * n1))
+   var bed = lake - 0.003 - 0.05 * smoothstep(0.02, 0.17, -gap) * (1.0 - 0.7 * smoothstep(0.3, 0.5, f))
+   y = lerpf(y, bed if gap < 0.0 else shore, env)
+   stain(dye, SUNK, 0.4 * env * smoothstep(0.42, 0.3, gap))
+   # Salt lies as a thin lace on the waterline, in reefs under the shallows and over the southern flats.
+   var lace = smoothstep(-0.004, 0.006, gap) * smoothstep(0.095, 0.035, gap + 0.05 * n1 + 0.03 * n2)
+   var reef = smoothstep(0.34, 0.44, w.detail.get_noise_3dv(v * 26.0)) * smoothstep(-0.075, -0.03, gap) * smoothstep(0.0, -0.01, gap)
+   var flats = smoothstep(0.42, 0.62, f) * smoothstep(0.12, 0.0, gap) * smoothstep(-0.05, 0.12, w.detail.get_noise_3dv(v * 12.0) + 0.1)
+   if gap < 0.0: y = maxf(y, lerpf(y, lake + 0.002, 0.95 * reef * env))
+   stain(dye, CHALK, env * maxf(maxf(lace, reef), 0.85 * flats))
+   stain(dye, OCHRE, env * smoothstep(0.004, -0.1, gap) * (1.0 - reef))
+  54:
+   # Iceland in a few great forms: one ice cap that fills the south-east, a snow-headed volcano beside it, flat-topped
+   # fjord country in the west and north, green lowland round the rim and a black shore below the southern cliffs.
+   var at = iceland(ax, v, w.spacing)
+   var rag = w.ridges.get_noise_3dv(v * 4.0)
+   var gap = inside(at, ICELAND) + 0.03 * rag + 0.014 * n1 + 0.005 * n2
+   y = lerpf(y, minf(y, -0.045), 1.0 - smoothstep(0.05, 0.16, gap))
+   var rise = 0.012 * smoothstep(0.012, -0.015, gap) + 0.022 * smoothstep(0.0, -0.15, gap) if gap < 0.012 else -0.3 * (gap - 0.012)
+   # Most of the coast breaks off in dark ribbed cliffs, with a beach or a fjord head here and there between them.
+   var bold = smoothstep(-0.2, 0.02, w.detail.get_noise_3dv(v * 3.1 + Vector3(2.0, 6.0, 1.0)))
+   var brink = gap + 0.018 * absf(w.ridges.get_noise_3dv(v * 15.0)) + 0.01 * n2
+   if gap < 0.012: rise = lerpf(rise, (0.074 + 0.03 * rag + 0.012 * n1) * smoothstep(0.012, -0.022, brink) + 0.012 * smoothstep(-0.02, -0.2, gap), bold)
+   var up = clampf(-gap / 0.22, 0.0, 1.0)
+   var ground = rise + 0.03 * up + 0.014 * up * n1 + 0.004 * n2 * up
+   # Old basalt lies in level sheets: tablelands with stepped sides stand above the fjords.
+   var west = smoothstep(-0.42, -0.6, at.x) * smoothstep(0.02, 0.12, at.y)
+   var east = smoothstep(0.5, 0.7, at.x) * smoothstep(-0.12, 0.05, at.y)
+   var mid = smoothstep(0.1, 0.2, at.y) * smoothstep(0.1, 0.22, absf(at.x - 0.05)) * smoothstep(0.5, 0.35, absf(at.x))
+   var table_ = maxf(maxf(west, east), mid) * smoothstep(-0.03, -0.16, gap) * smoothstep(-0.32, -0.08, n1 + 0.3)
+   table_ *= 0.75 + 0.5 * absf(rag)
+   ground += big * 0.045 * table_
+   # The southern sea cliffs, and the black beach before them.
+   var south = smoothstep(-0.2, -0.3, at.y) * smoothstep(0.42, 0.3, absf(at.x - 0.03))
+   if gap < 0.0: ground = lerpf(ground, 0.012 if gap > -0.045 else ground, 0.7 * south)
+   # Hekla, broad at the foot and open at the top.
+   var q = at - Vector2(-0.22, -0.13)
+   var r = q.length() / 0.24 * (1.0 + 0.12 * n1)
+   var gully = absf(sin(q.angle() * 8.0 + 3.0 * n1))
+   var snow = 0.0
+   if r < 1.0:
+    ground += big * (0.2 * pow(1.0 - r, 1.5) - 0.012 * (1.0 - gully) * smoothstep(0.12, 0.4, r) * (1.0 - r)) if r > 0.13 else big * (0.2 * pow(0.87, 1.5) - 0.3 * (0.13 - r))
+    snow = smoothstep(0.42, 0.3, r + 0.1 * gully + 0.08 * n2)
+   # Snaefellsjokull at the end of its cape.
+   var s_ = at.distance_to(Vector2(-0.82, -0.04)) / 0.13 + 0.12 * n1
+   if s_ < 1.0:
+    ground += big * 0.09 * pow(1.0 - s_, 1.4)
+    snow = maxf(snow, smoothstep(0.42, 0.3, s_ + 0.06 * n2))
+   # Vatnajokull: a low wide dome with a few long tongues.
+   var g = at - Vector2(0.36, -0.06)
+   var cap = Vector2(g.x / 0.36, g.y / 0.23).length() + 0.09 * sin(g.angle() * 5.0 + 1.0) + 0.12 * n1
+   if cap < 1.0: ground = lerpf(ground, 0.075, 0.6 * smoothstep(1.0, 0.8, cap)) + big * 0.08 * pow(1.0 - cap * cap, 0.9)
+   var ice = smoothstep(1.0, 0.95, cap)
+   y = maxf(y, ground)
+   # Below the ice the ground is tundra, green, scarlet or white by the season.
+   stain(dye, ICE, maxf(0.58 * smoothstep(0.0, -0.02, gap), 1.3 * maxf(ice, snow)))
+   stain(dye, LAVA, maxf(0.5 * south * smoothstep(0.012, -0.004, gap) * smoothstep(-0.055, -0.03, gap), 0.7 * float(r < 1.15) * smoothstep(0.75, 0.35, r + 0.35 * n1) * (1.0 - snow)) * (1.0 - ice))
+  55:
+   # Acadia: domes of pink granite that the ice rounded on one side and broke on the other, a long pond lying between them,
+   # and a shore of ledges, clefts and boulders where the Atlantic goes off like thunder.
+   var env = 1.0 - smoothstep(0.72, 1.0, d)
+   var flat = P.lift(t.base)
+   var cleft = pow(maxf(0.0, 1.0 - 3.2 * absf(w.ridges.get_noise_3dv(v * 9.0))), 2.0)
+   var rim = smoothstep(0.08, 0.26, y / flat - (0.34 * cleft + 0.2 * n1 + 0.1 * n2) * smoothstep(0.02, 0.16, sea))
+   var domes = 0.0
+   # Aside, how high, how broad, and how far it runs toward the sea.
+   for e in [[-0.33, 0.105, 0.12, 0.05], [0.04, 0.17, 0.15, 0.16], [0.36, 0.085, 0.1, 0.0]]:
+    var x = (s - e[0] - 0.05 * sin(f * 5.0 + e[0] * 9.0) - 0.05 * n1) / e[2]
+    domes = maxf(domes, e[1] * exp(-x * x) * smoothstep(-0.7, -0.15, f) * (1.0 - smoothstep(e[3] - 0.05, e[3] + 0.15, f + 0.05 * n1)))
+   domes += 0.012 * absf(n2) * smoothstep(0.03, 0.1, domes)
+   var top = flat * 0.92 + 0.02 * smoothstep(0.0, 0.3, sea) + 0.006 * n1 + big * domes
+   # Granite splits into great square steps along its joints.
+   var tread = (floorf(rim * 4.0) + smoothstep(0.1, 0.6, rim * 4.0 - floorf(rim * 4.0))) / 4.0
+   var coast = smoothstep(0.0, 0.1, sea)
+   y = lerpf(y, top, env * lerpf(1.0, tread, coast))
+   var pond = Vector2((f + 0.2) / 0.19, (s + 0.15 + 0.02 * n1) / 0.055).length() + 0.15 * n1
+   if pond < 1.6: y = lerpf(minf(y, tarn(w, id, k) - 0.02 * (1.0 - pond)), y, smoothstep(0.95, 1.3, pond))
+   if rim <= 0.0:
+    var skerry = smoothstep(0.2, 0.32, w.detail.get_noise_3dv(v * 15.0)) * smoothstep(0.5, 0.3, d)
+    y = lerpf(y, lerpf(minf(y, -0.03), 0.014 + 0.01 * n2, skerry), env * coast)
+   stain(dye, LAVA, env * coast * smoothstep(1.0, 0.9, rim))
+   stain(dye, SUNK, env * coast * smoothstep(0.02, 0.0, rim))
+  56:
+   # A cenote: the forest floor is level, and then it is not there. The roof of a cave has fallen in, and far down between
+   # fluted walls of limestone lies water as clear as air.
+   y = lerpf(y, low, 1.0 - smoothstep(0.45, 0.8, d))
+   var r = d + 0.055 * n1 + 0.028 * n2 + 0.05 * absf(w.ridges.get_noise_3dv(v * 16.0)) + 0.008 * absf(sin(turn * 17.0 + 3.0 * n1)) + 0.035
+   var lake = tarn(w, id, k)
+   var sill = low + 0.004 * n2 - 0.006 * smoothstep(0.34, 0.27, r)
+   if r < 0.4: y = lerpf(y, sill, smoothstep(0.4, 0.3, r))
+   var bed = lake - 0.012 - 0.05 * smoothstep(0.24, 0.1, r)
+   # One ledge half-way down, broken in places, where people have always climbed to the water.
+   var shelf = lerpf(lake + 0.13, lake + 0.07, 0.5 + 0.5 * sin(turn)) * float(absf(n1) > 0.03)
+   if r < 0.27: y = lerpf(maxf(bed, shelf if r > 0.232 and r < 0.252 else -1.0), sill, smoothstep(0.25, 0.268, r))
+   stain(dye, LAVA, smoothstep(0.285, 0.262, r))
+   stain(dye, SUNK, 0.8 * smoothstep(0.29, 0.27, r))
+  39:
+   # The Gran Cono stands inside the broken wall of an older, greater mountain, which opens toward the bay.
+   var land = 1.0 - smoothstep(0.05, 0.5, sea)
+   var own = 1.0 - smoothstep(0.42, 0.95, d)
+   var r = d + 0.014 * n1
+   y = lerpf(y, low, own * land)
+   var skirt = 0.16 * pow(clampf(1.0 - r / 0.97, 0.0, 1.0), 1.5)
+   var cone = 0.18 * pow(clampf(1.0 - r / 0.42, 0.0, 1.0), 1.25)
+   var gutter = 0.006 * absf(sin(turn * 10.0 + 2.2 * n1)) * smoothstep(0.07, 0.18, d) * (1.0 - smoothstep(0.35, 0.75, d))
+   var form = skirt + cone - gutter
+   if r < 0.085: form = minf(form, lerpf(0.215, 0.278 + 0.006 * sin(turn * 2.0), smoothstep(0.012, 0.07, r)))
+   # Monte Somma: steep within, long slopes without.
+   var back = smoothstep(0.35, -0.35, cos(turn) + 0.12 * sin(turn * 3.0))
+   var wall = r - 0.36 - 0.02 * n1
+   form = smax(form, skirt + back * 0.085 * (smoothstep(-0.035, 0.0, wall) if wall < 0.0 else pow(clampf(1.0 - wall / 0.3, 0.0, 1.0), 1.6)) * (1.0 + 0.3 * n1), 0.012)
+   y += land * big * form
+   stain(dye, LAVA, 0.75 * land * (1.0 - smoothstep(0.2, 0.36, r + 0.09 * n1)))
+  40:
+   # A level tableland of sandstone two tiles long, with Devil's Peak at one end and Lion's Head at the other.
+   off = (v - ax[2]) / w.spacing
+   f = off.dot(ax[0])
+   s = off.dot(ax[1])
+   var land = 1.0 - smoothstep(0.1, 0.55, sea)
+   var env = (1.0 - smoothstep(0.5, 0.95, d)) * land
+   y = lerpf(y, low + 0.015 + 0.02 * n1, env)
+   var butt = 0.026 * sin(f * 31.0 + 4.0 * n1) + 0.035 * n1 + 0.012 * n2
+   var gap = maxf(absf(f - 0.02) - 0.5, absf(s) - 0.17 - 0.03 * sin(f * 5.0)) + butt
+   # Platteklip Gorge splits the face from top to bottom.
+   gap = maxf(gap, 0.035 - absf(f - 0.09 + 0.1 * s) - 0.35 * smoothstep(-0.02, -0.12, s + 0.17) * float(s > -0.06))
+   var skirt = 0.1 * big * pow(1.0 - smoothstep(-0.02, 0.45, gap), 1.7)
+   # Two tiers of cliff, the upper one sheer, with a ledge between.
+   var wall = 0.62 * (1.0 - smoothstep(-0.03, 0.0, gap)) + 0.38 * (1.0 - smoothstep(0.018, 0.04, gap))
+   var top = low + big * (0.185 + 0.004 * n1) + 0.002 * n2
+   var form = maxf(low + skirt, lerpf(low + skirt, top, wall))
+   for e in [[0.74, 0.02, 0.27, 0.175, 1.1], [-0.72, -0.12, 0.19, 0.12, 0.9], [-0.86, -0.2, 0.2, 0.055, 1.5]]:
+    var q = Vector2(f - e[0], s - e[1])
+    var a = atan2(q.y, q.x)
+    var r = q.length() / e[2] * (1.0 + 0.1 * cos(a * 3.0 + e[0] * 4.0)) + 0.08 * n1
+    var head = big * e[3] * (pow(clampf(1.0 - r, 0.0, 1.0), e[4]) + 0.16 * (1.0 - smoothstep(0.1, 0.24, r)))
+    form = smax(form, low + head, 0.02)
+   y = lerpf(y, maxf(y, form), env)
  return P.unlift(y)
+
+## Everest where three tiles meet, then Lhotse, Nuptse, Changtse, Makalu and Cho Oyu: ahead, aside, height, reach, turn.
+const GIANTS = [[0.0, 0.0, 1.12, 0.92, 0.5], [0.3, 0.16, 0.86, 0.6, 1.4], [0.24, -0.26, 0.7, 0.52, 2.5], [-0.33, 0.02, 0.68, 0.5, 0.2], [0.06, 0.56, 0.74, 0.5, 1.9], [-0.3, -0.5, 0.62, 0.48, 3.0]]
+## The hard beds of the Richat Structure: how far out, how wide, how high, how whole and how pale.
+const BEDS = [[0.07, 0.06, 0.007, 0.05, 0.7], [0.165, 0.05, 0.015, 0.1, 1.0], [0.225, 0.04, 0.008, -0.12, 0.75], [0.3, 0.08, 0.021, 0.08, 1.0], [0.405, 0.045, 0.009, -0.18, 0.7], [0.46, 0.1, 0.024, 0.0, 0.95], [0.6, 0.07, 0.011, -0.16, 0.65]]
+## Where the shaft of the blowhole opens, ahead of the middle of its tile.
+const BLOW = 0.17
+const SOCOTRA = [Vector2(-0.6, 0.02), Vector2(-0.55, 0.07), Vector2(-0.47, 0.1), Vector2(-0.42, 0.185), Vector2(-0.36, 0.17), Vector2(-0.27, 0.145), Vector2(-0.19, 0.18), Vector2(-0.08, 0.13), Vector2(0.03, 0.15), Vector2(0.1, 0.16), Vector2(0.17, 0.185), Vector2(0.25, 0.14), Vector2(0.38, 0.11), Vector2(0.5, 0.085), Vector2(0.62, 0.03), Vector2(0.52, -0.01), Vector2(0.4, -0.05), Vector2(0.27, -0.11), Vector2(0.12, -0.17), Vector2(-0.06, -0.2), Vector2(-0.22, -0.2), Vector2(-0.33, -0.15), Vector2(-0.42, -0.085), Vector2(-0.52, -0.04)]
+## Jeju's shore, east and north of the middle of its tile: Udo's strait and Seongsan at one end, Songaksan at the other.
+const JEJU = [Vector2(-0.58, -0.06), Vector2(-0.55, 0.03), Vector2(-0.46, 0.07), Vector2(-0.4, 0.14), Vector2(-0.29, 0.17), Vector2(-0.2, 0.235), Vector2(-0.09, 0.235), Vector2(-0.03, 0.285), Vector2(0.08, 0.27), Vector2(0.17, 0.315), Vector2(0.28, 0.285), Vector2(0.37, 0.3), Vector2(0.47, 0.235), Vector2(0.55, 0.2), Vector2(0.53, 0.12), Vector2(0.46, 0.07), Vector2(0.43, 0.0), Vector2(0.33, -0.05), Vector2(0.24, -0.06), Vector2(0.16, -0.125), Vector2(0.06, -0.135), Vector2(-0.03, -0.185), Vector2(-0.13, -0.165), Vector2(-0.21, -0.215), Vector2(-0.3, -0.21), Vector2(-0.36, -0.275), Vector2(-0.41, -0.22), Vector2(-0.51, -0.17)]
+const HALLA = Vector2(-0.04, 0.06)
+## The old cones that stand about it: east, north, reach, height.
+const OREUM = [[0.24, 0.17, 0.062, 0.05], [0.33, 0.1, 0.045, 0.034], [0.4, 0.2, 0.05, 0.042], [0.19, 0.03, 0.036, 0.026], [-0.3, 0.06, 0.055, 0.04], [-0.42, -0.04, 0.042, 0.03], [-0.2, 0.15, 0.038, 0.026], [0.12, 0.22, 0.034, 0.024], [-0.21, -0.1, 0.034, 0.024]]
+static func jeju(ax, v, spacing):
+ var east = Vector3.UP.cross(ax[2]).normalized()
+ var off = (v - ax[2]) / spacing
+ return Vector2(off.dot(east), off.dot(ax[2].cross(east)))
+## Iceland's shore in a few bold strokes, east and north of its middle.
+const ICELAND = [Vector2(-0.68, -0.33), Vector2(-0.52, -0.16), Vector2(-0.6, -0.08), Vector2(-0.93, -0.1), Vector2(-0.93, 0.02), Vector2(-0.62, 0.08), Vector2(-0.94, 0.17), Vector2(-0.92, 0.33), Vector2(-0.72, 0.42), Vector2(-0.52, 0.38), Vector2(-0.42, 0.16), Vector2(-0.32, 0.2), Vector2(-0.26, 0.38), Vector2(-0.08, 0.39), Vector2(0.03, 0.2), Vector2(0.12, 0.24), Vector2(0.2, 0.42), Vector2(0.45, 0.46), Vector2(0.7, 0.42), Vector2(0.88, 0.24), Vector2(0.93, 0.04), Vector2(0.84, -0.13), Vector2(0.62, -0.27), Vector2(0.35, -0.38), Vector2(0.02, -0.46), Vector2(-0.24, -0.43), Vector2(-0.45, -0.33)]
+static func iceland(ax, v, spacing):
+ var off = (v - ax[2]) / spacing
+ return Vector2(-off.dot(ax[0]), off.dot(ax[2].cross(-ax[0])))
+## The summits of Land's End: ahead, aside, half length, half breadth, height.
+const CAPE = [[0.02, 0.0, 0.26, 0.2, 0.17], [0.3, 0.03, 0.2, 0.15, 0.2], [0.47, -0.03, 0.14, 0.11, 0.13], [0.86, 0.0, 0.15, 0.115, 0.15], [1.0, 0.02, 0.11, 0.08, 0.1]]
+const KOMODO = [Vector2(-0.10, 0.52), Vector2(-0.02, 0.45), Vector2(0.06, 0.50), Vector2(0.12, 0.40), Vector2(0.10, 0.30), Vector2(0.20, 0.27), Vector2(0.27, 0.18), Vector2(0.17, 0.10), Vector2(0.13, 0.02), Vector2(0.24, -0.02), Vector2(0.28, -0.12), Vector2(0.19, -0.18), Vector2(0.22, -0.30), Vector2(0.13, -0.36), Vector2(0.10, -0.27), Vector2(0.03, -0.30), Vector2(0.04, -0.46), Vector2(-0.06, -0.50), Vector2(-0.10, -0.38), Vector2(-0.17, -0.36), Vector2(-0.16, -0.24), Vector2(-0.25, -0.20), Vector2(-0.22, -0.06), Vector2(-0.30, 0.02), Vector2(-0.24, 0.12), Vector2(-0.27, 0.24), Vector2(-0.17, 0.28), Vector2(-0.18, 0.40)]
+## Palawan along its length and across it, the western shore first.
+const PALAWAN = [Vector2(-0.95, -0.02), Vector2(-0.85, -0.09), Vector2(-0.7, -0.12), Vector2(-0.55, -0.11), Vector2(-0.42, -0.13), Vector2(-0.3, -0.1), Vector2(-0.2, -0.12), Vector2(-0.1, -0.095), Vector2(-0.02, -0.04), Vector2(0.05, -0.11), Vector2(0.17, -0.12), Vector2(0.27, -0.09), Vector2(0.36, -0.11), Vector2(0.45, -0.05), Vector2(0.52, 0.0), Vector2(0.56, -0.08), Vector2(0.66, -0.12), Vector2(0.76, -0.11), Vector2(0.87, -0.14), Vector2(0.95, -0.09), Vector2(0.9, -0.03), Vector2(0.8, -0.01), Vector2(0.74, 0.05), Vector2(0.63, 0.065), Vector2(0.56, 0.11), Vector2(0.46, 0.1), Vector2(0.36, 0.13), Vector2(0.24, 0.1), Vector2(0.14, 0.11), Vector2(0.04, 0.03), Vector2(-0.06, 0.075), Vector2(-0.18, 0.11), Vector2(-0.3, 0.14), Vector2(-0.45, 0.12), Vector2(-0.6, 0.15), Vector2(-0.75, 0.14), Vector2(-0.88, 0.1), Vector2(-0.96, 0.04)]
+## Where the underground river comes out.
+const CAVE = Vector2(0.17, -0.085)
+## How far a point lies outside a coast, less than nothing within it.
+static func inside(p, shape):
+ var best = 9.0
+ var in_ = false
+ for i in shape.size():
+  var a = shape[i]
+  var b = shape[i - 1]
+  best = minf(best, p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
+  if (a.y > p.y) != (b.y > p.y) and p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x: in_ = not in_
+ return -sqrt(best) if in_ else sqrt(best)
+## The domes about the mouth of Guanabara: Sugarloaf, Urca, Corcovado, Dois Irmãos and Pedra da Gávea on one hand,
+## the hills of Niterói on the other, and the Serra dos Órgãos behind. Ahead, aside, breadth, height, stretch.
+const RIO = [[0.95, -0.2, 0.1, 0.225, 1.0], [0.82, -0.27, 0.095, 0.1, 0.8], [0.7, -0.47, 0.19, 0.25, 0.9], [0.98, -0.5, 0.13, 0.15, 1.0], [0.92, 0.25, 0.11, 0.12, 0.85], [0.76, 0.43, 0.15, 0.15, 1.0],
+ [-0.3, -0.3, 0.17, 0.2, 0.9], [-0.35, -0.08, 0.13, 0.25, 1.0], [-0.33, 0.1, 0.12, 0.21, 0.9], [-0.27, 0.3, 0.18, 0.17, 0.85]]
 
 ## The line the Paine massif stands on, then its towers (along, across, half width, height, turn) and its horns (the
 ## last number says which way they lean).
@@ -502,11 +1175,12 @@ static func yosemite_half(f): return 0.125 + 0.018 * sin(f * 11.0 + 1.0) + 0.1 *
 static func fjord_bend(f): return 0.07 * sin(f * 5.2 + 0.4) * (1.0 - smoothstep(0.8, 1.2, f))
 static func fjord_half(f): return 0.085 + 0.012 * sin(f * 13.0) + 0.09 * smoothstep(0.75, 1.3, f) - 0.035 * smoothstep(0.3, -0.25, f)
 ## The islands of the Galápagos in degrees east and north of their middle: breadth, height, turn and how slender.
-## The first five are the volcanoes of Isabela.
+## The first five are the volcanoes of Isabela, joined by necks of lava.
 const DEGREE = 0.55
-const ISLES_OF_TORTOISES = [[-0.8, 0.42, 0.21, 0.15, 0.0, 1.0], [-0.73, 0.21, 0.2, 0.11, 0.0, 1.0], [-0.57, -0.04, 0.22, 0.1, 0.0, 1.0], [-0.62, -0.43, 0.32, 0.12, 0.2, 1.15], [-0.88, -0.54, 0.21, 0.15, 0.0, 1.0],
- [-1.02, 0.03, 0.2, 0.15, 0.0, 1.0], [-0.17, 0.15, 0.24, 0.1, -0.2, 1.4], [0.22, -0.24, 0.26, 0.1, 0.0, 1.15], [1.03, -0.5, 0.15, 0.08, -0.7, 1.4], [1.2, -0.34, 0.14, 0.04, -0.7, 1.5], [0.12, -0.9, 0.13, 0.07, 0.0, 1.0], [0.88, -0.96, 0.12, 0.03, 0.2, 1.7],
- [-0.2, 0.9, 0.12, 0.08, 0.5, 1.3], [0.08, 0.7, 0.12, 0.05, 0.0, 1.2], [0.6, 0.72, 0.09, 0.03, 0.0, 1.0], [0.49, -0.42, 0.08, 0.03, 0.0, 1.3], [-0.12, -0.21, 0.07, 0.04, 0.0, 1.2], [-0.16, -0.01, 0.055, 0.035, 0.0, 1.0]]
+## Hot springs round Old Faithful: ahead, aside and radius.
+const GEYSER_POOLS = [[0.27, 0.12, 0.062], [0.1, -0.31, 0.085], [-0.27, -0.1, 0.05], [-0.14, 0.28, 0.07], [0.3, -0.16, 0.04], [-0.33, 0.13, 0.035]]
+const ISLES_OF_TORTOISES = [[-0.86, 0.66, 0.27, 0.1, 0.5, 1.15], [-0.77, 0.33, 0.25, 0.09, 0.0, 1.0], [-0.58, 0.0, 0.27, 0.11, 0.0, 1.0], [-0.55, -0.42, 0.4, 0.13, 0.15, 1.3], [-0.97, -0.56, 0.27, 0.13, -0.3, 1.2],
+ [-1.22, 0.14, 0.27, 0.14, 0.0, 1.0], [0.0, 0.36, 0.31, 0.1, 0.25, 1.4], [0.3, -0.12, 0.35, 0.1, 0.0, 1.2], [0.76, -0.4, 0.25, 0.075, 0.6, 1.5], [0.22, -0.98, 0.24, 0.07, 0.0, 1.1], [0.28, 0.98, 0.22, 0.06, 0.4, 1.2]]
 
 ## How far a point lies outside the ground of a wonder of several tiles: nothing between their centres.
 static func whole_gap(w, id, v):
@@ -616,11 +1290,49 @@ static func gorge_pan(k, u):
 static func grove_path(f): return 0.075 * sin(f * 7.0)
 
 ## Level of a lake that a wonder holds high above the sea, as it is drawn.
+## The Okavango's fan at a point: how much open water, and how far inside the fan.
+static func delta(w, id, v):
+ var ax = w.facet(id, 51)
+ var off = (v - ax[2]) / w.spacing
+ var f = off.dot(ax[0]) + 0.03
+ var s = off.dot(ax[1])
+ var r = sqrt(f * f + s * s)
+ var a = atan2(s, f)
+ var n1 = w.detail.get_noise_3dv(v * 5.0)
+ var n2 = w.detail.get_noise_3dv(v * 13.0)
+ var inside_ = 1.0 - smoothstep(0.9, 1.1, whole_gap(w, id, v) + 0.45)
+ if inside_ <= 0.0: return Vector2.ZERO
+ a += (0.24 * n1 + 0.06 * n2) * smoothstep(0.05, 0.4, r)
+ var near = INF
+ for j in 9:
+  var leaf = (j - 4) * 0.27
+  var limb = signf(j - 4) * float(absi(j - 4) > 1) * 0.72
+  var way = lerpf(limb * smoothstep(0.05, 0.75, r), leaf, smoothstep(0.55 + 0.08 * (j % 3), 1.15, r))
+  near = minf(near, absf(a - way) * r - 0.05 * (1.0 - 0.5 * smoothstep(0.2, 1.5, r)))
+ # The head of the fan is the river itself, as wide as it comes in.
+ var up = w.feeder(id)
+ if up >= 0:
+  var back = (w.tiles[up].p - ax[2]).slide(ax[2]).normalized()
+  var along_ = clampf(off.dot(back), -0.12, 0.6)
+  near = minf(near, (off - back * along_).length() - 0.055 - 0.05 * smoothstep(0.25, -0.05, along_))
+ var water = 1.0 - smoothstep(-0.004, 0.014, near)
+ # Lagoons where a channel has been left behind.
+ water = maxf(water, smoothstep(0.4, 0.46, w.detail.get_noise_3dv(v * 8.0 + Vector3(4, 7, 1))))
+ return Vector2(water * inside_ * (1.0 - smoothstep(1.35, 1.65, r)), inside_)
+
 static func tarn(w, id, k):
  var key = [id, "tarn"]
  if not w._facets.has(key):
   var P = w.get_script()
-  w._facets[key] = P.lift(maxf(0.03, w.tiles[id].base)) + (0.045 if k == 33 else 0.02)
+  if k == 41:
+   # As deep as the crater allows.
+   var c = w.tiles[id].p
+   var east = Vector3.UP.cross(c).normalized()
+   w._facets[key] = w.landscape((c + (east * HALLA.x + c.cross(east) * HALLA.y) * w.spacing).normalized(), id)[0] / w.lay + 0.012
+  elif k == 56: w._facets[key] = -0.17
+  elif k == 55: w._facets[key] = P.lift(w.tiles[id].base) - 0.012
+  elif k == 53: w._facets[key] = P.lift(0.075) - 0.085
+  else: w._facets[key] = P.lift(maxf(0.03, w.tiles[id].base)) + (0.045 if k == 33 else 0.02)
  return w._facets[key]
 
 ## How far to each side the face of each great falls reaches.

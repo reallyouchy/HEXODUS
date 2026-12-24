@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 uniform sampler2D vapor : repeat_enable, filter_linear;
 uniform float night;
 uniform bool spray=false;
+uniform bool steam=false;
 void vertex(){
 	// Keep the local vertical aligned with gravity, rotate about it toward the viewer.
 	vec3 up=normalize(MODEL_MATRIX[1].xyz);
@@ -18,6 +19,18 @@ void fragment(){
 	float plume=1.-smoothstep(.0,.062+h*.24,side);
 	ALBEDO=mix(vec3(.97,.82,.65),vec3(.69,.73,.81),h)*(1.-night*.51);
 	ALPHA=plume*(1.-h)*smoothstep(.0,.06,h)*smoothstep(.1,.88,smoke)*.79;
+	if(steam){
+		// A geyser: a straight white jet, then slow round billows that thin out downwind.
+		float slow=texture(vapor,vec2(UV.x*1.1-h*.35+TIME*.012,UV.y*.9+TIME*.09)).r;
+		float fine_=texture(vapor,vec2(UV.x*2.6,UV.y*1.9+TIME*.21)).r;
+		float puff=slow*.65+fine_*.35;
+		float open=smoothstep(.22,1.,h);
+		float off_=abs(UV.x-.36-.34*open*open-.03*sin(h*9.-TIME*.9)*open+.16*open*(puff-.5));
+		float wide=.02+.012*sin(TIME*2.1)*h+.24*pow(open,.75);
+		float body=1.-smoothstep(wide*.25,wide,off_);
+		ALBEDO=mix(vec3(.80,.85,.92),vec3(1.),smoothstep(.25,.65,puff+.25*(.5-off_/max(wide,.01))))*(1.-night*.55);
+		ALPHA=body*(1.-smoothstep(.55,.98,h))*smoothstep(.0,.03,h)*mix(.95,smoothstep(.18,.62,puff),open)*.92;
+	}
 	if(spray){
 		// The foot of the cloud hangs below the water, so it fades out before it gets there and shows no cut edge.
 		float droplets=texture(vapor,UV*vec2(2.3,1.4)+vec2(TIME*.072,TIME*.48)).r;

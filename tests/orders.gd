@@ -52,7 +52,9 @@ func run():
 		root.get_texture().get_image().save_png("/workspace/scratch/city3.png")
 	c.prod=100
 	for k in ["Wood","Stone"]:sim.p.stock[k]=60
-	for j in 3:sim.produce(c)
+	for j in 3:
+		c.prod=100
+		sim.produce(c)
 	assert(c.job=="Hunter-gatherer" and c.built==["Workshop"] and sim.city_means(c)==4)
 	c.built.append("Factory")
 	c.powered=false

@@ -10,6 +10,8 @@ const BEDS = {
  "Ice": "ridgewind", "Sea ice": "ridgewind", "Marsh": "reedbed", "Swamp": "reedbed", "Bog": "reedbed", "Mangroves": "reedbed", "Wetland": "reedbed", "Lake": "brook",
  "Desert": "dunes"
 }
+## Places with a voice of their own.
+const VOICES = {42: "rainforest", 44: "rainforest", 56: "rainforest", 51: "floodplain", 17: "seabirds", 27: "seabirds", 34: "seabirds", 45: "seabirds", 47: "seabirds", 54: "seabirds", 55: "seabirds"}
 func _ready():
  for bus_name in ["Ambience", "Foley"]:
   if AudioServer.get_bus_index(bus_name) < 0:
@@ -37,6 +39,7 @@ func mix_field(g, sim, enabled, gain, delta):
     var t = g.w.tiles[i]
     var strength = 1.0 if i == focus else 0.28
     var bed = BEDS.get(t.bio, "tideline" if t.water else "meadow")
+    if t.has("amazon") or VOICES.has(t.get("natural_id", -1)): add_layer("rainforest" if t.has("amazon") else VOICES[t.natural_id], strength * (1.0 - 0.45 * g.night))
     if t.kind == "Volcano": bed = "caldera"
     elif t.kind == "Mountains": add_layer("ridgewind", strength * 0.78)
     var cold = Almanac.heat(sim.turn, t) < 0.28

@@ -41,6 +41,8 @@ const INFRA = {
 "Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
 "Canal garden": {"tech": "Agriculture", "note": "+4 food from ditches that carry the river inland", "kinds": ["Plains"], "near": ["river"], "food": 4},
 "Reef islet": {"tech": "Fishing", "note": "+3 food, +1 industry and +1 gold. Basalt islets raised on the shallows", "water": true, "near": ["coast"], "food": 3, "prod": 1, "gold": 1},
+"Pearl bank": {"tech": "Fishing", "note": "+4 gold and +1 influence from divers' boats over the oyster beds", "water": true, "near": ["coast"], "gold": 4, "cult": 1},
+"Tin dredge": {"tech": "Mining", "note": "+3 industry and +2 gold from river gravel", "kinds": ["Plains", "Hills"], "near": ["river"], "prod": 3, "gold": 2},
 "Platform mound": {"tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Oil well": {"tech": "Mechanization", "note": "+1 oil and +3 industry", "kinds": ["Plains", "Hills"], "res": ["Oil"], "prod": 3, "stock": "Oil"},
@@ -69,7 +71,31 @@ const PAIRS = {
 "Refinery": [["Oil well", "industry", 5]], "University": [["Farm", "scholarship", 2], ["Hunting lodge", "scholarship", 2]], "Manor": [["Farm", "gold", 3], ["Pasture", "gold", 3], ["Plantation", "gold", 3]],
 "Laboratory": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Research lab": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Library": [["Farm", "scholarship", 1]], "Park": [["Lumber mill", "culture", 3], ["Hunting lodge", "culture", 3]]}
 ## The land each wonder asks for. A wonder replaces whatever stood on its tile.
+## Buildings that can only stand on finished infrastructure. The others also fit in the city center.
+const TIED = ["Sawmill", "Stable"]
 const SITES = {
+"Göbekli Tepe": {"kinds": ["Hills"], "text": "a hill"},
+"Oracle of Delphi": {"any": {"near": ["mountain", "hill"]}, "text": "land beside hills or mountains"},
+"Temple of Solomon": {"any": {"kinds": ["Hills"], "near": ["hill"]}, "text": "a hill or the land beside it"},
+"Church of the Holy Sepulchre": {"kinds": ["Plains"], "city": 1.6, "with": ["Temple"], "text": "plains beside the city"},
+"Great Mosque of Djenné": {"kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "near": ["river", "fresh"], "text": "open plains near fresh water"},
+"Great Mosque of Samarra": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "text": "dry plains"},
+"Mahabodhi Temple": {"kinds": ["Plains"], "any": {"near": ["wood", "fresh"]}, "text": "plains near woods or fresh water"},
+"Varanasi ghats": {"near": ["river"], "text": "a river bank"},
+"Ise Grand Shrine": {"any": {"near": ["wood"]}, "text": "woodland or the land beside it"},
+"Harmandir Sahib": {"kinds": ["Plains"], "near": ["fresh"], "text": "plains near fresh water"},
+"Fire Temple of Yazd": {"bios": ["Desert", "Savannah"], "text": "desert or savannah"},
+"Temple of Heaven": {"kinds": ["Plains"], "city": 1.6, "text": "plains beside the city"},
+"Borobudur": {"any": {"near": ["volcano", "hill", "wood"]}, "text": "land near hills, woods or a volcano"},
+"Shwedagon Pagoda": {"any": {"kinds": ["Hills"], "near": ["fresh", "coast"]}, "text": "a hill, or land near water"},
+"Karnak": {"kinds": ["Plains"], "near": ["river"], "text": "plains beside a river"},
+"Newgrange": {"bios": ["Grassland", "Forest"], "text": "grassland or forest"},
+"Lalibela": {"kinds": ["Hills"], "text": "a hill"},
+"Teotihuacan": {"kinds": ["Plains"], "text": "open plains"},
+"Uppsala temple": {"any": {"bios": ["Taiga", "Tundra", "Forest"], "near": ["wood"]}, "text": "northern woods or the land beside them"},
+"Mount Athos": {"near": ["coast"], "text": "a coast"},
+"Ellora Caves": {"kinds": ["Hills"], "text": "a hill"},
+"Taputapuātea": {"near": ["coast"], "text": "a coast"},
 "Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland"], "with": ["Sacred site"], "text": "open grassland"},
 "Pyramids": {"kinds": ["Plains"], "bios": ["Desert"], "text": "desert plains"},
 "Hanging Gardens": {"kinds": ["Plains"], "near": ["river"], "bios": ["Desert", "Savannah", "Grassland"], "text": "open plains beside a river"},
@@ -217,6 +243,7 @@ static func pair(k, t):
 
 ## Why the ground around a settlement cannot hold a building, or empty.
 static func building_check(sim, c, k):
+ if k in TIED and building_sites(sim, c, k).is_empty(): return "Needs a free " + " or ".join(PAIRS[k].map(func(r): return r[0].to_lower()))
  if not GROUND.has(k): return ""
  var rule = GROUND[k]
  var t = sim.world.tiles[c.at]
@@ -332,7 +359,6 @@ static func absorb(sim, a, b):
  a.census = a.pop
  a.desks = {}
  if b.has("holy") and not a.has("holy"): a.holy = b.holy
- a.prod += b.prod
  a.hp = maxi(a.hp, b.hp)
  if not a.has("urban"): a.urban = []
  a.urban.append_array([b.at] + b.get("urban", []))
@@ -361,20 +387,19 @@ static func form_megalopolis(sim, a):
  return ""
 
 ## Ecumenopolis: one city around the whole planet. Every people must already stand with you.
-const PLANET_CITY = {"tech": "Megastructural Engineering", "prod": 400}
+const PLANET_CITY = {"tech": "Megastructural Engineering", "prod": 150}
 static func planet_check(sim, c):
  var f = sim.players[c.owner]
  if not sim.has(PLANET_CITY.tech, f): return "Requires " + PLANET_CITY.tech
  if sim.stage(c) < 6: return "Requires a megalopolis"
  for other in sim.players:
   if other.id != f.id and sim.towns(other.id) and other.id not in f.allies and other.get("overlord", -1) != f.id: return "%s must be your ally or vassal" % sim.CIVS[other.civ][0]
- if c.prod < PLANET_CITY.prod: return "Needs %d stored industry" % PLANET_CITY.prod
+ if sim.income(c)[1] < PLANET_CITY.prod: return "Needs %d industry a turn" % PLANET_CITY.prod
  return ""
 
 static func form_planet_city(sim, c):
  var why = planet_check(sim, c)
  if why: return why
- c.prod -= PLANET_CITY.prod
  for b in sim.cities.duplicate():
   if b != c: absorb(sim, c, b)
  c.planetary = true

@@ -131,6 +131,10 @@ func seal(pos, icon, tone):
  draw_arc(pos, 13, 0, TAU, 40, tone, 2.0, true)
  draw_texture_rect(ui.icons[icon], Rect2(pos - Vector2(9, 9), Vector2(18, 18)), false, ui.PALE)
 
+func paw(pos, tone):
+ draw_circle(pos + Vector2(0, 3.0), 4.4, tone)
+ for v in [Vector2(-5.6, -1.2), Vector2(-2.2, -5.2), Vector2(2.2, -5.2), Vector2(5.6, -1.2)]: draw_circle(pos + v, 2.1, tone)
+
 func alarm(pos):
  draw_circle(pos, 11, ui.PALE)
  draw_circle(pos, 9.5, Color("d8402f"))
@@ -142,7 +146,7 @@ func city_bars(c, pos):
  var y = pos.y + 15
  var full = game.armor_max(c)
  if full > 0:
-  bar(Rect2(pos.x - w / 2, y, w, 7), float(game.armor_of(c)) / full, Color("9fc4dc"))
+  bar(Rect2(pos.x - w / 2, y, w, 7), float(game.armor_of(c)) / full, Color("35d6c8"))
   y += 9
  var f = clampf(float(c.hp) / game.city_max(c), 0.0, 1.0)
  bar(Rect2(pos.x - w / 2, y, w, 7), f, Color("e2574c").lerp(Color("79c86a"), smoothstep(0.25, 0.8, f)))
@@ -171,8 +175,7 @@ func _draw():
  var path = movement_path() if moving and game.UNITS[mover.kind][7] not in ["Air", "Missile"] else []
  var previewing = not path.is_empty() and path.back() == hovered
  if globe.range_now < 14:
-  # Unless every deposit is to be marked, only the one under the pointer matters.
-  for i in game.p.seen if globe.lens == 3 or show.res else ([hovered] if hovered in game.p.seen else []):
+  for i in game.p.seen if globe.lens == 3 or show.res else []:
    var t = game.world.tiles[i]
    if not t.res or t.cooldown: continue
    var r = game.shown_res(t)
@@ -216,6 +219,8 @@ func _draw():
     mark.x -= 30
    if c.has("holy"): seal(mark, game.Emblems.of(game.players[c.holy].mark) if game.players[c.holy].get("mark", "") else "Religion", tone)
    city_bars(c, pos)
+   if game.p.war.has(c.owner) or c.owner == game.active:
+    if game.Siege.besieged(game, c): tag(pos + Vector2(0, 44), "Under siege", Color("ff8a70"), 12)
    if game.asks(game.active).any(func(o): return o.from == c.owner): alarm(Vector2(box.end.x + 9, box.position.y))
  for q in game.posts:
   if q.at not in game.p.seen: continue
@@ -233,9 +238,11 @@ func _draw():
   var spec = game.Wildlife.KINDS[b.kind]
   var pos = globe.screen(b.at, 0.24)
   var tone = Color("ef7c62") if spec[5] == "hunt" else (Color("e9b769") if spec[5] == "stand" else Color("a8d58c"))
-  draw_circle(pos, 5.5, ui.INK)
-  draw_circle(pos, 3.8, tone)
-  if b.hp < spec[1]: draw_arc(pos, 8.0, -PI / 2, TAU * float(b.hp) / spec[1] - PI / 2, 20, tone, 2.0, true)
+  # The same round badge that people's units wear, with a paw in it and a rim that says how the animal takes to people.
+  pos.y -= 26
+  draw_circle(pos, 14, Color("2a2f1e"))
+  draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / spec[1] - PI / 2, 30, tone, 2.4, true)
+  paw(pos, tone.lightened(0.45))
  var done = {}
  var walled = {}
  for c in game.cities: walled[c.at] = true
@@ -251,6 +258,7 @@ func _draw():
   if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
   var k = "Hunter" if u.kind in game.CIVIL else "Military"
   if k in ui.icons: draw_texture_rect(ui.icons[k], Rect2(pos - Vector2(10, 10), Vector2(20, 20)), false, ui.PALE)
+  if u.has("link"): draw_arc(pos, 18.5, 0, TAU, 30, ui.SEA, 1.6, true)
   if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
  if hovered in game.p.seen and last_mouse.y < 645 and last_mouse.y > 140 and people_marks == null and last_mouse.x > 338 and last_mouse.x < 1210 and globe.lens != 3:
   var t = game.world.tiles[hovered]
@@ -265,14 +273,14 @@ func _draw():
   for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", "")]:
    if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   var held = game.shown_res(t)
-  if held and not previewing: caption += "   ·   " + held
+  if held and not previewing and show.res: caption += "   ·   " + held
   var herd = game.beast_at(hovered) if hovered in game.p.vision else null
   if herd: caption = "%s   ·   %d%% health   ·   %s" % [herd.kind, 100 * herd.hp / game.Wildlife.KINDS[herd.kind][1], {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people"}[game.Wildlife.KINDS[herd.kind][5]]]
   var offset = Vector2(0, 40)
   if previewing:
    if hovered in game.world.tiles[mover.at].adj: caption += "   ·   %d MP" % game.move_cost(mover, mover.at, hovered)
    var res = game.shown_res(t)
-   if res and not t.cooldown and globe.range_now < 14: caption += "   ·   " + res
+   if res and show.res and not t.cooldown and globe.range_now < 14: caption += "   ·   " + res
    var delta = globe.screen(hovered, 0.08) - globe.screen(mover.at, 0.08)
    offset = Vector2(0, 44 if delta.y >= 0 else -44)
   tag(last_mouse + offset, caption, ui.TEXT, 14)

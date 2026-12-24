@@ -7,11 +7,12 @@ for target in Web Linux Windows; do
   godot --headless --export-release "$target" > "build/export-$target.log" 2>&1 || { tail -40 "build/export-$target.log"; exit 1; }
   if grep -E 'ERROR:' "build/export-$target.log"; then exit 1; fi
 done
+godot --headless --script tools/halls.gd
 chmod +x build/linux/HEXODUS.x86_64
 for system in web linux windows; do
   cd "build/$system"
   case "$system" in
-    web) files=(index.html index.js index.*.js index.wasm index.pck index.png index.*.png) ;;
+    web) files=(index.html index.js index.*.js index.wasm index.pck index.png index.*.png halls/*.pck) ;;
     linux) files=(HEXODUS.x86_64) ;;
     windows) files=(HEXODUS.exe) ;;
   esac

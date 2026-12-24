@@ -40,7 +40,24 @@ const PERKS = {
  50: {"price": ["mounted", 0.7], "att": [1.2, "mounted", 0, "scourge of God"], "win": {"gold": 10}, "sack": 30},
  51: {"price": ["sea", 0.8], "moves": ["sea", 2], "yield": [[3, 3, "route"], [2, 2, "named", ["Harbor", "Lighthouse"]]]},
  52: {"def": [1.2, "city"], "yield": [[0, 2, "marsh"], [3, 1, "marsh"], [3, 1, "route"]]},
- 53: {"att": [1.25, "larger", 0, "David and Goliath"], "def": [1.2, "hills"], "yield": [[4, 3, "faith"], [2, 2, "faith"]]}
+ 53: {"att": [1.25, "larger", 0, "David and Goliath"], "def": [1.2, "hills"], "yield": [[4, 3, "faith"], [2, 2, "faith"]]},
+ 54: {"price": ["mounted", 0.75], "att": [1.25, "mounted", 0, "lords of the plains"], "win": {"gold": 8}, "yield": [[3, 2, "improved", ["Pasture"]], [0, 1, "improved", ["Pasture"]]]},
+ 55: {"price": ["army", 0.85], "att": [1.15, "larger", 0, "a new birth of freedom"], "yield": [[1, 1, "built", 0, 6], [4, 2, "flat"]]},
+ 56: {"wonder": 0.9, "yield": [[3, 2, "route"], [4, 1, "route", 0, 4], [3, 1, "towns", 0, 6]]},
+ 57: {"price": ["mounted", 0.8], "att": [1.25, "storm", 0, "the iron limper"], "sack": 60, "yield": [[4, 3, "wonder"]]},
+ 58: {"def": [1.15, "city"], "yield": [[4, 1, "friends", 0, 4], [2, 1, "friends", 0, 4], [2, 2, "scholar"]]},
+ 59: {"att": [1.15, "beside", 0, "the digvijaya"], "win": {"renown": 12}, "yield": [[2, 2, "scholar"], [3, 2, "faith"]]},
+ 60: {"price": ["sea", 0.8], "moves": ["sea", 1], "yield": [[4, 3, "named", ["Temple", "Sacred site"]], [3, 2, "named", ["Temple", "Sacred site"]], [0, 1, "riverfarm"]]},
+ 61: {"def": [1.3, "hills"], "yield": [[3, 1, "kind", ["Hills"]], [4, 3, "faith"], [2, 2, "faith"]]},
+ 62: {"settlers": 0.8, "def": [1.2, "city"], "yield": [[0, 1, "bio", ["Grassland"]], [3, 2, "named", ["Market", "Courthouse", "City walls"]]]},
+ 63: {"att": [1.15, "mounted", 0, "lancers of the Niger"], "yield": [[3, 3, "route"], [3, 1, "rivertile"], [2, 2, "scholar"]]},
+ 64: {"price": ["siege", 0.8], "xp": 1, "att": [1.2, "shot", 0, "the salvo"], "yield": [[1, 2, "improved", ["Mine"]]]},
+ 65: {"moves": ["sea", 1], "att": [1.15, "melee", 0, "housecarls"], "sack": 40, "yield": [[3, 2, "coast"], [4, 2, "coast"]]},
+ 66: {"price": ["mounted", 0.75], "yield": [[4, 1, "friends", 0, 4], [3, 1, "friends", 0, 4], [0, 1, "wet"], [0, 1, "rivertile"]]},
+ 67: {"price": ["mounted", 0.85], "yield": [[4, 3, "faith"], [1, 2, "faith"], [4, 1, "towns", 0, 5]]},
+ 68: {"att": [1.2, "mounted", 0, "the feigned flight"], "yield": [[3, 3, "faith"], [4, 2, "faith"], [0, 1, "bio", ["Grassland"]]]},
+ 69: {"price": ["mounted", 0.85], "sack": 60, "yield": [[3, 2, "named", ["City walls", "Courthouse", "Motte and bailey"]], [4, 2, "named", ["City walls", "Courthouse", "Motte and bailey"]]]},
+ 70: {"att": [1.2, "shot", 0, "the marksmen of Tondibi"], "win": {"gold": 8}, "yield": [[3, 3, "route"], [3, 1, "bio", ["Desert"]]]}
 }
 
 static func group(sim, k, which):

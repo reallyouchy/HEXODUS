@@ -216,6 +216,32 @@ static func bamboo(seed_value, far = 0):
      st.add_vertex(c + d * s + lean * 0.2 * d.x)
  return st.commit()
 
+## A curtain of lianas and hanging roots, let down from the origin.
+static func liana(seed_value):
+ var rng = RandomNumberGenerator.new()
+ rng.seed = seed_value
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for n in 9:
+  var at = Vector3((n - 4) * 0.085 + rng.randf_range(-0.03, 0.03), 0.04, rng.randf_range(-0.04, 0.04))
+  var steps = rng.randi_range(4, 9)
+  var green = Color(0.13, 0.34, 0.08).lerp(Color(0.36, 0.55, 0.15), rng.randf())
+  for k in steps:
+   var to = at + Vector3(rng.randf_range(-0.025, 0.025), -0.11, rng.randf_range(-0.02, 0.02))
+   tube(st, at, to, 0.009, 0.008, Color(0.3, 0.24, 0.14), 3)
+   for side in [-1.0, 1.0]:
+    var tip = to + Vector3(side * rng.randf_range(0.04, 0.075), -0.03, 0.035)
+    var mid = to.lerp(tip, 0.5)
+    for flip in [false, true]:
+     var q = [to, mid + Vector3(0, 0.03, 0.02), tip, mid - Vector3(0, 0.035, 0)]
+     if flip: q.reverse()
+     for p in [q[0], q[1], q[2], q[0], q[2], q[3]]:
+      st.set_color(green)
+      st.set_normal(Vector3(0, 0.5, 0.86))
+      st.add_vertex(p)
+   at = to
+ return st.commit()
+
 static func add_species(meshes):
  var defs = {
   "Aspen": [11, {"h": 1.39, "cy": 0.95, "r": Vector3(0.24, 0.34, 0.22), "clusters": 6, "dark": Color("3f5a2a"), "light": Color("a9b65a"), "bark": Color("c9c3b0"), "thick": 0.028}],

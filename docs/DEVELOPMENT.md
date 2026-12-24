@@ -108,6 +108,12 @@ Open unless listed above.
 - Victory/defeat cinematics; end menu with standings, resident chart and replay (`history`).
 - Title screen shows the galaxy. Debug panel: F12 or the game menu.
 
+## 0.32
+
+- `src/ui/encyclopedia.gd` builds the Encyclopedia from the rules themselves; `src/lore.gd` has the history lines, and `art/atlas/` the pictures of land and natural wonders, photographed with `tests/wonders_shots.gd`.
+- The rulers' halls are packed apart from the game by `tools/halls.gd` and fetched by `src/depot.gd` when a ruler is met, which keeps a web build under itch.io's limits. See `docs/ITCH.md`.
+- `tools/wildsong.py` makes the rain forest, floodplain and sea cliff sounds.
+
 ## 0.17
 
 - `src/trade.gd` moves merchants a turn at a time; `src/treasures.gd` holds great works, relics and artifacts. Their pictures and songs come from `tools/treasures.py`.

@@ -162,6 +162,8 @@ func _ready():
  smoke_mat.shader = preload("res://art/smoke.gdshader")
  smoke_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
  spray_mat = smoke_mat.duplicate()
+ steam_mat = smoke_mat.duplicate()
+ steam_mat.set_shader_parameter("steam", true)
  spray_mat.set_shader_parameter("spray", true)
  shell.add_child(actors)
  shell.add_child(ring)
@@ -261,6 +263,7 @@ func _ready():
  preload("res://src/arbor.gd").add_species(meshes)
  Habitat.Trifles.add_scenes(meshes)
  Littoral.grow(meshes)
+ for bird in ["Macaw", "Egret"]: meshes[bird] = plumed(meshes.Gull, bird)
  cloud_mesh.radius = 0.5
  cloud_mesh.height = 1
  cloud_mesh.radial_segments = 8
@@ -312,6 +315,23 @@ func mesh_node(parent, mesh, mat):
  m.material_override = mat
  parent.add_child(m)
  return m
+
+## The gull in other feathers: scarlet, gold and blue from the shoulder to the tip of the wing, or pure white.
+func plumed(gull, kind):
+ var out = ArrayMesh.new()
+ for s in gull.get_surface_count():
+  var a = gull.surface_get_arrays(s)
+  var at = a[Mesh.ARRAY_VERTEX]
+  var span = 0.01
+  for v in at: span = maxf(span, absf(v.x))
+  var tint = PackedColorArray()
+  for v in at:
+   var x = absf(v.x) / span
+   tint.append(Color(0.95, 0.95, 0.92) if kind == "Egret" else (Color(0.86, 0.05, 0.03) if x < 0.5 else (Color(0.98, 0.72, 0.06) if x < 0.66 else Color(0.03, 0.2, 0.75))))
+  a[Mesh.ARRAY_COLOR] = tint
+  out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+  if gull.surface_get_material(s): out.surface_set_material(s, gull.surface_get_material(s))
+ return out
 
 func batch(cell, k, base, x, z, size, yaw = 0.0, factor = Vector3.ONE):
  if w:
@@ -721,7 +741,7 @@ func grade_for(i, d):
 ## has the right shape, and in the country around it. The everyday mesh differs from size to size, so count pieces.
 const WONDER_CUT = [28, 38, 50, 72]
 ## Wonders that lie flat, where half the detail is plenty.
-const FLAT_WONDERS = [2, 5, 8, 15, 20, 23, 32]
+const FLAT_WONDERS = [2, 5, 8, 15, 20, 23, 32, 42]
 func pieces(n): return maxi(1, ceili(n / float(keep_sub)))
 ## The first quick cut has half the pieces of the full one, which then takes over all that it worked out.
 func first_grade(i, full): return full / 2 if full == pieces(WONDER_CUT[fineness] * 0.5) * 2 else full
@@ -1548,7 +1568,7 @@ func tile_wedge(job, k):
   if bog != null:
    y = lerpf(maxf(level, minf(bog.x, q[1]) - 0.02), bog.x, bog.y)
    deep = lerpf(deep, maxf(0.0, y - q[1]), bog.y)
-   sea[0] = sea[0].lerp(Color(0.0, 0.5, 0.9, 1.0), smoothstep(0.0, 0.3, bog.y))
+   sea[0] = sea[0].lerp(Color(0.0, 0.5, 0.9, 1.0) if w.tiles[id].get("natural_id", 0) != 51 else Color(0.6, 0.0, 0.0, 0.5), smoothstep(0.0, 0.3, bog.y))
   elif mire: y = minf(y, q[1] - 0.01) if level != 0.0 else y
   job.wv.append(q[0] * (R + y))
   job.wn.append(q[0])
@@ -1884,7 +1904,7 @@ func river_lines(id, incoming):
   var width = w.spacing * Planet.Geology.channel_width(t, q, f)
   if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
   if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
-  elif ends and outlet != "Wetland": width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
+  elif ends and outlet != "Wetland" and not t.has("amazon"): width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
   var h = maxf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004)
   if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
   if out:
@@ -1895,19 +1915,21 @@ func river_lines(id, incoming):
   if q.kind == "Lake": strength = 1.0 - smoothstep(0.66, 0.95, f)
   # A stream that ends in a marsh is lost among the reeds.
   if outlet == "Wetland": strength = 1.0 - smoothstep(0.4, 0.68, f)
+  # The Okavango runs whole and full into the head of its fan.
+  if outlet == "Wetland" and q.get("natural_id", -1) == 51: strength = 1.0 - smoothstep(0.93, 1.0, f)
   var deep = 1.0 if t.get("navigable", false) else 0.3
   if ends: deep = lerpf(deep, 0.45, smoothstep(0.35, 0.9, f))
   out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0)])
  var lines = [out]
  if outlet == "Delta":
-  for direction in [-1.0, 1.0]:
+  for direction in Planet.Geology.arms(t).map(func(x): return -x) + Planet.Geology.arms(t):
    var arm = []
    for k in 15:
-    var f = 0.29 + 0.046 * k
+    var f = (0.12 + 0.055 * k) if t.has("amazon") else 0.29 + 0.046 * k
     var at = w.river_at(id, f)
-    var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.fan(f)).normalized()
-    var r = w.spacing * (0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
-    var h = lerpf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004, smoothstep(0.29, 0.65, f))
+    var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.spread(t, f)).normalized()
+    var r = w.spacing * (0.03 if t.has("amazon") else 0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
+    var h = lerpf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004, smoothstep(0.12 if t.has("amazon") else 0.29, 0.65, f))
     arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3])
    lines.append(arm)
  return lines
@@ -2088,6 +2110,7 @@ var grove_mats = []
 var flame_mat = ShaderMaterial.new()
 var smoke_mat = ShaderMaterial.new()
 var spray_mat = ShaderMaterial.new()
+var steam_mat = ShaderMaterial.new()
 var fires = []
 
 func build_scatter():
@@ -2466,7 +2489,7 @@ func build_site_textures(rows):
   # Alpha: 1 for ordinary woods, 0 for wetland.
   var material = Ground.material(t, Ground.relief(w, i))
   var packed = (material * 32 + roundi(clampf(dens, 0.0, 1.0) * 31.0)) / 255.0
-  wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), 1.0 - marsh))
+  wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), 0.8 if t.get("natural_id", 0) == 55 else 1.0 - marsh))
  site_tex = ImageTexture.create_from_image(site_img)
  flags_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  flags_tex = ImageTexture.create_from_image(flags_img)
@@ -2658,6 +2681,12 @@ func adorn():
    for j in 3:
     var perch = Transform3D(pose(t.p), place(i) + t.p * (0.28 + j * 0.029))
     batch(i, "Gull", perch, 0.13 * j, 0.08 * j, 0.045, 0.8)
+  # Macaws cross the rain forest in bright companies, and egrets stand up from the reeds.
+  if horizon and quality >= 1 and not occupied and (t.has("amazon") or t.get("natural_id", -1) in [42, 44, 51, 56]):
+   var flock = "Egret" if t.get("natural_id", -1) == 51 else "Macaw"
+   for j in 7:
+    var perch = Transform3D(pose(t.p) * Basis(Vector3.UP, i * 1.7 + j / 4), place(i) + t.p * (0.21 + 0.02 * (j % 4)) * cell_scale())
+    batch(i, flock, perch, 0.1 * (j % 4) - 0.1, 0.13 * (j / 4) + 0.05 * (j % 2), 0.05, j * 0.12)
  for k in crowd:
   if not (k == "Cloud" or meshes.has(k)): continue
   var mm = MultiMesh.new()
@@ -2667,7 +2696,7 @@ func adorn():
   fill_instances(mm, crowd[k])
   var inst = MultiMeshInstance3D.new()
   inst.multimesh = mm
-  if k != "Cloud": inst.material_override = grove_mats[3] if wildlife else (grove_mats[4] if k == "Gull" else prop_mat)
+  if k != "Cloud": inst.material_override = grove_mats[3] if wildlife else (grove_mats[4] if k in ["Gull", "Macaw", "Egret"] else prop_mat)
   inst.cast_shadow = 0
   maps.add_child(inst)
  build_aurora()
@@ -2680,6 +2709,7 @@ func haze(at, size, i, drop = 0.46):
  mist.cast_shadow = 0
  mist.transform = Transform3D(pose(at), at * (R + w.landscape(at, i)[0] + size.y * drop))
 
+const L_BLOW = Planet.Landmarks.BLOW
 ## The spray of great falls, the steam of hot springs and the cloud that gathers between stone pillars.
 func wonder_air(i, t):
  var u = R * w.spacing
@@ -2713,6 +2743,84 @@ func wonder_air(i, t):
    leap(st, i, ax, 0.34, 1.0, 0.007, 31)
    leap(st, i, ax, 0.16, -1.0, 0.006, 31)
    lay_water(st)
+  41:
+   # Baengnokdam lies in the crater; Jeongbang falls from the southern cliffs straight into the sea.
+   var c = ax[2]
+   var east = Vector3.UP.cross(c).normalized()
+   var turned = [east, c.cross(east), c]
+   var H = Planet.Landmarks.HALLA
+   tarn_water(i, turned, H.x, H.y, 0.05, 0.036, 1.0)
+   var st = water_sheet()
+   for e in [[0.07, 0.013], [-0.1, 0.009]]: seaward(st, i, turned, e[0], e[1])
+   lay_water(st)
+  42: for k in 9: haze(at.call(0.42 * sin(k * 2.4), 0.42 * cos(k * 2.4)), Vector2(0.42, 0.13) * u, i, 0.17)
+  45: for k in 7: haze(at.call(0.42 + 0.04 * sin(k * 2.0), 0.24 * (k - 3)), Vector2(0.16, 0.12 + 0.06 * (k % 3)) * u, i, 0.36)
+  46:
+   # Bowen Falls and Stirling Falls, hung with their own weather.
+   var st = water_sheet()
+   leap(st, i, ax, 0.42, 1.0, 0.009, 46)
+   leap(st, i, ax, 0.08, -1.0, 0.007, 46)
+   leap(st, i, ax, 0.86, 1.0, 0.006, 46)
+   lay_water(st)
+   for k in 6: haze(at.call(0.05 + 0.2 * k, 0.12 * sin(k * 2.3)), Vector2(0.36, 0.07) * u, i, 0.2)
+  47: for k in 5: haze(at.call(1.08 + 0.05 * k, 0.12 * (k - 2)), Vector2(0.14, 0.12) * u, i, 0.34)
+  52:
+   # The eruption: one tall jet that breaks into cloud and leans away on the wind.
+   var jet = QuadMesh.new()
+   jet.size = Vector2(0.72, 0.84) * u
+   var steam = mesh_node(maps, jet, steam_mat)
+   steam.cast_shadow = 0
+   steam.transform = Transform3D(pose(t.p), t.p * (R + w.landscape(t.p, i)[0] + jet.size.y * 0.49))
+   for k in 4: haze(at.call(0.05 * sin(k * 1.6), 0.05 * cos(k * 1.6)), Vector2(0.17, 0.07) * u, i, 0.4)
+   # Every pool breathes, and a lesser vent plays beside the great one.
+   for e in Planet.Landmarks.GEYSER_POOLS: haze(at.call(e[0], e[1]), Vector2(e[2] * 3.0, e[2] * 2.2) * u, i, 0.34)
+   var small = QuadMesh.new()
+   small.size = Vector2(0.2, 0.24) * u
+   var puff = mesh_node(maps, small, steam_mat)
+   puff.cast_shadow = 0
+   var there = at.call(-0.27, -0.1)
+   puff.transform = Transform3D(pose(there), there * (R + w.landscape(there, i)[0] + small.size.y * 0.47))
+  53: lake_sheet(i, ax, 0.0, 0.0, 0.92, 0.36, Color(1.0, 0, 0, 0.45))
+  55: lake_sheet(i, ax, -0.2, -0.15, 0.27, 0.09)
+  56:
+   lake_sheet(i, ax, 0.0, 0.0, 0.25, 0.25, Color(1.0, 0, 0, 0.3))
+   # Water seeps out under the roots and falls in threads all the way down.
+   var st = water_sheet()
+   var pool = Planet.Landmarks.tarn(w, i, 56) * w.lay
+   for e in [0.6, 1.5, 2.9, 4.4]:
+    var inward = -(ax[0] * cos(e) + ax[1] * sin(e))
+    var turned = [inward, inward.cross(ax[2]), at.call(0.3 * cos(e), 0.3 * sin(e))]
+    var lip = 0.0
+    var top = w.landscape(turned[2], i)[0]
+    while lip < 0.2 and w.landscape(at_facet(turned, lip + 0.005, 0.0), i)[0] > top - 0.02 * w.lay: lip += 0.005
+    curtain(st, i, turned, lip - 0.003, func(_s): return 0.0, -0.0035, 0.0035, 2, top + 0.002, pool, 0.02, [])
+   lay_water(st)
+  54:
+   # Skogafoss and its neighbour drop from the old sea cliffs, and Hekla breathes.
+   var west = ax[0]
+   var turned = [-west, ax[2].cross(-west), ax[2]]
+   var st = water_sheet()
+   for e in [[0.02, 0.022], [0.2, 0.016]]: seaward(st, i, turned, e[0], e[1])
+   lay_water(st)
+   haze(at_facet(turned, -0.22, -0.13), Vector2(0.24, 0.2) * u, i, 0.42)
+  34:
+   # The swell comes up the shaft as a tall white column that falls back as rain.
+   for e in [[0.11, 1.05], [0.15, 0.92], [0.22, 0.74], [0.3, 0.52], [0.42, 0.34], [0.6, 0.18]]: haze(at.call(L_BLOW, 0.0), Vector2(e[0], e[1]) * u, i, 0.42)
+   for k in 3: haze(at.call(L_BLOW + 0.03, 0.05 * (k - 1)), Vector2(0.16, 0.8 - 0.14 * absi(k - 1)) * u, i, 0.42)
+   for k in 4: haze(at.call(0.52, (k - 1.5) * 0.24), Vector2(0.26, 0.17 + 0.06 * (k % 2)) * u, i, 0.34)
+   haze(at.call(L_BLOW + 0.27, 0.0), Vector2(0.34, 0.12) * u, i, 0.3)
+  36, 39, 48, 49:
+   var plume = QuadMesh.new()
+   plume.size = (Vector2(0.24, 0.4) if t.natural_id in [36, 48, 49] else Vector2(0.17, 0.26)) * cell_scale()
+   var smoke = mesh_node(maps, plume, smoke_mat)
+   smoke.cast_shadow = 0
+   var vent = at.call(0.1, -0.13) if t.natural_id == 48 else ((t.p + t.p.cross(Vector3.UP.cross(t.p).normalized()) * -0.055 * w.spacing + Vector3.UP.cross(t.p).normalized() * 0.01 * w.spacing).normalized() if t.natural_id == 49 else t.p)
+   smoke.transform = Transform3D(pose(vent), vent * (R + w.landscape(vent, i)[0] + plume.size.y * 0.46))
+   if t.natural_id == 48: for k in 6: haze(at.call(0.3 * sin(k * 2.4), 0.34 * cos(k * 2.4)), Vector2(0.36, 0.05) * u, i, 0.16)
+  40:
+   # The tablecloth: cloud that pours over the edge of the summit when the south-easter blows.
+   for k in 7: haze(at.call(-0.44 + 0.15 * k, 0.05 * sin(k * 2.1)), Vector2(0.3, 0.06) * u, i, 0.16)
+   for k in 5: haze(at.call(-0.36 + 0.19 * k, -0.17), Vector2(0.2, 0.07) * u, i, 0.06)
   33: tarn_water(i, ax, 0.0, 0.0, 0.335, 0.335, 1.0)
   11: for k in 4: haze(at.call(0.12 * sin(k * 1.9), 0.12 * cos(k * 1.9)), Vector2(0.24, 0.3) * u, i)
   14: stone_arch(i, ax)
@@ -2787,6 +2895,16 @@ func leap(st, i, ax, f, side, half, wonder = 26):
  curtain(st, i, turned, lip - 0.003, func(_s): return 0.0, -half, half, 4, ground.call(lip) + 0.005, low, foot + 0.006, [])
  haze(at_facet(turned, lip + 0.035, 0.0), Vector2(0.13, 0.1) * R * w.spacing, i, 0.34)
 
+## A stream that drops from a sea cliff: walks out from the hills until the ground gives way.
+func seaward(st, i, ax, x, half):
+ var back = [-ax[1], ax[0], at_facet(ax, x, -0.05)]
+ var ground = func(q): return w.landscape(at_facet(back, q, 0.0), w.locate(at_facet(back, q, 0.0), i))[0]
+ var lip = 0.0
+ while lip < 0.25 and ground.call(lip + 0.01) > 0.024 * w.lay: lip += 0.004
+ for k in 6: pane(st, i, back, lip - 0.075 + k * 0.0125, lip - 0.0625 + k * 0.0125, half * 0.75, half * 0.75, 0.004, 0.1 + 0.1 * k, k / 5.0)
+ curtain(st, i, back, lip - 0.003, func(_s): return 0.0, -half, half, 4, ground.call(lip) + 0.005, 0.0, 0.03, [])
+ haze(at_facet(back, lip + 0.035, 0.0), Vector2(0.11, 0.07) * R * w.spacing, i, 0.32)
+
 ## Still water held up in a hollow: level, round, and cut off by the ground it lies in.
 func tarn_water(i, ax, f0, s0, long, wide, tint):
  var st = water_sheet()
@@ -2803,7 +2921,7 @@ func tarn_water(i, ax, f0, s0, long, wide, tint):
  lay_water(st)
 
 ## A lake that a wonder holds, drawn with the very water of every other lake.
-func lake_sheet(i, ax, f0, s0, long, wide):
+func lake_sheet(i, ax, f0, s0, long, wide, tint = Color(0, 0, 0, 1)):
  var level = Planet.Landmarks.tarn(w, i, w.tiles[i].natural_id)
  var st = water_sheet()
  var warm = w.tiles[i].heat
@@ -2823,7 +2941,7 @@ func lake_sheet(i, ax, f0, s0, long, wide):
    for e in [a, c, b, a, d, c]:
     st.v.append(e[0] * (R + level * w.lay))
     st.n.append(e[0])
-    st.c.append(Color(0, 0, 0, 1))
+    st.c.append(tint)
     st.u.append(Vector2(e[1], 0.0))
     st.u2.append(Vector2(e[2], warm))
  var data = []
@@ -3198,7 +3316,21 @@ func refresh_units():
 
 func mark(id):
  current = id
- ring.visible = id >= 0
+ outline(ring, id, Color("ffdc78"), 0.009)
+
+## The tile a city grows into next, outlined in teal. The line breathes, so that it does not pass for the selection.
+var glow_ring
+var glow_id = -1
+func glow(id):
+ if id == glow_id: return
+ glow_id = id
+ if glow_ring == null:
+  glow_ring = MeshInstance3D.new()
+  ring.get_parent().add_child(glow_ring)
+ outline(glow_ring, id, Color("35f0dc"), 0.013)
+
+func outline(node, id, color, wide):
+ node.visible = id >= 0
  if id < 0: return
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -3208,15 +3340,16 @@ func mark(id):
   for k in 5:
    var v = edge_point(t.corners[j], t.corners[j - 1], k / 4.0)
    var p = v * (R + max(w.landscape(v, id)[0], vis_h(t.level) if t.kind == "Lake" else 0.0) + 0.03)
-   if prev != null: strip(st, prev, p, 0.009 * cell_scale(), Color.WHITE, v)
+   if prev != null: strip(st, prev, p, wide * cell_scale(), Color.WHITE, v)
    prev = p
  var mat = StandardMaterial3D.new()
  mat.cull_mode = BaseMaterial3D.CULL_DISABLED
  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.albedo_color = Color("ffdc78")
- ring.mesh = st.commit()
- ring.material_override = mat
- ring.cast_shadow = 0
+ mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if node != ring else BaseMaterial3D.TRANSPARENCY_DISABLED
+ mat.albedo_color = color
+ node.mesh = st.commit()
+ node.material_override = mat
+ node.cast_shadow = 0
 
 func focus(id, instant = false):
  var v = w.tiles[id].p
@@ -3283,6 +3416,7 @@ func tell(m, key: StringName, value):
 var sun_was = Vector3.ZERO
 func _process(delta):
  if not w or not visible: return
+ if glow_ring and glow_ring.visible: glow_ring.material_override.albedo_color.a = 0.62 + 0.38 * sin(Time.get_ticks_msec() * 0.004)
  cam.fov = 39.0 if title else Ground.view_angle(range_now)
  time += delta
  if title and not showcase:
@@ -3441,6 +3575,7 @@ func _process(delta):
   if not title: ease_sight(delta)
  tell(smoke_mat, "night", night)
  tell(spray_mat, "night", night)
+ tell(steam_mat, "night", night)
  var circle = Almanac.angle(sim.turn if sim else 1)
  var breeze = 1.0 + storm * 2.0 if motion else 0.0
  for mat in grove_mats + scape.materials() + [troops.march]:

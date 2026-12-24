@@ -41,7 +41,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -51,6 +51,9 @@ func setup(globe):
     meshes[k] = m.mesh
     heights[k] = m.mesh.get_aabb().end.y
   scene.free()
+ for n in 3:
+  meshes["Liana_%d" % n] = preload("res://src/arbor.gd").liana(41 + n)
+  heights["Liana_%d" % n] = 0.0
  add_child(paths)
  paths.material_override = road_mat
  paths.cast_shadow = 0
@@ -211,8 +214,8 @@ func write_pads(dirty):
   pad_img.set_pixel(i % 64, i / 64, Color(p[0], p[1], towns.get(i, 0.0), mark_of(i)))
  pad_tex.update(pad_img)
 
-## Which landmark's ground a tile wears, plus 64 while a finer copy of its terrain is on show.
-func mark_of(i): return maxf(0.0, g.Planet.Landmarks.mark(g.w.tiles[i].get("natural_id", -1))) + 64.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else Earthworks.MARK[g.w.carve[i].kind] + 64.0 * int(g.fine_tiles.has(i))
+## Which landmark's ground a tile wears, plus 128 while a finer copy of its terrain is on show.
+func mark_of(i): return maxf(0.0, g.Planet.Landmarks.mark(g.w.tiles[i].get("natural_id", -1))) + 128.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else Earthworks.MARK[g.w.carve[i].kind] + 128.0 * int(g.fine_tiles.has(i))
 
 func stamp_mark(i):
  var c = pad_img.get_pixel(i % 64, i / 64)
@@ -509,14 +512,16 @@ func landmark(i, t, out):
     var v = offset(i, sin(a) * r, cos(a) * r)
     if slope(v, i) < 0.55 and ground_ok(v, i, 0.02, 0.6) and w.detail.get_noise_3dv(v * 5.0) > (-0.1 if t.natural_id == 26 else 0.1): put(out, "Redwood_%d" % (j % 3), spot(v, i, a, 0.2 + 0.12 * rand(i, j), 0.004), 1)
   27:
-   for j in 40:
+   # Scalesia woods in the garua, prickly pear on the dry slopes, and tortoises between them.
+   for j in 150:
     var a = j * GOLDEN
-    var r = 0.46 * sqrt((j + 0.5) / 40.0)
+    var r = 0.56 * sqrt((j + 0.5) / 150.0)
     var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) != i: continue
     var y = level(v, i)
-    if y < 0.016 or slope(v, i) > 0.6: continue
-    if y > 0.075: put(out, "Cloud forest", spot(v, i, a, 0.4 + 0.25 * rand(i, j), 0.004), 1)
-    elif j % 3 == 0: put(out, "Tortoise", spot(v, i, rand(i, j) * TAU, 0.6 + 0.3 * rand(i, j + 9)))
+    if y < 0.012 or slope(v, i) > 0.7: continue
+    if y > 0.036 and y < 0.09 and w.detail.get_noise_3dv(v * 6.0) > -0.12: put(out, "Cloud forest", spot(v, i, a, 0.42 + 0.25 * rand(i, j), 0.004), 1)
+    elif y < 0.05 and j % 4 == 0 and slope(v, i) < 0.4: put(out, "Tortoise", spot(v, i, rand(i, j) * TAU, 1.0 + 0.35 * rand(i, j + 9), 0.0, 0.6))
   29:
    # Lenga woods along the foot of the massif, never in the lake or up on the rock.
    bare[i] = 0.8
@@ -531,6 +536,144 @@ func landmark(i, t, out):
     if slope(v, i) > 0.5 or not ground_ok(v, i, 0.02, 0.17) or w.detail.get_noise_3dv(v * 5.0) < -0.05: continue
     put(out, "Redwood_%d" % (j % 3), spot(v, i, a, 0.13 + 0.07 * rand(i, j), 0.004), 1)
   28, 33: bare[i] = 0.3
+  3: bare[i] = 0.85
+  34: bare[i] = 0.75
+  35:
+   # Atlantic forest on every slope that holds soil, and palms behind the beaches.
+   bare[i] = 0.4
+   for j in 240:
+    var a = j * GOLDEN
+    var r = 0.6 * sqrt((j + 0.5) / 240.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) != i or slope(v, i) > 0.7 or not ground_ok(v, i, 0.022, 0.34): continue
+    put(out, "Cloud forest", spot(v, i, a, 0.34 + 0.24 * rand(i, j), 0.004), 1)
+  36:
+   bare[i] = 0.75
+   if meshes.has("San Juan"): put(out, "San Juan", spot(offset(i, 0.36, -0.3), i, 2.2, 1.0, 0.004, 0.0))
+  37:
+   # Forest fills the flats and stops at the foot of every hill.
+   bare[i] = 0.8
+   for j in 200:
+    var a = j * GOLDEN
+    var r = 0.6 * sqrt((j + 0.5) / 200.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) == i and slope(v, i) < 0.22 and level(v, i) < w.Landmarks.lift_of(w, t) + 0.02 and ground_ok(v, i, 0.02, 0.3): put(out, "Cloud forest", spot(v, i, a, 0.22 + 0.16 * rand(i, j), 0.004), 1)
+  42:
+   # Kapoks stand out of the canopy, palms lean over the bank, and lily pads as broad as a boat lie in the slack water.
+   bare[i] = 0.1
+   for j in 200:
+    var a = j * GOLDEN
+    var r = 0.6 * sqrt((j + 0.5) / 200.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) != i or not ground_ok(v, i, 0.02, 0.4): continue
+    if j % 6 == 0: put(out, "Kapok", spot(v, i, a, 0.85 + 0.35 * rand(i, j), 0.004), 0)
+    else: put(out, "Cloud forest", spot(v, i, a, 0.34 + 0.24 * rand(i, j), 0.004), 1)
+   var run = stream(i)
+   for j in run.size():
+    if j % 3: continue
+    var side = g.pose(run[j][0]).x
+    if j + 1 < run.size(): side = (run[j + 1][0] - run[j][0]).cross(run[j][0]).normalized()
+    for e in [-1.0, 1.0]:
+     var v = (run[j][0] + side * e * run[j][1] * w.spacing * (0.72 + 0.12 * rand(i, j))).normalized()
+     if w.locate(v, i) == i: put(out, "Victoria lily", spot(v, i, j * GOLDEN, 0.8 + 0.4 * rand(i, j + 9), -0.004), 1)
+  43:
+   # Lontar palms and tamarinds in the folds of the hills, and the dragons out on the open grass and the pink sand.
+   var shown = 0
+   for j in 60:
+    var a = j * GOLDEN + 1.0
+    var r = 0.06 + 0.42 * sqrt((j + 0.5) / 60.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if shown > 7 or j % 4 or level(v, i) < 0.02 or slope(v, i) > 0.6: continue
+    shown += 1
+    put(out, "Komodo dragon", spot(v, i, a * 1.7, 1.1 if shown == 1 else 0.85, 0.0, 0.7))
+  51:
+   # Palms and big shade trees on the islands, and herds that have walked across a desert to drink.
+   for j in 60:
+    var a = j * GOLDEN
+    var r = 0.55 * sqrt((j + 0.5) / 60.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) != i or w.Landmarks.delta(w, t.wonder_center, v).x > 0.02 or w.detail.get_noise_3dv(v * 6.0) < 0.06: continue
+    put(out, "Savannah palm", spot(v, i, a, 1.3 + 0.7 * rand(i, j), 0.003), 1)
+   var herd = 0
+   for j in 40:
+    var a = j * GOLDEN + i
+    var r = 0.1 + 0.36 * sqrt((j + 0.5) / 40.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if herd > 4 or w.Landmarks.delta(w, t.wonder_center, v).x > 0.01: continue
+    herd += 1
+    put(out, "~Elephant", spot(v, i, a * 1.7, 0.9 if herd % 3 else 0.6, 0.0, 0.7))
+  44:
+   if i == t.wonder_center:
+    var ax = w.facet(i, 44)
+    var c = w.Landmarks.CAVE
+    var v = (ax[2] + (ax[0] * c.x + ax[1] * (c.y + 0.045)) * w.spacing).normalized()
+    var v2 = (ax[2] + (ax[0] * c.x + ax[1] * (c.y - 0.2)) * w.spacing).normalized()
+    var tr = spot(v, w.locate(v, i), yaw_to(v, v2), 1.0)
+    tr.origin = v * (g.R - 0.004)
+    put(out, "Saint Paul cave", tr)
+  45:
+   bare[i] = 0.8
+   if i == t.wonder_center:
+    var ax = w.facet(i, 45)
+    var v = (ax[2] + ax[0] * 0.16 * w.spacing).normalized()
+    put(out, "O'Brien's Tower", spot(v, w.locate(v, i), 0.4, 1.0, 0.003))
+  46:
+   for j in 260:
+    var a = j * GOLDEN
+    var r = 0.62 * sqrt((j + 0.5) / 260.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    var y = level(v, i)
+    if w.locate(v, i) == i and y > 0.02 and y < 0.26 and slope(v, i) < 1.5: put(out, "Redwood_%d" % (j % 3), spot(v, i, a, 0.09 + 0.06 * rand(i, j), 0.006), 1)
+  47:
+   bare[i] = 0.85
+   if i == t.wonder_center:
+    var v = along(i, 47, 1.13, 0.02)
+    var tr = spot(v, w.locate(v, i), face_yaw(i, 47) + PI * 0.5, 1.0)
+    tr.origin = v * (g.R - 0.004)
+    put(out, "El Arco", tr)
+    for j in 60:
+     var u = along(i, 47, -0.55 + 0.85 * rand(i, j), (rand(i, j + 40) - 0.5) * 1.0)
+     if w.locate(u, i) == i and ground_ok(u, i, 0.02, 0.3) and slope(u, i) < 0.7: put(out, "Cardon", spot(u, i, j * GOLDEN, 0.8 + 0.5 * rand(i, j + 80), 0.002), 1)
+  48:
+   # Casuarinas and tree ferns on the outer slopes, tussock on the sand's edge, nothing at all on the ash.
+   bare[i] = 0.4
+   for j in 240:
+    var a = j * GOLDEN
+    var r = 0.64 * sqrt((j + 0.5) / 240.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if r < 0.5 or w.locate(v, i) != i or slope(v, i) > 0.9 or not ground_ok(v, i, 0.02, 0.3): continue
+    put(out, "Cloud forest", spot(v, i, a, 0.45 + 0.25 * rand(i, j), 0.004), 1)
+  41:
+   # Black pines above the cliffs, autumn woods up the mountain, palms by the shore; the fields and the crater stay open.
+   bare[i] = 0.3
+   for j in 260:
+    var a = j * GOLDEN
+    var r = 0.62 * sqrt((j + 0.5) / 260.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    var y = level(v, i)
+    if y < 0.02 or slope(v, i) > 0.85 or y > 0.17 or w.locate(v, i) != i: continue
+    if y < 0.06 and w.detail.get_noise_3dv(v * 6.0) < 0.06: continue
+    var tint = rand(i, j)
+    if y > 0.075 and tint > 0.45: put(out, "Autumn wood_%d" % (j % 3), spot(v, i, a, 1.15 + 0.5 * rand(i, j + 5), 0.003), 1)
+    elif y < 0.05 and tint > 0.72: put(out, "Cloud forest", spot(v, i, a, 0.2 + 0.1 * tint, 0.003), 1)
+    else: put(out, "Black pine", spot(v, i, a, 1.2 + 0.6 * rand(i, j + 5), 0.003), 1)
+  38:
+   # Dragon's blood trees over the tableland.
+   for j in 130:
+    var a = j * GOLDEN
+    var r = 0.62 * sqrt((j + 0.5) / 130.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    var y = level(v, i)
+    if y < 0.03 or slope(v, i) > 0.7 or y > 0.2: continue
+    put(out, "Dragon tree_%d" % (j % 2), spot(v, i, a, 0.55 + 0.4 * rand(i, j), 0.002))
+  39:
+   bare[i] = 0.3
+   for j in 160:
+    var a = j * GOLDEN
+    var r = 0.6 * sqrt((j + 0.5) / 160.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) == i and slope(v, i) < 0.6 and ground_ok(v, i, 0.03, 0.26) and w.detail.get_noise_3dv(v * 5.0) > -0.05: put(out, "Cloud forest", spot(v, i, a, 0.24 + 0.16 * rand(i, j), 0.004), 1)
+  40: bare[i] = 0.55
   30:
    # Bare limestone, with a tuft of trees on a crown here and there and a little bamboo by the water.
    bare[i] = 0.94
@@ -565,7 +708,56 @@ func landmark(i, t, out):
   9: bare[i] = 0.5
   11:
    bare[i] = 0.93
-   for j in 3: put(out, "Geyser", spot(offset(i, sin(j * 2.2 + i) * 0.4, cos(j * 2.2 + i) * 0.4), i, j, 0.8 + 0.3 * rand(i, j)))
+  52:
+   # Lodgepole pines stand round the clearing, a few of them long dead and white to the knee.
+   bare[i] = 0.72
+   for j in 150:
+    var a = j * GOLDEN
+    var r = 0.38 + 0.2 * sqrt((j + 0.5) / 150.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) != i or slope(v, i) > 0.7 or not ground_ok(v, i, 0.03, 0.6) or w.detail.get_noise_3dv(v * 5.0) < -0.12: continue
+    put(out, "Black pine", spot(v, i, a, 0.95 + 0.5 * rand(i, j), 0.003), 1)
+  53:
+   bare[i] = 1.0
+   # Date palms at Ein Gedi, and nothing else that grows.
+   if i == t.wonder_center:
+    var ax = w.facet(i, 53)
+    for j in 26:
+     var v = (ax[2] + (ax[0] * (-0.12 + 0.05 * sin(j * 2.4) * (1 + j % 3)) + ax[1] * (-0.27 + 0.03 * cos(j * 1.7))) * w.spacing).normalized()
+     if level(v, w.locate(v, i)) > w.Landmarks.tarn(w, i, 53) + 0.006 and slope(v, w.locate(v, i)) < 0.7: put(out, "Palm", spot(v, w.locate(v, i), j * 1.3, 0.75 + 0.3 * rand(i, j), 0.003))
+  56:
+   # The forest crowds the brink, and lets its roots and creepers down toward the water.
+   var pool = w.Landmarks.tarn(w, i, 56) * w.lay
+   for j in 46:
+    var a = j * TAU / 46.0 + 0.08 * rand(i, j)
+    var r = 0.33
+    var top = level(offset(i, sin(a) * r, cos(a) * r), i)
+    while r > 0.12 and level(offset(i, sin(a) * (r - 0.006), cos(a) * (r - 0.006)), i) > top - 0.02: r -= 0.006
+    var v = offset(i, sin(a) * (r - 0.004), cos(a) * (r - 0.004))
+    var hang = spot(v, i, a + PI, 1.0, 0.0)
+    hang.origin = v * (g.R + top)
+    var long = (top - pool) * (0.55 + 0.6 * rand(i, j + 60))
+    hang.basis = g.pose(v) * Basis(Vector3.UP, a + PI) * Basis.from_scale(Vector3(0.17 * g.cell_scale(), long, 0.17 * g.cell_scale()))
+    put(out, "Liana_%d" % (j % 3), hang)
+    if j % 4 == 1: put(out, "Palm", spot(offset(i, sin(a) * (r + 0.045), cos(a) * (r + 0.045)), i, a, 0.55 + 0.35 * rand(i, j), 0.004), 1)
+    if j % 4 != 1: put(out, "Cloud forest", spot(offset(i, sin(a) * (r + 0.03), cos(a) * (r + 0.03)), i, a, 0.5 + 0.35 * rand(i, j), 0.004), 1)
+   for j in 160:
+    var a = j * GOLDEN
+    var r = lerpf(0.27, 0.56, sqrt(j / 160.0))
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    if w.locate(v, i) == i and not w.tiles[w.locate(v, i)].water and level(v, i) > 0.02 and slope(v, i) < 0.5: put(out, "Cloud forest", spot(v, i, a, 0.8 + 0.6 * rand(i, j), 0.004), 1)
+  54:
+   # Small horses and sheep on the green rim.
+   var grazing = 0
+   for j in 110:
+    var a = j * GOLDEN
+    var r = 0.56 * sqrt((j + 0.5) / 110.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    var y = level(v, i)
+    if w.locate(v, i) != i or y < 0.025 or y > 0.085 or slope(v, i) > 0.4: continue
+    if j % 6 == 0 and grazing < 5:
+     grazing += 1
+     put(out, "~Horse" if grazing % 3 == 0 else "~Sheep", spot(v, i, a * 1.7, 0.95, 0.0, 0.7))
   12, 13:
    # Trees take hold on every ledge and summit.
    for j in 420:
@@ -580,7 +772,7 @@ func landmark(i, t, out):
   18: bare[i] = 0.8
   19: bare[i] = 0.4
   21:
-   bare[i] = 0.9
+   bare[i] = 1.0
    # Ice broken from the front drifts out across the bay.
    for j in 9:
     var v = along(i, 21, 0.94 + 0.32 * rand(i, j), (rand(i, j + 20) - 0.5) * 0.9)
@@ -619,7 +811,7 @@ func face_yaw(i, k):
  return yaw_to(p, p + g.w.facet(i, k)[0] * 0.05)
 
 ## Buildings with a look of their own. The rest borrow a close relation.
-const LOOKS = {"Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}
+const LOOKS = {"Riad": "Stone madrasa", "Sun lodge": "Ger camp", "Land-grant college": "Library", "Apadana": "Museum", "Registan": "Stone madrasa", "Coffee house": "Museum", "Mahavihara": "Library", "Gopuram": "Pyramid shrine", "Svan tower": "Kurgan", "Sukiennice": "Market", "Sankore hall": "Library", "Bruk": "Forge", "Trelleborg": "Ikanda", "Wat": "Stupa", "Kaiserpfalz": "Forum", "Ispán castle": "Barracks", "Motte and bailey": "Barracks", "Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}
 func model_for(k, owner = -1):
  if k == "Palace" and owner >= 0 and owner < g.sim.players.size(): return "Palace_%d" % g.sim.players[owner].civ
  if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
@@ -848,16 +1040,16 @@ func infrastructure(i, t, res, out):
    for j in t.adj: if g.w.tiles[j].water: out_to += g.w.tiles[j].p - t.p
    var turned = yaw_to(t.p, t.p + out_to) if out_to.length() > 0.001 else yaw
    put(out, "Moai", spot(t.p, i, turned, 0.55))
-  "Mulberry grove", "Canal garden", "Platform mound":
+  "Mulberry grove", "Canal garden", "Platform mound", "Tin dredge":
    bare[i] = 0.9
    put(out, k, spot(t.p, i, yaw, 1.15))
-  "Reef islet": put(out, k, afloat(t.p, yaw, 1.15))
+  "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Pasture":
    bare[i] = 0.74
    var animal = {"Sheep": "Sheep", "Horses": "Horse"}.get(res, "Cow")
    var c = Vector2(0.03, 0.02)
    ring_fence(i, 0.255, out, c)
-   herd(i, animal, 9, 0.21, out, 1.0, c)
+   herd(i, animal, 5, 0.21, out, 1.0, c)
    var v = offset(i, 0.1, -0.31, 0.0)
    if ground_ok(v, i, 0.03, 0.9): put(out, "Ranch", spot(v, i, 0.2, 1.4))
    scatter(i, "Haystack", 3, 0.28, 0.33, 1.1, out)
@@ -978,7 +1170,7 @@ func deposit(i, t, res, out):
  var much = func(n): return maxi(1, roundi(n * g.density))
  if t.water:
   if not meshes.has(res): return
-  var schools = {"Fish": 5, "Whales": 2, "Pearls": 5}.get(res, 1)
+  var schools = {"Fish": 3, "Whales": 1, "Pearls": 5}.get(res, 1)
   schools = much.call(schools)
   for j in schools:
    var a = j * GOLDEN + rand(i, 6) * TAU
@@ -986,16 +1178,16 @@ func deposit(i, t, res, out):
    put(out, res, afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, (1.7 if j == 0 else 1.25) * (1.0 + 0.2 * rand(i, j + 4))))
   return
  match res:
-  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(11), 0.38, out)
-  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", much.call(15), 0.36, out)
-  "Horses": herd(i, "Wild horses", much.call(9), 0.38, out)
-  "Furs": herd(i, "Fox", much.call(7), 0.38, out)
+  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(5), 0.38, out)
+  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", much.call(7), 0.36, out)
+  "Horses": herd(i, "Wild horses", much.call(4), 0.38, out)
+  "Furs": herd(i, "Fox", much.call(3), 0.38, out)
   "Meat":
    var k = "Hind"
    if t.bio in ["Ice", "Tundra", "Taiga"]: k = "Reindeer"
    elif t.bio in ["Savannah", "Desert"]: k = "Gazelle"
-   herd(i, k, much.call(11), 0.38, out)
-   if k == "Hind": herd(i, "Deer", 2, 0.2, out)
+   herd(i, k, much.call(5), 0.38, out)
+   if k == "Hind": herd(i, "Deer", 1, 0.2, out)
   "Wood": scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
   "Oil":
    for j in 4: put(out, "Seep", spot(offset(i, sin(j * GOLDEN) * 0.09 * j, cos(j * GOLDEN) * 0.09 * j), i, j * 1.7, 1.9 - 0.25 * j, -0.003, 1.0))

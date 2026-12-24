@@ -1,3 +1,13 @@
+# 0.32.0 verification
+
+- tests/heritage.gd finds all 57 natural wonders in fitting places on the four true Earths and on two random worlds, with all 71 peoples together: 0 faults. tests/riverlands.gd and tests/smoke.gd pass.
+- @TESTS@
+- Every natural wonder and biome was photographed on the true Earth with tests/wonders_shots.gd; the same pictures are in the Encyclopedia.
+- The web build is @SIZE@. @WEB@
+- Not checked: frame rate on real graphics hardware, a whole campaign played by hand through the new sieges, governors and world council, loading older saves, and the Windows and Linux builds.
+
+---
+
 # 0.31.0 verification
 
 - Iguazu in the running game at Medium, 0.30.0 against 0.31.0: 4.26 and 2.67 million triangles a frame close up, 3.47 and 2.61 million from farther out, with about a quarter fewer draw calls. On a software renderer a frame took 11 to 25 per cent less time; the runs vary by about as much as the lower figure.

@@ -132,6 +132,24 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.32
+
+- **Encyclopedia.** Eight tabs with sections, search, and a page for every unit, structure, resource, biome, wonder, animal, people, discovery, belief and work, with a picture or a turning model and a little history.
+- **Twenty-three natural wonders.** Kiama Blowhole, Guanabara Bay, Parícutin, Chocolate Hills, Socotra, Vesuvius, Table Mountain, Jeju, the Amazon (navigable), Komodo, Puerto Princesa, the Cliffs of Moher, Milford Sound, Land's End, Bromo, Krakatoa, Thor Peak, the Okavanga Delta, Old Faithful, the Dead Sea, Iceland, Acadia and the Cenote Ik Kil. Everest fills three hexes, and the Eye of the Sahara has been worn like the real one.
+- **The Amazon** is wide, open to ships and lined with rain forest from its mountains to the sea, where it parts into a delta. Macaws fly over it.
+- **Voices of the wild.** The rain forest, the Okavango and the sea cliffs each have sounds of their own: macaws and howler monkeys, hippos and fish eagles, gulls and surf.
+- **Lower cliffs.** Common sea cliffs stand about a quarter lower than before, so the famous ones stand out.
+- **Seventeen peoples** and six more city states, each ruler in a hall of their own. The list is in alphabetical order.
+- **Sieges.** Soldiers control the hexes round them, on land or at sea. A city ringed by enemies stops healing, loses food and grows unhappy. Walls are armor over a city's health, and siege weapons go through them. Attacks from opposite sides flank.
+- **One soldier to a hex**, with one civilian or great person beside them. Link the two and they march together.
+- **Captured cities** can be annexed, made a puppet or razed, and the world remembers which.
+- **World council** from the Industrial age, with terraced seats, votes for peoples and city states, and a world election.
+- **Governors** with eleven lines of promotions, unlocked by governments and assigned to cities.
+- **Houses of worship** for each faith. The old sacred sites are now holy wonders.
+- **Great works, relics and artifacts** each give their city a gift of their own.
+- **Industry is no longer stored**, everything costs twice as much to build, and units learn half as fast. Each border hex costs more than the last, and cities grow from the center outward.
+- **Thirteen great people**, from Themistocles to Mae Jemison.
+
 ## New in 0.31
 
 - **Smoother, with the same picture.** Plants outside the view are no longer drawn, shadows are cheaper to throw, and the ground skips work that would not show. Moving across the map stutters less.
@@ -170,7 +188,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **Ten new wonders:** Iguazu Falls, Niagara Falls, Yosemite Valley, the Galápagos Islands, the Matterhorn, Torres del Paine, the Li River, Lysefjord, Bamboo Grove and Crater Lake. Together with the older ones there are 34.
 - **Wonders and rivers.** The Grand Canyon, the great falls and the Li River always lie along a river. The canyon and the gorges below the falls are cut along the very line the water follows.
 - **Wonders on the true Earth** have a hand-picked place at every world size. If a people starts on that ground, the people keeps it and the wonder is left out. A red **!** marks it in New game, Map, Natural wonders, and pointing at the mark says who is in the way.
-- **Peoples:** New game, Players: from 2 up to all 54 civilizations can share a world. Large rosters suit large maps.
+- **Peoples:** New game, Players: from 2 up to all 71 civilizations can share a world. Large rosters suit large maps.
 - **Climate of the true Earth:** the Great Basin is mostly desert, and jungle covers more of India, South-East Asia and south China.
 - **Disasters.** Meteorites, avalanches, sandstorms and locusts join tornadoes, tsunamis, earthquakes and the rest. Each one plays out over the land, does its harm, and leaves something useful behind.
 - **Knowledge.** The full tree of 165 discoveries is back, with all its links.

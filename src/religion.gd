@@ -1,5 +1,5 @@
 extends RefCounted
-## Religions: a symbol and name, one sacred site, one holy unit and up to three beliefs.
+## Religions: a symbol and name, one house of worship, one holy unit and up to three beliefs.
 ## The first prophet founds a faith. Every later prophet reforms it with one more belief.
 const LIMIT = 3
 ## Default name: [icon, historical]. Invented signs invite the player to write a name of their own.
@@ -44,30 +44,53 @@ const BELIEFS = {
 "Sabbath rest": ["+2 housing, happier residents, +2 scholarship", {"housing": 2, "content": 6, "all": [0, 0, 0, 2, 0]}],
 "Mandate of Heaven": ["+3 gold, +3 industry in cities of 8 or more", {"big": [0, 3, 3, 0, 0], "content": 3}]}
 
-## Every faithful settlement may raise the faith's site: [effect, details, model, icon, where].
+## Holy places of the world. Each can be raised once, like any wonder: [effect, details, icon, where].
+const HOLY = {
+"Göbekli Tepe": ["+3 food and +2 industry", {"all": [3, 2, 0, 0, 0]}, "gobekli", "Anatolia"],
+"Oracle of Delphi": ["+5 scholarship", {"all": [0, 0, 0, 5, 0]}, "delphi", "Greece"],
+"Temple of Solomon": ["+3 gold and +30% influence", {"all": [0, 0, 3, 0, 3]}, "solomon", "Jerusalem"],
+"Church of the Holy Sepulchre": ["+6 gold", {"all": [0, 0, 6, 0, 0]}, "sepulchre", "Jerusalem"],
+"Great Mosque of Djenné": ["+3 gold and +3 scholarship", {"all": [0, 0, 3, 3, 0]}, "djenne", "Mali"],
+"Great Mosque of Samarra": ["+4 scholarship and +10% influence", {"all": [0, 0, 0, 4, 1]}, "samarra", "Iraq"],
+"Mahabodhi Temple": ["+3 scholarship, happier residents", {"all": [0, 0, 0, 3, 0], "content": 8}, "mahabodhi", "Bodh Gaya"],
+"Varanasi ghats": ["+3 food and +10 health. +3 gold on a river", {"all": [3, 0, 0, 0, 0], "health": 10, "river": [0, 0, 3, 0, 0]}, "ghats", "India"],
+"Ise Grand Shrine": ["+40% influence", {"all": [0, 0, 0, 0, 4]}, "ise", "Japan"],
+"Harmandir Sahib": ["+4 food, happier residents", {"all": [4, 0, 0, 0, 0], "content": 6}, "harmandir", "Amritsar"],
+"Fire Temple of Yazd": ["+5 industry", {"all": [0, 5, 0, 0, 0]}, "yazd", "Persia"],
+"Temple of Heaven": ["+4 food and +2 gold", {"all": [4, 0, 2, 0, 0]}, "heaven", "Beijing"],
+"Borobudur": ["+2 food and +30% influence", {"all": [2, 0, 0, 0, 3]}, "borobudur", "Java"],
+"Shwedagon Pagoda": ["+4 gold and +10% influence", {"all": [0, 0, 4, 0, 1]}, "shwedagon", "Yangon"],
+"Karnak": ["+3 industry and +20% influence", {"all": [0, 3, 0, 0, 2]}, "karnak", "Egypt"],
+"Newgrange": ["+4 food and +2 scholarship beside hills, +2 food elsewhere", {"all": [2, 0, 0, 0, 0], "hills": [2, 0, 0, 2, 0]}, "newgrange", "Ireland"],
+"Lalibela": ["+4 industry beside hills, +10% influence and +2 gold", {"all": [0, 0, 2, 0, 1], "hills": [0, 4, 0, 0, 0]}, "lalibela", "Ethiopia"],
+"Teotihuacan": ["+4 industry and +2 food", {"all": [2, 4, 0, 0, 0]}, "teotihuacan", "Mexico"],
+"Uppsala temple": ["+4 industry, troops trained by faith are +2 stronger", {"all": [0, 4, 0, 0, 0], "power": 2}, "uppsala", "Sweden"],
+"Mount Athos": ["+3 scholarship and +3 housing", {"all": [0, 0, 0, 3, 0], "housing": 3}, "athos", "Greece"],
+"Ellora Caves": ["+3 industry and +3 scholarship", {"all": [0, 3, 0, 3, 0]}, "ellora", "India"],
+"Taputapuātea": ["+2 food. +4 food and +2 gold on the coast", {"all": [2, 0, 0, 0, 0], "coast": [4, 0, 2, 0, 0]}, "marae", "Raiatea"]}
+
+## The house of worship a faith builds. Every faithful settlement may raise one: [effect, details, model, icon, what it is].
 const SITES = {
-"Göbekli Tepe": ["+3 food and +2 industry", {"all": [3, 2, 0, 0, 0]}, "Sacred site", "gobekli", "Anatolia"],
-"Oracle of Delphi": ["+5 scholarship", {"all": [0, 0, 0, 5, 0]}, "Temple", "delphi", "Greece"],
-"Temple of Solomon": ["+3 gold and +30% influence", {"all": [0, 0, 3, 0, 3]}, "Temple", "solomon", "Jerusalem"],
-"Church of the Holy Sepulchre": ["+6 gold", {"all": [0, 0, 6, 0, 0]}, "Temple", "sepulchre", "Jerusalem"],
-"Great Mosque of Djenné": ["+3 gold and +3 scholarship", {"all": [0, 0, 3, 3, 0]}, "Temple", "djenne", "Mali"],
-"Great Mosque of Samarra": ["+4 scholarship and +10% influence", {"all": [0, 0, 0, 4, 1]}, "Temple", "samarra", "Iraq"],
-"Mahabodhi Temple": ["+3 scholarship, happier residents", {"all": [0, 0, 0, 3, 0], "content": 8}, "Pyramid shrine", "mahabodhi", "Bodh Gaya"],
-"Varanasi ghats": ["+3 food and +10 health. +3 gold on a river", {"all": [3, 0, 0, 0, 0], "health": 10, "river": [0, 0, 3, 0, 0]}, "Pyramid shrine", "ghats", "India"],
-"Ise Grand Shrine": ["+40% influence", {"all": [0, 0, 0, 0, 4]}, "Pagoda", "ise", "Japan"],
-"Harmandir Sahib": ["+4 food, happier residents", {"all": [4, 0, 0, 0, 0], "content": 6}, "Temple", "harmandir", "Amritsar"],
-"Fire Temple of Yazd": ["+5 industry", {"all": [0, 5, 0, 0, 0]}, "Temple", "yazd", "Persia"],
-"Temple of Heaven": ["+4 food and +2 gold", {"all": [4, 0, 2, 0, 0]}, "Pagoda", "heaven", "Beijing"],
-"Borobudur": ["+2 food and +30% influence", {"all": [2, 0, 0, 0, 3]}, "Stupa", "borobudur", "Java"],
-"Shwedagon Pagoda": ["+4 gold and +10% influence", {"all": [0, 0, 4, 0, 1]}, "Stupa", "shwedagon", "Yangon"],
-"Karnak": ["+3 industry and +20% influence", {"all": [0, 3, 0, 0, 2]}, "Temple", "karnak", "Egypt"],
-"Newgrange": ["+4 food and +2 scholarship beside hills, +2 food elsewhere", {"all": [2, 0, 0, 0, 0], "hills": [2, 0, 0, 2, 0]}, "Sacred site", "newgrange", "Ireland"],
-"Lalibela": ["+4 industry beside hills, +10% influence and +2 gold", {"all": [0, 0, 2, 0, 1], "hills": [0, 4, 0, 0, 0]}, "Sacred site", "lalibela", "Ethiopia"],
-"Teotihuacan": ["+4 industry and +2 food", {"all": [2, 4, 0, 0, 0]}, "Pyramid shrine", "teotihuacan", "Mexico"],
-"Uppsala temple": ["+4 industry, troops trained by faith are +2 stronger", {"all": [0, 4, 0, 0, 0], "power": 2}, "Sacred site", "uppsala", "Sweden"],
-"Mount Athos": ["+3 scholarship and +3 housing", {"all": [0, 0, 0, 3, 0], "housing": 3}, "Temple", "athos", "Greece"],
-"Ellora Caves": ["+3 industry and +3 scholarship", {"all": [0, 3, 0, 3, 0]}, "Sacred site", "ellora", "India"],
-"Taputapuātea": ["+2 food. +4 food and +2 gold on the coast", {"all": [2, 0, 0, 0, 0], "coast": [4, 0, 2, 0, 0]}, "Sacred site", "marae", "Raiatea"]}
+"Church": ["+2 influence steps and +2 gold", {"all": [0, 0, 2, 0, 2]}, "Church", "cross", "A cross-shaped hall under a bell tower"],
+"Mosque": ["+3 scholarship and +1 food", {"all": [1, 0, 0, 3, 0]}, "Mosque", "crescent", "A courtyard, a dome and a tower to call from"],
+"Synagogue": ["+3 scholarship and happier residents", {"all": [0, 0, 0, 3, 0], "content": 4}, "Synagogue", "hexagram", "A house of assembly and of study"],
+"Mandir": ["+3 food and +10% influence", {"all": [3, 0, 0, 0, 1]}, "Mandir", "om", "A carved tower above a small dark chamber"],
+"Vihara": ["+2 scholarship and happier residents", {"all": [0, 0, 0, 2, 0], "content": 6}, "Vihara", "dharma", "Cells for monks around a white stupa"],
+"Pagoda": ["+2 food and +2 gold", {"all": [2, 0, 2, 0, 0]}, "Pagoda", "yinyang", "Roof upon roof, each a little smaller"],
+"Shinto shrine": ["+30% influence", {"all": [0, 0, 0, 0, 3]}, "Shinto shrine", "torii", "A red gate, then trees, then silence"],
+"Gurdwara": ["+4 food", {"all": [4, 0, 0, 0, 0]}, "Gurdwara", "khanda", "An open kitchen that feeds whoever comes"],
+"Derasar": ["+3 gold and +5 health", {"all": [0, 0, 3, 0, 0], "health": 5}, "Derasar", "ahimsa", "White marble, swept before each step"],
+"Fire temple": ["+3 industry", {"all": [0, 3, 0, 0, 0]}, "Fire temple", "faravahar", "A flame no one alive has seen lit"],
+"Pylon temple": ["+2 industry and +10% influence", {"all": [0, 2, 0, 0, 1]}, "Pylon temple", "ankh", "Two sloping towers and a court of columns"],
+"Peripteral temple": ["+3 scholarship", {"all": [0, 0, 0, 3, 0]}, "Peripteral temple", "bolt", "Columns on every side and a god within"],
+"Sacred grove": ["+2 food and +2 scholarship", {"all": [2, 0, 0, 2, 0]}, "Sacred grove", "triskelion", "Old trees that no axe has touched"],
+"Hof": ["+2 industry, and holy troops are +2 stronger", {"all": [0, 2, 0, 0, 0], "power": 2}, "Hof", "hammer", "A tall timber hall with dragons on its gables"],
+"Ovoo": ["+2 food and +2 industry", {"all": [2, 2, 0, 0, 0]}, "Ovoo", "tengri", "A cairn on the open steppe, tied with blue cloth"],
+"Step shrine": ["+3 industry and +1 food", {"all": [1, 3, 0, 0, 0]}, "Step shrine", "sunwheel", "Steep stairs toward the sun"],
+"Ahu": ["+2 food. +3 food and +1 gold on the coast", {"all": [2, 0, 0, 0, 0], "coast": [3, 0, 1, 0, 0]}, "Ahu", "tide", "A stone platform that faces the sea"],
+"Stone circle": ["+3 food beside hills, +2 food elsewhere", {"all": [2, 0, 0, 0, 0], "hills": [1, 0, 0, 0, 0]}, "Stone circle", "peak", "Standing stones set to the turning year"]}
+## Holy places that older campaigns built as houses of worship.
+const FORMER = {"Göbekli Tepe": "Ovoo", "Oracle of Delphi": "Peripteral temple", "Temple of Solomon": "Synagogue", "Church of the Holy Sepulchre": "Church", "Great Mosque of Djenné": "Mosque", "Great Mosque of Samarra": "Mosque", "Mahabodhi Temple": "Vihara", "Varanasi ghats": "Mandir", "Ise Grand Shrine": "Shinto shrine", "Harmandir Sahib": "Gurdwara", "Fire Temple of Yazd": "Fire temple", "Temple of Heaven": "Pagoda", "Borobudur": "Vihara", "Shwedagon Pagoda": "Vihara", "Karnak": "Pylon temple", "Newgrange": "Stone circle", "Lalibela": "Church", "Teotihuacan": "Step shrine", "Uppsala temple": "Hof", "Mount Athos": "Church", "Ellora Caves": "Derasar", "Taputapuātea": "Ahu"}
 
 ## One holy unit per faith. Fighters grow with the ages; preachers replace the missionary.
 const UNITS = {
@@ -89,17 +112,32 @@ const PREACHERS = ["Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "
 
 ## What computer-led peoples lean toward: [symbol, site, unit].
 const HOMES = {
-"Egypt": ["Kemetism", "Karnak", "Magus"], "Ramesside Egypt": ["Kemetism", "Karnak", "Magus"], "Kush": ["Kemetism", "Karnak", "Zealot"], "Macedon": ["Hellenism", "Oracle of Delphi", "Magus"],
-"Athens": ["Hellenism", "Oracle of Delphi", "Magus"], "Sparta": ["Hellenism", "Oracle of Delphi", "Zealot"], "Rome": ["Hellenism", "Oracle of Delphi", "Palmer"], "Roman Republic": ["Hellenism", "Oracle of Delphi", "Palmer"],
-"Mali": ["Islam", "Great Mosque of Djenné", "Dervish"], "Ayyubids": ["Islam", "Great Mosque of Samarra", "Ghazi"], "Ottomans": ["Islam", "Great Mosque of Samarra", "Ghazi"], "Abbasids": ["Islam", "Great Mosque of Samarra", "Dervish"], "Mughals": ["Islam", "Great Mosque of Samarra", "Dervish"],
-"Scythia": ["Tengrism", "Göbekli Tepe", "Magus"], "Mongolia": ["Tengrism", "Göbekli Tepe", "Magus"], "Huns": ["Tengrism", "Göbekli Tepe", "Zealot"],
-"Tang": ["Taoism", "Temple of Heaven", "Warrior monk"], "Qin": ["Taoism", "Temple of Heaven", "Warrior monk"], "Korea": ["Buddhism", "Temple of Heaven", "Bhikkhu"], "Japan": ["Shinto", "Ise Grand Shrine", "Sōhei"],
-"Persia": ["Zoroastrianism", "Fire Temple of Yazd", "Magus"], "Maurya": ["Buddhism", "Mahabodhi Temple", "Bhikkhu"], "Khmer": ["Hinduism", "Varanasi ghats", "Bhikkhu"], "Majapahit": ["Hinduism", "Borobudur", "Bhikkhu"],
-"Norse": ["Norse faith", "Uppsala temple", "Zealot"], "Iceni": ["Druidry", "Newgrange", "Druid"], "Israel": ["Judaism", "Temple of Solomon", "Palmer"], "Aksum": ["Christianity", "Lalibela", "Palmer"], "Byzantium": ["Christianity", "Mount Athos", "Hospitaller"],
-"Franks": ["Christianity", "Church of the Holy Sepulchre", "Knight Templar"], "France": ["Christianity", "Church of the Holy Sepulchre", "Knight Templar"], "England": ["Christianity", "Church of the Holy Sepulchre", "Hospitaller"],
-"Castile": ["Christianity", "Church of the Holy Sepulchre", "Inquisitor"], "Portugal": ["Christianity", "Church of the Holy Sepulchre", "Jesuit"], "Russia": ["Christianity", "Mount Athos", "Palmer"],
-"Aztec": ["Children of the Sun", "Teotihuacan", "Zealot"], "Maya": ["The Coiled Serpent", "Teotihuacan", "Magus"], "Inca": ["Children of the Sun", "Teotihuacan", "Palmer"],
-"Hawaii": ["The Deep Tide", "Taputapuātea", "Palmer"], "Māori": ["The Deep Tide", "Taputapuātea", "Zealot"], "Haudenosaunee": ["The World Tree", "Göbekli Tepe", "Palmer"]}
+"Egypt": ["Kemetism", "Pylon temple", "Magus"], "Ramesside Egypt": ["Kemetism", "Pylon temple", "Magus"], "Kush": ["Kemetism", "Pylon temple", "Zealot"], "Macedon": ["Hellenism", "Peripteral temple", "Magus"],
+"Athens": ["Hellenism", "Peripteral temple", "Magus"], "Sparta": ["Hellenism", "Peripteral temple", "Zealot"], "Rome": ["Hellenism", "Peripteral temple", "Palmer"], "Roman Republic": ["Hellenism", "Peripteral temple", "Palmer"],
+"Mali": ["Islam", "Mosque", "Dervish"], "Ayyubids": ["Islam", "Mosque", "Ghazi"], "Ottomans": ["Islam", "Mosque", "Ghazi"], "Abbasids": ["Islam", "Mosque", "Dervish"], "Mughals": ["Islam", "Mosque", "Dervish"],
+"Scythia": ["Tengrism", "Ovoo", "Magus"], "Mongolia": ["Tengrism", "Ovoo", "Magus"], "Huns": ["Tengrism", "Ovoo", "Zealot"],
+"Tang": ["Taoism", "Pagoda", "Warrior monk"], "Qin": ["Taoism", "Pagoda", "Warrior monk"], "Korea": ["Buddhism", "Pagoda", "Bhikkhu"], "Japan": ["Shinto", "Shinto shrine", "Sōhei"],
+"Persia": ["Zoroastrianism", "Fire temple", "Magus"], "Maurya": ["Buddhism", "Vihara", "Bhikkhu"], "Khmer": ["Hinduism", "Mandir", "Bhikkhu"], "Majapahit": ["Hinduism", "Vihara", "Bhikkhu"],
+"Norse": ["Norse faith", "Hof", "Zealot"], "Iceni": ["Druidry", "Stone circle", "Druid"], "Israel": ["Judaism", "Synagogue", "Palmer"], "Aksum": ["Christianity", "Church", "Palmer"], "Byzantium": ["Christianity", "Church", "Hospitaller"],
+"Franks": ["Christianity", "Church", "Knight Templar"], "France": ["Christianity", "Church", "Knight Templar"], "England": ["Christianity", "Church", "Hospitaller"],
+"Castile": ["Christianity", "Church", "Inquisitor"], "Portugal": ["Christianity", "Church", "Jesuit"], "Russia": ["Christianity", "Church", "Palmer"],
+"Aztec": ["Children of the Sun", "Step shrine", "Zealot"], "Maya": ["The Coiled Serpent", "Step shrine", "Magus"], "Inca": ["Children of the Sun", "Step shrine", "Palmer"],
+"Hawaii": ["The Deep Tide", "Ahu", "Palmer"], "Māori": ["The Deep Tide", "Ahu", "Zealot"], "Haudenosaunee": ["The World Tree", "Sacred grove", "Palmer"],
+"Comanche": ["The Star Road", "Sacred grove", "Zealot"],
+"United States": ["Christianity", "Church", "Palmer"],
+"Timurids": ["Islam", "Mosque", "Ghazi"],
+"Austria": ["Christianity", "Church", "Jesuit"],
+"Gupta": ["Hinduism", "Mandir", "Bhikkhu"],
+"Chola": ["Hinduism", "Mandir", "Palmer"],
+"Georgia": ["Christianity", "Church", "Hospitaller"],
+"Poland": ["Christianity", "Church", "Hospitaller"],
+"Songhai": ["Islam", "Mosque", "Dervish"],
+"Sweden": ["Christianity", "Church", "Palmer"],
+"Denmark": ["Norse faith", "Hof", "Zealot"],
+"Siam": ["Buddhism", "Vihara", "Bhikkhu"],
+"Holy Roman Empire": ["Christianity", "Church", "Knight Templar"],
+"Hungary": ["Christianity", "Church", "Palmer"],
+"Normans": ["Christianity", "Church", "Knight Templar"], "Morocco": ["Islam", "Mosque", "Ghazi"]}
 
 static func prophet(sim, f):
  for k in f.people: if sim.PEOPLE[k][0] == "Prophet": return k
@@ -116,7 +154,7 @@ static func check(sim, f, rite):
  if holder(sim, rite.mark) >= 0: return "Another people carries that symbol"
  if not str(rite.get("name", "")).strip_edges(): return "Name your religion"
  if not BELIEFS.has(rite.get("belief", "")): return "Choose a belief"
- if not SITES.has(rite.get("site", "")): return "Choose a sacred site"
+ if not SITES.has(rite.get("site", "")): return "Choose a house of worship"
  if not UNITS.has(rite.get("unit", "")): return "Choose a holy unit"
  return ""
 
@@ -163,6 +201,7 @@ static func default_rite(sim, f, belief = ""):
 
 ## Fill in what campaigns from before 0.17 never recorded.
 static func migrate(sim, f):
+ if f.get("site", "") in FORMER: f.site = FORMER[f.site]
  if f.has("mark"): return
  f.mark = ""
  f.site = ""
@@ -175,13 +214,14 @@ static func migrate(sim, f):
  f.holy = rite.unit
 
 ## ---------------------------------------------------------------- effects
-## Rules that apply in this settlement: the beliefs of its people's faith, and its sacred site.
+## Rules that apply in this settlement: the beliefs of its people's faith, its house of worship and any holy place.
 static func rules(sim, c):
  if c.owner >= sim.players.size(): return []
  var f = sim.players[c.owner]
  var out = []
  if f.belief and sim.faithful(c): for k in f.belief: if BELIEFS.has(k): out.append(BELIEFS[k][1])
  if "Sacred site" in c.built and SITES.has(f.get("site", "")): out.append(SITES[f.site][1])
+ for k in c.built: if HOLY.has(k): out.append(HOLY[k][1])
  return out
 
 static func yields(sim, c):

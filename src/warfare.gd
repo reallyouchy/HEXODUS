@@ -5,8 +5,9 @@ extends RefCounted
 const ARMS = {
 "Hunter-gatherer": ["Recon", 0], "Scout": ["Recon", 0], "Ranger": ["Recon", 6],
 "Spearmen": ["Anti-cavalry", 4], "Impi": ["Anti-cavalry", 4], "Pikemen": ["Anti-cavalry", 14], "Anti-tank gun": ["Anti-cavalry", 10], "Missile team": ["Anti-cavalry", 20],
+"Comanche rider": ["Light cavalry", 6], "Iron Brigade": ["Land ranged", 12], "Sparabara": ["Anti-cavalry", 18], "Qauchin": ["Heavy cavalry", 32], "Grenzer": ["Land ranged", 8], "Ashvapati": ["Heavy cavalry", 22], "Sangara": ["Light naval ranged", 10], "Khevsur": ["Land melee", 22], "Winged hussar": ["Heavy cavalry", 28], "Songhai lancer": ["Heavy cavalry", 26], "Hakkapeliitta": ["Light cavalry", 14], "Huscarl": ["Land melee", 22], "Chang suek": ["Heavy cavalry", 26], "Loricatus": ["Heavy cavalry", 38], "Íjász": ["Light cavalry", 6], "Norman knight": ["Heavy cavalry", 34],
 "Continental": ["Land ranged", 8], "Paladin": ["Heavy cavalry", 36], "Mamluk": ["Light cavalry", 14], "Janissary": ["Land ranged", 10], "Mansabdar": ["Heavy cavalry", 28], "Llanero": ["Light cavalry", 8], "Cossack": ["Light cavalry", 12], "Carbantos": ["Light cavalry", 8], "Hwacha": ["Siege", 4], "Jong": ["Heavy naval ranged", 18], "Mohawk warrior": ["Land melee", 6], "Imbangala": ["Land melee", 14], "Bucellarii": ["Heavy cavalry", 26], "Potsdam Giants": ["Land ranged", 12], "Conquistador": ["Heavy cavalry", 24], "Ghulam": ["Light cavalry", 10], "Nim warrior": ["Land melee", 12], "Siege tower": ["Siege", 10], "War cart": ["Heavy cavalry", 10], "Kasir guard": ["Land melee", 18], "Ballista elephant": ["Heavy cavalry", 20], "Toa": ["Land melee", 6], "Redum": ["Anti-cavalry", 8], "Khepesh chariot": ["Light cavalry", 8], "Trireme": ["Light naval melee", 8], "Spartiate": ["Land melee", 20], "Terracotta guard": ["Land ranged", 10], "Legio X Equestris": ["Land melee", 20], "Sarawit": ["Anti-cavalry", 12], "Sacred Band": ["Land melee", 18], "Gibborim": ["Land melee", 19], "Dragão": ["Light cavalry", 12], "Hun raider": ["Light cavalry", 6], "Caravel": ["Light naval ranged", 14], "Watergeus": ["Light naval ranged", 14],
-"Camel archer": ["Light cavalry", 6], "Argive hoplite": ["Anti-cavalry", 14], "Gurkha": ["Land ranged", 8],
+"Camel archer": ["Light cavalry", 6], "Argive hoplite": ["Anti-cavalry", 14], "Gurkha": ["Land ranged", 8], "Colorado": ["Land ranged", 14], "Saadi arquebusier": ["Land ranged", 9],
 "Knight Templar": ["Heavy cavalry", 30], "Hospitaller": ["Heavy cavalry", 26], "Warrior monk": ["Land melee", 8], "Sōhei": ["Anti-cavalry", 14], "Ghazi": ["Light cavalry", 10], "Zealot": ["Land melee", 4], "Nihang": ["Land melee", 14], "Druid": ["Land ranged", 2],
 "Medjay": ["Land melee", 8], "Eagle warrior": ["Land melee", 6], "Holkan": ["Land melee", 6], "Bronze Guard": ["Land melee", 16], "Immortals": ["Land melee", 12], "Samurai": ["Land melee", 20], "Legion": ["Land melee", 20], "Praetorian": ["Land melee", 24], "Infantry": ["Land melee", 16], "Mech infantry": ["Land melee", 34],
 "Archers": ["Land ranged", 2], "Warak'aq": ["Land ranged", 2], "Ta-Seti archers": ["Land ranged", 2], "Crossbowmen": ["Land ranged", 8], "Musketeers": ["Land ranged", 6], "Riflemen": ["Land ranged", 8], "Old Guard": ["Land ranged", 12],
@@ -26,7 +27,7 @@ const NOTES = {
 "Light air": "Wins the sky and intercepts", "Heavy air": "Heavy payload against cities and armor", "Ballistic": "One strike, then it is spent", "Light space": "Fast orbital patrol", "Heavy space": "An armored fortress in orbit"}
 
 const MOUNTED = ["Light cavalry", "Heavy cavalry"]
-const LEVELS = [3, 8, 15, 24, 35, 48]
+const LEVELS = [6, 16, 30, 48, 70, 96]
 const WOODS = ["Forest", "Jungle", "Taiga"]
 
 ## Promotion: [arms that may take it, what it does]. Three are offered at each new level.
@@ -66,7 +67,7 @@ static func pierce(a, d):
  return 1.0 - minf(70.0, armor(d) * bite) / 100.0
 
 ## Experience needed for the next level.
-static func next_level(u): return LEVELS[mini(u.rank, LEVELS.size() - 1)] + 15 * maxi(0, u.rank - LEVELS.size() + 1)
+static func next_level(u): return LEVELS[mini(u.rank, LEVELS.size() - 1)] + 30 * maxi(0, u.rank - LEVELS.size() + 1)
 static func ready(sim, u): return fights(sim, u) and sim.UNITS[u.kind][7] != "Missile" and u.xp >= next_level(u) and offers(u) != []
 
 static func offers(u):
@@ -87,17 +88,31 @@ static func promote(sim, u, k):
  u.hp = mini(100, u.hp + 25)
  return ""
 
-## Enemies whose zone of control covers a tile.
+## Enemies whose zone of control covers a tile. Land holds land and ships hold the sea.
 static func zone(sim, u, id):
  var f = sim.players[u.owner]
+ var wet = sim.world.waterway(id)
  for v in sim.units:
-  if v.owner == u.owner or v.owner not in f.war or not fights(sim, v) or arm(v.kind) in ["Siege", "Recon"] or sim.UNITS[v.kind][7] in ["Air", "Missile", "Space"]: continue
-  if v.at in sim.world.tiles[id].adj and sim.world.waterway(v.at) == sim.world.waterway(id): return true
- return false
+  if v.owner == u.owner or v.owner not in f.war or not sim.Siege.grips(sim, v): continue
+  if (v.at == id or v.at in sim.world.tiles[id].adj) and sim.world.waterway(v.at) == wet: return true
+ return not wet and sim.cities.any(func(c): return c.owner in f.war and id in sim.world.tiles[c.at].adj)
 
-static func held(sim, u, a, b):
- if arm(u.kind) in ["Light cavalry", "Recon", "Light air", "Heavy air", "Light space", "Heavy space", ""]: return false
- return sim.players[u.owner].war.size() > 0 and zone(sim, u, a) and zone(sim, u, b)
+## Stepping into ground the enemy controls ends the march, except for scouts and riders, who slip past.
+static func held(sim, u, _from, b):
+ if arm(u.kind) in ["Light cavalry", "Recon", "Light air", "Heavy air", "Light space", "Heavy space"]: return false
+ return sim.players[u.owner].war.size() > 0 and zone(sim, u, b)
+
+## Power as it stands today: wounded units hit and hold less well.
+static func strength(sim, u): return sim.power(u) * (0.7 + 0.3 * clampf(u.hp, 0, 100) / 100.0)
+
+## Damage from one strength against another. Equals take 30; twice the strength does about 70, half about 13.
+static func blow(a, d): return clampi(int(30.0 * pow(maxf(a, 1.0) / maxf(d, 1.0), 1.2)), 3, 100)
+
+## What the defender gives back to a unit that comes close.
+static func answer(sim, u, target, is_city, ours, theirs):
+ if is_city: return int(blow(theirs, ours) * 0.5)
+ if sim.UNITS[target.kind][2] <= 0: return 0
+ return int(blow(theirs, ours) * 0.75 * pierce(target, u))
 
 ## Matchups, ground and promotions: [attack multiplier, defense multiplier, notes].
 static func matchup(sim, u, target, is_city):
@@ -149,21 +164,18 @@ static func matchup(sim, u, target, is_city):
   if trait_of(target, "Braced"): dfn *= 1.2
   if trait_of(target, "Woodcraft") and there.bio in WOODS: dfn *= 1.2
   if trait_of(target, "Mountaineer") and there.kind == "Hills": dfn *= 1.2
-  # Encirclement: friends standing on opposite sides of the target leave it nowhere to turn.
-  var ring = sim.troops(u.owner).filter(func(v): return v != u and fights(sim, v) and v.at in there.adj)
-  if ring.any(func(v): return sim.world.near(v.at, u.at) > 1.6) and u.at in there.adj:
-   att *= 1.15
-   notes.append("caught between two forces +15%")
  return [att, dfn, notes]
 
 ## Expected result of an attack without fighting it: [damage dealt, damage taken, notes].
 static func forecast(sim, u, target, is_city):
  var mods = sim.combat_mods(u, target, is_city)
- var dealt = sim.power(u) * mods[0] / mods[1]
- if is_city and sim.UNITS[u.kind][7] == "Siege": dealt *= 3
- if not is_city:
-  if target.kind in sim.CIVIL and target.kind != "Hunter-gatherer": dealt *= 2
-  dealt *= pierce(u, target)
- var taken = 0.0
- if sim.world.near(u.at, target.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Missile", "Air"]: taken = 10.0 if is_city else sim.power(target) * 0.47 * mods[1] / mods[0] * pierce(target, u)
+ var ours = strength(sim, u) * mods[0]
+ var theirs = (sim.Siege.strength(sim, target) if is_city else strength(sim, target)) * mods[1]
+ var dealt = float(blow(ours, theirs))
+ if is_city:
+  var hit = sim.Siege.batter(sim, target, int(dealt), sim.UNITS[u.kind][7])
+  dealt = hit[0] + hit[1]
+ else: dealt = maxf(1.0, dealt * pierce(u, target))
+ var taken = 0
+ if sim.world.near(u.at, target.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Missile", "Air"]: taken = answer(sim, u, target, is_city, ours, theirs)
  return [int(dealt), int(taken), mods[2]]

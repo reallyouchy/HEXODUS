@@ -12,7 +12,7 @@ const STATES = [
  ["Palmyra", "Caravan city", "+3 gold and +1 renown each turn", {"gold": 3, "culture": 1}, "Horsemen", "Camel archer", "unit", "A fast mounted archer that strikes 30% harder in the desert"],
  ["Argos", "Warrior city", "New soldiers sworn to you arrive every 12 turns", {"troops": 12}, "Spearmen", "Argive hoplite", "unit", "A shield wall that holds 25% better beside a friend"],
  ["Dodona", "Oracle city", "+3 renown and +1 scholarship each turn", {"culture": 3, "lore": 1}, "Archers", "Whispering oaks", "bonus", "+1 scholarship and +10% influence in every settlement"],
- ["Samarkand", "Silk city", "+2 gold, +1 renown and +1 scholarship each turn", {"gold": 2, "culture": 1, "lore": 1}, "Horse Archer", "Mulberry grove", "infrastructure", "+3 gold and +1 influence from silk"],
+ ["Bukhara", "Silk city", "+2 gold, +1 renown and +1 scholarship each turn", {"gold": 2, "culture": 1, "lore": 1}, "Horse Archer", "Mulberry grove", "infrastructure", "+3 gold and +1 influence from silk"],
  ["Kish", "Granary city", "+5 food each turn in your capital", {"food": 5}, "Spearmen", "Canal garden", "infrastructure", "+4 food beside a river"],
  ["Great Zimbabwe", "Mason city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Great Enclosure", "structure", "+6 industry"],
  ["Rapa Nui", "Carver city", "+2 renown each turn", {"culture": 2}, "Archers", "Moai", "infrastructure", "+3 influence and +1 scholarship on a coastal tile"],
@@ -22,7 +22,13 @@ const STATES = [
  ["Hattusa", "Forge city", "+3 industry each turn in your capital", {"industry": 3}, "Chariot", "Forge treaty", "bonus", "Military units cost 15% less"],
  ["Caral", "Garden city", "+4 food each turn in your capital", {"food": 4}, "Archers", "Peaceful plazas", "bonus", "Room for 3 more residents in every settlement"],
  ["Cahokia", "Mound city", "+3 industry each turn in your capital", {"industry": 3}, "Archers", "Platform mound", "infrastructure", "+2 influence, +1 food and +1 gold on open plains"],
- ["Armagh", "Monastery city", "+2 renown and +2 scholarship each turn", {"culture": 2, "lore": 2}, "Spearmen", "Scriptorium", "structure", "+60% influence"]]
+ ["Armagh", "Monastery city", "+2 renown and +2 scholarship each turn", {"culture": 2, "lore": 2}, "Spearmen", "Scriptorium", "structure", "+60% influence"],
+ ["Beirut", "Printing city", "+3 scholarship and +1 gold each turn", {"lore": 3, "gold": 1}, "Galley", "Printing quarter", "structure", "+7 scholarship"],
+ ["Doha", "Pearl city", "+5 gold each turn", {"gold": 5}, "Camel archer", "Pearl bank", "infrastructure", "+4 gold and +1 influence on shallow sea"],
+ ["Durban", "Surf city", "+3 food each turn in your capital and +1 renown", {"food": 3, "culture": 1}, "Spearmen", "Golden mile", "bonus", "+2 gold, +2 food and +1 influence in every coastal settlement"],
+ ["Havana", "Festival city", "+3 renown and +1 gold each turn", {"culture": 3, "gold": 1}, "Galley", "Cigar hall", "structure", "+60% influence"],
+ ["Kuala Lumpur", "Tin city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Tin dredge", "infrastructure", "+3 industry and +2 gold beside a river"],
+ ["La Paz", "High city", "+2 industry each turn in your capital and +2 renown", {"industry": 2, "culture": 2}, "Archers", "Colorado", "unit", "Riflemen that strike 30% harder at home or from the hills"]]
 const RAPA = 8
 ## [name, temper, what it means, chance of a raid each turn, relations needed for peace, mercenary, price factor]
 const CLANS = [
@@ -143,7 +149,7 @@ static func choices(sim, f, post):
   elif f.opinion[id] < 45: why = "Needs 45 relations"
   elif gold < 40: why = "Needs 40 gold"
   elif post.get("overlord", -1) >= 0 and sim.players[post.overlord].opinion[id] >= f.opinion[id]: why = sim.label(post.overlord) + " is their suzerain"
-  out.append(["Become suzerain", "40 gold   ·   ally, sight and " + unique(post), why])
+  out.append(["Become suzerain", "40 gold   ·   Ally, sight and " + unique(post), why])
  else:
   var truce = post.truce.get(f.id, -1) - sim.turn
   out.append(["Pay tribute", "%d gold   ·   20 turns of peace" % (6 + 3 * f.age), "Peace for %d turns" % truce if truce > 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
@@ -339,9 +345,9 @@ static func income(sim, f):
   f.knowledge += int(ceil(y.get("lore", 0) * share))
   if capital:
    sim.feed(capital, y.get("food", 0) * share)
-   capital.prod += int(y.get("industry", 0) * share)
+   if capital.job: capital.prod += int(y.get("industry", 0) * share)
    if rank == 2 and y.has("troops") and sim.turn % int(y.troops) == 0:
-    sim.spawn(f.id, soldier(sim, f, post), capital.at)
+    sim.spawn(f.id, soldier(sim, f, post), sim.Siege.berth(sim, f.id, "Spearmen", capital.at))
     sim.log_event(f.id, "%s sends you soldiers" % post.label)
 
 static func play_round(sim, rng):
@@ -392,7 +398,7 @@ static func ask(sim, f, post):
  bag.append({"kind": "pop", "arg": most + 2, "text": "Grow a settlement to %d residents" % (most + 2)})
  bag.append({"kind": "camp", "arg": f.get("camps", 0) + 1, "text": "Break a barbarian camp"})
  if sim.has("Trade", f) and post.id not in f.routes: bag.append({"kind": "route", "arg": post.id, "text": "Send a merchant to %s" % post.label})
- if f.faith: bag.append({"kind": "temple", "arg": "Sacred site", "count": towns.filter(func(c): return "Sacred site" in c.built).size() + 1, "text": "Raise another sacred site"})
+ if f.faith: bag.append({"kind": "temple", "arg": "Sacred site", "count": towns.filter(func(c): return "Sacred site" in c.built).size() + 1, "text": "Raise another house of worship"})
  var q = bag[rng.randi() % bag.size()]
  q.until = sim.turn + 40
  q.fresh = true

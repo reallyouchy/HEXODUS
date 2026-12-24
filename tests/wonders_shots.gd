@@ -29,7 +29,7 @@ func run():
 		if k.is_valid_int():
 			for i in sim.world.naturals: if cells[i].natural_id == int(k): views.append([cells[i].natural.replace(" ", "_"), i])
 		else:
-			var list = range(cells.size()).filter(func(i): return (cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else cells[i].kind == k and not cells[i].has("natural_id")) and absf(cells[i].p.y) < 0.75)
+			var list = range(cells.size()).filter(func(i): return (cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].has("amazon") and cells[i].get("outlet", "") == "Delta" if k == "Mouth" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else (cells[i].kind == k or cells[i].bio == k and (cells[i].water or cells[i].kind == "Plains")) and not cells[i].has("natural_id")) and absf(cells[i].p.y) < 0.75)
 			if list: views.append([k, list[int(env("NTH", 0)) * 13 % list.size()]])
 	sim.p.seen.clear()
 	sim.p.vision.clear()
@@ -37,13 +37,14 @@ func run():
 		for i in sim.world.patch(e[1], 7):
 			sim.p.seen[i] = true
 			sim.p.vision[i] = true
+	if OS.get_environment("TURN"): sim.turn = int(env("TURN", 1))
 	var t0 = Time.get_ticks_msec()
 	g.rebuild()
 	print("build ms ", Time.get_ticks_msec() - t0)
 	g.fixed_hour = env("HOUR", 0.7)
 	for e in views:
 		# PART looks at another tile of the same wonder.
-		var part = sim.world.Landmarks.table(sim.world, e[1]) if cells[e[1]].has("natural_id") and cells[e[1]].natural_id > 0 else [e[1]]
+		var part = sim.world.Landmarks.table(sim.world, e[1]) if cells[e[1]].has("natural_id") and cells[e[1]].natural_id > 0 and e[0] != "Mouth" else [e[1]]
 		var aim = part[mini(int(env("PART", 0)), part.size() - 1)]
 		g.focus(aim, true)
 		g.range_now = env("RANGE", 2.6)

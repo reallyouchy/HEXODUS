@@ -21,7 +21,7 @@ const TYPES = {
 const GROUND = ["Fireweed", "Lupine", "Yarrow", "Straw", "Sedge", "Meadow", "Heath", "Fern", "Rush", "Reeds"]
 const BARE = ["Arch", "Granite", "Redstone", "Shale", "IceShard", "Lichen", "Snag"]
 ## The great peaks and cones keep their woods below this height, in the units of the ground itself.
-const TREELINE = {3: 0.1, 4: 0.13, 9: 0.2, 28: 0.19, 29: 0.1, 33: 0.3}
+const TREELINE = {3: 0.1, 4: 0.13, 9: 0.2, 28: 0.19, 29: 0.1, 33: 0.3, 35: 0.3, 36: 0.17, 37: 0.09, 39: 0.24, 40: 0.2, 48: 0.2, 49: 0.1, 50: 0.16, 53: 0.02, 55: 0.2}
 const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge"]
 ## Everything that grows on a tile, worked out in one go.
 static func plant(g, id):
@@ -48,11 +48,21 @@ static func sow(g, id):
  var rng = RandomNumberGenerator.new()
  rng.seed = id * 7919 + w.world_seed
  var coast_flora = preload("res://src/littoral.gd")
+ # Islands that are wonders carry the full-grown country of their own shores, not the weed of the sea they stand in.
+ var isle = t.get("natural_id", -1) in [43, 44, 49, 54]
+ if isle:
+  t = t.duplicate()
+  t.water = false
+  t.kind = "Plains"
+  t.form = ""
+  t.bio = {43: "Savannah", 54: "Tundra"}.get(t.natural_id, "Jungle")
  if t.bio in coast_flora.MARINE: return ready_bed(coast_flora.bed(g, id, rng))
  var redwood = t.get("natural_id", -1) == 6
  var cfg = TYPES.get("Redwoods" if redwood else t.bio, [0, [], "", "Shale"])
  # Conifers belong to the high wonders, whatever the woods round about are made of.
  if t.get("natural_id", -1) in [26, 28, 31, 33]: cfg = TYPES.Taiga
+ # Iceland has the dwarf scrub and heath of the tundra, and no trees.
+ if t.get("natural_id", -1) == 54: cfg = [90, ["DwarfWillow", "DwarfBirch", "DwarfWillow"], "Heath", "Shale"]
  # Nothing but bamboo grows in the grove.
  if t.get("natural_id", -1) == 32: cfg = [0, [], "Fern", "Lichen"]
  # The shores of a lake carry the plants of the country round about, and reeds in the shallows.
@@ -68,6 +78,16 @@ static func sow(g, id):
  var treeline = TREELINE.get(t.get("natural_id", -1), INF)
  var result = []
  var trees = cfg[0]
+ if isle: trees = {43: 46, 44: 420, 49: 90, 54: 90}[t.natural_id]
+ # The forest is thickest about the cenote, where there is always water.
+ if t.get("natural_id", -1) == 56: trees = 120
+ # Acadia is one unbroken wood of maple, birch and spruce, thicker than any about it.
+ if t.get("natural_id", -1) == 55: trees = 190
+ # The Amazon's forest closes over its banks and runs on into the country on every side.
+ if t.get("natural_id", -1) == 42 or t.has("amazon"): trees = 230
+ elif t.bio in ["Jungle", "Forest", "Swamp"] and t.kind in ["Plains", "Hills"] and t.adj.any(func(a): return w.tiles[a].get("natural_id", -1) == 42 or w.tiles[a].has("amazon")):
+  cfg = TYPES.Jungle
+  trees = 150
  var geo = cfg[3]
  if t.kind == "Volcano":
   trees = int(trees * 0.6)
@@ -125,14 +145,17 @@ static func sow(g, id):
    b = 1.0 - b
   var v = (t.p + (t.corners[k] - t.p) * a + (t.corners[k - 1] - t.p) * b).normalized()
   var dist = v.distance_to(t.p) / w.spacing
-  if t.kind == "Volcano" and dist < 0.37: return
+  if t.kind == "Volcano" and dist < 0.37 or t.get("natural_id", 0) == 56 and dist < 0.36: return
 
   if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): return
   var s = w.landscape(v, id)
+  # Nothing takes root on living ice.
+  if s.size() > 4 and s[4] and (s[4].y > 0.98 or t.get("natural_id", -1) == 54 and s[4].w > 0.4): return
   # Height as it would be on a world of standard size.
   var h = s[0] / w.lay
   var rock = n >= trees + herbs
   var herb = not rock and n >= trees
+  if t.get("natural_id", 0) == 55 and h < w.Landmarks.tarn(w, id, 55) + 0.003: return
   if not rock and not t.water and seaside and t.bio != "Mangroves" and h < 0.022: return
   var kind = geo
   var size = rng.randf_range(0.061, 0.161)
@@ -154,6 +177,10 @@ static func sow(g, id):
    if lake and herb and s[2] > 0.05 and s[2] < 1.0 and w.detail.get_noise_3dv(v * 2.7) > -0.02: pool = true
    if pool and not herb and t.bio != "Swamp": return
    if pool and herb and rng.randf() < 0.35: return
+   if t.get("natural_id", 0) == 51:
+    # Papyrus lines the channels; the islands and the open water stay clear enough to be seen.
+    var fan = w.Landmarks.delta(w, t.wonder_center, v)
+    if fan.x > 0.05 or pool or rng.randf() < 0.55: return
    if h < 0.012 or (s[2] > 0.04 and not pool) or h > 0.26 + 0.24 * t.heat and not mesa: return
    # Nothing clings to the walls between.
    if mesa and h > foot + 0.09 and h < foot + 0.33: return
