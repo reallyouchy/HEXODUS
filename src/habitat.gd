@@ -10,7 +10,7 @@ const TYPES = {
  "Taiga": [42, ["Fir", "Fir", "Sprig", "Sprig", "Birchwood"], "Heath", "Granite"],
  "Forest": [47, ["Aspen", "Rowan", "Birchwood", "Alder", "Rowan", "Aspen", "Alder", "Birchwood", "Aspen", "Rowan", "Fir"], "Fern", "Lichen"],
  "Jungle": [44, ["Canopy", "Canopy", "Palm", "Canopy", "Willow"], "Fern", "Lichen"],
- "Savannah": [5, ["Thorn", "Thorn", "SavannaGiant"], "Straw", "Redstone"],
+ "Savannah": [5, ["Thorn"], "Straw", "Redstone"],
  "Grassland": [2, ["Aspen", "Rowan", "Alder", "Rowan", "Birchwood"], "Meadow", "Granite"],
  "Wetland": [14, ["Willow", "Mangrove", "Snag"], "Rush", "Lichen"],
  "Tundra": [12, ["DwarfWillow", "DwarfWillow", "Sprig", "DwarfBirch", "DwarfWillow", "DwarfBirch"], "Heath", "Shale"],

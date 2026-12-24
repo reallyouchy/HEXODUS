@@ -506,7 +506,7 @@ void fragment(){
 		snow*=1.-.97*smoothstep(.125+.096*ice,.34+.085*ice,mask);
 		float cover=freeze*(1.-smoothstep(.2,.5,warmth))*(1.-dry*.78);
 		snow=max(snow,smoothstep(.26,.76,cover+relief*.31+.18*(f2-.5))*(1.-smoothstep(.17,.54,mask)));
-		if(mark==5.||mark==14.||mark==17.||mark==30.||mark>=35.&&mark<=51.||mark==54.||mark==58.||mark>=59.&&mark<=64.)snow=0.;
+		if(mark==5.||mark==10.||mark==29.||mark==14.||mark==17.||mark==30.||mark>=35.&&mark<=51.||mark==54.||mark==58.||mark>=59.&&mark<=64.)snow=0.;
 		if(alien)snow*=ice;
 		vec3 frost=mix(vec3(.53,.66,.78),vec3(.88,.87,.86),.23+.52*f2+.2*gd.a);
 		col=mix(col,frost*(.85+.28*gd.a-.25*cracks),snow);
@@ -569,19 +569,33 @@ void fragment(){
 			}
 			if(mark==4.||mark==5.||mark==10.){
 				// Summits hold their snow all year; fingers of it run down the gullies.
-				float cap=mark==4.?.44:(mark==5.?.325:.40);
+				float cap=mark==4.?.44:(mark==5.?.325:.37);
 				float gully=mark==4.?.2*(vnoise(vec3(place.x*21.,alt*2.,place.z*21.))-.5):.09*sin(atan(vent_xy.y,vent_xy.x)*(mark==10.?11.:7.)+f1*5.);
 				float hold=smoothstep(cap-.03,cap+.05,alt+gully+.12*(f2-.5)-(mark==4.?1.5*max(0.,slope-.16+.12*(f1-.5)):0.));
 				if(mark==5.){
 					// Kibo's ice lies on the flat top and hangs a little way over the rim in uneven tongues.
 					float tongue2=vnoise(vec3(normalize(vent_xy+1e-5)*2.3,2.))*.75+vnoise(vec3(normalize(vent_xy+1e-5)*4.7,5.))*.25;
-					hold=1.-smoothstep(-.012,.014,r0-.128-.07*smoothstep(.25,.8,tongue2)+.03*(f2-.5)+.02*(f1-.5));
+					hold=1.-smoothstep(-.012,.014,r0-.1-.075*smoothstep(.25,.8,tongue2)+.03*(f2-.5)+.02*(f1-.5));
 				}
 				vec3 bare_rock=mark==4.?mix(vec3(.3,.31,.35),vec3(.55,.52,.47),f2):mix(vec3(.3,.25,.25),vec3(.45,.37,.34),f2);
 				float up_high=mark==5.?smoothstep(.2,.3,alt):smoothstep(.14,.3,alt);
+				if(mark==5.){
+					// Rainforest girdles the mountain, then heath, then bare cinder.
+					col=mix(col,mix(vec3(.13,.21,.08),vec3(.27,.35,.14),f2)*(.8+.4*gd.b),.8*smoothstep(.09,.13,alt+.05*(f1-.5))*(1.-smoothstep(.17,.23,alt+.06*(f2-.5))));
+					col=mix(col,vec3(.45,.41,.27)*(.85+.3*gd.b),.6*smoothstep(.17,.22,alt+.05*(f2-.5)));
+				}
 				col=mix(col,bare_rock*(.75+.5*gd.b),up_high*.8);
 				if(mark==4.)col=mix(col,vec3(.74,.62,.44),up_high*.6*smoothstep(.05,.0,abs(alt-.92+.05*(f2-.5))));
 				col=mix(col,vec3(.9,.93,.97)*(.9+.12*gd.a),hold);
+			}
+			if(mark==29.){
+				// The Matterhorn: dark gneiss with old gold in it, snow on every ledge and on the fields about its feet.
+				vec3 rock_=mix(vec3(.24,.23,.24),vec3(.55,.50,.44),f2*.55+gd.b*.45)*(.78+.3*smoothstep(0.,.4,fract(alt*30.+f1*1.5)));
+				rock_=mix(rock_,vec3(.60,.47,.32),.35*smoothstep(.55,.72,f1));
+				float high_=smoothstep(.13,.2,alt+.06*(f2-.5));
+				col=mix(col,rock_,max(high_,smoothstep(.25,.4,slope)*smoothstep(.05,.1,alt)));
+				float lie_=smoothstep(.19,.27,alt+.1*(f1-.5)+.06*(f2-.5))*(1.-smoothstep(.27,.40,slope+.18*(f2-.5)-.1*smoothstep(.4,.6,alt)));
+				col=mix(col,vec3(.90,.93,.97)*(.88+.16*gd.a),lie_);
 			}
 			if(mark==12.){
 				// Heat bands of a hot spring: deep blue throat, turquoise, green, yellow, orange. Beyond the brim
@@ -617,7 +631,11 @@ void fragment(){
 				head=mix(head,vec3(.17,.16,.155),smoothstep(.07,.3,steep_face));
 				col=mix(col,head,col_);
 			}
-			if(mark==19.&&chalk>.3){
+			if(mark==19.&&chalk>.02){
+				// Travertine as white as cotton, thinning out into the grass.
+				vec3 lime=mix(vec3(.84,.83,.79),vec3(.97,.97,.95),f2*.6+gd.a*.4);
+				lime=mix(lime,vec3(.80,.72,.58),.3*smoothstep(.6,.78,f1));
+				col=mix(col,lime,smoothstep(.12,.6,chalk+.35*(f2-.5)+.3*(f1-.5)));
 				// Water the colour of the sky stands in every basin of the travertine.
 				float flat_=1.-smoothstep(.035,.10,slope);
 				float brim=smoothstep(.42,.6,vnoise(place*31.)*.4+vnoise(place*11.)*.6+.12*flat_);
@@ -794,17 +812,14 @@ void fragment(){
 				col=mix(col,isle_,smoothstep(.006,.016,alt)*(1.-smoothstep(.05,.09,alt))*.85);
 			}
 			if(mark==63.){
-				// Old Faithful: pale sinter that frays into the grass, tawny and rust where warm water still runs.
-				vec3 sinter=mix(vec3(.60,.57,.52),vec3(.86,.84,.80),f2*.55+gd.b*.45);
+				// Old Faithful: pale sinter that frays into the grass, darker where the water runs away.
+				vec3 sinter=mix(vec3(.70,.67,.61),vec3(.91,.89,.85),f2*.55+gd.b*.45);
 				sinter=mix(sinter,vec3(.55,.52,.42),.5*smoothstep(.5,.7,f1));
 				float fray=smoothstep(.12,.55,chalk+.5*(f2-.5)+.25*(gd.b-.5));
 				col=mix(col,sinter,fray*.92);
-				// Warm run-off is orange; where the stain deepens it turns gold and green, and the open pools are blue.
-				vec3 mat_=mix(vec3(.86,.45,.12),vec3(.60,.27,.10),f2);
-				mat_=mix(mat_,vec3(.93,.76,.24),smoothstep(.4,.7,chalk)*smoothstep(.56,.68,redrock));
-				mat_=mix(mat_,vec3(.20,.72,.62),smoothstep(.4,.7,chalk)*smoothstep(.70,.80,redrock));
-				mat_=mix(mat_,vec3(.03,.36,.66),smoothstep(.4,.7,chalk)*smoothstep(.84,.97,redrock));
-				col=mix(col,mat_,smoothstep(.12,.45,redrock)*.92);
+				// The threads of run-off are wet stone, grey and tan. Colour belongs to the prismatic spring.
+				vec3 mat_=mix(vec3(.47,.43,.37),vec3(.62,.55,.45),f2);
+				col=mix(col,mat_,smoothstep(.12,.5,redrock)*.7);
 			}
 			if(mark==64.||mark_nb==64.){
 				// The Dead Sea: the desert itself runs down to it. Bright teal rims the deep water, and salt lies white along the edge.
@@ -965,10 +980,11 @@ void fragment(){
 				float w=(mark==51.?1.-sh:0.)+(mark_nb==51.?sh:0.);
 				float wall_=smoothstep(.20,.42,slope+.12*(f2-.5))*smoothstep(.07,.12,alt);
 				float bed_=fract(alt*31.+f1*1.2);
-				vec3 sand=mix(vec3(.45,.42,.38),vec3(.76,.70,.61),f2*.55+gd.b*.45)*(.70+.42*smoothstep(0.,.3,bed_));
+				vec3 sand=mix(vec3(.40,.34,.27),vec3(.78,.67,.50),f2*.55+gd.b*.45)*(.70+.42*smoothstep(0.,.3,bed_));
 				sand=mix(sand,vec3(.24,.24,.24),.5*smoothstep(.55,.75,vnoise(vec3(place.x*41.,alt*3.,place.z*41.))));
 				vec3 fyn=mix(vec3(.25,.33,.17),vec3(.47,.50,.30),f2)*(.8+.4*gd.b);
-				fyn=mix(fyn,vec3(.63,.60,.53),.5*smoothstep(.56,.72,f1));
+				fyn=mix(fyn,vec3(.50,.36,.19),.55*smoothstep(.52,.7,f1));
+				fyn=mix(fyn,vec3(.63,.60,.53),.4*smoothstep(.62,.76,f2));
 				col=mix(col,mix(fyn,sand,wall_),w*smoothstep(.03,.09,alt));
 			}
 			if(mark==17.){

@@ -2797,19 +2797,11 @@ func wonder_air(i, t):
   52:
    # The eruption: one tall jet that breaks into cloud and leans away on the wind.
    var jet = QuadMesh.new()
-   jet.size = Vector2(0.72, 0.84) * u
+   jet.size = Vector2(0.8, 0.96) * u
    var steam = mesh_node(maps, jet, steam_mat)
    steam.cast_shadow = 0
    steam.transform = Transform3D(pose(t.p), t.p * (R + w.landscape(t.p, i)[0] + jet.size.y * 0.49))
    for k in 4: haze(at.call(0.05 * sin(k * 1.6), 0.05 * cos(k * 1.6)), Vector2(0.17, 0.07) * u, i, 0.4)
-   # Every pool breathes, and a lesser vent plays beside the great one.
-   for e in Planet.Landmarks.GEYSER_POOLS: haze(at.call(e[0], e[1]), Vector2(e[2] * 3.0, e[2] * 2.2) * u, i, 0.34)
-   var small = QuadMesh.new()
-   small.size = Vector2(0.2, 0.24) * u
-   var puff = mesh_node(maps, small, steam_mat)
-   puff.cast_shadow = 0
-   var there = at.call(-0.27, -0.1)
-   puff.transform = Transform3D(pose(there), there * (R + w.landscape(there, i)[0] + small.size.y * 0.47))
   53: lake_sheet(i, ax, 0.0, 0.0, 0.92, 0.36, Color(1.0, 0, 0, 0.45))
   55: lake_sheet(i, ax, -0.2, -0.15, 0.27, 0.09)
   56:

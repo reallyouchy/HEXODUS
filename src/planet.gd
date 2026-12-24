@@ -1514,7 +1514,7 @@ func natural_fits(k, t, exact = true):
   3: return t.kind == "Mountains" and inland(t) and t.adj.filter(func(a): return tiles[a].kind in ["Mountains", "Hills"]).size() >= (3 if exact else 1)
   4: return not t.water and t.river < 0 and inland(t) and absf(t.p.y) < 0.42
   5: return not t.water and t.kind == "Plains" and t.river < 0 and inland(t)
-  6: return not t.water and t.kind in ["Plains", "Hills"] and (not exact or t.adj.any(func(a): return tiles[a].water or tiles[a].adj.any(func(b): return tiles[b].water)))
+  6: return not t.water and t.kind in ["Plains", "Hills"] and seas(t) >= 1 and (not exact or seas(t) <= 3)
   7: return not t.water and t.river >= 0 and t.kind in ["Hills", "Plains"] and inland(t) and not tiles[t.river].water
   8: return t.kind == "Plains" and t.river < 0 and inland(t) and not t.adj.any(func(a): return tiles[a].kind in ["Mountains", "Volcano"])
   9: return not t.water and t.kind in ["Mountains", "Volcano", "Hills"] and t.river < 0 and seas(t) in [0, 1, 2, 3] and t.adj.filter(func(a): return tiles[a].kind == "Mountains").size() < 3
@@ -1625,6 +1625,15 @@ func prepare(k, area):
  for id in area:
   var t = tiles[id]
   if k in MARINE_NATURALS: continue
+  if k == 28:
+   # The Matterhorn stands among its fellows, never alone on a meadow.
+   for a in t.adj:
+    var o = tiles[a]
+    if o.water or o.river >= 0 or a in starts or o.has("natural_id") or o.kind == "Volcano": continue
+    o.kind = "Mountains" if t.adj.find(a) % 3 != 1 else "Hills"
+    o.rug = maxf(o.rug, 0.1)
+    o.base = clampf(o.base, 0.14, 0.2)
+    o.res = ""
   if k == 3:
    # A lone peak gets company: at least two shoulders to stand between.
    var near = t.adj.filter(func(a): return not tiles[a].water and tiles[a].river < 0 and a not in starts and not tiles[a].has("natural_id"))
@@ -1688,6 +1697,8 @@ func footprint(k, center, taken):
     if k in MARINE_NATURALS and (not t.water or t.kind == "Lake" or t.bio in ["Sea ice", "Mangroves"]): continue
     if k in [29, 45] and not calm(t): continue
     if k == 45 and seas(t) < 1: continue
+    # The redwoods keep to the fog belt.
+    if k == 6: v_ = 6.0 * float(seas(t) in [1, 2, 3])
     if k in [44, 54] and seas(t) < t.adj.size(): v_ = -6.0
     if k == 17 and (not calm(t) or seas(t) < 1): continue
     if k in [10, 40, 47]:
@@ -1810,7 +1821,7 @@ func place_naturals(earth):
     if k in [1, 5, 6, 7, 24, 25, 30, 32, 42] and t.kind in ["Mountains", "Volcano"]: continue
     if (k in RIVERINE or k == 25) and not close and pass_ < 2: continue
     var score = rand.randf() + 5.0 * int(right)
-    if pass_ > 1: score += 3.0 * int(close) - 9.0 * off_climate(k, t)
+    if pass_ > 1: score += 3.0 * int(close) - 60.0 * off_climate(k, t)
     if k == 3: score += t.base * 4.0 + 0.5 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
     if k == 4: score += 1.2 * t.adj.filter(func(a): return tiles[a].river < 0).size() + 0.7 * t.adj.filter(func(a): return tiles[a].bio in ["Savannah", "Grassland", "Jungle"]).size()
     if k in [4, 9]: score -= 0.6 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
@@ -3166,12 +3177,13 @@ func kilimanjaro(h, v, t, id, d, plain):
  var r = d + 0.014 * detail.get_noise_3dv(v * 3.0)
  var own = 1.0 - smoothstep(0.36, 0.56, d)
  h = lerpf(h, plain, own)
- var steep = clampf((r - 0.17) / 0.4, 0.0, 1.0)
- var cone = 0.25 * (1.0 - lerpf(steep, smoothstep(0.0, 1.0, steep), 0.45)) + 0.135 * pow(1.0 - smoothstep(0.24, wide, r), 1.25)
- var bowl = 0.02 * (1.0 - smoothstep(0.09, 0.13, r)) - 0.013 * (1.0 - smoothstep(0.0, 0.05, r))
- var at = Vector2(along.dot(east), along.dot(north)) / spacing - Vector2(0.42, 0.05)
+ # A flat top, shoulders that fall away and then run out for ever: a shield, not a dome.
+ var steep = clampf((r - 0.1) / 0.5, 0.0, 1.0)
+ var cone = 0.22 * pow(1.0 - steep, 1.75) * (1.0 - 0.12 * smoothstep(0.0, 0.08, steep) * absf(sin(turn * 2.0 + 0.7))) + 0.13 * pow(1.0 - smoothstep(0.05, wide, r), 1.6)
+ var bowl = 0.018 * (1.0 - smoothstep(0.06, 0.095, r)) - 0.012 * (1.0 - smoothstep(0.0, 0.04, r))
+ var at = Vector2(along.dot(east), along.dot(north)) / spacing - Vector2(0.36, 0.04)
  var crag = absf(ridges.get_noise_3dv(v * 6.0))
- var mawenzi = (0.05 + 0.08 * crag) * (1.0 - smoothstep(0.0, 0.11, at.length() + 0.06 * crag))
+ var mawenzi = (0.075 + 0.09 * crag) * (1.0 - smoothstep(0.0, 0.14, at.length() + 0.06 * crag))
  var gullies = 0.011 * absf(sin(turn * 8.0 + 2.0 * detail.get_noise_3dv(v * 2.0))) * smoothstep(0.21, 0.3, r) * (1.0 - smoothstep(0.36, 0.55, r))
  return h + cone - bowl + mawenzi - gullies
 

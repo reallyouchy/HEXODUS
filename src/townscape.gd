@@ -698,12 +698,26 @@ func landmark(i, t, out):
     put(out, "Moso_%d" % (j % 3), spot(v, i, a * 3.0, 0.6 + 0.42 * rand(i, j)))
   5, 20, 22: bare[i] = 0.97
   6:
-   # Old growth: giants in loose company, their crowns well clear of the ordinary forest.
-   for j in 26:
-    var a = j * GOLDEN + rand(i, 2) * TAU
-    var r = 0.5 * sqrt((j + 0.5) / 26.0)
-    var v = offset(i, sin(a) * r, cos(a) * r)
-    if depth(v, i) > 0.04 and ground_ok(v, i, 0.05, 1.4): put(out, "Redwood_%d" % (j % 3), spot(v, i, a, 0.82 + 0.4 * rand(i, j)))
+   # Old growth in the fog belt: tallest and closest along the shore, then smaller and farther apart until, a tile
+   # inland, the last of them stand scattered in the ordinary woods.
+   var middle = w.tiles[i].wonder_center
+   if i == middle:
+    var group = w.Landmarks.table(w, i)
+    var shore = {}
+    for a in group: for b in w.tiles[a].adj: for c in [b] + w.tiles[b].adj: if w.tiles[c].water and w.tiles[c].kind != "Lake": shore[c] = true
+    for a in group: for b in [a] + w.tiles[a].adj:
+     if w.tiles[b].water or b != a and (b in group or shore.has(-b - 1)): continue
+     if b != a: shore[-b - 1] = true
+     for j in 40:
+      var a_ = j * GOLDEN + rand(b, 2) * TAU
+      var r = 0.56 * sqrt((j + 0.5) / 40.0)
+      var v = offset(b, sin(a_) * r, cos(a_) * r)
+      if w.locate(v, b) != b: continue
+      var gap = 1.6
+      for c in shore: if c >= 0: gap = minf(gap, v.distance_to(w.tiles[c].p) / w.spacing - 0.5)
+      var near_ = exp(-pow(maxf(0.0, gap) / 0.62, 1.5)) * (1.0 if b in group else 0.55)
+      if rand(b, j + 7) > 0.12 * float(b in group) + near_ or not ground_ok(v, b, 0.03, 1.4): continue
+      put(out, "Redwood_%d" % (j % 3), spot(v, b, a_, (0.5 + 0.55 * near_) * (0.85 + 0.35 * rand(b, j))))
   8, 10, 14: bare[i] = 0.9
   9: bare[i] = 0.5
   11:

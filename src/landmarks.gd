@@ -193,7 +193,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var r = d + 0.012 * n1
    var own = 1.0 - smoothstep(0.42, 0.95, d)
    y = lerpf(y, low, own * land)
-   y += land * big * (0.58 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 1.72) - 0.05 * (1.0 - smoothstep(0.015, 0.055, d)) - 0.012 * absf(sin(turn * 8.0 + 2.0 * n1)) * smoothstep(0.06, 0.2, d) * (1.0 - smoothstep(0.35, 0.7, d)))
+   y += land * big * (0.52 * pow(clampf(1.0 - r / 0.99, 0.0, 1.0), 2.05) - 0.04 * (1.0 - smoothstep(0.015, 0.055, d)) - 0.009 * absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.2, d) * (1.0 - smoothstep(0.35, 0.7, d)))
    stain(dye, LAVA, 0.5 * land * (1.0 - smoothstep(0.24, 0.5, d + 0.12 * n1)))
   10:
    # Forty thousand columns: a pavement that leaves the land, steps down and runs out under the sea.
@@ -291,15 +291,20 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y = lerpf(y, downs, own * lerpf(1.0, smoothstep(0.35, 0.8, y / maxf(low + 0.1, 0.01)), smoothstep(0.0, 0.12, sea)))
    stain(dye, CHALK, 0.62 * (1.0 - smoothstep(0.78, 0.98, d)))
   18:
-   # Travertine: hot water has laid down scalloped basins, one under another, over a whole hillside.
-   var env = (1.0 - smoothstep(0.26, 0.5, absf(s) + 0.1 * n1)) * (1.0 - smoothstep(0.3, 0.52, -f + 0.1 * n1)) * (1.0 - smoothstep(0.4, 0.5, f)) * (1.0 - smoothstep(0.41, 0.54, d + 0.08 * n1))
-   var run = clampf((0.42 - f - 0.35 * s * s + 0.05 * n1) / 0.72, 0.0, 1.0)
-   var q = run * 7.0 + 0.5 * sin(s * 34.0 + 9.0 * floorf(run * 7.0)) + 1.6 * n1
+   # Travertine: hot water spills from the brow of a hill and has laid down scalloped basins, one under another, all the
+   # way to its foot. The hill itself is grass, and rises and falls with the country round it.
+   var hill = pow(1.0 - smoothstep(0.05, 0.8, Vector2(f * 0.85 + 0.16, s * 0.8).length() + 0.05 * n1), 1.25)
+   y = lerpf(y, low, 1.0 - smoothstep(0.45, 0.92, d))
+   var brow = 0.15 * big * hill
+   var spread = 0.16 + 0.2 * smoothstep(-0.25, 0.4, f)
+   var env = (1.0 - smoothstep(spread, spread + 0.16, absf(s) + 0.12 * n1 + 0.03 * n2)) * smoothstep(-0.34, -0.2, f + 0.08 * n1) * (1.0 - smoothstep(0.4, 0.58, f + 0.1 * n1))
+   # Each step is a flat pool with a low lip, and its edge swells out in lobes.
+   var lobe = 0.5 * absf(sin(s * 19.0 + 5.0 * n1)) + 0.9 * w.detail.get_noise_3dv(v * 9.0)
+   var q = brow / 0.0125 + 0.55 * lobe
    var part = fposmod(q, 1.0)
-   var stair = clampf((floorf(q) + smoothstep(0.7, 0.92, part) + 0.14 * smoothstep(0.55, 0.68, part) * (1.0 - smoothstep(0.7, 0.8, part))) / 7.0, 0.0, 1.1)
-   y = lerpf(y, low, 1.0 - smoothstep(0.4, 0.85, d))
-   y += 0.18 * big * lerpf(run, stair, 0.94 * env) * env
-   stain(dye, CHALK, smoothstep(0.12, 0.5, env) * smoothstep(-0.5, -0.3, f))
+   var stair = floorf(q) + smoothstep(0.62, 0.94, part) + 0.1 * smoothstep(0.44, 0.56, part) * (1.0 - smoothstep(0.58, 0.68, part))
+   y += lerpf(brow, (stair - 0.55 * lobe * 0.6) * 0.0125, 0.85 * smoothstep(0.15, 0.7, env) * smoothstep(0.01, 0.03, brow))
+   stain(dye, CHALK, smoothstep(0.0, 0.8, env))
   19:
    # A bundle of columns as tall as a town, flaring at the foot into a cone of its own fallen rock.
    var r = d + 0.03 * n1
@@ -444,15 +449,18 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var lean = off - ax[0] * 0.05 * smoothstep(0.3, 0.0, d)
    var a = atan2(lean.dot(ax[1]), lean.dot(ax[0]))
    var r0 = lean.length()
+   # Flat faces between four straight ridges: the plan of the peak is a square stood on its corner.
+   var plan = r0 * (absf(cos(a)) + absf(sin(a)))
+   var r = lerpf(plan, r0, 0.18) * (1.0 + 0.05 * sin(a * 2.0 + 0.6)) + 0.01 * n1 * smoothstep(0.02, 0.15, r0)
+   var spire = 0.3 * clampf(1.0 - r / 0.62, 0.0, 1.0) + 0.7 * pow(clampf(1.0 - r / 0.5, 0.0, 1.0), 1.5)
+   # The shoulder on the Hörnli ridge, and the snowfields and spurs its feet stand in.
    var ridge = pow(absf(cos(a * 2.0)), 3.0)
-   var r = r0 * (1.2 - 0.42 * ridge) + 0.012 * n1
-   var spire = pow(clampf(1.0 - r / 0.42, 0.0, 1.0), 1.22 - 0.2 * ridge)
-   # The shoulder on the Hörnli ridge, and the flat snowfields its feet stand in.
-   var notch = 0.03 * exp(-pow((r0 - 0.13) / 0.02, 2.0)) * ridge
-   var skirt = 0.17 * big * pow(clampf(1.0 - (d + 0.05 * n1) / 0.9, 0.0, 1.0), 1.3)
-   var env = 1.0 - smoothstep(0.55, 0.92, d)
+   var notch = 0.022 * exp(-pow((r0 - 0.15) / 0.03, 2.0)) * ridge
+   var spur = 1.0 - absf(w.ridges.get_noise_3dv(v * 3.2))
+   var skirt = big * (0.15 + 0.09 * spur * spur) * pow(clampf(1.0 - (d + 0.05 * n1) / 0.95, 0.0, 1.0), 1.15)
+   var env = 1.0 - smoothstep(0.6, 0.96, d)
    y = lerpf(y, minf(y, low + 0.12) , env)
-   y = maxf(y, lerpf(y, low + skirt + big * (0.66 * spire + notch) + 0.012 * n2 * smoothstep(0.03, 0.12, r0), env))
+   y = maxf(y, lerpf(y, low + skirt + big * (0.52 * spire + notch) + 0.007 * n2 * smoothstep(0.03, 0.12, r0), env))
   29:
    # One long massif over both tiles, rising out of the steppe in spurs and scree: three blunt towers of granite close
    # together at one end, the horns with their dark caps in the middle, snowy Paine Grande at the other, and a lake
@@ -783,14 +791,15 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # the lovers' beach lies open to both waters, one last crag with the arch at its foot, and the stacks beyond.
    var own = 1.0 - smoothstep(0.62, 0.97, d)
    var spine = s - 0.06 * sin(f * 4.2 + 0.4) - 0.03 * n1
-   var out = smoothstep(-0.42, -0.1, f)
+   var out = smoothstep(-0.68, -0.4, f)
    # Cut away on both flanks well past the edge of the hex, so the land narrows in one long line to the last rock.
    var flank = 1.0 - smoothstep(0.9, 1.0, d)
    y = lerpf(y, lerpf(low + 0.012 + 0.012 * n1, minf(y, low), out), own * 0.85)
-   var shore = lerpf(0.62, 0.13, smoothstep(-0.5, 0.72, f)) + 0.03 * n1 + 0.05 * exp(-pow((f - 0.66) / 0.1, 2.0))
+   # One even taper from the breadth of the mainland to nothing.
+   var shore = 0.03 + 0.62 * pow(clampf((1.25 - f) / 1.85, 0.0, 1.0), 2.1) + 0.016 * n1
    y = lerpf(y, minf(y, -0.05), flank * out * smoothstep(shore, shore + 0.1, absf(spine)))
    # Sand from side to side as far as the last crag.
-   var sand = (1.0 - smoothstep(shore * 0.75, shore + 0.05, absf(spine))) * (1.0 - smoothstep(0.98, 1.1, f)) * out
+   var sand = (1.0 - smoothstep(shore * 0.75, shore + 0.05, absf(spine))) * (1.0 - smoothstep(1.1, 1.24, f)) * out
    y = lerpf(y, maxf(y, 0.016 + 0.004 * n1), sand * own)
    var form = 0.0
    for e in CAPE:
@@ -800,8 +809,8 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # Old joints split the rock into blocks and buttresses.
    var seam = absf(w.ridges.get_noise_3dv(v * 15.0))
    form *= 0.8 + 0.42 * smoothstep(0.0, 0.3, seam)
-   y = maxf(y, y * float(f < 0.98) + form * own - 0.05 * float(f >= 0.98) * float(form < 0.02))
-   for e in [[1.27, 0.02, 0.05, 0.12], [1.36, -0.05, 0.034, 0.07], [1.2, 0.17, 0.03, 0.04]]:
+   y = maxf(y, maxf(y, 0.0) * float(f < 1.1) + form * own - 0.05 * float(f >= 1.1) * float(form < 0.02))
+   for e in [[1.29, 0.0, 0.045, 0.085], [1.38, 0.012, 0.03, 0.05], [1.45, 0.0, 0.02, 0.028]]:
     var r = Vector2(f - e[0], s - e[1]).length() + 0.012 * n2
     if r < e[2] * 1.5: y = maxf(y, lerpf(-0.05, big * e[3], 1.0 - smoothstep(e[2] * 0.5, e[2] * 1.35, r)))
    stain(dye, SUNK, own * out * smoothstep(shore + 0.03, shore + 0.1, absf(spine)) * float(form < 0.01))
@@ -945,34 +954,22 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y += env * 0.007 * smoothstep(0.12, 0.4, n1) * (1.0 - fan.x)
    stain(dye, CHALK, env * smoothstep(0.3, 0.46, n1) * (1.0 - smoothstep(0.0, 0.3, fan.x)) * 0.5)
   52:
-   # A geyser basin: terraces of white sinter in low steps, the worn cone of the geyser on the highest, hot pools of
-   # blue ringed with gold round about it, and warm run-off in orange that wanders away to the trees.
+   # A geyser and nothing else: its worn cone on a broad shield of pale sinter, laid down in low steps that fray out
+   # into the meadow, with shallow threads where the water of each eruption runs away.
    y = lerpf(y, low, 1.0 - smoothstep(0.5, 0.85, d))
    var r = d + 0.05 * n1 + 0.012 * n2
-   var apron = 1.0 - smoothstep(0.24, 0.56, d + 0.3 * n1 + 0.12 * n2)
-   var step_ = clampf(1.0 - (d + 0.09 * n1 + 0.02 * n2) / 0.4, 0.0, 1.0) * 4.0
-   y += 0.013 * (floorf(step_) + smoothstep(0.72, 1.0, step_ - floorf(step_)))
-   y += 0.05 * pow(clampf(1.0 - r / 0.11, 0.0, 1.0), 0.8) * (1.0 + 0.5 * n2)
+   var apron = 1.0 - smoothstep(0.2, 0.6, d + 0.26 * n1 + 0.08 * n2)
+   # A broad low shield, so gentle that only its steps show it.
+   var step_ = clampf(1.0 - (d + 0.05 * n1 + 0.008 * n2) / 0.44, 0.0, 1.0) * 5.0
+   y += 0.0065 * (floorf(step_) + smoothstep(0.72, 1.0, step_ - floorf(step_)))
+   y += 0.042 * pow(clampf(1.0 - (d + 0.012 * n1) / 0.1, 0.0, 1.0), 0.75) * (1.0 + 0.3 * n2)
    if d < 0.024: y -= 0.03 * (1.0 - smoothstep(0.008, 0.024, d))
    var run = INF
-   var warm = 0.0
-   for e in GEYSER_POOLS:
-    var q = Vector2(f - e[0], s - e[1])
-    var o = q.length() / e[2] + 0.35 * n1 + 0.12 * n2
-    if o < 2.4:
-     y += 0.008 * exp(-pow((o - 1.15) / 0.25, 2.0)) - 0.018 * smoothstep(1.0, 0.7, o)
-     # Deep blue at the heart is told from the orange of the run-off by depth of colour alone.
-     warm = maxf(warm, 1.0 * smoothstep(1.05, 0.75, o))
-     apron = maxf(apron, smoothstep(2.4, 1.2, o))
-    # Each pool spills outward in a ribbon of its own.
-    var away = Vector2(e[0], e[1]).normalized()
-    var along_ = q.dot(away)
-    if along_ > 0.0: run = minf(run, absf(q.dot(away.orthogonal()) + 0.05 * sin(along_ * 16.0 + e[0] * 20.0) + 0.05 * n1) + 0.05 * along_)
-   for e in [0.5, 3.6]: run = minf(run, absf(wrapf(turn - e - (0.9 * n1 + 1.1 * sin(d * 7.0 + e)) * d, -PI, PI)) * d)
-   var flow_ = 0.55 * smoothstep(0.05, 0.012, run + 0.02 * n2) * smoothstep(0.05, 0.13, d) * smoothstep(0.62, 0.36, d + 0.2 * n1)
-   y -= 0.002 * flow_
+   for e in [0.5, 1.7, 2.6, 3.6, 4.7, 5.6]: run = minf(run, absf(wrapf(turn - e - (0.9 * n1 + 1.1 * sin(d * 7.0 + e)) * d, -PI, PI)) * d)
+   var flow_ = smoothstep(0.022, 0.004, run + 0.01 * n2) * smoothstep(0.07, 0.15, d) * smoothstep(0.52, 0.3, d + 0.2 * n1)
+   y -= 0.004 * flow_
    stain(dye, CHALK, apron)
-   stain(dye, OCHRE, maxf(flow_, warm))
+   stain(dye, OCHRE, 0.6 * flow_)
   53:
    # The lowest shore on Earth: a long bright lake lying open in the desert, wide in the north, pinched by the Lisan and
    # shallow in the south, with the level desert running up to it on every side.
@@ -1121,19 +1118,20 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var dry = 1.0 - smoothstep(shore, shore + 0.045, absf(line))
    y = lerpf(y, maxf(y, 0.014 + 0.03 * smoothstep(0.0, 0.1, shore - absf(line))), dry * out * own)
    # The table, longer from side to side than from front to back.
-   var box = Vector2(absf(s) - 0.33, absf(f + 0.05) - 0.15)
+   var box = Vector2(absf(s - 0.05) - 0.33, absf(f + 0.05) - 0.15)
    var gap = Vector2(maxf(box.x, 0.0), maxf(box.y, 0.0)).length() + minf(maxf(box.x, box.y), 0.0)
-   gap += 0.016 * sin(s * 33.0 + 4.0 * n1) + 0.03 * n1 + 0.012 * n2
+   gap += 0.014 * sin(s * 33.0 + 4.0 * n1) + 0.03 * n1 + 0.012 * n2 + 0.035 * (0.3 - absf(w.ridges.get_noise_3dv(v * 11.0)))
    # Platteklip Gorge splits the face from top to bottom.
    var inn = f + 0.2
    if f < -0.05: gap = maxf(gap, 0.032 - absf(s - 0.05 + 0.15 * inn) - 0.12 * smoothstep(0.02, 0.1, inn))
-   var skirt = 0.105 * big * pow(1.0 - smoothstep(-0.02, 0.36, gap), 1.8)
+   # Long green slopes run from the foot of the cliffs down to the shore.
+   var skirt = 0.125 * big * pow(1.0 - smoothstep(-0.02, 0.5, gap), 2.0)
    # Two tiers of cliff, the upper one sheer, with a ledge between.
    var wall = 0.64 * (1.0 - smoothstep(-0.026, 0.0, gap)) + 0.36 * (1.0 - smoothstep(0.018, 0.038, gap))
-   var top = big * (0.2 + 0.003 * n1 - 0.02 * smoothstep(0.0, 0.06, f)) + 0.002 * n2
+   var top = big * (0.22 + 0.003 * n1 - 0.02 * smoothstep(0.0, 0.06, f)) + 0.002 * n2
    var form = maxf(skirt, lerpf(skirt, top, wall))
    # Devil's Peak, Lion's Head, Signal Hill below it, and the last crag.
-   for e in [[-0.06, -0.47, 0.19, 0.18, 1.0], [-0.12, 0.47, 0.16, 0.155, 0.8], [-0.28, 0.5, 0.16, 0.05, 1.4], [1.22, 0.0, 0.12, 0.085, 0.7]]:
+   for e in [[-0.05, -0.44, 0.25, 0.215, 1.05], [-0.04, -0.33, 0.16, 0.15, 0.8], [-0.12, 0.5, 0.16, 0.155, 0.8], [-0.28, 0.5, 0.16, 0.05, 1.4], [1.22, 0.0, 0.12, 0.085, 0.7]]:
     var q = Vector2(f - e[0], (line if e[0] > 1.0 else s) - e[1])
     var r = q.length() / e[2] * (1.0 + 0.1 * cos(atan2(q.y, q.x) * 3.0 + e[1] * 9.0)) + 0.1 * n1
     form = smax(form, big * e[3] * pow(clampf(1.0 - r, 0.0, 1.0), e[4]), 0.015)
@@ -1170,7 +1168,7 @@ static func iceland(ax, v, spacing):
  var off = (v - ax[2]) / spacing
  return Vector2(-off.dot(ax[0]), off.dot(ax[2].cross(-ax[0])))
 ## The summits of Land's End: ahead, aside, half length, half breadth, height.
-const CAPE = [[0.02, 0.0, 0.26, 0.2, 0.17], [0.3, 0.03, 0.2, 0.15, 0.2], [0.47, -0.03, 0.14, 0.11, 0.13], [0.86, 0.0, 0.15, 0.115, 0.15], [1.0, 0.02, 0.11, 0.08, 0.1]]
+const CAPE = [[-0.04, 0.0, 0.3, 0.24, 0.15], [0.24, 0.02, 0.24, 0.17, 0.19], [0.46, -0.015, 0.19, 0.12, 0.155], [0.66, 0.01, 0.17, 0.09, 0.125], [0.85, 0.0, 0.15, 0.068, 0.1], [1.02, 0.005, 0.12, 0.05, 0.08], [1.15, 0.0, 0.08, 0.036, 0.05]]
 const KOMODO = [Vector2(-0.10, 0.52), Vector2(-0.02, 0.45), Vector2(0.06, 0.50), Vector2(0.12, 0.40), Vector2(0.10, 0.30), Vector2(0.20, 0.27), Vector2(0.27, 0.18), Vector2(0.17, 0.10), Vector2(0.13, 0.02), Vector2(0.24, -0.02), Vector2(0.28, -0.12), Vector2(0.19, -0.18), Vector2(0.22, -0.30), Vector2(0.13, -0.36), Vector2(0.10, -0.27), Vector2(0.03, -0.30), Vector2(0.04, -0.46), Vector2(-0.06, -0.50), Vector2(-0.10, -0.38), Vector2(-0.17, -0.36), Vector2(-0.16, -0.24), Vector2(-0.25, -0.20), Vector2(-0.22, -0.06), Vector2(-0.30, 0.02), Vector2(-0.24, 0.12), Vector2(-0.27, 0.24), Vector2(-0.17, 0.28), Vector2(-0.18, 0.40)]
 ## Palawan along its length and across it, the western shore first.
 const PALAWAN = [Vector2(-0.95, -0.02), Vector2(-0.85, -0.09), Vector2(-0.7, -0.12), Vector2(-0.55, -0.11), Vector2(-0.42, -0.13), Vector2(-0.3, -0.1), Vector2(-0.2, -0.12), Vector2(-0.1, -0.095), Vector2(-0.02, -0.04), Vector2(0.05, -0.11), Vector2(0.17, -0.12), Vector2(0.27, -0.09), Vector2(0.36, -0.11), Vector2(0.45, -0.05), Vector2(0.52, 0.0), Vector2(0.56, -0.08), Vector2(0.66, -0.12), Vector2(0.76, -0.11), Vector2(0.87, -0.14), Vector2(0.95, -0.09), Vector2(0.9, -0.03), Vector2(0.8, -0.01), Vector2(0.74, 0.05), Vector2(0.63, 0.065), Vector2(0.56, 0.11), Vector2(0.46, 0.1), Vector2(0.36, 0.13), Vector2(0.24, 0.1), Vector2(0.14, 0.11), Vector2(0.04, 0.03), Vector2(-0.06, 0.075), Vector2(-0.18, 0.11), Vector2(-0.3, 0.14), Vector2(-0.45, 0.12), Vector2(-0.6, 0.15), Vector2(-0.75, 0.14), Vector2(-0.88, 0.1), Vector2(-0.96, 0.04)]
@@ -1233,8 +1231,6 @@ static func overhang(w, id, v):
  var move = 0.0 if p < stand else (to - p if p < BRINK else (stand - 0.024 - BRINK) * (1.0 - smoothstep(BRINK, 0.46, p)))
  return -ax[1] * move * much * w.spacing
 
-## Hot springs round Old Faithful: ahead, aside and radius.
-const GEYSER_POOLS = [[0.27, 0.12, 0.062], [0.1, -0.31, 0.085], [-0.27, -0.1, 0.05], [-0.14, 0.28, 0.07], [0.3, -0.16, 0.04], [-0.33, 0.13, 0.035]]
 const ISLES_OF_TORTOISES = [[-0.86, 0.66, 0.27, 0.1, 0.5, 1.15], [-0.77, 0.33, 0.25, 0.09, 0.0, 1.0], [-0.58, 0.0, 0.27, 0.11, 0.0, 1.0], [-0.55, -0.42, 0.4, 0.13, 0.15, 1.3], [-0.97, -0.56, 0.27, 0.13, -0.3, 1.2],
  [-1.22, 0.14, 0.27, 0.14, 0.0, 1.0], [0.0, 0.36, 0.31, 0.1, 0.25, 1.4], [0.3, -0.12, 0.35, 0.1, 0.0, 1.2], [0.71, -0.4, 0.24, 0.075, 0.6, 1.5], [0.22, -0.98, 0.24, 0.07, 0.0, 1.1], [0.28, 0.98, 0.22, 0.06, 0.4, 1.2]]
 
