@@ -65,6 +65,15 @@ const ITEMS = {
 "Cloisters Cross": ["Relic", "England", "Walrus ivory carved with ninety-two figures and ninety-eight inscriptions", "c. 1150–1160", "Metropolitan Museum of Art", ""],
 "Shroud of Turin": ["Relic", "Lirey", "A linen cloth with the faint image of a man, argued over for six centuries", "First shown c. 1354", "Turin Cathedral", ""],
 # ---- artifacts from ruins
+# ---- the Old Stone Age, found where bands once camped
+"Hoxne hand axe": ["Artifact", "Suffolk", "The flint that made people wonder, in 1797, how old the world really was", "c. 400,000 years old", "British Museum", ""],
+"Clovis point": ["Artifact", "New Mexico", "A fluted spearhead made to bring down mammoths", "c. 11,000 BC", "Blackwater Draw Museum", ""],
+"Flint arrowhead": ["Artifact", "The camps", "Barbed, tanged and pressed out flake by flake with the tip of an antler", "c. 8000 BC", "Left behind at a hunting camp", ""],
+"Laurel leaf of Volgu": ["Artifact", "Burgundy", "A blade too thin and too large to use, made to be admired", "c. 18,000 BC", "Musée Denon, Chalon", ""],
+"Antler harpoon": ["Artifact", "La Madeleine", "A row of barbs cut from reindeer antler for fish and seal", "c. 13,000 BC", "Musée d'Archéologie nationale", ""],
+"Polished jade axe": ["Artifact", "The Alps", "Ground for a thousand hours and never once swung at a tree", "c. 4000 BC", "National Museum of Scotland", ""],
+"Obsidian blade": ["Artifact", "Çatalhöyük", "Volcanic glass with an edge finer than steel, traded across half of Anatolia", "c. 7000 BC", "Museum of Anatolian Civilizations", ""],
+"Stone club head": ["Artifact", "The camps", "A river stone, bored through and lashed to a branch", "c. 6000 BC", "Left behind at a winter camp", ""],
 "Venus of Willendorf": ["Artifact", "Austria", "Eleven centimeters of limestone, tinted with red ochre", "c. 28,000 BC", "Natural History Museum, Vienna", ""],
 "Standard of Ur": ["Artifact", "Mesopotamia", "War on one side and peace on the other, in shell and lapis lazuli", "c. 2500 BC", "British Museum", ""],
 "Marble harp player": ["Artifact", "The Cyclades", "A musician looks up as he plays, carved with stone tools", "c. 2800 BC", "Metropolitan Museum of Art", ""],
@@ -116,7 +125,8 @@ const RELICS = {
 
 const SONGS = {"O Vis Aeternitatis": "work_vis", "Prelude in C": "work_prelude", "Ode to Joy": "work_joy", "Maple Leaf Rag": "work_rag", "Spring": "work_spring", "Toccata and Fugue in D minor": "work_toccata", "Eine kleine Nachtmusik": "work_nacht", "Rondo alla Turca": "work_turca",
 "Für Elise": "work_elise", "Fifth Symphony": "work_fifth", "Nocturne in E-flat": "work_nocturne", "Swan Lake": "work_swan", "Dance of the Sugar Plum Fairy": "work_plum", "Clair de Lune": "work_clair", "The Entertainer": "work_entertainer"}
-const RUINS = ["Venus of Willendorf", "Standard of Ur", "Marble harp player", "William the hippopotamus", "Complaint tablet to Ea-nāṣir", "Stele of Hammurabi", "Nebra sky disc", "Mask of Agamemnon", "Bust of Nefertiti", "Mask of Tutankhamun", "Houmuwu ding", "Monteleone chariot", "Panathenaic amphora", "Terracotta army", "Rosetta Stone", "Antikythera mechanism", "Mask of Pakal", "Astrolabe of Umar ibn Yusuf", "Mask of Queen Idia", "Moctezuma's headdress"]
+const STONE_AGE = ["Hoxne hand axe", "Clovis point", "Flint arrowhead", "Laurel leaf of Volgu", "Antler harpoon", "Polished jade axe", "Obsidian blade", "Stone club head", "Venus of Willendorf"]
+const RUINS = ["Standard of Ur", "Marble harp player", "William the hippopotamus", "Complaint tablet to Ea-nāṣir", "Stele of Hammurabi", "Nebra sky disc", "Mask of Agamemnon", "Bust of Nefertiti", "Mask of Tutankhamun", "Houmuwu ding", "Monteleone chariot", "Panathenaic amphora", "Terracotta army", "Rosetta Stone", "Antikythera mechanism", "Mask of Pakal", "Astrolabe of Umar ibn Yusuf", "Mask of Queen Idia", "Moctezuma's headdress"]
 const FOSSILS = ["Isotelus rex", "Tiktaalik", "Ichthyosaur of Lyme Regis", "Berlin Archaeopteryx", "Giraffatitan of Tendaguru", "Giant ammonite of Seppenrade", "Fighting dinosaurs", "Oviraptorid nest", "Triceratops horridus", "Sue the Tyrannosaurus", "Lucy", "Lyuba the mammoth"]
 ## Invented pieces from before 0.32, and what stands in their place.
 const OLD = {"The Two Selves": "The Two Fridas", "Stone mask": "Mask of Pakal", "Painted amphora": "Panathenaic amphora", "Bronze cauldron": "Houmuwu ding", "Clay tablet": "Complaint tablet to Ea-nāṣir", "Gold burial mask": "Mask of Agamemnon", "Jade figurine": "Venus of Willendorf",

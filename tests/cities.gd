@@ -10,6 +10,8 @@ func run():
 	p.tech.append("Fire")
 	assert(sim.found(sim.units[0])=="")
 	var c=sim.towns(0)[0]
+	assert(sim.camp_left(c)==sim.FIRESIDE)
+	p.tech.append("Shelter")
 	assert(sim.camp_left(c)==sim.NOMAD)
 	p.tech=sim.TREE.reduce(func(a,b):return a+b,[])
 	assert(sim.camp_left(c)==-1)
@@ -86,6 +88,11 @@ func run():
 	for k in sim.Treasures.ITEMS:assert(ResourceLoader.exists(sim.Treasures.picture(k)),k)
 	for k in sim.Treasures.SONGS.values():assert(ResourceLoader.exists("res://audio/%s.ogg"%k),k)
 	for id in sim.world.tiles.size():p.seen[id]=true
+	# Archeologists dig where people once lived and built: an old camp, long after it was left.
+	assert(sim.Treasures.sites(sim,p,"Archeologist").is_empty())
+	if not sim.has("Archeology"):p.tech.append("Archeology")
+	var ruin=range(sim.world.tiles.size()).filter(func(i):return sim.world.tiles[i].kind=="Plains" and sim.world.tiles[i].owner<0 and not sim.city_at(i) and not sim.post_at(i))[0]
+	sim.world.tiles[ruin].past={"what":"old camp","turn":sim.turn-30,"age":0}
 	var digs=sim.Treasures.sites(sim,p,"Archeologist")
 	print("dig sites ",digs.size()," fossils ",sim.Treasures.sites(sim,p,"Paleontologist").size())
 	var digger=sim.spawn(0,"Archeologist",digs[0])

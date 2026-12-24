@@ -134,6 +134,7 @@ static func strike(sim, u, b):
    sim.log_event(u.owner, "%s fell to %s" % [u.get("person", u.kind), k[8]], u.at)
   return ""
  # The kill feeds whoever made it.
+ sim.act("kill")
  sim.beasts.erase(b)
  if Hordes.ours(b):
   Hordes.broken(sim, sim.players[u.owner], u, b)

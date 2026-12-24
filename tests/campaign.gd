@@ -5,8 +5,7 @@ func _init():
 	game.setup(1847,0,1)
 	var u=game.units[0]
 	u.at=game.world.patch(u.at,2).filter(func(i):return game.world.tiles[i].bio in game.world.WOODS)[0]
-	assert(game.harvest(u,false,"Wood")=="")
-	assert(game.p.stock.Wood==1)
+	assert(game.harvest(u)=="")
 	# The game rules set an ending at turn 320 if nobody has won before.
 	for i in 325:
 		game.ai()

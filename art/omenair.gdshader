@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode cull_disabled, specular_schlick_ggx, depth_draw_never, shadows_disabled;
 // Things that stand or move in the air. part: 0 funnel, 1 wall of dust, 2 spiral storm, 3 breaking wave,
 // 4 fiery trail. UV.x runs round or along, UV.y from the foot (0) to the top (1).
 uniform int part=0;
@@ -20,11 +20,22 @@ void vertex(){
 		VERTEX.z+=(cos(TIME*.9+h*3.1)*.08)*(1.-h)*(.4+h)+.16*h*h;
 		VERTEX.xz*=1.+.09*sin(TIME*5.+h*17.);
 	}
+	if(part==2){
+		// The storm is a mountain of cloud: high round the eye, falling away in shelves, with towers along its arms.
+		vec2 p=UV*2.-1.;
+		float r=length(p),ang=atan(p.y,p.x);
+		float arms=.5+.5*sin(2.*(ang+2.7*log(r+.07)+TIME*.4));
+		float tw=ang+1.1*log(r+.09)+TIME*.4;
+		VERTEX.y+=.17*(vn(vec3(vec2(cos(tw),sin(tw))*r*9.,seed))-.3)*smoothstep(.06,.2,r)+.13*arms*smoothstep(.12,.3,r)*(1.-smoothstep(.6,1.,r));
+	}
 	if(part==1)VERTEX.z+=.10*(vn(vec3(VERTEX.x*5.,VERTEX.y*5.-TIME*.8,seed))-.5);
 }
 void fragment(){
 	vec3 col=tone;
 	float a=1.;
+	float relief=0.;
+	float rough=1.;
+	vec3 fire=vec3(0.);
 	float env=smoothstep(0.,.1,age)*(1.-smoothstep(.86,1.,age));
 	if(part==0){
 		float ang=UV.x*6.2832-TIME*7.+UV.y*9.;
@@ -32,32 +43,38 @@ void fragment(){
 		float n=fbm(q*2.2+seed);
 		float rim=abs(dot(normalize(NORMAL),VIEW));
 		col=mix(tone*.62,tone*1.35,n)*(.75+.4*UV.y);
+		relief=.05*n;
 		a=smoothstep(.02,.55,rim)*(.62+.6*n)*(1.-smoothstep(.86,1.,UV.y));
 	}else if(part==1){
 		vec3 q=vec3(lp.x*3.2,lp.y*4.-TIME*.55,seed+TIME*.25);
 		float n=fbm(q);float m=fbm(q*2.7+2.);
 		float top=UV.y+.34*(n-.5)+.12*(m-.5);
 		col=mix(tone*.55,tone*1.28,clamp(n*.7+m*.5-.12+UV.y*.25,0.,1.));
+		relief=.16*n+.06*m;
 		a=(1.-smoothstep(.62,.92,top))*smoothstep(0.,.14,UV.x)*smoothstep(1.,.86,UV.x)*.93;
 	}else if(part==2){
 		vec2 p=UV*2.-1.;
 		float r=length(p);
 		float ang=atan(p.y,p.x);
 		// The whole storm turns as one, so that its bands never wind themselves to threads.
-		float turn=ang+2.1*log(r+.09)+TIME*.4;
+		float turn=ang+1.1*log(r+.09)+TIME*.4;
 		vec2 e=vec2(cos(turn),sin(turn))*r;
 		float arms=.5+.5*sin(2.*(ang+2.7*log(r+.07)+TIME*.4)+2.*fbm(vec3(p*3.,seed)));
-		float n=fbm(vec3(e*6.,seed+TIME*.05));float m=fbm(vec3(e*17.,seed+TIME*.08));
+		float n=fbm(vec3(e*6.,seed+TIME*.05));float m=fbm(vec3(e*11.,seed+TIME*.08));
 		float d=n*.7+m*.3+.32*arms*smoothstep(.1,.5,r)+.4*smoothstep(.42,.12,r);
 		a=smoothstep(.40,.72,d)*(1.-smoothstep(.62,1.,r+.22*(n-.5)))*smoothstep(.05,.1,r);
 		col=mix(vec3(.40,.44,.52),vec3(.95,.96,.98),smoothstep(.25,.75,m*.55+n*.45+.12*smoothstep(.2,.05,r)));
+		relief=.12*n+.05*arms;
 		a*=.95;
 	}else if(part==3){
 		vec3 q=vec3(lp.x*7.,UV.y*3.+TIME*1.7,seed);
 		float n=fbm(q);float m=fbm(q*3.1);
-		float foam=smoothstep(.62,.86,UV.y+.35*(n-.5))+smoothstep(.62,.75,m)*.55*UV.y+(1.-smoothstep(.0,.12,UV.y));
+		float foam=smoothstep(.72,.95,UV.y+.35*(n-.5))+smoothstep(.62,.75,m)*.5*UV.y+.6*(1.-smoothstep(.0,.10,UV.y+.1*(m-.5)));
+		relief=.09*n+.03*m;rough=mix(.1,.8,clamp(foam,0.,1.));
 		col=mix(mix(vec3(.02,.14,.20),vec3(.10,.46,.48),smoothstep(.15,.9,UV.y)+.25*(n-.5)),vec3(.95,.98,.98),clamp(foam,0.,1.));
-		a=mix(.94,1.,foam)*smoothstep(0.,.1,UV.x)*smoothstep(1.,.9,UV.x);
+		a=mix(.94,1.,foam)*smoothstep(0.,.22,UV.x)*smoothstep(1.,.78,UV.x);
+		// The sun shines through the thin green lip.
+		fire=vec3(.02,.16,.15)*smoothstep(.45,.9,UV.y)*(1.-foam)*(1.-night);
 	}else{
 		float n=fbm(vec3(UV.x*6.,UV.y*5.-TIME*6.,seed));
 		float rim=abs(dot(normalize(NORMAL),VIEW));
@@ -65,6 +82,16 @@ void fragment(){
 		a=pow(1.-UV.y,1.5)*(.35+.9*n)*smoothstep(.0,.6,rim);
 		env=1.;
 	}
-	ALBEDO=col*(1.-(part==4?0.:.62)*night);
+	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
+	vec3 nn=normalize(cross(dx,dy)+1e-9);
+	if(part==2)nn=normalize(mix(normalize(NORMAL),nn*sign(dot(nn,VIEW)),.18));
+	if(dot(nn,VIEW)<0.)nn=-nn;
+	vec3 r1=cross(dy,nn),r2=cross(nn,dx);
+	float det=dot(dx,r1);
+	NORMAL=normalize(abs(det)*nn-sign(det)*.35*(dFdx(relief)*r1+dFdy(relief)*r2)+nn*1e-9);
+	ALBEDO=part==4?vec3(0.):min(col,vec3(1.));
+	EMISSION=part==4?col:fire+(part==3?vec3(0.):col*.14*(1.-.8*night));
+	ROUGHNESS=rough;
+	SPECULAR=part==3?.6:0.;
 	ALPHA=clamp(a*env,0.,1.);
 }

@@ -10,10 +10,12 @@ varying float seed;
 varying float age;
 varying float back;
 varying float far;
+varying float grand;
 void vertex(){
-	seed=INSTANCE_CUSTOM.r;back=INSTANCE_CUSTOM.g;
-	age=fract(TIME*(.13+.05*seed)+seed*7.);
-	float rise=smoothstep(0.,.13,age)*(1.-smoothstep(.2,.62,age));
+	seed=INSTANCE_CUSTOM.r;back=INSTANCE_CUSTOM.g;grand=INSTANCE_CUSTOM.b;
+	age=fract(TIME*(.13+.05*seed)*mix(1.,.5,grand)+seed*7.);
+	// A great swell takes longer to climb the wall and hangs there before it falls.
+	float rise=smoothstep(0.,mix(.13,.24,grand),age)*(1.-smoothstep(mix(.2,.34,grand),mix(.62,.8,grand),age));
 	float lift=(.18+.82*rise)*(.55+.6*fract(seed*37.)+.5*storm);
 	VERTEX.y*=lift;
 	// The sheet curls off the rock as it falls.

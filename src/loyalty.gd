@@ -95,7 +95,7 @@ static func rise(sim, c, rng):
  var w = sim.world
  var spots = w.tiles[c.at].adj.filter(func(i):
   var t = w.tiles[i]
-  return not w.waterway(i) and t.kind not in ["Mountains", "Volcano"] and not t.has("urban") and not t.get("wonder", "") and not w.barred(i) and sim.unit_at(i) == null and sim.post_at(i) == null)
+  return not w.waterway(i) and t.kind not in ["Mountains", "Volcano"] and not t.has("urban") and not t.get("wonder", "") and not w.hallowed(i) and sim.unit_at(i) == null and sim.post_at(i) == null)
  if spots.is_empty(): return
  var at = spots[rng.randi() % spots.size()]
  var f = sim.players[c.owner]

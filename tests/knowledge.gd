@@ -6,16 +6,18 @@ func _init():
 	game.setup(78,0,1)
 	var lore=game.lore
 	assert(lore.order.size()==165)
-	assert(lore.layout([]).pos.keys()==["Hunting & Gathering"])
+	assert(lore.layout([]).pos.size()==165)
 	game.p.stock.merge({"Stone":2,"Wood":1},true)
 	game.act("gather")
+	game.act("forage")
+	game.act("shore")
 	for name in ["Hunting & Gathering","Stone Tools","Fire"]:
 		assert(game.p.target==name)
 		game.next_turn()
 		assert(name in game.p.tech)
 	var p=game.p
-	var visible=lore.layout(p.tech).pos
-	assert("Seafaring" in visible and "Shelter" in visible and "Music" not in visible)
+	var ctx=lore.context(game,p)
+	assert(lore.status(game,p,"Shelter",ctx)[1] and not lore.status(game,p,"Music",ctx)[1])
 	var restored=Sim.new()
 	assert(restored.from_bytes(game.to_bytes()))
 	assert(restored.p.tech==p.tech)
@@ -38,10 +40,7 @@ func _init():
 		icons[n.icon]=true
 		assert(load("res://art/knowledge/"+n.icon+".svg")!=null)
 		var map=lore.layout(p.tech).pos
-		assert(map.has(name))
-		for k in lore.order:
-			var needs=lore.nodes[k].needs
-			assert(map.has(k)==(needs.is_empty() or needs[0] in p.tech))
+		assert(map.size()==lore.order.size())
 		for dep in n.needs:assert(map[dep].x<map[name].x)
 		extra+=maxi(0,n.needs.size()-1)
 		p.wait[name]=lore.WAIVE

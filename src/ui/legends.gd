@@ -4,10 +4,15 @@ extends RefCounted
 static func show(app):
  var ui = app.ui
  var sim = app.sim
- var d = app.frame("Great People and Works", 1060, 690)
- var tabs = ["Great people", "Works by city"]
- for j in 2: ui.btn(d, tabs[j], 34 + j * 206, 82, 198, 38, func(): app.legend_tab = j; app.rebuild(), 3 if app.legend_tab == j else 0, "", 17)
+ var hall = app.legend_tab == 1
+ var d = app.frame("The National Museum" if hall else "Great People and Works", 1380 if hall else 1060, 770 if hall else 690)
+ var tabs = ["Great people", "Museum", "Homes for works"]
+ for j in 3: ui.btn(d, tabs[j], 34 + j * 206, 82, 198, 38, func(): app.legend_tab = j; app.rebuild(), 3 if app.legend_tab == j else 0, "", 17)
  if app.legend_tab == 0: people(app, d)
+ elif hall:
+  var m = preload("res://src/ui/museum.gd").new()
+  ui.put(d, m, 0, 0, 1380, 770, false)
+  m.setup(app)
  else: works(app, d)
 
 static func portrait(k):
@@ -37,7 +42,7 @@ static func people(app, d):
   3: keys = keys.filter(func(k): return k in p.people)
   4, 5: keys = keys.filter(func(k): return sim.PEOPLE[k][0] == FILTERS[app.legend_filter])
  if app.legend_filter == 1: keys.sort_custom(func(a, b): return steps[a] > steps[b] or (steps[a] == steps[b] and sim.Greats.age(a) < sim.Greats.age(b)))
- for j in FILTERS.size(): ui.btn(d, FILTERS[j] + ("  %d" % claims.size() if j == 2 and claims else ""), 460 + j * 95, 84, 91, 34, func(): app.legend_filter = j; app.rebuild(), 3 if app.legend_filter == j else 0, "", 13)
+ for j in FILTERS.size(): ui.btn(d, FILTERS[j] + ("  %d" % claims.size() if j == 2 and claims else ""), 656 + j * 62, 84, 60, 34, func(): app.legend_filter = j; app.rebuild(), 3 if app.legend_filter == j else 0, "", 11)
  # Whoever waits for an answer stands first.
  keys = keys.filter(func(k): return k in claims) + keys.filter(func(k): return k not in claims)
  var a = ui.strip(d, 34, 132, 992, 536, maxi(1, keys.size()) * CARD - 12)
@@ -99,13 +104,16 @@ static func works(app, d):
  var T = sim.Treasures
  var p = sim.p
  var pick = app.legend_pick
- ui.txt(d, "Choose a work, then an empty slot that accepts it", 460, 86, 566, 30, 15, ui.MUTED, false, 2)
+ ui.txt(d, "Choose a work, then an empty slot for it", 660, 86, 366, 30, 15, ui.MUTED, false, 2)
  # What is waiting for a home, and a closer look at the chosen work.
  var side = ui.panel(d, 34, 132, 252, 536, ui.BLUE, ui.LINE, 3, false)
  ui.txt(side, "IN STORAGE", 12, 6, 220, 24, 13, ui.GOLD)
- for j in mini(9, p.works.size()):
+ # As many as there are: the wheel runs through them all.
+ var shelf = ui.scroll(side, 6, 34, 244, 238, ceili(p.works.size() / 3.0) * 78)
+ ui.txt(side, str(p.works.size()), 180, 6, 58, 24, 13, ui.MUTED, false, 2)
+ for j in p.works.size():
   var w = p.works[j]
-  tile(app, side, w, 10 + j % 3 * 79, 34 + int(j / 3) * 79, app.pick_work.bind(w), "%s   ·   %s" % [w, T.kind(w)], pick == w)
+  tile(app, shelf, w, 1 + j % 3 * 76, int(j / 3) * 78, app.pick_work.bind(w), "%s   ·   %s" % [w, T.kind(w)], pick == w)
  if not p.works: ui.txt(side, "Nothing in storage", 12, 34, 220, 28, 15, ui.MUTED)
  ui.rule(side, 8, 278, 236)
  if pick:

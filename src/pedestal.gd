@@ -15,12 +15,18 @@ var wide = 2.0
 static func has(slug): return ResourceLoader.exists(DIR + slug + ".glb")
 static func hue(kind): return HUES.get(kind, HUES.Work)
 
-func _init(slug, kind, art = null):
+const Knapped = preload("res://src/knapped.gd")
+## `alone` pieces bring their own camera, light and wall. In a gallery the room has those already.
+func _init(slug, kind, art = null, alone = true):
  add_child(turner)
  if has(slug):
   var body = carve(slug, turner)
   tall = body.size.y
   wide = Vector2(body.size.x, body.size.z).length()
+ elif Knapped.has(slug):
+  turner.add_child(Knapped.build(slug))
+  tall = 2.0
+  wide = 1.3
  else:
   framed = true
   var shape = art.get_size()
@@ -28,6 +34,10 @@ func _init(slug, kind, art = null):
   else: wide = canvas(art, shape.x / shape.y)
   tall = 2.2 if shape.x <= shape.y * 6.0 else 1.1
  carve("stand_" + {"Relic": "altar", "Artifact": "museum"}.get(kind, "column"), self)
+ if not alone:
+  rest = -0.3 if not framed else -0.06
+  turner.rotation.y = rest
+  return
  var glow = hue(kind)
  var sky = ProceduralSkyMaterial.new()
  sky.sky_top_color = Color(0.86, 0.86, 0.88)
@@ -184,7 +194,22 @@ func drag(px):
  turner.rotation.y += px * 0.008
  spin = clampf(px * 0.4, -5.0, 5.0)
 func release(): held = false
+
+## In the museum a piece is picked up in the hand: it lifts, turns about its own middle, and settles back when let go.
+var loose = false
+var rest = 0.0
+var lift = 0.0
+var pose = Basis()
+func turn(by): pose = (Basis(Vector3.UP, by.x * 0.009) * Basis(Vector3.RIGHT, by.y * 0.009) * pose).orthonormalized()
+func settle(delta):
+ time += delta
+ lift = lerpf(lift, 1.0 if held else 0.0, 1.0 - exp(-delta * 9.0))
+ if not held: pose = pose.slerp(Basis(), 1.0 - exp(-delta * 7.0)).orthonormalized()
+ var b = pose * Basis(Vector3.UP, rest + 0.16 * sin(time * 0.45) * (1.0 - lift))
+ var mid = Vector3(0, tall * 0.5, 0)
+ turner.transform = Transform3D(b, mid - b * mid + Vector3(0, 0.16, 0.45) * lift)
 func _process(delta):
+ if loose: return settle(delta)
  if held: return
  time += delta
  if framed and absf(spin) <= 0.42:

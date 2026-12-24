@@ -13,26 +13,25 @@ static func show(app):
  var hint = "Right-click a destination to move or attack."
  var at_home = t.owner == u.owner
  var status = ("Supplied" if at_home else "Supply route") if sim.supplied(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)
- if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.has("Seafaring") and not sim.city_at(u.at): status = "Embarked"
+ if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.sailing(sim.p) and not sim.city_at(u.at): status = "Embarked"
  if u.kind == "Great person":
   var why = sim.person_ready(u)
   hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2]
   actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else hint])
  elif u.kind == "Hunter-gatherer":
-  var known = sim.shown_res(t)
-  var animal = known in sim.Planet.ANIMALS
   var offered = sim.Planet.sources(t)
+  var pool = sim.forage_pool(t)
   var ready = u.mp > 0
   var heal = "Restores %d HP." % (5 * sim.food_yield(t))
-  hint = "Hunt or gather to recover. Outside your territory a unit needs a supply route."
-  if ready and offered.is_empty() and not known: hint = "Move onto hills for stone or into a forest for wood."
-  if known and not animal: actions.append(["Gather", "Gather " + known.to_lower(), app.harvest.bind(false) if ready else Callable(), 3, "Collect from this deposit. " + heal])
-  actions.append(["Hunter", "Hunt " + known.to_lower() if animal else "Hunt", app.harvest.bind(true) if ready and animal else Callable(), 3 if animal else 0, "Hunt for food. " + heal if animal else "No game on this tile."])
-  actions.append(["Wood", "Gather wood", app.harvest.bind(false, "Wood") if ready and "Wood" in offered else Callable(), 3 if "Wood" in offered else 0, "Collect 1 wood. " + heal if "Wood" in offered else "Wood comes from any forest, taiga or jungle."])
-  actions.append(["Stone", "Gather stone", app.harvest.bind(false, "Stone") if ready and "Stone" in offered else Callable(), 3 if "Stone" in offered else 0, "Collect 1 stone. " + heal if "Stone" in offered else "Stone comes from any hills."])
+  hint = "Hunt and gather to recover. Outside your territory a unit needs a supply route."
+  if ready and pool.is_empty(): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
+  actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Brings home %s, as luck has it. %s" % [" or ".join(pool.map(func(k): return k.to_lower())), heal] if pool else "Nothing to find on this tile."])
+  if sim.has("Stone Tools"):
+   actions.append(["Wood", "Chop wood", app.harvest.bind("Wood") if ready and "Wood" in offered else Callable(), 3 if "Wood" in offered else 0, "Cut 1 wood with stone axes. " + heal if "Wood" in offered else "Wood comes from any forest, taiga or jungle."])
+   actions.append(["Stone", "Quarry stone", app.harvest.bind("Stone") if ready and "Stone" in offered else Callable(), 3 if "Stone" in offered else 0, "Break out 1 stone with hammerstones. " + heal if "Stone" in offered else "Stone comes from any hills."])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
-  actions.append(["Camp", "Found camp", app.found if u.mp and sim.has("Fire") else Callable(), 1 if sim.has("Fire") else 0, "The band settles here for good and becomes the camp's first residents." if sim.has("Fire") else "Discover Fire to build a camp."])
+  actions.append(["Camp", "Found camp", app.found if u.mp and sim.has("Fire") else Callable(), 1 if sim.has("Fire") else 0, "The band settles and becomes the camp's first residents. The camp lasts %d turns, then the band walks on." % sim.camp_life(sim.p) if sim.has("Fire") else "Discover Fire to build a camp."])
   if sim.has("Domestication") and not sim.has("Agriculture"):
    var crop = sim.crop_state(t)
    var caption = {"fertile": "Sow seeds", "growing": "Growing", "ripe": "Harvest plot", "no": "Sow seeds"}[crop]
@@ -48,9 +47,10 @@ static func show(app):
    hint = "Click a marked settlement." if app.routing else "Routes in use   %d of %d   ·   range %d tiles%s" % [sim.Trade.running(sim, sim.p).size(), sim.Trade.capacity(sim, sim.p), sim.Trade.reach(sim, sim.p), ", %d by sea" % (sim.Trade.reach(sim, sim.p) * 2) if sim.has("Sailing") else ""]
    actions.append(["Economy", "Establish trade route", app.choose_route, 3 if app.routing else 1, "Then choose a destination. The merchant trades there and pays when it returns."])
  elif u.kind in sim.Treasures.DIGGERS:
-  var here = sim.Treasures.site(sim, u.at) == u.kind
-  hint = "This is a promising site." if here else "Travel to a dig site marked on the map."
-  actions.append(["Pin", "Excavate", app.excavate if here and u.mp else Callable(), 1, "Uncover an artifact for your museums"])
+  var no = sim.Treasures.dig_check(sim, u)
+  var old = u.kind == "Archeologist"
+  hint = no if no else ("Under this ground: the %s." % t.past.what if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
+  actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Uncover an artifact for your museums" if old else "Search this tile once. Most hold nothing.")])
  elif u.kind == "Settler":
   actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:

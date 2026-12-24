@@ -228,7 +228,8 @@ func title_galaxy():
  starmap.plain = true
  starmap.pitch = 0.42
  starmap.distance = 82.0
- starmap.cam.h_offset = -14.0
+ starmap.cam.h_offset = 0.0
+ starmap.cam.v_offset = -5.0
  starmap.visible = true
  starmap.cam.current = true
 
@@ -366,7 +367,7 @@ func clear_ui():
   child.queue_free()
  hud.modulate = Color.WHITE
 
-func show_title():
+func show_title(back = false):
  ui.trace.call("title")
  if photo: set_photo(false)
  mode = "title"
@@ -378,25 +379,23 @@ func show_title():
  skip.visible = false
  if not g.title: setup_title()
  else: title_galaxy()
- var tint = GradientTexture2D.new()
- tint.gradient = Gradient.new()
- tint.gradient.colors = PackedColorArray([Color("1a6468a8"), Color("1a646800")])
- tint.fill_to = Vector2(0.52, 0)
- var veil = ui.put(hud, TextureRect.new(), 0, 0, 1440, 810)
- veil.texture = tint
- ui.icon(hud, "Crest", 290, 113, 84, Color.WHITE)
- ui.rule(hud, 99, 155, 166)
- ui.rule(hud, 399, 155, 166)
- ui.txt(hud, "HEXODUS", 13, 196, 638, 120, 103, ui.PALE, true, 1)
- ui.txt(hud, "F R O M    F L I N T    T O    S T A R L I G H T", 50, 320, 565, 34, 16, ui.TEXT, false, 1)
+ if not back: title_text()
+
+## The name and the ways in, over the middle of the galaxy. They step aside while a window is open.
+func title_text():
+ ui.icon(hud, "Crest", 678, 58, 84, Color.WHITE)
+ ui.rule(hud, 487, 100, 166)
+ ui.rule(hud, 787, 100, 166)
+ ui.txt(hud, "HEXODUS", 401, 132, 638, 120, 103, ui.PALE, true, 1)
+ ui.txt(hud, "F R O M    F L I N T    T O    S T A R L I G H T", 438, 250, 565, 34, 16, ui.TEXT, false, 1)
  var can = FileAccess.file_exists("user://campaign.sav")
- ui.btn(hud, "New Civilization", 151, 409, 362, 59, open.bind("Setup"), 1, "", 24, true)
- ui.btn(hud, "Continue", 151, 480, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
- ui.btn(hud, "Load", 336, 480, 177, 50, func(): open("Saves"), 0, "Saved games", 21, true)
- ui.btn(hud, "Join online game", 151, 663, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
- ui.btn(hud, "Encyclopedia", 151, 541, 362, 50, func(): open("Field Guide"), 0, "", 21, true)
- ui.btn(hud, "Settings", 151, 602, 362, 50, func(): open("Settings"), 0, "", 21, true)
- ui.rule(hud, 150, 716, 364)
+ ui.btn(hud, "New Civilization", 539, 418, 362, 59, open.bind("Setup"), 1, "", 24, true)
+ ui.btn(hud, "Continue", 539, 489, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
+ ui.btn(hud, "Load", 724, 489, 177, 50, func(): open("Saves"), 0, "Saved games", 21, true)
+ ui.btn(hud, "Encyclopedia", 539, 550, 362, 50, func(): open("Field Guide"), 0, "", 21, true)
+ ui.btn(hud, "Settings", 539, 611, 362, 50, func(): open("Settings"), 0, "", 21, true)
+ ui.btn(hud, "Join online game", 539, 672, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
+ ui.rule(hud, 538, 725, 364)
  ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 747, 325, 30, 14, ui.MUTED, true)
  ui.glyph(hud, "Sound", 1348, 731, 52, 46, toggle_audio, "Sound", 0 if not muted else 5)
  if not OS.has_feature("web"): ui.btn(hud, "Exit", 1186, 734, 143, 41, shutdown, 2, "Quit HEXODUS", 17, true)
@@ -922,7 +921,7 @@ func close():
  rebuild()
 
 func frame(caption, w = 860, h = 614):
- var shade = ui.panel(hud, 0, 0, 1440, 810, Color("0f3a3e66"), ui.CLEAR)
+ var shade = ui.put(hud, Control.new(), 0, 0, 1440, 810, true)
  var d = ui.panel(shade, (1440 - w) / 2.0, (810 - h) / 2.0, w, h, ui.INK, ui.GOLD, 5)
  ui.block(d, 2, 2, w - 4, 68, Color("2f9a955c"))
  ui.txt(d, caption, 70, 11, w - 140, 46, 30, ui.PALE, true, 1)
@@ -974,7 +973,7 @@ func rebuild():
 
 func show_title_back():
  var last = modal
- show_title()
+ show_title(last != "")
  modal = last
 
 func select(i, refresh = true):
@@ -1071,6 +1070,7 @@ func cinematic(title, line, sound = "sting", force = false):
   return
  if cine: end_cinematic()
  cine = Control.new()
+ g.lines_off(true)
  cine.mouse_filter = Control.MOUSE_FILTER_STOP
  cine.size = Vector2(1440, 810)
  layer.add_child(cine)
@@ -1105,6 +1105,7 @@ func end_cinematic():
  if cine_mode == "wonder": g.fixed_hour = -1.0
  g.fixed_year = -99.0
  if cine: cine.queue_free()
+ g.lines_off(false)
  if is_instance_valid(song): song.queue_free()
  music.stream_paused = false
  cine = null
@@ -2411,8 +2412,8 @@ func preach():
   select(chosen, false)
  update_map()
 
-func harvest(hunt,material=""):
- var msg=sim.harvest(actor,hunt,material)
+func harvest(material=""):
+ var msg=sim.harvest(actor,material)
  if msg: toast(msg); return
  sfx("brushwood" if material=="Wood" else "gather")
  toast(sim.p.events[0])
@@ -2721,6 +2722,7 @@ func queue_job(k):
  if sim.enqueue(k, settle): rebuild()
 
 var legend_tab = 0
+var museum_at = ""
 var legend_filter = 0
 var legend_pick = ""
 func pick_work(w):
@@ -2811,7 +2813,7 @@ func capture():
  audience_for(1)
  await snap(folder + "audience.png")
  close()
- harvest(false)
+ harvest()
  for i in 3: next_turn()
  found()
  await snap(folder + "camp.png")
@@ -2860,15 +2862,14 @@ func knowledge():
  var d = frame("The Knowledge Tree", 1380, 760)
  var p = sim.p
  var lore = sim.lore
- var previous = tree_map
  tree_map = lore.layout(p.tech)
  var ctx = lore.context(sim, p)
  if not tree_map.pos.has(tree_sel):
   tree_sel = p.target if tree_map.pos.has(p.target) else tree_map.pos.keys().front()
  ui.txt(d, "%d / %d   DISCOVERED" % [p.tech.size(), lore.order.size()], 28, 23, 230, 24, 15, ui.GOLD)
- ui.btn(d, "Fit tree", 1172, 15, 128, 40, fit_tree, 0, "Show every revealed discovery")
- var search = ui.put(d, LineEdit.new(), 346, 84, 250, 38, true)
- search.placeholder_text = "Search revealed discoveries"
+ ui.btn(d, "Fit tree", 1056, 84, 208, 38, fit_tree, 0, "See the whole of history at once")
+ var search = ui.put(d, LineEdit.new(), 24, 84, 300, 38, true)
+ search.placeholder_text = "Search every discovery"
  search.text = tree_query
  search.add_theme_font_override("font", ui.BODY)
  search.add_theme_font_size_override("font_size", 16)
@@ -2880,25 +2881,26 @@ func knowledge():
   for name in tree_map.pos:
    if t != "" and t.to_lower() in name.to_lower():
     tree_sel = name
-    tree_pan = Vector2(376, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
+    tree_pan = Vector2(354, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
     rebuild()
     return)
- var labels = ["All", "Known", "Open", "Locked"]
+ var labels = ["All", "Known", "Open", "Future"]
  for i in 4:
-  ui.btn(d, labels[i], 610 + i * 112, 84, 106, 38, func(): tree_filter = i; rebuild(), 3 if tree_filter == i else 0, "Show " + labels[i].to_lower())
- ui.btn(d, (tree_branch if tree_branch else "All branches") + "   ›", 1068, 84, 190, 38, cycle_branch, 0, "Filter by branch")
- ui.btn(d, "−", 1270, 84, 40, 38, zoom_tree.bind(-0.12), 0, "Zoom out")
- ui.btn(d, "+", 1314, 84, 40, 38, zoom_tree.bind(0.12), 0, "Zoom in")
- var view = ui.put(d, Control.new(), 346, 134, 752, 604, true)
+  ui.btn(d, labels[i], 336 + i * 118, 84, 112, 38, func(): tree_filter = i; rebuild(), 3 if tree_filter == i else 0, "Show " + labels[i].to_lower())
+ ui.btn(d, (tree_branch if tree_branch else "All branches") + "   ›", 808, 84, 236, 38, cycle_branch, 0, "Filter by branch")
+ ui.btn(d, "−", 1272, 84, 40, 38, zoom_tree.bind(-0.12), 0, "Zoom out")
+ ui.btn(d, "+", 1316, 84, 40, 38, zoom_tree.bind(0.12), 0, "Zoom in")
+ var view = ui.put(d, Control.new(), 336, 134, 708, 604, true)
  view.clip_contents = true
- ui.panel(view, 0, 0, 752, 604, Color("123639f2"), ui.LINE, 3, false)
+ ui.panel(view, 0, 0, 708, 604, Color("12363966"), ui.LINE, 3, false)
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
  tree_canvas = canvas
  if tree_pan == null:
-  tree_zoom = clampf(minf(720.0 / tree_map.size.x, 550.0 / tree_map.size.y), 0.68, 1.32)
-  tree_pan = Vector2(376, 287) - tree_map.size * tree_zoom * 0.5
-  if tree_map.size.x * tree_zoom > 721 or tree_map.size.y * tree_zoom > 551:
-   tree_pan = Vector2(330, 280) - (tree_map.pos[tree_sel] + Vector2(32, 32)) * tree_zoom
+  tree_zoom = clampf(minf(676.0 / tree_map.size.x, 550.0 / tree_map.size.y), 0.42, 1.32)
+  tree_pan = Vector2(354, 287) - tree_map.size * tree_zoom * 0.5
+  if tree_map.size.x * tree_zoom > 677 or tree_map.size.y * tree_zoom > 551:
+   tree_pan = Vector2(322, 280) - (tree_map.pos[tree_sel] + Vector2(32, 32)) * tree_zoom
+   tree_pan.x = minf(tree_pan.x, 20.0)
  canvas.scale = Vector2.ONE * tree_zoom
  canvas.position = tree_pan
  canvas.draw.connect(func(): draw_links(canvas, p))
@@ -2909,35 +2911,40 @@ func knowledge():
  tree_press = null
  for lane in tree_map.lanes:
   ui.txt(canvas, sim.AGES[lane[0]].to_upper(), lane[1], 6, lane[2], 26, 14, ui.GOLD, true, 1)
- var animate = previous != null and previous.pos.size() != tree_map.pos.size() and not calm
- var motion
- if animate:
-  motion = canvas.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-  motion.tween_method(func(_v): canvas.queue_redraw(), 0.0, 1.0, 0.32)
+ var glows = []
  for name in tree_map.pos:
   var n = lore.nodes[name]
   var at = tree_map.pos[name]
   var known = name in p.tech
   var st = lore.status(sim, p, name, ctx)
-  var mode = 3 if known else (1 if name == p.target else (0 if st[1] else 4))
-  var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), mode)
+  # Gold is learned, a slow glow is ready to learn, plain teal waits on its requirements and grey lies in the future.
+  var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
+  var chosen_card = name == tree_sel
+  if look == "ready":
+   var halo = ui.put(canvas, Panel.new(), at.x - 7, at.y - 7, 78, 78)
+   var ring = ui.box(Color("5ff0e038"), Color("8ffff0c8"), 11, 2)
+   ring.shadow_color = Color("4fe6d8a0")
+   ring.shadow_size = 15
+   halo.add_theme_stylebox_override("panel", ring)
+   glows.append(halo)
+  var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  if name == tree_sel: card.add_theme_stylebox_override("normal", ui.box(Color("2f918ad0"), ui.GOLD, 5, 2))
-  var col = Color(lore.BRANCHES[n.branch])
-  if not known and not st[1]: col = col.darkened(0.36)
-  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.DARK if mode == 1 and name != tree_sel else col)
-  ui.txt(card, name, -58, 67, 180, 42, 15, ui.PALE if name == tree_sel else (ui.TEXT if st[1] else ui.MUTED), false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  if known: ui.txt(card, "✓", 47, -1, 16, 18, 14, ui.SEA, false, 1)
-  elif st[0]: ui.alert(card, 61, 4)
-  elif not st[1]: ui.txt(card, "◇", 47, -1, 16, 18, 14, ui.MUTED, false, 1)
+  var fill = {"gold": Color("d9a441"), "ready": Color("2fb3a8"), "open": Color("1f777a"), "future": Color("3a4648")}[look]
+  var edge = {"gold": Color("ffe7a8"), "ready": Color("b8fff5"), "open": Color("58b9b2"), "future": Color("5a686a")}[look]
+  card.add_theme_stylebox_override("normal", ui.box(fill, Color.WHITE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else 1))
+  var col = {"gold": Color("3a2406"), "ready": Color.WHITE, "open": Color(lore.BRANCHES[n.branch]).lightened(0.25), "future": Color("8c9899")}[look]
+  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, col)
+  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": Color("f4d48a"), "ready": Color.WHITE, "open": ui.TEXT, "future": Color("859294")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  if look == "ready": ui.alert(card, 61, 4)
   tree_cards[name] = [card, known, st[1]]
-  if animate:
-   card.position = previous.pos.get(name, previous.pos.get(n.needs[0] if n.needs else "", at))
-   motion.tween_property(card, "position", at, 0.32)
+ if glows and not calm:
+  var beat = canvas.create_tween().set_loops()
+  beat.tween_method(func(x): for h in glows: h.modulate.a = x, 0.3, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+  beat.tween_method(func(x): for h in glows: h.modulate.a = x, 1.0, 0.3, 0.9).set_trans(Tween.TRANS_SINE)
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
- ui.block(view, 1, 573, 750, 30, Color("1c6468b0"))
- ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to learn", 0, 575, 752, 25, 13, ui.MUTED, false, 1)
+ ui.block(view, 1, 573, 706, 30, Color("1c6468b0"))
+ ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to learn", 0, 575, 708, 25, 13, ui.MUTED, false, 1)
  tint_tree(ctx)
  tech_list(d, ctx)
  tree_dialog = d
@@ -2959,29 +2966,30 @@ func tech_list(d, ctx):
   if tree_query and tree_query.to_lower() not in name.to_lower(): continue
   if tree_branch and lore.nodes[name].branch != tree_branch: continue
   if name in sim.p.tech: known.append(name)
-  elif tree_map.pos.has(name): (ready if lore.status(sim, sim.p, name, ctx)[0] else open_now).append(name)
-  elif lore.nodes[name].needs and tree_map.pos.has(lore.nodes[name].needs[0]): coming.append(name)
- var groups = [["Ready to unlock", ready], ["Revealed", open_now], ["Coming next", coming], ["Known", known]]
- if tree_filter: groups = [groups[[0, 3, 0, 1][tree_filter]]] + ([groups[2]] if tree_filter == 3 else [])
- tree_list = ui.panel(d, 1108, 134, 250, 604, Color("123639f2"), ui.LINE, 3)
+  else:
+   var st = lore.status(sim, sim.p, name, ctx)
+   (ready if st[0] else (open_now if st[1] else coming)).append(name)
+ var groups = [["Ready to unlock", ready], ["Available", open_now], ["Known", known], ["Future", coming]]
+ if tree_filter: groups = [[], [groups[2]], [groups[0], groups[1]], [groups[3]]][tree_filter]
+ tree_list = ui.panel(d, 24, 134, 300, 604, Color("12363966"), ui.LINE, 3)
  var rows = 0
  for e in groups: rows += e[1].size() * 32 + (34 if e[1] else 0)
- var a = ui.scroll(tree_list, 5, 5, 243, 594, maxi(rows + 4, 40))
+ var a = ui.scroll(tree_list, 5, 5, 293, 594, maxi(rows + 4, 40))
  var y = 0
  for e in groups:
   if not e[1]: continue
-  ui.txt(a, "%s   %d" % [e[0].to_upper(), e[1].size()], 6, y + 6, 212, 24, 13, ui.GOLD)
+  ui.txt(a, "%s   %d" % [e[0].to_upper(), e[1].size()], 6, y + 6, 262, 24, 13, ui.GOLD)
   y += 34
   for name in e[1]:
    var n = lore.nodes[name]
-   var grey = e[0] == "Coming next"
-   var b = ui.btn(a, "", 0, y, 222, 29, Callable() if grey else find_tech.bind(name), 3 if name == tree_sel else (4 if e[0] == "Known" else 0), "Revealed by " + n.needs[0] if grey else "%s   ·   %s Age" % [name, sim.AGES[n.age]])
-   ui.icon(b, "../knowledge/" + n.icon, 5, 4, 21, Color("7f9c99") if grey else Color(lore.BRANCHES[n.branch]))
-   ui.txt(b, name, 33, 1, 160, 26, 14 if name.length() < 23 else 12, Color("7f9c99") if grey else (ui.PALE if e[0] == "Ready to unlock" else (ui.MUTED if e[0] == "Known" else ui.TEXT)))
-   if e[0] == "Ready to unlock": ui.alert(b, 207, 14)
-   elif e[0] == "Known": ui.txt(b, "✓", 197, 1, 20, 26, 13, ui.SEA, false, 1)
+   var grey = e[0] == "Future"
+   var b = ui.btn(a, "", 0, y, 272, 29, find_tech.bind(name), 3 if name == tree_sel else (2 if grey else 0), "%s   ·   %s Age" % [name, sim.AGES[n.age]])
+   ui.icon(b, "../knowledge/" + n.icon, 5, 4, 21, Color("859294") if grey else (ui.GOLD if e[0] == "Known" else Color(lore.BRANCHES[n.branch])))
+   ui.txt(b, name, 33, 1, 208, 26, 14 if name.length() < 28 else 12, Color("859294") if grey else (ui.PALE if e[0] == "Ready to unlock" else (Color("f4d48a") if e[0] == "Known" else ui.TEXT)))
+   if e[0] == "Ready to unlock": ui.alert(b, 256, 14)
+   elif e[0] == "Known": ui.txt(b, "✓", 246, 1, 20, 26, 13, ui.SEA, false, 1)
    y += 32
- if not rows: ui.txt(a, "Nothing matches", 6, 8, 212, 26, 14, ui.MUTED)
+ if not rows: ui.txt(a, "Nothing matches", 6, 8, 262, 26, 14, ui.MUTED)
  var sc = a.get_parent()
  sc.get_v_scroll_bar().value_changed.connect(func(x): tree_list_y = x)
  var keep = tree_list_y
@@ -2989,7 +2997,7 @@ func tech_list(d, ctx):
 
 ## Pick a technology in the list and bring it to the middle of the tree.
 func find_tech(name):
- tree_pan = Vector2(376, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
+ tree_pan = Vector2(354, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
  select_tech(name)
 
 var tree_hover = ""
@@ -2999,8 +3007,8 @@ var tree_pinching = false
 var tree_drag = false
 
 func fit_tree():
- tree_zoom = minf(1.32, minf(720.0 / tree_map.size.x, 556.0 / tree_map.size.y))
- tree_pan = Vector2(376, 292) - tree_map.size * tree_zoom * 0.5
+ tree_zoom = minf(1.32, minf(676.0 / tree_map.size.x, 556.0 / tree_map.size.y))
+ tree_pan = Vector2(354, 292) - tree_map.size * tree_zoom * 0.5
  rebuild()
 
 func tree_focus(name):
@@ -3063,7 +3071,7 @@ func tree_input(e, view):
 
 func scale_tree(value, mid):
  var old = tree_zoom
- tree_zoom = clampf(value, minf(0.35, minf(720.0 / tree_map.size.x, 556.0 / tree_map.size.y)), 2.0)
+ tree_zoom = clampf(value, minf(0.35, minf(676.0 / tree_map.size.x, 556.0 / tree_map.size.y)), 2.0)
  tree_pan = mid - (mid - tree_pan) * (tree_zoom / old)
  tree_canvas.scale = Vector2.ONE * tree_zoom
  tree_canvas.position = tree_pan
@@ -3077,7 +3085,7 @@ func draw_links(canvas, p):
  if canvas != tree_canvas: return
  var focus = tree_hover if tree_hover else tree_sel
  for lane in tree_map.lanes:
-  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("14344655" if lane[0] % 2 else "10273865"))
+  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("1c525a30" if lane[0] % 2 else "0c2c3430"))
   canvas.draw_line(Vector2(lane[1] + 16, 36), Vector2(lane[1] + lane[2] - 16, 36), ui.LINE, 1.0)
  for name in tree_cards:
   var n = sim.lore.nodes[name]
@@ -3090,9 +3098,9 @@ func draw_links(canvas, p):
    var a = tree_cards[src][0].position + Vector2(64, 32)
    var active_link = name == focus or src == focus
    if k > 0:
-    if active_link: canvas.draw_dashed_line(a, b, ui.SEA if name == focus else ui.GOLD, 2.0, 6.0)
+    if active_link: canvas.draw_dashed_line(a, b, Color("bfe9e4"), 2.0, 6.0)
     continue
-   var col = ui.GOLD if active_link else (ui.SEA if src in p.tech else ui.LINE)
+   var col = Color.WHITE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("4d5d5f")))
    if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
    var x = a.x + sim.lore.COLUMN * 0.5 - 32
    canvas.draw_polyline(PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b]), col, 2.0, true)
@@ -3122,7 +3130,7 @@ func cycle_branch():
  rebuild()
 
 func zoom_tree(step):
- scale_tree(tree_zoom * (1.2 if step > 0 else 1.0 / 1.2), Vector2(376, 302))
+ scale_tree(tree_zoom * (1.2 if step > 0 else 1.0 / 1.2), Vector2(354, 302))
 
 func select_tech(name):
  tree_sel = name
@@ -3131,7 +3139,7 @@ func select_tech(name):
 func tree_text_height(label):
  var font = label.get_theme_font("font")
  var size = label.get_theme_font_size("font_size")
- var lines = font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 260, size, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+ var lines = font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, 250, size, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
  label.size.y = ceilf(lines.y * 1.18) + 4
  return label.size.y
 
@@ -3140,59 +3148,59 @@ func tech_detail(d, ctx, name = ""):
  var lore = sim.lore
  if name == "": name = tree_sel
  var n = lore.nodes[name]
- var box = ui.panel(d, 24, 84, 310, 654, Color("164447f0"), ui.LINE)
+ var box = ui.panel(d, 1056, 134, 300, 604, Color("12363966"), ui.LINE, 3)
  tech_box = box
- ui.block(box, 0, 0, 310, 5, Color(lore.BRANCHES[n.branch]))
+ ui.block(box, 1, 1, 298, 4, Color(lore.BRANCHES[n.branch]))
  ui.icon(box, "../knowledge/" + n.icon, 16, 16, 48, Color(lore.BRANCHES[n.branch]))
- ui.txt(box, name, 74, 5, 228, 48, 16 if name.length() > 15 else 19, ui.PALE, true, 0, true)
- ui.txt(box, n.branch + "   ·   " + sim.AGES[n.age] + " Age", 74, 51, 226, 22, 14, Color(lore.BRANCHES[n.branch]))
- var scroll = ui.put(box, ScrollContainer.new(), 10, 78, 294, 472, true)
+ ui.txt(box, name, 74, 5, 220, 48, 16 if name.length() > 15 else 19, ui.PALE, true, 0, true)
+ ui.txt(box, n.branch + "   ·   " + sim.AGES[n.age] + " Age", 74, 51, 216, 22, 14, Color(lore.BRANCHES[n.branch]))
+ var scroll = ui.put(box, ScrollContainer.new(), 10, 78, 284, 422, true)
  scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
  var body = Control.new()
  scroll.add_child(body)
  body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- var description = ui.txt(body, n.opens, 6, 0, 268, 0, 14, ui.TEXT, false, 0, true)
+ var description = ui.txt(body, n.opens, 6, 0, 258, 0, 14, ui.TEXT, false, 0, true)
  var row = tree_text_height(description) + 8
  var known = name in p.tech
  var st = lore.status(sim, p, name, ctx)
  var limit = p.get("learned", 0) >= sim.speed
- ui.txt(body, "Known" if known else (("Ready next turn" if limit else "Ready to learn") if st[0] else ("Requirements not met" if st[1] else "Locked")), 6, row, 268, 24, 16, ui.SEA if known or st[0] else ui.MUTED)
+ ui.txt(body, "Known" if known else (("Ready next turn" if limit else "Ready to learn") if st[0] else ("Requirements not met" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or st[0] else ui.MUTED)
  row += 30
- ui.rule(body, 5, row, 268)
- ui.txt(body, "COST", 6, row + 6, 268, 22, 13, ui.GOLD)
+ ui.rule(body, 5, row, 258)
+ ui.txt(body, "COST", 6, row + 6, 258, 22, 13, ui.GOLD)
  var short = lore.shortfall(p, name)
- ui.txt(body, lore.cost_text(name).capitalize() + ("" if short == 0 or known else "   (missing materials: %d gold)" % short if sim.has("Currency") else "   ·   substitutes in %d turns" % maxi(1, 5 - sim.p.get("wait", {}).get(name, 0))), 6, row + 28, 268, 40, 14, ui.TEXT if st[3] or known else Color("e9a9a0"), false, 0, true)
+ ui.txt(body, lore.cost_text(name).capitalize() + ("" if short == 0 or known else "   (missing materials: %d gold)" % short if sim.has("Currency") else "   ·   substitutes in %d turns" % maxi(1, 5 - sim.p.get("wait", {}).get(name, 0))), 6, row + 28, 258, 40, 14, ui.TEXT if st[3] or known else Color("e9a9a0"), false, 0, true)
  row += 72
- ui.rule(body, 5, row, 268)
- ui.txt(body, "REQUIRES", 6, row + 6, 268, 22, 13, ui.GOLD)
+ ui.rule(body, 5, row, 258)
+ ui.txt(body, "REQUIRES", 6, row + 6, 258, 22, 13, ui.GOLD)
  row += 30
  var lines = lore.explain(sim, p, name, ctx)
  if lines.is_empty(): lines = [[true, "Nothing: this is where knowledge begins"]]
  if known: lines = lines.map(func(l): return [true, l[1]])
  for line in lines:
-  var label = ui.txt(body, ("✓  " if line[0] else "✗  ") + line[1], 6, row, 268, 24, 14, ui.SEA if line[0] else Color("e9a9a0"), false, 0, true)
+  var label = ui.txt(body, ("✓  " if line[0] else "✗  ") + line[1], 6, row, 258, 24, 14, ui.SEA if line[0] else Color("e9a9a0"), false, 0, true)
   row += maxf(24, tree_text_height(label)) + 2
- ui.rule(body, 5, row + 4, 268)
- ui.txt(body, "LEADS TO", 6, row + 10, 268, 22, 13, ui.GOLD)
+ ui.rule(body, 5, row + 4, 258)
+ ui.txt(body, "LEADS TO", 6, row + 10, 258, 22, 13, ui.GOLD)
  var next = lore.leads_to(name)
- var list = ui.txt(body, ", ".join(next) if next else "Nothing further yet", 6, row + 32, 268, 0, 14, ui.TEXT, false, 0, true)
+ var list = ui.txt(body, ", ".join(next) if next else "Nothing further yet", 6, row + 32, 258, 0, 14, ui.TEXT, false, 0, true)
  row += tree_text_height(list) + 44
  var opens = lore.unlocks(sim, name)
  if opens:
-  ui.rule(body, 5, row, 268)
-  ui.txt(body, "UNLOCKS", 6, row + 6, 268, 22, 13, ui.GOLD)
-  var items = ui.txt(body, ", ".join(opens), 6, row + 31, 268, 0, 14, ui.TEXT, false, 0, true)
+  ui.rule(body, 5, row, 258)
+  ui.txt(body, "UNLOCKS", 6, row + 6, 258, 22, 13, ui.GOLD)
+  var items = ui.txt(body, ", ".join(opens), 6, row + 31, 258, 0, 14, ui.TEXT, false, 0, true)
   row += tree_text_height(items) + 40
  var effect = n.effect
  if effect[0] and effect[1]:
   var names={"food":"food per settlement","prod":"production per settlement","gold":"gold per settlement","cult":"0% influence per settlement","sch":"scholarship per settlement","pow":"power for every combat unit","sea":"movement at sea","land":"movement on land"}
   ui.txt(body,"Lasting  +%d%s%s"%[effect[1],"" if effect[0]=="cult" else " ",names.get(effect[0],effect[0])],6,row,268,36,14,ui.PALE,false,0,true)
   row += 40
- body.custom_minimum_size = Vector2(274, row + 8)
+ body.custom_minimum_size = Vector2(264, row + 8)
  if not known and st[1]:
   var goal = p.target == name
-  ui.btn(box, "Next turn" if limit else "Learn now", 16, 560, 278, 38, learn_tech.bind(name) if st[0] and not limit else Callable(), 1 if st[0] and not limit else 4, "Pay the cost and learn it now")
-  ui.btn(box, "Your goal" if goal else "Set as goal", 16, 604, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "Learned at turn end once ready")
+  ui.btn(box, "Next turn" if limit else "Learn now", 11, 510, 278, 38, learn_tech.bind(name) if st[0] and not limit else Callable(), 1 if st[0] and not limit else 4, "Pay the cost and learn it now")
+  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "Learned at turn end once ready")
 
 func learn_tech(k):
  var msg = sim.learn_now(k)
@@ -4616,7 +4624,7 @@ var guide_sub = ""
 var guide_pick = ""
 var guide_query = ""
 const GUIDE = [
- ["Aircraft, missiles and nuclear arms", "A nuclear blast levels seven tiles, all but the wonders, and leaves radioactive ash that harms units and cities for 8 to 12 turns. Missiles can be sent to any tile in range. Aircraft and missiles live in cities. Select one and press Attack or Launch: a red arc follows the pointer to show the flight, and a click sends it. Aircraft strike a tile, defend the skies within six tiles of their city, or patrol a tile, and are home again before the turn ends. Missiles and bombs are used up. The first atomic bomb needs a bomber in the same city to carry it. Nuclear missiles launch from a missile silo near their city, from a submarine that has taken one aboard, or from an aircraft. A nuclear blast kills everyone on the tile, burns the land around it and turns the world against you. Bombing leaves a city defenceless, but only troops at its gates can take it."],
+ ["Aircraft, missiles and nuclear arms", "A nuclear blast levels seven tiles, all but the wonders, and leaves radioactive ash that harms units and cities for 8 to 12 turns. Missiles can be sent to any tile in range. Aircraft and missiles live in cities. Select one and press Attack or Launch: a red arc follows the pointer to show the flight, and a click sends it. Aircraft strike a tile, defend the skies within six tiles of their city, or patrol a tile, and are home again before the turn ends. Missiles and bombs are used up. The first atomic bomb needs a bomber in the same city to carry it. Nuclear missiles launch from a missile silo near their city, from a submarine that has taken one aboard, or from an aircraft. A nuclear blast kills everyone on the tile, burns the land around it and turns the world against you. Bombing leaves a city defenceless, but only melee troops at its gates can take it."],
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP."],
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
@@ -4625,8 +4633,8 @@ const GUIDE = [
  ["Projects", "Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
- ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics come after founding a religion: each asks for three steps, listed in the Religion screen, and the first people to finish them keeps it. Artifacts come from archeologists and paleontologists, who dig at sites marked on the map. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Great People and Works panel moves works between them."],
- ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. Train new hunters or a scout from the camp to keep exploring and hunting."],
+ ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics come after founding a religion: each asks for three steps, listed in the Religion screen, and the first people to finish them keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
+ ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
  ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
  ["Barbarian camps", "Camps rise in open country that nobody can see. They grow from huts to a stronghold and send out raiders, horsemen and war bands that rob travellers, burn infrastructure and besiege towns. Some ask for tribute and may still betray you. A town they storm is razed; a people's last town is only sacked. Scouts, forts and patrols keep hidden country watched, and burning a camp pays gold."],
  ["Infrastructure", "Cities raise infrastructure on the rural tiles they control: farms, pastures, plantations, mines, quarries, lumber mills, windmills, forts, fisheries, roads and power plants. Choose one under Production, then click a marked tile. Each costs industry and materials and needs the right ground. A deposit gives twice as much with its own infrastructure. Roads share a tile with anything else."],
@@ -4635,8 +4643,8 @@ const GUIDE = [
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials go into one stockpile shared by all your cities, shown in the top bar. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
- ["Movement and sight", "Hunters start with two moves and two sight. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Seafaring lets land units embark on lakes, navigable rivers and shallow seas. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
- ["Hunting and gathering","Any hills give stone and any forest, taiga or jungle gives wood. Other materials come from deposits. Hunting or gathering heals a hunter by 5 HP per point of local food."],
+ ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
+ ["Hunting and gathering","Hunt or gather brings home one thing the land offers, by chance: game, fruit, wood, stone or whatever deposit lies there. After Stone Tools, hunters carry axes and can also choose to cut wood or quarry stone. It heals a hunter by 5 HP per point of local food. Fire is learned by gathering on a food resource or killing a wild animal, and Seafaring by gathering beside a river, a wetland or the sea."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave your stockpile at once, and cancelling gives them back. Gold can finish the industry at three gold each, but wonders cannot be bought. Research Currency first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
@@ -4667,7 +4675,7 @@ var dbg_side = 0
 var dbg_auto = false
 ## Tools for testing, sorted onto tabs. They act on the chosen tile, or on the capital when none is chosen.
 func debug_panel():
- var d = ui.panel(hud, 372, 68, 720, 216, Color("1a0f18f4"), Color("e07060"), 4)
+ var d = ui.panel(hud, 372, 68, 720, 216, Color("1a0f18c8"), Color("e07060"), 4)
  var where = chosen if chosen >= 0 else home()
  var t = sim.world.tiles[where]
  ui.txt(d, "DEBUG   ·   F12 to hide", 12, 4, 200, 24, 13, Color("e07060"))
@@ -4678,25 +4686,65 @@ func debug_panel():
  var hz = sim.hazards.KINDS.keys() + ["Rain", "Storm", "Snow", "Cyclone"]
  var paths = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
  var c = settle if settle else (sim.city_at(where) if sim.city_at(where) else sim.capital(sim.active))
- var step = func(name, n, by): return func(): set(name, posmod(get(name) + by, n))
+ # Every choice from a long list opens as one, with a box to search it.
+ var pick = func(what, list, at, done): return [what + ": " + list[at] + "  ▾", func(): dbg_pick = {"what": what, "list": list, "at": list[at], "done": done, "find": ""}]
+ var works = func(kinds_): return sim.Treasures.RELICS.keys() if kinds_.is_empty() else sim.Treasures.ITEMS.keys().filter(func(k): return (sim.Treasures.FOSSILS.has(k) if kinds_ == ["Fossil"] else sim.Treasures.kind(k) in kinds_ and not sim.Treasures.FOSSILS.has(k)))
+ var gift = func(what, kinds_): return [what + "…", func(): var list = works.call(kinds_).filter(func(k): return not sim.legends.has(k)); if list: dbg_pick = {"what": what, "list": list, "at": "", "done": dbg_gift, "find": ""}, "Choose one from the list"]
  var rows = [
   [["Reveal the whole map", dbg_reveal, "Clears all cloud at once and for good"], ["Full sight: " + ("on" if g.full_sight else "off"), dbg_full, "See every unit everywhere, every turn"], ["Hide the map again", dbg_hide], ["Fly to the capital", func(): g.focus(home())], ["Day and night: " + ("on" if g.cycle else "off"), func(): g.cycle = not g.cycle], ["Next season", func(): sim.turn += 8; g.season = Almanac.season(sim.turn)]],
   [["+500 gold, +50 goods", dbg_rich], ["Next age", dbg_age.bind(false)], ["All discoveries", dbg_age.bind(true)], ["Learn the goal", dbg_goal], ["+1 turn", dbg_turns.bind(1)], ["+10 turns", dbg_turns.bind(10)], ["+50 turns", dbg_turns.bind(50)], ["+40 opinion everywhere", func(): for o in sim.players: if o != sim.p: sim.p.opinion[o.id] += 40; o.opinion[sim.active] += 40], ["Meet everyone", dbg_meet], ["+100 legitimacy", func(): sim.p.legit = 100.0]],
   [["Finish production", dbg_finish], ["+3 residents", dbg_grow.bind(3)], ["Make it a megacity", dbg_mega.bind(c)], ["Heal walls", func(): for o in sim.towns(sim.active): o.hp = sim.city_max(o); o.armor = sim.armor_max(o)], ["Loyalty −30", dbg_loyal.bind(c, -30)], ["Loyalty 100", dbg_loyal.bind(c, 100)], ["Rebels rise", func(): if c: sim.Loyalty.rise(sim, c, dbg_rng())], ["Break away", func(): if c and sim.towns(c.owner).size() > 1: sim.Loyalty.secede(sim, c)], ["Every building", dbg_build.bind(c)]],
-  [["‹", step.call("dbg_unit", kinds.size(), -1)], ["Spawn " + kinds[dbg_unit], dbg_spawn.bind(kinds[dbg_unit], where)], ["›", step.call("dbg_unit", kinds.size(), 1)], ["For " + sim.label(dbg_side % sim.players.size()), func(): dbg_side = (dbg_side + 1) % sim.players.size()], ["Refresh all units", func(): for u in sim.troops(sim.active): u.mp = sim.pace(u); u.hp = 100], ["Rank up the unit", func(): if actor: actor.xp = maxi(actor.xp, sim.Warfare.next_level(actor))], ["Send unit here", func(): if actor and chosen >= 0: actor.at = chosen], ["Remove unit", func(): if actor: sim.units.erase(actor); actor = null]],
-  [["Earn a great person", dbg_person.bind("")], ["Earn a prophet", dbg_person.bind("Prophet")], ["Earn a relic", dbg_relic], ["Earn a great work", dbg_work], ["Convert this city", func(): if c and sim.p.faith: c.faith = {sim.active: c.pop}], ["Win this city's culture", func(): if c: c.culture = {sim.active: c.pop}], ["+100 renown", func(): sim.honor(sim.p, 100)], ["+500 tourism", func(): sim.p.tourism += 500]],
-  [["‹", step.call("dbg_hazard", hz.size(), -1)], ["Strike " + hz[dbg_hazard], dbg_strike.bind(hz[dbg_hazard], where)], ["›", step.call("dbg_hazard", hz.size(), 1)], ["Clear fallout", func(): for x in sim.world.tiles: x.erase("fallout")], ["End plagues", func(): for o in sim.cities: o.erase("plague")], ["Wonder scene", dbg_scene.bind("wonder")], ["Natural scene", dbg_scene.bind("natural")], ["Person scene", dbg_scene.bind("person")]],
+  [pick.call("Unit", kinds, dbg_unit, func(k): dbg_unit = kinds.find(k)), ["Spawn " + kinds[dbg_unit], dbg_spawn.bind(kinds[dbg_unit], where)], ["For " + sim.label(dbg_side % sim.players.size()), func(): dbg_side = (dbg_side + 1) % sim.players.size()], ["Refresh all units", func(): for u in sim.troops(sim.active): u.mp = sim.pace(u); u.hp = 100], ["Rank up the unit", func(): if actor: actor.xp = maxi(actor.xp, sim.Warfare.next_level(actor))], ["Send unit here", func(): if actor and chosen >= 0: actor.at = chosen], ["Remove unit", func(): if actor: sim.units.erase(actor); actor = null]],
+  [["Earn a great person", dbg_person.bind("")], ["Earn a prophet", dbg_person.bind("Prophet")], ["Earn a relic", dbg_relic], ["Earn an artifact", dbg_artifact], ["Earn a fossil", dbg_artifact.bind(true)], ["Earn a great work", dbg_work], gift.call("Relic", []), gift.call("Artifact", ["Artifact"]), gift.call("Fossil", ["Fossil"]), gift.call("Great work", ["Painting", "Music", "Writing"]), ["Convert this city", func(): if c and sim.p.faith: c.faith = {sim.active: c.pop}], ["Win this city's culture", func(): if c: c.culture = {sim.active: c.pop}], ["+100 renown", func(): sim.honor(sim.p, 100)], ["+500 tourism", func(): sim.p.tourism += 500]],
+  [pick.call("Disaster", hz, dbg_hazard, func(k): dbg_hazard = hz.find(k)), ["Strike " + hz[dbg_hazard], dbg_strike.bind(hz[dbg_hazard], where)], ["Clear fallout", func(): for x in sim.world.tiles: x.erase("fallout")], ["End plagues", func(): for o in sim.cities: o.erase("plague")], ["Wonder scene", dbg_scene.bind("wonder")], ["Natural scene", dbg_scene.bind("natural")], ["Person scene", dbg_scene.bind("person")]],
   [["Walk on the Moon", dbg_space], ["+20 components", func(): sim.p.stock.Components = sim.p.stock.get("Components", 0) + 20], ["+50 of each realm", func(): for k in ["Energy", "Antimatter", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
-  [["‹", step.call("dbg_path", 6, -1)], ["Win: " + paths[dbg_path], dbg_win.bind(paths[dbg_path])], ["›", step.call("dbg_path", 6, 1)], ["Lose to a rival", dbg_lose.bind(false)], ["Lose: eliminated", dbg_lose.bind(true)]]]
+  [pick.call("Ending", paths, dbg_path, func(k): dbg_path = paths.find(k)), ["Win: " + paths[dbg_path], dbg_win.bind(paths[dbg_path])], ["Lose to a rival", dbg_lose.bind(false)], ["Lose: eliminated", dbg_lose.bind(true)]]]
  var x = 10
  var y = 66
  for item in rows[dbg_tab]:
-  var w = 32 if item[0] in ["‹", "›"] else (206 if item[0].begins_with("Spawn") or item[0].begins_with("Strike") or item[0].begins_with("Win: ") else 170)
+  var w = 206 if item[0].begins_with("Spawn") or item[0].begins_with("Strike") or item[0].begins_with("Win: ") else (240 if item[0].ends_with("▾") else 170)
   if x + w > 712:
    x = 10
    y += 36
   ui.btn(d, item[0], x, y, w, 32, func(): item[1].call(); if mode == "play": update_map(true), 0, item[2] if item.size() > 2 else "", 13)
   x += w + 6
+ if dbg_pick: dbg_choose(d)
+
+## A list that drops down from the debug panel: type to narrow it, scroll, and click.
+var dbg_pick = {}
+func dbg_choose(d):
+ var box = ui.panel(d, 10, 102, 330, 420, Color("1a0f18f8"), Color("e07060"), 4)
+ var find = ui.put(box, LineEdit.new(), 8, 8, 274, 34, true)
+ find.placeholder_text = "Search %d" % dbg_pick.list.size()
+ find.text = dbg_pick.find
+ find.add_theme_font_override("font", ui.BODY)
+ find.add_theme_font_size_override("font_size", 15)
+ ui.btn(box, "×", 288, 8, 34, 34, func(): dbg_pick = {}; rebuild(), 2)
+ var hold = ui.put(box, Control.new(), 8, 50, 314, 362, true)
+ var show = func():
+  for k in hold.get_children(): k.queue_free()
+  var list = dbg_pick.list.filter(func(k): return dbg_pick.find == "" or dbg_pick.find.to_lower() in k.to_lower())
+  var a = ui.scroll(hold, 0, 0, 314, 362, maxi(30 * list.size(), 30))
+  for j in list.size(): ui.btn(a, list[j], 0, j * 30, 296, 28, dbg_took.bind(list[j]), 3 if list[j] == dbg_pick.at else 0, "", 13)
+  if not list: ui.txt(a, "Nothing matches", 8, 4, 280, 24, 13, ui.MUTED)
+ show.call()
+ find.text_changed.connect(func(t): dbg_pick.find = t; show.call())
+ find.text_submitted.connect(func(t):
+  for k in dbg_pick.list: if t.to_lower() in k.to_lower(): return dbg_took(k))
+ find.grab_focus.call_deferred()
+func dbg_took(k):
+ var done = dbg_pick.done
+ dbg_pick = {}
+ done.call(k)
+ rebuild()
+ if mode == "play": update_map(true)
+func dbg_gift(k):
+ if k in sim.Treasures.RELICS: sim.Treasures.finished(sim.p).append(k)
+ sim.Treasures.acquire(sim, sim.p, k, sim.Treasures.kind(k) + " earned")
+ play_scenes(work_scenes())
+func dbg_artifact(fossil = false):
+ for k in sim.Treasures.ITEMS:
+  if not sim.legends.has(k) and sim.Treasures.kind(k) == "Artifact" and sim.Treasures.FOSSILS.has(k) == fossil: return dbg_gift(k)
 
 func dbg_rng():
  var rng = RandomNumberGenerator.new()

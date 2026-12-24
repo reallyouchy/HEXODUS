@@ -254,8 +254,10 @@ func _draw():
   if globe.lens in [5, 6, 7]: city_lens(c, Vector2(pos.x, pos.y + (42 if game.armor_max(c) > 0 or c.hp < game.city_max(c) else 27)))
  for q in game.posts:
   if q.at < 0 or q.at not in game.p.seen: continue
-  var pos = globe.screen(q.at, 0.5)
+  # The name lies on the ground before the envoy or chief, never over them.
+  var pos = globe.screen(q.at, 0.0)
   if pos.x < -900: continue
+  pos.y += clampf(150.0 / maxf(globe.range_now, 1.0), 26.0, 64.0)
   var tone = Color("ff8a70") if q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
   var mark = "../production/rebel" if q.has("rebel") else ("../production/free" if q.type == "Free" else "")
   var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, [[mark, tone]] if mark else [])
@@ -272,7 +274,7 @@ func _draw():
   var pos = globe.screen(b.at, 0.24)
   var tone = Color("e2413a") if b.has("tribe") else Color("ef7c62") if spec[5] == "hunt" else (Color("e9b769") if spec[5] == "stand" else Color("a8d58c"))
   # The same round badge that people's units wear, with a paw in it and a rim that says how the animal takes to people.
-  pos.y -= 26
+  pos.y -= 26 if not b.has("tribe") else 26 + clampf(70.0 / maxf(globe.range_now, 1.0), 8.0, 40.0)
   draw_circle(pos, 14, Color("2a2f1e"))
   draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, tone, 2.4, true)
   if b.has("tribe"): picture("../production/rebel", pos, 20, Color("ffb09a"))

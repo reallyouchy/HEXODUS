@@ -32,6 +32,7 @@ var road_stamp = ""
 var shown = {}
 var moving = []
 
+const StoneAge = preload("res://src/stoneage.gd")
 func setup(globe):
  g = globe
  mat.shader = preload("res://art/works.gdshader")
@@ -52,11 +53,15 @@ func setup(globe):
     heights[k] = m.mesh.get_aabb().end.y
   scene.free()
  var troops = preload("res://art/troops.glb").instantiate()
+ var people = {}
  for m in troops.get_children():
+  if m is MeshInstance3D: people[str(m.name)] = m.mesh
   if str(m.name) in ["Tribal", "Spearman", "Archer", "Horseman", "Horse archer", "Swordsman"]:
    meshes["~" + str(m.name)] = m.mesh
    heights["~" + str(m.name)] = m.mesh.get_aabb().end.y
  troops.free()
+ StoneAge.stage(meshes, people)
+ for k in ["Sitter_0", "Sitter_1", "Sitter_2", "Dog", "Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb"]: if meshes.has(k): heights[k] = meshes[k].get_aabb().end.y
  for n in 3:
   meshes["Liana_%d" % n] = preload("res://src/arbor.gd").liana(41 + n)
   heights["Liana_%d" % n] = 0.0
@@ -221,7 +226,13 @@ func write_pads(dirty):
  pad_tex.update(pad_img)
 
 ## Which landmark's ground a tile wears, plus 128 while a finer copy of its terrain is on show.
-func mark_of(i): return maxf(0.0, g.Planet.Landmarks.mark(g.w.tiles[i].get("natural_id", -1))) + 128.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else ground_of(g.w.carve[i]) + 128.0 * int(g.fine_tiles.has(i))
+## The ground beside a volcano that has outgrown its tile is coloured as part of the mountain.
+func ground_mark(i):
+ var t = g.w.tiles[i]
+ if t.has("natural_id"): return maxf(0.0, g.Planet.Landmarks.mark(t.natural_id))
+ for a in t.adj: if g.w.tiles[a].get("natural_id", -1) in [36, 39, 49]: return g.Planet.Landmarks.mark(g.w.tiles[a].natural_id) + 0.25
+ return 0.0
+func mark_of(i): return ground_mark(i) + 128.0 * int(g.fine_tiles.has(i)) if not g.w.carve.has(i) else ground_of(g.w.carve[i]) + 128.0 * int(g.fine_tiles.has(i))
 
 ## The stone a shaped tile shows: that of its trade, or of the wonder that stands on it.
 func ground_of(e): return Earthworks.MARK[e.kind] if Earthworks.MARK.has(e.kind) else Estates.STONE[e.d.p]
@@ -553,19 +564,26 @@ func landmark(i, t, out):
     if y > 0.036 and y < 0.09 and w.detail.get_noise_3dv(v * 6.0) > -0.12: put(out, "Cloud forest", spot(v, i, a, 0.42 + 0.25 * rand(i, j), 0.004), 1)
     elif y < 0.05 and j % 4 == 0 and slope(v, i) < 0.4: put(out, "Tortoise", spot(v, i, rand(i, j) * TAU, 1.0 + 0.35 * rand(i, j + 9), 0.0, 0.6))
   29:
-   # Lenga woods along the foot of the massif, never in the lake or up on the rock.
+   # Lenga woods along the foot of the massif, never up on the rock.
    bare[i] = 0.8
-   var e = w.Landmarks.LAKE_PAINE
-   var ax = w.facet(t.wonder_center, 29)
    for j in 150:
     var a = j * GOLDEN
     var r = 0.6 * sqrt((j + 0.5) / 150.0)
     var v = offset(i, sin(a) * r, cos(a) * r)
-    var from = (v - w.tiles[t.wonder_center].p) / w.spacing
-    if Vector2((from.dot(ax[0]) - e[0]) / e[2], (from.dot(ax[1]) - e[1]) / e[3]).length() < 1.45: continue
     if slope(v, i) > 0.5 or not ground_ok(v, i, 0.02, 0.17) or w.detail.get_noise_3dv(v * 5.0) < -0.05: continue
     put(out, "Redwood_%d" % (j % 3), spot(v, i, a, 0.13 + 0.07 * rand(i, j), 0.004), 1)
   28, 33: bare[i] = 0.3
+  48: bare[i] = 0.72
+  16:
+   # Cloud forest on the fallen rock below the walls, and only here and there a tuft on the bare summit.
+   bare[i] = 0.93
+   for j in 260:
+    var a = j * GOLDEN
+    var r = 0.62 * sqrt((j + 0.5) / 260.0)
+    var v = offset(i, sin(a) * r, cos(a) * r)
+    var y = level(v, i) - w.Landmarks.lift_of(w, t)
+    if w.locate(v, i) != i or slope(v, i) > 0.9 or y > 0.2 and j % 9: continue
+    if ground_ok(v, i, 0.02, 0.9): put(out, "Cloud forest", spot(v, i, a, (0.34 if y < 0.2 else 0.16) + 0.16 * rand(i, j), 0.004), 1)
   3: bare[i] = 0.85
   34: bare[i] = 0.75
   35:
@@ -814,21 +832,13 @@ func landmark(i, t, out):
     if w.tiles[q].water: put(out, "Berg_%d" % (j % 2), afloat(v, rand(i, j + 40) * TAU, 0.55 + 0.6 * rand(i, j + 60)))
   23:
    bare[i] = 0.86
-   for j in 16:
-    var f = (int(j / 2.0) - 3.5) * 0.115 + 0.03 * (rand(i, j) - 0.5)
-    var s = (0.105 + 0.03 * rand(i, j + 30)) * (1.0 if j % 2 else -1.0) - w.Landmarks.avenue_bend(f)
-    put(out, "Baobab_%d" % (j % 3), spot(along(i, 23, f, s), i, j * GOLDEN, 0.86 + 0.3 * rand(i, j + 60)))
-   # And all over the plain beyond, far apart, no two alike: old squat giants, tall slim ones, and saplings.
+   # All over the plain, far apart, no two alike: old squat giants, tall slim ones, and saplings.
    var stood = []
    for j in 44:
     var a_ = j * GOLDEN + rand(i, 71) * TAU
     var r = 0.6 * sqrt((j + 0.5) / 44.0) * (0.92 + 0.16 * rand(i, j + 80))
     var v = offset(i, sin(a_) * r, cos(a_) * r)
     if w.locate(v, i) != i or not ground_ok(v, i, 0.04): continue
-    var ax = w.facet(i, 23)
-    var way = (v - w.tiles[i].p) / w.spacing
-    var at = Vector2(way.dot(ax[0]), way.dot(ax[1]))
-    if absf(at.y + w.Landmarks.avenue_bend(at.x)) < 0.17 and absf(at.x) < 0.5: continue
     if stood.any(func(o): return o.distance_to(v) < 0.105 * w.spacing): continue
     stood.append(v)
     var age = rand(i, j + 90)
@@ -1070,6 +1080,9 @@ func infrastructure(i, t, res, out):
   "Mulberry grove", "Canal garden", "Platform mound", "Tin dredge":
    bare[i] = 0.9
    put(out, k, spot(t.p, i, yaw, 1.15))
+  "Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb":
+   bare[i] = {"Standing stone": 0.35, "Earth mound": 0.7}.get(k, 0.8)
+   put(out, k, spot(t.p, i, yaw if k != "Stone alignment" else sunward(i), 1.3 if k != "Standing stone" else 1.5, 0.0, 0.0 if k == "Standing stone" else 0.55))
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Pasture":
    bare[i] = 0.74
@@ -1256,6 +1269,22 @@ func town(c, out):
  var reach = Works.reach(sim, c)
  var base = rand(c.at, 1) * TAU
  var taken = [[green(c.at), 0.135 if stage > 0 else 0.1]]
+ # Before anyone knows how to raise a roof a camp is a fire, the people round it and the dark.
+ if stage == 0 and c.owner < sim.players.size() and not sim.has("Shelter", sim.players[c.owner]):
+  var hearth = green(c.at)
+  var folk = mini(4 + 2 * c.pop, 10)
+  for j in folk:
+   var a = base + TAU * (j + 0.3 * rand(c.at, j)) / folk
+   var q = 0.085 + 0.02 * (j % 2)
+   var f = g.pose(hearth)
+   var v = (hearth + (f.x * sin(a) + f.z * cos(a)) * q * w.spacing).normalized()
+   if ground_ok(v, w.locate(v, c.at), 0.005, 0.9): put(out, "Sitter_%d" % (j % 3), spot(v, w.locate(v, c.at), yaw_to(v, hearth), 1.75))
+  for j in 7:
+   var a = TAU * j / 7.0
+   var f = g.pose(hearth)
+   var v = (hearth + (f.x * sin(a) + f.z * cos(a)) * 0.034 * w.spacing).normalized()
+   put(out, "Stone", spot(v, w.locate(v, c.at), a, 0.16), 1) if meshes.has("Stone") else null
+  return
  # A cathedral, a forum or a great mosque takes the best ground first, with an open square before its doors.
  hearts.erase(c.at)
  for k in c.get("sites", {}):

@@ -11,7 +11,7 @@ func _process(_delta):
 	match tick:
 		130:app.open("Setup")
 		162:app.launch()
-		234:app.harvest(false)
+		234:app.harvest()
 		266:app.open("Knowledge")
 		306:app.close()
 		310,327,344:app.next_turn()

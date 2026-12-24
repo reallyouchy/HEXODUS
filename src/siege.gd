@@ -254,6 +254,8 @@ static func raze(sim, c):
  for i in c.get("urban", []): sim.world.tiles[i].erase("urban")
  sim.world.tiles[c.at].ruins = c.name
  sim.world.tiles[c.at].erase("dug")
+ sim.world.tiles[c.at].erase("past")
+ sim.mark_past(c.at, c.name, mini(5, sim.p.age))
  sim.cities.erase(c)
  for u in sim.units: if u.supply == c.at: u.supply = -1
  sim.work_cache.clear()

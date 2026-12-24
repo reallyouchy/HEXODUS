@@ -190,14 +190,14 @@ static func give(sim, f, c, gift, k):
   "relic", "artifact":
    var w = n
    if sim.legends.has(w):
-    var left = (T.RELICS.keys() if gift[0] == "relic" else T.RUINS).filter(func(x): return not sim.legends.has(x))
+    var left = (T.RELICS.keys() if gift[0] == "relic" else T.RUINS + T.STONE_AGE).filter(func(x): return not sim.legends.has(x))
     if left.is_empty():
      sim.honor(f, 15)
      return "+15 renown"
     w = left[absi(hash([k, sim.turn])) % left.size()]
    return hang(sim, f, c, w, k)
   "work":
-   var left = T.RUINS + T.FOSSILS if n == "Artifact" else T.ITEMS.keys().filter(func(x): return T.kind(x) == n)
+   var left = T.RUINS + T.STONE_AGE + T.FOSSILS if n == "Artifact" else T.ITEMS.keys().filter(func(x): return T.kind(x) == n)
    left = left.filter(func(x): return not sim.legends.has(x))
    if left.is_empty():
     sim.honor(f, 15)
