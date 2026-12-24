@@ -2611,9 +2611,9 @@ func sample(v: Vector3, c: int, visual: bool = false):
     var hv2: float = fmod(float(id) * 0.5698403 + 0.3, 1.0)
     var radius: float = d * (1.0 + 0.066 * sin(phase * 5.0) + 0.035 * sin(phase * 9.0) + 0.05 * sin(phase * 2.0 + hv * 6.0))
     var crater: float = 0.132 * (0.8 + 0.6 * hv2)
-    var flank: float = pow(maxf(0.0, 1.0 - maxf(0.0, radius - crater) / (0.38 + 0.16 * hv)), 1.05 + 0.8 * hv2)
+    var flank: float = pow(maxf(0.0, 1.0 - maxf(0.0, radius - crater) / (0.43 + 0.1 * hv)), 1.15 + 0.6 * hv2)
     var bowl: float = (0.135 + 0.07 * hv2) * (1.0 - smoothstep(crater * 0.47, crater, radius))
-    cone += scale * (flank * ((0.28 + 0.3 * hv) + 0.033 * fold) - bowl)
+    cone += scale * (flank * ((0.34 + 0.16 * hv) + 0.028 * fold) - bowl)
     vent = maxf(vent, 1.0 - smoothstep(0.11, 0.38, d))
     summit_keep = maxf(summit_keep, 1.0 - smoothstep(0.28, 0.46, d))
    else:
@@ -2631,7 +2631,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
  if visual:
   facies /= wsum
   h = Geology.relief(h, rug, ridge, detail.get_noise_3dv(v * 2.3), facies)
- h = lerpf(h, hsum / wsum, vent * 0.95) + (cone + summit) * (1.55 if visual else 1.0)
+ h = lerpf(h, hsum / wsum, vent * 0.95) + (cone + summit) * (1.3 if visual else 1.0)
  # Ground detail runs on past the cell's edge wherever land has any say, so nothing stops at a border.
  var sea: float = (abyss + coast) / wsum
  if visual and (not cell.water or (sea > 0.0 and sea < 0.995 and cell.kind != "Lake")):
@@ -2660,7 +2660,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var hill_form: float = lerpf(rnd * rnd * (3.0 - 2.0 * rnd), spur, 0.3)
    h += hw * (0.075 + 0.18 * hill_form + 0.014 * micro - 0.01 * absf(shelves) + 0.01 * absf(detail.get_noise_3dv(v * 9.3)))
    var shoulder: float = smoothstep(0.07, 0.38, h)
-   h += mw * shoulder * (0.155 * spur * rb + 0.04 * micro + 0.022 * absf(shelves))
+   h += mw * shoulder * (0.13 * spur * rb + 0.04 * micro + 0.022 * absf(shelves))
    if dry > 0.45:
 
     var bench: float = h * 38.0 + micro * 1.2
@@ -3015,8 +3015,8 @@ func massif(v: Vector3, t: Dictionary, id: int, d: float, fold: float, along: Ve
   var cx: float = (s - 1) * (0.21 if company > 0 else 0.13) + (hs - 0.5) * 0.08
   var cy: float = (fmod(hs * 7.31, 1.0) - 0.5) * 0.14
   var dd: float = Vector2(x - cx, (y - cy) * 1.35).length()
-  var sharp: float = 0.9 + 1.4 * fmod(hid * 7.7 + s * 0.31, 1.0)
-  var peak: float = pow(maxf(0.0, 1.0 - dd / (0.47 if s == 1 else 0.36)), sharp) * (1.0 if s == 1 else 0.45 + 0.45 * hs)
+  var sharp: float = 1.0 + 0.8 * fmod(hid * 7.7 + s * 0.31, 1.0)
+  var peak: float = pow(maxf(0.0, 1.0 - dd / (0.53 if s == 1 else 0.41)), sharp) * (1.0 if s == 1 else 0.45 + 0.45 * hs)
   total += peak * 0.18
   best = maxf(best, peak)
 
@@ -3034,7 +3034,7 @@ func massif(v: Vector3, t: Dictionary, id: int, d: float, fold: float, along: Ve
 ## from one another; only a mountain on its own keeps a height of its own.
 func peak_height(id):
  var hid = fmod(float(id) * 0.6180339, 1.0)
- var own = 0.17 + 0.2 * hid + 0.06 * sin(float(id) * 1.74)
+ var own = 0.21 + 0.11 * hid + 0.03 * sin(float(id) * 1.74)
  return lerpf(own, 0.27 + 0.13 * detail.get_noise_3dv(tiles[id].p * 0.9), minf(1.0, kin(id) * 0.32))
 
 func kin(id):
