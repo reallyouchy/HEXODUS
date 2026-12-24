@@ -715,7 +715,7 @@ func landmark(i, t, out):
       if rand(b, j + 7) > 0.12 * float(b in group) + near_ or not ground_ok(v, b, 0.03, 1.4): continue
       put(out, "Redwood_%d" % (j % 3), spot(v, b, a_, (0.5 + 0.55 * near_) * (0.85 + 0.35 * rand(b, j))))
   8, 10, 14: bare[i] = 0.9
-  9: bare[i] = 0.5
+  9: bare[i] = 1.0
   11:
    bare[i] = 0.93
   52:
