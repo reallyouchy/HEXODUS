@@ -921,7 +921,10 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     # An apron of scree steepens into buttresses, and from the middle up there is nothing but wall.
     var t_ = clampf((past - FOOT) / (BRINK - FOOT), 0.0, 1.0)
     var wall = 0.42 * pow(t_ * 2.0, 1.7) if t_ < 0.5 else 0.42 + 0.58 * sin((t_ - 0.5) * PI)
-    var back = pow(clampf(1.0 - maxf(0.0, past - 0.13) / 0.78, 0.0, 1.0), 1.12)
+    # The long back: a gentle shoulder below the summit, steeper through the middle, and a foot that eases out to the shore.
+    var down = pow(clampf((past - 0.1) / 0.74, 0.0, 1.0), 1.2)
+    var back = (1.0 - down * down * (3.0 - 2.0 * down)) * (1.0 - 0.6 * smoothstep(0.02, 0.32, sea) * smoothstep(0.2, 0.45, past))
+    form *= 1.0 - 0.8 * smoothstep(0.2, 0.55, past) * exp(-pow(absf(beside) / 0.42, 4.0))
     var thor = big * sky * wall * back * (1.0 + 0.07 * rough * smoothstep(0.1, 0.3, past) + (0.03 + 0.09 * wall * (1.0 - wall)) * fine)
     form = smax(form, thor, 0.001 + 0.04 * wall)
    # Across the pass, lower and farther off, stand two blunt towers of Asgard.
@@ -930,7 +933,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     var drum = 1.0 - smoothstep(e[2] * 0.4, e[2] * 1.35, q)
     form = smax(form, big * e[3] * drum * (1.0 + 0.15 * n1), 0.001 + 0.05 * drum)
    # Toward the sea it breaks off as every coast about it does, in ribs and gullies down to banded cliffs.
-   form += big * (0.05 * rough + 0.02 * fine) * smoothstep(0.35, 0.6, past)
+   form += big * (0.05 * rough + 0.02 * fine) * smoothstep(0.35, 0.6, past) * smoothstep(0.25, 0.5, absf(beside))
    y = lerpf(y, maxf(low + form, y * smoothstep(0.0, 0.3, sea)), env * (1.0 - smoothstep(0.16, 0.42, sea + 0.12 * n1)))
    # Only the pass itself comes down to the water, over a delta of gravel and a beach.
    var mouth = (1.0 - smoothstep(half * 0.75, half + 0.16, out)) * smoothstep(0.01, 0.12, sea) * (1.0 - smoothstep(0.75, 1.0, d))
