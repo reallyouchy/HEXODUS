@@ -5,10 +5,10 @@ const TEXT = Color("ecf2f2")
 const MUTED = Color("b4d2cf")
 const SEA = Color("7deedb")
 ## One look everywhere: teal panels with a gold rim, carved gold titles and solid gold for the main action.
-const INK = Color("1f6b6ed2")
+const INK = Color("174e52cc")
 const DARK = Color("142133")
-const LINE = Color("b99b62")
-const BLUE = Color("185a5fb8")
+const LINE = Color("b99b6299")
+const BLUE = Color("16494ea0")
 const CLEAR = Color(0, 0, 0, 0)
 const ROMAN = preload("res://art/Cinzel.ttf")
 const BODY = preload("res://art/Lato.ttf")
@@ -24,6 +24,9 @@ func box(c, edge = LINE, r = 3, w = 1):
  s.set_corner_radius_all(r)
  s.content_margin_left = 5
  s.content_margin_right = 5
+ # Fixed, or a thicker line on hover would push the words up and down.
+ s.content_margin_top = 2
+ s.content_margin_bottom = 2
  s.anti_aliasing = true
  # Clear fills show wherever the soft edges of the fill and its line overlap, so theirs are kept narrow.
  if c.a > 0.0 and c.a < 0.99: s.anti_aliasing_size = 0.3
@@ -35,7 +38,6 @@ func accent(st, under = GOLD, press = false):
  st.border_width_bottom = 2
  if under != CLEAR: st.border_color = under
  if press:
-  st.content_margin_top = 2
   st.shadow_size = 0
  return st
 
@@ -137,12 +139,12 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
  b.add_theme_font_size_override("font_size", size)
  # A chosen tab or option turns gold like the main action. Rows that carry their own labels stay teal.
  var gold = mode == 1 or (mode == 3 and s != "")
- var c = [BLUE, Color("dfbc7e"), CLEAR, Color("dfbc7e") if gold else Color("2f918ad8"), Color("12444a9c"), Color("5a2733e0")][mode]
- var border = [Color("8f8258"), PALE, CLEAR, PALE if gold else GOLD, Color("4b6a5c"), Color("d0716f")][mode]
+ var c = [BLUE, Color("dfbc7e"), CLEAR, Color("dfbc7e") if gold else Color("2a7d78c0"), Color("12444a80"), Color("5a2733c8")][mode]
+ var border = [Color("8f825880"), Color("fff1ce99"), CLEAR, Color("fff1ce99") if gold else Color(GOLD, 0.75), Color("4b6a5c80"), Color("d0716f99")][mode]
  b.add_theme_stylebox_override("normal", box(c, border))
  b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else Color("2f8d8edc"), GOLD)))
  b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else Color("37a39cdc"), PALE), PALE, true))
- b.add_theme_stylebox_override("disabled", box(Color("164a4f8c"), Color("4b7c78")))
+ b.add_theme_stylebox_override("disabled", box(Color("164a4f70"), Color("4b7c7870")))
  b.add_theme_color_override("font_color", DARK if gold else (GOLD if roman else TEXT))
  b.add_theme_color_override("font_hover_color", DARK if gold else PALE)
  b.add_theme_color_override("font_pressed_color", DARK if gold else PALE)
@@ -152,7 +154,10 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
    if trace.is_valid(): trace.call(s if s else tip)
    if sound.is_valid(): sound.call("tap")
    action.call())
- else: b.disabled = true
+ else:
+  # What cannot be done stands back, words and pictures with it.
+  b.disabled = true
+  b.modulate = Color(0.74, 0.8, 0.8, 0.62)
  b.clip_text = true
  return put(parent, b, x, y, w, h, true)
 

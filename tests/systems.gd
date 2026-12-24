@@ -21,7 +21,7 @@ func _init():
 	u.mp=2
 	assert(game.step(u,target)=="")
 	game.units.erase(u)
-	game.p.stock.Wood=9
+	game.stash(game.p,"Wood",9)
 	assert(game.improve_check(c,"Farm",target)=="" and game.complete_item(c,"Farm@%d"%target))
 	assert(game.p.stock.Wood<9)
 	assert(game.world.tiles[target].improvement=="Farm")
@@ -93,7 +93,7 @@ func _init():
 			assert(game.exodus_missing(p)!="" and game.Projects.check(game,p,c,k)!="")
 			p.stars.colonies={"A":game.turn,"B":game.turn}
 			p.stars.charted={"X":game.turn}
-		p.stock.Components=30
+		game.stash(p,"Components",30)
 		assert(game.Projects.check(game,p,c,k)=="",k)
 		assert(game.complete_item(c,k),k)
 	assert(p.projects.size()==6 and p.stock.Components==20)

@@ -5,11 +5,13 @@ static func card(app, parent, x, y, w, h, sign, title, text, state, action):
  # States: 0 open, 1 chosen, 2 locked, 3 empty slot.
  var ui = app.ui
  var b = ui.btn(parent, "", x, y, w, h, action, 3 if state == 1 else 0, "")
+ if state in [1, 3]: b.modulate = Color.WHITE
  if state == 1: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 5))
  elif state == 3: b.add_theme_stylebox_override("disabled", ui.box(Color("12444a90"), Color(ui.LINE, 0.55), 5))
- elif state == 2: b.modulate.a = 0.55
- if sign: ui.icon(b, sign, (w - 38) / 2.0, 9, 38, ui.GOLD if state == 1 else (ui.MUTED if state in [2, 3] else ui.PALE))
- var top = 50 if sign else 12
+ elif state == 2: b.modulate = Color(0.85, 0.9, 0.9, 0.7)
+ var px = 38 if h < 160 else 46
+ if sign: ui.icon(b, sign, (w - px) / 2.0, 9 if h < 160 else 16, px, ui.GOLD if state == 1 else (ui.MUTED if state in [2, 3] else ui.PALE))
+ var top = (50 if h < 160 else 70) if sign else 12
  ui.fit(ui.txt(b, title, 4, top, w - 8, 24, 15, ui.PALE if state < 2 else ui.MUTED, true, 1), w - 14)
  ui.txt(b, text, 7, top + 24, w - 14, h - top - 28, 12, ui.TEXT if state < 2 else ui.MUTED, false, 1, true)
  return b
@@ -31,28 +33,28 @@ static func government(app):
  if p.gov and not window: ui.btn(d, "Rewrite early", 474, 82, 160, 28, app.early_policies, 5, "Opens every slot for this turn. Costs %s10 legitimacy and strains the country for 4 turns." % ("%d gold and " % sim.policy_price() if sim.has("Currency") else ""), 14)
  else: ui.txt(d, "Free to change this turn" if p.gov else "Choose a government first", 400, 82, 234, 26, 14, ui.SEA if p.gov else ui.MUTED, false, 2)
  var many = maxi(slots, 3)
- var wide = minf(116.0, (606.0 - (many - 1) * 8.0) / many)
+ var wide = minf(113.0, (606.0 - (many - 1) * 8.0) / many)
  for j in many:
   var k = p.policies[j] if j < p.policies.size() else ""
   var x = 28 + j * (wide + 8)
   if k:
-   var held = card(app, d, x, 114, wide, 122, sim.Emblems.of(k), k, sim.POLICIES[k][1], 1, app.set_policy.bind(k) if window else Callable())
+   var held = card(app, d, x, 114, wide, 166, sim.Emblems.of(k), k, sim.POLICIES[k][1], 1, app.set_policy.bind(k) if window else Callable())
    held.tooltip_text = "Click to take this policy back" if window else "Policies can be changed again when the window opens"
   else:
-   var e = card(app, d, x, 114, wide, 122, "" if j < slots else "Lock", "Empty slot" if j < slots else "Locked", "Drop a policy here" if j < slots else "More with other governments", 3, Callable())
+   var e = card(app, d, x, 114, wide, 166, "" if j < slots else "Lock", "Empty slot" if j < slots else "Locked", "Drop a policy here" if j < slots else "More with other governments", 3, Callable())
    if j < slots and window: ui.welcome(e, func(what): return what is Array and what[0] == "policy", func(what): app.set_policy(what[1]))
- ui.rule(d, 28, 248, 606)
- ui.txt(d, "AVAILABLE POLICIES   ·   DRAG INTO A SLOT, OR CLICK", 28, 254, 600, 26, 14, ui.GOLD)
+ ui.rule(d, 28, 292, 606)
+ ui.txt(d, "AVAILABLE POLICIES   ·   DRAG INTO A SLOT, OR CLICK", 28, 298, 600, 26, 14, ui.GOLD)
  var keys = sim.POLICIES.keys().filter(func(k): return k not in p.policies)
  var open = keys.filter(func(k): return sim.has(sim.POLICIES[k][0]))
  keys = open + keys.filter(func(k): return k not in open)
- var a = ui.scroll(d, 28, 284, 610, 440, ceili(keys.size() / 5.0) * 128)
+ var a = ui.scroll(d, 28, 328, 610, 396, ceili(keys.size() / 5.0) * 172)
  app.keep_scroll(a)
  for j in keys.size():
   var k = keys[j]
   var known = k in open
   var can = known and p.gov and window and p.policies.size() < slots
-  var b = card(app, a, j % 5 * 119, int(j / 5) * 128, 113, 122, sim.Emblems.of(k), k, sim.POLICIES[k][1] if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
+  var b = card(app, a, j % 5 * 119, int(j / 5) * 172, 113, 166, sim.Emblems.of(k), k, sim.POLICIES[k][1] if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
   if can: ui.carry(b, ["policy", k], k)
   elif known: b.tooltip_text = "Every slot is full" if window and p.gov else "Policies are settled for now"
  # Right: who rules, and every other way to.
@@ -74,8 +76,9 @@ static func government(app):
   var row = sim.GOVS[k]
   var known = sim.has(row[0])
   var b = ui.btn(d, "", 668 + i % 2 * 305, 284 + int(i / 2) * tall, 299, tall - 6, app.set_gov.bind(k) if known and p.gov != k else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
+  if p.gov == k: b.modulate = Color.WHITE
   if p.gov == k: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 4))
-  if not known: b.modulate.a = 0.55
+  if not known: b.modulate.a = 0.7
   var mid = (tall - 6) / 2.0
   ui.icon(b, sim.Emblems.of(k), 10, mid - 17, 34, ui.GOLD if p.gov == k else ui.PALE)
   ui.txt(b, k, 54, mid - 25, 160, 26, 16, ui.PALE, true)
@@ -100,7 +103,7 @@ static func traditions(app, d):
  var ages = sim.AGES.size()
  app.page = clampi(app.page, 0, ages - 1)
  ui.txt(d, "ONE TRADITION FOR EACH AGE", 28, 128, 600, 26, 14, ui.GOLD)
- var row = ui.strip(d, 28, 156, 1184, 166, ages * 128)
+ var row = ui.strip(d, 28, 156, 1184, 220, ages * 128)
  if not app.has_meta("trad_scroll") or app.get_meta("trad_scroll") != p.age:
   app.set_meta("trad_scroll", p.age)
   row.get_parent().set_deferred("scroll_horizontal", maxi(0, (p.age - 6) * 128))
@@ -108,27 +111,27 @@ static func traditions(app, d):
   var held = p.trad.get(k, "")
   var open = k <= p.age and sim.has("Language")
   var kind = sim.trad_kind(held) if held else ""
-  var b = card(app, row, k * 128, 0, 120, 146, sim.Emblems.of(kind) if kind else ("" if open else "Lock"), sim.TRAD_NAMES[kind][k] if kind else ("Empty slot" if open else "Locked"), sim.TRAD_KINDS[kind][2] if kind else ("Drop a tradition here" if open else ""), 1 if kind else (0 if open and k == app.page else 3), app.to_page.bind(k))
-  ui.txt(b, sim.AGES[k], 2, 126, 116, 18, 11, ui.GOLD, false, 1)
-  if k == app.page: ui.block(b, 8, 143, 104, 2, ui.GOLD)
+  var b = card(app, row, k * 128, 0, 120, 200, sim.Emblems.of(kind) if kind else ("" if open else "Lock"), sim.TRAD_NAMES[kind][k] if kind else ("Empty slot" if open else "Locked"), sim.TRAD_KINDS[kind][2] if kind else ("Drop a tradition here" if open else ""), 1 if kind else (0 if open and k == app.page else 3), app.to_page.bind(k))
+  ui.txt(b, sim.AGES[k], 2, 178, 116, 18, 11, ui.GOLD, false, 1)
+  if k == app.page: ui.block(b, 8, 197, 104, 2, ui.GOLD)
   if open and not held: ui.welcome(b, func(what): return what is Array and what[0] == "trad", func(what): app.page = k; app.adopt(what[1]))
- ui.rule(d, 28, 330, 1184)
+ ui.rule(d, 28, 384, 1184)
  var held = p.trad.get(app.page, "")
  var open = app.page <= p.age and sim.has("Language") and not held
- ui.txt(d, "TRADITIONS OF THE %s AGE" % sim.AGES[app.page].to_upper(), 28, 338, 500, 26, 14, ui.GOLD)
- ui.txt(d, "Adopted for good" if held else ("Drag a card into a slot, or click it. Choices are permanent." if open else ("Discover Language first" if not sim.has("Language") else "This age has not come yet")), 520, 338, 692, 26, 14, ui.SEA if open else ui.MUTED, false, 2)
+ ui.txt(d, "TRADITIONS OF THE %s AGE" % sim.AGES[app.page].to_upper(), 28, 392, 500, 26, 14, ui.GOLD)
+ ui.txt(d, "Adopted for good" if held else ("Drag a card into a slot, or click it. Choices are permanent." if open else ("Discover Language first" if not sim.has("Language") else "This age has not come yet")), 520, 392, 692, 26, 14, ui.SEA if open else ui.MUTED, false, 2)
  var offer = sim.trad_options(p) if open else []
  var kinds = sim.TRAD_KINDS.keys()
  for j in kinds.size():
   var k = kinds[j]
   var mine = held and sim.trad_kind(held) == k
   var can = open and k in offer
-  var b = card(app, d, 28 + j % 4 * 298, 370 + int(j / 4) * 146, 290, 138, sim.Emblems.of(k), sim.TRAD_NAMES[k][app.page], sim.TRAD_KINDS[k][2], 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable())
-  ui.txt(b, k.to_upper(), 10, 8, 110, 20, 11, ui.GOLD)
+  var b = card(app, d, 28 + j * 149, 426, 141, 234, sim.Emblems.of(k), sim.TRAD_NAMES[k][app.page], sim.TRAD_KINDS[k][2], 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable())
+  ui.txt(b, k.to_upper(), 4, 184, 133, 20, 11, ui.GOLD, false, 1)
   var n = sim.trad_count(p, k)
-  if n: ui.txt(b, "%d held" % n, 196, 8, 84, 20, 11, ui.SEA, false, 2)
+  if n: ui.txt(b, "%d held" % n, 4, 204, 133, 20, 12, ui.SEA, false, 1)
   if can: ui.carry(b, ["trad", k], sim.TRAD_NAMES[k][app.page])
-  elif open: ui.txt(b, "Not yet part of your people's way of life", 10, 112, 270, 20, 11, ui.MUTED, false, 1)
+  elif open: b.tooltip_text = "Not yet part of your people's way of life"
  ui.txt(d, "What you farm, sail, trade, build, fight and study decides which traditions your people can take up.", 28, 668, 1184, 34, 14, ui.MUTED, false, 1)
 
 static func tourism(app, d):

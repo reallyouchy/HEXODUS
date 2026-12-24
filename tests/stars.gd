@@ -17,7 +17,7 @@ func _process(_d):
 	if tick==120:
 		sim=app.sim
 		sim.p.tech+=["Interstellar Propulsion","Stellar Engineering Science","Black Hole Singularity","Space Navigation","Galactic Charter"]
-		sim.p.stock.Components=200
+		sim.stash(sim.p,"Components",200)
 		sim.p.stock.Gold=500
 		sim.towns(sim.p.id) if true else null
 		var gx=sim.galaxy

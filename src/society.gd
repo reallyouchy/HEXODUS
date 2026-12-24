@@ -9,7 +9,7 @@ extends RefCounted
 ## Places people go to be glad.
 const DELIGHTS = {"Garden": 3, "Amphitheater": 5, "Theater": 5, "Park": 5, "Bathhouse": 4, "Colosseum": 8, "Ballcourt": 4, "Market": 2, "Broadcast tower": 3, "Museum": 3, "Salon": 3, "Playhouse": 3, "Odeon": 3}
 const DIRTY = {"Factory": 3, "Foundry": 3, "Refinery": 4, "Electronics plant": 1, "Spaceport": 2}
-const FINITE = ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Silver", "Gems", "Uranium"]
+const FINITE = ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Silver", "Uranium"]
 
 var warming = 0.0  # degrees of global warming
 var emissions = 0.0  # this round's total

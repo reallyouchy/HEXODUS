@@ -358,7 +358,7 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  fill.omni_range = 7.0
  fill.omni_attenuation = 0.5
  fill.light_color = Color(set.amb[0]).lerp(Color.WHITE, 0.45)
- fill.light_energy = 0.34
+ fill.light_energy = 0.5
  fill.light_specular = 0.2
  room.add_child(fill)
  # A small warm light beside the lens finds the eyes and lifts the face out of its own shadow.
@@ -368,7 +368,7 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  catch.omni_range = 3.2
  catch.omni_attenuation = 0.8
  catch.light_color = Color(set.key[2]).lerp(Color("fff1e0"), 0.5)
- catch.light_energy = 0.34 + 0.4 * set.get("night", 0.0)
+ catch.light_energy = 0.5 + 0.4 * set.get("night", 0.0)
  catch.light_specular = 1.6
  room.add_child(catch)
  # Air between the ruler and what lies behind them, brightest round the head, so the figure stands clear.
@@ -396,7 +396,7 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  lamp.spot_range = 7.5
  lamp.spot_attenuation = 0.6
  lamp.light_color = Color(set.key[2])
- lamp.light_energy = set.key[3] * 3.1
+ lamp.light_energy = set.key[3] * 2.75
  rim.light_energy *= 1.25
  lights = {"fill": [fill, fill.light_energy], "key": [lamp, lamp.light_energy], "rim": [rim, rim.light_energy], "env": [env, env.tonemap_exposure]}
  if Shots.level > 0 and Shots.lens > 0:

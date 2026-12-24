@@ -37,7 +37,7 @@ func run():
 				app.director.process_stage(app.court,s,setup,false,false)
 				app.director.shot(app.stage_cam,setup,1.,float(OS.get_environment("CLOSE")),Vector3.ZERO)
 				if OS.has_environment("FACE"):
-					var y=app.director.set.top-.17
+					var y=app.director.eye_line-.02
 					app.stage_cam.fov=16.;app.stage_cam.look_at_from_position(Vector3(.25,y+.02,2.3),Vector3(0,y,0))
 				await process_frame
 			await RenderingServer.frame_post_draw

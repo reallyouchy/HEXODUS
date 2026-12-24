@@ -16,9 +16,78 @@ const RES = {
 "Wood": ["Material", 0, 1, 0, 0, 0, "Lumber mill", false], "Stone": ["Material", 0, 1, 0, 0, 0, "Quarry", false], "Marble": ["Material", 0, 1, 0, 0, 2, "Quarry", true],
 "Salt": ["Material", 1, 0, 2, 0, 0, "Mine", true], "Copper": ["Material", 0, 1, 0, 0, 0, "Mine", false],
 "Tin": ["Material", 0, 1, 0, 0, 0, "Mine", false], "Iron": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Coal": ["Material", 0, 2, 0, 0, 0, "Mine", false],
-"Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Gems": ["Material", 0, 0, 3, 0, 1, "Mine", true],
+"Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Emeralds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Jade": ["Material", 0, 0, 2, 0, 3, "Mine", true], "Sapphires": ["Material", 0, 0, 3, 1, 1, "Mine", true], "Rubies": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Opals": ["Material", 0, 0, 3, 0, 2, "Mine", true],
 "Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false],
-"Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true]}
+"Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 6, 0, 2, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true]}
+const GEMS = ["Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds"]
+const ORES = ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds", "Uranium", "Aluminium", "Oil"]
+## What a shaft may strike, by weight. "" is bare rock. The ground then leans the odds one way or another.
+const VEINS = {"Iron": 18.0, "Copper": 16.0, "Coal": 11.0, "Tin": 9.0, "Silver": 6.0, "Aluminium": 5.0, "Gold": 4.0, "Uranium": 2.5, "Jade": 2.0, "Emeralds": 1.6, "Rubies": 1.4, "Sapphires": 1.4, "Opals": 1.0, "Diamonds": 0.6, "": 16.0}
+const LEANS = {
+"volcano": {"Gold": 2.4, "Copper": 1.8, "Diamonds": 4.0, "Opals": 3.0, "Rubies": 2.0, "Silver": 1.5, "Coal": 0.2},
+"mountain": {"Silver": 1.8, "Emeralds": 2.0, "Sapphires": 1.8, "Gold": 1.4, "Tin": 1.4, "Jade": 1.5},
+"river": {"Gold": 1.5, "Jade": 2.5, "Tin": 1.3},
+"tropic": {"Diamonds": 3.0, "Emeralds": 2.5, "Rubies": 2.6, "Sapphires": 2.6, "Aluminium": 2.4, "Coal": 0.6},
+"Desert": {"Opals": 5.0, "Copper": 1.6, "Gold": 1.6, "Uranium": 1.8, "Coal": 0.4, "Jade": 0.5},
+"Forest": {"Coal": 2.0, "Iron": 1.3, "Jade": 1.4}, "Taiga": {"Coal": 2.0, "Iron": 1.3, "Diamonds": 2.0}, "Grassland": {"Iron": 1.4, "Coal": 1.4, "Tin": 1.3},
+"Tundra": {"Aluminium": 1.5, "Silver": 1.6, "Diamonds": 2.4, "Uranium": 1.5}, "Ice": {"Aluminium": 1.5, "Silver": 1.4, "Uranium": 1.6},
+"Swamp": {"Coal": 2.6, "": 1.5}, "Marsh": {"Coal": 2.4, "": 1.5}, "Bog": {"Coal": 2.6, "": 1.4}}
+
+## The chance of each find under a tile, adding to one, as a prospector would judge it. A vein that is really
+## there is never hinted at: that is for the shaft to show.
+static func odds(sim, id, k = "Mine"):
+ var t = sim.world.tiles[id]
+ if k == "Oil well":
+  var rich = {"Desert": 0.46, "Tundra": 0.38, "Swamp": 0.34, "Marsh": 0.34, "Savannah": 0.26}.get(t.bio, 0.24)
+  return {"Oil": rich, "": 1.0 - rich}
+ var w = VEINS.duplicate()
+ var on = [t.bio]
+ if near(sim, id, "volcano"): on.append("volcano")
+ if near(sim, id, "mountain"): on.append("mountain")
+ if t.river >= 0: on.append("river")
+ if t.get("heat", 0.5) > 0.68 and t.bio != "Desert": on.append("tropic")
+ for lean in on: for m in LEANS.get(lean, {}): w[m] *= LEANS[lean][m]
+ var total = 0.0
+ for m in w: total += w[m] if m else 0.0
+ # Flat country hides its ore deep: most shafts there find nothing.
+ if t.kind != "Hills": w[""] = total * (0.9 if near(sim, id, "hill") or near(sim, id, "mountain") else 1.7)
+ total += w[""]
+ for m in w: w[m] /= total
+ return w
+
+## The best a player may hope for, as a line of text.
+static func prospect(sim, id, k = "Mine"):
+ var w = odds(sim, id, k)
+ var list = w.keys().filter(func(m): return m != "" and sim.REVEAL.get(m, "") in sim.p.tech)
+ list.sort_custom(func(a, b): return w[a] > w[b])
+ return "   ·   ".join(list.slice(0, 3).map(func(m): return "%s %d%%" % [m, roundi(100 * w[m])]) + ["nothing %d%%" % roundi(100 * w[""])])
+
+static func hope(sim, id):
+ var t = sim.world.tiles[id]
+ return (3.0 if t.kind == "Hills" else -2.0) + 1.5 * int(near(sim, id, "mountain")) - 2.0 * int(t.get("struck", false) and t.res == "")
+
+## The shaft is sunk and the ground gives its answer, once and for all.
+static func strike(sim, id, k):
+ var t = sim.world.tiles[id]
+ var fits = t.res == "Oil" if k == "Oil well" else (t.res in ORES and t.res != "Oil")
+ if not t.get("struck", false) and not fits and (t.res == "" or t.res in ORES):
+  var roll = float(absi(hash([sim.world.world_seed, id, k])) % 100000) / 100000.0
+  var w = odds(sim, id, k)
+  var found = ""
+  for m in w:
+   roll -= w[m]
+   if roll <= 0.0:
+    found = m
+    break
+  t.res = found
+ t.struck = true
+ var seen = sim.shown_res(t)
+ var what = "The mine" if k == "Mine" else "The well"
+ var gem = seen in RES and RES[seen][7]
+ if seen: sim.log_event(sim.p.id, ("%s strikes %s   ·   a luxury for the city and its merchants" if gem else "%s strikes %s") % [what, seen.to_lower()], id)
+ elif t.res in ORES: sim.log_event(sim.p.id, "%s brings up a rock nobody can put a name to yet" % what, id)
+ else: sim.log_event(sim.p.id, "%s finds only bare rock   ·   it still gives work" % what, id)
+
 const GROUPS = ["Plant", "Animal", "Material", "Energy"]
 
 const WOODED = ["Forest", "Taiga", "Jungle"]
@@ -32,8 +101,8 @@ const INFRA = {
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Meat"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates"], "gold": 3, "food": 1},
-"Mine": {"tech": "Masonry", "note": "+1 mined resource and +2 industry", "kinds": ["Hills", "Plains"], "any": {"res": ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Gems", "Salt", "Uranium", "Aluminium"], "kinds": ["Hills"]}, "prod": 2},
-"Quarry": {"tech": "Masonry", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
+"Mine": {"tech": "Metallurgy", "note": "+2 industry, and whatever lies below. Nobody knows until the shaft is sunk", "kinds": ["Hills", "Plains"], "prod": 2},
+"Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Construction", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls"], "food": 2, "gold": 1},
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
@@ -45,7 +114,7 @@ const INFRA = {
 "Tin dredge": {"tech": "Metallurgy", "note": "+3 industry and +2 gold from river gravel", "kinds": ["Plains", "Hills"], "near": ["river"], "prod": 3, "gold": 2},
 "Platform mound": {"tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
-"Oil well": {"tech": "Mechanization", "note": "+1 oil and +3 industry", "kinds": ["Plains", "Hills"], "res": ["Oil"], "prod": 3, "stock": "Oil"},
+"Oil well": {"tech": "Mechanization", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Swamp", "Marsh", "Wetland", "Bog", "Ice"], "prod": 1},
 "Oil plant": {"tech": "Electricity", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
 "Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
 "Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
@@ -405,6 +474,8 @@ static func absorb(sim, a, b):
   if i not in a.land: a.land.append(i)
  for k in b.built: if k not in a.built: a.built.append(k)
  a.works.append_array(b.works)
+ if not a.has("stock"): a.stock = {}
+ for m in b.get("stock", {}): a.stock[m] = a.stock.get(m, 0) + b.stock[m]
  for aspect in ["culture", "faith"]:
   for who in b[aspect]: a[aspect][who] = a[aspect].get(who, 0) + b[aspect][who]
  if not a.has("merged"): a.merged = []

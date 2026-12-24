@@ -87,14 +87,14 @@ static func dues(f, row):
  if state(f)[money(row[0])] < row[3]: return "Needs %d %s" % [row[3], money(row[0]).to_lower()]
  return ""
 
-static func pay(f, row):
- f.stock.Components = f.stock.get("Components", 0) - row[2]
+static func pay(sim, f, row):
+ sim.spend(f, "Components", row[2])
  state(f)[money(row[0])] -= row[3]
 
 static func build(sim, f, k, place):
  var why = build_check(sim, f, k, place)
  if why: return why
- pay(f, STRUCTURES[k])
+ pay(sim, f, STRUCTURES[k])
  var r = state(f)
  if not r.built.has(place): r.built[place] = []
  r.built[place].append(k)
@@ -115,7 +115,7 @@ static func project_check(sim, f, k, place):
 static func begin(sim, f, k, place):
  var why = project_check(sim, f, k, place)
  if why: return why
- pay(f, PROJECTS[k])
+ pay(sim, f, PROJECTS[k])
  state(f).work.append({"kind": k, "place": place, "since": sim.turn, "due": sim.turn + PROJECTS[k][5]})
  sim.log_event(f.id, "%s begins at %s" % [k, place])
  return ""
@@ -156,7 +156,7 @@ static func orbit_check(sim, f, u):
 static func orbit(sim, f, u):
  var why = orbit_check(sim, f, u)
  if why: return why
- if sim.UNITS[u.kind][7] != "Space": f.stock.Components -= 1
+ if sim.UNITS[u.kind][7] != "Space": sim.spend(f, "Components", 1)
  sim.units.erase(u)
  state(f).fleet.append({"unit": u, "at": sim.system.bodies[2].name, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
  sim.log_event(f.id, "%s reached orbit" % sim.unit_name(u))

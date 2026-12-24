@@ -3626,7 +3626,8 @@ func _process(delta):
   var eye = Vector3(0, 0, R) + eye_dir * range_now
   var under = inv * eye.normalized()
   var clearance = w.landscape(under, w.locate(under, center_id))[0] + R + 0.18 - eye.length()
-  camera_lift = maxf(clearance, lerpf(camera_lift, close * (minf(h, 0.63) + 0.074), minf(1.0, delta * 10.0)))
+  # The ground under the eye steps from tile to tile, so the lift eases after it and only the last margin is hard.
+  camera_lift = maxf(clearance - 0.13, lerpf(camera_lift, maxf(clearance, close * (minf(h, 0.63) + 0.074)), 1.0 - exp(-delta * 6.0)))
   var target = Vector3(0, 0, R + camera_lift)
   if steady: shake = 0.0
   var jolt = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake * 0.06 * range_now

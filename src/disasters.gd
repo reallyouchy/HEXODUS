@@ -176,6 +176,7 @@ func bare_ore(sim, area, rng, kinds):
  if free.is_empty(): return ""
  var i = free[rng.randi() % free.size()]
  w.tiles[i].res = kinds[rng.randi() % kinds.size()]
+ w.tiles[i].struck = true
  return w.tiles[i].res
 
 ## What a disaster does to the land itself, near a town or far from anyone. Returns the tiles it crossed,
@@ -240,6 +241,7 @@ func mark(sim, kind, center, home, sev, rng, lost):
    t.improvement = ""
    t.crater = 0.15 + 0.04 * sev
    t.res = "Iron"
+   t.struck = true
    t.burnt = sim.turn
    w._marks.clear()
    for a in t.adj:

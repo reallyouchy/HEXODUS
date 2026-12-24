@@ -31,6 +31,21 @@ func run():
 	if sim.towns(0).is_empty():
 		var s = sim.units.filter(func(u): return u.owner == 0 and u.kind in ["Settler", "Founder", "Hunter-gatherer"])
 		if s: sim.found(s[0])
+	for f in sim.players: for c in sim.towns(f.id): sim.p.seen[c.at] = true
+	sim.p.opinion[1] = 26
+	if "coin" in want or "museum" in want or "table" in want:
+		var town = sim.towns(0)[0]
+		town.built.append_array(["Museum", "Theater", "Library"])
+		town.pop = 9
+		for k in ["Trade", "Banking", "Fiat Currency", "Paper", "Iron", "Horseriding"]: if k not in sim.p.tech: sim.p.tech.append(k)
+		for f in sim.players: for k in ["Writing", "Trade", "Currency", "Bronze"]: if k not in f.tech: f.tech.append(k)
+		for k in ["Wood", "Stone", "Copper", "Tin", "Iron", "Horses"]:
+			sim.gain(sim.p, k, 14 + k.length() * 3)
+			sim.gain(sim.players[1], k, 9 + k.length())
+		sim.p.stock.Gold = 420
+		sim.players[1].stock.Gold = 260
+		var all = sim.Treasures.SONGS.keys().slice(0, 2) + ["Mona Lisa", "Starry Night", "Sue the Tyrannosaurus"]
+		for w in all: if sim.Treasures.shown(w): sim.p.works.append(w)
 	for i in 9: sim.p.opinion[sim.players.size()] = 34
 	for w in want:
 		app.modal = ""
@@ -46,6 +61,30 @@ func run():
 				app.partner = 1
 				app.open("Audience")
 				for k in 90: await process_frame
+			"table":
+				app.audience_for(1)
+				app.bargaining = true
+				app.table = null
+				var t = app.Table.state(app)
+				t.deal.take.goods["Iron"] = 4
+				t.deal.pacts.append("Embassy")
+				app.Table.propose(app)
+				print("deal ", t.deal, " ", t.note)
+				for k in 90: await process_frame
+			"coin": app.open("Currency")
+			"coined":
+				sim.Money.mint(sim, sim.p, "Shell", "$", "Reserve coin")
+				sim.towns(0)[0].coin = {0: 5}
+				app.open("Currency")
+			"museum": app.open("Museum")
+			"trade", "buy":
+				app.close()
+				app.select(sim.towns(0)[0].at)
+				app.actor = null
+				app.settle = sim.towns(0)[0]
+				app.city_tab = "Trade" if w == "trade" else "Production"
+				app.paying = w == "buy"
+				app.rebuild()
 			"council": app.open("Congress")
 			"governors":
 				app.gov_tab = "Governors"

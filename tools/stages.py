@@ -1148,7 +1148,7 @@ def Elizabeth(s, f):
     def galleon(x, z, L, yaw, k):
         with f.push(x, -1.6, z, yaw, L / 10):
             f.loft([(-5, 1.6, 0), (-4, .9, 0), (0, .5, 0), (3.6, .8, 0), (5, 1.6, 0)], [(.9, .6), (1.3, 1.1), (1.5, 1.1), (1.1, 1.0), (.3, .5)], '6a4426', WOOD, 12, fine=4); f.box(-4.1, 1.6, 0, 2.2, 1.9, 1.9, '7a5230', WOOD); f.box(3.6, 1.5, 0, 1.6, 1.1, 1.6, '7a5230', WOOD); f.box(-.2, 1.35, 1.46, 8, .14, .06, GOLD, PLASTER); [f.box(-3 + i * 1.0, .9, 1.45, .3, .3, .08, '1a1210', PLAIN) for i in range(7)]; f.rod((4.8, 1.8, 0), (7.4, 3.2, 0), .1, OAK, WOOD)
-            for mx, mh in ((-3.4, 7), (0, 9.4), (3, 7.8)): f.rod((mx, 1, 0), (mx, mh, 0), .12, OAK, WOOD); [f.loft([(mx + .1, mh * a, 0), (mx + .75, mh * (a + b) / 2, 0), (mx + .1, mh * b, 0)], [(.06, w), (.12, w * .95), (.06, w * .8)], 'efe6d0', PLASTER, 8, fine=3) for a, b, w in ((.3, .6, 1.9), (.66, .88, 1.4))]; cloth(f, mx, mh + .5, 0, 1.6, .5, 'c03038', .2, fork=.5)
+            for mx, mh in ((-3.4, 7), (0, 9.4), (3, 7.8)): f.rod((mx, 1, 0), (mx, mh, 0), .12, OAK, WOOD); [f.box(mx + .1 + .55 * sin(pi * (j + .5) / 7), mh * (a + (b - a) * j / 7), 0, .1, mh * (b - a) / 7 + .03, 2 * w * (1 - .12 * j / 7), 'efe6d0', PLASTER) for a, b, w in ((.3, .6, 1.9), (.66, .88, 1.4)) for j in range(7)]; cloth(f, mx, mh + .5, 0, 1.6, .5, 'c03038', .2, fork=.5)
     galleon(-9.5, -24, 9, .5, 0); galleon(2.4, -30, 10, .3, 1); galleon(-20, -36, 11, .6, 2); galleon(12, -40, 11, .2, 3); galleon(-6, -48, 11, .4, 4)
     [f.box(-46 + i * 7, -1.6, -78, 8, 2.5 + (i % 3), 6, '6a7a5a', EARTH) for i in range(15)]
 @stage

@@ -59,7 +59,7 @@ void vertex(){
 		float a=sin(t*7.5+UV2.y+seed*40.)*.5*gait;
 		float k=clamp((UV2.x-VERTEX.y)/max(.001,UV2.x),0.,1.);
 		VERTEX.z+=a*k*UV2.x;
-		VERTEX.y+=(1.-cos(a))*k*UV2.x+max(0.,cos(t*7.5+UV2.y+seed*40.))*.09*gait*k*UV2.x;
+		VERTEX.y+=(1.-cos(a))*k*UV2.x+max(0.,cos(t*7.5+UV2.y+seed*40.))*.05*gait*k*UV2.x;
 	}else if(motion==3.){
 		// Grazing: the head dips and lifts in slow turns. Runners keep it up.
 		float dip=smoothstep(.1,.7,sin(t*.42+seed*37.))*(1.-gait);
@@ -72,7 +72,6 @@ void vertex(){
 	}else if(motion==5.){
 		VERTEX.y+=UV2.x*sin(t*UV2.y+seed*6.283);
 	}
-	if(gait>.02&&code==11.)VERTEX.y+=.012*gait*abs(sin(t*7.5+seed*40.));
 	rise=VERTEX.y;
 	flood=motion==6.?UV2.x:0.;
 	world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;

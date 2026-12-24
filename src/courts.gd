@@ -325,7 +325,7 @@ static func stock(meshes):
 
 ## Every surface of a figure names its material: "Skin|texture", "Eye|colour", "Hair|style", or a plain cloth kind.
 static var wardrobe = {}
-const KINDS = {"cloth": 0, "metal": 1, "leather": 2, "fur": 3, "hair": 3, "hairball": 3, "felt": 0, "feather": 4, "gem": 5, "bone": 2, "mail": 6, "lace": 7}
+const KINDS = {"cloth": 0, "metal": 1, "leather": 2, "fur": 3, "hair": 8, "hairball": 8, "felt": 0, "feather": 4, "gem": 5, "bone": 2, "mail": 6, "lace": 7}
 func clothe(actor):
  var above = Color(LIGHTS[key][2] if p else "a8c4e8").lerp(Color(LIGHTS[key][1] if p else "e8d0b0"), 0.25).lerp(Color("b9c6d8"), 0.5)
  var below = Color(SETS[key].land[2] if SETS.has(key) else "8a6a4a").darkened(0.2)
@@ -347,11 +347,15 @@ func garment(name, above, below):
    "Skin":
     mat.shader = load("res://art/skin.gdshader")
     mat.set_shader_parameter("tex", load("res://art/court/tex/%s.jpg" % bits[1]))
-   "Hair", "Lash":
+   "Lash":
+    mat.shader = load("res://art/lash.gdshader")
+    mat.render_priority = 1
+    mat.set_shader_parameter("tex", load("res://art/court/tex/%s.png" % bits[1]))
+    mat.set_shader_parameter("full", 0.92 if bits[1].begins_with("eyebrow") else 0.8)
+   "Hair":
     mat.shader = load("res://art/hair.gdshader")
     mat.set_shader_parameter("tex", load("res://art/court/tex/%s.png" % bits[1]))
-    mat.set_shader_parameter("cut", 0.42 if bits[0] == "Hair" else 0.3)
-    mat.set_shader_parameter("lash", float(bits[0] == "Lash"))
+    mat.set_shader_parameter("cut", 0.42)
    "Eye", "Teeth":
     mat.shader = load("res://art/eye.gdshader")
     mat.set_shader_parameter("tex", load("res://art/court/tex/%s" % ("teeth.jpg" if bits[0] == "Teeth" else "eye_" + bits[1] + ".png")))

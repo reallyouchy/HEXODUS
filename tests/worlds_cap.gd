@@ -17,7 +17,7 @@ func _process(_d):
 	if tick==120:
 		var sim=app.sim
 		sim.p.tech+=["Rocketry","Reusable Heavy-Lift Spacecraft","Engineered Biospheres","Planetary Engineering"]
-		sim.p.stock.Components=60
+		sim.stash(sim.p,"Components",60)
 		for b in sim.system.bodies:
 			if b.name in app.WORLD_TYPES and b.name in ["Rust","Ember","Glacier","Rime"]:
 				body=b.name

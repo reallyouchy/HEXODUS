@@ -121,8 +121,6 @@ var map_size = 1
 var map_world = 0
 var tsl = true
 var tree_sel = ""
-var tree_filter = 0
-var tree_branch = ""
 var tree_zoom = 0.78
 var tree_pan = null
 var tree_query = ""
@@ -387,7 +385,20 @@ func show_title():
  ui.icon(hud, "Crest", 290, 113, 84, Color.WHITE)
  ui.rule(hud, 99, 155, 166)
  ui.rule(hud, 399, 155, 166)
- ui.txt(hud, "HEXODUS", 13, 196, 638, 120, 103, ui.PALE, true, 1)
+ var halo = GradientTexture2D.new()
+ halo.fill = GradientTexture2D.FILL_RADIAL
+ halo.fill_from = Vector2(0.5, 0.5)
+ halo.fill_to = Vector2(1.0, 0.5)
+ halo.width = 256
+ halo.height = 256
+ halo.gradient = Gradient.new()
+ halo.gradient.offsets = PackedFloat32Array([0.0, 0.45, 0.78, 1.0])
+ halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.96), Color(0.0, 0.01, 0.02, 0.88), Color(0.0, 0.01, 0.02, 0.42), Color(0.01, 0.02, 0.03, 0.0)])
+ var glow = ui.put(hud, TextureRect.new(), -40, 160, 744, 216)
+ glow.texture = halo
+ glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ glow.name = "TitleHalo"
+ ui.txt(hud, "HEXODUS", 13, 196, 638, 120, 103, Color("f2d79b"), true, 1)
  ui.txt(hud, "F R O M    F L I N T    T O    S T A R L I G H T", 50, 320, 565, 34, 16, ui.TEXT, false, 1)
  var can = FileAccess.file_exists("user://campaign.sav")
  ui.btn(hud, "New Civilization", 151, 409, 362, 59, open.bind("Setup"), 1, "", 24, true)
@@ -901,8 +912,6 @@ func open(name):
   tree_sel = ""
   tree_pan = null
   tree_query = ""
-  tree_filter = 0
-  tree_branch = ""
  if photo: set_photo(false)
  modal = name
  expire=minf(expire,.5)
@@ -916,6 +925,11 @@ func open(name):
  rebuild()
 
 func close():
+ if modal == "Audience" and bargaining:
+  bargaining = false
+  table = null
+  rebuild()
+  return
  if modal == "Victory": show_title(); return
  if modal == "Proposal": respond(false); return
  modal = ""
@@ -968,6 +982,8 @@ func rebuild():
   "Join": join_view()
   "Remote": remote_wait()
   "Legends": legends()
+  "Museum": preload("res://src/ui/museum.gd").show(self)
+  "Currency": preload("res://src/ui/mint.gd").show(self)
   "Pass": handoff()
   "Proposal": proposal()
   "Victory": victory()
@@ -1000,9 +1016,8 @@ func select(i, refresh = true):
   if city and city.owner == sim.active:
    settle = city
    actor = null
-  elif refresh and city and city.owner != sim.active:
-   audience_for(city.owner)
-   return
+  elif refresh and city and city.owner != sim.active and city.owner < sim.players.size():
+   toast("%s   ·   a city of %s. Speak with %s from the portraits above" % [city.name, sim.label(city.owner), sim.CIVS[sim.players[city.owner].civ][1]])
  g.mark(i)
  if refresh:
   sfx("select")
@@ -1183,31 +1198,39 @@ func war_news():
  sim.p.erase("war_news")
  return news.map(func(id): return ["war", id, "", "", "", ""])
 
+## Peace is sworn in person too.
+func peace_news():
+ var news = sim.p.get("peace_news", []).filter(func(id): return id not in sim.p.war)
+ sim.p.erase("peace_news")
+ return news.map(func(id): return ["peace", id, "", "", "", ""])
+
 const WAR_LINES = ["Words have failed us. Let iron speak.", "Your borders end where my army begins.", "Bar your gates. We are already marching.", "I came to talk once. I will not come to talk again."]
 var war_hold = 0.0
+var court_wish = "Angry"
 ## The ruler who has declared war appears in their own court to say so.
-func war_scene(id):
+func war_scene(id, peace = false):
  var row = sim.CIVS[sim.players[id].civ]
- var line = "%s declares war on you" % row[0]
+ var line = "%s makes peace with you" % row[0] if peace else "%s declares war on you" % row[0]
  if calm:
   toast(row[1] + "   ·   " + line)
-  sfx("battle")
+  sfx("trade" if peace else "battle")
   return
  partner = id
- cinematic(row[1], line, "battle")
+ cinematic(row[1], line, "trade" if peace else "battle")
  cine_mode = "war"
+ court_wish = "Pleased" if peace else "Angry"
  cine_len = 9.0
  war_hold = 0.0
  court = null
  var words = cine.get_node("Words")
- var said = Stages.line(row[6], "Angry") if Stages.has(row[6]) else WAR_LINES[id % WAR_LINES.size()]
+ var said = Stages.line(row[6], court_wish) if Stages.has(row[6]) else ("Let the fields grow over it." if peace else WAR_LINES[id % WAR_LINES.size()])
  ui.txt(words, "“" + said + "”", 120, 684, 1200, 40, 21, ui.TEXT, false, 1)
  stage_view(cine, 1440, 810, row[6], Color(row[7]))
  cine.move_child(stage_host, 0)
  var low = GradientTexture2D.new()
  low.fill_to = Vector2(0, 1)
  low.gradient = Gradient.new()
- low.gradient.colors = PackedColorArray([Color(0.25, 0.02, 0.01, 0.12), Color(0.06, 0.01, 0.01, 0.94)])
+ low.gradient.colors = PackedColorArray([Color(0.1, 0.08, 0.02, 0.05), Color(0.02, 0.05, 0.05, 0.94)] if peace else [Color(0.25, 0.02, 0.01, 0.12), Color(0.06, 0.01, 0.01, 0.94)])
  var shade = ui.put(cine, TextureRect.new(), 0, 430, 1440, 380)
  shade.texture = low
  cine.move_child(shade, 1)
@@ -1228,7 +1251,7 @@ func scene_step():
    if not is_instance_valid(court) and war_hold < 25.0:
     war_hold += get_process_delta_time()
     cine_t = minf(cine_t, 1.8)
-   elif is_instance_valid(court) and court_mood == "": court_mood = "Angry"
+   elif is_instance_valid(court) and court_mood == "": court_mood = court_wish
   "wonder":
    # Days rush past while it goes up, then the camera circles the finished work from dawn, through noon and dusk, to dawn.
    var done = clampf(cine_t / RAISE, 0.0, 1.0)
@@ -1504,7 +1527,7 @@ func _unhandled_input(e):
    elif dragging:
     dragging = false
     if not dragged:
-     if settle and city_tab == "Buy" and sim.has("Currency"):
+     if buying():
       var id = atlas.price_at(e.position)
       if id >= 0:
        if sim.p.stock.Gold < sim.land_price(settle, id): toast("Not enough gold")
@@ -1927,7 +1950,7 @@ func play_scenes(queue):
   return
  var s0 = queue.pop_front()
  if s0.size() > 6: staged = s0[6]
- if s0[0] == "war": war_scene(s0[1])
+ if s0[0] in ["war", "peace"]: war_scene(s0[1], s0[0] == "peace")
  else: scene(s0[0], s0[1], s0[2], s0[3], s0[4], s0[5])
  if queue.is_empty(): return
  if cine: cine_then = func(): play_scenes(queue)
@@ -1962,8 +1985,9 @@ func pending():
  elif p.gov and p.get("gov_offer",[]) and not seen_todo.has(key+"gov"):out.append(["New government",key+"gov",open.bind("Reform")])
  if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.has(sim.POLICIES[k][0])):out.append(["Review policies",key+"pol",open.bind("Government")])
  if sim.has("Language") and not p.trad.has(p.age) and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
- if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): legend_tab = 0; open("Legends")])
+ if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  if Faiths.prophet(sim, p) and not Faiths.complete(p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
+ if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
  if (fresh_tech == key or not p.target) and not seen_todo.has(key + "tech"): out.append(["Choose a discovery", key + "tech", open.bind("Knowledge")])
  if sim.Governors.waiting(sim, p) and p.gov and sim.towns(p.id) and not seen_todo.has(key + "governor"): out.append(["Governor waiting", key + "governor", func(): gov_tab = "Governors"; open("Government")])
  var idle = idle_units()
@@ -2171,12 +2195,75 @@ func research_box(ready):
   ui.alert(hud, side + 264, 119)
 
 ## The date, age, turn and hour share one block with the turn button. A click anywhere on it goes on.
+var realm_key = ""
+var realm_sum = []
+## The figures that belong to the whole realm, grouped and spread evenly. Goods live in each city's own stores.
+func realm_bar(bar):
+ var p = sim.p
+ var mine = sim.towns(p.id)
+ var key = str([sim.turn, p.id, mine.size(), p.tech.size(), p.gov, p.policies.size(), mine.map(func(c): return [c.pop, c.built.size(), c.focus, c.locked.size()])])
+ if key != realm_key:
+  realm_key = key
+  realm_sum = [0, 0, 0]
+  for c in mine:
+   var v = sim.income(c)
+   realm_sum[0] += v[3]
+   realm_sum[1] += v[2]
+   realm_sum[2] += c.pop
+  realm_sum[0] += sim.Money.flow(sim, p)
+ var coin = sim.Money.issued(p)
+ var goods = 0
+ var lines = []
+ for k in sim.industry.LEDGER.slice(1) + ["Components"]:
+  var n = p.stock.get(k, 0)
+  goods += n
+  if n: lines.append("%d %s" % [n, k.to_lower()])
+ var army = sim.troops(p.id).size()
+ var rows = []
+ if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], "Currency"])
+ else: rows.append(["Gather", "Barter", big(goods), "goods", "No money yet. Peoples trade goods for goods until they know Currency", ""])
+ rows.append(["Knowledge", "Scholarship", "+%d" % realm_sum[1], "", "Scholarship from every city. It helps you learn from your neighbours", "Knowledge"])
+ rows.append(["Culture", "Influence", big(roundi(sim.influence(p))), "", "Influence carries your culture. Renown %d adds to it" % p.get("renown", 0), "Culture" if unlocked("Culture") else ""])
+ rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
+ rows.append(["Military", "Units", str(army), "", "%d units in the field" % army, ""])
+ rows.append(["Supply", "Goods", big(goods), "", "Each city keeps its own stores. In all: " + (", ".join(lines) if lines else "nothing yet"), ""])
+ if p.gov: rows.append(["Government", "Legitimacy", "%d" % p.get("legit", 60.0), "", "%s   ·   legitimacy %d of 100" % [p.gov, p.get("legit", 60.0)], "Government"])
+ var step = 872.0 / rows.size()
+ for i in rows.size():
+  var r = rows[i]
+  var cell = ui.btn(bar, "", 224 + i * step, 4, step - 8, 46, open.bind(r[5]) if r[5] else func(): pass, 2, r[4])
+  cell.name = "Realm" + r[0]
+  var wide = minf(step - 8, 150)
+  var left = (step - 8 - wide) / 2.0
+  ui.icon(cell, r[0], left, 10, 26)
+  ui.fit(ui.txt(cell, r[2] + ("  " + r[3] if r[3] else ""), left + 34, 3, wide - 34, 24, 16, ui.PALE), wide - 36)
+  ui.fit(ui.txt(cell, r[1], left + 34, 24, wide - 34, 17, 11, ui.MUTED), wide - 36)
+  if r[5] == "Currency" and sim.Money.ready(sim, p): ui.alert(cell, left + 2, 12)
+
+func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000.0)
+
+## Every ruler you have met, as a square portrait in a row at the top right. A red mark means they want something.
+func leader_row():
+ var ids = sim.players.filter(func(f): return f.id != sim.active and not f.has("dormant") and sim.towns(f.id) and sim.met(sim.p, f)).map(func(f): return f.id)
+ if ids.is_empty(): return
+ var px = minf(42.0, 860.0 / ids.size() - 5.0)
+ var x = 1422 - ids.size() * (px + 5) + 5
+ for id in ids:
+  var row = sim.CIVS[sim.players[id].civ]
+  var state = treaty_with(id, sim.players[id].get("overlord", -1) == sim.p.id)
+  var b = ui.btn(hud, "", x, 62, px, px, audience_for.bind(id), 0, "%s of %s   ·   %s   ·   relations %+d" % [row[1], row[0], state, sim.p.opinion[id]])
+  b.name = "Ruler%d" % id
+  face(b, row[6], 2, 2, px - 4)
+  ui.block(b, 2, px - 5, px - 4, 3, Color("e2574c") if state == "At war" else (Color("67d87a") if state == "Allied" else Color(row[7])))
+  if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(hud, x + px - 3, 65)
+  x += px + 5
+
 func turn_dock(todo, label):
  var hint = "Space or Enter" + ("   ·   Shift+Enter ends the turn now" if todo else "")
  var b = ui.btn(hud, label, 1186, 722, 236, 70, act_next, 1, hint, 25 if not todo else 19, true)
  if not todo: ui.icon(b, "Next", 194, 20, 30, ui.DARK)
 
-## The bar along the top: your people, the one stockpile every city draws on, then the
+## The bar along the top: your people, the state of the realm in a few well spaced figures, then the
 ## date and the menu. The systems stand in a row of their own below it.
 func top_bar():
  var p = sim.p
@@ -2188,29 +2275,17 @@ func top_bar():
  ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
  shown.append("Legends")
+ shown.append("Museum")
  shown.append("Victory")
- var tips = {"Legends": "Great people and works"}
+ var tips = {"Legends": "Great people", "Museum": "Museum   ·   great works, relics and artifacts"}
  var x = 18
  for k in shown:
   ui.glyph(hud, k, x, 61, 48, 46, open_solar if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 0, 27)
   if news(k): ui.alert(hud, x + 45, 65)
-  if k == "Legends" and (p.people or p.works): ui.txt(hud, str(p.people.size() + p.works.size()), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
+  var kept = p.people.size() if k == "Legends" else (p.works.size() if k == "Museum" else 0)
+  if kept: ui.txt(hud, str(kept), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
   x += 52
- var list = sim.industry.LEDGER.filter(func(k): return sim.stocks(k))
- x = 224
- var step = (1100.0 - x) / sim.industry.LEDGER.size()
- var made = p.get("industry", {}).get("made", {})
- for j in list.size():
-  var k = list[j]
-  var n = p.stock.get(k, 0)
-  var cell = ui.put(bar, Control.new(), x + j * step, 6, step, 42)
-  cell.name = "Stock" + k
-  cell.mouse_filter = Control.MOUSE_FILTER_STOP
-  cell.tooltip_text = "%s   ·   %d%s" % [k, n, "   ·   %d made last turn" % made[k] if made.get(k, 0) else ""]
-  var art = ui.icon(cell, "res/" + k, 0, 8, 26, Color.WHITE if n else Color(1, 1, 1, 0.5))
-  art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var text = str(n) if n < 10000 else "%dk" % int(n / 1000.0)
-  ui.txt(cell, text, 28, 8, step - 28, 26, 15 if text.length() < 5 else 12, ui.PALE if n else ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ realm_bar(bar)
  # A fine line parts the stockpile from the date.
  ui.block(bar, 1104, 11, 1, 32, Color(ui.LINE, 0.8))
  var phase = Almanac.moon(sim.turn)
@@ -2243,6 +2318,7 @@ func news(k):
    return not p.get("gov_offer", []).is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.has(sim.POLICIES[q][0])))
   "Culture": return sim.has("Language") and not p.trad.has(p.age)
   "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.complete(p)
+  "Museum": return not p.works.is_empty() and sim.towns(p.id).any(func(c): return p.works.any(func(w): return sim.Treasures.fits(c, w)))
   "Legends": return not p.people.is_empty() or not p.get("claims", []).is_empty()
   "Victory":
    var key = "%d:%d" % [sim.turn, sim.active]
@@ -2254,9 +2330,11 @@ func news(k):
 func heads_up():
  var p = sim.p
  top_bar()
+ leader_row()
  atlas.land_marks.clear()
  atlas.site_marks.clear()
  atlas.site_notes.clear()
+ atlas.hush = placing in ["Mine", "Oil well"]
  atlas.people_marks = settle if settle and city_tab == "Population" and actor == null else null
  atlas.route_marks.clear()
  atlas.strike_marks = [[], []]
@@ -2283,6 +2361,10 @@ func heads_up():
   for i in sim.Works.core_tiles(sim, settle): atlas.site_marks[i] = placing
  elif placing in sim.Works.INFRA and settle:
   for i in sim.improve_sites(settle, placing): atlas.site_marks[i] = placing
+  # What a shaft may strike here, before anyone digs.
+  if placing in ["Mine", "Oil well"]: for i in atlas.site_marks:
+   var spot = sim.world.tiles[i]
+   if spot.res == "" or sim.REVEAL.get(spot.res, "") not in sim.p.tech and sim.REVEAL.has(spot.res): atlas.site_notes[i] = "Already dug   ·   nothing" if spot.get("struck", false) and spot.res == "" else sim.Works.prospect(sim, i, placing)
   if sim.Highways.link(placing): for i in atlas.site_marks:
    var tiles = sim.Highways.missing(sim, settle, placing, i).size()
    atlas.site_notes[i] = "%s   ·   %d tile%s   ·   %s" % [sim.city_at(i).name, tiles, "" if tiles == 1 else "s", turns_left(sim.city_cost(settle, "%s@%d" % [placing, i]), max(1, sim.income(settle)[1]))]
@@ -2475,7 +2557,7 @@ func place_at(id):
   return
  if rural(k):
   var name = "%s@%d" % [k, id]
-  if city_tab == "Buy":
+  if buying():
    var why = sim.buy_check(settle, name)
    if why: toast(why); return
    sim.buy(settle, name)
@@ -2491,7 +2573,7 @@ func place_at(id):
   return
  if not sim.set_site(settle, k, -1 if id == settle.at else id): return
  placing = ""
- if city_tab == "Buy":
+ if buying():
   var why = sim.buy_check(settle, k)
   if why: toast(why)
   elif sim.buy(settle, k): sfx("trade")
@@ -2547,6 +2629,9 @@ func supply():
  rebuild()
 
 var city_tab = "Production"
+## Production pays in industry over time, or at once in money while this is on.
+var paying = false
+func buying(): return paying and settle != null and settle.owner == sim.active and city_tab == "Production" and sim.has("Currency")
 var city_scroll = 0
 func keep_scroll(body):
  var sc = body.get_parent()
@@ -2601,41 +2686,10 @@ func purchase(k):
  update_map(true)
 
 func purchase_land(id):
- if not settle or city_tab != "Buy" or not sim.buy_land(settle, id): return
+ if not buying() or not sim.buy_land(settle, id): return
  sfx("trade")
  update_map(true)
  play_scenes(natural_scenes())
-
-func city_buy(d, c):
- var gold = sim.p.stock.Gold
- var choices = sim.border_choices(c)
- var eta = maxi(1, ceili((sim.border_cost(c) - c.get("border", 0.0)) / sim.border_rate(c)))
- var forecast = "No free land"
- if choices: forecast = "Next  #%d   ~%d turns" % [choices[0], eta]
- ui.txt(d, "%d gold    ·    %s" % [gold, forecast], 12, 146, 316, 25, 15, ui.PALE, false, 1)
- var groups = production_groups(c)
- var rows = 0
- for group in groups:
-  if group[1] and group[0] not in ["Wonders", "Projects"]: rows += 1 + group[1].size()
- ui.txt(d, "Click a price on the map to buy land", 10, 172, 320, 24, 14, ui.SEA, false, 1)
- var body = ui.scroll(d, 8, 201, 330, d.size.y - 211, rows * 44)
- keep_scroll(body)
- var y = 0
- for group in groups:
-  if not group[1] or group[0] in ["Wonders", "Projects"]: continue
-  ui.txt(body, group[0].to_upper(), 9, y + 6, 285, 32, 13, ui.GOLD)
-  y += 44
-  for k in group[1]:
-   var cost = sim.gold_cost(k)
-   var why = sim.buy_check(c, k)
-   var b = ui.btn(body, "", 4, y, 302, 40, purchase.bind(k) if not why else Callable(), 3 if placing == k else 0, about(k) + ("\n" + why if why else ""))
-   emblem(b, k, 6, 6, 28)
-   ui.txt(b, sim.title(k), 42, 1, 176, 22, 14, ui.PALE)
-   ui.txt(b, sim.bill_text(k), 42, 20, 190, 18, 11, Color("ff9783") if sim.lacking(c, k) else ui.MUTED)
-   ui.txt(b, "%d g" % cost, 212, 6, 82, 27, 14, Color("ff9783") if cost > gold else ui.SEA, false, 2)
-   y += 44
- for id in choices:
-  atlas.land_marks[id] = [sim.land_price(c, id), eta if id == choices[0] else 0]
 
 func city_production(d, c, v):
  if sim.Siege.puppet(c) or c.has("razing") or c.has("fell"):
@@ -2650,8 +2704,17 @@ func city_production(d, c, v):
   return
  var queue = c.get("queue", [])
  var rate = sim.city_means(c)
- ui.txt(d, "%d residents × %d means = %d base   ·   %+d bonus" % [c.pop, rate, c.pop * rate, v[1] - c.pop * rate], 8, 143, 324, 24, 14, ui.MUTED, false, 1)
- var y = 170
+ var minted = sim.has("Currency")
+ var cash = buying()
+ var base = "%d residents × %d means = %d industry   ·   %+d bonus" % [c.pop, rate, c.pop * rate, v[1] - c.pop * rate]
+ # One switch: work for it, or pay for it.
+ ui.btn(d, "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
+ ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once. Prices on the map buy land" if minted else "Needs Currency", 14)
+ if cash:
+  var choices = sim.border_choices(c)
+  var eta = maxi(1, ceili((sim.border_cost(c) - c.get("border", 0.0)) / sim.border_rate(c)))
+  for id in choices: atlas.land_marks[id] = [sim.land_price(c, id), eta if id == choices[0] else 0]
+ var y = 178
  var now = ui.panel(d, 14, y, 312, 52, ui.BLUE, ui.SEA if c.job else ui.LINE)
  if c.job:
   var short = sim.lacking(c, c.job) if not sim.paid(c, c.job) else {}
@@ -2693,18 +2756,29 @@ func city_production(d, c, v):
    var missing = not short.is_empty()
    var tip = about(k)
    var spots = [] if unit else (sim.improve_sites(c, k) if land else (sim.Works.wonder_sites(sim, c, k) if k in sim.WONDERS else sim.Works.building_sites(sim, c, k)))
-   if missing: tip += "\nNeeds " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in your stockpile"
+   if missing: tip += "\nNeeds " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in this city's stores"
    if k in sim.WONDERS: tip += "\nStands on " + sim.Works.demand(k)
    elif sim.Works.PAIRS.has(k): tip += "\nBetter on " + ", ".join(sim.Works.PAIRS[k].map(func(r): return "%s (+%d %s)" % [r[0].to_lower(), r[2], r[1]]))
    var count = (queue + [c.job]).filter(func(x): return sim.order_name(x) == k).size()
    var action = (begin_site.bind(k) if sited(k) else queue_job.bind(k)) if not missing and (land or sim.can_queue(k, c)) else Callable()
+   var refused = ""
+   if cash:
+    refused = "Wonders cannot be bought" if k in sim.WONDERS else sim.buy_check(c, k)
+    action = purchase.bind(k) if refused == "" else Callable()
+    if refused: tip += "\n" + refused
    var b = ui.btn(a, "", 4, ry, 258, 40, action, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
    ui.txt(b, sim.title(k), 42, 1, 130, 22, 14 if sim.title(k).length() < 15 else 12, ui.PALE)
    ui.txt(b, sim.bill_text(k), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
    var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, k) - sim.progress(c, k), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
-   ui.txt(b, status, 172, 1, 80, 22, 11, ui.SEA, false, 2)
+   if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(k))
+   ui.txt(b, status, 172, 1, 80, 22, 13 if cash else 11, ui.SEA if not cash or refused == "" else Color("ff9783"), false, 2)
+   if cash:
+    b.size.x = 302
+    b.get_child(b.get_child_count() - 1).position.x = 214
+    ry += 44
+    continue
    ui.btn(a, "+" if action.is_valid() or missing else "✓", 266, ry, 40, 40, action, 0, "Add to queue" if action.is_valid() else ("Not enough materials" if missing else "Already ordered"), 18)
    ry += 44
  if barren:
@@ -2720,13 +2794,8 @@ func city_production(d, c, v):
 func queue_job(k):
  if sim.enqueue(k, settle): rebuild()
 
-var legend_tab = 0
 var legend_filter = 0
 var legend_pick = ""
-func pick_work(w):
- legend_pick = "" if legend_pick == w else w
- rebuild()
-
 func work_home(w):
  for c in sim.towns(sim.active): if w in c.works: return c
  return null
@@ -2740,7 +2809,10 @@ func house_work(c):
  var from = work_home(legend_pick)
  if from: sim.Treasures.take_down(sim.p, from, legend_pick)
  if sim.Treasures.place(sim, sim.p, c, legend_pick): sfx("select")
- legend_pick = ""
+ rebuild()
+
+func show_piece(w):
+ legend_pick = w
  rebuild()
 
 func show_work(w):
@@ -2867,7 +2939,7 @@ func knowledge():
   tree_sel = p.target if tree_map.pos.has(p.target) else tree_map.pos.keys().front()
  ui.txt(d, "%d / %d   DISCOVERED" % [p.tech.size(), lore.order.size()], 28, 23, 230, 24, 15, ui.GOLD)
  ui.btn(d, "Fit tree", 1172, 15, 128, 40, fit_tree, 0, "Show every revealed discovery")
- var search = ui.put(d, LineEdit.new(), 346, 84, 250, 38, true)
+ var search = ui.put(d, LineEdit.new(), 346, 84, 752, 38, true)
  search.placeholder_text = "Search revealed discoveries"
  search.text = tree_query
  search.add_theme_font_override("font", ui.BODY)
@@ -2883,10 +2955,6 @@ func knowledge():
     tree_pan = Vector2(376, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
     rebuild()
     return)
- var labels = ["All", "Known", "Open", "Locked"]
- for i in 4:
-  ui.btn(d, labels[i], 610 + i * 112, 84, 106, 38, func(): tree_filter = i; rebuild(), 3 if tree_filter == i else 0, "Show " + labels[i].to_lower())
- ui.btn(d, (tree_branch if tree_branch else "All branches") + "   ›", 1068, 84, 190, 38, cycle_branch, 0, "Filter by branch")
  ui.btn(d, "−", 1270, 84, 40, 38, zoom_tree.bind(-0.12), 0, "Zoom out")
  ui.btn(d, "+", 1314, 84, 40, 38, zoom_tree.bind(0.12), 0, "Zoom in")
  var view = ui.put(d, Control.new(), 346, 134, 752, 604, true)
@@ -2957,12 +3025,10 @@ func tech_list(d, ctx):
  var known = []
  for name in lore.order:
   if tree_query and tree_query.to_lower() not in name.to_lower(): continue
-  if tree_branch and lore.nodes[name].branch != tree_branch: continue
   if name in sim.p.tech: known.append(name)
   elif tree_map.pos.has(name): (ready if lore.status(sim, sim.p, name, ctx)[0] else open_now).append(name)
   elif lore.nodes[name].needs and tree_map.pos.has(lore.nodes[name].needs[0]): coming.append(name)
  var groups = [["Ready to unlock", ready], ["Revealed", open_now], ["Coming next", coming], ["Known", known]]
- if tree_filter: groups = [groups[[0, 3, 0, 1][tree_filter]]] + ([groups[2]] if tree_filter == 3 else [])
  tree_list = ui.panel(d, 1108, 134, 250, 604, Color("123639f2"), ui.LINE, 3)
  var rows = 0
  for e in groups: rows += e[1].size() * 32 + (34 if e[1] else 0)
@@ -3102,24 +3168,13 @@ func tree_filter_hidden(name):
  var entry = tree_cards.get(name)
  if entry == null: return false
  var n = sim.lore.nodes[name]
- if tree_branch and n.branch != tree_branch: return true
  if tree_query and not (tree_query.to_lower() in name.to_lower() or tree_query.to_lower() in n.opens.to_lower()): return true
- match tree_filter:
-  1: return not entry[1]
-  2: return entry[1] or not entry[2]
-  3: return entry[1] or entry[2]
  return false
 
 func tint_tree(_ctx):
  for name in tree_cards:
   tree_cards[name][0].modulate.a = 0.2 if tree_filter_hidden(name) else 1.0
  if is_instance_valid(tree_canvas): tree_canvas.queue_redraw()
-
-func cycle_branch():
- var keys = sim.lore.BRANCHES.keys()
- var i = keys.find(tree_branch)
- tree_branch = "" if i == keys.size() - 1 else keys[i + 1]
- rebuild()
 
 func zoom_tree(step):
  scale_tree(tree_zoom * (1.2 if step > 0 else 1.0 / 1.2), Vector2(376, 302))
@@ -3406,13 +3461,6 @@ func believe(key):
  toast(why if why else "Reformation   ·   your faith now holds " + key)
  if not why: sfx("discover")
  update_map(true)
-
-func buy(k, cost):
- if not sim.has("Currency") or cost != sim.industry.price(sim.p, k) or cost > sim.p.stock.Gold: return
- sim.p.stock.Gold -= cost
- sim.gain(sim.p, k, 1, settle)
- sfx("trade")
- rebuild()
 
 func bank(n):
  if not sim.has("Currency") or not sim.has("Banking") or n > sim.p.stock.Gold or n < -sim.p.bank: return
@@ -3888,7 +3936,7 @@ func leader_card(body, id, x, y):
  var ask = ask_of(id)
  if note: b.tooltip_text = note
  if ask:
-  note = "Denounces you" if ask.kind == "Denounce" else ("Demands tribute" if ask.kind == "Ultimatum" else "Asks: " + ask.kind)
+  note = "Denounces you" if ask.kind == "Denounce" else ("Demands tribute" if ask.kind == "Ultimatum" else ("Has an offer" if ask.kind == "Deal" else "Asks: " + ask.kind))
   ui.alert(b, 171, 14)
  if note:
   ui.block(b, 6, 157, 175, 24, Color("0a2022d0"))
@@ -4078,7 +4126,7 @@ func _net_state(bytes, seat, yours):
  modal = "" if yours else "Remote"
  if yours: toast("Your turn")
  rebuild()
- if yours: play_scenes(war_news())
+ if yours: play_scenes(war_news() + peace_news())
 
 ## Host: an online player finished their turn. Take their state and carry the game on.
 func _net_returned(bytes, seat):
@@ -4128,6 +4176,8 @@ func load_slot(slot):
 
 func audience_for(id):
  partner = id
+ bargaining = false
+ table = null
  response = ""
  reaction = 0.7
  open("Audience")
@@ -4458,58 +4508,54 @@ func audience():
   bar.set_meta("full", 46)
   if not top: bar.set_meta("bottom", h)
   bars.append(bar)
- if not major:
-  ui.glyph(d, "Close", w - 74, 58, 50, 50, close, "Leave", 2)
-  return Minor.draw(self, d, w, h)
- var name_text = row[1]
- ui.txt(d, name_text.to_upper(), 64, h - 340, 900, 58, 44, ui.PALE, true, 0)
- var civ_text = (row[0] + "   ·   " + row[2]) if major else "%s   ·   %s" % [sim.Clans.calling(sim.posts[id - sim.players.size()]), sim.Clans.about(sim.posts[id - sim.players.size()])]
- ui.txt(d, civ_text, 68, h - 286, 900, 28, 18, ui.GOLD, false, 0)
- ui.glyph(d, "Close", w - 74, 58, 50, 50, close, "Leave", 2)
- var intro = {"Cleopatra": "The river remembers every bargain. What do you offer?", "Alexander": "Speak plainly. There is still daylight for a march.", "Mansa": "Let our roads carry more than rumors.", "Tomyris": "My riders have seen your banners. Do you come in peace?", "Warden": "Even a stranger may share the fire, for the right price.", "Envoy": "Our gates are open. Will your merchants follow?", "Pachacuti": "The mountains feed those who build upon them. Why have you climbed so far?", "Wu Zetian": "The court has read your letters. Say what the scrolls left out.", "Kamehameha": "Every island hears the canoes before it sees them. Sit, and speak.", "Harald Hardrada": "The sea brought me here. Give me a reason to sail home.", "Cyrus": "Many peoples live under my roads, and all keep their gods. What would you add?", "Moctezuma": "The lake city sees far. Your envoys climbed many steps to reach me.", "Amanirenas": "Rome once came south and went home. Choose your words with that in mind.", "Augustus": "I found a city of brick. Tell me what you mean to build.", "Ashoka": "I have seen what conquest costs. Let us speak of something better.", "Genghis Khan": "My horses can drink from your rivers by summer. Persuade me they need not.", "Elizabeth I": "You find us between tides. Be brief, and be worth the hearing.", "Shaka": "You walked past ten thousand shields to stand here. Good. You have courage.", "Napoleon": "You have a quarter of an hour. Nations have changed hands in less.", "Pakal": "The stars turned before your people were born, and they will turn after. Speak."}
- var ask = ask_of(id) if major else null
- ui.txt(d, "“" + (response if response else ASKS.get(ask.kind, ask.kind) if ask else Stages.line(key, "greet") if Stages.has(key) else intro.get(row[1] if major else key, intro.get(key, ""))) + "”", 68, h - 250, w - 136, 40, 24, ui.TEXT, false, 0)
- var them = sim.players[id] if id < sim.players.size() else {}
+ ui.glyph(d, "Close", w - 74, 58, 46, 46, close, "Leave   ·   Esc", 2)
+ if not major: return Minor.draw(self, d, w, h)
+ if bargaining: return Table.draw(self, d)
+ # One quiet strip along the foot of the picture. The ruler keeps the rest of it.
+ var them = sim.players[id]
  var grudge = int(them.get("grudges", {}).get(sim.p.id, 0.0))
- ui.txt(d, ("Relations   %+d      ·      Grievance   %d" % [sim.p.opinion[id], grudge] if major else "Relations   %+d" % sim.p.opinion[id]) + ("      ·      %d gold available" % sim.p.stock.Gold if sim.has("Currency") else ""), w - 640, h - 330, 576, 26, 16, ui.MUTED, false, 2)
+ var ask = ask_of(id)
+ ui.txt(d, row[1], 64, h - 232, 620, 46, 34, ui.PALE, true, 0)
+ ui.txt(d, "%s   ·   %s" % [row[0], treaty_with(id, them.get("overlord", -1) == sim.p.id)], 66, h - 188, 560, 24, 15, ui.GOLD, false, 0)
+ var said = response if response else (ASKS.get(ask.kind, ask.kind) if ask else (Stages.line(key, "greet") if Stages.has(key) else "Speak. We are listening."))
+ ui.txt(d, "“" + said + "”", 66, h - 162, 860, 34, 19, ui.TEXT, false, 0)
  var mood = clamp((sim.p.opinion[id] + 50.0) / 100.0, 0.0, 1.0)
- ui.meter(d, w - 384, h - 298, 320, mood, Color("e07060").lerp(ui.SEA, mood))
+ ui.txt(d, "Relations %+d%s" % [sim.p.opinion[id], "   ·   Grievance %d" % grudge if grudge else ""], w - 384, h - 188, 320, 24, 14, ui.MUTED, false, 2)
+ ui.meter(d, w - 264, h - 160, 200, mood, Color("e07060").lerp(ui.SEA, mood))
+ var pacts = sim.accords(sim.p).get(id, []) + (["Alliance"] if id in sim.p.allies else [])
+ if pacts: ui.txt(d, "   ·   ".join(pacts), w - 624, h - 152, 560, 24, 13, ui.SEA, false, 2)
+ var y = h - 112
  if ask:
   # What they came to say is answered before anything else is discussed.
   var hostile = ask.kind == "Denounce"
-  ui.txt(d, "They denounce you before the world" if hostile else ("Demand   ·   25 gold" if ask.kind == "Ultimatum" else "Request   ·   " + ask.kind), 68, h - 206, 700, 28, 17, ui.GOLD)
-  ui.btn(d, ("Make amends   ·   " + ("8 gold" if sim.has("Currency") else "4 wood")) if hostile else "Accept", 68, h - 170, 300, 56, reply.bind(ask, true), 1, "", 19)
-  ui.btn(d, "Dismiss them" if hostile else "Refuse", 380, h - 170, 220, 56, reply.bind(ask, false), 5, "", 19)
+  if ask.kind == "Deal": ui.btn(d, "See their offer", 64, y, 220, 44, Table.open_ask.bind(self, ask), 1, sim.Parley.line(sim, sim.Parley.flip(ask.deal)), 17)
+  else: ui.btn(d, ("Make amends   ·   " + ("8 gold" if sim.has("Currency") else "4 wood")) if hostile else ("Pay 25 gold" if ask.kind == "Ultimatum" else "Accept   ·   " + ask.kind), 64, y, 260, 44, reply.bind(ask, true), 1, "", 16)
+  ui.btn(d, "Dismiss them" if hostile else "Refuse", 334, y, 150, 44, reply.bind(ask, false), 0, "", 16)
+  if ask.kind in sim.Parley.PACTS: ui.btn(d, "Change the terms", 494, y, 190, 44, haggle.bind(ask), 0, "Take it to the table and ask for more", 16)
   return
- var choices = ["Offer gift", "Exchange maps"] if sim.has("Currency") else ["Exchange maps"]
- if major and sim.accord_gate(id, "Trade pact") == "": choices.append("Trade pact")
- if major and id not in sim.p.allies: choices.append("Alliance")
- choices.append("Declare war")
- if id in sim.p.war: choices = ["Make peace"]
- var width = min(230.0, (w - 136.0) / choices.size())
- for i in choices.size():
-  var k = choices[i]
-  var tip = {"Offer gift": "8 gold", "Exchange maps": "10 relations", "Trade pact": "+50% trade value", "Alliance": "20 relations", "Declare war": "Break all treaties" if major else "Then their walls are a target", "Make peace": "12 gold", "Recruit guide": "15 gold"}[k]
-  var b = ui.btn(d, "", 68 + i * width, h - 196, width - 10, 56, negotiate.bind(k), 5 if k == "Declare war" else 0)
-  b.modulate.a = 0.92
-  ui.txt(b, k, 4, 3, width - 18, 28, 17, ui.TEXT, false, 1)
-  ui.txt(b, tip, 4, 30, width - 18, 22, 14, ui.GOLD, false, 1)
- if major:
-  var mine = sim.accords(sim.p).get(id, [])
-  var extra = []
-  for k in ["Embassy", "Open borders", "Research pact", "Non-aggression", "Defensive pact", "Migration accord", "Sanctions", "Ultimatum", "Peace with reparations", "Vassalage"]:
-   if k in mine or (not sim.has("Currency") and k in ["Embassy", "Ultimatum", "Peace with reparations"]): continue
-   if sim.accord_gate(id, k) == "" or (k in ["Open borders", "Research pact", "Non-aggression", "Defensive pact"] and "Embassy" in mine): extra.append(k)
-  extra = extra.slice(0, 6)
-  var w2 = min(205.0, (w - 136.0) / max(1, extra.size()))
-  for i in extra.size():
-   var k = extra[i]
-   var why = sim.accord_gate(id, k)
-   var tips = {"Embassy": "5 gold   ·   needed for treaties", "Open borders": "Armies may cross", "Research pact": "Share discoveries", "Non-aggression": "Breaking it costs legitimacy", "Defensive pact": "Each defends the other", "Migration accord": "People may move freely", "Sanctions": "Cut their trade with you", "Ultimatum": "Demand 25 gold", "Peace with reparations": "They pay 30 gold", "Vassalage": "They serve you"}
-   var b = ui.btn(d, "", 68 + i * w2, h - 132, w2 - 10, 50, negotiate.bind(k) if why == "" else Callable(), 5 if k in ["Sanctions", "Ultimatum", "Vassalage"] else 0, why if why else tips[k])
-   b.modulate.a = 0.9
-   ui.txt(b, k, 4, 2, w2 - 18, 26, 15, ui.TEXT if why == "" else ui.MUTED, false, 1)
-   ui.txt(b, tips[k] if why == "" else why, 4, 26, w2 - 18, 20, 12, ui.GOLD if why == "" else ui.MUTED, false, 1)
+ ui.btn(d, "Trade and treaties", 64, y, 250, 44, func(): bargaining = true; table = null; rebuild(), 1, "Offer anything, ask for anything", 18, true)
+ var gate = {}
+ var war = id in sim.p.war
+ for k in ["Sanctions", "Ultimatum", "Peace with reparations", "Vassalage"]: gate[k] = sim.accord_gate(id, k) if sim.has("Currency") or k not in ["Ultimatum", "Peace with reparations"] else "Needs Currency"
+ var acts = [["Offer gift", "Gift", ("" if sim.p.stock.Gold >= 8 else "Needs 8 gold") if sim.has("Currency") else "Needs Currency", "8 gold   ·   +15 relations"]]
+ if war: acts += [["Make peace", "Make peace", "", "Take it to the table"], ["Peace with reparations", "Demand payment", gate["Peace with reparations"], "They pay you to end it"], ["Vassalage", "Demand submission", gate["Vassalage"], "They serve you from now on"]]
+ else: acts += [["Sanctions", "Sanctions", gate["Sanctions"], "Cut their trade with you"], ["Ultimatum", "Demand tribute", gate["Ultimatum"], "25 gold, or else"], ["Declare war", "Declare war", "", "Every treaty between you ends"]]
+ var x = 326
+ for a in acts:
+  var act = haggle.bind({"kind": "Make peace"}) if a[0] == "Make peace" else negotiate.bind(a[0])
+  ui.btn(d, a[1], x, y, 178, 44, act if a[2] == "" else Callable(), 5 if a[0] == "Declare war" else 0, a[2] if a[2] else a[3], 15)
+  x += 186
+
+const Table = preload("res://src/ui/table.gd")
+var bargaining = false
+var table = null
+## Take a treaty to the table so both sides can put something beside it.
+func haggle(ask):
+ bargaining = true
+ table = null
+ Table.state(self).deal.pacts.append(ask.kind)
+ if ask.has("from"): table.ask = ask
+ rebuild()
 
 ## Draw back far enough to see where this city's merchants go.
 func survey_trade(c):
@@ -4537,6 +4583,10 @@ func negotiate(k):
   if said: response = said
  sfx("battle" if k == "Declare war" else "trade")
  update_map(true)
+ court_says(mood)
+
+func court_says(mood):
+ reaction = 1.0
  if court_anim:
   stage_time = 9.0
   court_anim.play("Talk", 0.2)
@@ -4622,7 +4672,9 @@ const GUIDE = [
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
  ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. A faith has one belief from each, one sacred building and one sacred unit. The first three prophets each bring a belief. Later prophets are master missionaries: they spread the faith much further. Every religious unit can spread the faith a few times and is then used up."],
  ["Great people", "Each great person asks for three steps and belongs to an age: nobody can call them before it. When all three are done, claim them, or pass. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
- ["Projects", "Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
+ ["Bargaining", "Click a ruler's portrait at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
+ ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
+ ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund study and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics come after founding a religion: each asks for three steps, listed in the Religion screen, and the first people to finish them keeps it. Artifacts come from archeologists and paleontologists, who dig at sites marked on the map. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Great People and Works panel moves works between them."],
@@ -4633,11 +4685,11 @@ const GUIDE = [
  ["Buildings and their sites", "Buildings join the city. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
  ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought. Notre-Dame, the Pantheon, the Colosseum and others like them rise in the city centre instead, one to each centre tile. Every wonder has a bonus of its own. Where a wonder belongs to a faith, you must found a religion first."],
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
- ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials go into one stockpile shared by all your cities, shown in the top bar. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
+ ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Nobody knows what a mine will strike until it is dug: copper, tin, iron, coal, silver, gold, gems or nothing, by the kind of ground. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
  ["Movement and sight", "Hunters start with two moves and two sight. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Seafaring lets land units embark on lakes, navigable rivers and shallow seas. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering","Any hills give stone and any forest, taiga or jungle gives wood. Other materials come from deposits. Hunting or gathering heals a hunter by 5 HP per point of local food."],
- ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave your stockpile at once, and cancelling gives them back. Gold can finish the industry at three gold each, but wonders cannot be bought. Research Currency first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
+ ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
  ["Discoveries", "Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Learn directly with materials or gold, or set a goal. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
@@ -4645,7 +4697,7 @@ const GUIDE = [
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and scholarship; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Hunting & Gathering, Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
- ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from your stockpile. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
+ ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
  ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and study. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Illegitimate rule over people of another culture strains loyalty."],
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
@@ -4686,7 +4738,7 @@ func debug_panel():
   [["‹", step.call("dbg_unit", kinds.size(), -1)], ["Spawn " + kinds[dbg_unit], dbg_spawn.bind(kinds[dbg_unit], where)], ["›", step.call("dbg_unit", kinds.size(), 1)], ["For " + sim.label(dbg_side % sim.players.size()), func(): dbg_side = (dbg_side + 1) % sim.players.size()], ["Refresh all units", func(): for u in sim.troops(sim.active): u.mp = sim.pace(u); u.hp = 100], ["Rank up the unit", func(): if actor: actor.xp = maxi(actor.xp, sim.Warfare.next_level(actor))], ["Send unit here", func(): if actor and chosen >= 0: actor.at = chosen], ["Remove unit", func(): if actor: sim.units.erase(actor); actor = null]],
   [["Earn a great person", dbg_person.bind("")], ["Earn a prophet", dbg_person.bind("Prophet")], ["Earn a relic", dbg_relic], ["Earn a great work", dbg_work], ["Convert this city", func(): if c and sim.p.faith: c.faith = {sim.active: c.pop}], ["Win this city's culture", func(): if c: c.culture = {sim.active: c.pop}], ["+100 renown", func(): sim.honor(sim.p, 100)], ["+500 tourism", func(): sim.p.tourism += 500]],
   [["‹", step.call("dbg_hazard", hz.size(), -1)], ["Strike " + hz[dbg_hazard], dbg_strike.bind(hz[dbg_hazard], where)], ["›", step.call("dbg_hazard", hz.size(), 1)], ["Clear fallout", func(): for x in sim.world.tiles: x.erase("fallout")], ["End plagues", func(): for o in sim.cities: o.erase("plague")], ["Wonder scene", dbg_scene.bind("wonder")], ["Natural scene", dbg_scene.bind("natural")], ["Person scene", dbg_scene.bind("person")]],
-  [["Walk on the Moon", dbg_space], ["+20 components", func(): sim.p.stock.Components = sim.p.stock.get("Components", 0) + 20], ["+50 of each realm", func(): for k in ["Energy", "Antimatter", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
+  [["Walk on the Moon", dbg_space], ["+20 components", func(): sim.gain(sim.p, "Components", 20)], ["+50 of each realm", func(): for k in ["Energy", "Antimatter", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
   [["‹", step.call("dbg_path", 6, -1)], ["Win: " + paths[dbg_path], dbg_win.bind(paths[dbg_path])], ["›", step.call("dbg_path", 6, 1)], ["Lose to a rival", dbg_lose.bind(false)], ["Lose: eliminated", dbg_lose.bind(true)]]]
  var x = 10
  var y = 66
@@ -4728,7 +4780,6 @@ func dbg_person(kind):
  sim.legends[free[0]] = sim.active
  if not sim.p.has("claims"): sim.p.claims = []
  sim.p.claims.append(free[0])
- legend_tab = 0
  open("Legends")
 func dbg_relic():
  for k in sim.Treasures.RELICS:
@@ -4758,7 +4809,7 @@ func dbg_reveal():
  g.reveal_now()
 func dbg_rich():
  if sim.has("Currency"): sim.p.stock.Gold += 500
- for k in sim.p.stock: if k != "Gold": sim.p.stock[k] += 50
+ for k in sim.p.stock: if k != "Gold": sim.gain(sim.p, k, 50, settle if settle and settle.owner == sim.p.id else null)
 func dbg_age(all):
  var limit = 99 if all else sim.p.age + 1
  for k in sim.lore.nodes:
@@ -4935,13 +4986,13 @@ func ready_turn():
    open("Proposal")
    return
  close()
- play_scenes(war_news())
+ play_scenes(war_news() + peace_news())
 
 func proposal():
  var d = frame("Envoy from " + sim.label(treaty.from), 734, 365)
- ui.txt(d, treaty.kind, 45, 107, 642, 42, 26, ui.GOLD, true, 1)
+ ui.txt(d, "A bargain" if treaty.kind == "Deal" else treaty.kind, 45, 107, 642, 42, 26, ui.GOLD, true, 1)
  var info = {"Trade pact": "Merchants of both sides earn half as much again on routes between you.", "Exchange maps": "Both sides share their explored territories.", "Make peace": "The fighting ends immediately.", "Alliance": "Both sides gain a diplomatic ally.", "Embassy": "Each side keeps envoys in the other's capital, opening the way to treaties.", "Open borders": "Armies of both sides may cross each other's lands.", "Research pact": "Scholars share their work: each side advances discoveries the other knows.", "Non-aggression": "Neither side may declare war without losing legitimacy and trust.", "Defensive pact": "If either side is attacked, the other joins the war.", "Migration accord": "People may move freely between your settlements.", "Ultimatum": "They demand up to 25 gold. Refusing may mean war.", "Peace with reparations": "The war ends and you pay them up to 30 gold.", "Vassalage": "You become their vassal: you pay tribute each turn and join their wars."}
- ui.txt(d, info.get(treaty.kind, ""), 44, 163, 644, 52, 19, ui.TEXT, false, 1, true)
+ ui.txt(d, sim.Parley.line(sim, sim.Parley.flip(treaty.deal)) if treaty.kind == "Deal" else info.get(treaty.kind, ""), 44, 158, 644, 74, 19 if treaty.kind != "Deal" else 16, ui.TEXT, false, 1, true)
  ui.btn(d, "Decline", 77, 256, 276, 54, respond.bind(false))
  ui.btn(d, "Accept", 377, 256, 276, 54, respond.bind(true), 1)
 

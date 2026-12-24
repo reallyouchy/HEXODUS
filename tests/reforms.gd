@@ -40,10 +40,10 @@ func _init():
  assert(not sim.supplied(u) and sim.power(u)<sim.UNITS[u.kind][2])
  u.hp=90
  assert(sim.establish(u)=="" and sim.supplied(u))
- sim.p.stock.Wood=10
+ sim.stash(sim.p,"Wood",10)
  sim.pay_supply(u)
  assert(sim.p.stock.Wood==9 and u.supply==home)
- sim.p.stock.Wood=0
+ sim.stash(sim.p,"Wood",0)
  sim.pay_supply(u)
  assert(u.supply==-1 and not sim.supplied(u))
  for i in w.tiles.size():

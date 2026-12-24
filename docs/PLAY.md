@@ -4,6 +4,15 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in 0.36.0
+
+- **Bargain for anything.** Click a ruler's portrait at the top right and choose **Trade and treaties**. Put gold, goods, maps, works, cities, treaties and promises of war or peace on either side. They accept, refuse or counter, and they bring offers of their own.
+- **Every city has its own stores**, shown as squares on the right. Tap a good to call for more from sister cities.
+- **Mines are a gamble.** What lies below is unknown until you dig, and depends on the ground. Stone comes from quarries. Gems and other luxuries are worked for bonuses and richer trade, not spent.
+- **Your own currency.** After Fiat Currency, choose a name, a sign and a strength. It spreads city by city and its exchange rate is worked out for you.
+- **Buy** is a switch on Production, and idle cities have fifteen new projects to take on.
+- **Rebuilt rulers**, with new faces, eyes, hair, sleeves, armour and light. Only war and peace bring a ruler before you unasked.
+
 ## Your first settlement
 
 1. For a repeatable opening, choose Egypt and set the map seed to 78. Any hills give stone and any forest, taiga or jungle gives wood; both lie within two tiles of every start. Move onto one and choose the wood or stone button. An action uses the rest of the unit’s movement.
@@ -25,7 +34,7 @@ A broad, dark channel on plains is navigable. Research **Seafaring** to embark a
 
 A floodplain adds food and flood risk to a lowland river. Swamps favor warm, wet ground. Look for marshes near shorelines and bogs in cooler lowlands. Mangroves grow in sheltered coastal water. Volcanoes have dormant, active and erupting phases. Smoke and lava signal activity. Both polar circles share the Polar Auroras discovery.
 
-Select a unit to see health, supply, movement, sight and commands at bottom center. The **Currency** discovery opens the treasury and enables purchases. Before then, use barter and local materials. The **Buy** tab spends three gold per industry. Units also require the listed material. Buying a queued building removes its order and keeps stored industry. Click the price on an adjacent map tile to purchase it. Rotate or zoom if labels overlap. The **Next** marker shows the next automatic expansion and its estimated turn count.
+Select a unit to see health, supply, movement, sight and commands at bottom center. The **Currency** discovery opens the treasury and enables purchases. Before then, use barter and local materials. The **Buy** switch on the Production tab spends money in place of industry. Units also require the listed material. Buying a queued building removes its order and keeps stored industry. Click the price on an adjacent map tile to purchase it. Rotate or zoom if labels overlap. The **Next** marker shows the next automatic expansion and its estimated turn count.
 
 Rivers support faster growth. Nearby settlements exchange ideas, especially along active trade lanes and through religion and migration. Military pressure speeds weapon development. Food security, work, happiness, safety, loyalty, culture, religion and disasters influence migration. The **Population** tab reports net movement in the most recent round. Households carry their culture and beliefs to their destination.
 
@@ -115,13 +124,13 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 ## Running cities (0.17)
 
 - **People.** Open a city and choose Population. Figures stand on the tiles and beside each building in the right panel. Click one to pin a resident there. The city places everyone else by the focus you pick; Balanced is the default.
-- **Stores.** All cities share one stockpile, shown in the top bar. Food is not stored: each city's surplus sets how fast it grows. Units, buildings, infrastructure and wonders cost materials as well as labor. Labor is residents times means, plus building bonuses.
+- **Stores.** Each city keeps its own stores, shown on the right of the city screen. Gold is the only thing every city shares. Sister cities cart each other what an order needs. Food is not stored: each city's surplus sets how fast it grows. Units, buildings, infrastructure and wonders cost materials as well as labor. Labor is residents times means, plus building bonuses.
 - **Building.** Buildings stand in the city. Infrastructure goes on rural tiles the city owns. Farms run themselves and follow the season. Wonders need the right land and cannot be bought.
 - **Sight.** Settlements see three tiles, one more on hills and one less in thick woods. Mountains, hills and woods block the view.
 - **Technology list.** The left side of the knowledge tree lists ready technologies first, then revealed ones, then the next to come in grey, then known ones.
 - **Trade.** Select a merchant, press the trade route button and click a destination. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Currency a route barters goods; after it, routes earn gold. The selected route is gold.
 - **Camps** show how many turns are left before they disband.
-- **Great People and Works** sits in the row of buttons at the top left. The date, age and turn are on the turn button at the bottom right. It lists great people, and every city's slots for great works, relics and artifacts. Every great person and every relic takes three steps, and a great person cannot arrive before their own age. Claim a great person, or pass: they become free for others again and, after Currency, you are paid in gold. Artifacts come only from digs by archeologists and paleontologists. Relics need a religion, and the first people to finish the three steps keeps the relic.
+- **Great People** and the **Museum** sit in the row of buttons at the top left. The museum is where you view, place and store every great work, relic and artifact. The date, age and turn are on the turn button at the bottom right. Great People lists everyone who may join you. Every great person and every relic takes three steps, and a great person cannot arrive before their own age. Claim a great person, or pass: they become free for others again and, after Currency, you are paid in gold. Artifacts come only from digs by archeologists and paleontologists. Relics need a religion, and the first people to finish the three steps keeps the relic.
 
 ## Fighting at a distance (0.17)
 
@@ -289,7 +298,6 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 ## New in 0.20
 
 - **Settlements** need two empty tiles between them, and may stand on land you already hold. The new one takes over nearby tiles that no older city stands beside or has built on.
-- **The top bar** shows only the materials your people know or hold, beside your ruler and people by name.
 - **Israel** joins the game under David, with the Gibborim and the City of David.
 - **Five prophets**: Abraham, the Buddha, Jesus, Muhammad and Nanak. Muhammad is shown veiled, as in Ottoman and Persian painting.
 - **The Earth map** is set by hand at every size: straits, land bridges, ranges with their passes, islands with open water round them, rivers that run unbroken to the sea, and deposits where they are found. Lakes give way to land on the smaller globes and never touch the sea.
@@ -302,9 +310,9 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 ## New in 0.19
 
 - **Diplomacy** shows every ruler's face, with treaties, demands and relations on each card. Choose a card to speak with them.
-- **One stockpile.** Gold, wood, stone, horses, copper, tin, bronze, iron, steel, coal, oil, uranium and aluminium belong to the whole people and stand in the top bar. Mounted troops need horses, tanks and aircraft need oil, and aircraft and spacecraft parts need aluminium. Hides, tools, machinery, fuel, electronics and natural gas are gone. Older saves are converted.
+- **Goods.** Wood, stone, horses, copper, tin, bronze, iron, steel, coal, oil, uranium and aluminium are kept city by city. Mounted troops need horses, tanks and aircraft need oil, and aircraft and spacecraft parts need aluminium. Hides, tools, machinery, fuel, electronics and natural gas are gone. Older saves are converted.
 - **Food** is not stored. Each city shows its surplus and the turns until its next resident. A shortfall shrinks it.
-- **Top bar.** Your people stand on the left, the stockpile in the middle, and the date, turn, age and menu on the right. The buttons for each system sit below it.
+- **Top bar.** Your people stand on the left, the state of the realm in the middle (money, scholarship, influence, cities, units, goods), and the date, turn, age and menu on the right. The rulers you have met stand below it on the right. The buttons for each system sit below it.
 
 ## New in 0.18
 
@@ -315,7 +323,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Capitals** carry a star and a palace in the style of their people. Holy cities carry the sign of their faith and its shrine.
 - **Sea trade.** With Sailing, merchants take ship along coasts. Celestial Navigation or the Compass opens the ocean. A tile of water counts as half a tile toward the range of a route, and ships cover it faster than carts on open ground. Compass and Steam Engine make them faster still.
 - **Nuclear arms** level seven tiles: every building and improvement goes, and only wonders stand. Radioactive ash then covers those tiles, for 8 turns after an atomic bomb and 12 after a nuclear missile. It wounds units and cities every turn, stops all work there and bars new settlements. Missiles and nuclear arms can be sent to any tile in range, empty or not, except your own cities and the land of peoples you are at peace with.
-- **Trade tab.** A city's Trade tab lists its routes with the city at the other end, the turns left and what each side trades and earns, and draws them on the map as gold arrows. Buying materials and banking are there too. The Economy and Military menus are gone.
+- **Trade tab.** A city's Trade tab lists its routes with the city at the other end, the turns left and what each side trades and earns, and draws them on the map as gold arrows. Banking is there too. The Economy and Military menus are gone.
 - **Own look for every people.** All 53 civilizations' special units and buildings have their own model, with a picture on the selection and leader screens.
 - **Maps** are drawn at full sharpness, with smooth coasts and relief. More coasts end in cliffs, and landing parties need a beach.
 - **Great people** stand in one row from Imhotep to Valentina Tereshkova, in the order they lived. Each has a portrait of the same figure that walks the map.

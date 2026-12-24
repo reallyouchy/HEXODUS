@@ -59,7 +59,7 @@ void vertex(){
 	tip=smoothstep(.02,1.2,VERTEX.y);
 	float t=TIME*1.3+seed*6.283;
 	VERTEX.x+=tip*tip*breeze*leafy*(.026*sin(t)+.013*sin(t*2.3+seed*6.));
-	VERTEX.y+=graze*breeze*.052*sin(TIME*1.5+seed*6.)*smoothstep(.05,.49,VERTEX.x);
+	VERTEX.y+=graze*breeze*.02*sin(TIME*.7+seed*6.)*smoothstep(.05,.49,VERTEX.x);
 	// Rounded canopy shading: bend facet normals toward a soft volume around the trunk,
 	// so crowns read as clustered foliage instead of hard low-poly facets.
 	vec3 crown=normalize(VERTEX*vec3(1.,.62,1.)-vec3(0.,.06,0.));

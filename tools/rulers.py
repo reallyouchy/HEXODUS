@@ -232,11 +232,11 @@ def plaid(p):
 
 class Ruler(Fig):
     def build(s):
-        L = s.L; h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], tall=L['tall'], shape=settle(s.key, L), height=L['height'] - .02)
+        L = s.L; ideal(L); h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], tall=L['tall'], shape=settle(s.key, L), height=L['height'] - .02)
         g = L['grip'] if L['grip'] is not None else (('R',) if L['prop'] else ()); h.pose(grip=g, curl=.3); t = Tailor(h); t.single = True; s.h = h; s.t = t; J = h.joint; s.k = L['height'] / 1.75
         s.hip = J('upperleg01.L').z; s.waist = J('spine04').z + .03; s.ribs = J('spine03').z; s.bust = J('spine02').z + .02; s.sh = J('upperarm01.L'); s.neck = J('neck01'); s.eye = J('eye.L'); s.knee = J('lowerleg01.L').z; s.ankle = J('foot.L').z
         s.grips = {n: h.palm(n) for n in 'LR'}; s.grip = s.grips['R']; b = L['brow']
-        t.face('eyes_high-poly', mat='Eye|' + L['eye']); e = 'eyelashes0' + ('2' if s.m else '1'); t.face('eyelashes_' + e, '120d0b', 'Lash|' + e); t.face('eyebrows_' + b, L['dye'], 'Lash|' + b); t.bristle('eyebrows_' + b, L['dye'], 150 if s.m else 90, .0105 if s.m else .0075); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|'); s.makeup = {}
+        t.face('eyes_high-poly', mat='Eye|' + L['eye']); e = 'eyelashes0' + ('2' if s.m else '1'); t.face('eyelashes_' + e, '120d0b', 'Lash|' + e); t.face('eyebrows_' + b, L['dye'], 'Lash|' + b); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|'); s.makeup = {}
         getattr(s, s.key.lower())(t); s.held(t)
     def skin(s):
         super().skin(); f = s.makeup.get('paint')
@@ -278,20 +278,14 @@ class Ruler(Fig):
     def nape(s, col, n=650, L=.07, low=.0, curl=.9): s.t.tuft([(p, (n0 + Vector((0, 0, -.6))).normalized()) for p, n0 in s.t.scatter(lambda p: p.y > s.t.top.y - .0 and s.neck.z + .03 - low < p.z < s.eye.z + .06, n)], col, length=L, wide=.009, fall=.3, curl=curl)
     def curls(s, col, n=420, L=.03, front=-.06): s.t.tuft([(p, (n0 + Vector((s.t.r.uniform(-.7, .7), 0, .2))).normalized()) for p, n0 in s.t.scatter(lambda p: p.z > s.eye.z + (.062 if p.y < s.t.top.y + front else -.01) and not (abs(p.x) > .066 and p.z < s.eye.z + .03 and p.y < s.t.top.y + .02), n)], col, length=L, wide=.008, fall=.8, curl=.9)
     def fringe(s, z, col, L=.06, n=260, bone='hips', w=.005, a0=0, a1=tau): s.t.tuft([(Vector((sin(a) * (r := min(.36, s.t.radius(a, z, 0) + .003)), -cos(a) * r, z)), Vector((sin(a) * .1, -cos(a) * .1, -1))) for a in np.linspace(a0, a1, n)], col, 'fur', bone, L, w, .1, .05)
-    def ruffle(s, col, r=.1, n=300, L=.06): s.t.tuft([(Vector((sin(a) * (q := r + .05 * abs(sin(a)) + .018 * j), s.neck.y - cos(a) * q * .9, s.sh.z + .075 - .024 * j)), Vector((sin(a), -cos(a), .15))) for j in range(3) for a in np.linspace(.3, tau - .3, n)], col, 'fur', 'chest', L, .007, .8, .25)
+    def ruffle(s, col, r=.1, n=300, L=.06): s.t.tuft([(Vector((sin(a) * (q := r + .05 * abs(sin(a)) + .0062 * j), s.neck.y - cos(a) * q * .9, s.sh.z + .078 - .0085 * j)), Vector((sin(a), -cos(a), -.25 - .05 * j))) for j in range(9) for a in np.linspace(.3, tau - .3, n // 2)], col, 'fur', 'chest', L * .8, .009, .7, .12)
     def greaves(s, col, mat='metal'): [s.t.shell(lambda p, b, n=n: b == 'shin.' + n and s.ankle + .04 < p.z < s.knee + .02 and p.y < s.h.joint('foot.' + n).y + .05, .009, col, mat, 1, 0) for n in 'LR']
     def cuirass(s, col, trim, low=None): s.bodice(lambda p: trim if p.z < s.waist + .012 or (abs(hypot(p.x, p.y - s.neck.y) - .12) < .014 and p.z > s.sh.z - .02) else (col(p) if callable(col) else col), .02, low=low or s.waist - .01, neck=.115, mat='metal', smooth=1, fold=0)
     def strips(s, rows, n=22, up=.015):
         for row, (z1, col) in enumerate(rows):
             for i in range(n): a = tau * i / n + row * .14; r = s.t.radius(a, s.waist - .06, 0) + .004 - row * .004; r2 = r + .035; s.t.tube([(sin(a) * r, -cos(a) * r, s.waist - up), (sin(a) * r2, -cos(a) * r2, s.waist - z1)], .024, col, 'leather', 'hips', 8, flat=.22); s.t.ball((sin(a) * r2, -cos(a) * r2, s.waist - z1), (.014, .014, .016), GOLD, 'metal', 'hips', 8, 5)
-    def caps(s, col, n=9):
-        for m, q in (('L', 1), ('R', -1)):
-            S0 = s.sh.copy(); S0.x *= q; [s.t.tube([S0 + Vector((q * .055 * cos(a * .4), sin(a) * .06, .035)), S0 + Vector((q * .085, sin(a) * .088, -.075))], .02, col, 'leather', 'upperarm.' + m, 8, flat=.2) for a in np.linspace(-1.3, 1.3, n)]
-    def lames(s, cols, rows=5, x0=.062, dx=.014, mat='metal', n=7, drop=.036):
-        for m, q in (('L', 1), ('R', -1)):
-            S0 = s.h.joint('upperarm01.' + m)
-            for k in range(rows):
-                for i in range(n): a = -1.25 + i * 2.5 / (n - 1); s.t.tube([S0 + Vector((q * (x0 + dx * k) * cos(a * .5), sin(a) * .078, .055 - drop * k)), S0 + Vector((q * (x0 + .012 + dx * k) * cos(a * .5), sin(a) * .085, .012 - drop * k))], .021, cols[(i + k) % len(cols)] if mat == 'leather' else cols[k % len(cols)], mat, 'upperarm.' + m, 6, flat=.25)
+    def caps(s, col, n=9): [s.straps(m, col, '4a2a20') for m in 'LR']
+    def lames(s, cols, rows=5, x0=.062, dx=.014, mat='metal', n=7, drop=.036): [s.plates(m, cols, rows, mat, k=n * 3 if mat == 'leather' else 0) for m in 'LR']
     def scales(s, z0, z1, c0, c1, n=34, mat='metal', d=.026, size=.018):
         for k in range(int((z1 - z0) / .03)):
             z = z0 + k * .03
@@ -331,7 +325,7 @@ class Ruler(Fig):
         s.hair('long01', 'cfc6b8'); t.beard('d6cdbf', .1, 1900, low=.02); m = t.mouth; [t.tuft([(Vector((q * (.004 + .001 * i), m.y - .001 + i * .0004, m.z + .0145)), Vector((q, -.12, -.5 - i * .02))) for i in range(40)], 'e2d9cc', length=.06, wide=.004, fall=1.1, curl=.05) for q in (1, -1)]
         z = t.brow; c = t.top.y  # the octagonal imperial crown, its arch and cross
         for i in range(8):
-            a = tau * i / 8; r = t.skull(a, z, c) + .028; h = .085 if i % 2 == 0 else .068; f = Vector((sin(a), -cos(a), 0)); u = Vector((cos(a), sin(a), 0)); w = .042
+            a = tau * i / 8; r = t.skull(a, z, c) * .55 + t.skull(a + pi / 4, z, c) * .225 + t.skull(a - pi / 4, z, c) * .225 + .012; h = .072 if i % 2 == 0 else .058; f = Vector((sin(a), -cos(a), 0)); u = Vector((cos(a), sin(a), 0)); w = r * .43
             t.plate([(-w, 0), (w, 0), (w, h * .7), (w * .7, h * .93), (0, h), (-w * .7, h * .93), (-w, h * .7)], G, 'metal', 'head', .007, lambda x, y, k, f=f, u=u, r=r: Vector((0, c, z - .008 + y)) + f * (r + k) + u * x)
             for x, y, g in ((0, .034, 'b8283a'), (-.024, .02, '2a5fb0'), (.024, .02, '1f8a5a'), (-.024, .052, 'f4efe2'), (.024, .052, 'f4efe2'), (0, .062, '2a5fb0')): t.ball(Vector((0, c, z - .008 + y * h / .08)) + f * (r + .01) + u * x, .0068, g, 'gem', n=8, m=6)
         t.tube([(0, c - .12, z + .07), (0, c - .06, z + .15), (0, c + .02, z + .165), (0, c + .1, z + .06)], .009, G, n=8, flat=.5); t.tube([(0, c - .125, z + .07), (0, c - .13, z + .145)], .006, G); t.tube([(-.022, c - .129, z + .12), (.022, c - .129, z + .12)], .006, G)
@@ -596,7 +590,7 @@ class Ruler(Fig):
         [t.plate([(0, 0), (.062, .024), (.062, -.02)], '121113', 'cloth', 'chest', .012, lambda x, y, k, q=q: Vector((q * x, -r - .012 - k, s.neck.z - .012 + y))) for q in (1, -1)]; t.ball((0, -r - .02, s.neck.z - .012), (.013, .009, .015), '121113', 'cloth', 'chest')
         t.tube([(-.05, -t.radius(-.3, s.waist + .06, 0) - .008, s.waist + .07), (.0, -t.radius(0, s.waist, 0) - .014, s.waist + .035), (.06, -t.radius(.3, s.waist + .06, 0) - .008, s.waist + .07)], .0035, GOLD, 'metal', 'spine', 6)
         s.hair('short03', '221a15'); t.beard('2a201a', .05, 2100, low=.01, moustache=False); c = t.top.y; z = t.brow  # the stovepipe
-        t.crown([(.27, .012, .98), (.268, .02, 1.0), (.15, .014, 1.0), (.03, .016, 1.0), (-.004, .016)], '141316', 'felt', cap=True, n=48); t.crown([(.05, .02), (.01, .02)], '232228', 'cloth'); t.rings([(z + .004, [.155 + .012 * abs(sin(a)) for a in ring(48)], 0, c), (z - .002, [.1] * 48, 0, c)], '141316', 'felt', 'head', thick=1)
+        t.crown([(.2, .02, 1.02), (.198, .028, 1.04), (.12, .022, 1.02), (.03, .026, 1.02), (.004, .028)], '141316', 'felt', cap=True, n=48); t.crown([(.05, .032), (.012, .034)], '232228', 'cloth'); t.rings([(z + .008, [.165 + .012 * abs(sin(a)) for a in ring(48)], 0, c), (z + .002, [.1] * 48, 0, c)], '141316', 'felt', 'head', thick=1)
         s.makeup = dict(paint=lambda p: ('5a3a2c', .5) if (p - Vector((.036, t.mouth.y, t.mouth.z + .026))).length < .006 else None)
     def darius(s, t):
         P, G = '5a2a78', 'd8aa48'; ros = lambda p: G if dots(0, 1, 7, 9, .2)(p) else P; s.robe(hem(ros, .1, G), .085, .5, .05, .1, 17, .024, .02); s.wide(lambda p: ros(p), 'e8c878', .24, 1.6, .42); t.ribbon([(0, s.waist), (.02, .7), (0, .1)], .12, lambda p: G if int(p.z * 30) % 3 == 0 else 'e9dcc0', d=.04, bone='hips', folds=3)
@@ -751,7 +745,7 @@ def perform(fig):
     for name, dur in DUR.items():
         dur = dur / max(.7, min(1.25, L['tempo'] + .15)); act = bpy.data.actions.new(name); act.use_fake_user = True; arm.animation_data.action = act; frames = int(dur * FPS); last = {}
         for fr in range(0, frames + 1, 3):
-            P = ruler_pose(L, name, min(dur, fr / FPS), dur); shut = 1 - P['eye.L'][1][2]; w, _, o = P['jaw'][1]; smile = w - 1; gaze = .1 * sin(tau * fr / FPS / dur * 2) if name == 'Idle' else 0
+            P = natural(fig, ruler_pose(L, name, min(dur, fr / FPS), dur)); shut = max(.05, 1 - P['eye.L'][1][2]); w, _, o = P['jaw'][1]; smile = w - 1; gaze = .1 * sin(tau * fr / FPS / dur * 2) if name == 'Idle' else 0
             for pb in arm.pose.bones:
                 n = pb.name; g, _, side = n.partition('.'); q, sc, lo = P.get(n, (Quaternion(), None, None)); r = rest[n]; sg = 1 if side == 'L' else -1
                 if g == 'jaw': q = E(.045 * max(0, o - 1)); lo = None

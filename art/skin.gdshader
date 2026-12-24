@@ -23,29 +23,31 @@ void fragment(){
 	// Hands and ears have few texels to the inch, so their creases must not be let stand up like cliffs.
 	g*=min(1.,.38*abs(det)/max(length(g),1e-12));
 	vec3 bent=normalize(max(abs(det),1e-9)*n-g);
-	NORMAL=normalize(mix(n,bent,.75));
+	NORMAL=normalize(mix(n,bent,.42));
 	// The tint sets how deep the colour runs; the photograph already carries most of the warmth.
-	vec3 c=t*mix(vec3(dot(paint,vec3(.3,.6,.1))),paint,.72)*1.12*(.96+.08*pore);
+	vec3 c=t*mix(vec3(dot(paint,vec3(.3,.6,.1))),paint,.62)*1.06*(.96+.08*pore);
 	// Blood near the surface: where the photograph runs red, let it.
 	float blood=clamp((t.r-t.g)*2.2-.45,0.,1.);
 	c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.78+.14*blood);
+	// The palest faces keep their modelling under a strong lamp.
+	c*=1.-.2*smoothstep(.42,.8,dot(c,vec3(.3,.6,.1)));
 	ALBEDO=c;
 	gleam=mix(.7,1.25,smoothstep(.25,.6,l))*(.8+.4*pore);
 	ROUGHNESS=mix(.6,.42,smoothstep(.25,.6,l))+.14*(pore-.5);
 	SPECULAR=.42;
 	float up=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y;
 	float rim=pow(1.-max(dot(n,VIEW),0.),3.);
-	EMISSION=c*mix(below,above,.5+.5*up)*(.1+.42*rim);
+	EMISSION=c*mix(below,above,.5+.5*up)*(.13+.3*rim);
 }
 void light(){
 	float d=dot(NORMAL,LIGHT);
-	vec3 w=clamp((vec3(d)+vec3(.36,.2,.14))/vec3(1.36,1.2,1.14),0.,1.);
+	vec3 w=clamp((vec3(d)+vec3(.31,.2,.16))/vec3(1.31,1.2,1.16),0.,1.);
 	vec3 k=w*w*(3.-2.*w)*.6+w*.4;
 	// Strong lamps roll off instead of bleaching the brow.
-	vec3 e=ATTENUATION*LIGHT_COLOR/PI;float m=max(e.r,max(e.g,e.b));e*=1./(1.+.6*max(0.,m-.42));
+	vec3 e=ATTENUATION*LIGHT_COLOR/PI;float m=max(e.r,max(e.g,e.b));e*=.86/(1.+1.1*max(0.,m-.36));
 	DIFFUSE_LIGHT+=k*e;
 	vec3 h=normalize(LIGHT+VIEW);
 	float nh=max(dot(NORMAL,h),0.);
 	float a=ROUGHNESS*ROUGHNESS;float b=nh*nh*(a*a-1.)+1.;
-	SPECULAR_LIGHT+=(min(4.,a*a/(PI*b*b))*.02+pow(nh,16.)*.011)*max(d,0.)*e*1.6*gleam*SPECULAR_AMOUNT;
+	SPECULAR_LIGHT+=(min(4.,a*a/(PI*b*b))*.013+pow(nh,16.)*.006)*max(d,0.)*e*1.6*gleam*SPECULAR_AMOUNT;
 }

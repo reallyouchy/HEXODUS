@@ -19,6 +19,7 @@ var cloud = false
 var land_marks = {}
 var site_marks = {}
 var site_notes = {}
+var hush = false  # notes wait for the pointer
 ## The city whose residents are being placed, or null.
 var people_marks = null
 var route_marks = {}
@@ -351,7 +352,7 @@ func _draw():
   draw_circle(pt, 15.0, Color(ui.INK, 0.85))
   draw_arc(pt, 15.0, 0, TAU, 28, Color(ui.GOLD, glow), 2.5, true)
   draw_rect(Rect2(pt - Vector2(4, 4), Vector2(8, 8)), ui.GOLD)
-  if site_notes.has(id) and pt.x > -900: tag(pt + Vector2(0, 32), site_notes[id], ui.GOLD if hovered == id else ui.SEA, 14)
+  if site_notes.has(id) and pt.x > -900 and (not hush or hovered == id): tag(pt + Vector2(0, 32), site_notes[id], ui.GOLD if hovered == id else ui.SEA, 14)
  for id in price_boxes():
   var rect = boxes[id]
   var info = land_marks[id]

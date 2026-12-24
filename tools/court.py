@@ -70,25 +70,36 @@ def smooth(t): t = max(0., min(1., t)); return t*t*(3 - 2*t)
 
 # How each face is set when nobody has yet said anything.
 SET = {
- 'stern': {'eyebrows-~-down': .55, 'eye-~-slit': .3, 'mouth-compression': .4, 'mouth-depression': .25, 'nose-compression': .35},
- 'fierce': {'eyebrows-~-down': .95, 'nose-~-elevation': .3, 'nose-~-dilatation': .5, 'mouth-depression-retraction': .3, 'nose-compression': .5, 'eye-~-slit': .15},
- 'proud': {'eyebrows-~-extern-up': .4, 'eyebrows-~-down': .3, 'eye-~-slit': .35, 'mouth-elevation': .3, 'mouth-compression': .2},
- 'grave': {'eyebrows-~-inner-up': .5, 'eyebrows-~-down': .35, 'mouth-depression': .35, 'eye-~-slit': .15},
- 'wry': {'eyebrows-~-down': .25, 'eyebrows-~-extern-up': .3, 'eye-~-slit': .4, 'mouth-corner-puller': .3},
- 'warm': {'eyebrows-~-inner-up': .2, 'eye-~-slit': .3, 'mouth-corner-puller': .4},
+ 'stern': {'eyebrows-~-down': .16, 'mouth-compression': .22, 'nose-compression': .1},
+ 'fierce': {'eyebrows-~-down': .34, 'nose-~-dilatation': .3, 'mouth-compression': .15, 'nose-compression': .15},
+ 'proud': {'eyebrows-~-extern-up': .4, 'mouth-elevation': .2, 'mouth-compression': .1},
+ 'grave': {'eyebrows-~-inner-up': .4, 'mouth-compression': .1},
+ 'wry': {'eyebrows-~-extern-up': .35, 'mouth-corner-puller': .35},
+ 'warm': {'eyebrows-~-inner-up': .2, 'mouth-corner-puller': .45},
 }
 MOODS = dict(Cleopatra='wry', Alexander='stern', Mansa='warm', Tomyris='fierce', Pachacuti='proud', WuZetian='proud', Kamehameha='fierce', Harald='fierce', Cyrus='warm', Moctezuma='grave', Amanirenas='fierce', Pakal='proud', Augustus='stern', Ashoka='grave', Genghis='stern', Elizabeth='proud', Shaka='fierce', Napoleon='stern', Warden='stern', Envoy='wry', David='grave',
  Quanah='grave', Lincoln='grave', Darius='proud', Timur='fierce', MariaTheresa='warm', Samudragupta='warm', Rajaraja='proud', Tamar='proud', Casimir='warm', Askia='grave', Gustavus='fierce', Cnut='wry', Ram='warm', Otto='stern', Stephen='grave', Conqueror='stern', Mansur='proud',
  Washington='stern', Charlemagne='proud', Saladin='grave', Suleyman='proud', Akbar='wry', Nobunaga='fierce', Bolivar='grave', Catherine='wry', Boudicca='fierce', Sejong='warm', Gajah='stern', Hiawatha='grave', Nzinga='proud', Justinian='grave', Theodora='proud', Frederick='wry', Isabella='grave', Harun='wry', Sargon='stern', Ashurbanipal='fierce', Gilgamesh='fierce', Nebuchadnezzar='proud', Jayavarman='warm', Kupe='stern', Hammurabi='grave', Ramses='proud', Pericles='stern', Leonidas='fierce', QinShiHuang='stern', Julius='wry', Ezana='grave', Dido='grave', PedroII='warm', Attila='fierce', JohnII='stern', William='grave')
+def ideal(L):
+    """As a court painter would have them: in their prime, and at their best weight."""
+    if L.get('ideal'): return
+    L['ideal'] = True; L['age'] = L['age'] * .45; L['weight'] = .47 + (L['weight'] - .5) * .5; L['muscle'] = max(L['muscle'], .6 if L['sex'] == 'm' else .5)
+    if L['age'] < .3: L['skin'] = L['skin'].replace('middleage', 'young').replace('old', 'young')
 def settle(key, L):
-    """Lines, lids and brow over the bare likeness."""
-    out = dict(L['face']); m = L['sex'] == 'm'; a = L['age']; soft = .78 if m else .42
-    for k, w in SET[MOODS.get(key, 'stern')].items(): out['unit:' + k] = w * soft
+    """A likeness in its finest light. What marks each face stays, at half strength, over fine bones and clear eyes."""
+    m = L['sex'] == 'm'; a = L['age']; out = {k: w * (.55 if m else .45) for k, w in L['face'].items() if 'eye-bag' not in k and 'laugh' not in k}
+    for k, w in SET[MOODS.get(key, 'stern')].items(): out['unit:' + k] = w * (.36 if m else .24)
     def more(k, w): out[k] = out.get(k, 0) + w
-    more('mouth/mouth-laugh-lines-in', (.35 if m else .12) + .5 * a); more('cheek/~-cheek-inner-decr', .3 if m else .15); more('cheek/~-cheek-bones-incr', .2)
-    if m: more('eyebrows/eyebrows-trans-forward', .35); more('chin/chin-bones-incr', .25); more('nose/nose-volume-incr', .12)
-    if m and 'eyes/~-eye-scale-incr' not in out: more('eyes/~-eye-scale-decr', .22)
-    if a > .25: more('eyes/~-eye-bag-incr', .35 * a + .1); more('eyes/~-eye-eyefold-angle-down', .25 * a)
+    # Shared by all: open eyes, high cheekbones, a clean jaw and an easy mouth.
+    more('eyes/~-eye-scale-incr', .2 if m else .34); more('eyes/~-eye-height2-incr', .1 if m else .14); more('eyes/~-eye-bag-decr', .5); more('cheek/~-cheek-bones-incr', .38); more('cheek/~-cheek-inner-decr', .28 if m else .16)
+    more('head/head-fat-decr', .4); more('head/head-age-decr', .5); more('unit:mouth-corner-puller', .18 if m else .3); more('mouth/mouth-angles-up', .2); more('neck/neck-double-decr', .5); more('nose/nose-hump-decr', .2)
+    if m:
+        more('chin/chin-bones-incr', .32); more('chin/chin-prominent-incr', .22); more('chin/chin-width-incr', .12); more('eyebrows/eyebrows-trans-forward', .08); more('head/head-rectangular', .14); more('nose/nose-point-width-decr', .25); more('nose/nose-width3-decr', .2)
+        more('torso/torso-vshape-incr', .3); more('neck/neck-scale-vert-incr', .2); more('neck/neck-scale-depth-decr', .08)
+    else:
+        more('head/head-oval', .4); more('head/head-scale-horiz-decr', .16); more('chin/chin-width-decr', .35); more('chin/chin-jaw-drop-decr', .2); more('chin/chin-prominent-incr', .1); more('eyebrows/eyebrows-trans-up', .35)
+        more('nose/nose-volume-decr', .35); more('nose/nose-scale-horiz-decr', .28); more('nose/nose-point-up', .2); more('nose/nose-width3-decr', .3); more('eyes/~-eye-corner2-up', .2)
+        more('mouth/mouth-lowerlip-volume-incr', .35); more('mouth/mouth-upperlip-volume-incr', .4); more('mouth/mouth-cupidsbow-incr', .3); more('neck/neck-scale-vert-incr', .35); more('neck/neck-scale-horiz-decr', .15)
     return out
 
 STANCES = {
@@ -235,11 +246,11 @@ class Fig:
     def __init__(s, key, L): s.key = key; s.L = L; s.m = L['sex'] == 'm'
 
     def build(s):
-        L = s.L; h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], shape=settle(s.key, L), height=1.71 if s.m else 1.645)
+        L = s.L; ideal(L); h = Human(L['sex'], L['race'], L['age'], L['muscle'], L['weight'], shape=settle(s.key, L), height=1.71 if s.m else 1.645)
         h.pose(grip=('R',) if L['prop'] else (), curl=.42); t = Tailor(h); s.h = h; s.t = t
         J = h.joint; s.hip = J('upperleg01.L').z; s.waist = J('spine04').z + .03; s.ribs = J('spine03').z; s.bust = J('spine02').z + .02; s.sh = J('upperarm01.L'); s.neck = J('neck01'); s.eye = J('eye.L')
         s.knee = J('lowerleg01.L').z; s.ankle = J('foot.L').z; s.grip = h.palm('R')
-        t.face('eyes_high-poly', mat='Eye|' + L['eye']); t.face('eyelashes_eyelashes0' + ('1' if not s.m else '2'), '120d0b', 'Lash|eyelashes0' + ('1' if not s.m else '2')); t.face('eyebrows_' + L['brow'], L['dye'], 'Lash|' + L['brow']); t.bristle('eyebrows_' + L['brow'], L['dye'], 150 if s.m else 90, .0105 if s.m else .0075); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|')
+        t.face('eyes_high-poly', mat='Eye|' + L['eye']); t.face('eyelashes_eyelashes0' + ('1' if not s.m else '2'), '120d0b', 'Lash|eyelashes0' + ('1' if not s.m else '2')); t.face('eyebrows_' + L['brow'], L['dye'], 'Lash|' + L['brow']); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|')
         getattr(s, s.key.lower())(t); s.prop(t)
 
     # ---- patterns shared by several wardrobes
@@ -267,6 +278,18 @@ class Fig:
         """A string of beads lying on whatever is worn."""
         for i in range(n):
             a = -span + 2 * span * (i + .5) / n; z = s.neck.z - .012 - drop * (.5 + .5 * cos(a)) ** 1.4 - r * .35 * (.5 + .5 * cos(a)); q = min(s.t.radius(a, z, s.neck.y), .105 + drop * .35 + r); s.t.ball((sin(a) * q, s.neck.y - cos(a) * q, z), size, col(i) if callable(col) else col, mat, 'chest', 8, 6)
+    def round(s, p, n):
+        """The angle of a point about the arm, nought at the front."""
+        S = s.h.joint('upperarm01.' + n); ax = (s.h.joint('lowerarm01.' + n) - S).normalized(); u = Vector((0, -1, 0)); u = (u - ax * u.dot(ax)).normalized(); return atan2((p - S).dot(ax.cross(u)), (p - S).dot(u))
+    def over(s, n, top, low): return lambda p, b: b in ('upperarm.' + n, 'clav.' + n) and top <= s.arm(p, n) <= low and abs(p.x) > abs(s.sh.x) - .045
+    def straps(s, n, col, gap, low=.42, d=.022, k=20):
+        """Leather strips hanging over the shoulder, moving with it."""
+        cut = lambda p: abs((s.round(p, n) * k / tau) % 1 - .5)
+        s.t.shell(s.over(n, -.14, low), d + .008, lambda p: GOLD if s.arm(p, n) > low - .06 else gap if cut(p) > .43 else col, 'leather', 2, 0, hide=False, fine=2, relief=lambda p: -.005 if cut(p) > .43 else 0)
+    def plates(s, n, cols, rows, mat='metal', low=.66, d=.024, k=0):
+        """Overlapping lames that follow the shoulder."""
+        at = lambda p: (s.arm(p, n) + .34) / (low + .34) * rows
+        s.t.shell(s.over(n, -.34, low), d, lambda p: mixc(c := cols[int(max(0, at(p)) + ((s.round(p, n) * k / tau) // 1 if k else 0)) % len(cols)], '17110c', .55 if at(p) % 1 < .12 else .0), mat, 2, 0, hide=False, fine=2, relief=lambda p: .008 * (at(p) % 1))
     def belt(s, z, w, col, d=.02, mat='cloth', buckle=None):
         t = s.t; n = 72; t.rings([(z + w / 2, t.loop(z, d, n)), (z + w * .3, t.loop(z, d + .006, n)), (z - w * .3, t.loop(z, d + .006, n)), (z - w / 2, t.loop(z, d, n))], col, mat, 'hips', thick=1)
         if buckle: t.ball((0, -t.torso(0, z) - d - .008, z), (.03, .01, .028), buckle, 'metal', 'hips')
@@ -321,8 +344,7 @@ class Fig:
             for i in range(22): a = tau * i / 22 + row * .14; r = t.radius(a, s.waist - .06, 0) + .004 + row * -.004; r2 = r + .035; m = 'efe3c8' if row == 0 else 'b53a3c'; t.tube([(sin(a) * r, -cos(a) * r, s.waist - .015), (sin(a) * r2, -cos(a) * r2, z1)], .023, m, 'leather', 'hips', 8, flat=.22); t.ball((sin(a) * r2, -cos(a) * r2, z1), (.014, .014, .016), GOLD, 'metal', 'hips', 8, 5)
         f0 = s.bust + .02; r = t.radius(0, f0, 0); t.ball((0, -r - .004, f0), (.032, .014, .034), GOLD, 'metal', 'chest'); [t.tube([(cos(a) * .026, -r - .012, f0 + sin(a) * .028), (cos(a + .2) * .042, -r - .016, f0 + sin(a + .2) * .044)], [.005, .002], GOLD, 'metal', 'chest', 6) for a in np.linspace(0, tau, 12, False)]
         for n, q in (('L', 1), ('R', -1)):
-            S = s.sh.copy(); S.x *= q
-            for i in range(9): a = -1.3 + i * .325; t.tube([S + Vector((q * .055 * cos(a * .4), sin(a) * .06, .035)), S + Vector((q * .085, sin(a) * .088, -.075))], .019, 'efe3c8', 'leather', 'upperarm.' + n, 8, flat=.2)
+            s.straps(n, 'efe3c8', '8d2430')
         t.cloak(s.sh.z + .035, .16, .17, lambda p: GOLD if p.z < .2 else '9a1f2e', arc=1.75, folds=11, lining='6b1420'); [t.ball((q * .105, s.neck.y - .055, s.sh.z + .035), (.022, .012, .022), GOLD, 'metal', 'chest') for q in (1, -1)]
         s.belt(s.waist + .0, .035, '6b3a22', .03, 'leather', GOLD); s.boots('7a4a2a', s.ankle + .2)
         s.hair('short03', '94693a'); [t.tuft([(p, (n0 + Vector((s.t.r.uniform(-.6, .6), -.1, .3))).normalized()) for p, n0 in t.scatter(lambda p: p.z > s.eye.z + .055 and p.y < t.top.y + .1, 150)], '8a6236', length=.045, wide=.007, fall=1.3, curl=.5)]
@@ -504,8 +526,7 @@ class Fig:
             for i in range(30): a = tau * i / 30; r = t.torso(a, z, 0) + .034; t.tube([(sin(a) * r, -cos(a) * r, z + .02), (sin(a) * (r + .004), -cos(a) * (r + .004), z - .018)], .0135, mixc('5a4632', '8a6a44', (i + k) % 3 / 3), 'leather', 'chest', 6, flat=.3)
         for n, q in (('L', 1), ('R', -1)):
             S = s.h.joint('upperarm01.' + n)
-            for k in range(4):
-                for i in range(7): a = -1.25 + i * .42; t.tube([S + Vector((q * (.062 + .012 * k) * cos(a * .5), sin(a) * .075, .05 - .037 * k)), S + Vector((q * (.074 + .012 * k) * cos(a * .5), sin(a) * .082, .008 - .037 * k))], .018, mixc('5a4632', 'a07a44', (i + k) % 3 / 3), 'leather', 'upperarm.' + n, 6, flat=.25)
+            s.plates(n, ['5a4632', '8a6238', 'a07a44'], 6, 'leather', k=21)
             s.cuff(n, 1.4, 1.88, '4a2f1e', .026, 'leather')
         s.belt(s.waist, .06, '3a2618', .036, 'leather', G); [t.ball((sin(a) * (r := t.torso(a, s.waist, 0) + .046), -cos(a) * r, s.waist), (.018, .018, .02), G, 'metal', 'hips', 8, 6) for a in np.linspace(.4, tau - .4, 14)]
         fur = lambda p: '6b4a30' if t.r.random() < .5 else '3f2a1b'; t.tuft([(Vector((sin(a) * (r := .125 + .045 * abs(sin(a)) + .018 * j), s.neck.y - cos(a) * r * .9, s.sh.z + .085 - .022 * j)), Vector((sin(a), -cos(a), .2))) for j in range(3) for a in np.linspace(.25, tau - .25, 260)], fur, 'fur', 'chest', .06, .007, .8, .25)
@@ -516,7 +537,7 @@ class Fig:
     def elizabeth(s, t):
         W, R, G = 'f1e8d6', '7d1f2e', 'd8b055'; emb = lambda p: woven('damask', 1.3, hypot((p.x * 17 + p.z * 17) % 1 - .5, (p.x * 17 - p.z * 17) % 1 - .5) < .2, W, G)
         s.bodice(emb, .014, low=s.waist - .1, neck=.12, sleeve=.1, smooth=4, fold=0); t.skirt(s.waist - .02, .0, .3, emb, 16, .02, d=.02, pinch=-.55); t.skirt(s.waist + .0, .0, .33, lambda p: G if p.z < .05 else R, 14, .022, d=.03, pinch=-.55, open=1.15)
-        for n in 'LR': t.sleeve(n, .1, .062, -.1, 1.85, lambda p: emb(p), folds=9, amp=.008); t.sleeve(n, .11, .15, -.16, .25, R, folds=9, amp=.012); s.cuff(n, 1.86, 1.97, W, .02, 'lace')
+        for n in 'LR': t.sleeve(n, .1, .062, -.1, 1.85, lambda p: emb(p), folds=9, amp=.008); t.sleeve(n, .1, .112, -.1, .34, R, folds=9, amp=.007); s.cuff(n, 1.86, 1.97, W, .02, 'lace')
         for i in range(9): z = s.sh.z - .04 - i * .042; r = t.radius(0, z, 0); t.ball((0, -r - .008, z), .011, ('b8283a', 'f5f0e4')[i % 2], 'gem', 'chest' if z > s.ribs else 'spine', 10, 8)
         for q in (.62, 1.1): s.beads(.06 + .03 * q, 'f7f2e8', .0068, 60, 'gem', drop=.15 * q)
         # The great figure-of-eight ruff, and a wired veil behind.
@@ -528,8 +549,8 @@ class Fig:
             for i in range(n): k = (i + 1) % n; F += [(j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i), (j * n + i, (j + 1) * n + i, (j + 1) * n + k, j * n + k)]
         t.add(V, F, C, 'lace', 'neck'); t.ribbon([(a, N.z + .03) for a in np.linspace(-pi, pi, 12)], .04, 'f1e8d6', d=.006, bone='neck')
         sel = lambda p: p.z > s.eye.z + .062 + (0 if p.y < t.top.y - .05 else -.06 if p.y > t.top.y else -.03) and p.y < t.top.y + .12; roots = t.scatter(sel, 1500); c = t.top.y; z = t.brow
-        s.hair('elvs_reverse_french_braid_bun', '8a4526')
-        for i in range(144): 
+        s.hair('elvs_reverse_french_braid_bun', '7c4430')
+        for i in range(0): 
             a = -2.2 + 4.4 * (i % 24) / 23; k = i // 24; r = t.skull(a, z + .03, c) + .008 - .006 * k; b = Vector((sin(a) * r * (1 - .13 * k), c - cos(a) * r * (1 - .16 * k), z + .03 + .02 * k - .03 * max(0, abs(a) - 1.1))); t.ball(b, (.017, .017, .0165), mixc('a8481c', 'd06a2c', t.r.random()), 'hairball', n=10, m=7)
         for i in range(17): a = -1.5 + 3 * i / 16; r = t.skull(a, z, c); t.ball((sin(a) * r * .8, c - cos(a) * r * .78, z + .135 - .03 * abs(sin(a))), .0068, 'f7f2e8', 'gem', n=8, m=6)
         for i in range(9): a = -.95 + 1.9 * i / 8; b = Vector((sin(a) * .07, c - .02, z + .13 - .02 * abs(sin(a)))); h = .05 if i % 2 == 0 else .028; t.tube([b, b + Vector((sin(a) * .02, 0, h))], [.006, .002], GOLD, n=6); t.ball(b + Vector((sin(a) * .02, 0, h)), .006, ('b8283a', 'f7f2e8')[i % 2], 'gem', n=8, m=6)
@@ -618,19 +639,21 @@ class Fig:
         bone('jaw', J('jaw'), J('jaw') + up, 'head'); s.bones = B
     def skin(s):
         """What is left of the body once the hidden parts under cloth are dropped."""
-        h = s.h; t = s.t; M = s.makeup; m = t.mouth; eL, eR = h.joint('eye.L'), h.joint('eye.R'); tint = lin(s.L['tint']); V = [Vector(v) for v in t.V]; C = []
+        h = s.h; t = s.t; M = s.makeup; m = t.mouth
+        if 'mark' in M: z = h.joint('eye.L').z + .034; p = t.body.ray_cast(Vector((0, -.4, z)), Vector((0, 1, 0)))[0]; t.ball(p + Vector((0, .0004, 0)), (.0036, .0012, .0068), M['mark'], 'leather', n=14, m=8)
+        eL, eR = h.joint('eye.L'), h.joint('eye.R'); tint = lin(s.L['tint']); V = [Vector(v) for v in t.V]; C = []
         for p in V:
             c = tint
             if M.get('pale'): c = mixc(c, 'ffffff', .25)
-            if p.y < t.top.y - .02 and abs(p.z - m.z) < .03:
-                d = hypot(p.x / .026, (p.z - m.z) / .0098); k = max(0, min(1, (1.1 - d) * 5)) * (p.y < m.y + .014)
-                if k > 0: c = mixc(c, M.get('lip', '%02x%02x%02x' % tuple(int(255 * min(1, x * y)) for x, y in zip(tint, (.93, .7, .69)))), k * (.62 if 'lip' in M else .5))
+            if p.y < t.top.y - .02 and abs(p.z - m.z) < .02:
+                d = hypot(p.x / .0235, (p.z - m.z + .001) / (.0088 if p.z < m.z else .0072)); k = max(0, min(1, (1.12 - d) * 2.6)) * (p.y < m.y + .011)
+                if k > 0: c = mixc(c, M.get('lip', '%02x%02x%02x' % tuple(int(255 * min(1, x * y)) for x, y in zip(tint, (.93, .7, .69)))), k * (.5 if 'lip' in M else .34))
             for e, q in ((eL, 1), (eR, -1)):
                 if p.y > t.top.y - .03: continue
-                d = hypot((p.x - e.x) / .019, (p.z - e.z) / .0125); k = max(0, 1 - abs(d - .95) * 2.6) * M.get('kohl', .16 if s.m else .26); c = mixc(c, '1a1210', k)
+                d = hypot((p.x - e.x) / .019, (p.z - e.z) / .0125); k = max(0, 1 - abs(d - .95) * 2.6) * min(.62, M.get('kohl', .03 if s.m else .1) * .2); c = mixc(c, '2a1c16', k)
                 if 'cheek' in M: d = hypot((p.x - e.x * 1.25) / .024, (p.z - e.z + .036) / .02); c = mixc(c, M['cheek'], max(0, 1 - d) * .55)
-            if 'mark' in M and hypot(p.x / .007, (p.z - eL.z - .036) / .011) < 1 and p.y < t.top.y - .05: c = lin(M['mark'])
             if 'tilak' in M and abs(p.x) < .006 and eL.z + .014 < p.z < eL.z + .05 and p.y < t.top.y - .05: c = lin(M['tilak'])
+            if getattr(t, 'shade', None) and t.shade[0](p): c = mixc(c, t.shade[1](p) if callable(t.shade[1]) else t.shade[1], .42)
             C.append(c)
         g = [i for i in range(13380)]; F = []; U = []
         for f0, u in zip(h.faces, h.fuv):
@@ -649,11 +672,16 @@ class Fig:
                 return m[(i, back)]
             if mat not in mats: mats.append(mat)
             k = mats.index(mat); girth = max(.05, min(.34, sum(hypot(p.x, p.y) for p in v) / max(1, len(v)))) if '~' in mat else .16
+            joints = {n: (s.h.joint('upperarm01.' + n), s.h.joint('lowerarm01.' + n), s.h.joint('wrist.' + n)) for n in 'LR'}
             for j, q in enumerate(f0):
+                limb = None; big = max(w[q[0]], key=w[q[0]].get) if w[q[0]] else ''
+                if big.startswith(('upperarm', 'forearm')): S0, E0, Q0 = joints[big[-1]]; limb = (S0, E0, 0.) if big[0] == 'u' else (E0, Q0, (E0 - S0).length)
+                def lay(p, c):
+                    A0, B0, off = limb; ax = (B0 - A0).normalized(); u = Vector((0, -1, 0)); u = (u - ax * u.dot(ax)).normalized(); r2 = ax.cross(u); g1 = atan2((p - A0).dot(r2), (p - A0).dot(u)); g2 = atan2((c - A0).dot(r2), (c - A0).dot(u)); g1 += tau * round((g2 - g1) / tau); return (g1 * .055, -(p - A0).dot(ax) - off)
                 kk = tuple(sorted(q)); back = kk in seen; seen.add(kk); F.append([vid(i, back) for i in q]); slot.append(k)
                 for a, i in enumerate(q):
                     if fuv is not None: x = uv[fuv[j][a]]; UV.append((float(x[0]), float(x[1])))
-                    else: p = v[i]; g = atan2(p.x, -p.y); cg = sum((v[z] for z in q), Vector()) / len(q); gc = atan2(cg.x, -cg.y); g += tau * round((gc - g) / tau); UV.append((g * girth, p.z))
+                    else: p = v[i]; g = atan2(p.x, -p.y); cg = sum((v[z] for z in q), Vector()) / len(q); gc = atan2(cg.x, -cg.y); g += tau * round((gc - g) / tau); UV.append((g * girth, p.z - hypot(p.x, p.y)) if not limb else lay(p, cg))
         # Ambient occlusion settles cloth, folds and faces against each other.
         solid = [i for i, k in enumerate(slot) if mats[k].split('|')[0] not in ('Hair', 'Lash', 'fur', 'hair', 'feather', 'lace', 'Eye')]; tree = BVHTree.FromPolygons(V, [F[i] for i in solid]); N = [Vector() for _ in V]
         for q in F: n = (V[q[1]] - V[q[0]]).cross(V[q[2]] - V[q[0]]); [N[i].__iadd__(n) for i in q]
@@ -668,7 +696,7 @@ class Fig:
                 n = N[i].normalized() if N[i].length > 1e-12 else Vector((p.x, p.y, 0)).normalized(); q = Vector((0, 0, 1)).rotation_difference(n); o = p + n * .004; hit = 0.
                 for r in rays: a = tree.ray_cast(o, q @ r, .16); hit += (1 - a[3] / .16) if a[0] else 0
                 pos[key] = 1 - .8 * hit / len(rays)
-            k = max((.9 if max(W[i], key=W[i].get, default='').startswith('hand') else .6) if mats[own[i]].startswith('Skin') else .8 if mats[own[i]] == 'lace' or mats[own[i]].startswith('Eye') else .42, pos[key]); C[i] = tuple(min(1, x) * k for x in C[i][:3]) + tuple(C[i][3:])
+            k = max((.9 if max(W[i], key=W[i].get, default='').startswith('hand') else .72) if mats[own[i]].startswith('Skin') else .96 if mats[own[i]].startswith(('Eye', 'Lash')) else .8 if mats[own[i]] == 'lace' else .74 if mats[own[i]].startswith(('hair', 'Hair', 'fur')) else .46, pos[key]); C[i] = tuple(min(1, x) * k for x in C[i][:3]) + tuple(C[i][3:])
         arm_d = bpy.data.armatures.new(s.key + 'Rig'); arm = bpy.data.objects.new(s.key, arm_d); col.objects.link(arm); bpy.context.view_layer.objects.active = arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); eb = {}
         for n, (h, tl, p) in s.bones.items(): b = arm_d.edit_bones.new(n); b.head = h; b.tail = tl; b.roll = 0; eb[n] = b
         for n, (h, tl, p) in s.bones.items():
@@ -678,6 +706,18 @@ class Fig:
         me.polygons.foreach_set('material_index', slot); me.polygons.foreach_set('use_smooth', [True] * len(F)); ca = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); L2 = lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
         ca.data.foreach_set('color', [y for c in C for y in (L2(c[0]), L2(c[1]), L2(c[2]), c[3] if len(c) > 3 else 1.)]); ul = me.uv_layers.new(name='UV'); ul.data.foreach_set('uv', [y for u in UV for y in u]); me.update()
         me.color_attributes.active_color = ca
+        # Locks are lit as one soft mass: each strand borrows most of its normal from the head or limb it grows on.
+        me.validate(clean_customdata=False); fine = {i for i, k in enumerate(slot) if mats[k] in ('hair', 'fur', 'hairball')}; own2 = [0] * len(V)
+        for i in fine:
+            for v in F[i]: own2[v] = 1
+        if fine and len(me.polygons) == len(F):
+            hc = s.h.joint('head', 0) + Vector((0, -.005, .055)); S2 = []
+            for i, (p, nn) in enumerate(zip(V, me.vertices)):
+                g = Vector(nn.normal)
+                if own2[i]:
+                    b = max(W[i], key=W[i].get) if W[i] else 'head'; o = (p - hc if b in ('head', 'jaw', 'neck') or b.startswith('brow') else Vector((p.x, p.y, .02))).normalized(); g = (g if g.dot(o) > 0 else -g) * .3 + o * .7; g.normalize()
+                S2.append(tuple(g))
+            me.normals_split_custom_set_from_vertices(S2)
         for m in me.materials: 
             m.use_nodes = True; nt = m.node_tree; vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Color'; nt.links.new(vc.outputs[0], nt.nodes.get('Principled BSDF').inputs['Base Color'])
             if '~' in m.name: nt.links.new(vc.outputs[1], nt.nodes.get('Principled BSDF').inputs['Alpha'])
@@ -687,6 +727,63 @@ class Fig:
             top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; tot = sum(x for _, x in top) or 1; [groups[b].add([i], x / tot, 'REPLACE') for b, x in top]
         body.modifiers.new('Rig', 'ARMATURE').object = arm; s.arm = arm; return arm
 
+def girth(fig):
+    """How far the dressed trunk reaches from its own axis, by angle and height, and a smooth reader of it."""
+    if hasattr(fig, 'trunk_map'): return fig.trunk_map
+    nz, na = 40, 36; z0, z1 = .45, fig.sh.z + .06; G = np.full((nz, na), .06); cy = fig.h.joint('spine03').y
+    arms = ('upperarm', 'forearm', 'hand')
+    for V, F, C, mat, W, uv, fuv in fig.t.parts:
+        if mat.split('|')[0] in ('Hair', 'Lash', 'Eye', 'Teeth'): continue
+        for p, w in zip(V, W):
+            if not z0 < p.z < z1 or not w or max(w, key=w.get).startswith(arms) or p.y > cy + .12: continue
+            r = hypot(p.x, p.y - cy)
+            if r > .3: continue
+            j = min(nz - 1, int((p.z - z0) / (z1 - z0) * nz)); i = int((atan2(p.x, -(p.y - cy)) % tau) / tau * na) % na; G[j, i] = max(G[j, i], r)
+    P = np.pad(G, ((1, 1), (0, 0)), mode='edge'); G = np.maximum(G, np.maximum(P[2:], P[:-2]) * .97); G = (np.roll(G, 1, 1) + 2 * G + np.roll(G, -1, 1)) / 4
+    def read(p):
+        a = (atan2(p.x, -(p.y - cy)) % tau) / tau * na - .5; b = max(0, min(nz - 1.001, (p.z - z0) / (z1 - z0) * nz - .5)); i = int(floor(a)); j = int(b); u, v = a - i, b - j
+        return (G[j, i % na] * (1 - u) + G[j, (i + 1) % na] * u) * (1 - v) + (G[j + 1, i % na] * (1 - u) + G[j + 1, (i + 1) % na] * u) * v
+    fig.trunk_map = (read, cy, z1); return fig.trunk_map
+
+def twist_of(q, ax):
+    """The turn of q about ax, in radians."""
+    v = Vector((q.x, q.y, q.z)).dot(ax); a = 2 * atan2(v, q.w); return (a + pi) % tau - pi
+
+def natural(fig, P):
+    """Keeps arms out of the body and joints inside what a person can do. The hands end where they were posed, or as near as cloth allows."""
+    read, cy, top = girth(fig); J = fig.h.joint
+    for n, s in (('L', 1), ('R', -1)):
+        S0, E0, Q0, H0 = J('upperarm01.' + n), J('lowerarm01.' + n), J('wrist.' + n), J('finger3-1.' + n); a, b, c = E0 - S0, Q0 - E0, H0 - Q0
+        U, F, H = P['upperarm.' + n][0], P['forearm.' + n][0], P['hand.' + n][0]; GH = U @ F @ H; du = (U @ a).normalized(); df = (U @ F @ b).normalized(); la, lb = a.length, b.length
+        # A forearm folds to about 145 degrees and no further.
+        bend = du.angle(df)
+        if bend > 2.45: df = du.lerp(df, .5) if False else Quaternion(du.cross(df).normalized(), 2.45) @ du
+        for _ in range(14):
+            moved = False
+            for k in (.55, .8, 1.):  # the upper arm rests beside the ribs, not in them
+                p = S0 + du * la * k; r = Vector((p.x, p.y - cy, 0)); d = min(read(p), .24) + .034 * k - r.length
+                if d > .002 and p.z < top: out = Vector((s, 0, 0)) if r.length < .02 or r.x * s < .02 else r.normalized(); du = (du + out * d * .6 / (la * k)).normalized(); moved = True
+            e = S0 + du * la
+            for k in (.3, .6, 1., 1.3):
+                p = e + df * lb * k; r = Vector((p.x, p.y - cy, 0)); d = read(p) + (.046 if k < 1 else .038) - r.length
+                if d > .002 and p.z < top - .02:
+                    out = r.normalized() if r.length > .02 else Vector((0, -1, 0))
+                    if out.y > .2 and df.y < .3: out = Vector((out.x, -.2, 0)).normalized()
+                    df = (df + out * d * .7 / (lb * k)).normalized(); du = (du + out * d * .12 / la).normalized(); moved = True
+            if not moved: break
+        # The elbow is a hinge: the upper arm turns so the forearm folds forward of it.
+        U2 = a.rotation_difference(du); h = du.cross(df)
+        if h.length > .12:
+            want = h.normalized(); have = U2 @ a.cross(Vector((0, -1, 0))).normalized(); have = (have - du * have.dot(du)).normalized(); t = atan2(du.dot(have.cross(want)), max(-1, min(1, have.dot(want)))); t = max(-1.05, min(1.05, t)) * min(1., (h.length - .12) / .4) * .7; U2 = Quaternion(du, t) @ U2
+        F2 = (U2 @ b).rotation_difference(df) @ U2; H2 = F2.inverted() @ GH; ax = c.normalized()
+        if H2.w < 0: H2.negate()
+        # The forearm carries half the turn of the palm; the wrist only bends.
+        t = twist_of(H2, b.normalized()); roll = max(-1.1, min(1.1, t * .6)); F3 = Quaternion(df, roll) @ F2; H3 = F3.inverted() @ GH
+        if H3.w < 0: H3.negate()
+        if H3.angle > .95: H3 = Quaternion().slerp(H3, .95 / H3.angle)
+        P['upperarm.' + n] = (U2, None, None); P['forearm.' + n] = (U2.inverted() @ F3, None, None); P['hand.' + n] = (H3, None, None)
+    return P
+
 ACTIONS_NOTE = None
 def animate(fig):
     arm = fig.arm; bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='POSE'); rest = {b.name: b.matrix_local.to_quaternion() for b in arm.data.bones}
@@ -695,7 +792,7 @@ def animate(fig):
     for name, dur in ACTIONS:
         dur = dur / max(.6, min(1.4, fig.L['tempo'])) if name in ('Idle', 'Talk') else dur; act = bpy.data.actions.new(name); act.use_fake_user = True; arm.animation_data.action = act; frames = int(dur * FPS)
         for fr in range(0, frames + 1, 2):
-            P = pose_at(fig, name, fr / FPS, dur); shut = 1 - P['eye.L'][1][2]; w, _, o = P['jaw'][1]; smile = w - 1; gaze = .1 * sin(tau * fr / FPS / dur * 2 + .4)
+            P = natural(fig, pose_at(fig, name, fr / FPS, dur)); shut = max(.05, 1 - P['eye.L'][1][2]); w, _, o = P['jaw'][1]; smile = w - 1; gaze = .1 * sin(tau * fr / FPS / dur * 2 + .4)
             for pb in arm.pose.bones:
                 n = pb.name; g, _, side = n.partition('.'); q, sc, lo = P.get(n, (Quaternion(), None, None)); r = rest[n]; sg = 1 if side == 'L' else -1
                 if g == 'jaw': q = E(.045 * max(0, o - 1)); lo = None
