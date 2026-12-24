@@ -125,7 +125,7 @@ static func governors(app, d):
   ui.txt(b, who.name if who and who != g else "%d" % c.pop, 120, 1, 80, 40, 13, ui.MUTED, false, 2)
 
 static func portrait(app, parent, g, x, y, px):
- var edge = app.ui.panel(parent, x, y, px, px, Color("1a5053"), app.ui.GOLD, 4, false)
+ var edge = app.ui.panel(parent, x, y, px, px, Color("2f9a955c"), app.ui.GOLD, 4, false)
  var path = "res://art/people/governor_%s.webp" % g.name.to_lower()
  if ResourceLoader.exists(path):
   var pic = app.ui.put(edge, TextureRect.new(), 2, 2, px - 4, px - 4)

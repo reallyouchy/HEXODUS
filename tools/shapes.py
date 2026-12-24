@@ -231,35 +231,35 @@ class Shape:
         with s.push(x, y, z, yaw): s.lathe(0, 0, 0, [(h * .16, 0), (h * .12, h * .45), (h * .15, h * .78), (h * .05, h * .84)], col, PLAIN, 6); s.blob(0, h * .92, 0, h * .085, '8c5f42', PLAIN, 1.1, 6)
     def tris(s): return len(s.f)
 
-def bake(shapes, rays=20, ground=0.):
+def bake(shapes, rays=20, ground=0., reach=.3, deep=.62):
     """Ambient occlusion from Blender's ray caster, multiplied into the vertex colours."""
     try: from mathutils.bvhtree import BVHTree
     except ImportError:
         try: import bpy; from mathutils.bvhtree import BVHTree
-        except ImportError: return bake_plain(shapes, rays)
+        except ImportError: return bake_plain(shapes, rays, reach, deep)
     from mathutils import Vector
     g = np.random.default_rng(5).normal(size=(rays, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
     for s in shapes:
         if not s.ao or not s.f: continue
         tree = BVHTree.FromPolygons([tuple(p) for p in s.v], [tuple(int(i) for i in f) for f in s.f])
-        v = np.array(s.v); size = max(np.ptp(v, axis=0)); reach = size * .3; memo = {}
+        v = np.array(s.v); size = max(np.ptp(v, axis=0)); span = size * reach; memo = {}
         for i, (p, n) in enumerate(zip(s.v, s.n)):
             key = tuple(np.round(np.append(p, n), 4)); 
             if key not in memo:
                 hit = 0.; d = g * np.sign(g @ n)[:, None] + n * .35; o = Vector(p + n * size * .002)
                 for q in d:
-                    q = q / max(1e-9, np.linalg.norm(q)); h = tree.ray_cast(o, Vector(q), reach)
-                    if h[0] is not None: hit += 1 - .6 * h[3] / reach
-                    elif q[1] < -.05 and p[1] >= 0 and -p[1] / q[1] < reach * .5: hit += .45
-                memo[key] = 1 - .62 * hit / rays
+                    q = q / max(1e-9, np.linalg.norm(q)); h = tree.ray_cast(o, Vector(q), span)
+                    if h[0] is not None: hit += 1 - .6 * h[3] / span
+                    elif q[1] < -.05 and p[1] >= 0 and -p[1] / q[1] < span * .5: hit += .45
+                memo[key] = 1 - deep * hit / rays
             s.c[i] = s.c[i] * memo[key]
 
-def bake_plain(shapes, rays):
+def bake_plain(shapes, rays, near=.3, deep=.62):
     """The same shading worked out with numpy alone, for machines without Blender. Slower, so only for small sets."""
     g = np.random.default_rng(5).normal(size=(rays, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
     for s in shapes:
         if not s.ao or not s.f: continue
-        v = np.array(s.v); n = np.array(s.n); f = np.array(s.f, int); size = max(np.ptp(v, axis=0)); reach = size * .3
+        v = np.array(s.v); n = np.array(s.n); f = np.array(s.f, int); size = max(np.ptp(v, axis=0)); reach = size * near
         key, at = np.unique(np.round(np.hstack([v, n]), 4), axis=0, return_inverse=True); at = at.reshape(-1)
         a, e1, e2 = v[f[:, 0]], v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]
         shade = np.ones(len(key))
@@ -271,7 +271,7 @@ def bake_plain(shapes, rays):
             far = np.where((u >= 0) & (w >= 0) & (u + w <= 1) & (far > 0) & (far < reach) & (inv != 0), far, np.inf).min(1)
             got = np.isfinite(far); down = (d[:, 1] < -.05) & (p[1] >= 0) & ~got
             hit = (1 - .6 * far[got] / reach).sum() + .45 * (-p[1] / np.where(down, d[:, 1], -1) < reach * .5)[down].sum()
-            shade[i] = 1 - .62 * hit / rays
+            shade[i] = 1 - deep * hit / rays
         s.c = [c * shade[j] for c, j in zip(s.c, at)]
 
 def write(path, shapes):
@@ -289,9 +289,9 @@ def write(path, shapes):
         uniq = uniq.astype(np.float32); at = {}
         at["POSITION"] = put(uniq[:, :3], "VEC3", 5126, 34962, True)
         n = uniq[:, 3:6]; at["NORMAL"] = put((n / np.maximum(1e-9, np.linalg.norm(n, axis=1))[:, None]).astype(np.float32), "VEC3", 5126, 34962)
-        at["COLOR_0"] = put(np.hstack([uniq[:, 6:9], np.ones((len(uniq), 1), np.float32)]).astype(np.float32), "VEC4", 5126, 34962)
+        at["COLOR_0"] = put((np.hstack([np.clip(uniq[:, 6:9], 0, 1), np.ones((len(uniq), 1))]) * 65535 + .5).astype(np.uint16), "VEC4", 5123, 34962); acc[-1]["normalized"] = True
         at["TEXCOORD_0"] = put(uniq[:, 9:11].copy(), "VEC2", 5126, 34962); at["TEXCOORD_1"] = put(uniq[:, 11:13].copy(), "VEC2", 5126, 34962)
-        ind = put(t.reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)
+        ind = put(t.reshape(-1).astype(np.uint16), "SCALAR", 5123, 34963) if len(uniq) < 65535 else put(t.reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)
         meshes.append({"name": s.name, "primitives": [{"attributes": at, "indices": ind, "material": 0}]}); nodes.append({"name": s.name, "mesh": len(meshes) - 1})
     j = {"asset": {"version": "2.0", "generator": "HEXODUS tools/shapes.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "materials": [{"name": "Works", "pbrMetallicRoughness": {"metallicFactor": 0}}], "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     text = json.dumps(j, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); blob += b'\0' * (-len(blob) % 4)

@@ -14,6 +14,7 @@ const Cosmos = preload("res://src/cosmos.gd")
 const Civics = preload("res://src/civics.gd")
 const Works = preload("res://src/works.gd")
 const Wildlife = preload("res://src/wildlife.gd")
+const Hordes = preload("res://src/hordes.gd")
 const Society = preload("res://src/society.gd")
 const Clans = preload("res://src/clans.gd")
 const Emblems = preload("res://src/emblems.gd")
@@ -24,6 +25,8 @@ const Treasures = preload("res://src/treasures.gd")
 const Strike = preload("res://src/strike.gd")
 const Siege = preload("res://src/siege.gd")
 const Governors = preload("res://src/governors.gd")
+const Boons = preload("res://src/boons.gd")
+const Highways = preload("res://src/highways.gd")
 const Greats = preload("res://src/greats.gd")
 const Projects = preload("res://src/projects.gd")
 const Loyalty = preload("res://src/loyalty.gd")
@@ -473,6 +476,7 @@ func sight(u):
  var t = world.tiles[u.at]
  if UNITS[u.kind][7] in ["Air", "Space"]: return 5
  var base = 3 if u.kind == "Scout" or UNITS[u.kind][7] == "Sea" else 2
+ if UNITS[u.kind][7] == "Sea": base += Boons.rule(self, players[u.owner], "searchlight")
  return maxi(1, base + int(t.kind == "Hills") - int(t.bio in THICK))
 
 func see_unit(f, u): survey(f, u.at, sight(u), UNITS[u.kind][7] in ["Air", "Space"])
@@ -555,6 +559,17 @@ func capital(id):
  for c in mine: if c.at == players[id].get("capital", -1): return c
  players[id].capital = mine[0].at
  return mine[0]
+
+## Makes a city the seat of government. The palace and the court move there.
+func crown(c):
+ var f = players[c.owner]
+ var before = f.get("capital", -1)
+ f.capital = c.at
+ f.erase("choose_capital")
+ c.loyalty = 100.0
+ seat()
+ work_cache.clear()
+ log_event(f.id, "%s is the seat of government" % c.name if before == c.at else "%s becomes the capital" % c.name, c.at)
 
 func is_capital(c):
  var seat_of = capital(c.owner)
@@ -725,10 +740,10 @@ func learn_now(key):
 func moves(i, k):
  var f = players[i]
  var domain = UNITS[k][7]
- return UNITS[k][4] + Civics.moves(f, k, domain) + (lore.bonus(f, "land") + min(1, trad_count(f, "Pastoral")) if domain == "Land" else 0) + (lore.bonus(f, "sea") + min(1, trad_count(f, "Maritime")) if domain == "Sea" else 0) + (1 if domain == "Sea" else 0)
+ return UNITS[k][4] + Civics.moves(f, k, domain) + (lore.bonus(f, "land") + min(1, trad_count(f, "Pastoral")) if domain == "Land" else 0) + (lore.bonus(f, "sea") + min(1, trad_count(f, "Maritime")) if domain == "Sea" else 0) + (1 + Boons.rule(self, f, "sea") if domain == "Sea" else 0)
 
 ## Movement for one unit, training included.
-func pace(u): return moves(u.owner, u.kind) + int(Warfare.trait_of(u, "Skirmishers")) + int(Warfare.trait_of(u, "Pathfinders"))
+func pace(u): return moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner], "march") if UNITS[u.kind][7] == "Land" and world.tiles[u.at].owner == u.owner else 0) + int(Warfare.trait_of(u, "Skirmishers")) + int(Warfare.trait_of(u, "Pathfinders"))
 
 const NOMAD = 10
 ## In the Old Stone Age no camp outlives the game around it: after ten turns the band moves on.
@@ -897,6 +912,7 @@ func gold_cost(k):
 
 ## What an order costs in this city, with whatever its governor saves.
 func city_cost(c, k):
+ if "@" in k and Highways.link(order_name(k)): return Highways.cost(self, c, order_name(k), order_site(k))
  var less = Governors.sum(self, c, "army%") if order_name(k) in UNITS else Governors.sum(self, c, "build%")
  return maxi(1, roundi(item_cost(k, players[c.owner]) * (100 - less) / 100.0))
 
@@ -909,7 +925,7 @@ func about(k, f = null):
  if f == null: f = p
  if k in Faiths.UNITS: return Faiths.UNITS[k][0]
  if k == "Sacred site" and f.get("site", ""): return "%s. Spreads faith and holds one work" % Faiths.SITES[f.site][0]
- return BUILD[k][2] if k in BUILD else ""
+ return BUILD[k][2] + (". " + Boons.text(k) if Boons.DATA.has(k) else "") if k in BUILD else ""
 
 func item_cost(k, f = null): return Civics.price(self, f if f else p, k)
 
@@ -918,6 +934,7 @@ func buy_check(c, k):
  if not has("Currency"): return "Requires Currency"
  if c.owner != active or c not in cities: return "Not your city"
  if order_name(k) in WONDERS: return "Wonders cannot be bought"
+ if Highways.link(order_name(k)): return "Roads are laid tile by tile and cannot be bought"
  if not allowed(k, c): return "Not available here"
  if p.stock.Gold < gold_cost(k): return "Needs %d gold" % gold_cost(k)
  if k in Projects.ROWS and Projects.ROWS[k][5]: return "Space projects cannot be bought"
@@ -1596,7 +1613,7 @@ func can_queue(k, c):
 func enqueue(k, c):
  if not can_queue(k, c): return false
  if k in WONDERS and place_choice(c, k) < 0: return false
- if "@" in k and towns(c.owner).any(func(o): return ([o.job] + o.get("queue", [])).any(func(x): return order_site(x) == order_site(k) and Works.INFRA[order_name(x)].get("link", false) == Works.INFRA[order_name(k)].get("link", false))): return false
+ if "@" in k and towns(c.owner).any(func(o): return ([o.job] + o.get("queue", [])).any(func(x): return order_site(x) == order_site(k) and Highways.link(order_name(x)) == Highways.link(order_name(k)) and (o == c or not Highways.link(order_name(k))))): return false
  if not pay_order(c, k): return false
  if not c.job: c.job = k
  else:
@@ -1631,6 +1648,7 @@ func raise_work(c, k):
  var id = place_choice(c, k)
  if id < 0: return
  var t = world.tiles[id]
+ if k in Works.HEART and (id == c.at or t.has("urban")): return
  if k in WONDERS:
   Life.clear_forest(self, id)
   t.improvement = ""
@@ -1678,6 +1696,17 @@ func produce(c):
    c.job = ""
    next_in_queue(c)
   return
+ if "@" in k and Highways.link(order_name(k)):
+  if Highways.check(self, c, order_name(k), order_site(k)) == "" and not Highways.lay(self, c, order_name(k), order_site(k)): return
+  use_paid(c, k)
+  var far_end = city_at(order_site(k))
+  log_event(p.id, "%s   ·   the %s from %s is open" % [far_end.name if far_end else "The frontier", order_name(k).to_lower(), c.name], c.at)
+  act("build")
+  c.job = ""
+  c.on = ""
+  next_in_queue(c)
+  if not c.job: c.prod = 0
+  return
  c.waiting = 0
  if c.prod < cost_p: return
  if not complete_item(c, k): return
@@ -1686,7 +1715,8 @@ func produce(c):
  c.job = ""
  c.on = ""
  next_in_queue(c)
- c.prod = over if c.job else 0
+ c.prod = over + c.get("boost", 0) if c.job else 0
+ if c.job: c.erase("boost")
 
 func complete_item(c, k):
  if not paid(c, k) and not pay_order(c, k): return false
@@ -1715,6 +1745,7 @@ func complete_item(c, k):
   raise_work(c, k)
   if k in WONDERS:
    wonders[k] = p.id
+   Boons.finish(self, c, k)
    for other in players:
     if other.id != p.id: log_event(other.id, "%s completed the %s" % [label(p.id), k])
  act("build")
@@ -1727,17 +1758,16 @@ func improve_check(c, k, id):
  if not has(rule.tech): return "Requires " + rule.tech
  if obsolete(k): return "Newer methods have replaced it"
  if Clans.teacher(k) >= 0 and not Clans.granted(self, p, k): return "Only the suzerain of %s builds this" % Clans.STATES[Clans.teacher(k)][0]
+ if Highways.link(k): return Highways.check(self, c, k, id)
  var t = world.tiles[id]
  if t.get("fallout", 0) > turn: return "Radioactive ash covers this ground for %d more turns" % (t.fallout - turn)
- var link = rule.get("link", false)
- if id not in territory(c) and not (link and t.owner in [-1, c.owner] and t.adj.any(func(j): return world.tiles[j].get("road", "") != "" or world.tiles[j].owner == c.owner)): return "Outside this city's land"
+ if id not in territory(c): return "Outside this city's land"
  return "" if Civics.adapts(self, k, id) else Works.improve_check(self, id, k)
 
 ## Tiles where a city could raise an improvement, the most useful first.
 func improve_sites(c, k):
+ if Highways.link(k): return Highways.ends(self, c, k)
  var pool = territory(c)
- if Works.INFRA[k].get("link", false):
-  for i in territory(c): for j in world.tiles[i].adj: if j not in pool: pool.append(j)
  var out = pool.filter(func(i): return improve_check(c, k, i) == "")
  var score = func(i):
   var t = world.tiles[i]
@@ -1748,9 +1778,6 @@ func improve_sites(c, k):
 func improve(c, k, id):
  var t = world.tiles[id]
  act("farm")
- if Works.INFRA[k].get("link", false):
-  t.road = k
-  return
  if k in ["Farm", "Pasture", "Plantation", "Solar farm", "Coal plant", "Nuclear plant"]: Life.clear_forest(self, id, c)
  t.improvement = k
  t.erase("building")
@@ -2287,6 +2314,7 @@ func great_people():
  var local = towns(p.id)
  var buildings = []
  for c in local: buildings.append_array(c.built)
+ Boons.turn(self, p)
  Greats.turn(self, p, local, buildings)
  Treasures.pilgrimage(self, p, local, buildings)
 
@@ -2367,6 +2395,7 @@ func use_person(k, belief = "", rite = {}):
    return ""
  elif PEOPLE[k][0] == "Artist": Treasures.acquire(self, p, "Art of " + k, "Great work")
  p.people.erase(k)
+ p.served = p.get("served", 0) + 1
  units = units.filter(func(u): return u.get("person", "") != k)
  return ""
 
@@ -2487,6 +2516,7 @@ func power(u):
  if UNITS[u.kind][7] == "Sea": v += 25 * f.quests.count("Fleet")
  if UNITS[u.kind][7] == "Sea" and f.civ == 7: v += 1
  v = Faiths.power(self, u, v)
+ if UNITS[u.kind][2] > 0: v += Boons.rule(self, f, "pow") + (Boons.rule(self, f, "war") if f.war else 0) + (Boons.rule(self, f, "home") if world.tiles[u.at].owner == u.owner else 0)
  return roundi(v * (0.65 if not supplied(u) else 1.0) * (1 + 0.66 * (u.force - 1)))
 
 func can_move(u, id):
@@ -3093,7 +3123,7 @@ const TENURE=20
 func policy_slots(f,k=""):
  if not k:k=f.gov
  if not GOVS.has(k):return 0
- return GOVS[k][1]+int(maxi(0,f.age-address(GOVS[k][0])[0])/3.)
+ return Boons.rule(self,f,"policy")+GOVS[k][1]+int(maxi(0,f.age-address(GOVS[k][0])[0])/3.)
 
 func gov_is_free(k):
  return not p.gov or turn>=p.lock or (k in p.get("gov_offer",[]) and turn<=p.get("gov_free",0))
@@ -3115,6 +3145,11 @@ func change_gov(k):
    blight(c,2)
   log_event(p.id,"The fall of the %s threw the country into turmoil"%p.gov)
  else:p.legit=60. if not p.gov else max(50.,p.get("legit",60.)-5.)
+ if not p.gov and towns(p.id):
+  # The first government sits somewhere. Players are asked where; everyone else takes the largest city.
+  if p.id >= humans or p.get("autopilot", false): crown(towns(p.id).reduce(func(a, b): return b if b.pop > a.pop else a))
+  elif towns(p.id).size() == 1: crown(towns(p.id)[0])
+  else: p.choose_capital = true
  p.gov = k
  p.lock=turn+TENURE
  p.gov_offer=[]
@@ -3477,7 +3512,16 @@ func ai_rule():
   p.policies=POLICIES.keys().filter(func(k):return has(POLICIES[k][0])).slice(-policy_slots(p))
 
 ## The most useful improvement for a computer people's city, as an order, or "".
+func ai_road(c):
+ var k = "Railroad" if has("Steam Engine") and at_hand(c, "Steel") > 6 else "Road"
+ if not has(Works.INFRA[k].tech) or lacking(c, k) or towns(p.id).any(func(o): return Highways.link(order_name(o.job))): return ""
+ for id in Highways.ends(self, c, k).slice(0, 3): if city_at(id).owner == p.id and Highways.missing(self, c, k, id).size() < 14: return "%s@%d" % [k, id]
+ return ""
+
 func ai_improvement(c):
+ if (turn + c.at) % 9 == 0 and c.pop > 3:
+  var way = ai_road(c)
+  if way: return way
  var short = c.has("energy") and c.energy[2] < 0.9
  var wood = at_hand(c, "Wood")
  for id in work(c) + (territory(c) if short else []):
@@ -3796,6 +3840,7 @@ func play_round():
     t.cooldown = max(0, t.cooldown - 1)
    hazards.play_round(self)
    Wildlife.play_round(self)
+   Hordes.play_round(self)
    var srng = RandomNumberGenerator.new()
    srng.seed = hash([world.world_seed, turn, "state"])
    skies.step(world, srng, turn)

@@ -20,6 +20,11 @@ varying flat float powered;
 varying vec3 ground;
 varying float snow;
 varying float rise;
+varying float flood;
+varying vec3 world_at;
+// While a wonder is being raised: where it stands in the world, the height it has reached, which way is up and how wide its site is.
+uniform vec4 raising=vec4(0.,0.,0.,-1.);
+uniform vec4 raising_up=vec4(0.,1.,0.,0.);
 float hash(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // Ready-made random values, 64 to a side; the card blends between them for us.
 global uniform sampler3D lattice : repeat_enable, filter_linear;
@@ -69,9 +74,21 @@ void vertex(){
 	}
 	if(gait>.02&&code==11.)VERTEX.y+=.012*gait*abs(sin(t*7.5+seed*40.));
 	rise=VERTEX.y;
+	flood=motion==6.?UV2.x:0.;
+	world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 float lines(float v,float w){float f=fwidth(v);v=abs(fract(v)-.5);return smoothstep(.5-w-f,.5-w+f,v)*(1.-smoothstep(.25,.7,f));}
 void fragment(){
+	vec3 fresh=vec3(0.);
+	if(raising.w>=0.){
+		vec3 d=world_at-raising.xyz;
+		float h=dot(d,raising_up.xyz);
+		if(length(d-raising_up.xyz*h)<raising_up.w){
+			float edge=raising.w-h+.012*(vnoise(local_pos*90.)-.5);
+			if(edge<0.)discard;
+			fresh=vec3(1.,.62,.28)*exp(-edge*70.)*.5;
+		}
+	}
 	vec3 n=abs(local_n);
 	// Lift the baked shade and calm the paint so built things share the land's palette.
 	vec3 col=pow(max(vec3(.0005),COLOR.rgb),vec3(.76));
@@ -168,7 +185,13 @@ void fragment(){
 	ROUGHNESS=rough;
 	METALLIC=metal*.5;
 	SPECULAR=.35;
-	EMISSION=glow+col*vec3(.1,.105,.115)*(1.-night*.93);
+	// Lamps at the foot of a great work wash its walls with warm light after dark.
+	if(flood>0.){
+		float up_=clamp(rise/max(.01,flood),0.,1.);
+		float wash=(.16+.95*exp(-up_*3.6))*(.75+.5*vnoise(local_pos*vec3(24.,3.,24.)))*(.45+.55*wall);
+		glow+=col*vec3(1.,.66,.34)*wash*night*(memory>.5?.2:.85);
+	}
+	EMISSION=fresh+glow+col*(flood>0.?vec3(.27,.27,.28):vec3(.17,.175,.185))*(1.-night*.94);
 }
 void light(){
 	// Sky light wraps a little way round into shade, as it does on the woods and hills.

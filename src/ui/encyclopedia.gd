@@ -45,7 +45,7 @@ static func book(app):
   var facts = [["Discovery", b[0]], ["Cost", "%d industry" % sim.item_cost(k)]]
   if own.has(k): facts.append(["Belongs to", own[k]])
   if wonder and sim.Works.SITES.has(k): facts.append(["Stands on", sim.Works.demand(k)])
-  add.call(2, "Holy wonders" if sim.Faiths.HOLY.has(k) else ("Wonders" if wonder else ("Unique buildings" if own.has(k) else "Buildings")), k, facts, b[2] + ("\nOnly one can ever stand in the world. If it is razed, it is gone for good." if wonder else ""), Lore.BUILD.get(k, ""), ["mesh", k])
+  add.call(2, "Wonders" if wonder else ("Unique buildings" if own.has(k) else "Buildings"), k, facts, sim.about(k) + ("\nOnly one can ever stand in the world. If it is razed, it is gone for good." if wonder else ""), Lore.BUILD.get(k, ""), ["mesh", k])
  for k in sim.Works.INFRA:
   if sim.BUILD.has(k): continue
   var e = sim.Works.INFRA[k]
@@ -78,7 +78,10 @@ A city can do this again and again."), "", ["mesh", k])
   add.call(3, "Natural wonders", e[1], [["Size", "%d hex%s" % [e[0], "" if e[0] == 1 else "es"]], ["Found in", sim.Planet.HABITAT[j]], ["Yield", "+%d food, +%d industry" % [e[4], e[5]]], ["Influence", "+%d%%" % (e[6] * 10)]], "Every settlement that holds part of it gains its yield and influence.", Lore.NATURALS.get(e[1], ""), ["pic", land(e[1])])
  for k in sim.Wildlife.KINDS:
   var e = sim.Wildlife.KINDS[k]
-  add.call(3, "Animals", k, [["Strength", str(e[0])], ["Health", str(e[1])], ["Food", str(e[2])], ["Lives in", ", ".join(e[7])]], "Flees from people." if e[5] == "flee" else "Dangerous when it is near.", LIFE.get(k, ""), ["mesh", "~" + k])
+  if e[7].is_empty():
+   add.call(5, "Barbarians", k, [["Strength", str(e[0])], ["Health", str(e[1])]], "Camps appear in open country that no people can see, grow from huts to a stronghold and send out bands. Bands rob, burn farms, take gold and may break their word. A town they storm is razed, though a people's last town is only sacked.", "", ["pic", "../production/rebel"])
+   continue
+  add.call(3, "Animals", k, [["Strength", str(e[0])], ["Health", str(e[1])], ["Food", str(e[2])], ["Lives in", ", ".join(e[7])]], "Flees from people." if e[5] == "flee" else ("Dangerous when it is near." + (" A beast of the ice age: it dies out as the stone ages end." if k in sim.Wildlife.ICE_AGE else "")), LIFE.get(k, ""), ["mesh", "~" + k])
  for k in sim.hazards.KINDS:
   var e = sim.hazards.KINDS[k]
   add.call(3, "Disasters", k, [["Strikes", e.note], ["Softened by", e.guard]], "Harm: %s.\nGift: %s." % [e.harm, e.gift])
@@ -110,7 +113,7 @@ A city can do this again and again."), "", ["mesh", k])
  # Faith and culture
  for k in sim.Faiths.MARKS:
   var site = sim.Faiths.SITES.keys().filter(func(s): return sim.Faiths.SITES[s][3] == sim.Faiths.MARKS[k][0])
-  add.call(7, "Religions", k, [["House of worship", ", ".join(site)]] if site else [], "A great prophet founds it. It spreads by preachers, trade and holy wonders.", "", ["mesh", sim.Faiths.SITES[site[0]][2]] if site else [])
+  add.call(7, "Religions", k, [["House of worship", ", ".join(site)]] if site else [], "A great prophet founds it. It spreads by preachers, trade and great temples.", "", ["mesh", sim.Faiths.SITES[site[0]][2]] if site else [])
  for k in sim.Faiths.BELIEFS: add.call(7, "Beliefs", k, [["Tier", str(sim.Faiths.BELIEFS[k][2])]], sim.Faiths.BELIEFS[k][0])
  for k in sim.Treasures.ITEMS: add.call(7, "Great works", k, [["Kind", sim.Treasures.ITEMS[k][0]], ["Maker", sim.Treasures.ITEMS[k][1]], ["Date", sim.Treasures.dated(k)], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", sim.Treasures.ITEMS[k][2] + ".", ["pic", sim.Treasures.shown(k)])
  for k in sim.Treasures.RELICS: add.call(7, "Relics", k, [["Earned by", "   ·   ".join(sim.Treasures.RELICS[k].map(func(c): return sim.Greats.words(c)))], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", "", ["pic", sim.Treasures.shown(k)])

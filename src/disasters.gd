@@ -114,6 +114,7 @@ func play_round(sim):
    var chance = ex[kind][0] * factor * scale
    var guard = KINDS[kind].guard
    if owner and guard in owner.tech: chance *= 0.55
+   if kind == "Drought" and owner and sim.Boons.rule(sim, owner, "rain") or kind in ["Drought", "Flood"] and "Hoover Dam" in c.built: continue
    if rng.randf() < chance:
     var sev = 1 + int(rng.randf() < 0.45) + int(rng.randf() < 0.18)
     if owner and guard in owner.tech: sev = max(1, sev - 1)

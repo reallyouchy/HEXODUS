@@ -8,7 +8,7 @@ static func running(sim, f): return sim.troops(f.id).filter(func(u): return u.ha
 
 ## One route per settlement, and more with roads, banks, railways and trading halls.
 static func capacity(sim, f):
- var n = sim.towns(f.id).size()
+ var n = sim.towns(f.id).size() + sim.Boons.rule(sim, f, "routes")
  for k in ["Engineering", "Banking", "Steam Engine"]: n += int(sim.has(k, f))
  n += int("Free trade" in f.policies) + 2 * int(sim.Clans.granted(sim, f, "Ragusan charter"))
  for c in sim.towns(f.id): n += c.built.filter(func(b): return b in ["Caravanserai", "Feitoria", "Cothon", "Colossus", "Stock exchange"]).size()
@@ -198,7 +198,7 @@ static func advance(sim, u):
   var t = sim.world.tiles[next]
   var foe = sim.unit_at(next)
   var wild = sim.beast_at(next)
-  if foe and foe.owner in f.war or wild and sim.Wildlife.KINDS[wild.kind][5] == "hunt":
+  if foe and foe.owner in f.war or wild and sim.Wildlife.KINDS[wild.kind][5] in ["hunt", "raid"]:
    tr.held = true
    sim.log_event(f.id, "%s bar the road from %s to %s" % ["Raiders" if foe else "Wild beasts", tr.a, tr.b])
    break

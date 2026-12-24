@@ -3,10 +3,8 @@
 ## height field inside one tile and eases back to the natural land at the rim.
 ##
 ## Lengths are in tile widths. facies.w carries how far people reshaped a spot: 0 wild, 1 fully worked.
-const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25, "Parthenon": 26, "Neuschwanstein": 27, "Potala Palace": 28}
-## Crags: half width, half depth, height above the land, steepness of the sides.
-const CRAGS = {"Parthenon": [0.3, 0.225, 0.13, 2.6], "Neuschwanstein": [0.17, 0.095, 0.27, 2.0], "Potala Palace": [0.27, 0.1, 0.2, 1.15]}
-
+const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25}
+const Estates = preload("res://src/estates.gd")
 ## 1 at a tile's centre, 0 on its rim.
 static func depth(t, v):
  var d = v / maxf(0.2, v.dot(t.p)) - t.p
@@ -31,6 +29,21 @@ static func swell(g, x, z):
 
 static func shape(w, g, v, c, s):
  var t = w.tiles[c]
+ if g.has("d") and g.d.has("c"):
+  var deep = depth(t, v)
+  if deep <= 0.0:
+   s[4].w = 0.0
+   return s
+  var made = Estates.shape(w, g, v, deep, s[0], s[2], w.detail.get_noise_3dv(v * 6.0), w.detail.get_noise_3dv(v * 19.0))
+  # What rises from the shallows is land like the shore beside it.
+  if g.has("tone"):
+   var land = smoothstep(0.0, 0.012, made[0])
+   s[1] = s[1].lerp(g.tone, land)
+   s[4] = s[4] * (1.0 - land)
+   s[2] *= 1.0 - land
+  s[0] = made[0]
+  s[4].w = made[1]
+  return s
  var hold = smoothstep(0.02, 0.2, depth(t, v))
  if hold <= 0.0:
   s[4].w = 0.0
@@ -110,16 +123,6 @@ static func shape(w, g, v, c, s):
    var bench = (floorf(q * 4.0) + smoothstep(0.35, 0.9, fposmod(q * 4.0, 1.0))) / 4.0
    y = maxf(h, g.base + W * (0.3 + 0.05 * n1) * lerpf(q, bench, 0.75)) if q > 0.0 else h
    cut = (1.0 - smoothstep(0.05, 0.1, absf(z))) * float(q > 0.0) * 0.5
-  _:
-   var k = CRAGS[g.kind]
-   var dx = maxf(0.0, absf(x) - k[0])
-   var dz = maxf(0.0, absf(z) - k[1])
-   var out = sqrt(dx * dx + dz * dz)
-   var drop = k[3] * out * (1.0 + 0.6 * n1 + 0.25 * n2)
-   var q = drop / 0.055
-   drop = lerpf(drop, (floorf(q) + smoothstep(0.3, 0.9, fposmod(q, 1.0))) * 0.055, 0.6)
-   y = lerpf(g.base, maxf(h, g.base - drop * W), smoothstep(0.0, 0.01, out))
-   cut = 1.0 - smoothstep(0.0, 0.02, out)
  s[0] = lerpf(h, y, hold)
  s[4].w = cut * hold
  if g.kind == "Paddy": s[2] *= 0.3

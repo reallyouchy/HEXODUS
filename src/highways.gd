@@ -1,0 +1,117 @@
+extends RefCounted
+## Roads and railways run from one city to another. The player picks the city at the far end, the crew follows the
+## easiest ground there, and every tile costs its own share of industry and materials. Tiles are laid one after
+## another, starting at the city that pays. A railway raises an existing road for less than new ground.
+const Works = preload("res://src/works.gd")
+const REACH = 60.0
+static var plans = {}
+
+static func link(k): return Works.INFRA.get(k, {}).get("link", false)
+static func ranked(t): return {"Railroad": 2, "Road": 1}.get(t.get("road", ""), 0)
+static func grade(k): return 2 if k == "Railroad" else 1
+
+## Industry for one tile.
+static func rate(sim, c, k, id):
+ var full = sim.item_cost(k, sim.players[c.owner])
+ return maxi(1, roundi(full * (0.7 if k == "Railroad" and ranked(sim.world.tiles[id]) == 1 else 1.0)))
+
+static func open(sim, f, id, k):
+ var t = sim.world.tiles[id]
+ if t.water or t.kind not in Works.INFRA[k].kinds and ranked(t) == 0 and sim.city_at(id) == null: return false
+ if t.has("natural_id") or t.get("wonder", "") or t.bio == "Sea ice": return false
+ if t.get("navigable", false) and not sim.has("Engineering", f): return false
+ return t.owner < 0 or t.owner == f.id or t.owner >= sim.players.size() or t.owner not in f.war
+
+## Every tile a crew from this city can reach, each with the tile before it.
+static func flood(sim, c, k):
+ var key = [sim.get_instance_id(), sim.turn, c.at, k, sim.active]
+ if plans.get("key") == key: return plans.from
+ var f = sim.players[c.owner]
+ var from = {c.at: -1}
+ var cost = {c.at: 0.0}
+ var rows = {0: [c.at]}
+ var level = 0
+ while level <= int(REACH) * 4:
+  var row = rows.get(level, [])
+  var i = 0
+  while i < row.size():
+   var at = row[i]
+   i += 1
+   if cost[at] * 4.0 < level - 0.01: continue
+   for j in sim.world.tiles[at].adj:
+    if not open(sim, f, j, k): continue
+    var t = sim.world.tiles[j]
+    var step = 0.25 if ranked(t) >= grade(k) else (1.0 + 0.5 * int(t.kind == "Hills") + 0.5 * int(t.get("navigable", false)))
+    var sum = cost[at] + step
+    if sum > REACH or cost.get(j, INF) <= sum: continue
+    cost[j] = sum
+    from[j] = at
+    var slot = roundi(sum * 4.0)
+    if not rows.has(slot): rows[slot] = []
+    rows[slot].append(j)
+  rows.erase(level)
+  level += 1
+ plans = {"key": key, "from": from}
+ return from
+
+static func path(sim, c, k, id):
+ var from = flood(sim, c, k)
+ if not from.has(id): return []
+ var out = []
+ while id >= 0:
+  out.push_front(id)
+  id = from[id]
+ return out
+
+static func missing(sim, c, k, id):
+ return path(sim, c, k, id).filter(func(i): return ranked(sim.world.tiles[i]) < grade(k) and sim.city_at(i) == null)
+
+static func cost(sim, c, k, id):
+ var n = 0
+ for i in missing(sim, c, k, id): n += rate(sim, c, k, i)
+ return maxi(1, n)
+
+static func check(sim, c, k, id):
+ var other = sim.city_at(id)
+ if other == null: return "Choose a city for the road to reach"
+ if other.at == c.at: return "Choose another city"
+ var f = sim.players[c.owner]
+ if other.owner in f.war: return "You are at war with them"
+ if id not in f.seen: return "Nobody knows the way there"
+ var way = path(sim, c, k, id)
+ if way.is_empty(): return "No open ground leads there"
+ return "" if missing(sim, c, k, id) else "%s already joins them" % ("A railway" if k == "Railroad" else "A road")
+
+## Cities a road could reach, the nearest first.
+static func ends(sim, c, k):
+ var out = sim.cities.filter(func(o): return check(sim, c, k, o.at) == "").map(func(o): return o.at)
+ var far = {}
+ for id in out: far[id] = missing(sim, c, k, id).size()
+ out.sort_custom(func(a, b): return far[a] < far[b])
+ return out
+
+## Spends the industry gathered so far, one tile at a time. True once the way is open from end to end.
+static func lay(sim, c, k, id):
+ var left = missing(sim, c, k, id)
+ var f = sim.players[c.owner]
+ var bill = sim.bill(k)
+ while left:
+  var i = left[0]
+  var price = rate(sim, c, k, i)
+  if c.prod < price: return false
+  if c.get("laid", 0) > 0:
+   # The order paid for the first tile. Every later one brings its own materials.
+   var short = bill.keys().filter(func(m): return sim.at_hand(c, m) < bill[m])
+   if short:
+    c.prod = mini(c.prod, price)
+    if c.get("waiting", 0) == 0: sim.log_event(f.id, "The road from %s waits for %s" % [c.name, ", ".join(short).to_lower()])
+    c.waiting = c.get("waiting", 0) + 1
+    return false
+   for m in bill: sim.spend(f, m, bill[m], c)
+  c.waiting = 0
+  c.prod -= price
+  sim.world.tiles[i].road = k
+  c.laid = c.get("laid", 0) + 1
+  left.pop_front()
+ c.erase("laid")
+ return true

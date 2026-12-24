@@ -1,4 +1,4 @@
-"""Holy ground: the eighteen houses of worship a faith may raise anywhere, and the twenty-two holy wonders of which there is one each.
+"""Holy ground: the eighteen houses of worship a faith may raise anywhere. The wonders of the faiths are in tools/monuments.py.
 Run: python3 tools/holy.py   (writes art/holy.glb)"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -219,9 +219,7 @@ def taputapuatea(s):
     for x, z in ((-.022, .034), (.018, .038)): s.loft([(x - .015, -.009, z), (x, -.0128, z), (x + .015, -.007, z)], [(.0006, .0008), (.0026, .0022), (.0006, .0008)], '6a4326', WOOD, 8, fine=3); s.loft([(x - .009, -.0118, z + .007), (x + .009, -.0118, z + .007)], [.0012, .0012], '6a4326', WOOD, 6); [s.rod((x + q, -.0095, z), (x + q, -.011, z + .007), .0005, OAK, WOOD) for q in (-.006, .006)]; s.rod((x, -.01, z), (x, .014, z), .0006, OAK, WOOD); s.add([(x, -.006, z + .0005), (x + .001, .013, z + .0005), (x + .011, .012, z + .001)], [(0, 1, 2), (2, 1, 0)], 'e2c890', THATCH, sheet=True)
     [s.tree(x, -.009, z, h, 'palm') for x, z, h in ((-.043, -.034, .042), (.043, -.036, .046), (-.042, -.01, .034), (.043, -.006, .038), (.041, .01, .03), (-.04, .008, .032))]
 HOUSES = {"Church": church, "Mosque": mosque, "Synagogue": synagogue, "Mandir": mandir, "Vihara": vihara, "Shinto shrine": shinto, "Gurdwara": gurdwara, "Derasar": derasar, "Fire temple": firetemple, "Pylon temple": pylon, "Peripteral temple": peripteral, "Sacred grove": grove, "Hof": hof, "Ovoo": ovoo, "Step shrine": stepshrine, "Ahu": ahu, "Stone circle": circle}
-WONDERS = {"Göbekli Tepe": gobekli, "Oracle of Delphi": delphi, "Temple of Solomon": solomon, "Church of the Holy Sepulchre": sepulchre, "Great Mosque of Djenné": djenne, "Great Mosque of Samarra": samarra, "Mahabodhi Temple": mahabodhi, "Varanasi ghats": ghats, "Ise Grand Shrine": ise, "Harmandir Sahib": harmandir, "Fire Temple of Yazd": yazd, "Temple of Heaven": heaven, "Borobudur": borobudur, "Shwedagon Pagoda": shwedagon, "Karnak": karnak, "Newgrange": newgrange, "Lalibela": lalibela, "Teotihuacan": teotihuacan, "Uppsala temple": uppsala, "Mount Athos": athos, "Ellora Caves": ellora, "Taputapuātea": taputapuatea}
 if __name__ == "__main__":
     for k, f in HOUSES.items(): f(make(k))
-    for k, f in WONDERS.items(): s = make(k); s.push(0, .06, 0, 0, 7.2); f(s); s.stack.pop()
     bake(OUT)
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/holy.glb"), OUT); print(len(OUT), 'models', sum(s.tris() for s in OUT))

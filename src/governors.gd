@@ -98,13 +98,14 @@ static func seated(sim, g): return g.city >= 0 and g.ready <= sim.turn
 
 static func sum(sim, c, key):
  var g = of(sim, c)
- if g == null or not seated(sim, g): return 0
- var n = 0
+ var n = sim.Boons.sum(sim, c, key)
+ if g == null or not seated(sim, g): return n
  for t in g.traits: n += trait_row(t)[2].get(key, 0)
  return n
 
 ## [food, industry, scholarship, gold, influence] with a governor in office.
 static func yields(sim, c, v):
+ v = sim.Boons.yields(sim, c, v)
  var g = of(sim, c)
  if g == null or not seated(sim, g): return v
  for t in g.traits:

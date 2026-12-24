@@ -2540,6 +2540,9 @@ func build_site_textures(rows):
  for i in w.tiles.size():
   var t = w.tiles[i]
   var c = w.color(t)
+  # Shallows beside a shore lend that shore's color to whatever is built on an island there.
+  if t.kind == "Shallow ocean":
+   for j in t.adj: if not w.tiles[j].water: c = w.color(w.tiles[j])
   var fac = Planet.Geology.profile(t)
   var dry = smoothstep(0.26, 0.96, fac.x)
   var cover = (1.0 - smoothstep(0.2, 0.5, t.heat)) * (1.0 - dry * 0.78)

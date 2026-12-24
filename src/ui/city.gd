@@ -18,7 +18,7 @@ static func show(app):
  var v = sim.income(c)
  var tall = depth(app)
  var d = ui.panel(app.hud, 18, 116, 340, tall, ui.INK, ui.LINE, 4)
- ui.block(d, 1, 1, 338, 66, Color("1a5053"))
+ ui.block(d, 1, 1, 338, 66, Color("2f9a955c"))
  var seat = sim.is_capital(c)
  ui.icon(d, "../production/capital" if seat else "Home", 14, 15, 34).tooltip_text = "Capital" if seat else ""
  if app.renaming == -2 - c.at:
@@ -123,7 +123,7 @@ static func trade(app, d, c):
   var b = ui.btn(a, "", 4, y, 304, 132, app.show_lane.bind(r.unit.uid) if not r.guest else Callable(), 5 if r.held else 0, "" if r.guest else "Follow this merchant")
   if r.guest: b.add_theme_stylebox_override("disabled", ui.box(ui.BLUE, ui.LINE))
   ui.txt(b, "%s   →   %s" % [r.a, r.b], 10, 4, 284, 26, 16 if r.a.length() + r.b.length() < 24 else 13, ui.PALE, true)
-  var bar = ui.block(b, 10, 34, 284, 6, Color("0d2f33"))
+  var bar = ui.block(b, 10, 34, 284, 6, Color("0a2b30b0"))
   bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
   ui.block(b, 10, 34, 284 * r.part, 6, Color("9d93ad") if r.held else ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
   ui.block(b, 151, 31, 2, 12, ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -229,7 +229,7 @@ static func jobs(app, c):
  var sim = app.sim
  var d = ui.panel(app.hud, 1082, 76, 340, 520 if app.net.active() else 544, ui.INK, ui.LINE, 4)
  d.name = "CityJobs"
- ui.block(d, 1, 1, 338, 66, Color("1a5053"))
+ ui.block(d, 1, 1, 338, 66, Color("2f9a955c"))
  ui.icon(d, "Workshop", 14, 15, 34)
  ui.txt(d, "Buildings", 60, 5, 240, 31, 21, ui.PALE, true)
  ui.txt(d, "Click a figure to pin a resident there", 61, 34, 270, 24, 14, ui.MUTED)

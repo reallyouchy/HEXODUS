@@ -20,7 +20,26 @@ const KINDS = {
 "Wolves": [11, 44, 2, 2, 2, "hunt", 5, ["Taiga", "Forest", "Tundra", "Grassland"], "a wolf pack", ""],
 "Lions": [15, 62, 3, 2, 2, "hunt", 4, ["Savannah"], "a pride of lions", ""],
 "Tiger": [19, 74, 3, 2, 2, "hunt", 1, ["Jungle", "Swamp"], "a tiger", ""],
-"Crocodile": [16, 80, 4, 2, 1, "hunt", 2, ["Swamp", "Marsh", "Mangroves", "Savannah"], "crocodiles", ""]}
+"Crocodile": [16, 80, 4, 2, 1, "hunt", 2, ["Swamp", "Marsh", "Mangroves", "Savannah"], "crocodiles", ""],
+"Woolly rhino": [23, 150, 16, 4, 1, "stand", 2, ["Tundra", "Taiga", "Grassland"], "woolly rhinos", ""],
+"Giant elk": [9, 88, 11, 3, 2, "stand", 3, ["Forest", "Grassland", "Taiga"], "giant elk", ""],
+"Giant sloth": [16, 150, 15, 3, 1, "stand", 2, ["Savannah", "Forest", "Jungle"], "giant sloths", ""],
+"Sabertooth": [21, 82, 4, 3, 2, "hunt", 2, ["Grassland", "Savannah", "Forest", "Desert"], "sabertooths", ""],
+"Cave lions": [19, 76, 4, 3, 2, "hunt", 3, ["Tundra", "Taiga", "Grassland"], "cave lions", ""],
+"Dire wolves": [15, 58, 3, 2, 2, "hunt", 6, ["Forest", "Taiga", "Grassland", "Savannah"], "a pack of dire wolves", ""],
+"Cave bear": [22, 130, 9, 3, 1, "hunt", 1, ["Forest", "Taiga", "Tundra"], "a cave bear", ""],
+"Raiders": [11, 62, 0, 0, 1, "raid", 6, [], "raiders", ""],
+"Horse raiders": [12, 58, 0, 0, 2, "raid", 4, [], "horse raiders", ""],
+"War band": [17, 88, 0, 0, 1, "raid", 8, [], "a war band", ""],
+"Barbarian camp": [9, 100, 0, 0, 0, "camp", 1, [], "a barbarian camp", ""]}
+## The giants of the ice age. They thin out as peoples spread and are gone by the age of bronze.
+const ICE_AGE = ["Mammoth", "Woolly rhino", "Giant elk", "Giant sloth", "Sabertooth", "Cave lions", "Dire wolves", "Cave bear"]
+const Hordes = preload("res://src/hordes.gd")
+## How crowded the wild is in each age, against the numbers of a settled world.
+const PLENTY = [2.0, 1.85, 1.6, 1.3, 1.1, 1.0, 0.9, 0.85, 0.8, 0.7, 0.55, 0.5]
+static func full(b): return b.get("max", KINDS[b.kind][1])
+static func might(b): return KINDS[b.kind][0] * b.get("force", 1.0)
+static func wild(sim): return sim.beasts.filter(func(b): return not Hordes.ours(b))
 const PREY = ["Deer", "Reindeer", "Gazelle", "Wild horses", "Mouflon", "Boar"]
 
 static func at(sim, id):
@@ -47,15 +66,16 @@ static func add(sim, kind, id):
  return b
 
 static func quota(sim):
- return clampi(sim.world.tiles.filter(func(t): return not t.water).size() / 17, 12, 130)
+ return int(clampi(sim.world.tiles.filter(func(t): return not t.water).size() / 17, 12, 130) * PLENTY[mini(Hordes.era(sim), PLENTY.size() - 1)])
 
 static func choose(sim, rng, id, hunters = true):
  var bag = []
+ var age = Hordes.era(sim)
  for k in KINDS:
-  if k == "Mammoth" and sim.players.any(func(f): return f.age >= 4): continue
+  if k in ICE_AGE and age >= 2: continue
   if not hunters and KINDS[k][5] != "flee": continue
   if fits(sim, k, id):
-   for n in (1 if KINDS[k][5] == "hunt" else 2): bag.append(k)
+   for n in ((2 if age < 3 else 1) if KINDS[k][5] == "hunt" else 2): bag.append(k)
  return bag[rng.randi() % bag.size()] if bag else ""
 
 static func populate(sim):
@@ -80,7 +100,7 @@ static func populate(sim):
   if not open(sim, i): continue
   var kind = choose(sim, rng, i)
   if not kind: continue
-  if KINDS[kind][5] != "flee" and sim.players.any(func(f): return sim.world.near(f.home, i) < 4.0): continue
+  if KINDS[kind][5] != "flee" and sim.players.any(func(f): return sim.world.near(f.home, i) < 3.4): continue
   add(sim, kind, i)
 
 ## Attack or hunt an adjacent herd. Returns "" once the attempt is spent.
@@ -106,7 +126,7 @@ static func strike(sim, u, b):
    flee(sim, b, u.at, rng)
    sim.log_event(u.owner, "The %s bolted, wounded" % [b.kind.to_lower()])
    return ""
-  var hurt = maxi(0, int(k[0] * rng.randf_range(0.9, 1.5)) - int(sim.power(u) * 0.25)) if k[5] != "flee" and sim.world.near(u.at, home) < 1.5 else 0
+  var hurt = maxi(0, int(might(b) * rng.randf_range(0.9, 1.5)) - int(sim.power(u) * 0.25)) if k[5] != "flee" and sim.world.near(u.at, home) < 1.5 else 0
   u.hp -= hurt
   sim.log_event(u.owner, "%s struck %s for %d%s" % [u.get("person", u.kind), k[8], damage, "   ·   %d damage taken" % hurt if hurt else ""])
   if u.hp <= 0:
@@ -115,6 +135,12 @@ static func strike(sim, u, b):
   return ""
  # The kill feeds whoever made it.
  sim.beasts.erase(b)
+ if Hordes.ours(b):
+  Hordes.broken(sim, sim.players[u.owner], u, b)
+  u.xp += 3
+  if spec[3] == 1 and sim.can_move(u, b.at): u.at = b.at
+  sim.see_unit(sim.players[u.owner], u)
+  return ""
  var f = sim.players[u.owner]
  var food = k[2] + int(f.civ == 3) * 3
  sim.gain(f, "Food", food, sim.nearest(f, b.at))
@@ -122,7 +148,7 @@ static func strike(sim, u, b):
  u.xp += 2 if k[0] > 10 else 1
  u.at = b.at if sim.can_move(u, b.at) and spec[3] == 1 else u.at
  var extra = ""
- if b.kind in ["Mammoth", "Bear", "Lions", "Tiger", "Elephant"]:
+ if b.kind in ["Bear", "Lions", "Tiger", "Elephant"] or b.kind in ICE_AGE and k[0] > 14:
   sim.honor(f, 3)
   extra = " and 3 renown"
  sim.see_unit(f, u)
@@ -167,10 +193,12 @@ static func play_round(sim):
  rng.seed = hash([sim.world.world_seed, sim.turn, "herds"])
  var w = sim.world
  var people = {}
+ var era = Hordes.era(sim)
+ fade(sim, rng, era)
  for u in sim.units:
   if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"]: people[u.at] = u
  for b in sim.beasts.duplicate():
-  if b not in sim.beasts: continue
+  if b not in sim.beasts or Hordes.ours(b): continue
   var k = KINDS[b.kind]
   b.from = b.at
   b.hp = mini(k[1], b.hp + 5)
@@ -179,7 +207,7 @@ static func play_round(sim):
    if close and rng.randf() < 0.6: flee(sim, b, close[0], rng)
    elif rng.randf() < 0.5: wander(sim, b, rng)
    continue
-  var bold = (0.42 if k[5] == "hunt" else 0.1) + 0.3 * int(b.get("scared", -9) >= sim.turn - 1)
+  var bold = (0.18 if era < 4 else 0.0) + (0.42 if k[5] == "hunt" else 0.1) + 0.3 * int(b.get("scared", -9) >= sim.turn - 1)
   if close and rng.randf() < bold and sim.turn > 4:
    maul(sim, b, people[close[rng.randi() % close.size()]], rng)
    continue
@@ -194,13 +222,13 @@ static func play_round(sim):
    var town = null
    for j in w.tiles[b.at].adj:
     if sim.city_at(j): town = sim.city_at(j)
-   if town and town.owner < sim.players.size() and town.pop <= 4 and sim.unit_at(town.at) == null and rng.randf() < 0.35:
+   if town and town.owner < sim.players.size() and town.pop <= (6 if era < 4 else 4) and sim.unit_at(town.at) == null and rng.randf() < 0.35:
     sim.blight(town, 1)
     town.hp = maxi(20, town.hp - 6)
     sim.log_event(town.owner, "%s raided the herds at %s   ·   a harvest lost" % [k[8].capitalize(), town.name])
     continue
    var goal = -1
-   var best = 3.6
+   var best = 5.0 if era < 4 else 3.6
    for i in people:
     if people[i] in sim.units and w.near(i, b.at) < best and people[i].kind in sim.CIVIL + ["Scout"]:
      best = w.near(i, b.at)
@@ -211,11 +239,27 @@ static func play_round(sim):
     if ways and w.near(ways[0], goal) < w.near(b.at, goal): b.at = ways[0]
     continue
   if rng.randf() < 0.4: wander(sim, b, rng)
- if sim.beasts.size() < quota(sim) * 0.85: breed(sim, rng)
+ var count = wild(sim).size()
+ var room = quota(sim)
+ if count < room * 0.85: breed(sim, rng)
+ elif count > room * 1.08:
+  # The wild shrinks as the settled world grows. Herds that no one is watching go first.
+  var far = wild(sim).filter(func(b): return not sim.players.any(func(f): return f.vision.has(b.at)))
+  if far: sim.beasts.erase(far[rng.randi() % far.size()])
+
+## The ice age ends slowly. Each turn a few more of its great beasts do not come back.
+static func fade(sim, rng, era):
+ var odds = [0.0, 0.003, 0.014, 0.04, 0.12][mini(era, 4)]
+ if odds == 0.0: return
+ for b in sim.beasts.duplicate():
+  if b.kind not in ICE_AGE or rng.randf() > odds: continue
+  sim.beasts.erase(b)
+  if not sim.beasts.any(func(q): return q.kind == b.kind):
+   for f in sim.players: sim.log_event(f.id, "No one has seen %s for years   ·   they are gone from the world" % (b.kind.to_lower() if b.kind.ends_with("s") or b.kind == "Giant elk" else b.kind.to_lower() + "s"))
 
 static func maul(sim, b, u, rng):
  var k = KINDS[b.kind]
- var hurt = maxi(3, int(k[0] * rng.randf_range(1.1, 1.8)) - int(sim.power(u) * 0.3) * int(sim.UNITS[u.kind][2] > 0))
+ var hurt = maxi(3, int(might(b) * rng.randf_range(1.1, 1.8)) - int(sim.power(u) * 0.3) * int(sim.UNITS[u.kind][2] > 0))
  u.hp -= hurt
  var who = u.get("person", u.kind)
  if u.hp <= 0:
@@ -226,6 +270,9 @@ static func maul(sim, b, u, rng):
   sim.log_event(u.owner, "%s attacked your %s   ·   %d damage" % [k[8].capitalize(), who, hurt], u.at)
   if b.hp <= 0:
    sim.beasts.erase(b)
+   if Hordes.ours(b):
+    Hordes.broken(sim, sim.players[u.owner], u, b)
+    return
    sim.gain(sim.players[u.owner], "Food", k[2], sim.nearest(sim.players[u.owner], u.at))
    sim.log_event(u.owner, "%s fought off the attack   ·   %d food" % [who, k[2]])
 
