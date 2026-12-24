@@ -102,7 +102,8 @@ func stash(f, k, n):
  for c in mine: c.get("stock", {}).erase(k)
  f.pack = f.get("pack", {})
  f.pack.erase(k)
- var c = capital(f.id) if mine else null
+ var c = capital(f.id)
+ if c == null and mine: c = mine[0]
  if c:
   if not c.has("stock"): c.stock = {}
   c.stock[k] = n
@@ -863,7 +864,7 @@ func come_of_age():
  p.age=max(p.age,lore.age_of(self,p))
  if policy_slots(p)>before:p.policy_free=turn+1
 
-## Learn a discovery now: its prerequisites and requirement are met and its cost is paid.
+## What follows from a new discovery.
 func discovered(name):
  log_event(p.id, "Discovered " + name + "   ·   " + lore.nodes[name].opens)
  if name == "Agriculture" and towns(p.id):
@@ -878,18 +879,26 @@ func discovered(name):
  for k in POLICIES:
   if POLICIES[k][0]==name:p.policy_free=turn+1
 
-func learn_now(key):
+## Begin a discovery: pay its price and make it the one in hand. It is learned at a later turn's end.
+func study(key):
  if not key or key in p.tech or not lore.nodes.has(key): return "Choose a discovery"
- var st = lore.status(self, p, key, lore.context(self, p))
- if not st[1]: return "Learn its prerequisites first"
- if not st[2]: return "Its requirement is not met yet"
- if not st[3]: return "Not enough materials or gold"
- if p.get("learned", 0) >= speed: return "Nothing more can be learned this turn"
- lore.learn(self, p, key)
- p.learned = p.get("learned", 0) + 1
+ if not lore.begun(p, key):
+  var st = lore.status(self, p, key, lore.context(self, p))
+  if not st[1]: return "Learn its prerequisites first"
+  if not st[2]: return "Its requirement is not met yet"
+  if not st[3]: return "Not enough materials or gold"
+  lore.begin(self, p, key)
+ p.target = key
+ return ""
+
+## The same without the wait, for the debug menu and the tests.
+func learn_now(key):
+ var why = study(key)
+ if why: return why
+ lore.grant(p, key)
  discovered(key)
  come_of_age()
- if p.target == key: p.target = lore.suggest(self, p)
+ p.target = lore.suggest(self, p)
  return ""
 
 func moves(i, k):
@@ -2043,6 +2052,7 @@ func tick_city(c):
  if c.job: c.prod += v[1]
  p.stock.Gold += v[3]
  p.tourism += v[5]
+ lore.School.turn(self, c, v[2])
  for j in worked:
   var tile = world.tiles[j]
   var key = shown_res(tile)
@@ -3989,7 +3999,6 @@ func finish_player():
  if p.get("gov_free",0)<=turn:p.gov_offer=[]
  if p.has("dormant"): return
  research()
- p.learned = 0
  var orng = RandomNumberGenerator.new()
  orng.seed = hash([world.world_seed, turn, p.id, "ops"])
  statecraft.run(self, p, orng)

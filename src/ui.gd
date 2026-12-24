@@ -189,7 +189,7 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
  else:
   # What cannot be done stands back, words and pictures with it.
   b.disabled = true
-  b.modulate = Color(0.74, 0.8, 0.8, 0.62)
+  b.modulate = Color(0.78, 0.84, 0.84, 0.7)
  b.clip_text = true
  return put(parent, b, x, y, w, h, true)
 

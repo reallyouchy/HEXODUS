@@ -40,7 +40,7 @@ func migrate(f):
    var parent = nodes[name].needs[0]
    if parent not in known: known.append(parent)
  f.tech = known
- for field in ["wait", "progress"]:
+ for field in ["wait", "progress", "study"]:
   var values = {}
   for old in f.get(field, {}):
    var key = Data.LEGACY.get(old, old)
@@ -212,54 +212,62 @@ func cost_text(name):
  for k in costs[name]: parts.append("%d %s" % [costs[name][k], k.to_lower()])
  return ", ".join(parts) if parts else "free"
 
-func learn(sim, f, name):
+const School = preload("res://src/schooling.gd")
+## Turns of study a discovery asks of a people with no education at all. The first three come in a turn each.
+func length(name): return 1.0 if name in ["Hunting & Gathering", "Stone Tools", "Fire"] else 2.0 + ceilf(nodes[name].age * 0.4)
+## How much of it is done, from 0 to 1. What neighbours teach counts too.
+func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / length(name) + f.get("progress", {}).get(name, 0.0) / 6.0, 0.0, 1.0)
+func begun(f, name): return f.get("study", {}).has(name)
+func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * length(name) / School.pace(sim, f) - 0.001))
+
+## Pay for a discovery and open the books. It is paid once, however often the goal changes.
+func begin(sim, f, name):
+ if begun(f, name): return
  var gold = shortfall(f, name)
  for k in costs[name]: sim.spend(f, k, mini(costs[name][k], held(f, k)))
  f.stock.Gold -= gold
- grant(f, name)
+ if not f.has("study"): f.study = {}
+ f.study[name] = 0.0
 
 func grant(f, name):
  if name in f.tech: return
  f.tech.append(name)
- f.get("progress", {}).erase(name)
- f.get("wait", {}).erase(name)
+ for field in ["progress", "wait", "study"]: f.get(field, {}).erase(name)
 
-## One turn of learning. People without a human at the helm learn on their own; a human's
-## chosen discovery is learned at turn end once ready. Returns names learned this turn.
+## One turn of learning. Each people studies one discovery at a time, as fast as its education allows. Rivals
+## choose for themselves; a human's goal begins by itself once it can be paid for. Returns names learned this turn.
 func advance(sim, f):
  var ctx = context(sim, f)
  if not f.has("progress"): f.progress = {}
  if not f.has("wait"): f.wait = {}
+ if not f.has("study"): f.study = {}
  var found = []
  for k in f.progress.keys():
   if k not in f.tech and f.progress[k] >= 6.0 and nodes.has(k) and nodes[k].needs.all(func(x): return x in f.tech):
    grant(f, k)
    found.append(k)
  for name in order:
-  if name in f.tech: continue
+  if name in f.tech or begun(f, name): continue
   if nodes[name].needs.all(func(x): return x in f.tech) and (not requirement_met(sim, f, ctx, name) or ("Currency" not in f.tech and shortfall(f, name) > 0)): f.wait[name] = f.wait.get(name, 0) + 1
- var left = int(sim.speed) - f.get("learned", 0)
- if f.id < sim.humans:
-  var t = f.get("target", "")
-  if left > 0 and t and nodes.has(t) and status(sim, f, t, ctx)[0] and shortfall(f, t) == 0:
-   learn(sim, f, t)
-   found.append(t)
- else:
-  while left > 0:
-   var pick = ""
-   var best = INF
-   for name in order:
-    if name in f.tech: continue
-    var st = status(sim, f, name, ctx)
-    if not st[0]: continue
-    var s = shortfall(f, name) + (0.0 if name in sim.SPINE else 2.0)
-    if s < best:
-     best = s
-     pick = name
-   if not pick: break
-   learn(sim, f, pick)
-   found.append(pick)
-   left -= 1
+ var goal = f.get("target", "")
+ if f.id >= sim.humans and not (begun(f, goal) and goal not in f.tech):
+  goal = ""
+  var best = INF
+  for name in order:
+   if name in f.tech or not status(sim, f, name, ctx)[0]: continue
+   var s = shortfall(f, name) + (0.0 if name in sim.SPINE else 2.0)
+   if s < best:
+    best = s
+    goal = name
+  if goal: f.target = goal
+ if not nodes.has(goal) or goal in f.tech: return found
+ if not begun(f, goal):
+  if not status(sim, f, goal, ctx)[0] or (f.id < sim.humans and shortfall(f, goal) > 0): return found
+  begin(sim, f, goal)
+ f.study[goal] += School.pace(sim, f)
+ if done(f, goal) >= 0.999:
+  grant(f, goal)
+  found.append(goal)
  return found
 
 ## The whole forest, from the first hunt to the last star. Same-age requirements move the child right,

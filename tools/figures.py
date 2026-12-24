@@ -409,7 +409,9 @@ class Tailor:
     def tuft(s, roots, col, mat='hair', bone='head', length=.05, wide=.006, fall=.6, curl=.0, seg=3, W=None):
         """Locks of hair, fur or feathers: roots are (point, direction). Neighbours bend together, as combed hair does."""
         V = []; F = []; C = []; X = []; fine = mat == 'hair' and wide > .002
-        if fine: seg = 5; curl = min(curl, .5) * .5
+        if fine:
+            seg = 4; curl = min(curl, .5) * .5; roots = list(roots)
+            if len(roots) > 3200: wide *= (len(roots) / 3200) ** .5; roots = s.r.sample(roots, 3200)  # past this only the file grows
         hub = Vector((0, s.top.y, s.top.z - .1))
         for p, d in roots:
             p = Vector(p); d = Vector(d).normalized()

@@ -24,7 +24,7 @@ func run():
 	app.actor.at=sim.world.patch(start,2).filter(func(i):return sim.world.tiles[i].bio in sim.world.WOODS)[0]
 	app.harvest()
 	sim.act("forage")
-	sim.p.stock.Wood=1
+	sim.stash(sim.p,"Wood",1)
 	app.actor.at=start
 	sim.stash(sim.p,"Stone",2)
 	assert(sim.p.stock.Wood==1)
@@ -75,8 +75,11 @@ func run():
 		sim.p.wait["Agriculture"]=99
 		sim.p.target="Agriculture"
 		for k in ["Stone","Wood"]:sim.stash(sim.p,k,sim.p.stock[k]+20)
-		app.next_turn()
-		await process_frame
+		# Study takes its time.
+		for i in 3:
+			for c in sim.towns(0):c.born=sim.turn
+			app.next_turn()
+			await process_frame
 	assert(sim.has("Agriculture"))
 	assert(sim.troops(0)[0].kind=="Settler")
 	app.focus_city(sim.towns(0)[0])

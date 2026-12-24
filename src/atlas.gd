@@ -116,11 +116,19 @@ func plate(rect, rim, ground, wide = 1):
   plates[key] = st
  draw_style_box(plates[key], rect)
 
+## Labels keep out from under the panels of an open city.
+func covered(rect):
+ var app = get_parent()
+ while app and app.get("settle") == null and app.get("hud") == null: app = app.get_parent()
+ if app == null or app.get("settle") == null or app.get("actor") != null: return false
+ return rect.intersects(Rect2(18, 116, 344, 694)) or (app.settle.owner == game.active and rect.intersects(Rect2(1078, 114, 344, 520)))
+
 func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, ground = null, tail = []):
  var w = ui.BODY.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r).x
  var px = r + 6.0
  var whole = w + 18 + signs.size() * (px + 3) + tail.size() * (px + 3) + (3 if tail else 0)
  var rect = Rect2(pos - Vector2(whole / 2.0, 14), Vector2(whole, 27))
+ if covered(rect): return
  plate(rect, col if rim == null else rim, ui.INK if ground == null else ground, 1 if rim == null else 2)
  var x = rect.position.x + 9
  for s in signs:
@@ -358,6 +366,7 @@ func _draw():
  for id in price_boxes():
   var rect = boxes[id]
   var info = land_marks[id]
+  if covered(rect): continue
   var hover = rect.has_point(last_mouse)
   var tint = ui.GOLD if info[1] else ui.SEA
   if info[0] > game.p.stock.Gold: tint = Color("ef967e")

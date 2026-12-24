@@ -433,7 +433,7 @@ class Fig:
         for n in 'LR': t.sleeve(n, .09, .19, -.12, 1.7, rose, drop=.2, folds=7, amp=.014, lining='e9dcc0'); s.cuff(n, 1.8, 1.93, G)
         s.belt(s.waist, .07, 'e9dcc0', .03, 'cloth', G); t.ribbon([(.03, s.waist - .02), (.05, .7), (.04, .4), (.05, .16)], .1, lambda p: G if int(p.z * 60) % 6 == 0 else 'e9dcc0', d=.02, bone='hips'); s.collar(.055, .15, lambda g, p: G if int(g * 120) % 3 else '2c6f8a', .024)
         s.beads(.1, 'e9dcc0', .009, 36, 'gem', drop=.12); t.cloak(s.sh.z + .04, .1, .2, lambda p: G if p.z < .16 else 'e9dcc0', arc=1.35, folds=9)
-        s.hair('bob01', '15100e'); curls = [(p, (n0 + Vector((0, 0, -.6))).normalized()) for p, n0 in t.scatter(lambda p: p.y > t.top.y + .02 and s.neck.z + .05 < p.z < s.eye.z + .03, 500)]; t.tuft(curls, '17110e', length=.045, wide=.008, fall=.1, curl=.9); t.beard('17110e', .1, 3200, low=.015)
+        s.hair('bob01', '15100e'); curls = [(p, (n0 * .4 + Vector((0, .1, -1))).normalized()) for p, n0 in t.scatter(lambda p: p.y > t.top.y + .02 and s.neck.z + .05 < p.z < s.eye.z + .03, 500)]; t.tuft(curls, '17110e', length=.045, wide=.008, fall=.1, curl=.9); t.beard('17110e', .1, 3200, low=.015)
         c = t.top.y; m = t.mouth; [t.ball((x * .016, m.y + .004 + x * x * .0024, m.z - .06 - .02 * j), .0085, '1d1512', 'hairball', 'jaw', 8, 6) for j in range(5) for x in range(-3 + j // 2, 4 - j // 2)]
         t.crown([(.15, .02, 1.0), (.14, .026, 1.0), (.03, .022), (-.012, .02)], G, cap=True, n=64); z = t.brow
         for i in range(32): a = tau * i / 32; r = t.skull(a, z, c) + .026; t.tube([(sin(a) * r, c - cos(a) * r, z + .0), (sin(a) * (r + .003), c - cos(a) * (r + .003), z + .142)], .0065, mixc(G, '8a5a14', .25 * (i % 2)), n=6)
@@ -462,7 +462,7 @@ class Fig:
             for i in range(5): s.plume(S + Vector((q * .05, -.03 + .015 * i, 0)), S + Vector((q * (.13 - .01 * abs(i - 2)), -.05 + .025 * i, -.12)), .014, T, 'e8c84a', 'upperarm.' + n)
             t.shell(lambda p, b, n=n: b == 'shin.' + n and s.ankle + .03 < p.z < s.ankle + .16, .008, G, 'metal', 1)
         s.sandals('7a4a2a'); s.hair('bob01', '100c0b'); c = t.top.y; z = t.brow
-        t.crown([(.05, .02), (.03, .028), (-.008, .022)], G); r = t.skull(0, z, c)
+        t.crown([(.05, .031), (.03, .038), (-.008, .032)], G); r = t.skull(0, z, c)
         for i in range(-4, 5): t.ball((i * .021, c - r - .024 + i * i * .0022, z + .022), .009, (T, 'c23a2a')[i % 2], 'gem', n=8, m=6)
         # The great fan of quetzal plumes.
         for layer, (L, w, col, tip, m) in enumerate(((.5, .019, '0f8a5e', '2fc08a', 31), (.33, .018, '1c5fa8', '39b0c8', 25), (.22, .017, 'c23a2a', 'e8c84a', 21))):
@@ -530,8 +530,8 @@ class Fig:
             s.cuff(n, 1.4, 1.88, '4a2f1e', .026, 'leather')
         s.belt(s.waist, .06, '3a2618', .036, 'leather', G); [t.ball((sin(a) * (r := t.torso(a, s.waist, 0) + .046), -cos(a) * r, s.waist), (.018, .018, .02), G, 'metal', 'hips', 8, 6) for a in np.linspace(.4, tau - .4, 14)]
         fur = lambda p: '6b4a30' if t.r.random() < .5 else '3f2a1b'; t.tuft([(Vector((sin(a) * (r := .125 + .045 * abs(sin(a)) + .018 * j), s.neck.y - cos(a) * r * .9, s.sh.z + .085 - .022 * j)), Vector((sin(a), -cos(a), .2))) for j in range(3) for a in np.linspace(.25, tau - .25, 260)], fur, 'fur', 'chest', .06, .007, .8, .25)
-        s.cap_hair('15100e'); c = t.top.y; z = t.brow; t.crown([(.19, .0, .1), (.17, .0, .18), (.125, .004, .5), (.08, .012, .85), (.03, .02), (.01, .02)], lambda p: G if int(atan2(p.x, c - p.y) * 1.9 + 20) % 2 and p.z < z + .12 and abs(p.z - z - .09) < .012 else B, 'cloth', cap=True); t.ball((0, c, z + .2), .016, 'b3382e', 'gem')
-        t.tuft([(Vector((sin(a) * (r := t.skull(a, z + .01, c) + .018), c - cos(a) * r, z + .0 + .014 * j)), Vector((sin(a), -cos(a), .5))) for j in range(4) for a in np.linspace(0, tau, 190, False)], fur, 'fur', 'head', .034, .006, .5, .3)
+        s.cap_hair('15100e'); c = t.top.y; z = t.brow - .018; t.crown([(.19, .0, .1), (.17, .0, .18), (.125, .004, .5), (.08, .012, .85), (.03, .02), (.01, .02)], lambda p: G if int(atan2(p.x, c - p.y) * 1.9 + 20) % 2 and p.z < z + .12 and abs(p.z - z - .09) < .012 else B, 'cloth', cap=True); t.ball((0, c, z + .2), .016, 'b3382e', 'gem')
+        t.tuft([(Vector((sin(a) * (r := t.skull(a, z + .01, c) + .018), c - cos(a) * r, z + .0 + .014 * j)), Vector((sin(a), -cos(a), .5))) for j in range(4) for a in np.linspace(0, tau, 190, False)], fur, 'fur', 'head', .024, .006, 1.0, .3)
         for q in (1, -1): t.tube([(q * .078, c + .03, z - .02), (q * .1, c + .02, z - .12), (q * .09, c - .03, z - .22)], [.012, .013, .006], '15100e', 'hairball', 'head', 8)
         t.beard('1a1412', .06, 900, full=False); m = t.mouth; [t.tuft([(Vector((q * (.004 + .001 * i), m.y - .001 + i * .0004, m.z + .0145 - i * .0002)), Vector((q * 1, -.12, -.35 - i * .02))) for i in range(34)], '1a1412', length=.045, wide=.0035, fall=1.1, curl=.05) for q in (1, -1)]; s.makeup = {}
     def elizabeth(s, t):

@@ -1,3 +1,14 @@
+# 0.37.0 verification
+
+- This version merges the branch with trade talks, city stores and rebuilt rulers into 0.36.0. Every suite in `tests/test.sh` was run after the merge, along with solar, stars and worlds_cap. All pass except `seams`, which fails on the same single sample as 0.36.0.
+- Tests that expected a discovery on the spot now wait for its study to end, and tests that wrote to the common stockpile now fill a city's stores.
+- All 74 rulers were built again and their portraits photographed. The faces were looked at in those pictures; only some were seen at full length.
+- The title, bargaining table, museum, tree, currency, government, culture and city screens were looked at in rendered pictures with software OpenGL.
+@PACK@
+- Not checked: frame rate on real graphics hardware, a long campaign to weigh the slower pace of discovery, a browser campaign, older saves, and the Windows program on Windows.
+
+---
+
 # 0.36.0 verification
 
 - All 32 suites in `tests/test.sh` were run one by one. 31 pass. `seams` fails on one sample out of 7,772: a step of 0.10 where a small arctic islet meets an estuary on seed 78 (Earth, starting places). The same sample fails in 0.35.0.

@@ -719,7 +719,7 @@ func setup_map(d):
 
 func setup_game(d):
  option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), "AI production and food: 80%, 100%, 125% or 150%")
- option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated allows two discoveries a turn")
+ option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every discovery takes")
  var limits = [200, 320, 500, 0]
  option_row(d, 276, "Turn limit", ["200", "320", "500", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "At the limit the highest legacy score wins")
  ui.txt(d, "Victories", 44, 342, 220, 30, 18, ui.GOLD, true)
@@ -950,6 +950,8 @@ func rebuild():
  elif mode == "surface": surface_panel()
  elif watching(): Watch.show(self)
  else: heads_up()
+ # An open menu stands alone: nothing of the map's own panels shows through or around it.
+ if modal and mode != "title": for part in hud.get_children(): if part is CanvasItem: part.visible = false
  match modal:
   "": pass
   "Setup": setup_panel()
@@ -2146,7 +2148,8 @@ func unlocked(k):
 ## Discoveries that could be learned this turn.
 func ready_techs():
  var out = []
- if sim.p.get("learned", 0) >= sim.speed: return out
+ # Whoever has a book open need not be asked what to read next.
+ if sim.p.target not in sim.p.tech and sim.lore.begun(sim.p, sim.p.target): return out
  var ctx = sim.lore.context(sim, sim.p)
  for name in sim.lore.order:
   if name in sim.p.tech or not sim.lore.nodes[name].needs.all(func(x): return x in sim.p.tech): continue
@@ -2168,7 +2171,19 @@ func research_box(ready):
   return
  var lore = sim.lore
  var n = lore.nodes[k]
+ var open_book = lore.begun(sim.p, k)
  var met = k in ready
+ var left = lore.turns(sim, sim.p, k)
+ var time_ = "%d turn%s" % [left, "" if left == 1 else "s"]
+ if open_book:
+  var box = ui.panel(hud, side, 116, 266, 72, ui.INK, ui.LINE, 4)
+  box.name = "Research"
+  ui.icon(box, "../knowledge/" + n.icon, 9, 7, 30, Color(lore.BRANCHES[n.branch]))
+  ui.btn(box, "", 4, 3, 258, 64, func(): tree_sel = k; tree_pan = null; open("Knowledge"), 2, "Education %d%%   ·   the higher it is, the faster you learn" % roundi(lore.School.nation(sim, sim.p)))
+  ui.txt(box, k, 46, 4, 212, 28, 17 if k.length() < 19 else 14, ui.PALE, true)
+  ui.txt(box, "Learned in " + time_, 46, 31, 212, 20, 13, ui.SEA)
+  ui.meter(box, 10, 58, 246, lore.done(sim.p, k), ui.SEA)
+  return
  var lines = lore.explain(sim, sim.p, k, lore.context(sim, sim.p))
  var costs = []
  for c in lore.costs[k]:
@@ -2189,7 +2204,7 @@ func research_box(ready):
   row.mouse_filter = Control.MOUSE_FILTER_STOP
   row.tooltip_text = lines[j][1]
  if met:
-  ui.btn(b, "Learn now", 10, h - 36, 246, 30, learn_tech.bind(k), 1, "Pay the cost and learn it now", 15)
+  ui.btn(b, "Study   ·   " + time_, 10, h - 36, 246, 30, learn_tech.bind(k), 1, "Pay the cost and begin. Education %d%% sets the pace" % roundi(lore.School.nation(sim, sim.p)), 15)
   ui.alert(hud, side + 264, 119)
 
 ## The date, age, turn and hour share one block with the turn button. A click anywhere on it goes on.
@@ -2220,7 +2235,8 @@ func realm_bar(bar):
  var rows = []
  if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], "Currency"])
  else: rows.append(["Gather", "Barter", big(goods), "goods", "No money yet. Peoples trade goods for goods until they know Currency", ""])
- rows.append(["Knowledge", "Scholarship", "+%d" % realm_sum[1], "", "Scholarship from every city. It helps you learn from your neighbours", "Knowledge"])
+ var taught = sim.lore.School.nation(sim, p)
+ rows.append(["Knowledge", "Education", "%d%%" % roundi(taught), "", "National education %d%%, averaged over all your people   ·   discoveries come %.1f times as fast as with none\nScholarship +%d a turn from every city raises it" % [roundi(taught), sim.lore.School.pace(sim, p), realm_sum[1]], "Knowledge"])
  rows.append(["Culture", "Influence", big(roundi(sim.influence(p))), "", "Influence carries your culture. Renown %d adds to it" % p.get("renown", 0), "Culture" if unlocked("Culture") else ""])
  rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
  rows.append(["Military", "Units", str(army), "", "%d units in the field" % army, ""])
@@ -3008,7 +3024,7 @@ func knowledge():
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
  ui.block(view, 1, 573, 706, 30, Color("1c6468b0"))
- ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to learn", 0, 575, 708, 25, 13, ui.MUTED, false, 1)
+ ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to study", 0, 575, 708, 25, 13, ui.MUTED, false, 1)
  tint_tree(ctx)
  tech_list(d, ctx)
  tree_dialog = d
@@ -3214,13 +3230,16 @@ func tech_detail(d, ctx, name = ""):
  var row = tree_text_height(description) + 8
  var known = name in p.tech
  var st = lore.status(sim, p, name, ctx)
- var limit = p.get("learned", 0) >= sim.speed
- ui.txt(body, "Known" if known else (("Ready next turn" if limit else "Ready to learn") if st[0] else ("Requirements not met" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or st[0] else ui.MUTED)
+ var going = lore.begun(p, name) and not known
+ var span_ = lore.turns(sim, p, name)
+ var lasts = "%d turn%s" % [span_, "" if span_ == 1 else "s"]
+ ui.txt(body, "Known" if known else ("Studied %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to study" if st[0] else ("Requirements not met" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
  row += 30
  ui.rule(body, 5, row, 258)
- ui.txt(body, "COST", 6, row + 6, 258, 22, 13, ui.GOLD)
+ ui.txt(body, "COST", 6, row + 6, 120, 22, 13, ui.GOLD)
+ if not known: ui.txt(body, "%s of study" % lasts, 126, row + 6, 138, 22, 13, ui.SEA, false, 2)
  var short = lore.shortfall(p, name)
- ui.txt(body, lore.cost_text(name).capitalize() + ("" if short == 0 or known else "   (missing materials: %d gold)" % short if sim.has("Currency") else "   ·   substitutes in %d turns" % maxi(1, 5 - sim.p.get("wait", {}).get(name, 0))), 6, row + 28, 258, 40, 14, ui.TEXT if st[3] or known else Color("e9a9a0"), false, 0, true)
+ ui.txt(body, ("Paid" if going else lore.cost_text(name).capitalize()) + ("" if short == 0 or known or going else "   (missing materials: %d gold)" % short if sim.has("Currency") else "   ·   substitutes in %d turns" % maxi(1, 5 - sim.p.get("wait", {}).get(name, 0))), 6, row + 28, 258, 40, 14, ui.TEXT if st[3] or known else Color("e9a9a0"), false, 0, true)
  row += 72
  ui.rule(body, 5, row, 258)
  ui.txt(body, "REQUIRES", 6, row + 6, 258, 22, 13, ui.GOLD)
@@ -3250,18 +3269,18 @@ func tech_detail(d, ctx, name = ""):
  body.custom_minimum_size = Vector2(264, row + 8)
  if not known and st[1]:
   var goal = p.target == name
-  ui.btn(box, "Next turn" if limit else "Learn now", 11, 510, 278, 38, learn_tech.bind(name) if st[0] and not limit else Callable(), 1 if st[0] and not limit else 4, "Pay the cost and learn it now")
-  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "Learned at turn end once ready")
+  var can = st[0] or going
+  ui.btn(box, "Studying" if going and goal else ("Take it up again" if going else "Study"), 11, 510, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Pay the cost and begin. Education sets how long it takes" if can else "Its requirements are not met yet")
+  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "Study begins by itself once it is ready and you hold the materials")
 
 func learn_tech(k):
- var msg = sim.learn_now(k)
+ var msg = sim.study(k)
  if msg: toast(msg); return
- sfx("discover")
- toast(sim.p.events[0])
+ sfx("select")
+ toast("Study begins: " + k)
  tree_pan = null
  tree_sel = k
  rebuild()
- offer_reform()
 
 func pick_tech(k):
  sim.p.target = k
@@ -4696,7 +4715,8 @@ const GUIDE = [
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
- ["Discoveries", "Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Learn directly with materials or gold, or set a goal. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
+ ["Education", "Every city has an education level from 0 to 100%. Schools, libraries, universities, scholars and scholarship from any source raise it over some turns, and more residents need more teaching. Writing, paper, printing and computers lift it everywhere. The nation's level is the average over all your people. Each discovery takes a set number of turns, longer in later ages, and education shortens it: at 100% you study two and a half times as fast. What your neighbours teach you shortens it too."],
+ ["Discoveries", "Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Choose Study to pay in materials or gold and begin, or set a goal and it begins by itself. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
  ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and scholarship; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Hunting & Gathering, Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],

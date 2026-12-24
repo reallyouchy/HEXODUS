@@ -15,6 +15,8 @@ void fragment(){
 	float st=noise(vec2(UV.x*420.,UV.y*7.))*.6+noise(vec2(UV.x*150.,UV.y*4.+9.))*.4;
 	vec3 p=mix(vec3(dot(paint,vec3(.3,.6,.1))),paint,.84);
 	ALBEDO=p*(.42+.78*g)*(.84+.32*st);
+	// White hair keeps its strands in strong light.
+	ALBEDO*=1.-.45*smoothstep(.4,.95,dot(paint,vec3(.3,.6,.1)));
 	ROUGHNESS=.5;SPECULAR=.3;
 	if(!FRONT_FACING)NORMAL=-NORMAL;
 	EMISSION=ALBEDO*.12;

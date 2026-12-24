@@ -7,7 +7,8 @@ func _init():
 	var lore=game.lore
 	assert(lore.order.size()==165)
 	assert(lore.layout([]).pos.size()==165)
-	game.p.stock.merge({"Stone":2,"Wood":1},true)
+	game.stash(game.p,"Stone",2)
+	game.stash(game.p,"Wood",1)
 	game.act("gather")
 	game.act("forage")
 	game.act("shore")
@@ -45,6 +46,15 @@ func _init():
 		extra+=maxi(0,n.needs.size()-1)
 		p.wait[name]=lore.WAIVE
 		assert(game.learn_now(name)=="",name)
+	# Study takes turns, longer in later ages, and education shortens it.
+	assert(lore.length("Computers")>lore.length("Pottery"))
+	p.tech.erase("Computers")
+	game.speed=1
+	var slow=lore.turns(game,p,"Computers")
+	game.cities.append({"owner":p.id,"pop":4,"edu":100.0,"at":0,"built":[],"land":[]})
+	assert(lore.School.nation(game,p)==100.0 and lore.turns(game,p,"Computers")<slow)
+	game.cities.pop_back()
+	p.tech.append("Computers")
 	assert(extra==193)
 	assert(p.age==14)
 	var full=lore.layout(p.tech)
