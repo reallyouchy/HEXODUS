@@ -922,7 +922,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     var t_ = clampf((past - FOOT) / (BRINK - FOOT), 0.0, 1.0)
     var wall = 0.42 * pow(t_ * 2.0, 1.7) if t_ < 0.5 else 0.42 + 0.58 * sin((t_ - 0.5) * PI)
     # The long back: a gentle shoulder below the summit, steeper through the middle, and a foot that eases out to the shore.
-    var down = clampf((past - 0.1) / 0.8, 0.0, 1.0)
+    var down = clampf((past - 0.1) / 0.76, 0.0, 1.0)
     var back = 1.0 - lerpf(down, down * down * (3.0 - 2.0 * down), 0.3 + 0.7 * smoothstep(0.45, 1.0, down))
     back *= 1.0 - 0.45 * smoothstep(0.05, 0.4, sea) * smoothstep(0.35, 0.6, past)
     form *= 1.0 - 0.8 * smoothstep(0.2, 0.55, past) * exp(-pow(absf(beside) / 0.42, 4.0))
