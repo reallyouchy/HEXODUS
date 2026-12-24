@@ -137,6 +137,8 @@ static func sow(g, id):
   herbs = 22
   outcrops = 5
  if t.get("natural_id", -1) == 52: outcrops = 0
+ # Fuji is bare from its rim to its foot.
+ if t.get("natural_id", -1) == 9: return ready_bed(result)
  var scale = g.cell_scale()
  trees = ceili(trees * g.density)
  herbs = ceili(herbs * g.density)
