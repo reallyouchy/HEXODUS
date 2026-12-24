@@ -337,7 +337,7 @@ func suggest(sim, f):
 ## Read unlocks from the same rules that gate production and missions.
 func unlocks(sim, name):
  var out = []
- for table in [sim.UNITS,sim.BUILD,sim.RURAL,sim.GOVS,sim.POLICIES,sim.SPACE,sim.StarSystem.MISSIONS,sim.Galaxy.VOYAGES]:
+ for table in [sim.UNITS,sim.BUILD,sim.RURAL,sim.GOVS,sim.POLICIES,sim.Projects.ROWS,sim.StarSystem.MISSIONS,sim.Galaxy.VOYAGES]:
   for item in table:
    if table[item][0] == name and not sim.Faiths.UNITS.has(item) and sim.Clans.teacher(item) < 0 and item != "Palace": out.append(item)
  for item in sim.REVEAL:

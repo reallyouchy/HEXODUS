@@ -59,6 +59,7 @@ func play(ev):
   "Avalanche": avalanche(e)
   "Sandstorm": sandstorm(e)
   "Locusts": locusts(e)
+  "Plague": plague(e)
  live.append(e)
 
 # Building blocks -----------------------------------------------------------------------------
@@ -500,3 +501,16 @@ func locusts(e):
  e.steps.append(func(t, _a):
   var way = g.pose(e.n).x * sin(t * 0.7) * 0.5 + g.pose(e.n).z * sin(t * 0.5 + 1.0) * 0.45
   stand(swarm, (e.n + way * g.w.spacing).normalized(), g.pose(e.n).z, e.at))
+
+## A sickly haze creeps through the streets while carrion birds wheel above it.
+func plague(e):
+ var sick = Color(0.42, 0.5, 0.2)
+ drape(e, e.n, 1.5, 7, {"tone": Color(0.14, 0.17, 0.05)}, 0.0, 0.0, 16, 0.014)
+ var air = Node3D.new()
+ e.node.add_child(air)
+ stand(air, e.n, g.pose(e.n).z, e.at)
+ spray(e, air, {"n": 46, "life": 4.0, "box": Vector3(0.6, 0.03, 0.6), "at": Vector3(0, 0.05, 0) * e.u, "speed": 0.05, "spread": 180.0, "look": 2, "size": 0.75, "start": 0.5, "tint": [fade(sick, 0.0), fade(sick, 0.5), fade(sick, 0.0)], "off": 6.4, "order": 4})
+ var birds = Node3D.new()
+ e.node.add_child(birds)
+ spray(e, birds, {"n": 34, "life": 3.0, "box": Vector3(0.42, 0.08, 0.42), "at": Vector3(0, 0.42, 0) * e.u, "speed": 0.2, "spread": 180.0, "around": 0.9, "lump": Vector3(0.016, 0.003, 0.007), "size": 1.0, "start": 1.0, "tint": [Color(0.05, 0.05, 0.06), Color(0.08, 0.08, 0.09)], "off": 7.0})
+ e.steps.append(func(t, _a): stand(birds, e.n, g.pose(e.n).z.rotated(e.n, t * 0.5), e.at))

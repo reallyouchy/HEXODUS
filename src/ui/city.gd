@@ -6,8 +6,10 @@ extends RefCounted
 ## The panels reach down to the minimap, and stop short of it when the button for joining cities needs the room.
 static func depth(app):
  var c = app.settle
- var join = app.sim.Works.partner(app.sim, c) or app.sim.Works.planet_check(app.sim, c) == ""
+ var join = app.sim.Works.partner(app.sim, c) or app.sim.Works.planet_check(app.sim, c) == "" or widens(app, c)
  return (746 if app.mini_shut else 620) - 116 - (44 if join else 0)
+
+static func widens(app, c): return c.owner == app.sim.active and not app.sim.Works.core_tiles(app.sim, c).is_empty()
 
 static func show(app):
  var ui = app.ui
@@ -44,8 +46,10 @@ static func show(app):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)
  elif c.has("holy"): 
-  ui.txt(d, "Holy city", 200, 34, 104, 24, 14, ui.GOLD, false, 2).tooltip_text = "Holy city of the " + sim.players[c.holy].faith
-  ui.icon(d, sim.Emblems.of(sim.players[c.holy].mark) if sim.players[c.holy].get("mark", "") else "Religion", 308, 37, 22)
+  var holy = ui.icon(d, "../production/holycity", 306, 36, 24)
+  holy.mouse_filter = Control.MOUSE_FILTER_STOP
+  holy.tooltip_text = "Holy city of " + sim.players[c.holy].faith
+  ui.txt(d, "Holy city", 200, 36, 100, 24, 14, ui.GOLD, false, 2)
  if c.owner == sim.active and sim.bombard_targets(c): ui.glyph(d, "Bomb", 262, 4, 35, 33, app.aim_for.bind("bombard"), "Bombard enemy troops within %d tiles, once a turn" % sim.TOWN_RANGE, 5, 21)
  ui.glyph(d, "Close", 302, 4, 33, 35, app.select.bind(-1), "Deselect", 2, 18)
  if sim.stage(c) == 0: ui.glyph(d, "Delete", 266, 4, 33, 35, app.strike_camp, "Disband this camp. Its people scatter and no unit returns.", 5 if app.confirming == -10 - c.at else 2, 18)
@@ -60,9 +64,10 @@ static func show(app):
  ui.txt(d, "Growth   ·   " + word, 4, 107, 332, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"), false, 1)
  var pair = sim.Works.partner(sim, c)
  var whole = sim.Works.planet_check(sim, c) == ""
- if pair or whole:
+ if pair or whole or widens(app, c):
   var join = ui.panel(app.hud, 18, 116 + tall + 6, 340, 38, ui.INK, ui.GOLD, 4)
   if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "Join every city on the planet into one", 16)
+  elif not pair or app.placing == "City centre": ui.btn(join, "Choose where the city centre spreads" if app.placing != "City centre" else "Cancel", 3, 3, 334, 32, app.widen_city, 1, "A megacity can grow over a neighbouring tile, up to three in all", 15)
   else: ui.btn(join, "Join with " + pair.name, 3, 3, 334, 32, app.merge_cities, 1, "The two cities have grown into each other. Together they become a megalopolis", 16)
  var strip = 24
  d = ui.put(d, Control.new(), 0, strip, 340, tall - strip)
@@ -146,13 +151,6 @@ static func trade(app, d, c):
   ui.btn(a, "Deposit 20", 4, y + 38, 150, 35, app.bank.bind(20) if p.stock.Gold >= 20 else Callable(), 0, "", 14)
   ui.btn(a, "Withdraw all", 158, y + 38, 150, 35, app.bank.bind(-p.bank) if p.bank else Callable(), 0, "", 14)
 
-static func _power(sim, c):
- var luxury = sim.Works.luxuries(sim, c)
- if sim.has("Electricity"):
-  var e = sim.Works.energy(sim, c)
-  return "%d of %d MW   ·   %.0f%% met" % [e[0], e[1], c.get("energy", [0, 0, 0.0])[2] * 100.0]
- return "%d" % luxury
-
 const FOCUS_ICONS = {"Balanced": "Government", "Food": "Food", "Production": "Mine", "Gold": "Gold", "Science": "Knowledge", "Culture": "Culture"}
 
 static func population(app, d, c, v):
@@ -163,33 +161,68 @@ static func population(app, d, c, v):
   var open = not (k == "Gold" and not sim.has("Currency"))
   ui.glyph(d, FOCUS_ICONS[k], 14 + i * 53, 146, 48, 34, app.set_focus.bind(k) if open else Callable(), k + "   ·   residents who are not pinned follow this", 3 if c.focus == k else 0, 20)
  var roles = sim.assign(c)
- ui.txt(d, "%s focus   ·   %d of %d pinned" % [c.focus, sim.pins(c), c.pop], 14, 182, 230, 24, 13, ui.MUTED)
+ ui.txt(d, "%d residents   ·   %d pinned   ·   %s" % [c.pop, sim.pins(c), c.focus.to_lower()], 14, 182, 230, 24, 13, ui.MUTED)
  if sim.pins(c): ui.btn(d, "Release all", 244, 184, 82, 24, app.unpin_all, 0, "Let every resident follow the focus", 12)
  var staffed = roles.desks.values().reduce(func(a, b): return a + b, 0)
  var soc = sim.society
  var rates = soc.vital(sim, c)
  var left = maxf(0.0, sim.border_cost(c) - c.get("border", 0.0))
+ var loyal = c.get("loyalty", 100.0)
+ var bars = [["Loyalty", loyal, "%d   ·   %s" % [loyal, sim.Loyalty.mood(loyal)], true], ["Happiness", soc.happiness(sim, c), "", true], ["Health", sim.health(c), "", true], ["Crime", soc.crime(sim, c), "", false]]
+ var why = sim.Loyalty.factors(sim, c)
  var rows = [
-  ["Residents", "%d of %d housed" % [c.pop, sim.housing(c)]],
   ["At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size(), staffed, roles.idle]],
   ["Growth", "Births %.1f   ·   Deaths %.1f per 1,000" % rates],
   ["Migration", "%+d" % c.get("migration", 0)],
-  ["Health", "%d   ·   %s" % [sim.health(c), "fresh water" if sim.Life.fresh(sim, c) else "no fresh water"]],
-  ["Education", "%d" % soc.education(sim, c)],
-  ["Living standard", "%d   ·   Crime %d   ·   Happiness %d" % [soc.living(sim, c), soc.crime(sim, c), soc.happiness(sim, c)]],
-  ["Culture", "%s   ·   Loyalty %d" % [sim.identity(c), c.get("loyalty", 100)]],
+  ["Water", "Fresh water" if sim.Life.fresh(sim, c) else "No fresh water"],
+  ["Society", "Crime %d   ·   Happiness %d   ·   Health %d" % [soc.crime(sim, c), soc.happiness(sim, c), sim.health(c)]],
   ["Defense", "Strength %d   ·   Armor %d of %d   ·   Health %d" % [sim.Siege.strength(sim, c), sim.armor_of(c), sim.armor_max(c), c.hp]],
   ["Governor", sim.Governors.of(sim, c).name if sim.Governors.of(sim, c) else "None posted"],
   ["Border", "Next tile in %s" % app.turns_left(left, sim.border_rate(c))],
-  ["Upkeep", "Wages %.1f   ·   Buildings %.1f" % [c.get("wages", 0.0), c.get("maintenance", 0.0)]],
-  ["Energy" if sim.has("Electricity") else "Luxuries", _power(sim, c)]]
- var a = ui.scroll(d, 8, 212, 330, d.size.y - 218, rows.size() * 24)
+  ["Upkeep", "Wages %.1f   ·   Buildings %.1f" % [c.get("wages", 0.0), c.get("maintenance", 0.0)]]]
+ if sim.has("Electricity"):
+  var e = sim.Works.energy(sim, c)
+  rows.append(["Energy", "%d of %d MW   ·   %.0f%% met" % [e[0], e[1], c.get("energy", [0, 0, 0.0])[2] * 100.0]])
+ if c.get("plague", 0) > sim.turn: rows.push_front(["Plague", "%d more turns" % (c.plague - sim.turn)])
+ var splits = [["CULTURE", "culture"], ["RELIGION", "faith"]]
+ var folk = splits.map(func(s): return app.Arms.shares(sim, c, s[1]))
+ var tall = bars.size() * 30 + 30 + mini(6, why.size()) * 20 + rows.size() * 23 + 20
+ for s in folk: tall += 34 + maxi(1, s.size()) * 28 + 6
+ var a = ui.scroll(d, 8, 212, 330, d.size.y - 218, tall)
  app.keep_scroll(a)
  var y = 0
+ for r in bars:
+  var good = r[1] / 100.0 if r[3] else 1.0 - r[1] / 100.0
+  ui.txt(a, r[0], 6, y, 90, 22, 13, ui.MUTED)
+  ui.txt(a, r[2] if r[2] else "%d" % r[1], 102, y, 206, 22, 13, ui.TEXT, false, 2)
+  ui.meter(a, 6, y + 22, 302, r[1] / 100.0, Color("e2574c").lerp(ui.SEA, smoothstep(0.2, 0.7, good)))
+  y += 30
+ ui.txt(a, "WHAT MOVES LOYALTY   ·   %+.1f A TURN" % sim.Loyalty.change(sim, c), 6, y + 4, 302, 22, 12, ui.GOLD)
+ y += 28
+ for r in why.slice(0, 6):
+  ui.txt(a, r[0], 6, y, 220, 20, 13, ui.TEXT)
+  ui.txt(a, "%+.1f" % r[1], 230, y, 78, 20, 13, ui.SEA if r[1] > 0 else Color("ff9783"), false, 2)
+  y += 20
+ for j in 2:
+  ui.txt(a, splits[j][0], 6, y + 8, 300, 22, 12, ui.GOLD)
+  y += 32
+  var rest = 100.0
+  for r in folk[j]:
+   var tone = app.Arms.main(sim, r[0])
+   ui.icon(a, app.Arms.crest(sim, r[0]) if j == 0 else app.Arms.faith_sign(sim, r[0]), 6, y, 20, tone.lightened(0.25))
+   ui.txt(a, sim.label(r[0]) if j == 0 else sim.players[r[0]].faith, 34, y - 1, 200, 22, 13, ui.TEXT)
+   ui.txt(a, "%d%%" % roundi(r[1]), 240, y - 1, 68, 22, 13, ui.PALE, false, 2)
+   ui.meter(a, 34, y + 20, 274, r[1] / 100.0, tone)
+   rest -= r[1]
+   y += 28
+  if not folk[j]:
+   ui.txt(a, "Nobody here follows a faith yet" if j else "No culture has taken root yet", 6, y, 300, 22, 13, ui.MUTED)
+   y += 28
+  y += 6
  for r in rows:
   ui.txt(a, r[0], 6, y, 96, 22, 13, ui.MUTED)
   ui.txt(a, r[1], 102, y, 208, 22, 12 if r[1].length() > 34 else 13, ui.TEXT)
-  y += 24
+  y += 23
 
 const MADE = ["food", "industry", "gold", "scholarship", "influence"]
 static func jobs(app, c):

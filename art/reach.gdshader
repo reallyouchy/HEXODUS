@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform vec4 tint : source_color=vec4(.1,.84,.82,1.);
 uniform float born=0.;
 uniform float ghost=1.;
+uniform float glow=0.;
 varying float facing;
 void vertex(){
 	// Nothing shows from behind the curve of the planet.
@@ -21,6 +22,8 @@ void fragment(){
 	float ring=smoothstep(.72,.95,climb)*(1.-smoothstep(.95,1.,climb));
 	float foot=exp(-y*17.);
 	float shimmer=.9+.1*sin(UV.x*TAU+TIME*2.1);
-	ALBEDO=mix(tint.rgb,vec3(1.),clamp(foot*.4+ring*.15,0.,1.));
+	//STILL
+	if(glow>.5){ring=0.;float beat=.82+.18*sin(TIME*2.6);foot=min(1.,foot*1.25+exp(-y*7.)*.5)*beat;fade*=1.15*beat;}
+	ALBEDO=mix(tint.rgb,vec3(1.),clamp(foot*.4+ring*.15,0.,1.))*(1.+glow*.9);
 	ALPHA=clamp((foot*.95+fade*fade*.3+ring*fade*.42)*shimmer,0.,1.)*step(y,1.)*ghost*smoothstep(0.,.12,facing);
 }

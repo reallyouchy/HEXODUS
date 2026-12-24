@@ -15,7 +15,6 @@ var meshes = {}
 var crowd = {}
 var maps = Node3D.new()
 var actors = Node3D.new()
-var ring = MeshInstance3D.new()
 var lat = 0.23
 var lon = 0.0
 var range_now = 6.4
@@ -83,13 +82,17 @@ static func preset(level):
   {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1}][level]
 var shade = 2
 ## Finer control than the four presets. -1 follows the preset.
-var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1}
+var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1, "view": -1}
+## Render distance: how far from the middle of the view plants, detail and shadows reach. -1 follows the preset.
+const VIEW = [0.42, 0.68, 1.0, 1.35]
+var reach_far = 1.0
 func apply_visuals():
  shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
  sun.shadow_enabled = shade > 0
  sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][shade]
  sun.shadow_blur = 1.6 if shade >= 2 else 1.0
  RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 4096][shade], shade < 3)
+ reach_far = VIEW[clampi(visuals.get("view", -1), 0, 3) if visuals.get("view", -1) >= 0 else [0, 1, 2, 3][quality]]
  var env = world_env.environment
  if env:
   env.glow_enabled = quality >= 2 if visuals.bloom < 0 else visuals.bloom == 1
@@ -166,7 +169,6 @@ func _ready():
  steam_mat.set_shader_parameter("steam", true)
  spray_mat.set_shader_parameter("spray", true)
  shell.add_child(actors)
- shell.add_child(ring)
  add_child(cam)
  cam.fov = 39.0
  cam.near = 0.08
@@ -361,7 +363,7 @@ var bank_mat = ShaderMaterial.new()
 var clouds = preload("res://src/clouds.gd").new()
 ## The wall of cloud recedes as sight grows and closes in again when land is forgotten. Its heads glide
 ## from the old edge to the new one while the deck behind them sinks or rises to match.
-const RECEDE = 0.75
+const RECEDE = 0.32
 var before = {}
 var before_of = [-1, null]
 var opening = {}
@@ -579,7 +581,7 @@ func closest(e, boxes):
  return best
 
 const LENS_COLORS = [Color("428bc4"), Color("ff7532")]
-const HAZARD_COLORS = {"Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8"), "Avalanche": Color("b8c8dc"), "Sandstorm": Color("c89a5a"), "Locusts": Color("8a8f3a")}
+const HAZARD_COLORS = {"Plague": Color("9aa832"), "Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8"), "Avalanche": Color("b8c8dc"), "Sandstorm": Color("c89a5a"), "Locusts": Color("8a8f3a")}
 const SUB_DESKTOP = 6
 const SUB_WEB = 4
 var built_tiles = null
@@ -1255,7 +1257,7 @@ func update_visibility():
      break
   group.visible = seen
   if seen:
-   var near = quality >= 2 or facing.angle_to(patch[1]) < 0.36 and range_now < 9.0
+   var near = facing.angle_to(patch[1]) < 0.62 * reach_far + (0.5 if quality >= 2 else 0.0) and (range_now < 9.0 or quality >= 2 and reach_far >= 1.0)
    for pair in patch[3]:
     pair[0].visible = near
     pair[1].visible = not near
@@ -1460,11 +1462,12 @@ func tile_begin(id, quick):
  for k in t.corners.size(): edge.append(neighbor(t, (t.corners[k] + t.corners[k - 1]).normalized()))
  var kind = 0
  if open: kind = 4
- elif quick: kind = 0
  elif vent or landmark: kind = 2
+ # In a hurry only the middle and the rim are cut, which is all that shows from high up.
+ elif quick: kind = 4
  elif t.kind in ["Mountains", "Hills"] or shoreline: kind = 1
  elif t.river >= 0 or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false): kind = 3
- return {"id": id, "at": 0, "quick": quick and not open, "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
+ return {"id": id, "at": 0, "quick": quick and (not open or t.river >= 0), "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
   "coast": not t.water and seaward, "lakeside": not t.water and lakeside, "cache": {}, "segs": null, "known": {}, "ground_only": tile_mesh.has(id),
   "tv": PackedVector3Array(), "tn": PackedVector3Array(), "tc": PackedColorArray(), "cl": PackedFloat32Array(), "tu": PackedVector2Array(), "tu2": PackedVector2Array(), "ti": PackedInt32Array(), "lo": PackedInt32Array(), "rim": PackedInt32Array(),
   "wv": PackedVector3Array(), "wn": PackedVector3Array(), "wc": PackedColorArray(), "wu": PackedVector2Array(), "wu2": PackedVector2Array(), "wi": PackedInt32Array(), "wlo": PackedInt32Array(),
@@ -1489,7 +1492,7 @@ func tile_step(job):
   if job.segs.is_empty(): job.at = sides * 2
   else:
    var t = w.tiles[job.id]
-   river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE, job.segs, job.known)
+   river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE - 2 * int(job.quick), job.segs, job.known)
   return false
  job.surf = surf_spots(job.id)
  tile_done(job)
@@ -1761,14 +1764,14 @@ func stream_land():
   var better = plain_tile()
   if better < 0: return
   tile_job = tile_begin(better, false)
- var until = Time.get_ticks_usec() + (14000 if many else 6000)
+ var until = Time.get_ticks_usec() + (20000 if queue.size() > 700 else 14000 if many else 11000)
  if not flushing:
   while Time.get_ticks_usec() < until:
    if tile_job == null:
     if queue.is_empty(): break
     tile_job = tile_begin(queue.pop_back(), many)
    if tile_step(tile_job): tile_job = null
-  if touched.size() and shift >= 1.0 and (tile_job == null and queue.is_empty() or Time.get_ticks_msec() - last_flush > 1500): flushing = true
+  if touched.size() and shift >= 0.3 and (tile_job == null and queue.is_empty() or Time.get_ticks_msec() - last_flush > (1400 if queue.size() > 700 else 500)): flushing = true
   return
  # One region a frame; the clouds move once all of them are in place.
  # Ground cut afresh in between, as by a meteorite, may have joined the last of them already.
@@ -1782,10 +1785,39 @@ func stream_land():
   var fresh = shown.size() < tile_mesh.size()
   for i in tile_mesh: shown[i] = true
   if fresh:
-   paint()
+   paint(true)
    adorn()
    if not title: scape.refresh()
    if not title: grove_region = Vector3.ZERO
+
+## Lay every tile this people knows of at once, roughly, and lift all cloud from it. The ground near the camera
+## is cut properly in the frames that follow.
+func reveal_now(budget = 2600):
+ var stop = Time.get_ticks_msec() + budget
+ w.fresh()
+ if tile_job: while not tile_step(tile_job): pass
+ tile_job = null
+ var axis = shell.basis.inverse() * Vector3.BACK
+ var wait = []
+ for i in w.tiles.size(): if not tile_mesh.has(i) and knows(i): wait.append(i)
+ wait.sort_custom(func(a, b): return axis.dot(w.tiles[a].p) > axis.dot(w.tiles[b].p))
+ # The side that faces the camera comes first. On a large planet the far side follows over the next moments.
+ for i in wait:
+  if streaming and Time.get_ticks_msec() > stop: break
+  var job = tile_begin(i, true)
+  while not tile_step(job): pass
+ for n in touched.keys(): join_region(n)
+ touched.clear()
+ queue = []
+ asked = [-1, -1, false]
+ flushing = false
+ for i in tile_mesh: shown[i] = true
+ before_of = [-1, null]
+ fades = {}
+ paint()
+ adorn()
+ if not title: scape.refresh()
+ grove_region = Vector3.ZERO
 
 ## After a great reveal some ground was laid roughly; once there is time, do it properly near the camera.
 func plain_tile():
@@ -2205,7 +2237,7 @@ func stream_woods():
   for set in [scape.bare, scape.towns, w.carve]:
    for i in set: wood_cache.erase(i)
  var candidates = []
- var reach = 1.0 - [1.0, 1.35, 1.7][band] * 0.5
+ var reach = 1.0 - [1.0, 1.35, 1.7][band] * 0.5 * reach_far * reach_far
  know_middles()
  for i: int in middles.size():
   var c: float = axis.dot(middles[i])
@@ -2580,7 +2612,8 @@ func fill_instances(mm, items):
   var r = 2 * site[0] + 4 * variation + 64 * int(id / 2048)
   mm.set_instance_custom_data(j, Color(float(r), float(dim), float(id % 2048), site[1]))
 
-func paint():
+## Brief, when only clouds have lifted: owners, flags and storms have not changed since the turn began.
+func paint(brief = false):
  w.fresh()
  if not state_img: return
  if aurora_mat.shader: light_aurora()
@@ -2627,11 +2660,13 @@ func paint():
   state_img.set_pixel(i % 64, i / 64, Color(1.0 if seen else 0.0, clear_, (t.owner + 1) / 255.0, light))
   if tinted: lens_img.set_pixel(i % 64, i / 64, lens_color(i))
  if not tinted: lens_img.fill(Color(0, 0, 0, 0))
+ if not brief: outline()
  state_tex.update(state_img)
  build_bank()
  lens_tex.update(lens_img)
- refresh_flags()
- refresh_twisters()
+ if not brief:
+  refresh_flags()
+  refresh_twisters()
  var owners = []
  for k in 64:
   var oc = Color(sim.CIVS[sim.players[k].civ][7]) if sim and k < sim.players.size() else Color.WHITE
@@ -3424,7 +3459,7 @@ func refresh_units():
 
 func mark(id):
  current = id
- outline(ring, id, Color("ffdc78"), 0.009)
+ if ribbons: ribbons.select(id)
 
 ## The tile a city grows into next, outlined in teal. The line breathes, so that it does not pass for the selection.
 var glow_ring
@@ -3434,10 +3469,10 @@ func glow(id):
  glow_id = id
  if glow_ring == null:
   glow_ring = MeshInstance3D.new()
-  ring.get_parent().add_child(glow_ring)
- outline(glow_ring, id, Color("35f0dc"), 0.013)
+ add_child(glow_ring)
+ trace(glow_ring, id, Color("35f0dc"), 0.013)
 
-func outline(node, id, color, wide):
+func trace(node, id, color, wide):
  node.visible = id >= 0
  if id < 0: return
  var st = SurfaceTool.new()
@@ -3453,11 +3488,24 @@ func outline(node, id, color, wide):
  var mat = StandardMaterial3D.new()
  mat.cull_mode = BaseMaterial3D.CULL_DISABLED
  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if node != ring else BaseMaterial3D.TRANSPARENCY_DISABLED
+ mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
  mat.albedo_color = color
  node.mesh = st.commit()
  node.material_override = mat
  node.cast_shadow = 0
+
+## Outlines of every people's land, as far as it is known: {owner: [tiles, colour, key]}.
+var land_key = 0
+func outline():
+ if not ribbons or title or not sim: return
+ var areas = {}
+ for i in w.tiles.size():
+  var o = w.tiles[i].owner
+  if o < 0 or o >= sim.players.size() or not knows(i): continue
+  if not areas.has(o): areas[o] = [{}, Color(sim.CIVS[sim.players[o].civ][7]), 0]
+  areas[o][0][i] = true
+ for o in areas: areas[o][2] = hash(areas[o][0].keys())
+ ribbons.borders(areas)
 
 func focus(id, instant = false):
  var v = w.tiles[id].p
@@ -3607,7 +3655,7 @@ func _process(delta):
 
   halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0)
   tell(halo.material_override, "fade", smoothstep(6.5, 12.0, range_now))
-  sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0)
+  sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0) * minf(1.0, reach_far)
   # The sun never stands straight overhead: slanting light is what gives land its shape.
   sun.position = Vector3(8.6 if sin(hour) >= -0.5 else -8.6, 4.8 + warmth * 1.5, lerpf(5.4 + warmth, 2.5, golden))
   sun.light_energy = (1.16 + 0.075 * warmth - 0.76 * night + 0.12 * night * lunar) * (1.0 - 0.42 * storm)
@@ -3695,6 +3743,5 @@ func _process(delta):
   tell(mat, "frost", -0.91 * sin(circle))
  for light in fires:
   light.light_energy = (0.24 + night * 2.6) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
- if ring.material_override: ring.material_override.albedo_color = Color("ffda71").lerp(Color.WHITE, 0.38 + 0.32 * sin(4.0 * time))
 
 func walk(u, origin): troops.walk(u.uid, origin)

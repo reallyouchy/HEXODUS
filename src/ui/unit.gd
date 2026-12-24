@@ -13,7 +13,7 @@ static func show(app):
  var hint = "Right-click a destination to move or attack."
  var at_home = t.owner == u.owner
  var status = ("Supplied" if at_home else "Supply route") if sim.supplied(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)
- if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.has("Sailing") and not sim.city_at(u.at): status = "Embarked"
+ if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.has("Seafaring") and not sim.city_at(u.at): status = "Embarked"
  if u.kind == "Great person":
   var why = sim.person_ready(u)
   hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2]
@@ -54,8 +54,7 @@ static func show(app):
  elif u.kind == "Settler":
   actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:
-  if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0] + ("   ·   %d left" % u.get("charges", 3) if u.kind == "Bhikkhu" else "")
-  actions.append(["Religion", "Spread faith", app.preach if u.mp else Callable(), 1, "Convert a nearby settlement to " + sim.p.faith])
+  if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0]
  else:
   hint = "%s · Power %d · Armor %d · Range %d · Rank %d · XP %d/%d · Morale %d" % [sim.Warfare.arm(u.kind), sim.power(u), sim.Warfare.armor(u), sim.UNITS[u.kind][3], u.rank, u.xp, sim.Warfare.next_level(u), u.get("morale", 70.0)]
   var fort = u.get("fortified", false)
@@ -86,6 +85,15 @@ static func show(app):
  if pal or sim.Siege.companion(sim, u):
   var other = pal if pal else sim.Siege.companion(sim, u)
   actions.append(["Combine", "Unlink" if pal else "Link units", app.link_unit, 3 if pal else 1, ("Travelling with " if pal else "Travel together with ") + sim.unit_name(other)])
+ # Every servant of the faith can spread it, until its work is done.
+ if sim.Faiths.preacher(sim, u) and sim.p.faith and (not u.has("person") or sim.Faiths.complete(sim.p)):
+  var town = sim.preach_target(u)
+  var n = sim.Faiths.charges(sim, u)
+  if u.has("person"): actions = actions.filter(func(e): return e[0] != "Ability")
+  actions.push_front(["Religion", "Spread %s" % sim.p.faith, app.preach if u.mp and town else Callable(), 1, "%s   ·   %d use%s left, then the unit is spent" % ["Converts %d residents of %s" % [sim.Faiths.strength(sim, u, sim.p), town.name] if town else "Stand on or beside a settlement", n, "" if n == 1 else "s"]])
+ if sim.Projects.spacefaring(sim.p):
+  var no = sim.Realms.orbit_check(sim, sim.p, u)
+  actions.append(["Space", "Send to orbit", app.orbit_unit if not no else Callable(), 1 if not no else 0, no if no else "Leaves the planet and circles it in the solar system view. From there it can travel to other worlds."])
  var c = sim.city_at(u.at)
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
  if not u.mp and not u.has("trade") and not app.aiming: hint = "Movement spent. End the turn to refresh."
@@ -100,7 +108,7 @@ static func show(app):
  d.name = "UnitCommands"
  ui.block(d, 1, 1, 260, 138, Color("1a5053"))
  ui.block(d, 260, 12, 1, 116, ui.LINE)
- ui.icon(d, "Hunter" if u.kind in sim.CIVIL else "Military", 15, 13, 31)
+ ui.icon(d, sim.Emblems.of(sim.title(u.kind)), 15, 13, 31)
  if app.renaming == u.uid:
   var field = ui.put(d, LineEdit.new(), 52, 9, 200, 34, true)
   field.text = heading

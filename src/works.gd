@@ -4,7 +4,7 @@ extends RefCounted
 ## Every rule here reads the land itself, so the map decides what a people can build.
 const Planet = preload("res://src/planet.gd")
 
-## Resource: [group, food, industry, gold, scholarship, culture, best infrastructure, luxury]
+## Resource: [group, food, industry, gold, scholarship, culture, best infrastructure, cash crop or treasure]
 const RES = {
 "Wheat": ["Plant", 0, 0, 0, 0, 0, "Farm", false], "Rice": ["Plant", 0, 0, 0, 0, 0, "Farm", false], "Corn": ["Plant", 0, 0, 0, 0, 0, "Farm", false],
 "Barley": ["Plant", 0, 0, 1, 0, 0, "Farm", false], "Potatoes": ["Plant", 1, 0, 0, 0, 0, "Farm", false],
@@ -53,6 +53,7 @@ const INFRA = {
 "Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open grassland catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
 "Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Aluminium": 1}, "energy": 30},
 "Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
+"Launch pad": {"tech": "Rocketry", "note": "Opens space projects and lets craft reach orbit", "kinds": ["Plains"], "not_bios": ["Ice", "Jungle", "Swamp", "Marsh", "Wetland"], "cost": {"Steel": 4, "Stone": 4}},
 "Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Joins this settlement to the national grid", "kinds": ["Plains", "Hills"]},
 "Road": {"tech": "Wheel", "note": "Faster movement and cheaper freight. Shares the tile with anything else", "kinds": ["Plains", "Hills"], "link": true},
@@ -199,14 +200,6 @@ static func yields(sim, t, f):
    for i in 5: v[i] += r[i + 1] * times
  return v
 
-## Distinct luxuries a settlement works. Variety, not quantity, keeps people content.
-static func luxuries(sim, c):
- var seen = {}
- for i in sim.work(c):
-  var key = sim.shown_res(sim.world.tiles[i], sim.players[c.owner])
-  if RES.has(key) and RES[key][7]: seen[key] = true
- return seen.size()
-
 ## Tiles in a settlement's land where a wonder could stand, best first.
 static func wonder_sites(sim, c, k):
  var out = []
@@ -319,13 +312,22 @@ static func core_limit(sim, c):
  if s < 5: return 1
  return 2 if c.pop < 34 and s < 6 else 3
 
-static func core_choice(sim, c):
- var best = -1
- var top = -INF
+## Tiles beside the centre that it could spread to next.
+static func core_tiles(sim, c):
+ var out = []
+ if cores(c).size() >= core_limit(sim, c): return out
  for i in cores(c):
   for j in sim.world.tiles[i].adj:
    var t = sim.world.tiles[j]
-   if t.water or t.kind in ["Mountains", "Volcano"] or t.owner != c.owner or t.has("urban") or sim.city_at(j) or t.get("wonder", "") or t.has("natural_id"): continue
+   if j in out or t.water or t.kind in ["Mountains", "Volcano"] or t.owner != c.owner or t.has("urban") or sim.city_at(j) or t.get("wonder", "") or t.has("natural_id"): continue
+   out.append(j)
+ return out
+
+static func core_choice(sim, c):
+ var best = -1
+ var top = -INF
+ for j in core_tiles(sim, c):
+   var t = sim.world.tiles[j]
    var s = -2.0 * int(t.kind == "Hills") - 1.5 * int(t.res != "") - sim.food_yield(t) * 0.3 + cores(c).filter(func(x): return x in t.adj).size() - 1.5 * int(t.bio in Planet.WETLANDS)
    if s > top:
     top = s
@@ -342,7 +344,7 @@ static func urbanize(sim, c, id):
  for k in ["building", "sown", "harvest_turn"]: t.erase(k)
  c.locked.erase(id)
  sim.Life.clear_forest(sim, id)
- sim.reset_routes()
+ sim.redraw_borders()
  sim.log_event(c.owner, "%s spreads across a new tile   ·   %d in its centre" % [c.name, cores(c).size()])
 
 ## Megalopolis: a neighbour close enough that the two built-up areas already meet.
@@ -376,7 +378,8 @@ static func absorb(sim, a, b):
  for i in range(sim.units.size() - 1, -1, -1):
   if sim.units[i].supply == b.at: sim.units[i].supply = a.at
  sim.work_cache.clear()
- sim.reset_routes()
+ sim.shifts.clear()
+ sim.redraw_borders()
  sim.claim_land()
 
 static func form_megalopolis(sim, a):

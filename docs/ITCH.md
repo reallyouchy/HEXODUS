@@ -6,14 +6,14 @@
 
 Look past the clouds. A coastline offers a new home. A distant fleet offers a choice between trade and war. Begin with stone tools and steer your people toward the stars in HEXODUS, a turn-based strategy game played on a living globe.
 
-Choose from 71 leaders and explore a new world shaped by your civilization’s preferred terrain. Build a river settlement, pick traditions and policies, bargain with neighbors and protect the routes that supply your forces. Win through tourism, alliances, conquest, legacy or a final galactic launch.
+Choose from 71 leaders and explore a new world shaped by your civilization’s preferred terrain. Build a river settlement, pick traditions and policies, bargain with neighbors and protect the routes that supply your forces. Win through tourism, alliances, conquest, legacy or a final galactic launch. Then leave: send crews to the planets, claim star systems and light the cosmic web.
 
 Play solo against as few as one AI power or as many as 70, or share a computer with friends. 59 natural wonders, from Iguazu Falls to Lysefjord, stand on the real Earth map where they stand in ours. This early alpha supports mouse and keyboard. For a repeatable opening, choose Egypt and set the map seed to 78.
 
 ## Upload settings
 
 1. Create a game project named **HEXODUS**. Set its type to **HTML** and its release status to **In development**.
-2. Upload `HEXODUS-v0.32.0-web.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root.
+2. Upload `HEXODUS-v0.32.0-web.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root. Each leader's scene is a separate file under `halls/`, because itch.io takes no single file above 200 MB.
 3. Set a 16:9 frame, ideally 1280 × 720, enable fullscreen and use click to launch. The single-threaded build needs WebGL 2 and works without shared array buffers.
 4. Upload `HEXODUS-windows.zip` and `HEXODUS-linux.zip` as separate downloadable files for Windows and Linux x86-64.
 5. Use [the cover](images/cover.png) and [gameplay captures](images/) for the listing. Suggested tags include turn-based strategy, 4X, low-poly, singleplayer and local multiplayer.

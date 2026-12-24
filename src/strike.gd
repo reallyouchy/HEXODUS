@@ -189,6 +189,7 @@ static func wreck(sim, id):
   t.road = "Trail"
   sim.lane_cache.clear()
  sim.work_cache.clear()
+ sim.shifts.clear()
  return what
 
 ## Turns the ash of each weapon stays deadly, and what a turn in it costs troops and cities.
@@ -232,6 +233,7 @@ static func blast(sim, u, id):
   c.prod = 0
   c.job = ""
   c.queue = []
+  c.erase("paid")
   sim.blight(c, 4)
  for q in sim.posts:
   if q.at in ring: q.hp = 1 if q.at == id else maxi(1, q.hp - 80)
@@ -246,6 +248,7 @@ static func blast(sim, u, id):
   t.burnt = sim.turn
  sim.lane_cache.clear()
  sim.work_cache.clear()
+ sim.shifts.clear()
  f.nuked = f.get("nuked", 0) + 1
  f.scars = f.get("scars", []) + ring
  sim.fallout(id)

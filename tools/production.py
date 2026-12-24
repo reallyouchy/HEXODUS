@@ -315,6 +315,36 @@ ART = {
     "chichen": "M1 28 H31 L28 23 H4Z M6 23 8 18 H24 L26 23 M10 18 12 13 H20 L22 18 M13 13 V8 H19 V13 M14 28 15 13 M18 28 17 13 M11 8 H21",
     "potala": "M2 28 5 16 H12 V9 H20 V16 H27 L30 28Z M12 16 10 28 M20 16 22 28 M14 9 16 5 18 9 M14 13 H14.1 M18 13 H18.1 M8 20 H8.1 M16 19 H16.1 M24 20 H24.1 M2 28 13 22",
     "neuschwanstein": "M8 28 V14 H24 V28Z M8 28 V8 L10.5 2 13 8 V14 M20 14 V11 L22 6 24 11 V14 M13 14 16.5 9 20 14 M14 28 V22 Q16 19 18 22 V28 M2 28 H30 M4 28 V20 L6 17 8 20",
+    # beliefs, projects and signs
+    "wheat": "M16 29 V9 M16 9 Q12 6 16 2 Q20 6 16 9Z M16 15 Q10 15 9 9 Q15 9 16 15Z M16 15 Q22 15 23 9 Q17 9 16 15Z M16 22 Q10 22 9 16 Q15 16 16 22Z M16 22 Q22 22 23 16 Q17 16 16 22Z",
+    "pray": "M15 28 V11 L13 4 9 14 6 22 10 28Z M17 28 V11 L19 4 23 14 26 22 22 28Z",
+    "alms": "M4 17 H28 Q27 27 16 27 Q5 27 4 17Z M12 30 H20 " + C(12, 10, 3) + C(20, 8, 3),
+    "candles": "M8 28 V16 H12 V28 M14 28 V11 H18 V28 M20 28 V18 H24 V28 M4 28 H28 M10 13 Q8 10 10 7 Q12 10 10 13Z M16 8 Q14 5 16 2 Q18 5 16 8Z M22 15 Q20 12 22 9 Q24 12 22 15Z",
+    "lamp": "M3 17 H22 Q28 17 29 13 Q29 24 18 24 H12 Q4 24 3 17Z M11 28 H21 M16 24 V28 M26 10 Q23 7 26 2 Q29 7 26 10Z M8 17 Q12 12 16 17",
+    "tithe": "M5 25 Q5 22 12 22 Q19 22 19 25 V27 Q19 29 12 29 Q5 29 5 27Z M5 25 V20 Q5 17 12 17 Q19 17 19 20 V25 M5 20 V15 Q5 12 12 12 Q19 12 19 15 V20 M25 28 V6 M25 6 21 11 M25 6 29 11",
+    "heal": "M16 28 Q3 19 4 11 Q5 5 10 5 Q14 5 16 9 Q18 5 22 5 Q27 5 28 11 Q29 19 16 28Z M16 12 V21 M11.5 16.5 H20.5",
+    "horn": "M4 21 Q4 27 10 27 Q18 26 21 15 L27 4 Q29 10 26 17 Q21 29 10 29 M4 21 Q9 22 10 27 M22 5 18 2 M20 9 14 8 M27 4 21 13",
+    "crown": "M4 25 3 9 10 16 16 5 22 16 29 9 28 25Z M4 29 H28 M10 21 H10.1 M16 21 H16.1 M22 21 H22.1",
+    "halo": "M16 9 V29 M11 25 H21 M16 9 13 14 V22 L16 26 19 22 V14Z M7 7 Q7 2 16 2 Q25 2 25 7 Q25 10 16 10 Q7 10 7 7Z",
+    "holycity": "M3 28 V17 H9 V28 M23 28 V17 H29 V28 M9 28 V15 Q9 9 16 7 Q23 9 23 15 V28 M13 28 V21 Q16 17 19 21 V28 M2 28 H30 M16 7 V1 M13.5 3 H18.5 M4 11 6 13 M28 11 26 13",
+    "launchpad": "M16 3 Q21 8 20 17 L22 21 H10 L12 17 Q11 8 16 3Z M16 21 V25 M5 28 V9 M5 13 H11 M5 19 H10 M3 28 H29 M9 28 12 25 H20 L23 28 M16 10 H16.1",
+    "satellite": "M12 12 H20 V20 H12Z M2 12 H9 V20 H2Z M23 12 H30 V20 H23Z M9 16 H12 M20 16 H23 M16 12 V7 M12 7 Q16 2 20 7Z M16 20 V25 M13 28 Q16 25 19 28",
+    "spacewalk": "M10 11 Q10 4 16 4 Q22 4 22 11 Q22 14 16 14 Q10 14 10 11Z M12 14 V22 H20 V14 M12 16 6 13 M20 16 26 20 M13 22 11 29 M19 22 22 28 M13 9 Q16 7 19 9 M26 20 Q31 24 28 30",
+    "moonlanding": "M3 28 Q16 21 29 28 M10 12 H22 L24 19 H8Z M12 12 V7 H20 V12 M9 19 6 26 M23 19 26 26 M16 19 V23 M14 9.5 H18 " + C(26, 6, 3),
+    "lunarport": "M3 28 H29 M5 28 V22 Q11 14 17 22 V28 M20 28 V12 H26 V28 M20 16 H26 M20 21 H26 M23 12 V7 M20 7 Q23 3 26 7 " + C(8, 7, 3.5),
+    "ark": "M3 16 Q10 6 24 8 L30 16 24 24 Q10 26 3 16Z M10 9 V23 M17 7.5 V24.5 M24 8 V24 M3 16 H30 M3 12 1 9 M3 20 1 23",
+    "exodus": C(16, 16, 4) + "M16 2 Q29 4 29 16 M16 30 Q3 28 3 16 M29 16 Q26 25 20 27 M3 16 Q6 7 12 5 M16 2 12 5 M16 30 20 27",
+    "festival": "M3 6 Q16 14 29 6 M7 8 L9 15 12 10 M13 10.5 16 17 19 10.5 M20 10 23 15 25 8 M16 20 V29 M10 29 H22 M12 23 Q16 19 20 23",
+    "vault": "M4 28 V14 L16 6 28 14 V28Z M12 28 V20 H20 V28 M16 17 Q12 14 16 10 Q20 14 16 17Z M2 28 H30",
+    "sky": "M7 20 Q2 20 3 15 Q4 12 8 12 Q9 6 16 6 Q22 6 23 12 Q29 12 29 16 Q29 20 25 20Z M10 28 16 23 22 28 M16 23 V30",
+    "plague": C(16, 16, 6.5) + "M16 9.5 V4 M16 22.5 V28 M9.5 16 H4 M22.5 16 H28 M11.4 11.4 7.5 7.5 M20.6 20.6 24.5 24.5 M20.6 11.4 24.5 7.5 M11.4 20.6 7.5 24.5 M14 3 H18 M14 29 H18 M3 14 V18 M29 14 V18 M14 15 H14.1 M18 18 H18.1",
+    "loyalty": "M8 29 V4 M8 5 Q14 2 18 5 T28 5 V17 Q22 20 18 17 T8 17 M18 13.5 Q13 10.5 15 8 Q17 7 18 9 Q19 7 21 8 Q23 10.5 18 13.5Z M5 29 H11",
+    "free": "M3 28 V13 H9 V28 M23 28 V13 H29 V28 M9 28 V17 H23 V28 M16 17 V3 M16 3 Q21 1 25 4 V10 Q21 7 16 9 M2 28 H30 M14 28 V23 H18 V28 M3 13 V10 H5 V13 M7 13 V10 H9 M23 13 V10 H25 M27 13 V10 H29 V13",
+    "rebel": "M6 29 V12 M6 12 Q3 7 6 2 Q9 7 6 12Z M26 29 V8 M22 8 H30 M22 8 V3 M26 8 V2 M30 8 V3 M16 29 V15 M12 15 H20 L18 9 H14Z",
+    "epic": "M6 4 H22 Q26 4 26 8 V28 H10 Q6 28 6 24Z M6 24 Q6 20 10 20 H26 M11 9 H21 M11 13 H18",
+    "portrait": "M4 4 H28 V28 H4Z M8 8 H24 V24 H8Z M12 24 Q12 17 16 17 Q20 17 20 24 " + C(16, 13, 2.8),
+    "note": C(9, 24, 4) + C(23, 21, 4) + "M13 24 V7 L27 4 V21 M13 12 27 9",
+    "orbit": C(16, 16, 5) + "M27 5 Q32 12 20 21 T4 27 Q0 20 12 11 T27 5Z " + C(27, 8, 1.6),
 }
 
 # Icon of every unit, building and wonder.
@@ -368,6 +398,18 @@ OF = {
     "Great Lighthouse": "lighthouse", "Machu Picchu": "machu", "Hagia Sophia": "hagia", "Forbidden City": "forbidden", "Eiffel Tower": "eiffel", "Apollo Program": "apollo",
     "Stonehenge": "stonehenge", "Petra": "petra", "Parthenon": "parthenon", "Angkor Wat": "angkor", "Taj Mahal": "taj", "Statue of Liberty": "liberty",
     "Hoover Dam": "hoover", "Chichen Itza": "chichen", "Potala Palace": "potala", "Neuschwanstein": "neuschwanstein",
+
+    "Launch pad": "launchpad", "Satellite": "satellite", "Spacewalk": "spacewalk", "Moon landing": "moonlanding", "Lunar port": "lunarport", "Star ark": "ark", "Exodus": "exodus",
+    "Harvest festival": "festival", "Public works": "builder", "Great games": "ballcourt", "World's fair": "eiffel", "Seed vault": "vault", "Clean skies": "sky",
+    "Chiefdom": "flame", "Council": "forum", "Monarchy": "crown", "Republic": "scrolls", "Theocracy": "basilica", "Merchant league": "tithe", "Federation": "alms", "Democracy": "epic",
+    "Technocracy": "orbit", "Union": "forge", "Star league": "heaven", "Galactic assembly": "exodus",
+    "Granaries": "wheat", "Storytelling": "masks", "Apprentices": "saw", "Conscription": "shield", "Poetry": "epic", "Tithes": "tithe", "Code of law": "scrolls", "Academies": "greatlibrary",
+    "Supply depots": "wagons", "Guild charters": "forge", "Free trade": "harbor", "Patronage": "portrait", "Standing army": "legion", "Public schools": "lamp", "Factory acts": "factory",
+    "Public health": "heal", "Social insurance": "alms", "Mass media": "horn", "Open data": "satellite", "Automation dividend": "solar", "Space mobilization": "launchpad", "Planetary stewardship": "tree",
+    "Stellar doctrine": "ark",
+    "Agrarian": "wheat", "Scholarly": "scrolls", "Maritime": "tide", "Pastoral": "ranch", "Martial": "sword", "Mercantile": "wagons", "Artisan": "forge", "Devotional": "candles",
+    "Painting": "portrait", "Wonder": "parthenon",
+    "Holy city": "holycity", "Free city": "free", "Rebels": "rebel", "Loyalty": "loyalty", "Plague": "plague", "Writing work": "epic", "Painting work": "portrait", "Music work": "note", "Orbit": "orbit",
 }
 
 root = Path(__file__).resolve().parent.parent
@@ -376,8 +418,10 @@ faith = (root / "src/religion.gd").read_text()
 OF.update(re.findall(r'^"([^"]+)": \[.*, "([a-z]+)", "[^"]+"\],?\}?$', faith.split("const SITES")[1].split("const UNITS")[0], re.M))
 OF.update(re.findall(r'"([^"]+)": \["([a-z]+)", (?:true|false)\]', faith))
 OF.update(re.findall(r'^"([^"]+)": \["[^"]*", \{.*?\}, "([a-z]+)", "[^"]+"\]', faith, re.M))
+OF.update(re.findall(r'^"([^"]+)": \["[^"]*", \{.*\}, [123], "([a-z]+)"\]', faith.split("const BELIEFS")[1].split("const SITES")[0], re.M))
 out = root / "art/production"
 out.mkdir(exist_ok=True)
+OF.update({'Asteroid capture': 'dig', 'Giant skimming': 'derrick', 'Comet harvest': 'spacewalk', 'Grand tour': 'compass', 'Planetary defense': 'shield', 'Census of stars': 'observatory', 'Seed ships': 'ark', 'Great peace': 'free', 'Lantern': 'lamp', 'Rekindling': 'sunwheel', 'Expedition': 'warp', 'Wormhole expedition': 'warp', 'Warp probe': 'satellite', 'Generation ship': 'ark', 'Probe': 'satellite', 'Mining station': 'mission', 'Voyage': 'warp'})
 for name, d in ART.items():
     (out / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><path d="{d.strip()}" stroke="white" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>\n')
 missing = {v for v in OF.values() if not v.startswith("..")} - ART.keys()

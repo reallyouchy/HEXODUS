@@ -315,4 +315,4 @@ def main():
     if on('sfx'): sfx()
     elif on('disasters'): disasters()
 
-main()
+if __name__ == "__main__": main()
