@@ -226,7 +226,8 @@ func title_galaxy():
  if starmap.galaxy != sim.galaxy: starmap.build(sim.galaxy, sim)
  starmap.selected = ""
  starmap.plain = true
- starmap.pitch = 0.42
+ # Seen from halfway up, the disc fills the screen with its heart above the buttons.
+ starmap.pitch = PI * 0.25
  starmap.distance = 82.0
  starmap.cam.h_offset = 0.0
  starmap.cam.v_offset = -5.0
@@ -383,11 +384,7 @@ func show_title(back = false):
 
 ## The name and the ways in, over the middle of the galaxy. They step aside while a window is open.
 func title_text():
- ui.icon(hud, "Crest", 678, 58, 84, Color.WHITE)
- ui.rule(hud, 487, 100, 166)
- ui.rule(hud, 787, 100, 166)
- ui.txt(hud, "HEXODUS", 401, 132, 638, 120, 103, ui.PALE, true, 1)
- ui.txt(hud, "F R O M    F L I N T    T O    S T A R L I G H T", 438, 250, 565, 34, 16, ui.TEXT, false, 1)
+ ui.wordmark(hud, 720, 74, 112)
  var can = FileAccess.file_exists("user://campaign.sav")
  ui.btn(hud, "New Civilization", 539, 418, 362, 59, open.bind("Setup"), 1, "", 24, true)
  ui.btn(hud, "Continue", 539, 489, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
@@ -397,8 +394,7 @@ func title_text():
  ui.btn(hud, "Join online game", 539, 672, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
  ui.rule(hud, 538, 725, 364)
  ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 747, 325, 30, 14, ui.MUTED, true)
- ui.glyph(hud, "Sound", 1348, 731, 52, 46, toggle_audio, "Sound", 0 if not muted else 5)
- if not OS.has_feature("web"): ui.btn(hud, "Exit", 1186, 734, 143, 41, shutdown, 2, "Quit HEXODUS", 17, true)
+ if not OS.has_feature("web"): ui.btn(hud, "Exit", 1262, 734, 143, 41, shutdown, 2, "Quit HEXODUS", 17, true)
 
 func toggle_audio():
  muted = not muted
@@ -2917,24 +2913,24 @@ func knowledge():
   var at = tree_map.pos[name]
   var known = name in p.tech
   var st = lore.status(sim, p, name, ctx)
-  # Gold is learned, a slow glow is ready to learn, plain teal waits on its requirements and grey lies in the future.
+  # Gold is learned, a slow glow is ready to learn, plain teal waits on its requirements and dim teal lies in the future.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   var chosen_card = name == tree_sel
   if look == "ready":
    var halo = ui.put(canvas, Panel.new(), at.x - 7, at.y - 7, 78, 78)
-   var ring = ui.box(Color("5ff0e038"), Color("8ffff0c8"), 11, 2)
-   ring.shadow_color = Color("4fe6d8a0")
+   var ring = ui.box(Color(ui.SEA, 0.2), Color(ui.SEA, 0.8), 11, 2)
+   ring.shadow_color = Color(ui.SEA, 0.55)
    ring.shadow_size = 15
    halo.add_theme_stylebox_override("panel", ring)
    glows.append(halo)
   var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var fill = {"gold": Color("d9a441"), "ready": Color("2fb3a8"), "open": Color("1f777a"), "future": Color("3a4648")}[look]
-  var edge = {"gold": Color("ffe7a8"), "ready": Color("b8fff5"), "open": Color("58b9b2"), "future": Color("5a686a")}[look]
-  card.add_theme_stylebox_override("normal", ui.box(fill, Color.WHITE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else 1))
-  var col = {"gold": Color("3a2406"), "ready": Color.WHITE, "open": Color(lore.BRANCHES[n.branch]).lightened(0.25), "future": Color("8c9899")}[look]
+  var fill = {"gold": Color("dfba79"), "ready": Color("2a8f90"), "open": Color("1f6b6e"), "future": Color("173f45")}[look]
+  var edge = {"gold": ui.PALE, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
+  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else 1))
+  var col = {"gold": ui.DARK, "ready": ui.PALE, "open": ui.GOLD, "future": Color("6f9a98")}[look]
   ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, col)
-  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": Color("f4d48a"), "ready": Color.WHITE, "open": ui.TEXT, "future": Color("859294")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("7fa6a3")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   if look == "ready": ui.alert(card, 61, 4)
   tree_cards[name] = [card, known, st[1]]
  if glows and not calm:
@@ -2984,8 +2980,8 @@ func tech_list(d, ctx):
    var n = lore.nodes[name]
    var grey = e[0] == "Future"
    var b = ui.btn(a, "", 0, y, 272, 29, find_tech.bind(name), 3 if name == tree_sel else (2 if grey else 0), "%s   ·   %s Age" % [name, sim.AGES[n.age]])
-   ui.icon(b, "../knowledge/" + n.icon, 5, 4, 21, Color("859294") if grey else (ui.GOLD if e[0] == "Known" else Color(lore.BRANCHES[n.branch])))
-   ui.txt(b, name, 33, 1, 208, 26, 14 if name.length() < 28 else 12, Color("859294") if grey else (ui.PALE if e[0] == "Ready to unlock" else (Color("f4d48a") if e[0] == "Known" else ui.TEXT)))
+   ui.icon(b, "../knowledge/" + n.icon, 5, 4, 21, Color("6f9a98") if grey else (ui.SEA if e[0] == "Ready to unlock" else ui.GOLD))
+   ui.txt(b, name, 33, 1, 208, 26, 14 if name.length() < 28 else 12, Color("7fa6a3") if grey else (ui.PALE if e[0] == "Ready to unlock" else (ui.GOLD if e[0] == "Known" else ui.TEXT)))
    if e[0] == "Ready to unlock": ui.alert(b, 256, 14)
    elif e[0] == "Known": ui.txt(b, "✓", 246, 1, 20, 26, 13, ui.SEA, false, 1)
    y += 32
@@ -3098,9 +3094,9 @@ func draw_links(canvas, p):
    var a = tree_cards[src][0].position + Vector2(64, 32)
    var active_link = name == focus or src == focus
    if k > 0:
-    if active_link: canvas.draw_dashed_line(a, b, Color("bfe9e4"), 2.0, 6.0)
+    if active_link: canvas.draw_dashed_line(a, b, ui.SEA, 2.0, 6.0)
     continue
-   var col = Color.WHITE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("4d5d5f")))
+   var col = ui.PALE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("2f6a6d")))
    if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
    var x = a.x + sim.lore.COLUMN * 0.5 - 32
    canvas.draw_polyline(PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b]), col, 2.0, true)

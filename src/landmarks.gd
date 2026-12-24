@@ -501,8 +501,11 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
   29:
    # One long massif over both tiles, rising out of the steppe in spurs and scree: three blunt towers of granite close
    # together at one end, the horns with their dark caps in the middle, and snowy Paine Grande at the other.
-   var env = 1.0 - smoothstep(0.55, 0.95, d)
-   y = lerpf(y, low + 0.02 + 0.03 * n1, env)
+   # Its foot follows the lie of the land: no level apron, and the coast stays where it was.
+   var stray = 0.38 * w.detail.get_noise_3dv(v * 2.1) + 0.14 * n1
+   var env = 1.0 - smoothstep(0.32, 0.95, d + absf(stray))
+   var moor = 0.13 * absf(w.ridges.get_noise_3dv(v * 2.7)) + 0.035 * n1 + 0.012 * n2
+   y = lerpf(y, maxf(y * 0.5, low) + moor, env * (1.0 - smoothstep(0.02, 0.22, sea)))
    var over = s - PAINE
    var past = maxf(0.0, maxf(-f - 0.05, f - 1.08))
    var spur = 0.5 + 0.5 * sin(f * 21.0 + 5.0 * n1 + 2.0 * over)

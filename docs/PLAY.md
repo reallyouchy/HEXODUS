@@ -140,7 +140,8 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **The National Museum.** Six connected rooms hold everything your cities show. Arrow keys walk from piece to piece; drag to pick one up and turn it; music plays at the music volume. Pieces without a home stand grey at the end of each room.
 - **Conquest.** Only melee troops take a city.
 - **Land.** Angel Falls, Table Mountain (three tiles), the Cliffs of Moher, Acadia (two tiles), Bromo, Fuji, Kilimanjaro, Vesuvius, Krakatoa, Parícutin and Torres del Paine are reshaped, and hills now run down to a wonder instead of ending in a ring.
-- **Disasters.** Cyclones have an eye, a wall and turning arms. Tsunamis spread from the sea floor, break on the shore and drown the lowlands.
+- **Title screen.** The galaxy fills the middle of the screen, and the name wears a hexagon.
+- **Disasters.** Hurricanes wind the sky's own clouds round a small eye, up where the storm clouds are. Tsunamis spread from the sea floor, break on the shore and drown the lowlands.
 - **Interface.** The whole knowledge tree is always drawn: gold is learned, glowing is ready, teal is open and grey is still to come.
 
 ## New in 0.35

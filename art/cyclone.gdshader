@@ -13,6 +13,8 @@ uniform vec3 az=vec3(0.,0.,1.);
 uniform float ball=10.;
 uniform float tile=1.;
 uniform float lie=0.;
+uniform float turn=0.;
+uniform float golden=0.;
 uniform float ring=0.;
 uniform float tall=.3;
 uniform sampler2D coast : filter_linear, repeat_enable, hint_default_white;
@@ -23,30 +25,31 @@ varying vec3 q_;
 varying vec3 up_v;
 float vn(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
 float fbm(vec3 q){return vn(q)*.5+vn(q*2.1+3.)*.28+vn(q*4.7+7.)*.22;}
-const float EYE=.27;
+const float EYE=.15;
+const float WALL=.16;
 float arms(float a,float r){return .5+.5*sin(2.*a+6.4*log(r+.12));}
+// The same place in a storm that has been wound up less, so that puffs stay round.
+vec2 calm(float a,float r){float t=a+.7*log(r+.3);return vec2(cos(t),sin(t))*r;}
 vec2 wind(float a,float r){float t=a+2.5*log(r+.12);return vec2(cos(t),sin(t))*r;}
 // Returns the turning angle, the radius and the height of a point of the cross-section.
 vec3 cut(vec2 uv){
 	float a=uv.x*6.28318;
 	if(part==0){
-		float s=a+TIME*.55;
+		float s=a+turn;
 		float r,y;
-		if(uv.y<.4){
-			float h=uv.y/.4;
-			r=EYE+.03*h+.12*pow(h,3.);
-			y=.02+.42*h;
-			// Columns of cloud wind up the wall.
-			float t=vn(vec3(cos(s+h*1.3)*4.,sin(s+h*1.3)*4.,h*2.2+seed));
-			r-=.05*(t-.5)*smoothstep(0.,.25,h);
+		if(uv.y<WALL){
+			// A small eye: its wall curves back like the inside of a trumpet.
+			float h=uv.y/WALL;
+			r=EYE+.02*h+.09*pow(h,3.);
+			y=.03+.27*h;
+			r-=.02*(vn(vec3(cos(s+h)*4.,sin(s+h)*4.,h*2.+seed))-.5)*smoothstep(0.,.25,h);
 		}else{
-			float h=(uv.y-.4)/.6;
-			r=EYE+.15+2.45*pow(h,1.25);
-			y=.44+.07*sin(min(h*6.,1.57))-.40*pow(h,.8);
-			// Every lump is drawn out along the arms.
+			// A broad, low shield that thins toward its rim.
+			float h=(uv.y-WALL)/(1.-WALL);
+			r=EYE+.11+3.0*pow(h,1.25);
+			y=.27-.05*smoothstep(0.,.1,h)+.035*sin(min(h*9.,1.57))-.17*h;
 			vec2 e=wind(s,r);
-			float arm=arms(s,r)-.5;
-			y+=(.13*(vn(vec3(e*4.2,seed))-.45)+.05*(vn(vec3(e*10.,seed+4.))-.5))*(1.-.4*h)+.13*arm*smoothstep(.08,.35,h)*(1.-.5*h);
+			y+=(.075*(vn(vec3(e*4.2,seed))-.45)+.07*(vn(vec3(calm(s,r)*8.5,seed+4.))-.5))*smoothstep(0.,.12,h)+.07*(arms(s,r)-.5)*smoothstep(.12,.4,h);
 		}
 		return vec3(a,r,max(y,.015));
 	}
@@ -58,8 +61,8 @@ vec3 cut(vec2 uv){
 	vary*=(1.+.45*smoothstep(c.x-.7,c.x-.05,ring))*(1.-.97*past);
 	float at_=min(ring,c.y);
 	float fall_=smoothstep(c.x-.2,c.x+.2,ring);
-	if(uv.y<.6){float t=uv.y/.6;r=at_-.62*(1.-t);y=pow(smoothstep(0.,1.,t),1.35);}
-	else{float t=(uv.y-.6)/.4;r=at_+(.09+.13*fall_)*(exp(-pow((t-.16)/.2,2.))-.527)+.10*t*t;y=cos(t*1.5708);}
+	if(uv.y<.6){float t=uv.y/.6;r=at_-.30*(1.-t);y=pow(smoothstep(0.,1.,t),1.35);}
+	else{float t=(uv.y-.6)/.4;r=at_+(.035+.06*fall_)*(exp(-pow((t-.16)/.2,2.))-.527)+.04*t*t;y=cos(t*1.5708);}
 	return vec3(a,max(r,0.),y*tall*vary);
 }
 vec3 spot(vec3 c){
@@ -80,26 +83,24 @@ void fragment(){
 	vec3 col=tone;float a=1.;vec3 glow=vec3(0.);
 	float r=q_.y;
 	if(part==0){
-		float s=q_.x+TIME*.55;
-		vec2 e=wind(s,r);
-		float n=fbm(vec3(e*3.6,seed));
-		float m=fbm(vec3(e*9.,seed+TIME*.05));
-		bool wall=UV.y<.4;
-		float h=wall?UV.y/.4:(UV.y-.4)/.6;
-		if(wall){
-			float streak=fbm(vec3(cos(s+h*1.3)*7.,sin(s+h*1.3)*7.,h*2.6+seed));
-			col=mix(vec3(.12,.14,.19),vec3(.44,.47,.52),smoothstep(.0,1.,h*.75+.7*(streak-.42)));
-			a=smoothstep(0.,.12,h+.12*(streak-.5))*.98;
-		}else{
+		float s=q_.x+turn;
+		// Only the body of the storm: the vapour that gives it its heads is laid over this by the game's own clouds.
+		vec2 q=calm(s,r);
+		float n=fbm(vec3(q*3.4,seed));
+		float m=fbm(vec3(q*9.,seed+turn*.1));
+		vec3 shade=mix(vec3(.47,.54,.65),vec3(.46,.37,.48),golden);
+		vec3 light=mix(vec3(.66,.70,.80),vec3(.95,.72,.52),golden);
+		// The eye is lined by that vapour alone.
+		if(UV.y<WALL)a=0.;
+		else{
 			float arm=arms(s,r)-.5;
-			// A solid shield round the eye, then two long arms with thinner bands and clear air between.
-			float shield=1.-smoothstep(.10,.42,h);
-			float band=.5+.5*sin(5.*s+15.*log(r+.12)+3.*n);
-			float d=n*.55+m*.35+1.05*arm*smoothstep(.06,.3,h)+.16*(band-.5)+.45*shield-.22*h;
-			a=max(smoothstep(.22,.74,d+.45*(m-.5)),.42*smoothstep(.35,.7,n*.6+m*.4))*(1.-smoothstep(.66,1.,h+.3*(n-.5)))*.96;
-			col=mix(vec3(.15,.18,.24),vec3(.50,.52,.56),smoothstep(.22,.85,n*.45+m*.35+.55*arm*smoothstep(0.,.3,h)+.16+.12*shield));
+			float d=.50+.75*(1.-smoothstep(.45,1.15,r))+.95*arm*smoothstep(.45,1.1,r)+1.1*(n-.5)+.6*(m-.5)-.2*max(0.,r-.9);
+			a=smoothstep(.25,.95,d)*(1.-smoothstep(1.3,2.2,r+1.2*(n-.5)))*.95*smoothstep(.44,.60,r+.12*(n-.5));
+			float band=.5+.5*sin(3.*s+9.6*log(r+.12)+.8);
+			band=mix(arm+.5,band,1.-smoothstep(.45,1.1,r));
+			col=mix(shade*.82,light,clamp(-.05+.75*band+.9*(n-.5)+.8*(m-.5),0.,1.));
 		}
-		glow=col*.30*(1.-.8*night);
+		glow=col*.28*(1.-.8*night);
 		a*=smoothstep(0.,.12,age)*(1.-smoothstep(.86,1.,age));
 		ROUGHNESS=1.;SPECULAR=0.;
 	}else{
@@ -118,9 +119,9 @@ void fragment(){
 	}
 	if(a<.02)discard;
 	vec3 nn=normalize(NORMAL);
-	if(dot(nn,up_v)<0.&&!(part==0&&UV.y<.4))nn=-nn;
+	if(dot(nn,up_v)<0.&&!(part==0&&UV.y<WALL))nn=-nn;
 	if(dot(nn,VIEW)<0.)nn=normalize(nn-1.02*dot(nn,VIEW)*VIEW);
-	if(part==0)nn=normalize(mix(nn,up_v,.45));
+	if(part==0)nn=normalize(mix(nn,up_v,.6));
 	NORMAL=nn;
 	ALBEDO=min(col,vec3(1.));
 	EMISSION=glow;

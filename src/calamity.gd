@@ -346,16 +346,96 @@ func clouds_over(e, tone, n):
 
 func hurricane(e):
  # A small eye of clear sky in the middle, a standing wall of cloud all round it, and a roof that falls away in arms.
- for k in 2:
-  var mat = lathe(e, 0, e.n, {"seed": 3.0 + k * 9.0, "lie": ground(e.n, e.at) * 0.5 + 0.02 * k * e.u})
-  mat.render_priority = 3 + k
- spray(e, e.stage, {"n": 40, "life": 3.0, "ring": 0.55, "inner": 0.4, "tall": 0.06, "around": 0.5, "speed": 0.05, "size": 0.26, "start": 0.7, "at": Vector3(0, 0.46 * e.u, 0), "tint": [Color(0.86, 0.89, 0.94, 0.0), Color(0.95, 0.97, 1.0, 0.6), Color(0.86, 0.89, 0.94, 0.0)], "order": 8, "off": 8.0})
- drape(e, e.n, 2.3, 7, {"tone": Color(0.03, 0.05, 0.09)}, 0.0, 0.0, 18, 0.02)
+ # It hangs where thunderheads and rain cloud do, clear of the hills.
+ var lie = maxf(0.44, ground(e.n, e.at) + 0.2)
+ var mat = lathe(e, 0, e.n, {"seed": 3.0, "lie": lie})
+ mat.render_priority = 3
+ # Over that body stand the same balls of vapour that every other cloud is made of.
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_custom_data = true
+ mm.mesh = coil(e.u / g.R * 0.5)
+ mm.instance_count = 1
+ mm.set_instance_transform(0, Transform3D())
+ var node = MultiMeshInstance3D.new()
+ node.multimesh = mm
+ node.cast_shadow = 0
+ node.custom_aabb = AABB(Vector3.ONE * -4.0, Vector3.ONE * 8.0)
+ var air = ShaderMaterial.new()
+ air.shader = preload("res://art/clouds.gdshader")
+ air.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+ air.set_shader_parameter("clear", 0.0)
+ air.set_shader_parameter("curve", e.u / g.R * 0.5)
+ air.render_priority = 4
+ node.material_override = air
+ e.node.add_child(node)
+ var way = g.pose(e.n)
+ var sky = g.clouds.mats[0]
+ var wind = func(t):
+  var spin = 0.45 * t
+  node.transform = Transform3D(way * Basis(Vector3.UP, spin) * Basis.from_scale(Vector3.ONE * e.u), e.n * (g.R + lie))
+  mm.set_instance_custom_data(0, Color(0.16, 0.37, smoothstep(0.0, 1.3, t) * (1.0 - smoothstep(8.4, 9.9, t)), 0.0))
+  mat.set_shader_parameter("turn", spin)
+  for k in ["night", "golden", "sun_dir", "flash"]:
+   var v = sky.get_shader_parameter(k)
+   if v != null: air.set_shader_parameter(k, v)
+  var gold = sky.get_shader_parameter("golden")
+  if gold != null: mat.set_shader_parameter("golden", gold)
+ wind.call(0.0)
+ node.create_tween().tween_method(wind, 0.0, LENGTH.Hurricane, LENGTH.Hurricane)
+ drape(e, e.n, 2.9, 7, {"tone": Color(0.03, 0.05, 0.09)}, 0.0, 0.0, 18, 0.02)
  rain(e, 260, 0.95, 0.6)
  # Leaves and roof tiles go round the foot of the wall, and spray is torn off the ground.
  spray(e, e.stage, {"n": 60, "life": 1.3, "ring": 0.6, "inner": 0.25, "tall": 0.2, "dir": Vector3(0, 1, 0), "speed": 0.2, "whirl": 0.0, "around": 1.9, "lump": Vector3(0.026, 0.007, 0.012), "size": 1.0, "start": 1.0, "at": Vector3(0, 0.14 * e.u, 0), "tint": [Color(0.4, 0.33, 0.22), Color(0.3, 0.38, 0.2)], "on": 1.0, "off": 8.4})
  spray(e, e.stage, {"n": 48, "life": 1.6, "ring": 0.6, "inner": 0.25, "around": 1.5, "speed": 0.1, "size": 0.36, "at": Vector3(0, 0.07 * e.u, 0), "tint": [Color(0.8, 0.86, 0.92, 0.0), Color(0.82, 0.88, 0.94, 0.5), Color(0.85, 0.9, 0.95, 0.0)], "on": 0.8, "off": 8.4})
  tremble(e, 0.3, 0.5, 9.0)
+
+## The heads of a cyclone, in tile widths: a ring of towers round the eye, a crowded shield, and arms that thin into tufts.
+const GOLDEN = 2.399963
+var coiled
+func coil(bend):
+ if coiled: return coiled
+ var rng = RandomNumberGenerator.new()
+ rng.seed = 41
+ var puffs = []
+ for k in 34:
+  var a = k * TAU / 34.0
+  var r = rng.randf_range(0.07, 0.095)
+  puffs.append([Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.42, 0.48) + Vector3(0, rng.randf_range(0.24, 0.3), 0), Vector3(r, r, r), 0.55 + 0.45 * rng.randf()])
+ # Shaded heads climb the inside of the ring, so the eye has depth.
+ for k in 44:
+  var a = k * GOLDEN
+  var f = k / 43.0
+  puffs.append([Vector3(cos(a), 0, sin(a)) * lerpf(0.43, 0.41, f) + Vector3(0, lerpf(0.06, 0.2, f), 0), Vector3.ONE * rng.randf_range(0.06, 0.085), 0.1 + 0.45 * f])
+ while puffs.size() < 600:
+  var q = 0.5 + 2.12 * pow(rng.randf(), 0.9)
+  var a = rng.randf() * TAU
+  var arm = 0.5 + 0.5 * sin(2.0 * a + 6.4 * log(q + 0.12))
+  var thick = 1.0 - smoothstep(0.45, 1.1, q)
+  # Most heads stand along the arms; between them the sky shows.
+  if rng.randf() > maxf(thick, smoothstep(0.55, 0.95, arm) * (1.0 - smoothstep(1.6, 2.6, q))): continue
+  # Bands of the shield: bright crests that curl in to the eye, with blue shade in the furrows between them.
+  var band = 0.5 + 0.5 * sin(3.0 * a + 9.6 * log(q + 0.12) + 0.8)
+  band = lerpf(arm, band, thick)
+  if band < 0.42 and rng.randf() < 0.8: continue
+  var r = lerpf(0.13, 0.055, smoothstep(0.6, 2.6, q)) * rng.randf_range(0.65, 1.3) * lerpf(0.75, 1.0, arm)
+  var y = lerpf(0.27, 0.12, smoothstep(0.3, 2.4, q)) + 0.1 * (band - 0.5) + 0.02 * rng.randf()
+  puffs.append([Vector3(cos(a) * q, y, sin(a) * q), Vector3(r * 1.1, r * 0.75, r), clampf(smoothstep(0.1, 0.9, band) + rng.randf_range(-0.15, 0.15), 0.0, 1.0)])
+ puffs.sort_custom(func(a, b): return a[0].y < b[0].y)
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for p in puffs:
+  var flat = Vector2(p[0].x, p[0].z).length()
+  var at = p[0] - Vector3(0, bend * flat * flat, 0)
+  var out = (Vector3(p[0].x, 0, p[0].z).normalized() * 0.55 + Vector3(0, lerpf(-0.5, 0.8, p[2]), 0)).normalized()
+  for c in [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]:
+   st.set_normal(out)
+   st.set_color(Color(0.0, p[2] * 0.95 - 0.2, fposmod(p[0].x * 7.3 + p[0].z * 13.7, 1.0), 1.0))
+   st.set_uv(Vector2(c[0], c[1]))
+   st.set_uv2(Vector2((p[1].x + p[1].z) * 0.5, p[1].y))
+   st.add_vertex(at)
+ coiled = st.commit()
+ return coiled
 
 ## A surface that runs all the way round a point on the globe. The shader gives it its shape.
 const LATHE = preload("res://art/cyclone.gdshader")
@@ -396,7 +476,7 @@ func tsunami(e):
  var mid = epicentre(e)
  var off = mid.distance_to(e.n) / g.w.spacing
  var far = off + 1.25
- var tall = 0.24 + 0.06 * e.sev
+ var tall = 0.085 + 0.02 * e.sev
  var node = Node3D.new()
  e.node.add_child(node)
  stand(node, mid, (e.n - mid), e.at)
@@ -435,7 +515,7 @@ func tsunami(e):
  for k in 14:
   var spot = Node3D.new()
   e.node.add_child(spot)
-  spray(e, spot, {"n": 12, "life": 0.9, "box": Vector3(0.3, 0.02, 0.03), "at": Vector3(0, tall * 0.85, 0.05) * e.u, "dir": Vector3(0, 1, 0.8), "speed": 0.36, "fall": 0.7, "spread": 32.0, "size": 0.16, "tint": [Color(0.95, 0.98, 1, 0.85), Color(0.9, 0.96, 1, 0.0)], "on": 1.5, "off": 5.0, "order": 5})
+  spray(e, spot, {"n": 12, "life": 0.9, "box": Vector3(0.3, 0.02, 0.03), "at": Vector3(0, tall * 0.85, 0.05) * e.u, "dir": Vector3(0, 1, 0.8), "speed": 0.2, "fall": 0.7, "spread": 32.0, "size": 0.09, "tint": [Color(0.95, 0.98, 1, 0.85), Color(0.9, 0.96, 1, 0.0)], "on": 1.5, "off": 5.0, "order": 5})
   var turn = k * TAU / 14.0
   var way = frame_.x * cos(turn) + frame_.z * sin(turn)
   var edge = shore[int(k * 128 / 14.0)]

@@ -157,7 +157,7 @@ func build():
   block(Vector3(STEP, 0.42, 0.14), Vector3(x, FLOOR + 0.21, BACK + 0.07), pale)
   block(Vector3(STEP, 0.035, 0.18), Vector3(x, FLOOR + 0.44, BACK + 0.08), gold)
   block(Vector3(STEP, 0.1, 15.0), Vector3(x, FLOOR - 0.05, 3.0), floor_)
-  # Between bays a pilaster; between rooms an arch that spans the whole hall.
+  # The wall runs on without a break. Only the doorway into the next room has columns.
   if k == 0 or bays[k - 1].room != r:
    for z in [BACK + 0.4, 7.6]: pillar(x - STEP * 0.5, z, 0.34, pale, gold)
    var sign_ = Label3D.new()
@@ -169,7 +169,6 @@ func build():
    sign_.outline_size = 0
    sign_.position = Vector3(x - 3.0, 2.75, BACK + 0.06)
    stage.add_child(sign_)
-  else: block(Vector3(0.4, TOP - FLOOR, 0.24), Vector3(x - STEP * 0.5, (TOP + FLOOR) * 0.5, BACK + 0.12), pale)
  pillar((bays.size() - 0.5) * STEP, BACK + 0.4, 0.34, pale, gold)
 
 func pillar(x, z, r, pale, gold):

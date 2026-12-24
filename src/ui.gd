@@ -119,6 +119,32 @@ func txt(parent, s, x, y, w, h = 28, size = 18, color = TEXT, roman = false, ali
  if wrap: a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  return put(parent, a, x, y, w, h)
 
+## The name of the game, centred on a point, with a hexagon for its O. The sides are cut heavier than the slopes, as Cinzel cuts its round letters.
+func wordmark(parent, x, y, size):
+ var el = Control.new()
+ el.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var cap = size * 0.7
+ var wide = cap * 0.93
+ var gap = size * 0.055
+ var a = ROMAN.get_string_size("HEX", 0, -1, size).x
+ var b = ROMAN.get_string_size("DUS", 0, -1, size).x
+ var all = a + b + wide + gap * 2.0
+ el.draw.connect(func():
+  el.draw_string(ROMAN, Vector2(0, cap), "HEX", 0, -1, size, PALE)
+  el.draw_string(ROMAN, Vector2(a + wide + gap * 2.0, cap), "DUS", 0, -1, size, PALE)
+  var mid = Vector2(a + gap + wide * 0.5, cap * 0.5)
+  var outer = []
+  var inner = []
+  for k in 6:
+   var d = Vector2(sin(k * PI / 3.0) / 0.8660254, -cos(k * PI / 3.0))
+   outer.append(mid + d * Vector2(wide * 0.5, cap * 0.54))
+   inner.append(mid + d * Vector2(wide * 0.5 - size * 0.085, cap * 0.54 - size * 0.062))
+  for k in 6:
+   var n = (k + 1) % 6
+   el.draw_colored_polygon(PackedVector2Array([outer[k], outer[n], inner[n], inner[k]]), PALE)
+  for ring in [outer, inner]: el.draw_polyline(PackedVector2Array(ring + [ring[0]]), PALE, 1.0, true))
+ return put(parent, el, x - all * 0.5, y - cap * 0.5, all, cap)
+
 func icon(parent, k, x, y, width = 24, c = GOLD):
  var el = TextureRect.new()
  if k not in icons: icons[k] = load("res://art/crest.svg" if k == "Crest" else "res://art/icons/" + k + ".svg")

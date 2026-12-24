@@ -16,10 +16,6 @@ void fragment(){
 	float plaster=.93+.09*grain(p*2.2)+.05*grain(p*13.)+.03*grain(p*60.);
 	float soft=exp(-dot(p-vec2(0.,3.2),p-vec2(0.,3.2))*.085);
 	float wash=lamp(p,vec2(-3.1,.7),vec2(-2.2,6.),.34)+lamp(p,vec2(3.1,.7),vec2(2.2,6.),.34)+.8*exp(-dot((p-vec2(0.,2.6))*vec2(.55,.8),(p-vec2(0.,2.6))*vec2(.55,.8)));
-	// A raised panel: a thin line of light along its top, shade below.
-	vec2 b=abs(p-vec2(0.,3.55))-vec2(3.9,2.35);
-	float rim=max(b.x,b.y);
-	float line=smoothstep(.05,.0,abs(rim))*.16-smoothstep(.07,.0,abs(rim+.07))*.22;
-	vec3 c=vec3(.225,.22,.215)*plaster*(1.+line)*(vec3(.22+.75*soft)+hue*wash*2.3*lit);
+	vec3 c=vec3(.225,.22,.215)*plaster*(vec3(.22+.75*soft)+hue*wash*2.3*lit);
 	ALBEDO=c+(hash(FRAGCOORD.xy)-.5)*.007;
 }
