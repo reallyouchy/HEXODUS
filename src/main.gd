@@ -382,17 +382,17 @@ func show_title(back = false):
  else: title_galaxy()
  if not back: title_text()
 
-## The name and the ways in, over the middle of the galaxy. They step aside while a window is open.
+## The name and the ways in, as one block in the middle of the screen. They step aside while a window is open.
 func title_text():
- ui.wordmark(hud, 720, 74, 112)
+ ui.wordmark(hud, 720, 232, 112)
  var can = FileAccess.file_exists("user://campaign.sav")
- ui.btn(hud, "New Civilization", 539, 418, 362, 59, open.bind("Setup"), 1, "", 24, true)
- ui.btn(hud, "Continue", 539, 489, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
- ui.btn(hud, "Load", 724, 489, 177, 50, func(): open("Saves"), 0, "Saved games", 21, true)
- ui.btn(hud, "Encyclopedia", 539, 550, 362, 50, func(): open("Field Guide"), 0, "", 21, true)
- ui.btn(hud, "Settings", 539, 611, 362, 50, func(): open("Settings"), 0, "", 21, true)
- ui.btn(hud, "Join online game", 539, 672, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
- ui.rule(hud, 538, 725, 364)
+ ui.btn(hud, "New Civilization", 539, 314, 362, 59, open.bind("Setup"), 1, "", 24, true)
+ ui.btn(hud, "Continue", 539, 385, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
+ ui.btn(hud, "Load", 724, 385, 177, 50, func(): open("Saves"), 0, "Saved games", 21, true)
+ ui.btn(hud, "Encyclopedia", 539, 446, 362, 50, func(): open("Field Guide"), 0, "", 21, true)
+ ui.btn(hud, "Settings", 539, 507, 362, 50, func(): open("Settings"), 0, "", 21, true)
+ ui.btn(hud, "Join online game", 539, 568, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
+ ui.rule(hud, 538, 621, 364)
  ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 747, 325, 30, 14, ui.MUTED, true)
  if not OS.has_feature("web"): ui.btn(hud, "Exit", 1262, 734, 143, 41, shutdown, 2, "Quit HEXODUS", 17, true)
 
