@@ -902,7 +902,6 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var rough = w.ridges.get_noise_3dv(v * 7.0)
    var fine = w.ridges.get_noise_3dv(v * 17.0)
    var bend = thor_bend(w, f, v)
-   var side = signf(s - bend)
    var out = absf(s - bend)
    var half = 0.17 + 0.05 * sin(f * 2.3 + 1.0) + 0.06 * n1
    # The valley sides: a U, steep in the middle and easing out above, notched by side streams.
@@ -922,13 +921,12 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     var wall = smoothstep(FOOT, BRINK, past)
     var back = pow(clampf(1.0 - maxf(0.0, past - 0.08) / 0.78, 0.0, 1.0), 1.45)
     var thor = big * sky * wall * back * (1.0 + 0.16 * rough * smoothstep(0.02, 0.2, past) + 0.05 * fine)
-    form = smax(form, thor, 0.04)
+    form = smax(form, thor, 0.001 + 0.04 * wall)
    # Across the pass, lower and farther off, stand two blunt towers of Asgard.
-   if side > 0.0:
-    for e in [[0.24, 0.34, 0.2, 0.3], [-0.16, 0.42, 0.19, 0.25]]:
-     var drum = Vector2(f - e[0], out - half - e[1])
-     var q = drum.length() + 0.05 * n1 + 0.02 * fine
-     form = smax(form, big * e[3] * (1.0 - smoothstep(e[2] * 0.4, e[2] * 1.35, q)) * (1.0 + 0.15 * n1), 0.05)
+   for e in [[0.24, 0.34, 0.2, 0.3], [-0.16, 0.42, 0.19, 0.25]]:
+    var q = Vector2(f - e[0], s - bend - half - e[1]).length() + 0.05 * n1 + 0.02 * fine
+    var drum = 1.0 - smoothstep(e[2] * 0.4, e[2] * 1.35, q)
+    form = smax(form, big * e[3] * drum * (1.0 + 0.15 * n1), 0.001 + 0.05 * drum)
    # Toward the sea it breaks off as every coast about it does, in ribs and gullies down to banded cliffs.
    form += big * (0.05 * rough + 0.02 * fine) * smoothstep(0.12, 0.35, past)
    y = lerpf(y, maxf(low + form, y * smoothstep(0.0, 0.3, sea)), env * (1.0 - smoothstep(0.16, 0.42, sea + 0.12 * n1)))
