@@ -8,6 +8,13 @@ var plain = false:
   if nodes.has("Home"): for c in nodes.Home.get_children(): c.visible = not v
   for sys in galaxy.systems if galaxy else []: if sys.kind == "Black hole" and nodes.has(sys.name) and sys.name != "Core": nodes[sys.name].visible = not v
   moving.visible = not v
+  light_disc()
+
+var disc
+func light_disc():
+ if disc == null: return
+ disc.set_shader_parameter("dust", 0.3 if plain else 1.0)
+ disc.set_shader_parameter("haze", 0.11 if plain else 0.0)
 
 func _ready():
  super()
@@ -70,6 +77,8 @@ func build(g, s):
  smoke.set_shader_parameter("chart", preload("res://art/space/galaxy.webp"))
  smoke.set_shader_parameter("steps", 20 if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") else 34)
  smoke.render_priority = -20
+ disc = smoke
+ light_disc()
  body.material_override = smoke
  body.cast_shadow = 0
  body.sorting_offset = -200.0

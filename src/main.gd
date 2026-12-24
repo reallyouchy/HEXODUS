@@ -228,9 +228,9 @@ func title_galaxy():
  starmap.plain = true
  # Close and low, with as much sky above the disc as below it.
  starmap.pitch = 0.42
- starmap.distance = 82.0
+ starmap.distance = 72.0
  starmap.cam.h_offset = 0.0
- starmap.cam.v_offset = -11.3
+ starmap.cam.v_offset = -9.9
  starmap.visible = true
  starmap.cam.current = true
 
@@ -1879,7 +1879,6 @@ func next_turn():
  elif actor and actor not in sim.units: select(home(), false)
  elif settle and settle.owner != sim.active: select(home(), false)
  if sim.humans == 1 and sim.p.tech.size() > old:
-  fresh_tech = "%d:%d:" % [sim.turn, sim.active]
   sfx("discover")
   var key = sim.p.tech.back()
   var opens=sim.lore.unlocks(sim,key).slice(0,3)
@@ -1940,10 +1939,9 @@ func cycle_unit():
 ## Units still waiting for orders this turn: moves left, not fortified, not skipped, not yet moved.
 func idle_units():
  return sim.troops(sim.active).filter(func(u):
-  return u.mp > 0 and u.mp >= sim.moves(u.owner, u.kind) and not u.get("fortified", false) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile")
+  return u.mp > 0 and u.mp >= sim.moves(u.owner, u.kind) and (not u.get("fortified", false) or u.get("alert", -1) == sim.turn) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile")
 
 var seen_todo = {}
-var fresh_tech = ""
 ## Everything the player should look at before ending the turn, in order.
 ## Choices other than units come up once a turn; units until each has acted or been skipped.
 func pending():
@@ -1961,7 +1959,7 @@ func pending():
  if sim.has("Language") and not p.trad.has(p.age) and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): legend_tab = 0; open("Legends")])
  if Faiths.prophet(sim, p) and not Faiths.complete(p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
- if (fresh_tech == key or not p.target) and not seen_todo.has(key + "tech"): out.append(["Choose a discovery", key + "tech", open.bind("Knowledge")])
+ if not seen_todo.has(key + "tech") and not sim.studying(p) and not ready_techs().is_empty(): out.append(["Choose tech", key + "tech", open.bind("Knowledge")])
  if sim.Governors.waiting(sim, p) and p.gov and sim.towns(p.id) and not seen_todo.has(key + "governor"): out.append(["Governor waiting", key + "governor", func(): gov_tab = "Governors"; open("Government")])
  var idle = idle_units()
  if idle: out.append(["Unit needs orders", "", cycle_unit])
@@ -2199,7 +2197,7 @@ func top_bar():
  var made = p.get("industry", {}).get("made", {})
  for j in list.size():
   var k = list[j]
-  var n = p.stock.get(k, 0)
+  var n = sim.held(p, k)
   var cell = ui.put(bar, Control.new(), x + j * step, 6, step, 42)
   cell.name = "Stock" + k
   cell.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -2516,9 +2514,22 @@ func promote(k):
  rebuild()
 
 func fortify_unit():
- var msg = sim.fortify(actor)
- if msg: toast(msg)
+ hold_ground(sim.fortify(actor))
+
+func guard_unit(): hold_ground(sim.stand_guard(actor))
+
+## A unit that digs in has its orders, so it is let go.
+func hold_ground(msg):
+ if msg: toast(msg); return
+ sfx("step")
+ select(-1, false)
  rebuild()
+
+func deposit():
+ var msg = sim.deposit(actor)
+ toast(msg if msg else sim.p.events[0])
+ if not msg: sfx("gather")
+ update_map(true)
 
 func combine():
  var msg = sim.merge(actor)
@@ -3210,6 +3221,7 @@ func learn_tech(k):
 
 func pick_tech(k):
  sim.p.target = k
+ sim.p.suggested = ""
  toast("Goal: " + k)
  rebuild()
 
@@ -4640,7 +4652,7 @@ const GUIDE = [
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Materials go into one stockpile shared by all your cities, shown in the top bar. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines share a surplus with other linked cities. A fully powered city makes 12% more industry and 20% more scholarship."],
  ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
- ["Hunting and gathering","Hunt or gather brings home one thing the land offers, by chance: game, fruit, wood, stone or whatever deposit lies there. After Stone Tools, hunters carry axes and can also choose to cut wood or quarry stone. It heals a hunter by 5 HP per point of local food. Fire is learned by gathering on a food resource or killing a wild animal, and Seafaring by gathering beside a river, a wetland or the sea."],
+ ["Hunting and gathering","Hunt or gather brings home one thing the land offers, by chance: game, fruit, wood, stone or whatever deposit lies there. After Stone Tools, hunters carry axes and can also choose to cut wood or quarry stone. The band keeps what it finds in its own stockpile. Inside a settlement's territory, Deposit stockpile hands it to your people, which takes no movement. Before your first settlement, discoveries draw on what your bands carry. Each hunt heals a band by 15 HP, and 10 more per point of local food. Fire is learned by gathering on a food resource or killing a wild animal, and Seafaring by gathering beside a river, a wetland or the sea."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave your stockpile at once, and cancelling gives them back. Gold can finish the industry at three gold each, but wonders cannot be bought. Research Currency first. Click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
@@ -4654,8 +4666,8 @@ const GUIDE = [
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Illegitimate rule over people of another culture strains loyalty."],
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Sanctions, ultimatums, reparations and vassalage are tools of pressure. The world assembly grows with the ages."],
- ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. "],
- ["Supply","Units are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
+ ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
+ ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, legitimacy and loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and legitimacy and strains the country for four turns."],
  ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
  ["Space", "The Moon landing opens the solar system. Once Rocketry is known any unit can be sent to orbit, and from there to other worlds. Build collectors, depots and foundries, capture asteroids, skim the giants. Everything you do is visible there. Solar storms are the danger, and radiation shields the answer. Interstellar Propulsion opens the galaxy: claim systems, relay your reach outward and fight off raiders. Black Hole Singularity opens the cosmic web: raise filament gates to join galaxies to home, and hold back the Hush, which silences clusters one by one. Energy, antimatter and dark energy pay for each. Space or Enter ends a turn from any of these maps."],

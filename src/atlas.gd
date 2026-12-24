@@ -82,6 +82,7 @@ func rebuild(full=true):
  last_lanes[game.active] = partners
  route_key = []
  if game.p.seen.size() != mini_seen: smooth_minimap()
+ else: paint_holders()
  weather.clear()
  var rng = RandomNumberGenerator.new()
  rng.seed = game.turn
@@ -224,7 +225,7 @@ func _draw():
      if pt.x < 0.0 or pt.x > 1440.0 or pt.y < 8.0 or pt.y > 760.0: continue
      var pole = game.world.tiles[j].p.y > 0.0
      if not nearest.has(pole) or pt.distance_squared_to(Vector2(720, 405)) < nearest[pole].distance_squared_to(Vector2(720, 405)): nearest[pole] = pt
-    for pole in nearest: tag(nearest[pole], "✦  " + ("Aurora Borealis" if pole else "Aurora Australis"), Color("b0f7df"), 14)
+    for pole in nearest: named(nearest[pole], "Aurora Borealis" if pole else "Aurora Australis", -1, "Star")
    elif i in game.p.seen: named(globe.screen(i, 0.9), game.world.tiles[i].natural, game.world.tiles[i].owner, "Star")
  if globe.lens in [6, 7]: draw_flows()
  if globe.lens == 8: draw_lanes()
@@ -661,6 +662,25 @@ func smooth_minimap():
   mini_mat.set_shader_parameter("links", ImageTexture.create_from_image(links))
   mini_mat.set_shader_parameter("spacing", tiles[0].p.distance_to(tiles[tiles[0].adj[0]].p))
  paint_minimap(mini_mat, game.p.seen)
+ paint_holders()
+
+## Territory in the colour of its people, as far as this people knows the land.
+var holders_mark = 0
+func paint_holders():
+ var tiles = game.world.tiles
+ var who = PackedInt32Array()
+ who.resize(tiles.size())
+ who.fill(-1)
+ for i in game.p.seen: who[i] = tiles[i].owner
+ var mark = hash([who, game.active])
+ if mark == holders_mark: return
+ holders_mark = mark
+ var colors = game.players.map(func(f): return Color(game.CIVS[f.civ][7]))
+ var img = Image.create(64, ceili(tiles.size() / 64.0), false, Image.FORMAT_RGBA8)
+ for i in who.size():
+  if who[i] >= 0: img.set_pixel(i % 64, int(i / 64), colors[who[i]] if who[i] < colors.size() else Color("a89a78"))
+ mini_mat.set_shader_parameter("political", 1.0)
+ mini_mat.set_shader_parameter("holders", ImageTexture.create_from_image(img))
 
 ## Lays the colours and rivers of some tiles on a map: those a people has seen, or all of them.
 func paint_minimap(mat, shown):

@@ -1417,8 +1417,8 @@ const HABITAT = ["The polar circles", "A river in warm savannah or jungle", "War
 const Landmarks = preload("res://src/landmarks.gd")
 ## Landmarks that lie in the sea.
 const MARINE_NATURALS = [2, 12, 15, 27, 38, 41, 43, 44, 49, 54, 58]
-## Mountains and sheer islands that nobody can cross. Every other wonder lies open to the traveller.
-const CLOSED_NATURALS = [3, 4, 8, 9, 13, 16, 19, 21, 26, 28, 29, 31, 33, 35, 36, 38, 39, 40, 41, 43, 44, 46, 48, 49, 50, 54, 58]
+## Most wonders cannot be crossed. The auroras, open water, river valleys, forests and gentle plains stay open to the traveller.
+const CLOSED_NATURALS = [1, 3, 4, 7, 8, 9, 10, 11, 13, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 28, 29, 31, 33, 34, 35, 36, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54, 55, 56, 58]
 ## Wonders of three tiles that meet in one corner.
 const TRIOS = [3, 26, 27, 31, 35, 37, 46, 50, 58]
 ## Wonders that follow a river, tile after tile downstream.

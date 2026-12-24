@@ -12,7 +12,8 @@ static func show(app):
  var heading = sim.unit_name(u)
  var hint = "Right-click a destination to move or attack."
  var at_home = t.owner == u.owner
- var status = ("Supplied" if at_home else "Supply route") if sim.supplied(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)
+ var civil = u.kind in sim.CIVIL
+ var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)
  if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.sailing(sim.p) and not sim.city_at(u.at): status = "Embarked"
  if u.kind == "Great person":
   var why = sim.person_ready(u)
@@ -22,10 +23,10 @@ static func show(app):
   var offered = sim.Planet.sources(t)
   var pool = sim.forage_pool(t)
   var ready = u.mp > 0
-  var heal = "Restores %d HP." % (5 * sim.food_yield(t))
-  hint = "Hunt and gather to recover. Outside your territory a unit needs a supply route."
+  var heal = "Restores %d HP." % sim.forage_heal(t)
+  hint = "Carrying " + sim.pack_text(u) if u.get("pack", {}) else "Hunt and gather to recover. The band carries what it finds."
   if ready and pool.is_empty(): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
-  actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Brings home %s, as luck has it. %s" % [" or ".join(pool.map(func(k): return k.to_lower())), heal] if pool else "Nothing to find on this tile."])
+  actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Finds %s, as luck has it. %s" % [" or ".join(pool.map(func(k): return k.to_lower())), heal] if pool else "Nothing to find on this tile."])
   if sim.has("Stone Tools"):
    actions.append(["Wood", "Chop wood", app.harvest.bind("Wood") if ready and "Wood" in offered else Callable(), 3 if "Wood" in offered else 0, "Cut 1 wood with stone axes. " + heal if "Wood" in offered else "Wood comes from any forest, taiga or jungle."])
    actions.append(["Stone", "Quarry stone", app.harvest.bind("Stone") if ready and "Stone" in offered else Callable(), 3 if "Stone" in offered else 0, "Break out 1 stone with hammerstones. " + heal if "Stone" in offered else "Stone comes from any hills."])
@@ -73,7 +74,8 @@ static func show(app):
     actions.append(["Patrol", "Patrol a tile", app.aim_for.bind("patrol") if u.mp else Callable(), 3 if app.aiming == "patrol" or u.get("patrol", -1) >= 0 else 0, "Watches a tile in range and meets enemy aircraft within %d tiles of it. The aircraft stays based here." % sim.Strike.PATROL])
    if sim.Strike.berth(sim, u): actions.append(["Supply", "Load aboard submarine", app.load_missile, 1, "The missile sails with the submarine and launches from it, up to %d tiles." % sim.Strike.SUB_RANGE])
    actions.append(["Next", "Move to another city", app.aim_for.bind("rebase") if sim.bases(u) else Callable(), 3 if app.aiming == "rebase" else 0, "Fly to a friendly city within %d tiles." % (maxi(8, sim.UNITS[u.kind][3]) * 2)])
-  if not flies: actions.append(["Fortify", "Fortified" if fort else "Fortify", app.fortify_unit if not fort and u.mp else Callable(), 3 if fort else 0, "+30% defense until movement"])
+  if not flies: actions.append(["Fortify", "Fortified" if fort and not u.get("guard", false) else "Fortify", app.fortify_unit if (not fort or u.get("guard", false)) and u.mp else Callable(), 3 if fort and not u.get("guard", false) else 0, "+30% defense until movement"])
+  if not flies: actions.append(["Guard", "On guard" if fort and u.get("guard", false) else "Guard", app.guard_unit if (u.mp or fort) and not (fort and u.get("guard", false)) else Callable(), 3 if fort and u.get("guard", false) else 0, "+30% defense until movement. Wakes when an enemy comes into sight."])
   if sim.p.war and domain not in ["Air", "Missile", "Space"]:
    var no = sim.pillage_check(u)
    actions.append(["Pillage", "Pillage", app.pillage if not no else Callable(), 5 if not no else 0, no if no else "Destroy what stands here for materials, gold and 15 HP."])
@@ -98,8 +100,11 @@ static func show(app):
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
  if not u.mp and not u.has("trade") and not app.aiming: hint = "Movement spent. End the turn to refresh."
  if u.get("travel_debt", 0) > 0: hint = "Difficult crossing    ·    %d movement still owed" % u.travel_debt
- if not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
-  var fare = "1 gold" if sim.has("Currency") else "1 food"
+ if u.get("pack", {}):
+  var no = sim.deposit_check(u)
+  actions.push_front(["Supply", "Deposit stockpile", app.deposit if not no else Callable(), 1 if not no else 0, no if no else "Hands over %s. Takes no movement." % sim.pack_text(u)])
+ if not civil and not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
+  var fare = "1 gold" if sim.has("Currency") else "1 wood"
   if u.supply != -1: actions.append(["Supply", "Cancel supply route", app.supply, 3, "Stops the route from %s and its upkeep of %s each turn." % [sim.label_city(u.supply), fare]])
   else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])

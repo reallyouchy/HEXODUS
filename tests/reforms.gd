@@ -22,17 +22,53 @@ func _init():
  u.at=hill
  assert(sim.harvest(u,"Stone")!="")
  sim.p.tech.append("Stone Tools")
- assert(sim.harvest(u,"Stone")=="" and sim.p.stock.Stone==1)
+ assert(sim.harvest(u,"Stone")=="" and sim.p.stock.Stone==0 and u.pack.Stone==1 and sim.held(sim.p,"Stone")==1)
  u.mp=2
  u.at=wood
- assert(sim.harvest(u,"Wood")=="" and sim.p.stock.Wood==1)
+ assert(sim.harvest(u,"Wood")=="" and sim.held(sim.p,"Wood")==1)
  # Supply is free at home and needs a route beyond it.
  for k in ["Hunting & Gathering","Fire","Language"]:sim.p.tech.append(k)
  u.at=home
  u.mp=2
  assert(sim.found(u)=="")
  var c=sim.towns(0)[0]
- u=sim.spawn(0,"Hunter-gatherer",home)
+ # What a band finds stays with it until it is handed over on home ground.
+ var wood_before=sim.p.stock.Wood
+ var band=sim.spawn(0,"Hunter-gatherer",home)
+ band.pack={"Wood":3}
+ assert(sim.held(sim.p,"Wood")==wood_before)
+ for i in w.rings(home,5):
+  if w.tiles[i].owner<0:band.at=i;break
+ assert(sim.supplied(band) and sim.establish(band)!="" and sim.deposit(band)!="")
+ band.at=home
+ assert(sim.deposit(band)=="" and sim.p.stock.Wood==wood_before+3 and not band.has("pack"))
+ sim.units.erase(band)
+ # A guard digs in and asks for orders only once an enemy is in sight.
+ var guard=sim.spawn(0,"Spearmen" if sim.UNITS.has("Spearmen") else "Stone warrior",home)
+ sim.refresh_vision(sim.p)
+ sim.beasts.clear()
+ assert(sim.stand_guard(guard)=="" and guard.fortified and guard.guard)
+ sim.wake_guards()
+ assert(guard.guard and not guard.has("alert"))
+ var foe=sim.spawn(1,"Stone warrior",w.tiles[home].adj[0])
+ sim.p.war.append(1)
+ sim.wake_guards()
+ assert(not guard.has("guard") and guard.alert==sim.turn and guard.fortified)
+ sim.p.war.erase(1)
+ sim.units.erase(foe)
+ sim.units.erase(guard)
+ # Wonders feed whoever works them, and carry no buildings.
+ var peak=w.tiles[home].duplicate(true)
+ peak.kind="Mountains"
+ peak.natural_id=39
+ assert(sim.food_yield(peak)==w.NATURALS[39][4])
+ # A chosen goal is studied in peace; a suggestion is not.
+ sim.p.target="Pottery"
+ sim.p.suggested=""
+ assert(sim.studying(sim.p))
+ sim.p.suggested="Pottery"
+ assert(not sim.studying(sim.p))
+ u=sim.spawn(0,"Scout",home)
  assert(sim.supplied(u) and sim.establish(u)!="")
  var far=-1
  for i in w.rings(home,5):
@@ -57,6 +93,7 @@ func _init():
  assert(sim.unit_name(scout)=="Pathfinder" and sim.disband(scout)=="")
  assert(sim.troops(0).size()==1 and sim.disband_camp(c)=="" and sim.towns(0).is_empty() and sim.troops(0).size()==1)
  assert(sim.disband(u)!="")
+ u.kind="Hunter-gatherer"
  u.at=home
  u.mp=2
  assert(sim.found(u)=="")

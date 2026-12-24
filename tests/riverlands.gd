@@ -94,14 +94,14 @@ func run():
 	for j in 2:
 		u.mp=2
 		var hp=u.hp
-		var stone=sim.p.stock.Stone
+		var stone=u.get("pack",{}).get("Stone",0)
 		assert(sim.harvest(u,"Stone")=="")
-		assert(sim.p.stock.Stone==stone+1 and t.cooldown==0 and u.hp==hp+w.tile_food(t)*5)
+		assert(u.pack.Stone==stone+1 and t.cooldown==0 and u.hp==mini(100,hp+15+w.tile_food(t)*10))
 	t.res="Meat"
 	u.mp=2
 	var before=u.hp
 	assert(sim.harvest(u)=="" and t.res=="Meat" and u.hp>before)
-	assert(not sim.supplied(u))
+	assert(sim.supplied(u))
 	w.tiles[n]=copy
 	w.tiles[u.at]=old
 	print("naturals ",w.naturals.size())

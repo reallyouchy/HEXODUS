@@ -7,7 +7,7 @@ const KINDS = [
 ["Governor", "Government", "9fe0b8", "Government"],
 ["under siege|siege of|Rebels|burns   |is no more|Refugees|destroyed in the razing|Order returned|fires in", "Pillage", "f0846c", "Chronicle"],
 ["was destroyed|perished|killed your|fell to|destroyed your|shot down|was lost in|has fallen|captured your|disbanded|nuclear|within the blast|ash", "Military", "e8604c", "Chronicle"],
-["struck your|fired on your|attacked your|raided|pillaged a|Supply to|bar the road|fought off", "Fortify", "f0954c", "Chronicle"],
+["struck your|fired on your|attacked your|raided|pillaged a|Supply to|bar the road|on guard: |fought off", "Fortify", "f0954c", "Chronicle"],
 ["war with|declared war|pact|signed|denounced|declined|vassal|proposal|accepted|protest|peace|First contact|entered history|World Congress|session|assembly|council|Council|election|annexed|puppet of|put .* to the torch", "Diplomacy", "8fb8f0", "Diplomacy"],
 ["suzerain|asks a favor|thanks you|sends you soldiers|under your protection|camp is broken|its gift|drove off", "Power", "d8b0f0", "Diplomacy"],
 ["faith|Missionaries|Schism|holy city|Reformation|reached .* faith", "Religion", "e8d890", "Religion"],

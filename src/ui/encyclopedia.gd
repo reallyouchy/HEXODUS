@@ -75,7 +75,7 @@ A city can do this again and again."), "", ["mesh", k])
   add.call(3, "Biomes", k, facts, "Part of the living map. Its food, industry and gold show on each hex.", Lore.LAND[k], ["pic", land(k), sim.Planet.PALETTE.get(k, "3c5a5e")])
  for j in sim.Planet.NATURALS.size():
   var e = sim.Planet.NATURALS[j]
-  add.call(3, "Natural wonders", e[1], [["Size", "%d hex%s" % [e[0], "" if e[0] == 1 else "es"]], ["Found in", sim.Planet.HABITAT[j]], ["Yield", "+%d food, +%d industry" % [e[4], e[5]]], ["Influence", "+%d%%" % (e[6] * 10)]], "Every settlement that holds part of it gains its yield and influence.", Lore.NATURALS.get(e[1], ""), ["pic", land(e[1])])
+  add.call(3, "Natural wonders", e[1], [["Size", "%d hex%s" % [e[0], "" if e[0] == 1 else "es"]], ["Found in", sim.Planet.HABITAT[j]], ["Yield", "+%d food, +%d industry" % [e[4], e[5]]], ["Influence", "+%d%%" % (e[6] * 10)]], "Every settlement that holds part of it gains its yield and influence. Residents can work its tiles for food. Nothing can be built on it" + (", and nobody can cross it." if j in sim.Planet.CLOSED_NATURALS else "."), Lore.NATURALS.get(e[1], ""), ["pic", land(e[1])])
  for k in sim.Wildlife.KINDS:
   var e = sim.Wildlife.KINDS[k]
   if e[7].is_empty():

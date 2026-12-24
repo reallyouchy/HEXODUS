@@ -208,6 +208,7 @@ static func improve_check(sim, id, k):
  var t = sim.world.tiles[id]
  if sim.city_at(id) or t.has("urban"): return "The city covers this tile"
  if t.get("wonder", ""): return "%s stands here" % t.wonder
+ if sim.world.hallowed(id): return "Nothing can be built on a natural wonder"
  if rule.get("link", false):
   if t.get("navigable", false) and not sim.has("Engineering"): return "Bridging this river needs Engineering"
   if t.get("road", "") == k or (k == "Road" and t.get("road", "") == "Railroad"): return "Already built"
@@ -266,7 +267,7 @@ static func building_sites(sim, c, k):
  var taken = sim.reserved(c.owner)
  for id in sim.territory(c):
   var t = sim.world.tiles[id]
-  if t.water or t.get("wonder", "") or t.get("building", "") or t.has("urban") or taken.has(id) and taken[id] != k: continue
+  if t.water or sim.world.hallowed(id) or t.get("wonder", "") or t.get("building", "") or t.has("urban") or taken.has(id) and taken[id] != k: continue
   if pair(k, t): out.append(id)
  return out
 

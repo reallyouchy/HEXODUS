@@ -5,6 +5,9 @@ render_mode unshaded, blend_premul_alpha, cull_front, depth_draw_never, depth_te
 uniform sampler2D chart: source_color, filter_linear_mipmap, repeat_disable;
 uniform int steps = 34;
 uniform float gain = 1.0;
+// The title stands in dark letters before the disc: thinner dust and a haze of old stars keep the ground behind it light.
+uniform float dust = 1.0;
+uniform float haze = 0.0;
 varying vec3 spot;
 void vertex(){ spot=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -40,7 +43,8 @@ void fragment(){
 		vec3 e=c.rgb*c.rgb*glow*1.05+c.rgb*glow*.06;
 		float d=length(vec3(p.x*.92,p.y*1.45,p.z));
 		e+=vec3(1.,.76,.46)*(.55*exp(-d*.62)+.05*exp(-d*.21))+vec3(1.,.93,.8)*1.4*exp(-d*d*.9);
-		float soot=c.a*exp(-y*y/(.36*.36))*1.7*smoothstep(1.5,6.,r);
+		float soot=c.a*exp(-y*y/(.36*.36))*1.7*smoothstep(1.5,6.,r)*dust;
+		e+=vec3(1.,.72,.5)*haze*exp(-r*.045)*exp(-y*y*.5);
 		float keep=exp(-soot*len);
 		sum+=through*e*len*gain*vec3(1.,mix(.72,1.,through),mix(.5,1.,through));
 		through*=keep;

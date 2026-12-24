@@ -1,3 +1,9 @@
+# 0.37.0 verification
+
+- All 32 suites in `tests/test.sh` were run, four at a time. 31 pass. `seams` fails, as it did in 0.36.0; terrain shape was not touched. `reforms` and `riverlands` were updated for the band's own stockpile, civilian supply and stronger healing, and `reforms` now covers depositing, guard duty, food from worked wonders and the tech prompt.
+- Seen in rendered pictures with software OpenGL: the unit bar of a band and of a warrior, territory on the minimap, the aurora label and the title screen.
+- Not checked: the Windows build on Windows, a campaign played in the browser, and frame rate on real graphics hardware.
+
 # 0.36.0 verification
 
 - All 32 suites in `tests/test.sh` were run one by one. 31 pass. `seams` fails on one sample out of 7,772: a step of 0.10 where a small arctic islet meets an estuary on seed 78 (Earth, starting places). The same sample fails in 0.35.0.

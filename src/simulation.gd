@@ -70,7 +70,36 @@ func _init(): lore.keeper = weakref(self)
 
 ## Stores. Every material belongs to the whole people and is spent from one stockpile. Food is never stored:
 ## each city's surplus feeds its own growth, turn by turn.
-func held(f, k): return f.stock.get(k, 0)
+## Until a people has a settlement, all it owns is what its bands carry.
+func held(f, k): return f.stock.get(k, 0) + (carried(f.id, k) if towns(f.id).is_empty() else 0)
+
+## A band of hunter-gatherers keeps what it finds in its own stockpile until it hands it over in a settlement's land.
+func carried(id, k):
+ var n = 0
+ for u in units: if u.owner == id and u.has("pack"): n += u.pack.get(k, 0)
+ return n
+
+func pack_text(u): return ", ".join(u.get("pack", {}).keys().map(func(k): return "%d %s" % [u.pack[k], k.to_lower()]))
+
+func unload(u, c):
+ var pack = u.get("pack", {})
+ for k in pack: gain(players[u.owner], k, pack[k], c)
+ u.erase("pack")
+
+func deposit_check(u):
+ if u.owner != active: return "Not your unit"
+ if u.get("pack", {}).is_empty(): return "This band carries nothing"
+ if world.tiles[u.at].owner != u.owner or towns(u.owner).is_empty(): return "Bring it into a settlement's territory first"
+ return ""
+
+func deposit(u):
+ var why = deposit_check(u)
+ if why: return why
+ var c = nearest(p, u.at)
+ var what = pack_text(u)
+ unload(u, c)
+ log_event(p.id, "%s brought in   ·   %s" % [what, c.name])
+ return ""
 
 ## What a city can put its hands on.
 func at_hand(c, k): return players[c.owner].stock.get(k, 0)
@@ -91,7 +120,19 @@ func feed(c, n): c.people = c.get("people", float(c.pop)) + 0.03 * n
 ## Harvests fail for a while: floods, raids and turmoil.
 func blight(c, turns): c.drought = maxi(c.get("drought", 0), turns)
 
-func spend(f, k, n, _c = null): f.stock[k] = maxi(0, f.stock.get(k, 0) - n)
+func spend(f, k, n, _c = null):
+ var short = n - f.stock.get(k, 0)
+ f.stock[k] = maxi(0, -short)
+ if short <= 0 or not towns(f.id).is_empty(): return
+ for u in units:
+  if short <= 0: return
+  if u.owner != f.id or not u.has("pack"): continue
+  var take = mini(short, u.pack.get(k, 0))
+  if take <= 0: continue
+  short -= take
+  u.pack[k] -= take
+  if u.pack[k] <= 0: u.pack.erase(k)
+  if u.pack.is_empty(): u.erase("pack")
 
 ## Older campaigns kept stores in every city and more kinds of goods. Pour them together.
 const RETIRED = {"Hides": "Wood", "Tools": "Iron", "Machinery": "Steel", "Fuel": "Oil", "Electronics": "Aluminium", "Natural gas": "Oil"}
@@ -720,7 +761,7 @@ func research():
  var found = lore.advance(self, p)
  for name in found: discovered(name)
  if found:come_of_age()
- if not p.target or p.target in p.tech: p.target = lore.suggest(self, p)
+ next_study()
  return found
 
 ## A new age can widen the government's policy slots, which opens them for a free choice.
@@ -755,8 +796,16 @@ func learn_now(key):
  p.learned = p.get("learned", 0) + 1
  discovered(key)
  come_of_age()
- if p.target == key: p.target = lore.suggest(self, p)
+ next_study()
  return ""
+
+## Once a goal is learned the next one is only a suggestion, until the player picks.
+func next_study():
+ if p.target and p.target not in p.tech: return
+ p.target = lore.suggest(self, p)
+ p.suggested = p.target
+
+func studying(f): return f.target != "" and f.target not in f.tech and f.target != f.get("suggested", "")
 
 func moves(i, k):
  var f = players[i]
@@ -833,7 +882,7 @@ func pave():
   for i in l.path:
    var road = world.tiles[i].get("road", "")
    if road in ["", "Trail"] or (road == "Road" and want == "Railroad"):
-    if world.tiles[i].water: continue
+    if world.tiles[i].water or world.hallowed(i): continue
     world.tiles[i].road = want if road == "Road" else "Road"
     spend(p, "Stone", 1, from)
     if want == "Railroad" and road == "Road": spend(p, "Steel", 1, from)
@@ -1196,6 +1245,7 @@ func found(u):
  claim_land()
  u.mp = 0
  # The band that founds a camp settles down and becomes its first residents.
+ unload(u, c)
  units.erase(u)
  see_town(p, c)
  seat()
@@ -1233,14 +1283,23 @@ func harvest(u, material = ""):
  var food = food_yield(t)
  if hunt or got == "Fish": Life.catch_stock(t, turn)
  var n = maxi(1, food + int(hunt and p.civ == 3)) if edible else 1
- gain(p, key, n, nearest(p, u.at))
- var healed = mini(100 - u.hp, 5 * food)
+ if not u.has("pack"): u.pack = {}
+ u.pack[key] = u.pack.get(key, 0) + n
+ var healed = mini(100 - u.hp, forage_heal(t))
  u.hp += healed
  u.mp = 0
- log_event(p.id, "%s %d %s%s" % ["Cut" if material else "Brought home", n, key.to_lower(), "   ·   +%d HP" % healed if healed else ""])
+ log_event(p.id, "%s %d %s%s" % ["Cut" if material else "Gathered", n, key.to_lower(), "   ·   +%d HP" % healed if healed else ""])
  return ""
 
+## A day of hunting and gathering feeds and rests the band.
+func forage_heal(t): return 15 + 10 * food_yield(t)
+
 func food_yield(t):
+ # Worked wonders give the food they are known for, even where the ground itself bears none.
+ if t.get("natural_id", 0) > 0: return maxi(Planet.NATURALS[t.natural_id][4], ground_food(t))
+ return ground_food(t)
+
+func ground_food(t):
  if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice": return 0
  if t.res in Planet.ANIMALS or t.res == "Fish":
   return roundi(world.tile_food(t) * Life.stock(t, turn))
@@ -1259,6 +1318,7 @@ func sow(u):
  if not has("Domestication"): return "Discover Domestication first"
  if not u.mp: return "No movement left"
  var t = world.tiles[u.at]
+ if world.hallowed(u.at): return "Nothing is sown on a natural wonder"
  match crop_state(t):
   "no": return "This ground will not take seed"
   "growing": return "Already sown   ·   harvest on turn %d" % t.get("harvest_turn", (t.sown + 1) * Almanac.SEASON + 1)
@@ -1824,6 +1884,7 @@ func improve_check(c, k, id):
  if obsolete(k): return "Newer methods have replaced it"
  if Clans.teacher(k) >= 0 and not Clans.granted(self, p, k): return "Only the suzerain of %s builds this" % Clans.STATES[Clans.teacher(k)][0]
  if Highways.link(k): return Highways.check(self, c, k, id)
+ if world.hallowed(id): return "Nothing can be built on a natural wonder"
  var t = world.tiles[id]
  if t.get("fallout", 0) > turn: return "Radioactive ash covers this ground for %d more turns" % (t.fallout - turn)
  if id not in territory(c): return "Outside this city's land"
@@ -2477,7 +2538,7 @@ func person_ready(u):
  return ""
 
 func supplied(u):
- if (u.kind in CIVIL and u.kind != "Hunter-gatherer") or UNITS[u.kind][7] in ["Air", "Space", "Missile"]: return true
+ if u.kind in CIVIL or UNITS[u.kind][7] in ["Air", "Space", "Missile"]: return true
  return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and not supply_path(u).is_empty())
 
 ## Supply comes for free only inside home territory. Beyond it a route must run from a settlement center:
@@ -2521,6 +2582,7 @@ func supply_path(u,from=-1):
 
 ## Open a supply route from whichever settlement reaches the unit by the shortest road.
 func establish(u):
+ if u.kind in CIVIL:return "Civilians need no supply route"
  if world.tiles[u.at].owner==u.owner:return "Already supplied inside your territory"
  var best=[]
  for c in towns(u.owner):
@@ -2532,6 +2594,7 @@ func establish(u):
  return ""
 
 func pay_supply(u):
+ if u.kind in CIVIL:u.supply=-1
  if u.supply==-1 or world.tiles[u.at].owner==u.owner:return
  var why=""
  var price=supply_cost(p)
@@ -2939,8 +3002,37 @@ func fallout(at):
 func fortify(u):
  if UNITS[u.kind][2] == 0: return "Civilians cannot fortify"
  u.fortified = true
+ u.erase("guard")
  u.mp = 0
  return ""
+
+## Fortify, but stand up again as soon as an enemy comes into sight.
+func stand_guard(u):
+ var why = fortify(u)
+ if why: return why
+ u.guard = true
+ return ""
+
+## The nearest enemy or dangerous beast this unit can see, or null.
+func threat(u):
+ var far = sight(u) + 0.44
+ var seen = units.filter(func(v): return v.owner in players[u.owner].war) + beasts.filter(func(b): return Wildlife.KINDS[b.kind][5] in ["hunt", "raid"])
+ seen = seen.filter(func(v): return players[u.owner].vision.has(v.at) and world.near(u.at, v.at) <= far)
+ seen.sort_custom(func(a, b): return world.near(u.at, a.at) < world.near(u.at, b.at))
+ return seen[0] if seen else null
+
+## Guards who see an enemy ask for orders. They keep their cover until they move.
+func wake_guards():
+ for u in troops(p.id):
+  if not u.get("guard", false): continue
+  if not u.get("fortified", false):
+   u.erase("guard")
+   continue
+  var foe = threat(u)
+  if foe == null: continue
+  u.erase("guard")
+  u.alert = turn
+  log_event(p.id, "%s on guard: %s in sight" % [unit_name(u), (unit_name(foe) if foe.has("uid") and UNITS.has(foe.kind) else foe.kind).to_lower()], u.at)
 
 ## People who carry no weapons are taken, not fought.
 func civilian(u): return u.kind in CIVIL and UNITS[u.kind][2] == 0
@@ -3706,6 +3798,13 @@ func ai():
    if best: c.job = best
  for u in troops(p.id):
   if u not in units or not u.mp: continue
+  if u.get("pack", {}) and towns(p.id):
+   if deposit(u) != "":
+    var home_way = approach(u, nearest(p, u.at).at)
+    if home_way >= 0 and can_move(u, home_way) and not unit_at(home_way) and not beast_at(home_way):
+     step(u, home_way)
+     deposit(u)
+     continue
   if u.kind == "Hunter-gatherer":
    var game = world.tiles[u.at].adj.map(func(i): return beast_at(i)).filter(func(b): return b != null and (Wildlife.KINDS[b.kind][5] == "flee" or u.hp > 80))
    if game and u.hp > 55 and towns(p.id): Wildlife.strike(self, u, game[0])
@@ -3939,6 +4038,7 @@ func play_round():
   shifts.clear()
   Clans.ai(self, p)
  refresh_vision(p)
+ wake_guards()
  march()
 
 func state():
