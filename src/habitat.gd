@@ -49,7 +49,7 @@ static func sow(g, id):
  rng.seed = id * 7919 + w.world_seed
  var coast_flora = preload("res://src/littoral.gd")
  # Islands that are wonders carry the full-grown country of their own shores, not the weed of the sea they stand in.
- var isle = t.get("natural_id", -1) in [43, 44, 49, 54]
+ var isle = t.get("natural_id", -1) in [43, 44, 49, 54, 58]
  if isle:
   t = t.duplicate()
   t.water = false
@@ -82,7 +82,7 @@ static func sow(g, id):
  var treeline = TREELINE.get(t.get("natural_id", -1), INF)
  var result = []
  var trees = cfg[0]
- if isle: trees = {43: 46, 44: 420, 49: 90, 54: 90}[t.natural_id]
+ if isle: trees = {43: 46, 44: 420, 49: 90, 54: 90, 58: 170}[t.natural_id]
  # The forest is thickest about the cenote, where there is always water.
  if t.get("natural_id", -1) == 56: trees = 120
  # Acadia is one unbroken wood of maple, birch and spruce, thicker than any about it.
@@ -166,6 +166,8 @@ static func sow(g, id):
   var h = s[0] / w.lay
   var rock = n >= trees + herbs
   var herb = not rock and n >= trees
+  # Forest on the rainy slopes of Hawaii, none on the lava or the high brown country.
+  if t.get("natural_id", 0) == 58 and (h < 0.02 or h > 0.135 or s[4] and s[4].w > 0.25 or w.Landmarks.arid(w, id, v)): return
   # Iceland is bare: grass, ash, rock and ice.
   if t.get("natural_id", 0) == 54 and not rock: return
   if t.get("natural_id", 0) == 50 and w.Landmarks.overhang(w, id, v) != Vector3.ZERO: return

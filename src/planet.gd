@@ -1406,16 +1406,17 @@ const NATURALS = [
  [2, "Iceland", 64.9, -18.9, 2, 3, 4],
  [1, "Acadia", 44.35, -68.2, 2, 1, 4],
  [1, "Cenote Ik Kil", 20.66, -88.55, 2, 0, 5],
- [1, "Yoshino Cherry Forest", 34.37, 135.86, 3, 0, 5]]
+ [1, "Yoshino Cherry Forest", 34.37, 135.86, 3, 0, 5],
+ [3, "Hawaii Island", 19.6, -155.5, 3, 2, 4]]
 ## Where each one belongs, in words for the player.
-const HABITAT = ["The polar circles", "A river in warm savannah or jungle", "Warm shallow sea", "The heart of a mountain range", "Open savannah near the equator", "Flat desert, far from rivers", "Temperate forest near the coast", "A river through desert", "Flat desert, away from mountains", "Temperate country by the sea", "A cool northern or southern shore", "High, cool country beside hills", "Warm shallow sea beside the land", "Wet, wooded hills", "Flat inland desert", "Open tropical shallows", "Jungle uplands", "A temperate shore", "Warm hills away from the sea", "Temperate grassland or forest", "The deep desert", "A cold shore below mountains", "Flat, dry desert", "Dry savannah plains", "A river through warm forest or jungle", "A river in cool, wooded country, best of all below a lake", "Wooded uplands beside mountains", "Open tropical shallows, far from the mainland", "High in a cool mountain range", "Cold, windy uplands below mountains", "A slow river through warm, wet country", "A cold shore of steep hills", "Mild, wet woodland", "Cool, wooded highlands, away from rivers", "A cliff shore in mild country", "A jungle coast", "Warm, wooded uplands", "Warm, green lowlands", "Open tropical shallows", "A mild, fertile shore", "A dry, mild shore", "Temperate shallow sea, clear of every shore", "A great river through jungle. Ships and troops may use it", "Warm shallow sea, clear of every shore", "Warm shallow sea", "A cool, grassy shore", "A cold, wooded shore below mountains", "A dry, warm headland", "Warm, wet uplands", "Warm shallow sea, clear of every shore", "Bare, cold uplands far to the north or south", "The end of a river, in warm country far from the sea. Troops may cross it", "High, cool country beside hills", "A deep, dry valley far from the sea", "Cold, shallow seas clear of the coast", "A wooded coast where all four seasons come", "Level jungle near the sea", "Mild, wooded hills with a cold winter and a warm spring"]
+const HABITAT = ["The polar circles", "A river in warm savannah or jungle", "Warm shallow sea", "The heart of a mountain range", "Open savannah near the equator", "Flat desert, far from rivers", "Temperate forest near the coast", "A river through desert", "Flat desert, away from mountains", "Temperate country by the sea", "A cool northern or southern shore", "High, cool country beside hills", "Warm shallow sea beside the land", "Wet, wooded hills", "Flat inland desert", "Open tropical shallows", "Jungle uplands", "A temperate shore", "Warm hills away from the sea", "Temperate grassland or forest", "The deep desert", "A cold shore below mountains", "Flat, dry desert", "Dry savannah plains", "A river through warm forest or jungle", "A river in cool, wooded country, best of all below a lake", "Wooded uplands beside mountains", "Open tropical shallows, far from the mainland", "High in a cool mountain range", "Cold, windy uplands below mountains", "A slow river through warm, wet country", "A cold shore of steep hills", "Mild, wet woodland", "Cool, wooded highlands, away from rivers", "A cliff shore in mild country", "A jungle coast", "Warm, wooded uplands", "Warm, green lowlands", "Open tropical shallows", "A mild, fertile shore", "A dry, mild shore", "Temperate shallow sea, clear of every shore", "A great river through jungle. Ships and troops may use it", "Warm shallow sea, clear of every shore", "Warm shallow sea", "A cool, grassy shore", "A cold, wooded shore below mountains", "A dry, warm headland", "Warm, wet uplands", "Warm shallow sea, clear of every shore", "Bare, cold uplands far to the north or south", "The end of a river, in warm country far from the sea. Troops may cross it", "High, cool country beside hills", "A deep, dry valley far from the sea", "Cold, shallow seas clear of the coast", "A wooded coast where all four seasons come", "Level jungle near the sea", "Mild, wooded hills with a cold winter and a warm spring", "Warm open ocean, far from land"]
 const Landmarks = preload("res://src/landmarks.gd")
 ## Landmarks that lie in the sea.
-const MARINE_NATURALS = [2, 12, 15, 27, 38, 41, 43, 44, 49, 54]
+const MARINE_NATURALS = [2, 12, 15, 27, 38, 41, 43, 44, 49, 54, 58]
 ## Wonders that anyone may cross.
 const OPEN_NATURALS = [42, 51]
 ## Wonders of three tiles that meet in one corner.
-const TRIOS = [3, 26, 27, 31, 35, 37, 46, 50]
+const TRIOS = [3, 26, 27, 31, 35, 37, 46, 50, 58]
 ## Wonders that follow a river, tile after tile downstream.
 const RIVERINE = [1, 7, 24, 25, 30, 42]
 ## The great waterfalls.
@@ -1554,6 +1555,8 @@ func natural_fits(k, t, exact = true):
   55: return not t.water and t.kind in ["Plains", "Hills"] and t.river < 0 and calm(t) and seas(t) in [1, 2, 3, 4] and t.heat > 0.22 and t.heat < 0.6 and (not exact or t.bio in ["Forest", "Taiga"])
   57: return not t.water and t.kind in ["Plains", "Hills"] and t.river < 0 and calm(t) and seas(t) < 5 and absf(t.p.y) > 0.45 and absf(t.p.y) < 0.74 and t.heat > 0.3 and t.heat < 0.74 and (not exact or t.bio == "Forest")
   56: return not t.water and t.kind == "Plains" and t.river < 0 and seas(t) < 4 and t.heat > 0.58 and (not exact or t.bio == "Jungle")
+  # A lone volcano that stands on the floor of the open ocean, far from any shelf.
+  58: return t.kind in ["Shallow ocean", "Deep ocean"] and t.bio != "Sea ice" and t.heat > 0.6 and seas(t) >= t.adj.size() - 1 and (not exact or seas(t) == t.adj.size())
   54: return t.kind == "Shallow ocean" and t.bio != "Sea ice" and t.heat > 0.1 and t.heat < 0.42 and seas(t) == t.adj.size() and (not exact or t.adj.any(func(a): return tiles[a].kind == "Shallow ocean" and seas(tiles[a]) == tiles[a].adj.size()))
   44: return t.kind == "Shallow ocean" and t.heat > 0.6 and seas(t) == t.adj.size() and (not exact or t.adj.any(func(a): return tiles[a].kind == "Shallow ocean" and seas(tiles[a]) == tiles[a].adj.size()))
   39: return not t.water and calm(t) and t.kind in ["Plains", "Hills"] and seas(t) in [1, 2, 3]
@@ -1601,6 +1604,7 @@ func dress(k, area):
 
 ## Ground that can be made over for a wonder when the world has no place of its own for it.
 func workable(k, t):
+ if k == 58: return t.water and t.kind != "Lake" and t.heat > 0.5 and seas(t) >= t.adj.size() - 1
  if k in MARINE_NATURALS: return t.kind == "Shallow ocean" and (seas(t) == t.adj.size() if k in [15, 27, 38, 41, 43, 44, 49, 54] else seas(t) >= 3)
  if t.water: return false
  match k:
@@ -1672,12 +1676,14 @@ func trio(k, center, taken):
  for a in ring:
   for b in ring:
    if a >= b or b not in tiles[a].adj: continue
-   if [a, b].any(func(n): return taken.get(n, 9) < 1 or k != 27 and (tiles[n].water or tiles[n].kind == "Volcano" or not calm(tiles[n])) or k == 27 and (not tiles[n].water or tiles[n].kind == "Lake" or tiles[n].bio == "Sea ice")): continue
+   if [a, b].any(func(n): return taken.get(n, 9) < 1 or k not in [27, 58] and (tiles[n].water or tiles[n].kind == "Volcano" or not calm(tiles[n])) or k in [27, 58] and (not tiles[n].water or tiles[n].kind == "Lake" or tiles[n].bio == "Sea ice")): continue
    var beyond = tiles[a].adj.filter(func(n): return n != center and n in tiles[b].adj)
    if beyond.is_empty(): continue
    var o = tiles[beyond[0]]
    if k in [31, 35, 46] and (not o.water or o.kind == "Lake" or o.bio == "Sea ice") or k == 26 and o.kind == "Lake": continue
    var v = 2.0 * float(natural_fits(k, tiles[a], false)) + 2.0 * float(natural_fits(k, tiles[b], false)) - (3.0 * o.base if k == 26 else 0.0)
+   # Hawaii has a corner to the east, one to the north-west and one to the south.
+   if k == 58: v += 3.0 * cos(3.0 * Landmarks.bearing(self, [center, a, b], center))
    if v > score:
     score = v
     best = [center, a, b]
@@ -1795,7 +1801,7 @@ func place_naturals(earth):
    for a in tiles[j].adj: taken[a] = 0
  # The ones that ask most of the land choose first, so that none is crowded out by its neighbours.
  var wanted = opts.get("wonders", range(NATURALS.size()))
- var order = [0, 3, 1, 7, 24, 25, 42, 30, 51, 28, 4, 9, 16, 33, 26, 53, 52, 21, 46, 50, 31, 35, 29, 17, 45, 47, 48, 40, 39, 34, 37, 36, 6, 12, 2, 27, 55, 56, 57, 54, 44, 38, 43, 49, 41, 15, 20, 5, 8, 22, 14, 23, 13, 32, 11, 18, 19, 10].filter(func(k): return k in wanted or float(k) in wanted)
+ var order = [0, 3, 1, 7, 24, 25, 42, 30, 51, 28, 4, 9, 16, 33, 26, 53, 52, 21, 46, 50, 31, 35, 29, 17, 45, 47, 48, 40, 39, 34, 37, 36, 6, 12, 2, 27, 55, 56, 57, 58, 54, 44, 38, 43, 49, 41, 15, 20, 5, 8, 22, 14, 23, 13, 32, 11, 18, 19, 10].filter(func(k): return k in wanted or float(k) in wanted)
  for k in order:
   var e = NATURALS[k]
   var target = from_latlon(e[2], e[3])
@@ -1833,6 +1839,7 @@ func place_naturals(earth):
     if k == 25: score += 6.0 * int(inlet_of(i) >= 0)
     if k in [26, 28, 29]: score += 0.7 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
     if k == 27: score += 0.25 * near(i, starts[0] if starts else i)
+    if k == 58: score += 1.5 * t.adj.filter(func(a): return tiles[a].kind == "Deep ocean").size()
     if k == 2: score += t.heat + int(t.kind == "Shallow ocean")
     if k == 16: score += 0.5 * t.adj.filter(func(a): return tiles[a].bio == "Jungle").size()
     if k == 21: score += 0.8 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
@@ -1993,7 +2000,15 @@ func place_naturals(earth):
     tile.kind = "Mountains"
     tile.rug = 0.02
     tile.base = {26: 0.12, 28: 0.17, 29: 0.08, 31: 0.15, 33: 0.075, 35: 0.06, 40: 0.07, 45: 0.17, 46: 0.14, 47: 0.05, 50: 0.1}[k]
-   if k in [27, 38, 41, 43, 44, 49, 54]:
+   if k == 58:
+    # A ring of bright shallows lies all round it, and the ocean floor falls away beyond.
+    for a in tile.adj:
+     var o = tiles[a]
+     if o.kind != "Deep ocean" or a in area or a in starts or o.has("natural_id"): continue
+     o.kind = "Shallow ocean"
+     o.bio = "Shallow ocean"
+     o.base = -0.09
+   if k in [27, 38, 41, 43, 44, 49, 54, 58]:
     tile.form = ""
     tile.rug = minf(tile.rug, 0.02)
     tile.kind = "Shallow ocean"
@@ -2325,6 +2340,7 @@ func ground_color(t):
   43: return Color("a98f4c")
   44: return Color("3f7a3a")
   54: return Color("6c7f4c")
+  58: return Color(PALETTE.Jungle)
   55: return Color("b5552e")
   56: return Color("2fa9a0")
   57: return Color("f2a9c4")
@@ -3200,7 +3216,7 @@ func facet(id, k):
   var a = Landmarks.facing(self, id, k)
   var mid = tiles[id].p
   if k in FALLS and tiles[id].river >= 0: mid = river_at(id, 0.315)[0]
-  if k in [3, 27, 37, 44, 45, 50, 53, 54]:
+  if k in [3, 27, 37, 44, 45, 50, 53, 54, 58]:
    for j in Landmarks.table(self, id): if j != id: mid += tiles[j].p
    mid = mid.normalized()
    a = a.slide(mid).normalized()

@@ -847,6 +847,19 @@ void fragment(){
 				ice_=mix(ice_,vec3(.40,.44,.48),.35*smoothstep(.62,.75,vnoise(place*70.))*smoothstep(1.3,1.1,facies.y));
 				col=mix(col,mix(land_,ice_,frost_),in_);
 			}
+			if(mark==69.||mark_nb==69.){
+				// Hawaii: rain forest below, brown cinder uplands above, black lava running down through both.
+				float in_=smoothstep(.001,.008,alt);
+				// The low ground is the same as under any jungle.
+				vec3 lush_=mix(vec3(.13,.25,.07),vec3(.33,.45,.15),f2*.6+gd.b*.4)*(.85+.3*gd.a);
+				vec3 tan_=mix(vec3(.38,.37,.17),vec3(.36,.26,.18),smoothstep(.06,.17,alt+.03*(f1-.5)))*(.8+.35*f2);
+				vec3 land_=mix(lush_,tan_,smoothstep(.15,.75,redrock+.35*(f1-.5)+.15*(f2-.5)));
+				land_=mix(land_,mix(vec3(.16,.14,.13),vec3(.33,.28,.24),f2),smoothstep(.45,.75,slope+.15*(f2-.5))*.85);
+				land_=mix(land_,mix(vec3(.085,.075,.075),vec3(.22,.18,.165),f2*.5+gd.b*.5),smoothstep(.25,.7,facies.w+.25*(f2-.5)));
+				// Snow lies on Mauna Kea in winter.
+				land_=mix(land_,vec3(.92,.94,.97),smoothstep(.45,.75,chalk*max(0.,winter)+.3*(f2-.5)));
+				col=mix(col,land_,in_);
+			}
 			if(mark==53.||mark_nb==53.){
 				// The islands of the Amazon's mouth are mud under jungle.
 				vec3 isle_=mix(vec3(.13,.22,.07),vec3(.27,.36,.12),f2*.6+gd.b*.4);

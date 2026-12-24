@@ -8,11 +8,11 @@ extends RefCounted
 ## rock or dark lava, and how strongly each covers the country's own soil.
 enum {ICE, CHALK, OCHRE, LAVA, FIRM, SUNK}
 ## Wonders whose ground is shaped here, and how far each reaches.
-const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.9, 20: 0.95, 21: 1.0, 22: 0.95, 23: 0.9, 24: 1.0, 25: 1.0, 26: 1.0, 27: 1.0, 28: 0.95, 29: 1.0, 30: 0.72, 31: 1.0, 32: 0.8, 33: 0.98, 34: 1.0, 35: 1.0, 36: 0.98, 37: 0.9, 38: 0.86, 41: 0.8, 39: 1.0, 40: 1.0, 43: 0.95, 44: 1.0, 45: 1.0, 46: 1.0, 47: 1.0, 48: 1.0, 49: 0.95, 50: 1.0, 51: 1.0, 52: 0.9, 53: 1.0, 54: 1.0, 55: 1.0, 56: 0.8, 57: 0.95}
+const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.9, 20: 0.95, 21: 1.0, 22: 0.95, 23: 0.9, 24: 1.0, 25: 1.0, 26: 1.0, 27: 1.0, 28: 0.95, 29: 1.0, 30: 0.72, 31: 1.0, 32: 0.8, 33: 0.98, 34: 1.0, 35: 1.0, 36: 0.98, 37: 0.9, 38: 0.86, 41: 0.8, 39: 1.0, 40: 1.0, 43: 0.95, 44: 1.0, 45: 1.0, 46: 1.0, 47: 1.0, 48: 1.0, 49: 0.95, 50: 1.0, 51: 1.0, 52: 0.9, 53: 1.0, 54: 1.0, 55: 1.0, 56: 0.8, 57: 0.95, 58: 1.0}
 ## Wonders of several tiles that are shaped as one. Their distances are measured from the whole of them.
-const WHOLE = [1, 3, 24, 25, 26, 27, 29, 31, 35, 37, 40, 44, 45, 46, 47, 50, 51, 53, 54]
+const WHOLE = [1, 3, 24, 25, 26, 27, 29, 31, 35, 37, 40, 44, 45, 46, 47, 50, 51, 53, 54, 58]
 ## Peaks worked out here and not by the ranges around them.
-const PEAKS = [3, 4, 9, 16, 26, 28, 29, 31, 33, 35, 36, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49, 50, 53, 54]
+const PEAKS = [3, 4, 9, 16, 26, 28, 29, 31, 33, 35, 36, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49, 50, 53, 54, 58]
 
 ## The number the terrain shader knows a wonder's ground by. 20 to 29 belong to people's own earthworks.
 static func mark(k): return k + 1 if k < 19 else k + 11
@@ -45,6 +45,15 @@ static func facing(w, id, k):
    # Down the valley between the outer two tiles, or toward the lake.
    for a in table(w, t.wonder_center): if a != t.wonder_center: out += w.tiles[a].p - w.tiles[t.wonder_center].p
   27, 38, 41, 43, 49: out = Vector3.UP
+  58:
+   # Its eastern cape lies in whichever of the three tiles is farthest east.
+   var ids = table(w, t.wonder_center)
+   var mid = Vector3.ZERO
+   for a in ids: mid += w.tiles[a].p
+   mid = mid.normalized()
+   for a in ids: if out == Vector3.ZERO or absf(bearing(w, ids, a)) < absf(bearing(w, ids, id)): 
+    out = w.tiles[a].p - mid
+    id = a
   # The pass opens to the south, where the sun and the traveller come from.
   50: out = Vector3.DOWN if t.p.y > 0.0 else Vector3.UP
   17, 21, 34, 39, 55: for a in t.adj: if w.tiles[a].water and w.tiles[a].kind != "Lake": out += w.tiles[a].p - t.p
@@ -58,6 +67,15 @@ static func facing(w, id, k):
   var a = fmod(id * 2.399963, TAU)
   out = ax[0] * cos(a) + ax[1] * sin(a)
  return out.normalized()
+
+## The way from the middle of a wonder to one of its tiles, counted from east toward north.
+static func bearing(w, ids, id):
+ var mid = Vector3.ZERO
+ for a in ids: mid += w.tiles[a].p
+ mid = mid.normalized()
+ var east = Vector3.UP.cross(mid).normalized()
+ var o = w.tiles[id].p - mid
+ return atan2(o.dot(mid.cross(east)), o.dot(east))
 
 static func smax(a, b, k): return -smin(-a, -b, k)
 static func smin(a, b, k):
@@ -1059,6 +1077,51 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # Below the ice the ground is tundra, green, scarlet or white by the season.
    stain(dye, ICE, maxf(0.58 * smoothstep(0.0, -0.02, gap) * (1.0 - lawn), 1.3 * maxf(ice, snow)))
    stain(dye, LAVA, maxf(maxf(0.5 * south, lee) * smoothstep(0.03, 0.01, gap) * smoothstep(-0.075, -0.045, gap + 0.02 * n1), 0.7 * float(r < 1.15) * smoothstep(0.75, 0.35, r + 0.35 * n1) * (1.0 - snow)) * (1.0 - ice))
+  58:
+   # Hawaii: five shield volcanoes grown into one island that leans down from their tops to the shore and on under water.
+   var at = hawaii(ax, v, w.spacing)
+   var gap = 1.38 * inside(at, HAWAII) + 0.016 * w.ridges.get_noise_3dv(v * 7.0) + 0.012 * n1 + 0.005 * n2
+   # Under water: an easy slope through the shallows.
+   var bed = -0.004 - 0.056 * (1.0 - exp(-maxf(gap, 0.0) / 0.16)) + 0.006 * n1 * smoothstep(0.04, 0.2, gap)
+   var hold = (1.0 - smoothstep(0.7, 1.0, d)) * (1.0 - smoothstep(-0.08, -0.02, h) * smoothstep(0.1, 0.2, gap))
+   y = lerpf(y, lerpf(P.lift(bed), minf(y, P.lift(bed)), smoothstep(0.05, 0.3, gap)), hold)
+   if gap < 0.02:
+    # A low lip of dark rock all round, higher under Kohala and along Hamakua, where the sea has cut it back.
+    var wind = smoothstep(-0.1, 0.35, at.y + 0.35 * at.x)
+    # Like every other coast it is cliff in some places and beach in others.
+    var bold = maxf(0.7 * wind, smoothstep(-0.12, 0.08, w.detail.get_noise_3dv(v * 3.0 + Vector3(4.0, 1.0, 7.0))))
+    var ground = (0.012 + (0.055 + 0.02 * n1) * bold) * smoothstep(0.012, -0.02, gap + 0.018 * bold * absf(w.ridges.get_noise_3dv(v * 15.0))) + 0.03 * smoothstep(0.0, -0.3, gap)
+    # Mauna Loa, the largest mountain on the planet: long, low and smooth, highest along its rift.
+    var a_ = at.distance_to(Geometry2D.get_closest_point_to_segment(at, LOA[0], LOA[1]))
+    var b_ = at.distance_to(Geometry2D.get_closest_point_to_segment(at, LOA[1], LOA[2]))
+    var rift = minf(a_, b_)
+    var out_ = at.distance_to(LOA[1])
+    var loa = 0.2 * pow(maxf(0.0, 1.0 - (0.55 * rift + 0.45 * out_) / 0.46), 1.35)
+    # Mauna Kea: steeper, its top knobbed with old cinder cones.
+    var kd = at.distance_to(Vector2(0.06, 0.29))
+    var kea = 0.225 * pow(maxf(0.0, 1.0 - kd / 0.4), 1.6) + 0.012 * smoothstep(0.14, 0.05, kd) * maxf(0.0, n2)
+    var hua = 0.1 * pow(maxf(0.0, 1.0 - at.distance_to(Vector2(-0.46, 0.09)) / 0.22), 1.4)
+    var koh = 0.09 * pow(maxf(0.0, 1.0 - at.distance_to(Vector2(-0.36, 0.42)) / 0.26), 1.2)
+    var kid = at.distance_to(Vector2(0.27, -0.09))
+    var kil = 0.05 * pow(maxf(0.0, 1.0 - kid / 0.3), 1.1)
+    var rise = smax(smax(loa, kea, 0.035), smax(smax(hua, koh, 0.02), kil, 0.02), 0.03) * 1.3 * smoothstep(0.0, -0.13, gap)
+    # Streams have cut the rainy side into valleys; the dry side is whole.
+    var cut = pow(maxf(0.0, 1.0 - 3.0 * absf(w.ridges.get_noise_3dv(v * 8.0))), 2.0)
+    ground += rise - 0.014 * cut * wind * smoothstep(0.0, -0.05, gap) * smoothstep(0.17, 0.08, rise)
+    # The two calderas, wide and shallow with a level floor.
+    ground -= 0.022 * smoothstep(0.06, 0.042, out_ + 0.006 * n2) + 0.018 * smoothstep(0.055, 0.04, kid + 0.006 * n2)
+    y = lerpf(y, P.lift(maxf(ground, 0.004)), smoothstep(0.02, 0.0, gap))
+    # Lava runs down from the rift and from Kilauea in long fingers, more and more broken as they go.
+    var way = (at - LOA[1]).angle()
+    var finger = 0.5 + 0.3 * sin(way * 11.0 + 5.0 * n1) + 0.25 * sin(way * 23.0 + 1.7)
+    var flow = smoothstep(0.32, 0.6, finger + 0.75 * (1.0 - rift / 0.22) - 0.25)
+    flow *= smoothstep(0.34, 0.14, rift + 0.06 * n1)
+    var east = smoothstep(0.1, 0.02, absf((at - Vector2(0.27, -0.09)).dot(Vector2(0.86, 0.5)) + 0.05 * n1)) * float(at.y < -0.05) * smoothstep(0.32, 0.22, kid)
+    stain(dye, LAVA, maxf(maxf(flow, east), smoothstep(0.1, 0.05, kid)) * smoothstep(0.02, -0.01, gap))
+    # Bare brown uplands above the forest, reaching the coast only on the dry side.
+    var dry = maxf(smoothstep(0.11, 0.18, rise + 0.02 * n1), smoothstep(0.05, 0.4, at.y - 0.55 * at.x - 0.02) * smoothstep(0.12, -0.12, at.x) * 0.8)
+    stain(dye, OCHRE, dry * smoothstep(0.01, -0.04, gap))
+    stain(dye, CHALK, smoothstep(0.13, 0.05, kd + 0.03 * n2))
   55:
    # Acadia: domes of pink granite that the ice rounded on one side and broke on the other, a long pond lying between them,
    # and a shore of ledges, clefts and boulders where the Atlantic goes off like thunder.
@@ -1182,6 +1245,19 @@ static func jeju(ax, v, spacing):
  var off = (v - ax[2]) / spacing
  return Vector2(off.dot(east), off.dot(ax[2].cross(east)))
 ## Iceland's shore in a few bold strokes, east and north of its middle.
+## The Big Island as it looks from orbit, east and north of its middle.
+const HAWAII = [Vector2(-0.500, 0.524), Vector2(-0.531, 0.464), Vector2(-0.512, 0.393), Vector2(-0.440, 0.345), Vector2(-0.438, 0.295), Vector2(-0.500, 0.252), Vector2(-0.552, 0.186), Vector2(-0.614, 0.138), Vector2(-0.638, 0.048), Vector2(-0.624, -0.048), Vector2(-0.576, -0.124), Vector2(-0.536, -0.214), Vector2(-0.495, -0.310), Vector2(-0.524, -0.452), Vector2(-0.524, -0.552), Vector2(-0.448, -0.607), Vector2(-0.310, -0.619), Vector2(-0.179, -0.636), Vector2(-0.100, -0.624), Vector2(-0.043, -0.543), Vector2(0.012, -0.417), Vector2(0.143, -0.310), Vector2(0.267, -0.214), Vector2(0.405, -0.138), Vector2(0.548, -0.083), Vector2(0.648, -0.014), Vector2(0.762, 0.060), Vector2(0.867, 0.131), Vector2(0.862, 0.202), Vector2(0.781, 0.243), Vector2(0.681, 0.276), Vector2(0.600, 0.343), Vector2(0.540, 0.417), Vector2(0.471, 0.486), Vector2(0.357, 0.512), Vector2(0.190, 0.529), Vector2(-0.048, 0.521), Vector2(-0.148, 0.510), Vector2(-0.333, 0.526), Vector2(-0.429, 0.536)]
+## The rift along which Mauna Loa opens, from the south-west by way of the summit caldera to the north-east.
+const LOA = [Vector2(-0.27, -0.3), Vector2(-0.11, 0.0), Vector2(0.18, 0.12)]
+static func arid(w, id, v):
+ var ax = w.facet(w.tiles[id].wonder_center, 58)
+ var at = hawaii(ax, v, w.spacing)
+ return at.y - 0.55 * at.x > 0.2 and at.x < 0.05 or at.distance_to(LOA[1]) < 0.2
+static func hawaii(ax, v, spacing):
+ var off = (v - ax[2]) / spacing
+ var at = Vector2(off.dot(ax[0]), -off.dot(ax[1]))
+ # Largest toward its three capes, which reach across the three tiles; less between them, where ships pass.
+ return at.rotated(0.12) / (1.375 + 0.125 * cos(3.0 * at.angle()) - 0.17 * pow(maxf(0.0, cos(at.angle())), 6.0))
 const ICELAND = [Vector2(-0.68, -0.33), Vector2(-0.52, -0.16), Vector2(-0.6, -0.08), Vector2(-0.93, -0.1), Vector2(-0.93, 0.02), Vector2(-0.62, 0.08), Vector2(-0.94, 0.17), Vector2(-0.92, 0.33), Vector2(-0.72, 0.42), Vector2(-0.52, 0.38), Vector2(-0.42, 0.16), Vector2(-0.32, 0.2), Vector2(-0.26, 0.38), Vector2(-0.08, 0.39), Vector2(0.03, 0.2), Vector2(0.12, 0.24), Vector2(0.2, 0.42), Vector2(0.45, 0.46), Vector2(0.7, 0.42), Vector2(0.88, 0.24), Vector2(0.93, 0.04), Vector2(0.84, -0.13), Vector2(0.62, -0.27), Vector2(0.35, -0.38), Vector2(0.02, -0.46), Vector2(-0.24, -0.43), Vector2(-0.45, -0.33)]
 static func iceland(ax, v, spacing):
  var off = (v - ax[2]) / spacing
