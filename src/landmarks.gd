@@ -197,8 +197,6 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var t_ = clampf((r - 0.045) / 0.72, 0.0, 1.0)
    var rib = absf(sin(turn * 8.0 + 3.0 * n1)) * smoothstep(0.06, 0.16, d) * (1.0 - smoothstep(0.3, 0.6, d))
    y += land * big * (0.215 * pow(1.0 - t_, 1.95) - 0.009 * (1.0 - smoothstep(0.012, 0.04, d)) - 0.0045 * rib)
-   # The foot of the curve runs down to the water: no sea cliff cuts it short.
-   if sea > 0.0: y = lerpf(y, minf(y, 0.014 + 0.004 * n1), smoothstep(0.0, 0.42, sea) * (1.0 - smoothstep(0.9, 1.0, d)))
    stain(dye, LAVA, 0.4 * land * (1.0 - smoothstep(0.24, 0.5, d + 0.12 * n1)))
   10:
    # Forty thousand columns: a pavement that leaves the land, steps down and runs out under the sea.
