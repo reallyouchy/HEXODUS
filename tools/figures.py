@@ -23,6 +23,23 @@ def lin(h):
     return tuple(c)
 def mixc(a, b, t): a, b = lin(a), lin(b); return tuple(x + (y - x) * t for x, y in zip(a, b))
 
+# Woven figures (damask, rosettes) are too fine for vertex paint. A colour function that calls woven() is asked twice,
+# for ground and for figure; the cloth then carries both in its material name and art/figure.gdshader weaves it.
+LOOM = dict(ask=None, seen=[])
+def woven(kind, k, hit, bg, fg):
+    if LOOM['ask'] is None: return fg if hit else bg
+    LOOM['seen'].append((kind, k)); return fg if LOOM['ask'] else bg
+def loom(col, V):
+    def pick(which):
+        LOOM['ask'] = which; out = []
+        for v in V: LOOM['seen'] = []; c = lin(col(v)); out.append((c, LOOM['seen'][0] if LOOM['seen'] else None))
+        LOOM['ask'] = None; return out
+    a = pick(False); hit = [i for i, q in enumerate(a) if q[1]]
+    if not hit: return None
+    b = pick(True); i = hit[len(hit) // 2]; hx = lambda c: ''.join('%02x' % int(round(255 * min(1, max(0, x)))) for x in c)
+    if b[i][0] == a[i][0]: return None
+    return 'cloth~%s~%.2f~%s~%s' % (*a[i][1], hx(a[i][0]), hx(b[i][0])), [(*c, 0. if m else 1.) for c, m in a]
+
 GROUP = {'root': 'hips', 'pelvis': 'hips', 'spine05': 'hips', 'spine04': 'spine', 'spine03': 'spine', 'spine02': 'chest', 'spine01': 'chest', 'breast': 'chest', 'clavicle': 'clav',
          'shoulder01': 'clav', 'upperarm01': 'upperarm', 'upperarm02': 'upperarm', 'lowerarm01': 'forearm', 'lowerarm02': 'forearm', 'wrist': 'hand', 'neck01': 'neck', 'neck02': 'neck', 'neck03': 'neck',
          'upperleg01': 'thigh', 'upperleg02': 'thigh', 'lowerleg01': 'shin', 'lowerleg02': 'shin', 'foot': 'shin', 'eye': 'eye', 'orbicularis03': 'lid', 'orbicularis04': 'low', 'oculi01': 'brow', 'oculi02': 'brow',
@@ -145,7 +162,9 @@ class Tailor:
         return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     def add(s, V, F, col, mat, W, uv=None, fuv=None, solid=True):
         """col: hex, function of the point, or per-vertex list. W: bone name or per-vertex weights."""
-        V = [Vector(v) for v in V]; C = [lin(col(v)) for v in V] if callable(col) else ([lin(c) for c in col] if isinstance(col, list) and len(col) == len(V) else [lin(col)] * len(V))
+        V = [Vector(v) for v in V]; art = loom(col, V) if callable(col) and mat == 'cloth' else None
+        if art: mat, col = art[0], None
+        C = art[1] if art else [lin(col(v)) for v in V] if callable(col) else ([lin(c) for c in col] if isinstance(col, list) and len(col) == len(V) else [lin(col)] * len(V))
         W = [{W: 1.}] * len(V) if isinstance(W, str) else W; F = [tuple(int(i) for i in f) for f in F]
         s.parts.append((V, F, C, mat, W, uv, fuv))
         if solid and mat != 'hair': s.trees.append(BVHTree.FromPolygons(V, F))
@@ -221,11 +240,23 @@ class Tailor:
         if thick: F += [tuple(reversed(f)) for f in F]
         w = W if isinstance(W, str) or isinstance(W, list) else [W(v) for v in V]
         return s.add(V, F, col, mat, w)
+    def cuts(s, col, z0, z1, steps, r=.2):
+        """Heights for the rows of a hanging, with a close pair wherever the colour changes so that trims have clean edges."""
+        T = [j / steps for j in range(steps + 1)]
+        if not callable(col): return T
+        LOOM['ask'] = False; near = set()
+        for a in (.35, 2.2):
+            q = [lin(col(Vector((sin(a) * r, -cos(a) * r, z0 + (z1 - z0) * i / 400)))) for i in range(401)]; e = [i for i in range(400) if sum(abs(x - y) for x, y in zip(q[i], q[i + 1])) > .12]
+            if len(e) <= 6: near |= set(e)
+        LOOM['ask'] = None
+        for i in sorted(near): t = (i + .5) / 400; T = [x for x in T if abs(x - t) > .006 or x in (0., 1.)] + [max(0., t - .0022), min(1., t + .0022)]
+        return sorted(set(T))
     def skirt(s, z0, z1, flare, col, folds=14, amp=.018, d=.012, mat='cloth', steps=22, open=0., cy=.0, W=None, square=0., pinch=0.):
         """A hanging skirt or gown from the waist to the hem, falling clear of the legs."""
         n = 128; R = []; keep = [0] * n; r0 = s.r.random() * 9
-        for j in range(steps + 1):
-            t = j / steps; z = z0 + (z1 - z0) * t; row = []
+        rows = s.cuts(col, z0, z1, steps + 4); steps = len(rows) - 1
+        for t in rows:
+            z = z0 + (z1 - z0) * t; row = []
             raw = [s.torso(tau * i / n, z, cy) if z > s.h.joint('upperleg01.L').z - .02 else s.leg(tau * i / n, z, cy) for i in range(n)]
             for i in range(n): keep[i] = max(keep[i] * .999, raw[i])
             sm = [max(keep[i], (keep[i - 3] + keep[(i + 3) % n] + keep[i - 7] + keep[(i + 7) % n] + keep[i - 12] + keep[(i + 12) % n]) / 6) for i in range(n)]
@@ -245,32 +276,34 @@ class Tailor:
         d = Vector((sin(a), -cos(a), 0)); o = Vector((0, cy, z)); hit = s.trunk.ray_cast(o + d * .33, -d, .33); return (hit[0] - o).length if hit[0] else .05
     def sleeve(s, side, r0, r1, t0, t1, col, mat='cloth', drop=0., folds=7, amp=.006, lining=None, steps=16):
         """A sleeve along the arm. t runs 0 shoulder, 1 elbow, 2 wrist. drop hangs the lower edge down."""
-        S = s.h.joint('upperarm01.' + side); E = s.h.joint('lowerarm01.' + side); Q = s.h.joint('wrist.' + side); n = 28; V = []; F = []; W = []
+        S = s.h.joint('upperarm01.' + side); E = s.h.joint('lowerarm01.' + side); Q = s.h.joint('wrist.' + side); n = 28; V = []; F = []; W = []; uv = []; U = []; L = (E - S).length + (Q - E).length; flat = 1 - .5 * min(1, drop / .3)
         for j in range(steps + 1):
             t = t0 + (t1 - t0) * j / steps; c = S.lerp(E, t) if t < 1 else E.lerp(Q, t - 1); ax = ((E - S).normalized().lerp((Q - E).normalized(), min(1, max(0, (t - .8) / .4)))).normalized(); u = Vector((0, -1, 0)); u = (u - ax * u.dot(ax)).normalized(); v = ax.cross(u); r = r0 + (r1 - r0) * (j / steps) ** 1.3; k = min(1, max(0, (t - .82) / .36))
             for i in range(n):
-                a = tau * i / n; g = r * (1 + amp / max(r, .01) * sin(folds * a + t * 5)); back = max(0, -cos(a)); V.append(c + u * cos(a) * g + v * sin(a) * g - u * back * drop * (j / steps) ** 1.5 + ax * back * drop * .35 * (j / steps) ** 2)
+                a = tau * i / n; uv.append((a * .5 * (r0 + r1), t * .5 * L)); g = r * (1 + amp / max(r, .01) * sin(folds * a + t * 5)); back = max(0, -cos(a)); V.append(c + u * cos(a) * g + v * sin(a) * g * (1 - (1 - flat) * (j / steps) ** .8) - u * back * drop * (j / steps) ** 1.5 + ax * back * drop * .35 * (j / steps) ** 2)
                 w = {'upperarm.' + side: 1 - k, 'forearm.' + side: k}
                 if t < .15: w = {'clav.' + side: .5 - 3 * t, 'upperarm.' + side: .5 + 3 * t} if t > 0 else {'clav.' + side: .5, 'upperarm.' + side: .5}
                 W.append({a: b for a, b in w.items() if b > 0})
         for j in range(steps):
-            for i in range(n): k = (i + 1) % n; F.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i))
-        s.add(V, F, col, mat, W); s.add([v for v in V], [tuple(reversed(f)) for f in F], lining or col, mat, W, solid=False)
+            for i in range(n): k = (i + 1) % n; F.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i)); e = 0 if k else n; U.append((j * n + i, ~(j * n) if e else j * n + k, ~((j + 1) * n) if e else (j + 1) * n + k, (j + 1) * n + i))
+        # The seam closes on a second set of coordinates one turn further round.
+        c = len(uv); uv += [(x + tau * .5 * (r0 + r1), y) for x, y in uv]; U = [tuple(i if i >= 0 else c + ~i for i in f) for f in U]
+        s.add(V, F, col, mat, W, uv, U); s.add([v for v in V], [tuple(reversed(f)) for f in F], lining or col, mat, W, uv, [tuple(reversed(f)) for f in U], solid=False)
     def cloak(s, z0, z1, spread, col, mat='cloth', arc=2.2, folds=15, amp=.022, d=.03, lining=None, top=None):
         """Falls from the shoulders and down the back; arc is the half angle it wraps round from behind."""
-        n = 96; m = 26; V = []; F = []; W = []; keep = [0] * (n + 1)
-        for j in range(m + 1):
-            t = j / m; z = z0 + (z1 - z0) * t
+        n = 96; rows = s.cuts(col, z0, z1, 26); m = len(rows) - 1; V = []; F = []; W = []; keep = [0] * (n + 1); uv = []
+        for t in rows:
+            z = z0 + (z1 - z0) * t
             for i in range(n + 1):
                 u = i / n * 2 - 1; a = pi + u * arc; ca = z + (0 if t > 0 else 0)
                 r = s.radius(a, max(z, .5), .0) if z > .75 else 0; keep[i] = max(keep[i], min(r, .34)); 
             sm = [sum(keep[max(0, min(n, i + q))] for q in range(-6, 7)) / 13 for i in range(n + 1)]
             for i in range(n + 1):
                 u = i / n * 2 - 1; a = pi + u * arc * (1 - .16 * t); f = sin(u * folds * 1.6 + 1.1 * sin(t * 2.2 + u * 3)); r = max(sm[i], keep[i] * .97) + d + spread * t + amp * (.15 + t) * f
-                V.append(Vector((sin(a) * r, -cos(a) * r, z))); k = min(1, max(0, (z0 - z) / .3)); W.append({'chest': 1 - .6 * k, 'hips': .6 * k} if k > 0 else {'chest': 1.})
+                V.append(Vector((sin(a) * r, -cos(a) * r, z))); uv.append((u * arc * .3, z)); k = min(1, max(0, (z0 - z) / .3)); W.append({'chest': 1 - .6 * k, 'hips': .6 * k} if k > 0 else {'chest': 1.})
         for j in range(m):
             for i in range(n): b = j * (n + 1) + i; F.append((b, b + 1, b + n + 2, b + n + 1))
-        s.add(V, [tuple(reversed(f)) for f in F], col, mat, W); s.add([v + Vector((v.x, v.y, 0)).normalized() * -.004 for v in V], F, lining or col, mat, W, solid=False)
+        s.add(V, [tuple(reversed(f)) for f in F], col, mat, W, uv, [tuple(reversed(f)) for f in F]); s.add([v + Vector((v.x, v.y, 0)).normalized() * -.004 for v in V], F, lining or col, mat, W, uv, F, solid=False)
     def ribbon(s, path, w, col, mat='cloth', d=.008, thick=.004, bone=None, n=40, folds=0, cy=0.):
         """Lay a band over everything already worn. path: (angle, z, optional width factor)."""
         P = [(p + (1,))[:3] for p in path]; V = []; F = []; W = []; m = 10

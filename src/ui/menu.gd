@@ -48,6 +48,8 @@ static func visuals(app):
   ["Clouds", "clouds", ["Off", "Few", "Normal", "Heavy"], [0, 1, 2, 3], "Fair weather cloud. Storms always show"],
   ["Smooth edges", "aa", ["Off", "2x", "4x", "8x"], [0, 1, 2, 3], "Multisample anti-aliasing"],
   ["Sharpness", "scale", ["60%", "80%", "100%", "125%", "150%"], [0.6, 0.8, 1.0, 1.25, 1.5], "Resolution of the 3D view. Lower is much faster, higher is crisper"],
+  ["Rulers", "rulers", auto, [0, 1, 2, 3], "How finely rulers and their halls are drawn: sharpness, smooth edges, shadows, moving cloth and drifting motes"],
+  ["Ruler lens", "lens", ["Sharp", "Soft", "Portrait"], [0, 1, 2], "How far the hall behind a ruler falls out of focus. Sharp is fastest"],
   ["Bloom", "bloom", ["Off", "On"], [0, 1], "Glow around bright light, lava and city lamps"],
   ["Brightness", "light", ["Dim", "Low", "Normal", "Bright", "Vivid"], [0.8, 0.9, 1.0, 1.12, 1.25], ""],
   ["Contrast", "contrast", ["Flat", "Soft", "Normal", "Strong"], [0.86, 0.93, 1.0, 1.08], ""],
@@ -58,11 +60,11 @@ static func visuals(app):
  for j in 4: ui.btn(d, ["Low", "Medium", "High", "Ultra"][j], 240 + j * 116, 86, 110, 38, app.set_preset.bind(j), 3 if app.landscape_quality == j and app.on_preset() else 0, "Sets the rows from shadows to bloom", 16)
  var y = 136
  for row in rows:
-  ui.txt(d, row[0], 44, y + 4, 190, 28, 16, ui.PALE, true)
+  ui.txt(d, row[0], 44, y + 2, 190, 28, 16, ui.PALE, true)
   for j in row[2].size():
    var on = absf(float(v[row[1]]) - float(row[3][j])) < 0.01
-   ui.btn(d, row[2][j], 240 + j * 116, y, 110, 33, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
-  y += 39
+   ui.btn(d, row[2][j], 240 + j * 116, y, 110, 30, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
+  y += 34
  ui.btn(d, "Back", 240, 654, 342, 46, app.open.bind("Settings"), 1, "", 18, true)
 
 static func report(app):

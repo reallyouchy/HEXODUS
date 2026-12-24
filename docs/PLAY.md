@@ -132,6 +132,14 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - Combat units can pillage enemy land. Civilians are captured, not killed.
 - The city where a faith is founded becomes its holy city. A religious victory needs it.
 
+## New in 0.33
+
+- **Every ruler has a portrait of their own.** Some fill the frame close up, some stand at half length and some tower in their setting, on the left, the right or in the middle. The camera height, lens and turn of the body are chosen for each.
+- **Faces and dress** are remade: calmer skin, eyes shaded by the brow, woven brocade, damask, tartan and star cloth with metal thread, crisp hems, sashes that wrap the waist, and capes that stir in the air. Staffs, swords and lances no longer cross the face.
+- **Mood.** The camera drifts while a ruler speaks and closes in when they are angry or pleased, and the light changes with them.
+- **Rulers and Ruler lens** are new rows under Advanced visuals. Rulers sets edges, shadows and motes in the halls. Ruler lens blurs what stands behind: Sharp, Soft or Portrait. Below Ultra, a hall lowers its own sharpness if the frame rate drops.
+- Beirut's Printing quarter and Kuala Lumpur's Tin dredge can be built again. They asked for discoveries that no longer exist.
+
 ## New in 0.32
 
 - **Encyclopedia.** Eight tabs with sections, search, and a page for every unit, structure, resource, biome, wonder, animal, people, discovery, belief and work, with a picture or a turning model and a little history.

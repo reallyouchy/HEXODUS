@@ -338,6 +338,9 @@ func clothe(actor):
 
 func garment(name, above, below):
  var bits = name.split("|")
+ var cut = bits[0].split("~")
+ # Plain cloth takes the light and air of the hall it is worn in, so each ruler has their own.
+ if not bits[0] in ["Skin", "Hair", "Lash", "Eye", "Teeth"]: name = key + name
  if not wardrobe.has(name):
   var mat = ShaderMaterial.new()
   match bits[0]:
@@ -355,7 +358,11 @@ func garment(name, above, below):
     mat.set_shader_parameter("wet", float(bits[0] == "Eye"))
    _:
     mat.shader = load("res://art/figure.gdshader")
-    mat.set_shader_parameter("kind", KINDS.get(bits[0], 0))
+    mat.set_shader_parameter("kind", KINDS.get(cut[0], 0))
+    if cut.size() > 4:
+     mat.set_shader_parameter("weave", {"damask": 1, "rose": 2, "net": 3, "star": 4, "kawung": 5, "plaid": 6}.get(cut[1], 1))
+     mat.set_shader_parameter("pitch", float(cut[2]))
+     mat.set_shader_parameter("thread", Color(cut[4]))
   wardrobe[name] = mat
  var out = wardrobe[name]
  if out is ShaderMaterial and not bits[0] in ["Hair", "Lash", "Eye", "Teeth"]:

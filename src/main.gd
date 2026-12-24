@@ -315,6 +315,7 @@ func _process(delta):
  if is_instance_valid(court):
   stage_time += delta
   director.flicker(clock)
+  keep_pace(delta)
   if talk_left > 0.0:
    talk_left -= delta
    if talk_left <= 0.0 and court_anim:
@@ -4114,6 +4115,7 @@ var stage_host
 var stage_curtain
 const Courts = preload("res://src/courts.gd")
 const Stages = preload("res://src/stages.gd")
+const Shots = preload("res://src/shots.gd")
 
 func stage_view(parent, w, h, key, _banner = Color("ecc889")):
  stage_want = key
@@ -4142,6 +4144,17 @@ func stage_view(parent, w, h, key, _banner = Color("ecc889")):
   mark.modulate = Color(Color(Stages.tone(key, 1)), 0.35)
  raise_stage(key, w, h, is_inside_tree())
 
+## A hall that cannot be drawn smoothly gives up a little sharpness, a step at a time, before it gives up motion.
+var pace_mean = 0.016
+var pace_wait = 2.5
+func keep_pace(delta):
+ pace_mean = lerpf(pace_mean, minf(delta, 0.1), 0.06)
+ pace_wait -= delta
+ if pace_wait > 0.0 or pace_mean < 0.037 or Shots.level == 3 or not is_instance_valid(stage_cam): return
+ var vp = stage_cam.get_viewport()
+ if vp.scaling_3d_scale > 0.55: vp.scaling_3d_scale = maxf(0.55, vp.scaling_3d_scale * 0.86)
+ pace_wait = 1.2
+
 ## Put a finished stage on screen and let its ruler greet the visitor.
 func take_stage(key):
  var s = stages[key]
@@ -4155,6 +4168,9 @@ func take_stage(key):
  s.vp.size = Vector2i(stage_host.size)
  s.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
  director = s.director
+ if "clock" in director: director.clock = 0.0
+ pace_wait = 2.5
+ pace_mean = 0.016
  court = s.court
  court_anim = s.anim
  stage_cam = s.cam
@@ -4221,6 +4237,8 @@ func raise_stage(key, w, h, paced):
   await get_tree().process_frame
   # Whoever leafs quickly through the rulers only waits for the one they stop at.
   if passed_over(key): return
+ Shots.level = clampi(int(g.visuals.rulers) if g.visuals.rulers >= 0 else landscape_quality, 0, 3)
+ Shots.lens = int(g.visuals.lens) if g.visuals.lens >= 0 else mini(2, landscape_quality)
  var made = Stages.new(key) if Stages.has(key) else Courts.new(key)
  made.stock(g.scape.meshes)
  if paced:
@@ -4229,7 +4247,9 @@ func raise_stage(key, w, h, paced):
  var vp = SubViewport.new()
  vp.size = Vector2i(w, h)
  vp.own_world_3d = true
- vp.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") or landscape_quality == 0 else Viewport.MSAA_4X
+ vp.msaa_3d = Shots.msaa(OS.has_feature("web"))
+ vp.scaling_3d_scale = Shots.scale()
+ vp.positional_shadow_atlas_size = [512, 1024, 2048, 4096][Shots.level]
  var pic = SubViewportContainer.new()
  pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
  pic.add_child(vp)
@@ -4250,7 +4270,7 @@ func raise_stage(key, w, h, paced):
  var sun = DirectionalLight3D.new()
  room.add_child(sun)
  sun.look_at_from_position(Vector3(-3, 5, 4.4), Vector3.ZERO)
- sun.shadow_enabled = true
+ sun.shadow_enabled = Shots.level > 0
  sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
  sun.directional_shadow_max_distance = 14
  var rim = DirectionalLight3D.new()
@@ -4259,7 +4279,7 @@ func raise_stage(key, w, h, paced):
  var lamp = SpotLight3D.new()
  room.add_child(lamp)
  lamp.look_at_from_position(Vector3(1.6, 3.2, 2.6), Vector3(0, 1.5, 0))
- lamp.shadow_enabled = landscape_quality > 0
+ lamp.shadow_enabled = Shots.level > 1
  var motes = CPUParticles3D.new()
  motes.position = Vector3(0, 1.4, 0.2)
  motes.amount = 60
@@ -4500,6 +4520,7 @@ func set_visual(key, v):
  g.visuals[key] = v
  visuals = g.visuals
  g.apply_visuals()
+ if key in ["rulers", "lens"]: drop_stages()
  save_settings()
  rebuild()
 
@@ -4508,6 +4529,7 @@ func set_preset(level):
  g.visuals.merge(Globe.preset(level), true)
  visuals = g.visuals
  g.set_quality(level)
+ drop_stages()
  save_settings()
  rebuild()
 

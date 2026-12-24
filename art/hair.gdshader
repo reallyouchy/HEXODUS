@@ -17,7 +17,7 @@ void fragment(){
 	ALBEDO=lash>.5?paint*(.5+.5*g):p*(.2+.95*g)*(.55+.9*st);
 	ROUGHNESS=.42;SPECULAR=.35;
 	if(!FRONT_FACING)NORMAL=-NORMAL;
-	EMISSION=ALBEDO*.12;
+	EMISSION=ALBEDO*.07;
 }
 void light(){
 	float d=dot(NORMAL,LIGHT);

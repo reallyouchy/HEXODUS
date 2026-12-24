@@ -224,6 +224,7 @@ static func gathering(k):
  return busy
 
 ## Strides laid over whatever the ruler's arms are doing.
+const Shots = preload("res://src/shots.gd")
 const Life = preload("res://src/life.gd")
 class Stride extends SkeletonModifier3D:
  var phase = 0.0
@@ -261,18 +262,28 @@ var hull
 var world
 var level = 0.0
 var temper = ""
+var frame_of = [0.4, 1.7, -4.0, 32.0, -12, 0.0, false]
+var flip = 1.0
+var eye_line = 1.6
+var ire = 0.0
+var joy = 0.0
+var clock = 0.0
+var lights = {}
+var glass
 
 ## What the city state now being visited changes about the shared stage.
 static var flavor = {}
 func _init(id):
  super(id)
  set = SCENES[id]
+ frame_of = Shots.OF.get(id, frame_of)
+ flip = -1.0 if frame_of[6] else 1.0
  if id == "Envoy" and flavor: set = set.merged(flavor, true)
 
 func bearing(az, el):
  var a = deg_to_rad(az)
  var e = deg_to_rad(el)
- return Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e))
+ return Vector3(flip * sin(a) * cos(e), sin(e), cos(a) * cos(e))
 
 func haze(): return Color(set.fog[0])
 func stuff():
@@ -343,21 +354,21 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  lamp.light_cull_mask = 2
  var fill = OmniLight3D.new()
  fill.light_cull_mask = 2
- fill.position = Vector3(-sin(deg_to_rad(set.key[0])) * 2.6, set.top * 0.8, 3.2)
+ fill.position = Vector3(-flip * sin(deg_to_rad(set.key[0])) * 2.6, set.top * 0.8, 3.2)
  fill.omni_range = 7.0
  fill.omni_attenuation = 0.5
  fill.light_color = Color(set.amb[0]).lerp(Color.WHITE, 0.45)
- fill.light_energy = 0.6
+ fill.light_energy = 0.34
  fill.light_specular = 0.2
  room.add_child(fill)
  # A small warm light beside the lens finds the eyes and lifts the face out of its own shadow.
  var catch = OmniLight3D.new()
  catch.light_cull_mask = 2
- catch.position = Vector3(-0.55 if set.key[0] > 0.0 else 0.75, set.top + 0.12, 2.1)
+ catch.position = Vector3(-0.55 if set.key[0] * flip > 0.0 else 0.75, set.top + 0.12, 2.1)
  catch.omni_range = 3.2
  catch.omni_attenuation = 0.8
  catch.light_color = Color(set.key[2]).lerp(Color("fff1e0"), 0.5)
- catch.light_energy = 0.55 + 0.45 * set.get("night", 0.0)
+ catch.light_energy = 0.34 + 0.4 * set.get("night", 0.0)
  catch.light_specular = 1.6
  room.add_child(catch)
  # Air between the ruler and what lies behind them, brightest round the head, so the figure stands clear.
@@ -385,13 +396,32 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  lamp.spot_range = 7.5
  lamp.spot_attenuation = 0.6
  lamp.light_color = Color(set.key[2])
- lamp.light_energy = set.key[3] * 2.9
+ lamp.light_energy = set.key[3] * 3.1
+ rim.light_energy *= 1.25
+ lights = {"fill": [fill, fill.light_energy], "key": [lamp, lamp.light_energy], "rim": [rim, rim.light_energy], "env": [env, env.tonemap_exposure]}
+ if Shots.level > 0 and Shots.lens > 0:
+  glass = MeshInstance3D.new()
+  glass.mesh = QuadMesh.new()
+  glass.mesh.size = Vector2(2, 2)
+  glass.extra_cull_margin = 4000.0
+  glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var look = ShaderMaterial.new()
+  look.shader = load("res://art/lens.gdshader")
+  look.render_priority = -128
+  look.set_shader_parameter("taps", Shots.taps())
+  glass.material_override = look
  weather(motes)
+
+func breath():
+ var fade = Gradient.new()
+ fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+ fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+ return fade
 
 ## Dust and sparks drifting close to the lens, far out of focus.
 func bokeh(room):
  var m = CPUParticles3D.new()
- m.amount = 16
+ m.amount = Shots.motes(16)
  m.lifetime = 9.0
  m.preprocess = 9.0
  m.position = Vector3(-0.5, set.top - 0.5, 1.7)
@@ -403,10 +433,7 @@ func bokeh(room):
  m.scale_amount_min = 0.018
  m.scale_amount_max = 0.06
  m.mesh = QuadMesh.new()
- var fade = Gradient.new()
- fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
- fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
- m.color_ramp = fade
+ m.color_ramp = breath()
  var mat = ShaderMaterial.new()
  mat.shader = load("res://art/bokeh.gdshader")
  mat.set_shader_parameter("tint", Color(Color("ffb060") if set.has("fires") else Color(set.sun[2]), 0.16))
@@ -421,7 +448,7 @@ func aim(light, d):
 ## Snow, rain, sparks and the rest, all from the one emitter.
 func weather(m):
  var kind = set.fx[0]
- m.amount = set.fx[1]
+ m.amount = Shots.motes(set.fx[1])
  var far = set.fx.size() > 2 and set.fx[2] == "far"
  var tint = Color(set.fx[2]) if set.fx.size() > 2 and not far else Color.WHITE
  m.position = Vector3(-1.0, 1.7, -2.2)
@@ -462,8 +489,7 @@ func weather(m):
    mat.albedo_color = Color(1.4, 1.2, 0.55, 0.75)
   "petals", "leaves":
    m.position.y = 3.4
-   m.mesh = QuadMesh.new()
-   m.mesh.size = Vector2(0.8, 0.5) if kind == "petals" else Vector2(1.3, 0.9)
+   m.mesh = blade_of(Vector2(0.8, 0.5) if kind == "petals" else Vector2(1.3, 0.75))
    m.gravity = Vector3(0.12, -0.24, 0.02)
    m.lifetime = 7.0
    m.angle_min = -180.0
@@ -485,10 +511,32 @@ func weather(m):
    m.lifetime = 1.5
    mat.albedo_color = Color(1, 1, 1, 0.5)
   _:
-   m.scale_amount_min = 0.004
-   m.scale_amount_max = 0.012
+   m.scale_amount_min = 0.005
+   m.scale_amount_max = 0.014
    m.gravity = Vector3(0.03, 0.01, 0)
-   mat.albedo_color = Color(Color(set.sun[2]), 0.4)
+   mat.albedo_color = Color(Color(set.sun[2]), 0.3)
+ # Dust, sparks and fireflies are points of light, not solids: soft discs that face the lens.
+ if not kind in ["snow", "rain", "petals", "leaves", "spray"]:
+  var spark = ShaderMaterial.new()
+  spark.shader = load("res://art/bokeh.gdshader")
+  spark.set_shader_parameter("tint", mat.albedo_color)
+  spark.set_shader_parameter("soft", 1.0)
+  m.mesh = QuadMesh.new()
+  m.material_override = spark
+  m.color_ramp = breath()
+
+## A falling leaf or petal: pointed at both ends and folded a little along its rib.
+func blade_of(size):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var w = size.x / 2.0
+ var h = size.y / 2.0
+ for side in [1.0, -1.0]:
+  var edge = [Vector3(-w, 0, 0), Vector3(-w * 0.4, side * h * 0.9, 0.16 * h), Vector3(w * 0.25, side * h, 0.2 * h), Vector3(w, 0, 0)]
+  for i in 2:
+   for p in [edge[0], edge[i + 1], edge[i + 2]]: st.add_vertex(p)
+ st.generate_normals()
+ return st.commit()
 
 func veil(b, at, size, tint, strength, shaft, tilt = 0.0):
  var n = MeshInstance3D.new()
@@ -508,7 +556,9 @@ func veil(b, at, size, tint, strength, shaft, tilt = 0.0):
 func scenery(room):
  world = Node3D.new()
  room.add_child(world)
- var b = world
+ var b = Node3D.new()
+ b.scale.x = flip
+ world.add_child(b)
  if set.has("land"): landscape(b, {"land": set.land, "water": ""})
  if set.has("water"):
   var w = set.water
@@ -598,8 +648,14 @@ func clothe(actor):
  for m in actor.find_children("*", "MeshInstance3D", true, false):
   m.material_override = null
   m.layers = 3
-  for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, garment(m.mesh.surface_get_material(i).resource_name, above, below))
+  for i in m.mesh.get_surface_count(): 
+   var mat = garment(m.mesh.surface_get_material(i).resource_name, above, below)
+   if mat is ShaderMaterial: mat.set_shader_parameter("breeze", air())
+   m.set_surface_override_material(i, mat)
  var sk = actor.find_children("*", "Skeleton3D", true, false)
+ if sk.size() and actor != consort:
+  var e = sk[0].find_bone("eye.L")
+  if e >= 0: eye_line = sk[0].get_bone_global_rest(e).origin.y
  if stride == null and sk.size():
   stride = Stride.new()
   sk[0].add_child(stride)
@@ -621,6 +677,11 @@ func clothe(actor):
 
 func animate(player): lead_anim = player
 
+## How much the air moves: a gale at sea, hardly a breath indoors.
+func air():
+ if Shots.level == 0: return 0.0
+ return {"wind": 1.5, "sea": 1.7, "hand": 0.9}.get(set.cam[3], 0.7 if set.has("land") or set.has("water") else 0.3)
+
 func process_stage(actor, seconds, setup, calm, hostile):
  elapsed = 99.0 if setup or calm else seconds
  still_life = calm
@@ -628,14 +689,23 @@ func process_stage(actor, seconds, setup, calm, hostile):
  for life in lives:
   life.calm = calm
   life.mood = temper
+ var step = clampf(seconds - clock, 0.0, 0.1)
+ clock = seconds
+ ire = move_toward(ire, 1.0 if temper == "Angry" or (hostile and not setup) else 0.0, step * 0.9)
+ joy = move_toward(joy, 1.0 if temper == "Pleased" else 0.0, step * 0.8)
+ if lights:
+  lights.key[0].light_energy = lights.key[1] * (1.0 + 0.16 * ire + 0.1 * joy)
+  lights.fill[0].light_energy = lights.fill[1] * (1.0 - 0.7 * ire + 0.5 * joy)
+  lights.rim[0].light_energy = lights.rim[1] * (1.0 + 0.45 * ire + 0.1 * joy)
+  lights.env[0].tonemap_exposure = lights.env[1] * (1.0 - 0.13 * ire + 0.05 * joy)
  var e = set.enter
  var u = clampf(elapsed / e[3], 0.0, 1.0)
  var k = 1.0 - pow(1.0 - u, 2.2)
  var gait = e[4]
- var from = Vector3(e[0], 0, e[1])
+ var from = Vector3(e[0] * flip, 0, e[1])
  actor.position = from * (1.0 - k) + Vector3(0, 0.02, 0)
- var yaw = lerp_angle(deg_to_rad(e[2]), deg_to_rad(set.yaw), smoothstep(0.35, 1.0, u) if gait != "turn" else smoothstep(0.1, 1.0, u))
- if gait == "still": yaw = deg_to_rad(set.yaw)
+ var yaw = lerp_angle(deg_to_rad(e[2] * flip), deg_to_rad(frame_of[4]), smoothstep(0.35, 1.0, u) if gait != "turn" else smoothstep(0.1, 1.0, u))
+ if gait == "still": yaw = deg_to_rad(frame_of[4])
  actor.rotation.y = yaw
  if stride:
   var pace = 1.0 - smoothstep(0.72, 1.0, u)
@@ -655,24 +725,25 @@ func process_stage(actor, seconds, setup, calm, hostile):
   var now = lead_anim.current_animation
   if now and consort_anim.current_animation != now: consort_anim.play(now, 0.3)
 
-## How near the talk is held: the ruler from the knee up, their set still filling the frame behind.
-const CLOSE = 0.64
+## The settled picture is the ruler's own (src/shots.gd). While they speak the camera drifts round and in; anger brings
+## it low and near with the light gone hard; pleasure lets it back and warms the room.
 func shot(cam, setup, _t, close, drift):
  for life in lives:
   life.eye_on = cam
   life.talking = close > 0.02
  var c = set.cam
- var rest = c[0]
  var go = c[1]
+ var f = frame_of
  var t = 1.0 if setup or still_life else smoothstep(0.0, 1.0, clampf(elapsed / c[2], 0.0, 1.0))
  var past = 0.0 if setup or still_life else maxf(0.0, elapsed - c[2] * 0.7)
- var az = go[0] * (1.0 - t)
- var el = lerpf(go[1], rest[0], t)
- var h = lerpf(go[2], rest[1] * CLOSE * (1.0 - 0.13 * close), t)
- h = maxf(h, 1.5)
- var side = lerpf(go[3], rest[2], t)
- var lens = rest[3]
- var roll = 0.0
+ var way = -1.0 if f[4] > 0 or (f[4] == 0 and go[0] > 0) else 1.0
+ var az = go[0] * flip * (1.0 - t) + way * (5.0 + absf(f[4]) * 0.08) * close * t + way * 5.0 * ire
+ var el = lerpf(go[1], f[2], t) - (4.0 * ire - 1.5 * joy) * t
+ var tight = f[1] * (1.0 - 0.1 * close) * (1.0 - 0.17 * ire + 0.05 * joy)
+ var h = lerpf(go[2], tight, t)
+ var side = lerpf(go[3] * signf(f[0] + 0.001) * 2.0, f[0] * (1.0 - 0.35 * ire), t)
+ var lens = lerpf(lerpf(38.0, f[3], 0.5), f[3], t)
+ var roll = deg_to_rad(f[5] + signf(f[0] + 0.01) * 2.5 * ire) * t
  var ease_in = smoothstep(0.0, 5.0, past)
  var amount = c[4]
  match c[3]:
@@ -684,26 +755,39 @@ func shot(cam, setup, _t, close, drift):
   "breathe": h *= 1.0 + amount * sin(past * 0.35)
   "hand":
    drift += Vector3(sin(past * 1.7) + 0.6 * sin(past * 2.9), sin(past * 2.1 + 1.0) + 0.5 * sin(past * 3.7), 0) * amount * ease_in
-   roll = 0.35 * amount * sin(past * 1.3)
+   roll += 0.35 * amount * sin(past * 1.3)
   "wind":
    az += amount * (sin(past * 0.9) + 0.4 * sin(past * 2.3)) * ease_in
-   roll = deg_to_rad(amount * 0.6 * sin(past * 0.7)) * ease_in
-  "sea": roll = deg_to_rad(amount * 0.35 * sin(past * 0.7)) * ease_in
+   roll += deg_to_rad(amount * 0.6 * sin(past * 0.7)) * ease_in
+  "sea": roll += deg_to_rad(amount * 0.35 * sin(past * 0.7)) * ease_in
+ var line = 0.3
  if setup:
-  h = 1.62
-  side = 0.2
-  el = clampf(rest[0], -5.0, 3.0)
- var top = set.top
- var center = top - (0.455 if setup else 0.435) * h
+  h = 1.25
+  side = 0.4
+  el = clampf(f[2], -5.0, 2.0)
+  az = 0.0
+  lens = 28.0
+  roll = 0.0
+  line = 0.44
+ # Eyes on the upper third, unless a tall crown needs the room.
+ var crown = maxf(set.top, eye_line + 0.14) - eye_line
+ line = clampf(maxf(line, crown / h + (0.02 if setup else 0.085)), 0.2, 0.56)
+ if still_life == false and t < 1.0: line = lerpf(maxf(line, 0.4), line, t)
+ var center = eye_line - (0.5 - line) * h
  var a = deg_to_rad(az)
  var e = deg_to_rad(el)
  var right = Vector3(cos(a), 0, -sin(a))
  var out = Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e))
  var aspect = cam.get_viewport().size.aspect()
- var target = Vector3(0, center, 0) - right * h * aspect * side
+ var target = Vector3(0, center, 0) - right * h * aspect * 0.5 * side
  var far = h * 0.5 / tan(deg_to_rad(lens) * 0.5)
- var eye = target + out * far + drift
+ var eye = target + out * far + drift * clampf(h / 2.2, 0.4, 1.0)
  eye.y = maxf(eye.y, 0.12)
  cam.fov = lens
  cam.look_at_from_position(eye, target + drift * 0.3)
  cam.rotate_object_local(Vector3.BACK, roll)
+ if glass:
+  if glass.get_parent() == null: cam.add_child(glass)
+  var look = glass.material_override
+  look.set_shader_parameter("focus", eye.distance_to(Vector3(0, eye_line, 0)))
+  look.set_shader_parameter("wide", [0.0, 0.0065, 0.0125][Shots.lens] * clampf(1.75 / h, 0.45, 1.35))

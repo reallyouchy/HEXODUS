@@ -1,3 +1,13 @@
+# 0.33.0 verification
+
+- All 72 halls were photographed at High on a software renderer and judged by eye, before and after. After the last corrections 19 rulers were photographed again. Angry and Pleased were seen for four rulers, faces for eight, the new-game card for four, Low for three and Ultra for five. The Advanced visuals window was checked at 1440 by 810.
+- Draw calls in a hall: 23 to 26 at Low against 72 to 73 at Ultra, for the same three rulers.
+- 29 of the 31 scripts in tests/test.sh pass. tests/channels.gd and tests/seams.gd fail with the same assertions on 0.32.0; terrain was not touched here. tests/knowledge.gd failed on 0.32.0 and passes now.
+- The web build is 93.2 MB for index.pck and 74 ruler halls of 221 MB together: 88 files, 365 MB unpacked, 329 MB zipped. In headless Chromium it loads, opens the new-game window and draws Cleopatra's hall in it with no errors. A campaign was not started in the browser on this build.
+- Not checked: frame rate on real graphics hardware, how adaptive sharpness behaves there, and the Windows and Linux builds, which were not made.
+
+---
+
 # 0.32.0 verification
 
 - tests/heritage.gd finds all 59 natural wonders in fitting places on the four true Earths and on two random worlds, with all 71 peoples together: 0 faults. tests/riverlands.gd and tests/smoke.gd pass.

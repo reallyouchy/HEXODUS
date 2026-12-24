@@ -77,13 +77,13 @@ const Pace = preload("res://src/pace.gd")
 static func preset(level):
  var web = OS.has_feature("web")
  return [
-  {"shadows": 0, "ground": 0, "plants": 0, "clouds": 1, "aa": 0, "scale": 0.6, "bloom": 0},
-  {"shadows": 0, "ground": 1, "plants": 1, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 0},
-  {"shadows": 2, "ground": 2, "plants": 2, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 1},
-  {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1}][level]
+  {"shadows": 0, "ground": 0, "plants": 0, "clouds": 1, "aa": 0, "scale": 0.6, "bloom": 0, "rulers": 0, "lens": 0},
+  {"shadows": 0, "ground": 1, "plants": 1, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 0, "rulers": 1, "lens": 1},
+  {"shadows": 2, "ground": 2, "plants": 2, "clouds": 2, "aa": 0 if web else 1, "scale": 1.0, "bloom": 1, "rulers": 2, "lens": 2},
+  {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1, "rulers": 3, "lens": 2}][level]
 var shade = 2
 ## Finer control than the four presets. -1 follows the preset.
-var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1}
+var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1, "rulers": -1, "lens": -1}
 func apply_visuals():
  shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
  sun.shadow_enabled = shade > 0

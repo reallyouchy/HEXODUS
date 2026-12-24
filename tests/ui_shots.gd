@@ -1,5 +1,5 @@
 extends SceneTree
-## Stills of the windows. SHOTS lists which: state, clan, civ, council, governors, city, verdict, war, guide, setup, map.
+## Stills of the windows. SHOTS lists which: state, clan, civ, council, governors, city, verdict, war, guide, setup, visuals, map.
 func _initialize(): call_deferred("run")
 func shot(n, wait = 6):
 	for k in wait: await process_frame
@@ -34,6 +34,7 @@ func run():
 	for w in want:
 		app.modal = ""
 		match w:
+			"visuals": app.open("Visuals")
 			"state", "clan":
 				var q = sim.posts.filter(func(x): return x.type == ("Envoy" if w == "state" else "Warden"))[0]
 				app.partner = q.id
