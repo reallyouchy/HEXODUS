@@ -130,15 +130,6 @@ func wordmark(parent, x, y, size):
  var b = ROMAN.get_string_size("DUS", 0, -1, size).x
  var all = a + b + wide + gap * 2.0
  el.draw.connect(func():
-  # A soft dark halo keeps the letters clear of the bright heart of the galaxy.
-  for k in 7:
-   var wash = Color(0.02, 0.03, 0.06, 0.13)
-   var far = 6 + k * 6
-   el.draw_string_outline(ROMAN, Vector2(0, cap), "HEX", 0, -1, size, far, wash)
-   el.draw_string_outline(ROMAN, Vector2(a + wide + gap * 2.0, cap), "DUS", 0, -1, size, far, wash)
-   var rim = []
-   for n in 7: rim.append(Vector2(a + gap + wide * 0.5, cap * 0.5) + Vector2(sin(n * PI / 3.0) / 0.8660254 * wide * 0.46, -cos(n * PI / 3.0) * cap * 0.5))
-   el.draw_polyline(PackedVector2Array(rim), wash, size * 0.08 + far, true)
   el.draw_string(ROMAN, Vector2(0, cap), "HEX", 0, -1, size, PALE)
   el.draw_string(ROMAN, Vector2(a + wide + gap * 2.0, cap), "DUS", 0, -1, size, PALE)
   var mid = Vector2(a + gap + wide * 0.5, cap * 0.5)
