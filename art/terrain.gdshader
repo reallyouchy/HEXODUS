@@ -772,11 +772,14 @@ void fragment(){
 			if(mark==65.||mark_nb==65.){
 				// Iceland: the tundra of the far north with its seasons, broken by basalt, black lava and blue-white ice.
 				float in_=smoothstep(.002,.01,alt)*(mark==65.?1.:.9);
-				vec3 land_=col;
+				// About the volcano the ground is green pasture on old ash.
+				vec3 lawn_=mix(vec3(.19,.33,.08),vec3(.41,.53,.17),f2*.6+gd.b*.4)*(.85+.3*gd.a);
+				lawn_=mix(lawn_,vec3(.52,.47,.25),.5*max(0.,winter));
+				vec3 land_=mix(lawn_,col,mark==65.?smoothstep(.15,.5,facies.y):1.);
 				float bed_=.55+.6*vnoise(vec3(place.x*18.,alt*48.,place.z*18.));
 				land_=mix(land_,mix(vec3(.20,.19,.19),vec3(.42,.39,.36),f2)*bed_,smoothstep(.42,.7,slope+.15*(f2-.5))*.92);
 				vec3 lava_=mix(vec3(.06,.06,.065),vec3(.20,.19,.19),f2*.5+gd.b*.5);
-				land_=mix(land_,mix(lava_,col,.75*smoothstep(.45,.62,f1)),smoothstep(.2,.6,facies.w));
+				land_=mix(land_,mix(lava_,land_,.75*smoothstep(.45,.62,f1)*smoothstep(.03,.05,alt)),smoothstep(.2,.6,facies.w));
 				float frost_=smoothstep(1.,1.2,facies.y);
 				vec3 ice_=mix(vec3(.90,.95,.99),vec3(.62,.80,.90),smoothstep(.12,.4,slope)*.8+.2*f2);
 				ice_=mix(ice_,vec3(.40,.44,.48),.35*smoothstep(.62,.75,vnoise(place*70.))*smoothstep(1.3,1.1,facies.y));

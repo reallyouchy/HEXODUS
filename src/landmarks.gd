@@ -932,6 +932,9 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # Toward the sea it breaks off as every coast about it does, in ribs and gullies down to banded cliffs.
    form += big * (0.05 * rough + 0.02 * fine) * smoothstep(0.12, 0.35, past)
    y = lerpf(y, maxf(low + form, y * smoothstep(0.0, 0.3, sea)), env * (1.0 - smoothstep(0.16, 0.42, sea + 0.12 * n1)))
+   # Only the pass itself comes down to the water, over a delta of gravel and a beach.
+   var mouth = (1.0 - smoothstep(half * 0.75, half + 0.16, out)) * smoothstep(0.01, 0.12, sea) * (1.0 - smoothstep(0.75, 1.0, d))
+   y = lerpf(y, lerpf(low + minf(form, 0.02), -0.03, smoothstep(0.03, 0.72, sea + 0.06 * n1)), mouth)
   51:
    # Level as a table: the river drops its sand and spreads. Low islands stand where termites and trees have built them.
    var env = 1.0 - smoothstep(0.6, 0.98, d)
@@ -1002,6 +1005,9 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var rise = 0.012 * smoothstep(0.012, -0.015, gap) + 0.022 * smoothstep(0.0, -0.15, gap) if gap < 0.012 else -0.3 * (gap - 0.012)
    # Most of the coast breaks off in dark ribbed cliffs, with a beach or a fjord head here and there between them.
    var bold = smoothstep(-0.2, 0.02, w.detail.get_noise_3dv(v * 3.1 + Vector3(2.0, 6.0, 1.0)))
+   # Round the foot of Hekla the land runs down green and easy to beaches of black sand.
+   var lee = 1.0 - smoothstep(0.34, 0.5, at.distance_to(Vector2(-0.2, -0.16)) + 0.05 * n1)
+   bold *= 1.0 - lee
    var brink = gap + 0.018 * absf(w.ridges.get_noise_3dv(v * 15.0)) + 0.01 * n2
    if gap < 0.012: rise = lerpf(rise, (0.074 + 0.03 * rag + 0.012 * n1) * smoothstep(0.012, -0.022, brink) + 0.012 * smoothstep(-0.02, -0.2, gap), bold)
    var up = clampf(-gap / 0.22, 0.0, 1.0)
@@ -1015,7 +1021,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    ground += big * 0.045 * table_
    # The southern sea cliffs, and the black beach before them.
    var south = smoothstep(-0.2, -0.3, at.y) * smoothstep(0.42, 0.3, absf(at.x - 0.03))
-   if gap < 0.0: ground = lerpf(ground, 0.012 if gap > -0.045 else ground, 0.7 * south)
+   if gap < 0.0: ground = lerpf(ground, 0.012 if gap > -0.045 else ground, 0.7 * south * (1.0 - lee))
    # Hekla, broad at the foot and open at the top.
    var q = at - Vector2(-0.22, -0.13)
    var r = q.length() / 0.24 * (1.0 + 0.12 * n1)
@@ -1036,8 +1042,8 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var ice = smoothstep(1.0, 0.95, cap)
    y = maxf(y, ground)
    # Below the ice the ground is tundra, green, scarlet or white by the season.
-   stain(dye, ICE, maxf(0.58 * smoothstep(0.0, -0.02, gap), 1.3 * maxf(ice, snow)))
-   stain(dye, LAVA, maxf(0.5 * south * smoothstep(0.012, -0.004, gap) * smoothstep(-0.055, -0.03, gap), 0.7 * float(r < 1.15) * smoothstep(0.75, 0.35, r + 0.35 * n1) * (1.0 - snow)) * (1.0 - ice))
+   stain(dye, ICE, maxf(0.58 * smoothstep(0.0, -0.02, gap) * (1.0 - lee), 1.3 * maxf(ice, snow)))
+   stain(dye, LAVA, maxf(maxf(0.5 * south, lee) * smoothstep(0.03, 0.01, gap) * smoothstep(-0.075, -0.045, gap + 0.02 * n1), 0.7 * float(r < 1.15) * smoothstep(0.75, 0.35, r + 0.35 * n1) * (1.0 - snow)) * (1.0 - ice))
   55:
    # Acadia: domes of pink granite that the ice rounded on one side and broke on the other, a long pond lying between them,
    # and a shore of ledges, clefts and boulders where the Atlantic goes off like thunder.
@@ -1180,7 +1186,7 @@ const DEGREE = 0.55
 ## Hot springs round Old Faithful: ahead, aside and radius.
 const GEYSER_POOLS = [[0.27, 0.12, 0.062], [0.1, -0.31, 0.085], [-0.27, -0.1, 0.05], [-0.14, 0.28, 0.07], [0.3, -0.16, 0.04], [-0.33, 0.13, 0.035]]
 const ISLES_OF_TORTOISES = [[-0.86, 0.66, 0.27, 0.1, 0.5, 1.15], [-0.77, 0.33, 0.25, 0.09, 0.0, 1.0], [-0.58, 0.0, 0.27, 0.11, 0.0, 1.0], [-0.55, -0.42, 0.4, 0.13, 0.15, 1.3], [-0.97, -0.56, 0.27, 0.13, -0.3, 1.2],
- [-1.22, 0.14, 0.27, 0.14, 0.0, 1.0], [0.0, 0.36, 0.31, 0.1, 0.25, 1.4], [0.3, -0.12, 0.35, 0.1, 0.0, 1.2], [0.76, -0.4, 0.25, 0.075, 0.6, 1.5], [0.22, -0.98, 0.24, 0.07, 0.0, 1.1], [0.28, 0.98, 0.22, 0.06, 0.4, 1.2]]
+ [-1.22, 0.14, 0.27, 0.14, 0.0, 1.0], [0.0, 0.36, 0.31, 0.1, 0.25, 1.4], [0.3, -0.12, 0.35, 0.1, 0.0, 1.2], [0.71, -0.4, 0.24, 0.075, 0.6, 1.5], [0.22, -0.98, 0.24, 0.07, 0.0, 1.1], [0.28, 0.98, 0.22, 0.06, 0.4, 1.2]]
 
 ## How far a point lies outside the ground of a wonder of several tiles: nothing between their centres.
 static func whole_gap(w, id, v):
