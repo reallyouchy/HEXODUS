@@ -176,7 +176,7 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
  b.add_theme_stylebox_override("normal", box(c, border))
  b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else Color("2f8d8edc"), GOLD)))
  b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else Color("37a39cdc"), PALE), PALE, true))
- b.add_theme_stylebox_override("disabled", box(Color("164a4f70"), Color("4b7c7870")))
+ b.add_theme_stylebox_override("disabled", box(Color("0d2b30e0"), Color("4b7c7870")))
  b.add_theme_color_override("font_color", DARK if gold else (GOLD if roman else TEXT))
  b.add_theme_color_override("font_hover_color", DARK if gold else PALE)
  b.add_theme_color_override("font_pressed_color", DARK if gold else PALE)

@@ -4,7 +4,8 @@
 - Tests that expected a discovery on the spot now wait for its study to end, and tests that wrote to the common stockpile now fill a city's stores.
 - All 74 rulers were built again and their portraits photographed. The faces were looked at in those pictures; only some were seen at full length.
 - The title, bargaining table, museum, tree, currency, government, culture and city screens were looked at in rendered pictures with software OpenGL.
-@PACK@
+- The web build is 149.5 MB for index.pck and 74 ruler halls: 89 files, 499 MB unpacked, 456 MB zipped, just inside the 500 MB that itch.io allows. In headless Chromium it loads to the title screen with no errors.
+- The Windows build is one file, 567 MB, 482 MB zipped. Its game data was started in the Linux engine; the program itself was not run on Windows.
 - Not checked: frame rate on real graphics hardware, a long campaign to weigh the slower pace of discovery, a browser campaign, older saves, and the Windows program on Windows.
 
 ---

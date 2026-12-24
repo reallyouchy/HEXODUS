@@ -25,7 +25,7 @@ An authenticated itch.io Butler client and an existing project can upload the sa
 
 ```sh
 butler push build/HEXODUS-v0.37.0-web.zip "$ITCH_PROJECT:html5" --userversion 0.37.0
-butler push build/packages/HEXODUS-windows.zip "$ITCH_PROJECT:windows" --userversion 0.37.0
+butler push build/HEXODUS-v0.37.0-windows.zip "$ITCH_PROJECT:windows" --userversion 0.37.0
 butler push build/packages/HEXODUS-linux.zip "$ITCH_PROJECT:linux" --userversion 0.37.0
 ```
 
