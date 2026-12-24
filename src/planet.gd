@@ -1575,7 +1575,7 @@ func ready(k, area):
   if k in [5, 8, 10, 11, 14, 36, 37, 39, 52, 55, 56]: t.kind = "Plains"
   if k in [13, 57]: t.kind = "Hills"
   t.rug = minf(t.rug, 0.08)
-  t.base = minf(t.base, 0.16)
+  t.base = minf(t.base, 0.16 if k != 9 else 0.06)
   t.form = ""
   if k in [24, 30, 35, 37, 42]: t.bio = "Jungle"
   if k in [42, 51]: t.kind = "Plains"

@@ -587,7 +587,7 @@ void fragment(){
 					// Fuji's white cap: whole at the crown, then long clean streaks with bare cinder between them.
 					vec2 way=normalize(vent_xy+1e-5);
 					float streak=vnoise(vec3(way*8.,r0*1.6))*.6+vnoise(vec3(way*19.,r0*2.5+3.))*.4;
-					hold=1.-smoothstep(-.012,.012,r0-.235-.3*(streak-.45)+.02*(f2-.5));
+					hold=1.-smoothstep(-.012,.012,r0-.165-.24*(streak-.45)+.02*(f2-.5));
 					hold*=1.-.8*smoothstep(.62,.7,streak*.55+vnoise(vec3(way*31.,r0*3.))*.45)*smoothstep(.08,.16,r0);
 				}
 				vec3 was_=col;
