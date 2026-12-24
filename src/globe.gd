@@ -2793,7 +2793,9 @@ func wonder_air(i, t):
    leap(st, i, ax, 0.86, 1.0, 0.006, 46)
    lay_water(st)
    for k in 6: haze(at.call(0.05 + 0.2 * k, 0.12 * sin(k * 2.3)), Vector2(0.36, 0.07) * u, i, 0.2)
-  47: for k in 5: haze(at.call(1.08 + 0.05 * k, 0.12 * (k - 2)), Vector2(0.14, 0.12) * u, i, 0.34)
+  47:
+   sea_arch(i, ax)
+   for k in 5: haze(at.call(1.08 + 0.05 * k, 0.12 * (k - 2)), Vector2(0.14, 0.12) * u, i, 0.34)
   52:
    # The eruption: one tall jet that breaks into cloud and leans away on the wind.
    var jet = QuadMesh.new()
@@ -3221,6 +3223,56 @@ func lava_fountain(i):
  sparks.mesh = bomb
  sparks.cast_shadow = 0
  maps.add_child(sparks)
+
+## El Arco: the last of the Cape's own granite, bent over the water. It is ground like any other, grown out of the crag
+## behind it and worn through at the waterline, and it takes the same colours, light and weather.
+func sea_arch(i, ax):
+ var v = PackedVector3Array()
+ var n = PackedVector3Array()
+ var c = PackedColorArray()
+ var u = PackedVector2Array()
+ var u2 = PackedVector2Array()
+ var cl = PackedFloat32Array()
+ var idx = PackedInt32Array()
+ var unit = R * w.spacing
+ var mid = at_facet(ax, 1.155, 0.008)
+ var up = mid
+ var along = ax[0].slide(up).normalized()
+ var front = along.cross(up).normalized()
+ var here = w.landscape(at_facet(ax, 1.0, 0.004), i)
+ var steps = 40
+ var sides = 20
+ for k in steps + 1:
+  var x = float(k) / steps
+  var a = PI * x
+  var tall = pow(sin(a), 0.6)
+  # Stout where it leaves the crag, thick over the crown, slender at the seaward leg, and splayed at the foot.
+  var foot = pow(1.0 - tall, 2.5)
+  var thick = (lerpf(0.042, 0.022, smoothstep(0.1, 0.9, x)) + 0.012 * pow(tall, 5.0) + 0.026 * foot) * unit
+  var deep = thick * lerpf(1.5, 1.05, tall)
+  var bow = signf(-cos(a)) * pow(absf(cos(a)), 0.8)
+  var heart = mid * (R - 0.02) + along * bow * 0.09 * unit + up * tall * (0.115 - 0.02 * x) * unit
+  var way = (along * sin(a) + up * cos(a)).normalized()
+  var out = way.cross(front).normalized()
+  for j in sides:
+   var b = TAU * j / sides
+   var arm = out * cos(b) * thick + front * sin(b) * deep
+   var p = heart + arm
+   p += arm * (0.5 * w.detail.get_noise_3dv(p * 2.2) + 0.32 * w.detail.get_noise_3dv(p * 6.0))
+   v.append(p)
+   n.append((out * cos(b) + front * sin(b)).normalized())
+   c.append(Color(here[1].r, here[1].g, here[1].b, 0.0))
+   var o = pose(w.tiles[i].p).inverse() * (p.normalized() - w.tiles[i].p)
+   u.append(Vector2(i, i) + Vector2(o.x, o.z).limit_length(0.8 * w.spacing) * (0.5 / w.spacing))
+   u2.append(Vector2(2.0, here[3] + 100.0))
+   cl.append_array([0.0, here[4].y, -1.0, 0.0])
+ for k in steps:
+  for j in sides:
+   var q = [k * sides + j, (k + 1) * sides + j, (k + 1) * sides + (j + 1) % sides, k * sides + (j + 1) % sides]
+   for tri in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
+    if (v[tri[1]] - v[tri[0]]).cross(v[tri[2]] - v[tri[0]]).dot(n[tri[0]]) > 0.0: tri = [tri[0], tri[2], tri[1]]
+    idx.append_array(tri)
+ mesh_node(maps, arrays_mesh(v, n, c, u, u2, idx, cl), terrain_mat).cast_shadow = 1
 
 ## Cherry petals on the wind, while the trees are in flower.
 func petals(i):

@@ -590,6 +590,7 @@ void fragment(){
 					hold=1.-smoothstep(-.012,.012,r0-.2-.34*(streak-.45)+.02*(f2-.5));
 					hold*=1.-.8*smoothstep(.62,.7,streak*.55+vnoise(vec3(way*31.,r0*3.))*.45)*smoothstep(.08,.16,r0);
 				}
+				vec3 was_=col;
 				vec3 bare_rock=mark==4.?mix(vec3(.3,.31,.35),vec3(.55,.52,.47),f2):(mark==5.?mix(vec3(.17,.155,.17),vec3(.33,.28,.27),f2):mix(vec3(.23,.23,.28),vec3(.37,.34,.37),f2));
 				float up_high=mark==5.?smoothstep(.2,.3,alt):smoothstep(.14,.3,alt);
 				if(mark==5.){
@@ -600,6 +601,8 @@ void fragment(){
 				col=mix(col,bare_rock*(.75+.5*gd.b),up_high*.8);
 				if(mark==4.)col=mix(col,vec3(.74,.62,.44),up_high*.6*smoothstep(.05,.0,abs(alt-.92+.05*(f2-.5))));
 				col=mix(col,vec3(.9,.93,.97)*(.9+.12*gd.a),hold);
+				// The cone wears the colours of the country at its foot.
+				if(mark!=4.)col=mix(was_,col,smoothstep(.08,.55,edge+.4*(f1-.5)+.25*(f2-.5)));
 			}
 			if(mark==39.){
 				// The Matterhorn: grey gneiss in tilted beds, a warm glow on the crown, and snow caught on every ledge.

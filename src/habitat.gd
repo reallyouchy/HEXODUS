@@ -151,6 +151,7 @@ static func sow(g, id):
   var v = (t.p + (t.corners[k] - t.p) * a + (t.corners[k - 1] - t.p) * b).normalized()
   var dist = v.distance_to(t.p) / w.spacing
   if t.kind == "Volcano" and dist < 0.37 or t.get("natural_id", 0) == 56 and dist < 0.36: return
+  if t.get("natural_id", 0) == 11 and dist < 0.4: return
   if t.get("natural_id", 0) == 52 and dist + 0.16 * w.detail.get_noise_3dv(v * 3.0) < 0.42: return
 
   if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): return

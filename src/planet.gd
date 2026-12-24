@@ -3182,9 +3182,9 @@ func kilimanjaro(h, v, t, id, d, plain):
  h = lerpf(h, plain, own)
  # Kibo: a broad flat summit, one side of its rim a little the higher, round shoulders, and flanks that run out for
  # ever. Close-set ribs of lava stream straight down them from the rim.
- var steep = clampf((r - 0.11) / 0.68, 0.0, 1.0)
- var cone = 0.15 * (1.0 - lerpf(steep, smoothstep(0.0, 1.0, steep), 0.35)) + 0.095 * pow(1.0 - smoothstep(0.1, wide * 1.15, r), 1.3)
- cone += 0.022 * cos(turn - 0.9) * smoothstep(0.04, 0.15, r) * (1.0 - smoothstep(0.17, 0.34, r))
+ var steep = clampf((r - 0.15) / 0.52, 0.0, 1.0)
+ var cone = 0.215 * (1.0 - lerpf(steep, smoothstep(0.0, 1.0, steep), 0.4)) + 0.095 * pow(1.0 - smoothstep(0.1, wide * 1.15, r), 1.3)
+ cone += 0.01 * cos(turn - 0.9) * smoothstep(0.04, 0.15, r) * (1.0 - smoothstep(0.17, 0.34, r))
  var bowl = 0.009 * (1.0 - smoothstep(0.08, 0.13, r)) + 0.008 * (1.0 - smoothstep(0.025, 0.05, r))
  var at = Vector2(along.dot(east), along.dot(north)) / spacing - Vector2(0.45, 0.05)
  var crag = absf(ridges.get_noise_3dv(v * 6.0))
