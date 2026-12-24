@@ -3,7 +3,7 @@
 - tests/heritage.gd finds all 59 natural wonders in fitting places on the four true Earths and on two random worlds, with all 71 peoples together: 0 faults. tests/riverlands.gd and tests/smoke.gd pass.
 - Earlier in this release tests/cities.gd, orders.gd, systems.gd, campaign.gd, religion.gd, suzerain.gd and statecraft.gd passed as well. They were not run again after the last changes to terrain and wonders.
 - Every natural wonder and biome was photographed on the true Earth with tests/wonders_shots.gd; the same pictures are in the Encyclopedia.
-- The web build is 93.4 MB for index.pck, 39.5 MB for index.wasm and 74 leader halls of 199.6 MB together that load when they are needed: 88 files, 343 MB unpacked, 307 MB zipped. @WEB@
+- The web build is 93.4 MB for index.pck, 39.5 MB for index.wasm and 74 leader halls of 199.6 MB together that load when they are needed: 88 files, 343 MB unpacked, 307 MB zipped. In headless Chromium it loads, opens the new-game menu, creates a world and reaches the opening scene of the chosen leader with no errors. The map itself was not checked in the browser on this final build.
 - Not checked: frame rate on real graphics hardware, a whole campaign played by hand through the new sieges, governors and world council, loading older saves, and the Windows and Linux builds.
 
 ---
