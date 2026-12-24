@@ -627,8 +627,8 @@ func landmark(i, t, out):
   47:
    bare[i] = 0.85
    if i == t.wonder_center:
-    var v = along(i, 47, 1.13, 0.02)
-    var tr = spot(v, w.locate(v, i), face_yaw(i, 47) + PI * 0.5, 1.0)
+    var v = along(i, 47, 1.2, 0.012)
+    var tr = spot(v, w.locate(v, i), face_yaw(i, 47) + PI * 0.5, 1.15)
     tr.origin = v * (g.R - 0.004)
     put(out, "El Arco", tr)
     for j in 60:
@@ -706,7 +706,7 @@ func landmark(i, t, out):
     var shore = {}
     for a in group: for b in w.tiles[a].adj: for c in [b] + w.tiles[b].adj: if w.tiles[c].water and w.tiles[c].kind != "Lake": shore[c] = true
     for a in group: for b in [a] + w.tiles[a].adj:
-     if w.tiles[b].water or b != a and (b in group or shore.has(-b - 1)): continue
+     if w.tiles[b].water or b != a and (b in group or shore.has(-b - 1) or w.tiles[b].has("natural_id")): continue
      if b != a: shore[-b - 1] = true
      for j in 40:
       var a_ = j * GOLDEN + rand(b, 2) * TAU

@@ -594,7 +594,7 @@ void fragment(){
 				float up_high=mark==5.?smoothstep(.2,.3,alt):smoothstep(.14,.3,alt);
 				if(mark==5.){
 					// Rainforest girdles the mountain, then heath, then bare cinder.
-					col=mix(col,mix(vec3(.13,.21,.08),vec3(.27,.35,.14),f2)*(.8+.4*gd.b),.8*smoothstep(.09,.13,alt+.05*(f1-.5))*(1.-smoothstep(.17,.23,alt+.06*(f2-.5))));
+					col=mix(col,mix(vec3(.13,.21,.08),vec3(.27,.35,.14),f2)*(.8+.4*gd.b),.8*smoothstep(.02,.42,edge+.35*(f1-.5)+.2*(f2-.5))*smoothstep(.09,.13,alt+.05*(f1-.5))*(1.-smoothstep(.17,.23,alt+.06*(f2-.5))));
 					col=mix(col,vec3(.45,.41,.27)*(.85+.3*gd.b),.6*smoothstep(.17,.22,alt+.05*(f2-.5)));
 				}
 				col=mix(col,bare_rock*(.75+.5*gd.b),up_high*.8);
@@ -605,14 +605,17 @@ void fragment(){
 				// The Matterhorn: grey gneiss in tilted beds, a warm glow on the crown, and snow caught on every ledge.
 				vec3 rock_=mix(vec3(.25,.25,.28),vec3(.56,.53,.50),f2*.5+gd.b*.5);
 				rock_*=.76+.34*smoothstep(0.,.45,fract(alt*26.+place.x*3.+f1*1.6));
-				rock_=mix(rock_,vec3(.72,.48,.27),.55*smoothstep(.42,.62,alt+.12*(f1-.5)));
+				rock_=mix(rock_,vec3(.66,.50,.36),.3*smoothstep(.46,.66,alt+.12*(f1-.5)));
+				vec3 was_=col;
 				float high_=smoothstep(.12,.2,alt+.08*(f2-.5));
 				// Russet heath on the lower spurs.
 				col=mix(col,mix(vec3(.30,.24,.13),vec3(.46,.33,.18),f2)*(.8+.4*gd.b),.75*smoothstep(.07,.11,alt+.04*(f1-.5)));
 				col=mix(col,rock_,max(high_,smoothstep(.3,.45,slope)*smoothstep(.05,.1,alt)));
 				float dust_=smoothstep(.40,.62,vnoise(vec3(place.x*30.,alt*44.+f1*3.,place.z*30.))*.55+gd.a*.2+f2*.3);
 				float field_=1.-smoothstep(.26,.42,slope+.16*(f2-.5));
-				col=mix(col,vec3(.90,.93,.97)*(.88+.16*gd.a),smoothstep(.17,.25,alt+.1*(f1-.5)+.06*(f2-.5))*max(field_,dust_*.85)*(1.-.45*smoothstep(.5,.62,alt)));
+				col=mix(col,vec3(.90,.93,.97)*(.88+.16*gd.a),smoothstep(.17,.25,alt+.1*(f1-.5)+.06*(f2-.5))*max(field_,dust_*.95));
+				// It gives way to the country round it in ragged tongues, never along the edge of the hex.
+				col=mix(was_,col,smoothstep(.02,.4,edge+.4*(f1-.5)+.25*(f2-.5)));
 			}
 			if(mark==12.){
 				// Heat bands of a hot spring: deep blue throat, turquoise, green, yellow, orange. Beyond the brim
@@ -792,6 +795,18 @@ void fragment(){
 				vec3 land_=mix(floor_,rock_,ledge);
 				land_=mix(land_,mix(vec3(.15,.13,.11),vec3(.40,.31,.12),f2),(1.-smoothstep(.012,.026,alt+.01*(f2-.5)))*ledge*.85);
 				col=mix(col,land_,in_*.94*smoothstep(-.004,.004,alt));
+			}
+			if(mark==68.){
+				// Yoshino: a woodland floor with the seasons in it, and in spring a snow of fallen petals.
+				float in_=smoothstep(-.05,.4,edge+.4*(f1-.5)+.2*(f2-.5));
+				float side_=place.y<0.?0.:PI;
+				float phase_=mod(season+side_,6.28319)-PI;
+				vec3 floor_=mix(vec3(.16,.27,.10),vec3(.38,.46,.18),f2)*(.8+.4*gd.b);
+				floor_=mix(floor_,mix(vec3(.50,.26,.10),vec3(.70,.45,.17),f2)*(.8+.35*gd.b),clamp(-cos(season)*sign(place.y)*1.4,0.,1.)*.75);
+				float fallen_=smoothstep(-.4,.15,phase_)*(1.-smoothstep(.7,1.15,phase_));
+				floor_=mix(floor_,mix(vec3(.90,.62,.72),vec3(.98,.86,.90),gd.a),fallen_*smoothstep(.38,.62,f2*.6+gd.b*.4)*.8);
+				floor_=mix(floor_,mix(vec3(.62,.52,.38),vec3(.76,.67,.52),gd.a),smoothstep(.25,.7,redrock)*.85);
+				col=mix(col,floor_,in_*.92*smoothstep(-.004,.004,alt));
 			}
 			if(mark==67.){
 				// The cenote: honeyed limestone, wet and black in long streaks, with green spilling over the brink.

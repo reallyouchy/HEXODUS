@@ -17,6 +17,10 @@ static func year(turn): return 1 + int((turn - 1) / float(YEAR))
 static func season_turn(turn): return (turn - 1) % SEASON
 static func season_day(turn): return int(season_turn(turn) / float(DAY))
 static func angle(turn, f = 0.0): return TAU * ((turn - 1) % YEAR + f - 3.5) / float(YEAR)
+## How far the cherries are in flower: buds in the first days of spring, full by its third turn, fallen by its end.
+static func blossom(turn, side):
+ var p = wrapf(angle(turn) + (PI if side < 0.0 else 0.0), -PI, PI)
+ return smoothstep(-0.8, -0.35, p) * (1.0 - smoothstep(0.35, 0.8, p))
 static func warmth(turn, t): return sin(angle(turn)) * signf(t.p.y) * smoothstep(0.08, 0.68, absf(t.p.y))
 static func heat(turn, t): return t.heat + 0.205 * warmth(turn, t) + [0.026, 0.0, -0.038, -0.012][hour(turn)]
 static func rain(turn, t):

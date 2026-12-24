@@ -1405,9 +1405,10 @@ const NATURALS = [
  [2, "Dead Sea", 31.5, 35.48, 0, 2, 4],
  [2, "Iceland", 64.9, -18.9, 2, 3, 4],
  [1, "Acadia", 44.35, -68.2, 2, 1, 4],
- [1, "Cenote Ik Kil", 20.66, -88.55, 2, 0, 5]]
+ [1, "Cenote Ik Kil", 20.66, -88.55, 2, 0, 5],
+ [1, "Yoshino Cherry Forest", 34.37, 135.86, 3, 0, 5]]
 ## Where each one belongs, in words for the player.
-const HABITAT = ["The polar circles", "A river in warm savannah or jungle", "Warm shallow sea", "The heart of a mountain range", "Open savannah near the equator", "Flat desert, far from rivers", "Temperate forest near the coast", "A river through desert", "Flat desert, away from mountains", "Temperate country by the sea", "A cool northern or southern shore", "High, cool country beside hills", "Warm shallow sea beside the land", "Wet, wooded hills", "Flat inland desert", "Open tropical shallows", "Jungle uplands", "A temperate shore", "Warm hills away from the sea", "Temperate grassland or forest", "The deep desert", "A cold shore below mountains", "Flat, dry desert", "Dry savannah plains", "A river through warm forest or jungle", "A river in cool, wooded country, best of all below a lake", "Wooded uplands beside mountains", "Open tropical shallows, far from the mainland", "High in a cool mountain range", "Cold, windy uplands below mountains", "A slow river through warm, wet country", "A cold shore of steep hills", "Mild, wet woodland", "Cool, wooded highlands, away from rivers", "A cliff shore in mild country", "A jungle coast", "Warm, wooded uplands", "Warm, green lowlands", "Open tropical shallows", "A mild, fertile shore", "A dry, mild shore", "Temperate shallow sea, clear of every shore", "A great river through jungle. Ships and troops may use it", "Warm shallow sea, clear of every shore", "Warm shallow sea", "A cool, grassy shore", "A cold, wooded shore below mountains", "A dry, warm headland", "Warm, wet uplands", "Warm shallow sea, clear of every shore", "Bare, cold uplands far to the north or south", "The end of a river, in warm country far from the sea. Troops may cross it", "High, cool country beside hills", "A deep, dry valley far from the sea", "Cold, shallow seas clear of the coast", "A wooded coast where all four seasons come", "Level jungle near the sea"]
+const HABITAT = ["The polar circles", "A river in warm savannah or jungle", "Warm shallow sea", "The heart of a mountain range", "Open savannah near the equator", "Flat desert, far from rivers", "Temperate forest near the coast", "A river through desert", "Flat desert, away from mountains", "Temperate country by the sea", "A cool northern or southern shore", "High, cool country beside hills", "Warm shallow sea beside the land", "Wet, wooded hills", "Flat inland desert", "Open tropical shallows", "Jungle uplands", "A temperate shore", "Warm hills away from the sea", "Temperate grassland or forest", "The deep desert", "A cold shore below mountains", "Flat, dry desert", "Dry savannah plains", "A river through warm forest or jungle", "A river in cool, wooded country, best of all below a lake", "Wooded uplands beside mountains", "Open tropical shallows, far from the mainland", "High in a cool mountain range", "Cold, windy uplands below mountains", "A slow river through warm, wet country", "A cold shore of steep hills", "Mild, wet woodland", "Cool, wooded highlands, away from rivers", "A cliff shore in mild country", "A jungle coast", "Warm, wooded uplands", "Warm, green lowlands", "Open tropical shallows", "A mild, fertile shore", "A dry, mild shore", "Temperate shallow sea, clear of every shore", "A great river through jungle. Ships and troops may use it", "Warm shallow sea, clear of every shore", "Warm shallow sea", "A cool, grassy shore", "A cold, wooded shore below mountains", "A dry, warm headland", "Warm, wet uplands", "Warm shallow sea, clear of every shore", "Bare, cold uplands far to the north or south", "The end of a river, in warm country far from the sea. Troops may cross it", "High, cool country beside hills", "A deep, dry valley far from the sea", "Cold, shallow seas clear of the coast", "A wooded coast where all four seasons come", "Level jungle near the sea", "Mild, wooded hills with a cold winter and a warm spring"]
 const Landmarks = preload("res://src/landmarks.gd")
 ## Landmarks that lie in the sea.
 const MARINE_NATURALS = [2, 12, 15, 27, 38, 41, 43, 44, 49, 54]
@@ -1484,7 +1485,7 @@ const SETTING = {
  50: [-0.2, 0.34, ["Tundra", "Taiga", "Ice"], "Tundra"],
  51: [0.5, 2.0, ["Savannah", "Grassland", "Desert", "Marsh"], "Savannah"],
  52: [0.18, 0.74, ["Grassland", "Taiga", "Forest"], "Taiga"], 53: [0.42, 1.0, ["Desert", "Savannah"], "Desert"],
- 55: [0.2, 0.62, ["Forest", "Taiga"], "Forest"], 56: [0.55, 2.0, ["Jungle", "Forest", "Savannah"], "Jungle"]}
+ 55: [0.2, 0.62, ["Forest", "Taiga"], "Forest"], 56: [0.55, 2.0, ["Jungle", "Forest", "Savannah"], "Jungle"], 57: [0.3, 0.74, ["Forest", "Grassland"], "Forest"]}
 
 ## No river runs through a tile, into it or out of it, and no lake lies beside it.
 func calm(t):
@@ -1551,6 +1552,7 @@ func natural_fits(k, t, exact = true):
   41: return t.kind == "Shallow ocean" and t.heat > 0.36 and t.heat < 0.72 and seas(t) == t.adj.size()
   38, 43, 49: return t.kind == "Shallow ocean" and t.heat > 0.6 and seas(t) == t.adj.size()
   55: return not t.water and t.kind in ["Plains", "Hills"] and t.river < 0 and calm(t) and seas(t) in [1, 2, 3, 4] and t.heat > 0.22 and t.heat < 0.6 and (not exact or t.bio in ["Forest", "Taiga"])
+  57: return not t.water and t.kind in ["Plains", "Hills"] and t.river < 0 and calm(t) and seas(t) < 5 and absf(t.p.y) > 0.45 and absf(t.p.y) < 0.74 and t.heat > 0.3 and t.heat < 0.74 and (not exact or t.bio == "Forest")
   56: return not t.water and t.kind == "Plains" and t.river < 0 and seas(t) < 4 and t.heat > 0.58 and (not exact or t.bio == "Jungle")
   54: return t.kind == "Shallow ocean" and t.bio != "Sea ice" and t.heat > 0.1 and t.heat < 0.42 and seas(t) == t.adj.size() and (not exact or t.adj.any(func(a): return tiles[a].kind == "Shallow ocean" and seas(tiles[a]) == tiles[a].adj.size()))
   44: return t.kind == "Shallow ocean" and t.heat > 0.6 and seas(t) == t.adj.size() and (not exact or t.adj.any(func(a): return tiles[a].kind == "Shallow ocean" and seas(tiles[a]) == tiles[a].adj.size()))
@@ -1571,7 +1573,7 @@ func ready(k, area):
   if t.water or k in MARINE_NATURALS: continue
   if t.kind in ["Mountains", "Volcano"] and k not in Landmarks.PEAKS: t.kind = "Hills"
   if k in [5, 8, 10, 11, 14, 36, 37, 39, 52, 55, 56]: t.kind = "Plains"
-  if k == 13: t.kind = "Hills"
+  if k in [13, 57]: t.kind = "Hills"
   t.rug = minf(t.rug, 0.08)
   t.base = minf(t.base, 0.16)
   t.form = ""
@@ -1583,7 +1585,7 @@ func ready(k, area):
   if k == 47: t.bio = "Desert"
   if k in [48, 56]: t.bio = "Jungle"
   if k == 55 and t.bio != "Taiga": t.bio = "Forest"
-  if k in [26, 33]: t.bio = "Forest"
+  if k in [26, 33, 57]: t.bio = "Forest"
   if k == 31: t.bio = "Taiga"
 
 ## Makes the wonder and every tile touching it one kind of country.
@@ -1793,7 +1795,7 @@ func place_naturals(earth):
    for a in tiles[j].adj: taken[a] = 0
  # The ones that ask most of the land choose first, so that none is crowded out by its neighbours.
  var wanted = opts.get("wonders", range(NATURALS.size()))
- var order = [0, 3, 1, 7, 24, 25, 42, 30, 51, 28, 4, 9, 16, 33, 26, 53, 52, 21, 46, 50, 31, 35, 29, 17, 45, 47, 48, 40, 39, 34, 37, 36, 6, 12, 2, 27, 55, 56, 54, 44, 38, 43, 49, 41, 15, 20, 5, 8, 22, 14, 23, 13, 32, 11, 18, 19, 10].filter(func(k): return k in wanted or float(k) in wanted)
+ var order = [0, 3, 1, 7, 24, 25, 42, 30, 51, 28, 4, 9, 16, 33, 26, 53, 52, 21, 46, 50, 31, 35, 29, 17, 45, 47, 48, 40, 39, 34, 37, 36, 6, 12, 2, 27, 55, 56, 57, 54, 44, 38, 43, 49, 41, 15, 20, 5, 8, 22, 14, 23, 13, 32, 11, 18, 19, 10].filter(func(k): return k in wanted or float(k) in wanted)
  for k in order:
   var e = NATURALS[k]
   var target = from_latlon(e[2], e[3])
@@ -2325,6 +2327,7 @@ func ground_color(t):
   54: return Color("6c7f4c")
   55: return Color("b5552e")
   56: return Color("2fa9a0")
+  57: return Color("f2a9c4")
   45: return Color("6f8f45")
   46: return Color("4d6a58")
   47: return Color("c79a68")

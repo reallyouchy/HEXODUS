@@ -256,6 +256,7 @@ static func add_species(meshes):
  defs["Mangrove"] = [97, {"h": 1.22, "cy": 0.82, "r": Vector3(0.36, 0.24, 0.36), "clusters": 6, "dark": Color("23402a"), "light": Color("6a8a48"), "bark": Color("5c4a3a"), "thick": 0.032, "roots": true}]
 
 
+ defs["Cherry"] = [109, {"h": 1.12, "cy": 0.76, "r": Vector3(0.52, 0.29, 0.5), "clusters": 9, "dark": Color("35522a"), "light": Color("7f9a4c"), "bark": Color("4a3a36"), "thick": 0.044, "lean": 0.04}]
  defs["Teak"] = [101, {"h": 1.4, "cy": 1.06, "r": Vector3(0.38, 0.2, 0.36), "clusters": 5, "dark": Color("3f5a24"), "light": Color("98ad52"), "bark": Color("8a7a66"), "thick": 0.034, "lean": 0.02}]
  defs["Sal"] = [103, {"h": 1.3, "cy": 0.9, "r": Vector3(0.32, 0.3, 0.3), "clusters": 6, "dark": Color("2d4720"), "light": Color("7d9645"), "bark": Color("5e4c3c"), "thick": 0.04}]
 

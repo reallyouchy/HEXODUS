@@ -22,7 +22,7 @@ const GROUND = ["Fireweed", "Lupine", "Yarrow", "Straw", "Sedge", "Meadow", "Hea
 const BARE = ["Arch", "Granite", "Redstone", "Shale", "IceShard", "Lichen", "Snag"]
 ## The great peaks and cones keep their woods below this height, in the units of the ground itself.
 const TREELINE = {3: 0.1, 4: 0.13, 9: 0.2, 28: 0.19, 29: 0.1, 33: 0.3, 35: 0.3, 36: 0.17, 37: 0.09, 39: 0.24, 40: 0.2, 48: 0.2, 49: 0.1, 50: 0.16, 53: 0.02, 55: 0.2}
-const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge"]
+const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge", "Cherry"]
 ## Everything that grows on a tile, worked out in one go.
 static func plant(g, id):
  var bed = sow(g, id)
@@ -65,6 +65,8 @@ static func sow(g, id):
  if t.get("natural_id", -1) == 54: cfg = [90, ["DwarfWillow", "DwarfBirch", "DwarfWillow"], "Heath", "Shale"]
  # Tall pines close in round Old Faithful, and nothing smaller.
  if t.get("natural_id", -1) == 52: cfg = [110, ["Fir", "Fir", "Sprig"], "", "Granite"]
+ # The cherries of Yoshino, thousands together, with a few old cedars dark among them.
+ if t.get("natural_id", -1) == 57: cfg = [150, ["Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cherry", "Cedar"], "Meadow", "Lichen"]
  # Nothing but bamboo grows in the grove.
  if t.get("natural_id", -1) == 32: cfg = [0, [], "Fern", "Lichen"]
  # The shores of a lake carry the plants of the country round about, and reeds in the shallows.
@@ -216,6 +218,9 @@ static func sow(g, id):
     if t.bio == "Desert" and (h < 0.035 or s[2] > 0.01 or seaside or oasis): kind = "Palm"
     if kind == "Cactus": size *= 0.62
     if redwood: size *= 1.25
+    if t.get("natural_id", 0) == 57:
+     size = lerpf(0.105, 0.16, inverse_lerp(0.061, 0.161, size))
+     if kind == "Snag": kind = "Cherry"
     if t.get("natural_id", 0) == 52:
      size = lerpf(0.12, 0.17, inverse_lerp(0.061, 0.161, size))
      if kind == "Snag": kind = "Fir"

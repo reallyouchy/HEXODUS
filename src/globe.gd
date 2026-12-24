@@ -2519,7 +2519,7 @@ func build_site_textures(rows):
   # Alpha: 1 for ordinary woods, 0 for wetland.
   var material = Ground.material(t, Ground.relief(w, i))
   var packed = (material * 32 + roundi(clampf(dens, 0.0, 1.0) * 31.0)) / 255.0
-  wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), 0.8 if t.get("natural_id", 0) == 55 else 1.0 - marsh))
+  wood_img.set_pixel(i % 64, i / 64, Color(packed, t.p.y * 0.5 + 0.5, smoothstep(0.7, 0.96, fac.y), {55: 0.8, 57: 0.94}.get(t.get("natural_id", 0), 1.0 - marsh)))
  site_tex = ImageTexture.create_from_image(site_img)
  flags_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  flags_tex = ImageTexture.create_from_image(flags_img)
@@ -2804,6 +2804,7 @@ func wonder_air(i, t):
    for k in 4: haze(at.call(0.05 * sin(k * 1.6), 0.05 * cos(k * 1.6)), Vector2(0.17, 0.07) * u, i, 0.4)
   53: lake_sheet(i, ax, 0.0, 0.0, 0.92, 0.36, Color(1.0, 0, 0, 0.45))
   55: lake_sheet(i, ax, -0.2, -0.15, 0.27, 0.09)
+  57: petals(i)
   56:
    lake_sheet(i, ax, 0.0, 0.0, 0.25, 0.25, Color(1.0, 0, 0, 0.3))
    # Water seeps out under the roots and falls in threads all the way down.
@@ -3221,6 +3222,37 @@ func lava_fountain(i):
  sparks.cast_shadow = 0
  maps.add_child(sparks)
 
+## Cherry petals on the wind, while the trees are in flower.
+func petals(i):
+ var fall = CPUParticles3D.new()
+ fall.add_to_group("petals")
+ fall.set_meta("side", signf(w.tiles[i].p.y))
+ fall.local_coords = true
+ fall.transform = Transform3D(pose(w.tiles[i].p), place(i) + w.tiles[i].p * 0.16 * cell_scale())
+ fall.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+ fall.emission_box_extents = Vector3(0.42 * R * w.spacing, 0.05 * cell_scale(), 0.42 * R * w.spacing)
+ fall.amount = 110 if quality >= 1 else 50
+ fall.lifetime = 5.0
+ fall.preprocess = 5.0
+ fall.direction = Vector3(1, -0.4, 0.3)
+ fall.spread = 25.0
+ fall.gravity = Vector3.DOWN * 0.012 * cell_scale()
+ fall.initial_velocity_min = 0.02 * cell_scale()
+ fall.initial_velocity_max = 0.05 * cell_scale()
+ fall.angle_max = 360.0
+ var leaf = QuadMesh.new()
+ leaf.size = Vector2(0.011, 0.008) * cell_scale()
+ var mat = StandardMaterial3D.new()
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+ mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ mat.albedo_color = Color("ffd3e2")
+ leaf.material = mat
+ fall.mesh = leaf
+ fall.cast_shadow = 0
+ fall.visible = Almanac.blossom(sim.turn if sim else 1, fall.get_meta("side")) > 0.1
+ maps.add_child(fall)
+
 ## The lights show only over the stretches of polar sky that have been discovered.
 var aurora_seen = PackedByteArray()
 func light_aurora():
@@ -3600,6 +3632,7 @@ func _process(delta):
  tell(steam_mat, "night", night)
  var circle = Almanac.angle(sim.turn if sim else 1)
  var breeze = 1.0 + storm * 2.0 if motion else 0.0
+ for q in get_tree().get_nodes_in_group("petals"): q.visible = motion and Almanac.blossom(sim.turn if sim else 1, q.get_meta("side")) > 0.1
  for mat in grove_mats + scape.materials() + [troops.march]:
   tell(mat, "night", night)
   tell(mat, "breeze", breeze)

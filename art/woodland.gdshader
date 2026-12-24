@@ -87,6 +87,11 @@ void fragment(){
 	flame=mix(vec3(dot(flame,vec3(.3,.59,.11))),flame,.84)*.9;
 	col=mix(col,flame*(.75+.45*tip)*visibility,blaze*smoothstep(.02,.4,max(0.,seasonal))*.86);
 	col=mix(col,col*vec3(.98,1.3,.72),blaze*max(0.,-seasonal)*.7);
+	// Yoshino: cloud-pink flower on bare boughs for the heart of spring, then green leaf, then russet.
+	float cherry=step(.9,woods)*step(woods,.97)*site_w*leafy*deciduous;
+	float phase=mod(season+(wood_lat<0.?0.:PI),6.28319)-PI;
+	float bloom=cherry*smoothstep(-.8,-.35,phase)*(1.-smoothstep(.35,.8,phase));
+	col=mix(col,mix(vec3(.72,.16,.07),vec3(.90,.45,.13),pick)*(.75+.45*tip)*visibility,cherry*smoothstep(.02,.4,max(0.,seasonal))*.75);
 	// Snow settles on evergreen boughs; broadleaves go bare and grey in deep winter.
 	float settle=snow;
 	// Deciduous trees beyond the tropics drop their leaves through winter and leaf out again
@@ -94,7 +99,7 @@ void fragment(){
 	vec4 fl=texelFetch(flags_tex,ivec2(site_id%64,site_id/64),0)*site_w;
 	float leafm=smoothstep(.0,.03,COLOR.g-COLOR.r)*leafy;
 	float wint=-sin(season)*sign(wood_lat);
-	float bare=smoothstep(.15,.6,wint)*deciduous*(1.-trop)*smoothstep(.25,.45,abs(wood_lat))*site_w;
+	float bare=smoothstep(.15,.6,wint)*deciduous*(1.-trop)*smoothstep(.25,.45,abs(wood_lat))*site_w*(1.-bloom);
 	float gone=max(bare*.93,fl.b*.97);
 	if(leafm>.5 && fract(sin(dot(floor(local_pos*26.)+seed*13.,vec3(12.9898,78.233,37.719)))*43758.5453)<gone)discard;
 	col=mix(col,vec3(.3,.26,.22),bare*leafm*.6);
@@ -120,6 +125,8 @@ void fragment(){
 	float fleck=fract(sin(dot(floor(local_pos*39.),vec3(51.73,17.87,4.45)))*137.23);
 	float clump=fract(sin(dot(floor(local_pos*13.+seed*7.),vec3(12.9898,78.233,37.719)))*43758.5453);
 	col*=1.+(fleck-.5)*.16*(1.-smoothstep(2.8,5.,length(VERTEX)))+(clump-.5)*.14*leafy;
+	vec3 petal=mix(vec3(.95,.62,.75),vec3(1.,.90,.94),smoothstep(.1,.9,seed*.5+tip*.35+(clump-.5)*.4));
+	col=mix(col,petal*visibility*(.94+.12*fleck),bloom*leafm*.96);
 	// Self-shadowed interior of the crown and darker understory near the ground.
 	col*=mix(1.,.55+.45*smoothstep(.0,.55,tip),leafy);
 	// Share the ground's palette: a light overall pull toward the soil colour under the plant,

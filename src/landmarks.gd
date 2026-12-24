@@ -8,7 +8,7 @@ extends RefCounted
 ## rock or dark lava, and how strongly each covers the country's own soil.
 enum {ICE, CHALK, OCHRE, LAVA, FIRM, SUNK}
 ## Wonders whose ground is shaped here, and how far each reaches.
-const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.9, 20: 0.95, 21: 1.0, 22: 0.95, 23: 0.9, 24: 1.0, 25: 1.0, 26: 1.0, 27: 1.0, 28: 0.95, 29: 1.0, 30: 0.72, 31: 1.0, 32: 0.8, 33: 0.98, 34: 1.0, 35: 1.0, 36: 0.98, 37: 0.9, 38: 0.86, 41: 0.8, 39: 1.0, 40: 1.0, 43: 0.95, 44: 1.0, 45: 1.0, 46: 1.0, 47: 1.0, 48: 1.0, 49: 0.95, 50: 1.0, 51: 1.0, 52: 0.9, 53: 1.0, 54: 1.0, 55: 1.0, 56: 0.8}
+const REACH = {1: 1.0, 2: 0.6, 3: 1.0, 5: 0.8, 8: 1.0, 9: 1.0, 10: 1.6, 11: 0.75, 12: 0.62, 13: 0.8, 14: 0.95, 15: 0.6, 16: 1.0, 17: 1.0, 18: 0.95, 19: 0.9, 20: 0.95, 21: 1.0, 22: 0.95, 23: 0.9, 24: 1.0, 25: 1.0, 26: 1.0, 27: 1.0, 28: 0.95, 29: 1.0, 30: 0.72, 31: 1.0, 32: 0.8, 33: 0.98, 34: 1.0, 35: 1.0, 36: 0.98, 37: 0.9, 38: 0.86, 41: 0.8, 39: 1.0, 40: 1.0, 43: 0.95, 44: 1.0, 45: 1.0, 46: 1.0, 47: 1.0, 48: 1.0, 49: 0.95, 50: 1.0, 51: 1.0, 52: 0.9, 53: 1.0, 54: 1.0, 55: 1.0, 56: 0.8, 57: 0.95}
 ## Wonders of several tiles that are shaped as one. Their distances are measured from the whole of them.
 const WHOLE = [1, 3, 24, 25, 26, 27, 29, 31, 35, 37, 40, 44, 45, 46, 47, 50, 51, 53, 54]
 ## Peaks worked out here and not by the ranges around them.
@@ -796,11 +796,11 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var flank = 1.0 - smoothstep(0.9, 1.0, d)
    y = lerpf(y, lerpf(low + 0.012 + 0.012 * n1, minf(y, low), out), own * 0.85)
    # One even taper from the breadth of the mainland to nothing.
-   var shore = 0.03 + 0.62 * pow(clampf((1.25 - f) / 1.85, 0.0, 1.0), 2.1) + 0.016 * n1
+   var shore = 0.03 + 0.62 * pow(clampf((1.25 - f) / 1.85, 0.0, 1.0), 2.1) + 0.016 * n1 + 0.035 * exp(-pow((f - 0.66) / 0.08, 2.0))
    y = lerpf(y, minf(y, -0.05 - 0.08 * smoothstep(0.05, 0.22, absf(spine) - shore)), flank * out * smoothstep(shore, shore + 0.1, absf(spine)))
    # Sand from side to side as far as the last crag.
-   var sand = (1.0 - smoothstep(shore * 0.75, shore + 0.05, absf(spine))) * (1.0 - smoothstep(1.1, 1.24, f)) * out
-   y = lerpf(y, maxf(y, 0.016 + 0.004 * n1), sand * own)
+   var sand = (1.0 - smoothstep(shore * 0.75, shore + 0.05, absf(spine))) * (1.0 - smoothstep(1.04, 1.12, f)) * out
+   y = lerpf(y, maxf(y, 0.016 + 0.004 * n1), sand * (1.0 - smoothstep(0.9, 1.0, d)))
    var form = 0.0
    for e in CAPE:
     var q = Vector2((f - e[0]) / e[2], (spine - e[1]) / e[3])
@@ -810,7 +810,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var seam = absf(w.ridges.get_noise_3dv(v * 15.0))
    form *= 0.8 + 0.42 * smoothstep(0.0, 0.3, seam)
    y = maxf(y, lerpf(y, maxf(y, 0.0) + form * own, smoothstep(0.0, 0.012, form)))
-   for e in [[1.29, 0.0, 0.045, 0.085], [1.38, 0.012, 0.03, 0.05], [1.45, 0.0, 0.02, 0.028]]:
+   for e in [[1.36, 0.0, 0.042, 0.08], [1.43, 0.012, 0.028, 0.046], [1.48, 0.0, 0.018, 0.026]]:
     var r = Vector2(f - e[0], s - e[1]).length() + 0.012 * n2
     if r < e[2] * 1.5: y = maxf(y, lerpf(-0.05, big * e[3], 1.0 - smoothstep(e[2] * 0.5, e[2] * 1.35, r)))
    stain(dye, SUNK, flank * out * smoothstep(shore + 0.01, shore + 0.05, absf(spine)) * float(form < 0.01))
@@ -1070,6 +1070,15 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
     y = lerpf(y, lerpf(minf(y, -0.03), 0.014 + 0.01 * n2, skerry), env * coast)
    stain(dye, LAVA, env * coast * smoothstep(1.0, 0.9, rim))
    stain(dye, SUNK, env * coast * smoothstep(0.02, 0.0, rim))
+  57:
+   # Yoshino: soft wooded folds, one behind another, with a pilgrims' path of pale earth winding up between them.
+   var env = 1.0 - smoothstep(0.55, 0.95, d)
+   y = lerpf(y, minf(y, low + 0.03), 1.0 - smoothstep(0.7, 0.98, d))
+   var fold = 0.5 + 0.5 * sin(f * 7.5 + 2.2 * sin(s * 2.6) + 2.0 * n1)
+   y += env * big * (0.05 * fold + 0.055 * exp(-Vector2(f - 0.16, s * 0.7).length_squared() / 0.09)) + env * 0.004 * n1
+   var lane = absf(s - 0.13 * sin(f * 6.4) - 0.05 * n1)
+   y -= 0.004 * env * (1.0 - smoothstep(0.012, 0.03, lane))
+   stain(dye, OCHRE, env * (1.0 - smoothstep(0.014, 0.032, lane)) * (1.0 - smoothstep(0.5, 0.66, absf(f))))
   56:
    # A cenote: the forest floor is level, and then it is not there. The roof of a cave has fallen in, and far down between
    # fluted walls of limestone lies water as clear as air.
@@ -1168,7 +1177,7 @@ static func iceland(ax, v, spacing):
  var off = (v - ax[2]) / spacing
  return Vector2(-off.dot(ax[0]), off.dot(ax[2].cross(-ax[0])))
 ## The summits of Land's End: ahead, aside, half length, half breadth, height.
-const CAPE = [[-0.04, 0.0, 0.3, 0.24, 0.15], [0.24, 0.02, 0.24, 0.17, 0.19], [0.46, -0.015, 0.19, 0.12, 0.155], [0.66, 0.01, 0.17, 0.09, 0.125], [0.85, 0.0, 0.15, 0.068, 0.1], [1.02, 0.005, 0.12, 0.05, 0.08], [1.15, 0.0, 0.08, 0.036, 0.05]]
+const CAPE = [[-0.04, 0.0, 0.3, 0.24, 0.15], [0.22, 0.02, 0.24, 0.17, 0.19], [0.42, -0.01, 0.18, 0.115, 0.155], [0.86, 0.0, 0.13, 0.075, 0.12], [0.98, 0.004, 0.11, 0.055, 0.095], [1.075, 0.004, 0.05, 0.034, 0.06]]
 const KOMODO = [Vector2(-0.10, 0.52), Vector2(-0.02, 0.45), Vector2(0.06, 0.50), Vector2(0.12, 0.40), Vector2(0.10, 0.30), Vector2(0.20, 0.27), Vector2(0.27, 0.18), Vector2(0.17, 0.10), Vector2(0.13, 0.02), Vector2(0.24, -0.02), Vector2(0.28, -0.12), Vector2(0.19, -0.18), Vector2(0.22, -0.30), Vector2(0.13, -0.36), Vector2(0.10, -0.27), Vector2(0.03, -0.30), Vector2(0.04, -0.46), Vector2(-0.06, -0.50), Vector2(-0.10, -0.38), Vector2(-0.17, -0.36), Vector2(-0.16, -0.24), Vector2(-0.25, -0.20), Vector2(-0.22, -0.06), Vector2(-0.30, 0.02), Vector2(-0.24, 0.12), Vector2(-0.27, 0.24), Vector2(-0.17, 0.28), Vector2(-0.18, 0.40)]
 ## Palawan along its length and across it, the western shore first.
 const PALAWAN = [Vector2(-0.95, -0.02), Vector2(-0.85, -0.09), Vector2(-0.7, -0.12), Vector2(-0.55, -0.11), Vector2(-0.42, -0.13), Vector2(-0.3, -0.1), Vector2(-0.2, -0.12), Vector2(-0.1, -0.095), Vector2(-0.02, -0.04), Vector2(0.05, -0.11), Vector2(0.17, -0.12), Vector2(0.27, -0.09), Vector2(0.36, -0.11), Vector2(0.45, -0.05), Vector2(0.52, 0.0), Vector2(0.56, -0.08), Vector2(0.66, -0.12), Vector2(0.76, -0.11), Vector2(0.87, -0.14), Vector2(0.95, -0.09), Vector2(0.9, -0.03), Vector2(0.8, -0.01), Vector2(0.74, 0.05), Vector2(0.63, 0.065), Vector2(0.56, 0.11), Vector2(0.46, 0.1), Vector2(0.36, 0.13), Vector2(0.24, 0.1), Vector2(0.14, 0.11), Vector2(0.04, 0.03), Vector2(-0.06, 0.075), Vector2(-0.18, 0.11), Vector2(-0.3, 0.14), Vector2(-0.45, 0.12), Vector2(-0.6, 0.15), Vector2(-0.75, 0.14), Vector2(-0.88, 0.1), Vector2(-0.96, 0.04)]
