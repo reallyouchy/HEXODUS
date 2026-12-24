@@ -2849,8 +2849,8 @@ func wonder_air(i, t):
    if t.natural_id == 48: for k in 6: haze(at.call(0.3 * sin(k * 2.4), 0.34 * cos(k * 2.4)), Vector2(0.36, 0.05) * u, i, 0.16)
   40:
    # The tablecloth: cloud that pours over the edge of the summit when the south-easter blows.
-   for k in 7: haze(at.call(-0.44 + 0.15 * k, 0.05 * sin(k * 2.1)), Vector2(0.3, 0.06) * u, i, 0.16)
-   for k in 5: haze(at.call(-0.36 + 0.19 * k, -0.17), Vector2(0.2, 0.07) * u, i, 0.06)
+   for k in 6: haze(at.call(-0.05 + 0.05 * sin(k * 2.1), -0.3 + 0.12 * k), Vector2(0.26, 0.05) * u, i, 0.14)
+   for k in 4: haze(at.call(-0.22, -0.24 + 0.16 * k), Vector2(0.18, 0.06) * u, i, 0.06)
   33: tarn_water(i, ax, 0.0, 0.0, 0.335, 0.335, 1.0)
   11: for k in 4: haze(at.call(0.12 * sin(k * 1.9), 0.12 * cos(k * 1.9)), Vector2(0.24, 0.3) * u, i)
   14: stone_arch(i, ax)

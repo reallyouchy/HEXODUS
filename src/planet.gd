@@ -1686,11 +1686,11 @@ func footprint(k, center, taken):
     var t = tiles[n]
     var v_ = 0.0
     if k in MARINE_NATURALS and (not t.water or t.kind == "Lake" or t.bio in ["Sea ice", "Mangroves"]): continue
-    if k in [29, 40, 45] and not calm(t): continue
+    if k in [29, 45] and not calm(t): continue
     if k == 45 and seas(t) < 1: continue
     if k in [44, 54] and seas(t) < t.adj.size(): v_ = -6.0
     if k == 17 and (not calm(t) or seas(t) < 1): continue
-    if k in [10, 47]:
+    if k in [10, 40, 47]:
      # The pavement runs from the land out into the sea.
      if not t.water or t.kind != "Shallow ocean" or t.bio in ["Sea ice", "Mangroves", "Estuary"]: continue
     elif k != 0 and k not in MARINE_NATURALS and (t.water or t.kind in ["Volcano", "Mountains"]): continue
@@ -1904,8 +1904,8 @@ func place_naturals(earth):
    if k == 8:
     tile.bio = "Desert"
     tile.rug = 0.004
-   if k in [10, 47] and tile.water:
-    if k == 47: tile.kind = "Shallow ocean"
+   if k in [10, 40, 47] and tile.water:
+    if k != 10: tile.kind = "Shallow ocean"
     tile.base = -0.045
     tile.res = ""
     continue
@@ -3183,7 +3183,7 @@ func facet(id, k):
   var a = Landmarks.facing(self, id, k)
   var mid = tiles[id].p
   if k in FALLS and tiles[id].river >= 0: mid = river_at(id, 0.315)[0]
-  if k in [3, 27, 37, 40, 44, 45, 50, 53, 54]:
+  if k in [3, 27, 37, 44, 45, 50, 53, 54]:
    for j in Landmarks.table(self, id): if j != id: mid += tiles[j].p
    mid = mid.normalized()
    a = a.slide(mid).normalized()

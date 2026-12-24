@@ -45,7 +45,6 @@ static func facing(w, id, k):
    # Down the valley between the outer two tiles, or toward the lake.
    for a in table(w, t.wonder_center): if a != t.wonder_center: out += w.tiles[a].p - w.tiles[t.wonder_center].p
   27, 38, 41, 43, 49: out = Vector3.UP
-  # The wall looks toward the midday sun.
   # The pass opens to the south, where the sun and the traveller come from.
   50: out = Vector3.DOWN if t.p.y > 0.0 else Vector3.UP
   17, 21, 34, 39, 55: for a in t.adj: if w.tiles[a].water and w.tiles[a].kind != "Lake": out += w.tiles[a].p - t.p
@@ -1106,29 +1105,47 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    y += land * big * form
    stain(dye, LAVA, 0.75 * land * (1.0 - smoothstep(0.2, 0.36, r + 0.09 * n1)))
   40:
-   # A level tableland of sandstone two tiles long, with Devil's Peak at one end and Lion's Head at the other.
-   off = (v - ax[2]) / w.spacing
-   f = off.dot(ax[0])
-   s = off.dot(ax[1])
-   var land = 1.0 - smoothstep(0.1, 0.55, sea)
-   var env = (1.0 - smoothstep(0.5, 0.95, d)) * land
-   y = lerpf(y, low + 0.015 + 0.02 * n1, env)
-   var butt = 0.026 * sin(f * 31.0 + 4.0 * n1) + 0.035 * n1 + 0.012 * n2
-   var gap = maxf(absf(f - 0.02) - 0.5, absf(s) - 0.17 - 0.03 * sin(f * 5.0)) + butt
+   # The head of the Cape Peninsula. On the land stands the tableland, level as a wall-top and sheer in front, between
+   # Devil's Peak and Lion's Head; behind it the Twelve Apostles walk out to sea in buttresses, lower and lower, past a
+   # low sandy neck to the crag of Cape Point.
+   var own = 1.0 - smoothstep(0.62, 0.97, d)
+   var out = smoothstep(0.14, 0.44, f)
+   var line = s - 0.07 * sin((f - 0.2) * 3.4) * smoothstep(0.15, 0.5, f) - 0.02 * n1
+   var land = lerpf(1.0 - smoothstep(0.1, 0.55, sea), 1.0, out)
+   y = lerpf(y, lerpf(low + 0.01 + 0.014 * n1, minf(y, low), out), own * lerpf(land, 0.85, out))
+   # The shore draws in to a long arm of land with bays bitten out of it, and tapers to the point.
+   var neck = exp(-pow((f - 0.68) / 0.07, 2.0))
+   var shore = lerpf(lerpf(0.62, 0.22, smoothstep(0.12, 0.55, f)), 0.06, smoothstep(0.72, 1.3, f)) + 0.045 * n1 + 0.014 * n2
+   shore -= 0.06 * exp(-pow((f - 0.62) / 0.055, 2.0)) * float(line > 0.0) + 0.05 * neck + 0.3 * smoothstep(1.29, 1.4, f)
+   y = lerpf(y, minf(y, -0.05), (1.0 - smoothstep(0.9, 1.0, d)) * out * smoothstep(shore, shore + 0.1, absf(line)))
+   var dry = 1.0 - smoothstep(shore, shore + 0.045, absf(line))
+   y = lerpf(y, maxf(y, 0.014 + 0.03 * smoothstep(0.0, 0.1, shore - absf(line))), dry * out * own)
+   # The table, longer from side to side than from front to back.
+   var box = Vector2(absf(s) - 0.33, absf(f + 0.05) - 0.15)
+   var gap = Vector2(maxf(box.x, 0.0), maxf(box.y, 0.0)).length() + minf(maxf(box.x, box.y), 0.0)
+   gap += 0.016 * sin(s * 33.0 + 4.0 * n1) + 0.03 * n1 + 0.012 * n2
    # Platteklip Gorge splits the face from top to bottom.
-   gap = maxf(gap, 0.035 - absf(f - 0.09 + 0.1 * s) - 0.35 * smoothstep(-0.02, -0.12, s + 0.17) * float(s > -0.06))
-   var skirt = 0.1 * big * pow(1.0 - smoothstep(-0.02, 0.45, gap), 1.7)
+   var inn = f + 0.2
+   if f < -0.05: gap = maxf(gap, 0.032 - absf(s - 0.05 + 0.15 * inn) - 0.12 * smoothstep(0.02, 0.1, inn))
+   var skirt = 0.105 * big * pow(1.0 - smoothstep(-0.02, 0.36, gap), 1.8)
    # Two tiers of cliff, the upper one sheer, with a ledge between.
-   var wall = 0.62 * (1.0 - smoothstep(-0.03, 0.0, gap)) + 0.38 * (1.0 - smoothstep(0.018, 0.04, gap))
-   var top = low + big * (0.185 + 0.004 * n1) + 0.002 * n2
-   var form = maxf(low + skirt, lerpf(low + skirt, top, wall))
-   for e in [[0.74, 0.02, 0.27, 0.175, 1.1], [-0.72, -0.12, 0.19, 0.12, 0.9], [-0.86, -0.2, 0.2, 0.055, 1.5]]:
-    var q = Vector2(f - e[0], s - e[1])
-    var a = atan2(q.y, q.x)
-    var r = q.length() / e[2] * (1.0 + 0.1 * cos(a * 3.0 + e[0] * 4.0)) + 0.08 * n1
-    var head = big * e[3] * (pow(clampf(1.0 - r, 0.0, 1.0), e[4]) + 0.16 * (1.0 - smoothstep(0.1, 0.24, r)))
-    form = smax(form, low + head, 0.02)
-   y = lerpf(y, maxf(y, form), env)
+   var wall = 0.64 * (1.0 - smoothstep(-0.026, 0.0, gap)) + 0.36 * (1.0 - smoothstep(0.018, 0.038, gap))
+   var top = big * (0.2 + 0.003 * n1 - 0.02 * smoothstep(0.0, 0.06, f)) + 0.002 * n2
+   var form = maxf(skirt, lerpf(skirt, top, wall))
+   # Devil's Peak, Lion's Head, Signal Hill below it, and the last crag.
+   for e in [[-0.06, -0.47, 0.19, 0.18, 1.0], [-0.12, 0.47, 0.13, 0.13, 0.8], [-0.28, 0.5, 0.16, 0.05, 1.4], [1.22, 0.0, 0.12, 0.085, 0.7]]:
+    var q = Vector2(f - e[0], (line if e[0] > 1.0 else s) - e[1])
+    var r = q.length() / e[2] * (1.0 + 0.1 * cos(atan2(q.y, q.x) * 3.0 + e[1] * 9.0)) + 0.1 * n1
+    form = smax(form, big * e[3] * pow(clampf(1.0 - r, 0.0, 1.0), e[4]), 0.015)
+   # The Apostles: a broken crest with its steep side and its spurs to the west.
+   if f > 0.0:
+    var crest = lerpf(0.17, 0.085, smoothstep(0.1, 1.1, f)) * (1.0 - 0.72 * neck) * smoothstep(0.02, 0.12, f) * (1.0 - smoothstep(1.2, 1.36, f))
+    var spur = pow(absf(cos(f * 21.0 + 2.0 * n1)), 0.7)
+    var q = absf(line - 0.02) / maxf(0.04, minf(shore, 0.24) * (0.62 + 0.38 * spur))
+    form = smax(form, big * crest * (0.8 + 0.2 * spur) * smoothstep(0.0, 0.72, 1.0 - q) * (1.0 + 0.3 * w.ridges.get_noise_3dv(v * 9.0)), 0.015)
+   form *= lerpf(1.0, smoothstep(shore + 0.02, shore - 0.05, absf(line)), out)
+   y = lerpf(y, maxf(y, lerpf(low, minf(low, 0.03), out) * smoothstep(0.0, 0.03, form) + form), own * land)
+   stain(dye, SUNK, own * out * smoothstep(shore + 0.03, shore + 0.1, absf(line)))
  return P.unlift(y)
 
 ## Everest where three tiles meet, then Lhotse, Nuptse, Changtse, Makalu and Cho Oyu: ahead, aside, height, reach, turn.
