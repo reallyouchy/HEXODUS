@@ -65,6 +65,16 @@ for i in range(4):
     z = -.375 + i * .25; s.rod((W * .56, 0, z), (W * .56, .03, z), .0008, IR, METAL); s.box(W * .5, .03, z, .008, .0012, .0025, 'ffe2a8', GLOW)
 # A sloping prop for a high wall.
 s = new("Buttress"); s.box(0, -.05, .008, .008, .085, .02, S2, STONE, top=.45)
+# Where an aqueduct begins and ends: a stone house over the tank, its channel at the height of the channel of the arches.
+s = new("Cistern"); s.box(0, -.3, 0, .036, .33, .034, S1, STONE); s.box(0, .028, 0, .04, .004, .038, S2, STONE)
+for q in (-1, 1): s.box(0, .032, q * .0145, .034, .018, .004, S1, STONE); s.box(q * .015, .032, .0, .004, .009, .026, S1, STONE)
+s.box(0, .032, 0, .028, .009, .026, '6fa0a8', WATER); s.box(0, .05, 0, .038, .003, .036, S2, STONE); s.hip(0, .053, 0, .037, .014, .035, '9c5a42', TILE, ridge=0)
+# Power cables hang from mast to mast: one unit along z, everything else to the measure of the mast.
+s = new("Cables")
+for y, w in ((.053, .0226), (.063, .0188), (.072, .0122)):
+    for q in (-1, 1):
+        P = [(q * w, y - .02 * (1 - (2 * t / 8 - 1) ** 2), t / 8 - .5) for t in range(9)]
+        for a, b in zip(P, P[1:]): s.rod(a, b, .00035, '3a3d40', METAL, n=3)
 if __name__ == "__main__":
     bake(L, 14, reach=.05, deep=.45)
     print({s.name: s.tris() for s in L})

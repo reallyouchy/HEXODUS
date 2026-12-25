@@ -104,6 +104,8 @@ static func shape(w, g, v, c, s):
    var top = lerpf(0.34, 0.15, smoothstep(-0.02, 0.24, z)) + 0.06 * n1 + 0.03 * absf(n2)
    # Domes and gullies break the plateau's top.
    top -= 0.09 * absf(w.ridges.get_noise_3dv(v * 7.0)) * smoothstep(0.02, 0.09, inside)
+   # The cliff behind always stands clear of the front cut into it.
+   if z < 0.03: top = maxf(top, (0.36 + 0.02 * n2) * (1.0 - smoothstep(0.19, 0.3, absf(x))) * (1.0 - smoothstep(0.16, 0.26, -z)))
    var ledge = lerpf(wall, (floorf(wall * 5.0) + smoothstep(0.5, 0.95, fposmod(wall * 5.0, 1.0))) / 5.0, side)
    var low = lerpf(h, minf(h, g.base) + 0.004 * W * n2, maxf(rim, 1.0 - smoothstep(0.0, 0.04, inside)))
    y = lerpf(low, maxf(h, g.base + top * W), ledge * rim)

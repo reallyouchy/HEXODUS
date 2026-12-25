@@ -264,7 +264,7 @@ if __name__ == "__main__":
     src = open(os.path.join(ROOT, "src/rules.gd")).read(); src = src[src.index("const CIVS"):]
     accents = re.findall(r'^\["[^\n]*?"([0-9a-f]{6})"', src, re.M)
     assert len(accents) == 71, len(accents)
-    for i in range(71): s = Shape("Palace_%d" % i, i + 1); STYLE[i](s, mix(accents[i], 'b08a5a', .12) if 0 else accents[i]); out.append(s)
+    for i in range(71): s = Shape("Palace_%d" % i, i + 1); STYLE[i](s, mix(accents[i], '857a69', .42)); out.append(s)
     for n, f in (("Mulberry grove", mulberry), ("Canal garden", canals), ("Reef islet", reef), ("Platform mound", mound), ("Murex dye works", murex), ("Papyrus house", papyrus), ("Great Enclosure", enclosure), ("Scriptorium", scriptorium), ("Printing quarter", press), ("Cigar hall", cigar), ("Pearl bank", pearl), ("Tin dredge", dredge)): s = Shape(n, 5); f(s); out.append(s)
     for s in out:
         v = np.array(s.v); n = np.array(s.n); lo, hi = v[:, 1].min(), v[:, 1].max()

@@ -49,7 +49,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -966,14 +966,9 @@ func great_wall(i, out):
  for k in 45:
   var f = k / 44.0
   points.append((start.lerp(end, f) + side * (0.13 * sin(f * 9.0 + i) + 0.05 * sin(f * 21.0))).normalized())
- for k in 44:
-  var v = points[k].lerp(points[k + 1], 0.5).normalized()
-  var tr = spot(v, i, yaw_to(points[k], points[k + 1]), 0.62)
-  var rise = level(points[k + 1], i) - level(points[k], i)
-  tr.basis = tr.basis * Basis(Vector3.RIGHT, -atan2(rise, points[k].distance_to(points[k + 1]) * g.R))
-  tr.basis = tr.basis.scaled_local(Vector3(1.0, 1.0, points[k].distance_to(points[k + 1]) / w.spacing / 0.062 * 1.12))
-  put(out, "Wall span", tr)
-  if k % 11 == 5: put(out, "Great Wall", spot(v, i, yaw_to(points[k], points[k + 1]), 0.85))
+ var line = joints(points, i)
+ chain("Wall span", line, i, out, 2, 0.62, 0, 0.1)
+ for k in range(5, 44, 11): out.append(["Great Wall", spot(points[k], i, yaw_to(points[k], points[k + 1]), 0.85), 0, {"at": line[k]}])
 
 ## Crop choice follows the deposit, then climate, then varies by field.
 func crop_for(t, res, n):
@@ -1054,9 +1049,11 @@ func ring_fence(i, r, out, centre = Vector2.ZERO):
  var n = maxi(8, int(TAU * r / 0.07))
  for k in n:
   if k == 0: continue
-  var a = TAU * k / n
-  var v = offset(i, centre.x + sin(a) * r, centre.y + cos(a) * r)
-  if ground_ok(v, i, 0.02, 0.9): put(out, "Fence", spot(v, i, a, 1.16, 0.0, 0.6), 1)
+  var pair = []
+  for e in [-0.5, 0.5]:
+   var a = TAU * (k + e) / n
+   pair.append(offset(i, centre.x + sin(a) * r, centre.y + cos(a) * r))
+  if pair.all(func(v): return ground_ok(v, i, 0.02, 0.9)): chain("Fence", joints(pair, i, false), i, out, 0, 1.16, 1)
 
 func herd(i, k, n, r, out, size = 1.0, centre = Vector2.ZERO):
  for j in n:
@@ -1171,13 +1168,19 @@ func infrastructure(i, t, res, out):
    scatter(i, "Haystack", 3, 0.2, 0.3, 1.1, out)
   "Sea wall":
    # A stone rampart along every edge the sea can reach.
-   for j in t.adj:
-    var o = g.w.tiles[j]
+   var ring = Array(t.adj).map(func(j): return [fposmod(yaw_to(t.p, g.w.tiles[j].p), TAU), j])
+   ring.sort_custom(func(a, b): return a[0] < b[0])
+   for n in ring.size():
+    var o = g.w.tiles[ring[n][1]]
     if not o.water or o.kind == "Lake": continue
-    var a = yaw_to(t.p, o.p)
-    for n in range(-4, 5):
-     var v = offset(i, sin(a) * 0.36 + cos(a) * n * 0.062, cos(a) * 0.36 - sin(a) * n * 0.062)
-     put(out, "Sea wall", spot(v, i, a, 1.0))
+    # Two sides that meet share the corner between them.
+    var ends = []
+    for e in [-1, 1]:
+     var half = fposmod(e * (ring[posmod(n + e, ring.size())][0] - ring[n][0]), TAU) * 0.5
+     ends.append(offset(i, sin(ring[n][0] + e * half) * 0.36 / cos(half), cos(ring[n][0] + e * half) * 0.36 / cos(half)))
+    var pts = []
+    for m in 8: pts.append(ends[0].lerp(ends[1], m / 7.0).normalized())
+    chain("Sea wall", joints(pts, i, false), i, out, 0, 1.0)
   "Fort":
    bare[i] = 0.72
    put(out, "Fort", spot(t.p, i, yaw, 1.75))
@@ -1233,9 +1236,14 @@ func infrastructure(i, t, res, out):
    var c = null
    for x in g.sim.cities: if x.owner == t.owner and (c == null or w.near(x.at, i) < w.near(c.at, i)): c = x
    var to = w.tiles[c.at].p if c else w.tiles[t.adj[0]].p
+   var masts = []
    for j in 7:
     var v = (t.p + (to - t.p).slide(t.p).normalized() * (j - 3) * 0.15 * w.spacing).normalized()
-    if level(v, w.locate(v, i)) > 0.012: put(out, "Pylon", spot(v, w.locate(v, i), yaw_to(t.p, to), 1.8))
+    if level(v, w.locate(v, i)) > 0.012:
+     put(out, "Pylon", spot(v, w.locate(v, i), yaw_to(t.p, to), 1.8))
+     masts.append(v)
+    else: masts.append(null)
+   for j in 6: if masts[j] != null and masts[j + 1] != null: chain("Cables", joints([masts[j], masts[j + 1]], i, false), i, out, 2, 2.88, 1, 1.0)
 
 func afloat(v, yaw, size):
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
@@ -1320,7 +1328,8 @@ func town(c, out):
  # A cathedral, a forum or a great mosque takes the best ground first, with an open square before its doors.
  hearts.erase(c.at)
  for k in c.get("sites", {}):
-  if k not in Works.HEART or k not in c.built or w.tiles[c.sites[k]].get("wonder", "") == k or not meshes.has(k): continue
+  # The Mausoleum once rose in the city centre, and in older games it still does.
+  if k not in Works.HEART and k != "Mausoleum at Halicarnassus" or k not in c.built or w.tiles[c.sites[k]].get("wonder", "") == k or not meshes.has(k): continue
   var core = c.sites[k]
   var form: AABB = meshes[k].get_aabb()
   var rock = w.carve.get(core)
@@ -1639,30 +1648,51 @@ func walls(c, out, taken):
    if score > best:
     best = score
     gate = k
- var gates = gates_of(c, r, n)
+ var doors = []
+ if blue: 
+  var a = TAU * gate / n
+  var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
+  doors.append([offset(c.at, sin(a) * wob, cos(a) * wob), a, "Ishtar Gate", 1.45, 0.075])
+ else: for q in gates_of(c, r, n): doors.append([q[0], q[2], "Town gate", 1.35, 0.05])
+ # The wall is a ring of joints, and every length of wall runs from one joint to the next. A gate stands where a road
+ # goes through, and the wall on either side is tied into its towers.
+ var ring = []
  for k in n:
-  var a = TAU * k / n
+  var a = TAU * (k + 0.5) / n
   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
   var v = offset(c.at, sin(a) * wob, cos(a) * wob)
-  var id = g.w.locate(v, c.at)
-  if level(v, id) < 0.014 or g.w.tiles[id].water or not dry(v, id, 0.01): continue
-  if blue and k == gate:
-   put(out, "Ishtar Gate", spot(v, id, a, 1.45))
-   taken.append([v, 0.075])
-   continue
-  if blue and mini(posmod(k - gate, n), posmod(gate - k, n)) == 1: continue
-  # A gate stands where a road goes through, and the wall opens for it.
-  if not blue and gates.any(func(q): return q[1] == k):
-   var road = gates.filter(func(q): return q[1] == k)[0]
-   put(out, "Town gate", spot(road[0], g.w.locate(road[0], c.at), road[2], 1.35))
-   taken.append([road[0], 0.05])
-   continue
-  if not blue and gates.any(func(q): return q[0].distance_to(v) < 0.058 * g.w.spacing): continue
-  if k % 5 == 0:
-   put(out, "Glazed tower" if blue else "City tower", spot(v, id, a, 1.5))
-   taken.append([v, 0.02])
-  put(out, "Glazed wall" if blue else "City wall", spot(v, id, a, 1.2))
-  taken.append([v, 0.012])
+  if doors.all(func(q): return q[0].distance_to(v) > 0.074 * g.w.spacing): ring.append([a, v, -1, 0])
+ for k in doors.size():
+  var d = doors[k]
+  var tx = g.pose(d[0]) * Basis(Vector3.UP, d[1]) * Vector3.RIGHT
+  for e in [-1, 1]:
+   var v = (d[0] + tx * e * 0.045 * g.w.spacing).normalized()
+   var p = grading.local(v, c.at)
+   ring.append([fposmod(atan2(p.x, p.y), TAU), v, k, e])
+ ring.sort_custom(func(x, y): return x[0] < y[0])
+ var line = joints(ring.map(func(q): return q[1]), c.at)
+ var good = func(v, id): return level(v, id) >= 0.014 and not g.w.tiles[id].water and dry(v, id, 0.01)
+ var stands_ = line.map(func(q): return good.call(q[0], q[1]))
+ var m = ring.size()
+ var has = []
+ for k in m:
+  var q = (k + 1) % m
+  var mid = line[k][0].lerp(line[q][0], 0.5).normalized()
+  has.append(not (ring[k][3] == -1 and ring[q][2] == ring[k][2]) and stands_[k] and stands_[q] and good.call(mid, g.w.locate(mid, c.at)))
+ for k in doors.size():
+  var d = doors[k]
+  if not good.call(d[0], g.w.locate(d[0], c.at)): continue
+  put(out, d[2], spot(d[0], g.w.locate(d[0], c.at), d[1], d[3]))
+  taken.append([d[0], d[4]])
+ for k in m:
+  if has[k]:
+   chain("Glazed wall" if blue else "City wall", [line[k], line[(k + 1) % m]], c.at, out, 0, 1.2)
+   taken.append([out[-1][1].origin.normalized(), 0.012])
+  # Towers at every few joints, and wherever the wall ends at the water.
+  if ring[k][2] < 0 and (has[k] or has[k - 1]) and (k % 5 == 0 or has[k] != has[k - 1]):
+   var e = ["Glazed tower" if blue else "City tower", spot(line[k][0], line[k][1], ring[k][0], 1.5), 0, {"at": line[k]}]
+   out.append(e)
+   taken.append([line[k][0], 0.02])
 
 ## Where the roads of a town pass its walls: the place, the length of wall that gives way, and the way the road runs.
 func gates_of(c, r, n):
@@ -1684,30 +1714,78 @@ func gates_of(c, r, n):
 func aqueduct(c, out, taken):
  var w = g.w
  var t = w.tiles[c.at]
- var from = t.adj[0]
+ # Every way out of town is tried: water comes from the side that gives the longest unbroken run of arches,
+ # and of equals from the higher land. A stub of two arches against a cliff is no aqueduct.
+ var best = []
+ var from = -1
+ var worth = 0.0
  for j in t.adj:
   var q = w.tiles[j]
-  if not q.water and q.height + 0.3 * int(q.kind in ["Mountains", "Hills"]) > w.tiles[from].height + 0.3 * int(w.tiles[from].kind in ["Mountains", "Hills"]) or w.tiles[from].water: from = j
- var yaw = yaw_to(t.p, w.tiles[from].p) + PI * 0.5
- # The channel falls gently all the way to town. Where the ground drops away, tier stands on tier; where it
- # rises to meet the water, there is the spring.
+  if q.water: continue
+  var run = arches(c.at, j)
+  var score = run.size() + 4.0 * clampf(q.height - t.height, -1.0, 1.0)
+  if run.size() >= 5 and (from < 0 or score > worth):
+   best = run
+   from = j
+   worth = score
+ if from < 0: return
+ var W = width()
+ var tall = 0.0945 * 1.2 * W
+ # Each arch springs from the pier of the one before, at the height the channel has there.
+ var line = joints(best.map(func(q): return q[0]), c.at, false)
+ for k in best.size() - 1:
+  chain("Aqueduct", [line[k], line[k + 1]], c.at, out, 0, 1.2, 0, 0.034)
+  out[-1][3].merge({"ha": best[k][2] - tall, "hb": best[k + 1][2] - tall, "tall": tall})
+  taken.append([best[k][0], 0.014])
+ # A spring house at the head and a water house in town close the two ends.
+ for k in [0, best.size() - 1]:
+  var tr = spot(best[k][0], best[k][1], yaw_to(t.p, w.tiles[from].p) + PI * 0.5, 1.2)
+  out.append(["Cistern", tr, 0, {"at": line[k], "h": best[k][2] - tall}])
+  taken.append([best[k][0], 0.024])
+
+## Points where the pieces of a wall, a fence or a channel meet: the place, its tile, and the ground a little to each
+## side, which steadies the height there. Two pieces that share a joint share its height, so their edges always meet.
+func joints(pts, home, steady = true):
+ var out = []
+ for k in pts.size():
+  var row = [pts[k], g.w.locate(pts[k], home)]
+  if steady:
+   for q in [pts[k - 1], pts[(k + 1) % pts.size()]]:
+    if q.distance_to(pts[k]) > 0.12 * g.w.spacing: continue
+    var v = pts[k].lerp(q, 0.5).normalized()
+    row.append([v, g.w.locate(v, home)])
+  out.append(row)
+ return out
+
+## Lay pieces from joint to joint. `axis` is the way the model runs, 0 for x and 2 for z, and `long` its length there.
+func chain(k, line, home, out, axis, size, near = 0, long = 0.0):
+ if long <= 0.0:
+  var box: AABB = meshes[k].get_aabb()
+  long = box.size[axis]
+ for n in line.size() - 1:
+  var v = line[n][0].lerp(line[n + 1][0], 0.5).normalized()
+  var yaw = yaw_to(line[n][0], line[n + 1][0]) - (PI * 0.5 if axis == 0 else 0.0)
+  out.append([k, spot(v, g.w.locate(v, home), yaw, size), near, {"a": line[n], "b": line[n + 1], "axis": axis, "size": size, "long": long}])
+
+## The arches between a town and one neighbour: place, tile, height of the channel and of the ground. The channel falls
+## gently all the way to town. Where the ground drops away, tier stands on tier; where it rises to meet the water, there
+## is the spring; where it drops out of reach or into water, the run ends.
+func arches(at, from):
+ var w = g.w
+ var t = w.tiles[at]
  var W = width()
  var tall = 0.0945 * 1.2 * W
  var start = t.p.lerp(w.tiles[from].p, 0.14).normalized()
- var deck = level(start, w.locate(start, c.at)) + tall
+ var deck = level(start, w.locate(start, at)) + tall
+ var run = []
  for k in 16:
   var v = t.p.lerp(w.tiles[from].p, 0.14 + k * 0.0405).normalized()
-  var id = w.locate(v, c.at)
+  var id = w.locate(v, at)
   var h = level(v, id)
-  if h < 0.01: continue
   deck += 0.0025 * W
-  if h > deck - 0.012 * W: break
-  var tr = spot(v, id, yaw, 1.2)
-  for tier in clampi(ceili((deck - h) / tall - 0.02), 1, 4):
-   var low = tr
-   low.origin = v * (g.R + deck - tall * (tier + 1))
-   out.append(["Aqueduct", low, 0])
-  taken.append([v, 0.014])
+  if h < 0.01 or h > deck - 0.012 * W or deck - h > tall * 4.0: break
+  run.append([v, id, deck, h])
+ return run
 
 # Roads ----------------------------------------------------------------------------------------
 

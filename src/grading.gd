@@ -129,7 +129,7 @@ func read(map: PackedFloat32Array, x: float, z: float, part: int) -> float:
 # What stands on the ground ---------------------------------------------------------------------
 
 const SOFT = ["Stone", "Blocks", "Logs", "Stump", "Spoil", "Haystack", "Cart", "Lamp", "Torch", "Fence", "Hedge", "Kitchen garden", "Paddy", "Quarry pit", "Seep", "Solar", "Pylon", "City wall", "City tower", "Glazed wall",
- "Glazed tower", "Wall span", "Great Wall", "Aqueduct", "Sea wall", "Hydro dam", "Hoover Dam", "Footing", "Jetty", "Harbor", "Cothon", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Rowboat", "Skiff", "Trawler", "Net buoys",
+ "Glazed tower", "Wall span", "Great Wall", "Aqueduct", "Cistern", "Cables", "Sea wall", "Hydro dam", "Hoover Dam", "Footing", "Jetty", "Harbor", "Cothon", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Rowboat", "Skiff", "Trawler", "Net buoys",
  "Fish", "Whales", "Pearls", "Reef islet", "Pearl bank", "Well", "Statue", "Dog", "Olive", "Shade tree", "Dates", "Cypress tree", "Palm", "Orchard", "Cloud forest", "Cardon", "Black pine", "Savannah palm", "Kapok", "Lotus", "Victoria lily", "Greens",
  "Tin dredge", "Scaffold", "Crane", "Prayer flags", "Tortoise", "Geyser", "Pillar rock", "Turbine", "Machu Picchu", "Petra", "Plinth", "Steps", "Town gate", "Buttress", "Varanasi ghats", "Gems", "Stone bridge", "Timber bridge", "Iron bridge", "Modern bridge", "Watermill", "Ishtar Gate"]
 const SOFT_START = ["~", "Sitter_", "Liana_", "Moso_", "Redwood_", "Baobab_", "Berg_", "Dragon tree", "Autumn", "Stall_", "Bridge"]
@@ -141,9 +141,15 @@ func hard(k):
  var lo = Vector2(9, 9)
  var hi = Vector2(-9, -9)
  for v in s.meshes[k].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-  if v.y > 0.012: continue
+  if v.y > 0.012 or v.y < 0.0012 and s.meshes[k].get_aabb().end.y > 0.02: continue
   lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.z))
   hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.z))
+ # Walls drawn as one piece have no corner so near the ground: then everything low is taken.
+ if hi.x < lo.x or hi.y < lo.y:
+  for v in s.meshes[k].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+   if v.y > 0.012: continue
+   lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.z))
+   hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.z))
  if hi.x - lo.x < 0.016 or hi.y - lo.y < 0.012: return false
  feet[k] = Rect2(lo, hi - lo)
  return true
@@ -236,12 +242,66 @@ func settle(key):
    e[1].origin = v * (g.R + row[2][6])
    out.append(e)
    found(row, out)
+  elif e.size() > 3 and e[3].has("a"): link(e, out)
+  elif e.size() > 3: post(e, out)
   elif e[0] in LINE: course(e, row[1], v, out)
   else:
    var by = 0.0 if g.w.tiles[row[1]].water else lift(v, row[1])
    if e[0].begins_with("~") or not e[0].ends_with("bridge"): e[1].origin = row[3] + v * by
    out.append(e)
  return out
+
+## The height at which two pieces of a wall meet: the ground there, or the line between its neighbors over a dip.
+func joint(q) -> float:
+ var h: float = s.level(q[0], q[1])
+ if q.size() < 4: return h
+ return clampf(0.5 * h + 0.25 * (s.level(q[2][0], q[2][1]) + s.level(q[3][0], q[3][1])), h, h + 0.02 * s.width())
+
+## One piece of a wall, a fence, an aqueduct or a cable, drawn from joint to joint. It leans along its length and stays
+## upright across it, so its ends stand plumb and lie flush against the next piece on any slope.
+func link(e, out):
+ var W: float = s.width()
+ var q = e[3]
+ var a: Vector3 = q.a[0]
+ var b: Vector3 = q.b[0]
+ var ha: float = q.ha if q.has("ha") else joint(q.a)
+ var hb: float = q.hb if q.has("hb") else joint(q.b)
+ var up = (a + b).normalized()
+ var tiers = 1
+ var low = INF
+ for f in [0.0, 0.25, 0.5, 0.75, 1.0]:
+  var v = a.lerp(b, f).normalized()
+  low = minf(low, s.level(v, g.w.locate(v, q.a[1])) - lerpf(ha, hb, f))
+ if q.has("tall"): tiers = clampi(ceili(-low / q.tall + 0.98), 1, 5)
+ var size: float = q.size * W
+ for tier in tiers:
+  var drop_: float = tier * q.get("tall", 0.0)
+  var from = a * (g.R + ha - drop_)
+  var to = b * (g.R + hb - drop_)
+  var run = (to - from) / q.long
+  var across = run.cross(up).normalized() if q.axis == 0 else up.cross(run).normalized()
+  var tr = Transform3D(Basis(run, up * size, across * size) if q.axis == 0 else Basis(across * size, up * size, run), (from + to) * 0.5)
+  if tier == 0:
+   e[1] = tr
+   out.append(e)
+  else: out.append([e[0], tr, e[2]])
+ if e[0] == "Cables" or q.has("tall"): return
+ var box: AABB = s.meshes[e[0]].get_aabb()
+ var deep: float = -box.position.y * q.size
+ if -low / W > deep - 0.004 and e[0] != "Fence":
+  var from = a * (g.R + ha)
+  var to = b * (g.R + hb)
+  var thick: float = box.size[2 - q.axis] * size
+  var across = (to - from).cross(up).normalized()
+  for n in clampi(ceili((-low / W - deep + 0.012) / 0.04), 1, 6):
+   out.append(["Plinth", Transform3D(Basis(to - from, up * W, across * (thick + (0.006 + 0.004 * n) * W)), (from + to) * 0.5 - up * (deep - 0.004 + (n + 1) * 0.04) * W), 0])
+
+## A tower or a water house at a joint.
+func post(e, out):
+ var q = e[3].at
+ var h: float = e[3].h if e[3].has("h") else joint(q)
+ e[1].origin = q[0] * (g.R + h)
+ out.append(e)
 
 ## Walls step down a slope in level lengths, each on a footing that reaches the lowest ground beneath it.
 const LINE = ["City wall", "City tower", "Glazed wall", "Glazed tower", "Town gate"]
@@ -281,7 +341,8 @@ func found(m, extra):
  var az = Vector2(-ax.y, ax.x)
  var p = Vector2(q[0], q[1])
  var low = INF
- var out = q[8] + 0.012
+ # Only what would show at the foot of the walls themselves counts; the bank beyond is the land's own affair.
+ var out = 0.006
  for a in [-1, 0, 1]: for c in [-1, 0, 1]:
   if a == 0 and c == 0: continue
   var at = p + ax * (q[4] + out) * a + az * (q[5] + out) * c
@@ -292,11 +353,11 @@ func found(m, extra):
  var turn = Basis((b.x * ax.x + b.z * ax.y).normalized(), middle, (b.x * az.x + b.z * az.y).normalized()).orthonormalized()
  # Models reach a little below their own floor.
  var own: float = maxf(0.004, -s.meshes[e[0]].get_aabb().position.y * e[1].basis.y.length() / W - 0.004)
- if gap > minf(0.012, own) and s.meshes.has("Plinth"):
+ if gap > own and s.meshes.has("Plinth"):
   # Courses, each a little wider than the one above, down to the lowest ground.
   var course = 0.04
   for n in clampi(ceili((gap + 0.006) / course), 1, 6):
-   var wide = 0.004 + 0.004 * n
+   var wide = 0.0015 + 0.0025 * n
    var tr = Transform3D(turn.scaled_local(Vector3((q[4] + wide) * 2.0, 1.0, (q[5] + wide) * 2.0) * W), middle * (g.R + q[6] + (0.0006 - (n + 1) * course) * W))
    extra.append(["Plinth", tr, 0 if q[4] > 0.05 else e[2]])
  # The door faces the front of the model.

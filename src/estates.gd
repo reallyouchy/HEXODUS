@@ -132,7 +132,8 @@ const DATA = {
 "Sydney Opera House": {"f": "sea", "c": [0.29, 0.385, 0.35], "l": 0.012, "s": 1.6, "o": 0.7, "p": "granite", "g": [[0.0, -0.42, 0.3, 0.05]], "t": [22, ["Rowan", "Willow", "Cedar"], "Meadow", "Lichen"], "v": [HIGH, 14, 0.46, 0.72, 0.9], "e": [["Skiff", 0.38, 0.12, 0.6, 1.2], ["Skiff", -0.38, 0.22, 2.4, 1.2], ["Skiff", -0.36, 0.0, 1.0, 1.1], ["Trawler", 0.36, 0.34, 1.3, 1.0], ["Jetty", 0.33, -0.12, 1.57, 1.3]], "i": [0.07, 0.0, 0.3, 0.035]},
 "Temple of Artemis": {"c": [0.44, 0.26, 0.1], "l": 0.01, "s": 0.5, "o": 0.9, "p": "turf", "w": [[-0.3, 0.4, 0.12, 0.06, 1.0, 0.02], [0.36, -0.38, 0.09, 0.05, 1.0, 0.02]], "r": [[0.0, 0.25, 0.1, 0.52, 0.045]], "t": [34, ["Willow", "Rowan", "Cedar"], "Rush", "Lichen"], "v": [DRY, 12, 0.42, 0.52, 0.9], "n": [["Cypress tree", -0.36, 0.29, -0.08, 0.29, 5, 1.0], ["Cypress tree", 0.1, 0.29, 0.38, 0.29, 5, 1.0]], "a": [["Deer", 8, 0.28, 0.4, 0.08]], "b": [[0.46, -0.44, 0.25, 0.18, 1]]},
 "Statue of Zeus": {"c": [0.44, 0.365, 0.1], "l": 0.01, "s": 0.5, "o": 0.9, "p": "pale", "b": [[0.3, -0.5, 0.17, 0.12, 1]], "r": [[0.0, 0.35, 0.0, 0.54, 0.04]], "t": [34, ["Cedar", "Rowan"], "Meadow", "Lichen"], "n": [["Olive", -0.42, 0.42, -0.08, 0.42, 7, 1.0], ["Olive", 0.08, 0.42, 0.42, 0.42, 7, 1.0], ["Olive", -0.4, 0.49, -0.08, 0.49, 6, 1.0]], "v": [DRY, 8, 0.46, 0.53, 0.9], "a": [["Horse", 5, 0.2, 0.48, 0.05]]},
-"Mausoleum at Halicarnassus": {"f": "sea", "c": [0.385, 0.365, 0.05], "l": 0.03, "s": 0.8, "o": 0.7, "p": "marble", "w": [[0.0, 0.53, 0.44, 0.09, 0.5, SEA]], "t": [9, ["Cedar", "Rowan"], "Heath", "Lichen"], "v": [DRY, 44, 0.41, 0.55, 0.95], "n": [["Cypress tree", -0.35, -0.3, -0.35, 0.33, 7, 1.0], ["Cypress tree", 0.35, -0.3, 0.35, 0.33, 7, 1.0]], "e": [["Skiff", 0.2, 0.5, 1.2, 1.0], ["Skiff", -0.18, 0.51, 1.9, 1.0]], "a": [["Sheep", 7, -0.46, 0.0, 0.05]]},
+"Mausoleum at Halicarnassus": {"f": "sea", "c": [0.385, 0.365, 0.05], "l": 0.012, "s": 1.6, "o": 0.7, "p": "marble", "r": [[0.0, -0.36, 0.0, -0.6, 0.05]], "t": [11, ["Cedar", "Rowan"], "Heath", "Lichen"], "v": [DRY, 9, 0.44, 0.54, 0.95], "n": [["Cypress tree", -0.42, -0.3, -0.42, 0.33, 6, 1.0], ["Cypress tree", 0.42, -0.3, 0.42, 0.33, 6, 1.0]],
+ "e": [["Jetty", -0.24, 0.45, 0, 1.4], ["Skiff", 0.28, 0.6, 1.2, 1.0], ["Skiff", -0.4, 0.62, 1.9, 1.0], ["Rowboat", 0.1, 0.56, 0.7, 1.0]], "i": [0.27, 0.0, 0.055, 0.042]},
 "Alhambra": {"m": [[0, -0.44, -0.28, -0.05, -0.38, 0.18, 0.3], [0, -0.05, -0.38, 0.44, -0.3, 0.2, 0.36]], "f": "hill", "c": [0.39, 0.24, 0.3], "l": 0.11, "s": 1.4, "o": 0.4, "p": "red", "r": [[0.3, 0.26, 0.14, 0.5, 0.03]], "g": [[0.0, 0.34, 0.3, 0.06]], "t": [48, ["Cedar", "Rowan", "Aspen"], "Meadow", "Lichen"], "v": [DRY, 26, 0.38, 0.54, 0.95], "n": [["Cypress tree", -0.36, 0.26, 0.24, 0.26, 12, 1.1], ["Olive", -0.3, 0.4, 0.1, 0.4, 7, 1.0]], "a": [["Horse", 5, 0.0, 0.42, 0.06]]},
 "Sigiriya": {"u": 0.37, "c": [0.2, 0.115, 1.0], "h": 0.035, "l": 0.27, "s": 1.9, "o": 0.7, "p": "granite", "r": [[0.0, 0.42, 0.0, 0.68, 0.04]], "g": [[-0.13, 0.55, 0.07, 0.07], [0.13, 0.55, 0.07, 0.07]],
  "w": [[-0.13, 0.55, 0.045, 0.045, 0.15, 0.36], [0.13, 0.55, 0.045, 0.045, 0.15, 0.36]], "t": [150, JUNGLE, "Fern", "Granite"], "v": [WET, 10, 0.5, 0.62, 0.9], "a": [["Elephant", 3, 0.3, 0.5, 0.06], ["Deer", 5, -0.42, 0.4, 0.07]]},
@@ -151,6 +152,16 @@ static func seg(x, z, r):
  var p = Vector2(x, z) - a
  return (p - ab * clampf(p.dot(ab) / ab.length_squared(), 0.0, 1.0)).length()
 
+## Distance from a site whose outline loosens with distance: true to the walls at their foot, a rounded and ragged
+## patch of ground a few steps away, so that no terrace, bank or worn earth ever shows the square of the plan.
+static func loose(x, z, hx, hz, r, n1, n2):
+ var d = rect(x, z, hx, hz, r)
+ if d <= 0.0: return d
+ var p = Vector2(x, z)
+ var far = Vector2(x / hx, z / hz).length()
+ var round_ = p.length() * (1.0 - 1.0 / maxf(far, 1.0))
+ return maxf(0.0002, lerpf(d, round_, smoothstep(0.0, 0.1, d)) + (0.11 * n1 + 0.035 * n2) * smoothstep(0.0, 0.1, d))
+
 ## Height of a sheet of water above the globe's datum.
 static func surface(g, q): return 0.004 if q[5] == SEA else g.base - q[5] * g.width * g.k
 
@@ -159,6 +170,10 @@ static func seat(scape, i, k):
  var w = scape.g.w
  var t = w.tiles[i]
  var d = DATA[k]
+ # An island wonder that an older game left on dry land stands there as any other work does.
+ if d.has("i") and not t.water:
+  d = d.duplicate()
+  d.erase("i")
  var W = scape.width()
  var yaw = scape.sunward(i)
  var river = scape.stream(i)
@@ -186,10 +201,12 @@ static func seat(scape, i, k):
      yaw = way
  var at = t.p
  # Room is kept all round for the land itself.
- var size = fit(k, scape.meshes[k].get_aabb()) if scape.meshes.has(k) else 0.5
+ var box: AABB = scape.meshes[k].get_aabb() if scape.meshes.has(k) else AABB(Vector3(-d.c[0], 0.0, -d.c[1]), Vector3(d.c[0] * 2.0, 0.2, d.c[1] * 2.0))
+ var size = fit(k, box) if scape.meshes.has(k) else 0.5
+ var foot = [box.get_center().x, box.get_center().z, box.size.x * 0.5, box.size.z * 0.5]
  if river.size():
   # Stand where the river leaves the most ground, and take no more than it leaves.
-  var need = maxf(d.c[0], d.c[1]) + 0.05
+  var need = maxf(foot[2], foot[3]) + 0.03
   var best = -1.0
   var shoreside = d.get("f", "") == "river"
   # Ghats, colossi and quays belong at the water's edge rather than in mid-field.
@@ -205,7 +222,7 @@ static func seat(scape, i, k):
     fitness = worth
     best = gap
     at = u
-  size = minf(size, maxf(best / (want / size if shoreside else need), size * 0.72))
+  size = minf(size, maxf(best / (want / size if shoreside else need), size * 0.55))
   if d.get("f", "") == "river":
    var near = river[0][0]
    var least = 9.0
@@ -229,7 +246,7 @@ static func seat(scape, i, k):
  var ground = maxf(mean, 0.022 * w.lay)
  # What stands in the sea stands low, whatever the shore behind it does.
  if d.get("w", []).any(func(q): return q[5] == SEA) and d.get("l", 0.0) < 0.1 and mean < 0.15 * W: ground = minf(ground, 0.03 * w.lay)
- var e = {"kind": k, "width": W, "at": at, "seed": scape.rand(i, 8) * TAU, "mean": ground, "k": size, "land": maxf(size, ROOM), "mid": lerpf(size, maxf(size, ROOM), 0.45), "d": d, "ex": frame.x, "ez": frame.z, "yaw": yaw, "lots": []}
+ var e = {"kind": k, "width": W, "at": at, "seed": scape.rand(i, 8) * TAU, "mean": ground, "k": size, "land": maxf(size, ROOM), "mid": lerpf(size, maxf(size, ROOM), 0.45), "d": d, "foot": foot, "deep": maxf(0.003, -box.position.y), "ex": frame.x, "ez": frame.z, "yaw": yaw, "lots": []}
  if d.has("i"):
   # An island: it owes nothing to the sea bed but its footing. Its neck runs to the nearest shore behind it.
   e.base = d.i[3] * W
@@ -282,8 +299,17 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
  var o = v - g.at
  var x = o.dot(g.ex) / w.spacing / g.k
  var z = o.dot(g.ez) / w.spacing / g.k
- var out = rect(x, z, d.c[0], d.c[1], d.c[2])
- if d.has("i"): return isle(w, g, v, deep, h, n1, n2, x, z, out)
+ # Level ground reaches only as far as the walls do, unless a moat or a cutting sets it.
+ var hx: float = d.c[0]
+ var hz: float = d.c[1]
+ var foot = g.get("foot", [0.0, 0.0, hx, hz])
+ if d.get("s", 0.6) <= 3.0 and not d.get("w", []).any(func(q): return q.size() > 6):
+  hx = minf(hx, absf(foot[0]) + foot[2] + 0.012)
+  hz = minf(hz, absf(foot[1]) + foot[3] + 0.012)
+ var out = loose(x, z, hx, hz, d.c[2], n1, n2) if d.get("s", 0.6) <= 3.0 else rect(x, z, hx, hz, d.c[2])
+ # Feet wear the ground about the walls in patches, more before the doors than behind.
+ var worn = 1.0 - smoothstep(-0.03, 0.085, loose(x - foot[0], z - foot[1], foot[2], foot[3], 0.3, n1, n2) + 0.1 * n1 + 0.07 * n2 - 0.02 * signf(z))
+ if d.has("i"): return isle(w, g, v, deep, h, n1, n2, x, z, out, worn)
  # The land keeps its own roll. Only the roughest of it is eased around the site.
  var y = lerpf(h, g.mean + (h - g.mean) * 0.45, d.get("o", 0.5) * 0.7 * smoothstep(0.0, 0.35, deep) * (1.0 - smoothstep(0.12, 0.42, out * g.k)))
  var cut = 0.0
@@ -305,10 +331,10 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
   high = heights(w, g, v, deep, x, z, n1, n2)
   y = maxf(y, lerpf(y, maxf(y, g.mean + high.y * g.width), high.x))
  for r in d.get("r", []): cut = maxf(cut, 0.8 * (1.0 - smoothstep(r[4] * 0.42, r[4] * 0.6, seg(x, z, r) + 0.004 * n2)))
- for q in d.get("g", []): cut = maxf(cut, 0.4 * (1.0 - smoothstep(-0.006, 0.004, rect(x - q[0], z - q[1], q[2], q[3], 0.15))))
+ for q in d.get("g", []): cut = maxf(cut, 0.4 * (1.0 - smoothstep(-0.02, 0.035, rect(x - q[0], z - q[1], q[2], q[3], 0.8) + 0.05 * n1 + 0.02 * n2)))
  for q in d.get("w", []):
   if q.size() > 6: continue
-  var m = rect(x - q[0], z - q[1], q[2], q[3], q[4]) + (0.02 * n1 + 0.006 * n2) * float(q[4] > 0.35)
+  var m = rect(x - q[0], z - q[1], q[2], q[3], q[4]) + (0.02 * n1 + 0.006 * n2) * (1.0 if q[4] > 0.35 else 0.55)
   if m > 0.3: continue
   var lvl = surface(g, q)
   # The sea reaches no further than low ground lets it.
@@ -317,10 +343,13 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
   else: y = lerpf(clampf(y, lvl + minf(m, 0.02) * 0.4 * W, lvl + (0.006 + 0.75 * m) * W), y, smoothstep(0.12, 0.3, m))
   cut = maxf(cut, 0.55 * (1.0 - smoothstep(0.004, 0.02, m)))
  var lift = d.get("l", 0.0)
+ # The ground falls short of the floor by no more than the footings of the model reach down.
+ var sill: float = g.get("deep", 0.02)
+ var brow: float = minf(0.7 * sill, 0.012 + 0.03 * clampf(0.5 + 0.7 * n1 + 0.3 * n2, 0.0, 1.0))
  if out <= 0.0:
   # Even inside, the ground sinks and swells a little away from the walls, and rounds over toward the rim.
   var rim = smoothstep(-0.1, 0.0, out)
-  y = g.base - W * (0.012 * smoothstep(0.35, 0.8, 0.5 + 0.5 * n1) + rim * rim * (0.012 + 0.03 * clampf(0.5 + 0.7 * n1 + 0.3 * n2, 0.0, 1.0))) * float(d.get("s", 0.6) <= 3.0)
+  y = g.base - W * (minf(0.012, 0.4 * sill) * smoothstep(0.35, 0.8, 0.5 + 0.5 * n1) * (1.0 - rim) + rim * rim * brow) * float(d.get("s", 0.6) <= 3.0)
   for q in d.get("w", []):
    if q.size() < 7: continue
    var m = rect(x - q[0], z - q[1], q[2], q[3], q[4])
@@ -335,24 +364,24 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
   # another, so there is no edge to see. High seats are hills with spurs and gullies, not tables.
   var turn = atan2(x, z)
   var way = 0.5 + 0.5 * sin(turn * 2.0 + g.seed) * 0.6 + 0.2 * sin(turn * 3.0 - g.seed * 1.7) + 0.35 * n1
-  var foot = lerpf(0.16, 0.32, clampf(way, 0.0, 1.0)) + 0.2 * minf(lift, 0.4) * float(lift > 0.05)
-  # Crags fall away from the very foot of the walls.
-  if d.has("h"): foot = d.h * (1.0 + 0.5 * n1 + 0.25 * n2)
-  foot *= g.land / g.k if not d.has("h") else 1.0
+  var skirt = lerpf(0.16, 0.32, clampf(way, 0.0, 1.0)) + 0.2 * minf(lift, 0.4) * float(lift > 0.05)
+  # Crags fall away from the very skirt of the walls.
+  if d.has("h"): skirt = d.h * (1.0 + 0.5 * n1 + 0.25 * n2)
+  skirt *= g.land / g.k if not d.has("h") else 1.0
   # A moat leaves the walls only a narrow bank to stand on.
-  for q in d.get("w", []): if q.size() < 7 and absf(q[0]) < 0.01 and absf(q[1]) < 0.01: foot = minf(foot, 0.3 * (q[2] - d.c[0]))
+  for q in d.get("w", []): if q.size() < 7 and absf(q[0]) < 0.01 and absf(q[1]) < 0.01: skirt = minf(skirt, 0.3 * (q[2] - d.c[0]))
   # A cliff may come right down to the court.
-  foot = lerpf(foot, minf(foot, 0.07), smoothstep(0.25, 0.8, high.x))
-  var f = clampf((out + 0.02 * n2 * smoothstep(0.0, 0.05, out)) / foot, 0.0, 1.0)
+  skirt = lerpf(skirt, minf(skirt, 0.07), smoothstep(0.25, 0.8, high.x))
+  var f = clampf((out + 0.02 * n2 * smoothstep(0.0, 0.05, out)) / skirt, 0.0, 1.0)
   var ease = f * f * (3.0 - 2.0 * f)
   if lift > 0.05: ease = lerpf(ease, 1.0 - pow(1.0 - f, 1.7), 0.55)
   var was = y
-  y = lerpf(g.base - W * (0.012 + 0.03 * clampf(0.5 + 0.7 * n1 + 0.3 * n2, 0.0, 1.0)), y, ease)
+  y = lerpf(g.base - W * brow, y, ease)
   if lift > 0.05 or absf(was - g.base) > 0.06 * W:
    var mid = 4.0 * ease * (1.0 - ease)
    y += absf(was - g.base) * mid * (0.34 * n1 + 0.16 * n2 - 0.3 * absf(w.ridges.get_noise_3dv(v * 6.0)))
  # Feet wear the ground near the walls, less and less with distance.
- if cut < 0.5: cut = maxf(cut, 1.0 - smoothstep(-0.01, 0.075, out + 0.045 * n1 + 0.03 * n2)) if out > -0.02 else 1.0
+ if cut < 0.5: cut = maxf(cut, worn)
  # Rivers keep their beds, the sea its shore and the neighbours their side of the border.
  var hold = smoothstep(0.0, clampf(0.25 + 0.16 * n1 + 0.05 * n2, 0.14, 0.4), deep)
  if out > 0.0: hold *= (1.0 - smoothstep(0.02, 0.12, wet)) * lerpf(1.0, smoothstep(-0.004, 0.012, h), smoothstep(0.0, 0.05, out))
@@ -360,7 +389,7 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
 
 ## Ground raised from the shallows: a level heart, grass running down to a ragged shore, sand and shoals
 ## beyond it, and for some a causeway or a point of land back to the coast.
-static func isle(w, g, v, deep, h, n1, n2, x, z, out):
+static func isle(w, g, v, deep, h, n1, n2, x, z, out, worn):
  var W = g.width * g.k
  var r = g.d.i
  var shore = maxf(0.03, r[0] * (1.0 + 0.55 * n1 + 0.2 * n2))
@@ -374,10 +403,10 @@ static func isle(w, g, v, deep, h, n1, n2, x, z, out):
   var bar = lerpf(0.0, minf(h, -0.02), smoothstep(1.0, 1.0 + 0.16 / shore, f))
   if r[1] > 0.0: bar = lerpf(0.0035 * (0.4 + 2.2 * n1 + n2), bar, smoothstep(r[1] * 0.7, r[1] * 1.25, out + 0.08 * n1))
   y = maxf(h, bar)
- var cut = 1.0 - smoothstep(-0.01, 0.06, out + 0.03 * n1)
+ var cut = worn
  var land = 1.0 - smoothstep(0.85, 1.02, f)
  for q in g.d.get("r", []): cut = maxf(cut, 0.8 * land * (1.0 - smoothstep(q[4] * 0.42, q[4] * 0.6, seg(x, z, q))))
- for q in g.d.get("g", []): cut = maxf(cut, 0.4 * land * (1.0 - smoothstep(-0.006, 0.004, rect(x - q[0], z - q[1], q[2], q[3], 0.15))))
+ for q in g.d.get("g", []): cut = maxf(cut, 0.4 * land * (1.0 - smoothstep(-0.02, 0.035, rect(x - q[0], z - q[1], q[2], q[3], 0.8) + 0.05 * n1 + 0.02 * n2)))
  if r[2] > 0.0 and g.has("neck"):
   var p = Vector2(x, z)
   var along = p.dot(g.neck)
@@ -405,9 +434,11 @@ static func open(g, p, room = 0.03):
  var d = g.d
  if not d.has("c"): return true
  if rect(p.x, p.y, d.c[0], d.c[1], d.c[2]) < room or p.length() < d.get("u", 0.0): return false
+ var foot = g.get("foot", [0.0, 0.0, 0.0, 0.0])
+ if rect(p.x - foot[0], p.y - foot[1], foot[2], foot[3], 0.0) < room: return false
  for q in d.get("w", []): if rect(p.x - q[0], p.y - q[1], q[2], q[3], q[4]) < room: return false
  # A clear view of the front: tall things keep to the sides, and leave a widening glade before the doors.
- if not d.has("i") and p.y > d.c[1] and p.y < 0.75 and absf(p.x) < d.c[0] * 0.7 + 0.12 * (p.y - d.c[1]): return false
+ if not d.has("i") and p.y > d.c[1] and p.y < 0.62 and absf(p.x) < d.c[0] * 0.6: return false
  for q in d.get("g", []): if rect(p.x - q[0], p.y - q[1], q[2], q[3], 0.1) < room * 0.6: return false
  for r in d.get("r", []): if seg(p.x, p.y, r) < r[4] * 0.5 + room * 0.7: return false
  for r in d.get("n", []): if seg(p.x, p.y, [r[1], r[2], r[3], r[4]]) < room * 0.7: return false

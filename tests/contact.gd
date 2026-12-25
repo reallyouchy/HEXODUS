@@ -56,7 +56,7 @@ func run():
 	var part = int(env("PART", 0))
 	var parts = int(env("PARTS", 1))
 	var full = ["Palace", "Granary", "Market", "Forge", "Barracks", "Library", "Temple", "City walls", "Aqueduct", "Harbor", "Workshop", "Theater"]
-	var jobs = ["Farm", "Mine", "Pasture", "Windmill", "Quarry", "Fort", "Plantation", "Lumber mill"]
+	var jobs = ["Farm", "Mine", "Pasture", "Windmill", "Quarry", "Fort", "Plantation", "Lumber mill", "Power lines"]
 	var wonders = ["Oracle of Delphi", "Stonehenge", "Parthenon", "Colosseum"]
 	for n_ in sites.size():
 		if n_ % parts != part: continue
@@ -76,8 +76,14 @@ func run():
 			if not plain(t): continue
 			t.road = "Road"
 			if i != at:
-				t.improvement = jobs[m % jobs.size()]
+				t.improvement = "Sea wall" if t.form == "Coast" and m % 2 == 0 else jobs[m % jobs.size()]
 				m += 1
+	# A great wall over the steepest legal hills that no town has taken.
+	var ridge = rank.filter(func(e): return e[0] == "slope" and w.tiles[e[2]].get("road", "") == "" and preload("res://src/works.gd").suits(sim, e[2], preload("res://src/works.gd").SITES["Great Wall"]) == "")
+	if ridge.size() > part:
+		w.tiles[ridge[part][2]].wonder = "Great Wall"
+		sim.p.seen[ridge[part][2]] = true
+		sim.p.vision[ridge[part][2]] = true
 	for i in w.tiles.size(): for a in w.tiles[i].adj: if sim.cities.any(func(c): return a in w.tiles[c.at].adj):
 		sim.p.seen[i] = true
 		sim.p.vision[i] = true
@@ -147,6 +153,7 @@ func audit():
 			if s.ways.course.has(j) and s.ways.course[j].has(i):
 				var v = s.ways.gate(i, j)
 				road.meet.append([absf(s.level(v, i) - s.level(v, j)) * K, "%d>%d" % [i, j], i])
+	var chains = links()
 	var show_ = func(title, list, unit = ""):
 		if list.is_empty(): return
 		list.sort_custom(func(a, b): return a[0] > b[0])
@@ -160,3 +167,52 @@ func audit():
 	show_.call("road grade", road.grade, " %")
 	show_.call("road off the ground", road.under)
 	show_.call("roads at a border", road.meet)
+	for k in chains.seam: show_.call("seam: " + k, chains.seam[k])
+	show_.call("air under a wall", chains.air)
+	show_.call("wall under the ground", chains.sunk)
+	show_.call("bridge end to road", chains.deck)
+	var bad = 0
+	for k in chains.seam: for e in chains.seam[k]: bad += int(e[0] > 1.0)
+	print("CONTACT ", "FAIL " + str(bad) if bad else "PASS")
+
+## Every wall, channel, fence and cable is made of pieces from joint to joint. The corners where two of them meet are
+## taken from the transforms they are drawn with, and the distance between them is the gap a player would see.
+func links():
+	var s = g.scape
+	var K = 1000.0 / s.width()
+	var out = {"seam": {}, "air": [], "sunk": [], "deck": []}
+	for key in s.cache:
+		var at = {}
+		var feet = []
+		for e in s.cache[key][1]: if e[0] == "Plinth": feet.append(e[1])
+		for e in s.cache[key][1]:
+			if e.size() < 4 or not e[3].has("a"): continue
+			var q = e[3]
+			var arm = (Vector3.RIGHT if q.axis == 0 else Vector3.BACK) * q.long * 0.5
+			for f in [[q.a, -arm], [q.b, arm]]:
+				# Foot and head of the end, on the middle line of the piece.
+				var pair = [e[1] * f[1], e[1] * (f[1] + Vector3.UP * 0.03)]
+				if at.has(f[0]):
+					if not out.seam.has(e[0]): out.seam[e[0]] = []
+					out.seam[e[0]].append([maxf(at[f[0]][0].distance_to(pair[0]), at[f[0]][1].distance_to(pair[1])) * K, e[0], key])
+				at[f[0]] = pair
+			if e[0] == "Cables": continue
+			var deep = -s.meshes[e[0]].get_aabb().position.y * q.size * 1000.0
+			if e[0] == "Aqueduct": continue
+			for n in 9:
+				var p = e[1] * (arm * (n / 4.0 - 1.0))
+				var v = p.normalized()
+				var gap = (p.length() - g.R - s.level(v, s.g.w.locate(v, q.a[1]))) * K
+				var foot = 0.0
+				for t in feet: if (t.affine_inverse() * p * Vector3(1, 0, 1)).length() < 0.75: foot = maxf(foot, (p.length() - t.origin.length()) * K)
+				out.air.append([maxf(0.0, gap - maxf(deep, foot)), e[0], key])
+				out.sunk.append([maxf(0.0, -gap), e[0], key])
+	for i in s.ways.course: for j in s.ways.course[i]:
+		var c = s.ways.course[i][j]
+		for b in c[2]: for e in [[b[0], -1], [b[1], 1]]:
+			var k = e[0] + e[1]
+			if k < 0 or k >= c[0].size(): continue
+			# The road one step from the deck, and the ground right at its end.
+			var v = s.grading.point(i, c[0][k].x, c[0][k].y)
+			out.deck.append([maxf(0.0, (b[2] - s.level(v, i)) * K - 0.32 * 1000.0 * c[0][k].distance_to(c[0][e[0]])), "%d>%d" % [i, j], i])
+	return out

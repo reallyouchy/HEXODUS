@@ -197,7 +197,9 @@ void fragment(){
 		float low=1.-smoothstep(-.004,.012+.02*blotch,rise);
 		// Works that hang below their court, like the lion of Sigiriya, keep their own stone.
 		if(flood>0.)low*=smoothstep(-.03,-.008,rise);
-		col=mix(col,ground*.72,low*(code==11.?.12:.62));
+		// Paving and treads are swept, so they keep the color of their stone.
+		if(code==1.||code==3.)low*=1.-.75*smoothstep(.6,.85,local_n.y);
+		col=mix(col,mix(ground*.72,vec3(.36,.30,.22),.55),low*(code==11.?.12:.62));
 	}
 	// Snow settles on what faces the sky.
 	if(code!=9.&&code!=8.)col=mix(col,vec3(.85,.88,.92),snow*smoothstep(.3,.72,local_n.y+.16*(blotch-.5))*(code==11.?.0:.93));
