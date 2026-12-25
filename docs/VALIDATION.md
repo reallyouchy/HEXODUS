@@ -22,6 +22,8 @@
 | Sea wolves, 0.42.0 | 933 | 1071 | 424 | 264 | 94 |
 | Enheduanna, 0.42.0 | 1268 | 1293 | 578 | 256 | 94 |
 
+**Windows package**, built from commit ca75067. The complete ZIP is 1,438 MB, 0.42.0 data 1,464 MB unpacked. `Combine-HEXODUS.bat` was run in Wine with the real parts in a folder with spaces in its name: the joined ZIP is identical and the parts are unchanged. A missing part and a damaged part were each named and nothing was joined. Wine had a stand-in for `certutil`. The game could not be started in Wine 9: Godot's own empty 4.7 program stops at the same place. The packed data was started with the Linux engine instead, and shows the title.
+
 **Not done or not checked:** recorded speech (lines are shown as subtitles), the Windows program on Windows, a browser campaign, frame rate on real graphics hardware, frame rate of the globe against 0.41.0, saves made in older versions, a long campaign. The web build is larger than itch.io accepts, see `docs/ITCH.md`.
 
 ---
