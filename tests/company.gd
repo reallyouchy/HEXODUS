@@ -26,6 +26,9 @@ func run():
 	app = load("res://Main.tscn").instantiate()
 	root.add_child(app)
 	await process_frame
+	# The world outside is drawn plainly, so the time goes to the halls.
+	app.set_preset(0)
+	app.set_visual("rulers", 1)
 	app.show_title()
 	app.open("Setup")
 	app.start_campaign()

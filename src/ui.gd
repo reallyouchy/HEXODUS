@@ -16,17 +16,17 @@ var trace: Callable
 var sound: Callable
 var icons = {}
 
-## Each menu of the top row has a colour of its own: three stops of its glass, from the lit corner down.
+## Each menu of the top row has a colour of its own: three quiet stops of its glass, from the lit corner down.
 ## Knowledge keeps the teal of everything else.
 const TONES = {
- "Culture": ["9a63cfe0", "5b3390e6", "2f1a58ee"],
- "Religion": ["fffffff4", "f3f1ecf4", "d9dce3f4"],
- "Space": ["545cd8e0", "3034a2e6", "161862ee"],
- "Environment": ["57b45ae0", "28793ae6", "0f4420ee"],
- "Victory": ["c99730ea", "8a6414ee", "4c3408f2"],
- "Diplomacy": ["274478ea", "122550f0", "070f29f4"],
- "Government": ["c8449ce0", "8a1f69e6", "4c0d3aee"],
- "Legends": ["1cb4dce4", "0a7096ec", "044260f2"],
+ "Culture": ["705d81e0", "58486de6", "3f3453ee"],
+ "Religion": ["f8f7f4f4", "efede8f4", "e0e1e4f4"],
+ "Space": ["5f628ce0", "4d4f7be6", "37395eee"],
+ "Environment": ["506e51e0", "3b5b42e6", "284331ee"],
+ "Victory": ["7d6c4aea", "685939ee", "4d3f28f2"],
+ "Diplomacy": ["374255ea", "293246f0", "1c2132f4"],
+ "Government": ["7c506de0", "683d5be6", "4d2b43ee"],
+ "Legends": ["467a88e4", "376272ec", "2a4a59f2"],
 }
 ## Menus reached from one of those wear the same colour.
 const KIN = {"Chronicle": "Victory", "Intelligence": "Diplomacy", "Congress": "Diplomacy", "Reform": "Government", "Museum": "Legends", "Person": "Legends"}
@@ -110,7 +110,6 @@ func wash(p, big):
   var g = Gradient.new()
   g.offsets = PackedFloat32Array([0.0, 0.32, 1.0])
   g.colors = PackedColorArray([Color("318f8cd2"), Color("1b686dda"), Color("0e4350e2")] if big else [Color("2c8583b8"), Color("1a6469c0"), Color("124c58cc")])
-  if tone: g.colors = PackedColorArray(TONES[tone].map(func(c): return Color(c) if big else Color(Color(c), Color(c).a * (0.98 if pale() else 0.86))))
   if tone: g.colors = PackedColorArray(TONES[tone].map(func(c): return Color(c) if big else Color(Color(c), Color(c).a * (0.98 if pale() else 0.86))))
   var t = GradientTexture2D.new()
   t.gradient = g

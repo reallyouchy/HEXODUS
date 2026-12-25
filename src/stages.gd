@@ -272,6 +272,7 @@ var level = 0.0
 var temper = ""
 var frame_of = [0.4, 1.7, -4.0, 32.0, -12, 0.0, false]
 var flip = 1.0
+var beside = 0.0  # where in a small picture the figure stands when words fill the rest of it
 var eye_line = 1.6
 var ire = 0.0
 var joy = 0.0
@@ -786,6 +787,9 @@ func shot(cam, setup, _t, close, drift):
    roll += deg_to_rad(amount * 0.6 * sin(past * 0.7)) * ease_in
   "sea": roll += deg_to_rad(amount * 0.35 * sin(past * 0.7)) * ease_in
  var line = 0.3
+ if beside:
+  side = beside
+  h = tight * 0.8
  if setup:
   h = 1.25
   side = 0.4

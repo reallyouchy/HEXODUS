@@ -108,12 +108,12 @@ static func governors(app, d):
  var seat = sim.city_at(g.city) if g.city >= 0 else null
  ui.txt(edge, g.name, 356, 12, 290, 42, 30, ui.PALE, true)
  ui.txt(edge, G.POOL[g.name][1], 356, 52, 296, 22, 14, ui.GOLD)
- ui.txt(edge, sim.Gifts.words("GOVERNORS", g.name), 356, 76, 296, 38, 12, ui.TEXT, false, 0, true)
- ui.txt(edge, (("At work in " if G.seated(sim, g) else "On the road to ") + seat.name) if seat else "Waiting for a city", 356, 116, 296, 22, 14, ui.SEA if seat else Color("ff9783"))
- if live: ui.txt(edge, "“" + app.Stages.line(key, "greet") + "”", 356, 184, 296, 48, 13, ui.TEXT, false, 0, true)
+ ui.txt(edge, sim.Gifts.words("GOVERNORS", g.name), 356, 74, 296, 56, 12, ui.TEXT, false, 0, true)
+ ui.txt(edge, (("At work in " if G.seated(sim, g) else "On the road to ") + seat.name) if seat else "Waiting for a city", 356, 130, 296, 22, 14, ui.SEA if seat else Color("ff9783"))
+ if live: ui.txt(edge, "“" + app.Stages.line(key, "greet") + "”", 356, 190, 296, 44, 13, ui.TEXT, false, 0, true)
  var goal = G.LEVELS[G.level(g) - 1] if G.level(g) <= G.LEVELS.size() else 0
- ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 356, 312, 296, 24, 14, ui.GOLD)
- if goal: ui.meter(d, x + 356, 340, 280, float(g.xp) / goal)
+ ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 356, 324, 296, 24, 14, ui.GOLD)
+ if goal: ui.meter(d, x + 356, 350, 280, float(g.xp) / goal)
  var y = 422
  var offers = G.offers(sim, g)
  if offers:
@@ -121,7 +121,7 @@ static func governors(app, d):
   for j in offers.size():
    var t = offers[j]
    var row = G.trait_row(t)
-   var b = ui.btn(d, "", x + j * 220, y + 34, 212, 112, promote.bind(app, g, t), 1)
+   var b = ui.btn(d, "", x + j * 220, y + 34, 212, 112, promote.bind(app, g, t), 3)
    ui.icon(b, "../production/" + G.LINES[t[0]][0], 10, 10, 30, ui.PALE)
    ui.txt(b, row[0], 46, 10, 160, 30, 16, ui.PALE, true)
    ui.txt(b, row[1], 10, 44, 192, 42, 14, ui.TEXT, false, 0, true)
@@ -208,7 +208,7 @@ class Chamber extends Control:
     var r = rings[side][k][0]
     var px = rings[side][k][1]
     # Each tier is a step higher than the one before it, so it catches more light and drops a shadow inward.
-    var floor_tint = Color("1a2f62").lerp(Color("34549a"), float(n - k) / n)
+    var floor_tint = Color("1f2d4e").lerp(Color("3a4f7c"), float(n - k) / n)
     draw_arc(mid, r, a0, a1, 120, floor_tint, px * 2.0 + 26.0, true)
     draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(0, 0, 0, 0.34), 7.0, true)
     # One long desk, curving with the tier.

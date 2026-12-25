@@ -4361,9 +4361,11 @@ func take_stage(key):
  court_anim = s.anim
  stage_cam = s.cam
  var again = s.shown > 0 and Time.get_ticks_msec() - s.shown < 1500
- stage_time = 9.0 if calm or again else 0.0
+ director.beside = -0.46 if modal == "Government" else 0.0
+ stage_time = 9.0 if calm or again or director.beside else 0.0
  s.shown = Time.get_ticks_msec()
  var narrow = stage_host.size.x < 700
+ if director.beside: narrow = false
  director.shot(stage_cam, narrow, 1.0 if narrow or calm else 0.0, 0.0, Vector3.ZERO)
  if court_anim and not again:
   court_mood = ""
