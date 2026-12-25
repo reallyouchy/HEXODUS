@@ -4,6 +4,10 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in 0.42.1
+
+- Exit, and the X of the window, close the game again.
+
 ## New in 0.42.0
 
 - **Every city state and clan has its own face.** The 22 city states and six clans no longer share one envoy and one warden. Each has a representative, clothes, a place, a manner and lines of their own, and free cities have a speaker too.

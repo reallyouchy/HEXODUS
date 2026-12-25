@@ -11,7 +11,7 @@ var nodes = {}
 var labels = {}
 var selected = ""
 var turn_to = null
-var marker = MeshInstance3D.new()
+var marker
 var moving = Node3D.new()
 var bounds = [1.2, 150.0]
 static var spot_tex
@@ -62,6 +62,11 @@ func flare(size, col, tex = null, plain = false):
  var q = QuadMesh.new()
  q.size = Vector2.ONE * size
  m.mesh = q
+ m.material_override = glow(col, tex, plain)
+ m.cast_shadow = 0
+ return m
+
+func glow(col, tex = null, plain = false):
  var mat = StandardMaterial3D.new()
  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
  mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -71,9 +76,7 @@ func flare(size, col, tex = null, plain = false):
  mat.albedo_texture = tex if tex else spot()
  mat.albedo_color = col
  mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
- m.material_override = mat
- m.cast_shadow = 0
- return m
+ return mat
 
 func title(words, col = Color("ffe9b6"), size = 26, up = 0.0):
  var l = Label3D.new()

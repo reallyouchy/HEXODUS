@@ -1,3 +1,14 @@
+# 0.42.1 verification
+
+Repairs to leaving the game. Everything below for 0.42.0 still holds.
+
+- **Exit and the window's X did nothing**, in this version and in 0.41.0 before it. Closing stopped at a script error. Fixed.
+- **0.42.0 ended with a memory error (0xC0000374) on Windows** when it was made to quit. Drawable objects without an owner were still in the renderer when it was taken down. A Valgrind trace of the Linux program showed 92 errors on the way out in 0.42.0 and none now.
+- `tests/leaving.gd` is new and covers both.
+- `.github/workflows/windows.yml` builds the Windows package, joins the parts with the BAT on Windows, starts the game, opens it in a window and closes it. Its result is on the run's page.
+
+---
+
 # 0.42.0 verification
 
 **Scenes.** 333 are built, drawn from the final build and looked at in still pictures by the developer's assistant, not by a historian or an artist: 71 civilizations, 22 city states, 6 clans and the free city, 83 great people, 150 governor scenes (10 people in 15 ages). None is a stand-in. See `docs/coverage/`. The 83 moving cards were filmed and seen. Other motion was seen in a sample only.

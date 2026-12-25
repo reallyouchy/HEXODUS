@@ -11,9 +11,6 @@ on:
         required: false
 permissions:
   contents: read
-env:
-  # What a push of this file builds: the 0.42.0 release commit.
-  RELEASE: ca750674b45fd5957c55bbd1cdaafdcb80f2a05e
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'push' && env.RELEASE || inputs.commit || github.sha }}
+          ref: ${{ inputs.commit || github.sha }}
           persist-credentials: false
       - name: Get Godot 4.7
         run: |
@@ -84,22 +81,23 @@ jobs:
           Get-Content headless.log -ErrorAction SilentlyContinue | Select-Object -First 30
           if ($p.ExitCode -ne 0) { throw "The game ended with code $($p.ExitCode)" }
           'The game starts and closes on Windows.'
-      - name: Photograph the title screen
-        # These machines have no graphics card, so a failure here says little about the game.
-        continue-on-error: true
+      - name: Open it in a window, photograph it and close it
         shell: pwsh
         run: |
           $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
           $p = Start-Process "$dir/HEXODUS.exe" "--log-file `"$pwd\window.log`"" -WorkingDirectory $dir -PassThru
-          Start-Sleep 60
+          $null = $p.Handle
+          if ($p.WaitForExit(60000)) { throw "The game closed by itself with code $($p.ExitCode)" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
           $i.Save("$pwd/title.png")
-          Get-Content window.log -ErrorAction SilentlyContinue | Select-Object -First 30
-          if ($p.HasExited) { throw "The game closed by itself with code $($p.ExitCode)" }
-          $p.Kill()
+          $p.Refresh()
+          "Asked to close: $($p.CloseMainWindow())"
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'The game did not close' }
+          if ($p.ExitCode -ne 0) { throw ('The game ended with code 0x{0:X8}' -f $p.ExitCode) }
+          'The game opens in a window and closes cleanly.'
       - uses: actions/upload-artifact@v7
         if: always()
         with:

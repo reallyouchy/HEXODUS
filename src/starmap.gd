@@ -50,7 +50,7 @@ func suns(_rng, count, size, place):
   mm.set_instance_color(k, e[2])
  var m = MultiMeshInstance3D.new()
  m.multimesh = mm
- var mat = flare(1.0, Color.WHITE).material_override
+ var mat = glow(Color.WHITE)
  mat.vertex_color_use_as_albedo = true
  m.material_override = mat
  return m
