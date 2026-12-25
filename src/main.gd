@@ -997,7 +997,6 @@ func rebuild():
   "Culture": culture()
   "Religion": religion()
   "Government": government()
-  "Way of Life": preload("res://src/ui/ways.gd").window(self)
   "Reform":reform_offer()
   "Capital":capital_choice()
   "Diplomacy": diplomacy()
@@ -1161,6 +1160,7 @@ func end_cinematic():
  if cine_mode in ["wonder", "eclipse"]: g.fixed_hour = -1.0
  g.omen_show = ""
  g.omen_slide = 0.0
+ g.gaze = 0.0
  g.fixed_year = -99.0
  if cine: cine.queue_free()
  g.lines_off(false)
@@ -1193,7 +1193,7 @@ const RAISE = 5.6
 var site_works = null
 var presence = null
 var hammer = 0.0
-const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0, "eclipse": 11.0}
+const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0, "eclipse": 13.0}
 func scene(kind, at, title, line, sound = "sting", sub = ""):
  if (calm and kind != "work") or sim.humans != 1 or mode != "play":
   if kind == "disaster" and staged:
@@ -1225,14 +1225,14 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
   if row: ui.txt(cine.get_node("Words"), "%s   ·   %s" % [row.harm.capitalize() if row.harm.length() < 20 else row.harm[0].to_upper() + row.harm.substr(1), "Your people know how to soften the blow" if sim.has(row.guard) else row.guard + " would soften the blow"], 120, 682, 1200, 30, 16, ui.TEXT, false, 1)
  if kind == "work": gallery(sub)
  if kind == "eclipse":
-  var sky = ui.put(cine, ColorRect.new(), 0, 0, 1440, 640)
+  var sky = ui.put(cine, ColorRect.new(), 0, 0, 1440, 810)
   sky.name = "Omen"
   sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
   sky.modulate.a = 0.0
   sky.material = ShaderMaterial.new()
   sky.material.shader = preload("res://art/eclipse.gdshader")
   sky.material.set_shader_parameter("lunar", 1.0 if sub == "Lunar eclipse" else 0.0)
-  sky.material.set_shader_parameter("aspect", 1440.0 / 640.0)
+  sky.material.set_shader_parameter("aspect", 1440.0 / 810.0)
   sky.material.set_shader_parameter("vapour", g.sky_mat.get_shader_parameter("vapour"))
   cine.move_child(sky, 0)
  if kind == "wonder":
@@ -1336,11 +1336,15 @@ func scene_step():
   "eclipse":
    # One disc slides over the other, holds, and lets the light go again.
    g.omen_show = cine_kind
+   # The camera tips up from the land until the sky fills the frame, and comes back down as the light returns.
+   var look = smoothstep(0.04, 0.26, f) * (1.0 - smoothstep(0.86, 1.0, f))
+   g.gaze = 0.95 * look
    var sky = cine.get_node_or_null("Omen")
    if sky:
     sky.material.set_shader_parameter("slide", g.omen_slide)
-    sky.modulate.a = smoothstep(0.0, 0.08, f) * (1.0 - smoothstep(0.94, 1.0, f))
-   g.omen_slide = -1.15 * (1.0 - smoothstep(0.0, 0.42, f)) + 1.15 * smoothstep(0.68, 1.0, f)
+    sky.material.set_shader_parameter("look", look)
+    sky.modulate.a = smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.94, 1.0, f))
+   g.omen_slide = -1.15 * (1.0 - smoothstep(0.1, 0.5, f)) + 1.15 * smoothstep(0.7, 1.0, f)
    g.fixed_hour = 0.35 if cine_kind == "Solar eclipse" else PI
    g.distance = lerp(2.3, 1.9, smoothstep(0.0, 1.0, f)) * g.cell_scale()
    g.tilt_override = lerp(1.0, 1.24, smoothstep(0.0, 0.2, f))
@@ -2308,8 +2312,6 @@ func realm_bar(bar):
  rows.append(["Knowledge", "Education", "%d%%" % roundi(taught), "", "National education %d%%, averaged over all your people   ·   discoveries come %.1f times as fast as with none\nScholarship +%d a turn from every city raises it" % [roundi(taught), sim.lore.School.pace(sim, p), realm_sum[1]], "Knowledge"])
  rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
  if p.gov: rows.append(["Government", "Legitimacy", "%d" % p.get("legit", 60.0), "", "%s   ·   legitimacy %d of 100" % [p.gov, p.get("legit", 60.0)], "Government"])
- var path = sim.Gifts.ways(sim, p)
- rows.append(["Legends", "Way of life", path[0][0], "", "Everything you hold, added up: %s" % ", ".join(path.slice(0, 3).map(func(w): return "%s %d" % [w[0], int(w[1])])), "Way of Life"])
  var step = 872.0 / rows.size()
  for i in rows.size():
   var r = rows[i]
@@ -3570,7 +3572,6 @@ func faith_view():
 
 ## Every relic and the task that earns it. Tasks can be finished in any order; the first people to finish one keeps the relic.
 var faith_tab = 0
-var ways_tab = 0
 func relics(d):
  var p = sim.p
  var T = sim.Treasures
@@ -4805,8 +4806,7 @@ const GUIDE = [
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
  ["Space", "The Moon landing opens the solar system. Once Rocketry is known any unit can be sent to orbit, and from there to other worlds. Build collectors, depots and foundries, capture asteroids, skim the giants. Everything you do is visible there. Solar storms are the danger, and radiation shields the answer. Interstellar Propulsion opens the galaxy: claim systems, relay your reach outward and fight off raiders. Black Hole Singularity opens the cosmic web: raise filament gates to join galaxies to home, and hold back the Hush, which silences clusters one by one. Energy, antimatter and dark energy pay for each. Space or Enter ends a turn from any of these maps."],
- ["Way of Life", "Every bonus you hold leans to one or two of twelve ways, such as the Sea or the Sword. At 4, 10 and 20 points a way opens its gifts, and two ways at the second step open a named path. Open it from the top bar."],
-   ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],
+ ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],
  ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave. A victory or defeat never overwrites it: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 

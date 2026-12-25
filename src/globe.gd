@@ -41,6 +41,8 @@ var night_override = -1.0
 ## The eclipse a scene is showing, and how far one disc has slid over the other: -1 to 1, 0 when they meet.
 var omen_show = ""
 var omen_slide = 0.0
+## How far the camera has tipped up from the land to look at the sky, in radians.
+var gaze = 0.0
 var tilt_override = -1.0
 ## Zooming alone never tips the camera further than this. R, F and the middle button still can.
 const STEEPEST = PI / 4.0
@@ -3721,6 +3723,7 @@ func _process(delta):
   shake = move_toward(shake, 0.0, delta * 2.5)
   cam.position = target + eye_dir * range_now + jolt
   cam.look_at(target + jolt * 0.5, Vector3(-sin(heading), cos(heading), 0.0))
+  if gaze: cam.rotate_object_local(Vector3.RIGHT, gaze)
   var tick = sim.turn if sim else 1
   var year = fixed_year if fixed_year > -90.0 else Almanac.angle(tick)
   var clock_target = (tick - 1) * PI * 0.5

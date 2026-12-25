@@ -8,7 +8,6 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 - **Bonuses with a character of their own.** Every ruler, unit, promotion, building, wonder, natural wonder, discovery, government, policy, tradition, belief, governor, great person, great work, relic, resolution and city state now has its own bonus. No two read alike, and the text always matches what the game does.
 - **71 ways to play.** Each people's bonus follows its history and points to a style. Hawaii sails early, lives from the sea and shrugs off storms. The Aztecs settle on lakes, live from wetlands, take tribute from city states and gain from every enemy beaten.
-- **Way of Life.** A new entry in the top bar shows what everything you hold adds up to: twelve ways with three steps each, named paths where two ways meet, and every bonus with its source.
 - **Favors that mean something.** Each city state asks for its own favor in its own words and gives its own reward. Its suzerain gains a bonus nobody else can have.
 - **Moonlight.** Nights follow the moon: nearly black at the new moon, silver on land and water at the full moon.
 - **Eclipses.** One eclipse of the sun and one of the moon each year, at times that differ from world to world. Each has its own scene, and leaves a season's bonus with every people that has a city.

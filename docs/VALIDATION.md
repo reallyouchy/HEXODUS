@@ -1,6 +1,6 @@
 # 0.41.0 verification
 
-A light pass, by request. Run without script errors: `tests/gifts.gd` (1,100 bonus lines, none repeated, missing or unknown), `smoke`, `religion`, `suzerain`, `arsenal`, `scenes`, `cities`, `knowledge`. The full suite in `tests/test.sh` was not run.
+A light pass, by request. Run without script errors: `tests/gifts.gd` (1,034 bonus lines, none repeated, missing or unknown), `smoke`, `religion`, `suzerain`, `arsenal`, `scenes`, `cities`, `knowledge`. The full suite in `tests/test.sh` was not run.
 
 # 0.40.0 verification
 

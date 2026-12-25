@@ -38,10 +38,6 @@ const RULES = {"sea": "+%d movement at sea", "searchlight": "Ships see %d farthe
 const CANS = {"lakecity": "Settlers may found cities on lakes", "hillfarm": "Farms can climb any hill", "twin": "Mounted troops are trained in pairs", "peaks": "Land troops cross mountains", "woodsmen": "Woods and wetlands never slow your troops", "fords": "Rivers never slow your troops", "nosupply": "Troops need no supply lines", "buywonder": "Wonders can be bought with gold", "sworn": "City states accept you as suzerain at 25 relations", "clans": "Barbarian clans leave you alone", "fearless": "Your troops never lose heart", "seaborn": "Any land troops can put to sea once Seafaring is known"}
 const EVENTS = {"win": "Each victory", "sack": "Each captured city", "found": "Each new city", "wonder": "Each wonder you finish", "great": "Each great person who joins you", "age": "Each new age", "vassal": "Each city state that swears to you", "route": "Each new trade route", "work": "Each great work or relic you gain", "build": "Each building you finish", "tech": "Each discovery", "favor": "Each favor done for a city state", "peace": "Each peace you make", "lost": "Each time disaster strikes you", "camp": "Each barbarian camp you break", "convert": "Each time you spread your faith", "eclipse": "Each eclipse", "fullmoon": "Each full moon", "hunt": "Each hunt"}
 const GIVES = {"gold": "%d gold", "honor": "%d renown", "prod": "%d industry", "food": "%d food", "people": "%d resident", "idea": "completes a discovery", "third": "a third of a discovery", "xp": "%d XP for all troops", "heal": "%d health for all troops", "faith": "%d new believers at home", "legit": "%d legitimacy", "loyal": "%d loyalty everywhere", "love": "%d relations with every people", "envoy": "%d relations with every city state", "great": "a great %s", "work": "a lost %s", "relic": "a relic", "troop": "%d free troops", "drill": "all troops rise a level", "chart": "charts the coasts", "raise": "a free %s", "stuff": "%d %s", "belief": "the next belief", "everyone": "%d resident in every city"}
-## Twelve ways of life. Each source of bonuses leans to one or two of them, and a people that gathers enough sources of one way
-## gains its boons, whatever part of the game they came from.
-const WAYS = Data.WAYS
-const TIERS = [4, 10, 20]
 
 ## ---------------------------------------------------------------- reading the lines
 static var book = {}
@@ -200,19 +196,12 @@ static func rows(sim, f):
     add.call("INFRA", t.improvement, c)
   var g = sim.Governors.of(sim, c)
   if g and sim.Governors.seated(sim, g): add.call("GOVERNORS", g.name, c)
- # Ways of life open on what the sources add up to.
- var lean = {}
- for row in out: for w in leaning(row): lean[w] = lean.get(w, 0.0) + leaning(row)[w]
- for w in WAYS: for i in 3: if lean.get(w, 0.0) >= TIERS[i]: out.append([parse(line_of(WAYS[w][2 + i])), null, "%s %s" % [w, ["I", "II", "III"][i]], "WAYS", false])
- for pair in Data.PAIRS:
-  var both = pair.split("+")
-  if lean.get(both[0], 0.0) >= TIERS[1] and lean.get(both[1], 0.0) >= TIERS[1]: out.append([parse(line_of(Data.PAIRS[pair])), null, title(Data.PAIRS[pair]), "PAIRS", false])
  var all = {"rule": {}, "can": {}, "att": [], "def": [], "cost": [], "move": []}
  for row in out:
   for k in row[0].rule: all.rule[k] = all.rule.get(k, 0) + row[0].rule[k]
   for k in row[0].can: all.can[k] = true
   for k in ["att", "def", "cost", "move"]: all[k].append_array(row[0][k])
- kept[f.id] = {"mark": now, "rows": out, "all": all, "lean": lean, "towns": {}}
+ kept[f.id] = {"mark": now, "rows": out, "all": all, "towns": {}}
  return out
 
 static func whole(sim, f):
@@ -234,35 +223,6 @@ static func wonder(k):
  for p in d.get("per", []): out.sum.append([p[1], p[2], false, "here", "", "~" + p[0] + "~" + k, p[3]])
  if d.get("rule", {}).has("temples"): out.sum.append_array([["gold", 4, false, "all", "", "temple", 8], ["cult", 2, false, "all", "", "temple", 4]])
  wonders_read[k] = out
- return out
-
-## How strongly a source leans to each way of life.
-const WEIGHT = {"CIVS": 4.0, "TECHS": 0.34, "GOVS": 1.0, "POLICIES": 1.0, "TRADS": 1.0, "BELIEFS": 2.0, "PEOPLE": 1.0, "STATES": 2.0, "RESOLUTIONS": 1.0, "WONDERS": 2.0, "BUILD": 0.25, "WORKS": 1.0, "NATURALS": 1.5, "INFRA": 0.2, "GOVERNORS": 1.0, "SKY": 1.0}
-static var leans = {}
-static func leaning(row):
- var key = row[3] + row[2]
- if leans.has(key): return leans[key]
- var tally = {}
- var up = func(w, n): tally[w] = tally.get(w, 0.0) + n
- var e = row[0]
- for r in e.sum:
-  up.call(Data.LEAN.get(r[0], "Harvest"), 1.0)
-  if r[5] and Data.LEAN.has(r[5]): up.call(Data.LEAN[r[5]], 1.1)
-  if r[4] and Data.LEAN.has(r[4]): up.call(Data.LEAN[r[4]], 0.6)
- for k in e.rule: up.call(Data.LEAN.get(k, "Crown"), 1.6)
- for k in e.can: up.call(Data.LEAN.get(k, "Grove"), 1.6)
- for r in e.att: up.call("Tide" if r[0] == "ships" else "Sword", 1.5)
- for r in e.def: up.call("Shield", 1.5)
- for r in e.cost + e.move: up.call(Data.LEAN.get(r[0], "Forge"), 1.5)
- for k in e.on: up.call(Data.LEAN.get(k, "Crown"), 1.2)
- for g in e.now + e.every.reduce(func(a, x): return a + x[1], []): up.call(Data.LEAN.get(g[0], "Crown"), 1.0)
- var keys = tally.keys()
- keys.sort_custom(func(a, b): return tally[a] > tally[b])
- var out = {}
- var w = WEIGHT.get(row[3], 1.0)
- if keys: out[keys[0]] = w * (1.0 if keys.size() < 2 else 0.65)
- if keys.size() > 1: out[keys[1]] = w * 0.35
- leans[key] = out
  return out
 
 ## ---------------------------------------------------------------- counting
@@ -625,9 +585,3 @@ static func give(sim, f, c, g):
   _: sim.Boons.give(sim, f, c, g, "")
 
 ## ---------------------------------------------------------------- reading it back
-## The ways of life a people follows, strongest first: [name, points, tier].
-static func ways(sim, f):
- var lean = whole(sim, f).lean
- var out = WAYS.keys().map(func(w): return [w, lean.get(w, 0.0), TIERS.filter(func(t): return lean.get(w, 0.0) >= t).size()])
- out.sort_custom(func(a, b): return a[1] > b[1])
- return out
