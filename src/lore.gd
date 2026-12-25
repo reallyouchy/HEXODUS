@@ -281,6 +281,7 @@ const BUILD = {
 "Museum": "The world's attic, with labels.",
 "Factory": "It gathered the workers, the clock and the machine, and nothing stayed the same.",
 "Fusion plant": "A small sun, politely held by magnets.",
+"Antimatter reactor": "Nothing touches the fuel. That is the whole design.",
 "Foundry": "Ore, fire and noise, and out of them steel.",
 "Refinery": "It takes crude oil apart by its boiling points.",
 "Electronics plant": "Rooms cleaner than any hospital, making things too small to see.",
@@ -403,6 +404,7 @@ const INFRA = {
 "Nuclear plant": "A fist of uranium for a trainload of coal.",
 "Missile silo": "A lid in a field that no one mentions.",
 "Power lines": "Rivers of light on steel legs.",
+"Water main": "Rome had eleven, and drank from hills it could not see.",
 "Road": "The Romans laid eighty thousand kilometres, and some still carry traffic.",
 "Railroad": "It made a week into an afternoon."}
 const RES = {

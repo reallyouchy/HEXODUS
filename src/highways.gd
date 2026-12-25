@@ -1,5 +1,5 @@
 extends RefCounted
-## Roads and railways run from one city to another. The player picks the city at the far end, the crew follows the
+## Roads, railways, power lines and water mains run from one city to another. The player picks the city at the far end, the crew follows the
 ## easiest ground there, and every tile costs its own share of industry and materials. Tiles are laid one after
 ## another, starting at the city that pays. A railway raises an existing road for less than new ground.
 const Works = preload("res://src/works.gd")
@@ -7,17 +7,48 @@ const REACH = 60.0
 static var plans = {}
 
 static func link(k): return Works.INFRA.get(k, {}).get("link", false)
-static func ranked(t): return {"Railroad": 2, "Road": 1}.get(t.get("road", ""), 0)
+## Lines and pipes share a tile with a road, so each keeps its own mark on the ground.
+static func slot(k): return {"Power lines": "cable", "Water main": "pipe"}.get(k, "road")
+static func ranked(t, k = "Road"):
+ if slot(k) == "road": return {"Railroad": 2, "Road": 1}.get(t.get("road", ""), 0)
+ return int(t.get(slot(k), false) or t.improvement == k)
 static func grade(k): return 2 if k == "Railroad" else 1
+
+## Sets of a people's cities joined by one kind of line, each with whether it holds more than one.
+static func nets(sim, f, k):
+ var out = []
+ var seen = {}
+ for c in sim.towns(f.id):
+  if seen.has(c.at): continue
+  var net = [c]
+  var todo = [c.at]
+  seen[c.at] = true
+  while todo:
+   var at = todo.pop_back()
+   for j in sim.world.tiles[at].adj:
+    if seen.has(j): continue
+    var o = sim.city_at(j)
+    if ranked(sim.world.tiles[j], k) == 0 and not (o and o.owner == f.id): continue
+    seen[j] = true
+    todo.append(j)
+    if o and o.owner == f.id and o.at == j: net.append(o)
+  out.append(net)
+ return out
+
+## Fresh water runs along the mains from any city that has it to every city on them.
+static func pour(sim, f):
+ for net in nets(sim, f, "Water main"):
+  var wet = net.any(func(c): return preload("res://src/livelihood.gd").spring(sim, c))
+  for c in net: c.piped = wet and net.size() > 1
 
 ## Industry for one tile.
 static func rate(sim, c, k, id):
  var full = sim.item_cost(k, sim.players[c.owner])
- return maxi(1, roundi(full * (0.7 if k == "Railroad" and ranked(sim.world.tiles[id]) == 1 else 1.0)))
+ return maxi(1, roundi(full * (0.7 if k == "Railroad" and ranked(sim.world.tiles[id], k) == 1 else 1.0)))
 
 static func open(sim, f, id, k):
  var t = sim.world.tiles[id]
- if t.water or t.kind not in Works.INFRA[k].kinds and ranked(t) == 0 and sim.city_at(id) == null: return false
+ if t.water or t.kind not in Works.INFRA[k].kinds and ranked(t, k) == 0 and sim.city_at(id) == null: return false
  if t.has("natural_id") or t.get("wonder", "") or t.bio == "Sea ice": return false
  if t.get("navigable", false) and not sim.has("Engineering", f): return false
  return t.owner < 0 or t.owner == f.id or t.owner >= sim.players.size() or t.owner not in f.war
@@ -41,7 +72,7 @@ static func flood(sim, c, k):
    for j in sim.world.tiles[at].adj:
     if not open(sim, f, j, k): continue
     var t = sim.world.tiles[j]
-    var step = 0.25 if ranked(t) >= grade(k) else (1.0 + 0.5 * int(t.kind == "Hills") + 0.5 * int(t.get("navigable", false)))
+    var step = 0.25 if ranked(t, k) >= grade(k) else (1.0 + 0.5 * int(t.kind == "Hills") + 0.5 * int(t.get("navigable", false)))
     var sum = cost[at] + step
     if sum > REACH or cost.get(j, INF) <= sum: continue
     cost[j] = sum
@@ -64,7 +95,7 @@ static func path(sim, c, k, id):
  return out
 
 static func missing(sim, c, k, id):
- return path(sim, c, k, id).filter(func(i): return ranked(sim.world.tiles[i]) < grade(k) and sim.city_at(i) == null)
+ return path(sim, c, k, id).filter(func(i): return ranked(sim.world.tiles[i], k) < grade(k) and sim.city_at(i) == null)
 
 static func cost(sim, c, k, id):
  var n = 0
@@ -73,14 +104,16 @@ static func cost(sim, c, k, id):
 
 static func check(sim, c, k, id):
  var other = sim.city_at(id)
- if other == null: return "Choose a city for the road to reach"
+ if other == null: return "Choose a city to reach"
  if other.at == c.at: return "Choose another city"
  var f = sim.players[c.owner]
  if other.owner in f.war: return "You are at war with them"
  if id not in f.seen: return "Nobody knows the way there"
+ if slot(k) != "road" and other.owner != c.owner: return "Only your own cities can be joined"
+ if k == "Water main" and not preload("res://src/livelihood.gd").fresh(sim, c) and not preload("res://src/livelihood.gd").fresh(sim, other): return "One end needs fresh water"
  var way = path(sim, c, k, id)
  if way.is_empty(): return "No open ground leads there"
- return "" if missing(sim, c, k, id) else "%s already joins them" % ("A railway" if k == "Railroad" else "A road")
+ return "" if missing(sim, c, k, id) else "%s already joins them" % {"Railroad": "A railway", "Power lines": "A power line", "Water main": "A water main"}.get(k, "A road")
 
 ## Cities a road could reach, the nearest first.
 static func ends(sim, c, k):
@@ -104,14 +137,17 @@ static func lay(sim, c, k, id):
    var short = bill.keys().filter(func(m): return sim.at_hand(c, m) < bill[m])
    if short:
     c.prod = mini(c.prod, price)
-    if c.get("waiting", 0) == 0: sim.log_event(f.id, "The road from %s waits for %s" % [c.name, ", ".join(short).to_lower()])
+    if c.get("waiting", 0) == 0: sim.log_event(f.id, "%s from %s waits for %s" % [k, c.name, ", ".join(short).to_lower()])
     c.waiting = c.get("waiting", 0) + 1
     return false
    for m in bill: sim.spend(f, m, bill[m], c)
   c.waiting = 0
   c.prod -= price
-  sim.world.tiles[i].road = k
+  if slot(k) == "road": sim.world.tiles[i].road = k
+  else: sim.world.tiles[i][slot(k)] = true
   c.laid = c.get("laid", 0) + 1
   left.pop_front()
  c.erase("laid")
+ if k == "Water main": pour(sim, f)
+ if k == "Power lines": Works.grid(sim, f, false)
  return true

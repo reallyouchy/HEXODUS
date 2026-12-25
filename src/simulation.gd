@@ -309,7 +309,7 @@ func order_name(k): return k.get_slice("@", 0)
 func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
-const RURAL_BILL = {"Farm": {"Wood": 1}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Road": {"Stone": 1}}
+const RURAL_BILL = {"Farm": {"Wood": 1}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Road": {"Stone": 1}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -1202,7 +1202,7 @@ func buy_check(c, k):
  if not has("Currency"): return "Requires Currency"
  if c.owner != active or c not in cities: return "Not your city"
  if order_name(k) in WONDERS and not Gifts.can(self, p, "buywonder"): return "Wonders cannot be bought"
- if Highways.link(order_name(k)): return "Roads are laid tile by tile and cannot be bought"
+ if Highways.link(order_name(k)): return "This is laid tile by tile and cannot be bought"
  if not allowed(k, c): return "Not available here"
  if p.stock.Gold < gold_cost(k): return "Needs %d gold" % gold_cost(k)
  if k in Projects.ROWS and Projects.ROWS[k][5]: return "Space projects cannot be bought"
@@ -3302,7 +3302,7 @@ func pillage_check(u):
  if civilian(u) or UNITS[u.kind][7] in ["Air", "Missile", "Space"]: return "Only fighting units pillage"
  if u.mp <= 0: return "Movement spent"
  var t = world.tiles[u.at]
- if t.owner >= 0 and Intrigue.open_to(self, u, t.owner) and (t.improvement or t.get("building", "") or t.get("road", "") in ["Road", "Railroad"]): return ""
+ if t.owner >= 0 and Intrigue.open_to(self, u, t.owner) and (t.improvement or t.get("building", "") or t.get("road", "") in ["Road", "Railroad"] or t.get("cable", false) or t.get("pipe", false)): return ""
  if sacked(u): return ""
  return "Stand on enemy infrastructure, or beside an enemy city below 60% health"
 
@@ -3332,6 +3332,9 @@ func pillage(u):
   what = t.road
   t.road = "Trail"
   lane_cache.clear()
+ elif Intrigue.open_to(self, u, t.owner) and (t.get("cable", false) or t.get("pipe", false)):
+  what = "Power lines" if t.get("cable", false) else "Water main"
+  t.erase("cable" if t.get("cable", false) else "pipe")
  else:
   var c = sacked(u)
   loser = c.owner
@@ -3677,8 +3680,7 @@ func space_turn():
     gain(p, "Copper", 1)
     gain(p, "Aluminium", 1)
    "Helium-3 harvester":
-    gain(p, "Oil", 2)
-    gain(p, "Uranium", 1)
+    gain(p, "Helium-3", 2)
 
 ## Off-world settlement: habitats placed on a body's own surface map, and terraforming.
 func worlds(f):
@@ -3926,9 +3928,14 @@ func ai_rule():
 
 ## The most useful improvement for a computer people's city, as an order, or "".
 func ai_road(c):
- var k = "Railroad" if has("Steam Engine") and at_hand(c, "Steel") > 6 else "Road"
- if not has(Works.INFRA[k].tech) or lacking(c, k) or towns(p.id).any(func(o): return Highways.link(order_name(o.job))): return ""
- for id in Highways.ends(self, c, k).slice(0, 3): if city_at(id).owner == p.id and Highways.missing(self, c, k, id).size() < 14: return "%s@%d" % [k, id]
+ if towns(p.id).any(func(o): return Highways.link(order_name(o.job))): return ""
+ var wishes = ["Railroad" if has("Steam Engine") and at_hand(c, "Steel") > 6 else "Road"]
+ # A town short of power, or with power to spare, strings a line. A dry one lays a pipe.
+ if c.has("energy") and c.energy[0] != c.energy[1]: wishes.push_front("Power lines")
+ if not Life.fresh(self, c): wishes.push_front("Water main")
+ for k in wishes:
+  if not has(Works.INFRA[k].tech) or lacking(c, k): continue
+  for id in Highways.ends(self, c, k).slice(0, 3): if city_at(id).owner == p.id and Highways.missing(self, c, k, id).size() < 14: return "%s@%d" % [k, id]
  return ""
 
 func ai_improvement(c):
@@ -4182,6 +4189,7 @@ func finish_player():
  if statecraft.active(self, "Galactic commons") and has("Interstellar Propulsion"): gain(p, "Components", 2)
  if p.id >= humans and turn % 3 == p.id % 3: statecraft.ai_spy(self, p, orng)
  Works.grid(self, p)
+ Highways.pour(self, p)
  industry.run(self, p)
  space_turn()
  Realms.turn(self, p)

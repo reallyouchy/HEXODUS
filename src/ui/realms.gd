@@ -21,7 +21,7 @@ static func top(app, scale, heading):
  for m in ["Energy", "Antimatter", "Dark energy"]:
   if not R.open(sim, sim.p, {"Energy": "planetary", "Antimatter": "stellar", "Dark energy": "galactic"}[m]): continue
   ui.txt(bar, m, x, 5, 116, 20, 12, ui.GOLD, false, 1)
-  ui.txt(bar, "%d   %+d" % [r[m], gain[m]], x, 23, 116, 26, 17, ui.PALE if m == R.money(scale) else ui.MUTED, false, 1)
+  ui.txt(bar, "%d   %+d" % [R.purse(sim.p, m), gain[m]], x, 23, 116, 26, 17, ui.PALE if m == R.money(scale) else ui.MUTED, false, 1)
   x += 120
  ui.txt(bar, "Components", x, 5, 116, 20, 12, ui.GOLD, false, 1)
  ui.txt(bar, "%d" % sim.p.stock.get("Components", 0), x, 23, 116, 26, 17, ui.PALE, false, 1)

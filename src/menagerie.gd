@@ -120,6 +120,13 @@ static func fill(meshes):
   ball(st, Vector3(sin(a) * r, h - 0.004, cos(a) * r * 0.86), Vector3(0.0065, 0.009, 0.0065), Color("241f1d") if j % 3 else Color("a5684a"), Stone.ROCKY)
  for j in 7: Stone.stone(st, Vector3(sin(j * 0.9) * 0.066, -0.006, cos(j * 0.9) * 0.062), Vector3(0.011, 0.013, 0.01), j, j + 1.0, Color("6a5c50"))
  done(meshes, "Meteorite", st)
+ # A length of water main on its cradles, running along z.
+ st = Stone.open()
+ Stone.rod(st, Vector3(0, 0.011, -0.051), Vector3(0, 0.011, 0.051), 0.0062, 0.0062, Color("8aa3ad"), Stone.ROCKY, 8)
+ for z in [-0.048, 0.0]:
+  Stone.rod(st, Vector3(0, 0.011, z - 0.003), Vector3(0, 0.011, z + 0.003), 0.0078, 0.0078, Color("5f7680"), Stone.ROCKY, 8)
+  Stone.rod(st, Vector3(0, -0.006, z), Vector3(0, 0.008, z), 0.0052, 0.0042, Color("a59d90"), Stone.ROCKY, 4)
+ done(meshes, "Main", st)
  # Tea: clipped mounds. Cocoa: pods hanging on the trunk.
  st = Stone.open()
  for j in 5: ball(st, Vector3((j - 2) * 0.013, -0.004, 0.004 * sin(j * 2.0)), Vector3(0.012, 0.026, 0.014), Color("3f7a34").lightened(0.07 * (j % 2)), LEAF)

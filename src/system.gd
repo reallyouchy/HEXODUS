@@ -8,7 +8,7 @@ const MISSIONS = {
 "Orbital station": ["Rocketry", 2, "+4 science and planetary defense", ["Home"]],
 "Outpost": ["Reusable Heavy-Lift Spacecraft", 3, "+2 science; prepares a colony", ["Terrestrial", "Moon", "Dwarf"]],
 "Mining station": ["Megastructural Engineering", 3, "+3 iron, +1 copper and +1 aluminium each turn", ["Belt", "Dwarf", "Comet"]],
-"Helium-3 harvester": ["Fusion Power", 4, "+2 oil and +1 uranium each turn", ["Gas giant", "Ice giant"]],
+"Helium-3 harvester": ["Fusion Power", 4, "+2 helium-3 each turn", ["Gas giant", "Ice giant"]],
 "Colony": ["Engineered Biospheres", 6, "+6 food, +4 production and +3 science", ["Terrestrial", "Moon"]]}
 var bodies = []
 var star = {}

@@ -595,10 +595,11 @@ func refresh(from = 0):
   var site = t.get("wonder", "") + t.get("building", "")
   if t.get("natural_id", 0) > 0: site += t.natural
   var season = Almanac.season(sim.turn, t.p.y) if t.improvement in ["Farm", "Plantation"] else 0
-  var sig = "" if not (t.improvement or res or site or t.get("road", "") or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
+  var sig = "" if not (t.improvement or res or site or t.get("road", "") or t.get("cable", false) or t.get("pipe", false) or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
   var c = hosts.get(i, null) if i in hosts and hosts[i].at == i else null
   if res: sig += "|%.1f" % g.density
   var arms = arms_of(i, hosts)
+  for k in ["cable", "pipe"]: if t.get(k, false): sig += "|%s%s" % [k, strung(i, k, hosts)]
   if arms: sig += "|%s|%d" % [arms, int(age_of(t.owner) >= 5)]
   if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()), str(c.get("planetary", false))]
   if not cache.has(i) and sig == "": continue
@@ -672,6 +673,7 @@ func compose(i, out, hosts, sprawl):
  if t.get("wonder", ""):
   wonder(i, t.wonder, out)
   return
+ for k in ["cable", "pipe"]: if t.get(k, false): string_up(i, k, hosts, out)
  if t.improvement: infrastructure(i, t, res, out)
  elif res: deposit(i, t, res, out)
  if t.get("building", ""):
@@ -1011,7 +1013,7 @@ func face_yaw(i, k):
  return yaw_to(p, p + g.w.facet(i, k)[0] * 0.05)
 
 ## Buildings with a look of their own. The rest borrow a close relation.
-const LOOKS = {"Riad": "Stone madrasa", "Sun lodge": "Ger camp", "Land-grant college": "Library", "Apadana": "Museum", "Registan": "Stone madrasa", "Coffee house": "Museum", "Mahavihara": "Library", "Gopuram": "Pyramid shrine", "Svan tower": "Kurgan", "Sukiennice": "Market", "Sankore hall": "Library", "Bruk": "Forge", "Trelleborg": "Ikanda", "Wat": "Stupa", "Kaiserpfalz": "Forum", "Ispán castle": "Barracks", "Motte and bailey": "Barracks", "Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}
+const LOOKS = {"Riad": "Stone madrasa", "Sun lodge": "Ger camp", "Land-grant college": "Library", "Apadana": "Museum", "Registan": "Stone madrasa", "Coffee house": "Museum", "Mahavihara": "Library", "Gopuram": "Pyramid shrine", "Svan tower": "Kurgan", "Sukiennice": "Market", "Sankore hall": "Library", "Bruk": "Forge", "Trelleborg": "Ikanda", "Wat": "Stupa", "Kaiserpfalz": "Forum", "Ispán castle": "Barracks", "Motte and bailey": "Barracks", "Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Antimatter reactor": "Fusion plant", "Arcology": "Arc_0"}
 ## How large a civic building is drawn.
 func stature(model, _k): return 1.65 if model not in ["Airport", "Arc_0"] else 1.9
 
@@ -1486,7 +1488,7 @@ func infrastructure(i, t, res, out):
      var v = offset(i, a * 0.135, b * 0.062, yaw)
      if depth(v, i) > 0.2 and ground_ok(v, i, 0.03, 0.8): put(out, "Solar", spot(v, i, yaw, 1.15))
    put(out, "Laboratory", spot(offset(i, 0.0, 0.33, yaw), i, yaw, 0.9))
-  "Power lines":
+  "Power lines" when not t.get("cable", false):
    var c = null
    for x in g.sim.cities: if x.owner == t.owner and (c == null or w.near(x.at, i) < w.near(c.at, i)): c = x
    var to = w.tiles[c.at].p if c else w.tiles[t.adj[0]].p
@@ -2056,6 +2058,34 @@ func arches(at, from):
   if h < 0.01 or h > deck - 0.012 * W or deck - h > tall * 4.0: break
   run.append([v, id, deck, h])
  return run
+
+# Lines and pipes ------------------------------------------------------------------------------
+
+## The neighbours a tile's line or pipe runs on to. Of three in a ring, the pair with the higher numbers is left out.
+func strung(i, k, hosts):
+ var w = g.w
+ var on = func(j): return w.tiles[j].get(k, false) or hosts.has(j)
+ var mates = w.tiles[i].adj.filter(on)
+ return mates.filter(func(j): return not mates.any(func(m): return m != j and m in w.tiles[j].adj and (hosts.has(j) or i + j > maxi(i + m, j + m)) and not (hosts.has(m) and hosts.has(j) and m > j)))
+
+func string_up(i, k, hosts, out):
+ var w = g.w
+ var side = 0.13 if k == "cable" else -0.13
+ var post = func(id): return ashore(offset(id, side, side), id, 0.02)
+ var here = post.call(i)
+ var ends = strung(i, k, hosts)
+ if k == "cable": put(out, "Pylon", spot(here, i, yaw_to(here, w.tiles[ends[0]].p) if ends else 0.0, 0.92))
+ for j in ends:
+  # The higher number builds the span between two marked tiles, and a city never builds one.
+  if not hosts.has(j) and j > i: continue
+  var there = post.call(j) if not hosts.has(j) else here.lerp(w.tiles[j].p, 0.62).normalized()
+  var line = []
+  var parts = 3 if k == "cable" else 5
+  for n in parts + 1:
+   var v = here.lerp(there, n / float(parts)).normalized()
+   line.append(v)
+   if k == "cable" and n > 0 and (n < parts or hosts.has(j)) and level(v, w.locate(v, i)) > 0.004: put(out, "Pylon", spot(v, w.locate(v, i), yaw_to(here, there), 0.92))
+  for n in parts: chain("Cables" if k == "cable" else "Main", joints([line[n], line[n + 1]], i, false), i, out, 2, 1.472 if k == "cable" else 1.0, 1, 1.0 if k == "cable" else 0.1)
 
 # Roads ----------------------------------------------------------------------------------------
 

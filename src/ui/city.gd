@@ -166,7 +166,7 @@ static func population(app, d, c, v):
   ["At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size(), staffed, roles.idle]],
   ["Growth", "Births %.1f   ·   Deaths %.1f per 1,000" % rates],
   ["Migration", "%+d" % c.get("migration", 0)],
-  ["Water", "Fresh water" if sim.Life.fresh(sim, c) else "No fresh water"],
+  ["Water", ("Fresh water, piped in" if not sim.Life.spring(sim, c) else "Fresh water") if sim.Life.fresh(sim, c) else "No fresh water"],
   ["Defense", "Strength %d   ·   Armor %d of %d   ·   Health %d" % [sim.Siege.strength(sim, c), sim.armor_of(c), sim.armor_max(c), c.hp]],
   ["Governor", sim.Governors.of(sim, c).name if sim.Governors.of(sim, c) else "None posted"],
   ["Border", "Next tile in %s" % app.turns_left(left, sim.border_rate(c))],
@@ -174,6 +174,7 @@ static func population(app, d, c, v):
  if sim.has("Electricity"):
   var e = sim.Works.energy(sim, c)
   rows.append(["Energy", "%d of %d MW   ·   %.0f%% met" % [e[0], e[1], c.get("energy", [0, 0, 0.0])[2] * 100.0]])
+  rows.append(["Grid", "Joined to %d other cit%s" % [c.wired, "y" if c.wired == 1 else "ies"] if c.get("wired", 0) else "Alone. Power lines join it to others"])
  if c.get("plague", 0) > sim.turn: rows.push_front(["Plague", "%d more turns" % (c.plague - sim.turn)])
  var splits = [["CULTURE", "culture"], ["RELIGION", "faith"]]
  var folk = splits.map(func(s): return app.Arms.shares(sim, c, s[1]))

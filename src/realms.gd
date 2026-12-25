@@ -34,7 +34,7 @@ const STRUCTURES = {
 ## name: [scale, discovery, components, realm currency, kinds, turns, what comes home, text, repeats]
 const PROJECTS = {
 "Asteroid capture": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Belt"], 6, {"Iron": 14, "Aluminium": 8, "Copper": 6}, "Tow a metal asteroid home: 14 iron, 8 aluminium, 6 copper", true],
-"Giant skimming": ["planetary", "Fusion Power", 2, 4, ["Gas giant", "Ice giant"], 7, {"Oil": 10, "Uranium": 6}, "Scoop fuel from the clouds: 10 oil, 6 uranium", true],
+"Giant skimming": ["planetary", "Fusion Power", 2, 4, ["Gas giant", "Ice giant"], 7, {"Helium-3": 12}, "Scoop fuel from the clouds: 12 helium-3", true],
 "Comet harvest": ["planetary", "Astrobiology", 2, 4, ["Comet"], 6, {"growth": 6}, "Water and organics: every city gains 6 food", true],
 "Grand tour": ["planetary", "Global Positioning", 1, 0, ["Gas giant"], 8, {"survey": 1, "culture": 20}, "One probe passes every world: all bodies surveyed, +20 culture", false],
 "Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"culture": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
@@ -45,8 +45,17 @@ const PROJECTS = {
 "Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
 
 static func state(f):
- if not f.has("realm"): f.realm = {"Energy": 6.0, "Antimatter": 0.0, "Dark energy": 0.0, "built": {}, "fleet": [], "work": [], "done": [], "claims": {}, "hush": [], "raid": {}, "storm": -99}
+ if not f.has("realm"): f.realm = {"Energy": 6.0, "Dark energy": 0.0, "built": {}, "fleet": [], "work": [], "done": [], "claims": {}, "hush": [], "raid": {}, "storm": -99}
+ if f.realm.has("Antimatter"):
+  f.stock.Antimatter = f.stock.get("Antimatter", 0) + int(f.realm.Antimatter)
+  f.realm.erase("Antimatter")
  return f.realm
+
+## Antimatter lies in the common stockpile with everything else a people can count. The other two are only ever charge.
+static func purse(f, m): return f.stock.get(m, 0) if m == "Antimatter" else state(f)[m]
+static func charge(sim, f, m, n):
+ if m == "Antimatter": sim.spend(f, m, n)
+ else: state(f)[m] -= n
 
 static func open(sim, f, scale):
  match scale:
@@ -84,12 +93,12 @@ static func build_check(sim, f, k, place):
 
 static func dues(f, row):
  if f.stock.get("Components", 0) < row[2]: return "Needs %d components" % row[2]
- if state(f)[money(row[0])] < row[3]: return "Needs %d %s" % [row[3], money(row[0]).to_lower()]
+ if purse(f, money(row[0])) < row[3]: return "Needs %d %s" % [row[3], money(row[0]).to_lower()]
  return ""
 
 static func pay(sim, f, row):
  sim.spend(f, "Components", row[2])
- state(f)[money(row[0])] -= row[3]
+ charge(sim, f, money(row[0]), row[3])
 
 static func build(sim, f, k, place):
  var why = build_check(sim, f, k, place)
@@ -205,13 +214,13 @@ static func send_check(sim, f, s, place):
  if s.scale == "planetary" and place != "Star" and kind(sim, "planetary", place) not in ["Home", "Moon"] and not sim.has("Reusable Heavy-Lift Spacecraft", f): return "Requires Reusable Heavy-Lift Spacecraft"
  if s.scale == "stellar" and not open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
  if place == "Star" or kind(sim, s.scale, place) == "": return "Nothing to orbit there"
- if state(f)[money(s.scale)] < fare(s): return "Needs %d %s" % [fare(s), money(s.scale).to_lower()]
+ if purse(f, money(s.scale)) < fare(s): return "Needs %d %s" % [fare(s), money(s.scale).to_lower()]
  return ""
 
 static func send(sim, f, s, place):
  var why = send_check(sim, f, s, place)
  if why: return why
- state(f)[money(s.scale)] -= fare(s)
+ charge(sim, f, money(s.scale), fare(s))
  s.to = place
  s.since = sim.turn
  s.due = sim.turn + trip(sim, f, s, place)
@@ -251,13 +260,13 @@ static func claim_check(sim, f, place):
  if not f.stars.probed.has(place): return "Survey it first"
  if not in_reach(sim, f, place): return "Out of reach. Build a relay nearer"
  var c = claim_cost(f)
- if state(f).Antimatter < c: return "Needs %d antimatter" % c
+ if purse(f, "Antimatter") < c: return "Needs %d antimatter" % c
  return ""
 
 static func claim(sim, f, place):
  var why = claim_check(sim, f, place)
  if why: return why
- state(f).Antimatter -= claim_cost(f)
+ charge(sim, f, "Antimatter", claim_cost(f))
  state(f).claims[place] = sim.turn
  var q = sim.galaxy.polity_of(sim.galaxy.find(place))
  if q and sim.ties.contacts(f).has(q.name) and "Non-aggression" not in sim.ties.contacts(f)[q.name].treaties: sim.ties.contacts(f)[q.name].rel -= 8
@@ -332,7 +341,11 @@ static func turn(sim, f):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, f.id, "realms"])
  var got = income(sim, f)
- for m in got: r[m] = minf(999.0, r[m] + got[m])
+ for m in ["Energy", "Dark energy"]: r[m] = minf(999.0, r[m] + got[m])
+ # Whole grams only. What is left of a gram waits for the next turn.
+ r.dust = r.get("dust", 0.0) + got.Antimatter
+ if r.dust >= 1.0: sim.gain(f, "Antimatter", int(r.dust))
+ r.dust = fposmod(r.dust, 1.0)
  for place in r.built: if not r.raid.has(place): for k in r.built[place]: for g in STRUCTURES[k][5]: if g not in ["food", "prod", "sch"] and not got.has(g): sim.gain(f, g, STRUCTURES[k][5][g])
  for s in r.fleet:
   if not s.to or sim.turn < s.due: continue
@@ -363,7 +376,7 @@ static func raids(sim, f, r, rng):
   for s in fleet_at(f, "stellar", place): s.unit.hp = maxi(10, s.unit.hp - 12)
   if r.raid[place] > 0.0: continue
   r.raid.erase(place)
-  r.Antimatter += 6.0
+  sim.gain(f, "Antimatter", 6)
   sim.honor(f, 6)
   sim.log_event(f.id, "Raiders driven from %s   ·   +6 antimatter" % place)
  if r.get("peace", false) or r.claims.size() < 2 or rng.randf() > 0.07: return

@@ -24,6 +24,7 @@ const TONES = {
  "Space": ["5f628ce0", "4d4f7be6", "37395eee"],
  "Environment": ["506e51e0", "3b5b42e6", "284331ee"],
  "Victory": ["7d6c4aea", "685939ee", "4d3f28f2"],
+ "Defeat": ["6c6f73ea", "505357ee", "35373af2"],
  "Diplomacy": ["374255ea", "293246f0", "1c2132f4"],
  "Government": ["7c506de0", "683d5be6", "4d2b43ee"],
  "Legends": ["467a88e4", "376272ec", "2a4a59f2"],
@@ -48,13 +49,14 @@ func tint(c):
 ## Words and pictures: light on every menu but the white one, where they turn to ink.
 func word(c):
  if tone == "": return c
+ if tone == "Defeat" and c == GOLD: return Color("e3e6e9")
  if not pale(): return Color("fff3cf") if tone == "Victory" and c == GOLD else (tint(c) if c == SEA else c)
  if c.v < 0.55: return c
  return Color.from_hsv(c.h, clampf(c.s * 1.7, 0.12, 0.9), 0.5 - 0.26 * smoothstep(0.45, 0.05, c.s), c.a)
 
 func box(c, edge = LINE, r = 3, w = 1):
  c = tint(c)
- edge = tint(edge)
+ edge = Color(Color("b4b9be"), edge.a) if tone == "Defeat" and Color(edge, 1.0) == GOLD else tint(edge)
  var s = StyleBoxFlat.new()
  s.bg_color = c
  s.border_color = edge

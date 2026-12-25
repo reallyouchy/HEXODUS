@@ -3,10 +3,10 @@ extends RefCounted
 ## turn, limited by their workers. Shortfalls are imported automatically once a people trades,
 ## so a map without tin or coal slows an economy instead of stopping it.
 const RAW = ["Wood", "Stone", "Horses", "Copper", "Tin", "Iron", "Coal", "Oil", "Uranium", "Aluminium"]
-const GOODS = ["Bronze", "Steel", "Components"]
-const PRICES = {"Wood": 3, "Stone": 3, "Horses": 7, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Uranium": 30, "Aluminium": 14}
+const GOODS = ["Bronze", "Steel", "Components", "Helium-3", "Antimatter"]
+const PRICES = {"Wood": 3, "Stone": 3, "Horses": 7, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Uranium": 30, "Aluminium": 14, "Helium-3": 40, "Antimatter": 90}
 ## The whole stockpile, in the order the top bar shows it.
-const LEDGER = ["Gold", "Wood", "Stone", "Horses", "Copper", "Tin", "Bronze", "Iron", "Steel", "Coal", "Oil", "Uranium", "Aluminium"]
+const LEDGER = ["Gold", "Wood", "Stone", "Horses", "Copper", "Tin", "Bronze", "Iron", "Steel", "Coal", "Oil", "Uranium", "Aluminium", "Helium-3", "Antimatter"]
 ## facility: [[inputs, outputs, discovery needed]] tried in order each cycle
 const RECIPES = {
 "Stable": [[{}, {"Horses": 1}, ""]],

@@ -319,7 +319,7 @@ func _draw():
   if t.kind == "Volcano": caption += "   ·   " + ["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)]
   if t.owner >= game.players.size(): caption += "   ·   " + game.label(t.owner)
   if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural + ("   ·   impassable" if game.world.barred(hovered) else "")
-  for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", "")]:
+  for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", ""), "Power lines" if t.get("cable", false) else "", "Water main" if t.get("pipe", false) else ""]:
    if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   var held = game.shown_res(t)
   if held and not previewing and show.res: caption += "   ·   " + held

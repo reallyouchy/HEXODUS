@@ -24,7 +24,9 @@ const DATA = {
  "wear": 0.8, "recover": 2.0, "advantage": 1.55, "invasion": 13.0, "bonus": 0.09
 }
 
-static func fresh(sim, c):
+## Fresh water at the door, or brought by a main from a city that has it.
+static func fresh(sim, c): return c.get("piped", false) or spring(sim, c)
+static func spring(sim, c):
  var t = sim.world.tiles[c.at]
  return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(i): return sim.world.tiles[i].river == c.at or sim.world.tiles[i].kind == "Lake")
 

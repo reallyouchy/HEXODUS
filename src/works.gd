@@ -137,7 +137,8 @@ const INFRA = {
 "Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
 "Launch pad": {"tech": "Rocketry", "note": "Opens space projects and lets craft reach orbit", "kinds": ["Plains"], "not_bios": ["Ice", "Jungle", "Swamp", "Marsh", "Wetland"], "cost": {"Steel": 4, "Stone": 4}},
 "Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
-"Power lines": {"tech": "Electricity", "note": "Joins this settlement to the national grid", "kinds": ["Plains", "Hills"]},
+"Power lines": {"tech": "Electricity", "note": "Run to the city you choose, at a price for every tile. Cities joined by lines share what their power stations have to spare", "kinds": ["Plains", "Hills"], "link": true},
+"Water main": {"tech": "Engineering", "note": "Runs to the city you choose, at a price for every tile. Fresh water flows from any city that has it to every city on the main", "kinds": ["Plains", "Hills"], "link": true},
 "Road": {"tech": "Wheel", "note": "Runs to the city you choose, at a price for every tile. Faster movement and cheaper freight", "kinds": ["Plains", "Hills"], "link": true},
 "Railroad": {"tech": "Steam Engine", "note": "Runs to the city you choose, at a price for every tile, and costs less over an existing road. +1 industry on its tiles, and the fastest way over land", "kinds": ["Plains", "Hills"], "link": true, "cost": {"Steel": 1}}}
 
@@ -290,7 +291,7 @@ static func improve_check(sim, id, k):
  if sim.world.hallowed(id): return "Nothing can be built on a natural wonder"
  if rule.get("link", false):
   if t.get("navigable", false) and not sim.has("Engineering"): return "Bridging this river needs Engineering"
-  if t.get("road", "") == k or (k == "Road" and t.get("road", "") == "Railroad"): return "Already built"
+  if t.get("road", "") == k or (k == "Road" and t.get("road", "") == "Railroad") or t.get({"Power lines": "cable", "Water main": "pipe"}.get(k, "-"), false): return "Already built"
  elif t.improvement == k: return "Already built"
  var why = suits(sim, id, rule)
  if why: return why
@@ -390,34 +391,42 @@ static func energy(sim, c):
     crew -= 1
    made += rule.energy
   if t.get("wonder", "") == "Hoover Dam": made += 120
- if "Fusion plant" in c.built: made += 260
+ if "Fusion plant" in c.built: made += 420 if c.get("lit", 0) > sim.turn else 260
+ if "Antimatter reactor" in c.built and c.get("spark", 0) > sim.turn: made += 900
  var need = 0
  if sim.has("Electricity", f):
   need = 3 * c.pop
   for b in c.built: need += LOAD.get(b, 0)
  return [made, need]
 
-## Every settlement on the grid shares its surplus. Returns each one's share of demand met.
-static func grid(sim, f):
- var pool = 0.0
- var want = 0.0
- var linked = []
+## Every settlement joined by power lines shares its surplus with the others on the same grid. Stations burn their fuel here.
+static func grid(sim, f, burn = true):
  for c in sim.towns(f.id):
   for id in sim.territory(c):
    var t = sim.world.tiles[id]
    var rule = INFRA.get(t.improvement, {})
-   if not rule.has("burns") or sim.turn % rule.get("every", 1): continue
+   if not burn or not rule.has("burns") or sim.turn % rule.get("every", 1): continue
    if sim.held(f, rule.burns) > 0: sim.spend(f, rule.burns, 1)
    else: t.idle = sim.turn + rule.get("every", 1) - 1
+  if burn:
+   # Helium-3 makes a fusion plant burn hotter. An antimatter reactor is dark without its fuel.
+   for e in [["Fusion plant", "Helium-3", "lit", 4], ["Antimatter reactor", "Antimatter", "spark", 6]]:
+    if e[0] in c.built and c.get(e[2], 0) <= sim.turn and sim.held(f, e[1]) >= 1:
+     sim.spend(f, e[1], 1, c)
+     c[e[2]] = sim.turn + e[3] + 1
   var e = energy(sim, c)
   c.energy = [e[0], e[1], minf(1.0, float(e[0]) / maxf(1.0, e[1]))]
-  if "Fusion plant" in c.built or sim.territory(c).any(func(i): return sim.world.tiles[i].improvement == "Power lines"):
-   linked.append(c)
-   pool += maxf(0.0, e[0] - e[1])
-   want += maxf(0.0, e[1] - e[0])
- for c in linked:
-  var gap = maxf(0.0, c.energy[1] - c.energy[0])
-  if gap > 0.0: c.energy[2] = minf(1.0, (c.energy[0] + gap * minf(1.0, pool / want)) / c.energy[1])
+ if not sim.has("Electricity", f): return
+ for net in preload("res://src/highways.gd").nets(sim, f, "Power lines"):
+  var pool = 0.0
+  var want = 0.0
+  for c in net:
+   pool += maxf(0.0, c.energy[0] - c.energy[1])
+   want += maxf(0.0, c.energy[1] - c.energy[0])
+  for c in net:
+   c.wired = net.size() - 1
+   var gap = maxf(0.0, c.energy[1] - c.energy[0])
+   if gap > 0.0: c.energy[2] = minf(1.0, (c.energy[0] + gap * minf(1.0, pool / want)) / c.energy[1])
 
 ## How far the built-up area reaches from a settlement's heart, in tiles.
 static func reach(sim, c):
