@@ -178,3 +178,40 @@ Open unless listed above.
 - `tests/courtshots.gd` photographs halls without a game: WHO, AT, SIZE, MOOD, FACE, SETUP and QUALITY are read from the environment. After changing a figure, run `tools/faces.gd` too.
 - `src/gifts_data.gd` holds every bonus in the game as one line per thing; `src/gifts.gd` reads those lines, applies them and writes their text. After changing `CIVS`, run `godot --headless --script tools/bonus_text.gd`, then `tests/gifts.gd`, which finds repeats and mistakes.
 - `Almanac.eclipse()` decides the two eclipses of a year; `globe.gd` lights them and `art/sky.gdshader` draws them.
+
+## Characters and stages (0.42.0)
+
+Who stands where is decided in one place. `src/cast.gd` turns a city state, clan, great person or governor and age into a stable presentation key: `StateTyre`, `ClanSea`, `FreeCity`, `GpEnheduanna`, `GovChiyo07`. Rulers keep the key in `CIVS`. Everything the game needs about a cast key (scene, shot, lines, sources, sounds) is in `src/cast_data.gd`, which is written by a tool and never edited by hand.
+
+| File | Holds |
+| --- | --- |
+| `tools/court.py`, `tools/rulers.py` | The 71 rulers and two consorts |
+| `tools/cast_minors.py`, `tools/cast_people.py`, `tools/cast_governors.py` | City states, clans, great people, governors |
+| `tools/cast.py` | Clothes, props and light shared by the three above, and the writer of `cast_data.gd` |
+| `tools/groom.py` | Hair, brows and beards, and the fit of whatever is worn on the head |
+| `tools/lean.py` | Run on every figure and hall as it is written: keeps only the moving part of a face in the mesh with expressions, rounds coordinates, and turns off distance models. More than halves what ships |
+| `src/living.gd`, `tools/cards.gd` | The moving great people cards, and the tool that films them |
+
+Rebuilding needs Python with `bpy` 5.x, `numpy` and `Pillow`, and the CC0 MakeHuman assets, whose folder is named in `HUMAN_DATA`.
+
+```sh
+export HUMAN_DATA=/path/to/makehuman/assets
+python3 tools/cast.py --list                 # every key
+FULL=1 python3 tools/cast.py StateTyre       # one figure and its set
+FULL=1 python3 tools/rulers.py Lincoln       # one ruler
+python3 tools/cast.py --data                 # src/cast_data.gd, after any change to words, shots or light
+godot --headless --path . --import
+WHO=StateTyre godot --path . --rendering-method gl_compatibility --script tools/faces.gd   # portrait; no WHO means all
+godot --path . --rendering-method gl_compatibility --script tools/cards.gd                     # the moving cards of the great people
+```
+
+Checks:
+
+```sh
+godot --headless --path . --script tests/coverage.gd          # every roster entry has its own model, set, portrait, lines
+WRITE=1 godot --headless --path . --script tests/coverage.gd  # also writes docs/coverage
+godot --path . --rendering-method gl_compatibility --script tests/company.gd   # switching, claims, fifteen ages, save, silence
+WHO=GpHomer,GovAmara07 AT=0.8,9 SIZE=1280x720 OUT=/tmp/shots godot --path . --rendering-method gl_compatibility --script tests/courtshots.gd
+```
+
+`tools/windows.py <version> <sha>` packs a finished Windows export as one ZIP and as checked parts with `Combine-HEXODUS.bat`.

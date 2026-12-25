@@ -65,6 +65,7 @@ static func war_prompt(app):
  ui.btn(d, "Keep the peace", 524, 290, 150, 56, app.close, 1, "", 17)
 
 ## ---------------------------------------------------------------- governors
+const Troupe = preload("res://src/cast.gd")
 static func governors(app, d):
  var sim = app.sim
  var ui = app.ui
@@ -90,13 +91,30 @@ static func governors(app, d):
   return
  var g = list[app.governor_pick]
  var x = 420
- portrait(app, d, g, x, 172, 132)
- ui.txt(d, g.name, x + 150, 172, 400, 42, 30, ui.PALE, true)
- ui.txt(d, G.POOL[g.name][1] + "   ·   " + sim.Gifts.words("GOVERNORS", g.name), x + 150, 210, 500, 32, 12, ui.MUTED, false, 0, true)
+ # The governor themself, at work in the owner's present age, with room beside them for what they know.
+ var key = Troupe.of_governor(g.name, p.age)
+ var live = app.Stages.has(key)
+ var edge = ui.panel(d, x, 172, 664, 240, Color.BLACK, ui.LINE, 4)
+ edge.clip_contents = true
+ if live:
+  app.stage_view(edge, 664, 240, key)
+  var dim = ui.put(edge, TextureRect.new(), 250, 0, 414, 240)
+  dim.texture = GradientTexture2D.new()
+  dim.texture.gradient = Gradient.new()
+  dim.texture.gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.02, 0.07, 0.08, 0.86)])
+  dim.texture.gradient.offsets = PackedFloat32Array([0.0, 0.42])
+  dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ else: portrait(app, edge, g, 14, 14, 210)
+ var seat = sim.city_at(g.city) if g.city >= 0 else null
+ ui.txt(edge, g.name, 356, 12, 290, 42, 30, ui.PALE, true)
+ ui.txt(edge, G.POOL[g.name][1], 356, 52, 296, 22, 14, ui.GOLD)
+ ui.txt(edge, sim.Gifts.words("GOVERNORS", g.name), 356, 76, 296, 38, 12, ui.TEXT, false, 0, true)
+ ui.txt(edge, (("At work in " if G.seated(sim, g) else "On the road to ") + seat.name) if seat else "Waiting for a city", 356, 116, 296, 22, 14, ui.SEA if seat else Color("ff9783"))
+ if live: ui.txt(edge, "“" + app.Stages.line(key, "greet") + "”", 356, 184, 296, 48, 13, ui.TEXT, false, 0, true)
  var goal = G.LEVELS[G.level(g) - 1] if G.level(g) <= G.LEVELS.size() else 0
- ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 150, 240, 480, 24, 15, ui.GOLD)
- if goal: ui.meter(d, x + 150, 272, 480, float(g.xp) / goal)
- var y = 316
+ ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 356, 312, 296, 24, 14, ui.GOLD)
+ if goal: ui.meter(d, x + 356, 340, 280, float(g.xp) / goal)
+ var y = 422
  var offers = G.offers(sim, g)
  if offers:
   ui.txt(d, "Choose a promotion" if g.traits else "Choose what %s knows best" % g.name, x, y, 640, 30, 19, ui.PALE, true)
@@ -130,7 +148,8 @@ static func governors(app, d):
 
 static func portrait(app, parent, g, x, y, px):
  var edge = app.ui.panel(parent, x, y, px, px, Color("2f9a955c"), app.ui.GOLD, 4, false)
- var path = "res://art/people/governor_%s.webp" % g.name.to_lower()
+ var path = Troupe.portrait(Troupe.of_governor(g.name, app.sim.p.age))
+ if path == "": path = "res://art/people/governor_%s.webp" % g.name.to_lower()
  if ResourceLoader.exists(path):
   var pic = app.ui.put(edge, TextureRect.new(), 2, 2, px - 4, px - 4)
   pic.texture = load(path)
@@ -286,7 +305,7 @@ const SPAN = 0.36
 
 static func picture(app, id):
  var sim = app.sim
- var key = sim.CIVS[sim.players[id].civ][6] if id < sim.players.size() else sim.Clans.guise(sim.posts[id - sim.players.size()])
+ var key = sim.CIVS[sim.players[id].civ][6] if id < sim.players.size() else Troupe.of_post(sim, sim.posts[id - sim.players.size()])
  var path = "res://art/faces/%s.webp" % key.to_lower()
  return load(path) if ResourceLoader.exists(path) else null
 

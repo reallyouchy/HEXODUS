@@ -49,6 +49,8 @@ func _process(delta):
   material = ShaderMaterial.new()
   material.shader = film
   texture = sheet
+  # The sheet is wider than the card. The shader picks out one square frame of it.
+  stretch_mode = STRETCH_SCALE
  clock += delta
  material.set_shader_parameter("at", fposmod(clock * RATE, COLS * ROWS))
 
@@ -56,3 +58,4 @@ func rest():
  material = null
  sheet = null
  texture = still
+ stretch_mode = STRETCH_KEEP_ASPECT_COVERED

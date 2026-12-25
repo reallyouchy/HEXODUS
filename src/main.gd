@@ -54,6 +54,7 @@ var court_anim
 var stage_cam
 var stage_time = 0.0
 var talk_left = 0.0
+var opening = 0.0       # seconds left before whoever is at work looks up
 var court_mood = ""
 var close_up = 0.0
 var bars = []
@@ -330,6 +331,10 @@ func _process(delta):
   stage_time += delta
   director.flicker(clock)
   keep_pace(delta)
+  if opening > 0.0:
+   opening -= delta
+   if opening <= 0.0: greet_visitor()
+  Foley.keep(self, delta)
   if talk_left > 0.0:
    talk_left -= delta
    if talk_left <= 0.0 and court_anim:
@@ -338,7 +343,8 @@ func _process(delta):
   close_up = move_toward(close_up, 1.0 if talk_left > 0.0 else 0.0, delta * 0.8)
   var t = smoothstep(0.0, 1.0, clamp(stage_time / 3.2, 0.0, 1.0))
   var drift = Vector3.ZERO if calm else Vector3(0.03 * sin(clock * 0.37), 0.02 * sin(clock * 0.53), 0.02 * sin(clock * 0.29))
-  if "temper" in director: director.temper = "" if court_mood == "Idle" else court_mood
+  if "temper" in director: director.temper = "" if court_mood in ["Idle", "Work"] else court_mood
+  if "busy" in director: director.busy = 1.0 if court_anim and court_anim.current_animation == "Work" else 0.0
   director.process_stage(court, stage_time, modal == "Setup", calm, modal != "Setup" and sim.p != null and partner in sim.p.war)
   director.shot(stage_cam, modal == "Setup", 1.0 if modal == "Setup" or calm else t, close_up, drift)
   for b in bars:
@@ -1032,6 +1038,7 @@ func rebuild():
   "Join": join_view()
   "Remote": remote_wait()
   "Legends": legends()
+  "Person": preload("res://src/ui/legends.gd").arrive(self)
   "Museum": preload("res://src/ui/museum.gd").visit(self)
   "Environment": preload("res://src/ui/environment.gd").show(self)
   "World coin": preload("res://src/ui/crypto.gd").show(self)
@@ -2943,6 +2950,7 @@ func queue_job(k):
  if sim.enqueue(k, settle): rebuild()
 
 var legend_filter = 0
+var visiting = ""
 var legend_pick = ""
 func work_home(w):
  for c in sim.towns(sim.active): if w in c.works: return c
@@ -3443,8 +3451,10 @@ func person_act():
 func welcome_person(k):
  sim.Greats.claim(sim, sim.p, k)
  sfx("discover")
- toast(k + " joins your people")
  update_map(true)
+ # They arrive in a scene of their own, and the cards come back after it.
+ visiting = k
+ open("Person")
 
 func pass_person(k):
  var gold = sim.Greats.pass_on(sim, sim.p, k)
@@ -4025,6 +4035,7 @@ func reply(ask, agree):
  update_map(true)
  if court_anim:
   stage_time = 9.0
+  opening = 0.0
   court_anim.play("Talk", 0.2)
   talk_left = 2.2
   court_mood = "Pleased" if agree and not why else "Angry"
@@ -4355,13 +4366,29 @@ func take_stage(key):
  var narrow = stage_host.size.x < 700
  director.shot(stage_cam, narrow, 1.0 if narrow or calm else 0.0, 0.0, Vector3.ZERO)
  if court_anim and not again:
-  court_anim.play("Greet")
-  court_anim.queue("Talk")
-  talk_left = court_anim.get_animation("Greet").length / court_anim.speed_scale + 2.4
   court_mood = ""
+  talk_left = 0.0
+  # Most of the company are found at their work. A second visit is noticed at once.
+  opening = (0.7 if seen_at_work.has(key) else 2.6) if court_anim.has_animation("Work") and not calm else 0.0
+  seen_at_work[key] = true
+  # With less motion asked for, they simply stand and speak.
+  if calm: court_anim.play("Idle")
+  elif opening > 0.0: court_anim.play("Work")
+  else: greet_visitor()
+ elif court_anim: opening = 0.0
+ Foley.enter(self, key)
+
+var seen_at_work = {}
+func greet_visitor():
+ opening = 0.0
+ if not court_anim: return
+ court_anim.play("Greet", 0.45 if court_anim.current_animation == "Work" else -1.0)
+ court_anim.queue("Talk")
+ talk_left = court_anim.get_animation("Greet").length / court_anim.speed_scale + 2.4
 
 ## Stages leave the dialog before it is freed so they can be shown again.
 func rest_stages():
+ Foley.leave()
  for key in stages:
   var s = stages[key]
   s.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -4499,7 +4526,7 @@ func raise_stage(key, w, h, paced):
  if players.size():
   anim = players[0]
   made.animate(anim)
-  for a in ["Idle", "Talk"]:
+  for a in ["Idle", "Talk", "Work"]:
    if anim.has_animation(a): anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
  raising.erase(key)
  stages[key] = {"pic": pic, "vp": vp, "director": made, "court": actor, "anim": anim, "cam": camera, "shown": 0}
@@ -4576,12 +4603,9 @@ func audience():
  var w = 1440
  var h = 810
  var row = sim.CIVS[sim.players[id].civ] if major else []
- var key = row[6] if major else sim.Clans.guise(sim.posts[id - sim.players.size()])
+ var key = row[6] if major else Troupe.of_post(sim, sim.posts[id - sim.players.size()])
  var d = ui.panel(hud, 0, 0, w, h, Color.BLACK, Color(0, 0, 0, 0), 0)
  cover_world(d)
- if not major and Minor.dress(Stages, sim.posts[id - sim.players.size()]) and stages.has(key):
-  if is_instance_valid(stages[key].pic): stages[key].pic.free()
-  stages.erase(key)
  stage_view(d, w, h, key, Color(row[7]) if major else Color("ecc889"))
  var shade = GradientTexture2D.new()
  shade.fill_from = Vector2(0, 0)
@@ -4650,6 +4674,8 @@ func audience():
   ui.btn(d, a[1], x, y, 170, 44, act if a[2] == "" else Callable(), 5 if a[0] == "Declare war" else 0, a[2] if a[2] else a[3], 15)
   x += 176
 
+const Troupe = preload("res://src/cast.gd")
+const Foley = preload("res://src/foley.gd")
 const Table = preload("res://src/ui/table.gd")
 var bargaining = false
 var table = null
@@ -4683,7 +4709,7 @@ func negotiate(k):
  var who = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else ""
  if Stages.has(who) and not msg: response = Stages.line(who, mood)
  elif who == "" and not msg and k in ["Offer gift", "Exchange maps", "Declare war", "Become suzerain"]:
-  var said = Minor.says(sim.posts[partner - sim.players.size()], 1 if mood == "Pleased" else 2)
+  var said = Minor.says(self, sim.posts[partner - sim.players.size()], 1 if mood == "Pleased" else 2)
   if said: response = said
  sfx("battle" if k == "Declare war" else "trade")
  update_map(true)
@@ -4693,6 +4719,7 @@ func court_says(mood):
  reaction = 1.0
  if court_anim:
   stage_time = 9.0
+  opening = 0.0
   court_anim.play("Talk", 0.2)
   talk_left = 2.2
   court_mood = mood

@@ -33,12 +33,13 @@ func run():
 				app.director.ire=float(mood=="Angry");app.director.joy=float(mood=="Pleased")
 				for life in app.director.lives:life.joy=float(mood=="Pleased");life.ire=float(mood=="Angry")
 			app.director.clock=s
+			for life in app.director.lives:life.mood=mood;life.busy=0.;life.find_face();life.settle()
 			for i in 9 if s>3. else 3:
 				app.director.process_stage(app.court,s,setup,false,false)
 				app.director.shot(app.stage_cam,setup,1.,float(OS.get_environment("CLOSE")),Vector3.ZERO)
 				if OS.has_environment("FACE"):
 					var y=app.director.eye_line-.02
-					app.stage_cam.fov=16.;app.stage_cam.look_at_from_position(Vector3(.25,y+.02,2.3),Vector3(0,y,0))
+					app.stage_cam.fov=16.;app.stage_cam.look_at_from_position(Vector3(.25,y+.02,2.3).rotated(Vector3.UP,deg_to_rad(float(OS.get_environment("TURN")))),Vector3(0,y,0))
 				await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("%s/%s_%s.jpg"%[out,key,at],.9)

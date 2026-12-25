@@ -5,6 +5,8 @@ extends SceneTree
 const Living = preload("res://src/living.gd")
 const PX = 288
 const LAP = 6     # frames at the end that melt into the start, so the loop has no seam
+## Those whose staff or cup would hide the face are taken from further round.
+const TURN = {"GpAdiShankara": 0.6, "GpLiBai": 0.7}
 func _initialize(): run.call_deferred()
 func run():
 	root.size = Vector2i(PX, PX)
@@ -33,6 +35,7 @@ func run():
 			if i == 0: aim = head(app.court) + Vector3(0, -0.13, 0)
 			var off = cam.global_position - aim
 			off.y = 0.1
+			off = off.rotated(Vector3.UP, float(TURN.get(key, 0.0)))
 			cam.fov = 23.5
 			cam.look_at_from_position(aim + off.normalized() * 2.75, aim)
 			await process_frame

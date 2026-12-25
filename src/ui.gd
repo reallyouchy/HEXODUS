@@ -29,7 +29,7 @@ const TONES = {
  "Legends": ["1cb4dce4", "0a7096ec", "044260f2"],
 }
 ## Menus reached from one of those wear the same colour.
-const KIN = {"Chronicle": "Victory", "Intelligence": "Diplomacy", "Congress": "Diplomacy", "Reform": "Government", "Museum": "Legends"}
+const KIN = {"Chronicle": "Victory", "Intelligence": "Diplomacy", "Congress": "Diplomacy", "Reform": "Government", "Museum": "Legends", "Person": "Legends"}
 var tone = ""
 
 func wear(name):

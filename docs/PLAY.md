@@ -4,6 +4,16 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in 0.42.0
+
+- **Every city state and clan has its own face.** The 22 city states and six clans no longer share one envoy and one warden. Each has a representative, clothes, a place, a manner and lines of their own, and free cities have a speaker too.
+- **The great people are alive.** All 83 have a scene of their own and move in it on their cards. Claim one and the scene fills the screen, then the cards return. Advanced visuals, Living cards, sets whether cards move always, on hover or not at all.
+- **Governors live through the ages.** The Governors tab shows the one you choose at their work, in the clothes, tools and buildings of your people's present age. The face, bearing and trade stay the same from the Old Stone Age to the Galactic Age.
+- **Rulers** have new hair, brows, moustaches and stronger expressions, and crowns, hats and turbans sit closer to the head.
+- **Colours for the menus.** Technology is teal, culture purple, religion white, space indigo, environment green, victory gold, diplomacy navy, government magenta and great people cyan.
+- **Seven natural wonders** are drawn at random for a standard world. Larger and smaller worlds draw in proportion.
+- **Sounds of the place** play softly behind each meeting and follow the effects and ambience volumes. Speech is in subtitles. With reduced motion the camera holds still and meetings open at once.
+
 ## New in 0.41.0
 
 - **Bonuses with a character of their own.** Every ruler, unit, promotion, building, wonder, natural wonder, discovery, government, policy, tradition, belief, governor, great person, great work, relic, resolution and city state now has its own bonus. No two read alike, and the text always matches what the game does.

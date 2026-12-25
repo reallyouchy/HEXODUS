@@ -198,9 +198,15 @@ const SCENES = {
   "lines": ["We would sooner give the land to the sea than to a tyrant. As you see, we have.", "One need not hope in order to begin, but I confess that this helps.", "They call me the Silent. It is not because I have nothing to say. Good day."]}
 }
 
-static func has(k): return SCENES.has(k)
-static func line(k, which): return SCENES[k].lines[{"greet": 0, "Pleased": 1, "Angry": 2}[which]] if SCENES.has(k) else ""
-static func tone(k, i): return SCENES[k].sky[[0, 2][i]] if SCENES.has(k) else LIGHTS[k][i]
+const Troupe = preload("res://src/cast.gd")
+## A ruler's scene is written here; everyone else's comes from the company (tools/cast.py). Never shared, never altered.
+static func scene(k): return SCENES[k] if SCENES.has(k) else Troupe.Data.SCENES.get(k, {})
+static func has(k): return SCENES.has(k) or Troupe.Data.SCENES.has(k)
+static func line(k, which):
+ var said = scene(k).get("lines", [])
+ var i = {"greet": 0, "Pleased": 1, "Angry": 2}[which]
+ return TranslationServer.translate(said[i]) if i < said.size() else ""
+static func tone(k, i): return scene(k).sky[[0, 2][i]] if has(k) else LIGHTS[k][i]
 ## Rulers who reign as a pair: who stands beside them, where, and turned how far.
 const CONSORTS = {"Justinian": ["Theodora", Vector3(-1.02, 0.02, -0.12), 16.0], "Isabella": ["Ferdinand", Vector3(0.98, 0.02, -0.16), -14.0]}
 static func files(k): return ["res://art/court/%s.glb" % k, "res://art/stages/%s.glb" % k] + (["res://art/court/%s.glb" % CONSORTS[k][0]] if CONSORTS.has(k) else [])
@@ -270,17 +276,18 @@ var eye_line = 1.6
 var ire = 0.0
 var joy = 0.0
 var clock = 0.0
+var busy = 0.0          # one while they are at their work and have not seen you
+var answer = ""         # what the one who rules beside them is about to do, and when
+var answer_in = 0.0
+var consort_life
 var lights = {}
 var glass
 
-## What the city state now being visited changes about the shared stage.
-static var flavor = {}
 func _init(id):
  super(id)
- set = SCENES[id]
- frame_of = Shots.OF.get(id, frame_of)
+ set = scene(id)
+ frame_of = Shots.OF.get(id, Troupe.Data.SHOTS.get(id, frame_of))
  flip = -1.0 if frame_of[6] else 1.0
- if id == "Envoy" and flavor: set = set.merged(flavor, true)
 
 func bearing(az, el):
  var a = deg_to_rad(az)
@@ -664,8 +671,10 @@ func clothe(actor):
  if sk.size():
   var life = Life.new()
   life.seed_ = float(hash(actor.name) % 100)
+  life.nature = Troupe.Data.TEMPERS.get(key if actor != consort else CONSORTS[key][0], "stern")
   sk[0].add_child(life)
   lives.append(life)
+  if actor == consort: consort_life = life
  # A husband or wife who rules too stands beside them, and answers in their own way.
  if CONSORTS.has(key) and consort == null:
   var pair = CONSORTS[key]
@@ -677,6 +686,9 @@ func clothe(actor):
   consort_anim = consort.find_children("*", "AnimationPlayer", true, false)[0]
   for a in ["Idle", "Talk"]: consort_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
   consort_anim.play("Idle")
+  consort_anim.seek(1.7)
+  consort_anim.speed_scale = 0.93
+  consort_anim.animation_finished.connect(func(_a): consort_anim.play("Idle", 0.5))
 
 func animate(player): lead_anim = player
 
@@ -692,6 +704,7 @@ func process_stage(actor, seconds, setup, calm, hostile):
  for life in lives:
   life.calm = calm
   life.mood = temper
+  life.busy = move_toward(life.busy, busy, 0.045)
  var step = clampf(seconds - clock, 0.0, 0.1)
  clock = seconds
  ire = move_toward(ire, 1.0 if temper == "Angry" or (hostile and not setup) else 0.0, step * 0.9)
@@ -726,14 +739,23 @@ func process_stage(actor, seconds, setup, calm, hostile):
   actor.rotation.z = tilt.z * 0.5
  if consort_anim and lead_anim:
   var now = lead_anim.current_animation
-  if now and consort_anim.current_animation != now: consort_anim.play(now, 0.3)
+  # They listen first: eyes go to whoever is speaking, and the answer comes a breath later and is their own.
+  consort_life.partner = actor if now in ["Talk", "Greet"] else null
+  consort_life.talking = false
+  if now and now != answer:
+   answer = now
+   answer_in = {"Pleased": 0.55, "Angry": 0.8, "Greet": 0.35}.get(now, 0.0)
+  if answer_in > 0.0:
+   answer_in -= step
+   if answer_in <= 0.0: consort_anim.play(answer, 0.35)
+  elif answer in ["Idle", "Talk", "Work"] and consort_anim.current_animation != "Idle" and not consort_anim.current_animation in ["Pleased", "Angry", "Greet"]: consort_anim.play("Idle", 0.5)
 
 ## The settled picture is the ruler's own (src/shots.gd). While they speak the camera drifts round and in; anger brings
 ## it low and near with the light gone hard; pleasure lets it back and warms the room.
 func shot(cam, setup, _t, close, drift):
  for life in lives:
   life.eye_on = cam
-  life.talking = close > 0.02
+  life.talking = close > 0.02 and life != consort_life
  var c = set.cam
  var go = c[1]
  var f = frame_of

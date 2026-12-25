@@ -2,7 +2,7 @@
 
 Each ruler is a sculpted face and body, a cut costume and regalia, on one shared skeleton, with five actions.
 """
-import bpy, sys, os, random
+import bpy, sys, os, random, lean
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figures import *
 from mathutils import Euler
@@ -886,7 +886,7 @@ def slim(path, h=None):
 def export(fig):
     os.makedirs(OUT, exist_ok=True); path = os.path.join(OUT, fig.key + '.glb')
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_skins=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_apply=False)
-    slim(path, getattr(fig, 'h', None)); print('wrote', path, os.path.getsize(path) // 1024, 'KB', sum(len(p[1]) for p in fig.t.parts), 'faces')
+    slim(path, getattr(fig, 'h', None)); lean.lean(path); print('wrote', path, os.path.getsize(path) // 1024, 'KB', sum(len(p[1]) for p in fig.t.parts), 'faces')
 
 def main():
     keys = [a for a in sys.argv[1:] if a in LEADERS] or list(LEADERS)

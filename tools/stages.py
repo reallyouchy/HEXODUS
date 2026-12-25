@@ -4,7 +4,7 @@ Authored in metres at one sixteenth size, in the camera's frame: the ruler stand
 view runs away down -z. The lower two fifths of the screen carry the talks, so what matters rises above eye level,
 and landmarks stand left of centre because the ruler stands right of it.
 """
-import sys, os
+import sys, os, lean
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
 from math import sqrt, hypot, floor
@@ -1592,5 +1592,5 @@ if __name__ == '__main__':
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../art/stages'); os.makedirs(out, exist_ok=True); import traceback
     for k in [a for a in sys.argv[1:] if a in SETS] or list(SETS):
         try:
-            s, f = Shape('Near', sum(map(ord, k))), Shape('Far', sum(map(ord, k)) + 7); s.push(k=1 / 16); f.push(k=1 / 16); SETS[k](s, f); L = [q for q in (s, f) if q.f]; bake(L, 7); p = os.path.join(out, k + '.glb'); write(p, L); print(k, [q.tris() for q in L], os.path.getsize(p) // 1024, 'KB', flush=True)
+            s, f = Shape('Near', sum(map(ord, k))), Shape('Far', sum(map(ord, k)) + 7); s.push(k=1 / 16); f.push(k=1 / 16); SETS[k](s, f); L = [q for q in (s, f) if q.f]; bake(L, 7); p = os.path.join(out, k + '.glb'); write(p, L); lean.lean(p); print(k, [q.tris() for q in L], os.path.getsize(p) // 1024, 'KB', flush=True)
         except Exception: print('FAILED', k); traceback.print_exc()

@@ -27,3 +27,12 @@ Earth map (art/earth.png, art/earth_climate.png, baked by tools/earth.py):
 - Climate zones: Beck, H.E. et al. (2018) Present and future Koppen-Geiger climate classification maps at
   1-km resolution, Scientific Data 5:180214 (CC BY 4.0), as packaged by kgcpy (BSD License).
 - Ice sheets, volcanic arcs, faults, named lakes, straits, land bridges, islands and river courses are authored.
+
+
+----------------------------------------------------------------------
+Figures
+----------------------------------------------------------------------
+The body of every ruler, envoy, chief, governor and great person starts from the MakeHuman base mesh and skin
+textures, released by the MakeHuman team under CC0 1.0 (http://www.makehumancommunity.org). Faces, hair, clothes,
+props, settings and lines are original to HEXODUS. Their lines are
+written for the game; a few echo a person's known words, and none should be read as a historical quotation.

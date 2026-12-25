@@ -596,7 +596,7 @@ def scene(e):
     d = dict(e['light']); f = e['shot']; seed = sum(map(ord, e['key'])); d.setdefault('floor', [10, 'a08a68', '80694c', 26, 0.]); d.setdefault('fx', ['dust', 60]); d['cam'] = e['cam'] or [[f[2], f[1] + .3, .2, f[3]], [(-1) ** seed * (14 + seed % 17), f[2] + 3 + seed % 4, f[1] * 1.75, .1], 3.4 + (seed % 7) * .2, ('push', 'truck', 'breathe', 'orbit', 'crane')[seed % 5], (.05, .03, .015, 2.5, 1.)[seed % 5]]
     d['enter'] = e['enter'] or [0., 0., (38 if f[4] >= 0 else -38) + f[4], 1.8, 'turn']; d['yaw'] = f[4]; d['top'] = e['top'] or e['who']['height'] + .06; d['lines'] = e.get('lines', []); return {q: v for q, v in d.items() if v is not None}
 def build_set(k):
-    s, f = Shape('Near', sum(map(ord, k))), Shape('Far', sum(map(ord, k)) + 7); s.push(k=1 / 16); f.push(k=1 / 16); CAST[k]['place'](s, f); L = [q for q in (s, f) if q.f]; bake(L, 5 if CAST[k].get('lite') else 7); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../art/stages', k + '.glb'); write(p, L); print(k, [q.tris() for q in L], os.path.getsize(p) // 1024, 'KB', flush=True)
+    s, f = Shape('Near', sum(map(ord, k))), Shape('Far', sum(map(ord, k)) + 7); s.push(k=1 / 16); f.push(k=1 / 16); CAST[k]['place'](s, f); L = [q for q in (s, f) if q.f]; bake(L, 5 if CAST[k].get('lite') else 7); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../art/stages', k + '.glb'); write(p, L); lean.lean(p); print(k, [q.tris() for q in L], os.path.getsize(p) // 1024, 'KB', flush=True)
 def gd(v):
     if v is None: return 'null'
     if isinstance(v, bool): return 'true' if v else 'false'

@@ -10,7 +10,11 @@ static func show(app):
  if app.news("Museum"): ui.alert(d, 228, 86)
  people(app, d)
 
+const Troupe = preload("res://src/cast.gd")
+const Living = preload("res://src/living.gd")
 static func portrait(k):
+ var own = Troupe.portrait(Troupe.of_person(k))
+ if own: return own
  var path = "res://art/people/%s.webp" % k.to_snake_case().validate_filename().replace(" ", "_")
  return path if ResourceLoader.exists(path) else ""
 
@@ -21,6 +25,7 @@ static func years(sim, k):
 
 const CARD = 236
 const FILTERS = ["All", "Within reach", "Waiting", "Yours", "Prophet", "Artist"]
+const FILTER_AT = [586, 636, 742, 830, 892, 966, 1032]
 ## One long row, from the first of them to the last. Each asks for three deeds, and none comes before their time.
 static func people(app, d):
  var ui = app.ui
@@ -37,7 +42,7 @@ static func people(app, d):
   3: keys = keys.filter(func(k): return k in p.people)
   4, 5: keys = keys.filter(func(k): return sim.PEOPLE[k][0] == FILTERS[app.legend_filter])
  if app.legend_filter == 1: keys.sort_custom(func(a, b): return steps[a] > steps[b] or (steps[a] == steps[b] and sim.Greats.age(a) < sim.Greats.age(b)))
- for j in FILTERS.size(): ui.btn(d, FILTERS[j] + ("  %d" % claims.size() if j == 2 and claims else ""), 656 + j * 62, 84, 60, 34, func(): app.legend_filter = j; app.rebuild(), 3 if app.legend_filter == j else 0, "", 11)
+ for j in FILTERS.size(): ui.btn(d, FILTERS[j] + ("  %d" % claims.size() if j == 2 and claims else ""), FILTER_AT[j], 84, FILTER_AT[j + 1] - FILTER_AT[j] - 4, 34, func(): app.legend_filter = j; app.rebuild(), 3 if app.legend_filter == j else 0, "", 11)
  # Whoever waits for an answer stands first.
  keys = keys.filter(func(k): return k in claims) + keys.filter(func(k): return k not in claims)
  var a = ui.strip(d, 34, 132, 992, 536, maxi(1, keys.size()) * CARD - 12)
@@ -52,10 +57,11 @@ static func people(app, d):
   if mine and first < 0: first = j
   var b = ui.panel(a, j * CARD, 0, CARD - 12, 514, ui.BLUE if mine or asks else ui.INK, ui.GOLD if mine or asks else ui.LINE, 3, false)
   b.mouse_filter = Control.MOUSE_FILTER_PASS
-  var pic = ui.put(b, TextureRect.new(), 7, 7, CARD - 26, CARD - 26)
+  var pic = ui.put(b, Living.new(), 7, 7, CARD - 26, CARD - 26)
   pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
   pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
   if portrait(k): pic.texture = load(portrait(k))
+  if Living.has(Troupe.of_person(k)): pic.begin(Troupe.of_person(k), 0 if app.calm else int(app.g.visuals.cards), a.get_parent())
   else: ui.icon(b, sim.Emblems.of(sim.Treasures.kind(sim.Treasures.works_of(k)[0]) + " work") if sim.Treasures.works_of(k) else "Legends", 47, 47, 130, ui.GOLD)
   if owner >= 0 and not mine and not asks: pic.modulate = Color(0.5, 0.55, 0.6)
   ui.txt(b, k, 6, 218, CARD - 24, 28, 16 if k.length() < 19 else 14, ui.PALE if owner < 0 or mine or asks else ui.MUTED, true, 1)
@@ -78,6 +84,40 @@ static func people(app, d):
   elif mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 462, CARD - 40, 40, app.use_person.bind(k), 1)
   else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else ("Passed on" if k in p.get("passed", []) else "Unclaimed")), 12, 466, CARD - 36, 30, 15, ui.SEA if mine else ui.MUTED, false, 1)
  if first > 1 and app.legend_filter == 0 and not claims: a.get_parent().set_deferred("scroll_horizontal", first * CARD - CARD)
+
+## The moment one of them joins: their own scene across the whole screen, their name and a line of theirs.
+static func arrive(app):
+ var ui = app.ui
+ var sim = app.sim
+ var k = app.visiting
+ var key = Troupe.of_person(k)
+ var d = ui.panel(app.hud, 0, 0, 1440, 810, Color.BLACK, Color(0, 0, 0, 0), 0)
+ app.cover_world(d)
+ app.stage_view(d, 1440, 810, key)
+ var shade = ui.put(d, TextureRect.new(), 560, 0, 880, 810)
+ shade.texture = GradientTexture2D.new()
+ shade.texture.gradient = Gradient.new()
+ shade.texture.gradient.colors = PackedColorArray([Color(0.01, 0.03, 0.04, 0.0), Color(0.01, 0.03, 0.04, 0.82)])
+ shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ for y in [-6, 740]:
+  var bar = ui.put(d, ColorRect.new(), -6, y, 1452, 76)
+  bar.color = Color.BLACK
+  bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var a = ui.put(d, Control.new(), 850, 500, 530, 220)
+ a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ ui.txt(a, "%s   ·   %s" % [sim.PEOPLE[k][0], years(sim, k)], 0, 0, 530, 26, 16, ui.GOLD)
+ ui.txt(a, k, 0, 28, 530, 60, 46 if k.length() < 16 else (36 if k.length() < 21 else 30), ui.TEXT, true)
+ ui.rule(a, 0, 98, 530)
+ ui.txt(a, "“" + app.Stages.line(key, "greet") + "”", 0, 112, 530, 90, 22, ui.PALE, true, 0, true)
+ ui.btn(d, "Continue", 1220, 752, 160, 44, back.bind(app), 1, k + " has joined your people")
+ if not app.calm:
+  a.modulate.a = 0.0
+  var tw = a.create_tween()
+  tw.tween_interval(1.4)
+  tw.tween_property(a, "modulate:a", 1.0, 1.1)
+
+static func back(app): app.open("Legends")
 
 const SIZE = 74
 static func tile(app, parent, w, x, y, action, tip, chosen = false):

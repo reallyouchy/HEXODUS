@@ -44,7 +44,8 @@ static func visuals(app):
   ["Shadows", "shadows", ["Off", "Soft", "High", "Ultra"], [0, 1, 2, 3], "Ultra keeps shadows crisp from the grass to the horizon"],
   ["Clouds", "clouds", ["Off", "Few", "Normal", "Heavy"], [0, 1, 2, 3], "Fair weather cloud. Storms always show"],
   ["Unit size", "units", ["Small", "Standard", "Large"], [0, 1, 2], "How large units stand beside buildings and trees"],
-  ["Rulers", "rulers", auto, [0, 1, 2, 3], "How finely rulers and their halls are drawn: sharpness, smooth edges, shadows, moving cloth and drifting motes"]]],
+  ["Rulers", "rulers", auto, [0, 1, 2, 3], "How finely rulers and their halls are drawn: sharpness, smooth edges, shadows, moving cloth and drifting motes"],
+  ["Living cards", "cards", ["Still", "On hover", "Always"], [0, 1, 2], "Great people move on their cards. Reduce motion keeps them still"]]],
  ["Picture", [
   ["Sharpness", "scale", [0.6, 1.5], [], "Resolution of the 3D view. Lower is much faster, higher is crisper"],
   ["Brightness", "light", [0.8, 1.25], [], ""],
@@ -70,7 +71,7 @@ static func visuals(app):
     for j in row[2].size():
      var on = absf(float(v[row[1]]) - float(row[3][j])) < 0.01
      ui.btn(d, row[2][j], x + 146 + j * w, y, w - 4, 34, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
-   y += 46
+   y += 44
  ui.btn(d, "Back", 449, 586, 342, 48, app.open.bind("Settings"), 1, "", 18, true)
 
 static func report(app):
