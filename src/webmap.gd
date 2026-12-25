@@ -42,7 +42,7 @@ func build_web(c, s):
   mm.set_instance_color(k, dust[k][2])
  var gas = MultiMeshInstance3D.new()
  gas.multimesh = mm
- var gm = flare(1.0, Color.WHITE).material_override
+ var gm = glow(Color.WHITE)
  gm.vertex_color_use_as_albedo = true
  gas.material_override = gm
  add_child(gas)

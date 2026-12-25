@@ -9,7 +9,7 @@ var orbits = {}
 var dress = {}
 var glint = {}
 var follow = true
-var light = OmniLight3D.new()
+var light
 const SKIN = {"Ember": "ember", "Veil": "veil", "Rust": "rust", "Titanus": "titanus", "Ochre": "ochre", "Glacier": "glacier", "Rime": "rime", "Wanderer": "wanderer", "Moon": "moon", "Comet Ilar": "wanderer"}
 const AIR = {"Veil": Color(0.98, 0.86, 0.6, 0.9), "Home": Color(0.4, 0.66, 1.0, 1.0), "Rust": Color(0.95, 0.68, 0.5, 0.3), "Titanus": Color(0.95, 0.82, 0.66, 0.35), "Ochre": Color(0.98, 0.9, 0.68, 0.35), "Glacier": Color(0.66, 0.95, 1.0, 0.6), "Rime": Color(0.4, 0.6, 1.0, 0.7)}
 const LEAN = {"Home": 0.41, "Rust": 0.44, "Ochre": 0.47, "Glacier": 1.5, "Rime": 0.49, "Titanus": 0.05}

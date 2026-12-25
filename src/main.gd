@@ -5195,7 +5195,8 @@ func shutdown():
  exiting = true
  set_process(false)
  set_process_unhandled_input(false)
- for player in effect_pool + [music, field]:
+ # The field is a mixer. Its loops are the players below it.
+ for player in effect_pool + [music] + field.playing.values():
   player.stop()
   player.stream = null
  await get_tree().create_timer(0.12).timeout
