@@ -16,7 +16,7 @@ func run():
 	var c = null
 	c = sim.cities[0]
 	for kind in hz.KINDS:
-		for sev in [1, 2, 3]:
+		for sev in range(3):
 			c.pop = 9
 			c.hp = 100
 			c.prod = 60
@@ -32,8 +32,8 @@ func run():
 			for i in ev.path: assert(not w.tiles[i].water)
 			assert(c.pop >= 1 and c.hp >= 10 and c.prod >= 0)
 			assert(c.shock_end > sim.turn)
-			if sev == 3:
-				assert(ev.msg.begins_with("Catastrophic "))
+			if sev == 2:
+				assert(ev.grade == 2 and hz.grade_name(kind, 2) in ev.msg)
 				print(kind, " ", before, " -> ", c.pop * 10 + c.hp + c.prod, "  ", ev.msg)
 				if kind not in ["Earthquake", "Tsunami"]: assert("   ·   " in ev.msg)
 		assert(hz.KINDS[kind].harm and hz.KINDS[kind].gift)

@@ -137,5 +137,6 @@ void fragment(){
 	EMISSION+=fire;
 	ROUGHNESS=rough;
 	SPECULAR=kind==2?.6:.1;
-	ALPHA=clamp(a,0.,1.);
+	// UV2.y is 0 over ground this cannot touch, such as open water under a fire.
+	ALPHA=clamp(a,0.,1.)*smoothstep(.35,.75,UV2.y);
 }

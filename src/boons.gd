@@ -141,7 +141,7 @@ static func count(sim, c, what, k = ""):
   "heights": return land.call(func(t): return t.kind in ["Hills", "Mountains", "Volcano"])
   "desert": return land.call(func(t): return not t.water and t.bio == "Desert")
   "woods": return land.call(func(t): return not t.water and t.bio in ["Jungle", "Forest", "Taiga"])
-  "beasts": return land.call(func(t): return t.res in sim.Planet.ANIMALS or t.res in ["Cattle", "Sheep", "Horses", "Furs", "Meat"])
+  "beasts": return land.call(func(t): return t.res in sim.Planet.ANIMALS or t.res in ["Cattle", "Sheep", "Horses", "Furs"])
   "works": return c.works.size()
   "treasures": return c.works.size() + c.built.filter(func(b): return b in sim.WONDERS).size()
   "relics":

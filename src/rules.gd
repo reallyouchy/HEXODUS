@@ -102,7 +102,7 @@ const UNITS = {
 "Magus": ["Ritual", 12, 0, 0, 3, "Wood", "Worker", "Land"],
 "Palmer": ["Ritual", 12, 0, 0, 3, "Wood", "Worker", "Land"],
 "Great person": ["Never", 0, 0, 0, 3, "Gold", "Worker", "Land"],
-"Stone warrior": ["Stone Tools", 6, 8, 1, 2, "Wood", "Soldier", "Land"],
+"Stone warrior": ["Stone Tools", 6, 8, 1, 2, "Stone", "Soldier", "Land"],
 "Wood spearman": ["Stone Tools", 6, 7, 2, 2, "Wood", "Archer", "Land"],
 "Spearmen": ["Fire", 8, 12, 1, 2, "Wood", "Soldier", "Land"],
 "Archers": ["Stone Tools", 11, 11, 3, 2, "Wood", "Archer", "Land"],

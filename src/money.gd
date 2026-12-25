@@ -88,7 +88,7 @@ static func flow(sim, f):
   var id = lead(c)
   if id < 0 or id == c.owner: continue
   if id == f.id: sum_ += 1 + int(c.pop / 4.0) + 3 * int(boon(f, "Reserve coin"))
-  elif c.owner == f.id: sum_ -= 1 + int(c.pop / 5.0)
+  elif c.owner == f.id and not sim.Ledger.member(sim, f): sum_ -= 1 + int(c.pop / 5.0)
  return sum_
 
 ## A strong currency buys more, a weak one less.

@@ -51,7 +51,7 @@ func run():
 			await process_frame
 			if (g.shell.basis.inverse() * Vector3.BACK).distance_to(w.tiles[path[int(path.size() / 2.0)]].p) < 0.05: break
 		g.calamity.clear()
-		g.calamity.play({"kind": e[0], "at": path[0], "path": path, "sev": 2})
+		g.calamity.play({"kind": e[0], "at": path[0], "path": path, "sev": 2, "grade": int(env("GRADE", 1))})
 		var clock = 0.0
 		for stop in OS.get_environment("TIMES").split(",") if OS.get_environment("TIMES") else PackedStringArray(["2.6", "5"]):
 			# Run with --fixed-fps 15: nothing needs drawing between the moments that are kept.
@@ -62,6 +62,6 @@ func run():
 			RenderingServer.render_loop_enabled = true
 			await process_frame
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_jpg("user://%s/%s_%s.jpg" % [series, e[0], stop], 0.92)
+			root.get_texture().get_image().save_jpg("user://%s/%s_%s.jpg" % [series, e[0] + str(int(env("GRADE", 1))), stop], 0.92)
 		print(e[0], " ", e[1], " ", w.tiles[e[1]].bio, " path ", path)
 	quit()

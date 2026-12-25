@@ -640,7 +640,7 @@ func refresh_twisters():
   var t = w.tiles[i]
   if not t.has("twister") or not laid(i) or sim.turn - int(t.twister) > 1: continue
   var m = MeshInstance3D.new()
-  m.mesh = calamity.funnel_mesh(R * w.spacing, 0.95, 0.025, 0.24)
+  m.mesh = calamity.funnel_mesh(R * w.spacing, 0.95, calamity.FOOT[t.get("gale", 1)], calamity.HEAD[t.get("gale", 1)])
   var mat = ShaderMaterial.new()
   mat.shader = calamity.AIR
   mat.set_shader_parameter("part", 0)
@@ -699,6 +699,9 @@ func prepare_lens():
  if lens == 10:
   for i in w.tiles.size():
    var t = w.tiles[i]
+   if t.has("sinking"): lens_cache[i] = Color("ff5fa8")
+   elif t.has("dry"): lens_cache[i] = Color("2a6ab8")
+   elif sim.Climate.at_risk(sim, i, 1.0): lens_cache[i] = Color("5fb6ff")
    if t.res in ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Uranium", "Aluminium"] and t.has("reserve") and t.reserve < 40 and not lens_cache.has(i): lens_cache[i] = Color("e0a040")
 
 func tint(i):
@@ -2159,6 +2162,18 @@ var sorties = preload("res://src/sortie.gd").new()
 var calamity = preload("res://src/calamity.gd").new()
 func night_now(): return night
 
+## The sea has taken some tiles, or given them back.
+func redraw_shores(ids):
+ for i in ids:
+  for r in feeders.keys(): feeders[r].erase(i)
+  var t = w.tiles[i]
+  if t.river >= 0:
+   if not feeders.has(t.river): feeders[t.river] = []
+   feeders[t.river].append(i)
+ reground(ids)
+ build_scatter()
+ cull_woods(true)
+
 ## Cut the ground of some tiles afresh after it has changed for good, as where a meteorite fell.
 func reground(ids):
  w.fresh()
@@ -2168,7 +2183,7 @@ func reground(ids):
   for a in w.tiles[i].adj: all[a] = true
  for i in all:
   recut(i)
-  if surface_heights.size() > i and not w.tiles[i].water: surface_heights[i] = maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
+  if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
   if not tile_mesh.has(i): continue
   var job = tile_begin(i, false)
   while not tile_step(job): pass

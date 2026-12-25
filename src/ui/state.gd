@@ -26,29 +26,29 @@ static func government(app):
  app.gov_tabs(d)
  var free = sim.gov_is_free("")
  ui.block(d, 650, 84, 1, 640, Color(ui.LINE, 0.7))
- # Left, above: the slots of this government. Below: the deck to fill them from.
+ # Right, above: the slots of this government. Below: the deck to fill them from.
  var slots = sim.policy_slots(p)
  var window = sim.policy_window()
- ui.txt(d, "POLICY SLOTS   ·   %d OF %d IN USE" % [p.policies.size(), slots], 28, 82, 400, 26, 14, ui.GOLD)
- if p.gov and not window: ui.btn(d, "Rewrite early", 474, 82, 160, 28, app.early_policies, 5, "Opens every slot for this turn. Costs %s10 legitimacy and strains the country for 4 turns." % ("%d gold and " % sim.policy_price() if sim.has("Currency") else ""), 14)
- else: ui.txt(d, "Free to change this turn" if p.gov else "Choose a government first", 400, 82, 234, 26, 14, ui.SEA if p.gov else ui.MUTED, false, 2)
+ ui.txt(d, "POLICY SLOTS   ·   %d OF %d IN USE" % [p.policies.size(), slots], 668, 82, 400, 26, 14, ui.GOLD)
+ if p.gov and not window: ui.btn(d, "Rewrite early", 1112, 82, 160, 28, app.early_policies, 5, "Opens every slot for this turn. Costs %s10 legitimacy and strains the country for 4 turns." % ("%d gold and " % sim.policy_price() if sim.has("Currency") else ""), 14)
+ else: ui.txt(d, "Free to change this turn" if p.gov else "Choose a government first", 1038, 82, 234, 26, 14, ui.SEA if p.gov else ui.MUTED, false, 2)
  var many = maxi(slots, 3)
  var wide = minf(113.0, (606.0 - (many - 1) * 8.0) / many)
  for j in many:
   var k = p.policies[j] if j < p.policies.size() else ""
-  var x = 28 + j * (wide + 8)
+  var x = 668 + j * (wide + 8)
   if k:
    var held = card(app, d, x, 114, wide, 166, sim.Emblems.of(k), k, sim.POLICIES[k][1], 1, app.set_policy.bind(k) if window else Callable())
    held.tooltip_text = "Click to take this policy back" if window else "Policies can be changed again when the window opens"
   else:
    var e = card(app, d, x, 114, wide, 166, "" if j < slots else "Lock", "Empty slot" if j < slots else "Locked", "Drop a policy here" if j < slots else "More with other governments", 3, Callable())
    if j < slots and window: ui.welcome(e, func(what): return what is Array and what[0] == "policy", func(what): app.set_policy(what[1]))
- ui.rule(d, 28, 292, 606)
- ui.txt(d, "AVAILABLE POLICIES   ·   DRAG INTO A SLOT, OR CLICK", 28, 298, 600, 26, 14, ui.GOLD)
+ ui.rule(d, 668, 292, 606)
+ ui.txt(d, "AVAILABLE POLICIES   ·   DRAG INTO A SLOT, OR CLICK", 668, 298, 600, 26, 14, ui.GOLD)
  var keys = sim.POLICIES.keys().filter(func(k): return k not in p.policies)
  var open = keys.filter(func(k): return sim.has(sim.POLICIES[k][0]))
  keys = open + keys.filter(func(k): return k not in open)
- var a = ui.scroll(d, 28, 328, 610, 396, ceili(keys.size() / 5.0) * 172)
+ var a = ui.scroll(d, 668, 328, 610, 396, ceili(keys.size() / 5.0) * 172)
  app.keep_scroll(a)
  for j in keys.size():
   var k = keys[j]
@@ -57,9 +57,9 @@ static func government(app):
   var b = card(app, a, j % 5 * 119, int(j / 5) * 172, 113, 166, sim.Emblems.of(k), k, sim.POLICIES[k][1] if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
   if can: ui.carry(b, ["policy", k], k)
   elif known: b.tooltip_text = "Every slot is full" if window and p.gov else "Policies are settled for now"
- # Right: who rules, and every other way to.
- ui.txt(d, "GOVERNMENT", 668, 82, 300, 26, 14, ui.GOLD)
- var seat = ui.panel(d, 668, 114, 604, 122, ui.BLUE, ui.SEA if p.gov else ui.LINE, 5, false)
+ # Left: who rules, and every other way to.
+ ui.txt(d, "GOVERNMENT", 28, 82, 300, 26, 14, ui.GOLD)
+ var seat = ui.panel(d, 28, 114, 604, 122, ui.BLUE, ui.SEA if p.gov else ui.LINE, 5, false)
  if p.gov:
   ui.icon(seat, sim.Emblems.of(p.gov), 18, 26, 66, ui.GOLD)
   ui.txt(seat, p.gov, 102, 8, 300, 36, 25, ui.PALE, true)
@@ -68,14 +68,14 @@ static func government(app):
   ui.meter(seat, 102, 98, 484, p.get("legit", 60.0) / 100.0)
  else: ui.txt(seat, "Choose your first government", 10, 40, 584, 40, 23, ui.PALE, true, 1)
  var note = "Settled until turn %d. Changing sooner costs %s30 legitimacy, 25 loyalty and two harvests, then 8 turns of turmoil." % [p.get("lock", 0), "%d gold, " % sim.gov_price() if sim.has("Currency") else ""]
- ui.txt(d, note if p.gov and not free else "A change of government is free now.", 668, 242, 604, 38, 13, ui.MUTED, false, 1, true)
+ ui.txt(d, note if p.gov and not free else "A change of government is free now.", 28, 242, 604, 38, 13, ui.MUTED, false, 1, true)
  var govs = sim.GOVS.keys()
  var tall = 440.0 / ceili(govs.size() / 2.0)
  for i in govs.size():
   var k = govs[i]
   var row = sim.GOVS[k]
   var known = sim.has(row[0])
-  var b = ui.btn(d, "", 668 + i % 2 * 305, 284 + int(i / 2) * tall, 299, tall - 6, app.set_gov.bind(k) if known and p.gov != k else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
+  var b = ui.btn(d, "", 28 + i % 2 * 305, 284 + int(i / 2) * tall, 299, tall - 6, app.set_gov.bind(k) if known and p.gov != k else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
   if p.gov == k: b.modulate = Color.WHITE
   if p.gov == k: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 4))
   if not known: b.modulate.a = 0.7

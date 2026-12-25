@@ -3,7 +3,7 @@
 ## height field inside one tile and eases back to the natural land at the rim.
 ##
 ## Lengths are in tile widths. facies.w carries how far people reshaped a spot: 0 wild, 1 fully worked.
-const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25}
+const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25, "Earth mound": 0}
 const Estates = preload("res://src/estates.gd")
 ## 1 at a tile's centre, 0 on its rim.
 static func depth(t, v):
@@ -58,6 +58,13 @@ static func shape(w, g, v, c, s):
  var n1 = w.detail.get_noise_3dv(v * 6.0)
  var n2 = w.detail.get_noise_3dv(v * 19.0)
  match g.kind:
+  "Earth mound":
+   # The land itself, heaped up: a steep round hill with a trodden crown, inside the ditch its earth came from.
+   var r = sqrt(x * x + z * z) * (1.0 + 0.07 * n1)
+   var heap = 1.0 - smoothstep(0.04, 0.33, r)
+   y = h + W * (0.15 * heap - 0.012 * exp(-pow((r - 0.36) / 0.035, 2.0)) + 0.003 * n2 * heap)
+   var worn = maxf(1.0 - smoothstep(0.03, 0.08, r), 0.6 * exp(-pow((r - 0.36) / 0.04, 2.0)))
+   s[1] = s[1].lerp(Color("7c9a4c"), 0.55 * smoothstep(0.02, 0.3, heap)).lerp(Color("8a7350"), 0.7 * worn)
   "Quarry", "Mine":
    # Benches wind round the pit as one continuous haul road, and bite deepest into the uphill side.
    var deep = g.kind == "Quarry"

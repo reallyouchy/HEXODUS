@@ -1,3 +1,11 @@
+# 0.39.0 verification
+
+- All 34 suites in `tests/test.sh` were run. 33 pass, `climate` and `offshore` being new. `seams` fails, as in 0.36.0 to 0.38.0. Suites touched by later edits were run again.
+- Seen in rendered pictures with software OpenGL: the Environment window, sea wall, drowned coast, earth mound, council, government, great people, museum, game menu, Advanced visuals, and six kinds of disaster at each grade.
+- Not checked: the Windows program on Windows, a browser campaign, a long campaign to weigh the pace of warming, older saves, and frame rate on real graphics hardware.
+
+---
+
 # 0.38.0 verification
 
 - This version joins 0.37.0 (pull request 9) with the bands' own stockpiles, guard duty, workable and mostly impassable wonders and territory on the minimap. All 32 suites in `tests/test.sh` were run after the merge. 31 pass. `seams` fails, as in 0.36.0 and 0.37.0.

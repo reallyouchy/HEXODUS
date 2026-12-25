@@ -174,7 +174,7 @@ static func tame(sim, u):
 static func tame_target(sim, u):
  for j in sim.world.tiles[u.at].adj:
   var b = at(sim, j)
-  if b and KINDS[b.kind][9] and sim.world.tiles[j].res in ["", "Meat"]: return b
+  if b and KINDS[b.kind][9] and sim.world.tiles[j].res in [""] + sim.Planet.GAME: return b
  return null
 
 static func options(sim, b):

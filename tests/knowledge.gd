@@ -12,7 +12,7 @@ func _init():
 	game.act("gather")
 	game.act("forage")
 	game.act("shore")
-	for name in ["Hunting & Gathering","Stone Tools","Fire"]:
+	for name in ["Stone Tools","Fire"]:
 		assert(game.p.target==name)
 		game.next_turn()
 		assert(name in game.p.tech)

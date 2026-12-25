@@ -97,10 +97,10 @@ func run():
 		var stone=u.get("pack",{}).get("Stone",0)
 		assert(sim.harvest(u,"Stone")=="")
 		assert(u.pack.Stone==stone+1 and t.cooldown==0 and u.hp==mini(100,hp+15+w.tile_food(t)*10))
-	t.res="Meat"
+	t.res="Deer"
 	u.mp=2
 	var before=u.hp
-	assert(sim.harvest(u)=="" and t.res=="Meat" and u.hp>before)
+	assert(sim.harvest(u)=="" and t.res=="Deer" and u.hp>before)
 	assert(sim.supplied(u))
 	w.tiles[n]=copy
 	w.tiles[u.at]=old

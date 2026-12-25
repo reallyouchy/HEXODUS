@@ -61,7 +61,7 @@ func setup(globe):
    heights["~" + str(m.name)] = m.mesh.get_aabb().end.y
  troops.free()
  StoneAge.stage(meshes, people)
- for k in ["Sitter_0", "Sitter_1", "Sitter_2", "Dog", "Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb"]: if meshes.has(k): heights[k] = meshes[k].get_aabb().end.y
+ for k in ["Sitter_0", "Sitter_1", "Sitter_2", "Dog", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb"]: if meshes.has(k): heights[k] = meshes[k].get_aabb().end.y
  for n in 3:
   meshes["Liana_%d" % n] = preload("res://src/arbor.gd").liana(41 + n)
   heights["Liana_%d" % n] = 0.0
@@ -277,7 +277,7 @@ func carving(id, t):
   if w.carve.has(id) and w.carve[id].kind == k: return w.carve[id]
   w.carve.erase(id)
   return Estates.seat(self, id, k)
- elif t.improvement == "Quarry": kind = "Quarry"
+ elif t.improvement in ["Quarry", "Earth mound"]: kind = t.improvement
  elif t.improvement == "Mine" and t.kind == "Hills": kind = "Mine"
  elif t.improvement in ["Farm", "Plantation"] and t.kind == "Hills":
   kind = "Paddy" if g.sim.shown_res(t) == "Rice" or t.heat > 0.72 and t.wet > 0.5 and t.improvement == "Farm" else "Terrace"
@@ -357,6 +357,8 @@ func reshape(i, t):
  draped.erase(i)
  g.recut(i)
  drain(i)
+ # A mound is seen from far off, so the coarse ground has to rise too.
+ if "Earth mound" in [old.kind if old else "", now.kind if now else ""]: g.reground.call_deferred([i])
 
 func drain(i):
  if pools.has(i) and is_instance_valid(pools[i]): pools[i].queue_free()
@@ -1080,8 +1082,9 @@ func infrastructure(i, t, res, out):
   "Mulberry grove", "Canal garden", "Platform mound", "Tin dredge":
    bare[i] = 0.9
    put(out, k, spot(t.p, i, yaw, 1.15))
-  "Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb":
-   bare[i] = {"Standing stone": 0.35, "Earth mound": 0.7}.get(k, 0.8)
+  "Earth mound": bare[i] = 0.7
+  "Standing stone", "Stone alignment", "Stone circle", "Earth tomb":
+   bare[i] = {"Standing stone": 0.35}.get(k, 0.8)
    put(out, k, spot(t.p, i, yaw if k != "Stone alignment" else sunward(i), 1.3 if k != "Standing stone" else 1.5, 0.0, 0.0 if k == "Standing stone" else 0.55))
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Pasture":
@@ -1145,6 +1148,15 @@ func infrastructure(i, t, res, out):
    var a = uphill(i)
    put(out, "Windmill", spot(offset(i, sin(a) * 0.14, cos(a) * 0.14), i, a + PI, 1.75))
    scatter(i, "Haystack", 3, 0.2, 0.3, 1.1, out)
+  "Sea wall":
+   # A stone rampart along every edge the sea can reach.
+   for j in t.adj:
+    var o = g.w.tiles[j]
+    if not o.water or o.kind == "Lake": continue
+    var a = yaw_to(t.p, o.p)
+    for n in range(-4, 5):
+     var v = offset(i, sin(a) * 0.36 + cos(a) * n * 0.062, cos(a) * 0.36 - sin(a) * n * 0.062)
+     put(out, "Sea wall", spot(v, i, a, 1.0))
   "Fort":
    bare[i] = 0.72
    put(out, "Fort", spot(t.p, i, yaw, 1.75))
@@ -1227,12 +1239,10 @@ func deposit(i, t, res, out):
   "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", much.call(7), 0.36, out)
   "Horses": herd(i, "Wild horses", much.call(4), 0.38, out)
   "Furs": herd(i, "Fox", much.call(3), 0.38, out)
-  "Meat":
-   var k = "Hind"
-   if t.bio in ["Ice", "Tundra", "Taiga"]: k = "Reindeer"
-   elif t.bio in ["Savannah", "Desert"]: k = "Gazelle"
-   herd(i, k, much.call(5), 0.38, out)
-   if k == "Hind": herd(i, "Deer", 1, 0.2, out)
+  "Deer":
+   herd(i, "Hind", much.call(5), 0.38, out)
+   herd(i, "Deer", 1, 0.2, out)
+  "Bison", "Boar", "Gazelle", "Reindeer": herd(i, res, much.call(5), 0.38, out)
   "Wood": scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
   "Oil":
    for j in 4: put(out, "Seep", spot(offset(i, sin(j * GOLDEN) * 0.09 * j, cos(j * GOLDEN) * 0.09 * j), i, j * 1.7, 1.9 - 0.25 * j, -0.003, 1.0))
@@ -1706,6 +1716,7 @@ func cleared(i, at, k):
  var v = at.normalized()
  if g.w.carve.has(i):
   var e = g.w.carve[i]
+  if e.kind == "Earth mound": return depth(v, i) > 0.25
   if e.lots:
    var p = Estates.local(g.w, e, v)
    for q in e.lots: if absf(q.x - p.x) + absf(q.y - p.y) < 0.045: return true

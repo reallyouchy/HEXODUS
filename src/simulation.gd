@@ -33,6 +33,8 @@ const Loyalty = preload("res://src/loyalty.gd")
 const Realms = preload("res://src/realms.gd")
 const Parley = preload("res://src/parley.gd")
 const Money = preload("res://src/money.gd")
+const Climate = preload("res://src/climate.gd")
+const Ledger = preload("res://src/ledger.gd")
 var society = Society.new()
 ## Infrastructure by name: [discovery, what it does].
 var RURAL = Works.INFRA.keys().reduce(func(d, k): d[k] = [Works.INFRA[k].tech, Works.INFRA[k].note]; return d, {})
@@ -303,7 +305,7 @@ func order_name(k): return k.get_slice("@", 0)
 func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
-const RURAL_BILL = {"Farm": {"Wood": 1}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Road": {"Stone": 1}}
+const RURAL_BILL = {"Farm": {"Wood": 1}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Road": {"Stone": 1}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -505,7 +507,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   # One opinion for every people, city state and clan in the world.
   blank.resize(maxi(32, seats + int(options.minors) + 32))
   blank.fill(0)
-  p = {"id": i, "civ": index, "age": 0, "tech": [], "target": "Hunting & Gathering", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
+  p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
   spawn(i, "Hunter-gatherer", start)
   see_unit(p, units.back())
@@ -3888,6 +3890,8 @@ func ai_road(c):
  return ""
 
 func ai_improvement(c):
+ var dyke = Climate.wall_site(self, c)
+ if dyke >= 0 and not lacking(c, Climate.WALL): return "%s@%d" % [Climate.WALL, dyke]
  if (turn + c.at) % 9 == 0 and c.pop > 3:
   var way = ai_road(c)
   if way: return way
@@ -4122,6 +4126,7 @@ func finish_player():
  tally(p)
  haul(p)
  Money.turn(self, p)
+ Ledger.turn(self, p)
  for c in towns(p.id): tick_city(c)
  p.stock.Gold = maxi(0, p.stock.Gold + Money.flow(self, p))
  Life.pay(self)
@@ -4228,6 +4233,7 @@ func play_round():
    skies.step(world, srng, turn)
    shifts.clear()
    society.play_round(self, srng)
+   Ledger.round_(self, srng)
    shifts.clear()
    Life.markets(self)
    Clans.play_round(self, srng)
@@ -4252,7 +4258,11 @@ func play_round():
 func state():
  return [5, world.world_seed, world.tiles, players, units, cities, posts, legends, wonders, active, humans, turn, winner, ending, uid, speed, offers, options, congress, skies.fronts, society.warming, history, beasts]
 
+## A finished game never replaces the autosave, so that always holds the last turn that could still be played.
+func over(): return winner >= 0 or humans == 1 and not players[0].has("dormant") and eliminated(players[0])
+
 func save_game(slot = "campaign"):
+ if slot == "campaign" and over(): return true
  var f = FileAccess.open("user://" + slot + ".sav", FileAccess.WRITE)
  if not f: return false
  f.store_var(state())
@@ -4282,6 +4292,8 @@ func apply_state(a):
  if not a is Array or a.size() not in [16, 17, 18, 19, 20, 21, 22, 23] or a[0] not in [2, 3, 4, 5]: return false
  world.world_seed = a[1]
  world.tiles = a[2]
+ # Game had no kind of its own before 0.39.
+ for t in world.tiles: if t.res == "Meat": t.res = Planet.game(t.bio)
  players = a[3]
  units = a[4]
  cities = a[5]
@@ -4302,6 +4314,7 @@ func apply_state(a):
  if a.size() >= 18: options.merge(a[17], true)
  congress = a[18] if a.size() >= 19 else {}
  skies.fronts = a[19] if a.size() >= 20 else []
+ society.changed.clear()
  society.warming = a[20] if a.size() >= 21 else 0.0
  history = a[21] if a.size() >= 22 else []
  beasts = a[22] if a.size() >= 23 else []

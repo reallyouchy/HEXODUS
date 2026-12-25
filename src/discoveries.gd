@@ -19,7 +19,7 @@ const ROWS = [
  ["Construction", 2, "Science", ["Pottery"], "Shaped earth construction.", "", "sch:1", "mudbrick"],
  ["Agriculture", 2, "Science", ["Pottery", "Animism"], "Deliberate cultivation of plants.", "r:Wheat / r:Rice / r:Corn / v;a:gather:4 / a:harvest:1", "", "agriculture"],
  ["Shamanism", 2, "Culture", ["Animism", "Pottery"], "Specialist intermediaries who enter trance states to speak with spirits, heal the sick and guide the community.", "", "cult:1", "shamanism"],
- ["Animal Husbandry", 2, "Science", ["Domestication", "Agriculture"], "Keeping and breeding herd animals for meat, milk, wool, hides and traction.", "r:Cattle / r:Meat / r:Furs", "food:1", "animal_husbandry"],
+ ["Animal Husbandry", 2, "Science", ["Domestication", "Agriculture"], "Keeping and breeding herd animals for meat, milk, wool, hides and traction.", "r:Cattle / r:Deer / r:Bison / r:Furs", "food:1", "animal_husbandry"],
  ["Calendar", 3, "Science", ["Agriculture"], "Formal seasonal timekeeping.", "n:1", "sch:1", "calendar"],
  ["Hierarchy", 3, "Culture", ["Agriculture", "Construction"], "Persistent social ranking and organization.", "", "cult:1", "hierarchy"],
  ["Metallurgy", 3, "Science", ["Construction", "Agriculture"], "Systematic extraction and shaping of metals.", "r:Copper / s:Copper / o", "", "metallurgy"],

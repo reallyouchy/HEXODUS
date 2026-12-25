@@ -23,6 +23,23 @@ const KINDS = {
 "Sandstorm": {"icon": "storm", "guard": "Shelter", "note": "Open desert", "harm": "work stops and travellers are lost", "gift": "dust feeds the fields downwind"},
 "Locusts": {"icon": "sun", "guard": "Agriculture", "note": "Farms beside dry grassland", "harm": "harvests are stripped", "gift": "their remains feed the soil"},
 "Plague": {"icon": "plague", "guard": "Medicine", "note": "Crowded, unhealthy settlements, and any town that trades with a sick one", "harm": "residents fall ill and die, and health stays low until it passes", "gift": "scholars learn from it"}}
+## Every kind is measured on its own scale of three grades, from a nuisance to the worst on record.
+const GRADES = {
+"Earthquake": ["M 5.8", "M 7.4", "M 9.1"], "Eruption": ["VEI 3", "VEI 5", "VEI 7"],
+"Flood": ["10-year", "50-year", "500-year"], "Hurricane": ["Category 1", "Category 3", "Category 5"],
+"Tsunami": ["3 m wave", "12 m wave", "35 m wave"], "Drought": ["D1", "D3", "Megadrought"],
+"Wildfire": ["Class D", "Class F", "Megafire"], "Blizzard": ["Category 1", "Category 3", "Category 5"],
+"Tornado": ["EF1", "EF3", "EF5"], "Meteorite": ["5 m rock", "20 m rock", "120 m rock"],
+"Avalanche": ["D1", "D3", "D5"], "Sandstorm": ["Class 1", "Class 3", "Black storm"],
+"Locusts": ["Outbreak", "Great swarm", "Plague swarm"], "Plague": ["Outbreak", "Great epidemic", "Great death"]}
+const SHADES = ["d8d35c", "ee7a30", "d8302c"]
+static func grade_name(kind, grade): return GRADES[kind][clampi(grade, 0, 2)]
+
+## Small ones are common and great ones rare. Heat shifts the odds for whatever feeds on it.
+func roll(sim, kind, rng):
+ var x = rng.randf()
+ if kind in sim.Climate.FED: x = pow(x, 1.0 / (1.0 + 0.25 * sim.society.warming))
+ return int(x > 0.55) + int(x > 0.88)
 const DRY = ["Desert", "Savannah"]
 const BURN = ["Forest", "Taiga", "Savannah", "Grassland"]
 
@@ -81,7 +98,7 @@ func play_round(sim):
  rng.seed = hash([w.world_seed, sim.turn, "disaster"])
  var scale = float(sim.options.get("disasters", 1))
  if sim.statecraft.active(sim, "Climate pact"): scale *= 0.8
- scale *= 1.0 + sim.society.warming * 0.12
+ var fury = sim.Climate.fury(sim)
  if sim.statecraft.active(sim, "Planetary defense"): scale *= 0.7
  if scale <= 0.0: return recent
 	# Remote vents erupt too. Nearby towns take damage only once per event.
@@ -93,8 +110,8 @@ func play_round(sim):
   for a in w.tiles[i].adj: w.tiles[a].ashfall = sim.turn
   var affected = sim.cities.filter(func(c): return c.at in w.tiles[i].adj)
   if affected:
-   strike(sim, "Eruption", affected[0], i, 1 + int(rng.randf() < 0.4), rng)
-  elif i in sim.p.seen: recent.append({"kind": "Eruption", "at": i, "city": "", "owner": -1, "sev": 1, "path": [i], "msg": "A volcano erupted"})
+   strike(sim, "Eruption", affected[0], i, roll(sim, "Eruption", rng), rng)
+  elif i in sim.p.seen: recent.append({"kind": "Eruption", "at": i, "city": "", "owner": -1, "sev": 1, "grade": 0, "path": [i], "msg": "A volcano erupted"})
  wild(sim, scale, rng)
  for c in sim.cities.duplicate():
   var ex = exposure(w, c.at)
@@ -115,9 +132,14 @@ func play_round(sim):
    var guard = KINDS[kind].guard
    if owner and guard in owner.tech: chance *= 0.55
    if kind == "Drought" and owner and sim.Boons.rule(sim, owner, "rain") or kind in ["Drought", "Flood"] and "Hoover Dam" in c.built: continue
+   var fed = kind in sim.Climate.FED
+   if fed: chance *= fury
+   var calm = fed and owner and sim.Climate.running(sim, owner, "shield")
+   if calm: chance *= 0.25
    if rng.randf() < chance:
-    var sev = 1 + int(rng.randf() < 0.45) + int(rng.randf() < 0.18)
-    if owner and guard in owner.tech: sev = max(1, sev - 1)
+    var sev = roll(sim, kind, rng) - int(owner != null and guard in owner.tech) - int(calm)
+    if kind in ["Flood", "Tsunami"] and sim.Climate.walled(sim, c.at): sev -= 1
+    sev = maxi(0, sev)
     strike(sim, kind, c, ex[kind][1], sev, rng)
     if kind == "Earthquake": sea_answers(sim, c, sev, rng)
     break
@@ -141,25 +163,27 @@ const WILD = {"Meteorite": 0.005, "Tornado": 0.03, "Wildfire": 0.03, "Avalanche"
 func wild(sim, scale, rng):
  var w = sim.world
  for kind in WILD:
-  if rng.randf() > WILD[kind] * scale: continue
+  if rng.randf() > WILD[kind] * scale * (sim.Climate.fury(sim) if kind in sim.Climate.FED else 1.0): continue
   for attempt in 60:
    var i = rng.randi() % w.tiles.size()
    if w.tiles[i].water or kind != "Meteorite" and not risk(w, i).has(kind) or sim.city_at(i) or w.tiles[i].adj.any(func(a): return sim.city_at(a)): continue
-   var sev = 1 + int(rng.randf() < 0.4)
+   var grade = roll(sim, kind, rng)
+   var sev = grade + 1
    var path = mark(sim, kind, i, i, sev, rng, [])
+   if kind == "Tornado": w.tiles[path[-1]].gale = grade
    hurt(sim, path, 14 + 8 * sev)
    if kind == "Meteorite":
     for f in sim.players: if path[0] in f.seen: study(sim, f, 2.0)
-   recent.append({"kind": kind, "at": path[0], "city": "", "owner": -1, "sev": sev, "path": path, "msg": {"Meteorite": "A meteorite has fallen. Its iron lies in the crater", "Tornado": "A tornado crossed empty country", "Wildfire": "Fire swept through the wild. New growth will follow", "Avalanche": "A mountainside came down", "Sandstorm": "A wall of dust crossed the desert"}[kind]})
+   recent.append({"kind": kind, "at": path[0], "city": "", "owner": -1, "sev": sev, "grade": grade, "path": path, "msg": {"Meteorite": "A meteorite has fallen. Its iron lies in the crater", "Tornado": "A tornado crossed empty country", "Wildfire": "Fire swept through the wild. New growth will follow", "Avalanche": "A mountainside came down", "Sandstorm": "A wall of dust crossed the desert"}[kind]})
    break
 
 ## A quake on the coast may push up the sea.
 func sea_answers(sim, c, sev, rng):
  var w = sim.world
- if sev < 2 or rng.randf() > 0.3 * sev: return
+ if sev < 1 or rng.randf() > 0.4 * sev: return
  for o in sim.cities:
   if w.near(o.at, c.at) < 4.5 and w.tiles[o.at].adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake"):
-   strike(sim, "Tsunami", o, o.at, sev - 1, rng)
+   strike(sim, "Tsunami", o, o.at, maxi(0, sev - int(sim.Climate.walled(sim, o.at))), rng)
    return
 
 func study(sim, f, much):
@@ -239,7 +263,7 @@ func mark(sim, kind, center, home, sev, rng, lost):
    path = [i]
    if t.improvement: lost.append(t.improvement + " vaporised")
    t.improvement = ""
-   t.crater = 0.15 + 0.04 * sev
+   t.crater = 0.13 + 0.05 * sev
    t.res = "Iron"
    t.struck = true
    t.burnt = sim.turn
@@ -255,9 +279,13 @@ func mark(sim, kind, center, home, sev, rng, lost):
    for i in w.patch(center, 2): if not w.tiles[i].water: enrich(w.tiles[i], 0.05)
  return path
 
-func strike(sim, kind, c, center, sev, rng):
+func strike(sim, kind, c, center, grade, rng):
+ grade = clampi(grade, 0, 2)
+ var sev = grade + 1
  var w = sim.world
  var area = [center] + w.tiles[center].adj
+ # Only storms and waves from the sea trouble ships.
+ if kind not in ["Hurricane", "Tsunami"]: area = area.filter(func(i): return not w.tiles[i].water)
  var lost = []
  var gift = ""
  var path = [center]
@@ -386,14 +414,14 @@ func strike(sim, kind, c, center, sev, rng):
    if f:
     study(sim, f, 0.5 * sev)
     gift = "scholars learn from it"
- var words = ["", "", "severe ", "catastrophic "][sev]
- var msg = "%s%s struck %s" % [words.capitalize() + " " if words else "", kind.to_lower() if words else kind, c.name]
+ if kind == "Tornado": w.tiles[path[-1]].gale = grade
+ var msg = "%s (%s) struck %s" % [kind, grade_name(kind, grade), c.name]
  if start_pop > c.pop: msg += "   ·   %d %s lost" % [start_pop - c.pop, "resident" if start_pop - c.pop == 1 else "residents"]
  if kind == "Drought": msg += "   ·   harvests fail for %d turns" % c.drought
  if lost.size(): msg += "   ·   " + ", ".join(lost.slice(0, 2))
  if gift: msg += "   ·   " + gift
  if c.owner < sim.players.size(): sim.log_event(c.owner, msg)
- recent.append({"kind": kind, "at": center, "city": c.name, "owner": c.owner, "sev": sev, "path": path, "msg": msg})
+ recent.append({"kind": kind, "at": center, "city": c.name, "owner": c.owner, "sev": sev, "grade": grade, "path": path, "msg": msg})
 
 func hurt(sim, area, dmg):
  for u in sim.units:

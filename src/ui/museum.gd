@@ -32,6 +32,8 @@ static func visit(app_):
  var m = load("res://src/ui/museum.gd").new()
  app_.ui.put(d, m, 0, 0, 1380, 770, false)
  m.setup(app_)
+ app_.ui.btn(d, "People", 16, 18, 96, 34, app_.open.bind("Legends"), 0, "Great people", 15)
+ app_.ui.btn(d, "Museum", 116, 18, 96, 34, func(): pass, 3, "", 15)
 
 static func room_of(sim, w):
  if w in sim.Treasures.FOSSILS: return 1

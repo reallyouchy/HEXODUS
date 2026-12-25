@@ -32,7 +32,7 @@ static func show(app):
    actions.append(["Stone", "Quarry stone", app.harvest.bind("Stone") if ready and "Stone" in offered else Callable(), 3 if "Stone" in offered else 0, "Break out 1 stone with hammerstones. " + heal if "Stone" in offered else "Stone comes from any hills."])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
-  actions.append(["Camp", "Found camp", app.found if u.mp and sim.has("Fire") else Callable(), 1 if sim.has("Fire") else 0, "The band settles and becomes the camp's first residents. The camp lasts %d turns, then the band walks on." % sim.camp_life(sim.p) if sim.has("Fire") else "Discover Fire to build a camp."])
+  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, then the band walks on." % sim.camp_life(sim.p)])
   if sim.has("Domestication") and not sim.has("Agriculture"):
    var crop = sim.crop_state(t)
    var caption = {"fertile": "Sow seeds", "growing": "Growing", "ripe": "Harvest plot", "no": "Sow seeds"}[crop]

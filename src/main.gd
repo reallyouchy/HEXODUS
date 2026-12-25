@@ -11,7 +11,8 @@ const Orrery = preload("res://src/orrery.gd")
 const Starmap = preload("res://src/starmap.gd")
 const Webmap = preload("res://src/webmap.gd")
 const Netplay = preload("res://src/netplay.gd")
-const SYSTEMS = ["Knowledge", "Culture", "Religion", "Government", "Diplomacy", "Space"]
+const Climate = preload("res://src/climate.gd")
+const SYSTEMS = ["Knowledge", "Culture", "Religion", "Government", "Diplomacy", "Space", "Environment"]
 const SEASONS = ["Spring", "Summer", "Autumn", "Winter"]
 const LENSES = ["Terrain", "Borders", "Climate", "Resources", "Hazards", "Population", "Culture", "Religion", "Trade", "Diplomacy", "Environment"]
 var ui = UI.new()
@@ -427,6 +428,8 @@ const DIFFICULTY = ["Gentle", "Standard", "Hard", "Brutal"]
 
 var editing_seat = 0
 
+## The seed of the last game begun here, so the next one never repeats it unless the player types it in.
+var last_seed = -1
 func roll_seed():
  world_seed = 1 + (world_seed - 1 + randi_range(1, 999998)) % 999999
 
@@ -710,8 +713,11 @@ func setup_map(d):
  field.text_submitted.connect(func(t):
   if t.is_valid_int(): world_seed = clampi(int(t), 1, 999999)
   rebuild())
- field.focus_exited.connect(func():
-  if field.text.is_valid_int(): world_seed = clampi(int(field.text), 1, 999999))
+ # Taken as it is typed. Reading it when the window closes would put an old seed back over a new one.
+ field.text_changed.connect(func(t):
+  if t.is_valid_int():
+   world_seed = clampi(int(t), 1, 999999)
+   last_seed = -1)
  ui.btn(d, "Reroll", 526, 368, 150, 44, func(): roll_seed(); rebuild())
  ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 700, 368, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
  wonder_row(d, 518)
@@ -771,6 +777,8 @@ func hold_gate():
  while gate and is_inside_tree(): await get_tree().process_frame
 
 func launch():
+ if world_seed == last_seed: roll_seed()
+ last_seed = world_seed
  if "Online" in controllers and not net.hosting:
   var msg = net.host()
   if msg:
@@ -981,6 +989,8 @@ func rebuild():
   "Remote": remote_wait()
   "Legends": legends()
   "Museum": preload("res://src/ui/museum.gd").visit(self)
+  "Environment": preload("res://src/ui/environment.gd").show(self)
+  "World coin": preload("res://src/ui/crypto.gd").show(self)
   "Currency": preload("res://src/ui/mint.gd").show(self)
   "Pass": handoff()
   "Proposal": proposal()
@@ -1162,6 +1172,12 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
  cine_mode = kind
  cine_kind = sub
  cine_len = SCENE_LEN[kind]
+ if kind == "disaster" and staged and sim.hazards.GRADES.has(sub):
+  # Where it stands on its own scale, from the least to the worst.
+  var words = cine.get_node("Words")
+  var grade = staged.get("grade", 0)
+  for j in 3: ui.block(words, 600 + j * 82, 548, 76, 9, Color(sim.hazards.SHADES[j], 1.0 if j <= grade else 0.2))
+  ui.txt(words, sim.hazards.grade_name(sub, grade), 420, 510, 600, 34, 24, Color(sim.hazards.SHADES[grade]), true, 1)
  if kind == "disaster":
   cine_len = g.calamity.length(sub) - 0.6
   # The camera needs a moment to arrive before the show begins.
@@ -1861,6 +1877,9 @@ func next_turn():
    return
  var struck = sim.hazards.recent.filter(func(ev): return ev.at in sim.p.seen)
  g.reground(struck.filter(func(ev): return ev.kind == "Meteorite").map(func(ev): return ev.path[0]))
+ if sim.society.changed:
+  g.redraw_shores(sim.society.changed)
+  sim.society.changed.clear()
  var mine = struck.filter(func(ev): return ev.owner == sim.p.id)
  mine.sort_custom(func(a, b): return a.sev > b.sev)
  # Every disaster in sight has its own scene: the player's own first, the worst of them leading.
@@ -1895,7 +1914,6 @@ func next_turn():
    cinematic("First contact", "The " + names[names.size() - 1] + " answered across the dark", "signal")
  if sim.winner >= 0 or (sim.humans == 1 and sim.eliminated(sim.players[0])):
   if sim.winner < 0: sim.ending = "Eliminated"
-  sim.save_game()
   end_game()
   return
  if sim.humans > 1:
@@ -1985,6 +2003,7 @@ func pending():
  if sim.has("Language") and not p.trad.has(p.age) and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  if Faiths.prophet(sim, p) and not Faiths.complete(p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
+ if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
  if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
  if not seen_todo.has(key + "tech") and not sim.studying(p) and not ready_techs().is_empty(): out.append(["Choose tech", key + "tech", open.bind("Knowledge")])
  if sim.Governors.waiting(sim, p) and p.gov and sim.towns(p.id) and not seen_todo.has(key + "governor"): out.append(["Governor waiting", key + "governor", func(): gov_tab = "Governors"; open("Government")])
@@ -2223,22 +2242,11 @@ func realm_bar(bar):
    realm_sum[2] += c.pop
   realm_sum[0] += sim.Money.flow(sim, p)
  var coin = sim.Money.issued(p)
- var goods = 0
- var lines = []
- for k in sim.industry.LEDGER.slice(1) + ["Components"]:
-  var n = p.stock.get(k, 0)
-  goods += n
-  if n: lines.append("%d %s" % [n, k.to_lower()])
- var army = sim.troops(p.id).size()
  var rows = []
  if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], "Currency"])
- else: rows.append(["Gather", "Barter", big(goods), "goods", "No money yet. Peoples trade goods for goods until they know Currency", ""])
  var taught = sim.lore.School.nation(sim, p)
  rows.append(["Knowledge", "Education", "%d%%" % roundi(taught), "", "National education %d%%, averaged over all your people   ·   discoveries come %.1f times as fast as with none\nScholarship +%d a turn from every city raises it" % [roundi(taught), sim.lore.School.pace(sim, p), realm_sum[1]], "Knowledge"])
- rows.append(["Culture", "Influence", big(roundi(sim.influence(p))), "", "Influence carries your culture. Renown %d adds to it" % p.get("renown", 0), "Culture" if unlocked("Culture") else ""])
  rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
- rows.append(["Military", "Units", str(army), "", "%d units in the field" % army, ""])
- rows.append(["Supply", "Goods", big(goods), "", "Each city keeps its own stores. In all: " + (", ".join(lines) if lines else "nothing yet"), ""])
  if p.gov: rows.append(["Government", "Legitimacy", "%d" % p.get("legit", 60.0), "", "%s   ·   legitimacy %d of 100" % [p.gov, p.get("legit", 60.0)], "Government"])
  var step = 872.0 / rows.size()
  for i in rows.size():
@@ -2254,7 +2262,7 @@ func realm_bar(bar):
 
 func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000.0)
 
-## Every ruler you have met, as a square portrait in a row at the top right. A red mark means they want something.
+## Every ruler you have met, as the emblem of their people in a row at the top right. A red mark means they want something.
 func leader_row():
  var ids = sim.players.filter(func(f): return f.id != sim.active and not f.has("dormant") and sim.towns(f.id) and sim.met(sim.p, f)).map(func(f): return f.id)
  if ids.is_empty(): return
@@ -2265,7 +2273,7 @@ func leader_row():
   var state = treaty_with(id, sim.players[id].get("overlord", -1) == sim.p.id)
   var b = ui.btn(hud, "", x, 62, px, px, audience_for.bind(id), 0, "%s of %s   ·   %s   ·   relations %+d" % [row[1], row[0], state, sim.p.opinion[id]])
   b.name = "Ruler%d" % id
-  face(b, row[6], 2, 2, px - 4)
+  ui.icon(b, "../civilizations/" + row[6], 5, 3, px - 10, Color(row[7]))
   ui.block(b, 2, px - 5, px - 4, 3, Color("e2574c") if state == "At war" else (Color("67d87a") if state == "Allied" else Color(row[7])))
   if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(hud, x + px - 3, 65)
   x += px + 5
@@ -2287,14 +2295,13 @@ func top_bar():
  ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
  shown.append("Legends")
- shown.append("Museum")
  shown.append("Victory")
- var tips = {"Legends": "Great people", "Museum": "Museum   ·   great works, relics and artifacts"}
+ var tips = {"Environment": "Environment   ·   climate, carbon and disasters", "Legends": "Great people and the museum"}
  var x = 18
  for k in shown:
   ui.glyph(hud, k, x, 61, 48, 46, open_solar if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 0, 27)
   if news(k): ui.alert(hud, x + 45, 65)
-  var kept = p.people.size() if k == "Legends" else (p.works.size() if k == "Museum" else 0)
+  var kept = p.people.size() if k == "Legends" else 0
   if kept: ui.txt(hud, str(kept), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
   x += 52
  realm_bar(bar)
@@ -2331,7 +2338,8 @@ func news(k):
   "Culture": return sim.has("Language") and not p.trad.has(p.age)
   "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.complete(p)
   "Museum": return not p.works.is_empty() and sim.towns(p.id).any(func(c): return p.works.any(func(w): return sim.Treasures.fits(c, w)))
-  "Legends": return not p.people.is_empty() or not p.get("claims", []).is_empty()
+  "Environment": return sim.world.tiles.any(func(t): return t.owner == p.id and t.has("sinking"))
+  "Legends": return news("Museum") or not p.people.is_empty() or not p.get("claims", []).is_empty()
   "Victory":
    var key = "%d:%d" % [sim.turn, sim.active]
    if not rival_near.has(key): rival_near = {key: sim.players.any(func(f): return f.id != p.id and not f.has("dormant") and sim.towns(f.id).size() > 0 and sim.standings(f).any(func(row): return row[1] >= 0.8 and row[1] < 1.0))}
@@ -2389,7 +2397,7 @@ func heads_up():
  preload("res://src/ui/notes.gd").show(self)
  research_box(ready_techs())
  atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
- var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"]]}
+ var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"], ["5fb6ff", "Low coast the sea may take"], ["ff5fa8", "Flooding within turns"], ["2a6ab8", "Under the sea"]]}
  if legends.has(g.lens):
   var rows = legends[g.lens]
   var leg = ui.panel(hud, 18, 603 - rows.size() * 24 - 14, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
@@ -2733,15 +2741,15 @@ func city_production(d, c, v):
  var cash = buying()
  var base = "%d residents × %d means = %d industry   ·   %+d bonus" % [c.pop, rate, c.pop * rate, v[1] - c.pop * rate]
  # One switch: work for it, or pay for it.
- ui.btn(d, "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
- ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once. Prices on the map buy land" if minted else "Needs Currency", 14)
+ if minted: ui.btn(d, "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
+ if minted: ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once. Prices on the map buy land" if minted else "Needs Currency", 14)
  if cash:
   var choices = sim.border_choices(c)
   var eta = maxi(1, ceili((sim.border_cost(c) - c.get("border", 0.0)) / sim.border_rate(c)))
   for id in choices: atlas.land_marks[id] = [sim.land_price(c, id), eta if id == choices[0] else 0]
- var y = 178
- var now = ui.panel(d, 14, y, 312, 52, ui.BLUE, ui.SEA if c.job else ui.LINE)
+ var y = 178 if minted else 146
  if c.job:
+  var now = ui.panel(d, 14, y, 312, 52, ui.BLUE, ui.SEA)
   var short = sim.lacking(c, c.job) if not sim.paid(c, c.job) else {}
   var doing = sim.order_name(c.job)
   var bound = " to " + sim.city_at(sim.order_site(c.job)).name if sim.Highways.link(doing) and sim.city_at(sim.order_site(c.job)) else ""
@@ -2751,8 +2759,7 @@ func city_production(d, c, v):
   ui.txt(now, turns_left(sim.city_cost(c, c.job) - sim.progress(c), max(1, v[1])), 184, 4, 90, 24, 14, ui.SEA, false, 2)
   ui.glyph(now, "Close", 278, 4, 28, 24, func(): sim.cancel_order(c); rebuild(), "Cancel this order   ·   its materials come back", 2, 14)
   ui.meter(now, 10, 34, 292, float(sim.progress(c)) / sim.city_cost(c, c.job))
- else: ui.txt(now, "Choose what to make. Industry is not stored", 10, 12, 292, 26, 15, ui.GOLD)
- y += 58 + 14 * int(c.job != "" and not sim.paid(c, c.job) and not sim.lacking(c, c.job).is_empty())
+  y += 58 + 14 * int(c.job != "" and not sim.paid(c, c.job) and not sim.lacking(c, c.job).is_empty())
  if queue:
   var h = min(78, queue.size() * 26)
   var list = ui.scroll(d, 8, y, 330, h, queue.size() * 26)
@@ -3916,31 +3923,8 @@ func face(parent, key, x, y, px):
  pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
  return pic
 
-## Every power and people as a card with its leader's face. A card opens the audience.
-func diplomacy():
- var d = frame("Diplomacy", 1240, 700)
- var powers = []
- var peoples = []
- for id in sim.players.size() + sim.posts.size():
-  if id < sim.players.size():
-   if id != sim.active and not sim.players[id].has("dormant"): powers.append(id)
-  elif not sim.posts[id - sim.players.size()].get("fallen", false): peoples.append(id)
- # Those already met stand first.
- peoples = peoples.filter(func(i): return met(i)) + peoples.filter(func(i): return not met(i))
- var deep = 0
- if powers: deep += 40 + ceili(powers.size() / 6.0) * 264
- if peoples: deep += 40 + ceili(peoples.size() / 3.0) * 102
- var body = ui.scroll(d, 32, 82, 1190, 546, deep)
- var y = 0
- if powers:
-  ui.txt(body, "World powers", 4, y, 600, 34, 20, ui.GOLD, true)
-  for j in powers.size(): leader_card(body, powers[j], 2 + (j % 6) * 195, y + 40 + int(j / 6) * 264)
-  y += 40 + ceili(powers.size() / 6.0) * 264
- if peoples:
-  ui.txt(body, "City states and free peoples", 4, y, 600, 34, 20, ui.GOLD, true)
-  for j in peoples.size(): people_card(body, peoples[j], 2 + (j % 3) * 390, y + 40 + int(j / 3) * 102)
- ui.btn(d, "Intelligence   /   %d agents" % sim.statecraft.agents(sim, sim.p), 32, 642, 580, 44, open.bind("Intelligence"), 3)
- ui.btn(d, sim.statecraft.title(sim) if sim.statecraft.congress_open(sim) else "World council   ·   from the Industrial age", 628, 642, 580, 44, open.bind("Congress") if sim.statecraft.congress_open(sim) else Callable(), 3)
+## Everyone at one table: the world council is where diplomacy is done.
+func diplomacy(): Realm.council(self)
 
 func met(id): return id < sim.players.size() or sim.posts[id - sim.players.size()].at in sim.p.seen
 
@@ -3954,50 +3938,6 @@ func treaty_with(id, bound):
  if id in sim.p.war: return "At war"
  if bound: return "Vassal" if id < sim.players.size() else "Suzerain"
  return "Allied" if id in sim.p.allies else ("Trading" if id in sim.p.routes else "Peace")
-
-func leader_card(body, id, x, y):
- var who = sim.players[id]
- var row = sim.CIVS[who.civ]
- var b = ui.btn(body, "", x, y, 187, 256, audience_for.bind(id))
- b.name = "Leader%d" % id
- face(b, row[6], 6, 6, 175)
- ui.block(b, 6, 181, 175, 3, Color(row[7]))
- ui.txt(b, row[1], 6, 185, 175, 26, 17, ui.PALE, true, 1)
- ui.txt(b, sim.label(id), 6, 210, 175, 20, 14, ui.TEXT, false, 1)
- standing_line(b, id, treaty_with(id, who.get("overlord", -1) == sim.p.id), 10, 231, 167)
- # What stands between you is written across the foot of the portrait.
- var pacts = sim.accords(sim.p).get(id, [])
- var note = ", ".join(pacts)
- var ask = ask_of(id)
- if note: b.tooltip_text = note
- if ask:
-  note = "Denounces you" if ask.kind == "Denounce" else ("Demands tribute" if ask.kind == "Ultimatum" else ("Has an offer" if ask.kind == "Deal" else "Asks: " + ask.kind))
-  ui.alert(b, 171, 14)
- if note:
-  ui.block(b, 6, 157, 175, 24, Color("0a2022d0"))
-  ui.txt(b, note, 10, 158, 167, 22, 13, Color("ff9a86") if ask else ui.GOLD, false, 1).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-
-func people_card(body, id, x, y):
- var post = sim.posts[id - sim.players.size()]
- var known = post.at in sim.p.seen
- var b = ui.btn(body, "", x, y, 382, 94, audience_for.bind(id) if known else Callable())
- b.name = "Leader%d" % id
- if not known:
-  ui.block(b, 6, 6, 82, 82, Color("0c2a2d"))
-  ui.txt(b, "?", 6, 22, 82, 50, 36, ui.MUTED, true, 1)
-  ui.txt(b, "Unmet", 100, 18, 270, 30, 18, ui.MUTED, true)
-  ui.txt(b, "Explore to meet", 100, 48, 270, 22, 14, ui.MUTED)
-  return
- face(b, sim.Clans.guise(post), 6, 6, 82)
- ui.txt(b, sim.label(id), 100, 4, 240, 28, 18, ui.PALE, true)
- if post.type == "Envoy": emblem(b, sim.Clans.unique(post), 346, 8, 26)
- var favor = sim.Clans.quest(post, sim.active) if id not in sim.p.war else null
- var asks = favor and favor.has("text")
- ui.txt(b, sim.Clans.calling(post), 100, 30, 270, 20, 14, ui.TEXT)
- ui.txt(b, "Favor: " + favor.text if asks else sim.Clans.about(post), 100, 49, 274, 20, 13, ui.GOLD if asks else ui.MUTED).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
- standing_line(b, id, treaty_with(id, post.get("overlord", -1) == sim.p.id), 100, 69, 274)
- b.tooltip_text = sim.Clans.about(post) + ("\nFavor: " + favor.text if asks else "")
- if sim.Clans.waiting(post, sim.active): ui.alert(b, 84, 12)
 
 var spy_target = -1
 
@@ -4628,11 +4568,15 @@ func court_says(mood):
   talk_left = 2.2
   court_mood = mood
 
-func set_volume(key, v):
+## The level is heard while the bar moves and kept once it is let go.
+func hear_volume(v, key):
  set(key, v)
  music.volume_db = (-7.0 if tune == "orbits" else -10.0) + linear_to_db(max(vol_music, 0.001))
+
+func set_volume(v, key):
+ hear_volume(v, key)
+ if key == "vol_fx": sfx("tap")
  save_settings()
- rebuild()
 
 var visuals = {}
 func set_visual(key, v):
@@ -4707,7 +4651,8 @@ const GUIDE = [
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
  ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. A faith has one belief from each, one sacred building and one sacred unit. The first three prophets each bring a belief. Later prophets are master missionaries: they spread the faith much further. Every religious unit can spread the faith a few times and is then used up."],
  ["Great people", "Each great person asks for three steps and belongs to an age: nobody can call them before it. When all three are done, claim them, or pass. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
- ["Bargaining", "Click a ruler's portrait at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
+ ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
+ ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
  ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund study and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
@@ -4728,10 +4673,10 @@ const GUIDE = [
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
  ["Education", "Every city has an education level from 0 to 100%. Schools, libraries, universities, scholars and scholarship from any source raise it over some turns, and more residents need more teaching. Writing, paper, printing and computers lift it everywhere. The nation's level is the average over all your people. Each discovery takes a set number of turns, longer in later ages, and education shortens it: at 100% you study two and a half times as fast. What your neighbours teach you shortens it too."],
- ["Discoveries", "Learn Hunting & Gathering to reveal Stone Tools. Solid lines reveal branches. Dashed lines show extra requirements. Choose Study to pay in materials or gold and begin, or set a goal and it begins by itself. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
+ ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. Solid lines reveal branches. Dashed lines show extra requirements. Choose Study to pay in materials or gold and begin, or set a goal and it begins by itself. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
  ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and scholarship; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
- ["First fire","Gather stone from hills and wood from a forest: Hunting & Gathering, Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
+ ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
  ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and study. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
@@ -4741,10 +4686,12 @@ const GUIDE = [
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
  ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, legitimacy and loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and legitimacy and strains the country for four turns."],
- ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
+ ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control lets you run cooling and weather control. Drowned land returns when the world is cool enough."],
+  ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
+  ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
  ["Space", "The Moon landing opens the solar system. Once Rocketry is known any unit can be sent to orbit, and from there to other worlds. Build collectors, depots and foundries, capture asteroids, skim the giants. Everything you do is visible there. Solar storms are the danger, and radiation shields the answer. Interstellar Propulsion opens the galaxy: claim systems, relay your reach outward and fight off raiders. Black Hole Singularity opens the cosmic web: raise filament gates to join galaxies to home, and hold back the Hush, which silences clusters one by one. Energy, antimatter and dark energy pay for each. Space or Enter ends a turn from any of these maps."],
  ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],
- ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave."],
+ ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave. A victory or defeat never overwrites it: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 
 func guide(): Encyclopedia.show(self)
@@ -4942,7 +4889,7 @@ func dbg_strike(kind, at):
  towns.sort_custom(func(a, b): return sim.world.near(a.at, at) < sim.world.near(b.at, at))
  var rng = RandomNumberGenerator.new()
  rng.randomize()
- sim.hazards.strike(sim, kind, towns[0], towns[0].at, 3, rng)
+ sim.hazards.strike(sim, kind, towns[0], towns[0].at, rng.randi() % 3, rng)
  if sim.hazards.recent:
   staged = sim.hazards.recent.back()
   if kind == "Meteorite": g.reground([staged.path[0]])
@@ -5046,13 +4993,14 @@ func victory():
  ui.put(d, r, 630, 112, 510, 255, true)
  ui.btn(d, "Return to title", 40, 620, 280, 52, show_title, 0, "", 20, true)
  if won: ui.btn(d, "Keep playing", 340, 620, 280, 52, keep_playing, 1, "Continue the campaign as a sandbox", 20, true)
- else: ui.btn(d, "Load a save", 340, 620, 280, 52, open.bind("Saves"), 1, "", 20, true)
+ else: ui.btn(d, "Replay the last turn", 340, 620, 280, 52, load_campaign, 1, "Go back to the start of the turn before the end", 20, true)
 
 func keep_playing():
  sim.sandbox = true
  sim.winner = -1
  sim.ending = ""
  modal = ""
+ sim.save_game()
  rebuild()
 
 func ready_turn():

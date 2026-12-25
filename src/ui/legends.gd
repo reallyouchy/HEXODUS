@@ -5,7 +5,9 @@ static func show(app):
  var ui = app.ui
  var sim = app.sim
  var d = app.frame("Great People", 1060, 690)
- ui.btn(d, "Open the museum", 34, 82, 198, 38, app.open.bind("Museum"), 0, "Every great work, relic and artifact you hold", 16)
+ ui.btn(d, "People", 34, 84, 96, 34, func(): pass, 3, "", 15)
+ ui.btn(d, "Museum", 134, 84, 96, 34, app.open.bind("Museum"), 0, "Every great work, relic and artifact you hold", 15)
+ if app.news("Museum"): ui.alert(d, 228, 86)
  people(app, d)
 
 static func portrait(k):

@@ -84,6 +84,7 @@ static func value(sim, f, from, d, path):
   if sim.has_accord(f.id, d.owner, "Trade pact"): per = int(per * 1.5)
   if d.owner < sim.players.size(): per = int(per * clampf(sim.Money.cross(f, sim.players[d.owner]), 0.7, 1.5))
  if sim.Money.boon(f, "Trade coin"): per = ceili(per * 1.2)
+ if d.owner < sim.players.size() and sim.Ledger.member(sim, f) and sim.Ledger.member(sim, sim.players[d.owner]): per = ceili(per * 1.1)
  return maxi(2, roundi(per * (path.size() - 1) * 0.42))
 
 static func money(sim, f):

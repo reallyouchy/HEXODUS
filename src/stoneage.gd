@@ -155,8 +155,9 @@ static func stage(meshes, people):
  stone(st, Vector3(0.05, -0.012, 0.35), Vector3(0.024, 0.13, 0.018), 0.3, 47.0, LICHEN, 0.12, 0.5, 0.4)
  meshes["Stone circle"] = st.commit()
  st = open()
- hill(st, 0.27, 0.27, 0.12, TURF, 1.0, 1.15)
- meshes["Earth mound"] = st.commit()
+ for j in 3:
+  for row in 3: stone(st, Vector3((j - 1) * 0.023 + 0.008 * (row % 2), -0.03 + row * 0.028, -0.004 * row), Vector3(0.0135, 0.031, 0.021 - 0.003 * row), 0.05 * (j - 1), 80.0 + j * 3 + row, LICHEN.lightened(0.12), 0.0, 0.92, 0.0)
+ meshes["Sea wall"] = st.commit()
  st = open()
  hill(st, 0.24, 0.33, 0.1, TURF, 4.0, 0.8)
  for s in [-1.0, 1.0]: stone(st, Vector3(0.028 * s, -0.01, 0.285), Vector3(0.014, 0.068, 0.014), 0.2 * s, 51.0 + s, LICHEN, 0.0, 0.7, 0.1)

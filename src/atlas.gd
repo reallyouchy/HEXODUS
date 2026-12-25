@@ -2,6 +2,7 @@ extends Control
 const Almanac = preload("res://src/almanac.gd")
 const Arms = preload("res://src/heraldry.gd")
 const Lenses = preload("res://src/lenses.gd")
+const ENEMY = Color("e2322b")
 var game
 var globe
 var ui
@@ -268,8 +269,9 @@ func _draw():
   var pos = globe.screen(q.at, 0.0)
   if pos.x < -900: continue
   pos.y += clampf(150.0 / maxf(globe.range_now, 1.0), 26.0, 64.0)
-  var tone = Color("ff8a70") if q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
-  var mark = "../production/rebel" if q.has("rebel") else ("../production/free" if q.type == "Free" else "")
+  # Barbarian clans fly red whatever they have agreed to.
+  var tone = Color("ff5a4e") if q.type == "Warden" or q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
+  var mark = "../production/rebel" if q.has("rebel") or q.type == "Warden" else ("../production/free" if q.type == "Free" else "")
   var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, [[mark, tone]] if mark else [])
   if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
   if q.hp < 100: bar(Rect2(box.position.x, box.end.y + 3, box.size.x, 6), q.hp / 100.0, Color("e2574c").lerp(Color("79c86a"), q.hp / 100.0))
@@ -280,12 +282,11 @@ func _draw():
     if k in game.WONDERS and k in c.built and c.sites[k] in game.p.seen: named(globe.screen(c.sites[k], 0.5), k, c.owner, game.Emblems.of(k))
  for b in game.beasts:
   if not show.units or b.at not in game.p.vision or globe.range_now > 9.0: continue
-  var spec = game.Wildlife.KINDS[b.kind]
   var pos = globe.screen(b.at, 0.24)
-  var tone = Color("e2413a") if b.has("tribe") else Color("ef7c62") if spec[5] == "hunt" else (Color("e9b769") if spec[5] == "stand" else Color("a8d58c"))
-  # The same round badge that people's units wear, with a paw in it and a rim that says how the animal takes to people.
+  var tone = ENEMY
+  # The same round badge that people's units wear, with a paw in it and the red rim of an enemy.
   pos.y -= 26 if not b.has("tribe") else 26 + clampf(70.0 / maxf(globe.range_now, 1.0), 8.0, 40.0)
-  draw_circle(pos, 14, Color("2a2f1e"))
+  draw_circle(pos, 14, Color("4a1512") if b.has("tribe") else Color("2a2f1e"))
   draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, tone, 2.4, true)
   if b.has("tribe"): picture("../production/rebel", pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
@@ -298,8 +299,10 @@ func _draw():
   done[u.at] = 1
   var pos = globe.screen(u.at, globe.unit_badge(u))
   if walled.has(u.at): pos.x += 42
-  var col = Color(game.CIVS[game.players[u.owner].civ][7])
-  draw_circle(pos, 16, Arms.deep(game, u.owner))
+  # At war their own colours give way to red, so a foe is plain at a glance.
+  var foe = u.owner != game.active and (u.owner in game.p.war or game.active in game.players[u.owner].war)
+  var col = ENEMY if foe else Color(game.CIVS[game.players[u.owner].civ][7])
+  draw_circle(pos, 16, Color("5a1814") if foe else Arms.deep(game, u.owner))
   draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
   draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
   if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))

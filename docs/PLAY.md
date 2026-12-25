@@ -4,6 +4,19 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in 0.39.0
+
+- **Global warming.** The sapling button opens Environment: average temperature, sea level, carbon by people, and a warming meter. The warmer it gets, the more often and the harder weather strikes. Low coast floods for good, after a warning, and whatever stands there is lost, settlements included.
+- **Fighting back.** Sea walls (Engineering) hold the water. Carbon Capture cuts emissions, clean economies let the planet cool, and Climate Control opens planetary cooling and a storm shield. Cool the planet and drowned land rises again.
+- **Three grades of disaster.** Every kind strikes at one of three strengths, such as EF1, EF3 or EF5, and each looks different. Fires stay on country that burns; cracks, snow and landslides stay on land.
+- **World coin.** Discover Cryptocurrency to launch one currency for the whole world. Peoples with the Internet buy, mine and trade in it. Mining adds carbon.
+- **One table for diplomacy.** The world council is part of the Diplomacy window. Peoples sit on the left and city states on the right, each with a face, and the hall fits the number of players. Every session seats a president (+2 votes) and a vice president (+1).
+- **Specific game.** Deer, bison, boar, gazelle and reindeer replace the general meat resource.
+- **Tidier windows.** The museum is a tab of Great people. Government forms are on the left and policies on the right. The top bar keeps only figures for the whole realm. Sound levels are bars, and Advanced visuals is laid out anew. The camera's photo mode is on P.
+- **Friend or foe.** Rings around the faces in the council run red (war), orange, yellow, green and blue (ally). Wild animals, barbarians and anyone you are at war with wear red on the map.
+- **Sea wonders near land.** On generated worlds, reefs, blue holes and island wonders lie within a short sail of a real coast.
+- **Also:** every people starts out knowing Hunting & Gathering, the earth mound is raised out of the ground itself, a stone warrior costs 1 stone, population bars run green, yellow and red, actions you have not unlocked are hidden, every new game rolls a new seed, and the autosave never holds a finished game: "Replay the last turn" goes back to before a defeat.
+
 ## New in 0.37.0
 
 - **Education.** Every city has an education level, raised by schools, scholars and scholarship. The average over your people sets how fast you study: each discovery takes a set number of turns, fewer the better taught you are.

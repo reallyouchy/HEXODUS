@@ -3,7 +3,10 @@ extends RefCounted
 ## Worlds grow from tectonic plates: boundaries raise ranges, arcs and rifts, wind carries
 ## rain off warm seas, currents cool or warm coasts and rivers follow a filled drainage graph.
 ## The cells stay the simulation grid; `sample` turns them into one continuous landscape.
-const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Meat"]
+## Wild herds worth a hunting lodge, each in its own country.
+const GAME = ["Deer", "Bison", "Boar", "Gazelle", "Reindeer"]
+const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Deer", "Bison", "Boar", "Gazelle", "Reindeer"]
+static func game(bio): return {"Ice": "Reindeer", "Tundra": "Reindeer", "Taiga": "Reindeer", "Jungle": "Boar", "Swamp": "Boar", "Marsh": "Boar", "Bog": "Boar", "Savannah": "Gazelle", "Desert": "Gazelle", "Grassland": "Bison"}.get(bio, "Deer")
 const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
 const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
@@ -275,7 +278,7 @@ func start_features(i):
   if n.bio in WETLANDS: f.Wetland = 1.0
   if n.kind == "Hills" or n.res in ["Copper", "Iron", "Gold", "Silver", "Marble"]: f.ore = f.get("ore", 0) + 1
   if n.res == "Gold": f.gold = 1.0
-  if n.res in ["Cattle", "Meat", "Horses", "Sheep"]: f.game = f.get("game", 0) + 1
+  if n.res in ["Cattle", "Horses", "Sheep"] + GAME: f.game = f.get("game", 0) + 1
   if n.res in ["Wheat", "Corn", "Rice"]: f.grain = 1.0
  return f
 
@@ -753,16 +756,16 @@ func generate(s, settings = {}):
   if t.form == "Plateau": t.rug = 0.025
   t.res = ""
   # Deposits follow the ground: ore in the ranges, salt and spice in dry country, herds on grass.
-  var options = ["Meat", "Cattle", "Wheat", "Corn", "Stone", "Sheep", "Barley"]
+  var options = ["Deer", "Cattle", "Wheat", "Corn", "Stone", "Sheep", "Barley"]
   match t.bio:
-   "Ice", "Tundra": options = ["Furs", "Furs", "Aluminium", "Oil", "Meat"]
-   "Taiga": options = ["Wood", "Furs", "Furs", "Meat", "Coal", "Aluminium"]
-   "Forest": options = ["Wood", "Wood", "Furs", "Meat", "Coal", "Grapes" if h > 0.55 else "Potatoes"]
-   "Jungle": options = ["Cocoa", "Rice", "Spices", "Meat", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
+   "Ice", "Tundra": options = ["Furs", "Furs", "Aluminium", "Oil", "Reindeer"]
+   "Taiga": options = ["Wood", "Furs", "Furs", "Reindeer", "Coal", "Aluminium"]
+   "Forest": options = ["Wood", "Wood", "Furs", "Deer", "Coal", "Grapes" if h > 0.55 else "Potatoes"]
+   "Jungle": options = ["Cocoa", "Rice", "Spices", "Boar", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
    "Desert": options = ["Aluminium", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Dates" if t.river >= 0 or coast else "Opals"]
-   "Savannah": options = ["Meat", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds"]
-   "Grassland": options = ["Meat", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
-   "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Meat", "Sugar" if h > 0.68 else "Rice"]
+   "Savannah": options = ["Gazelle", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds"]
+   "Grassland": options = ["Bison", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
+   "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Boar", "Sugar" if h > 0.68 else "Rice"]
   if t.kind != "Plains":
    if boundary[i] <= 3: options = ["Copper", "Tin", "Stone", "Iron", "Gold", "Silver", "Marble", "Copper", "Iron", "Emeralds", "Sapphires", "Jade"]
    else: options = ["Iron", "Stone", "Uranium", "Iron", "Coal", "Marble", "Sheep"]
@@ -847,7 +850,7 @@ func generate(s, settings = {}):
   for a in tiles[id].adj:
    if tiles[a].water or a in starts or tiles[a].kind in ["Volcano", "Mountains"]: continue
    if tiles[a].res in ["Gold", "Iron", "Copper"]: continue
-   if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=["Meat","Wheat","Cattle"][m]
+   if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=[game(tiles[a].bio),"Wheat","Cattle"][m]
    m += 1
   provision(id)
  if opts.get("type", "earth") not in ["earth", "terra"]:
@@ -1500,6 +1503,37 @@ func calm(t):
 
 func polar(t): return t.adj.any(func(a): return tiles[a].bio == "Sea ice")
 
+## How many tiles off a coast a wonder of the sea may lie.
+const OFFSHORE = 3
+## Steps over water from every tile to the nearest land of some size. Specks in the ocean do not count.
+func offing():
+ var gap = PackedInt32Array()
+ gap.resize(tiles.size())
+ gap.fill(99)
+ var seen = {}
+ var edge = []
+ for i in tiles.size():
+  if seen.has(i) or tiles[i].water: continue
+  var mass = [i]
+  seen[i] = true
+  var n = 0
+  while n < mass.size():
+   for a in tiles[mass[n]].adj:
+    if not seen.has(a) and not tiles[a].water:
+     seen[a] = true
+     mass.append(a)
+   n += 1
+  if mass.size() >= 8: edge.append_array(mass)
+ for i in edge: gap[i] = 0
+ var n = 0
+ while n < edge.size():
+  for a in tiles[edge[n]].adj:
+   if gap[a] > gap[edge[n]] + 1:
+    gap[a] = gap[edge[n]] + 1
+    edge.append(a)
+  n += 1
+ return gap
+
 func inland(t): return not t.adj.any(func(a): return tiles[a].water)
 
 ## Whether a tile already is the right place. Land wonders are only ever put where this holds, or,
@@ -1823,6 +1857,7 @@ func place_naturals(earth):
  # The ones that ask most of the land choose first, so that none is crowded out by its neighbours.
  var wanted = opts.get("wonders", range(NATURALS.size()))
  var order = [0, 3, 1, 7, 24, 25, 42, 30, 51, 28, 4, 9, 16, 33, 26, 53, 52, 21, 46, 50, 31, 35, 29, 17, 45, 47, 48, 40, 39, 34, 37, 36, 6, 12, 2, 27, 55, 56, 57, 58, 54, 44, 38, 43, 49, 41, 15, 20, 5, 8, 22, 14, 23, 13, 32, 11, 18, 19, 10].filter(func(k): return k in wanted or float(k) in wanted)
+ var gap = offing()
  for k in order:
   var e = NATURALS[k]
   var target = from_latlon(e[2], e[3])
@@ -1849,7 +1884,10 @@ func place_naturals(earth):
     if k in Landmarks.PEAKS and not calm(t): continue
     if k in [1, 5, 6, 7, 24, 25, 30, 32, 42] and t.kind in ["Mountains", "Volcano"]: continue
     if (k in RIVERINE or k == 25) and not close and pass_ < 2: continue
+    # Wonders of the sea lie within a short sail of a real coast.
+    if k in MARINE_NATURALS and not earth and gap[i] > OFFSHORE and pass_ < 3: continue
     var score = rand.randf() + 5.0 * int(right)
+    if k in MARINE_NATURALS and not earth: score -= 12.0 * maxi(0, gap[i] - OFFSHORE)
     if pass_ > 1: score += 3.0 * int(close) - 60.0 * off_climate(k, t)
     if k == 3: score += t.base * 4.0 + 0.5 * t.adj.filter(func(a): return tiles[a].kind == "Mountains").size()
     if k == 4: score += 1.2 * t.adj.filter(func(a): return tiles[a].river < 0).size() + 0.7 * t.adj.filter(func(a): return tiles[a].bio in ["Savannah", "Grassland", "Jungle"]).size()

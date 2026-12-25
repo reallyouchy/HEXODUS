@@ -188,7 +188,7 @@ static func population(app, d, c, v):
   var good = r[1] / 100.0 if r[3] else 1.0 - r[1] / 100.0
   ui.txt(a, r[0], 6, y, 90, 22, 13, ui.MUTED)
   ui.txt(a, r[2] if r[2] else "%d" % r[1], 102, y, 206, 22, 13, ui.TEXT, false, 2)
-  ui.meter(a, 6, y + 22, 302, r[1] / 100.0, Color("e2574c").lerp(ui.SEA, smoothstep(0.2, 0.7, good)))
+  ui.meter(a, 6, y + 22, 302, r[1] / 100.0, Color("5fcf74") if good >= 0.6 else (Color("f0cd4a") if good >= 0.35 else Color("e2574c")))
   y += 30
  ui.txt(a, "WHAT MOVES LOYALTY   ·   %+.1f A TURN" % sim.Loyalty.change(sim, c), 6, y + 4, 302, 22, 12, ui.GOLD)
  y += 28

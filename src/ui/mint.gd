@@ -7,6 +7,7 @@ static func show(app):
  var sim = app.sim
  var p = sim.p
  var d = app.frame("Currency", 1100, 660)
+ if sim.Ledger.live(sim) or sim.has(sim.Ledger.NEED): ui.btn(d, "World coin", 24, 16, 160, 38, app.open.bind("World coin"), 1, "A coin for every people")
  if not sim.Money.issued(p): return make(app, d)
  var coin = p.coin
  var tone = Color(sim.CIVS[p.civ][7]).lightened(0.2)

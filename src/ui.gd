@@ -225,6 +225,31 @@ func meter(parent, x, y, w, ratio, col = SEA):
  block(parent, x, y, w * clamp(ratio, 0.0, 1.0), 4, col)
 
 ## The same, sideways: one row that the wheel and the bar move left and right.
+## A bar to drag, with its value written at the end. `live` hears every change; `done` only the last one.
+func slider(parent, x, y, w, low, high, step, now, live, done, tip = ""):
+ var s = put(parent, HSlider.new(), x, y, w - 62, 30, true)
+ s.min_value = low
+ s.max_value = high
+ s.step = step
+ s.value = now
+ s.scrollable = false
+ s.tooltip_text = tip
+ var rail = box(Color("0b2029"), LINE, 5)
+ rail.content_margin_top = 5
+ rail.content_margin_bottom = 5
+ var fill = box(SEA, SEA, 5, 0)
+ fill.content_margin_top = 5
+ fill.content_margin_bottom = 5
+ s.add_theme_stylebox_override("slider", rail)
+ s.add_theme_stylebox_override("grabber_area", fill)
+ s.add_theme_stylebox_override("grabber_area_highlight", fill)
+ var word = txt(parent, "%d%%" % roundi(now * 100), x + w - 56, y + 1, 56, 28, 16, PALE, false, 2)
+ s.value_changed.connect(func(v):
+  word.text = "%d%%" % roundi(v * 100)
+  if live.is_valid(): live.call(v))
+ s.drag_ended.connect(func(_c): done.call(s.value))
+ return s
+
 func strip(parent, x, y, w, h, content_w):
  var sc = put(parent, ScrollContainer.new(), x, y, w, h, true)
  sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

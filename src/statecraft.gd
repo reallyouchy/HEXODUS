@@ -206,13 +206,30 @@ func benches(sim):
   for x in sim.towns(f.id):
    mine += x.pop
    puppets += int(sim.Siege.puppet(x))
-  var n = 2 + int(8.0 * mine / maxf(1.0, total)) + int(f.get("legit", 60.0) > 70.0) + int(f.allies.any(func(i): return i < sim.players.size())) + puppets
+  var n = 2 + int(8.0 * mine / maxf(1.0, total)) + int(f.get("legit", 60.0) > 70.0) + int(f.allies.any(func(i): return i < sim.players.size())) + puppets + 2 * int(sim.congress.get("president", -1) == f.id) + int(sim.congress.get("vice", -1) == f.id)
   out.append({"id": f.id, "name": sim.CIVS[f.civ][0], "votes": n, "voice": f.id, "state": false})
  for q in sim.posts:
   if q.type != "Envoy" or q.get("fallen", false): continue
   var patron = q.get("overlord", -1)
   out.append({"id": q.id, "name": q.label, "votes": 1 + int(sim.players[patron].age >= 12 if patron >= 0 else false), "voice": patron if patron >= 0 and patron < sim.players.size() else -1, "state": true})
  return out
+
+## Each session seats a president and a vice president: the two peoples with the most of the hall behind them.
+## The president casts two extra votes and the vice president one.
+func seat_officers(sim, c, rows):
+ var field = rows.filter(func(b): return not b.state).map(func(b): return b.id)
+ var tally = {}
+ for id in field: tally[id] = 0.0
+ for b in rows:
+  var v = favorite(sim, b, field)
+  if v >= 0: tally[v] += b.votes
+ # Warm feelings among the peoples break the tie between equals.
+ for id in field: for o in field: if o != id: tally[id] += clampf(sim.players[o].opinion[id] / 50.0, -1.0, 1.0)
+ field.sort_custom(func(a, b): return tally[a] > tally[b])
+ var before = c.get("president", -1)
+ c.president = field[0] if field else -1
+ c.vice = field[1] if field.size() > 1 else -1
+ if c.president != before and c.president >= 0: note(sim, c, "Council   ·   %s takes the president's chair" % sim.label(c.president))
 
 func total_votes(sim): return benches(sim).reduce(func(a, b): return a + b.votes, 0)
 func votes_of(sim, id): return benches(sim).reduce(func(a, b): return a + (b.votes if b.voice == id else 0), 0)
@@ -290,6 +307,7 @@ func congress_round(sim, rng):
   for f in sim.players: sim.log_event(f.id, "The assembly grew into the " + title(sim))
  if sim.turn < c.next: return
  var rows = benches(sim)
+ seat_officers(sim, c, rows)
  if c.get("election", {}): elect(sim, c, rows)
  elif c.get("motion", {}): weigh_motion(sim, c, rows)
  if c.proposal:

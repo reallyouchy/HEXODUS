@@ -13,6 +13,7 @@ const FINITE = ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Silver", "Urani
 
 var warming = 0.0  # degrees of global warming
 var emissions = 0.0  # this round's total
+var changed = []  # tiles flooded or dried since the globe was last drawn
 
 func jobs(sim, c):
  return c.pop - maxi(0, sim.assign(c).idle - 1)
@@ -45,27 +46,33 @@ func play_round(sim, rng):
  sim.snapshot = true
  emissions = 0.0
  var cities = sim.cities
+ for f in sim.players: f.carbon = 0.0
  for c in cities:
   if c.owner >= sim.players.size(): continue
   var f = sim.players[c.owner]
   var dirt = 0.0
   for b in c.built: dirt += DIRTY.get(b, 0)
   for i in sim.territory(c): dirt += sim.Works.INFRA.get(sim.world.tiles[i].improvement, {}).get("dirt", 0)
+  dirt += sim.Ledger.dirt(sim, f, c)
   if "Fusion Power" in f.tech: dirt *= 0.4
+  if "Carbon Capture" in f.tech: dirt *= 0.5
   if "Recycling center" in c.built: dirt *= 0.5
   if "Ecology" in f.tech: dirt *= 0.75
   if sim.statecraft.active(sim, "Climate pact"): dirt *= 0.6
   dirt *= 1.0 - sim.Governors.sum(sim, c, "clean") / 100.0
   c["pollution"] = clamp(c.get("pollution", 0.0) * 0.9 + dirt, 0.0, 60.0)
   emissions += dirt
+  f.carbon += dirt
+  f.carbon_sum = f.get("carbon_sum", 0.0) + dirt
 		# Crime skims the treasury.
   var cr = crime(sim, c)
   if cr > 40:
    var loss = int(cr / 20)
    f.stock.Gold = max(0, f.stock.Gold - loss)
    if rng.randf() < 0.04: sim.log_event(f.id, "Crime spreads in %s   ·   %d gold lost" % [c.name, loss])
- warming = clamp(warming + emissions * 0.0004 - 0.004, 0.0, 6.0)
+ warming = clamp(warming + emissions * 0.00025 - 0.004, 0.0, 6.0)
  if warming > 0.5: melt(sim, rng)
+ sim.Climate.play_round(sim)
  migrate(sim, rng)
  sim.Loyalty.play_round(sim, rng)
 

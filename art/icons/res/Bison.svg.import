@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://l7p4542ni34i"
-path="res://.godot/imported/Meat.svg-19f951b2fa43a7023dcbdc0fd0c07c27.ctex"
+uid="uid://bmgi7jp2g0ep5"
+path="res://.godot/imported/Bison.svg-429e838643de3cc95a53de27c938febc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/res/Meat.svg"
-dest_files=["res://.godot/imported/Meat.svg-19f951b2fa43a7023dcbdc0fd0c07c27.ctex"]
+source_file="res://art/icons/res/Bison.svg"
+dest_files=["res://.godot/imported/Bison.svg-429e838643de3cc95a53de27c938febc.ctex"]
 
 [params]
 

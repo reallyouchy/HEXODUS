@@ -316,6 +316,7 @@ const ICONS = {
 "Fishing boats": "../production/harbor",
 "Windmill": "../production/windmill",
 "Fort": "../production/castle",
+"Sea wall": "../production/greatwall",
 "Road": "../icons/Road",
 "Railroad": "../production/train",
 "Missile silo": "../production/nuke",
