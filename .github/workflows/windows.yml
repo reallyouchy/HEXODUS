@@ -45,7 +45,7 @@ jobs:
           version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
           python3 tools/windows.py "$version" "$(git rev-parse HEAD | cut -c1-7)"
           mkdir out && mv build/packages/windows-*/*.zip out/
-          cat build/packages/windows-*/SHA256SUMS.txt
+          mv build/packages/windows-* split && cat split/SHA256SUMS.txt
       - name: Offer the complete ZIP
         uses: actions/upload-artifact@v7
         with:
@@ -56,7 +56,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: HEXODUS-windows-split
-          path: build/packages/windows-*/
+          path: split/
           compression-level: 0
           if-no-files-found: error
   windows:
@@ -79,7 +79,7 @@ jobs:
           $zip = Get-Item 'My Downloads/*.zip'
           tar -xf $zip.FullName
           $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
-          $p = Start-Process "$dir/HEXODUS.exe" '--headless --quit-after 300 --log-file ../headless.log' -WorkingDirectory $dir -PassThru
+          $p = Start-Process "$dir/HEXODUS.exe" "--headless --quit-after 300 --log-file `"$pwd\headless.log`"" -WorkingDirectory $dir -PassThru
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'The game did not close' }
           Get-Content headless.log -ErrorAction SilentlyContinue | Select-Object -First 30
           if ($p.ExitCode -ne 0) { throw "The game ended with code $($p.ExitCode)" }
@@ -90,7 +90,7 @@ jobs:
         shell: pwsh
         run: |
           $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
-          $p = Start-Process "$dir/HEXODUS.exe" '--log-file ../window.log' -WorkingDirectory $dir -PassThru
+          $p = Start-Process "$dir/HEXODUS.exe" "--log-file `"$pwd\window.log`"" -WorkingDirectory $dir -PassThru
           Start-Sleep 60
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
