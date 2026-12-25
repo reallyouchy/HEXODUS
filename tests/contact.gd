@@ -93,6 +93,7 @@ func run():
 	print("built in ", Time.get_ticks_msec() - t0, " ms, sites ", sim.cities.size(), " maps ", g.scape.grading.maps.size())
 	audit()
 	quit()
+const AFLOAT = ["Rowboat", "Skiff", "Trawler", "Jetty", "Net buoys", "Fish", "Whales", "Lotus", "Victoria lily", "Reeds"]
 func audit():
 	var s = g.scape
 	var G = s.grading
@@ -154,6 +155,21 @@ func audit():
 				var v = s.ways.gate(i, j)
 				road.meet.append([absf(s.level(v, i) - s.level(v, j)) * K, "%d>%d" % [i, j], i])
 	var chains = links()
+	# Every model on the list against the river: how far its foot reaches into the water.
+	var wet = []
+	for key in s.cache:
+		for e in s.cache[key][1]:
+			if e[0].begins_with("~") or e[0].ends_with("bridge") or not s.meshes.has(e[0]) or e[0] in AFLOAT: continue
+			var v = e[1].origin.normalized()
+			var id = g.w.locate(v, key)
+			var inv = e[1].affine_inverse()
+			var box: AABB = s.meshes[e[0]].get_aabb()
+			if G.feet.get(e[0]) != null: box = AABB(Vector3(G.feet[e[0]].position.x, 0, G.feet[e[0]].position.y), Vector3(G.feet[e[0]].size.x, 0.1, G.feet[e[0]].size.y))
+			for i in [id]:
+				for p in s.stream(i):
+					var o = inv * (p[0] * e[1].origin.length())
+					var far = Vector2(maxf(0.0, absf(o.x - box.get_center().x) - box.size.x * 0.5) * e[1].basis.x.length(), maxf(0.0, absf(o.z - box.get_center().z) - box.size.z * 0.5) * e[1].basis.z.length()).length() * K
+					if far < p[1] * 1000.0: wet.append([p[1] * 1000.0 - far, e[0], id])
 	var show_ = func(title, list, unit = ""):
 		if list.is_empty(): return
 		list.sort_custom(func(a, b): return a[0] > b[0])
@@ -167,6 +183,7 @@ func audit():
 	show_.call("road grade", road.grade, " %")
 	show_.call("road off the ground", road.under)
 	show_.call("roads at a border", road.meet)
+	show_.call("standing in a river", wet)
 	for k in chains.seam: show_.call("seam: " + k, chains.seam[k])
 	show_.call("air under a wall", chains.air)
 	show_.call("wall under the ground", chains.sunk)

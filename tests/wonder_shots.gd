@@ -1,6 +1,6 @@
 extends SceneTree
 ## Every wonder on real ground, seen as the player sees it: from above and from low on the downhill side.
-## The place for each is one the rules of the game allow. SERIES, PART, PARTS, ONLY (a comma list), HEART=1 for those inside towns too, VIEWS.
+## The place for each is one the rules of the game allow. SERIES, PART, PARTS, ONLY (a comma list, which may name infrastructure too), HEART=1 for those inside towns too, VIEWS.
 const Works = preload("res://src/works.gd")
 func _initialize(): call_deferred("run")
 func text(k, d): return OS.get_environment(k) if OS.get_environment(k) else d
@@ -28,7 +28,7 @@ func run():
 		var k = all[n]
 		if n % int(text("PARTS", "1")) != int(text("PART", "0")): continue
 		var at = -1
-		var rule = Works.SITES.get(k, {})
+		var rule = Works.SITES.get(k, Works.INFRA.get(k, {}))
 		for step in w.tiles.size() * 2:
 			var i = (n * 197 + step * 7) % w.tiles.size()
 			var t = w.tiles[i]
@@ -40,7 +40,8 @@ func run():
 			break
 		if at < 0: continue
 		used[at] = true
-		w.tiles[at].wonder = k
+		if Works.INFRA.has(k): w.tiles[at].improvement = k
+		else: w.tiles[at].wonder = k
 		w.tiles[at].owner = 0
 		if w.tiles[at].adj.size() and text("ROADS", "1") == "1":
 			for a in [at] + w.tiles[at].adj: if not w.tiles[a].water and not w.tiles[a].has("natural_id"): w.tiles[a].road = "Road"

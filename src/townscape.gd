@@ -163,6 +163,18 @@ func slope(v, id):
  return maxf(absf(level((v + b.x * e * g.w.spacing).normalized(), id) - h), absf(level((v + b.z * e * g.w.spacing).normalized(), id) - h)) / (e * width())
 
 ## River course through a tile as sampled points with a half width, all in tile widths.
+const Waters = preload("res://src/waters.gd")
+## Water led aside in a tile, as lines of stations like the rivers' own.
+var races = {}
+func waters(i) -> Array: return (g.w.carve[i].get("runs", []) if g.w.carve.has(i) else []) + races.get(i, [])
+func fineness(i) -> int: return g.w.carve[i].get("fine", 0) if g.w.carve.has(i) else 0
+func led(i, runs):
+ if hash(runs) == hash(races.get(i, [])): return
+ if runs: races[i] = runs
+ else: races.erase(i)
+ streams.erase(i)
+ g.reground.call_deferred([i])
+
 func stream(id):
  if streams.has(id): return streams[id]
  var w = g.w
@@ -174,6 +186,7 @@ func stream(id):
   for k in 13:
    var f = k / 12.0
    out.append([w.river_at(i, f)[0], Geology.channel_width(t, q, f)])
+ for line in waters(id): for p in line: out.append([p[0], p[1] / w.spacing])
  streams[id] = out
  return out
 
@@ -284,7 +297,7 @@ func carving(id, t):
   if w.carve.has(id) and w.carve[id].kind == k: return w.carve[id]
   w.carve.erase(id)
   return Estates.seat(self, id, k)
- elif t.improvement in ["Quarry", "Earth mound"]: kind = t.improvement
+ elif t.improvement in ["Quarry", "Earth mound", "Hydro dam", "Tin dredge", "Canal garden"]: kind = t.improvement
  elif t.improvement == "Mine" and t.kind == "Hills": kind = "Mine"
  elif t.improvement in ["Farm", "Plantation"] and t.kind == "Hills":
   kind = "Paddy" if g.sim.shown_res(t) == "Rice" or t.heat > 0.72 and t.wet > 0.5 and t.improvement == "Farm" else "Terrace"
@@ -310,7 +323,10 @@ func carving(id, t):
    var mean = 0.0
    for j in 8: mean += w.landscape(offset(id, 0.4 * sin(j * TAU / 8.0), 0.4 * cos(j * TAU / 8.0)), id)[0] / 8.0
    e.base = mean / W + 0.27
-  "Hoover Dam":
+  "Tin dredge", "Canal garden":
+   if stream(id).is_empty(): return null
+   return Waters.pond(self, id, e) if kind == "Tin dredge" else Waters.garden(self, id, e)
+  "Hoover Dam", "Hydro dam":
    var pts = stream(id)
    if pts.is_empty(): return null
    var best = 0
@@ -334,6 +350,10 @@ func carving(id, t):
      break
    elif w.tiles[id].river >= 0: run = run + rows[0]
    e.line = run
+   if kind == "Hydro dam":
+    e.floor = maxf(0.055, pts[best][1] * 1.15)
+    e.base = Waters.level(self, id, e.at)
+    e.runs = [Waters.tail(self, id, e, yaw)]
   "Terrace", "Paddy":
    e.grid = []
    for j in 37:
@@ -362,13 +382,15 @@ func reshape(i, t):
  else: w.carve[i] = now
  if old == null and now == null: return
  draped.erase(i)
+ streams.erase(i)
  grading.forget(i)
  ways.forget(i)
  greens.erase(i)
  g.recut(i)
  drain(i)
  # A mound is seen from far off, so the coarse ground has to rise too.
- if "Earth mound" in [old.kind if old else "", now.kind if now else ""]: g.reground.call_deferred([i])
+ # And water led aside belongs to the coarse mesh, which carries the rivers.
+ if "Earth mound" in [old.kind if old else "", now.kind if now else ""] or old and old.has("runs") or now and now.has("runs"): g.reground.call_deferred([i])
 
 func drain(i):
  if pools.has(i) and is_instance_valid(pools[i]): pools[i].queue_free()
@@ -1097,7 +1119,7 @@ func infrastructure(i, t, res, out):
    for j in t.adj: if g.w.tiles[j].water: out_to += g.w.tiles[j].p - t.p
    var turned = yaw_to(t.p, t.p + out_to) if out_to.length() > 0.001 else yaw
    put(out, "Moai", spot(t.p, i, turned, 0.55))
-  "Mulberry grove", "Canal garden", "Platform mound", "Tin dredge":
+  "Mulberry grove", "Platform mound":
    bare[i] = 0.9
    put(out, k, spot(t.p, i, yaw, 1.15))
   "Earth mound": bare[i] = 0.7
@@ -1207,13 +1229,26 @@ func infrastructure(i, t, res, out):
    put(out, k, spot(v, i, yaw, 1.7))
    if k == "Coal plant": put(out, "Spoil", spot(offset(i, 0.2, 0.2, yaw), i, yaw, 1.5))
   "Hydro dam":
-   var next = w.tiles[t.river].p if t.river >= 0 else (w.tiles[t.adj[0]].p)
-   var pts = stream(i).duplicate()
-   pts.sort_custom(func(a, b): return a[0].distance_to(t.p) < b[0].distance_to(t.p))
-   var v = pts[0][0] if pts else t.p
-   var tr = spot(v, i, yaw_to(t.p, next), 1.4)
-   tr.origin = v * (g.R + g.w.landscape(v, i)[0] + 0.02 * width())
-   put(out, "Hydro dam", tr)
+   var e = w.carve.get(i)
+   if e == null: return
+   bare[i] = 0.55
+   put(out, k, Transform3D((g.pose(e.at) * Basis(Vector3.UP, e.yaw)).scaled_local(Vector3.ONE * width() * 1.5), e.at * (g.R + e.base + 0.02 * width())))
+   reservoir(i, e, 0.078)
+  "Tin dredge":
+   var e = w.carve.get(i)
+   if e == null: return
+   bare[i] = 0.6
+   put(out, k, Transform3D((g.pose(e.at) * Basis(Vector3.UP, e.yaw)).scaled_local(Vector3.ONE * width() * 1.15), e.at * (g.R + e.base)))
+   # Washed gravel heaped along the bank behind it.
+   for j in 14:
+    var a = e.yaw + PI + 2.2 * (rand(i, j) - 0.5)
+    var v = (e.at + (g.pose(e.at) * Vector3(sin(a), 0, cos(a))) * (0.17 + 0.1 * rand(i, j + 20)) * w.spacing).normalized()
+    if depth(v, i) > 0.15 and ground_ok(v, i, 0.045, 0.6): put(out, "Spoil", spot(v, i, a, 0.7 + 0.5 * rand(i, j + 40), 0.004), 1)
+  "Canal garden":
+   var e = w.carve.get(i)
+   if e == null: return
+   bare[i] = 0.7
+   put(out, k, Transform3D((g.pose(e.at) * Basis(Vector3.UP, e.yaw)).scaled_local(Vector3.ONE * width() * e.k), e.at * (g.R + e.base)))
   "Wind farm":
    var best = []
    for j in 26:
@@ -1402,6 +1437,7 @@ func town(c, out):
   var model = model_for(k, c.owner)
   if model and meshes.has(model): civic.append([k, model])
  if civic.is_empty() and stage > 0: civic.append(["", "Kiosk" if stage < 3 else "Monument"])
+ if "Watermill" not in c.built: for core in cores: led(core, [])
  var ring = 0
  civic.sort_custom(func(a, b): return int(a[0] == "Palace") * 2 + int(a[0] == "Sacred site" and c.has("holy")) > int(b[0] == "Palace") * 2 + int(b[0] == "Sacred site" and c.has("holy")))
  for e in civic:
@@ -1412,7 +1448,13 @@ func town(c, out):
   if k == "Palace": size = 2.3
   elif k == "Sacred site" and c.has("holy"): size = 2.2
   if k == "Harbor": placed = shore(cores)
-  elif k == "Watermill": placed = bank(cores)
+  elif k == "Watermill":
+   placed = bank(cores)
+   if placed:
+    # A weir holds the river back just above the wheel, and the water breaks white below both.
+    var weir = Waters.weir(self, placed[1], placed[0])
+    led(placed[1], weir[1])
+    put(out, "Weir", weir[0])
   if placed == null:
    var far = 0.74 if k in ["Airport", "Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] else 0.0
    var best = INF
@@ -1626,7 +1668,7 @@ func bank(cores):
    var q = pts[mini(pts.size() - 1, pts.find(p) + 1)][0]
    var side = (q - p[0]).cross(p[0]).normalized()
    for e in [1.0, -1.0]:
-    var v = (p[0] + side * e * (p[1] + 0.045) * g.w.spacing).normalized()
+    var v = (p[0] + side * e * (p[1] + 0.038) * g.w.spacing).normalized()
     if level(v, core) > 0.012: return [v, core, yaw_to(v, p[0]) + PI * 0.5]
  return null
 

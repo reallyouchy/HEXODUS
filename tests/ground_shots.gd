@@ -26,6 +26,7 @@ func best(score):
 func place(kind):
 	match kind:
 		"town": return best(func(i, t): return steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.75 else 0.0)
+		"mill": return best(func(i, t): return t.flow * 0.05 + 0.3 - steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.7 else 0.0)
 		"harbor": return best(func(i, t): return 1.0 + steepness(i) if plain(t) and t.form == "Coast" and t.river < 0 and t.adj.filter(func(a): return sim.world.tiles[a].water and sim.world.tiles[a].kind != "Lake").size() in [2, 3] and steepness(i) < 0.16 and absf(t.p.y) < 0.7 else 0.0)
 		"wonder": return best(func(i, t): return steepness(i) if plain(t) and t.river < 0 and open_land(i, 5) and absf(t.p.y) < 0.7 and t.bio not in ["Swamp", "Marsh", "Bog"] else 0.0)
 	return best(func(i, t): return t.flow * 0.02 + 0.3 - absf(steepness(i) - 0.12) if plain(t) and t.river >= 0 and open_land(i, 5) and t.adj.any(func(a): return sim.world.tiles[a].river == i) and absf(t.p.y) < 0.7 else 0.0)
@@ -78,6 +79,10 @@ func run():
 				city(at, pop, ["Palace", "Granary", "Market", "Forge", "Barracks", "Library", "Temple", "City walls", "Aqueduct"])
 				roads(at)
 				work(at, ["Farm", "Mine", "Pasture", "Windmill", "Farm", "Quarry"])
+			"mill":
+				city(at, pop, ["Palace", "Granary", "Market", "Watermill"])
+				roads(at)
+				work(at, ["Farm", "Farm", "Pasture"])
 			"harbor":
 				city(at, pop, ["Palace", "Granary", "Market", "Forge", "Harbor", "Temple", "Lighthouse"])
 				roads(at)

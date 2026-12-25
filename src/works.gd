@@ -165,7 +165,7 @@ const SITES = {
 "Temple of Heaven": {"kinds": ["Plains"], "bios": ["Grassland"], "cool": 0.66, "city": 1.6, "text": "temperate grassland plains"},
 "Borobudur": {"kinds": ["Hills"], "bios": ["Jungle"], "warm": 0.6, "text": "a hill in the jungle"},
 "Shwedagon Pagoda": {"kinds": ["Hills"], "bios": ["Jungle", "Savannah"], "warm": 0.58, "faith": true, "text": "a hill in jungle or hot savannah"},
-"Karnak": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "near": ["river"], "warm": 0.5, "text": "dry plains on a riverbank"},
+"Karnak": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "near": ["bank"], "warm": 0.5, "text": "dry plains on a riverbank"},
 "Newgrange": {"kinds": ["Hills", "Plains"], "bios": ["Grassland"], "near": ["bank", "fresh"], "cool": 0.62, "text": "cool grassland above a river or lake"},
 "Lalibela": {"kinds": ["Hills"], "bios": ["Savannah", "Grassland"], "warm": 0.45, "text": "warm highland hills, green or savannah"},
 "Teotihuacan": {"kinds": ["Plains"], "bios": ["Savannah"], "near": ["hill", "mountain"], "warm": 0.45, "text": "a savannah valley floor below hills or mountains"},
@@ -198,7 +198,7 @@ const SITES = {
 "Temple of Artemis": {"kinds": ["Plains"], "bios": ["Marsh", "Grassland"], "near": ["coast", "fresh"], "warm": 0.4, "text": "low marsh or meadow near the sea or fresh water"},
 "Statue of Zeus": {"kinds": ["Plains"], "bios": ["Forest", "Grassland"], "near": ["hill"], "warm": 0.38, "cool": 0.76, "text": "a green valley floor beside hills"},
 "Mausoleum at Halicarnassus": {"water": true, "isle": true, "warm": 0.42, "city": 2.6, "with": ["Harbor"], "text": "warm shallow water off the shore near the city"},
-"Abu Simbel": {"kinds": ["Hills", "Plains"], "bios": ["Desert"], "near": ["river"], "warm": 0.5, "text": "a desert riverbank, facing the water"},
+"Abu Simbel": {"kinds": ["Hills", "Plains"], "bios": ["Desert"], "near": ["bank"], "warm": 0.5, "text": "a desert riverbank, facing the water"},
 "Terracotta Army": {"kinds": ["Plains"], "bios": ["Grassland", "Forest"], "near": ["hill", "mountain"], "cool": 0.72, "with": ["Barracks"], "text": "green plains of deep soil below hills or mountains"},
 "Pantheon": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "warm": 0.4, "city": 1.6, "with": ["Temple"], "text": "warm, open plains"},
 "Tikal": {"kinds": ["Hills"], "bios": ["Jungle"], "warm": 0.6, "text": "jungle hills"},
@@ -258,6 +258,8 @@ static func suits(sim, id, rule):
  if t.water != rule.get("water", false): return "Needs open water" if rule.get("water", false) else "Needs land"
  if not t.water and (t.kind == "Volcano" or t.kind == "Mountains" and not rule.get("steep", false)): return "Too steep"
  if t.get("navigable", false) and "river" not in rule.get("near", []) and not rule.get("link", false): return "The river covers this ground"
+ # Great works stand beside a river, never on it. Only ghats and dams go down to the water.
+ if rule.has("text") and near(sim, id, "river") and "river" not in rule.get("near", []): return "The river runs through this tile"
  if t.bio == "Sea ice": return "Frozen over"
  if rule.has("isle") and (t.kind != "Shallow ocean" or not t.adj.any(func(j): return not sim.world.tiles[j].water)): return "Needs shallow water beside the shore"
  if rule.has("kinds") and t.kind not in rule.kinds: return "Needs " + words(rule.kinds)

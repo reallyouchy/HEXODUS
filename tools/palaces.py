@@ -217,12 +217,14 @@ def pearl(s):
     for x, z, y in ((-.1, .02, .4), (.09, -.07, -.7), (.03, .13, 1.2)):
         with s.push(x, -.012, z, y): s.loft([(0, .01, -.07), (0, .0, -.03), (0, 0, .03), (0, .014, .075)], [(.004, .008), (.02, .014), (.02, .014), (.003, .01)], '7a4e2c', WOOD, 9, fine=3); s.rod((0, .0, .0), (.004, .11, -.005), .0022, OAK, WOOD); s.add([(0, .11, -.03), (.03, .03, .04), (.0, .025, -.06)], [(0, 1, 2), (2, 1, 0)], 'f4ead2', PLASTER, sheet=True); [s.blob(q * .006, .02, .02 - q * .03, .006, 'a86a44') for q in (-1, 1)]
     for x, z in ((-.03, -.11), (.13, .06), (-.13, .12)): s.blob(x, -.008, z, .008, 'c8483a'); s.blob(x + .014, -.008, z + .01, .006, 'f4efe2')
-def dredge(s):
-    s.box(0, Y, 0, .5, .004, .42, 'b99a6a', EARTH); s.box(.0, -.0095, .02, .34, .002, .22, '5a9a9a', WATER)
-    s.box(-.02, -.008, .02, .16, .022, .07, '6a5a4a', WOOD); s.box(-.04, .014, .02, .1, .045, .055, 'b8b0a0', METAL); s.gable(-.04, .059, .02, .06, .02, .11, 'a8523a', METAL, yaw=pi / 2); s.lathe(-.07, .06, .02, [(.007, 0), (.006, .05)], '3a3634', METAL, 10)
-    s.rod((.04, .04, .02), (.17, -.008, .02), .009, '8a8a88', METAL); [s.box(.05 + i * .02, .046 - i * .0075, .02, .014, .012, .02, '6a4a30', METAL) for i in range(6)]
-    for x, z, k in ((-.18, -.14, 1.), (.17, -.15, .8), (.2, .15, .7)): s.lathe(x, -.012, z, [(.05 * k, 0), (.0, .045 * k)], 'c9b48a', EARTH, 12)
-    [s.tree(x, -.01, z, .09, 'palm') for x, z in ((-.22, .1), (-.2, .17), (.1, -.18), (-.05, .19))]
+def dredge(s):   # afloat: the waterline is at 0, the bucket ladder digs ahead along +x
+    s.loft([(-.1, .004, 0), (-.085, .003, 0), (.045, .003, 0), (.06, .005, 0)], [(.028, .008), (.036, .011), (.036, .011), (.026, .007)], '6a5a4a', WOOD, 8)
+    s.box(-.02, .012, 0, .155, .0025, .074, '8a7458', WOOD)
+    s.box(-.045, .0145, 0, .07, .03, .046, 'b8b0a0', METAL); s.gable(-.045, .0445, 0, .05, .014, .076, '8f5140', METAL, yaw=pi / 2); s.lathe(-.066, .05, .0, [(.006, 0), (.005, .04)], '3a3634', METAL, 10)
+    for z in (-.012, .012): s.rod((.012, .014, z), (.03, .062, z), .0022, OAK, WOOD); s.rod((.048, .014, z), (.03, .062, z), .0022, OAK, WOOD)
+    s.rod((.0, .05, 0), (.12, -.022, 0), .005, '6f7270', METAL); s.rod((.03, .062, 0), (.09, .0, 0), .0009, '3a3634', METAL)
+    for i in range(8): s.box(.006 + i * .0145, .05 - i * .0087, 0, .009, .009, .015, '5a4636', METAL)
+    s.rod((-.075, .036, 0), (-.15, .03, 0), .0045, '7d6a52', WOOD); s.rod((-.1, .012, 0), (-.13, .028, 0), .0016, OAK, WOOD)
 STYLE = dict(zip(range(71), [nile, hellene, sahel, steppe, andes, china, pacific, northern, persia, japan, meso, nile, meso, rome, india, steppe, castle, kraal, baroque, republic, carolingian, islam, ottoman, india, republic, russia, celtic, korea, java, longhouse, kraal, byzantium, baroque, castle, islam, mesopotamia, mesopotamia, mesopotamia, mesopotamia, khmer, pacific, mesopotamia, nile, hellene, hellene, china, rome, aksum, punic, baroque, hunnic, baroque, gabled, mesopotamia, tipis, republic, persia, registan, baroque, india, gopura, svan, castle, sahel, baroque, northern, wat, carolingian, castle, motte, kasbah]))
 
 def mulberry(s):
@@ -230,12 +232,12 @@ def mulberry(s):
     for i in range(5):
         for j in range(4): s.tree(-.16 + i * .08, -.01, -.13 + j * .07, .07, 'round', '5f8f3a')
     s.box(0, -.01, .14, .1, .035, .05, WHITE, PLASTER); s.gable(0, .025, .14, .055, .03, .1, CLAY, TILE, yaw=pi / 2); [s.box(-.12 + i * .02, .0, .15, .014, .022, .001, c) for i, c in enumerate(('c9372f', G, '3f7fb0'))]
-def canals(s):
-    s.box(0, Y, 0, .5, .005, .44, '9a7a4e', CROP)
-    for i in range(6): s.box(-.21 + i * .084, -.009, 0, .058, .008, .42, ('7fa83f', 'c9b04a', '5f8f3a')[i % 3], CROP)
-    for i in range(5): s.box(-.168 + i * .084, -.009, 0, .014, .003, .43, '3f8fb0', WATER)
-    s.box(0, -.009, 0, .48, .0045, .02, '3f8fb0', WATER); [s.tree(x, -.004, z, .08, 'palm') for x, z in ((-.21, .1), (.21, -.12), (.04, .19), (-.04, -.18))]
-    for x in (-.126, .126): s.rod((x, 0, .05), (x, .05, .05), .004, OAK, WOOD); s.rod((x, .05, .0), (x, .062, .12), .003, OAK, WOOD); s.blob(x, .04, 0, .01, '6d5236', PLAIN)
+def canals(s):   # beds between ditches that the land itself holds; the soil line is at 0
+    for i in range(6):
+        for side in (-1, 1): s.box(-.21 + i * .084, -.02, side * .107, .05, .026, .172, ('7fa83f', 'c9b04a', '5f8f3a')[(i + (side > 0)) % 3], CROP, top=.92)
+        for j in range(16): s.blob(-.21 + i * .084 + .014 * ((j % 3) - 1), .008, (-1 if j < 8 else 1) * (.034 + (j % 8) * .021), .0065, ('6f9a38', 'b99f42', '527f34')[(i + (j >= 8)) % 3], LEAF, n=5)
+    [s.tree(x, -.004, z, .08, 'palm') for x, z in ((-.245, .1), (.245, -.12), (.238, .19), (-.24, -.18))]
+    for x in (-.126, .126): s.rod((x, 0, .026), (x, .04, .026), .003, OAK, WOOD); s.rod((x, .036, -.012), (x, .052, .07), .0022, OAK, WOOD); s.rod((x, .036, -.012), (x, .012, -.012), .0006, OAK, WOOD); s.blob(x, .01, -.012, .005, '6d5236', PLAIN)
 def reef(s):
     for x, z, w, d in ((-.12, -.05, .18, .13), (.1, .06, .16, .14), (.07, -.13, .13, .09), (-.08, .13, .11, .08)):
         s.box(x, -.03, z, w, .045, d, '4b4a4c', ROCK, top=.95)

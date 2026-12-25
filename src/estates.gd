@@ -109,7 +109,7 @@ const DATA = {
 "Great Mosque of Samarra": {"c": [0.27, 0.44, 0.05], "s": 0.5, "o": 0.95, "p": "brick", "r": [[-0.24, 0.0, -0.52, 0.0, 0.04]], "t": [5, ["Palm"], "Straw", "Redstone"], "v": [DRY, 40, 0.42, 0.55, 0.95], "n": [["Dates", -0.42, -0.2, -0.42, 0.4, 8, 1.1], ["Dates", 0.33, -0.3, 0.33, 0.35, 8, 1.0]], "a": [["Camel", 8, -0.38, 0.24, 0.07]]},
 "Mahabodhi Temple": {"c": [0.33, 0.27, 0.1], "s": 0.6, "o": 0.9, "p": "turf", "w": [[0.38, 0.08, 0.05, 0.09, 0.15, 0.012]], "g": [[-0.38, 0.0, 0.05, 0.22], [0.0, 0.36, 0.26, 0.05]], "r": [[0.0, 0.26, 0.0, 0.5, 0.04]], "t": [34, ["Sal", "Teak", "Palm"], "Meadow", "Lichen"], "v": [WET, 12, 0.44, 0.53, 0.95],
  "n": [["Prayer flags", -0.2, 0.31, 0.2, 0.31, 4, 1.2]], "e": [["Lotus", 0.38, 0.08, 0, 1.0], ["Stupa", -0.38, 0.1, 0, 0.9]], "a": [["Elephant", 2, -0.3, 0.42, 0.04]]},
-"Varanasi ghats": {"f": "river", "c": [0.46, 0.17, 0.05], "l": 0.045, "s": 1.2, "o": 0.7, "p": "pale", "t": [5, ["Sal", "Palm"], "Meadow", "Lichen"], "v": [DRY + DRY, 60, 0.2, 0.52, 1.0], "e": [["Rowboat", -0.3, 0.26, 1.2, 1.0], ["Rowboat", -0.1, 0.3, 1.7, 1.0], ["Rowboat", 0.12, 0.26, 1.4, 1.0], ["Rowboat", 0.3, 0.33, 1.9, 1.0], ["Mandir", -0.2, -0.25, 0, 1.2]], "a": [["Cow", 4, -0.3, -0.3, 0.06]]},
+"Varanasi ghats": {"f": "river", "q": [0.06, 0.03], "c": [0.46, 0.17, 0.05], "l": 0.045, "s": 1.2, "o": 0.7, "p": "pale", "t": [5, ["Sal", "Palm"], "Meadow", "Lichen"], "v": [DRY + DRY, 60, 0.2, 0.52, 1.0], "e": [["Rowboat", -0.3, 0.26, 1.2, 1.0], ["Rowboat", -0.1, 0.3, 1.7, 1.0], ["Rowboat", 0.12, 0.26, 1.4, 1.0], ["Rowboat", 0.3, 0.33, 1.9, 1.0], ["Mandir", -0.2, -0.25, 0, 1.2]], "a": [["Cow", 4, -0.3, -0.3, 0.06]]},
 "Ise Grand Shrine": {"c": [0.42, 0.325, 0.1], "s": 0.5, "o": 0.85, "p": "turf", "r": [[0.0, 0.3, 0.0, 0.54, 0.035]], "t": [150, ["Cedar", "Cedar", "Fir", "Cedar", "Rowan"], "Fern", "Lichen"], "e": [["Bridge", 0.0, 0.42, 0, 0.9]], "a": [["Deer", 7, -0.3, 0.48, 0.05]], "b": [[-0.48, -0.4, 0.28, 0.2, 1], [0.3, -0.52, 0.3, 0.24, 1]]},
 "Harmandir Sahib": {"c": [0.435, 0.435, 0.03], "l": 0.01, "s": 0.8, "o": 0.95, "p": "marble", "w": [[0.0, 0.0, 0.352, 0.352, 0.02, 0.012, 1]], "t": [4, ["Rowan", "Sal"], "Meadow", "Lichen"], "v": [DRY + MUD, 60, 0.47, 0.57, 0.9], "e": [["Rowboat", 0.24, 0.24, 1.0, 0.8]], "a": [["Cow", 4, 0.5, 0.36, 0.05]]},
 "Fire Temple of Yazd": {"c": [0.325, 0.335, 0.05], "l": 0.01, "s": 0.6, "o": 0.9, "p": "brick", "r": [[0.0, 0.33, 0.0, 0.54, 0.04]], "t": [3, ["Thorn"], "Straw", "Redstone"], "v": [DRY, 60, 0.37, 0.55, 1.0], "n": [["Cypress tree", -0.06, 0.36, -0.06, 0.5, 4, 1.0], ["Cypress tree", 0.06, 0.36, 0.06, 0.5, 4, 1.0]], "a": [["Camel", 5, 0.36, 0.38, 0.05]]},
@@ -180,6 +180,44 @@ static func loose(x, z, hx, hz, r, n1, n2):
 static func surface(g, q): return 0.004 if q[5] == SEA else g.base - q[5] * g.width * g.k
 
 ## Find the wonder a seat on its tile: which way it looks, how much room there is, and how high it stands.
+## The best place beside the water of a tile for something with a given foot: [where, which way it faces, its size].
+static func beside(scape, i, foot, river, most, yaw, home, quay):
+ var best = -9.0
+ var out = [scape.g.w.tiles[i].p, yaw, most]
+ for j in 61:
+  var q = 0.36 * sqrt(j / 60.0)
+  var spot = Vector2(sin(j * scape.GOLDEN), cos(j * scape.GOLDEN)) * q
+  var u = scape.offset(i, spot.x, spot.y)
+  var near = river[0][0]
+  for p in river: if u.distance_to(p[0]) < u.distance_to(near): near = p[0]
+  var face = scape.yaw_to(u, near) if quay else yaw
+  for turn in [0.0, 0.4, -0.4] if quay else [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, PI * 0.5]:
+   var room = berth(scape, i, u, face + turn, foot, river, most, 0.002 if quay else 0.02)
+   var worth = 3.0 * minf(room / most, 1.0) - 0.12 * absf(turn) - 0.35 * spot.distance_to(home)
+   if quay: worth -= 1.5 * u.distance_to(near) / scape.g.w.spacing
+   if worth <= best: continue
+   best = worth
+   out = [u, face + turn, room]
+ return out
+
+## The largest size at which a work fits at a spot: clear of every reach of the river and inside its own tile.
+static func berth(scape, i, u, yaw, foot, river, most, bank = 0.02) -> float:
+ var b: Basis = scape.g.pose(u) * Basis(Vector3.UP, yaw)
+ var room: float = minf(most, 0.62 * maxf(0.3, scape.depth(u, i)) / maxf(foot[2], foot[3]))
+ var hx: float = absf(foot[0]) + foot[2]
+ var hz: float = absf(foot[1]) + foot[3]
+ for n in river.size():
+  # Between two samples of the river as well as at them.
+  for f in [0.0, 0.5]:
+   var p: Vector3 = river[n][0]
+   if f > 0.0:
+    if n + 1 >= river.size() or river[n + 1][0].distance_to(p) > 0.2 * scape.g.w.spacing: continue
+    p = p.lerp(river[n + 1][0], 0.5)
+   var o: Vector3 = (p - u) / scape.g.w.spacing
+   var wide: float = river[n][1] + bank
+   room = minf(room, maxf((absf(o.dot(b.x)) - wide) / hx, (absf(o.dot(b.z)) - wide) / hz))
+ return maxf(room, 0.12)
+
 static func seat(scape, i, k):
  var w = scape.g.w
  var t = w.tiles[i]
@@ -218,37 +256,18 @@ static func seat(scape, i, k):
  var box: AABB = scape.meshes[k].get_aabb() if scape.meshes.has(k) else AABB(Vector3(-d.c[0], 0.0, -d.c[1]), Vector3(d.c[0] * 2.0, 0.2, d.c[1] * 2.0))
  var size = fit(k, box) if scape.meshes.has(k) else 0.5
  var foot = [box.get_center().x, box.get_center().z, box.size.x * 0.5, box.size.z * 0.5]
- if river.size():
-  # Stand where the river leaves the most ground, and take no more than it leaves.
-  var need = maxf(foot[2], foot[3]) + 0.03
-  var best = -1.0
-  var shoreside = d.get("f", "") == "river"
-  # Ghats, colossi and quays belong at the water's edge rather than in mid-field.
-  var want = (0.7 * d.c[1] + 0.3 * d.c[0]) * size + 0.02
-  var fitness = -9.0
-  for j in 37:
-   var q = 0.3 * sqrt(j / 36.0)
-   var u = scape.offset(i, sin(j * scape.GOLDEN) * q, cos(j * scape.GOLDEN) * q)
-   var gap = 0.56 - q * 0.8
-   for p in river: gap = minf(gap, u.distance_to(p[0]) / w.spacing - p[1] - 0.03)
-   var worth = -absf(gap - want) - 2.0 * maxf(0.0, want - gap) - 0.15 * q if shoreside else gap
-   if worth > fitness:
-    fitness = worth
-    best = gap
-    at = u
-  size = minf(size, maxf(best / (want / size if shoreside else need), size * 0.72))
-  if d.get("f", "") == "river":
-   var near = river[0][0]
-   var least = 9.0
-   # The nearest reach of water, with some favour for one on the sunny side.
-   for p in river:
-    var far = p[0].distance_to(at) / w.spacing + 0.14 * absf(wrapf(scape.yaw_to(at, p[0]) - yaw, -PI, PI))
-    if far < least:
-     least = far
-     near = p[0]
-   yaw = scape.yaw_to(at, near)
+ var heart = k in scape.Works.HEART
  # A hill inside a city rises beside the middle of the town, which keeps the ground before it.
- if k in scape.Works.HEART: at = scape.offset(i, sin(yaw) * -0.2, cos(yaw) * -0.2)
+ if heart: at = scape.offset(i, sin(yaw) * -0.2, cos(yaw) * -0.2)
+ if river.size() and k != "Hoover Dam":
+  # Nothing stands on a river. Every spot and a few turns are tried, and the work is only as large as the ground beside
+  # the water allows. The largest wins, then the one that need not turn or move, and for a quay the one nearest the bank.
+  var quay = d.get("f", "") == "river"
+  var home = Vector2(sin(yaw), cos(yaw)) * (-0.2 if heart else 0.0)
+  var got = beside(scape, i, foot, river, size, yaw, home, quay)
+  at = got[0]
+  yaw = got[1]
+  size = got[2]
  var mean = 0.0
  var top = -9.0
  var frame = scape.g.pose(at) * Basis(Vector3.UP, yaw)
@@ -274,8 +293,13 @@ static func seat(scape, i, k):
     e.tone = w.color(w.tiles[j])
     e.neck = Vector2(way.dot(frame.x), way.dot(frame.z)).normalized()
   return e
- if k in scape.Works.HEART: e.land = size
+ if heart: e.land = size
  e.base = ground + d.get("l", 0.0) * W * (maxf(size, ROOM) if d.get("l", 0.0) > 0.05 else size)
+ # The river is led along the foot of the steps, and they go down into it.
+ if d.has("q") and river.size():
+  var lap = scape.Waters.quay(scape, i, e, d.q)
+  e.runs = [lap[0]]
+  e.base = lap[1] + d.q[1] * W * size
  return e
 
 ## [height, how worked it is] at a spot. `h` is the wild land there, `wet` how much river runs through it.

@@ -3,7 +3,7 @@
 ## height field inside one tile and eases back to the natural land at the rim.
 ##
 ## Lengths are in tile widths. facies.w carries how far people reshaped a spot: 0 wild, 1 fully worked.
-const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25, "Earth mound": 0}
+const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25, "Earth mound": 0, "Hydro dam": 103, "Tin dredge": 0, "Canal garden": 0}
 const Estates = preload("res://src/estates.gd")
 ## 1 at a tile's centre, 0 on its rim.
 static func depth(t, v):
@@ -28,6 +28,10 @@ static func swell(g, x, z):
  return sum / maxf(1e-9, share) + 0.07 * g.width * (1.0 - smoothstep(0.0, 0.45, sqrt(x * x + z * z)))
 
 static func shape(w, g, v, c, s):
+ s = work(w, g, v, c, s)
+ return preload("res://src/waters.gd").wade(w, g, v, s, depth(w.tiles[c], v)) if g.has("runs") else s
+
+static func work(w, g, v, c, s):
  var t = w.tiles[c]
  if g.has("d") and g.d.has("c"):
   var deep = depth(t, v)
@@ -131,6 +135,20 @@ static func shape(w, g, v, c, s):
     y = horn
     cut *= 1.0 - smoothstep(0.0, 0.02, horn - g.base)
    y *= W
+  "Hydro dam":
+   # A dam closes the valley between two shoulders of the hills, and the ground above it holds the lake.
+   var gap = 9.0
+   for k in g.line.size() - 1:
+    var ab = g.line[k + 1] - g.line[k]
+    gap = minf(gap, v.distance_to(g.line[k] + ab * clampf((v - g.line[k]).dot(ab) / maxf(1e-12, ab.length_squared()), 0.0, 1.0)) / w.spacing)
+   var shore = smoothstep(0.0, 0.07, gap - g.floor * lerpf(1.0, 1.9, smoothstep(-0.02, -0.14, z)) + 0.03 * n1 + 0.01 * n2)
+   var fall = 1.0 - smoothstep(0.17, 0.42, Vector2(x * 0.92, z if z < 0.0 else z * 2.2).length() + 0.1 * n1 + 0.03 * n2)
+   y = lerpf(h, maxf(h, g.base + W * (0.112 + 0.05 * n1 + 0.012 * n2 + 0.05 * smoothstep(0.12, 0.3, absf(x)))), shore * fall)
+   cut = 0.8 * (1.0 - smoothstep(0.03, 0.08, absf(z))) * shore * fall
+  "Canal garden":
+   # Fields made level just above the water in the ditches.
+   var out = maxf(absf(x) - 0.25 * g.k, absf(z) - 0.22 * g.k)
+   y = lerpf(g.base + 0.004 * W * n2, h, smoothstep(0.0, 0.13, out + 0.03 * n1))
   "Hoover Dam":
    # The river's own valley, deepened between sheer desert walls that grip the dam.
    var gap = 9.0

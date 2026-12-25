@@ -1507,7 +1507,7 @@ func tile_step(job):
   if job.segs.is_empty(): job.at = sides * 2
   else:
    var t = w.tiles[job.id]
-   river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE - 2 * int(job.quick), job.segs, job.known)
+   river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE - 2 * int(job.quick) + scape.fineness(job.id), job.segs, job.known)
   return false
  job.surf = surf_spots(job.id)
  tile_done(job)
@@ -2022,7 +2022,7 @@ func river_lines(id, incoming):
 ## from the nearest streams and takes its level, flow and depth from them, so bends never fold,
 ## tributaries melt together, and mouths open into the sea without a seam.
 const RIVER_FINE = 4
-func river_segs(c):
+func river_segs(c, led = true):
  var near = {}
  for a in [c] + Array(w.tiles[c].adj):
   if w.tiles[a].river >= 0 and w.tiles[a].kind != "Volcano": near[a] = true
@@ -2030,15 +2030,20 @@ func river_segs(c):
  var out = []
  for id in near:
   if not stream_lines.has(id):
-   var segs = []
-   for line in river_lines(id, feeders):
-    for k in line.size() - 1:
-     var run = line[k + 1][0] - line[k][0]
-     # Start, run, both stations, 1 / length squared, midpoint, reach.
-     segs.append([line[k][0], run, line[k], line[k + 1], 1.0 / maxf(1e-9, run.length_squared()), line[k][0] + run * 0.5, run.length() * 0.5 + maxf(line[k][1], line[k + 1][1]) * 1.5])
-   stream_lines[id] = segs
+   stream_lines[id] = []
+   for line in river_lines(id, feeders): stream_lines[id].append_array(river_reaches(line))
   out.append_array(stream_lines[id])
+ # Water that people have led aside: ponds, ditches, mill weirs and the reach before a quay.
+ if led: for a in [c] + Array(w.tiles[c].adj): for line in scape.waters(a): out.append_array(river_reaches(line))
  return out
+
+func river_reaches(line):
+ var segs = []
+ for k in line.size() - 1:
+  var run = line[k + 1][0] - line[k][0]
+  # Start, run, both stations, 1 / length squared, midpoint, reach.
+  segs.append([line[k][0], run, line[k], line[k + 1], 1.0 / maxf(1e-9, run.length_squared()), line[k][0] + run * 0.5, run.length() * 0.5 + maxf(line[k][1], line[k + 1][1]) * 1.5])
+ return segs
 
 ## Split a piece of ground until its mesh is fine, keeping only what lies close to water.
 func river_sheet(st, c, a, b, d, level, segs, known):
