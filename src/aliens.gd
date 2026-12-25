@@ -1,0 +1,224 @@
+extends RefCounted
+## Life that is not ours. Each living world among the stars has a look of its own, drawn from the world seed and its
+## star's name: leaf, soil and sea, plants and beasts put together from a few pieces, and goods that stand beside our
+## own as something new. Where a people arose there, their bodies are put together the same way from an older plan.
+const Stone = preload("res://src/stoneage.gd")
+const BASES = ["Strider", "Winged", "Cephalid", "Mantid", "Saurian", "Fungal", "Crystalline", "Colossus"]
+const TRAITS = {"Strider": "tall walkers with long limbs", "Winged": "light-boned fliers of high places", "Cephalid": "many-armed swimmers who learned the shore", "Mantid": "armored builders with folded arms",
+ "Saurian": "heavy, patient and long-lived", "Fungal": "one mind in many bodies", "Crystalline": "slow growths that think in light", "Colossus": "giants from a heavy world"}
+## What a living world sends home, each the like of something on Earth: [name, what it is like, kind of biome]
+const GOODS = [["cattle", "Cattle", "grassland"], ["spice", "Spices", "jungle"], ["sweetener", "Sugar", "savannah"], ["silk", "Silk", "forest"], ["incense", "Incense", "desert"], ["furs", "Furs", "tundra"],
+ ["pearls", "Pearls", "reef"], ["wine", "Wine", "hills"], ["amber", "Amber", "taiga"], ["dyes", "Dyes", "coast"], ["ivory", "Ivory", "plains"], ["cocoa", "Cocoa", "rainforest"]]
+
+static func rng(sim, name, salt = ""):
+ var r = RandomNumberGenerator.new()
+ r.seed = hash([sim.world.world_seed, name, salt])
+ return r
+
+## Colours and shapes of all that lives around one star.
+static func wild(sim, name):
+ var r = rng(sim, name, "wild")
+ var h = r.randf()
+ var sea = fposmod(h + r.randf_range(0.3, 0.7), 1.0)
+ return {"leaf": Color.from_hsv(h, r.randf_range(0.45, 0.8), r.randf_range(0.4, 0.72)), "bloom": Color.from_hsv(fposmod(h + 0.45, 1.0), 0.7, 0.95), "bark": Color.from_hsv(fposmod(h + 0.12, 1.0), 0.3, 0.38),
+  "sea": Color.from_hsv(sea, r.randf_range(0.45, 0.75), r.randf_range(0.28, 0.5)), "sand": Color.from_hsv(fposmod(h + r.randf_range(-0.12, 0.2), 1.0), 0.35, 0.72), "rock": Color.from_hsv(fposmod(h + 0.5, 1.0), 0.14, 0.45),
+  "air": Color.from_hsv(fposmod(sea + r.randf_range(-0.08, 0.08), 1.0), 0.5, 1.0), "hide": Color.from_hsv(r.randf(), r.randf_range(0.25, 0.6), r.randf_range(0.4, 0.8)), "stem": r.randi() % 4, "legs": [2, 4, 4, 6][r.randi() % 4], "seed": r.randi() % 100000}
+
+## The goods of the living worlds around a star, by their own names.
+static func goods(sim, name):
+ var i = sim.galaxy.find(name)
+ if i < 0 or i == sim.galaxy.home or sim.galaxy.systems[i].habitable < 1: return []
+ var r = rng(sim, name, "goods")
+ var bag = range(GOODS.size())
+ var out = []
+ for k in 2 + mini(2, sim.galaxy.systems[i].habitable): out.append(GOODS[bag.pop_at(r.randi() % bag.size())])
+ return out.map(func(g): return {"name": "%s %s" % [name, g[0]], "like": g[1], "biome": "%s %s" % [name, g[2]]})
+
+## Every good from another world this people can lay hands on: from its colonies, and from partners in a trade compact.
+static func exotics(sim, f):
+ if not f.has("stars"): return []
+ var out = []
+ for name in f.stars.colonies: for g in goods(sim, name): out.append(g.name)
+ var c = f.stars.get("contacts", {})
+ for name in c:
+  if "Trade compact" not in c[name].treaties: continue
+  var q = sim.galaxy.polity(name)
+  if q: for g in goods(sim, sim.galaxy.systems[q.home].name): if g.name not in out: out.append(g.name)
+ return out
+
+# ---- peoples
+
+static func species(sim, q):
+ var r = rng(sim, q.name, "folk")
+ var base = BASES[r.randi() % BASES.size()]
+ var h = r.randf()
+ return {"base": base, "skin": Color.from_hsv(h, r.randf_range(0.25, 0.65), r.randf_range(0.45, 0.85)), "trim": Color.from_hsv(fposmod(h + r.randf_range(0.3, 0.6), 1.0), 0.6, 0.85), "eyes": [1, 2, 2, 3, 4, 6][r.randi() % 6], "arms": [2, 2, 4, 6][r.randi() % 4], "crest": r.randi() % 4,
+  "tall": r.randf_range(0.85, 1.2), "wide": r.randf_range(0.85, 1.25), "eye": Color.from_hsv(r.randf(), 0.7, 1.0), "seed": r.randi() % 1000}
+
+## How far a people has come. They set out at different times, and walk on while we do.
+static func age(sim, q): return clampi(int(q.get("age", 8) + sim.turn * q.get("pace", 0.0)), 0, sim.AGES.size() - 1)
+static func starfaring(sim, q): return age(sim, q) >= 12
+static func radio(sim, q): return age(sim, q) >= 10
+
+## The people who live around this star, if it is anyone's home.
+static func of(sim, name):
+ for q in sim.galaxy.polities: if q.has("home") and sim.galaxy.systems[q.home].name == name: return q
+ return null
+
+# ---- bodies put together from pieces
+
+static func ball(st, at, size, col, lean = 0.0):
+ var last = []
+ var spin = Basis(Vector3.RIGHT, lean)
+ for y in 9:
+  var row = []
+  for x in 13:
+   var a = TAU * x / 12.0
+   var b = PI * y / 8.0
+   var n = Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a))
+   row.append([at + spin * (n * size), (spin * (n / size)).normalized()])
+  if last: for x in 12: for e in [last[x], last[x + 1], row[x], last[x + 1], row[x + 1], row[x]]: Stone.corner(st, e[0], e[1], col, 0)
+  last = row
+
+static func limb(st, pts, r0, r1, col):
+ for k in pts.size() - 1: 
+  Stone.rod(st, pts[k], pts[k + 1], lerpf(r0, r1, k / float(pts.size() - 1)), lerpf(r0, r1, (k + 1) / float(pts.size() - 1)), col, 0, 8)
+  ball(st, pts[k + 1], Vector3.ONE * lerpf(r0, r1, (k + 1) / float(pts.size() - 1)) * 1.04, col)
+
+static var mat
+static func skin():
+ if mat == null:
+  mat = StandardMaterial3D.new()
+  mat.vertex_color_use_as_albedo = true
+  mat.vertex_color_is_srgb = true
+  mat.roughness = 0.62
+  mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ return mat
+
+static func whole(st):
+ var m = MeshInstance3D.new()
+ m.mesh = st.commit()
+ m.material_override = skin()
+ return m
+
+## One of a people, about one unit tall, facing +z.
+static func figure(sp):
+ var st = Stone.open()
+ var s = sp.skin
+ var d = s.darkened(0.25)
+ var t = sp.trim
+ var w = sp.wide
+ var head = Vector3(0, 0.82, 0.03)
+ var skull = Vector3(0.1, 0.12, 0.1)
+ match sp.base:
+  "Strider", "Winged", "Saurian", "Colossus":
+   var bulk = {"Strider": 0.8, "Winged": 0.75, "Saurian": 1.15, "Colossus": 1.5}[sp.base] * w
+   ball(st, Vector3(0, 0.56, 0), Vector3(0.12 * bulk, 0.18, 0.09 * bulk), t)
+   ball(st, Vector3(0, 0.42, 0), Vector3(0.1 * bulk, 0.08, 0.08 * bulk), d)
+   limb(st, [Vector3(0, 0.68, 0), head], 0.045 * bulk, 0.04, s)
+   for x in [-1, 1]:
+    var bend = -0.08 if sp.base in ["Winged", "Saurian"] else 0.05
+    limb(st, [Vector3(x * 0.06 * bulk, 0.4, 0), Vector3(x * 0.075 * bulk, 0.21, bend), Vector3(x * 0.075 * bulk, 0.03, -0.01), Vector3(x * 0.08 * bulk, 0.02, 0.08)], 0.045 * bulk, 0.022, s)
+    for k in int(sp.arms / 2.0): limb(st, [Vector3(x * 0.11 * bulk, 0.66 - k * 0.09, 0), Vector3(x * (0.19 + 0.03 * k) * bulk, 0.5 - k * 0.07, 0.03), Vector3(x * 0.16 * bulk, 0.38 - k * 0.04, 0.12)], 0.032 * bulk, 0.017, s)
+    if sp.base == "Winged":
+     for k in 6: limb(st, [Vector3(x * 0.06, 0.68, -0.07), Vector3(x * (0.2 + k * 0.045), 0.9 - k * 0.075, -0.12), Vector3(x * (0.24 + k * 0.05), 0.62 - k * 0.075, -0.13)], 0.014, 0.006, t.lightened(0.05 * k))
+   if sp.base == "Saurian": limb(st, [Vector3(0, 0.42, -0.06), Vector3(0, 0.24, -0.2), Vector3(0, 0.08, -0.36), Vector3(0, 0.05, -0.5)], 0.07, 0.012, d)
+   if sp.base == "Saurian": skull = Vector3(0.085, 0.085, 0.15)
+   if sp.base == "Winged": Stone.rod(st, head + Vector3(0, -0.02, 0.08), head + Vector3(0, -0.045, 0.2), 0.03, 0.003, t, 0, 8)
+  "Cephalid":
+   head = Vector3(0, 0.66, 0)
+   skull = Vector3(0.15 * w, 0.24, 0.16)
+   ball(st, Vector3(0, 0.42, 0), Vector3(0.12, 0.08, 0.12), d)
+   for k in 8:
+    var a = TAU * k / 8.0
+    var o = Vector3(sin(a), 0, cos(a))
+    limb(st, [Vector3(0, 0.4, 0) + o * 0.07, Vector3(0, 0.3, 0) + o * 0.2, Vector3(0, 0.08, 0) + o * 0.22, Vector3(0, 0.02, 0) + o * (0.32 + 0.05 * (k % 2))], 0.042, 0.012, s if k % 2 else d)
+  "Mantid":
+   skull = Vector3(0.11, 0.075, 0.08)
+   ball(st, Vector3(0, 0.6, 0), Vector3(0.075 * w, 0.17, 0.07), s, 0.15)
+   ball(st, Vector3(0, 0.38, -0.16), Vector3(0.1 * w, 0.1, 0.23), d, -0.35)
+   limb(st, [Vector3(0, 0.72, 0.02), head], 0.03, 0.028, s)
+   for x in [-1, 1]:
+    for k in 2: limb(st, [Vector3(x * 0.06, 0.42, -0.04 - k * 0.12), Vector3(x * 0.24, 0.46, -0.05 - k * 0.2), Vector3(x * 0.28, 0.0, 0.0 - k * 0.26)], 0.022, 0.01, s)
+    limb(st, [Vector3(x * 0.07, 0.68, 0.03), Vector3(x * 0.15, 0.5, 0.14), Vector3(x * 0.11, 0.7, 0.2), Vector3(x * 0.07, 0.52, 0.24)], 0.026, 0.01, t)
+  "Fungal":
+   head = Vector3(0, 0.6, 0.0)
+   skull = Vector3(0.085, 0.1, 0.085)
+   limb(st, [Vector3.ZERO, Vector3(0, 0.25, 0), Vector3(0, 0.55, 0)], 0.11 * w, 0.075, s)
+   ball(st, Vector3(0, 0.74, 0), Vector3(0.27 * w, 0.11, 0.27 * w), t)
+   for k in 9: ball(st, Vector3(sin(k * 2.4) * 0.16, 0.815 - 0.01 * (k % 3), cos(k * 2.4) * 0.16), Vector3.ONE * 0.026, t.lightened(0.35))
+   for x in [-1, 1]: limb(st, [Vector3(x * 0.07, 0.42, 0), Vector3(x * 0.2, 0.34, 0.05), Vector3(x * 0.22, 0.2, 0.12)], 0.026, 0.012, s)
+   for k in 6: limb(st, [Vector3(0, 0.05, 0), Vector3(sin(k * 1.05) * 0.17, 0.0, cos(k * 1.05) * 0.17)], 0.04, 0.01, d)
+  _:
+   head = Vector3(0, 0.6, 0.06)
+   skull = Vector3(0.05, 0.07, 0.05)
+   for k in 11:
+    var a = k * 2.4 + sp.seed
+    var lean = 0.05 + 0.028 * k
+    Stone.rod(st, Vector3(sin(a) * lean * 0.5, 0, cos(a) * lean * 0.5), Vector3(sin(a) * lean, 0.9 - 0.06 * k, cos(a) * lean), 0.06 * w, 0.004, s.lerp(t, (k % 4) / 4.0).lightened(0.12), 0, 6)
+ ball(st, head, skull, s)
+ for k in sp.eyes:
+  var x = (k - (sp.eyes - 1) / 2.0)
+  var span = minf(0.045, 0.15 / sp.eyes)
+  var at = head + Vector3(x * span * 1.35, skull.y * (0.18 + 0.12 * (k % 2) * int(sp.eyes > 3)), skull.z * sqrt(maxf(0.1, 1.0 - pow(x * span * 1.35 / skull.x, 2.0))) * 0.93)
+  ball(st, at, Vector3.ONE * minf(0.026, span * 0.62), Color.WHITE if sp.base != "Mantid" else sp.eye)
+  ball(st, at + Vector3(0, 0, 0.012), Vector3.ONE * minf(0.018, span * 0.42), sp.eye.darkened(0.55))
+ match int(sp.crest):
+  1: for x in [-1, 1]: limb(st, [head + Vector3(x * 0.05, skull.y * 0.8, 0), head + Vector3(x * 0.1, skull.y + 0.09, -0.02), head + Vector3(x * 0.07, skull.y + 0.17, 0.02)], 0.016, 0.004, t)
+  2: for k in 5: Stone.rod(st, head + Vector3(0, skull.y * (0.95 - 0.12 * k), -skull.z * 0.22 * k), head + Vector3(0, skull.y + 0.07 - 0.03 * k, -0.03 - skull.z * 0.42 * k), 0.018, 0.002, t, 0, 6)
+  3: for x in [-1, 1]: ball(st, head + Vector3(x * skull.x * 1.1, 0.01, -0.02), Vector3(0.012, 0.07, 0.04), t)
+ var m = whole(st)
+ m.scale = Vector3(1, sp.tall, 1)
+ return m
+
+## A plant of a living world: [0] tree, [1] bush, [2] flower.
+static func plant(w, size_ = 0):
+ var st = Stone.open()
+ var r = RandomNumberGenerator.new()
+ r.seed = w.seed + size_
+ if size_ == 0:
+  match w.stem:
+   0:
+    limb(st, [Vector3.ZERO, Vector3(0.03, 0.35, 0), Vector3(-0.02, 0.7, 0.02)], 0.06, 0.035, w.bark)
+    for k in 7: ball(st, Vector3(sin(k * 2.4) * 0.2, 0.72 + 0.06 * (k % 3), cos(k * 2.4) * 0.2), Vector3(0.19, 0.11, 0.19), w.leaf.lightened(0.05 * (k % 3)))
+   1:
+    limb(st, [Vector3.ZERO, Vector3(0, 0.5, 0), Vector3(0.04, 0.95, 0)], 0.05, 0.02, w.bark)
+    for k in 5: ball(st, Vector3(0.008 * k, 0.32 + 0.15 * k, 0), Vector3(0.28 - 0.045 * k, 0.03, 0.28 - 0.045 * k), w.leaf.lightened(0.06 * k))
+   2:
+    for k in 9:
+     var o = Vector3(sin(k * 2.4), 0, cos(k * 2.4))
+     limb(st, [o * 0.03, o * 0.1 + Vector3(0, 0.5, 0), o * 0.28 + Vector3(0, 0.72 + 0.03 * k, 0), o * 0.42 + Vector3(0, 0.55, 0)], 0.032, 0.008, w.leaf if k % 2 else w.leaf.darkened(0.2))
+     if k % 3 == 0: ball(st, o * 0.42 + Vector3(0, 0.55, 0), Vector3.ONE * 0.05, w.bloom)
+   _:
+    limb(st, [Vector3.ZERO, Vector3(0, 0.6, 0)], 0.09, 0.06, w.bark.lightened(0.2))
+    ball(st, Vector3(0, 0.68, 0), Vector3(0.33, 0.15, 0.33), w.leaf)
+    for k in 8: ball(st, Vector3(sin(k * 2.4) * 0.2, 0.79, cos(k * 2.4) * 0.2), Vector3.ONE * 0.035, w.bloom)
+ elif size_ == 1:
+  for k in 8: ball(st, Vector3(r.randfn(0, 0.12), 0.08 + r.randf() * 0.1, r.randfn(0, 0.12)), Vector3(0.09, 0.08, 0.09), w.leaf.darkened(r.randf() * 0.25))
+  for k in 6: ball(st, Vector3(r.randfn(0, 0.12), 0.2, r.randfn(0, 0.12)), Vector3.ONE * 0.022, w.bloom)
+ else:
+  limb(st, [Vector3.ZERO, Vector3(0.02, 0.2, 0), Vector3(0, 0.34, 0.03)], 0.016, 0.01, w.leaf)
+  for k in 6: ball(st, Vector3(sin(k * 1.05) * 0.06, 0.35, 0.03 + cos(k * 1.05) * 0.06), Vector3(0.045, 0.014, 0.045), w.bloom)
+  ball(st, Vector3(0, 0.36, 0.03), Vector3.ONE * 0.03, w.leaf.lightened(0.5))
+ return whole(st)
+
+## A grazing beast of a living world, facing +z.
+static func beast(w):
+ var st = Stone.open()
+ var h = w.hide
+ ball(st, Vector3(0, 0.34, 0), Vector3(0.13, 0.13, 0.25), h)
+ ball(st, Vector3(0, 0.45, 0.02), Vector3(0.09, 0.05, 0.17), h.darkened(0.2))
+ var pairs = maxi(1, int(w.legs / 2.0))
+ for k in pairs:
+  var z = 0.0 if pairs == 1 else lerpf(0.17, -0.17, k / float(pairs - 1))
+  for x in [-1, 1]: limb(st, [Vector3(x * 0.08, 0.28, z), Vector3(x * 0.11, 0.15, z + 0.03), Vector3(x * 0.1, 0.0, z)], 0.036, 0.018, h.darkened(0.12))
+ var necks = 2 if w.seed % 5 == 0 else 1
+ for n in necks:
+  var x = (n - (necks - 1) / 2.0) * 0.16
+  limb(st, [Vector3(x * 0.5, 0.4, 0.2), Vector3(x, 0.54, 0.32), Vector3(x, 0.58, 0.4)], 0.055, 0.04, h)
+  ball(st, Vector3(x, 0.58, 0.43), Vector3(0.05, 0.045, 0.085), h.lightened(0.1))
+  for e in [-1, 1]:
+   ball(st, Vector3(x + e * 0.042, 0.605, 0.45), Vector3.ONE * 0.012, Color("15100c"))
+   limb(st, [Vector3(x + e * 0.03, 0.62, 0.4), Vector3(x + e * 0.1, 0.72, 0.36), Vector3(x + e * 0.08, 0.82, 0.42)], 0.016, 0.004, w.bloom.lerp(Color("e8dcc0"), 0.6))
+ limb(st, [Vector3(0, 0.38, -0.23), Vector3(0, 0.34, -0.36), Vector3(0, 0.2, -0.42)], 0.03, 0.008, h)
+ return whole(st)

@@ -208,19 +208,32 @@ func begin(_sim, f, name):
  if not f.has("study"): f.study = {}
  f.study[name] = 0.0
 
-## What another people teaches of a discovery they have. A teacher far ahead can hand it over whole; near equals can
-## spare their neighbour half the work and no more. Progress runs to 6, which is the whole price.
+## Contact with a people who know a discovery adds up out of sight until there is enough of it. Then it is given at
+## once: half the price from a people not far ahead, or the whole of it from one far ahead.
 const LEAP = 8
+const FULL = 6.0
 func share(f, name, n, teacher):
- if not f.has("progress"): f.progress = {}
- var now = f.progress.get(name, 0.0)
- var most = 6.0 if teacher.tech.size() - f.tech.size() >= LEAP else 3.0
- f.progress[name] = maxf(now, minf(most, now + n))
+ for k in ["progress", "contact", "taught"]: if not f.has(k): f[k] = {}
+ var gift = 6.0 if teacher.tech.size() - f.tech.size() >= LEAP else 3.0
+ var had = f.taught.get(name, 0.0)
+ if had >= gift: return
+ f.contact[name] = f.contact.get(name, 0.0) + n
+ # Half once given becomes the whole as soon as the gap has grown.
+ if f.contact[name] < FULL and had == 0.0: return
+ f.contact.erase(name)
+ f.taught[name] = gift
+ f.progress[name] = minf(6.0, f.progress.get(name, 0.0) + gift - had)
+ var sim = keeper.get_ref() if keeper else null
+ if sim: sim.log_event(f.id, "%s learned from %s   ·   %d%%" % [name, sim.label(teacher.id), 50 if gift < 6.0 else 100])
+
+## How near the next gift is, from 0 to 1.
+func contact(f, name): return clampf(f.get("contact", {}).get(name, 0.0) / FULL, 0.0, 1.0)
+func share_of(sim, f, name): return output(sim, f) / price(name) * 100.0
 
 func grant(f, name):
  if name in f.tech: return
  f.tech.append(name)
- for field in ["progress", "wait", "study"]: f.get(field, {}).erase(name)
+ for field in ["progress", "wait", "study", "contact", "taught"]: f.get(field, {}).erase(name)
 
 ## One turn of learning. Each people studies one discovery at a time, with all the science its cities make. Rivals
 ## choose for themselves; a human's goal begins by itself once its requirement is met. Returns names learned this turn.

@@ -36,12 +36,14 @@ func discover(sim, f):
   var q = gx.polity_of(i)
   if q and not c.has(q.name):
    c[q.name] = {"met": sim.turn, "rel": q.temper, "treaties": [], "pending": []}
-   sim.log_event(f.id, "First contact   ·   the %s answered from %s" % [q.name, gx.systems[q.home].name])
+   sim.log_event(f.id, ("First contact   ·   the %s answered from %s" % [q.name, gx.systems[q.home].name]) if sim.Aliens.radio(sim, q) else ("Life   ·   the %s live at %s, in their %s age" % [q.name, gx.systems[q.home].name, sim.AGES[sim.Aliens.age(sim, q)].to_lower()]))
 
 func propose(sim, f, name, kind):
  var c = contacts(f)
  if not c.has(name): return "No contact"
  var row = c[name]
+ var who = sim.galaxy.polity(name)
+ if who and not sim.Aliens.radio(sim, who) and kind not in ["Greetings", "Trade compact"]: return "They have never heard a voice from the sky"
  if kind in row.treaties: return "Already agreed"
  if row.pending.any(func(x): return x.kind == kind): return "Awaiting their reply"
  if kind == "Union charter" and row.treaties.size() < 2: return "Agree two treaties first"

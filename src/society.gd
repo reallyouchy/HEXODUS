@@ -95,6 +95,8 @@ func happiness(sim, c):
  var content = 40 + int(sim.health(c) * 0.42)
  for b in DELIGHTS: if b in c.built: content += DELIGHTS[b]
  content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 2 * mini(4, c.works.size())
+ # Goods from other worlds are like nothing at home.
+ if f.has("stars"): content += mini(10, sim.Aliens.exotics(sim, f).size())
  content -= unemployed(sim, c) * 4 + int(c.get("pollution", 0.0) * 0.4)
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)

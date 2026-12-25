@@ -7,6 +7,7 @@ uniform sampler2D bump : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D cloud : hint_default_black, repeat_enable, filter_linear_mipmap;
 uniform sampler2D lamps : hint_default_black, repeat_enable, filter_linear;
 uniform float relief = 0.0;
+uniform vec3 tint : source_color = vec3(1.0);
 uniform float sea = 0.0;
 uniform float cloudy = 0.0;
 uniform vec4 air : source_color = vec4(0.5, 0.7, 1.0, 0.0);
@@ -34,6 +35,7 @@ void fragment() {
 		nb = normalize(n + (t * d.x + b * d.y) * relief);
 	}
 	vec4 c = texture(map, UV);
+	c.rgb *= tint;
 	float raw = dot(n, l);
 	float day = smoothstep(-0.06 - air.a * 0.12, 0.22, raw);
 	float lit = max(dot(nb, l), 0.0) * day;

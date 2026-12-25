@@ -97,8 +97,7 @@ func refresh():
 
 func _process(delta):
  if not visible or cosmos == null: return
- var near = clampf(1.0 - (distance - 60.0) / 200.0, 0.0, 1.0)
- aim(delta, nodes[selected].position * near if selected and nodes.has(selected) else Vector3.ZERO)
+ aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
  marker.visible = selected != "" and nodes.has(selected)
  if marker.visible:
   marker.position = nodes[selected].position

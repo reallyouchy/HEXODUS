@@ -32,12 +32,26 @@ func ball(r, mat, detail = 48):
 func world_mat(name, kind, order = 0):
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/world.gdshader")
- var k = SKIN.get(name, ["moon", "icemoon", "sulfur"][order % 3] if kind == "Moon" else "ember")
+ var b = system.find(name)
+ if b and b.get("living", false): return living_mat(b)
+ var k = b.skin if b and b.has("skin") else SKIN.get(name, ["moon", "icemoon", "sulfur"][order % 3] if kind == "Moon" else "ember")
  mat.set_shader_parameter("map", load("res://art/space/%s.webp" % k))
- if ResourceLoader.exists("res://art/space/%s_n.webp" % k):
+ if b and b.has("tint"): mat.set_shader_parameter("tint", b.tint)
+ # Craters belong on dead rock. The home world wears its own map and none of them.
+ if name != system.home_body() and ResourceLoader.exists("res://art/space/%s_n.webp" % k) or not system.own and ResourceLoader.exists("res://art/space/%s_n.webp" % k):
   mat.set_shader_parameter("bump", load("res://art/space/%s_n.webp" % k))
   mat.set_shader_parameter("relief", 0.9)
  if AIR.has(name): mat.set_shader_parameter("air", AIR[name])
+ return mat
+
+## A living world of another star, in the colours of its own leaf, soil and sea.
+func living_mat(b):
+ var w = sim.Aliens.wild(sim, system.star.name)
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/terra.gdshader")
+ var q = sim.Aliens.of(sim, system.star.name)
+ for e in [["seed", fposmod(b.seed * 0.137, 60.0)], ["level", 0.44 + 0.12 * fposmod(b.seed * 0.01, 1.0)], ["sea", w.sea], ["shore", w.sand], ["leaf", w.leaf], ["plain", w.leaf.lerp(w.sand, 0.55)], ["rock", w.rock], ["air", w.air], ["cloud", preload("res://art/space/clouds.webp")],
+  ["lights", clampf((sim.Aliens.age(sim, q) - 3) / 8.0, 0.0, 1.3) if q else 0.0]]: mat.set_shader_parameter(e[0], e[1])
  return mat
 
 ## The people's own planet, painted from its map as it stands today, with the lamps of its cities.
@@ -134,7 +148,7 @@ func build(sys, s):
  light.omni_attenuation = 0.05
  light.light_color = Color("fff2dc")
  add_child(light)
- var hot = {"F7": Color(1.0, 0.98, 0.96), "G2": Color(1.0, 0.95, 0.84), "G5": Color(1.0, 0.92, 0.78), "G8": Color(1.0, 0.89, 0.72), "K1": Color(1.0, 0.8, 0.58)}.get(system.star["class"], Color(1.0, 0.95, 0.84))
+ var hot = {"F7": Color(1.0, 0.98, 0.96), "G2": Color(1.0, 0.95, 0.84), "G5": Color(1.0, 0.92, 0.78), "G8": Color(1.0, 0.89, 0.72), "K1": Color(1.0, 0.8, 0.58)}.get(system.star["class"], {"O": Color(0.62, 0.75, 1.0), "B": Color(0.7, 0.82, 1.0), "A": Color(0.86, 0.92, 1.0), "F": Color(1.0, 0.98, 0.96), "K": Color(1.0, 0.8, 0.58), "M": Color(1.0, 0.6, 0.42)}.get(system.star["class"], Color(1.0, 0.95, 0.84)))
  var sm = ShaderMaterial.new()
  sm.shader = preload("res://art/star.gdshader")
  sm.set_shader_parameter("map", preload("res://art/space/sun.webp"))
@@ -142,7 +156,22 @@ func build(sys, s):
  var sun = ball(SUN, sm, 64)
  sun.set_meta("wide", SUN)
  add_child(sun)
- nodes["Star"] = sun
+ nodes[system.key] = sun
+ if system.star.get("kind", "") == "Binary":
+  var twin = ball(SUN * 0.55, sm.duplicate(), 48)
+  twin.material_override.set_shader_parameter("tint", Color(1.0, 0.66, 0.42))
+  twin.position = Vector3(SUN * 1.9, 0, 0)
+  sun.add_child(twin)
+ if system.star.get("kind", "") == "Black hole":
+  sun.material_override = skin(Color.BLACK, 0.0)
+  var disc = MeshInstance3D.new()
+  disc.mesh = annulus(SUN * 1.3, SUN * 3.4)
+  var dm = glow(Color(1.0, 0.6, 0.28, 0.9))
+  dm.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+  dm.cull_mode = BaseMaterial3D.CULL_DISABLED
+  disc.material_override = dm
+  disc.rotation.x = 0.25
+  sun.add_child(disc)
  var crown = MeshInstance3D.new()
  var q = QuadMesh.new()
  q.size = Vector2.ONE * SUN * 12.0
@@ -168,7 +197,7 @@ func build(sys, s):
   axis.rotation = Vector3(0.0, 0.7, LEAN.get(b.name, 0.08))
   holder.add_child(axis)
   var mat = world_mat(b.name, b.kind)
-  if b.home: home_paint(mat)
+  if b.home and system.own: home_paint(mat)
   var m = ball(r, mat, 72 if b.radius > 0.5 or b.home else 48)
   axis.add_child(m)
   dress[b.name] = {"ball": m, "mat": mat, "axis": axis, "r": r}
@@ -177,9 +206,9 @@ func build(sys, s):
    am.shader = preload("res://art/air.gdshader")
    am.set_shader_parameter("tint", AIR[b.name])
    holder.add_child(ball(r * 1.05, am, 48))
-  if b.name in ["Ochre", "Glacier"]:
-   var a = r * (1.28 if b.name == "Ochre" else 1.7)
-   var z = r * (2.3 if b.name == "Ochre" else 1.8)
+  if b.name in ["Ochre", "Glacier"] or b.get("ringed", false):
+   var a = r * (1.28 if b.name != "Glacier" else 1.7)
+   var z = r * (2.3 if b.name != "Glacier" else 1.8)
    var ring_ = MeshInstance3D.new()
    ring_.mesh = annulus(a, z)
    var rm = ShaderMaterial.new()
@@ -189,7 +218,7 @@ func build(sys, s):
    ring_.material_override = rm
    axis.add_child(ring_)
    dress[b.name].ring = rm
-   if b.name == "Ochre":
+   if b.name != "Glacier":
     mat.set_shader_parameter("ring_in", a)
     mat.set_shader_parameter("ring_out", z)
   if b.kind == "Comet": add_tails(holder)
@@ -290,7 +319,7 @@ func body_pos(b, turn):
  return Vector3(dir.x, 0, dir.y) * scale_au(p.length())
 
 func spot_of(name, turn):
- if name == "Star": return Vector3.ZERO
+ if name == system.key: return Vector3.ZERO
  var host = system.parent_of(name)
  if host:
   var moon = system.find(name)
@@ -298,18 +327,17 @@ func spot_of(name, turn):
   return body_pos(host, turn) + Vector3(cos(t), 0, sin(t)) * moon.r
  return body_pos(system.find(name), turn)
 
-func size_of(name): return SUN * 1.25 if name == "Star" else nodes[name].get_meta("wide", 0.2) if nodes.has(name) else 0.3
+func size_of(name): return SUN * 1.25 if name == system.key else nodes[name].get_meta("wide", 0.2) if nodes.has(name) else 0.3
 
 ## Everything people have put into space: stations, collectors, shields, fleets, probes and tugs.
-const PARTS = {"Solar collector": "collector", "Orbital shipyard": "station", "Orbital habitat": "station", "Fuel depot": "ship", "Belt foundry": "station", "Ice observatory": "probe", "Radiation shield": "collector"}
+const PARTS = {"Orbital battery": "battery", "Asteroid mine": "mine", "Surface mine": "mine", "Cloud scoop": "scoop", "Ice drill": "scoop", "Antimatter ring": "synchrotron", "Solar collector": "collector", "Orbital shipyard": "station", "Orbital habitat": "station", "Fuel depot": "ship", "Belt foundry": "station", "Ice observatory": "probe", "Radiation shield": "collector"}
 var riders = []
 func furnish():
  for c in moving.get_children(): c.queue_free()
  riders = []
+ crew = {}
  if sim == null: return
- var f = sim.p
  var R = sim.Realms
- var tone = Color(sim.CIVS[f.civ][7])
  var placed = {}
  var hang = func(thing, place, size, lift = 0.0):
   moving.add_child(thing)
@@ -317,59 +345,93 @@ func furnish():
   var k = placed.get(place, 0)
   placed[place] = k + 1
   riders.append({"node": thing, "place": place, "far": size_of(place) * 1.45 + 0.09 + 0.05 * k, "from": k * 2.1, "lean": 0.35 * (k % 3 - 1), "pace": 0.5 - 0.05 * mini(k, 6), "lift": lift})
- for place in f.space.get("sites", {}): hang.call(craft("station", tone), place, 0.16)
- if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.18)
- if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.1)
- for place in R.state(f).built:
-  if place != "Star" and system.find(place) == null: continue
-  for k in R.state(f).built[place]:
-   if k == "Dyson swarm": swarm(tone)
-   else: hang.call(craft(PARTS.get(k, "station"), tone), place, 0.3 if place == "Star" else 0.17)
- for s in R.state(f).fleet:
-  if s.scale != "planetary": continue
-  var ship = craft(craft_kind(s.unit.kind), tone)
-  var mark = badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.35), 0.0003, 70)
-  ship.add_child(mark)
-  if not s.to: hang.call(ship, s.at, 0.2)
-  else:
-   moving.add_child(ship)
-   ship.scale = Vector3.ONE * 0.24
-   riders.append({"node": ship, "trip": [s.at, s.to, s.since, s.due]})
-   path(s.at, s.to, s.since, s.due, tone)
- for m in f.space.get("missions", []):
-  var probe = craft("probe", tone)
-  moving.add_child(probe)
-  probe.scale = Vector3.ONE * 0.2
-  probe.add_child(badge(sim.Emblems.of("Satellite"), Color("ffdc78"), 0.00026, 70))
-  riders.append({"node": probe, "trip": [system.bodies[2].name, m.target, m.launched, m.arrive]})
-  path(system.bodies[2].name, m.target, m.launched, m.arrive, Color("ffdc78"))
- for w in R.state(f).work:
-  if R.PROJECTS[w.kind][0] != "planetary": continue
-  var home = system.bodies[2].name
-  var tug = craft("ship", tone)
-  moving.add_child(tug)
-  tug.scale = Vector3.ONE * 0.22
-  tug.add_child(badge(sim.Emblems.of(w.kind), Color("ffdc78"), 0.0003, 70))
-  var since = w.get("since", w.due - R.PROJECTS[w.kind][5])
-  if w.kind in ["Asteroid capture", "Comet harvest"]:
-   # Out empty, home again with the rock in tow.
-   var rock = ball(0.42, skin(Color("8a7a68") if w.kind == "Asteroid capture" else Color("cfe6f2"), 0.1), 10)
-   rock.position = Vector3(0, 0, 0.9)
-   tug.add_child(rock)
-   riders.append({"node": tug, "round": [home, w.place, since, w.due], "rock": rock})
-   path(w.place, home, (since + w.due) / 2.0, w.due, Color("ffb765"))
-  elif w.kind == "Giant skimming":
-   riders.append({"node": tug, "skim": w.place})
-   tug.add_child(flare(1.6, Color(1.0, 0.7, 0.4, 0.8)))
-  elif w.kind == "Grand tour": riders.append({"node": tug, "tour": [since, w.due]})
-  else: riders.append({"node": tug, "place": w.place, "far": size_of(w.place) * 1.9, "from": 0.0, "lean": 0.4, "pace": 0.8, "lift": 0.0})
- if R.state(f).get("guard", 0) or "Planetary defense" in R.state(f).done:
-  var am = ShaderMaterial.new()
-  am.shader = preload("res://art/air.gdshader")
-  am.set_shader_parameter("tint", Color(0.35, 1.0, 0.85, 0.55))
-  var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
-  moving.add_child(shell)
-  riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+ var fix = func(thing, place):
+  moving.add_child(thing)
+  riders.append({"node": thing, "fixed": place, "spin": 0.05})
+ var name = system.star.name if not system.own else sim.galaxy.systems[sim.galaxy.home].name
+ for f in sim.players:
+  var mine = f.id == sim.p.id
+  if not mine and not f.has("realm"): continue
+  var tone = Color(sim.CIVS[f.civ][7])
+  var r = R.state(f)
+  var known = func(place): return mine or place == system.key or place == system.home_body() or sim.p.space.probed.has(place)
+  for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.16)
+  if system.own and mine:
+   if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.18)
+   if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.1)
+  for place in r.built:
+   if place == name:
+    for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(monument(k, minf(SUN, scale_au(system.bodies[0].a) * 0.24) if k == "Ringworld" and system.bodies else SUN, tone), system.key)
+   if not nodes.has(place) or not known.call(place): continue
+   for k in r.built[place]:
+    if k == "Dyson swarm": swarm(tone)
+    elif k in ["Space elevator", "Moon ring", "Dyson sphere"]: fix.call(monument(k, nodes[place].get_meta("wide", 0.2), tone), place)
+    elif k == "Dreadmoon":
+     var m = monument(k, maxf(0.16, size_of(place) * 0.55), tone)
+     moving.add_child(m)
+     riders.append({"node": m, "place": place, "far": size_of(place) * 2.6 + 0.2, "from": 1.0, "lean": 0.15, "pace": 0.12, "lift": 0.0})
+    else: hang.call(craft(PARTS.get(k, "station"), tone), place, 0.3 if place == system.key else 0.17)
+  for j in r.get("yard", []):
+   if not nodes.has(j.place) or not mine: continue
+   var frame = craft("station", Color("ffdc78"))
+   frame.add_child(badge(sim.Emblems.of(sim.title(j.kind)), Color("ffdc78"), 0.0003, 70))
+   hang.call(frame, j.place, 0.12)
+  for s in r.fleet:
+   if s.scale != "planetary" or not nodes.has(s.at) or not (known.call(s.at) or s.to and known.call(s.to)): continue
+   var ship = craft(craft_kind(s.unit.kind), tone)
+   var hurt = s.unit.hp < 50
+   ship.add_child(badge(sim.Emblems.of(s.unit.kind), Color("ff8a70") if f.id in sim.p.war else tone.lightened(0.35), 0.0003, 70))
+   if hurt: ship.add_child(flare(0.9, Color(1.0, 0.45, 0.2, 0.5)))
+   crew[s.unit.uid] = ship
+   if not s.to: hang.call(ship, s.at, 0.2)
+   else:
+    moving.add_child(ship)
+    ship.scale = Vector3.ONE * 0.24
+    var burn = flare(1.1, Color(0.55, 0.85, 1.0, 0.95))
+    burn.position = Vector3(0, 0, 0.6)
+    ship.add_child(burn)
+    riders.append({"node": ship, "trip": [s.at, s.to, s.since, s.due]})
+    path(s.at, s.to, s.since, s.due, tone)
+  if not mine: continue
+  for m in f.space.get("missions", []):
+   if not nodes.has(m.target): continue
+   var probe = craft("probe", tone)
+   moving.add_child(probe)
+   probe.scale = Vector3.ONE * 0.2
+   probe.add_child(badge(sim.Emblems.of("Satellite"), Color("ffdc78"), 0.00026, 70))
+   riders.append({"node": probe, "trip": [system.home_body(), m.target, m.launched, m.arrive]})
+   path(system.home_body(), m.target, m.launched, m.arrive, Color("ffdc78"))
+  for w in r.work:
+   if R.PROJECTS[w.kind][0] != "planetary" or not nodes.has(w.place): continue
+   var home = system.home_body()
+   var tug = craft("ship", tone)
+   moving.add_child(tug)
+   tug.scale = Vector3.ONE * 0.22
+   tug.add_child(badge(sim.Emblems.of(w.kind), Color("ffdc78"), 0.0003, 70))
+   var since = w.get("since", w.due - R.PROJECTS[w.kind][5])
+   if w.kind in ["Asteroid capture", "Comet harvest"]:
+    # Out empty, home again with the rock in tow.
+    var rock = ball(0.42, skin(Color("8a7a68") if w.kind == "Asteroid capture" else Color("cfe6f2"), 0.1), 10)
+    rock.position = Vector3(0, 0, 0.9)
+    tug.add_child(rock)
+    riders.append({"node": tug, "round": [home, w.place, since, w.due], "rock": rock})
+    path(w.place, home, (since + w.due) / 2.0, w.due, Color("ffb765"))
+   elif w.kind == "Giant skimming":
+    riders.append({"node": tug, "skim": w.place})
+    tug.add_child(flare(1.6, Color(1.0, 0.7, 0.4, 0.8)))
+   elif w.kind == "Grand tour" and system.own: riders.append({"node": tug, "tour": [since, w.due]})
+   else: riders.append({"node": tug, "place": w.place, "far": size_of(w.place) * 1.9, "from": 0.0, "lean": 0.4, "pace": 0.8, "lift": 0.0})
+  if system.own and (r.get("guard", 0) or "Planetary defense" in r.done):
+   var am = ShaderMaterial.new()
+   am.shader = preload("res://art/air.gdshader")
+   am.set_shader_parameter("tint", Color(0.35, 1.0, 0.85, 0.55))
+   var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
+   moving.add_child(shell)
+   riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+ # Whoever lives here has ships of their own, once they have learned to build them.
+ var q = sim.Aliens.of(sim, name)
+ var seat = system.bodies.filter(func(b): return b.get("living", false))
+ if q and seat and sim.Aliens.starfaring(sim, q) and not R.held(sim, sim.p, name): for k in 3: hang.call(craft(["gate", "warship", "synchrotron"][k], Color(q.color)), seat[0].name, 0.22)
 
 ## A cloud of mirrors around the star.
 func swarm(tone):
@@ -401,6 +463,9 @@ func path(a, b, since, due, col):
  for k in 49: pts.append(between(a, b, since, due, lerpf(since, due, k / 48.0)))
  moving.add_child(course(pts, col, (sim.turn - since) / maxf(1.0, due - since)))
 
+func strike(place, down = false):
+ if nodes.has(place): fight(nodes[place].global_position, size_of(place) * 1.3, Color(1.0, 0.5, 0.25), down)
+
 func place():
  var turn = shown_turn if shown_turn >= 0.0 else float(sim.turn)
  for b in system.bodies:
@@ -429,10 +494,13 @@ func place():
    nodes[moon.name].rotation.y = -t
  var here = float(sim.turn) + fposmod(turn, 1.0) * 0.0 + (turn - float(sim.turn))
  for e in riders:
-  if e.has("swarm"): e.node.rotation.y = spin * 0.06
+  if e.has("fixed"):
+   e.node.position = Vector3.ZERO if e.fixed == system.key else nodes[e.fixed].global_position
+   e.node.rotate_object_local(Vector3.UP, get_process_delta_time() * e.spin)
+  elif e.has("swarm"): e.node.rotation.y = spin * 0.06
   elif e.has("place"):
    var a = e.from + spin * e.pace
-   var at = spot_of(e.place, turn) if e.place == "Star" or not nodes.has(e.place) else nodes[e.place].global_position
+   var at = spot_of(e.place, turn) if e.place == system.key or not nodes.has(e.place) else nodes[e.place].global_position
    e.node.position = at + Vector3(cos(a), sin(a) * e.lean, sin(a)) * e.far
    if e.far > 0.0: e.node.look_at(e.node.position + Vector3(-sin(a), cos(a) * e.lean, cos(a)))
   elif e.has("trip"): fly(e.node, between(e.trip[0], e.trip[1], e.trip[2], e.trip[3], here), between(e.trip[0], e.trip[1], e.trip[2], e.trip[3], here + 0.05), spot_of(e.trip[1], e.trip[3]))
@@ -473,6 +541,7 @@ func _process(delta):
  bounds[0] = maxf(0.5, near)
  distance = maxf(distance, bounds[0])
  aim(delta, at)
+ mark_ship(0.5)
  marker.visible = selected != "" and nodes.has(selected)
  if marker.visible:
   marker.global_position = nodes[selected].global_position
@@ -485,7 +554,7 @@ func _process(delta):
 
 ## Swing round to the side of a world that the star lights.
 func face_light():
- if selected in ["", "Star"] or not nodes.has(selected): return
+ if selected in ["", system.key] or not nodes.has(selected): return
  var p = spot_of(selected, shown_turn if shown_turn >= 0.0 else float(sim.turn))
  turn_to = atan2(-p.z, -p.x) + 0.85
 

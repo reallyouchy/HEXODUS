@@ -195,6 +195,23 @@ func craft(kind, tone):
    for s in [-1, 1]:
     part(n, tube(0.06, 0.5), hull, Vector3(s * 0.2, -0.02, 0.24), lie)
     part(n, tube(0.05, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(s * 0.2, -0.02, 0.5), lie)
+  "battery":
+   part(n, tube(0.16, 0.16), dark)
+   for k in 3: part(n, tube(0.03, 0.55), hull, Vector3((k - 1) * 0.1, 0.06, -0.3), lie)
+   part(n, hoop(0.2, 0.24), skin(tone, 0.2, 0.8))
+  "mine":
+   part(n, brick(Vector3(0.4, 0.14, 0.4)), dark)
+   for k in 4: part(n, tube(0.03, 0.5), hull, Vector3(0.17 * (1 if k % 2 else -1), -0.24, 0.17 * (1 if k > 1 else -1)))
+   part(n, tube(0.08, 0.5, 0.02), gold, Vector3(0, -0.3, 0), Vector3(PI, 0, 0))
+   part(n, brick(Vector3(0.1, 0.1, 0.1)), skin(tone, 0.0, 1.6), Vector3(0, 0.12, 0))
+  "scoop":
+   part(n, tube(0.32, 0.3, 0.1), hull, Vector3(0, 0, -0.2), lie)
+   part(n, tube(0.12, 0.6), dark, Vector3(0, 0, 0.2), lie)
+   for s in [-1, 1]: part(n, tube(0.1, 0.42), gold, Vector3(s * 0.24, 0, 0.2), lie)
+  "synchrotron":
+   part(n, hoop(0.4, 0.5), dark, Vector3.ZERO, lie)
+   part(n, hoop(0.43, 0.46), skin(Color("ff7ae0"), 0.0, 3.0), Vector3.ZERO, lie)
+   part(n, tube(0.1, 0.24), gold, Vector3.ZERO, lie)
   _:
    part(n, tube(0.12, 0.5), hull, Vector3.ZERO, lie)
    part(n, tube(0.12, 0.2, 0.03), hull, Vector3(0, 0, -0.35), Vector3(-PI / 2, 0, 0))
@@ -217,7 +234,171 @@ func hull_of(name):
   paint.roughness = 0.5
  return hulls[name]
 
+## The fleet under the pointer, or -1.
+var crew = {}
+func pick_ship(pt):
+ var best = -1
+ var dist = 24.0
+ for id in crew:
+  if not is_instance_valid(crew[id]) or cam.is_position_behind(crew[id].global_position): continue
+  var d = cam.unproject_position(crew[id].global_position).distance_to(pt)
+  if d < dist:
+   dist = d
+   best = id
+ return best
+
+## A ring round the fleet in hand.
+var held = -1
+var halo
+func mark_ship(size):
+ if halo == null:
+  halo = flare(1.0, Color(0.5, 1.0, 0.9), ring())
+  halo.sorting_offset = 60.0
+  add_child(halo)
+ halo.visible = crew.has(held) and is_instance_valid(crew[held])
+ if halo.visible:
+  halo.global_position = crew[held].global_position
+  halo.scale = Vector3.ONE * maxf(size, eased * 0.05) * (1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.005))
+
+## Fire exchanged round a place: beams crossing, shells bursting, and a last great flash.
+func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
+ var stage = Node3D.new()
+ add_child(stage)
+ stage.position = at
+ var rng = RandomNumberGenerator.new()
+ for k in 16:
+  var a = Vector3(rng.randfn(), rng.randfn() * 0.4, rng.randfn()).normalized() * size * 1.7
+  var b = a.normalized() * size if down else -a.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
+  var im = ImmediateMesh.new()
+  im.surface_begin(Mesh.PRIMITIVE_LINES)
+  for v in [a, b]:
+   im.surface_set_color(Color([col, Color(0.45, 0.9, 1.0)][k % 2] if not down else col, 1.0))
+   im.surface_add_vertex(v)
+  im.surface_end()
+  var beam = MeshInstance3D.new()
+  beam.mesh = im
+  beam.material_override = line_mat()
+  beam.visible = false
+  stage.add_child(beam)
+  var burst = flare(size * rng.randf_range(0.5, 1.1), Color(1.0, 0.75, 0.4, 0.95))
+  burst.position = b
+  burst.scale = Vector3.ONE * 0.01
+  stage.add_child(burst)
+  var tw = create_tween()
+  tw.tween_interval(k * 0.09)
+  tw.tween_callback(func(): beam.visible = true)
+  tw.tween_property(burst, "scale", Vector3.ONE, 0.12)
+  tw.tween_callback(func(): beam.visible = false)
+  tw.tween_property(burst, "scale", Vector3.ONE * 0.01, 0.35)
+ var end = create_tween()
+ end.tween_interval(2.4)
+ end.tween_callback(stage.queue_free)
+
 func craft_kind(k): return {"Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner"}.get(k, "ship")
+
+## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
+func monument(k, r, tone):
+ var n = Node3D.new()
+ var hull = skin(Color("cfd6dc"), 0.75)
+ var dark = skin(Color("3f4a55"), 0.6)
+ var glow_ = skin(tone.lightened(0.25), 0.0, 1.8)
+ match k:
+  "Space elevator":
+   part(n, tube(r * 0.012, r * 1.5), hull, Vector3(0, r * 1.7, 0))
+   part(n, tube(r * 0.1, r * 0.08), dark, Vector3(0, r * 2.45, 0))
+   part(n, hoop(r * 0.16, r * 0.2), hull, Vector3(0, r * 2.45, 0))
+   part(n, brick(Vector3.ONE * r * 0.05), glow_, Vector3(0, r * 1.7, 0))
+   part(n, brick(Vector3.ONE * r * 0.04), glow_, Vector3(0, r * 2.1, 0))
+   n.rotation.z = 1.15
+  "Moon ring":
+   var band = part(n, hoop(r * 1.32, r * 1.5), hull)
+   band.scale.y = 0.5
+   part(n, hoop(r * 1.3, r * 1.34), glow_)
+   for j in 4: part(n, tube(r * 0.03, r * 2.7), dark, Vector3.ZERO, Vector3(PI / 2, j * PI / 4, 0))
+   n.rotation.x = 0.35
+  "Dreadmoon":
+   var ball_ = SphereMesh.new()
+   ball_.radius = r
+   ball_.height = r * 2
+   part(n, ball_, skin(Color("7d858d"), 0.35))
+   var belt_ = part(n, hoop(r * 0.985, r * 1.012), dark)
+   belt_.scale.y = 1.5
+   for j in 26:
+    var a = j * 2.4
+    var y = 1.0 - 2.0 * (j + 0.5) / 26.0
+    var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+    var plate = part(n, brick(Vector3(r * 0.34, r * 0.26, r * 0.05)), skin(Color("69727b") if j % 2 else Color("8b949c"), 0.4), v * r * 0.98)
+    plate.look_at_from_position(v * r * 0.98, v * r * 2.0, Vector3.UP if absf(v.y) < 0.95 else Vector3.RIGHT)
+   var eye = Vector3(0.45, 0.5, 0.74).normalized()
+   var dish = part(n, tube(r * 0.36, r * 0.05, r * 0.3), dark)
+   dish.look_at_from_position(eye * r * 0.97, eye * r * 2.0)
+   dish.rotate_object_local(Vector3.RIGHT, PI / 2)
+   var lamp = flare(r * 0.9, Color(0.4, 1.0, 0.5, 0.9))
+   lamp.position = eye * r * 1.04
+   n.add_child(lamp)
+  "Ringworld":
+   n.add_child(ribbon(r * 2.7, r * 0.55))
+   n.rotation = Vector3(0.28, 0, 0.12)
+  "Dyson sphere":
+   # A shell of panels, still open where the last ones wait to be hung.
+   var mm = MultiMesh.new()
+   mm.transform_format = MultiMesh.TRANSFORM_3D
+   mm.mesh = brick(Vector3(r * 0.3, r * 0.3, r * 0.02))
+   var spots = []
+   for j in 420:
+    var y = 1.0 - 2.0 * (j + 0.5) / 420.0
+    var a = j * 2.399963
+    var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+    if sin(v.x * 5.0 + 1.0) * cos(v.y * 4.0) * sin(v.z * 5.0) < 0.28: spots.append(v)
+   mm.instance_count = spots.size()
+   for j in spots.size(): mm.set_instance_transform(j, Transform3D(Basis.looking_at(-spots[j], Vector3.UP if absf(spots[j].y) < 0.95 else Vector3.RIGHT), spots[j] * r * 1.95))
+   var inst = MultiMeshInstance3D.new()
+   inst.multimesh = mm
+   inst.material_override = skin(Color("a98a52"), 0.85, 0.22)
+   n.add_child(inst)
+   for j in 3: part(n, hoop(r * 1.93, r * 1.99), dark, Vector3.ZERO, Vector3(j * PI / 3, 0, j * 0.6))
+  "Stellar engine":
+   var cap = part(n, tube(r * 0.4, r * 0.5, r * 2.1), skin(Color("cdb27a"), 0.95, 0.15), Vector3(0, r * 2.3, 0))
+   cap.scale = Vector3(1, 1, 1)
+   for j in 6: part(n, tube(r * 0.03, r * 2.4), dark, Vector3(cos(j * PI / 3) * r * 1.5, r * 1.2, sin(j * PI / 3) * r * 1.5), Vector3(0.2, -j * PI / 3, 0))
+   var jet = flare(r * 4.0, Color(0.5, 0.8, 1.0, 0.6))
+   jet.position.y = -r * 2.6
+   n.add_child(jet)
+ return n
+
+## Land on the inside of a wheel round a star: seas, green country and cloud, with dark walls and a dark back.
+func ribbon(r, wide):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var noise = FastNoiseLite.new()
+ noise.frequency = 0.9 / r * 1.2
+ for k in 240:
+  for j in 8:
+   for v in [[k, j], [k + 1, j], [k, j + 1], [k + 1, j], [k + 1, j + 1], [k, j + 1]]:
+    var a = TAU * v[0] / 240.0
+    var p = Vector3(cos(a) * r, (v[1] / 8.0 - 0.5) * wide, sin(a) * r)
+    var e = noise.get_noise_3dv(p * 2.0)
+    var wall = v[1] in [0, 8]
+    var cloud = noise.get_noise_3dv(p * 3.0 + Vector3(90, 0, 0)) > 0.22
+    st.set_color(Color("5b6670") if wall else (Color("e9f0f4") if cloud else (Color("1d5c8e") if e < 0.02 else (Color("c9b47a") if e < 0.06 else (Color("3f7a35") if e < 0.3 else Color("8a7a62"))))))
+    st.set_normal(Vector3(-cos(a), 0, -sin(a)))
+    st.add_vertex(p)
+ var m = MeshInstance3D.new()
+ m.mesh = st.commit()
+ var mat = StandardMaterial3D.new()
+ mat.vertex_color_use_as_albedo = true
+ mat.vertex_color_is_srgb = true
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.cull_mode = BaseMaterial3D.CULL_FRONT
+ m.material_override = mat
+ var back = MeshInstance3D.new()
+ back.mesh = m.mesh
+ back.scale = Vector3(1.012, 1.02, 1.012)
+ back.material_override = skin(Color("55606b"), 0.7)
+ var hold = Node3D.new()
+ hold.add_child(m)
+ hold.add_child(back)
+ return hold
 
 ## A dotted course between two points, and the part already flown in full.
 func course(pts, col, done = 1.0):
@@ -274,7 +455,13 @@ func wipe():
  labels = {}
 
 ## Where the camera looks, eased so that a new choice glides into the middle.
+var last_at = Vector3.ZERO
+var last_key = "-"
 func aim(delta, at):
+ # A world that moves takes the camera with it, so that only a new choice needs any easing.
+ if selected == last_key: middle += at - last_at
+ last_key = selected
+ last_at = at
  var k = 1.0 - exp(-delta * 4.5)
  middle = middle.lerp(at, k)
  eased = lerpf(eased, distance, k)
@@ -293,7 +480,7 @@ func zoom(step): distance = clamp(distance * step, bounds[0], bounds[1])
 
 func pick(pt):
  var best = ""
- var dist = 26.0
+ var dist = 34.0
  for k in nodes:
   if k.begins_with("_"): continue
   var w = nodes[k].global_position

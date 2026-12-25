@@ -49,6 +49,23 @@ var statecraft = Statecraft.new()
 var congress = {}
 var hazards = Hazards.new()
 var system = StarSystem.new()
+const Aliens = preload("res://src/aliens.gd")
+## The worlds of other stars, worked out when somebody first looks.
+var suns = {}
+func sky(name):
+ var i = galaxy.find(name)
+ if i < 0 or i == galaxy.home: return system
+ if not suns.has(name):
+  suns[name] = StarSystem.new()
+  suns[name].foreign(galaxy.systems[i], world.world_seed)
+ return suns[name]
+## The star system a body belongs to. Every world but ours carries the name of its star.
+func sky_of(place):
+ if place == "Star" or system.find(place): return system
+ return sky(place.get_slice(" ", 0))
+func star_of(place):
+ var s = sky_of(place)
+ return galaxy.systems[galaxy.home].name if s.own else s.star.name
 var galaxy = Galaxy.new()
 var industry = Industry.new()
 var world = Planet.new()
@@ -458,7 +475,7 @@ var speed = 1
 var uid = 0
 var sandbox = false
 ## New-game options. civs: leader per seat; difficulty scales AI output; victories lists enabled paths.
-const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 4, "true_time": false}
+const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 4, "true_time": false, "aliens": true}
 var options = DEFAULTS.duplicate(true)
 
 func setup(s, civ, human_count, pace = 1, opts = {}):
@@ -492,6 +509,8 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  if Planet.Pace.on: await world.generate(s, options.map)
  else: world.generate(s, options.map)
  system.generate(s)
+ suns.clear()
+ galaxy.aliens = options.get("aliens", true)
  galaxy.generate(s)
  cosmos.generate(s)
  humans = human_count
@@ -3601,7 +3620,8 @@ func mission_check(kind, target):
  var m = StarSystem.MISSIONS.get(kind)
  if m == null: return "Unknown mission"
  if not has(m[0]): return "Requires " + m[0]
- var body_kind = system.kind_of(target)
+ var body_kind = sky_of(target).kind_of(target)
+ if not sky_of(target).own and not Realms.held(self, p, star_of(target)): return "Claim this star system first"
  if body_kind not in m[3]: return kind + " cannot go to this body"
  if p.space.sites.has(target): return target + " already has a " + p.space.sites[target]
  if p.space.missions.any(func(x): return x.target == target): return "A mission is already on its way"
@@ -3612,7 +3632,7 @@ func mission_check(kind, target):
 func launch_mission(kind, target):
  var why = mission_check(kind, target)
  if why: return why
- var plan = system.transfer(target, turn)
+ var plan = sky_of(target).transfer(target, turn)
  spend(p, "Components", StarSystem.MISSIONS[kind][1])
  p.space.missions.append({"kind": kind, "target": target, "launched": turn + plan[1], "arrive": turn + plan[1] + plan[0]})
  log_event(p.id, "%s bound for %s, arriving in %d turns" % [kind, target, plan[0] + plan[1]])
@@ -3665,6 +3685,8 @@ func space_turn():
   irng.seed = hash([world.world_seed, turn, p.id, "stars"])
   ties.turn(self, p, irng)
   cosmos.turn(self, p)
+  var far = Aliens.exotics(self, p).size()
+  if far and has("Currency"): p.stock.Gold += 2 * far
  if not p.has("space"): return
  for m in p.space.missions.duplicate():
   if turn < m.arrive: continue
@@ -4158,6 +4180,7 @@ func ai():
   elif world.near(u.at,p.home)>5 or (u.hp<70 and not supplied(u)):step(u,opts[0])
   else: step(u, opts[(u.uid + turn) % opts.size()])
  project()
+ if Projects.spacefaring(p): Realms.think(self, p)
  if has("Interstellar Propulsion") or has("Stellar Engineering Science"): ai_stars()
  if Projects.spacefaring(p) and not Projects.done(p, "Exodus"):
   var reserve = 3
@@ -4414,6 +4437,8 @@ func apply_state(a):
    t.improvement = ""
   if t.has("natural_id"): t.natural = Planet.NATURALS[t.natural_id][1]
  system.generate(world.world_seed)
+ suns.clear()
+ galaxy.aliens = options.get("aliens", true) if options is Dictionary else true
  galaxy.generate(world.world_seed)
  cosmos.generate(world.world_seed)
  for who in players:

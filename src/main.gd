@@ -110,6 +110,7 @@ var characters = ["Historic", "Historic", "Historic", "Historic"]
 var controllers = ["Human", "AI", "AI", "AI"]
 var difficulty = 1
 var minors = 4
+var aliens = true
 var true_time = false
 var quick = false
 var turn_limit = 320
@@ -594,6 +595,7 @@ func setup_players(d):
  ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
  for n in 9:
   ui.btn(d, str(n), 170 + n * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
+ ui.btn(d, "Aliens", 830, 168, 146, 38, func(): aliens = not aliens; rebuild(), 3 if aliens else 0, "Other peoples live among the stars, far from your home, each somewhere between the stone age and the galactic one", 16)
  ui.txt(d, "Characters", 44, 216, 124, 34, 18, ui.GOLD, true)
  var kinds = Sim.Temperament.choices()
  for j in 3:
@@ -853,7 +855,7 @@ func start_campaign():
  map.merge(SIZE_OPTS[map_size][1])
  if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1}]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1, "aliens": aliens}]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -1571,6 +1573,9 @@ func _unhandled_input(e):
     lens_open=false
     rebuild()
    elif modal:close()
+   elif mode in ["solar", "galaxy"] and fleet_aim: fleet_aim = false; rebuild()
+   elif mode in ["solar", "galaxy"] and fleet_sel >= 0: pick_fleet(-1)
+   elif mode == "solar" and system_in: open_galaxy()
    elif mode == "solar": leave_solar()
    elif mode == "galaxy": open_solar()
    elif mode == "cosmos": open_galaxy()
@@ -3741,21 +3746,32 @@ func set_policy(k):
  if msg: toast(msg)
  rebuild()
 
+## The star system on show, by its name in the galaxy. Empty for our own.
+var system_in = ""
+func enter_system(k):
+ system_in = k if sim.galaxy.find(k) != sim.galaxy.home else ""
+ mode = "galaxy"
+ show_system()
+
 func open_solar():
+ system_in = ""
+ show_system()
+
+func show_system():
  if not sim.Projects.spacefaring(sim.p): return
  var from_ground = mode != "solar"
  modal = ""
  mode = "solar"
- realm_left = 0
  starmap.visible = false
  webmap.visible = false
- orrery.build(sim.system, sim)
+ orrery.build(sim.sky(system_in), sim)
+ orrery.held = fleet_sel
  orrery.visible = true
  orrery.cam.current = true
  g.visible = false
  atlas.visible = false
  if from_ground:
-  body_sel = sim.system.bodies[2].name
+  body_sel = orrery.system.home_body()
   orrery.distance = 7.0
   orrery.eased = 1.2
   orrery.middle = orrery.nodes[body_sel].position
@@ -3772,11 +3788,13 @@ func open_galaxy():
  starmap.build(sim.galaxy, sim)
  starmap.plain = false
  starmap.cam.h_offset = 0.0
+ starmap.cam.v_offset = 0.0
  starmap.pitch = 0.95
- starmap.distance = 90.0
+ starmap.distance = 46.0
  starmap.visible = true
  starmap.cam.current = true
- star_sel = sim.galaxy.systems[sim.galaxy.home].name
+ if sim.galaxy.find(star_sel) < 0: star_sel = sim.galaxy.systems[sim.galaxy.home].name
+ starmap.held = fleet_sel
  starmap.selected = star_sel
  rebuild()
 
@@ -3790,6 +3808,7 @@ func leave_solar():
  rebuild()
 
 func solar_input(e):
+ if e is InputEventMouseButton and e.pressed and over_hud(e.position): return
  var view = starmap if mode == "galaxy" else (webmap if mode == "cosmos" else orrery)
  if e is InputEventMouseButton:
   if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
@@ -3802,16 +3821,69 @@ func solar_input(e):
    elif dragging:
     dragging = false
     if not dragged:
+     var ship = view.pick_ship(e.position) if mode != "cosmos" and not fleet_aim else -1
+     if ship >= 0 and sim.Realms.state(sim.p).fleet.any(func(s): return s.unit.uid == ship):
+      pick_fleet(ship)
+      return
      var k = view.pick(e.position)
+     if k and fleet_aim:
+      send_fleet_to(k)
+      return
      if k:
       if mode == "galaxy": star_sel = k
       elif mode == "cosmos": web_sel = k
       else: body_sel = k
       view.selected = k
       rebuild()
+ if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and fleet_now():
+  var k = view.pick(e.position)
+  if k: send_fleet_to(k)
  if e is InputEventMouseMotion and dragging:
   if drag_start.distance_to(e.position) > 5: dragged = true
   if dragged: view.drag(e.relative)
+
+func space_view(): return starmap if mode == "galaxy" else (webmap if mode == "cosmos" else orrery)
+func space_home():
+ if mode == "solar" and system_in: open_solar()
+ pick_place({"solar": sim.system.bodies[2].name, "galaxy": sim.galaxy.systems[sim.galaxy.home].name}.get(mode, "Home galaxy"))
+
+## A fleet taken in hand shows its orders at the bottom. The map goes to where it is.
+var fleet_aim = false
+var bomb_pick = 0
+func pick_fleet(id):
+ fleet_sel = id
+ fleet_aim = false
+ var s = fleet_now()
+ for v in [orrery, starmap]: v.held = id
+ if s == null: return rebuild()
+ var want = "solar" if s.scale == "planetary" else "galaxy"
+ if want == "solar" and (mode != "solar" or sim.sky_of(s.at) != orrery.system): enter_system(sim.star_of(s.at))
+ elif want == "galaxy" and mode != "galaxy": open_galaxy()
+ sfx("tap")
+ pick_place(s.at)
+func fleet_aiming():
+ fleet_aim = not fleet_aim
+ rebuild()
+func send_fleet_to(k):
+ var s = fleet_now()
+ if s == null: return
+ fleet_aim = false
+ realm_done(sim.Realms.send(sim, sim.p, s, k), "Course set for " + k, "whoosh")
+func fleet_strike():
+ var s = fleet_now()
+ if s == null: return
+ var at = s.at
+ var why = sim.Realms.strike(sim, sim.p, s)
+ if why == "": space_view().strike(at)
+ realm_done(why, "The guns open up at " + at, "impact")
+func fleet_bombard(c):
+ var s = fleet_now()
+ if s == null: return
+ var at = s.at
+ var why = sim.Realms.bombard(sim, sim.p, s, c)
+ if why == "": orrery.strike(at, true)
+ realm_done(why, "%s burns under fire from the sky" % c.name, "impact")
+func realm_ship(k): realm_done(sim.Realms.ship(sim, sim.p, k, place_now()), sim.title(k) + " laid down")
 
 const RealmUI = preload("res://src/ui/realms.gd")
 var realm_tab = 0
@@ -3829,6 +3901,7 @@ func pick_place(k):
   "galaxy":
    star_sel = k
    starmap.selected = k
+   starmap.distance = minf(starmap.distance, 30.0)
   "cosmos":
    web_sel = k
    webmap.selected = k
@@ -3849,7 +3922,7 @@ func redraw_realm():
   "galaxy": starmap.refresh()
   "cosmos": webmap.refresh()
 
-func realm_build(k): realm_done(sim.Realms.build(sim, sim.p, k, place_now()), k + " raised")
+func realm_build(k): realm_done(sim.Realms.build(sim, sim.p, k, place_now()), k + " is under construction")
 func realm_begin(k): realm_done(sim.Realms.begin(sim, sim.p, k, place_now()), k + " begins")
 func claim_system(): realm_done(sim.Realms.claim(sim, sim.p, star_sel), star_sel + " is yours")
 func fleet_now():
@@ -3862,6 +3935,7 @@ func fleet_shift():
  var s = fleet_now()
  if not s: return
  var why = sim.Realms.shift(sim, sim.p, s)
+ if why == "": pick_fleet(s.unit.uid)
  realm_done(why, sim.unit_name(s.unit) + " crosses over", "whoosh")
 func fleet_land():
  var s = fleet_now()
@@ -3897,6 +3971,7 @@ func open_cosmos():
  g.visible = false
  atlas.visible = false
  starmap.visible = false
+ orrery.visible = false
  webmap.build_web(sim.cosmos, sim)
  webmap.visible = true
  webmap.cam.current = true
@@ -3921,12 +3996,13 @@ func send_voyage(k):
 
 const WORLD_TYPES = {"Ember": ["ember", 0.0], "Veil": ["ember", 0.95], "Rust": ["rust", 0.08], "Moon": ["moon", 0.0], "Glacier": ["ice", 0.3], "Rime": ["ice", 0.2], "Wanderer": ["ice", 0.0]}
 func open_surface(name):
- var b = sim.system.find(name)
- var host = sim.system.parent_of(name)
- var key = name if WORLD_TYPES.has(name) else ("Moon" if host else "Moon")
+ var b = sim.sky_of(name).find(name)
+ var host = sim.sky_of(name).parent_of(name)
+ var alive = b and b.get("living", false)
+ var key = {"ember": "Ember", "veil": "Veil", "rust": "Rust"}.get(b.get("skin", ""), "Wanderer") if b.has("skin") else name if WORLD_TYPES.has(name) else ("Moon" if host else "Moon")
  var spec = WORLD_TYPES[key]
  var planet = sim.Planet.new()
- planet.generate(abs(hash(name)) % 999999 + 1, {"land": 1.0, "type": spec[0], "clouds": spec[1], "plates": 8, "terra": sim.terra_level(sim.p, name)})
+ planet.generate(abs(hash(name)) % 999999 + 1, {"land": 1.0, "type": spec[0], "clouds": spec[1], "plates": 8, "terra": sim.terra_level(sim.p, name)} if not alive else {"land": 1.0, "clouds": 0.5, "plates": 9})
  surf_tile = -1
  if surface == null:
   surface = Globe.new()
@@ -3947,28 +4023,80 @@ func open_surface(name):
  surface.lon = 0.0
  surface.distance = 22.0
  surface.range_now = 22.0
+ # A living world is first seen over its green country.
+ if alive:
+  var best = -1.0
+  for t in planet.tiles:
+   var green = 0.0
+   for j in t.adj: green += float(not planet.tiles[j].water and planet.tiles[j].bio in ["Jungle", "Rainforest", "Forest", "Grassland", "Savannah"])
+   if green > best and absf(t.p.y) < 0.6:
+    best = green
+    surface.lat = asin(t.p.y)
+    surface.lon = atan2(t.p.x, t.p.z)
+  surface.distance = 12.0
+  surface.range_now = 12.0
  surface.rebuild()
  surface.cam.current = true
  orrery.visible = false
  body_sel = name
  place_habitats()
+ if alive: sow_life(name)
+ surface.sun.light_color = Color("fff2dc") if not alive else sim.Aliens.wild(sim, sim.star_of(name)).air.lerp(Color("fff2dc"), 0.45)
  mode = "surface"
  rebuild()
 
+## The plants, beasts and people of another star, set down over the land.
+var life = null
+func sow_life(name):
+ if is_instance_valid(life): life.queue_free()
+ life = Node3D.new()
+ surface.add_child(life)
+ var w = sim.Aliens.wild(sim, sim.star_of(name))
+ var kinds = [[sim.Aliens.plant(w, 0), 0.95, 1400], [sim.Aliens.plant(w, 1), 0.5, 900], [sim.Aliens.plant(w, 2), 0.42, 700], [sim.Aliens.beast(w), 0.5, 160]]
+ var q = sim.Aliens.of(sim, sim.star_of(name))
+ if q: kinds.append([sim.Aliens.figure(sim.Aliens.species(sim, q)), 0.55, 90])
+ var land = range(surface.w.tiles.size()).filter(func(i): return not surface.w.tiles[i].water and surface.w.tiles[i].kind in ["Plains", "Hills"] and surface.w.tiles[i].bio not in ["Ice", "Glacier"])
+ if land.is_empty(): return
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash(name)
+ for k in kinds.size():
+  var mm = MultiMesh.new()
+  mm.transform_format = MultiMesh.TRANSFORM_3D
+  mm.mesh = kinds[k][0].mesh
+  mm.instance_count = kinds[k][2]
+  for j in kinds[k][2]:
+   var i = land[rng.randi() % land.size()]
+   # Woods stand close together where the ground is wet.
+   if k == 0 and surface.w.tiles[i].wet < 0.4: i = land[rng.randi() % land.size()]
+   var v = (surface.w.tiles[i].p + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * 0.26).normalized()
+   var b = surface.pose(v) * Basis(Vector3.UP, rng.randf() * TAU)
+   mm.set_instance_transform(j, Transform3D(b.scaled_local(Vector3.ONE * kinds[k][1] * surface.cell_scale() * rng.randf_range(0.18, 0.3)), v * (surface.R + surface.scape.level(v, surface.w.locate(v, i)))))
+  var m = MultiMeshInstance3D.new()
+  m.multimesh = mm
+  m.material_override = sim.Aliens.skin()
+  life.add_child(m)
+  kinds[k][0].free()
+
 func close_surface():
  surface.visible = false
- open_solar()
- body_sel = sim.system.find(body_sel).name if sim.system.find(body_sel) else body_sel
+ if is_instance_valid(life): life.queue_free()
+ var back = body_sel
+ enter_system(sim.star_of(back))
+ body_sel = back
  orrery.selected = body_sel
  rebuild()
 
 func surface_panel():
  var top = ui.put(hud, Control.new(), 0, 0, 1440, 61)
+ ui.panel(top, 0, 0, 1440, 61, ui.INK, ui.LINE, 0)
  ui.icon(top, "Space", 20, 10, 40)
  var counts = {}
  for t in surface.w.tiles: counts[t.bio] = counts.get(t.bio, 0) + 1
  var parts = counts.keys()
  parts.sort_custom(func(a, b): return counts[a] > counts[b])
+ var star = sim.star_of(body_sel)
+ var alive = sim.sky_of(body_sel).find(body_sel) and sim.sky_of(body_sel).find(body_sel).get("living", false)
+ if alive: parts = parts.map(func(b): return "%s %s" % [star, b.to_lower()])
  ui.txt(top, body_sel + "   ·   " + ", ".join(parts.slice(0, 3)), 72, 10, 1100, 40, 22, ui.PALE, true)
  ui.btn(hud, "Star system", 1186, 714, 233, 76, close_surface, 1, "Esc", 22, true)
  var site = sim.p.space.sites.get(body_sel, "")
@@ -4841,7 +4969,16 @@ const GUIDE = [
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
- ["Space", "The Moon landing opens the solar system. Once Rocketry is known any unit can be sent to orbit, and from there to other worlds. Build collectors, depots and foundries, capture asteroids, skim the giants. Everything you do is visible there. Solar storms are the danger, and radiation shields the answer. Interstellar Propulsion opens the galaxy: claim systems, relay your reach outward and fight off raiders. Black Hole Singularity opens the cosmic web: raise filament gates to join galaxies to home, and hold back the Hush, which silences clusters one by one. Energy, antimatter and dark energy pay for each. Space or Enter ends a turn from any of these maps."],
+ ["Space", "The Moon landing opens the solar system. The three maps beyond the planet work like the ground: click a place and its panel opens on the left, with everything it can build, begin, send or launch on the right. Your fleets have their orders at the bottom, and a right click sends them. Once Rocketry is known any unit can be sent to orbit, and an orbital shipyard over a world or moon builds ships where it stands.
+
+Works take turns to raise. Mines on belts and rocks send metal, scoops on the giants send helium-3, and an antimatter ring makes antimatter. Helium-3 lets a fleet leave without waiting for a launch window. Six wonders can each stand only once in the world: the space elevator, the moon ring, the Dreadmoon, the Dyson sphere, the ringworld and the stellar engine.
+
+At war, fleets fight wherever they meet, then tear down the enemy works around that world. Over the home world they can bombard cities with helium-3 or antimatter. Orbital batteries and planetary defense blunt the fire and answer it.
+
+Stars can be entered. Survey a system, claim it, and its worlds take probes, mines and colonies as your own do."],
+ ["Other life", "Some stars have living worlds. Everything on one is its own: its forests, its beasts and its goods. A Vega spice is a spice, but no city of yours has tasted it, so every good from another star adds gold and happiness. Colonies bring them home, and so do trade compacts.
+
+Other peoples live far from your home. They began at different times, and some still work stone while others hold whole reaches of the galaxy. Those without radio can be greeted and traded with. Those with ships will quarrel over borders. A fleet can assault their home; if it falls, its worlds and goods are yours. Turn all of them off with Aliens in the game setup."],
  ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],
  ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave. A victory or defeat never overwrites it: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]

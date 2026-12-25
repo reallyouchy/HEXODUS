@@ -163,6 +163,8 @@ func build(g, s):
 func refresh():
  for c in moving.get_children(): c.queue_free()
  if sim == null or galaxy == null: return
+ crew = {}
+ pins()
  var f = sim.p
  var R = sim.Realms
  var r = R.state(f)
@@ -197,16 +199,25 @@ func refresh():
   mark.call(k, "../production/rebel", Color("ff7a5a"), 120)
  for w in r.work: if R.PROJECTS[w.kind][0] == "stellar" and galaxy.find(w.place) >= 0: mark.call(w.place, sim.Emblems.of(w.kind), Color("ffdc78"), 60)
  for v in st.get("voyages", []): if galaxy.find(v.target) >= 0: moving.add_child(lane(home, at.call(v.target), Color("ffdc78"), 0.5))
- for s in r.fleet:
-  if s.scale != "stellar": continue
+ var all = []
+ for o in sim.players: if o.id == f.id or o.has("realm"): for s in R.state(o).fleet: if s.scale == "stellar" and (o.id == f.id or f.stars.probed.has(s.at)): all.append([o, s])
+ var heap = {}
+ for e in all:
+  var s = e[1]
+  tone = Color(sim.CIVS[e[0].civ][7])
   var ship = craft(craft_kind(s.unit.kind), tone)
+  crew[s.unit.uid] = ship
   ship.scale = Vector3.ONE * 0.9
   moving.add_child(ship)
   ship.add_child(badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.4), 0.0003, 70))
-  ship.position = at.call(s.at) + Vector3(0, 0.9, 0)
+  heap[s.at] = heap.get(s.at, 0) + 1
+  ship.position = at.call(s.at) + Vector3(0.9 * (heap[s.at] - 1), 0.9, 0)
   if s.to:
    var part = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
    ship.position = at.call(s.at).lerp(at.call(s.to), part) + Vector3(0, 0.6, 0)
+   var burn = flare(0.9, Color(0.55, 0.85, 1.0, 0.95))
+   burn.position = Vector3(0, 0, 0.6)
+   ship.add_child(burn)
    ship.look_at(at.call(s.to) + Vector3(0, 0.6, 0))
    moving.add_child(lane(at.call(s.at), at.call(s.to), tone, part))
 
@@ -220,9 +231,59 @@ func _process(delta):
  follow(delta)
 
 func follow(delta):
- var near = clampf(1.0 - (distance - 18.0) / 60.0, 0.0, 1.0)
- aim(delta, nodes[selected].position * near if selected and nodes.has(selected) else Vector3.ZERO)
- marker.visible = selected != "" and nodes.has(selected)
+ aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
+ mark_ship(1.6)
+ marker.visible = selected != "" and nodes.has(selected) and not plain
  if marker.visible:
   marker.position = nodes[selected].position
-  marker.scale = Vector3.ONE * maxf(1.4, eased * 0.055)
+  marker.scale = Vector3.ONE * maxf(1.4, eased * 0.075)
+ # Names stand beside the systems near the one in hand, and beside every one that means something to you.
+ if plain: return
+ for k in tags:
+  var near = nodes[k].position.distance_to(middle) < clampf(eased * 0.17, 3.0, 9.0)
+  tags[k][0].visible = near or tags[k][1] or k == selected
+
+func strike(place, _down = false):
+ if nodes.has(place): fight(nodes[place].position, 1.6)
+
+## Every system carries a mark that keeps its size on the screen: a bright core in the colour of its star, and a ring
+## that says whose it is, whether anyone has looked at it and whether anything could live there.
+var tags = {}
+func pins():
+ tags = {}
+ var f = sim.p
+ var r = sim.Realms.state(f)
+ var home = galaxy.systems[galaxy.home].name
+ for sys in galaxy.systems:
+  var k = sys.name
+  var seen = f.stars.probed.has(k) or k == home
+  var own = sim.Realms.held(sim, f, k)
+  var q = sim.Aliens.of(sim, k) if seen else null
+  var rival = null
+  for o in sim.players: if o.id != f.id and o.has("realm") and o.realm.claims.has(k): rival = o
+  var tint = Color("8fa3b5")
+  for c in galaxy.CLASSES: if c[0] == sys.cls: tint = Color(c[1])
+  if sys.cls == "": tint = Color("c9a6ff")
+  var core = badge_of(spot(), tint, 0.00022 if seen else 0.00015)
+  core.position = sys.pos / 1000.0
+  moving.add_child(core)
+  var edge = Color("7deedb") if own else (Color(sim.CIVS[rival.civ][7]) if rival else (Color(q.color) if q else (Color("9be87a") if seen and sys.habitable > 0 else (Color(0.85, 0.92, 1.0, 0.75) if seen else Color(0.6, 0.7, 0.8, 0.28)))))
+  var rim = badge_of(ring(), edge, 0.000125 if own or q or rival else (0.0001 if seen else 0.000075))
+  rim.position = core.position
+  moving.add_child(rim)
+  var tag = title(k, edge.lightened(0.35) if own or q or rival else Color("d9e4ee"), 17 if own or q else 14, -26)
+  tag.position = core.position
+  tag.visible = false
+  moving.add_child(tag)
+  if k != home: tags[k] = [tag, own or q != null or rival != null]
+
+func badge_of(tex, col, size):
+ var s = Sprite3D.new()
+ s.texture = tex
+ s.modulate = col
+ s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ s.fixed_size = true
+ s.pixel_size = size
+ s.no_depth_test = true
+ s.render_priority = 10
+ return s

@@ -69,9 +69,13 @@ func generate(s):
   used.append(best_i)
   var row = POLITY_NAMES[k]
   systems[best_i].habitable = max(2, systems[best_i].habitable)
-  polities.append({"name": row[0], "color": row[1], "temper": row[2], "home": best_i, "sphere": rng.randf_range(6500.0, 11000.0), "tech": rng.randf_range(0.3, 1.0)})
+  polities.append({"name": row[0], "color": row[1], "temper": row[2], "home": best_i, "sphere": rng.randf_range(6500.0, 11000.0), "tech": rng.randf_range(0.3, 1.0), "age": rng.randi_range(0, 13), "pace": rng.randf_range(0.004, 0.02)})
+ if not aliens: polities.clear()
+ # A people that has never left its world holds only that world.
+ for q in polities: if q.age < 12: q.sphere = 900.0
  return systems
 
+var aliens = true
 func polity_of(i):
  for q in polities:
   if systems[i].pos.distance_to(systems[q.home].pos) <= q.sphere: return q
