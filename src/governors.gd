@@ -17,7 +17,7 @@ const LINES = {
 "Harvest": ["granary", [["Steward of fields", "+4 food", {"food": 4}], ["Irrigator", "+20% food and +6 health", {"food%": 20, "health": 6}], ["Breadbasket", "+8 food and +10 health", {"food": 8, "health": 10}]]],
 "Commerce": ["bank", [["Tax reform", "+20% gold", {"gold%": 20}], ["Guild ties", "+6 gold", {"gold": 6}], ["Free port", "+35% gold", {"gold%": 35}]]],
 "Learning": ["school", [["Librarian", "+15% scholarship", {"sci%": 15}], ["Grants", "+5 scholarship", {"sci": 5}], ["Rector", "+30% scholarship", {"sci%": 30}]]],
-"Arts": ["theater", [["Patron", "+20% influence", {"cult": 2}], ["Curator", "+4 tourism and +10% influence", {"tour": 4, "cult": 1}], ["Muse", "+60% influence", {"cult": 6}]]],
+"Arts": ["masks", [["Patron", "+20% influence", {"cult": 2}], ["Curator", "+4 tourism and +10% influence", {"tour": 4, "cult": 1}], ["Muse", "+60% influence", {"cult": 6}]]],
 "Defense": ["walls", [["Castellan", "+30 city armor", {"armor": 30}], ["Garrison drill", "+12 city strength", {"guard": 12}], ["Unbroken", "The city mends 8 a turn even under siege", {"mend": 8, "armor": 30}]]],
 "Command": ["barracks", [["Drill sergeant", "New troops start with 4 XP", {"xp": 4}], ["Armorer", "Troops cost 20% less here", {"army%": 20}], ["War college", "New troops start with 10 more XP", {"xp": 10}]]],
 "Order": ["court", [["Magistrate", "-12 crime and steadier loyalty", {"crime": 12, "loyal": 3}], ["Conciliator", "+10 happiness", {"happy": 10}], ["Beloved", "+8 loyalty a turn and +8 happiness", {"loyal": 8, "happy": 8}]]],

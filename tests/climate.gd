@@ -47,14 +47,22 @@ func run():
 	p.tech.append_array(["Climate Control", "Internet"])
 	p.stock.Gold = 500
 	sim.society.warming = 2.0
-	assert(C.toggle(sim, p, "cooling") == "")
+	# Cooling and weather control are projects a city finishes once, and then they work for good.
+	var hall = {}  # the sea has taken every city by now, and these two ask nothing of the place
+	assert(not C.running(sim, p, "cooling") and sim.Projects.check(sim, p, hall, "Atmospheric cooling") == "")
+	sim.Projects.finish(sim, p, hall, "Atmospheric cooling")
+	assert(C.running(sim, p, "cooling") and sim.Projects.check(sim, p, hall, "Atmospheric cooling") != "")
 	C.play_round(sim)
-	assert(sim.society.warming < 2.0 and p.stock.Gold == 488)
+	assert(sim.society.warming < 2.0 and p.stock.Gold == 500)
+	# Someone who had weather control running in an older save keeps it.
+	p.climate = {"shield": true}
+	C.play_round(sim)
+	assert("Weather control" in p.projects and C.running(sim, p, "shield") and p.stock.Gold == 500)
 	var L = sim.Ledger
 	assert(L.launch(sim, p, "Hexcoin") != "" and L.trade(sim, p, 1) != "")
 	p.tech.append("Cryptocurrency")
 	assert(L.launch(sim, p, "Hexcoin") == "" and L.launch(sim, sim.players[1], "Other") != "")
-	assert(L.trade(sim, p, 10) == "" and L.held(p) == 30 and p.stock.Gold == 388)
+	assert(L.trade(sim, p, 10) == "" and L.held(p) == 30 and p.stock.Gold == 400)
 	assert(L.trade(sim, p, -31) != "" and L.trade(sim, p, -30) == "")
 	var rng = RandomNumberGenerator.new()
 	for n in 60: L.round_(sim, rng)

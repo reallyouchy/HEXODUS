@@ -105,6 +105,14 @@ static func governors(app, d):
   dim.texture.gradient.offsets = PackedFloat32Array([0.0, 0.42])
   dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
  else: portrait(app, edge, g, 14, 14, 210)
+ # The scene fills its frame, so the outline is laid over it.
+ var line = ui.put(edge, Panel.new(), 0, 0, 664, 240)
+ var rim = StyleBoxFlat.new()
+ rim.draw_center = false
+ rim.border_color = ui.GOLD
+ rim.set_border_width_all(2)
+ rim.set_corner_radius_all(4)
+ line.add_theme_stylebox_override("panel", rim)
  var seat = sim.city_at(g.city) if g.city >= 0 else null
  ui.txt(edge, g.name, 356, 12, 290, 42, 30, ui.PALE, true)
  ui.txt(edge, G.POOL[g.name][1], 356, 52, 296, 22, 14, ui.GOLD)
@@ -251,19 +259,15 @@ class Chamber extends Control:
   var officer = s.size() > 4
   var out = Vector2.UP if officer else (pt - mid).normalized()
   var over = out.orthogonal()
-  # A high-backed chair, its arms reaching round to the desk.
-  var back = PackedVector2Array()
-  for k in 17: back.append(pt + out * px * 0.2 + out.rotated(lerpf(-2.0, 2.0, k / 16.0)) * px * (1.1 + 0.07 * cos(k / 16.0 * TAU)))
-  draw_colored_polygon(back, Color("4a2118") if officer or row.known else Color("2a2f33"))
-  back.append(back[0])
-  draw_polyline(back, Color(GOLD, 0.75) if officer else Color("7c4a33") if row.known else Color("4b555a"), 1.5, true)
+  # The chair, seen from straight above: an even rim round whoever sits in it, on the very same centre.
+  var rim = px + maxf(4.0, px * 0.12)
+  draw_circle(pt, rim, Color("4a2118") if officer or row.known else Color("2a2f33"), true, -1.0, true)
+  draw_arc(pt, rim, 0, TAU, 64, Color(GOLD, 0.75) if officer else Color("7c4a33") if row.known else Color("4b555a"), 1.5, true)
   if not officer:
-   # Papers and a microphone at every place.
-   var desk = pt - out * (px + 7.0)
+   # Papers at every place.
+   var desk = pt - out * (px + 8.0)
    var u = clampf(px / 30.0, 0.45, 1.0)
    for x in [-1, 1]: draw_colored_polygon(PackedVector2Array([desk + over * x * px * 0.62 - over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 4 * u + out * 3.5 * u, desk + over * x * px * 0.62 - over * 4 * u + out * 3.5 * u]), Color("e9e2cf") if row.known else Color("8d8f88"))
-   draw_line(desk + over * px * 0.3, desk + over * px * 0.3 + out * 6 * u, Color("14181c"), 1.5, true)
-   draw_circle(desk + over * px * 0.3 + out * 6 * u, 2.2 * u, Color("14181c"), true, -1.0, true)
   if not row.known:
    # Someone sits here whom you have not met.
    draw_circle(pt, px, Color("0d1a3c"), true, -1.0, true)
@@ -300,8 +304,8 @@ class Chamber extends Control:
    draw_string(ui.BODY, tag + Vector2(-q, q * 0.45), str(row.votes), HORIZONTAL_ALIGNMENT_CENTER, q * 2.0, int(q * 1.3), Color("ffe9b6"))
 
 ## Where the face lies in a ruler's picture, and how much of the picture a round frame shows.
-const FACE = Vector2(0.5, 0.595)
-const SPAN = 0.36
+const FACE = Vector2(0.5, 0.51)
+const SPAN = 0.42
 
 static func picture(app, id):
  var sim = app.sim
@@ -457,8 +461,8 @@ static func plate(sim, id): return sim.CIVS[sim.players[id].civ][0].to_upper() i
 
 ## The rows that let everyone sit with the largest faces: [[radius, half a face, seats]], outermost first. Each row
 ## holds its share by length, so none is left half empty.
-static func rows_for(n, outer, arc):
- for px in range(44, 8, -1):
+static func rows_for(n, outer, arc, most = 44):
+ for px in range(most, 8, -1):
   var step = px * 2.0 + 28.0
   var radii = []
   var room = 0
@@ -518,10 +522,14 @@ static func seat_all(app, hall, benches, c, open):
  # The two halves face each other. Only a very large assembly pushes the aisles over toward the city states.
  var share = clampf(float(sides[0].size()) / maxf(1.0, sides[0].size() + sides[1].size()), 0.5, 0.74) if civs.size() > 12 else 0.5
  hall.spans = [PI * share, PI * (1.0 - share)]
+ var arcs = hall.spans.map(func(v): return 2.0 * (v - hall.GAP - 0.03))
+ var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0, arcs[side], most)
+ # Both halves seat faces of one size, so that their tiers meet across the aisle.
+ var one = int(minf(rows.call(0, 44)[0][1], rows.call(1, 44)[0][1]))
  for side in 2:
   var who = sides[side]
-  var arc = 2.0 * (hall.spans[side] - hall.GAP - 0.03)
-  hall.rings[side] = rows_for(maxi(1, who.size()), hall.size.x / 2.0 - 20.0, arc)
+  var arc = arcs[side]
+  hall.rings[side] = rows.call(side, one)
   var n = 0
   for ring in hall.rings[side]:
    for j in mini(ring[2], who.size() - n):

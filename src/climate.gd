@@ -8,7 +8,7 @@ const START = 1.0  # degrees before the first tile can flood
 const WALL = "Sea wall"
 ## Hazards that feed on heat. The rest come from the rock below, or from the sky.
 const FED = ["Flood", "Hurricane", "Drought", "Wildfire", "Tornado", "Sandstorm", "Locusts", "Blizzard"]
-## key: [name, discovery, gold each turn, what it does]
+## key: [name, which is also a city project, discovery, gold each turn for those who rent it, what it does]
 const WORKS = {
 "cooling": ["Atmospheric cooling", "Climate Control", 12, "Draws 0.03° of warming out of the sky each turn, twice that with Planetary Engineering"],
 "shield": ["Weather control", "Climate Control", 10, "Storms, floods, fires and droughts strike your cities a quarter as often and a grade weaker"]}
@@ -16,14 +16,10 @@ const WORKS = {
 static func meter(sim): return clampf(sim.society.warming / MOST, 0.0, 1.0)
 static func sea_level(sim): return sim.society.warming * 0.4
 static func fury(sim): return 1.0 + 0.35 * sim.society.warming
-static func running(sim, f, k): return f != null and f.get("climate", {}).get(k, false) and sim.has(WORKS[k][1], f)
+## A people that has finished the project of that name has it for good. The other rulers rent theirs by the turn.
+static func running(sim, f, k): return f != null and (WORKS[k][0] in f.projects or f.get("climate", {}).get(k, false) and sim.has(WORKS[k][1], f))
 
-static func toggle(sim, f, k):
- if not sim.has(WORKS[k][1], f): return "Discover " + WORKS[k][1]
- if not f.has("climate"): f.climate = {}
- if not f.climate.get(k, false) and f.stock.Gold < WORKS[k][2]: return "Needs %d gold" % WORKS[k][2]
- f.climate[k] = not f.climate.get(k, false)
- return ""
+static func cool(sim, f): sim.society.warming = maxf(0.0, sim.society.warming - (0.06 if sim.has("Planetary Engineering", f) else 0.03))
 
 ## How warm the world must be before the sea can take a tile, or INF for one that is safe.
 static func need(sim, i):
@@ -51,13 +47,20 @@ static func play_round(sim):
    if f.id >= sim.humans and sim.has(WORKS[k][1], f):
     if not f.has("climate"): f.climate = {}
     f.climate[k] = heat.warming > (0.5 if k == "cooling" else 1.5) and f.stock.Gold > 80
+   # Someone who rented it in an older save keeps it.
+   elif f.id < sim.humans and f.get("climate", {}).get(k, false):
+    f.climate.erase(k)
+    if WORKS[k][0] not in f.projects: f.projects.append(WORKS[k][0])
    if not running(sim, f, k): continue
+   if WORKS[k][0] in f.projects:
+    if k == "cooling": cool(sim, f)
+    continue
    if f.stock.Gold < WORKS[k][2]:
     f.climate[k] = false
     sim.log_event(f.id, WORKS[k][0] + " has stopped   ·   the treasury is empty")
     continue
    f.stock.Gold -= WORKS[k][2]
-   if k == "cooling": heat.warming = maxf(0.0, heat.warming - (0.06 if sim.has("Planetary Engineering", f) else 0.03))
+   if k == "cooling": cool(sim, f)
  if sim.turn % 3 == 0:
   var log_ = sim.options.get("heat_log", [])
   log_.append(snappedf(heat.warming, 0.001))

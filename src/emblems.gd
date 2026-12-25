@@ -367,6 +367,8 @@ const ICONS = {
 "World's fair": "../production/eiffel",
 "Seed vault": "../production/vault",
 "Clean skies": "../production/sky",
+"Atmospheric cooling": "../production/windmill",
+"Weather control": "../production/dome",
 "Chiefdom": "../production/flame",
 "Council": "../production/forum",
 "Monarchy": "../production/crown",

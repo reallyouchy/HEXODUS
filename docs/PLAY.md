@@ -10,7 +10,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **The great people are alive.** All 83 have a scene of their own and move in it on their cards. Claim one and the scene fills the screen, then the cards return. Advanced visuals, Living cards, sets whether cards move always, on hover or not at all.
 - **Governors live through the ages.** The Governors tab shows the one you choose at their work, in the clothes, tools and buildings of your people's present age. The face, bearing and trade stay the same from the Old Stone Age to the Galactic Age.
 - **Rulers** have new hair, brows, moustaches and stronger expressions, and crowns, hats and turbans sit closer to the head.
-- **Colours for the menus.** Technology is teal, culture purple, religion white, space indigo, environment green, victory gold, diplomacy navy, government magenta and great people cyan.
+- **Climate works are city projects.** Atmospheric cooling and Weather control are built in a city after Climate Control. Each is done once and works for good, with nothing to pay by the turn. Works already running in an older save are kept.
+- **Quiet colours for the menus.** Technology is teal, culture purple, religion white, space indigo, environment green, victory gold, diplomacy navy, government magenta and great people cyan.
 - **Seven natural wonders** are drawn at random for a standard world. Larger and smaller worlds draw in proportion.
 - **Sounds of the place** play softly behind each meeting and follow the effects and ambience volumes. Speech is in subtitles. With reduced motion the camera holds still and meetings open at once.
 

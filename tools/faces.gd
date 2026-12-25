@@ -34,9 +34,10 @@ func run():
 				front = Vector3(pose.basis.z.x, 0, pose.basis.z.z).normalized()
 				break
 		if OS.has_environment("TELL"): print(key, " front ", front)
-		var aim = head + Vector3(0, 0.09, 0)
+		# Low enough for the shoulders, wide enough for the tallest crown.
+		var aim = head + Vector3(0, 0.035, 0)
 		var cam = app.stage_cam
-		cam.fov = 17
+		cam.fov = 21
 		cam.near = 0.05
 		cam.look_at_from_position(aim + front.rotated(Vector3.UP, float(SIDE.get(key, -0.2))) * 1.8 + Vector3(0, 0.05, 0), aim)
 		# A soft light on the face, whatever the hour in that court.

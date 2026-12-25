@@ -16,6 +16,8 @@ const ROWS = {
 "World's fair": ["Mechanization", 150, "+40 renown and +60 tourism", {"Steel": 3}, "", false],
 "Seed vault": ["Genetics", 160, "Plague and famine do half the harm to your people, for good", {"Steel": 3}, "", false],
 "Clean skies": ["Carbon Capture", 200, "Cools the planet by a fifth of a degree", {"Aluminium": 3}, "", false],
+"Atmospheric cooling": ["Climate Control", 220, "Draws 0.03° of warming out of the sky each turn, for good. Twice that with Planetary Engineering", {"Aluminium": 3}, "", false],
+"Weather control": ["Climate Control", 200, "Storms, floods, fires and droughts strike your cities a quarter as often and a grade weaker, for good", {"Aluminium": 3}, "", false],
 "Gathering songs": ["Language", 16, "+10 influence for this city's culture, and +2 renown", {}, "", false],
 "Granary drive": ["Pottery", 22, "A feast from full granaries: half a resident of growth here", {}, "", false],
 "Survey party": ["Trade", 28, "Pushes this city's border outward", {}, "", false],
@@ -34,7 +36,7 @@ const ROWS = {
 ## Work a city can be left to: it starts over by itself until the queue holds something else.
 const STEADY = ["Coin wealth", "Fund study", "Patronage"]
 ## These can be done once by each people. The rest may be repeated.
-const ONCE = ["Satellite", "Spacewalk", "Moon landing", "Lunar port", "Star ark", "Exodus", "Seed vault"]
+const ONCE = ["Satellite", "Spacewalk", "Moon landing", "Lunar port", "Star ark", "Exodus", "Seed vault", "Atmospheric cooling", "Weather control"]
 const ROAD = ["Satellite", "Spacewalk", "Moon landing", "Lunar port", "Star ark", "Exodus"]
 const PAD = "Launch pad"
 
