@@ -174,7 +174,7 @@ func threshold(id, blocks):
   var mid: Vector2 = G.local(e.at, id)
   var b: Basis = g.pose(g.w.tiles[id].p)
   var f: Vector3 = g.pose(e.at) * Basis(Vector3.UP, e.yaw) * Vector3.BACK
-  at = mid + Vector2(f.dot(b.x), f.dot(b.z)).normalized() * (e.k * e.d.c[1] + 0.03)
+  at = mid + Vector2(f.dot(b.x), f.dot(b.z)).normalized() * (e.k * (e.d.z[3][0][1] if e.d.has("z") else e.d.c[1]) + 0.03)
  else:
   var most = 0.0
   for q in blocks:

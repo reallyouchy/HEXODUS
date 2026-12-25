@@ -1813,6 +1813,19 @@ func pave(i, hosts, built):
  var mates = arms_of(i, hosts)
  if mates.is_empty(): return
  var blocks = grading.plots.get(i, {}).get(i, []) if not hosts.has(i) else []
+ # Roads go round the court of a wonder, and round the ramps before it.
+ var seat = g.w.carve.get(i)
+ if seat and g.w.tiles[i].get("wonder", "") != "" and seat.d.has("c"):
+  var mid = grading.local(seat.at, i)
+  var frame = g.pose(g.w.tiles[i].p)
+  var ax = Vector2(seat.ex.dot(frame.x), seat.ex.dot(frame.z)).normalized()
+  var az = Vector2(-ax.y, ax.x)
+  blocks = blocks.duplicate()
+  blocks.append([mid.x, mid.y, ax.x, ax.y, seat.d.c[0] * seat.k, seat.d.c[1] * seat.k])
+  if seat.d.has("z"):
+   var foot: float = seat.d.z[3][0][1] - 0.02
+   var at = mid + az * (seat.d.c[1] + foot) * 0.5 * seat.k
+   blocks.append([at.x, at.y, ax.x, ax.y, 0.2 * seat.k, (foot - seat.d.c[1]) * 0.5 * seat.k])
  ways.lay(i, mates, blocks, not linked(mates[0], hosts))
  var out = []
  ways.bridges(i, age_of(g.w.tiles[i].owner), out)

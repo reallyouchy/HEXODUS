@@ -409,21 +409,11 @@ def pisa():
     s.box(0, 0, -46, 116, 13, 9, c, FACADE); s.gable(0, 13.6, -46, 9, 3, 116, lead, TILE, yaw=pi / 2); arcade(s, 0, 0, -41, 114, 10, 26, WHITE); folk(s, 26, 56, 8, z=14); [s.box(x, 0, 32, 1, 1, 1, d, STONE) for x in (-50, -25, 25, 50)]
 
 def sigiriya():
-    """Lion Rock: a sheer column of gneiss with a king's palace, pools and a well on its summit and a lion crouched at its stair."""
+    """Lion Rock: the palace, pools and well that stand on its summit and the lion crouched at its stair. The rock is the land."""
     s = fresh("Sigiriya", 1.1, 52); r = s.rng; b = 'b0704a'; d = '96593a'; t = 'a4512f'; p = 'e8dcc0'
-    N = 84; lv = [(-78, 1.12), (-66, 1.08), (-54, 1.04), (-42, 1.0), (-30, .97), (-19, .99), (-9, 1.03), (-3, 1.01), (0, .96)]; A, B = 60, 38; v = []; cs = []
-    lv = [(p[0] + (q[0] - p[0]) * t / 3, p[1] + (q[1] - p[1]) * t / 3) for p, q in zip(lv, lv[1:]) for t in range(3)] + [lv[-1]]
-    ph = [r.random() * tau for _ in range(5)]; base = np.array(hexcol('c79a70')); dark = np.array(hexcol('7d6350')); pale = np.array(hexcol('e2c198'))
-    for j, (y, k) in enumerate(lv):
-        for i in range(N):
-            a = tau * i / N; w = 1 + .035 * sin(3 * a + ph[0]) + .03 * sin(5 * a + ph[1]) + .018 * sin(11 * a + ph[2] + y * .05) + .012 * sin(19 * a + ph[3]) + .02 * sin(y * .21 + 2 * a + ph[4]) + (.05 * abs(sin(8 * a + ph[2] + .03 * y)) ** .5 - .05 + .016 * (r.random() - .5) - .03 * max(0, sin(y * .33 + 1.5 * sin(3 * a)))) * (y < -1)
-            v.append((sin(a) * A * k * w, y, cos(a) * B * k * w)); m = max(0, sin(13 * a + ph[1]) * sin(7 * a + ph[3])); q = max(0, sin(9 * a + ph[2])) * .5
-            cs.append((base * (1 - m) + dark * m) * (1 - q * .5) + pale * q * .5)
-    f = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(lv) - 1) for i in range(N)]
-    s.add(v, f, None, ROCK, True, .04, cs, sheet=True)
-    v = [(0, .1, 0)] + [v[(len(lv) - 1) * N + i] for i in range(N)]; s.sheet(v, [(0, 1 + i, 1 + (i + 1) % N) for i in range(N)], '8f9a52', EARTH, (0, 1, 0))
+    A, B = 60, 38
     # Brick terraces climb to the palace at the western end.
-    for x, z, w, h, l in ((-6, -2, 92, 2.4, 52), (-22, -3, 54, 5, 42), (-25, -4, 44, 8, 32), (30, 4, 26, 3.6, 30)): s.box(x, 0, z, w, h, l, b, STONE, top=.985); s.box(x, h, z, w * .985, .3, l * .985, 'c98f66', STONE)
+    for x, z, w, h, l in ((-6, -2, 92, 2.4, 52), (-22, -3, 54, 5, 42), (-25, -4, 44, 8, 32), (30, 4, 26, 3.6, 30)): s.box(x, -16, z, w, h + 16, l, b, STONE, top=.985); s.box(x, h, z, w * .985, .3, l * .985, 'c98f66', STONE)
     def hall(x, y, z, w, l, h):
         s.box(x, y, z, w * .78, h, l * .7, p, PLASTER); [s.cyl(x + q * w * .46, y, z - l * .44 + i * l * .22, .4, h, '6b2f22', WOOD, 6) for q in (-1, 1) for i in range(5)]; [s.box(x + (i - 1) * w * .24, y, z + l * .36, 1.4, h * .7, .3, '4a2a1c', WOOD) for i in range(3)]
         s.hip(x, y + h, z, w * 1.16, h * .5, l * 1.16, t, sweep=.08); s.box(x, y + h * 1.42, z, w * .62, h * .5, l * .5, p, PLASTER); s.hip(x, y + h * 1.92, z, w * .84, h * .6, l * .74, t, sweep=.1); s.rod((x, y + h * 2.4, z), (x, y + h * 2.95, z), .25, G, METAL)
@@ -434,10 +424,11 @@ def sigiriya():
     X, Y, Z = 23, 3.9, 11; s.lathe(X, Y, Z, [(3.6, 0), (3.6, 2.4), (2.8, 2.4), (2.8, .8)], 'd8c6a4', STONE, 16); s.lathe(X, Y + 1.6, Z, [(2.8, 0), (.05, .02)], '3f8f92', WATER, 14); s.lathe(X, Y, Z, [(5.2, 0), (5.2, .5), (.1, .52)], 'bda583', STONE, 16)
     for q in (-1, 1): s.cyl(X + q * 3.9, Y, Z, .34, 7, OAK, WOOD, 6)
     s.rod((X - 4.6, Y + 5.6, Z), (X + 4.6, Y + 5.6, Z), .42, OAK, WOOD); s.rod((X, Y + 5.6, Z), (X, Y + 2.6, Z), .1, 'cbb591', PLAIN); s.cyl(X, Y + 2.3, Z, .7, 1.2, OAK, WOOD, 7); s.hip(X, Y + 7, Z, 10, 2.8, 6, t)
-    wall(s, 0, 0, 0, 0, 1, 1, b) if 0 else [s.box(sin(a) * A * .93, 0, cos(a) * B * .93, 6.6, 1.8, 1, b, STONE, yaw=math.atan2(cos(a) * A, -sin(a) * B) - pi / 2) for a in [tau * i / 44 for i in range(44)] if abs(sin(a)) > .12 or cos(a) < 0]
+    wall(s, 0, 0, 0, 0, 1, 1, b) if 0 else [s.box(sin(a) * A * .87, -14, cos(a) * B * .87, 7.2, 15.6, 1.6, b, STONE, yaw=math.atan2(cos(a) * A, -sin(a) * B) - pi / 2) for a in [tau * i / 44 for i in range(44)] if abs(sin(a)) > .12 or cos(a) < 0]
     for x, z in ((-46, 12), (-44, -18), (2, 20), (20, -20), (44, 14), (46, -8), (-40, 17), (22, 19), (4, -23)): s.tree(x, 1 if abs(x) < 40 else 0, z, r.uniform(5, 8), 'round')
     # The lion terrace on the northern flank: paws, jaws and mane of brick about the stair.
-    s.box(0, -78, 52, 58, 46, 34, 'a08062', ROCK, top=.8); s.box(0, -32, 52, 46, 1, 27, b, STONE); [s.box(q * 23, -31, 52, 1, 1.8, 27, d, STONE) for q in (-1, 1)]
+    s.box(0, -46, 50, 40, 15, 27, b, STONE); [s.box(q * 20, -44, 50, 1.4, 14.8, 27, d, STONE) for q in (-1, 1)]
+    s.box(0, -31, 36, 27, 24, 9, 'a9714a', STONE, top=.8)
     for q in (-1, 1):
         s.loft([(q * 11, -30, 38), (q * 11.5, -28.6, 50), (q * 11.5, -28.4, 58), (q * 11.5, -29.4, 62)], [(4.6, 5), (4.4, 3.4), (4.8, 3.4), (3.6, 2)], 'c08457', STONE, 10, fine=2); [s.loft([(q * 11.5 + k * 2.5, -29.4, 60), (q * 11.5 + k * 2.5, -29.2, 63.6), (q * 11.5 + k * 2.5, -31, 65.4)], [(1.3, 1.6), (1.2, 1.5), (.3, .3)], 'dcb48a', STONE, 7) for k in (-1, 0, 1)]
         s.loft([(q * 13, -31, 36), (q * 12, -18, 37), (q * 8, -7, 38)], [(6.5, 6), (6, 6), (5, 5)], 'b87a50', STONE, 10, fine=2)
@@ -446,11 +437,8 @@ def sigiriya():
     for i in range(13): a = pi * (i - 6) / 7; s.loft([(sin(a) * 9, -9 + cos(a) * 7, 42), (sin(a) * 13.4, -9 + cos(a) * 10.6, 40), (sin(a) * 14.6, -10.4 + cos(a) * 11.6, 38)], [(2.8, 2.6), (2.2, 2.2), (.6, .6)], ('9c5733', '86482b')[i % 2], STONE, 7)
     s.loft([(0, -9, 36), (0, -8.4, 44), (0, -8.8, 48.6)], [(9.4, 9), (9.2, 8.4), (7, 6)], 'c08457', STONE, 14, fine=2); s.loft([(0, -10.4, 47), (0, -11.4, 53), (0, -11.8, 54.6)], [(5, 4.2), (4.2, 3.2), (3, 2.2)], 'd09a6c', STONE, 12); s.box(0, -10.6, 54.8, 3, 1.6, 1, '3a221c', PLAIN)
     s.box(0, -31, 44, 9, 14.4, 7, '2a1712', PLAIN); steps(s, 0, 60, 7, 14, 14, 18, 'd6b78c', y=-31)
-    # Mirror wall and painted gallery along the face, and the zigzag stair to the top.
-    for i in range(11):
-        a = .42 + i * .1; x, z = sin(a) * A * 1.05, cos(a) * B * 1.08; q = math.atan2(cos(a) * A, -sin(a) * B) - pi / 2; y = -31 + i * .5
-        s.box(x, y, z, 6.8, .7, 4.6, d, STONE, yaw=q); s.box(x * 1.035, y, z * 1.05, 6.8, 3.2, .7, 'e0a85c', PLASTER, yaw=q); s.box(x * .985, y + 5, z * .985, 5, 3.6, 1.2, ('d98a4a', 'c7a04e', 'b5653f')[i % 3], PLASTER, yaw=q)
-    for i in range(24): x = -9 - 13 * abs((i / 8) % 2 - 1); s.box(-16 + (x + 15), -16 + i * .68, 37.6 - i * .02, 2, .6, 4, 'd6b78c', STONE)
+    # The stair climbs on from the lion's jaws, cut into the face.
+    for i in range(24): x = -9 - 13 * abs((i / 8) % 2 - 1); s.box(-16 + (x + 15), -22 + i * .68, 34, 2.4, 6.6, 11, 'd6b78c', STONE)
     folk(s, 14, 30, 6, z=16, y=2.7); folk(s, 12, 16, 5, z=57, y=-31); [torch(s, q * 6, 63, -31, 4) for q in (-1, 1)]
 
 MORE = [sigiriya, redeemer, thom, burj, pantheon, simbel, terracotta, prambanan, bagan, tikal, sagrada, michel, notre, basil, meenakshi, vegas, opera, artemis, zeus, mausoleum, alhambra, himeji, pisa]

@@ -1144,17 +1144,19 @@ void fragment(){
 			red*=.82+.3*smoothstep(0.,.3,fract(alt*52.+f1*1.2))+.3*(gd.r-.5);
 			if(mark>99.5){
 				// The stone a wonder stands in: its court is paved with it, paths are worn to it, crags show it.
-				vec3 st=mark<100.5?vec3(.70,.65,.55):(mark<101.5?vec3(.80,.66,.45):(mark<102.5?vec3(.66,.38,.26):(mark<103.5?vec3(.47,.46,.43):(mark<104.5?vec3(.27,.26,.26):(mark<105.5?vec3(.64,.47,.34):(mark<106.5?vec3(.82,.80,.75):vec3(.62,.57,.46)))))));
+				vec3 st=mark<100.5?vec3(.70,.65,.55):(mark<101.5?vec3(.80,.66,.45):(mark<102.5?vec3(.66,.38,.26):(mark<103.5?vec3(.47,.46,.43):(mark<104.5?vec3(.27,.26,.26):(mark<105.5?vec3(.64,.47,.34):(mark<106.5?vec3(.82,.80,.75):(mark<107.5?vec3(.62,.57,.46):vec3(.70,.49,.34))))))));
 				// Where the working changes quickly the ground is at an edge, not on a lawn or a bank.
 				float still_=1.-smoothstep(6.,20.,length(vec2(dFdx(cut),dFdy(cut)))/max(1e-5,length(fwidth(place))));
 				// The tile's own ground runs right up to the walls. It is only worn, a little more the nearer one comes.
 				float patch_=smoothstep(.38,.72,f2*.7+f1*.3+.2*(gd.g-.5));
 				vec3 track=mix(col,st*vec3(.94,.88,.78)*grit2,.62);
-				vec3 worn=mix(col,st*vec3(.92,.88,.80)*grit2,(mark>106.5?.12:.24)+(mark>106.5?.34:.42)*patch_);
+				vec3 worn=mix(col,st*vec3(.92,.88,.80)*grit2,(mark>106.5&&mark<107.5?.12:.24)+(mark>106.5&&mark<107.5?.34:.42)*patch_);
 				vec3 lawn=mix(col,mix(vec3(.24,.40,.13),vec3(.38,.52,.20),f2)*(.8+.4*gd.b),.6-.3*dry);
 				vec3 bank=mix(col,st*.62*grit2,.5);
 				vec3 crag=mix(st*.62,st*1.08,f1*.45+f2*.55)*(.66+.68*gd.g)*(.93+.07*step(.3,fract(alt*30.+f1*3.4+f2)));
-				col=mix(col,crag,.8*smoothstep(.3,.55,slope+.3*(f2-.5)+.15*(f1-.5))*(1.-snow));
+				// Rain has drawn dark and pale streaks down the face of the lion rock.
+				if(mark>107.5)crag*=mix(.62,1.2,smoothstep(.25,.75,vnoise(place*90.)*.6+vnoise(place*210.)*.4));
+				col=mix(col,crag,(mark>107.5?.95:.8)*smoothstep(.3,.55,slope+.3*(f2-.5)+.15*(f1-.5))*(1.-snow));
 				col=mix(col,lawn,smoothstep(.12,.36,cut)*still_*(1.-steep));
 				col=mix(col,bank,smoothstep(.42,.54,cut)*still_);
 				col=mix(col,track,smoothstep(.6,.78,cut)*(1.-smoothstep(.8,.95,cut)));

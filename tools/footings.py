@@ -75,6 +75,9 @@ for y, w in ((.053, .0226), (.063, .0188), (.072, .0122)):
     for q in (-1, 1):
         P = [(q * w, y - .02 * (1 - (2 * t / 8 - 1) ** 2), t / 8 - .5) for t in range(9)]
         for a, b in zip(P, P[1:]): s.rod(a, b, .00035, '3a3d40', METAL, n=3)
+# A low wall along the outer edge of a road cut into a hillside.
+for n, a, b in (("White parapet", 'efe9dc', '7e2f2a'), ("Brick parapet", 'b0704a', '96593a')):
+    s = new(n); s.box(0, -.06, 0, .03, .072, .005, a, PLASTER if a == 'efe9dc' else STONE); s.box(0, .012, 0, .03, .002, .0065, b, STONE)
 if __name__ == "__main__":
     bake(L, 14, reach=.05, deep=.45)
     print({s.name: s.tris() for s in L})

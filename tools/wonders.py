@@ -341,23 +341,20 @@ def chichen():
 def potala():
     s = wonder("Potala Palace", 43); s.push(0, .2, 0); r = s.rng; w = 'efe9dc'; m = '7e2f2a'; k = '2c211c'; gd = 'd8a93c'
     # White palace wings step along the ridge; the red palace rises from their middle.
-    def hall(x, z, wd, d, h, col, base=-.09):
-        s.box(x, base, z, wd, h - base, d, col, PLASTER, top=.93)
-        s.box(x, h, z, wd * .945, .007, d * .945, m, WOOD); s.box(x, h + .007, z, wd * .955, .003, d * .955, 'e8dcc0', STONE)
-        rows = max(1, int((h + .01) / .021))
+    def hall(x, z, wd, d, h, col, base=-.3):
+        # The walls grow out of the rock: they reach far below the floor and lean in as they climb.
+        s.box(x, base, z, wd, h - base, d, col, PLASTER, top=.88)
+        s.box(x, h, z, wd * .9, .007, d * .9, m, WOOD); s.box(x, h + .007, z, wd * .91, .003, d * .91, 'e8dcc0', STONE)
+        rows = max(1, int((h + .06) / .021))
         for q in range(rows):
             y = h - .019 - q * .021
-            f = 1 - .07 * (y - base) / (h - base); n = max(2, int(wd / .017))
+            f = 1 - .12 * (y - base) / (h - base); n = max(2, int(wd / .017))
             for i in range(n): s.box(x + (i - (n - 1) / 2) * wd * .9 / n * f, y, z + d / 2 * f + .0006, .0062, .0115, .002, k, GLASS); s.box(x + (i - (n - 1) / 2) * wd * .9 / n * f, y + .0115, z + d / 2 * f + .0016, .009, .002, .004, m, WOOD)
     hall(-.17, .0, .13, .1, .085, w); hall(.17, .0, .13, .1, .08, w); hall(-.245, .015, .06, .08, .05, w); hall(.245, .015, .06, .08, .045, w)
     hall(0, .01, .22, .13, .115, w); hall(0, -.005, .13, .12, .185, m)
     for x, z, h in ((-.035, -.02, .195), (.035, -.02, .195), (0, .02, .195)): s.box(x, h, z, .034, .009, .026, m, WOOD); s.hip(x, h + .009, z, .044, .014, .035, gd, METAL, sweep=.3); s.cyl(x, h + .021, z, .0012, .01, gd, METAL, 5)
     for x in (-.06, .06): s.cyl(x, .195, .045, .004, .012, gd, METAL, 8)
     hall(-.09, .06, .05, .05, .055, 'd9a441')
-    # Long ramps zigzag up the face of the hill.
-    for q, (x0, y0, x1, y1, z) in enumerate(((-.24, -.14, -.07, -.075, .215), (-.07, -.075, -.2, -.02, .165), (.24, -.14, .07, -.075, .21), (.07, -.075, .2, -.02, .16))):
-        n = 16
-        for i in range(n): t = (i + .5) / n; s.box(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - .05, z - .02 * t, abs(x1 - x0) / n * 1.05, .057, .022, w, PLASTER); s.box(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + .007, z - .02 * t + .011, abs(x1 - x0) / n * 1.05, .006, .003, m, WOOD)
     for i in range(6): s.person(r.uniform(-.2, .2), 0, .085, .012, r.choice(['8c2f28', 'c9962f']))
 
 def castle():

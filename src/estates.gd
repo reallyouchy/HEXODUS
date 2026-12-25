@@ -21,6 +21,9 @@ extends RefCounted
 ##  e  single things: model, x, z, turn, size
 ##  i  stands in the shallows on ground of its own: width of the shore, of the tidal flats, half width of
 ##     the neck of land that joins it to the coast (0 for none), height above the sea
+##  k  shelves cut in or built out from the heights: x, z, half width, half depth, floor below the court
+##  z  ramps up a height: floor at the head below the court, width, parapet, then each ramp as [x, z, how far up 0..1]
+##  y  how far the ground under the walls falls toward the two ends and toward the front
 ##  n  rows of things: model, from x, z to x, z, count, size
 const SEA = 9.0
 const ROOM = 0.84
@@ -29,10 +32,19 @@ const ROOM = 0.84
 const REAL = {"Stonehenge": 130, "Pyramids": 900, "Hanging Gardens": 120, "Great Library": 110, "Colossus": 45, "Great Lighthouse": 130, "Parthenon": 140, "Colosseum": 189, "Moai": 60, "Chichen Itza": 160, "Potala Palace": 360, "Neuschwanstein": 1250, "Hagia Sophia": 110, "Angkor Wat": 500, "Forbidden City": 900, "Taj Mahal": 450, "Eiffel Tower": 330, "Statue of Liberty": 100, "Apollo Program": 200, "Göbekli Tepe": 150, "Oracle of Delphi": 180, "Temple of Solomon": 150, "Church of the Holy Sepulchre": 110, "Great Mosque of Djenné": 100, "Great Mosque of Samarra": 240, "Mahabodhi Temple": 100, "Varanasi ghats": 350, "Ise Grand Shrine": 160, "Harmandir Sahib": 150, "Fire Temple of Yazd": 70, "Temple of Heaven": 260, "Borobudur": 123, "Shwedagon Pagoda": 250, "Karnak": 500, "Newgrange": 85, "Lalibela": 40, "Teotihuacan": 900, "Uppsala temple": 110, "Mount Athos": 120, "Ellora Caves": 90, "Taputapuātea": 160, "Christ the Redeemer": 95, "Angkor Thom": 300, "Burj Khalifa": 828, "Pantheon": 90, "Abu Simbel": 640, "Terracotta Army": 230, "Prambanan": 220, "Bagan": 400, "Tikal": 300, "Sagrada Família": 172, "Mont-Saint-Michel": 600, "Notre-Dame": 130, "Saint Basil's Cathedral": 80, "Meenakshi Temple": 260, "Las Vegas Strip": 900, "Sydney Opera House": 185, "Temple of Artemis": 130, "Statue of Zeus": 120, "Mausoleum at Halicarnassus": 105, "Alhambra": 400, "Himeji Castle": 250, "Sigiriya": 1250, "Leaning Tower of Pisa": 150}
 
 ## The size at which a wonder's model is drawn. Great works are larger, but far less than they are in life.
+## Causeways and quays make a work's box larger than the work itself.
+const BULK = {"Mont-Saint-Michel": 1.35}
+static func look(box: AABB) -> float:
+ var tall = clampf(box.end.y, 0.0, 9.0)
+ return sqrt(0.5 * (box.size.x + box.size.z) * tall * 0.8 + 0.6 * box.size.x * box.size.z)
+
 static func fit(k, box: AABB):
  if not REAL.has(k): return 0.6
- return clampf(0.13 * pow(float(REAL[k]), 0.215), 0.28, 0.6) / maxf(maxf(box.size.x, box.size.z), box.end.y * 0.8)
-const STONE = {"pale": 100, "sand": 101, "red": 102, "granite": 103, "basalt": 104, "brick": 105, "marble": 106, "turf": 107}
+ # All of them fill about the same share of a tile to the eye, the greatest a third more than the least. A long or
+ # a tall one is held back so that it stays inside its own country.
+ var size = clampf(0.262 * pow(float(REAL[k]), 0.07), 0.34, 0.42) * float(BULK.get(k, 1.0)) / maxf(0.001, look(box))
+ return minf(size, minf(0.56 * float(BULK.get(k, 1.0)) / maxf(box.size.x, box.size.z), 0.56 / maxf(0.001, box.end.y)))
+const STONE = {"pale": 100, "sand": 101, "red": 102, "granite": 103, "basalt": 104, "brick": 105, "marble": 106, "turf": 107, "gneiss": 108}
 const DRY = ["House_dry_0", "House_dry_1", "House_dry_2", "Hut_dry_0"]
 const MUD = ["Hut_dry_0", "Hut_dry_1", "House_dry_0"]
 const WOOD = ["House_wood_0", "House_wood_1", "House_wood_2"]
@@ -69,7 +81,8 @@ const DATA = {
 "Machu Picchu": {"a": [["Llama", 7, 0.0, 0.16, 0.1]], "t": [0, ["Canopy"], "Fern", "Granite"]},
 "Great Wall": {"t": [26, ["Cedar", "Rowan", "Fir"], "Heath", "Granite"], "a": [["Horse", 5, 0.2, 0.3, 0.07]]},
 "Chichen Itza": {"c": [0.35, 0.3, 0.2], "s": 0.5, "o": 0.9, "p": "turf", "w": [[-0.36, -0.28, 0.06, 0.06, 1.0, 0.05]], "r": [[-0.2, -0.2, -0.33, -0.24, 0.035], [0.0, 0.28, 0.0, 0.46, 0.04]], "t": [120, JUNGLE, "Fern", "Lichen"], "v": [REEDS, 9, 0.37, 0.47, 1.0], "a": [["Deer", 4, 0.3, 0.34, 0.07]]},
-"Potala Palace": {"m": [[0, -0.44, -0.28, 0.0, -0.39, 0.18, 0.32], [0, 0.0, -0.39, 0.44, -0.28, 0.2, 0.38]], "f": "hill", "c": [0.31, 0.14, 0.3], "h": 0.17, "l": 0.2, "s": 1.3, "o": 0.4, "p": "granite", "w": [[0.3, 0.38, 0.07, 0.05, 1.0, 0.205]], "r": [[0.0, 0.3, 0.0, 0.5, 0.05]], "t": [14, ["Fir", "Willow", "Sprig"], "Heath", "Granite"],
+"Potala Palace": {"m": [[0, -0.52, -0.02, -0.1, -0.33, 0.21, 0.33], [0, -0.1, -0.33, 0.52, -0.06, 0.23, 0.42]], "f": "hill", "c": [0.3, 0.1, 0.5], "h": 0.26, "l": 0.24, "s": 1.3, "o": 0.4, "y": [0.05, 0.015], "p": "granite", "r": [[0.0, 0.42, 0.0, 0.62, 0.05]],
+ "z": [0.05, 0.036, "White parapet", [[0.0, 0.42, 0.0], [-0.25, 0.33, 0.36], [-0.06, 0.235, 0.68], [-0.17, 0.15, 0.96]], [[0.0, 0.42, 0.0], [0.25, 0.33, 0.36], [0.06, 0.235, 0.68], [0.17, 0.15, 0.96]]], "t": [14, ["Fir", "Willow", "Sprig"], "Heath", "Granite"],
  "v": [COLD, 28, 0.32, 0.5, 0.95], "n": [["Prayer flags", -0.2, 0.3, 0.2, 0.3, 4, 1.4]], "a": [["Bison", 6, -0.32, 0.36, 0.07]], "e": [["Stupa", -0.1, 0.4, 0, 1.2]]},
 "Neuschwanstein": {"m": [[0, -0.44, -0.24, -0.08, -0.36, 0.17, 0.34], [0, -0.08, -0.36, 0.44, -0.26, 0.19, 0.4], [0, 0.4, -0.26, 0.42, 0.1, 0.11, 0.22]], "f": "hill", "c": [0.225, 0.075, 0.6], "h": 0.085, "l": 0.17, "s": 1.9, "o": 0.3, "p": "granite", "w": [[-0.3, 0.33, 0.13, 0.09, 1.0, 0.17]], "r": [[0.2, 0.14, 0.32, 0.3, 0.028], [0.32, 0.3, 0.2, 0.48, 0.028]],
  "t": [165, FIRS, "Fern", "Granite"], "v": [WOOD, 13, 0.36, 0.48, 1.0], "a": [["Deer", 6, 0.1, 0.36, 0.09]], "e": [["Rowboat", -0.3, 0.33, 0.5, 1.0], ["Church", 0.26, 0.4, 3.0, 1.2]]},
@@ -135,8 +148,9 @@ const DATA = {
 "Mausoleum at Halicarnassus": {"f": "sea", "c": [0.385, 0.365, 0.05], "l": 0.012, "s": 1.6, "o": 0.7, "p": "marble", "r": [[0.0, -0.36, 0.0, -0.6, 0.05]], "t": [11, ["Cedar", "Rowan"], "Heath", "Lichen"], "v": [DRY, 9, 0.44, 0.54, 0.95], "n": [["Cypress tree", -0.42, -0.3, -0.42, 0.33, 6, 1.0], ["Cypress tree", 0.42, -0.3, 0.42, 0.33, 6, 1.0]],
  "e": [["Jetty", -0.24, 0.45, 0, 1.4], ["Skiff", 0.28, 0.6, 1.2, 1.0], ["Skiff", -0.4, 0.62, 1.9, 1.0], ["Rowboat", 0.1, 0.56, 0.7, 1.0]], "i": [0.27, 0.0, 0.055, 0.042]},
 "Alhambra": {"m": [[0, -0.44, -0.28, -0.05, -0.38, 0.18, 0.3], [0, -0.05, -0.38, 0.44, -0.3, 0.2, 0.36]], "f": "hill", "c": [0.39, 0.24, 0.3], "l": 0.11, "s": 1.4, "o": 0.4, "p": "red", "r": [[0.3, 0.26, 0.14, 0.5, 0.03]], "g": [[0.0, 0.34, 0.3, 0.06]], "t": [48, ["Cedar", "Rowan", "Aspen"], "Meadow", "Lichen"], "v": [DRY, 26, 0.38, 0.54, 0.95], "n": [["Cypress tree", -0.36, 0.26, 0.24, 0.26, 12, 1.1], ["Olive", -0.3, 0.4, 0.1, 0.4, 7, 1.0]], "a": [["Horse", 5, 0.0, 0.42, 0.06]]},
-"Sigiriya": {"u": 0.37, "c": [0.2, 0.115, 1.0], "h": 0.035, "l": 0.27, "s": 1.9, "o": 0.7, "p": "granite", "r": [[0.0, 0.42, 0.0, 0.68, 0.04]], "g": [[-0.13, 0.55, 0.07, 0.07], [0.13, 0.55, 0.07, 0.07]],
- "w": [[-0.13, 0.55, 0.045, 0.045, 0.15, 0.36], [0.13, 0.55, 0.045, 0.045, 0.15, 0.36]], "t": [150, JUNGLE, "Fern", "Granite"], "v": [WET, 10, 0.5, 0.62, 0.9], "a": [["Elephant", 3, 0.3, 0.5, 0.06], ["Deer", 5, -0.42, 0.4, 0.07]]},
+"Sigiriya": {"u": 0.42, "c": [0.29, 0.19, 1.0], "h": 0.045, "l": 0.34, "s": 1.9, "o": 0.7, "y": [0.012, 0.0], "p": "gneiss", "k": [[0.0, 0.275, 0.135, 0.085, 0.165]],
+ "z": [0.165, 0.036, "Brick parapet", [[0.0, 0.6, 0.0], [0.15, 0.51, 0.35], [-0.07, 0.435, 0.7], [0.0, 0.36, 1.0]]], "g": [[-0.32, 0.45, 0.07, 0.07], [0.32, 0.45, 0.07, 0.07]],
+ "w": [[-0.32, 0.45, 0.045, 0.045, 0.15, 0.36], [0.32, 0.45, 0.045, 0.045, 0.15, 0.36]], "t": [150, JUNGLE, "Fern", "Granite"], "v": [WET, 10, 0.5, 0.62, 0.9], "a": [["Elephant", 3, 0.3, 0.5, 0.06], ["Deer", 5, -0.42, 0.4, 0.07]]},
 "Himeji Castle": {"c": [0.335, 0.345, 0.3], "l": 0.045, "s": 1.6, "o": 0.95, "p": "granite", "w": [[0.0, 0.0, 0.46, 0.47, 0.25, 0.05]], "r": [[0.0, 0.46, 0.0, 0.62, 0.035]], "t": [58, ["Cherry", "Cherry", "Cherry", "Cedar"], "Meadow", "Lichen"], "v": [WOOD, 26, 0.49, 0.57, 0.9], "e": [["Bridge", 0.0, 0.41, 0, 1.1], ["Rowboat", 0.2, 0.41, 1.5, 0.9]], "b": [[-0.5, -0.44, 0.25, 0.2, 1], [0.5, -0.36, 0.2, 0.13, 1]], "a": [["Deer", 5, 0.52, 0.2, 0.05]]},
 "Leaning Tower of Pisa": {"c": [0.43, 0.285, 0.05], "s": 0.4, "o": 0.95, "p": "turf", "g": [[0.0, 0.34, 0.38, 0.05], [0.0, -0.33, 0.38, 0.04]], "r": [[-0.45, 0.42, 0.45, 0.42, 0.04]], "t": [6, ["Cedar"], "Meadow", "Lichen"], "v": [DRY + WOOD, 44, 0.44, 0.56, 0.95], "n": [["Cypress tree", -0.4, -0.38, 0.4, -0.38, 10, 1.0]], "e": [["Stall_0", -0.2, 0.41, 0, 1.0], ["Stall_1", 0.2, 0.41, 0, 1.0]], "a": [["Sheep", 9, -0.34, 0.42, 0.06]]}}
 
@@ -222,7 +236,7 @@ static func seat(scape, i, k):
     fitness = worth
     best = gap
     at = u
-  size = minf(size, maxf(best / (want / size if shoreside else need), size * 0.55))
+  size = minf(size, maxf(best / (want / size if shoreside else need), size * 0.72))
   if d.get("f", "") == "river":
    var near = river[0][0]
    var least = 9.0
@@ -349,7 +363,10 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
  if out <= 0.0:
   # Even inside, the ground sinks and swells a little away from the walls, and rounds over toward the rim.
   var rim = smoothstep(-0.1, 0.0, out)
-  y = g.base - W * (minf(0.012, 0.4 * sill) * smoothstep(0.35, 0.8, 0.5 + 0.5 * n1) * (1.0 - rim) + rim * rim * brow) * float(d.get("s", 0.6) <= 3.0)
+  # Rock under a great house is no table: it falls toward the ends and the front, and the walls go down to meet it.
+  var sag = d.get("y", [0.0, 0.0])
+  var under = sag[0] * pow(absf(x) / hx, 2.0) + sag[1] * smoothstep(-0.2, 1.0, z / hz) * (1.0 + 0.5 * n1)
+  y = g.base - W * under - W * (minf(0.012, 0.4 * sill) * smoothstep(0.35, 0.8, 0.5 + 0.5 * n1) * (1.0 - rim) + rim * rim * brow) * float(d.get("s", 0.6) <= 3.0)
   for q in d.get("w", []):
    if q.size() < 7: continue
    var m = rect(x - q[0], z - q[1], q[2], q[3], q[4])
@@ -376,16 +393,43 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
   var ease = f * f * (3.0 - 2.0 * f)
   if lift > 0.05: ease = lerpf(ease, 1.0 - pow(1.0 - f, 1.7), 0.55)
   var was = y
-  y = lerpf(g.base - W * brow, y, ease)
+  var sag = d.get("y", [0.0, 0.0])
+  y = lerpf(g.base - W * (brow + sag[0] * pow(clampf(absf(x) / hx, 0.0, 1.0), 2.0) + sag[1] * smoothstep(-0.2, 1.0, z / hz) * (1.0 + 0.5 * n1)), y, ease)
   if lift > 0.05 or absf(was - g.base) > 0.06 * W:
    var mid = 4.0 * ease * (1.0 - ease)
    y += absf(was - g.base) * mid * (0.34 * n1 + 0.16 * n2 - 0.3 * absf(w.ridges.get_noise_3dv(v * 6.0)))
+ for q in d.get("k", []):
+  var m = rect(x - q[0], z - q[1], q[2], q[3], 0.4) + 0.012 * n1 + 0.006 * n2
+  var floor_ = g.base - q[4] * W
+  y = floor_ if m < 0.0 else maxf(y, lerpf(floor_, y, smoothstep(0.0, 0.07 * (1.0 + 0.8 * n1), m)))
+  if m < 0.0: cut = maxf(cut, 0.6 + 0.4 * smoothstep(0.0, 0.02, -m))
+ if d.has("z") and out > -0.02:
+  var on = ramp(g, x, z)
+  var half: float = d.z[1] * 0.5
+  if on.x < half + 0.03:
+   y = lerpf(on.y, y, smoothstep(half, half + 0.022, on.x))
+   cut = maxf(cut, 0.8 * (1.0 - smoothstep(half * 0.8, half + 0.004, on.x)))
  # Feet wear the ground near the walls, less and less with distance.
  if cut < 0.5: cut = maxf(cut, worn)
  # Rivers keep their beds, the sea its shore and the neighbours their side of the border.
  var hold = smoothstep(0.0, clampf(0.25 + 0.16 * n1 + 0.05 * n2, 0.14, 0.4), deep)
  if out > 0.0: hold *= (1.0 - smoothstep(0.02, 0.12, wet)) * lerpf(1.0, smoothstep(-0.004, 0.012, h), smoothstep(0.0, 0.05, out))
  return [lerpf(h, y, hold), cut * hold]
+
+## The nearest ramp at a spot: how far off its middle line runs, and its height there.
+static func ramp(g, x, z) -> Vector2:
+ var W = g.width * g.k
+ var best = Vector2(9.0, 0.0)
+ var p = Vector2(x, z)
+ var foot: float = g.mean
+ var head: float = g.base - g.d.z[0] * W
+ for way in g.d.z.slice(3): for n in way.size() - 1:
+  var a = Vector2(way[n][0], way[n][1])
+  var ab = Vector2(way[n + 1][0], way[n + 1][1]) - a
+  var f = clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+  var off = (p - a - ab * f).length()
+  if off < best.x: best = Vector2(off, lerpf(foot, head, lerpf(way[n][2], way[n + 1][2], f)))
+ return best
 
 ## Ground raised from the shallows: a level heart, grass running down to a ragged shore, sand and shoals
 ## beyond it, and for some a causeway or a point of land back to the coast.
@@ -441,6 +485,8 @@ static func open(g, p, room = 0.03):
  if not d.has("i") and p.y > d.c[1] and p.y < 0.62 and absf(p.x) < d.c[0] * 0.6: return false
  for q in d.get("g", []): if rect(p.x - q[0], p.y - q[1], q[2], q[3], 0.1) < room * 0.6: return false
  for r in d.get("r", []): if seg(p.x, p.y, r) < r[4] * 0.5 + room * 0.7: return false
+ for q in d.get("k", []): if rect(p.x - q[0], p.y - q[1], q[2], q[3], 0.4) < room: return false
+ if d.has("z") and ramp(g, p.x, p.y).x < d.z[1] * 0.5 + room: return false
  for r in d.get("n", []): if seg(p.x, p.y, [r[1], r[2], r[3], r[4]]) < room * 0.7: return false
  for r in d.get("e", []): if p.distance_to(Vector2(r[1], r[2])) < room * 1.6 and r[4] > 0: return false
  return true
@@ -473,6 +519,21 @@ static func dress(scape, i, g, out):
    if not scape.meshes.has(r[0]) or scape.depth(v, i) < 0.03 or afloat(g, Vector2(x, z)) or not scape.ground_ok(v, i, 0.015, 1.6): continue
    var turn = g.yaw + (scape.rand(i, j + 11) * TAU if r[0].ends_with("tree") or r[0] in ["Olive", "Dates"] else atan2(r[3] - r[1], r[4] - r[2]))
    scape.put(out, r[0], scape.spot(v, i, turn, r[6] * lerpf(g.k, 1.0, 0.35) * (0.92 + 0.16 * scape.rand(i, j + 71)) * (1.0 if r[0] != "Dates" else 1.3)), 0 if j % 2 == 0 else 1)
+ # The outer edge of every ramp has its parapet, in one line from joint to joint.
+ if d.has("z") and scape.meshes.has(d.z[2]):
+  for way in d.z.slice(3): for n in way.size() - 1:
+   var a = Vector2(way[n][0], way[n][1])
+   var b = Vector2(way[n + 1][0], way[n + 1][1])
+   var side = (b - a).orthogonal().normalized()
+   if side.y < 0.0: side = -side
+   a += side * d.z[1] * 0.42
+   b += side * d.z[1] * 0.42
+   var many = maxi(2, int(a.distance_to(b) / 0.03))
+   var pts = []
+   for m in many + 1:
+    var p = a.lerp(b, float(m) / many)
+    pts.append(place.call(p.x, p.y))
+   scape.chain(d.z[2], scape.joints(pts, i, false), i, out, 0, g.k)
  if d.has("v"):
   var r = d.v
   var room = 0.03 if r[4] < 0.95 else 0.034
