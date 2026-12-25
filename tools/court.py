@@ -87,13 +87,14 @@ def ideal(L):
     if L['age'] < .3: L['skin'] = L['skin'].replace('middleage', 'young').replace('old', 'young')
 def settle(key, L):
     """A likeness in its finest light. What marks each face stays, at half strength, over fine bones and clear eyes."""
-    m = L['sex'] == 'm'; a = L['age']; out = {k: w * (.55 if m else .45) for k, w in L['face'].items() if 'eye-bag' not in k and 'laugh' not in k}
-    for k, w in SET[MOODS.get(key, 'stern')].items(): out['unit:' + k] = w * (.36 if m else .24)
+    m = L['sex'] == 'm'; a = L['age']; out = {k: w * (.8 if L.get('true') else .55 if m else .45) for k, w in L['face'].items() if 'eye-bag' not in k and 'laugh' not in k}
+    for k, w in SET[MOODS.get(key, 'stern')].items(): out['unit:' + k] = w * (.62 if m else .5)
     def more(k, w): out[k] = out.get(k, 0) + w
     # Shared by all: open eyes, high cheekbones, a clean jaw and an easy mouth.
     more('eyes/~-eye-scale-incr', .2 if m else .34); more('eyes/~-eye-height2-incr', .1 if m else .14); more('eyes/~-eye-bag-decr', .5); more('cheek/~-cheek-bones-incr', .38); more('cheek/~-cheek-inner-decr', .28 if m else .16)
-    more('head/head-fat-decr', .4); more('head/head-age-decr', .5); more('unit:mouth-corner-puller', .18 if m else .3); more('mouth/mouth-angles-up', .2); more('neck/neck-double-decr', .5); more('nose/nose-hump-decr', .2)
-    if m:
+    more('head/head-fat-decr', .4); more('head/head-age-decr', .5); more('unit:mouth-corner-puller', .03 if m else .08); more('mouth/mouth-angles-up', .06); more('neck/neck-double-decr', .5); more('nose/nose-hump-decr', .2)
+    if m and L.get('true'): more('chin/chin-bones-incr', .16); more('eyebrows/eyebrows-trans-forward', .06); more('nose/nose-point-width-decr', .15); more('neck/neck-scale-vert-incr', .15)
+    elif m:
         more('chin/chin-bones-incr', .32); more('chin/chin-prominent-incr', .22); more('chin/chin-width-incr', .12); more('eyebrows/eyebrows-trans-forward', .08); more('head/head-rectangular', .14); more('nose/nose-point-width-decr', .25); more('nose/nose-width3-decr', .2)
         more('torso/torso-vshape-incr', .3); more('neck/neck-scale-vert-incr', .2); more('neck/neck-scale-depth-decr', .08)
     else:
@@ -250,7 +251,7 @@ class Fig:
         h.pose(grip=('R',) if L['prop'] else (), curl=.42); t = Tailor(h); s.h = h; s.t = t
         J = h.joint; s.hip = J('upperleg01.L').z; s.waist = J('spine04').z + .03; s.ribs = J('spine03').z; s.bust = J('spine02').z + .02; s.sh = J('upperarm01.L'); s.neck = J('neck01'); s.eye = J('eye.L')
         s.knee = J('lowerleg01.L').z; s.ankle = J('foot.L').z; s.grip = h.palm('R')
-        t.face('eyes_high-poly', mat='Eye|' + L['eye']); t.face('eyelashes_eyelashes0' + ('1' if not s.m else '2'), '120d0b', 'Lash|eyelashes0' + ('1' if not s.m else '2')); t.face('eyebrows_' + L['brow'], L['dye'], 'Lash|' + L['brow']); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|')
+        t.face('eyes_high-poly', mat='Eye|' + dict(hazel='brownlight').get(L['eye'], L['eye'])); t.face('eyelashes_eyelashes0' + ('1' if not s.m else '2'), '120d0b', 'Lash|eyelashes0' + ('1' if not s.m else '2')); t.face('eyebrows_' + L['brow'], L['dye'], 'Lash|' + L['brow']); t.face('teeth_teeth_base', 'e8dcc8', 'Teeth|')
         getattr(s, s.key.lower())(t); s.prop(t)
 
     # ---- patterns shared by several wardrobes
@@ -306,12 +307,18 @@ class Fig:
         for q in (1, -1):
             e = max((v for v in s.t.V if v[0] * q > 0 and abs(v[2] - s.eye.z + .035) < .02), key=lambda v: v[0] * q); c = Vector(e) + Vector((q * .004, 0, -.006)); s.t.ball(c, (r * .5, r, r), col, mat)
             if drop: s.t.ball(c - Vector((0, 0, drop)), (r * .6, r * .6, drop * .55), col, mat)
-    def hair(s, name, dye, tex=None, lift=0.): s.t.face('hair_' + name, dye, 'Hair|' + (tex or name), lift)
+    def hair(s, name, dye, tex=None, lift=0., **more):
+        """name: one of the older cuts, or a style of groom.py."""
+        import groom; t = s.t; st = groom.OLD.get(name, name)
+        if st == 'long' and s.m: more.setdefault('length', .30)
+        t.groom(st, dye, **more); c = t.top.y; z = t.brow; col = groom.dye(dye)
+        if name == 'elvs_double_mh_braid':
+            for q in (1, -1): P = [Vector((q * .058, c + .085, z - .085)), Vector((q * .085, c + .06, z - .16)), Vector((q * .105, c + .02, z - .25))] + [Vector((q * (.11 - .004 * i), -t.radius(q * .75, z - .33 - .07 * i, 0) * .72 - .012, z - .33 - .07 * i)) for i in range(5)]; t.braid(P, [.016, .017, .018, .017, .016, .014, .011, .006], col, 'chest')
+        if name.startswith('elvs_reverse') or 'bun_brown' in name:
+            y, zz, r = (c + .098, z - .052, .030) if name.startswith('elvs') else (c + .098, z + .058, .030); P = [Vector((sin(a) * r, y + .012 * (1 + sin(a * .5)), zz + cos(a) * r)) for a in np.linspace(0, tau, 13)]; t.braid(P, [.0135] * 13, col, 'head'); t.ball((0, y + .006, zz), (.022, .016, .022), col, 'hairball', n=14, m=10)
     def cap_hair(s, col, low=.03, d=.006, back=-.02, mat='fur'):
-        """Close-cropped hair as a thin shell plus short locks."""
-        e = s.eye; sel = lambda p: p.z > e.z + low + (.035 if p.y < s.t.top.y - .05 else -.03 if p.y > s.t.top.y + .02 else .015) and not (abs(p.x) > .068 and p.z < e.z + .03 and p.y < s.t.top.y + .02)
-        s.t.shell(lambda p, b: b == 'head' and sel(p), d, col, mat, 0, 0, hide=False, thick=False)
-        return sel
+        """Close-cropped hair, combed out from the whorl."""
+        t = s.t; deep = t.scalp(); t.groom('crop', col); return lambda p: deep(p) > .004
     def plume(s, base, tip, w, col, tipcol=None, bone='head', curve=.0, n=16):
         """One feather: a vaned blade with a quill."""
         a, b = Vector(base), Vector(tip); ax = (b - a); L = ax.length; u = ax.normalized(); side = u.cross(Vector((0, 1, 0))); side = side.normalized() if side.length > .1 else Vector((1, 0, 0)); fw = side.cross(u); V = []; F = []; C = []
@@ -347,7 +354,7 @@ class Fig:
             s.straps(n, 'efe3c8', '8d2430')
         t.cloak(s.sh.z + .035, .16, .17, lambda p: GOLD if p.z < .2 else '9a1f2e', arc=1.75, folds=11, lining='6b1420'); [t.ball((q * .105, s.neck.y - .055, s.sh.z + .035), (.022, .012, .022), GOLD, 'metal', 'chest') for q in (1, -1)]
         s.belt(s.waist + .0, .035, '6b3a22', .03, 'leather', GOLD); s.boots('7a4a2a', s.ankle + .2)
-        s.hair('short03', '94693a'); [t.tuft([(p, (n0 + Vector((s.t.r.uniform(-.6, .6), -.1, .3))).normalized()) for p, n0 in t.scatter(lambda p: p.z > s.eye.z + .055 and p.y < t.top.y + .1, 150)], '8a6236', length=.045, wide=.007, fall=1.3, curl=.5)]
+        s.hair('short03', '94693a'); t.ring_locks(lambda p, d=t.scalp(): d(p) > .002, '94693a', 620, .045)
         t.crown([(.022, .018), (.012, .022), (.002, .018)], GOLD); s.makeup = {}
     def mansa(s, t):
         W = 'f4ecdc'; trim = lambda p: GOLD if (abs(p.x) < .06 and p.z > .7 and p.y < 0 and (int(p.z * 70) % 4 == 0 or abs(abs(p.x) - .05) < .008)) or p.z < .09 else W
@@ -355,12 +362,12 @@ class Fig:
         for n in 'LR': t.sleeve(n, .095, .2, -.12, 1.55, lambda p: GOLD if False else W, drop=.17, folds=6, amp=.012, lining='e3c98a')
         s.collar(.06, .15, lambda g, p: GOLD if int(g * 130) % 3 else '7a4a14', .024); s.beads(.09, GOLD, .013, 34, drop=.14); s.beads(.08, '2a4f8e', .009, 34, drop=.07)
         t.cloak(s.sh.z + .04, .12, .2, lambda p: GOLD if abs(p.z - .2) < .03 or abs(p.z - .27) < .008 else '23407f', arc=1.5, folds=9)
-        t.crown([(.115, .012, .52), (.105, .02, .72), (.075, .026, .9), (.03, .026), (-.012, .02)], W, 'cloth', cap=True)
-        for k in range(5): t.crown([(.012 + k * .017, .03 - k * .001), (.002 + k * .017, .036 - k * .001), (-.008 + k * .017, .03 - k * .001)], (W, 'e6dac2')[k % 2], 'cloth')
+        t.crown([(.092, .012, .5), (.084, .016, .72), (.062, .02, .9), (.03, .022), (-.012, .018)], W, 'cloth', cap=True)
+        for k in range(5): t.crown([(.010 + k * .013, .024 - k * .001), (.002 + k * .013, .029 - k * .001), (-.007 + k * .013, .024 - k * .001)], (W, 'e6dac2')[k % 2], 'cloth')
         # A tall gold crown rises from the turban.
-        z = t.brow; t.crown([(.1, .02), (.078, .026), (.055, .022)], GOLD)
-        for i in range(16): a = tau * i / 16; r = t.skull(a, z, t.top.y) + .02; t.tube([(sin(a) * r, t.top.y - cos(a) * r, z + .09), (sin(a) * r * 1.05, t.top.y - cos(a) * r * 1.05, z + .15 + .03 * (i % 2 == 0))], [.011, .002], GOLD, n=6)
-        t.ball((0, t.top.y - .13, z + .075), (.016, .01, .02), 'b8283a', 'gem'); t.beard('120e0c', .035, 1300); s.earring(GOLD, .012); [s.cuff(n, 1.8, 1.92, GOLD) for n in 'LR']; s.makeup = {}
+        z = t.brow; t.crown([(.076, .014, .96), (.062, .02, .98), (.046, .02)], GOLD)
+        for i in range(16): a = tau * i / 16; r = t.skull(a, z, t.top.y) + .013; t.tube([(sin(a) * r, t.top.y - cos(a) * r, z + .07), (sin(a) * r * 1.03, t.top.y - cos(a) * r * 1.03, z + .098 + .016 * (i % 2 == 0))], [.009, .002], GOLD, n=6)
+        t.ball((0, t.top.y - t.skull(0, z, t.top.y) - .02, z + .058), (.012, .008, .015), 'b8283a', 'gem'); t.beard('120e0c', .035, 1300); s.earring(GOLD, .012); [s.cuff(n, 1.8, 1.92, GOLD) for n in 'LR']; s.makeup = {}
     def tomyris(s, t):
         B, G = '6b2338', GOLD; dots = lambda p: G if p.z < s.knee + .1 or abs(p.x) < .012 and p.y < 0 else woven('rose', 1.5, int(p.z * 42) % 3 == 0 and int(atan2(p.x, -p.y) * 14) % 2 == 0, B, G)
         s.trousers('8c5a34'); s.bodice(dots, .014, neck=.075, sleeve=1.95, low=s.waist - .04, fold=.003); t.skirt(s.waist, s.knee + .07, .09, dots, 11, .014, open=.12); s.boots('5a3520', s.ankle + .24)
@@ -552,8 +559,8 @@ class Fig:
         s.hair('elvs_reverse_french_braid_bun', '7c4430')
         for i in range(0): 
             a = -2.2 + 4.4 * (i % 24) / 23; k = i // 24; r = t.skull(a, z + .03, c) + .008 - .006 * k; b = Vector((sin(a) * r * (1 - .13 * k), c - cos(a) * r * (1 - .16 * k), z + .03 + .02 * k - .03 * max(0, abs(a) - 1.1))); t.ball(b, (.017, .017, .0165), mixc('a8481c', 'd06a2c', t.r.random()), 'hairball', n=10, m=7)
-        for i in range(17): a = -1.5 + 3 * i / 16; r = t.skull(a, z, c); t.ball((sin(a) * r * .8, c - cos(a) * r * .78, z + .135 - .03 * abs(sin(a))), .0068, 'f7f2e8', 'gem', n=8, m=6)
-        for i in range(9): a = -.95 + 1.9 * i / 8; b = Vector((sin(a) * .07, c - .02, z + .13 - .02 * abs(sin(a)))); h = .05 if i % 2 == 0 else .028; t.tube([b, b + Vector((sin(a) * .02, 0, h))], [.006, .002], GOLD, n=6); t.ball(b + Vector((sin(a) * .02, 0, h)), .006, ('b8283a', 'f7f2e8')[i % 2], 'gem', n=8, m=6)
+        for i in range(17): a = -1.5 + 3 * i / 16; r = t.skull(a, z, c); t.ball((sin(a) * (r + .016) * .93, c - cos(a) * (r + .016) * .93, z + .046 - .02 * abs(sin(a))), .0062, 'f7f2e8', 'gem', n=8, m=6)
+        for i in range(9): a = -.95 + 1.9 * i / 8; b = Vector((sin(a) * (r := t.skull(a, z, c) + .016) * .92, c - cos(a) * r * .92, z + .05 - .018 * abs(sin(a)))); h = .05 if i % 2 == 0 else .028; t.tube([b, b + Vector((sin(a) * .02, 0, h))], [.006, .002], GOLD, n=6); t.ball(b + Vector((sin(a) * .02, 0, h)), .006, ('b8283a', 'f7f2e8')[i % 2], 'gem', n=8, m=6)
         s.earring('f7f2e8', .008, .024, 'gem'); s.makeup = dict(lip='b03036', pale=1.)
     def shaka(s, t):
         leo = lambda p: '2a1a10' if hypot((atan2(p.x, -p.y) * 7 + int(p.z * 22) * .5) % 1 - .5, (p.z * 22) % 1 - .5) < .27 else 'cf9a50'; tails = lambda p: 'efe6d4' if t.r.random() < .55 else ('b98a50' if t.r.random() < .5 else '3a281a')
@@ -641,7 +648,7 @@ class Fig:
         """What is left of the body once the hidden parts under cloth are dropped."""
         h = s.h; t = s.t; M = s.makeup; m = t.mouth
         if 'mark' in M: z = h.joint('eye.L').z + .034; p = t.body.ray_cast(Vector((0, -.4, z)), Vector((0, 1, 0)))[0]; t.ball(p + Vector((0, .0004, 0)), (.0036, .0012, .0068), M['mark'], 'leather', n=14, m=8)
-        eL, eR = h.joint('eye.L'), h.joint('eye.R'); tint = lin(s.L['tint']); V = [Vector(v) for v in t.V]; C = []
+        eL, eR = h.joint('eye.L'), h.joint('eye.R'); tint = lin(s.L['tint']); tint = mixc(tint, 'ffe8d8', .28) if 'african' in s.L['skin'] else tint; V = [Vector(v) for v in t.V]; C = []
         for p in V:
             c = tint
             if M.get('pale'): c = mixc(c, 'ffffff', .25)
@@ -653,7 +660,11 @@ class Fig:
                 d = hypot((p.x - e.x) / .019, (p.z - e.z) / .0125); k = max(0, 1 - abs(d - .95) * 2.6) * min(.62, M.get('kohl', .03 if s.m else .1) * .2); c = mixc(c, '2a1c16', k)
                 if 'cheek' in M: d = hypot((p.x - e.x * 1.25) / .024, (p.z - e.z + .036) / .02); c = mixc(c, M['cheek'], max(0, 1 - d) * .55)
             if 'tilak' in M and abs(p.x) < .006 and eL.z + .014 < p.z < eL.z + .05 and p.y < t.top.y - .05: c = lin(M['tilak'])
-            if getattr(t, 'shade', None) and t.shade[0](p): c = mixc(c, t.shade[1](p) if callable(t.shade[1]) else t.shade[1], .42)
+            for deep, hue, most in getattr(t, 'roots', ()):
+                if p.z > m.z - .02:
+                    k = deep(p)
+                    if k > -.004: c = mixc(c, tuple(x * .8 for x in hue), most * min(1, (k + .004) / .010))
+            if getattr(t, 'shade', None) and p.y < t.top.y + .02 and p.z < eL.z: c = mixc(c, s.t.dye(t.shade[1](p) if callable(t.shade[1]) else t.shade[1]), .5 * t.shade[2](p) ** 1.5)
             C.append(c)
         g = [i for i in range(13380)]; F = []; U = []
         for f0, u in zip(h.faces, h.fuv):
@@ -662,7 +673,7 @@ class Fig:
             F.append(k); U.append([int(x) for x in u])
         t.parts.append((V, F, C, 'Skin|' + s.L['skin'], h.W[:13380], h.uv, U))
     def assemble(s):
-        s.layout(); s.skin(); t = s.t; bpy.ops.wm.read_factory_settings(use_empty=True); col = bpy.context.collection
+        s.t.press(); s.layout(); s.skin(); t = s.t; bpy.ops.wm.read_factory_settings(use_empty=True); col = bpy.context.collection
         V = []; F = []; C = []; W = []; UV = []; slot = []; mats = []
         for v, f0, c, mat, w, uv, fuv in t.parts:
             # Two-sided cloth needs its own vertices behind, or the normals cancel.
@@ -694,9 +705,13 @@ class Fig:
             key = (round(p.x, 3), round(p.y, 3), round(p.z, 3), round(N[i].x, 5) > 0)
             if key not in pos:
                 n = N[i].normalized() if N[i].length > 1e-12 else Vector((p.x, p.y, 0)).normalized(); q = Vector((0, 0, 1)).rotation_difference(n); o = p + n * .004; hit = 0.
-                for r in rays: a = tree.ray_cast(o, q @ r, .16); hit += (1 - a[3] / .16) if a[0] else 0
+                for r in rays: a = tree.ray_cast(o, q @ r, .16); hit += (1 - a[3] / .16) if a[0] and a[3] > .013 else 0  # a layer lying on another is not a shadow
                 pos[key] = 1 - .8 * hit / len(rays)
-            k = max((.9 if max(W[i], key=W[i].get, default='').startswith('hand') else .72) if mats[own[i]].startswith('Skin') else .96 if mats[own[i]].startswith(('Eye', 'Lash')) else .8 if mats[own[i]] == 'lace' else .74 if mats[own[i]].startswith(('hair', 'Hair', 'fur')) else .46, pos[key]); C[i] = tuple(min(1, x) * k for x in C[i][:3]) + tuple(C[i][3:])
+        # One dark corner should not blot a whole fold: shade is shared with the neighbours before it is laid on.
+        shade = [pos[(round(p.x, 3), round(p.y, 3), round(p.z, 3), round(N[i].x, 5) > 0)] for i, p in enumerate(V)]; ea = np.array([(a, b) for q, k in zip(F, slot) if mats[k].startswith(('cloth', 'leather', 'felt')) for a, b in zip(q, q[1:] + q[:1])] or [(0, 0)]); shade = np.array(shade)
+        for _ in range(4): tot = np.zeros(len(V)); cnt = np.zeros(len(V)); np.add.at(tot, ea[:, 0], shade[ea[:, 1]]); np.add.at(tot, ea[:, 1], shade[ea[:, 0]]); np.add.at(cnt, ea[:, 0], 1); np.add.at(cnt, ea[:, 1], 1); shade = np.where(cnt > 0, shade * .4 + .6 * tot / np.maximum(cnt, 1), shade)
+        for i in range(len(V)):
+            k = max((.9 if max(W[i], key=W[i].get, default='').startswith('hand') else .72) if mats[own[i]].startswith('Skin') else .96 if mats[own[i]].startswith(('Eye', 'Lash')) else .8 if mats[own[i]] == 'lace' else .74 if mats[own[i]].startswith(('hair', 'Hair', 'fur')) else .5, float(shade[i])); C[i] = tuple(min(1, x) * k for x in C[i][:3]) + tuple(C[i][3:])
         arm_d = bpy.data.armatures.new(s.key + 'Rig'); arm = bpy.data.objects.new(s.key, arm_d); col.objects.link(arm); bpy.context.view_layer.objects.active = arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); eb = {}
         for n, (h, tl, p) in s.bones.items(): b = arm_d.edit_bones.new(n); b.head = h; b.tail = tl; b.roll = 0; eb[n] = b
         for n, (h, tl, p) in s.bones.items():
@@ -707,7 +722,7 @@ class Fig:
         ca.data.foreach_set('color', [y for c in C for y in (L2(c[0]), L2(c[1]), L2(c[2]), c[3] if len(c) > 3 else 1.)]); ul = me.uv_layers.new(name='UV'); ul.data.foreach_set('uv', [y for u in UV for y in u]); me.update()
         me.color_attributes.active_color = ca
         # Locks are lit as one soft mass: each strand borrows most of its normal from the head or limb it grows on.
-        me.validate(clean_customdata=False); fine = {i for i, k in enumerate(slot) if mats[k] in ('hair', 'fur', 'hairball')}; own2 = [0] * len(V)
+        me.validate(clean_customdata=False); fine = {i for i, k in enumerate(slot) if mats[k] in ('hair', 'fur', 'hairball', 'Hair|strands')}; own2 = [0] * len(V)
         for i in fine:
             for v in F[i]: own2[v] = 1
         if fine and len(me.polygons) == len(F):
@@ -715,7 +730,7 @@ class Fig:
             for i, (p, nn) in enumerate(zip(V, me.vertices)):
                 g = Vector(nn.normal)
                 if own2[i]:
-                    b = max(W[i], key=W[i].get) if W[i] else 'head'; o = (p - hc if b in ('head', 'jaw', 'neck') or b.startswith('brow') else Vector((p.x, p.y, .02))).normalized(); g = (g if g.dot(o) > 0 else -g) * .3 + o * .7; g.normalize()
+                    b = max(W[i], key=W[i].get) if W[i] else 'head'; o = (p - hc if b in ('head', 'jaw', 'neck') or b.startswith('brow') else Vector((p.x, p.y, .02))).normalized(); g = (g if g.dot(o) > 0 else -g) * .42 + o * .58; g.normalize()
                 S2.append(tuple(g))
             me.normals_split_custom_set_from_vertices(S2)
         for m in me.materials: 
@@ -811,10 +826,67 @@ def animate(fig):
     bpy.ops.object.mode_set(mode='OBJECT')
     for pb in arm.pose.bones: pb.rotation_quaternion = Quaternion(); pb.location = (0, 0, 0)
 
+def slim(path, h=None):
+    """Rewrites a figure with byte weights and short indices, and only the teeth a mouth can show. A third smaller, and it looks the same."""
+    import json, struct
+    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); blob = b[28 + n:]; acc = j['accessors']; bv = j['bufferViews']; out = bytearray(); views = []
+    kind = {5120: 'i1', 5121: 'u1', 5122: '<i2', 5123: '<u2', 5125: '<u4', 5126: '<f4'}; wide = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+    def read(i): a = acc[i]; v = bv[a['bufferView']]; w = wide[a['type']]; return np.frombuffer(blob, kind[a['componentType']], a['count'] * w, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, w)
+    data = {i: read(i) for i in range(len(acc))}; target = {}; stride = set(); loose = []
+    if h is not None:
+        # The face is a mesh of its own, so that only it carries the shapes it acts with.
+        from mathutils.kdtree import KDTree
+        body = next(m for m in j['meshes']); own = [q for q in body['primitives'] if j['materials'][q['material']]['name'].split('|')[0] in ('Skin', 'Lash') or (data[q['attributes']['POSITION']][:, 1].min() > h.joint('neck01').z - .12 and j['materials'][q['material']]['name'] == 'hair')]
+        acts = h.acts(); names = list(acts); B = np.stack([h.V[:13380, 0], h.V[:13380, 2], -h.V[:13380, 1]], 1); high = np.where(B[:, 1] > h.joint('neck01').z - .02)[0]; tree = KDTree(len(high)); [tree.insert(B[i], n) for n, i in enumerate(high)]; tree.balance(); F = h.faces[(h.faces < 13380).all(1)]; F = F[np.isin(F, high).all(1)]
+        def norms(P): N = np.zeros_like(P); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); [np.add.at(N, F[:, k], n) for k in range(4)]; return N / np.maximum(1e-12, np.linalg.norm(N, axis=1))[:, None]
+        N0 = norms(B); turned = {a: norms(B + d) - N0 for a, d in acts.items()}
+        if own:
+            body['primitives'] = [q for q in body['primitives'] if q not in own]; j['meshes'].append({'name': 'Face', 'primitives': own, 'weights': [0.] * len(names), 'extras': {'targetNames': names}}); node = next(n for n in j['nodes'] if n.get('mesh') == 0); j['nodes'].append({**node, 'name': 'Face', 'mesh': len(j['meshes']) - 1})
+            for n in j['nodes']:
+                if j['nodes'].index(node) in n.get('children', []): n['children'].append(len(j['nodes']) - 1); break
+            else: j['scenes'][0]['nodes'].append(len(j['nodes']) - 1)
+    for m in j['meshes']:
+        for q in m['primitives']:
+            at = q['attributes']; idx = data[q['indices']].reshape(-1); name = j['materials'][q['material']]['name']; P = data[at['POSITION']]
+            if name.startswith('Teeth'): t = idx.reshape(-1, 3); idx = t[(P[t][:, :, 2] > P[:, 2].max() - .02).all(1)].reshape(-1)
+            used, idx = np.unique(idx, return_inverse=True); idx = idx.reshape(-1)
+            for k, i in at.items():
+                d = data[i][used]
+                if k.startswith('WEIGHTS'):
+                    d = d / np.maximum(d.sum(1, keepdims=True), 1e-9); r = np.floor(d * 255).astype(int); r[np.arange(len(r)), d.argmax(1)] += 255 - r.sum(1); d = r.astype('u1'); acc[i].update(componentType=5121, normalized=True)
+                if k == 'COLOR_0' and d.dtype == np.uint16: d = ((d.astype(int) + 128) // 257).astype('u1'); acc[i].update(componentType=5121, normalized=True)
+                if k == 'NORMAL': d = np.hstack([np.round(d / np.maximum(1e-9, np.linalg.norm(d, axis=1))[:, None] * 127), np.zeros((len(d), 1))]).astype('i1'); acc[i].update(componentType=5120, normalized=True); stride.add(i); acc[i].pop('min', None); acc[i].pop('max', None)
+                data[i] = d; acc[i]['count'] = len(d); target[i] = 34962
+                if 'min' in acc[i]: acc[i]['min'] = d.min(0).tolist(); acc[i]['max'] = d.max(0).tolist()
+            if h is not None and q in own:
+                P = P[used]; top = np.where(P[:, 1] > h.joint('neck01').z - .02)[0]; near = {}; D = {a: np.zeros_like(P) for a in names}; T = {a: np.zeros_like(P) for a in names}
+                for i in top:
+                    k = tuple(np.round(P[i], 4))
+                    if k not in near: hit = tree.find_n(P[i], 1 if name.startswith('Skin') else 3); w = np.array([1 / (1e-4 + g[2]) for g in hit]); near[k] = (high[[g[1] for g in hit]], w / w.sum() * max(0., min(1., 1.25 - hit[0][2] / .05)))
+                    b, w = near[k]
+                    for a in names: D[a][i] = w @ acts[a][b]; T[a][i] = w @ turned[a][b]
+                q['targets'] = [{} for _ in names]
+                for n, a in enumerate(names): loose += [(q['targets'][n], 'POSITION', D[a]), (q['targets'][n], 'NORMAL', T[a] if name.startswith('Skin') else T[a] * 0)]
+            short = len(used) < 65535; data[q['indices']] = idx.astype('<u2' if short else '<u4').reshape(-1, 1); acc[q['indices']].update(componentType=5123 if short else 5125, count=len(idx)); target[q['indices']] = 34963
+    for i, a in enumerate(acc):
+        while len(out) % 4: out.append(0)
+        d = np.ascontiguousarray(data[i]); v = {'buffer': 0, 'byteOffset': len(out), 'byteLength': d.nbytes}
+        if i in target: v['target'] = target[i]
+        if i in stride: v['byteStride'] = 4
+        views.append(v); out += d.tobytes(); a['bufferView'] = i; a.pop('byteOffset', None)
+    def put(d):
+        while len(out) % 4: out.append(0)
+        views.append({'buffer': 0, 'byteOffset': len(out), 'byteLength': d.nbytes}); out.extend(d.tobytes()); return len(views) - 1
+    for slot_, kind_, d in loose:  # only the points that move are written
+        ix = np.where(np.abs(d).max(1) > (1.5e-4 if kind_ == 'POSITION' else .03))[0]; ix = ix if len(ix) else np.array([0]); v = d[ix].astype('<f4'); full = np.zeros_like(d); full[ix] = v
+        acc.append({'componentType': 5126, 'count': len(d), 'type': 'VEC3', 'sparse': {'count': len(ix), 'indices': {'bufferView': put(ix.astype('<u4')), 'componentType': 5125}, 'values': {'bufferView': put(v)}}, 'min': full.min(0).tolist(), 'max': full.max(0).tolist()}); slot_[kind_] = len(acc) - 1
+    j['bufferViews'] = views; j['extensionsUsed'] = sorted(set(j.get('extensionsUsed', [])) | {'KHR_mesh_quantization'}); out += b'\0' * (-len(out) % 4); j['buffers'] = [{'byteLength': len(out)}]; t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
+    with open(path, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(t) + len(out)) + struct.pack('<II', len(t), 0x4E4F534A) + t + struct.pack('<II', len(out), 0x004E4942) + bytes(out))
+
 def export(fig):
     os.makedirs(OUT, exist_ok=True); path = os.path.join(OUT, fig.key + '.glb')
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_skins=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_apply=False)
-    print('wrote', path, os.path.getsize(path) // 1024, 'KB', sum(len(p[1]) for p in fig.t.parts), 'faces')
+    slim(path, getattr(fig, 'h', None)); print('wrote', path, os.path.getsize(path) // 1024, 'KB', sum(len(p[1]) for p in fig.t.parts), 'faces')
 
 def main():
     keys = [a for a in sys.argv[1:] if a in LEADERS] or list(LEADERS)

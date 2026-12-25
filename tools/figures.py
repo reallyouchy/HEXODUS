@@ -63,7 +63,7 @@ class Human:
                     add(f'macrodetails/universal-{mm}-{ag}-{m}-{q}', wa * wm * ww)
                     add(f'macrodetails/proportions/{mm}-{ag}-{m}-{q}-idealproportions'.replace('proportions/', 'proportions_', 1), wa * wm * ww * .8)
                     if tall: add(f'macrodetails/height_{mm}-{ag}-{m}-{q}-{"max" if tall > 0 else "min"}height', wa * wm * ww * abs(tall))
-        units, d = pack('web/targets/expression-units.pack'); kin = {'caucasian': 'caucasian', 'african': 'african', 'asian': 'asian'}[max(race, key=race.get)]
+        units, d = pack('web/targets/expression-units.pack'); kin = s.kin = {'caucasian': 'caucasian', 'african': 'african', 'asian': 'asian'}[max(race, key=race.get)]
         for k, w in shape.items():
             if k.startswith('unit:'):  # the set of the features at rest: a knit brow, a pressed lip
                 name = k[5:]; sides = [name.replace('~', x) for x in ('left', 'right')] if '~' in name else [name]
@@ -79,6 +79,22 @@ class Human:
         s.names = [b['name'] for b in meta['bones']]; s.woff, s.wb, s.wv = a['wOff'], a['wBone'], a['wVal']
         fv = a['faceVerts'].reshape(-1, 4); s.faces = fv; s.fuv = a['faceUVs'].reshape(-1, 4); s.uv = a['uvs'].reshape(-1, 2)
         s.scale_to = height
+
+    ACTS = {  # what a face can do beyond its bones; each is a set of muscles that work together. ':L'/':R' keep to one side
+        'frown': {'eyebrows-~-down': 1., 'nose-compression': .45, 'eye-~-slit': .15}, 'archL': {'eyebrows-left-extern-up': 1., 'eyebrows-left-up': .45}, 'archR': {'eyebrows-right-extern-up': 1., 'eyebrows-right-up': .45},
+        'grief': {'eyebrows-~-inner-up': 1.}, 'squint': {'eye-~-slit': .42, 'eyebrows-~-down': .12}, 'wide': {'eye-~-opened-up': .8}, 'smile': {'mouth-corner-puller': 1.}, 'smirk:L': {'mouth-corner-puller': 1.1, 'eye-left-slit': .2}, 'press': {'mouth-compression': 1.}, 'scorn': {'mouth-elevation': .8, 'nose-right-elevation': .8, 'mouth-depression': .3},
+        'down': {'mouth-depression': 1.}, 'snarl': {'mouth-upward-retraction': .8, 'nose-~-elevation': .8, 'nose-~-dilatation': .8}, 'flare': {'nose-~-dilatation': 1.}, 'ooh': {'mouth-protusion': .6, 'mouth-pursing': .4}, 'ee': {'mouth-retraction': .8}}
+    def acts(s):
+        """How far every point of the body moves for each act, in the standing figure's metres (x left, y up, z to the viewer)."""
+        units, d = pack('web/targets/expression-units.pack'); out = {}
+        for act, parts in s.ACTS.items():
+            D = np.zeros_like(s.raw); name, _, only = act.partition(':')
+            for u, w in parts.items():
+                for x in ([u.replace('~', q) for q in ('left', 'right')] if '~' in u else [u]):
+                    o, c, q0 = units['targets'][f'expression/units/{s.kin}/{x}']; i = np.cumsum(d['idx'][o:o + c].astype(int)); q = np.stack([(d[z + 'lo'][o:o + c].astype(int) | d[z + 'hi'][o:o + c].astype(int) << 8) for z in 'xyz'], 1); q = np.cumsum(q, 0) & 65535; q[q > 32767] -= 65536; D[i] += q * q0 * w
+            if only: t = np.clip((s.raw[:, 0] * s.k) / .012 * .5 + .5, 0, 1); D *= (t * t * (3 - 2 * t))[:, None]
+            out[name] = D[:13380] * s.k
+        return out
 
     def rows(s, i): return [(s.names[s.wb[k]], float(s.wv[k])) for k in range(s.woff[i], s.woff[i + 1])]
 
@@ -149,7 +165,8 @@ class Human:
         for c in a['faceSizes'].tolist(): F.append(a['faceVerts'][k:k + c].tolist()); U.append(a['faceUVs'][k:k + c].tolist()); k += c
         return s.world(out), F, a['uvs'].reshape(-1, 2), U, W, meta
 
-class Tailor:
+import groom as _groom
+class Tailor(_groom.Groom):
     def __init__(s, h):
         s.h = h; s.parts = []; s.hide = set(); s.r = random.Random(7); s.V = h.V[:13380]; s.F = [f for f in h.faces if max(f) < 13380]
         s.N = s.normals(s.V, s.F); s.body = BVHTree.FromPolygons([Vector(v) for v in s.V], [tuple(map(int, f)) for f in s.F]); s.trees = [s.body]
@@ -162,6 +179,7 @@ class Tailor:
         return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     def add(s, V, F, col, mat, W, uv=None, fuv=None, solid=True):
         """col: hex, function of the point, or per-vertex list. W: bone name or per-vertex weights."""
+        if mat == 'hairball': base = col; col = (lambda p: _groom.dye(base(p))) if callable(base) else [_groom.dye(q) for q in base] if isinstance(base, list) else _groom.dye(base)
         V = [Vector(v) for v in V]; art = loom(col, V) if callable(col) and mat == 'cloth' else None
         if callable(col) and not art and uv is None and mat not in ('fur', 'hair', 'hairball') and len(F) < 5200:
             # A border or a stripe needs more points than the cut has, or it smears from one to the next.
@@ -172,7 +190,7 @@ class Tailor:
         C = art[1] if art else [lin(col(v)) for v in V] if callable(col) else ([lin(c) for c in col] if isinstance(col, list) and len(col) == len(V) else [lin(col)] * len(V))
         W = [{W: 1.}] * len(V) if isinstance(W, str) else W; F = [tuple(int(i) for i in f) for f in F]
         s.parts.append((V, F, C, mat, W, uv, fuv))
-        if solid and mat != 'hair': s.trees.append(BVHTree.FromPolygons(V, F))
+        if solid and mat not in ('hair', 'hairball'): s.trees.append(BVHTree.FromPolygons(V, F))
         return len(s.parts) - 1
     # ---- tailoring
     def shell(s, sel, d, col, mat='cloth', smooth=2, fold=0., hide=True, thick=True, n=None, grow=None, fine=None, relief=None):
@@ -357,7 +375,7 @@ class Tailor:
         c = s.top.y; return [max(.03, s.skull(tau * i / n, z, c)) + d for i in range(n)], c
     def skull(s, a, z, cy):
         d = Vector((sin(a), -cos(a), 0)); o = Vector((0, cy, z)); hit = s.body.ray_cast(o + d * .2, -d, .2); r = (hit[0] - o).length if hit[0] else .03
-        r = min(r, .098 if abs(sin(a)) > .75 else .125) - .006
+        r = min(r, .090 if abs(sin(a)) > .75 else .125)
         # Headgear closes on the hair where there is any, and on the brow where there is none.
         k = len(s.parts)
         if s.__dict__.get('wig', (None,))[0] != k:
@@ -366,19 +384,34 @@ class Tailor:
             s.wig = (k, BVHTree.FromPolygons(V, F) if F else None)
         if s.wig[1]:
             h2 = s.wig[1].ray_cast(o + d * .16, -d, .13)
-            if h2[0]: r = max(r, min(r + .026, (h2[0] - o).length - .012))
-        return r
+            if h2[0]: r = max(r, min(r + .009, (h2[0] - o).length))
+        return r - .0115  # every pattern adds its own ease on top of this; together they come to a few millimetres
     def crown(s, rows, col, mat='metal', cap=False, n=40, lift=None, cy=0., bone='head'):
         """rows: (height above the brow line, growth, optional scale). Follows the skull at the brow."""
         z = s.brow; base, c = s.headloop(z, 0, n); R = []
         base = [(base[i - 1] + base[i] + base[(i + 1) % n]) / 3 for i in range(n)]
-        for q in rows: k = q[2] if len(q) > 2 else 1; R.append((z + q[0], [b * k + q[1] for b in base], 0, c + cy + (q[3] if len(q) > 3 else 0), lift))
+        for q in rows: k = q[2] if len(q) > 2 else 1; R.append((z + q[0], [b * k + max(q[1], (.0145 if k > .9 and q[0] < .05 else q[1])) for b in base], 0, c + cy + (q[3] if len(q) > 3 else 0), lift))
         R.sort(key=lambda q: -q[0]) if not any(len(q) > 4 for q in rows) else None
         return s.rings(R, col, mat, bone, cap=cap, thick=1)
+    def neckband(s, z0, z1, ease, col, mat='cloth', flare=.0, dip=.012, n=48, split=0.):
+        """A band that stands round the neck as it is, lower under the chin. split opens it at the front, in radians."""
+        R = []; rows = 5; ch = s.h.joint('jaw', 1).z if 0 else s.mouth.z - .052
+        for j in range(rows):
+            t = j / (rows - 1); z = z1 + (z0 - z1) * t; f = s.trunk.ray_cast(Vector((0, -.4, min(z, ch - .012))), Vector((0, 1, 0)))[0]; b = s.trunk.ray_cast(Vector((0, .4, z)), Vector((0, -1, 0)))[0]; cy = ((f.y if f else -.08) + (b.y if b else .05)) / 2; L = []
+            for i in range(n):
+                a = tau * i / n; d = Vector((sin(a), -cos(a), 0)); h = s.trunk.ray_cast(Vector((0, cy, z)) + d * .3, -d, .3)[0]; L.append(min(.092, (h - Vector((0, cy, z))).length if h else .062))
+            for _ in range(3): L = [(L[i - 1] + L[i] + L[(i + 1) % n]) / 3 for i in range(n)]
+            R.append((z, [q + ease + flare * (1 - t) for q in L], 0, cy, lambda a, t=t: -dip * (1 - t) * max(0, cos(a)) ** 2))
+        for i in range(1, rows): R[i] = (R[i][0], [max(x, y - .012) for x, y in zip(R[i][1], R[i - 1][1])], *R[i][2:])
+        k = s.rings(R, col, mat, 'neck', thick=1)
+        if split:
+            V, F, *rest = s.parts[k]; keep = [f for f in F if any(abs(atan2(V[i].x, -(V[i].y - R[0][3]))) > split for i in f)]; s.parts[k] = (V, keep, *rest)
+        return k
     @property
     def brow(s): return s.h.joint('eye.L').z + .042
     def tube(s, pts, rad, col, mat='metal', bone='head', n=8, fine=4, flat=1., W=None):
         P = [Vector(p) for p in pts]; R = [rad] * len(P) if isinstance(rad, (int, float)) else list(rad)
+        if mat == 'hairball' and len(P) > 1 and n >= 8 and W is None and sum((b - a).length for a, b in zip(P, P[1:])) > 9 * max(R): return s.braid(P, R, col, bone)
         if len(P) > 2:
             Q = []; T = []
             for i in range(len(P) - 1):
@@ -395,6 +428,18 @@ class Tailor:
             for k in range(n): j = (k + 1) % n; F.append((i * n + k, i * n + j, (i + 1) * n + j, (i + 1) * n + k))
         F += [tuple(range(n))[::-1], tuple((len(P) - 1) * n + k for k in range(n))]
         return s.add(V, F, col, mat, [W(v) for v in V] if W else bone, solid=False)
+    def braid(s, P, R, col, bone):
+        """A plait: three strands that cross over one another down the path, and a loose tuft at the end."""
+        Q = []; T = []
+        for i in range(len(P) - 1):
+            a, b, c, e = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]; m = max(3, int((c - b).length / .012))
+            for k in range(m): f = k / m; Q.append(.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - e) * f * f + (3 * b - a - 3 * c + e) * f ** 3)); T.append(R[i] + (R[i + 1] - R[i]) * f)
+        Q.append(P[-1]); T.append(R[-1]); run = 0.; paths = [[], [], []]
+        for i, p in enumerate(Q):
+            t = (Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]).normalized(); u = t.cross(Vector((0, -1, .02))).normalized(); v = t.cross(u); r = max(T[i], .003); run += (p - Q[i - 1]).length / r if i else 0
+            for k in range(3): a = run * .62 + tau * k / 3; paths[k].append((p + u * sin(a) * r * .62 + v * sin(2 * a) * r * .34, r * .62))
+        for k, q in enumerate(paths): c = lin(col); s.tube([x[0] for x in q], [x[1] for x in q], tuple(x * (.9 + .1 * k) for x in c), 'hairball', bone, 7, 1, W=lambda p: {bone: 1.})
+        return len(s.parts) - 1
     def ball(s, c, r, col, mat='metal', bone='head', n=12, m=8, rot=None):
         r = (r, r, r) if isinstance(r, (int, float)) else r; V = []; F = []; c = Vector(c)
         for j in range(m + 1):
@@ -408,6 +453,8 @@ class Tailor:
         F += [tuple(reversed(f)) for f in F]; return s.add(V, F, col, mat, bone, solid=False)
     def tuft(s, roots, col, mat='hair', bone='head', length=.05, wide=.006, fall=.6, curl=.0, seg=3, W=None):
         """Locks of hair, fur or feathers: roots are (point, direction). Neighbours bend together, as combed hair does."""
+        if mat == 'hair' and wide >= .0055 and bone == 'head': return s.lay_locks(roots, col, length, wide, fall, curl, bone, W)
+        if mat == 'hair': base = col; col = (lambda p: _groom.dye(base(p))) if callable(base) else _groom.dye(base)
         V = []; F = []; C = []; X = []; fine = mat == 'hair' and wide > .002
         if fine:
             seg = 4; curl = min(curl, .5) * .5; roots = list(roots)
@@ -439,15 +486,30 @@ class Tailor:
         e = s.h.joint('eye.L'); mo = s.mouth; ear = s.V[:, 0][s.V[:, 2] > e.z].max()
         def on(p):
             if p.y > s.top.y + .005: return False
-            if p.z > mo.z + .017: return full and abs(p.x) > .05 and p.z < e.z - .02 and p.y > mo.y + .035
+            if p.z > mo.z + .017: return full and abs(p.x) > .05 and p.z < e.z - .012 and p.y > mo.y + .052 + max(0, .03 - (p.z - mo.z - .017)) * .4
             if p.z < mo.z - .085 - low: return False
             if abs(p.x) < .034 and abs(p.z - mo.z) < .0125: return False
             if abs(p.x) < .034 and p.z > mo.z: return moustache
             if p.z > mo.z - .012 and abs(p.x) < .04 and not moustache: return False
             return full and p.z < mo.z + .02 - max(0, .055 - abs(p.x)) * .9 or (not full and abs(p.x) < .024 and p.z < mo.z - .02)
-        R = [(p, (n0 * .55 + Vector((p.x * 2, -.12, -.95))).normalized()) for p, n0 in s.scatter(on, int(n * 1.5))]
-        s.shade = (on, col)  # the skin beneath takes the colour, so no gap shows
-        s.tuft(R, col, length=lambda p: length * (.35 + .65 * min(1, max(0, (mo.z + .01 - p.z) / .05))) * (1 if p.z < mo.z else .38), wide=.0046, fall=.5, curl=.1, W=lambda p: {'jaw': 1.} if p.z < mo.z else {'head': 1.})
+        R = [(p, (n0 * (.55 if p.z < mo.z + .012 else .22) + Vector((p.x * (2 if p.z < mo.z + .012 else .3), -.12 if p.z < mo.z + .012 else .1, -.95))).normalized()) for p, n0 in s.scatter(on, int(n * 1.9))]
+        # Toward its border a beard thins, shortens and shows skin, instead of stopping at a line.
+        ways = [Vector((cos(a) * .011, 0, sin(a) * .011)) for a in (0, .8, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5)]; deep = lambda p: sum(bool(on(p + w)) for w in ways) / 8
+        for_ = {}; keep = []
+        for p, d in R:
+            k = deep(p)
+            if s.r.random() < .12 + .95 * k * k: for_[(p.x, p.y, p.z)] = .4 + .6 * k; keep.append((p, d))
+        R = keep; s.shade = (on, col, deep)  # the skin beneath takes the colour, so no gap shows
+        lay = s.lay_locks if length > .024 else s.tuft
+        if lay == s.lay_locks: R = s.r.sample(R, min(len(R), 1000))
+        lay(R, col, length=lambda p: length * (.35 + .65 * min(1, max(0, (mo.z + .01 - p.z) / .05))) * (1 if p.z < mo.z else .38) * for_.get((p.x, p.y, p.z), 1), wide=.0034, fall=.5, curl=.1, W=lambda p: {'jaw': 1.} if p.z < mo.z else {'head': 1.})
+        if moustache: s.moustache(col, max(.016, min(.032, .012 + length * .28)))
+    def moustache(s, col, length=.022, n=520):
+        """Hair of the whole upper lip, parted under the nose and combed out and down over the corners of the mouth."""
+        mo = s.mouth; half = .036
+        def lip(p): x = abs(p.x); return .0012 < x < half and mo.z + .0035 - .30 * max(0, x - .018) < p.z < mo.z + .0195 - .34 * max(0, x - .012) and p.y < s.top.y - .03
+        R = [(p, (n0 * .32 + Vector(((1 if p.x > 0 else -1) * (.75 + 9 * abs(p.x)), -.05, -.62 - 8 * abs(p.x)))).normalized()) for p, n0 in s.scatter(lip, n)]
+        s.tuft(R, col, length=lambda p: length * (.45 + .75 * min(1, abs(p.x) / .028)), wide=.0036, fall=.55, curl=.06)
     @property
     def mouth(s):
         """The parting of the lips: the hollow between the two fullest points under the nose."""
@@ -468,7 +530,7 @@ class Tailor:
         if name.startswith('hair_') and 'bangs' not in name:  # keep locks clear of the eyes
             e = s.h.joint('eye.L'); ok = lambda f: not any(V[i][1] < s.top.y - .062 and V[i][2] < e.z + .036 and abs(V[i][0]) < .072 for i in f)
             keep = [i for i, f in enumerate(F) if ok(f)]; F = [F[i] for i in keep]; U = [U[i] for i in keep]
-        s.parts.append(([Vector(v) for v in V], [tuple(f) for f in F], [lin(dye or 'ffffff')] * len(V), mat, W, uv, U))
+        s.parts.append(([Vector(v) for v in V], [tuple(f) for f in F], [_groom.dye(dye) if dye and name.startswith('eyebrow') else lin(dye or 'ffffff')] * len(V), mat, W, uv, U))
     def bristle(s, name, col, n=130, length=.0105):
         """Hairs along the brow, sweeping up from the nose and out to the temple."""
         V, F, uv, U, W, meta = s.h.proxy(name); V = np.array(V); R = []; E = {}

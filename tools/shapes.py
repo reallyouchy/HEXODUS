@@ -223,8 +223,9 @@ class Shape:
             s.cyl(x, y, z, h * .045, h * .4, '5a4430', WOOD, 5)
             for i in range(4): a = tau * i / 4 + r.random(); q = h * (.16 if i else 0); s.blob(x + q * cos(a), y + h * r.uniform(.52, .72), z + q * sin(a), h * r.uniform(.22, .3), col or '48692f')
     def blob(s, x, y, z, r, col, code=LEAF, sy=.85, n=7):
-        p = [(.001, -r * sy)] + [(r * cos(a), r * sy * sin(a)) for a in (-.9, -.2, .55, 1.1)] + [(.001, r * sy)]
-        s.lathe(x, y, z, p, col, code, n, True, yaw=s.rng.random() * 6, jitter=.12)
+        # A blob asked for in many sides is a true ball, such as a moon; the rest are quick clumps.
+        ball = n >= 16; p = [(.001, -r * sy)] + [(r * cos(a), r * sy * sin(a)) for a in (np.linspace(-1.4, 1.4, n // 2) if ball else (-.9, -.2, .55, 1.1))] + [(.001, r * sy)]
+        s.lathe(x, y, z, p, col, code, n * 2 if ball else n, True, yaw=s.rng.random() * 6, jitter=0 if ball else .12)
     def dot(s, x, y, z, r, col, code=PLAIN):
         s.add([(x + r, y, z), (x, y, z + r), (x - r, y, z), (x, y, z - r), (x, y + r, z), (x, y - r, z)], [(0, 4, 1), (1, 4, 2), (2, 4, 3), (3, 4, 0), (1, 5, 0), (2, 5, 1), (3, 5, 2), (0, 5, 3)], col, code)
     def person(s, x, y, z, h, col, yaw=0):

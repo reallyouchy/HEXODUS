@@ -14,7 +14,7 @@ for system in web linux windows; do
   case "$system" in
     web) files=(index.html index.js index.*.js index.wasm index.pck index.png index.*.png halls/*.pck) ;;
     linux) files=(HEXODUS.x86_64) ;;
-    windows) files=(HEXODUS.exe) ;;
+    windows) files=(HEXODUS.exe HEXODUS.pck) ;;
   esac
   if [[ -f ../../docs/PLAY.md ]]; then
     cp ../../docs/PLAY.md HOW-TO-PLAY.txt

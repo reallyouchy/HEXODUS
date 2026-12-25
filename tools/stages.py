@@ -67,28 +67,81 @@ def minaret(s, x, z, h, r, col, y=0, roof='58666e'):
     s.cyl(x, y, z, r * 1.5, h * .16, col, PLASTER, 12, top=r * 1.1); s.cyl(x, y + h * .16, z, r, h * .62, col, PLASTER, 16, top=r * .82)
     for k in (.42, .62, .78): s.lathe(x, y + h * k - r * .6, z, [(r * .85, 0), (r * 1.6, r * .6), (r * 1.6, r * .95), (r * .8, r * .96)], col, PLASTER, 16)
     s.lathe(x, y + h * .78, z, [(r * .84, 0), (r * .02, h * .2)], roof, METAL, 16); s.rod((x, y + h * .97, z), (x, y + h * 1.03, z), r * .08, GOLD, METAL)
-def man(s, x, y, z, h, tunic, skin='9c6a48', yaw=0, helm=None, spear=0, shield=None, pose='stand', cape=None, pants=None, crest=None, shcol=None, plume=None):
-    """A bystander or statue. shield is a radius; pose stand, seat, row or kneel."""
+FOLK = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'folk.npz')); FP = {str(k): i for i, k in enumerate(FOLK['parts'])}
+def aim_(a, b):
+    """The turn that carries direction a onto direction b."""
+    a, b = np.array(a, float), np.array(b, float); a /= np.linalg.norm(a) + 1e-9; b /= np.linalg.norm(b) + 1e-9; v = np.cross(a, b); c = a @ b
+    if c < -.9999: return np.diag([1., -1., -1.])
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + k + k @ k / (1 + c)
+def reach_(S, T, l1, l2, hint):
+    """Where a joint must sit for two bones of these lengths to run from S to T, bent toward the hint."""
+    d = T - S; L = np.linalg.norm(d); m = min(L, (l1 + l2) * .995); d = d / max(L, 1e-6); c = (l1 * l1 + m * m - l2 * l2) / (2 * m); q = np.sqrt(max(0, l1 * l1 - c * c)); h = np.array(hint, float); h -= d * (h @ d); h /= np.linalg.norm(h) + 1e-9; return S + d * c + h * q, S + d * m
+def person_(sex, far, hands, feet, bend=0., turn=0., nod=0., drop=0.):
+    """The bystander's mesh in a pose. hands and feet are targets (None keeps them at rest); bend leans from the hips."""
+    k = sex + ('far' if far else ''); V, W, J = FOLK[k + '_V'].astype(float), FOLK[k + '_W'], FOLK[k + '_J'].astype(float); n = len(FP); R = [np.eye(3)] * n; P = [None] * n; ix = lambda q: FP[q]; at = lambda q: J[ix(q)] if q in FP else J[n + ('foot.L', 'foot.R').index(q)]
+    rx = lambda a: np.array([[1, 0, 0], [0, cos(a), -sin(a)], [0, sin(a), cos(a)]]); ry = lambda a: np.array([[cos(a), 0, sin(a)], [0, 1, 0], [-sin(a), 0, cos(a)]])
+    base = at('hips') + np.array([0, -drop, 0]); R[ix('hips')] = np.eye(3); P[ix('hips')] = base
+    def child(c, p, r=None): P[ix(c)] = P[ix(p)] + R[ix(p)] @ (at(c) - at(p)); R[ix(c)] = R[ix(p)] if r is None else r @ R[ix(p)]
+    child('spine', 'hips', rx(bend * .6)); child('chest', 'spine', rx(bend * .4) @ ry(turn * .4)); child('neck', 'chest', rx(-bend * .4)); child('head', 'neck', rx(nod) @ ry(turn))
+    for i, q in enumerate('LR'):
+        child('clav.' + q, 'chest'); child('upperarm.' + q, 'clav.' + q); S = P[ix('upperarm.' + q)]; a, b, c = at('upperarm.' + q), at('forearm.' + q), at('hand.' + q); l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c - b); e = 1 if q == 'L' else -1
+        T = np.array(hands[i], float) if hands[i] is not None else S + R[ix('chest')] @ np.array([e * .1, -(l1 + l2) * .965, .07]); E, H = reach_(S, T, l1, l2, (e * .5, -.6, -.7)); R[ix('upperarm.' + q)] = aim_(b - a, E - S); P[ix('forearm.' + q)] = E; R[ix('forearm.' + q)] = aim_(c - b, H - E); P[ix('hand.' + q)] = H; R[ix('hand.' + q)] = R[ix('forearm.' + q)]
+        child('thigh.' + q, 'hips'); S = P[ix('thigh.' + q)]; a, b, c = at('thigh.' + q), at('shin.' + q), at('foot.' + q); l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c - b); T = np.array(feet[i], float) if feet[i] is not None else np.array([S[0], c[1], c[2]]); K, H = reach_(S, T, l1, l2, (e * .15, .1, 1)); R[ix('thigh.' + q)] = aim_(b - a, K - S); P[ix('shin.' + q)] = K; R[ix('shin.' + q)] = aim_(c - b, H - K)
+    puff = np.zeros(len(V))  # cloth hangs clear of the muscles
+    for q, w in (('chest', .022), ('spine', .026), ('hips', .02), ('upperarm.L', .017), ('upperarm.R', .017), ('forearm.L', .013), ('forearm.R', .013), ('thigh.L', .018), ('thigh.R', .018), ('shin.L', .012), ('shin.R', .012)): puff += W[:, ix(q)] * w
+    F0 = FOLK[k + '_F']; N = np.zeros_like(V); fn = np.cross(V[F0[:, 1]] - V[F0[:, 0]], V[F0[:, 2]] - V[F0[:, 0]]); [np.add.at(N, F0[:, i], fn) for i in range(3)]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; V = V + N * puff[:, None]
+    out = np.zeros_like(V)
+    for i in range(n): out += W[:, i:i + 1] * ((V - J[i]) @ R[i].T + P[i])
+    return out, FOLK[k + '_F'].astype(int).tolist(), W.argmax(1), P, R, FOLK[k + '_E']
+def man(s, x, y, z, h, tunic, skin='9c6a48', yaw=0, helm=None, spear=0, shield=None, pose='stand', cape=None, pants=None, crest=None, shcol=None, plume=None, sex='m', hands=None, bend=0., nod=0., look=0., skirt=None, hat=None, hair=None, apron=None, sleeves=True):
+    """A bystander or statue. shield is a radius; pose stand, march, seat, row, kneel or haul. hands are two targets in metres, x across, y up, z ahead."""
     with s.push(x, y, z, yaw, h / 1.75):
-        hip = .92 if pose in ('stand', 'march') else .5; q = skin if pants is None else pants
-        for e in (-1, 1):
-            if pose == 'stand': s.loft([(e * .1, 0, .05), (e * .1, .08, 0), (e * .1, .5, .02), (e * .09, hip, 0)], [.05, .05, .065, .09], q, PLAIN, 7)
-            elif pose == 'march': s.loft([(e * .1, 0, e * .24), (e * .1, .5, e * .16), (e * .09, hip, 0)], [.05, .065, .09], q, PLAIN, 7)
-            else: s.loft([(e * .13, .02, .5), (e * .13, .48, .45), (e * .1, .5, 0)], [.06, .075, .1], q, PLAIN, 7)
-        s.loft([(0, hip - (.3 if pose in ('stand', 'march') else .02), 0), (0, hip, 0), (0, hip + .28, 0), (0, hip + .5, 0), (0, hip + .58, 0)], [(.2, .16), (.16, .12), (.19, .13), (.2, .12), (.07, .07)], tunic, PLAIN, 10, fine=2)
-        for e in (-1, 1):
-            S = (e * .21, hip + .48, 0); end = (e * .34, hip + .52, .22) if spear and e > 0 else ((e * .16, hip + .3, .42) if pose == 'row' or shield and e < 0 else (e * .27, hip + .0, .1)); mid = tuple((a + b) / 2 + c for a, b, c in zip(S, end, (e * .08, -.08, -.02))); s.loft([S, mid, end], [.06, .048, .036], tunic if not spear else skin, PLAIN, 6); s.blob(*end, .045, skin, PLAIN, n=6)
-        s.cyl(0, hip + .55, 0, .055, .1, skin, PLAIN, 7); s.blob(0, hip + .74, .01, .098, skin, PLAIN, 1.25, 7 if s.name == 'Far' else 12)
-        if s.name != 'Far':  s.loft([(0, hip + .77, .095), (0, hip + .72, .125), (0, hip + .705, .1)], [.012, .02, .012], skin, PLAIN, 6); s.blob(0, hip + .655, .05, .052, skin, PLAIN, .8, 8); [s.blob(e * .038, hip + .765, .097, .013, '1a1410', PLAIN, .7, 6) for e in (-1, 1)]; [s.blob(e * .1, hip + .74, 0, .022, skin, PLAIN, 1.4, 6) for e in (-1, 1)]
-        same = s.name == 'Far' or str(skin) == str(tunic); hair = skin if same else ('1c1613', '3a281c', '5a4028', '2a201a')[int(abs(x * 7 + z * 13)) % 4]
-        if not same and not helm: s.blob(0, hip + .768, -.02, .104, hair, FUR, 1.18, 10); s.loft([(0, hip + .8, -.08), (0, hip + .66, -.075)], [(.085, .04), (.06, .03)], hair, FUR, 8)
-        if not same and int(abs(x * 11 + z * 5)) % 3: s.loft([(0, hip + .7, .085), (0, hip + .64, .1), (0, hip + .59, .075)], [(.05, .022), (.05, .03), (.02, .012)], hair, FUR, 8)
-        if not same: s.lathe(0, hip + .02, 0, [(.172, 0), (.172, .045)], '3a261a', PLAIN, 12, sz=.75); pose == 'stand' and s.lathe(0, hip - .42, 0, [(.24, 0), (.2, .2), (.165, .44)], tunic, PLASTER, 14, sz=.85); [s.blob(e * .1, .05, .06, .065, '2a1c14', PLAIN, .7, 7) for e in (-1, 1) if pose == 'stand']
-        if helm: s.dome(0, hip + .74, 0, .118, .16, helm, METAL if helm != DARK else PLAIN, 10, 4)
+        far = s.name == 'Far'; same = str(skin) == str(tunic); low = pose not in ('stand', 'march', 'haul'); drop = .44 if pose in ('seat', 'row') else .4 if pose == 'kneel' else .04 if pose == 'march' else 0.; hip = .92 - drop
+        H = list(hands) if hands else [None, None]; Ft = [None, None]
+        if pose == 'march': Ft = [(.1, .07, .3), (-.1, .13, -.32)]; H = H if hands else [(.26, .96, -.16), (-.26, 1., .22)]
+        elif pose in ('seat', 'row'): Ft = [(.13, .07, .46), (-.13, .07, .42)]; H = H if hands else ([(.12, hip + .3, .42), (-.12, hip + .3, .42)] if pose == 'row' else [(.14, hip + .14, .3), (-.14, hip + .14, .3)])
+        elif pose == 'kneel': Ft = [(.12, .07, .3), (-.12, .06, -.42)]; H = H if hands else [(.12, hip + .1, .4), (-.12, hip + .16, .42)]
+        elif pose == 'haul': bend = bend or .3; Ft = [(.12, .07, .34), (-.12, .1, -.34)]; H = H if hands else [(.05, 1.12, .5), (-.05, 1.2, .3)]
+        if spear and not hands: H[0] = (.34, hip + .52, .22)
+        if shield and not hands: H[1] = (-.17, hip + .3, .36)
+        V, F, who, P, R, eye = person_(sex, far, H, Ft, bend, look, nod, drop); names = list(FP); hc, hr = P[FP['head']], R[FP['head']]; hj = FOLK[sex + ('far' if far else '') + '_J'][FP['head']]; on = lambda p: hc + hr @ (np.array(p, float) - hj)
+        sk, tu, pa = hexcol(skin), hexcol(tunic), hexcol(skin if pants is None else pants); hue = hexcol(hair) if hair else hexcol(('1c1613', '3a281c', '5a4028', '2a201a')[int(abs(x * 7 + z * 13)) % 4]); wear = bool(helm or hat); C = []; rest = FOLK[sex + ('far' if far else '') + '_V']; ey = eye[1]
+        for i, w in enumerate(who):
+            n = names[w].split('.')[0]; c = sk if n in ('head', 'neck', 'hand') or (n == 'forearm' and (spear or not sleeves)) else pa if n in ('thigh', 'shin') else tu
+            if n == 'shin' and rest[i][1] < .1 and not same: c = hexcol('2a1c14')
+            if n == 'head' and not same and (rest[i][1] > ey + .058 or (rest[i][2] < eye[2] - .1 and rest[i][1] > ey - .07)): c = hue
+            if n == 'head' and not same and not far and sex == 'm' and int(abs(x * 11 + z * 5)) % 3 and rest[i][1] < ey - .062 and rest[i][2] > eye[2] - .06: c = hue * .7 + sk * .3
+            C.append(c)
+        s.add(V, F, None, PLAIN, smooth=True, cols=C, jitter=.02)
+        if not same and not far:
+            for e in (-1, 1): p = on((e * eye[0], eye[1], eye[2] + .012)); s.blob(*p, .0125, '1a1410', PLAIN, .55, 6); p = on((e * eye[0], eye[1] + .021, eye[2] + .014)); s.box(*p, .032, .006, .008, hue * .8, PLAIN)
+        if not same and not wear: p = on((0, ey + .055, eye[2] - .088)); s.blob(*p, .098, hue, FUR, 1.02, 7 if far else 12)
+        if not same and sex == 'f' and not wear: a, b, c = on((0, ey + .03, eye[2] - .16)), on((0, ey - .12, eye[2] - .17)), on((0, ey - .3, eye[2] - .19)); s.loft([a, b, c], [(.075, .04), (.07, .035), (.03, .02)], hue, FUR, 8)
+        if not same:
+            q = 10 if far else 22; g = skirt or tunic; f0 = .26 if sex == 'm' else .06; base = P[0]
+            if not low or skirt:
+                if pants is not None and not skirt: f0 = hip - .3
+                L = (hip - f0) if not low else hip * .8; rings = []
+                for j in range(5):
+                    t = j / 4; r = .185 + (.09 + .06 * (sex == 'f')) * t * min(1, L / .5); rings += [(cos(a) * r * (1 + .06 * t * sin(a * 7)), hip + .1 - (L + .1) * t, base[2] + sin(a) * r * (.84 + 1.1 * t * (pose in ('march', 'haul'))) * (1 + .06 * t * sin(a * 7)) + bend * .1 * (1 - t)) for a in np.linspace(0, tau, q, False)]
+                fs = [(j * q + i, j * q + (i + 1) % q, j * q + q + (i + 1) % q, j * q + q + i) for j in range(4) for i in range(q)]; s.add(rings, fs, g, PLASTER, smooth=True, jitter=.03, sheet=True); s.add(rings, [f[::-1] for f in fs], g, PLASTER, smooth=True, jitter=.03, sheet=True)
+            w0 = P[FP['spine']]; s.lathe(0, w0[1] - .04, w0[2], [(.186, 0), (.192, .025), (.186, .05)], '3a261a', PLAIN, q, sz=.78)
+            if apron: s.add([(-.13, hip + .3, .15 + bend * .2), (.13, hip + .3, .15 + bend * .2), (.16, hip - .3, .2), (-.16, hip - .3, .2)], [(0, 1, 2, 3), (3, 2, 1, 0)], apron, PLASTER, sheet=True)
+        top = on((0, ey + .035, eye[2] - .085))
+        if helm: s.dome(*top, .12, .16, helm, METAL if helm != DARK else PLAIN, 14, 5); far or s.lathe(*top, [(.118, 0), (.13, .006), (.118, .02)], helm, METAL if helm != DARK else PLAIN, 14)
+        if hat:
+            hk, hcol = hat if isinstance(hat, tuple) else ('cap', hat)
+            if hk == 'cap': s.dome(top[0], top[1] + .012, top[2], .113, .13, hcol, PLASTER, 14, 5)
+            elif hk == 'brim': s.lathe(*(top + [0, .02, 0]), [(.23, -.012), (.235, 0), (.112, .012), (.1, .11), (.001, .13)], hcol, PLASTER, 18)
+            elif hk == 'cone': s.lathe(*(top + [0, .01, 0]), [(.27, -.03), (.12, .07), (.001, .17)], hcol, THATCH, 18)
+            elif hk == 'turban': s.lathe(*(top + [0, -.005, 0]), [(.1, 0), (.15, .035), (.15, .085), (.09, .13), (.001, .14)], hcol, PLASTER, 16)
+            elif hk == 'scarf': s.dome(top[0], top[1] - .015, top[2] - .008, .118, .15, hcol, PLASTER, 14, 5); s.loft([on((0, ey + .02, eye[2] - .16)), on((0, ey - .13, eye[2] - .15)), on((0, ey - .24, eye[2] - .16))], [(.1, .05), (.1, .06), (.13, .05)], hcol, PLASTER, 10)
+            elif hk == 'tall': s.cyl(*top, .11, .2, hcol, PLASTER, 14, top=.115); s.lathe(*top, [(.18, 0), (.18, .01), (.1, .012)], hcol, PLASTER, 16)
         if crest: s.loft([(0, hip + .84, -.16), (0, hip + 1.0, -.04), (0, hip + .98, .1)], [(.02, .05), (.022, .07), (.015, .03)], crest, FUR, 6, fine=2)
-        if cape: s.loft([(0, hip + .52, -.06), (0, hip + .1, -.17), (0, .25, -.24)], [(.2, .05), (.25, .05), (.3, .04)], cape, PLASTER, 10, fine=2)
+        if cape: s.loft([(0, hip + .52, -.06), (0, hip + .1, -.17), (0, .25, -.24)], [(.2, .05), (.25, .05), (.3, .04)], cape, PLASTER, 12, fine=2)
         if spear: s.rod((.34, 0, .24), (.34, spear, .22), .014, OAK, WOOD, n=5); s.lathe(.34, spear, .22, [(.014, 0), (.03, .08), (.001, .26)], 'b9bec4', METAL, 6)
-        if shield: s.lathe(-.17, 0, 0, [(0.001, 0)], tunic, PLAIN, 3); [s.lathe(0, 0, 0, [(shield, 0), (shield * .96, .02), (shield * .5, .07), (.001, .09)], shcol or helm or GOLD, METAL, 20) for _ in (s.push(-.2, hip + .22, .44, 0, 1, pi / 2),)]; s.stack.pop()
+        if shield:
+            with s.push(-.2, hip + .22, .44, 0, 1, pi / 2): s.lathe(0, 0, 0, [(shield, 0), (shield * .96, .02), (shield * .5, .07), (.001, .09)], shcol or helm or GOLD, METAL, 20)
 def tent(s, x, z, w, h, a, b, yaw=0, y=0, n=16, fl=None):
     with s.push(x, y, z, yaw):
         for i in range(n):
