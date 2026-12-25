@@ -13,6 +13,7 @@ func _init():
     for j in i:assert(w.near(w.starts[i],w.starts[j])>=2.4)
  var sim=S.new()
  sim.setup(78,0,1,1,{})
+ glean_sim=sim
  var w=sim.world
  var u=sim.units[0]
  var home=u.at
@@ -20,12 +21,12 @@ func _init():
  var hill=w.patch(home,2).filter(func(i):return w.tiles[i].kind=="Hills")[0]
  var wood=w.patch(home,2).filter(func(i):return w.tiles[i].bio in w.WOODS)[0]
  u.at=hill
- assert(sim.harvest(u,"Stone")!="")
  sim.p.tech.append("Stone Tools")
- assert(sim.harvest(u,"Stone")=="" and sim.p.stock.Stone==1 and u.pack.Stone==1 and sim.held(sim.p,"Stone")==1)
+ # One action, and the ground decides what it brings.
+ assert(glean(u,"Stone") and sim.p.stock.Stone==1 and u.pack.Stone==1 and sim.held(sim.p,"Stone")==1)
  u.mp=2
  u.at=wood
- assert(sim.harvest(u,"Wood")=="" and sim.held(sim.p,"Wood")==1)
+ assert(glean(u,"Wood") and sim.held(sim.p,"Wood")==1)
  # Supply is free at home and needs a route beyond it.
  for k in ["Hunting & Gathering","Fire","Language"]:sim.p.tech.append(k)
  u.at=home
@@ -39,7 +40,8 @@ func _init():
  assert(sim.held(sim.p,"Wood")==wood_before)
  for i in w.rings(home,5):
   if w.tiles[i].owner<0:band.at=i;break
- assert(sim.supplied(band) and sim.establish(band)!="" and sim.deposit(band)!="")
+ # Beyond home ground a band needs a supply line like any soldier.
+ assert(not sim.supplied(band) and sim.deposit(band)!="")
  band.at=home
  assert(sim.deposit(band)=="" and sim.p.stock.Wood==wood_before+3 and not band.has("pack"))
  sim.units.erase(band)
@@ -125,3 +127,14 @@ func _init():
  print("ai turn %d   tech %s   towns %s   gov %s   influence %s"%[sim.turn,sim.players.map(func(f):return f.tech.size()),sim.players.map(func(f):return sim.towns(f.id).size()),sim.players.map(func(f):return f.gov+str(f.policies)),sim.players.map(func(f):return int(sim.influence(f)))])
  print("PASS • terrain materials, supply routes, disbanding, influence, governments and policies")
  quit()
+
+## Works the tile again and again, a turn apart, until it has brought in this good.
+var glean_sim
+func glean(u, k):
+ for i in 200:
+  u.mp = 2
+  u.hp = 100
+  glean_sim.turn += 1
+  if glean_sim.harvest(u) != "": return false
+  if u.get("pack", {}).get(k, 0) > 0: return true
+ return false

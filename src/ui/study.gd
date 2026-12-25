@@ -93,7 +93,7 @@ static func menu(app):
  waits.sort_custom(cheap)
  var a = ui.scroll(d, 8, 124, 328, tall - 132, (32 + ready.size() * 80 if ready else 0) + (32 + waits.size() * 80 if waits else 0) + 8)
  var y = 0
- for grp in [["Ready to study", ready], ["Waiting on a requirement", waits]]:
+ for grp in [["Ready to study", ready], ["After an earlier discovery", waits]]:
   if not grp[1]: continue
   ui.txt(a, grp[0].to_upper(), 8, y + 6, 290, 22, 13, ui.GOLD)
   y += 32

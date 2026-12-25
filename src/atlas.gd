@@ -163,7 +163,7 @@ const GRAIN = preload("res://art/icons/Grain.svg")
 ## Green for whatever can be eaten, purple for the fine things, blue for materials and yellow for fuel.
 const RIMS = {"Plant": Color("63c94f"), "Animal": Color("63c94f"), "Material": Color("9cc3dc"), "Energy": Color("ffd76a")}
 const FINE = Color("b06cf0")
-func rim(k): return FINE if k in game.LUXURIES else RIMS.get(game.Works.RES.get(k, ["Material"])[0], ui.TEXT)
+func rim(k): return FINE if game.Works.RES.get(k, []).size() > 7 and game.Works.RES[k][7] else RIMS.get(game.Works.RES.get(k, ["Material"])[0], ui.TEXT)
 var coins = {}
 func coin(pos, k, r = 16.0):
  if pos.x < -900: return
@@ -375,14 +375,14 @@ func _draw():
   var box = tag(last_mouse + offset, caption, ui.TEXT, 14)
   if not previewing and hovered in game.p.seen and globe.range_now < 14:
    # What the ground may hold and what sky and water would give, on every tile alike.
-   var chances = "   ·   ".join(game.Works.promise(game.sim, hovered).map(func(e): return "%s %d%%" % e))
+   var chances = "   ·   ".join(game.Works.promise(game, hovered).map(func(e): return "%s %d%%" % e))
    box = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []
    for j in 3: if row[4 + j]: gains.append("+%d %s" % [row[4 + j], ["food", "production", "culture"][j]])
    var mine = t.owner == game.active
-   var more = game.sim.Gifts.words("NATURALS", row[1])
+   var more = game.Gifts.words("NATURALS", row[1])
    if more: tag(Vector2(box.get_center().x, box.end.y + 39), more, ui.PALE, 12)
    if gains: tag(Vector2(box.get_center().x, box.end.y + 17), "%s each turn %s" % [", ".join(gains), "for you" if mine else "to whoever holds this land"], ui.GOLD if mine else ui.SEA, 13)
  if path: draw_route(path)
@@ -676,7 +676,7 @@ func movement_path():
 func firing(path):
  var way = [mover.at] + path
  if game.UNITS[mover.kind][3] <= 1 or not game.fights_at(mover, path.back()): return way
- var reach = game.Warfare.reach(game.sim, mover) + 0.44
+ var reach = game.Warfare.reach(game, mover) + 0.44
  for k in way.size(): if game.world.near(way[k], path.back()) <= reach: return way.slice(0, k + 1)
  return way
 

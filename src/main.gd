@@ -109,7 +109,7 @@ var seats = [0, 1, 2, 3]
 var characters = ["Historic", "Historic", "Historic", "Historic"]
 var controllers = ["Human", "AI", "AI", "AI"]
 var difficulty = 1
-var minors = 4
+var minors = 8
 var aliens = true
 var true_time = false
 var quick = false
@@ -991,6 +991,7 @@ func open(name):
   tree_sel = ""
   tree_pan = null
   tree_query = ""
+  tree_age = -2
  if photo: set_photo(false)
  modal = name
  expire=minf(expire,.5)
@@ -2497,7 +2498,7 @@ func leader_row():
 
 func turn_dock(todo, label):
  var hint = "Space or Enter" + ("   ·   Shift+Enter ends the turn now" if todo else "")
- var b = ui.btn(hud, label, 1186, 722, 182 if todo else 236, 70, act_next, 1, hint, 25 if not todo else (17 if label.length() < 18 else 15), true)
+ var b = ui.btn(hud, label, 1186, 722, 182 if todo else 236, 70, act_next, 1, hint, 25 if not todo else (17 if label.length() < 16 else 15), true)
  if todo: ui.glyph(hud, "Skip", 1372, 722, 50, 70, skip_todo.bind(todo[0]), "Skip   ·   " + todo[0][0].to_lower(), 0, 24)
  if not todo: ui.icon(b, "Next", 194, 20, 30, ui.DARK)
 
@@ -2830,8 +2831,7 @@ func place_at(id):
   return
  if sim.can_queue(k, settle): sim.enqueue(k, settle)
  sfx("select")
- g.focus(id)
- rebuild()
+ ordered()
 
 func found():
  ui.trace.call("found city")
@@ -3549,7 +3549,7 @@ func tech_detail(d, ctx, name = ""):
  var going = lore.begun(p, name) and not known
  var span_ = lore.turns(sim, p, name)
  var lasts = "%d turn%s" % [span_, "" if span_ == 1 else "s"]
- ui.txt(body, "Known" if known else ("Studied %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to study" if st[0] else ("Requirements not met" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
+ ui.txt(body, "Known" if known else ("Studied %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to study" if st[0] else ("Needs an earlier discovery" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
  row += 30
  ui.rule(body, 5, row, 258)
  ui.txt(body, "COST", 6, row + 6, 120, 22, 13, ui.GOLD)
@@ -3586,7 +3586,7 @@ func tech_detail(d, ctx, name = ""):
   var goal = p.target == name
   var can = st[0] or going
   ui.btn(box, "Studying" if going and goal else ("Take it up again" if going else "Study"), 11, 510, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
-  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "Study begins by itself once its requirement is met")
+  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "The discoveries before it are studied first, one after another")
 
 func learn_tech(k):
  var msg = sim.study(k)
@@ -3835,7 +3835,7 @@ func offer_reform():
 
 func reform_offer():
  var p=sim.p
- var offer=p.get("gov_offer",[]).filter(func(k):return k!=p.gov)
+ var offer=p.get("gov_offer",[]).filter(func(k):return k!=p.gov and not sim.gov_past(k))
  var d=frame("A new form of rule",760,470)
  if offer.is_empty():
   ui.txt(d,"The "+p.gov+" stands.",40,200,680,40,22,ui.PALE,true,1)
@@ -5465,7 +5465,7 @@ const GUIDE = [
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are studying, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],
- ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. Solid lines reveal branches. Dashed lines show extra requirements. Choose Study to begin, or set a goal and it begins by itself once its requirement is met. The arrow beside the goal unfolds a list of everything you could study. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
+ ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. The tabs along the top go from age to age. Choose Study to begin, or set a goal and the way there is studied step by step. The square arrow beside the study box unfolds a list of everything you could study, with what each one gives and where it leads. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
  ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
@@ -5497,7 +5497,9 @@ The Arms tab holds the great weapons: space lasers, orbital strikes, disasters o
  ["Other life", "Some stars have living worlds, each with its own colors, forests, beasts, weather and goods. A Vega spice is a spice, but no city of yours has tasted it, so every good from another star adds gold and happiness.
 
 Other peoples live far from your home. They began at different times, and some still work stone while others hold whole reaches of the galaxy. Those without radio can be greeted and traded with. Those with ships will quarrel over borders. A fleet can assault their home; if it falls, its worlds and goods are yours. Turn all of them off with Aliens in the game setup."],
- ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],
+ ["Barbarians", "Hostile bands raid from their camps and answer to no people. Each camp has a name and a chief of its own. Select a camp to meet the chief, see what the band has taken and offer a ransom. Clear the camp and the raids end."],
+ ["Attacks while you wait", "When others strike you between your turns, the view goes to each fight in turn and shows it. Press Skip, Escape, Space or Enter to pass over the rest."],
+ ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest standing wins."],
  ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave. A victory or defeat never overwrites it: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 

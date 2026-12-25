@@ -215,3 +215,11 @@ WHO=GpHomer,GovAmara07 AT=0.8,9 SIZE=1280x720 OUT=/tmp/shots godot --path . --re
 ```
 
 `tools/windows.py <version> <sha>` packs a finished Windows export as one ZIP and as checked parts with `Combine-HEXODUS.bat`.
+
+## 0.45.0 notes
+
+- `src/clash.gd` holds how each unit fights (`STYLE`) and draws what it throws. A new unit needs a row there, one in `src/gifts_data.gd` and one in `src/emblems.gd`.
+- `src/ui/economy.gd` and `src/economy.gd` hold inflation and economic disasters. `f.prices` belongs to the market; the history of inflation is `f.inflation_log`.
+- `sim.clashes` keeps the attacks on human players since their last turn, and `main.gd` `play_raids` shows them.
+- `art/space/*_h.webp` are height maps made from the matching `*_n.webp` normal maps. `art/world.gdshader` lifts the sphere by them. `art/island.gdshader` draws every galaxy of the web from its name.
+- `SHOTS=title,menus,land,space tests/pass_shots.gd` opens every menu and photographs it.

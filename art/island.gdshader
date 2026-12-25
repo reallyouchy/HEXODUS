@@ -10,9 +10,14 @@ uniform vec3 core : source_color = vec3(1.0, 0.82, 0.58);
 uniform vec3 limb : source_color = vec3(0.5, 0.66, 1.0);
 uniform vec3 nursery : source_color = vec3(1.0, 0.36, 0.55);
 uniform float power = 1.0;
+// Round galaxies have no disc to lie flat, so they always face the eye.
+uniform bool ball = false;
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * vn(p); p = p * 2.07 + 11.3; a *= 0.5; } return s; }
+void vertex() {
+	if (ball) MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[2], -INV_VIEW_MATRIX[1], MODEL_MATRIX[3]);
+}
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
 	p.y /= squash;
@@ -36,7 +41,7 @@ void fragment() {
 		col += core * 1.5 * exp(-r * r * 90.0);
 		if (form == 1) { float lie = seed; vec2 q = mat2(vec2(cos(lie), -sin(lie)), vec2(sin(lie), cos(lie))) * p; col += core * 1.1 * exp(-q.x * q.x * 16.0 - q.y * q.y * 260.0); }
 	} else if (form == 2) {
-		col = mix(core, vec3(1.0, 0.95, 0.88), exp(-r * 9.0)) * (1.6 * exp(-7.2 * pow(r, 0.62)) * 3.2) + core * 0.05 * (1.0 - r);
+		col = mix(core, vec3(1.0, 0.95, 0.88), exp(-r * 9.0)) * (2.1 * exp(-6.4 * pow(r, 0.62))) + core * 0.05 * (1.0 - r);
 	} else if (form == 3) {
 		// A smooth disc with a lane of dust round it and no arms at all.
 		col = core * (1.6 * exp(-r * r * 60.0) + 0.62 * exp(-r * 3.4));

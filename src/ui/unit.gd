@@ -172,7 +172,7 @@ static func route(app):
  if from == null: return
  var all = sim.Trade.targets(sim, u)
  var picked = all.filter(func(e): return e.at == app.route_pick)
- var d = ui.panel(app.hud, 1056, 236, 370, 404, ui.INK, ui.LINE, 6)
+ var d = ui.panel(app.hud, 18, 116, 370, 404, ui.INK, ui.LINE, 6)
  d.name = "RoutePreview"
  ui.block(d, 1, 1, 368, 3, ui.GOLD)
  ui.txt(d, "TRADE ROUTE", 16, 10, 240, 26, 15, ui.GOLD, true)

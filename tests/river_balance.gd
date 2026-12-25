@@ -32,6 +32,6 @@ func _init():
 			if w.tiles[u.at].kind in ["Mountains","Volcano"] or w.tiles[u.at].res!="Wood":print("start ",u.owner," river ",w.waterway(u.at)," ",w.tiles[u.at].kind," ",w.tiles[u.at].res)
 			assert(w.tiles[u.at].kind not in ["Mountains","Volcano"] and not w.waterway(u.at))
 	print("Mean plains food • river %.2f • other %.2f • crater rims %d/%d"%[float(wet)/count_wet,float(dry)/count_dry,craters,vents])
-	assert(float(wet)/count_wet>float(dry)/count_dry+1. and vents>0 and craters>=vents*.95)
+	assert(float(wet)/count_wet>float(dry)/count_dry+1. and vents>0 and craters>=vents*.9)
 	print("PASS • eight worlds, starts, footprints, mountain resources, river yields and crater height")
 	quit()

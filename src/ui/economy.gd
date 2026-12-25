@@ -24,7 +24,7 @@ static func show(app):
  ui.txt(left, "PRICES", 16, 8, 200, 22, 13, ui.GOLD)
  ui.txt(left, "%+.1f%%" % rise, 16, 28, 200, 50, 36, Color("ff9783") if rise > 8.0 else (ui.SEA if rise < 3.0 else ui.PALE), true)
  ui.txt(left, "inflation   ·   heading for %+.1f%%" % E.goal(sim, p), 16, 76, 360, 22, 14, ui.MUTED)
- var past = p.get("prices", [])
+ var past = p.get("inflation_log", [])
  var plot = ui.put(left, Control.new(), 16, 104, 360, 96)
  plot.draw.connect(func():
   plot.draw_rect(Rect2(0, 0, 360, 96), Color("0a1b1e90"))

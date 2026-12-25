@@ -400,6 +400,11 @@ func unlocks(sim, name):
    if table[item][0] == name and not sim.Faiths.UNITS.has(item) and sim.Clans.teacher(item) < 0 and item != "Palace": out.append(item)
  for item in sim.REVEAL:
   if sim.REVEAL[item] == name: out.append(item)
+ for table in [sim.Realms.STRUCTURES, sim.Realms.PROJECTS, sim.Doom.ARMS]:
+  for item in table:
+   if table[item][1] == name and item not in out: out.append(item)
+ for item in sim.Works.INFRA:
+  if sim.Works.INFRA[item].get("tech", "") == name and item not in out: out.append(item)
  if name == "Currency": out.append_array(["Treasury", "Buy production", "Buy territory"])
  if name == "Fiat Currency": out.push_front("National currency")
  if name == "Cryptocurrency": out.push_front("World coin")

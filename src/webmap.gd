@@ -89,13 +89,8 @@ func island(g, size, tilt, fade_):
  m.material_override = mat
  var n = Node3D.new()
  n.add_child(m)
- # Seen edge on, a second sheet through the first keeps the bulge from vanishing.
- if form in [2, 5]:
-  for turn in [Vector3(PI / 2, 0, 0), Vector3(0, 0, PI / 2)]:
-   var other = m.duplicate()
-   other.basis = Basis.from_euler(tilt) * Basis.from_euler(turn)
-   n.add_child(other)
- else: n.add_child(flare(size * 0.2, Color(old, 0.55 * fade_)))
+ if form in [2, 5]: mat.set_shader_parameter("ball", true)
+ else: n.add_child(flare(size * 0.2, Color(old, 0.4 * fade_)))
  return n
 
 func refresh_marks():

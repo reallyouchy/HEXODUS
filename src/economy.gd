@@ -98,10 +98,10 @@ static func strike(sim, f, k):
 static func turn(sim, f):
  if not sim.has("Currency", f): return
  f.inflation = snappedf(lerpf(f.get("inflation", 0.0), goal(sim, f), 0.18), 0.01)
- var past = f.get("prices", [])
+ var past = f.get("inflation_log", [])
  past.append(f.inflation)
  if past.size() > 32: past.pop_front()
- f.prices = past
+ f.inflation_log = past
  if f.id >= sim.humans: f.stance = "Tight money" if f.inflation > 9.0 and sim.has("Banking", f) else "Steady"
  if f.get("crisis", {}) and f.crisis.until <= sim.turn:
   sim.log_event(f.id, "%s is over" % f.crisis.kind)
