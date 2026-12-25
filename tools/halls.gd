@@ -1,4 +1,5 @@
 extends SceneTree
+const Stages = preload("res://src/stages.gd")
 ## Packs each ruler's hall into build/web/halls/<ruler>.pck for the browser. Run after an import:
 ## godot --headless --script tools/halls.gd
 func _init():
