@@ -674,27 +674,27 @@ var wonders_drawn = true
 var picking = false
 func wonder_words(): return "All %d" % wanted.size() if wanted.size() == Sim.Planet.NATURALS.size() else ("None" if wanted.is_empty() else "%d of %d chosen" % [wanted.size(), Sim.Planet.NATURALS.size()])
 func toggle_wonder(k):
+ wonders_drawn = false
  if k in wanted: wanted.erase(k)
  else: wanted.append(k)
  rebuild()
 
 ## How many natural wonders suit a world of the chosen size.
 func usual_wonders(): return [4, 7, 12, 18][map_size]
- wonders_drawn = false
 
 ## A random draw. On the real Earth it keeps to wonders that have room beside each other and the chosen peoples.
 func some_wonders(n):
+ wonders_drawn = true
+ draw_wonders(n)
+ rebuild()
+
+func draw_wonders(n):
  var all = range(Sim.Planet.NATURALS.size())
  all.shuffle()
  wanted = []
  for k in all:
   if wanted.size() >= n: break
   wanted.append(k)
- wonders_drawn = true
- draw_wonders(n)
- rebuild()
-
-func draw_wonders(n):
   if map_world == 1 and lost_wonders(): wanted.erase(k)
 
 ## Nobody has chosen by hand, so the usual number is drawn afresh.
@@ -844,13 +844,13 @@ func start_campaign():
  map.merge(SHAPE_OPTS[map_shape][1])
  if map_world == 1: map = {"type": "terra", "tsl": tsl}
  map.merge(SIZE_OPTS[map_size][1])
+ if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
  var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1}]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
  if Pace.on: await begin_campaign()
- if wonders_drawn and wanted.is_empty(): usual_draw()
  else: begin_campaign()
  if net.hosting:
   net.assign(online_seats())
@@ -950,13 +950,13 @@ func open(name):
  if watching() and name not in ["Menu", "Settings", "Visuals", "Report", "Saves", "Field Guide", "Map"]: return
  if name == "Setup":
   roll_seed()
+  usual_draw()
   editing_seat = 0
   setup_tab = 0
  if name == "Knowledge":
   tree_map = null
   tree_sel = ""
   tree_pan = null
-  usual_draw()
   tree_query = ""
  if photo: set_photo(false)
  modal = name
@@ -992,13 +992,13 @@ func frame(caption, w = 860, h = 614):
 
 func rebuild():
  clear_ui()
+ ui.wear(modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
  atlas.visible = mode == "play" and modal == "" and not cine
  if mode == "title": show_title_back()
  elif mode == "solar": solar_panel()
  elif mode == "galaxy": galaxy_panel()
  elif mode == "cosmos": cosmos_panel()
  elif mode == "surface": surface_panel()
- ui.wear(modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
  elif watching(): Watch.show(self)
  else: heads_up()
  # An open menu stands alone: nothing of the map's own panels shows through or around it.
