@@ -317,6 +317,7 @@ func _draw():
   if t.get("canyon", false): caption += "   ·   Canyon"
   if t.get("falls", false): caption += "   ·   Falls"
   if t.kind == "Volcano": caption += "   ·   " + ["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)]
+  if t.owner >= game.players.size(): caption += "   ·   " + game.label(t.owner)
   if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural + ("   ·   impassable" if game.world.barred(hovered) else "")
   for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", "")]:
    if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
@@ -688,10 +689,9 @@ func paint_holders():
  var mark = hash([who, game.active])
  if mark == holders_mark: return
  holders_mark = mark
- var colors = game.players.map(func(f): return Color(game.CIVS[f.civ][7]))
  var img = Image.create(64, ceili(tiles.size() / 64.0), false, Image.FORMAT_RGBA8)
  for i in who.size():
-  if who[i] >= 0: img.set_pixel(i % 64, int(i / 64), colors[who[i]] if who[i] < colors.size() else Color("a89a78"))
+  if who[i] >= 0: img.set_pixel(i % 64, int(i / 64), game.tone(who[i]))
  mini_mat.set_shader_parameter("political", 1.35)
  mini_mat.set_shader_parameter("holders", ImageTexture.create_from_image(img))
 

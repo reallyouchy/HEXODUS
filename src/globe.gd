@@ -604,7 +604,7 @@ var grid = 0.17
 
 func lens_color(i):
  var t = w.tiles[i]
- if lens == 1 and t.owner >= 0: return Color(sim.CIVS[sim.players[t.owner].civ][7])
+ if lens == 1 and t.owner >= 0: return sim.tone(t.owner)
  if lens==2:return LENS_COLORS[0].lerp(LENS_COLORS[1],clamp(t.heat,0.,1.))
  if lens==3:
   if sim.shown_res(t):return Color("f0c464")
@@ -2701,7 +2701,7 @@ func paint(brief = false):
   refresh_twisters()
  var owners = []
  for k in 64:
-  var oc = Color(sim.CIVS[sim.players[k].civ][7]) if sim and k < sim.players.size() else Color.WHITE
+  var oc = sim.tone(k) if sim else Color.WHITE
   oc.a = (1.0 if sim.has("Electricity", sim.players[k]) else 0.0) if sim and k < sim.players.size() else 0.0
   owners.append(oc)
  terrain_mat.set_shader_parameter("owners", owners)
@@ -3591,8 +3591,8 @@ func outline():
  var areas = {}
  for i in w.tiles.size():
   var o = w.tiles[i].owner
-  if o < 0 or o >= sim.players.size() or not knows(i): continue
-  if not areas.has(o): areas[o] = [{}, Color(sim.CIVS[sim.players[o].civ][7]), 0]
+  if o < 0 or not knows(i): continue
+  if not areas.has(o): areas[o] = [{}, sim.tone(o), 0]
   areas[o][0][i] = true
  for o in areas: areas[o][2] = hash(areas[o][0].keys())
  ribbons.borders(areas)

@@ -25,11 +25,10 @@ func hold(k):
  shown = k
  var owners = game.history[k][1]
  var rows = ceili(game.world.tiles.size() / 64.0)
- var colors = game.players.map(func(f): return Color(game.CIVS[f.civ][7]))
  var img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  for i in owners.size():
   var o = owners[i] - 1
-  if o >= 0: img.set_pixel(i % 64, int(i / 64), colors[o] if o < colors.size() else Color("a89a78"))
+  if o >= 0: img.set_pixel(i % 64, int(i / 64), game.tone(o))
  if holders: holders.update(img)
  else:
   holders = ImageTexture.create_from_image(img)

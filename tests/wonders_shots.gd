@@ -13,7 +13,7 @@ func run():
 	var map = {"type": "terra"} if OS.get_environment("EARTH") else {}
 	if OS.get_environment("FREQ"): map.freq = int(env("FREQ", 11))
 	if OS.get_environment("DEPTH"): map.depth = int(env("DEPTH", 5))
-	sim.setup(int(env("WORLD", 78)), 0, 1, 1, {"map": map})
+	sim.setup(int(env("WORLD", 78)), 0, 1, 1, {"map": map, "minors": int(env("MINORS", 0))})
 	g.sim = sim
 	g.w = sim.world
 	g.title = false
@@ -28,6 +28,9 @@ func run():
 	for k in OS.get_environment("VIEWS").split(","):
 		if k.is_valid_int():
 			for i in sim.world.naturals: if cells[i].natural_id == int(k): views.append([cells[i].natural.replace(" ", "_"), i])
+		elif k in ["State", "Camp"]:
+			var held = sim.posts.filter(func(q): return q.type == ("Envoy" if k == "State" else "Warden"))
+			if held: views.append([k, held[int(env("NTH", 0)) % held.size()].at])
 		else:
 			var list = range(cells.size()).filter(func(i): return (cells[i].get(k.to_lower(), false) and cells[i].get("natural_id", -1) < 0 if k in ["Falls", "Rapids"] else cells[i].river >= 0 and cells[i].flow < 2.0 and cells[i].kind == "Hills" and cells[i].bio in ["Savannah", "Grassland", "Steppe"] and cells[cells[i].river].kind == "Plains" if k == "Spring" else cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].has("amazon") and cells[i].get("outlet", "") == "Delta" if k == "Mouth" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else (cells[i].kind == k or cells[i].bio == k and (cells[i].water or cells[i].kind == "Plains" or k == "Ice")) and not cells[i].has("natural_id")) and absf(cells[i].p.y) < env("LAT", 0.75) and (k != "Plains" or cells[i].bio == "Grassland"))
 			if list: views.append([k, list[int(env("NTH", 0)) * 13 % list.size()]])

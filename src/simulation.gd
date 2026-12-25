@@ -517,6 +517,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   if options.reveal:
    for j in world.tiles.size(): p.seen[j] = true
  Clans.setup(self, int(options.minors))
+ claim_land()
  if options.true_time: true_time()
  Wildlife.populate(self)
  active = 0
@@ -1086,6 +1087,14 @@ func claim_land():
  for c in cities:
   for n in land_of(c):
    if world.tiles[n].owner < 0: world.tiles[n].owner = c.owner
+ # City states hold the ring about them, and free cities the land they left with. Clans hold only their camp.
+ for q in Clans.live(self):
+  if q.type not in ["Envoy", "Free"]: continue
+  for n in (land_of(q.city) if q.has("city") else world.patch(q.at, 1)):
+   if world.tiles[n].owner < 0: world.tiles[n].owner = q.id
+
+## The colour of whoever holds land: a people's own, or pale stone for a city state.
+func tone(id): return Color(CIVS[players[id].civ][7]) if id < players.size() else Color("d8cfb8")
 
 ## Culture pushes the border out one tile at a time, toward the most useful unclaimed tile nearby.
 ## Every tile costs more than the last, and more again the farther out it lies.

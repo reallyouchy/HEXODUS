@@ -20,6 +20,11 @@ func _init():
 	assert(post.label=="Rapa Nui")
 	# Settlements keep away from free peoples too.
 	assert(sim.crowded(sim.world.tiles[post.at].adj[0]))
+	# City states hold the land about them; clans hold none, and no city claims a state's land.
+	for q in sim.Clans.live(sim):
+		for i in sim.world.patch(q.at,1):
+			assert((sim.world.tiles[i].owner==q.id)==(q.type=="Envoy") or sim.world.tiles[i].owner==0,q.label)
+	for i in sim.border_choices(c):assert(sim.world.tiles[i].owner<0)
 	f.seen[post.at]=true
 	f.opinion[post.id]=60
 	assert(not sim.Clans.granted(sim,f,"Moai"))

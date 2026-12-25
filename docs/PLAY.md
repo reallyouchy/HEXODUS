@@ -14,6 +14,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **A proper chamber.** The council sits in tiers of desks with nameplates, papers and microphones, aisles between the two halves, and a dais for the president and vice president. The hall grows with the world and seats all 71 peoples with 8 city states. Faces fill their frames, with a thinner ring.
 - **Softer river country.** Plains lie level to the water with no trough pressed into them. Hills keep steep banks, which open and close by themselves.
 - **Waterfalls and rapids.** Rivers drop between walls of rock into a churned pool, and the walls come down to meet the banks, or run white over ledges where the ground is less steep.
+- **City-state land.** A city state holds the tiles around it, shown in pale stone on the globe and the minimap. Nobody else can settle or claim them, though anyone may cross. Barbarian camps hold no land.
 - **Isabella and Ferdinand.** The two rule together, as Justinian and Theodora do.
 - **Sea cliffs.** The White Cliffs of Dover and the blowhole headland fall straight into the sea, with no strip of low land in front.
 - **Cenote.** The water lies deeper and the falls strike it with a splash.

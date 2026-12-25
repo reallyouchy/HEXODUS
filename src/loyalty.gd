@@ -219,7 +219,7 @@ static func join(sim, q, id, taken = false):
  c.locked = []
  c.desks = {}
  c.born = mini(c.get("born", 0), sim.turn - 20)
- c.land = c.get("land", [c.at]).filter(func(i): return sim.world.tiles[i].owner < 0 or i == c.at)
+ c.land = c.get("land", [c.at]).filter(func(i): return sim.world.tiles[i].owner in [-1, q.id] or i == c.at)
  for i in sim.world.patch(c.at, 1): if i not in c.land and sim.world.tiles[i].owner < 0: c.land.append(i)
  end(sim, q)
  sim.cities.append(c)
