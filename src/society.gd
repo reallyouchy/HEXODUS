@@ -103,7 +103,7 @@ func happiness(sim, c):
  content -= unemployed(sim, c) * 4 + int(c.get("pollution", 0.0) * 0.4)
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
- content += sim.Governors.sum(sim, c, "happy") + sim.Treasures.sum(sim, c, "happy")
+ content += sim.Governors.sum(sim, c, "happy")
  content -= 20 * int(sim.Siege.besieged(sim, c)) + 25 * int(sim.Siege.revolting(sim, c)) + 8 * int(c.get("uneasy", 0) > sim.turn)
  return clampi(content, 0, 100)
 

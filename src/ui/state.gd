@@ -38,7 +38,7 @@ static func government(app):
   var k = p.policies[j] if j < p.policies.size() else ""
   var x = 668 + j * (wide + 8)
   if k:
-   var held = card(app, d, x, 114, wide, 166, sim.Emblems.of(k), k, sim.POLICIES[k][1], 1, app.set_policy.bind(k) if window else Callable())
+   var held = card(app, d, x, 114, wide, 166, sim.Emblems.of(k), k, sim.Gifts.plus(sim.POLICIES[k][1], "POLICIES", k), 1, app.set_policy.bind(k) if window else Callable())
    held.tooltip_text = "Click to take this policy back" if window else "Policies can be changed again when the window opens"
   else:
    var e = card(app, d, x, 114, wide, 166, "" if j < slots else "Lock", "Empty slot" if j < slots else "Locked", "Drop a policy here" if j < slots else "More with other governments", 3, Callable())
@@ -54,7 +54,7 @@ static func government(app):
   var k = keys[j]
   var known = k in open
   var can = known and p.gov and window and p.policies.size() < slots
-  var b = card(app, a, j % 5 * 119, int(j / 5) * 172, 113, 166, sim.Emblems.of(k), k, sim.POLICIES[k][1] if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
+  var b = card(app, a, j % 5 * 119, int(j / 5) * 172, 113, 166, sim.Emblems.of(k), k, sim.Gifts.plus(sim.POLICIES[k][1], "POLICIES", k) if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
   if can: ui.carry(b, ["policy", k], k)
   elif known: b.tooltip_text = "Every slot is full" if window and p.gov else "Policies are settled for now"
  # Left: who rules, and every other way to.
@@ -63,7 +63,7 @@ static func government(app):
  if p.gov:
   ui.icon(seat, sim.Emblems.of(p.gov), 18, 26, 66, ui.GOLD)
   ui.txt(seat, p.gov, 102, 8, 300, 36, 25, ui.PALE, true)
-  ui.txt(seat, "%s per settlement   ·   %s" % [sim.GOVS[p.gov][2], app.slots_text(p.gov)], 102, 44, 490, 24, 15, ui.TEXT)
+  ui.txt(seat, "%s per settlement   ·   %s\n%s" % [sim.GOVS[p.gov][2], app.slots_text(p.gov), sim.Gifts.words("GOVS", p.gov)], 102, 40, 490, 50, 12, ui.TEXT, false, 0, true)
   ui.txt(seat, "Legitimacy %d%s" % [p.get("legit", 60.0), "   ·   turmoil for %d turns" % (p.turmoil - sim.turn) if sim.turmoil(p) else ""], 102, 68, 300, 22, 14, Color("ff9783") if sim.turmoil(p) else ui.SEA)
   ui.meter(seat, 102, 98, 484, p.get("legit", 60.0) / 100.0)
  else: ui.txt(seat, "Choose your first government", 10, 40, 584, 40, 23, ui.PALE, true, 1)
@@ -111,7 +111,7 @@ static func traditions(app, d):
   var held = p.trad.get(k, "")
   var open = k <= p.age and sim.has("Language")
   var kind = sim.trad_kind(held) if held else ""
-  var b = card(app, row, k * 128, 0, 120, 200, sim.Emblems.of(kind) if kind else ("" if open else "Lock"), sim.TRAD_NAMES[kind][k] if kind else ("Empty slot" if open else "Locked"), sim.TRAD_KINDS[kind][2] if kind else ("Drop a tradition here" if open else ""), 1 if kind else (0 if open and k == app.page else 3), app.to_page.bind(k))
+  var b = card(app, row, k * 128, 0, 120, 200, sim.Emblems.of(kind) if kind else ("" if open else "Lock"), sim.TRAD_NAMES[kind][k] if kind else ("Empty slot" if open else "Locked"), sim.Gifts.plus(sim.TRAD_KINDS[kind][2], "TRADS", "%s %d" % [kind, k]) if kind else ("Drop a tradition here" if open else ""), 1 if kind else (0 if open and k == app.page else 3), app.to_page.bind(k))
   ui.txt(b, sim.AGES[k], 2, 178, 116, 18, 11, ui.GOLD, false, 1)
   if k == app.page: ui.block(b, 8, 197, 104, 2, ui.GOLD)
   if open and not held: ui.welcome(b, func(what): return what is Array and what[0] == "trad", func(what): app.page = k; app.adopt(what[1]))
@@ -126,7 +126,7 @@ static func traditions(app, d):
   var k = kinds[j]
   var mine = held and sim.trad_kind(held) == k
   var can = open and k in offer
-  var b = card(app, d, 28 + j * 149, 426, 141, 234, sim.Emblems.of(k), sim.TRAD_NAMES[k][app.page], sim.TRAD_KINDS[k][2], 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable())
+  var b = card(app, d, 28 + j * 149, 426, 141, 234, sim.Emblems.of(k), sim.TRAD_NAMES[k][app.page], sim.Gifts.plus(sim.TRAD_KINDS[k][2], "TRADS", "%s %d" % [k, app.page]), 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable())
   ui.txt(b, k.to_upper(), 4, 184, 133, 20, 11, ui.GOLD, false, 1)
   var n = sim.trad_count(p, k)
   if n: ui.txt(b, "%d held" % n, 4, 204, 133, 20, 12, ui.SEA, false, 1)

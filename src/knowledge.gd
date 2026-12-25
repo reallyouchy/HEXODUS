@@ -1,4 +1,5 @@
 extends RefCounted
+const Gifts = preload("res://src/gifts.gd")
 ## Discoveries emerge from what a people does, owns and already knows. There is no universal
 ## science pool: each discovery within reach advances from its own branch's practical activity,
 ## the institutions that train specialists, and contact with peoples who already know it.
@@ -24,7 +25,7 @@ func _init():
   if row[6]:
    var parts = row[6].split(":")
    effect = [parts[0], int(parts[1])]
-  nodes[name] = {"name": name, "age": row[1], "branch": row[2], "needs": row[3], "opens": row[4], "ways": ways, "effect": effect, "icon": row[7]}
+  nodes[name] = {"name": name, "age": row[1], "branch": row[2], "needs": row[3], "opens": Gifts.plus(row[4], "TECHS", name), "ways": ways, "effect": effect, "icon": row[7]}
   order.append(name)
  plan()
 
@@ -85,6 +86,7 @@ func work(name):
  var a = nodes[name].age
  return roundi((3 + 4.5 * a + 1.9 * a * a) * (1.0 + 0.085 * a))
 
+## Only movement and power still come as plain sums. Yields are part of the lines in gifts_data.gd.
 var effects = {}
 func bonus(f, key):
  var item = effects.get(f.id)
@@ -93,6 +95,7 @@ func bonus(f, key):
   for k in f.tech:
    if nodes.has(k):
     var e = nodes[k].effect
+    if e[0] in ["food", "prod", "gold", "cult", "sch"]: continue
     totals[e[0]] = totals.get(e[0], 0) + e[1]
   item = [f.tech.duplicate(), totals]
   effects[f.id] = item

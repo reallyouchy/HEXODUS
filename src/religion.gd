@@ -57,7 +57,7 @@ static func preacher(sim, u): return u.kind == "Missionary" or UNITS.has(u.kind)
 static func prophetic(sim, u): return u.has("person") and sim.PEOPLE.get(u.person, [""])[0] == "Prophet"
 static func charges(sim, u): return u.get("charges", CHARGES.Prophet if prophetic(sim, u) else CHARGES.get(u.kind, 1))
 static func strength(sim, u, f):
- var n = 3 + wide(f, "preach") + 2 * int(u.kind == "Dervish")
+ var n = 3 + wide(f, "preach") + 2 * int(u.kind == "Dervish") + sim.Gifts.rule(sim, f, "zeal")
  return n * 2 + 4 + f.age if prophetic(sim, u) else n
 
 ## Holy places of the world. Each can be raised once, like any wonder: [effect, details, icon, where].
@@ -340,4 +340,5 @@ static func convert(sim, u, target):
    else: sim.gain(f, "Wood", 5)
  u.charges = left
  u.mp = 0
+ sim.Gifts.event(sim, f, "convert", target)
  return left <= 0

@@ -92,45 +92,17 @@ static func held(sim, id):
    if c.owner == id: for k in c.built: if DATA.has(k): out.append([DATA[k], c, k])
   kept[id] = out
  return kept[id]
-static func forget(): stamp = []
+static func forget():
+ stamp = []
+ Gifts.forget()
 
 static func text(k): return DATA[k].text if DATA.has(k) else ""
 
-static func sum(sim, c, key):
- var n = 0
- for row in held(sim, c.owner):
-  n += row[0].get("all", {}).get(key, 0)
-  if row[1] == c:
-   n += row[0].get("city", {}).get(key, 0)
-   for p in row[0].get("per", []): if p[1] == key and not YIELD.has(key): n += mini(p[3], count(sim, c, p[0], row[2]) * p[2])
- return n
-
-static func rule(sim, f, key):
- var n = 0
- for row in held(sim, f.id): n += row[0].get("rule", {}).get(key, 0)
- return n
-
-## Food, industry, scholarship, gold and influence with the wonders counted in.
-static func yields(sim, c, v):
- var rows = held(sim, c.owner)
- if rows.is_empty(): return v
- var out = v.duplicate()
- var rate = [0, 0, 0, 0, 0]
- for row in rows:
-  for where in ["all", "city"]:
-   if where == "city" and row[1] != c: continue
-   var gifts = row[0].get(where, {})
-   for key in YIELD:
-    out[YIELD[key]] += gifts.get(key, 0)
-    rate[YIELD[key]] += gifts.get(key + "%", 0)
-   if gifts.has("peace_prod%") and not sim.players[c.owner].war: rate[1] += gifts["peace_prod%"]
-  if row[1] == c: for p in row[0].get("per", []): if YIELD.has(p[1]): out[YIELD[p[1]]] += mini(p[3], count(sim, c, p[0], row[2]) * p[2])
-  if row[0].get("rule", {}).has("temples"):
-   var n = int("Temple" in c.built) + int("Sacred site" in c.built)
-   out[3] += 4 * n
-   out[4] += 2 * n
- for i in 5: out[i] += int(maxi(0, out[i]) * rate[i] / 100.0)
- return out
+const Gifts = preload("res://src/gifts.gd")
+## Wonders are counted together with everything else a people holds: see gifts.gd.
+static func sum(sim, c, key): return Gifts.sum(sim, c, key)
+static func rule(sim, f, key): return Gifts.rule(sim, f, key)
+static func yields(sim, c, v): return Gifts.yields(sim, c, v)
 
 static func count(sim, c, what, k = ""):
  var f = sim.players[c.owner]

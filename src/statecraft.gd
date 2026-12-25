@@ -1,4 +1,5 @@
 extends RefCounted
+const sim_gifts = preload("res://src/gifts.gd")
 
 ## Statecraft between peoples: espionage, religious schisms and the World Congress.
 ##
@@ -197,7 +198,7 @@ func state(sim):
    draft(sim, c)
  return c
 
-func tip(k): return ELECTION_TIP if k == ELECTION else RESOLUTIONS[k].tip
+func tip(k): return ELECTION_TIP if k == ELECTION else sim_gifts.plus(RESOLUTIONS[k].tip, "RESOLUTIONS", k)
 
 ## When a resolution would bind, in words.
 func timing(k):
@@ -290,7 +291,7 @@ func benches(sim):
   for x in sim.towns(f.id):
    mine += x.pop
    puppets += int(sim.Siege.puppet(x))
-  var n = 2 + int(8.0 * mine / maxf(1.0, total)) + int(f.get("legit", 60.0) > 70.0) + int(f.allies.any(func(i): return i < sim.players.size())) + puppets + 2 * int(sim.congress.get("president", -1) == f.id) + int(sim.congress.get("vice", -1) == f.id)
+  var n = 2 + int(8.0 * mine / maxf(1.0, total)) + int(f.get("legit", 60.0) > 70.0) + int(f.allies.any(func(i): return i < sim.players.size())) + puppets + 2 * int(sim.congress.get("president", -1) == f.id) + int(sim.congress.get("vice", -1) == f.id) + sim.Gifts.rule(sim, f, "votes")
   out.append({"id": f.id, "name": sim.CIVS[f.civ][0], "votes": n, "voice": f.id, "state": false})
  for q in sim.posts:
   if q.type != "Envoy" or q.get("fallen", false): continue

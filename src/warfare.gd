@@ -31,35 +31,15 @@ const LEVELS = [6, 16, 30, 48, 70, 96]
 const WOODS = ["Forest", "Jungle", "Taiga"]
 
 ## Promotion: [arms that may take it, what it does]. Three are offered at each new level.
-const TRAITS = {
-"Shock": [["Land melee", "Light cavalry", "Heavy cavalry"], "+15% attack on open ground"],
-"Woodcraft": [["Land melee", "Land ranged", "Recon", "Anti-cavalry"], "+20% in woods and wetlands"],
-"Mountaineer": [["Land melee", "Land ranged", "Recon", "Anti-cavalry", "Siege"], "+20% fighting on or into hills"],
-"Shield wall": [["Land melee", "Anti-cavalry"], "+12 armor"],
-"Stormers": [["Land melee", "Siege", "Heavy naval ranged", "Heavy air"], "+25% against cities"],
-"Volley": [["Land ranged", "Light naval ranged", "Heavy naval ranged", "Siege"], "+15% ranged attack"],
-"Skirmishers": [["Land ranged", "Light cavalry", "Recon"], "+1 movement"],
-"Longshot": [["Siege", "Land ranged"], "+1 range"],
-"Barding": [["Heavy cavalry"], "+12 armor"],
-"Pursuit": [["Light cavalry", "Light air", "Light naval ranged"], "+25% against the wounded"],
-"Braced": [["Anti-cavalry"], "+20% defense, doubled against cavalry"],
-"Boarders": [["Light naval melee", "Heavy naval melee"], "+20% attack at sea"],
-"Hull plates": [["Heavy naval melee", "Heavy naval ranged", "Light naval ranged"], "+12 armor"],
-"Pathfinders": [["Light naval melee", "Light naval ranged"], "+1 movement"],
-"Aces": [["Light air"], "+20% against aircraft"],
-"Bomb sights": [["Heavy air"], "+20% attack"],
-"Drop troops": [["Light space", "Heavy space"], "+15% against ground forces"],
-"Field medics": [["Recon", "Land melee", "Land ranged", "Light cavalry", "Heavy cavalry", "Anti-cavalry", "Siege", "Light naval melee", "Light naval ranged", "Heavy naval melee", "Heavy naval ranged", "Light air", "Heavy air", "Light space", "Heavy space"], "+7 healing each turn"],
-"Foragers": [["Recon", "Land melee", "Land ranged", "Light cavalry", "Heavy cavalry", "Anti-cavalry", "Siege"], "Half losses without supply"]}
+const Gifts = preload("res://src/gifts.gd")
 
 static func arm(kind): return ARMS.get(kind, ["", 0])[0]
 static func trait_of(u, k): return k in u.get("traits", [])
 static func fights(sim, u): return sim.UNITS[u.kind][2] > 0
 static func armor(u):
  var a = ARMS.get(u.kind, ["", 0])[1]
- for k in ["Shield wall", "Barding", "Hull plates"]: a += 12 * int(trait_of(u, k))
  return a
-static func reach(sim, u): return sim.UNITS[u.kind][3] + int(trait_of(u, "Longshot"))
+static func reach(sim, u): return sim.UNITS[u.kind][3] + Gifts.trained(u, "range")
 
 ## Share of a blow that lands after armor. Anti-cavalry, siege guns and bombs pierce most of it.
 static func pierce(a, d):
@@ -68,11 +48,11 @@ static func pierce(a, d):
 
 ## Experience needed for the next level.
 static func next_level(u): return LEVELS[mini(u.rank, LEVELS.size() - 1)] + 30 * maxi(0, u.rank - LEVELS.size() + 1)
-static func ready(sim, u): return fights(sim, u) and sim.UNITS[u.kind][7] != "Missile" and u.xp >= next_level(u) and offers(u) != []
+static func ready(sim, u): return fights(sim, u) and sim.UNITS[u.kind][7] != "Missile" and u.xp >= next_level(u) and offers(sim, u) != []
 
-static func offers(u):
- var mine = arm(u.kind)
- var list = TRAITS.keys().filter(func(k): return mine in TRAITS[k][0] and not trait_of(u, k))
+static func offers(sim, u):
+ var all = Gifts.Data.PROMOTIONS
+ var list = all.keys().filter(func(k): return all[k][0].any(func(g): return Gifts.group(sim, u.kind, "all" if g == "any" else g)) and not trait_of(u, k))
  var out = []
  for n in mini(3, list.size()):
   var i = (u.uid * 7 + u.rank * 5 + n * 3) % list.size()
@@ -82,7 +62,7 @@ static func offers(u):
 
 static func promote(sim, u, k):
  if not ready(sim, u): return "Needs %d XP" % next_level(u)
- if k not in offers(u): return "Not offered"
+ if k not in offers(sim, u): return "Not offered"
  u.traits = u.get("traits", []) + [k]
  u.rank += 1
  u.hp = mini(100, u.hp + 25)
@@ -137,7 +117,7 @@ static func matchup(sim, u, target, is_city):
   att *= 1.6
   notes.append("anti-cavalry +60%")
  if foe == "Anti-cavalry" and mine in MOUNTED:
-  dfn *= 1.4 + 0.2 * int(trait_of(target, "Braced"))
+  dfn *= 1.4
   notes.append("braced spears +40%")
  if mine in MOUNTED and foe in ["Land ranged", "Siege"]:
   att *= 1.25
@@ -150,20 +130,6 @@ static func matchup(sim, u, target, is_city):
  if mine == "Heavy naval ranged" and is_city:
   att *= 1.3
   notes.append("shore bombardment +30%")
- if trait_of(u, "Shock") and open: att *= 1.15
- if trait_of(u, "Woodcraft") and (there.bio in WOODS or there.bio in sim.Planet.WETLANDS): att *= 1.2
- if trait_of(u, "Mountaineer") and there.kind == "Hills": att *= 1.2
- if trait_of(u, "Stormers") and is_city: att *= 1.25
- if trait_of(u, "Volley"): att *= 1.15
- if trait_of(u, "Boarders"): att *= 1.2
- if trait_of(u, "Bomb sights"): att *= 1.2
- if trait_of(u, "Aces") and foe in ["Light air", "Heavy air"]: att *= 1.2
- if trait_of(u, "Drop troops") and foe not in ["Light space", "Heavy space"]: att *= 1.15
- if trait_of(u, "Pursuit") and target.hp < 60: att *= 1.25
- if not is_city:
-  if trait_of(target, "Braced"): dfn *= 1.2
-  if trait_of(target, "Woodcraft") and there.bio in WOODS: dfn *= 1.2
-  if trait_of(target, "Mountaineer") and there.kind == "Hills": dfn *= 1.2
  return [att, dfn, notes]
 
 ## Expected result of an attack without fighting it: [damage dealt, damage taken, notes].

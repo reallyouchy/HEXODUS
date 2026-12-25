@@ -338,6 +338,8 @@ func _draw():
    var gains = []
    for j in 3: if row[4 + j]: gains.append("+%d %s" % [row[4 + j], ["food", "production", "culture"][j]])
    var mine = t.owner == game.active
+   var more = game.sim.Gifts.words("NATURALS", row[1])
+   if more: tag(Vector2(box.get_center().x, box.end.y + 39), more, ui.PALE, 12)
    if gains: tag(Vector2(box.get_center().x, box.end.y + 17), "%s each turn %s" % [", ".join(gains), "for you" if mine else "to whoever holds this land"], ui.GOLD if mine else ui.SEA, 13)
  if path: draw_route(path)
  if aim: draw_aim()

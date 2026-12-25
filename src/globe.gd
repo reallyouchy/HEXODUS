@@ -38,6 +38,9 @@ var shake = 0.0
 ## Set by the player: the camera never shakes at all.
 var steady = false
 var night_override = -1.0
+## The eclipse a scene is showing, and how far one disc has slid over the other: -1 to 1, 0 when they meet.
+var omen_show = ""
+var omen_slide = 0.0
 var tilt_override = -1.0
 ## Zooming alone never tips the camera further than this. R, F and the middle button still can.
 const STEEPEST = PI / 4.0
@@ -3733,10 +3736,21 @@ func _process(delta):
   var day = cos(hour) + 0.14 * warmth
   night = 1.0 - smoothstep(-0.56, 0.17, day)
   if night_override >= 0.0: night = night_override
+  # An eclipse of the sun is a night with a rim of fire; one of the moon turns its light to copper.
+  var omen = omen_show if omen_show else (Almanac.eclipse(tick, w.world_seed) if cycle and horizon else "")
+  var solar = 1.0 - smoothstep(0.02, 0.9, absf(omen_slide)) if omen == "Solar eclipse" else 0.0
+  var blood = 1.0 - smoothstep(0.25, 1.0, absf(omen_slide)) if omen == "Lunar eclipse" else 0.0
+  if solar > 0.0: night = lerpf(night, 0.8, solar)
+  var moonlight = night * lunar * (1.0 - solar) * (1.0 - 0.55 * blood)
   var golden = 1.0 - smoothstep(0.12, 0.99, absf(day))
   tell(sky_mat, "chill", maxf(0.0, -warmth))
   tell(sky_mat, "lunar", lunar)
   tell(sky_mat, "phase", phase_angle)
+  tell(sky_mat, "omen", 1.0 if omen == "Solar eclipse" else 0.0)
+  tell(sky_mat, "slide", omen_slide)
+  tell(sky_mat, "blood", blood)
+  tell(sky_mat, "grand", 1.0 if omen_show else 0.0)
+  for m in [water_mat, river_mat, terrain_mat, cover_mat]: if m.shader: tell(m, "moonlit", moonlight)
   tell(sky_mat, "moon_up", clampf(0.5 - 0.5 * cos(hour), 0.0, 1.0) if cycle else 0.0)
   tell(cover_mat, "golden", golden)
   tell(cover_mat, "season", year)
@@ -3751,15 +3765,16 @@ func _process(delta):
   sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0) * minf(1.0, reach_far)
   # The sun never stands straight overhead: slanting light is what gives land its shape.
   sun.position = Vector3(8.6 if sin(hour) >= -0.5 else -8.6, 4.8 + warmth * 1.5, lerpf(5.4 + warmth, 2.5, golden))
-  sun.light_energy = (1.16 + 0.075 * warmth - 0.76 * night + 0.12 * night * lunar) * (1.0 - 0.42 * storm)
+  sun.light_energy = (1.16 + 0.075 * warmth - 0.92 * night + 0.52 * moonlight) * (1.0 - 0.42 * storm)
 
 
   var morning = 1.0 if sin(hour) < 0.0 else 0.0
   var low_sun = Color("ff9650").lerp(Color("ffb49a"), morning)
-  sun.light_color = Color("ffe9c6").lerp(low_sun, golden).lerp(Color("86a8ee"), night)
+  sun.light_color = Color("ffe9c6").lerp(low_sun, golden).lerp(Color("86a8ee").lerp(Color("c9d8ff"), 0.6 * lunar).lerp(Color("e0683c"), blood), night)
+  sun.light_specular = lerpf(0.5, 1.4, moonlight)
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
-  world_env.environment.ambient_light_energy = 0.50 + night * (0.06 + 0.12 * lunar) + flash * 0.9 * storm
+  world_env.environment.ambient_light_energy = 0.50 - 0.14 * night + 0.22 * moonlight + flash * 0.9 * storm
   tell(sky_mat, "flash", flash * storm)
   var toward = sun.position.normalized()
   for m in [cover_mat, bank_mat] + clouds.mats:
@@ -3781,7 +3796,7 @@ func _process(delta):
    tell(cloud3d_mat, "golden", golden)
    tell(cloud3d_mat, "flash", flash)
 
-  world_env.environment.ambient_light_color = Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"), morning), golden * 0.8).lerp(Color("6f88c8"), night)
+  world_env.environment.ambient_light_color = Color("c2d2ea").lerp(Color("c4a6c0").lerp(Color("b2b6dc"), morning), golden * 0.8).lerp(Color("5a70b4").lerp(Color("93a9dc"), lunar).lerp(Color("a85a44"), blood * 0.7), night)
   world_env.environment.adjustment_saturation = lerpf(1.08, 0.72, night)
   world_env.environment.adjustment_brightness = lerpf(1.0, 1.04, night)
 

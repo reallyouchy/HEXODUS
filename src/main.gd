@@ -394,7 +394,7 @@ func title_text():
  halo.height = 256
  halo.gradient = Gradient.new()
  halo.gradient.offsets = PackedFloat32Array([0.0, 0.5, 0.8, 1.0])
- halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.1), Color(0.0, 0.01, 0.02, 0.08), Color(0.0, 0.01, 0.02, 0.03), Color(0.0, 0.01, 0.02, 0.0)])
+ halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.36), Color(0.0, 0.01, 0.02, 0.27), Color(0.0, 0.01, 0.02, 0.09), Color(0.0, 0.01, 0.02, 0.0)])
  var glow = ui.put(hud, TextureRect.new(), 230, 94, 980, 280)
  glow.texture = halo
  glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -526,7 +526,13 @@ func setup_civilization(d):
  ui.txt(portrait, row[1], 23, 117, 270, 32, 22, Color.WHITE)
  ui.block(card, 2, 178, 584, 2, accent)
  ui.txt(card, sim.Civics.TITLES[index].to_upper(), 22, 185, 545, 24, 14, ui.GOLD)
- ui.txt(card, row[3], 22, 207, 544, 56, 16, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+ ui.txt(card, sim.Civics.STYLES[index], 22, 206, 544, 24, 16, ui.TEXT)
+ var all = ui.txt(card, row[3], 22, 229, 544, 36, 11, ui.MUTED, false, 0, true)
+ all.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+ all.clip_text = true
+ all.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+ all.tooltip_text = row[3].replace(". ", "\n")
+ all.mouse_filter = Control.MOUSE_FILTER_STOP
  var bias = sim.world.START_BIASES[index][0]
  ui.txt(card, "Preferred start    ·    " + bias, 22, 262, 546, 27, 16, accent)
  ui.rule(card, 22, 297, 544)
@@ -991,6 +997,7 @@ func rebuild():
   "Culture": culture()
   "Religion": religion()
   "Government": government()
+  "Way of Life": preload("res://src/ui/ways.gd").window(self)
   "Reform":reform_offer()
   "Capital":capital_choice()
   "Diplomacy": diplomacy()
@@ -1151,7 +1158,9 @@ func end_cinematic():
  if cine and cine_mode == "war": leave_war()
  if is_instance_valid(site_works): site_works.finish()
  site_works = null
- if cine_mode == "wonder": g.fixed_hour = -1.0
+ if cine_mode in ["wonder", "eclipse"]: g.fixed_hour = -1.0
+ g.omen_show = ""
+ g.omen_slide = 0.0
  g.fixed_year = -99.0
  if cine: cine.queue_free()
  g.lines_off(false)
@@ -1184,7 +1193,7 @@ const RAISE = 5.6
 var site_works = null
 var presence = null
 var hammer = 0.0
-const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0}
+const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0, "eclipse": 11.0}
 func scene(kind, at, title, line, sound = "sting", sub = ""):
  if (calm and kind != "work") or sim.humans != 1 or mode != "play":
   if kind == "disaster" and staged:
@@ -1223,7 +1232,7 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
  g.focus(at)
  g.glide = 4.0
  var tint = {"disaster": {"Eruption": Color(0.6, 0.15, 0.02, 0.22), "Wildfire": Color(0.6, 0.2, 0.02, 0.2), "Flood": Color(0.05, 0.2, 0.4, 0.22), "Tsunami": Color(0.05, 0.25, 0.45, 0.22), "Hurricane": Color(0.1, 0.12, 0.18, 0.3), "Blizzard": Color(0.8, 0.85, 0.95, 0.25), "Drought": Color(0.55, 0.4, 0.1, 0.2), "Earthquake": Color(0.3, 0.22, 0.12, 0.12), "Tornado": Color(0.12, 0.14, 0.16, 0.22), "Meteorite": Color(0.35, 0.15, 0.03, 0.12), "Sandstorm": Color(0.5, 0.33, 0.12, 0.2), "Locusts": Color(0.3, 0.28, 0.08, 0.14), "Avalanche": Color(0.6, 0.68, 0.78, 0.12), "Plague": Color(0.24, 0.28, 0.08, 0.26)}.get(sub, Color(0, 0, 0, 0.2)),
-  "person": Color(0.95, 0.75, 0.35, 0.12), "wonder": Color(1, 0.85, 0.55, 0.06), "natural": Color(0.4, 0.7, 0.9, 0.06), "work": Color(0.02, 0.03, 0.06, 0.62), "nuke": Color(0.5, 0.18, 0.04, 0.14)}
+  "person": Color(0.95, 0.75, 0.35, 0.12), "wonder": Color(1, 0.85, 0.55, 0.06), "natural": Color(0.4, 0.7, 0.9, 0.06), "work": Color(0.02, 0.03, 0.06, 0.62), "nuke": Color(0.5, 0.18, 0.04, 0.14), "eclipse": Color(0, 0, 0, 0)}
  var c = tint[kind]
  var rect = ColorRect.new()
  rect.name = "Tint"
@@ -1313,6 +1322,14 @@ func scene_step():
    g.tilt_override = 0.95 if cine_kind != "0" else 0.78
    g.heading = lerp(-0.5, 0.5, smoothstep(0.0, 1.0, f))
    if cine_kind == "0": g.night_override = smoothstep(0.0, 0.3, f) * 0.95
+  "eclipse":
+   # One disc slides over the other, holds, and lets the light go again.
+   g.omen_show = cine_kind
+   g.omen_slide = -1.15 * (1.0 - smoothstep(0.0, 0.42, f)) + 1.15 * smoothstep(0.68, 1.0, f)
+   g.fixed_hour = 0.35 if cine_kind == "Solar eclipse" else PI
+   g.distance = lerp(2.3, 1.9, smoothstep(0.0, 1.0, f)) * g.cell_scale()
+   g.tilt_override = lerp(1.0, 1.24, smoothstep(0.0, 0.2, f))
+   g.heading = lerp(-0.12, 0.12, f)
   "disaster":
    # Wide enough to see it come, then in close.
    var close = {"Hurricane": 5.4, "Meteorite": 4.4, "Eruption": 4.6, "Tornado": 3.9, "Sandstorm": 4.2}.get(cine_kind, 3.6)
@@ -1916,13 +1933,14 @@ func next_turn():
  for ev in mine:
   if sim.humans == 1 and sim.active < sim.humans: queue.append(["disaster", stage_spot(ev), ev.kind, ev.msg, DISASTER_SOUND[ev.kind], ev.kind, ev])
   else: disaster_fx(ev)
+ if sim.eclipsed and home() >= 0: queue.push_front(["eclipse", home(), sim.eclipsed, sim.Gifts.words("SKY", sim.eclipsed), "signal", sim.eclipsed])
  for k in sim.wonders:
   if not wonders_before.has(k) and sim.wonders[k] == sim.p.id:
    var home_city = sim.towns(sim.p.id).filter(func(c): return k in c.built)
    if home_city: queue.append(["wonder", home_city[0].get("sites", {}).get(k, home_city[0].at), k, "Completed in " + home_city[0].name, "dawn", ""])
  for u in sim.units:
   if u.get("uid", -1) in sim.arrivals and u.owner == sim.p.id:
-   queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.PEOPLE[u.person][2], "discover", ""])
+   queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.PEOPLE[u.person][2] + "   ·   Once they have served: " + sim.Gifts.words("PEOPLE", u.person), "discover", ""])
  for s in sim.strikes.slice(-10):
   if sim.humans != 1 or s.owner == sim.p.id or not (s.get("victim", -1) == sim.p.id or s.to in sim.p.vision or s.nuke and s.to in sim.p.seen): continue
   if s.nuke and not s.stopped:
@@ -1981,7 +1999,7 @@ func natural_scenes():
   if f[0] != sim.p.id: continue
   var t = sim.world.tiles[f[1]]
   var e = sim.Planet.NATURALS[t.natural_id]
-  out.append(["natural",f[1],t.natural,"%d tile%s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence per settlement"%[sim.world.polar_cells.size() if t.natural_id==0 else e[0],"" if e[0]==1 and t.natural_id!=0 else "s",e[4],e[5],e[6]],"dawn",str(t.natural_id)])
+  out.append(["natural",f[1],t.natural,"%d tile%s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence per settlement   ·   %s"%[sim.world.polar_cells.size() if t.natural_id==0 else e[0],"" if e[0]==1 and t.natural_id!=0 else "s",e[4],e[5],e[6],sim.Gifts.words("NATURALS",t.natural)],"dawn",str(t.natural_id)])
  sim.natural_finds.clear()
  return out
 
@@ -2275,6 +2293,8 @@ func realm_bar(bar):
  rows.append(["Knowledge", "Education", "%d%%" % roundi(taught), "", "National education %d%%, averaged over all your people   ·   discoveries come %.1f times as fast as with none\nScholarship +%d a turn from every city raises it" % [roundi(taught), sim.lore.School.pace(sim, p), realm_sum[1]], "Knowledge"])
  rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
  if p.gov: rows.append(["Government", "Legitimacy", "%d" % p.get("legit", 60.0), "", "%s   ·   legitimacy %d of 100" % [p.gov, p.get("legit", 60.0)], "Government"])
+ var path = sim.Gifts.ways(sim, p)
+ rows.append(["Legends", "Way of life", path[0][0], "", "Everything you hold, added up: %s" % ", ".join(path.slice(0, 3).map(func(w): return "%s %d" % [w[0], int(w[1])])), "Way of Life"])
  var step = 872.0 / rows.size()
  for i in rows.size():
   var r = rows[i]
@@ -2339,7 +2359,7 @@ func top_bar():
  var clock = ui.put(bar, Control.new(), 1116, 4, 262, 46)
  clock.name = "Clock"
  clock.mouse_filter = Control.MOUSE_FILTER_STOP
- clock.tooltip_text = "%s, moon %d of 8 (one moon cycle is one season)   ·   Year %d" % [Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn)]
+ clock.tooltip_text = "%s, moon %d of 8 (one moon cycle is one season)   ·   Year %d" % [Almanac.eclipse(sim.turn, sim.world.world_seed) if Almanac.eclipse(sim.turn, sim.world.world_seed) else Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn)]
  var moon = ui.put(clock, Control.new(), 2, 3, 40, 40)
  moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
  moon.draw.connect(func():
@@ -2634,6 +2654,9 @@ func place_at(id):
 func found():
  ui.trace.call("found city")
  var msg = sim.found(actor)
+ if sim.society.changed:
+  g.redraw_shores(sim.society.changed)
+  sim.society.changed.clear()
  if msg: toast(msg); return
  sfx("camp")
  sfx("tentpeg")
@@ -2644,7 +2667,7 @@ func promote(k):
  var msg = sim.Warfare.promote(sim, actor, k)
  if msg: toast(msg); return
  sfx("discover")
- toast("%s   ·   %s" % [k, sim.Warfare.TRAITS[k][1]])
+ toast("%s   ·   %s" % [k, sim.Gifts.say(sim.Gifts.Data.PROMOTIONS[k][1])])
  rebuild()
 
 func blockade():
@@ -2763,7 +2786,7 @@ func about(k):
  if k in sim.UNITS: text = "%s   ·   power %d" % [sim.UNITS[k][7], sim.UNITS[k][2]]
  elif rural(k): text = sim.RURAL[k][1]
  elif k in sim.Projects.ROWS: text = "Project   ·   " + sim.Projects.ROWS[k][2]
- else: text = sim.about(k) if k in sim.WONDERS else sim.BUILD[k][2]
+ else: text = sim.about(k) if k in sim.WONDERS else sim.about(k)
  var bill = sim.bill_text(k)
  return text + "\nCosts %d industry%s" % [sim.item_cost(k), "   ·   %s, paid when it is ordered" % bill if bill else ""]
 
@@ -3343,7 +3366,7 @@ func tech_detail(d, ctx, name = ""):
   var items = ui.txt(body, ", ".join(opens), 6, row + 31, 258, 0, 14, ui.TEXT, false, 0, true)
   row += tree_text_height(items) + 40
  var effect = n.effect
- if effect[0] and effect[1]:
+ if effect[0] in ["land", "sea", "pow"] and effect[1]:
   var names={"food":"food per settlement","prod":"production per settlement","gold":"gold per settlement","cult":"0% influence per settlement","sch":"scholarship per settlement","pow":"power for every combat unit","sea":"movement at sea","land":"movement on land"}
   ui.txt(body,"Lasting  +%d%s%s"%[effect[1],"" if effect[0]=="cult" else " ",names.get(effect[0],effect[0])],6,row,268,36,14,ui.PALE,false,0,true)
   row += 40
@@ -3474,7 +3497,7 @@ func faith_founding():
  else: ui.txt(d, rite.mark if rite.mark else "Choose a symbol", 28, 556, 336, 42, 23, ui.PALE, true)
  var state = func(key, k): return 1 if rite[key] == k else 0
  ui.txt(d, "FIRST BELIEF   ·   TIER I", 388, 118, 270, 26, 14, ui.GOLD)
- rite_list(d, "belief", 388, 146, 274, 514, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == 1).map(func(k): return [k, Faiths.BELIEFS[k][0], k, state.call("belief", k)]), func(k): pick_rite("belief", k))
+ rite_list(d, "belief", 388, 146, 274, 514, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, state.call("belief", k)]), func(k): pick_rite("belief", k))
  ui.txt(d, "HOUSE OF WORSHIP", 674, 118, 270, 26, 14, ui.GOLD)
  rite_list(d, "site", 674, 146, 280, 514, Faiths.SITES.keys().map(func(k): return [k, Faiths.SITES[k][0], k, state.call("site", k)]), func(k): pick_rite("site", k))
  ui.txt(d, "HOLY UNIT", 966, 118, 270, 26, 14, ui.GOLD)
@@ -3527,11 +3550,12 @@ func faith_view():
  for i in 3:
   var on = i + 1 == next and not full
   ui.txt(d, "TIER %s   ·   %s" % [["I", "II", "III"][i], ["THE FOUNDER", "THE SECOND PROPHET", "THE THIRD PROPHET"][i]], 356 + i * 270, 122, 262, 24, 13, ui.GOLD if on or i < p.belief.size() else ui.MUTED)
-  rite_list(d, "reform%d" % i, 356 + i * 270, 148, 268, 500, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == i + 1).map(func(k): return [k, Faiths.BELIEFS[k][0], k, 1 if k in p.belief else (0 if on else 2)]), believe if who and on else Callable())
+  rite_list(d, "reform%d" % i, 356 + i * 270, 148, 268, 500, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == i + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else (0 if on else 2)]), believe if who and on else Callable())
  ui.txt(d, "Your holy city keeps relics earned by the faithful. Faith travels through nearby cities and trade routes.", 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
 
 ## Every relic and the task that earns it. Tasks can be finished in any order; the first people to finish one keeps the relic.
 var faith_tab = 0
+var ways_tab = 0
 func relics(d):
  var p = sim.p
  var T = sim.Treasures
@@ -3610,7 +3634,7 @@ func reform_offer():
   var card=ui.panel(d,40+i*w,154,w-12,176,Color("2f918ad0") if i==0 else ui.BLUE,ui.SEA if i==0 else ui.LINE)
   ui.txt(card,"IN OFFICE" if i==0 else "NEW",6,10,w-24,22,13,ui.SEA if i==0 else ui.GOLD,false,1)
   ui.txt(card,k,6,34,w-24,36,22 if k.length()<14 else 17,ui.PALE,true,1)
-  ui.txt(card,sim.GOVS[k][2]+"\nper settlement",6,74,w-24,46,16,ui.TEXT,false,1)
+  ui.txt(card,sim.GOVS[k][2]+" per settlement. "+sim.Gifts.words("GOVS",k),6,70,w-24,62,12,ui.TEXT,false,1,true)
   ui.txt(card,slots_text(k),6,130,w-24,30,16,ui.GOLD,false,1)
   ui.btn(d,"Keep "+k if i==0 else "Adopt "+k,40+i*w,342,w-12,50,settle_reform.bind(k),3 if i==0 else 1,"",17)
  ui.btn(d,"Compare all governments",240,408,280,40,open.bind("Government"),0)
@@ -4508,7 +4532,8 @@ func leader_sheet(d, row, lift = 0):
   ui.block(card, 0, 0, 420, 4, Color(row[7]))
   if i == 0:
    ui.txt(card, cards[i][0], 18, 16, 390, 24, 14, ui.GOLD)
-   ui.txt(card, cards[i][1], 18, 48, 390, 90, 17, ui.TEXT, false, 0, true)
+   ui.txt(card, sim.Civics.STYLES[who], 18, 36, 390, 24, 15, ui.PALE)
+   ui.txt(card, cards[i][1], 18, 60, 390, 86, 11, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
    continue
   signature(card, row, i - 1, 10, 13, 128)
   var label = cards[i][0].split("   ·   ")
@@ -4765,7 +4790,8 @@ const GUIDE = [
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
  ["Space", "The Moon landing opens the solar system. Once Rocketry is known any unit can be sent to orbit, and from there to other worlds. Build collectors, depots and foundries, capture asteroids, skim the giants. Everything you do is visible there. Solar storms are the danger, and radiation shields the answer. Interstellar Propulsion opens the galaxy: claim systems, relay your reach outward and fight off raiders. Black Hole Singularity opens the cosmic web: raise filament gates to join galaxies to home, and hold back the Hush, which silences clusters one by one. Energy, antimatter and dark energy pay for each. Space or Enter ends a turn from any of these maps."],
- ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],
+ ["Way of Life", "Every bonus you hold leans to one or two of twelve ways, such as the Sea or the Sword. At 4, 10 and 20 points a way opens its gifts, and two ways at the second step open a named path. Open it from the top bar."],
+   ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],
  ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave. A victory or defeat never overwrites it: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 

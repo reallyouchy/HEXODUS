@@ -5,7 +5,7 @@ export XDG_DATA_HOME="$PWD/build/test-data"
 mkdir -p "$XDG_DATA_HOME"
 touch build/.gdignore
 godot --headless --editor --import > build/import.log 2>&1
-for test in religion suzerain reforms cities arsenal starts courts orders knowledge knowledge_ui planet heritage systems hordes campaign smoke fieldwork seasons coasts channels shores river_balance riverlands earthworks loading seams disasters scale scenes tidy reach_shots cracks climate offshore intrigue; do
+for test in gifts religion suzerain reforms cities arsenal starts courts orders knowledge knowledge_ui planet heritage systems hordes campaign smoke fieldwork seasons coasts channels shores river_balance riverlands earthworks loading seams disasters scale scenes tidy reach_shots cracks climate offshore intrigue; do
   timeout 180 godot --headless --script "tests/$test.gd" >"build/$test.log" 2>&1 || { cat "build/$test.log"; exit 1; }
   if grep -E 'SCRIPT ERROR|ERROR:' "build/$test.log" | grep -v 'resources still in use'; then cat "build/$test.log"; exit 1; fi
   tail -n 1 "build/$test.log"

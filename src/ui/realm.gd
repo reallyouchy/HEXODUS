@@ -92,7 +92,7 @@ static func governors(app, d):
  var x = 420
  portrait(app, d, g, x, 172, 132)
  ui.txt(d, g.name, x + 150, 172, 400, 42, 30, ui.PALE, true)
- ui.txt(d, G.POOL[g.name][1], x + 150, 212, 500, 26, 16, ui.MUTED)
+ ui.txt(d, G.POOL[g.name][1] + "   ·   " + sim.Gifts.words("GOVERNORS", g.name), x + 150, 210, 500, 32, 12, ui.MUTED, false, 0, true)
  var goal = G.LEVELS[G.level(g) - 1] if G.level(g) <= G.LEVELS.size() else 0
  ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 150, 240, 480, 24, 15, ui.GOLD)
  if goal: ui.meter(d, x + 150, 272, 480, float(g.xp) / goal)

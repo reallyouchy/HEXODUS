@@ -1,3 +1,7 @@
+# 0.41.0 verification
+
+A light pass, by request. Run without script errors: `tests/gifts.gd` (1,100 bonus lines, none repeated, missing or unknown), `smoke`, `religion`, `suzerain`, `arsenal`, `scenes`, `cities`, `knowledge`. The full suite in `tests/test.sh` was not run.
+
 # 0.40.0 verification
 
 - All 35 suites in `tests/test.sh` were run, `intrigue` being new. 34 pass. `seams` fails on the same single sample as in 0.36.0 to 0.39.0. Suites touched by later edits were run again.

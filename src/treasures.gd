@@ -1,4 +1,5 @@
 extends RefCounted
+const Gifts = preload("res://src/gifts.gd")
 ## Great works, relics and artifacts. Artists make great works, faith earns relics, and archeologists and
 ## paleontologists dig artifacts out of the ground. Each one fills a slot in a city's buildings.
 
@@ -11,20 +12,13 @@ const FOSSILS = Collection.FOSSILS
 const STONE_AGE = Collection.STONE_AGE
 const OLD = Collection.OLD
 ## What each one gives the city that keeps it. Shares of influence count in steps of 10%.
-const GIFTS = {
-"Ode to Aphrodite": {"happy": 6, "cult": 1}, "The Histories": {"sci": 4}, "The Tale of Genji": {"cult": 3}, "Hamlet": {"cult": 2, "tour": 2},
-"The Great Wave": {"food": 2, "tour": 2}, "The Starry Night": {"tour": 5}, "The Two Fridas": {"cult": 2, "happy": 3},
-"O Vis Aeternitatis": {"faith": 2, "cult": 1}, "Prelude in C": {"sci": 2, "cult": 1}, "Ode to Joy": {"happy": 8}, "Maple Leaf Rag": {"gold": 3, "happy": 3},
-"Mask of Pakal": {"cult": 2, "food": 1}, "Panathenaic amphora": {"gold": 3, "food": 1}, "Houmuwu ding": {"prod": 4}, "Complaint tablet to Ea-nāṣir": {"gold": 5}, "Mask of Agamemnon": {"gold": 4, "tour": 2}, "Venus of Willendorf": {"health": 8, "cult": 1},
-"Sue the Tyrannosaurus": {"tour": 5}, "Triceratops horridus": {"tour": 3, "sci": 2}, "Giant ammonite of Seppenrade": {"sci": 4}, "Lyuba the mammoth": {"prod": 3, "tour": 1}, "Isotelus rex": {"sci": 3, "cult": 1}, "Oviraptorid nest": {"food": 3, "sci": 1},
-"Trundholm sun chariot": {"food": 3, "faith": 1}, "Reliquary of Sainte Foy": {"faith": 3}, "Tooth of the Buddha": {"faith": 2, "happy": 4}, "Crown of Thorns": {"gold": 4, "faith": 1}, "Antioch chalice": {"health": 10, "faith": 1}, "Dead Sea Scrolls": {"sci": 3, "faith": 1}}
 const GIFT_WORDS = {"food": "+%d food", "prod": "+%d industry", "sci": "+%d scholarship", "gold": "+%d gold", "cult": "+%d0%% influence", "tour": "+%d tourism", "faith": "+%d religious pressure", "happy": "+%d happiness", "health": "+%d health"}
 static func bonus(name):
- if GIFTS.has(name): return GIFTS[name]
+ if Gifts.Data.WORKS.has(name): return {}
  var pool = {"Writing": [{"sci": 3}, {"cult": 2, "sci": 1}, {"happy": 5}], "Painting": [{"tour": 4}, {"cult": 2, "tour": 1}, {"gold": 2, "tour": 2}], "Music": [{"happy": 6}, {"cult": 2, "happy": 2}],
   "Relic": [{"faith": 2, "cult": 1}, {"faith": 1, "happy": 4}, {"faith": 1, "gold": 3}], "Artifact": [{"sci": 3}, {"gold": 3, "tour": 1}, {"sci": 2, "tour": 2}]}[kind(name)]
  return pool[absi(hash(name)) % pool.size()]
-static func gives(name): return " and ".join(bonus(name).keys().map(func(k): return GIFT_WORDS[k] % bonus(name)[k]))
+static func gives(name): return Gifts.words("WORKS", name) if Gifts.Data.WORKS.has(name) else " and ".join(bonus(name).keys().map(func(k): return GIFT_WORDS[k] % bonus(name)[k]))
 static func sum(_sim, c, key):
  var n = 0
  for w in c.works: n += bonus(w).get(key, 0)
@@ -117,6 +111,7 @@ static func acquire(sim, f, w, news):
   if place(sim, f, c, w): break
  sim.log_event(f.id, "%s   ·   %s" % [news, w])
  sim.unveiled.append([f.id, w])
+ Gifts.event(sim, f, "work")
 
 ## Where people once lived and built, the ground remembers. Camps, standing stones, old towns and wonders all
 ## become digs a while after the last of their builders has gone. The first layer laid down is the one found.

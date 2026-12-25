@@ -5,6 +5,7 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, s
 // NORMAL carries the way it flows. COLOR: climate, strength (0 where the sea or a lake takes over),
 // depth class, white water. UV2.x: discharge.
 uniform float night;
+uniform float moonlit=0.;
 uniform float golden=0.;
 uniform float season;
 uniform sampler2D state : filter_nearest;
@@ -136,6 +137,6 @@ void fragment(){
 	vec3 sky=mix(mix(vec3(.30,.48,.68),vec3(.62,.74,.84),fres),mix(vec3(.62,.42,.46),vec3(1.,.67,.38),smoothstep(-.3,.5,VIEW.x+fleck.x)),golden);
 	EMISSION=sky*fres*.62*(1.-night*.9)*(1.-foam);
 	float spark=smoothstep(.26,.44,fleck.x+fleck.y*.7)*near;
-	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.85)*(1.-foam);
+	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.92+moonlit*.6)*(1.-foam);
 	EMISSION*=water*(.45+.55*visibility);
 }

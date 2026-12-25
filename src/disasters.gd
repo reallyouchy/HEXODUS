@@ -129,6 +129,8 @@ func play_round(sim):
    if kind == "Flood": factor *= 0.67 + wet
    if kind == "Blizzard" and Almanac.heat(sim.turn, tile) > 0.34: continue
    var chance = ex[kind][0] * factor * scale
+   if owner: chance *= 1.0 - mini(80, sim.Gifts.rule(sim, owner, "ward%")) / 100.0
+   if owner and kind in ["Drought", "Flood"] and sim.Gifts.rule(sim, owner, "calm"): continue
    var guard = KINDS[kind].guard
    if owner and guard in owner.tech: chance *= 0.55
    if kind == "Drought" and owner and sim.Boons.rule(sim, owner, "rain") or kind in ["Drought", "Flood"] and "Hoover Dam" in c.built: continue
@@ -290,6 +292,7 @@ func strike(sim, kind, c, center, grade, rng):
  var gift = ""
  var path = [center]
  var f = sim.players[c.owner] if c.owner < sim.players.size() else null
+ if f: sim.Gifts.event(sim, f, "lost", c)
  c.shock_end = sim.turn + 2 + sev
  c.shock = kind.to_lower()
  var start_pop = c.pop

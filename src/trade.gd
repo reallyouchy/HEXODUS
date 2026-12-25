@@ -113,6 +113,11 @@ static func establish(sim, u, at):
   u.trade.sent = u.trade.cargo.duplicate()
  sim.log_event(f.id, "A merchant leaves %s for %s   ·   %d tiles" % [from.name, d.name, d.path.size() - 1])
  sync(sim)
+ # Only the first journey to a place opens a road; sending carts back and forth earns nothing more.
+ if not f.has("roads_open"): f.roads_open = {}
+ if not f.roads_open.has(d.at):
+  f.roads_open[d.at] = sim.turn
+  sim.Gifts.event(sim, f, "route", from)
  return ""
 
 static func cancel(sim, u, why = ""):

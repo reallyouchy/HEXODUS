@@ -10,6 +10,7 @@ static func years(app, k): return app.Legends.years(app.sim, k)
 static func book(app):
  var sim = app.sim
  var out = []
+ var G = sim.Gifts
  var add = func(tab, sub, k, facts, body, lore = "", art = []): out.append({"tab": tab, "sub": sub, "k": k, "facts": facts, "body": body, "lore": lore, "art": art})
  for e in app.GUIDE: add.call(0, "How to play", e[0], [], e[1])
  # Units
@@ -33,10 +34,12 @@ static func book(app):
   if str(u[5]) != "" and sim.Works.RES.has(u[5]): facts.append(["Needs", u[5]])
   if own.has(k): facts.append(["Belongs to", own[k]])
   var body = sim.Faiths.UNITS[k][0] if holy else ("Soldiers hold the hexes around them. They cannot share a hex with other soldiers, but one civilian may travel with them." if u[2] > 0 and k not in sim.CIVIL else "A civilian. It may share a hex with one combat unit, and can be linked to it so that both move together.")
+  if G.Data.UNITS.has(k): body = "%s: %s.\n%s" % [G.title(G.Data.UNITS[k]), G.words("UNITS", k), body]
   add.call(1, where, k, facts, body, Lore.UNITS.get(k, ""), ["unit", k])
  for k in sim.PEOPLE:
   var e = sim.PEOPLE[k]
   add.call(1, "Great people", k, [["Calling", e[0]], ["Lived", years(app, k)], ["Earned by", "   ·   ".join(sim.Greats.codes(sim, k).map(func(c): return sim.Greats.words(c)))]], ("Creates %s" % " and ".join(sim.Treasures.works_of(k))) if e[0] == "Artist" and sim.Treasures.works_of(k) else e[2], "", ["pic", app.Legends.portrait(k)])
+ for k in G.Data.PROMOTIONS: add.call(1, "Promotions", k, [["For", ", ".join(G.Data.PROMOTIONS[k][0].map(func(x): return "everyone" if x == "any" else G.GROUPS.get(x, x)))]], G.say(G.Data.PROMOTIONS[k][1]) + ".")
  # Structures
  for i in sim.CITIES.size(): add.call(2, "Settlements", sim.CITIES[i], [["Stage", "%d of %d" % [i + 1, sim.CITIES.size()]]], "A settlement grows from one stage to the next as its people increase. Each stage works more land.", ["A ring of hides round a fire.", "Fields, a well and a few dozen roofs.", "Streets, trades and a market day.", "Walls, quarters, law and strangers.", "A million lives and never quite asleep.", "Ten million people under one name.", "Cities that have grown into each other until no one can say where one ends.", "A whole world paved, lit and lived in."][i])
  for k in sim.BUILD:
@@ -75,7 +78,8 @@ A city can do this again and again."), "", ["mesh", k])
   add.call(3, "Biomes", k, facts, "Part of the living map. Its food, industry and gold show on each hex.", Lore.LAND[k], ["pic", land(k), sim.Planet.PALETTE.get(k, "3c5a5e")])
  for j in sim.Planet.NATURALS.size():
   var e = sim.Planet.NATURALS[j]
-  add.call(3, "Natural wonders", e[1], [["Size", "%d hex%s" % [e[0], "" if e[0] == 1 else "es"]], ["Found in", sim.Planet.HABITAT[j]], ["Yield", "+%d food, +%d industry" % [e[4], e[5]]], ["Influence", "+%d%%" % (e[6] * 10)]], "Every settlement that holds part of it gains its yield and influence. Residents can work its tiles for food. Nothing can be built on it" + (", and nobody can cross it." if j in sim.Planet.CLOSED_NATURALS else "."), Lore.NATURALS.get(e[1], ""), ["pic", land(e[1])])
+  add.call(3, "Natural wonders", e[1], [["Size", "%d hex%s" % [e[0], "" if e[0] == 1 else "es"]], ["Found in", sim.Planet.HABITAT[j]], ["Yield", "+%d food, +%d industry" % [e[4], e[5]]], ["Influence", "+%d%%" % (e[6] * 10)]], G.plus("", "NATURALS", e[1]) + ".\nEvery settlement that holds part of it gains its yield and influence. Residents can work its tiles for food. Nothing can be built on it" + (", and nobody can cross it." if j in sim.Planet.CLOSED_NATURALS else "."), Lore.NATURALS.get(e[1], ""), ["pic", land(e[1])])
+ for k in G.Data.SKY: add.call(3, "Natural wonders", k, [["Seen", "Once a year"], ["Lasts", "%d turns" % sim.OMEN]], "%s: %s.\nEvery people that has a city stands under it." % [G.title(G.Data.SKY[k]), G.words("SKY", k)], "The moon crosses the sun and noon goes dark, with a ring of fire where the day was." if k == "Solar eclipse" else "The shadow of the world crosses the full moon and turns it the color of copper.")
  for k in sim.Wildlife.KINDS:
   var e = sim.Wildlife.KINDS[k]
   if e[7].is_empty():
@@ -96,25 +100,25 @@ A city can do this again and again."), "", ["mesh", k])
   if used: facts.append(["Needed for", ", ".join(used.slice(0, 7))])
   add.call(4, {"Plant": "Plants", "Animal": "Animals", "Mineral": "Minerals"}.get(e[0], e[0]), k, facts, "It adds to the hex it lies on once the hex is improved.", Lore.RES.get(k, ""), ["mesh", k])
  # Peoples
- for row in sim.CIVS: add.call(5, "Civilizations", "%s   ·   %s" % [row[0], row[1]], [["Capital", row[2]], ["Unique unit", row[4]], ["Unique building", row[5]]], row[3], sim.Civics.TITLES[sim.CIVS.find(row)] + ".", ["pic", "res://art/faces/%s.webp" % row[6].to_lower()])
- for row in sim.Clans.STATES: add.call(5, "City states", row[0], [["Character", row[1]], ["Friends gain", row[2]], ["Suzerain may " + ("train" if row[6] == "unit" else "build"), row[5]]], row[7] + ".\nThe suzerain also speaks for its votes in the world council.", "", ["pic", "res://art/faces/state_%s.webp" % row[0].to_snake_case()])
+ for row in sim.CIVS: add.call(5, "Civilizations", "%s   ·   %s" % [row[0], row[1]], [["Capital", row[2]], ["Unique unit", row[4]], ["Unique building", row[5]]], sim.Civics.STYLES[sim.CIVS.find(row)] + ".\n" + row[3] + ".", sim.Civics.TITLES[sim.CIVS.find(row)] + ".", ["pic", "res://art/faces/%s.webp" % row[6].to_lower()])
+ for row in sim.Clans.STATES: add.call(5, "City states", row[0], [["Character", row[1]], ["Friends gain", row[2]], ["Suzerain may " + ("train" if row[6] == "unit" else "build"), row[5]]], row[7] + ".\n" + G.words("STATES", row[0]) + ".\nIts favor: " + G.Data.FAVORS[row[0]][2] + ".\nThe suzerain also speaks for its votes in the world council.", "", ["pic", "res://art/faces/state_%s.webp" % row[0].to_snake_case()])
  for row in sim.Clans.CLANS: add.call(5, "Clans", row[0], [["Character", row[1]], ["Fights with", row[5]]], row[2] + ".", "", ["unit", row[5]])
- for k in sim.Governors.POOL: add.call(5, "Governors", k, [["Title", sim.Governors.POOL[k][0]]], sim.Governors.POOL[k][1] + ".\nAssign governors under Government. They settle in for a few turns, then their promotions help that city.")
+ for k in sim.Governors.POOL: add.call(5, "Governors", k, [["Title", sim.Governors.POOL[k][0]]], sim.Governors.POOL[k][1] + ".\n" + G.title(G.Data.GOVERNORS[k]) + ": " + G.words("GOVERNORS", k) + ".\nAssign governors under Government. They settle in for a few turns, then their promotions help that city.")
  for k in sim.Governors.LINES: add.call(5, "Promotions", k, sim.Governors.LINES[k][1].map(func(e): return [e[0], e[1]]), "One line of promotions. Each step needs the one before it.")
  # Knowledge
  for k in sim.lore.order:
   var n = sim.lore.nodes[k]
-  add.call(6, sim.AGES[n.age], k, [["Branch", n.branch], ["Needs", ", ".join(n.get("needs", [])) if n.get("needs", []) else "Nothing"]], n.opens, n.get("text", ""))
- for k in sim.GOVS: add.call(6, "Governments", k, [["Discovery", sim.GOVS[k][0]], ["Policies", str(sim.GOVS[k][1])]], sim.GOVS[k][2])
- for k in sim.POLICIES: add.call(6, "Policies", k, [["Discovery", sim.POLICIES[k][0]]], sim.POLICIES[k][1])
- for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]], ["Takes effect", sim.statecraft.timing(k)]], sim.statecraft.RESOLUTIONS[k].tip)
+  add.call(6, sim.AGES[n.age], k, [["Branch", n.branch], ["Needs", ", ".join(n.get("needs", [])) if n.get("needs", []) else "Nothing"]], G.plus(n.opens, "TECHS", k), n.get("text", ""))
+ for k in sim.GOVS: add.call(6, "Governments", k, [["Discovery", sim.GOVS[k][0]], ["Policies", str(sim.GOVS[k][1])]], G.plus(sim.GOVS[k][2], "GOVS", k))
+ for k in sim.POLICIES: add.call(6, "Policies", k, [["Discovery", sim.POLICIES[k][0]]], G.plus(sim.POLICIES[k][1], "POLICIES", k))
+ for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]], ["Takes effect", sim.statecraft.timing(k)]], G.plus(sim.statecraft.RESOLUTIONS[k].tip, "RESOLUTIONS", k))
  for k in sim.ties.PROPOSALS: add.call(6, "Resolutions", k, [["Voted by", "Interstellar council"]], sim.ties.PROPOSALS[k].tip)
  for k in sim.statecraft.MISSIONS: add.call(6, "Agent missions", k, [["Takes", "%d turns" % sim.statecraft.MISSIONS[k].turns], ["Success", "%d%%" % (sim.statecraft.MISSIONS[k].odds * 100)]], sim.statecraft.MISSIONS[k].tip)
  # Faith and culture
  for k in sim.Faiths.MARKS:
   var site = sim.Faiths.SITES.keys().filter(func(s): return sim.Faiths.SITES[s][3] == sim.Faiths.MARKS[k][0])
   add.call(7, "Religions", k, [["House of worship", ", ".join(site)]] if site else [], "A great prophet founds it. It spreads by preachers, trade and great temples.", "", ["mesh", sim.Faiths.SITES[site[0]][2]] if site else [])
- for k in sim.Faiths.BELIEFS: add.call(7, "Beliefs", k, [["Tier", str(sim.Faiths.BELIEFS[k][2])]], sim.Faiths.BELIEFS[k][0])
+ for k in sim.Faiths.BELIEFS: add.call(7, "Beliefs", k, [["Tier", str(sim.Faiths.BELIEFS[k][2])]], G.plus(sim.Faiths.BELIEFS[k][0], "BELIEFS", k))
  for k in sim.Treasures.ITEMS: add.call(7, "Great works", k, [["Kind", sim.Treasures.ITEMS[k][0]], ["Maker", sim.Treasures.ITEMS[k][1]], ["Date", sim.Treasures.dated(k)], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", sim.Treasures.ITEMS[k][2] + ".", ["pic", sim.Treasures.shown(k)])
  for k in sim.Treasures.RELICS: add.call(7, "Relics", k, [["Earned by", "   ·   ".join(sim.Treasures.RELICS[k].map(func(c): return sim.Greats.words(c)))], ["Gives", sim.Treasures.gives(k)]], "Its gift goes to the city that keeps it.", "", ["pic", sim.Treasures.shown(k)])
  return out

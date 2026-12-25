@@ -60,6 +60,7 @@ static func draw(app, d, w, h):
  var at = [side, y]
  if city:
   _row(app, at, "Gold", row[2], "All of it for the suzerain, half for a friend at 20 relations" if rank < 2 else "All of it comes to you", ui.GOLD)
+  _row(app, at, "Legends", sim.Gifts.title(sim.Gifts.Data.STATES[row[0]]), "Suzerain only   ·   " + sim.Gifts.words("STATES", row[0]), ui.GOLD)
   _row(app, at, row[5], row[5], "Suzerain only   ·   " + row[7], ui.SEA)
   _row(app, at, "Diplomacy", _votes(sim, post), "A suzerain casts them", ui.GOLD)
  else:
@@ -71,7 +72,7 @@ static func draw(app, d, w, h):
  y = at[1]
  ui.rule(side, 22, y + 4, 426)
  ui.txt(side, "Who they lean toward", 24, y + 10, 240, 22, 14, ui.GOLD)
- var goal = 45 if city else int(row[4])
+ var goal = sim.Clans.bar(sim, me) if city else int(row[4])
  ui.txt(side, "%s at %d" % ["Suzerain" if city else "No raids", goal], 250, y + 10, 198, 22, 13, ui.MUTED, false, 2)
  y += 36
  var all = sim.players.filter(func(f): return f.id == sim.active or sim.towns(f.id))
@@ -89,7 +90,8 @@ static func draw(app, d, w, h):
   y += 25
  side.size.y = y + 12
  # What they say, and what they want done.
- var said = app.response if app.response else says(post, 0)
+ var asked = sim.Clans.quest(post, sim.active)
+ var said = app.response if app.response else (asked.said if asked and asked.has("said") and asked.get("fresh", false) else says(post, 0))
  if said == "": said = app.Stages.line(post.type, "greet")
  ui.txt(d, "“" + said + "”", 60, h - 262, 1320, 40, 24, ui.TEXT, true, 0)
  var favor = sim.Clans.quest(post, sim.active)
@@ -99,7 +101,7 @@ static func draw(app, d, w, h):
   var card = ui.panel(d, 56, h - 216, 1328, 38, Color("4a3a14e0"), ui.GOLD, 4)
   ui.icon(card, "Legends", 12, 5, 27)
   ui.txt(card, "Favor   ·   " + favor.text, 50, 6, 780, 26, 17, ui.PALE)
-  ui.txt(card, "+%d relations   ·   %d turns left" % [sim.Clans.REWARD, maxi(0, favor.until - sim.turn)], 850, 7, 462, 24, 15, ui.GOLD, false, 2)
+  ui.txt(card, "+%d relations%s   ·   %d turns left" % [sim.Clans.love(sim, me, favor), "   ·   " + sim.Gifts.gift_words(sim.Clans.pay(me, favor)) if sim.Clans.pay(me, favor) else "", maxi(0, favor.until - sim.turn)], 850, 7, 462, 24, 15, ui.GOLD, false, 2)
  var icons = {"Offer gift": "Gold", "Exchange maps": "Atlas", "Hire mercenaries": "Military", "Become suzerain": "Government", "Pay tribute": "Gold", "Incite raid": "Pillage", "Settle the clan": "Home", "Declare war": "Combine", "Make peace": "Diplomacy"}
  var gold = me.stock.Gold
  var asks = []

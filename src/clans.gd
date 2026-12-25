@@ -154,7 +154,7 @@ static func choices(sim, f, post):
  elif post.type == "Envoy":
   why = ""
   if post.get("overlord", -1) == f.id: why = "You are their suzerain"
-  elif f.opinion[id] < 45: why = "Needs 45 relations"
+  elif f.opinion[id] < bar(sim, f): why = "Needs %d relations" % bar(sim, f)
   elif gold < 40: why = "Needs 40 gold"
   elif post.get("overlord", -1) >= 0 and sim.players[post.overlord].opinion[id] >= f.opinion[id]: why = sim.label(post.overlord) + " is their suzerain"
   out.append(["Become suzerain", "40 gold   ·   Ally, sight and " + unique(post), why])
@@ -166,6 +166,8 @@ static func choices(sim, f, post):
   out.append(["Settle the clan", "50 relations   ·   they found a city state", "" if f.opinion[id] >= 50 else "Needs 50 relations"])
  return out
 
+## Relations a city state asks for before it swears.
+static func bar(sim, f): return 25 if Gifts.can(sim, f, "sworn") else 45
 static func id_of(f): return f.id
 static func court_price(f): return 25 + 10 * f.age
 
@@ -237,7 +239,9 @@ static func swear(sim, f, post):
   sim.log_event(old, "%s now looks to %s as suzerain" % [post.label, sim.label(f.id)])
  post.overlord = f.id
  if post.id not in f.allies: f.allies.append(post.id)
- sim.log_event(f.id, "You are suzerain of %s   ·   %s: %s" % [post.label, unique(post), STATES[post.trait][7]])
+ sim.log_event(f.id, "You are suzerain of %s   ·   %s: %s   ·   %s" % [post.label, unique(post), STATES[post.trait][7], Gifts.words("STATES", STATES[post.trait][0])])
+ Gifts.forget()
+ Gifts.event(sim, f, "vassal")
 
 static func release(sim, post):
  var old = post.get("overlord", -1)
@@ -282,6 +286,7 @@ static func disperse(sim, f, post):
  else: sim.gain(f, "Wood", 6)
  sim.honor(f, 6)
  f.camps = f.get("camps", 0) + 1
+ Gifts.event(sim, f, "camp")
  sim.log_event(f.id, "The %s camp is broken   ·   +%s, +6 renown" % [post.label, "%d gold" % loot if sim.has("Currency", f) else "6 food"])
  f.war.erase(post.id)
  f.opinion[post.id] = -10
@@ -333,7 +338,7 @@ static func raid(sim, post, hired = false):
   if d > (16.0 if hired else 9.0) or (hired and c.owner != post.target): continue
   var f = sim.players[c.owner]
   if not hired:
-   if post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4]: continue
+   if post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4] or Gifts.can(sim, f, "clans"): continue
    if r[1] == "Reavers" and not sim.world.tiles[c.at].adj.any(func(a): return sim.world.waterway(a)): continue
    if r[1] == "Keepers" and d > 4.5: continue
   var score = -d + (c.pop if r[1] == "Zealots" else -0.5 * c.pop) - f.opinion[post.id] * 0.1
@@ -407,35 +412,70 @@ static func defend(sim, post):
   sim.bury()
   return
 
-## Favors a city state may ask. Each is read from what a people has done, so it completes by itself.
+## Favors a city state may ask. Each city asks for what it cares about, and pays in its own coin: see gifts_data.gd.
+## They are read from what a people has done, so they complete by themselves.
 const REWARD = 20
-static func ask(sim, f, post):
- var rng = RandomNumberGenerator.new()
- rng.seed = hash([sim.world.world_seed, post.id, f.id, sim.turn])
- var bag = []
+const Gifts = preload("res://src/gifts.gd")
+const DEEDS = {"ports": "Hold %d coastal cities", "routes": "Keep %d trade routes running", "wins": "Win %d battles in all", "farms": "Work %d farms", "wild": "Keep %d wooded tiles untouched", "boats": "Work %d fishing boats", "hills": "Hold %d hills or mountains", "pop": "Grow a city to %d residents", "works": "Keep %d great works", "ships": "Put %d ships to sea",
+ "mines": "Work %d mines", "camp": "Break %d barbarian camps in all", "influence": "Reach %d influence", "music": "Keep %d pieces of music, or welcome a great artist", "gold": "Hold %d gold in your stores", "peace": "Be at peace for %d turns", "copies": "Have a %s in %d cities"}
+static func tally(sim, f, k):
  var towns = sim.towns(f.id)
- for k in ["Library", "Market", "Temple", "Granary", "Barracks", "Garden", "Monument", "Workshop"]:
-  if sim.has(sim.BUILD[k][0], f) and not towns.any(func(c): return k in c.built): bag.append({"kind": "build", "arg": k, "text": "Build a %s" % k.to_lower()})
- for k in ["Archers", "Spearmen", "Horsemen", "Catapult", "Galley", "Pikemen", "Musketeers"]:
-  if sim.UNITS.has(k) and sim.has(sim.UNITS[k][0], f): bag.append({"kind": "unit", "arg": k, "uid": sim.uid, "text": "Train %s" % k.to_lower()})
- var open = sim.lore.order.filter(func(k): return k not in f.tech and sim.lore.nodes[k].needs.all(func(n): return n in f.tech))
- if open: bag.append({"kind": "tech", "arg": open[rng.randi() % open.size()], "text": ""})
- if bag and bag.back().text == "": bag.back().text = "Discover " + bag.back().arg
- bag.append({"kind": "towns", "arg": towns.size() + 1, "text": "Hold %d settlements" % (towns.size() + 1)})
- var most = 0
- for c in towns: most = maxi(most, c.pop)
- bag.append({"kind": "pop", "arg": most + 2, "text": "Grow a settlement to %d residents" % (most + 2)})
- bag.append({"kind": "camp", "arg": f.get("camps", 0) + 1, "text": "Break a barbarian camp"})
- if sim.has("Trade", f) and post.id not in f.routes: bag.append({"kind": "route", "arg": post.id, "text": "Send a merchant to %s" % post.label})
- if f.faith: bag.append({"kind": "temple", "arg": "Sacred site", "count": towns.filter(func(c): return "Sacred site" in c.built).size() + 1, "text": "Raise another house of worship"})
- var q = bag[rng.randi() % bag.size()]
- q.until = sim.turn + 40
- q.fresh = true
+ var land = func(ok): return towns.reduce(func(n, c): return n + sim.territory(c).filter(func(i): return ok.call(sim.world.tiles[i])).size(), 0)
+ match k:
+  "ports": return towns.filter(func(c): return sim.shore(c) >= 0).size()
+  "routes": return f.get("lanes", []).size()
+  "wins": return f.get("victories", 0)
+  "farms": return land.call(func(t): return t.improvement == "Farm")
+  "mines": return land.call(func(t): return t.improvement == "Mine")
+  "boats": return land.call(func(t): return t.improvement in ["Fishing boats", "Reef islet", "Pearl bank"])
+  "wild": return land.call(func(t): return t.bio in ["Forest", "Jungle", "Taiga"] and t.improvement == "")
+  "hills": return land.call(func(t): return t.kind in ["Hills", "Mountains", "Volcano"])
+  "pop": return towns.reduce(func(n, c): return maxi(n, c.pop), 0)
+  "works": return f.works.size()
+  "music": return f.works.filter(func(w): return sim.Treasures.kind(w) == "Music").size()
+  "ships": return sim.troops(f.id).filter(func(u): return sim.UNITS[u.kind][7] == "Sea").size()
+  "camp": return f.get("camps", 0)
+  "influence": return int(sim.influence(f))
+  "gold": return int(f.stock.Gold)
+ return 0
+
+static func ask(sim, f, post):
+ var name = STATES[post.get("trait", 0)][0]
+ var row = Gifts.Data.FAVORS[name]
+ var rounds = post.get("rounds", {}).get(f.id, 0)
+ var k = row[1].get_slice(":", 0)
+ var arg = row[1].get_slice(":", 1) if ":" in row[1] else "1"
+ var q = {"until": sim.turn + 45, "fresh": true, "love": row[3], "gift": row[4], "said": row[2]}
+ match k:
+  "tech":
+   if arg in f.tech:
+    var open = sim.lore.order.filter(func(x): return x not in f.tech and sim.lore.nodes[x].needs.all(func(n): return n in f.tech))
+    if open: arg = open[absi(hash([sim.world.world_seed, post.id, f.id, sim.turn])) % open.size()]
+   q.merge({"kind": "tech", "arg": arg, "deed": "Learn " + arg})
+  "built": q.merge({"kind": "copies", "arg": arg, "count": sim.towns(f.id).filter(func(c): return arg in c.built).size() + 1})
+  "peace": q.merge({"kind": "peace", "arg": sim.turn, "count": 10})
+  _:
+   var now = tally(sim, f, k)
+   var goal = int(arg) + rounds
+   if k in ["influence"]: goal = now + 60
+   elif k == "gold": goal = 200 + 100 * rounds
+   elif k in ["wins", "camp"]: goal = now + int(arg)
+   elif now >= goal: goal = now + 1
+   q.merge({"kind": "tally", "arg": k, "count": goal})
+ if not q.has("deed"): q.deed = DEEDS.copies % [q.arg.to_lower(), q.count] if q.kind == "copies" else DEEDS[q.arg if q.kind == "tally" else q.kind] % q.count
+ q.text = "%s   ·   %s" % [row[0], q.deed]
  return q
 
 static func met(sim, f, q):
  var towns = sim.towns(f.id)
  match q.kind:
+  "tally":
+   if q.arg == "music" and f.get("heroes", []).any(func(k): return sim.PEOPLE.has(k) and sim.PEOPLE[k][0] == "Artist"): return true
+   return tally(sim, f, q.arg) >= q.count
+  "copies": return towns.filter(func(c): return q.arg in c.built).size() >= q.count
+  "peace":
+   if f.war.any(func(w): return w < sim.players.size()): q.arg = sim.turn
+   return sim.turn - q.arg >= q.count
   "build": return towns.any(func(c): return q.arg in c.built)
   "unit": return sim.troops(f.id).any(func(u): return u.kind == q.arg and u.uid > q.uid and not u.has("mercenary"))
   "tech": return q.arg in f.tech
@@ -445,6 +485,15 @@ static func met(sim, f, q):
   "route": return q.arg in f.routes
   "temple": return towns.filter(func(c): return q.arg in c.built).size() >= q.count
  return false
+
+## What the favor pays: relations, and the city's own gift, which grows with every age.
+static func love(sim, f, q): return int(q.get("love", REWARD)) + Gifts.rule(sim, f, "favor")
+static func pay(f, q):
+ var part = q.get("gift", "").split(" ")
+ if part.size() < 2: return []
+ var n = int(part[1])
+ if part[0] in ["gold", "prod", "food", "honor"]: n = int(n * (1.0 + 0.25 * f.age))
+ return [part[0], n if part[1].is_valid_int() else part[1]]
 
 ## True while a city state has asked a favor that this player has not read.
 static func waiting(post, id):
@@ -464,9 +513,14 @@ static func quests(sim, f):
     post.quests[f.id] = ask(sim, f, post)
     sim.log_event(f.id, "%s asks a favor   ·   %s" % [post.label, post.quests[f.id].text])
   elif met(sim, f, q):
-   f.opinion[post.id] += REWARD
+   f.opinion[post.id] += love(sim, f, q)
+   var gift = pay(f, q)
+   sim.log_event(f.id, "%s thanks you   ·   +%d relations%s" % [post.label, love(sim, f, q), "   ·   " + Gifts.gift_words(gift) if gift else ""])
    post.quests[f.id] = {"rest": sim.turn + 4}
-   sim.log_event(f.id, "%s thanks you   ·   +%d relations" % [post.label, REWARD])
+   if not post.has("rounds"): post.rounds = {}
+   post.rounds[f.id] = post.rounds.get(f.id, 0) + 1
+   if gift: Gifts.give(sim, f, null, gift)
+   Gifts.event(sim, f, "favor")
   elif sim.turn >= q.until: post.quests[f.id] = {"rest": sim.turn + 4}
 
 ## Computer peoples court the small powers they can reach.

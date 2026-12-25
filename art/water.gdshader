@@ -3,6 +3,7 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, s
 // Sea and lakes. Everything that colours the water is blended across cells before it gets here:
 // COLOR = reef, weed, silt, lake; UV.y = sheer coast; UV2 = depth, warmth.
 uniform float night;
+uniform float moonlit=0.;
 uniform float reveal=0.;
 uniform float season;
 uniform float storm=0.;
@@ -133,10 +134,10 @@ void fragment(){
 	vec3 sky=mix(mix(vec3(.30,.48,.68),vec3(.62,.74,.84),fres),mix(vec3(.62,.42,.46),vec3(1.,.67,.38),smoothstep(-.3,.5,VIEW.x+fleck.x)),golden);
 	sky=mix(sky,vec3(.36,.41,.46),storm*.8);
 	// Open sea keeps its own blue at dusk and a trace of moonlight at night.
-	EMISSION=deep*(.32*golden*(1.-night)+.42*night);
+	EMISSION=deep*(.32*golden*(1.-night)+night*mix(.20,.62,moonlit));
 	EMISSION+=sky*fres*.62*(1.-night*.9)*(1.-foam);
 	EMISSION+=vec3(.20,.27,.31)*mire*(.35+.65*smoothstep(-.1,.15,broad.x+fleck.y))*(1.-night)*.55;
 	float spark=smoothstep(.30,.46,fleck.x+fleck.y*.7)*near;
-	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.85)*(1.-storm)*(1.-foam);
+	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.92+moonlit*.62)*(1.-storm)*(1.-foam);
 	EMISSION*=.45+.55*visibility;
 }

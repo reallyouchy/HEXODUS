@@ -101,6 +101,7 @@ static func claim(sim, f, k):
  sim.legends[k] = f.id
  if k in f.people: return
  f.people.append(k)
+ sim.Gifts.event(sim, f, "great")
  var mine = sim.towns(f.id)
  var seat = sim.capital(f.id).at if mine else (sim.troops(f.id)[0].at if sim.troops(f.id) else -1)
  if seat >= 0:

@@ -10,6 +10,12 @@ const SEASON = 8
 const YEAR = 32
 static func day(turn): return int((turn - 1) / float(DAY))
 static func moon(turn): return (turn + 1) % 8
+## One eclipse of the sun and one of the moon in each year. The sun goes dark on the morning after a new moon, the moon on a night when it is full.
+static func eclipse(turn, seed_):
+ var y = int((turn - 1) / float(YEAR))
+ if turn == y * YEAR + 8 * (1 + absi(hash([seed_, y, "sun"])) % 4): return "Solar eclipse"
+ if turn == y * YEAR + 3 + 8 * (absi(hash([seed_, y, "moon"])) % 4): return "Lunar eclipse"
+ return ""
 static func hour(turn): return (turn - 1) % DAY
 static func period(turn): return int((turn - 1) / float(SEASON))
 static func season(turn, y = 1.0): return (period(turn) + (2 if y < 0.0 else 0)) % 4
