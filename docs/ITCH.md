@@ -41,4 +41,6 @@ itch.io takes at most 1,000 files, 500 MB unpacked and 200 MB in any one file fo
 - Ask itch.io support for a higher limit for the page.
 - Leave out packs from `halls/`. Whoever is missing appears as a portrait instead of a live scene. By size: governors 520 MB, rulers 380 MB, great people 275 MB, city states and clans 100 MB. The rest of the game takes about 235 MB, so only one of the smaller groups fits.
 
+`python3 tools/web.py` does the third: it packs the game with Cleopatra and the smallest rulers up to a fixed size, which stays inside every limit above. The rest appear as portraits.
+
 The Windows and Linux builds are not affected.
