@@ -39,6 +39,6 @@ itch.io takes at most 1,000 files, 500 MB unpacked and 200 MB in any one file fo
 
 - Serve the extracted zip from a host without that limit. Nothing else changes: a hall is only downloaded when someone meets the person in it.
 - Ask itch.io support for a higher limit for the page.
-- Leave out packs from `halls/`. Whoever is missing appears as a portrait instead of a live scene. By size: governors 520 MB, rulers 380 MB, great people 275 MB, city states and clans 100 MB. `index.pck` itself takes about 150 MB, so only one of the smaller groups fits.
+- Leave out packs from `halls/`. Whoever is missing appears as a portrait instead of a live scene. By size: governors 520 MB, rulers 380 MB, great people 275 MB, city states and clans 100 MB. The rest of the game takes about 235 MB, so only one of the smaller groups fits.
 
 The Windows and Linux builds are not affected.
