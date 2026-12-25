@@ -1,0 +1,110 @@
+name: Windows build
+# Builds the Windows game, offers it as a download on the run's page, then joins the split parts and starts the game on Windows.
+# Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
+on:
+  push:
+    paths: [.github/workflows/windows.yml]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit to build. Empty builds the branch you pick.
+        required: false
+permissions:
+  contents: read
+env:
+  # What a push of this file builds: the 0.42.0 release commit.
+  RELEASE: ca750674b45fd5957c55bbd1cdaafdcb80f2a05e
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'push' && env.RELEASE || inputs.commit || github.sha }}
+          persist-credentials: false
+      - name: Get Godot 4.7
+        run: |
+          at=https://github.com/godotengine/godot/releases/download/4.7-stable
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/4.7.stable
+          curl -fsSL --retry 4 -o ~/godot/g.zip $at/Godot_v4.7-stable_linux.x86_64.zip
+          curl -fsSL --retry 4 -o ~/godot/t.tpz $at/Godot_v4.7-stable_export_templates.tpz
+          unzip -q ~/godot/g.zip -d ~/godot
+          unzip -qj ~/godot/t.tpz 'templates/windows_release_x86_64*' templates/version.txt -d ~/.local/share/godot/export_templates/4.7.stable
+          rm ~/godot/*.zip ~/godot/*.tpz
+          sudo ln -s ~/godot/Godot_v4.7-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Import and export
+        run: |
+          mkdir -p build/windows && touch build/.gdignore
+          godot --headless --path . --import > build/import.log 2>&1 || { tail -40 build/import.log; exit 1; }
+          godot --headless --path . --export-release Windows > build/export.log 2>&1 || { tail -40 build/export.log; exit 1; }
+          if grep 'ERROR:' build/import.log build/export.log; then exit 1; fi
+          test -s build/windows/HEXODUS.pck
+      - name: Pack the complete ZIP and the parts
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          python3 tools/windows.py "$version" "$(git rev-parse HEAD | cut -c1-7)"
+          mkdir out && mv build/packages/windows-*/*.zip out/
+          cat build/packages/windows-*/SHA256SUMS.txt
+      - name: Offer the complete ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.zip
+          archive: false
+          if-no-files-found: error
+      - name: Offer the split download
+        uses: actions/upload-artifact@v7
+        with:
+          name: HEXODUS-windows-split
+          path: build/packages/windows-*/
+          compression-level: 0
+          if-no-files-found: error
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: HEXODUS-windows-split
+          path: My Downloads
+      - name: Join the parts with the BAT
+        shell: cmd
+        env:
+          HEXODUS_NO_PAUSE: 1
+        run: call "My Downloads\Combine-HEXODUS.bat"
+      - name: Start the game
+        shell: pwsh
+        run: |
+          $zip = Get-Item 'My Downloads/*.zip'
+          tar -xf $zip.FullName
+          $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
+          $p = Start-Process "$dir/HEXODUS.exe" '--headless --quit-after 300 --log-file ../headless.log' -WorkingDirectory $dir -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'The game did not close' }
+          Get-Content headless.log -ErrorAction SilentlyContinue | Select-Object -First 30
+          if ($p.ExitCode -ne 0) { throw "The game ended with code $($p.ExitCode)" }
+          'The game starts and closes on Windows.'
+      - name: Photograph the title screen
+        # These machines have no graphics card, so a failure here says little about the game.
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
+          $p = Start-Process "$dir/HEXODUS.exe" '--log-file ../window.log' -WorkingDirectory $dir -PassThru
+          Start-Sleep 60
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$pwd/title.png")
+          Get-Content window.log -ErrorAction SilentlyContinue | Select-Object -First 30
+          if ($p.HasExited) { throw "The game closed by itself with code $($p.ExitCode)" }
+          $p.Kill()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-test
+          path: |
+            title.png
+            *.log
+          if-no-files-found: ignore
