@@ -30,6 +30,32 @@ static func flick(app, list_of, k):
   if k in list: list.erase(k)
   else: list.append(k))
 
+const ICONS = {"Make peace": "Diplomacy", "Embassy": "Home", "Trade pact": "Gold", "Open borders": "Road", "Non-aggression": "Fortify", "Research pact": "Knowledge", "Migration accord": "Citizen", "Defensive pact": "Fortify", "Alliance": "Star"}
+
+## What one side has laid on the table. A tap takes a little of it back.
+static func laid(app, box, side, x, f, g, deal):
+ var ui = app.ui
+ var sim = app.sim
+ var mine = side == "give"
+ ui.txt(box, "You give" if mine else "They give", x + 8, 6, 330, 22, 14, Color(sim.CIVS[f.civ][7]).lightened(0.35), true)
+ var goods = deal[side].goods.keys()
+ var terms = deal[side].terms
+ if goods.is_empty() and terms.is_empty(): ui.txt(box, "Nothing yet", x + 8, 60, 326, 26, 14, ui.MUTED, false, 1)
+ var most = {}
+ for e in sim.Parley.goods(sim, f, g): most[e[0]] = e[1]
+ var a = ui.scroll(box, x + 6, 30, 332, 126, ceili(goods.size() / 5.0) * 62 + terms.size() * 28)
+ for i in goods.size():
+  var k = goods[i]
+  var c = ui.btn(a, "", i % 5 * 63, int(i / 5.0) * 62, 60, 58, change.bind(app, side, k, -step(k), most.get(k, 999)), 3, "%s   ·   tap to take some back" % k)
+  ui.icon(c, art(k), 15, 3, 30, Color.WHITE)
+  ui.txt(c, str(deal[side].goods[k]), 2, 34, 56, 22, 16, ui.PALE, true, 1)
+ var y = ceili(goods.size() / 5.0) * 62
+ for k in terms:
+  ui.fit(ui.txt(a, "•  " + sim.Parley.word(sim, k), 4, y, 310, 26, 14, ui.PALE), 306)
+  y += 28
+
+static func art(k): return "res/" + k if ResourceLoader.exists("res://art/icons/res/%s.svg" % k) else "Workshop"
+
 static func draw(app, d):
  var ui = app.ui
  var sim = app.sim
@@ -41,21 +67,16 @@ static func draw(app, d):
  # What is sworn over the table, in the middle and low, clear of the ruler's face.
  var row = sim.CIVS[them.civ]
  var words = t.note if t.note else ("What will you put on the table?" if sim.Parley.empty(deal) else "And what do you say to this?")
- var pacts = sim.Parley.PACTS.filter(func(k): return k != "Make peace" or them.id in me.war)
- var deep = ceili(pacts.size() / 4.0) * 36 + 62
+ var deep = 164 + 26 * int(not deal.pacts.is_empty()) + 50
  ui.txt(d, "“" + words + "”", 372, 752 - deep - 54, 696, 50, 20, ui.PALE, true, 1, true)
  var mid = ui.panel(d, 372, 752 - deep, 696, deep, Color(0.03, 0.12, 0.14, 0.72), Color(ui.LINE, 0.6), 6)
- var icons = {"Make peace": "Diplomacy", "Embassy": "Home", "Trade pact": "Gold", "Open borders": "Road", "Non-aggression": "Fortify", "Research pact": "Knowledge", "Migration accord": "Citizen", "Defensive pact": "Fortify", "Alliance": "Combine"}
- var wide = 680.0 / 4.0
- for i in pacts.size():
-  var k = pacts[i]
-  var on = k in deal.pacts
-  var why = sim.Parley.bar(sim, me, them, k, deal.pacts)
-  var held = k in sim.accords(me).get(them.id, []) or (k == "Alliance" and them.id in me.allies)
-  var b = ui.btn(mid, "", 8 + i % 4 * wide, 8 + int(i / 4.0) * 36, wide - 6, 32, flick.bind(app, func(x): return x.pacts, k) if on or why == "" else Callable(), 3 if on else 0, "In force" if held else (why if why else TIPS.get(k, "")))
-  ui.icon(b, icons[k], 7, 6, 20, ui.PALE if on else ui.GOLD)
-  ui.txt(b, k, 32, 1, wide - 42, 29, 13, ui.PALE if on else ui.TEXT)
- var foot = 8 + ceili(pacts.size() / 4.0) * 36
+ laid(app, mid, "give", 0, me, them, deal)
+ laid(app, mid, "take", 348, them, me, deal)
+ ui.block(mid, 347, 10, 1, 146, Color(ui.LINE, 0.6))
+ var foot = 160
+ if deal.pacts:
+  ui.fit(ui.txt(mid, "Both swear   ·   " + ", ".join(deal.pacts), 10, foot, 676, 24, 15, ui.GOLD, false, 1), 670)
+  foot += 26
  var short_ = sim.Parley.check(sim, me, them, deal)
  var live = not sim.Parley.empty(deal)
  var human = them.id < sim.humans
@@ -67,7 +88,7 @@ static func draw(app, d):
  ui.btn(mid, "Refuse" if t.theirs else "Clear", 420, y, 130, 36, refuse.bind(app) if t.theirs else clear.bind(app) if live else Callable(), 0, "", 15)
  ui.btn(mid, "Back", 556, y, 132, 36, leave.bind(app), 0, "Rise from the table", 15)
 
-const TIPS = {"Make peace": "The fighting ends", "Embassy": "Envoys in each capital. Other treaties rest on it", "Trade pact": "Merchants earn half as much again between you", "Open borders": "Armies may cross", "Non-aggression": "Breaking it costs legitimacy", "Research pact": "Each side learns what the other knows", "Migration accord": "People may move freely", "Defensive pact": "If one is attacked, both fight", "Alliance": "Allies in all things"}
+const TIPS = {"Make peace": "The fighting ends", "Embassy": "Envoys in each capital. Other treaties rest on it", "Trade pact": "Merchants earn half as much again between you", "Open borders": "Armies may cross", "Non-aggression": "Breaking it costs loyalty at home", "Research pact": "Each side learns what the other knows", "Migration accord": "People may move freely", "Defensive pact": "If one is attacked, both fight", "Alliance": "Allies in all things"}
 
 static func half(app, d, side, f, g):
  var ui = app.ui
@@ -86,7 +107,11 @@ static func half(app, d, side, f, g):
  var terms = sim.Parley.terms(sim, f, g)
  for k in deal[side].terms: if k not in terms: terms.append(k)
  var rows = ceili(goods.size() / 4.0)
- var a = ui.scroll(box, 8, 60, 318, 568, rows * 82 + 34 + terms.size() * 36 + 6)
+ # Treaties bind both sides. Half of them hang under each list.
+ var pacts = sim.Parley.PACTS.filter(func(k): return k != "Make peace" or g.id in f.war)
+ var cut = ceili(pacts.size() / 2.0)
+ pacts = pacts.slice(0, cut) if mine else pacts.slice(cut)
+ var a = ui.scroll(box, 8, 60, 318, 568, rows * 82 + 72 + (terms.size() + pacts.size()) * 36 + 6)
  var index = 0 if mine else 1
  var sc = a.get_parent()
  sc.get_v_scroll_bar().value_changed.connect(func(v): t.scroll[index] = v)
@@ -112,6 +137,19 @@ static func half(app, d, side, f, g):
   var b = ui.btn(a, "", 0, y, 292, 32, flick.bind(app, func(x_): return x_[side].terms, k), 3 if on else 0, "")
   ui.icon(b, "Atlas" if k == "Maps" else ("Gold" if k == "Lift sanctions" else ("Military" if k.begins_with("War") else ("Diplomacy" if k.begins_with("Peace") else ("Home" if k.begins_with("City") else "Legends")))), 7, 6, 20, ui.PALE if on else ui.GOLD)
   ui.fit(ui.txt(b, text, 34, 1, 252, 29, 14, ui.PALE if on else ui.TEXT), 246)
+  y += 36
+ ui.txt(a, "TREATIES   ·   both sides swear", 4, y + 4, 280, 22, 12, ui.GOLD)
+ y += 30
+ for k in pacts:
+  var on = k in deal.pacts
+  var me = sim.p
+  var them = sim.players[app.partner]
+  var why = sim.Parley.bar(sim, me, them, k, deal.pacts)
+  var held = k in sim.accords(me).get(them.id, []) or (k == "Alliance" and them.id in me.allies)
+  var b = ui.btn(a, "", 0, y, 292, 32, flick.bind(app, func(x_): return x_.pacts, k) if on or why == "" else Callable(), 3 if on else 0, "In force" if held else (why if why else TIPS.get(k, "")))
+  ui.icon(b, ICONS.get(k, "Diplomacy"), 7, 6, 20, ui.PALE if on else ui.GOLD)
+  ui.txt(b, k, 34, 1, 160, 29, 14, ui.PALE if on else ui.TEXT)
+  if held: ui.txt(b, "in force", 196, 1, 88, 29, 12, ui.SEA, false, 2)
   y += 36
 
 static func speak(app, note, mood):

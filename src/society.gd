@@ -3,7 +3,7 @@ extends RefCounted
 ## Society and environment: jobs, happiness, migration and crime; pollution, a warming climate,
 ## melting ice and finite deposits. Loyalty, rebels and free cities live in loyalty.gd.
 ##
-## Happiness comes from health, prosperity, pleasures, faith and peace. People drift toward happier places
+## Happiness comes from health, pleasures, faith and peace. People drift toward happier places
 ## along routes and borders. Idle, crowded places breed crime. Industry pollutes; pollution harms health
 ## locally and warms the planet. Warming melts ice, dries the land and feeds storms.
 ## Places people go to be glad.
@@ -20,11 +20,6 @@ func jobs(sim, c):
 
 func unemployed(sim, c):
  return max(0, c.pop - jobs(sim, c))
-
-func prosperity(sim, c):
- var f = sim.players[c.owner]
- var towns = max(1, sim.towns(f.id).size())
- return clampi(int(30.0 * f.stock.Gold / max(1.0, towns * c.pop * 6.0)) + int(10 * f.routes.size()), 0, 100)
 
 func crime(sim, c):
  var f = sim.players[c.owner]
@@ -97,7 +92,7 @@ func melt(sim, rng):
 ## Compare food security and opportunities once per round, before any family moves.
 func happiness(sim, c):
  var f = sim.players[c.owner]
- var content = 24 + int(sim.health(c) * 0.42) + int(prosperity(sim, c) * 0.22) + int(f.get("legit", 60.0) * 0.12)
+ var content = 40 + int(sim.health(c) * 0.42)
  for b in DELIGHTS: if b in c.built: content += DELIGHTS[b]
  content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 2 * mini(4, c.works.size())
  content -= unemployed(sim, c) * 4 + int(c.get("pollution", 0.0) * 0.4)

@@ -18,6 +18,7 @@ static func book(app):
  for row in sim.CIVS:
   own[row[4]] = "%s of %s" % [row[1], row[0]]
   own[row[5]] = own[row[4]]
+ for k in sim.NATIONAL: own[k] = sim.NATIONAL[k]
  for row in sim.Clans.STATES: if not own.has(row[5]): own[row[5]] = "the suzerain of " + row[0]
  for k in sim.UNITS:
   var u = sim.UNITS[k]
@@ -90,20 +91,25 @@ A city can do this again and again."), "", ["mesh", k])
   if e[7].is_empty():
    add.call(5, "Barbarians", k, [["Strength", str(e[0])], ["Health", str(e[1])]], "Camps appear in open country that no people can see, grow from huts to a stronghold and send out bands. Bands rob, burn farms, take gold and may break their word. A town they storm is razed, though a people's last town is only sacked.", "", ["pic", "../production/rebel"])
    continue
-  add.call(3, "Animals", k, [["Strength", str(e[0])], ["Health", str(e[1])], ["Food", str(e[2])], ["Lives in", ", ".join(e[7])]], "Flees from people." if e[5] == "flee" else ("Dangerous when it is near." + (" A beast of the ice age: it dies out as the stone ages end." if k in sim.Wildlife.ICE_AGE else "")), LIFE.get(k, ""), ["mesh", "~" + k])
+  add.call(3, "Wild animals", k, [["Strength", str(e[0])], ["Health", str(e[1])], ["Food", str(e[2])], ["Lives in", ", ".join(e[7])]], "Flees from people." if e[5] == "flee" else ("Dangerous when it is near." + (" A beast of the ice age: it dies out as the stone ages end." if k in sim.Wildlife.ICE_AGE else "")), LIFE.get(k, ""), ["mesh", "~" + k])
  for k in sim.hazards.KINDS:
   var e = sim.hazards.KINDS[k]
   add.call(3, "Disasters", k, [["Strikes", e.note], ["Softened by", e.guard]], "Harm: %s.\nGift: %s." % [e.harm, e.gift])
  # Resources
  for k in sim.Works.RES:
+  if k in sim.Works.WILD: continue
   var e = sim.Works.RES[k]
   var got = []
-  for j in 5: if e[j + 1]: got.append("+%d %s" % [e[j + 1], ["food", "industry", "gold", "scholarship", "culture"][j]])
-  var facts = [["Worked by", e[6]]]
+  for j in 5: if e[j + 1]: got.append("+%d %s" % [e[j + 1], ["food", "industry", "gold", "science", "culture"][j]])
+  var sort = {"Plant": "Plants", "Material": "Materials"}.get(e[0], "Materials")
+  if e[0] == "Animal": sort = "Luxuries from animals" if e[7] else ("Sea food" if e[6] == "Fishing boats" else "Herds and food animals")
+  elif e[0] == "Plant": sort = "Cash crops" if e[7] else "Food crops"
+  elif e[7]: sort = "Gems and luxuries"
+  var facts = [["Kind", "Luxury   ·   never spent, gladdens cities and enriches trade" if e[7] else ("Food" if e[0] != "Material" and k != "Horses" else "Quantity resource   ·   kept in each city's stores")], ["Worked by", e[6]]]
   if got: facts.append(["Yield", ", ".join(got)])
   var used = sim.UNITS.keys().filter(func(u): return str(sim.UNITS[u][5]) == k)
   if used: facts.append(["Needed for", ", ".join(used.slice(0, 7))])
-  add.call(4, {"Plant": "Plants", "Animal": "Animals", "Mineral": "Minerals"}.get(e[0], e[0]), k, facts, "It adds to the hex it lies on once the hex is improved.", Lore.RES.get(k, ""), ["mesh", k])
+  add.call(4, sort, k, facts, "It adds to the hex it lies on once the hex is improved.", Lore.RES.get(k, ""), ["mesh", k])
  # Peoples
  for row in sim.CIVS: add.call(5, "Civilizations", "%s   ·   %s" % [row[0], row[1]], [["Capital", row[2]], ["Unique unit", row[4]], ["Unique building", row[5]]], sim.Civics.STYLES[sim.CIVS.find(row)] + ".\n" + row[3] + ".", sim.Civics.TITLES[sim.CIVS.find(row)] + ".", ["pic", "res://art/faces/%s.webp" % row[6].to_lower()])
  for row in sim.Clans.STATES: add.call(5, "City states", row[0], [["Character", row[1]], ["Friends gain", row[2]], ["Suzerain may " + ("train" if row[6] == "unit" else "build"), row[5]]], row[7] + ".\n" + G.words("STATES", row[0]) + ".\nIts favor: " + G.Data.FAVORS[row[0]][2] + ".\nThe suzerain also speaks for its votes in the world council.", "", ["pic", "res://art/faces/state_%s.webp" % row[0].to_snake_case()])

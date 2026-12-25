@@ -7,32 +7,32 @@ const ROWS = {
 "Satellite": ["Rocketry", 80, "Reveals the whole planet", {"Components": 2}, "", true],
 "Spacewalk": ["Rocketry", 100, "+1 movement for every craft in space", {"Components": 2}, "Satellite", true],
 "Moon landing": ["Rocketry", 140, "Opens the solar system: orbits, missions and fleets", {"Components": 3}, "Spacewalk", true],
-"Lunar port": ["Reusable Heavy-Lift Spacecraft", 180, "+15 scholarship. Craft launch from the Moon a turn sooner", {"Components": 4}, "Moon landing", true],
+"Lunar port": ["Reusable Heavy-Lift Spacecraft", 180, "+15 science. Craft launch from the Moon a turn sooner", {"Components": 4}, "Moon landing", true],
 "Star ark": ["Interstellar Propulsion", 260, "+30 industry", {"Components": 6}, "Lunar port", true],
 "Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", {"Components": 10}, "Star ark", true],
-"Harvest festival": ["Agriculture", 24, "+6 renown, and this city grows more loyal", {}, "", false],
+"Harvest festival": ["Agriculture", 24, "+6 culture, and this city grows more loyal", {}, "", false],
 "Public works": ["Masonry", 34, "+25 loyalty here, and wounds to the walls are mended", {"Stone": 3}, "", false],
-"Great games": ["Philosophy", 60, "+15 renown and +10 loyalty in every city", {"Wood": 4}, "", false],
-"World's fair": ["Mechanization", 150, "+40 renown and +60 tourism", {"Steel": 3}, "", false],
+"Great games": ["Philosophy", 60, "+15 culture and +10 loyalty in every city", {"Wood": 4}, "", false],
+"World's fair": ["Mechanization", 150, "+40 culture and +60 tourism", {"Steel": 3}, "", false],
 "Seed vault": ["Genetics", 160, "Plague and famine do half the harm to your people, for good", {"Steel": 3}, "", false],
 "Clean skies": ["Carbon Capture", 200, "Cools the planet by a fifth of a degree", {"Aluminium": 3}, "", false],
 "Atmospheric cooling": ["Climate Control", 220, "Draws 0.03° of warming out of the sky each turn, for good. Twice that with Planetary Engineering", {"Aluminium": 3}, "", false],
 "Weather control": ["Climate Control", 200, "Storms, floods, fires and droughts strike your cities a quarter as often and a grade weaker, for good", {"Aluminium": 3}, "", false],
-"Gathering songs": ["Language", 16, "+10 influence for this city's culture, and +2 renown", {}, "", false],
+"Gathering songs": ["Language", 16, "+10 influence for this city's culture, and +2 culture", {}, "", false],
 "Granary drive": ["Pottery", 22, "A feast from full granaries: half a resident of growth here", {}, "", false],
 "Survey party": ["Trade", 28, "Pushes this city's border outward", {}, "", false],
-"Royal procession": ["Hierarchy", 36, "+12 legitimacy and +5 loyalty in every city", {}, "", false],
+"Royal procession": ["Hierarchy", 36, "+12 culture and +5 loyalty in every city", {}, "", false],
 "Militia drill": ["Bronze", 40, "Troops in and beside this city gain 8 experience and full morale", {}, "", false],
 "Pilgrim feast": ["Religion", 44, "Your faith wins 4 residents here and 2 in every city nearby", {}, "", false],
 "Merchant fair": ["Currency", 48, "+30 gold, and 4 more for each luxury this city works", {}, "", false],
 "Scholars' debate": ["Philosophy", 60, "A leap toward the discovery you study", {}, "", false],
-"Art salon": ["Painting", 80, "+20 renown and +20 tourism", {}, "", false],
+"Art salon": ["Painting", 80, "+20 culture and +20 tourism", {}, "", false],
 "Inoculation": ["Pharmacology", 120, "This city's sick recover, and +20 loyalty here", {}, "", false],
 "Film festival": ["Movies", 130, "+45 tourism, and your culture wins 2 residents in every city you know", {}, "", false],
-"Rewilding": ["Ecology", 120, "Cools the planet a little, and +10 renown", {}, "", false],
+"Rewilding": ["Ecology", 120, "Cools the planet a little, and +10 culture", {}, "", false],
 "Coin wealth": ["Currency", 14, "Steady work. Turns industry into gold until you order something else", {}, "", false],
 "Fund study": ["Writing", 14, "Steady work. Turns industry into progress on your discovery", {}, "", false],
-"Patronage": ["Drama", 14, "Steady work. Turns industry into renown", {}, "", false]}
+"Patronage": ["Drama", 14, "Steady work. Turns industry into culture", {}, "", false]}
 ## Work a city can be left to: it starts over by itself until the queue holds something else.
 const STEADY = ["Coin wealth", "Fund study", "Patronage"]
 ## These can be done once by each people. The rest may be repeated.
@@ -86,7 +86,7 @@ static func finish(sim, f, c, k):
   "Granary drive": c.people = c.get("people", float(c.pop)) + 0.5
   "Survey party": sim.grow_border(c, sim.border_cost(c, -1) * 1.5)
   "Royal procession":
-   f.legit = minf(100.0, f.get("legit", 60.0) + 12.0)
+   sim.honor(f, 12)
    for o in sim.towns(f.id): o.loyalty = minf(100.0, o.get("loyalty", 100.0) + 5.0)
   "Militia drill":
    for u in sim.troops(f.id):

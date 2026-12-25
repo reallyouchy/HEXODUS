@@ -134,7 +134,8 @@ void fragment(){
 	NORMAL=normalize(abs(det)*nn-grad*.4+nn*1e-9);
 	ALBEDO=kind==7?vec3(0.):min(col,vec3(1.))*(kind==3?1.-clamp(fire.r,0.,1.):1.);
 	if(kind==7)EMISSION=tone*.4*(1.-.7*night);
-	EMISSION+=fire;
+	if(!(a>=0.)||!(a<=9.)||!(fire.g>=0.)||!(col.g>=0.))discard;
+	EMISSION+=clamp(fire,vec3(0.),vec3(2.));
 	ROUGHNESS=rough;
 	SPECULAR=kind==2?.6:.1;
 	// UV2.y is 0 over ground this cannot touch, such as open water under a fire.

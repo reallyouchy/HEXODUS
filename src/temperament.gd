@@ -26,7 +26,7 @@ const VALUES = {
 "Oaths": ["kept oaths", "Trusts your word", "Remembers your broken faith"],
 "Commerce": ["busy trade routes", "Admires your merchants", "Thinks little of your trade"],
 "Wonders": ["wonders of the world", "Admires your wonders", "Finds your cities plain"],
-"Learning": ["scholarship", "Admires your scholars", "Finds you backward"],
+"Learning": ["science", "Admires your scholars", "Finds you backward"],
 "Faith": ["their own faith", "Shares your faith", "Distrusts your faith"],
 "Realm": ["neighbours who stay small", "Is easy with your borders", "Fears your growing realm"],
 "Freedom": ["free peoples", "Honours your freedom", "Hates that you rule over others"]}

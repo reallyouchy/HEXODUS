@@ -5,10 +5,12 @@ extends RefCounted
 ## The cells stay the simulation grid; `sample` turns them into one continuous landscape.
 ## Wild herds worth a hunting lodge, each in its own country.
 const GAME = ["Deer", "Bison", "Boar", "Gazelle", "Reindeer"]
-const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Deer", "Bison", "Boar", "Gazelle", "Reindeer"]
+## The grazing herd a country keeps in place. Boar and gazelle only roam.
+static func pasture(bio): return {"Jungle": "Cattle", "Swamp": "Cattle", "Marsh": "Cattle", "Bog": "Deer", "Savannah": "Cattle", "Desert": "Camels"}.get(bio, game(bio))
+const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Deer", "Bison", "Boar", "Gazelle", "Reindeer", "Camels", "Llamas", "Ivory"]
 static func game(bio): return {"Ice": "Reindeer", "Tundra": "Reindeer", "Taiga": "Reindeer", "Jungle": "Boar", "Swamp": "Boar", "Marsh": "Boar", "Bog": "Boar", "Savannah": "Gazelle", "Desert": "Gazelle", "Grassland": "Bison"}.get(bio, "Deer")
 const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
-const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa"]
+const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
 const PALETTE = {"Estuary": "54988b", "Mangroves": "367b69", "Swamp": "4c7045", "Marsh": "8f994a", "Bog": "847041", "Deep ocean": "14477c", "Shallow ocean": "218cb0", "Lake": "40bfce", "Sea ice": "cfebee", "Kelp forest": "147f87", "Seagrass": "1aaa9b", "Coral reef": "32c6c4", "Abyss": "102e5c", "Ice": "e2f2ff", "Tundra": "8a8466", "Taiga": "31553a", "Forest": "3d6430", "Grassland": "86893c", "Desert": "c9a46a", "Savannah": "aa8c47", "Jungle": "295d31", "Wetland": "4d6c42", "Mare": "5b5d63", "Regolith": "9a9a9e", "Highland": "c7c6c4", "Red dust": "b4573a", "Rust plains": "c97a4e", "Basalt": "4a4040", "Ash": "6f6a66", "Sulfur plains": "d9c25a", "Frost": "dfeaf2", "Ice sheet": "f1f7fb"}
 ## Biomes for worlds other than the home planet, from low ground to high.
@@ -278,7 +280,7 @@ func start_features(i):
   if n.bio in WETLANDS: f.Wetland = 1.0
   if n.kind == "Hills" or n.res in ["Copper", "Iron", "Gold", "Silver", "Marble"]: f.ore = f.get("ore", 0) + 1
   if n.res == "Gold": f.gold = 1.0
-  if n.res in ["Cattle", "Horses", "Sheep"] + GAME: f.game = f.get("game", 0) + 1
+  if n.res in ["Cattle", "Horses", "Sheep", "Camels", "Llamas"] + GAME: f.game = f.get("game", 0) + 1
   if n.res in ["Wheat", "Corn", "Rice"]: f.grain = 1.0
  return f
 
@@ -692,12 +694,15 @@ func generate(s, settings = {}):
    if h < SEA_ICE_T: t.bio = "Sea ice"
    elif t.kind == "Deep ocean" and e[i] < -0.44: t.bio = "Abyss"
    elif t.kind == "Shallow ocean" and r < 0.45: t.bio = "Coral reef" if h > 0.79 else ("Kelp forest" if h < 0.52 else "Seagrass")
-   t.res = "Fish" if r > (0.72 if t.kind == "Shallow ocean" else 0.88) else ""
+   # Life and oil keep to the shelf. The deep holds nothing a boat could work.
+   t.res = "Fish" if t.kind == "Shallow ocean" and r > 0.72 else ""
    if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05: t.res = "Oil" if rand.randf() < 0.6 else ""
    if t.res == "Fish":
-    var luck = absi(hash([i, world_seed, "sea life"])) % 5
-    if luck < 2 and h < 0.62 and t.kind == "Deep ocean": t.res = "Whales"
-    elif luck == 0 and h > 0.68 and t.kind == "Shallow ocean": t.res = "Pearls"
+    var luck = absi(hash([i, world_seed, "sea life"])) % 12
+    if h < 0.5 and luck < 3: t.res = "Whales"
+    elif h > 0.68 and luck < 5: t.res = ["Pearls", "Pearls", "Sea turtles", "Dyes", "Crabs"][luck]
+    elif luck == 5: t.res = "Crabs"
+    elif h > 0.56 and luck == 6: t.res = "Dyes"
    t.height = t.level if t.kind == "Lake" else 0.0
    continue
   t.kind = "Plains"
@@ -759,17 +764,17 @@ func generate(s, settings = {}):
   var options = ["Deer", "Cattle", "Wheat", "Corn", "Stone", "Sheep", "Barley"]
   match t.bio:
    "Ice", "Tundra": options = ["Furs", "Furs", "Aluminium", "Oil", "Reindeer"]
-   "Taiga": options = ["Wood", "Furs", "Furs", "Reindeer", "Coal", "Aluminium"]
-   "Forest": options = ["Wood", "Wood", "Furs", "Deer", "Coal", "Grapes" if h > 0.55 else "Potatoes"]
-   "Jungle": options = ["Cocoa", "Rice", "Spices", "Boar", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
-   "Desert": options = ["Aluminium", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Dates" if t.river >= 0 or coast else "Opals"]
-   "Savannah": options = ["Gazelle", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds"]
+   "Taiga": options = ["Amber", "Wood", "Furs", "Furs", "Reindeer", "Coal", "Aluminium"]
+   "Forest": options = ["Wood", "Wood", "Furs", "Deer", "Coal", "Silk" if h > 0.56 else "Amber", "Grapes" if h > 0.55 else "Potatoes"]
+   "Jungle": options = ["Cocoa", "Rice", "Spices", "Silk", "Ivory", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
+   "Desert": options = ["Aluminium", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Camels", "Camels", "Incense", "Dates" if t.river >= 0 or coast else "Opals"]
+   "Savannah": options = ["Ivory", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds", "Incense"]
    "Grassland": options = ["Bison", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
-   "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Boar", "Sugar" if h > 0.68 else "Rice"]
+   "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Rice", "Sugar" if h > 0.68 else "Rice"]
   if t.kind != "Plains":
-   if boundary[i] <= 3: options = ["Copper", "Tin", "Stone", "Iron", "Gold", "Silver", "Marble", "Copper", "Iron", "Emeralds", "Sapphires", "Jade"]
+   if boundary[i] <= 3: options = ["Copper", "Tin", "Stone", "Iron", "Gold", "Silver", "Marble", "Copper", "Iron", "Emeralds", "Sapphires", "Jade", "Llamas", "Llamas"]
    else: options = ["Iron", "Stone", "Uranium", "Iron", "Coal", "Marble", "Sheep"]
-   if volcanic[i]: options = ["Stone", "Gold", "Copper", "Diamonds", "Rubies"]
+   if volcanic[i]: options = ["Stone", "Gold", "Copper", "Diamonds", "Rubies", "Obsidian", "Obsidian"]
   elif boundary[i] > 5 and plates[t.plate].continental: options += ["Iron", "Uranium"]
   if t.river >= 0 and h > 0.44: options = ["Wheat", "Rice" if h > 0.62 else "Barley", "Cattle", "Dates" if t.bio == "Desert" else ("Sugar" if h > 0.75 else "Potatoes")]
   if rand.randf() < 0.48 and t.kind not in ["Mountains", "Volcano"]: t.res = options[rand.randi() % options.size()]
@@ -850,7 +855,7 @@ func generate(s, settings = {}):
   for a in tiles[id].adj:
    if tiles[a].water or a in starts or tiles[a].kind in ["Volcano", "Mountains"]: continue
    if tiles[a].res in ["Gold", "Iron", "Copper"]: continue
-   if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=[game(tiles[a].bio),"Wheat","Cattle"][m]
+   if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=[pasture(tiles[a].bio),"Wheat","Cattle"][m]
    m += 1
   provision(id)
  if opts.get("type", "earth") not in ["earth", "terra"]:

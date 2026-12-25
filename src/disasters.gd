@@ -175,6 +175,7 @@ func wild(sim, scale, rng):
    if kind == "Tornado": w.tiles[path[-1]].gale = grade
    hurt(sim, path, 14 + 8 * sev)
    if kind == "Meteorite":
+    if not w.tiles[path[0]].water: w.tiles[path[0]].res = "Meteorite"
     for f in sim.players: if path[0] in f.seen: study(sim, f, 2.0)
    recent.append({"kind": kind, "at": path[0], "city": "", "owner": -1, "sev": sev, "grade": grade, "path": path, "msg": {"Meteorite": "A meteorite has fallen. Its iron lies in the crater", "Tornado": "A tornado crossed empty country", "Wildfire": "Fire swept through the wild. New growth will follow", "Avalanche": "A mountainside came down", "Sandstorm": "A wall of dust crossed the desert"}[kind]})
    break
@@ -382,6 +383,7 @@ func strike(sim, kind, c, center, grade, rng):
    gift = "meltwater will feed the fields"
   "Meteorite":
    path = mark(sim, kind, center, c.at, sev, rng, lost)
+   if not w.tiles[path[0]].water: w.tiles[path[0]].res = "Meteorite"
    var close = w.near(path[0], c.at) < 1.6
    c.hp = max(10, c.hp - (22 if close else 10) * sev)
    if close: c.pop = max(1, c.pop - sev)

@@ -11,7 +11,9 @@ const HIRED = 3
 ## [grievance, relations, what they remember]
 const HARM = {"attack": [6.0, 9, "sent hired men against us"], "pillage": [6.0, 8, "robbed our merchants in peacetime"], "blockade": [1.2, 2, "blockaded our trade"], "wreck": [5.0, 7, "sent hired men to burn our land"], "seize": [9.0, 12, "sent hired men to carry off our people"]}
 
-static func hired(u): return u.has("mercenary")
+## Troops of any people that sail and march under no flag. They strike and pillage whom they please without a war.
+const FLAGLESS = ["Mercenary", "Soldiers of fortune", "Privateer", "Commerce raider", "Buccaneer sloop", "Barbary corsair"]
+static func hired(u): return u.has("mercenary") or u.get("kind", "") in FLAGLESS
 
 ## Whether u may strike v: enemies at war, and anyone at all when hired swords are on either side.
 static func fair(sim, u, v):
@@ -55,7 +57,7 @@ static func judge(sim, f, tier):
  var row = CAUSE[tier]
  sim.remember(f, p.id, row[1], "%s declared a %s on us" % [sim.label(p.id), row[0].to_lower()])
  if tier < 2:
-  p.legit = maxf(0.0, p.get("legit", 60.0) - row[3])
+  sim.shake(p, row[3] * 0.4)
   if tier == 0: p.faithless = sim.turn
   for other in sim.players:
    if other.id in [p.id, f.id] or not sim.met(other, p) or f.id in other.war: continue
@@ -165,7 +167,7 @@ static func play(sim, f, act):
 
 ## ---------------------------------------------------------------- hired swords
 const COMPANIES = ["Mercenaries", "Pirates"]
-static func count(sim, f): return sim.troops(f.id).filter(hired).size()
+static func count(sim, f): return sim.troops(f.id).filter(func(u): return u.has("mercenary")).size()
 
 static func vessel(sim, f):
  var best = ""
@@ -176,7 +178,7 @@ static func soldier(sim, f):
  var best = "Spearmen"
  for k in sim.UNITS:
   var u = sim.UNITS[k]
-  if u[7] == "Land" and u[2] > sim.UNITS[best][2] and not sim.Faiths.UNITS.has(k) and sim.Clans.teacher(k) < 0 and not sim.CIVS.any(func(c): return c[4] == k) and sim.has(u[0], f): best = k
+  if u[7] == "Land" and u[2] > sim.UNITS[best][2] and not sim.Faiths.UNITS.has(k) and sim.Clans.teacher(k) < 0 and not sim.unique_unit(k) and k not in FLAGLESS and sim.has(u[0], f): best = k
  return best
 
 static func price(sim, f, kind): return (16 if kind == "Mercenaries" else 20) + 9 * f.age

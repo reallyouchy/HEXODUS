@@ -20,7 +20,7 @@ const DATA = {
  "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Tin", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
  "reserve_gold": 195, "patronage": 0.32, "culture_cost": 12,
  "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 5, "mud": 3,
- "faith_share": 0.6, "faith_peoples": 2, "tourism": 2200, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,
+ "faith_share": 0.6, "faith_peoples": 2, "heritage": 60000, "heritage_lead": 15000, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,
  "wear": 0.8, "recover": 2.0, "advantage": 1.55, "invasion": 13.0, "bonus": 0.09
 }
 

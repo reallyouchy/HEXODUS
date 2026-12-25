@@ -169,7 +169,6 @@ static func stop_razing(sim, c):
 static func ripple(sim, f, c, loser, weight, deed):
  var top = sim.Life.DATA.exhaustion
  f.weariness = clampf(f.get("weariness", 0.0) + 3.0 * weight, 0.0, top)
- f.legit = maxf(0.0, f.get("legit", 60.0) - 3.0 * weight)
  for other in sim.players:
   if other.id == f.id: continue
   var near = 1.5 if other.id == loser else 1.0
@@ -285,7 +284,7 @@ static func taste(sim, c):
  var f = sim.players[c.owner]
  var temper = sim.Temperament.warmth(sim, f)
  if temper <= -8 and c.pop <= 4 and c.works.is_empty() and not sim.is_capital(c): return "raze"
- return "puppet" if f.get("legit", 60.0) < 45 or sim.towns(f.id).size() > 8 else "annex"
+ return "puppet" if sim.towns(f.id).size() > 8 else "annex"
 
 ## A puppet council chooses its own work.
 const PLANS = ["Granary", "Library", "Workshop", "Monument", "Garden", "City walls", "Market", "Temple", "Aqueduct", "Harbor", "School", "Theater", "Bank", "University", "Hospital", "Museum", "Factory", "Stock exchange", "Broadcast tower", "Research lab"]

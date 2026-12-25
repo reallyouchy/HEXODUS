@@ -68,6 +68,9 @@ func setup(globe):
    heights["~" + str(m.name)] = m.mesh.get_aabb().end.y
  troops.free()
  StoneAge.stage(meshes, people)
+ var made = meshes.keys()
+ preload("res://src/menagerie.gd").fill(meshes)
+ for k in meshes: if k not in made: heights[k] = meshes[k].get_aabb().end.y
  for k in ["Sitter_0", "Sitter_1", "Sitter_2", "Dog", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb"]: if meshes.has(k): heights[k] = meshes[k].get_aabb().end.y
  for n in 3:
   meshes["Liana_%d" % n] = preload("res://src/arbor.gd").liana(41 + n)
@@ -1201,7 +1204,7 @@ func long_wall(c, out):
 
 ## Crop choice follows the deposit, then climate, then varies by field.
 func crop_for(t, res, n):
- if meshes.has(res) and res in ["Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa"]: return res
+ if meshes.has(res) and res in ["Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"]: return res
  var bag = ["Wheat", "Greens", "Barley", "Wheat", "Corn"]
  if t.heat < 0.36: bag = ["Barley", "Potatoes", "Greens", "Barley"]
  elif t.heat > 0.72 and t.wet > 0.5: bag = ["Rice", "Rice", "Greens", "Corn"]
@@ -1500,7 +1503,7 @@ func infrastructure(i, t, res, out):
 func afloat(v, yaw, size):
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
 
-const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44, "Cotton": 44, "Sugar": 46, "Tea": 50, "Cocoa": 24, "Coffee": 28, "Spices": 34, "Grapes": 30, "Dates": 12}
+const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44, "Cotton": 44, "Sugar": 46, "Tea": 50, "Cocoa": 24, "Coffee": 28, "Spices": 34, "Grapes": 30, "Dates": 12, "Silk": 20, "Incense": 18}
 ## A resource shows across its whole tile: crops stand edge to edge, herds graze in company, ore
 ## breaks the surface in veins, and fish school wherever the water is worth a net.
 func deposit(i, t, res, out):
@@ -1508,7 +1511,7 @@ func deposit(i, t, res, out):
  var much = func(n): return maxi(1, roundi(n * g.density))
  if t.water:
   if not meshes.has(res): return
-  var schools = {"Fish": 3, "Whales": 1, "Pearls": 5}.get(res, 1)
+  var schools = {"Fish": 3, "Whales": 1, "Pearls": 5, "Crabs": 4, "Dyes": 5, "Sea turtles": 3}.get(res, 1)
   schools = much.call(schools)
   for j in schools:
    var a = j * GOLDEN + rand(i, 6) * TAU
@@ -1523,6 +1526,13 @@ func deposit(i, t, res, out):
   "Deer":
    herd(i, "Hind", much.call(5), 0.38, out)
    herd(i, "Deer", 1, 0.2, out)
+  "Camels", "Llamas", "Ivory":
+   var n = much.call({"Camels": 5, "Llamas": 6, "Ivory": 3}[res])
+   for j in n:
+    var a = j * GOLDEN + rand(i, j) * 2.0
+    var q = 0.38 * sqrt((j + 0.6) / n)
+    var v = offset(i, sin(a) * q, cos(a) * q)
+    if ground_ok(v, i, 0.02, 0.8): put(out, res, spot(v, i, rand(i, j + 60) * TAU, (1.0 if j else 1.15) * (0.75 if res == "Ivory" and j == n - 1 else 1.0), 0.0, 0.7), 1)
   "Bison", "Boar", "Gazelle", "Reindeer": herd(i, res, much.call(5), 0.38, out)
   "Wood": scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
   "Oil":

@@ -6,7 +6,7 @@ extends RefCounted
 const PATH = {
 "Themistocles": [5, "coast:1", "tech:Masonry"], "Hannibal": [5, "army:5", "met:2"], "Khalid ibn al-Walid": [6, "tech:Horseriding", "army:6"], "al-Jazari": [7, "tech:Geometry", "build:Workshop"],
 "Marco Polo": [8, "met:4", "gold:200"], "Yi Sun-sin": [9, "coast:2", "tech:Gunpowder"], "James Watt": [10, "build:Workshop", "build:University"], "Horatio Nelson": [10, "win:6", "coast:3"],
-"Sacagawea": [10, "seen:45", "peace:1"], "Roald Amundsen": [11, "seen:70", "coast:2"], "Nelson Mandela": [11, "peace:1", "legit:70"], "Neil Armstrong": [11, "tech:Rocketry", "build:Laboratory"], "Mae Jemison": [11, "project:Spacewalk", "build:Hospital"],
+"Sacagawea": [10, "seen:45", "peace:1"], "Roald Amundsen": [11, "seen:70", "coast:2"], "Nelson Mandela": [11, "peace:1", "influence:220"], "Neil Armstrong": [11, "tech:Rocketry", "build:Laboratory"], "Mae Jemison": [11, "project:Spacewalk", "build:Hospital"],
 "Imhotep": [3, "build:Workshop", "acts:build:4"], "Enheduanna": [3, "acts:worship:1", "influence:12"], "Hatshepsut": [4, "gold:40", "people:10"], "Abraham": [4, "tech:Animal Husbandry", "acts:gather:12"],
 "Hammurabi": [4, "towns:3", "govern:1"], "Zoroaster": [4, "tech:Hierarchy", "influence:15"], "Pythia": [5, "tech:Astrology", "influence:20"], "Sappho": [5, "tech:Poetry", "tech:Music"],
 "Laozi": [5, "tech:Writing", "peace:1"], "Mahavira": [5, "build:Garden", "peace:1"], "Buddha": [5, "tech:Philosophy", "health:60"], "Sun Tzu": [5, "army:4", "tech:Writing"],
@@ -23,7 +23,7 @@ const PATH = {
 "Frédéric Chopin": [10, "build:Theater", "influence:180"], "Ada Lovelace": [10, "build:University", "tech:Scientific Method"], "Florence Nightingale": [10, "build:Hospital", "health:70"], "Leo Tolstoy": [10, "win:4", "people:90"],
 "Claude Monet": [10, "build:Garden", "build:Museum"], "Pyotr Ilyich Tchaikovsky": [10, "build:Theater", "influence:220"], "Vincent van Gogh": [10, "build:Museum", "acts:farm:12"], "Nikola Tesla": [10, "build:Factory", "build:University"],
 "Gustav Klimt": [10, "gold:600", "build:Museum"], "Claude Debussy": [10, "coast:2", "build:Theater"], "Scott Joplin": [10, "build:Theater", "tech:Mechanization"], "Marie Curie": [11, "build:Laboratory", "build:University"],
-"Mahatma Gandhi": [11, "peace:1", "legit:70"], "Frida Kahlo": [11, "tech:Photography", "influence:260"], "Katherine Johnson": [11, "build:University", "tech:Computers"], "Yuri Gagarin": [11, "tech:Rocketry", "tech:Aviation"],
+"Mahatma Gandhi": [11, "peace:1", "influence:220"], "Frida Kahlo": [11, "tech:Photography", "influence:260"], "Katherine Johnson": [11, "build:University", "tech:Computers"], "Yuri Gagarin": [11, "tech:Rocketry", "tech:Aviation"],
 "Valentina Tereshkova": [11, "project:Spacewalk", "tech:Aviation"]}
 
 static func age(k): return PATH[k][0] if PATH.has(k) else 0
@@ -58,7 +58,6 @@ static func words(code):
   "wonders": return "Own %s wonder%s" % [n, "" if n == "1" else "s"]
   "peace": return "Be at peace with every people"
   "govern": return "Form a government"
-  "legit": return "Reach %s legitimacy" % n
   "health": return "A city with %s health" % n
   "holy": return "Hold your holy city"
   "charges": return "Spread the faith %s times" % n

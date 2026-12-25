@@ -38,7 +38,46 @@ static func stop(sim, at):
  if q: return {"at": at, "name": q.label, "owner": q.id, "pop": 2, "city": null}
  return null
 
-static func home_of(sim, u): return sim.nearest(sim.players[u.owner], u.at)
+## The city a merchant works from: the one its owner named, or else the nearest.
+static func home_of(sim, u):
+ var c = sim.city_at(u.get("base", -1))
+ return c if c and c.owner == u.owner else sim.nearest(sim.players[u.owner], u.at)
+
+## What a route would bring, before anyone sets out: {from, to, tiles, turns, gold, theirs, send, fetch, ideas, notes}
+static func preview(sim, u, d):
+ var f = sim.players[u.owner]
+ var from = home_of(sim, u)
+ var effort = 0.0
+ for i in d.path.slice(1):
+  var t = sim.world.tiles[i]
+  effort += {"Railroad": 0.34, "Road": 0.5, "Trail": 0.75}.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
+ var one = maxi(1, ceili(effort / maxf(1.0, sim.pace(u))))
+ var gold = d.value if sim.has("Currency", f) else 0
+ var out = {"from": from.name, "to": d.name, "tiles": d.path.size() - 1, "turns": one * 2, "gold": gold, "theirs": 0, "send": goods_guess(sim, f, from, d.city), "fetch": goods_guess(sim, f, d.city, from), "ideas": "", "notes": []}
+ if d.owner == f.id: out.notes.append("Between your own cities: food and stores even out, and half the gold")
+ elif d.owner < sim.players.size():
+  var other = sim.players[d.owner]
+  if gold and sim.has("Currency", other): out.theirs = maxi(1, int(gold * 0.35))
+  for k in sim.lore.order:
+   if k in f.tech or k not in other.tech or not sim.lore.nodes[k].needs.all(func(x): return x in f.tech): continue
+   out.ideas = k
+   break
+  out.notes.append("+2 relations and some of your culture there with every visit")
+  if f.faith and sim.faithful(from): out.notes.append("Spreads " + f.faith)
+ else: out.notes.append("+2 relations with every visit")
+ return out
+
+static func goods_guess(sim, f, here, there):
+ var u = {"uid": 0, "trade": {"cargo": {}, "trips": 0}}
+ var purse = f.stock.duplicate()
+ var shelf = here.get("stock", {}).duplicate() if here else {}
+ var owner = sim.players[here.owner] if here and here.owner < sim.players.size() else f
+ var kept = owner.stock.duplicate()
+ load_cargo(sim, f, u, here, there)
+ f.stock = purse
+ owner.stock = kept if owner != f else purse
+ if here and here.has("stock"): here.stock = shelf
+ return u.trade.cargo
 
 static func closed(sim, a, b):
  if a == b: return ""
@@ -197,7 +236,7 @@ static func mingle(sim, f, from, d):
  for pair in [[f, other], [other, f]]:
   for k in sim.lore.order:
    if k in pair[0].tech or k not in pair[1].tech or not sim.lore.nodes[k].needs.all(func(x): return x in pair[0].tech): continue
-   pair[0].progress[k] = pair[0].progress.get(k, 0.0) + 1.5
+   sim.lore.share(pair[0], k, 1.5, pair[1])
    if pair[0] == f: note = "word of " + k
    break
  return note

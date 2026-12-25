@@ -47,10 +47,13 @@ void fragment(){
 	if(look==1||look==3){shine=col;col=vec3(0.);}
 	// It fades where it meets the ground, a tree or a wall, and never cuts them with an edge.
 	vec4 back=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(behind,SCREEN_UV).r*2.-1.,1.);
-	float gap=VERTEX.z-back.z/back.w;
+	// Open sky lies at no distance at all on some cards, so the division is kept away from zero.
+	float gap=abs(back.w)<1e-5?9.:clamp(VERTEX.z-back.z/back.w,-9.,9.);
 	float soft=look==3?1.:smoothstep(0.,look==1?.03:.16,gap+(look==1?.03:.05)*z);
-	ALBEDO=min(col,vec3(1.));
-	EMISSION=shine;
+	// A bad number here would spread through the glow over the whole picture.
+	if(!(a>=0.)||!(a<=9.)||!(soft>=0.)||!(shine.g>=0.)||!(col.g>=0.))discard;
+	ALBEDO=clamp(col,vec3(0.),vec3(1.));
+	EMISSION=clamp(shine,vec3(0.),vec3(2.));
 	NORMAL=round_;
 	ROUGHNESS=1.;
 	SPECULAR=0.;

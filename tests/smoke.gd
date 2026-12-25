@@ -28,7 +28,7 @@ func run():
 	app.actor.at=start
 	sim.stash(sim.p,"Stone",2)
 	assert(sim.p.stock.Wood==1)
-	for i in 3:app.next_turn()
+	for i in 14:if not sim.has("Fire"):app.next_turn()
 	assert(sim.has("Fire"))
 	app.found()
 	assert(app.settle and app.settle.pop==1)

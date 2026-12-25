@@ -261,7 +261,8 @@ static func seal(sim, f, g, d):
   var b = side[1]
   for k in side[2].goods:
    sim.spend(a, k, side[2].goods[k])
-   sim.gain(b, k, side[2].goods[k])
+   # Goods that change hands over the table are carried to the capital.
+   sim.gain(b, k, side[2].goods[k], sim.capital(b.id))
   for t in side[2].terms: honor(sim, a, b, t)
  for k in PACTS: if k in d.pacts: swear(sim, f, g, k)
  var kind = 2 + mini(6, int((d.give.goods.size() + d.take.goods.size() + d.pacts.size())))

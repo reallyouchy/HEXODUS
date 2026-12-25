@@ -7,11 +7,9 @@ const Gifts = preload("res://src/gifts.gd")
 const Data = preload("res://src/discoveries.gd")
 const BRANCHES = {"Science": "79d5cb", "Culture": "edbf78"}
 var nodes = {}
-var costs = {}
 var reqs = {}
 const WAIVE = 24
-const VALUE={"Wood":3,"Stone":3,"Copper":6,"Tin":7,"Iron":10,"Coal":6,"Oil":9,"Uranium":30,"Horses":8,"Bronze":14,"Steel":22,"Aluminium":18,"Components":50}
-const FIXED = {"Hunting & Gathering": [{}, []], "Stone Tools": [{"Stone": 1}, []], "Fire": [{"Stone": 1, "Wood": 1}, [["a:forage:1"], ["a:kill:1"]]], "Language": [{}, [["q:2"]]]}
+const FIXED = {"Hunting & Gathering": [], "Stone Tools": [], "Fire": [["a:forage:1"], ["a:kill:1"]], "Language": [["q:2"]]}
 var order = []
 
 func _init():
@@ -52,34 +50,16 @@ func migrate(f):
  if not nodes.has(f.target) or f.target in known or not nodes[f.target].needs.all(func(k): return k in known):
   f.target = order.filter(func(k): return k not in known and nodes[k].needs.all(func(v): return v in known)).front() if known.size() < order.size() else ""
 
-## Each discovery gets a material cost and practice requirements.
+## Practice asked before a discovery can be studied. Stores of goods are never asked for.
 func plan():
- var tiers=[["Stone","Wood"],["Stone","Wood"],["Copper","Tin","Stone"],["Copper","Tin","Wood","Stone"],["Iron","Bronze","Stone","Wood"],["Iron","Copper","Coal","Bronze"],["Steel","Coal","Iron","Bronze"],["Steel","Iron","Coal","Oil"],["Aluminium","Steel","Oil","Coal"],["Aluminium","Copper","Steel","Oil"],["Aluminium","Components","Steel","Uranium"]]
  for name in order:
   var n = nodes[name]
-  var cost = {}
   var ways = []
   for way in n.ways:
-   var keep = []
-   for c in way:
-    var q = c.split(":")
-    if q[0] == "s" and n.ways.size() == 1: cost[q[1]] = cost.get(q[1], 0) + (int(q[2]) if q.size() > 2 else 1)
-    else: keep.append(c)
+   var keep = way.filter(func(c): return not c.begins_with("s:"))
    if keep: ways.append(keep)
-  var tier = tiers[clampi(n.age * tiers.size() / 15, 0, tiers.size() - 1)]
-  var h = absi(hash(name))
-  var amt = 1 + n.age / 2
-  var m = tier[h % tier.size()]
-  cost[m] = cost.get(m, 0) + amt
-  if n.age > 0:
-   var m2 = tier[(h / 7) % tier.size()]
-   if m2 != m: cost[m2] = cost.get(m2, 0) + maxi(1, amt / 2)
-  if FIXED.has(name):
-   cost = FIXED[name][0].duplicate()
-   ways = FIXED[name][1].duplicate(true)
-  elif not ways:
-   ways = [["p:%d" % maxi(1, n.age * 2)]]
-  costs[name] = cost
+  if FIXED.has(name): ways = FIXED[name].duplicate(true)
+  elif not ways: ways = [["p:%d" % maxi(1, n.age * 2)]]
   reqs[name] = ways
 
 func work(name):
@@ -184,13 +164,11 @@ func teachers(sim, f, name):
   if id < sim.players.size() and name in sim.players[id].tech: out.append(id)
  return out
 
-## [ready to learn, prerequisites met, requirement met, affordable]
+## [ready to learn, prerequisites met, requirement met]
 func status(sim, f, name, ctx):
- var n = nodes[name]
- var pre = n.needs.all(func(x): return x in f.tech)
+ var pre = nodes[name].needs.all(func(x): return x in f.tech)
  var req = requirement_met(sim, f, ctx, name)
- var ok = affordable(f, name)
- return [pre and req and ok and name not in f.tech, pre, req, ok]
+ return [pre and req and name not in f.tech, pre, req]
 
 func requirement_met(sim, f, ctx, name):
  if reqs[name].is_empty(): return true
@@ -199,46 +177,53 @@ func requirement_met(sim, f, ctx, name):
   if way.all(func(c): return clause_met(sim, f, ctx, c)): return true
  return false
 
-## Gold that would buy whatever materials are missing for a discovery.
-func shortfall(f, name):
-	# Before minting, a community can develop substitutes through practice.
- if "Currency" not in f.tech and f.get("wait", {}).get(name, 0) >= 5: return 0
- var g = 0
- for k in costs[name]: g += maxi(0, costs[name][k] - held(f, k)) * VALUE.get(k, 10) * 2
- return g
+func cost_text(name): return "%d science" % price(name)
 
-func affordable(f, name):
- return shortfall(f, name) == 0 or ("Currency" in f.tech and f.stock.get("Gold", 0) >= shortfall(f, name))
+## What a discovery costs in science, and nothing else. Early ones take a small band a turn or two; the last
+## ones ask a great nation's whole output for several turns.
+const EARLY = {"Hunting & Gathering": 2, "Stone Tools": 3, "Fire": 4}
+const STEP = [4, 7, 14, 28, 52, 92, 150, 240, 380, 560, 900, 1700, 3000, 4800, 7500]
+func price(name):
+ if EARLY.has(name): return EARLY[name]
+ var n = nodes[name]
+ return roundi(STEP[clampi(n.age, 0, STEP.size() - 1)] * (1.0 + 0.06 * maxi(0, n.needs.size() - 1)))
 
-func cost_text(name):
- var parts = []
- for k in costs[name]: parts.append("%d %s" % [costs[name][k], k.to_lower()])
- return ", ".join(parts) if parts else "free"
+## Science a people makes each turn: one for every resident, and more from schools, specialists, gifts and trade.
+func output(sim, f):
+ var total = 0.0
+ for c in sim.towns(f.id): total += maxf(0.0, sim.income(c)[2])
+ if "Lunar port" in f.projects: total += 15
+ if "Technological Singularity" in f.tech: total += 25
+ # A band without a home still learns something every season.
+ return maxf(1.0, total) * sim.speed
 
-const School = preload("res://src/schooling.gd")
-## Turns of study a discovery asks of a people with no education at all. The first three come in a turn each.
-func length(name): return 1.0 if name in ["Hunting & Gathering", "Stone Tools", "Fire"] else 2.0 + ceilf(nodes[name].age * 0.4)
 ## How much of it is done, from 0 to 1. What neighbours teach counts too.
-func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / length(name) + f.get("progress", {}).get(name, 0.0) / 6.0, 0.0, 1.0)
+func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / price(name) + f.get("progress", {}).get(name, 0.0) / 6.0, 0.0, 1.0)
 func begun(f, name): return f.get("study", {}).has(name)
-func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * length(name) / School.pace(sim, f) - 0.001))
+func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / output(sim, f) - 0.001))
 
-## Pay for a discovery and open the books. It is paid once, however often the goal changes.
-func begin(sim, f, name):
+## Open the books on a discovery. What has been learned of it is kept, however often the goal changes.
+func begin(_sim, f, name):
  if begun(f, name): return
- var gold = shortfall(f, name)
- for k in costs[name]: sim.spend(f, k, mini(costs[name][k], held(f, k)))
- f.stock.Gold -= gold
  if not f.has("study"): f.study = {}
  f.study[name] = 0.0
+
+## What another people teaches of a discovery they have. A teacher far ahead can hand it over whole; near equals can
+## spare their neighbour half the work and no more. Progress runs to 6, which is the whole price.
+const LEAP = 8
+func share(f, name, n, teacher):
+ if not f.has("progress"): f.progress = {}
+ var now = f.progress.get(name, 0.0)
+ var most = 6.0 if teacher.tech.size() - f.tech.size() >= LEAP else 3.0
+ f.progress[name] = maxf(now, minf(most, now + n))
 
 func grant(f, name):
  if name in f.tech: return
  f.tech.append(name)
  for field in ["progress", "wait", "study"]: f.get(field, {}).erase(name)
 
-## One turn of learning. Each people studies one discovery at a time, as fast as its education allows. Rivals
-## choose for themselves; a human's goal begins by itself once it can be paid for. Returns names learned this turn.
+## One turn of learning. Each people studies one discovery at a time, with all the science its cities make. Rivals
+## choose for themselves; a human's goal begins by itself once its requirement is met. Returns names learned this turn.
 func advance(sim, f):
  var ctx = context(sim, f)
  if not f.has("progress"): f.progress = {}
@@ -251,24 +236,27 @@ func advance(sim, f):
    found.append(k)
  for name in order:
   if name in f.tech or begun(f, name): continue
-  if nodes[name].needs.all(func(x): return x in f.tech) and (not requirement_met(sim, f, ctx, name) or ("Currency" not in f.tech and shortfall(f, name) > 0)): f.wait[name] = f.wait.get(name, 0) + 1
+  if nodes[name].needs.all(func(x): return x in f.tech) and not requirement_met(sim, f, ctx, name): f.wait[name] = f.wait.get(name, 0) + 1
  var goal = f.get("target", "")
  if f.id >= sim.humans and not (begun(f, goal) and goal not in f.tech):
   goal = ""
   var best = INF
   for name in order:
    if name in f.tech or not status(sim, f, name, ctx)[0]: continue
-   var s = shortfall(f, name) + (0.0 if name in sim.SPINE else 2.0)
+   var s = price(name) * (1.0 - done(f, name)) * (0.7 if name in sim.SPINE else 1.0)
    if s < best:
     best = s
     goal = name
   if goal: f.target = goal
  if not nodes.has(goal) or goal in f.tech: return found
  if not begun(f, goal):
-  if not status(sim, f, goal, ctx)[0] or (f.id < sim.humans and shortfall(f, goal) > 0): return found
+  if not status(sim, f, goal, ctx)[0]: return found
   begin(sim, f, goal)
- f.study[goal] += School.pace(sim, f)
+ # Science left over from one discovery goes to the next.
+ f.study[goal] += output(sim, f) + f.get("knowledge", 0.0)
+ f.knowledge = 0.0
  if done(f, goal) >= 0.999:
+  f.knowledge = minf(output(sim, f), maxf(0.0, f.study[goal] + f.get("progress", {}).get(goal, 0.0) / 6.0 * price(goal) - price(goal)))
   grant(f, goal)
   found.append(goal)
  return found
@@ -358,7 +346,7 @@ func suggest(sim, f):
   if name in f.tech: continue
   var st = status(sim, f, name, ctx)
   if not st[1]: continue
-  var s = float(shortfall(f, name)) + (0.0 if st[2] else 500.0)
+  var s = price(name) * (1.0 - done(f, name)) + (0.0 if st[2] else 9000.0)
   if name in sim.SPINE: s *= 0.6
   if s < score:
    score = s

@@ -4,7 +4,7 @@ extends RefCounted
 ## Every rule here reads the land itself, so the map decides what a people can build.
 const Planet = preload("res://src/planet.gd")
 
-## Resource: [group, food, industry, gold, scholarship, culture, best infrastructure, cash crop or treasure]
+## Resource: [group, food, industry, gold, science, culture, best infrastructure, cash crop or treasure]
 const RES = {
 "Wheat": ["Plant", 0, 0, 0, 0, 0, "Farm", false], "Rice": ["Plant", 0, 0, 0, 0, 0, "Farm", false], "Corn": ["Plant", 0, 0, 0, 0, 0, "Farm", false],
 "Barley": ["Plant", 0, 0, 1, 0, 0, "Farm", false], "Potatoes": ["Plant", 1, 0, 0, 0, 0, "Farm", false],
@@ -19,18 +19,24 @@ const RES = {
 "Tin": ["Material", 0, 1, 0, 0, 0, "Mine", false], "Iron": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Coal": ["Material", 0, 2, 0, 0, 0, "Mine", false],
 "Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Emeralds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Jade": ["Material", 0, 0, 2, 0, 3, "Mine", true], "Sapphires": ["Material", 0, 0, 3, 1, 1, "Mine", true], "Rubies": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Opals": ["Material", 0, 0, 3, 0, 2, "Mine", true],
 "Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false],
-"Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 6, 0, 2, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true]}
+"Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 6, 0, 2, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true],
+"Crabs": ["Animal", 2, 0, 1, 0, 0, "Fishing boats", true], "Dyes": ["Animal", 0, 0, 3, 0, 2, "Fishing boats", true], "Sea turtles": ["Animal", 1, 0, 1, 0, 1, "Fishing boats", true],
+"Camels": ["Animal", 0, 1, 2, 0, 0, "Pasture", false], "Llamas": ["Animal", 1, 2, 0, 0, 0, "Pasture", false],
+"Ivory": ["Animal", 0, 0, 4, 0, 1, "Hunting lodge", true], "Silk": ["Animal", 0, 0, 4, 0, 1, "Plantation", true], "Incense": ["Plant", 0, 0, 2, 0, 2, "Plantation", true],
+"Obsidian": ["Material", 0, 2, 1, 0, 1, "Mine", true], "Amber": ["Material", 0, 0, 3, 0, 1, "Mine", true], "Meteorite": ["Material", 0, 3, 0, 3, 0, "Mine", false]}
+## Game that roams. It is hunted where it is met and never lies on a tile as a deposit.
+const WILD = ["Boar", "Gazelle"]
 const GEMS = ["Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds"]
-const ORES = ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds", "Uranium", "Aluminium", "Oil"]
+const ORES = ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds", "Uranium", "Aluminium", "Oil", "Obsidian", "Amber", "Meteorite"]
 ## What a shaft may strike, by weight. "" is bare rock. The ground then leans the odds one way or another.
-const VEINS = {"Iron": 18.0, "Copper": 16.0, "Coal": 11.0, "Tin": 9.0, "Silver": 6.0, "Aluminium": 5.0, "Gold": 4.0, "Uranium": 2.5, "Jade": 2.0, "Emeralds": 1.6, "Rubies": 1.4, "Sapphires": 1.4, "Opals": 1.0, "Diamonds": 0.6, "": 16.0}
+const VEINS = {"Iron": 18.0, "Copper": 16.0, "Coal": 11.0, "Tin": 9.0, "Silver": 6.0, "Aluminium": 5.0, "Gold": 4.0, "Uranium": 2.5, "Jade": 2.0, "Emeralds": 1.6, "Rubies": 1.4, "Sapphires": 1.4, "Opals": 1.0, "Diamonds": 0.6, "Obsidian": 0.6, "Amber": 0.6, "": 16.0}
 const LEANS = {
-"volcano": {"Gold": 2.4, "Copper": 1.8, "Diamonds": 4.0, "Opals": 3.0, "Rubies": 2.0, "Silver": 1.5, "Coal": 0.2},
+"volcano": {"Obsidian": 9.0, "Gold": 2.4, "Copper": 1.8, "Diamonds": 4.0, "Opals": 3.0, "Rubies": 2.0, "Silver": 1.5, "Coal": 0.2},
 "mountain": {"Silver": 1.8, "Emeralds": 2.0, "Sapphires": 1.8, "Gold": 1.4, "Tin": 1.4, "Jade": 1.5},
 "river": {"Gold": 1.5, "Jade": 2.5, "Tin": 1.3},
 "tropic": {"Diamonds": 3.0, "Emeralds": 2.5, "Rubies": 2.6, "Sapphires": 2.6, "Aluminium": 2.4, "Coal": 0.6},
 "Desert": {"Opals": 5.0, "Copper": 1.6, "Gold": 1.6, "Uranium": 1.8, "Coal": 0.4, "Jade": 0.5},
-"Forest": {"Coal": 2.0, "Iron": 1.3, "Jade": 1.4}, "Taiga": {"Coal": 2.0, "Iron": 1.3, "Diamonds": 2.0}, "Grassland": {"Iron": 1.4, "Coal": 1.4, "Tin": 1.3},
+"Forest": {"Coal": 2.0, "Iron": 1.3, "Jade": 1.4, "Amber": 3.0}, "Taiga": {"Amber": 4.0, "Coal": 2.0, "Iron": 1.3, "Diamonds": 2.0}, "Grassland": {"Iron": 1.4, "Coal": 1.4, "Tin": 1.3},
 "Tundra": {"Aluminium": 1.5, "Silver": 1.6, "Diamonds": 2.4, "Uranium": 1.5}, "Ice": {"Aluminium": 1.5, "Silver": 1.4, "Uranium": 1.6},
 "Swamp": {"Coal": 2.6, "": 1.5}, "Marsh": {"Coal": 2.4, "": 1.5}, "Bog": {"Coal": 2.6, "": 1.4}}
 
@@ -99,15 +105,15 @@ const GREEN = ["Grassland", "Savannah", "Forest", "Jungle", "Marsh", "Swamp", "B
 ## near asks for something beside the tile, any accepts one of several conditions.
 const INFRA = {
 "Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows soil, water and climate", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra"]},
-"Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
-"Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Boar", "Gazelle", "Reindeer"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
-"Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates"], "gold": 3, "food": 1},
+"Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
+"Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
+"Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
 "Mine": {"tech": "Metallurgy", "note": "+2 industry, and whatever lies below. Nobody knows until the shaft is sunk", "kinds": ["Hills", "Plains"], "prod": 2},
 "Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Construction", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
-"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls"], "food": 2, "gold": 1},
+"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
-"Moai": {"tech": "Sculpture", "note": "+3 influence and +1 scholarship. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
+"Moai": {"tech": "Sculpture", "note": "+3 influence and +1 science. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
 "Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
 "Canal garden": {"tech": "Agriculture", "note": "+4 food from ditches that carry the river inland", "kinds": ["Plains"], "near": ["river"], "food": 4},
 "Reef islet": {"tech": "Fishing", "note": "+3 food, +1 industry and +1 gold. Basalt islets raised on the shallows", "water": true, "near": ["coast"], "food": 3, "prod": 1, "gold": 1},
@@ -116,7 +122,7 @@ const INFRA = {
 "Platform mound": {"tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
 "Standing stone": {"tech": "Stone Tools", "note": "+1 influence. One tall stone, raised by a camp and left standing for ever", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 1, "camp": true, "old": true},
 "Stone alignment": {"tech": "Language", "note": "+2 influence. Rows of stones that a camp sets toward the rising sun", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "camp": true, "old": true},
-"Stone circle": {"tech": "Ritual", "note": "+2 influence and +1 scholarship. A ring of stones where bands meet each year", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "lore": 1, "camp": true, "old": true},
+"Stone circle": {"tech": "Ritual", "note": "+2 influence and +1 science. A ring of stones where bands meet each year", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "lore": 1, "camp": true, "old": true},
 "Earth mound": {"tech": "Shelter", "note": "+1 influence. Basket upon basket of earth, heaped over a place that matters", "kinds": ["Plains", "Hills"], "cult": 1, "old": true},
 "Earth tomb": {"tech": "Ritual", "note": "+2 influence. A stone chamber under a grass mound, where the ancestors lie", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 2, "old": true},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
@@ -144,9 +150,9 @@ const GROUND = {
 const PAIRS = {
 "Watermill": [["Farm", "food", 3]], "Garden": [["Farm", "culture", 2], ["Plantation", "culture", 3]], "Granary": [["Farm", "food", 3]], "Workshop": [["Mine", "industry", 3], ["Quarry", "industry", 3], ["Lumber mill", "industry", 3]],
 "Sawmill": [["Lumber mill", "industry", 4]], "Stable": [["Pasture", "industry", 3]], "Market": [["Plantation", "gold", 4], ["Pasture", "gold", 2]], "Sacred site": [["Farm", "culture", 2], ["Quarry", "culture", 2]],
-"Observatory": [["Fort", "scholarship", 3], ["Mine", "scholarship", 2]], "Barracks": [["Fort", "industry", 2]], "Foundry": [["Mine", "industry", 4]], "Factory": [["Coal plant", "industry", 5], ["Mine", "industry", 3]],
-"Refinery": [["Oil well", "industry", 5]], "University": [["Farm", "scholarship", 2], ["Hunting lodge", "scholarship", 2]], "Manor": [["Farm", "gold", 3], ["Pasture", "gold", 3], ["Plantation", "gold", 3]],
-"Laboratory": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Research lab": [["Solar farm", "scholarship", 4], ["Nuclear plant", "scholarship", 5]], "Library": [["Farm", "scholarship", 1]], "Park": [["Lumber mill", "culture", 3], ["Hunting lodge", "culture", 3]]}
+"Observatory": [["Fort", "science", 3], ["Mine", "science", 2]], "Barracks": [["Fort", "industry", 2]], "Foundry": [["Mine", "industry", 4]], "Factory": [["Coal plant", "industry", 5], ["Mine", "industry", 3]],
+"Refinery": [["Oil well", "industry", 5]], "University": [["Farm", "science", 2], ["Hunting lodge", "science", 2]], "Manor": [["Farm", "gold", 3], ["Pasture", "gold", 3], ["Plantation", "gold", 3]],
+"Laboratory": [["Solar farm", "science", 4], ["Nuclear plant", "science", 5]], "Research lab": [["Solar farm", "science", 4], ["Nuclear plant", "science", 5]], "Library": [["Farm", "science", 1]], "Park": [["Lumber mill", "culture", 3], ["Hunting lodge", "culture", 3]]}
 ## The land each wonder asks for. A wonder replaces whatever stood on its tile.
 ## Buildings that can only stand on finished infrastructure. The others also fit in the city center.
 const TIED = ["Sawmill", "Stable"]
@@ -292,7 +298,7 @@ static func improve_check(sim, id, k):
 
 static func road(t): return t.get("road", "")
 
-## What infrastructure and a deposit add to a worked tile: [food, industry, gold, scholarship, culture].
+## What infrastructure and a deposit add to a worked tile: [food, industry, gold, science, culture].
 static func yields(sim, t, f):
  var v = [0, 0, 0, 0, 0]
  var key = sim.shown_res(t, f)

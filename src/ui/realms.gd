@@ -64,7 +64,7 @@ static func left(app, scale):
   "planetary": say.call("Structures: %d   ·   worlds surveyed: %d   ·   %+d energy a turn" % [r.built.values().reduce(func(s, a): return s + a.size(), 0), f.space.probed.size(), R.income(sim, f).Energy], ui.TEXT, 40)
   "stellar": say.call("%d systems claimed   ·   the next costs %d antimatter   ·   %+.1f a turn" % [r.claims.size(), R.claim_cost(f), R.income(sim, f).Antimatter], ui.TEXT, 40)
   "galactic": say.call("%d of %d clusters joined to home by open filaments   ·   %+d dark energy a turn" % [R.network(sim, f).size(), sim.cosmos.nodes.size(), R.income(sim, f)["Dark energy"]], ui.TEXT, 40)
- say.call("At home:  +%d food,  +%d production,  +%d scholarship" % [R.yields(sim, f, "food"), R.yields(sim, f, "prod"), R.yields(sim, f, "sch")], ui.SEA, 24, 13)
+ say.call("At home:  +%d food,  +%d production,  +%d science" % [R.yields(sim, f, "food"), R.yields(sim, f, "prod"), R.yields(sim, f, "sch")], ui.SEA, 24, 13)
  at[0] += 6
  ui.txt(d, "UNDER WAY", 14, at[0], 300, 22, 13, ui.GOLD)
  at[0] += 24
@@ -275,7 +275,7 @@ static func cosmos(app):
  var node = R.node_of(sim, g.name)
  var chart = f.stars.get("charted", {})
  var facts = ["Home. Filaments of galaxies run out from here between vast empty voids."] if i == 0 else ["%d million light years away" % int(g.pos.length() * 3.26)]
- if chart.has(g.name): facts.append("Charted on turn %d   ·   +3 scholarship" % chart[g.name])
+ if chart.has(g.name): facts.append("Charted on turn %d   ·   +3 science" % chart[g.name])
  facts.append("The Hush holds this cluster" if node in R.state(f).hush else ("This cluster is joined to home" if R.network(sim, f).has(node) else "No open filament leads here yet"))
- var missions = [["Wormhole expedition", "Space", "%d components   ·   %s   ·   charts this galaxy, +3 scholarship" % [cs.EXPEDITION.components, turns(cs.turns_to(i))], cs.check(sim, f, g.name), app.launch_expedition]] if i and not chart.has(g.name) else []
+ var missions = [["Wormhole expedition", "Space", "%d components   ·   %s   ·   charts this galaxy, +3 science" % [cs.EXPEDITION.components, turns(cs.turns_to(i))], cs.check(sim, f, g.name), app.launch_expedition]] if i and not chart.has(g.name) else []
  right(app, "galactic", g.name, g.name if known or i == 0 or chart.has(g.name) else "Unnamed galaxy", g.kind + (" galaxy in a cluster" if g.cluster else " galaxy on a filament"), facts, missions)

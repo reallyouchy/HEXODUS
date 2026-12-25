@@ -12,7 +12,7 @@ const MARKS = {
 "The Coiled Serpent": ["serpent", false], "The High Peak": ["peak", false], "The Star Road": ["compass", false], "The Deep Tide": ["tide", false], "The Horned Crown": ["antlers", false]}
 
 ## Effects in settlements that follow the faith (or, for sites, that hold the site). Yields are
-## [food, industry, gold, scholarship, influence x10%]. Keys: all, coast, river, hills, big (8+ residents),
+## [food, industry, gold, science, influence x10%]. Keys: all, coast, river, hills, big (8+ residents),
 ## war, peace, per ([yield index, residents who follow for each +1]), with ([buildings, yield]).
 ## Whole-people effects: spread, preach, power, home, heal, price, zeal. Local: health, content.
 const BELIEFS = {
@@ -23,25 +23,25 @@ const BELIEFS = {
 "Lord of the tides": ["+2 food and +2 gold in faithful coastal cities", {"coast": [2, 0, 2, 0, 0]}, 1, "tide"],
 "High places": ["+3 industry and +10% influence beside hills", {"hills": [0, 3, 0, 0, 1]}, 1, "peak"],
 "Ancestor veneration": ["+10% influence, happier residents", {"all": [0, 0, 0, 0, 1], "content": 6}, 1, "candles"],
-"Ahimsa": ["+2 food and +2 scholarship while at peace", {"peace": [2, 0, 0, 2, 0]}, 1, "ahimsa"],
+"Ahimsa": ["+2 food and +2 science while at peace", {"peace": [2, 0, 0, 2, 0]}, 1, "ahimsa"],
 "Ritual purity": ["+12 health", {"health": 12}, 1, "lotus"],
 "Caravans of faith": ["Faith spreads faster. +1 gold", {"spread": 1, "all": [0, 0, 1, 0, 0]}, 1, "wagons"],
 "Festival calendar": ["+1 food and +10% influence", {"all": [1, 0, 0, 0, 1]}, 1, "feast"],
 "Almsgiving": ["+6 health and happier residents", {"health": 6, "content": 5}, 1, "alms"],
-"Illumination": ["+1 scholarship per follower at home", {"per": [3, 1]}, 2, "lamp"],
+"Illumination": ["+1 science per follower at home", {"per": [3, 1]}, 2, "lamp"],
 "Tithe": ["+1 gold for every follower at home", {"per": [2, 1]}, 2, "tithe"],
-"Monastic scriptoria": ["+5 scholarship, +4 more with a Library or School", {"all": [0, 0, 0, 5, 0], "with": [["Library", "School"], [0, 0, 0, 4, 0]]}, 2, "scrolls"],
+"Monastic scriptoria": ["+5 science, +4 more with a Library or School", {"all": [0, 0, 0, 5, 0], "with": [["Library", "School"], [0, 0, 0, 4, 0]]}, 2, "scrolls"],
 "Divine craftsmen": ["+1 industry for every follower at home", {"per": [1, 1]}, 2, "forge"],
-"Oracles and omens": ["+7 scholarship in faithful cities", {"all": [0, 0, 0, 7, 0]}, 2, "eye"],
+"Oracles and omens": ["+7 science in faithful cities", {"all": [0, 0, 0, 7, 0]}, 2, "eye"],
 "Healing shrines": ["Troops recover 10 more health each turn. +8 health", {"heal": 10, "health": 8}, 2, "heal"],
 "Defender of the faith": ["Troops gain +12 power on home soil", {"home": 12}, 2, "shield"],
 "Missionary zeal": ["Every spread of the faith converts 3 more residents", {"preach": 3, "spread": 1}, 2, "horn"],
 "Cathedral builders": ["+3 gold and +20% influence. +5 gold more with a Temple", {"all": [0, 0, 3, 0, 2], "with": [["Temple"], [0, 0, 5, 0, 0]]}, 2, "basilica"],
-"Sabbath rest": ["Much happier residents, +4 scholarship and +6 health", {"health": 6, "content": 10, "all": [0, 0, 0, 4, 0]}, 2, "moons"],
+"Sabbath rest": ["Much happier residents, +4 science and +6 health", {"health": 6, "content": 10, "all": [0, 0, 0, 4, 0]}, 2, "moons"],
 "Sacred kingship": ["+80% influence and +4 gold in faithful cities", {"all": [0, 0, 4, 0, 8]}, 3, "crown"],
 "Holy war": ["+12 industry at war. Troops gain +8 power", {"war": [0, 12, 0, 0, 0], "power": 8}, 3, "sword"],
 "Warrior saints": ["Holy units cost 40% less and hit much harder", {"price": 0.6, "zeal": 14, "power": 3}, 3, "halo"],
-"Urban ministry": ["+12 gold and +10 scholarship in cities of 8 or more", {"big": [0, 0, 12, 10, 0]}, 3, "forum"],
+"Urban ministry": ["+12 gold and +10 science in cities of 8 or more", {"big": [0, 0, 12, 10, 0]}, 3, "forum"],
 "Mystery rites": ["+10% influence for every follower at home, happier residents", {"per": [4, 1], "content": 6}, 3, "masks"],
 "Mandate of Heaven": ["+6 of every yield in cities of 8 or more, and steadier rule", {"big": [6, 6, 6, 6, 2], "content": 6}, 3, "heaven"],
 "Promised land": ["+8 food and +6 industry in faithful cities", {"all": [8, 6, 0, 0, 0]}, 3, "zion"]}
@@ -63,12 +63,12 @@ static func strength(sim, u, f):
 ## Holy places of the world. Each can be raised once, like any wonder: [effect, details, icon, where].
 const HOLY = {
 "Göbekli Tepe": ["+3 food and +2 industry", {"all": [3, 2, 0, 0, 0]}, "gobekli", "Anatolia"],
-"Oracle of Delphi": ["+5 scholarship", {"all": [0, 0, 0, 5, 0]}, "delphi", "Greece"],
+"Oracle of Delphi": ["+5 science", {"all": [0, 0, 0, 5, 0]}, "delphi", "Greece"],
 "Temple of Solomon": ["+3 gold and +30% influence", {"all": [0, 0, 3, 0, 3]}, "solomon", "Jerusalem"],
 "Church of the Holy Sepulchre": ["+6 gold", {"all": [0, 0, 6, 0, 0]}, "sepulchre", "Jerusalem"],
-"Great Mosque of Djenné": ["+3 gold and +3 scholarship", {"all": [0, 0, 3, 3, 0]}, "djenne", "Mali"],
-"Great Mosque of Samarra": ["+4 scholarship and +10% influence", {"all": [0, 0, 0, 4, 1]}, "samarra", "Iraq"],
-"Mahabodhi Temple": ["+3 scholarship, happier residents", {"all": [0, 0, 0, 3, 0], "content": 8}, "mahabodhi", "Bodh Gaya"],
+"Great Mosque of Djenné": ["+3 gold and +3 science", {"all": [0, 0, 3, 3, 0]}, "djenne", "Mali"],
+"Great Mosque of Samarra": ["+4 science and +10% influence", {"all": [0, 0, 0, 4, 1]}, "samarra", "Iraq"],
+"Mahabodhi Temple": ["+3 science, happier residents", {"all": [0, 0, 0, 3, 0], "content": 8}, "mahabodhi", "Bodh Gaya"],
 "Varanasi ghats": ["+3 food and +10 health. +3 gold on a river", {"all": [3, 0, 0, 0, 0], "health": 10, "river": [0, 0, 3, 0, 0]}, "ghats", "India"],
 "Ise Grand Shrine": ["+40% influence", {"all": [0, 0, 0, 0, 4]}, "ise", "Japan"],
 "Harmandir Sahib": ["+4 food, happier residents", {"all": [4, 0, 0, 0, 0], "content": 6}, "harmandir", "Amritsar"],
@@ -77,29 +77,29 @@ const HOLY = {
 "Borobudur": ["+2 food and +30% influence", {"all": [2, 0, 0, 0, 3]}, "borobudur", "Java"],
 "Shwedagon Pagoda": ["+4 gold and +10% influence", {"all": [0, 0, 4, 0, 1]}, "shwedagon", "Yangon"],
 "Karnak": ["+3 industry and +20% influence", {"all": [0, 3, 0, 0, 2]}, "karnak", "Egypt"],
-"Newgrange": ["+4 food and +2 scholarship beside hills, +2 food elsewhere", {"all": [2, 0, 0, 0, 0], "hills": [2, 0, 0, 2, 0]}, "newgrange", "Ireland"],
+"Newgrange": ["+4 food and +2 science beside hills, +2 food elsewhere", {"all": [2, 0, 0, 0, 0], "hills": [2, 0, 0, 2, 0]}, "newgrange", "Ireland"],
 "Lalibela": ["+4 industry beside hills, +10% influence and +2 gold", {"all": [0, 0, 2, 0, 1], "hills": [0, 4, 0, 0, 0]}, "lalibela", "Ethiopia"],
 "Teotihuacan": ["+4 industry and +2 food", {"all": [2, 4, 0, 0, 0]}, "teotihuacan", "Mexico"],
 "Uppsala temple": ["+4 industry, troops trained by faith are +2 stronger", {"all": [0, 4, 0, 0, 0], "power": 2}, "uppsala", "Sweden"],
-"Mount Athos": ["+3 scholarship and +9 health", {"all": [0, 0, 0, 3, 0], "health": 9}, "athos", "Greece"],
-"Ellora Caves": ["+3 industry and +3 scholarship", {"all": [0, 3, 0, 3, 0]}, "ellora", "India"],
+"Mount Athos": ["+3 science and +9 health", {"all": [0, 0, 0, 3, 0], "health": 9}, "athos", "Greece"],
+"Ellora Caves": ["+3 industry and +3 science", {"all": [0, 3, 0, 3, 0]}, "ellora", "India"],
 "Taputapuātea": ["+2 food. +4 food and +2 gold on the coast", {"all": [2, 0, 0, 0, 0], "coast": [4, 0, 2, 0, 0]}, "marae", "Raiatea"]}
 
 ## The house of worship a faith builds. Every faithful settlement may raise one: [effect, details, model, icon, what it is].
 const SITES = {
 "Church": ["+2 influence steps and +2 gold", {"all": [0, 0, 2, 0, 2]}, "Church", "cross", "A cross-shaped hall under a bell tower"],
-"Mosque": ["+3 scholarship and +1 food", {"all": [1, 0, 0, 3, 0]}, "Mosque", "crescent", "A courtyard, a dome and a tower to call from"],
-"Synagogue": ["+3 scholarship and happier residents", {"all": [0, 0, 0, 3, 0], "content": 4}, "Synagogue", "hexagram", "A house of assembly and of study"],
+"Mosque": ["+3 science and +1 food", {"all": [1, 0, 0, 3, 0]}, "Mosque", "crescent", "A courtyard, a dome and a tower to call from"],
+"Synagogue": ["+3 science and happier residents", {"all": [0, 0, 0, 3, 0], "content": 4}, "Synagogue", "hexagram", "A house of assembly and of study"],
 "Mandir": ["+3 food and +10% influence", {"all": [3, 0, 0, 0, 1]}, "Mandir", "om", "A carved tower above a small dark chamber"],
-"Vihara": ["+2 scholarship and happier residents", {"all": [0, 0, 0, 2, 0], "content": 6}, "Vihara", "dharma", "Cells for monks around a white stupa"],
+"Vihara": ["+2 science and happier residents", {"all": [0, 0, 0, 2, 0], "content": 6}, "Vihara", "dharma", "Cells for monks around a white stupa"],
 "Pagoda": ["+2 food and +2 gold", {"all": [2, 0, 2, 0, 0]}, "Pagoda", "yinyang", "Roof upon roof, each a little smaller"],
 "Shinto shrine": ["+30% influence", {"all": [0, 0, 0, 0, 3]}, "Shinto shrine", "torii", "A red gate, then trees, then silence"],
 "Gurdwara": ["+4 food", {"all": [4, 0, 0, 0, 0]}, "Gurdwara", "khanda", "An open kitchen that feeds whoever comes"],
 "Derasar": ["+3 gold and +5 health", {"all": [0, 0, 3, 0, 0], "health": 5}, "Derasar", "ahimsa", "White marble, swept before each step"],
 "Fire temple": ["+3 industry", {"all": [0, 3, 0, 0, 0]}, "Fire temple", "faravahar", "A flame no one alive has seen lit"],
 "Pylon temple": ["+2 industry and +10% influence", {"all": [0, 2, 0, 0, 1]}, "Pylon temple", "ankh", "Two sloping towers and a court of columns"],
-"Peripteral temple": ["+3 scholarship", {"all": [0, 0, 0, 3, 0]}, "Peripteral temple", "bolt", "Columns on every side and a god within"],
-"Sacred grove": ["+2 food and +2 scholarship", {"all": [2, 0, 0, 2, 0]}, "Sacred grove", "triskelion", "Old trees that no axe has touched"],
+"Peripteral temple": ["+3 science", {"all": [0, 0, 0, 3, 0]}, "Peripteral temple", "bolt", "Columns on every side and a god within"],
+"Sacred grove": ["+2 food and +2 science", {"all": [2, 0, 0, 2, 0]}, "Sacred grove", "triskelion", "Old trees that no axe has touched"],
 "Hof": ["+2 industry, and holy troops are +2 stronger", {"all": [0, 2, 0, 0, 0], "power": 2}, "Hof", "hammer", "A tall timber hall with dragons on its gables"],
 "Ovoo": ["+2 food and +2 industry", {"all": [2, 2, 0, 0, 0]}, "Ovoo", "tengri", "A cairn on the open steppe, tied with blue cloth"],
 "Step shrine": ["+3 industry and +1 food", {"all": [1, 3, 0, 0, 0]}, "Step shrine", "sunwheel", "Steep stairs toward the sun"],
@@ -122,7 +122,7 @@ const UNITS = {
 "Bhikkhu": ["Preacher. Spreads the faith 5 times", "bhikkhu"],
 "Jesuit": ["Preacher. Spreads 3 times. Each advances your chosen discovery", "jesuit"],
 "Inquisitor": ["Preacher. Spreads 3 times and drives out rival faiths", "inquisitor"],
-"Magus": ["Preacher. Spreads 3 times. Each earns 12 renown", "magus"],
+"Magus": ["Preacher. Spreads 3 times. Each earns 12 culture", "magus"],
 "Palmer": ["Preacher. Spreads 3 times. Each earns 25 gold, or 5 wood before coinage", "palmer"]}
 const PREACHERS = ["Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer"]
 

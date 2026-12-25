@@ -61,11 +61,9 @@ static func show(app):
  var word = "next resident in %d turn%s" % [grow[1], "" if grow[1] == 1 else "s"] if grow[1] > 0 else ("steady" if grow[1] == 0 else "shrinking")
  ui.meter(d, 16, 98, 308, grow[0], Color("aed776") if grow[1] >= 0 else Color("ff9783"))
  ui.txt(d, word.capitalize() if grow[1] <= 0 else "Grows in %d turn%s" % [grow[1], "" if grow[1] == 1 else "s"], 16, 107, 150, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"))
- var School = sim.lore.School
- var due = School.aim(sim, c, v[2])
- var taught = ui.txt(d, "Education %d%%" % roundi(School.level(sim, c)) + ("  ▴" if due > School.level(sim, c) + 1.0 else ("  ▾" if due < School.level(sim, c) - 1.0 else "")), 170, 107, 154, 22, 13, ui.PALE, false, 2)
+ var taught = ui.txt(d, "Science %+d" % v[2], 170, 107, 154, 22, 13, ui.PALE, false, 2)
  taught.mouse_filter = Control.MOUSE_FILTER_STOP
- taught.tooltip_text = "Moving towards %d%%   ·   %d scholarship for %d residents\nSchools, libraries and scholars raise it. Your people's average sets how fast you study" % [roundi(due), v[2], c.pop]
+ taught.tooltip_text = "Science this city makes each turn: %d from its residents, the rest from buildings, specialists, gifts and trade" % c.pop
  var pair = sim.Works.partner(sim, c)
  var whole = sim.Works.planet_check(sim, c) == ""
  if pair or whole or widens(app, c):
@@ -217,7 +215,7 @@ static func population(app, d, c, v):
   ui.txt(a, r[1], 102, y, 208, 22, 12 if r[1].length() > 34 else 13, ui.TEXT)
   y += 23
 
-const MADE = ["food", "industry", "gold", "scholarship", "influence"]
+const MADE = ["food", "industry", "gold", "science", "influence"]
 static func jobs(app, c):
  var ui = app.ui
  var sim = app.sim

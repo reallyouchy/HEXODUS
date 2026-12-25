@@ -112,8 +112,7 @@ func _init():
  sim.p.tech.append("Laws")
  sim.discovered("Laws")
  assert(sim.p.gov_offer==["Monarchy"] and sim.gov_is_free("Monarchy") and sim.policy_window())
- var legit=sim.p.legit
- assert(sim.change_gov("Monarchy")=="" and not sim.turmoil(sim.p) and sim.p.legit>=legit-5)
+ assert(sim.change_gov("Monarchy")=="" and not sim.turmoil(sim.p))
  assert(sim.change_gov("Council")=="" and sim.turmoil(sim.p) and c.loyalty==75. and sim.unrest(sim.p)>0.)
  # A long AI campaign on the small globe.
  sim=S.new()

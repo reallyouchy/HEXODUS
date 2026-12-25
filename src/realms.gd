@@ -17,32 +17,32 @@ const STRUCTURES = {
 "Belt foundry": ["planetary", "Megastructural Engineering", 2, 10, ["Belt", "Dwarf"], {"Steel": 3, "Aluminium": 2}, "+3 steel and +2 aluminium", "Foundry"],
 "Orbital shipyard": ["planetary", "Megastructural Engineering", 3, 14, ["Home", "Moon"], {"Components": 1}, "+1 component", "Spaceport"],
 "Orbital habitat": ["planetary", "Artificial Gravity", 3, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {"food": 6, "prod": 3}, "+6 food and +3 production at home", "Orbit"],
-"Ice observatory": ["planetary", "Astrobiology", 2, 8, ["Comet", "Dwarf", "Ice giant"], {"sch": 6}, "+6 scholarship", "Research lab"],
+"Ice observatory": ["planetary", "Astrobiology", 2, 8, ["Comet", "Dwarf", "Ice giant"], {"sch": 6}, "+6 science", "Research lab"],
 "Dyson swarm": ["planetary", "Stellar Megastructures", 8, 60, ["Star"], {"Energy": 24}, "+24 energy", "Satellite"],
 "Relay": ["stellar", "Interstellar Propulsion", 2, 0, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Systems within 7,500 light years can be claimed", "Broadcast tower"],
 "Starlifter": ["stellar", "Stellar Engineering Science", 3, 6, ["Star", "Binary"], {"Antimatter": 3}, "+3 antimatter", "Refinery"],
 "Penrose engine": ["stellar", "Black Hole Singularity", 6, 20, ["Black hole"], {"Antimatter": 9}, "+9 antimatter from a spinning black hole", "Orbit"],
-"Star nursery": ["stellar", "Stellar Engineering Science", 3, 8, ["Nebula", "Star cluster"], {"sch": 8}, "+8 scholarship", "Research lab"],
+"Star nursery": ["stellar", "Stellar Engineering Science", 3, 8, ["Nebula", "Star cluster"], {"sch": 8}, "+8 science", "Research lab"],
 "Pulsar clock": ["stellar", "Space Navigation", 3, 8, ["Neutron star"], {}, "Fleets between the stars cross in half the time", "Lunar port"],
 "Ringworld": ["stellar", "Stellar Megastructures", 8, 30, ["Star", "Binary"], {"food": 16, "prod": 14}, "+16 food and +14 production at home", "Star ark"],
 "Bastion": ["stellar", "Stellar Megastructures", 4, 10, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Raiders break against it", "Missile silo"],
 "Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy", "Launch pad"],
 "Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy while a path home is open", "Black hole"],
 "Beacon": ["galactic", "Space Navigation", 4, 12, ["Galaxy"], {}, "The Hush cannot take this cluster", "Satellite"],
-"Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 scholarship while a path home is open", "Library"]}
+"Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 science while a path home is open", "Library"]}
 
 ## name: [scale, discovery, components, realm currency, kinds, turns, what comes home, text, repeats]
 const PROJECTS = {
 "Asteroid capture": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Belt"], 6, {"Iron": 14, "Aluminium": 8, "Copper": 6}, "Tow a metal asteroid home: 14 iron, 8 aluminium, 6 copper", true],
 "Giant skimming": ["planetary", "Fusion Power", 2, 4, ["Gas giant", "Ice giant"], 7, {"Oil": 10, "Uranium": 6}, "Scoop fuel from the clouds: 10 oil, 6 uranium", true],
 "Comet harvest": ["planetary", "Astrobiology", 2, 4, ["Comet"], 6, {"growth": 6}, "Water and organics: every city gains 6 food", true],
-"Grand tour": ["planetary", "Global Positioning", 1, 0, ["Gas giant"], 8, {"survey": 1, "renown": 20}, "One probe passes every world: all bodies surveyed, +20 renown", false],
-"Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"renown": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
-"Census of stars": ["stellar", "Interstellar Propulsion", 2, 4, ["Black hole", "Star cluster"], 6, {"survey": 1, "renown": 20}, "Surveys every system within 12,000 light years", false],
+"Grand tour": ["planetary", "Global Positioning", 1, 0, ["Gas giant"], 8, {"survey": 1, "culture": 20}, "One probe passes every world: all bodies surveyed, +20 culture", false],
+"Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"culture": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
+"Census of stars": ["stellar", "Interstellar Propulsion", 2, 4, ["Black hole", "Star cluster"], 6, {"survey": 1, "culture": 20}, "Surveys every system within 12,000 light years", false],
 "Seed ships": ["stellar", "Engineered Biospheres", 4, 10, ["Star", "Binary"], 8, {"seed": 1}, "Makes one more world here habitable", true],
-"Great peace": ["stellar", "Galactic Charter", 4, 24, ["Star", "Binary"], 8, {"peace": 1, "renown": 40}, "Ends raids for good, +10 relations with every polity", false],
+"Great peace": ["stellar", "Galactic Charter", 4, 24, ["Star", "Binary"], 8, {"peace": 1, "culture": 40}, "Ends raids for good, +10 relations with every polity", false],
 "Lantern": ["galactic", "Dark Energy", 3, 12, ["Galaxy"], 4, {"dispel": 1}, "Drives the Hush from this cluster", true],
-"Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "renown": 100}, "Ends the Hush everywhere, for good", false]}
+"Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
 
 static func state(f):
  if not f.has("realm"): f.realm = {"Energy": 6.0, "Antimatter": 0.0, "Dark energy": 0.0, "built": {}, "fleet": [], "work": [], "done": [], "claims": {}, "hush": [], "raid": {}, "storm": -99}
@@ -127,7 +127,7 @@ static func finish(sim, f, w):
  for g in row[6]:
   var n = row[6][g]
   match g:
-   "renown": sim.honor(f, n)
+   "culture": sim.honor(f, n)
    "growth": for c in sim.towns(f.id): c.food += n
    "guard", "rekindle", "peace": r[g] = true
    "seed": sim.galaxy.systems[sim.galaxy.find(w.place)].habitable += 1

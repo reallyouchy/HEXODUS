@@ -4,31 +4,33 @@ extends RefCounted
 ## some will fight for anyone's gold. Either can be hired, courted or attacked.
 
 ## [name, calling, bonus text, per-turn yield for a suzerain, mercenary, what only the suzerain may have, its kind, what it does]
-## Yields: food and industry go to the capital, the rest to the treasury, culture and scholarship.
+## Yields: food and industry go to the capital, the rest to the treasury, culture and science.
 ## Kinds: "unit" and "structure" are built in cities, "infrastructure" on the land, "bonus" simply applies.
 const STATES = [
  ["Tyre", "Harbor city", "+4 gold each turn", {"gold": 4}, "Galley", "Murex dye works", "structure", "+7 gold in a coastal city"],
- ["Byblos", "Scribe city", "+3 scholarship each turn", {"lore": 3}, "Archers", "Papyrus house", "structure", "+6 scholarship"],
- ["Palmyra", "Caravan city", "+3 gold and +1 renown each turn", {"gold": 3, "culture": 1}, "Horsemen", "Camel archer", "unit", "A fast mounted archer that strikes 30% harder in the desert"],
+ ["Byblos", "Scribe city", "+3 science each turn", {"lore": 3}, "Archers", "Papyrus house", "structure", "+6 science"],
+ ["Palmyra", "Caravan city", "+3 gold and +1 culture each turn", {"gold": 3, "culture": 1}, "Horsemen", "Camel archer", "unit", "A fast mounted archer that strikes 30% harder in the desert"],
  ["Argos", "Warrior city", "New soldiers sworn to you arrive every 12 turns", {"troops": 12}, "Spearmen", "Argive hoplite", "unit", "A shield wall that holds 25% better beside a friend"],
- ["Dodona", "Oracle city", "+3 renown and +1 scholarship each turn", {"culture": 3, "lore": 1}, "Archers", "Whispering oaks", "bonus", "+1 scholarship and +10% influence in every settlement"],
- ["Bukhara", "Silk city", "+2 gold, +1 renown and +1 scholarship each turn", {"gold": 2, "culture": 1, "lore": 1}, "Horse Archer", "Mulberry grove", "infrastructure", "+3 gold and +1 influence from silk"],
+ ["Dodona", "Oracle city", "+3 culture and +1 science each turn", {"culture": 3, "lore": 1}, "Archers", "Whispering oaks", "bonus", "+1 science and +10% influence in every settlement"],
+ ["Bukhara", "Silk city", "+2 gold, +1 culture and +1 science each turn", {"gold": 2, "culture": 1, "lore": 1}, "Horse Archer", "Mulberry grove", "infrastructure", "+3 gold and +1 influence from silk"],
  ["Kish", "Granary city", "+5 food each turn in your capital", {"food": 5}, "Spearmen", "Canal garden", "infrastructure", "+4 food beside a river"],
  ["Great Zimbabwe", "Mason city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Great Enclosure", "structure", "+6 industry"],
- ["Rapa Nui", "Carver city", "+2 renown each turn", {"culture": 2}, "Archers", "Moai", "infrastructure", "+3 influence and +1 scholarship on a coastal tile"],
+ ["Rapa Nui", "Carver city", "+2 culture each turn", {"culture": 2}, "Archers", "Moai", "infrastructure", "+3 influence and +1 science on a coastal tile"],
  ["Nan Madol", "Reef city", "+3 food each turn in your capital", {"food": 3}, "Galley", "Reef islet", "infrastructure", "+3 food, +1 industry and +1 gold on shallow sea"],
  ["Ragusa", "Merchant city", "+4 gold each turn", {"gold": 4}, "Spearmen", "Ragusan charter", "bonus", "Two more trade routes"],
- ["Kathmandu", "Mountain city", "+2 renown and +1 scholarship each turn", {"culture": 2, "lore": 1}, "Archers", "Gurkha", "unit", "Infantry that strikes 35% harder in hills and woods"],
+ ["Kathmandu", "Mountain city", "+2 culture and +1 science each turn", {"culture": 2, "lore": 1}, "Archers", "Gurkha", "unit", "Infantry that strikes 35% harder in hills and woods"],
  ["Hattusa", "Forge city", "+3 industry each turn in your capital", {"industry": 3}, "Chariot", "Forge treaty", "bonus", "Military units cost 15% less"],
  ["Caral", "Garden city", "+4 food each turn in your capital", {"food": 4}, "Archers", "Peaceful plazas", "bonus", "+9 health in every settlement"],
  ["Cahokia", "Mound city", "+3 industry each turn in your capital", {"industry": 3}, "Archers", "Platform mound", "infrastructure", "+2 influence, +1 food and +1 gold on open plains"],
- ["Armagh", "Monastery city", "+2 renown and +2 scholarship each turn", {"culture": 2, "lore": 2}, "Spearmen", "Scriptorium", "structure", "+60% influence"],
- ["Beirut", "Printing city", "+3 scholarship and +1 gold each turn", {"lore": 3, "gold": 1}, "Galley", "Printing quarter", "structure", "+7 scholarship"],
+ ["Armagh", "Monastery city", "+2 culture and +2 science each turn", {"culture": 2, "lore": 2}, "Spearmen", "Scriptorium", "structure", "+60% influence"],
+ ["Beirut", "Printing city", "+3 science and +1 gold each turn", {"lore": 3, "gold": 1}, "Galley", "Printing quarter", "structure", "+7 science"],
  ["Doha", "Pearl city", "+5 gold each turn", {"gold": 5}, "Camel archer", "Pearl bank", "infrastructure", "+4 gold and +1 influence on shallow sea"],
- ["Durban", "Surf city", "+3 food each turn in your capital and +1 renown", {"food": 3, "culture": 1}, "Spearmen", "Golden mile", "bonus", "+2 gold, +2 food and +1 influence in every coastal settlement"],
- ["Havana", "Festival city", "+3 renown and +1 gold each turn", {"culture": 3, "gold": 1}, "Galley", "Cigar hall", "structure", "+60% influence"],
+ ["Durban", "Surf city", "+3 food each turn in your capital and +1 culture", {"food": 3, "culture": 1}, "Spearmen", "Golden mile", "bonus", "+2 gold, +2 food and +1 influence in every coastal settlement"],
+ ["Havana", "Festival city", "+3 culture and +1 gold each turn", {"culture": 3, "gold": 1}, "Galley", "Cigar hall", "structure", "+60% influence"],
  ["Kuala Lumpur", "Tin city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Tin dredge", "infrastructure", "+3 industry and +2 gold beside a river"],
- ["La Paz", "High city", "+2 industry each turn in your capital and +2 renown", {"industry": 2, "culture": 2}, "Archers", "Colorado", "unit", "Riflemen that strike 30% harder at home or from the hills"]]
+ ["La Paz", "High city", "+2 industry each turn in your capital and +2 culture", {"industry": 2, "culture": 2}, "Archers", "Colorado", "unit", "Riflemen that strike 30% harder at home or from the hills"],
+ ["Nassau", "Pirate republic", "+4 gold each turn and +1 culture", {"gold": 4, "culture": 1}, "Galley", "Buccaneer sloop", "unit", "A pirate ship that attacks and pillages any people without a declared war"],
+ ["Algiers", "Barbary regency", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Barbary corsair", "unit", "A fast raider that attacks and pillages any people without a declared war"]]
 const RAPA = 8
 ## [name, temper, what it means, chance of a raid each turn, relations needed for peace, mercenary, price factor]
 const CLANS = [
@@ -287,7 +289,7 @@ static func disperse(sim, f, post):
  sim.honor(f, 6)
  f.camps = f.get("camps", 0) + 1
  Gifts.event(sim, f, "camp")
- sim.log_event(f.id, "The %s camp is broken   ·   +%s, +6 renown" % [post.label, "%d gold" % loot if sim.has("Currency", f) else "6 food"])
+ sim.log_event(f.id, "The %s camp is broken   ·   +%s, +6 culture" % [post.label, "%d gold" % loot if sim.has("Currency", f) else "6 food"])
  f.war.erase(post.id)
  f.opinion[post.id] = -10
  wander(sim, post, 12.0)

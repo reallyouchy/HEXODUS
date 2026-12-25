@@ -3,6 +3,7 @@ extends RefCounted
 
 
 static func show(app):
+ if app.actor.kind == "Merchant" and app.routing: route(app)
  var sim = app.sim
  var ui = app.ui
  var u = app.actor
@@ -162,3 +163,45 @@ static func show(app):
    info.position.x = clampf(289 + x + side * 0.5 - 165.0, 289.0, 821.0)
    info.visible = true)
   b.mouse_exited.connect(func(): info.visible = false)
+
+## Where a route starts, where it ends and what it should bring, before it is sworn.
+static func route(app):
+ var sim = app.sim
+ var ui = app.ui
+ var u = app.actor
+ var from = sim.Trade.home_of(sim, u)
+ if from == null: return
+ var all = sim.Trade.targets(sim, u)
+ var picked = all.filter(func(e): return e.at == app.route_pick)
+ var d = ui.panel(app.hud, 1056, 236, 370, 404, ui.INK, ui.LINE, 6)
+ d.name = "RoutePreview"
+ ui.block(d, 1, 1, 368, 3, ui.GOLD)
+ ui.txt(d, "TRADE ROUTE", 16, 10, 240, 26, 15, ui.GOLD, true)
+ var homes = sim.towns(u.owner)
+ ui.txt(d, "From", 16, 44, 50, 28, 14, ui.MUTED)
+ ui.choose(d, 70, 42, 284, 32, homes.map(func(c): return c.name), homes.find(from), func(i): app.base_route(homes[i].at), "The city that sends the merchant and is paid")
+ ui.txt(d, "To", 16, 82, 50, 28, 14, ui.MUTED)
+ var names = ["Choose a destination"] + all.map(func(e): return "%s   ·   %s" % [e.name, "%d gold" % e.value if sim.has("Currency") else "barter"])
+ ui.choose(d, 70, 80, 284, 32, names, 1 + all.find(picked[0]) if picked else 0, func(i): app.weigh_route(all[i - 1].at if i else -1), "Every settlement in reach, the best paying first")
+ ui.rule(d, 16, 124, 338)
+ if not picked:
+  ui.txt(d, "Click a marked settlement on the map or pick one above to see what the route should bring.", 16, 138, 338, 70, 15, ui.TEXT, false, 0, true)
+ else:
+  var e = sim.Trade.preview(sim, u, picked[0])
+  var bag = func(g): return ", ".join(g.keys().map(func(k): return "%d %s" % [g[k], k.to_lower()])) if g else "nothing to spare"
+  var rows = [["Round trip", "%d turns   ·   %d tiles each way" % [e.turns, e.tiles]]]
+  if e.gold: rows.append(["Profit", "+%d gold a trip   ·   about %.1f a turn" % [e.gold, e.gold / float(e.turns)]])
+  rows.append(["Carries out", bag.call(e.send)])
+  rows.append(["Brings back", bag.call(e.fetch)])
+  if e.ideas: rows.append(["Ideas", "Word of " + e.ideas])
+  if e.theirs: rows.append(["They earn", "%d gold a trip" % e.theirs])
+  var y = 134
+  for r in rows:
+   ui.txt(d, r[0], 16, y, 96, 24, 13, ui.MUTED)
+   ui.fit(ui.txt(d, r[1], 112, y, 242, 24, 14, ui.GOLD if r[0] == "Profit" else ui.PALE), 240)
+   y += 26
+  for n in e.notes:
+   ui.fit(ui.txt(d, n, 16, y, 338, 22, 12, ui.SEA), 336)
+   y += 21
+ ui.btn(d, "Send the merchant", 16, 354, 206, 38, app.start_route.bind(app.route_pick) if picked else Callable(), 1, "" if picked else "Choose a destination first", 16)
+ ui.btn(d, "Cancel", 230, 354, 124, 38, app.choose_route, 0, "", 15)

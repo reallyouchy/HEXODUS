@@ -151,7 +151,7 @@ static func strike(sim, u, b):
  var extra = ""
  if b.kind in ["Bear", "Lions", "Tiger", "Elephant"] or b.kind in ICE_AGE and k[0] > 14:
   sim.honor(f, 3)
-  extra = " and 3 renown"
+  extra = " and 3 culture"
  sim.see_unit(f, u)
  sim.log_event(u.owner, "Brought down %s   ·   %d food%s" % [k[8], food, extra])
  return ""

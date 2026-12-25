@@ -16,19 +16,19 @@ const DATA = {
 "Colossus": {"text": "Two more trade routes, and +3 gold for every route you run", "rule": {"routes": 1}, "per": [["routes", "gold", 3, 24]]},
 "Great Lighthouse": {"text": "Ships move 2 tiles farther and see 2 tiles farther", "rule": {"sea": 2, "searchlight": 2}},
 "Machu Picchu": {"text": "+2 food and +1 industry for each hill and mountain in its city's land", "per": [["heights", "food", 2, 16], ["heights", "prod", 1, 8]]},
-"Hagia Sophia": {"text": "Two slots for relics. Your faith gains its next belief, or 25 renown if it is complete", "once": [["belief", 25]]},
-"Forbidden City": {"text": "One more policy slot, and 20 legitimacy", "rule": {"policy": 1}, "once": [["legit", 20]]},
+"Hagia Sophia": {"text": "Two slots for relics. Your faith gains its next belief, or 25 culture if it is complete", "once": [["belief", 25]]},
+"Forbidden City": {"text": "One more policy slot, and 40 culture", "rule": {"policy": 1}, "once": [["honor", 40]]},
 "Stonehenge": {"text": "The sky is measured: Astronomy and the discovery you are working on each gain half their work, and a great prophet answers", "once": [["half", "Astronomy"], ["half", ""], ["great", "Prophet"]]},
 "Petra": {"text": "+2 food and +2 gold for each desert tile in its city's land", "per": [["desert", "food", 2, 16], ["desert", "gold", 2, 16]]},
 "Parthenon": {"text": "One slot for any great work. +2 influence for each great work kept here, and a great artist joins you", "per": [["works", "cult", 2, 12]], "once": [["great", "Artist"]]},
 "Angkor Wat": {"text": "+20 health here and +6 in every city. The faithful multiply: +2 religious pressure", "city": {"health": 14, "faith": 2}, "all": {"health": 6}},
 "Taj Mahal": {"text": "One slot for any great work. +12 tourism, +8 happiness, and every people thinks better of you", "city": {"tour": 12, "happy": 8}, "once": [["love", 15]]},
 "Statue of Liberty": {"text": "Newcomers arrive: one resident in every city now and one here every 8 turns", "once": [["everyone", 1]], "every": [8, [["people", 1]]]},
-"Chichen Itza": {"text": "The calendar turns: every 12 turns a festival gives every city 10 loyalty and you 6 renown", "every": [12, [["loyal", 10], ["honor", 6]]]},
+"Chichen Itza": {"text": "The calendar turns: every 12 turns a festival gives every city 10 loyalty and you 6 culture", "every": [12, [["loyal", 10], ["honor", 6]]]},
 "Potala Palace": {"text": "One slot for a relic. One more policy slot, and a great statesman joins you", "rule": {"policy": 1}, "once": [["great", "Statesman"]]},
 "Neuschwanstein": {"text": "+3 tourism for each wonder and great work in this city, and a lost painting comes to hang here", "per": [["treasures", "tour", 3, 36]], "once": [["work", "Painting"]]},
 "Hoover Dam": {"text": "120 MW of power, +15% industry here, and floods and droughts never reach its city", "city": {"prod%": 15}, "rule": {"calm": 1}},
-"Eiffel Tower": {"text": "+5 tourism in every city, and 40 renown from the great exhibition", "all": {"tour": 5}, "once": [["honor", 40]]},
+"Eiffel Tower": {"text": "+5 tourism in every city, and 40 culture from the great exhibition", "all": {"tour": 5}, "once": [["honor", 40]]},
 "Apollo Program": {"text": "Space projects take 25% less work, and an astronaut joins you", "rule": {"space%": 25}, "once": [["great", "Astronaut"]]},
 "Göbekli Tepe": {"text": "The first gathering: two residents settle here, and the past gives up one artifact", "once": [["people", 2], ["work", "Artifact"]]},
 "Oracle of Delphi": {"text": "The oracle speaks every 10 turns: the discovery you are working on gains a third of its work", "every": [10, [["third", ""]]]},
@@ -38,43 +38,43 @@ const DATA = {
 "Great Mosque of Samarra": {"text": "The call carries far: +3 religious pressure here and +1 in every city", "city": {"faith": 2}, "all": {"faith": 1}},
 "Mahabodhi Temple": {"text": "One slot for a relic. The Tooth of the Buddha comes to rest here, and every city is 4 happier", "once": [["relic", "Tooth of the Buddha"]], "all": {"happy": 4}},
 "Varanasi ghats": {"text": "The river washes clean: +20 health, half the pollution and 10 less crime here", "city": {"health": 20, "clean": 50, "crime": 10}},
-"Ise Grand Shrine": {"text": "Rebuilt every 20 turns: each rebuilding gives 25 renown and 5 legitimacy", "every": [20, [["honor", 25], ["legit", 5]]]},
+"Ise Grand Shrine": {"text": "Rebuilt every 20 turns: each rebuilding gives 25 culture and 5 loyalty", "every": [20, [["honor", 25], ["loyal", 5]]]},
 "Harmandir Sahib": {"text": "The kitchen feeds everyone: no city of yours goes hungry of 2 food, and all are 3 happier", "all": {"food": 2, "happy": 3}},
 "Fire Temple of Yazd": {"text": "The flame never dies: troops from every city start with 6 XP, and those trained here with 14", "city": {"xp": 8}, "all": {"xp": 6}},
 "Temple of Heaven": {"text": "A prayer for good harvests: +10% food in every city, and drought never comes", "all": {"food%": 10}, "rule": {"rain": 1}},
-"Borobudur": {"text": "Five kilometres of carved stories: +1 scholarship and +1 influence for every 3 residents here", "per": [["thirds", "sci", 1, 12], ["thirds", "cult", 1, 12]]},
+"Borobudur": {"text": "Five kilometres of carved stories: +1 science and +1 influence for every 3 residents here", "per": [["thirds", "sci", 1, 12], ["thirds", "cult", 1, 12]]},
 "Shwedagon Pagoda": {"text": "One slot for a relic. Every pilgrim adds a leaf of gold: 15 gold a turn for each belief you hold", "per": [["beliefs", "gold", 15, 45]]},
 "Karnak": {"text": "Each age adds a court: +2 influence and +1 industry here for every age you have reached", "per": [["age", "cult", 2, 30], ["age", "prod", 1, 15]]},
 "Newgrange": {"text": "Midwinter light: a great prophet and a relic of the sun, the Trundholm sun chariot", "once": [["great", "Prophet"], ["relic", "Trundholm sun chariot"]]},
 "Lalibela": {"text": "Carved in secret: its city has 80 more armor, mends 15 faster, and cannot be stirred to revolt", "city": {"armor": 80, "mend": 15, "loyal": 6}},
 "Teotihuacan": {"text": "The city where gods were made: +25% industry here while you are at peace, and +2 power for all troops at war", "city": {"peace_prod%": 25}, "rule": {"war": 2}},
 "Uppsala temple": {"text": "The ninth-year feast: every 9 turns a warband joins you, and troops from here start with 8 XP", "city": {"xp": 8}, "every": [9, [["troop", 1]]]},
-"Mount Athos": {"text": "One slot for writing. Twenty libraries on one mountain: a great writing, and +3 scholarship for each belief you hold", "once": [["work", "Writing"]], "per": [["beliefs", "sci", 3, 9]]},
-"Ellora Caves": {"text": "Three faiths side by side: +4 scholarship and +4 influence for each faith followed in this city", "per": [["faiths", "sci", 4, 16], ["faiths", "cult", 4, 16]]},
+"Mount Athos": {"text": "One slot for writing. Twenty libraries on one mountain: a great writing, and +3 science for each belief you hold", "once": [["work", "Writing"]], "per": [["beliefs", "sci", 3, 9]]},
+"Ellora Caves": {"text": "Three faiths side by side: +4 science and +4 influence for each faith followed in this city", "per": [["faiths", "sci", 4, 16], ["faiths", "cult", 4, 16]]},
 "Taputapuātea": {"text": "The canoes set out: every coast within sight of a coastal city is charted, ships move 1 farther, and a great explorer joins you", "rule": {"sea": 1}, "once": [["chart", 7], ["great", "Explorer"]]},
 "Christ the Redeemer": {"text": "Open arms: +5 loyalty and +5 happiness in every city, and twice the spread of your faith", "all": {"loyal": 5, "happy": 5, "faith": 2}},
 "Angkor Thom": {"text": "The faces watch every road: 25 less crime here and 10 less everywhere, and one more agent", "city": {"crime": 15}, "all": {"crime": 10}, "rule": {"agents": 1}},
 "Burj Khalifa": {"text": "+25% gold here, +6 tourism, and buildings cost 15% less in every city", "city": {"gold%": 25, "tour": 6}, "all": {"build%": 15}},
-"Pantheon": {"text": "One slot each for a relic and an artwork. Every god has a niche: +3 influence for each belief you hold and +10 legitimacy", "per": [["beliefs", "cult", 3, 9]], "once": [["legit", 10]]},
-"Abu Simbel": {"text": "Four giants at the border: +5 power for your troops at home, and 25 renown", "rule": {"home": 5}, "once": [["honor", 25]]},
+"Pantheon": {"text": "One slot each for a relic and an artwork. Every god has a niche: +3 influence for each belief you hold and 20 culture", "per": [["beliefs", "cult", 3, 9]], "once": [["honor", 20]]},
+"Abu Simbel": {"text": "Four giants at the border: +5 power for your troops at home, and 25 culture", "rule": {"home": 5}, "once": [["honor", 25]]},
 "Terracotta Army": {"text": "One slot for an artifact. A buried army marches: one free troop for every city, up to five, and the Terracotta army artifact", "once": [["troop", 5], ["artifact", "Terracotta army"]]},
 "Prambanan": {"text": "Raised in one night: 200 industry at once toward whatever this city builds next, and wonders cost 10% less", "once": [["work_done", 200]], "rule": {"wonder%": 10}},
 "Bagan": {"text": "A plain of ten thousand temples: Temples and houses of worship each give +4 gold and +2 influence in every city", "rule": {"temples": 1}},
-"Tikal": {"text": "Towers above the canopy: +2 scholarship and +1 food for each jungle or forest tile in its city's land", "per": [["woods", "sci", 2, 16], ["woods", "food", 1, 8]]},
+"Tikal": {"text": "Towers above the canopy: +2 science and +1 food for each jungle or forest tile in its city's land", "per": [["woods", "sci", 2, 16], ["woods", "food", 1, 8]]},
 "Sagrada Família": {"text": "Never finished: it gains 1 influence and 1 tourism every 3 turns, for as long as it stands", "per": [["years", "cult", 1, 30], ["years", "tour", 1, 30]]},
 "Mont-Saint-Michel": {"text": "The tide guards it: its city has 100 more armor and 20 more guard strength, and one relic and one writing can be kept", "city": {"armor": 100, "guard": 20}},
 "Notre-Dame": {"text": "One slot each for music and a relic. The Shroud of Turin is shown here, or another relic, and a great artist joins you", "once": [["relic", "Shroud of Turin"], ["great", "Artist"]]},
-"Saint Basil's Cathedral": {"text": "A victory in brick: +3 power for all troops, and 6 renown and 20 gold every 10 turns", "rule": {"pow": 3}, "every": [10, [["honor", 6], ["gold", 20]]]},
+"Saint Basil's Cathedral": {"text": "A victory in brick: +3 power for all troops, and 6 culture and 20 gold every 10 turns", "rule": {"pow": 3}, "every": [10, [["honor", 6], ["gold", 20]]]},
 "Meenakshi Temple": {"text": "The divine wedding: every 15 turns two residents join this city and every city gains 8 loyalty", "every": [15, [["people", 2], ["loyal", 8]]]},
 "Las Vegas Strip": {"text": "The house wins: every 5 turns it pays 40 to 240 gold. +20 tourism, but 8 more crime here", "city": {"tour": 20, "crime": -8}, "every": [5, [["jackpot", 1]]]},
 "Sydney Opera House": {"text": "Three slots for music. A great piece of music premieres now and another every 25 turns", "once": [["work", "Music"]], "every": [25, [["work", "Music"]]]},
 "Temple of Artemis": {"text": "Lady of the animals: +2 food and +1 influence for each herd or wild game in its city's land, and +12 health", "city": {"health": 12}, "per": [["beasts", "food", 2, 16], ["beasts", "cult", 1, 8]]},
 "Statue of Zeus": {"text": "The thunderer favors you: all your present troops rise a level, and troops cost 15% less in every city", "once": [["drill", 1]], "all": {"army%": 15}},
 "Mausoleum at Halicarnassus": {"text": "One slot for any great work. The dead are remembered: +4 influence for each great person who has served you", "per": [["people", "cult", 4, 40]]},
-"Alhambra": {"text": "One slot for writing. +15% scholarship and +15% influence here, and 40 more armor", "city": {"sci%": 15, "cult%": 15, "armor": 40}},
+"Alhambra": {"text": "One slot for writing. +15% science and +15% influence here, and 40 more armor", "city": {"sci%": 15, "cult%": 15, "armor": 40}},
 "Sigiriya": {"text": "The lion on the rock: its city has 50 more armor and 10 more guard strength, and a great artist comes to paint its gallery", "city": {"armor": 50, "guard": 10}, "once": [["great", "Artist"]]},
 "Himeji Castle": {"text": "The white heron: a great general joins you, its city has 60 more armor and 15 more guard strength, and land troops move 1 farther from home soil", "rule": {"march": 1}, "city": {"armor": 60, "guard": 15}, "once": [["great", "General"]]},
-"Leaning Tower of Pisa": {"text": "Two weights fall together: a great scientist joins you, and +10% scholarship in every city", "all": {"sci%": 10}, "once": [["great", "Scientist"]]}}
+"Leaning Tower of Pisa": {"text": "Two weights fall together: a great scientist joins you, and +10% science in every city", "all": {"sci%": 10}, "once": [["great", "Scientist"]]}}
 
 const YIELD = {"food": 0, "prod": 1, "sci": 2, "gold": 3, "cult": 4}
 static var kept = {}
@@ -165,7 +165,7 @@ static func give(sim, f, c, gift, k):
     var left = (T.RELICS.keys() if gift[0] == "relic" else T.RUINS + T.STONE_AGE).filter(func(x): return not sim.legends.has(x))
     if left.is_empty():
      sim.honor(f, 15)
-     return "+15 renown"
+     return "+15 culture"
     w = left[absi(hash([k, sim.turn])) % left.size()]
    return hang(sim, f, c, w, k)
   "work":
@@ -173,7 +173,7 @@ static func give(sim, f, c, gift, k):
    left = left.filter(func(x): return not sim.legends.has(x))
    if left.is_empty():
     sim.honor(f, 15)
-    return "+15 renown"
+    return "+15 culture"
    # The oldest that nobody has made yet, so that a bronze age temple does not receive a modern canvas.
    return hang(sim, f, c, left[0] if n != "Artifact" else left[absi(hash([k, sim.turn])) % left.size()], k)
   "great":
@@ -183,7 +183,7 @@ static func give(sim, f, c, gift, k):
    var who = (ripe if ripe else left).front() if left else null
    if who == null:
     sim.honor(f, 20)
-    return "+20 renown"
+    return "+20 culture"
    sim.Greats.claim(sim, f, who)
    return ""
   "gold":
@@ -217,13 +217,10 @@ static func give(sim, f, c, gift, k):
    var pick = sim.Faiths.pick_belief(sim, f) if f.get("faith", "") and not sim.Faiths.complete(f) else ""
    if pick and sim.Faiths.reform(sim, f, pick) == "": return ""
    sim.honor(f, n)
-   return "+%d renown" % n
+   return "+%d culture" % n
   "honor":
    sim.honor(f, n)
-   return "+%d renown" % n
-  "legit":
-   f.legit = minf(100.0, f.get("legit", 60.0) + n)
-   return "+%d legitimacy" % n
+   return "+%d culture" % n
   "loyal":
    for o in sim.towns(f.id): o.loyalty = minf(100.0, o.get("loyalty", 100.0) + n)
    return "+%d loyalty everywhere" % n
@@ -237,7 +234,7 @@ static func give(sim, f, c, gift, k):
    var best = ""
    for u in sim.UNITS:
     var row = sim.UNITS[u]
-    if row[2] <= 0 or row[7] != "Land" or not sim.has(row[0], f) or sim.obsolete(u) or sim.Faiths.UNITS.has(u) or sim.CIVS.any(func(x): return x[4] == u) or sim.Clans.teacher(u) >= 0: continue
+    if row[2] <= 0 or row[7] != "Land" or not sim.has(row[0], f) or sim.obsolete(u) or sim.Faiths.UNITS.has(u) or sim.unique_unit(u) or u in sim.Intrigue.FLAGLESS or sim.Clans.teacher(u) >= 0: continue
     if best == "" or row[2] > sim.UNITS[best][2]: best = u
    if best == "": return ""
    var m = mini(n, sim.towns(f.id).size())

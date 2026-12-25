@@ -12,7 +12,7 @@ const FOSSILS = Collection.FOSSILS
 const STONE_AGE = Collection.STONE_AGE
 const OLD = Collection.OLD
 ## What each one gives the city that keeps it. Shares of influence count in steps of 10%.
-const GIFT_WORDS = {"food": "+%d food", "prod": "+%d industry", "sci": "+%d scholarship", "gold": "+%d gold", "cult": "+%d0%% influence", "tour": "+%d tourism", "faith": "+%d religious pressure", "happy": "+%d happiness", "health": "+%d health"}
+const GIFT_WORDS = {"food": "+%d food", "prod": "+%d industry", "sci": "+%d science", "gold": "+%d gold", "cult": "+%d0%% influence", "tour": "+%d tourism", "faith": "+%d religious pressure", "happy": "+%d happiness", "health": "+%d health"}
 static func bonus(name):
  if Gifts.Data.WORKS.has(name): return {}
  var pool = {"Writing": [{"sci": 3}, {"cult": 2, "sci": 1}, {"happy": 5}], "Painting": [{"tour": 4}, {"cult": 2, "tour": 1}, {"gold": 2, "tour": 2}], "Music": [{"happy": 6}, {"cult": 2, "happy": 2}],
@@ -161,7 +161,7 @@ static func excavate(sim, u):
  if left: acquire(sim, f, left[(u.at + sim.turn) % left.size()], "Fossil found" if u.kind == "Paleontologist" else "Found at the %s" % t.past.what)
  else:
   sim.honor(f, 4)
-  sim.log_event(f.id, "The dig filled in our picture of the past   ·   +4 renown")
+  sim.log_event(f.id, "The dig filled in our picture of the past   ·   +4 culture")
  u.finds = u.get("finds", 0) + 1
  if u.finds >= 3:
   sim.units.erase(u)

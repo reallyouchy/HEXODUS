@@ -225,4 +225,4 @@ static func broken(sim, f, u, b):
  sim.honor(f, 4 + 3 * b.level)
  f.camps = f.get("camps", 0) + 1
  for q in bands(sim, b): q.camp = -1
- sim.log_event(f.id, "The %s camp is destroyed   ·   +%s, +%d renown" % [b.tribe, "%d gold" % spoil if sim.has("Currency", f) else "%d food" % (6 + 4 * b.level), 4 + 3 * b.level], b.at)
+ sim.log_event(f.id, "The %s camp is destroyed   ·   +%s, +%d culture" % [b.tribe, "%d gold" % spoil if sim.has("Currency", f) else "%d food" % (6 + 4 * b.level), 4 + 3 * b.level], b.at)

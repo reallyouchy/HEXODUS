@@ -19,7 +19,7 @@ const MISSIONS = {
 "Gather intelligence": {"turns": 3, "odds": 0.85, "tip": "Reveal their settlements and see their stores and knowledge"},
 "Steal knowledge": {"turns": 5, "odds": 0.5, "tip": "Take half the work of a discovery they know and you do not"},
 "Sabotage": {"turns": 4, "odds": 0.45, "tip": "Wreck production in their largest settlement"},
-"Incite unrest": {"turns": 5, "odds": 0.4, "tip": "Cost their government legitimacy"},
+"Incite unrest": {"turns": 5, "odds": 0.4, "tip": "Shake loyalty in their cities"},
 "Counter-intelligence": {"turns": 0, "odds": 1.0, "tip": "Guard your own people: enemy agents fail more often"}}
 const AGENT_TECH = ["Writing", "Printing Press", "Telecommunications", "Television", "Computers"]
 const RESOLUTIONS = {
@@ -30,7 +30,7 @@ const RESOLUTIONS = {
 "Arms limitation": {"tip": "Military units cost twice the gold to keep supplied", "wait": 5, "tier": 0},
 "Embargo": {"tip": "All peoples close their routes with the most powerful people", "wait": 0, "tier": 0},
 "World's fair": {"tip": "Every people gains 3 tourism each turn", "wait": 4, "tier": 0},
-"Collective security": {"tip": "An unprovoked declaration of war costs legitimacy and angers every member", "wait": 0, "tier": 0},
+"Collective security": {"tip": "An unprovoked declaration of war costs loyalty at home and angers every member", "wait": 0, "tier": 0},
 "Climate pact": {"tip": "Pollution falls by 40% and disasters are rarer", "wait": 6, "tier": 0},
 "Planetary defense": {"tip": "Disasters strike 30% less often", "wait": 5, "tier": 1},
 "Orbital commons": {"tip": "Every spacefaring people gains a component each turn", "wait": 3, "tier": 1},
@@ -114,7 +114,7 @@ func succeed(sim, f, t, o):
    sim.log_event(f.id, "Saboteurs struck " + c.name)
    sim.log_event(t.id, "Saboteurs wrecked the workshops of " + c.name)
   "Incite unrest":
-   t.legit = max(0.0, t.get("legit", 60.0) - 15.0)
+   sim.shake(t, 6.0)
    var weak = sim.towns(t.id)
    weak.sort_custom(func(a, b): return a.get("loyalty", 100.0) < b.get("loyalty", 100.0))
    if weak:
@@ -291,7 +291,7 @@ func benches(sim):
   for x in sim.towns(f.id):
    mine += x.pop
    puppets += int(sim.Siege.puppet(x))
-  var n = 2 + int(8.0 * mine / maxf(1.0, total)) + int(f.get("legit", 60.0) > 70.0) + int(f.allies.any(func(i): return i < sim.players.size())) + puppets + 2 * int(sim.congress.get("president", -1) == f.id) + int(sim.congress.get("vice", -1) == f.id) + sim.Gifts.rule(sim, f, "votes")
+  var n = 2 + int(8.0 * mine / maxf(1.0, total)) + int(f.allies.any(func(i): return i < sim.players.size())) + puppets + 2 * int(sim.congress.get("president", -1) == f.id) + int(sim.congress.get("vice", -1) == f.id) + sim.Gifts.rule(sim, f, "votes")
   out.append({"id": f.id, "name": sim.CIVS[f.civ][0], "votes": n, "voice": f.id, "state": false})
  for q in sim.posts:
   if q.type != "Envoy" or q.get("fallen", false): continue
