@@ -187,17 +187,21 @@ static func loss(sim, u):
 
 static func war_plan(sim):
  var f = sim.p
- if f.war or sim.turn < DATA.mobilize or sim.turn % DATA.war_interval != f.id or f.get("weariness", 0.0) > DATA.rest: return
+ if f.war or f.has("design") or sim.turn < DATA.mobilize or sim.turn % DATA.war_interval != f.id % int(DATA.war_interval) or f.get("weariness", 0.0) > DATA.rest: return
  var strength = sim.might(f.id)
+ var war = sim.Temperament.part(f, "war")
+ # The warlike are content with a smaller edge, and will fight a people they do not even dislike.
+ var edge = DATA.advantage * (1.25 - 0.4 * war)
  var target = -1
  var nearest = DATA.invasion
  for other in sim.players:
   if other == f or other.id in f.allies or sim.has_accord(f.id, other.id, "Non-aggression"): continue
-  if strength < DATA.advantage * maxi(DATA.garrison, sim.might(other.id)): continue
+  if not sim.met(f, other) or sim.Parley.mood(sim, f, other) > 40.0 * war - 18.0: continue
+  if strength < edge * maxi(DATA.garrison, sim.might(other.id)): continue
   for c in sim.towns(f.id):
    for b in sim.towns(other.id):
     var d = sim.world.near(c.at, b.at)
     if d < nearest:
      target = other.id
      nearest = d
- if target >= 0: sim.diplomacy(target, "Declare war")
+ if target >= 0: f.design = {"id": target, "turn": sim.turn}

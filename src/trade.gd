@@ -215,6 +215,11 @@ static func advance(sim, u):
   var t = sim.world.tiles[next]
   var foe = sim.unit_at(next)
   var wild = sim.beast_at(next)
+  var ring = sim.Intrigue.closed_by(sim, u, next)
+  if ring:
+   tr.held = true
+   sim.log_event(f.id, "%s blockade the road from %s to %s" % [sim.label(ring.owner), tr.a, tr.b])
+   break
   if foe and foe.owner in f.war or wild and sim.Wildlife.KINDS[wild.kind][5] in ["hunt", "raid"]:
    tr.held = true
    sim.log_event(f.id, "%s bar the road from %s to %s" % ["Raiders" if foe else "Wild beasts", tr.a, tr.b])

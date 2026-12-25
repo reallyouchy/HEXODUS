@@ -104,6 +104,8 @@ var body_sel = ""
 var setup_tab = 0
 var civ_offset = 0
 var seats = [0, 1, 2, 3]
+## Who leads each seat: "Historic", "Random" or one of Temperament.KINDS.
+var characters = ["Historic", "Historic", "Historic", "Historic"]
 var controllers = ["Human", "AI", "AI", "AI"]
 var difficulty = 1
 var minors = 4
@@ -392,7 +394,7 @@ func title_text():
  halo.height = 256
  halo.gradient = Gradient.new()
  halo.gradient.offsets = PackedFloat32Array([0.0, 0.5, 0.8, 1.0])
- halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.6), Color(0.0, 0.01, 0.02, 0.5), Color(0.0, 0.01, 0.02, 0.2), Color(0.0, 0.01, 0.02, 0.0)])
+ halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.3), Color(0.0, 0.01, 0.02, 0.24), Color(0.0, 0.01, 0.02, 0.1), Color(0.0, 0.01, 0.02, 0.0)])
  var glow = ui.put(hud, TextureRect.new(), 230, 94, 980, 280)
  glow.texture = halo
  glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -555,6 +557,8 @@ func set_count(n):
  while seats.size() < n:
   seats.append(spare.pop_front())
   controllers.append("AI")
+ while characters.size() < n: characters.append(characters.back())
+ characters.resize(n)
  seats.resize(n)
  controllers.resize(n)
  editing_seat = mini(editing_seat, n - 1)
@@ -577,12 +581,19 @@ func setup_players(d):
  ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
  for n in 9:
   ui.btn(d, str(n), 170 + n * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
+ ui.txt(d, "Characters", 44, 216, 124, 34, 18, ui.GOLD, true)
+ var kinds = Sim.Temperament.choices()
+ for j in 3:
+  var all = [["Historic", "Every ruler behaves as history remembers them"], ["Random", "Every ruler gets a character at random, settled when the campaign begins"], ["Mixed", "Deal out the %d general characters among the computer rulers now" % (kinds.size() - 2)]][j]
+  ui.btn(d, all[0], 170 + j * 144, 214, 138, 38, set_characters.bind(all[0]), 3 if j < 2 and characters.all(func(k): return k == all[0]) else 0, all[1], 16)
+ ui.txt(d, "or choose for each ruler below", 610, 216, 366, 34, 15, ui.MUTED)
  var two = seats.size() > 6
- var body = ui.scroll(d, 42, 218, 934, 384, 64 * (ceili(seats.size() / 2.0) if two else seats.size()))
+ var step = 98 if two else 64
+ var body = ui.scroll(d, 42, 264, 934, 338, step * (ceili(seats.size() / 2.0) if two else seats.size()))
  for i in seats.size():
   var row = sim.CIVS[seats[i]]
   var w = 452 if two else 910
-  var b = ui.panel(body, (i % 2) * 458 if two else 0, 64 * (int(i / 2.0) if two else i), w, 58, ui.BLUE, Color(row[7]) if controllers[i] == "Human" else ui.LINE)
+  var b = ui.panel(body, (i % 2) * 458 if two else 0, step * (int(i / 2.0) if two else i), w, step - 6, ui.BLUE, Color(row[7]) if controllers[i] == "Human" else ui.LINE)
   ui.icon(b, "../civilizations/" + row[6], 10, 14, 30, Color(row[7]))
   ui.txt(b, row[0], 50, 5, 190, 28, 18, ui.PALE, true)
   ui.txt(b, row[1], 50, 30, 190, 22, 14, ui.MUTED)
@@ -590,9 +601,22 @@ func setup_players(d):
   if rivals:
    ui.alert(b, 40, 14)
    b.tooltip_text = clash_text(rivals)
-  if not two: ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 360, 28, 15, ui.TEXT)
+  if not two: ui.fit(ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 220, 28, 14, ui.TEXT), 220)
+  if controllers[i] == "AI":
+   var born = Sim.Temperament.past(seats[i])
+   var names = kinds.map(func(k): return "Historic: " + born[0] if k == "Historic" else k)
+   var tips = kinds.map(func(k): return "%s. Admires %s" % [Sim.Temperament.KINDS[born[0]][7], Sim.Temperament.VALUES[born[1]][0]] if k == "Historic" else ("Settled when the campaign begins" if k == "Random" else Sim.Temperament.KINDS[k][7]))
+   var now = maxi(0, kinds.find(characters[i]))
+   ui.choose(b, 50 if two else 478, 55 if two else 10, w - 60 if two else 214, 32 if two else 38, names, now, func(j): characters[i] = kinds[j]; rebuild.call_deferred(), tips[now], tips)
   ui.btn(b, "Change   ›", w - 206, 10, 100, 38, edit_civ.bind(i), 0, "Choose this seat’s civilization. " + row[3], 14)
   ui.btn(b, controllers[i], w - 100, 10, 90, 38, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer", 14)
+
+func set_characters(how):
+ var pool = Sim.Temperament.KINDS.keys()
+ for i in characters.size():
+  if how == "Mixed" and i % pool.size() == 0: pool.shuffle()
+  characters[i] = pool[i % pool.size()] if how == "Mixed" else how
+ rebuild()
 
 func toggle_seat(i):
  if i == 0:
@@ -805,7 +829,7 @@ func start_campaign():
  if map_world == 1: map = {"type": "terra", "tsl": tsl}
  map.merge(SIZE_OPTS[map_size][1])
  map.wonders = wanted.duplicate()
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1}]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1}]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -983,6 +1007,7 @@ func rebuild():
   "Congress": Realm.council(self)
   "Verdict": Realm.verdict(self)
   "War": Realm.war_prompt(self)
+  "Companies": companies()
   "Saves": saves_view()
   "Lobby": lobby()
   "Join": join_view()
@@ -1742,6 +1767,8 @@ var war_on = []
 func peaceful_target(i):
  if actor == null or actor.mp <= 0 or sim.UNITS[actor.kind][2] <= 0 or i not in sim.p.vision or sim.Strike.flies(sim, actor): return -1
  if sim.world.near(actor.at, i) > sim.Warfare.reach(sim, actor) + 0.44: return -1
+ # Hired men need no declaration, and neither does striking back at them.
+ if sim.city_at(i) == null and sim.prey(actor, i): return -1
  var who = -1
  var c = sim.city_at(i)
  var q = sim.post_at(i)
@@ -2619,6 +2646,42 @@ func promote(k):
  sfx("discover")
  toast("%s   ·   %s" % [k, sim.Warfare.TRAITS[k][1]])
  rebuild()
+
+func blockade():
+ var msg = sim.Intrigue.blockade(sim, actor)
+ toast(msg if msg else (str(sim.p.events[0]) if actor.has("blockade") else "The route is open again"))
+ if msg == "": sfx("step")
+ update_map()
+
+func rob():
+ var msg = sim.Intrigue.rob(sim, actor)
+ toast(msg if msg else str(sim.p.events[0]))
+ if msg: return
+ sfx("battle")
+ update_map(true)
+
+func hire(kind):
+ var msg = sim.Intrigue.hire(sim, sim.p, kind, partner if partner < sim.players.size() else -1)
+ toast(msg if msg else str(sim.p.events[0]))
+ if msg: return
+ sfx("trade")
+ update_map(true)
+
+## Who will fight for gold, from a ruler's audience.
+func companies():
+ var I = sim.Intrigue
+ var d = frame("Hired swords", 820, 470)
+ ui.txt(d, "They fight for you and fly no flag, so they may strike any people's units, merchants and land without a declared war. They will not storm a city. The people they harm will know who paid, and it costs less regard after sanctions and a denouncement.", 40, 84, 740, 84, 16, ui.TEXT, false, 0, true)
+ var says = {"Mercenaries": "The best foot soldiers your age can offer, mustered in your town nearest to them", "Pirates": "A ship and a crew with no scruples, for closing sea routes and robbing merchants"}
+ for j in 2:
+  var k = I.COMPANIES[j]
+  var why = I.hire_check(sim, sim.p, k)
+  var b = ui.panel(d, 40, 180 + j * 118, 740, 106, ui.BLUE, ui.LINE)
+  ui.icon(b, "Military" if j == 0 else "Pillage", 18, 28, 48, ui.GOLD)
+  var arm = I.soldier(sim, sim.p) if j == 0 else I.vessel(sim, sim.p)
+  ui.txt(b, k + ("   ·   " + arm if arm else ""), 84, 14, 440, 32, 21, ui.PALE, true)
+  ui.txt(b, says[k], 84, 48, 440, 48, 15, ui.TEXT, false, 0, true)
+  ui.btn(b, "Hire   ·   %d gold" % I.price(sim, sim.p, k), 540, 30, 184, 46, hire.bind(k) if not why else Callable(), 1, why, 17)
 
 func fortify_unit():
  hold_ground(sim.fortify(actor))
@@ -3897,7 +3960,7 @@ func ask_of(id):
 const ASKS = {"Trade pact": "Our merchants grow rich on your roads. Shall we swear a trade pact?", "Exchange maps": "Show us your maps, and we will show you ours.", "Alliance": "Our enemies multiply. Stand with us as allies.",
 "Make peace": "Enough blood. Let us end this war.", "Embassy": "Receive our envoys, and we will receive yours.", "Open borders": "Let our people cross each other's lands freely.", "Research pact": "Our scholars would work beside yours.",
 "Non-aggression": "Swear with us that neither will strike first.", "Defensive pact": "If one of us is attacked, let both answer.", "Migration accord": "Let families settle where they wish.", "Ultimatum": "Pay us 25 gold, or remember that you refused.",
-"Denounce": "We have told the world what you are. What do you say for yourself?", "Peace with reparations": "You are losing this war. Pay 30 gold and it ends.", "Vassalage": "You are beaten. Kneel, and your people live."}
+"Denounce": "We have told the world what you are. What do you say for yourself?", "Deal": "I have a bargain for you.", "Peace with reparations": "You are losing this war. Pay 30 gold and it ends.", "Vassalage": "You are beaten. Kneel, and your people live."}
 
 func reply(ask, agree):
  var who = sim.CIVS[sim.players[ask.from].civ][6]
@@ -3986,22 +4049,18 @@ const Minor = preload("res://src/ui/minor.gd")
 const Realm = preload("res://src/ui/realm.gd")
 var governor_pick = 0
 var gov_tab = "Government"
-func call_vote():
- var msg = sim.statecraft.call_election(sim, sim.p)
- toast(msg if msg else str(sim.p.events[0]))
+## Choose what to lay before the council, when you have the floor.
+func lay(n, k):
+ sim.statecraft.lay(sim, n, k)
  sfx("gavel")
- rebuild()
-
-func motion(v):
- sim.congress.motion.votes[sim.p.id] = v
  rebuild()
 
 func ballot(id):
  sim.congress.election.votes[sim.p.id] = id
  rebuild()
 
-func vote(v):
- sim.congress.votes[sim.p.id] = v
+func vote(n, v):
+ sim.congress.slots[n].votes[sim.p.id] = v
  rebuild()
 
 ## Host lobby: who has joined, the addresses to share, and the start button.
@@ -4499,6 +4558,10 @@ func audience():
  ui.meter(d, w - 264, h - 160, 200, mood, Color("e07060").lerp(ui.SEA, mood))
  var pacts = sim.accords(sim.p).get(id, []) + (["Alliance"] if id in sim.p.allies else [])
  if pacts: ui.txt(d, "   ·   ".join(pacts), w - 624, h - 152, 560, 24, 13, ui.SEA, false, 2)
+ if id >= sim.humans:
+  var T = sim.Temperament
+  var view = T.verdict(sim, them, sim.p)
+  ui.txt(d, "%s   ·   %s%s" % [T.kind(them), T.about(them), "   ·   " + view if view else ""], 66, h - 254, 1200, 24, 15, ui.SEA, false, 0)
  var y = h - 112
  if ask:
   # What they came to say is answered before anything else is discussed.
@@ -4514,12 +4577,20 @@ func audience():
  for k in ["Sanctions", "Ultimatum", "Peace with reparations", "Vassalage"]: gate[k] = sim.accord_gate(id, k) if sim.has("Currency") or k not in ["Ultimatum", "Peace with reparations"] else "Needs Currency"
  var acts = [["Offer gift", "Gift", ("" if sim.p.stock.Gold >= 8 else "Needs 8 gold") if sim.has("Currency") else "Needs Currency", "8 gold   ·   +15 relations"]]
  if war: acts += [["Make peace", "Make peace", "", "Take it to the table"], ["Peace with reparations", "Demand payment", gate["Peace with reparations"], "They pay you to end it"], ["Vassalage", "Demand submission", gate["Vassalage"], "They serve you from now on"]]
- else: acts += [["Sanctions", "Sanctions", gate["Sanctions"], "Cut their trade with you"], ["Ultimatum", "Demand tribute", gate["Ultimatum"], "25 gold, or else"], ["Declare war", "Declare war", "", "Every treaty between you ends"]]
+ else:
+  var I = sim.Intrigue
+  var plan = I.outlook(sim, them)
+  acts.append(["Lift sanctions", "Lift sanctions", "", "Trade may flow again. At the table they will pay for this: it is worth about %d gold to them" % int(I.trade_worth(sim, them, sim.p))] if I.imposed(sim, sim.p, them) else ["Sanctions", "Sanctions", gate["Sanctions"], "Closes every route between you. The first step before a war"])
+  acts.append(["Denounce", "Denounce", I.denounce_check(sim, sim.p, them), "Tell the world what they are. It costs less regard once sanctions have stood %d turns. After %d turns more, a war is a formal one" % [I.WAIT, I.WAIT]])
+  if sim.has("Currency"):
+   acts.append(["Ultimatum", "Demand tribute", gate["Ultimatum"], "25 gold, or else"])
+   acts.append(["Hire", "Hired swords", "", "Mercenaries and pirates who need no declaration of war"])
+  acts.append(["Declare war", plan[0], "", "Every treaty between you ends. " + plan[4]])
  var x = 326
  for a in acts:
-  var act = haggle.bind({"kind": "Make peace"}) if a[0] == "Make peace" else negotiate.bind(a[0])
-  ui.btn(d, a[1], x, y, 178, 44, act if a[2] == "" else Callable(), 5 if a[0] == "Declare war" else 0, a[2] if a[2] else a[3], 15)
-  x += 186
+  var act = haggle.bind({"kind": "Make peace"}) if a[0] == "Make peace" else (open.bind("Companies") if a[0] == "Hire" else negotiate.bind(a[0]))
+  ui.btn(d, a[1], x, y, 170, 44, act if a[2] == "" else Callable(), 5 if a[0] == "Declare war" else 0, a[2] if a[2] else a[3], 15)
+  x += 176
 
 const Table = preload("res://src/ui/table.gd")
 var bargaining = false
@@ -4549,8 +4620,8 @@ func show_lane(uid):
 func negotiate(k):
  var msg = sim.diplomacy(partner, k)
  reaction = 1.0
- var mood = "Angry" if (msg or k in ["Declare war", "Sanctions", "Ultimatum", "Vassalage", "Peace with reparations"]) else "Pleased"
- response = msg if msg else {"Embassy": "Our envoys will keep a house in your capital.", "Open borders": "Your people may cross our lands.", "Research pact": "Our scholars will write to yours.", "Non-aggression": "Neither of us will strike first.", "Defensive pact": "An attack on you is an attack on us.", "Migration accord": "Let families settle where they wish.", "Sanctions": "You will regret closing your markets to us.", "Ultimatum": "Take your gold, and remember this day.", "Peace with reparations": "We will pay. This war is over.", "Vassalage": "We bend the knee.", "Offer gift": "A gracious token. You have our thanks.", "Trade pact": "Your merchants will find our gates open.", "Alliance": "Let this oath bind our peoples.", "Declare war": "Then we will meet on the battlefield.", "Make peace": "We will lay down our arms.", "Recruit guide": "Our warriors will travel with you.", "Exchange maps": "These are the lands we know.", "Hire mercenaries": "Your coin buys good spears. Spend them well.", "Become suzerain": "We will stand beside you, and teach you what we know.", "Pay tribute": "Our fires will stay on this side of the hills.", "Incite raid": "They will hear us before they see us.", "Settle the clan": "Then we will build walls, and call it home."}[k]
+ var mood = "Angry" if (msg or k in ["Declare war", "Denounce", "Sanctions", "Ultimatum", "Vassalage", "Peace with reparations"]) else "Pleased"
+ response = msg if msg else {"Embassy": "Our envoys will keep a house in your capital.", "Open borders": "Your people may cross our lands.", "Research pact": "Our scholars will write to yours.", "Non-aggression": "Neither of us will strike first.", "Defensive pact": "An attack on you is an attack on us.", "Migration accord": "Let families settle where they wish.", "Sanctions": "You will regret closing your markets to us.", "Lift sanctions": "Then our merchants will set out at once.", "Denounce": "Say what you like. We will remember that you said it.", "Ultimatum": "Take your gold, and remember this day.", "Peace with reparations": "We will pay. This war is over.", "Vassalage": "We bend the knee.", "Offer gift": "A gracious token. You have our thanks.", "Trade pact": "Your merchants will find our gates open.", "Alliance": "Let this oath bind our peoples.", "Declare war": "Then we will meet on the battlefield.", "Make peace": "We will lay down our arms.", "Recruit guide": "Our warriors will travel with you.", "Exchange maps": "These are the lands we know.", "Hire mercenaries": "Your coin buys good spears. Spend them well.", "Become suzerain": "We will stand beside you, and teach you what we know.", "Pay tribute": "Our fires will stay on this side of the hills.", "Incite raid": "They will hear us before they see us.", "Settle the clan": "Then we will build walls, and call it home."}[k]
  var who = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else ""
  if Stages.has(who) and not msg: response = Stages.line(who, mood)
  elif who == "" and not msg and k in ["Offer gift", "Exchange maps", "Declare war", "Become suzerain"]:
@@ -4682,7 +4753,7 @@ const GUIDE = [
  ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and study. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Illegitimate rule over people of another culture strains loyalty."],
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
- ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Sanctions, ultimatums, reparations and vassalage are tools of pressure. The world assembly grows with the ages."],
+ ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. Two peoples lay a resolution before the council each session. A World election must be passed there before it is held."],
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
  ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, legitimacy and loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and legitimacy and strains the country for four turns."],

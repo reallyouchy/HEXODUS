@@ -10,8 +10,10 @@ extends RefCounted
 ## faith when a new prophet arises.
 ## World council: once a people enters the Industrial age, every people and city state takes a seat.
 ## Votes follow population and standing; a suzerain casts the votes of its city states and puppets.
-## Resolutions pass by majority. With more than a third of the votes a people can call a world
-## election, and whoever takes more than half of the votes in it wins the game.
+## Each session two different peoples lay a resolution of their choice before the hall, and both are voted on when
+## it next meets. Some bind at once, others after a few turns, and each lapses after some sessions. One of them may
+## be a world election: if it passes the next session holds it, and more than half of the votes in it wins the game.
+## The presidency passes from people to people every two sessions, by way of the vice presidency.
 const MISSIONS = {
 "Gather intelligence": {"turns": 3, "odds": 0.85, "tip": "Reveal their settlements and see their stores and knowledge"},
 "Steal knowledge": {"turns": 5, "odds": 0.5, "tip": "Take half the work of a discovery they know and you do not"},
@@ -20,20 +22,25 @@ const MISSIONS = {
 "Counter-intelligence": {"turns": 0, "odds": 1.0, "tip": "Guard your own people: enemy agents fail more often"}}
 const AGENT_TECH = ["Writing", "Printing Press", "Telecommunications", "Television", "Computers"]
 const RESOLUTIONS = {
-"Trade standards": {"tip": "Every trade route earns 2 more gold", "tier": 0},
-"Heritage accord":{"tip":"+20% influence in every settlement","tier": 0},
-"Freedom of faith": {"tip": "Missionaries spread faith 50% further", "tier": 0},
-"Scholars' exchange": {"tip": "Discoveries spread between peoples twice as fast", "tier": 0},
-"Arms limitation": {"tip": "Military units cost twice the gold to keep supplied", "tier": 0},
-"Embargo": {"tip": "All peoples close their routes with the most powerful people", "tier": 0},
-"World's fair": {"tip": "Every people gains 3 tourism each turn", "tier": 0},
-"Collective security": {"tip": "An unprovoked declaration of war costs legitimacy and angers every member", "tier": 0},
-"Climate pact": {"tip": "Pollution falls by 40% and disasters are rarer", "tier": 0},
-"Planetary defense": {"tip": "Disasters strike 30% less often", "tier": 1},
-"Orbital commons": {"tip": "Every spacefaring people gains a component each turn", "tier": 1},
-"Colonial rights": {"tip": "Chartered and unchartered colonies alike stay loyal", "tier": 2},
-"Galactic commons": {"tip": "Warp-capable peoples gain two components each turn", "tier": 3},
-"Cosmic heritage":{"tip":"+30% influence in every settlement","tier": 4}}
+"Trade standards": {"tip": "Every trade route earns 2 more gold", "wait": 0, "tier": 0},
+"Heritage accord":{"tip":"+20% influence in every settlement","wait": 3, "tier": 0},
+"Freedom of faith": {"tip": "Missionaries spread faith 50% further", "wait": 0, "tier": 0},
+"Scholars' exchange": {"tip": "Discoveries spread between peoples twice as fast", "wait": 4, "tier": 0},
+"Arms limitation": {"tip": "Military units cost twice the gold to keep supplied", "wait": 5, "tier": 0},
+"Embargo": {"tip": "All peoples close their routes with the most powerful people", "wait": 0, "tier": 0},
+"World's fair": {"tip": "Every people gains 3 tourism each turn", "wait": 4, "tier": 0},
+"Collective security": {"tip": "An unprovoked declaration of war costs legitimacy and angers every member", "wait": 0, "tier": 0},
+"Climate pact": {"tip": "Pollution falls by 40% and disasters are rarer", "wait": 6, "tier": 0},
+"Planetary defense": {"tip": "Disasters strike 30% less often", "wait": 5, "tier": 1},
+"Orbital commons": {"tip": "Every spacefaring people gains a component each turn", "wait": 3, "tier": 1},
+"Colonial rights": {"tip": "Chartered and unchartered colonies alike stay loyal", "wait": 0, "tier": 2},
+"Galactic commons": {"tip": "Warp-capable peoples gain two components each turn", "wait": 3, "tier": 3},
+"Cosmic heritage":{"tip":"+30% influence in every settlement","wait": 3, "tier": 4}}
+const ELECTION = "World election"
+const ELECTION_TIP = "The next session elects a leader of the world. More than half of the votes wins the game"
+## Sessions a resolution stays in force, and those a president serves.
+const TERM = 5
+const OFFICE = 2
 const COUNCIL_AGE = 10
 const TIERS = [["World council", "Steam Engine"], ["Planetary organization", "Rocketry"], ["Interplanetary council", "Reusable Heavy-Lift Spacecraft"], ["Stellar organization", "Interstellar Propulsion"], ["Galactic organization", "Galactic Charter"], ["Intergalactic institution", "Black Hole Singularity"]]
 
@@ -177,21 +184,81 @@ func title(sim):
  return TIERS[tier(sim)][0]
 
 func state(sim):
- if sim.congress.is_empty(): sim.congress = {"active": [], "next": 0, "proposal": "", "votes": {}, "history": [], "target": -1}
- return sim.congress
+ if sim.congress.is_empty(): sim.congress = {"active": [], "next": 0, "history": [], "target": -1}
+ var c = sim.congress
+ if not c.has("slots"):
+  # A council from before each session had two resolutions.
+  c.merge({"slots": [], "session": 0, "waiting": [], "until": {}, "turns": [], "election": {}})
+  for k in ["proposal", "votes", "motion"]: c.erase(k)
+  if c.next: fill(sim, c)
+ return c
 
-func propose(sim, rng):
+func tip(k): return ELECTION_TIP if k == ELECTION else RESOLUTIONS[k].tip
+
+## When a resolution would bind, in words.
+func timing(k):
+ if k == ELECTION: return "Held at the next session"
+ return "In force at once" if RESOLUTIONS[k].wait == 0 else "In force %d turns after it passes" % RESOLUTIONS[k].wait
+
+## What may still be laid before the hall by this people.
+func open_list(sim, f):
  var c = state(sim)
- var top = tier(sim)
- var open = RESOLUTIONS.keys().filter(func(k): return k not in c.active and RESOLUTIONS[k].tier <= top)
- if open.is_empty(): return
- c.proposal = open[rng.randi() % open.size()]
- c.votes = {}
- if c.proposal == "Embargo":
-  var best = 0
-  for i in sim.players.size():
-   if sim.might(i) + sim.players[i].stock.Gold > sim.might(best) + sim.players[best].stock.Gold: best = i
-  c.target = best
+ var taken = c.active + c.waiting.map(func(w): return w.kind) + c.slots.map(func(x): return x.kind)
+ var out = RESOLUTIONS.keys().filter(func(k): return k not in taken and RESOLUTIONS[k].tier <= tier(sim))
+ if ELECTION not in taken and election_check(sim) == "": out.append(ELECTION)
+ return out
+
+func election_check(sim):
+ var c = state(sim)
+ if "Diplomatic" not in sim.options.get("victories", ["Diplomatic"]): return "Diplomatic victory is off in this game"
+ if c.election: return "An election is already set for turn %d" % c.next
+ if sim.turn < c.get("calm", 0): return "The council will hear no new call for one before turn %d" % c.calm
+ return ""
+
+## Two peoples have the floor each session, and everyone has had it once before anyone has it again.
+func fill(sim, c):
+ c.slots = []
+ var field = sim.players.filter(func(f): return not f.has("dormant") and sim.towns(f.id)).map(func(f): return f.id)
+ c.turns = c.turns.filter(func(i): return i in field)
+ for n in mini(2, field.size()):
+  var rest = field.filter(func(i): return i not in c.turns)
+  if not rest:
+   c.turns = c.slots.map(func(x): return x.by)
+   rest = field.filter(func(i): return i not in c.turns)
+  if not rest: break
+  var id = rest[absi(hash([sim.world.world_seed, c.session, n])) % rest.size()]
+  c.turns.append(id)
+  c.slots.append({"by": id, "kind": "", "votes": {}, "target": -1})
+  lay(sim, c.slots.size() - 1, wish(sim, sim.players[id]))
+  if id < sim.humans: sim.log_event(id, "Council   ·   you have the floor. Choose a resolution before turn %d" % c.next)
+
+## Lay a resolution on the table in one of the two places.
+func lay(sim, n, k):
+ var c = state(sim)
+ c.slots[n].kind = ""
+ if k not in open_list(sim, sim.players[c.slots[n].by]): return
+ c.slots[n].merge({"kind": k, "votes": {}, "target": strongest(sim, c.slots[n].by) if k == "Embargo" else -1}, true)
+
+func strongest(sim, by):
+ var field = sim.players.filter(func(f): return f.id != by and f.id not in sim.players[by].allies and not f.has("dormant") and sim.towns(f.id))
+ if not field: return -1
+ field.sort_custom(func(a, b): return sim.might(a.id) + a.stock.Gold > sim.might(b.id) + b.stock.Gold)
+ return field[0].id
+
+## What a ruler would most like to see passed.
+const DREAMS = {"Conqueror": ["Colonial rights"], "Raider": ["Embargo"], "Schemer": ["Embargo", "Trade standards"], "Opportunist": ["Embargo", "World's fair"], "Merchant": ["Trade standards", "Galactic commons", "Orbital commons"], "Builder": ["World's fair", "Heritage accord", "Cosmic heritage"], "Scholar": ["Scholars' exchange", "Climate pact"], "Zealot": ["Freedom of faith", "Heritage accord"], "Guardian": ["Collective security", "Planetary defense"], "Diplomat": ["Heritage accord", "Trade standards", "Climate pact"], "Peacemaker": ["Arms limitation", "Collective security", "Climate pact"], "Isolationist": ["Planetary defense", "Arms limitation"]}
+func wish(sim, f):
+ var open = open_list(sim, f)
+ if not open: return ""
+ if ELECTION in open and f.age >= 11 and support(sim, f) > 0.42: return ELECTION
+ open.erase(ELECTION)
+ # What the hall has just thrown out is not brought straight back.
+ var fresh = open.filter(func(k): return state(sim).session - state(sim).get("lost", {}).get(k, -9) > 3)
+ if fresh: open = fresh
+ for k in DREAMS[sim.Temperament.kind(f)]: if k in open: return k
+ var liked = open.filter(func(k): return ai_vote(sim, f, {"kind": k, "by": f.id, "target": strongest(sim, f.id)}) == 1)
+ if liked: open = liked
+ return open[absi(hash([sim.turn, f.id, "wish"])) % open.size()] if open else ""
 
 ## The benches: [{id, name, votes, voice, state}]. A people speaks for itself; a city state with a suzerain
 ## speaks with the suzerain's voice, and one without speaks for itself.
@@ -214,22 +281,35 @@ func benches(sim):
   out.append({"id": q.id, "name": q.label, "votes": 1 + int(sim.players[patron].age >= 12 if patron >= 0 else false), "voice": patron if patron >= 0 and patron < sim.players.size() else -1, "state": true})
  return out
 
-## Each session seats a president and a vice president: the two peoples with the most of the hall behind them.
-## The president casts two extra votes and the vice president one.
-func seat_officers(sim, c, rows):
- var field = rows.filter(func(b): return not b.state).map(func(b): return b.id)
- var tally = {}
- for id in field: tally[id] = 0.0
- for b in rows:
-  var v = favorite(sim, b, field)
-  if v >= 0: tally[v] += b.votes
- # Warm feelings among the peoples break the tie between equals.
- for id in field: for o in field: if o != id: tally[id] += clampf(sim.players[o].opinion[id] / 50.0, -1.0, 1.0)
- field.sort_custom(func(a, b): return tally[a] > tally[b])
- var before = c.get("president", -1)
- c.president = field[0] if field else -1
- c.vice = field[1] if field.size() > 1 else -1
- if c.president != before and c.president >= 0: note(sim, c, "Council   ·   %s takes the president's chair" % sim.label(c.president))
+## The presidency goes round. A president serves two sessions, then the vice president takes the chair and the next
+## people in turn becomes vice president. The president casts two extra votes and the vice president one.
+func after(sim, id):
+ var n = sim.players.size()
+ for k in range(1, n + 1):
+  var f = sim.players[posmod(id + k, n)]
+  if not f.has("dormant") and sim.towns(f.id): return f.id
+ return -1
+
+func seat_officers(sim, c, turn_over):
+ var fit = func(i): return i >= 0 and i < sim.players.size() and not sim.players[i].has("dormant") and not sim.towns(i).is_empty()
+ var was = c.get("president", -1)
+ var vice = c.get("vice", -1)
+ if was < 0:
+  # Whoever takes the first turn is the luck of the draw.
+  vice = after(sim, absi(hash([sim.world.world_seed, "chair"])) % sim.players.size())
+ elif not turn_over and fit.call(was):
+  if not fit.call(vice): c.vice = heir(sim, was)
+  return
+ c.president = vice if fit.call(vice) else after(sim, maxi(was, vice))
+ c.vice = heir(sim, c.president)
+ if c.president >= 0 and c.president != was: note(sim, c, "Council   ·   %s takes the presidency%s" % [sim.label(c.president), ", %s is vice president and next in turn" % sim.label(c.vice) if c.vice >= 0 else ""])
+
+func heir(sim, id):
+ var next = after(sim, id)
+ return next if next != id else -1
+
+## Sessions the president still has in the chair, the coming one included.
+func term_left(c): return OFFICE - posmod(c.session, OFFICE)
 
 func total_votes(sim): return benches(sim).reduce(func(a, b): return a + b.votes, 0)
 func votes_of(sim, id): return benches(sim).reduce(func(a, b): return a + (b.votes if b.voice == id else 0), 0)
@@ -265,100 +345,87 @@ func support(sim, f):
   if favorite(sim, b, [f.id]) == f.id: mine += b.votes
  return mine / maxf(1.0, all)
 
-## A people asks the council to hold a world election. It goes to a vote at the next session.
-func motion_check(sim, f):
- var c = state(sim)
- if not congress_open(sim): return "The council first meets in the Industrial age"
- if "Diplomatic" not in sim.options.get("victories", ["Diplomatic"]): return "Diplomatic victory is off in this game"
- if c.get("election", {}): return "An election is already set for turn %d" % c.next
- if c.get("motion", {}): return "A motion is already before the council"
- if sim.turn < c.get("calm", 0): return "The council will hear no new motion before turn %d" % c.calm
- return ""
-
-func call_election(sim, f):
- var why = motion_check(sim, f)
- if why: return why
- state(sim).motion = {"by": f.id, "votes": {}}
- for other in sim.players: sim.log_event(other.id, "%s asked the council for a world election   ·   voted on in turn %d" % [sim.label(f.id), state(sim).next])
- return ""
-
-## How each bench votes on the motion for an election: 1, 0.
-func motion_vote(sim, bench, c):
- var by = c.motion.by
- if bench.voice >= 0 and bench.voice < sim.humans and c.motion.votes.has(bench.voice): return c.motion.votes[bench.voice]
- return int(favorite(sim, bench, [by]) == by)
-
 func election_vote(sim, bench, c):
  if bench.voice >= 0 and bench.voice < sim.humans: return c.election.votes.get(bench.voice, bench.voice if bench.voice in c.election.field else -1)
  return favorite(sim, bench, c.election.field)
 
-## Each round: found the council, sit every few turns, tally the votes.
-func congress_round(sim, rng):
+## Each round: found the council, let what was passed take effect, sit when the day comes and count the votes.
+func congress_round(sim, _rng):
  if not congress_open(sim): return
  var c = state(sim)
  if c.next == 0:
   c.next = sim.turn + 3
-  propose(sim, rng)
+  fill(sim, c)
+  seat_officers(sim, c, false)
   c.tier = tier(sim)
   for f in sim.players: sim.log_event(f.id, "The %s was founded   ·   first session on turn %d" % [title(sim), c.next])
   return
  if tier(sim) > c.get("tier", 0):
   c.tier = tier(sim)
   for f in sim.players: sim.log_event(f.id, "The assembly grew into the " + title(sim))
+ for w in c.waiting.duplicate():
+  if sim.turn >= w.turn:
+   c.waiting.erase(w)
+   enact(sim, c, w)
  if sim.turn < c.next: return
+ for k in c.active.duplicate():
+  if c.until.get(k, 9999) <= c.session:
+   c.active.erase(k)
+   c.until.erase(k)
+   note(sim, c, "Council   ·   %s has lapsed" % k)
  var rows = benches(sim)
- seat_officers(sim, c, rows)
- if c.get("election", {}): elect(sim, c, rows)
- elif c.get("motion", {}): weigh_motion(sim, c, rows)
- if c.proposal:
+ if c.election: elect(sim, c, rows)
+ for x in c.slots:
+  if not x.kind: continue
   var yes = 0
   var no = 0
   for b in rows:
-   var v = -1
-   if b.voice >= 0:
-    v = c.votes.get(b.voice, -1)
-    if b.voice >= sim.humans or v == -1: v = ai_vote(sim, sim.players[b.voice], c)
-   else: v = int(hash([b.name, c.proposal]) % 3 != 0)
+   var v = bench_vote(sim, b, x)
    if v == 1: yes += b.votes
    elif v == 0: no += b.votes
   var passed = yes > no
-  var line = "Council   ·   %s %s, %d to %d" % [label(sim, c), "passed" if passed else "failed", yes, no]
-  if passed:
-   c.active.append(c.proposal)
-   if c.proposal == "Embargo": sim.Trade.sever(sim, c.target, -1)
-  note(sim, c, line)
+  note(sim, c, "Council   ·   %s %s, %d to %d%s" % [label(sim, x), "passed" if passed else "failed", yes, no, "   ·   " + timing(x.kind).to_lower() if passed else ""])
+  if x.kind == ELECTION:
+   if passed: call_world(sim, c, x.by)
+   else: c.calm = sim.turn + 15
+  elif not passed:
+   if not c.has("lost"): c.lost = {}
+   c.lost[x.kind] = c.session
+  else:
+   var w = {"kind": x.kind, "target": x.target, "turn": sim.turn + RESOLUTIONS[x.kind].wait}
+   if RESOLUTIONS[x.kind].wait: c.waiting.append(w)
+   else: enact(sim, c, w)
+ c.session += 1
  c.next = sim.turn + max(6, 11 - tier(sim))
- c.proposal = ""
- propose(sim, rng)
- # A computer ruler who counts enough friends asks for the election itself.
- if not c.get("motion", {}) and not c.get("election", {}):
-  for f in sim.players:
-   if f.id >= sim.humans and sim.towns(f.id) and f.age >= 11 and support(sim, f) > 0.45 and motion_check(sim, f) == "":
-    call_election(sim, f)
-    break
+ fill(sim, c)
+ seat_officers(sim, c, c.session % OFFICE == 0)
+
+func enact(sim, c, w):
+ if w.kind not in c.active: c.active.append(w.kind)
+ c.until[w.kind] = c.session + TERM
+ if w.kind == "Embargo":
+  c.target = w.target
+  if w.target >= 0: sim.Trade.sever(sim, w.target, -1)
+ if RESOLUTIONS[w.kind].wait: note(sim, c, "Council   ·   %s is now in force" % label(sim, w))
+
+func bench_vote(sim, b, x):
+ if b.voice >= 0:
+  var v = x.votes.get(b.voice, -1) if b.voice < sim.humans else -1
+  return v if v >= 0 else ai_vote(sim, sim.players[b.voice], x)
+ # A city state on its own listens to whoever has been good to it.
+ if x.kind == ELECTION: return int(favorite(sim, b, [x.by]) == x.by)
+ return int(hash([b.name, x.kind]) % 3 != 0 or sim.players[x.by].opinion[b.id] >= 20)
 
 func note(sim, c, line):
  c.history.push_front("Turn %d   ·   %s" % [sim.turn, line.trim_prefix("Council   ·   ")])
  if c.history.size() > 24: c.history.pop_back()
  for f in sim.players: sim.log_event(f.id, line)
 
-func weigh_motion(sim, c, rows):
- var all = 0
- var yes = 0
- for b in rows:
-  all += b.votes
-  yes += b.votes * motion_vote(sim, b, c)
- var by = c.motion.by
- c.motion = {}
- if yes * 3 <= all:
-  c.calm = sim.turn + 15
-  note(sim, c, "Council   ·   No world election: %d of %d votes, more than a third needed" % [yes, all])
-  return
- # The caller stands against the two best supported rivals.
+## The one who asked for it stands against the two best supported rivals.
+func call_world(sim, c, by):
  var field = sim.players.filter(func(f): return f.id != by and sim.towns(f.id)).map(func(f): return f.id)
  field.sort_custom(func(a, b): return support(sim, sim.players[a]) > support(sim, sim.players[b]))
  c.election = {"field": [by] + field.slice(0, 2), "votes": {}}
- note(sim, c, "Council   ·   World election called by %s, %d of %d votes" % [sim.label(by), yes, all])
 
 func elect(sim, c, rows):
  var tally = {}
@@ -376,13 +443,16 @@ func elect(sim, c, rows):
   note(sim, c, "Council   ·   %s won the world election with %d of %d votes" % [sim.label(best), tally[best], all])
  else: note(sim, c, "Council   ·   The world election chose no one%s" % ("" if best < 0 else ": %s led with %d of %d" % [sim.label(best), tally[best], all]))
 
-func label(sim, c):
- if c.proposal == "Embargo" and c.target >= 0: return "Embargo on " + sim.label(c.target)
- return c.proposal
+func label(sim, x):
+ return "Embargo on " + sim.label(x.target) if x.kind == "Embargo" and x.get("target", -1) >= 0 else x.kind
 
 func ai_vote(sim, f, c):
- var k = c.proposal
- var temper = sim.TEMPER[f.civ]
+ var k = c.kind
+ # A ruler stands by what they laid on the table, and spites those they cannot bear.
+ if c.by == f.id: return 1
+ if k == ELECTION: return int(f.opinion[c.by] + 25 * int(c.by in f.allies) - f.get("grudges", {}).get(c.by, 0.0) > 12.0 and support(sim, f) < 0.45)
+ if sim.Parley.mood(sim, f, sim.players[c.by]) < -25.0: return 0
+ var temper = sim.Temperament.warmth(sim, f)
  match k:
   "Embargo":
    if c.target == f.id: return 0

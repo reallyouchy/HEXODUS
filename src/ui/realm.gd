@@ -55,7 +55,11 @@ static func war_prompt(app):
  if id in sim.p.allies: ties.append("your alliance")
  if post == null: ties.append_array(sim.accords(sim.p).get(id, []).map(func(k): return "the " + k.to_lower()))
  elif post.get("overlord", -1) >= 0 and post.overlord != sim.p.id: ties.append("peace with its suzerain, %s" % sim.label(post.overlord))
- ui.txt(d, ("An attack is a declaration of war. It ends %s, and every other people will remember it." % ", ".join(ties)) if ties else "An attack is a declaration of war. Other peoples will remember who struck first.", x, 144, 670 - x, 100, 17, ui.TEXT, false, 0 if pic else 1, true)
+ var word = "Other peoples will remember who struck first."
+ if post == null:
+  var plan = sim.Intrigue.outlook(sim, sim.players[id])
+  word = "%s. %s" % [plan[0], plan[4]]
+ ui.txt(d, ("An attack is a declaration of war. It ends %s. " % ", ".join(ties) if ties else "An attack is a declaration of war. ") + word, x, 144, 670 - x, 130, 16, ui.TEXT, false, 0 if pic else 1, true)
  ui.btn(d, "Declare war and attack", 50, 290, 300, 56, app.go_to_war, 5, "", 19)
  ui.btn(d, "Talk to them", 362, 290, 150, 56, app.audience_for.bind(id), 0, "", 17)
  ui.btn(d, "Keep the peace", 524, 290, 150, 56, app.close, 1, "", 17)
@@ -157,48 +161,128 @@ static func post(app, g, c):
 ## The hall seen from above: two half circles of seats that face each other across the floor, peoples on the left and
 ## city states on the right, with the president and vice president between them.
 class Chamber extends Control:
+ ## The hall seen from its gallery: tiers of desks in two facing halves, stepped aisles between them, and the dais.
  var spots = []
  var rings = [[], []]
+ var spans = [PI * 0.5, PI * 0.5]
  var ui
+ const GAP = 0.11
+ const WOOD = Color("6b4527")
+ const DARK = Color("3b2414")
+ const GOLD = Color("d9b36c")
+ static func middle(side): return PI if side == 0 else 0.0
  func _draw():
   var mid = size / 2.0
   var wide = size.x / 2.0 - 4.0
-  draw_circle(mid, wide, Color("0c2b38"))
-  for j in 12: draw_circle(mid, wide * (1.0 - j / 12.0), Color("0c2b38").lerp(Color("2b6166"), pow((j + 1) / 12.0, 1.5)))
+  # The outer wall, panelled in wood, with a pilaster every few steps.
+  draw_circle(mid, wide, DARK, true, -1.0, true)
+  draw_arc(mid, wide - 7, 0, TAU, 160, WOOD, 11.0, true)
+  for k in 48:
+   var u = Vector2.from_angle(TAU * k / 48.0)
+   draw_line(mid + u * (wide - 13), mid + u * (wide - 2), Color(GOLD, 0.55) if k % 4 == 0 else DARK, 3.0 if k % 4 == 0 else 1.5, true)
+  draw_circle(mid, wide - 14, Color("123a44"), true, -1.0, true)
   for side in 2:
-   var a0 = PI * 0.5 + 0.1 if side == 0 else -PI * 0.5 + 0.1
-   for r in rings[side]:
-    draw_arc(mid, r[0], a0, a0 + PI - 0.2, 90, Color("3a2b22"), r[1] * 2.0 + 10.0, true)
-    draw_arc(mid, r[0] - r[1] - 6.0, a0, a0 + PI - 0.2, 90, Color("a07c4c"), 4.0, true)
-  draw_circle(mid, 92, Color("1f4a50"))
-  draw_arc(mid, 92, 0, TAU, 80, Color("ecc889"), 2.5, true)
-  draw_arc(mid, wide, 0, TAU, 140, Color("ecc889"), 2.5, true)
-  for s in spots:
-   var row = s[1]
-   var pt = s[0]
-   var ring = maxf(3.5, s[2] * 0.13)
-   if not row.known:
-    # Someone sits here whom you have not met.
-    draw_circle(pt, s[2], Color("0f3a42"), true, -1.0, true)
-    for k in 14: draw_arc(pt, s[2], TAU * k / 14.0, TAU * (k + 0.6) / 14.0, 6, Color("b9cfc6"), 2.0, true)
-    continue
-   draw_circle(pt + Vector2(0, 3), s[2] + ring, Color(0, 0, 0, 0.4))
-   draw_circle(pt, s[2] + ring, row.tint, true, -1.0, true)
-   draw_circle(pt, s[2], Color("174d51"))
+   var a0 = middle(side) - spans[side] + GAP
+   var a1 = middle(side) + spans[side] - GAP
+   var n = rings[side].size()
+   for k in n:
+    var r = rings[side][k][0]
+    var px = rings[side][k][1]
+    # Each tier is a step higher than the one before it, so it catches more light and drops a shadow inward.
+    var floor_tint = Color("1c4f58").lerp(Color("2f747a"), float(n - k) / n)
+    draw_arc(mid, r, a0, a1, 120, floor_tint, px * 2.0 + 26.0, true)
+    draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(0, 0, 0, 0.34), 7.0, true)
+    # One long desk, curving with the tier.
+    draw_arc(mid, r - px - 13.0, a0, a1, 120, DARK, 7.0, true)
+    draw_arc(mid, r - px - 7.0, a0, a1, 120, WOOD, 11.0, true)
+    draw_arc(mid, r - px - 2.0, a0, a1, 120, Color("a9794a"), 1.5, true)
+    draw_arc(mid, r - px - 12.0, a0, a1, 120, Color(GOLD, 0.6), 1.2, true)
+    for e in [a0, a1]:
+     var u = Vector2.from_angle(e)
+     draw_line(mid + u * (r - px - 16), mid + u * (r - px - 1), Color("8a5d36"), 5.0, true)
+  # Carpeted stairs run down between the halves to the floor of the hall.
+  for e in [PI - spans[0], PI + spans[0]]:
+   var u = Vector2.from_angle(e)
+   var over = u.orthogonal()
+   draw_line(mid + u * 104, mid + u * (wide - 14), Color("6d2a2a"), 26.0, true)
+   for k in range(108, int(wide) - 16, 11): draw_line(mid + u * k - over * 13, mid + u * k + over * 13, Color(0, 0, 0, 0.28), 2.0, true)
+   for x in [-14, 14]: draw_line(mid + u * 104 + over * x, mid + u * (wide - 14) + over * x, Color(GOLD, 0.8), 1.5, true)
+  # The dais.
+  draw_circle(mid, 116, Color(0, 0, 0, 0.3), true, -1.0, true)
+  draw_circle(mid, 110, WOOD, true, -1.0, true)
+  draw_circle(mid, 105, Color("6d2a2a"), true, -1.0, true)
+  draw_arc(mid, 99, 0, TAU, 90, GOLD, 1.5, true)
+  draw_circle(mid, 94, Color("1b4a52"), true, -1.0, true)
+  for side in [-1, 1]:
+   # Laurel to either side of the officers.
+   for k in 9:
+    var e = PI * 0.5 + side * (0.62 + k * 0.23)
+    var u = Vector2.from_angle(e)
+    for x in [-1, 1]:
+     var leaf = u.rotated(PI * 0.5 * side + x * 0.65)
+     draw_line(mid + u * 82, mid + u * 82 + leaf * 11, Color(GOLD, 0.55), 3.5, true)
+  for s in spots: seat(s, mid)
+  # Names and votes last, so that no neighbour covers them.
+  for s in spots: if s[1].known: plates(s)
+
+ func seat(s, mid):
+  var pt = s[0]
+  var row = s[1]
+  var px = s[2]
+  var officer = s.size() > 4
+  var out = Vector2.UP if officer else (pt - mid).normalized()
+  var over = out.orthogonal()
+  # A high-backed chair, its arms reaching round to the desk.
+  var back = PackedVector2Array()
+  for k in 17: back.append(pt + out * px * 0.2 + out.rotated(lerpf(-2.0, 2.0, k / 16.0)) * px * (1.1 + 0.07 * cos(k / 16.0 * TAU)))
+  draw_colored_polygon(back, Color("4a2118") if officer or row.known else Color("2a2f33"))
+  back.append(back[0])
+  draw_polyline(back, Color(GOLD, 0.75) if officer else Color("7c4a33") if row.known else Color("4b555a"), 1.5, true)
+  if not officer:
+   # Papers and a microphone at every place.
+   var desk = pt - out * (px + 7.0)
+   var u = clampf(px / 30.0, 0.45, 1.0)
+   for x in [-1, 1]: draw_colored_polygon(PackedVector2Array([desk + over * x * px * 0.62 - over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 4 * u + out * 3.5 * u, desk + over * x * px * 0.62 - over * 4 * u + out * 3.5 * u]), Color("e9e2cf") if row.known else Color("8d8f88"))
+   draw_line(desk + over * px * 0.3, desk + over * px * 0.3 + out * 6 * u, Color("14181c"), 1.5, true)
+   draw_circle(desk + over * px * 0.3 + out * 6 * u, 2.2 * u, Color("14181c"), true, -1.0, true)
+  if not row.known:
+   # Someone sits here whom you have not met.
+   draw_circle(pt, px, Color("0f3a42"), true, -1.0, true)
+   for k in 14: draw_arc(pt, px, TAU * k / 14.0, TAU * (k + 0.6) / 14.0, 6, Color("b9cfc6"), 1.5, true)
+  else:
+   draw_circle(pt, px + maxf(1.6, px * 0.055), row.tint, true, -1.0, true)
+   draw_circle(pt, px, Color("174d51"), true, -1.0, true)
    if s[3]:
     var shape = PackedVector2Array()
     var uv = PackedVector2Array()
-    for k in 40:
-     var v = Vector2.from_angle(TAU * k / 40.0)
-     shape.append(pt + v * s[2])
-     uv.append(Vector2(0.5, 0.46) + v * 0.46)
+    for k in 48:
+     var v = Vector2.from_angle(TAU * k / 48.0)
+     shape.append(pt + v * px)
+     uv.append(FACE + v * SPAN)
     draw_colored_polygon(shape, Color.WHITE, uv, s[3])
-   else: draw_string(ui.ROMAN, pt + Vector2(-s[2], s[2] * 0.36), "?", HORIZONTAL_ALIGNMENT_CENTER, s[2] * 2.0, int(s[2]), Color(ui.MUTED, 0.8))
-   if row.votes > 0 and row.known:
-    var tag = pt + Vector2(s[2] * 0.72, s[2] * 0.72)
-    var q = clampf(s[2] * 0.3, 8.0, 12.0)
-    draw_circle(tag, q, Color("142133"))
-    draw_string(ui.BODY, tag + Vector2(-q, q * 0.45), str(row.votes), HORIZONTAL_ALIGNMENT_CENTER, q * 2.0, int(q * 1.3), Color("ffe9b6"))
+   else: draw_string(ui.ROMAN, pt + Vector2(-px, px * 0.36), "?", HORIZONTAL_ALIGNMENT_CENTER, px * 2.0, int(px), Color(ui.MUTED, 0.8))
+
+ func plates(s):
+  var pt = s[0]
+  var row = s[1]
+  var px = s[2]
+  # A nameplate stands on the desk, wherever there is room to read it.
+  if s.size() < 5 and px >= 25.0 and row.get("name", ""):
+   var f = 11 if px >= 32.0 else 10
+   var w = minf(px * 2.3, ui.BODY.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, f).x + 10)
+   var at = pt + Vector2(0, px - 3)
+   draw_rect(Rect2(at - Vector2(w / 2, 0), Vector2(w, f + 5)), Color("f0e6cd"))
+   draw_rect(Rect2(at - Vector2(w / 2, 0), Vector2(w, f + 5)), Color("8a5d36"), false, 1.0)
+   draw_string(ui.BODY, at + Vector2(-w / 2, f + 1), row.name, HORIZONTAL_ALIGNMENT_CENTER, w, f, Color("2a1a10"))
+  if row.votes > 0:
+   var tag = pt + Vector2(px * 0.76, -px * 0.7)
+   var q = clampf(px * 0.3, 7.0, 11.0)
+   draw_circle(tag, q, Color("142133"), true, -1.0, true)
+   draw_string(ui.BODY, tag + Vector2(-q, q * 0.45), str(row.votes), HORIZONTAL_ALIGNMENT_CENTER, q * 2.0, int(q * 1.3), Color("ffe9b6"))
+
+## Where the face lies in a ruler's picture, and how much of the picture a round frame shows.
+const FACE = Vector2(0.5, 0.595)
+const SPAN = 0.36
 
 static func picture(app, id):
  var sim = app.sim
@@ -216,121 +300,137 @@ static func council(app):
  var frame = app.frame("Diplomacy" + ("   ·   " + sc.title(sim) if open else ""), 1280, 784)
  var benches = sc.benches(sim)
  var all = benches.reduce(func(a, b): return a + b.votes, 0)
- var met = known_ids(app).size()
- var lines = maxi(1, maxi(c.active.size(), c.history.size())) if open else 0
- var tall = 640 + (330 + lines * 24 if open else 110) + 40 + maxi(1, ceili(met / 2.0)) * 40 + 20
+ var lines = maxi(1, maxi(c.active.size() + c.waiting.size(), c.history.size())) if open else 0
+ var poll_open = open and not c.election.is_empty()
+ # A larger world meets in a larger hall.
+ var wide = hall_size(sim.players.size())
+ var tall = wide + 20 + (290 + 180 * int(poll_open) + lines * 24 if open else 120)
  # The hall in the middle, and everything about the council below it.
  var d = ui.scroll(frame, 24, 72, 1240, 700, tall)
  app.keep_scroll(d)
- var hall = ui.put(d, Chamber.new(), 305, 4, 620, 620)
+ var hall = ui.put(d, Chamber.new(), 615 - wide / 2, 4, wide, wide)
  hall.ui = ui
  seat_all(app, hall, benches, c, open)
- ui.txt(d, "PEOPLES", 170, 12, 200, 26, 15, ui.GOLD, false, 1)
- ui.txt(d, "CITY STATES", 860, 12, 200, 26, 15, ui.GOLD, false, 1)
- ui.txt(d, "Click a face to speak.\nAn empty circle is someone you have not met.", 8, 560, 280, 60, 14, ui.MUTED, false, 0, true)
- ui.btn(d, "Intelligence   ·   %d agents" % sc.agents(sim, p), 950, 580, 266, 38, app.open.bind("Intelligence"), 0)
+ ui.txt(d, "PEOPLES", 8, 12, 200, 26, 15, ui.GOLD)
+ ui.txt(d, "CITY STATES", 1016, 12, 200, 26, 15, ui.GOLD, false, 2)
+ ui.txt(d, "Click a face to speak.\nAn empty circle is someone you have not met.", 8, wide - 50, 280, 60, 14, ui.MUTED, false, 0, true)
+ ui.btn(d, "Intelligence   ·   %d agents" % sc.agents(sim, p), 976, wide - 36, 240, 36, app.open.bind("Intelligence"), 0)
  for k in 5:
-  ui.txt(d, "●", 990, 440 + k * 25, 20, 24, 18, TIES[k][1])
-  ui.txt(d, TIES[k][0], 1014, 440 + k * 25, 160, 24, 15, ui.TEXT)
- var y = 640
+  ui.txt(d, "●", 1080, wide - 170 + k * 25, 20, 24, 18, TIES[k][1])
+  ui.txt(d, TIES[k][0], 1104, wide - 170 + k * 25, 110, 24, 15, ui.TEXT)
+ var y = wide + 20
  if not open:
   ui.txt(d, "The council is not yet in session", 8, y, 1208, 40, 26, ui.PALE, true, 1)
   ui.txt(d, "When a people enters the Industrial age, everyone here takes a seat and the votes begin. Until then, click a face to talk, trade or make treaties.", 200, y + 42, 824, 56, 17, ui.TEXT, false, 1, true)
-  standings(app, d, 8, y + 110, 1208)
   return
- ui.txt(d, "Next session on turn %d   ·   %d votes in the hall   ·   you cast %d" % [c.next, all, sc.votes_of(sim, p.id)], 8, y, 1208, 28, 17, ui.PALE, false, 1)
- resolution(app, ui.panel(d, 8, y + 36, 598, 146, ui.BLUE, ui.GOLD), c)
- election(app, ui.panel(d, 618, y + 36, 598, 146, ui.BLUE, ui.SEA if c.get("election", {}) or c.get("motion", {}) else ui.LINE), c, benches, all)
- y += 200
+ ui.txt(d, "Next session on turn %d   ·   %d votes in the hall   ·   you cast %d%s" % [c.next, all, sc.votes_of(sim, p.id), rota(app, c)], 8, y, 1208, 28, 17, ui.PALE, false, 1)
+ for n in 2: resolution(app, ui.panel(d, 8 + 610 * n, y + 36, 598, 166, ui.BLUE, ui.GOLD), c, n, benches)
+ y += 216
+ # A world election takes a place of its own below, when there is one.
+ if poll_open:
+  poll(app, ui.panel(d, 8, y, 1208, 166, ui.BLUE, ui.GOLD), "WORLD ELECTION   ·   MORE THAN HALF OF %d VOTES WINS THE GAME" % all, c.election, func(b): return sc.election_vote(sim, b, c), app.ballot, benches, all)
+  y += 180
+ var force = c.active.map(func(k): return "%s   ·   %s   ·   %d more session%s" % [sc.label(sim, {"kind": k, "target": c.target}), sc.tip(k), maxi(1, c.until.get(k, c.session + 1) - c.session), "" if c.until.get(k, 0) - c.session <= 1 else "s"])
+ force += c.waiting.map(func(w): return "%s   ·   takes effect on turn %d" % [sc.label(sim, w), w.turn])
  for side in 2:
   var x = 8 + 610 * side
   ui.txt(d, ["In force", "Past sessions"][side], x, y, 590, 30, 18, ui.PALE, true)
-  var list = c.active if side == 0 else c.history
-  for j in list.size():
-   ui.fit(ui.txt(d, list[j] + ("   ·   " + sc.RESOLUTIONS[list[j]].tip if side == 0 else ""), x, y + 34 + j * 24, 590, 24, 14, ui.TEXT), 590)
+  var list = force if side == 0 else c.history
+  for j in list.size(): ui.fit(ui.txt(d, list[j], x, y + 34 + j * 24, 590, 24, 14, ui.TEXT), 590)
   if list.is_empty(): ui.txt(d, "No resolutions yet" if side == 0 else "The council has not met", x, y + 34, 590, 24, 14, ui.MUTED)
- standings(app, d, 8, y + 60 + lines * 24, 1208)
+
+## Who takes the chair next, and when.
+static func rota(app, c):
+ var sim = app.sim
+ var id = c.get("vice", -1)
+ if id < 0: return ""
+ var who = "you take the presidency" if id == sim.p.id else "%s the presidency" % ((sim.CIVS[sim.players[id].civ][0] + " takes") if sim.met(sim.p, sim.players[id]) else "a people you have not met takes")
+ var left = sim.statecraft.term_left(c)
+ return "   ·   %s after %s" % [who, "this session" if left == 1 else "%d sessions" % left]
 
 static func known_ids(app):
  var sim = app.sim
  return range(sim.players.size() + sim.posts.size()).filter(func(i): return i != sim.active and app.met(i) and (not sim.players[i].has("dormant") and sim.met(sim.p, sim.players[i]) if i < sim.players.size() else not sim.posts[i - sim.players.size()].get("fallen", false)))
 
-## Everyone you have met, one line each, and how you stand with them.
-static func standings(app, d, x, y, w):
- var ui = app.ui
- var sim = app.sim
- var ids = known_ids(app)
- ui.txt(d, "WHERE YOU STAND", x, y, 300, 22, 13, ui.GOLD)
- if ids.is_empty(): ui.txt(d, "You have met nobody yet. Explore to find other peoples.", x, y + 30, w - 20, 26, 15, ui.MUTED)
- for j in ids.size():
-  var id = ids[j]
-  var lord = sim.players[id].get("overlord", -1) if id < sim.players.size() else sim.posts[id - sim.players.size()].get("overlord", -1)
-  var wide = w / 2.0 - 6
-  var b = ui.btn(d, "", x + j % 2 * (wide + 12), y + 30 + int(j / 2.0) * 40, wide, 36, app.audience_for.bind(id))
-  b.name = "Leader%d" % id
-  app.face(b, sim.CIVS[sim.players[id].civ][6] if id < sim.players.size() else sim.Clans.guise(sim.posts[id - sim.players.size()]), 3, 3, 30)
-  ui.fit(ui.txt(b, sim.label(id), 42, 4, 210, 28, 15, ui.PALE), 210)
-  app.standing_line(b, id, app.treaty_with(id, lord == sim.p.id), 262, 8, wide - 300)
-  if app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active): ui.alert(b, wide - 12, 8)
-
-static func resolution(app, box, c):
+## One of the two resolutions before the hall. Whoever has the floor chooses it, and everyone votes on it.
+static func resolution(app, box, c, n, benches):
  var ui = app.ui
  var sim = app.sim
  var sc = sim.statecraft
- ui.txt(box, "RESOLUTION", 16, 8, 300, 20, 12, ui.GOLD)
- if not c.proposal:
-  ui.txt(box, "No resolution is before the hall. One is drawn when the council next meets on turn %d." % c.next, 16, 40, 560, 60, 16, ui.MUTED, false, 0, true)
+ if n >= c.slots.size():
+  ui.txt(box, "Nobody has the floor", 16, 60, 560, 40, 16, ui.MUTED, false, 1)
   return
- ui.txt(box, sc.label(sim, c), 16, 26, 560, 34, 23, ui.PALE, true)
- ui.fit(ui.txt(box, sc.RESOLUTIONS[c.proposal].tip, 16, 60, 560, 26, 15, ui.TEXT), 560)
- var v = c.votes.get(sim.p.id, -1)
- ui.btn(box, "Vote yes", 16, 96, 180, 38, app.vote.bind(1), 3 if v == 1 else 0)
- ui.btn(box, "Vote no", 204, 96, 180, 38, app.vote.bind(0), 3 if v == 0 else 0)
- ui.txt(box, "%d votes each way" % sc.votes_of(sim, sim.p.id), 396, 96, 182, 38, 14, ui.MUTED, false, 2)
+ var x = c.slots[n]
+ var by = sim.players[x.by]
+ var mine = x.by == sim.p.id
+ var known = mine or sim.met(sim.p, by)
+ if known: app.face(box, sim.CIVS[by.civ][6], 14, 12, 44)
+ ui.txt(box, "%s%s" % ["YOU HAVE THE FLOOR" if mine else "PROPOSED BY " + (sim.label(x.by).to_upper() if known else "A PEOPLE YOU HAVE NOT MET"), "   ·   " + sc.timing(x.kind).to_upper() if x.kind else ""], 70, 8, 516, 20, 12, ui.GOLD)
+ if mine:
+  var list = sc.open_list(sim, by)
+  if x.kind and x.kind not in list: list.push_front(x.kind)
+  ui.choose(box, 70, 30, 512, 34, list if list else ["Nothing left to propose"], maxi(0, list.find(x.kind)), func(j): if list: app.lay.call_deferred(n, list[j]), "Choose what the hall votes on", list.map(func(k): return "%s. %s" % [sc.tip(k), sc.timing(k)]))
+ else: ui.fit(ui.txt(box, sc.label(sim, x) if x.kind else "Nothing proposed", 70, 28, 512, 34, 22, ui.PALE, true), 512)
+ if not x.kind: return
+ ui.fit(ui.txt(box, sc.tip(x.kind), 16, 72, 566, 26, 15, ui.TEXT), 566)
+ var v = x.votes.get(sim.p.id, -1)
+ var yes = 0
+ var no = 0
+ for b in benches:
+  if sc.bench_vote(sim, b, x): yes += b.votes
+  else: no += b.votes
+ ui.btn(box, "Vote yes", 16, 112, 170, 40, app.vote.bind(n, 1), 3 if v == 1 else 0)
+ ui.btn(box, "Vote no", 194, 112, 170, 40, app.vote.bind(n, 0), 3 if v == 0 else 0)
+ ui.txt(box, "About %d for, %d against\nYou cast %d" % [yes, no, sc.votes_of(sim, sim.p.id)], 376, 110, 206, 44, 14, ui.SEA if yes > no else ui.MUTED, false, 2)
 
-static func election(app, elect, c, benches, all):
+## An election before the hall: a face and a tally for each who stands.
+static func poll(app, box, title, e, how, act, benches, all):
  var ui = app.ui
  var sim = app.sim
- var sc = sim.statecraft
- var p = sim.p
- if c.get("election", {}):
-  ui.txt(elect, "WORLD ELECTION   ·   MORE THAN HALF OF %d VOTES WINS" % all, 16, 8, 560, 20, 12, ui.GOLD)
-  var choice = c.election.votes.get(p.id, p.id if p.id in c.election.field else -1)
-  for j in c.election.field.size():
-   var id = c.election.field[j]
-   var back = benches.reduce(func(a, b): return a + (b.votes if sc.election_vote(sim, b, c) == id else 0), 0)
-   var b = ui.btn(elect, "", 12 + j * 191, 32, 184, 104, app.ballot.bind(id), 3 if choice == id else 0, "Give your votes to " + sim.label(id))
-   app.face(b, sim.CIVS[sim.players[id].civ][6], 8, 10, 60)
-   ui.txt(b, sim.CIVS[sim.players[id].civ][1], 74, 8, 106, 44, 14, ui.PALE, true, 0, true)
-   ui.txt(b, "~%d votes" % back, 74, 54, 102, 22, 14, ui.SEA if back * 2 > all else ui.TEXT)
-   ui.meter(b, 10, 84, 164, float(back) / maxf(1.0, all))
- elif c.get("motion", {}):
-  var yes = benches.reduce(func(a, b): return a + b.votes * sc.motion_vote(sim, b, c), 0)
-  ui.txt(elect, "MOTION FOR A WORLD ELECTION   ·   MORE THAN A THIRD NEEDED", 16, 8, 560, 20, 12, ui.GOLD)
-  ui.txt(elect, "Called by " + sim.label(c.motion.by), 16, 28, 560, 32, 21, ui.PALE, true)
-  ui.txt(elect, "About %d of %d votes in favor" % [yes, all], 16, 60, 560, 26, 16, ui.SEA if yes * 3 > all else ui.TEXT)
-  var v = c.motion.votes.get(p.id, 1 if c.motion.by == p.id else -1)
-  ui.btn(elect, "Support it", 16, 96, 180, 38, app.motion.bind(1), 3 if v == 1 else 0)
-  ui.btn(elect, "Oppose it", 204, 96, 180, 38, app.motion.bind(0), 3 if v == 0 else 0)
- else:
-  var why = sc.motion_check(sim, p)
-  ui.txt(elect, "WORLD ELECTION", 16, 8, 560, 20, 12, ui.GOLD)
-  ui.txt(elect, "More than a third of the votes calls an election. Whoever wins more than half of the votes in it leads the world to a diplomatic victory. About %d%% of the hall would back you today." % int(sc.support(sim, p) * 100), 16, 28, 560, 66, 15, ui.TEXT, false, 0, true)
-  ui.btn(elect, "Call for a world election", 16, 98, 300, 38, app.call_vote if not why else Callable(), 1, why)
+ ui.fit(ui.txt(box, title, 16, 8, box.size.x - 32, 20, 12, ui.GOLD), box.size.x - 32)
+ var tally = {}
+ for b in benches: tally[how.call(b)] = tally.get(how.call(b), 0) + b.votes
+ var choice = how.call({"voice": sim.p.id, "id": sim.p.id})
+ var wide = (box.size.x - 24.0) / maxi(1, e.field.size())
+ for j in e.field.size():
+  var id = e.field[j]
+  var back = tally.get(id, 0)
+  var known = id == sim.p.id or sim.met(sim.p, sim.players[id])
+  var b = ui.btn(box, "", 12 + j * wide, 34, wide - 8, 120, act.bind(id), 3 if choice == id else 0, "Give your votes to " + (sim.label(id) if known else "someone you have not met"))
+  var px = 60 if wide > 170 else 40
+  if known: app.face(b, sim.CIVS[sim.players[id].civ][6], 8, 10, px)
+  ui.txt(b, sim.CIVS[sim.players[id].civ][1] if known else "Not met", px + 16, 8, wide - px - 30, 46, 14 if wide > 170 else 12, ui.PALE, true, 0, true)
+  ui.txt(b, "~%d votes" % back, px + 16, 58, wide - px - 30, 22, 14, ui.SEA if back * 2 > all else ui.TEXT)
+  ui.meter(b, 10, 96, wide - 28, float(back) / maxf(1.0, all))
 
-## As few rows as will hold everyone, with faces as large as the row allows.
-static func rows_for(n, outer):
- for px in range(46, 11, -1):
-  var rings = []
+## How wide the hall is: it holds a dozen peoples in one row, and grows with the assembly up to the width of the window.
+static func hall_size(n): return clampi(620 + (n - 16) * 6, 620, 880)
+
+static func plate(sim, id): return sim.CIVS[sim.players[id].civ][0].to_upper() if id < sim.players.size() else sim.label(id).to_upper()
+
+## The rows that let everyone sit with the largest faces: [[radius, half a face, seats]], outermost first. Each row
+## holds its share by length, so none is left half empty.
+static func rows_for(n, outer, arc):
+ for px in range(44, 8, -1):
+  var step = px * 2.0 + 28.0
+  var radii = []
+  var room = 0
+  var r = outer - px - 6.0
+  while r - px - 20.0 > 118.0:
+   radii.append(r)
+   room += maxi(1, int(arc * r / (px * 2.0 + 18.0)))
+   if room >= n: break
+   r -= step
+  if room < n: continue
+  var length = radii.reduce(func(a, b): return a + b, 0.0)
+  var out = []
   var left = n
-  var r = outer - px - 8.0
-  while left > 0 and r - px > 104.0:
-   var fit = maxi(1, int((PI - 0.36) * r / (px * 2.0 + 12.0)))
-   rings.append([r, float(px), mini(fit, left)])
-   left -= mini(fit, left)
-   r -= px * 2.0 + 18.0
-  if left <= 0: return rings
- return [[outer - 24.0, 11.0, n]]
+  for k in radii.size():
+   var here = left if k == radii.size() - 1 else mini(left, roundi(n * radii[k] / length))
+   out.append([radii[k], float(px), maxi(1, here)])
+   left -= here
+  return out
+ return [[outer - 24.0, 9.0, n]]
 
 ## How a people stands with you, as the colour of the ring around its face.
 const TIES = [["War", Color("e2322b")], ["Hostile", Color("f08a2c")], ["Neutral", Color("f3d447")], ["Friendly", Color("52c96a")], ["Ally", Color("3f8dff")]]
@@ -358,7 +458,7 @@ static func seat_all(app, hall, benches, c, open):
   var b = vote_of.get(id, {})
   var yes = known.call(id)
   var tint = Color("4a5f63") if not yes else (Color("fff3d6") if id == sim.active else TIES[tie(app, id)][1])
-  hall.spots.append([pt, {"tint": tint, "votes": b.get("votes", 0) if open else 0, "known": yes}, px, picture(app, id) if yes else null])
+  hall.spots.append([pt, {"tint": tint, "votes": b.get("votes", 0) if open else 0, "known": yes, "name": plate(sim, id)}, px, picture(app, id) if yes else null] + ([true] if id in officers else []))
   var tip = "Not met yet"
   if yes:
    tip = "%s%s" % ["%s of %s" % [sim.CIVS[sim.players[id].civ][1], sim.CIVS[sim.players[id].civ][0]] if id < sim.players.size() else sim.label(id), "" if id == sim.active else "   ·   %s   ·   relations %+d" % [TIES[tie(app, id)][0].to_lower(), sim.p.opinion[id]]]
@@ -367,19 +467,23 @@ static func seat_all(app, hall, benches, c, open):
   hit.modulate = Color(1, 1, 1, 0.55)
   for look in ["normal", "disabled", "hover", "pressed"]: hit.add_theme_stylebox_override(look, StyleBoxEmpty.new())
   if yes and id != sim.active and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75)
+ var sides = [civs, states].map(func(w): return w.filter(func(i): return i not in officers))
+ # The two halves face each other. Only a very large assembly pushes the aisles over toward the city states.
+ var share = clampf(float(sides[0].size()) / maxf(1.0, sides[0].size() + sides[1].size()), 0.5, 0.74) if civs.size() > 12 else 0.5
+ hall.spans = [PI * share, PI * (1.0 - share)]
  for side in 2:
-  var who = (civs if side == 0 else states).filter(func(i): return i not in officers)
-  hall.rings[side] = rows_for(maxi(1, who.size()), hall.size.x / 2.0 - 8.0)
+  var who = sides[side]
+  var arc = 2.0 * (hall.spans[side] - hall.GAP - 0.03)
+  hall.rings[side] = rows_for(maxi(1, who.size()), hall.size.x / 2.0 - 20.0, arc)
   var n = 0
   for ring in hall.rings[side]:
    for j in mini(ring[2], who.size() - n):
-    var a = (j + 0.5) / ring[2] * (PI - 0.3) + 0.15 + PI * (0.5 if side == 0 else -0.5)
     # Read from the top down on both sides.
-    if side == 0: a = TAU - a
-    place.call(who[n], mid + Vector2.from_angle(a) * ring[0], ring[1])
+    var a = ((j + 0.5) / ring[2] - 0.5) * arc
+    place.call(who[n], mid + Vector2.from_angle(PI - a if side == 0 else a) * ring[0], ring[1])
     n += 1
  for j in 2:
   var pt = mid + Vector2(0, -44 + 84 * j)
   if officers[j] >= 0 and officers[j] < sim.players.size(): place.call(officers[j], pt, 30.0 if j == 0 else 24.0)
-  else: hall.spots.append([pt, {"tint": Color("7d7253"), "votes": 0, "known": false}, 30.0 if j == 0 else 24.0, null])
-  ui.txt(hall, ["President", "Vice president"][j], mid.x - 80, pt.y + (31 if j == 0 else 25), 160, 20, 12, ui.PALE, false, 1)
+  else: hall.spots.append([pt, {"tint": Color("7d7253"), "votes": 0, "known": false}, 30.0 if j == 0 else 24.0, null, true])
+  ui.txt(hall, ["President", "Vice president"][j], mid.x - 80, pt.y + (31 if j == 0 else 25), 160, 20, 12, ui.GOLD, false, 1)

@@ -226,6 +226,29 @@ func meter(parent, x, y, w, ratio, col = SEA):
 
 ## The same, sideways: one row that the wheel and the bar move left and right.
 ## A bar to drag, with its value written at the end. `live` hears every change; `done` only the last one.
+## A list that drops open: names to show, which is chosen now, and what to do with a new choice.
+func choose(parent, x, y, w, h, names, now, act, tip = "", tips = []):
+ var b = put(parent, OptionButton.new(), x, y, w, h, true)
+ for i in names.size():
+  b.add_item(names[i])
+  if i < tips.size(): b.get_popup().set_item_tooltip(i, tips[i])
+ b.selected = now
+ b.tooltip_text = tip
+ b.fit_to_longest_item = false
+ b.clip_text = true
+ b.focus_mode = Control.FOCUS_NONE
+ for look in ["normal", "hover", "pressed"]:
+  var skin = box(Color("0b2029") if look != "hover" else Color("174450"), LINE, 5)
+  skin.content_margin_left = 10
+  b.add_theme_stylebox_override(look, skin)
+ for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, PALE)
+ b.add_theme_font_size_override("font_size", 14)
+ var list = b.get_popup()
+ list.add_theme_stylebox_override("panel", box(Color("0b2029"), LINE, 5))
+ list.add_theme_font_size_override("font_size", 15)
+ b.item_selected.connect(func(i): act.call(i))
+ return b
+
 func slider(parent, x, y, w, low, high, step, now, live, done, tip = ""):
  var s = put(parent, HSlider.new(), x, y, w - 62, 30, true)
  s.min_value = low

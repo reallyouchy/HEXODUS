@@ -1967,8 +1967,13 @@ func river_lines(id, incoming):
  var out = []
  var churn = 0.0
  var grade = 0.0
- for k in 37:
-  var f = k / 36.0
+ var sheer = 0.0
+ # A fall has more stations about its edge, so that the water goes over it and not down a slope.
+ var marks = range(37).map(func(k): return k / 36.0)
+ if t.get("falls", false) and t.get("natural_id", -1) not in Planet.FALLS:
+  marks.append_array([0.46, 0.468, 0.476, 0.484, 0.492])
+  marks.sort()
+ for f in marks:
   var at = w.river_at(id, f)
   var width = w.spacing * Planet.Geology.channel_width(t, q, f)
   if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
@@ -1980,6 +1985,8 @@ func river_lines(id, incoming):
    var seg = maxf(0.001, out[-1][0].distance_to(at[0]) * R)
    grade = lerpf(grade, clampf((out[-1][2] - h) / seg * 2.0, 0.0, 1.0), 0.75)
    churn = maxf(grade, churn - seg * 5.0)
+   if t.get("rapids", false): churn = maxf(churn, 0.35 + 0.4 * grade)
+   sheer = smoothstep(0.7, 1.6, (out[-1][2] - h) / seg) if t.get("falls", false) else 0.0
   var strength = 1.0 - smoothstep(0.55, 0.95, f) if ends else 1.0
   if q.kind == "Lake": strength = 1.0 - smoothstep(0.66, 0.95, f)
   # A stream that ends in a marsh is lost among the reeds.
@@ -1988,7 +1995,7 @@ func river_lines(id, incoming):
   if outlet == "Wetland" and q.get("natural_id", -1) == 51: strength = 1.0 - smoothstep(0.93, 1.0, f)
   var deep = 1.0 if t.get("navigable", false) else 0.3
   if ends: deep = lerpf(deep, 0.45, smoothstep(0.35, 0.9, f))
-  out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0)])
+  out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0), sheer])
  var lines = [out]
  if outlet == "Delta":
   for direction in Planet.Geology.arms(t).map(func(x): return -x) + Planet.Geology.arms(t):
@@ -1999,7 +2006,7 @@ func river_lines(id, incoming):
     var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.spread(t, f)).normalized()
     var r = w.spacing * (0.03 if t.has("amazon") else 0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
     var h = lerpf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004, smoothstep(0.12 if t.has("amazon") else 0.29, 0.65, f))
-    arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3])
+    arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3, 0.0])
    lines.append(arm)
  return lines
 
@@ -2049,7 +2056,7 @@ func river_corner(flat, segs, c, edge, known):
  var v = flat.normalized()
  var best = INF
  var total = 0.0
- var acc = [0.0, 0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0]
+ var acc = [0.0, 0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0, 0.0]
  for s in segs:
   var u = clampf((v - s[0]).dot(s[1]) * s[4], 0.0, 1.0)
   var a = s[2]
@@ -2069,6 +2076,7 @@ func river_corner(flat, segs, c, edge, known):
   acc[4] += g * lerpf(a[6], b[6], u)
   acc[5] += g * lerpf(a[7], b[7], u)
   acc[6] += g * lerpf(a[8], b[8], u)
+  acc[7] += g * lerpf(a[9], b[9], u)
  if total == 0.0:
   known[key] = null
   return null
@@ -2080,7 +2088,7 @@ func river_corner(flat, segs, c, edge, known):
   var climb = (ground - h) / w.lay
   h = maxf(h, minf(ground, h + 0.02 * w.lay)) if best < 1.05 else lerpf(h, minf(ground, h + 0.02 * w.lay), smoothstep(1.05, 1.5, best))
   acc[1] *= 1.0 - smoothstep(0.02, 0.045, climb)
- var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total]
+ var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total, acc[7] / total]
  known[key] = out
  return out
 
@@ -2092,7 +2100,7 @@ func river_face(st, c, a, b, d):
   st.rn.append(p[2])
   st.rc.append(p[3])
   st.ru.append(Vector2(c, p[1]))
-  st.ru2.append(Vector2(p[4], 0.0))
+  st.ru2.append(Vector2(p[4], -p[5]))
 
 ## Sea thrown up where swell meets rock: tall sheets of spray along the foot of every cliff.
 var surf_mat = ShaderMaterial.new()
@@ -2750,7 +2758,8 @@ func adorn():
   if not seen: continue
   if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12 and t.get("natural_id", -1) not in Planet.FALLS:
    var breadth = R * w.spacing * t.width
-   haze(w.river_at(i, 0.55)[0], Vector2(breadth * 4.2, breadth * 1.66), i)
+   haze(w.river_at(i, 0.5)[0], Vector2(breadth * 4.2, breadth * 1.66), i)
+   lesser_fall(i, t)
   if horizon and t.get("natural_id", -1) > 0 and t.get("wonder_center", i) == i:
    var before = maps.get_child_count()
    wonder_air(i, t)
@@ -2790,6 +2799,31 @@ func adorn():
   maps.add_child(inst)
  build_aurora()
  show_air()
+
+## The sheet of water that hangs over the edge of an ordinary fall, and the pool it churns below.
+func lesser_fall(i, t):
+ var q = w.tiles[t.river]
+ var edge = w.river_at(i, 0.455)
+ var ahead = edge[0].cross(edge[1]).normalized()
+ if ahead.dot(q.p - t.p) < 0.0: ahead = -ahead
+ var ax = [ahead, edge[1], edge[0]]
+ var half = Planet.Geology.channel_width(t, q, 0.47) * 0.96
+ var top = vis_h(w.river_height(t, q, 0.45)) + 0.014 * w.lay
+ var low = vis_h(w.river_height(t, q, 0.51)) + 0.014 * w.lay
+ if top - low < 0.02 * w.lay: return
+ var st = water_sheet()
+ var lip = func(s): return 0.012 * sin(s * 60.0 + i)
+ curtain(st, i, ax, 0.0, lip, -half, half, 12, top, low, 0.058, [])
+ var last = null
+ for n in 6:
+  var x = n / 5.0
+  var row = []
+  for k in 9:
+   var c = k / 4.0 - 1.0
+   row.append([at_facet(ax, 0.045 + 0.14 * x, c * half * (1.0 + 0.1 * x)) * (R + low + 0.002), ahead, absf(c) * 0.8, 0.95 * (1.0 - x) * (1.0 - 0.3 * absf(c)), 1.0 - smoothstep(0.5, 1.0, x)])
+  if last: for k in 8: water_quad(st, i, last[k], last[k + 1], row[k + 1], row[k])
+  last = row
+ lay_water(st)
 
 func haze(at, size, i, drop = 0.46):
  var cloud = QuadMesh.new()
@@ -2879,7 +2913,27 @@ func wonder_air(i, t):
     var lip = 0.0
     var top = w.landscape(turned[2], i)[0]
     while lip < 0.2 and w.landscape(at_facet(turned, lip + 0.005, 0.0), i)[0] > top - 0.02 * w.lay: lip += 0.005
-    curtain(st, i, turned, lip - 0.003, func(_s): return 0.0, -0.0035, 0.0035, 2, top + 0.002, pool, 0.02, [])
+    # Out past every ledge, to open water.
+    var clear = lip + 0.02
+    while clear < 0.26 and w.landscape(at_facet(turned, clear, 0.0), i)[0] > pool - 0.004: clear += 0.006
+    clear += 0.012
+    curtain(st, i, turned, lip - 0.003, func(_s): return 0.0, -0.006, 0.006, 3, top + 0.002, pool, clear - lip + 0.003, [])
+    # It strikes the water in a ring of foam, and spray hangs over the place.
+    var foot = at_facet(turned, clear, 0.0)
+    var last = null
+    for n in 5:
+     var ring = []
+     for k in 17:
+      var a = TAU * k / 16.0
+      var pt = (foot + (turned[0] * cos(a) + turned[1] * sin(a)) * w.spacing * 0.011 * n).normalized()
+      ring.append([pt * (R + pool + 0.004), (pt - foot).normalized() if n else turned[0], 0.2, 1.0 - 0.24 * n, 1.0 - 0.25 * maxi(0, n - 1)])
+     if last: for k in 16: water_quad(st, i, last[k], last[k + 1], ring[k + 1], ring[k])
+     last = ring
+    var puff = QuadMesh.new()
+    puff.size = Vector2(0.09, 0.06) * R * w.spacing
+    var mist = mesh_node(maps, puff, spray_mat)
+    mist.cast_shadow = 0
+    mist.transform = Transform3D(pose(foot), foot * (R + pool + puff.size.y * 0.4))
    lay_water(st)
   54:
    # Skogafoss and its neighbour drop from the old sea cliffs, and Hekla breathes.

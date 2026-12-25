@@ -76,9 +76,15 @@ static func show(app):
    actions.append(["Next", "Move to another city", app.aim_for.bind("rebase") if sim.bases(u) else Callable(), 3 if app.aiming == "rebase" else 0, "Fly to a friendly city within %d tiles." % (maxi(8, sim.UNITS[u.kind][3]) * 2)])
   if not flies: actions.append(["Fortify", "Fortified" if fort and not u.get("guard", false) else "Fortify", app.fortify_unit if (not fort or u.get("guard", false)) and u.mp else Callable(), 3 if fort and not u.get("guard", false) else 0, "+30% defense until movement"])
   if not flies: actions.append(["Guard", "On guard" if fort and u.get("guard", false) else "Guard", app.guard_unit if (u.mp or fort) and not (fort and u.get("guard", false)) else Callable(), 3 if fort and u.get("guard", false) else 0, "+30% defense until movement. Wakes when an enemy comes into sight."])
-  if sim.p.war and domain not in ["Air", "Missile", "Space"]:
+  if (sim.p.war or sim.Intrigue.hired(u) and sim.pillage_check(u) == "") and domain not in ["Air", "Missile", "Space"]:
    var no = sim.pillage_check(u)
    actions.append(["Pillage", "Pillage", app.pillage if not no else Callable(), 5 if not no else 0, no if no else "Destroy what stands here for materials, gold and 15 HP."])
+  if sim.Intrigue.fighter(sim, u):
+   var I = sim.Intrigue
+   var peace = "" if sim.p.war else " It angers them, less so after sanctions, and may start a war."
+   if u.has("blockade"): actions.append(["Patrol", "Lift blockade", app.blockade, 3, "Closing the trade of %s" % sim.label(u.blockade)])
+   elif I.lanes_at(sim, u): actions.append(["Patrol", "Blockade route", app.blockade if u.mp else Callable(), 0, "No merchant of %s passes while this unit stays.%s" % [sim.label(I.lanes_at(sim, u)[0].who), peace]])
+   if I.caravans(sim, u): actions.append(["Pillage", "Rob merchant", app.rob if u.mp else Callable(), 5, "Take the cargo and purse of a merchant of %s.%s" % [sim.label(I.caravans(sim, u)[0].owner), peace]])
   if sim.obsolete(u.kind) and sim.successor(u.kind)[1]:
    var why = sim.upgrade_check(u)
    actions.append(["Promote", "Retrain as " + sim.successor(u.kind)[1].to_lower(), app.retrain if not why else Callable(), 1, why if why else "Costs %d gold" % sim.upgrade_price(u)])

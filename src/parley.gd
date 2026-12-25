@@ -34,6 +34,7 @@ static func terms(sim, f, g):
   if x.id in [f.id, g.id] or x.has("dormant") or not sim.towns(x.id) or not sim.met(f, x): continue
   if x.id in f.war: out.append("Peace with %d" % x.id)
   else: out.append("War on %d" % x.id)
+ if sim.Intrigue.imposed(sim, f, g): out.insert(0, "Lift sanctions")
  for w in f.works: out.append("Work:" + w)
  for c in sim.towns(f.id): if not sim.is_capital(c) and not c.get("camp", false) and not c.has("holy"): out.append("City:%d" % c.at)
  return out
@@ -67,7 +68,7 @@ static func bar(sim, f, g, k, pacts = []):
  return ""
 
 ## How the ruler g feels about f, from bitter to devoted.
-static func mood(sim, g, f): return g.opinion[f.id] + (sim.TEMPER[g.civ] if g.id >= sim.humans else 0) - g.get("grudges", {}).get(f.id, 0.0)
+static func mood(sim, g, f): return g.opinion[f.id] + (sim.Temperament.warmth(sim, g) if g.id >= sim.humans else 0) - g.get("grudges", {}).get(f.id, 0.0)
 
 ## What so much of a good is worth to one who gains or loses it.
 static func price(sim, g, k, n, losing):
@@ -81,6 +82,8 @@ static func price(sim, g, k, n, losing):
  return sum
 
 static func term_price(sim, g, f, t, losing):
+ # Open roads are worth what they carried. A ruler who closed them wants amends as well.
+ if t == "Lift sanctions": return 8.0 + sim.Intrigue.trade_worth(sim, f, g) * 0.35 + maxf(0.0, -mood(sim, g, f)) * 1.6 if losing else sim.Intrigue.trade_worth(sim, g, f)
  if t == "Maps":
   var fresh = 0
   var mine = f.seen if not losing else g.seen
@@ -125,7 +128,7 @@ static func score(sim, g, f, d):
  for k in d.take.goods: lost += price(sim, g, k, d.take.goods[k], true)
  for t in d.take.terms: lost += term_price(sim, g, f, t, true)
  # Friends round down, others want a little over.
- sum -= lost * clampf(1.12 - mood(sim, g, f) * 0.006, 0.85, 1.6)
+ sum -= lost * clampf(1.12 + (0.24 * (sim.Temperament.part(g, "greed") - 0.5) if g.id >= sim.humans else 0.0) - mood(sim, g, f) * 0.006, 0.85, 1.6)
  for k in d.pacts: sum += pact_price(sim, g, f, k)
  return sum
 
@@ -218,6 +221,9 @@ static func answer(sim, f, g, d):
   if score(sim, g, f, c) < 0.0: c.take.terms.erase("Maps")
  return tidy(c)
 
+## Rulers who care little for trade are too proud to ask.
+static func pact_open(sim, g): return sim.Temperament.part(g, "trade") >= 0.4
+
 ## A deal g would like, seen from f's side of the table: something g is short of, paid with something it has.
 static func overture(sim, f, g):
  var c = blank()
@@ -228,6 +234,12 @@ static func overture(sim, f, g):
   return c if score(sim, g, f, c) >= 0.0 else fair(sim, f, g, c)
  for k in ["Embassy", "Trade pact", "Research pact", "Open borders", "Defensive pact", "Alliance"]:
   if bar(sim, f, g, k) == "" and pact_price(sim, g, f, k) > 2.0 and c.pacts.size() < 1: c.pacts.append(k)
+ # Nothing matters more to a trading people than a road that was closed to them.
+ if sim.Intrigue.imposed(sim, f, g) and pact_open(sim, g):
+  var plea = blank()
+  plea.give.terms.append("Lift sanctions")
+  plea = answer(sim, f, g, plea)
+  if plea and plea.take.goods: return plea
  if short_ and spare:
   short_.sort_custom(func(a, b): return g.stock.get(a[0], 0) < g.stock.get(b[0], 0))
   c.give.goods[short_[0][0]] = mini(6, int(short_[0][1] / 2.0))
@@ -284,6 +296,7 @@ static func swear(sim, f, g, k):
 
 static func honor(sim, a, b, t):
  if t == "Maps": b.seen.merge(a.seen)
+ elif t == "Lift sanctions": sim.Intrigue.lift(sim, a, b)
  elif t.begins_with("War on "):
   var was = sim.p
   sim.p = a

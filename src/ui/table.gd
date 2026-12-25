@@ -110,7 +110,7 @@ static func half(app, d, side, f, g):
   var on = k in deal[side].terms
   var text = sim.Parley.word(sim, k).replace("Your maps", "Maps" if not mine else "Your maps")
   var b = ui.btn(a, "", 0, y, 292, 32, flick.bind(app, func(x_): return x_[side].terms, k), 3 if on else 0, "")
-  ui.icon(b, "Atlas" if k == "Maps" else ("Military" if k.begins_with("War") else ("Diplomacy" if k.begins_with("Peace") else ("Home" if k.begins_with("City") else "Legends"))), 7, 6, 20, ui.PALE if on else ui.GOLD)
+  ui.icon(b, "Atlas" if k == "Maps" else ("Gold" if k == "Lift sanctions" else ("Military" if k.begins_with("War") else ("Diplomacy" if k.begins_with("Peace") else ("Home" if k.begins_with("City") else "Legends")))), 7, 6, 20, ui.PALE if on else ui.GOLD)
   ui.fit(ui.txt(b, text, 34, 1, 252, 29, 14, ui.PALE if on else ui.TEXT), 246)
   y += 36
 

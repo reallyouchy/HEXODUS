@@ -876,10 +876,10 @@ const LAKE_DROP = 0.014
 const LAKE_LOWEST = 0.05
 func settle_lakes():
  var done = {}
- # The gorge below a falls that drains a lake keeps its depth, however near the lake lies.
+ # The gorge below a great falls keeps its depth, however near the lake lies.
  var gorge = {}
  for i in naturals:
-  if not tiles[i].has("inlet"): continue
+  if tiles[i].get("natural_id", -1) not in FALLS or tiles[i].wonder_center != i: continue
   var j = tiles[i].river
   for k in 3:
    if j < 0 or tiles[j].water: break
@@ -919,6 +919,8 @@ func beside_lake(t):
  return out
 
 ## The bed of every river, falling all the way to its mouth and never far below its own banks.
+const FALL_DROP = 0.05
+const RAPID_DROP = 0.018
 func settle_beds():
  var fed = {}
  var mouths = []
@@ -947,6 +949,16 @@ func settle_beds():
   if q.has("bed"): q.bed = minf(q.bed, t.bed)
  # Nothing beside a lake is cut below its water, or the lake would run out over the banks.
  for i in order: tiles[i].bed = maxf(tiles[i].bed, beside_lake(tiles[i]))
+ # Where a river comes down far between one tile and the next it goes over an edge. A lesser drop is a run of rapids.
+ for i in order:
+  var t = tiles[i]
+  t.erase("rapids")
+  if t.get("natural_id", -1) in FALLS: continue
+  var drop = t.bed - channel_floor(tiles[t.river])
+  var open = not t.get("navigable", false) and not t.get("canyon", false) and not t.has("amazon") and not (tiles[t.river].water and tiles[t.river].kind != "Lake")
+  t.falls = open and t.kind == "Hills" and drop >= FALL_DROP
+  if open and not t.falls and drop >= RAPID_DROP: t.rapids = true
+ clear_courses()
 
 ## No river touches a wonder but the one it is made of, which enters it at the head. Any other stream that
 ## would run into one turns aside to the nearest water it can reach, or dries up.
@@ -1138,7 +1150,7 @@ func shape_rivers():
    var smoke = t.get("natural_id", -1) in FALLS and t.wonder_center == i
    if smoke or t.get("natural_id", -1) in FALLS + [30]: t.canyon = false
    t.falls = smoke or (not t.canyon and t.get("natural_id", -1) not in FALLS and t.bio in ["Taiga", "Forest", "Jungle", "Swamp"])
-   if t.falls: t.base = maxf(t.base, maxf(0.0, q.base) + (FALL_RISE[t.natural_id] if smoke else 0.06))
+   if t.falls: t.base = maxf(t.base, maxf(0.0, q.base) + (FALL_RISE[t.natural_id] if smoke else 0.1))
    if t.canyon: t.base = maxf(0.158 if t.get("natural_id", -1) == 7 else 0.09, t.base)
   if q.water:
    if q.kind == "Lake": t.outlet = "Lake"
@@ -1151,9 +1163,23 @@ func shape_rivers():
     t.form = t.outlet
     if t.flow >= 6.0 and t.heat > 0.11: mouths.append(i)
   elif q.river < 0 and q.bio in ["Bog", "Swamp", "Marsh"]: t.outlet = "Wetland"
+ # Lesser falls hold up the country behind them too, or the stream would have cut the edge away. One to a river.
+ for i in tiles.size():
+  if not tiles[i].falls or tiles[i].get("natural_id", -1) in FALLS or tiles[i].river < 0: continue
+  var above = incoming.get(i, []).duplicate()
+  var met = {i: true}
+  while above:
+   var j = above.pop_back()
+   if met.has(j): continue
+   met[j] = true
+   if tiles[j].get("natural_id", 0) > 0 or tiles[j].base >= tiles[tiles[j].river].base + 0.003: continue
+   tiles[j].falls = false
+   tiles[j].base = tiles[tiles[j].river].base + 0.003
+   above.append_array(incoming.get(j, []))
  # Everything upstream of the great falls lies on the plateau they fall from.
  for i in naturals:
   if tiles[i].get("natural_id", -1) not in FALLS or tiles[i].river < 0: continue
+  tiles[i].base = maxf(tiles[i].base, maxf(0.0, tiles[tiles[i].river].base) + FALL_RISE[tiles[i].natural_id])
   if tiles[i].has("inlet"): raise_shore(tiles[i].inlet, i)
   var above = incoming.get(i, []).duplicate()
   var met = {i: true}
@@ -1342,7 +1368,11 @@ func river_height(t, q, f):
  var b = channel_floor(q)
  if t.get("falls", false) and a > b:
   # The great falls stand well inside their own tile, with their gorge below them.
-  f = 0.1 * f + 0.9 * smoothstep(0.3, 0.33, f) if t.get("natural_id", -1) in FALLS else 0.22 * f + 0.78 * smoothstep(0.43, 0.54, f)
+  f = 0.1 * f + 0.9 * smoothstep(0.3, 0.33, f) if t.get("natural_id", -1) in FALLS else 0.12 * f + 0.88 * smoothstep(0.455, 0.495, f)
+ elif t.get("rapids", false) and a > b:
+  # Ledge after ledge, with a short slick of level water between.
+  var x = clampf((f - 0.1) / 0.8, 0.0, 1.0) * 4.0
+  f = lerpf(f, minf(1.0, (floorf(x) + smoothstep(0.45, 0.95, x - floorf(x))) / 4.0), 0.8)
  return lerpf(a, b, f)
 
 ## Fixed per-vent cycles and disaster overrides are reproducible after a reload.
@@ -2451,8 +2481,9 @@ func sea_wall(h: float, v: Vector3, inland: float, tall: float, even: float = 0.
  # High ground comes down toward the sea before it breaks off.
  # Common cliffs keep below the great walls that are wonders.
  var stand: float = lerpf(0.74, 1.0, even)
- var ceiling: float = (0.125 + 0.08 * tall + 0.045 * rib) * stand + 0.5 * smoothstep(0.0, 0.62, inland)
- var crown: float = smin(maxf(h, 0.05 + 0.03 * tall) + (0.06 + 0.05 * tall) * stand * (1.0 - smoothstep(0.0, 0.5, inland)), ceiling, 0.05)
+ # The turf above the white walls runs level to the brink, so nothing holds it down there.
+ var ceiling: float = (0.125 + 0.08 * tall + 0.045 * rib) * stand + 0.5 * smoothstep(0.0, 0.62, inland) + 0.5 * even
+ var crown: float = smin(maxf(h, 0.05 + 0.03 * tall) + (0.06 + 0.05 * tall) * stand * (1.0 - smoothstep(0.0, 0.5, inland)) * (1.0 - 0.8 * even), ceiling, 0.05)
  var foot: float = minf(h, -0.02) * smoothstep(0.05, 0.32, -inland) - 0.014
  var up: float = smoothstep(lerpf(-0.03, -0.012, even), lerpf(0.06, 0.046, even), face)
  # Beds dip a little along the coast, so ledges run at a slant.
@@ -2473,7 +2504,7 @@ func shoreline(h: float, v: Vector3, sea: float, steep: float, tall: float = 0.0
  if inland > 0.0: beach = lerpf(0.003 + BEACH * inland, maxf(h, 0.024), smoothstep(0.05, 0.4, inland))
  else: beach = lerpf(0.003 + 0.17 * inland, minf(h, -0.03), smoothstep(0.06, 0.4, -inland))
  var cliff: float = sea_wall(h, v, inland, tall, even)
- var out: float = lerpf(beach, cliff, smoothstep(0.25, 0.75, steep))
+ var out: float = lerpf(beach, cliff, smoothstep(0.36, 0.64, steep))
  return lerpf(h, out, smoothstep(0.004, 0.07, sea) * (1.0 - smoothstep(0.93, 0.996, sea)))
 
 ## A lone island and the sea floor around it are one shape, worked out the same way on its own tile and
@@ -2851,7 +2882,10 @@ func sample(v: Vector3, c: int, visual: bool = false):
  var run: float = 0.0
  # Among hills a stream runs in a wide open valley, not between walls.
  var upland: float = clampf(hillw / wsum * 1.8, 0.0, 1.0) if visual else 0.0
- var reach: float = lerpf(0.42, 0.58, upland)
+ var reach: float = 0.68 if visual else 0.42
+ # Broad noise that makes each side of a valley open and close by itself, so no bank mirrors the other.
+ var lie: float = clampf(0.5 + 0.9 * detail.get_noise_3dv(v * 2.6 + Vector3(3.7, 8.1, 1.9)), 0.0, 1.0) if visual else 0.5
+ var ragged: float = 0.1 * detail.get_noise_3dv(v * 4.3 + Vector3(5.3, 0.7, 6.1)) + 0.04 * detail.get_noise_3dv(v * 12.0) if visual else 0.0
  for brook: Array in about.streams:
   var t: Dictionary = brook[1]
   var a: Vector3 = t.p
@@ -2948,8 +2982,19 @@ func sample(v: Vector3, c: int, visual: bool = false):
    # The country leans toward the stream, so what is left of the bank is low.
    var bank: float = lerpf(0.055 if t.get("canyon", false) else (0.02 if plain else 0.036), 0.024, upland)
    var steep: float = 3.2 if t.get("falls", false) and t.get("natural_id", -1) in FALLS else lerpf(0.62, 0.34, upland)
-   var valley: float = bed + bank + steep * maxf(0.0, d - flat_w)
-   h = lerpf(smin(h, valley, 0.025), h, maxf(smoothstep(lerpf(0.28, 0.24, upland), reach, d), dye[4]))
+   if t.get("natural_id", -1) in FALLS or t.get("canyon", false):
+    h = lerpf(smin(h, bed + bank + steep * maxf(0.0, d - flat_w), 0.025), h, maxf(smoothstep(lerpf(0.28, 0.24, upland), lerpf(0.42, 0.58, upland), d), dye[4]))
+   else:
+    # No wall at a set distance: the ground lifts slowly at first and then faster, and meets the country wherever
+    # that happens to lie. Level on plains, and a narrow cleft where a spring rises in the hills.
+    var gap: float = maxf(0.0, d - flat_w)
+    gap = maxf(0.3 * gap, gap + ragged * smoothstep(0.0, 0.22, gap))
+    var rise: float = lerpf(0.42, 0.08, lie) if not plain else lerpf(0.2, 0.05, lie)
+    var bow: float = lerpf(1.9, 0.7, lie) if not plain else lerpf(1.1, 0.45, lie)
+    if t.flow < 2.0: rise += 0.5 * (1.0 - smoothstep(0.0, 0.3, f))
+    var valley: float = bed + bank * lerpf(1.2, 0.7, lie) + rise * gap + bow * gap * gap
+    # The higher the land above the stream, the broader the shoulder between them.
+    h = lerpf(smin(h, valley, clampf(0.6 * (h - bed), 0.012, 0.09)), h, maxf(smoothstep(0.34, reach, d - ragged), maxf(dye[4], smoothstep(0.0, 0.25, vent))))
   if canyon:
 
 
@@ -2960,7 +3005,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var cut = lerpf(bed, rim, lerpf(benched, wall, 0.25))
    var fade = smoothstep(flat_w + bank_width * 2.65, flat_w + bank_width * 3.65, d)
    h = lerpf(cut, h, fade)
-  elif h > bed or (t.get("falls", false) and f < 0.56) or (t.get("navigable", false) and not q.water): h = lerpf(bed, h, k2)
+  elif h > bed or (t.get("falls", false) and f < 0.53) or (t.get("navigable", false) and not q.water): h = lerpf(bed, h, k2)
   run = maxf(run, 1.0 - smoothstep(0.0, 0.5, k2) if not plain else 1.0 - k2)
   wet = max(wet, 1.0 - smoothstep(width * 0.6, maxf(width, drawn), d))
 
@@ -3478,7 +3523,7 @@ func chalk_shore(v, cell, c):
   if tiles[i].get("natural_id", -1) in [17, 34]: out = maxf(out, 1.0 - smoothstep(0.72, 0.98, v.distance_to(tiles[i].p) / spacing))
  return out
 
-func cliff_soft(v: Vector3, c: int) -> float: return smoothstep(-0.13, 0.12, shore_rise(v, c))
+func cliff_soft(v: Vector3, c: int) -> float: return maxf(smoothstep(-0.13, 0.12, shore_rise(v, c)), chalk_shore(v, tiles[c], c))
 
 
 

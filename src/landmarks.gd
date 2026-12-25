@@ -328,7 +328,8 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var own = 1.0 - smoothstep(0.62, 0.98, d)
    var downs = low + big * (0.1 + 0.03 * n1 + 0.008 * sin(f * 9.0 + 3.0 * n1))
    # The turf runs level right up to the brink, and the wall drops from there in one clean face.
-   y = lerpf(y, downs, own * lerpf(1.0, smoothstep(0.35, 0.8, y / maxf(low + 0.1, 0.01)), smoothstep(0.0, 0.12, sea)))
+   var brink = w.shore_line(v, sea, 1.0 - smoothstep(0.72, 0.98, d)) if sea > 0.0 else 1.0
+   y = lerpf(y, downs, own * smoothstep(-0.12, -0.03, brink))
    stain(dye, CHALK, 0.62 * (1.0 - smoothstep(0.78, 0.98, d)))
   18:
    # Travertine: hot water spills from the brow of a hill and has laid down scalloped basins, one under another, all the
@@ -594,7 +595,7 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    # The rock breaks off in blocks and steps.
    var block = comb(f, s, 0.05)
    shelf += 0.026 * (fposmod(sin(block.x * 91.7 + block.y * 47.3) * 4375.85, 1.0) - 0.5) * smoothstep(0.0, 0.25, f)
-   y = lerpf(y, shelf, own * lerpf(1.0, smoothstep(0.35, 0.8, y / maxf(low + 0.1, 0.01)), smoothstep(0.0, 0.12, sea)))
+   y = lerpf(y, shelf, own * (smoothstep(-0.12, -0.03, w.shore_line(v, sea, 1.0 - smoothstep(0.72, 0.98, d))) if sea > 0.0 else 1.0))
    var hole = Vector2((f - BLOW) * 1.0, s * 0.8).length() + 0.02 * n1 + 0.008 * n2
    var open = 1.0 - smoothstep(0.088, 0.106, hole)
    # A cleft runs on from it to the edge of the cliff.
@@ -1495,7 +1496,7 @@ static func tarn(w, id, k):
    var c = w.tiles[id].p
    var east = Vector3.UP.cross(c).normalized()
    w._facets[key] = w.landscape((c + (east * HALLA.x + c.cross(east) * HALLA.y) * w.spacing).normalized(), id)[0] / w.lay + 0.012
-  elif k == 56: w._facets[key] = -0.17
+  elif k == 56: w._facets[key] = -0.27
   elif k == 55: w._facets[key] = P.lift(w.tiles[id].base) - 0.012
   elif k == 53: w._facets[key] = P.lift(0.075) - 0.085
   else: w._facets[key] = P.lift(maxf(0.03, w.tiles[id].base)) + (0.045 if k == 33 else 0.02)

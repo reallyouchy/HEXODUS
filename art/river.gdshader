@@ -90,7 +90,10 @@ void fragment(){
 	float milk=smoothstep(1.4,1.8,UV2.y);
 	vec3 still=mix(mix(vec3(.045,.29,.52),vec3(.010,.075,.30),smoothstep(.95,.70,s*2.857)),vec3(.16,.50,.52)*(.92+.16*patchy),milk);
 	col=mix(col,still*(1.+.10*fine.x),tarn);
-	float lace=smoothstep(.50,.76,vn3(place*47.-run*t*.9)*.55+vn3(place*103.-run*t*1.6)*.45);
+	// Two copies again: one that ran on for ever would be drawn out into threads by the bends.
+	float lace0=vn3(place*47.-run*3.*a0)*.55+vn3(place*103.-run*6.*a0)*.45;
+	float lace1=vn3(place*47.-run*3.*a1+7.3)*.55+vn3(place*103.-run*6.*a1+3.1)*.45;
+	float lace=smoothstep(.46,.70,mix(lace0,lace1,swap));
 	lace=mix(.42,lace,1.-smoothstep(.3,.8,length(fwidth(place))*103.));
 	// From far off the foam blends into one white instead of glittering.
 	lace=mix(.42,lace,1.-smoothstep(5.,13.,dist));

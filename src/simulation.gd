@@ -34,6 +34,8 @@ const Realms = preload("res://src/realms.gd")
 const Parley = preload("res://src/parley.gd")
 const Money = preload("res://src/money.gd")
 const Climate = preload("res://src/climate.gd")
+const Temperament = preload("res://src/temperament.gd")
+const Intrigue = preload("res://src/intrigue.gd")
 const Ledger = preload("res://src/ledger.gd")
 var society = Society.new()
 ## Infrastructure by name: [discovery, what it does].
@@ -509,6 +511,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   blank.fill(0)
   p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "renown": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
+  if i < options.get("characters", []).size(): Temperament.cast(p, options.characters[i], s)
   spawn(i, "Hunter-gatherer", start)
   see_unit(p, units.back())
   if options.reveal:
@@ -2301,7 +2304,7 @@ func petition():
     continue
   if id in p.war: continue
   var grudge = p.get("grudges", {}).get(id, 0.0)
-  var mood = p.opinion[id] + TEMPER[p.civ] - grudge
+  var mood = p.opinion[id] + Temperament.warmth(self, p) - grudge
   var wants = []
   if mood <= -12 or grudge >= 12: wants = ["Ultimatum", "Denounce"]
   else:
@@ -2310,11 +2313,7 @@ func petition():
    if p.opinion[id] >= 10: wants.append("Exchange maps")
   for kind in wants:
    if turn - p.get("asked", {}).get("%d %s" % [id, kind], -99) < 20: continue
-   if kind == "Denounce":
-    shift(p, id, -5)
-    send(id, kind)
-    for other in players: if other.id != p.id: log_event(other.id, "%s denounced %s" % [label(p.id), label(id)])
-   else: diplomacy(id, kind)
+   diplomacy(id, kind)
    if asks(id).any(func(o): return o.from == p.id): break
 
 func answer(proposal, accept):
@@ -2334,6 +2333,7 @@ func answer(proposal, accept):
    if not coin: gain(sender, "Wood", 4)
    remember(sender, p.id, -minf(10.0, sender.get("grudges", {}).get(p.id, 0.0)), label(p.id) + " made amends")
   shift(sender, p.id, 12 if accept else -3)
+  if accept: sender.get("denounced", {}).erase(p.id)
   offers.erase(proposal)
   return ""
  offers.erase(proposal)
@@ -2360,7 +2360,7 @@ func might(id):
 func weigh(f, choice):
  var them = p.id
  var grudge = f.get("grudges", {}).get(them, 0.0)
- var temper = TEMPER[f.civ]
+ var temper = Temperament.warmth(self, f)
  var mood = p.opinion[f.id] + temper - grudge
  match choice:
   "Trade pact":
@@ -2437,6 +2437,7 @@ func diplomacy(id, choice, approved = false):
    if f and p.id not in f.allies: f.allies.append(p.id)
    p.opinion[id] += 15
   "Declare war":
+   var tier = Intrigue.cause(self, p, f) if f else 2
    if statecraft.active(self, "Collective security") and f and p.id not in f.war:
     p.legit = max(0.0, p.get("legit", 60.0) - 20.0)
     for other in players:
@@ -2479,7 +2480,7 @@ func diplomacy(id, choice, approved = false):
     f.war_since[p.id] = turn
     if not p.has("war_since"): p.war_since = {}
     p.war_since[id] = turn
-    remember(f, p.id, 30.0, label(p.id) + " declared war on us")
+    Intrigue.judge(self, f, tier)
     for other in players:
      if other.id != p.id and other.id != id and id in other.allies: remember(other, p.id, 15.0, label(p.id) + " attacked our ally " + label(id))
   "Make peace":
@@ -2502,13 +2503,11 @@ func diplomacy(id, choice, approved = false):
    sign_accord(p, f, choice)
    p.opinion[id] += 5
   "Sanctions":
-   sign_accord(p, f, "Sanctions")
-   if "Trade pact" in accords(p).get(id, []):
-    accords(p)[id].erase("Trade pact")
-    accords(f)[p.id].erase("Trade pact")
-   Trade.sever(self, p.id, id)
-   p.opinion[id] -= 10
-   remember(f, p.id, 6.0, label(p.id) + " placed sanctions on us")
+   Intrigue.sanction(self, p, f)
+  "Lift sanctions": Intrigue.lift(self, p, f)
+  "Denounce":
+   Intrigue.denounce(self, p, f)
+   if p.id >= humans and id < humans: send(id, choice)
   "Ultimatum":
    var pay = min(25, f.stock.Gold)
    f.stock.Gold -= pay
@@ -2561,6 +2560,7 @@ func send_deal(id, deal):
  offers[-1].deal = deal
 
 func truce(a, b):
+ for pair in [[a, b], [b, a]]: Intrigue.mark(self, pair[0], "peace_at", pair[1].id)
  for q in posts:
   if q.get("overlord", -1) == b.id: a.war.erase(q.id)
   if q.get("overlord", -1) == a.id: b.war.erase(q.id)
@@ -2609,8 +2609,12 @@ func accord_gate(id, choice):
    if choice == "Research pact" and not has("Scholasticism"): return "Research pacts need Scholasticism"
    if id in p.war: return "Make peace first"
   "Sanctions":
-   if "Sanctions" in mine: return "Sanctions are already in place"
+   if Intrigue.imposed(self, p, f): return "Sanctions are already in place"
+   if id in p.war: return "You are already at war"
    if not has("Trade"): return "Sanctions need Trade"
+  "Lift sanctions":
+   if not Intrigue.imposed(self, p, f): return "You have placed no sanctions on them"
+  "Denounce": return Intrigue.denounce_check(self, p, f)
   "Ultimatum":
    if id in p.war: return "You are already at war"
    if might(p.id) < might(id) * 1.4: return "They do not fear you enough"
@@ -2633,8 +2637,7 @@ func accord_turn():
    if theirs:
     var k = theirs[turn % theirs.size()]
     p.progress[k] = p.progress.get(k, 0.0) + 1.5
-  if "Sanctions" in row and p.id < id:
-   f.stock.Gold = max(0, f.stock.Gold - 1)
+  if "Sanctions" in row and Intrigue.imposed(self, p, f): f.stock.Gold = max(0, f.stock.Gold - 1)
  var lord = p.get("overlord", -1)
  if lord >= 0 and lord < 4:
   var tribute = max(1, towns(p.id).size())
@@ -2887,7 +2890,7 @@ func passable(u, id, origin = -1):
  if tile.get("navigable", false) and sailing(players[u.owner]) < 1:
   var port = city_at(id)
   return port != null and port.owner == u.owner
- if tile.owner >= 0 and tile.owner < players.size() and tile.owner != u.owner and u.kind not in CIVIL:
+ if tile.owner >= 0 and tile.owner < players.size() and tile.owner != u.owner and u.kind not in CIVIL and not Intrigue.hired(u):
   var f = players[u.owner]
   if tile.owner not in f.war and tile.owner not in f.allies and not has_accord(u.owner, tile.owner, "Open borders") and has("Writing", players[tile.owner]): return false
  return tile.kind not in ["Volcano", "Mountains"] or tile.get("natural_id", 0) > 0
@@ -2916,7 +2919,7 @@ func fights_at(u, id):
  var town = city_at(id)
  var post = post_at(id)
  if town and town.owner in p.war or post and post.id in p.war: return true
- return id in p.vision and units.any(func(v): return v.at == id and v.owner in p.war)
+ return id in p.vision and units.any(func(v): return v.at == id and Intrigue.fair(self, u, v))
 
 ## Every tile a unit can get to before this turn is over, by the same rules step() goes by, and those
 ## where it would arrive to fight.
@@ -3094,6 +3097,7 @@ func step(u, id):
   see_unit(p, escort)
  u.at = id
  u.erase("fortified")
+ u.erase("blockade")
  if world.waterway(id): act("voyage")
  see_unit(p, u)
  return ""
@@ -3266,7 +3270,7 @@ func pillage_check(u):
  if civilian(u) or UNITS[u.kind][7] in ["Air", "Missile", "Space"]: return "Only fighting units pillage"
  if u.mp <= 0: return "Movement spent"
  var t = world.tiles[u.at]
- if t.owner >= 0 and t.owner in p.war and (t.improvement or t.get("building", "") or t.get("road", "") in ["Road", "Railroad"]): return ""
+ if t.owner >= 0 and Intrigue.open_to(self, u, t.owner) and (t.improvement or t.get("building", "") or t.get("road", "") in ["Road", "Railroad"]): return ""
  if sacked(u): return ""
  return "Stand on enemy infrastructure, or beside an enemy city below 60% health"
 
@@ -3282,17 +3286,17 @@ func pillage(u):
  var t = world.tiles[u.at]
  var loser = t.owner
  var what = ""
- if t.owner in p.war and t.improvement:
+ if Intrigue.open_to(self, u, t.owner) and t.improvement:
   what = t.improvement
   t.improvement = ""
- elif t.owner in p.war and t.get("building", ""):
+ elif Intrigue.open_to(self, u, t.owner) and t.get("building", ""):
   what = t.building
   t.erase("building")
   for c in towns(loser):
    if c.get("sites", {}).get(what, -1) == u.at:
     c.built.erase(what)
     c.sites.erase(what)
- elif t.owner in p.war and t.get("road", "") in ["Road", "Railroad"]:
+ elif Intrigue.open_to(self, u, t.owner) and t.get("road", "") in ["Road", "Railroad"]:
   what = t.road
   t.road = "Trail"
   lane_cache.clear()
@@ -3317,6 +3321,7 @@ func pillage(u):
  work_cache.clear()
  shifts.clear()
  remember(players[loser], p.id, 2.0, label(p.id) + " pillaged our land")
+ Intrigue.incident(self, loser, "wreck")
  log_event(loser, "%s pillaged a %s" % [label(p.id), what.to_lower()])
  log_event(p.id, "Pillaged a %s   ·   %s   ·   +15 HP" % [what.to_lower(), ", ".join(loot)])
  return ""
@@ -3331,7 +3336,7 @@ func prey(u, id):
  # Troops inside their own city fight as part of it.
  var soft = null
  for v in units:
-  if v.at != id or v.owner not in p.war or Strike.flies(self, v) or c and c.owner == v.owner: continue
+  if v.at != id or not Intrigue.fair(self, u, v) or Strike.flies(self, v) or c and c.owner == v.owner: continue
   if UNITS[v.kind][2] > 0: return v
   soft = v
  if soft: return soft
@@ -3363,13 +3368,13 @@ func bombard_targets(c):
  var f = players[c.owner]
  var out = []
  for v in units:
-  if v.owner in f.war and v.at not in out and world.near(c.at, v.at) <= TOWN_RANGE + 0.44 and f.vision.has(v.at) and not civilian(v) and not Strike.flies(self, v) and city_at(v.at) == null: out.append(v.at)
+  if (v.owner in f.war or Intrigue.outlaw(self, f, v)) and v.at not in out and world.near(c.at, v.at) <= TOWN_RANGE + 0.44 and f.vision.has(v.at) and not civilian(v) and not Strike.flies(self, v) and city_at(v.at) == null: out.append(v.at)
  return out
 
 func bombard(c, id):
  if c.get("fired", -1) == turn: return "This city has already fired this turn"
  if id not in bombard_targets(c): return "No enemy troops there within %d tiles" % TOWN_RANGE
- var v = units.filter(func(u): return u.at == id and u.owner in players[c.owner].war and not civilian(u))[0]
+ var v = units.filter(func(u): return u.at == id and (u.owner in players[c.owner].war or Intrigue.outlaw(self, players[c.owner], u)) and not civilian(u))[0]
  c.fired = turn
  var n = maxi(4, int((12 + 5 * players[c.owner].age + armor_max(c) * 0.1) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
  v.hp -= n
@@ -3391,7 +3396,10 @@ var strikes = []
 var flying = false
 func attack(u, target, is_city):
  var post = target if target.has("label") else null
- if not ((target.id if post else target.owner) in p.war): return "Declare war in diplomacy first"
+ if is_city and Intrigue.hired(u) and target.owner not in p.war: return "Hired men will not storm a city without a declared war"
+ if not (target.id in p.war if post else (target.owner in p.war if is_city else Intrigue.fair(self, u, target))): return "Declare war in diplomacy first"
+ # Peacetime harm by hired men is laid at the door of whoever pays them.
+ var victim = target.owner if not post and not Intrigue.hired(target) else -1
  var mode = UNITS[u.kind][7]
  var dist = world.near(u.at, target.at)
  if UNITS[u.kind][2] == 0 or dist > Warfare.reach(self, u) + 0.44: return "Target outside attack range"
@@ -3405,7 +3413,9 @@ func attack(u, target, is_city):
  u.mp = 0
  if not is_city and civilian(target) and dist < 1.5 and mode in ["Land", "Armor", "Siege", "Sea"]:
   var ground = u.at
+  var robbed = target.has("trade")
   seize(u, target)
+  Intrigue.incident(self, victim, "pillage" if robbed else "seize")
   if can_move(u, target.at) and city_at(target.at) == null and beast_at(target.at) == null: u.at = target.at
   elif can_move(target, ground) and Siege.mate(self, target, ground) == null: target.at = ground
   last_combat = []
@@ -3472,11 +3482,12 @@ func attack(u, target, is_city):
    log_event(target.owner, "%s was destroyed by %s" % [unit_name(target), label(p.id)], target.at)
  if u.hp <= 0 and mode not in ["Air", "Missile"]: log_event(p.id, "%s was lost in the attack" % unit_name(u), u.at)
  if u.hp <= 0 or mode == "Missile": units.erase(u)
+ Intrigue.incident(self, victim, "attack")
  return ""
 
 func merge(u):
  for v in troops(p.id):
-  if v != u and v.kind == u.kind and v.at in world.patch(u.at, 1) and v.force + u.force <= 3:
+  if v != u and v.kind == u.kind and v.has("mercenary") == u.has("mercenary") and v.at in world.patch(u.at, 1) and v.force + u.force <= 3:
    u.force += v.force
    u.hp = max(v.hp, u.hp)
    units.erase(v)
@@ -3953,6 +3964,7 @@ func ai():
     break
  petition()
  Life.war_plan(self)
+ Intrigue.ai(self)
  for c in towns(p.id):
   if c in cities and Works.partner(self, c): Works.form_megalopolis(self, c)
   if c in cities and c.get("merged", []) and Works.planet_check(self, c) == "": Works.form_planet_city(self, c)
@@ -4077,7 +4089,8 @@ func ai():
    continue
   if u.kind not in CIVIL and p.war and (u.hp < 75 or (turn + u.uid) % 3 == 0) and pillage(u) == "": continue
   var targets = []
-  if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return v.owner in p.war) + posts.filter(func(q): return q.id in p.war and q.at >= 0 and world.near(q.at, p.home) < 14.0)
+  if Intrigue.ai_unit(self, u): continue
+  if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return v.owner in p.war or Intrigue.outlaw(self, p, v) and world.near(v.at, u.at) < 6.0) + posts.filter(func(q): return q.id in p.war and q.at >= 0 and world.near(q.at, p.home) < 14.0)
   targets.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
   if targets and UNITS[u.kind][2] > 0 and prey(u, targets[0].at) and attack(u, prey(u, targets[0].at), prey(u, targets[0].at).has("pop")) == "": continue
   if not targets and u.kind not in CIVIL and city_at(u.at) and city_at(u.at).owner == p.id:
@@ -4114,6 +4127,7 @@ func finish_player():
  statecraft.run(self, p, orng)
  Governors.play(self, p)
  accord_turn()
+ Intrigue.turn(self, p)
  if statecraft.active(self, "World's fair"): p.tourism += 3
  if statecraft.active(self, "Orbital commons") and has("Rocketry"): gain(p, "Components", 1)
  if statecraft.active(self, "Galactic commons") and has("Interstellar Propulsion"): gain(p, "Components", 2)
@@ -4156,7 +4170,7 @@ func finish_player():
  Clans.income(self, p)
  pave()
  for who in p.get("grudges", {}).keys():
-  p.grudges[who] = max(0.0, p.grudges[who] - 0.5)
+  p.grudges[who] = max(0.0, p.grudges[who] - (0.25 + 0.5 * Temperament.part(p, "forgive") if p.id >= humans else 0.5))
  if p.gov:
   p.legit=min(100.,p.get("legit",60.)+(-.5 if turmoil(p) else 1.5)+rule_bonus(p,"legit")+.5*int(p.policies.size()>0))
   if p.legit<15. and (turn+p.id)%5==0:

@@ -107,7 +107,7 @@ A city can do this again and again."), "", ["mesh", k])
   add.call(6, sim.AGES[n.age], k, [["Branch", n.branch], ["Needs", ", ".join(n.get("needs", [])) if n.get("needs", []) else "Nothing"]], n.opens, n.get("text", ""))
  for k in sim.GOVS: add.call(6, "Governments", k, [["Discovery", sim.GOVS[k][0]], ["Policies", str(sim.GOVS[k][1])]], sim.GOVS[k][2])
  for k in sim.POLICIES: add.call(6, "Policies", k, [["Discovery", sim.POLICIES[k][0]]], sim.POLICIES[k][1])
- for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]]], sim.statecraft.RESOLUTIONS[k].tip)
+ for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]], ["Takes effect", sim.statecraft.timing(k)]], sim.statecraft.RESOLUTIONS[k].tip)
  for k in sim.ties.PROPOSALS: add.call(6, "Resolutions", k, [["Voted by", "Interstellar council"]], sim.ties.PROPOSALS[k].tip)
  for k in sim.statecraft.MISSIONS: add.call(6, "Agent missions", k, [["Takes", "%d turns" % sim.statecraft.MISSIONS[k].turns], ["Success", "%d%%" % (sim.statecraft.MISSIONS[k].odds * 100)]], sim.statecraft.MISSIONS[k].tip)
  # Faith and culture

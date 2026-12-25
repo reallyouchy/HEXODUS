@@ -4,6 +4,20 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in 0.40.0
+
+- **Hired swords.** From any ruler's audience, hire mercenaries or pirates. They may strike units, merchants and land without a declared war, even an ally's, but the people they harm will know who paid. They cannot take a city.
+- **Trade routes under threat.** Soldiers and warships can blockade another people's trade route or rob its merchants at peace. After sanctions it costs less regard. Robbing someone who already dislikes you may bring war.
+- **The road to war.** Sanction, denounce, then declare. A denouncement costs less once sanctions have stood 5 turns, and a war costs least 5 turns after a denouncement. A surprise war costs the most. Rulers follow the same steps against you, and lifting sanctions can be put on the table in a trade.
+- **Rulers with a nature of their own.** Each of the 71 rulers has a character drawn from their history, such as Conqueror, Merchant or Peacemaker, and something they admire. In a new game, the Players tab sets everyone to Historic, Random or Mixed, or choose for each people from a list.
+- **A working council.** Two peoples have the floor each session, and each lays one resolution before the hall. Some bind at once and others some turns later. A World election must first be passed; the vote for a world leader is then held at the next session. The presidency goes round the peoples: two sessions each, with the vice president next in line.
+- **A proper chamber.** The council sits in tiers of desks with nameplates, papers and microphones, aisles between the two halves, and a dais for the president and vice president. The hall grows with the world and seats all 71 peoples with 8 city states. Faces fill their frames, with a thinner ring.
+- **Softer river country.** Rivers no longer press an even trough into the land. Plains lie level to the water, and hills open and close along the banks by themselves.
+- **Waterfalls and rapids.** Rivers drop over sheer edges into a churned pool, or run white over ledges where the ground is less steep.
+- **Sea cliffs.** The White Cliffs of Dover and the blowhole headland fall straight into the sea, with no strip of low land in front.
+- **Cenote.** The water lies deeper and the falls strike it with a splash.
+- **Title.** The shade behind the name is lighter again.
+
 ## New in 0.39.0
 
 - **Global warming.** The sapling button opens Environment: average temperature, sea level, carbon by people, and a warming meter. The warmer it gets, the more often and the harder weather strikes. Low coast floods for good, after a warning, and whatever stands there is lost, settlements included.

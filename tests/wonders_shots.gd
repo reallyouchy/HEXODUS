@@ -29,7 +29,7 @@ func run():
 		if k.is_valid_int():
 			for i in sim.world.naturals: if cells[i].natural_id == int(k): views.append([cells[i].natural.replace(" ", "_"), i])
 		else:
-			var list = range(cells.size()).filter(func(i): return (cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].has("amazon") and cells[i].get("outlet", "") == "Delta" if k == "Mouth" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else (cells[i].kind == k or cells[i].bio == k and (cells[i].water or cells[i].kind == "Plains" or k == "Ice")) and not cells[i].has("natural_id")) and absf(cells[i].p.y) < env("LAT", 0.75) and (k != "Plains" or cells[i].bio == "Grassland"))
+			var list = range(cells.size()).filter(func(i): return (cells[i].get(k.to_lower(), false) and cells[i].get("natural_id", -1) < 0 if k in ["Falls", "Rapids"] else cells[i].river >= 0 and cells[i].flow < 2.0 and cells[i].kind == "Hills" and cells[i].bio in ["Savannah", "Grassland", "Steppe"] and cells[cells[i].river].kind == "Plains" if k == "Spring" else cells[i].kind == "Plains" and cells[i].get("navigable", false) if k == "River" else cells[i].has("amazon") and cells[i].get("outlet", "") == "Delta" if k == "Mouth" else cells[i].kind == "Mountains" and sim.world.seas(cells[i]) > 1 if k == "Shoremount" else (cells[i].kind == k or cells[i].bio == k and (cells[i].water or cells[i].kind == "Plains" or k == "Ice")) and not cells[i].has("natural_id")) and absf(cells[i].p.y) < env("LAT", 0.75) and (k != "Plains" or cells[i].bio == "Grassland"))
 			if list: views.append([k, list[int(env("NTH", 0)) * 13 % list.size()]])
 	sim.p.seen.clear()
 	sim.p.vision.clear()
@@ -46,6 +46,8 @@ func run():
 		# PART looks at another tile of the same wonder.
 		var part = sim.world.Landmarks.table(sim.world, e[1]) if cells[e[1]].has("natural_id") and cells[e[1]].natural_id > 0 and e[0] != "Mouth" else [e[1]]
 		var aim = part[mini(int(env("PART", 0)), part.size() - 1)]
+		var source = aim
+		if e[0] in ["Falls", "Rapids", "Spring"]: aim = cells[aim].river
 		g.focus(aim, true)
 		g.range_now = env("RANGE", 2.6)
 		g.distance = g.range_now
@@ -54,6 +56,11 @@ func run():
 		if OS.get_environment("FRONT") and sim.world.Landmarks.REACH.has(cells[e[1]].get("natural_id", -1)):
 			var look = g.pose(cells[e[1]].p).inverse() * sim.world.facet(e[1], cells[e[1]].natural_id)[0]
 			g.heading = atan2(look.x, look.z) + env("HEAD", 0.0)
+		if e[0] in ["Falls", "Rapids", "Spring"]:
+			# From downstream, looking up at it.
+			var down = g.pose(cells[aim].p).inverse() * (cells[aim].p - cells[source].p)
+			g.heading = atan2(down.x, down.z) + env("HEAD", 0.0)
+			print(e[0], " drop ", cells[source].bed - sim.world.channel_floor(cells[aim]), " of ", cells.filter(func(o): return o.get(e[0].to_lower(), false)).size())
 		for n in 90:
 			await process_frame
 			if (g.shell.basis.inverse() * Vector3.BACK).distance_to(cells[aim].p) < 0.25: break

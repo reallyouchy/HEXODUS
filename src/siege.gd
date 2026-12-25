@@ -283,7 +283,7 @@ static func suffer(sim, c):
 ## What a computer ruler does with a prize.
 static func taste(sim, c):
  var f = sim.players[c.owner]
- var temper = sim.TEMPER[f.civ]
+ var temper = sim.Temperament.warmth(sim, f)
  if temper <= -8 and c.pop <= 4 and c.works.is_empty() and not sim.is_capital(c): return "raze"
  return "puppet" if f.get("legit", 60.0) < 45 or sim.towns(f.id).size() > 8 else "annex"
 
