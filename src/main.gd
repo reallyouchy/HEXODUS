@@ -1144,7 +1144,7 @@ func cinematic(title, line, sound = "sting", force = false):
  cine.add_child(words)
  ui.txt(cine, "Click or press any button to skip", 980, 756, 408, 28, 15, ui.MUTED, false, 2).name = "Hint"
  ui.txt(words, title.to_upper(), 0, 560, 1440, 80, 56 if title.length() < 32 else 40, ui.PALE, true, 1)
- ui.txt(words, line, 0, 640, 1440, 40, 22, ui.GOLD, false, 1)
+ ui.txt(words, line, 0, 640, 1440, 40, 22 if line.length() < 90 else 17, ui.GOLD, false, 1)
  cine_t = 0.0
  cine_keep = g.distance
  hud.visible = false
@@ -1224,6 +1224,17 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
   var row = sim.hazards.KINDS.get(sub, {})
   if row: ui.txt(cine.get_node("Words"), "%s   ·   %s" % [row.harm.capitalize() if row.harm.length() < 20 else row.harm[0].to_upper() + row.harm.substr(1), "Your people know how to soften the blow" if sim.has(row.guard) else row.guard + " would soften the blow"], 120, 682, 1200, 30, 16, ui.TEXT, false, 1)
  if kind == "work": gallery(sub)
+ if kind == "eclipse":
+  var sky = ui.put(cine, ColorRect.new(), 0, 0, 1440, 640)
+  sky.name = "Omen"
+  sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  sky.modulate.a = 0.0
+  sky.material = ShaderMaterial.new()
+  sky.material.shader = preload("res://art/eclipse.gdshader")
+  sky.material.set_shader_parameter("lunar", 1.0 if sub == "Lunar eclipse" else 0.0)
+  sky.material.set_shader_parameter("aspect", 1440.0 / 640.0)
+  sky.material.set_shader_parameter("vapour", g.sky_mat.get_shader_parameter("vapour"))
+  cine.move_child(sky, 0)
  if kind == "wonder":
   site_works = preload("res://src/raising.gd").new()
   g.land.add_child(site_works)
@@ -1325,6 +1336,10 @@ func scene_step():
   "eclipse":
    # One disc slides over the other, holds, and lets the light go again.
    g.omen_show = cine_kind
+   var sky = cine.get_node_or_null("Omen")
+   if sky:
+    sky.material.set_shader_parameter("slide", g.omen_slide)
+    sky.modulate.a = smoothstep(0.0, 0.08, f) * (1.0 - smoothstep(0.94, 1.0, f))
    g.omen_slide = -1.15 * (1.0 - smoothstep(0.0, 0.42, f)) + 1.15 * smoothstep(0.68, 1.0, f)
    g.fixed_hour = 0.35 if cine_kind == "Solar eclipse" else PI
    g.distance = lerp(2.3, 1.9, smoothstep(0.0, 1.0, f)) * g.cell_scale()

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p build/{web,linux,windows,packages}
+mkdir -p build/{web,linux,windows,macos,packages}
 touch build/.gdignore
-for target in Web Linux Windows; do
+for target in Web Linux Windows macOS; do
   godot --headless --export-release "$target" > "build/export-$target.log" 2>&1 || { tail -40 "build/export-$target.log"; exit 1; }
   if grep -E 'ERROR:' "build/export-$target.log"; then exit 1; fi
 done
@@ -26,4 +26,5 @@ for system in web linux windows; do
   unzip -tq "../packages/HEXODUS-$system.zip"
   cd ../..
 done
+cp build/macos/HEXODUS-macos.zip build/packages/
 (cd build/packages && sha256sum HEXODUS-*.zip > SHA256SUMS.txt)

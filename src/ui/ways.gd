@@ -8,7 +8,7 @@ static func window(app):
  var sim = app.sim
  var G = sim.Gifts
  var d = app.frame("Way of Life", 1340, 750)
- for i in 3: ui.btn(d, TABS[i], 300 + i * 190, 20, 182, 40, turn_to.bind(app, i), 3 if app.ways_tab == i else 0, "", 16)
+ for i in 3: ui.btn(d, TABS[i], 20 + i * 156, 20, 150, 38, turn_to.bind(app, i), 3 if app.ways_tab == i else 0, "", 14)
  if app.ways_tab == 0: _ways(app, d, G)
  elif app.ways_tab == 1: _paths(app, d, G)
  else: _all(app, d, G)
@@ -33,7 +33,7 @@ static func _ways(app, d, G):
   for j in 3:
    var on = list[i][2] > j
    if j < 2: ui.block(c, 14 + 288.0 * G.TIERS[j] / G.TIERS[2], 57, 2, 14, ui.PALE)
-   var line = ui.txt(c, "%d   %s: %s" % [G.TIERS[j], G.title(row[2 + j]), G.say(row[2 + j])], 14, 76 + j * 39, 292, 38, 12, ui.PALE if on else Color(ui.MUTED, 0.75), false, 0, true)
+   var line = ui.txt(c, "%d   %s: %s" % [G.TIERS[j], G.title(row[2 + j]), G.say(row[2 + j])], 14, 74 + j * 37, 292, 36 if j < 2 else 50, 11, ui.PALE if on else Color(ui.MUTED, 0.75), false, 0, true)
    line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
 static func _paths(app, d, G):
