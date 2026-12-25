@@ -180,7 +180,7 @@ class Chamber extends Control:
   for k in 48:
    var u = Vector2.from_angle(TAU * k / 48.0)
    draw_line(mid + u * (wide - 13), mid + u * (wide - 2), Color(GOLD, 0.55) if k % 4 == 0 else DARK, 3.0 if k % 4 == 0 else 1.5, true)
-  draw_circle(mid, wide - 14, Color("123a44"), true, -1.0, true)
+  draw_circle(mid, wide - 14, Color("101f44"), true, -1.0, true)
   for side in 2:
    var a0 = middle(side) - spans[side] + GAP
    var a1 = middle(side) + spans[side] - GAP
@@ -189,7 +189,7 @@ class Chamber extends Control:
     var r = rings[side][k][0]
     var px = rings[side][k][1]
     # Each tier is a step higher than the one before it, so it catches more light and drops a shadow inward.
-    var floor_tint = Color("1c4f58").lerp(Color("2f747a"), float(n - k) / n)
+    var floor_tint = Color("1a2f62").lerp(Color("34549a"), float(n - k) / n)
     draw_arc(mid, r, a0, a1, 120, floor_tint, px * 2.0 + 26.0, true)
     draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(0, 0, 0, 0.34), 7.0, true)
     # One long desk, curving with the tier.
@@ -212,7 +212,7 @@ class Chamber extends Control:
   draw_circle(mid, 110, WOOD, true, -1.0, true)
   draw_circle(mid, 105, Color("6d2a2a"), true, -1.0, true)
   draw_arc(mid, 99, 0, TAU, 90, GOLD, 1.5, true)
-  draw_circle(mid, 94, Color("1b4a52"), true, -1.0, true)
+  draw_circle(mid, 94, Color("182b5a"), true, -1.0, true)
   for side in [-1, 1]:
    # Laurel to either side of the officers.
    for k in 9:
@@ -247,11 +247,11 @@ class Chamber extends Control:
    draw_circle(desk + over * px * 0.3 + out * 6 * u, 2.2 * u, Color("14181c"), true, -1.0, true)
   if not row.known:
    # Someone sits here whom you have not met.
-   draw_circle(pt, px, Color("0f3a42"), true, -1.0, true)
+   draw_circle(pt, px, Color("0d1a3c"), true, -1.0, true)
    for k in 14: draw_arc(pt, px, TAU * k / 14.0, TAU * (k + 0.6) / 14.0, 6, Color("b9cfc6"), 1.5, true)
   else:
    draw_circle(pt, px + maxf(1.6, px * 0.055), row.tint, true, -1.0, true)
-   draw_circle(pt, px, Color("174d51"), true, -1.0, true)
+   draw_circle(pt, px, Color("172c5c"), true, -1.0, true)
    if s[3]:
     var shape = PackedVector2Array()
     var uv = PackedVector2Array()

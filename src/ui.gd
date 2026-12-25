@@ -16,7 +16,45 @@ var trace: Callable
 var sound: Callable
 var icons = {}
 
+## Each menu of the top row has a colour of its own: three stops of its glass, from the lit corner down.
+## Knowledge keeps the teal of everything else.
+const TONES = {
+ "Culture": ["9a63cfe0", "5b3390e6", "2f1a58ee"],
+ "Religion": ["fffffff4", "f3f1ecf4", "d9dce3f4"],
+ "Space": ["545cd8e0", "3034a2e6", "161862ee"],
+ "Environment": ["57b45ae0", "28793ae6", "0f4420ee"],
+ "Victory": ["c99730ea", "8a6414ee", "4c3408f2"],
+ "Diplomacy": ["274478ea", "122550f0", "070f29f4"],
+ "Government": ["c8449ce0", "8a1f69e6", "4c0d3aee"],
+ "Legends": ["1cb4dce4", "0a7096ec", "044260f2"],
+}
+## Menus reached from one of those wear the same colour.
+const KIN = {"Chronicle": "Victory", "Intelligence": "Diplomacy", "Congress": "Diplomacy", "Reform": "Government", "Museum": "Legends"}
+var tone = ""
+
+func wear(name):
+ name = KIN.get(name, name)
+ tone = name if TONES.has(name) else ""
+
+func pale(): return tone == "Religion"
+
+## A teal from the common kit, in the colour of the open menu.
+func tint(c):
+ if tone == "" or c.a == 0.0 or c.s < 0.35 or c.h < 0.43 or c.h > 0.57: return c
+ if pale(): return Color.from_hsv(0.6, 0.05, lerpf(0.84, 0.99, minf(c.v * 1.6, 1.0)), maxf(c.a, 0.6))
+ var to = Color(TONES[tone][1])
+ return Color.from_hsv(to.h, to.s * (0.4 if c.v > 0.8 else 0.95), minf(c.v * 1.12, 1.0), c.a)
+
+## Words and pictures: light on every menu but the white one, where they turn to ink.
+func word(c):
+ if tone == "": return c
+ if not pale(): return Color("fff3cf") if tone == "Victory" and c == GOLD else (tint(c) if c == SEA else c)
+ if c.v < 0.55: return c
+ return Color.from_hsv(c.h, clampf(c.s * 1.7, 0.12, 0.9), 0.5 - 0.26 * smoothstep(0.45, 0.05, c.s), c.a)
+
 func box(c, edge = LINE, r = 3, w = 1):
+ c = tint(c)
+ edge = tint(edge)
  var s = StyleBoxFlat.new()
  s.bg_color = c
  s.border_color = edge
@@ -67,10 +105,13 @@ static func teal(c): return c.a > 0.3 and c.v < 0.5 and c.g > c.r * 1.45 and c.b
 
 ## Panels are glass: a teal light that deepens from the top corner down, with the world showing through.
 func wash(p, big):
- if not washes.has(big):
+ var key = [tone, big]
+ if not washes.has(key):
   var g = Gradient.new()
   g.offsets = PackedFloat32Array([0.0, 0.32, 1.0])
   g.colors = PackedColorArray([Color("318f8cd2"), Color("1b686dda"), Color("0e4350e2")] if big else [Color("2c8583b8"), Color("1a6469c0"), Color("124c58cc")])
+  if tone: g.colors = PackedColorArray(TONES[tone].map(func(c): return Color(c) if big else Color(Color(c), Color(c).a * (0.98 if pale() else 0.86))))
+  if tone: g.colors = PackedColorArray(TONES[tone].map(func(c): return Color(c) if big else Color(Color(c), Color(c).a * (0.98 if pale() else 0.86))))
   var t = GradientTexture2D.new()
   t.gradient = g
   t.width = 128
@@ -80,7 +121,7 @@ func wash(p, big):
   var m = ShaderMaterial.new()
   m.shader = preload("res://art/glass.gdshader")
   m.set_shader_parameter("pane", t)
-  washes[big] = m
+  washes[key] = m
  # The pane has the frame's own corners and ends beneath the middle of its line, so nothing shows outside
  # the outline and no gap opens within it, whatever the size of the window.
  var frame = p.get_theme_stylebox("panel")
@@ -91,7 +132,7 @@ func wash(p, big):
  cut.set_expand_margin_all(-0.5 * frame.border_width_left)
  var r = Panel.new()
  r.add_theme_stylebox_override("panel", cut)
- r.material = washes[big]
+ r.material = washes[key]
  r.mouse_filter = Control.MOUSE_FILTER_IGNORE
  r.set_anchors_preset(Control.PRESET_FULL_RECT)
  r.show_behind_parent = true
@@ -99,7 +140,7 @@ func wash(p, big):
 
 func block(parent, x, y, w, h, c):
  var el = put(parent, ColorRect.new(), x, y, w, h)
- el.color = c
+ el.color = tint(c) if c.a < 0.99 or c.v < 0.4 else c
  return el
 
 ## Shrink a one-line label until its text fits the width.
@@ -114,7 +155,7 @@ func txt(parent, s, x, y, w, h = 28, size = 18, color = TEXT, roman = false, ali
  a.text = str(s)
  a.add_theme_font_override("font", ROMAN if roman else BODY)
  a.add_theme_font_size_override("font_size", size)
- a.add_theme_color_override("font_color", color)
+ a.add_theme_color_override("font_color", word(color))
  a.horizontal_alignment = align
  a.vertical_alignment = 1
  a.clip_text = true
@@ -158,7 +199,7 @@ func icon(parent, k, x, y, width = 24, c = GOLD):
  if k not in icons: icons[k] = load("res://art/crest.svg" if k == "Crest" else "res://art/icons/" + k + ".svg")
  el.texture = icons[k]
  el.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
- el.modulate = c
+ el.modulate = word(c)
  return put(parent, el, x, y, width, width)
 
 func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = false):
@@ -177,10 +218,10 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
  b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else Color("2f8d8edc"), GOLD)))
  b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else Color("37a39cdc"), PALE), PALE, true))
  b.add_theme_stylebox_override("disabled", box(Color("0d2b30e0"), Color("4b7c7870")))
- b.add_theme_color_override("font_color", DARK if gold else (GOLD if roman else TEXT))
- b.add_theme_color_override("font_hover_color", DARK if gold else PALE)
- b.add_theme_color_override("font_pressed_color", DARK if gold else PALE)
- b.add_theme_color_override("font_disabled_color", Color("8fb0ac"))
+ b.add_theme_color_override("font_color", DARK if gold else word(GOLD if roman else TEXT))
+ b.add_theme_color_override("font_hover_color", DARK if gold else word(PALE))
+ b.add_theme_color_override("font_pressed_color", DARK if gold else word(PALE))
+ b.add_theme_color_override("font_disabled_color", word(Color("8fb0ac")))
  if action is Callable and action.is_valid():
   b.pressed.connect(func():
    if trace.is_valid(): trace.call(s if s else tip)
@@ -241,7 +282,7 @@ func choose(parent, x, y, w, h, names, now, act, tip = "", tips = []):
   var skin = box(Color("0b2029") if look != "hover" else Color("174450"), LINE, 5)
   skin.content_margin_left = 10
   b.add_theme_stylebox_override(look, skin)
- for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, PALE)
+ for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, word(PALE))
  b.add_theme_font_size_override("font_size", 14)
  var list = b.get_popup()
  list.add_theme_stylebox_override("panel", box(Color("0b2029"), LINE, 5))

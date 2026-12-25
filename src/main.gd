@@ -668,7 +668,9 @@ func option_row(d, y, label, names, current, setter, tip = ""):
   ui.btn(d, names[j], 270 + j * 172, y, 164, 44, setter.bind(j), 3 if j == current else 0, tip)
 
 ## The natural wonders the next world may hold.
-var wanted = range(Sim.Planet.NATURALS.size())
+var wanted = []
+# True until someone picks wonders by hand: the draw then follows the size of the world, seven on a standard one.
+var wonders_drawn = true
 var picking = false
 func wonder_words(): return "All %d" % wanted.size() if wanted.size() == Sim.Planet.NATURALS.size() else ("None" if wanted.is_empty() else "%d of %d chosen" % [wanted.size(), Sim.Planet.NATURALS.size()])
 func toggle_wonder(k):
@@ -678,6 +680,7 @@ func toggle_wonder(k):
 
 ## How many natural wonders suit a world of the chosen size.
 func usual_wonders(): return [4, 7, 12, 18][map_size]
+ wonders_drawn = false
 
 ## A random draw. On the real Earth it keeps to wonders that have room beside each other and the chosen peoples.
 func some_wonders(n):
@@ -687,8 +690,15 @@ func some_wonders(n):
  for k in all:
   if wanted.size() >= n: break
   wanted.append(k)
-  if map_world == 1 and lost_wonders(): wanted.erase(k)
+ wonders_drawn = true
+ draw_wonders(n)
  rebuild()
+
+func draw_wonders(n):
+  if map_world == 1 and lost_wonders(): wanted.erase(k)
+
+## Nobody has chosen by hand, so the usual number is drawn afresh.
+func usual_draw(): if wonders_drawn: draw_wonders(usual_wonders())
 
 func setup_wonders(d):
  var list = Sim.Planet.NATURALS
@@ -702,8 +712,8 @@ func setup_wonders(d):
   if lost.has(j):
    ui.alert(b, 137, 10)
    b.tooltip_text = lost_text(lost[j]) + "\n" + b.tooltip_text
- ui.btn(d, "All", 44, 552, 130, 44, func(): wanted = range(list.size()); rebuild())
- ui.btn(d, "None", 182, 552, 130, 44, func(): wanted = []; rebuild())
+ ui.btn(d, "All", 44, 552, 130, 44, func(): wonders_drawn = false; wanted = range(list.size()); rebuild())
+ ui.btn(d, "None", 182, 552, 130, 44, func(): wonders_drawn = false; wanted = []; rebuild())
  ui.btn(d, "Random", 320, 552, 230, 44, some_wonders.bind(usual_wonders()), 0, "%d wonders drawn at random, the usual number for a world of this size" % usual_wonders())
  ui.btn(d, "Done", 734, 552, 222, 44, func(): picking = false; rebuild(), 3)
 
@@ -720,12 +730,12 @@ func setup_map(d):
  if picking:
   setup_wonders(d)
   return
- option_row(d, 150 if map_world == 1 else 118, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; rebuild(), "A new planet from plates, wind and water, or the real Earth")
+ option_row(d, 150 if map_world == 1 else 118, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; usual_draw(); rebuild(), "A new planet from plates, wind and water, or the real Earth")
  if map_world == 1:
   option_row(d, 208, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
   option_row(d, 488, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples enter the world in the year they did in ours")
   ui.txt(d, "Real coastlines, mountain ranges, plateaus and ocean floors. Climate, rivers and biomes come from the same models as generated worlds. With true starts, Egypt begins on the Nile, the Inca in the Andes, the Tang in the Yellow River valley and the Norse in Scandinavia.", 44, 272, 900, 80, 16, ui.MUTED, false, 0, true)
-  option_row(d, 370, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Large shows islands and coasts in finer detail")
+  option_row(d, 370, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; usual_draw(); rebuild(), "Large shows islands and coasts in finer detail")
   ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 270, 436, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
   wonder_row(d, 544)
   return
@@ -734,7 +744,7 @@ func setup_map(d):
  option_row(d, 268, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
  option_row(d, 318, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
  option_row(d, 468, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
- option_row(d, 418, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
+ option_row(d, 418, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; usual_draw(); rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
  ui.txt(d, "Seed", 44, 376, 220, 30, 18, ui.GOLD, true)
  var field = ui.put(d, LineEdit.new(), 270, 368, 240, 44, true)
  field.text = str(world_seed)
@@ -840,6 +850,7 @@ func start_campaign():
  else: fresh.callv("setup", args)
  sim = fresh
  if Pace.on: await begin_campaign()
+ if wonders_drawn and wanted.is_empty(): usual_draw()
  else: begin_campaign()
  if net.hosting:
   net.assign(online_seats())
@@ -945,6 +956,7 @@ func open(name):
   tree_map = null
   tree_sel = ""
   tree_pan = null
+  usual_draw()
   tree_query = ""
  if photo: set_photo(false)
  modal = name
@@ -986,6 +998,7 @@ func rebuild():
  elif mode == "galaxy": galaxy_panel()
  elif mode == "cosmos": cosmos_panel()
  elif mode == "surface": surface_panel()
+ ui.wear(modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
  elif watching(): Watch.show(self)
  else: heads_up()
  # An open menu stands alone: nothing of the map's own panels shows through or around it.
