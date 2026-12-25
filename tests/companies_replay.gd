@@ -52,6 +52,6 @@ func run():
 			s.ai()
 			s.next_turn()
 	assert(hash(var_to_bytes(a.state())) == hash(var_to_bytes(b.state())), "the two games drifted apart")
-	print("COMPANIES REPLAY PASS ", fought, " of 30 fought, 6 turns played on alike")
-	assert(fought >= 28)
+	print("COMPANIES REPLAY PASS ", fought, " of ", names.size(), " fought, 6 turns played on alike")
+	assert(fought >= names.size() - 2)
 	quit()
