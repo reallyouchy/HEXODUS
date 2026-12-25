@@ -236,11 +236,11 @@ static func shape(w, k, id, v, d, h, plain, sea, dye):
    var e = comb(f, s, 0.06)
    var chance = fposmod(sin(e.x * 91.7 + e.y * 47.3) * 4375.85, 1.0)
    var lump = w.detail.get_noise_3dv(t.p * 3.0 + Vector3(e.x, e.y, 0.0) * 2.2)
-   var half = lerpf(0.34, 0.13, smoothstep(0.05, 1.2, e.x)) + 0.09 * lump
+   var half = lerpf(0.34, 0.15, smoothstep(0.05, 1.4, e.x)) + 0.09 * lump
    # Ground behind the columns shelves up into a low headland.
    y = lerpf(y, smin(y, low + 0.05, 0.03), 1.0 - smoothstep(0.35, 0.8, d))
-   if e.x < 0.06 + 0.12 * lump or e.x > 1.24 + 0.1 * lump or absf(e.y) > half: return P.unlift(y)
-   var pave = lerpf(0.085, -0.012, smoothstep(0.1, 1.15, e.x)) * (0.6 + 0.4 * big) + 0.03 * lump * smoothstep(1.4, 0.6, e.x) + (0.024 * chance - 0.01) * smoothstep(0.0, 0.05, seam)
+   if e.x < 0.06 + 0.12 * lump or e.x > 1.47 or absf(e.y) > half: return P.unlift(y)
+   var pave = (lerpf(0.085, 0.016, clampf((e.x - 0.1) / 1.2, 0.0, 1.0)) - 0.055 * smoothstep(1.3, 1.5, e.x + 0.1 * lump)) * (0.6 + 0.4 * big) + 0.03 * lump * smoothstep(1.5, 0.7, e.x) + (0.024 * chance - 0.01) * smoothstep(0.0, 0.05, seam)
    # Toward the edges the pavement breaks down in steps.
    pave -= 0.05 * smoothstep(half * 0.55, half, absf(e.y)) * (0.5 + chance)
    y = lerpf(y, pave, smoothstep(0.0, 0.16, e.x)) if e.x < 0.16 else pave

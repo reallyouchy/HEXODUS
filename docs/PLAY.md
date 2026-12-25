@@ -15,6 +15,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Tidier windows.** The museum is a tab of Great people. Government forms are on the left and policies on the right. The top bar keeps only figures for the whole realm. Sound levels are bars, and Advanced visuals is laid out anew. The camera's photo mode is on P.
 - **Friend or foe.** Rings around the faces in the council run red (war), orange, yellow, green and blue (ally). Wild animals, barbarians and anyone you are at war with wear red on the map.
 - **Sea wonders near land.** On generated worlds, reefs, blue holes and island wonders lie within a short sail of a real coast.
+- **Wonders.** The Giant's Causeway runs further out to sea, and the cenote's rim is clear of small bushes.
 - **Also:** every people starts out knowing Hunting & Gathering, the earth mound is raised out of the ground itself, a stone warrior costs 1 stone, population bars run green, yellow and red, actions you have not unlocked are hidden, every new game rolls a new seed, and the autosave never holds a finished game: "Replay the last turn" goes back to before a defeat.
 
 ## New in 0.37.0

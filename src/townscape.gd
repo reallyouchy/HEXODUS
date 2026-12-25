@@ -794,12 +794,6 @@ func landmark(i, t, out):
     hang.basis = g.pose(v) * Basis(Vector3.UP, a + PI) * Basis.from_scale(Vector3(0.17 * g.cell_scale(), long, 0.17 * g.cell_scale()))
     put(out, "Liana_%d" % (j % 3), hang)
     if j % 4 == 1: put(out, "Palm", spot(offset(i, sin(a) * (r + 0.045), cos(a) * (r + 0.045)), i, a, 0.55 + 0.35 * rand(i, j), 0.004), 1)
-    if j % 4 != 1: put(out, "Cloud forest", spot(offset(i, sin(a) * (r + 0.03), cos(a) * (r + 0.03)), i, a, 0.5 + 0.35 * rand(i, j), 0.004), 1)
-   for j in 160:
-    var a = j * GOLDEN
-    var r = lerpf(0.27, 0.56, sqrt(j / 160.0))
-    var v = offset(i, sin(a) * r, cos(a) * r)
-    if w.locate(v, i) == i and not w.tiles[w.locate(v, i)].water and level(v, i) > 0.02 and slope(v, i) < 0.5: put(out, "Cloud forest", spot(v, i, a, 0.8 + 0.6 * rand(i, j), 0.004), 1)
   54:
    # Small horses and sheep on the green rim.
    var grazing = 0
