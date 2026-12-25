@@ -50,7 +50,7 @@ float figured(vec2 u){
 // Folds, thread, hammer marks and grain, as heights in metres.
 float relief(vec2 u,float near){
 	if(kind==0||kind==7){float f=noise(u*vec2(46.,7.))*.0026+noise(u*vec2(120.,26.)+3.)*.0010;float still=1.-smoothstep(.5,1.4,max(fwidth(u.x),fwidth(u.y))*1500.);return f+(sin(u.x*1500.)*sin(u.y*1500.))*.00010*near*still;}
-	if(kind==1)return noise(u*150.)*.0007+noise(u*420.)*.00025*near;
+	if(kind==1)return noise(u*150.)*.0003+noise(u*420.)*.00012*near;
 	if(kind==2)return noise(u*130.)*.0007+noise(u*380.)*.0004*near;
 	if(kind==3)return noise(u*vec2(420.,46.))*.0016;
 	if(kind==8)return noise(u*vec2(700.,30.))*.0004*near;
@@ -104,7 +104,7 @@ void fragment(){
 	}else if(kind==1||kind==6){
 		float link=1.;
 		if(kind==6){vec2 q=UV*vec2(150.,150.);q.x+=.5*floor(mod(q.y,2.));vec2 f=fract(q)-.5;link=smoothstep(.12,.3,abs(length(f)-.3)+.1);link=.35+.9*(1.-link);}
-		float ham=noise(UV*140.)*.6+noise(UV*310.)*.4;
+		float ham=noise(UV*140.)*.35+noise(UV*310.)*.2+.225;
 		float sky=smoothstep(-.35,.6,wr.y+.18*(ham-.5));
 		vec3 env=mix(below*.55,above*1.05,sky);
 		env+=vec3(.8,.72,.58)*(pow(max(0.,1.-abs(wr.y-.28)*2.6),3.)*.85+pow(max(0.,1.-abs(wr.x-.55)*4.),4.)*.5);
@@ -136,7 +136,9 @@ void light(){
 	vec3 own=kind==1||kind==6?ALBEDO/max(.05,max(ALBEDO.r,max(ALBEDO.g,ALBEDO.b))):vec3(1.);
 	vec3 h=normalize(LIGHT+VIEW);
 	float a=ROUGHNESS*ROUGHNESS;float nh=max(dot(NORMAL,h),0.);float b=nh*nh*(a*a-1.)+1.;
-	SPECULAR_LIGHT+=min(6.,a*a/(PI*b*b))*max(d,0.)*ATTENUATION*LIGHT_COLOR*SPECULAR_AMOUNT*(kind==1||kind==5||kind==6?.12:.02)*own;
+	// Cloth, hide and hair shine only in their own colour, so black stays black under a strong lamp.
+	vec3 sheen=kind==1||kind==5||kind==6?vec3(.12):min(vec3(.02),.0028+ALBEDO*(kind==2?.075:.05));
+	SPECULAR_LIGHT+=min(6.,a*a/(PI*b*b))*max(d,0.)*ATTENUATION*LIGHT_COLOR*SPECULAR_AMOUNT*sheen*own;
 	if(kind==8){
 		vec3 along=normalize(skyward-NORMAL*dot(skyward,NORMAL)+vec3(0.,.0001,0.));
 		float a1=dot(normalize(along+NORMAL*.09),h),a2=dot(normalize(along-NORMAL*.1),h);
