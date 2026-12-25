@@ -7,6 +7,22 @@ func _init():
 	var lore=game.lore
 	assert(lore.order.size()==165)
 	assert(lore.layout([]).pos.size()==165)
+	# On the page of its age every discovery has a line in and a line out, but for the very first and the very last.
+	var shown=0
+	for a in game.AGES.size():
+		var page=lore.page(a)
+		shown+=page.pos.size()
+		var into={}
+		var out={}
+		for q in page.near: (out if q[3] else into)[q[2]]=q[0]
+		for k in page.pos:
+			var needs=lore.nodes[k].needs
+			for n in needs: assert(lore.order.find(n)<lore.order.find(k),k)
+			assert(needs.is_empty() or page.pos.has(needs[0]) or into.get(k,"")==needs[0],k+" has no way in")
+			assert(k=="Universal Law" or out.has(k) or page.pos.keys().any(func(o):return lore.nodes[o].needs and lore.nodes[o].needs[0]==k),k+" leads nowhere")
+			if out.has(k): assert(k in lore.nodes[out[k]].needs)
+		for k in page.pos: for o in page.pos: assert(k==o or absf(page.pos[k].x-page.pos[o].x)>=149 or absf(page.pos[k].y-page.pos[o].y)>=52,k+" on "+o)
+	assert(shown==165)
 	game.stash(game.p,"Stone",2)
 	game.stash(game.p,"Wood",1)
 	game.act("gather")
@@ -55,7 +71,7 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==193)
+	assert(extra==206)
 	assert(p.age==14)
 	var full=lore.layout(p.tech)
 	assert(full.lanes.size()==15)

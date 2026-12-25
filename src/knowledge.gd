@@ -344,7 +344,15 @@ func layout(_known = []):
   pos[name] = Vector2(starts[nodes[name].age] + GAP / 2.0 + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
  return {"pos": pos, "lanes": lanes, "size": Vector2(x, 48 + ROW * count)}
 
-## One age by itself: columns by what builds on what, no more than five discoveries tall.
+## The discovery a card points on to: one that grows straight from it when there is one, otherwise any that asks for it.
+func onward(name):
+ for k in order: if nodes[k].needs and nodes[k].needs[0] == name: return k
+ var next = leads_to(name)
+ return next[0] if next else ""
+
+## One age by itself: columns by what builds on what, no more than five discoveries tall. Where the first
+## requirement or the one it leads to has no line on the page, "near" names it: [name, place, card, onward?].
+const TIER = 142.0
 func page(age):
  var sub = {}
  var columns = {}
@@ -367,15 +375,30 @@ func page(age):
   for i in list.size():
    var from = nodes[list[i]].needs.filter(func(k): return at.has(k)).map(func(k): return at[k])
    pull[list[i]] = from.reduce(func(a, b): return a + b, 0.0) / from.size() if from else i * most / float(list.size())
-  list.sort_custom(func(a, b): return pull[a] < pull[b])
   var files = ceili(list.size() / 5.0)
   var tall = ceili(list.size() / float(files))
+  # Whatever has a line back stands to the left of its column and whatever has a line on to the right, so lines run clear.
+  var lean = {}
+  for name in list: lean[name] = int(columns.has(depth + 1) and columns[depth + 1].any(func(o): return nodes[o].needs[0] == name)) - int(nodes[name].needs.size() > 0 and at.has(nodes[name].needs[0]))
+  list.sort_custom(func(a, b): return lean[a] < lean[b] or lean[a] == lean[b] and pull[a] < pull[b])
+  var shelves = []
+  for i in files:
+   var shelf = list.slice(i * tall, (i + 1) * tall)
+   shelf.sort_custom(func(a, b): return pull[a] < pull[b])
+   shelves.append_array(shelf)
+  list = shelves
   for i in list.size():
    var row = i % tall + (most - tall) * 0.5
    at[list[i]] = row
-   pos[list[i]] = Vector2(GAP / 2.0 + (x + int(i / float(tall)) + 0.5) * COLUMN - 32, 52 + ROW * row)
+   pos[list[i]] = Vector2(GAP / 2.0 + (x + int(i / float(tall)) + 0.5) * COLUMN - 32, 62 + TIER * row)
   x += files
- return {"pos": pos, "lanes": [[age, 0.0, x * COLUMN + GAP]], "size": Vector2(x * COLUMN + GAP, 48 + ROW * most)}
+ var near = []
+ for name in pos:
+  var from = nodes[name].needs[0] if nodes[name].needs else ""
+  if from and not pos.has(from): near.append([from, pos[name], name, false])
+  var next = onward(name)
+  if next and not pos.keys().any(func(o): return nodes[o].needs and nodes[o].needs[0] == name): near.append([next, pos[name], name, true])
+ return {"pos": pos, "near": near, "lanes": [[age, 0.0, x * COLUMN + GAP]], "size": Vector2(x * COLUMN + GAP, 56 + TIER * most)}
 
 func suggest(sim, f):
  var ctx = context(sim, f)

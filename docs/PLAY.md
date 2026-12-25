@@ -4,7 +4,12 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
-## New in 0.45.0  •  Barbarians, banks and clear skies
+## New in 0.45.1
+
+- **Knowledge.** On the page of each age, every discovery shows its first requirement and one it leads to: by a line when both are on the page, and otherwise by a line of words above or below it. Click the words to go there. Fourteen discoveries that led nowhere now lead on, and only Universal Law ends the tree.
+- **The council.** The aisle runs down the middle however many peoples there are.
+
+## 0.45.0  •  Barbarians, banks and clear skies
 
 - **Barbarians with names.** Every camp has a band and a chief you can meet. Select the camp to see what they took and offer a ransom.
 - **Attacks shown between turns.** The view goes to each fight in turn. Skip, Escape, Space or Enter passes over the rest.

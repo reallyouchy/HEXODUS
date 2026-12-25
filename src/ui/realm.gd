@@ -680,17 +680,17 @@ static func seat_all(app, hall, benches, c, open):
   for look in ["normal", "disabled", "hover", "pressed"]: hit.add_theme_stylebox_override(look, StyleBoxEmpty.new())
   if yes and id != sim.active and id < sim.statecraft.FAR and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75)
  var sides = [civs, states].map(func(w): return w.filter(func(i): return i not in officers))
- # The two halves face each other. Only a very large assembly pushes the aisles over toward the city states.
- var share = clampf(float(sides[0].size()) / maxf(1.0, sides[0].size() + sides[1].size()), 0.5, 0.7) if civs.size() > 12 else 0.5
- hall.spans = [PI * 0.5 * share, PI * 0.5 * (1.0 - share)]
+ # The aisle always runs down the middle, however many sit on either side.
+ hall.spans = [PI * 0.25, PI * 0.25]
  var arcs = hall.spans.map(func(v): return 2.0 * (v - hall.GAP - 0.03))
  var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0, arcs[side], most)
- # Both halves seat faces of one size, so that their tiers meet across the aisle.
+ # Both halves seat faces of one size, so that their tiers meet across the aisle, unless one side is so much fuller
+ # that the other would stand half empty.
  var one = int(minf(rows.call(0, 44)[0][1], rows.call(1, 44)[0][1]))
  for side in 2:
   var who = sides[side]
   var arc = arcs[side]
-  hall.rings[side] = rows.call(side, one)
+  hall.rings[side] = rows.call(side, one if rows.call(side, 44)[0][1] < one * 1.5 else 44)
   var n = 0
   for ring in hall.rings[side]:
    for j in mini(ring[2], who.size() - n):

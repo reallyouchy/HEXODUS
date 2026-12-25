@@ -3334,12 +3334,18 @@ func knowledge():
  canvas.position = tree_pan
  canvas.draw.connect(func(): draw_links(canvas, p))
  tree_cards = {}
+ tree_notes = []
  tree_hover = ""
  tree_touches.clear()
  tree_pinching = false
  tree_press = null
  for lane in tree_map.lanes:
   ui.txt(canvas, sim.AGES[lane[0]].to_upper(), lane[1], 6, lane[2], 26, 14, ui.GOLD, true, 1)
+ # A line of words above or below a card names a neighbour that stands in another age. A click goes there.
+ for q in tree_map.get("near", []):
+  var lines = ceili(ui.BODY.get_string_size(q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 178.0)
+  var note = ui.txt(canvas, ("To " if q[3] else "From ") + q[0], q[1].x - 58, q[1].y + (66 + 19 * lines if q[3] else -20), 180, 18, 12, ui.GOLD if q[0] in p.tech else ui.MUTED, false, 1)
+  tree_notes.append([note, q])
  var glows = []
  for name in tree_map.pos:
   var n = lore.nodes[name]
@@ -3361,9 +3367,9 @@ func knowledge():
   var fill = {"gold": Color("dfba79"), "ready": Color("2a8f90"), "open": Color("1f6b6e"), "future": Color("173f45")}[look]
   var edge = {"gold": ui.PALE, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
   card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else 1))
-  var col = {"gold": ui.DARK, "ready": ui.PALE, "open": ui.GOLD, "future": Color("6f9a98")}[look]
+  var col = {"gold": ui.DARK, "ready": ui.PALE, "open": ui.GOLD, "future": Color("8fb8b5")}[look]
   ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, col)
-  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("7fa6a3")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   if look == "ready": ui.alert(card, 61, 4)
   tree_cards[name] = [card, known, st[1]]
  if glows and not calm:
@@ -3394,6 +3400,8 @@ func find_tech(name):
  select_tech(name)
 
 var tree_hover = ""
+## The words beside the cards of an age page: [label, [name, place, card, onward?]].
+var tree_notes = []
 var tree_press = null
 var tree_touches = {}
 var tree_pinching = false
@@ -3437,9 +3445,15 @@ func tree_input(e, view):
  var local = (e.position - tree_pan) / tree_zoom
  var hit = ""
  for name in tree_cards:
-  if Rect2(tree_cards[name][0].position - Vector2(12, 0), Vector2(88, 98)).has_point(local):
+  if Rect2(tree_cards[name][0].position - Vector2(12, 0), Vector2(88, 84)).has_point(local):
    hit = name
    break
+ var away = ""
+ if hit == "":
+  for q in tree_notes:
+   if Rect2(q[0].position, Vector2(180, 18)).has_point(local):
+    away = q[1][0]
+    break
  if e is InputEventMouseMotion:
   if tree_press != null and e.button_mask:
    if tree_drag or tree_press.distance_to(e.position) > 6:
@@ -3448,8 +3462,8 @@ func tree_input(e, view):
     tree_canvas.position = tree_pan
     tree_focus("")
   else:
-   view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hit else Control.CURSOR_ARROW
-   tree_focus(hit)
+   view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hit or away else Control.CURSOR_ARROW
+   tree_focus(hit if hit else away)
  elif e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
   if e.pressed: scale_tree(tree_zoom * (1.14 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.14), e.position)
  elif e.pressed:
@@ -3461,6 +3475,7 @@ func tree_input(e, view):
   if click and hit:
    if (tree_sel == hit or e.button_index == MOUSE_BUTTON_RIGHT) and hit not in sim.p.tech: learn_tech(hit)
    else: select_tech(hit)
+  elif click and away and e.button_index == MOUSE_BUTTON_LEFT: find_tech(away)
 
 func scale_tree(value, mid):
  var old = tree_zoom
@@ -3568,7 +3583,7 @@ func tech_detail(d, ctx, name = ""):
  ui.rule(body, 5, row + 4, 258)
  ui.txt(body, "LEADS TO", 6, row + 10, 258, 22, 13, ui.GOLD)
  var next = lore.leads_to(name)
- var list = ui.txt(body, ", ".join(next) if next else "Nothing further yet", 6, row + 32, 258, 0, 14, ui.TEXT, false, 0, true)
+ var list = ui.txt(body, ", ".join(next) if next else "The last discovery of all", 6, row + 32, 258, 0, 14, ui.TEXT, false, 0, true)
  row += tree_text_height(list) + 44
  var opens = lore.unlocks(sim, name)
  if opens:
