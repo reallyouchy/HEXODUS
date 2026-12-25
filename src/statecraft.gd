@@ -188,9 +188,13 @@ func state(sim):
  var c = sim.congress
  if not c.has("slots"):
   # A council from before each session had two resolutions.
-  c.merge({"slots": [], "session": 0, "waiting": [], "until": {}, "turns": [], "election": {}})
+  c.merge({"slots": [], "session": 0, "waiting": [], "until": {}, "election": {}})
+ if not c.has("drafts"):
+  c.drafts = []
   for k in ["proposal", "votes", "motion"]: c.erase(k)
-  if c.next: fill(sim, c)
+  if c.next:
+   seat_officers(sim, c, false)
+   draft(sim, c)
  return c
 
 func tip(k): return ELECTION_TIP if k == ELECTION else RESOLUTIONS[k].tip
@@ -203,7 +207,7 @@ func timing(k):
 ## What may still be laid before the hall by this people.
 func open_list(sim, f):
  var c = state(sim)
- var taken = c.active + c.waiting.map(func(w): return w.kind) + c.slots.map(func(x): return x.kind)
+ var taken = c.active + c.waiting.map(func(w): return w.kind) + (c.slots + c.drafts).map(func(x): return x.kind)
  var out = RESOLUTIONS.keys().filter(func(k): return k not in taken and RESOLUTIONS[k].tier <= tier(sim))
  if ELECTION not in taken and election_check(sim) == "": out.append(ELECTION)
  return out
@@ -215,29 +219,42 @@ func election_check(sim):
  if sim.turn < c.get("calm", 0): return "The council will hear no new call for one before turn %d" % c.calm
  return ""
 
-## Two peoples have the floor each session, and everyone has had it once before anyone has it again.
-func fill(sim, c):
- c.slots = []
- var field = sim.players.filter(func(f): return not f.has("dormant") and sim.towns(f.id)).map(func(f): return f.id)
- c.turns = c.turns.filter(func(i): return i in field)
- for n in mini(2, field.size()):
-  var rest = field.filter(func(i): return i not in c.turns)
-  if not rest:
-   c.turns = c.slots.map(func(x): return x.by)
-   rest = field.filter(func(i): return i not in c.turns)
-  if not rest: break
-  var id = rest[absi(hash([sim.world.world_seed, c.session, n])) % rest.size()]
-  c.turns.append(id)
-  c.slots.append({"by": id, "kind": "", "votes": {}, "target": -1})
-  lay(sim, c.slots.size() - 1, wish(sim, sim.players[id]))
-  if id < sim.humans: sim.log_event(id, "Council   ·   you have the floor. Choose a resolution before turn %d" % c.next)
+## While one session's resolutions are before the hall, the president and the vice president each choose one for the
+## session after it.
+func draft(sim, c):
+ c.drafts = []
+ for id in [c.get("president", -1), c.get("vice", -1)]:
+  if id < 0: continue
+  c.drafts.append({"by": id, "kind": "", "votes": {}, "target": -1})
+  lay(sim, c.drafts.size() - 1, wish(sim, sim.players[id]))
+  if id < sim.humans: sim.log_event(id, "Council   ·   you choose a resolution for the following session, before turn %d" % c.next)
 
-## Lay a resolution on the table in one of the two places.
+## Choose what an officer puts to the next session.
 func lay(sim, n, k):
  var c = state(sim)
- c.slots[n].kind = ""
- if k not in open_list(sim, sim.players[c.slots[n].by]): return
- c.slots[n].merge({"kind": k, "votes": {}, "target": strongest(sim, c.slots[n].by) if k == "Embargo" else -1}, true)
+ c.drafts[n].kind = ""
+ if k not in open_list(sim, sim.players[c.drafts[n].by]): return
+ c.drafts[n].merge({"kind": k, "votes": {}, "target": strongest(sim, c.drafts[n].by) if k == "Embargo" else -1}, true)
+
+## The president in whose chair a session sat may strike down one thing it passed, until the next one sits.
+func veto_list(sim, id):
+ var c = state(sim)
+ var r = c.get("results", {})
+ if r.get("chair", -1) != id or r.get("vetoed", ""): return []
+ return r.passed.filter(func(k): return k in c.active or c.waiting.any(func(w): return w.kind == k) or k == ELECTION and not c.election.is_empty())
+
+func veto(sim, id, k):
+ if k not in veto_list(sim, id): return "Nothing there to veto"
+ var c = state(sim)
+ c.results.vetoed = k
+ if k == ELECTION: c.election = {}
+ c.active.erase(k)
+ c.until.erase(k)
+ c.waiting = c.waiting.filter(func(w): return w.kind != k)
+ if not c.has("lost"): c.lost = {}
+ c.lost[k] = c.session
+ note(sim, c, "Council   ·   President %s vetoed %s" % [sim.CIVS[sim.players[id].civ][1], k])
+ return ""
 
 func strongest(sim, by):
  var field = sim.players.filter(func(f): return f.id != by and f.id not in sim.players[by].allies and not f.has("dormant") and sim.towns(f.id))
@@ -355,8 +372,8 @@ func congress_round(sim, _rng):
  var c = state(sim)
  if c.next == 0:
   c.next = sim.turn + 3
-  fill(sim, c)
   seat_officers(sim, c, false)
+  draft(sim, c)
   c.tier = tier(sim)
   for f in sim.players: sim.log_event(f.id, "The %s was founded   ·   first session on turn %d" % [title(sim), c.next])
   return
@@ -375,6 +392,7 @@ func congress_round(sim, _rng):
    note(sim, c, "Council   ·   %s has lapsed" % k)
  var rows = benches(sim)
  if c.election: elect(sim, c, rows)
+ c.results = {"chair": c.get("president", -1), "passed": [], "vetoed": ""}
  for x in c.slots:
   if not x.kind: continue
   var yes = 0
@@ -385,6 +403,7 @@ func congress_round(sim, _rng):
    elif v == 0: no += b.votes
   var passed = yes > no
   note(sim, c, "Council   ·   %s %s, %d to %d%s" % [label(sim, x), "passed" if passed else "failed", yes, no, "   ·   " + timing(x.kind).to_lower() if passed else ""])
+  if passed: c.results.passed.append(x.kind)
   if x.kind == ELECTION:
    if passed: call_world(sim, c, x.by)
    else: c.calm = sim.turn + 15
@@ -395,10 +414,19 @@ func congress_round(sim, _rng):
    var w = {"kind": x.kind, "target": x.target, "turn": sim.turn + RESOLUTIONS[x.kind].wait}
    if RESOLUTIONS[x.kind].wait: c.waiting.append(w)
    else: enact(sim, c, w)
+ # A computer president strikes down what it voted against. A person is asked, and has until the next session.
+ var chair = c.results.chair
+ if chair >= sim.humans:
+  for x in c.slots.filter(func(x): return x.kind in c.results.passed):
+   if ai_vote(sim, sim.players[chair], x) == 0:
+    veto(sim, chair, x.kind)
+    break
+ elif chair >= 0 and veto_list(sim, chair): sim.log_event(chair, "Council   ·   you may veto one result of this session, before turn %d" % (sim.turn + max(6, 11 - tier(sim))))
  c.session += 1
  c.next = sim.turn + max(6, 11 - tier(sim))
- fill(sim, c)
+ c.slots = c.drafts.filter(func(x): return x.kind and x.kind not in c.active and not c.waiting.any(func(w): return w.kind == x.kind))
  seat_officers(sim, c, c.session % OFFICE == 0)
+ draft(sim, c)
 
 func enact(sim, c, w):
  if w.kind not in c.active: c.active.append(w.kind)

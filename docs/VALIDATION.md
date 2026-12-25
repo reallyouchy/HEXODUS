@@ -2,7 +2,7 @@
 
 - All 35 suites in `tests/test.sh` were run, `intrigue` being new. 34 pass. `seams` fails on the same single sample as in 0.36.0 to 0.39.0. Suites touched by later edits were run again.
 - `river_balance` failed on the way, when wider valleys wore down a crater rim, and `heritage` and `channels` on the new falls. All three were fixed in the game, not in the tests.
-- Seen in rendered pictures with software OpenGL: Dover, the blowhole, the cenote, falls, rapids and river country before and after, the Players tab, the ruler's audience, hired swords, and the council with 6, 8, 24 and 71 peoples.
+- Seen in rendered pictures with software OpenGL: Dover, the blowhole, the cenote, falls, rapids and river country before and after, the Players tab, the ruler's audience, hired swords, and the council with 6, 8, 24 and 71 peoples, and Isabella with Ferdinand.
 - Not checked: the Windows program on Windows, a browser campaign, a long campaign to weigh how rulers use sanctions and hired swords, older saves, and frame rate on real graphics hardware.
 
 ---

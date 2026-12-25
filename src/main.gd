@@ -394,7 +394,7 @@ func title_text():
  halo.height = 256
  halo.gradient = Gradient.new()
  halo.gradient.offsets = PackedFloat32Array([0.0, 0.5, 0.8, 1.0])
- halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.3), Color(0.0, 0.01, 0.02, 0.24), Color(0.0, 0.01, 0.02, 0.1), Color(0.0, 0.01, 0.02, 0.0)])
+ halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.1), Color(0.0, 0.01, 0.02, 0.08), Color(0.0, 0.01, 0.02, 0.03), Color(0.0, 0.01, 0.02, 0.0)])
  var glow = ui.put(hud, TextureRect.new(), 230, 94, 980, 280)
  glow.texture = halo
  glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -4059,6 +4059,10 @@ func ballot(id):
  sim.congress.election.votes[sim.p.id] = id
  rebuild()
 
+func veto(k):
+ sim.statecraft.veto(sim, sim.p.id, k)
+ rebuild()
+
 func vote(n, v):
  sim.congress.slots[n].votes[sim.p.id] = v
  rebuild()
@@ -4753,7 +4757,7 @@ const GUIDE = [
  ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and study. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Illegitimate rule over people of another culture strains loyalty."],
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
- ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. Two peoples lay a resolution before the council each session. A World election must be passed there before it is held."],
+ ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
  ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, legitimacy and loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and legitimacy and strains the country for four turns."],

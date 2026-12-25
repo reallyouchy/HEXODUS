@@ -138,7 +138,7 @@ const SCENES = {
   "lines": ["Mind the dogs. They are better judges of character than my generals, and they have better manners.", "Tolerable. I may even play for you. In a minor key, naturally.", "I am the first servant of the state, sir. You are not even on the list."]},
  "Isabella": {"sky": ["2f66b0", "90b4d8", "fbe4cc", "ffffff", "9aa8c0", 0.36, 0.0, 1.5], "sun": [52, 26, "fff0d4", 1.5, 0.0], "rim": [-150, 30, "cfe0ff", 1.3], "key": [-26, 30, "fff4e6", 0.75], "amb": ["a8bcd8", 0.38], "fog": ["cfd8e6", 0.0055], "exp": 0.86, "land": ["peaks", "7a7a4a", "8a8a78", 24.0, 7.0], "floor": [6, "8a7a58", "a08e68", 26, 0.0], "scatter": [["Oak", 8, 0.45, -13, -20]], "fx": ["dust", 50], "mist": [[-26, 1.0, 0.45, "eef2fa"]],
   "cam": [[0.0, 3.1, 0.18, 28.0], [16, 9.0, 4.4, 0.05], 5.2, "crane", 1.3], "enter": [0.0, -1.8, 0, 3.8, "glide"], "yaw": -14, "top": 1.74,
-  "lines": ["The keys of this city are cold in the hand. Tell me quickly what warms you to our cause.", "We shall sell a jewel or two if we must. It is settled.", "I have worn the same shirt through a siege. My patience is of the same cloth."]},
+  "lines": ["The keys of this city are cold in the hand. Tell me quickly what warms you to our cause.", "We shall sell a jewel or two if we must. My husband has already counted what they fetch.", "I have worn the same shirt through a siege. My patience is of the same cloth."]},
  "Harun": {"sky": ["050a24", "0f1f4a", "2f4a72", "4a5a86", "0c1430", 0.24, 1.0, 1.6], "sun": [-165, 20, "f4f0dc", 0.4, 0.035], "rim": [-145, 34, "9ab8ff", 2.0], "key": [40, 26, "ffc070", 1.95], "amb": ["4a5a98", 0.42], "fog": ["1c2c58", 0.0055], "exp": 1.0, "night": 1.0, "land": ["shore", "3a4038", "4a4a3c", 2.0], "water": ["0a1430", -1.1, -4, 0.0], "floor": [5, "d8c8a4", "2a5a72", 5.2, 0.6], "fires": [[-2.9, 2.95, -2.6, 0.0, 5.0, 1.5], [2.3, 3.1, -2.8, 0.0, 4.5, 1.2], [-6.4, 2.9, -3.2, 0.0, 4.5, 1.1]], "fx": ["fireflies", 50],
   "cam": [[-2.0, 3.0, 0.2, 27.0], [-24, -6.0, 3.6, 0.3], 5.8, "orbit", 4.0], "enter": [0.0, 0.0, 64, 3.0, "turn"], "yaw": 14, "top": 2.06,
   "lines": ["I walk my city at night in a merchant's coat, and hear the truth. You could save me the trouble.", "A thousand and one nights, and few of them brought anything so welcome.", "Clouds, rain where you like. The tax still comes to me. So will you."]},
@@ -201,7 +201,9 @@ const SCENES = {
 static func has(k): return SCENES.has(k)
 static func line(k, which): return SCENES[k].lines[{"greet": 0, "Pleased": 1, "Angry": 2}[which]] if SCENES.has(k) else ""
 static func tone(k, i): return SCENES[k].sky[[0, 2][i]] if SCENES.has(k) else LIGHTS[k][i]
-static func files(k): return ["res://art/court/%s.glb" % k, "res://art/stages/%s.glb" % k] + (["res://art/court/Theodora.glb"] if k == "Justinian" else [])
+## Rulers who reign as a pair: who stands beside them, where, and turned how far.
+const CONSORTS = {"Justinian": ["Theodora", Vector3(-1.02, 0.02, -0.12), 16.0], "Isabella": ["Ferdinand", Vector3(0.98, 0.02, -0.16), -14.0]}
+static func files(k): return ["res://art/court/%s.glb" % k, "res://art/stages/%s.glb" % k] + (["res://art/court/%s.glb" % CONSORTS[k][0]] if CONSORTS.has(k) else [])
 static func gather(k):
  for path in files(k):
   if fetching.has(path) or not ResourceLoader.exists(path): continue
@@ -664,12 +666,13 @@ func clothe(actor):
   life.seed_ = float(hash(actor.name) % 100)
   sk[0].add_child(life)
   lives.append(life)
- # The empress rules beside her husband, and answers in her own way.
- if key == "Justinian" and consort == null:
-  consort = load("res://art/court/Theodora.glb").instantiate()
+ # A husband or wife who rules too stands beside them, and answers in their own way.
+ if CONSORTS.has(key) and consort == null:
+  var pair = CONSORTS[key]
+  consort = load("res://art/court/%s.glb" % pair[0]).instantiate()
   actor.get_parent().add_child(consort)
-  consort.position = Vector3(-1.02, 0.02, -0.12)
-  consort.rotation_degrees.y = 16.0
+  consort.position = pair[1]
+  consort.rotation_degrees.y = pair[2]
   clothe(consort)
   consort_anim = consort.find_children("*", "AnimationPlayer", true, false)[0]
   for a in ["Idle", "Talk"]: consort_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR

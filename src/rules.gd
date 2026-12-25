@@ -37,7 +37,7 @@ const CIVS = [
 ["Ndongo", "Nzinga", "Kabasa", "Routes earn +3 gold. Troops strike 20% harder against larger empires, and savannah gives +1 food", "Imbangala", "Kilombo", "Nzinga", "e08a3a"],
 ["Byzantium", "Justinian and Theodora", "Constantinople", "Wonders cost 15% less. Shared faith gives +3 influence, +2 gold and +2 scholarship. Cities defend 15% better", "Bucellarii", "Basilica", "Justinian", "b058b8"],
 ["Prussia", "Frederick the Great", "Potsdam", "Troops cost 10% less and start with 1 XP. An attack beside two friends lands 20% harder. Schools add +1 scholarship", "Potsdam Giants", "Exerzierhaus", "Frederick", "7088b0"],
-["Castile", "Isabella", "Toledo", "Ships sail 1 further. Shared faith brings +4 gold and +2 influence. Troops strike rivals of other faiths 15% harder", "Conquistador", "Misión", "Isabella", "e0a23c"],
+["Castile", "Isabella and Ferdinand", "Toledo", "Ships sail 1 further. Shared faith brings +4 gold and +2 influence. Troops strike rivals of other faiths 15% harder", "Conquistador", "Misión", "Isabella", "e0a23c"],
 ["Abbasids", "Harun al-Rashid", "Baghdad", "Routes bring +2 gold and +1 scholarship each. Schools and libraries add +2 scholarship. River capitals learn faster", "Ghulam", "House of Wisdom", "Harun", "38a89a"],
 ["Akkad", "Sargon", "Agade", "Melee units cost 20% less. Each settlement you hold adds +1 industry to the others, up to 6. Captured cities bring 40 renown and 20 gold", "Nim warrior", "Tablet house", "Sargon", "c8a060"],
 ["Assyria", "Ashurbanipal", "Nineveh", "Siege engines cost 20% less and strike 20% harder. Victories bring 8 gold, and each library adds +3 scholarship", "Siege tower", "Royal library", "Ashurbanipal", "b04838"],

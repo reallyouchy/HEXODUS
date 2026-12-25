@@ -304,7 +304,7 @@ static func council(app):
  var poll_open = open and not c.election.is_empty()
  # A larger world meets in a larger hall.
  var wide = hall_size(sim.players.size())
- var tall = wide + 20 + (290 + 180 * int(poll_open) + lines * 24 if open else 120)
+ var tall = wide + 20 + (416 + 72 * int(not sc.veto_list(sim, p.id).is_empty()) + 180 * int(poll_open) + lines * 24 if open else 120)
  # The hall in the middle, and everything about the council below it.
  var d = ui.scroll(frame, 24, 72, 1240, 700, tall)
  app.keep_scroll(d)
@@ -326,6 +326,16 @@ static func council(app):
  ui.txt(d, "Next session on turn %d   ·   %d votes in the hall   ·   you cast %d%s" % [c.next, all, sc.votes_of(sim, p.id), rota(app, c)], 8, y, 1208, 28, 17, ui.PALE, false, 1)
  for n in 2: resolution(app, ui.panel(d, 8 + 610 * n, y + 36, 598, 166, ui.BLUE, ui.GOLD), c, n, benches)
  y += 216
+ # What the president and the vice president put to the session after this one.
+ ui.txt(d, "For the following session", 8, y - 6, 590, 30, 18, ui.PALE, true)
+ for n in 2: drafted(app, ui.panel(d, 8 + 610 * n, y + 26, 598, 84, ui.BLUE, ui.SEA), c, n)
+ y += 126
+ var strike = sc.veto_list(sim, p.id)
+ if strike:
+  var bar = ui.panel(d, 8, y, 1208, 58, ui.BLUE, ui.GOLD)
+  ui.txt(bar, "You presided over the last session. Veto one result:", 16, 16, 460, 26, 16, ui.PALE)
+  for j in strike.size(): ui.btn(bar, "Veto   ·   " + strike[j], 480 + j * 360, 9, 350, 40, app.veto.bind(strike[j]), 0, "Strike it down. You may do this once for each session, until the next one sits")
+  y += 72
  # A world election takes a place of its own below, when there is one.
  if poll_open:
   poll(app, ui.panel(d, 8, y, 1208, 166, ui.BLUE, ui.GOLD), "WORLD ELECTION   ·   MORE THAN HALF OF %d VOTES WINS THE GAME" % all, c.election, func(b): return sc.election_vote(sim, b, c), app.ballot, benches, all)
@@ -352,25 +362,43 @@ static func known_ids(app):
  var sim = app.sim
  return range(sim.players.size() + sim.posts.size()).filter(func(i): return i != sim.active and app.met(i) and (not sim.players[i].has("dormant") and sim.met(sim.p, sim.players[i]) if i < sim.players.size() else not sim.posts[i - sim.players.size()].get("fallen", false)))
 
-## One of the two resolutions before the hall. Whoever has the floor chooses it, and everyone votes on it.
+## The choice of the president (0) or the vice president (1) for the next session.
+static func drafted(app, box, c, n):
+ var ui = app.ui
+ var sim = app.sim
+ var sc = sim.statecraft
+ var role = ["PRESIDENT", "VICE PRESIDENT"][n]
+ if n >= c.drafts.size():
+  ui.txt(box, "No " + role.to_lower(), 16, 28, 560, 30, 16, ui.MUTED, false, 1)
+  return
+ var x = c.drafts[n]
+ var by = sim.players[x.by]
+ var mine = x.by == sim.p.id
+ var known = mine or sim.met(sim.p, by)
+ if known: app.face(box, sim.CIVS[by.civ][6], 14, 20, 44)
+ ui.txt(box, "%s   ·   %s" % [role, "YOU CHOOSE" if mine else (sim.label(x.by).to_upper() if known else "NOT MET")], 70, 8, 516, 20, 12, ui.GOLD)
+ if not mine:
+  ui.fit(ui.txt(box, sc.label(sim, x) if x.kind else "Nothing proposed", 70, 28, 512, 34, 20, ui.PALE, true), 512)
+  return
+ var list = sc.open_list(sim, by)
+ if x.kind and x.kind not in list: list.push_front(x.kind)
+ ui.choose(box, 70, 34, 512, 34, list if list else ["Nothing left to propose"], maxi(0, list.find(x.kind)), func(j): if list: app.lay.call_deferred(n, list[j]), "Choose what the hall votes on next", list.map(func(k): return "%s. %s" % [sc.tip(k), sc.timing(k)]))
+
+## One of the two resolutions before the hall, on which everyone votes.
 static func resolution(app, box, c, n, benches):
  var ui = app.ui
  var sim = app.sim
  var sc = sim.statecraft
  if n >= c.slots.size():
-  ui.txt(box, "Nobody has the floor", 16, 60, 560, 40, 16, ui.MUTED, false, 1)
+  ui.txt(box, "Nothing before the hall. The officers are choosing for the next session" if not c.slots else "Only one resolution this session", 16, 60, 560, 40, 16, ui.MUTED, false, 1)
   return
  var x = c.slots[n]
  var by = sim.players[x.by]
  var mine = x.by == sim.p.id
  var known = mine or sim.met(sim.p, by)
  if known: app.face(box, sim.CIVS[by.civ][6], 14, 12, 44)
- ui.txt(box, "%s%s" % ["YOU HAVE THE FLOOR" if mine else "PROPOSED BY " + (sim.label(x.by).to_upper() if known else "A PEOPLE YOU HAVE NOT MET"), "   ·   " + sc.timing(x.kind).to_upper() if x.kind else ""], 70, 8, 516, 20, 12, ui.GOLD)
- if mine:
-  var list = sc.open_list(sim, by)
-  if x.kind and x.kind not in list: list.push_front(x.kind)
-  ui.choose(box, 70, 30, 512, 34, list if list else ["Nothing left to propose"], maxi(0, list.find(x.kind)), func(j): if list: app.lay.call_deferred(n, list[j]), "Choose what the hall votes on", list.map(func(k): return "%s. %s" % [sc.tip(k), sc.timing(k)]))
- else: ui.fit(ui.txt(box, sc.label(sim, x) if x.kind else "Nothing proposed", 70, 28, 512, 34, 22, ui.PALE, true), 512)
+ ui.txt(box, "%s%s" % ["YOUR RESOLUTION" if mine else "PROPOSED BY " + (sim.label(x.by).to_upper() if known else "A PEOPLE YOU HAVE NOT MET"), "   ·   " + sc.timing(x.kind).to_upper() if x.kind else ""], 70, 8, 516, 20, 12, ui.GOLD)
+ ui.fit(ui.txt(box, sc.label(sim, x) if x.kind else "Nothing proposed", 70, 28, 512, 34, 22, ui.PALE, true), 512)
  if not x.kind: return
  ui.fit(ui.txt(box, sc.tip(x.kind), 16, 72, 566, 26, 15, ui.TEXT), 566)
  var v = x.votes.get(sim.p.id, -1)
@@ -448,7 +476,7 @@ static func seat_all(app, hall, benches, c, open):
  var ui = app.ui
  var mid = hall.size / 2.0
  var civs = range(sim.players.size()).filter(func(i): return not sim.players[i].has("dormant") and not sim.eliminated(sim.players[i]))
- var states = range(sim.posts.size()).filter(func(i): return not sim.posts[i].get("fallen", false)).map(func(i): return sim.players.size() + i)
+ var states = range(sim.posts.size()).filter(func(i): return sim.posts[i].type == "Envoy" and not sim.posts[i].get("fallen", false)).map(func(i): return sim.players.size() + i)
  var vote_of = {}
  for b in benches: vote_of[b.id] = b
  var known = func(id): return id == sim.active or (sim.met(sim.p, sim.players[id]) if id < sim.players.size() else app.met(id))

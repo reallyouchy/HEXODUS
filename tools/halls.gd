@@ -8,8 +8,12 @@ func _init():
 	for file in DirAccess.get_files_at("res://art/court"):
 		if not file.ends_with(".glb"): continue
 		var key = file.get_basename()
+		# A consort travels in the file of the ruler they stand beside.
+		if Stages.CONSORTS.values().any(func(p): return p[0] == key):
+			if FileAccess.file_exists("res://build/web/halls/%s.pck" % key): DirAccess.remove_absolute("res://build/web/halls/%s.pck" % key)
+			continue
 		var queue = ["res://art/court/%s.glb" % key, "res://art/stages/%s.glb" % key]
-		if key == "Justinian": queue.append("res://art/court/Theodora.glb")
+		if Stages.CONSORTS.has(key): queue.append("res://art/court/%s.glb" % Stages.CONSORTS[key][0])
 		var pack = PCKPacker.new()
 		pack.pck_start("res://build/web/halls/%s.pck" % key)
 		var done = {}

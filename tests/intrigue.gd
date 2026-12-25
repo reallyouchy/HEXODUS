@@ -80,25 +80,36 @@ func run():
 	var held = {}
 	var chair = []
 	for n in 9:
-		assert(c.slots.size() == 2 and c.slots[0].by != c.slots[1].by and c.slots[0].kind != c.slots[1].kind)
+		assert(c.drafts.size() == 2 and c.drafts[0].by == c.president and c.drafts[1].by == c.vice and c.drafts[0].kind != c.drafts[1].kind)
+		assert(c.slots.size() == (0 if n == 0 else 2))
+		var next = c.drafts.map(func(x): return x.kind)
 		for x in c.slots: seen[x.by] = seen.get(x.by, 0) + 1
 		# The chair passes to the vice president every second session, and goes round everybody.
 		if n % 2 == 1: assert(c.president == chair[0] and c.vice == chair[1])
 		elif n: assert(c.president == chair[1])
 		chair = [c.president, c.vice]
 		held[c.president] = true
-		if n == 2:
+		if n == 1:
 			c.calm = 0
 			sc.lay(sim, 0, sc.ELECTION)
-			for f in sim.players: f.opinion[c.slots[0].by] = 60
-			assert(c.slots[0].kind == sc.ELECTION)
-		if n == 3: assert(c.election.field.size() == 3)
+			for f in sim.players: f.opinion[c.drafts[0].by] = 60
+			assert(c.drafts[0].kind == sc.ELECTION)
+			next[0] = sc.ELECTION
+		if n == 3: assert(c.election.field.size() == 3 or c.results.vetoed == sc.ELECTION)
 		sim.turn = c.next
 		sc.congress_round(sim, rng)
+		assert(c.slots.all(func(x): return x.kind in next))
 		assert(c.president >= 0 and c.vice >= 0 and c.president != c.vice)
 	print("floor ", seen, " in force ", c.active, " waiting ", c.waiting.size())
 	for line in c.history: print(line)
 	assert(held.size() == 4)
+	# A president may strike down one result, and only one.
+	sc.enact(sim, c, {"kind": "World's fair", "target": -1})
+	sc.enact(sim, c, {"kind": "Trade standards", "target": -1})
+	c.results = {"chair": 0, "passed": ["World's fair", "Trade standards"], "vetoed": ""}
+	assert(sc.veto_list(sim, 1).is_empty() and sc.veto_list(sim, 0).size() == 2)
+	assert(sc.veto(sim, 0, "World's fair") == "" and "World's fair" not in c.active and "Trade standards" in c.active)
+	assert(sc.veto(sim, 0, "Trade standards") != "")
 	assert(seen.size() == 4 and not c.active.is_empty())
 	# Computer rulers go up the ladder by themselves.
 	sim.congress = {}

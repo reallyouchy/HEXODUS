@@ -2973,6 +2973,16 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var flat_w: float = maxf(bank_width * (1.25 if plain else (0.93 if canyon else 1.15)), drawn * 1.08)
   var k2: float = smoothstep(flat_w, maxf(flat_w * 1.5, bank_width * (1.72 if canyon else ((2.1 if t.get("navigable", false) else 2.6) if plain else (1.45 if t.get("navigable", false) else 2.35)))), d)
 
+  # The rock on either side of a fall stands as high as its lip and drops sheer beside the water. Downstream the
+  # same walls come down little by little until they are the banks of the river.
+  var gorge: float = 0.0
+  if visual and t.get("falls", false) and t.get("natural_id", -1) not in FALLS:
+   gorge = smoothstep(0.44, 0.475, f) * (1.0 - smoothstep(0.62, 0.96, f + 0.4 * ragged))
+   k2 = lerpf(k2, smoothstep(flat_w, flat_w + 0.022, d), gorge)
+   var lip: float = river_height(t, q, 0.44) + 0.02 + 0.05 * absf(ragged) + 0.03 * lie
+   lip = lerpf(lip, bed + 0.03, smoothstep(0.5, 0.92, f + 0.6 * ragged))
+   h = maxf(h, lerpf(h, lip, smoothstep(0.0, 0.5, gorge) * (1.0 - smoothstep(flat_w + 0.05, flat_w + 0.2, d + ragged))))
+
   if t.get("navigable", false) and not canyon: k2 = smoothstep(flat_w, flat_w * lerpf(1.28, 1.6, upland) + lerpf(0.012, 0.05, upland), d + 0.006 * detail.get_noise_3dv(v * 21.0))
 
   if terminal in ["Delta", "Wetland"] and not t.get("navigable", false): k2 = maxf(k2, smoothstep(0.45, 0.75, f))
@@ -2989,12 +2999,14 @@ func sample(v: Vector3, c: int, visual: bool = false):
     # that happens to lie. Level on plains, and a narrow cleft where a spring rises in the hills.
     var gap: float = maxf(0.0, d - flat_w)
     gap = maxf(0.3 * gap, gap + ragged * smoothstep(0.0, 0.22, gap))
-    var rise: float = lerpf(0.42, 0.08, lie) if not plain else lerpf(0.2, 0.05, lie)
-    var bow: float = lerpf(1.9, 0.7, lie) if not plain else lerpf(1.1, 0.45, lie)
+    # Hills keep their steep banks. Plains have hardly any.
+    var rise: float = lerpf(lerpf(0.2, 0.05, lie), lerpf(0.7, 0.4, lie), upland)
+    var bow: float = lerpf(lerpf(1.1, 0.45, lie), lerpf(1.1, 0.5, lie), upland)
     if t.flow < 2.0: rise += 0.5 * (1.0 - smoothstep(0.0, 0.3, f))
+    rise += 6.0 * gorge
     var valley: float = bed + bank * lerpf(1.2, 0.7, lie) + rise * gap + bow * gap * gap
     # The higher the land above the stream, the broader the shoulder between them.
-    h = lerpf(smin(h, valley, clampf(0.6 * (h - bed), 0.012, 0.09)), h, maxf(smoothstep(0.34, reach, d - ragged), maxf(dye[4], smoothstep(0.0, 0.25, vent))))
+    h = lerpf(smin(h, valley, clampf(0.6 * (h - bed), 0.012, lerpf(0.09, 0.03, upland))), h, maxf(smoothstep(lerpf(0.34, 0.26, upland), lerpf(reach, 0.58, upland), d - ragged), maxf(dye[4], smoothstep(0.0, 0.25, vent))))
   if canyon:
 
 
