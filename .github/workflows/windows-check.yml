@@ -1,0 +1,64 @@
+name: Windows check
+# Temporary: finds out how the finished build behaves on Windows without building it again.
+on:
+  push:
+    paths: [.github/workflows/windows-check.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: HEXODUS-windows-split
+          run-id: 51737911252
+          github-token: ${{ github.token }}
+          path: parts
+      - name: Unpack, and fetch Godot's own programs
+        shell: cmd
+        env:
+          HEXODUS_NO_PAUSE: 1
+        run: |
+          call parts\Combine-HEXODUS.bat
+          tar -xf parts\HEXODUS-0.42.0-ca75067-windows-x86_64.zip
+          ren HEXODUS-0.42.0-ca75067-windows-x86_64 game
+          curl -fsSL -o t.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_export_templates.tpz
+          tar -xf t.zip templates/windows_debug_x86_64.exe templates/windows_release_x86_64.exe
+          copy templates\windows_debug_x86_64.exe game\debug.exe
+          mkdir empty
+          copy templates\windows_release_x86_64.exe empty\release.exe
+          echo config_version=5> empty\project.godot
+      - name: Try each way of starting
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          function Try-It($name, $exe, $arg, $secs, $shot) {
+            "=== $name"
+            $o = "$pwd\$name.out"; $e = "$pwd\$name.err"
+            $p = Start-Process $exe $arg -WorkingDirectory (Split-Path $exe) -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            $null = $p.Handle
+            $done = $p.WaitForExit($secs * 1000)
+            if ($shot -and -not $done) {
+              Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+              $s = New-Object System.Drawing.Bitmap $i, 640, ([int](640 * $b.Height / $b.Width))
+              $m = New-Object System.IO.MemoryStream; $s.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+              'IMG ' + [Convert]::ToBase64String($m.ToArray())
+            }
+            if ($done) { 'ended by itself, code 0x{0:X8}' -f $p.ExitCode } else { 'still running'; $p.Kill(); $p.WaitForExit() }
+            Get-Content $o, $e -ErrorAction SilentlyContinue | Select-Object -First 25
+          }
+          $g = "$pwd\game"
+          Try-It 'empty-project-headless' "$pwd\empty\release.exe" '--headless --quit-after 60' 40
+          Try-It 'game-headless-5' "$g\HEXODUS.exe" '--headless --quit-after 5' 60
+          Try-It 'game-headless-stay' "$g\HEXODUS.exe" '--headless' 40
+          Try-It 'debug-headless-300' "$g\debug.exe" '--headless --verbose --main-pack HEXODUS.pck --quit-after 300' 90
+          Try-It 'game-window' "$g\HEXODUS.exe" '--verbose' 75 $true
+          Try-It 'game-window-quit' "$g\HEXODUS.exe" '--quit-after 60' 90
+          '=== crash reports'
+          Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { $_.Message -replace "`r?`n", ' | ' }
