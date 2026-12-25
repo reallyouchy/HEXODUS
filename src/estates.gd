@@ -271,11 +271,13 @@ static func seat(scape, i, k):
  var mean = 0.0
  var top = -9.0
  var frame = scape.g.pose(at) * Basis(Vector3.UP, yaw)
+ var lean = Vector2.ZERO
  for j in 13:
   var q = 0.0 if j == 12 else (0.6 if j % 2 else 1.0)
   var h = w.landscape((at + (frame.x * sin(j * TAU / 12.0) * d.c[0] * q + frame.z * cos(j * TAU / 12.0) * d.c[1] * q) * size * w.spacing).normalized(), i)[0]
   mean += h / 13.0
   top = maxf(top, h)
+  lean += Vector2(sin(j * TAU / 12.0) / d.c[0], cos(j * TAU / 12.0) / d.c[1]) * q * h * float(j < 12)
  var ground = maxf(mean, 0.022 * w.lay)
  # What stands in the sea stands low, whatever the shore behind it does.
  if d.get("w", []).any(func(q): return q[5] == SEA) and d.get("l", 0.0) < 0.1 and mean < 0.15 * W: ground = minf(ground, 0.03 * w.lay)
@@ -294,6 +296,13 @@ static func seat(scape, i, k):
     e.neck = Vector2(way.dot(frame.x), way.dot(frame.z)).normalized()
   return e
  if heart: e.land = size
+ # A work on open country stands in the lie of the land: its ground is a gentle slope like the one that was there, with
+ # no rim. The footings take up what the slope leaves, so it may fall only as far as they reach.
+ if d.get("l", 0.0) <= 0.05 and d.get("s", 0.6) <= 3.0 and not d.has("h") and not heart:
+  lean /= 8.16
+  var most_ = 0.45 * e.deep * W * size
+  var falls = absf(lean.x) * d.c[0] + absf(lean.y) * d.c[1]
+  e.lean = lean * minf(1.0, most_ / maxf(falls, 1e-6))
  e.base = ground + d.get("l", 0.0) * W * (maxf(size, ROOM) if d.get("l", 0.0) > 0.05 else size)
  # The river is led along the foot of the steps, and they go down into it.
  if d.has("q") and river.size():
@@ -344,7 +353,8 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
  if d.get("s", 0.6) <= 3.0 and not d.get("w", []).any(func(q): return q.size() > 6):
   hx = minf(hx, absf(foot[0]) + foot[2] + 0.012)
   hz = minf(hz, absf(foot[1]) + foot[3] + 0.012)
- var out = loose(x, z, hx, hz, d.c[2], n1, n2) if d.get("s", 0.6) <= 3.0 else rect(x, z, hx, hz, d.c[2])
+ # Its outline is worn by wind and feet and never runs straight.
+ var out = loose(x, z, hx + 0.035, hz + 0.035, maxf(d.c[2], 0.75), n1, n2) + 0.055 * n1 + 0.02 * n2 if d.get("s", 0.6) <= 3.0 and not d.has("h") else rect(x, z, hx, hz, d.c[2]) if d.get("s", 0.6) > 3.0 else loose(x, z, hx, hz, d.c[2], n1, n2)
  # Feet wear the ground about the walls in patches, more before the doors than behind.
  var worn = 1.0 - smoothstep(-0.03, 0.085, loose(x - foot[0], z - foot[1], foot[2], foot[3], 0.3, n1, n2) + 0.1 * n1 + 0.07 * n2 - 0.02 * signf(z))
  if d.has("i"): return isle(w, g, v, deep, h, n1, n2, x, z, out, worn)
@@ -390,7 +400,8 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
   # Rock under a great house is no table: it falls toward the ends and the front, and the walls go down to meet it.
   var sag = d.get("y", [0.0, 0.0])
   var under = sag[0] * pow(absf(x) / hx, 2.0) + sag[1] * smoothstep(-0.2, 1.0, z / hz) * (1.0 + 0.5 * n1)
-  y = g.base - W * under - W * (minf(0.012, 0.4 * sill) * smoothstep(0.35, 0.8, 0.5 + 0.5 * n1) * (1.0 - rim) + rim * rim * brow) * float(d.get("s", 0.6) <= 3.0)
+  if g.has("lean"): y = g.base + g.lean.x * x + g.lean.y * z - W * (under + 0.004 + 0.004 * n1)
+  else: y = g.base - W * under - W * (minf(0.012, 0.4 * sill) * smoothstep(0.35, 0.8, 0.5 + 0.5 * n1) * (1.0 - rim) + rim * rim * brow) * float(d.get("s", 0.6) <= 3.0)
   for q in d.get("w", []):
    if q.size() < 7: continue
    var m = rect(x - q[0], z - q[1], q[2], q[3], q[4])
@@ -405,7 +416,7 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
   # another, so there is no edge to see. High seats are hills with spurs and gullies, not tables.
   var turn = atan2(x, z)
   var way = 0.5 + 0.5 * sin(turn * 2.0 + g.seed) * 0.6 + 0.2 * sin(turn * 3.0 - g.seed * 1.7) + 0.35 * n1
-  var skirt = lerpf(0.16, 0.32, clampf(way, 0.0, 1.0)) + 0.2 * minf(lift, 0.4) * float(lift > 0.05)
+  var skirt = (lerpf(0.16, 0.32, clampf(way, 0.0, 1.0)) if lift > 0.05 else lerpf(0.26, 0.42, clampf(way, 0.0, 1.0))) + 0.2 * minf(lift, 0.4) * float(lift > 0.05)
   # Crags fall away from the very skirt of the walls.
   if d.has("h"): skirt = d.h * (1.0 + 0.5 * n1 + 0.25 * n2)
   skirt *= g.land / g.k if not d.has("h") else 1.0
@@ -418,7 +429,12 @@ static func shape(w, g, v, deep, h, wet, n1, n2):
   if lift > 0.05: ease = lerpf(ease, 1.0 - pow(1.0 - f, 1.7), 0.55)
   var was = y
   var sag = d.get("y", [0.0, 0.0])
-  y = lerpf(g.base - W * (brow + sag[0] * pow(clampf(absf(x) / hx, 0.0, 1.0), 2.0) + sag[1] * smoothstep(-0.2, 1.0, z / hz) * (1.0 + 0.5 * n1)), y, ease)
+  if g.has("lean"):
+   # From there it runs out into the country without an edge, as far as the tile goes.
+   f = clampf(out / 0.34, 0.0, 1.0)
+   ease = f * f * f * (f * (f * 6.0 - 15.0) + 10.0)
+   brow = 0.004 + 0.004 * n1
+  y = lerpf(g.base + (g.lean.x * x + g.lean.y * z if g.has("lean") else 0.0) - W * (brow + sag[0] * pow(clampf(absf(x) / hx, 0.0, 1.0), 2.0) + sag[1] * smoothstep(-0.2, 1.0, z / hz) * (1.0 + 0.5 * n1)), y, ease)
   if lift > 0.05 or absf(was - g.base) > 0.06 * W:
    var mid = 4.0 * ease * (1.0 - ease)
    y += absf(was - g.base) * mid * (0.34 * n1 + 0.16 * n2 - 0.3 * absf(w.ridges.get_noise_3dv(v * 6.0)))

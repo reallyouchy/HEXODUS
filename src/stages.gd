@@ -420,6 +420,8 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
   look.render_priority = -128
   look.set_shader_parameter("taps", Shots.taps())
   glass.material_override = look
+  # It hangs in the room, unseen, until the camera takes it up, so that it is never left without an owner.
+  room.add_child(glass)
  weather(motes)
 
 func breath():
@@ -816,7 +818,7 @@ func shot(cam, setup, _t, close, drift):
  cam.look_at_from_position(eye, target + drift * 0.3)
  cam.rotate_object_local(Vector3.BACK, roll)
  if glass:
-  if glass.get_parent() == null: cam.add_child(glass)
+  if glass.get_parent() != cam: glass.reparent(cam, false)
   var look = glass.material_override
   look.set_shader_parameter("focus", eye.distance_to(Vector3(0, eye_line, 0)))
   look.set_shader_parameter("wide", [0.0, 0.0065, 0.0125][Shots.lens] * clampf(1.75 / h, 0.45, 1.35))

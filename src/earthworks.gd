@@ -135,35 +135,33 @@ static func work(w, g, v, c, s):
     y = horn
     cut *= 1.0 - smoothstep(0.0, 0.02, horn - g.base)
    y *= W
-  "Hydro dam":
-   # A dam closes the valley between two shoulders of the hills, and the ground above it holds the lake.
-   var gap = 9.0
-   for k in g.line.size() - 1:
-    var ab = g.line[k + 1] - g.line[k]
-    gap = minf(gap, v.distance_to(g.line[k] + ab * clampf((v - g.line[k]).dot(ab) / maxf(1e-12, ab.length_squared()), 0.0, 1.0)) / w.spacing)
-   var shore = smoothstep(0.0, 0.07, gap - g.floor * lerpf(1.0, 1.9, smoothstep(-0.02, -0.14, z)) + 0.03 * n1 + 0.01 * n2)
-   var fall = 1.0 - smoothstep(0.17, 0.42, Vector2(x * 0.92, z if z < 0.0 else z * 2.2).length() + 0.1 * n1 + 0.03 * n2)
-   y = lerpf(h, maxf(h, g.base + W * (0.112 + 0.05 * n1 + 0.012 * n2 + 0.05 * smoothstep(0.12, 0.3, absf(x)))), shore * fall)
-   cut = 0.8 * (1.0 - smoothstep(0.03, 0.08, absf(z))) * shore * fall
   "Canal garden":
    # Fields made level just above the water in the ditches.
    var out = maxf(absf(x) - 0.25 * g.k, absf(z) - 0.22 * g.k)
    y = lerpf(g.base + 0.004 * W * n2, h, smoothstep(0.0, 0.13, out + 0.03 * n1))
-  "Hoover Dam":
+  "Hoover Dam", "Hydro dam":
    # The river's own valley, deepened between sheer desert walls that grip the dam.
    var gap = 9.0
    for k in g.line.size() - 1:
     var ab = g.line[k + 1] - g.line[k]
     gap = minf(gap, v.distance_to(g.line[k] + ab * clampf((v - g.line[k]).dot(ab) / maxf(1e-12, ab.length_squared()), 0.0, 1.0)) / w.spacing)
    var far = smoothstep(0.1, 0.3, absf(z))
-   gap += (0.05 * n1 + 0.02 * n2) * far
-   var q = clampf((gap - g.floor) / 0.15, 0.0, 1.0)
+   gap += (0.04 * n1 + 0.02 * n2) * far
+   # Above the dam the canyon opens out, and the lake fills it.
+   gap -= 0.07 * smoothstep(-0.08, -0.2, z) * (1.0 - smoothstep(0.3, 0.5, -z))
+   var q = clampf((gap - g.floor) / 0.105, 0.0, 1.0)
    var bench = (floorf(q * 4.0) + smoothstep(0.35, 0.9, fposmod(q * 4.0, 1.0))) / 4.0
-   # The plateau slopes off into the country around, further on some sides than on others.
-   var fall = 1.0 - smoothstep(0.16, 0.44, sqrt(x * x + z * z) + 0.13 * n1 + 0.05 * n2)
-   fall = maxf(fall, 0.0) * (1.0 - 0.35 * absf(w.ridges.get_noise_3dv(v * 6.0)) * (1.0 - fall))
-   y = maxf(h, lerpf(h, g.base + W * (0.3 + 0.05 * n1), lerpf(q, bench, 0.75) * fall)) if q > 0.0 else h
-   cut = (1.0 - smoothstep(0.05, 0.1, absf(z))) * float(q > 0.0) * 0.5
+   # The canyon is cut down through a broad tableland that runs out into the country on every side: no peaks stand
+   # over the crest, and the floor lies as deep as the river has room to fall.
+   var out = sqrt(x * x + z * z) + 0.07 * n1 + 0.025 * n2
+   var table = 1.0 - smoothstep(0.3, 0.55, out)
+   var rim = maxf(h, lerpf(h, g.rim + W * (0.022 * n1 + 0.006 * n2 - 0.02 * absf(w.ridges.get_noise_3dv(v * 6.0))), table))
+   var bed = minf(h, preload("res://src/waters.gd").sunk(w, c, v, h + 0.012) - 0.012)
+   # Desert walls stand in ledges; elsewhere the valley sides are smooth and green.
+   y = lerpf(bed, rim, lerpf(q, bench, 0.75) if g.kind == "Hoover Dam" else smoothstep(0.0, 1.0, q))
+   if g.kind == "Hydro dam": y = lerpf(y, h, smoothstep(0.1, 0.4, z + 0.1 * n1) * q)
+   cut = maxf((1.0 - smoothstep(0.05, 0.1, absf(z))) * 0.5, 0.25 * (1.0 - q)) * float(q > 0.0) * (1.0 if g.kind == "Hoover Dam" else 0.3)
+   hold = smoothstep(0.0, 0.14, depth(t, v))
  s[0] = lerpf(h, y, hold)
  s[4].w = cut * hold
  if g.kind == "Paddy": s[2] *= 0.3

@@ -1989,6 +1989,7 @@ func river_lines(id, incoming):
   elif ends and outlet != "Wetland" and not t.has("amazon"): width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
   var h = maxf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004)
   if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
+  h = scape.Waters.sunk(w, id, at[0], h)
   if out:
    var seg = maxf(0.001, out[-1][0].distance_to(at[0]) * R)
    grade = lerpf(grade, clampf((out[-1][2] - h) / seg * 2.0, 0.0, 1.0), 0.75)
@@ -2207,6 +2208,8 @@ func reground(ids):
   if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
   if not tile_mesh.has(i): continue
   var job = tile_begin(i, false)
+  # Water may have been led somewhere new, so its surface is laid afresh as well.
+  job.ground_only = false
   while not tile_step(job): pass
  for n in touched.keys(): join_region(n)
  touched.clear()

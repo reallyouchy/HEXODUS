@@ -6,7 +6,7 @@ func strays():
 	var found = []
 	for id in Node.get_orphan_node_ids():
 		var n = instance_from_id(id)
-		if n is VisualInstance3D and not n.get_parent(): found.append(n)
+		if n is VisualInstance3D and not n.get_parent(): found.append("%s %s" % [n, n.mesh.resource_name if n is MeshInstance3D and n.mesh else ""] + (" mesh %s surfaces %d" % [n.mesh, n.mesh.get_surface_count()] if n is MeshInstance3D and n.mesh else ""))
 	return found
 func run():
 	var app = load("res://Main.tscn").instantiate()

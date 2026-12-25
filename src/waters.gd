@@ -11,7 +11,7 @@ static func nearest(s, i, v):
  for q in s.g.river_segs(i, false):
   var u = clampf((v - q[0]).dot(q[1]) * q[4], 0.0, 1.0)
   var d = v.distance_to(q[0] + q[1] * u)
-  if d >= gap or minf(q[2][3], q[3][3]) < 0.5: continue
+  if d >= gap or minf(q[2][3], q[3][3]) < 0.15: continue
   gap = d
   best = [q, u]
  if best == null: return null
@@ -96,15 +96,33 @@ static func garden(s, i, e):
  for x in [-0.168, -0.084, 0.084, 0.168]: e.runs.append(line(s, i, [[at(e, w, x * k, 0.2 * k), thin, y, 0.0], [at(e, w, x * k, -0.2 * k), thin, y, 0.0]]))
  return e
 
+## The level a canyon's river can fall to at the foot of its dam: that of the reach where it leaves the tile.
+static func gorge(s, i, e, yaw) -> float:
+ var w = s.g.w
+ var way = (s.g.pose(e.at) * Basis(Vector3.UP, yaw)).z
+ var here = level(s, i, e.at)
+ var low = here
+ for p in e.line: if (p - e.at).dot(way) > 0.0 and s.depth(p, i) > 0.02: low = minf(low, level(s, i, p))
+ return maxf(low, here - 0.3 * s.width())
+
+## Water below a canyon dam lies at the foot of the gorge, not at the height the land once held it.
+static func sunk(w, i, v, h) -> float:
+ var e = w.carve.get(i)
+ if e == null:
+  for j in w.carve: if w.carve[j].kind == "Hoover Dam" and w.tiles[i].river == j or i == j: e = w.carve[j]
+ if e == null or e.kind != "Hoover Dam": return h
+ var z = (v - e.at).dot(e.ez) / w.spacing
+ return minf(h, e.base) if z > -0.04 and v.distance_to(e.at) < 0.62 * w.spacing else h
+
 ## White water below a dam, quietening as it goes.
 static func tail(s, i, e, yaw):
  var frame = s.g.pose(e.at) * Basis(Vector3.UP, yaw)
  var pts = []
  for p in e.line:
   var z = (p - e.at).dot(frame.z) / s.g.w.spacing
-  if z < 0.05 or z > 0.3: continue
-  pts.append([p, lerpf(e.floor * 0.95, e.floor * 0.7, z / 0.3), level(s, i, p), 1.9 * (1.0 - smoothstep(0.06, 0.28, z))])
- if pts.size() < 2: pts = [[e.at, e.floor * 0.8, e.base, 1.6], [(e.at + frame.z * 0.12 * s.g.w.spacing).normalized(), e.floor * 0.7, e.base, 0.0]]
+  if z < 0.03 or z > 0.3: continue
+  pts.append([p, e.floor * lerpf(0.62, 0.5, z / 0.3), minf(level(s, i, p), e.base) if e.kind == "Hoover Dam" else level(s, i, p), 1.5 * (1.0 - smoothstep(0.05, 0.22, z))])
+ if pts.size() < 2: pts = [[e.at, e.floor * 0.6, e.base, 1.4], [(e.at + frame.z * 0.12 * s.g.w.spacing).normalized(), e.floor * 0.5, e.base, 0.0]]
  return line(s, i, pts, 0.6)
 
 ## A low sill across the river above a mill wheel: [where the stones lie, the water it changes].
@@ -122,7 +140,7 @@ static func weir(s, i, mill):
   pts.append([p[0], p[1] / w.spacing, p[2] + 0.008 * s.width() * float(x < 0.0), 0.0 if x < 0.0 else 1.9 * (1.0 - smoothstep(0.03, 0.15, x))])
  var yaw = s.yaw_to(sill[0], (sill[0] + sill[4] * 0.1 * w.spacing).normalized())
  var b = s.g.pose(sill[0]) * Basis(Vector3.UP, yaw)
- return [Transform3D(b.scaled_local(Vector3(2.3 * sill[1] / w.spacing, 1, 1) * s.width()), sill[0] * (s.g.R + sill[2])), [line(s, i, pts)] if pts.size() > 1 else []]
+ return [Transform3D(b.scaled_local(Vector3(2.3 * sill[1] / w.spacing, 1, 1) * s.width()), sill[0] * (s.g.R + sill[2] + 0.012 * s.width())), [line(s, i, pts)] if pts.size() > 1 else []]
 
 ## Cut the ground to hold the water, and lay a bank to it.
 static func wade(w, g, v, s, deep):

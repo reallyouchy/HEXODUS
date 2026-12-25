@@ -529,7 +529,7 @@ def secular():
     r = random.Random(4)
     s = again(old.stonehenge, .6, lambda p, c: c == EARTH); [s.rock(x, -.01, z, .03, .035, .022, '96907f') for x, z in ((.29, .06), (-.29, -.06))]; [s.person(r.uniform(-.09, .09), 0, r.uniform(-.06, .08), .019, 'eae4d4') for i in range(9)]; s.lathe(0, 0, .02, [(.008, 0), (.01, .006), (.001, .024)], 'ff9d3c', GLOW, 7)
     s = again(old.pyramids, .98, lambda p, c: c in (LEAF, WOOD))
-    for x, z, w, h in ((-.07, -.13, .37, .235), (.17, .09, .31, .205), (.32, .28, .13, .08)): s.box(x, h * .945, z, w * .062, h * .075, w * .062, G, METAL, top=.01); s.temple(x + w * .62, 0, z, .05, .05, .022, 'd9c193', 'c9ad74', 4, 4, 1); [s.box(x + q * w * .57, 0, z, .006, .009, w * 1.14, 'cdb07a', STONE) or s.box(x, 0, z + q * w * .57, w * 1.14, .009, .006, 'cdb07a', STONE) for q in (-1, 1) if x < .3 and q * x <= 0 or 1]
+    for x, z, w, h in ((-.07, -.13, .37, .235), (.17, .09, .31, .205), (.32, .28, .13, .08)): s.box(x, h * .945, z, w * .062, h * .075, w * .062, G, METAL, top=.01); s.temple(x + w * .62, 0, z, .05, .05, .022, 'd9c193', 'c9ad74', 4, 4, 1)
     for i in range(3): s.loft([(.36, .006, -.25 + i * .03), (.385, .002, -.25 + i * .03), (.41, .006, -.25 + i * .03)], [(.001, .002), (.006, .004), (.001, .002)], '7a4a2a', WOOD, 7)
     again(old.hanging, .82)
     s = again(old.library, .76); [s.lathe(x, 0, .3, [(.008, 0), (.006, .1), (.0004, .115)], 'c98a6a', STONE, 4) for x in (-.24, .24)]; [s.person(x, .1, .2, .03, 'd8ceb6') for x in (-.23, .23)]

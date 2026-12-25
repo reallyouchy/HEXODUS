@@ -182,7 +182,7 @@ const SITES = {
 "Petra": {"kinds": ["Hills", "Mountains"], "bios": ["Desert"], "steep": true, "text": "desert hills or mountains"},
 "Parthenon": {"kinds": ["Hills"], "bios": ["Grassland", "Savannah"], "warm": 0.4, "text": "a warm, open hill"},
 "Colosseum": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "warm": 0.4, "city": 1.6, "with": ["Barracks"], "text": "warm, open plains"},
-"Great Wall": {"kinds": ["Hills"], "bios": ["Grassland", "Forest", "Desert"], "with": ["City walls"], "text": "a line of hills, grassy, wooded or dry"},
+"Great Wall": {"kinds": ["Hills", "Plains"], "bios": ["Grassland", "Forest", "Desert"], "city": 1.6, "with": ["City walls"], "text": "land beside the city, for a wall that rings the six tiles about it and stops at the water"},
 "Machu Picchu": {"kinds": ["Mountains"], "bios": ["Jungle", "Forest", "Grassland"], "steep": true, "warm": 0.4, "text": "green mountains, never dry or frozen"},
 "Chichen Itza": {"kinds": ["Plains"], "bios": ["Jungle"], "warm": 0.6, "text": "flat jungle"},
 "Potala Palace": {"kinds": ["Mountains"], "bios": ["Tundra", "Taiga", "Grassland"], "steep": true, "cool": 0.6, "with": ["Temple"], "text": "cold, high mountains"},
@@ -310,6 +310,11 @@ static func yields(sim, t, f):
    for i in 5: v[i] += r[i + 1] * times
  return v
 
+## How far the river falls below the country round a tile, on it or on the way out.
+static func canyon(w, i) -> float:
+ var t = w.tiles[i]
+ return clampf(t.base - w.channel_floor(w.tiles[t.river] if t.river >= 0 else t), 0.0, 0.25)
+
 ## Tiles in a settlement's land where a wonder could stand, best first.
 static func wonder_sites(sim, c, k):
  var out = []
@@ -330,7 +335,7 @@ static func wonder_sites(sim, c, k):
   if suits(sim, id, rule) == "": out.append(id)
  var score = func(i):
   var t = sim.world.tiles[i]
-  return sim.world.near(c.at, i) + 2.0 * int(t.improvement != "") + 1.5 * int(t.res != "") + 1.5 * int(k != "Hoover Dam" and near(sim, i, "river")) - 1.5 * int(rule.has("bios") and t.bio == rule.bios[0]) - 1.0 * int(rule.has("kinds") and t.kind == rule.kinds[0])
+  return sim.world.near(c.at, i) + 2.0 * int(t.improvement != "") + 1.5 * int(t.res != "") - (12.0 * canyon(sim.world, i) if k == "Hoover Dam" else 0.0) + 1.5 * int(k != "Hoover Dam" and near(sim, i, "river")) - 1.5 * int(rule.has("bios") and t.bio == rule.bios[0]) - 1.0 * int(rule.has("kinds") and t.kind == rule.kinds[0])
  out.sort_custom(func(a, b): return score.call(a) < score.call(b))
  return out
 

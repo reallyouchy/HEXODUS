@@ -94,7 +94,10 @@ func reset():
  bare.clear()
  towns.clear()
  streams.clear()
- if g.w: g.w.carve.clear()
+ if g.w:
+  g.w.carve.clear()
+  g.w.worn.clear()
+ lots_worn.clear()
  for i in pools.keys(): drain(i)
  draped.clear()
  packs.clear()
@@ -226,6 +229,25 @@ func climate(t):
 
 ## Working buildings are drawn a little over scale so they hold their own beside mature trees.
 const LARGE = ["Farmhouse", "Barn", "Silo", "Haystack", "Villa", "Ranch", "Kiosk", "Adit", "Headframe", "Spoil", "Blocks", "Sawmill shed", "Logs", "Stump", "Lodge cabin", "Pumpjack", "Derrick", "Tank", "Coal plant", "Nuclear plant", "Geothermal plant", "Windmill", "Turbine", "Trawler", "Skiff", "Net buoys", "Fish", "Whales", "Pearls", "Pylon"]
+## The nearest place to `v` that stands clear of running water, with room `r` (in tile widths) about it.
+func ashore(v: Vector3, id: int, r: float) -> Vector3:
+ var S: float = g.w.spacing
+ for n in 4:
+  var short: float = 0.0
+  var by: Vector3 = Vector3.ZERO
+  for p in stream(id):
+   var lack: float = p[1] + r - v.distance_to(p[0]) / S
+   if lack > short:
+    short = lack
+    by = p[0]
+  if short <= 0.001: break
+  # Straight away from the river, or towards the middle of the tile when it stands in midstream.
+  var away: Vector3 = (v - by).slide(by)
+  if away.length() < 0.002 * S: away = (g.w.tiles[id].p - by).slide(by)
+  if away.length() < 0.002 * S: away = by.cross(Vector3.UP if absf(by.y) < 0.95 else Vector3.RIGHT)
+  v = (v + away.normalized() * (short + 0.004) * S).normalized()
+ return v
+
 func put(out, k, tr, near = 0):
  if k in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.6)
  out.append([k, tr, near])
@@ -350,9 +372,15 @@ func carving(id, t):
      break
    elif w.tiles[id].river >= 0: run = run + rows[0]
    e.line = run
+   if kind == "Hoover Dam":
+    # The river leaves the gorge no lower than the country beyond lets it, and runs level from the dam to there.
+    e.base = Waters.gorge(self, id, e, yaw)
+    e.rim = e.base + W * (0.138 * clampf(e.floor / 0.075, 1.0, 1.35) + 0.022)
+    e.runs = [Waters.tail(self, id, e, yaw)]
    if kind == "Hydro dam":
     e.floor = maxf(0.055, pts[best][1] * 1.15)
     e.base = Waters.level(self, id, e.at)
+    e.rim = e.base + W * 0.108
     e.runs = [Waters.tail(self, id, e, yaw)]
   "Terrace", "Paddy":
    e.grid = []
@@ -383,6 +411,7 @@ func reshape(i, t):
  if old == null and now == null: return
  draped.erase(i)
  streams.erase(i)
+ for j in [i] + Array(w.tiles[i].adj): g.stream_lines.erase(j)
  grading.forget(i)
  ways.forget(i)
  greens.erase(i)
@@ -415,6 +444,7 @@ func reservoir(i, e, crest):
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var t = w.tiles[i]
  var prev = null
+ var open_from = -1.0
  for k in 25:
   var f = k / 24.0
   var z = lerpf(-0.03, -0.56, f)
@@ -427,11 +457,25 @@ func reservoir(i, e, crest):
     gap = absf(d.dot(e.ez) / w.spacing - z)
     mid = d.dot(e.ex) / w.spacing
   mid *= smoothstep(0.05, 0.25, f)
-  var half = lerpf(0.27, e.floor * 1.1, smoothstep(0.5, 0.95, f))
-  var y = e.base + width() * crest * (1.0 - smoothstep(0.55, 1.0, f)) + 0.008
+  # The water reaches as far as the banks do and no further.
+  var y = e.base + width() * crest + 0.008
+  var side = [0.0, 0.0]
+  var shut = true
+  for q in 2:
+   var x = 0.0
+   while x < 0.34 and w.landscape((e.at + (e.ex * (mid + x * (q * 2 - 1)) + e.ez * z) * w.spacing).normalized(), i)[0] < y: x += 0.012
+   side[q] = x + 0.012
+   if x >= 0.34: shut = false
+  if not shut and open_from < 0.0: open_from = f
+  if open_from >= 0.0:
+   # Where the valley lies open the lake has narrowed to the river that feeds it.
+   var end = smoothstep(open_from - 0.04, open_from + 0.16, f)
+   if end >= 1.0: break
+   side = [e.floor * 1.1, e.floor * 1.1]
+   y = lerpf(y, Waters.level(self, i, (e.at + (e.ex * mid + e.ez * z) * w.spacing).normalized()), end)
   var row = []
   for n in 9:
-   var v = (e.at + (e.ex * (mid + half * (n - 4) / 4.0) + e.ez * z) * w.spacing).normalized()
+   var v = (e.at + (e.ex * (mid + (side[0] if n < 4 else side[1]) * (n - 4) / 4.0) + e.ez * (z - 0.05 * (1.0 - pow((n - 4) / 4.0, 2.0)) * (1.0 - f))) * w.spacing).normalized()
    row.append(v * (g.R + y))
   if prev:
    for n in 8: for q in [[prev, n, -1], [row, n, 0], [prev, n + 1, -1], [row, n, 0], [row, n + 1, 0], [prev, n + 1, -1]]:
@@ -444,6 +488,43 @@ func reservoir(i, e, crest):
  drain(i)
  pools[i] = g.mesh_node(g.land, st.commit(), g.river_mat)
  pools[i].cast_shadow = 0
+
+## Wear the ground smoother under every town, and lay whatever stands on it again where that has changed.
+var lots_worn = {}
+func wear(hosts):
+ var w = g.w
+ var live = {}
+ var redo = {}
+ for i in hosts:
+  var c = hosts[i]
+  if c.at != i: continue
+  var cores = Works.cores(c)
+  var stage = g.sim.stage(c)
+  var r = Works.reach(g.sim, c) * (1.0 if stage > 0 else 0.4)
+  var sig = [cores, stage, int(minf(r, 0.5) * 20.0)]
+  live[i] = true
+  if lots_worn.has(i) and lots_worn[i][0] == sig: continue
+  var f = w.Easing.field(w, cores, r, stage)
+  for j in f.tiles + (lots_worn[i][1].tiles if lots_worn.has(i) else []): redo[j] = true
+  lots_worn[i] = [sig, f]
+ for i in lots_worn.keys(): if not live.has(i):
+  for j in lots_worn[i][1].tiles: redo[j] = true
+  lots_worn.erase(i)
+ if redo.is_empty(): return
+ w.worn.clear()
+ for i in lots_worn: for j in lots_worn[i][1].tiles:
+  if not w.worn.has(j): w.worn[j] = []
+  w.worn[j].append(lots_worn[i][1])
+ sure_id = -1
+ for j in redo:
+  if cache.has(j) and cache[j][0] != "": cache[j][0] = "worn"
+  w.carve.erase(j)
+  draped.erase(j)
+  greens.erase(j)
+  grading.forget(j)
+  ways.forget(j)
+  loosen(j)
+ g.reground.call_deferred(redo.keys())
 
 ## Where to go on next frame when there was too much new country to furnish in one.
 var cursor = 0
@@ -491,6 +572,7 @@ func refresh(from = 0):
    sprawl[i] = 1.0
    for j in w.tiles[i].adj:
     if not w.tiles[j].water: sprawl[j] = maxf(sprawl.get(j, 0.0), clampf((r - 0.42) * 0.72, 0.0, 0.8))
+ wear(hosts)
  var dirty = []
  for i in range(from, w.tiles.size()):
   var t = w.tiles[i]
@@ -955,7 +1037,7 @@ func carved_wonder(i, k, e, out):
  bare[i] = 0.97
  match k:
   "Hoover Dam":
-   var wide = clampf(e.floor / 0.075, 1.0, 1.35)
+   var wide = 0.84 * clampf(e.floor / 0.075, 1.0, 1.35)
    put(out, k, Transform3D((g.pose(e.at) * Basis(Vector3.UP, e.yaw)).scaled_local(Vector3.ONE * width() * wide), e.at * (g.R + e.base)))
    reservoir(i, e, 0.165 * wide)
   "Machu Picchu":
@@ -976,6 +1058,20 @@ func carved_wonder(i, k, e, out):
 func great_wall(i, out):
  var w = g.w
  var t = w.tiles[i]
+ # Where it belongs to a city beside it the wall itself is drawn with the city, and here stands the garrison's beacon.
+ for c in g.sim.cities:
+  if "Great Wall" not in c.built or c.get("sites", {}).get("Great Wall", -1) != i: continue
+  if i not in w.tiles[c.at].adj: break
+  bare[i] = 0.6
+  var best = t.p
+  var most = -9.0
+  for j in 40:
+   var v = offset(i, sin(j * GOLDEN) * 0.03 * sqrt(j), cos(j * GOLDEN) * 0.03 * sqrt(j))
+   if ground_ok(v, i, 0.09, 0.6) and level(v, i) > most:
+    most = level(v, i)
+    best = v
+  out.append(["Great Wall", spot(best, i, yaw_to(best, w.tiles[c.at].p), 1.1), 0])
+  return
  var top = t.adj.duplicate()
  top.sort_custom(func(a, b): return w.tiles[a].height > w.tiles[b].height)
  var a = top[0]
@@ -991,6 +1087,106 @@ func great_wall(i, out):
  var line = joints(points, i)
  chain("Wall span", line, i, out, 2, 0.62, 0, 0.1)
  for k in range(5, 44, 11): out.append(["Great Wall", spot(points[k], i, yaw_to(points[k], points[k + 1]), 0.85), 0, {"at": line[k]}])
+
+## The Great Wall of a city rings the six tiles about it. Of all the lines it could take it follows the high ground and the
+## gentle grades; it keeps back from every shore and leaves the water to guard itself, stands off on both banks of a
+## river, and opens in a gate wherever a road goes through.
+const RING = 132
+func long_wall(c, out):
+ var w = g.w
+ var W = width()
+ var rows = []
+ for k in RING:
+  var a = TAU * k / RING
+  var row = []
+  for n in 7:
+   var r = 1.12 + 0.05 * n
+   var v = offset(c.at, sin(a) * r, cos(a) * r)
+   var id = w.locate(v, c.at)
+   var wet = w.tiles[id].water
+   if not wet: for e in [[0.17, 0.0], [-0.17, 0.0], [0.0, 0.17], [0.0, -0.17]]: if w.tiles[w.locate(offset(c.at, sin(a) * r + e[0], cos(a) * r + e[1]), id)].water: wet = true
+   var h = w.landscape(v, id)[0]
+   if h < 0.014 or w.tiles[id].get("natural_id", 0) > 0 or w.carve.has(id) and depth(v, id) > 0.12: wet = true
+   row.append([v, id, h / W, wet, not wet and dry(v, id, 0.03)])
+  rows.append(row)
+ # The cheapest way round: each step weighs the climb, the turn, the height of the ground and what is lost to water.
+ var cost = [rows[0].map(func(_q): return 0.0)]
+ var back = [[]]
+ for k in range(1, RING + 1):
+  var now = rows[k % RING]
+  var was = rows[k - 1]
+  var line_ = []
+  var from = []
+  for n in 7:
+   var least = INF
+   var pick = 0
+   for m in range(maxi(0, n - 1), mini(7, n + 2)):
+    var toll = cost[k - 1][m] + 1.6 * absf(now[n][2] - was[m][2]) + 0.05 * absi(n - m)
+    if toll < least:
+     least = toll
+     pick = m
+   line_.append(least - 0.12 * now[n][2] + 0.04 * float(now[n][3]) + 0.012 * absf(n - 3))
+   from.append(pick)
+  cost.append(line_)
+  back.append(from)
+ var at = 3
+ for n in 7: if cost[RING][n] < cost[RING][at]: at = n
+ var pick_ = []
+ for k in range(RING, 0, -1):
+  pick_.push_front(float(at))
+  at = back[k][at]
+ # Eased, so that no length stands at a hard angle to the next, and the ends of the ring meet.
+ for pass_ in 4: pick_ = range(RING).map(func(k): return 0.5 * pick_[k] + 0.25 * (pick_[k - 1] + pick_[(k + 1) % RING]))
+ var far = range(RING).map(func(k): return 1.12 + 0.05 * pick_[k - 1])
+ # Roads that pass: where, and at what turn of the ring.
+ var doors = []
+ for i in [c.at] + Array(w.tiles[c.at].adj):
+  for j in ways.course.get(i, {}):
+   var way = ways.course[i][j]
+   for k in range(1, way[0].size()):
+    var p = grading.local(grading.point(i, way[0][k].x, way[0][k].y), c.at)
+    var q = grading.local(grading.point(i, way[0][k - 1].x, way[0][k - 1].y), c.at)
+    var x = fposmod(atan2(p.x, p.y), TAU) / TAU * RING
+    var r = lerpf(far[int(x) % RING], far[(int(x) + 1) % RING], fposmod(x, 1.0))
+    if (p.length() < r) == (q.length() < r): continue
+    if way[2].any(func(b): return k >= b[0] - 1 and k <= b[1] + 1): continue
+    if doors.all(func(d): return absf(angle_difference(d[0], x / RING * TAU)) > 0.22): doors.append([x / RING * TAU, r])
+ var ring = []
+ for k in RING:
+  var a = TAU * k / RING
+  if doors.all(func(d): return absf(angle_difference(d[0], a)) * d[1] > 0.1): ring.append([a, far[k], -1, 0])
+ for k in doors.size(): for e in [-1, 1]: ring.append([fposmod(doors[k][0] + e * 0.066 / doors[k][1], TAU), doors[k][1], k, e])
+ ring.sort_custom(func(x, y): return x[0] < y[0])
+ var line = joints(ring.map(func(q): return offset(c.at, sin(q[0]) * q[1], cos(q[0]) * q[1])), c.at)
+ var good = func(v, id):
+  if w.tiles[id].water or w.tiles[id].get("natural_id", 0) > 0 or w.landscape(v, id)[0] < 0.014 or not dry(v, id, 0.012) or w.carve.has(id) and depth(v, id) > 0.12: return false
+  var b = g.pose(v)
+  for e in 12: if w.tiles[w.locate((v + (b.x * sin(e * TAU / 12) + b.z * cos(e * TAU / 12)) * 0.14 * w.spacing).normalized(), id)].water: return false
+  return true
+ var m = ring.size()
+ var firm = line.map(func(q): return good.call(q[0], q[1]))
+ var has = []
+ for k in m:
+  var q = (k + 1) % m
+  var mid = line[k][0].lerp(line[q][0], 0.5).normalized()
+  has.append(not (ring[k][2] >= 0 and ring[k][2] == ring[q][2]) and firm[k] and firm[q] and good.call(mid, w.locate(mid, c.at)))
+ # A scrap of wall between two gaps guards nothing.
+ for k in m:
+  if has[k] and not has[k - 1]:
+   var n = 0
+   while n < m and has[(k + n) % m]: n += 1
+   if n < 4: for q in n: has[(k + q) % m] = false
+ for d in doors:
+  var v = offset(c.at, sin(d[0]) * d[1], cos(d[0]) * d[1])
+  var id = w.locate(v, c.at)
+  if good.call(v, id): put(out, "Town gate", spot(v, id, yaw_to(w.tiles[c.at].p, v), 1.95))
+ var since = 0
+ for k in m:
+  if has[k]: chain("Wall span", [line[k], line[(k + 1) % m]], c.at, out, 2, 0.62, 0, 0.1)
+  since += 1
+  if (has[k] or has[k - 1]) and (has[k] != has[k - 1] or since >= 11 and ring[k][2] < 0):
+   since = 0
+   out.append(["Great Wall", spot(line[k][0], line[k][1], yaw_to(line[k - 1][0], line[(k + 1) % m][0]), 0.85), 0, {"at": line[k]}])
 
 ## Crop choice follows the deposit, then climate, then varies by field.
 func crop_for(t, res, n):
@@ -1141,29 +1337,37 @@ func infrastructure(i, t, res, out):
    var a = uphill(i)
    var face = 0.175 if w.carve.has(i) else 0.19
    put(out, "Adit", spot(offset(i, sin(a) * face, cos(a) * face), i, a + PI, 1.4 if w.carve.has(i) else 1.7, 0.012))
-   put(out, "Headframe", spot(offset(i, sin(a + 2.3) * 0.1, cos(a + 2.3) * 0.1), i, a + 0.6, 1.5))
-   put(out, "Spoil", spot(offset(i, sin(a - 2.0) * 0.18, cos(a - 2.0) * 0.18), i, a, 1.7, 0.004, 1.0))
-   put(out, "Spoil", spot(offset(i, sin(a + 3.2) * 0.23, cos(a + 3.2) * 0.23), i, a + 2.0, 1.3, 0.004, 1.0))
-   for j in 2: put(out, "Hut_%s_%d" % [climate(t), j], spot(offset(i, sin(a + 1.5 + j * 0.45) * 0.24, cos(a + 1.5 + j * 0.45) * 0.24), i, a + j, 1.2))
+   # The winding gear stands on whichever side of the mouth is dry, and clear of the heaps.
+   var pit = offset(i, sin(a + 2.3) * 0.1, cos(a + 2.3) * 0.1)
+   for turn in [2.3, -2.3, 1.6, -1.6]:
+    var v = offset(i, sin(a + turn) * 0.13, cos(a + turn) * 0.13)
+    if dry(v, i, 0.06):
+     if turn != 2.3: pit = v
+     break
+   put(out, "Headframe", spot(pit, i, a + 0.6, 1.5))
+   for e in [[-2.0, 0.18, 1.7, 0.0], [3.2, 0.23, 1.3, 2.0]]:
+    var v = offset(i, sin(a + e[0]) * e[1], cos(a + e[0]) * e[1])
+    if dry(v, i, 0.085): put(out, "Spoil", spot(v, i, a + e[3], e[2], 0.004, 1.0))
+   for j in 2: put(out, "Hut_%s_%d" % [climate(t), j], spot(ashore(offset(i, sin(a + 1.5 + j * 0.45) * 0.24, cos(a + 1.5 + j * 0.45) * 0.24), i, 0.045), i, a + j, 1.2))
    if meshes.has(res): put(out, res, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.0, 0.0, 0.6))
   "Quarry":
    bare[i] = 0.68
    # Cranes and cut stone on the floor, a second crane on the benches, offices on the lip.
-   put(out, "Quarry pit", spot(t.p, i, yaw, 1.15))
-   put(out, "Quarry pit", spot(offset(i, sin(yaw + 2.0) * 0.17, cos(yaw + 2.0) * 0.17), i, yaw + 2.4, 0.9))
+   put(out, "Quarry pit", spot(ashore(t.p, i, 0.1), i, yaw, 1.15))
+   put(out, "Quarry pit", spot(ashore(offset(i, sin(yaw + 2.0) * 0.17, cos(yaw + 2.0) * 0.17), i, 0.08), i, yaw + 2.4, 0.9))
    var ring = 0
    for j in 40:
     var a = j * GOLDEN + yaw
     var q = 0.09 + 0.24 * j / 40.0
     var v = offset(i, sin(a) * q, cos(a) * q)
-    if slope(v, i) < 0.3:
+    if slope(v, i) < 0.3 and dry(v, i, 0.045):
      put(out, "Blocks", spot(v, i, a, 0.85), 1)
      ring += 1
      if ring > 9: break
    var lip = uphill(i) + PI
-   put(out, "Workshop", spot(offset(i, sin(lip) * 0.34, cos(lip) * 0.34), i, lip, 0.9, 0.0, 0.5))
-   put(out, "Hut_%s_0" % climate(t), spot(offset(i, sin(lip + 0.35) * 0.34, cos(lip + 0.35) * 0.34), i, lip, 1.0, 0.0, 0.5))
-   put(out, "Spoil", spot(offset(i, sin(lip - 0.5) * 0.35, cos(lip - 0.5) * 0.35), i, lip, 1.6, 0.004, 1.0))
+   put(out, "Workshop", spot(ashore(offset(i, sin(lip) * 0.34, cos(lip) * 0.34), i, 0.06), i, lip, 0.9, 0.0, 0.5))
+   put(out, "Hut_%s_0" % climate(t), spot(ashore(offset(i, sin(lip + 0.35) * 0.34, cos(lip + 0.35) * 0.34), i, 0.045), i, lip, 1.0, 0.0, 0.5))
+   put(out, "Spoil", spot(ashore(offset(i, sin(lip - 0.5) * 0.35, cos(lip - 0.5) * 0.35), i, 0.06), i, lip, 1.6, 0.004, 1.0))
    if res in ["Marble"]: scatter(i, res, 2, 0.2, 0.27, 1.0, out)
   "Lumber mill":
    bare[i] = 0.55
@@ -1227,7 +1431,7 @@ func infrastructure(i, t, res, out):
     if dry(v, i, 0.13): break
     v = offset(i, sin(j * TAU / 12.0) * 0.16, cos(j * TAU / 12.0) * 0.16)
    put(out, k, spot(v, i, yaw, 1.7))
-   if k == "Coal plant": put(out, "Spoil", spot(offset(i, 0.2, 0.2, yaw), i, yaw, 1.5))
+   if k == "Coal plant": put(out, "Spoil", spot(ashore(offset(i, 0.2, 0.2, yaw), i, 0.06), i, yaw, 1.5))
   "Hydro dam":
    var e = w.carve.get(i)
    if e == null: return
@@ -1274,6 +1478,7 @@ func infrastructure(i, t, res, out):
    var masts = []
    for j in 7:
     var v = (t.p + (to - t.p).slide(t.p).normalized() * (j - 3) * 0.15 * w.spacing).normalized()
+    v = ashore(v, i, 0.03)
     if level(v, w.locate(v, i)) > 0.012:
      put(out, "Pylon", spot(v, w.locate(v, i), yaw_to(t.p, to), 1.8))
      masts.append(v)
@@ -1480,6 +1685,7 @@ func town(c, out):
   room.call(e[1], spot(placed[0], placed[1], placed[2], size), placed[1])
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
   taken.append([placed[0], 0.05 * size])
+ if "Great Wall" in c.built: long_wall(c, out)
  if "City walls" in c.built and (age < 8 or "Processional way" in c.built): walls(c, out, taken)
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.

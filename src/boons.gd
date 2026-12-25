@@ -9,7 +9,7 @@ extends RefCounted
 ##  every  [turns, gifts] for as long as it stands
 const DATA = {
 "Pyramids": {"text": "Farms, mines and roads cost 30% less everywhere, and a great engineer joins you", "rule": {"infra%": 30}, "once": [["great", "Engineer"]]},
-"Great Wall": {"text": "Every city holds 25 more armor, and troops defending your land are 4 stronger", "all": {"armor": 25}, "rule": {"home": 4}},
+"Great Wall": {"text": "Rings the six tiles around its city: your troops defend 25% better there, except on mountains. Every city holds 25 more armor, and troops on your land are 4 stronger", "all": {"armor": 25}, "rule": {"home": 4}},
 "Colosseum": {"text": "+6 happiness here and +3 in every city, and war weariness fades twice as fast", "city": {"happy": 3}, "all": {"happy": 3}, "rule": {"rest": 1}},
 "Hanging Gardens": {"text": "+15% food here and +8 health. Three residents arrive when it opens", "city": {"food%": 15, "health": 8}, "once": [["people", 3]]},
 "Great Library": {"text": "Two slots for writing. The scrolls of the world arrive: one great writing, and the discovery you are working on is completed", "once": [["work", "Writing"], ["idea", 1]]},

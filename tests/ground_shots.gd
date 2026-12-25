@@ -26,6 +26,7 @@ func best(score):
 func place(kind):
 	match kind:
 		"town": return best(func(i, t): return steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.75 else 0.0)
+		"greatwall": return best(func(i, t): return steepness(i) + 0.3 if plain(t) and t.adj.filter(func(a): return sim.world.tiles[a].water).size() == 1 and t.adj.all(func(a): return sim.world.tiles[a].get("natural_id", 0) <= 0) and absf(t.p.y) < 0.7 else 0.0)
 		"mill": return best(func(i, t): return t.flow * 0.05 + 0.3 - steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.7 else 0.0)
 		"harbor": return best(func(i, t): return 1.0 + steepness(i) if plain(t) and t.form == "Coast" and t.river < 0 and t.adj.filter(func(a): return sim.world.tiles[a].water and sim.world.tiles[a].kind != "Lake").size() in [2, 3] and steepness(i) < 0.16 and absf(t.p.y) < 0.7 else 0.0)
 		"wonder": return best(func(i, t): return steepness(i) if plain(t) and t.river < 0 and open_land(i, 5) and absf(t.p.y) < 0.7 and t.bio not in ["Swamp", "Marsh", "Bog"] else 0.0)
@@ -79,6 +80,14 @@ func run():
 				city(at, pop, ["Palace", "Granary", "Market", "Forge", "Barracks", "Library", "Temple", "City walls", "Aqueduct"])
 				roads(at)
 				work(at, ["Farm", "Mine", "Pasture", "Windmill", "Farm", "Quarry"])
+			"greatwall":
+				var c = city(at, pop, ["Palace", "Granary", "Market", "Temple", "City walls", "Great Wall"])
+				roads(at)
+				var spot = sim.world.tiles[at].adj.filter(func(a): return plain(sim.world.tiles[a]))[0]
+				c.sites = {"Great Wall": spot}
+				sim.world.tiles[spot].wonder = "Great Wall"
+				work(at, ["", "Farm", "Pasture", "Farm"])
+				sim.world.tiles[spot].improvement = ""
 			"mill":
 				city(at, pop, ["Palace", "Granary", "Market", "Watermill"])
 				roads(at)
@@ -129,7 +138,7 @@ func run():
 		var head = atan2(fall.dot(east), -fall.dot(north)) + env("ROUND", 0.0)
 		print(kind, " at ", at, " ", here.kind, " ", here.bio, " relief ", steepness(at), " build ms ", Time.get_ticks_msec() - t0)
 		for view in text("VIEWS", "above,near,side").split(","):
-			var set_ = {"above": [2.6, 0.42], "near": [1.25, 0.95], "side": [1.5, 1.2], "far": [6.0, 0.6], "orbit": [14.0, 0.1], "low": [0.7, 1.24]}[view]
+			var set_ = {"wide": [4.2, 0.5], "above": [2.6, 0.42], "near": [1.25, 0.95], "side": [1.5, 1.2], "far": [6.0, 0.6], "orbit": [14.0, 0.1], "low": [0.7, 1.24]}[view]
 			g.focus(at, true)
 			g.orbit_return = false
 			g.range_now = set_[0]

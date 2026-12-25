@@ -1227,6 +1227,13 @@ func buy(c, k):
 
 ## A city's health is its people and buildings; its armor is what stands in front of them. Armor takes the
 ## blow first and is patched up each turn.
+## Whether a tile lies in the ring that a people's Great Wall encloses: the land about its city, but neither the city
+## itself, nor water, nor mountains.
+func behind_wall(at, owner) -> bool:
+ var t = world.tiles[at]
+ if t.water or t.kind in ["Mountains", "Volcano"]: return false
+ return cities.any(func(c): return c.owner == owner and "Great Wall" in c.built and at in world.tiles[c.at].adj)
+
 func city_max(c): return 100 + 50 * int("Great Wall" in c.built)
 func armor_max(c): return 8 * stage(c) + 40 * int("City walls" in c.built) + 30 * int("Great Wall" in c.built) + Governors.sum(self, c, "armor")
 func armor_of(c): return mini(c.get("armor", armor_max(c)), armor_max(c))
@@ -3179,6 +3186,9 @@ func combat_mods(u, target, is_city):
  if is_city and "Great Wall" in target.built:
   dfn *= 1.2
   notes.append("walls +20%")
+ if not is_city and behind_wall(target.at, target.owner):
+  dfn *= 1.25
+  notes.append("Great Wall +25%")
  if there.improvement == "Fort" and there.owner == target.owner:
   dfn *= 1.5
   notes.append("fort +50%")

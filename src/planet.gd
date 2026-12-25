@@ -2544,8 +2544,12 @@ func islets(h, raw, v, cell, c):
 ## Tiles whose ground people have reshaped, and how. Filled in by the townscape as works go up.
 const Earthworks = preload("res://src/earthworks.gd")
 var carve = {}
+## Towns whose ground is worn smoother, by the tiles they reach.
+const Easing = preload("res://src/easing.gd")
+var worn = {}
 func landscape(v: Vector3, c: int):
  var s = sample(v, c, true)
+ if worn.has(c): for f in worn[c]: s[0] = Easing.ease_(self, f, v, s[0])
  return Earthworks.shape(self, carve[c], v, c, s) if carve.has(c) else s
 
 ## What a point needs to know about its cell and the ones around it. Thousands of points are asked for in the

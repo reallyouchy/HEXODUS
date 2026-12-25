@@ -38,6 +38,7 @@ func run():
 			if t.water != rule.get("water", false) or step < w.tiles.size() and Works.suits(sim, i, rule) != "": continue
 			at = i
 			break
+		if text("AT", ""): at = int(text("AT", ""))
 		if at < 0: continue
 		used[at] = true
 		if Works.INFRA.has(k): w.tiles[at].improvement = k
