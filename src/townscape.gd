@@ -248,8 +248,16 @@ func ashore(v: Vector3, id: int, r: float) -> Vector3:
   v = (v + away.normalized() * (short + 0.004) * S).normalized()
  return v
 
+## No building may tower out of scale. How high each kind may stand, in thousandths of a tile width: the walls and roof of a house reach about 40.
+const TALLEST = {"Windmill": 120, "Turbine": 182, "Coal plant": 150, "Nuclear plant": 124, "Geothermal plant": 88, "Derrick": 120, "Headframe": 115, "Adit": 98, "Fort": 111, "Platform mound": 110,
+ "Barn": 88, "Farmhouse": 84, "Silo": 90, "Lodge cabin": 88, "Sawmill shed": 88, "Villa": 78, "Ranch": 76, "Pumpjack": 80, "Missile silo": 75, "Mulberry grove": 78, "Haystack": 40, "Spoil": 50, "Tank": 55,
+ "Arc_0": 219, "Broadcast tower": 172, "Stock exchange": 124, "Factory": 115, "Foundry": 111, "Refinery": 115, "Courthouse": 111, "Pagoda": 120, "Temple": 110, "Stele field": 102, "Workshop": 88, "Watermill": 88, "Polder mill": 94, "Market": 92, "Granary": 88, "University": 111, "Monument": 102, "Spaceport": 118, "Külliye": 112, "Tenshu": 118, "Meeting house": 95}
+var highs = {}
 func put(out, k, tr, near = 0):
  if k in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.6)
+ if TALLEST.has(k) and meshes.has(k):
+  if not highs.has(k): highs[k] = maxf(0.0001, meshes[k].get_aabb().end.y)
+  tr.basis = tr.basis.scaled_local(Vector3.ONE * minf(1.0, TALLEST[k] * 0.001 * width() / (highs[k] * tr.basis.y.length())))
  out.append([k, tr, near])
 
 func age_of(id): return 0 if id < 0 else (g.sim.players[id].age if id < g.sim.players.size() else g.sim.p.age)
@@ -1001,6 +1009,9 @@ func face_yaw(i, k):
 
 ## Buildings with a look of their own. The rest borrow a close relation.
 const LOOKS = {"Riad": "Stone madrasa", "Sun lodge": "Ger camp", "Land-grant college": "Library", "Apadana": "Museum", "Registan": "Stone madrasa", "Coffee house": "Museum", "Mahavihara": "Library", "Gopuram": "Pyramid shrine", "Svan tower": "Kurgan", "Sukiennice": "Market", "Sankore hall": "Library", "Bruk": "Forge", "Trelleborg": "Ikanda", "Wat": "Stupa", "Kaiserpfalz": "Forum", "Ispán castle": "Barracks", "Motte and bailey": "Barracks", "Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Arcology": "Arc_0"}
+## How large a civic building is drawn.
+func stature(model, _k): return 1.65 if model not in ["Airport", "Arc_0"] else 1.9
+
 func model_for(k, owner = -1):
  if k == "Palace" and owner >= 0 and owner < g.sim.players.size(): return "Palace_%d" % g.sim.players[owner].civ
  if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
@@ -1480,10 +1491,10 @@ func infrastructure(i, t, res, out):
     var v = (t.p + (to - t.p).slide(t.p).normalized() * (j - 3) * 0.15 * w.spacing).normalized()
     v = ashore(v, i, 0.03)
     if level(v, w.locate(v, i)) > 0.012:
-     put(out, "Pylon", spot(v, w.locate(v, i), yaw_to(t.p, to), 1.8))
+     put(out, "Pylon", spot(v, w.locate(v, i), yaw_to(t.p, to), 0.92))
      masts.append(v)
     else: masts.append(null)
-   for j in 6: if masts[j] != null and masts[j + 1] != null: chain("Cables", joints([masts[j], masts[j + 1]], i, false), i, out, 2, 2.88, 1, 1.0)
+   for j in 6: if masts[j] != null and masts[j + 1] != null: chain("Cables", joints([masts[j], masts[j + 1]], i, false), i, out, 2, 1.472, 1, 1.0)
 
 func afloat(v, yaw, size):
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
@@ -1525,7 +1536,7 @@ func deposit(i, t, res, out):
      var v = offset(i, sin(a) * q + 0.03 * (rand(i, j) - 0.5), cos(a) * q + 0.03 * (rand(i, j + 9) - 0.5))
      var id = g.w.locate(v, i)
      if id != i: continue
-     var ok = ground_ok(v, i, 0.02, 0.9) or (res == "Rice" and depth(v, i) > -0.02 and depth(v, i) < 0.08)
+     var ok = ground_ok(v, i, 0.05, 0.9) or (res == "Rice" and depth(v, i) > -0.02 and depth(v, i) < 0.08)
      if ok: put(out, res, spot(v, i, rand(i, j) * TAU, 0.95 + 0.35 * rand(i, j + 5), 0.0, 1.0), 1)
    elif meshes.has(res):
     var veins = much.call(8)
@@ -1648,7 +1659,7 @@ func town(c, out):
  for e in civic:
   var k = e[0]
   var placed = null
-  var size = 1.65 if e[1] not in ["Airport", "Arc_0"] else 1.9
+  var size = stature(e[1], k)
   # The seat of a people, and the shrine of a holy city, stand above the rest.
   if k == "Palace": size = 2.3
   elif k == "Sacred site" and c.has("holy"): size = 2.2
