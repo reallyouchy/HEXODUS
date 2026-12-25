@@ -68,11 +68,118 @@ static func state(f):
   f.realm.erase("Antimatter")
  return f.realm
 
-## Antimatter lies in the common stockpile with everything else a people can count. The other two are only ever charge.
-static func purse(f, m): return f.stock.get(m, 0) if m == "Antimatter" else state(f)[m]
-static func charge(sim, f, m, n):
- if m == "Antimatter": sim.spend(f, m, n)
- else: state(f)[m] -= n
+# ---- stores. Every place keeps its own, and only a supply line carries anything from one to another.
+
+const CHARGE = ["Energy", "Dark energy"]
+const LOAD = 8
+## The home world by any of its names. What lies there is what its cities hold, and the charge in its batteries.
+static func home(sim, place): return place in [sim.system.bodies[2].name, sim.galaxy.systems[sim.galaxy.home].name, "Home galaxy"]
+
+static func purse(sim, f, m, place = "Home galaxy"):
+ var r = state(f)
+ if home(sim, place): return r[m] if m in CHARGE else f.stock.get(m, 0)
+ return r.get("stores", {}).get(place, {}).get(m, 0)
+
+static func put(sim, f, place, m, n):
+ var r = state(f)
+ if home(sim, place):
+  if m in CHARGE:
+   r[m] = minf(999.0, r[m] + n)
+   return
+  # Whole units only in the cities. What is left over waits for the next load.
+  if not r.has("crumbs"): r.crumbs = {}
+  var all = r.crumbs.get(m, 0.0) + n
+  r.crumbs[m] = all - floorf(all)
+  if all >= 1.0: sim.gain(f, m, int(all))
+  return
+ if not r.has("stores"): r.stores = {}
+ if not r.stores.has(place): r.stores[place] = {}
+ r.stores[place][m] = minf(999.0, r.stores[place].get(m, 0) + n)
+
+static func charge(sim, f, m, n, place = "Home galaxy"):
+ if n <= 0: return
+ if home(sim, place):
+  if m in CHARGE: state(f)[m] -= n
+  else: sim.spend(f, m, n)
+ else: state(f).stores[place][m] -= n
+
+## What lies in a place, fullest first.
+static func lying(sim, f, place):
+ var out = {}
+ var keys = ["Energy", "Components", "Helium-3", "Antimatter", "Dark energy", "Iron", "Copper", "Steel", "Aluminium", "Uranium"]
+ for m in keys + state(f).get("stores", {}).get(place, {}).keys():
+  var n = purse(sim, f, m, place)
+  if n >= 1.0 and not out.has(m): out[m] = int(n)
+ return out
+
+## Every place with something in it, or something standing on it, that a line could reach.
+static func depots(sim, f):
+ var out = [sim.system.bodies[2].name]
+ var r = state(f)
+ for k in r.built.keys() + r.get("stores", {}).keys() + f.space.sites.keys() + r.claims.keys() + f.stars.colonies.keys() + f.stars.get("charted", {}).keys():
+  if k not in out and not home(sim, k): out.append(k)
+ return out
+
+static func haul(sim, a, b):
+ if sim.cosmos.find(a) > 0 or sim.cosmos.find(b) > 0: return 5
+ var gx = sim.galaxy
+ var i = gx.find(a)
+ var j = gx.find(b)
+ if i < 0: i = gx.find(sim.star_of(a))
+ if j < 0: j = gx.find(sim.star_of(b))
+ if i != j: return 1 + ceili(gx.systems[i].pos.distance_to(gx.systems[j].pos) / 2700.0)
+ var sky = sim.sky(gx.systems[i].name)
+ if a == gx.systems[i].name or b == gx.systems[j].name:
+  if i != gx.home: return 1
+ if home(sim, a): a = sky.home_body()
+ if home(sim, b): b = sky.home_body()
+ return maxi(1, sky.transfer(b, sim.turn, a)[0])
+
+static func line_check(sim, f, a, b, m, once):
+ if a == b or home(sim, a) and home(sim, b): return "Choose another place"
+ if once and purse(sim, f, m, a) < 1: return "None here to send"
+ if state(f).get("lines", []).any(func(l): return l.from == a and l.to == b and l.what == m and l.once == once and not once): return "This line already runs"
+ return "Opening a supply line costs 1 component at home" if not once and f.stock.get("Components", 0) < 1 else ""
+
+## A single shipment, or a line that keeps carrying for as long as it stands.
+static func open_line(sim, f, a, b, m, once, n = LOAD):
+ var why = line_check(sim, f, a, b, m, once)
+ if why: return why
+ var r = state(f)
+ if not r.has("lines"): r.lines = []
+ if not once: sim.spend(f, "Components", 1)
+ var l = {"from": a, "to": b, "what": m, "once": once, "load": 0, "since": sim.turn, "due": sim.turn, "most": n}
+ r.lines.append(l)
+ fill(sim, f, l)
+ return ""
+
+static func fill(sim, f, l):
+ l.load = floorf(minf(l.most, purse(sim, f, l.what, l.from)))
+ if l.load < 1.0:
+  l.load = 0
+  return
+ charge(sim, f, l.what, int(l.load), l.from)
+ l.since = sim.turn
+ l.due = sim.turn + haul(sim, l.from, l.to)
+
+## An enemy fleet over either end, or raiders in the system, holds the freighters where they are.
+static func shut(sim, f, l):
+ for k in [l.from, l.to]:
+  if state(f).raid.has(k) or state(f).raid.has(sim.star_of(k)): return true
+  for id in f.war: if id < sim.players.size() and sim.players[id].has("realm") and sim.players[id].realm.fleet.any(func(s): return s.at == k and not s.to): return true
+ return false
+
+static func carry(sim, f):
+ var r = state(f)
+ for l in r.get("lines", []).duplicate():
+  if l.load > 0 and sim.turn >= l.due and not shut(sim, f, l):
+   put(sim, f, l.to, l.what, l.load)
+   l.load = 0
+   if l.once:
+    r.lines.erase(l)
+    sim.log_event(f.id, "Freight reached %s" % l.to)
+    continue
+  if l.load <= 0 and not l.once and not shut(sim, f, l): fill(sim, f, l)
 
 static func open(sim, f, scale):
  match scale:
@@ -104,6 +211,11 @@ static func footing(sim, f, scale, place):
  return "" if sim.cosmos.find(place) == 0 or f.stars.get("charted", {}).has(place) else "Chart this galaxy first"
 
 static func build_check(sim, f, k, place):
+ var why = plan_check(sim, f, k, place)
+ return why if why else dues(sim, f, STRUCTURES[k], place)
+
+## Whether an order can join the queue. What it costs is paid when its turn comes, so it may wait there for freight.
+static func plan_check(sim, f, k, place):
  var row = STRUCTURES[k]
  if kind(sim, row[0], place) not in row[4]: return "Cannot stand here"
  if not sim.has(row[1], f): return "Requires " + row[1]
@@ -111,32 +223,67 @@ static func build_check(sim, f, k, place):
  if foot: return foot
  if k in stands(f, place): return "Already built"
  if state(f).get("yard", []).any(func(j): return j.kind == k and j.place == place): return "Under construction"
- if k in WONDERS and taken(sim, k) >= 0: return "Built by %s" % sim.label(taken(sim, k))
- return dues(f, row)
+ return "Built by %s" % sim.label(taken(sim, k)) if k in WONDERS and taken(sim, k) >= 0 else ""
 
-static func dues(f, row):
- if f.stock.get("Components", 0) < row[2]: return "Needs %d components" % row[2]
- if purse(f, money(row[0])) < row[3]: return "Needs %d %s" % [row[3], money(row[0]).to_lower()]
+static func dues(sim, f, row, place):
+ for e in [["Components", row[2]], [money(row[0]), row[3]]]:
+  var got = purse(sim, f, e[0], place)
+  if got < e[1]: return "Needs %d %s here, has %d" % [e[1], e[0].to_lower(), int(got)]
  return ""
 
-static func pay(sim, f, row):
- sim.spend(f, "Components", row[2])
- charge(sim, f, money(row[0]), row[3])
+static func pay(sim, f, row, place):
+ charge(sim, f, "Components", row[2], place)
+ charge(sim, f, money(row[0]), row[3], place)
 
 static func build(sim, f, k, place):
- var why = build_check(sim, f, k, place)
- if why: return why
- pay(sim, f, STRUCTURES[k])
+ var why = plan_check(sim, f, k, place)
+ return why if why else order(sim, f, k, place)
+
+static func order(sim, f, k, place):
  var r = state(f)
  if not r.has("yard"): r.yard = []
- r.yard.append({"kind": k, "place": place, "since": sim.turn, "due": sim.turn + term(k)})
+ r.yard.append({"kind": k, "place": place, "since": -1, "due": -1})
+ start(sim, f, place)
  return ""
 
+static func queue(f, place): return state(f).get("yard", []).filter(func(j): return j.place == place)
+static func costs(sim, k): return STRUCTURES[k] if STRUCTURES.has(k) else (PROJECTS[k] if PROJECTS.has(k) else ["planetary", "", hull(sim, k), 0])
+
+## The first order of a place begins as soon as its store can pay for it.
+static func start(sim, f, place):
+ var line = queue(f, place)
+ if line.is_empty() or line[0].due >= 0: return
+ var row = costs(sim, line[0].kind)
+ if dues(sim, f, row, place): return
+ pay(sim, f, row, place)
+ line[0].since = sim.turn
+ line[0].due = sim.turn + term(line[0].kind)
+
+## Struck from the queue. What was paid goes back into the store.
+static func cancel(sim, f, j):
+ var row = costs(sim, j.kind)
+ if j.due >= 0:
+  put(sim, f, j.place, "Components", row[2])
+  put(sim, f, j.place, money(row[0]), row[3])
+ state(f).yard.erase(j)
+ start(sim, f, j.place)
+
+static func sooner(f, j):
+ var y = state(f).yard
+ var line = queue(f, j.place)
+ var at = line.find(j)
+ if at < 2 and line[0].due >= 0 or at < 1: return
+ var a = y.find(line[at - 1])
+ var b = y.find(j)
+ y[a] = j
+ y[b] = line[at - 1]
+
 ## Turns of work, by size.
-static func term(k): return 2 + ceili(STRUCTURES[k][2] / 2.5) if STRUCTURES.has(k) else 4
+static func term(k): return 2 + ceili(STRUCTURES[k][2] / 2.5) if STRUCTURES.has(k) else (PROJECTS[k][5] if PROJECTS.has(k) else 4)
 
 static func raise(sim, f, j):
  var r = state(f)
+ if PROJECTS.has(j.kind): return finish(sim, f, j)
  if not STRUCTURES.has(j.kind):
   sim.uid += 1
   var u = {"owner": f.id, "kind": j.kind, "at": f.home, "hp": 100, "mp": 0, "xp": 0, "rank": 0, "force": 1, "supply": -1, "defend": false, "uid": sim.uid, "road": false}
@@ -153,16 +300,11 @@ static func ships(sim, f): return sim.UNITS.keys().filter(func(k): return sim.UN
 static func hull(sim, k): return 1 + ceili(sim.UNITS[k][1] / 45.0)
 static func ship_check(sim, f, k, place):
  if "Orbital shipyard" not in stands(f, place): return "Needs an orbital shipyard here"
- if state(f).get("yard", []).any(func(j): return j.place == place and not STRUCTURES.has(j.kind)): return "The slips are busy"
- if f.stock.get("Components", 0) < hull(sim, k): return "Needs %d components" % hull(sim, k)
  return ""
 static func ship(sim, f, k, place):
  var why = ship_check(sim, f, k, place)
  if why: return why
- sim.spend(f, "Components", hull(sim, k))
- if not state(f).has("yard"): state(f).yard = []
- state(f).yard.append({"kind": k, "place": place, "since": sim.turn, "due": sim.turn + term(k)})
- return ""
+ return order(sim, f, k, place)
 
 static func might(sim, f, s): return power(sim, s) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0))
 static func shield(f, place): return 90.0 if "Orbital battery" in stands(f, place) else 0.0
@@ -199,7 +341,7 @@ static func strike(sim, f, s):
   if guard: s.unit.hp -= clampi(int(28.0 * guard / mine), 8, 60)
   if s.unit.hp <= 0: return lost(sim, f, s, "to the battery at " + s.at)
   g.realm.built[s.at].erase(k)
-  sim.gain(f, "Components", 1 + int(STRUCTURES[k][2] / 3.0))
+  put(sim, f, s.at, "Components", 1 + int(STRUCTURES[k][2] / 3.0))
   sim.log_event(f.id, "%s destroyed at %s   ·   salvage taken" % [k, s.at])
   sim.log_event(g.id, "%s destroyed your %s at %s" % [sim.label(f.id), k.to_lower(), s.at])
   return ""
@@ -314,38 +456,46 @@ static func think(sim, f):
     if goal == "": for p in sim.players[id].realm.built: if kind(sim, "planetary", p) != "" and sim.sky_of(p).own and p != "Star": goal = p
    if goal and goal != s.at: send(sim, f, s, goal)
  if (sim.turn + f.id) % 3: return
+ # Whatever piles up abroad is brought home.
+ for k in r.get("stores", {}): for m in r.stores[k]: if r.stores[k][m] >= 6 and m != "Components" and line_check(sim, f, k, sim.system.bodies[2].name, m, false) == "": open_line(sim, f, k, sim.system.bodies[2].name, m, false)
  var spare = f.stock.get("Components", 0)
  if spare < 3: return
  for k in STRUCTURES:
   var row = STRUCTURES[k]
   if row[0] != "planetary" or not sim.has(row[1], f) or spare < row[2] + 2: continue
-  for place in ["Star", sim.system.bodies[2].name, "Moon", "Belt", "Titanus", "Glacier"]:
-   if build_check(sim, f, k, place) == "":
+  for place in ["Star", sim.system.bodies[2].name, "Moon", sim.system.part("Belt"), sim.system.part("Titanus"), sim.system.part("Glacier")]:
+   var why = build_check(sim, f, k, place)
+   if why == "":
     build(sim, f, k, place)
+    return
+   # Freight goes ahead of the builders.
+   if why.begins_with("Needs") and not home(sim, place) and r.Energy >= row[3]:
+    if r.get("lines", []).any(func(l): return l.once and l.to == place): return
+    for e in [["Components", row[2]], ["Energy", row[3]]]: if purse(sim, f, e[0], place) < e[1]: open_line(sim, f, sim.system.bodies[2].name, place, e[0], true, e[1])
     return
  if r.fleet.size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
   var kinds = ships(sim, f)
-  if kinds and spare >= hull(sim, kinds.back()) + 2: ship(sim, f, kinds.back(), place)
+  if kinds and spare >= hull(sim, kinds.back()) + 2 and ship_check(sim, f, kinds.back(), place) == "" and queue(f, place).is_empty() and home(sim, place): ship(sim, f, kinds.back(), place)
 
 
 static func project_check(sim, f, k, place):
+ var why = task_check(sim, f, k, place)
+ return why if why else dues(sim, f, PROJECTS[k], place)
+
+static func task_check(sim, f, k, place):
  var row = PROJECTS[k]
  if kind(sim, row[0], place) not in row[4]: return "Cannot be done here"
  if not sim.has(row[1], f): return "Requires " + row[1]
  var foot = footing(sim, f, row[0], place)
  if foot: return foot
  if not row[8] and k in state(f).done: return "Already done"
- if state(f).work.any(func(w): return w.kind == k and (w.place == place or not row[8])): return "Under way"
+ if (state(f).work + state(f).get("yard", [])).any(func(w): return w.kind == k and (w.place == place or not row[8])): return "Under way"
  if k == "Lantern" and node_of(sim, place) not in state(f).hush: return "The Hush is not here"
- return dues(f, row)
+ return ""
 
 static func begin(sim, f, k, place):
- var why = project_check(sim, f, k, place)
- if why: return why
- pay(sim, f, PROJECTS[k])
- state(f).work.append({"kind": k, "place": place, "since": sim.turn, "due": sim.turn + PROJECTS[k][5]})
- sim.log_event(f.id, "%s begins at %s" % [k, place])
- return ""
+ var why = task_check(sim, f, k, place)
+ return why if why else order(sim, f, k, place)
 
 static func finish(sim, f, w):
  var r = state(f)
@@ -418,7 +568,7 @@ static func trip(sim, f, s, place):
   "planetary":
    var plan = sim.sky_of(place).transfer(place, sim.turn, s.at)
    # Helium-3 in the stockpile burns hot enough to skip the wait for a window.
-   return maxi(1, plan[0] + (0 if f.stock.get("Helium-3", 0) >= 1 else plan[1]) - int(has(f, "Fuel depot")) - int("Lunar port" in f.projects) - int("Spacewalk" in f.projects and speed(sim, s) > 5))
+   return maxi(1, plan[0] + (0 if purse(sim, f, "Helium-3", s.at) >= 1 else plan[1]) - int(has(f, "Fuel depot")) - int("Lunar port" in f.projects) - int("Spacewalk" in f.projects and speed(sim, s) > 5))
   "stellar":
    var gx = sim.galaxy
    var ly = gx.systems[gx.find(place)].pos.distance_to(gx.systems[gx.find(s.at)].pos)
@@ -434,15 +584,21 @@ static func send_check(sim, f, s, place):
  if s.scale == "planetary" and sim.sky_of(place) != sim.sky_of(s.at): return "In another star system. Leave for the stars first"
  if s.scale == "stellar" and not open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
  if kind(sim, s.scale, place) == "": return "Nothing to orbit there"
- if purse(f, money(s.scale)) < fare(s): return "Needs %d %s" % [fare(s), money(s.scale).to_lower()]
+ if purse(sim, f, money(s.scale), s.at) < fare(s) and s.get("tank", 0) < 1: return "The tank is empty and %s has no %s" % [s.at, money(s.scale).to_lower()]
  return ""
 
 static func send(sim, f, s, place):
  var why = send_check(sim, f, s, place)
  if why: return why
- charge(sim, f, money(s.scale), fare(s))
+ # Fuel comes from the store of the place left behind, which also fills the tank. Where there is none, the tank is what is left.
+ if purse(sim, f, money(s.scale), s.at) >= fare(s):
+  charge(sim, f, money(s.scale), fare(s), s.at)
+  while s.get("tank", 0) < 3 and purse(sim, f, money(s.scale), s.at) >= fare(s) * 3:
+   charge(sim, f, money(s.scale), fare(s), s.at)
+   s.tank = s.get("tank", 0) + 1
+ else: s.tank -= 1
  var time = trip(sim, f, s, place)
- if s.scale == "planetary" and f.stock.get("Helium-3", 0) >= 1: sim.spend(f, "Helium-3", 1)
+ if s.scale == "planetary" and purse(sim, f, "Helium-3", s.at) >= 1: charge(sim, f, "Helium-3", 1, s.at)
  s.to = place
  s.since = sim.turn
  s.due = sim.turn + time
@@ -482,7 +638,7 @@ static func claim_check(sim, f, place):
  if not f.stars.probed.has(place): return "Survey it first"
  if not in_reach(sim, f, place): return "Out of reach. Build a relay nearer"
  var c = claim_cost(f)
- if purse(f, "Antimatter") < c: return "Needs %d antimatter" % c
+ if purse(sim, f, "Antimatter") < c: return "Needs %d antimatter at home" % c
  return ""
 
 static func claim(sim, f, place):
@@ -562,17 +718,26 @@ static func turn(sim, f):
  var r = state(f)
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, f.id, "realms"])
- var got = income(sim, f)
- for m in ["Energy", "Dark energy"]: r[m] = minf(999.0, r[m] + got[m])
- # Whole grams only. What is left of a gram waits for the next turn.
- r.dust = r.get("dust", 0.0) + got.Antimatter
- if r.dust >= 1.0: sim.gain(f, "Antimatter", int(r.dust))
- r.dust = fposmod(r.dust, 1.0)
- for place in r.built: if not r.raid.has(place): for k in r.built[place]: for g in STRUCTURES[k][5]: if g not in ["food", "prod", "sch"] and not got.has(g): sim.gain(f, g, STRUCTURES[k][5][g])
+ var dark = sim.turn - r.storm < 3
+ var here = sim.system.bodies[2].name
+ if not dark: put(sim, f, here, "Energy", 1.0)
+ if open(sim, f, "stellar"):
+  put(sim, f, here, "Antimatter", 1.0)
+  for k in r.claims: if not r.raid.has(k): put(sim, f, k, "Antimatter", 0.5)
+ var net = network(sim, f) if open(sim, f, "galactic") else {}
+ for k in f.stars.get("charted", {}): if net.has(node_of(sim, k)): put(sim, f, here, "Dark energy", 1.0)
+ # What a work makes lies where it stands. Only filaments carry by themselves.
+ for place in r.built: if not r.raid.has(place): for k in r.built[place]: for g in STRUCTURES[k][5]:
+  if g in ["food", "prod", "sch"] or g == "Energy" and dark: continue
+  if STRUCTURES[k][0] != "galactic": put(sim, f, place, g, STRUCTURES[k][5][g])
+  elif net.has(node_of(sim, place)): put(sim, f, here, g, STRUCTURES[k][5][g])
+ carry(sim, f)
  for j in r.get("yard", []).duplicate():
-  if sim.turn < j.due: continue
+  if j.due < 0: start(sim, f, j.place)
+  if j.due < 0 or sim.turn < j.due: continue
   r.yard.erase(j)
   raise(sim, f, j)
+  start(sim, f, j.place)
  # A shipyard mends what lies beside it, and rest does the same more slowly.
  for s in r.fleet: if not s.to and s.get("flash", -9) < sim.turn - 1: s.unit.hp = mini(100, s.unit.hp + (25 if "Orbital shipyard" in stands(f, s.at) else 8))
  for s in r.fleet:
@@ -604,7 +769,7 @@ static func raids(sim, f, r, rng):
   for s in fleet_at(f, "stellar", place): s.unit.hp = maxi(10, s.unit.hp - 12)
   if r.raid[place] > 0.0: continue
   r.raid.erase(place)
-  sim.gain(f, "Antimatter", 6)
+  put(sim, f, place, "Antimatter", 6)
   sim.honor(f, 6)
   sim.log_event(f.id, "Raiders driven from %s   ·   +6 antimatter" % place)
  if r.get("peace", false) or r.claims.size() < 2 or rng.randf() > 0.07: return

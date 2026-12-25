@@ -18,6 +18,20 @@ var own = true
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
 ## The worlds around another star, the same each time its name is asked. Warmth decides what can form where.
+## What a living world is like: how its land lies, one or two climates, and its size. Any land goes with any climate.
+const LAY = [["Ocean world", 0.07, {"arcs": 2.0}], ["Island world", 0.15, {"arcs": 3.0, "fray": 1.3}], ["Archipelago", 0.26, {"fray": 1.5, "rifts": 1.3}], ["Earth-like", 0.36, {}], ["Continents", 0.44, {}], ["Inland seas", 0.5, {"rifts": 2.0, "basins": 2.4}], ["Pangaea", 0.56, {}], ["Dry land", 0.82, {"basins": 1.6}]]
+const CLIMES = {"Temperate": [0.0, 0.0], "Desert": [0.16, -0.4], "Ice": [-0.5, 0.0], "Swamp": [0.08, 0.4], "Volcanic": [0.12, -0.1], "Forest": [-0.03, 0.26], "Jungle": [0.2, 0.36], "Savannah": [0.12, -0.12], "Tundra": [-0.3, 0.05]}
+static func nature(rng):
+ var lay = LAY[rng.randi() % LAY.size()]
+ var names = CLIMES.keys()
+ var a = names[rng.randi() % names.size()]
+ var climes = [a]
+ if rng.randf() < 0.45:
+  var b = names[rng.randi() % names.size()]
+  if b != a: climes.append(b)
+ return {"lay": lay[0], "land": lay[1], "opts": lay[2], "climes": climes, "size": rng.randf(),
+  "words": (" and ".join(climes).to_lower().capitalize().replace(" And ", " and ") + ", " + lay[0].to_lower())}
+
 func foreign(row, s):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([s, row.name, "worlds"])
@@ -38,6 +52,9 @@ func foreign(row, s):
   var kind = "Terrestrial" if living or a < warm * 2.4 else ["Gas giant", "Gas giant", "Ice giant", "Dwarf"][rng.randi() % 4]
   var b = {"name": "%s %s" % [row.name, NUMERALS[i]], "kind": kind, "a": a, "phase": rng.randf() * TAU, "period": 8.0 * pow(a, 1.5), "moons": [], "home": false, "living": living, "seed": rng.randi() % 100000,
    "radius": {"Terrestrial": 0.3, "Gas giant": 0.9, "Ice giant": 0.62, "Dwarf": 0.16}[kind] * rng.randf_range(0.75, 1.25)}
+  if living:
+   b.nature = nature(rng)
+   b.radius = 0.17 + 0.17 * b.nature.size
   b.skin = {"Terrestrial": "veil" if a < warm * 0.6 and rng.randf() < 0.4 else ("ember" if a < warm * 0.7 else "rust"), "Gas giant": ["titanus", "ochre"][rng.randi() % 2], "Ice giant": ["glacier", "rime"][rng.randi() % 2], "Dwarf": "wanderer"}[kind]
   b.tint = Color.from_hsv(rng.randf(), rng.randf_range(0.05, 0.38), 1.0)
   b.ringed = kind == "Gas giant" and rng.randf() < 0.35
@@ -49,7 +66,37 @@ func foreign(row, s):
 
 func home_body(): return bodies[2].name if own else (bodies[0].name if bodies else key)
 
-func generate(s):
+## Our own system, for the Earth map: true distances, true places on their orbits at the year 2000, and true tilts to come with them.
+## name, the made-up world it is drawn and planned like, distance, longitude in degrees, size on the map, moons as [name, skin, size, days]
+const SOL = [["Mercury", "Ember", 0.387, 252.3, 0.13, []], ["Venus", "Veil", 0.723, 182.0, 0.3, []], ["Earth", "Home", 1.0, 100.5, 0.32, [["Moon", "moon", 0.087, 27.3]]],
+ ["Mars", "Rust", 1.524, 355.4, 0.17, [["Phobos", "wanderer", 0.04, 9.0], ["Deimos", "wanderer", 0.035, 14.0]]], ["Asteroid belt", "Belt", 2.77, 0.0, 0.0, []],
+ ["Jupiter", "Titanus", 5.203, 34.4, 1.0, [["Io", "sulfur", 0.12, 12.0], ["Europa", "icemoon", 0.11, 20.0], ["Ganymede", "moon", 0.16, 32.0], ["Callisto", "wanderer", 0.15, 50.0]]],
+ ["Saturn", "Ochre", 9.537, 49.9, 0.85, [["Enceladus", "icemoon", 0.07, 14.0], ["Rhea", "moon", 0.09, 22.0], ["Titan", "veil", 0.16, 40.0], ["Iapetus", "wanderer", 0.09, 60.0]]],
+ ["Uranus", "Glacier", 19.19, 313.2, 0.6, [["Miranda", "icemoon", 0.06, 12.0], ["Titania", "moon", 0.1, 26.0], ["Oberon", "moon", 0.1, 36.0]]], ["Neptune", "Rime", 30.07, 304.9, 0.58, [["Triton", "icemoon", 0.13, 20.0]]],
+ ["Pluto", "Wanderer", 39.48, 238.9, 0.09, [["Charon", "moon", 0.06, 22.0]]]]
+func sol():
+ bodies.clear()
+ star = {"name": "Sol", "class": "G2"}
+ for e in SOL:
+  var kind = {"Belt": "Belt", "Titanus": "Gas giant", "Ochre": "Gas giant", "Glacier": "Ice giant", "Rime": "Ice giant", "Wanderer": "Dwarf"}.get(e[1], "Terrestrial")
+  var b = {"name": e[0], "base": e[1], "kind": kind, "a": e[2], "phase": deg_to_rad(e[3]), "period": 8.0 * pow(e[2], 1.5), "radius": e[4], "moons": [], "home": e[1] == "Home"}
+  for m in e[5].size():
+   var n = e[5][m]
+   b.moons.append({"name": n[0], "skin": n[1], "kind": "Moon", "r": 0.6 + m * 0.35 + b.radius, "phase": m * 2.1, "period": n[3] / 12.0, "radius": n[2]})
+  bodies.append(b)
+ bodies.append({"name": "Halley's Comet", "base": "Comet Ilar", "kind": "Comet", "a": 17.8, "phase": 2.0, "period": 8.0 * pow(17.8, 1.5), "radius": 0.09, "moons": [], "home": false, "ecc": 0.967})
+ return bodies
+
+## The world that plays a part in every home system, whatever it is called there.
+func part(k):
+ for b in bodies: if b.get("base", b.name) == k: return b.name
+ return k
+func base(name):
+ var b = find(name)
+ return b.get("base", name) if b else name
+
+func generate(s, real = false):
+ if real: return sol()
  var rng = RandomNumberGenerator.new()
  rng.seed = s * 31 + 7
  bodies.clear()

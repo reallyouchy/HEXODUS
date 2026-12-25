@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, shadows_disabled;
 // Sea and lakes. Everything that colours the water is blended across cells before it gets here:
 // COLOR = reef, weed, silt, lake; UV.y = sheer coast; UV2 = depth, warmth.
+uniform float foreign=0.;
+uniform vec3 sea_tone : source_color=vec3(.1,.2,.4);
+uniform vec3 shoal_tone : source_color=vec3(.2,.5,.5);
 uniform float night;
 uniform float moonlit=0.;
 uniform float reveal=0.;
@@ -121,6 +124,11 @@ void fragment(){
 	col=mix(col,vec3(.93,.96,.96),foam*.86);
 	float orbit=smoothstep(7.,22.,dist);
 	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
+	if(foreign>.5){
+		float light=dot(col,vec3(.3,.59,.11));
+		vec3 hue=mix(shoal_tone,sea_tone,smoothstep(.0,.16,depth));
+		col=mix(col,hue*(.45+2.2*light),.88*(1.-foam));
+	}
 	ALBEDO=col*(1.-.2*night);
 	ROUGHNESS=mix(mix(.13,.3,orbit),.7,foam);
 	SPECULAR=.55*(1.-foam);

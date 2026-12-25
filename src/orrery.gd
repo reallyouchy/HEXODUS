@@ -34,23 +34,27 @@ func world_mat(name, kind, order = 0):
  mat.shader = preload("res://art/world.gdshader")
  var b = system.find(name)
  if b and b.get("living", false): return living_mat(b)
- var k = b.skin if b and b.has("skin") else SKIN.get(name, ["moon", "icemoon", "sulfur"][order % 3] if kind == "Moon" else "ember")
+ var k = b.skin if b and b.has("skin") else SKIN.get(system.base(name), ["moon", "icemoon", "sulfur"][order % 3] if kind == "Moon" else "ember")
  mat.set_shader_parameter("map", load("res://art/space/%s.webp" % k))
  if b and b.has("tint"): mat.set_shader_parameter("tint", b.tint)
  # Craters belong on dead rock. The home world wears its own map and none of them.
  if name != system.home_body() and ResourceLoader.exists("res://art/space/%s_n.webp" % k) or not system.own and ResourceLoader.exists("res://art/space/%s_n.webp" % k):
   mat.set_shader_parameter("bump", load("res://art/space/%s_n.webp" % k))
   mat.set_shader_parameter("relief", 0.9)
- if AIR.has(name): mat.set_shader_parameter("air", AIR[name])
+ if AIR.has(system.base(name)): mat.set_shader_parameter("air", AIR[system.base(name)])
  return mat
 
 ## A living world of another star, in the colours of its own leaf, soil and sea.
 func living_mat(b):
- var w = sim.Aliens.wild(sim, system.star.name)
+ var w = sim.Aliens.wild(sim, b.name)
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/terra.gdshader")
  var q = sim.Aliens.of(sim, system.star.name)
- for e in [["seed", fposmod(b.seed * 0.137, 60.0)], ["level", 0.44 + 0.12 * fposmod(b.seed * 0.01, 1.0)], ["sea", w.sea], ["shore", w.sand], ["leaf", w.leaf], ["plain", w.leaf.lerp(w.sand, 0.55)], ["rock", w.rock], ["air", w.air], ["cloud", preload("res://art/space/clouds.webp")],
+ var n = b.nature
+ var pal = sim.Aliens.palette(w, ["Desert", "Savannah", "Grassland", "Forest", "Jungle", "Swamp", "Marsh", "Taiga", "Tundra", "Ice", "Bog"])
+ var reign = sim.Planet.REIGN.get(n.climes[0], ["Desert", "Grassland", "Forest", "Tundra"])
+ var other = sim.Planet.REIGN.get(n.climes.back(), reign)
+ for e in [["seed", fposmod(b.seed * 0.137, 60.0)], ["level", lerpf(0.68, 0.3, n.land)], ["sea", w.sea], ["shore", w.sand], ["leaf", pal[reign[2]]], ["plain", pal[other[1 if n.climes.size() > 1 else 0]]], ["rock", w.rock], ["air", w.air], ["cloud", preload("res://art/space/clouds.webp")],
   ["lights", clampf((sim.Aliens.age(sim, q) - 3) / 8.0, 0.0, 1.3) if q else 0.0]]: mat.set_shader_parameter(e[0], e[1])
  return mat
 
@@ -194,21 +198,21 @@ func build(sys, s):
   var r = maxf(0.2, b.radius) if b.kind != "Comet" else 0.1
   holder.set_meta("wide", r)
   var axis = Node3D.new()
-  axis.rotation = Vector3(0.0, 0.7, LEAN.get(b.name, 0.08))
+  axis.rotation = Vector3(0.0, 0.7, LEAN.get(b.get("base", b.name), 0.08))
   holder.add_child(axis)
   var mat = world_mat(b.name, b.kind)
   if b.home and system.own: home_paint(mat)
   var m = ball(r, mat, 72 if b.radius > 0.5 or b.home else 48)
   axis.add_child(m)
   dress[b.name] = {"ball": m, "mat": mat, "axis": axis, "r": r}
-  if AIR.has(b.name) and AIR[b.name].a >= 0.3:
+  if AIR.has(b.get("base", b.name)) and AIR[b.get("base", b.name)].a >= 0.3:
    var am = ShaderMaterial.new()
    am.shader = preload("res://art/air.gdshader")
-   am.set_shader_parameter("tint", AIR[b.name])
+   am.set_shader_parameter("tint", AIR[b.get("base", b.name)])
    holder.add_child(ball(r * 1.05, am, 48))
-  if b.name in ["Ochre", "Glacier"] or b.get("ringed", false):
-   var a = r * (1.28 if b.name != "Glacier" else 1.7)
-   var z = r * (2.3 if b.name != "Glacier" else 1.8)
+  if b.get("base", b.name) in ["Ochre", "Glacier"] or b.get("ringed", false):
+   var a = r * (1.28 if b.get("base", b.name) != "Glacier" else 1.7)
+   var z = r * (2.3 if b.get("base", b.name) != "Glacier" else 1.8)
    var ring_ = MeshInstance3D.new()
    ring_.mesh = annulus(a, z)
    var rm = ShaderMaterial.new()
@@ -218,11 +222,11 @@ func build(sys, s):
    ring_.material_override = rm
    axis.add_child(ring_)
    dress[b.name].ring = rm
-   if b.name != "Glacier":
+   if b.get("base", b.name) != "Glacier":
     mat.set_shader_parameter("ring_in", a)
     mat.set_shader_parameter("ring_out", z)
   if b.kind == "Comet": add_tails(holder)
-  var name = title("Home" if b.home else b.name, Color("7deedb") if b.home else Color("d9e4ee"), 24 if b.home else 20, -16)
+  var name = title(b.name, Color("7deedb") if b.home else Color("d9e4ee"), 24 if b.home else 20, -16)
   holder.add_child(name)
   labels[b.name] = name
   for j in b.moons.size():
@@ -519,8 +523,8 @@ func place():
   elif e.has("tour"):
    var stops = ["Home", "Rust", "Titanus", "Ochre", "Glacier", "Rime"]
    var f = clampf((here - e.tour[0]) / maxf(1.0, e.tour[1] - e.tour[0]), 0.0, 0.999) * (stops.size() - 1)
-   var a = spot_of(system.bodies[2].name if int(f) == 0 else stops[int(f)], here)
-   var b = spot_of(stops[int(f) + 1], here)
+   var a = spot_of(system.bodies[2].name if int(f) == 0 else system.part(stops[int(f)]), here)
+   var b = spot_of(system.part(stops[int(f) + 1]), here)
    fly(e.node, a.lerp(b, fposmod(f, 1.0)) + Vector3(0, 0.5, 0), b, b)
 
 func fly(node, at, ahead, goal):

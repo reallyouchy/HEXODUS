@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+uniform float foreign=0.;
 uniform float autumn;
 uniform float frost;
 uniform float breeze=1.;
@@ -136,6 +137,12 @@ void fragment(){
 	float base=1.-smoothstep(.0,.22,local_pos.y+.04*sin(local_pos.x*40.+seed*9.));
 	col=mix(col,soil*.8,base*(leafy>.5?.7:.85)*site_w);
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
+	if(foreign>.5){
+		// Leaves lean away from the colour of the soil they stand in, so a wood reads against its ground.
+		float light=dot(col,vec3(.3,.59,.11));
+		vec3 hue=mix(soil,soil.gbr,.45*leafy);
+		col=mix(col,hue*(light/max(.06,dot(hue,vec3(.3,.59,.11)))),(leafy>.5?.85:.4)*site_w);
+	}
 	ALBEDO=col*.88;
 	EMISSION=col*.012*(1.-night*.84);
 	ROUGHNESS=1.;

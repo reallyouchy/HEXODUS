@@ -862,7 +862,7 @@ func generate(s, settings = {}):
   alien(opts.type)
   settle_lakes()
  else:
-  place_naturals(terra_map)
+  if opts.get("wonders", true): place_naturals(terra_map)
   if terra_map: Earth.settle(self, starts)
   settle_lakes()
   shape_rivers()
@@ -2408,7 +2408,26 @@ func restore():
 
 ## Crops colour the ground only where a farm or plantation has been built.
 const STAND = {"Wheat": Color("c9a03c"), "Barley": Color("bfa858"), "Rice": Color("7fae45"), "Corn": Color("7f963a"), "Cotton": Color("b9b48c"), "Sugar": Color("86a848"), "Potatoes": Color("5f7a38"), "Tea": Color("3f7a34"), "Salt": Color("e6dfd2")}
+## Bends a finished map to the climates of another world. Where there are two, each holds its own reaches of the land.
+const REIGN = {"Desert": ["Desert", "Desert", "Desert", "Savannah"], "Ice": ["Tundra", "Ice", "Ice", "Taiga"], "Swamp": ["Grassland", "Marsh", "Swamp", "Bog"], "Volcanic": ["Desert", "Savannah", "Grassland", "Forest"],
+ "Forest": ["Grassland", "Forest", "Forest", "Taiga"], "Jungle": ["Savannah", "Jungle", "Jungle", "Swamp"], "Savannah": ["Desert", "Savannah", "Savannah", "Grassland"], "Tundra": ["Tundra", "Tundra", "Taiga", "Bog"]}
+func reign(climes):
+ var split = noise(1.3, 977, 2)
+ var land = range(tiles.size()).filter(func(i): return not tiles[i].water)
+ land.sort_custom(func(a, b): return tiles[a].wet < tiles[b].wet)
+ for k in land.size():
+  var t = tiles[land[k]]
+  var c = climes[0] if climes.size() < 2 or split.get_noise_3dv(t.p) > 0.0 else climes[1]
+  if not REIGN.has(c): continue
+  # The poles keep their ice unless the whole world is hot.
+  if t.bio in ["Ice", "Ice sheet"] and c not in ["Desert", "Volcanic", "Jungle"]: continue
+  t.bio = REIGN[c][mini(3, int(4.0 * k / land.size()))]
+  if c == "Volcanic" and t.kind == "Mountains" and hash([land[k], world_seed]) % 3 == 0: t.kind = "Volcano"
+
+## A living world of another star brings its own colours, one for each kind of country.
+var palette = {}
 func color(t):
+ if palette: return palette.get(t.kind if t.kind in ["Mountains", "Volcano"] else t.bio, palette.get("Grassland")) if not t.water else palette.Sea.lerp(palette.Shoal, float(t.kind == "Shallow ocean"))
  var base = ground_color(t)
  if t.improvement in ["Farm", "Plantation"] and STAND.has(t.res) and not t.water and not t.has("natural_id"): return base.lerp(STAND[t.res], 0.45)
  return base

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // Continuous planet surface. COLOR carries the blended biome color and river wetness in alpha.
 // UV holds (cell, neighbor across this wedge's edge); UV2.x is 1 at a cell center, 0 on its edge.
+uniform float foreign=0.;
 uniform float season;
 uniform float cell_width=.7;
 uniform float land_scale=1.;
@@ -1255,6 +1256,13 @@ void fragment(){
 		float ky=dot(dFdy(n0),dpy)/max(1e-7,dot(dpy,dpy));
 		float k=clamp(kx+ky,-60.,60.);
 		col*=1.-.24*smoothstep(3.,30.,-k)+.06*smoothstep(3.,30.,k);
+	}
+	// Another star's country keeps the light and shade of the ground and takes its hue from its own palette.
+	if(foreign>.5&&alt>=-.02){
+		const vec3 w3=vec3(.3,.59,.11);
+		vec3 own_hue=COLOR.rgb;
+		float light=dot(col,w3),was=max(.05,dot(own_hue,w3));
+		col=mix(col,own_hue*mix(light/was,1.,.45)*(.72+.9*light),.86);
 	}
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;

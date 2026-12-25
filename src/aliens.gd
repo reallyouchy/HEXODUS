@@ -24,6 +24,17 @@ static func wild(sim, name):
   "sea": Color.from_hsv(sea, r.randf_range(0.45, 0.75), r.randf_range(0.28, 0.5)), "sand": Color.from_hsv(fposmod(h + r.randf_range(-0.12, 0.2), 1.0), 0.35, 0.72), "rock": Color.from_hsv(fposmod(h + 0.5, 1.0), 0.14, 0.45),
   "air": Color.from_hsv(fposmod(sea + r.randf_range(-0.08, 0.08), 1.0), 0.5, 1.0), "hide": Color.from_hsv(r.randf(), r.randf_range(0.25, 0.6), r.randf_range(0.4, 0.8)), "stem": r.randi() % 4, "legs": [2, 4, 4, 6][r.randi() % 4], "seed": r.randi() % 100000}
 
+## Every kind of country on a living world in a colour of its own, so that a jungle there is not merely a green one.
+const TURN = {"Jungle": [0.0, 0.95, 0.62], "Rainforest": [0.03, 1.0, 0.55], "Forest": [0.08, 0.9, 0.7], "Grassland": [-0.09, 0.85, 1.15], "Savannah": [-0.17, 0.8, 1.25], "Desert": [0.31, 0.55, 1.5], "Taiga": [0.17, 0.75, 0.62], "Tundra": [0.42, 0.45, 1.1],
+ "Swamp": [0.55, 0.8, 0.55], "Marsh": [0.5, 0.8, 0.75], "Bog": [0.61, 0.7, 0.6], "Mangroves": [0.23, 0.9, 0.6], "Mountains": [0.5, 0.25, 0.8], "Volcano": [0.94, 0.7, 0.4], "Ice": [0.36, 0.2, 1.9], "Ice sheet": [0.36, 0.2, 1.9], "Glacier": [0.36, 0.25, 1.8], "Beach": [0.27, 0.45, 1.6], "Oasis": [0.12, 1.0, 1.0]}
+static func palette(w, bios):
+ var out = {}
+ for b in bios:
+  var e = TURN.get(b, [fposmod(hash(b) * 0.0137, 1.0), 0.6, 0.9])
+  out[b] = Color.from_hsv(fposmod(w.leaf.h + e[0], 1.0), clampf(w.leaf.s * e[1], 0.08, 0.9), clampf(w.leaf.v * e[2], 0.16, 0.92))
+ for b in ["Coral reef", "Reef"]: out[b] = w.bloom
+ return out
+
 ## The goods of the living worlds around a star, by their own names.
 static func goods(sim, name):
  var i = sim.galaxy.find(name)
@@ -67,17 +78,21 @@ static func of(sim, name):
 
 # ---- bodies put together from pieces
 
+## Plants stand in thousands and are cut from fewer faces than people and beasts.
+static var coarse = false
 static func ball(st, at, size, col, lean = 0.0):
+ var hi = 4 if coarse else 8
+ var round_ = 7 if coarse else 12
  var last = []
  var spin = Basis(Vector3.RIGHT, lean)
- for y in 9:
+ for y in hi + 1:
   var row = []
-  for x in 13:
-   var a = TAU * x / 12.0
-   var b = PI * y / 8.0
+  for x in round_ + 1:
+   var a = TAU * x / round_
+   var b = PI * y / hi
    var n = Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a))
    row.append([at + spin * (n * size), (spin * (n / size)).normalized()])
-  if last: for x in 12: for e in [last[x], last[x + 1], row[x], last[x + 1], row[x + 1], row[x]]: Stone.corner(st, e[0], e[1], col, 0)
+  if last: for x in round_: for e in [last[x], last[x + 1], row[x], last[x + 1], row[x + 1], row[x]]: Stone.corner(st, e[0], e[1], col, 0)
   last = row
 
 static func limb(st, pts, r0, r1, col):
@@ -173,6 +188,25 @@ static func figure(sp):
 
 ## A plant of a living world: [0] tree, [1] bush, [2] flower.
 static func plant(w, size_ = 0):
+ coarse = true
+ var out = plant_of(w, size_)
+ coarse = false
+ return out
+
+## The same world grows other things in other country: each kind of land has its own build of tree and its own leaf.
+const LANDS = [["Jungle", "Rainforest", "Mangroves"], ["Forest", "Taiga", "Redwoods"], ["Grassland", "Savannah", "Oasis"], ["Desert", "Beach", "Badlands"], ["Swamp", "Marsh", "Bog", "Tundra"]]
+static func land_of(bio):
+ for k in LANDS.size(): if bio in LANDS[k]: return k
+ return 2
+static func strain(w, k, soil):
+ var out = w.duplicate()
+ out.stem = (w.stem + k) % 4
+ out.seed = w.seed + 101 * k
+ out.leaf = Color.from_hsv(fposmod(soil.h + 0.09 + 0.05 * k, 1.0), clampf(soil.s + 0.12, 0.3, 0.9), clampf(soil.v * 0.95 + 0.06, 0.25, 0.85))
+ out.bloom = Color.from_hsv(fposmod(w.bloom.h + 0.17 * k, 1.0), 0.65, 0.95)
+ out.bark = w.bark.lerp(soil, 0.25)
+ return out
+static func plant_of(w, size_):
  var st = Stone.open()
  var r = RandomNumberGenerator.new()
  r.seed = w.seed + size_

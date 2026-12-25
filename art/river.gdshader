@@ -4,6 +4,9 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, s
 // UV: cell, square of the distance from midstream in half widths (1 is the water's edge).
 // NORMAL carries the way it flows. COLOR: climate, strength (0 where the sea or a lake takes over),
 // depth class, white water. UV2.x: discharge.
+uniform float foreign=0.;
+uniform vec3 sea_tone : source_color=vec3(.1,.2,.4);
+uniform vec3 shoal_tone : source_color=vec3(.2,.5,.5);
 uniform float night;
 uniform float moonlit=0.;
 uniform float golden=0.;
@@ -128,6 +131,11 @@ void fragment(){
 	float hand=1.-smoothstep(.0,.35,sea)*smoothstep(mix(1.,.0,smoothstep(.05,.9,sea)),1.02,shore);
 	ALPHA=clamp(a*hand*smoothstep(0.,1.,COLOR.g),0.,1.);
 	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
+	if(foreign>.5){
+		float light=dot(col,vec3(.3,.59,.11));
+		vec3 hue=mix(shoal_tone,sea_tone,smoothstep(.0,.16,depth));
+		col=mix(col,hue*(.45+2.2*light),.88);
+	}
 	ALBEDO=col*(1.-.2*night);
 	vec3 n=normalize(normalize(up_v)+vec3(fleck,0.)*(.55+.5*white)*(.35+.65*near)*water);
 	NORMAL=n;

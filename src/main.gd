@@ -291,6 +291,7 @@ func soundscape(delta):
  field.mix_field(g, sim, active, vol_amb, delta)
 
 func _process(delta):
+ thin_life()
  soundscape(delta)
  if map_due and Time.get_ticks_msec()>map_due:
   map_due=0
@@ -3883,6 +3884,8 @@ func fleet_bombard(c):
  var why = sim.Realms.bombard(sim, sim.p, s, c)
  if why == "": orrery.strike(at, true)
  realm_done(why, "%s burns under fire from the sky" % c.name, "impact")
+var freight_to = ""
+func open_line(a, b, m, once): realm_done(sim.Realms.open_line(sim, sim.p, a, b, m, once), "%s bound for %s" % [m, b], "whoosh")
 func realm_ship(k): realm_done(sim.Realms.ship(sim, sim.p, k, place_now()), sim.title(k) + " laid down")
 
 const RealmUI = preload("res://src/ui/realms.gd")
@@ -3922,7 +3925,7 @@ func redraw_realm():
   "galaxy": starmap.refresh()
   "cosmos": webmap.refresh()
 
-func realm_build(k): realm_done(sim.Realms.build(sim, sim.p, k, place_now()), k + " is under construction")
+func realm_build(k): realm_done(sim.Realms.build(sim, sim.p, k, place_now()), k + " ordered")
 func realm_begin(k): realm_done(sim.Realms.begin(sim, sim.p, k, place_now()), k + " begins")
 func claim_system(): realm_done(sim.Realms.claim(sim, sim.p, star_sel), star_sel + " is yours")
 func fleet_now():
@@ -3999,10 +4002,32 @@ func open_surface(name):
  var b = sim.sky_of(name).find(name)
  var host = sim.sky_of(name).parent_of(name)
  var alive = b and b.get("living", false)
- var key = {"ember": "Ember", "veil": "Veil", "rust": "Rust"}.get(b.get("skin", ""), "Wanderer") if b.has("skin") else name if WORLD_TYPES.has(name) else ("Moon" if host else "Moon")
+ var base = sim.sky_of(name).base(name)
+ var key = {"ember": "Ember", "sulfur": "Ember", "veil": "Veil", "rust": "Rust", "moon": "Moon"}.get(b.get("skin", ""), "Wanderer") if b.has("skin") else base if WORLD_TYPES.has(base) else ("Moon" if host else "Moon")
  var spec = WORLD_TYPES[key]
  var planet = sim.Planet.new()
- planet.generate(abs(hash(name)) % 999999 + 1, {"land": 1.0, "type": spec[0], "clouds": spec[1], "plates": 8, "terra": sim.terra_level(sim.p, name)} if not alive else {"land": 1.0, "clouds": 0.5, "plates": 9})
+ var plan = {"land": 1.0, "type": spec[0], "clouds": spec[1], "plates": 8, "terra": sim.terra_level(sim.p, name)}
+ # No world out here is larger than the one you came from.
+ var most = roundi(sqrt((sim.world.tiles.size() - 2) / 10.0))
+ var part = clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4
+ if alive:
+  var n = b.nature
+  plan = {"land": n.land, "clouds": 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
+  plan.merge(n.opts)
+  part = n.size
+  for c in n.climes:
+   plan.heat = plan.get("heat", 0.0) + sim.StarSystem.CLIMES[c][0] / n.climes.size()
+   plan.wet = plan.get("wet", 0.0) + sim.StarSystem.CLIMES[c][1] / n.climes.size()
+ plan.freq = clampi(roundi(lerpf(7.0, most, part)), 7, most)
+ planet.generate(abs(hash(name)) % 999999 + 1, plan)
+ if alive:
+  planet.reign(b.nature.climes)
+  var w = sim.Aliens.wild(sim, name)
+  var bios = {}
+  for t in planet.tiles: bios[t.bio] = true
+  planet.palette = sim.Aliens.palette(w, bios.keys() + ["Grassland", "Mountains", "Volcano"])
+  planet.palette.Sea = w.sea
+  planet.palette.Shoal = Color.from_hsv(fposmod(w.sea.h + 0.07, 1.0), w.sea.s * 0.75, minf(0.9, w.sea.v * 1.8))
  surf_tile = -1
  if surface == null:
   surface = Globe.new()
@@ -4029,6 +4054,7 @@ func open_surface(name):
   for t in planet.tiles:
    var green = 0.0
    for j in t.adj: green += float(not planet.tiles[j].water and planet.tiles[j].bio in ["Jungle", "Rainforest", "Forest", "Grassland", "Savannah"])
+   if not t.water: green += 0.5
    if green > best and absf(t.p.y) < 0.6:
     best = green
     surface.lat = asin(t.p.y)
@@ -4041,7 +4067,7 @@ func open_surface(name):
  body_sel = name
  place_habitats()
  if alive: sow_life(name)
- surface.sun.light_color = Color("fff2dc") if not alive else sim.Aliens.wild(sim, sim.star_of(name)).air.lerp(Color("fff2dc"), 0.45)
+ surface.sun.light_color = Color("fff2dc") if not alive else sim.Aliens.wild(sim, name).air.lerp(Color("fff2dc"), 0.45)
  mode = "surface"
  rebuild()
 
@@ -4050,32 +4076,54 @@ var life = null
 func sow_life(name):
  if is_instance_valid(life): life.queue_free()
  life = Node3D.new()
- surface.add_child(life)
- var w = sim.Aliens.wild(sim, sim.star_of(name))
- var kinds = [[sim.Aliens.plant(w, 0), 0.95, 1400], [sim.Aliens.plant(w, 1), 0.5, 900], [sim.Aliens.plant(w, 2), 0.42, 700], [sim.Aliens.beast(w), 0.5, 160]]
- var q = sim.Aliens.of(sim, sim.star_of(name))
- if q: kinds.append([sim.Aliens.figure(sim.Aliens.species(sim, q)), 0.55, 90])
- var land = range(surface.w.tiles.size()).filter(func(i): return not surface.w.tiles[i].water and surface.w.tiles[i].kind in ["Plains", "Hills"] and surface.w.tiles[i].bio not in ["Ice", "Glacier"])
- if land.is_empty(): return
+ surface.shell.add_child(life)
+ var w = sim.Aliens.wild(sim, name)
+ var A = sim.Aliens
+ var q = A.of(sim, sim.star_of(name))
  var rng = RandomNumberGenerator.new()
  rng.seed = hash(name)
- for k in kinds.size():
-  var mm = MultiMesh.new()
-  mm.transform_format = MultiMesh.TRANSFORM_3D
-  mm.mesh = kinds[k][0].mesh
-  mm.instance_count = kinds[k][2]
-  for j in kinds[k][2]:
-   var i = land[rng.randi() % land.size()]
-   # Woods stand close together where the ground is wet.
-   if k == 0 and surface.w.tiles[i].wet < 0.4: i = land[rng.randi() % land.size()]
-   var v = (surface.w.tiles[i].p + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * 0.26).normalized()
+ var pal = surface.w.palette
+ # [mesh, size, places] for every kind of plant in every kind of country, then beasts and people.
+ var sets = []
+ for k in A.LANDS.size():
+  var tiles = range(surface.w.tiles.size()).filter(func(i): var t = surface.w.tiles[i]; return not t.water and t.kind in ["Plains", "Hills"] and t.bio not in ["Ice", "Glacier"] and A.land_of(t.bio) == k)
+  if tiles.is_empty(): continue
+  var kin = A.strain(w, k, pal[surface.w.tiles[tiles[0]].bio])
+  # How many of each to a tile, thick in woods and thin on sand.
+  var many = [[7, 5, 3], [6, 4, 2], [1, 3, 7], [0.4, 1, 0.7], [1.5, 5, 3]][k]
+  for size in 3: sets.append([A.plant(kin, size), [0.95, 0.5, 0.42][size], tiles, mini(int(tiles.size() * many[size]), [2600, 2200, 1800][size])])
+  if k != 3: sets.append([A.beast(kin if k % 2 else w), 0.5, tiles, mini(60, tiles.size())])
+  if q and k in [1, 2]: sets.append([A.figure(A.species(sim, q)), 0.55, tiles, mini(60, tiles.size())])
+ for e in sets:
+  # Cut into eight parts, so that the far side of the world need not be drawn.
+  var parts = {}
+  for j in e[3]:
+   var i = e[2][rng.randi() % e[2].size()]
+   var v = (surface.w.tiles[i].p + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * 0.3).normalized()
+   var at = surface.w.locate(v, i)
+   if surface.w.tiles[at].water: continue
    var b = surface.pose(v) * Basis(Vector3.UP, rng.randf() * TAU)
-   mm.set_instance_transform(j, Transform3D(b.scaled_local(Vector3.ONE * kinds[k][1] * surface.cell_scale() * rng.randf_range(0.18, 0.3)), v * (surface.R + surface.scape.level(v, surface.w.locate(v, i)))))
-  var m = MultiMeshInstance3D.new()
-  m.multimesh = mm
-  m.material_override = sim.Aliens.skin()
-  life.add_child(m)
-  kinds[k][0].free()
+   var o = int(v.x > 0) + 2 * int(v.y > 0) + 4 * int(v.z > 0)
+   if not parts.has(o): parts[o] = []
+   parts[o].append(Transform3D(b.scaled_local(Vector3.ONE * e[1] * surface.cell_scale() * rng.randf_range(0.18, 0.3)), v * (surface.R + surface.scape.level(v, at))))
+  for o in parts:
+   var mm = MultiMesh.new()
+   mm.transform_format = MultiMesh.TRANSFORM_3D
+   mm.mesh = e[0].mesh
+   mm.instance_count = parts[o].size()
+   for j in parts[o].size(): mm.set_instance_transform(j, parts[o][j])
+   var m = MultiMeshInstance3D.new()
+   m.multimesh = mm
+   m.material_override = A.skin()
+   m.set_meta("way", Vector3(1 if o & 1 else -1, 1 if o & 2 else -1, 1 if o & 4 else -1).normalized())
+   life.add_child(m)
+  e[0].free()
+
+## Whatever stands behind the curve of the world is left out of the picture.
+func thin_life():
+ if not is_instance_valid(life) or not surface.visible: return
+ var axis = life.global_basis.inverse() * (surface.cam.global_position - life.global_position).normalized()
+ for m in life.get_children(): m.visible = m.get_meta("way").dot(axis) > -0.35
 
 func close_surface():
  surface.visible = false
@@ -4097,7 +4145,7 @@ func surface_panel():
  var star = sim.star_of(body_sel)
  var alive = sim.sky_of(body_sel).find(body_sel) and sim.sky_of(body_sel).find(body_sel).get("living", false)
  if alive: parts = parts.map(func(b): return "%s %s" % [star, b.to_lower()])
- ui.txt(top, body_sel + "   ·   " + ", ".join(parts.slice(0, 3)), 72, 10, 1100, 40, 22, ui.PALE, true)
+ ui.txt(top, body_sel + "   ·   " + (sim.sky_of(body_sel).find(body_sel).nature.words + "   ·   " if alive else "") + ", ".join(parts.slice(0, 3)), 72, 10, 1100, 40, 22, ui.PALE, true)
  ui.btn(hud, "Star system", 1186, 714, 233, 76, close_surface, 1, "Esc", 22, true)
  var site = sim.p.space.sites.get(body_sel, "")
  ui.txt(hud, ("Site: " + site + "   ·   click a cell to choose where to build") if site else "Surveyed from orbit. Drag to turn, scroll to zoom. An outpost or colony lets you settle here.", 20, 760, 900, 30, 16, ui.TEXT)

@@ -1341,6 +1341,11 @@ func build_world():
  keep_sub = sub
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
  terrain_mat.set_shader_parameter("alien", not horizon)
+ for m in [terrain_mat, water_mat, river_mat] + grove_mats:
+  m.set_shader_parameter("foreign", float(not w.palette.is_empty()))
+  if w.palette:
+   m.set_shader_parameter("sea_tone", w.palette.Sea)
+   m.set_shader_parameter("shoal_tone", w.palette.Shoal)
  terrain_mat.set_shader_parameter("cell_width", w.spacing * R)
  terrain_mat.set_shader_parameter("land_scale", w.lay)
  # Open sea floor needs no more than its rim.
@@ -2296,6 +2301,10 @@ func stream_woods():
 var bed = {}
 func sown(i, until):
  if scatter.has(i): return true
+ # Nothing from Earth grows on a world with its own colours. Its plants are set down apart.
+ if w.palette:
+  scatter[i] = []
+  return true
  if bed.get("tile", -1) != i:
   bed = Habitat.sow(self, i)
   bed.tile = i
@@ -2516,7 +2525,7 @@ func woods_of(i, dist, band, zoom):
  var sig = level + 4 * int(scenes) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
  if not wood_cache.has(i): wood_cache[i] = {}
  if wood_cache[i].has(sig): return wood_cache[i][sig]
- if not scatter.has(i): scatter[i] = Habitat.plant(self, i)
+ if not scatter.has(i): scatter[i] = Habitat.plant(self, i) if w.palette.is_empty() else []
  var groups = {}
  var cost = 0
  var count = 0

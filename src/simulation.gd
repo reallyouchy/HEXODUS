@@ -508,7 +508,9 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  options.map.minors = int(options.minors) + 6
  if Planet.Pace.on: await world.generate(s, options.map)
  else: world.generate(s, options.map)
- system.generate(s)
+ # The real Earth has the real planets round it. Campaigns begun before that keep the worlds they know.
+ options.sol = options.map.get("type", "earth") == "terra"
+ system.generate(s, options.sol)
  suns.clear()
  galaxy.aliens = options.get("aliens", true)
  galaxy.generate(s)
@@ -3695,14 +3697,11 @@ func space_turn():
   else: p.space.sites[m.target] = m.kind
   p.space.probed[m.target] = true
   log_event(p.id, m.kind + " established at " + m.target if m.kind != "Probe" else "Probe surveyed " + m.target)
- for site in p.space.sites.values():
-  match site:
-   "Mining station":
-    gain(p, "Iron", 3)
-    gain(p, "Copper", 1)
-    gain(p, "Aluminium", 1)
-   "Helium-3 harvester":
-    gain(p, "Helium-3", 2)
+ # What is dug stays where it was dug until a supply line takes it away.
+ for at in p.space.sites:
+  match p.space.sites[at]:
+   "Mining station": for e in [["Iron", 3], ["Copper", 1], ["Aluminium", 1]]: Realms.put(self, p, at, e[0], e[1])
+   "Helium-3 harvester": Realms.put(self, p, at, "Helium-3", 2)
 
 ## Off-world settlement: habitats placed on a body's own surface map, and terraforming.
 func worlds(f):
@@ -3718,8 +3717,8 @@ func build_habitat(name, tile):
  var wd = worlds(p).get(name, {"habitats": [], "terraform": 0, "since": turn})
  if tile in wd.habitats: return "A habitat already stands here"
  if wd.habitats.size() >= habitat_limit(p, name): return "%s supports %d habitats" % [site.to_lower(), habitat_limit(p, name)]
- if p.stock.get("Components", 0) < 2: return "A habitat needs 2 components"
- spend(p, "Components", 2)
+ if Realms.purse(self, p, "Components", name) < 2: return "A habitat needs 2 components on " + name
+ Realms.charge(self, p, "Components", 2, name)
  wd.habitats.append(tile)
  worlds(p)[name] = wd
  log_event(p.id, "Habitat raised on " + name)
@@ -3730,8 +3729,8 @@ func start_terraform(name):
  if p.space.sites.get(name, "") != "Colony": return "Terraforming needs a colony"
  var wd = worlds(p).get(name, {"habitats": [], "terraform": 0, "since": turn})
  if wd.terraform > 0: return "Terraforming is underway"
- if p.stock.get("Components", 0) < 8: return "Terraforming needs 8 components"
- spend(p, "Components", 8)
+ if Realms.purse(self, p, "Components", name) < 8: return "Terraforming needs 8 components on " + name
+ Realms.charge(self, p, "Components", 8, name)
  wd.terraform = 1
  wd.since = turn
  worlds(p)[name] = wd
@@ -4185,7 +4184,7 @@ func ai():
  if Projects.spacefaring(p) and not Projects.done(p, "Exodus"):
   var reserve = 3
   for plan in [["Orbital station", "Home"], ["Probe", "Belt"], ["Mining station", "Belt"], ["Probe", "Titanus"], ["Helium-3 harvester", "Titanus"]]:
-   var target = system.bodies[2].name if plan[1] == "Home" else plan[1]
+   var target = system.bodies[2].name if plan[1] == "Home" else system.part(plan[1])
    if p.stock.get("Components", 0) - StarSystem.MISSIONS[plan[0]][1] >= reserve and mission_check(plan[0], target) == "":
     launch_mission(plan[0], target)
     break
@@ -4436,7 +4435,7 @@ func apply_state(a):
    t.road = "Road"
    t.improvement = ""
   if t.has("natural_id"): t.natural = Planet.NATURALS[t.natural_id][1]
- system.generate(world.world_seed)
+ system.generate(world.world_seed, options is Dictionary and options.get("sol", false))
  suns.clear()
  galaxy.aliens = options.get("aliens", true) if options is Dictionary else true
  galaxy.generate(world.world_seed)
