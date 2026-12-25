@@ -1,3 +1,16 @@
+# 0.44.0 verification
+
+Kept short on purpose. All of it ran on Linux with software rendering.
+
+| Check | Result |
+| --- | --- |
+| `tests/smoke.gd` | PASS, no script errors |
+| `tests/stars.gd`, `tests/solar.gd` headless | Logic passes. Both also try to save pictures, which fails without a display |
+| Space rules | A scripted run built works, launched a ship, bombarded a city, won a fleet battle, crossed to an alien home, took it and entered its system |
+| Screens | Solar system, foreign system, galaxy, contacts, cosmic web, alien surface, victory and defeat were captured and looked at |
+
+Not checked: a real graphics card, a Windows run, the green screen reported during wildfires (it did not appear here), and the balance of technology costs over a full campaign.
+
 # 0.43.0 verification
 
 See [WORLD-0.43.md](WORLD-0.43.md): coverage, contact with the ground, the thirty companies, whole games, performance and known limits.
