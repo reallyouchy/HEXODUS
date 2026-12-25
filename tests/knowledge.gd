@@ -14,7 +14,7 @@ func _init():
 	game.act("shore")
 	for name in ["Stone Tools","Fire"]:
 		assert(game.p.target==name)
-		game.next_turn()
+		for n in 12:if name not in game.p.tech:game.next_turn()
 		assert(name in game.p.tech)
 	var p=game.p
 	var ctx=lore.context(game,p)
@@ -46,14 +46,14 @@ func _init():
 		extra+=maxi(0,n.needs.size()-1)
 		p.wait[name]=lore.WAIVE
 		assert(game.learn_now(name)=="",name)
-	# Study takes turns, longer in later ages, and education shortens it.
-	assert(lore.length("Computers")>lore.length("Pottery"))
+	# Study costs science, more in later ages, and every resident gives some.
+	assert(lore.price("Computers")>lore.price("Pottery"))
 	p.tech.erase("Computers")
 	game.speed=1
 	var slow=lore.turns(game,p,"Computers")
-	game.cities.append({"owner":p.id,"pop":4,"edu":100.0,"at":0,"built":[],"land":[]})
-	assert(lore.School.nation(game,p)==100.0 and lore.turns(game,p,"Computers")<slow)
-	game.cities.pop_back()
+	var science=lore.output(game,p)
+	sim_town(game,p).pop+=20
+	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
 	assert(extra==193)
 	assert(p.age==14)
@@ -69,3 +69,8 @@ func _init():
 			if name!=other and a.x==b.x:assert(absf(a.y-b.y)>=lore.ROW)
 	print("PASS • all 165 icons and discoveries, 164 primary links, 193 secondary links, visibility, layout, game gates, saves and first fire")
 	quit()
+
+## The people's first town, founded if they have none.
+func sim_town(game,p):
+	if game.towns(p.id).is_empty():assert(game.found(game.units.filter(func(u):return u.owner==p.id)[0])=="")
+	return game.towns(p.id)[0]

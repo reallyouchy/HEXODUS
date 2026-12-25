@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_back, unshaded, shadows_disabled;
 // Solid, rounded cloud heads that wall in the unexplored land. INSTANCE_CUSTOM: seed, height in the bank.
 uniform float night;
+uniform vec3 vapor_tone=vec3(1.);
 uniform float golden;
 uniform vec3 sun_dir=vec3(.6,.4,.7);
 uniform sampler2D vapor : repeat_enable, filter_linear_mipmap;
@@ -32,5 +33,6 @@ void fragment(){
 	vec3 col=mix(shade,light,lit*(.55+.45*up));
 	// Light leaks round the thin rims.
 	col+=light*.12*pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+	col*=vapor_tone;
 	ALBEDO=mix(col,col*vec3(.17,.21,.34),night);
 }

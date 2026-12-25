@@ -16,7 +16,8 @@ func _process(_d):
 	if tick==60:app.launch()
 	if tick==120:
 		var sim=app.sim
-		sim.p.tech+=["Rocketry","Reusable Heavy-Lift Spacecraft","Engineered Biospheres","Planetary Engineering"]
+		for t in sim.lore.order:
+			if t not in sim.p.tech:sim.p.tech.append(t)
 		sim.stash(sim.p,"Components",60)
 		for b in sim.system.bodies:
 			if b.name in app.WORLD_TYPES and b.name in ["Rust","Ember","Glacier","Rime"]:
@@ -24,6 +25,7 @@ func _process(_d):
 				break
 		if body=="":body=app.WORLD_TYPES.keys()[0]
 		sim.p.space.sites[body]="Colony"
+		for m in ["Components","Energy"]:sim.Realms.put(sim,sim.p,body,m,200)
 		app.arrive()
 		app.open_solar()
 		app.open_surface(body)
@@ -36,8 +38,11 @@ func _process(_d):
 			if sim.build_habitat(body,i)=="":placed+=1
 			if placed>=4:break
 		assert(sim.worlds(sim.p)[body].habitats.size()==4)
-		assert(sim.start_terraform(body)=="")
-		sim.turn+=60
+		for e in [["Air","Thicken"],["Air","Thicken"],["Water","Raise the seas"],["Life","Forest"]]:
+			assert(sim.engineer(body,e[0],e[1])=="")
+			sim.turn+=10
+			sim.engineer_turn(sim.p)
+		assert(sim.greened(sim.p,body) and sim.breathable(sim.p,body))
 		assert(sim.terra_level(sim.p,body)==3)
 		assert(sim.space_bonus(sim.p,"food")>=14)
 		print("PASS • habitats and terraforming on ",body)

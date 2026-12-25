@@ -148,5 +148,38 @@ func cloud(at, size, parts, time, power):
  node.add_child(light)
  clouds.append({"node": node, "parts": made, "light": light, "t": 0.0, "time": time, "power": power})
 
+## Something comes down from orbit: a steady beam, falling rods, or one white point.
+func ray(id, kind):
+ var foot = g.place(id)
+ var up = foot.normalized()
+ var tone = {"Space laser": Color(0.4, 1.0, 0.7), "Orbital strike": Color(1.0, 0.75, 0.4)}.get(kind, Color(0.8, 0.75, 1.0))
+ var wide = g.scape.width()
+ var n = 1 if kind != "Orbital strike" else 7
+ for k in n:
+  var rod = MeshInstance3D.new()
+  var c = CylinderMesh.new()
+  c.top_radius = wide * (0.05 if n == 1 else 0.02)
+  c.bottom_radius = c.top_radius * 1.3
+  c.height = 6.0
+  rod.mesh = c
+  var mat = StandardMaterial3D.new()
+  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+  mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+  mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+  mat.albedo_color = Color(tone, 0.0)
+  rod.material_override = mat
+  rod.cast_shadow = 0
+  add_child(rod)
+  var base = g.pose(up)
+  var at = foot + base.x * randf_range(-0.5, 0.5) * wide * float(n > 1) + base.z * randf_range(-0.5, 0.5) * wide * float(n > 1)
+  rod.transform = Transform3D(base, at + up * 3.0)
+  var tw = create_tween()
+  tw.tween_interval(0.9 + k * 0.22)
+  tw.tween_property(mat, "albedo_color:a", 0.95, 0.08)
+  tw.tween_callback(burst.bind(at, 0.5 if n == 1 else 0.3))
+  tw.tween_interval(1.6 if n == 1 else 0.12)
+  tw.tween_property(mat, "albedo_color:a", 0.0, 0.5)
+  tw.tween_callback(rod.queue_free)
+
 func burst(at, size): cloud(at, size * g.scape.width(), [0], 1.3, 3.0)
 func mushroom(id, size): cloud(g.place(id), size * g.scape.width() * 0.3, [1, 2, 3], 11.0, 14.0)

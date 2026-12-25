@@ -47,7 +47,7 @@ func run():
 		for a in 12: rim = maxf(rim, w.landscape((p + side.rotated(p, a * TAU / 12) * w.spacing * 0.27).normalized(), i)[0])
 		print("crater ", i, " floor ", snappedf(w.landscape(p, i)[0], 0.001), " rim ", snappedf(rim, 0.001))
 		assert(rim > w.landscape(p, i)[0])
-		assert(w.tiles[i].res == "Iron")
+		assert(w.tiles[i].res == "Meteorite")
 	# Long play: events come, none too often, and no wild one falls on a town.
 	var tally = {}
 	for n in 400:

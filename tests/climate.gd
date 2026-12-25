@@ -8,7 +8,8 @@ func run():
 	var C = sim.Climate
 	sim.p.tech.append_array(["Fire", "Engineering"])
 	# A town on a low coast with a farm beside it.
-	var at = range(w.tiles.size()).filter(func(i): return C.need(sim, i) < 2.0 and w.tiles[i].adj.any(func(a): return C.need(sim, a) < 2.0) and w.tiles[i].adj.any(func(a): return not w.tiles[a].water and C.need(sim, a) == INF and w.tiles[a].kind == "Plains"))[0]
+	var at = range(w.tiles.size()).filter(func(i): return C.need(sim, i) < 2.0 and w.tiles[i].adj.any(func(a): return C.need(sim, a) < 2.0) and w.tiles[i].adj.any(func(a): return not w.tiles[a].water and C.need(sim, a) == INF and w.tiles[a].kind == "Plains"))
+	at = at.filter(func(i): return sim.posts.all(func(q): return w.near(i, q.at) > 4.0) and sim.units.all(func(u): return w.near(i, u.at) > 4.0))[0]
 	sim.units[0].at = at
 	print("found ", sim.found(sim.units[0]))
 	var c = sim.towns(0)[0]

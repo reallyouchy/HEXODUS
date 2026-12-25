@@ -51,6 +51,9 @@ const PROJECTS = {
 "Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"culture": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
 "Census of stars": ["stellar", "Interstellar Propulsion", 2, 4, ["Black hole", "Star cluster"], 6, {"survey": 1, "culture": 20}, "Surveys every system within 12,000 light years", false],
 "Seed ships": ["stellar", "Engineered Biospheres", 4, 10, ["Star", "Binary"], 8, {"seed": 1}, "Makes one more world here habitable", true],
+"Giant ignition": ["planetary", "Stellar Engineering Science", 8, 50, ["Gas giant"], 12, {"ignite": 1, "culture": 30}, "Celestial work   ·   a gas giant lit as a second sun: +8 energy a turn, warm moons, and room for star works", true],
+"World forging": ["planetary", "Stellar Megastructures", 8, 40, ["Ruins"], 10, {"forge": 1, "culture": 30}, "Celestial work   ·   gathers the rubble of a broken world into a new one", true],
+"Star birth": ["stellar", "Stellar Megastructures", 8, 20, ["Nebula", "Neutron star"], 12, {"birth": 1, "culture": 40}, "Celestial work   ·   gathers gas until a new star lights, with worlds that can live", true],
 "Great peace": ["stellar", "Galactic Charter", 4, 24, ["Star", "Binary"], 8, {"peace": 1, "culture": 40}, "Ends raids for good, +10 relations with every polity", false],
 "Lantern": ["galactic", "Dark Energy", 3, 12, ["Galaxy"], 4, {"dispel": 1}, "Drives the Hush from this cluster", true],
 "Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
@@ -135,51 +138,121 @@ static func haul(sim, a, b):
  if home(sim, b): b = sky.home_body()
  return maxi(1, sky.transfer(b, sim.turn, a)[0])
 
-static func line_check(sim, f, a, b, m, once):
- if a == b or home(sim, a) and home(sim, b): return "Choose another place"
- if once and purse(sim, f, m, a) < 1: return "None here to send"
- if state(f).get("lines", []).any(func(l): return l.from == a and l.to == b and l.what == m and l.once == once and not once): return "This line already runs"
- return "Opening a supply line costs 1 component at home" if not once and f.stock.get("Components", 0) < 1 else ""
+# ---- trade among the worlds. A merchant in orbit works a route between two places as a merchant on the ground does
+# between two cities: out with what one end has to spare, home with what lies at the other.
 
-## A single shipment, or a line that keeps carrying for as long as it stands.
-static func open_line(sim, f, a, b, m, once, n = LOAD):
- var why = line_check(sim, f, a, b, m, once)
+const HOLD = 2
+static func trader(s): return s.unit.kind == "Merchant"
+static func settler(s): return s.unit.kind == "Settler"
+
+## Where a merchant could trade from the place it lies at.
+static func markets(sim, f, s):
+ if s.to: return []
+ var out = []
+ if s.scale == "planetary":
+  var sky = sim.sky_of(s.at)
+  for k in depots(sim, f): if k != s.at and (k == sky.key or sky.kind_of(k) != ""): out.append(k)
+  for b in sky.bodies: for o in [b] + b.moons: if o.name not in out and o.name != s.at and (o.name == sky.home_body() or f.space.probed.has(o.name) and sky.own): out.append(o.name)
+ else:
+  var hub = sim.galaxy.systems[sim.galaxy.home].name
+  var towns = [hub] + depots(sim, f)
+  for n in sim.ties.contacts(f):
+   var q = sim.galaxy.polity(n)
+   if q and q.has("home"): towns.append(sim.galaxy.systems[q.home].name)
+  for k in towns:
+   if k != "" and k != s.at and k not in out and (sim.galaxy.find(k) >= 0 or f.stars.get("charted", {}).has(k)): out.append(k)
+ return out
+
+static func route_check(sim, f, s, b):
+ if not trader(s): return "Only merchants trade"
+ if s.to: return "Still under way"
+ if b not in markets(sim, f, s): return "Nothing to trade with there" if b != s.at else "Choose another place"
+ return "Requires Reusable Heavy-Lift Spacecraft" if s.scale == "planetary" and b != "Star" and kind(sim, "planetary", b) not in ["Home", "Moon"] and not sim.has("Reusable Heavy-Lift Spacecraft", f) else ""
+
+## What a merchant would take from one end to the other: the good asked for, or whatever that end has most to spare.
+static func cargo(sim, f, a, b, want = ""):
+ var out = {}
+ var lies = lying(sim, f, a)
+ if want: 
+  if lies.get(want, 0) >= 1: out[want] = mini(LOAD, lies[want])
+  return out
+ var spare = []
+ for m in lies:
+  var n = lies[m]
+  # Supplies go out until both ends hold the same. Ores and gases go home whole.
+  if m in ["Energy", "Components"] or not home(sim, b): n = int((n - purse(sim, f, m, b)) / 2.0)
+  if home(sim, a) and m not in ["Energy", "Components", "Helium-3", "Antimatter", "Dark energy"]: continue
+  if n >= 1: spare.append([mini(LOAD, n), m])
+ spare.sort_custom(func(x, y): return x[0] > y[0])
+ for e in spare.slice(0, HOLD): out[e[1]] = e[0]
+ return out
+
+## The people at the far end who pay for what they are brought, if it is not your own place.
+static func buyers(sim, f, k):
+ var q = natives(sim, f, k)
+ return q if q and sim.ties.contacts(f).has(q.name) else null
+
+static func trades_with(sim, f, name):
+ var q = sim.galaxy.polity(name)
+ return q and q.has("home") and f.has("realm") and f.realm.fleet.any(func(s): return s.has("route") and s.route.b == sim.galaxy.systems[q.home].name)
+
+## What a route would come to, worked out before anyone agrees to it.
+static func forecast(sim, f, s, b, out_ = "", back = ""):
+ var a = s.at
+ var time = haul(sim, a, b)
+ var them = buyers(sim, f, b)
+ # A trade compact doubles what they pay.
+ var deal = 2 if them and "Trade compact" in sim.ties.contacts(f)[them.name].treaties else 1
+ return {"turns": time * 2, "out": cargo(sim, f, a, b, out_), "back": {} if them else cargo(sim, f, b, a, back), "gold": (8 + 4 * time) * deal if them else 2 * time, "science": (6 + 3 * sim.Aliens.age(sim, them)) * deal if them else 0, "with": them.name if them else ""}
+
+static func open_route(sim, f, s, b, out_ = "", back = ""):
+ var why = route_check(sim, f, s, b)
  if why: return why
- var r = state(f)
- if not r.has("lines"): r.lines = []
- if not once: sim.spend(f, "Components", 1)
- var l = {"from": a, "to": b, "what": m, "once": once, "load": 0, "since": sim.turn, "due": sim.turn, "most": n}
- r.lines.append(l)
- fill(sim, f, l)
+ s.route = {"a": s.at, "b": b, "out": out_, "back": back, "load": {}}
+ embark(sim, f, s)
  return ""
 
-static func fill(sim, f, l):
- l.load = floorf(minf(l.most, purse(sim, f, l.what, l.from)))
- if l.load < 1.0:
-  l.load = 0
-  return
- charge(sim, f, l.what, int(l.load), l.from)
- l.since = sim.turn
- l.due = sim.turn + haul(sim, l.from, l.to)
+static func close_route(sim, f, s):
+ if not s.has("route"): return
+ for m in s.route.load: put(sim, f, s.route.a if s.to != s.route.b else s.route.b, m, s.route.load[m])
+ s.erase("route")
 
-## An enemy fleet over either end, or raiders in the system, holds the freighters where they are.
-static func shut(sim, f, l):
- for k in [l.from, l.to]:
+static func embark(sim, f, s):
+ var r = s.route
+ var goal = r.b if s.at == r.a else r.a
+ # A people who are paid in goods send nothing back but gold and knowledge.
+ r.load = {} if buyers(sim, f, s.at) else cargo(sim, f, s.at, goal, r.out if goal == r.b else r.back)
+ for m in r.load: charge(sim, f, m, r.load[m], s.at)
+ s.to = goal
+ s.since = sim.turn
+ s.due = sim.turn + haul(sim, s.at, goal)
+
+## An enemy fleet over either end, or raiders in the system, holds merchants where they are.
+static func shut(sim, f, s):
+ for k in [s.route.a, s.route.b]:
   if state(f).raid.has(k) or state(f).raid.has(sim.star_of(k)): return true
-  for id in f.war: if id < sim.players.size() and sim.players[id].has("realm") and sim.players[id].realm.fleet.any(func(s): return s.at == k and not s.to): return true
+  for id in f.war: if id < sim.players.size() and sim.players[id].has("realm") and sim.players[id].realm.fleet.any(func(x): return x.at == k and not x.to and not trader(x)): return true
  return false
 
 static func carry(sim, f):
- var r = state(f)
- for l in r.get("lines", []).duplicate():
-  if l.load > 0 and sim.turn >= l.due and not shut(sim, f, l):
-   put(sim, f, l.to, l.what, l.load)
-   l.load = 0
-   if l.once:
-    r.lines.erase(l)
-    sim.log_event(f.id, "Freight reached %s" % l.to)
-    continue
-  if l.load <= 0 and not l.once and not shut(sim, f, l): fill(sim, f, l)
+ for s in state(f).fleet:
+  if not s.has("route") or shut(sim, f, s): continue
+  var r = s.route
+  if s.to and sim.turn < s.due: continue
+  if s.to:
+   s.at = s.to
+   s.to = ""
+   var them = buyers(sim, f, s.at)
+   if them and s.at == r.b:
+    var pay = forecast(sim, f, {"at": r.a}, r.b)
+    sim.gain(f, "Gold", pay.gold + r.load.values().reduce(func(n, x): return n + x, 0))
+    if f.target != "" and f.target not in f.tech: f.study[f.target] = f.get("study", {}).get(f.target, 0.0) + pay.science
+    sim.ties.contacts(f)[them.name].rel = mini(100, sim.ties.contacts(f)[them.name].rel + 2)
+   else:
+    for m in r.load: put(sim, f, s.at, m, r.load[m])
+    if s.at == r.a: sim.gain(f, "Gold", 2 * haul(sim, r.a, r.b))
+   r.load = {}
+  embark(sim, f, s)
 
 static func open(sim, f, scale):
  match scale:
@@ -194,12 +267,15 @@ static func has(f, thing): return state(f).built.values().any(func(a): return th
 static func kind(sim, scale, place):
  match scale:
   "planetary":
+   var fate = sim.Doom.ruin(sim, place)
+   if fate == "Ruins": return "Ruins"
+   if fate == "Ignited": return "Star"
    var s = sim.sky_of(place)
    return "Star" if place == s.key else s.kind_of(place)
   "stellar":
    var i = sim.galaxy.find(place)
    return sim.galaxy.systems[i].kind if i >= 0 else ""
- return "Galaxy" if sim.cosmos.find(place) >= 0 else ""
+ return ("Void" if sim.Doom.ruin(sim, place) else "Galaxy") if sim.cosmos.find(place) >= 0 else ""
 
 ## Whether a people has a footing in a place to build on.
 static func footing(sim, f, scale, place):
@@ -296,9 +372,11 @@ static func raise(sim, f, j):
 
 # ---- fleets built, fought and lost out there
 
-static func ships(sim, f): return sim.UNITS.keys().filter(func(k): return sim.UNITS[k][7] == "Space" and sim.has(sim.UNITS[k][0], f))
+static func ships(sim, f): return ["Merchant", "Settler"] + sim.UNITS.keys().filter(func(k): return sim.UNITS[k][7] == "Space" and sim.has(sim.UNITS[k][0], f))
 static func hull(sim, k): return 1 + ceili(sim.UNITS[k][1] / 45.0)
 static func ship_check(sim, f, k, place):
+ # Merchants and settlers go up from any world where your people live. Warships are built where there is a yard.
+ if k in ["Merchant", "Settler"] and (home(sim, place) or sim.settled(f, place)): return ""
  if "Orbital shipyard" not in stands(f, place): return "Needs an orbital shipyard here"
  return ""
 static func ship(sim, f, k, place):
@@ -320,6 +398,7 @@ static func foes(sim, f, s):
  return out
 
 static func strike_check(sim, f, s):
+ if trader(s): return "Merchants carry no guns"
  if s.get("spent", -1) == sim.turn: return "This fleet has acted this turn"
  if s.to: return "Still under way"
  return "" if foes(sim, f, s) or s.scale == "stellar" and natives(sim, f, s.at) else "No enemy here"
@@ -443,6 +522,15 @@ static func assault(sim, f, s):
 
 static func think(sim, f):
  var r = state(f)
+ sim.Doom.think(sim, f)
+ # Settlers go where there is ground to stand on and nobody has come yet.
+ for s in r.fleet.duplicate():
+  if not settler(s) or s.to or s.scale != "planetary": continue
+  if not home(sim, s.at) and sim.settle_check(s) == "":
+   sim.settle_world(s, 12 + hash([s.at, sim.turn]) % 200)
+   continue
+  for b in sim.system.bodies: for o in [b] + b.moons:
+   if not s.to and not home(sim, o.name) and f.space.probed.has(o.name) and kind(sim, "planetary", o.name) in ["Terrestrial", "Moon"] and sim.settle_check({"at": o.name, "to": "", "scale": "planetary"}) == "" and not sim.settled(f, o.name): send(sim, f, s, o.name)
  for s in r.fleet.duplicate():
   if s.to: continue
   if foes(sim, f, s) and might(sim, f, s) > 20.0: strike(sim, f, s)
@@ -456,10 +544,25 @@ static func think(sim, f):
     if goal == "": for p in sim.players[id].realm.built: if kind(sim, "planetary", p) != "" and sim.sky_of(p).own and p != "Star": goal = p
    if goal and goal != s.at: send(sim, f, s, goal)
  if (sim.turn + f.id) % 3: return
- # Whatever piles up abroad is brought home.
- for k in r.get("stores", {}): for m in r.stores[k]: if r.stores[k][m] >= 6 and m != "Components" and line_check(sim, f, k, sim.system.bodies[2].name, m, false) == "": open_line(sim, f, k, sim.system.bodies[2].name, m, false)
+ # Merchants carry supplies out and ores home, wherever they are wanted most.
+ for s in r.fleet:
+  if not trader(s) or s.to or s.has("route"): continue
+  var best = ""
+  var most = 0
+  for k in markets(sim, f, s):
+   if route_check(sim, f, s, k): continue
+   var n = 0
+   for e in [cargo(sim, f, s.at, k), cargo(sim, f, k, s.at)]: for m in e: n += e[m]
+   if r.fleet.any(func(x): return x.has("route") and x.route.b == k): n = 0
+   if n > most:
+    most = n
+    best = k
+  if best: open_route(sim, f, s, best)
  var spare = f.stock.get("Components", 0)
  if spare < 3: return
+ if sim.has("Engineered Biospheres", f) and sim.turn % 9 == f.id % 9 and f.space.sites.values().count("Colony") < 4 and not r.fleet.any(settler) and not queue(f, sim.system.bodies[2].name).any(func(j): return j.kind == "Settler"):
+  order(sim, f, "Settler", sim.system.bodies[2].name)
+  return
  for k in STRUCTURES:
   var row = STRUCTURES[k]
   if row[0] != "planetary" or not sim.has(row[1], f) or spare < row[2] + 2: continue
@@ -468,12 +571,12 @@ static func think(sim, f):
    if why == "":
     build(sim, f, k, place)
     return
-   # Freight goes ahead of the builders.
+   # A merchant goes ahead of the builders.
    if why.begins_with("Needs") and not home(sim, place) and r.Energy >= row[3]:
-    if r.get("lines", []).any(func(l): return l.once and l.to == place): return
-    for e in [["Components", row[2]], ["Energy", row[3]]]: if purse(sim, f, e[0], place) < e[1]: open_line(sim, f, sim.system.bodies[2].name, place, e[0], true, e[1])
+    var hub = sim.system.bodies[2].name
+    if r.fleet.filter(trader).size() < 2 and not queue(f, hub).any(func(j): return j.kind == "Merchant"): order(sim, f, "Merchant", hub)
     return
- if r.fleet.size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
+ if r.fleet.filter(func(s): return not trader(s) and not settler(s)).size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
   var kinds = ships(sim, f)
   if kinds and spare >= hull(sim, kinds.back()) + 2 and ship_check(sim, f, kinds.back(), place) == "" and queue(f, place).is_empty() and home(sim, place): ship(sim, f, kinds.back(), place)
 
@@ -509,6 +612,11 @@ static func finish(sim, f, w):
    "guard", "rekindle", "peace": r[g] = true
    "seed": sim.galaxy.systems[sim.galaxy.find(w.place)].habitable += 1
    "dispel": r.hush.erase(node_of(sim, w.place))
+   "ignite": sim.Doom.ruins(sim)[w.place] = {"kind": "Ignited", "turn": sim.turn, "by": f.id}
+   "forge": sim.Doom.ruins(sim).erase(w.place)
+   "birth":
+    sim.Doom.ruins(sim)[w.place] = {"kind": "Star", "turn": sim.turn, "by": f.id, "worlds": 5, "habitable": 2}
+    sim.Doom.mend(sim, w.place)
    "survey":
     if row[0] == "planetary": for b in sim.system.bodies: for o in [b] + b.moons: f.space.probed[o.name] = true
     else: for i in sim.galaxy.systems.size(): if sim.galaxy.distance(i) < 12000.0: f.stars.probed[sim.galaxy.systems[i].name] = true
@@ -578,6 +686,7 @@ static func trip(sim, f, s, place):
 static func fare(s): return {"planetary": 1, "stellar": 2, "galactic": 3}[s.scale]
 
 static func send_check(sim, f, s, place):
+ if s.has("route"): return "Close its trade route first"
  if s.to: return "Already under way"
  if place == s.at: return "Already there"
  if s.scale == "planetary" and place != "Star" and kind(sim, "planetary", place) not in ["Home", "Moon"] and not sim.has("Reusable Heavy-Lift Spacecraft", f): return "Requires Reusable Heavy-Lift Spacecraft"
@@ -609,7 +718,7 @@ static func shift(sim, f, s):
  if s.to: return "Still under way"
  if s.scale == "planetary":
   if not open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
-  if sim.UNITS[s.unit.kind][7] != "Space": return "Only spacecraft can cross between stars"
+  if sim.UNITS[s.unit.kind][7] != "Space" and not trader(s) and not settler(s): return "Only spacecraft can cross between stars"
   s.at = sim.star_of(s.at)
   s.scale = "stellar"
  else:
@@ -731,7 +840,9 @@ static func turn(sim, f):
   if g in ["food", "prod", "sch"] or g == "Energy" and dark: continue
   if STRUCTURES[k][0] != "galactic": put(sim, f, place, g, STRUCTURES[k][5][g])
   elif net.has(node_of(sim, place)): put(sim, f, here, g, STRUCTURES[k][5][g])
+ for k in sim.Doom.ruins(sim): if sim.Doom.ruin(sim, k) == "Ignited" and sim.Doom.ruins(sim)[k].by == f.id: put(sim, f, k, "Energy", 8)
  carry(sim, f)
+ sim.engineer_turn(f)
  for j in r.get("yard", []).duplicate():
   if j.due < 0: start(sim, f, j.place)
   if j.due < 0 or sim.turn < j.due: continue
@@ -741,7 +852,7 @@ static func turn(sim, f):
  # A shipyard mends what lies beside it, and rest does the same more slowly.
  for s in r.fleet: if not s.to and s.get("flash", -9) < sim.turn - 1: s.unit.hp = mini(100, s.unit.hp + (25 if "Orbital shipyard" in stands(f, s.at) else 8))
  for s in r.fleet:
-  if not s.to or sim.turn < s.due: continue
+  if not s.to or s.has("route") or sim.turn < s.due: continue
   s.at = s.to
   s.to = ""
   if s.scale == "planetary": f.space.probed[s.at] = true

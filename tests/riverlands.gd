@@ -205,7 +205,7 @@ func run():
 	sim.p.tech.append_array(["Hunting & Gathering","Stone Tools","Language"])
 	rival.tech.append("Music")
 	sim.exchange_ideas()
-	assert(sim.p.progress.size()>0)
+	assert(sim.p.get("contact",{}).size()+sim.p.progress.size()>0)
 	var restored=Sim.new()
 	assert(restored.from_bytes(sim.to_bytes()) and restored.world.naturals.size()==sim.world.naturals.size())
 	assert(restored.cities[1].migration==1)

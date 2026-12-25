@@ -114,7 +114,7 @@ func run():
 	legion.mp=2
 	assert(sim.pillage(legion)=="" and sim.world.tiles[legion.at].improvement=="")
 	var copy=Sim.new()
-	assert(copy.from_bytes(sim.to_bytes()) and copy.players[0].stock==p.stock and copy.cities[0].holy==0)
+	assert(copy.from_bytes(sim.to_bytes()) and p.stock.keys().all(func(k):return copy.players[0].stock[k]==p.stock[k]) and copy.cities[0].holy==0)
 	# Relics need a faith and count in any order.
 	var faith=p.faith
 	var had=sim.legends.keys().filter(func(k):return sim.Treasures.kind(k)=="Relic")

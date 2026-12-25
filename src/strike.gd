@@ -201,15 +201,15 @@ static func wreck(sim, id):
  return what
 
 ## Turns the ash of each weapon stays deadly, and what a turn in it costs troops and cities.
-const ASH = {"Atomic bomb": 8, "Nuclear missile": 12}
+const ASH = {"Atomic bomb": 8, "Nuclear missile": 12, "Antimatter bomb": 4}
 const BURN = 18
 static func hot(sim, id): return sim.world.tiles[id].get("fallout", 0) > sim.turn
 
 ## A nuclear explosion levels the tile it hits and the ring around it, seven tiles in all. Nothing people have
 ## raised is left there but the wonders. The ground then lies under radioactive ash.
-static func blast(sim, u, id):
+static func blast(sim, u, id, far = 1):
  var f = sim.players[u.owner]
- var ring = [id] + sim.world.tiles[id].adj
+ var ring = [id] + sim.world.tiles[id].adj if far < 2 else Array(sim.world.patch(id, 2))
  var dead = 0
  var hurt = {}
  for v in sim.units.duplicate():

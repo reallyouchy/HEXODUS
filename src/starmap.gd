@@ -211,6 +211,10 @@ func refresh():
   moving.add_child(ship)
   ship.add_child(badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.4), 0.0003, 70))
   heap[s.at] = heap.get(s.at, 0) + 1
+  # A merchant bound for another galaxy is last seen leaving home.
+  if galaxy.find(s.at) < 0 or s.to and galaxy.find(s.to) < 0:
+   ship.position = at.call(galaxy.systems[galaxy.home].name) + Vector3(0, 1.8, 0)
+   continue
   ship.position = at.call(s.at) + Vector3(0.9 * (heap[s.at] - 1), 0.9, 0)
   if s.to:
    var part = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)

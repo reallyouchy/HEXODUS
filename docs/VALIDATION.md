@@ -4,10 +4,12 @@ Kept short on purpose. All of it ran on Linux with software rendering.
 
 | Check | Result |
 | --- | --- |
-| `tests/smoke.gd` | PASS, no script errors |
-| `tests/stars.gd`, `tests/solar.gd` headless | Logic passes. Both also try to save pictures, which fails without a display |
-| Space rules | A scripted run built works, launched a ship, bombarded a city, won a fleet battle, crossed to an alien home, took it and entered its system |
-| Screens | Solar system, foreign system, galaxy, contacts, cosmic web, alien surface, victory and defeat were captured and looked at |
+| `tests/test.sh` list | 44 of 48 suites pass. `coverage` is below; `reforms`, `systems` and `seams` fail at the same lines in 0.43.0. Six suites were changed to follow the new rules: `arsenal`, `cities`, `climate`, `disasters`, `knowledge`, `riverlands` |
+| `coverage` | Reports two gaps: Nassau and Algiers borrow the face and stage of another state |
+| Cliffs | On one world, none of 353 cliff edges can be crossed; 501 open shores can |
+| Space rules | A scripted run built works, supplied the Moon by merchant, mined it, sent and landed a settler, bombarded a city, won a fleet battle, took an alien home and entered its system |
+| Great weapons | World breaker, nova bomb, black hole weapon and galaxy breaker scenes were captured and looked at |
+| Screens | Solar system, foreign system, galaxy, cosmic web, a bare moon with a dome, a lake and planted country, an alien world and the space council were captured and looked at |
 
 Not checked: a real graphics card, a Windows run, the green screen reported during wildfires (it did not appear here), and the balance of technology costs over a full campaign.
 

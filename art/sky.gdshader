@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, depth_draw_never;
 // View from inside the atmosphere. The tangent to the planet defines the limb.
 uniform float night;
+uniform vec3 air_tone=vec3(1.);
 uniform float chill;
 uniform float lunar;
 uniform float storm;
@@ -85,6 +86,6 @@ void fragment(){
 		col+=vec3(1.,.95,.85)*bead*exp(-length(s-vec2(-sign(slide),sign(slide)*.16))*5.)*3.;
 	}
 	col+=vec3(.72,.78,1.)*flash*(.35+.65*smoothstep(.3,.8,cloud));
-	ALBEDO=col;
+	ALBEDO=col*air_tone;
 	ALPHA=density*(1.-night*.33*(1.-omen));
 }

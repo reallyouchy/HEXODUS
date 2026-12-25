@@ -53,9 +53,12 @@ func build_web(c, s):
   var tilt = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU) if not mine else Vector3(0.3, 0, 0.2)
   var n = Node3D.new()
   var fade_ = 1.0 if seen else 0.4
-  if g.kind in ["Spiral", "Irregular"]: n.add_child(sheet(preload("res://art/space/galaxy.webp"), size, tilt, Color(1.0, 1.0, 1.0, fade_) if g.kind == "Spiral" else Color(0.85, 0.7, 1.0, fade_ * 0.8)))
+  if s.Doom.ruin(s, g.name):
+   # Nothing is left but a thin smear of dust.
+   n.add_child(sheet(spot(), size * 1.4, tilt, Color(0.35, 0.2, 0.5, 0.25)))
+  elif g.kind in ["Spiral", "Irregular"]: n.add_child(sheet(preload("res://art/space/galaxy.webp"), size, tilt, Color(1.0, 1.0, 1.0, fade_) if g.kind == "Spiral" else Color(0.85, 0.7, 1.0, fade_ * 0.8)))
   else: n.add_child(sheet(spot(), size * 1.2, tilt, Color(1.0, 0.85, 0.62, fade_)))
-  n.add_child(flare(size * 0.55, Color(1.0, 0.88, 0.7, 0.75 * fade_)))
+  if not s.Doom.ruin(s, g.name): n.add_child(flare(size * 0.55, Color(1.0, 0.88, 0.7, 0.75 * fade_)))
   n.position = g.pos
   add_child(n)
   nodes[g.name] = n

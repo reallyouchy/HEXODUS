@@ -143,6 +143,11 @@ func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, gr
   x += px + 3
  return rect
 
+var nameplates = {}
+func beside(at, pos):
+ if not nameplates.has(at): return pos + Vector2(42, 0)
+ return Vector2(nameplates[at].end.x + 20, nameplates[at].get_center().y)
+
 func picture(k, at, px, tone = Color.WHITE):
  if not ui.icons.has(k): ui.icons[k] = load("res://art/icons/%s.svg" % k)
  if ui.icons[k]: draw_texture_rect(ui.icons[k], Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
@@ -239,6 +244,7 @@ func _draw():
    elif i in game.p.seen: named(globe.screen(i, 0.9), game.world.tiles[i].natural, game.world.tiles[i].owner, "Star")
  if globe.lens in [6, 7]: draw_flows()
  if globe.lens == 8: draw_lanes()
+ nameplates.clear()
  var asking = {}
  for o in game.asks(game.active): asking[o.from] = true
  for c in game.cities:
@@ -257,6 +263,7 @@ func _draw():
   var creed = Arms.leader(game, c.faith)
   if creed >= 0 and game.players[creed].faith: tail.append([Arms.faith_sign(game, creed), Arms.main(game, creed).lightened(0.45)])
   var box = tag(pos, "%s   %d%s" % [c.name, c.pop, extra], ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
+  if box: nameplates[c.at] = box
   city_bars(c, pos)
   if game.p.war.has(c.owner) or c.owner == game.active:
    if game.Siege.besieged(game, c): tag(pos + Vector2(0, 66 if globe.lens in [5, 6, 7] else 44), "Under siege", Color("ff8a70"), 12)
@@ -298,7 +305,8 @@ func _draw():
   if u.at in done or (u.owner != game.active and u.at not in game.p.vision): continue
   done[u.at] = 1
   var pos = globe.screen(u.at, globe.unit_badge(u))
-  if walled.has(u.at): pos.x += 42
+  # Clear of the plate that carries the name of the place, however long that is.
+  if walled.has(u.at): pos = beside(u.at, pos)
   # At war their own colours give way to red, so a foe is plain at a glance.
   var foe = u.owner != game.active and (u.owner in game.p.war or game.active in game.players[u.owner].war)
   var col = ENEMY if foe else Color(game.CIVS[game.players[u.owner].civ][7])
@@ -523,7 +531,7 @@ func price_boxes():
  boxes.clear()
  for id in land_marks:
   var pt = globe.screen(id, 0.06)
-  if pt.x < 390 or pt.y < 142 or pt.x > 1405 or pt.y > 778: continue
+  if pt.x < 390 or pt.y < 142 or pt.x > 1062 or pt.y > 778: continue
   var box = Rect2(pt - Vector2(28, 14), Vector2(56, 28))
   if boxes.values().any(func(a): return a.intersects(box)): continue
   boxes[id] = box

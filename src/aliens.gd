@@ -19,10 +19,12 @@ static func rng(sim, name, salt = ""):
 static func wild(sim, name):
  var r = rng(sim, name, "wild")
  var h = r.randf()
- var sea = fposmod(h + r.randf_range(0.3, 0.7), 1.0)
- return {"leaf": Color.from_hsv(h, r.randf_range(0.45, 0.8), r.randf_range(0.4, 0.72)), "bloom": Color.from_hsv(fposmod(h + 0.45, 1.0), 0.7, 0.95), "bark": Color.from_hsv(fposmod(h + 0.12, 1.0), 0.3, 0.38),
-  "sea": Color.from_hsv(sea, r.randf_range(0.45, 0.75), r.randf_range(0.28, 0.5)), "sand": Color.from_hsv(fposmod(h + r.randf_range(-0.12, 0.2), 1.0), 0.35, 0.72), "rock": Color.from_hsv(fposmod(h + 0.5, 1.0), 0.14, 0.45),
-  "air": Color.from_hsv(fposmod(sea + r.randf_range(-0.08, 0.08), 1.0), 0.5, 1.0), "hide": Color.from_hsv(r.randf(), r.randf_range(0.25, 0.6), r.randf_range(0.4, 0.8)), "stem": r.randi() % 4, "legs": [2, 4, 4, 6][r.randi() % 4], "seed": r.randi() % 100000}
+ # Each world keeps to one key colour for its land and life, with a single second colour for its seas and blossom.
+ var second = fposmod(h + [0.12, -0.12, 0.38, 0.5, 0.62][r.randi() % 5], 1.0)
+ var sea = fposmod(second + r.randf_range(-0.03, 0.03), 1.0)
+ return {"leaf": Color.from_hsv(h, r.randf_range(0.45, 0.8), r.randf_range(0.4, 0.72)), "bloom": Color.from_hsv(second, 0.68, 0.95), "bark": Color.from_hsv(fposmod(h + 0.05, 1.0), 0.32, 0.36),
+  "sea": Color.from_hsv(sea, r.randf_range(0.45, 0.75), r.randf_range(0.28, 0.5)), "sand": Color.from_hsv(fposmod(h + r.randf_range(-0.05, 0.05), 1.0), 0.3, 0.74), "rock": Color.from_hsv(fposmod(h + 0.03, 1.0), 0.16, 0.42),
+  "air": Color.from_hsv(fposmod([h, second][r.randi() % 2] + r.randf_range(-0.04, 0.04), 1.0), 0.45, 1.0), "hide": Color.from_hsv(fposmod([h, second][r.randi() % 2] + r.randf_range(-0.06, 0.06), 1.0), r.randf_range(0.25, 0.6), r.randf_range(0.4, 0.8)), "stem": r.randi() % 4, "legs": [2, 4, 4, 6][r.randi() % 4], "seed": r.randi() % 100000}
 
 ## Every kind of country on a living world in a colour of its own, so that a jungle there is not merely a green one.
 const TURN = {"Jungle": [0.0, 0.95, 0.62], "Rainforest": [0.03, 1.0, 0.55], "Forest": [0.08, 0.9, 0.7], "Grassland": [-0.09, 0.85, 1.15], "Savannah": [-0.17, 0.8, 1.25], "Desert": [0.31, 0.55, 1.5], "Taiga": [0.17, 0.75, 0.62], "Tundra": [0.42, 0.45, 1.1],
@@ -31,8 +33,14 @@ static func palette(w, bios):
  var out = {}
  for b in bios:
   var e = TURN.get(b, [fposmod(hash(b) * 0.0137, 1.0), 0.6, 0.9])
-  out[b] = Color.from_hsv(fposmod(w.leaf.h + e[0], 1.0), clampf(w.leaf.s * e[1], 0.08, 0.9), clampf(w.leaf.v * e[2], 0.16, 0.92))
+  # The kinds of country differ in depth and strength of colour, and only a little in hue.
+  out[b] = Color.from_hsv(fposmod(w.leaf.h + wrapf(e[0], -0.5, 0.5) * 0.2, 1.0), clampf(w.leaf.s * e[1], 0.08, 0.9), clampf(w.leaf.v * e[2], 0.16, 0.92))
  for b in ["Coral reef", "Reef"]: out[b] = w.bloom
+ out.Sea = w.sea
+ out.Shoal = Color.from_hsv(fposmod(w.sea.h + 0.07, 1.0), w.sea.s * 0.75, minf(0.9, w.sea.v * 1.8))
+ out.Air = w.air
+ out.Glow = w.bloom
+ out.Haze = 0.7 + 0.25 * (w.seed % 7)
  return out
 
 ## The goods of the living worlds around a star, by their own names.
@@ -45,14 +53,14 @@ static func goods(sim, name):
  for k in 2 + mini(2, sim.galaxy.systems[i].habitable): out.append(GOODS[bag.pop_at(r.randi() % bag.size())])
  return out.map(func(g): return {"name": "%s %s" % [name, g[0]], "like": g[1], "biome": "%s %s" % [name, g[2]]})
 
-## Every good from another world this people can lay hands on: from its colonies, and from partners in a trade compact.
+## Every good from another world this people can lay hands on: from its colonies, and from peoples its merchants trade with.
 static func exotics(sim, f):
  if not f.has("stars"): return []
  var out = []
  for name in f.stars.colonies: for g in goods(sim, name): out.append(g.name)
  var c = f.stars.get("contacts", {})
  for name in c:
-  if "Trade compact" not in c[name].treaties: continue
+  if not sim.Realms.trades_with(sim, f, name): continue
   var q = sim.galaxy.polity(name)
   if q: for g in goods(sim, sim.galaxy.systems[q.home].name): if g.name not in out: out.append(g.name)
  return out
@@ -235,6 +243,66 @@ static func plant_of(w, size_):
   for k in 6: ball(st, Vector3(sin(k * 1.05) * 0.06, 0.35, 0.03 + cos(k * 1.05) * 0.06), Vector3(0.045, 0.014, 0.045), w.bloom)
   ball(st, Vector3(0, 0.36, 0.03), Vector3.ONE * 0.03, w.leaf.lightened(0.5))
  return whole(st)
+
+## A beast of a living world, cut from the finest models there are: the body of an animal of this one drawn out on other
+## legs and another neck, banded in the colours of its own country, with a crest, horns or a fan along the back.
+static func wild_beast(mesh, w):
+ var a = mesh.surface_get_arrays(0)
+ var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+ var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+ var box: AABB = mesh.get_aabb()
+ var r = RandomNumberGenerator.new()
+ r.seed = w.seed
+ var k = 1.0 / box.end.y
+ var leg = r.randf_range(0.8, 1.75)
+ var neck = r.randf_range(0.0, 0.85)
+ var fat = r.randf_range(0.75, 1.5)
+ var hump = r.randf_range(-0.08, 0.2)
+ var band = r.randf_range(7.0, 22.0)
+ var nose = box.end.z * k
+ var ridge = {}
+ for i in v.size():
+  var p = v[i] * k
+  var z = p.z / nose
+  var body = smoothstep(0.35, 0.6, p.y) * (1.0 - smoothstep(0.35, 0.75, absf(z)))
+  p.x *= 1.0 + (fat - 1.0) * body
+  p.y += hump * body * smoothstep(0.4, 0.8, p.y)
+  p.y = p.y * leg if p.y < 0.42 else p.y + 0.42 * (leg - 1.0)
+  var fore = smoothstep(0.45, 0.95, z) * smoothstep(0.4, 0.7, v[i].y * k)
+  p.y += neck * fore
+  p.z += 0.12 * neck * fore
+  v[i] = p
+  if absf(p.x) < 0.09: ridge[int(floorf(z * 8.0))] = maxf(ridge.get(int(floorf(z * 8.0)), 0.0), p.y)
+  var light = clampf(c[i].get_luminance() * 1.9, 0.12, 1.25)
+  var hue = w.hide.lerp(w.bloom, smoothstep(0.25, 0.6, sin(p.z * band + p.y * 5.0)) * smoothstep(0.35, 0.8, p.y) * 0.75).lerp(w.hide.lightened(0.45), smoothstep(0.1, -0.35, p.y - 0.42 * leg))
+  c[i] = Color(hue.r * light, hue.g * light, hue.b * light)
+ a[Mesh.ARRAY_VERTEX] = v
+ a[Mesh.ARRAY_COLOR] = c
+ a[Mesh.ARRAY_NORMAL] = null
+ a[Mesh.ARRAY_TANGENT] = null
+ a[Mesh.ARRAY_TEX_UV] = null
+ a[Mesh.ARRAY_TEX_UV2] = null
+ a[Mesh.ARRAY_CUSTOM0] = null
+ var st = SurfaceTool.new()
+ st.create_from_arrays(a)
+ st.generate_normals()
+ var out = st.commit()
+ st = Stone.open()
+ var kind = r.randi() % 4
+ for j in range(-5, 6):
+  if not ridge.has(j): continue
+  var at = Vector3(0, ridge[j] - 0.02, (j + 0.5) / 8.0 * nose)
+  match kind:
+   0: limb(st, [at, at + Vector3(0, 0.12, -0.03), at + Vector3(0, 0.2, -0.1)], 0.028, 0.004, w.bloom)
+   1: ball(st, at + Vector3(0, 0.05, 0), Vector3(0.012, 0.13, 0.07), w.bloom.lerp(w.hide, 0.2 * absi(j % 3)))
+   2: for x in [-1, 1]: ball(st, at + Vector3(x * 0.06, 0.0, 0), Vector3(0.035, 0.03, 0.045), w.bloom)
+ var brow = Vector3(0, ridge.get(6, ridge.get(5, 1.0)), 0.8 * nose + 0.12 * neck)
+ for x in [-1, 1]:
+  if kind != 2: limb(st, [brow + Vector3(x * 0.04, -0.04, 0), brow + Vector3(x * 0.16, 0.14, -0.04), brow + Vector3(x * 0.1, 0.3, 0.06)], 0.022, 0.005, w.bloom.lerp(Color("efe4c8"), 0.55))
+  ball(st, brow + Vector3(x * 0.055, -0.09, 0.05), Vector3.ONE * 0.016, Color("f4ffd8"))
+ st.generate_normals()
+ st.commit(out)
+ return out
 
 ## A grazing beast of a living world, facing +z.
 static func beast(w):

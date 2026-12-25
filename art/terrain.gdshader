@@ -1258,11 +1258,35 @@ void fragment(){
 		col*=1.-.24*smoothstep(3.,30.,-k)+.06*smoothstep(3.,30.,k);
 	}
 	// Another star's country keeps the light and shade of the ground and takes its hue from its own palette.
-	if(foreign>.5&&alt>=-.02){
+	if((foreign>.5||alien)&&alt>=-.02){
 		const vec3 w3=vec3(.3,.59,.11);
 		vec3 own_hue=COLOR.rgb;
 		float light=dot(col,w3),was=max(.05,dot(own_hue,w3));
 		col=mix(col,own_hue*mix(light/was,1.,.45)*(.72+.9*light),.86);
+		// Airless ground is dust and rock, struck over and over.
+		float bare=alien?1.-smoothstep(1.0,1.12,own_hue.g/max(.02,max(own_hue.r,own_hue.b))):0.;
+		if(bare>.01){
+			float grain=dot(texture(ground,place.xz*1.7).rgb,w3);
+			col=mix(col,own_hue*(.62+.42*light+.12*grain),.8*bare);
+			for(int s=0;s<3;s++){
+				float size=s==0?1.6:(s==1?4.3:11.);
+				vec3 q=place*size;vec3 c=floor(q-.5);
+				float dip=0.;
+				for(int k=0;k<8;k++){
+					vec3 g=c+vec3(float(k&1),float((k>>1)&1),float(k>>2));
+					float h=hash(g+float(s)*7.);
+					if(h<.45)continue;
+					vec3 at=g+.5+.4*vec3(hash(g+1.3)-.5,hash(g+5.1)-.5,hash(g+9.7)-.5);
+					float r=.16+.3*fract(h*17.);
+					float d=length(q-at)/r;
+					if(d>1.5)continue;
+					vec3 dir=normalize(q-at+1e-4);
+					// A lit wall, a shaded wall and a bright rim.
+					dip+=dot(dir,normalize(vec3(.6,.3,-.5)))*smoothstep(.45,.95,d)*smoothstep(1.06,.95,d)*.5+.16*smoothstep(.9,1.02,d)*smoothstep(1.45,1.02,d)-.1*smoothstep(.95,.6,d);
+				}
+				col*=1.+dip*(s==2?.45:.75)*bare;
+			}
+		}
 	}
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;

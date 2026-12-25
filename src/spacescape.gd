@@ -189,6 +189,17 @@ func craft(kind, tone):
    body.material_override = paint
    n.add_child(body)
    part(n, brick(Vector3(0.05, 0.02, 0.12)), skin(tone, 0.0, 2.0), Vector3(0, (box.end.y + 0.005) * k, 0.12))
+  "freighter":
+   # A long spine with holds slung along it, a cabin at the bow and drives at the stern.
+   part(n, brick(Vector3(0.05, 0.05, 1.0)), dark)
+   part(n, tube(0.09, 0.2, 0.05), hull, Vector3(0, 0.02, -0.56), Vector3(-PI / 2, 0, 0))
+   part(n, brick(Vector3(0.1, 0.02, 0.05)), skin(Color("9fe6ff"), 0.0, 2.4), Vector3(0, 0.08, -0.56))
+   for k in 3: for s in [-1, 1]: for u in [-1, 1]:
+    part(n, brick(Vector3(0.13, 0.13, 0.2)), [gold, skin(tone, 0.4), hull][(k + (s + 1) / 2 + (u + 1)) % 3], Vector3(s * 0.1, u * 0.09, -0.3 + k * 0.24))
+   for s in [-1, 1]:
+    part(n, brick(Vector3(0.42, 0.01, 0.16)), panel, Vector3(s * 0.4, 0, 0.42))
+    part(n, tube(0.06, 0.14, 0.08), hull, Vector3(s * 0.09, 0, 0.55), lie)
+    part(n, tube(0.05, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(s * 0.09, 0, 0.64), lie)
   "warship":
    part(n, brick(Vector3(0.18, 0.14, 0.85)), dark)
    part(n, brick(Vector3(0.1, 0.12, 0.4)), hull, Vector3(0, 0.12, 0.1))
@@ -294,7 +305,7 @@ func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  end.tween_interval(2.4)
  end.tween_callback(stage.queue_free)
 
-func craft_kind(k): return {"Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner"}.get(k, "ship")
+func craft_kind(k): return {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner"}.get(k, "ship")
 
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
 func monument(k, r, tone):

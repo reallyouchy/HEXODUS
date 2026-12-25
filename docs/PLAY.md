@@ -13,12 +13,18 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Raiders.** Mercenaries and privateers attack and pillage without a declaration of war. The Pirate Republic and the Barbary states lend raiders of their own. Legions, cataphracts and hussars belong to the peoples who fielded them.
 - **Power and water.** Power lines join cities into a grid that shares what its stations make. Water mains carry fresh water to a dry city.
 - **Fuel.** Helium-3 feeds fusion plants and lets a fleet leave without waiting for a launch window. Antimatter feeds reactors, moves fleets between stars and arms the heaviest bombardment.
-- **Space played like the ground.** Click a place: what it is opens on the left, what it can do on the right, and the fleet in hand has its orders at the bottom. A right click sends the fleet. Each view has a small map.
-- **Star systems.** Survey a star, enter it, claim it and build among its worlds.
+- **Space played like the ground.** The Space button drops down the views: planet, star system, galaxy and universe. Click a place: its production list opens on the left, its stores on the right, and the ship in hand has its orders at the bottom. A right click sends it. Each view has a small map.
+- **Stores of their own.** Every world keeps its own goods. Merchants built in space carry them along routes, and the route shows what it will bring before you confirm.
+- **Settlers in space.** Build a settler in a world's production list, send it, choose the ground and land. Where the air is bad the town stands under a dome.
+- **Any ground.** You can go down to every solid world and moon, even bare ones. Later technologies shape air, climate, water, life and ground: one region at a time, then a whole world, then stars and giants.
+- **Great weapons.** Space laser, orbital strike, disaster engine, asteroid, antimatter bomb, world breaker, nova bomb, black hole weapon and galaxy breaker. The largest have a scene of their own and leave ruins on the map. Your home world, star and galaxy cannot be destroyed.
+- **The council among the stars.** Peoples of many stars sit on one side, those of a single star on the other. You can leave a council, ask to return, accuse a member, or be voted out. Each has a price in trade.
+- **Star systems.** Survey a star, enter it, claim it and build among its worlds. The Earth map has the real solar system.
 - **War above.** Fleets fight, tear down enemy works and bombard the cities below. Orbital batteries and planetary defense answer.
 - **Space wonders.** Space elevator, moon ring, Dreadmoon, Dyson sphere, ringworld and stellar engine. Each stands once in the world.
-- **Other life.** Living worlds have their own forests, beasts, peoples and goods. A good from another star counts as a new one. Peoples begin in any age from stone to future, far from your home. The setup screen can turn them off.
+- **Other life.** Living worlds can be ocean, islands, one continent or many, and desert, ice, swamp, volcanic, forest or a mix, up to the size of your own. Each has one palette through its land, sea, sky, plants and beasts. A good from another star counts as a new one. Its peoples begin in any age from stone to future, far from your home. The setup screen can turn them off.
 - **End of the game.** Gold for victory, grey for defeat, with a chart for each measure and a map you can enlarge.
+- **Cliffs.** Troops can no longer embark, land or fight hand to hand across a sea cliff, not even at a city. Use a beach or a river mouth.
 - **Eclipses.** The sun and the moon go dark about half a year apart.
 
 ## New in 0.43.0  •  A world built into the land

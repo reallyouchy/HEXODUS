@@ -23,6 +23,7 @@ const Faiths = preload("res://src/religion.gd")
 const Trade = preload("res://src/trade.gd")
 const Treasures = preload("res://src/treasures.gd")
 const Strike = preload("res://src/strike.gd")
+const Doom = preload("res://src/doom.gd")
 const Muster = preload("res://src/muster.gd")
 const Siege = preload("res://src/siege.gd")
 const Governors = preload("res://src/governors.gd")
@@ -2931,6 +2932,10 @@ func swap_with(u, id):
  if other == null or other.mp <= 0 or Siege.partner(self, u) or Siege.partner(self, other) or not passable(other, u.at, id): return null
  return other
 
+## Foot, horse and siege troops at arm's length cannot fight across a sea cliff either. Shot can.
+func walled_off(u, id):
+ return UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and UNITS[u.kind][3] <= 1 and id in world.tiles[u.at].adj and world.edge_cliff(u.at, id)
+
 func passable(u, id, origin = -1):
  if origin < 0: origin = u.at
  var mode = UNITS[u.kind][7]
@@ -2944,10 +2949,8 @@ func passable(u, id, origin = -1):
  if mode == "Sea": return world.sailing_link(origin, id)
 
  var here = world.tiles[origin]
- if tile.water != here.water and not tile.get("navigable", false) and not here.get("navigable", false):
-  var land = here if tile.water else tile
-  var land_id = origin if tile.water else id
-  if world.edge_cliff(origin, id) and city_at(land_id) == null: return false
+ # Nobody goes down a cliff to a boat or up one from it, not even at a town.
+ if tile.water != here.water and world.edge_cliff(origin, id): return false
  if tile.water and tile.kind == "Lake" and light(u.kind) and Gifts.can(self, players[u.owner], "lakecity"): return true
  if tile.water: return sailing(players[u.owner]) >= (2 if tile.kind == "Deep ocean" or not light(u.kind) else 1)
  if tile.get("navigable", false) and sailing(players[u.owner]) < 1:
@@ -3132,6 +3135,7 @@ func step(u, id):
  if c and c.owner != p.id: return attack(u, c, true)
  var wild = beast_at(id)
  if wild and id in p.vision: return Wildlife.strike(self, u, wild)
+ if id in world.tiles[u.at].adj and UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and world.edge_cliff(u.at, id): return "Troops cannot embark or land at a cliff. Find a beach or a river mouth"
  if not can_move(u, id): return "Choose a passable adjacent tile"
  var price = move_cost(u, u.at, id)
  if u.get("rode", -1) != turn and world.tiles[id].get("road", "") == "Railroad" and world.tiles[u.at].get("road", "") == "Railroad": price = 0
@@ -3387,7 +3391,7 @@ func pillage(u):
 func prey(u, id):
  if UNITS[u.kind][2] == 0 or u.mp <= 0: return null
  if Strike.flies(self, u): return Strike.enemy_at(self, u, id) if Strike.check(self, u, id) == "" else null
- if world.near(u.at, id) > Warfare.reach(self, u) + 0.44 or id not in p.vision: return null
+ if world.near(u.at, id) > Warfare.reach(self, u) + 0.44 or id not in p.vision or walled_off(u, id): return null
  var c = city_at(id)
  # Troops inside their own city fight as part of it.
  var soft = null
@@ -3449,6 +3453,8 @@ func shot(owner, from, to, kind, victim):
 
 ## Strikes from the air this turn, for the screen to show: see Strike.launch.
 var strikes = []
+## Great weapons let go since the last picture was drawn.
+var dooms = []
 var flying = false
 func attack(u, target, is_city):
  var post = target if target.has("label") else null
@@ -3460,6 +3466,7 @@ func attack(u, target, is_city):
  var dist = world.near(u.at, target.at)
  if UNITS[u.kind][2] == 0 or dist > Warfare.reach(self, u) + 0.44: return "Target outside attack range"
  if u.mp <= 0: return "Rest until next turn"
+ if walled_off(u, target.at): return "A cliff stands between. Find a beach or a river mouth"
  if Strike.flies(self, u) and not flying: return Strike.launch(self, u, target.at)
  if post:
   if not flying and UNITS[u.kind][3] > 1: shot(u.owner, u.at, target.at, u.kind, u.owner)
@@ -3708,39 +3715,205 @@ func worlds(f):
  if not f.space.has("worlds"): f.space.worlds = {}
  return f.space.worlds
 
-func habitat_limit(f, name):
- return {"Outpost": 2, "Colony": 6}.get(f.space.sites.get(name, ""), 0)
+func habitat_limit(f, name): return 6 if settled(f, name) else 0
+
+## Settlers come down from orbit and found a town where they land, as they do at home.
+func settle_check(s, tile = -1):
+ var name = s.at
+ if s.to: return "Still under way"
+ if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf"]: return "Nowhere to land here"
+ if not breathable(p, name) and not has("Engineered Biospheres") and not worlds(p).get(name, {}).get("patch", {}).get(tile, {}).get("dome", false): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
+ if not sky_of(name).own and Realms.natives(self, p, star_of(name)): return "Another people lives here"
+ for o in players: if o.id != p.id and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s already settled this place" % label(o.id)
+ var wd = worlds(p).get(name, {"habitats": []})
+ if wd.habitats.size() >= 6: return "%s has room for no more than 6 towns" % name
+ if tile in wd.habitats: return "A town already stands here"
+ return ""
+
+func settle_world(s, tile):
+ var why = settle_check(s, tile)
+ if why: return why
+ var name = s.at
+ if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
+ worlds(p)[name].habitats.append(tile)
+ p.space.probed[name] = true
+ if sky_of(name).own: p.space.sites[name] = "Colony"
+ elif not p.stars.colonies.has(star_of(name)): p.stars.colonies[star_of(name)] = turn
+ Realms.state(p).fleet.erase(s)
+ log_event(p.id, ("Town founded on " if breathable(p, name) else "Dome city founded on ") + name)
+ return ""
 
 func build_habitat(name, tile):
- var site = p.space.sites.get(name, "")
- if site not in ["Outpost", "Colony"]: return "Establish an outpost or colony here first"
- var wd = worlds(p).get(name, {"habitats": [], "terraform": 0, "since": turn})
+ if not settled(p, name): return "Settle here first"
+ if not breathable(p, name) and not has("Engineered Biospheres"): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
+ var wd = worlds(p).get(name, {"habitats": []})
  if tile in wd.habitats: return "A habitat already stands here"
- if wd.habitats.size() >= habitat_limit(p, name): return "%s supports %d habitats" % [site.to_lower(), habitat_limit(p, name)]
+ if wd.habitats.size() >= habitat_limit(p, name): return "%s supports %d habitats" % [name, habitat_limit(p, name)]
  if Realms.purse(self, p, "Components", name) < 2: return "A habitat needs 2 components on " + name
  Realms.charge(self, p, "Components", 2, name)
  wd.habitats.append(tile)
  worlds(p)[name] = wd
- log_event(p.id, "Habitat raised on " + name)
+ log_event(p.id, ("Town founded on " if breathable(p, name) else "Dome city raised on ") + name)
  return ""
 
-func start_terraform(name):
- if not has("Planetary Engineering"): return "Requires Terraforming"
- if p.space.sites.get(name, "") != "Colony": return "Terraforming needs a colony"
- var wd = worlds(p).get(name, {"habitats": [], "terraform": 0, "since": turn})
- if wd.terraform > 0: return "Terraforming is underway"
- if Realms.purse(self, p, "Components", name) < 8: return "Terraforming needs 8 components on " + name
- Realms.charge(self, p, "Components", 8, name)
- wd.terraform = 1
- wd.since = turn
- worlds(p)[name] = wd
- log_event(p.id, "Terraforming began on " + name)
+## Remaking a world, one control at a time: [name, discovery, components, power, turns, icon, what it does, choices].
+const ENGINES = {
+"Air": ["Atmosphere control", "Climate Control", 4, 8, 6, "Environment", "Two steps of air make a sky people can breathe", ["Thicken", "Thin"]],
+"Warmth": ["Climate control", "Climate Control", 3, 8, 5, "Power", "Mirrors warm a world and shades cool it", ["Warmer", "Cooler"]],
+"Water": ["Water control", "Planetary Engineering", 4, 6, 6, "Water", "Ice and comets fill the low ground, step by step, from lakes to one ocean", ["Raise the seas", "Drain the seas"]],
+"Life": ["Biome control", "Engineered Biospheres", 4, 6, 8, "Sow", "Seeds the country of your choice. It needs air and water first", ["Temperate", "Forest", "Jungle", "Savannah", "Swamp", "Desert", "Tundra", "Ice", "Volcanic"]],
+"Land": ["Terrain control", "Megastructural Engineering", 6, 12, 10, "Mine", "Lifts and cuts the ground into another shape", ["Island world", "Archipelago", "Earth-like", "Continents", "Inland seas", "Pangaea", "Dry land"]]}
+
+## Turning a whole world takes the science of the stellar age. The planetary age works on one region at a time.
+const WHOLE = {"Air": "Stellar Engineering Science", "Warmth": "Stellar Engineering Science", "Water": "Stellar Engineering Science", "Life": "Stellar Megastructures", "Land": "Stellar Megastructures"}
+## What can be done to the ground round one place: [what it does, choices].
+const LOCAL = {
+"Air": ["A great roof of glass holds air over the country round a place", ["Raise a sky dome"]],
+"Warmth": ["Heats or cools one region until its country changes", ["Warm it", "Cool it"]],
+"Water": ["Melts ice in the ground into a lake, or drains one", ["Fill a lake", "Drain it"]],
+"Life": ["Plants one region. It needs open air or a sky dome", ["Temperate", "Forest", "Jungle", "Savannah", "Swamp", "Desert", "Tundra", "Ice"]],
+"Land": ["Piles up mountains or cuts them down", ["Raise mountains", "Level it"]]}
+
+func region_check(name, k, pick, tile):
+ var row = ENGINES[k]
+ if not has(row[1], p): return "Requires " + row[1]
+ if not settled(p, name): return "Needs a colony here"
+ if tile < 0: return "Click the ground to choose where"
+ for t in worlds(p).get(name, {}).get("tasks", []): if t.get("tile", -1) == tile: return "Under way   ·   %d turns" % maxi(1, t.due - turn)
+ var had = worlds(p).get(name, {}).get("patch", {}).get(tile, {})
+ if k == "Air" and (breathable(p, name) or had.get("dome", false)): return "There is air here already"
+ if k in ["Life", "Water"] and not breathable(p, name) and not had.get("dome", false) and not born_alive(name): return "Needs a sky dome here first"
+ var fed = [ceili(row[2] / 2.0), ceili(row[3] / 3.0)]
+ for e in [["Components", fed[0]], ["Energy", fed[1]]]: if Realms.purse(self, p, e[0], name) < e[1]: return "Needs %d %s here, has %d" % [e[1], e[0].to_lower(), Realms.purse(self, p, e[0], name)]
  return ""
+
+func reshape(name, k, pick, tile):
+ var why = region_check(name, k, pick, tile)
+ if why: return why
+ var row = ENGINES[k]
+ Realms.charge(self, p, "Components", ceili(row[2] / 2.0), name)
+ Realms.charge(self, p, "Energy", ceili(row[3] / 3.0), name)
+ if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
+ var wd = worlds(p)[name]
+ if not wd.has("tasks"): wd.tasks = []
+ wd.tasks.append({"kind": k, "pick": pick, "tile": tile, "due": turn + ceili(row[4] / 2.0)})
+ return ""
+
+const COLDER = ["Ice", "Tundra", "Taiga", "Forest", "Grassland", "Savannah", "Desert"]
+## Lay the work done on single regions over a world that has just been drawn.
+func patch_world(f, name, planet):
+ var patches = worlds(f).get(name, {}).get("patch", {})
+ for at in patches:
+  if at >= planet.tiles.size(): continue
+  var e = patches[at]
+  for i in [at] + planet.tiles[at].adj:
+   var t = planet.tiles[i]
+   if t.water: continue
+   if e.has("life"): t.bio = planet.REIGN[e.life][hash([i, at]) % 4]
+   var step = e.get("warmth", 0)
+   if step: t.bio = COLDER[clampi((COLDER.find(t.bio) if t.bio in COLDER else 3) + step, 0, 6)]
+   if e.get("land", "") == "Level it" and t.kind in ["Mountains", "Volcano", "Hills"]: t.kind = "Plains"
+  var c = planet.tiles[at]
+  if e.get("land", "") == "Raise mountains" and not c.water: c.kind = "Mountains"
+  if e.get("lake", 0) > 0 and not c.water: 
+   var brim = c.adj.map(func(a): return planet.tiles[a].get("height", 0.0)).min()
+   c.merge({"water": true, "kind": "Lake", "bio": "Lake", "level": maxf(0.012, minf(c.get("height", 0.0), brim))}, true)
+
+func made(f, name): return f.get("space", {}).get("worlds", {}).get(name, {}).get("made", {"Air": 0, "Warmth": 0, "Water": 0, "Life": "", "Land": ""})
+func born_alive(name):
+ var b = sky_of(name).find(name)
+ return b != null and (b.get("living", false) or b.get("home", false))
+## Whether people can stand under this sky without a dome.
+func breathable(f, name): return made(f, name).Air > -2 if born_alive(name) else made(f, name).Air >= 2
+func greened(f, name): return born_alive(name) or made(f, name).Air >= 2 and made(f, name).Water >= 1 and made(f, name).Life != ""
+func settled(f, name): return f.space.sites.get(name, "") == "Colony" or not sky_of(name).own and f.stars.colonies.has(star_of(name))
+
+func engineer_check(name, k, pick):
+ var row = ENGINES[k]
+ if not has(WHOLE[k], p): return "Requires " + WHOLE[k]
+ if not settled(p, name): return "Needs a colony here"
+ var m = made(p, name)
+ for t in worlds(p).get(name, {}).get("tasks", []): if t.kind == k and not t.has("tile"): return "Under way   ·   %d turns" % maxi(1, t.due - turn)
+ match pick:
+  "Thicken": if m.Air >= 3: return "The air is as thick as it can be"
+  "Thin": if m.Air <= (-2 if born_alive(name) else 0): return "There is no more to take away"
+  "Warmer": if m.Warmth >= 3: return "As warm as it can be"
+  "Cooler": if m.Warmth <= -3: return "As cold as it can be"
+  "Raise the seas":
+   if m.Air < 1 and not born_alive(name): return "Water boils away without air. Thicken it first"
+   if m.Water >= 4: return "No land is left to flood"
+  "Drain the seas": if m.Water <= (-3 if born_alive(name) else 0): return "There is no more to take away"
+ if k == "Life" and not born_alive(name) and (m.Air < 2 or m.Water < 1): return "Needs air to breathe and water first"
+ if k == "Land" and m.Water < 1 and not born_alive(name): return "Needs seas first, or there is no shore to shape"
+ if m[k] is String and m[k] == pick: return "It is so already"
+ if Realms.purse(self, p, "Components", name) < row[2]: return "Needs %d components here, has %d" % [row[2], Realms.purse(self, p, "Components", name)]
+ if Realms.purse(self, p, "Energy", name) < row[3]: return "Needs %d energy here, has %d" % [row[3], Realms.purse(self, p, "Energy", name)]
+ return ""
+
+func engineer(name, k, pick):
+ var why = engineer_check(name, k, pick)
+ if why: return why
+ var row = ENGINES[k]
+ Realms.charge(self, p, "Components", row[2], name)
+ Realms.charge(self, p, "Energy", row[3], name)
+ if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
+ var wd = worlds(p)[name]
+ if not wd.has("tasks"): wd.tasks = []
+ wd.tasks.append({"kind": k, "pick": pick, "due": turn + row[4]})
+ log_event(p.id, "%s begins on %s" % [row[0], name])
+ return ""
+
+func engineer_turn(f):
+ for name in f.get("space", {}).get("worlds", {}):
+  var wd = f.space.worlds[name]
+  for t in wd.get("tasks", []).duplicate():
+   if turn < t.due: continue
+   wd.tasks.erase(t)
+   if t.has("tile"):
+    if not wd.has("patch"): wd.patch = {}
+    if not wd.patch.has(t.tile): wd.patch[t.tile] = {}
+    var e = wd.patch[t.tile]
+    match t.kind:
+     "Air": e.dome = true
+     "Warmth": e.warmth = e.get("warmth", 0) + (1 if t.pick == "Warm it" else -1)
+     "Water": e.lake = 1 if t.pick == "Fill a lake" else 0
+     "Life": e.life = t.pick
+     "Land": e.land = t.pick
+    log_event(f.id, "%s   ·   %s complete on %s" % [t.pick, ENGINES[t.kind][0].to_lower(), name])
+    continue
+   if not wd.has("made"): wd.made = made(f, name).duplicate()
+   var was = greened(f, name)
+   match t.kind:
+    "Life", "Land": wd.made[t.kind] = t.pick
+    _: wd.made[t.kind] += 1 if t.pick in ["Thicken", "Warmer", "Raise the seas"] else -1
+   log_event(f.id, "%s is alive   ·   green country under an open sky" % name if greened(f, name) and not was else "%s complete on %s" % [ENGINES[t.kind][0], name])
+
+## How a world lies after all that has been done to it, in the terms worlds are drawn from. Empty while it is still bare rock.
+func nature_of(f, name):
+ var b = sky_of(name).find(name)
+ if b == null: return {}
+ var m = made(f, name)
+ var alive = born_alive(name)
+ var n = b.nature.duplicate(true) if b.has("nature") else {}
+ if not alive:
+  if m.Air < 1 or m.Water < 1: return {}
+  n = {"lay": "Continents", "land": [1.0, 0.72, 0.45, 0.24, 0.08][m.Water], "opts": {}, "climes": [m.Life if m.Life else "Desert"], "size": clampf(b.radius / 0.34, 0.0, 1.0)}
+  n.heat = {"ember": 0.3, "sulfur": 0.3, "veil": 0.35, "rust": -0.22, "moon": -0.05}.get(str(b.get("skin", sky_of(name).base(name))).to_lower(), -0.4) + 0.15 * m.Warmth
+  n.sterile = not greened(f, name)
+ else:
+  n.land = clampf(n.land - 0.13 * m.Water, 0.05, 1.0)
+  n.heat = 0.15 * m.Warmth
+  if m.Life: n.climes = [m.Life]
+ if m.Land: for e in StarSystem.LAY: if e[0] == m.Land:
+  n.lay = e[0]
+  n.opts = e[2]
+  if m.Water == 0 or not alive and m.Water == 2: n.land = e[1]
+ n.words = " and ".join(n.climes) + ", " + n.lay.to_lower() if not n.get("sterile", false) else "Bare land and new seas"
+ return n
 
 func terra_level(f, name):
- var wd = f.get("space", {}).get("worlds", {}).get(name, {})
- if wd.get("terraform", 0) <= 0: return 0
- return mini(3, 1 + int((turn - wd.since) / 25))
+ var m = made(f, name)
+ return clampi(int(m.Air >= 1) + int(m.Water >= 1) + int(m.Life != ""), 0, 3)
 
 ## Science, food and production from stations and colonies, credited to the capital.
 func space_bonus(f, key):
@@ -4440,6 +4613,7 @@ func apply_state(a):
  galaxy.aliens = options.get("aliens", true) if options is Dictionary else true
  galaxy.generate(world.world_seed)
  cosmos.generate(world.world_seed)
+ Doom.restore(self)
  for who in players:
   lore.migrate(who)
   if not who.has("aurora_found"): who.aurora_found = world.polar_cells.any(func(j): return j in who.seen)

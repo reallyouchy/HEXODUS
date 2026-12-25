@@ -7,7 +7,7 @@ extends RefCounted
 const PROPOSALS = {
 "Greetings": {"need": 0, "tip": "Open relations; costs nothing"},
 "Star charts": {"need": 10, "tip": "Swap surveys of each other's sphere"},
-"Trade compact": {"need": 20, "tip": "+8 gold and +2 components each turn"},
+"Trade compact": {"need": 20, "tip": "Merchants on a route to them earn double"},
 "Non-aggression": {"need": 15, "tip": "Ends friction over colonies in their sphere"},
 "Union charter": {"need": 45, "tip": "Found or join a galactic union; needs two treaties"}}
 
@@ -74,9 +74,6 @@ func turn(sim, f, rng):
    else:
     row.rel -= 2
     sim.log_event(f.id, "The %s declined: %s" % [name, m.kind.to_lower()])
-  if "Trade compact" in row.treaties:
-   if sim.has("Currency", f): f.stock.Gold += 8
-   sim.gain(f, "Components", 2)
   if q and not "Non-aggression" in row.treaties:
    for col in f.stars.colonies:
     var i = gx.find(col)

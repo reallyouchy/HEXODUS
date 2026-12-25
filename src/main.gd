@@ -1179,6 +1179,10 @@ func end_cinematic():
  # A disaster that is skipped stops there, rather than playing on over the next scene.
  if cine and cine_mode == "disaster" and cine_t < cine_len: g.calamity.clear()
  if cine and cine_mode == "war": leave_war()
+ if is_instance_valid(doomsday):
+  doomsday.finish()
+  doomsday = null
+  refresh_space.call_deferred()
  if is_instance_valid(site_works): site_works.finish()
  site_works = null
  if cine_mode in ["wonder", "eclipse"]: g.fixed_hour = -1.0
@@ -1574,6 +1578,8 @@ func _unhandled_input(e):
     lens_open=false
     rebuild()
    elif modal:close()
+   elif views_open: toggle_views()
+   elif route_draft: route_draft = {}; rebuild()
    elif mode in ["solar", "galaxy"] and fleet_aim: fleet_aim = false; rebuild()
    elif mode in ["solar", "galaxy"] and fleet_sel >= 0: pick_fleet(-1)
    elif mode == "solar" and system_in: open_galaxy()
@@ -1607,7 +1613,7 @@ func _unhandled_input(e):
   return
  if mode == "surface" and not modal:
   if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-   surface.distance = clamp(surface.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 4.0, 34.0)
+   surface.distance = clamp(surface.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.9, 34.0)
   if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
    if e.pressed:
     drag_start = e.position
@@ -1670,7 +1676,7 @@ func _unhandled_input(e):
       return
      for u in sim.troops(sim.active):
       var pos = g.screen(u.at, g.unit_badge(u))
-      if sim.city_at(u.at): pos.x += 42
+      if sim.city_at(u.at): pos = atlas.beside(u.at, pos)
       if e.position.distance_to(pos) < 20:
        # Several units can share a city: each click brings up the next.
        var stack = sim.troops(sim.active).filter(func(v): return v.at == u.at)
@@ -2021,6 +2027,13 @@ func next_turn():
    queue.push_front(["nuke", s.to, sim.city_at(s.to).name if sim.city_at(s.to) else "Detonation", "%s used a %s" % [sim.label(s.owner), s.bomb.to_lower()], "quake", ""])
   else: g.sorties.fly(s, atlas.battle.bind(s.to))
  sim.strikes.clear()
+ for e in sim.dooms.slice(-3):
+  if sim.humans != 1 or e.at < 0 or not (e.victim == sim.p.id or e.at in sim.p.vision): continue
+  if e.storm: continue
+  g.sorties.ray(e.at, e.kind)
+  if e.kind == "Antimatter bomb": g.sorties.mushroom(e.at, 1.9)
+  queue.push_front(["nuke", e.at, sim.city_at(e.at).name if sim.city_at(e.at) else e.kind, "%s   ·   %s" % [sim.label(e.by), e.kind], "quake", e.kind])
+ sim.dooms.clear()
  queue.append_array(work_scenes())
  queue.append_array(natural_scenes())
  if sim.p.events.size() and "Council   ·" in str(sim.p.events[0]): sfx("gavel")
@@ -2362,6 +2375,12 @@ func turn_dock(todo, label):
 
 ## The bar along the top: your people, the state of the realm in a few well spaced figures, then the
 ## date and the menu. The systems stand in a row of their own below it.
+## The Space button lets down the four maps to choose from.
+var views_open = false
+func toggle_views():
+ views_open = not views_open
+ rebuild()
+
 func top_bar():
  var p = sim.p
  var bar = ui.panel(hud, 0, 0, 1440, 54, ui.INK, ui.LINE, 0)
@@ -2371,12 +2390,14 @@ func top_bar():
  ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, Color(sim.CIVS[p.civ][7])), 142)
  ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
+ if mode in ["solar", "galaxy", "cosmos"] and "Space" not in shown: shown.append("Space")
  shown.append("Legends")
  shown.append("Victory")
  var tips = {"Environment": "Environment   ·   climate, carbon and disasters", "Legends": "Great people and the museum"}
  var x = 18
  for k in shown:
-  ui.glyph(hud, k, x, 61, 48, 46, open_solar if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 0, 27)
+  ui.glyph(hud, k, x, 61, 48, 46, toggle_views if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 0, 27)
+  if k == "Space" and views_open: RealmUI.views(self, x)
   if news(k): ui.alert(hud, x + 45, 65)
   var kept = p.people.size() if k == "Legends" else 0
   if kept: ui.txt(hud, str(kept), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
@@ -3827,6 +3848,11 @@ func solar_input(e):
       pick_fleet(ship)
       return
      var k = view.pick(e.position)
+     if k and route_draft and fleet_now():
+      if k in sim.Realms.markets(sim, sim.p, fleet_now()): route_draft = {"b": k, "out": "", "back": ""}
+      else: toast("Nothing to trade with at " + k)
+      rebuild()
+      return
      if k and fleet_aim:
       send_fleet_to(k)
       return
@@ -3854,6 +3880,7 @@ var bomb_pick = 0
 func pick_fleet(id):
  fleet_sel = id
  fleet_aim = false
+ route_draft = {}
  var s = fleet_now()
  for v in [orrery, starmap]: v.held = id
  if s == null: return rebuild()
@@ -3884,8 +3911,21 @@ func fleet_bombard(c):
  var why = sim.Realms.bombard(sim, sim.p, s, c)
  if why == "": orrery.strike(at, true)
  realm_done(why, "%s burns under fire from the sky" % c.name, "impact")
-var freight_to = ""
-func open_line(a, b, m, once): realm_done(sim.Realms.open_line(sim, sim.p, a, b, m, once), "%s bound for %s" % [m, b], "whoosh")
+## A trade route being weighed up: where to, and what each way. Empty when there is none.
+var route_draft = {}
+func route_begin():
+ route_draft = {} if route_draft else {"b": place_now(), "out": "", "back": ""}
+ rebuild()
+func route_start():
+ var s = fleet_now()
+ if s == null: return
+ var why = sim.Realms.open_route(sim, sim.p, s, route_draft.b, route_draft.out, route_draft.back)
+ if why == "": route_draft = {}
+ realm_done(why, "%s   ↔   %s" % [s.at, s.to], "trade")
+func route_stop():
+ var s = fleet_now()
+ if s: sim.Realms.close_route(sim, sim.p, s)
+ realm_done("", "Trade route ended", "tap")
 func realm_ship(k): realm_done(sim.Realms.ship(sim, sim.p, k, place_now()), sim.title(k) + " laid down")
 
 const RealmUI = preload("res://src/ui/realms.gd")
@@ -4001,18 +4041,21 @@ const WORLD_TYPES = {"Ember": ["ember", 0.0], "Veil": ["ember", 0.95], "Rust": [
 func open_surface(name):
  var b = sim.sky_of(name).find(name)
  var host = sim.sky_of(name).parent_of(name)
- var alive = b and b.get("living", false)
+ var n = sim.nature_of(sim.p, name)
+ var alive = not n.is_empty()
+ var made = sim.made(sim.p, name)
+ # Our own worlds are sown from home. Everywhere else life is of its own kind.
+ var strange = alive and (not sim.sky_of(name).own or n.get("sterile", false))
  var base = sim.sky_of(name).base(name)
  var key = {"ember": "Ember", "sulfur": "Ember", "veil": "Veil", "rust": "Rust", "moon": "Moon"}.get(b.get("skin", ""), "Wanderer") if b.has("skin") else base if WORLD_TYPES.has(base) else ("Moon" if host else "Moon")
  var spec = WORLD_TYPES[key]
  var planet = sim.Planet.new()
- var plan = {"land": 1.0, "type": spec[0], "clouds": spec[1], "plates": 8, "terra": sim.terra_level(sim.p, name)}
+ var plan = {"land": 1.0, "type": spec[0], "clouds": maxf(spec[1], 0.2 * made.Air), "plates": 8, "terra": 0}
  # No world out here is larger than the one you came from.
  var most = roundi(sqrt((sim.world.tiles.size() - 2) / 10.0))
  var part = clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4
  if alive:
-  var n = b.nature
-  plan = {"land": n.land, "clouds": 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
+  plan = {"land": n.land, "heat": n.get("heat", 0.0), "sterile": n.get("sterile", false), "clouds": 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
   plan.merge(n.opts)
   part = n.size
   for c in n.climes:
@@ -4021,13 +4064,19 @@ func open_surface(name):
  plan.freq = clampi(roundi(lerpf(7.0, most, part)), 7, most)
  planet.generate(abs(hash(name)) % 999999 + 1, plan)
  if alive:
-  planet.reign(b.nature.climes)
+  planet.reign(n.climes)
+ sim.patch_world(sim.p, name, planet)
+ if strange:
   var w = sim.Aliens.wild(sim, name)
+  if n.get("sterile", false):
+   # Bare ground keeps the colour the world always had.
+   var rock = {"ember": Color("6b4a35"), "sulfur": Color("a08a3c"), "veil": Color("a87c48"), "rust": Color("a4522f"), "moon": Color("8b8984")}.get(str(b.get("skin", base)).to_lower(), Color("9aa4ad"))
+   for key_ in ["leaf", "sand", "rock", "bark"]: w[key_] = rock
   var bios = {}
   for t in planet.tiles: bios[t.bio] = true
   planet.palette = sim.Aliens.palette(w, bios.keys() + ["Grassland", "Mountains", "Volcano"])
-  planet.palette.Sea = w.sea
-  planet.palette.Shoal = Color.from_hsv(fposmod(w.sea.h + 0.07, 1.0), w.sea.s * 0.75, minf(0.9, w.sea.v * 1.8))
+  if n.get("sterile", false): for k in bios: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
+  planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
  surf_tile = -1
  if surface == null:
   surface = Globe.new()
@@ -4042,7 +4091,7 @@ func open_surface(name):
  surface.title = true
  surface.streaming = true
  surface.showcase = true
- surface.halo.visible = spec[1] > 0.0
+ surface.halo.visible = plan.clouds > 0.0 or alive
  surface.cycle = false
  surface.lat = 0.3
  surface.lon = 0.0
@@ -4066,8 +4115,18 @@ func open_surface(name):
  orrery.visible = false
  body_sel = name
  place_habitats()
- if alive: sow_life(name)
- surface.sun.light_color = Color("fff2dc") if not alive else sim.Aliens.wild(sim, name).air.lerp(Color("fff2dc"), 0.45)
+ if is_instance_valid(life): life.queue_free()
+ if strange and not n.get("sterile", false): sow_life(name)
+ # Its own fronts of rain, snow and storm cross it, taken a few turns on so that some are always about.
+ surface.heavens = null
+ if alive:
+  surface.heavens = sim.skies.get_script().new()
+  var rng = RandomNumberGenerator.new()
+  rng.seed = hash([name, sim.turn])
+  for k in 12: surface.heavens.step(planet, rng, sim.turn)
+  surface.set_fronts(surface.heavens.packed() if weather_on else surface.heavens.packed_empty())
+ else: surface.set_fronts(sim.skies.packed_empty())
+ surface.sun.light_color = Color("fff2dc")
  mode = "surface"
  rebuild()
 
@@ -4090,10 +4149,17 @@ func sow_life(name):
   if tiles.is_empty(): continue
   var kin = A.strain(w, k, pal[surface.w.tiles[tiles[0]].bio])
   # How many of each to a tile, thick in woods and thin on sand.
-  var many = [[7, 5, 3], [6, 4, 2], [1, 3, 7], [0.4, 1, 0.7], [1.5, 5, 3]][k]
-  for size in 3: sets.append([A.plant(kin, size), [0.95, 0.5, 0.42][size], tiles, mini(int(tiles.size() * many[size]), [2600, 2200, 1800][size])])
-  if k != 3: sets.append([A.beast(kin if k % 2 else w), 0.5, tiles, mini(60, tiles.size())])
-  if q and k in [1, 2]: sets.append([A.figure(A.species(sim, q)), 0.55, tiles, mini(60, tiles.size())])
+  # The woods themselves grow as they do at home, in other shapes. These are the giants among them, and flowers.
+  var many = [[0.8, 0, 1], [0.6, 0, 1], [0.15, 0, 2], [0.1, 0, 0.3], [0.3, 0, 1]][k]
+  for size in [0, 2]: sets.append([A.plant(kin, size).mesh, [1.5, 0.36][size / 2], tiles, mini(int(tiles.size() * many[size]), [500, 1400][size / 2])])
+  # Three kinds of beast to a country, from small to great.
+  for j in 3:
+   var herd = kin.duplicate()
+   herd.seed = w.seed + 37 * k + j
+   herd.hide = Color.from_hsv(fposmod(w.hide.h + 0.21 * j + 0.13 * k, 1.0), w.hide.s, w.hide.v)
+   var body = [["Hind", "Fox", "Aurochs"], ["Giant elk", "Wolves", "Bear"], ["Gazelle", "Wild horses", "Mammoth"], ["Mouflon", "Lioness", "Woolly rhino"], ["Boar", "Crocodile", "Giant sloth"]][k][j]
+   sets.append([A.wild_beast(surface.scape.meshes["~" + body], herd), [0.3, 0.26, 0.55][j], tiles, mini([90, 60, 36][j], tiles.size() * 2)])
+  if q and k in [1, 2]: sets.append([A.figure(A.species(sim, q)).mesh, 0.4, tiles, mini(60, tiles.size())])
  for e in sets:
   # Cut into eight parts, so that the far side of the world need not be drawn.
   var parts = {}
@@ -4109,7 +4175,7 @@ func sow_life(name):
   for o in parts:
    var mm = MultiMesh.new()
    mm.transform_format = MultiMesh.TRANSFORM_3D
-   mm.mesh = e[0].mesh
+   mm.mesh = e[0]
    mm.instance_count = parts[o].size()
    for j in parts[o].size(): mm.set_instance_transform(j, parts[o][j])
    var m = MultiMeshInstance3D.new()
@@ -4117,7 +4183,6 @@ func sow_life(name):
    m.material_override = A.skin()
    m.set_meta("way", Vector3(1 if o & 1 else -1, 1 if o & 2 else -1, 1 if o & 4 else -1).normalized())
    life.add_child(m)
-  e[0].free()
 
 ## Whatever stands behind the curve of the world is left out of the picture.
 func thin_life():
@@ -4145,39 +4210,201 @@ func surface_panel():
  var star = sim.star_of(body_sel)
  var alive = sim.sky_of(body_sel).find(body_sel) and sim.sky_of(body_sel).find(body_sel).get("living", false)
  if alive: parts = parts.map(func(b): return "%s %s" % [star, b.to_lower()])
- ui.txt(top, body_sel + "   ·   " + (sim.sky_of(body_sel).find(body_sel).nature.words + "   ·   " if alive else "") + ", ".join(parts.slice(0, 3)), 72, 10, 1100, 40, 22, ui.PALE, true)
+ ui.txt(top, body_sel + "   ·   " + (sim.sky_of(body_sel).find(body_sel).nature.words + "   ·   " if alive and sim.sky_of(body_sel).find(body_sel).has("nature") else "") + ", ".join(parts.slice(0, 3)), 72, 10, 1100, 40, 22, ui.PALE, true)
  ui.btn(hud, "Star system", 1186, 714, 233, 76, close_surface, 1, "Esc", 22, true)
- var site = sim.p.space.sites.get(body_sel, "")
- ui.txt(hud, ("Site: " + site + "   ·   click a cell to choose where to build") if site else "Surveyed from orbit. Drag to turn, scroll to zoom. An outpost or colony lets you settle here.", 20, 760, 900, 30, 16, ui.TEXT)
- if site in ["Outpost", "Colony"]:
-  var wd = sim.worlds(sim.p).get(body_sel, {"habitats": [], "terraform": 0})
-  var d = ui.panel(hud, 1097, 80, 325, 330, ui.INK, ui.LINE, 4)
-  ui.txt(d, "Settlement on " + body_sel, 16, 10, 295, 30, 20, ui.PALE, true)
-  ui.txt(d, "%d of %d habitats   ·   %d residents" % [wd.habitats.size(), sim.habitat_limit(sim.p, body_sel), wd.habitats.size() * 3], 16, 44, 295, 24, 15, ui.TEXT)
-  ui.txt(d, "Each habitat adds 2 production and 1 science%s to your capital." % (", and 2 food in a colony" if site == "Colony" else ""), 16, 70, 295, 50, 13, ui.MUTED, false, 0, true)
-  var where = ("Chosen cell: " + surface.w.tiles[surf_tile].bio) if surf_tile >= 0 else "Click a cell on the surface"
-  ui.txt(d, where, 16, 120, 295, 24, 15, ui.GOLD)
-  ui.btn(d, "Raise a habitat   ·   2 components", 16, 150, 293, 40, raise_habitat if surf_tile >= 0 else Callable(), 1)
-  var lvl = sim.terra_level(sim.p, body_sel)
-  ui.btn(d, ("Terraforming   ·   stage %d of 3" % lvl) if lvl > 0 else "Begin terraforming   ·   8 components", 16, 204, 293, 40, begin_terraform if lvl == 0 else Callable(), 3 if lvl > 0 else 0, "Needs Terraforming and a colony; the world greens in three stages")
-  ui.txt(d, "Terraformed worlds grow food for your people.", 16, 254, 295, 44, 14, ui.MUTED, false, 0, true)
+ RealmUI.ground(self)
 
 var surf_tile = -1
 func place_habitats():
  if surface == null: return
  for c in surface.actors.get_children(): c.queue_free()
  var wd = sim.worlds(sim.p).get(body_sel, {})
- for t in wd.get("habitats", []): surface.actor("City1", t, 0.4)
+ for t in wd.get("habitats", []): 
+  var town = new_town(t, wd.habitats.find(t))
+  if sim.breathable(sim.p, body_sel): continue
+  # Where nobody can breathe, the whole town stands under one dome.
+  glass(town, 0.3)
+ if sim.breathable(sim.p, body_sel): return
+ for t in wd.get("patch", {}): if wd.patch[t].get("dome", false) and t < surface.w.tiles.size():
+  var hub = Node3D.new()
+  surface.actors.add_child(hub)
+  hub.transform = Transform3D(surface.pose(surface.w.tiles[t].p), surface.place(t))
+  glass(hub, surface.w.spacing * surface.R * 1.25)
 
-func raise_habitat():
- var msg = sim.build_habitat(body_sel, surf_tile)
- toast(msg if msg else "Habitat raised on " + body_sel)
+## A town of the space ages: a ring of low halls and slim towers round a spire, lit from inside.
+func new_town(t, _order):
+ var hub = Node3D.new()
+ surface.actors.add_child(hub)
+ hub.transform = Transform3D(surface.pose(surface.w.tiles[t].p), surface.place(t))
+ # It stands on a plinth as high as the highest ground under it.
+ var up = hub.transform.origin.normalized()
+ var crest = 0.0
+ for k in 16:
+  var v = (hub.transform * (Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * (0.25 if k % 2 else 0.14))).normalized()
+  crest = maxf(crest, surface.R + surface.w.landscape(v, t)[0] - hub.transform.origin.length())
+ hub.transform.origin += up * minf(crest, 0.25)
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([body_sel, t])
+ var tone = Color(sim.CIVS[sim.p.civ][7])
+ var steel = StandardMaterial3D.new()
+ steel.albedo_color = Color("cdd6e0")
+ steel.metallic = 0.35
+ steel.roughness = 0.38
+ var trim = StandardMaterial3D.new()
+ trim.albedo_color = tone
+ trim.roughness = 0.5
+ var lamp = StandardMaterial3D.new()
+ lamp.albedo_color = Color("ffe2a8")
+ lamp.emission_enabled = true
+ lamp.emission = Color("ffcf86")
+ lamp.emission_energy_multiplier = 1.5
+ var put = func(mesh, at, mat):
+  var m = MeshInstance3D.new()
+  m.mesh = mesh
+  m.material_override = mat
+  m.position = at
+  hub.add_child(m)
+  return m
+ var drum = func(r0, r1, h):
+  var c = CylinderMesh.new()
+  c.top_radius = r1
+  c.bottom_radius = r0
+  c.height = h
+  c.radial_segments = 20
+  return c
+ put.call(drum.call(0.25, 0.24, 0.012), Vector3(0, 0.004, 0), steel)
+ put.call(drum.call(0.29, 0.25, 0.4), Vector3(0, -0.202, 0), steel)
+ put.call(drum.call(0.03, 0.012, 0.21), Vector3(0, 0.11, 0), steel)
+ put.call(drum.call(0.045, 0.045, 0.012), Vector3(0, 0.15, 0), lamp)
+ put.call(drum.call(0.055, 0.05, 0.03), Vector3(0, 0.022, 0), trim)
+ for k in 22:
+  var a = TAU * k / 22.0 * 2.0 + rng.randf_range(-0.12, 0.12)
+  var r = 0.105 if k < 9 else rng.randf_range(0.16, 0.215)
+  var h = rng.randf_range(0.06, 0.13) if k < 9 else rng.randf_range(0.022, 0.06)
+  var at = Vector3(cos(a) * r, h / 2.0, sin(a) * r)
+  if rng.randf() < 0.55:
+   var w_ = rng.randf_range(0.013, 0.021)
+   put.call(drum.call(w_, w_ * 0.8, h), at, steel)
+   for j in int(h / 0.022): put.call(drum.call(w_ * 1.02, w_ * 1.02, 0.004), Vector3(at.x, 0.015 + j * 0.022, at.z), lamp)
+   put.call(drum.call(w_ * 0.85, 0.002, 0.012), Vector3(at.x, h + 0.005, at.z), trim)
+  else:
+   var ball = SphereMesh.new()
+   ball.radius = 0.026
+   ball.height = 0.03
+   ball.is_hemisphere = true
+   put.call(ball, Vector3(at.x, 0.008, at.z), steel)
+   put.call(drum.call(0.0265, 0.0265, 0.005), Vector3(at.x, 0.013, at.z), lamp)
+ # Walks between the halls.
+ for k in 6:
+  var path = BoxMesh.new()
+  path.size = Vector3(0.012, 0.006, 0.2)
+  var m = put.call(path, Vector3(sin(TAU * k / 6.0) * 0.12, 0.011, cos(TAU * k / 6.0) * 0.12), lamp if k % 3 == 0 else trim)
+  m.rotation.y = TAU * k / 6.0
+ return hub
+
+func glass(over, wide):
+ var dome = MeshInstance3D.new()
+ var shell_ = SphereMesh.new()
+ shell_.radius = 1.0
+ shell_.height = 1.0
+ shell_.is_hemisphere = true
+ shell_.radial_segments = 48
+ shell_.rings = 16
+ dome.mesh = shell_
+ var pane = StandardMaterial3D.new()
+ pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ pane.albedo_color = Color(0.62, 0.86, 1.0, 0.16)
+ pane.roughness = 0.08
+ pane.metallic_specular = 0.9
+ pane.rim_enabled = true
+ pane.rim = 1.0
+ pane.emission_enabled = true
+ pane.emission = Color("4fb4d8")
+ pane.emission_energy_multiplier = 0.12
+ dome.material_override = pane
+ dome.cast_shadow = 0
+ dome.scale = Vector3.ONE * wide
+ over.add_child(dome)
+
+## One region or the whole world, on the ground of another planet.
+var reach_pick = 0
+var doom_pick = 0
+var storm_pick = 0
+var doom_armed = ""
+
+func settle_down(s):
+ fleet_sel = -1
+ open_surface(s.at)
+ toast("Click the ground where the town should stand")
+
+func settle_here():
+ var here = sim.Realms.state(sim.p).fleet.filter(func(s): return sim.Realms.settler(s) and s.at == body_sel and not s.to)
+ if here.is_empty(): return
+ var msg = sim.settle_world(here[0], surf_tile)
+ toast(msg if msg else ("Town founded on " if sim.breathable(sim.p, body_sel) else "Dome city founded on ") + body_sel)
+ sfx("tap" if msg else "discover")
  place_habitats()
  rebuild()
 
-func begin_terraform():
- var msg = sim.start_terraform(body_sel)
- toast(msg if msg else "Terraforming begins on " + body_sel)
+func doom_fire(k):
+ # The first press arms it.
+ if doom_armed != k:
+  doom_armed = k
+  rebuild()
+  return
+ doom_armed = ""
+ var prey = sim.Doom.targets(sim, sim.p)
+ var msg = sim.Doom.fire(sim, sim.p, k, place_now(), prey[mini(doom_pick, prey.size() - 1)] if prey else null, sim.Doom.STORMS[storm_pick])
+ if msg:
+  toast(msg)
+  rebuild()
+  return
+ doom_show(sim.dooms.pop_back())
+
+const LAST_WORDS = {"World breaker": "A world is broken", "Nova bomb": "A star has been made to explode", "Black hole weapon": "A star has fallen in on itself", "Galaxy breaker": "A hundred billion suns go out"}
+var doomsday = null
+func doom_show(d):
+ var by = "" if d.by == sim.p.id else sim.label(d.by) + "   ·   "
+ if d.at >= 0:
+  if mode in ["solar", "galaxy", "cosmos"]: leave_solar()
+  if d.storm:
+   staged = sim.hazards.recent.back() if sim.hazards.recent else null
+   if staged: scene("disaster", d.at, d.storm, by + d.kind, "quake", d.storm)
+   return
+  var c = sim.city_at(d.at)
+  g.sorties.ray(d.at, d.kind)
+  if d.kind == "Antimatter bomb": g.sorties.mushroom(d.at, 1.9)
+  scene("nuke", d.at, c.name if c else d.kind, by + d.kind, "quake", d.kind)
+  return
+ var view = {"solar": orrery, "galaxy": starmap, "cosmos": webmap}.get(mode)
+ if calm or sim.humans != 1 or view == null or not view.nodes.has(d.place):
+  toast(d.place + " is gone")
+  sfx("impact")
+  refresh_space()
+  return
+ cinematic(d.place, by + LAST_WORDS[d.kind], "quake")
+ cine_mode = "doom"
+ cine_len = 11.0
+ doomsday = preload("res://src/cataclysm.gd").new()
+ doomsday.sound = sfx
+ doomsday.setup(view, d.place, d.kind, view.size_of(d.place) if mode == "solar" else (0.9 if mode == "galaxy" else 4.0))
+
+func refresh_space():
+ match mode:
+  "solar": show_system()
+  "galaxy": open_galaxy()
+  "cosmos": open_cosmos()
+
+func raise_habitat():
+ var msg = sim.build_habitat(body_sel, surf_tile)
+ toast(msg if msg else ("Town founded on " if sim.breathable(sim.p, body_sel) else "Dome city raised on ") + body_sel)
+ place_habitats()
+ rebuild()
+
+func engineer(k, pick):
+ var msg = sim.engineer(body_sel, k, pick) if reach_pick else sim.reshape(body_sel, k, pick, surf_tile)
+ toast(msg if msg else "%s begins on %s" % [sim.ENGINES[k][0], body_sel])
+ sfx("tap" if msg else "discover")
  rebuild()
 
 func send_mission(k):
@@ -4295,6 +4522,32 @@ func ballot(id):
 
 func veto(k):
  sim.statecraft.veto(sim, sim.p.id, k)
+ rebuild()
+
+func star_audience():
+ modal = ""
+ realm_tab = 5
+ open_galaxy()
+var walking_out = false
+func council_leave():
+ if not walking_out:
+  walking_out = true
+  return rebuild()
+ walking_out = false
+ sim.statecraft.leave(sim, sim.p.id)
+ sfx("gavel")
+ rebuild()
+func council_return():
+ var msg = sim.statecraft.ask_back(sim, sim.p.id)
+ toast(msg if msg else "The hall votes on it at the next session")
+ rebuild()
+func council_accuse(id):
+ var msg = sim.statecraft.accuse(sim, sim.p.id, id)
+ toast(msg if msg else "The hall votes on it at the next session")
+ sfx("gavel")
+ rebuild()
+func council_motion(n, v):
+ sim.congress.motions[n].votes[sim.p.id] = v
  rebuild()
 
 func vote(n, v):
@@ -4995,7 +5248,7 @@ const GUIDE = [
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Nobody knows what a mine will strike until it is dug: copper, tin, iron, coal, silver, gold, gems or nothing, by the kind of ground. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines run from city to city like a road, tile by tile, and every city on the same grid shares what its stations have to spare. A fusion plant burns helium-3 for 420 MW instead of 260, and an antimatter reactor gives 900 MW a gram at a time. Railways carry goods and troops fastest. A water main brings fresh water from a city that has it to one that has none. Pillaging or bombing a tile cuts whatever runs through it. A fully powered city makes 12% more industry and 20% more science."],
- ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
+ ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering","Hunt or gather brings home one thing the land offers, by chance: game, fruit, wood, stone or whatever deposit lies there. After Stone Tools, hunters carry axes and can also choose to cut wood or quarry stone. The band keeps what it finds in its own stockpile. Inside a settlement's territory, Deposit stockpile hands it to your people, which takes no movement. Food feeds the nearest settlement and materials go into its stores. Before your first settlement, discoveries draw on what your bands carry. Each hunt heals a band by 15 HP, and 10 more per point of local food. Fire is learned by gathering on a food resource or killing a wild animal, and Seafaring by gathering beside a river, a wetland or the sea."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
@@ -5017,14 +5270,20 @@ const GUIDE = [
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
- ["Space", "The Moon landing opens the solar system. The three maps beyond the planet work like the ground: click a place and its panel opens on the left, with everything it can build, begin, send or launch on the right. Your fleets have their orders at the bottom, and a right click sends them. Once Rocketry is known any unit can be sent to orbit, and an orbital shipyard over a world or moon builds ships where it stands.
+ ["Space", "The Moon landing opens the solar system. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. Click a place and its production list opens on the left, its stores on the right, and the ship in hand has its orders at the bottom. A right click sends it.
 
-Works take turns to raise. Mines on belts and rocks send metal, scoops on the giants send helium-3, and an antimatter ring makes antimatter. Helium-3 lets a fleet leave without waiting for a launch window. Six wonders can each stand only once in the world: the space elevator, the moon ring, the Dreadmoon, the Dyson sphere, the ringworld and the stellar engine.
+Every world keeps its own stores. Goods move only when a merchant carries them: build one in a world's production list and give it a route between two places. It shows what the route will bring before you confirm.
 
-At war, fleets fight wherever they meet, then tear down the enemy works around that world. Over the home world they can bombard cities with helium-3 or antimatter. Orbital batteries and planetary defense blunt the fire and answer it.
+To settle, build a settler in the same list, send it to a world or moon, choose the ground and land. Where the air is bad the town stands under a dome and needs future technology.
 
-Stars can be entered. Survey a system, claim it, and its worlds take probes, mines and colonies as your own do."],
- ["Other life", "Some stars have living worlds. Everything on one is its own: its forests, its beasts and its goods. A Vega spice is a spice, but no city of yours has tasted it, so every good from another star adds gold and happiness. Colonies bring them home, and so do trade compacts.
+Mines on belts and rocks yield metal, scoops on the giants yield helium-3, and an antimatter ring makes antimatter. Wonders such as the space elevator, the Dyson sphere and the ringworld each stand once."],
+ ["Reshaping worlds", "You can walk on any solid world or moon. Technologies of the future let you work on its air, climate, water, life and ground.
+
+In the Planetary Age you work one region at a time: a roof of glass, a lake, a forest. In the Stellar Age you work a whole world. After that you can light a giant as a star, forge a new world from rubble, or bring a star to birth.
+
+The Arms tab holds the great weapons: space lasers, orbital strikes, disasters on command, asteroids, antimatter bombs, and those that end a world, a star or a galaxy. Your own home cannot be destroyed. Everyone who hears of it will hold it against you, and the council may vote you out."],
+ ["Councils", "Once the space ages begin the council moves to a station. Peoples who hold many stars sit on one side, and those of a single star on the other. You may leave a council: its laws stop binding you, but trade with its members falls by a quarter. You can ask to return. Members may accuse one another, and one who is voted out loses half of that trade."],
+ ["Other life", "Some stars have living worlds, each with its own colors, forests, beasts, weather and goods. A Vega spice is a spice, but no city of yours has tasted it, so every good from another star adds gold and happiness.
 
 Other peoples live far from your home. They began at different times, and some still work stone while others hold whole reaches of the galaxy. Those without radio can be greeted and traded with. Those with ships will quarrel over borders. A fleet can assault their home; if it falls, its worlds and goods are yours. Turn all of them off with Aliens in the game setup."],
  ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest legacy wins."],

@@ -114,6 +114,9 @@ static func value(sim, f, from, d, path):
  var halls = ["Market", "Caravanserai", "Feitoria", "Bank", "Stock exchange", "Harbor"]
  var per = 2 + 2 * (sim.MARKETS.find(money(sim, f)) + 1) + int(d.pop / 4.0) + mini(3, lacking) + 2 * from.built.filter(func(b): return b in halls).size()
  if sim.statecraft.active(sim, "Trade standards"): per += 2
+ # Members of the council keep their best terms for one another.
+ var out = sim.congress.get("out", {})
+ if d.owner != f.id and d.owner < sim.players.size() and out.has(f.id) != out.has(d.owner): per = int(per * (0.5 if "Expelled" in [out.get(f.id, {}).get("why", ""), out.get(d.owner, {}).get("why", "")] else 0.75))
  # Fine things fill the purse: each luxury either city works, and more again for what the other has never seen.
  var ours = sim.luxuries(from)
  var fine = sim.luxuries(d.city) if d.city else []

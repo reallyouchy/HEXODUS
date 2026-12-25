@@ -3,6 +3,7 @@ render_mode blend_mix, cull_disabled, unshaded, depth_draw_opaque, shadows_disab
 // Unexplored country lies under a deep bank of cloud: this deck is its rolling top, drawn solid,
 // and cumulus.gdshader puffs round off its edge. UV = cell, neighbour; UV2.x is 1 at a cell centre.
 uniform float night;
+uniform vec3 vapor_tone=vec3(1.);
 uniform float moonlit=0.;
 uniform float golden;
 uniform float season;
@@ -41,5 +42,6 @@ void fragment(){
 	vec3 light=mix(vec3(.99,.975,.94),vec3(1.,.76,.52),golden);
 	vec3 col=mix(shade,light,lit*.75+.25*f);
 	col*=mix(.62,1.,rise);
+	col*=vapor_tone;
 	ALBEDO=mix(col,col*mix(vec3(.10,.13,.23),vec3(.27,.33,.50),moonlit),night);
 }

@@ -4,6 +4,7 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 // COLOR: style (0 heaped, .5 smooth lens, 1 ice streaks, 2 rain or snow), height in the cloud, variety.
 // UV: corner of the ball; UV2: its width and height. INSTANCE_CUSTOM: darkness, seed, how far it has formed.
 uniform float night;
+uniform vec3 vapor_tone=vec3(1.);
 uniform float golden;
 uniform float flash;
 uniform float snowing;
@@ -64,7 +65,7 @@ void fragment(){
 		float slow=mix(1.,.22,snowing);
 		float s=texture(vapor,vec2(uv.x*2.3+seed,uv.y*.12-TIME*.25*slow)).r*texture(vapor,vec2(uv.x*7.1,uv.y*.2-TIME*.6*slow)).r;
 		float side=fract(uv.x);
-		ALBEDO=mix(vec3(.60,.67,.75),vec3(.88,.91,.95),snowing)*mix(1.,.2,night);
+		ALBEDO=(mix(vec3(.60,.67,.75),vec3(.88,.91,.95),snowing)*mix(1.,.2,night))*vapor_tone;
 		ALPHA=smoothstep(.12,.42,s)*.42*smoothstep(0.,.3,side)*smoothstep(1.,.7,side)*smoothstep(1.,.55,uv.y)*hold;
 	}else if(style>.75){
 		// Mares' tails: fibres of ice combed out along the wind.
@@ -72,7 +73,7 @@ void fragment(){
 		float fib=texture(vapor,vec2(uv.x*.32+seed,(uv.y+bend)*1.9+seed*3.)).r*.6+texture(vapor,vec2(uv.x*.7-seed,(uv.y+bend)*5.3)).r*.4;
 		float body=texture(vapor,uv*vec2(.7,.6)+seed*5.).r;
 		float edge=smoothstep(0.,.3,uv.x)*smoothstep(1.,.45,uv.x)*smoothstep(0.,.3,uv.y)*smoothstep(1.,.7,uv.y);
-		ALBEDO=mix(mix(vec3(.96,.97,1.),vec3(1.,.72,.52),golden),vec3(.16,.2,.32),night);
+		ALBEDO=(mix(mix(vec3(.96,.97,1.),vec3(1.,.72,.52),golden),vec3(.16,.2,.32),night))*vapor_tone;
 		// A sheet seen edge on is only a pale haze, never a slab.
 		float facing=abs(dot(normalize(cross(dFdx(VERTEX),dFdy(VERTEX))),normalize(VERTEX)));
 		ALPHA=smoothstep(.42,.86,fib*.7+body*.45)*edge*.58*hold*smoothstep(.1,.42,facing);
@@ -100,7 +101,7 @@ void fragment(){
 		// Thin vapour glows with the light behind it.
 		col+=light*(1.-dens)*.1*(1.-dark);
 		col+=vec3(.75,.82,1.)*flash*dark*smoothstep(.45,.75,a+.2*sin(TIME*40.+seed*9.));
-		ALBEDO=mix(col,col*vec3(.15,.19,.31),max(night,1.-day));
+		ALBEDO=(mix(col,col*vec3(.15,.19,.31),max(night,1.-day)))*vapor_tone;
 		ALPHA=dens*mix(.78,.6,smooth_)*hold;
 	}
 }

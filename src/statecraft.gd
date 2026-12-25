@@ -171,6 +171,126 @@ func schisms(sim):
     break
 
 ## ---------------------------------------------------------------- World council
+# ---- membership. Nobody has to sit, and nobody has to be let in.
+
+## People from the stars have numbers of their own in the hall, well above any seat of this world.
+const FAR = 1000
+const SPACE_TIER = 3
+func sits(sim, id): return not state(sim).get("out", {}).has(id)
+func standing(sim, id): return state(sim).get("out", {}).get(id, {})
+func in_space(sim): return tier(sim) >= SPACE_TIER
+## A people that holds only the light of one star sits with the star states.
+func one_star(sim, f): return f.get("stars", {}).get("colonies", {}).is_empty() and f.get("realm", {}).get("claims", {}).is_empty()
+
+func leave(sim, id):
+ var c = state(sim)
+ if not c.has("out"): c.out = {}
+ if c.out.has(id): return "You have no seat"
+ c.out[id] = {"why": "Left", "turn": sim.turn}
+ for f in sim.players:
+  if f.id == id or c.out.has(f.id): continue
+  f.opinion[id] -= 8
+  sim.remember(f, id, 4.0, "%s walked out of the %s" % [sim.label(id), title(sim).to_lower()])
+ c.motions = c.get("motions", []).filter(func(m): return m.who != id)
+ seat_officers(sim, c, false)
+ note(sim, c, "Council   ·   %s left the %s" % [sim.label(id), title(sim).to_lower()])
+ return ""
+
+## Those who left may ask again after three turns, and those thrown out after ten. The hall then votes.
+func return_check(sim, id):
+ var e = standing(sim, id)
+ if e.is_empty(): return "You have a seat"
+ var wait = e.turn + (3 if e.why == "Left" else 10) - sim.turn
+ if wait > 0: return "You may ask again in %d turn%s" % [wait, "" if wait == 1 else "s"]
+ return "Your request is before the hall" if state(sim).get("motions", []).any(func(m): return m.who == id) else ""
+func ask_back(sim, id):
+ var why = return_check(sim, id)
+ return why if why else move(sim, "Admit", id, id)
+func accuse_check(sim, by, who):
+ if not sits(sim, by): return "You have no seat"
+ if not sits(sim, who) or who == by: return "They have no seat"
+ return "Already before the hall" if state(sim).get("motions", []).any(func(m): return m.who == who) else ""
+func accuse(sim, by, who):
+ var why = accuse_check(sim, by, who)
+ if why: return why
+ sim.players[who].opinion[by] -= 15
+ return move(sim, "Expel", who, by)
+func move(sim, what, who, by):
+ var c = state(sim)
+ if not c.has("motions"): c.motions = []
+ c.motions.append({"kind": what, "who": who, "by": by, "votes": {}})
+ note(sim, c, "Council   ·   %s" % ["%s asks for a seat" % sim.label(who) if what == "Admit" else "%s calls for %s to be thrown out" % [sim.label(by), sim.label(who)]])
+ return ""
+
+## Whoever does something terrible answers for it at the next session.
+func outrage(sim, id, what):
+ if not congress_open(sim): return
+ var c = state(sim)
+ if not c.has("shame"): c.shame = {}
+ c.shame[id] = sim.turn
+ if not sits(sim, id): return
+ var foes = sim.players.filter(func(f): return f.id != id and sits(sim, f.id) and not f.has("dormant") and sim.towns(f.id))
+ foes.sort_custom(func(a, b): return a.opinion[id] < b.opinion[id])
+ if foes and accuse_check(sim, foes[0].id, id) == "":
+  move(sim, "Expel", id, foes[0].id)
+  sim.log_event(id, "The %s will vote on throwing you out, because you %s" % [title(sim).to_lower(), what])
+
+func warmth(sim, b, who):
+ if b.has("alien"): return sim.ties.contacts(sim.players[who]).get(b.alien, {"rel": 0}).rel
+ if b.voice >= 0: return sim.players[b.voice].opinion[who] + 25 * int(who in sim.players[b.voice].allies) - 40 * int(who in sim.players[b.voice].war)
+ return sim.players[who].opinion[b.id]
+## 1 for, 0 against. The one it is about has no say.
+func motion_vote(sim, b, m):
+ if b.voice == m.who: return -1
+ if b.voice >= 0 and b.voice < sim.humans and m.votes.has(b.voice): return m.votes[b.voice]
+ var w = warmth(sim, b, m.who) - 35.0 * int(sim.turn - state(sim).get("shame", {}).get(m.who, -99) < 20)
+ if m.kind == "Admit": return int(w > -20.0)
+ return int(w < -18.0 or b.voice == m.by)
+func tally(sim, m, rows):
+ var out = [0, 0]
+ for b in rows:
+  var v = motion_vote(sim, b, m)
+  if v >= 0: out[1 - v] += b.votes
+ return out
+
+func settle_motions(sim, c, rows):
+ for m in c.get("motions", []):
+  var n = tally(sim, m, rows)
+  var won = n[0] > n[1]
+  if not c.has("out"): c.out = {}
+  if m.kind == "Admit":
+   if won: c.out.erase(m.who)
+   else: c.out[m.who].turn = sim.turn
+   note(sim, c, "Council   ·   %s %s, %d to %d" % [sim.label(m.who), "has a seat again" if won else "was refused a seat", n[0], n[1]])
+  else:
+   note(sim, c, "Council   ·   %s %s, %d to %d" % [sim.label(m.who), "was thrown out" if won else "keeps its seat", n[0], n[1]])
+   if won:
+    c.out[m.who] = {"why": "Expelled", "turn": sim.turn}
+    for f in sim.players: if f.id != m.who and not c.out.has(f.id): f.opinion[m.who] -= 10
+ c.motions = []
+ seat_officers(sim, c, false)
+ # The computer peoples keep their own counsel about who belongs here.
+ for f in sim.players:
+  if f.id < sim.humans or f.has("dormant") or sim.towns(f.id).is_empty(): continue
+  if not sits(sim, f.id):
+   if return_check(sim, f.id) == "" and sim.turn % 2: ask_back(sim, f.id)
+  elif "Embargo" in c.active and c.target == f.id and hash([f.id, sim.turn]) % 3 == 0: leave(sim, f.id)
+ if c.motions: return
+ var worst = -1
+ var low = -30.0
+ var inside = sim.players.filter(func(f): return sits(sim, f.id) and not f.has("dormant") and sim.towns(f.id))
+ for f in inside:
+  if inside.size() < 3: break
+  var sum = 0.0
+  for o in inside: if o != f: sum += o.opinion[f.id]
+  if sum / (inside.size() - 1) < low:
+   low = sum / (inside.size() - 1)
+   worst = f.id
+ if worst >= 0:
+  inside = inside.filter(func(f): return f.id != worst and f.id >= sim.humans)
+  inside.sort_custom(func(a, b): return a.opinion[worst] < b.opinion[worst])
+  if inside: accuse(sim, inside[0].id, worst)
+
 func congress_open(sim):
  return sim.players.any(func(f): return f.age >= COUNCIL_AGE)
 
@@ -285,7 +405,7 @@ func benches(sim):
  var total = 0.0
  for x in sim.cities: total += x.pop
  for f in sim.players:
-  if f.has("dormant") or not sim.towns(f.id): continue
+  if f.has("dormant") or not sim.towns(f.id) or sim.congress.get("out", {}).has(f.id): continue
   var mine = 0.0
   var puppets = 0
   for x in sim.towns(f.id):
@@ -293,6 +413,16 @@ func benches(sim):
    puppets += int(sim.Siege.puppet(x))
   var n = 2 + int(8.0 * mine / maxf(1.0, total)) + int(f.allies.any(func(i): return i < sim.players.size())) + puppets + 2 * int(sim.congress.get("president", -1) == f.id) + int(sim.congress.get("vice", -1) == f.id) + sim.Gifts.rule(sim, f, "votes")
   out.append({"id": f.id, "name": sim.CIVS[f.civ][0], "votes": n, "voice": f.id, "state": false})
+ # Among the stars nobody asks after the towns of one world. Peoples of many stars face those who hold a single one.
+ if in_space(sim):
+  for b in out:
+   var f = sim.players[b.id]
+   b.state = one_star(sim, f)
+   b.votes += int(sim.posts.filter(func(q): return q.type == "Envoy" and q.get("overlord", -1) == f.id).size() / 2) + (0 if b.state else mini(6, f.stars.colonies.size() + f.realm.claims.size()))
+  for k in sim.galaxy.polities.size():
+   var q = sim.galaxy.polities[k]
+   if sim.Aliens.radio(sim, q): out.append({"id": FAR + k, "name": q.name, "votes": maxi(1, sim.Aliens.age(sim, q) - 9) + 3 * int(q.sphere > 900.0 and sim.Aliens.starfaring(sim, q)), "voice": -1, "state": q.sphere <= 900.0 or not sim.Aliens.starfaring(sim, q), "alien": q.name})
+  return out
  for q in sim.posts:
   if q.type != "Envoy" or q.get("fallen", false): continue
   var patron = q.get("overlord", -1)
@@ -305,11 +435,11 @@ func after(sim, id):
  var n = sim.players.size()
  for k in range(1, n + 1):
   var f = sim.players[posmod(id + k, n)]
-  if not f.has("dormant") and sim.towns(f.id): return f.id
+  if not f.has("dormant") and sim.towns(f.id) and not sim.congress.get("out", {}).has(f.id): return f.id
  return -1
 
 func seat_officers(sim, c, turn_over):
- var fit = func(i): return i >= 0 and i < sim.players.size() and not sim.players[i].has("dormant") and not sim.towns(i).is_empty()
+ var fit = func(i): return i >= 0 and i < sim.players.size() and not sim.players[i].has("dormant") and not sim.towns(i).is_empty() and not c.get("out", {}).has(i)
  var was = c.get("president", -1)
  var vice = c.get("vice", -1)
  if was < 0:
@@ -347,6 +477,11 @@ func favorite(sim, bench, field):
   return best
  var best = -1
  var top = 9
+ if bench.has("alien"):
+  for id in field: if warmth(sim, bench, id) > top:
+   top = warmth(sim, bench, id)
+   best = id
+  return best
  for id in field:
   if bench.id < sim.players[id].opinion.size() and sim.players[id].opinion[bench.id] > top:
    top = sim.players[id].opinion[bench.id]
@@ -380,6 +515,8 @@ func congress_round(sim, _rng):
   return
  if tier(sim) > c.get("tier", 0):
   c.tier = tier(sim)
+  # A new assembly calls everyone who walked out of the old one.
+  for id in c.get("out", {}).keys(): if c.out[id].why == "Left": c.out.erase(id)
   for f in sim.players: sim.log_event(f.id, "The assembly grew into the " + title(sim))
  for w in c.waiting.duplicate():
   if sim.turn >= w.turn:
@@ -423,6 +560,7 @@ func congress_round(sim, _rng):
     veto(sim, chair, x.kind)
     break
  elif chair >= 0 and veto_list(sim, chair): sim.log_event(chair, "Council   ·   you may veto one result of this session, before turn %d" % (sim.turn + max(6, 11 - tier(sim))))
+ settle_motions(sim, c, rows)
  c.session += 1
  c.next = sim.turn + max(6, 11 - tier(sim))
  c.slots = c.drafts.filter(func(x): return x.kind and x.kind not in c.active and not c.waiting.any(func(w): return w.kind == x.kind))
@@ -443,7 +581,7 @@ func bench_vote(sim, b, x):
   return v if v >= 0 else ai_vote(sim, sim.players[b.voice], x)
  # A city state on its own listens to whoever has been good to it.
  if x.kind == ELECTION: return int(favorite(sim, b, [x.by]) == x.by)
- return int(hash([b.name, x.kind]) % 3 != 0 or sim.players[x.by].opinion[b.id] >= 20)
+ return int(hash([b.name, x.kind]) % 3 != 0 or warmth(sim, b, x.by) >= 20)
 
 func note(sim, c, line):
  c.history.push_front("Turn %d   ·   %s" % [sim.turn, line.trim_prefix("Council   ·   ")])
@@ -452,7 +590,7 @@ func note(sim, c, line):
 
 ## The one who asked for it stands against the two best supported rivals.
 func call_world(sim, c, by):
- var field = sim.players.filter(func(f): return f.id != by and sim.towns(f.id)).map(func(f): return f.id)
+ var field = sim.players.filter(func(f): return f.id != by and sim.towns(f.id) and sits(sim, f.id)).map(func(f): return f.id)
  field.sort_custom(func(a, b): return support(sim, sim.players[a]) > support(sim, sim.players[b]))
  c.election = {"field": [by] + field.slice(0, 2), "votes": {}}
 
@@ -498,4 +636,6 @@ func ai_vote(sim, f, c):
  return 1
 
 func active(sim, k):
- return k in sim.congress.get("active", [])
+ # What the hall decides neither helps nor binds those outside it. Only an embargo reaches them.
+ if k not in sim.congress.get("active", []): return false
+ return k == "Embargo" or sim.p == null or not sim.congress.get("out", {}).has(sim.p.id)

@@ -1,10 +1,52 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+uniform float leafy=1.;
 uniform float foreign=0.;
+uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
+varying float wood_part;
+// What grows under another star keeps the detail of what grows here and takes another build. `form` picks it: caps on
+// stalks, twisted columns, strings of beads, weeping crowns, plumes and flat fans. Stone and dead wood stand as spires.
+vec3 strange(vec3 v,float form,float s){
+	float r=length(v.xz);
+	if(leafy<.5){
+		float turn=floor(atan(v.z,v.x)*1.6)*.9+s*6.;
+		v.y*=1.35+.9*fract(sin(turn*12.99)*437.5);
+		v.xz*=mix(1.,.45,smoothstep(.0,.9,v.y));
+		v.xz+=vec2(cos(s*40.),sin(s*40.))*v.y*.3;
+		return v;
+	}
+	// Low growth takes the same shapes at its own size.
+	if(form<1.){
+		float up=smoothstep(.32,.62,v.y);
+		v.xz*=mix(.62,1.75-.35*s,up);
+		v.y=mix(v.y*1.25,.78+(v.y-.5)*.34-r*r*.32,up);
+	}else if(form<2.){
+		float a=v.y*3.4;
+		v.xz=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*(v.xz*vec2(1.25,.55));
+		v.xz+=.16*vec2(sin(v.y*5.+s*6.),cos(v.y*5.+s*6.))*smoothstep(.05,.5,v.y);
+		v.y*=1.25;
+	}else if(form<3.){
+		v.y*=1.5;
+		v.xz*=.32+1.05*pow(abs(sin(v.y*5.6+.4)),.7);
+	}else if(form<4.){
+		v.y=v.y*1.55-1.25*pow(r,1.35)*smoothstep(.2,.7,v.y);
+		v.xz*=1.3;
+	}else if(form<5.){
+		v.y*=1.85;
+		v.xz*=mix(.42,1.55,smoothstep(1.05,1.9,v.y));
+	}else{
+		float a=s*6.283;
+		vec2 d=vec2(cos(a),sin(a));
+		float along=dot(v.xz,d);
+		float across=dot(v.xz,vec2(-d.y,d.x));
+		v.xz=d*along*1.75+vec2(-d.y,d.x)*across*.22;
+		v.y*=1.3+.25*sin(along*9.);
+	}
+	return v;
+}
 uniform float autumn;
 uniform float frost;
 uniform float breeze=1.;
-uniform float leafy=1.;
 uniform float deciduous;
 uniform float graze;
 uniform float bird;
@@ -41,6 +83,12 @@ void vertex(){
 	ground=site.rgb;
 	float cover=site.a;
 	visibility=brightness*(1.-INSTANCE_CUSTOM.g);
+	wood_part=1.-smoothstep(.0,.03,COLOR.g-COLOR.r);
+	if(foreign>.5&&bird<.5&&graze<.5&&INSTANCE_CUSTOM!=vec4(0.)){
+		// One build to each kind of country and each height of plant, the same all over that world.
+		float kind=fract(dot(site.rgb,vec3(7.13,11.7,5.31))+float(int(foreign))*.37+(leafy<.5?0.:deciduous*.29));
+		VERTEX=strange(VERTEX,floor(fract(kind+.21*floor(seed*2.99))*6.),seed);
+	}
 	local_pos=VERTEX;
 	float lat=wood.g*2.-1.;
 	wood_lat=lat;
@@ -137,14 +185,22 @@ void fragment(){
 	float base=1.-smoothstep(.0,.22,local_pos.y+.04*sin(local_pos.x*40.+seed*9.));
 	col=mix(col,soil*.8,base*(leafy>.5?.7:.85)*site_w);
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
+	float gleam=0.;
 	if(foreign>.5){
-		// Leaves lean away from the colour of the soil they stand in, so a wood reads against its ground.
+		// Leaves lean away from the colour of the soil they stand in, so a wood reads against its ground. Boughs are
+		// darker and turned further round, and the tips of about a third of the plants carry another colour again.
 		float light=dot(col,vec3(.3,.59,.11));
-		vec3 hue=mix(soil,soil.gbr,.45*leafy);
-		col=mix(col,hue*(light/max(.06,dot(hue,vec3(.3,.59,.11)))),(leafy>.5?.85:.4)*site_w);
+		vec3 hue=mix(soil,soil.gbr,(.3+.3*seed)*leafy);
+		hue=mix(hue,soil.brg*.7,wood_part*leafy*.55);
+		vec3 leaf=hue*(light/max(.06,dot(hue,vec3(.3,.59,.11))));
+		leaf=mix(vec3(dot(leaf,vec3(.3,.59,.11))),leaf,1.18);
+		float flush=step(.62,fract(seed*5.3))*smoothstep(.45,1.1,tip+.3*(clump-.5))*leafy*(1.-wood_part);
+		leaf=mix(leaf,glow_tone*(.55+.5*light+.2*fleck),flush*.62);
+		col=mix(col,max(leaf,vec3(0.)),(leafy>.5?.92:.6)*site_w);
+		gleam=flush*site_w;
 	}
 	ALBEDO=col*.88;
-	EMISSION=col*.012*(1.-night*.84);
+	EMISSION=col*.012*(1.-night*.84)+glow_tone*gleam*(.05+.5*night)*(.75+.25*sin(TIME*1.1+seed*20.));
 	ROUGHNESS=1.;
 }
 

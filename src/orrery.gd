@@ -239,6 +239,18 @@ func build(sys, s):
    var tag = title(moon.name, Color("aebccb"), 15, -14)
    mn.add_child(tag)
    labels[moon.name] = tag
+ for k in sim.Doom.ruins(sim):
+  if not nodes.has(k): continue
+  if sim.Doom.ruin(sim, k) == "Ruins": preload("res://src/cataclysm.gd").wreck(self, k, size_of(k))
+  elif sim.Doom.ruin(sim, k) == "Ignited":
+   # A giant lit by hand is a small star with moons of its own.
+   nodes[k].add_child(flare(size_of(k) * 5.5, Color(1.0, 0.72, 0.4, 0.95)))
+   nodes[k].add_child(flare(size_of(k) * 2.6, Color(1.0, 0.95, 0.85, 1.0)))
+   var lamp = OmniLight3D.new()
+   lamp.light_color = Color("ffc48a")
+   lamp.omni_range = size_of(k) * 14.0
+   lamp.light_energy = 1.6
+   nodes[k].add_child(lamp)
  furnish()
  place()
  if not again: middle = Vector3.ZERO

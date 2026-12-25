@@ -67,6 +67,8 @@ var flash = 0.0
 var full_sight = false
 var weather_on = true
 var weather_active = false
+## Fronts of a world other than the one the game is played on.
+var heavens = null
 var local_weather = ""
 var center_id = 0
 var horizon = true
@@ -1222,8 +1224,20 @@ func recut(i):
  if fine_tiles.has(i):
   fine_tiles[i].queue_free()
   fine_tiles.erase(i)
+  # The everyday mesh folds away under a finer one. It has to be told at once that the finer one is gone, or the
+  # tile is a hole down to the sea until it happens to be cut again.
+  if scape.pad_img != null and scape.pad_img.get_height() * 64 >= w.tiles.size():
+   scape.stamp_mark(i)
+   if not marks_due:
+    marks_due = true
+    tell_marks.call_deferred()
  fine_grade.erase(i)
  show_air()
+
+var marks_due = false
+func tell_marks():
+ marks_due = false
+ if scape.pad_img != null and scape.pad_tex != null: scape.pad_tex.update(scape.pad_img)
 
 ## Average the slopes of the faces that meet at each point.
 func smooth_normals(tv, tn, ti):
@@ -1346,6 +1360,17 @@ func build_world():
   if w.palette:
    m.set_shader_parameter("sea_tone", w.palette.Sea)
    m.set_shader_parameter("shoal_tone", w.palette.Shoal)
+   m.set_shader_parameter("glow_tone", w.palette.get("Glow", Color("5fe0c8")))
+ # The air and the clouds of the world take the colour of its own sky.
+ var air: Color = w.palette.get("Air", Color.WHITE)
+ var veil = Color.WHITE.lerp(air, 0.42) if w.palette else Color.WHITE
+ # On a world without air the ground comes out of dust, not out of cloud.
+ if not horizon: veil = Color(w.PALETTE.get(w.tiles[0].bio, "9a9a9e")).lerp(Color.WHITE, 0.12)
+ sky_mat.set_shader_parameter("air_tone", Color.WHITE.lerp(air, 0.8) if w.palette else Color.WHITE)
+ for m in [cover_mat, bank_mat] + clouds.mats: m.set_shader_parameter("vapor_tone", veil)
+ var rim_mat = halo.material_override
+ rim_mat.set_shader_parameter("air", air if w.palette else Color(0.3, 0.58, 0.92))
+ rim_mat.set_shader_parameter("dusk_tone", Color.from_hsv(fposmod(air.h + 0.42, 1.0), 0.6, 1.0) if w.palette else Color(1.0, 0.55, 0.26))
  terrain_mat.set_shader_parameter("cell_width", w.spacing * R)
  terrain_mat.set_shader_parameter("land_scale", w.lay)
  # Open sea floor needs no more than its rim.
@@ -1608,7 +1633,8 @@ func tile_wedge(job, k):
    level = -1.0
    for o in sides: if w.tiles[o].kind == "Lake": level = maxf(level, vis_h(w.tiles[o].level))
    if job.coast and sides.is_empty(): level = 0.0
- if not horizon or not (mire or lowest < level + 0.012 or (job.coast and level == 0.0)): return
+ if not horizon and t.kind != "Lake" and not job.lakeside: return
+ if not (mire or lowest < level + 0.012 or (job.coast and level == 0.0)): return
  var wet = job.wv.size()
  for j in sub: job.wlo.append_array([wet, wet + rim_base - base + j + int(flip), wet + rim_base - base + j + int(not flip)])
  for q in pts:
@@ -2301,8 +2327,8 @@ func stream_woods():
 var bed = {}
 func sown(i, until):
  if scatter.has(i): return true
- # Nothing from Earth grows on a world with its own colours. Its plants are set down apart.
- if w.palette:
+ # Bare new land under another sky, where nothing has been sown yet.
+ if w.opts.get("sterile", false):
   scatter[i] = []
   return true
  if bed.get("tile", -1) != i:
@@ -2525,7 +2551,7 @@ func woods_of(i, dist, band, zoom):
  var sig = level + 4 * int(scenes) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
  if not wood_cache.has(i): wood_cache[i] = {}
  if wood_cache[i].has(sig): return wood_cache[i][sig]
- if not scatter.has(i): scatter[i] = Habitat.plant(self, i) if w.palette.is_empty() else []
+ if not scatter.has(i): scatter[i] = Habitat.plant(self, i) if not w.opts.get("sterile", false) else []
  var groups = {}
  var cost = 0
  var count = 0
@@ -3709,7 +3735,7 @@ func _process(delta):
    lon = lerp_angle(lon, focus_lon, min(1.0, delta * glide))
    lat = lerp(lat, focus_lat, min(1.0, delta * glide))
   shell.position = Vector3.ZERO
-  if not zooming: range_now = lerp(range_now, distance, min(1.0, delta * 9.0))
+  if not zooming: range_now = lerpf(range_now, distance, min(1.0, delta * 9.0))
   if orbit_return:
 
    var usual = clamp((13.0 - range_now) / 10.5, 0.0, STEEPEST)
@@ -3723,7 +3749,7 @@ func _process(delta):
   var tilt = clamp((13.0 - range_now) / 10.5, 0.0, STEEPEST) if tilt_override < 0.0 else tilt_override
   var axis = Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat))
   center_id = w.locate(axis, clampi(center_id, 0, w.tiles.size() - 1))
-  var front = sim.skies.covering(w, center_id) if weather_active and laid(center_id) and horizon and not title else null
+  var front = (heavens if heavens else sim.skies).covering(w, center_id) if weather_active and laid(center_id) and horizon and (not title or heavens) else null
   local_weather = front.kind if front else ""
   var intensity = 0.0 if not front else (0.57 if local_weather == "Rain" else 1.0)
   storm = lerpf(storm, intensity, 1.0 - exp(-delta * 2.0))
@@ -3840,6 +3866,15 @@ func _process(delta):
   tell(water_mat, "storm", storm)
   tell(water_mat, "golden", golden)
  if title and not showcase: sun.light_color = Color("ffddb2")
+ # Under another star the light, the shade and the haze are of that sky.
+ if w.palette.has("Air"):
+  var star: Color = w.palette.Star
+  var air: Color = w.palette.Air
+  sun.light_color = sun.light_color * Color.WHITE.lerp(star, 0.75)
+  var env = world_env.environment
+  env.ambient_light_color = env.ambient_light_color.lerp(air * env.ambient_light_color.get_luminance() * 1.5, 0.42)
+  env.fog_light_color = env.fog_light_color.lerp(air * env.fog_light_color.get_luminance() * 1.4, 0.7)
+  env.fog_density *= w.palette.get("Haze", 1.0)
  if not sun.position.is_equal_approx(sun_was):
   sun_was = sun.position
   sun.look_at(Vector3.ZERO)

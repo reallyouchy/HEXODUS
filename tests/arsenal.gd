@@ -61,7 +61,7 @@ func run():
 		for m in sim.bill(k):check(m in p.stock,k+": unknown material "+m)
 		# Raise it where its people and time allow.
 		var home=p.civ
-		for q in sim.CIVS.size():if sim.CIVS[q][4]==k:p.civ=q
+		for q in sim.CIVS.size():if sim.CIVS[q][4]==k or sim.NATIONAL.get(k,"")==sim.CIVS[q][0]:p.civ=q
 		if not sim.obsolete(k) and k!="Great person":
 			# Troops of a faith or of a city state answer only to those who hold them.
 			if sim.Faiths.UNITS.has(k):p.holy=k
