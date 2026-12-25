@@ -23,6 +23,7 @@ const Faiths = preload("res://src/religion.gd")
 const Trade = preload("res://src/trade.gd")
 const Treasures = preload("res://src/treasures.gd")
 const Strike = preload("res://src/strike.gd")
+const Muster = preload("res://src/muster.gd")
 const Siege = preload("res://src/siege.gd")
 const Governors = preload("res://src/governors.gd")
 const Boons = preload("res://src/boons.gd")
@@ -411,7 +412,8 @@ func import_missing(c, k):
  return true
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
-const OBSOLETE = {"Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", ""], "Stone warrior": ["Bronze", "Bronze Guard"], "Wood spearman": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Celestial Navigation", "Frigate"], "Frigate": ["Steam Engine", "Ironclad"], "Galleon": ["Steam Engine", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Rocketry", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Knights": ["Gunpowder", "Hussars"], "Hussars": ["Mechanization", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Bronze Guard": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steam Engine", "Riflemen"], "Riflemen": ["Television", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Refrigeration", ""], "Amphitheater": ["Movies", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Refrigeration", ""], "Windmill": ["Electricity", ""]}
+const OBSOLETE = {"Stone throwers": ["Pottery", "Slingers"], "Fire raiders": ["Animism", "Ambushers"], "Slingers": ["Iron", "Heavy slingers"], "Ambushers": ["Metallurgy", "Axemen"], "Shield bearers": ["Machines", "Shieldmen"], "War canoe": ["Sailing", "Boarding galley"], "Axemen": ["Machines", "Shieldmen"], "Javelin throwers": ["Iron", "Heavy slingers"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Heavy slingers": ["Optics", "Handgunners"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Zoology", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Zoology", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steam Engine", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Computers", "Helicopter"], "Mortar crew": ["Rocketry", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Cyborgs", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
+ "Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", ""], "Stone warrior": ["Bronze", "Bronze Guard"], "Wood spearman": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Celestial Navigation", "Frigate"], "Frigate": ["Steam Engine", "Ironclad"], "Galleon": ["Steam Engine", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Rocketry", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Knights": ["Gunpowder", "Hussars"], "Hussars": ["Mechanization", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Bronze Guard": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steam Engine", "Riflemen"], "Riflemen": ["Television", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Refrigeration", ""], "Amphitheater": ["Movies", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Refrigeration", ""], "Windmill": ["Electricity", ""]}
 var successors = {}
 func successor(k):
  if not successors.has(k): successors[k] = find_successor(k)
@@ -3939,6 +3941,13 @@ func ai_able(c, k):
  if not need: return true
  return need.keys().all(func(m): return held(p, m) >= bill(k)[m] + 1) or (has("Currency") and import_price(c, k) * 2 < p.stock.Gold)
 
+## The water from which a ship can lie against a place: the place itself, or the nearest water beside it.
+func berth_by(u, id):
+ if world.waterway(id): return id
+ var by = world.tiles[id].adj.filter(func(i): return world.waterway(i) and world.tiles[i].kind != "Lake")
+ by.sort_custom(func(a, b): return world.near(a, u.at) < world.near(b, u.at) or world.near(a, u.at) == world.near(b, u.at) and a < b)
+ return by[0] if by else -1
+
 func ai():
  if "Language" in p.tech and not p.trad.has(p.age): p.trad[p.age] = trad_options(p)[0]
  ai_rule()
@@ -4016,15 +4025,17 @@ func ai():
   elif p.war and allowed("Bomber", c) and ai_able(c, "Bomber") and troops(p.id).filter(func(u): return UNITS[u.kind][7] == "Air").size() < 2 and turn % 3 == p.id % 3: c.job = "Bomber"
   elif p.war.any(func(w): return w < players.size() and players[w].get("nuked", 0) > 0) and allowed("Atomic bomb", c) and ai_able(c, "Atomic bomb") and not troops(p.id).any(func(u): return u.kind in Strike.NUKES): c.job = "Atomic bomb"
   else:
-   var army = troops(p.id).filter(func(u): return u.kind not in CIVIL and u.kind != "Scout" and UNITS[u.kind][7] in ["Land", "Siege"])
+   var army = troops(p.id).filter(func(u): return Muster.fighter(self, u.kind) and UNITS[u.kind][7] in ["Land", "Siege"])
    var cap = 4 + int(p.age / 3) + int(not p.war.is_empty()) * 2
-   var best = ""
-   for k in UNITS:
-    var d = UNITS[k]
-    if k in CIVIL or k == "Scout" or d[7] not in ["Land", "Siege"] or not allowed(k, c) or not ai_able(c, k): continue
-    var sieges = army.filter(func(u): return UNITS[u.kind][7] == "Siege").size()
-    var worth = func(n): return (UNITS[n][2] + Faiths.growth(p, n)) * (0.55 if UNITS[n][7] == "Siege" and sieges * 3 >= army.size() else 1.0)
-    if best == "" or worth.call(k) > worth.call(best): best = k
+   # Every so often a port lays down a ship, and an age of rockets a craft for orbit.
+   var best = Muster.fleet(self, p, c) if army.size() >= 3 and (turn + c.at) % 4 == 0 else ""
+   if not best and p.age >= 11 and army.size() >= 4 and turn % 5 == p.id % 5:
+    var orbit = troops(p.id).filter(func(u): return UNITS[u.kind][7] == "Space")
+    if orbit.size() < 1 + int(p.age >= 13) + int(not p.war.is_empty()): best = Muster.pick(self, p, c, orbit, ["Space"], 4)
+   if best:
+    c.job = best
+    continue
+   best = Muster.pick(self, p, c, army, ["Land", "Siege"])
    if best and army.size() >= cap:
     army.sort_custom(func(a, b): return UNITS[a.kind][2] < UNITS[b.kind][2])
     if (UNITS[army[0].kind][2] + Faiths.growth(p, army[0].kind)) * 1.6 < UNITS[best][2] and not p.war: units.erase(army[0])
@@ -4104,6 +4115,8 @@ func ai():
   var targets = []
   if Intrigue.ai_unit(self, u): continue
   if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return v.owner in p.war or Intrigue.outlaw(self, p, v) and world.near(v.at, u.at) < 6.0) + posts.filter(func(q): return q.id in p.war and q.at >= 0 and world.near(q.at, p.home) < 14.0)
+  # Ships look for what lies on or beside the water, and make for the water nearest to it.
+  if UNITS[u.kind][7] == "Sea": targets = targets.filter(func(v): return berth_by(u, v.at) >= 0)
   targets.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
   if targets and UNITS[u.kind][2] > 0 and prey(u, targets[0].at) and attack(u, prey(u, targets[0].at), prey(u, targets[0].at).has("pop")) == "": continue
   if not targets and u.kind not in CIVIL and city_at(u.at) and city_at(u.at).owner == p.id:
@@ -4112,6 +4125,7 @@ func ai():
   var opts = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i))
   if not opts: continue
   var goal = targets[0].at if targets else p.home
+  if targets and UNITS[u.kind][7] == "Sea": goal = berth_by(u, goal)
   opts.sort_custom(func(a, b): return world.near(a, goal) < world.near(b, goal))
   if targets:
    if u.supply==-1 and not supplied(u) and (p.stock.Gold>8 or not has("Currency")):establish(u)

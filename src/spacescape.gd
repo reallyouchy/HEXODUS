@@ -176,6 +176,16 @@ func craft(kind, tone):
    part(n, brick(Vector3(0.24, 0.24, 0.3)), gold)
    part(n, tube(0.26, 0.09, 0.05), hull, Vector3(0, 0, -0.22), lie)
    for s in [-1, 1]: part(n, brick(Vector3(0.55, 0.01, 0.2)), panel, Vector3(s * 0.42, 0, 0))
+  "interceptor", "corvette", "monitor", "skirmisher", "liner":
+   # The same hulls that stand on the ground, turned to fly nose first and scaled to one length.
+   var body = MeshInstance3D.new()
+   body.mesh = hull_of({"interceptor": "Orbital interceptor", "corvette": "Escort corvette", "monitor": "Siege monitor", "skirmisher": "Phase skirmisher", "liner": "Heavy line ship"}[kind])
+   var box = body.mesh.get_aabb()
+   var k = 1.0 / maxf(box.size.z, box.size.x)
+   body.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * k), Vector3(0, 0, box.get_center().z * k))
+   body.material_override = paint
+   n.add_child(body)
+   part(n, brick(Vector3(0.05, 0.02, 0.12)), skin(tone, 0.0, 2.0), Vector3(0, (box.end.y + 0.005) * k, 0.12))
   "warship":
    part(n, brick(Vector3(0.18, 0.14, 0.85)), dark)
    part(n, brick(Vector3(0.1, 0.12, 0.4)), hull, Vector3(0, 0.12, 0.1))
@@ -190,7 +200,21 @@ func craft(kind, tone):
    for s in [-1, 1]: part(n, brick(Vector3(0.5, 0.01, 0.16)), panel, Vector3(s * 0.36, 0, 0.05))
  return n
 
-func craft_kind(k): return {"Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station"}.get(k, "ship")
+var hulls = {}
+var paint = null
+func hull_of(name):
+ if hulls.is_empty():
+  var scene = preload("res://art/legion.glb").instantiate()
+  for m in scene.get_children(): if m is MeshInstance3D: hulls[str(m.name)] = m.mesh
+  scene.free()
+  paint = StandardMaterial3D.new()
+  paint.vertex_color_use_as_albedo = true
+  paint.vertex_color_is_srgb = true
+  paint.metallic = 0.35
+  paint.roughness = 0.5
+ return hulls[name]
+
+func craft_kind(k): return {"Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner"}.get(k, "ship")
 
 ## A dotted course between two points, and the part already flown in full.
 func course(pts, col, done = 1.0):

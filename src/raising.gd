@@ -18,7 +18,7 @@ func setup(globe, id, k):
  var e = g.w.carve.get(i)
  var scape = g.scape
  at = e.at if e else t.p
- base = e.base if e and e.d.has("c") else g.w.landscape(at, i)[0]
+ base = e.base if e and e.d.has("c") else g.scape.level(at, i)
  var W = scape.width()
  var size = e.k if e else 1.0
  # A wonder in a city centre is seated by the town around it.

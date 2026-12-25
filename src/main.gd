@@ -2805,22 +2805,48 @@ func emblem(parent, k, x, y, px, dim = false):
 func job_cost(k):
  return sim.item_cost(k)
 
+## The heading a company is listed under in the production menu, by what it is for.
+func role(k):
+ var arm = sim.Warfare.arm(k)
+ if arm in ["Land melee", "Anti-cavalry"]: return "Foot"
+ if arm in ["Light cavalry", "Heavy cavalry"]: return "Horse and armor"
+ if arm in ["Land ranged", "Recon"]: return "Ranged and scouts"
+ if arm == "Siege": return "Siege"
+ return {"Sea": "Ships", "Space": "Spacecraft", "Air": "Aircraft and missiles", "Missile": "Aircraft and missiles"}.get(sim.UNITS[k][7], "Foot")
+
+func counsel(k):
+ var say = sim.Warfare.COUNSEL.get(k, [])
+ return "\nRaise it when: %s\nBeaten by: %s\n%s" % [say[0].left(1).to_lower() + say[0].substr(1), say[1].left(1).to_lower() + say[1].substr(1), say[2]] if say else ""
+
 func production_groups(c):
+ var arms = ["Foot", "Ranged and scouts", "Horse and armor", "Siege", "Ships", "Aircraft and missiles", "Spacecraft"]
+ var ranks = {}
+ for r in arms: ranks[r] = []
+ for k in sim.UNITS: if k not in sim.CIVIL and sim.allowed(k, c): ranks[role(k)].append(k)
+ for r in arms: ranks[r].sort_custom(func(a, b): return sim.UNITS[a][2] > sim.UNITS[b][2])
  var groups = [["Civilian units", []], ["Military units", []], ["Infrastructure   ·   on the land", []], ["Buildings", []], ["Wonders", []], ["Projects", []]]
  for k in sim.UNITS.keys() + sim.Works.INFRA.keys() + sim.BUILD.keys():
-  if not sim.allowed(k, c): continue
+  if k in sim.UNITS and k not in sim.CIVIL or not sim.allowed(k, c): continue
   if k in sim.Works.INFRA and k not in sim.BUILD:
    if sim.improve_sites(c, k): groups[2][1].append(k)
    continue
-  groups[(0 if k in sim.CIVIL else 1) if k in sim.UNITS else (4 if k in sim.WONDERS else 3)][1].append(k)
+  groups[0 if k in sim.UNITS else (4 if k in sim.WONDERS else 3)][1].append(k)
  for k in sim.Projects.ROWS: if sim.allowed(k, c): groups[5][1].append(k)
+ groups.remove_at(1)
+ for j in arms.size(): groups.insert(1 + j, [arms[j], ranks[arms[j]]])
  return groups
 
 func rural(k): return k in sim.Works.INFRA and k not in sim.BUILD
 
 func about(k):
  var text = ""
- if k in sim.UNITS: text = "%s   ·   power %d" % [sim.UNITS[k][7], sim.UNITS[k][2]]
+ if k in sim.UNITS:
+  var d = sim.UNITS[k]
+  text = "%s   ·   power %d" % [sim.Warfare.arm(k) if sim.Warfare.arm(k) else d[7], d[2]]
+  if d[2] > 0: text += "   ·   range %d   ·   moves %d   ·   armor %d%%" % [d[3], d[4], sim.Warfare.ARMS.get(k, ["", 0])[1]]
+  if d[2] > 0 and sim.Warfare.NOTES.has(sim.Warfare.arm(k)): text += "\n" + sim.Warfare.NOTES[sim.Warfare.arm(k)]
+  if sim.Gifts.Data.UNITS.has(k): text += "\n%s: %s" % [sim.Gifts.title(sim.Gifts.Data.UNITS[k]), sim.Gifts.words("UNITS", k)]
+  text += counsel(k)
  elif rural(k): text = sim.RURAL[k][1]
  elif k in sim.Projects.ROWS: text = "Project   ·   " + sim.Projects.ROWS[k][2]
  else: text = sim.about(k) if k in sim.WONDERS else sim.about(k)

@@ -27,13 +27,16 @@ const CAST = {
 "Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],
 "Missionary": [["Priest", 4]], "Dervish": [["Priest", 3]], "Bhikkhu": [["Priest", 5]], "Jesuit": [["Priest", 3], ["Noble", 1]], "Inquisitor": [["Priest", 2], ["Swordsman", 2]], "Magus": [["Noble", 1], ["Priest", 3]], "Palmer": [["Priest", 2], ["Packhorse", 1], ["Settler", 1]], "Druid": [["Priest", 3], ["Archer", 3]]}
-const LOOKS = {"Saadi arquebusier": "Musketeer", "Colorado": "Rifleman", "Iron Brigade": "Rifleman", "Sparabara": "Immortal", "Grenzer": "Musketeer", "Khevsur": "Swordsman", "Huscarl": "Swordsman", "Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Continental", "Janissary": "Janissary", "Mohawk warrior": "Mohawk", "Imbangala": "Imbangala", "Potsdam Giants": "Grenadier", "Nim warrior": "Holy guard", "Kasir guard": "Holy guard", "Toa": "Toa", "Redum": "Holy guard", "Spartiate": "Spartiate", "Terracotta guard": "Terracotta guard", "Legio X Equestris": "Praetorian", "Sarawit": "Spearman", "Sacred Band": "Hoplite", "Gibborim": "Swordsman", 
+const LOOKS = {"Stone throwers": "Stone thrower", "Fire raiders": "Fire raider", "Slingers": "Slinger", "Ambushers": "Ambusher", "Shield bearers": "Shield bearer", "Axemen": "Axeman of copper", "Javelin throwers": "Javelin thrower", "Dagger-axemen": "Dagger-axeman", "Heavy slingers": "Heavy slinger", "Shieldmen": "Shieldman", "Handgunners": "Handgunner", "Marines": "Marine",
+"Saadi arquebusier": "Musketeer", "Colorado": "Rifleman", "Iron Brigade": "Rifleman", "Sparabara": "Immortal", "Grenzer": "Musketeer", "Khevsur": "Swordsman", "Huscarl": "Swordsman", "Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Continental", "Janissary": "Janissary", "Mohawk warrior": "Mohawk", "Imbangala": "Imbangala", "Potsdam Giants": "Grenadier", "Nim warrior": "Holy guard", "Kasir guard": "Holy guard", "Toa": "Toa", "Redum": "Holy guard", "Spartiate": "Spartiate", "Terracotta guard": "Terracotta guard", "Legio X Equestris": "Praetorian", "Sarawit": "Spearman", "Sacred Band": "Hoplite", "Gibborim": "Swordsman", 
 "Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Bronze Guard": "Hoplite", "Legion": "Legionary", "Praetorian": "Praetorian",
 "Samurai": "Samurai", "Eagle warrior": "Eagle knight", "Holkan": "Maya holkan", "Impi": "Zulu warrior", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
 "Crossbowmen": "Crossbowman", "Pikemen": "Pikeman", "Musketeers": "Musketeer", "Riflemen": "Rifleman", "Old Guard": "Old Guard", "Infantry": "Trooper", "Missile team": "Missileer"}
-const RIDERS = {"Comanche rider": "Horseman", "Qauchin": "Knight", "Ashvapati": "Horse archer", "Winged hussar": "Hussar", "Songhai lancer": "Mandekalu", "Hakkapeliitta": "Hussar", "Loricatus": "Knight", "Íjász": "Horse archer", "Norman knight": "Knight", "Camel archer": "Horse archer", "Knight Templar": "Knight", "Hospitaller": "Knight", "Ghazi": "Horseman", "Paladin": "Knight", "Mamluk": "Mamluk", "Mansabdar": "Knight", "Llanero": "Hussar", "Cossack": "Cossack", "Bucellarii": "Horse archer", "Conquistador": "Conquistador", "Ghulam": "Mamluk", "Dragão": "Hussar", "Hun raider": "Horse archer", "Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
+const RIDERS = {"Outriders": "Outrider", "Mounted crossbowmen": "Mounted crossbowman", "Dragoons": "Dragoon",
+"Comanche rider": "Horseman", "Qauchin": "Knight", "Ashvapati": "Horse archer", "Winged hussar": "Hussar", "Songhai lancer": "Mandekalu", "Hakkapeliitta": "Hussar", "Loricatus": "Knight", "Íjász": "Horse archer", "Norman knight": "Knight", "Camel archer": "Horse archer", "Knight Templar": "Knight", "Hospitaller": "Knight", "Ghazi": "Horseman", "Paladin": "Knight", "Mamluk": "Mamluk", "Mansabdar": "Knight", "Llanero": "Hussar", "Cossack": "Cossack", "Bucellarii": "Horse archer", "Conquistador": "Conquistador", "Ghulam": "Mamluk", "Dragão": "Hussar", "Hun raider": "Horse archer", "Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
 # Model, count, spacing, size, crew
-const ENGINES = {"Chang suek": ["War elephant", 3, 0.17, 0.95, ""], "Sangara": ["Galley", 1, 0.3, 1.5, ""], "Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Hwacha", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Siege tower", 1, 0.17, 0.95, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["Ballista elephant", 3, 0.17, 0.95, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Trireme", 1, 0.3, 1.45, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
+const ENGINES = {"War canoe": ["War canoe", 2, 0.22, 1.3, ""], "Boarding galley": ["Boarding galley", 1, 0.3, 1.4, ""], "Battering ram": ["Battering ram", 1, 0.2, 0.95, "Swordsman"], "Arbalest crew": ["Arbalest", 2, 0.15, 1.0, "Archer"], "Bombard": ["Bombard", 1, 0.2, 1.0, "Handgunner"], "Mortar crew": ["Mortar", 2, 0.16, 1.0, "Musketeer"], "Machine gun crew": ["Machine gun", 3, 0.13, 1.0, "Rifleman"], "Torpedo boat": ["Torpedo boat", 2, 0.24, 1.15, ""], "Mobile air defense": ["Air defense", 2, 0.19, 0.9, ""], "Powered infantry": ["Powered trooper", 5, 0.095, 1.0, ""], "Orbital interceptor": ["Orbital interceptor", 3, 0.2, 1.0, ""], "Escort corvette": ["Escort corvette", 2, 0.22, 1.0, ""], "Siege monitor": ["Siege monitor", 1, 0.3, 1.1, ""], "Phase skirmisher": ["Phase skirmisher", 3, 0.2, 1.0, ""], "Heavy line ship": ["Heavy line ship", 1, 0.3, 1.25, ""],
+"Chang suek": ["War elephant", 3, 0.17, 0.95, ""], "Sangara": ["Galley", 1, 0.3, 1.5, ""], "Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Hwacha", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Siege tower", 1, 0.17, 0.95, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["Ballista elephant", 3, 0.17, 0.95, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Trireme", 1, 0.3, 1.45, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
 "Chariot": ["Chariot", 3, 0.17, 0.95, ""], "War elephant": ["War elephant", 3, 0.17, 0.95, ""],
 "Catapult": ["Catapult", 2, 0.17, 0.95, "Swordsman"], "Trebuchet": ["Trebuchet", 1, 0.2, 1.0, "Swordsman"], "Cannon": ["Cannon", 2, 0.14, 1.1, "Musketeer"],
 "Artillery": ["Howitzer", 2, 0.15, 1.1, "Rifleman"], "Anti-tank gun": ["Howitzer", 2, 0.15, 0.9, "Trooper"], "Rocket artillery": ["Rocket truck", 2, 0.17, 1.0, "Trooper"],
@@ -49,7 +52,7 @@ func setup(globe):
  march = g.scape.lone_mat.duplicate()
  march.set_shader_parameter("gait", 1.0)
  g.scape.lone_mat.set_shader_parameter("gait", 0.0)
- for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb"), preload("res://art/signature.glb")]:
+ for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb"), preload("res://art/signature.glb"), preload("res://art/legion.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
   scene.free()
@@ -132,20 +135,40 @@ func assemble(rows, parent):
 ## How high above the ground each kind keeps.
 func height_of(kind): return 0.2 if kind in ["Air wing", "Bomber", "Jet fighter"] else (0.12 if kind in ["Drone swarm", "Helicopter"] else 0.0)
 
-func stand(s, v, id, yaw, lift = 0.0):
+func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
+ var foot = not s.get("sea", false) and lift == 0.0
+ # On a road the company falls into a column, two abreast, and every rank turns where the road does.
+ var way: PackedVector3Array = s.way if file > 0.0 else PackedVector3Array()
+ var rank = 0
  for part in s.parts:
   for j in part[1].size():
    var r = part[1][j]
    var a = Vector2(r[1], r[2]) * s.grow * 0.94 * minf(1.0, pow(3.0 / s.grow, 0.6))
    var b = g.pose(v) * Basis(Vector3.UP, yaw)
    var at = (v + (b.x * a.x + b.z * a.y) * g.w.spacing).normalized()
+   var line = file
+   if file > 0.0:
+    var place = along(way, s.gone - (rank / 2) * 0.05 * s.grow * minf(1.0, pow(3.0 / s.grow, 0.6)))
+    var side = place[1].cross(place[0]).normalized() * (0.015 if rank % 2 else -0.015) * g.w.spacing
+    if part[1].size() < 2 and s.parts.size() < 2: side = Vector3.ZERO
+    at = at.lerp((place[0] + side).normalized(), file).normalized()
+    b.z = b.z.lerp(place[1], file).normalized()
+    b.y = at
+    rank += 1
    var where = g.w.locate(at, id)
+   # Nobody waits in the stream: whoever would, closes up on the bank.
+   if foot and line < 0.5:
+    for t in 5:
+     if g.scape.dry(at, where, 0.012): break
+     at = at.lerp(v, 0.3).normalized()
+     where = g.w.locate(at, id)
    var tr
    if s.get("sea", false): tr = g.scape.afloat(at, 0.0, r[3])
    else: tr = g.scape.spot(at, where, 0.0, r[3], -lift, 0.5 if r[3] < 1.0 and lift == 0.0 else 0.0)
    if s.get("sea", false) or not g.w.tiles[where].water:
     if s.get("sea", false): tr.origin = at * maxf(tr.origin.length(), g.R + (g.scape.level(at, where) if not g.w.tiles[where].water else 0.0))
    else: tr.origin = at * maxf(g.R + 0.02 + lift * g.scape.width(), tr.origin.length())
+   if foot: tr.origin = at * (g.R + g.scape.ways.walk(at, where, tr.origin.length() - g.R))
    # Everyone faces along the company's heading rather than their own north.
    var fwd = b.z.slide(tr.basis.y.normalized()).normalized()
    var up = tr.basis.y.normalized()
@@ -154,10 +177,43 @@ func stand(s, v, id, yaw, lift = 0.0):
    part[0].multimesh.set_instance_transform(j, tr)
 
 ## Where a company stands on its tile: the middle, or the green beside a town.
-func post(id): return g.scape.green(id) if g.sim.city_at(id) else g.w.tiles[id].p
+func post(id):
+ if g.sim.city_at(id): return g.scape.green(id)
+ if g.w.tiles[id].water or g.scape.stream(id).is_empty(): return g.w.tiles[id].p
+ if posts.has(id): return posts[id]
+ # By a stream they stand on whichever bank has the most room.
+ var best = -INF
+ var out = g.w.tiles[id].p
+ for k in 17:
+  var a = k * TAU / 8.0
+  var r = 0.0 if k == 0 else (0.1 if k < 9 else 0.2)
+  var v = g.scape.offset(id, sin(a) * r, cos(a) * r)
+  var gap = 0.17
+  for p in g.scape.stream(id): gap = minf(gap, v.distance_to(p[0]) / g.w.spacing - p[1])
+  if g.w.landscape(v, id)[0] < 0.012: continue
+  var score = gap - 0.25 * r - 0.05 * g.scape.slope(v, id)
+  if score > best:
+   best = score
+   out = v
+ posts[id] = out
+ return out
+var posts = {}
+var posts_of
+
+## A point so far along a line, and the way it runs there. Distances are in tile widths.
+func along(way, d):
+ d = maxf(0.0, d) * g.w.spacing
+ for k in range(1, way.size()):
+  var run: float = way[k].distance_to(way[k - 1])
+  if d <= run or k == way.size() - 1: return [way[k - 1].lerp(way[k], clampf(d / maxf(1e-9, run), 0.0, 1.0)).normalized(), (way[k] - way[k - 1]).normalized()]
+  d -= run
+ return [way[0], (way[1] - way[0]).normalized()]
 
 func refresh():
  clear()
+ if posts_of != g.w:
+  posts_of = g.w
+  posts = {}
  var sim = g.sim
  var done = {}
  for u in sim.units:
@@ -167,7 +223,7 @@ func refresh():
   var boat = ""
   if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.sailing(sim.players[u.owner]):
    var age = sim.players[u.owner].age
-   boat = "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
+   boat = "Landing craft" if u.kind == "Marines" else "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
   var s = assemble(ranks("Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, boat, u.get("person", "")), self)
   s.grow = grow(u.kind, boat != "" or sim.UNITS[u.kind][7] == "Sea")
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
@@ -293,6 +349,15 @@ func walk(uid, origin):
   return
  s.from = from
  s.time = 0.0
+ s.erase("way")
+ if s.lift == 0.0 and not s.sea:
+  var way = g.scape.ways.between(origin, s.at)
+  if way.size() > 2:
+   way.insert(0, from)
+   way.append(to)
+   s.way = way
+   s.long = 0.0
+   for k in range(1, way.size()): s.long += way[k].distance_to(way[k - 1]) / g.w.spacing
  for part in s.parts: part[0].material_override = march
  stand(s, from, origin, facing[uid], s.lift)
 
@@ -304,10 +369,17 @@ func advance(delta):
   var s = squads[uid]
   if not s.has("time"): continue
   s.time += delta
-  var f = minf(1.0, s.time / 0.75)
+  var f = minf(1.0, s.time / (1.15 if s.has("way") else 0.75))
   var to = post(s.at)
   var v = s.from.lerp(to, smoothstep(0.0, 1.0, f)).normalized()
-  stand(s, v, g.w.locate(v, s.at), facing[uid], s.lift)
+  if s.has("way"):
+   var on = smoothstep(0.0, 1.0, f)
+   s.gone = on * s.long
+   var at = along(s.way, s.gone)
+   # They form up on the road, march, and open out again at the far end.
+   stand(s, at[0], g.w.locate(at[0], s.at), atan2(at[1].dot(g.pose(at[0]).x), at[1].dot(g.pose(at[0]).z)), 0.0, maxf(0.001, smoothstep(0.0, 0.18, on) * (1.0 - smoothstep(0.86, 1.0, on))))
+   if f >= 1.0: facing[uid] = atan2(at[1].dot(g.pose(at[0]).x), at[1].dot(g.pose(at[0]).z))
+  else: stand(s, v, g.w.locate(v, s.at), facing[uid], s.lift)
   if f >= 1.0:
    s.erase("time")
    for part in s.parts: part[0].material_override = g.scape.lone_mat

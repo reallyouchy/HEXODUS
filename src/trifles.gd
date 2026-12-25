@@ -274,6 +274,7 @@ static func strew(g, id, rng, hosts):
    var b = rng.randf() * (1.0 - a)
    v = (t.p + (t.corners[k] - t.p) * a + (t.corners[k - 1] - t.p) * b).normalized()
   var s = w.landscape(v, id)
+  if g.scape and g.scape.grading.maps.has(id) and g.scape.cleared(id, v, 0): continue
   var h = s[0]
   var kind = list[int(pow(rng.randf(), 1.25) * list.size())]
   var wet = s[2] > 0.3

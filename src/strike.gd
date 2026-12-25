@@ -9,6 +9,9 @@ const SUB_RANGE = 9
 const SILO_RANGE = 15
 const GUARD = 6
 const PATROL = 4
+## Guns and missiles on wheels: they need no order, and fire once a turn at what flies within three tiles.
+const FLAK = ["Mobile air defense"]
+const SCREEN = 3
 
 static func mode(sim, u): return sim.UNITS[u.kind][7]
 static func flies(sim, u): return mode(sim, u) in ["Air", "Missile"]
@@ -110,7 +113,11 @@ static func targets(sim, u):
 static func guard(sim, u, id):
  var best = null
  for d in sim.units:
-  if d.owner == u.owner or d.owner not in sim.players[u.owner].war or mode(sim, d) != "Air" or d.get("rose", -1) == sim.turn: continue
+  if d.owner == u.owner or d.owner not in sim.players[u.owner].war or d.get("rose", -1) == sim.turn: continue
+  if d.kind in FLAK:
+   if sim.world.near(d.at, id) <= SCREEN + 0.44 and (best == null or sim.power(d) > sim.power(best)): best = d
+   continue
+  if mode(sim, d) != "Air": continue
   var beat = d.get("patrol", -1)
   if (d.defend and sim.world.near(d.at, id) <= GUARD) or (beat >= 0 and sim.world.near(beat, id) <= PATROL):
    if best == null or sim.power(d) > sim.power(best): best = d
@@ -140,10 +147,10 @@ static func launch(sim, u, id):
   d.rose = sim.turn
   var flyer = plane if plane else u
   flyer.hp -= int(sim.power(d) * 0.45) if plane else 60
-  if plane: d.hp -= int(sim.power(plane) * (0.12 if plane.kind == "Bomber" else 0.3))
+  if plane and d.kind not in FLAK: d.hp -= int(sim.power(plane) * (0.12 if plane.kind == "Bomber" else 0.3))
   if d.hp <= 0: sim.units.erase(d)
   softened = true
-  sim.log_event(d.owner, "%s rose to meet a %s" % [sim.unit_name(d), word.kind.to_lower()])
+  sim.log_event(d.owner, ("%s opened fire on a %s" if d.kind in FLAK else "%s rose to meet a %s") % [sim.unit_name(d), word.kind.to_lower()])
   if flyer.hp <= 0:
    word.stopped = true
    word.back = false

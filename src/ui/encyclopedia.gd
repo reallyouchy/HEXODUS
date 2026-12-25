@@ -23,7 +23,7 @@ static func book(app):
   var u = sim.UNITS[k]
   var holy = sim.Faiths.UNITS.has(k)
   var where = {"Sea": "At sea", "Air": "In the air", "Space": "In space", "Siege": "Siege"}.get(str(u[7]), "Land forces")
-  if k in ["Catapult", "Trebuchet", "Cannon", "Artillery", "Siege tower", "Hwacha", "Rocket artillery", "Anti-tank gun", "Ballista elephant"]: where = "Siege"
+  if k in ["Catapult", "Trebuchet", "Cannon", "Artillery", "Siege tower", "Hwacha", "Rocket artillery", "Anti-tank gun", "Ballista elephant", "Bombard", "Mortar crew", "Battering ram"]: where = "Siege"
   if k in ["Missile", "Cruise missile", "Atomic bomb", "Nuclear missile"]: where = "Missiles"
   if k in sim.CIVIL: where = "Civilians"
   if own.has(k): where = "Unique units"
@@ -35,6 +35,11 @@ static func book(app):
   if own.has(k): facts.append(["Belongs to", own[k]])
   var body = sim.Faiths.UNITS[k][0] if holy else ("Soldiers hold the hexes around them. They cannot share a hex with other soldiers, but one civilian may travel with them." if u[2] > 0 and k not in sim.CIVIL else "A civilian. It may share a hex with one combat unit, and can be linked to it so that both move together.")
   if G.Data.UNITS.has(k): body = "%s: %s.\n%s" % [G.title(G.Data.UNITS[k]), G.words("UNITS", k), body]
+  if sim.Warfare.ARMS.has(k) and u[2] > 0: facts += [["Arm", sim.Warfare.arm(k)], ["Armor", "%d%%" % sim.Warfare.ARMS[k][1]]]
+  if sim.successor(k)[1] != "" and k not in sim.CIVIL: facts.append(["Retrains as", sim.successor(k)[1]])
+  if sim.Warfare.COUNSEL.has(k):
+   var say = sim.Warfare.COUNSEL[k]
+   body += "\nWhen to raise it: %s\nWhat beats it: %s\nBeside its neighbours: %s" % say
   add.call(1, where, k, facts, body, Lore.UNITS.get(k, ""), ["unit", k])
  for k in sim.PEOPLE:
   var e = sim.PEOPLE[k]

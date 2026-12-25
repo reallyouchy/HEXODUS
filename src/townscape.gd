@@ -16,7 +16,12 @@ var walk_mat
 var lone_mat
 var road_mat = ShaderMaterial.new()
 var cache = {}
-var pads = {}
+## Cut and fill under every structure: see src/grading.gd.
+const Grading = preload("res://src/grading.gd")
+var grading
+## Where the roads run: see src/ways.gd.
+const Ways = preload("res://src/ways.gd")
+var ways
 var pad_img
 var pad_tex
 var bare = {}
@@ -35,6 +40,8 @@ var moving = []
 const StoneAge = preload("res://src/stoneage.gd")
 func setup(globe):
  g = globe
+ grading = Grading.new(self)
+ ways = Ways.new(self)
  mat.shader = preload("res://art/works.gdshader")
  mat.set_shader_parameter("gait", 0.0)
  walk_mat = mat.duplicate()
@@ -42,7 +49,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -81,7 +88,9 @@ func reset():
  road_todo = []
  paved = false
  sure_id = -1
- pads.clear()
+ grading.clear()
+ ways.clear()
+ greens.clear()
  bare.clear()
  towns.clear()
  streams.clear()
@@ -129,8 +138,7 @@ func depth(v: Vector3, id: int) -> float:
 
 func level(v: Vector3, id: int) -> float:
  var h: float = g.w.landscape(v, id)[0]
- if pads.has(id): h = lerpf(h, pads[id][0], smoothstep(0.12, 0.5, depth(v, id)) * pads[id][1])
- return h
+ return h + grading.lift(v, id) if grading.maps.has(id) else h
 
 func spot(v, id, yaw = 0.0, size = 1.0, sink = 0.0, tilt = 0.0):
  var h: float = sure_h if v == sure_v and id == sure_id else level(v, id)
@@ -211,7 +219,7 @@ func put(out, k, tr, near = 0):
 
 func age_of(id): return 0 if id < 0 else (g.sim.players[id].age if id < g.sim.players.size() else g.sim.p.age)
 
-## Levelled ground under the great works. The terrain shader reads the same table.
+## Which map of cut and filled ground each tile wears, and how built up it is. The terrain shader reads the same table.
 func write_pads(dirty):
  var w = g.w
  var rows = int(ceil(w.tiles.size() / 64.0))
@@ -221,8 +229,7 @@ func write_pads(dirty):
   g.terrain_mat.set_shader_parameter("pads", pad_tex)
   for i in w.tiles.size(): pad_img.set_pixel(i % 64, i / 64, Color(0, 0, 0, mark_of(i)))
  for i in dirty:
-  var p = pads.get(i, [0.0, 0.0])
-  pad_img.set_pixel(i % 64, i / 64, Color(p[0], p[1], towns.get(i, 0.0), mark_of(i)))
+  pad_img.set_pixel(i % 64, i / 64, Color(0.0, grading.layer[i] + 2.0 if grading.layer.has(i) else 0.0, towns.get(i, 0.0), mark_of(i)))
  pad_tex.update(pad_img)
 
 ## Which landmark's ground a tile wears, plus 128 while a finer copy of its terrain is on show.
@@ -355,6 +362,9 @@ func reshape(i, t):
  else: w.carve[i] = now
  if old == null and now == null: return
  draped.erase(i)
+ grading.forget(i)
+ ways.forget(i)
+ greens.erase(i)
  g.recut(i)
  drain(i)
  # A mound is seen from far off, so the coarse ground has to rise too.
@@ -366,6 +376,9 @@ func drain(i):
 
 ## Trees left standing on reshaped ground, moved to its new surface.
 func drape(i, j, tr):
+ if grading.maps.has(i):
+  var by = grading.lift(tr.origin.normalized(), i)
+  if by != 0.0: tr = Transform3D(tr.basis, tr.origin + tr.origin.normalized() * by)
  if not g.w.carve.has(i): return tr
  if not draped.has(i): draped[i] = {}
  if not draped[i].has(j):
@@ -409,21 +422,6 @@ func reservoir(i, e, crest):
  drain(i)
  pools[i] = g.mesh_node(g.land, st.commit(), g.river_mat)
  pools[i].cast_shadow = 0
-
-func pad_for(id, t, town):
- var k = t.improvement
- var firm = 0.0
- if t.get("wonder", "") and t.wonder not in ["Great Wall", "Hoover Dam"]: firm = 0.97
- elif town: firm = 0.72 if not g.sim.cities.any(func(c): return c.get("sites", {}).values().has(id) and Works.HEART.any(func(q): return c.sites.get(q, -1) == id and q in c.built)) else 0.97
- elif k in ["Fort", "Quarry", "Coal plant", "Oil plant", "Nuclear plant", "Geothermal plant"]: firm = 0.92
- elif k in ["Farm", "Plantation"]: firm = 0.3
- elif k: firm = 0.45
- if firm == 0.0 or g.w.carve.has(id) or t.water or stream(id).size() > 0 and firm > 0.8 and not t.get("wonder", ""): return null
- var mean = 0.0
- for j in 7: mean += g.w.landscape(offset(id, 0.17 * sin(j * TAU / 6.0) * int(j > 0), 0.17 * cos(j * TAU / 6.0) * int(j > 0)), id)[0]
- var h = maxf(mean / 7.0, 0.034)
- if stream(id).size(): h = maxf(0.03 * g.w.lay, minf(h, g.w.landscape(t.p, id)[0] + 0.02 * g.w.lay))
- return [h, firm]
 
 ## Where to go on next frame when there was too much new country to furnish in one.
 var cursor = 0
@@ -485,6 +483,8 @@ func refresh(from = 0):
   var sig = "" if not (t.improvement or res or site or t.get("road", "") or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
   var c = hosts.get(i, null) if i in hosts and hosts[i].at == i else null
   if res: sig += "|%.1f" % g.density
+  var arms = arms_of(i, hosts)
+  if arms: sig += "|%s|%d" % [arms, int(age_of(t.owner) >= 5)]
   if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()), str(c.get("planetary", false))]
   if not cache.has(i) and sig == "": continue
   if cache.has(i) and cache[i][0] == sig: continue
@@ -492,23 +492,50 @@ func refresh(from = 0):
   dirty.append(i)
   loosen(i)
   cache[i] = [sig, []]
-  pads.erase(i)
   bare.erase(i)
   towns.erase(i)
   if sprawl.has(i): towns[i] = sprawl[i] * (0.4 if i in hosts and sim.stage(hosts[i]) == 0 else 1.0)
   reshape(i, t)
-  var pad = pad_for(i, t, i in hosts and sim.stage(hosts[i]) > 0)
-  if pad: pads[i] = pad
   if not t.water: g.surface_heights[i] = maxf(0.005, level(t.p, i))
  if dirty:
   # Towns reach over their neighbours, so a change anywhere nearby redraws them.
   for c in sim.cities:
    if cache.has(c.at) and c.at not in dirty and Works.cores(c).any(func(i): return w.tiles[i].adj.any(func(j): return j in dirty)): dirty.append(c.at)
+  grading.asleep = true
   for i in dirty:
-   var out = []
-   if cache[i][0] != "": compose(i, out, hosts, sprawl)
-   cache[i][1] = out
-   packs.erase(i)
+   grading.drop(i)
+   grading.drop("road %d" % i)
+   ways.course.erase(i)
+   ways.decks.erase(i)
+   ways.hubs.erase(i)
+  # What stands in the country comes first. Then the roads go round it, and towns are built along the roads.
+  var built = {}
+  for i in dirty:
+   if cache[i][0] == "" or i in hosts: continue
+   built[i] = []
+   compose(i, built[i], hosts, sprawl)
+   grading.survey(i, i, built[i])
+  for i in dirty: if cache[i][0] != "": pave(i, hosts, built)
+  for i in dirty:
+   if cache[i][0] == "" or i not in hosts: continue
+   var out = built.get(i, [])
+   compose(i, out, hosts, sprawl)
+   grading.survey(i, i, out)
+   lanes(i)
+  grading.asleep = false
+  var touched = grading.settle_down()
+  # Whatever stands on ground that anyone has since cut or filled moves with it.
+  for i in dirty: if cache[i][0] == "": cache[i][1] = []
+  for key in grading.lists:
+   if key not in dirty and not grading.lists[key][1].keys().any(func(j): return touched.has(j)): continue
+   cache[key][1] = grading.settle(key)
+   packs.erase(key)
+   if key in hosts: reseat(key, cache[key][1])
+  for i in touched:
+   if i not in dirty: dirty.append(i)
+   loosen(i)
+   g.wood_cache.erase(i)
+   if not w.tiles[i].water: g.surface_heights[i] = maxf(0.005, level(w.tiles[i].p, i))
   write_pads(dirty)
  unshown = unshown or changed
  if cursor > 0 and band >= 0: return
@@ -1333,7 +1360,31 @@ func town(c, out):
    var v = (spot_v + (f.x * (hx + 0.025) * (1 if j % 2 else -1) + f.z * lerpf(-hz, hz, (j / 2) / 2.0)) * w.spacing).normalized()
    if ground_ok(v, core, 0.02, 0.8): put(out, ["Cypress tree", "Shade tree"][int(style != "dry")], spot(v, core, j, 1.1), 1)
  var fits = func(v, id, r):
+  if ways.near(v, id, r + 0.017): return false
   for q in taken: if v.distance_to(q[0]) < (q[1] + r) * w.spacing: return false
+  return true
+ # Every building keeps its own ground: a new one may touch a neighbour, like houses in a row, but not stand in it.
+ var plots = {}
+ var room = func(k, tr, id, keep = true):
+  if not grading.hard(k): return true
+  var foot: Rect2 = grading.feet[k]
+  var b = g.pose(t.p)
+  var o = tr * Vector3(foot.get_center().x, 0.0, foot.get_center().y)
+  o = o.normalized() / o.normalized().dot(t.p) - t.p
+  var at = Vector2(o.dot(b.x), o.dot(b.z)) / w.spacing
+  var ax = Vector2(tr.basis.x.dot(b.x), tr.basis.x.dot(b.z)).normalized()
+  var half = Vector2(foot.size.x * tr.basis.x.length(), foot.size.y * tr.basis.z.length()) * 0.5 / width()
+  var cell = Vector2i((at / 0.12).floor())
+  for x in [-1, 0, 1]: for y in [-1, 0, 1]:
+   for q in plots.get(cell + Vector2i(x, y), []):
+    if apart(at, ax, half, q[0], q[1], q[2]) < -0.004: return false
+  if not keep: return true
+  # Large works fill more than one square of the ledger.
+  var r = int(ceil(half.length() / 0.12)) - 1
+  for x in range(-r, r + 1): for y in range(-r, r + 1):
+   var c_ = cell + Vector2i(x, y)
+   if not plots.has(c_): plots[c_] = []
+   plots[c_].append([at, ax, half])
   return true
  # Civic buildings take the middle of town and the squares around it.
  var civic = []
@@ -1347,25 +1398,35 @@ func town(c, out):
  for e in civic:
   var k = e[0]
   var placed = null
+  var size = 1.65 if e[1] not in ["Airport", "Arc_0"] else 1.9
+  # The seat of a people, and the shrine of a holy city, stand above the rest.
+  if k == "Palace": size = 2.3
+  elif k == "Sacred site" and c.has("holy"): size = 2.2
   if k == "Harbor": placed = shore(cores)
   elif k == "Watermill": placed = bank(cores)
   if placed == null:
    var far = 0.74 if k in ["Airport", "Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] else 0.0
+   var best = INF
+   var seen_ = 0
    for j in range(int(far * 60), 140):
     var a = base + j * GOLDEN
     var q = 0.062 * sqrt(float(j))
     var v = offset(cores[ring % cores.size()], sin(a) * q, cos(a) * q)
     var id = w.locate(v, c.at)
     if w.tiles[id].improvement or w.tiles[id].get("wonder", "") or w.tiles[id].water: continue
-    if fits.call(v, id, 0.1 if k == "Palace" or (k == "Sacred site" and c.has("holy")) else 0.062) and ground_ok(v, id, 0.07, 0.5):
-     placed = [v, id, a + PI]
-     break
+    if fits.call(v, id, 0.1 if k == "Palace" or (k == "Sacred site" and c.has("holy")) else 0.062) and ground_ok(v, id, 0.034 * size + 0.012, 0.5):
+     # Of the first few good sites, the one that asks least digging.
+     var fall = slope(v, id)
+     var score = q + 0.9 * fall
+     var way = facing(v, id, a + PI, fall)
+     if score < best and room.call(e[1], spot(v, id, way, size), id, false):
+      best = score
+      placed = [v, id, way]
+     seen_ += 1
+     if seen_ > 7: break
   ring += 1
   if placed == null: continue
-  var size = 1.65 if e[1] not in ["Airport", "Arc_0"] else 1.9
-  # The seat of a people, and the shrine of a holy city, stand above the rest.
-  if k == "Palace": size = 2.3
-  elif k == "Sacred site" and c.has("holy"): size = 2.2
+  room.call(e[1], spot(placed[0], placed[1], placed[2], size), placed[1])
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
   taken.append([placed[0], 0.05 * size])
  if "City walls" in c.built and (age < 8 or "Processional way" in c.built): walls(c, out, taken)
@@ -1390,9 +1451,10 @@ func town(c, out):
     # Streets: old quarters wander, planned ones keep a grid with avenues.
     var x: float = a * step
     var z: float = b * step
+    var street = false
     if x * x + z * z > brink: continue
     if planned:
-     if posmod(a, 4) == 0 or posmod(b, 5) == 0: continue
+     street = posmod(a, 4) == 0 or posmod(b, 5) == 0
     else:
      var n = a * 57 + b * 131 + core
      x += (rand(n, 1) - 0.5) * 0.03 + 0.02 * sin(z * 14.0 + core)
@@ -1404,7 +1466,7 @@ func town(c, out):
     var key = Vector3i((v * 1600.0 / (w.spacing / 0.0697)).round())
     if seen.has(key): continue
     seen[key] = true
-    var score = d + 0.1 * rand(a * 31 + b, core) + 0.05 * sin(atan2(x, z) * 3.0 + core)
+    var score = d + 0.1 * rand(a * 31 + b, core) + 0.05 * sin(atan2(x, z) * 3.0 + core) + (0.6 if street else 0.0)
     lots.append([score, v, core, d, a, b])
  lots.sort()
  var done = 0
@@ -1414,20 +1476,20 @@ func town(c, out):
   var id = w.locate(v, lot[2])
   var q = w.tiles[id]
   if q.water or q.kind in ["Mountains", "Volcano"] or q.get("wonder", "") or (q.improvement and id not in cores and (q.improvement in ["Farm", "Plantation", "Pasture"] or depth(v, id) > 0.3)) or (q.owner != c.owner and q.owner >= 0): continue
-  if not fits.call(v, id, 0.022) or not ground_ok(v, id, 0.035, 0.62): continue
+  if not fits.call(v, id, 0.022) or not ground_ok(v, id, 0.035, 0.6): continue
   if lot[2] != c.at and id not in cores and depth(v, id) > 0.8: continue
   var mid = clampf(1.0 - lot[3] / maxf(0.2, reach), 0.0, 1.0)
   var r = rand(done * 7 + c.at, 5)
   var pick = int(r * 97.0)
   var k = home(stage, age, mid, r, style, pick, civ, c)
   var yaw = base + (PI * 0.5 * int(pick % 2) if planned else atan2(lot[1].dot(g.pose(t.p).x), lot[1].dot(g.pose(t.p).z)) + (r - 0.5) * 0.9 + PI * int(pick % 2))
+  yaw = facing(v, id, yaw, slope(v, id))
   var size = 1.34 * (0.9 + 0.22 * rand(done, 8))
   if k.begins_with("Terrace") or k.begins_with("Block"): size = 1.12
   var tr = spot(v, id, yaw, size)
   if k.begins_with("Tower") or k.begins_with("Arc"): tr.basis = tr.basis.scaled_local(Vector3(1.0, 0.5 + 0.45 * mid + 0.3 * r, 1.0))
+  if not room.call(k, tr, id): continue
   put(out, k, tr, 0 if mid > 0.45 or done % 3 == 0 else 2)
-  # On a slope a house stands on a footing of stone.
-  if age >= 2 and slope(v, id) > 0.22 and not k.begins_with("Hut"): put(out, "Footing", spot(v, id, yaw, size), 1)
   done += 1
   # What people keep about their doors: trees for shade, beds of greens at the edge of town, carts, light in the street.
   var side = 1.0 if r > 0.5 else -1.0
@@ -1442,6 +1504,23 @@ func town(c, out):
   if extra and meshes.has(extra) and ground_ok(by, id, 0.02, 0.6) and fits.call(by, id, 0.012): put(out, extra, spot(by, id, yaw + r * 3.0, big * (0.9 + 0.3 * r)), 1)
  market_day(c, out, stage, age, fits, taken)
  waterfront(cores, out, age)
+
+## On a slope a building lies along the hill, its door on the downhill side or, if that is nearer, the uphill one.
+## The gap between two rectangles, below zero where they overlap.
+func apart(a: Vector2, ax: Vector2, ha: Vector2, b: Vector2, bx: Vector2, hb: Vector2) -> float:
+ var d = b - a
+ var out = -INF
+ for n: Vector2 in [ax, ax.orthogonal(), bx, bx.orthogonal()]:
+  out = maxf(out, absf(d.dot(n)) - ha.x * absf(ax.dot(n)) - ha.y * absf(ax.orthogonal().dot(n)) - hb.x * absf(bx.dot(n)) - hb.y * absf(bx.orthogonal().dot(n)))
+ return out
+
+func facing(v, id, yaw, fall):
+ if fall < 0.13: return yaw
+ var b = g.pose(v)
+ var h = level(v, id)
+ var e = 0.05 * g.w.spacing
+ var down = atan2(h - level((v + b.x * e).normalized(), id), h - level((v + b.z * e).normalized(), id))
+ return down if cos(down - yaw) > -0.5 else down + PI
 
 ## Stalls and a well by the green, where the lanes meet.
 func market_day(c, out, stage, age, fits, taken):
@@ -1471,7 +1550,26 @@ func waterfront(cores, out, age):
   if g.w.landscape(u, here)[0] < -0.002: out.append(["Rowboat" if age < 8 or j % 2 else "Skiff", afloat(u, yaw + j, 1.1), 1])
 
 ## Open ground beside the middle of a settlement: the camp fire burns here and garrisons muster on it.
+var greens = {}
 func green(id):
+ if greens.has(id): return greens[id]
+ var was = grading.asleep
+ grading.asleep = true
+ var v = green_(id)
+ var least = INF
+ # The levelest dry ground at about that distance.
+ for k in 8:
+  var a = rand(id, 1) * TAU + 2.1 + k * TAU / 8.0
+  var q = offset(id, sin(a) * 0.17, cos(a) * 0.17)
+  if g.w.tiles[id].water or level(q, id) < 0.014 or not dry(q, id, 0.06): continue
+  var score = slope(q, id) + 0.012 * k
+  if score < least:
+   least = score
+   v = q
+ grading.asleep = was
+ greens[id] = v
+ return v
+func green_(id):
  var a = rand(id, 1) * TAU + 2.1
  var v = offset(id, sin(a) * 0.2, cos(a) * 0.2)
  return v if level(v, id) > 0.012 or g.w.tiles[id].water else g.w.tiles[id].p
@@ -1541,6 +1639,7 @@ func walls(c, out, taken):
    if score > best:
     best = score
     gate = k
+ var gates = gates_of(c, r, n)
  for k in n:
   var a = TAU * k / n
   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
@@ -1552,11 +1651,35 @@ func walls(c, out, taken):
    taken.append([v, 0.075])
    continue
   if blue and mini(posmod(k - gate, n), posmod(gate - k, n)) == 1: continue
+  # A gate stands where a road goes through, and the wall opens for it.
+  if not blue and gates.any(func(q): return q[1] == k):
+   var road = gates.filter(func(q): return q[1] == k)[0]
+   put(out, "Town gate", spot(road[0], g.w.locate(road[0], c.at), road[2], 1.35))
+   taken.append([road[0], 0.05])
+   continue
+  if not blue and gates.any(func(q): return q[0].distance_to(v) < 0.058 * g.w.spacing): continue
   if k % 5 == 0:
    put(out, "Glazed tower" if blue else "City tower", spot(v, id, a, 1.5))
    taken.append([v, 0.02])
-  if k % 10 != 7 or blue: put(out, "Glazed wall" if blue else "City wall", spot(v, id, a, 1.2))
+  put(out, "Glazed wall" if blue else "City wall", spot(v, id, a, 1.2))
   taken.append([v, 0.012])
+
+## Where the roads of a town pass its walls: the place, the length of wall that gives way, and the way the road runs.
+func gates_of(c, r, n):
+ var out = []
+ for j in ways.course.get(c.at, {}):
+  var way = ways.course[c.at][j][0]
+  for k in range(1, way.size()):
+   var p: Vector2 = way[k]
+   var a = atan2(p.x, p.y)
+   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
+   if p.length() < wob or way[k - 1].length() >= wob: continue
+   if ways.course[c.at][j][2].any(func(b): return k >= b[0] - 1 and k <= b[1] + 1): break
+   var v = grading.point(c.at, p.x, p.y)
+   var from = grading.point(c.at, way[k - 1].x, way[k - 1].y)
+   if out.all(func(q): return q[0].distance_to(v) > 0.09 * g.w.spacing): out.append([v, posmod(roundi(a / TAU * n), n), yaw_to(from, v)])
+   break
+ return out
 
 func aqueduct(c, out, taken):
  var w = g.w
@@ -1566,14 +1689,84 @@ func aqueduct(c, out, taken):
   var q = w.tiles[j]
   if not q.water and q.height + 0.3 * int(q.kind in ["Mountains", "Hills"]) > w.tiles[from].height + 0.3 * int(w.tiles[from].kind in ["Mountains", "Hills"]) or w.tiles[from].water: from = j
  var yaw = yaw_to(t.p, w.tiles[from].p) + PI * 0.5
+ # The channel falls gently all the way to town. Where the ground drops away, tier stands on tier; where it
+ # rises to meet the water, there is the spring.
+ var W = width()
+ var tall = 0.0945 * 1.2 * W
+ var start = t.p.lerp(w.tiles[from].p, 0.14).normalized()
+ var deck = level(start, w.locate(start, c.at)) + tall
  for k in 16:
   var v = t.p.lerp(w.tiles[from].p, 0.14 + k * 0.0405).normalized()
   var id = w.locate(v, c.at)
-  if level(v, id) < 0.01: continue
-  put(out, "Aqueduct", spot(v, id, yaw, 1.2))
+  var h = level(v, id)
+  if h < 0.01: continue
+  deck += 0.0025 * W
+  if h > deck - 0.012 * W: break
+  var tr = spot(v, id, yaw, 1.2)
+  for tier in clampi(ceili((deck - h) / tall - 0.02), 1, 4):
+   var low = tr
+   low.origin = v * (g.R + deck - tall * (tier + 1))
+   out.append(["Aqueduct", low, 0])
   taken.append([v, 0.014])
 
 # Roads ----------------------------------------------------------------------------------------
+
+## The neighbours a tile's roads run to. Where three linked tiles meet, the worst of the three roads is left out: the
+## other two already lead there, and a net of triangles is nobody's idea of a road map.
+func arms_of(i, hosts):
+ var t = g.w.tiles[i]
+ if t.water or not linked(i, hosts): return []
+ var mates = t.adj.filter(func(j): return not g.w.tiles[j].water and linked(j, hosts))
+ var out = mates.filter(func(j):
+  var own = toil(i, j, hosts)
+  for k in mates: if k != j and k in g.w.tiles[j].adj and own > maxf(toil(i, k, hosts), toil(j, k, hosts)): return false
+  return true)
+ return [t.adj.filter(func(j): return not g.w.tiles[j].water)[0]] if out.is_empty() and t.get("road", "") and t.adj.any(func(j): return not g.w.tiles[j].water) else out
+
+func toil(i, j, hosts) -> float:
+ var a = g.w.tiles[i]
+ var b = g.w.tiles[j]
+ var rail = a.get("road", "") == "Railroad" and b.get("road", "") == "Railroad"
+ return absf(a.height - b.height) / g.w.lay - 2.0 * int(rail) - 0.12 * int(hosts.has(i) or hosts.has(j)) + 0.03 * int(a.river >= 0 or b.river >= 0) + 1e-6 * (mini(i, j) * 7 + maxi(i, j))
+
+func is_core(id): return g.sim.cities.any(func(c): return id in Works.cores(c)) or g.sim.posts.any(func(q): return q.at == id and q.type in ["Envoy", "Free", "Warden"])
+
+func pave(i, hosts, built):
+ var mates = arms_of(i, hosts)
+ if mates.is_empty(): return
+ var blocks = grading.plots.get(i, {}).get(i, []) if not hosts.has(i) else []
+ ways.lay(i, mates, blocks, not linked(mates[0], hosts))
+ var out = []
+ ways.bridges(i, age_of(g.w.tiles[i].owner), out)
+ if not built.has(i): built[i] = []
+ built[i].append_array(out)
+ # The bridges of a tile stand with whatever else is on it.
+ if not hosts.has(i): for e in out: grading.lists[i][0].append([e, i, null, e[1].origin])
+ for q in ways.benches(i): grading.add("road %d" % i, i, q)
+
+## Footpaths from the doors of public buildings to the nearest street.
+func lanes(i):
+ for row in grading.lists[i][0]:
+  var q = row[2]
+  if q == null or maxf(q[4], q[5]) < 0.05 or not ways.course.has(row[1]): continue
+  var door = Vector2(q[0], q[1]) + Vector2(-q[3], q[2]) * (q[5] + 0.012)
+  var best = 0.16
+  var to = null
+  for j in ways.course[row[1]]: for p in ways.course[row[1]][j][0]: if p.distance_to(door) < best:
+   best = p.distance_to(door)
+   to = p
+  if to == null or best < 0.03: continue
+  var n = maxi(1, int(best / 0.03))
+  for k in n:
+   var a: Vector2 = door.lerp(to, float(k) / n)
+   var b: Vector2 = door.lerp(to, float(k + 1) / n)
+   if not dry(grading.point(row[1], b.x, b.y), row[1], 0.012): break
+   var ha = grading.rest(a.x, a.y, row[1])
+   var hb = grading.rest(b.x, b.y, row[1])
+   var run = a.distance_to(b)
+   var m = (a + b) * 0.5
+   var ax = (b - a) / run
+   grading.add(i, row[1], [m.x, m.y, ax.x, ax.y, run * 0.5, 0.007, (ha + hb) * 0.5, 0.02, 0.003, "lane", 0.0, (hb - ha) / run])
 
 func linked(i, hosts): return g.w.tiles[i].get("road", "") != "" or g.w.tiles[i].get("wonder", "") != "" or hosts.has(i)
 
@@ -1582,17 +1775,16 @@ func lay_roads(hosts):
  var list = []
  for i in g.sim.p.seen:
   if linked(i, hosts) and not w.tiles[i].water: list.append(i)
- var sig = str(hash(list.map(func(i): return [i, w.tiles[i].get("road", ""), age_of(w.tiles[i].owner) >= 5, hosts.has(i)])))
+ var sig = str(hash(list.map(func(i): return [i, w.tiles[i].get("road", ""), age_of(w.tiles[i].owner) >= 5, hosts.has(i)])) + grading.stamp)
  if sig == road_stamp: return false
  road_stamp = sig
  road_jobs = []
  for i in list:
   var t = w.tiles[i]
-  var mates = t.adj.filter(func(j): return linked(j, hosts) and not w.tiles[j].water)
-  if hosts.has(i) and t.get("road", "") == "" and mates.is_empty(): continue
-  if mates.is_empty() and t.get("road", ""): mates = [t.adj[0]]
+  var mates = arms_of(i, hosts)
+  if ways.course.get(i, {}).has(-1): mates.append(-1)
   for j in mates:
-   var rail = t.get("road", "") == "Railroad" and (w.tiles[j].get("road", "") == "Railroad" or hosts.has(j))
+   var rail = j >= 0 and t.get("road", "") == "Railroad" and (w.tiles[j].get("road", "") == "Railroad" or hosts.has(j))
    var code = 2.0 if rail else (1.0 if age_of(t.owner) >= 5 else 0.0)
    road_jobs.append([i, j, code])
  # A great reveal can uncover a thousand stretches at once. Those before the camera come first, and the old
@@ -1608,6 +1800,12 @@ func lay_roads(hosts):
   road_due = Time.get_ticks_msec() + 500
   return pave_on(Time.get_ticks_usec() + 8000)
  return pave_on()
+
+## Wonders inside a city stand where the settling of the town left them.
+func reseat(i, out):
+ for core in hearts:
+  if core != i and i not in g.w.tiles[core].adj: continue
+  for e in out: if e[0] == hearts[core][4] and e[1].origin.normalized().distance_to(hearts[core][0]) < 0.02 * g.w.spacing: hearts[core][1] = e[1].origin.length() - g.R
 
 var road_jobs = null
 var road_todo = []
@@ -1667,29 +1865,25 @@ func strip(i, j, code):
  var tn = PackedVector3Array()
  var tu = PackedVector2Array()
  var tu2 = PackedVector2Array()
- var a: Vector3 = w.tiles[i].p
- var b: Vector3 = w.tiles[j].p
- var side = (b - a).cross(a).normalized()
- var bend = 0.05 * sin(float(mini(i, j) * 7 + maxi(i, j) * 3))
- if i > j: bend = -bend
- var prev = []
+ var way = ways.course.get(i, {}).get(j)
+ if not way: return [tv, tn, tu, tu2]
  var broad = (0.02 if code == 1.0 else 0.017) * w.spacing
  var along = 0.0
- var fords = {}
- for k in 15:
-  var f = k / 28.0
-  var v = (a.lerp(b, f) + side * bend * sin(PI * f) * w.spacing).normalized()
-  var id = w.locate(v, i)
+ var prev = []
+ var last = way[0].size() - 1
+ var lone = j < 0 or way[0][last].distance_to(grading.local(ways.gate(i, j), i)) > 0.03
+ for k in last + 1:
+  var v = grading.point(i, way[0][k].x, way[0][k].y) if k < last or lone else ways.gate(i, j)
+  var from = grading.point(i, way[0][maxi(0, k - 1)].x, way[0][maxi(0, k - 1)].y)
+  var to = grading.point(i, way[0][mini(last, k + 1)].x, way[0][mini(last, k + 1)].y)
+  # At the border both halves use the same line across.
+  var side = (to - from).cross(v).normalized() if k < last or lone else (w.tiles[j].p - w.tiles[i].p).cross(v).normalized()
+  var deck = 0.0
+  for q in way[2]: if k >= q[0] and k <= q[1]: deck = q[2] + 0.0008 * width()
   var pair = []
   for e in [-1.0, 0.0, 1.0]:
    var u = (v + side * broad * e).normalized()
-   var h = level(u, id)
-   for p in stream(id):
-    if u.distance_to(p[0]) / w.spacing >= p[1] + 0.02: continue
-    var ford = [p[0], id]
-    if not fords.has(ford): fords[ford] = w.landscape(p[0], id)[0] + 0.055 * w.lay
-    h = maxf(h, fords[ford])
-   pair.append(u * (g.R + maxf(h, 0.006) + 0.0045))
+   pair.append(u * (g.R + (deck if deck > 0.0 else maxf(level(u, i), 0.006)) + 0.003))
   if prev:
    var len = prev[1].distance_to(pair[1])
    for s in 2:
@@ -1717,6 +1911,10 @@ func cleared(i, at, k):
   if e.d.has("c") and not Estates.open(e, Estates.local(g.w, e, v), 0.012): return true
   return g.w.landscape(v, i)[4].w > 0.12 or slope(v, i) > 1.5
  if cut > 0.0 and cut < 1.0 and depth(v, i) > 1.0 - cut: return true
+ # Nothing grows through a floor or on a doorstep.
+ if grading.maps.has(i):
+  var p = grading.local(v, i)
+  if grading.read(grading.maps[i], p.x, p.y, 3) > 0.25: return true
  if towns.get(i, 0.0) <= 0.0: return false
  for c in g.sim.cities:
   if g.w.tiles[c.at].p.distance_to(v) > 4.0 * g.w.spacing: continue

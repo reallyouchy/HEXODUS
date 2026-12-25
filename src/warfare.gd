@@ -18,13 +18,47 @@ const ARMS = {
 "Galleon": ["Heavy naval ranged", 16], "Ship of the line": ["Heavy naval ranged", 20], "Ironclad": ["Heavy naval melee", 44], "Battleship": ["Heavy naval ranged", 50],
 "Air wing": ["Light air", 4], "Jet fighter": ["Light air", 10], "Drone swarm": ["Light air", 0], "Bomber": ["Heavy air", 14],
 "Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0], "Atomic bomb": ["Ballistic", 0],
-"Orbital fleet": ["Light space", 18], "Warp frigate": ["Light space", 26], "Star cruiser": ["Heavy space", 40], "Battle station": ["Heavy space", 58]}
+"Orbital fleet": ["Light space", 18], "Warp frigate": ["Light space", 26], "Star cruiser": ["Heavy space", 40], "Battle station": ["Heavy space", 58],
+"Stone throwers": ["Land ranged", 0], "Fire raiders": ["Land melee", 0], "Slingers": ["Land ranged", 0], "Ambushers": ["Land melee", 0], "Shield bearers": ["Land melee", 14], "War canoe": ["Light naval melee", 2], "Axemen": ["Land melee", 6], "Javelin throwers": ["Land ranged", 2], "Dagger-axemen": ["Anti-cavalry", 10], "Boarding galley": ["Light naval melee", 8], "Heavy slingers": ["Land ranged", 4], "Battering ram": ["Siege", 12], "Outriders": ["Light cavalry", 4], "Shieldmen": ["Land melee", 22], "Mounted crossbowmen": ["Light cavalry", 10], "Arbalest crew": ["Land ranged", 12], "Handgunners": ["Land ranged", 8], "Bombard": ["Siege", 2], "Dragoons": ["Light cavalry", 8], "Mortar crew": ["Siege", 4], "Machine gun crew": ["Land ranged", 10], "Torpedo boat": ["Light naval ranged", 6], "Mobile air defense": ["Land ranged", 18], "Marines": ["Land melee", 14], "Powered infantry": ["Land melee", 38], "Orbital interceptor": ["Light space", 12], "Escort corvette": ["Light space", 22], "Siege monitor": ["Heavy space", 40], "Phase skirmisher": ["Light space", 16], "Heavy line ship": ["Heavy space", 62]}
 
 const NOTES = {
 "Recon": "Slips past enemy lines", "Land melee": "Holds ground and takes cities", "Land ranged": "Strikes without a counterblow at distance", "Light cavalry": "Ignores zones of control. Best on open ground",
 "Heavy cavalry": "Heavy armor and a crushing charge on open ground", "Anti-cavalry": "+60% against cavalry and pierces armor", "Siege": "Triple damage to cities. Weak up close",
 "Light naval melee": "Fast coastal raiders", "Light naval ranged": "Quick guns that hunt lone ships", "Heavy naval melee": "Armored rams", "Heavy naval ranged": "Slow, armored, and heavy against the shore",
 "Light air": "Wins the sky and intercepts", "Heavy air": "Heavy payload against cities and armor", "Ballistic": "One strike, then it is spent", "Light space": "Fast orbital patrol", "Heavy space": "An armored fortress in orbit"}
+
+## Counsel for the common companies: when to raise one, what beats it, and why its neighbour still earns its keep.
+const COUNSEL = {
+"Stone throwers": ["You need cheap cover in the first turns, before anyone can shape a spear.", "Anything that reaches them: spearmen, warriors, wolves.", "Wood spearmen throw harder but need Stone Tools."],
+"Fire raiders": ["A camp or village must fall quickly, above all at midnight.", "Spearmen, and archers who see them coming.", "Spearmen hold ground better. Raiders are for settlements."],
+"Slingers": ["The land is open and wood is scarce.", "Horsemen, and anyone who catches them in close.", "Archers reach three tiles, and cost more."],
+"Ambushers": ["The fighting is among trees, or a neighbour's road runs through them.", "Shield bearers and archers on open ground.", "Spearmen are steadier in the open and stop riders."],
+"Shield bearers": ["Archers and slingers are thinning your line.", "Axemen, chariots and siege engines.", "Spearmen are cheaper and better against riders."],
+"War canoe": ["You want the coast before anyone can sail.", "Archers on shore, and galleys.", "Galleys come later, hit harder and shoot."],
+"Axemen": ["The enemy hides behind shields.", "Dagger-axemen by reach, archers at a distance, horsemen on open ground.", "Ambushers are cheaper, need no copper and win in woods."],
+"Javelin throwers": ["Chariots, riders or elephants are coming.", "Shield bearers and archers.", "Slingers do better against foot on open ground."],
+"Dagger-axemen": ["Chariots and horsemen rule the plain.", "Bronze Guard and archers.", "Bronze Guard are stronger against foot. Spearmen cost no bronze."],
+"Boarding galley": ["Enemy ships must be taken, not only harassed.", "Archers and catapults ashore, and ships that keep their distance.", "Galleys shoot two tiles and cost less."],
+"Heavy slingers": ["Armored foot or heavy riders lead the enemy line.", "Horsemen, and any foot that closes.", "Archers reach farther and do better against the unarmored."],
+"Battering ram": ["Walls stand in the way and you can bring foot along to guard it.", "Anyone who sallies out on foot.", "Catapults strike from three tiles but move one."],
+"Outriders": ["You need eyes, and something fast enough to finish the wounded.", "Pikemen, dagger-axemen, mounted crossbowmen.", "Knights hit far harder and cost iron."],
+"Shieldmen": ["A pass, a bridge or a city must be held.", "Heavy slingers, crossbows and siege engines.", "Pikemen stop riders. Shieldmen stop arrows and swords."],
+"Mounted crossbowmen": ["You must wear down knights or slow foot without being caught.", "Pikemen, archers in woods, musketeers.", "Outriders are cheaper and faster but must close in."],
+"Arbalest crew": ["A city or a crossing needs a steady guard with reach.", "Cavalry, and trebuchets.", "Trebuchets break walls. Arbalests break men."],
+"Handgunners": ["You have no iron to spare for muskets, and armor to stop.", "Hussars, and cannon.", "Musketeers are stronger and quicker but cost iron and more work."],
+"Bombard": ["Great walls must come down and you can afford it.", "Cavalry, and any foot that reaches it.", "Cannon cost less and serve better in the field."],
+"Dragoons": ["A gap must be filled fast, on any ground.", "Pikemen up close, massed riflemen.", "Hussars are cheaper and better at riding men down."],
+"Mortar crew": ["The enemy has dug in, or sits in a fort.", "Dragoons, hussars and ironclads.", "Bombards are better against bare walls, cannon cost less."],
+"Machine gun crew": ["Foot and cavalry come at you across open ground.", "Artillery, tanks and bombers.", "Riflemen march faster and hold hills better."],
+"Torpedo boat": ["Ironclads or battleships hold the sea.", "Destroyers, aircraft, and guns ashore.", "Ironclads take a beating. Torpedo boats give one."],
+"Mobile air defense": ["The enemy flies. It meets aircraft and cruise missiles within three tiles.", "Tanks, and any strong foot.", "Jet fighters guard six tiles but must stay in a city."],
+"Marines": ["A coast or river line must be forced.", "Tanks, and machine guns inland.", "Infantry shoot two tiles and hold home ground better."],
+"Powered infantry": ["Defended cities must be taken late in the game.", "Missile teams massed, cruise missiles, craft in orbit.", "Mech infantry cost steel instead of components and shoot two tiles."],
+"Orbital interceptor": ["Enemy craft circle over your land.", "Star cruisers and battle stations.", "Orbital fleets are older, a little weaker, and strike from farther."],
+"Escort corvette": ["Heavy ships travel and need a screen.", "Star cruisers, siege monitors.", "Warp frigates strike harder alone."],
+"Siege monitor": ["A world or a fortress must be reduced from orbit.", "Phase skirmishers, escort corvettes in number.", "Battle stations are stronger all round and cost far more."],
+"Phase skirmisher": ["Slow heavy ships must be picked apart.", "Battle stations, and fleets that keep together.", "Heavy line ships win a straight fight."],
+"Heavy line ship": ["One blow must decide a war between worlds.", "Several phase skirmishers, siege monitors at range.", "Battle stations reach farther and cost less, but hardly move."]}
 
 const MOUNTED = ["Light cavalry", "Heavy cavalry"]
 const LEVELS = [6, 16, 30, 48, 70, 96]
@@ -124,6 +158,9 @@ static func matchup(sim, u, target, is_city):
   notes.append("runs down %s +25%%" % foe.to_lower())
  if mine == "Siege" and not is_city: att *= 0.85
  if mine == "Light air" and foe in ["Light air", "Heavy air"]: att *= 1.25
+ if u.kind in sim.Strike.FLAK and not is_city and (target.kind == "Helicopter" or sim.UNITS[target.kind][7] == "Air"):
+  att *= 1.6
+  notes.append("air defense +60%")
  if mine == "Heavy air" and (is_city or foe in ["Heavy cavalry", "Heavy naval ranged", "Heavy naval melee"]):
   att *= 1.35
   notes.append("heavy payload +35%")

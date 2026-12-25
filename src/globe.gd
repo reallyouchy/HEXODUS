@@ -749,6 +749,8 @@ const FINE_CAP = [0, 14, 26, 44]
 const CLOSEST = 11
 func grade_for(i, d):
  if w.carve.has(i): return [6, 7, 8, 11][fineness]
+ # Streets and yards are cut finely enough to show their banks and thresholds.
+ if scape.grading.maps.has(i) and range_now < 5.0: return maxi([1, 5, 6, 8][fineness], CLOSEST if fineness == 3 and range_now < 4.2 and d < 1.7 else 0)
  return CLOSEST if fineness == 3 and range_now < 4.2 and d < 1.7 else FINE[fineness]
 
 ## Pieces along one side of a tile that carries a natural wonder: at full detail, on the first quick cut that already
@@ -861,6 +863,7 @@ func refine(budget = 4000, only_wonders = false):
      var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
      if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice": continue
      var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice" else 1.5 if t.kind == "Hills" else (1.0 if t.get("cliff", false) or t.river >= 0 or shore else 0.3)
+     if scape.grading.maps.has(i): rough += 1.5
      close.append([d - rough, i, grade_for(i, d)])
     close.sort_custom(by_distance)
     close = close.slice(0, FINE_CAP[fineness])

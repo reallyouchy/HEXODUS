@@ -45,7 +45,9 @@ void vertex(){
 	float lat=wood.g*2.-1.;
 	float winter=max(0.,-sin(season)*sign(lat));
 	snow=site?max(max(smoothstep(-.06,.045,-INSTANCE_CUSTOM.a+.34*winter*smoothstep(.34,.82,abs(lat))),smoothstep(.26,.76,winter*smoothstep(.5,.9,abs(lat))*land.a)),wood.b*.92):0.;
-	local_pos=VERTEX;
+	// Pieces drawn out to fit their place keep courses and boards of the usual size.
+	vec3 drawn=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+	local_pos=VERTEX*drawn/max(1e-6,drawn.y);
 	local_n=NORMAL;
 	float t=TIME*breeze;
 	if(motion==1.){

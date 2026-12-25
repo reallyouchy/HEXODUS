@@ -14,6 +14,12 @@ uniform sampler2D wood_tex : filter_nearest;
 uniform sampler2D flags_tex : filter_nearest;
 // Levelled building ground per cell: height, firmness, built-up share, cleared share.
 uniform sampler2D pads : filter_nearest;
+// Cut and filled ground under buildings: lift, yard, paving and footprint, one layer for each built tile, with
+// that tile's centre and axis beside it. src/grading.gd writes both.
+uniform highp sampler2DArray plot_maps : filter_linear, repeat_disable;
+uniform sampler2D plot_frames : filter_nearest;
+uniform float plot_half=.62;
+varying vec3 plot_at;
 uniform sampler2D ground : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D ground_n : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 owners[64];
@@ -75,11 +81,32 @@ void vertex(){
 	{
 		vec4 pad=texelFetch(pads,ivec2(cells.x%64,cells.x/64),0);
 		vec4 pad_nb=texelFetch(pads,ivec2(cells.y%64,cells.y/64),0);
-		if(pad.g>0.&&!alien){
-			float firm=smoothstep(.12,.5,edge)*pad.g;
-			float r=length(VERTEX);
-			VERTEX*=(10.+mix(r-10.,pad.r,firm))/r;
-			mn=normalize(mix(mn,normalize(VERTEX),firm*.9));
+		plot_at=vec3(0.,0.,-1.);
+		if(pad.g>1.5&&!alien){
+			int lay=int(pad.g-1.5);
+			vec3 p=texelFetch(plot_frames,ivec2(lay,0),0).xyz;
+			vec3 bx=texelFetch(plot_frames,ivec2(lay,1),0).xyz;
+			vec3 bz=cross(bx,p);
+			vec3 up=normalize(VERTEX);
+			vec3 q=up/dot(up,p)-p;
+			plot_at=vec3(vec2(dot(q,bx),dot(q,bz))*10./cell_width/(2.*plot_half)+.5,float(lay));
+			// At a border the maps of the two tiles meet halfway, so the ground runs on without a seam.
+			float rim=smoothstep(0.,.1,edge);
+			bool twin=pad_nb.g>1.5&&edge<.1;
+			float own=twin?.5+.5*rim:rim;
+			float cell=1./64.;
+			float lift=textureLod(plot_maps,plot_at,0.).r*own;
+			if(twin){
+				int lay_=int(pad_nb.g-1.5);
+				vec3 p_=texelFetch(plot_frames,ivec2(lay_,0),0).xyz;
+				vec3 bx_=texelFetch(plot_frames,ivec2(lay_,1),0).xyz;
+				vec3 q_=up/dot(up,p_)-p_;
+				lift+=textureLod(plot_maps,vec3(vec2(dot(q_,bx_),dot(q_,cross(bx_,p_)))*10./cell_width/(2.*plot_half)+.5,float(lay_)),0.).r*(1.-own);
+			}
+			vec2 lean=vec2(textureLod(plot_maps,plot_at+vec3(cell,0.,0.),0.).r-textureLod(plot_maps,plot_at-vec3(cell,0.,0.),0.).r,
+				textureLod(plot_maps,plot_at+vec3(0.,cell,0.),0.).r-textureLod(plot_maps,plot_at-vec3(0.,cell,0.),0.).r)/(4.*plot_half*cell*cell_width);
+			VERTEX+=up*lift;
+			mn=normalize(mn/max(.12,dot(mn,up))-bx*lean.x-bz*lean.y);
 			NORMAL=mn;
 			place=VERTEX;
 		}
@@ -353,6 +380,22 @@ void fragment(){
 			vec3 yard=mix(vec3(.5,.42,.31),vec3(.62,.56,.46),gd.b)*(.84+.26*f2);
 			yard=mix(yard,col,.22);
 			col=mix(col,yard,worn*.8*(1.-smoothstep(.02,.0,alt)));
+		}
+		// About each building the ground is trodden bare, swept at the threshold and shaded at the foot of the wall.
+		if(plot_at.z>-.5){
+			vec4 lot=texture(plot_maps,vec3(plot_at.xy,floor(plot_at.z+.5)));
+			float ragged=.5*(vnoise(place*31.)-.5)+.34*(f2-.5);
+			float trod=smoothstep(.38,.86,lot.g+ragged*.8)*(1.-smoothstep(.3,.6,slope));
+			vec3 soil=mix(vec3(.43,.35,.25),vec3(.60,.53,.42),gd.b)*(.82+.3*f2);
+			soil=mix(soil,col,.34+.3*(1.-lot.a));
+			col=mix(col,soil,trod*.78);
+			// Fresh banks show the earth under the turf, with stones where they are steep.
+			float bank=smoothstep(.02,.35,lot.g)*(1.-smoothstep(.55,.95,lot.g))*smoothstep(.1,.32,slope);
+			col=mix(col,mix(vec3(.36,.30,.21),vec3(.52,.48,.41),smoothstep(.5,.75,vnoise(place*90.)))*(.8+.3*f2),bank*.5);
+			// Lanes between doors and streets are beaten hard and a little hollow.
+			float lane=smoothstep(.3,.75,lot.b+.3*(vnoise(place*60.)-.5));
+			col=mix(col,mix(vec3(.47,.38,.27),vec3(.58,.50,.39),vnoise(place*140.))*(.84+.26*f2),lane*.72);
+			col*=1.-.3*smoothstep(.45,1.,lot.a);
 		}
 		float sheet=fl.g<=0.?0.:fl.g*smoothstep(.25,.55,vnoise(place*6.)*.6+.4*fl.r+.3*clamp(COLOR.a*3.,0.,1.));
 		col=mix(col,mix(vec3(.36,.32,.22),vec3(.3,.38,.4),f2),sheet*.9);

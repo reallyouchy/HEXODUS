@@ -17,6 +17,9 @@ void vertex(){
 	place=VERTEX;
 	code=UV2.x;
 	int id=int(UV2.y+.5);
+	// Drawn a hair nearer than it lies, so the coarser cut of the land further off never swallows it.
+	vec3 seen=(MODELVIEW_MATRIX*vec4(VERTEX,1.)).xyz;
+	POSITION=PROJECTION_MATRIX*vec4(seen*(1.-.0022-.004/max(.5,length(seen))),1.);
 	ground=texelFetch(site_tex,ivec2(id%64,id/64),0).rgb;
 }
 void fragment(){
