@@ -1350,11 +1350,12 @@ func infrastructure(i, t, res, out):
    put(out, "Adit", spot(offset(i, sin(a) * face, cos(a) * face), i, a + PI, 1.4 if w.carve.has(i) else 1.7, 0.012))
    # The winding gear stands on whichever side of the mouth is dry, and clear of the heaps.
    var pit = offset(i, sin(a + 2.3) * 0.1, cos(a + 2.3) * 0.1)
-   for turn in [2.3, -2.3, 1.6, -1.6]:
+   var ease = slope(pit, i) if dry(pit, i, 0.06) else 9.0
+   for turn in [-2.3, 2.7, -2.7, 3.1]:
     var v = offset(i, sin(a + turn) * 0.13, cos(a + turn) * 0.13)
-    if dry(v, i, 0.06):
-     if turn != 2.3: pit = v
-     break
+    if dry(v, i, 0.06) and slope(v, i) < ease - 0.12:
+     ease = slope(v, i)
+     pit = v
    put(out, "Headframe", spot(pit, i, a + 0.6, 1.5))
    for e in [[-2.0, 0.18, 1.7, 0.0], [3.2, 0.23, 1.3, 2.0]]:
     var v = offset(i, sin(a + e[0]) * e[1], cos(a + e[0]) * e[1])

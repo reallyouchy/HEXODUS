@@ -1,3 +1,9 @@
+# 0.43.0 verification
+
+See [WORLD-0.43.md](WORLD-0.43.md): coverage, contact with the ground, the thirty companies, whole games, performance and known limits.
+
+---
+
 # 0.42.1 verification
 
 Repairs to leaving the game. Everything below for 0.42.0 still holds.

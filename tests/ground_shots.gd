@@ -26,6 +26,8 @@ func best(score):
 func place(kind):
 	match kind:
 		"town": return best(func(i, t): return steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.75 else 0.0)
+		"snow": return best(func(i, t): return 0.02 + steepness(i) if plain(t) and open_land(i, 5) and (t.heat < 0.45 and absf(t.p.y) > 0.6) else 0.0)
+		"desert": return best(func(i, t): return 0.02 + steepness(i) if plain(t) and open_land(i, 5) and ("Desert" in t.bio or t.heat > 0.75 and t.wet < 0.25) else 0.0)
 		"greatwall": return best(func(i, t): return steepness(i) + 0.3 if plain(t) and t.adj.filter(func(a): return sim.world.tiles[a].water).size() == 1 and t.adj.all(func(a): return sim.world.tiles[a].get("natural_id", 0) <= 0) and absf(t.p.y) < 0.7 else 0.0)
 		"mill": return best(func(i, t): return t.flow * 0.05 + 0.3 - steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.7 else 0.0)
 		"harbor": return best(func(i, t): return 1.0 + steepness(i) if plain(t) and t.form == "Coast" and t.river < 0 and t.adj.filter(func(a): return sim.world.tiles[a].water and sim.world.tiles[a].kind != "Lake").size() in [2, 3] and steepness(i) < 0.16 and absf(t.p.y) < 0.7 else 0.0)
@@ -76,7 +78,7 @@ func run():
 		var at = int(env("SEED_AT", place(kind)))
 		var pop = int(env("POP", 11))
 		match kind:
-			"town":
+			"town", "snow", "desert":
 				city(at, pop, ["Palace", "Granary", "Market", "Forge", "Barracks", "Library", "Temple", "City walls", "Aqueduct"])
 				roads(at)
 				work(at, ["Farm", "Mine", "Pasture", "Windmill", "Farm", "Quarry"])
@@ -172,5 +174,12 @@ func run():
 				if g.wood_job: g.woods_step(0)
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("user://%s/%s_%s.jpg" % [name, kind, view], 0.92)
+			# TURN_FRAMES pictures of one walk all the way round, for a clip. PART of PARTS shares them out.
+			for n in int(env("TURN_FRAMES", 0)):
+				if n % int(env("PARTS", 1)) != int(env("PART", 0)): continue
+				g.heading = head + TAU * n / env("TURN_FRAMES", 0)
+				await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_jpg("user://%s/%s_%s_%03d.jpg" % [name, kind, view, n], 0.92)
 			print("  ", view, " fine ", g.fine_tiles.size(), " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " prims ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	quit()

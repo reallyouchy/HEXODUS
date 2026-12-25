@@ -2502,6 +2502,8 @@ func pack(out, x, tint, r, dim, cell, line):
  var o = x.origin
  out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, tint, r, dim, cell, line]))
 
+## Trees, shrubs and grasses stand a little smaller than they are modelled, so that towns and armies read clearly among them.
+const VERDURE = 0.85
 func woods_of(i, dist, band, zoom):
  var t = w.tiles[i]
  var worked = scape.bare.has(i) or scape.towns.has(i)
@@ -2538,6 +2540,7 @@ func woods_of(i, dist, band, zoom):
   if lush < 2: cost += weight_of(k)
   count += 1
   var x = scape.drape(i, j, e[1])
+  if e[0] not in Habitat.BARE and e[0] not in Littoral.MESHES and not trifle: x.basis = x.basis.scaled_local(Vector3.ONE * VERDURE)
   var site = e[3] if e.size() > 3 and e[3] != null else site_data(i)
   var key = k + str(region)
   if not groups.has(key): groups[key] = PackedFloat32Array()

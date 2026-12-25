@@ -98,11 +98,23 @@ jobs:
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'The game did not close' }
           if ($p.ExitCode -ne 0) { throw ('The game ended with code 0x{0:X8}' -f $p.ExitCode) }
           'The game opens in a window and closes cleanly.'
+      - name: Start a campaign and play a turn on the globe
+        shell: pwsh
+        run: |
+          $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
+          $p = Start-Process "$dir/HEXODUS.exe" "--log-file `"$pwd\globe.log`" -- `"--check-globe=$pwd`"" -WorkingDirectory $dir -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(1200000)) { $p.Kill(); Get-Content globe.log; throw 'The globe was not ready after 20 minutes' }
+          Get-Content globe.log | Select-String 'CHECK|ERROR' | Select-Object -First 30
+          if ($p.ExitCode -ne 0) { throw ('The game ended with code 0x{0:X8}' -f $p.ExitCode) }
+          if (-not (Select-String -Quiet 'the globe can be played' globe.log)) { throw 'No turn was played' }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-test
           path: |
             title.png
+            menu.jpg
+            globe.jpg
             *.log
           if-no-files-found: ignore

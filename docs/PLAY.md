@@ -4,6 +4,14 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in 0.43.0  •  A world built into the land
+
+- Towns, walls, roads and aqueducts follow the land, and rivers run where dams, mills and gardens need them.
+- Every wonder asks for land of its own: rock, river, shallows, plain or hill. The game tells you why a tile will not do.
+- The **Great Wall** rings the six tiles round its city. Your land troops defend 25% better there, except on mountains.
+- **Thirty new units**, two in every age, open to every people. Each card says when to train it and what beats it.
+- Windmills, power plants and other tall buildings are back in scale with the houses, and trees are a little smaller.
+
 ## New in 0.42.1
 
 - Exit, and the X of the window, close the game again.

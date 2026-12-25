@@ -202,6 +202,7 @@ func _ready():
  skip = ui.txt(layer, "CLICK TO SKIP", 1210, 744, 190, 30, 15, ui.MUTED, true, 2)
  sfx("dawn")
  if OS.is_debug_build() and "--capture" in OS.get_cmdline_user_args(): capture.call_deferred()
+ for a in OS.get_cmdline_user_args(): if a.begins_with("--check-globe="): check_globe.call_deferred(a.trim_prefix("--check-globe="))
 
 func setup_title():
  g.streaming = DisplayServer.get_name() != "headless"
@@ -3049,6 +3050,33 @@ func unpin_all():
  sim.work_cache.clear()
  sim.shifts.clear()
  rebuild()
+
+## A release proves itself: `HEXODUS.exe -- --check-globe=<folder>` opens the menu, starts a campaign, plays
+## one turn, leaves two pictures in the folder and closes. The build runs it on Windows on the very files it ships.
+func check_globe(folder):
+ for i in 5: await get_tree().process_frame
+ show_title()
+ for i in 3: await get_tree().process_frame
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join("menu.jpg"))
+ print("CHECK menu")
+ open("Setup")
+ await get_tree().process_frame
+ start_campaign()
+ while mode != "play": await get_tree().process_frame
+ for i in 4: await get_tree().process_frame
+ print("CHECK globe of %d tiles, %d units, turn %d" % [sim.world.tiles.size(), sim.units.size(), sim.turn])
+ var turn = sim.turn
+ next_turn()
+ for i in 400:
+  if sim.turn > turn: break
+  await get_tree().process_frame
+ for i in 4: await get_tree().process_frame
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join("globe.jpg"))
+ print("CHECK turn %d" % sim.turn)
+ if sim.turn > turn: print("CHECK the globe can be played")
+ shutdown()
 
 func capture():
  var folder = OS.get_environment("HEXODUS_CAPTURES")
