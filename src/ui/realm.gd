@@ -185,13 +185,13 @@ static func post(app, g, c):
  app.rebuild()
 
 ## ---------------------------------------------------------------- diplomacy and the world council
-## The hall seen from above: two half circles of seats that face each other across the floor, peoples on the left and
-## city states on the right, with the president and vice president between them.
+## The hall seen from above: one half circle of seats parted down the middle, peoples on the left and city states on
+## the right, with the president and vice president between them.
 class Chamber extends Control:
  ## The hall seen from its gallery: tiers of desks in two facing halves, stepped aisles between them, and the dais.
  var spots = []
  var rings = [[], []]
- var spans = [PI * 0.5, PI * 0.5]
+ var spans = [PI * 0.25, PI * 0.25]
  var ui
  const GAP = 0.11
  const WOOD = Color("6b4527")
@@ -199,9 +199,15 @@ class Chamber extends Control:
  const GOLD = Color("d9b36c")
  ## Among the stars the hall is a station: two banks of floating platforms round a light that holds the galaxy.
  var space = false
- static func middle(side): return PI if side == 0 else 0.0
+ ## One half circle, parted down the middle: peoples fill the left of it, city states the right.
+ func middle(side): return PI + spans[0] if side == 0 else TAU - spans[1]
+ func heart(): return Vector2(size.x / 2.0, size.y - 128.0)
+ func half(mid, r, c):
+  var shape = PackedVector2Array()
+  for k in 97: shape.append(mid + Vector2.from_angle(PI + PI * k / 96.0) * r)
+  draw_colored_polygon(shape, c)
  func _draw():
-  var mid = size / 2.0
+  var mid = heart()
   var wide = size.x / 2.0 - 4.0
   if space:
    station(mid, wide)
@@ -209,12 +215,14 @@ class Chamber extends Control:
    for s in spots: if s[1].known: plates(s)
    return
   # The outer wall, panelled in wood, with a pilaster every few steps.
-  draw_circle(mid, wide, DARK, true, -1.0, true)
-  draw_arc(mid, wide - 7, 0, TAU, 160, WOOD, 11.0, true)
-  for k in 48:
-   var u = Vector2.from_angle(TAU * k / 48.0)
+  half(mid, wide, DARK)
+  draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), WOOD, 9.0, true)
+  draw_line(mid - Vector2(wide, -5), mid + Vector2(wide, 5), Color(GOLD, 0.7), 1.5, true)
+  draw_arc(mid, wide - 7, PI, TAU, 160, WOOD, 11.0, true)
+  for k in 49:
+   var u = Vector2.from_angle(PI + PI * k / 48.0)
    draw_line(mid + u * (wide - 13), mid + u * (wide - 2), Color(GOLD, 0.55) if k % 4 == 0 else DARK, 3.0 if k % 4 == 0 else 1.5, true)
-  draw_circle(mid, wide - 14, Color("101f44"), true, -1.0, true)
+  half(mid, wide - 14, Color("101f44"))
   for side in 2:
    var a0 = middle(side) - spans[side] + GAP
    var a1 = middle(side) + spans[side] - GAP
@@ -235,7 +243,7 @@ class Chamber extends Control:
      var u = Vector2.from_angle(e)
      draw_line(mid + u * (r - px - 16), mid + u * (r - px - 1), Color("8a5d36"), 5.0, true)
   # Carpeted stairs run down between the halves to the floor of the hall.
-  for e in [PI - spans[0], PI + spans[0]]:
+  for e in [PI + 2.0 * spans[0]]:
    var u = Vector2.from_angle(e)
    var over = u.orthogonal()
    draw_line(mid + u * 104, mid + u * (wide - 14), Color("6d2a2a"), 26.0, true)
@@ -261,19 +269,20 @@ class Chamber extends Control:
 
  func station(mid, wide):
   var glow = Color("66e6ff")
-  draw_circle(mid, wide, Color("060a18"), true, -1.0, true)
+  half(mid, wide, Color("060a18"))
+  draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), Color("8fa3c8"), 2.0, true)
   # Stars through the glass floor.
   var rng = RandomNumberGenerator.new()
   rng.seed = 7
   for k in 260:
-   var at = mid + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * (wide - 16)
+   var at = mid + Vector2.from_angle(PI + rng.randf() * PI) * sqrt(rng.randf()) * (wide - 16)
    draw_circle(at, rng.randf_range(0.4, 1.5), Color(Color("cfe4ff").lerp(Color("ffdcb0"), rng.randf()), rng.randf_range(0.25, 0.9)))
   # The hull: plated metal with lamps set in it.
-  draw_arc(mid, wide - 7, 0, TAU, 180, Color("2b3550"), 14.0, true)
-  draw_arc(mid, wide - 1, 0, TAU, 180, Color("8fa3c8"), 1.5, true)
-  draw_arc(mid, wide - 14, 0, TAU, 180, Color(glow, 0.8), 1.5, true)
-  for k in 60:
-   var u = Vector2.from_angle(TAU * k / 60.0)
+  draw_arc(mid, wide - 7, PI, TAU, 180, Color("2b3550"), 14.0, true)
+  draw_arc(mid, wide - 1, PI, TAU, 180, Color("8fa3c8"), 1.5, true)
+  draw_arc(mid, wide - 14, PI, TAU, 180, Color(glow, 0.8), 1.5, true)
+  for k in 61:
+   var u = Vector2.from_angle(PI + PI * k / 60.0)
    if k % 5: draw_line(mid + u * (wide - 12), mid + u * (wide - 3), Color("10172a"), 1.5, true)
    else: draw_circle(mid + u * (wide - 7), 2.6, glow, true, -1.0, true)
   for side in 2:
@@ -292,7 +301,7 @@ class Chamber extends Control:
      var u = Vector2.from_angle(e)
      draw_line(mid + u * (r - px - 9), mid + u * (r + px + 9), Color(tone, 0.8), 2.0, true)
   # Bridges of light cross the gulf between the two banks.
-  for e in [PI - spans[0], PI + spans[0]]:
+  for e in [PI + 2.0 * spans[0]]:
    var u = Vector2.from_angle(e)
    var over = u.orthogonal()
    draw_line(mid + u * 112, mid + u * (wide - 15), Color(glow, 0.13), 24.0, true)
@@ -420,12 +429,13 @@ static func council(app):
  var lines = maxi(1, maxi(c.active.size() + c.waiting.size(), c.history.size())) if open else 0
  var poll_open = open and not c.election.is_empty()
  # A larger world meets in a larger hall.
- var wide = hall_size(sim.players.size())
+ var hw = hall_size(sim.players.size())
+ var wide = hw / 2 + 132
  var tall = wide + 20 + (416 + 72 * int(not sc.veto_list(sim, p.id).is_empty()) + 180 * int(poll_open) + lines * 24 + 72 + 66 * c.get("motions", []).size() if open else 120)
  # The hall in the middle, and everything about the council below it.
  var d = ui.scroll(frame, 24, 72, 1240, 700, tall)
  app.keep_scroll(d)
- var hall = ui.put(d, Chamber.new(), 615 - wide / 2, 4, wide, wide)
+ var hall = ui.put(d, Chamber.new(), 615 - hw / 2, 4, hw, wide)
  hall.ui = ui
  seat_all(app, hall, benches, c, open)
  var stars = open and sc.in_space(sim)
@@ -437,8 +447,8 @@ static func council(app):
  ui.txt(d, "Click a face to speak.\nAn empty circle is someone you have not met.", 8, wide - 50, 280, 60, 14, ui.MUTED, false, 0, true)
  ui.btn(d, "Intelligence   ·   %d agents" % sc.agents(sim, p), 976, wide - 36, 240, 36, app.open.bind("Intelligence"), 0)
  for k in 5:
-  ui.txt(d, "●", 1080, wide - 170 + k * 25, 20, 24, 18, TIES[k][1])
-  ui.txt(d, TIES[k][0], 1104, wide - 170 + k * 25, 110, 24, 15, ui.TEXT)
+  ui.txt(d, "●", 1100, 62 + k * 23, 20, 24, 18, TIES[k][1])
+  ui.txt(d, TIES[k][0], 1122, 62 + k * 23, 100, 24, 14, ui.TEXT)
  var y = wide + 20
  if not open:
   ui.txt(d, "The council is not yet in session", 8, y, 1208, 40, 26, ui.PALE, true, 1)
@@ -591,7 +601,7 @@ static func poll(app, box, title, e, how, act, benches, all):
   ui.meter(b, 10, 96, wide - 28, float(back) / maxf(1.0, all))
 
 ## How wide the hall is: it holds a dozen peoples in one row, and grows with the assembly up to the width of the window.
-static func hall_size(n): return clampi(620 + (n - 16) * 6, 620, 880)
+static func hall_size(n): return clampi(900 + (n - 12) * 8, 900, 1180)
 
 static func far(sim, id): return sim.galaxy.polities[id - sim.statecraft.FAR] if id >= sim.statecraft.FAR else null
 static func plate(sim, id):
@@ -639,7 +649,7 @@ static func tie(app, id):
 static func seat_all(app, hall, benches, c, open):
  var sim = app.sim
  var ui = app.ui
- var mid = hall.size / 2.0
+ var mid = hall.heart()
  var civs = range(sim.players.size()).filter(func(i): return not sim.players[i].has("dormant") and not sim.eliminated(sim.players[i]))
  var states = range(sim.posts.size()).filter(func(i): return sim.posts[i].type == "Envoy" and not sim.posts[i].get("fallen", false)).map(func(i): return sim.players.size() + i)
  var vote_of = {}
@@ -671,8 +681,8 @@ static func seat_all(app, hall, benches, c, open):
   if yes and id != sim.active and id < sim.statecraft.FAR and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75)
  var sides = [civs, states].map(func(w): return w.filter(func(i): return i not in officers))
  # The two halves face each other. Only a very large assembly pushes the aisles over toward the city states.
- var share = clampf(float(sides[0].size()) / maxf(1.0, sides[0].size() + sides[1].size()), 0.5, 0.74) if civs.size() > 12 else 0.5
- hall.spans = [PI * share, PI * (1.0 - share)]
+ var share = clampf(float(sides[0].size()) / maxf(1.0, sides[0].size() + sides[1].size()), 0.5, 0.7) if civs.size() > 12 else 0.5
+ hall.spans = [PI * 0.5 * share, PI * 0.5 * (1.0 - share)]
  var arcs = hall.spans.map(func(v): return 2.0 * (v - hall.GAP - 0.03))
  var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0, arcs[side], most)
  # Both halves seat faces of one size, so that their tiers meet across the aisle.
@@ -684,9 +694,9 @@ static func seat_all(app, hall, benches, c, open):
   var n = 0
   for ring in hall.rings[side]:
    for j in mini(ring[2], who.size() - n):
-    # Read from the top down on both sides.
+    # Read from the wall toward the middle aisle on the left, and on from it on the right.
     var a = ((j + 0.5) / ring[2] - 0.5) * arc
-    place.call(who[n], mid + Vector2.from_angle(PI - a if side == 0 else a) * ring[0], ring[1])
+    place.call(who[n], mid + Vector2.from_angle(hall.middle(side) + a) * ring[0], ring[1])
     n += 1
  for j in 2:
   var pt = mid + Vector2(0, -44 + 84 * j)

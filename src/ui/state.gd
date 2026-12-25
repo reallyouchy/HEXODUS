@@ -39,7 +39,7 @@ static func government(app):
  ui.txt(d, "POLICY SLOTS   ·   %d OF %d IN USE" % [p.policies.size(), slots], 668, 82, 400, 26, 14, ui.GOLD)
  if p.gov and not window: ui.btn(d, "Rewrite early", 1112, 82, 160, 28, app.early_policies, 5, "Opens every slot for this turn. Costs %s4 loyalty and strains the country for 4 turns." % ("%d gold and " % sim.policy_price() if sim.has("Currency") else ""), 14)
  else: ui.txt(d, "Free to change this turn" if p.gov else "Choose a government first", 1038, 82, 234, 26, 14, ui.SEA if p.gov else ui.MUTED, false, 2)
- var many = maxi(slots, 3)
+ var many = maxi(slots, 5)
  var wide = minf(113.0, (606.0 - (many - 1) * 8.0) / many)
  for j in many:
   var k = p.policies[j] if j < p.policies.size() else ""
@@ -81,15 +81,19 @@ static func government(app):
   var k = govs[i]
   var row = sim.GOVS[k]
   var known = sim.has(row[0])
-  var b = ui.btn(d, "", 28 + i % 2 * 305, 284 + int(i / 2) * tall, 299, tall - 6, app.set_gov.bind(k) if known and p.gov != k else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
+  var b = ui.btn(d, "", 28 + i % 2 * 305, 284 + int(i / 2) * tall, 299, tall - 6, app.set_gov.bind(k) if known and p.gov != k and not sim.gov_past(k) else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
   if p.gov == k: b.modulate = Color.WHITE
   if p.gov == k: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 4))
+  var past = p.gov != k and sim.gov_past(k)
   if not known: b.modulate.a = 0.7
+  if past:
+   b.modulate = Color(0.6, 0.62, 0.62, 0.55)
+   b.tooltip_text = "Outgrown since " + sim.GOV_END[k]
   var mid = (tall - 6) / 2.0
   ui.icon(b, sim.Emblems.of(k), 10, mid - 17, 34, ui.GOLD if p.gov == k else ui.PALE)
   ui.txt(b, k, 54, mid - 25, 160, 26, 16, ui.PALE, true)
   ui.txt(b, row[2], 54, mid + 1, 160, 22, 13, ui.TEXT)
-  ui.txt(b, ("In office" if p.gov == k else app.slots_text(k)) if known else row[0], 178, mid - 12, 112, 24, 13, ui.SEA if p.gov == k else ui.MUTED, false, 2)
+  ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 178, mid - 12, 112, 24, 13, ui.SEA if p.gov == k else ui.MUTED, false, 2)
 
 # ---- culture
 
@@ -98,7 +102,7 @@ static func culture(app):
  var sim = app.sim
  var d = app.frame("Culture", 1240, 720)
  for j in 2: ui.btn(d, ["Traditions", "Tourism"][j], 28 + j * 168, 82, 160, 36, func(): app.culture_tab = j; app.rebuild(), 3 if app.culture_tab == j else 0, "", 16)
- ui.txt(d, "Culture   %+d a turn       ·       %d of %d made" % [roundi(sim.influence(sim.p, true)), sim.legacy(sim.p), sim.Life.DATA.heritage], 560, 82, 650, 36, 18, ui.GOLD, false, 2)
+ ui.txt(d, "Influence   %+d a turn       ·       %+d%% against the average people" % [roundi(sim.influence(sim.p, true)), sim.influence_lead(sim.p)], 560, 82, 650, 36, 18, ui.GOLD, false, 2)
  if app.culture_tab == 0: traditions(app, d)
  else: tourism(app, d)
 
@@ -144,8 +148,8 @@ static func tourism(app, d):
  var ui = app.ui
  var sim = app.sim
  var p = sim.p
- var goal = sim.Life.DATA.heritage
- var made = sim.legacy(p)
+ var goal = sim.Life.DATA.influence_lead
+ var made = sim.influence_lead(p)
  var pace = sim.influence(p, true)
  var ready = sim.has("Aviation")
  var rows = []
@@ -157,11 +161,11 @@ static func tourism(app, d):
   sum += v[5]
  rows.sort_custom(func(a, b): return a[1] + a[2] + a[3] > b[1] + b[2] + b[3])
  var side = ui.panel(d, 28, 130, 380, 560, ui.BLUE, ui.LINE, 4, false)
- ui.txt(side, app.big(made), 10, 14, 360, 60, 46, ui.PALE, true, 1)
- ui.txt(side, "culture so far, of %s for a cultural victory" % app.big(goal), 10, 72, 360, 26, 14, ui.MUTED, false, 1)
+ ui.txt(side, "%+d%%" % made, 10, 14, 360, 60, 46, ui.PALE, true, 1)
+ ui.txt(side, "influence against the average people   ·   +%d%% wins" % goal, 10, 72, 360, 26, 14, ui.MUTED, false, 1)
  ui.meter(side, 24, 106, 332, minf(1.0, float(made) / goal), ui.GOLD)
- ui.txt(side, "+%d each turn%s" % [roundi(pace) + 10 * sum * int(ready), ", %d visitors" % sum if ready else ""], 10, 118, 360, 30, 17, ui.SEA if ready else ui.GOLD, false, 1)
- if made < goal: ui.txt(side, "At this pace, %s" % app.turns_left(goal - made, pace + 10 * sum * int(ready)), 10, 146, 360, 24, 14, ui.MUTED, false, 1)
+ ui.txt(side, "%d influence each turn%s" % [roundi(pace), ", %d visitors" % sum if ready else ""], 10, 118, 360, 30, 17, ui.SEA if ready else ui.GOLD, false, 1)
+ ui.txt(side, "It also takes the lead in %d%% of all settlements" % int(100 * sim.Life.DATA.cultural_share), 10, 146, 360, 24, 13, ui.MUTED, false, 1)
  ui.rule(side, 16, 180, 348)
  var y = 190
  for e in [["Painting", "Great works", "+3 visitors for each work, relic or artifact on show"], ["Wonder", "Wonders", "+2 visitors for each wonder"], ["Culture", "Influence", "+1 visitor for every 8 influence a city makes"], ["Gold", "Visitors pay", "Each brings 1 gold, and carries your culture to towns abroad"]]:
@@ -171,8 +175,8 @@ static func tourism(app, d):
   y += 72
  ui.txt(side, "The leading peoples", 18, 484, 340, 22, 13, ui.GOLD)
  var best = sim.players.duplicate()
- best.sort_custom(func(a, b): return sim.legacy(a) > sim.legacy(b))
- for j in 2: if j < best.size(): ui.txt(side, "%s   ·   %d" % [sim.label(best[j].id), sim.legacy(best[j])], 18, 504 + j * 24, 340, 24, 14, app.Arms.main(sim, best[j].id))
+ best.sort_custom(func(a, b): return sim.influence_lead(a) > sim.influence_lead(b))
+ for j in 2: if j < best.size(): ui.txt(side, "%s   ·   %+d%%" % [sim.label(best[j].id), sim.influence_lead(best[j])], 18, 504 + j * 24, 340, 24, 14, app.Arms.main(sim, best[j].id))
  var x = [0, 230, 400, 560, 700]
  for j in 5: ui.txt(d, ["SETTLEMENT", "GREAT WORKS", "WONDERS", "INFLUENCE", "VISITORS"][j], 430 + x[j], 132, 160 if j else 200, 24, 13, ui.GOLD, false, 0)
  var a = ui.scroll(d, 424, 160, 790, 530, rows.size() * 48 + 40)
@@ -214,8 +218,7 @@ static func demands(sim, f, path):
   "Cultural":
    var lead = everyone.filter(func(c): return c.culture.get(f.id, 0) * 2 >= c.pop).size()
    add.call("Settlements your culture leads", lead, ceili(n * D.cultural_share))
-   add.call("Culture made, together with that lead", sim.legacy(f), D.heritage_lead)
-   add.call("Or culture alone", sim.legacy(f), D.heritage)
+   add.call("Percent of influence above the average people", maxi(0, sim.influence_lead(f)), D.influence_lead)
    add.call("Settlements in the world", n, 12)
   "Religious":
    var lead = everyone.filter(func(c): return f.faith and c.faith.get(f.id, 0) * 2 >= c.pop)

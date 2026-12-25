@@ -98,7 +98,7 @@ func run():
 		sim.units.erase(y)
 		return float(f[0]) - f[1]
 	# company, its prey, the same-age neighbour that does the job less well per unit of industry, ground, distance
-	for r in [["Ambushers", "Spearmen", "Stone warrior", wood, 1], ["Slingers", "Spearmen", "Wood spearman", plain, 2], ["Axemen", "Bronze Guard", "Spearmen", plain, 1], ["Javelin throwers", "Horsemen", "Slingers", plain, 2],
+	for r in [["Ambushers", "Spearmen", "Stone warrior", wood, 1], ["Slingers", "Spearmen", "Spear thrower", plain, 2], ["Axemen", "Bronze Guard", "Spearmen", plain, 1], ["Javelin throwers", "Horsemen", "Slingers", plain, 2],
 	 ["Dagger-axemen", "Horsemen", "Bronze Guard", plain, 1], ["Dagger-axemen", "Chariot", "Bronze Guard", plain, 1], ["Heavy slingers", "Shieldmen", "Archers", plain, 2], ["Mounted crossbowmen", "Knights", "Trebuchet", plain, 2],
 	 ["Arbalest crew", "Knights", "Trebuchet", plain, 3], ["Handgunners", "Knights", "Trebuchet", plain, 2], ["Mobile air defense", "Helicopter", "Infantry", plain, 2], ["Torpedo boat", "Ironclad", "Frigate", plain, 2], ["Boarding galley", "Galley", "Galley", plain, 1]]:
 		var mine = trade.call(r[0], r[1], r[3], r[4])

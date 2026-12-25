@@ -12,7 +12,7 @@ const Starmap = preload("res://src/starmap.gd")
 const Webmap = preload("res://src/webmap.gd")
 const Netplay = preload("res://src/netplay.gd")
 const Climate = preload("res://src/climate.gd")
-const SYSTEMS = ["Knowledge", "Culture", "Religion", "Government", "Diplomacy", "Space", "Environment"]
+const SYSTEMS = ["Knowledge", "Culture", "Religion", "Economy", "Government", "Diplomacy", "Space", "Environment"]
 const SEASONS = ["Spring", "Summer", "Autumn", "Winter"]
 const LENSES = ["Terrain", "Borders", "Climate", "Resources", "Hazards", "Population", "Culture", "Religion", "Trade", "Diplomacy", "Environment"]
 var ui = UI.new()
@@ -264,7 +264,8 @@ func score():
  elif mode == "play":
   var age = sim.p.age
   want = ["age_stone", "age_stone", "age_stone", "age_bronze", "age_bronze", "age_bronze", "age_medieval", "age_medieval", "age_medieval", "age_renaissance", "age_industrial", "age_modern", "age_space", "age_space", "age_space"][clamp(age, 0, 14)]
-  if modal in ["Audience", "Self"] and partner >= 0:
+  if modal == "Warlord": want = "leader_Warden" if ResourceLoader.exists("res://audio/leader_Warden.ogg") else want
+  elif modal in ["Audience", "Self"] and partner >= 0:
    var key = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else sim.Clans.guise(sim.posts[partner - sim.players.size()])
    if ResourceLoader.exists("res://audio/leader_%s.ogg" % key): want = "leader_" + key
  if want == tune: return
@@ -410,15 +411,17 @@ func title_text():
  glow.name = "TitleHalo"
  ui.wordmark(hud, 720, 234, 150)
  var can = FileAccess.file_exists("user://campaign.sav")
- ui.btn(hud, "New Civilization", 539, 321, 362, 59, open.bind("Setup"), 1, "", 24, true)
- ui.btn(hud, "Continue", 539, 392, 177, 50, load_campaign if can else Callable(), 0, "Resume your last turn", 21, true)
- ui.btn(hud, "Load", 724, 392, 177, 50, func(): open("Saves"), 0, "Saved games", 21, true)
- ui.btn(hud, "Encyclopedia", 539, 453, 362, 50, func(): open("Field Guide"), 0, "", 21, true)
- ui.btn(hud, "Settings", 539, 514, 362, 50, func(): open("Settings"), 0, "", 21, true)
- ui.btn(hud, "Join online game", 539, 575, 362, 40, func(): open("Join"), 2, "Join a game hosted on another computer", 17, true)
- ui.rule(hud, 538, 628, 364)
- ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 747, 325, 30, 14, ui.MUTED, true)
- if not OS.has_feature("web"): ui.btn(hud, "Exit", 1262, 734, 143, 41, shutdown, 2, "Quit HEXODUS", 17, true)
+ # One column in the lower half of the page, from the newest game down to the way out.
+ var web = OS.has_feature("web")
+ var y = 432 if not web else 470
+ ui.btn(hud, "New Civilization", 539, y, 362, 56, open.bind("Setup"), 1, "", 24, true)
+ ui.btn(hud, "Continue", 539, y + 64, 177, 46, load_campaign if can else Callable(), 0, "Resume your last turn", 20, true)
+ ui.btn(hud, "Load", 724, y + 64, 177, 46, func(): open("Saves"), 0, "Saved games", 20, true)
+ ui.btn(hud, "Multiplayer", 539, y + 118, 362, 46, func(): open("Join"), 0, "Join a game hosted on another computer. To host one, start a new civilization and set a seat to Online", 20, true)
+ ui.btn(hud, "Encyclopedia", 539, y + 172, 362, 46, func(): open("Field Guide"), 0, "", 20, true)
+ ui.btn(hud, "Settings", 539, y + 226, 362, 46, func(): open("Settings"), 0, "", 20, true)
+ if not web: ui.btn(hud, "Exit", 539, y + 280, 362, 46, shutdown, 0, "Quit HEXODUS", 20, true)
+ ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 764, 325, 30, 14, ui.MUTED, true)
 
 func toggle_audio():
  muted = not muted
@@ -463,6 +466,15 @@ func setup_panel():
  ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % [sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
  ui.btn(d, "Begin", 822, 683, 290, 60, embark, 1, "", 24, true)
 
+## Another seat takes this people. Whoever held it takes the seat's old one.
+func seat_civ(i, k):
+ var other = seats.find(k)
+ if other == i: return
+ if other >= 0: seats[other] = seats[i]
+ seats[i] = k
+ choice = seats[0]
+ rebuild()
+
 func edit_civ(i):
  editing_seat = i
  setup_tab = 0
@@ -485,8 +497,9 @@ func civ_order():
  return civ_ranks
 
 func setup_civilization(d):
- var index = seats[editing_seat]
- ui.btn(d, "Seat %d   ·   %s    ›" % [editing_seat + 1, controllers[editing_seat]], 876, 85, 236, 42, edit_civ.bind((editing_seat + 1) % seats.size()), 0, "Choose another seat")
+ # This page is for your own people. The others are chosen on the page of players.
+ editing_seat = 0
+ var index = seats[0]
  var list = ui.scroll(d, 38, 154, 482, 501, 42 * sim.CIVS.size())
  var scroll = list.get_parent()
  scroll.name = "Civilizations"
@@ -576,6 +589,8 @@ func set_count(n):
  characters.resize(n)
  seats.resize(n)
  controllers.resize(n)
+ # Two city states for every people, unless someone asks for another number.
+ minors = mini(2 * n, Sim.Clans.STATES.size())
  editing_seat = mini(editing_seat, n - 1)
  rebuild()
 
@@ -594,15 +609,18 @@ func setup_players(d):
   var n = presets[j]
   ui.btn(d, "All %d" % n if n == most else str(n), 330 + j * 69, 122, 92 if n == most else 63, 38, set_count.bind(n), 3 if n == seats.size() else 0, "%d peoples share the world%s" % [n, ". A crowded world suits a large map, and turns take longer" if n > 12 else ""], 16)
  ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
- for n in 9:
-  ui.btn(d, str(n), 170 + n * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
+ var towns = [0, 2, 4, 6, 8, 12, 16, 24, 32]
+ if minors not in towns: towns[-1] = minors
+ for j in 9:
+  var n = towns[j]
+  ui.btn(d, str(n), 170 + j * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
  ui.btn(d, "Aliens", 830, 168, 146, 38, func(): aliens = not aliens; rebuild(), 3 if aliens else 0, "Other peoples live among the stars, far from your home, each somewhere between the stone age and the galactic one", 16)
  ui.txt(d, "Characters", 44, 216, 124, 34, 18, ui.GOLD, true)
  var kinds = Sim.Temperament.choices()
- for j in 3:
-  var all = [["Historic", "Every ruler behaves as history remembers them"], ["Random", "Every ruler gets a character at random, settled when the campaign begins"], ["Mixed", "Deal out the %d general characters among the computer rulers now" % (kinds.size() - 2)]][j]
-  ui.btn(d, all[0], 170 + j * 144, 214, 138, 38, set_characters.bind(all[0]), 3 if j < 2 and characters.all(func(k): return k == all[0]) else 0, all[1], 16)
- ui.txt(d, "or choose for each ruler below", 610, 216, 366, 34, 15, ui.MUTED)
+ for j in 2:
+  var all = [["Historic", "Every ruler behaves as history remembers them"], ["Random", "Every ruler gets a character at random, settled when the campaign begins"]][j]
+  ui.btn(d, all[0], 170 + j * 144, 214, 138, 38, set_characters.bind(all[0]), 3 if characters.all(func(k): return k == all[0]) else 0, all[1], 16)
+ ui.txt(d, "or choose for each ruler below", 466, 216, 366, 34, 15, ui.MUTED)
  var two = seats.size() > 6
  var step = 98 if two else 64
  var body = ui.scroll(d, 42, 264, 934, 338, step * (ceili(seats.size() / 2.0) if two else seats.size()))
@@ -624,14 +642,14 @@ func setup_players(d):
    var tips = kinds.map(func(k): return "%s. Admires %s" % [Sim.Temperament.KINDS[born[0]][7], Sim.Temperament.VALUES[born[1]][0]] if k == "Historic" else ("Settled when the campaign begins" if k == "Random" else Sim.Temperament.KINDS[k][7]))
    var now = maxi(0, kinds.find(characters[i]))
    ui.choose(b, 50 if two else 478, 55 if two else 10, w - 60 if two else 214, 32 if two else 38, names, now, func(j): characters[i] = kinds[j]; rebuild.call_deferred(), tips[now], tips)
-  ui.btn(b, "Change   ›", w - 206, 10, 100, 38, edit_civ.bind(i), 0, "Choose this seat’s civilization. " + row[3], 14)
+  if i == 0: ui.btn(b, "Change   ›", w - 206, 10, 100, 38, edit_civ.bind(0), 0, "Choose your own civilization. " + row[3], 14)
+  else:
+   var pick = ui.choose(b, w - 206, 10, 100, 38, civ_order().map(func(k): return "%s   ·   %s%s" % [sim.CIVS[k][0], sim.CIVS[k][1], "   ·   seat %d" % (seats.find(k) + 1) if k in seats else ""]), civ_order().find(seats[i]), func(j): seat_civ.call_deferred(i, civ_order()[j]), "Choose this seat’s civilization. One already in play changes seats")
+   pick.text = "Change"
   ui.btn(b, controllers[i], w - 100, 10, 90, 38, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer", 14)
 
 func set_characters(how):
- var pool = Sim.Temperament.KINDS.keys()
- for i in characters.size():
-  if how == "Mixed" and i % pool.size() == 0: pool.shuffle()
-  characters[i] = pool[i % pool.size()] if how == "Mixed" else how
+ for i in characters.size(): characters[i] = how
  rebuild()
 
 func toggle_seat(i):
@@ -715,12 +733,13 @@ func setup_wonders(d):
  ui.txt(d, "Natural wonders", 44, 122, 300, 34, 22, ui.GOLD, true)
  ui.txt(d, wonder_words() + "   ·   " + ("each one stands where it does on Earth" if map_world == 1 else "each one appears where its own kind of country is found"), 300, 128, 660, 28, 16, ui.MUTED)
  var lost = lost_wonders()
+ var a = ui.scroll(d, 44, 162, 926, 380, ceili(list.size() / 5.0) * 50)
  for j in list.size():
   var e = list[j]
-  var b = ui.btn(d, e[1], 44 + (j % 6) * 153, 160 + int(j / 6.0) * 53, 147, 46, toggle_wonder.bind(j), 3 if j in wanted else 0, "%s   ·   %s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence" % [Sim.Planet.HABITAT[j], "%d tiles" % e[0] if e[0] > 1 else "1 tile", e[4], e[5], e[6]], 14)
+  var b = ui.btn(a, e[1], (j % 5) * 180, int(j / 5.0) * 50, 172, 43, toggle_wonder.bind(j), 3 if j in wanted else 0, "%s   ·   %s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence" % [Sim.Planet.HABITAT[j], "%d tiles" % e[0] if e[0] > 1 else "1 tile", e[4], e[5], e[6]], 14)
   if j not in wanted: b.modulate.a = 0.62
   if lost.has(j):
-   ui.alert(b, 137, 10)
+   ui.alert(b, 162, 10)
    b.tooltip_text = lost_text(lost[j]) + "\n" + b.tooltip_text
  ui.btn(d, "All", 44, 552, 130, 44, func(): wonders_drawn = false; wanted = range(list.size()); rebuild())
  ui.btn(d, "None", 182, 552, 130, 44, func(): wonders_drawn = false; wanted = []; rebuild())
@@ -773,6 +792,8 @@ func setup_map(d):
  wonder_row(d, 518)
  ui.txt(d, "Plates, wind and water shape the world from these settings. The same seed and settings always make the same planet.", 44, 576, 900, 40, 15, ui.MUTED, false, 0, true)
 
+const RICH_OPTS = [["Sparse", 0.15], ["Standard", 0.26], ["Abundant", 0.46]]
+var riches = 1
 func setup_game(d):
  option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), "AI production and food: 80%, 100%, 125% or 150%")
  option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every discovery takes")
@@ -784,6 +805,7 @@ func setup_game(d):
   var k = all[j]
   ui.btn(d, k, 270 + (j % 3) * 228, 334 + int(j / 3.0) * 52, 220, 44, toggle_victory.bind(k), 3 if k in victories else 0, "Turn this path to victory on or off")
  ui.txt(d, "With every path turned off, the campaign runs to its turn limit, or as a sandbox if there is none.", 44, 446, 900, 40, 15, ui.MUTED, false, 0, true)
+ option_row(d, 552, "Resources", RICH_OPTS.map(func(x): return x[0]), riches, func(j): riches = j; rebuild(), "How many tiles hold a deposit, a herd or a crop worth marking")
  option_row(d, 494, "Disasters", ["Off", "Normal", "Frequent"], disasters, func(j): disasters = j; rebuild(), "Earthquakes on faults, eruptions at volcanoes, floods on rivers, storms and tsunamis on coasts, tornadoes, wildfires, droughts, sandstorms, locusts, blizzards, avalanches and the rare meteorite. Each does harm, and each leaves something useful behind")
 
 func toggle_victory(k):
@@ -856,7 +878,8 @@ func start_campaign():
  map.merge(SIZE_OPTS[map_size][1])
  if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "true_time": true_time and map_world == 1, "aliens": aliens}]
+ map.resources = RICH_OPTS[riches][1]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -1024,6 +1047,7 @@ func rebuild():
   "Capital":capital_choice()
   "Diplomacy": diplomacy()
   "Audience": audience()
+  "Warlord": preload("res://src/ui/warlord.gd").draw(self)
   "Self": self_view()
   "Production": production()
   "Field Guide": guide()
@@ -1046,6 +1070,7 @@ func rebuild():
   "Museum": preload("res://src/ui/museum.gd").visit(self)
   "Environment": preload("res://src/ui/environment.gd").show(self)
   "World coin": preload("res://src/ui/crypto.gd").show(self)
+  "Economy": preload("res://src/ui/economy.gd").show(self)
   "Currency": preload("res://src/ui/mint.gd").show(self)
   "Pass": handoff()
   "Proposal": proposal()
@@ -1075,6 +1100,10 @@ func select(i, refresh = true):
    return
   if refresh and not actor and post:
    audience_for(post.id)
+   return
+  var den = sim.beast_at(i) if i in sim.p.vision else null
+  if refresh and not actor and den and den.kind == sim.Hordes.CAMP:
+   meet_warlord(den)
    return
   if city and city.owner == sim.active:
    settle = city
@@ -1682,6 +1711,8 @@ func _unhandled_input(e):
        var stack = sim.troops(sim.active).filter(func(v): return v.at == u.at)
        focus_unit(stack[(stack.find(actor) + 1) % stack.size()])
        return
+     var den = atlas.camp_under(e.position)
+     if den and not placing: return meet_warlord(den)
      var i = g.pick(e.position)
      if placing and settle:
       if i in atlas.site_marks: place_at(i)
@@ -1693,7 +1724,6 @@ func _unhandled_input(e):
       if settle and actor == null and settle.owner == sim.active and i in sim.bombard_targets(settle): fire_city(i)
       elif actor and actor.owner == sim.active and actor.mp and not sim.Strike.flies(sim, actor) and sim.prey(actor, i): order(i)
       elif actor and actor.owner == sim.active and peaceful_target(i) >= 0: order(i)
-      elif actor and actor.mp and i in sim.world.tiles[actor.at].adj and not sim.city_at(i) and not sim.post_at(i) and not sim.unit_at(i) and not sim.beast_at(i): order(i)
       else: select(i)
   if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and actor:
    var i = g.pick(e.position)
@@ -1771,7 +1801,7 @@ func retrain():
 var aiming = ""
 func aim_for(k):
  aiming = "" if aiming == k else k
- if aiming and actor: g.distance = clampf(sim.Strike.platform(sim, actor).get("range", 8) * sim.world.spacing * 13.0, 5.0, 21.0)
+ if aiming and aiming != "move" and actor: g.distance = clampf(sim.Strike.platform(sim, actor).get("range", 8) * sim.world.spacing * 13.0, 5.0, 21.0)
  rebuild()
 
 func aim_spots():
@@ -1785,6 +1815,9 @@ func aim_spots():
 func aim_at(i):
  var k = aiming
  aiming = ""
+ if k == "move":
+  order(i)
+  return
  if k == "bombard":
   fire_city(i)
   return
@@ -2233,6 +2266,19 @@ func act_next():
  if todo[0][1]: seen_todo[todo[0][1]] = true
  todo[0][2].call()
 
+## Put off whatever is asked for this turn, without doing it.
+func skip_todo(item):
+ if item[1]: seen_todo[item[1]] = true
+ else:
+  var idle = idle_units()
+  if idle:
+   idle[0].skip = sim.turn
+   if actor == idle[0]:
+    actor = null
+    select(-1, false)
+ sfx("tap")
+ rebuild()
+
 func skip_unit():
  actor.skip = sim.turn
  var rest = idle_units()
@@ -2288,6 +2334,7 @@ func unlocked(k):
   "Culture":return sim.has("Language")
   "Religion": return sim.has("Ritual") or p.faith != ""
   "Gold": return sim.has("Currency")
+  "Economy": return sim.has("Currency") or sim.has("Trade")
   "Government":return p.gov!="" or sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
   "Diplomacy": return not sim.asks(p.id).is_empty() or sim.posts.any(func(q): return q.at in p.seen) or sim.players.any(func(o): return o.id != p.id and sim.towns(o.id).any(func(c): return c.at in p.seen))
   "Space": return sim.Projects.spacefaring(p)
@@ -2331,24 +2378,27 @@ func realm_bar(bar):
   realm_sum[1] = sim.science()
  var coin = sim.Money.issued(p)
  var rows = []
- if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], "Currency"])
+ if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], ""])
  var goal = Study.goal(sim)
  rows.append(["Knowledge", "Science", "%+d" % roundi(realm_sum[1]), "a turn", "Science %+d a turn   ·   one for every resident, and more from libraries, schools, specialists and trade%s" % [roundi(realm_sum[1]), "
 %s learned in %d turns" % [goal, sim.lore.turns(sim, p, goal)] if goal else "
 Nothing is being studied"], "Knowledge"])
- rows.append(["Culture", "Culture", big(sim.legacy(p)), "%+d" % roundi(realm_sum[3]), "Culture %+d a turn, from every city   ·   it is the same thing as influence, and it wins residents over to your people\n%s" % [roundi(realm_sum[3]), "%s of %s towards a cultural victory" % [big(sim.legacy(p)), big(sim.Life.DATA.heritage)]], "Culture"])
+ rows.append(["Culture", "Influence", "%+d%%" % sim.influence_lead(p), "%d a turn" % roundi(realm_sum[3]), "Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
++%d%% and the lead in most settlements bring a cultural victory" % [roundi(realm_sum[3]), sim.influence_lead(p), sim.Life.DATA.influence_lead], ""])
  rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
  var step = 872.0 / rows.size()
  for i in rows.size():
   var r = rows[i]
-  var cell = ui.btn(bar, "", 224 + i * step, 4, step - 8, 46, open.bind(r[5]) if r[5] else func(): pass, 2, r[4])
+  # Figures to read, not buttons.
+  var cell = ui.put(bar, Control.new(), 224 + i * step, 4, step - 8, 46)
+  cell.mouse_filter = Control.MOUSE_FILTER_STOP
+  cell.tooltip_text = r[4]
   cell.name = "Realm" + r[0]
   var wide = minf(step - 8, 150)
   var left = (step - 8 - wide) / 2.0
   ui.icon(cell, r[0], left, 10, 26)
   ui.fit(ui.txt(cell, r[2] + ("  " + r[3] if r[3] else ""), left + 34, 3, wide - 34, 24, 16, ui.PALE), wide - 36)
   ui.fit(ui.txt(cell, r[1], left + 34, 24, wide - 34, 17, 11, ui.MUTED), wide - 36)
-  if r[5] == "Currency" and sim.Money.ready(sim, p): ui.alert(cell, left + 2, 12)
 
 func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000.0)
 
@@ -2370,7 +2420,8 @@ func leader_row():
 
 func turn_dock(todo, label):
  var hint = "Space or Enter" + ("   ·   Shift+Enter ends the turn now" if todo else "")
- var b = ui.btn(hud, label, 1186, 722, 236, 70, act_next, 1, hint, 25 if not todo else 19, true)
+ var b = ui.btn(hud, label, 1186, 722, 182 if todo else 236, 70, act_next, 1, hint, 25 if not todo else (17 if label.length() < 18 else 15), true)
+ if todo: ui.glyph(hud, "Skip", 1372, 722, 50, 70, skip_todo.bind(todo[0]), "Skip   ·   " + todo[0][0].to_lower(), 0, 24)
  if not todo: ui.icon(b, "Next", 194, 20, 30, ui.DARK)
 
 ## The bar along the top: your people, the state of the realm in a few well spaced figures, then the
@@ -2393,10 +2444,10 @@ func top_bar():
  if mode in ["solar", "galaxy", "cosmos"] and "Space" not in shown: shown.append("Space")
  shown.append("Legends")
  shown.append("Victory")
- var tips = {"Environment": "Environment   ·   climate, carbon and disasters", "Legends": "Great people and the museum"}
+ var tips = {"Economy": "Economy   ·   %s, prices, the bank and what may go wrong" % sim.Economy.STAGES[sim.Economy.stage(sim, p)][0].to_lower(), "Environment": "Environment   ·   climate, carbon and disasters", "Legends": "Great people and the museum"}
  var x = 18
  for k in shown:
-  ui.glyph(hud, k, x, 61, 48, 46, toggle_views if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 0, 27)
+  ui.square(hud, k, sim.Economy.STAGES[sim.Economy.stage(sim, p)][2] if k == "Economy" else k, x, 61, 48, 46, toggle_views if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 27)
   if k == "Space" and views_open: RealmUI.views(self, x)
   if news(k): ui.alert(hud, x + 45, 65)
   var kept = p.people.size() if k == "Legends" else 0
@@ -2434,6 +2485,7 @@ func news(k):
    if not p.gov: return sim.GOVS.keys().any(func(g): return sim.has(sim.GOVS[g][0]))
    return not p.get("gov_offer", []).is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.has(sim.POLICIES[q][0])))
   "Culture": return sim.has("Language") and not p.trad.has(p.age)
+  "Economy": return sim.Money.ready(sim, p) or sim.Ledger.ready(sim, p) or not p.get("crisis", {}).is_empty()
   "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.complete(p)
   "Museum": return not p.works.is_empty() and sim.towns(p.id).any(func(c): return p.works.any(func(w): return sim.Treasures.fits(c, w)))
   "Environment": return sim.world.tiles.any(func(t): return t.owner == p.id and t.has("sinking"))
@@ -2462,7 +2514,7 @@ func heads_up():
  if settle and actor == null and settle.owner == sim.active:
   var grow = sim.border_choices(settle)
   if grow: g.glow(grow[0])
- if aiming and (actor or settle):
+ if aiming and aiming != "move" and (actor or settle):
   var spots = {}
   for i in aim_spots(): spots[i] = true
   atlas.aim = {"from": sim.Strike.platform(sim, actor).get("at", actor.at) if aiming == "strike" else (actor.at if actor else settle.at), "spots": spots, "mode": aiming, "plane": actor != null and sim.UNITS[actor.kind][7] == "Air"}
@@ -2611,10 +2663,10 @@ func preach():
   select(chosen, false)
  update_map()
 
-func harvest(material=""):
- var msg=sim.harvest(actor,material)
+func harvest():
+ var msg=sim.harvest(actor)
  if msg: toast(msg); return
- sfx("brushwood" if material=="Wood" else "gather")
+ sfx("gather")
  toast(sim.p.events[0])
  update_map(true)
 
@@ -2686,7 +2738,9 @@ func place_at(id):
   if not sim.shortage(settle, name).is_empty(): toast("Not enough materials for another %s" % k.to_lower())
   elif not sim.enqueue(name, settle): toast("Already ordered there")
   else: sfx("select")
-  if not Input.is_key_pressed(KEY_SHIFT): placing = ""
+  if not Input.is_key_pressed(KEY_SHIFT) and not sim.shortage(settle, name).size():
+   placing = ""
+   return ordered()
   rebuild()
   return
  if not sim.set_site(settle, k, -1 if id == settle.at else id): return
@@ -2916,12 +2970,12 @@ func city_production(d, c, v):
   var short = sim.lacking(c, c.job) if not sim.paid(c, c.job) else {}
   var doing = sim.order_name(c.job)
   var bound = " to " + sim.city_at(sim.order_site(c.job)).name if sim.Highways.link(doing) and sim.city_at(sim.order_site(c.job)) else ""
-  emblem(now, doing, 8, 3, 28)
-  ui.txt(now, sim.title(doing), 42, 3, 160, 26, 15 if sim.title(doing).length() > 14 else 17, ui.PALE, true)
+  ui.ring(now, 28, 26, 20, float(sim.progress(c)) / maxf(1.0, sim.city_cost(c, c.job)), ui.SEA, 4.0)
+  emblem(now, doing, 16, 14, 24)
+  ui.fit(ui.txt(now, sim.title(doing), 58, 3, 210, 26, 17, ui.PALE, true), 208)
   if short: ui.txt(d, "Needs " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])), 14, y + 51, 312, 20, 12, Color("ff9783"), false, 1)
-  ui.txt(now, turns_left(sim.city_cost(c, c.job) - sim.progress(c), max(1, v[1])), 184, 4, 90, 24, 14, ui.SEA, false, 2)
+  ui.txt(now, turns_left(sim.city_cost(c, c.job) - sim.progress(c), max(1, v[1])) + " left", 58, 27, 210, 22, 14, ui.SEA)
   ui.glyph(now, "Close", 278, 4, 28, 24, func(): sim.cancel_order(c); rebuild(), "Cancel this order   ·   its materials come back", 2, 14)
-  ui.meter(now, 10, 34, 292, float(sim.progress(c)) / sim.city_cost(c, c.job))
   y += 58 + 14 * int(c.job != "" and not sim.paid(c, c.job) and not sim.lacking(c, c.job).is_empty())
  if queue:
   var h = min(78, queue.size() * 26)
@@ -2986,8 +3040,13 @@ func city_production(d, c, v):
    ui.txt(b, sim.Works.demand(k), 154, 6, 142, 24, 11, ui.MUTED, false, 2)
    ry += 40
 
+## The order is given, so the panel folds away. Shift keeps it open for more.
+func ordered():
+ if Input.is_key_pressed(KEY_SHIFT): rebuild()
+ else: select(-1)
+
 func queue_job(k):
- if sim.enqueue(k, settle): rebuild()
+ if sim.enqueue(k, settle): ordered()
 
 var legend_filter = 0
 var visiting = ""
@@ -3155,13 +3214,18 @@ func knowledge():
  var d = frame("The Knowledge Tree", 1380, 760)
  var p = sim.p
  var lore = sim.lore
- tree_map = lore.layout(p.tech)
+ if tree_age == -2: tree_age = p.age
+ tree_map = lore.layout(p.tech) if tree_age < 0 else lore.page(tree_age)
  var ctx = lore.context(sim, p)
  if not tree_map.pos.has(tree_sel):
   tree_sel = p.target if tree_map.pos.has(p.target) else tree_map.pos.keys().front()
  ui.txt(d, "%d / %d   DISCOVERED" % [p.tech.size(), lore.order.size()], 28, 23, 230, 24, 15, ui.GOLD)
- ui.btn(d, "Fit tree", 1056, 84, 208, 38, fit_tree, 0, "See the whole of history at once")
- var search = ui.put(d, LineEdit.new(), 24, 84, 300, 38, true)
+ for j in sim.AGES.size() + 1:
+  var a = j if j < sim.AGES.size() else -1
+  var tab = ui.btn(d, sim.AGES[a] if a >= 0 else "All ages", 24 + j * 83.4, 86, 80, 34, show_age.bind(a), 3 if a == tree_age else 0, ("%d of %d discovered" % [lore.order.filter(func(k): return lore.nodes[k].age == a and k in p.tech).size(), lore.order.filter(func(k): return lore.nodes[k].age == a).size()]) if a >= 0 else "The whole of history at once", 12)
+  if a == p.age: ui.block(tab, 6, 30, 68, 2, ui.GOLD)
+ ui.btn(d, "Fit", 1130, 17, 84, 36, fit_tree, 0, "Show the whole page")
+ var search = ui.put(d, LineEdit.new(), 250, 17, 240, 36, true)
  search.placeholder_text = "Search every discovery"
  search.text = tree_query
  search.add_theme_font_override("font", ui.BODY)
@@ -3170,14 +3234,14 @@ func knowledge():
   tree_query = t
   tint_tree(ctx))
  search.text_submitted.connect(func(t):
-  for name in tree_map.pos:
+  for name in lore.order:
    if t != "" and t.to_lower() in name.to_lower():
-    tree_sel = name
-    tree_pan = Vector2(510, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
-    rebuild()
+    if tree_age >= 0: tree_age = lore.nodes[name].age
+    tree_query = ""
+    find_tech(name)
     return)
- ui.btn(d, "−", 1272, 84, 40, 38, zoom_tree.bind(-0.12), 0, "Zoom out")
- ui.btn(d, "+", 1316, 84, 40, 38, zoom_tree.bind(0.12), 0, "Zoom in")
+ ui.btn(d, "−", 1220, 17, 40, 36, zoom_tree.bind(-0.12), 0, "Zoom out")
+ ui.btn(d, "+", 1266, 17, 40, 36, zoom_tree.bind(0.12), 0, "Zoom in")
  var view = ui.put(d, Control.new(), 24, 134, 1020, 604, true)
  view.clip_contents = true
  ui.panel(view, 0, 0, 1020, 604, Color("12363966"), ui.LINE, 3, false)
@@ -3186,7 +3250,7 @@ func knowledge():
  if tree_pan == null:
   tree_zoom = clampf(minf(988.0 / tree_map.size.x, 550.0 / tree_map.size.y), 0.42, 1.32)
   tree_pan = Vector2(510, 287) - tree_map.size * tree_zoom * 0.5
-  if tree_map.size.x * tree_zoom > 989 or tree_map.size.y * tree_zoom > 551:
+  if tree_age < 0 and tree_map.size.x * tree_zoom > 989 or tree_map.size.y * tree_zoom > 551:
    tree_pan = Vector2(322, 280) - (tree_map.pos[tree_sel] + Vector2(32, 32)) * tree_zoom
    tree_pan.x = minf(tree_pan.x, 20.0)
  canvas.scale = Vector2.ONE * tree_zoom
@@ -3238,8 +3302,18 @@ func knowledge():
  tree_ctx = ctx
  show_detail(tree_sel)
 
+## Which age the tree shows: -1 for all of them, -2 for the one you live in.
+var tree_age = -2
+func show_age(a):
+ tree_age = a
+ tree_pan = null
+ rebuild()
+
 func find_tech(name):
- tree_pan = Vector2(510, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
+ if tree_map == null or not tree_map.pos.has(name):
+  tree_age = sim.lore.nodes[name].age
+  tree_pan = null
+ else: tree_pan = Vector2(510, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
  select_tech(name)
 
 var tree_hover = ""
@@ -3365,6 +3439,7 @@ func zoom_tree(step):
 
 func select_tech(name):
  tree_sel = name
+ if tree_age >= 0 and sim.lore.nodes[name].age != tree_age: tree_age = sim.lore.nodes[name].age
  rebuild()
 
 func tree_text_height(label):
@@ -3651,7 +3726,9 @@ func believe(key):
  if not why: sfx("discover")
  update_map(true)
 
+var bank_sum = 20
 func bank(n):
+ if n == 0: return
  if not sim.has("Currency") or not sim.has("Banking") or n > sim.p.stock.Gold or n < -sim.p.bank: return
  sim.p.bank += n
  sim.p.stock.Gold -= n
@@ -4699,6 +4776,21 @@ func load_slot(slot):
  sim = loaded
  begin_campaign()
 
+## The warlord of a barbarian camp, met at their own fire.
+var warlord = null
+func meet_warlord(b):
+ warlord = b
+ response = ""
+ reaction = 0.7
+ open("Warlord")
+
+func deal_warlord(k):
+ var msg = sim.Hordes.act(sim, sim.p, warlord, k)
+ response = msg if msg else {"Pay tribute": "Heavy enough. My people will hunt elsewhere, for now.", "Give goods": "This will see us through a winter. Go in peace.", "Hire a band": "They fight for coin. See that it keeps coming.", "Point them elsewhere": "Their roofs will burn as well as yours.", "Order them to leave": "We have seen your spears. We go."}[k]
+ sfx("trade" if msg == "" else "tap")
+ update_map(true)
+ if msg == "": court_says("Pleased" if k != "Order them to leave" else "Angry")
+
 func audience_for(id):
  partner = id
  bargaining = false
@@ -5550,7 +5642,7 @@ func handoff():
  ui.btn(d, "Ready", 530, 516, 380, 52, ready_turn, 1, "", 23, true)
 
 ## [name, icon, place in the record, what it is]
-const CHARTS = [["Residents", "Citizen", 1], ["Settlements", "Home", 0], ["Discoveries", "Knowledge", 2], ["Science a turn", "Knowledge", 6], ["Culture in all", "Culture", 4], ["Influence a turn", "Culture", 3], ["Gold", "Gold", 5], ["Military strength", "Military", 7], ["Wonders", "Legends", 8]]
+const CHARTS = [["Residents", "Citizen", 1], ["Settlements", "Home", 0], ["Discoveries", "Knowledge", 2], ["Science a turn", "Knowledge", 6], ["Influence a turn", "Culture", 3], ["Gold", "Gold", 5], ["Military strength", "Military", 7], ["Wonders", "Legends", 8]]
 var end_stat = 0
 var end_wide = false
 func victory():
@@ -5573,18 +5665,18 @@ func victory():
  var deep = mini(230, 62 + many * 30)
  var box = ui.panel(d, 24, 180, 620, deep, ui.BLUE, ui.LINE, 6, false)
  ui.txt(box, "STANDINGS", 16, 8, 300, 22, 13, ui.GOLD)
- var cols = [["People", 16, 180], ["Cities", 210, 60], ["Residents", 276, 76], ["Discoveries", 358, 84], ["Culture", 448, 72], ["Wonders", 530, 74]]
+ var cols = [["People", 16, 180], ["Cities", 210, 60], ["Residents", 276, 76], ["Discoveries", 358, 84], ["Influence", 448, 72], ["Wonders", 530, 74]]
  for c in cols: ui.txt(box, c[0], c[1], 30, c[2], 20, 12, ui.MUTED, false, 0 if c[1] == 16 else 2)
  ui.rule(box, 12, 52, 596)
  var a = ui.scroll(box, 0, 55, 614, deep - 59, many * 30)
  var order = sim.players.duplicate()
- order.sort_custom(func(x, y): return sim.legacy(x) + 40 * x.tech.size() > sim.legacy(y) + 40 * y.tech.size())
+ order.sort_custom(func(x, y): return sim.influence_lead(x) + 40 * x.tech.size() > sim.influence_lead(y) + 40 * y.tech.size())
  for i in many:
   var f = order[i]
   var pop = sim.towns(f.id).reduce(func(n, c): return n + c.pop, 0)
   if f.id == sim.winner: ui.block(a, 6, i * 30, 604, 29, Color(ui.GOLD, 0.14))
   ui.block(a, 16, i * 30 + 9, 12, 12, Color(sim.CIVS[f.civ][7]))
-  var vals = [sim.label(f.id), str(sim.towns(f.id).size()), str(pop), str(f.tech.size()), big(sim.legacy(f)), str(sim.wonders.values().count(f.id))]
+  var vals = [sim.label(f.id), str(sim.towns(f.id).size()), str(pop), str(f.tech.size()), "%+d%%" % sim.influence_lead(f), str(sim.wonders.values().count(f.id))]
   for j in vals.size(): ui.fit(ui.txt(a, vals[j], cols[j][1] + (20 if j == 0 else 0), i * 30, cols[j][2] - (20 if j == 0 else 0), 29, 15, ui.PALE if j == 0 else ui.TEXT, j == 0, 0 if j == 0 else 2), cols[j][2])
  # One line for each people, of whichever measure is chosen.
  var top = 192 + deep

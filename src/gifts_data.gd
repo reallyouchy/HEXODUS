@@ -148,9 +148,7 @@ const CIVS = [
 
 ## Troops. The name before the bar is what the player sees.
 const UNITS = {
-"Stone throwers": "Easy aim | att:/far+20, def:/hills+20",
 "Fire raiders": "Set the thatch alight | att:/city+30, att:/night+25",
-"Slingers": "Whirling cord | att:/open+20, att:/far+10",
 "Ambushers": "Out of the leaves | att:/woods+35, def:/woods+15",
 "Shield bearers": "Wall of hides | def:/far+35, def:/beside+10",
 "War canoe": "Beach landing | att:/coast+20, win>gold 6",
@@ -158,7 +156,6 @@ const UNITS = {
 "Javelin throwers": "Aim for the horse | att:/mounted+45, def:/away+10",
 "Dagger-axemen": "Hook and thrust | att:/mounted+10, def:/beside+15",
 "Boarding galley": "Over the rail | att:/ships+30, win>gold 10",
-"Heavy slingers": "Lead bullets | att:/armored+35, att:/hills+15",
 "Battering ram": "Roofed ram | att:/walls+30, def:/far+20",
 "Outriders": "Range ahead | r:sight+2, att:/wounded+25",
 "Shieldmen": "Locked rims | def:/far+20, def:/beside+20",
@@ -179,7 +176,7 @@ const UNITS = {
 "Phase skirmisher": "Not where it was | def:/alone+30, att:/stronger+20",
 "Heavy line ship": "Hold the line | def:/beside+15, att:/massed+15",
 "Hunter-gatherer": "Old paths | att:/woods+15, hunt>food 2", "Scout": "Far sight | r:sight+1, def:/away+30", "Stone warrior": "First blood | att:/beside+10",
-"Wood spearman": "Thrown spear | att:/far+20", "Spearmen": "Hedge of points | def:/mounted+20", "Archers": "High arc | att:/hills+15", "Galley": "Rowers' burst | att:/coast+15",
+"Spear thrower": "Thrown spear | att:/far+20", "Spearmen": "Hedge of points | def:/mounted+20", "Archers": "High arc | att:/hills+15", "Galley": "Rowers' burst | att:/coast+15",
 "Medjay": "Desert rangers | att:/desert+25, def:/home+15", "Companion": "Wedge charge | att:/open+20, att:/beside+10", "Mandekalu": "Guardians of gold | win>gold 15, def:/savannah+20", "Warak'aq": "Sling stones | att:/hills+30",
 "Crossbowmen": "Repeating bow | att:/far+15, def:/walls+10", "Wa'a": "Double hull | r:heal+8, att:/ships+10", "Longship": "Shield row | att:/coast+25, win>gold 6", "Horse Archer": "Parthian shot | att:/wounded+25",
 "Immortals": "Always ten thousand | r:heal+12, def:/beside+10", "Samurai": "One stroke | att:/fresh+25", "Eagle warrior": "Flower war | att:/wounded+15, win>people 1", "Holkan": "Jungle ambush | att:/woods+30", "Ta-Seti archers": "Eye breakers | att:/open+20, att:/armored+15",
@@ -264,7 +261,7 @@ const BELIEFS = {
 const PEOPLE = {
 "Imhotep": "health+4, cost:wonder-6", "al-Jazari": "prod/river=1:4, sci/works_=1:4", "Leonardo da Vinci": "sci/paint=2:8, prod/book=1:4", "James Watt": "prod/works_=2:10", "Nikola Tesla": "prod/power=4:16, sci+3@night",
 "Enheduanna": "cult/book=1:3, faith+1", "Abraham": "found>faith 4, food/herd=1:3", "Zoroaster": "cult+1@night, happy+3@faith", "Pythia": "fullmoon>third 1", "Laozi": "happy+4@peace, food/lake=1:4", "Mahavira": "health+5@peace, food/plant=1:3", "Buddha": "happy+5, cult/peaks=1:3", "Jesus": "food/fish=1:4, health+4@faith", "Nagarjuna": "sci/temple=2:6", "Mani": "cult/faiths=1:5, cult/paint=1:4", "Muhammad": "gold/routes=1:5, crime+4@faith", "Adi Shankara": "sci+2@faith, faith+1@hills", "Kabir": "happy/faiths=2:6, cult/song=1:4", "Nanak": "food/temple=2:4, happy+3@big", "Martin Luther": "sci/book=1:5, faith+2@cold", "Teresa of Ávila": "health/temple=3:9, cult+2@walled",
-"Hammurabi": "crime+8, loyal/wall=1:3", "Florence Nightingale": "r:heal+8, health+5", "Mahatma Gandhi": "happy+8@peace, loyal+4@peace", "Nelson Mandela": "loyal/cultures=2:10, loyal+1",
+"Florence Nightingale": "r:heal+8, health+5", "Mahatma Gandhi": "happy+8@peace, loyal+4@peace", "Nelson Mandela": "loyal/cultures=2:10, loyal+1",
 "Hatshepsut": "gold/plant=1:4, gold/river=1:4", "Marco Polo": "gold/routes=2:10", "Ibn Battuta": "gold/faiths=1:5, tour/towns=1:6", "Adam Smith": "gold%8, gold/works_=1:5",
 "Sappho": "cult+2@coast, cult/song=1:3", "Herodotus": "sci/cultures=1:5, cult/dig=1:4", "Homer": "win>honor 5, cult+1@war", "Li Bai": "cult+3@fullmoon, happy/lake=1:3", "Murasaki Shikibu": "^cult+3, cult+1@spring", "Zhang Zeduan": "gold/river=1:5, cult/shop=1:3", "Hildegard of Bingen": "health/plant=2:6, cult/song=1:5", "Rumi": "happy+4@night, cult+1@border", "Dante Alighieri": "cult/book=2:6, crime+4", "Sandro Botticelli": "cult/shore=1:4, cult+2@spring", "Michelangelo": "cult/stone=2:6, cult/temple=2:6", "Miguel de Cervantes": "cult/windmill=2:6, gold/book=2:6", "William Shakespeare": "cult/stage=2:8, gold/stage=1:4", "Artemisia Gentileschi": "cult/paint=2:6, def:all/hurt+10", "Rembrandt": "cult/paint=1:6, cult+2@night", "Johannes Vermeer": "tour/paint=3:9, gold/paint=1:5", "Antonio Vivaldi": "food+2@spring, cult+2@winter", "Johann Sebastian Bach": "cult/song=2:8, sci/song=1:5", "Wolfgang Amadeus Mozart": "cult/song=1:8, happy/song=2:8", "Katsushika Hokusai": "cult/peaks=2:8, cult/sea=1:5", "Ludwig van Beethoven": "cult/song=2:10, win>loyal 1", "Jane Austen": "happy+4@small, cult/book=1:6", "Frédéric Chopin": "cult+3@night, tour/song=2:8", "Leo Tolstoy": "food/farm=1:5, cult+3@peace", "Claude Monet": "tour/lake=2:10, tour/river=1:6", "Pyotr Ilyich Tchaikovsky": "cult/stage=2:10, cult+3@winter", "Vincent van Gogh": "cult/farm=1:6, tour+4@night", "Gustav Klimt": "gold/paint=3:12, cult/metal=1:5", "Claude Debussy": "cult+4@fullmoon, tour/sea=1:6", "Scott Joplin": "gold/song=3:12, happy/shop=1:6", "Frida Kahlo": "cult/cultures=2:10, cult/jungle=1:5",
 "Sun Tzu": "att:all/fresh+8, def:all/hurt+8", "Hannibal": "att:elephant+20, att:land/hills+10", "Khalid ibn al-Walid": "att:mounted/desert+20, att:all/larger+8", "Joan of Arc": "att:all/faith+10, happy+4@war", "Themistocles": "att:ships/larger+15, prod/ports=1:4", "Zheng He": "gold/ships=1:6, r:searchlight+1", "Yi Sun-sin": "def:ships+25, att:ships/home+15", "Horatio Nelson": "att:ships/far+15, win>heal 3",

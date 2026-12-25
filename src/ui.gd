@@ -26,11 +26,13 @@ const TONES = {
  "Victory": ["7d6c4aea", "685939ee", "4d3f28f2"],
  "Defeat": ["6c6f73ea", "505357ee", "35373af2"],
  "Diplomacy": ["374255ea", "293246f0", "1c2132f4"],
+ "Economy": ["a8893ae6", "866a22ec", "5b4614f2"],
+ "Knowledge": ["2f8286e4", "1f6367ea", "12444af2"],
  "Government": ["7c506de0", "683d5be6", "4d2b43ee"],
  "Legends": ["467a88e4", "376272ec", "2a4a59f2"],
 }
 ## Menus reached from one of those wear the same colour.
-const KIN = {"Chronicle": "Victory", "Intelligence": "Diplomacy", "Congress": "Diplomacy", "Reform": "Government", "Museum": "Legends", "Person": "Legends"}
+const KIN = {"Currency": "Economy", "World coin": "Economy", "Warlord": "Diplomacy", "Chronicle": "Victory", "Intelligence": "Diplomacy", "Congress": "Diplomacy", "Reform": "Government", "Museum": "Legends", "Person": "Legends"}
 var tone = ""
 
 func wear(name):
@@ -239,6 +241,46 @@ func glyph(parent, k, x, y, w, h, action, tip, mode = 0, px = 26):
  var b = btn(parent, "", x, y, w, h, action, mode, tip)
  icon(b, k, (w - px) / 2.0, (h - px) / 2.0, px, DARK if mode == 1 else GOLD)
  return b
+
+## A square button in the colours of the menu it opens.
+var skins = {}
+func square(parent, k, art, x, y, w, h, action, tip, px = 26):
+ var b = glyph(parent, art, x, y, w, h, action, tip, 0, px)
+ if not TONES.has(k): return b
+ if not skins.has(k):
+  skins[k] = []
+  for lift in [0.0, 0.16, 0.3]:
+   var g = GradientTexture2D.new()
+   g.gradient = Gradient.new()
+   g.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+   g.gradient.colors = PackedColorArray(TONES[k].map(func(c): return Color(Color(c).lightened(lift), 0.96)))
+   g.width = 64
+   g.height = 64
+   g.fill_to = Vector2(0.65, 1.0)
+   var s = StyleBoxTexture.new()
+   s.texture = g
+   skins[k].append(s)
+ for j in 3: b.add_theme_stylebox_override(["normal", "hover", "pressed"][j], skins[k][j])
+ var rim = put(b, Panel.new(), 0, 0, w, h)
+ var line = StyleBoxFlat.new()
+ line.draw_center = false
+ line.border_color = Color(GOLD, 0.7)
+ line.set_border_width_all(1)
+ line.set_corner_radius_all(2)
+ rim.add_theme_stylebox_override("panel", line)
+ if k == "Religion": b.get_child(0).modulate = Color("8a6a2c")
+ return b
+
+## A share of the whole as a ring round (x, y): the part done is lit, the rest lies in shadow.
+func ring(parent, x, y, r, ratio, col = SEA, wide = 4.0, more = 0.0):
+ var d = put(parent, Control.new(), x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8)
+ var f = clampf(ratio, 0.0, 1.0)
+ d.draw.connect(func():
+  var c = Vector2.ONE * (r + 4)
+  d.draw_arc(c, r, 0, TAU, 64, Color("071f23d0"), wide + 1.5, true)
+  if f > 0.0: d.draw_arc(c, r, -PI / 2, -PI / 2 + TAU * f, maxi(6, int(64 * f)), col, wide, true)
+  if more > 0.0: d.draw_arc(c, r + wide * 0.5 + 1.5, -PI / 2, -PI / 2 + TAU * minf(1.0, more), 48, GOLD, 1.6, true))
+ return d
 
 ## A red mark that asks for attention, centered on (x, y).
 func alert(parent, x, y):

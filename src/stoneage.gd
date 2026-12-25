@@ -125,7 +125,7 @@ static func figures(meshes):
  meshes["Quarrier"] = arm(meshes["Huntress"] if meshes.has("Huntress") else meshes.Settler, func(st):
   rod(st, grip - Vector3(0, 0.004, 0.002), grip + Vector3(0.001, 0.014, 0.003), 0.0011, 0.0013, bark)
   stone(st, grip + Vector3(0.001, 0.0095, 0.003), Vector3(0.0035, 0.0065, 0.0035), 0.3, 9.0, Color("9a948a"), 0.0, 0.3, 0.0))
- meshes["Wood spearman"] = arm(meshes.Settler, func(st):
+ meshes["Spear thrower"] = arm(meshes.Settler, func(st):
   rod(st, grip + Vector3(-0.001, -0.022, -0.016), grip + Vector3(0.002, 0.036, 0.02), 0.0009, 0.0008, Color("8a6338"))
   rod(st, grip + Vector3(0.002, 0.036, 0.02), grip + Vector3(0.0025, 0.0435, 0.0247), 0.001, 0.0001, Color("3a2718"))
   for j in 2: rod(st, Vector3(-0.004 + 0.004 * j, 0.018, -0.0085), Vector3(-0.007 + 0.006 * j, 0.062, -0.0095), 0.0008, 0.0003, Color("7a5530")))

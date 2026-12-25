@@ -116,9 +116,11 @@ static func acquire(sim, f, w, news):
 ## Where people once lived and built, the ground remembers. Camps, standing stones, old towns and wonders all
 ## become digs a while after the last of their builders has gone. The first layer laid down is the one found.
 const BURIAL = 20
+## Only what the ancients raised on purpose is worth a dig: mounds, tombs, standing stones, old wonders and holy ground.
+static func ancient(what): return what in ["Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb", "Platform mound", "Moai"] or load("res://src/rules.gd").WONDERS.has(what)
 static func site(sim, id):
  var t: Dictionary = sim.world.tiles[id]
- if not t.has("past") or t.has("dug") or t.water or t.has("urban") or sim.turn - t.past.turn < BURIAL or sim.city_at(id) or sim.post_at(id): return ""
+ if not t.has("past") or not ancient(t.past.what) or t.has("dug") or t.water or t.has("urban") or sim.turn - t.past.turn < BURIAL or sim.city_at(id) or sim.post_at(id): return ""
  return "Archeologist"
 
 ## Bones lie under any country at all, and nothing on the map gives them away.
@@ -130,7 +132,7 @@ static func bones(sim, id):
 ## Why this scholar cannot dig here, or "".
 static func dig_check(sim, u):
  var t: Dictionary = sim.world.tiles[u.at]
- if u.kind == "Archeologist": return "" if site(sim, u.at) == u.kind else "Nobody lived here long ago. Old camps, stones, towns and wonders show on the map"
+ if u.kind == "Archeologist": return "" if site(sim, u.at) == u.kind else "Nobody lived here long ago. Mounds, tombs, standing stones and ruined wonders show on the map"
  if t.water or t.kind == "Volcano" or t.has("urban") or sim.city_at(u.at): return "Fossils need open ground"
  return "This ground has been searched" if t.has("searched") else ""
 
@@ -140,6 +142,8 @@ static func sites(sim, f, who = ""):
  for id in f.seen: if site(sim, id) == "Archeologist": out.append(id)
  return out
 
+## An archeologist opens one site. A paleontologist can make three finds.
+static func digs(kind): return 1 if kind == "Archeologist" else 3
 static func excavate(sim, u):
  if u.mp <= 0: return "No movement left"
  var why = dig_check(sim, u)
@@ -163,7 +167,7 @@ static func excavate(sim, u):
   sim.honor(f, 4)
   sim.log_event(f.id, "The dig filled in our picture of the past   ·   +4 culture")
  u.finds = u.get("finds", 0) + 1
- if u.finds >= 3:
+ if u.finds >= digs(u.kind):
   sim.units.erase(u)
-  sim.log_event(f.id, "The %s retires after a third great find" % u.kind.to_lower())
+  sim.log_event(f.id, "The %s retires with a great name" % u.kind.to_lower())
  return ""

@@ -52,15 +52,8 @@ func migrate(f):
 
 ## Practice asked before a discovery can be studied. Stores of goods are never asked for.
 func plan():
- for name in order:
-  var n = nodes[name]
-  var ways = []
-  for way in n.ways:
-   var keep = way.filter(func(c): return not c.begins_with("s:"))
-   if keep: ways.append(keep)
-  if FIXED.has(name): ways = FIXED[name].duplicate(true)
-  elif not ways: ways = [["p:%d" % maxi(1, n.age * 2)]]
-  reqs[name] = ways
+ # Earlier discoveries are all that a new one asks for.
+ for name in order: reqs[name] = []
 
 func work(name):
  var a = nodes[name].age
@@ -351,6 +344,39 @@ func layout(_known = []):
   pos[name] = Vector2(starts[nodes[name].age] + GAP / 2.0 + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
  return {"pos": pos, "lanes": lanes, "size": Vector2(x, 48 + ROW * count)}
 
+## One age by itself: columns by what builds on what, no more than five discoveries tall.
+func page(age):
+ var sub = {}
+ var columns = {}
+ for name in order:
+  if nodes[name].age != age: continue
+  var depth = 0
+  for dep in nodes[name].needs: if sub.has(dep): depth = maxi(depth, sub[dep] + 1)
+  sub[name] = depth
+  if not columns.has(depth): columns[depth] = []
+  columns[depth].append(name)
+ var pos = {}
+ var at = {}
+ var x = 0
+ var most = 1
+ for depth in columns: most = maxi(most, mini(5, columns[depth].size()))
+ for depth in columns.size():
+  var list = columns[depth]
+  # Each stands as near as it can to what it grew from.
+  var pull = {}
+  for i in list.size():
+   var from = nodes[list[i]].needs.filter(func(k): return at.has(k)).map(func(k): return at[k])
+   pull[list[i]] = from.reduce(func(a, b): return a + b, 0.0) / from.size() if from else i * most / float(list.size())
+  list.sort_custom(func(a, b): return pull[a] < pull[b])
+  var files = ceili(list.size() / 5.0)
+  var tall = ceili(list.size() / float(files))
+  for i in list.size():
+   var row = i % tall + (most - tall) * 0.5
+   at[list[i]] = row
+   pos[list[i]] = Vector2(GAP / 2.0 + (x + int(i / float(tall)) + 0.5) * COLUMN - 32, 52 + ROW * row)
+  x += files
+ return {"pos": pos, "lanes": [[age, 0.0, x * COLUMN + GAP]], "size": Vector2(x * COLUMN + GAP, 48 + ROW * most)}
+
 func suggest(sim, f):
  var ctx = context(sim, f)
  var best = ""
@@ -375,6 +401,8 @@ func unlocks(sim, name):
  for item in sim.REVEAL:
   if sim.REVEAL[item] == name: out.append(item)
  if name == "Currency": out.append_array(["Treasury", "Buy production", "Buy territory"])
+ if name == "Fiat Currency": out.push_front("National currency")
+ if name == "Cryptocurrency": out.push_front("World coin")
  if name == "Fire": out.push_front("Camp")
  if name == "Language": out.push_front("Traditions")
  if name == "Agriculture": out.push_front("Village")

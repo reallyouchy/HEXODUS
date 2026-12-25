@@ -29,6 +29,12 @@ var dig_marks = []
 var aim = null
 var ACCENT = {"strike": Color("ff4433"), "bombard": Color("ff4433"), "patrol": Color("6fc3ff"), "rebase": Color("6fc3ff")}
 
+var camp_boxes = {}
+## The barbarian camp whose name lies under the pointer, or null.
+func camp_under(at):
+ for b in game.beasts: if camp_boxes.get(b.uid, null) and camp_boxes[b.uid].grow(4).has_point(at): return b
+ return null
+
 func draw_arc_path(from, to, tint, plane):
  var line = PackedVector2Array()
  for k in 49:
@@ -154,7 +160,10 @@ func picture(k, at, px, tone = Color.WHITE):
 
 ## Each deposit has its own painted coin. Its rim tells plants, animals and minerals apart.
 const GRAIN = preload("res://art/icons/Grain.svg")
-const RIMS = {"Plant": Color("8fce5a"), "Animal": Color("f0a765"), "Material": Color("9cc3dc"), "Energy": Color("ffd76a")}
+## Green for whatever can be eaten, purple for the fine things, blue for materials and yellow for fuel.
+const RIMS = {"Plant": Color("63c94f"), "Animal": Color("63c94f"), "Material": Color("9cc3dc"), "Energy": Color("ffd76a")}
+const FINE = Color("b06cf0")
+func rim(k): return FINE if k in game.LUXURIES else RIMS.get(game.Works.RES.get(k, ["Material"])[0], ui.TEXT)
 var coins = {}
 func coin(pos, k, r = 16.0):
  if pos.x < -900: return
@@ -163,7 +172,7 @@ func coin(pos, k, r = 16.0):
   coins[k] = load(path) if ResourceLoader.exists(path) else null
  draw_circle(pos + Vector2(0, 2), r + 1.5, Color(0, 0, 0, 0.35))
  draw_circle(pos, r, Color("1f6d70d8"))
- draw_arc(pos, r, 0, TAU, 40, RIMS.get(game.Works.RES.get(k, ["Material"])[0], ui.TEXT), 2.0, true)
+ draw_arc(pos, r, 0, TAU, 40, rim(k), 2.6, true)
  if coins[k]: draw_texture_rect(coins[k], Rect2(pos - Vector2.ONE * r * 0.76, Vector2.ONE * r * 1.52), false)
  else: draw_string(ui.BODY, pos + Vector2(-r, 5), k.left(2), HORIZONTAL_ALIGNMENT_CENTER, r * 2, 14, ui.TEXT)
 
@@ -252,7 +261,7 @@ func _draw():
   var pos = globe.screen(c.at, 0.42)
   if pos.x < -120 or pos.x > 1560 or pos.y < -60 or pos.y > 870: continue
   var left = game.camp_left(c) if c.owner == game.active else -1
-  var extra = ("   ·   %d turn%s left" % [left, "" if left == 1 else "s"]) if left >= 0 else ""
+  var extra = ""
   var signs = []
   if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
   if c.has("holy"): signs.append(["../production/holycity", Color("ffe9b6")])
@@ -262,13 +271,31 @@ func _draw():
   tail.append([Arms.crest(game, folk if folk >= 0 else c.owner), Arms.main(game, folk if folk >= 0 else c.owner).lightened(0.25)])
   var creed = Arms.leader(game, c.faith)
   if creed >= 0 and game.players[creed].faith: tail.append([Arms.faith_sign(game, creed), Arms.main(game, creed).lightened(0.45)])
-  var box = tag(pos, "%s   %d%s" % [c.name, c.pop, extra], ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
+  var box = tag(pos, c.name if left >= 0 else "%s   %d%s" % [c.name, c.pop, extra], ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
   if box: nameplates[c.at] = box
   city_bars(c, pos)
+  if box and left >= 0:
+   # The number of people stands in a ring that empties as the camp's days run out.
+   var hub = Vector2(box.position.x - 17, box.get_center().y)
+   var share = left / float(maxi(1, game.camp_life(game.p)))
+   draw_circle(hub, 15, Color("0d2b30e8"))
+   draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 4.0, true)
+   draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * share, 40, Arms.fading(share), 4.0, true)
+   draw_string(ui.BODY, hub + Vector2(-13, 5), str(c.pop), HORIZONTAL_ALIGNMENT_CENTER, 26, 13, ui.PALE)
+  if box and c.owner == game.active and c.job:
+   # What is being made, in a ring that fills, and the turns it still needs.
+   var hub = Vector2(box.end.x + 19, box.get_center().y)
+   var cost = float(maxi(1, game.city_cost(c, c.job)))
+   var rate = maxi(1, game.income(c)[1])
+   draw_circle(hub, 15, Color("0d2b30e8"))
+   draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 3.5, true)
+   draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * clampf(game.progress(c) / cost, 0.0, 1.0), 40, ui.SEA, 3.5, true)
+   picture(game.Emblems.of(game.title(game.order_name(c.job))), hub, 17, ui.PALE)
+   draw_string(ui.BODY, hub + Vector2(16, 5), str(maxi(1, ceili((cost - game.progress(c)) / rate))), HORIZONTAL_ALIGNMENT_LEFT, 30, 13, ui.SEA)
   if game.p.war.has(c.owner) or c.owner == game.active:
    if game.Siege.besieged(game, c): tag(pos + Vector2(0, 66 if globe.lens in [5, 6, 7] else 44), "Under siege", Color("ff8a70"), 12)
   if c.owner == game.active and c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn: picture("../production/plague" if c.get("plague", 0) > game.turn else "../production/rebel", Vector2(box.position.x - 15, box.get_center().y), 24, Color("ff8a70"))
-  if asking.has(c.owner): alarm(Vector2(box.end.x + 9, box.position.y))
+  if asking.has(c.owner) and box: alarm(Vector2(box.end.x + 9, box.position.y))
   if globe.lens in [5, 6, 7]: city_lens(c, Vector2(pos.x, pos.y + (42 if game.armor_max(c) > 0 or c.hp < game.city_max(c) else 27)))
  for q in game.posts:
   if q.at < 0 or q.at not in game.p.seen: continue
@@ -287,6 +314,7 @@ func _draw():
   for c in game.cities:
    for k in c.get("sites", {}):
     if k in game.WONDERS and k in c.built and c.sites[k] in game.p.seen: named(globe.screen(c.sites[k], 0.5), k, c.owner, game.Emblems.of(k))
+ camp_boxes.clear()
  for b in game.beasts:
   if not show.units or b.at not in game.p.vision or globe.range_now > 9.0: continue
   var pos = globe.screen(b.at, 0.24)
@@ -295,7 +323,11 @@ func _draw():
   pos.y -= 26 if not b.has("tribe") else 26 + clampf(70.0 / maxf(globe.range_now, 1.0), 8.0, 40.0)
   draw_circle(pos, 14, Color("4a1512") if b.has("tribe") else Color("2a2f1e"))
   draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, tone, 2.4, true)
-  if b.has("tribe"): picture("../production/rebel", pos, 20, Color("ffb09a"))
+  if b.kind == "Barbarian camp":
+   picture("../production/rebel", pos, 20, Color("ffb09a"))
+   var calm = b.get("paid", {}).get(game.active, -99) > game.turn
+   camp_boxes[b.uid] = tag(pos + Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [["../production/rebel", Color("ff5a4e")]])
+  elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
  var done = {}
  var walled = {}
@@ -332,7 +364,7 @@ func _draw():
   var held = game.shown_res(t)
   if held and not previewing and show.res: caption += "   ·   " + held
   var herd = game.beast_at(hovered) if hovered in game.p.vision else null
-  if herd: caption = "%s   ·   %d%% health   ·   %s" % [herd.kind, 100 * herd.hp / game.Wildlife.full(herd), {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people", "raid": "raids and burns", "camp": "sends out raiders"}[game.Wildlife.KINDS[herd.kind][5]]]
+  if herd: caption = "%s   ·   %d%% health   ·   %s" % [game.Hordes.title(herd), 100 * herd.hp / game.Wildlife.full(herd), {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people", "raid": "raids and burns", "camp": "sends out raiders"}[game.Wildlife.KINDS[herd.kind][5]]]
   var offset = Vector2(0, 40)
   if previewing:
    if hovered in game.world.tiles[mover.at].adj: caption += "   ·   %d MP" % game.move_cost(mover, mover.at, hovered)

@@ -347,6 +347,7 @@ func generate(s, settings = {}):
  var rain_noise = noise(2.9, 81)
  if Pace.on: await Pace.rest(0.02, "Plates drift, collide and raise the ranges")
 	# Plates grow outward from random seeds along noisy fronts.
+ var rich = float(opts.get("resources", 0.26))
  var count = opts.get("plates", 10) + rand.randi() % 5
  var front = []
  for k in count:
@@ -696,7 +697,7 @@ func generate(s, settings = {}):
    elif t.kind == "Shallow ocean" and r < 0.45: t.bio = "Coral reef" if h > 0.79 else ("Kelp forest" if h < 0.52 else "Seagrass")
    # Life and oil keep to the shelf. The deep holds nothing a boat could work.
    t.res = "Fish" if t.kind == "Shallow ocean" and r > 0.72 else ""
-   if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05: t.res = "Oil" if rand.randf() < 0.6 else ""
+   if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05 * rich / 0.3: t.res = "Oil" if rand.randf() < 0.6 else ""
    if t.res == "Fish":
     var luck = absi(hash([i, world_seed, "sea life"])) % 12
     if h < 0.5 and luck < 3: t.res = "Whales"
@@ -777,7 +778,7 @@ func generate(s, settings = {}):
    if volcanic[i]: options = ["Stone", "Gold", "Copper", "Diamonds", "Rubies", "Obsidian", "Obsidian"]
   elif boundary[i] > 5 and plates[t.plate].continental: options += ["Iron", "Uranium"]
   if t.river >= 0 and h > 0.44: options = ["Wheat", "Rice" if h > 0.62 else "Barley", "Cattle", "Dates" if t.bio == "Desert" else ("Sugar" if h > 0.75 else "Potatoes")]
-  if rand.randf() < 0.48 and t.kind not in ["Mountains", "Volcano"]: t.res = options[rand.randi() % options.size()]
+  if rand.randf() < rich and t.kind not in ["Mountains", "Volcano"]: t.res = options[rand.randi() % options.size()]
   # Every hill yields stone and every forest wood, so neither is a deposit.
   if t.res in ["Wood", "Stone", "Clay"]: t.res = ""
   if t.kind == "Plains" and h > 0.4 and t.bio not in WETLANDS and t.adj.filter(func(a): return not tiles[a].water).size() >= 4 and not claimed.has(i): spots.append(i)

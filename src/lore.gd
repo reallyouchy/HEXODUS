@@ -23,7 +23,7 @@ const UNITS = {
 "Palmer": "A pilgrim home from the Holy Land with a palm leaf on the cloak as proof.",
 "Great person": "Once in a while someone changes what everyone after them can do.",
 "Stone warrior": "A knotted branch with a stone lashed to its head. Every army that followed began here.",
-"Wood spearman": "The oldest spears ever found are of spruce, thrown at horses beside a German lake 300,000 years ago.",
+"Spear thrower": "The oldest spears ever found are of spruce, thrown at horses beside a German lake 300,000 years ago.",
 "Spearmen": "A long point and a shield wall: the cheapest answer to a charge, and the oldest.",
 "Archers": "The bow let a hunter strike from beyond the reach of tusk or spear. War borrowed it early.",
 "Galley": "Oars made ships free of the wind, and the Mediterranean belonged to rowers for two thousand years.",
