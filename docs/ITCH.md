@@ -34,3 +34,11 @@ Keep account credentials outside this repository.
 ## Keeping under the itch.io limits
 
 itch.io takes at most 1,000 files, 500 MB unpacked and 200 MB in any one file for a browser game. The rulers' halls are most of the weight, so the web build leaves them out of `index.pck` and puts one small pack for each ruler in `halls/`. The game fetches a hall the first time that ruler appears (`src/depot.gd`, packed by `tools/halls.gd`). Upload the zip as it is: the `halls` folder must stay beside `index.html`. The desktop builds keep everything in one file.
+
+**From 0.42.0 the whole web build is too large for itch.io.** With a hall for all 333 scenes it unpacks to more than 1 GB, and itch.io stops at 500 MB. Three ways round it:
+
+- Serve the extracted zip from a host without that limit. Nothing else changes: a hall is only downloaded when someone meets the person in it.
+- Ask itch.io support for a higher limit for the page.
+- Leave out packs from `halls/`. Whoever is missing appears as a portrait instead of a live scene. By size: governors 520 MB, rulers 380 MB, great people 275 MB, city states and clans 100 MB. `index.pck` itself takes about 150 MB, so only one of the smaller groups fits.
+
+The Windows and Linux builds are not affected.

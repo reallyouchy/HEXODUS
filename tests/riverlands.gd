@@ -105,7 +105,7 @@ func run():
 	w.tiles[n]=copy
 	w.tiles[u.at]=old
 	print("naturals ",w.naturals.size())
-	assert(w.naturals.size()>=8)
+	assert(w.naturals.size()>=7)  # a standard world keeps seven
 	for i in w.naturals:
 		var k=w.tiles[i].natural_id
 		var ids=[]

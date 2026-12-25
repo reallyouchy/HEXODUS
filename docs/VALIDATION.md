@@ -1,3 +1,31 @@
+# 0.42.0 verification
+
+**Scenes.** 333 are built, drawn from the final build and looked at in still pictures by the developer's assistant, not by a historian or an artist: 71 civilizations, 22 city states, 6 clans and the free city, 83 great people, 150 governor scenes (10 people in 15 ages). None is a stand-in. See `docs/coverage/`. The 83 moving cards were filmed and seen. Other motion was seen in a sample only.
+
+**Rules.** All 39 suites in `tests/test.sh` were run.
+
+- 35 pass. `riverlands` and `reach_shots` were changed on the way, because a standard world now keeps seven random wonders.
+- 4 fail: `seams`, `systems`, `reforms` and `intrigue`. The same four fail at the same lines in 0.41.0.
+- `tests/company.gd` passes at 1440×810 and 1280×720: great people cards and claims, quick switches between Tyre, Byblos, a clan and a leader, governors through the ages, muted and calm settings.
+
+**Speed**, software OpenGL on 4 processor cores at 1280×720. A real graphics card is far quicker, so only the comparison means something.
+
+| Scene | First open, ms | Open again, ms | Frame, ms | Video memory, MB | Program memory, MB |
+|---|---|---|---|---|---|
+| Cleopatra, 0.41.0 | 1109 | 1003 | 397 | 259 | 83 |
+| Cleopatra, 0.42.0 | 1188 | 1023 | 423 | 257 | 94 |
+| Justinian, 0.41.0 | 1320 | 1174 | 539 | 283 | 83 |
+| Justinian, 0.42.0 | 1209 | 1319 | 548 | 278 | 94 |
+| Envoy, 0.41.0 | 800 | 902 | 356 | 261 | 83 |
+| Tyre, 0.42.0 | 1169 | 1137 | 519 | 262 | 94 |
+| Warden, 0.41.0 | 1519 | 1483 | 648 | 268 | 83 |
+| Sea wolves, 0.42.0 | 933 | 1071 | 424 | 264 | 94 |
+| Enheduanna, 0.42.0 | 1268 | 1293 | 578 | 256 | 94 |
+
+**Not done or not checked:** recorded speech (lines are shown as subtitles), the Windows program on Windows, a browser campaign, frame rate on real graphics hardware, frame rate of the globe against 0.41.0, saves made in older versions, a long campaign. The web build is larger than itch.io accepts, see `docs/ITCH.md`.
+
+---
+
 # 0.41.0 verification
 
 A light pass, by request. Run without script errors: `tests/gifts.gd` (1,034 bonus lines, none repeated, missing or unknown), `smoke`, `religion`, `suzerain`, `arsenal`, `scenes`, `cities`, `knowledge`. The full suite in `tests/test.sh` was not run.
