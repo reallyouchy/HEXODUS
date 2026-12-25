@@ -13,7 +13,7 @@ var torches = []
 ## Larger than life, so that an army stands out among houses. The Unit size setting picks the column:
 ## people and riders first, then engines, then ships and aircraft, which are long to begin with.
 const GROW = [[2.5, 3.6, 4.7], [2.35, 3.1, 3.8], [2.2, 2.6, 3.0]]
-const LONG = ["Air wing", "Bomber", "Jet fighter"]
+const LONG = ["Air wing", "Bomber", "Jet fighter", "Swarm fighter", "Stratospheric bomber"]
 var size = 1
 func grow(kind, sea): return GROW[2 if sea or kind in LONG else (1 if ENGINES.has(kind) else 0)][size]
 const FOOT = [8, 0.062, 1.0]
@@ -135,7 +135,7 @@ func assemble(rows, parent):
  return {"node": node, "parts": parts}
 
 ## How high above the ground each kind keeps.
-func height_of(kind): return 0.2 if kind in ["Air wing", "Bomber", "Jet fighter"] else (0.12 if kind in ["Drone swarm", "Helicopter"] else 0.0)
+func height_of(kind): return 0.2 if kind in LONG else (0.12 if kind in ["Drone swarm", "Helicopter", "Recon drones"] else (0.03 if kind == "Hoverbikes" else 0.0))
 
 func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
  var foot = not s.get("sea", false) and lift == 0.0
@@ -148,6 +148,8 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
    var a = Vector2(r[1], r[2]) * s.grow * 0.94 * minf(1.0, pow(3.0 / s.grow, 0.6))
    var b = g.pose(v) * Basis(Vector3.UP, yaw)
    var at = (v + (b.x * a.x + b.z * a.y) * g.w.spacing).normalized()
+   var own = Clash.pose(s.act.style, s.act.f, j, s.act.beat) if s.has("act") else null
+   if own: at = (at + (b.z * own[0] + b.x * own[1]) * g.w.spacing).normalized()
    var line = file
    if file > 0.0:
     var place = along(way, s.gone - (rank / 2) * 0.05 * s.grow * minf(1.0, pow(3.0 / s.grow, 0.6)))
@@ -175,7 +177,11 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
    var fwd = b.z.slide(tr.basis.y.normalized()).normalized()
    var up = tr.basis.y.normalized()
    var big = r[3] * s.grow * g.scape.width()
-   tr.basis = Basis(up.cross(fwd), up, fwd).scaled_local(Vector3.ONE * big)
+   var turn = Basis(up.cross(fwd), up, fwd)
+   if own:
+    turn = turn * Basis(Vector3.UP, own[4]) * Basis(Vector3.RIGHT, own[3])
+    tr.origin += up * own[2] * g.scape.width()
+   tr.basis = turn.scaled_local(Vector3.ONE * big)
    part[0].multimesh.set_instance_transform(j, tr)
 
 ## Where a company stands on its tile: the middle, or the green beside a town.
@@ -363,12 +369,39 @@ func walk(uid, origin):
  for part in s.parts: part[0].material_override = march
  stand(s, from, origin, facing[uid], s.lift)
 
+const Clash = preload("res://src/clash.gd")
+## A company goes at a tile in the way of its kind, and comes back to wherever it stands now.
+func fight(uid, origin, target, kind):
+ if not squads.has(uid) or not g.motion or g.quick: return
+ var s = squads[uid]
+ var row = Clash.row(g.sim, kind)
+ s.erase("time")
+ s.erase("way")
+ s.act = {"t": 0.0, "f": 0.0, "long": row[3], "style": row[0], "beat": Clash.beat(kind), "from": post(origin), "to": post(target)}
+ facing[uid] = g.scape.yaw_to(s.act.from, s.act.to)
+ for part in s.parts: part[0].material_override = march
+
+func act_out(uid, s, delta):
+ var e = s.act
+ e.t += delta
+ e.f = minf(1.0, e.t / e.long)
+ var there = e.from.lerp(e.to, Clash.lead(e.style, e.f))
+ var v = there.lerp(post(s.at), smoothstep(0.68, 1.0, e.f)).normalized()
+ stand(s, v, g.w.locate(v, s.at), facing[uid], s.lift)
+ if e.f < 1.0: return
+ s.erase("act")
+ for part in s.parts: part[0].material_override = g.scape.lone_mat
+ stand(s, post(s.at), s.at, facing[uid], s.lift)
+
 var tick = 0.0
 func advance(delta):
  visible = g.range_now < 16.0
  if not visible: return
  for uid in squads:
   var s = squads[uid]
+  if s.has("act"):
+   act_out(uid, s, delta)
+   continue
   if not s.has("time"): continue
   s.time += delta
   var f = minf(1.0, s.time / (1.15 if s.has("way") else 0.75))

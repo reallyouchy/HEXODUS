@@ -373,6 +373,10 @@ func _draw():
    var delta = globe.screen(hovered, 0.08) - globe.screen(mover.at, 0.08)
    offset = Vector2(0, 44 if delta.y >= 0 else -44)
   var box = tag(last_mouse + offset, caption, ui.TEXT, 14)
+  if not previewing and hovered in game.p.seen and globe.range_now < 14:
+   # What the ground may hold and what sky and water would give, on every tile alike.
+   var chances = "   ·   ".join(game.Works.promise(game.sim, hovered).map(func(e): return "%s %d%%" % e))
+   box = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []
@@ -622,7 +626,10 @@ func routes():
  if mover and mover in game.units and mover.has("trade") and mover.trade.path.size() > 1: out.trade = [mover.trade.path, Color(1.0, 0.76, 0.16)]
  if walking():
   var path = movement_path()
-  if path: out.walk = [[mover.at] + path, ATTACK if game.fights_at(mover, path.back()) else WALK]
+  if path:
+   # Whoever shoots walks only as far as the shot allows. The shot itself is an arc: see draw_route.
+   var short = firing(path)
+   if short.size() > 1: out.walk = [short, ATTACK if short.back() == path.back() and game.fights_at(mover, path.back()) else WALK]
  if mover and mover in game.units and mover.supply != -1 and game.world.tiles[mover.at].owner != mover.owner:
   var key = [mover.uid, mover.at, mover.supply, game.turn]
   if key != supply_key:
@@ -665,7 +672,20 @@ func movement_path():
  return path
 
 ## The way itself is a ribbon on the ground. Here go the turns it takes.
+## The way to where the selected unit would stand to fight: all of it for hand to hand, less for bows and guns.
+func firing(path):
+ var way = [mover.at] + path
+ if game.UNITS[mover.kind][3] <= 1 or not game.fights_at(mover, path.back()): return way
+ var reach = game.Warfare.reach(game.sim, mover) + 0.44
+ for k in way.size(): if game.world.near(way[k], path.back()) <= reach: return way.slice(0, k + 1)
+ return way
+
 func draw_route(path):
+ var way = firing(path)
+ if way.back() != path.back():
+  draw_arc_path(way.back(), path.back(), ACCENT.strike, false)
+  path = way.slice(1)
+  if path.is_empty(): return
  var turns = game.path_turns(mover, path)
  var tone = Color("ff7a66") if game.fights_at(mover, path.back()) else ui.SEA
  for k in path.size():

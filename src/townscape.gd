@@ -1334,9 +1334,9 @@ func infrastructure(i, t, res, out):
   "Mulberry grove", "Platform mound":
    bare[i] = 0.9
    put(out, k, spot(t.p, i, yaw, 1.15))
-  "Earth mound": bare[i] = 0.7
+  "Earth mound": bare[i] = 0.4
   "Standing stone", "Stone alignment", "Stone circle", "Earth tomb":
-   bare[i] = {"Standing stone": 0.35}.get(k, 0.8)
+   bare[i] = {"Standing stone": 0.35, "Stone alignment": 0.5}.get(k, 0.8)
    put(out, k, spot(t.p, i, yaw if k != "Stone alignment" else sunward(i), 1.3 if k != "Standing stone" else 1.5, 0.0, 0.0 if k == "Standing stone" else 0.55))
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Pasture":
@@ -2295,7 +2295,7 @@ func cleared(i, at, k):
  var v = at.normalized()
  if g.w.carve.has(i):
   var e = g.w.carve[i]
-  if e.kind == "Earth mound": return depth(v, i) > 0.25
+  if e.kind == "Earth mound": return depth(v, i) > 0.31
   if e.lots:
    var p = Estates.local(g.w, e, v)
    for q in e.lots: if absf(q.x - p.x) + absf(q.y - p.y) < 0.045: return true

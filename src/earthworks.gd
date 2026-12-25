@@ -65,9 +65,9 @@ static func work(w, g, v, c, s):
   "Earth mound":
    # The land itself, heaped up: a steep round hill with a trodden crown, inside the ditch its earth came from.
    var r = sqrt(x * x + z * z) * (1.0 + 0.07 * n1)
-   var heap = 1.0 - smoothstep(0.04, 0.33, r)
-   y = h + W * (0.15 * heap - 0.012 * exp(-pow((r - 0.36) / 0.035, 2.0)) + 0.003 * n2 * heap)
-   var worn = maxf(1.0 - smoothstep(0.03, 0.08, r), 0.6 * exp(-pow((r - 0.36) / 0.04, 2.0)))
+   var heap = 1.0 - smoothstep(0.02, 0.19, r)
+   y = h + W * (0.075 * heap - 0.008 * exp(-pow((r - 0.21) / 0.025, 2.0)) + 0.003 * n2 * heap)
+   var worn = maxf(1.0 - smoothstep(0.015, 0.045, r), 0.6 * exp(-pow((r - 0.21) / 0.026, 2.0)))
    s[1] = s[1].lerp(Color("7c9a4c"), 0.55 * smoothstep(0.02, 0.3, heap)).lerp(Color("8a7350"), 0.7 * worn)
   "Quarry", "Mine":
    # Benches wind round the pit as one continuous haul road, and bite deepest into the uphill side.

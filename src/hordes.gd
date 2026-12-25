@@ -299,6 +299,7 @@ static func storm(sim, b, c, rng, age):
   b.lied = false
   sim.log_event(f.id, "The %s broke their word and fell on %s" % [b.tribe, c.name], c.at)
  var k = sim.Wildlife.KINDS[b.kind]
+ sim.clashed(f.id, b.at, c.at, -1, b.get("unit", ""), "The %s attacked %s" % [b.tribe, c.name])
  var guard = sim.Siege.garrison(sim, c)
  var hit = k[0] * b.force * rng.randf_range(0.8, 1.3) * (0.4 + 0.6 * b.hp / k[1])
  b.hp -= int(sim.Siege.strength(sim, c) * rng.randf_range(0.35, 0.6)) + (int(sim.power(guard) * 0.8) if guard else 0)

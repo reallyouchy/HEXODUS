@@ -69,6 +69,24 @@ static func prospect(sim, id, k = "Mine"):
  list.sort_custom(func(a, b): return w[a] > w[b])
  return "   ·   ".join(list.slice(0, 3).map(func(m): return "%s %d%%" % [m, roundi(100 * w[m])]) + ["nothing %d%%" % roundi(100 * w[""])])
 
+## The chances of a tile, as [what, percent]: ore and oil under it, and how strong wind, sun, water and the heat below are.
+static func promise(sim, id):
+ var t = sim.world.tiles[id]
+ var land = not t.water and t.kind in ["Plains", "Hills"]
+ var dug = t.get("struck", false)
+ var res = sim.shown_res(t)
+ var out = []
+ var ore = 0.0 if not land or dug and res == "" else (1.0 if res in ORES and res != "Oil" else 1.0 - odds(sim, id)[""])
+ var oil = 0.0 if t.water and t.kind != "Shallow ocean" or not t.water and not land or dug and res == "" else (1.0 if res == "Oil" else odds(sim, id, "Oil well").Oil)
+ var open = {"Desert": 0.55, "Grassland": 0.6, "Savannah": 0.5, "Tundra": 0.68, "Ice": 0.75}.get(t.bio, 0.3)
+ var up = absf(t.p.y)
+ var wind = clampf((0.72 if t.water else open) + 0.18 * int(t.kind == "Hills") + 0.25 * int(t.kind in ["Mountains", "Volcano"]) + 0.12 * int(not t.water and near(sim, id, "coast")) + 0.22 * (exp(-pow((up - 0.75) / 0.2, 2.0)) - 0.5) + float(absi(hash([sim.world.world_seed, id, "wind"])) % 13 - 6) / 100.0, 0.04, 0.98)
+ var sun = clampf({"Desert": 0.94, "Savannah": 0.82, "Grassland": 0.66}.get(t.bio, 0.52) * (1.0 - 0.62 * pow(up, 2.2)), 0.05, 0.98)
+ var water = 0.0 if t.river < 0 else clampf(0.35 + 0.25 * int(t.kind == "Hills") + 0.35 * int(t.get("falls", false)) + 0.15 * int(near(sim, id, "mountain")), 0.0, 1.0)
+ var heat = 1.0 if t.kind == "Volcano" else (0.7 if near(sim, id, "volcano") else (0.08 if near(sim, id, "mountain") else 0.0))
+ for e in [["Ore", ore], ["Oil", oil], ["Wind", wind], ["Sun", sun], ["Water power", water], ["Heat below", heat]]: out.append([e[0], roundi(100 * e[1])])
+ return out
+
 static func hope(sim, id):
  var t = sim.world.tiles[id]
  return (3.0 if t.kind == "Hills" else -2.0) + 1.5 * int(near(sim, id, "mountain")) - 2.0 * int(t.get("struck", false) and t.res == "")

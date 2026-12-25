@@ -22,7 +22,11 @@ float n3(vec3 p) {
 		mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 float fbm(vec3 p, int o) { float a = 0.5; float s = 0.0; for (int k = 0; k < o; k++) { s += a * n3(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); op = normalize(VERTEX); }
+void vertex() {
+	vec3 q = normalize(VERTEX) * 1.9 + seed;
+	float up = fbm(q + vec3(fbm(q + 3.1, 3), fbm(q + 9.7, 3), fbm(q + 5.3, 3)) * 0.9, 6) - level;
+	VERTEX *= 1.0 + max(up, 0.0) * 0.16;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); op = normalize(VERTEX); }
 void fragment() {
 	vec3 n = normalize(wn);
 	vec3 l = normalize(-wp);

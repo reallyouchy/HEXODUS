@@ -1597,6 +1597,11 @@ func _unhandled_input(e):
   inspect_world(e)
   return
  if cine or mode in ["intro", "zoom", "loading"]: return
+ if raid_box:
+  if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]:
+   skip_raids()
+   get_viewport().set_input_as_handled()
+  return
  if e is InputEventKey and e.pressed and not e.echo:
   if e.keycode == KEY_ESCAPE and modal not in ["Pass", "Victory"]:
    if aiming:
@@ -1976,9 +1981,12 @@ func order(i):
   var notes = sim.last_combat.slice(0, 3)
   if wild: notes = []
   var ranged = actor and sim.UNITS[actor.kind][3] > 1
-  if ranged: volley(origin, i, actor.kind)
+  if ranged:
+   g.troops.fight(actor.uid, origin, i, actor.kind)
+   volley(origin, i, actor.kind)
+  elif actor: g.clash.fight(actor.uid, origin, i, actor.kind, atlas.battle.bind(i))
   toast(str(sim.p.events[0]) + ("   ·   " + ", ".join(notes) if notes else ""))
-  if not ranged: atlas.battle(i)
+  if not ranged and not actor: atlas.battle(i)
  elif actor: g.walk(actor, origin)
  play_scenes(natural_scenes())
 
@@ -2019,6 +2027,7 @@ func next_turn():
  sim.arrivals.clear()
  sim.natural_finds.clear()
  sim.strikes.clear()
+ sim.clashes.clear()
  var began = Time.get_ticks_msec()
  sim.next_turn()
  turn_ms = Time.get_ticks_msec() - began
@@ -2055,6 +2064,9 @@ func next_turn():
    queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.PEOPLE[u.person][2] + "   ·   Once they have served: " + sim.Gifts.words("PEOPLE", u.person), "discover", ""])
  for s in sim.strikes.slice(-10):
   if sim.humans != 1 or s.owner == sim.p.id or not (s.get("victim", -1) == sim.p.id or s.to in sim.p.vision or s.nuke and s.to in sim.p.seen): continue
+  if s.victim == sim.p.id and not s.nuke:
+   sim.clashes.append({"victim": s.victim, "from": s.from, "to": s.to, "uid": -1, "kind": s.kind, "text": "%s of %s attacked%s" % [s.kind, sim.label(s.owner), "   ·   shot down" if s.stopped else ""], "strike": s})
+   continue
   if s.nuke and not s.stopped:
    g.sorties.mushroom(s.to, 1.35 if s.bomb == "Nuclear missile" else 1.0)
    queue.push_front(["nuke", s.to, sim.city_at(s.to).name if sim.city_at(s.to) else "Detonation", "%s used a %s" % [sim.label(s.owner), s.bomb.to_lower()], "quake", ""])
@@ -2099,7 +2111,7 @@ func next_turn():
   if callers: toast("%s seeks an audience" % sim.label(callers[0].from))
  sim.save_game()
  update_map(true)
- if sim.humans == 1 and sim.p.id == who_before: play_scenes(queue)
+ if sim.humans == 1 and sim.p.id == who_before: play_raids(sim.clashes.filter(func(e): return e.victim == sim.p.id), queue)
  offer_reform()
 
 ## Great works, relics and artifacts that this people has just gained.
@@ -2121,6 +2133,71 @@ func natural_scenes():
   out.append(["natural",f[1],t.natural,"%d tile%s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence per settlement   ·   %s"%[sim.world.polar_cells.size() if t.natural_id==0 else e[0],"" if e[0]==1 and t.natural_id!=0 else "s",e[4],e[5],e[6],sim.Gifts.words("NATURALS",t.natural)],"dawn",str(t.natural_id)])
  sim.natural_finds.clear()
  return out
+
+## Goes through everything that attacked you while the others moved: the map turns to each place in turn and shows it.
+var raid_box = null
+var raid_run = 0
+var raid_go = false
+func play_raids(list, queue):
+ end_raids()
+ if list.is_empty() or DisplayServer.get_name() == "headless" or not g.motion or g.quick or cine: return play_scenes(queue)
+ # One blow after another on the same place reads best together.
+ list = list.slice(0, 14)
+ raid_run += 1
+ raid_skip = false
+ var run = raid_run
+ var far = g.distance
+ g.distance = clampf(g.distance, 3.6, 7.5)
+ for n in list.size():
+  if raid_skip: break
+  var e = list[n]
+  raid_go = false
+  g.focus(e.to)
+  raid_banner(e, n, list.size())
+  await raid_wait(0.7, run)
+  if run != raid_run: return
+  sfx("whoosh" if e.has("strike") else "battle")
+  var land = func(): atlas.battle(e.to)
+  if e.has("strike"): g.sorties.fly(e.strike, land)
+  elif sim.UNITS.has(e.kind): g.clash.fight(e.uid, e.from, e.to, e.kind, land)
+  else: land.call()
+  await raid_wait(1.9, run)
+  if run != raid_run: return
+ g.distance = far
+ end_raids()
+ if chosen >= 0: g.focus(chosen)
+ play_scenes(queue)
+
+func raid_wait(time, run):
+ var left = time
+ while left > 0.0 and run == raid_run and not raid_go:
+  await get_tree().process_frame
+  left -= get_process_delta_time()
+
+func end_raids():
+ raid_run += 1
+ if raid_box:
+  raid_box.queue_free()
+  raid_box = null
+
+func raid_banner(e, n, many):
+ if raid_box: raid_box.queue_free()
+ raid_box = Control.new()
+ raid_box.size = Vector2(1440, 810)
+ raid_box.mouse_filter = Control.MOUSE_FILTER_STOP
+ raid_box.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: raid_go = true)
+ layer.add_child(raid_box)
+ var d = ui.panel(raid_box, 370, 132, 700, 62, Color("4a1b16e8"), Color("ff8a70"), 6)
+ ui.icon(d, sim.Emblems.of(sim.title(e.kind)) if sim.UNITS.has(e.kind) else "Military", 14, 12, 38, ui.PALE)
+ ui.txt(d, "WHILE THE OTHERS MOVED   ·   %d OF %d" % [n + 1, many], 66, 7, 480, 20, 12, Color("ffb09a"))
+ ui.fit(ui.txt(d, e.text, 66, 26, 500, 30, 18, ui.PALE, true), 498)
+ ui.btn(d, "Skip", 584, 12, 102, 38, skip_raids, 1, "Escape, Space or Enter. Click anywhere for the next one")
+
+func skip_raids():
+ # Every wait ends at once, and what was to follow still follows.
+ raid_go = true
+ raid_skip = true
+var raid_skip = false
 
 ## Play scenes one after another; each starts when the last one ends or is skipped.
 func play_scenes(queue):
@@ -2524,7 +2601,7 @@ func heads_up():
  if actor and actor.owner == sim.active and not sim.Strike.flies(sim, actor):
   if sim.p.war and sim.UNITS[actor.kind][3] > 0: atlas.strike_marks[0] = (sim.cities + sim.units + sim.posts).map(func(v): return v.at).filter(func(i): return sim.prey(actor, i) != null)
   if sim.UNITS[actor.kind][3] > 1: atlas.strike_from = actor.at
- atlas.dig_marks = sim.Treasures.sites(sim, p) if sim.has("Archeology") else []
+ atlas.dig_marks = sim.Treasures.sites(sim, p) if actor and actor.kind == "Archeologist" and actor.owner == sim.active else []
  if routing and actor:
   for t in sim.Trade.targets(sim, actor): atlas.route_marks[t.at] = [t.name, "%d gold" % t.value if sim.has("Currency") else "Barter", (t.path.size() - 1)]
  if placing == "City centre" and settle:
@@ -3945,6 +4022,48 @@ func solar_input(e):
  if e is InputEventMouseMotion and dragging:
   if drag_start.distance_to(e.position) > 5: dragged = true
   if dragged: view.drag(e.relative)
+
+## Down to the capital, from wherever the map stands.
+func go_home():
+ views_open = false
+ if mode != "play": leave_solar()
+ if home() >= 0:
+  select(home(), false)
+  g.focus(chosen)
+ rebuild()
+
+## What the travel button does with the place in hand.
+func travel_words():
+ match mode:
+  "solar":
+   var kind = sim.Realms.kind(sim, "planetary", body_sel)
+   return "Down to your own cities" if kind == "Home" else ("Down to the ground there" if kind in ["Terrestrial", "Moon", "Dwarf"] else "Fly up close")
+  "galaxy": return "In among its worlds" if star_way() else "Fly up close. Its worlds show once a probe has surveyed it"
+ return "Into its stars" if web_sel == "Home galaxy" else "Fly up close"
+
+func star_way():
+ var i = sim.galaxy.find(star_sel)
+ return i == sim.galaxy.home or i >= 0 and sim.p.stars.probed.has(star_sel) and sim.sky(star_sel).bodies.size() > 0
+
+## Fly to the chosen body, system or galaxy, and go in where there is somewhere to go.
+func travel():
+ var to = place_now()
+ var was = mode
+ sfx("whoosh")
+ pick_place(to)
+ match mode:
+  "solar": orrery.distance = maxf(0.5, orrery.size_of(to) * 2.5)
+  "galaxy": starmap.distance = 5.0
+  "cosmos": webmap.distance = 18.0
+ if g.motion and DisplayServer.get_name() != "headless": await get_tree().create_timer(0.95).timeout
+ if mode != was or place_now() != to: return
+ match mode:
+  "solar":
+   var kind = sim.Realms.kind(sim, "planetary", to)
+   if kind == "Home": go_home()
+   elif kind in ["Terrestrial", "Moon", "Dwarf"]: open_surface(to)
+  "galaxy": if star_way(): enter_system(to)
+  "cosmos": if to == "Home galaxy": open_galaxy()
 
 func space_view(): return starmap if mode == "galaxy" else (webmap if mode == "cosmos" else orrery)
 func space_home():

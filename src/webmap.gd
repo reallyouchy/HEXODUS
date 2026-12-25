@@ -9,8 +9,10 @@ func build_web(c, s):
  wipe()
  bounds = [18.0, 700.0]
  cam.far = 2000.0
+ # Out here there are no stars to see, only galaxies. The rest is black.
  backdrop(preload("res://art/space/milkyway.webp"), 0.4)
- cam.environment.background_energy_multiplier = 0.12
+ cam.environment.background_mode = Environment.BG_COLOR
+ cam.environment.background_color = Color("02030a")
  var R = sim.Realms
  var r = R.state(sim.p)
  var known = sim.has("Space Navigation")
@@ -27,9 +29,9 @@ func build_web(c, s):
   var live = net.has(f[0]) and net.has(f[1])
   var dead = f[0] in r.hush or f[1] in r.hush
   var col = Color(0.35, 0.95, 0.85) if live else (Color(0.5, 0.12, 0.14) if dead else Color(0.42, 0.42, 0.85))
-  for k in int(a.distance_to(b) * 3.2):
+  for k in int(a.distance_to(b) * 5.0):
    var t = rng.randf()
-   dust.append([a.lerp(b, t) + bend * sin(t * PI) + Vector3(rng.randfn(0, 1), rng.randfn(0, 1), rng.randfn(0, 1)) * (0.8 + 1.4 * absf(t - 0.5) * 2.0), rng.randf_range(1.6, 5.5), Color(col, (0.24 if live else 0.13) * (1.0 if known else 0.4))])
+   dust.append([a.lerp(b, t) + bend * sin(t * PI) + Vector3(rng.randfn(0, 1), rng.randfn(0, 1), rng.randfn(0, 1)) * (0.8 + 1.4 * absf(t - 0.5) * 2.0), pow(rng.randf(), 2.0) * 5.0 + 0.5, Color(col.lerp(Color(0.85, 0.5, 0.75) if not live and not dead else col, rng.randf() * 0.5), (0.24 if live else 0.12) * (1.0 if known else 0.4))])
  for k in cosmos.nodes.size(): for j in 26: dust.append([cosmos.nodes[k] + Vector3(rng.randfn(0, 4), rng.randfn(0, 3), rng.randfn(0, 4)), rng.randf_range(5.0, 13.0), Color(Color(0.75, 0.5, 0.75) if k not in r.hush else Color(0.4, 0.05, 0.08), 0.07)])
  var mm = MultiMesh.new()
  mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -49,21 +51,52 @@ func build_web(c, s):
  for g in cosmos.galaxies:
   var mine = g.name == "Home galaxy"
   var seen = known or charted.has(g.name) or mine
-  var size = 7.0 if mine else (5.0 if g.cluster else 3.4) * rng.randf_range(0.7, 1.3)
+  var size = 9.0 if mine else {"Elliptical": 8.5, "Dwarf": 3.0, "Lenticular": 6.4, "Irregular": 4.6}.get(g.kind, 7.2) * rng.randf_range(0.65, 1.45)
   var tilt = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU) if not mine else Vector3(0.3, 0, 0.2)
   var n = Node3D.new()
   var fade_ = 1.0 if seen else 0.4
   if s.Doom.ruin(s, g.name):
    # Nothing is left but a thin smear of dust.
    n.add_child(sheet(spot(), size * 1.4, tilt, Color(0.35, 0.2, 0.5, 0.25)))
-  elif g.kind in ["Spiral", "Irregular"]: n.add_child(sheet(preload("res://art/space/galaxy.webp"), size, tilt, Color(1.0, 1.0, 1.0, fade_) if g.kind == "Spiral" else Color(0.85, 0.7, 1.0, fade_ * 0.8)))
-  else: n.add_child(sheet(spot(), size * 1.2, tilt, Color(1.0, 0.85, 0.62, fade_)))
-  if not s.Doom.ruin(s, g.name): n.add_child(flare(size * 0.55, Color(1.0, 0.88, 0.7, 0.75 * fade_)))
+  elif mine: n.add_child(sheet(preload("res://art/space/galaxy.webp"), size, tilt))
+  else: n.add_child(island(g, size, tilt, fade_))
+  n.set_meta("wide", size * 0.4)
   n.position = g.pos
   add_child(n)
   nodes[g.name] = n
   if mine or charted.has(g.name): n.add_child(title("Home galaxy" if mine else g.name, Color("7deedb") if mine else Color("ffe9b6"), 22 if mine else 17, -34))
  refresh_marks()
+
+## A galaxy of its own kind, drawn from its name: how many arms, how tightly wound, how old its light, how it lies.
+func island(g, size, tilt, fade_):
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash(g.name)
+ var form = {"Spiral": 0, "Elliptical": 2, "Lenticular": 3, "Irregular": 4, "Dwarf": 5}.get(g.kind, 0)
+ if form == 0 and rng.randf() < 0.42: form = 1
+ if form == 4 and rng.randf() < 0.35: form = 6
+ var m = MeshInstance3D.new()
+ var q = PlaneMesh.new()
+ q.size = Vector2.ONE * size
+ m.mesh = q
+ m.rotation = tilt
+ m.cast_shadow = 0
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/island.gdshader")
+ var old = [Color("ffcf94"), Color("ffb27a"), Color("ffe3b8"), Color("ffc4a0")][rng.randi() % 4]
+ var young = [Color("7fa8ff"), Color("9fd0ff"), Color("a795ff"), Color("6fd6e8"), Color("c9d6ff")][rng.randi() % 5]
+ for e in [["form", form], ["seed", rng.randf() * 40.0], ["arms", float([2, 2, 2, 3, 4, 5][rng.randi() % 6])], ["wind", rng.randf_range(1.7, 4.6) * (1 if rng.randf() < 0.5 else -1)], ["squash", rng.randf_range(0.5, 1.0) if form in [2, 5] else 1.0],
+  ["core", old], ["limb", young], ["nursery", [Color("ff5c8d"), Color("ff7a5a"), Color("e86bff")][rng.randi() % 3]], ["power", fade_ * rng.randf_range(0.9, 1.5)]]: mat.set_shader_parameter(e[0], e[1])
+ m.material_override = mat
+ var n = Node3D.new()
+ n.add_child(m)
+ # Seen edge on, a second sheet through the first keeps the bulge from vanishing.
+ if form in [2, 5]:
+  for turn in [Vector3(PI / 2, 0, 0), Vector3(0, 0, PI / 2)]:
+   var other = m.duplicate()
+   other.basis = Basis.from_euler(tilt) * Basis.from_euler(turn)
+   n.add_child(other)
+ else: n.add_child(flare(size * 0.2, Color(old, 0.55 * fade_)))
+ return n
 
 func refresh_marks():
  for c in moving.get_children(): c.queue_free()

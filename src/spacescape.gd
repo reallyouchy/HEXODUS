@@ -136,7 +136,7 @@ func tube(r, h, r2 = -1.0):
  c.bottom_radius = r
  c.top_radius = r if r2 < 0 else r2
  c.height = h
- c.radial_segments = 12
+ c.radial_segments = 20
  c.rings = 1
  return c
 
@@ -153,6 +153,21 @@ func hoop(a, b):
  t.ring_segments = 8
  return t
 
+## Lights in the owner's colour at the corners of a craft.
+func lamps(n, tone, spots):
+ for at in spots:
+  part(n, brick(Vector3.ONE * 0.022), skin(tone.lightened(0.35), 0.0, 3.0), at)
+  var f = flare(0.12, Color(tone.lightened(0.3), 0.7))
+  f.position = at
+  n.add_child(f)
+
+func drive(n, at, r):
+ part(n, tube(r * 0.65, 0.09, r), skin(Color("596572")), at, Vector3(PI / 2, 0, 0))
+ part(n, tube(r * 0.8, 0.012), skin(Color("8fd8ff"), 0.0, 3.0), at + Vector3(0, 0, 0.045), Vector3(PI / 2, 0, 0))
+ var f = flare(r * 4.0, Color(0.5, 0.82, 1.0, 0.55))
+ f.position = at + Vector3(0, 0, 0.09)
+ n.add_child(f)
+
 ## Craft and works, all about one unit long, nose towards -Z.
 func craft(kind, tone):
  var n = Node3D.new()
@@ -160,25 +175,56 @@ func craft(kind, tone):
  var dark = skin(Color("596572"))
  var gold = skin(Color("d2a64a"), 0.8)
  var panel = skin(Color("27468c"), 0.7)
+ var foil = skin(Color("e0b45c"), 0.95, 0.06)
+ var glint = skin(Color("bfe9ff"), 0.0, 1.9)
+ var team = skin(tone, 0.3, 0.35)
  var lie = Vector3(PI / 2, 0, 0)
  match kind:
   "station":
-   part(n, hoop(0.42, 0.5), hull)
-   part(n, tube(0.09, 0.7), hull)
-   for k in 4: part(n, tube(0.02, 0.84), dark, Vector3.ZERO, Vector3(PI / 2, k * PI / 4, 0))
-   for s in [-1, 1]: part(n, brick(Vector3(0.9, 0.01, 0.2)), panel, Vector3(0, s * 0.42, 0))
-   part(n, brick(Vector3(0.06, 0.06, 0.06)), skin(tone, 0.0, 2.0), Vector3(0, 0.38, 0))
+   # A turning wheel on spokes, a stack of modules down the middle, wings of panels and a dish.
+   part(n, hoop(0.4, 0.5), hull)
+   part(n, hoop(0.495, 0.51), glint)
+   for k in 12: part(n, brick(Vector3(0.1, 0.075, 0.05)), dark if k % 3 else team, Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * 0.47, Vector3(0, -k * TAU / 12.0, 0))
+   for k in 3: part(n, tube(0.018, 0.84), dark, Vector3.ZERO, Vector3(PI / 2, k * PI / 3, 0))
+   for e in [[0.13, 0.2, 0.0], [0.09, 0.3, 0.22], [0.09, 0.3, -0.22], [0.11, 0.07, 0.38], [0.06, 0.12, -0.42]]: part(n, tube(e[0], e[1]), hull if e[2] != 0.0 else dark, Vector3(0, e[2], 0))
+   part(n, hoop(0.125, 0.14), glint, Vector3(0, 0.05, 0))
+   for s in [-1, 1]:
+    part(n, tube(0.012, 0.62), dark, Vector3(0, s * 0.33, 0), Vector3(0, 0, PI / 2))
+    for u in [-1, 1]:
+     for k in 2: part(n, brick(Vector3(0.21, 0.008, 0.26)), panel, Vector3(u * (0.21 + k * 0.23), s * 0.33, 0))
+   part(n, tube(0.02, 0.05, 0.13), hull, Vector3(0.0, 0.5, 0), Vector3(0, 0, 0.5))
+   lamps(n, tone, [Vector3(0, 0.46, 0), Vector3(0, -0.5, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0)])
   "collector":
-   for x in 3:
-    for y in 3: part(n, brick(Vector3(0.3, 0.3, 0.01)), panel, Vector3((x - 1) * 0.33, (y - 1) * 0.33, 0))
-   part(n, tube(0.05, 0.3), gold, Vector3(0, 0, 0.12), lie)
+   # A flower of six-sided mirrors that feeds one bright eye.
+   for k in 19:
+    var at = [Vector2.ZERO] + range(6).map(func(q): return Vector2.from_angle(q * PI / 3) * 0.2) + range(12).map(func(q): return Vector2.from_angle(q * PI / 6) * (0.4 if q % 2 == 0 else 0.346))
+    var mirror = tube(0.108, 0.008)
+    mirror.radial_segments = 6
+    var p = at[k]
+    part(n, mirror, panel if k % 2 else foil, Vector3(p.x, p.y, -p.length_squared() * 0.55), Vector3(PI / 2, 0, 0))
+   for k in 3: part(n, tube(0.008, 0.46), dark, Vector3(cos(k * TAU / 3) * 0.17, sin(k * TAU / 3) * 0.17, -0.2), Vector3(PI / 2 - sin(k * TAU / 3) * 0.7, cos(k * TAU / 3) * 0.7, 0))
+   part(n, tube(0.05, 0.09), gold, Vector3(0, 0, -0.42), lie)
+   part(n, tube(0.07, 0.24), hull, Vector3(0, 0, 0.13), lie)
+   lamps(n, tone, [Vector3(0, 0, -0.48), Vector3(0, 0, 0.27)])
   "gate":
-   part(n, hoop(0.42, 0.52), dark, Vector3.ZERO, lie)
-   part(n, hoop(0.4, 0.43), skin(Color("7deedb"), 0.0, 2.6), Vector3.ZERO, lie)
+   part(n, hoop(0.4, 0.52), dark, Vector3.ZERO, lie)
+   part(n, hoop(0.385, 0.415), skin(Color("7deedb"), 0.0, 2.6), Vector3.ZERO, lie)
+   for k in 8:
+    var a = k * TAU / 8.0
+    part(n, brick(Vector3(0.12, 0.09, 0.2)), hull if k % 2 else team, Vector3(cos(a), sin(a), 0) * 0.5, Vector3(0, 0, a + PI / 2))
+    part(n, tube(0.012, 0.14, 0.002), glint, Vector3(cos(a), sin(a), 0) * 0.6, Vector3(0, 0, a - PI / 2))
+   var veil = flare(0.86, Color(0.35, 0.95, 0.9, 0.5))
+   n.add_child(veil)
   "probe":
-   part(n, brick(Vector3(0.24, 0.24, 0.3)), gold)
-   part(n, tube(0.26, 0.09, 0.05), hull, Vector3(0, 0, -0.22), lie)
-   for s in [-1, 1]: part(n, brick(Vector3(0.55, 0.01, 0.2)), panel, Vector3(s * 0.42, 0, 0))
+   var bus = tube(0.14, 0.2)
+   bus.radial_segments = 8
+   part(n, bus, foil, Vector3.ZERO, lie)
+   part(n, tube(0.27, 0.09, 0.05), hull, Vector3(0, 0, -0.19), lie)
+   part(n, tube(0.01, 0.16), dark, Vector3(0, 0, -0.28), lie)
+   part(n, tube(0.045, 0.12, 0.07), dark, Vector3(0, 0, 0.16), lie)
+   for s in [-1, 1]: for k in 2: part(n, brick(Vector3(0.23, 0.008, 0.2)), panel, Vector3(s * (0.28 + k * 0.25), 0, 0))
+   part(n, tube(0.006, 0.5), hull, Vector3(0, 0.3, 0.05))
+   lamps(n, tone, [Vector3(0, 0.56, 0.05)])
   "interceptor", "corvette", "monitor", "skirmisher", "liner":
    # The same hulls that stand on the ground, turned to fly nose first and scaled to one length.
    var body = MeshInstance3D.new()
@@ -201,34 +247,72 @@ func craft(kind, tone):
     part(n, tube(0.06, 0.14, 0.08), hull, Vector3(s * 0.09, 0, 0.55), lie)
     part(n, tube(0.05, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(s * 0.09, 0, 0.64), lie)
   "warship":
-   part(n, brick(Vector3(0.18, 0.14, 0.85)), dark)
-   part(n, brick(Vector3(0.1, 0.12, 0.4)), hull, Vector3(0, 0.12, 0.1))
+   # A long armoured prow, turrets fore and aft, a bridge, and four drives.
+   part(n, tube(0.13, 0.62, 0.1), dark, Vector3(0, 0, 0.12), lie)
+   part(n, tube(0.12, 0.36, 0.015), hull, Vector3(0, -0.005, -0.37), Vector3(-PI / 2, 0, 0))
    for s in [-1, 1]:
-    part(n, tube(0.06, 0.5), hull, Vector3(s * 0.2, -0.02, 0.24), lie)
-    part(n, tube(0.05, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(s * 0.2, -0.02, 0.5), lie)
+    part(n, brick(Vector3(0.03, 0.15, 0.66)), hull, Vector3(s * 0.13, 0, 0.08), Vector3(0, s * 0.06, s * 0.25))
+    part(n, brick(Vector3(0.012, 0.05, 0.4)), team, Vector3(s * 0.158, 0.015, 0.08), Vector3(0, s * 0.06, s * 0.25))
+    part(n, brick(Vector3(0.24, 0.018, 0.2)), dark, Vector3(s * 0.25, -0.03, 0.3), Vector3(0, s * 0.5, 0))
+    for u in [-1, 1]: drive(n, Vector3(s * 0.1, u * 0.055, 0.47), 0.05)
+   for z in [-0.18, 0.02, 0.32]:
+    part(n, tube(0.05, 0.04), hull, Vector3(0, 0.13, z))
+    for s in [-1, 1]: part(n, tube(0.009, 0.16), dark, Vector3(s * 0.018, 0.145, z - 0.09), lie)
+   part(n, brick(Vector3(0.08, 0.1, 0.14)), hull, Vector3(0, 0.16, 0.18))
+   part(n, brick(Vector3(0.084, 0.018, 0.1)), glint, Vector3(0, 0.19, 0.15))
+   lamps(n, tone, [Vector3(0, 0.23, 0.2), Vector3(0.36, -0.03, 0.34), Vector3(-0.36, -0.03, 0.34)])
   "battery":
-   part(n, tube(0.16, 0.16), dark)
-   for k in 3: part(n, tube(0.03, 0.55), hull, Vector3((k - 1) * 0.1, 0.06, -0.3), lie)
-   part(n, hoop(0.2, 0.24), skin(tone, 0.2, 0.8))
+   part(n, tube(0.2, 0.1), dark)
+   part(n, tube(0.15, 0.12, 0.11), hull, Vector3(0, 0.1, 0))
+   for k in 2:
+    part(n, tube(0.032, 0.62, 0.024), hull, Vector3((k * 2 - 1) * 0.07, 0.12, -0.33), lie)
+    part(n, tube(0.042, 0.08), dark, Vector3((k * 2 - 1) * 0.07, 0.12, -0.62), lie)
+    part(n, tube(0.02, 0.01), glint, Vector3((k * 2 - 1) * 0.07, 0.12, -0.665), lie)
+   part(n, hoop(0.21, 0.25), team)
+   for s in [-1, 1]: part(n, brick(Vector3(0.3, 0.008, 0.18)), panel, Vector3(s * 0.38, -0.02, 0.05))
+   lamps(n, tone, [Vector3(0, 0.18, 0.08)])
   "mine":
-   part(n, brick(Vector3(0.4, 0.14, 0.4)), dark)
-   for k in 4: part(n, tube(0.03, 0.5), hull, Vector3(0.17 * (1 if k % 2 else -1), -0.24, 0.17 * (1 if k > 1 else -1)))
-   part(n, tube(0.08, 0.5, 0.02), gold, Vector3(0, -0.3, 0), Vector3(PI, 0, 0))
-   part(n, brick(Vector3(0.1, 0.1, 0.1)), skin(tone, 0.0, 1.6), Vector3(0, 0.12, 0))
+   part(n, tube(0.24, 0.1, 0.2), dark)
+   part(n, tube(0.1, 0.14), hull, Vector3(0, 0.12, 0))
+   part(n, hoop(0.1, 0.115), glint, Vector3(0, 0.12, 0))
+   for k in 4:
+    var a = k * PI / 2 + PI / 4
+    part(n, tube(0.022, 0.5), hull, Vector3(cos(a) * 0.26, -0.2, sin(a) * 0.26), Vector3(sin(a) * -0.3, 0, cos(a) * 0.3))
+    part(n, brick(Vector3(0.1, 0.02, 0.1)), dark, Vector3(cos(a) * 0.33, -0.44, sin(a) * 0.33))
+    part(n, brick(Vector3(0.12, 0.12, 0.12)), [gold, team][k % 2], Vector3(cos(k * PI / 2) * 0.24, 0.05, sin(k * PI / 2) * 0.24))
+   part(n, tube(0.06, 0.42, 0.012), gold, Vector3(0, -0.28, 0), Vector3(PI, 0, 0))
+   lamps(n, tone, [Vector3(0, 0.22, 0)])
   "scoop":
-   part(n, tube(0.32, 0.3, 0.1), hull, Vector3(0, 0, -0.2), lie)
-   part(n, tube(0.12, 0.6), dark, Vector3(0, 0, 0.2), lie)
-   for s in [-1, 1]: part(n, tube(0.1, 0.42), gold, Vector3(s * 0.24, 0, 0.2), lie)
+   part(n, tube(0.34, 0.3, 0.1), hull, Vector3(0, 0, -0.22), lie)
+   part(n, hoop(0.32, 0.35), glint, Vector3(0, 0, -0.37), lie)
+   part(n, tube(0.1, 0.62), dark, Vector3(0, 0, 0.2), lie)
+   for k in 3:
+    var a = k * TAU / 3 + PI / 2
+    part(n, tube(0.085, 0.36), gold if k else team, Vector3(cos(a) * 0.19, sin(a) * 0.19, 0.2), lie)
+    drive(n, Vector3(cos(a) * 0.19, sin(a) * 0.19, 0.42), 0.05)
+   lamps(n, tone, [Vector3(0, 0.3, 0.2)])
   "synchrotron":
-   part(n, hoop(0.4, 0.5), dark, Vector3.ZERO, lie)
-   part(n, hoop(0.43, 0.46), skin(Color("ff7ae0"), 0.0, 3.0), Vector3.ZERO, lie)
-   part(n, tube(0.1, 0.24), gold, Vector3.ZERO, lie)
+   part(n, hoop(0.39, 0.5), dark, Vector3.ZERO, lie)
+   part(n, hoop(0.43, 0.505), skin(Color("ff7ae0"), 0.0, 3.0), Vector3.ZERO, lie).scale.y = 0.3
+   for k in 16: part(n, brick(Vector3(0.05, 0.14, 0.15)), hull if k % 4 else team, Vector3(cos(k * TAU / 16), sin(k * TAU / 16), 0) * 0.45, Vector3(0, 0, k * TAU / 16))
+   for k in 2: part(n, tube(0.014, 0.8), dark, Vector3.ZERO, Vector3(0, 0, k * PI / 2))
+   part(n, tube(0.09, 0.28), gold, Vector3.ZERO, lie)
+   lamps(n, tone, [Vector3(0, 0, -0.18), Vector3(0, 0, 0.18)])
   _:
-   part(n, tube(0.12, 0.5), hull, Vector3.ZERO, lie)
-   part(n, tube(0.12, 0.2, 0.03), hull, Vector3(0, 0, -0.35), Vector3(-PI / 2, 0, 0))
-   part(n, tube(0.14, 0.1, 0.07), dark, Vector3(0, 0, 0.3), Vector3(-PI / 2, 0, 0))
-   part(n, tube(0.06, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(0, 0, 0.36), lie)
-   for s in [-1, 1]: part(n, brick(Vector3(0.5, 0.01, 0.16)), panel, Vector3(s * 0.36, 0, 0.05))
+   # A ship of the line of discovery: a cabin, a waist of tanks, radiators and three drives.
+   part(n, tube(0.1, 0.3), hull, Vector3(0, 0, -0.12), lie)
+   part(n, tube(0.1, 0.22, 0.02), hull, Vector3(0, 0, -0.38), Vector3(-PI / 2, 0, 0))
+   part(n, hoop(0.09, 0.108), glint, Vector3(0, 0, -0.24), lie)
+   part(n, hoop(0.09, 0.112), team, Vector3(0, 0, 0.02), lie)
+   part(n, tube(0.035, 0.4), dark, Vector3(0, 0, 0.2), lie)
+   for k in 4:
+    var a = k * PI / 2 + PI / 4
+    part(n, tube(0.055, 0.22), foil if k % 2 else hull, Vector3(cos(a) * 0.085, sin(a) * 0.085, 0.17), lie)
+   for s in [-1, 1]:
+    part(n, brick(Vector3(0.34, 0.008, 0.2)), panel, Vector3(s * 0.28, 0, 0.14), Vector3(0, s * -0.12, 0))
+    part(n, brick(Vector3(0.008, 0.18, 0.16)), hull, Vector3(0, s * 0.2, 0.2))
+   for k in 3: drive(n, Vector3(cos(k * TAU / 3 + PI / 2) * 0.06, sin(k * TAU / 3 + PI / 2) * 0.06, 0.4), 0.05)
+   lamps(n, tone, [Vector3(0.45, 0, 0.14), Vector3(-0.45, 0, 0.14), Vector3(0, 0.3, 0.2)])
  return n
 
 var hulls = {}

@@ -3481,6 +3481,7 @@ func bombard(c, id):
  c.fired = turn
  var n = maxi(4, int((12 + 5 * players[c.owner].age + armor_max(c) * 0.1) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
  v.hp -= n
+ clashed(v.owner, c.at, id, -1, "Catapult" if players[c.owner].age < 8 else "Artillery", "%s fired on your %s for %d%s" % [c.name, unit_name(v).to_lower(), n, "   ·   destroyed" if v.hp <= 0 else ""])
  log_event(v.owner, "%s fired on your %s for %d" % [c.name, unit_name(v).to_lower(), n], v.at)
  log_event(c.owner, "%s fired on a %s for %d%s" % [c.name, v.kind.to_lower(), n, "   ·   destroyed" if v.hp <= 0 else ""])
  if v.hp <= 0:
@@ -3492,10 +3493,15 @@ func bombard(c, id):
 
 ## Remember a computer people's shot so that the screen can show it.
 func shot(owner, from, to, kind, victim):
- if owner >= humans: strikes.append({"from": from, "to": to, "kind": kind, "nuke": false, "back": false, "stopped": false, "owner": owner, "bomb": "", "victim": victim})
+ if owner >= humans and victim >= humans: strikes.append({"from": from, "to": to, "kind": kind, "nuke": false, "back": false, "stopped": false, "owner": owner, "bomb": "", "victim": victim})
 
 ## Strikes from the air this turn, for the screen to show: see Strike.launch.
 var strikes = []
+## Attacks on a human player while the others moved, for the screen to go through one by one.
+var clashes = []
+func clashed(victim, from, to, uid, kind, text):
+ if victim >= 0 and victim < humans and (active >= humans or uid < 0): clashes.append({"victim": victim, "from": from, "to": to, "uid": uid, "kind": kind, "text": text})
+
 ## Great weapons let go since the last picture was drawn.
 var dooms = []
 var flying = false
@@ -3547,6 +3553,7 @@ func attack(u, target, is_city):
  if not is_city: target["morale"] = max(5.0, target.get("morale", 70.0) - 10.0)
  log_event(target.owner, "%s of %s struck your %s for %d" % [unit_name(u), label(p.id), target.name if is_city else unit_name(target).to_lower(), damage], target.at)
  log_event(p.id, "%s dealt %d damage" % [u.kind, damage])
+ clashed(target.owner, u.at, target.at, u.uid, u.kind, "%s of %s struck your %s for %d%s" % [unit_name(u), label(p.id), target.name if is_city else unit_name(target).to_lower(), damage, "" if target.hp > 0 else ("   ·   the city falls" if is_city and dist < 1.5 and storms(u.kind) else ("" if is_city else "   ·   destroyed"))])
  # Only troops who fight hand to hand can take a city. Arrows, bombs and shells leave it defenceless.
  if is_city and target.hp <= 0 and (dist > 1.5 or not storms(u.kind)):
   target.hp = 1

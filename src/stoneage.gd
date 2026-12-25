@@ -46,7 +46,11 @@ static func stone(st, at, size, yaw, seed_value, col = LICHEN, lean = 0.0, squar
  for t in pts:
   var p = [form.call(t[0]), form.call(t[1]), form.call(t[2])]
   var n = (p[2] - p[0]).cross(p[1] - p[0]).normalized()
-  if n.dot(spin * (t[0] + t[1] + t[2])) < 0.0: n = -n
+  # Turned the right way out, so that nobody sees through to the inside of the far face.
+  if n.dot(spin * (t[0] + t[1] + t[2])) < 0.0:
+   n = -n
+   p = [p[0], p[2], p[1]]
+   t = [t[0], t[2], t[1]]
   var shade = col * (0.9 + 0.2 * absf(grain(t[0] * 2.0, seed_value + 5.0)))
   shade.a = 1.0
   for k in 3: corner(st, p[k], n.lerp((spin * t[k]).normalized(), 0.45).normalized(), shade.darkened(0.3 * (1.0 - smoothstep(0.0, 0.35, t[k].y * 0.5 + 0.5))), code)
@@ -140,11 +144,11 @@ static func stage(meshes, people):
  for j in 5: stone(st, Vector3(0.05 * sin(j * 1.35), -0.006, 0.045 * cos(j * 1.35)), Vector3(0.012, 0.018, 0.011), j, 4.0 + j, LICHEN.darkened(0.12), 0.0, 0.3)
  meshes["Standing stone"] = st.commit()
  st = open()
- for row in 5:
-  for k in 9:
-   var f = k / 8.0
-   var tall = lerpf(0.1, 0.045, f) * (0.86 + 0.28 * absf(sin(row * 5.1 + k * 2.7)))
-   stone(st, Vector3((row - 2) * 0.072 + 0.008 * sin(k * 2.1 + row), -0.012, (k - 4) * 0.082 + 0.01 * sin(row * 3.3 + k)), Vector3(0.017, tall + 0.012, 0.014), row + k * 1.7, row * 9.0 + k, LICHEN.lerp(Color("a39c86"), absf(sin(k + row * 2.0)) * 0.6), 0.06 * sin(k * 3.0), 0.5, 0.35)
+ for row in 3:
+  for k in 5:
+   var f = k / 4.0
+   var tall = lerpf(0.062, 0.03, f) * (0.86 + 0.28 * absf(sin(row * 5.1 + k * 2.7)))
+   stone(st, Vector3((row - 1) * 0.082 + 0.008 * sin(k * 2.1 + row), -0.012, (k - 2) * 0.098 + 0.01 * sin(row * 3.3 + k)), Vector3(0.017, tall + 0.012, 0.014), row + k * 1.7, row * 9.0 + k, LICHEN.lerp(Color("a39c86"), absf(sin(k + row * 2.0)) * 0.6), 0.06 * sin(k * 3.0), 0.5, 0.35)
  meshes["Stone alignment"] = st.commit()
  st = open()
  for j in 14:

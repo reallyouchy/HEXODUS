@@ -410,6 +410,7 @@ static func defend(sim, post):
   if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44: continue
   var hurt = (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
   u.hp -= hurt
+  sim.clashed(u.owner, post.at, u.at, -1, "Archers" if f.age < 7 else ("Musketeers" if f.age < 10 else "Artillery"), "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt])
   sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt], u.at)
   sim.bury()
   return

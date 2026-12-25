@@ -267,6 +267,7 @@ static func maul(sim, b, u, rng):
  var hurt = maxi(3, int(might(b) * rng.randf_range(1.1, 1.8)) - int(sim.power(u) * 0.3) * int(sim.UNITS[u.kind][2] > 0))
  u.hp -= hurt
  var who = u.get("person", u.kind)
+ sim.clashed(u.owner, b.at, u.at, -1, b.get("unit", ""), "%s %s your %s%s" % [cap(named(b)), "killed" if u.hp <= 0 else "attacked", who, "" if u.hp <= 0 else " for %d" % hurt])
  if u.hp <= 0:
   sim.units.erase(u)
   sim.log_event(u.owner, "%s killed your %s" % [cap(named(b)), who], u.at)

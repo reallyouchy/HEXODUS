@@ -35,6 +35,8 @@ func missile():
 ## s holds from, to, kind, back and stopped; landed is called at the moment of impact.
 func fly(s, landed = Callable()):
  var plane = g.sim.UNITS[s.kind][7] == "Air"
+ # What troops, guns and ships let fly is drawn with the fight itself.
+ if not plane and g.sim.UNITS[s.kind][7] != "Missile": return g.clash.shoot(s.from, s.to, s.kind, landed)
  var body = MeshInstance3D.new()
  var size = g.scape.width()
  if plane:
