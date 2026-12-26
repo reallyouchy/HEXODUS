@@ -1926,6 +1926,12 @@ func go_to_war():
  if actor and actor in sim.units and sim.prey(actor, at): order(at)
  else: update_map(true)
 
+## A neighbouring tile that cannot be stepped onto at once: another channel, the far side of a cliff, a crossing too
+## dear for the moves that are left. The unit then follows the way that the map shows.
+func roundabout(i):
+ if sim.unit_at(i) or sim.city_at(i) or sim.beast_at(i) or sim.post_at(i): return false
+ return not sim.can_move(actor, i) or actor.mp < mini(sim.moves(actor.owner, actor.kind), sim.move_cost(actor, actor.at, i))
+
 func order(i):
  if actor.has("trade"):
   toast("On a trade route. Cancel it to give other orders")
@@ -1941,15 +1947,16 @@ func order(i):
   elif i in sim.bases(actor):
    aiming = "rebase"
    aim_at(i)
-  elif sim.UNITS[actor.kind][7] == "Missile" and actor.kind in sim.Strike.NUKES: toast("Press Launch, then choose the tile")
+  elif actor.kind in sim.Strike.NUKES or sim.Strike.wronged(sim, actor, i): toast("Press Launch, then choose the tile")
   else:
    aiming = "strike"
    aim_at(i)
   return
- if i not in sim.world.tiles[actor.at].adj and i != actor.at and not sim.prey(actor, i):
+ if i != actor.at and not sim.prey(actor, i) and (i not in sim.world.tiles[actor.at].adj or roundabout(i)):
   var path = sim.find_path(actor, i)
   if not path:
-   toast("No known route there")
+   var why = sim.step(actor, i) if i in sim.world.tiles[actor.at].adj else ""
+   toast(why if why else "No known route there")
    return
   actor.path = path
   sim.follow(actor)
@@ -1961,6 +1968,8 @@ func order(i):
   sim.refresh_vision(sim.p)
   update_map()
   if actor and actor.at != origin: g.walk(actor, origin)
+  elif actor and sim.halted: toast(sim.halted)
+  elif actor and actor.has("path"): toast("The way is set. The unit goes on when it has the moves")
   play_scenes(natural_scenes())
   return
  actor.erase("path")
@@ -2149,12 +2158,12 @@ func play_raids(list, queue):
  var run = raid_run
  var far = g.distance
  g.distance = clampf(g.distance, 3.6, 7.5)
+ raid_screen()
  for n in list.size():
   if raid_skip: break
   var e = list[n]
   raid_go = false
   g.focus(e.to)
-  raid_banner(e, n, list.size())
   await raid_wait(0.7, run)
   if run != raid_run: return
   sfx("whoosh" if e.has("strike") else "battle")
@@ -2181,18 +2190,13 @@ func end_raids():
   raid_box.queue_free()
   raid_box = null
 
-func raid_banner(e, n, many):
- if raid_box: raid_box.queue_free()
+## Nothing covers the map while it shows an attack. A click goes on to the next, Escape, Space or Enter passes over the rest.
+func raid_screen():
  raid_box = Control.new()
  raid_box.size = Vector2(1440, 810)
  raid_box.mouse_filter = Control.MOUSE_FILTER_STOP
  raid_box.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: raid_go = true)
  layer.add_child(raid_box)
- var d = ui.panel(raid_box, 370, 132, 700, 62, Color("4a1b16e8"), Color("ff8a70"), 6)
- ui.icon(d, sim.Emblems.of(sim.title(e.kind)) if sim.UNITS.has(e.kind) else "Military", 14, 12, 38, ui.PALE)
- ui.txt(d, "WHILE THE OTHERS MOVED   ·   %d OF %d" % [n + 1, many], 66, 7, 480, 20, 12, Color("ffb09a"))
- ui.fit(ui.txt(d, e.text, 66, 26, 500, 30, 18, ui.PALE, true), 498)
- ui.btn(d, "Skip", 584, 12, 102, 38, skip_raids, 1, "Escape, Space or Enter. Click anywhere for the next one")
 
 func skip_raids():
  # Every wait ends at once, and what was to follow still follows.
@@ -2926,7 +2930,7 @@ func supply():
  if actor.supply!=-1:actor.supply=-1
  else:
   var msg=sim.establish(actor)
-  toast(msg if msg else "Supply route open from "+sim.label_city(actor.supply))
+  toast(msg if msg else "Supply route from %s opens in %d turns"%[sim.label_city(actor.supply),sim.supply_wait(actor)])
  rebuild()
 
 var city_tab = "Production"
@@ -5462,7 +5466,7 @@ var guide_sub = ""
 var guide_pick = ""
 var guide_query = ""
 const GUIDE = [
- ["Aircraft, missiles and nuclear arms", "A nuclear blast levels seven tiles, all but the wonders, and leaves radioactive ash that harms units and cities for 8 to 12 turns. Missiles can be sent to any tile in range. Aircraft and missiles live in cities. Select one and press Attack or Launch: a red arc follows the pointer to show the flight, and a click sends it. Aircraft strike a tile, defend the skies within six tiles of their city, or patrol a tile, and are home again before the turn ends. Missiles and bombs are used up. The first atomic bomb needs a bomber in the same city to carry it. Nuclear missiles launch from a missile silo near their city, from a submarine that has taken one aboard, or from an aircraft. A nuclear blast kills everyone on the tile, burns the land around it and turns the world against you. Bombing leaves a city defenceless, but only melee troops at its gates can take it."],
+ ["Aircraft, missiles and nuclear arms", "A nuclear blast levels seven tiles, all but the wonders, and leaves radioactive ash that harms units and cities for 8 to 12 turns. Missiles and nuclear arms can be sent to any tile in range, with or without a war. Using one is an act of war against everyone it hits. Aircraft and missiles live in cities. Select one and press Attack or Launch: a red arc follows the pointer to show the flight, and a click sends it. Aircraft strike a tile, defend the skies within six tiles of their city, or patrol a tile, and are home again before the turn ends. Missiles and bombs are used up. The first atomic bomb needs a bomber in the same city to carry it. Nuclear missiles launch from a missile silo near their city, from a submarine that has taken one aboard, or from an aircraft. A nuclear blast kills everyone on the tile, burns the land around it and turns the world against you. Bombing leaves a city defenceless, but only melee troops at its gates can take it."],
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP."],
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
@@ -5484,14 +5488,14 @@ const GUIDE = [
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Nobody knows what a mine will strike until it is dug: copper, tin, iron, coal, silver, gold, gems or nothing, by the kind of ground. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines run from city to city like a road, tile by tile, and every city on the same grid shares what its stations have to spare. A fusion plant burns helium-3 for 420 MW instead of 260, and an antimatter reactor gives 900 MW a gram at a time. Railways carry goods and troops fastest. A water main brings fresh water from a city that has it to one that has none. Pillaging or bombing a tile cuts whatever runs through it. A fully powered city makes 12% more industry and 20% more science."],
- ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
+ ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering","Hunt or gather brings home one thing the land offers, by chance: game, fruit, wood, stone or whatever deposit lies there. After Stone Tools, hunters carry axes and can also choose to cut wood or quarry stone. The band keeps what it finds in its own stockpile. Inside a settlement's territory, Deposit stockpile hands it to your people, which takes no movement. Food feeds the nearest settlement and materials go into its stores. Before your first settlement, discoveries draw on what your bands carry. Each hunt heals a band by 15 HP, and 10 more per point of local food. Fire is learned by gathering on a food resource or killing a wild animal, and Seafaring by gathering beside a river, a wetland or the sea."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are studying, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],
  ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. The tabs along the top go from age to age. Choose Study to begin, or set a goal and the way there is studied step by step. The square arrow beside the study box unfolds a list of everything you could study, with what each one gives and where it leads. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
- ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with Celestial Navigation or the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
+ ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
@@ -5501,7 +5505,7 @@ const GUIDE = [
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
- ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. Mountains, enemy troops and unsailed water block it. Select the unit to see its route in green."],
+ ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A new route takes as many turns to open as the way costs in movement: six tiles of plains take six turns. It then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns."],
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
@@ -5523,7 +5527,7 @@ The Arms tab holds the great weapons: space lasers, orbital strikes, disasters o
 
 Other peoples live far from your home. They began at different times, and some still work stone while others hold whole reaches of the galaxy. Those without radio can be greeted and traded with. Those with ships will quarrel over borders. A fleet can assault their home; if it falls, its worlds and goods are yours. Turn all of them off with Aliens in the game setup."],
  ["Barbarians", "Hostile bands raid from their camps and answer to no people. Each camp has a name and a chief of its own. Select a camp to meet the chief, see what the band has taken and offer a ransom. Clear the camp and the raids end."],
- ["Attacks while you wait", "When others strike you between your turns, the view goes to each fight in turn and shows it. Press Skip, Escape, Space or Enter to pass over the rest."],
+ ["Attacks while you wait", "When others strike you between your turns, the view goes to each fight in turn and shows it. Click for the next one, or press Escape, Space or Enter to pass over the rest."],
  ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest standing wins."],
  ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave. A victory or defeat never overwrites it: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]

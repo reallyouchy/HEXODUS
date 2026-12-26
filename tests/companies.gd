@@ -16,7 +16,7 @@ func run():
 	sim.setup(78, 0, 1, {"minors": 0})
 	var W = sim.Warfare
 	var names = W.COUNSEL.keys()
-	check(names.size() == 27, "there should be 27 companies, not %d" % names.size())
+	check(names.size() == 24, "there should be 24 companies, not %d" % names.size())
 	var meshes = {}
 	var scene = preload("res://art/legion.glb").instantiate()
 	for m in scene.get_children(): meshes[str(m.name)] = m
@@ -38,7 +38,7 @@ func run():
 		if next[1]:
 			check(sim.UNITS[next[1]][2] > d[2], "%s: retrains as something no stronger" % k)
 			check(row_of(sim, next[0])[1] > age, "%s: is out of date within its own age" % k)
-	for a in 15: check(ages.get(a, 0) in [1, 2], "age %d has %d companies" % [a, ages.get(a, 0)])
+	for a in 15: check(ages.get(a, 0) in ([0, 1, 2] if a in [2, 3] else [1, 2]), "age %d has %d companies" % [a, ages.get(a, 0)])
 	scene.free()
 	# Any leader who has reached the discovery, and not yet what replaces it, may order the company.
 	var p = sim.p

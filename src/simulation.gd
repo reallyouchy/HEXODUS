@@ -2289,7 +2289,7 @@ func route_value():
 ## Value grows with distance, the partner's size, goods you lack, markets and harbors. Enemy troops
 ## standing on a lane cut it until they leave.
 func lane_path(a, b):
- var sail = int(has("Seafaring")) + int(has("Sailing") and (has("Celestial Navigation") or has("Compass")))
+ var sail = int(has("Seafaring")) + int(has("Sailing") and has("Compass"))
  var key = Vector3i(a.at, b.at, sail)
  if not lane_cache.has(key): lane_cache[key] = trace_lane(a, b, sail)
  return lane_cache[key]
@@ -2499,6 +2499,13 @@ func remember(f, who, amount, note):
  if not f.has("memory"): f.memory = []
  f.memory.push_front("Turn %d   ·   %s" % [turn, note])
  if f.memory.size() > 6: f.memory.pop_back()
+
+## An act of war: the peace ends at once, whatever was agreed.
+func provoke(id):
+ if id == p.id or id in p.war: return
+ diplomacy(id, "Declare war")
+ if id not in p.war: p.war.append(id)
+ if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
 
 func diplomacy(id, choice, approved = false):
  if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
@@ -2853,9 +2860,11 @@ func person_ready(u):
 
 ## Hunter-gatherers live off the land like soldiers do, so beyond home ground they need a supply line as well.
 func self_fed(k): return k in CIVIL and k != "Hunter-gatherer"
+## Turns until a new supply route starts to deliver.
+func supply_wait(u): return maxi(0, u.get("supply_due", 0) - turn) if u.supply != -1 else 0
 func supplied(u):
  if self_fed(u.kind) or UNITS[u.kind][7] in ["Air", "Space", "Missile"] or Gifts.can(self, players[u.owner], "nosupply"): return true
- return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and not supply_path(u).is_empty())
+ return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and supply_wait(u)==0 and not u.get("unpaid",false) and not supply_path(u).is_empty())
 
 ## Supply comes for free only inside home territory. Beyond it a route must run from a settlement center:
 ## up to 6 tiles for 1 food a turn before coinage, and up to 12 for 1 gold afterwards.
@@ -2865,7 +2874,8 @@ func supply_cost(f):
  if rule_bonus(f,"supply"):return 0
  return 2 if statecraft.active(self,"Arms limitation") else 1
 
-func supply_path(u,from=-1):
+## The way from a settlement to a unit, or [] if there is none in range. Enemies on the way can be left out of account.
+func supply_path(u,from=-1,heed=true):
  if from<0:from=u.supply
  var home_town=city_at(from)
  if home_town==null or home_town.owner!=u.owner:return []
@@ -2874,7 +2884,7 @@ func supply_path(u,from=-1):
  var sail=sailing(f)>=(1 if light(u.kind) else 2) or UNITS[u.kind][7]=="Sea"
  var hostile={}
  for v in units:
-  if v.owner in f.war:hostile[v.at]=true
+  if heed and v.owner in f.war:hostile[v.at]=true
  var parent={from:-1}
  var ring_now=[from]
  for depth in limit+1:
@@ -2890,13 +2900,19 @@ func supply_path(u,from=-1):
    for j in world.tiles[i].adj:
     if j in parent:continue
     var t=world.tiles[j]
-    if j!=u.at and (t.kind in ["Mountains","Volcano"] and not world.hallowed(j) or world.barred(j) or hostile.has(j) or (world.waterway(j) and not sail)):continue
+    if j!=u.at and (t.kind in ["Mountains","Volcano"] and not world.hallowed(j) or world.barred(j) or hostile.has(j) or (world.waterway(j) and not sail) or (t.kind=="Deep ocean" and not has("Compass",f))):continue
     parent[j]=i
     next.append(j)
   ring_now=next
  return []
 
-## Open a supply route from whichever settlement reaches the unit by the shortest road.
+## Turns to lay a route: what the way would cost this unit to walk, one turn for each movement.
+func supply_toil(u,path):
+ var n=0
+ for k in range(1,path.size()):n+=move_cost(u,path[k-1],path[k])
+ return maxi(1,n)
+
+## Open a supply route from whichever settlement can lay it soonest. It then stays until the unit is out of range.
 func establish(u):
  if self_fed(u.kind):return "Civilians need no supply route"
  if world.tiles[u.at].owner==u.owner:return "Already supplied inside your territory"
@@ -2904,26 +2920,35 @@ func establish(u):
  for c in towns(u.owner):
   if world.near(c.at,u.at)>supply_range(players[u.owner])+1.:continue
   var path=supply_path(u,c.at)
-  if path and (best.is_empty() or path.size()<best.size()):best=path
+  if path and (best.is_empty() or supply_toil(u,path)<supply_toil(u,best)):best=path
  if best.is_empty():return "No settlement within %d tiles can reach this unit"%supply_range(players[u.owner])
  u.supply=best[0]
+ u.supply_due=turn+supply_toil(u,best)
+ u.erase("unpaid")
  return ""
 
 func pay_supply(u):
  if self_fed(u.kind):u.supply=-1
  if u.supply==-1 or world.tiles[u.at].owner==u.owner:return
+ if supply_path(u,-1,false).is_empty():
+  u.supply=-1
+  u.erase("unpaid")
+  log_event(p.id,"Supply to %s was cut   ·   out of range"%unit_name(u))
+  return
+ # Nothing is owed before the route is open or while enemies stand across it.
+ if supply_wait(u)>0 or supply_path(u).is_empty():return
  var why=""
  var price=supply_cost(p)
  var from=city_at(u.supply)
- if supply_path(u).is_empty():why="out of reach"
- elif has("Currency"):
+ if has("Currency"):
   if p.stock.Gold<price:why="no gold left"
   else:p.stock.Gold-=price
  elif (at_hand(from,"Wood") if from and from.owner==p.id else held(p,"Wood"))<price:why="no wood left"
  else:spend(p,"Wood",price,from)
- if why:
-  u.supply=-1
-  log_event(p.id,"Supply to %s was cut   ·   %s"%[unit_name(u),why])
+ # The route stays, but nothing travels along it until it is paid for again.
+ if why and not u.get("unpaid",false):log_event(p.id,"Supply to %s has stopped   ·   %s"%[unit_name(u),why])
+ if why:u.unpaid=true
+ else:u.erase("unpaid")
 
 func label_city(at):
  var c=city_at(at)
@@ -2989,9 +3014,11 @@ func passable(u, id, origin = -1):
  if tile.get("bio", "") == "Sea ice": return false
  # A town that an older game let grow on a wonder can still be reached.
  if world.barred(id) and city_at(id) == null: return false
+ var here = world.tiles[origin]
+ # Nobody steers out of sight of land without a compass. Whoever is already out there may still come home.
+ if tile.kind == "Deep ocean" and here.kind != "Deep ocean" and not has("Compass", players[u.owner]): return false
  if mode == "Sea": return world.sailing_link(origin, id)
 
- var here = world.tiles[origin]
  # Nobody goes down a cliff to a boat or up one from it, not even at a town.
  if tile.water != here.water and world.edge_cliff(origin, id): return false
  if tile.water and tile.kind == "Lake" and light(u.kind) and Gifts.can(self, players[u.owner], "lakecity"): return true
@@ -3084,6 +3111,13 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
   if town.owner != u.owner: blocked[town.at] = true
  for b in beasts:
   if b.at in f.vision: blocked[b.at] = true
+ # The same rules step() goes by: armed units do not march through free towns, and an escort comes along.
+ if UNITS[u.kind][2] > 0:
+  for q in posts: if not q.get("fallen", false): blocked[q.at] = true
+ var pal = Siege.partner(self, u)
+ # Own units that have spent their moves cannot make room this turn. Go round them where that is not far.
+ var parked = {}
+ for v in units: if v.owner == u.owner and v != u and v.mp <= 0 and Siege.slot(self, v) == Siege.slot(self, u): parked[v.at] = true
  var parent = {u.at: -1}
  var dist = {u.at: 0}
  var buckets = [[u.at]]
@@ -3110,8 +3144,8 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
     var known: int = dist.get(n, 1000000)
     if spent + 1 >= known or (explored and not seen.has(n)): continue
     if n != goal and blocked.has(n): continue
-    if not passable(u, n, here): continue
-    var alt: int = spent + move_cost(u, here, n)
+    if not passable(u, n, here) or pal and not passable(pal, n, here): continue
+    var alt: int = spent + move_cost(u, here, n) + (3 if parked.has(n) else 0) + (1 if ground[n].kind == "Deep ocean" else 0)
     if alt >= known: continue
     dist[n] = alt
     parent[n] = here
@@ -3142,19 +3176,29 @@ func path_turns(u, path):
  return out
 
 ## Walk a unit along its stored route while it has moves. Stops when blocked or on arrival.
+## What stopped the last march short, for the player to read.
+var halted = ""
 func follow(u):
+ halted = ""
  var path = u.get("path", [])
  while path.size() and u.mp > 0 and u in units:
   var next = path[0]
+  # Whoever shoots does so as soon as the end of the road is in range, as the map shows.
+  if path.size() > 1 and UNITS[u.kind][3] > 1 and prey(u, path.back()):
+   halted = step(u, path.back())
+   path.clear()
+   break
   var foe = unit_at(next)
   var town = city_at(next)
   if path.size() > 1 and ((foe and foe.owner != u.owner) or (town and town.owner != u.owner)):
    path.clear()
    break
   if u.mp < mini(moves(u.owner, u.kind), move_cost(u, u.at, next)): break
-  if step(u, next) != "":
+  halted = step(u, next)
+  if halted != "":
    # A friend in the way may move on by next turn. Anything else ends the march.
-   if path.size() < 2 or Siege.mate(self, u, next) == null: path.clear()
+   if Siege.mate(self, u, next) == null: path.clear()
+   else: halted = "One of your units is in the way. This one goes on next turn"
    break
   path.pop_front()
  if path.is_empty(): u.erase("path")
@@ -3474,12 +3518,14 @@ func bombard_targets(c):
   if (v.owner in f.war or Intrigue.outlaw(self, f, v)) and v.at not in out and world.near(c.at, v.at) <= TOWN_RANGE + 0.44 and f.vision.has(v.at) and not civilian(v) and not Strike.flies(self, v) and city_at(v.at) == null: out.append(v.at)
  return out
 
+func town_blow(c, v): return maxi(4, int((12 + 5 * players[c.owner].age + armor_max(c) * 0.1) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
+
 func bombard(c, id):
  if c.get("fired", -1) == turn: return "This city has already fired this turn"
  if id not in bombard_targets(c): return "No enemy troops there within %d tiles" % TOWN_RANGE
  var v = units.filter(func(u): return u.at == id and (u.owner in players[c.owner].war or Intrigue.outlaw(self, players[c.owner], u)) and not civilian(u))[0]
  c.fired = turn
- var n = maxi(4, int((12 + 5 * players[c.owner].age + armor_max(c) * 0.1) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
+ var n = town_blow(c, v)
  v.hp -= n
  clashed(v.owner, c.at, id, -1, "Catapult" if players[c.owner].age < 8 else "Artillery", "%s fired on your %s for %d%s" % [c.name, unit_name(v).to_lower(), n, "   ·   destroyed" if v.hp <= 0 else ""])
  log_event(v.owner, "%s fired on your %s for %d" % [c.name, unit_name(v).to_lower(), n], v.at)
@@ -4419,6 +4465,10 @@ func ai():
     launch_mission(plan[0], target)
     break
 
+## The open ocean wears down every hull, supplied or not. Merchants on their routes know the way.
+const DEEP_TOLL = 15
+func in_deep(u): return world.tiles[u.at].kind == "Deep ocean" and UNITS[u.kind][7] in ["Sea", "Land", "Armor", "Siege"] and u.kind not in ["Helicopter", "Recon drones"] and not u.has("trade")
+
 func finish_player():
  shifts.clear()
  if p.get("gov_free",0)<=turn:p.gov_offer=[]
@@ -4457,14 +4507,16 @@ func finish_player():
  if has("Currency") and p.bank > 0: p.bank += max(1, int(p.bank * 0.04))
  for u in troops(p.id):
   pay_supply(u)
+  var adrift = in_deep(u)
   if supplied(u):
-   u.hp = min(100, u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
+   if not adrift: u.hp = min(100, u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
    u.morale = min(80.0, u.get("morale", 70.0) + 3.0)
   else:
    u.hp -= roundi(Life.loss(self, u) * (0.5 if Gifts.trained(u, "forage") else 1.0))
    # A people with no home yet grows weak without food, but it does not starve to the last soul.
    if u.kind == "Hunter-gatherer" and towns(p.id).is_empty(): u.hp = maxi(u.hp, 15)
    u.morale = max(10.0, u.get("morale", 70.0) - 4.0)
+  if adrift: u.hp -= DEEP_TOLL
   var budget = pace(u) - u.get("travel_debt", 0)
   u.mp = maxi(0, budget)
   u.travel_debt = maxi(0, -budget)

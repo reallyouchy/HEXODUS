@@ -179,3 +179,66 @@ static func forecast(sim, u, target, is_city):
  var taken = 0
  if sim.world.near(u.at, target.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Missile", "Air"]: taken = answer(sim, u, target, is_city, ours, theirs)
  return [int(dealt), int(taken), mods[2]]
+
+## What an order to attack this tile would bring, in words: [lines, whether the unit would fall], or [] when there is
+## nobody there to fight. A unit that has to walk first is judged from where it would stand.
+static func outlook(sim, u, id, from = -1):
+ if sim.UNITS[u.kind][2] <= 0 and u.kind not in sim.Strike.NUKES: return []
+ var f = sim.players[u.owner]
+ var peace = func(who): return ["An act of war against " + " and ".join(who.map(func(k): return sim.label(k)))] if who else []
+ var new_war = sim.Strike.wronged(sim, u, id)
+ if u.kind in sim.Strike.NUKES: return [["Levels this tile and all around it"] + peace.call(new_war), false]
+ var me = u
+ if from >= 0 and from != u.at:
+  me = u.duplicate()
+  me.at = from
+ var seen = f.vision.has(id)
+ var c = sim.city_at(id)
+ var q = sim.post_at(id)
+ var foe = null
+ if seen and c == null:
+  for v in sim.units:
+   if v.at != id or v.owner == u.owner or v.get("aboard", -1) >= 0 or sim.Strike.flies(sim, v): continue
+   if foe == null or fights(sim, v) and not fights(sim, foe): foe = v
+ var close = sim.world.near(me.at, id) < 1.5 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
+ var health = func(name, was, now): return "%s %d → %s" % [name, was, "%d HP" % now if now > 0 else "destroyed"]
+ if foe and sim.civilian(foe) and close: return [["Captures the " + sim.unit_name(foe)] + peace.call([] if sim.Intrigue.fair(sim, u, foe) else [foe.owner]), false]
+ if c and c.owner != u.owner or foe:
+  var target = foe if foe else c
+  var town = foe == null
+  var r = forecast(sim, me, target, town)
+  var dealt = r[0]
+  var left = target.hp - dealt
+  var result
+  if town:
+   # The walls take their share first.
+   var mods = sim.combat_mods(me, target, true)
+   var hit = sim.Siege.batter(sim, target, blow(strength(sim, me) * mods[0], sim.Siege.strength(sim, target) * mods[1]), sim.UNITS[u.kind][7])
+   left = target.hp - hit[1]
+   result = "Takes the city" if left <= 0 and close and sim.storms(u.kind) else "%s %d → %d HP" % [target.name, target.hp, maxi(1, left)]
+   if hit[0]: result += "   ·   walls −%d" % hit[0]
+  else: result = health.call(sim.unit_name(target), target.hp, left)
+  var lines = ["Deals %d   ·   %s" % [dealt, result], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
+  if r[2]: lines.append("   ·   ".join(r[2].slice(0, 3)))
+  if not new_war and target.owner not in f.war and not (foe and sim.Intrigue.fair(sim, u, foe)): new_war = [target.owner]
+  return [lines + peace.call(new_war), u.hp - r[1] <= 0]
+ if q and not q.get("fallen", false):
+  var r = sim.Clans.brunt(sim, me, q)
+  var lines = ["Deals %d   ·   %s" % [r[0], "%s %d → %d HP" % [q.label, q.hp, maxi(0, q.hp - r[0])]], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
+  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0]
+ var b = sim.beast_at(id) if seen else null
+ if b:
+  # Beasts and raiders are never quite predictable, so both ends are given.
+  var r = sim.Wildlife.brunt(sim, me, b)
+  var lines = ["Deals %d to %d   ·   %s" % [r[0], r[1], "destroyed" if b.hp <= r[0] else ("may be destroyed" if b.hp <= r[1] else "%d of %d left" % [b.hp - r[0], sim.Wildlife.full(b)])]]
+  if b.hp > r[0]: lines.append("Takes %d to %d if it survives" % [r[2], r[3]] if r[3] else "Takes no damage")
+  return [lines, b.hp > r[0] and u.hp <= r[3]]
+ return [peace.call(new_war), false] if new_war else []
+
+## The same for a city that fires on troops near it.
+static func town_outlook(sim, c, id):
+ for v in sim.units:
+  if v.at == id and not sim.civilian(v) and (v.owner in sim.players[c.owner].war or sim.Intrigue.outlaw(sim, sim.players[c.owner], v)):
+   var n = sim.town_blow(c, v)
+   return [["Deals %d   ·   %s %d → %s" % [n, sim.unit_name(v), v.hp, "%d HP" % (v.hp - n) if v.hp > n else "destroyed"], "Takes no damage"], false]
+ return []

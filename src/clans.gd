@@ -256,16 +256,22 @@ static func release(sim, post):
 ## Their walls and spears, which grow with the age of the attacker.
 static func guard(f, post): return (16.0 + 7.0 * f.age if post.type in ["Envoy", "Free"] else 10.0 + 4.0 * f.age) + 0.1 * post.hp
 
+## A blow against a small power: [damage dealt, damage taken].
+static func brunt(sim, u, post):
+ var might = maxf(1.0, sim.power(u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
+ var wall = guard(sim.players[u.owner], post)
+ var close = sim.world.near(u.at, post.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
+ return [clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100), clampi(roundi((20.0 if sim.UNITS[u.kind][3] > 1 else 30.0) * wall / might), 5, 55) if close else 0]
+
 ## Troops, ships, guns and aircraft strike a city state or a camp. Only troops at the gates can take it.
 static func assault(sim, u, post):
  var f = sim.players[u.owner]
- var might = maxf(1.0, sim.power(u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
- var wall = guard(f, post)
+ var due_ = brunt(sim, u, post)
  var close = sim.world.near(u.at, post.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
  u.mp = 0
  u.xp += 2
- if close: u.hp -= clampi(roundi((20.0 if sim.UNITS[u.kind][3] > 1 else 30.0) * wall / might), 5, 55)
- var hurt = clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100)
+ u.hp -= due_[1]
+ var hurt = due_[0]
  post.hp -= hurt
  sim.log_event(f.id, "%s dealt %d damage to %s" % [sim.unit_name(u), hurt, post.label])
  if post.hp <= 0 and not (close and (sim.storms(u.kind) or post.type == "Warden")):
