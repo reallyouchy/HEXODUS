@@ -13,7 +13,7 @@ static func show(app):
  for i in E.STAGES.size():
   var s = E.STAGES[i]
   var open = i <= at
-  var b = ui.panel(d, 24 + i * 171, 82, 165, 84, Color("7a6420c0") if i == at else ui.BLUE, ui.GOLD if i == at else ui.LINE, 5)
+  var b = ui.panel(d, 24 + i * 171, 82, 165, 84, Color("e6bb4ce0") if i == at else ui.BLUE, ui.GOLD if i == at else ui.LINE, 5)
   b.tooltip_text = "%s\n%s" % [s[3], "Opened by " + s[1] if s[1] else "Where every people begins"]
   b.modulate.a = 1.0 if open else 0.55
   ui.icon(b, s[2], 10, 12, 32, ui.GOLD if open else ui.MUTED)
@@ -27,10 +27,10 @@ static func show(app):
  var past = p.get("inflation_log", [])
  var plot = ui.put(left, Control.new(), 16, 104, 360, 96)
  plot.draw.connect(func():
-  plot.draw_rect(Rect2(0, 0, 360, 96), Color("0a1b1e90"))
+  plot.draw_rect(Rect2(0, 0, 360, 96), ui.well())
   var top = maxf(12.0, past.max() * 1.15) if past else 12.0
-  for v in [0.0, 5.0, 10.0]: plot.draw_line(Vector2(0, 92 - 88 * v / top), Vector2(360, 92 - 88 * v / top), Color(ui.MUTED, 0.3), 1.0)
-  if past.size() > 1: plot.draw_polyline(PackedVector2Array(range(past.size()).map(func(i): return Vector2(360.0 * i / (past.size() - 1), 92 - 88 * maxf(0.0, past[i]) / top))), ui.GOLD, 2.0, true))
+  for v in [0.0, 5.0, 10.0]: plot.draw_line(Vector2(0, 92 - 88 * v / top), Vector2(360, 92 - 88 * v / top), Color(ui.word(ui.MUTED), 0.3), 1.0)
+  if past.size() > 1: plot.draw_polyline(PackedVector2Array(range(past.size()).map(func(i): return Vector2(360.0 * i / (past.size() - 1), 92 - 88 * maxf(0.0, past[i]) / top))), ui.word(ui.GOLD), 2.0, true))
  ui.txt(left, "WHAT MOVES THEM", 16, 210, 300, 22, 13, ui.GOLD)
  var y = 236
  var list = E.drivers(sim, p)
@@ -72,7 +72,7 @@ static func show(app):
  ui.txt(right, "ECONOMIC DISASTERS", 16, 8, 300, 22, 13, ui.GOLD)
  y = 34
  if p.get("crisis", {}):
-  var now = ui.panel(right, 12, y, 360, 66, Color("5a2219d8"), Color("ff8a70"), 4, false)
+  var now = ui.panel(right, 12, y, 360, 66, Color("f4bfa8e0"), Color("ff8a70"), 4, false)
   ui.icon(now, "Economy", 12, 16, 34, Color("ffb09a"))
   ui.txt(now, p.crisis.kind, 56, 6, 290, 28, 18, ui.PALE, true)
   ui.txt(now, "%d more turns   ·   income %d%% lower" % [maxi(1, p.crisis.until - sim.turn), int(100 * E.DISASTERS[p.crisis.kind][3])], 56, 34, 296, 22, 13, Color("ffc9ba"))
@@ -97,6 +97,7 @@ static func deposit_box(app, parent, x, y, w):
  ui.txt(parent, "BANK   ·   %d SAVED   ·   +%d A TURN" % [p.bank, maxi(1, int(p.bank * 0.04)) if p.bank else 0], x, y, w, 22, 13, ui.GOLD)
  var field = ui.put(parent, LineEdit.new(), x, y + 26, w * 0.3, 36, true)
  field.text = str(app.bank_sum)
+ ui.ink(field)
  field.placeholder_text = "Amount"
  field.max_length = 7
  field.alignment = HORIZONTAL_ALIGNMENT_CENTER

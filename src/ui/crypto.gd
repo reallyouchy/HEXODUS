@@ -19,6 +19,7 @@ static func show(app):
   ui.txt(d, "NAME", 340, 300, 320, 24, 13, ui.GOLD, false, 1)
   var field = ui.put(d, LineEdit.new(), 340, 328, 320, 44, true)
   field.text = draft
+  ui.ink(field)
   field.max_length = 14
   field.alignment = HORIZONTAL_ALIGNMENT_CENTER
   field.add_theme_font_override("font", ui.BODY)
@@ -36,11 +37,11 @@ static func show(app):
  ui.txt(left, "%d gold" % now, 370, 12, 170, 40, 26, ui.PALE, true, 2)
  var plot = ui.put(left, Control.new(), 20, 92, 520, 250)
  plot.draw.connect(func():
-  plot.draw_rect(Rect2(0, 0, 520, 250), Color("0a2b3080"))
+  plot.draw_rect(Rect2(0, 0, 520, 250), ui.well())
   var top = maxf(20.0, c.past.max() * 1.15)
-  for k in [0.25, 0.5, 0.75]: plot.draw_line(Vector2(0, 250 * k), Vector2(520, 250 * k), Color(ui.MUTED, 0.2), 1.0)
-  if c.past.size() > 1: plot.draw_polyline(PackedVector2Array(range(c.past.size()).map(func(i): return Vector2(520.0 * i / (c.past.size() - 1), 250.0 - 250.0 * c.past[i] / top))), ui.GOLD, 2.0, true)
-  plot.draw_string(ui.BODY, Vector2(6, 16), "%d" % int(top), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ui.MUTED))
+  for k in [0.25, 0.5, 0.75]: plot.draw_line(Vector2(0, 250 * k), Vector2(520, 250 * k), Color(ui.word(ui.MUTED), 0.2), 1.0)
+  if c.past.size() > 1: plot.draw_polyline(PackedVector2Array(range(c.past.size()).map(func(i): return Vector2(520.0 * i / (c.past.size() - 1), 250.0 - 250.0 * c.past[i] / top))), ui.word(ui.GOLD), 2.0, true)
+  plot.draw_string(ui.BODY, Vector2(6, 16), "%d" % int(top), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ui.word(ui.MUTED)))
  ui.txt(left, "%+.1f%% since last turn   ·   used by %d of %d peoples" % [100.0 * (c.price / maxf(0.01, before) - 1.0), L.members(sim).size(), sim.players.size()], 20, 350, 520, 26, 15, ui.SEA if c.price >= before else Color("ff9783"))
  ui.txt(left, "The price rises as more peoples use it and swings every turn. Between its users, trade routes earn a tenth more, and nobody loses gold to foreign money.", 20, 382, 520, 56, 14, ui.MUTED, false, 0, true)
  var right = ui.panel(d, 612, 138, 356, 450, ui.BLUE, ui.LINE, 5, false)

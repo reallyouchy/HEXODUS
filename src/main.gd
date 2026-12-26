@@ -3382,31 +3382,23 @@ func knowledge():
  tree_touches.clear()
  tree_pinching = false
  tree_press = null
- var glows = []
  for name in tree_map.pos:
   var n = lore.nodes[name]
   var at = tree_map.pos[name]
   var known = name in p.tech
   var st = lore.status(sim, p, name, ctx)
-  # Gold is learned, a slow glow is ready to learn, plain teal waits on its requirements and dim teal lies in the future.
+  # Gold is learned, a bright edge is ready to learn, plain teal waits on its requirements and dim teal lies in the future.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   var chosen_card = name == tree_sel
-  # What is being researched now stands in steady gold light, with its progress and the turns left.
+  # What is being researched now has a brighter square, a thick gold edge and its name on gold, with its progress and the turns left.
   var going = name == p.target and not known and lore.begun(p, name)
-  if look == "ready" or going:
-   var glow = ui.GOLD if going else ui.SEA
-   var halo = ui.put(canvas, Panel.new(), at.x - 7, at.y - 7, 78, 78)
-   var ring = ui.box(Color(glow, 0.35 if going else 0.2), Color(glow, 1.0 if going else 0.8), 11, 4 if going else 2)
-   ring.shadow_color = Color(glow, 0.8 if going else 0.55)
-   ring.shadow_size = 26 if going else 15
-   halo.add_theme_stylebox_override("panel", ring)
-   if not going: glows.append(halo)
   var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
   # Every icon is the same teal. The square and its edge tell what is known (gold edge), ready, open or far off.
   var fill = {"gold": Color("17555a"), "ready": Color("1d6468"), "open": Color("174b51"), "future": Color("12343a")}[look]
+  if going: fill = Color("2f8286")
   var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
-  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else (2 if known else 1)))
+  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (ui.GOLD if name == p.target and not known else edge), 6, 5 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
   ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.SEA)
   if going:
    var wide = minf(180.0, ceilf(ui.BODY.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 22)
@@ -3416,8 +3408,8 @@ func knowledge():
    ui.txt(card, "Researching   ·   %d turn%s" % [left, "" if left == 1 else "s"], -68, 97, 200, 18, 13, ui.GOLD, false, 1)
    ui.meter(card, 7, 54, 50, lore.done(p, name), ui.GOLD)
   else: ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  tree_cards[name] = [card, known, st[1], look == "ready" or going]
- # The outline under the pointer lies exactly on the edge of the square, or on the glow around it.
+  tree_cards[name] = [card, known, st[1]]
+ # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
  tree_rim.visible = false
  # The name of each age stays in sight at the top, however far down the page is.
@@ -3427,10 +3419,6 @@ func knowledge():
   ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 5, lane[2] - 4, 26, 14, ui.DARK if lane[0] == tree_age else ui.GOLD, true, 1)
   tree_heads.append(head)
  place_heads()
- if glows and not calm:
-  var beat = canvas.create_tween().set_loops()
-  beat.tween_method(func(x): for h in glows: h.modulate.a = x, 0.3, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
-  beat.tween_method(func(x): for h in glows: h.modulate.a = x, 1.0, 0.3, 0.9).set_trans(Tween.TRANS_SINE)
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
  ui.txt(d, "Drag to pan    ·    Scroll to zoom    ·    Select twice to research", 24, 713, 1020, 25, 13, ui.MUTED, false, 1)
@@ -3476,12 +3464,10 @@ func tree_focus(name):
  tree_canvas.queue_redraw()
  tree_rim.visible = name != ""
  if name:
-  var out = 7 if tree_cards[name][3] else 0
-  var line = ui.box(Color.TRANSPARENT, ui.GOLD, 11 if out else 6, 2)
+  var line = ui.box(Color.TRANSPARENT, ui.GOLD, 6, 2)
   line.draw_center = false
   tree_rim.add_theme_stylebox_override("panel", line)
-  tree_rim.position = tree_cards[name][0].position - Vector2(out, out)
-  tree_rim.size = Vector2.ONE * (64 + 2 * out)
+  tree_rim.position = tree_cards[name][0].position
  show_detail(name if name else tree_sel)
 
 func tree_input(e, view):

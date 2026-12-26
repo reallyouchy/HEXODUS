@@ -21,10 +21,10 @@ static func show(app):
  ui.txt(left, "1.00 is the average of every currency in the world", 20, 178, 360, 20, 13, ui.MUTED)
  var plot = ui.put(left, Control.new(), 20, 206, 360, 110)
  plot.draw.connect(func():
-  plot.draw_rect(Rect2(0, 0, 360, 110), Color("0a2b3080"))
+  plot.draw_rect(Rect2(0, 0, 360, 110), ui.well())
   var at = func(i, v): return Vector2(360.0 * i / maxf(1.0, coin.past.size() - 1), 105.0 - clampf((v - 0.4) / 2.1, 0.0, 1.0) * 100.0)
-  plot.draw_line(at.call(0, 1.0), Vector2(360, at.call(0, 1.0).y), Color(ui.MUTED, 0.5), 1.0)
-  if coin.past.size() > 1: plot.draw_polyline(PackedVector2Array(range(coin.past.size()).map(func(i): return at.call(i, coin.past[i]))), ui.GOLD, 2.0, true))
+  plot.draw_line(at.call(0, 1.0), Vector2(360, at.call(0, 1.0).y), Color(ui.word(ui.MUTED), 0.5), 1.0)
+  if coin.past.size() > 1: plot.draw_polyline(PackedVector2Array(range(coin.past.size()).map(func(i): return at.call(i, coin.past[i]))), ui.word(ui.GOLD), 2.0, true))
  var y = 330
  for r in [["Settlements that save in it", str(sim.Money.users(sim, p).size())], ["Gained or lost to foreign money", "%+d a turn" % sim.Money.flow(sim, p)], ["What you buy costs", "%d%% of the gold price" % roundi(100.0 * sim.Money.dear(p, 1000) / 1000.0)], ["Reserves", "%d" % (p.stock.Gold + p.bank)]]:
   ui.txt(left, r[0], 20, y, 240, 26, 15, ui.MUTED)
@@ -61,6 +61,7 @@ static func make(app, d):
  ui.txt(d, "NAME", 32, 126, 200, 24, 13, ui.GOLD)
  var field = ui.put(d, LineEdit.new(), 32, 152, 320, 42, true)
  field.text = draft.name
+ ui.ink(field)
  field.max_length = 14
  field.add_theme_font_override("font", ui.BODY)
  field.add_theme_font_size_override("font_size", 19)
