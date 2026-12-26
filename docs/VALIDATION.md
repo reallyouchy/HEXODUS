@@ -10,7 +10,7 @@
 | `compile`, `smoke`, `tidy`, `leaving`, `lands`, `space`, `campaign`, `scenes`, `planet`, `loading`, `seasons`, `climate` | Pass |
 | `coverage` | Fails with the same count of 3 faults as 0.45.5 |
 
-`campaign`, `lands`, `loading`, `seasons`, `climate` and `coverage` ran before the change to bodies with depth, the others after it.
+All of these ran again after the change to bodies with depth, except `coverage`.
 
 Not checked: the rest of the `tests/test.sh` list, how fast the new galaxies and gas draw on a real graphics card, a Windows run, multiplayer, and the balance of what alien wonders give.
 
