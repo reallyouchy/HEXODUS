@@ -20,20 +20,21 @@ func backdrop(mid):
 func territory(scale):
  var sim = app.sim
  var view = app.space_view()
- var u = size.y / 118.0
+ var u = minf(size.y / 118.0, 2.2)
  var seats = preload("res://src/domains.gd").seats(sim, view, scale)
  for s in seats:
   for e in spots:
    if e[1] != s[0]: continue
    var r = (9.0 if scale == "planetary" else 7.0) * u
-   for k in 3: draw_circle(e[0], r * (1.0 - k * 0.25), Color(s[2], 0.1 + 0.05 * k))
+   for k in 3: draw_circle(e[0], r * (1.0 - k * 0.25), Color(s[2], 0.05 + 0.03 * k))
    draw_arc(e[0], r, 0, TAU, 32, Color(s[2].lightened(0.25), 0.85), 1.2 * u, true)
 
 func _draw():
  spots = []
  var sim = app.sim
  var mid = size / 2.0
- var u = size.y / 118.0
+ # Opened large, marks grow a little, never as much as the map does.
+ var u = minf(size.y / 118.0, 2.2)
  backdrop(mid)
  var f = sim.p
  var r = sim.Realms.state(f)

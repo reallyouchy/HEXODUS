@@ -177,6 +177,9 @@ func run():
 		await process_frame
 		if is_same(app.surface.built_tiles, app.surface.w.tiles): break
 	await shot("9-gas-giant-floating-city", 120)
+	app.surface.distance = 7.0
+	app.surface.lat = 0.25
+	await shot("9b-gas-giant-close", 120)
 	app.close_surface()
 	app.open_galaxy()
 	var holes = sim.galaxy.inside("Home galaxy").filter(func(s): return s.kind == "Black hole" and s.name != "Core")

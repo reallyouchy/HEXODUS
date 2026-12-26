@@ -3842,7 +3842,7 @@ func _process(delta):
   tell(sky_mat, "golden", golden)
   tell(sky_mat, "dawn", 1.0 if sin(hour) < 0.0 else 0.0)
 
-  halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0)
+  halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0 or w.opts.get("type", "") == "gas")
   tell(halo.material_override, "fade", smoothstep(6.5, 12.0, range_now))
   sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0) * minf(1.0, reach_far)
   # The sun never stands straight overhead: slanting light is what gives land its shape.

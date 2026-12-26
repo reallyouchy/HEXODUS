@@ -53,35 +53,78 @@ func _process(_d):
 var round_ = false
 var shell_shader
 var held_bubbles = Node3D.new()
+## The bubbles of one people flow into one another where they meet, as drops of oil do: each realm is a single soft
+## shape in space, found by marching through the sum of its places' fields rather than drawn as separate balls.
 func bubbles(here):
  if held_bubbles.get_parent() == null: add_child(held_bubbles)
  for c in held_bubbles.get_children(): c.queue_free()
  if shell_shader == null:
   shell_shader = Shader.new()
   shell_shader.code = """shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_front, shadows_disabled;
+uniform int many = 0;
+uniform vec4 balls[24];
 uniform vec4 tone : source_color;
+uniform float span = 10.0;
+varying vec3 wpos;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float field(vec3 p) {
+ float f = 0.;
+ for (int i = 0; i < 24; i++) {
+  if (i >= many) break;
+  vec3 d = p - balls[i].xyz;
+  f += balls[i].w * balls[i].w / (dot(d, d) + 1e-3);
+ }
+ return f;
+}
 void fragment() {
- float rim = pow(1. - abs(dot(NORMAL, VIEW)), 3.);
- ALBEDO = tone.rgb;
- ALPHA = clamp(.05 + rim * .8, 0., 1.) * tone.a;
+ vec3 ro = CAMERA_POSITION_WORLD;
+ vec3 seg = wpos - ro;
+ float len = length(seg);
+ vec3 rd = seg / max(len, 1e-4);
+ float t0 = max(0., len - span);
+ float dt = (len - t0) / 40.;
+ float fog = 0., edge = 0.;
+ for (int k = 0; k < 40; k++) {
+  float f = field(ro + rd * (t0 + dt * (float(k) + .5)));
+  fog += smoothstep(1., 1.8, f) * dt;
+  edge += exp(-abs(f - 1.) * 7.) * dt;
+ }
+ ALBEDO = mix(tone.rgb, vec3(1.), .12);
+ ALPHA = clamp(fog * .012 + edge * .16, 0., .7) * tone.a;
 }"""
- var ball = SphereMesh.new()
- ball.radius = 1.0
- ball.height = 2.0
- ball.radial_segments = 48
- ball.rings = 24
+ var by = {}
  for s in here:
+  var key = str(s[1])
+  if not by.has(key): by[key] = []
+  by[key].append(s)
+ var r = reach * 0.55
+ for key in by:
+  var group = by[key].slice(0, 24)
+  var lo = Vector3.INF
+  var hi = -Vector3.INF
+  var balls = []
+  for s in group:
+   var at = held_bubbles.global_transform * s[0]
+   lo = lo.min(at)
+   hi = hi.max(at)
+   balls.append(Vector4(at.x, at.y, at.z, r))
+  while balls.size() < 24: balls.append(Vector4(0, 0, 0, 0))
+  var pad = Vector3.ONE * r * 2.2
+  var box = BoxMesh.new()
+  box.size = hi - lo + pad * 2.0
   var m = MeshInstance3D.new()
-  m.mesh = ball
+  m.mesh = box
   m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   var mat = ShaderMaterial.new()
   mat.shader = shell_shader
-  mat.set_shader_parameter("tone", Color(s[2], 0.55))
+  mat.set_shader_parameter("many", group.size())
+  mat.set_shader_parameter("balls", balls)
+  mat.set_shader_parameter("tone", Color(group[0][2], 0.9))
+  mat.set_shader_parameter("span", box.size.length())
   m.material_override = mat
-  m.position = s[0]
-  m.scale = Vector3.ONE * reach * 0.6
   held_bubbles.add_child(m)
+  m.global_position = (lo + hi) / 2.0
 
 func middle(c): return Vector2(cell * TAN * (c.x + c.y * 0.5), cell * 1.5 * c.y)
 const NEAR = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
@@ -152,7 +195,7 @@ func draw(here):
  var from = {}
  for c in held:
   var m = middle(c)
-  var col = Color(tone[held[c]], 0.055)
+  var col = Color(tone[held[c]], 0.025)
   for k in 6:
    var a = m + corner(k)
    var b = m + corner(k + 1)
@@ -180,7 +223,7 @@ func draw(here):
    var t = (line[(j + 1) % n] - line[j - 1]).normalized()
    inward.append(Vector2(-t.y, t.x))
   # A bright line just inside the edge, and its light falling inward. [thickness, share of a cell, strength]
-  for band in [[[0.0, 0.03, 0.0], [0.6, 0.03, 0.95]], [[0.6, 0.03, 0.95], [1.5, 0.03, 0.95]], [[1.5, 0.03, 0.95], [2.2, 0.03, 0.4]], [[2.2, 0.03, 0.36], [2.2, 0.62, 0.0]]]:
+  for band in [[[0.0, 0.03, 0.0], [0.6, 0.03, 0.95]], [[0.6, 0.03, 0.95], [1.5, 0.03, 0.95]], [[1.5, 0.03, 0.95], [2.2, 0.03, 0.3]], [[2.2, 0.03, 0.16], [2.2, 0.5, 0.0]]]:
    for j in n:
     var i = (j + 1) % n
     for q in [[j, 0], [j, 1], [i, 1], [j, 0], [i, 1], [i, 0]]:
@@ -229,11 +272,12 @@ void fragment() {
  edge = min(edge, (next < 50. && (next < 9.) == (best < 9.)) ? (next - best) * .5 : 9.);
  float px = max(length(fwidth(v)), .0001);
  float line = 1. - smoothstep(1.4 * px, 2.8 * px, edge);
- float inner = exp(-edge / max(.07, 5. * px)) * .45;
+ float inner = exp(-edge / max(.07, 5. * px)) * .22;
  float small = smoothstep(.006, .06, px);
  float rim = pow(1. - abs(dot(NORMAL, VIEW)), 2.5);
  ALBEDO = mix(tones[who].rgb, vec3(1.), line * .25);
- ALPHA = clamp(max(line * .95, inner + mix(.1, .42, small) + rim * .75), 0., .95);
+ // A clear line at the edge; inside it, only a faint wash, so the world shows through.
+ ALPHA = clamp(max(line * .9, inner + mix(.03, .14, small) + rim * .35), 0., .9);
 }"""
  for old in view.get_meta("clothes", []): if is_instance_valid(old): old.queue_free()
  var by = {}
