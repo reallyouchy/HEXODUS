@@ -387,7 +387,7 @@ func _draw():
    # What the ground may hold, or what sky and water would give, for the building being placed.
    var chances = "   ·   ".join(game.Works.promise(game, hovered, placing).map(func(e): return "%s %d%%" % e))
    var more = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12) if chances else null
-    if more: box = more
+   if more: box = more
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []
