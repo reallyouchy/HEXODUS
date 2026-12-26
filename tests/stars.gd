@@ -26,7 +26,7 @@ func _process(_d):
 		sim.p.stars.probed[gx.systems[q.home].name]=true
 		sim.ties.discover(sim,sim.p)
 		assert(sim.ties.contacts(sim.p).has(q.name))
-		assert(sim.ties.propose(sim,sim.p,q.name,"Greetings")=="")
+		assert(sim.ties.propose(sim,sim.p,q.name,"Embassy")=="")
 		var due=sim.ties.contacts(sim.p)[q.name].pending[0].due
 		sim.turn=due
 		var rng=RandomNumberGenerator.new()

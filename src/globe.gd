@@ -72,6 +72,9 @@ var heavens = null
 var local_weather = ""
 var center_id = 0
 var horizon = true
+## The world of the star map that this is, if it is not home. It has days and a year of its own.
+var turning = null
+var Starkinds = preload("res://src/starkinds.gd")
 var fixed_hour = -1.0
 ## A scene can hold the world at any time of year. Below -90 the calendar decides.
 var fixed_year = -99.0
@@ -1363,6 +1366,11 @@ func build_world():
    m.set_shader_parameter("sea_tone", w.palette.Sea)
    m.set_shader_parameter("shoal_tone", w.palette.Shoal)
    m.set_shader_parameter("glow_tone", w.palette.get("Glow", Color("5fe0c8")))
+   var brew = Aliens.WATERS[w.wild.water if w.wild else 0]
+   m.set_shader_parameter("brew", Vector4(brew[1], brew[2], brew[3], brew[4]))
+ terrain_mat.set_shader_parameter("weave", w.wild.ground if w.wild else w.palette.get("Weave", -1))
+ if w.palette.has("Tones"): for j in 4: terrain_mat.set_shader_parameter("tone_%d" % j, w.palette.Tones[j])
+ terrain_mat.set_shader_parameter("glow_tone", w.palette.get("Glow", Color("5fe0c8")))
  # The air and the clouds of the world take the colour of its own sky.
  var air: Color = w.palette.get("Air", Color.WHITE)
  var veil = Color.WHITE.lerp(air, 0.42) if w.palette else Color.WHITE
@@ -2554,7 +2562,7 @@ func woods_of(i, dist, band, zoom):
  var sig = level + 4 * int(scenes) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
  if not wood_cache.has(i): wood_cache[i] = {}
  if wood_cache[i].has(sig): return wood_cache[i][sig]
- if not scatter.has(i): scatter[i] = Habitat.plant(self, i) if not w.opts.get("sterile", false) else []
+ if not scatter.has(i): scatter[i] = Habitat.plant(self, i) if not w.opts.get("sterile", false) and not w.marvels.has(i) else []
  var groups = {}
  var cost = 0
  var count = 0
@@ -2570,7 +2578,8 @@ func woods_of(i, dist, band, zoom):
   if w.wild and k in WOODS:
    var n = Aliens.tree_of(w.wild, k)
    k = "Xeno%d" % n
-   if not meshes.has(k): meshes[k] = Aliens.grove(n)
+   if w.wild.stage == 1: k += "y"
+   if not meshes.has(k): meshes[k] = Aliens.grove(n, w.wild.stage == 1)
   if k in Habitat.GROUND and not ground: continue
   # From afar only the larger rocks still show.
   if level == 2 and (k in Littoral.MESHES or k == "Cactus" or k in Habitat.BARE and e[1].basis.x.length() < 0.1 * cell_scale()): continue
@@ -3794,9 +3803,17 @@ func _process(delta):
   var hour = clock if cycle else 0.0
   if fixed_hour != -1.0: hour = fixed_hour
   if fixed_year > -90.0 and horizon: warmth = Almanac.warmth(0, w.tiles[center_id], year)
+  if turning != null:
+   var own = Starkinds.time(turning, 1.0 + clock / (PI * 0.5), w.tiles[center_id].p)
+   # Never quite black: a visitor has to see where the feet go.
+   hour = own.hour
+   year = own.year
+   warmth = own.warmth * (1.0 if horizon else 0.0)
   hour_now = hour
   var day = cos(hour) + 0.14 * warmth
   night = 1.0 - smoothstep(-0.56, 0.17, day)
+  # Some worlds keep one side in the dark for good, and people build there too, so it is never darker than dusk.
+  if turning != null: night = minf(night, 0.3)
   if night_override >= 0.0: night = night_override
   # An eclipse of the sun is a night with a rim of fire; one of the moon turns its light to copper.
   var omen = omen_show if omen_show else (Almanac.eclipse(tick, w.world_seed) if cycle and horizon else "")
@@ -3837,6 +3854,9 @@ func _process(delta):
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
   world_env.environment.ambient_light_energy = 0.50 - 0.14 * night + 0.22 * moonlight + flash * 0.9 * storm
+  if turning != null:
+   sun.light_energy += 0.9 * night
+   world_env.environment.ambient_light_energy += 0.8 * night
   tell(sky_mat, "flash", flash * storm)
   var toward = sun.position.normalized()
   for m in [cover_mat, bank_mat] + clouds.mats:
@@ -3912,6 +3932,7 @@ func _process(delta):
  tell(spray_mat, "night", night)
  tell(steam_mat, "night", night)
  var circle = fixed_year if fixed_year > -90.0 else Almanac.angle(sim.turn if sim else 1)
+ if turning != null: circle = Starkinds.time(turning, float(sim.turn if sim else 1), Vector3(0, 0.5, 0.8)).year
  year_now = circle
  var breeze = 1.0 + storm * 2.0 if motion else 0.0
  for q in get_tree().get_nodes_in_group("petals"): q.visible = motion and Almanac.flowering(circle, q.get_meta("side")) > 0.1

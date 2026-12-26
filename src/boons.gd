@@ -158,18 +158,19 @@ static func turn(sim, f):
 static func give(sim, f, c, gift, k):
  var n = gift[1]
  var T = sim.Treasures
+ var old = (T.RUINS + T.STONE_AGE).filter(func(x): return T.ERA.get(x, 0) <= maxi(f.age, 1))   # nothing from an age still to come
  match gift[0]:
   "relic", "artifact":
    var w = n
    if sim.legends.has(w):
-    var left = (T.RELICS.keys() if gift[0] == "relic" else T.RUINS + T.STONE_AGE).filter(func(x): return not sim.legends.has(x))
+    var left = (T.RELICS.keys() if gift[0] == "relic" else old).filter(func(x): return not sim.legends.has(x))
     if left.is_empty():
      sim.honor(f, 15)
      return "+15 culture"
     w = left[absi(hash([k, sim.turn])) % left.size()]
    return hang(sim, f, c, w, k)
   "work":
-   var left = T.RUINS + T.STONE_AGE + T.FOSSILS if n == "Artifact" else T.ITEMS.keys().filter(func(x): return T.kind(x) == n)
+   var left = old + T.FOSSILS if n == "Artifact" else T.ITEMS.keys().filter(func(x): return T.kind(x) == n)
    left = left.filter(func(x): return not sim.legends.has(x))
    if left.is_empty():
     sim.honor(f, 15)
@@ -177,8 +178,8 @@ static func give(sim, f, c, gift, k):
    # The oldest that nobody has made yet, so that a bronze age temple does not receive a modern canvas.
    return hang(sim, f, c, left[0] if n != "Artifact" else left[absi(hash([k, sim.turn])) % left.size()], k)
   "great":
-   var left = sim.PEOPLE.keys().filter(func(x): return sim.PEOPLE[x][0] == n and not sim.legends.has(x))
-   # The first whose time has come, or the earliest of all.
+   var left = sim.PEOPLE.keys().filter(func(x): return sim.PEOPLE[x][0] == n and not sim.legends.has(x) and sim.Greats.of_time(sim, f, x))
+   # Someone of this era: the first whose age has come, or else the next.
    var ripe = left.filter(func(x): return sim.Greats.age(x) <= f.age)
    var who = (ripe if ripe else left).front() if left else null
    if who and sim.Faiths.sated(sim, f, who): who = null

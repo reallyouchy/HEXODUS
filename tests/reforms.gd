@@ -13,37 +13,39 @@ func _init():
     for j in i:assert(w.near(w.starts[i],w.starts[j])>=2.4)
  var sim=S.new()
  sim.setup(78,0,1,1,{})
- glean_sim=sim
  var w=sim.world
  var u=sim.units[0]
  var home=u.at
  # Materials come from the terrain itself.
  var hill=w.patch(home,2).filter(func(i):return w.tiles[i].kind=="Hills")[0]
  var wood=w.patch(home,2).filter(func(i):return w.tiles[i].bio in w.WOODS)[0]
- u.at=hill
  sim.p.tech.append("Stone Tools")
- # One action, and the ground decides what it brings.
- assert(glean(u,"Stone") and sim.p.stock.Stone==1 and u.pack.Stone==1 and sim.held(sim.p,"Stone")==1)
+ # Hunting and gathering only heals, by the food of the tile.
+ for at in [hill,wood,home]:
+  u.at=at
+  u.mp=2
+  u.hp=40
+  var bite=10*sim.food_yield(w.tiles[at])
+  assert((sim.harvest(u)=="")==(bite>0) and u.hp==mini(100,40+bite) and not u.has("pack") and sim.p.stock.Stone==0 and sim.p.stock.Wood==0)
+ u.hp=100
  u.mp=2
- u.at=wood
- assert(glean(u,"Wood") and sim.held(sim.p,"Wood")==1)
+ assert(sim.harvest(u)!="")
  # Supply is free at home and needs a route beyond it.
  for k in ["Hunting & Gathering","Fire","Language"]:sim.p.tech.append(k)
  u.at=home
  u.mp=2
  assert(sim.found(u)=="")
  var c=sim.towns(0)[0]
- # What a band finds stays with it until it is handed over on home ground.
+ # Goods a homeless band carried go into the first settlement there is.
  var wood_before=sim.p.stock.Wood
  var band=sim.spawn(0,"Hunter-gatherer",home)
  band.pack={"Wood":3}
- assert(sim.held(sim.p,"Wood")==wood_before)
+ sim.tally(sim.p)
+ assert(sim.p.stock.Wood==wood_before+3 and not band.has("pack"))
  for i in w.rings(home,5):
   if w.tiles[i].owner<0:band.at=i;break
  # Beyond home ground a band needs a supply line like any soldier.
- assert(not sim.supplied(band) and sim.deposit(band)!="")
- band.at=home
- assert(sim.deposit(band)=="" and sim.p.stock.Wood==wood_before+3 and not band.has("pack"))
+ assert(not sim.supplied(band))
  sim.units.erase(band)
  # A guard digs in and asks for orders only once an enemy is in sight.
  var guard=sim.spawn(0,"Spearmen" if sim.UNITS.has("Spearmen") else "Stone warrior",home)
@@ -100,6 +102,9 @@ func _init():
  var scout=sim.spawn(0,"Scout",home)
  scout.name="Pathfinder"
  assert(sim.unit_name(scout)=="Pathfinder" and sim.disband(scout)=="")
+ # Someone must be left who can light the next fire.
+ assert(sim.disband_camp(c)!="")
+ u.kind="Hunter-gatherer"
  assert(sim.troops(0).size()==1 and sim.disband_camp(c)=="" and sim.towns(0).is_empty() and sim.troops(0).size()==1)
  assert(sim.disband(u)!="")
  u.kind="Hunter-gatherer"
@@ -134,14 +139,3 @@ func _init():
  print("ai turn %d   tech %s   towns %s   gov %s   influence %s"%[sim.turn,sim.players.map(func(f):return f.tech.size()),sim.players.map(func(f):return sim.towns(f.id).size()),sim.players.map(func(f):return f.gov+str(f.policies)),sim.players.map(func(f):return int(sim.influence(f)))])
  print("PASS • terrain materials, supply routes, disbanding, influence, governments and policies")
  quit()
-
-## Works the tile again and again, a turn apart, until it has brought in this good.
-var glean_sim
-func glean(u, k):
- for i in 200:
-  u.mp = 2
-  u.hp = 100
-  glean_sim.turn += 1
-  if glean_sim.harvest(u) != "": return false
-  if u.get("pack", {}).get(k, 0) > 0: return true
- return false

@@ -141,6 +141,10 @@ static func sum_words(r):
 
 ## The words a player reads, made from the rule. A name before a bar is the bonus's own.
 static func line_of(raw): return raw.get_slice("| ", 1) if "| " in raw else raw
+## The plain bonuses of a line, for places that have no land to count or season to wait for.
+static func flat(kind, k, key):
+ var raw = Data[kind].get(k, "")
+ return parse(line_of(raw)).sum.reduce(func(n, r): return n + (r[1] if r[0] == key and not r[2] and not r[4] and not r[5] else 0), 0) if raw else 0
 static func title(raw): return raw.get_slice(" |", 0) if " | " in raw else ""
 static func say(raw):
  if not raw: return ""
@@ -174,7 +178,7 @@ static func rows(sim, f):
  if f.get("faith", ""): for k in f.get("belief", []): add.call("BELIEFS", k, null, true)
  for k in f.get("heroes", []): add.call("PEOPLE", k)
  for q in sim.posts:
-  if q.type != "Envoy" or q.get("fallen", false): continue
+  if q.type != "Envoy" or q.has("star") or q.get("fallen", false): continue
   if q.get("overlord", -1) == f.id: add.call("STATES", sim.Clans.STATES[q.get("trait", 0)][0])
  for k in sim.statecraft.RESOLUTIONS: if sim.statecraft.active(sim, k): add.call("RESOLUTIONS", k)
  for k in f.get("omens", {}): add.call("SKY", k)
@@ -570,7 +574,7 @@ static func give(sim, f, c, g):
   "xp": for u in sim.troops(f.id): if sim.Warfare.fights(sim, u): u.xp += n
   "heal": for u in sim.troops(f.id): u.hp = mini(100, u.hp + n)
   "faith": if f.get("faith", ""): sim.spread(c, "faith", f.id, n)
-  "envoy": for q in sim.posts: if q.type == "Envoy" and q.id < f.opinion.size() and f.seen.has(q.at): f.opinion[q.id] += n
+  "envoy": for q in sim.posts: if q.type == "Envoy" and q.id < f.opinion.size() and sim.Clans.found(sim, f, q): f.opinion[q.id] += n
   "love": for o in sim.players: if o.id != f.id and o.id < f.opinion.size(): f.opinion[o.id] += n
   "third":
    for i in n:

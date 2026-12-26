@@ -2,9 +2,11 @@ extends RefCounted
 ## Life that is not ours. Each living world among the stars has a look of its own, drawn from the world seed and its
 ## star's name: leaf, soil and sea, plants and beasts put together from a few pieces, and goods that stand beside our
 ## own as something new. Where a people arose there, their bodies are put together the same way from an older plan.
+const Kindred = preload("res://src/kindred.gd")
 const BASES = ["Strider", "Winged", "Cephalid", "Mantid", "Saurian", "Fungal", "Crystalline", "Colossus"]
 const TRAITS = {"Strider": "tall walkers with long limbs", "Winged": "light-boned fliers of high places", "Cephalid": "many-armed swimmers who learned the shore", "Mantid": "armored builders with folded arms",
- "Saurian": "heavy, patient and long-lived", "Fungal": "one mind in many bodies", "Crystalline": "slow growths that think in light", "Colossus": "giants from a heavy world"}
+ "Saurian": "heavy, patient and long-lived", "Fungal": "one mind in many bodies", "Crystalline": "slow growths that think in light", "Colossus": "giants from a heavy world",
+ "Radial": "fivefold bodies that face every way at once", "Myriapod": "long-backed diggers with a hundred hands", "Floater": "drifters of the high clouds, light as breath", "Swarm": "small bodies past counting that agree to be someone", "Machine": "made minds that outlived their makers", "Rooted": "slow walking wood that remembers centuries", "Shelled": "travellers who carry their houses", "Serpent": "coiled and hooded, patient in all things"}
 ## What a living world sends home, each the like of something on Earth: [name, what it is like, kind of biome]
 const GOODS = [["cattle", "Cattle", "grassland"], ["spice", "Spices", "jungle"], ["sweetener", "Sugar", "savannah"], ["silk", "Silk", "forest"], ["incense", "Incense", "desert"], ["furs", "Furs", "tundra"],
  ["pearls", "Pearls", "reef"], ["wine", "Wine", "hills"], ["amber", "Amber", "taiga"], ["dyes", "Dyes", "coast"], ["ivory", "Ivory", "plains"], ["cocoa", "Cocoa", "rainforest"]]
@@ -27,19 +29,60 @@ const SCHEMES = [
  ["d9d2c0", "bcae98", "e2643f", "6b5a4c", "3f7f8c", "efe6d4", "8f867a", "dfeef0", "b7a68c"],  # bone and vermilion
  ["1f6b4f", "4f9e6a", "ffb35c", "3a3028", "5a3f6e", "cdbb95", "4f5a50", "bfe6c4", "5f8468"],  # deep jade and orange over a violet sea
  ["8a5a34", "bd8a4c", "8fd6f0", "432f22", "2f5d50", "e3cba0", "6d5644", "f0d3a6", "946a45"],  # copper and pale blue
- ["a24a86", "d07fae", "c8e86a", "452b42", "3a3f7a", "e2c2c8", "685068", "f0b8e0", "a8688f"]]  # magenta and lime
+ ["a24a86", "d07fae", "c8e86a", "452b42", "3a3f7a", "e2c2c8", "685068", "f0b8e0", "a8688f"],  # magenta and lime
+ ["2c5f86", "63a6b8", "ffd36e", "2b3340", "6a2f4a", "e6d9c2", "59606e", "ffd9b0", "6f8fa6"],  # blue leaf and gold over a wine-dark sea
+ ["b8472f", "e58a5a", "f7e6b0", "3b2624", "1f5e6e", "f0cfa0", "8a5f50", "ffb48f", "c27a58"],  # ember and cream
+ ["4a7a3a", "93b86a", "d76ae0", "3a3428", "2b4f8a", "e4d6a8", "6a6f5c", "bfe0ff", "86985e"],  # true green, orchid and a blue sea
+ ["5a2f6a", "8f5fa8", "7af0a0", "30243a", "5a7a3a", "cbb7d6", "5c4f6c", "e0c8ff", "7c5f90"],  # violet and mint over a green sea
+ ["c98a2a", "e8bf62", "3fb6c9", "513a22", "7a3a3a", "f2ddb0", "94785a", "ffe0b0", "b98f56"],  # amber and cyan over a red sea
+ ["37424f", "6a7c8a", "ff6a4a", "22262c", "152a30", "a8b0b4", "4c5258", "9fc0c8", "5c6a74"],  # basalt and coral red
+ ["d98fa0", "f0c0b8", "7a5ad0", "6a4a50", "3f9aa8", "f6e4da", "a08088", "ffe6ee", "d0a0a6"],  # shell pink and iris
+ ["6f7f2f", "aab552", "ff9a3a", "3f3a22", "245a4a", "e0d08a", "75704a", "e8f0b0", "8f8f4a"]]  # moss and tangerine
+
+## What the ground of a world is made of, whatever grows on it: its look close by, and what its woods, open country,
+## dry country, wet country and cold country are called there. art/terrain.gdshader and planet.gd know each by its number.
+const GROUNDS = [["Velvet", "feather woods", "velvet plains", "rust flats", "ink fens", "pale moors"], ["Pillar stone", "pillar groves", "cobble plains", "stone pavements", "mirror bogs", "frost columns"],
+ ["Terraces", "step groves", "terraced downs", "layer deserts", "sill marshes", "shelf tundra"], ["Lit seams", "lamp woods", "ember plains", "cracked glass", "shining mires", "aurora heath"],
+ ["Old reef", "coral woods", "polyp plains", "shell deserts", "brine gardens", "bleached reef"], ["Threaded soil", "cap forests", "ring meadows", "spore dunes", "rot gardens", "lichen barrens"],
+ ["Combed sand", "plume woods", "striped plains", "singing dunes", "silt fens", "wind moors"], ["Pillow moss", "moss-head woods", "pillow meadows", "blister flats", "sponge bogs", "cushion heath"],
+ ["Crystal crust", "shard groves", "facet plains", "salt mirrors", "gel marshes", "frost needles"], ["Marbled clay", "banner woods", "marbled plains", "painted deserts", "oil-sheen marsh", "streaked ice"]]
+const FOLDS = {"Jungle": 0, "Rainforest": 0, "Forest": 0, "Taiga": 0, "Mangroves": 0, "Redwoods": 0, "Grassland": 1, "Savannah": 1, "Oasis": 1, "Desert": 2, "Beach": 2, "Badlands": 2, "Swamp": 3, "Marsh": 3, "Bog": 3, "Wetland": 3, "Tundra": 4, "Ice": 4, "Ice sheet": 4, "Glacier": 4}
+static func country(w, bio): return GROUNDS[w.ground][FOLDS[bio] + 1] if FOLDS.has(bio) else bio.to_lower()
+## What fills the seas: [name, how milky, how much it shines at its edges, how like a mirror, how dark].
+const WATERS = [["clear water", 0.0, 0.0, 0.0, 0.0], ["milk-white water", 0.75, 0.0, 0.0, 0.0], ["living light in the water", 0.1, 1.0, 0.0, 0.15], ["ink-dark water", 0.0, 0.15, 0.25, 0.7], ["quicksilver sheen", 0.15, 0.0, 1.0, 0.1], ["algal bloom", 0.4, 0.3, 0.0, 0.0]]
+## What hangs in the air: [name, share of the sky under cloud, haze, how strongly it colours the light].
+const AIRS = [["thin clear air", 0.18, 0.5, 0.55], ["mild air", 0.45, 1.0, 0.8], ["high haze", 0.3, 1.7, 1.0], ["heavy cloud", 0.8, 1.3, 0.9], ["golden dust", 0.25, 2.0, 1.15], ["torn cloud", 0.6, 0.8, 0.7]]
 ## Colours and shapes of all that lives around one star. Every world has one scheme, turned a little its own way.
 static func wild(sim, name):
  var r = rng(sim, name, "wild")
- var row = SCHEMES[r.randi() % SCHEMES.size()].map(func(c): return Color(c))
+ var pick = r.randi() % SCHEMES.size()
+ var row = SCHEMES[pick].map(func(c): return Color(c))
  var turn = r.randf_range(-0.035, 0.035)
  var deep = r.randf_range(0.9, 1.12)
  for k in row.size(): row[k] = Color.from_hsv(fposmod(row[k].h + turn, 1.0), clampf(row[k].s * deep, 0.0, 0.85), clampf(row[k].v * r.randf_range(0.93, 1.07), 0.0, 0.96))
- return {"leaf": row[0], "leaf2": row[1], "bloom": row[2], "bark": row[3], "sea": row[4], "sand": row[5], "rock": row[6], "air": row[7], "hide": row[8], "seed": r.randi() % 100000}
+ var out = {"leaf": row[0], "leaf2": row[1], "bloom": row[2], "bark": row[3], "sea": row[4], "sand": row[5], "rock": row[6], "air": row[7], "hide": row[8], "seed": r.randi() % 100000}
+ var e = rng(sim, name, "make")
+ out.ground = e.randi() % GROUNDS.size()
+ out.water = e.randi() % WATERS.size()
+ out.sky = e.randi() % AIRS.size()
+ # On about half of the worlds the dry and open country is of another family of colours than the woods.
+ var other = SCHEMES[(pick + 1 + e.randi() % (SCHEMES.size() - 1)) % SCHEMES.size()].map(func(c): return Color(c))
+ var two = e.randf() < 0.55
+ out.open = other[1] if two else out.leaf2
+ out.dust = other[5].lerp(other[6], 0.35) if two else out.sand
+ out.bloom2 = other[2] if two else out.bloom.lerp(out.leaf2, 0.4)
+ out.stage = stage(sim, name, e)
+ return out
+
+## How far life has come here, 0 to 4, as Kindred.AGES tells it. It moves on by itself, one age in some two hundred turns.
+static func stage(sim, name, r):
+ var from = [0, 1, 1, 2, 2, 2, 3, 3][r.randi() % 8]
+ if of(sim, sim.star_of(name)): return 4
+ return mini(3, from + int((sim.turn + r.randi() % 200) / 200))
 
 ## Every kind of country on a living world, mixed from the few colours of its scheme: [from, to, how far, how bright].
-const LIE = {"Jungle": ["leaf", "leaf2", 0.0, 0.72], "Rainforest": ["leaf", "leaf2", 0.1, 0.68], "Forest": ["leaf", "leaf2", 0.22, 0.86], "Grassland": ["leaf", "leaf2", 0.72, 1.0], "Savannah": ["leaf2", "sand", 0.42, 1.0],
- "Desert": ["sand", "leaf2", 0.1, 1.0], "Taiga": ["leaf", "rock", 0.35, 0.78], "Tundra": ["leaf2", "rock", 0.55, 1.05], "Swamp": ["leaf", "bark", 0.42, 0.8], "Marsh": ["leaf2", "bark", 0.34, 0.85], "Bog": ["leaf", "bark", 0.58, 0.85],
+const LIE = {"Jungle": ["leaf", "leaf2", 0.0, 0.72], "Rainforest": ["leaf", "leaf2", 0.1, 0.68], "Forest": ["leaf", "leaf2", 0.22, 0.86], "Grassland": ["leaf", "open", 0.72, 1.0], "Savannah": ["open", "dust", 0.42, 1.0],
+ "Desert": ["dust", "open", 0.1, 1.0], "Taiga": ["leaf", "rock", 0.35, 0.78], "Tundra": ["open", "rock", 0.55, 1.05], "Swamp": ["leaf", "bark", 0.42, 0.8], "Marsh": ["leaf2", "bark", 0.34, 0.85], "Bog": ["leaf", "bark", 0.58, 0.85],
  "Wetland": ["leaf2", "sea", 0.3, 0.9], "Mangroves": ["leaf", "sea", 0.25, 0.85], "Mountains": ["rock", "sand", 0.16, 1.0], "Volcano": ["rock", "bark", 0.65, 0.65], "Beach": ["sand", "sand", 0.0, 1.06], "Oasis": ["leaf", "leaf2", 0.4, 1.1]}
 const HOME = preload("res://src/planet.gd").PALETTE
 static func palette(w, bios):
@@ -54,13 +97,17 @@ static func palette(w, bios):
    var lin = c.srgb_to_linear()
    lin *= lerpf(home, lin.get_luminance(), 0.25) * e[3] / maxf(0.01, lin.get_luminance())
    c = Color(minf(lin.r, 1.0), minf(lin.g, 1.0), minf(lin.b, 1.0)).linear_to_srgb()
-   out[b] = Color.from_hsv(c.h, minf(c.s, 0.56), c.v)
+   out[b] = Color.from_hsv(c.h, minf(c.s, 0.5), c.v)
  for b in ["Coral reef", "Reef"]: out[b] = w.bloom
- out.Sea = w.sea
- out.Shoal = w.sea.lerp(w.sand, 0.3).lightened(0.12)
+ out.Sea = Color.from_hsv(w.sea.h, clampf(w.sea.s, 0.4, 0.7), w.sea.v * 0.95)
+ # Shallows are the same water with light in it, with a little of the sand below.
+ out.Shoal = Color.from_hsv(fposmod(w.sea.h - 0.03, 1.0), clampf(w.sea.s * 0.8, 0.3, 0.52), clampf(w.sea.v * 1.5, 0.45, 0.68)).lerp(w.sand, 0.1)
  out.Air = w.air
  out.Glow = w.bloom
- out.Haze = 0.7 + 0.2 * (w.seed % 6)
+ out.Haze = AIRS[w.sky][2]
+ out.Tint = AIRS[w.sky][3]
+ # What the ground shader mixes into every country, beside the colour of the country itself.
+ out.Tones = [w.leaf, w.open, w.bloom2, w.rock.lerp(w.bark, 0.3)].map(func(c): return Color.from_hsv(c.h, minf(c.s, 0.5), c.v))
  return out
 
 ## The goods of the living worlds around a star, by their own names.
@@ -90,6 +137,7 @@ static func exotics(sim, f):
 static func species(sim, q):
  var r = rng(sim, q.name, "folk")
  var base = BASES[r.randi() % BASES.size()]
+ if q.has("base"): base = q.base
  var h = r.randf()
  return {"base": base, "skin": Color.from_hsv(h, r.randf_range(0.22, 0.5), r.randf_range(0.42, 0.74)), "trim": Color.from_hsv(fposmod(h + r.randf_range(0.36, 0.62), 1.0), r.randf_range(0.42, 0.66), r.randf_range(0.4, 0.68)), "bone": Color.from_hsv(r.randf_range(0.07, 0.15), r.randf_range(0.12, 0.45), r.randf_range(0.74, 0.92)), "eyes": [1, 2, 2, 3, 4, 6][r.randi() % 6], "arms": [2, 2, 4, 6][r.randi() % 4], "crest": r.randi() % 4,
   "tall": r.randf_range(0.85, 1.2), "wide": r.randf_range(0.85, 1.25), "eye": Color.from_hsv(r.randf(), 0.7, 1.0), "seed": r.randi() % 1000}
@@ -117,6 +165,9 @@ static var shapes = {}
 static func shape(k):
  if shapes.is_empty():
   var scene = preload("res://art/aliens.glb").instantiate()
+  for m in scene.get_children(): if m is MeshInstance3D: shapes[str(m.name).replace("_", " ")] = m.mesh
+  scene.free()
+  scene = preload("res://art/peoples.glb").instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: shapes[str(m.name).replace("_", " ")] = m.mesh
   scene.free()
  return shapes[k]
@@ -165,29 +216,61 @@ static func land_of(bio):
  for k in LANDS.size(): if bio in LANDS[k]: return k
  return 2
 
-## The tree that stands on this world where another kind stands at home.
-static func tree_of(w, kind): return (int(w.seed) + absi(hash(kind)) % 5 * 5) % TREES
+## The tree that stands on this world where another kind stands at home. Numbers from TREES on are put together from parts,
+## and from DAWN on they are the low things that came before trees.
+const DAWN = 100000
+static func tree_of(w, kind):
+ var h = absi(hash([int(w.seed), kind]))
+ if w.stage == 0: return DAWN + h % Kindred.DAWNS
+ return h / 7 % TREES if h % 5 == 0 else TREES + h % 9000
 ## The same trees as the woods of home: the shader of the woods gives them the colours of the soil and season.
 static var groves = {}
-static func grove(n):
- if not groves.has(n): groves[n] = dress("Xeno %d" % n, Color("5c8a3c"), Color("a8c25a"), Color("6b4a33"), 40.0)
- return groves[n]
+static func grove(n, young = false):
+ var key = [n, young]
+ if not groves.has(key):
+  var a = Color("5c8a3c")
+  var b = Color("a8c25a")
+  var c = Color("6b4a33")
+  if n >= DAWN: groves[key] = Kindred.dawn(n - DAWN, a, b, c, 40.0, 0.62)
+  elif n >= TREES: groves[key] = Kindred.flora(n, a, b, c, 40.0, 0.62 if young else 1.0, 1.35)
+  else: groves[key] = dress("Xeno %d" % n, a, b, c, 40.0, 0.62 if young else 1.0)
+ return groves[key]
 
 ## A giant among the plants of a kind of country, or a flower of it.
 static func plant(w, k, flower = false):
  var leaf = w.leaf.lerp(w.leaf2, fposmod(0.23 * k + 0.31 * (w.seed % 7), 1.0))
- if flower: return dress("Bloom %d" % ((w.seed + k) % BLOOMS), leaf.lightened(0.08), w.bloom, w.bloom.lerp(Color("fff4d8"), 0.6), -1.0, 0.08)
- return dress("Xeno %d" % ((w.seed + 5 * k + 3) % TREES), leaf, w.bloom, w.bark.lightened(0.12), -1.0, 0.24)
+ var h = absi(hash([int(w.seed), k, flower]))
+ if w.stage == 0: return Kindred.dawn(h, leaf, w.bloom, w.bark.lightened(0.2), -1.0, 0.09 if flower else 0.17)
+ if flower: return dress("Bloom %d" % (h % BLOOMS), leaf.lightened(0.08), w.bloom, w.bloom.lerp(Color("fff4d8"), 0.6), -1.0, 0.08) if h % 2 else Kindred.dawn(h / 2, leaf.lightened(0.05), w.bloom2, w.bark.lightened(0.25), -1.0, 0.075)
+ var size = 0.15 if w.stage == 1 else 0.24
+ if h % 4 == 0: return dress("Xeno %d" % (h / 4 % TREES), leaf, w.bloom, w.bark.lightened(0.12), -1.0, size)
+ return Kindred.flora(h % 9000, leaf, w.bloom, w.bark.lightened(0.12), -1.0, size, 1.25)
 
-## The beasts of one kind of country: their names, and each in a coat that suits its ground.
+## The beasts of one kind of country as [what it is called, model, size], each in a coat that suits its ground. They are
+## of the lines of this world, at the steps life has reached, and from the age of giants on one of the great old kinds too.
 static func herd(w, k):
- var bag = RANGE[k].duplicate()
+ var out = []
+ if w.stage == 0: return out
  var r = RandomNumberGenerator.new()
  r.seed = w.seed + 41 * k
- var out = []
+ var coat = func(j):
+  var hide = [w.hide, w.hide.lerp(w.leaf2, 0.55), w.rock.lerp(w.hide, 0.4).lightened(0.1), w.bark.lerp(w.sand, 0.45)][(j + k) % 4]
+  var mark = [w.bloom, w.leaf.darkened(0.25), w.bark, w.bloom2, w.bloom.lerp(w.sand, 0.4)][r.randi() % 5]
+  return [hide, mark, w.sand.lightened(0.15)]
  for j in 3:
-  var name = bag.pop_at(r.randi() % bag.size())
-  var hide = [w.hide, w.hide.lerp(w.leaf2, 0.55), w.rock.lerp(w.hide, 0.4).lightened(0.1)][(j + k) % 3]
-  var mark = [w.bloom, w.leaf.darkened(0.25), w.bark, w.bloom.lerp(w.sand, 0.4)][r.randi() % 4]
-  out.append([name, dress(name, hide, mark, w.sand.lightened(0.15))])
+  var n = (k * 2 + j) % 9
+  # Cousins live side by side: most are of the newest step, some still of the one before.
+  var s = clampi([1, 1, 2, 3, 3][w.stage] - (1 if (n + k) % 3 == 0 else 0), 0, 3)
+  var g = Kindred.step(Kindred.line(w.seed, n), s)
+  var c = coat.call(j)
+  out.append([Kindred.title(w.seed, n, s), Kindred.beast(g, c[0], c[1], c[2]), Kindred.bulk(g)])
+ if w.stage > 1:
+  var name = RANGE[k][r.randi() % RANGE[k].size()]
+  var c = coat.call(3)
+  out.append([name, dress(name, c[0], c[1], c[2]), LARGE.get(name, 0.28)])
+ return out
+
+## What a visitor would write down about this world.
+static func notes(w):
+ var out = [Kindred.AGES[w.stage][0], GROUNDS[w.ground][0] + " underfoot", WATERS[w.water][0].left(1).to_upper() + WATERS[w.water][0].substr(1), AIRS[w.sky][0].left(1).to_upper() + AIRS[w.sky][0].substr(1)]
  return out

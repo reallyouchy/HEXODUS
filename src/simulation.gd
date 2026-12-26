@@ -24,6 +24,7 @@ const Warfare = preload("res://src/warfare.gd")
 const Faiths = preload("res://src/religion.gd")
 const Trade = preload("res://src/trade.gd")
 const Treasures = preload("res://src/treasures.gd")
+const Strata = preload("res://src/strata.gd")
 const Strike = preload("res://src/strike.gd")
 const Doom = preload("res://src/doom.gd")
 const Armada = preload("res://src/armada.gd")
@@ -38,6 +39,7 @@ const Greats = preload("res://src/greats.gd")
 const Projects = preload("res://src/projects.gd")
 const Loyalty = preload("res://src/loyalty.gd")
 const Realms = preload("res://src/realms.gd")
+const Heavens = preload("res://src/heavens.gd")
 const Parley = preload("res://src/parley.gd")
 const Money = preload("res://src/money.gd")
 const Climate = preload("res://src/climate.gd")
@@ -54,7 +56,15 @@ var statecraft = Statecraft.new()
 var congress = {}
 var hazards = Hazards.new()
 var system = StarSystem.new()
+const Marvels = preload("res://src/marvels.gd")
+const Starkinds = preload("res://src/starkinds.gd")
 const Aliens = preload("res://src/aliens.gd")
+const Starfolk = preload("res://src/starfolk.gd")
+const Shadows = preload("res://src/shadows.gd")
+const Agents = preload("res://src/agents.gd")
+const Tempests = preload("res://src/tempests.gd")
+const Finds = preload("res://src/finds.gd")
+const Outset = preload("res://src/outset.gd")
 ## The worlds of other stars, worked out when somebody first looks.
 var suns = {}
 func sky(name):
@@ -72,6 +82,14 @@ func star_of(place):
  var s = sky_of(place)
  return galaxy.systems[galaxy.home].name if s.own else s.star.name
 var galaxy = Galaxy.new()
+## Its stars are laid out the first time anyone looks inside.
+func enter_galaxy(gal):
+ var i = cosmos.find(gal)
+ if i <= 0 or gal in galaxy.entered: return
+ galaxy.enter(gal, cosmos.galaxies[i].kind, world.world_seed)
+ if not options.has("inside"): options.inside = []
+ if gal not in options.inside: options.inside.append(gal)
+ Starfolk.muster(self)
 var industry = Industry.new()
 var world = Planet.new()
 var lore = Knowledge.new()
@@ -100,33 +118,14 @@ func _init(): lore.keeper = weakref(self)
 
 ## Stores. Gold is the one thing a whole people holds in common. Every other material lies in the city that dug,
 ## cut or bought it, in c.stock, and is spent there. f.stock keeps the count of all of them, for show and for
-## discoveries. Every band carries what it finds in u.pack until it
-## hands it over on home ground; before the first city those packs count as the people's stores. Food is never stored: each city's
-## surplus feeds its own growth, turn by turn.
+## discoveries. A people with no city carries the goods of its last camp in u.pack, until it founds another. Food is
+## never stored: each city's surplus feeds its own growth, turn by turn.
 func held(f, k): return f.stock.get(k, 0)
-
-## A band of hunter-gatherers keeps what it finds in its own stockpile until it hands it over in a settlement's land.
-func pack_text(u): return ", ".join(u.get("pack", {}).keys().map(func(k): return "%d %s" % [u.pack[k], k.to_lower()]))
 
 func unload(u, c):
  var pack = u.get("pack", {})
  for k in pack: gain(players[u.owner], k, pack[k], c)
  u.erase("pack")
-
-func deposit_check(u):
- if u.owner != active: return "Not your unit"
- if u.get("pack", {}).is_empty(): return "This band carries nothing"
- if world.tiles[u.at].owner != u.owner or towns(u.owner).is_empty(): return "Bring it into a settlement's territory first"
- return ""
-
-func deposit(u):
- var why = deposit_check(u)
- if why: return why
- var c = nearest(p, u.at)
- var what = pack_text(u)
- unload(u, c)
- log_event(p.id, "%s brought in   ·   %s" % [what, c.name])
- return ""
 
 ## What a city can put its hands on.
 func at_hand(c, k): return players[c.owner].stock.get("Gold", 0) if k == "Gold" else c.get("stock", {}).get(k, 0)
@@ -134,6 +133,7 @@ func at_hand(c, k): return players[c.owner].stock.get("Gold", 0) if k == "Gold" 
 ## Count a people's stores again. The band's goods go to the first city that can hold them.
 func tally(f):
  var mine = towns(f.id)
+ if mine: for u in units: if u.owner == f.id and u.has("pack"): unload(u, nearest(f, u.at))
  var pack = f.get("pack", {})
  if mine.is_empty() and pack:
   # Without a city, common goods go on the shoulders of a band.
@@ -331,7 +331,8 @@ func order_name(k): return k.get_slice("@", 0)
 func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
-const RURAL_BILL = {"Farm": {"Wood": 1}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Road": {"Stone": 1}}
+## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
+const RURAL_BILL = {"Farm": {}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Road": {"Stone": 1}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -359,7 +360,7 @@ func bill(k):
   var n = 1 + int(d[1] / 12.0)
   if era < 2: out = {"Wood": n}
   elif era < 6: out = {"Wood": ceili(n * 0.5), "Stone": ceili(n * 0.6)}
-  elif era < 9: out = {"Wood": ceili(n * 0.35), "Stone": ceili(n * 0.6), "Iron": 1 + int(n / 4.0)}
+  elif era < 10: out = {"Wood": ceili(n * 0.35), "Stone": ceili(n * 0.6), "Iron": 1 + int(n / 4.0)}
   elif era < 11: out = {"Stone": ceili(n * 0.6), "Steel": 1 + int(n / 5.0)}
   else: out = {"Stone": ceili(n * 0.4), "Steel": 2, "Aluminium": 1}
   if k in WONDERS: out["Stone"] = out.get("Stone", 0) + 2 + int(d[1] / 20.0)
@@ -434,9 +435,9 @@ func import_missing(c, k):
  return true
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
-const OBSOLETE = {"Fire raiders": ["Animism", "Ambushers"], "Ambushers": ["Bronze", "Spearman"], "War canoe": ["Sailing", "Boarding galley"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Zoology", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Zoology", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steam Engine", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Computers", "Helicopter"], "Mortar crew": ["Rocketry", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Cyborgs", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
- "Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Robotics", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steam Engine", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearman"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Celestial Navigation", "Frigate"], "Frigate": ["Steam Engine", "Ironclad"], "Galleon": ["Steam Engine", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Rocketry", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steam Engine", "Soldiers of fortune"], "Privateer": ["Steam Engine", "Commerce raider"], "Buccaneer sloop": ["Steam Engine", "Commerce raider"], "Barbary corsair": ["Steam Engine", "Commerce raider"], "Knights": ["Zoology", "Dragoons"], "Hussars": ["Mechanization", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Spearman": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steam Engine", "Riflemen"], "Riflemen": ["Television", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Refrigeration", ""], "Amphitheater": ["Movies", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Refrigeration", ""], "Windmill": ["Electricity", ""],
- "Workshop": ["Automation", ""], "Bathhouse": ["Hydrology", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
+const OBSOLETE = {"Fire raiders": ["Animism", "Ambushers"], "Ambushers": ["Bronze", "Spearman"], "War canoe": ["Sailing", "Boarding galley"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Classical Physics", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Classical Physics", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steel", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Jet Engine", "Helicopter"], "Mortar crew": ["Mechanization", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Nueral Chip", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
+ "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Automation", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steel", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearman"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Engineering", "War galley"], "Frigate": ["Steel", "Ironclad"], "Galleon": ["Steel", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Mechanization", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"], "Knights": ["Classical Physics", "Dragoons"], "Hussars": ["Internal Combustion", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Spearman": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steel", "Riflemen"], "Riflemen": ["Telecommunications", "Infantry"], "Iron Brigade": ["Telecommunications", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Electricity", ""], "Windmill": ["Electricity", ""],
+ "Workshop": ["Automation", ""], "Bathhouse": ["Electricity", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
  "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Fort": ["Aviation", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
 var successors = {}
 func successor(k):
@@ -450,9 +451,9 @@ func find_successor(k):
  if not CIVS.any(func(x): return x[4] == k): return ["", ""]
  var d = UNITS[k]
  match d[7]:
-  "Sea": return ["Celestial Navigation", "Frigate"] if d[2] < 30 else ["Steam Engine", "Ironclad"]
-  "Siege": return ["Gunpowder", "Cannon"] if d[2] < 40 else ["Rocketry", "Artillery"]
-  "Land": return ["Gunpowder", "Musketeers"] if d[2] < 41 else ["Steam Engine", "Riflemen"]
+  "Sea": return ["Compass", "Carrack"] if d[2] < 30 else ["Steel", "Ironclad"]
+  "Siege": return ["Gunpowder", "Cannon"] if d[2] < 40 else ["Mechanization", "Artillery"]
+  "Land": return ["Gunpowder", "Musketeers"] if d[2] < 41 else ["Steel", "Riflemen"]
  return ["", ""]
 func obsolete(k, f = null):
  var by = successor(k)[0]
@@ -482,13 +483,15 @@ var speed = 1
 var uid = 0
 var sandbox = false
 ## New-game options. civs: leader per seat; difficulty scales AI output; victories lists enabled paths.
-const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true}
+const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true, "outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
 var options = DEFAULTS.duplicate(true)
 
 func setup(s, civ, human_count, pace = 1, opts = {}):
  reset_routes()
  options = DEFAULTS.duplicate(true)
  options.merge(opts, true)
+ options.erase("finds")
+ Strata.bind(self)
  # Two city states for every people, unless the players asked for another number.
  if not opts.has("minors"): options.minors = 2 * (opts.civs.size() if opts.has("civs") else 4)
  congress = {}
@@ -551,10 +554,12 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
    for j in world.tiles.size(): p.seen[j] = true
  Clans.setup(self, int(options.minors))
  claim_land()
+ Works.lay_veins(self)
  if options.true_time: true_time()
  Wildlife.populate(self)
  active = 0
  p = players[0]
+ Outset.begin(self)
 
 ## With true-time starts a people enters history when it did in ours. The game opens in the first
 ## player's own era; those who come later arrive with what the world already knows.
@@ -586,8 +591,9 @@ func inherit(f):
   var ground = world.patch(f.home, 5).filter(func(i): return not world.tiles[i].water and not world.tiles[i].has("natural_id") and world.tiles[i].kind in ["Plains", "Hills"])
   for n in mini(3, ground.size()):
    var i = ground[absi(hash([world.world_seed, f.id, n])) % ground.size()]
-   mark_past(i, "forgotten camp" if n < 2 else "lost town", 0 if n < 2 else 3)
-   if world.tiles[i].has("past"): world.tiles[i].past.turn = turn - 60
+   var old = Strata.layer(self, "Forgotten camp" if n < 2 else "Lost town", -1, 1 if n < 2 else 3, "abandoned long ago", maxi(0, turn - 90), 0 if n < 2 else 3, "home")
+   old.turn = turn - 60
+   Strata.lay(self, i, old)
   if "Agriculture" in f.tech:
    for u in troops(f.id): if u.kind == "Hunter-gatherer": u.kind = "Settler"
    spawn(f.id, "Merchant" if "Trade" in f.tech else "Settler", Siege.berth(self, f.id, "Settler", f.home))
@@ -615,10 +621,10 @@ func awaken(f):
 ## The calendar runs from the last ice age to the stars, slowing as history quickens.
 const CALENDAR = [[0.0, -12000], [0.10, -8000], [0.18, -5000], [0.26, -3000], [0.34, -1200], [0.42, 1], [0.50, 600], [0.57, 1100], [0.64, 1450], [0.71, 1700], [0.78, 1850], [0.85, 1960], [0.91, 2060], [0.96, 2300], [1.0, 3000]]
 func span():
- var limit = options.get("turn_limit", 320)
+ var limit = options.get("span", options.get("turn_limit", 320))
  return float(limit if limit > 0 else 320)
 func year(at = -1):
- var f = clampf((turn if at < 0 else at) / span(), 0.0, 1.6)
+ var f = clampf((turn if at < 0 else at) / span(), 0.0, 4.0)
  for k in range(1, CALENDAR.size()):
   if f <= CALENDAR[k][0] or k == CALENDAR.size() - 1:
    var a = CALENDAR[k - 1]
@@ -807,10 +813,35 @@ func crown(c):
  var before = f.get("capital", -1)
  f.capital = c.at
  f.erase("choose_capital")
+ f.erase("capital_free")
  c.loyalty = 100.0
  seat()
  work_cache.clear()
  log_event(f.id, "%s is the seat of government" % c.name if before == c.at else "%s becomes the capital" % c.name, c.at)
+
+## A change of government lets the court move for free until the end of the next turn. At any other time it costs gold
+## and the loyalty of everyone who is left behind.
+const MOVE_GRUDGE = 15.0
+func capital_free(): return turn <= p.get("capital_free", -1)
+func capital_price(): return gov_price() if has("Currency") else 0
+func capital_check(c):
+ if c.owner != p.id: return "Not your settlement"
+ if is_capital(c): return "Already the capital"
+ if stage(c) == 0: return "A camp cannot be the capital"
+ if Siege.puppet(c) or Siege.besieged(self, c) or Siege.revolting(self, c) or c.has("razing") or c.has("fell"): return "This city is in no state to hold the court"
+ if not capital_free() and p.stock.Gold < capital_price(): return "Moving the court now costs %d gold" % capital_price()
+ return ""
+## What moving there means, in words.
+func capital_terms(): return "Free with the change of government" if capital_free() else "Costs %s%d loyalty in every other city, and twice that in the old capital" % ["%d gold, " % capital_price() if capital_price() else "", int(MOVE_GRUDGE)]
+
+func move_capital(c):
+ var why = capital_check(c)
+ if why: return why
+ if not capital_free():
+  p.stock.Gold -= capital_price()
+  for o in towns(p.id): o.loyalty = maxf(5.0, o.get("loyalty", 100.0) - MOVE_GRUDGE * (2.0 if is_capital(o) else 1.0))
+ crown(c)
+ return ""
 
 func is_capital(c):
  var seat_of = capital(c.owner)
@@ -828,7 +859,7 @@ func towns(id):
  return cities.filter(func(c): return c.owner == id)
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Mechanization", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Electricity", "Crabs": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
+const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -866,6 +897,7 @@ func post_at(id):
  return null
 
 func label(id):
+ if id >= statecraft.FAR: return galaxy.polities[id - statecraft.FAR].name
  return CIVS[players[id].civ][0] if id < players.size() else posts[id - players.size()].label
 
 func has(tech, f = null):
@@ -924,7 +956,7 @@ func exchange_ideas():
   var war = other.id in p.war
   var strength = 0.45 * near_factor + (0.45 + 0.65 * near_factor) * (int(trade) + 0.55 * int(faith) + int(newcomer) + minf(1.0, 1.5 * mixed))
   strength *= schooling
-  var military = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Engineering", "Gunpowder", "Mechanization", "Aviation", "Nuclear Physics", "Rocketry"]
+  var military = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Engineering", "Gunpowder", "Steel", "Mechanization", "Internal Combustion", "Aviation", "Nuclear Physics", "Rocketry"]
   if war:
    for k in ready:
     if k in military:
@@ -950,15 +982,13 @@ func come_of_age():
  var before=policy_slots(p)
  var was = p.age
  p.age=max(p.age,lore.age_of(self,p))
+ if p.age > was: Strata.new_age(self, p, was)
  for i in p.age - was: Gifts.event(self, p, "age")
  if policy_slots(p)>before:p.policy_free=turn+1
 
 ## What follows from a new discovery.
 func discovered(name):
  log_event(p.id, "Discovered " + name + "   ·   " + lore.nodes[name].opens)
- if name == "Agriculture" and towns(p.id):
-  for u in troops(p.id):
-   if u.kind == "Hunter-gatherer": u.kind = "Settler"
  # New forms of rule open a free choice through the end of the people's next turn.
  for k in GOVS:
   if GOVS[k][0]==name and p.gov!=k:
@@ -1007,28 +1037,39 @@ func pace(u): return moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner]
 
 const NOMAD = 10
 const FIRESIDE = 5
-## Before Agriculture a camp never outlives the game around it: five turns by an open fire, ten once its people build shelters.
-## Farming ends the wandering, and from then on a settlement stays where it is.
-func nomadic(c): return c.owner < players.size() and not c.get("camp", false) and not has("Agriculture", players[c.owner])
+## What hunter-gatherers found is a camp, and a camp never outlives the game around it: five turns by an open fire, ten once
+## its people build shelters. A farm on its land ends the wandering: from then on it is a village and stays where it is.
+## Settlers bring seed and tools, so what they found is a village from the start. Settlements older than this rule
+## go by whether their people know Agriculture.
+func nomadic(c): return c.owner < players.size() and not c.get("camp", false) and c.get("roving", not has("Agriculture", players[c.owner]))
+## A camp whose people are at work on its first farm waits for it.
+func breaking_ground(c): return order_name(c.job) == "Farm" and paid(c, c.job)
+func take_root(c):
+ if not c.get("roving", false) or not territory(c).any(func(i): return world.tiles[i].improvement in ["Farm", "Canal garden"]): return
+ c.roving = false
+ log_event(c.owner, "%s has a farm   ·   the camp is now a village and stays for good" % c.name, c.at)
 func camp_life(f): return NOMAD if has("Shelter", f) else FIRESIDE
 ## Turns until a camp breaks up, or -1 for a settlement that stays.
 func camp_left(c):
- return maxi(0, camp_life(players[c.owner]) - (turn - c.get("born", turn))) if nomadic(c) else -1
+ return maxi(int(breaking_ground(c)), camp_life(players[c.owner]) - (turn - c.get("born", turn))) if nomadic(c) else -1
+
+func founders(id): return troops(id).any(func(u): return u.kind in ["Hunter-gatherer", "Settler"])
 
 func break_camps():
  var gone = false
  for c in towns(p.id):
+  take_root(c)
   var left = camp_left(c)
   if left < 0: continue
-  if left == 2: log_event(p.id, "Game is thinning around %s   ·   the camp breaks up in 2 turns" % c.name)
+  if left == 2: log_event(p.id, "Game is thinning around %s   ·   the camp breaks up in 2 turns%s" % [c.name, " unless it starts a farm" if has("Agriculture") else ""])
   if left > 0: continue
   gone = true
   for j in world.tiles.size(): if world.tiles[j].owner == p.id and j in land_of(c): world.tiles[j].owner = -1
   carry_off(c)
   cities.erase(c)
-  mark_past(c.at, c.name + " camp")
-  # Its people scatter. Only a people with nothing else left keeps a band to go on with.
-  if not towns(p.id) and not troops(p.id):
+  Strata.town_fell(self, c, "left when the game moved on")
+  # Its people scatter. A people left with nobody who could light another fire keeps a band to go on with.
+  if not towns(p.id) and not founders(p.id):
    var band = spawn(p.id, "Hunter-gatherer", c.at)
    band.hp = 100
    band.folk = maxi(1, c.pop)
@@ -1040,15 +1081,6 @@ func break_camps():
  seat()
  reset_routes()
  claim_land()
-
-## What people leave in the ground. The first and oldest layer on a tile is the one a dig will reach.
-func mark_past(id, what, years = null):
- var t = world.tiles[id]
- if t.water or t.has("past"): return
- var age = p.age if years == null else years
- if age > 5: return
- t.past = {"what": what, "age": age, "turn": turn}
- t.erase("dug")
 
 ## Until a people keeps records in clay, country out of sight slips from memory.
 const MEMORY = "Pottery"
@@ -1271,7 +1303,7 @@ func armor_max(c): return 8 * stage(c) + 40 * int("City walls" in c.built) + 30 
 func armor_of(c): return mini(c.get("armor", armor_max(c)), armor_max(c))
 
 func stage(c):
- if c.get("camp", false): return 0
+ if c.get("camp", false) or nomadic(c): return 0
  if c.get("planetary", false): return 7
  if c.get("merged", []): return 6
  var cap = 0
@@ -1280,14 +1312,14 @@ func stage(c):
  var size = 0
  for n in [1, 3, 5, 8, 11]:
   if c.pop >= n: size += 1
- return min(cap, size)
+ return maxi(1, mini(cap, size)) if c.has("roving") else mini(cap, size)
 
 ## Health falls with crowding and dirty air, and rises with fresh water, medicine and clean streets.
 func health(c):
  var f = players[c.owner]
  var t = world.tiles[c.at]
  var v = 58 + 10 * int(t.river >= 0 or shore(c) >= 0)
- for k in ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetics"]:
+ for k in ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetic Engineering"]:
   if has(k, f): v += 7
  v += rule_bonus(f, "health") + Faiths.local(self, c, "health") + Governors.sum(self, c, "health") - 12 * int(Siege.besieged(self, c)) + 9 * int(Clans.granted(self, f, "Peaceful plazas"))
  # Dense quarters breed sickness until pipes and drains reach them.
@@ -1310,6 +1342,11 @@ func occupations(c):
 func trad_kind(v):
  if v is int: return "Agrarian" if v == 0 else "Scholarly"
  return v
+
+## The first age reached that has no tradition yet, or -1. One discovery can carry a people past a whole age.
+func trad_due(f):
+ for age in f.age + 1: if not f.trad.has(age): return age
+ return -1
 
 ## The two tradition families a people's own history offers this age.
 func trad_options(f):
@@ -1406,6 +1443,7 @@ func influence(f,live=false):
  if live or not f.has("influence"):
   f.influence=0.
   for c in towns(f.id):f.influence+=city_influence(c)
+  f.influence+=Heavens.influence_all(self,f)
  return f.influence
 
 ## Every servant of a faith can spread it to a settlement on or beside its tile, a set number of times.
@@ -1469,7 +1507,7 @@ func found(u):
  if crowded(u.at): return "Leave two empty tiles between this and any city, city state or camp"
  var count = towns(p.id).size()
  var name = CIVS[p.civ][2] if count == 0 else ["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][count % 8] + " " + str(count)
- var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn}
+ var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn, "roving": u.kind == "Hunter-gatherer"}
  if u.kind == "Hunter-gatherer":
   c.pop = u.get("folk", 1)
   c.people = float(c.pop)
@@ -1495,68 +1533,21 @@ func found(u):
  log_event(p.id, name + " founded")
  return ""
 
-## A band goes out once and chance decides what it comes home with. Every deposit, herd, plant, wood and stone the
-## tile holds has its share of the odds, and any ground that bears food has some for the taking.
-func forage_odds(t):
- var out = {}
- var deposit = shown_res(t)
- if deposit: out[deposit] = 3.0
- for k in Planet.sources(t): if k not in out: out[k] = 2.0
- var food = food_yield(t)
- if food > 0 and not out.keys().any(edible): out["Food"] = 1.0 + food
- var whole = 0.0
- for k in out: whole += out[k]
- for k in out: out[k] /= whole
- return out
-
-func forage_pool(t): return forage_odds(t).keys()
-func edible(k): return k == "Food" or k in Planet.ANIMALS or k in Planet.PLANTS or k == "Fish"
-
-func by_water(t): return t.river >= 0 or t.get("navigable", false) or t.bio in Planet.WETLANDS or t.adj.any(func(a): return world.tiles[a].water or world.tiles[a].river >= 0 and a in t.adj and world.tiles[a].get("navigable", false))
-
-## One day of hunting and gathering. The food of the ground mends the band. On home ground the takings go straight into the
-## nearest city's stores, and a band in full health sends its food there too, where it feeds growth.
+## A day of hunting and gathering mends the band by the food of the tile. It brings nothing home: materials come
+## from the ground a settlement works.
+const FORAGE = 10
+func forage_heal(t): return FORAGE * food_yield(t)
 func harvest(u):
  if u.owner != active or u.kind != "Hunter-gatherer": return "A hunter-gatherer is needed"
  if u.mp <= 0: return "No movement left"
- var t = world.tiles[u.at]
- var odds = forage_odds(t)
- if odds.is_empty(): return "Nothing to hunt or gather here"
- var draw = absi(hash([world.world_seed, turn, u.at, u.uid, "forage"])) % 10000 / 10000.0
- var got = odds.keys()[-1]
- for k in odds:
-  draw -= odds[k]
-  if draw < 0.0:
-   got = k
-   break
- var hunt = got in Planet.ANIMALS
- act("hunt" if hunt else "gather")
- if edible(got): act("forage")
- if by_water(t): act("shore")
- var key = "Food" if edible(got) else got
- var food = food_yield(t)
- if hunt or got == "Fish": Life.catch_stock(t, turn)
- var n = maxi(1, food + int(hunt and p.civ == 3)) if key == "Food" else 1
- var hale = u.hp >= 100
- var healed = mini(100 - u.hp, forage_heal(t))
+ if u.hp >= 100: return "The band is in full health"
+ var healed = mini(100 - u.hp, forage_heal(world.tiles[u.at]))
+ if healed <= 0: return "No food on this tile"
  u.hp += healed
  u.mp = 0
- var home_town = nearest(p, u.at) if t.owner == u.owner else null
- var news = "%s   ·   +%d HP" % [got, healed] if healed else got
- if key == "Food" and not hale: pass
- elif home_town:
-  gain(p, key, n, home_town)
-  news = "%d %s for %s" % [n, got.to_lower(), home_town.name]
- else:
-  if not u.has("pack"): u.pack = {}
-  u.pack[key] = u.pack.get(key, 0) + n
-  if key != "Food" and towns(p.id).is_empty(): p.stock[key] = p.stock.get(key, 0) + n
-  news = "%d %s%s" % [n, got.to_lower(), "   ·   +%d HP" % healed if healed else ""]
- log_event(p.id, ("Hunted   ·   " if hunt else "Gathered   ·   ") + news)
+ act("forage")
+ log_event(p.id, "Hunted and gathered   ·   +%d HP" % healed)
  return ""
-
-## A day of hunting and gathering feeds and rests the band, better where the ground bears more.
-func forage_heal(t): return 8 + 10 * food_yield(t)
 
 func food_yield(t):
  # Worked wonders give the food they are known for, even where the ground itself bears none.
@@ -1571,37 +1562,6 @@ func ground_food(t):
  # Fields follow the year: lean in winter, full in autumn.
  if Life.field(t): return maxi(0, roundi((Life.crop(t, turn) + int(t.res in Planet.PLANTS)) * Almanac.harvest(turn, t)))
  return maxi(0, roundi(Life.crop(t, turn)) + Almanac.yield_change(turn, t))
-
-func crop_state(t):
- if t.water or t.kind in ["Mountains", "Volcano"]: return "no"
- if t.has("sown"): return "ripe" if turn >= t.get("harvest_turn", (t.sown + 1) * Almanac.SEASON + 1) else "growing"
- if t.res in Planet.PLANTS or t.get("soil", 0.0) >= 0.55 or t.river >= 0: return "fertile"
- return "no"
-
-func sow(u):
- if not has("Domestication"): return "Discover Domestication first"
- if not u.mp: return "No movement left"
- var t = world.tiles[u.at]
- if world.hallowed(u.at): return "Nothing is sown on a natural wonder"
- match crop_state(t):
-  "no": return "This ground will not take seed"
-  "growing": return "Already sown   ·   harvest on turn %d" % t.get("harvest_turn", (t.sown + 1) * Almanac.SEASON + 1)
-  "ripe":
-   t.erase("sown")
-   t.erase("harvest_turn")
-   var yield_now = maxi(1, roundi(Life.crop(t, turn)))
-   gain(p, "Food", yield_now, nearest(p, u.at))
-   act("harvest")
-   act("gather")
-   u.mp = 0
-   log_event(p.id, "Harvested the plot   ·   %d food" % yield_now)
-   return ""
- t.sown = Almanac.period(turn)
- t.harvest_turn = (t.sown + 1) * Almanac.SEASON + 1
- act("sow")
- u.mp = 0
- log_event(p.id, "Seeds sown   ·   harvest on turn %d" % t.get("harvest_turn", (t.sown + 1) * Almanac.SEASON + 1))
- return ""
 
 func material_tile(t, f):
  var key = shown_res(t, f)
@@ -1925,6 +1885,7 @@ func income(c, worked = null):
   sc += gives.get("sci", 0)
   gold += gives.get("gold", 0)
   cult += gives.get("cult", 0)
+ # What each past age is remembered for stays with the capital.
 	# Identity: blended settlements trade ideas; a foreign majority strains its rulers.
  var mine = c.culture.get(c.owner, 0)
  if identity(c).begins_with("Blended"):
@@ -1938,6 +1899,7 @@ func income(c, worked = null):
   food += space_bonus(f, "food")
   prod += space_bonus(f, "prod")
   sc += space_bonus(f, "sch")
+  cult += Marvels.yields(self, f, "culture")
  prod = int(prod * (1.0 - 0.3 * unrest(f) - f.get("weariness", 0.0) * Life.DATA.strain))
  if f.id >= humans:
   var m = [0.8, 1.0, 1.25, 1.5][options.get("difficulty", 1)]
@@ -1978,6 +1940,9 @@ func allowed(k, c):
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
  if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and (stage(c) == 0 or not Works.INFRA[k].get("camp", false)) and not obsolete(k) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
+ # Camps send out bands, villages send out settlers.
+ if k == "Hunter-gatherer": return stage(c) == 0
+ if k == "Settler" and stage(c) == 0: return false
  if obsolete(k): return false
  if own_orders.is_empty():
   for x in CIVS:
@@ -2052,10 +2017,8 @@ func raise_work(c, k):
   Life.clear_forest(self, id)
   t.improvement = ""
   t.wonder = k
-  if p.age < 8: mark_past(id, k, mini(p.age, 5))
  else:
   t.building = k
-  if absi(hash([world.world_seed, id, k])) % 3 == 0: mark_past(id, k)
 
 func shore(c):
  if world.tiles[c.at].get("navigable", false): return world.tiles[c.at].river
@@ -2188,7 +2151,6 @@ func improve_sites(c, k):
 func improve(c, k, id):
  var t = world.tiles[id]
  act("farm")
- if Works.INFRA[k].get("old", false) or p.age < 6 and absi(hash([world.world_seed, id, k])) % 5 == 0: mark_past(id, k)
  if k in ["Farm", "Pasture", "Plantation", "Solar farm", "Coal plant", "Nuclear plant"]: Life.clear_forest(self, id, c)
  t.improvement = k
  t.erase("building")
@@ -2240,7 +2202,7 @@ func tick_city(c):
   var made = Works.INFRA.get(tile.improvement, {}).get("stock", "")
   if made and made != key: gain(p, made, 1, c)
   var offered = Planet.sources(tile) if tile.improvement not in ["Farm", "Pasture"] else []
-  for k in offered: if k not in [key, made] and k != "Stone": gain(p, k, 1, c)  # stone is cut in quarries or carried in by gatherers
+  for k in offered: if k not in [key, made] and (k != "Stone" or not has(Works.INFRA.Quarry.tech)): gain(p, k, 1, c)  # loose stone from the hills, until quarries cut it
   if key in Planet.ANIMALS: act("hunt")
   elif key or offered: act("gather")
  grow_border(c, border_rate(c))
@@ -2510,6 +2472,7 @@ func provoke(id):
  if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
 
 func diplomacy(id, choice, approved = false):
+ if id >= statecraft.FAR: return Starfolk.treat(self, p, galaxy.polities[id - statecraft.FAR].name, choice)
  if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
  var f = players[id] if id < players.size() else null
  if f and id >= humans and not approved and choice in ["Exchange maps", "Trade pact", "Alliance", "Make peace", "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord", "Ultimatum", "Peace with reparations", "Vassalage"]:
@@ -2653,6 +2616,7 @@ func diplomacy(id, choice, approved = false):
    if f:
     p.seen.merge(f.seen)
     f.seen.merge(p.seen)
+   elif posts[id - players.size()].has("star"): Starfolk.chart(self, p, posts[id - players.size()])
    else: see(p, posts[id - players.size()].at, 6)
  if f:
   f.opinion[p.id] = p.opinion[id]
@@ -2796,6 +2760,7 @@ func earned(code, local, buildings):
    var seat_of = holy_city(p.id)
    return seat_of != null and seat_of.owner == p.id
   "beliefs": return p.belief.size() >= int(arg)
+  "sky": return Heavens.earned(self, p, code.substr(4))
   "acts": return p.get("acts", {}).get(arg, 0) >= int(part[2])
   "devout": return local.any(func(c): return c.faith.get(p.id, 0) >= int(arg) and "Sacred site" in c.built)
   "faithful": return local.filter(faithful).size() >= int(arg)
@@ -2824,7 +2789,9 @@ func use_person(k, belief = "", rite = {}):
    for other in players:
     if other.id != p.id: p.opinion[other.id] += 10
   "Explorer":
-   for c in cities: see(p, c.at, PEOPLE[k][4])
+   if Greats.age(k) >= 12: Heavens.chart(self, p, PEOPLE[k][4])
+   else:
+    for c in cities: see(p, c.at, PEOPLE[k][4])
   "Astronaut": gain(p, "Components", PEOPLE[k][4])
   "General":
    for u in troops(p.id):
@@ -2850,6 +2817,7 @@ func use_person(k, belief = "", rite = {}):
  p.people.erase(k)
  p.served = p.get("served", 0) + 1
  units = units.filter(func(u): return u.get("person", "") != k)
+ if p.has("realm"): p.realm.fleet = p.realm.fleet.filter(func(x): return x.unit.get("person", "") != k)
  return ""
 
 ## Where a great person must stand to act: most work from home territory; travellers act anywhere.
@@ -2973,10 +2941,10 @@ func disband(u):
 func disband_camp(c):
  if c.owner!=active or c not in cities:return "Not your settlement"
  if stage(c)>0:return "Only a camp can be disbanded"
- if towns(p.id).size()<2 and not troops(p.id):return "Your people would vanish with their last camp"
+ if towns(p.id).size()<2 and not founders(p.id):return "Your last camp needs hunter-gatherers or settlers afield before it goes"
  carry_off(c)
  cities.erase(c)
- mark_past(c.at,c.name+" camp")
+ Strata.town_fell(self,c,"struck and left behind")
  for u in troops(p.id):
   if u.supply==c.at:u.supply=-1
  claim_land()
@@ -3406,7 +3374,6 @@ func seize(u, target):
   players[loser].people.erase(target.person)
   p.people.append(target.person)
   legends[target.person] = p.id
- if target.kind == "Hunter-gatherer" and has("Agriculture"): target.kind = "Settler"
  remember(players[loser], p.id, 2.0, label(p.id) + " carried off our people")
  log_event(loser, "%s captured your %s" % [label(p.id), name.to_lower()])
  log_event(p.id, "Captured a %s of %s" % [name.to_lower(), label(loser)])
@@ -3432,6 +3399,7 @@ func pillage(u):
  var t = world.tiles[u.at]
  var loser = t.owner
  var what = ""
+ Strata.blame(self, u.at, "pillaged by %s" % label(p.id))
  if Intrigue.open_to(self, u, t.owner) and t.improvement:
   what = t.improvement
   t.improvement = ""
@@ -3596,6 +3564,7 @@ func attack(u, target, is_city):
   damage = hit[0] + hit[1]
  else: target.hp -= damage
  if dist < 1.5 and mode not in ["Air", "Missile"]: u.hp -= Warfare.answer(self, u, target, is_city, ours, theirs)
+ Strata.blood(self, target.at, p.id, target.owner)
  u.xp += 2
  if not is_city and target.kind not in CIVIL: target.xp += 1
  if not is_city: target["morale"] = max(5.0, target.get("morale", 70.0) - 10.0)
@@ -3689,10 +3658,15 @@ func change_gov(k):
    c.loyalty=maxf(5.,c.get("loyalty",100.)-25.)
    blight(c,2)
   log_event(p.id,"The fall of the %s threw the country into turmoil"%p.gov)
- if not p.gov and towns(p.id):
-  # The first government sits somewhere. Players are asked where; everyone else takes the largest city.
-  if p.id >= humans or p.get("autopilot", false): crown(towns(p.id).reduce(func(a, b): return b if b.pop > a.pop else a))
-  else: p.choose_capital = true
+ if towns(p.id):
+  # Every new government may choose its seat. Players are asked where. Everyone else takes the largest city, and later
+  # moves only to one that has far outgrown the old seat.
+  var best = towns(p.id).reduce(func(a, b): return b if b.pop > a.pop else a)
+  p.capital_free = turn + 1
+  if p.id >= humans or p.get("autopilot", false):
+   if not p.gov or best.pop >= 1.5 * capital(p.id).pop and capital_check(best) == "": crown(best)
+  elif towns(p.id).size() > 1: p.choose_capital = true
+  elif not p.gov: crown(best)
  p.gov = k
  p.lock=turn+TENURE
  p.gov_offer=[]
@@ -3764,6 +3738,7 @@ func voyage_check(kind, target):
  var sys = galaxy.systems[i]
  if kind != "Warp probe":
   if sys.habitable < 1: return "No habitable world known there"
+  if galaxy.systems[i].has("in"): return "Too far for a voyage from home. Send a craft of the galactic age"
   if not st.probed.has(target) and kind == "Warp colony": return "Survey it with a warp probe first"
  if p.stock.get("Components", 0) < v[1]: return "Needs %d spacecraft components" % v[1]
  return ""
@@ -3828,11 +3803,54 @@ func settle_check(s, tile = -1):
  if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf"]: return "Nowhere to land here"
  if not breathable(p, name) and not has("Engineered Biospheres") and not worlds(p).get(name, {}).get("patch", {}).get(tile, {}).get("dome", false): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
  if not sky_of(name).own and Realms.natives(self, p, star_of(name)): return "Another people lives here"
- for o in players: if o.id != p.id and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s already settled this place" % label(o.id)
+ for o in players: if o.id != p.id and o.id in p.war and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s lives here, and you are at war" % label(o.id)
  var wd = worlds(p).get(name, {"habitats": []})
  if wd.habitats.size() >= 6: return "%s has room for no more than 6 towns" % name
  if tile in wd.habitats: return "A town already stands here"
+ var others = neighbors(name)
+ if wd.habitats.size() + others.size() >= 9: return "%s is full. %d towns of other peoples stand here" % [name, others.size()]
+ if tile in others: return "A town of %s stands here" % label(others[tile])
  return ""
+
+## Towns of the other players on a world, by tile. A planet can be shared.
+func neighbors(name):
+ var out = {}
+ for o in players: if o.id != p.id and o.has("space"): for t in o.space.get("worlds", {}).get(name, {}).get("habitats", []): out[t] = o.id
+ return out
+
+## The towns of one people on a world, and what each is called.
+const TOWNS = ["New Arden", "Farhope", "Tala Rise", "First Light", "Solana", "Landfall", "Seren", "Haven", "Aster", "Long Watch", "Luma", "Oria", "Dara", "Meridian", "Westering", "Kestrel", "Highgate", "Morrow", "Cinder Hall", "Tidewater", "Vesper", "Halcyon", "Anchor", "Harrow", "Starfall", "Larkspur", "Beacon", "Ostia", "Candle Hill", "Far Reach"]
+## How finely another world is divided, and the direction in which each of its tiles lies from its middle.
+func world_grid(name):
+ # No world out here is larger than the one you came from.
+ var most = roundi(sqrt((world.tiles.size() - 2) / 10.0))
+ var b = sky_of(name).find(name)
+ var n = nature_of(p, name)
+ var part = n.size if n else (clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4)
+ return clampi(roundi(lerpf(7.0, most, part)), 7, most)
+var spots = {}
+func tile_spots(name):
+ var freq = world_grid(name)
+ if not spots.has(freq):
+  var bare = Planet.new()
+  bare.opts = {"freq": freq}
+  bare.lay_grid()
+  spots[freq] = PackedVector3Array(bare.tiles.map(func(t): return t.p))
+ return spots[freq]
+
+func outposts(f, place): return f.get("space", {}).get("worlds", {}).get(place, {}).get("habitats", [])
+func outpost(f, place, tile): return worlds(f).get(place, {}).get("names", {}).get(tile, TOWNS[posmod(hash([place, tile]), TOWNS.size())])
+func name_outpost(f, place, tile):
+ var used = {}
+ for o in players: for k in o.get("space", {}).get("worlds", {}): for t in outposts(o, k): if o.id != f.id or k != place or t != tile: used[outpost(o, k, t)] = true
+ var from = posmod(hash([place, tile]), TOWNS.size())
+ var wd = worlds(f)[place]
+ if not wd.has("names"): wd.names = {}
+ for j in TOWNS.size() * 4:
+  var name = TOWNS[(from + j) % TOWNS.size()] + ("" if j < TOWNS.size() else " " + str(1 + j / TOWNS.size()))
+  if not used.has(name):
+   wd.names[tile] = name
+   return
 
 func settle_world(s, tile):
  var why = settle_check(s, tile)
@@ -3840,6 +3858,7 @@ func settle_world(s, tile):
  var name = s.at
  if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
  worlds(p)[name].habitats.append(tile)
+ name_outpost(p, name, tile)
  p.space.probed[name] = true
  if sky_of(name).own: p.space.sites[name] = "Colony"
  elif not p.stars.colonies.has(star_of(name)): p.stars.colonies[star_of(name)] = turn
@@ -3857,6 +3876,7 @@ func build_habitat(name, tile):
  Realms.charge(self, p, "Components", 2, name)
  wd.habitats.append(tile)
  worlds(p)[name] = wd
+ name_outpost(p, name, tile)
  log_event(p.id, ("Town founded on " if breathable(p, name) else "Dome city raised on ") + name)
  return ""
 
@@ -4042,7 +4062,7 @@ func space_bonus(f, key):
    ["Colony", "sch"]: total += 3
    ["Colony", "food"]: total += 6
    ["Colony", "prod"]: total += 4
- return total + Realms.yields(self, f, key)
+ return total + Realms.yields(self, f, key) + Marvels.yields(self, f, key)
 
 ## Six paths to victory: [path, progress 0-1, what it measures, won, ending name].
 func standings(f):
@@ -4198,25 +4218,14 @@ func approach(u, goal):
  approaches[u.uid] = path
  return path[0] if path else -1
 
-## Foragers seek whatever the next discovery still lacks.
+## A worn band looks for the ground beside it that bears the most food, and rests there.
 func ai_forage(u):
- var want="" if u.hp<75 else ("Stone" if held(p,"Stone")<1 else ("Wood" if held(p,"Wood")<1 else ("Food" if not has("Fire") and p.get("acts",{}).get("forage",0)<1 else "")))
- var offers_it=func(i):
-  var t=world.tiles[i]
-  var r=shown_res(t)
-  return r in Planet.ANIMALS or r in Planet.PLANTS or r=="Fish" if want=="Food" else want in Planet.sources(t)
- if want and not offers_it.call(u.at):
-  var near=world.rings(u.at,4)
-  var goals=near.keys().filter(func(i):return offers_it.call(i) and passable(u,i,u.at) and not unit_at(i) and not city_at(i) and not post_at(i))
-  goals.sort_custom(func(a,b):return near[a]<near[b] or near[a]==near[b] and a<b)
-  if goals:
-   var hop=approach(u,goals[0])
-   if hop>=0:
-    step(u,hop)
-    if not offers_it.call(u.at):return
- if harvest(u)=="":return
- var ways=world.tiles[u.at].adj.filter(func(i):return can_move(u,i) and not unit_at(i) and not city_at(i) and not beast_at(i))
- if ways:step(u,ways[(u.uid*7+turn)%ways.size()])
+ var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i))
+ if u.hp < 100:
+  ways.sort_custom(func(a, b): return food_yield(world.tiles[a]) > food_yield(world.tiles[b]))
+  if ways and food_yield(world.tiles[ways[0]]) > food_yield(world.tiles[u.at]): step(u, ways[0])
+  harvest(u)
+ elif ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
 
 ## Take up the newest government on offer and fill the slots with the newest policies.
 func ai_rule():
@@ -4271,7 +4280,8 @@ func berth_by(u, id):
  return by[0] if by else -1
 
 func ai():
- if "Language" in p.tech and not p.trad.has(p.age): p.trad[p.age] = trad_options(p)[0]
+ if "Language" in p.tech:
+  while trad_due(p) >= 0: p.trad[trad_due(p)] = trad_options(p)[0]
  ai_rule()
  for c in towns(p.id):
   var foes = bombard_targets(c)
@@ -4314,6 +4324,14 @@ func ai():
   if c in cities and Works.planet_check(self, c) == "": Works.form_planet_city(self, c)
  for c in towns(p.id):
   c.focus = "Production" if at_hand(c, "Wood") + at_hand(c, "Stone") < 6 and c.pop > 1 else "Balanced"
+  # A camp puts its farm before everything else, or it will not last.
+  if nomadic(c) and has("Agriculture") and order_name(c.job) != "Farm":
+   var fields = improve_sites(c, "Farm")
+   if fields and enqueue("Farm@%d" % fields[0], c):
+    if order_name(c.job) != "Farm":
+     c.queue.push_front(c.job)
+     c.job = c.queue.pop_back()
+    continue
   if c.job: continue
   if c.built.size() >= 1 and c.pop >= 2 and (turn + c.at) % 2 == 0:
    var rural = ai_improvement(c)
@@ -4324,7 +4342,7 @@ func ai():
    c.job = "Merchant"
    continue
   var room = min(6, 2 + int(p.age / 2) + int(c.pop >= 5))
-  if has("Agriculture") and c.pop >= 2 and c.built.size() >= 2 and towns(p.id).size() < room and ai_able(c, "Settler") and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler"):
+  if allowed("Settler", c) and c.pop >= 2 and c.built.size() >= 2 and towns(p.id).size() < room and ai_able(c, "Settler") and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler"):
    c.job = "Settler"
    continue
   for k in [CIVS[p.civ][5], "Granary", "Library", "Workshop", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "Airport", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
@@ -4336,12 +4354,12 @@ func ai():
     break
   if c.job: continue
   var want = min(6, 2 + int(p.age / 2) + int(c.pop >= 5))
-  if towns(p.id).size() < want and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler") and has("Agriculture") and ai_able(c, "Settler") and c.pop >= 2:
+  if towns(p.id).size() < want and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler") and allowed("Settler", c) and ai_able(c, "Settler") and c.pop >= 2:
    c.job = "Settler"
-  elif not has("Agriculture") and not troops(p.id).any(func(v): return v.kind == "Hunter-gatherer") and turn % 5 == p.id % 5 and ai_able(c, "Hunter-gatherer"):
+  elif stage(c) == 0 and not troops(p.id).any(func(v): return v.kind == "Hunter-gatherer") and turn % 5 == p.id % 5 and ai_able(c, "Hunter-gatherer"):
    c.job = "Hunter-gatherer"
-  elif turn % 7 == p.id % 7 and ["Archeologist", "Paleontologist"].any(func(k): return allowed(k, c)) and not troops(p.id).any(func(v): return v.kind in Treasures.DIGGERS) and (Treasures.sites(self, p) or allowed("Paleontologist", c)):
-   c.job = "Archeologist" if allowed("Archeologist", c) and Treasures.sites(self, p) and (turn % 2 or not allowed("Paleontologist", c)) else "Paleontologist"
+  elif turn % 7 == p.id % 7 and ["Archeologist", "Paleontologist"].any(func(k): return allowed(k, c)) and not troops(p.id).any(func(v): return v.kind in Treasures.DIGGERS) and (Treasures.sites(self, p) or Strata.sky_calls(self, p) or allowed("Paleontologist", c)):
+   c.job = "Archeologist" if allowed("Archeologist", c) and (Treasures.sites(self, p) or Strata.sky_calls(self, p)) and (turn % 2 or not allowed("Paleontologist", c)) else "Paleontologist"
   elif p.faith and allowed("Missionary", c) and troops(p.id).all(func(u): return u.kind not in Faiths.PREACHERS) and turn % 6 == p.id % 6 and ai_able(c, "Missionary"):
    c.job = p.holy if p.holy in Faiths.PREACHERS and allowed(p.holy, c) and ai_able(c, p.holy) else "Missionary"
   elif p.war and allowed("Bomber", c) and ai_able(c, "Bomber") and troops(p.id).filter(func(u): return UNITS[u.kind][7] == "Air").size() < 2 and turn % 3 == p.id % 3: c.job = "Bomber"
@@ -4365,22 +4383,13 @@ func ai():
    if best: c.job = best
  for u in troops(p.id):
   if u not in units or not u.mp: continue
-  if u.get("pack", {}) and towns(p.id):
-   if deposit(u) != "":
-    var home_way = approach(u, nearest(p, u.at).at)
-    if home_way >= 0 and can_move(u, home_way) and not unit_at(home_way) and not beast_at(home_way):
-     step(u, home_way)
-     deposit(u)
-     continue
   if u.kind == "Hunter-gatherer":
    var game = world.tiles[u.at].adj.map(func(i): return beast_at(i)).filter(func(b): return b != null and (Wildlife.KINDS[b.kind][5] == "flee" or u.hp > 80))
    if game and u.hp > 55 and towns(p.id): Wildlife.strike(self, u, game[0])
    elif not has("Fire") or u.hp < 75: ai_forage(u)
-   elif towns(p.id):
-    if has("Agriculture"): u.kind = "Settler"
-    else:
-     var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i) and world.near(i, p.home) < 4.5)
-     if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
+   elif towns(p.id) and (not has("Agriculture") or towns(p.id).size() >= 2 + int(p.age / 2)):
+    var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i) and world.near(i, p.home) < 4.5)
+    if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
    else:
     # A band without a camp looks for better ground, and widens the search if it is crowded out.
     var site = settle_site(u)
@@ -4425,6 +4434,11 @@ func ai():
    if digs:
     var hop = approach(u, digs[0])
     if hop >= 0: step(u, hop)
+   elif u.kind == "Archeologist" and Strata.sky_calls(self, p):
+    # The ground here is read. The next site is on another world.
+    if Realms.orbit(self, p, u) and capital(p.id):
+     var hop = approach(u, capital(p.id).at)
+     if hop >= 0: step(u, hop)
    elif u.kind == "Paleontologist":
     var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i))
     if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
@@ -4546,7 +4560,7 @@ func finish_player():
 		# A path wins only when its conditions hold for three of the people's turns in a row.
   if not p.has("streak"): p.streak = {}
   for row in standings(p):
-   var held = turn >= Life.DATA.first_claim and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
+   var held = turn >= Life.DATA.first_claim + options.get("outset_turn", 0) and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
    p.streak[row[0]] = p.streak.get(row[0], 0) + 1 if held else 0
    if held and p.streak[row[0]] == 1: log_event(p.id, "%s victory within reach   ·   hold it for three turns" % row[0])
    if p.streak[row[0]] >= 3:
@@ -4619,6 +4633,8 @@ func play_round():
     t.cooldown = max(0, t.cooldown - 1)
    omens()
    hazards.play_round(self)
+   Strata.survey(self)
+   Starfolk.round_(self)
    Wildlife.play_round(self)
    Hordes.play_round(self)
    var srng = RandomNumberGenerator.new()
@@ -4681,7 +4697,7 @@ func load_game(slot = "campaign"):
  return apply_state(f.get_var(false))
 
 ## What older campaigns called things that have another name now, or none.
-const RENAMED = {"Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
+const RENAMED = {"Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
 const PEOPLE_GONE = ["Hammurabi"]
 func apply_state(a):
  reset_routes()
@@ -4730,7 +4746,9 @@ func apply_state(a):
  galaxy.aliens = options.get("aliens", true) if options is Dictionary else true
  galaxy.generate(world.world_seed)
  cosmos.generate(world.world_seed)
+ if options is Dictionary: for gal in options.get("inside", []).duplicate(): enter_galaxy(gal)
  Doom.restore(self)
+ Strata.migrate(self)
  for who in players:
   lore.migrate(who)
   if not who.has("aurora_found"): who.aurora_found = world.polar_cells.any(func(j): return j in who.seen)
@@ -4746,6 +4764,21 @@ func apply_state(a):
   if who.has("culture"):
    who.erase("culture")
   if not who.has("influence"):who.influence=0.
+  # The ring round a moon of 0.45 is a ring round that moon's planet now.
+  if who.has("realm"):
+   for place in who.realm.get("built", {}).keys():
+    if "Moon ring" not in who.realm.built[place]: continue
+    var host = sky_of(place).parent_of(place)
+    who.realm.built[place].erase("Moon ring")
+    if who.realm.built[place].is_empty(): who.realm.built.erase(place)
+    var to = host.name if host else place
+    if not who.realm.built.has(to): who.realm.built[to] = []
+    who.realm.built[to].append("Planet ring")
+   for j in who.realm.get("yard", []):
+    if j.kind != "Moon ring": continue
+    var host = sky_of(j.place).parent_of(j.place)
+    j.kind = "Planet ring"
+    if host: j.place = host.name
   Faiths.migrate(self, who)
   Treasures.migrate(who.works)
   # The road to space gained two steps in 0.32. Whoever had a port on the Moon has surely walked there.
@@ -4768,8 +4801,14 @@ func apply_state(a):
    t.wonder = ""
    t.improvement = "Moai"
  for q in posts:
+  for asked in q.get("quests", {}).values():
+   if asked.get("kind", "") != "tech": continue
+   var now = lore.now_called(asked.arg)
+   if now != asked.arg: for k in ["deed", "text"]: asked[k] = asked[k].replace(asked.arg, now)
+   asked.arg = now
   if q.get("overlord", -1) >= 0 and q.id not in players[q.overlord].allies: players[q.overlord].allies.append(q.id)
  share_stores()
+ Works.lay_veins(self)
  for k in PEOPLE_GONE:
   legends.erase(k)
   units = units.filter(func(u): return u.get("person", "") != k)

@@ -11,8 +11,21 @@ var nodes = {}
 var labels = {}
 var selected = ""
 var turn_to = null
-var marker
+## Asks whether a menu lies under the pointer.
+var hidden = Callable()
 var moving = Node3D.new()
+## One sign with a number for all the ships of one owner at a place.
+const FLEET = "Military"
+## Whether the menus of the chosen place are put away.
+var bare = false
+var realm = preload("res://src/domains.gd").new()
+var plates = preload("res://src/spaceplates.gd").new()
+## Whether names show, which bare names are close enough to read, and how far from the middle of a place its plate stands.
+func names_on(): return not is_instance_valid(film)
+func near(_k): return true
+func clearance(k):
+ var v = nodes[k].global_position
+ return clampf(cam.unproject_position(v + cam.global_basis.x * nodes[k].get_meta("wide", 0.0)).distance_to(cam.unproject_position(v)), 22.0, 190.0)
 var bounds = [1.2, 150.0]
 static var spot_tex
 static var ring_tex
@@ -24,9 +37,10 @@ func _ready():
  cam.near = 0.02
  cam.far = 900.0
  add_child(moving)
- marker = flare(1.0, Color(1.0, 0.86, 0.47), ring())
- marker.sorting_offset = 50.0
- add_child(marker)
+ plates.map = self
+ realm.map = self
+ add_child(realm)
+ add_child(plates)
 
 static func spot():
  if not spot_tex:
@@ -169,7 +183,10 @@ func drive(n, at, r):
  n.add_child(f)
 
 ## Craft and works, all about one unit long, nose towards -Z.
+const Shipwright = preload("res://src/shipwright.gd")
 func craft(kind, tone):
+ var own = Shipwright.build(self, kind, tone)
+ if own: return own
  var n = Node3D.new()
  var hull = skin(Color("d8dde2"))
  var dark = skin(Color("596572"))
@@ -387,19 +404,8 @@ func pick_ship(pt):
    best = id
  return best
 
-## A ring round the fleet in hand.
+## The fleet in hand, which the plates point out.
 var held = -1
-var halo
-func mark_ship(size):
- if halo == null:
-  halo = flare(1.0, Color(0.5, 1.0, 0.9), ring())
-  halo.sorting_offset = 60.0
-  add_child(halo)
- halo.visible = crew.has(held) and is_instance_valid(crew[held])
- if halo.visible:
-  halo.global_position = crew[held].global_position
-  halo.scale = Vector3.ONE * maxf(size, eased * 0.05) * (1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.005))
-
 ## Fire exchanged round a place: beams crossing, shells bursting, and a last great flash.
 func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  var stage = Node3D.new()
@@ -434,7 +440,33 @@ func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  end.tween_interval(2.4)
  end.tween_callback(stage.queue_free)
 
-func craft_kind(k): return {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
+## A ship of one of the peoples out there, sized by its strength.
+func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0))
+## The ships of empires, free ports and corsairs on one map. `spot_` gives where a place lies, or null when it is not on it.
+func strangers(scale, spot_, size, lift, seen):
+ for name in sim.Starfolk.ours(sim, scale):
+  var e = sim.Starfolk.row(sim, name)
+  var heap_ = {}
+  for x in e.fleet:
+   if not (seen.call(x.at) or x.to and seen.call(x.to)): continue
+   var a = spot_.call(x.at)
+   if a == null: continue
+   var tone = Color(e.color)
+   var ship = Node3D.new()
+   ship.add_child(stranger(name, x.unit.kind, tone))
+   ship.scale = Vector3.ONE * size
+   moving.add_child(ship)
+   var mark_ = Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, name) else tone.lightened(0.4)
+   if x.to: ship.add_child(badge(sim.Emblems.of(x.unit.kind), mark_, 0.00026, 60))
+   else: plates.sign_(x.at, FLEET, mark_)
+   heap_[x.at] = heap_.get(x.at, 0) + 1
+   ship.position = a + Vector3(-1.5 * heap_[x.at], 1.0, 0.3) * lift
+   var b = spot_.call(x.to) if x.to else null
+   if b != null:
+    ship.position = a.lerp(b, clampf((sim.turn - x.since) / maxf(1.0, x.due - x.since), 0.05, 0.95)) + Vector3(0, 0.6, 0) * lift
+    if absf((b - a).normalized().y) < 0.98: ship.look_at_from_position(ship.position, ship.position + b - a)
+
+func craft_kind(k): return Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
  "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
@@ -451,12 +483,17 @@ func monument(k, r, tone):
    part(n, brick(Vector3.ONE * r * 0.05), glow_, Vector3(0, r * 1.7, 0))
    part(n, brick(Vector3.ONE * r * 0.04), glow_, Vector3(0, r * 2.1, 0))
    n.rotation.z = 1.15
-  "Moon ring":
-   var band = part(n, hoop(r * 1.32, r * 1.5), hull)
-   band.scale.y = 0.5
-   part(n, hoop(r * 1.3, r * 1.34), glow_)
-   for j in 4: part(n, tube(r * 0.03, r * 2.7), dark, Vector3.ZERO, Vector3(PI / 2, j * PI / 4, 0))
-   n.rotation.x = 0.35
+  "Planet ring":
+   # The same country as on a ringworld, bent round one world, with ports on its rims and lifts down to the ground.
+   n.add_child(ribbon(r * 1.4, r * 0.46, tone, r))
+   for j in 28:
+    var a = TAU * (j / 2) / 14.0
+    var out = Vector3(cos(a), 0, sin(a))
+    part(n, brick(Vector3(r * 0.035, r * 0.05, r * 0.09)), hull, out * r * 1.41 + Vector3.UP * r * (0.26 if j % 2 else -0.26), Vector3(0, -a, 0))
+   for j in 4:
+    var a = TAU * j / 4.0 + 0.4
+    part(n, tube(r * 0.006, r * 0.42), glow_, Vector3(cos(a), 0, sin(a)) * r * 1.19, Vector3(0, -a, PI / 2))
+   n.rotation = Vector3(0.5, 0, 0.22)
   "Dreadmoon":
    var ball_ = SphereMesh.new()
    ball_.radius = r
@@ -490,26 +527,28 @@ func monument(k, r, tone):
   "Ringworld":
    n.add_child(ribbon(r, preload("res://src/system.gd").RING_WIDE, tone))
    # Ports along both rims, and near the star the plates that make its nights.
+   var wide = preload("res://src/system.gd").RING_WIDE
    var docks = MultiMesh.new()
    docks.transform_format = MultiMesh.TRANSFORM_3D
-   docks.mesh = brick(Vector3(0.1, 0.16, 0.34))
-   docks.instance_count = 96
-   for j in 96:
-    var a = TAU * (j / 2) / 48.0
+   docks.mesh = brick(Vector3(0.07, 0.1, 0.2))
+   docks.instance_count = 72
+   for j in 72:
+    var a = TAU * (j / 2) / 36.0
     var out = Vector3(cos(a), 0, sin(a))
-    docks.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * (r + 0.06) + Vector3.UP * (1.72 if j % 2 else -1.72)))
+    docks.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * (r + 0.03) + Vector3.UP * (wide * 0.5 + 0.09) * (1.0 if j % 2 else -1.0)))
    var piers = MultiMeshInstance3D.new()
    piers.multimesh = docks
    piers.material_override = hull
    n.add_child(piers)
+   # Each plate is bent like the ring itself, seven slats to a night.
    var shades = MultiMesh.new()
    shades.transform_format = MultiMesh.TRANSFORM_3D
-   shades.mesh = brick(Vector3(0.02, 0.6, 0.42))
-   shades.instance_count = 20
-   for j in 20:
-    var a = TAU * j / 20.0
+   shades.mesh = brick(Vector3(0.012, wide * 0.42, r * 0.052))
+   shades.instance_count = NIGHTS * 7
+   for j in NIGHTS * 7:
+    var a = TAU * (j / 7 + ((j % 7) - 3) * 0.055) / NIGHTS
     var out = Vector3(cos(a), 0, sin(a))
-    shades.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * 3.62))
+    shades.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * r * 0.76))
    var plates = MultiMeshInstance3D.new()
    plates.multimesh = shades
    plates.material_override = dark
@@ -542,30 +581,85 @@ func monument(k, r, tone):
  return n
 
 ## A band of land round a star: seas, country, cloud and cities on the inside, high walls at the rims, a ribbed hull behind.
-func ribbon(r, wide, tone):
+func ribbon(r, wide, tone, globe = 0.0):
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var n = 360
  # Each sheet runs from one radius and height to another: the land, two walls with their tops and outsides, and the back.
  var hw = wide * 0.5
- var wall = 0.26
- var sheets = [[r, -hw, r, hw, 0], [r, hw, r - wall, hw, 1], [r - wall, hw, r - wall, hw + 0.07, 1], [r - wall, hw + 0.07, r + 0.12, hw + 0.07, 1], [r - wall, -hw, r, -hw, 1], [r - wall, -hw - 0.07, r - wall, -hw, 1], [r + 0.12, -hw - 0.07, r - wall, -hw - 0.07, 1], [r + 0.12, hw + 0.07, r + 0.12, -hw - 0.07, 2]]
+ var wall = wide * 0.085
+ var top = wide * 0.03
+ var back = r + wide * 0.045
+ var sheets = [[r, -hw, r, hw, 0], [r, hw, r - wall, hw, 1], [r - wall, hw, r - wall, hw + top, 1], [r - wall, hw + top, back, hw + top, 1], [r - wall, -hw, r, -hw, 1], [r - wall, -hw - top, r - wall, -hw, 1], [back, -hw - top, r - wall, -hw - top, 1], [back, hw + top, back, -hw - top, 2]]
  for e in sheets:
+  # Which way the sheet looks: in at the middle, out from it, or up and down.
+  var out = 1.0 if e[4] == 2 else (-1.0 if e[0] == e[2] else 0.0)
+  var up = signf(e[1]) if e[0] != e[2] else 0.0
+  if e[0] != e[2] and absf(e[1]) == hw: up = -up
   for k in n:
    for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
     var a = TAU * v[0] / n
     var far = e[2] if v[1] else e[0]
     st.set_uv(Vector2(v[0] / float(n), v[1]))
     st.set_uv2(Vector2(e[4], 0))
-    st.set_normal(Vector3(-cos(a), 0, -sin(a)))
+    st.set_normal(Vector3(cos(a) * out, up, sin(a) * out))
     st.add_vertex(Vector3(cos(a) * far, e[3] if v[1] else e[1], sin(a) * far))
  var m = MeshInstance3D.new()
  m.mesh = st.commit()
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/ringworld.gdshader")
  mat.set_shader_parameter("tone", tone.lightened(0.3))
+ mat.set_shader_parameter("far", r)
+ mat.set_shader_parameter("globe", globe)
+ mat.set_shader_parameter("nights", float(NIGHTS))
  m.material_override = mat
  return m
+## How many stretches of night lie on a ringworld at once, one behind each plate.
+const NIGHTS = 7
+
+func ball(r, mat, detail = 48):
+ var m = MeshInstance3D.new()
+ var s = SphereMesh.new()
+ s.radius = r
+ s.height = r * 2
+ s.radial_segments = detail
+ s.rings = detail / 2
+ m.mesh = s
+ m.material_override = mat
+ return m
+
+## Many small lights at once. `place` gives each its spot, size and colour.
+func suns_at(count, size, place):
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_colors = true
+ var quad = QuadMesh.new()
+ quad.size = Vector2.ONE * size
+ mm.mesh = quad
+ mm.instance_count = count
+ for k in count:
+  var e = place.call(k)
+  mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * e[1]), e[0]))
+  mm.set_instance_color(k, e[2])
+ var m = MultiMeshInstance3D.new()
+ m.multimesh = mm
+ var mat = glow(Color.WHITE)
+ mat.vertex_color_use_as_albedo = true
+ m.material_override = mat
+ return m
+
+## A flat ring. UV.x runs from its inner edge to its outer.
+func annulus(a, b, rows = 1):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for j in rows:
+  for k in 128:
+   for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
+    var t = TAU * v[0] / 128.0
+    var out = (j + v[1]) / float(rows)
+    st.set_uv(Vector2(out, 0.5))
+    st.add_vertex(Vector3(cos(t), 0, sin(t)) * lerpf(a, b, out))
+ return st.commit()
 
 ## A dotted course between two points, and the part already flown in full.
 func course(pts, col, done = 1.0):
@@ -594,13 +688,15 @@ static func line_mat():
   lines.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
  return lines
 
-func backdrop(tex, glow = 0.7, ambient = 0.05):
+## The dark is the same black at every scale. `deep` is how much of the light painted on the sky comes through.
+func backdrop(tex, glow = 0.7, ambient = 0.05, deep = 0.5):
  var e = Environment.new()
  e.background_mode = Environment.BG_SKY
  e.sky = Sky.new()
  e.sky.radiance_size = Sky.RADIANCE_SIZE_32
  var pano = PanoramaSkyMaterial.new()
  pano.panorama = tex
+ pano.energy_multiplier = deep
  e.sky.sky_material = pano
  e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  e.ambient_light_color = Color("8fa4c8")
@@ -613,13 +709,23 @@ func backdrop(tex, glow = 0.7, ambient = 0.05):
  e.sky_rotation = Vector3(1.0, 0.0, 0.45)
  cam.environment = e
 
+## Two suns far off, so that hulls and works between the stars have a bright side and a dim one.
+func lamps_out():
+ for e in [[Vector3(-0.9, 0.7, 0), Color("fff1dc"), 1.7], [Vector3(-0.2, -2.3, 0), Color("86a8ff"), 0.9], [Vector3(0.9, 2.0, 0), Color("a0b8e0"), 0.6]]:
+  var l = DirectionalLight3D.new()
+  l.rotation = e[0]
+  l.light_color = e[1]
+  l.light_energy = e[2]
+  add_child(l)
+
 func wipe():
  for c in get_children():
-  if c in [cam, marker, moving]: continue
+  if c in [cam, moving, plates, realm]: continue
   c.queue_free()
  for c in moving.get_children(): c.queue_free()
  nodes = {}
  labels = {}
+ plates.clear()
 
 ## Where the camera looks, eased so that a new choice glides into the middle.
 var last_at = Vector3.ZERO
@@ -705,10 +811,11 @@ func clear_trail():
 
 func spot_at(k): return nodes[k].global_position if nodes.has(k) else Vector3.ZERO
 
-## A ring round a place that a leg could end at, or that an enemy holds.
+## A glow behind a place that a leg could end at, or that an enemy holds.
 func mark_place(k, col, size):
  if not nodes.has(k): return
- var m = badge_of(ring(), col, size)
+ var m = badge_of(spot(), Color(col, 0.9), size * 5.0)
+ m.render_priority = 5
  nodes[k].add_child(m)
  marks.append(m)
 

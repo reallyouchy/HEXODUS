@@ -159,7 +159,7 @@ func enclose(area, height = 0.2, inset = 0.0):
    var h = g.R + maxf(crest(v, loop[j][1]), crest(v, loop[j][2])) + 0.012 * size
    row.append([v * h, v * (h + height * size)])
   for j in n:
-   if not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
+   if not g.title and not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
    var a = row[j]
    var b = row[(j + 1) % n]
    var u = float(j % CUTS) / CUTS

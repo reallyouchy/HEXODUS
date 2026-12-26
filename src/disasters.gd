@@ -1,6 +1,7 @@
 extends RefCounted
 const Life = preload("res://src/livelihood.gd")
 const Almanac = preload("res://src/almanac.gd")
+const Tempests = preload("res://src/tempests.gd")
 
 ## Natural disasters strike where the planet makes them likely: earthquakes along plate boundaries,
 ## eruptions at volcanoes, floods on rivers and deltas, hurricanes on warm coasts, tsunamis on coasts
@@ -31,9 +32,23 @@ const GRADES = {
 "Wildfire": ["Class D", "Class F", "Megafire"], "Blizzard": ["Category 1", "Category 3", "Category 5"],
 "Tornado": ["EF1", "EF3", "EF5"], "Meteorite": ["5 m rock", "20 m rock", "120 m rock"],
 "Avalanche": ["D1", "D3", "D5"], "Sandstorm": ["Class 1", "Class 3", "Black storm"],
-"Locusts": ["Outbreak", "Great swarm", "Plague swarm"], "Plague": ["Outbreak", "Great epidemic", "Great death"]}
+"Locusts": ["Outbreak", "Great swarm", "Plague swarm"], "Plague": ["Outbreak", "Great epidemic", "Great death"],
+"Meteor swarm": ["Light fall", "Heavy fall", "Bombardment"], "Dust storm": ["Regional", "Hemispheric", "Global"],
+"Moonquake": ["M 4.0", "M 5.5", "M 7.0"], "Great storm": ["Oval", "Great oval", "Planet-wide"],
+"Debris cascade": ["Stage 1", "Stage 2", "Stage 3"], "Comet strike": ["1 km nucleus", "5 km nucleus", "20 km nucleus"],
+"Ion storm": ["Class 1", "Class 3", "Class 5"], "Gamma burst": ["Glancing", "Near", "Direct hit"],
+"Star plague": ["Outbreak", "Great epidemic", "Great death"], "Magnetar quake": ["Glitch", "Starquake", "Giant flare"],
+"Supernova": ["Type Ia", "Type II", "Hypernova"], "Rogue star": ["Red dwarf", "Yellow star", "Blue giant"],
+"Quasar flare": ["Flicker", "Flare", "Blazar"], "Galactic collision": ["Grazing", "Passing", "Head-on"],
+"Dark tide": ["Ebb", "Surge", "Deep surge"]}
 const SHADES = ["d8d35c", "ee7a30", "d8302c"]
 static func grade_name(kind, grade): return GRADES[kind][clampi(grade, 0, 2)]
+
+## Every disaster there is, from the home fields to the far galaxies, told in the same words.
+static func catalog():
+ var out = KINDS.duplicate()
+ for k in Tempests.KINDS: out[k] = Tempests.entry(k)
+ return out
 
 ## Small ones are common and great ones rare. Heat shifts the odds for whatever feeds on it.
 func roll(sim, kind, rng):
@@ -100,6 +115,8 @@ func play_round(sim):
  if sim.statecraft.active(sim, "Climate pact"): scale *= 0.8
  var fury = sim.Climate.fury(sim)
  if sim.statecraft.active(sim, "Planetary defense"): scale *= 0.7
+ # The same dice are thrown for whoever lives beyond the planet.
+ Tempests.round_(sim, scale)
  if scale <= 0.0: return recent
 	# Remote vents erupt too. Nearby towns take damage only once per event.
  for i in w.tiles.size():

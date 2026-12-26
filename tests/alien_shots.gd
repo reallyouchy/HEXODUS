@@ -6,7 +6,7 @@ var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
 var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["life", "worlds", "skies", "feats"]
 func _initialize():
 	call_deferred("run")
-	create_timer(170.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
+	create_timer(175.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
 func rest(n): for k in n: await process_frame
 # Frames that nobody looks at are not drawn. Run with --fixed-fps 60, as they are then very short.
 func shot(name, n = 3):
@@ -83,6 +83,146 @@ func look(globe, kinds):
 	await rest(3)
 	globe.reveal_now(9000)
 
+## The ground of one lifeless world of each look, and what its panel says.
+func dead(sim):
+	var seen = {}
+	for row in sim.galaxy.systems:
+		if sim.galaxy.find(row.name) == sim.galaxy.home: continue
+		for b in sim.sky(row.name).bodies:
+			if b.kind == "Terrestrial" and b.has("sort") and not seen.has(b.sort[1]): seen[b.sort[1]] = [row.name, b.name]
+	var pick = OS.get_environment("WORLD")
+	for k in seen:
+		if pick and k % 3 != int(pick): continue
+		sim.p.stars.probed[seen[k][0]] = true
+		app.enter_system(seen[k][0])
+		app.body_sel = seen[k][1]
+		app.rebuild()
+		if k == 0: await shot("panel_dead", 40)
+		app.open_surface(seen[k][1])
+		app.surface.lat = 0.1
+		app.surface.distance = 3.4
+		app.surface.range_now = 3.4
+		await rest(4)
+		app.surface.reveal_now(9000)
+		await rest(60)
+		if k == 0: await shot("panel_ground")
+		app.hud.visible = false
+		await shot("dead%d" % k)
+		app.hud.visible = true
+		app.close_surface()
+
+## Things in space from close by: rings, a comet, and one system of each kind on the map of the galaxy.
+func near(sim):
+	app.open_solar()
+	app.hud.visible = false
+	var o = app.orrery
+	for e in [["ring", sim.system.part("Ochre"), 0.9, 0.06], ["saturn", sim.system.part("Ochre"), 6.0, 0.35], ["comet", "Comet Ilar", 40.0, 0.4]]:
+		o.selected = e[1]
+		o.bounds[0] = 0.1
+		o.distance = o.size_of(e[1]) * e[2]
+		o.middle = o.nodes[e[1]].global_position
+		o.pitch = e[3]
+		o.face_light()
+		o.yaw = o.turn_to
+		o.eased = o.distance
+		# The camera is set by hand: the map itself never goes this near.
+		o.set_process(false)
+		var way = Vector3(cos(o.yaw) * cos(e[3]), sin(e[3]), sin(o.yaw) * cos(e[3]))
+		if e[0] == "ring":
+			o.cam.global_position = o.middle + o.dress[e[1]].axis.global_basis * Vector3(1.75, 0.12, 0.7) * o.size_of(e[1])
+			o.cam.look_at(o.middle + o.dress[e[1]].axis.global_basis * Vector3(1.5, 0.0, -0.4) * o.size_of(e[1]))
+		else:
+			o.cam.global_position = o.middle + way * o.distance
+			o.cam.look_at(o.middle)
+		o.marker.visible = false
+		await shot("near_" + e[0], 3)
+		o.set_process(true)
+	app.open_galaxy()
+	app.hud.visible = false
+	var m = app.starmap
+	await shot("map_all", 12)
+	m.marker.mesh.size = Vector2.ZERO
+	var seen = {}
+	for row in sim.galaxy.systems: if not seen.has(sim.Starkinds.sort(row)[0]): seen[sim.Starkinds.sort(row)[0]] = row.name
+	var j = 0
+	for k in seen:
+		m.selected = seen[k]
+		m.middle = m.nodes[seen[k]].position
+		m.distance = 5.0
+		m.eased = 5.0
+		m.pitch = 0.5
+		await shot("map%02d" % j, 3)
+		j += 1
+	print("SHOT on the map ", seen.keys())
+
+## The web of galaxies, and one of each kind close by.
+func web(sim):
+	app.open_cosmos()
+	app.hud.visible = false
+	await shot("web_all", 20)
+	var seen = {}
+	for g in sim.cosmos.galaxies:
+		var e = sim.cosmos.sort(g)
+		if not seen.has(e[0]): seen[e[0]] = g.name
+	# Each alone, from above and from its side.
+	app.webmap.marker.material_override.albedo_texture = null
+	app.webmap.marker.mesh.size = Vector2.ZERO
+	var j = 0
+	for k in seen:
+		if OS.get_environment("WORLD") and j % 3 != int(OS.get_environment("WORLD")):
+			j += 1
+			continue
+		var m = app.webmap
+		for n in m.get_children(): if n is Node3D and n != m.cam: n.visible = n == m.nodes[seen[k]]
+		m.selected = seen[k]
+		m.middle = m.nodes[seen[k]].global_position
+		m.nodes[seen[k]].get_child(0).rotation = Vector3(0.0, 0.0, 0.0)
+		m.distance = m.nodes[seen[k]].get_meta("wide") * 3.4
+		m.eased = m.distance
+		for up in [1.05, 0.1]:
+			m.pitch = up
+			await shot("web%02d_%s" % [j, "top" if up > 1.0 else "side"], 3)
+		j += 1
+	print("SHOT kinds of galaxies ", seen.size(), " ", seen.keys())
+
+## A system of every kind, with the worlds and objects round it.
+func skies(sim):
+	var made = []
+	for kind in sim.Starkinds.SORTS:
+		for e in sim.Starkinds.SORTS[kind]:
+			for n in 4000:
+				var row = {"name": "Try%d" % n, "kind": kind, "cls": ["O", "B", "A", "F", "G", "K", "M"][n % 7], "worlds": 7, "habitable": 0}
+				if sim.Starkinds.sort(row) != e: continue
+				made.append([e[0], row])
+				break
+	var pick = OS.get_environment("WORLD")
+	app.open_solar()
+	app.hud.visible = false
+	for j in made.size():
+		if pick and j % 3 != int(pick): continue
+		var sys = sim.system.get_script().new()
+		sys.foreign(made[j][1], 5)
+		app.orrery.build(sys, sim)
+		app.orrery.selected = ""
+		app.orrery.middle = Vector3.ZERO
+		app.orrery.distance = 21.0
+		app.orrery.eased = 21.0
+		app.orrery.pitch = 0.42
+		app.orrery.face_light()
+		for k in app.orrery.labels: app.orrery.labels[k].modulate.a = 0.0
+		await shot("sun%02d" % j, 6)
+		if j < 9:
+			for b in sys.bodies.slice(0, 7):
+				if b.kind in ["Belt", "Comet"]: continue
+				app.orrery.selected = b.name
+				app.orrery.distance = app.orrery.size_of(b.name) * 5.0
+				app.orrery.eased = app.orrery.distance
+				app.orrery.middle = app.orrery.nodes[b.name].global_position
+				app.orrery.face_light()
+				app.orrery.yaw = app.orrery.turn_to
+				await shot("odd%d_%s" % [j, b.get("sort", ["none"])[0].replace(" ", "_")], 4)
+		print("SORT ", j, " ", made[j][0], " ", made[j][1].cls)
+
 ## In every star system, with and without a ringworld, nothing that moves ever touches anything else.
 func lanes(sim):
 	var hits = 0
@@ -96,15 +236,14 @@ func lanes(sim):
 		for ring in [false, true]:
 			sky.lay_out(ring)
 			for turn in range(0, 400 if sky.own else 60, 1 if sky.own else 3):
-				var all = [[sky.key, Vector3.ZERO, 1.7, ""]]
+				var all = [[sky.key, Vector3.ZERO, 1.7 * sky.Starkinds.girth(sky.star), ""]]
 				for b in sky.bodies:
 					if b.kind == "Belt": continue
 					var at = sky.spot(b, turn)
 					all.append([b.name, at, sky.wide_of(b) * sky.rings_of(b), ""])
 					for m in b.moons:
-						var t = m.phase + TAU * turn / m.period
-						all.append([m.name, at + Vector3(cos(t), 0.06 * sin(t), sin(t)) * m.r, maxf(0.075, m.radius), b.name])
-					if ring and absf(at.y) < 1.8 and absf(Vector2(at.x, at.z).length() - sky.ring_at) < 0.3: hits += 1
+						all.append([m.name, at + sky.moon_way(b, m, turn), maxf(0.075, m.radius), b.name])
+					if ring and absf(at.y) < 1.0 and absf(Vector2(at.x, at.z).length() - sky.ring_at) < 0.3: hits += 1
 				for j in all.size(): for k in j:
 					var gap = all[j][1].distance_to(all[k][1]) - all[j][2] - all[k][2]
 					least = minf(least, gap)
@@ -119,7 +258,7 @@ func feats(sim):
 	app.g.motion = true
 	app.calm = false
 	var home = sim.galaxy.systems[sim.galaxy.home].name
-	var spots = {"Space elevator": sim.system.home_body(), "Moon ring": sim.system.bodies[2].moons[0].name, "Dreadmoon": sim.system.part("Titanus"), "Dyson sphere": "Star", "Ringworld": home, "Stellar engine": home}
+	var spots = {"Space elevator": sim.system.home_body(), "Planet ring": sim.system.home_body(), "Dreadmoon": sim.system.part("Titanus"), "Dyson sphere": "Star", "Ringworld": home, "Stellar engine": home}
 	var pick = int(OS.get_environment("WORLD")) if OS.get_environment("WORLD") else -1
 	for j in spots.size():
 		if pick >= 0 and j / 2 != pick: continue
@@ -136,10 +275,12 @@ func feats(sim):
 
 func run():
 	seed(7)
-	root.size = Vector2i(1200, 675)
+	# WIDE=1 for pictures that are to be shown to someone.
+	root.size = Vector2i(1920, 1080) if OS.get_environment("WIDE") else Vector2i(1200, 675)
 	RenderingServer.render_loop_enabled = false
 	if "life" in want: await gallery()
-	if want.size() == 1 and "life" in want:
+	if "kin" in want: await kindred()
+	if want.size() == 1 and want[0] in ["life", "kin"]:
 		quit()
 		return
 	app = load("res://Main.tscn").instantiate()
@@ -163,10 +304,14 @@ func run():
 		for b in sim.sky(row.name).bodies: if b.get("living", false): alive.append([row.name, b.name])
 	print("living worlds ", alive.size())
 	if "skies" in want: lanes(sim)
+	if "suns" in want: await skies(sim)
+	if "dead" in want: await dead(sim)
+	if "near" in want: await near(sim)
+	if "web" in want: await web(sim)
 	if "turn" in want:
 		# A wonder that is finished in the ordinary way, at the end of a turn, brings its scene and leads back to the ground.
-		var moon = sim.system.bodies[2].moons[0].name
-		sim.Realms.state(sim.p).yard = [{"kind": "Moon ring", "place": moon, "since": sim.turn - 5, "due": sim.turn}]
+		var world = sim.system.home_body()
+		sim.Realms.state(sim.p).yard = [{"kind": "Planet ring", "place": world, "since": sim.turn - 5, "due": sim.turn}]
 		app.next_turn()
 		for n in 4000:
 			await process_frame
@@ -205,13 +350,28 @@ func run():
 			var t0 = Time.get_ticks_msec()
 			app.open_surface(at[1])
 			print(at, " opened in ms ", Time.get_ticks_msec() - t0, " ", sim.sky(at[0]).find(at[1]).nature.words)
-			await rest(90)
+			await rest(30)
+			app.surface.reveal_now(9000)
+			await rest(60)
 			app.hud.visible = false
 			await shot("world%d_far" % j)
 			for near in 2:
 				await look(app.surface, ["Forest", "Jungle", "Taiga", "Swamp"] if near == 0 else ["Grassland", "Savannah", "Desert", "Tundra"])
 				await rest(40)
 				await shot("world%d_near%d" % [j, near])
+			var S = app.surface
+			print("SHOT notes ", sim.Aliens.notes(S.w.wild), " ", S.w.marvels.values().map(func(k): return sim.Marvels.ALL[k][0]), " ", sim.Starkinds.spin_words(S.turning))
+			S.turning = null
+			for i in S.w.marvels:
+				S.lat = asin(S.w.tiles[i].p.y) - 0.05
+				S.lon = atan2(S.w.tiles[i].p.x, S.w.tiles[i].p.z)
+				S.distance = 1.9
+				S.range_now = 1.9
+				await rest(3)
+				S.reveal_now(9000)
+				await rest(30)
+				await shot("world%d_marvel" % j)
+				break
 	if "home" in want:
 		app.hud.visible = false
 		for i in sim.world.tiles.size():
@@ -222,3 +382,60 @@ func run():
 		await rest(40)
 		await shot("home_near")
 	quit()
+
+## Beasts and plants put together from parts: lines of beasts on a row each, from their first step to their last.
+func kindred():
+	var K = load("res://src/kindred.gd")
+	var A = load("res://src/aliens.gd")
+	var stage = Node3D.new()
+	root.add_child(stage)
+	var env = WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("2a3644")
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("c8d2e4")
+	env.environment.ambient_light_energy = 0.5
+	stage.add_child(env)
+	var sun = DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.7, 0.6, 0)
+	sun.light_energy = 1.3
+	stage.add_child(sun)
+	var cam = Camera3D.new()
+	stage.add_child(cam)
+	cam.fov = 24
+	cam.current = true
+	A.figure({"base": "Strider", "skin": Color.GRAY, "trim": Color.GRAY, "wide": 1.0, "tall": 1.0})
+	var most = 0
+	for set_ in ["lines", "beasts", "flora", "marvels"]:
+		var hold = Node3D.new()
+		stage.add_child(hold)
+		var across = {"lines": 8, "beasts": 8, "flora": 8, "marvels": 4}[set_]
+		for j in {"lines": 32, "beasts": 32, "flora": 32, "marvels": 12}[set_]:
+			var row = A.SCHEMES[(j / (4 if set_ == "lines" else 1) * 5) % A.SCHEMES.size()].map(func(c): return Color(c))
+			var m = MeshInstance3D.new()
+			var k = 15.0
+			if set_ == "lines":
+				var g = K.step(K.line(100 + j / 8, j / 4), j % 4)
+				m.mesh = K.beast(g, row[8], row[2], row[5])
+				k *= lerpf(0.5, 1.0, (j % 4) / 3.0)
+			elif set_ == "beasts": m.mesh = K.beast(K.line(500 + j, j), row[8], row[2], row[5])
+			elif set_ == "flora":
+				m.mesh = K.flora(j + 40, row[0], row[2], row[3]) if j < 26 else K.dawn(j - 26, row[0], row[2], row[3])
+				k = 0.75
+			else:
+				m.mesh = load("res://src/marvels.gd").model(j, {"rock": row[6], "leaf": row[0], "bloom": row[2], "bark": row[3], "sand": row[5]})
+				k = 1.2
+			most = maxi(most, m.mesh.surface_get_array_index_len(0) / 3)
+			m.material_override = A.paint
+			m.scale = Vector3.ONE * k
+			hold.add_child(m)
+			m.position = Vector3((j % across - (across - 1) / 2.0) * 1.35, -1.25 * int(j / across), 0)
+			m.rotation.y = 0.75
+		var tall = 1.25 * ceil((12 if set_ == "marvels" else 32) / float(across))
+		cam.position = Vector3(0, 1.3 - tall / 2.0 + 0.6, maxf(tall, across * 1.35 * 0.5625) * 2.55)
+		cam.look_at(Vector3(0, 1.0 - tall / 2.0, 0))
+		await shot("kin_" + set_)
+		hold.free()
+	print("SHOT most triangles ", most)
+	stage.free()

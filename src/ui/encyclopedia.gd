@@ -92,8 +92,9 @@ A city can do this again and again."), "", ["mesh", k])
    add.call(5, "Barbarians", k, [["Strength", str(e[0])], ["Health", str(e[1])]], "Camps appear in open country that no people can see, grow from huts to a stronghold and send out bands. Bands rob, burn farms, take gold and may break their word. A town they storm is razed, though a people's last town is only sacked.", "", ["pic", "../production/rebel"])
    continue
   add.call(3, "Wild animals", k, [["Strength", str(e[0])], ["Health", str(e[1])], ["Food", str(e[2])], ["Lives in", ", ".join(e[7])]], "Flees from people." if e[5] == "flee" else ("Dangerous when it is near." + (" A beast of the ice age: it dies out as the stone ages end." if k in sim.Wildlife.ICE_AGE else "")), LIFE.get(k, ""), ["mesh", "~" + k])
- for k in sim.hazards.KINDS:
-  var e = sim.hazards.KINDS[k]
+ var all_ = sim.hazards.catalog()
+ for k in all_:
+  var e = all_[k]
   add.call(3, "Disasters", k, [["Strikes", e.note], ["Softened by", e.guard]], "Harm: %s.\nGift: %s." % [e.harm, e.gift])
  # Resources
  for k in sim.Works.RES:
@@ -124,7 +125,7 @@ A city can do this again and again."), "", ["mesh", k])
  for k in sim.POLICIES: add.call(6, "Policies", k, [["Discovery", sim.POLICIES[k][0]]], G.plus(sim.POLICIES[k][1], "POLICIES", k))
  for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]], ["Takes effect", sim.statecraft.timing(k)]], G.plus(sim.statecraft.RESOLUTIONS[k].tip, "RESOLUTIONS", k))
  for k in sim.ties.PROPOSALS: add.call(6, "Resolutions", k, [["Voted by", "Interstellar council"]], sim.ties.PROPOSALS[k].tip)
- for k in sim.statecraft.MISSIONS: add.call(6, "Agent missions", k, [["Takes", "%d turns" % sim.statecraft.MISSIONS[k].turns], ["Success", "%d%%" % (sim.statecraft.MISSIONS[k].odds * 100)]], sim.statecraft.MISSIONS[k].tip)
+ for k in sim.statecraft.MISSIONS: if k != "Go there": add.call(6, "Agent missions", k, [["Takes", "%d turns" % sim.statecraft.MISSIONS[k].turns], ["Success", "%d%%" % (sim.statecraft.MISSIONS[k].odds * 100)]], sim.statecraft.MISSIONS[k].tip)
  # Faith and culture
  for k in sim.Faiths.MARKS:
   var site = sim.Faiths.SITES.keys().filter(func(s): return sim.Faiths.SITES[s][3] == sim.Faiths.MARKS[k][0])

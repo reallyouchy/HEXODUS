@@ -26,6 +26,7 @@ func best(score):
 func place(kind):
 	match kind:
 		"town": return best(func(i, t): return steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.75 else 0.0)
+		"ruins": return best(func(i, t): return 1.0 - steepness(i) if plain(t) and t.river < 0 and open_land(i, 6) and absf(t.p.y) < 0.6 and t.bio in ["Grassland", "Savannah", "Steppe", "Meadow"] and not sim.crowded(i) and t.adj.all(func(a): return not sim.post_at(a) and not sim.unit_at(a)) else 0.0)
 		"snow": return best(func(i, t): return 0.02 + steepness(i) if plain(t) and open_land(i, 5) and (t.heat < 0.45 and absf(t.p.y) > 0.6) else 0.0)
 		"desert": return best(func(i, t): return 0.02 + steepness(i) if plain(t) and open_land(i, 5) and ("Desert" in t.bio or t.heat > 0.75 and t.wet < 0.25) else 0.0)
 		"greatwall": return best(func(i, t): return steepness(i) + 0.3 if plain(t) and t.adj.filter(func(a): return sim.world.tiles[a].water).size() == 1 and t.adj.all(func(a): return sim.world.tiles[a].get("natural_id", 0) <= 0) and absf(t.p.y) < 0.7 else 0.0)
@@ -82,6 +83,10 @@ func run():
 				city(at, pop, ["Palace", "Granary", "Market", "Forge", "Barracks", "Library", "Temple", "City walls", "Aqueduct"])
 				roads(at)
 				work(at, ["Farm", "Mine", "Pasture", "Windmill", "Farm", "Quarry"])
+			"ruins":
+				# Six ages of the past, each on its own tile.
+				var near = sim.world.tiles[at].adj.filter(func(a): return plain(sim.world.tiles[a]))
+				for k in near.size(): sim.Strata.lay(sim, near[k], sim.Strata.layer(sim, "Lost town", -1, 3, "abandoned", 0, [0, 3, 6, 9, 13, 3][k % 6], "home"))
 			"greatwall":
 				var c = city(at, pop, ["Palace", "Granary", "Market", "Temple", "City walls", "Great Wall"])
 				roads(at)

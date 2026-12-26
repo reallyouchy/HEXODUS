@@ -14,7 +14,13 @@ func run():
 	p.tech.append("Shelter")
 	assert(sim.camp_left(c)==sim.NOMAD)
 	p.tech=sim.TREE.reduce(func(a,b):return a+b,[])
-	assert(sim.camp_left(c)==-1)
+	# Agriculture alone does not make a village. A farm does.
+	assert(sim.camp_left(c)==sim.NOMAD and sim.stage(c)==0 and sim.allowed("Hunter-gatherer",c) and not sim.allowed("Settler",c))
+	var plot=sim.improve_sites(c,"Farm")[0]
+	sim.world.tiles[plot].improvement="Farm"
+	sim.take_root(c)
+	assert(sim.camp_left(c)==-1 and sim.stage(c)==1 and sim.allowed("Settler",c))
+	sim.world.tiles[plot].improvement=""
 	# Bills come out of the common stockpile, and labor waits for them.
 	for k in p.stock:sim.stash(p,k,0)
 	c.prod=500
@@ -92,7 +98,7 @@ func run():
 	assert(sim.Treasures.sites(sim,p,"Archeologist").is_empty())
 	if not sim.has("Archeology"):p.tech.append("Archeology")
 	var ruin=range(sim.world.tiles.size()).filter(func(i):return sim.world.tiles[i].kind=="Plains" and sim.world.tiles[i].owner<0 and not sim.city_at(i) and not sim.post_at(i))[0]
-	sim.world.tiles[ruin].past={"what":"Earth mound","turn":sim.turn-30,"age":0}
+	sim.world.tiles[ruin].strata=[{"what":"Earth mound","trade":"faith","age":0,"from":0,"turn":sim.turn-40,"who":0,"how":"left","size":1,"gov":"","faith":""}]
 	var digs=sim.Treasures.sites(sim,p,"Archeologist")
 	print("dig sites ",digs.size()," fossils ",sim.Treasures.sites(sim,p,"Paleontologist").size())
 	var digger=sim.spawn(0,"Archeologist",digs[0])
@@ -138,7 +144,7 @@ func run():
 	sim.great_people()
 	sim.cities.erase(follow)
 	assert("Dead Sea Scrolls" in p.relics and sim.legends["Dead Sea Scrolls"]==0)
-	assert(not sim.legends.has("Mask of Pakal") or sim.world.tiles.any(func(t):return t.has("dug")))
+	assert(not sim.legends.has("Mask of Pakal") or sim.world.tiles.any(func(t):return t.has("digs")))
 	# Sight from a town follows the ground.
 	var ground=sim.world.tiles[c.at]
 	var seen={}

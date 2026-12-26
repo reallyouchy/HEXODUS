@@ -4,13 +4,39 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in the knowledge tree
+
+- **A thinner tree.** 34 of the 165 discoveries joined a neighbour, mostly in the Bronze, Late Middle, Industrial, Information and Planetary ages, which leaves 131. The neighbour now gives what they gave, from units and policies to lasting bonuses. Discoveries in those ages cost more, so the whole tree asks for as much science as before.
+- **One page.** The tree has no age tabs any more. All discoveries stand on one page that opens on your own age; drag it to move through history. **Fit** shows the whole of it at once, and pressed again returns to reading size. Branches such as medicine, mathematics, art, faith, metals and seafaring each grow out of the discovery that leads to them. Every branch runs in a straight line, a card that several branches part from stands in the middle of them, no two lines cross, and rows and columns are evenly spaced. Discoveries ask for fewer others than before, so there are more ways through an age. The chosen card lights the whole way that led to it and puts a frame around its other requirements.
+- **Entering an age.** The first discovery you finish from an age takes you into it, in every age up to the last. If one carries you past an age, you still choose a tradition for the age you passed.
+- **Things come in their time.** Units, buildings, wonders and improvements that opened too early or too late moved to a discovery of their own age. Lumber mills now need Metallurgy, frigates need Cartography, ironclads and riflemen need Steel, and each people builds its own special building once it knows the craft behind it.
+- **Eras.** Only a new era plays a scene: Ancient (from Copper), Middle (from Early Middle), Modern (from Early Modern) and Space (from Planetary). Any other new age is named in the message about your discovery.
+- **Older saves** keep what they had learned.
+
 ## New in space
 
 - **Places work like cities.** Worlds, stars and galaxies share one menu on the left, with Production, Population and Trade. Production works or buys units, weapons, works and projects, probes included. The right side is only the stockpile.
 - **Units in space.** Every space age has its own craft, from the Orbital fleet and Mass driver barge to the Pathfinder and Colony ark, and on to the Rift scout, Galaxy seeder and Void dreadnought. Take one in hand and its actions stand at the bottom middle. Rings show how far one leg reaches and how far its guns fire. Point at a place to see the way there, then right-click to go or to attack.
 - **People and sieges.** Settled places grow, choose what they work at, and can be besieged and taken.
 - **Great weapons are units.** Build one at a shipyard and keep a warship or a battery beside it before it can fire. Using one on another people is an act of war.
-- **Debug.** F12 opens a panel on every space map.
+- **The same peoples, the same rules.** Free ports are city states and corsairs are barbarian clans, in the same list as those on the ground: gifts, favors, a suzerain, hired ships, tribute, raids and war all work as you know them. Alien empires give an audience like any ruler, with an embassy first and then maps, trade, non-aggression, research, defense and alliance. An answer takes as long as light does. Sanctions and a denouncement still make a war a formal one. Choose a place on a map and press Speak with, or click a face in the council.
+- **Tribute.** It buys 10 turns, and some clans take it and break their word. This holds for clans on the ground too.
+- **Borders in space.** Every people's territory is outlined in its colour on the maps of worlds, stars and galaxies, and on the ground of settled worlds, as at home. Alien peoples and free ports hold land too; corsairs, like clans, do not. Peoples who share a place share the land round it. Four small pointers circle whatever place the mouse is close to.
+- **Shared planets.** On the map of a star system, borders lie on the planet itself: each people's land has its colour and a bright edge where it meets the next. The name plate carries the emblem of everyone who lives there, with the number of their towns.
+- **The ground of other worlds.** It looks and works like the home world, with the same top bar, small map, city menu, stores, unit orders and turn button. Settlers who land stand on a tile; right-click another to walk there, then press Found town. A click on a town opens its menu. Under Production, **Changes to the land** (sky domes, warming, lakes, planting, mountains) are laid on a marked tile inside your borders, and work on the whole world stands under **Projects**, both there and in the star system's menu. The gold button at the top, or Esc, leads back to the star system.
+- **Alien leaders.** Rulers of alien empires, free ports and corsairs receive you in their own country, with its landscape, sky, houses, clothes and gestures. There are 16 kinds of people.
+- **Agents.** Agents are people with a name, a trade, a past and a mission they do best. Send one to any city, city state, clan or power among the stars that you know; the journey takes turns, and nobody else sees them. A mission works on that city, and afterwards the agent stays there in hiding and watches until you send them on. They gather intelligence, steal knowledge, rob the treasury, sabotage, incite unrest, kill a governor, stage a coup in a city state, break another agent out of a cell, or guard a city of yours.
+- **When it goes wrong.** An agent who fails slips away, is imprisoned or is killed; war and corsairs make death likelier. Pay for a prisoner, exchange them, break them out, or wait 20 turns. A dead agent is replaced after 12 turns. Agents of others caught in your cities sit in your cells: send home, question, exchange or execute them. The Intelligence window shows everyone as a card with their picture.
+- **One list of disasters.** Those of space stand beside earthquakes and floods in the encyclopedia and the table of grades, strike at three grades, and warn you in the same stack of notices at the right, on the ground and on every space map. A click goes there. The disaster setting, the climate pact and planetary defense count for them too.
+- **Sizes.** Units and works stand small beside worlds, stars and galaxies, and every work is there as a model.
+- **Craft classes.** Escorts beat raiders and carriers, raiders beat siege craft and take beaten ships as prizes, line ships beat escorts and raiders, carriers beat line and siege craft, siege craft beat line ships. The odds shown before a fight count this. Tenders mend whatever is beside them.
+- **Gates.** World gates, star gates and filament gates join in one turn whatever other gates of the same kind you hold. A star gate also reaches a star in another galaxy.
+- **Other galaxies.** Chart a galaxy or send a craft there, then travel in. Each has its own shape, stars, worlds and peoples.
+- **Disasters.** Meteors, quakes, comets, ion storms, plagues, supernovae, quasar flares and more. Observatories warn sooner, shields cut the harm to a third, and some leave something useful.
+- **Discoveries and marvels.** The first craft to reach some places finds derelicts, archives or refugees. Marvels pay whoever holds the place where they stand.
+- **Shared worlds.** Several players can have towns on one planet or colonies round one star, unless they are at war.
+- **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
+- **Debug.** F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
 ## New in 0.45.5
 
@@ -31,16 +57,17 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Barbarians with names.** Every camp has a band and a chief you can meet. Select the camp to see what they took and offer a ransom.
 - **Attacks shown between turns.** The view goes to each fight in turn. Skip, Escape, Space or Enter passes over the rest.
 - **A fight for every unit.** Each unit on the ground, at sea and in the air has its own way of attacking. A red arc shows a ranged strike before you order it.
-- **Economy menu.** Stages from barter to a stellar economy, inflation, the leaning of the bank and the odds of each economic disaster.
-- **Knowledge by age.** The tree has a tab for each age. A discovery needs earlier discoveries and nothing else, and each one unlocks something.
+- **What lies in the ground.** Every deposit is set when the world is made. The map marks each ore with an icon once you know mining and the discovery that names it. While you place a mine, a well, a windmill, a wind or solar farm, a dam or a geothermal plant, each possible tile says what it offers: the exact ore, or strong, fair or weak wind, sun and water. A percentage appears only for what you cannot judge yet, and 0% where there is nothing to dig.
+- **Economy menu.** Shows the kind of economy you have, from barter to stellar, and only what applies to it: goods and routes under barter, then prices, the bank and coins as you discover them, and the economic disasters that can strike you now.
+- **Knowledge.** A discovery needs earlier discoveries and nothing else, and each one unlocks something.
 - **The council in half a circle.** Civilizations sit on the left, city states on the right.
-- **Hunter-gatherers.** One action works the tile and the ground decides what it brings. Every tile shows its chances. Beyond your borders a band needs a supply line.
+- **Hunter-gatherers.** One action, Hunt and gather, heals the band by the food of its tile. Beyond your borders a band needs a supply line.
 - **Moving.** Select a unit and press Move, or right click, to send it.
 - **Space.** Solid worlds have real relief. The galaxy is darker and the systems you can reach stand out. The cosmic web holds many kinds of galaxy on a black sky. The Travel button takes you to whatever is selected, and Home world brings you to your capital.
 
 ## 0.44.0  •  Beyond the planet
 
-- **One price for knowledge.** Every technology costs science and nothing else. Each resident gives 1 science, and schools, traditions and leaders add to it. Your science a turn and your culture total stand in the bar at the top. The arrow on the study box opens a list of what you can study.
+- **One price for knowledge.** Every technology costs science and nothing else. Each resident gives 1 science, and schools, traditions and leaders add to it. Your science a turn and your culture total stand in the bar at the top. The arrow on the research box opens a list of what you can research.
 - **Learning from others.** Trade, borders, and residents of another culture bring you into contact with what others know. When the contact is long enough you gain half of the technology, or all of it if you are 8 or more technologies behind. A half becomes a whole if you fall that far behind later.
 - **Gone.** Education, legitimacy, renown and prosperity.
 - **New goods.** Horses, crabs, dyes, incense, silk, ivory, obsidian, meteorite iron, amber, sea turtles, camels and llamas. Gazelle and boar roam as wild animals. Every resource has a model and an encyclopedia page.
@@ -48,7 +75,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Power and water.** Power lines join cities into a grid that shares what its stations make. Water mains carry fresh water to a dry city.
 - **Fuel.** Helium-3 feeds fusion plants and lets a fleet leave without waiting for a launch window. Antimatter feeds reactors, moves fleets between stars and arms the heaviest bombardment.
 - **Space played like the ground.** The Space button drops down the views: planet, star system, galaxy and universe. Click a place: its production list opens on the left, its stores on the right, and the ship in hand has its orders at the bottom. A right click sends it. Each view has a small map.
-- **Stores of their own.** Every world keeps its own goods. Merchants built in space carry them along routes, and the route shows what it will bring before you confirm.
+- **Stores of their own.** Every world keeps its own goods. Merchants built in space carry them along routes, starting from one of your settlements. Select the merchant, point at a place marked in gold to see what the route would bring, and click it to start.
 - **Settlers in space.** Build a settler in a world's production list, send it, choose the ground and land. Where the air is bad the town stands under a dome.
 - **Any ground.** You can go down to every solid world and moon, even bare ones. Later technologies shape air, climate, water, life and ground: one region at a time, then a whole world, then stars and giants.
 - **Great weapons.** Space laser, orbital strike, disaster engine, asteroid, antimatter bomb, world breaker, nova bomb, black hole weapon and galaxy breaker. The largest have a scene of their own and leave ruins on the map. Your home world, star and galaxy cannot be destroyed.
@@ -112,7 +139,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.39.0
 
 - **Global warming.** The sapling button opens Environment: average temperature, sea level, carbon by people, and a warming meter. The warmer it gets, the more often and the harder weather strikes. Low coast floods for good, after a warning, and whatever stands there is lost, settlements included.
-- **Fighting back.** Sea walls (Engineering) hold the water. Carbon Capture cuts emissions, clean economies let the planet cool, and Climate Control opens planetary cooling and a storm shield. Cool the planet and drowned land rises again.
+- **Fighting back.** Sea walls (Engineering) hold the water. Renewable Energy cuts emissions, clean economies let the planet cool, and Climate Control opens planetary cooling and a storm shield. Cool the planet and drowned land rises again.
 - **Three grades of disaster.** Every kind strikes at one of three strengths, such as EF1, EF3 or EF5, and each looks different. Fires stay on country that burns; cracks, snow and landslides stay on land.
 - **World coin.** Discover Cryptocurrency to launch one currency for the whole world. Peoples with the Internet buy, mine and trade in it. Mining adds carbon.
 - **One table for diplomacy.** The world council is part of the Diplomacy window. Peoples sit on the left and city states on the right, each with a face, and the hall fits the number of players. Every session seats a president (+2 votes) and a vice president (+1).
@@ -125,22 +152,22 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## New in 0.37.0
 
-- **Science.** Every resident gives 1 science a turn, and schools, scholars, traditions and leaders add more. It goes straight into the technology you are studying.
+- **Science.** Every resident gives 1 science a turn, and schools, scholars, traditions and leaders add more. It goes straight into the technology you are researching.
 - **Bargain for anything.** Click a ruler's portrait at the top right and choose **Trade and treaties**. Put gold, goods, maps, works, cities, treaties and promises of war or peace on either side. They accept, refuse or counter, and they bring offers of their own.
 - **Every city has its own stores**, shown as squares on the right. Tap a good to call for more from sister cities.
 - **Mines are a gamble.** What lies below is unknown until you dig, and depends on the ground. Stone comes from quarries. Gems and other luxuries are worked for bonuses and richer trade, not spent.
 - **Your own currency.** After Fiat Currency, choose a name, a sign and a strength. It spreads city by city and its exchange rate is worked out for you.
-- **Buy** is a switch on Production, and idle cities have fifteen new projects to take on.
+- **Buy** is a switch on Production, and an idle city can turn its industry into gold, research or culture.
 - **Rebuilt rulers**, with new faces, eyes, hair, sleeves, armour and light. Only war and peace bring a ruler before you unasked.
 
 ## Your first settlement
 
-1. For a repeatable opening, choose Egypt and set the map seed to 78. Any hills give stone and any forest, taiga or jungle gives wood; both lie within two tiles of every start. Move onto one and choose the wood or stone button. An action uses the rest of the unit’s movement.
-2. Collect one stone for Stone Tools, then one stone and one wood for Fire. Press **K** to change direction.
-3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
-4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
-5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 15 HP, and 10 more per point of tile food. The band carries what it finds in its own stockpile. Inside a settlement's territory, **Deposit stockpile** hands it over and costs no movement; food then feeds the nearest settlement, which grows a little. Before your first settlement, discoveries draw on what your bands carry.
-6. Study Language, open Culture and adopt a tradition. Agriculture turns camps into villages and hunters into settlers. Train settlers to expand. Cities build their own infrastructure on the rural tiles they own.
+1. For a repeatable opening, choose Egypt and set the map seed to 78. Explore with your hunters while your people learn. Any forest, taiga or jungle gives wood and any hills give loose stone to a camp that works them; both lie within two tiles of every start.
+2. Stone Tools and then Fire come with time. Press **K** to change direction.
+3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. A camp lasts 5 turns, or 10 with Shelter. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
+4. **Choose production** and train a second hunter, which costs only industry. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
+5. Move a hunter onto an animal to hunt it. A kill heals the hunter and feeds the nearest settlement. **Hunt and gather** heals a band by 10 HP for each point of food on its tile and brings no goods home.
+6. Research Language, open Culture and adopt a tradition. After Agriculture, build a farm on a camp's land: the camp becomes a village and stays for good. Camps train hunter-gatherers, villages train settlers, and settlers found villages. Cities build their own infrastructure on the rural tiles they own.
 
 ## River valleys and frontiers
 
@@ -182,8 +209,8 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 
 ## Decisions that matter
 
-- **Knowledge** starts with Hunting & Gathering. A solid line leads from the discovery that reveals a new branch. Hover or select a node to see its additional requirements as dashed lines. Teal icons represent Science and amber icons represent Culture. A check marks a known discovery. A filled diamond means you meet the requirements and can afford the cost.
-- **Research** uses materials and practice. Before Currency, five turns of practice after prerequisites are met allow substitutes for missing materials. After Currency, choose **Study** to spend gold on missing materials and begin or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
+- **Knowledge** starts with Hunting & Gathering. A solid line leads from the discovery that reveals a new branch. Hover or select a node to see a frame around its additional requirements. Teal icons represent Science and amber icons represent Culture. A check marks a known discovery. A filled diamond means you meet the requirements and can afford the cost.
+- **Research** uses materials and practice. Before Currency, five turns of practice after prerequisites are met allow substitutes for missing materials. After Currency, choose **Research** to spend gold on missing materials and begin or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
 - **Explore the tree** by dragging and scrolling or pinching. **Fit tree** shows the revealed branches. Enter a revealed discovery in the search field and press Enter to center it.
 - **Cities** work one tile per resident, first using the tiles you pin and then their selected focus. Each resident eats two food per round. Borders grow a tile at a time as population and buildings increase. Settlement tiers require both technology and population.
 - **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Drag a tradition from the deck into the slot of its age, including missed ones. The laurels near the season open Great People. Your first prophet founds a religion: choose a historical symbol, or an invented one that you name yourself, then a first-tier belief, a sacred site and a holy unit. Your second and third prophets add a belief of the second and third tier, each stronger than the last. Any later prophet is a missionary with a powerful sermon. Holy units can spread the faith a few times each; the last sermon uses them up. Holy fighters grow stronger with each age and holy preachers convert in their own ways. The city where it is founded becomes the holy city and raises your sacred site at once. The Relics tab of the Religion screen lists the three steps that earn each relic. House a work through the territory panel.
@@ -221,7 +248,7 @@ Base industry equals population × city means. Each resident starts at 3 industr
 
 The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each day advances the moon by one phase. Eight phases take one season, or 32 turns. Four seasons make a 128-turn year. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
 
-Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. Sown plots mature at the next season boundary. The photo controls override lighting only.
+Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. The photo controls override lighting only.
 
 ## New in 0.12
 
@@ -250,7 +277,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 - **Building.** Buildings stand in the city. Infrastructure goes on rural tiles the city owns. Farms run themselves and follow the season. Wonders need the right land and cannot be bought.
 - **Sight.** Settlements see three tiles, one more on hills and one less in thick woods. Mountains, hills and woods block the view.
 - **Technology list.** The left side of the knowledge tree lists ready technologies first, then revealed ones, then the next to come in grey, then known ones.
-- **Trade.** Select a merchant, press the trade route button and click a destination. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Currency a route barters goods; after it, routes earn gold. The selected route is gold.
+- **Trade.** Bring a merchant into one of your settlements and select it. Point at a marked city to see what a route would bring, and click the city to start it. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Currency a route barters goods; after it, routes earn gold. The selected route is gold.
 - **Camps** show how many turns are left before they disband.
 - **Great People** and the **Museum** sit in the row of buttons at the top left. The museum is where you view, place and store every great work, relic and artifact. The date, age and turn are on the turn button at the bottom right. Great People lists everyone who may join you. Every great person and every relic takes three steps, and a great person cannot arrive before their own age. Claim a great person, or pass: they become free for others again and, after Currency, you are paid in gold. Artifacts come only from digs by archeologists and paleontologists. Relics need a religion, and the first people to finish the three steps keeps the relic.
 
@@ -265,9 +292,9 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 
 ## New in 0.36
 
-- **First steps.** Your first government asks you to choose a capital. Hunting and gathering are one action that brings home whatever the land offers. Stone Tools adds cutting wood and quarrying stone, the stone warrior and the wood spearman (range 2, one wood). Scouts come with Domestication, one person and a dog. Fire needs a food resource or a wild animal, Seafaring needs a river, wetland or shore. Nights are dark until Fire.
+- **First steps.** Your first government asks you to choose a capital. Stone Tools brings the stone warrior and the wood spearman (range 2, one wood). Scouts come with Domestication, one person and a dog. Nights are dark until Fire.
 - **Camps.** A camp is a fire and the people round it: 5 turns, or 10 with Shelter. Camps can raise standing stones, stone circles, alignments, earth mounds and earth tombs, which outlast them.
-- **The past stays in the ground.** Archeologists dig where camps, stones, towns and ancient wonders really stood. Paleontologists can search any open ground and need luck.
+- **The past stays in the ground.** Whatever is built over, burned, abandoned or destroyed becomes a layer under its tile, up to seven deep, and a city leaves a layer each time it enters a new age. Three fights on one tile leave a battlefield. An archeologist can dig up what has lain there for 40 turns, or less in a shorter game and more in a longer one. What is found goes to your museums. The same goes for every other world, star and galaxy: archeologists fly there and dig the same way. Sites you can dig are marked on the map while an archeologist is selected. Paleontologists can search any open ground and need luck.
 - **The National Museum.** Six connected rooms hold everything your cities show. Arrow keys walk from piece to piece; drag to pick one up and turn it; music plays at the music volume. Pieces without a home stand grey at the end of each room.
 - **Conquest.** Only melee troops take a city.
 - **Land.** Angel Falls, Table Mountain (three tiles), the Cliffs of Moher, Acadia (two tiles), Bromo, Fuji, Kilimanjaro, Vesuvius, Krakatoa, Parícutin and Torres del Paine are reshaped, and hills now run down to a wonder instead of ending in a ring.

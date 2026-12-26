@@ -199,6 +199,7 @@ static func launch(sim, u, id):
 static func wreck(sim, id):
  var t = sim.world.tiles[id]
  var what = works_at(sim, id)
+ sim.Strata.blame(sim, id, "bombed into rubble")
  if t.improvement: t.improvement = ""
  elif t.get("building", ""):
   t.erase("building")
@@ -265,7 +266,6 @@ static func blast(sim, u, id, far = 1):
   if t.owner >= 0: hurt[t.owner] = true
   t.improvement = ""
   t.erase("building")
-  t.erase("sown")
   t.road = ""
   t.erase("cable")
   t.erase("pipe")

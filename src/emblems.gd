@@ -1,10 +1,10 @@
 extends RefCounted
 ## Icon of every unit, building, wonder, sign and sacred site. Written by tools/production.py.
 const ICONS = {
+"Colonial compact": "../production/council", "Commonwealth": "../production/forum", "Concord of minds": "../production/wisdom", "The Unity": "../production/halo", "Free ports": "../production/harbor", "Schools under glass": "../production/school", "Orbital drill": "../production/shield", "Oxygen rights": "../production/heal", "The long letters": "../production/quill", "Patron stars": "../production/masks", "War against silence": "../production/sword", "Filament tithe": "../production/tithe", "Shared memory": "../production/scrolls", "The common dream": "../production/moons",
 "Fire raiders": "../production/fire_raiders",
 "Explorer": "../production/compass", "Ranger": "../production/rifle", "Recon drones": "../production/drone", "Heavy chariot": "../production/chariot", "War galley": "../production/boarding_galley", "Carrack": "../production/caravel", "Fast attack craft": "../production/torpedo_boat",
 "Railgun team": "../production/rifle", "Plasma lancers": "../production/powered_infantry", "Hoverbikes": "../production/orbital_interceptor", "Nanite tank": "../production/battletank", "Plasma artillery": "../production/howitzer", "Hunter submersible": "../production/submarine", "Arsenal ship": "../production/battleship", "Swarm fighter": "../production/jet", "Stratospheric bomber": "../production/bomber",
-"Drum circle": "../production/festival", "Painted cave": "../production/masks", "Glass fair": "../production/market", "Philosopher's stone": "../production/lamp", "Opera season": "../production/masks", "World portrait": "../icons/Atlas", "Telegraph line": "../icons/Power", "Jazz festival": "../production/horn", "Star catalogue": "../icons/Star", "Cloud chamber": "../production/microscope", "Eclipse expedition": "../icons/Star", "Deep sea survey": "../icons/Water", "World tour": "../production/festival", "Brain atlas": "../production/microscope", "Championship": "../icons/Victory", "Deep detector": "../production/microscope", "Sleeper vault": "../production/heal", "Holographic theater": "../production/masks", "Giants' return": "../production/bone", "Virtual world": "../production/eye",
 "Ambushers": "../production/ambushers",
 "War canoe": "../production/war_canoe",
 "Dagger-axemen": "../production/dagger_axemen",
@@ -401,7 +401,6 @@ const ICONS = {
 "Exodus": "../production/exodus",
 "Harvest festival": "../production/festival",
 "Public works": "../production/builder",
-"Great games": "../production/ballcourt",
 "World's fair": "../production/eiffel",
 "Seed vault": "../production/vault",
 "Clean skies": "../production/sky",
@@ -572,6 +571,7 @@ const ICONS = {
 "Probe": "../production/satellite",
 "Mining station": "../production/mission",
 "Voyage": "../production/warp",
+"Survey cutter": "../production/compass", "Repair tender": "../production/wat", "Boarding sloop": "../production/sabre", "Rail destroyer": "../production/destroyer", "Drone carrier": "../production/drone", "Void raider": "../production/serpent", "Fleet tender": "../production/heal", "Lance cruiser": "../production/spear", "Star carrier": "../production/airport", "Filament runner": "../production/wings", "Hush warden": "../production/lamp", "Rift carrier": "../production/splitgate", "World ship": "../production/moons", "Moon capture": "../production/moons", "Great salvage": "../production/recycle", "Rogue world hunt": "../production/rebel", "Star fair": "../production/festival", "Star drift survey": "../production/observatory", "World gate": "../production/torii", "Star gate": "../production/splitgate", "Dome city": "../production/dome", "Star forge": "../production/forge", "Solar eye": "../production/eye", "Storm crown": "../production/crown", "Ice cathedral": "../production/basilica", "Pulsar lighthouse": "../production/lighthouse", "Library of suns": "../production/greatlibrary", "Horizon city": "../production/capital", "Painted nebula": "../production/masks", "Crown of stars": "../production/halo", "Cosmic loom": "../production/silk", "Choir of galaxies": "../production/horn", 
 }
 
 static func of(k):

@@ -50,7 +50,7 @@ func play_round(sim, rng):
   for i in sim.territory(c): dirt += sim.Works.INFRA.get(sim.world.tiles[i].improvement, {}).get("dirt", 0)
   dirt += sim.Ledger.dirt(sim, f, c)
   if "Fusion Power" in f.tech: dirt *= 0.4
-  if "Carbon Capture" in f.tech: dirt *= 0.5
+  if "Renewble Energy" in f.tech: dirt *= 0.5
   if "Recycling center" in c.built: dirt *= 0.5
   if "Ecology" in f.tech: dirt *= 0.75
   if sim.statecraft.active(sim, "Climate pact"): dirt *= 0.6

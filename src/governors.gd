@@ -1,8 +1,8 @@
 extends RefCounted
-## Governors are officials posted to a city. Each makes its city better at what they know, and learns more
+## Governors are officials posted to a city, or to a world, star system or galaxy where people live. Each makes its city better at what they know, and learns more
 ## the longer they serve. Newer governments keep more of them. A new posting takes a few turns to settle in.
 ##
-## f.governors: [{name, city (tile or -1), ready (turn), xp, traits, offer}]
+## f.governors: [{name, city (tile or -1), place (a name, for a post beyond the home world), ready (turn), xp, traits, offer}]
 const SETTLE = 3
 const LEVELS = [10, 26, 50, 82, 122]
 ## name: [face, calling]. The order in which they enter service.
@@ -10,7 +10,12 @@ const POOL = {
 "Amara": ["Quartermaster", "Quartermaster of the old granaries"], "Baldric": ["Marshal", "Marshal of the border forts"], "Chiyo": ["Architect", "Architect of bridges and halls"],
 "Dario": ["Financier", "Financier who never lost a ledger"], "Esi": ["Scholar", "Scholar of three academies"], "Farouk": ["Envoy", "Envoy with a friend in every port"],
 "Ingrid": ["Magistrate", "Magistrate feared by smugglers"], "Joaquin": ["Impresario", "Impresario of the great festivals"], "Kamala": ["Physician", "Physician to the crowded quarters"],
-"Lucan": ["Prelate", "Prelate of the open doors"]}
+"Lucan": ["Prelate", "Prelate of the open doors"],
+"Halima Voss": ["Dockmaster", "Dockmaster of the nine docks"], "Ren Ishikawa": ["Gardener", "Keeper of gardens under glass"], "Cassius Thorne": ["Marshal", "Marshal of the dark side"], "Ottoline Grey": ["Magistrate", "Magistrate of the short laws"],
+"Kwame Solari": ["Trade prince", "Prince of the open market"], "Ix of the Long Count": ["Comptroller", "Comptroller who counts in base six"], "Tidewife Ulloo": ["Scholar", "Scholar of eight open books"],
+"Warden Skarr": ["Warden", "Warden of a wall nobody has crossed"], "Sower Mott": ["Gardener", "Sower whose garden is one mind"], "Facet Nine": ["Cantor", "Cantor of a choir made of light"]}
+## Those from Halima Voss on enter service in the Planetary age, and the ones of other species once a people knows an alien one.
+const LATER = 12
 ## line: three steps, each [name, text, effects]. Shares are percentages; the rest are plain amounts.
 const LINES = {
 "Industry": ["factory", [["Foreman", "+15% industry", {"prod%": 15}], ["Master builder", "Wonders and buildings cost 15% less here", {"build%": 15}], ["Captain of industry", "+30% industry", {"prod%": 30}]]],
@@ -66,7 +71,7 @@ static func trait_row(t): return LINES[t[0]][1][t[1]]
 
 static func recruit(sim, f):
  if vacant(sim, f) <= 0: return "A newer government keeps more governors"
- var free = POOL.keys().filter(func(k): return not list(f).any(func(g): return g.name == k))
+ var free = POOL.keys().filter(func(k): return not list(f).any(func(g): return g.name == k) and (POOL.keys().find(k) < 10 or f.age >= LATER and (not sim.Heavens.KIN.has(k) or f.has("stars") and not sim.ties.contacts(f).is_empty())))
  if free.is_empty(): return "Everyone fit to govern already serves"
  var name = free[absi(hash([sim.world.world_seed, f.id, list(f).size()])) % free.size()]
  list(f).append({"name": name, "city": -1, "ready": 0, "xp": 0, "traits": []})
@@ -84,17 +89,40 @@ static func post(sim, f, g, c):
  for x in list(f): if c and x != g and x.city == c.at: x.city = -1
  if c and g.city == c.at: return ""
  g.city = c.at if c else -1
+ g.erase("place")
  g.ready = sim.turn + SETTLE
  sim.work_cache.clear()
  if c: sim.log_event(f.id, "Governor %s left for %s   ·   in office on turn %d" % [g.name, c.name, g.ready])
  return ""
+
+## The same for a world, a star or a galaxy. The way there takes as long as it takes to haul goods.
+static func away(sim, g): return SETTLE + (sim.Realms.haul(sim, sim.system.bodies[2].name, g) if g else 0)
+static func post_far(sim, f, g, place):
+ if place not in sim.Heavens.places(sim, f): return "Governors serve where your people live"
+ if g.get("place", "") == place: return ""
+ for x in list(f): if x != g and x.get("place", "") == place: x.erase("place")
+ g.city = -1
+ g.place = place
+ g.ready = sim.turn + away(sim, place)
+ sim.work_cache.clear()
+ sim.log_event(f.id, "Governor %s left for %s   ·   in office on turn %d" % [g.name, place, g.ready])
+ return ""
+static func of_place(f, place):
+ for g in f.get("governors", []): if g.get("place", "") == place: return g
+ return null
+static func post_name(sim, g): return sim.city_at(g.city).name if g.city >= 0 and sim.city_at(g.city) else g.get("place", "")
+## What a governor in office does for a place, in the words of a city: garrisons and walls become its defense.
+static func at(sim, f, place, key):
+ var g = of_place(f, place)
+ if g == null or g.ready > sim.turn: return 0
+ return g.traits.reduce(func(n, t): return n + trait_row(t)[2].get(key, 0), sim.Gifts.flat("GOVERNORS", g.name, key))
 
 static func of(sim, c):
  if c.owner >= sim.players.size(): return null
  for g in sim.players[c.owner].get("governors", []): if g.city == c.at: return g
  return null
 
-static func seated(sim, g): return g.city >= 0 and g.ready <= sim.turn
+static func seated(sim, g): return (g.city >= 0 or g.has("place")) and g.ready <= sim.turn
 
 static func sum(sim, c, key):
  var g = of(sim, c)
@@ -120,10 +148,13 @@ static func play(sim, f):
   if g.city >= 0 and (sim.city_at(g.city) == null or sim.city_at(g.city).owner != f.id or sim.Siege.puppet(sim.city_at(g.city))):
    sim.log_event(f.id, "Governor %s returned without a city" % g.name)
    g.city = -1
+  if g.has("place") and g.place not in sim.Heavens.places(sim, f):
+   sim.log_event(f.id, "Governor %s came home. %s is no longer yours to govern" % [g.name, g.place])
+   g.erase("place")
   if not seated(sim, g): continue
-  if g.ready == sim.turn: sim.log_event(f.id, "Governor %s took office in %s" % [g.name, sim.city_at(g.city).name])
+  if g.ready == sim.turn: sim.log_event(f.id, "Governor %s took office in %s" % [g.name, post_name(sim, g)])
   var was = level(g)
-  g.xp += 1 + int(sim.city_at(g.city).pop / 8.0)
+  g.xp += 1 + int((sim.city_at(g.city).pop if g.city >= 0 else sim.Heavens.folk(sim, f, g.place)) / 8.0)
   if level(g) > was: sim.log_event(f.id, "Governor %s has earned a promotion" % g.name)
  if f.id >= sim.humans: ai(sim, f)
 
@@ -131,11 +162,15 @@ static func ai(sim, f):
  while vacant(sim, f) > 0 and recruit(sim, f) == "": pass
  for g in list(f):
   while due(g) > 0 and offers(sim, g): promote(sim, g, offers(sim, g)[0])
-  if g.city >= 0: continue
+  if g.city >= 0 or g.has("place"): continue
   var free = sim.towns(f.id).filter(func(c): return of(sim, c) == null and not sim.Siege.puppet(c))
   free.sort_custom(func(a, b): return a.pop > b.pop)
   if free: post(sim, f, g, free[0])
+  elif sim.Heavens.away(sim, f):
+   var far = sim.Heavens.places(sim, f).filter(func(k): return of_place(f, k) == null)
+   far.sort_custom(func(a, b): return sim.Heavens.folk(sim, f, a) > sim.Heavens.folk(sim, f, b))
+   if far: post_far(sim, f, g, far[0])
 
 ## Anything a player should look at: an empty office, an unchosen promotion or a governor without a city.
 static func waiting(sim, f):
- return vacant(sim, f) > 0 or list(f).any(func(g): return due(g) > 0 or g.city < 0)
+ return vacant(sim, f) > 0 or list(f).any(func(g): return due(g) > 0 or g.city < 0 and not g.has("place"))

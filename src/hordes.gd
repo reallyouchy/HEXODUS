@@ -68,6 +68,27 @@ static func spares(sim, b, id):
  var camp = camp_of(sim, b)
  return camp != null and camp.get("paid", {}).get(id, -99) > sim.turn
 
+## A bought truce is short, and one warlord in three means to break it. What they mean to do shows only when they do it.
+const TRUCE = 10
+const TREACHERY = 0.35
+static func strike_bargain(sim, f, b):
+ b.paid[f.id] = sim.turn + TRUCE
+ if not b.has("scheme"): b.scheme = {}
+ b.scheme.erase(f.id)
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([sim.world.world_seed, sim.turn, b.uid, f.id, "bargain"])
+ if rng.randf() < TREACHERY: b.scheme[f.id] = sim.turn + rng.randi_range(3, TRUCE - 2)
+
+static func betray(sim, b):
+ for id in b.get("scheme", {}).keys():
+  if sim.turn < b.scheme[id]: continue
+  b.scheme.erase(id)
+  if b.get("paid", {}).get(id, -99) <= sim.turn: continue
+  b.paid.erase(id)
+  b.aim = id
+  b.aim_until = sim.turn + TRUCE
+  sim.log_event(id, "The %s took your tribute and broke the truce" % b.tribe, b.at)
+
 static func toll(f, b): return 6 + 4 * f.age + 4 * b.level
 ## The good a people can best spare for tribute: [good, how many], or [].
 static func goods(f):
@@ -95,7 +116,7 @@ static func choices(sim, f, b):
  var guard = sim.Wildlife.might(b) * (0.8 + 0.5 * b.level) * 1.6
  return [
   # Before there is coin, tribute is paid in goods.
-  ["Pay tribute", "%d gold" % cost if coin else due(f, kind), "18 turns of truce with this tribe", calm if calm else (need.call(cost) if coin else ("" if kind else "You have no good to spare")), "Gold" if coin else "Gather"],
+  ["Pay tribute", "%d gold" % cost if coin else due(f, kind), "%d turns of truce, if they keep their word" % TRUCE, calm if calm else (need.call(cost) if coin else ("" if kind else "You have no good to spare")), "Gold" if coin else "Gather"],
   ["Hire a band", "%d gold" % (cost * 2), "%s join your army" % best(sim, "Land melee"), need.call(cost * 2) if truce > 0 else "Only during a truce", "Military"],
   ["Point them elsewhere", "%d gold" % (cost + 8), "They fall on %s for 20 turns" % (sim.label(foe) if foe >= 0 else "a rival"), "No rival within reach" if foe < 0 else need.call(cost + 8), "Pillage"],
   ["Order them to leave", "Free", "They go if your army beside the camp is strong enough", "" if near >= guard else "Bring more troops within 3 tiles   ·   %d of %d" % [int(near), ceili(guard)], "Target"]]
@@ -111,7 +132,7 @@ static func act(sim, f, b, k):
     f.stock.Gold -= cost
     b.loot += cost
    else: given = hand_over(sim, f)
-   b.paid[f.id] = sim.turn + 18
+   strike_bargain(sim, f, b)
   "Hire a band":
    f.stock.Gold -= cost * 2
    b.loot += cost
@@ -125,13 +146,13 @@ static func act(sim, f, b, k):
    b.loot += cost
    b.aim = sim.Clans.rival(sim, f, b)
    b.aim_until = sim.turn + 20
-   b.paid[f.id] = maxi(b.paid.get(f.id, 0), sim.turn + 20)
+   b.paid[f.id] = maxi(b.paid.get(f.id, 0), sim.turn + TRUCE)
   "Order them to leave":
    for q in bands(sim, b): q.camp = -1
    sim.beasts.erase(b)
    f.camps = f.get("camps", 0) + 1
    sim.honor(f, 3 + 2 * b.level)
- sim.log_event(f.id, {"Pay tribute": "The %s take %s and keep the truce for 18 turns" % [b.tribe, given], "Hire a band": "Fighters of the %s march under your banner" % b.tribe, "Point them elsewhere": "The %s turn their spears on %s" % [b.tribe, sim.label(b.get("aim", 0)) if b.get("aim", -1) >= 0 else "others"], "Order them to leave": "The %s break camp and go   ·   +%d culture" % [b.tribe, 3 + 2 * b.level]}[k], b.at)
+ sim.log_event(f.id, {"Pay tribute": "The %s take %s and promise %d turns of truce" % [b.tribe, given, TRUCE], "Hire a band": "Fighters of the %s march under your banner" % b.tribe, "Point them elsewhere": "The %s turn their spears on %s" % [b.tribe, sim.label(b.get("aim", 0)) if b.get("aim", -1) >= 0 else "others"], "Order them to leave": "The %s break camp and go   ·   +%d culture" % [b.tribe, 3 + 2 * b.level]}[k], b.at)
  return ""
 
 static func camp_of(sim, b):
@@ -149,7 +170,9 @@ static func play_round(sim):
  for b in sim.beasts.duplicate():
   if not ours(b) or b not in sim.beasts: continue
   b.from = b.at
-  if b.kind == CAMP: brood(sim, b, rng, age)
+  if b.kind == CAMP:
+   betray(sim, b)
+   brood(sim, b, rng, age)
   else: ride(sim, b, rng, age)
 
 ## A new camp, somewhere no one can see and no one owns, but close enough to somebody to matter.
@@ -296,7 +319,7 @@ static func storm(sim, b, c, rng, age):
   b.loot += price
   var kept = rng.randf() < 0.4
   if not b.has("paid"): b.paid = {}
-  b.paid[f.id] = sim.turn + (14 if kept else 2)
+  b.paid[f.id] = sim.turn + (TRUCE if kept else 2)
   b.lied = not kept
   sim.log_event(f.id, "The %s took %d gold to spare %s" % [b.tribe, price, c.name], c.at)
   return

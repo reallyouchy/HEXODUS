@@ -233,6 +233,7 @@ static func strip(sim, f, c, k):
  c.built.erase(k)
  var at = c.get("sites", {}).get(k, -1)
  if at >= 0:
+  sim.Strata.blame(sim, at, "burned with the city")
   sim.world.tiles[at].erase("building")
   if sim.world.tiles[at].get("wonder", "") == k: sim.world.tiles[at].wonder = ""
  c.get("sites", {}).erase(k)
@@ -251,10 +252,7 @@ static func raze(sim, c):
   var by = sim.players[c.owner]
   by.sacked = by.get("sacked", []) + [f.id]
  for i in c.get("urban", []): sim.world.tiles[i].erase("urban")
- sim.world.tiles[c.at].ruins = c.name
- sim.world.tiles[c.at].erase("dug")
- sim.world.tiles[c.at].erase("past")
- sim.mark_past(c.at, c.name, mini(5, sim.p.age))
+ sim.Strata.town_fell(sim, c, "burned to the ground by %s" % sim.label(c.owner))
  sim.cities.erase(c)
  for u in sim.units: if u.supply == c.at: u.supply = -1
  sim.work_cache.clear()

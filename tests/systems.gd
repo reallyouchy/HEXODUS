@@ -23,7 +23,7 @@ func _init():
 	game.units.erase(u)
 	game.stash(game.p,"Wood",9)
 	assert(game.improve_check(c,"Farm",target)=="" and game.complete_item(c,"Farm@%d"%target))
-	assert(game.p.stock.Wood<9)
+	assert(game.p.stock.Wood==9)
 	assert(game.world.tiles[target].improvement=="Farm")
 	assert(game.diplomacy(1,"Trade pact")!="")
 	assert(game.offers.size()==1 and not game.has_accord(0,1,"Trade pact"))
@@ -50,14 +50,15 @@ func _init():
 	wing.defend=true
 	var bomber=game.spawn(0,"Bomber",site)
 	assert(game.attack(bomber,wing,false)=="" and bomber.hp<100 and wing.rose==game.turn)
+	p.age=5
 	game.great_people()
 	assert("Zoroaster" not in p.people and p.deeds["Zoroaster"].size()==3)
 	# Three finished deeds bring an offer, which the player claims or passes on.
-	p.age=9
 	p.deeds["Zoroaster"]=[true,true,true]
 	p.deeds["Homer"]=[true,true,true]
 	game.great_people()
 	assert("Zoroaster" in p.claims and "Homer" in p.claims)
+	p.age=9
 	game.Greats.claim(game,p,"Zoroaster")
 	p.tech.append("Currency")
 	var purse=p.stock.Gold
@@ -73,6 +74,7 @@ func _init():
 	assert(c.get("holy",-1)==0)
 	game.great_people()
 	assert(game.slots(c)==4 and game.income(c)[5]>=5)
+	c.roving=false
 	assert(game.stage(c)==5)
 	var gain=game.income(c)[2]
 	p.trad[0]=1
