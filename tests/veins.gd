@@ -22,7 +22,7 @@ func _initialize():
 		var told = W.tells(sim, i, "Mine")
 		if v and not W.named(sim, v):
 			hidden += 1
-			assert(told[0].begins_with("Unknown ore "), told[0])
+			assert(told[0].ends_with("%") and told[0] != "0%", told[0])
 		elif v: assert(told[0] == v)
 	assert(hidden > 0)
 	print(land.size(), " places for a mine: ", count, "  not yet known: ", hidden)
@@ -36,7 +36,7 @@ func _initialize():
 		sim.world.tiles[i].improvement = "Mine"
 		var got = sim.shown_res(sim.world.tiles[i])
 		if got not in W.ORES: got = ""
-		assert(says[0] == (got if got else "No ore"), "said %s, dug %s" % [says[0], got])
+		assert(says[0] == (got if got else "0%"), "said %s, dug %s" % [says[0], got])
 		dug += 1
 	var copy = load("res://src/simulation.gd").new()
 	assert(copy.from_bytes(sim.to_bytes()))
