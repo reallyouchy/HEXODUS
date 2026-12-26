@@ -1,0 +1,39 @@
+name: Mac Intel check
+# A short-lived look at why the globe test does not finish on an Intel Mac. Removed once answered.
+on:
+  push:
+    paths: [.github/workflows/mac-intel-check.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        driver: [opengl3, opengl3_angle]
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: HEXODUS-0.45.5-27584c8-macos-universal.zip
+          run-id: 51876149841
+          github-token: ${{ github.token }}
+          path: got
+          skip-decompress: true
+      - name: Play and report
+        timeout-minutes: 14
+        run: |
+          say() { echo "::notice title=$1::$(head -c 3000 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
+          system_profiler SPDisplaysDataType | say display
+          ditto -xk got/*.zip game
+          game/HEXODUS.app/Contents/MacOS/HEXODUS --rendering-driver ${{ matrix.driver }} --log-file "$PWD/globe.log" -- "--check-globe=$PWD" > /dev/null 2>&1 & p=$!
+          s=$(date +%s)
+          for at in 60 240 600; do
+            while [ $(( $(date +%s) - s )) -lt $at ] && kill -0 $p 2>/dev/null; do sleep 2; done
+            if ! kill -0 $p 2>/dev/null; then c=0; wait $p || c=$?; { echo "ended with $c after $(( $(date +%s) - s )) s"; tail -25 globe.log; } | say "ended"; exit 0; fi
+            { echo "at $at s"; ps -o %cpu,rss,time -p $p; ls *.jpg; tail -20 globe.log; } 2>&1 | say "at $at s"
+            sample $p 3 -file s.txt > /dev/null 2>&1; { grep -A45 'Call graph' s.txt | cut -c1-150; } | say "stack at $at s"
+          done
+          kill -9 $p
