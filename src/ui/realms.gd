@@ -678,7 +678,7 @@ static func fleet(app, scale):
  var doors = A.beyond(sim, f, s)
  if doors: acts.append(["../production/splitgate", "Step through the gate", app.gate_step, 3 if app.gate_open else 1, "Any other gate of yours is one turn away: " + ", ".join(doors.slice(0, 4))])
  if doors and app.gate_open:
-  var g = ui.panel(app.hud, 780, 606 - 38 * mini(8, doors.size()), 290, 8 + 38 * mini(8, doors.size()), ui.INK, ui.GOLD, 4)
+  var g = ui.panel(app.hud, 732, 606 - 38 * mini(8, doors.size()), 290, 8 + 38 * mini(8, doors.size()), ui.INK, ui.GOLD, 4)
   for j in mini(8, doors.size()): ui.fit(ui.btn(g, doors[j] + ("   ·   " + sim.galaxy.place_of(doors[j]) if scale == "stellar" and sim.galaxy.place_of(doors[j]) != sim.galaxy.place_of(s.at) else ""), 6, 6 + 38 * j, 278, 34, app.gate_to.bind(doors[j]), 0, "", 13), 278)
  if scale == "planetary" and sim.UNITS.has(s.unit.kind):
   var no = R.land_check(sim, f, s) if not s.has("route") else "Close its trade route first"

@@ -183,7 +183,7 @@ func run():
 	app.show_title()
 	await check("title")
 	app.open("Setup")
-	for tab in 4:
+	for tab in 5:
 		app.setup_tab = tab
 		app.rebuild()
 		await check("Setup %d" % tab)
@@ -214,7 +214,7 @@ func run():
 		app.gov_tab = tab
 		await window("Government")
 	app.gov_tab = "Government"
-	for name in ["Knowledge", "Culture", "Religion", "Reform", "Capital", "Diplomacy", "Self", "Production", "Field Guide", "Menu", "Visuals", "Report", "Chronicle", "Map", "Intelligence", "Congress", "Companies", "Saves", "Legends", "Museum", "Environment", "World coin", "Economy", "Currency"]:
+	for name in ["Knowledge", "Culture", "Religion", "Reform", "Capital", "Diplomacy", "Self", "Production", "Field Guide", "Menu", "Visuals", "Report", "Chronicle", "Map", "Intelligence", "Congress", "Companies", "Saves", "Legends", "Museum", "Environment", "World coin", "Economy", "Currency", "Past"]:
 		app.settle = c if name == "Production" else null
 		await window(name)
 	app.settle = null
@@ -223,8 +223,10 @@ func run():
 		await check("Audience %d" % who)
 		app.close()
 	app.close()
+	app.dbg_space()
 	for map in ["solar", "galaxy", "cosmos"]:
 		app.call("open_" + map)
+		assert(app.mode == map)
 		app.rebuild()
 		await check("space " + map)
 		var at = sim.system.bodies[2].name if map == "solar" else sim.galaxy.systems[sim.galaxy.home].name if map == "galaxy" else "Home galaxy"
@@ -233,5 +235,42 @@ func run():
 			app.city_tab = tab
 			app.rebuild()
 			await check("space %s place %s" % [map, tab])
+			app.debug_on = true
+			app.rebuild()
+			await check("space %s debug" % map)
+			app.debug_on = false
+		# Craft in hand of every kind that has orders of its own, with a full column of notices beside the stockpile.
+		app.city_tab = "Production"
+		p.notes = range(12).map(func(n): return [sim.turn - n % 4, ["Your people discovered Fire", "War was declared", "A new wonder stands", "A trade route opened"][n % 4], -1])
+		var scale = app.scale_now()
+		for k in ["Merchant", "Settler", "Archeologist", {"solar": "Orbital fleet", "galaxy": "Star cruiser", "cosmos": "Void dreadnought"}[map], sim.Armada.arsenal(sim, scale)[0]]:
+			app.SpaceDebug.spawn(app, 0, k, scale, at)
+			app.pick_fleet(p.realm.fleet.back().unit.uid)
+			app.pick_place(at)
+			await check("space %s unit %s" % [map, k])
+		for k in {"solar": ["World gate"], "galaxy": ["Star gate"], "cosmos": ["Filament gate"]}[map]:
+			var other = sim.Armada.places(sim, scale, at).filter(func(x): return x != at and not sim.Realms.home(sim, x))[0]
+			app.SpaceDebug.own(sim, p, scale, other)
+			for x in [at, other]: app.SpaceDebug.raise(sim, p, x, k)
+			app.gate_open = true
+			app.rebuild()
+			await check("space %s gate" % map)
+			app.gate_open = false
+		app.pick_fleet(-1)
+	# The small powers and empires of space speak in the same window as everyone else.
+	var F = sim.Starfolk
+	for kind in ["empire", "port", "corsair"]:
+		var name = F.ours(sim, "stellar").filter(func(n): return F.row(sim, n).kind == kind)
+		if name.is_empty(): continue
+		app.SpaceDebug.meet(sim, p, name[0])
+		app.audience_for(F.id_of(sim, name[0]))
+		await check("Audience " + kind)
+		app.close()
+	await window("Intelligence")
+	await window("Diplomacy")
+	app.leave_solar()
+	app.debug_on = true
+	app.rebuild()
+	await check("debug on the ground")
 	print("%s • %d overlaps" % ["PASS" if faults == 0 else "FOUND", faults])
 	quit(0 if faults == 0 else 1)

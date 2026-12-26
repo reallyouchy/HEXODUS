@@ -2412,10 +2412,10 @@ func focus_city(c):
  rebuild()
 
 var lens_open=false
-## Where the menus and color keys of the small map stand: above it, or to its right while a city, the research list
-## or a trade route fills that place. The second is how far down they reach.
+## Where the menus and color keys of the small map stand: above it, or to its right while a city or the research list
+## fills that place. The second is how far down they reach.
 func beside():
- if actor: return 396 if routing else 18
+ if actor: return 18
  return 366 if settle or study_open else 18
 func foot():
  if beside() == 18: return 746 if mini_shut else 620
@@ -5893,7 +5893,7 @@ var dbg_side = 0
 var dbg_auto = false
 ## Tools for testing, sorted onto tabs. They act on the chosen tile, or on the capital when none is chosen.
 func debug_panel():
- var d = ui.panel(hud, 372, 68, 720, 216, Color("1a0f18c8"), Color("e07060"), 4)
+ var d = ui.panel(hud, 372, 112, 720, 216, Color("1a0f18c8"), Color("e07060"), 4)
  var where = chosen if chosen >= 0 else home()
  var t = sim.world.tiles[where]
  ui.txt(d, "DEBUG   ·   F12 to hide", 12, 4, 200, 24, 13, Color("e07060"))

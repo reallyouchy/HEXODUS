@@ -190,14 +190,18 @@ static func post_far(app, g, place):
  var msg = app.sim.Governors.post_far(app.sim, app.sim.p, g, place)
  if msg: app.toast(msg)
  app.sfx("select")
- app.rebuild()
+ posted(app, msg)
+
+## Done once everyone who can serve has a post, in a city or far from home.
+static func posted(app, msg):
+ if not msg and app.sim.p.governors.all(func(x): return x.city >= 0 or x.get("place", "")): app.decided()
+ else: app.rebuild()
 
 static func post(app, g, c):
  var msg = app.sim.Governors.post(app.sim, app.sim.p, g, c)
  if msg: app.toast(msg)
  app.sfx("select")
- # Done once everyone who can serve has a post.
- if not msg and g.city >= 0 and app.sim.p.governors.all(func(x): return x.city >= 0): app.decided()
+ if g.city >= 0: posted(app, msg)
  else: app.rebuild()
 
 ## ---------------------------------------------------------------- diplomacy and the world council
@@ -698,7 +702,8 @@ static func seat_all(app, hall, benches, c, open):
   elif yes:
    tip = "%s%s" % ["%s of %s" % [sim.CIVS[sim.players[id].civ][1], sim.CIVS[sim.players[id].civ][0]] if id < sim.players.size() else sim.label(id), "" if id == sim.active else "   ·   %s   ·   relations %+d" % [TIES[tie(app, id)][0].to_lower(), sim.p.opinion[id]]]
    if open and b: tip += "\n%d vote%s%s" % [b.votes, "" if b.votes == 1 else "s", ("   ·   spoken for by " + sim.label(b.voice) if b.voice >= 0 else "   ·   speaks for itself") if b.state else ""]
-  var hit = ui.btn(hall, "", pt.x - px, pt.y - px, px * 2, px * 2, app.open.bind("Self") if id == sim.active else (Callable() if not yes else app.audience_for.bind(id)), 2, tip)
+  # A little inside the round face, so that the corners of neighbours never cross.
+  var hit = ui.btn(hall, "", pt.x - px * 0.9, pt.y - px * 0.9, px * 1.8, px * 1.8, app.open.bind("Self") if id == sim.active else (Callable() if not yes else app.audience_for.bind(id)), 2, tip)
   hit.modulate = Color(1, 1, 1, 0.55)
   for look in ["normal", "disabled", "hover", "pressed"]: hit.add_theme_stylebox_override(look, StyleBoxEmpty.new())
   if yes and id != sim.active and id < sim.statecraft.FAR and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75)
