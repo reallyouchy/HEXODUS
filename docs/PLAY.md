@@ -7,6 +7,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.45.5
 
 - **The council.** The seats run all the way down to the floor of the hall on both sides. Long names are written smaller rather than cut short.
+- **HEXODUS for Mac.** One app for Apple silicon and Intel.
 
 ## 0.45.2
 
