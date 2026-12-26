@@ -5,8 +5,8 @@ func _init():
 	var game=Sim.new()
 	game.setup(78,0,1)
 	var lore=game.lore
-	assert(lore.order.size()==165)
-	assert(lore.layout().pos.size()==165)
+	assert(lore.order.size()==138)
+	assert(lore.layout().pos.size()==138)
 	# On the page of its age every discovery has a line in and a line out, but for the very first and the very last.
 	var shown=0
 	for a in game.AGES.size():
@@ -22,7 +22,7 @@ func _init():
 		for k in page.pos:
 			assert(page.lanes.any(func(l):return l[0]==lore.nodes[k].age and page.pos[k].x>l[1] and page.pos[k].x+64<l[1]+l[2]),k+" outside its age")
 			for o in page.pos: assert(k==o or absf(page.pos[k].x-page.pos[o].x)>=149 or absf(page.pos[k].y-page.pos[o].y)>=110,k+" on "+o)
-	assert(shown==165)
+	assert(shown==138)
 	game.stash(game.p,"Stone",2)
 	game.stash(game.p,"Wood",1)
 	game.act("gather")
@@ -41,6 +41,20 @@ func _init():
 	var legacy={"tech":["Stone Tools","Fire","Archery"],"target":"Foraging"}
 	lore.migrate(legacy)
 	assert(legacy.tech.size()==3 and "Hunting & Gathering" in legacy.tech)
+	# A save from before the tree was trimmed keeps what it had learned.
+	for old in lore.Data.MERGED:
+		assert(not lore.nodes.has(old) and lore.nodes.has(lore.Data.MERGED[old]),old)
+		assert(not lore.Data.LEGACY.values().has(old),old)
+	var before={"tech":lore.order.duplicate(),"target":"Jazz","progress":{"Robotics":2.0}}
+	for name in ["Calendar","Telecommunications","Automation"]:before.tech.erase(name)
+	before.tech.append("Astrology")
+	lore.migrate(before)
+	assert("Calendar" in before.tech and "Astrology" not in before.tech)
+	assert(before.target in lore.nodes)
+	var early={"tech":lore.order.filter(func(k):return lore.nodes[k].age<10)+["Jazz"],"target":"Jazz","progress":{}}
+	lore.migrate(early)
+	assert("Telecommunications" not in early.tech and early.progress["Telecommunications"]==3.0)
+	assert("Jazz" not in early.tech and early.target!="Jazz")
 	for table in [game.UNITS,game.BUILD,game.RURAL,game.GOVS,game.POLICIES,game.Projects.ROWS,game.StarSystem.MISSIONS,game.Galaxy.VOYAGES]:
 		for row in table.values():
 			assert(row[0] in ["","Never"] or lore.nodes.has(row[0]),str(row[0]))
@@ -62,6 +76,24 @@ func _init():
 		extra+=maxi(0,n.needs.size()-1)
 		p.wait[name]=lore.WAIVE
 		assert(game.learn_now(name)=="",name)
+	assert(range(15).map(func(a):return game.era_of(a))==[0,0,0,1,1,1,2,2,2,3,3,3,4,4,4])
+	# Finishing any one discovery of an age enters that age, up to the very last.
+	var kept_tech=p.tech
+	var kept_age=p.age
+	for name in lore.order:
+		var n=lore.nodes[name]
+		p.tech=lore.order.filter(func(k):return lore.nodes[k].age<n.age)
+		p.age=maxi(0,n.age-1)
+		game.come_of_age()
+		assert(p.age==maxi(0,n.age-1),name)
+		p.tech.append(name)
+		game.come_of_age()
+		assert(p.age==n.age,name)
+	p.trad={0:p.trad.get(0,"Agrarian"),2:"Agrarian"}
+	p.age=2
+	assert(game.trad_due(p)==1)
+	p.tech=kept_tech
+	p.age=kept_age
 	# Study costs science, more in later ages, and every resident gives some.
 	assert(lore.price("Computers")>lore.price("Pottery"))
 	p.tech.erase("Computers")
@@ -71,7 +103,7 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==206)
+	assert(extra==185)
 	assert(p.age==14)
 	var full=lore.layout()
 	assert(full.lanes.size()==15)
@@ -83,7 +115,7 @@ func _init():
 		for other in lore.order:
 			var b=full.pos[other]
 			if name!=other and a.x==b.x:assert(absf(a.y-b.y)>=lore.ROW)
-	print("PASS • all 165 icons and discoveries, 164 primary links, 193 secondary links, visibility, layout, game gates, saves and first fire")
+	print("PASS • all 138 icons and discoveries, 137 primary links, 185 secondary links, visibility, layout, game gates, saves and first fire")
 	quit()
 
 ## The people's first town, founded if they have none.

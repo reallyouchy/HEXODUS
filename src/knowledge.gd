@@ -27,26 +27,40 @@ func _init():
   order.append(name)
  plan()
 
+## What a discovery is called now, whether it was renamed or became part of a neighbour.
+static func now_called(old):
+ var name = Data.LEGACY.get(old, old)
+ return Data.MERGED.get(name, name)
+
 func migrate(f):
  var known = []
+ var joined = []
  for old in f.tech:
   var name = Data.LEGACY.get(old, old)
-  if nodes.has(name) and name not in known: known.append(name)
+  if Data.MERGED.has(name): joined.append(Data.MERGED[name])
+  elif nodes.has(name) and name not in known: known.append(name)
 	# Restore the primary path so previously learned discoveries remain connected.
  for i in range(order.size() - 1, -1, -1):
   var name = order[i]
   if name in known and nodes[name].needs:
    var parent = nodes[name].needs[0]
    if parent not in known: known.append(parent)
+ # A discovery that took in one already known is known too, or half learned while it still asks for others.
+ var half = []
+ for name in order:
+  if name not in joined or name in known: continue
+  if nodes[name].needs.all(func(k): return k in known): known.append(name)
+  else: half.append(name)
  f.tech = known
  for field in ["wait", "progress", "study"]:
   var values = {}
   for old in f.get(field, {}):
-   var key = Data.LEGACY.get(old, old)
+   var key = now_called(old)
    if nodes.has(key) and key not in known:
     values[key] = max(values.get(key, 0), f[field][old])
   f[field] = values
- f.target = Data.LEGACY.get(f.target, f.target)
+ for name in half: f.progress[name] = maxf(3.0, f.progress.get(name, 0.0))
+ f.target = now_called(f.target)
  if not nodes.has(f.target) or f.target in known or not nodes[f.target].needs.all(func(k): return k in known):
   f.target = order.filter(func(k): return k not in known and nodes[k].needs.all(func(v): return v in known)).front() if known.size() < order.size() else ""
 
@@ -175,7 +189,7 @@ func cost_text(name): return "%d science" % price(name)
 ## What a discovery costs in science, and nothing else. Early ones take a small band a turn or two; the last
 ## ones ask a great nation's whole output for several turns.
 const EARLY = {"Hunting & Gathering": 2, "Stone Tools": 3, "Fire": 4}
-const STEP = [4, 7, 14, 28, 52, 92, 150, 240, 380, 560, 900, 1700, 3000, 4800, 7500]
+const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 380, 560, 1430, 2220, 4270, 4800, 7500]
 func price(name):
  if EARLY.has(name): return EARLY[name]
  var n = nodes[name]
@@ -411,19 +425,10 @@ func unlocks(sim, name):
 func leads_to(name):
  return order.filter(func(k): return name in nodes[k].needs)
 
-## The age a people has reached: its keystone discovery plus most of the knowledge before it.
-func age_of(sim, f):
+## The age a people has reached: that of its furthest discovery. The first one learned from an age opens it.
+func age_of(_sim, f):
  var age = 0
- for a in range(1, sim.SPINE.size()):
-  if sim.SPINE[a] not in f.tech: break
-  var total = 0
-  var known = 0
-  for k in order:
-   if nodes[k].age < a:
-    total += 1
-    if k in f.tech: known += 1
-  if known < total * 0.6: break
-  age = a
+ for k in f.tech: if nodes.has(k): age = maxi(age, nodes[k].age)
  return age
 
 func explain(sim, f, name, ctx):

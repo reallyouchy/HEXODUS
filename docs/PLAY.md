@@ -4,6 +4,14 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in the knowledge tree
+
+- **A thinner tree.** 27 of the 165 discoveries joined a neighbour in the Bronze, Industrial, Information and Planetary ages, which leaves 138. The neighbour now gives what they gave, from units and policies to lasting bonuses. Discoveries in those four ages cost more, so the whole tree asks for as much science as before.
+- **Entering an age.** The first discovery you finish from an age takes you into it, in every age up to the last. If one carries you past an age, you still choose a tradition for the age you passed.
+- **Things come in their time.** Units, buildings, wonders and improvements that opened too early or too late moved to a discovery of their own age. Lumber mills now need Metallurgy, frigates need Cartography, ironclads and riflemen need Steel, and each people builds its own special building once it knows the craft behind it.
+- **Eras.** Only a new era plays a scene: Ancient (from Copper), Middle (from Early Middle), Modern (from Early Modern) and Space (from Planetary). Any other new age is named in the message about your discovery.
+- **Older saves** keep what they had learned.
+
 ## New in space
 
 - **Places work like cities.** Worlds, stars and galaxies share one menu on the left, with Production, Population and Trade. Production works or buys units, weapons, works and projects, probes included. The right side is only the stockpile.
@@ -112,7 +120,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.39.0
 
 - **Global warming.** The sapling button opens Environment: average temperature, sea level, carbon by people, and a warming meter. The warmer it gets, the more often and the harder weather strikes. Low coast floods for good, after a warning, and whatever stands there is lost, settlements included.
-- **Fighting back.** Sea walls (Engineering) hold the water. Carbon Capture cuts emissions, clean economies let the planet cool, and Climate Control opens planetary cooling and a storm shield. Cool the planet and drowned land rises again.
+- **Fighting back.** Sea walls (Engineering) hold the water. Renewable Energy cuts emissions, clean economies let the planet cool, and Climate Control opens planetary cooling and a storm shield. Cool the planet and drowned land rises again.
 - **Three grades of disaster.** Every kind strikes at one of three strengths, such as EF1, EF3 or EF5, and each looks different. Fires stay on country that burns; cracks, snow and landslides stay on land.
 - **World coin.** Discover Cryptocurrency to launch one currency for the whole world. Peoples with the Internet buy, mine and trade in it. Mining adds carbon.
 - **One table for diplomacy.** The world council is part of the Diplomacy window. Peoples sit on the left and city states on the right, each with a face, and the hall fits the number of players. Every session seats a president (+2 votes) and a vice president (+1).

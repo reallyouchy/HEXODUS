@@ -17,7 +17,7 @@ const STRUCTURES = {
 "Belt foundry": ["planetary", "Megastructural Engineering", 2, 10, ["Belt", "Dwarf"], {"Steel": 3, "Aluminium": 2}, "+3 steel and +2 aluminium", "Foundry"],
 "Orbital shipyard": ["planetary", "Megastructural Engineering", 3, 14, ["Home", "Moon"], {"Components": 1}, "+1 component", "Spaceport"],
 "Orbital habitat": ["planetary", "Artificial Gravity", 3, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {"food": 6, "prod": 3}, "+6 food and +3 production at home", "Orbit"],
-"Ice observatory": ["planetary", "Astrobiology", 2, 8, ["Comet", "Dwarf", "Ice giant"], {"sch": 6}, "+6 science", "Research lab"],
+"Ice observatory": ["planetary", "Engineered Biospheres", 2, 8, ["Comet", "Dwarf", "Ice giant"], {"sch": 6}, "+6 science", "Research lab"],
 "Asteroid mine": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Belt", "Dwarf", "Comet"], {"Iron": 3, "Copper": 2}, "+3 iron and +2 copper", "Mine"],
 "Surface mine": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 5, ["Terrestrial", "Moon"], {"Aluminium": 2, "Uranium": 1}, "+2 aluminium and +1 uranium", "Mine"],
 "Cloud scoop": ["planetary", "Fusion Power", 3, 8, ["Gas giant"], {"Helium-3": 2}, "+2 helium-3 from the upper clouds", "Refinery"],
@@ -50,7 +50,7 @@ const STRUCTURES = {
 const PROJECTS = {
 "Asteroid capture": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Belt"], 6, {"Iron": 14, "Aluminium": 8, "Copper": 6}, "Tow a metal asteroid home: 14 iron, 8 aluminium, 6 copper", true],
 "Giant skimming": ["planetary", "Fusion Power", 2, 4, ["Gas giant", "Ice giant"], 7, {"Helium-3": 12}, "Scoop fuel from the clouds: 12 helium-3", true],
-"Comet harvest": ["planetary", "Astrobiology", 2, 4, ["Comet"], 6, {"growth": 6}, "Water and organics: every city gains 6 food", true],
+"Comet harvest": ["planetary", "Engineered Biospheres", 2, 4, ["Comet"], 6, {"growth": 6}, "Water and organics: every city gains 6 food", true],
 "Grand tour": ["planetary", "Global Positioning", 1, 0, ["Gas giant"], 8, {"survey": 1, "culture": 20}, "One probe passes every world: all bodies surveyed, +20 culture", false],
 "Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"culture": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
 "Census of stars": ["stellar", "Interstellar Propulsion", 2, 4, ["Black hole", "Star cluster"], 6, {"survey": 1, "culture": 20}, "Surveys every system within 12,000 light years", false],
