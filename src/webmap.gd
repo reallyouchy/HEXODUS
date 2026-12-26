@@ -106,12 +106,12 @@ func ships():
    if s.scale != "galactic" or cosmos.find(s.at) < 0 or o.id != f.id and s.at != "Home galaxy" and not f.get("stars", {}).get("charted", {}).has(s.at): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
    crew[s.unit.uid] = ship
-   ship.scale = Vector3.ONE * 4.0
+   ship.scale = Vector3.ONE * 1.4
    moving.add_child(ship)
    ship.add_child(badge(sim.Emblems.of(s.unit.kind), Color("ff8a70") if o.id in f.war else tone.lightened(0.4), 0.0003, 70))
    var a = cosmos.galaxies[cosmos.find(s.at)].pos
    heap[s.at] = heap.get(s.at, 0) + 1
-   ship.position = a + Vector3(4.2 * (heap[s.at] - 1), 5.0, 0)
+   ship.position = a + Vector3(2.2 * (heap[s.at] - 1), 3.4, 0)
    if s.to and cosmos.find(s.to) >= 0:
     var b = cosmos.galaxies[cosmos.find(s.to)].pos
     var part_ = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
@@ -133,11 +133,11 @@ func refresh_marks():
   var great = r.built[k].filter(func(b): return b == "Filament gate" or b in R.WONDERS or b in ["Void shield", "Galactic bazaar", "Quasar tap"])
   for j in great.size():
    var m = named(craft("stargate" if great[j] == "Filament gate" else Shipwright.WORKS.get(great[j], "station"), tone), great[j])
-   m.scale = Vector3.ONE * (8.0 if great[j] in R.WONDERS else 5.0)
+   m.scale = Vector3.ONE * (2.6 if great[j] in R.WONDERS else 1.8)
    m.position = cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 4.0, 0).rotated(Vector3.FORWARD, j * 1.3)
    moving.add_child(m)
   for j in r.built[k].size():
-   if not R.STRUCTURES.has(r.built[k][j]) or r.built[k][j] in great: continue
+   if not R.STRUCTURES.has(r.built[k][j]): continue
    var s = badge(sim.Emblems.of(R.STRUCTURES[r.built[k][j]][7]), tone.lightened(0.4), 0.00028, 60 + 70 * j)
    s.position = cosmos.galaxies[cosmos.find(k)].pos
    moving.add_child(s)

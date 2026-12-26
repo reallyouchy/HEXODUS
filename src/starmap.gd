@@ -217,15 +217,15 @@ func refresh():
  for k in st.get("colonies", {}): if here.call(k): mark.call(k, sim.Emblems.of("Settler"), Color("7deedb"), -60)
  for k in r.built:
   if not here.call(k): continue
-  # Gates and wonders stand there in full. The rest are told by their signs.
+  # Gates and wonders stand there in full, small beside the star. All of them have a sign.
   var great = r.built[k].filter(func(b): return Shipwright.WORKS.has(b) and (b in R.WONDERS or b == "Star gate" or b == "Star shield"))
   for j in great.size():
    var m = named(craft(Shipwright.WORKS[great[j]], tone), great[j])
    # Clear of the glare of a black hole.
-   m.position = at.call(k) + Vector3(0, 0.2, -2.6 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else -1.7).rotated(Vector3.UP, 2.2 + j * 1.9) * (1.0 if great[j] != "Star shield" else 0.0)
-   m.scale = Vector3.ONE * (1.15 if great[j] in R.WONDERS else 0.95)
+   m.position = at.call(k) + Vector3(0, 0.1, -2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else -0.95).rotated(Vector3.UP, 2.2 + j * 1.9) * (1.0 if great[j] != "Star shield" else 0.0)
+   m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else 0.34)
    moving.add_child(m)
-  for j in r.built[k].size(): if r.built[k][j] not in great and R.STRUCTURES.has(r.built[k][j]): mark.call(k, sim.Emblems.of(R.STRUCTURES[r.built[k][j]][7]), tone.lightened(0.4), 60 + 70 * j, 0.00026)
+  for j in r.built[k].size(): if R.STRUCTURES.has(r.built[k][j]): mark.call(k, sim.Emblems.of(R.STRUCTURES[r.built[k][j]][7]), tone.lightened(0.4), 60 + 70 * j, 0.00026)
  for k in r.raid:
   if not here.call(k): continue
   var red = flare(3.6, Color(1.0, 0.25, 0.15, 0.9), ring())
@@ -242,7 +242,7 @@ func refresh():
   tone = Color(sim.CIVS[e[0].civ][7])
   var ship = craft(craft_kind(s.unit.kind), tone)
   crew[s.unit.uid] = ship
-  ship.scale = Vector3.ONE * 0.9
+  ship.scale = Vector3.ONE * 0.3
   moving.add_child(ship)
   ship.add_child(badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.4), 0.0003, 70))
   heap[s.at] = heap.get(s.at, 0) + 1
@@ -253,7 +253,7 @@ func refresh():
   if not here.call(s.at) or s.to and not here.call(s.to):
    ship.position = at.call(s.at if here.call(s.at) else s.to) + Vector3(0, 1.8, 0)
    continue
-  ship.position = at.call(s.at) + Vector3(0.9 * (heap[s.at] - 1), 0.9, 0)
+  ship.position = at.call(s.at) + Vector3(0.5 * (heap[s.at] - 1), 0.6, 0)
   if s.to:
    var part = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
    ship.position = at.call(s.at).lerp(at.call(s.to), part) + Vector3(0, 0.6, 0)
@@ -284,11 +284,11 @@ func folk():
    moving.add_child(own)
    if k != e.seat: continue
    var base = named(craft("port" if e.kind == "port" else "starforge", tone), name)
-   base.position = v + Vector3(0, 0, 0.9)
-   base.scale = Vector3.ONE * 1.2
+   base.position = v + Vector3(0, 0, 0.7)
+   base.scale = Vector3.ONE * 0.45
    moving.add_child(base)
    own.add_child(title(name, tone.lightened(0.3), 17, 40))
- strangers("stellar", seat_of, 0.9, 0.9, func(k): return f.stars.probed.has(k) or sim.Realms.stands(f, k) or sim.Realms.fleet_at(f, "stellar", k))
+ strangers("stellar", seat_of, 0.3, 0.5, func(k): return f.stars.probed.has(k) or sim.Realms.stands(f, k) or sim.Realms.fleet_at(f, "stellar", k))
 
 ## Storms, plagues and dying stars, and the marvels that have been seen.
 func weather():

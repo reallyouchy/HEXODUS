@@ -215,6 +215,7 @@ static func wage(sim, f, name, theirs = false):
  var e = row(sim, name)
  if e == null or e.war.has(f.id): return
  e.war[f.id] = sim.turn
+ if not theirs: sim.Shadows.judge(sim, f, name)
  var c = sim.ties.contacts(f)
  if not c.has(name): c[name] = {"met": sim.turn, "rel": 0, "treaties": [], "pending": [], "temper": 0}
  c[name].rel = mini(c[name].rel, -45)
@@ -239,7 +240,7 @@ static func acts(sim, f, name):
    out.append(["gift", "Gift   ·   20 gold", "+6 relations", no.call(20)])
    out.append(["tribute", "Demand tribute", "They pay if your fleet is twice theirs. It is never forgotten", "" if e.get("paid", -99) < sim.turn - 15 else "They paid not long ago"])
    out.append(["aid", "Call to war", "An ally attacks the empires and corsairs you are fighting", "" if "Non-aggression" in c.treaties and c.rel >= 35 else "Needs non-aggression and relations of 35"])
-   out.append(["war", "Declare war", "Every treaty with them ends", ""])
+   out.append(["war", "Declare war", "Every treaty with them ends" + ("" if sim.Shadows.fair(sim, f, name) else ". Others will think less of you unless you denounce them 5 turns before"), ""])
   "port":
    if fighting: return [["peace", "Peace   ·   20 gold", "Free ports do not hold grudges for long", no.call(20)]]
    var n = e.envoys.get(f.id, 0)
@@ -262,6 +263,7 @@ static func peace_bar(sim, f, name):
  return "" if f.stock.get("Gold", 0) >= n else "Needs %d gold" % n
 
 static func act(sim, f, name, key):
+ if key in sim.Shadows.KEYS: return sim.Shadows.act(sim, f, name, key)
  for a in acts(sim, f, name): if a[0] == key and a[3]: return a[3]
  var e = row(sim, name)
  var c = sim.ties.contacts(f)
@@ -361,6 +363,7 @@ static func round_(sim):
    "empire": empire(sim, name, e, rng)
    "port": port(sim, name, e, rng)
    "corsair": corsair(sim, name, e, rng)
+ sim.Shadows.round_(sim, rng)
 
 static func voyage(sim, name, e, x):
  if not x.to:
@@ -435,7 +438,7 @@ static func empire(sim, name, e, rng):
   e.fleet = []
   return
  if not sim.Aliens.starfaring(sim, q): return
- e.wealth += 1.0 + 0.4 * e.stars.size()
+ e.wealth += (1.0 + 0.4 * e.stars.size()) * (0.5 if sim.Shadows.embargoed(sim, name) else 1.0)
  var cap = 2 + mini(5, e.stars.size() / 2) + int(not e.war.is_empty())
  if e.wealth >= 9.0 and e.fleet.size() < cap:
   e.wealth -= 9.0

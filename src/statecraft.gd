@@ -49,7 +49,7 @@ func agents(sim, f):
  var n = sim.Boons.rule(sim, f, "agents")
  for t in AGENT_TECH:
   if t in f.tech: n += 1
- return n
+ return n + sim.Shadows.trained(f)
 
 func ops(f):
  if not f.has("ops"): f.ops = []
@@ -75,6 +75,9 @@ func run(sim, f, rng):
  var done = []
  for o in ops(f):
   if o.kind == "Counter-intelligence": continue
+  if sim.Shadows.has(o.kind):
+   if sim.Shadows.step(sim, f, o, rng): done.append(o)
+   continue
   o.left -= 1
   if o.left > 0: continue
   done.append(o)
@@ -137,6 +140,7 @@ func ai_spy(sim, f, rng):
  if guard(f) == 0 and agents(sim, f) >= 2:
   assign(sim, f, f.id, "Counter-intelligence")
   return
+ if rng.randf() < 0.5 and sim.Shadows.think(sim, f, rng): return
  var rivals = []
  for i in sim.players.size():
   if i != f.id and sim.towns(i).size(): rivals.append(i)

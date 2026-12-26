@@ -911,10 +911,12 @@ static func turn(sim, f):
 static func raids(sim, f, r, rng):
  for place in r.raid.keys():
   var force = 0.0
-  for s in fleet_at(f, "stellar", place): force += power(sim, s)
+  # Corsairs may hold a world, not only a star.
+  var here = fleet_at(f, "stellar", place) + fleet_at(f, "planetary", place)
+  for s in here: force += power(sim, s)
   if force <= 0.0: continue
   r.raid[place] -= force
-  for s in fleet_at(f, "stellar", place): s.unit.hp = maxi(10, s.unit.hp - 12)
+  for s in here: s.unit.hp = maxi(10, s.unit.hp - 12)
   if r.raid[place] > 0.0: continue
   r.raid.erase(place)
   put(sim, f, place, "Antimatter", 6)

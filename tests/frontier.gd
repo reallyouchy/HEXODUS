@@ -83,10 +83,18 @@ func run():
 	F.row(sim, gang).truce.clear()
 	check(F.act(sim, p, realm, "gift") == "" and F.act(sim, p, realm, "war") == "" and F.hostile(sim, p, realm), "war with an empire")
 	for n in 3: F.launch(sim, realm)
+	spying(sim, p, port, gang, realm, foe)
 	app.open_galaxy()
 	app.city_tab = "Trade"
+	app.spy_on = port
 	app.fly_to("stellar", F.row(sim, port).seat)
 	await shot("contacts", 60)
+	for c in app.hud.find_children("*", "ScrollContainer", true, false): if c.find_child("SpyGuard", true, false):
+		var goal = c.find_children("*", "Label", true, false).filter(func(l): return l.text == port)
+		c.scroll_vertical = int(goal[0].position.y) - 6
+	await shot("spies", 4)
+	app.spy_on = null
+	app.rebuild()
 	# A merchant starts a route from a settlement with one click, and nowhere else.
 	var dock = F.row(sim, port).seat
 	D.spawn(app, 0, "Merchant", "stellar", dock)
@@ -216,6 +224,54 @@ func run():
 	check(again.galaxy.entered == sim.galaxy.entered and again.galaxy.systems.size() == sim.galaxy.systems.size() and again.galaxy.find(scout.at) == sim.galaxy.find(scout.at), "galaxies come back")
 	print("PASS • frontier")
 	quit()
+
+## Agents: every mission against every kind of power and another player, a caught agent, and those who spy back.
+func spying(sim, p, port, gang, realm, foe):
+	var S = sim.Shadows
+	var F = sim.Starfolk
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 5
+	var free = sim.statecraft.free_agents(sim, p)
+	check(free >= 5, "agents %d" % free)
+	F.launch(sim, gang)
+	F.row(sim, gang).loot = 60
+	F.row(sim, realm).stars = ["One", "Two", "Three"]
+	foe.realm.claims["Far post"] = sim.turn
+	var bare = p.tech.duplicate()
+	p.tech.erase("Galactic Charter")
+	for who in [port, gang, realm, foe.id]:
+		for k in S.missions(sim, who):
+			if k == "Steal their science" and who is int: continue
+			check(S.send(sim, p, who, k) == "", "%s: %s" % [who, S.check(sim, p, who, k)])
+			check(S.check(sim, p, who, k) != "", "once at a time")
+			sim.statecraft.ops(p).pop_back()
+			S.succeed(sim, p, who, k, rng)
+	p.tech = bare
+	check(S.watching(sim, p, realm) and F.row(sim, realm).stars.size() == 2 and foe.realm.raid.has("Far post") and F.row(sim, realm).has("against"), "missions done")
+	check(p.realm.fleet.back().unit.owner == p.id and not p.realm.fleet.back().has("folk"), "a captain came over")
+	foe.realm.raid.erase("Far post")
+	foe.realm.claims.erase("Far post")
+	F.row(sim, realm).erase("against")
+	F.row(sim, realm).stars = []
+	F.row(sim, gang).erase("prey")
+	# Caught, held and bought free.
+	S.send(sim, p, port, "Skim the customs")
+	check(S.caught(sim, p, port, sim.statecraft.ops(p).back()) and sim.statecraft.free_agents(sim, p) == free - 1, "held")
+	check(F.act(sim, p, port, "free") == "" and sim.statecraft.free_agents(sim, p) == free, "bought free")
+	for n in 40: S.strike(sim, p, realm, rng)
+	check(realm in p.realm.captives and S.act(sim, p, realm, "question") == "" and realm not in p.realm.captives, "their spy")
+	check(F.act(sim, p, port, "denounce") == "" and not S.fair(sim, p, port), "denounced")
+	p.realm.cried[port] = sim.turn - 6
+	check(S.fair(sim, p, port), "fair warning")
+	p.realm.cried.erase(port)
+	for s in p.realm.fleet: s.unit.hp = 100
+	p.realm.raid.clear()
+	p.stock.Gold = 5000
+	S.send(sim, p, realm, "Steal their science")
+	S.send(sim, p, gang, "Turn a captain")
+	sim.statecraft.assign(sim, p, p.id, "Counter-intelligence")
+	app.SpaceDebug.meet(sim, foe, realm)
+	check(S.think(sim, foe, rng) and sim.statecraft.ops(foe).size() > 0, "a computer player sends one")
 
 ## All the new shapes in rows, to be looked at.
 func gallery():

@@ -3,6 +3,7 @@ extends RefCounted
 ## what it is and what stands there, the work it can take on at the right, the fleet in hand at the bottom, a small map
 ## in the corner and the same bar and menus along the top as on the ground.
 const Stores = preload("res://src/ui/stores.gd")
+const Shadows = preload("res://src/ui/shadows.gd")
 const VIEWS = {"planetary": "solar", "stellar": "galaxy", "galactic": "cosmos"}
 
 static func turns(n): return "%d turn%s" % [n, "" if n == 1 else "s"]
@@ -227,6 +228,7 @@ static func left(app, scale, place, heading, under, missions, facts):
    var a = ui.scroll(d, 8, 172, 330, tall - 178, 10)
    app.keep_scroll(a)
    var y = trade(app, a, scale, place)
+   if sim.statecraft.agents(sim, sim.p): y = Shadows.panel(app, a, y + 8)
    if scale != "galactic": y = contacts(app, a, y + 8, scale)
    a.custom_minimum_size.y = y + 10
 
@@ -598,19 +600,22 @@ static func folk_card(app, a, y, name, kind):
   ui.btn(a, "Go to " + seat, 4, y, 291, 30, app.fly_to.bind(e.scale if e else "stellar", seat), 0, "", 13)
   y += 36
  var k = 0
- var button = func(label, tip, bar, act, tone_ = 0):
+ # A lambda keeps the count it was made with, so each button is told its own.
+ var button = func(k, label, tip, bar, act, tone_ = 0):
   var b = ui.btn(a, label, 4 + (k % 2) * 147, y + int(k / 2) * 38, 143, 32, act if bar == "" else Callable(), tone_, bar if bar else tip, 12)
   b.clip_text = true
  for t in sim.ties.PROPOSALS if kind in ["empire", ""] and not (e and e.war.has(f.id)) else {}:
   if t in row.treaties or q and t == "Greetings" and row.rel > q.temper: continue
   if q and not sim.Aliens.radio(sim, q) and t not in ["Greetings", "Trade compact"]: continue
   var waiting = row.pending.any(func(m): return m.kind == t)
-  button.call(t + ("  ·  sent" if waiting else ""), "%s. The reply takes %s" % [sim.ties.PROPOSALS[t].tip, turns(sim.ties.reply_turns(sim, f, q) if q else 2)], "Awaiting their reply" if waiting else "", app.send_proposal.bind(name, t))
+  button.call(k, t + ("  ·  sent" if waiting else ""), "%s. The reply takes %s" % [sim.ties.PROPOSALS[t].tip, turns(sim.ties.reply_turns(sim, f, q) if q else 2)], "Awaiting their reply" if waiting else "", app.send_proposal.bind(name, t))
   k += 1
- for t in F.acts(sim, f, name) if e else []:
-  button.call(t[1], t[2], t[3], app.starfolk_act.bind(name, t[0]), 5 if t[0] == "war" else 0)
+ for t in F.acts(sim, f, name) + sim.Shadows.acts(sim, f, name) if e else []:
+  button.call(k, t[1], t[2], t[3], app.starfolk_act.bind(name, t[0]), 5 if t[0] == "war" else 0)
   k += 1
- return y + 38 * ceili(k / 2.0) + 12
+ y += 38 * ceili(k / 2.0)
+ if e and sim.statecraft.agents(sim, f): y = Shadows.missions(app, a, y, name)
+ return y + 12
 
 ## What threatens you out here: storms on their way, places under siege, dens nearby. A click goes there.
 static func alarms(app, scale):

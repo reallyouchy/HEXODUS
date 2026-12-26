@@ -4393,7 +4393,12 @@ func grant_charter(col):
 ## A word with one of the powers out there: gifts, envoys, war, peace and the rest.
 func starfolk_act(name, key):
  var why = sim.Starfolk.act(sim, sim.p, name, key)
- realm_done(why, {"gift": "The gift is on its way", "envoy": "An envoy sets out for " + name, "favor": "Supplies bought", "war": "War with " + name, "peace": "Peace with " + name, "ransom": "They will leave you alone for a time", "hire": "Hired", "tribute": "They pay", "aid": "They will fight beside you"}.get(key, name), "drums" if key == "war" else "discover")
+ realm_done(why, {"gift": "The gift is on its way", "envoy": "An envoy sets out for " + name, "favor": "Supplies bought", "war": "War with " + name, "peace": "Peace with " + name, "ransom": "They will leave you alone for a time", "hire": "Hired", "tribute": "They pay", "aid": "They will fight beside you", "denounce": "Everyone hears of it", "embargo": "Done", "return": "Their spy goes home", "question": "Their spy talks", "free": "Your agent is home"}.get(key, name), "drums" if key == "war" else "discover")
+## Who the open list of missions in space is about: the name of a power, the number of a player, or nobody.
+var spy_on = null
+func spy_send(who, kind):
+ var why = sim.statecraft.assign(sim, sim.p, who, kind) if kind == "Counter-intelligence" else sim.Shadows.send(sim, sim.p, who, kind)
+ realm_done(why, "An agent stands guard" if kind == "Counter-intelligence" else "An agent sets out")
 func send_proposal(name, kind):
  var msg = sim.ties.propose(sim, sim.p, name, kind)
  toast(msg if msg else kind + " sent to the " + name)
@@ -4931,15 +4936,15 @@ func intelligence():
  var sc = sim.statecraft
  var p = sim.p
  var n = sc.agents(sim, p)
- ui.txt(d, "%d agents   ·   %d free   ·   Writing, Printing Press, Telecommunications, Television and Computers train agents" % [n, sc.free_agents(sim, p)], 38, 84, 884, 32, 18, ui.GOLD, false, 1)
+ ui.txt(d, "%d agents   ·   %d free   ·   Writing, Printing Press, Telecommunications, Television, Computers, Interstellar Propulsion and Galactic Charter train agents" % [n, sc.free_agents(sim, p)], 38, 84, 884, 32, 18, ui.GOLD, false, 1)
  var ops = sc.ops(p)
  for j in ops.size():
   var o = ops[j]
   var row = ui.panel(d, 38, 128 + j * 50, 884, 44, ui.BLUE, ui.LINE)
-  var where = "at home" if o.target == p.id else "in " + sim.label(o.target)
+  var where = "at home" if o.target == p.id else "in " + sim.Shadows.whom(sim, o)
   ui.txt(row, o.kind + "   " + where, 14, 7, 520, 30, 18, ui.PALE)
   ui.txt(row, "standing guard" if o.kind == "Counter-intelligence" else "%d turns left" % o.left, 540, 7, 190, 30, 16, ui.MUTED)
-  ui.btn(row, "Recall", 760, 4, 112, 36, func(): sc.recall(p, j); rebuild())
+  if o.kind != sim.Shadows.HELD: ui.btn(row, "Recall", 760, 4, 112, 36, func(): sc.recall(p, j); rebuild())
  var y = 140 + max(1, ops.size()) * 50
  ui.txt(d, "Send an agent", 38, y, 300, 30, 20, ui.PALE, true)
  var rivals = []
