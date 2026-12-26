@@ -97,6 +97,7 @@ func run():
 		assert(sim.harvest(u)=="" and t.cooldown==0 and u.hp>hp)
 	t.res="Deer"
 	u.mp=2
+	u.hp=50
 	var before=u.hp
 	assert(sim.harvest(u)=="" and t.res=="Deer" and u.hp>=before)
 	assert(sim.supplied(u)==(w.tiles[u.at].owner==u.owner))

@@ -38,10 +38,10 @@ static func stop(sim, at):
  if q: return {"at": at, "name": q.label, "owner": q.id, "pop": 2, "city": null}
  return null
 
-## The city a merchant works from: the one its owner named, or else the nearest.
+## The city a merchant sets out from: the one of its own people it stands in. Elsewhere it can open no route.
 static func home_of(sim, u):
- var c = sim.city_at(u.get("base", -1))
- return c if c and c.owner == u.owner else sim.nearest(sim.players[u.owner], u.at)
+ var c = sim.city_at(u.at)
+ return c if c and c.owner == u.owner else null
 
 ## What a route would bring, before anyone sets out: {from, to, tiles, turns, gold, theirs, send, fetch, ideas, notes}
 static func preview(sim, u, d):
@@ -139,20 +139,15 @@ static func establish(sim, u, at):
  var f = sim.players[u.owner]
  if u.kind != "Merchant": return "A merchant is needed"
  var from = home_of(sim, u)
- if from == null: return "Found a settlement first"
+ if from == null: return "Bring the merchant into one of your settlements first"
  if not u.has("trade") and running(sim, f).size() >= capacity(sim, f): return "You can keep %d trade routes. More cities, banks and roads allow more" % capacity(sim, f)
  var found = targets(sim, u).filter(func(d): return d.at == at)
  if not found: return "No open way to there within %d tiles by land or %d by sea" % [reach(sim, f), reach(sim, f) * 2 if sim.has("Sailing", f) else 0]
  var d = found[0]
- var leg = d.path.duplicate()
- if u.at != from.at:
-  leg = sim.lane_path({"at": u.at}, d)
-  if leg.is_empty(): return "No way through from here"
- u.trade = {"from": from.at, "to": at, "owner": d.owner, "a": from.name, "b": d.name, "path": d.path, "leg": leg, "step": 0, "out": true, "cargo": {}, "purse": 0, "trips": 0, "held": false}
+ u.trade = {"from": from.at, "to": at, "owner": d.owner, "a": from.name, "b": d.name, "path": d.path, "leg": d.path.duplicate(), "step": 0, "out": true, "cargo": {}, "purse": 0, "trips": 0, "held": false}
  u.erase("path")
- if u.at == from.at:
-  load_cargo(sim, f, u, from, d.city)
-  u.trade.sent = u.trade.cargo.duplicate()
+ load_cargo(sim, f, u, from, d.city)
+ u.trade.sent = u.trade.cargo.duplicate()
  sim.log_event(f.id, "A merchant leaves %s for %s   ·   %d tiles" % [from.name, d.name, d.path.size() - 1])
  sync(sim)
  # Only the first journey to a place opens a road; sending carts back and forth earns nothing more.
@@ -371,6 +366,13 @@ static func ai_route(sim, u):
  var f = sim.players[u.owner]
  # With every route taken there is no use in weighing up destinations.
  if not u.has("trade") and running(sim, f).size() >= capacity(sim, f): return false
+ if home_of(sim, u) == null:
+  # Routes start in a settlement, so a merchant whose route ended on the road walks home first.
+  var home = sim.nearest(f, u.at)
+  if home == null: return false
+  u.path = sim.find_path(u, home.at)
+  sim.follow(u)
+  if home_of(sim, u) == null: return false
  var busy = running(sim, f).map(func(v): return v.trade.to)
  for d in targets(sim, u):
   if d.at not in busy and establish(sim, u, d.at) == "": return true

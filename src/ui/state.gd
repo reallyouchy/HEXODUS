@@ -72,6 +72,7 @@ static func government(app):
   ui.txt(seat, p.gov, 102, 8, 300, 36, 25, ui.PALE, true)
   ui.txt(seat, "%s per settlement   ·   %s\n%s" % [sim.GOVS[p.gov][2], app.slots_text(p.gov), sim.Gifts.words("GOVS", p.gov)], 102, 40, 490, 50, 12, ui.TEXT, false, 0, true)
   if sim.turmoil(p): ui.txt(seat, "Turmoil for %d turns" % (p.turmoil - sim.turn), 102, 90, 300, 22, 14, Color("ff9783"))
+  if sim.towns(p.id).size() > 1: ui.btn(seat, "Choose a capital", 420, 86, 172, 28, app.open.bind("Capital"), 1 if sim.capital_free() else 0, sim.capital_terms(), 14)
  else: ui.txt(seat, "Choose your first government", 10, 40, 584, 40, 23, ui.PALE, true, 1)
  var note = "Settled until turn %d. Changing sooner costs %s25 loyalty and two harvests, then 8 turns of turmoil." % [p.get("lock", 0), "%d gold, " % sim.gov_price() if sim.has("Currency") else ""]
  ui.txt(d, note if p.gov and not free else "A change of government is free now.", 28, 242, 604, 38, 13, ui.MUTED, false, 1, true)

@@ -494,7 +494,7 @@ static func urbanize(sim, c, id):
  t.urban = c.at
  t.improvement = ""
  t.res = ""
- for k in ["building", "sown", "harvest_turn"]: t.erase(k)
+ t.erase("building")
  c.locked.erase(id)
  sim.Life.clear_forest(sim, id)
  sim.redraw_borders()

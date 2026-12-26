@@ -23,7 +23,7 @@ func _init():
 	game.units.erase(u)
 	game.stash(game.p,"Wood",9)
 	assert(game.improve_check(c,"Farm",target)=="" and game.complete_item(c,"Farm@%d"%target))
-	assert(game.p.stock.Wood<9)
+	assert(game.p.stock.Wood==9)
 	assert(game.world.tiles[target].improvement=="Farm")
 	assert(game.diplomacy(1,"Trade pact")!="")
 	assert(game.offers.size()==1 and not game.has_accord(0,1,"Trade pact"))
@@ -73,6 +73,7 @@ func _init():
 	assert(c.get("holy",-1)==0)
 	game.great_people()
 	assert(game.slots(c)==4 and game.income(c)[5]>=5)
+	c.roving=false
 	assert(game.stage(c)==5)
 	var gain=game.income(c)[2]
 	p.trad[0]=1

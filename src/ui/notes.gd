@@ -22,7 +22,7 @@ const KINDS = [
 ["victory within reach", "Victory", "e8604c", "Victory"],
 ["", "Ability", "cfe0dc", "Chronicle"]]
 ## What the player did with their own hands needs no notice.
-const OWN = "bound for|dealt|Captured |Pillaged|Collected|Harvested|Seeds sown|Brought down|Tamed|retrained|breaks camp|leaves|You are at war| founded$|struck open|Discovered .* · "
+const OWN = "bound for|dealt|Captured |Pillaged|Collected|Brought down|Tamed|retrained|breaks camp|leaves|You are at war| founded$|struck open|Discovered .* · "
 
 static var rules = {}
 static func hit(pattern, text):

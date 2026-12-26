@@ -17,7 +17,7 @@ const ROWS = [
  ["Pottery", 1, "Culture", ["Shelter", "Cave Art"], "Fired ceramic containers and tools.", "t:Wetland / v", "", "pottery"],
  ["Animism", 1, "Culture", ["Ritual", "Domestication"], "Belief in hidden forces behind the visible world, driving trance, taboo and sacred places.", "", "cult:1", "mysticism"],
  ["Construction", 2, "Science", ["Pottery"], "Shaped earth construction.", "", "sch:1", "mudbrick"],
- ["Agriculture", 2, "Science", ["Pottery", "Animism"], "Deliberate cultivation of plants.", "r:Wheat / r:Rice / r:Corn / v;a:gather:4 / a:harvest:1", "", "agriculture"],
+ ["Agriculture", 2, "Science", ["Pottery", "Animism"], "Deliberate cultivation of plants.", "r:Wheat / r:Rice / r:Corn / v;a:gather:4", "", "agriculture"],
  ["Shamanism", 2, "Culture", ["Animism", "Pottery"], "Specialist intermediaries who enter trance states to speak with spirits, heal the sick and guide the community.", "", "cult:1", "shamanism"],
  ["Animal Husbandry", 2, "Science", ["Domestication", "Agriculture"], "Keeping and breeding herd animals for meat, milk, wool, hides and traction.", "r:Cattle / r:Deer / r:Bison / r:Furs", "food:1", "animal_husbandry"],
  ["Calendar", 3, "Science", ["Agriculture"], "Formal seasonal timekeeping, and reading the heavens for omens.", "n:1", "sch:1", "calendar"],

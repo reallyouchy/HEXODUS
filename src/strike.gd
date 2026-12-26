@@ -265,7 +265,6 @@ static func blast(sim, u, id, far = 1):
   if t.owner >= 0: hurt[t.owner] = true
   t.improvement = ""
   t.erase("building")
-  t.erase("sown")
   t.road = ""
   t.erase("cable")
   t.erase("pipe")

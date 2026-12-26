@@ -217,7 +217,8 @@ func _draw():
     draw_line(leaf, leaf + Vector2.from_angle(0.087 * wind + j) * 5.0, Color("d2853cb8") if j % 2 else Color("dfad4eb0"), 2.0)
  var idx = globe.current
  var moving = mover and mover in game.units
- var path = movement_path() if moving and game.UNITS[mover.kind][7] not in ["Air", "Missile"] else []
+ var market = route_at(last_mouse) if moving else -1
+ var path = movement_path() if moving and market < 0 and game.UNITS[mover.kind][7] not in ["Air", "Missile"] else []
  var previewing = not path.is_empty() and path.back() == hovered
  if globe.range_now < 14:
   for i in game.p.seen if globe.lens == 3 or show.res else []:
@@ -349,7 +350,7 @@ func _draw():
   picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
   if u.has("link"): draw_arc(pos, 18.5, 0, TAU, 30, ui.SEA, 1.6, true)
   if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
- if hovered in game.p.seen and last_mouse.y < 645 and last_mouse.y > 140 and people_marks == null and last_mouse.x > 338 and last_mouse.x < 1210 and globe.lens != 3:
+ if market < 0 and hovered in game.p.seen and last_mouse.y < 645 and last_mouse.y > 140 and people_marks == null and last_mouse.x > 338 and last_mouse.x < 1210 and globe.lens != 3:
   var t = game.world.tiles[hovered]
   var caption = t.kind + ("   ·   " + t.bio if t.bio != t.kind else "")
   if t.river >= 0: caption += "   ·   " + ("Navigable river" if t.get("navigable", false) else "River")
@@ -373,13 +374,17 @@ func _draw():
    var delta = globe.screen(hovered, 0.08) - globe.screen(mover.at, 0.08)
    offset = Vector2(0, 44 if delta.y >= 0 else -44)
   var box = tag(last_mouse + offset, caption, ui.TEXT, 14)
+  # Under the panels of an open city there is no label to hang the rest from.
+  if box == null: box = Rect2(last_mouse + offset, Vector2.ZERO)
   var fate = verdict(path if previewing else [])
   for k in fate[0].size() if fate else 0:
-   box = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)
+   if more: box = more
   if not fate and not previewing and hovered in game.p.seen and globe.range_now < 14:
    # What the ground may hold and what sky and water would give, on every tile alike.
    var chances = "   ·   ".join(game.Works.promise(game, hovered).map(func(e): return "%s %d%%" % e))
-   box = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
+   if more: box = more
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []
@@ -407,7 +412,8 @@ func _draw():
   var pt = globe.screen(id, 0.3)
   if pt.x < -900: continue
   var m = route_marks[id]
-  tag(pt + Vector2(0, 34), "%s   ·   %s   ·   %d tiles" % m, ui.GOLD if hovered == id or route_at(last_mouse) == id else ui.SEA, 15)
+  if id != market: tag(pt + Vector2(0, 34), "%s   ·   %s   ·   %d tiles" % [m.name, "%d gold" % m.value if game.has("Currency") else "Barter", m.path.size() - 1], ui.SEA, 15)
+ if market >= 0: draw_deal(route_marks[market])
  for id in site_marks:
   var pt = globe.screen(id, 0.05)
   var glow = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.004)
@@ -559,9 +565,46 @@ func person_at(pos):
  for id in seats: if seats[id].distance_to(pos) < 19: return id
  return -1
 
+## The marked city under the pointer: its ground, its name or its tag.
 func route_at(pos):
- for id in route_marks: if absf(globe.screen(id, 0.3).x - pos.x) < 110 and absf(globe.screen(id, 0.3).y + 34 - pos.y) < 15: return id
- return -1
+ if route_marks.is_empty(): return -1
+ for id in route_marks:
+  if nameplates.has(id) and nameplates[id].has_point(pos): return id
+  if absf(globe.screen(id, 0.3).x - pos.x) < 110 and absf(globe.screen(id, 0.3).y + 34 - pos.y) < 15: return id
+ var i = globe.pick(pos)
+ return i if route_marks.has(i) else -1
+
+## What a route to the city under the pointer would bring, in a box over that city.
+var deal_key = []
+var deal = {}
+func draw_deal(d):
+ var key = [mover.uid, mover.at, d.at, game.turn]
+ if key != deal_key:
+  deal_key = key
+  deal = game.Trade.preview(game, mover, d)
+ var bag = func(goods): return ", ".join(goods.keys().map(func(k): return "%d %s" % [goods[k], k.to_lower()])) if goods else "nothing to spare"
+ var rows = [["Round trip", "%d turns   ·   %d tiles each way" % [deal.turns, deal.tiles], ui.PALE]]
+ if deal.gold: rows.append(["Profit", "+%d gold a trip   ·   about %.1f a turn" % [deal.gold, deal.gold / float(deal.turns)], ui.GOLD])
+ rows.append(["Carries out", bag.call(deal.send), ui.PALE])
+ rows.append(["Brings back", bag.call(deal.fetch), ui.PALE])
+ if deal.ideas: rows.append(["Ideas", "Word of " + deal.ideas, ui.PALE])
+ if deal.theirs: rows.append(["They earn", "%d gold a trip" % deal.theirs, ui.PALE])
+ for n in deal.notes: rows.append(["", n, ui.SEA])
+ rows.append(["", "Click the city to start this route", ui.GOLD])
+ var title = "%s   →   %s" % [deal.from, deal.to]
+ var wide = ui.BODY.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 28
+ for r in rows: wide = maxf(wide, ui.BODY.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + (118 if r[0] else 28))
+ var tall = 40.0 + rows.size() * 21
+ var pt = globe.screen(d.at, 0.3)
+ # Above the city, or below it where there is no room.
+ var top = pt.y - 46 - tall if pt.y - 46 - tall > 112 else pt.y + 46
+ var box = Rect2(clampf(pt.x - wide / 2.0, 12, 1428 - wide), clampf(top, 112, 640 - tall), wide, tall)
+ plate(box, ui.GOLD, ui.INK, 2)
+ draw_string(ui.BODY, box.position + Vector2(14, 25), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ui.PALE)
+ for k in rows.size():
+  var y = 48 + k * 21
+  if rows[k][0]: draw_string(ui.BODY, box.position + Vector2(14, y), rows[k][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ui.MUTED)
+  draw_string(ui.BODY, box.position + Vector2(104 if rows[k][0] else 14, y), rows[k][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, rows[k][2])
 
 var boxes = {}
 func price_boxes():
@@ -627,7 +670,9 @@ func routes():
    n += 1
    if lane.path.size() > 1 and (globe.lens in [1, 8] or lane.partner == flash_partner): out["trade%d" % n] = [lane.path, Color("9d93ad") if lane.raided else Color(1.0, 0.76, 0.16)]
  if mover and mover in game.units and mover.has("trade") and mover.trade.path.size() > 1: out.trade = [mover.trade.path, Color(1.0, 0.76, 0.16)]
- if walking():
+ var market = route_at(last_mouse) if mover and mover in game.units else -1
+ if market >= 0: out.trade = [route_marks[market].path, Color(1.0, 0.76, 0.16)]
+ elif walking():
   var path = movement_path()
   if path:
    # Whoever shoots walks only as far as the shot allows. The shot itself is an arc: see draw_route.

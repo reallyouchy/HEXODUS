@@ -14,7 +14,13 @@ func run():
 	p.tech.append("Shelter")
 	assert(sim.camp_left(c)==sim.NOMAD)
 	p.tech=sim.TREE.reduce(func(a,b):return a+b,[])
-	assert(sim.camp_left(c)==-1)
+	# Agriculture alone does not make a village. A farm does.
+	assert(sim.camp_left(c)==sim.NOMAD and sim.stage(c)==0 and sim.allowed("Hunter-gatherer",c) and not sim.allowed("Settler",c))
+	var plot=sim.improve_sites(c,"Farm")[0]
+	sim.world.tiles[plot].improvement="Farm"
+	sim.take_root(c)
+	assert(sim.camp_left(c)==-1 and sim.stage(c)==1 and sim.allowed("Settler",c))
+	sim.world.tiles[plot].improvement=""
 	# Bills come out of the common stockpile, and labor waits for them.
 	for k in p.stock:sim.stash(p,k,0)
 	c.prod=500
