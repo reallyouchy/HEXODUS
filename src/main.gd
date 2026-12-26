@@ -3406,7 +3406,6 @@ func knowledge():
   card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else (2 if known else 1)))
   ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.SEA)
   ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  if look == "ready": ui.alert(card, 61, 4)
   tree_cards[name] = [card, known, st[1], look == "ready"]
  # The outline under the pointer lies exactly on the edge of the square, or on the glow around it.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
