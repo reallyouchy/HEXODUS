@@ -25,6 +25,7 @@ func setup(v, k):
  if work == null: return false
  v.add_child(self)
  v.film = self
+ v.clear_marks()
  var rng = RandomNumberGenerator.new()
  rng.seed = hash(k)
  var box = 0.0

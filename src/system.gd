@@ -72,6 +72,7 @@ const PER = 4.6
 const RING = 11.5        # the least radius of a ringworld on the map
 const RING_WIDE = 3.4
 var lanes = []           # [distance in AU, distance on the map], nearest first
+var laid = []            # what the lanes were last laid out for
 var ring_at = 0.0        # where a ringworld stands, 0 if there is none
 func wide_of(b): return 0.1 if b.kind == "Comet" else maxf(0.2, b.radius)
 func rings_of(b): return 2.3 if b.get("base", b.name) == "Ochre" or b.get("ringed", false) else (1.8 if b.get("base", b.name) == "Glacier" else 1.06)

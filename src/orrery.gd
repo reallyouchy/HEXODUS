@@ -15,8 +15,9 @@ const AIR = {"Veil": Color(0.98, 0.86, 0.6, 0.9), "Home": Color(0.4, 0.66, 1.0, 
 const LEAN = {"Home": 0.41, "Rust": 0.44, "Ochre": 0.47, "Glacier": 1.5, "Rime": 0.49, "Titanus": 0.05}
 const RUNS = ["Ember", "Rust", "Wanderer", "Moon"]
 const SUN = 1.7
+var drawn = []           # the lanes that the orbits on show were drawn for
 
-func scale_au(a): return 1.6 + 4.6 * sqrt(a)
+func scale_au(a): return system.spread(a)
 
 func ball(r, mat, detail = 48):
  var m = MeshInstance3D.new()
@@ -153,15 +154,8 @@ func build(sys, s):
  var again = system == sys
  system = sys
  sim = s
- # A great ring needs a lane of its own among the worlds, and so does a Dreadmoon.
- var ringed = false
- var guards = []
- var here = sim.star_of(system.bodies[0].name) if system.bodies else ""
- for f in sim.players:
-  if not f.has("realm"): continue
-  ringed = ringed or "Ringworld" in f.realm.built.get(here, [])
-  for k in f.realm.built: if "Dreadmoon" in f.realm.built[k]: guards.append(k)
- system.lay_out(ringed, guards)
+ sim.Realms.lanes(sim, system)
+ drawn = system.laid
  wipe()
  orbits = {}
  dress = {}

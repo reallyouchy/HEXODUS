@@ -4297,7 +4297,11 @@ func realm_done(why, words, sound = "discover"):
 
 func redraw_realm():
  match mode:
-  "solar": orrery.furnish()
+  "solar":
+   # A new ringworld or Dreadmoon moves the worlds to other lanes, and their orbits have to be drawn again.
+   sim.Realms.lanes(sim, orrery.system)
+   if orrery.drawn == orrery.system.laid: orrery.furnish()
+   else: orrery.build(orrery.system, sim)
   "galaxy": starmap.refresh()
   "cosmos": webmap.refresh()
 
@@ -4330,7 +4334,8 @@ func space_turn():
  if sim.p.has("dormant"): return
  var view = mode
  next_turn()
- if mode != view or modal != "": return
+ # A wonder that is being shown must not be redrawn under the camera. The map is drawn anew when the scene ends.
+ if mode != view or modal != "" or is_instance_valid(megawork): return
  redraw_realm()
  rebuild()
 

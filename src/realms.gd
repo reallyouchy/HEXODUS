@@ -70,6 +70,21 @@ static func wonders(f):
  var built = f.get("realm", {}).get("built", {})
  for place in built: for k in built[place]: if k in WONDERS: out.append([k, place])
  return out
+## Gives every world of a star system its lane, and lays them anew when a great work there has changed what they need:
+## a ringworld takes a lane of its own among the worlds, and so does a Dreadmoon.
+static func lanes(sim, sky):
+ var ringed = false
+ var guards = []
+ var here = sim.star_of(sky.bodies[0].name) if sky.bodies else ""
+ for f in sim.players:
+  if not f.has("realm"): continue
+  ringed = ringed or "Ringworld" in f.realm.get("built", {}).get(here, [])
+  for k in f.realm.get("built", {}): if "Dreadmoon" in f.realm.built[k]: guards.append(k)
+ var needs = [ringed, guards, sky.bodies.size()]
+ if sky.laid == needs: return
+ sky.laid = needs
+ sky.lay_out(ringed, guards)
+
 static func taken(sim, k):
  for f in sim.players: if f.has("realm") and (has(f, k) or f.realm.get("yard", []).any(func(j): return j.kind == k)): return f.id
  return -1

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stills of the life of other stars, of star systems and of the wonders of space, and a check that no worlds touch.
-## OUT=/tmp/shots SHOTS=life,worlds,skies,feats,turn,home WORLD=1 xvfb-run -a godot --path . --script tests/alien_shots.gd
+## OUT=/tmp/shots SHOTS=life,worlds,skies,feats,turn,map,home WORLD=1 xvfb-run -a godot --path . --script tests/alien_shots.gd
 var app
 var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
 var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["life", "worlds", "skies", "feats"]
@@ -175,6 +175,27 @@ func run():
 		print("SHOT turn scene ", is_instance_valid(app.megawork), " built ", sim.Realms.wonders(sim.p))
 		app.end_cinematic()
 		print("SHOT back on the ground ", app.mode, " ", app.g.visible, " ", app.hud.visible)
+	if "map" in want:
+		# The same from the map of the solar system, with a fleet in hand. The scene must outlast the redrawing of the map.
+		app.open_solar()
+		app.SpaceDebug.spawn(app, 0, "Orbital fleet", "planetary", sim.system.bodies[2].name)
+		app.pick_fleet(sim.p.realm.fleet.back().unit.uid)
+		await shot("map_before", 40)
+		sim.p.realm.yard = [{"kind": "Ringworld", "place": sim.galaxy.systems[sim.galaxy.home].name, "since": sim.turn - 5, "due": sim.turn, "scale": "stellar"}]
+		app.space_turn()
+		for n in 4000:
+			if is_instance_valid(app.megawork): break
+			if app.cine and n % 20 == 0: app.end_cinematic()
+			await process_frame
+		assert(is_instance_valid(app.megawork))
+		await rest(3)
+		assert(is_instance_valid(app.megawork.work) and app.orrery.marks.is_empty())
+		while app.cine and app.cine_t < 4.0: await process_frame
+		await shot("map_scene", 0)
+		app.end_cinematic()
+		assert(app.mode == "solar" and app.orrery.marks.size() > 0)
+		await shot("map_after", 40)
+		print("PASS • a wonder shown from the map")
 	if "feats" in want: await feats(sim)
 	if "worlds" in want:
 		for j in (range(3) if OS.get_environment("WORLD") == "" else [int(OS.get_environment("WORLD"))]):

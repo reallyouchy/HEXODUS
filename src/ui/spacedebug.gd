@@ -98,5 +98,5 @@ static func spawn(app, who, k, map, at):
 
 static func pass_(app, n):
  for k in n:
-  if app.modal: return
+  if app.modal or is_instance_valid(app.megawork): return
   app.space_turn()

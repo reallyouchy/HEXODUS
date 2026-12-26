@@ -70,16 +70,15 @@ static func where(sim, scale, place):
    var host = sky.parent_of(place)
    var b = host if host else sky.find(place)
    if b == null: return Vector3.ZERO
-   var v = sky.position(b, sim.turn)
-   v = v.normalized() * (1.6 + 4.6 * sqrt(v.length()))
-   return Vector3(v.x, 0.0, v.y)
+   sim.Realms.lanes(sim, sky)
+   return sky.spot(b, sim.turn)
   "stellar": return sim.galaxy.systems[maxi(0, sim.galaxy.find(place))].pos / 1000.0
  return sim.cosmos.galaxies[maxi(0, sim.cosmos.find(place))].pos
 
 ## How far one leg can go.
 static func leap(sim, s):
  var v = spec(sim, s.unit.kind)[4]
- return {"planetary": 13.0 + v, "stellar": 10.0 + 0.35 * v, "galactic": 30.0 + 2.0 * v}[s.scale]
+ return {"planetary": 1.3 * (13.0 + v), "stellar": 10.0 + 0.35 * v, "galactic": 30.0 + 2.0 * v}[s.scale]
 
 ## Turns one leg takes.
 static func leg(sim, f, s, a, b, d = -1.0):
@@ -260,7 +259,7 @@ static func wage(sim, f, g, why):
 ## How far guns carry. Long guns reach the next world, star or galaxy.
 static func gun(sim, s):
  var n = spec(sim, s.unit.kind)[3]
- return {"planetary": 0.0 if n < 8 else n * 0.75, "stellar": 0.0 if n < 6 else n * 0.5, "galactic": 0.0 if n < 6 else n * 2.0}[s.scale]
+ return {"planetary": 0.0 if n < 8 else float(n), "stellar": 0.0 if n < 6 else n * 0.5, "galactic": 0.0 if n < 6 else n * 2.0}[s.scale]
 static func in_guns(sim, s, place):
  if place == s.at: return true
  var far = gun(sim, s)
