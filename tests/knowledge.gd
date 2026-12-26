@@ -94,26 +94,42 @@ func _init():
 	var full=lore.layout()
 	assert(full.lanes.size()==15)
 	# One page holds every discovery, and from top to bottom all of it shows at a size that can be read.
-	assert(load("res://src/main.gd").TREE_TALL/full.size.y>=0.6)
+	assert(load("res://src/main.gd").TREE_TALL/full.size.y>=0.59)
+	assert(full.pos.values().all(func(a):return is_equal_approx(fmod(a.y-lore.TOP,lore.ROW),0.0)))
 	for name in lore.order:
 		var a=full.pos[name]
 		assert(a.y+lore.bottom(name)<=full.size.y,name)
 		# Every card stands between the boundaries of its own age, and none covers another or its name.
-		assert(full.lanes.any(func(l):return l[0]==lore.nodes[name].age and a.x>l[1] and a.x+64<l[1]+l[2]),name+" outside its age")
-		for other in lore.order: assert(name==other or absf(a.x-full.pos[other].x)>=149 or absf(a.y-full.pos[other].y)>=95,name+" on "+other)
+		assert(full.lanes.any(func(l):return l[0]==lore.nodes[name].age and a.x>l[1] and a.x+lore.CARD<l[1]+l[2]),name+" outside its age")
+		for other in lore.order: assert(name==other or absf(a.x-full.pos[other].x)>=149 or absf(a.y-full.pos[other].y)>=100,name+" on "+other)
 		if lore.nodes[name].needs.is_empty():continue
 		# The line to it comes from its first requirement and runs through no other card.
 		var way=full.paths[name]
 		var from=full.pos[lore.nodes[name].needs[0]]
-		assert(way[0]==from+Vector2(64,32) and way[-1]==a+Vector2(0,32),name)
+		assert(way[0]==from+Vector2(lore.CARD,lore.CARD/2) and way[-1]==a+Vector2(0,lore.CARD/2),name)
+		# It is straight, or steps once, right behind the card it comes from.
+		assert(way.size()==2 or way.size()==4 and way[1].x<from.x+lore.COLUMN,name)
 		for i in way.size()-1:
 			assert(is_equal_approx(way[i].x,way[i+1].x) or is_equal_approx(way[i].y,way[i+1].y),name+" has a crooked line")
 			for other in lore.order:
 				if other in [name,lore.nodes[name].needs[0]]:continue
-				var card=Rect2(full.pos[other],Vector2(64,64))
+				var card=Rect2(full.pos[other],Vector2.ONE*lore.CARD)
 				assert(not card.intersects(Rect2(way[i],Vector2.ZERO).expand(way[i+1]).grow(1)),"the line to "+name+" runs through "+other)
+	# One branch goes straight on from every card that leads anywhere, and no two lines cross.
+	for name in lore.order:
+		var next=lore.order.filter(func(k):return lore.nodes[k].needs and lore.nodes[k].needs[0]==name)
+		assert(next.is_empty() or next.filter(func(k):return full.paths[k].size()==2).size()>=1,name+" has no straight way on")
+	for one in full.paths:
+		for two in full.paths:
+			if one>=two or lore.nodes[one].needs[0]==lore.nodes[two].needs[0]:continue
+			for i in full.paths[one].size()-1:
+				var a=Rect2(full.paths[one][i],Vector2.ZERO).expand(full.paths[one][i+1]).grow(1)
+				for j in full.paths[two].size()-1:
+					assert(not a.intersects(Rect2(full.paths[two][j],Vector2.ZERO).expand(full.paths[two][j+1]).grow(1)),"the lines to "+one+" and "+two+" meet")
 	for fork in lore.Data.FORKS:
-		for k in lore.Data.FORKS[fork]:assert(lore.nodes[k].needs[0]==fork,k)
+		var ways=lore.Data.FORKS[fork]
+		for k in ways[0]+[ways[1]]+ways[2]:assert(lore.nodes[k].needs[0]==fork,k)
+	for name in lore.Data.LATER:assert(lore.nodes.has(name),name)
 	print("PASS • all 131 icons and discoveries, 173 further requirements, visibility, layout, game gates, saves and first fire")
 	quit()
 

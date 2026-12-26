@@ -3343,6 +3343,7 @@ func knowledge():
  var p = sim.p
  var lore = sim.lore
  tree_map = lore.layout()
+ var side = lore.CARD
  var ctx = lore.context(sim, p)
  # It opens on what is being researched, or else on something new in the age you live in.
  if not tree_map.pos.has(tree_sel):
@@ -3375,7 +3376,7 @@ func knowledge():
  if tree_pan == null:
   # From top to bottom in full, and sideways on the chosen card.
   tree_zoom = TREE_TALL / tree_map.size.y
-  tree_pan = Vector2(clampf(510 - (tree_map.pos[tree_sel].x + 32) * tree_zoom, 1020 - tree_map.size.x * tree_zoom, 0), 0)
+  tree_pan = Vector2(clampf(510 - (tree_map.pos[tree_sel].x + side * 0.5) * tree_zoom, 1020 - tree_map.size.x * tree_zoom, 0), 0)
  canvas.scale = Vector2.ONE * tree_zoom
  canvas.position = tree_pan
  canvas.draw.connect(func(): draw_links(canvas, p))
@@ -3394,26 +3395,26 @@ func knowledge():
   var chosen_card = name == tree_sel
   # What is being researched now has a brighter square, a thick gold edge and its name on gold, with its progress and the turns left.
   var going = name == p.target and not known and lore.begun(p, name)
-  var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
+  var card = ui.btn(canvas, "", at.x, at.y, side, side, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
   # Every icon is the same teal. The square and its edge tell what is known (gold edge), ready, open or far off.
   var fill = {"gold": Color("17555a"), "ready": Color("1d6468"), "open": Color("174b51"), "future": Color("12343a")}[look]
   if going: fill = Color("2f8286")
   var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
   card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (ui.GOLD if name == p.target and not known else edge), 6, 5 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
-  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.SEA)
+  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.SEA)
   if going:
    # One line, since the next row stands close below.
    var left = lore.turns(sim, p, name)
    var words = "%s  ·  %d turn%s" % [name, left, "" if left == 1 else "s"]
    var wide = minf(176.0, ceilf(ui.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 18)
-   var sign_ = ui.panel(card, 32 - wide / 2.0, 71, wide, 22, ui.GOLD, ui.PALE, 4, false)
+   var sign_ = ui.panel(card, (side - wide) / 2.0, side + 2, wide, 22, ui.GOLD, ui.PALE, 4, false)
    ui.fit(ui.txt(sign_, words, 6, 0, wide - 12, 22, 15, ui.DARK, false, 1), wide - 12)
-   ui.meter(card, 7, 54, 50, lore.done(p, name), ui.GOLD)
-  else: ui.txt(card, name, -58, 67, 180, 48, 16, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+   ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.GOLD)
+  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   tree_cards[name] = [card, known, st[1]]
  # The outline under the pointer lies exactly on the edge of the square.
- tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
+ tree_rim = ui.put(canvas, Panel.new(), 0, 0, side, side)
  tree_rim.visible = false
  # The name of each age stays in sight at the top, however far down the page is.
  tree_heads = []
@@ -3499,7 +3500,7 @@ func tree_input(e, view):
  var local = (e.position - tree_pan) / tree_zoom
  var hit = ""
  for name in tree_cards:
-  if Rect2(tree_cards[name][0].position - Vector2(12, 0), Vector2(88, 84)).has_point(local):
+  if Rect2(tree_cards[name][0].position - Vector2(12, 0), Vector2(sim.lore.CARD + 24, sim.lore.CARD + 20)).has_point(local):
    hit = name
    break
  if e is InputEventMouseMotion:
@@ -3545,7 +3546,7 @@ func draw_links(canvas, p):
   canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450") if lane[0] == p.age else Color("1c525a30" if lane[0] % 2 else "0c2c3430"))
   # The boundary between one age and the next.
   if lane[1] > 0: canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.55), 2.0)
- # The whole way that leads to the chosen card goes on top. Its other requirements show only while it is chosen.
+ # The whole way that leads to the chosen card goes on top. The cards of its other requirements get a frame.
  var way = {}
  var step = focus
  while step != "":
@@ -3553,12 +3554,11 @@ func draw_links(canvas, p):
   step = sim.lore.nodes[step].needs[0] if sim.lore.nodes[step].needs else ""
  for lit in [false, true]:
   for name in tree_cards:
-   var b = tree_cards[name][0].position + Vector2(0, 32)
    for src in sim.lore.nodes[name].needs:
     var first = src == sim.lore.nodes[name].needs[0]
     if (name == focus or src == focus or first and way.has(name)) != lit: continue
     if not first:
-     if lit: canvas.draw_dashed_line(tree_cards[src][0].position + Vector2(64, 32), b, ui.SEA, 2.0, 6.0)
+     if name == focus: canvas.draw_rect(Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(6), ui.PALE, false, 3.0)
      continue
     var col = ui.PALE if lit else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
     if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
