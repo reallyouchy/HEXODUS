@@ -15,7 +15,7 @@ static func capacity(sim, f):
  return n
 
 ## A tile of open water counts as half a tile toward the range of a route, so ships reach twice as far as carts.
-## Sailing opens the coasts; the stars or the compass lead ships across open ocean.
+## Sailing opens the coasts; the compass leads ships across open ocean.
 const SEA_COST = 0.5
 static func span(sim, path):
  var n = 0.0

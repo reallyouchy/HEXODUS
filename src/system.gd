@@ -1,4 +1,5 @@
 extends RefCounted
+const Starkinds = preload("res://src/starkinds.gd")
 ## The home star system: generated from the world seed, simulated in turns.
 ## Distances are in astronomical units; one turn advances every orbit by its period.
 const KINDS = {"Terrestrial": "9a8a76", "Gas giant": "d9b27c", "Ice giant": "7fc4d6", "Dwarf": "b7aea4", "Belt": "8c8376", "Comet": "cfe8ff", "Moon": "a9a39b"}
@@ -60,9 +61,95 @@ func foreign(row, s):
   b.ringed = kind == "Gas giant" and rng.randf() < 0.35
   for m in {"Terrestrial": rng.randi() % 2, "Gas giant": 1 + rng.randi() % 3, "Ice giant": rng.randi() % 3, "Dwarf": 0}[kind]:
    b.moons.append({"name": "%s %s" % [b.name, ["a", "b", "c"][m]], "kind": "Moon", "r": 0.6 + m * 0.35 + b.radius, "phase": rng.randf() * TAU, "period": 1.0 + m * 1.7, "radius": 0.09 if kind == "Terrestrial" else 0.14, "home": false})
+  Starkinds.finish(b, star, a / warm)
   bodies.append(b)
  if row.worlds > 3 and rng.randf() < 0.55: bodies.append({"name": row.name + " Belt", "kind": "Belt", "a": (far[2] + far[3]) / 2.0, "phase": 0.0, "period": 30.0, "radius": 0.0, "moons": [], "home": false})
+ # Systems do not all lie flat. In a few some old passing star has thrown the orbits far out of one plane, and the comets away.
+ # What else goes round it comes from its name alone, so that the draws above stay as they were.
+ var more = RandomNumberGenerator.new()
+ more.seed = hash([row.name, "strays"])
+ var wild_ = more.randf() < 0.16
+ if row.worlds > 0 and not wild_ and more.randf() < 0.65: bodies.append(stray(row.name + " Comet", more, warm))
+ if row.worlds > 4 and not wild_ and more.randf() < 0.3: bodies.append(stray(row.name + " Wanderer", more, warm))
+ for b in bodies:
+  if b.kind in ["Belt", "Comet"]: continue
+  b.lean = more.randf_range(-0.05, 0.05) if not wild_ else more.randf_range(-0.55, 0.55)
+  b.node = more.randf() * TAU
+  # Some moons go round the other way.
+  for m in b.moons: if more.randf() < 0.18: m.period = -m.period
  return bodies
+
+func stray(name, rng, warm):
+ var b = {"name": name, "kind": "Comet", "a": warm * rng.randf_range(5.0, 12.0), "phase": rng.randf() * TAU, "radius": 0.09, "moons": [], "home": false, "ecc": rng.randf_range(0.7, 0.88), "steep": rng.randf_range(0.45, 1.1) * (1 if rng.randf() < 0.5 else -1)}
+ b.period = clampf(8.0 * pow(b.a, 1.5), 30.0, 400.0)
+ return b
+
+## Where everything stands on the map. A true picture would show only specks, so worlds are drawn large and distances
+## follow a square root. That alone would run rings, moons and suns into each other, so every world is given a lane as
+## wide as itself with all that circles it, and a lane that would reach into the last one moves outward.
+const NEAR = 1.6
+const PER = 4.6
+const RING = 5.0         # the least radius of a ringworld on the map: close in, before the first of the worlds
+const RING_WIDE = 1.7
+var lanes = []           # [distance in AU, distance on the map], nearest first
+var laid = []            # what the lanes were last laid out for
+var ring_at = 0.0        # where a ringworld stands, 0 if there is none
+func wide_of(b): return 0.1 if b.kind == "Comet" else maxf(0.2, b.radius)
+func rings_of(b): return 2.3 if b.get("base", b.name) == "Ochre" or b.get("ringed", false) else (1.8 if b.get("base", b.name) == "Glacier" else 1.06)
+## `ring` when a ringworld is built or being built here, `guards` the worlds that a Dreadmoon goes round.
+func lay_out(ring = false, guards = []):
+ lanes = []
+ ring_at = 0.0
+ var edge = maxf(6.1 if star.get("kind", "") == "Black hole" else 3.9, Starkinds.girth(star) * 1.95 + 0.9)
+ if ring:
+  ring_at = maxf(RING, edge + 0.5)
+  edge = ring_at + 0.55
+ var rows = bodies.filter(func(b): return b.kind != "Comet")
+ rows.sort_custom(func(a, b): return a.a < b.a)
+ for b in rows:
+  var reach = 1.0
+  if b.kind != "Belt":
+   var r = wide_of(b)
+   reach = maxf(r * 1.5 + 0.12, r * rings_of(b) + 0.1)
+   for m in b.moons:
+    var size = maxf(0.075, m.radius)
+    m.r = reach + size
+    reach = m.r + size + 0.14
+   if b.name in guards:
+    b.guard = reach + r * 0.45
+    reach = b.guard + r * 0.45 + 0.1
+  var true_ = NEAR + PER * sqrt(b.a)
+  b.far = maxf(true_, edge + reach + 0.2)
+  edge = b.far + reach
+  lanes.append([b.a, b.far])
+
+## From astronomical units to the map, in between the lanes as well.
+func spread(a):
+ var last = [0.0, NEAR]
+ for e in lanes:
+  if a <= e[0]: return lerpf(last[1], e[1], (sqrt(a) - sqrt(last[0])) / maxf(0.0001, sqrt(e[0]) - sqrt(last[0])))
+  last = e
+ return last[1] + PER * (sqrt(a) - sqrt(last[0]))
+
+## The place of a body on the map. Our own comet comes in on a steep path, over and
+## under the lanes it crosses. Those of other stars pass wholly above their worlds, or wholly below.
+func spot(b, turn):
+ var p = position(b, turn)
+ var far = spread(p.length())
+ var dir = p.normalized()
+ var out = Vector3(dir.x, 0, dir.y) * far
+ if b.has("steep"): return Vector3(out.x, signf(b.steep) * sqrt(5.0 + pow(b.steep * out.z, 2.0)), out.z)
+ if b.has("ecc"): return Vector3(out.x, 0.62 * out.z, out.z)
+ # A leaning orbit keeps its distance from the star, and with it the room between the lanes.
+ if b.get("lean", 0.0) != 0.0: out = out.rotated(Vector3(cos(b.node), 0, sin(b.node)), b.lean)
+ return out
+
+## How the waist of a world lies: its rings and its moons keep to it.
+func waist(b): return Basis.from_euler(Vector3(0.0, 0.7, Starkinds.turning(b).tilt))
+## Where a moon stands, seen from its world.
+func moon_way(host, moon, turn):
+ var t = moon.phase + TAU * turn / moon.period
+ return waist(host) * Vector3(cos(t), 0.06 * sin(t), sin(t)) * moon.r
 
 func home_body(): return bodies[2].name if own else (bodies[0].name if bodies else key)
 
@@ -84,6 +171,7 @@ func sol():
    var n = e[5][m]
    b.moons.append({"name": n[0], "skin": n[1], "kind": "Moon", "r": 0.6 + m * 0.35 + b.radius, "phase": m * 2.1, "period": n[3] / 12.0, "radius": n[2]})
   bodies.append(b)
+ for b in bodies: Starkinds.ours(b)
  bodies.append({"name": "Halley's Comet", "base": "Comet Ilar", "kind": "Comet", "a": 17.8, "phase": 2.0, "period": 8.0 * pow(17.8, 1.5), "radius": 0.09, "moons": [], "home": false, "ecc": 0.967})
  return bodies
 
@@ -113,6 +201,7 @@ func generate(s, real = false):
   for m in moons:
    b.moons.append({"name": b.name + " " + ["I", "II", "III"][m] if i != 2 else "Moon", "kind": "Moon", "r": 0.6 + m * 0.35 + b.radius, "phase": rng.randf() * TAU, "period": 1.0 + m * 1.7, "radius": b.radius * 0.27 if kind == "Terrestrial" else 0.14})
   bodies.append(b)
+ for b in bodies: Starkinds.ours(b)
  bodies.append({"name": "Comet Ilar", "kind": "Comet", "a": 14.0, "phase": rng.randf() * TAU, "period": 8.0 * pow(14.0, 1.5), "radius": 0.09, "moons": [], "home": false, "ecc": 0.85})
  return bodies
 

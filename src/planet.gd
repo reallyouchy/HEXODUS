@@ -12,6 +12,7 @@ static func game(bio): return {"Ice": "Reindeer", "Tundra": "Reindeer", "Taiga":
 const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
 const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
+const Marvels = preload("res://src/marvels.gd")
 const PALETTE = {"Estuary": "54988b", "Mangroves": "367b69", "Swamp": "4c7045", "Marsh": "8f994a", "Bog": "847041", "Deep ocean": "14477c", "Shallow ocean": "218cb0", "Lake": "40bfce", "Sea ice": "cfebee", "Kelp forest": "147f87", "Seagrass": "1aaa9b", "Coral reef": "32c6c4", "Abyss": "102e5c", "Ice": "e2f2ff", "Tundra": "8a8466", "Taiga": "31553a", "Forest": "3d6430", "Grassland": "86893c", "Desert": "c9a46a", "Savannah": "aa8c47", "Jungle": "295d31", "Wetland": "4d6c42", "Mare": "5b5d63", "Regolith": "9a9a9e", "Highland": "c7c6c4", "Red dust": "b4573a", "Rust plains": "c97a4e", "Basalt": "4a4040", "Ash": "6f6a66", "Sulfur plains": "d9c25a", "Frost": "dfeaf2", "Ice sheet": "f1f7fb"}
 ## Biomes for worlds other than the home planet, from low ground to high.
 const ALIEN = {"moon": ["Mare", "Regolith", "Highland"], "rust": ["Red dust", "Rust plains", "Basalt"], "ember": ["Sulfur plains", "Basalt", "Ash"], "ice": ["Frost", "Ice sheet", "Ice sheet"]}
@@ -2427,6 +2428,57 @@ func reign(climes):
 
 ## A living world of another star brings its own colours, one for each kind of country.
 var palette = {}
+## What lives on a world of another star, as src/aliens.gd describes it. Empty at home.
+var wild = {}:
+ set(v):
+  wild = v
+  if wild.is_empty(): return
+  weft = noise(1.0 / (spacing * [1.0, 0.24, 1.0, 1.0, 0.5, 0.7, 1.0, 0.4, 0.36, 1.0][wild.ground]), 1301, 1)
+  weft.noise_type = FastNoiseLite.TYPE_CELLULAR
+  weft.fractal_type = FastNoiseLite.FRACTAL_NONE
+  weft.cellular_return_type = {1: FastNoiseLite.RETURN_CELL_VALUE, 8: FastNoiseLite.RETURN_DISTANCE2_SUB}.get(wild.ground, FastNoiseLite.RETURN_DISTANCE)
+var weft: FastNoiseLite
+## The natural wonders of a world of another star, as {tile: which of Marvels.ALL}.
+var marvels = {}
+
+## The ground under a wonder of nature is levelled first and then raised, hollowed or broken open for it.
+func marvel_ground(v: Vector3, h: float, near: PackedInt32Array) -> float:
+ for id: int in near:
+  if not marvels.has(id): continue
+  var d: float = v.distance_to(tiles[id].p) / spacing + 0.05 * detail.get_noise_3dv(v * 3.0)
+  if d > 0.75: continue
+  var foot: float = maxf(0.05, tiles[id].base)
+  h = lerpf(h, foot, 1.0 - smoothstep(0.42, 0.72, d))
+  match Marvels.ALL[marvels[id]][1]:
+   "rise": h += 0.07 * (1.0 - smoothstep(0.1, 0.6, d))
+   "bowl": h += 0.045 * smoothstep(0.62, 0.45, d) - 0.075 * (1.0 - smoothstep(0.18, 0.45, d))
+   "crater": h += 0.13 * exp(-pow((d - 0.4) / 0.11, 2.0)) + 0.02 * (1.0 - smoothstep(0.2, 0.34, d))
+ return h
+
+## The lie of ground that is made of something else than ours, by the numbers of Aliens.GROUNDS. Low swells and steps only:
+## the hills, coasts and rivers are the work of the same forces as at home.
+func weave_ground(v: Vector3, h: float) -> float:
+ var k: float = smoothstep(0.03, 0.075, h)
+ if k <= 0.0: return h
+ match wild.ground:
+  1: h += k * (0.013 + 0.014 * weft.get_noise_3dv(v))
+  2:
+   var f: float = h / 0.045 + 0.35 * detail.get_noise_3dv(v * 0.8)
+   h = lerpf(h, h + 0.045 * (floorf(f) + smoothstep(0.55, 0.95, f - floorf(f)) - f), 0.9 * k)
+  3: h -= k * 0.02 * (1.0 - smoothstep(0.0, 0.09, absf(detail.get_noise_3dv(v * 0.9))))
+  4:
+   var x: float = weft.get_noise_3dv(v) + 1.0
+   h += k * 0.03 * exp(-pow((x - 0.62) / 0.13, 2.0))
+  5: h += k * 0.014 * (1.0 - clampf(weft.get_noise_3dv(v) + 1.0, 0.0, 1.0))
+  6:
+   var x: float = v.dot(Vector3(0.72, 0.4, -0.56)) / spacing * 11.0 + 5.0 * detail.get_noise_3dv(v * 0.6)
+   h += k * 0.017 * (1.0 - absf(sin(x)))
+  7:
+   var x: float = clampf(weft.get_noise_3dv(v) + 1.0, 0.0, 1.0)
+   h += k * 0.032 * sqrt(1.0 - x * x)
+  8: h += k * 0.03 * clampf(weft.get_noise_3dv(v) + 1.0, 0.0, 1.0)
+  9: h += k * 0.012 * sin(ridges.get_noise_3dv(v * 0.7) * 14.0)
+ return h
 func color(t):
  if palette: return palette.get(t.kind if t.kind in ["Mountains", "Volcano"] else t.bio, palette.get("Grassland")) if not t.water else palette.Sea.lerp(palette.Shoal, float(t.kind == "Shallow ocean"))
  var base = ground_color(t)
@@ -2880,6 +2932,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var back: float = shore_line(v, sea, even)
    var apron: float = 0.003 + (BEACH * back + 0.45 * maxf(0.0, back - 0.08) if back > 0.0 else 0.17 * back)
    h = lerpf(h, minf(h, smin(h, apron, 0.01) if back > 0.0 else apron), low * (1.0 - smoothstep(0.16, 0.48, back)))
+ if visual and wild and not cell.water and sea <= 0.6: h = lerpf(weave_ground(v, h), h, clampf((sogw + wetw) / wsum * 3.0, 0.0, 1.0))
+ if visual and marvels: h = marvel_ground(v, h, near_ids)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum, sea, dye)
  var lake_wet: float = 0.0
  var dam: float = -9.0

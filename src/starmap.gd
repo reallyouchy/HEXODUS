@@ -1,5 +1,6 @@
 extends "res://src/spacescape.gd"
 ## The home galaxy. One unit is a thousand light years. Claims, relays, raids, fleets and works stand where they are.
+const Suns = preload("res://src/suns.gd")
 var galaxy
 ## The title shows the galaxy alone, with nothing marked on it.
 var plain = false:
@@ -16,23 +17,6 @@ func _ready():
  distance = 90.0
  eased = 90.0
  bounds = [5.0, 200.0]
-
-func sheet(tex, size, tilt = Vector3.ZERO, col = Color.WHITE):
- var m = MeshInstance3D.new()
- var q = PlaneMesh.new()
- q.size = Vector2.ONE * size
- m.mesh = q
- var mat = StandardMaterial3D.new()
- mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
- mat.cull_mode = BaseMaterial3D.CULL_DISABLED
- mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
- mat.albedo_texture = tex
- mat.albedo_color = col
- m.material_override = mat
- m.rotation = tilt
- return m
 
 var old = Vector3.ZERO
 ## Many small lights at once. `place` gives each its spot, size and colour.
@@ -118,41 +102,7 @@ func build(g, s):
   var col = Color("ffe9c4")
   for c in galaxy.CLASSES:
    if c[0] == sys.cls: col = Color(c[1])
-  var n
-  match sys.kind:
-   "Black hole":
-    n = Node3D.new()
-    var hole = MeshInstance3D.new()
-    var sm = SphereMesh.new()
-    sm.radius = 0.32
-    sm.height = 0.64
-    hole.mesh = sm
-    hole.material_override = skin(Color.BLACK, 0.0)
-    n.add_child(hole)
-    n.add_child(sheet(ring(), 2.6, Vector3(0.35, 0, 0.2), Color(1.0, 0.62, 0.3)))
-    n.add_child(flare(2.8, Color(1.0, 0.55, 0.25, 0.55)))
-   "Nebula":
-    n = Node3D.new()
-    for k in 5: 
-     var puff = flare(rng.randf_range(2.2, 4.4), Color([Color("ff6f91"), Color("7fa8ff"), Color("c48cff")][k % 3], 0.4))
-     puff.position = Vector3(rng.randfn(0, 0.6), rng.randfn(0, 0.4), rng.randfn(0, 0.6))
-     n.add_child(puff)
-   "Neutron star":
-    n = flare(1.3, Color(0.7, 0.9, 1.0))
-    n.add_child(sheet(spot(), 0.35, Vector3(0, 0, 1.2)))
-   "Star cluster":
-    n = Node3D.new()
-    for k in 16:
-     var one = flare(rng.randf_range(0.35, 0.8), Color("cfdcff").lerp(Color("fff0cf"), rng.randf()))
-     one.position = Vector3(rng.randfn(0, 0.45), rng.randfn(0, 0.45), rng.randfn(0, 0.45))
-     n.add_child(one)
-   "Binary":
-    n = Node3D.new()
-    for k in 2:
-     var one = flare(1.0 - 0.25 * k, col if k == 0 else Color("ffb27a"))
-     one.position = Vector3(0.22 - 0.44 * k, 0, 0)
-     n.add_child(one)
-   _: n = flare({"O": 1.8, "B": 1.6, "A": 1.35, "F": 1.2, "G": 1.1, "K": 1.0}.get(sys.cls, 0.85), col)
+  var n = Suns.token(self, sys, col)
   n.position = sys.pos / 1000.0
   add_child(n)
   nodes[sys.name] = n
@@ -296,14 +246,3 @@ func pick(pt):
    dist = d
    best = k
  return best
-
-func badge_of(tex, col, size):
- var s = Sprite3D.new()
- s.texture = tex
- s.modulate = col
- s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
- s.fixed_size = true
- s.pixel_size = size
- s.no_depth_test = true
- s.render_priority = 10
- return s

@@ -107,6 +107,13 @@ static func populate(sim):
   add(sim, kind, i)
 
 ## Attack or hunt an adjacent herd. Returns "" once the attempt is spent.
+## What a fight with a beast or a band may bring: [least dealt, most dealt, least taken, most taken].
+static func brunt(sim, u, b):
+ var full_ = (15.0 + 1.9 * sim.power(u) + 9.0 * int(u.kind in ["Hunter-gatherer", "Scout"])) * (1.25 if sim.players[u.owner].civ == 3 else 1.0) * (1.6 if u.kind == "Spear thrower" and not Hordes.ours(b) else 1.0)
+ var bites = KINDS[b.kind][5] != "flee" and sim.world.near(u.at, b.at) < 1.5
+ var back = func(x): return maxi(0, int(might(b) * x) - int(sim.power(u) * 0.25)) if bites else 0
+ return [int(full_ * 0.85), int(full_ * 1.25), back.call(0.9), back.call(1.5)]
+
 static func strike(sim, u, b):
  var spec = sim.UNITS[u.kind]
  if spec[2] == 0: return "%s cannot fight %s" % [u.get("person", u.kind), KINDS[b.kind][8]]

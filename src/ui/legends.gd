@@ -82,7 +82,7 @@ static func people(app, d):
    ui.btn(b, "Claim", 12, 462, 98, 40, app.welcome_person.bind(k), 1, k + " joins your people")
    ui.btn(b, "Pass" + (" +%d" % gold if gold else ""), 114, 462, 98, 40, app.pass_person.bind(k), 0, "Let them go. Any other people may earn them" + ("  ·  +%d gold" % gold if gold else ""), 15)
   elif mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 462, CARD - 40, 40, app.use_person.bind(k), 1)
-  else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else ("Passed on" if k in p.get("passed", []) else "Unclaimed")), 12, 466, CARD - 36, 30, 15, ui.SEA if mine else ui.MUTED, false, 1)
+  else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else ("Passed on" if k in p.get("passed", []) else ("You have had 3 prophets" if sim.Faiths.sated(sim, p, k) else "Unclaimed"))), 12, 466, CARD - 36, 30, 15, ui.SEA if mine else ui.MUTED, false, 1)
  if first > 1 and app.legend_filter == 0 and not claims: a.get_parent().set_deferred("scroll_horizontal", first * CARD - CARD)
 
 ## The moment one of them joins: their own scene across the whole screen, their name and a line of theirs.

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Religions: a symbol and name, one house of worship, one holy unit and up to three beliefs.
 ## The first prophet founds a faith on a belief of the first tier. The second and third prophets each add one
-## of the next tier. Every prophet after that is a missionary beyond compare.
+## of the next tier. No people ever earns a fourth.
 const LIMIT = 3
 ## Default name: [icon, historical]. Invented signs invite the player to write a name of their own.
 const MARKS = {
@@ -154,6 +154,10 @@ const HOMES = {
 "Holy Roman Empire": ["Christianity", "Church", "Knight Templar"],
 "Hungary": ["Christianity", "Church", "Palmer"],
 "Normans": ["Christianity", "Church", "Knight Templar"], "Morocco": ["Islam", "Mosque", "Ghazi"]}
+
+## Great prophets this people has earned so far, the ones waiting to be claimed among them.
+static func prophets(sim, f): return sim.legends.keys().filter(func(k): return sim.legends[k] == f.id and sim.PEOPLE.get(k, [""])[0] == "Prophet").size()
+static func sated(sim, f, k): return sim.PEOPLE[k][0] == "Prophet" and prophets(sim, f) >= LIMIT
 
 static func prophet(sim, f):
  for k in f.people: if sim.PEOPLE[k][0] == "Prophet": return k

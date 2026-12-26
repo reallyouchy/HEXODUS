@@ -12,7 +12,7 @@ const ARMS = {
 "Continental": ["Land ranged", 8], "Paladin": ["Heavy cavalry", 36], "Mamluk": ["Light cavalry", 14], "Janissary": ["Land ranged", 10], "Mansabdar": ["Heavy cavalry", 28], "Llanero": ["Light cavalry", 8], "Cossack": ["Light cavalry", 12], "Carbantos": ["Light cavalry", 8], "Hwacha": ["Siege", 4], "Jong": ["Heavy naval ranged", 18], "Mohawk warrior": ["Land melee", 6], "Imbangala": ["Land melee", 14], "Bucellarii": ["Heavy cavalry", 26], "Potsdam Giants": ["Land ranged", 12], "Conquistador": ["Heavy cavalry", 24], "Ghulam": ["Light cavalry", 10], "Nim warrior": ["Land melee", 12], "Siege tower": ["Siege", 10], "War cart": ["Heavy cavalry", 10], "Kasir guard": ["Land melee", 18], "Ballista elephant": ["Heavy cavalry", 20], "Toa": ["Land melee", 6], "Redum": ["Anti-cavalry", 8], "Khepesh chariot": ["Light cavalry", 8], "Trireme": ["Light naval melee", 8], "Spartiate": ["Land melee", 20], "Terracotta guard": ["Land ranged", 10], "Legio X Equestris": ["Land melee", 20], "Sarawit": ["Anti-cavalry", 12], "Sacred Band": ["Land melee", 18], "Gibborim": ["Land melee", 19], "Dragão": ["Light cavalry", 12], "Hun raider": ["Light cavalry", 6], "Caravel": ["Light naval ranged", 14], "Watergeus": ["Light naval ranged", 14],
 "Camel archer": ["Light cavalry", 6], "Argive hoplite": ["Anti-cavalry", 14], "Gurkha": ["Land ranged", 8], "Colorado": ["Land ranged", 14], "Saadi arquebusier": ["Land ranged", 9],
 "Knight Templar": ["Heavy cavalry", 30], "Hospitaller": ["Heavy cavalry", 26], "Warrior monk": ["Land melee", 8], "Sōhei": ["Anti-cavalry", 14], "Ghazi": ["Light cavalry", 10], "Zealot": ["Land melee", 4], "Nihang": ["Land melee", 14], "Druid": ["Land ranged", 2],
-"Medjay": ["Land melee", 8], "Eagle warrior": ["Land melee", 6], "Holkan": ["Land melee", 6], "Bronze Guard": ["Land melee", 16], "Immortals": ["Land melee", 12], "Samurai": ["Land melee", 20], "Swordsmen": ["Land melee", 18], "Mercenary": ["Land melee", 14], "Soldiers of fortune": ["Land ranged", 8], "Privateer": ["Light naval ranged", 8], "Commerce raider": ["Light naval ranged", 20], "Buccaneer sloop": ["Light naval ranged", 8], "Barbary corsair": ["Light naval melee", 8], "Legion": ["Land melee", 20], "Praetorian": ["Land melee", 24], "Infantry": ["Land melee", 16], "Mech infantry": ["Land melee", 34],
+"Medjay": ["Land melee", 8], "Eagle warrior": ["Land melee", 6], "Holkan": ["Land melee", 6], "Spearman": ["Land melee", 16], "Immortals": ["Land melee", 12], "Samurai": ["Land melee", 20], "Swordsmen": ["Land melee", 18], "Mercenary": ["Land melee", 14], "Soldiers of fortune": ["Land ranged", 8], "Privateer": ["Light naval ranged", 8], "Commerce raider": ["Light naval ranged", 20], "Buccaneer sloop": ["Light naval ranged", 8], "Barbary corsair": ["Light naval melee", 8], "Legion": ["Land melee", 20], "Praetorian": ["Land melee", 24], "Infantry": ["Land melee", 16], "Mech infantry": ["Land melee", 34],
 "Archers": ["Land ranged", 2], "Warak'aq": ["Land ranged", 2], "Ta-Seti archers": ["Land ranged", 2], "Crossbowmen": ["Land ranged", 8], "Musketeers": ["Land ranged", 6], "Riflemen": ["Land ranged", 8], "Old Guard": ["Land ranged", 12],
 "Chariot": ["Light cavalry", 6], "Horsemen": ["Light cavalry", 6], "Horse Archer": ["Light cavalry", 4], "Keshig": ["Light cavalry", 8], "Mandekalu": ["Light cavalry", 10], "Hussars": ["Light cavalry", 8], "Helicopter": ["Light cavalry", 14],
 "Companion": ["Heavy cavalry", 18], "War elephant": ["Heavy cavalry", 22], "Cataphract": ["Heavy cavalry", 30], "Knights": ["Heavy cavalry", 34], "Tank": ["Heavy cavalry", 46], "Battle tank": ["Heavy cavalry", 56],
@@ -22,7 +22,7 @@ const ARMS = {
 "Air wing": ["Light air", 4], "Jet fighter": ["Light air", 10], "Drone swarm": ["Light air", 0], "Bomber": ["Heavy air", 14],
 "Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0], "Atomic bomb": ["Ballistic", 0],
 "Orbital fleet": ["Light space", 18], "Warp frigate": ["Light space", 26], "Star cruiser": ["Heavy space", 40], "Battle station": ["Heavy space", 58],
-"Fire raiders": ["Land melee", 0], "Ambushers": ["Land melee", 0], "Shield bearers": ["Land melee", 14], "War canoe": ["Light naval melee", 2], "Axemen": ["Land melee", 6], "Javelin throwers": ["Land ranged", 2], "Dagger-axemen": ["Anti-cavalry", 10], "Boarding galley": ["Light naval melee", 8], "Heavy slingers": ["Land ranged", 4], "Battering ram": ["Siege", 12], "Outriders": ["Light cavalry", 4], "Shieldmen": ["Land melee", 22], "Mounted crossbowmen": ["Light cavalry", 10], "Arbalest crew": ["Land ranged", 12], "Handgunners": ["Land ranged", 8], "Bombard": ["Siege", 2], "Dragoons": ["Light cavalry", 8], "Mortar crew": ["Siege", 4], "Machine gun crew": ["Land ranged", 10], "Torpedo boat": ["Light naval ranged", 6], "Mobile air defense": ["Land ranged", 18], "Marines": ["Land melee", 14], "Powered infantry": ["Land melee", 38], "Orbital interceptor": ["Light space", 12], "Escort corvette": ["Light space", 22], "Siege monitor": ["Heavy space", 40], "Phase skirmisher": ["Light space", 16], "Heavy line ship": ["Heavy space", 62]}
+"Fire raiders": ["Land melee", 0], "Ambushers": ["Land melee", 0], "War canoe": ["Light naval melee", 2], "Dagger-axemen": ["Anti-cavalry", 10], "Boarding galley": ["Light naval melee", 8], "Heavy slingers": ["Land ranged", 4], "Battering ram": ["Siege", 12], "Outriders": ["Light cavalry", 4], "Shieldmen": ["Land melee", 22], "Mounted crossbowmen": ["Light cavalry", 10], "Arbalest crew": ["Land ranged", 12], "Handgunners": ["Land ranged", 8], "Bombard": ["Siege", 2], "Dragoons": ["Light cavalry", 8], "Mortar crew": ["Siege", 4], "Machine gun crew": ["Land ranged", 10], "Torpedo boat": ["Light naval ranged", 6], "Mobile air defense": ["Land ranged", 18], "Marines": ["Land melee", 14], "Powered infantry": ["Land melee", 38], "Orbital interceptor": ["Light space", 12], "Escort corvette": ["Light space", 22], "Siege monitor": ["Heavy space", 40], "Phase skirmisher": ["Light space", 16], "Heavy line ship": ["Heavy space", 62]}
 
 const NOTES = {
 "Recon": "Slips past enemy lines", "Land melee": "Holds ground and takes cities", "Land ranged": "Strikes without a counterblow at distance", "Light cavalry": "Ignores zones of control. Best on open ground",
@@ -33,12 +33,9 @@ const NOTES = {
 ## Counsel for the common companies: when to raise one, what beats it, and why its neighbour still earns its keep.
 const COUNSEL = {
 "Fire raiders": ["A camp or village must fall quickly, above all at midnight.", "Spearmen, and archers who see them coming.", "Spearmen hold ground better. Raiders are for settlements."],
-"Ambushers": ["The fighting is among trees, or a neighbour's road runs through them.", "Shield bearers and archers on open ground.", "Spearmen are steadier in the open and stop riders."],
-"Shield bearers": ["Archers and slingers are thinning your line.", "Axemen, chariots and siege engines.", "Spearmen are cheaper and better against riders."],
+"Ambushers": ["The fighting is among trees, or a neighbour's road runs through them.", "Spearman companies and archers on open ground.", "Spearmen are steadier in the open and stop riders."],
 "War canoe": ["You want the coast before anyone can sail.", "Archers on shore, and galleys.", "Galleys come later, hit harder and shoot."],
-"Axemen": ["The enemy hides behind shields.", "Dagger-axemen by reach, archers at a distance, horsemen on open ground.", "Ambushers are cheaper, need no copper and win in woods."],
-"Javelin throwers": ["Chariots, riders or elephants are coming.", "Shield bearers and archers.", "Archers do better against foot on open ground."],
-"Dagger-axemen": ["Chariots and horsemen rule the plain.", "Bronze Guard and archers.", "Bronze Guard are stronger against foot. Spearmen cost no bronze."],
+"Dagger-axemen": ["Chariots and horsemen rule the plain.", "Spearman companies and archers.", "The Spearman is stronger against foot. Spearmen are cheaper."],
 "Boarding galley": ["Enemy ships must be taken, not only harassed.", "Archers and catapults ashore, and ships that keep their distance.", "Galleys shoot two tiles and cost less."],
 "Battering ram": ["Walls stand in the way and you can bring foot along to guard it.", "Anyone who sallies out on foot.", "Catapults strike from three tiles but move one."],
 "Outriders": ["You need eyes, and something fast enough to finish the wounded.", "Pikemen, dagger-axemen, mounted crossbowmen.", "Knights hit far harder and cost iron."],
@@ -182,3 +179,66 @@ static func forecast(sim, u, target, is_city):
  var taken = 0
  if sim.world.near(u.at, target.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Missile", "Air"]: taken = answer(sim, u, target, is_city, ours, theirs)
  return [int(dealt), int(taken), mods[2]]
+
+## What an order to attack this tile would bring, in words: [lines, whether the unit would fall], or [] when there is
+## nobody there to fight. A unit that has to walk first is judged from where it would stand.
+static func outlook(sim, u, id, from = -1):
+ if sim.UNITS[u.kind][2] <= 0 and u.kind not in sim.Strike.NUKES: return []
+ var f = sim.players[u.owner]
+ var peace = func(who): return ["An act of war against " + " and ".join(who.map(func(k): return sim.label(k)))] if who else []
+ var new_war = sim.Strike.wronged(sim, u, id)
+ if u.kind in sim.Strike.NUKES: return [["Levels this tile and all around it"] + peace.call(new_war), false]
+ var me = u
+ if from >= 0 and from != u.at:
+  me = u.duplicate()
+  me.at = from
+ var seen = f.vision.has(id)
+ var c = sim.city_at(id)
+ var q = sim.post_at(id)
+ var foe = null
+ if seen and c == null:
+  for v in sim.units:
+   if v.at != id or v.owner == u.owner or v.get("aboard", -1) >= 0 or sim.Strike.flies(sim, v): continue
+   if foe == null or fights(sim, v) and not fights(sim, foe): foe = v
+ var close = sim.world.near(me.at, id) < 1.5 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
+ var health = func(name, was, now): return "%s %d → %s" % [name, was, "%d HP" % now if now > 0 else "destroyed"]
+ if foe and sim.civilian(foe) and close: return [["Captures the " + sim.unit_name(foe)] + peace.call([] if sim.Intrigue.fair(sim, u, foe) else [foe.owner]), false]
+ if c and c.owner != u.owner or foe:
+  var target = foe if foe else c
+  var town = foe == null
+  var r = forecast(sim, me, target, town)
+  var dealt = r[0]
+  var left = target.hp - dealt
+  var result
+  if town:
+   # The walls take their share first.
+   var mods = sim.combat_mods(me, target, true)
+   var hit = sim.Siege.batter(sim, target, blow(strength(sim, me) * mods[0], sim.Siege.strength(sim, target) * mods[1]), sim.UNITS[u.kind][7])
+   left = target.hp - hit[1]
+   result = "Takes the city" if left <= 0 and close and sim.storms(u.kind) else "%s %d → %d HP" % [target.name, target.hp, maxi(1, left)]
+   if hit[0]: result += "   ·   walls −%d" % hit[0]
+  else: result = health.call(sim.unit_name(target), target.hp, left)
+  var lines = ["Deals %d   ·   %s" % [dealt, result], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
+  if r[2]: lines.append("   ·   ".join(r[2].slice(0, 3)))
+  if not new_war and target.owner not in f.war and not (foe and sim.Intrigue.fair(sim, u, foe)): new_war = [target.owner]
+  return [lines + peace.call(new_war), u.hp - r[1] <= 0]
+ if q and not q.get("fallen", false):
+  var r = sim.Clans.brunt(sim, me, q)
+  var lines = ["Deals %d   ·   %s" % [r[0], "%s %d → %d HP" % [q.label, q.hp, maxi(0, q.hp - r[0])]], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
+  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0]
+ var b = sim.beast_at(id) if seen else null
+ if b:
+  # Beasts and raiders are never quite predictable, so both ends are given.
+  var r = sim.Wildlife.brunt(sim, me, b)
+  var lines = ["Deals %d to %d   ·   %s" % [r[0], r[1], "destroyed" if b.hp <= r[0] else ("may be destroyed" if b.hp <= r[1] else "%d of %d left" % [b.hp - r[0], sim.Wildlife.full(b)])]]
+  if b.hp > r[0]: lines.append("Takes %d to %d if it survives" % [r[2], r[3]] if r[3] else "Takes no damage")
+  return [lines, b.hp > r[0] and u.hp <= r[3]]
+ return [peace.call(new_war), false] if new_war else []
+
+## The same for a city that fires on troops near it.
+static func town_outlook(sim, c, id):
+ for v in sim.units:
+  if v.at == id and not sim.civilian(v) and (v.owner in sim.players[c.owner].war or sim.Intrigue.outlaw(sim, sim.players[c.owner], v)):
+   var n = sim.town_blow(c, v)
+   return [["Deals %d   ·   %s %d → %s" % [n, sim.unit_name(v), v.hp, "%d HP" % (v.hp - n) if v.hp > n else "destroyed"], "Takes no damage"], false]
+ return []
