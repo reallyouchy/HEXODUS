@@ -139,6 +139,12 @@ func run():
 		sim.Treasures.gives(n)
 		sim.Treasures.finds.erase(n)
 
+	# The collection is even, and no age is without a piece of its own.
+	var T = sim.Treasures
+	check((T.RUINS + T.STONE_AGE).size() == 48 and T.FOSSILS.size() == 48 and T.RELICS.size() == 48, "48 of each: %s" % [[(T.RUINS + T.STONE_AGE).size(), T.FOSSILS.size(), T.RELICS.size()]])
+	for age in sim.AGES.size(): check(age in T.ERA.values(), "an artifact of the %s age" % sim.AGES[age])
+	for n in T.RUINS + T.STONE_AGE: check(T.ERA.has(n), "age of " + n)
+
 	# Other worlds: what a colony built, and what somebody left before us.
 	app.dbg_space()
 	p.age = 12

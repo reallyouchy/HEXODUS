@@ -651,3 +651,124 @@ def fossil():
     s = rock('8a7f8c', 45, h=1.7); a = np.linspace(0, 3.1 * TAU, 160); r = .06 + .5 * (a / a[-1]) ** 1.3; P = [(q * np.cos(t), .85 + q * np.sin(t), .05) for q, t in zip(r, a)]; s.tube(P, np.linspace(.02, .1, 160), '4f7f86 satin', .006)
     for q, t in zip(r[20::4], a[20::4]): s.rod((q * .93 * np.cos(t), .85 + q * .93 * np.sin(t), .12), (q * 1.14 * np.cos(t), .85 + q * 1.14 * np.sin(t), .1), .012, 'a9d0c8 satin')
     e = np.array(P[-1]); [s.tube(curve([e, e + (.12, .12 + .06 * k, .02), e + (.16 + .07 * k, .34 - .05 * k, .0)]), [.03, .018, .006], '4f7f86 satin', .01) for k in range(5)]; return done(s, 26000, '2a2430')
+
+# ---------------------------------------------------------------- the ages among the stars, with fossils and relics to match
+@piece
+def pioneer_plaque():
+    s = Piece((-1.2, -.02, -.25), (1.2, 1.75, .25), .011); s.fine = True; s.box((0, .9, 0), (1.12, .74, .025), 'c79a3e gold', r=.02); s.box((0, .08, -.05), (.4, .07, .16), '2a2a2c', r=.02); k = Sheet(-1.12, .16, 1.12, 1.64, 460); c = (-.35, .92)
+    for a, d in zip(np.linspace(0, TAU, 15)[:-1] + .15, (.4, .28, .5, .33, .46, .24, .42, .5, .3, .44, .26, .48, .36, .3)): k.line([c, (c[0] + d * np.cos(a), c[1] + d * np.sin(a))], .008)
+    k.line([c, (.35, .92)], .007); [k.hoop((x, 1.48), .07, .009) for x in (-.9, -.6)]; k.line([(-.83, 1.48), (-.67, 1.48)], .008); [k.dot((-.95 + .17 * i, .3), r) for i, r in enumerate((.055, .014, .018, .02, .016, .04, .034, .026, .026, .012))]; k.bend([(-.44, .33), (-.2, .4), (.25, .42), (.6, .5)], .007)
+    for x, h, q in ((.58, .92, 1), (.86, .84, 0)):
+        k.hoop((x, .5 + h - .06), .055, .009); k.bend([(x - .1, .5 + h - .2), (x - .08, .95), (x - .09, .5)], .01); k.bend([(x + .1, .5 + h - .2), (x + .08, .95), (x + .09, .5)], .01); k.line([(x, .92), (x, .5)], .008); k.line([(x - .1, .5 + h - .2), (x + .1, .5 + h - .2)], .01)
+        k.line([(x + .1, .5 + h - .2), (x + .15, .95)], .01); k.line([(x - .1, .5 + h - .2), (x - .19, 1.18), (x - .2, 1.36)] if q else [(x - .1, .5 + h - .2), (x - .14, .95)], .01)
+    s.press(k, .008, '4a3210', 0); return s, 12000
+@piece
+def wow_signal_printout():
+    s = Piece((-.95, -.02, -.3), (.95, 1.95, .35), .011); s.fine = True; f = lambda y: .05 * np.sin(y * 4.2) - .02
+    s.put(lambda x, y, z: np.maximum(np.maximum(np.abs(z - f(y)) - .014, np.abs(x) - .82), np.abs(y - .98) - .92) * .8, (-.85, .04, -.12), (.85, 1.92, .12), 'e9ead8'); s.box((0, .05, -.04), (.5, .05, .2), '3a2a1c', r=.02)
+    b = Sheet(-.82, .06, .82, 1.9, 460); [b.rect(-.82, y, .82, y + .07) for y in np.arange(.1, 1.9, .14)]; s.press(b, .001, 'c4dcc0', -.2); k = Sheet(-.82, .06, .82, 1.9, 460); r = np.random.default_rng(77)
+    for i, y in enumerate(np.arange(.16, 1.86, .07)): [k.text((x, y), r.choice(list('1112  3 ')), .055) for x in np.arange(-.62, .7, .09)]
+    for i, t in enumerate('6EQUJ5'): k.rect(-.4, 1.32 - i * .07, -.31, 1.39 - i * .07, 0); k.text((-.355, 1.35 - i * .07), t, .062)
+    [k.dot((q * .77, y), .018) for q in (-1, 1) for y in np.arange(.14, 1.9, .1)]; s.press(k, .001, '2a2c30', -.2); w = Sheet(-.82, .06, .82, 1.9, 460); w.hoop((-.355, 1.17), .13, .016, ry=.27) if 'ry' in Sheet.hoop.__code__.co_varnames else w.bend([(-.355, 1.44), (-.22, 1.17), (-.355, .9), (-.49, 1.17), (-.355, 1.44)], .016)
+    w.bend([(-.74, 1.62), (-.7, 1.48), (-.66, 1.58), (-.61, 1.48), (-.56, 1.64)], .018); w.hoop((-.49, 1.55), .045, .016); w.bend([(-.42, 1.62), (-.38, 1.48), (-.34, 1.58), (-.29, 1.48), (-.24, 1.64)], .018); w.line([(-.18, 1.68), (-.19, 1.54)], .018); w.dot((-.19, 1.49), .014); s.press(w, .001, 'c0281e', -.2); return s, 14000
+@piece
+def stardust_collector():
+    s = Piece((-1.05, -.02, -.4), (1.05, 2.05, .4), .013)
+    with s.at((0, 1.05, 0), (-8, 0, 0)):
+        s.disc((0, 0, -.02), .92, .06, 'c9ccd0 metal', soft=.01)
+        for i in range(-4, 5):
+            for j in range(-4, 5):
+                if np.hypot(i, j) < 4.3: s.box((i * .19, j * .19, .06), (.08, .08, .05), 'a9d4ee gloss', r=.012)
+        r = np.random.default_rng(3); [s.rod((x, y, .12), (x + .03, y + .02, .05), .012, '3a3028', rb=.003) for x, y in r.uniform(-.55, .55, (14, 2))]; s.ring((0, 0, .03), .92, .03, SILVER)
+    s.rod((0, .02, -.08), (0, .2, -.06), .07, '2a2a2c metal'); s.box((0, .04, -.08), (.35, .04, .2), '2a2a2c', r=.02); return s, 30000
+@piece
+def hubbles_var_plate():
+    s = Piece((-.95, -.02, -.3), (.95, 2.0, .3), .011); s.fine = True; s.box((0, 1.05, 0), (.78, .9, .02), 'cfcdc4 gloss', r=.01); s.box((0, .08, 0), (.6, .08, .14), '4a2e1c satin', r=.02); k = Sheet(-.78, .15, .78, 1.95, 460); r = np.random.default_rng(23)
+    for d, v in ((.3, 60), (.22, 100), (.14, 150), (.07, 230)): k.poly([(d * 1.6 * np.cos(a) * .8 - d * np.sin(a) * .3, 1.0 + d * 1.6 * np.cos(a) * .8 + d * np.sin(a) * .5) for a in np.linspace(0, TAU, 40)], v)
+    k.blur(.03); [k.dot((x, y), q) for x, y, q in zip(r.uniform(-.7, .7, 150), r.uniform(.24, 1.86, 150), r.uniform(.004, .013, 150))]; s.press(k, .001, '2c2b2a', 0)
+    w = Sheet(-.78, .15, .78, 1.95, 460); w.text((.42, 1.52), 'VAR!', .17); w.line([(.2, 1.36), (.2, 1.28)], .012); w.line([(.2, 1.2), (.2, 1.12)], .012); s.press(w, .001, 'b02a22', 0); n = Sheet(-.78, .15, .78, 1.95, 460); [n.line([(.02 + e, y - .035), (.02 + e, y + .035)], .01) for e, y in ((0, 1.2), (-.5, .7), (.45, .75))]; [n.text((.09 + e, y), 'N', .07) for e, y in ((0, 1.2), (-.5, .7), (.45, .75))]; s.press(n, .001, '1a2a5a', 0); return s, 12000
+@piece
+def holmdel_horn_antenna():
+    s = Piece((-1.35, -.02, -.65), (1.3, 1.95, .65), .015); C = 'c6c4bb metal'
+    horn = lambda g: (lambda x, y, z: np.maximum(np.maximum(np.maximum(np.abs(y - (.85 + .12 * (x + .7))) - (.07 + .27 * (x + .7)) + g, np.abs(z) - (.06 + .27 * (x + .7)) + g), -.75 - x + g), x - 1.0 + g) * .8)
+    s.put(horn(0), (-.8, .2, -.6), (1.05, 1.75, .6), C, .01); s.box((.62, 1.3, 0), (.2, .5, .38), '3a3a38', cut=True); s.tube(curve([(.98, .55, 0), (1.1, .95, 0), (1.02, 1.35, 0), (.8, 1.62, 0)]), .04, C); [s.box((x, .87 + .12 * (x + .7), 0), (.018, .1 + .27 * (x + .7), .09 + .27 * (x + .7)), '9a988f metal') for x in (-.4, -.1, .2)]
+    s.box((-.95, .85, 0), (.24, .22, .22), 'a89c86', r=.02); s.box((-.95, .9, .22), (.08, .07, .01), '2a3a44 gloss'); s.ring((-.55, .87, 0), .3, .03, '6a3a2a metal', turn=(0, 90, 0)); s.box((0, .06, 0), (1.15, .04, .42), '6a3a2a metal', r=.01)
+    for x in (-.95, -.3, .5):
+        for q in (-1, 1): s.rod((x, .08, q * .34), (x + .12, .62, q * .12), .025, '6a3a2a metal'); s.rod((x + .3, .08, q * .34), (x + .12, .62, q * .12), .025, '6a3a2a metal')
+    return aged(s, 24000, '3a2c1c', .3)
+@piece
+def event_horizon_drives():
+    s = Piece((-1.05, -.02, -.5), (1.05, 1.95, .5), .012); r = np.random.default_rng(87)
+    for row, (n, y) in enumerate(((3, 0), (3, .36), (2, .72))):
+        for i in range(n): x = (i - (n - 1) / 2) * .64 + r.uniform(-.03, .03); s.box((x, y + .17, 0), (.3, .16, .4), 'b6babd metal' if (i + row) % 2 else '8e9397 metal', r=.02); [s.box((x - .22 + k * .063, y + .17, .4), (.022, .12, .02), '1c1d20 satin', r=.004) for k in range(8)]; s.box((x, y + .31, .41), (.12, .02, .012), 'd8a030')
+    s.disc((0, 1.5, 0), .4, .03, '0c0a0a gloss', soft=.01); s.box((0, 1.1, 0), (.14, .03, .12), '2a2a2c'); k = Sheet(-.42, 1.08, .42, 1.92, 400); [k.dot((.015 * np.cos(a) + .17 * np.cos(a), 1.48 + .17 * np.sin(a)), .05 + .03 * max(0, -np.sin(a)), int(110 + 130 * max(0, -np.sin(a + .2)))) for a in np.arange(0, TAU, .05)]; k.dot((0, 1.5), .11, 0); k.blur(.016); s.press(k, .001, 'ff8a1e gloss', 0); return s, 30000
+@piece
+def strelley_pool_stromatolite():
+    s = rock('8f4a34', 47, h=1.6);
+    for i in range(9):
+        y = .2 + i * .135; pts = [(x, y + .1 * np.abs(np.sin(x * 5.2 + .4)) ** .7 * (1 + .04 * i) + .015 * np.sin(x * 23 + i), .02) for x in np.linspace(-.8 + .02 * abs(i - 4), .8 - .03 * abs(i - 4) ** 1.3, 50)]; s.tube(pts, .036, ('d8b48a', '5e2c20', 'b9785a')[i % 3], .02, flat=.8)
+    return done(s, 26000, '2a1510', .3)
+@piece
+def allan_hills_meteorite():
+    s = Piece((-1, -.02, -.7), (1, 1.5, .75), .014); s.ball((0, .7, 0), (.8, .58, .5), '6b675c satin'); s.ball((-.35, .55, .1), (.5, .42, .42), '6b675c satin', .1); s.box((.62, 1.05, .3), (.4, .5, .5), 'a9a698', .02, cut=True, turn=(20, 35, 25)); s.rough(.05, 2.4, 6, 3); r = np.random.default_rng(84)
+    for a, b in zip(r.uniform(0, TAU, 16), r.uniform(-.4, .9, 16)): s.ball((.78 * np.cos(a) * np.cos(b), .7 + .56 * np.sin(b), .48 * np.sin(a) * np.cos(b)), r.uniform(.03, .06), 'd08a3c satin', .01)
+    s.tube([(-.6, .85, .4), (-.2, .7, .5), (.2, .75, .48)], .012, '1c1a18', cut=True); s.rough(.012, 9); return done(s, 18000, '14120f', .5)
+@piece
+def pikaia():
+    s = rock('595c60', 51, h=1.3); C = '2a2422 satin'; P = curve([(-.74, .5, .03), (-.35, .74, .04), (.1, .6, .04), (.5, .74, .04), (.76, .62, .03)], 14); s.tube(P, np.interp(np.linspace(0, 1, len(P)), [0, .15, .5, .85, 1], [.02, .1, .15, .1, .03]), C, .01, flat=.5)
+    for i in range(4, len(P) - 4, 2): m = .1 + .03 * np.sin(i * np.pi / len(P)); s.tube([P[i] + (-.03, m, .05), P[i] + (.03, 0, .1), P[i] + (-.03, -m, .05)], .009, '6a5d55 satin')
+    s.tube([p + (0, .045, .085) for p in P[3:-3]], .012, '8a7a6c satin'); [s.tube(curve([P[-1], P[-1] + (.07, q * .06, .02), P[-1] + (.13, q * .08, .02)]), [.012, .008, .004], C) for q in (-1, 1)]; return done(s, 20000, '121010')
+@piece
+def tully_monster():
+    s = rock('9a6a44', 53, h=1.4); C = '3c2a20 satin'; s.tube(curve([(-.5, .7, .03), (-.1, .72, .05), (.3, .68, .04), (.55, .66, .03)]), [.09, .16, .13, .06], C, .01, flat=.5); [s.tube([(.5, .66, .03), (.8, .66 + q * .2, .02)], [.05, .025], C, .03, flat=.5) for q in (-1, 1)]
+    s.rod((-.28, .42, .07), (-.28, 1.0, .07), .018, C); [s.ball((-.28, y, .08), .055, '120c0a gloss') for y in (.4, 1.02)]; c = curve([(-.48, .7, .04), (-.66, .84, .06), (-.76, 1.02, .06), (-.6, 1.12, .06)], 6); s.tube(c, .024, C); [s.tube(curve([(-.6, 1.12, .06), (-.5, 1.12 + q * .07, .07), (-.36, 1.12 + q * .03, .07)]), [.026, .024, .006], C, .01) for q in (-1, 1)]; [s.rod((-.12 + .09 * i, .57, .115), (-.12 + .09 * i, .85, .115), .007, '7a5c46') for i in range(6)]; return done(s, 20000, '241610')
+@piece
+def nipponites():
+    s = Piece((-.95, -.02, -.8), (.95, 1.8, .8), .013); t = np.linspace(0, 1, 230); a = t * TAU * 1.5; r = .18 + .42 * t; P = np.c_[r * np.cos(a) + .14 * np.sin(a * 4), .92 + .42 * np.sin(a * 4 + .6) * (.35 + .65 * t), r * np.sin(a) * .85 + .1 * np.cos(a * 4)]; w = .05 + .1 * t; s.tube(P, w, 'b08a62 satin', .004)
+    for i in range(8, 228, 4): d = P[i + 1] - P[i - 1]; d /= np.linalg.norm(d); s.rod(P[i] - d * .008, P[i] + d * .008, w[i] + .012, '8a6846 satin', .008)
+    d = P[-1] - P[-3]; d /= np.linalg.norm(d); s.ball(P[-1] + d * .04, .11, '2a1c12', cut=True); s.rod((0, .02, 0), (0, .45, 0), .03, '2a2a2c metal'); s.lathe([(.3, 0), (.28, .05), (.04, .08)], '2a2a2c metal'); return done(s, 34000, '33210f', .4)
+@piece
+def patagotitan_thigh_bone():
+    s = Piece((-.6, -.02, -.4), (.65, 2.1, .4), .013); C = '7d6248 satin'; s.tube(curve([(-.02, .22, 0), (0, .6, 0), (.02, 1.1, 0), (0, 1.75, 0)]), [.25, .17, .17, .24], C, .03, flat=.7); [s.ball((q * .17, .22, .02), (.19, .2, .2), C, .06) for q in (-1, 1)]; s.ball((.3, 1.82, 0), (.2, .19, .18), C, .08); s.ball((-.14, 1.76, 0), (.17, .17, .14), C, .08); s.ball((-.13, 1.05, .1), (.06, .16, .06), C, .05); s.ball((0, .12, .2), (.05, .14, .09), '4a3826', .03, cut=True); [s.tube([(x, y, .13), (x + .05, y + .25, .13)], .008, '3a2a1a', cut=True) for x, y in ((-.08, .6), (.06, .95), (-.03, 1.3))]
+    s.box((0, .03, 0), (.4, .03, .28), '2a2a2c', r=.01); s.rough(.014, 6, 4, 2); return done(s, 18000, '2a1a0e')
+@piece
+def sarira_casket_of_gameunsa():
+    s = Piece((-.8, -.02, -.8), (.8, 2.0, .8), .012); G = 'c09a48 gold'; s.box((0, .14, 0), (.62, .14, .62), G, r=.02); s.box((0, .3, 0), (.68, .025, .68), G, r=.01); s.box((0, .33, 0), (.5, .02, .5), 'a07a34 gold')
+    for q in range(4):
+        with s.at((0, 0, 0), (0, q * 90, 0)): [s.ball((x, .15, .62), (.07, .09, .03), 'e0c070 gold', .01) for x in (-.35, 0, .35)]; s.rod((.5, .3, .5), (.5, 1.25, .5), .035, G); s.ball((.0, .55, .42), (.06, .13, .05), G, .02); s.ball((0, .74, .42), .05, G, .01); [s.rod((x, .33, .58), (x, .47, .58), .012, G) for x in np.arange(-.55, .56, .11)]; s.rod((-.58, .47, .58), (.58, .47, .58), .014, G); [s.ball((x, 1.2, .56), (.02, .05, .02), 'e0c070 gold') for x in np.arange(-.5, .51, .14)]
+    s.lathe([(.16, .36), (.2, .5), (.17, .72), (.06, .82), (.05, .9), (.02, .98)], 'cfe6ea gloss'); s.put(lambda x, y, z: np.maximum(np.maximum(np.abs(x), np.abs(z)) - (.68 - 1.1 * (y - 1.27)), np.maximum(1.27 - y, y - 1.55)) * .65, (-.72, 1.27, -.72), (.72, 1.55, .72), G, .01); s.lathe([(.12, 1.52), (.06, 1.62), (.09, 1.7), (.03, 1.8), (.004, 1.95)], G); return aged(s, 34000, '3a4a34', .35)
+@piece
+def samarkand_kufic_quran():
+    s = Piece((-1.1, -.02, -.2), (1.1, 1.65, .3), .013); s.fine = True; book(s, '3a2418', 'd9c397'); r = np.random.default_rng(11); k = Sheet(-.95, .1, .95, 1.5, 420)
+    for q in (-1, 1):
+        for i in range(7):
+            y = .3 + i * .16; x = q * .47 - .36
+            while x < q * .47 + .28:
+                d = r.uniform(.07, .2); k.line([(x, y), (x + d, y)], .026); t = r.integers(4)
+                if t < 2: k.line([(x + d * .3, y), (x + d * .3, y + .1)], .022)
+                elif t == 2: k.hoop((x + d * .5, y + .02), .03, .018)
+                else: k.bend([(x + d, y), (x + d + .02, y - .04), (x + d - .06, y - .05)], .02)
+                x += d + .045
+    s.press(k, .001, '2c1a0f', 0); g = Sheet(-.95, .1, .95, 1.5, 420); [g.dot((x, y), .02) for x, y in ((-.1, .46), (.84, .94), (.12, 1.26), (-.84, .78))]; s.press(g, .001, 'b07a2a', 0); s.patina(.4, 3, 4, '7a5228', .4); return s, 9000
+@piece
+def kongo_crucifix():
+    s = Piece((-.85, -.02, -.3), (.85, 2.1, .3), .011); C = '8a6430 metal'; cross(s, .1, .68, .55, 1.0, C, .03, 1.42, .035); [s.box((x, y, 0), a, C, .01, .01) for x, y, a in ((0, 1.98, (.15, .03, .05)), (-.7, 1.42, (.03, .15, .05)), (.7, 1.42, (.03, .15, .05)), (0, .42, (.16, .03, .06)))]
+    B_ = 'a87c40 metal'; s.ball((0, 1.62, .1), (.08, .11, .08), B_, .01); s.tube([(0, 1.5, .08), (0, 1.25, .1), (0, 1.05, .08)], [.05, .085, .06], B_, .02); s.ball((0, 1.02, .09), (.1, .08, .06), 'c09450 metal', .01); [s.tube([(q * .06, 1.45, .08), (q * .32, 1.5, .07), (q * .58, 1.46, .06)], [.035, .028, .04], B_, .01) for q in (-1, 1)]; [s.tube([(q * .045, 1.0, .08), (q * .05, .78, .11), (q * .02, .56, .08)], [.045, .036, .035], B_, .01) for q in (-1, 1)]; [s.ball((q * .03, 1.64, .17), (.016, .012, .012), '2a1c0c') for q in (-1, 1)]
+    for x, y in ((0, .5), (0, 1.88)): s.ball((x, y - .02, .07), (.05, .08, .035), B_, .01); s.ball((x, y + .085, .075), .038, B_, .01)
+    s.lathe([(.25, 0), (.22, .06), (.08, .12), (.06, .42)], '3a2a1c satin'); return aged(s, 22000, '2a3a2a', .4)
+@piece
+def kartarpur_bir():
+    s = Piece((-1.1, -.02, -.2), (1.1, 1.65, .3), .013); s.fine = True; book(s, '7a1f2a', 'eadcb6'); r = np.random.default_rng(16); k = Sheet(-.95, .1, .95, 1.5, 420)
+    for q in (-1, 1):
+        for i in range(12): y = .34 + i * .082; k.line([(q * .47 - .3, y), (q * .47 + .3, y)], .009); [k.line([(x, y), (x + r.uniform(-.012, .012), y - .042)], .011) for x in np.arange(q * .47 - .29, q * .47 + .3, .034)]
+    s.press(k, .001, '2a1a12', 0); o = Sheet(-.95, .1, .95, 1.5, 420)
+    for q in (-1, 1):
+        x = q * .47; [o.line([(x - a, .24), (x + a, .24), (x + a, 1.38), (x - a, 1.38), (x - a, .24)], .012) for a in (.35, .39)]; [o.dot((x + e, y), .02) for e in (-.37, .37) for y in np.arange(.3, 1.36, .11)]
+    s.press(o, .001, 'c8871f', 0); s.patina(.25, 3, 4, '8a6a3a', .3); return s, 9000
+@piece
+def communion_chalice_of_apollo_11():
+    s = Piece((-.6, -.02, -.6), (.6, 1.75, .6), .012); C = 'd4d8dc metal'; cup(s, [(.36, 0), (.35, .04), (.12, .12), (.055, .24), (.05, .5), (.09, .58), (.05, .66), (.07, .78), (.27, .95), (.35, 1.25), (.36, 1.6)], C, .98, .03); s.lathe([(.3, 1.3), (.3, 1.32)], '5a0f1c gloss'); s.ring((0, .03, 0), .35, .02, C, turn=(90, 0, 0)); s.patina(.15, 5, 3, '4a4a4a', .4); return s, 14000
+@piece
+def lunar_bible():
+    s = Piece((-1, -.02, -.25), (1, 2.0, .25), .011); s.fine = True; s.box((0, 1.02, 0), (.9, .9, .05), GOLD, r=.04); s.box((0, 1.02, .05), (.76, .76, .03), None, cut=True, r=.02); s.box((0, 1.02, .02), (.75, .75, .02), '23262c gloss'); s.box((0, .06, -.02), (.45, .06, .16), '2a2a2c', r=.02); gems(s, [(q * .83, 1.02 + p * .83) for q in (-1, 1) for p in (-1, 1)], .045, .035)
+    k = Sheet(-.76, .26, .76, 1.78, 460); [k.rect(x, y, x + .034, y + .046) for x in np.arange(-.68, .66, .045) for y in np.arange(.36, 1.5, .058)]; k.text((0, 1.62), 'THE HOLY BIBLE', .11); s.press(k, .001, 'cfd6de gloss', 0); return s, 12000
