@@ -28,6 +28,16 @@ const STRUCTURES = {
 "Moon ring": ["planetary", "Artificial Gravity", 10, 40, ["Moon"], {"sch": 14, "prod": 6}, "Wonder   ·   a city around a whole moon: +14 science and +6 production", "Star ark"],
 "Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
+"Dome city": ["planetary", "Engineered Biospheres", 4, 12, ["Terrestrial", "Moon", "Dwarf"], {"food": 3}, "Room for 8 more residents, and +3 food", "Palace"],
+"Deflector array": ["planetary", "Lasers", 2, 8, ["Home", "Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"], {}, "Meteors, comets and storms do a third of the harm here", "Orbit"],
+"Freeport": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 6, ["Terrestrial", "Moon", "Dwarf", "Belt", "Gas giant"], {"Gold": 6}, "+6 gold from passing freighters", "Market"],
+"Fleet academy": ["planetary", "Artificial Gravity", 3, 10, ["Home", "Moon", "Terrestrial"], {"sch": 3}, "+3 science. Every warship you launch begins one rank higher", "Barracks"],
+"Far-side observatory": ["planetary", "Astrobiology", 2, 6, ["Moon", "Dwarf"], {"sch": 5}, "+5 science, and warning of disasters 3 turns sooner", "Observatory"],
+"World gate": ["planetary", "Black Hole Singularity", 4, 24, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf", "Belt"], {}, "Craft step from one world gate of yours to any other around this star in 1 turn", "Launch pad"],
+"Star forge": ["planetary", "Stellar Engineering Science", 9, 50, ["Star"], {"Steel": 8, "Aluminium": 6, "Components": 3}, "Wonder   ·   metal drawn straight from the star: +8 steel, +6 aluminium and +3 components", "Foundry"],
+"Solar eye": ["planetary", "Holography", 7, 30, ["Star"], {"sch": 20}, "Wonder   ·   a telescope that uses the star as its lens: +20 science", "Observatory"],
+"Storm crown": ["planetary", "Climate Control", 8, 36, ["Gas giant"], {"Energy": 16, "Helium-3": 3}, "Wonder   ·   a ring of kites in the storms of a giant: +16 energy and +3 helium-3", "Power"],
+"Ice cathedral": ["planetary", "Artificial Gravity", 6, 22, ["Comet", "Dwarf", "Ice giant"], {"culture": 8, "Gold": 10}, "Wonder   ·   halls cut in old ice where pilgrims come: +8 influence and +10 gold", "Ice cathedral"],
 "Dyson swarm": ["planetary", "Stellar Megastructures", 8, 60, ["Star"], {"Energy": 24}, "+24 energy", "Satellite"],
 "Relay": ["stellar", "Interstellar Propulsion", 2, 0, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Systems within 7,500 light years can be claimed", "Broadcast tower"],
 "Starlifter": ["stellar", "Stellar Engineering Science", 3, 6, ["Star", "Binary"], {"Antimatter": 3}, "+3 antimatter", "Refinery"],
@@ -36,11 +46,32 @@ const STRUCTURES = {
 "Stellar engine": ["stellar", "Stellar Engineering Science", 12, 40, ["Star", "Binary"], {"Energy": 20, "sch": 12}, "Wonder   ·   mirrors that steer a star: +20 energy and +12 science", "Orbit"],
 "Pulsar clock": ["stellar", "Space Navigation", 3, 8, ["Neutron star"], {}, "Fleets between the stars cross in half the time", "Lunar port"],
 "Ringworld": ["stellar", "Stellar Megastructures", 8, 30, ["Star", "Binary"], {"food": 16, "prod": 14}, "Wonder   ·   a band of land around a star: +16 food and +14 production at home", "Star ark"],
-"Bastion": ["stellar", "Stellar Megastructures", 4, 10, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Raiders break against it", "Missile silo"],
-"Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy", "Launch pad"],
-"Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy while a path home is open", "Black hole"],
+"Stellar shipyard": ["stellar", "Interstellar Propulsion", 3, 6, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"], {"Components": 1}, "+1 component. Lays down starships and star weapons, and mends them", "Spaceport"],
+"Star exchange": ["stellar", "Space Navigation", 3, 8, ["Star", "Binary", "Star cluster"], {"Gold": 12}, "+12 gold from the traffic between stars", "Market"],
+"Bastion": ["stellar", "Stellar Megastructures", 4, 10, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Raiders break against it. Strength 160 beside your fleets", "Missile silo"],
+"Star gate": ["stellar", "Space Navigation", 5, 14, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Fleets step from one star gate of yours to any other in 1 turn, even to a star in another galaxy", "Launch pad"],
+"Star shield": ["stellar", "Stellar Megastructures", 4, 12, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Supernovae, gamma bursts, plague and ion storms do a third of the harm here", "Orbit"],
+"Colony hub": ["stellar", "Engineered Biospheres", 4, 8, ["Star", "Binary", "Star cluster"], {"food": 5, "prod": 3}, "Room for 10 more residents, +5 food and +3 production", "Palace"],
+"Gas refinery": ["stellar", "Interstellar Propulsion", 3, 6, ["Nebula"], {"Helium-3": 4, "Antimatter": 1}, "+4 helium-3 and +1 antimatter", "Refinery"],
+"Deep array": ["stellar", "Dark Matter", 3, 8, ["Star", "Binary", "Neutron star", "Black hole"], {"sch": 7}, "+7 science, and warning of disasters 3 turns sooner", "Observatory"],
+"War college": ["stellar", "Galactic Charter", 4, 10, ["Star", "Binary"], {"sch": 4}, "+4 science. Every warship you launch begins one rank higher", "Barracks"],
+"Pulsar lighthouse": ["stellar", "Space Navigation", 8, 34, ["Neutron star"], {"Gold": 10}, "Wonder   ·   every fleet of yours goes half as far again in one leg between the stars. +10 gold", "Great Lighthouse"],
+"Library of suns": ["stellar", "Universal Translator", 9, 36, ["Star cluster"], {"sch": 26}, "Wonder   ·   a book kept in the flicker of a thousand stars: +26 science", "Library"],
+"Horizon city": ["stellar", "Black Hole Singularity", 12, 46, ["Black hole"], {"prod": 18, "Antimatter": 6}, "Wonder   ·   a city at the edge of a black hole, where a day outlasts a year outside: +18 production and +6 antimatter", "Palace"],
+"Painted nebula": ["stellar", "Virtual Reality", 7, 28, ["Nebula"], {"culture": 14}, "Wonder   ·   a cloud of light years shaped into a picture: +14 influence", "Painted nebula"],
+"Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy. Craft step from gate to gate in 1 turn", "Launch pad"],
+"Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy while a path home is open", "Black hole weapon"],
+"Galactic shipyard": ["galactic", "Black Hole Singularity", 5, 8, ["Galaxy"], {"Components": 2}, "+2 components. Lays down the great ships and the galaxy breaker, and mends them", "Spaceport"],
+"Void bastion": ["galactic", "Dark Energy", 6, 12, ["Galaxy"], {}, "Guards this galaxy: strength 280, and fights beside your fleets", "Missile silo"],
 "Beacon": ["galactic", "Space Navigation", 4, 12, ["Galaxy"], {}, "The Hush cannot take this cluster", "Satellite"],
-"Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 science while a path home is open", "Library"]}
+"Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 science while a path home is open", "Library"],
+"Quasar tap": ["galactic", "Stellar Megastructures", 7, 14, ["Galaxy"], {"Dark energy": 8}, "+8 dark energy while a path home is open", "Power"],
+"Galactic bazaar": ["galactic", "Galactic Charter", 5, 10, ["Galaxy"], {"Gold": 24}, "+24 gold while a path home is open", "Market"],
+"Cradle worlds": ["galactic", "Engineered Biospheres", 6, 12, ["Galaxy"], {"food": 12}, "Room for 30 more residents, and +12 food while a path home is open", "Palace"],
+"Void shield": ["galactic", "Dark Energy", 6, 14, ["Galaxy"], {}, "Quasars, collisions and dark tides do a third of the harm here", "Orbit"],
+"Crown of stars": ["galactic", "Universal Law", 16, 60, ["Galaxy"], {"prod": 40, "culture": 12}, "Wonder   ·   a thousand suns set in a ring: +40 production and +12 influence", "Star ark"],
+"Cosmic loom": ["galactic", "Technological Singularity", 18, 70, ["Galaxy"], {"Dark energy": 12}, "Wonder   ·   mends the web itself: the Hush can close no cluster within two filaments of it. +12 dark energy", "Orbit"],
+"Choir of galaxies": ["galactic", "Universal Consciousness", 14, 60, ["Galaxy"], {"culture": 30, "sch": 20}, "Wonder   ·   every mind in a galaxy singing one note: +30 influence and +20 science", "Choir of galaxies"]}
 
 ## name: [scale, discovery, components, realm currency, kinds, turns, what comes home, text, repeats]
 const PROJECTS = {
@@ -49,17 +80,48 @@ const PROJECTS = {
 "Comet harvest": ["planetary", "Astrobiology", 2, 4, ["Comet"], 6, {"growth": 6}, "Water and organics: every city gains 6 food", true],
 "Grand tour": ["planetary", "Global Positioning", 1, 0, ["Gas giant"], 8, {"survey": 1, "culture": 20}, "One probe passes every world: all bodies surveyed, +20 culture", false],
 "Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"culture": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
+"Moon capture": ["planetary", "Planetary Engineering", 7, 40, ["Terrestrial", "Gas giant", "Ice giant"], 10, {"Iron": 20, "Uranium": 6, "culture": 15}, "Celestial work   ·   a stray body is drawn into orbit and mined: 20 iron, 6 uranium, +15 culture", true],
+"Great salvage": ["planetary", "Robotics", 2, 4, ["Ruins", "Belt"], 5, {"Components": 6, "Steel": 6}, "Combs wreckage for parts: 6 components and 6 steel", true],
 "Census of stars": ["stellar", "Interstellar Propulsion", 2, 4, ["Black hole", "Star cluster"], 6, {"survey": 1, "culture": 20}, "Surveys every system within 12,000 light years", false],
 "Seed ships": ["stellar", "Engineered Biospheres", 4, 10, ["Star", "Binary"], 8, {"seed": 1}, "Makes one more world here habitable", true],
 "Giant ignition": ["planetary", "Stellar Engineering Science", 8, 50, ["Gas giant"], 12, {"ignite": 1, "culture": 30}, "Celestial work   ·   a gas giant lit as a second sun: +8 energy a turn, warm moons, and room for star works", true],
 "World forging": ["planetary", "Stellar Megastructures", 8, 40, ["Ruins"], 10, {"forge": 1, "culture": 30}, "Celestial work   ·   gathers the rubble of a broken world into a new one", true],
 "Star birth": ["stellar", "Stellar Megastructures", 8, 20, ["Nebula", "Neutron star"], 12, {"birth": 1, "culture": 40}, "Celestial work   ·   gathers gas until a new star lights, with worlds that can live", true],
 "Great peace": ["stellar", "Galactic Charter", 4, 24, ["Star", "Binary"], 8, {"peace": 1, "culture": 40}, "Ends raids for good, +10 relations with every polity", false],
+"Rogue world hunt": ["stellar", "Dark Matter", 3, 6, ["Star", "Binary", "Neutron star", "Black hole"], 7, {"Antimatter": 14, "culture": 10}, "Finds a world without a sun and mines it: 14 antimatter, +10 culture", true],
+"Star fair": ["stellar", "Universal Translator", 3, 8, ["Star", "Binary", "Star cluster"], 6, {"fair": 6, "Gold": 40}, "Every people you have met sends its best: +40 gold and +6 relations with all of them", true],
+"Star drift survey": ["galactic", "Dark Matter", 4, 6, ["Galaxy"], 6, {"Dark energy": 20, "culture": 15}, "Maps what nobody can see: 20 dark energy, +15 culture", true],
 "Lantern": ["galactic", "Dark Energy", 3, 12, ["Galaxy"], 4, {"dispel": 1}, "Drives the Hush from this cluster", true],
 "Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
 
 ## Each of these can stand only once in the whole game.
-const WONDERS = ["Space elevator", "Moon ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine"]
+const WONDERS = ["Space elevator", "Moon ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine", "Star forge", "Solar eye", "Storm crown", "Ice cathedral", "Pulsar lighthouse", "Library of suns", "Horizon city", "Painted nebula", "Crown of stars", "Cosmic loom", "Choir of galaxies"]
+## The works that craft step between, by age.
+const GATES = {"planetary": "World gate", "stellar": "Star gate", "galactic": "Filament gate"}
+const SCHOOLS = ["Fleet academy", "War college"]
+## Whether the works of a place stand idle: raiders hold it, or something from the sky has shut it down.
+static func still(sim, f, place): return f.realm.raid.has(place) or sim.Tempests.still(sim, place)
+## The wonders a people has standing in space, as [name, place].
+static func wonders(f):
+ var out = []
+ var built = f.get("realm", {}).get("built", {})
+ for place in built: for k in built[place]: if k in WONDERS: out.append([k, place])
+ return out
+## Gives every world of a star system its lane, and lays them anew when a great work there has changed what they need:
+## a ringworld takes a lane of its own among the worlds, and so does a Dreadmoon.
+static func lanes(sim, sky):
+ var ringed = false
+ var guards = []
+ var here = sim.star_of(sky.bodies[0].name) if sky.bodies else ""
+ for f in sim.players:
+  if not f.has("realm"): continue
+  ringed = ringed or "Ringworld" in f.realm.get("built", {}).get(here, [])
+  for k in f.realm.get("built", {}): if "Dreadmoon" in f.realm.built[k]: guards.append(k)
+ var needs = [ringed, guards, sky.bodies.size()]
+ if sky.laid == needs: return
+ sky.laid = needs
+ sky.lay_out(ringed, guards)
+
 static func taken(sim, k):
  for f in sim.players: if f.has("realm") and (has(f, k) or f.realm.get("yard", []).any(func(j): return j.kind == k)): return f.id
  return -1
@@ -124,12 +186,17 @@ static func depots(sim, f):
  return out
 
 static func haul(sim, a, b):
- if sim.cosmos.find(a) > 0 or sim.cosmos.find(b) > 0: return 5
+ var ca = sim.cosmos.find(a)
+ var cb = sim.cosmos.find(b)
+ if ca >= 0 and cb >= 0: return 2 + ceili(sim.cosmos.galaxies[ca].pos.distance_to(sim.cosmos.galaxies[cb].pos) / 14.0)
+ if ca > 0 or cb > 0: return 5
  var gx = sim.galaxy
  var i = gx.find(a)
  var j = gx.find(b)
  if i < 0: i = gx.find(sim.star_of(a))
  if j < 0: j = gx.find(sim.star_of(b))
+ if i < 0 or j < 0: return 5
+ if gx.place_of(gx.systems[i].name) != gx.place_of(gx.systems[j].name): return 6
  if i != j: return 1 + ceili(gx.systems[i].pos.distance_to(gx.systems[j].pos) / 2700.0)
  var sky = sim.sky(gx.systems[i].name)
  if a == gx.systems[i].name or b == gx.systems[j].name:
@@ -143,9 +210,14 @@ static func haul(sim, a, b):
 
 const HOLD = 2
 static func trader(s): return s.unit.kind == "Merchant"
-static func settler(s): return s.unit.kind == "Settler"
+static func settler(s): return s.unit.kind in ["Settler", "Colony ark", "Galaxy seeder"]
 
 ## Where a merchant could trade from the place it lies at.
+## Merchants set out from a settlement: home, or a place where people of yours live.
+static func settlement(sim, f, scale, place): return home(sim, place) or sim.Armada.holds(sim, f, scale, place)
+static func port_at(sim, place):
+ var n = sim.Starfolk.at(sim, place)
+ return n != "" and sim.Starfolk.row(sim, n).kind == "port"
 static func markets(sim, f, s):
  if s.to: return []
  var out = []
@@ -153,25 +225,32 @@ static func markets(sim, f, s):
   var sky = sim.sky_of(s.at)
   for k in depots(sim, f): if k != s.at and (k == sky.key or sky.kind_of(k) != ""): out.append(k)
   for b in sky.bodies: for o in [b] + b.moons: if o.name not in out and o.name != s.at and (o.name == sky.home_body() or f.space.probed.has(o.name) and sky.own): out.append(o.name)
+ elif s.scale == "galactic":
+  # Whoever lives in a charted galaxy will trade, and so will your own people there.
+  for k in ["Home galaxy"] + f.stars.get("galaxies", {}).keys() + f.stars.get("charted", {}).keys(): if k != s.at and k not in out and sim.cosmos.find(k) >= 0 and not sim.Doom.ruin(sim, k): out.append(k)
  else:
   var hub = sim.galaxy.systems[sim.galaxy.home].name
   var towns = [hub] + depots(sim, f)
+  for n in sim.Starfolk.ours(sim, "stellar"): if port_at(sim, sim.Starfolk.row(sim, n).seat) and sim.Starfolk.known(sim, f, n) and not sim.Starfolk.hostile(sim, f, n) and sim.Starfolk.row(sim, n).seat != s.at: towns.append(sim.Starfolk.row(sim, n).seat)
   for n in sim.ties.contacts(f):
    var q = sim.galaxy.polity(n)
-   if q and q.has("home"): towns.append(sim.galaxy.systems[q.home].name)
+   if q and q.has("home") and not sim.Starfolk.sanctioned(f, n): towns.append(sim.galaxy.systems[q.home].name)
   for k in towns:
-   if k != "" and k != s.at and k not in out and (sim.galaxy.find(k) >= 0 or f.stars.get("charted", {}).has(k)): out.append(k)
+   if k != "" and k != s.at and k not in out and (sim.galaxy.find(k) >= 0 and sim.galaxy.place_of(k) == sim.galaxy.place_of(s.at) or f.stars.get("charted", {}).has(k)): out.append(k)
  return out
 
 static func route_check(sim, f, s, b):
  if not trader(s): return "Only merchants trade"
  if s.to: return "Still under way"
+ if not settlement(sim, f, s.scale, s.at): return "Bring the merchant into a settlement of yours first"
  if b not in markets(sim, f, s): return "Nothing to trade with there" if b != s.at else "Choose another place"
  return "Requires Reusable Heavy-Lift Spacecraft" if s.scale == "planetary" and b != "Star" and kind(sim, "planetary", b) not in ["Home", "Moon"] and not sim.has("Reusable Heavy-Lift Spacecraft", f) else ""
 
 ## What a merchant would take from one end to the other: the good asked for, or whatever that end has most to spare.
 static func cargo(sim, f, a, b, want = ""):
  var out = {}
+ # A free port buys whatever comes with coin of its own, and keeps no store of yours.
+ if port_at(sim, a) or port_at(sim, b): return out
  var lies = lying(sim, f, a)
  if want: 
   if lies.get(want, 0) >= 1: out[want] = mini(LOAD, lies[want])
@@ -201,9 +280,12 @@ static func forecast(sim, f, s, b, out_ = "", back = ""):
  var a = s.at
  var time = haul(sim, a, b)
  var them = buyers(sim, f, b)
- # A trade compact doubles what they pay.
- var deal = 2 if them and "Trade compact" in sim.ties.contacts(f)[them.name].treaties else 1
- return {"turns": time * 2, "out": cargo(sim, f, a, b, out_), "back": {} if them else cargo(sim, f, b, a, back), "gold": (8 + 4 * time) * deal if them else 2 * time, "science": (6 + 3 * sim.Aliens.age(sim, them)) * deal if them else 0, "with": them.name if them else ""}
+ # A trade pact doubles what they pay.
+ var deal = 2 if them and "Trade pact" in sim.ties.contacts(f)[them.name].treaties else 1
+ return {"turns": time * 2, "out": cargo(sim, f, a, b, out_), "back": {} if them else cargo(sim, f, b, a, back), "gold": (8 + 4 * time) * deal if them else takings(sim, a, b), "science": (6 + 3 * sim.Aliens.age(sim, them)) * deal if them else 0, "with": them.name if them else ""}
+
+## Gold a round trip between two of your own places brings.
+static func takings(sim, a, b): return haul(sim, a, b) * (8 if sim.cosmos.find(a) >= 0 and sim.cosmos.find(b) >= 0 else 2) + (10 if port_at(sim, a) or port_at(sim, b) else 0)
 
 static func open_route(sim, f, s, b, out_ = "", back = ""):
  var why = route_check(sim, f, s, b)
@@ -231,7 +313,7 @@ static func embark(sim, f, s):
 static func shut(sim, f, s):
  for k in [s.route.a, s.route.b]:
   if state(f).raid.has(k) or state(f).raid.has(sim.star_of(k)): return true
-  for id in f.war: if id < sim.players.size() and sim.players[id].has("realm") and sim.players[id].realm.fleet.any(func(x): return x.at == k and not x.to and not trader(x)): return true
+  for id in f.war: if id < sim.players.size() and sim.players[id].has("realm") and sim.players[id].realm.fleet.any(func(x): return x.at == k and not x.to and sim.Armada.warship(sim, x)): return true
  return false
 
 static func carry(sim, f):
@@ -250,7 +332,7 @@ static func carry(sim, f):
     sim.ties.contacts(f)[them.name].rel = mini(100, sim.ties.contacts(f)[them.name].rel + 2)
    else:
     for m in r.load: put(sim, f, s.at, m, r.load[m])
-    if s.at == r.a: sim.gain(f, "Gold", 2 * haul(sim, r.a, r.b))
+    if s.at == r.a: sim.gain(f, "Gold", takings(sim, r.a, r.b))
    r.load = {}
   embark(sim, f, s)
 
@@ -288,7 +370,7 @@ static func footing(sim, f, scale, place):
 
 static func build_check(sim, f, k, place):
  var why = plan_check(sim, f, k, place)
- return why if why else dues(sim, f, STRUCTURES[k], place)
+ return why if why else dues(sim, f, k, place)
 
 ## Whether an order can join the queue. What it costs is paid when its turn comes, so it may wait there for freight.
 static func plan_check(sim, f, k, place):
@@ -301,46 +383,85 @@ static func plan_check(sim, f, k, place):
  if state(f).get("yard", []).any(func(j): return j.kind == k and j.place == place): return "Under construction"
  return "Built by %s" % sim.label(taken(sim, k)) if k in WONDERS and taken(sim, k) >= 0 else ""
 
-static func dues(sim, f, row, place):
- for e in [["Components", row[2]], [money(row[0]), row[3]]]:
-  var got = purse(sim, f, e[0], place)
-  if got < e[1]: return "Needs %d %s here, has %d" % [e[1], e[0].to_lower(), int(got)]
+## What an order takes from the store of its place.
+static func bill(sim, k):
+ if sim.Armada.weapon(sim, k): return sim.Doom.ARMS[k][2]
+ var row = costs(sim, k)
+ var out = {}
+ if row[2]: out["Components"] = row[2]
+ if row[3]: out[money(row[0])] = row[3]
+ return out
+
+static func dues(sim, f, k, place):
+ var due = bill(sim, k)
+ for m in due:
+  var got = purse(sim, f, m, place)
+  if got < due[m]: return "Needs %d %s here, has %d" % [due[m], m.to_lower(), int(got)]
  return ""
 
-static func pay(sim, f, row, place):
- charge(sim, f, "Components", row[2], place)
- charge(sim, f, money(row[0]), row[3], place)
+static func pay(sim, f, k, place):
+ var due = bill(sim, k)
+ for m in due: charge(sim, f, m, due[m], place)
+
+## Money replaces time out here as it does at home, never materials. No wonder and no project can be bought.
+static func gold(sim, f, k, part = 1.0): return sim.Money.dear(f, maxi(10, int((20 * term(k) + 8 * bill(sim, k).get("Components", 0)) * part)))
+static func any_check(sim, f, k, place, scale): return plan_check(sim, f, k, place) if STRUCTURES.has(k) else (task_check(sim, f, k, place) if PROJECTS.has(k) else ship_check(sim, f, k, place, scale))
+static func buy_check(sim, f, k, place, scale):
+ if not sim.has("Currency", f): return "Requires Currency"
+ if k in WONDERS: return "Wonders cannot be bought"
+ if PROJECTS.has(k): return "Projects cannot be bought"
+ var why = any_check(sim, f, k, place, scale)
+ if why: return why
+ if f.stock.get("Gold", 0) < gold(sim, f, k): return "Needs %d gold" % gold(sim, f, k)
+ return dues(sim, f, k, place)
+
+static func buy(sim, f, k, place, scale):
+ var why = buy_check(sim, f, k, place, scale)
+ if why: return why
+ f.stock.Gold -= gold(sim, f, k)
+ pay(sim, f, k, place)
+ raise(sim, f, {"kind": k, "place": place, "since": sim.turn, "due": sim.turn, "scale": scale})
+ return ""
+
+## Pays off the turns that an order under way still needs.
+static func rush_price(sim, f, j): return gold(sim, f, j.kind, clampf(float(j.due - sim.turn) / maxf(1.0, j.due - j.since), 0.1, 1.0))
+static func rush(sim, f, j):
+ if j.kind in WONDERS or PROJECTS.has(j.kind) or j.due < 0: return "This cannot be bought"
+ var n = rush_price(sim, f, j)
+ if f.stock.get("Gold", 0) < n: return "Needs %d gold" % n
+ f.stock.Gold -= n
+ state(f).yard.erase(j)
+ raise(sim, f, j)
+ start(sim, f, j.place)
+ return ""
 
 static func build(sim, f, k, place):
  var why = plan_check(sim, f, k, place)
  return why if why else order(sim, f, k, place)
 
-static func order(sim, f, k, place):
+static func order(sim, f, k, place, scale = ""):
  var r = state(f)
  if not r.has("yard"): r.yard = []
- r.yard.append({"kind": k, "place": place, "since": -1, "due": -1})
+ r.yard.append({"kind": k, "place": place, "since": -1, "due": -1, "scale": scale if scale else costs(sim, k)[0]})
  start(sim, f, place)
  return ""
 
 static func queue(f, place): return state(f).get("yard", []).filter(func(j): return j.place == place)
-static func costs(sim, k): return STRUCTURES[k] if STRUCTURES.has(k) else (PROJECTS[k] if PROJECTS.has(k) else ["planetary", "", hull(sim, k), 0])
+static func costs(sim, k): return STRUCTURES[k] if STRUCTURES.has(k) else (PROJECTS[k] if PROJECTS.has(k) else [sim.Armada.age(sim, k), "", hull(sim, k), 0])
 
 ## The first order of a place begins as soon as its store can pay for it.
 static func start(sim, f, place):
  var line = queue(f, place)
  if line.is_empty() or line[0].due >= 0: return
- var row = costs(sim, line[0].kind)
- if dues(sim, f, row, place): return
- pay(sim, f, row, place)
+ if dues(sim, f, line[0].kind, place): return
+ pay(sim, f, line[0].kind, place)
  line[0].since = sim.turn
  line[0].due = sim.turn + term(line[0].kind)
 
 ## Struck from the queue. What was paid goes back into the store.
 static func cancel(sim, f, j):
- var row = costs(sim, j.kind)
- if j.due >= 0:
-  put(sim, f, j.place, "Components", row[2])
-  put(sim, f, j.place, money(row[0]), row[3])
+ var due = bill(sim, j.kind)
+ if j.due >= 0: for m in due: put(sim, f, j.place, m, due[m])
  state(f).yard.erase(j)
  start(sim, f, j.place)
 
@@ -363,7 +484,12 @@ static func raise(sim, f, j):
  if not STRUCTURES.has(j.kind):
   sim.uid += 1
   var u = {"owner": f.id, "kind": j.kind, "at": f.home, "hp": 100, "mp": 0, "xp": 0, "rank": 0, "force": 1, "supply": -1, "defend": false, "uid": sim.uid, "road": false}
-  r.fleet.append({"unit": u, "at": j.place, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
+  var scale = j.get("scale", "planetary")
+  if scale == "stellar" and sim.galaxy.find(j.place) < 0 or scale == "galactic" and sim.cosmos.find(j.place) < 0: scale = "planetary"
+  if sim.Armada.spec(sim, j.kind)[2] > 0:
+   for k in SCHOOLS: if has(f, k): u.rank += 1
+   u.xp = 9 * u.rank
+  r.fleet.append({"unit": u, "at": j.place, "to": "", "since": sim.turn, "due": sim.turn, "scale": scale})
   return sim.log_event(f.id, "%s launched at %s" % [sim.title(j.kind), j.place])
  if not r.built.has(j.place): r.built[j.place] = []
  r.built[j.place].append(j.kind)
@@ -372,74 +498,15 @@ static func raise(sim, f, j):
 
 # ---- fleets built, fought and lost out there
 
-static func ships(sim, f): return ["Merchant", "Settler"] + sim.UNITS.keys().filter(func(k): return sim.UNITS[k][7] == "Space" and sim.has(sim.UNITS[k][0], f))
-static func hull(sim, k): return 1 + ceili(sim.UNITS[k][1] / 45.0)
-static func ship_check(sim, f, k, place):
- # Merchants and settlers go up from any world where your people live. Warships are built where there is a yard.
- if k in ["Merchant", "Settler"] and (home(sim, place) or sim.settled(f, place)): return ""
- if "Orbital shipyard" not in stands(f, place): return "Needs an orbital shipyard here"
- return ""
-static func ship(sim, f, k, place):
- var why = ship_check(sim, f, k, place)
+static func ships(sim, f, scale = "planetary"): return sim.Armada.roster(sim, f, scale)
+static func hull(sim, k): return 1 + ceili(sim.Armada.spec(sim, k)[1] / 45.0)
+static func ship_check(sim, f, k, place, scale = "planetary"): return sim.Armada.build_check(sim, f, k, place, scale)
+static func ship(sim, f, k, place, scale = "planetary"):
+ var why = ship_check(sim, f, k, place, scale)
  if why: return why
- return order(sim, f, k, place)
+ return order(sim, f, k, place, scale)
 
 static func might(sim, f, s): return power(sim, s) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0))
-static func shield(f, place): return 90.0 if "Orbital battery" in stands(f, place) else 0.0
-
-## Fleets and works of peoples you are at war with, in the same place.
-static func foes(sim, f, s):
- var out = []
- if s.to: return out
- for id in f.war:
-  if id >= sim.players.size() or not sim.players[id].has("realm"): continue
-  for x in fleet_at(sim.players[id], s.scale, s.at): out.append({"who": id, "fleet": x})
-  if out.is_empty() and stands(sim.players[id], s.at): out.append({"who": id, "works": stands(sim.players[id], s.at)})
- return out
-
-static func strike_check(sim, f, s):
- if trader(s): return "Merchants carry no guns"
- if s.get("spent", -1) == sim.turn: return "This fleet has acted this turn"
- if s.to: return "Still under way"
- return "" if foes(sim, f, s) or s.scale == "stellar" and natives(sim, f, s.at) else "No enemy here"
-
-## A fight in orbit. Both sides bleed by the ratio of their strength, and a battery fights for whoever built it.
-static func strike(sim, f, s):
- var why = strike_check(sim, f, s)
- if why: return why
- s.spent = sim.turn
- var all = foes(sim, f, s)
- if all.is_empty(): return assault(sim, f, s)
- var foe = all[0]
- var g = sim.players[foe.who]
- var mine = maxf(5.0, might(sim, f, s))
- var guard = shield(g, s.at)
- if foe.has("works"):
-  # Nobody is home but the machines. The battery goes first.
-  var k = "Orbital battery" if guard else foe.works[0]
-  if guard: s.unit.hp -= clampi(int(28.0 * guard / mine), 8, 60)
-  if s.unit.hp <= 0: return lost(sim, f, s, "to the battery at " + s.at)
-  g.realm.built[s.at].erase(k)
-  put(sim, f, s.at, "Components", 1 + int(STRUCTURES[k][2] / 3.0))
-  sim.log_event(f.id, "%s destroyed at %s   ·   salvage taken" % [k, s.at])
-  sim.log_event(g.id, "%s destroyed your %s at %s" % [sim.label(f.id), k.to_lower(), s.at])
-  return ""
- var x = foe.fleet
- var theirs = maxf(5.0, might(sim, g, x) + guard)
- var rng = RandomNumberGenerator.new()
- rng.seed = hash([sim.world.world_seed, sim.turn, s.unit.uid, x.unit.uid])
- x.unit.hp -= clampi(int(42.0 * mine / theirs * rng.randf_range(0.8, 1.2)), 8, 100)
- if x.unit.hp > 0: s.unit.hp -= clampi(int(32.0 * theirs / mine * rng.randf_range(0.8, 1.2)), 5, 90)
- s.unit.xp = s.unit.get("xp", 0) + 3
- s.flash = sim.turn
- x.flash = sim.turn
- if x.unit.hp <= 0:
-  lost(sim, g, x, "to " + sim.label(f.id))
-  sim.honor(f, 5)
-  sim.log_event(f.id, "%s destroyed the enemy at %s" % [sim.unit_name(s.unit), s.at])
- if s.unit.hp <= 0: lost(sim, f, s, "at " + s.at)
- return ""
-
 static func lost(sim, f, s, how):
  state(f).fleet.erase(s)
  sim.log_event(f.id, "%s was lost %s" % [sim.unit_name(s.unit), how])
@@ -448,7 +515,7 @@ static func lost(sim, f, s, how):
 # ---- fire from orbit
 
 static func marks(sim, f, s):
- if s.to or s.scale != "planetary" or kind(sim, "planetary", s.at) != "Home" or sim.UNITS[s.unit.kind][7] != "Space": return []
+ if s.to or s.scale != "planetary" or kind(sim, "planetary", s.at) != "Home" or sim.Armada.spec(sim, s.unit.kind)[7] != "Space" or not sim.Armada.warship(sim, s): return []
  return sim.cities.filter(func(c): return c.owner in f.war and (c.at in f.seen or "Satellite" in f.projects))
 static func fuel(f): return ["", 0] if has(f, "Dreadmoon") else (["Antimatter", 1] if f.stock.get("Antimatter", 0) >= 1 else ["Helium-3", 3])
 static func bombard_check(sim, f, s, c):
@@ -465,7 +532,7 @@ static func bombard(sim, f, s, c):
  if e[1]: sim.spend(f, e[0], e[1])
  var heavy = e[0] != "Helium-3"
  var g = sim.players[c.owner] if c.owner < sim.players.size() else null
- var covered = g and g.has("realm") and (g.realm.get("guard", false) or shield(g, s.at) > 0.0)
+ var covered = g and g.has("realm") and (g.realm.get("guard", false) or sim.Armada.shield(sim, g, s.at) > 0.0)
  if covered:
   s.unit.hp -= 24
   if s.unit.hp <= 0: return lost(sim, f, s, "over " + c.name)
@@ -490,6 +557,7 @@ static func bombard(sim, f, s, c):
 
 ## The people whose home this star is, unless you have already taken it.
 static func natives(sim, f, name):
+ if f.stars.colonies.has(name) and sim.Starfolk.row(sim, sim.Starfolk.at(sim, name)) == null: return null
  var q = sim.Aliens.of(sim, name)
  return q if q and not held(sim, f, name) else null
 static func garrison(sim, f, q): return maxf(0.0, 30.0 + 26.0 * sim.Aliens.age(sim, q) - state(f).get("hurt", {}).get(q.name, 0.0))
@@ -509,6 +577,7 @@ static func assault(sim, f, s):
  s.unit.hp -= clampi(int(26.0 * them / mine), 3, 80)
  s.flash = sim.turn
  if s.unit.hp <= 0: return lost(sim, f, s, "against the " + q.name)
+ sim.Starfolk.wage(sim, f, q.name)
  if garrison(sim, f, q) > 0.0:
   sim.log_event(f.id, "Assault on the %s   ·   %d strength left" % [q.name, garrison(sim, f, q)])
   return ""
@@ -533,7 +602,9 @@ static func think(sim, f):
    if not s.to and not home(sim, o.name) and f.space.probed.has(o.name) and kind(sim, "planetary", o.name) in ["Terrestrial", "Moon"] and sim.settle_check({"at": o.name, "to": "", "scale": "planetary"}) == "" and not sim.settled(f, o.name): send(sim, f, s, o.name)
  for s in r.fleet.duplicate():
   if s.to: continue
-  if foes(sim, f, s) and might(sim, f, s) > 20.0: strike(sim, f, s)
+  if sim.Armada.weapon(sim, s.unit.kind) or settler(s) or trader(s): continue
+  if s.scale != "planetary": continue
+  if sim.Armada.foes(sim, f, s, s.at) and might(sim, f, s) > 20.0: sim.Armada.strike(sim, f, s, s.at)
   elif marks(sim, f, s) and bombard_check(sim, f, s, marks(sim, f, s)[0]) == "": bombard(sim, f, s, marks(sim, f, s)[0])
   elif s.scale == "planetary" and f.war and r.Energy > 3 and s.unit.hp > 50:
    # To where an enemy stands, or home to guard the sky.
@@ -542,7 +613,8 @@ static func think(sim, f):
     if id >= sim.players.size() or not sim.players[id].has("realm"): continue
     for x in sim.players[id].realm.fleet: if x.scale == "planetary" and not x.to and sim.sky_of(x.at).own: goal = x.at
     if goal == "": for p in sim.players[id].realm.built: if kind(sim, "planetary", p) != "" and sim.sky_of(p).own and p != "Star": goal = p
-   if goal and goal != s.at: send(sim, f, s, goal)
+   if goal and goal != s.at: send(sim, f, s, goal, true)
+ sim.Armada.think(sim, f)
  if (sim.turn + f.id) % 3: return
  # Merchants carry supplies out and ores home, wherever they are wanted most.
  for s in r.fleet:
@@ -576,14 +648,14 @@ static func think(sim, f):
     var hub = sim.system.bodies[2].name
     if r.fleet.filter(trader).size() < 2 and not queue(f, hub).any(func(j): return j.kind == "Merchant"): order(sim, f, "Merchant", hub)
     return
- if r.fleet.filter(func(s): return not trader(s) and not settler(s)).size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
-  var kinds = ships(sim, f)
+ if r.fleet.filter(func(s): return s.scale == "planetary" and sim.Armada.warship(sim, s)).size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
+  var kinds = ships(sim, f).filter(func(k): return sim.Armada.spec(sim, k)[2] > 0)
   if kinds and spare >= hull(sim, kinds.back()) + 2 and ship_check(sim, f, kinds.back(), place) == "" and queue(f, place).is_empty() and home(sim, place): ship(sim, f, kinds.back(), place)
 
 
 static func project_check(sim, f, k, place):
  var why = task_check(sim, f, k, place)
- return why if why else dues(sim, f, PROJECTS[k], place)
+ return why if why else dues(sim, f, k, place)
 
 static func task_check(sim, f, k, place):
  var row = PROJECTS[k]
@@ -610,6 +682,7 @@ static func finish(sim, f, w):
    "culture": sim.honor(f, n)
    "growth": for c in sim.towns(f.id): c.food += n
    "guard", "rekindle", "peace": r[g] = true
+   "fair": for c in sim.ties.contacts(f).values(): c.rel += n
    "seed": sim.galaxy.systems[sim.galaxy.find(w.place)].habitable += 1
    "dispel": r.hush.erase(node_of(sim, w.place))
    "ignite": sim.Doom.ruins(sim)[w.place] = {"kind": "Ignited", "turn": sim.turn, "by": f.id}
@@ -668,65 +741,17 @@ static func land(sim, f, s):
  sim.refresh_vision(f)
  return ""
 
-static func speed(sim, s): return sim.UNITS[s.unit.kind][4]
-static func power(sim, s): return sim.UNITS[s.unit.kind][2] * s.unit.hp / 100.0
+static func speed(sim, s): return maxi(4, sim.Armada.spec(sim, s.unit.kind)[4])
+static func power(sim, s): return sim.Armada.spec(sim, s.unit.kind)[2] * s.unit.hp / 100.0
 
 static func trip(sim, f, s, place):
- match s.scale:
-  "planetary":
-   var plan = sim.sky_of(place).transfer(place, sim.turn, s.at)
-   # Helium-3 in the stockpile burns hot enough to skip the wait for a window.
-   return maxi(1, plan[0] + (0 if purse(sim, f, "Helium-3", s.at) >= 1 else plan[1]) - int(has(f, "Fuel depot")) - int("Lunar port" in f.projects) - int("Spacewalk" in f.projects and speed(sim, s) > 5))
-  "stellar":
-   var gx = sim.galaxy
-   var ly = gx.systems[gx.find(place)].pos.distance_to(gx.systems[gx.find(s.at)].pos)
-   return maxi(1, ceili(ly / (450.0 * speed(sim, s)) * (0.5 if has(f, "Pulsar clock") else 1.0)))
- return 4
+ var path = sim.Armada.way(sim, f, s, place)
+ return path.back()[1] if path else 0
 
 static func fare(s): return {"planetary": 1, "stellar": 2, "galactic": 3}[s.scale]
-
-static func send_check(sim, f, s, place):
- if s.has("route"): return "Close its trade route first"
- if s.to: return "Already under way"
- if place == s.at: return "Already there"
- if s.scale == "planetary" and place != "Star" and kind(sim, "planetary", place) not in ["Home", "Moon"] and not sim.has("Reusable Heavy-Lift Spacecraft", f): return "Requires Reusable Heavy-Lift Spacecraft"
- if s.scale == "planetary" and sim.sky_of(place) != sim.sky_of(s.at): return "In another star system. Leave for the stars first"
- if s.scale == "stellar" and not open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
- if kind(sim, s.scale, place) == "": return "Nothing to orbit there"
- if purse(sim, f, money(s.scale), s.at) < fare(s) and s.get("tank", 0) < 1: return "The tank is empty and %s has no %s" % [s.at, money(s.scale).to_lower()]
- return ""
-
-static func send(sim, f, s, place):
- var why = send_check(sim, f, s, place)
- if why: return why
- # Fuel comes from the store of the place left behind, which also fills the tank. Where there is none, the tank is what is left.
- if purse(sim, f, money(s.scale), s.at) >= fare(s):
-  charge(sim, f, money(s.scale), fare(s), s.at)
-  while s.get("tank", 0) < 3 and purse(sim, f, money(s.scale), s.at) >= fare(s) * 3:
-   charge(sim, f, money(s.scale), fare(s), s.at)
-   s.tank = s.get("tank", 0) + 1
- else: s.tank -= 1
- var time = trip(sim, f, s, place)
- if s.scale == "planetary" and purse(sim, f, "Helium-3", s.at) >= 1: charge(sim, f, "Helium-3", 1, s.at)
- s.to = place
- s.since = sim.turn
- s.due = sim.turn + time
- return ""
-
-## A fleet at the home world can leave for the stars, and come back the same way.
-static func shift(sim, f, s):
- if s.to: return "Still under way"
- if s.scale == "planetary":
-  if not open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
-  if sim.UNITS[s.unit.kind][7] != "Space" and not trader(s) and not settler(s): return "Only spacecraft can cross between stars"
-  s.at = sim.star_of(s.at)
-  s.scale = "stellar"
- else:
-  var worlds = sim.sky(s.at)
-  if worlds.bodies.is_empty(): return "No worlds here to circle"
-  s.scale = "planetary"
-  s.at = worlds.home_body()
- return ""
+static func send_check(sim, f, s, place): return sim.Armada.send_check(sim, f, s, place)
+static func send(sim, f, s, place, strike = false): return sim.Armada.send(sim, f, s, place, strike)
+static func shift(sim, f, s, up = null): return sim.Armada.shift(sim, f, s, s.scale == "planetary" if up == null else up)
 
 static func fleet_at(f, scale, place): return state(f).fleet.filter(func(s): return s.scale == scale and s.at == place and not s.to)
 
@@ -738,7 +763,10 @@ static func in_reach(sim, f, place):
  var gx = sim.galaxy
  var here = gx.systems[gx.find(place)].pos
  if here.distance_to(gx.systems[gx.home].pos) <= REACH: return true
- for k in state(f).built: if "Relay" in state(f).built[k]: if gx.systems[gx.find(k)].pos.distance_to(here) <= REACH: return true
+ # In another galaxy the first claim is staked near its heart, or beside any star where a gate already stands.
+ var far = gx.place_of(place)
+ if far != "Home galaxy" and f.stars.get("charted", {}).has(far) and here.distance_to(gx.middle_of(far)) <= 1.6 * REACH: return true
+ for k in state(f).built: if "Relay" in state(f).built[k] or "Star gate" in state(f).built[k]: if gx.systems[gx.find(k)].pos.distance_to(here) <= REACH: return true
  return false
 
 static func claim_cost(f): return 2 + state(f).claims.size()
@@ -746,6 +774,7 @@ static func claim_check(sim, f, place):
  if held(sim, f, place): return "Already yours"
  if not f.stars.probed.has(place): return "Survey it first"
  if not in_reach(sim, f, place): return "Out of reach. Build a relay nearer"
+ for o in sim.players: if o.id != f.id and sim.Armada.holds(sim, o, "stellar", place): return "Held by " + sim.label(o.id)
  var c = claim_cost(f)
  if purse(sim, f, "Antimatter") < c: return "Needs %d antimatter at home" % c
  return ""
@@ -791,6 +820,10 @@ static func network(sim, f):
 static func beacons(sim, f):
  var out = {0: true}
  for k in state(f).built: if "Beacon" in state(f).built[k]: out[node_of(sim, k)] = true
+ for k in state(f).built: if "Cosmic loom" in state(f).built[k]:
+  var ring_ = [node_of(sim, k)]
+  for n in 2: for e in sim.cosmos.filaments: for x in [[e[0], e[1]], [e[1], e[0]]]: if x[0] in ring_ and x[1] not in ring_ and (n or x[0] == ring_[0]): ring_.append(x[1])
+  for j in ring_: out[j] = true
  return out
 
 # ---- turns
@@ -801,14 +834,14 @@ static func yields(sim, f, key):
  var total = 0
  var net = null
  for place in f.realm.built:
-  if f.realm.raid.has(place): continue
+  if still(sim, f, place): continue
   for k in f.realm.built[place]:
    var n = STRUCTURES[k][5].get(key, 0)
    if n and STRUCTURES[k][0] == "galactic":
     if net == null: net = network(sim, f)
     if not net.has(node_of(sim, place)): n = 0
    total += n
- return total
+ return total + sim.Townships.yields(sim, f, key) + sim.Starfolk.yields(sim, f, key) + sim.Finds.yields(sim, f, key)
 
 static func income(sim, f):
  var out = {"Energy": 0.0, "Antimatter": 0.0, "Dark energy": 0.0}
@@ -836,11 +869,19 @@ static func turn(sim, f):
  var net = network(sim, f) if open(sim, f, "galactic") else {}
  for k in f.stars.get("charted", {}): if net.has(node_of(sim, k)): put(sim, f, here, "Dark energy", 1.0)
  # What a work makes lies where it stands. Only filaments carry by themselves.
- for place in r.built: if not r.raid.has(place): for k in r.built[place]: for g in STRUCTURES[k][5]:
+ for place in r.built: if not still(sim, f, place): for k in r.built[place]: for g in STRUCTURES[k][5]:
   if g in ["food", "prod", "sch"] or g == "Energy" and dark: continue
+  if g in ["Gold", "culture"]:
+   if STRUCTURES[k][0] == "galactic" and not net.has(node_of(sim, place)): continue
+   if g == "Gold": sim.gain(f, "Gold", STRUCTURES[k][5][g])
+   else: sim.honor(f, STRUCTURES[k][5][g])
+   continue
   if STRUCTURES[k][0] != "galactic": put(sim, f, place, g, STRUCTURES[k][5][g])
   elif net.has(node_of(sim, place)): put(sim, f, here, g, STRUCTURES[k][5][g])
  for k in sim.Doom.ruins(sim): if sim.Doom.ruin(sim, k) == "Ignited" and sim.Doom.ruins(sim)[k].by == f.id: put(sim, f, k, "Energy", 8)
+ sim.Townships.turn(sim, f)
+ sim.Finds.turn(sim, f)
+ sim.Starfolk.pay(sim, f)
  carry(sim, f)
  sim.engineer_turn(f)
  for j in r.get("yard", []).duplicate():
@@ -850,14 +891,10 @@ static func turn(sim, f):
   raise(sim, f, j)
   start(sim, f, j.place)
  # A shipyard mends what lies beside it, and rest does the same more slowly.
- for s in r.fleet: if not s.to and s.get("flash", -9) < sim.turn - 1: s.unit.hp = mini(100, s.unit.hp + (25 if "Orbital shipyard" in stands(f, s.at) else 8))
- for s in r.fleet:
+ for s in r.fleet: if not s.to and s.get("flash", -9) < sim.turn - 1: s.unit.hp = mini(100, s.unit.hp + (25 if sim.Armada.YARD[s.scale] in stands(f, s.at) else 8) + sim.Armada.tended(sim, f, s))
+ for s in r.fleet.duplicate():
   if not s.to or s.has("route") or sim.turn < s.due: continue
-  s.at = s.to
-  s.to = ""
-  if s.scale == "planetary": f.space.probed[s.at] = true
-  elif s.scale == "stellar": f.stars.probed[s.at] = true
-  sim.log_event(f.id, "%s reached %s" % [sim.unit_name(s.unit), s.at])
+  sim.Armada.arrive(sim, f, s)
  for w in r.work.duplicate():
   if sim.turn < w.due: continue
   r.work.erase(w)
@@ -874,10 +911,12 @@ static func turn(sim, f):
 static func raids(sim, f, r, rng):
  for place in r.raid.keys():
   var force = 0.0
-  for s in fleet_at(f, "stellar", place): force += power(sim, s)
+  # Corsairs may hold a world, not only a star.
+  var here = fleet_at(f, "stellar", place) + fleet_at(f, "planetary", place)
+  for s in here: force += power(sim, s)
   if force <= 0.0: continue
   r.raid[place] -= force
-  for s in fleet_at(f, "stellar", place): s.unit.hp = maxi(10, s.unit.hp - 12)
+  for s in here: s.unit.hp = maxi(10, s.unit.hp - 12)
   if r.raid[place] > 0.0: continue
   r.raid.erase(place)
   put(sim, f, place, "Antimatter", 6)

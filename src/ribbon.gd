@@ -5,7 +5,7 @@ var g
 var shader = preload("res://art/ribbon.gdshader")
 var live = {}
 
-## `routes` maps a name to [path, colour].
+## `routes` maps a name to [path, colour], or to [[from, to], colour, plane] for a flight through the air.
 func sync(routes):
  for k in live.keys():
   if not routes.has(k):
@@ -13,12 +13,13 @@ func sync(routes):
    live.erase(k)
  for k in routes:
   var path = routes[k][0]
-  var sig = [path.duplicate(), routes[k][1], g.surface_heights.size(), is_same(g.built_tiles, g.w.tiles)]
+  var air = routes[k].size() > 2
+  var sig = [path.duplicate(), routes[k].slice(1), g.surface_heights.size(), is_same(g.built_tiles, g.w.tiles)]
   if live.has(k):
    if live[k][0] == sig: continue
    live[k][1].queue_free()
   var node = MeshInstance3D.new()
-  node.mesh = weave(path)
+  node.mesh = soar(path[0], path[1], routes[k][2]) if air else weave(path)
   node.cast_shadow = 0
   node.material_override = ShaderMaterial.new()
   node.material_override.shader = shader
@@ -158,7 +159,7 @@ func enclose(area, height = 0.2, inset = 0.0):
    var h = g.R + maxf(crest(v, loop[j][1]), crest(v, loop[j][2])) + 0.012 * size
    row.append([v * h, v * (h + height * size)])
   for j in n:
-   if not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
+   if not g.title and not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
    var a = row[j]
    var b = row[(j + 1) % n]
    var u = float(j % CUTS) / CUTS
@@ -223,16 +224,24 @@ func weave(path):
   for i in range(1, top.size() - 1): soft[i] = (top[i - 1] + top[i] * 2.0 + top[i + 1]) * 0.25
   top = soft
  var pts = []
+ for i in line.size(): pts.append(line[i] * (g.R + top[i] + 0.06 * g.cell_scale()))
+ return strip(pts)
+
+## The same ribbon thrown in an arc, for whatever flies.
+func soar(from, to, plane):
+ var pts = []
+ for k in 41: pts.append(g.arc_point(from, to, k / 40.0, plane))
+ return strip(pts)
+
+func strip(pts):
  var run = [0.0]
- for i in line.size():
-  pts.append(line[i] * (g.R + top[i] + 0.06 * g.cell_scale()))
-  if i > 0: run.append(run[-1] + pts[i].distance_to(pts[i - 1]))
+ for i in range(1, pts.size()): run.append(run[-1] + pts[i].distance_to(pts[i - 1]))
  var half = 0.1 * g.cell_scale()
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
  for i in pts.size():
   var along = pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]
-  var side = along.cross(line[i]).normalized() * half
+  var side = along.cross(pts[i].normalized()).normalized() * half
   for e in [0.0, 1.0]:
    st.set_uv(Vector2(e, run[i] / half))
    st.set_uv2(Vector2((run[-1] - run[i]) / half, 0.0))

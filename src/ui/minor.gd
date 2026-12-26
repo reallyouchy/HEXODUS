@@ -3,7 +3,9 @@ extends RefCounted
 
 const Troupe = preload("res://src/cast.gd")
 ## Every city and clan has an envoy of its own with words of its own (tools/cast_minors.py).
-static func says(app, post, which): return app.Stages.line(Troupe.of_post(app.sim, post), ["greet", "Pleased", "Angry"][which])
+static func says(app, post, which):
+ if post.has("star"): return app.Foreign.says(app.sim, post.name, ["greet", "Pleased", "Angry"][which])
+ return app.Stages.line(Troupe.of_post(app.sim, post), ["greet", "Pleased", "Angry"][which])
 
 static func draw(app, d, w, h):
  var sim = app.sim
@@ -27,7 +29,7 @@ static func draw(app, d, w, h):
  var at = [side, y]
  if city:
   _row(app, at, "Gold", row[2], "All of it for the suzerain, half for a friend at 20 relations" if rank < 2 else "All of it comes to you", ui.GOLD)
-  _row(app, at, "Legends", sim.Gifts.title(sim.Gifts.Data.STATES[row[0]]), "Suzerain only   ·   " + sim.Gifts.words("STATES", row[0]), ui.GOLD)
+  if not post.has("star"): _row(app, at, "Legends", sim.Gifts.title(sim.Gifts.Data.STATES[row[0]]), "Suzerain only   ·   " + sim.Gifts.words("STATES", row[0]), ui.GOLD)
   _row(app, at, row[5], row[5], "Suzerain only   ·   " + row[7], ui.SEA)
   _row(app, at, "Diplomacy", _votes(sim, post), "A suzerain casts them", ui.GOLD)
  else:
@@ -35,6 +37,7 @@ static func draw(app, d, w, h):
   var truce = post.truce.get(sim.active, -1) - sim.turn
   _row(app, at, "Diplomacy", "Peace with you for %d turns" % truce if truce > 0 else ("Their raiders pass you by" if bond >= row[4] else "They may raid you"), "From %d relations their raiders leave you alone" % row[4], ui.GOLD)
   _row(app, at, "Home", "Can become a city state", "At 50 relations, under your protection", ui.GOLD)
+ if post.has("star"): _row(app, at, "Space", "At " + post.star, "%s   ·   %s" % [sim.Starfolk.row(sim, post.name).leader, sim.Shadows.report(sim, id) if sim.Shadows.watching(sim, me, id) else "Send an agent to learn of its fleet"], ui.GOLD)
  _row(app, at, "Fortify", "Defense %d   ·   %d of 100 health" % [roundi(sim.Clans.guard(me, post)), post.hp], "Fields " + sim.Clans.soldier(sim, me, post).to_lower(), ui.GOLD)
  y = at[1]
  ui.rule(side, 22, y + 4, 426)
@@ -59,7 +62,7 @@ static func draw(app, d, w, h):
  # What they say, and what they want done.
  var asked = sim.Clans.quest(post, sim.active)
  var said = app.response if app.response else (asked.said if asked and asked.has("said") and asked.get("fresh", false) else says(app, post, 0))
- ui.txt(d, "“" + said + "”", 60, h - 262, 1320, 40, 24, ui.TEXT, true, 0)
+ ui.txt(d, "“" + said + "”", 60, h - (262 if asked and asked.has("text") else 236), 1320, 40, 24, ui.TEXT, true, 0)
  var favor = sim.Clans.quest(post, sim.active)
  var tall = favor and favor.has("text")
  if tall:

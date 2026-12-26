@@ -26,7 +26,7 @@ const TONES = {
  "Victory": ["7d6c4aea", "685939ee", "4d3f28f2"],
  "Defeat": ["6c6f73ea", "505357ee", "35373af2"],
  "Diplomacy": ["374255ea", "293246f0", "1c2132f4"],
- "Economy": ["a8893ae6", "866a22ec", "5b4614f2"],
+ "Economy": ["85743ee4", "75653aea", "615331f0"],
  "Knowledge": ["2f8286e4", "1f6367ea", "12444af2"],
  "Government": ["7c506de0", "683d5be6", "4d2b43ee"],
  "Legends": ["467a88e4", "376272ec", "2a4a59f2"],

@@ -5,9 +5,9 @@ var g
 ## Way of moving, what flies, how many of them, and how long the fight takes.
 const STYLE = {
 "Hunter-gatherer": ["skirmish", "spear", 3, 1.5], "Spear thrower": ["skirmish", "dart", 5, 1.6], "Stone warrior": ["rush", "", 0, 1.4], "Scout": ["creep", "", 0, 1.3],
-"Archers": ["rank", "arrow", 8, 1.7], "Ta-Seti archers": ["rank", "arrow", 12, 1.7], "Warak'aq": ["skirmish", "arrow", 7, 1.6], "Druid": ["whirl", "flame", 3, 1.9], "Javelin throwers": ["skirmish", "spear", 7, 1.5], "Fire raiders": ["skirmish", "flame", 6, 1.7],
-"Ambushers": ["creep", "", 0, 1.8], "Shield bearers": ["wall", "", 0, 1.9], "Axemen": ["whirl", "", 0, 1.5], "Spearmen": ["wall", "", 0, 1.7], "Medjay": ["wedge", "", 0, 1.4], "Immortals": ["wall", "arrow", 5, 1.9], "Sparabara": ["wall", "arrow", 7, 2.0],
-"Bronze Guard": ["wall", "", 0, 2.0], "Argive hoplite": ["wall", "", 0, 1.6], "Sacred Band": ["wedge", "", 0, 1.7], "Spartiate": ["wall", "", 0, 1.3], "Shieldmen": ["wall", "", 0, 2.1], "Terracotta guard": ["wall", "bolt", 4, 2.0], "Dagger-axemen": ["wedge", "", 0, 1.6],
+"Archers": ["rank", "arrow", 8, 1.7], "Ta-Seti archers": ["rank", "arrow", 12, 1.7], "Warak'aq": ["skirmish", "arrow", 7, 1.6], "Druid": ["whirl", "flame", 3, 1.9], "Fire raiders": ["skirmish", "flame", 6, 1.7],
+"Ambushers": ["creep", "", 0, 1.8], "Spearmen": ["wall", "", 0, 1.7], "Medjay": ["wedge", "", 0, 1.4], "Immortals": ["wall", "arrow", 5, 1.9], "Sparabara": ["wall", "arrow", 7, 2.0],
+"Spearman": ["wall", "", 0, 2.0], "Argive hoplite": ["wall", "", 0, 1.6], "Sacred Band": ["wedge", "", 0, 1.7], "Spartiate": ["wall", "", 0, 1.3], "Shieldmen": ["wall", "", 0, 2.1], "Terracotta guard": ["wall", "bolt", 4, 2.0], "Dagger-axemen": ["wedge", "", 0, 1.6],
 "Swordsmen": ["rush", "", 0, 1.5], "Legion": ["wall", "spear", 6, 1.8], "Legio X Equestris": ["wedge", "spear", 5, 1.6], "Praetorian": ["wall", "", 0, 1.5], "Gibborim": ["rush", "", 0, 1.7], "Redum": ["wedge", "", 0, 1.8], "Nim warrior": ["creep", "", 0, 1.6], "Kasir guard": ["wedge", "", 0, 1.5],
 "Samurai": ["whirl", "", 0, 1.3], "Sōhei": ["whirl", "", 0, 1.6], "Eagle warrior": ["leap", "", 0, 1.5], "Holkan": ["leap", "dart", 3, 1.6], "Impi": ["rush", "", 0, 1.1], "Toa": ["leap", "", 0, 1.8], "Mohawk warrior": ["creep", "", 0, 1.5], "Zealot": ["rush", "", 0, 1.2], "Warrior monk": ["whirl", "", 0, 1.8],
 "Huscarl": ["whirl", "", 0, 1.7], "Khevsur": ["rush", "", 0, 1.6], "Nihang": ["whirl", "", 0, 1.2], "Sarawit": ["wall", "", 0, 1.55], "Mercenary": ["wedge", "", 0, 1.9], "Pikemen": ["wall", "", 0, 2.2],

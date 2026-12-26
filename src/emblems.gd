@@ -6,10 +6,7 @@ const ICONS = {
 "Railgun team": "../production/rifle", "Plasma lancers": "../production/powered_infantry", "Hoverbikes": "../production/orbital_interceptor", "Nanite tank": "../production/battletank", "Plasma artillery": "../production/howitzer", "Hunter submersible": "../production/submarine", "Arsenal ship": "../production/battleship", "Swarm fighter": "../production/jet", "Stratospheric bomber": "../production/bomber",
 "Drum circle": "../production/festival", "Painted cave": "../production/masks", "Glass fair": "../production/market", "Philosopher's stone": "../production/lamp", "Opera season": "../production/masks", "World portrait": "../icons/Atlas", "Telegraph line": "../icons/Power", "Jazz festival": "../production/horn", "Star catalogue": "../icons/Star", "Cloud chamber": "../production/microscope", "Eclipse expedition": "../icons/Star", "Deep sea survey": "../icons/Water", "World tour": "../production/festival", "Brain atlas": "../production/microscope", "Championship": "../icons/Victory", "Deep detector": "../production/microscope", "Sleeper vault": "../production/heal", "Holographic theater": "../production/masks", "Giants' return": "../production/bone", "Virtual world": "../production/eye",
 "Ambushers": "../production/ambushers",
-"Shield bearers": "../production/shield_bearers",
 "War canoe": "../production/war_canoe",
-"Axemen": "../production/axemen",
-"Javelin throwers": "../production/javelin_throwers",
 "Dagger-axemen": "../production/dagger_axemen",
 "Boarding galley": "../production/boarding_galley",
 "Battering ram": "../production/battering_ram",
@@ -27,6 +24,8 @@ const ICONS = {
 "Marines": "../production/marines",
 "Powered infantry": "../production/powered_infantry",
 "Orbital interceptor": "../production/orbital_interceptor",
+"Mass driver barge": "../production/cannon", "Pathfinder": "../production/compass", "Colony ark": "../production/ark", "Rift scout": "../production/eye", "Galaxy seeder": "../production/tree", "Void dreadnought": "../production/battleship",
+"Space laser": "../production/bolt", "Orbital strike": "../production/spear", "Disaster engine": "../icons/Environment", "Asteroid impact": "../production/flame", "Antimatter bomb": "../production/nuke", "World breaker": "../production/drill", "Nova bomb": "../production/sunwheel", "Black hole weapon": "../production/halo", "Galaxy breaker": "../production/yinyang",
 "Escort corvette": "../production/escort_corvette",
 "Siege monitor": "../production/siege_monitor",
 "Phase skirmisher": "../production/phase_skirmisher",
@@ -93,7 +92,7 @@ const ICONS = {
 "Samurai": "../production/katana",
 "Eagle warrior": "../production/eagle",
 "Holkan": "../production/club",
-"Bronze Guard": "../production/guard",
+"Spearman": "../production/guard",
 "Legion": "../production/legion",
 "Swordsmen": "../production/legion",
 "Mercenary": "../production/legion",
@@ -573,6 +572,7 @@ const ICONS = {
 "Probe": "../production/satellite",
 "Mining station": "../production/mission",
 "Voyage": "../production/warp",
+"Survey cutter": "../production/compass", "Repair tender": "../production/wat", "Boarding sloop": "../production/sabre", "Rail destroyer": "../production/destroyer", "Drone carrier": "../production/drone", "Void raider": "../production/serpent", "Fleet tender": "../production/heal", "Lance cruiser": "../production/spear", "Star carrier": "../production/airport", "Filament runner": "../production/wings", "Hush warden": "../production/lamp", "Rift carrier": "../production/splitgate", "World ship": "../production/moons", "Moon capture": "../production/moons", "Great salvage": "../production/recycle", "Rogue world hunt": "../production/rebel", "Star fair": "../production/festival", "Star drift survey": "../production/observatory", "World gate": "../production/torii", "Star gate": "../production/splitgate", "Dome city": "../production/dome", "Star forge": "../production/forge", "Solar eye": "../production/eye", "Storm crown": "../production/crown", "Ice cathedral": "../production/basilica", "Pulsar lighthouse": "../production/lighthouse", "Library of suns": "../production/greatlibrary", "Horizon city": "../production/capital", "Painted nebula": "../production/masks", "Crown of stars": "../production/halo", "Cosmic loom": "../production/silk", "Choir of galaxies": "../production/horn", 
 }
 
 static func of(k):

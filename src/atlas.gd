@@ -35,19 +35,20 @@ func camp_under(at):
  for b in game.beasts: if camp_boxes.get(b.uid, null) and camp_boxes[b.uid].grow(4).has_point(at): return b
  return null
 
-func draw_arc_path(from, to, tint, plane):
- var line = PackedVector2Array()
- for k in 49:
-  var pt = globe.screen_at(globe.arc_point(from, to, k / 48.0, plane))
-  if pt.x < -900: continue
-  line.append(pt)
- if line.size() < 4: return
- draw_polyline(line, Color(0.02, 0.05, 0.08, 0.8), 8.0, true)
- draw_polyline(line, tint, 4.0, true)
- var tip = line[-1]
- var way = (tip - line[-3]).normalized()
- if way == Vector2.ZERO: way = Vector2.DOWN
- draw_colored_polygon(PackedVector2Array([tip + way * 5.0, tip - way * 17.0 + way.orthogonal() * 10.0, tip - way * 17.0 - way.orthogonal() * 10.0]), tint)
+## The shot or flight now shown: [from, to, colour, plane], or []. It is drawn as a ribbon like every other route.
+func shot():
+ if aim:
+  if hovered < 0 or hovered == aim.from or not ACCENT.has(aim.mode): return []
+  return [aim.from, hovered, (ATTACK if aim.mode in ["strike", "bombard"] else ACCENT[aim.mode]) if aim.spots.has(hovered) else Color("8593a0"), aim.plane]
+ if strike_from >= 0 and hovered in strike_marks[0]: return [strike_from, hovered, ATTACK, false]
+ if not walking():
+  if mover and mover in game.units and mover.get("patrol", -1) >= 0: return [mover.at, mover.patrol, ACCENT.patrol, true]
+  return []
+ var path = movement_path()
+ if path:
+  var stand = firing(path).back()
+  if stand != path.back(): return [stand, path.back(), ATTACK, false]
+ return []
 
 func draw_aim():
  var tint = ACCENT[aim.mode]
@@ -57,7 +58,6 @@ func draw_aim():
    if pt.x > -900: draw_arc(pt, 9, 0, TAU, 20, Color(tint, 0.75), 2.0, true)
  if hovered < 0 or hovered == aim.from: return
  var ok = aim.spots.has(hovered)
- draw_arc_path(aim.from, hovered, tint if ok else Color("8593a0"), aim.plane)
  var pt = globe.screen(hovered, 0.05)
  if pt.x < -900: return
  draw_arc(pt, 24, 0, TAU, 40, tint if ok else Color("8593a0"), 3.0, true)
@@ -265,6 +265,8 @@ func _draw():
   var signs = []
   if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
   if c.has("holy"): signs.append(["../production/holycity", Color("ffe9b6")])
+  # Your own agents, which nobody else sees.
+  if game.Agents.hidden(game.p, c.owner, c.at): signs.append(["../production/eye", Color("9fe8d0")])
   # Behind the name: whose culture leads here, then whose faith.
   var tail = []
   var folk = Arms.leader(game, c.culture)
@@ -306,7 +308,7 @@ func _draw():
   # Barbarian clans fly red whatever they have agreed to.
   var tone = Color("ff5a4e") if q.type == "Warden" or q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
   var mark = "../production/rebel" if q.has("rebel") or q.type == "Warden" else ("../production/free" if q.type == "Free" else "")
-  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, [[mark, tone]] if mark else [])
+  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []))
   if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
   if q.hp < 100: bar(Rect2(box.position.x, box.end.y + 3, box.size.x, 6), q.hp / 100.0, Color("e2574c").lerp(Color("79c86a"), q.hp / 100.0))
   if game.Clans.waiting(q, game.active): alarm(Vector2(box.end.x + 9, box.position.y))
@@ -373,7 +375,10 @@ func _draw():
    var delta = globe.screen(hovered, 0.08) - globe.screen(mover.at, 0.08)
    offset = Vector2(0, 44 if delta.y >= 0 else -44)
   var box = tag(last_mouse + offset, caption, ui.TEXT, 14)
-  if not previewing and hovered in game.p.seen and globe.range_now < 14:
+  var fate = verdict(path if previewing else [])
+  for k in fate[0].size() if fate else 0:
+   box = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)
+  if not fate and not previewing and hovered in game.p.seen and globe.range_now < 14:
    # What the ground may hold and what sky and water would give, on every tile alike.
    var chances = "   ·   ".join(game.Works.promise(game, hovered).map(func(e): return "%s %d%%" % e))
    box = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
@@ -387,13 +392,11 @@ func _draw():
    if gains: tag(Vector2(box.get_center().x, box.end.y + 17), "%s each turn %s" % [", ".join(gains), "for you" if mine else "to whoever holds this land"], ui.GOLD if mine else ui.SEA, 13)
  if path: draw_route(path)
  if aim: draw_aim()
- elif moving and mover.get("patrol", -1) >= 0: draw_arc_path(mover.at, mover.patrol, ACCENT.patrol, true)
  if people_marks: draw_people(people_marks)
  for id in strike_marks[0]:
   var hit = globe.screen(id, 0.1)
   draw_arc(hit, 25, 0, TAU, 36, Color("ff5b4a"), 3.0, true)
   for q in 4: draw_line(hit + Vector2.from_angle(q * PI / 2) * 19, hit + Vector2.from_angle(q * PI / 2) * 31, Color("ff5b4a"), 3.0, true)
- if strike_from >= 0 and aim == null and hovered in strike_marks[0]: draw_arc_path(strike_from, hovered, ACCENT.strike, false)
  for id in strike_marks[1]: draw_arc(globe.screen(id, 0.1), 25, 0, TAU, 36, Color("6fc3ff"), 3.0, true)
  for id in dig_marks:
   var pt = globe.screen(id, 0.2)
@@ -606,6 +609,8 @@ var supply_key = []
 var supply_line = []
 func routes():
  var out = {}
+ var flight = shot()
+ if flight: out.shot = [[flight[0], flight[1]], flight[2], flight[3]]
  if trade_city:
   var k = 0
   for row in game.Trade.calls(game, trade_city):
@@ -635,7 +640,7 @@ func routes():
   if key != supply_key:
    supply_key = key
    supply_line = game.supply_path(mover)
-  if supply_line.size() > 1: out.supply = [supply_line, Color(0.25, 0.95, 0.38)]
+  if supply_line.size() > 1: out.supply = [supply_line, Color(0.25, 0.95, 0.38) if game.supply_wait(mover) == 0 else Color(0.72, 0.85, 0.4, 0.55)]
  return out
 
 const WALK = Color(0.2, 0.86, 0.84)
@@ -671,6 +676,27 @@ func movement_path():
   if preview: return preview
  return path
 
+## How an attack on the tile under the pointer would end. See Warfare.outlook.
+var fate_key = []
+var fate_said = []
+func verdict(path):
+ if hovered < 0: return []
+ if mover == null or mover not in game.units:
+  return game.Warfare.town_outlook(game, game.city_at(strike_from), hovered) if strike_from >= 0 and hovered in strike_marks[0] and game.city_at(strike_from) else []
+ if hovered == mover.at or mover.has("trade"): return []
+ var flies = game.Strike.flies(game, mover)
+ if flies and not (aim and aim.mode == "strike" and aim.spots.has(hovered)): return []
+ var from = mover.at
+ if not flies and not game.prey(mover, hovered) and path:
+  from = firing(path).back()
+  if from == path.back(): from = path[-2] if path.size() > 1 else mover.at
+ elif not flies and game.world.near(mover.at, hovered) > game.Warfare.reach(game, mover) + 0.44: return []
+ var key = [mover.uid, from, mover.hp, mover.mp, hovered, game.turn, game.units.size(), game.p.war.size()]
+ if key != fate_key:
+  fate_key = key
+  fate_said = game.Warfare.outlook(game, mover, hovered, from)
+ return fate_said
+
 ## The way itself is a ribbon on the ground. Here go the turns it takes.
 ## The way to where the selected unit would stand to fight: all of it for hand to hand, less for bows and guns.
 func firing(path):
@@ -683,7 +709,6 @@ func firing(path):
 func draw_route(path):
  var way = firing(path)
  if way.back() != path.back():
-  draw_arc_path(way.back(), path.back(), ACCENT.strike, false)
   path = way.slice(1)
   if path.is_empty(): return
  var turns = game.path_turns(mover, path)
@@ -708,37 +733,40 @@ func flash_trade(id):
 ## What the minimap's shader needs: a rough index of tiles, their centres and neighbours, and a colour for each.
 func smooth_minimap():
  mini_seen = game.p.seen.size()
- var tiles = game.world.tiles
- var rows = ceili(tiles.size() / 64.0)
  if not mini_mat:
   mini_mat = ShaderMaterial.new()
   mini_mat.shader = preload("res://art/minimap.gdshader")
  if mini_world != game.world:
   mini_world = game.world
-  var wd = 256
-  var ht = 128
-  var ids = PackedByteArray()
-  ids.resize(wd * ht * 2)
-  var hint = 0
-  for y in ht:
-   var yy = 1.0 - 2.0 * (y + 0.5) / ht
-   var r = sqrt(maxf(0.0, 1.0 - yy * yy))
-   for x in wd:
-    var lon = ((x + 0.5) / wd - 0.5) * TAU
-    hint = game.world.locate(Vector3(sin(lon) * r, yy, cos(lon) * r), hint)
-    ids.encode_u16((y * wd + x) * 2, hint)
-  var centers = Image.create(64, rows, false, Image.FORMAT_RGBAF)
-  var links = Image.create(384, rows, false, Image.FORMAT_RF)
-  for i in tiles.size():
-   var v = tiles[i].p
-   centers.set_pixel(i % 64, int(i / 64), Color(v.x, v.y, v.z))
-   for k in mini(6, tiles[i].adj.size()): links.set_pixel(i % 64 * 6 + k, int(i / 64), Color(tiles[i].adj[k] + 1.0, 0, 0))
-  mini_mat.set_shader_parameter("ids", ImageTexture.create_from_image(Image.create_from_data(wd, ht, false, Image.FORMAT_RG8, ids)))
-  mini_mat.set_shader_parameter("centers", ImageTexture.create_from_image(centers))
-  mini_mat.set_shader_parameter("links", ImageTexture.create_from_image(links))
-  mini_mat.set_shader_parameter("spacing", tiles[0].p.distance_to(tiles[tiles[0].adj[0]].p))
+  grid(mini_mat, game.world)
  paint_minimap(mini_mat, game.p.seen)
  paint_holders()
+
+static func grid(mat, world):
+ var tiles = world.tiles
+ var rows = ceili(tiles.size() / 64.0)
+ var wd = 256
+ var ht = 128
+ var ids = PackedByteArray()
+ ids.resize(wd * ht * 2)
+ var hint = 0
+ for y in ht:
+  var yy = 1.0 - 2.0 * (y + 0.5) / ht
+  var r = sqrt(maxf(0.0, 1.0 - yy * yy))
+  for x in wd:
+   var lon = ((x + 0.5) / wd - 0.5) * TAU
+   hint = world.locate(Vector3(sin(lon) * r, yy, cos(lon) * r), hint)
+   ids.encode_u16((y * wd + x) * 2, hint)
+ var centers = Image.create(64, rows, false, Image.FORMAT_RGBAF)
+ var links = Image.create(384, rows, false, Image.FORMAT_RF)
+ for i in tiles.size():
+  var v = tiles[i].p
+  centers.set_pixel(i % 64, int(i / 64), Color(v.x, v.y, v.z))
+  for k in mini(6, tiles[i].adj.size()): links.set_pixel(i % 64 * 6 + k, int(i / 64), Color(tiles[i].adj[k] + 1.0, 0, 0))
+ mat.set_shader_parameter("ids", ImageTexture.create_from_image(Image.create_from_data(wd, ht, false, Image.FORMAT_RG8, ids)))
+ mat.set_shader_parameter("centers", ImageTexture.create_from_image(centers))
+ mat.set_shader_parameter("links", ImageTexture.create_from_image(links))
+ mat.set_shader_parameter("spacing", tiles[0].p.distance_to(tiles[tiles[0].adj[0]].p))
 
 ## Territory in the colour of its people, as far as this people knows the land.
 var holders_mark = 0
@@ -758,8 +786,9 @@ func paint_holders():
  mini_mat.set_shader_parameter("holders", ImageTexture.create_from_image(img))
 
 ## Lays the colours and rivers of some tiles on a map: those a people has seen, or all of them.
-func paint_minimap(mat, shown):
- var tiles = game.world.tiles
+func paint_minimap(mat, shown): colour(mat, globe, shown, game.world)
+static func colour(mat, globe, shown, world = null):
+ var tiles = world.tiles if world else globe.w.tiles
  var rows = ceili(tiles.size() / 64.0)
  var tints = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  var streams = Image.create(64, rows, false, Image.FORMAT_RGF)

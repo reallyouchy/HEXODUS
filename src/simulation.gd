@@ -26,6 +26,8 @@ const Trade = preload("res://src/trade.gd")
 const Treasures = preload("res://src/treasures.gd")
 const Strike = preload("res://src/strike.gd")
 const Doom = preload("res://src/doom.gd")
+const Armada = preload("res://src/armada.gd")
+const Townships = preload("res://src/townships.gd")
 const Muster = preload("res://src/muster.gd")
 const Siege = preload("res://src/siege.gd")
 const Governors = preload("res://src/governors.gd")
@@ -53,6 +55,12 @@ var congress = {}
 var hazards = Hazards.new()
 var system = StarSystem.new()
 const Aliens = preload("res://src/aliens.gd")
+const Starfolk = preload("res://src/starfolk.gd")
+const Shadows = preload("res://src/shadows.gd")
+const Agents = preload("res://src/agents.gd")
+const Tempests = preload("res://src/tempests.gd")
+const Finds = preload("res://src/finds.gd")
+const Outset = preload("res://src/outset.gd")
 ## The worlds of other stars, worked out when somebody first looks.
 var suns = {}
 func sky(name):
@@ -70,6 +78,14 @@ func star_of(place):
  var s = sky_of(place)
  return galaxy.systems[galaxy.home].name if s.own else s.star.name
 var galaxy = Galaxy.new()
+## Its stars are laid out the first time anyone looks inside.
+func enter_galaxy(gal):
+ var i = cosmos.find(gal)
+ if i <= 0 or gal in galaxy.entered: return
+ galaxy.enter(gal, cosmos.galaxies[i].kind, world.world_seed)
+ if not options.has("inside"): options.inside = []
+ if gal not in options.inside: options.inside.append(gal)
+ Starfolk.muster(self)
 var industry = Industry.new()
 var world = Planet.new()
 var lore = Knowledge.new()
@@ -432,8 +448,8 @@ func import_missing(c, k):
  return true
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
-const OBSOLETE = {"Fire raiders": ["Animism", "Ambushers"], "Ambushers": ["Metallurgy", "Axemen"], "Shield bearers": ["Machines", "Shieldmen"], "War canoe": ["Sailing", "Boarding galley"], "Axemen": ["Machines", "Shieldmen"], "Javelin throwers": ["Architecture", "Arbalest crew"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Zoology", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Zoology", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steam Engine", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Computers", "Helicopter"], "Mortar crew": ["Rocketry", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Cyborgs", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
- "Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Robotics", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steam Engine", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Bronze Guard"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Celestial Navigation", "Frigate"], "Frigate": ["Steam Engine", "Ironclad"], "Galleon": ["Steam Engine", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Rocketry", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steam Engine", "Soldiers of fortune"], "Privateer": ["Steam Engine", "Commerce raider"], "Buccaneer sloop": ["Steam Engine", "Commerce raider"], "Barbary corsair": ["Steam Engine", "Commerce raider"], "Knights": ["Zoology", "Dragoons"], "Hussars": ["Mechanization", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Bronze Guard": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steam Engine", "Riflemen"], "Riflemen": ["Television", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Refrigeration", ""], "Amphitheater": ["Movies", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Refrigeration", ""], "Windmill": ["Electricity", ""],
+const OBSOLETE = {"Fire raiders": ["Animism", "Ambushers"], "Ambushers": ["Bronze", "Spearman"], "War canoe": ["Sailing", "Boarding galley"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Zoology", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Zoology", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steam Engine", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Computers", "Helicopter"], "Mortar crew": ["Rocketry", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Cyborgs", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
+ "Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Robotics", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steam Engine", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearman"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Celestial Navigation", "Frigate"], "Frigate": ["Steam Engine", "Ironclad"], "Galleon": ["Steam Engine", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Rocketry", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steam Engine", "Soldiers of fortune"], "Privateer": ["Steam Engine", "Commerce raider"], "Buccaneer sloop": ["Steam Engine", "Commerce raider"], "Barbary corsair": ["Steam Engine", "Commerce raider"], "Knights": ["Zoology", "Dragoons"], "Hussars": ["Mechanization", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Spearman": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steam Engine", "Riflemen"], "Riflemen": ["Television", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Refrigeration", ""], "Amphitheater": ["Movies", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Refrigeration", ""], "Windmill": ["Electricity", ""],
  "Workshop": ["Automation", ""], "Bathhouse": ["Hydrology", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
  "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Fort": ["Aviation", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
 var successors = {}
@@ -480,7 +496,7 @@ var speed = 1
 var uid = 0
 var sandbox = false
 ## New-game options. civs: leader per seat; difficulty scales AI output; victories lists enabled paths.
-const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true}
+const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true, "outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
 var options = DEFAULTS.duplicate(true)
 
 func setup(s, civ, human_count, pace = 1, opts = {}):
@@ -553,6 +569,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  Wildlife.populate(self)
  active = 0
  p = players[0]
+ Outset.begin(self)
 
 ## With true-time starts a people enters history when it did in ours. The game opens in the first
 ## player's own era; those who come later arrive with what the world already knows.
@@ -613,10 +630,10 @@ func awaken(f):
 ## The calendar runs from the last ice age to the stars, slowing as history quickens.
 const CALENDAR = [[0.0, -12000], [0.10, -8000], [0.18, -5000], [0.26, -3000], [0.34, -1200], [0.42, 1], [0.50, 600], [0.57, 1100], [0.64, 1450], [0.71, 1700], [0.78, 1850], [0.85, 1960], [0.91, 2060], [0.96, 2300], [1.0, 3000]]
 func span():
- var limit = options.get("turn_limit", 320)
+ var limit = options.get("span", options.get("turn_limit", 320))
  return float(limit if limit > 0 else 320)
 func year(at = -1):
- var f = clampf((turn if at < 0 else at) / span(), 0.0, 1.6)
+ var f = clampf((turn if at < 0 else at) / span(), 0.0, 4.0)
  for k in range(1, CALENDAR.size()):
   if f <= CALENDAR[k][0] or k == CALENDAR.size() - 1:
    var a = CALENDAR[k - 1]
@@ -864,6 +881,7 @@ func post_at(id):
  return null
 
 func label(id):
+ if id >= statecraft.FAR: return galaxy.polities[id - statecraft.FAR].name
  return CIVS[players[id].civ][0] if id < players.size() else posts[id - players.size()].label
 
 func has(tech, f = null):
@@ -2289,7 +2307,7 @@ func route_value():
 ## Value grows with distance, the partner's size, goods you lack, markets and harbors. Enemy troops
 ## standing on a lane cut it until they leave.
 func lane_path(a, b):
- var sail = int(has("Seafaring")) + int(has("Sailing") and (has("Celestial Navigation") or has("Compass")))
+ var sail = int(has("Seafaring")) + int(has("Sailing") and has("Compass"))
  var key = Vector3i(a.at, b.at, sail)
  if not lane_cache.has(key): lane_cache[key] = trace_lane(a, b, sail)
  return lane_cache[key]
@@ -2500,7 +2518,15 @@ func remember(f, who, amount, note):
  f.memory.push_front("Turn %d   ·   %s" % [turn, note])
  if f.memory.size() > 6: f.memory.pop_back()
 
+## An act of war: the peace ends at once, whatever was agreed.
+func provoke(id):
+ if id == p.id or id in p.war: return
+ diplomacy(id, "Declare war")
+ if id not in p.war: p.war.append(id)
+ if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
+
 func diplomacy(id, choice, approved = false):
+ if id >= statecraft.FAR: return Starfolk.treat(self, p, galaxy.polities[id - statecraft.FAR].name, choice)
  if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
  var f = players[id] if id < players.size() else null
  if f and id >= humans and not approved and choice in ["Exchange maps", "Trade pact", "Alliance", "Make peace", "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord", "Ultimatum", "Peace with reparations", "Vassalage"]:
@@ -2644,6 +2670,7 @@ func diplomacy(id, choice, approved = false):
    if f:
     p.seen.merge(f.seen)
     f.seen.merge(p.seen)
+   elif posts[id - players.size()].has("star"): Starfolk.chart(self, p, posts[id - players.size()])
    else: see(p, posts[id - players.size()].at, 6)
  if f:
   f.opinion[p.id] = p.opinion[id]
@@ -2853,9 +2880,11 @@ func person_ready(u):
 
 ## Hunter-gatherers live off the land like soldiers do, so beyond home ground they need a supply line as well.
 func self_fed(k): return k in CIVIL and k != "Hunter-gatherer"
+## Turns until a new supply route starts to deliver.
+func supply_wait(u): return maxi(0, u.get("supply_due", 0) - turn) if u.supply != -1 else 0
 func supplied(u):
  if self_fed(u.kind) or UNITS[u.kind][7] in ["Air", "Space", "Missile"] or Gifts.can(self, players[u.owner], "nosupply"): return true
- return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and not supply_path(u).is_empty())
+ return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and supply_wait(u)==0 and not u.get("unpaid",false) and not supply_path(u).is_empty())
 
 ## Supply comes for free only inside home territory. Beyond it a route must run from a settlement center:
 ## up to 6 tiles for 1 food a turn before coinage, and up to 12 for 1 gold afterwards.
@@ -2865,7 +2894,8 @@ func supply_cost(f):
  if rule_bonus(f,"supply"):return 0
  return 2 if statecraft.active(self,"Arms limitation") else 1
 
-func supply_path(u,from=-1):
+## The way from a settlement to a unit, or [] if there is none in range. Enemies on the way can be left out of account.
+func supply_path(u,from=-1,heed=true):
  if from<0:from=u.supply
  var home_town=city_at(from)
  if home_town==null or home_town.owner!=u.owner:return []
@@ -2874,7 +2904,7 @@ func supply_path(u,from=-1):
  var sail=sailing(f)>=(1 if light(u.kind) else 2) or UNITS[u.kind][7]=="Sea"
  var hostile={}
  for v in units:
-  if v.owner in f.war:hostile[v.at]=true
+  if heed and v.owner in f.war:hostile[v.at]=true
  var parent={from:-1}
  var ring_now=[from]
  for depth in limit+1:
@@ -2890,13 +2920,19 @@ func supply_path(u,from=-1):
    for j in world.tiles[i].adj:
     if j in parent:continue
     var t=world.tiles[j]
-    if j!=u.at and (t.kind in ["Mountains","Volcano"] and not world.hallowed(j) or world.barred(j) or hostile.has(j) or (world.waterway(j) and not sail)):continue
+    if j!=u.at and (t.kind in ["Mountains","Volcano"] and not world.hallowed(j) or world.barred(j) or hostile.has(j) or (world.waterway(j) and not sail) or (t.kind=="Deep ocean" and not has("Compass",f))):continue
     parent[j]=i
     next.append(j)
   ring_now=next
  return []
 
-## Open a supply route from whichever settlement reaches the unit by the shortest road.
+## Turns to lay a route: what the way would cost this unit to walk, one turn for each movement.
+func supply_toil(u,path):
+ var n=0
+ for k in range(1,path.size()):n+=move_cost(u,path[k-1],path[k])
+ return maxi(1,n)
+
+## Open a supply route from whichever settlement can lay it soonest. It then stays until the unit is out of range.
 func establish(u):
  if self_fed(u.kind):return "Civilians need no supply route"
  if world.tiles[u.at].owner==u.owner:return "Already supplied inside your territory"
@@ -2904,26 +2940,35 @@ func establish(u):
  for c in towns(u.owner):
   if world.near(c.at,u.at)>supply_range(players[u.owner])+1.:continue
   var path=supply_path(u,c.at)
-  if path and (best.is_empty() or path.size()<best.size()):best=path
+  if path and (best.is_empty() or supply_toil(u,path)<supply_toil(u,best)):best=path
  if best.is_empty():return "No settlement within %d tiles can reach this unit"%supply_range(players[u.owner])
  u.supply=best[0]
+ u.supply_due=turn+supply_toil(u,best)
+ u.erase("unpaid")
  return ""
 
 func pay_supply(u):
  if self_fed(u.kind):u.supply=-1
  if u.supply==-1 or world.tiles[u.at].owner==u.owner:return
+ if supply_path(u,-1,false).is_empty():
+  u.supply=-1
+  u.erase("unpaid")
+  log_event(p.id,"Supply to %s was cut   ·   out of range"%unit_name(u))
+  return
+ # Nothing is owed before the route is open or while enemies stand across it.
+ if supply_wait(u)>0 or supply_path(u).is_empty():return
  var why=""
  var price=supply_cost(p)
  var from=city_at(u.supply)
- if supply_path(u).is_empty():why="out of reach"
- elif has("Currency"):
+ if has("Currency"):
   if p.stock.Gold<price:why="no gold left"
   else:p.stock.Gold-=price
  elif (at_hand(from,"Wood") if from and from.owner==p.id else held(p,"Wood"))<price:why="no wood left"
  else:spend(p,"Wood",price,from)
- if why:
-  u.supply=-1
-  log_event(p.id,"Supply to %s was cut   ·   %s"%[unit_name(u),why])
+ # The route stays, but nothing travels along it until it is paid for again.
+ if why and not u.get("unpaid",false):log_event(p.id,"Supply to %s has stopped   ·   %s"%[unit_name(u),why])
+ if why:u.unpaid=true
+ else:u.erase("unpaid")
 
 func label_city(at):
  var c=city_at(at)
@@ -2989,9 +3034,11 @@ func passable(u, id, origin = -1):
  if tile.get("bio", "") == "Sea ice": return false
  # A town that an older game let grow on a wonder can still be reached.
  if world.barred(id) and city_at(id) == null: return false
+ var here = world.tiles[origin]
+ # Nobody steers out of sight of land without a compass. Whoever is already out there may still come home.
+ if tile.kind == "Deep ocean" and here.kind != "Deep ocean" and not has("Compass", players[u.owner]): return false
  if mode == "Sea": return world.sailing_link(origin, id)
 
- var here = world.tiles[origin]
  # Nobody goes down a cliff to a boat or up one from it, not even at a town.
  if tile.water != here.water and world.edge_cliff(origin, id): return false
  if tile.water and tile.kind == "Lake" and light(u.kind) and Gifts.can(self, players[u.owner], "lakecity"): return true
@@ -3084,6 +3131,13 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
   if town.owner != u.owner: blocked[town.at] = true
  for b in beasts:
   if b.at in f.vision: blocked[b.at] = true
+ # The same rules step() goes by: armed units do not march through free towns, and an escort comes along.
+ if UNITS[u.kind][2] > 0:
+  for q in posts: if not q.get("fallen", false): blocked[q.at] = true
+ var pal = Siege.partner(self, u)
+ # Own units that have spent their moves cannot make room this turn. Go round them where that is not far.
+ var parked = {}
+ for v in units: if v.owner == u.owner and v != u and v.mp <= 0 and Siege.slot(self, v) == Siege.slot(self, u): parked[v.at] = true
  var parent = {u.at: -1}
  var dist = {u.at: 0}
  var buckets = [[u.at]]
@@ -3110,8 +3164,8 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
     var known: int = dist.get(n, 1000000)
     if spent + 1 >= known or (explored and not seen.has(n)): continue
     if n != goal and blocked.has(n): continue
-    if not passable(u, n, here): continue
-    var alt: int = spent + move_cost(u, here, n)
+    if not passable(u, n, here) or pal and not passable(pal, n, here): continue
+    var alt: int = spent + move_cost(u, here, n) + (3 if parked.has(n) else 0) + (1 if ground[n].kind == "Deep ocean" else 0)
     if alt >= known: continue
     dist[n] = alt
     parent[n] = here
@@ -3142,19 +3196,29 @@ func path_turns(u, path):
  return out
 
 ## Walk a unit along its stored route while it has moves. Stops when blocked or on arrival.
+## What stopped the last march short, for the player to read.
+var halted = ""
 func follow(u):
+ halted = ""
  var path = u.get("path", [])
  while path.size() and u.mp > 0 and u in units:
   var next = path[0]
+  # Whoever shoots does so as soon as the end of the road is in range, as the map shows.
+  if path.size() > 1 and UNITS[u.kind][3] > 1 and prey(u, path.back()):
+   halted = step(u, path.back())
+   path.clear()
+   break
   var foe = unit_at(next)
   var town = city_at(next)
   if path.size() > 1 and ((foe and foe.owner != u.owner) or (town and town.owner != u.owner)):
    path.clear()
    break
   if u.mp < mini(moves(u.owner, u.kind), move_cost(u, u.at, next)): break
-  if step(u, next) != "":
+  halted = step(u, next)
+  if halted != "":
    # A friend in the way may move on by next turn. Anything else ends the march.
-   if path.size() < 2 or Siege.mate(self, u, next) == null: path.clear()
+   if Siege.mate(self, u, next) == null: path.clear()
+   else: halted = "One of your units is in the way. This one goes on next turn"
    break
   path.pop_front()
  if path.is_empty(): u.erase("path")
@@ -3474,12 +3538,14 @@ func bombard_targets(c):
   if (v.owner in f.war or Intrigue.outlaw(self, f, v)) and v.at not in out and world.near(c.at, v.at) <= TOWN_RANGE + 0.44 and f.vision.has(v.at) and not civilian(v) and not Strike.flies(self, v) and city_at(v.at) == null: out.append(v.at)
  return out
 
+func town_blow(c, v): return maxi(4, int((12 + 5 * players[c.owner].age + armor_max(c) * 0.1) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
+
 func bombard(c, id):
  if c.get("fired", -1) == turn: return "This city has already fired this turn"
  if id not in bombard_targets(c): return "No enemy troops there within %d tiles" % TOWN_RANGE
  var v = units.filter(func(u): return u.at == id and (u.owner in players[c.owner].war or Intrigue.outlaw(self, players[c.owner], u)) and not civilian(u))[0]
  c.fired = turn
- var n = maxi(4, int((12 + 5 * players[c.owner].age + armor_max(c) * 0.1) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
+ var n = town_blow(c, v)
  v.hp -= n
  clashed(v.owner, c.at, id, -1, "Catapult" if players[c.owner].age < 8 else "Artillery", "%s fired on your %s for %d%s" % [c.name, unit_name(v).to_lower(), n, "   ·   destroyed" if v.hp <= 0 else ""])
  log_event(v.owner, "%s fired on your %s for %d" % [c.name, unit_name(v).to_lower(), n], v.at)
@@ -3716,6 +3782,7 @@ func voyage_check(kind, target):
  var sys = galaxy.systems[i]
  if kind != "Warp probe":
   if sys.habitable < 1: return "No habitable world known there"
+  if galaxy.systems[i].has("in"): return "Too far for a voyage from home. Send a craft of the galactic age"
   if not st.probed.has(target) and kind == "Warp colony": return "Survey it with a warp probe first"
  if p.stock.get("Components", 0) < v[1]: return "Needs %d spacecraft components" % v[1]
  return ""
@@ -3780,11 +3847,54 @@ func settle_check(s, tile = -1):
  if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf"]: return "Nowhere to land here"
  if not breathable(p, name) and not has("Engineered Biospheres") and not worlds(p).get(name, {}).get("patch", {}).get(tile, {}).get("dome", false): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
  if not sky_of(name).own and Realms.natives(self, p, star_of(name)): return "Another people lives here"
- for o in players: if o.id != p.id and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s already settled this place" % label(o.id)
+ for o in players: if o.id != p.id and o.id in p.war and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s lives here, and you are at war" % label(o.id)
  var wd = worlds(p).get(name, {"habitats": []})
  if wd.habitats.size() >= 6: return "%s has room for no more than 6 towns" % name
  if tile in wd.habitats: return "A town already stands here"
+ var others = neighbors(name)
+ if wd.habitats.size() + others.size() >= 9: return "%s is full. %d towns of other peoples stand here" % [name, others.size()]
+ if tile in others: return "A town of %s stands here" % label(others[tile])
  return ""
+
+## Towns of the other players on a world, by tile. A planet can be shared.
+func neighbors(name):
+ var out = {}
+ for o in players: if o.id != p.id and o.has("space"): for t in o.space.get("worlds", {}).get(name, {}).get("habitats", []): out[t] = o.id
+ return out
+
+## The towns of one people on a world, and what each is called.
+const TOWNS = ["New Arden", "Farhope", "Tala Rise", "First Light", "Solana", "Landfall", "Seren", "Haven", "Aster", "Long Watch", "Luma", "Oria", "Dara", "Meridian", "Westering", "Kestrel", "Highgate", "Morrow", "Cinder Hall", "Tidewater", "Vesper", "Halcyon", "Anchor", "Harrow", "Starfall", "Larkspur", "Beacon", "Ostia", "Candle Hill", "Far Reach"]
+## How finely another world is divided, and the direction in which each of its tiles lies from its middle.
+func world_grid(name):
+ # No world out here is larger than the one you came from.
+ var most = roundi(sqrt((world.tiles.size() - 2) / 10.0))
+ var b = sky_of(name).find(name)
+ var n = nature_of(p, name)
+ var part = n.size if n else (clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4)
+ return clampi(roundi(lerpf(7.0, most, part)), 7, most)
+var spots = {}
+func tile_spots(name):
+ var freq = world_grid(name)
+ if not spots.has(freq):
+  var bare = Planet.new()
+  bare.opts = {"freq": freq}
+  bare.lay_grid()
+  spots[freq] = PackedVector3Array(bare.tiles.map(func(t): return t.p))
+ return spots[freq]
+
+func outposts(f, place): return f.get("space", {}).get("worlds", {}).get(place, {}).get("habitats", [])
+func outpost(f, place, tile): return worlds(f).get(place, {}).get("names", {}).get(tile, TOWNS[posmod(hash([place, tile]), TOWNS.size())])
+func name_outpost(f, place, tile):
+ var used = {}
+ for o in players: for k in o.get("space", {}).get("worlds", {}): for t in outposts(o, k): if o.id != f.id or k != place or t != tile: used[outpost(o, k, t)] = true
+ var from = posmod(hash([place, tile]), TOWNS.size())
+ var wd = worlds(f)[place]
+ if not wd.has("names"): wd.names = {}
+ for j in TOWNS.size() * 4:
+  var name = TOWNS[(from + j) % TOWNS.size()] + ("" if j < TOWNS.size() else " " + str(1 + j / TOWNS.size()))
+  if not used.has(name):
+   wd.names[tile] = name
+   return
 
 func settle_world(s, tile):
  var why = settle_check(s, tile)
@@ -3792,6 +3902,7 @@ func settle_world(s, tile):
  var name = s.at
  if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
  worlds(p)[name].habitats.append(tile)
+ name_outpost(p, name, tile)
  p.space.probed[name] = true
  if sky_of(name).own: p.space.sites[name] = "Colony"
  elif not p.stars.colonies.has(star_of(name)): p.stars.colonies[star_of(name)] = turn
@@ -3809,6 +3920,7 @@ func build_habitat(name, tile):
  Realms.charge(self, p, "Components", 2, name)
  wd.habitats.append(tile)
  worlds(p)[name] = wd
+ name_outpost(p, name, tile)
  log_event(p.id, ("Town founded on " if breathable(p, name) else "Dome city raised on ") + name)
  return ""
 
@@ -4419,6 +4531,10 @@ func ai():
     launch_mission(plan[0], target)
     break
 
+## The open ocean wears down every hull, supplied or not. Merchants on their routes know the way.
+const DEEP_TOLL = 15
+func in_deep(u): return world.tiles[u.at].kind == "Deep ocean" and UNITS[u.kind][7] in ["Sea", "Land", "Armor", "Siege"] and u.kind not in ["Helicopter", "Recon drones"] and not u.has("trade")
+
 func finish_player():
  shifts.clear()
  if p.get("gov_free",0)<=turn:p.gov_offer=[]
@@ -4457,14 +4573,16 @@ func finish_player():
  if has("Currency") and p.bank > 0: p.bank += max(1, int(p.bank * 0.04))
  for u in troops(p.id):
   pay_supply(u)
+  var adrift = in_deep(u)
   if supplied(u):
-   u.hp = min(100, u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
+   if not adrift: u.hp = min(100, u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
    u.morale = min(80.0, u.get("morale", 70.0) + 3.0)
   else:
    u.hp -= roundi(Life.loss(self, u) * (0.5 if Gifts.trained(u, "forage") else 1.0))
    # A people with no home yet grows weak without food, but it does not starve to the last soul.
    if u.kind == "Hunter-gatherer" and towns(p.id).is_empty(): u.hp = maxi(u.hp, 15)
    u.morale = max(10.0, u.get("morale", 70.0) - 4.0)
+  if adrift: u.hp -= DEEP_TOLL
   var budget = pace(u) - u.get("travel_debt", 0)
   u.mp = maxi(0, budget)
   u.travel_debt = maxi(0, -budget)
@@ -4492,7 +4610,7 @@ func finish_player():
 		# A path wins only when its conditions hold for three of the people's turns in a row.
   if not p.has("streak"): p.streak = {}
   for row in standings(p):
-   var held = turn >= Life.DATA.first_claim and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
+   var held = turn >= Life.DATA.first_claim + options.get("outset_turn", 0) and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
    p.streak[row[0]] = p.streak.get(row[0], 0) + 1 if held else 0
    if held and p.streak[row[0]] == 1: log_event(p.id, "%s victory within reach   ·   hold it for three turns" % row[0])
    if p.streak[row[0]] >= 3:
@@ -4565,6 +4683,7 @@ func play_round():
     t.cooldown = max(0, t.cooldown - 1)
    omens()
    hazards.play_round(self)
+   Starfolk.round_(self)
    Wildlife.play_round(self)
    Hordes.play_round(self)
    var srng = RandomNumberGenerator.new()
@@ -4627,7 +4746,7 @@ func load_game(slot = "campaign"):
  return apply_state(f.get_var(false))
 
 ## What older campaigns called things that have another name now, or none.
-const RENAMED = {"Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers"}
+const RENAMED = {"Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
 const PEOPLE_GONE = ["Hammurabi"]
 func apply_state(a):
  reset_routes()
@@ -4676,6 +4795,7 @@ func apply_state(a):
  galaxy.aliens = options.get("aliens", true) if options is Dictionary else true
  galaxy.generate(world.world_seed)
  cosmos.generate(world.world_seed)
+ if options is Dictionary: for gal in options.get("inside", []).duplicate(): enter_galaxy(gal)
  Doom.restore(self)
  for who in players:
   lore.migrate(who)
