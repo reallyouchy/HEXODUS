@@ -11,19 +11,21 @@ var nodes = {}
 var labels = {}
 var selected = ""
 var turn_to = null
-var marker
+## Asks whether a menu lies under the pointer.
+var hidden = Callable()
 var moving = Node3D.new()
 ## One sign with a number for all the ships of one owner at a place.
 const FLEET = "Military"
 ## Whether the menus of the chosen place are put away.
 var bare = false
+var realm = preload("res://src/domains.gd").new()
 var plates = preload("res://src/spaceplates.gd").new()
 ## Whether names show, which bare names are close enough to read, and how far from the middle of a place its plate stands.
 func names_on(): return not is_instance_valid(film)
 func near(_k): return true
 func clearance(k):
  var v = nodes[k].global_position
- return clampf(cam.unproject_position(v + cam.global_basis.x * nodes[k].get_meta("wide", 0.0)).distance_to(cam.unproject_position(v)), 14.0, 190.0)
+ return clampf(cam.unproject_position(v + cam.global_basis.x * nodes[k].get_meta("wide", 0.0)).distance_to(cam.unproject_position(v)), 22.0, 190.0)
 var bounds = [1.2, 150.0]
 static var spot_tex
 static var ring_tex
@@ -36,10 +38,9 @@ func _ready():
  cam.far = 900.0
  add_child(moving)
  plates.map = self
+ realm.map = self
+ add_child(realm)
  add_child(plates)
- marker = flare(1.0, Color(1.0, 0.86, 0.47), ring())
- marker.sorting_offset = 50.0
- add_child(marker)
 
 static func spot():
  if not spot_tex:
@@ -403,19 +404,8 @@ func pick_ship(pt):
    best = id
  return best
 
-## A ring round the fleet in hand.
+## The fleet in hand, which the plates point out.
 var held = -1
-var halo
-func mark_ship(size):
- if halo == null:
-  halo = flare(1.0, Color(0.5, 1.0, 0.9), ring())
-  halo.sorting_offset = 60.0
-  add_child(halo)
- halo.visible = crew.has(held) and is_instance_valid(crew[held])
- if halo.visible:
-  halo.global_position = crew[held].global_position
-  halo.scale = Vector3.ONE * maxf(size, eased * 0.05) * (1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.005))
-
 ## Fire exchanged round a place: beams crossing, shells bursting, and a last great flash.
 func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  var stage = Node3D.new()
@@ -668,7 +658,7 @@ func lamps_out():
 
 func wipe():
  for c in get_children():
-  if c in [cam, marker, moving, plates]: continue
+  if c in [cam, moving, plates, realm]: continue
   c.queue_free()
  for c in moving.get_children(): c.queue_free()
  nodes = {}
@@ -759,10 +749,11 @@ func clear_trail():
 
 func spot_at(k): return nodes[k].global_position if nodes.has(k) else Vector3.ZERO
 
-## A ring round a place that a leg could end at, or that an enemy holds.
+## A glow behind a place that a leg could end at, or that an enemy holds.
 func mark_place(k, col, size):
  if not nodes.has(k): return
- var m = badge_of(ring(), col, size)
+ var m = badge_of(spot(), Color(col, 0.9), size * 5.0)
+ m.render_priority = 5
  nodes[k].add_child(m)
  marks.append(m)
 

@@ -159,6 +159,7 @@ func refresh_marks():
   if cosmos.find(k) < 0: continue
   plates.sign_(k, sim.Emblems.of("Settler"), Color("7deedb"))
  ships()
+ realm.claim(realm.seats(sim, self, "galactic"), 6.5, 1.8)
  var W = sim.Tempests
  for e in W.all(sim):
   if e.scale != "galactic" or cosmos.find(e.place) < 0 or not W.seen(sim, sim.p, e): continue
@@ -178,8 +179,3 @@ func refresh():
 func _process(delta):
  if not visible or cosmos == null: return
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
- mark_ship(7.0)
- marker.visible = selected != "" and nodes.has(selected)
- if marker.visible:
-  marker.position = nodes[selected].position
-  marker.scale = Vector3.ONE * maxf(6.0, eased * 0.055)

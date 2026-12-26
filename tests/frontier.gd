@@ -225,6 +225,14 @@ func run():
 	app.shut_place()
 	check(not stands.call("PlacePanel") and not stands.call("PlaceStores") and stands.call("Notice"), "menus put away, notices back")
 	await shot("menus_away", 60)
+	if not quick:
+		# The mouse beside a star: four pointers circle it, and nothing else does.
+		var map = app.starmap
+		var where = func(k): return map.cam.unproject_position(map.nodes[k].global_position)
+		var other = map.nodes.keys().filter(func(k): return k != seats[0] and not k.begins_with("_") and not map.cam.is_position_behind(map.nodes[k].global_position) and Rect2(300, 200, 800, 380).has_point(where.call(k)))[0]
+		Input.warp_mouse(where.call(other) + Vector2(16, 12))
+		await shot("star_pointer", 10)
+		check(map.plates.pointed != "", "the pointers find a star")
 	app.pick_place(seats[0])
 	check(stands.call("PlacePanel"), "and back again")
 	await shot("alarms", 60)

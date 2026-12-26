@@ -169,7 +169,9 @@ func _ready():
  starmap.visible = false
  add_child(webmap)
  webmap.visible = false
- for v in [orrery, starmap, webmap]: v.plates.ui = ui
+ for v in [orrery, starmap, webmap]:
+  v.plates.ui = ui
+  v.hidden = func(pt): return modal != "" or over_hud(pt)
  add_child(layer)
  ui.put(layer, atlas, 0, 0, 1440, 810)
  ui.put(layer, hud, 0, 0, 1440, 810)
@@ -4626,6 +4628,8 @@ func surface_panel():
 var surf_tile = -1
 func place_habitats():
  if surface == null: return
+ surface.ribbons.visible = true
+ surface.ribbons.borders(orrery.realm.lands(sim, surface.w, body_sel))
  for c in surface.actors.get_children(): c.queue_free()
  var wd = sim.worlds(sim.p).get(body_sel, {})
  for t in wd.get("habitats", []): 
@@ -4633,6 +4637,10 @@ func place_habitats():
   if sim.breathable(sim.p, body_sel): continue
   # Where nobody can breathe, the whole town stands under one dome.
   glass(town, 0.3)
+ # The towns of other peoples on the same world.
+ for f in sim.players: if f.id != sim.p.id: for t in f.get("space", {}).get("worlds", {}).get(body_sel, {}).get("habitats", []):
+  var town = new_town(t, 0, f.id)
+  if not sim.breathable(sim.p, body_sel): glass(town, 0.3)
  if sim.breathable(sim.p, body_sel): return
  for t in wd.get("patch", {}): if wd.patch[t].get("dome", false) and t < surface.w.tiles.size():
   var hub = Node3D.new()
@@ -4641,7 +4649,7 @@ func place_habitats():
   glass(hub, surface.w.spacing * surface.R * 1.25)
 
 ## A town of the space ages: a ring of low halls and slim towers round a spire, lit from inside.
-func new_town(t, _order):
+func new_town(t, _order, who = sim.p.id):
  var hub = Node3D.new()
  surface.actors.add_child(hub)
  hub.transform = Transform3D(surface.pose(surface.w.tiles[t].p), surface.place(t))
@@ -4654,7 +4662,7 @@ func new_town(t, _order):
  hub.transform.origin += up * minf(crest, 0.25)
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([body_sel, t])
- var tone = Color(sim.CIVS[sim.p.civ][7])
+ var tone = sim.tone(who)
  var steel = StandardMaterial3D.new()
  steel.albedo_color = Color("cdd6e0")
  steel.metallic = 0.35

@@ -462,6 +462,7 @@ func furnish():
    var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
    moving.add_child(shell)
    riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+ realm.claim(realm.seats(sim, self, "planetary"), 1.5, 0.4)
  # Corsairs and others who fly between these worlds, what is about to befall them, and marvels.
  for who in sim.Starfolk.ours(sim, "planetary"): for x in sim.Starfolk.row(sim, who).fleet:
   if not nodes.has(x.at): continue
@@ -603,13 +604,6 @@ func _process(delta):
  bounds[0] = maxf(0.5, near)
  distance = maxf(distance, bounds[0])
  aim(delta, at)
- mark_ship(0.5)
- marker.visible = selected != "" and nodes.has(selected)
- if marker.visible:
-  marker.global_position = nodes[selected].global_position
-  marker.scale = Vector3.ONE * maxf(size_of(selected) * 3.3, eased * 0.045)
-  marker.material_override.albedo_color.a = 0.85 if eased > size_of(selected) * 9.0 else 0.0
- if is_instance_valid(film): marker.visible = false
 
 ## Swing round to the side of a world that the star lights.
 func face_light():
