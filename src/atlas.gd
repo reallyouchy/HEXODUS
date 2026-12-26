@@ -223,7 +223,7 @@ func _draw():
  if globe.range_now < 14:
   for i in game.p.seen if globe.lens == 3 or show.res else []:
    var t = game.world.tiles[i]
-   if not t.res or t.cooldown: continue
+   if t.cooldown: continue
    var r = game.shown_res(t)
    if not r:
     # What still lies in the ground is a smaller coin, two side by side where there is oil as well as ore.
@@ -385,7 +385,8 @@ func _draw():
   if not fate and not previewing and hovered in game.p.seen and globe.range_now < 14:
    # What the ground holds, or what sky and water give, for the building being placed.
    var told = game.Works.tells(game, hovered, placing) if site_marks.has(hovered) else []
-   if told: box = tag(Vector2(box.get_center().x, box.end.y + 15), told[0], ui.GOLD if told[1] else ui.MUTED, 13)
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), told[0], ui.GOLD if told[1] else ui.MUTED, 13) if told else null
+   if more: box = more
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []

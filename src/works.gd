@@ -91,7 +91,7 @@ static func named(sim, m): return m != "" and (not sim.REVEAL.has(m) or sim.REVE
 ## The deposits still in the ground that this people can put a name to, for the map.
 static func buried(sim, id):
  var t = sim.world.tiles[id]
- if t.get("struck", false) or t.improvement or t.get("building", "") or t.get("wonder", "") or t.has("urban") or t.has("natural_id"): return []
+ if t.get("struck", false) or t.improvement or t.get("building", "") or t.get("wonder", "") or t.has("urban") or t.has("natural_id") or sim.city_at(id): return []
  var out = []
  if t.kind in ["Plains", "Hills"] and sim.has(INFRA["Mine"].tech):
   var ore = vein(sim, id)
