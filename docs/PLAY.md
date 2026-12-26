@@ -4,14 +4,13 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
-## New in 0.45.4
+## New in 0.45.5
 
-- **The council.** The hall is a half circle split down the middle, as wide as the window. Its tiers run right down to a level floor, and the president and the vice president sit side by side at the centre.
+- **The council.** The seats run all the way down to the floor of the hall on both sides. Long names are written smaller rather than cut short.
 
 ## 0.45.2
 
 - **Knowledge.** The page of each age now shows the ages around it as well, each in columns of its own with a line at the boundary and its name along the top. Every discovery has a line from its first requirement and a line to one it leads to, and both are full cards wherever they stand. Drag down for the rest of a long page, or press Fit to see all of it.
-- **The council.** The floor is laid with boards. Long names are written smaller rather than cut short.
 
 ## 0.45.1
 
