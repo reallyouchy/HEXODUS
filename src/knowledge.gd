@@ -189,7 +189,7 @@ func cost_text(name): return "%d science" % price(name)
 ## What a discovery costs in science, and nothing else. Early ones take a small band a turn or two; the last
 ## ones ask a great nation's whole output for several turns.
 const EARLY = {"Hunting & Gathering": 2, "Stone Tools": 3, "Fire": 4}
-const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 380, 560, 1430, 2220, 4270, 4800, 7500]
+const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 470, 560, 1600, 2540, 4440, 4800, 7600]
 func price(name):
  if EARLY.has(name): return EARLY[name]
  var n = nodes[name]
@@ -284,7 +284,8 @@ func advance(sim, f):
 ## The whole forest, from the first hunt to the last star. Same-age requirements move the child right,
 ## while only the primary parent determines its vertical position.
 const COLUMN = 184.0
-const ROW = 120.0
+## Eight rows of cards fill the height of the tree window at its opening size (tests/knowledge.gd), so no age should need more.
+const ROW = 112.0
 const GAP = 36.0
 
 func earlier(a, b):

@@ -17,7 +17,7 @@ const PATH = {
 "Ibn Battuta": [8, "met:4", "seen:30"], "Zheng He": [8, "tech:Compass", "coast:2"], "Kabir": [8, "tech:Literature", "build:Market"], "Joan of Arc": [8, "army:6", "build:City walls"],
 "Sandro Botticelli": [8, "gold:150", "influence:110"], "Leonardo da Vinci": [8, "tech:Anatomy", "build:Workshop"], "Nanak": [8, "towns:5", "peace:1"], "Michelangelo": [8, "build:Temple", "wonders:1"],
 "Magellan": [9, "coast:2", "seen:45"], "Martin Luther": [9, "build:Temple", "build:Library"], "Teresa of Ávila": [9, "build:Temple", "tech:Philosophy"], "Miguel de Cervantes": [9, "tech:Printing Press", "win:3"],
-"William Shakespeare": [9, "tech:Printing Press", "influence:150"], "Artemisia Gentileschi": [9, "tech:Painting", "influence:150"], "Rembrandt": [9, "gold:250", "build:Market"], "Johannes Vermeer": [9, "tech:Optics", "coast:1"],
+"William Shakespeare": [9, "tech:Printing Press", "influence:150"], "Artemisia Gentileschi": [9, "tech:Painting", "influence:150"], "Rembrandt": [9, "gold:250", "build:Market"], "Johannes Vermeer": [9, "tech:Astronomy", "coast:1"],
 "Isaac Newton": [9, "build:University", "build:Observatory"], "Antonio Vivaldi": [9, "tech:Music", "coast:1"], "Johann Sebastian Bach": [9, "build:Temple", "tech:Music"], "Adam Smith": [10, "route:4", "gold:500"],
 "Wolfgang Amadeus Mozart": [9, "build:Theater", "build:Palace"], "Katsushika Hokusai": [10, "coast:2", "tech:Printing Press"], "Ludwig van Beethoven": [10, "build:Theater", "govern:1"], "Jane Austen": [10, "tech:Printing Press", "peace:1"],
 "Frédéric Chopin": [10, "build:Theater", "influence:180"], "Ada Lovelace": [10, "build:University", "tech:Scientific Method"], "Florence Nightingale": [10, "build:Hospital", "health:70"], "Leo Tolstoy": [10, "win:4", "people:90"],

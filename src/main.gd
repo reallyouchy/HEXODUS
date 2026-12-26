@@ -3341,7 +3341,7 @@ func knowledge():
  tree_canvas = canvas
  if tree_pan == null:
   # The whole page when that can be read, otherwise as much as can be, round the chosen card.
-  tree_zoom = clampf(minf(988.0 / tree_map.size.x, 550.0 / tree_map.size.y), 0.42 if tree_age < 0 else clampf(988.0 / tree_map.size.x, 0.6, 0.74), 1.32)
+  tree_zoom = clampf(minf(988.0 / tree_map.size.x, 566.0 / tree_map.size.y), 0.42 if tree_age < 0 else 0.6, 1.32)
   tree_pan = Vector2(510, 287) - tree_map.size * tree_zoom * 0.5
   var room = Vector2(1020, 574) - tree_map.size * tree_zoom
   var card = Vector2(322 if tree_age < 0 else 510, 280) - (tree_map.pos[tree_sel] + Vector2(32, 32)) * tree_zoom
