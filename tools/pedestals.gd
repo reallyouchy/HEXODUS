@@ -13,7 +13,7 @@ func _init():
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
 	for k in names:
-		var hall = load("res://src/pedestal.gd").new(k, kinds.get(k, "Relic"))
+		var hall = load("res://src/pedestal.gd").new(k, kinds.get(k, "Artifact"))
 		hall.held = true
 		hall.turner.rotation.y = {"trundholm_sun_chariot": 0.35, "monteleone_chariot": -0.6}.get(k, -0.3)
 		vp.add_child(hall)

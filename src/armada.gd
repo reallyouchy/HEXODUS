@@ -216,7 +216,7 @@ static func shift_check(sim, f, s, up):
  if s.has("route"): return "Close its trade route first"
  if s.to: return "Still under way"
  var k = s.unit.kind
- var free = R.trader(s) or settler(s)
+ var free = R.trader(s) or settler(s) or k in sim.Treasures.DIGGERS
  if s.scale == "planetary":
   if not up: return "Already among the worlds"
   if not R.open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
@@ -334,6 +334,7 @@ static func strike(sim, f, s, place):
  var foe = all[0]
  var g = sim.players[foe.who]
  var far = place != s.at
+ sim.Strata.sky_blood(sim, place, f.id, foe.who)
  var mine = maxf(5.0, R.might(sim, f, s))
  var guard = shield(sim, g, place)
  if foe.has("works"):
@@ -439,6 +440,9 @@ static func think(sim, f):
  var R = sim.Realms
  var r = R.state(f)
  for s in r.fleet.duplicate():
+  if s.unit.kind in sim.Treasures.DIGGERS:
+   sim.Strata.sky_think(sim, f, s)
+   continue
   if s.to or s not in r.fleet or s.has("route") or s.scale == "planetary" or weapon(sim, s.unit.kind): continue
   if settler(s):
    if found_check(sim, f, s) == "":
