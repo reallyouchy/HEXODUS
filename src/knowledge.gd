@@ -81,7 +81,7 @@ func describe(clause):
   "s": return "Hold %d %s" % [n, p[1]]
   "r": return p[1] + " within reach"
   "t": return p[1] + " within reach"
-  "a": return {"forage": "Hunt or gather where there is food", "kill": "Bring down a wild animal", "shore": "Hunt or gather by a river, a wetland or the coast", "gather": "Gather", "hunt": "Hunt", "build": "Complete builds", "harvest": "Harvest", "worship": "Worship", "sow": "Sow fields", "farm": "Improve fields", "battle": "Fight battles", "voyage": "Make sea voyages", "trade": "Trade along routes"}.get(p[1], p[1].capitalize()) + (" once" if n == 1 else " %d times" % n)
+  "a": return {"forage": "Hunt or gather where there is food", "kill": "Bring down a wild animal", "shore": "Hunt or gather by a river, a wetland or the coast", "gather": "Gather", "hunt": "Hunt", "build": "Complete builds", "worship": "Worship", "farm": "Improve fields", "battle": "Fight battles", "voyage": "Make sea voyages", "trade": "Trade along routes"}.get(p[1], p[1].capitalize()) + (" once" if n == 1 else " %d times" % n)
   "p": return "1 resident" if n == 1 else "%d residents" % n
   "n": return "%d settlement%s" % [n, "" if n == 1 else "s"]
   "g": return "A settlement of stage %d" % n
