@@ -391,6 +391,8 @@ func furnish():
     for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(named(monument(k, system.ring_at if k == "Ringworld" and system.ring_at > 0.0 else nodes[system.key].get_meta("wide", SUN), tone), k), system.key)
    if not nodes.has(place) or not known.call(place): continue
    for k in r.built[place]:
+    # The home star and the home world can share a name. What belongs to the star is not hung at the world as well.
+    if place == name and place != system.key and R.STRUCTURES.get(k, [""])[0] == "stellar": continue
     if k == "Dyson swarm": swarm(tone)
     elif k in ["Space elevator", "Planet ring", "Dyson sphere"]: fix.call(named(monument(k, nodes[place].get_meta("wide", 0.2), tone), k), place)
     elif k == "Dreadmoon":

@@ -79,7 +79,14 @@ static func show(m):
  for o in sim.asks(sim.active): if mark({"ask": o}) not in gone: rows.append({"ask": o})
  for q in sim.posts:
   if sim.Clans.found(sim, p, q) and sim.Clans.waiting(q, sim.active) and mark({"post": q, "quest": sim.Clans.quest(q, sim.active)}) not in gone: rows.append({"post": q})
- for t in threats(sim, p): if t.name not in gone: rows.append({"threat": t})
+ # Dangers of one sort on one map share a square as well, so ten storms do not crowd out everything else.
+ var sorts = {}
+ for t in threats(sim, p): if t.name not in gone:
+  var key = t.icon + t.scale
+  if sorts.has(key): sorts[key].all.append(t)
+  else:
+   sorts[key] = {"threat": t, "all": [t]}
+   rows.append(sorts[key])
  # Beyond the planet the stockpile stands at the edge, so the stack stands beside it.
  var above = m.mode in ["solar", "galaxy", "cosmos"]
  var x = 1030 if above else 1378
@@ -94,6 +101,10 @@ static func show(m):
   var color = m.ui.GOLD
   var go
   var away = func():
+   if r.has("threat"):
+    p.put_away = p.get("put_away", []).slice(-40) + r.all.map(func(t): return t.name)
+    m.rebuild()
+    return
    var name = mark(r if not r.has("post") else {"post": r.post, "quest": sim.Clans.quest(r.post, sim.active)})
    p.put_away = p.get("put_away", []).slice(-40) + [name]
    m.rebuild()
@@ -101,7 +112,8 @@ static func show(m):
   if r.has("threat"):
    icon = r.threat.icon
    color = r.threat.color
-   tip = r.threat.tip
+   count = r.all.size()
+   tip = "\n".join(r.all.slice(0, 7).map(func(t): return t.tip.split("\n")[0])) if count > 1 else r.threat.tip
    go = m.fly_to.bind(r.threat.scale, r.threat.place)
   elif r.has("ask"):
    var row = sim.CIVS[sim.players[r.ask.from].civ]
