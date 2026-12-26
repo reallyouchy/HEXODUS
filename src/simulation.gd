@@ -4569,7 +4569,7 @@ func finish_player():
 		# A path wins only when its conditions hold for three of the people's turns in a row.
   if not p.has("streak"): p.streak = {}
   for row in standings(p):
-   var held = turn >= Life.DATA.first_claim and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
+   var held = turn >= Life.DATA.first_claim + options.get("outset_turn", 0) and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
    p.streak[row[0]] = p.streak.get(row[0], 0) + 1 if held else 0
    if held and p.streak[row[0]] == 1: log_event(p.id, "%s victory within reach   ·   hold it for three turns" % row[0])
    if p.streak[row[0]] >= 3:

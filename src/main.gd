@@ -1639,7 +1639,6 @@ func _unhandled_input(e):
     rebuild()
    elif modal:close()
    elif views_open: toggle_views()
-   elif route_draft: route_draft = {}; rebuild()
    elif mode in ["solar", "galaxy", "cosmos"] and (fleet_aim or doom_aim): fleet_aim = false; doom_aim = false; rebuild()
    elif mode in ["solar", "galaxy", "cosmos"] and fleet_sel >= 0: pick_fleet(-1)
    elif mode == "solar" and system_in: open_galaxy()
@@ -4073,10 +4072,8 @@ func solar_input(e):
       pick_fleet(ship)
       return
      var k = view.pick(e.position)
-     if k and route_draft and fleet_now():
-      if k in sim.Realms.markets(sim, sim.p, fleet_now()): route_draft = {"b": k, "out": "", "back": ""}
-      else: toast("Nothing to trade with at " + k)
-      rebuild()
+     if k and k in trade_ends():
+      route_to(k)
       return
      if k and doom_aim:
       doom_aim = false
@@ -4156,7 +4153,6 @@ func pick_fleet(id):
  fleet_sel = id
  fleet_aim = false
  gate_open = false
- route_draft = {}
  var s = fleet_now()
  for v in [orrery, starmap, webmap]: v.held = id
  doom_aim = false
@@ -4248,16 +4244,21 @@ func plot_space():
  if A.warship(sim, s) and A.gun(sim, s) > 0.0: v.edge(s.at, A.gun(sim, s), Color(1.0, 0.4, 0.3, 0.45))
  for k in A.within(sim, s): v.mark_place(k, Color(0.49, 0.93, 0.86, 0.8), 0.00022)
  if A.warship(sim, s) and sim.p.war: for k in A.hostile(sim, sim.p, s): v.mark_place(k, Color("ff5a40"), 0.0003)
- if route_draft and route_draft.b in sim.Realms.markets(sim, sim.p, s): v.chart([s.at, route_draft.b], [sim.Realms.haul(sim, s.at, route_draft.b)], Color("ffdc78"))
+ for k in trade_ends(): v.mark_place(k, Color("ffdc78"), 0.0003)
 
 ## The way to the place under the pointer, with the turns it takes and what would come of it.
 var space_hover = ""
 func weigh_course(v, k):
  if k == space_hover: return
  space_hover = k
+ if is_instance_valid(deal_box): deal_box.queue_free()
+ deal_box = null
  var s = fleet_here()
- if s == null or s.to or route_draft: return
+ if s == null or s.to: return
  v.clear_trail()
+ if k in trade_ends():
+  deal_box = RealmUI.deal(self, s, k)
+  return v.chart([s.at, k], [sim.Realms.haul(sim, s.at, k)], Color("ffdc78"))
  if k == "" or k == s.at: return
  var A = sim.Armada
  if doom_aim:
@@ -4286,17 +4287,20 @@ func fleet_bombard(c):
  var why = sim.Realms.bombard(sim, sim.p, s, c)
  if why == "": orrery.strike(at, true)
  realm_done(why, "%s burns under fire from the sky" % c.name, "impact")
-## A trade route being weighed up: where to, and what each way. Empty when there is none.
-var route_draft = {}
-func route_begin():
- route_draft = {} if route_draft else {"b": place_now(), "out": "", "back": ""}
- rebuild()
-func route_start():
+## Where an idle merchant in hand could open a route to. It has to stand in a settlement of its own people.
+var deal_box = null
+func trade_ends():
+ var s = fleet_here()
+ if s == null or s.to or s.has("route") or fleet_aim or not sim.Realms.trader(s) or not sim.Realms.settlement(sim, sim.p, s.scale, s.at): return []
+ return sim.Realms.markets(sim, sim.p, s)
+## A click on such a place starts the route, and the merchant goes about its business.
+func route_to(k):
  var s = fleet_now()
- if s == null: return
- var why = sim.Realms.open_route(sim, sim.p, s, route_draft.b, route_draft.out, route_draft.back)
- if why == "": route_draft = {}
- realm_done(why, "%s   ↔   %s" % [s.at, s.to], "trade")
+ var why = sim.Realms.open_route(sim, sim.p, s, k)
+ if why: return realm_done(why, "")
+ var words = "%s   ↔   %s" % [s.route.a, s.route.b]
+ pick_fleet(-1)
+ realm_done("", words, "trade")
 func route_stop():
  var s = fleet_now()
  if s: sim.Realms.close_route(sim, sim.p, s)
@@ -5746,7 +5750,7 @@ const GUIDE = [
 
 Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. A right click sends the unit, and a right click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
 
-Every world keeps its own stores. Goods move only when a merchant carries them: build one in a world's production list and give it a route between two places. It shows what the route will bring before you confirm.
+Every world keeps its own stores. Goods move only when a merchant carries them: build one in a world's production list and select it in one of your settlements. Every place it can trade with is marked in gold. Point at one to see what the route would bring, and click it to start.
 
 To settle, build a settler in the same list, send it to a world or moon, choose the ground and land. Where the air is bad the town stands under a dome and needs future technology.
 

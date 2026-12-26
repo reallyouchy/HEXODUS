@@ -11,6 +11,7 @@ func rest(n): for k in n: await process_frame
 func shot(name, n = 20):
 	await rest(n if not quick else 2)
 	if quick or DisplayServer.get_name() == "headless": return
+	if is_instance_valid(app.notice): app.notice.queue_free()
 	RenderingServer.render_loop_enabled = true
 	await rest(3)
 	await RenderingServer.frame_post_draw
@@ -86,6 +87,24 @@ func run():
 	app.city_tab = "Trade"
 	app.fly_to("stellar", F.row(sim, port).seat)
 	await shot("contacts", 60)
+	# A merchant starts a route from a settlement with one click, and nowhere else.
+	var dock = F.row(sim, port).seat
+	D.spawn(app, 0, "Merchant", "stellar", dock)
+	check(app.trade_ends().is_empty() and R.route_check(sim, p, p.realm.fleet.back(), seats[0]) != "", "not outside a settlement")
+	p.realm.fleet.pop_back()
+	D.spawn(app, 0, "Merchant", "stellar", seats[0])
+	var trader = p.realm.fleet.back()
+	app.pick_fleet(trader.unit.uid)
+	check(dock in app.trade_ends(), "a free port trades")
+	app.starmap.distance = 26.0
+	app.pick_place(dock)
+	await rest(50 if not quick else 2)
+	app.space_hover = ""
+	app.weigh_course(app.starmap, dock)
+	check(is_instance_valid(app.deal_box), "box over the destination")
+	await shot("route", 10)
+	app.route_to(dock)
+	check(trader.has("route") and app.fleet_sel < 0, "route started and let go")
 	# A fight with a corsair, then its den.
 	D.spawn(app, 0, "Star cruiser", "stellar", F.row(sim, gang).seat)
 	var ship = p.realm.fleet.back()
@@ -201,6 +220,7 @@ func run():
 ## All the new shapes in rows, to be looked at.
 func gallery():
 	if quick: return
+	app.open_galaxy()
 	var S = load("res://src/shipwright.gd")
 	for set_ in [S.LOOKS.values() + S.WORKS.values(), ["Crystalline", "Swarm", "Cephalid", "Radial", "Rooted", "Serpent", "Myriapod", "Machine", "Shelled", "Winged"]]:
 		app.starmap.tags = {}

@@ -18,8 +18,7 @@ static func top(app, scale):
  if goal: ui.btn(app.hud, "Travel to %s   ›" % goal, 580, 100, 280, 42, app.travel, 1, app.travel_words(), 17, true)
  ui.btn(app.hud, "End turn", 1186, 722, 236, 70, app.space_turn, 1, "Space or Enter", 24, true)
  corner(app)
- if app.route_draft: route(app)
- if not app.debug_on and not app.route_draft: alarms(app, scale)
+ if not app.debug_on: alarms(app, scale)
  fleet(app, scale)
 
 ## The four maps, from the ground to the web, let down from the Space button.
@@ -131,48 +130,33 @@ static func lies_here(app, a, place, y):
  y = squares(app, a, lies, y, place)
  return y + 44
 
-## A trade route before it is agreed: where to, what each way, and what it would come to.
-static func route(app):
+## What a route to the place under the pointer would bring, in a box over that place.
+static func deal(app, s, place):
  var ui = app.ui
  var sim = app.sim
  var R = sim.Realms
- var f = sim.p
- var s = app.fleet_now()
- var q = app.route_draft
- if s == null or not R.trader(s): return
- var ends = R.markets(sim, f, s)
- var d = ui.panel(app.hud, 366, 420, 718, 224, ui.INK, ui.GOLD, 6)
- d.name = "RouteDraft"
- ui.txt(d, "Trade route", 16, 8, 200, 32, 20, ui.PALE, true)
- ui.glyph(d, "Close", 677, 7, 33, 31, func(): app.route_draft = {}; app.rebuild(), "Leave it", 2, 16)
- if ends.is_empty():
-  ui.txt(d, "Nowhere to trade with yet. Build on another world, settle one, or meet someone who lives there.", 16, 52, 680, 60, 15, ui.MUTED, false, 0, true)
-  return
- if q.b not in ends: q.b = ends[0]
- ui.txt(d, "%s   to" % s.at, 16, 47, 190, 30, 15, ui.TEXT)
- ui.choose(d, 206, 44, 240, 34, ends, ends.find(q.b), func(i): q.b = ends[i]; q.out = ""; q.back = ""; app.rebuild(), "Choose here, or click a place on the map")
- var plan = R.forecast(sim, f, s, q.b, q.out, q.back)
+ var plan = R.forecast(sim, sim.p, s, place)
+ var why = R.route_check(sim, sim.p, s, place)
+ var at = app.space_view().cam.unproject_position(app.space_view().spot_at(place))
+ var d = ui.panel(app.hud, clampf(at.x - 165, 372, 742), clampf(at.y - 212, 112, 440), 330, 176, ui.INK, ui.GOLD, 5, false)
+ d.name = "RouteDeal"
+ d.z_index = 18
+ ui.fit(ui.txt(d, "%s   ↔   %s" % [s.at, place], 14, 7, 302, 28, 17, ui.PALE, true), 300)
+ ui.txt(d, "Round trip %s" % turns(plan.turns), 14, 36, 150, 22, 14, ui.MUTED)
+ ui.txt(d, "+%d gold" % plan.gold + ("   +%d science" % plan.science if plan.science else ""), 150, 36, 166, 22, 14, ui.GOLD, false, 2)
  for j in 2:
-  var from = [s.at, q.b][j]
-  var key = ["out", "back"][j]
-  ui.txt(d, ["OUTWARD", "HOMEWARD"][j], 16 + 350 * j, 88, 120, 22, 13, ui.GOLD)
-  if j == 1 and plan.with:
-   ui.txt(d, "The %s pay in gold and knowledge" % plan.with, 366, 112, 330, 24, 14, ui.TEXT)
-   continue
-  var goods = R.lying(sim, f, from).keys()
-  ui.choose(d, 116 + 350 * j, 84, 214, 30, ["Whatever is spare"] + goods, goods.find(q[key]) + 1, func(i): q[key] = "" if i == 0 else goods[i - 1]; app.rebuild(), "What to carry this way")
-  var x = 16 + 350 * j
-  if plan[key].is_empty(): ui.txt(d, "Nothing to carry yet. It sails, and loads when there is.", x, 120, 330, 24, 13, ui.MUTED)
-  for m in plan[key]:
-   ui.icon(d, {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}.get(m, "res/" + m), x, 121, 24)
-   ui.txt(d, "%d %s" % [plan[key][m], m.to_lower()], x + 30, 121, 134, 26, 14, ui.PALE)
-   x += 164
- ui.block(d, 16, 158, 686, 1, ui.LINE)
- var sum = "Every %d turns" % plan.turns + "   ·   +%d gold" % plan.gold + ("   ·   +%d science   ·   their goods reach your cities" % plan.science if plan.science else "")
- ui.txt(d, "PROJECTED", 16, 164, 100, 22, 13, ui.GOLD)
- ui.fit(ui.txt(d, sum, 16, 184, 490, 28, 15, ui.SEA), 488)
- var why = R.route_check(sim, f, s, q.b)
- ui.btn(d, "Open route", 530, 172, 172, 40, app.route_start if why == "" else Callable(), 1 if why == "" else 4, why, 17)
+  var load_ = plan[["out", "back"][j]]
+  ui.txt(d, ["Carries out", "Brings back"][j], 14, 62 + 30 * j, 96, 24, 13, ui.MUTED)
+  if load_.is_empty():
+   ui.txt(d, ("Gold and knowledge" if plan.with else "Coin of the free port") if j and (plan.with or R.port_at(sim, place)) else ("Goods for their market" if R.port_at(sim, place) else "Nothing to spare yet"), 112, 62 + 30 * j, 206, 24, 13, ui.TEXT)
+  var x = 112
+  for m in load_:
+   ui.icon(d, {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}.get(m, "res/" + m), x, 60 + 30 * j, 22).tooltip_text = m
+   ui.txt(d, str(int(load_[m])), x + 27, 62 + 30 * j, 60, 24, 14, ui.PALE)
+   x += 70
+ ui.block(d, 14, 126, 302, 1, ui.LINE)
+ ui.fit(ui.txt(d, why if why else "Click it to start this route", 14, 134, 302, 28, 15, Color("ff9783") if why else ui.SEA, false, 1), 300)
+ return d
 
 ## The small map, where the planet's own small map stands.
 static func corner(app):
@@ -688,7 +672,7 @@ static func trade(app, a, scale, place):
  var near = R.home(sim, place)
  var fleet_ = R.state(f).fleet
  for s in fleet_.filter(func(s): return R.trader(s) and not s.has("route") and not s.to and s.scale == scale):
-  ui.btn(a, "Merchant at %s   ·   choose a route" % s.at, 4, y, 304, 38, func(): app.pick_fleet(s.unit.uid); app.route_begin(), 1, "Take this merchant in hand and weigh a route", 13)
+  ui.btn(a, "Merchant at %s   ·   choose a route" % s.at, 4, y, 304, 38, app.pick_fleet.bind(s.unit.uid), 1, "Take this merchant in hand. Every place it can trade with is marked in gold", 13)
   y += 44
  ui.txt(a, "TRADE ROUTES", 8, y, 288, 24, 13, ui.GOLD)
  y += 28
@@ -741,7 +725,7 @@ static func fleet(app, scale):
   if s.has("route"):
    words = "%s   ↔   %s   ·   %s   ·   %s in %s" % [s.route.a, s.route.b, aboard(s), s.to, turns(maxi(1, s.due - sim.turn))]
    acts = [["Close", "End the trade route", app.route_stop, 0, "The cargo is put down and the merchant is free again."]]
-  else: acts.append(["res/Gold" if ResourceLoader.exists("res://art/icons/res/Gold.svg") else "Trade", "Open a trade route", app.route_begin if not s.to else Callable(), 3 if app.route_draft else 1, "Choose where to trade, what to carry, and see what it would earn."])
+  elif not s.to: words = "Point at a place marked in gold to weigh a route, then click it to start." if R.settlement(sim, f, scale, s.at) else "Bring this merchant into a settlement of yours to open a trade route."
  var folk = R.settler(s)
  if folk:
   if not s.to: words = "Settlers. Send them to a world, a star or a galaxy where nobody lives, and settle it."

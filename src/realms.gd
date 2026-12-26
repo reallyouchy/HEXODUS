@@ -213,6 +213,11 @@ static func trader(s): return s.unit.kind == "Merchant"
 static func settler(s): return s.unit.kind in ["Settler", "Colony ark", "Galaxy seeder"]
 
 ## Where a merchant could trade from the place it lies at.
+## Merchants set out from a settlement: home, or a place where people of yours live.
+static func settlement(sim, f, scale, place): return home(sim, place) or sim.Armada.holds(sim, f, scale, place)
+static func port_at(sim, place):
+ var n = sim.Starfolk.at(sim, place)
+ return n != "" and sim.Starfolk.row(sim, n).kind == "port"
 static func markets(sim, f, s):
  if s.to: return []
  var out = []
@@ -226,6 +231,7 @@ static func markets(sim, f, s):
  else:
   var hub = sim.galaxy.systems[sim.galaxy.home].name
   var towns = [hub] + depots(sim, f)
+  for n in sim.Starfolk.ours(sim, "stellar"): if port_at(sim, sim.Starfolk.row(sim, n).seat) and sim.Starfolk.known(sim, f, n) and not sim.Starfolk.hostile(sim, f, n) and sim.Starfolk.row(sim, n).seat != s.at: towns.append(sim.Starfolk.row(sim, n).seat)
   for n in sim.ties.contacts(f):
    var q = sim.galaxy.polity(n)
    if q and q.has("home"): towns.append(sim.galaxy.systems[q.home].name)
@@ -236,12 +242,15 @@ static func markets(sim, f, s):
 static func route_check(sim, f, s, b):
  if not trader(s): return "Only merchants trade"
  if s.to: return "Still under way"
+ if not settlement(sim, f, s.scale, s.at): return "Bring the merchant into a settlement of yours first"
  if b not in markets(sim, f, s): return "Nothing to trade with there" if b != s.at else "Choose another place"
  return "Requires Reusable Heavy-Lift Spacecraft" if s.scale == "planetary" and b != "Star" and kind(sim, "planetary", b) not in ["Home", "Moon"] and not sim.has("Reusable Heavy-Lift Spacecraft", f) else ""
 
 ## What a merchant would take from one end to the other: the good asked for, or whatever that end has most to spare.
 static func cargo(sim, f, a, b, want = ""):
  var out = {}
+ # A free port buys whatever comes with coin of its own, and keeps no store of yours.
+ if port_at(sim, a) or port_at(sim, b): return out
  var lies = lying(sim, f, a)
  if want: 
   if lies.get(want, 0) >= 1: out[want] = mini(LOAD, lies[want])
@@ -276,7 +285,7 @@ static func forecast(sim, f, s, b, out_ = "", back = ""):
  return {"turns": time * 2, "out": cargo(sim, f, a, b, out_), "back": {} if them else cargo(sim, f, b, a, back), "gold": (8 + 4 * time) * deal if them else takings(sim, a, b), "science": (6 + 3 * sim.Aliens.age(sim, them)) * deal if them else 0, "with": them.name if them else ""}
 
 ## Gold a round trip between two of your own places brings.
-static func takings(sim, a, b): return haul(sim, a, b) * (8 if sim.cosmos.find(a) >= 0 and sim.cosmos.find(b) >= 0 else 2)
+static func takings(sim, a, b): return haul(sim, a, b) * (8 if sim.cosmos.find(a) >= 0 and sim.cosmos.find(b) >= 0 else 2) + (10 if port_at(sim, a) or port_at(sim, b) else 0)
 
 static func open_route(sim, f, s, b, out_ = "", back = ""):
  var why = route_check(sim, f, s, b)
