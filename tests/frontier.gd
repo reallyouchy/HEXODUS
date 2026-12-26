@@ -1,0 +1,229 @@
+extends SceneTree
+## The other powers of space, its disasters and discoveries, gates, other galaxies, shared worlds and the space starts.
+## OUT=/tmp/shots xvfb-run -a godot --path . --fixed-fps 60 --script tests/frontier.gd   RULES=1 skips the pictures.
+var app
+var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
+var quick = OS.get_environment("RULES") != ""
+func _initialize():
+	call_deferred("run")
+	create_timer(170.0 if quick else 500.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
+func rest(n): for k in n: await process_frame
+func shot(name, n = 20):
+	await rest(n if not quick else 2)
+	if quick or DisplayServer.get_name() == "headless": return
+	RenderingServer.render_loop_enabled = true
+	await rest(3)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.88)
+	RenderingServer.render_loop_enabled = false
+	print("SHOT ", name)
+func check(ok, what):
+	if not ok:
+		print("ERROR: failed ", what)
+		quit(1)
+	assert(ok)
+func run():
+	root.size = Vector2i(1440, 810)
+	RenderingServer.render_loop_enabled = false
+	app = load("res://Main.tscn").instantiate()
+	root.add_child(app)
+	await process_frame
+	app.show_title()
+	app.open("Setup")
+	app.setup_tab = 4
+	app.space = {"outset": 3, "spread": 1, "home_look": 1, "ports": 2, "corsairs": 2}
+	app.rebuild()
+	await shot("setup_space")
+	app.launch()
+	for n in 1500:
+		await process_frame
+		if app.sim and app.g.w == app.sim.world and app.mode != "title": break
+	app.arrive()
+	var sim = app.sim
+	var p = sim.p
+	app.calm = true
+	app.debug_on = false
+	var R = sim.Realms
+	var A = sim.Armada
+	var F = sim.Starfolk
+	var D = app.SpaceDebug
+	print("turn ", sim.turn, " ", sim.date())
+	check(sim.age_at(sim.turn) == 14, "calendar")
+	check(p.age == 14 and p.age == 14 and R.open(sim, p, "galactic"), "galactic start")
+	check(sim.towns(0).size() == 1 and p.realm.fleet.size() >= 6, "capital and fleet %d %d" % [sim.towns(0).size(), p.realm.fleet.size()])
+	var seats = sim.players.map(func(f): return f.stars.colonies.keys()[0])
+	check(seats[0] != seats[1] and seats[1] != seats[2], "own stars " + str(seats))
+	var stats = {}
+	for n in F.all(sim): stats[F.row(sim, n).kind] = stats.get(F.row(sim, n).kind, 0) + 1
+	print("powers ", stats)
+	check(stats.get("empire", 0) >= 8 and stats.get("port", 0) >= 5 and stats.get("corsair", 0) >= 4, "powers mustered")
+	await shot("alien_home", 40)
+	# Two peoples share a world, and war closes it.
+	var foe = sim.players[1]
+	var world_ = p.space.sites.keys()[0]
+	D.spawn(app, 0, "Settler", "planetary", world_)
+	check(sim.settle_world(p.realm.fleet.back(), 5) == "", "a town there")
+	sim.active = 1; sim.p = foe
+	D.spawn(app, 1, "Settler", "planetary", world_)
+	check(sim.settle_check(foe.realm.fleet.back(), 5) != "", "same ground refused")
+	check(sim.settle_world(foe.realm.fleet.back(), 9) == "", "a second people on that world " + sim.settle_check(foe.realm.fleet.back(), 9))
+	sim.active = 0; sim.p = p
+	D.own(sim, foe, "planetary", world_)
+	check(A.holds(sim, p, "planetary", world_) and A.holds(sim, foe, "planetary", world_), "both live there")
+	# Diplomacy.
+	var port = F.ours(sim, "stellar").filter(func(n): return F.row(sim, n).kind == "port")[0]
+	var gang = F.ours(sim, "stellar").filter(func(n): return F.row(sim, n).kind == "corsair")[0]
+	var realm = F.ours(sim, "stellar").filter(func(n): return F.row(sim, n).kind == "empire" and sim.Aliens.starfaring(sim, sim.galaxy.polity(n)))[0]
+	for n in [port, gang, realm]: D.meet(sim, p, n)
+	p.stock.Gold = 5000
+	for n in 3: check(F.act(sim, p, port, "envoy") == "", "envoy")
+	check(F.patron(sim, port) == 0 and port in F.ports(sim, p), "patron")
+	check(F.act(sim, p, gang, "ransom") == "" and not F.hostile(sim, p, gang), "ransom")
+	F.row(sim, gang).truce.clear()
+	check(F.act(sim, p, realm, "gift") == "" and F.act(sim, p, realm, "war") == "" and F.hostile(sim, p, realm), "war with an empire")
+	for n in 3: F.launch(sim, realm)
+	app.open_galaxy()
+	app.city_tab = "Trade"
+	app.fly_to("stellar", F.row(sim, port).seat)
+	await shot("contacts", 60)
+	# A fight with a corsair, then its den.
+	D.spawn(app, 0, "Star cruiser", "stellar", F.row(sim, gang).seat)
+	var ship = p.realm.fleet.back()
+	F.launch(sim, gang)
+	check(A.strike_check(sim, p, ship, ship.at) == "", "can strike " + A.strike_check(sim, p, ship, ship.at))
+	print(A.odds(sim, p, ship, ship.at))
+	for n in 40:
+		if not F.live(sim, gang): break
+		ship.erase("spent"); ship.unit.hp = 100; ship.tank = 3
+		A.strike(sim, p, ship, ship.at)
+	check(not F.live(sim, gang) and p.realm.get("sunk", 0) > 0, "den burned")
+	app.fly_to("stellar", F.row(sim, realm).seat)
+	app.starmap.distance = 14.0
+	await shot("empire", 90)
+	# Craft classes.
+	check(A.edge("Orbital interceptor", "Boarding sloop") > 1.0 and A.edge("Boarding sloop", "Orbital interceptor") == 1.0, "classes")
+	# Another galaxy, with stars and peoples of its own, reached by ship and by gate.
+	var near = sim.cosmos.galaxies.filter(func(g): return g.name != "Home galaxy")
+	near.sort_custom(func(a, b): return a.pos.length() < b.pos.length())
+	for e in [["Spiral", "spiral"], ["Elliptical", "elliptical"], ["Irregular", "irregular"]]:
+		var all = near.filter(func(g): return g.kind == e[0])
+		if all.is_empty(): continue
+		app.open_galaxy(all[0].name)
+		app.starmap.distance = 80.0
+		await shot("galaxy_" + e[1], 60)
+	var gal = near[0].name
+	var before = sim.galaxy.polities.size()
+	app.open_galaxy(gal)
+	check(sim.galaxy.inside(gal).size() > 20 and app.starmap.gal == gal and app.starmap.nodes.size() > 20, "inside " + gal)
+	D.spawn(app, 0, "Star cruiser", "galactic", gal)
+	var scout = p.realm.fleet.back()
+	scout.scale = "galactic"
+	check(A.shift(sim, p, scout, false) == "" and scout.scale == "stellar" and sim.galaxy.place_of(scout.at) == gal, "into " + gal)
+	var home_star = sim.galaxy.systems[sim.galaxy.home].name
+	D.raise(sim, p, home_star, "Star gate")
+	D.raise(sim, p, scout.at, "Star gate")
+	var hop = A.way(sim, p, scout, home_star)
+	check(hop.size() == 1 and hop[0][1] == 1, "gate " + str(hop))
+	app.pick_fleet(scout.unit.uid)
+	app.gate_step()
+	app.redraw_realm()
+	app.starmap.distance = 7.0
+	await shot("gate", 90)
+	# Sky: every disaster runs its course, and every marvel has a place.
+	print("marvels ", sim.Finds.marvels(sim))
+	for k in sim.Tempests.KINDS:
+		var row = sim.Tempests.KINDS[k]
+		var spots = A.places(sim, row[0], {"planetary": sim.system.bodies[2].name, "stellar": home_star, "galactic": "Home galaxy"}[row[0]]).filter(func(n): return R.kind(sim, row[0], n) in row[1] and not R.home(sim, n))
+		if k == "Supernova": spots = spots.filter(func(n): return sim.galaxy.systems[sim.galaxy.find(n)].kind == "Star" and F.at(sim, n) == "")
+		if spots.is_empty(): continue
+		D.own(sim, p, row[0], spots[0])
+		var e = sim.Tempests.brew(sim, k, spots[0])
+		e.due = sim.turn + 2
+		e.until = e.due + row[3]
+	for n in 11: sim.next_turn()
+	check(sim.turn == 331 and sim.winner < 0 and sim.p == p, "nobody wins at once")
+	check(sim.Doom.ruins(sim).values().any(func(r): return r.kind == "Neutron star"), "supernova leaves an ember")
+	var finds = A.places(sim, "stellar", home_star).filter(func(k): return sim.Finds.at(sim, "stellar", k) != "")
+	check(finds.size() > 5, "discoveries")
+	for k in finds.slice(0, 12):
+		ship.at = k; ship.to = ""; ship.unit.hp = 100
+		sim.Finds.open(sim, p, ship)
+	for row in sim.Tempests.KINDS.values(): check(ResourceLoader.exists("res://art/production/%s.svg" % row[9]), "sign " + row[9])
+	for row in sim.Finds.MARVELS.values(): check(ResourceLoader.exists("res://art/production/%s.svg" % row[3]), "sign " + row[3])
+	# Every work and craft, side by side.
+	for k in R.STRUCTURES: check(sim.Emblems.ICONS.has(R.STRUCTURES[k][7]) or ResourceLoader.exists("res://art/icons/%s.svg" % R.STRUCTURES[k][7]), "sign of " + k)
+	app.open_galaxy()
+	app.pick_fleet(-1)
+	for tab in 8:
+		app.debug_on = true
+		D.tab = tab
+		app.rebuild()
+		await rest(1)
+	app.debug_on = false
+	sim.Tempests.brew(sim, "Ion storm", seats[0]).due = sim.turn + 1
+	app.fly_to("stellar", seats[0])
+	await shot("alarms", 60)
+	if not quick:
+		for k in ["Star gate", "Library of suns", "Star shield"]: D.raise(sim, p, seats[0], k)
+		app.fly_to("stellar", seats[0])
+		app.redraw_realm()
+		app.starmap.distance = 6.0
+		await shot("star_works", 60)
+		var far = near[1].name
+		D.own(sim, p, "galactic", far)
+		for k in ["Filament gate", "Crown of stars", "Cosmic loom", "Void shield"]: D.raise(sim, p, far, k)
+		sim.Tempests.brew(sim, "Quasar flare", far).due = sim.turn
+		app.fly_to("galactic", far)
+		app.redraw_realm()
+		app.webmap.distance = 34.0
+		await shot("web_works", 60)
+		var hub = sim.system.bodies[2].name
+		for k in ["World gate", "Freeport", "Deflector array", "Fleet academy"]: D.raise(sim, p, hub, k)
+		for k in ["Survey cutter", "Drone carrier", "Rail destroyer", "Boarding sloop"]: D.spawn(app, 0, k, "planetary", hub)
+		app.open_solar()
+		app.fly_to("planetary", hub)
+		app.orrery.distance = 2.2
+		await shot("solar_works", 60)
+	await gallery()
+	# The rest of them go on playing, and it all comes back from a file.
+	for n in 25:
+		sim.next_turn()
+		if sim.winner >= 0: break
+	print("news ", p.events.slice(-14))
+	print("fleets ", F.all(sim).keys().map(func(n): return [n, F.row(sim, n).fleet.size(), F.row(sim, n).stars.size()]))
+	var kept = sim.to_bytes()
+	var again = sim.get_script().new()
+	check(again.from_bytes(kept), "loads")
+	check(again.galaxy.entered == sim.galaxy.entered and again.galaxy.systems.size() == sim.galaxy.systems.size() and again.galaxy.find(scout.at) == sim.galaxy.find(scout.at), "galaxies come back")
+	print("PASS • frontier")
+	quit()
+
+## All the new shapes in rows, to be looked at.
+func gallery():
+	if quick: return
+	var S = load("res://src/shipwright.gd")
+	for set_ in [S.LOOKS.values() + S.WORKS.values(), ["Crystalline", "Swarm", "Cephalid", "Radial", "Rooted", "Serpent", "Myriapod", "Machine", "Shelled", "Winged"]]:
+		app.starmap.tags = {}
+		app.starmap.wipe()
+		app.starmap.lamps_out()
+		var seen = []
+		for k in set_: if k not in seen: seen.append(k)
+		for j in seen.size():
+			var n = S.build(app.starmap, seen[j], Color("5fb8ff")) if S.build(app.starmap, seen[j], Color.RED) else S.alien(app.starmap, seen[j], Color.from_hsv(j * 0.1, 0.6, 0.95))
+			var hold = Node3D.new()
+			hold.add_child(n)
+			n.rotation = Vector3(0.35, 0.7, 0)
+			hold.position = Vector3((j % 7 - 3) * 1.6, 0, (int(j / 7.0) - (seen.size() / 14.0) + 0.5) * 1.9)
+			app.starmap.add_child(hold)
+		app.starmap.selected = ""
+		app.starmap.middle = Vector3.ZERO
+		app.starmap.yaw = PI / 2
+		app.starmap.pitch = 1.1
+		app.starmap.distance = 12.0
+		app.starmap.eased = 12.0
+		app.starmap.last_at = Vector3.ZERO
+		app.starmap.last_key = ""
+		app.hud.visible = false
+		await shot("gallery_%d" % seen.size(), 30)
+		app.hud.visible = true
+	app.open_galaxy()

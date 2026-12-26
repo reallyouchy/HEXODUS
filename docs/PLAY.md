@@ -10,7 +10,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Units in space.** Every space age has its own craft, from the Orbital fleet and Mass driver barge to the Pathfinder and Colony ark, and on to the Rift scout, Galaxy seeder and Void dreadnought. Take one in hand and its actions stand at the bottom middle. Rings show how far one leg reaches and how far its guns fire. Point at a place to see the way there, then right-click to go or to attack.
 - **People and sieges.** Settled places grow, choose what they work at, and can be besieged and taken.
 - **Great weapons are units.** Build one at a shipyard and keep a warship or a battery beside it before it can fire. Using one on another people is an act of war.
-- **Debug.** F12 opens a panel on every space map.
+- **Other powers.** Empires of alien peoples have rulers, fleets, stars and wars of their own. Free ports are the city states of space: send envoys, do them favors and become their patron. Corsairs raid until their den is burned, or until they are paid. All of them stand under Trade on the left.
+- **Craft classes.** Escorts beat raiders and carriers, raiders beat siege craft and take beaten ships as prizes, line ships beat escorts and raiders, carriers beat line and siege craft, siege craft beat line ships. The odds shown before a fight count this. Tenders mend whatever is beside them.
+- **Gates.** World gates, star gates and filament gates join in one turn whatever other gates of the same kind you hold. A star gate also reaches a star in another galaxy.
+- **Other galaxies.** Chart a galaxy or send a craft there, then travel in. Each has its own shape, stars, worlds and peoples.
+- **Disasters.** Meteors, quakes, comets, ion storms, plagues, supernovae, quasar flares and more. Observatories warn sooner, shields cut the harm to a third, and some leave something useful.
+- **Discoveries and marvels.** The first craft to reach some places finds derelicts, archives or refugees. Marvels pay whoever holds the place where they stand.
+- **Shared worlds.** Several players can have towns on one planet or colonies round one star, unless they are at war.
+- **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
+- **Debug.** F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
 ## New in 0.45.5
 
