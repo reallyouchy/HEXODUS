@@ -106,7 +106,19 @@ const ITEMS = {
 "Triceratops horridus": ["Artifact", "Wyoming", "A three-horned skull whose frill still bears the scars of a fight", "67 million years old", "Smithsonian", ""],
 "Sue the Tyrannosaurus": ["Artifact", "South Dakota", "The largest and most complete T. rex: ninety percent of her bones and every one of her bad teeth", "67 million years old", "Field Museum, Chicago", ""],
 "Lucy": ["Artifact", "Ethiopia", "Forty percent of an ancestor who walked upright. Named for a song in the camp", "3.2 million years old", "National Museum of Ethiopia", ""],
-"Lyuba the mammoth": ["Artifact", "Yamal", "A calf one month old, found by a reindeer herder, with her mother's milk still inside", "42,000 years old", "Shemanovsky Museum, Salekhard", ""]}
+"Lyuba the mammoth": ["Artifact", "Yamal", "A calf one month old, found by a reindeer herder, with her mother's milk still inside", "42,000 years old", "Shemanovsky Museum, Salekhard", ""],
+"Dawn Without Air": ["Painting", "Tomas Reyk", "Black sky, white ground, and one red line where the light begins", "2094", "90 × 120 cm   ·   oil and moon dust", ""],
+"Forty Footprints": ["Painting", "Tomas Reyk", "The first settlers, seen only by where they stepped", "2097", "75 × 100 cm   ·   oil on hull plate", ""],
+"Helmet Songs": ["Music", "Suri Vale", "Made to be sung to nobody, a hand's breadth from your own face", "2101", "Song cycle for one voice", ""],
+"Letters to the Blue": ["Writing", "Suri Vale", "What the children of the domes asked their grandparents", "2106", "Letters, bound by hand", ""],
+"The Long Lens": ["Painting", "Hask Tel Vennor", "A mirror of ice that burns one shape into a moon each year", "2251", "60 × 80 cm   ·   ice and pigment", ""],
+"Eclipse in Seven Parts": ["Painting", "Hask Tel Vennor", "Seven stones, lined up only once in a lifetime", "2258", "150 × 200 cm   ·   oil on basalt", ""],
+"Concerto for No Wind": ["Music", "Quill", "Felt through the floor by an audience in silence", "2270", "Concerto for floor and hall", ""],
+"Migration": ["Writing", "Quill", "One sentence, as long as a flight between two stars", "2277", "Written in one spiral", ""],
+"The Slow Mural": ["Painting", "Sorrel of Two Suns", "It changes by one color every eleven years", "begun 2701", "11 panels   ·   living pigment", ""],
+"Portrait of a Galaxy Asleep": ["Painting", "Sorrel of Two Suns", "Painted from outside, in the last light to leave it", "2718", "240 × 320 cm   ·   oil and starlight", ""],
+"Hymn on the Hydrogen Line": ["Music", "Echo Nine", "Every radio telescope heard it, and nobody turned it off", "2744", "Broadcast at 1,420 megahertz", ""],
+"What the Void Said Back": ["Writing", "Echo Nine", "A transcript. Most of it is pauses", "2751", "Transcript", ""]}
 
 ## Three tasks for each relic, finished in any order. The first people to finish all three keeps it.
 const RELICS = {

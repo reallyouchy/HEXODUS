@@ -42,7 +42,7 @@ static func room_of(sim, w):
 ## Every bay of the museum in order: {room, work, city, place}. A gallery with nothing in it keeps one empty bay.
 static func plan(sim, p):
  var shown = []
- for c in sim.towns(p.id):
+ for c in sim.Treasures.homes(sim, p):
   for s in sim.Treasures.slots(c): if s.item: shown.append({"room": room_of(sim, s.item), "work": s.item, "city": c.name, "place": s.building})
  for w in p.works: shown.append({"room": room_of(sim, w), "work": w, "city": "", "place": ""})
  for r in 6: if not shown.any(func(b): return b.room == r): shown.append({"room": r, "work": "", "city": "", "place": ""})
@@ -274,7 +274,7 @@ func act():
  # Every city with room for it, and what would hold it there.
  var ui = app.ui
  var T = app.sim.Treasures
- var rows = app.sim.towns(app.sim.p.id).filter(func(c): return T.fits(c, b.work))
+ var rows = T.homes(app.sim, app.sim.p).filter(func(c): return T.fits(c, b.work))
  var tall = mini(6, maxi(1, rows.size())) * 42
  places = ui.panel(self, 1016, 600 - tall, 330, tall + 44, Color("0b2a2ef0"), ui.LINE, 4)
  ui.txt(places, "CHOOSE A PLACE", 14, 8, 300, 24, 13, ui.GOLD)

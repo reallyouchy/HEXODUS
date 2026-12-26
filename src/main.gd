@@ -3098,8 +3098,27 @@ var legend_filter = 0
 var visiting = ""
 var legend_pick = ""
 func work_home(w):
- for c in sim.towns(sim.active): if w in c.works: return c
+ for c in sim.Treasures.homes(sim, sim.p): if w in c.works: return c
  return null
+
+## A place in space, on the map where it can be seen.
+func focus_place(k):
+ close()
+ match sim.Heavens.scale_of(sim, k):
+  "galactic": open_cosmos()
+  "stellar": open_galaxy()
+  _:
+   if sim.sky_of(k).own: open_solar()
+   else:
+    open_galaxy()
+    k = sim.star_of(k)
+ pick_place(k)
+
+func welcome_people(k):
+ var why = sim.Heavens.invite(sim, sim.p, k)
+ toast(why if why else "The %s join your people" % k)
+ if not why: sfx("dawn")
+ rebuild()
 
 func store_work(w):
  var c = work_home(w)
@@ -3739,8 +3758,12 @@ func faith_view():
  var all = sim.cities.filter(func(c): return c.owner < sim.players.size() and c.faith.get(p.id, 0) * 2 >= c.pop)
  var souls = 0
  for c in sim.cities: souls += c.faith.get(p.id, 0)
+ # Worlds and alien peoples who keep the faith are counted with the settlements.
+ var far = sim.Heavens.places(sim, p).filter(func(k): return sim.Heavens.faithful(p, k)) if sim.Heavens.away(sim, p) else []
+ var kin = sim.Heavens.state(p).flock.keys().filter(func(k): return sim.Heavens.state(p).flock[k] >= 50.0) if sim.Heavens.away(sim, p) else []
+ souls += sim.Heavens.followers(sim, p)
  ui.icon(d, Emblems.of(p.mark) if p.mark else "Religion", 122, 92, 110, ui.GOLD)
- ui.txt(d, "%d followers   ·   leads in %d settlements" % [souls, all.size()], 24, 208, 310, 26, 15, ui.TEXT, false, 1)
+ ui.fit(ui.txt(d, "%d followers   ·   leads in %d settlement%s%s" % [souls, all.size() + far.size(), "" if all.size() + far.size() == 1 else "s", " and %d alien people%s" % [kin.size(), "" if kin.size() == 1 else "s"] if kin else ""], 24, 208, 310, 26, 15, ui.TEXT, false, 1), 306)
  var cards = [["HOUSE OF WORSHIP", p.site, Faiths.SITES.get(p.site, [""])[0]], ["HOLY UNIT", p.holy, Faiths.UNITS.get(p.holy, [""])[0]]]
  for i in 2:
   if not cards[i][1]: continue
@@ -3768,7 +3791,7 @@ func faith_view():
   var on = i + 1 == next and not full
   ui.txt(d, "TIER %s   ·   %s" % [["I", "II", "III"][i], ["THE FOUNDER", "THE SECOND PROPHET", "THE THIRD PROPHET"][i]], 356 + i * 270, 122, 262, 24, 13, ui.GOLD if on or i < p.belief.size() else ui.MUTED)
   rite_list(d, "reform%d" % i, 356 + i * 270, 148, 268, 500, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == i + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else (0 if on else 2)]), believe if who and on else Callable())
- ui.txt(d, "Your holy city keeps relics earned by the faithful. Faith travels through nearby cities and trade routes.", 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
+ ui.txt(d, "Your holy city keeps relics earned by the faithful. Faith travels through nearby cities and trade routes%s." % (", and to alien peoples with trade and preachers" if sim.Heavens.away(sim, p) else ""), 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
 
 ## Every relic and the task that earns it. Tasks can be finished in any order; the first people to finish one keeps the relic.
 var faith_tab = 0

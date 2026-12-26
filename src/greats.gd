@@ -24,7 +24,38 @@ const PATH = {
 "Claude Monet": [10, "build:Garden", "build:Museum"], "Pyotr Ilyich Tchaikovsky": [10, "build:Theater", "influence:220"], "Vincent van Gogh": [10, "build:Museum", "acts:farm:12"], "Nikola Tesla": [10, "build:Factory", "build:University"],
 "Gustav Klimt": [10, "gold:600", "build:Museum"], "Claude Debussy": [10, "coast:2", "build:Theater"], "Scott Joplin": [10, "build:Theater", "tech:Mechanization"], "Marie Curie": [11, "build:Laboratory", "build:University"],
 "Mahatma Gandhi": [11, "peace:1", "influence:220"], "Frida Kahlo": [11, "tech:Photography", "influence:260"], "Katherine Johnson": [11, "build:University", "tech:Computers"], "Yuri Gagarin": [11, "tech:Rocketry", "tech:Aviation"],
-"Valentina Tereshkova": [11, "project:Spacewalk", "tech:Aviation"]}
+"Valentina Tereshkova": [11, "project:Spacewalk", "tech:Aviation"],
+# From here on, deeds that begin with "sky" are counted beyond the home world, in heavens.gd.
+"Ines Okafor": [12, "tech:Astrobiology", "build:Research lab"],
+"Tomas Reyk": [12, "sky:folk:4", "wonders:3"],
+"Suri Vale": [12, "influence:300", "sky:works:6"],
+"Bao Lindqvist": [12, "sky:kind:Orbital shipyard", "sky:energy:40"],
+"Mara Adeyemi": [12, "gold:600", "met:5"],
+"Brother Anselm Oyelaran": [12, "sky:raised:3", "peace:1"],
+"The Listener of the Belt": [12, "sky:kind:Orbital sanctum", "sky:folk:8"],
+"Leila Haddad": [12, "sky:places:3", "towns:8"],
+"Commodore Wren Castellan": [12, "sky:kind:Orbital battery", "army:8"],
+"Yuki Marsh": [12, "sky:fleet:2", "sky:energy:30"],
+"Oru-of-the-Ninth-Tide": [13, "sky:contacts:1", "build:Quantum lab"],
+"Hask Tel Vennor": [13, "sky:works:10", "sky:claims:2"],
+"Quill": [13, "sky:folk:20", "influence:600"],
+"Architect Dorn Uluru": [13, "sky:kind:Relay", "sky:claims:3"],
+"Zhi Marrow": [13, "gold:1500", "sky:contacts:1"],
+"Seer Amaranth": [13, "beliefs:1", "sky:claims:2"],
+"The Pilgrim Ndiaye": [13, "sky:stars:20", "sky:souls:3"],
+"Chancellor Ivo Strand": [13, "sky:claims:4", "influence:700"],
+"Fleetmother Krax": [13, "sky:claims:4", "sky:kind:Stellar shipyard"],
+"Pathfinder Senna Moreau": [13, "sky:kind:Relay", "sky:fleet:4"],
+"The Archivist": [14, "sky:kind:Filament gate", "sky:works:20"],
+"Sorrel of Two Suns": [14, "sky:charted:2", "sky:places:12"],
+"Echo Nine": [14, "sky:sway:60", "influence:1200"],
+"Vast Tamsin": [14, "sky:kind:Filament gate", "sky:claims:6"],
+"The House of Osei": [14, "gold:4000", "sky:charted:2"],
+"Last Prophet Ilhan": [14, "sky:souls:8", "sky:charted:1"],
+"The Quiet One": [14, "sky:charted:2", "sky:souls:6"],
+"Speaker Amina Rho": [14, "sky:sway:80", "sky:places:12"],
+"Lord Admiral Thessaly": [14, "sky:kind:Galactic shipyard", "sky:charted:2"],
+"Wayfarer Juno Bright": [14, "sky:stars:40", "sky:fleet:6"]}
 
 static func age(k): return PATH[k][0] if PATH.has(k) else 0
 
@@ -32,6 +63,7 @@ static func codes(sim, k): return [sim.PEOPLE[k][3]] + PATH.get(k, [0, "pop:4", 
 
 ## A deed in words.
 static func words(code):
+ if code.begins_with("sky:"): return load("res://src/heavens.gd").deed_words(code.substr(4))
  var part = code.split(":")
  var n = part[-1]
  match part[0]:

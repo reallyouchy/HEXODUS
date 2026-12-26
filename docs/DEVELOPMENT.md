@@ -187,7 +187,8 @@ Who stands where is decided in one place. `src/cast.gd` turns a city state, clan
 | --- | --- |
 | `tools/court.py`, `tools/rulers.py` | The 71 rulers and two consorts |
 | `tools/cast_minors.py`, `tools/cast_people.py`, `tools/cast_governors.py` | City states, clans, great people, governors |
-| `tools/cast.py` | Clothes, props and light shared by the three above, and the writer of `cast_data.gd` |
+| `tools/cast_space.py` | The human great people and governors of the space ages |
+| `tools/cast.py` | Clothes, props and light shared by the four above, and the writer of `cast_data.gd` |
 | `tools/groom.py` | Hair, brows and beards, and the fit of whatever is worn on the head |
 | `tools/lean.py` | Run on every figure and hall as it is written: keeps only the moving part of a face in the mesh with expressions, rounds coordinates, and turns off distance models. More than halves what ships |
 | `src/living.gd`, `tools/cards.gd` | The moving great people cards, and the tool that films them |
