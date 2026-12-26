@@ -90,7 +90,7 @@ static func places(sim, f):
  for k in f.space.sites.keys() + f.space.get("worlds", {}).keys(): if not seen.has(k) and lived(sim, f, "planetary", k):
   seen[k] = true
   out.append(["planetary", k])
- for k in f.stars.colonies.keys() + f.realm.claims.keys(): if not seen.has(k) and lived(sim, f, "stellar", k):
+ for k in f.stars.colonies.keys() + f.get("realm", {}).get("claims", {}).keys(): if not seen.has(k) and lived(sim, f, "stellar", k):
   seen[k] = true
   out.append(["stellar", k])
  for k in f.stars.get("galaxies", {}): out.append(["galactic", k])
