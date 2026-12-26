@@ -42,7 +42,7 @@ static func people(sim, f, far, age):
   sim.found(u)
  for c in sim.towns(f.id): c.pop = 12 + 3 * far
  f.stock.Gold = 200 + 100 * far
- for e in [["Components", 20 + 15 * far], ["Energy", 40 * far], ["Helium-3", 10 * far], ["Antimatter", 15 * (far - 1)], ["Dark energy", 25 * (far - 2)]]: if e[1] > 0: sim.Realms.put(sim, f, "Home galaxy", e[0], e[1])
+ for e in [["Aluminium", 20 + 15 * far], ["Energy", 40 * far], ["Helium-3", 10 * far], ["Antimatter", 15 * (far - 1)], ["Dark energy", 25 * (far - 2)]]: if e[1] > 0: sim.Realms.put(sim, f, "Home galaxy", e[0], e[1])
  for k in ["Steel", "Aluminium", "Uranium", "Oil", "Iron"]: sim.gain(f, k, 20)
  for n in 2: sim.spawn(f.id, "Settler", sim.Siege.berth(sim, f.id, "Settler", f.home))
  var hub = sim.system.bodies[2].name

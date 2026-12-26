@@ -1,9 +1,9 @@
 extends Node3D
 ## Sky domes as they look from above: no roof and no wall, only air of another kind. It is deepest over the building and
-## thins to nothing three tiles out, with slow clouds of its own. A slim mast at the middle holds it in place.
+## thins to nothing three tiles out, with slow clouds of its own. A domed hall at the middle holds it in place.
 const REACH = 3
+const HALL = 3.2
 static var air
-static var masts = {}
 
 static func shader():
  if air == null:
@@ -56,7 +56,7 @@ static func skin(globe, v, spread):
  st.generate_normals()
  return st.commit()
 
-## The domes that stand on a globe now: {tile: colour of whoever keeps it, or nothing where a town hides the mast}. Only what has changed is made anew.
+## The domes that stand on a globe now: {tile: whether its hall must be built here, as a town or the land itself may show it already}. Only what has changed is made anew.
 var key = 0
 func lay(globe, domes):
  var now = hash([domes, globe.w.get_instance_id(), globe.R])
@@ -75,55 +75,23 @@ func lay(globe, domes):
   m.material_override = mat
   add_child(m)
   # A town on the same tile is the building itself.
-  if domes[i] is Color: raise(globe, i, domes[i])
+  if domes[i]: raise(globe, i)
 
-## The building itself: a ringed mast on a round hall.
-func raise(globe, i, tone):
+## The building itself: a domed hall with its air tanks round it, in the same stone and metal as the towns.
+func raise(globe, i):
  var hub = Node3D.new()
  add_child(hub)
  var v = globe.w.tiles[i].p
  hub.transform = Transform3D(globe.pose(v), globe.place(i))
- hub.scale = Vector3.ONE * globe.w.spacing * globe.R * 0.95
- var steel = StandardMaterial3D.new()
- steel.albedo_color = Color("d5dde6")
- steel.metallic = 0.35
- steel.roughness = 0.36
- var trim = StandardMaterial3D.new()
- trim.albedo_color = tone
- trim.roughness = 0.5
- var lamp = StandardMaterial3D.new()
- lamp.albedo_color = Color("bff0ff")
- lamp.emission_enabled = true
- lamp.emission = Color("8fe2ff")
- lamp.emission_energy_multiplier = 0.8
- var put = func(mesh, y, mat):
+ hub.scale = Vector3.ONE * globe.scape.width()
+ var put = func(k, at, size):
   var m = MeshInstance3D.new()
-  m.mesh = mesh
-  m.material_override = mat
-  m.position.y = y
+  m.mesh = globe.scape.meshes[k]
+  m.material_override = globe.scape.lone_mat
+  m.position = at
+  m.scale = Vector3.ONE * size
   hub.add_child(m)
-  return m
- var drum = func(low, high, h):
-  var c = CylinderMesh.new()
-  c.bottom_radius = low
-  c.top_radius = high
-  c.height = h
-  c.radial_segments = 24
-  return c
- var hoop = func(r, thick):
-  var c = TorusMesh.new()
-  c.inner_radius = r - thick
-  c.outer_radius = r + thick
-  return c
- put.call(drum.call(0.22, 0.2, 0.2), -0.06, steel)
- put.call(drum.call(0.17, 0.13, 0.05), 0.065, trim)
- put.call(drum.call(0.035, 0.014, 0.5), 0.33, steel)
- for e in [[0.12, 0.16], [0.09, 0.3], [0.06, 0.43]]: put.call(hoop.call(e[0], 0.008), e[1], lamp)
- for k in 6:
-  var a = TAU * k / 6.0
-  var vane = put.call(drum.call(0.016, 0.01, 0.13), 0.1, steel)
-  vane.position += Vector3(cos(a), 0, sin(a)) * 0.17
- var ball = SphereMesh.new()
- ball.radius = 0.028
- ball.height = 0.056
- put.call(ball, 0.6, lamp)
+ put.call("Observatory", Vector3.ZERO, HALL)
+ for k in 5:
+  var a = TAU * (k + 0.3) / 5.0
+  put.call("Tank", Vector3(cos(a), 0, sin(a)) * 0.27, 1.4)

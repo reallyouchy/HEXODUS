@@ -50,7 +50,7 @@ const COUNSEL = {
 "Torpedo boat": ["Ironclads or battleships hold the sea.", "Destroyers, aircraft, and guns ashore.", "Ironclads take a beating. Torpedo boats give one."],
 "Mobile air defense": ["The enemy flies. It meets aircraft and cruise missiles within three tiles.", "Tanks, and any strong foot.", "Jet fighters guard six tiles but must stay in a city."],
 "Marines": ["A coast or river line must be forced.", "Tanks, and machine guns inland.", "Infantry shoot two tiles and hold home ground better."],
-"Powered infantry": ["Defended cities must be taken late in the game.", "Missile teams massed, cruise missiles, craft in orbit.", "Mech infantry cost steel instead of components and shoot two tiles."],
+"Powered infantry": ["Defended cities must be taken late in the game.", "Missile teams massed, cruise missiles, craft in orbit.", "Mech infantry cost steel instead of aluminium and shoot two tiles."],
 "Orbital interceptor": ["Enemy craft circle over your land.", "Star cruisers and battle stations.", "Orbital fleets are older, a little weaker, and strike from farther."],
 "Escort corvette": ["Heavy ships travel and need a screen.", "Star cruisers, siege monitors.", "Warp frigates strike harder alone."],
 "Siege monitor": ["A world or a fortress must be reduced from orbit.", "Phase skirmishers, escort corvettes in number.", "Battle stations are stronger all round and cost far more."],

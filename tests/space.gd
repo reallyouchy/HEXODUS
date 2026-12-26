@@ -53,7 +53,7 @@ func run():
 	R.state(p)
 	R.state(foe)
 	var hub = sim.system.bodies[2].name
-	for m in ["Components", "Energy", "Helium-3", "Antimatter", "Dark energy"]: R.put(sim, p, hub, m, 400)
+	for m in ["Aluminium", "Energy", "Helium-3", "Antimatter", "Dark energy"]: R.put(sim, p, hub, m, 400)
 	var ring_ = {"planetary": hub, "stellar": sim.galaxy.systems[sim.galaxy.home].name, "galactic": "Home galaxy"}
 	var opens = {"planetary": app.open_solar, "stellar": app.open_galaxy, "galactic": app.open_cosmos}
 	var weapon = {"planetary": "World breaker", "stellar": "Nova bomb", "galactic": "Galaxy breaker"}
@@ -221,7 +221,7 @@ func run():
 	# The others live out here too, for a while.
 	foe.projects = p.projects.duplicate()
 	foe.tech = p.tech.duplicate()
-	for m in ["Components", "Energy", "Antimatter"]: R.put(sim, foe, hub, m, 200)
+	for m in ["Aluminium", "Energy", "Antimatter"]: R.put(sim, foe, hub, m, 200)
 	for n in 12:
 		sim.next_turn()
 		if sim.winner >= 0: break

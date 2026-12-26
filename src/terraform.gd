@@ -16,7 +16,7 @@ const HOME = {
 "Water": ["Raise the seas", "Drain the seas"],
 "Life": ["Temperate", "Forest", "Jungle", "Savannah", "Swamp", "Desert", "Tundra", "Ice", "Volcanic"],
 "Land": ["Raise mountain ranges", "Level the ranges"]}
-## What a dome itself costs: components, electricity and turns.
+## What a dome itself costs: aluminium, electricity and turns.
 const RAISE = [4, 4, 4]
 ## Working the whole dome at once costs this many times one tile, and two turns more.
 const WIDE = 3
@@ -91,7 +91,7 @@ static func reach_of_town(sim, f, place, tile): return frame(sim, place).rings(t
 
 # ---- one region, by its city
 
-## At home the dome runs on the city's own power, so work there takes components alone.
+## At home the dome runs on the city's own power, so work there takes aluminium alone.
 static func price(sim, k, pick, wide = false, own = false):
  if pick == "Raise a sky dome": return RAISE
  var row = sim.ENGINES[k]
@@ -148,7 +148,7 @@ static func local_check(sim, f, place, k, pick, tile, ground = null, wide = fals
  if why: return why
  if home(sim, place) and dim(sim, f, tile): return "The city has too little power for its dome"
  var due = price(sim, k, pick, wide, home(sim, place))
- for e in [["Components", due[0]], ["Energy", due[1]]]: if sim.Realms.purse(sim, f, e[0], place) < e[1]: return "Needs %d %s here, has %d" % [e[1], {"Energy": "electricity"}.get(e[0], e[0].to_lower()), sim.Realms.purse(sim, f, e[0], place)]
+ for e in [["Aluminium", due[0]], ["Energy", due[1]]]: if sim.Realms.purse(sim, f, e[0], place) < e[1]: return "Needs %d %s here, has %d" % [e[1], {"Energy": "electricity"}.get(e[0], e[0].to_lower()), sim.Realms.purse(sim, f, e[0], place)]
  return ""
 
 ## Whether the dome over a tile at home belongs to a city that meets less than half its need for power.
@@ -171,7 +171,7 @@ static func begin_local(sim, f, place, k, pick, tile, ground = null, wide = fals
  var why = local_check(sim, f, place, k, pick, tile, ground, wide)
  if why: return why
  var due = price(sim, k, pick, wide, home(sim, place))
- sim.Realms.charge(sim, f, "Components", due[0], place)
+ sim.Realms.charge(sim, f, "Aluminium", due[0], place)
  sim.Realms.charge(sim, f, "Energy", due[1], place)
  add_task(sim, f, place, {"kind": k, "pick": pick, "tile": tile, "tiles": spread(sim, f, place, k, pick, tile, ground) if wide else [tile], "since": sim.turn, "due": sim.turn + due[2]})
  return ""
@@ -232,7 +232,7 @@ static func global_check(sim, f, place, k, pick):
   if k == "Life" and not alive and (m.Air < 2 or m.Water < 1): return "Needs air to breathe and water first"
   if k == "Land" and m.Water < 1 and not alive: return "Needs seas first, or there is no shore to shape"
   if m[k] is String and m[k] == pick: return "It is so already"
- if sim.Realms.purse(sim, f, "Components", place) < row[2]: return "Needs %d components here, has %d" % [row[2], sim.Realms.purse(sim, f, "Components", place)]
+ if sim.Realms.purse(sim, f, "Aluminium", place) < row[2]: return "Needs %d aluminium here, has %d" % [row[2], sim.Realms.purse(sim, f, "Aluminium", place)]
  if sim.Realms.purse(sim, f, "Energy", place) < row[3]: return "Needs %d electricity here, has %d" % [row[3], sim.Realms.purse(sim, f, "Energy", place)]
  return ""
 
@@ -240,7 +240,7 @@ static func begin_global(sim, f, place, k, pick):
  var why = global_check(sim, f, place, k, pick)
  if why: return why
  var row = sim.ENGINES[k]
- sim.Realms.charge(sim, f, "Components", row[2], place)
+ sim.Realms.charge(sim, f, "Aluminium", row[2], place)
  sim.Realms.charge(sim, f, "Energy", row[3], place)
  add_task(sim, f, place, {"kind": k, "pick": pick, "since": sim.turn, "due": sim.turn + row[4]})
  sim.log_event(f.id, "%s begins on %s" % [row[0], place])
@@ -432,7 +432,9 @@ static func make_land(w, i, bio = ""):
  if bio == "":
   for a in t.adj: if not w.tiles[a].water: bio = w.tiles[a].bio
  for k in ["dry", "level", "cliff", "haven"]: t.erase(k)
- t.merge({"water": false, "kind": "Plains", "bio": bio if bio else "Grassland", "res": "", "river": -1, "form": "", "base": 0.035, "height": 0.03, "rug": 0.011, "level": 0.0, "soil": maxf(0.35, t.get("soil", 0.0))}, true)
+ # New ground beside a lake stands clear of its water.
+ var brink = t.adj.filter(func(a): return w.tiles[a].kind == "Lake").map(func(a): return w.tiles[a].level + w.LAKE_DROP)
+ t.merge({"water": false, "kind": "Plains", "bio": bio if bio else "Grassland", "res": "", "river": -1, "form": "", "base": maxf(0.035, brink.max() if brink else 0.0), "height": 0.03, "rug": 0.011, "level": 0.0, "soil": maxf(0.35, t.get("soil", 0.0))}, true)
 static func make_flat(w, i):
  var t = w.tiles[i]
  if t.water or t.kind == "Plains": return
@@ -451,17 +453,12 @@ static func make_lake(w, i):
  var t = w.tiles[i]
  # Beside the sea a drowned tile is part of it.
  if t.adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake"): return make_sea(w, i)
- var brim = t.adj.filter(func(a): return not w.tiles[a].water).map(func(a): return w.tiles[a].get("height", 0.0))
- var level = maxf(0.012, minf(t.get("height", 0.0), brim.min() if brim else 0.02))
- # Lakes that touch are one lake and stand at one level.
- var pool = [i]
- for j in pool: for a in w.tiles[j].adj: if w.tiles[a].kind == "Lake" and a not in pool:
-  pool.append(a)
-  level = minf(level, w.tiles[a].get("level", level))
- t.merge({"water": true, "kind": "Lake", "bio": "Lake", "res": "", "base": level - 0.07, "rug": 0.012}, true)
- for j in pool: w.tiles[j].level = level
+ t.merge({"water": true, "kind": "Lake", "bio": "Lake", "res": "", "form": "", "cliff": false, "rug": 0.012}, true)
+ # It fills its hollow as every other lake does: just under its lowest shore, in one sheet with the lakes it touches.
+ return w.settle_lake(i)
 static func make_sea(w, i):
  w.tiles[i].merge({"kind": "Shallow ocean", "bio": "Shallow ocean", "res": "", "river": -1, "height": 0.0, "base": -0.05, "form": "", "water": true, "rug": 0.012, "floodplain": false, "outlet": ""}, true)
+ return [i]
 
 # ---- the home world, tile by tile
 
@@ -474,7 +471,8 @@ static func remake_tile(sim, i, k, pick, f):
  match pick:
   "Fill a lake":
    sim.Climate.strip(sim, i, "flooded for a lake")
-   make_lake(w, i)
+   # The banks rise a little all round, so they are drawn afresh with the water.
+   for j in make_lake(w, i): if j not in sim.society.changed: sim.society.changed.append(j)
    t.improvement = ""
   "Drain it":
    sim.Climate.strip(sim, i, "drained")
@@ -491,6 +489,7 @@ static func remake_tile(sim, i, k, pick, f):
   _:
    t.bio = w.REIGN[pick][absi(hash([i, pick])) % 4]
    t.erase("cleared")
+   if pick != "Desert": t.erase("oasis")
  if not t.water: w.keep_rules(i)
  unfit(sim, i)
 

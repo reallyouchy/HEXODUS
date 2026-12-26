@@ -16,7 +16,7 @@ func _process(_delta):
 		60:
 			var sim=app.sim
 			sim.p.tech=sim.lore.order.duplicate()
-			sim.stash(sim.p,"Components",20)
+			sim.stash(sim.p,"Aluminium",20)
 			sim.p.projects.append("Moon landing")
 			app.open_solar()
 			assert(sim.launch_mission("Probe","Belt")=="")

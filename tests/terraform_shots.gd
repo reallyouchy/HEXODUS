@@ -22,6 +22,17 @@ func run():
 	app.calm = true
 	var sim = app.sim
 	var p = sim.p
+	if OS.get_environment("PART") == "tree":
+		# The knowledge tree in the second age, with one discovery under way.
+		for t in sim.lore.order: if sim.lore.nodes[t].age < 2 and t not in p.tech and p.tech.size() < 14: p.tech.append(t)
+		p.target = sim.lore.order.filter(func(t): return t not in p.tech and sim.lore.nodes[t].needs.all(func(n): return n in p.tech))[2]
+		sim.lore.begin(sim, p, p.target)
+		p.study[p.target] = sim.lore.price(p.target) * 0.4
+		app.modal = "Knowledge"
+		app.rebuild()
+		await shot("t-tree", 60)
+		quit(0)
+		return
 	var T = sim.Terraform
 	var R = sim.Realms
 	var w = sim.world
@@ -30,7 +41,7 @@ func run():
 	app.debug_on = false
 	var hub = sim.system.bodies[2].name
 	R.state(p).built["Star"] = ["Dyson swarm", "Dyson sphere"]
-	for m in ["Components", "Aluminium", "Steel"]: sim.stash(p, m, 400)
+	for m in ["Aluminium", "Steel"]: sim.stash(p, m, 400)
 	if OS.get_environment("PART") == "home":
 		# A city in dry country, so that what the dome does can be seen.
 		var dry = range(w.tiles.size()).filter(func(i): return w.tiles[i].kind == "Plains" and w.tiles[i].owner < 0 and absf(w.tiles[i].p.y) < 0.6 and not sim.crowded(i) and w.patch(i, 3).filter(func(j): return not w.tiles[j].water).size() > 32)
@@ -51,7 +62,7 @@ func run():
 		c.land = w.patch(c.at, 3)
 		sim.claim_land()
 		sim.refresh_vision(p)
-		var at = w.tiles[c.at].adj.filter(func(i): return sim.improve_check(c, T.DOME, i) == "")[0]
+		var at = w.tiles[c.at].adj.filter(func(i): return sim.improve_check(c, T.DOME, i) == "" and not w.tiles[i].get("oasis", false))[0]
 		sim.improve(c, T.DOME, at)
 		app.update_map(true)
 		app.focus_city(c)
@@ -84,11 +95,18 @@ func run():
 		app.g.distance = 8.5
 		while app.g.renewing or app.g.renew_job: await process_frame
 		await shot("1-city-sky-dome", 200)
+		app.g.focus(at, true)
+		app.g.distance = 6.2
+		await shot("1b-dome-building", 250)
+		app.g.distance = 8.5
 		app.focus_city(c)
 		app.prod_tab = "Land"
 		app.city_tab = "Production"
 		app.shape_land("Life", "Jungle")
 		await shot("2-city-shaping-menu", 60)
+		if OS.get_environment("QUICK"):
+			quit(0)
+			return
 		app.shaping = []
 		R.stations(p)[hub] = sim.turn
 		R.state(p).built[hub] = T.PLANTS.values()
@@ -123,7 +141,7 @@ func run():
 		var place = sim.system.bodies.filter(func(b): return R.kind(sim, "planetary", b.name) == "Terrestrial" and not R.home(sim, b.name))[-1].name
 		R.stations(p)[place] = sim.turn
 		p.space.probed[place] = true
-		R.put(sim, p, place, "Components", 600)
+		R.put(sim, p, place, "Aluminium", 600)
 		R.state(p).built[place] = T.PLANTS.values()
 		app.open_surface(place)
 		await settled_view(app.surface)
@@ -160,6 +178,9 @@ func run():
 		app.prod_tab = "Project"
 		app.rebuild()
 		await shot("5-station-menu", 60)
+		app.prod_tab = "Units"
+		app.rebuild()
+		await shot("5b-station-craft", 30)
 		app.engineer_ask("Land", "Archipelago")
 		await shot("6-risk", 30)
 		app.modal = ""

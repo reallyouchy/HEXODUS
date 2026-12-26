@@ -3460,50 +3460,32 @@ func knowledge():
   var at = tree_map.pos[name]
   var known = name in p.tech
   var st = lore.status(sim, p, name, ctx)
-  # Gold is learned, a bright edge is ready to learn, plain teal waits on its requirements and dim teal lies in the future.
+  # Gold is learned, bright teal can be learned now, and dark teal waits on its requirements. Only what is being researched glows.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   var chosen_card = name == tree_sel
   # What is being researched now has a brighter square, a thick gold edge and its name on gold, with its progress and the turns left.
   var going = name == p.target and not known and lore.begun(p, name)
   var card = ui.btn(canvas, "", at.x, at.y, side, side, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  # Every icon is the same teal. The square and its edge tell what is known (gold edge), ready, open or far off.
-  var fill = {"gold": Color("17555a"), "ready": Color("1d6468"), "open": Color("174b51"), "future": Color("12343a")}[look]
-  if going: fill = Color("2f8286")
-  var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
-  # Locked discoveries are grey until their requirements are met.
-  # A soft grey, light enough to read, as the teal of the earlier trees was.
-  if look in ["open", "future"] and not going: fill = Color("4a5557") if look == "open" else Color("3f4a4c")
-  if look in ["open", "future"] and not going: edge = Color(ui.LINE, 0.7) if look == "open" else Color(ui.LINE, 0.4)
-  # The one being researched glows softly in gold behind its square.
+  var fill = {"gold": Color("dfba79"), "ready": Color("369ba1"), "open": Color("1a4b4d"), "future": Color("1a4b4d")}[look]
+  if going: fill = Color("369ba1")
+  var edge = {"gold": Color("fce5b1"), "ready": Color("8cdbdf"), "open": Color("5c7460"), "future": Color("446053")}[look]
+  # The one being researched glows behind its square, and nothing else does.
   if going:
    var glow = ui.put(canvas, Panel.new(), at.x, at.y, side, side)
    glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
    var halo = StyleBoxFlat.new()
    halo.bg_color = Color(0, 0, 0, 0)
    halo.set_corner_radius_all(8)
-   halo.shadow_color = Color(ui.GOLD, 0.28)
-   halo.shadow_size = 7
+   halo.shadow_color = Color(ui.SEA, 0.6)
+   halo.shadow_size = 12
    glow.add_theme_stylebox_override("panel", halo)
    if not calm:
     var pulse = glow.create_tween().set_loops()
     pulse.tween_property(glow, "modulate:a", 0.6, 1.6).set_trans(Tween.TRANS_SINE)
     pulse.tween_property(glow, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
-  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (ui.GOLD if name == p.target and not known else edge), 6, 5 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
-  # What has been researched is filled with a gold gradient.
-  if known:
-   var shine = ui.put(card, TextureRect.new(), 3, 3, side - 6, side - 6)
-   shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
-   shine.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-   var grad = GradientTexture2D.new()
-   grad.gradient = Gradient.new()
-   # The same gold as the frames and headings of the menus, light at the top and deeper below.
-   grad.gradient.colors = PackedColorArray([ui.PALE.lerp(ui.GOLD, 0.35), ui.GOLD, ui.GOLD.darkened(0.32)])
-   grad.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-   grad.fill_from = Vector2(0.2, 0.0)
-   grad.fill_to = Vector2(0.8, 1.0)
-   shine.texture = grad
-  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.DARK if known else (Color("aab3b4") if look in ["open", "future"] and not going else ui.SEA))
+  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (Color("8cdbdf") if going else (ui.GOLD if name == p.target and not known else edge)), 6, 4 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
+  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.DARK if known else (Color("84afaa") if look in ["open", "future"] and not going else ui.PALE))
   if going:
    # One line, since the next row stands close below.
    var left = lore.turns(sim, p, name)
@@ -3511,8 +3493,8 @@ func knowledge():
    var wide = minf(176.0, ceilf(ui.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 18)
    # Its name in plain text, as under every other card: the glow marks it, not the words.
    ui.fit(ui.txt(card, words, (side - wide) / 2.0, side + 2, wide, 22, 15, ui.PALE, false, 1), wide)
-   ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.GOLD)
-  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.TEXT, "ready": ui.PALE, "open": Color("c3cacb"), "future": Color("a4acad")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+   ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
+  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("a3c4bf"), "future": Color("84afaa")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   tree_cards[name] = [card, known, st[1]]
  # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, side, side)
@@ -3667,7 +3649,7 @@ func draw_links(canvas, p):
     if not first:
      if name == focus: canvas.draw_style_box(ui.box(Color.TRANSPARENT, ui.PALE, 9, 2), Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
      continue
-    var col = ui.PALE if lit else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
+    var col = ui.PALE if lit else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("649f9f")))
     if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
     canvas.draw_polyline(tree_map.paths[name], col, 3.0 if lit else 2.0, true)
 
@@ -5041,7 +5023,7 @@ func place_habitats():
 const Skydome = preload("res://src/skydome.gd")
 func lay_domes(globe, place):
  var stand = {}
- for f in sim.players: for i in sim.Terraform.domes(sim, f, place): if f.id == sim.p.id or mode == "surface" or i in sim.p.seen: stand[i] = sim.tone(f.id) if i not in sim.outposts(f, place) else null
+ for f in sim.players: for i in sim.Terraform.domes(sim, f, place): if f.id == sim.p.id or mode == "surface" or i in sim.p.seen: stand[i] = globe == surface and i not in sim.outposts(f, place)
  var air = globe.shell.get_node_or_null("Skydomes")
  if air == null:
   if stand.is_empty(): return
@@ -6324,7 +6306,7 @@ func debug_panel():
   [pick.call("Unit", kinds, dbg_unit, func(k): dbg_unit = kinds.find(k)), ["Spawn " + kinds[dbg_unit], dbg_spawn.bind(kinds[dbg_unit], where)], ["For " + sim.label(dbg_side % sim.players.size()), func(): dbg_side = (dbg_side + 1) % sim.players.size()], ["Refresh all units", func(): for u in sim.troops(sim.active): u.mp = sim.pace(u); u.hp = 100], ["Rank up the unit", func(): if actor: actor.xp = maxi(actor.xp, sim.Warfare.next_level(actor))], ["Send unit here", func(): if actor and chosen >= 0: actor.at = chosen], ["Remove unit", func(): if actor: sim.units.erase(actor); actor = null]],
   [["Earn a great person", dbg_person.bind("")], ["Earn a prophet", dbg_person.bind("Prophet")], ["Earn a relic", dbg_relic], ["Earn an artifact", dbg_artifact], ["Earn a fossil", dbg_artifact.bind(true)], ["Earn a great work", dbg_work], gift.call("Relic", []), gift.call("Artifact", ["Artifact"]), gift.call("Fossil", ["Fossil"]), gift.call("Great work", ["Painting", "Music", "Writing"]), ["Convert this city", func(): if c and sim.p.faith: c.faith = {sim.active: c.pop}], ["Win this city's culture", func(): if c: c.culture = {sim.active: c.pop}], ["+100 culture", func(): sim.honor(sim.p, 100)], ["+500 tourism", func(): sim.p.tourism += 500]],
   [pick.call("Disaster", hz, dbg_hazard, func(k): dbg_hazard = hz.find(k)), ["Strike " + hz[dbg_hazard], dbg_strike.bind(hz[dbg_hazard], where)], ["Clear fallout", func(): for x in sim.world.tiles: x.erase("fallout")], ["End plagues", func(): for o in sim.cities: o.erase("plague")], ["Wonder scene", dbg_scene.bind("wonder")], ["Natural scene", dbg_scene.bind("natural")], ["Person scene", dbg_scene.bind("person")]],
-  [["Walk on the Moon", dbg_space], ["+20 components", func(): sim.gain(sim.p, "Components", 20)], ["+50 of each realm", func(): sim.gain(sim.p, "Antimatter", 50); sim.gain(sim.p, "Helium-3", 50); for k in ["Energy", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
+  [["Walk on the Moon", dbg_space], ["+20 aluminium", func(): sim.gain(sim.p, "Aluminium", 20)], ["+50 of each realm", func(): sim.gain(sim.p, "Antimatter", 50); sim.gain(sim.p, "Helium-3", 50); for k in ["Energy", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
   [pick.call("Ending", paths, dbg_path, func(k): dbg_path = paths.find(k)), ["Win: " + paths[dbg_path], dbg_win.bind(paths[dbg_path])], ["Lose to a rival", dbg_lose.bind(false)], ["Lose: eliminated", dbg_lose.bind(true)]]]
  var x = 10
  var y = 66

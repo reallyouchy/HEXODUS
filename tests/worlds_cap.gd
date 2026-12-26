@@ -18,14 +18,14 @@ func _process(_d):
 		var sim=app.sim
 		for t in sim.lore.order:
 			if t not in sim.p.tech:sim.p.tech.append(t)
-		sim.stash(sim.p,"Components",60)
+		sim.stash(sim.p,"Aluminium",60)
 		for b in sim.system.bodies:
 			if b.name in app.WORLD_TYPES and b.name in ["Rust","Ember","Glacier","Rime"]:
 				body=b.name
 				break
 		if body=="":body=app.WORLD_TYPES.keys()[0]
 		sim.p.space.sites[body]="Colony"
-		for m in ["Components","Energy"]:sim.Realms.put(sim,sim.p,body,m,200)
+		for m in ["Aluminium","Energy"]:sim.Realms.put(sim,sim.p,body,m,200)
 		app.arrive()
 		app.open_solar()
 		app.open_surface(body)

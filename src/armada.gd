@@ -4,33 +4,33 @@ extends RefCounted
 
 ## Laid out as units are on the ground: discovery, work, power, range, moves, material, look, domain, then the age and what it is for.
 const CRAFT = {
-"Mass driver barge": ["Megastructural Engineering", 118, 88, 9, 4, "Components", "monitor", "Space", "planetary", "Siege. Strikes from another world without being struck back"],
-"Pathfinder": ["Interstellar Propulsion", 70, 20, 5, 14, "Components", "skirmisher", "Space", "stellar", "Scout. Surveys every star it stops at"],
-"Colony ark": ["Engineered Biospheres", 130, 0, 0, 6, "Components", "liner", "Space", "stellar", "Settles a star system with a world that can live, and brings twice the people"],
-"Rift scout": ["Black Hole Singularity", 140, 44, 6, 14, "Components", "corvette", "Space", "galactic", "Scout. Charts every galaxy it stops at"],
-"Galaxy seeder": ["Black Hole Singularity", 230, 0, 0, 7, "Components", "liner", "Space", "galactic", "Settles a whole galaxy"],
-"Void dreadnought": ["Dark Energy", 320, 196, 10, 6, "Components", "warship", "Space", "galactic", "Siege. Breaks whatever holds a galaxy, from the next one over"],
-"Survey cutter": ["Global Positioning", 56, 14, 4, 13, "Components", "corvette", "Space", "planetary", "Scout. Finds half as much again in every place it is first to reach"],
-"Repair tender": ["Reusable Heavy-Lift Spacecraft", 84, 0, 0, 7, "Components", "liner", "Space", "planetary", "Support. Mends every craft beside it by 20 HP a turn"],
-"Boarding sloop": ["Reusable Heavy-Lift Spacecraft", 96, 72, 4, 10, "Components", "skirmisher", "Space", "planetary", "Raider. Takes a beaten ship as a prize instead of destroying it"],
-"Rail destroyer": ["Megastructural Engineering", 128, 102, 6, 6, "Components", "warship", "Space", "planetary", "Line. Slow, heavy and hard to shift"],
-"Drone carrier": ["Quantum Computing", 150, 90, 10, 5, "Components", "carrier", "Space", "planetary", "Carrier. Its drones reach the next world and take no harm there"],
-"Void raider": ["Interstellar Propulsion", 118, 88, 5, 13, "Components", "skirmisher", "Space", "stellar", "Raider. Takes a beaten ship as a prize instead of destroying it"],
-"Fleet tender": ["Interstellar Propulsion", 120, 0, 0, 9, "Components", "liner", "Space", "stellar", "Support. Mends every craft beside it by 20 HP a turn"],
-"Lance cruiser": ["Stellar Engineering Science", 176, 134, 7, 7, "Components", "warship", "Space", "stellar", "Line. One beam the length of the ship"],
-"Star carrier": ["Superintelligent Systems", 196, 120, 12, 6, "Components", "carrier", "Space", "stellar", "Carrier. Its wings strike at the next star and take no harm there"],
-"Filament runner": ["Space Navigation", 170, 112, 6, 15, "Components", "corvette", "Space", "galactic", "Escort. Outruns everything between the galaxies"],
-"Hush warden": ["Dark Energy", 200, 60, 4, 9, "Components", "liner", "Space", "galactic", "Support. Mends craft beside it, and drives the Hush from a cluster it stands in"],
-"Rift carrier": ["Superintelligent Systems", 290, 166, 14, 7, "Components", "carrier", "Space", "galactic", "Carrier. Opens doors for its wings beside a galaxy far away"],
-"World ship": ["Universal Law", 420, 260, 9, 4, "Components", "world", "Space", "galactic", "Line. A moon with engines. Craft beside it mend as if in a shipyard"],
+"Mass driver barge": ["Megastructural Engineering", 118, 88, 9, 4, "Aluminium", "monitor", "Space", "planetary", "Siege. Strikes from another world without being struck back"],
+"Pathfinder": ["Interstellar Propulsion", 70, 20, 5, 14, "Aluminium", "skirmisher", "Space", "stellar", "Scout. Surveys every star it stops at"],
+"Colony ark": ["Engineered Biospheres", 130, 0, 0, 6, "Aluminium", "liner", "Space", "stellar", "Settles a star system with a world that can live, and brings twice the people"],
+"Rift scout": ["Black Hole Singularity", 140, 44, 6, 14, "Aluminium", "corvette", "Space", "galactic", "Scout. Charts every galaxy it stops at"],
+"Galaxy seeder": ["Black Hole Singularity", 230, 0, 0, 7, "Aluminium", "liner", "Space", "galactic", "Settles a whole galaxy"],
+"Void dreadnought": ["Dark Energy", 320, 196, 10, 6, "Aluminium", "warship", "Space", "galactic", "Siege. Breaks whatever holds a galaxy, from the next one over"],
+"Survey cutter": ["Global Positioning", 56, 14, 4, 13, "Aluminium", "corvette", "Space", "planetary", "Scout. Finds half as much again in every place it is first to reach"],
+"Repair tender": ["Reusable Heavy-Lift Spacecraft", 84, 0, 0, 7, "Aluminium", "liner", "Space", "planetary", "Support. Mends every craft beside it by 20 HP a turn"],
+"Boarding sloop": ["Reusable Heavy-Lift Spacecraft", 96, 72, 4, 10, "Aluminium", "skirmisher", "Space", "planetary", "Raider. Takes a beaten ship as a prize instead of destroying it"],
+"Rail destroyer": ["Megastructural Engineering", 128, 102, 6, 6, "Aluminium", "warship", "Space", "planetary", "Line. Slow, heavy and hard to shift"],
+"Drone carrier": ["Quantum Computing", 150, 90, 10, 5, "Aluminium", "carrier", "Space", "planetary", "Carrier. Its drones reach the next world and take no harm there"],
+"Void raider": ["Interstellar Propulsion", 118, 88, 5, 13, "Aluminium", "skirmisher", "Space", "stellar", "Raider. Takes a beaten ship as a prize instead of destroying it"],
+"Fleet tender": ["Interstellar Propulsion", 120, 0, 0, 9, "Aluminium", "liner", "Space", "stellar", "Support. Mends every craft beside it by 20 HP a turn"],
+"Lance cruiser": ["Stellar Engineering Science", 176, 134, 7, 7, "Aluminium", "warship", "Space", "stellar", "Line. One beam the length of the ship"],
+"Star carrier": ["Superintelligent Systems", 196, 120, 12, 6, "Aluminium", "carrier", "Space", "stellar", "Carrier. Its wings strike at the next star and take no harm there"],
+"Filament runner": ["Space Navigation", 170, 112, 6, 15, "Aluminium", "corvette", "Space", "galactic", "Escort. Outruns everything between the galaxies"],
+"Hush warden": ["Dark Energy", 200, 60, 4, 9, "Aluminium", "liner", "Space", "galactic", "Support. Mends craft beside it, and drives the Hush from a cluster it stands in"],
+"Rift carrier": ["Superintelligent Systems", 290, 166, 14, 7, "Aluminium", "carrier", "Space", "galactic", "Carrier. Opens doors for its wings beside a galaxy far away"],
+"World ship": ["Universal Law", 420, 260, 9, 4, "Aluminium", "world", "Space", "galactic", "Line. A moon with engines. Craft beside it mend as if in a shipyard"],
 # Civilian craft of the space ages. A probe looks at a place before anyone goes there; a station settles into orbit,
 # becomes your settlement over it, opens its production and lets settlers land.
-"Probe": ["Rocketry", 24, 0, 0, 14, "Components", "corvette", "Space", "planetary", "Civilian. Flies to a world, moon or belt and surveys it: its ground, its riches and its surface"],
-"Orbital station": ["Rocketry", 54, 0, 0, 7, "Components", "liner", "Space", "planetary", "Civilian. Settles into orbit over a body and becomes your settlement there. Production opens and settlers can land"],
-"Star probe": ["Interstellar Propulsion", 44, 0, 0, 15, "Components", "corvette", "Space", "stellar", "Civilian. Flies to a star system and surveys it and its worlds"],
-"Space station": ["Interstellar Propulsion", 96, 0, 0, 7, "Components", "liner", "Space", "stellar", "Civilian. Settles over a world of a star system and becomes your settlement there. Production opens and settlers can follow"],
-"Void probe": ["Black Hole Singularity", 80, 0, 0, 16, "Components", "corvette", "Space", "galactic", "Civilian. Crosses to another galaxy and charts it"],
-"Deep station": ["Black Hole Singularity", 150, 0, 0, 7, "Components", "liner", "Space", "galactic", "Civilian. Settles at the heart of another galaxy and becomes your settlement there. Production opens and settlers can follow"]}
+"Probe": ["Rocketry", 24, 0, 0, 14, "Aluminium", "corvette", "Space", "planetary", "Civilian. Flies to a world, moon or belt and surveys it: its ground, its riches and its surface"],
+"Orbital station": ["Rocketry", 54, 0, 0, 7, "Aluminium", "liner", "Space", "planetary", "Civilian. Settles into orbit over a body and becomes your settlement there. Production opens and settlers can land"],
+"Star probe": ["Interstellar Propulsion", 44, 0, 0, 15, "Aluminium", "corvette", "Space", "stellar", "Civilian. Flies to a star system and surveys it and its worlds"],
+"Space station": ["Interstellar Propulsion", 96, 0, 0, 7, "Aluminium", "liner", "Space", "stellar", "Civilian. Settles over a world of a star system and becomes your settlement there. Production opens and settlers can follow"],
+"Void probe": ["Black Hole Singularity", 80, 0, 0, 16, "Aluminium", "corvette", "Space", "galactic", "Civilian. Crosses to another galaxy and charts it"],
+"Deep station": ["Black Hole Singularity", 150, 0, 0, 7, "Aluminium", "liner", "Space", "galactic", "Civilian. Settles at the heart of another galaxy and becomes your settlement there. Production opens and settlers can follow"]}
 ## The probe and the station of each age.
 const PROBES = {"planetary": "Probe", "stellar": "Star probe", "galactic": "Void probe"}
 const STATIONS = {"planetary": "Orbital station", "stellar": "Space station", "galactic": "Deep station"}
@@ -68,7 +68,7 @@ static func spec(sim, k):
  if sim.UNITS.has(k): return sim.UNITS[k]
  if CRAFT.has(k): return CRAFT[k]
  var row = sim.Doom.ARMS[k]
- return [row[1], 60 + 20 * row[2].Components, 0, 0, 4, "Components", "weapon", "Weapon", row[0], row[5]]
+ return [row[1], 60 + 20 * row[2].Aluminium, 0, 0, 4, "Aluminium", "weapon", "Weapon", row[0], row[5]]
 static func age(sim, k): return AGES.get(k, spec(sim, k)[8] if not sim.UNITS.has(k) else "planetary")
 static func settler(s): return s.unit.kind in ["Settler", "Colony ark", "Galaxy seeder"]
 static func warship(sim, s): return spec(sim, s.unit.kind)[2] > 0
@@ -426,7 +426,7 @@ static func strike(sim, f, s, place):
   if guard and not far: s.unit.hp -= clampi(int(28.0 * guard / mine), 8, 60)
   if s.unit.hp <= 0: return R.lost(sim, f, s, "to the guns at " + place)
   g.realm.built[place].erase(k)
-  if not far: R.put(sim, f, place, "Components", 1 + int(R.STRUCTURES[k][2] / 3.0))
+  if not far: R.put(sim, f, place, "Aluminium", 1 + int(R.STRUCTURES[k][2] / 3.0))
   sim.log_event(f.id, "%s destroyed at %s%s" % [k, place, "" if far else "   ·   salvage taken"])
   sim.log_event(g.id, "%s destroyed your %s at %s" % [sim.label(f.id), k.to_lower(), place])
   return ""

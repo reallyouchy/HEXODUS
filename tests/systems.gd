@@ -95,10 +95,10 @@ func _init():
 			assert(game.exodus_missing(p)!="" and game.Projects.check(game,p,c,k)!="")
 			p.stars.colonies={"A":game.turn,"B":game.turn}
 			p.stars.charted={"X":game.turn}
-		game.stash(p,"Components",30)
+		game.stash(p,"Aluminium",30)
 		assert(game.Projects.check(game,p,c,k)=="",k)
 		assert(game.complete_item(c,k),k)
-	assert(p.projects.size()==6 and p.stock.Components==20)
+	assert(p.projects.size()==6 and p.stock.Aluminium==20)
 	# A craft climbs to orbit, crosses to another world and builds there.
 	var R=game.Realms
 	var ship=game.spawn(0,"Orbital fleet",c.at)

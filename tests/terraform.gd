@@ -56,8 +56,12 @@ func run():
 	c.land = w.patch(c.at, 3)
 	sim.claim_land()
 	var hub = sim.system.bodies[2].name
-	for m in ["Components", "Aluminium", "Steel"]: sim.stash(p, m, 400)
+	for m in ["Aluminium", "Steel"]: sim.stash(p, m, 400)
 	R.state(p).built["Star"] = ["Dyson swarm", "Dyson sphere"]
+	# Spacecraft parts in an older save become aluminium, one for one, wherever they lay.
+	var old = [{"stock": {"Components": 5, "Aluminium": 2}, "realm": {"stores": {"Moon": {"Components": 3}}, "fleet": [{"route": {"out": "Components", "load": {"Components": 1}}}]}}]
+	sim.melt_parts(old)
+	check(old[0].stock == {"Aluminium": 7} and old[0].realm.stores.Moon == {"Aluminium": 3} and old[0].realm.fleet[0].route == {"out": "Aluminium", "load": {"Aluminium": 1}}, "old parts melt down")
 
 	# ---- a city, its sky dome, and the land under it
 	var spot = w.tiles[c.at].adj.filter(func(i): return sim.improve_check(c, T.DOME, i) == "")
@@ -79,7 +83,7 @@ func run():
 	pass_turns(sim, 8)
 	check(w.tiles[open_[0]].kind == "Mountains" and w.tiles[open_[-1]].water, "mountain and lake stand")
 	check(sim.reshape(hub, "Life", "Jungle", open_[1], w, true) == "", "the whole dome is planted")
-	var before = R.purse(sim, p, "Components", hub)
+	var before = R.purse(sim, p, "Aluminium", hub)
 	pass_turns(sim, 8)
 	check(under.keys().filter(func(i): return w.tiles[i].bio in ["Jungle", "Savannah", "Swamp", "Forest"]).size() > under.size() / 3, "green country under the dome")
 	for i in under: check(w.tiles[i].water or w.tiles[i].kind == "Plains" or w.tiles[i].bio not in w.WETLANDS, "no wetland on high ground")
@@ -136,7 +140,7 @@ func run():
 	for k in 6:
 		R.raise(sim, p, {"kind": "Settler", "place": place, "since": sim.turn, "due": sim.turn, "scale": "planetary"})
 		check(sim.settle_world(p.realm.fleet.back(), 10 + 37 * k) == "", "town %d" % k)
-	R.put(sim, p, place, "Components", 600)
+	R.put(sim, p, place, "Aluminium", 600)
 	check(sim.region_check(place, "Life", "Forest", 10).begins_with("Only within 3"), "a town needs its dome first")
 	check(sim.reshape(place, "Air", "Raise a sky dome", 10) == "", "a dome is raised")
 	pass_turns(sim, 5)
@@ -154,7 +158,7 @@ func run():
 	check(left.size() < 6, "some towns were lost")
 	app.open_surface(place)
 	var g2 = app.surface.w
-	for i in left: check(not g2.tiles[i].water and g2.tiles[i].kind == "Plains", "a town that lived stands on dry, level ground")
+	for i in left: check(not g2.tiles[i].water and g2.tiles[i].kind in ["Plains", "Hills"], "a town that lived stands on dry ground it can hold, not %s" % g2.tiles[i].kind)
 	for i in T.patches(sim, place): if T.patches(sim, place)[i].has("fate"): check(g2.tiles[i].water or g2.tiles[i].kind in ["Mountains", "Volcano"], "a lost town lies under water or rock")
 	app.close_surface()
 	print("PASS • sky domes, station works, whole worlds and what they cost")

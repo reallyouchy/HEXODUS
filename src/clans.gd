@@ -47,7 +47,7 @@ const DOCKS = "Your craft mend at its docks"
 const STARS = [
  ["Threeways", "Toll harbor", "+9 gold each turn", {"gold": 9}, "Warp frigate", "Dock rights", "bonus", DOCKS],
  ["Lantern Rock", "Scholar harbor", "+9 science each turn", {"lore": 9}, "Warp frigate", "Dock rights", "bonus", DOCKS],
- ["Oss Anchorage", "Shipwright harbor", "+1 component each turn", {"Components": 1}, "Warp frigate", "Dock rights", "bonus", DOCKS],
+ ["Oss Anchorage", "Shipwright harbor", "+1 aluminium each turn", {"Aluminium": 1}, "Warp frigate", "Dock rights", "bonus", DOCKS],
  ["Quiet Harbor", "Pilgrim harbor", "+6 culture each turn", {"culture": 6}, "Warp frigate", "Dock rights", "bonus", DOCKS],
  ["Mirrormoor", "Garden harbor", "+8 food each turn in your capital", {"food": 8}, "Warp frigate", "Dock rights", "bonus", DOCKS],
  ["Tollgate", "Miner harbor", "+1 antimatter each turn", {"Antimatter": 1}, "Warp frigate", "Dock rights", "bonus", DOCKS],
@@ -431,7 +431,7 @@ static func income(sim, f):
   var share = 0.5 * rank
   var y = row(post)[3]
   # Goods that cannot be halved come to a friend every other turn.
-  for k in ["Components", "Antimatter"]: if y.has(k) and (rank == 2 or sim.turn % 2): sim.gain(f, k, y[k])
+  for k in ["Aluminium", "Antimatter"]: if y.has(k) and (rank == 2 or sim.turn % 2): sim.gain(f, k, y[k])
   f.stock.Gold += int(y.get("gold", 0) * share)
   sim.honor(f, y.get("culture", 0) * share)
   f.knowledge += int(ceil(y.get("lore", 0) * share))

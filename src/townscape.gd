@@ -1440,9 +1440,15 @@ func infrastructure(i, t, res, out):
    put(out, "Fort", spot(t.p, i, yaw, 1.75))
    scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
   "Sky dome":
-   # The mast is drawn with the air it holds. Round it stand the halls that make that air.
+   # A domed hall, with the tanks of air that it holds the sky with.
    bare[i] = 0.7
-   scatter(i, "Tank", 5, 0.25, 0.33, 1.1, out)
+   # Beside an oasis or a river it stands on the bank.
+   var hall = offset(i, sin(yaw) * 0.32, cos(yaw) * 0.32) if t.get("oasis", false) else t.p
+   for j in 12:
+    if dry(hall, i, 0.1): break
+    hall = offset(i, sin(j * TAU / 12.0) * 0.2, cos(j * TAU / 12.0) * 0.2)
+   put(out, "Observatory", spot(hall, i, yaw, 3.2))
+   scatter(i, "Tank", 5, 0.25, 0.31, 1.4, out)
   "Launch pad":
    bare[i] = 0.8
    put(out, "Spaceport", spot(t.p, i, yaw, 1.5))

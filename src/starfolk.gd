@@ -217,7 +217,7 @@ static func fight(sim, f, s, foe, place, far, mine):
  if x.unit.hp <= 0:
   e.fleet.erase(x)
   sim.honor(f, 5)
-  sim.Realms.put(sim, f, place, "Components", 1)
+  sim.Realms.put(sim, f, place, "Aluminium", 1)
   if e.kind == "corsair":
    f.stock.Gold = f.stock.get("Gold", 0) + 12
    f.realm.sunk = f.realm.get("sunk", 0) + 1
@@ -242,8 +242,8 @@ static func fall(sim, f, name):
  f.victories += 1
  if e.kind == "corsair":
   f.stock.Gold = f.stock.get("Gold", 0) + int(e.loot)
-  sim.Realms.put(sim, f, e.seat, "Components", 4)
-  sim.log_event(f.id, "The den of the %s is broken   ·   %d gold and 4 components taken" % [name, e.loot])
+  sim.Realms.put(sim, f, e.seat, "Aluminium", 4)
+  sim.log_event(f.id, "The den of the %s is broken   ·   %d gold and 4 aluminium taken" % [name, e.loot])
   sim.honor(f, 25)
   f.camps = f.get("camps", 0) + 1
   sim.Clans.Gifts.event(sim, f, "camp")
@@ -559,8 +559,8 @@ static func empire(sim, name, e, rng):
    r.rel = -15
    sim.log_event(f.id, "The %s are tired of war and lay down their arms" % name)
   elif r.rel >= 45 and rng.randf() < 0.04:
-   sim.gain(f, "Components", 2)
-   sim.log_event(f.id, "A gift from the %s   ·   2 components" % name)
+   sim.gain(f, "Aluminium", 2)
+   sim.log_event(f.id, "A gift from the %s   ·   2 aluminium" % name)
  # Whoever has sworn to stand with a player takes up their war.
  if not e.has("against"):
   for f in sim.players:

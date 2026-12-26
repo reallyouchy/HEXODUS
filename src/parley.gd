@@ -9,7 +9,7 @@ const PACTS = ["Make peace", "Embassy", "Trade pact", "Open borders", "Non-aggre
 const WORTH = {"Make peace": 0, "Embassy": 4, "Trade pact": 14, "Open borders": 0, "Non-aggression": 6, "Research pact": 16, "Migration accord": 2, "Defensive pact": 4, "Alliance": 6}
 ## The regard each treaty asks for. Below it they want paying, and far below it nothing will do.
 const REGARD = {"Make peace": -999, "Embassy": -20, "Trade pact": -10, "Open borders": 5, "Non-aggression": -5, "Research pact": 10, "Migration accord": 5, "Defensive pact": 18, "Alliance": 24}
-const GOODS = {"Bronze": 14, "Steel": 20, "Components": 45, "Gold": 1}
+const GOODS = {"Bronze": 14, "Steel": 20, "Gold": 1}
 const PATIENCE = 5
 
 static func blank(): return {"give": {"goods": {}, "terms": []}, "take": {"goods": {}, "terms": []}, "pacts": []}
@@ -21,9 +21,9 @@ static func goods(sim, f, g):
  var out = []
  var money = sim.has("Currency", f) and sim.has("Currency", g)
  if money: out.append(["Gold", int(f.stock.get("Gold", 0))])
- for k in sim.industry.LEDGER + ["Components"]:
+ for k in sim.industry.LEDGER:
   if k == "Gold" or k in out: continue
-  var need = {"Bronze": "Bronze", "Steel": "Steel", "Components": "Rocketry"}.get(k, sim.REVEAL.get(k, ""))
+  var need = {"Bronze": "Bronze", "Steel": "Steel"}.get(k, sim.REVEAL.get(k, ""))
   if need and not sim.has(need, f): continue
   out.append([k, int(f.stock.get(k, 0))])
  return out

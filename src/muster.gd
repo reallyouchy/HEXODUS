@@ -69,7 +69,7 @@ static func pick(sim, f, c, army, realm, spare = 0):
  var open = []
  for k in sim.UNITS:
   if fighter(sim, k) and domain(sim, k) in realm and sim.allowed(k, c) and sim.ai_able(c, k):
-   if spare and sim.held(f, "Components") < sim.bill(k).get("Components", 0) + spare: continue
+   if spare and sim.held(f, "Aluminium") < sim.bill(k).get("Aluminium", 0) + spare: continue
    open.append(k)
  if open.is_empty(): return ""
  var top = 0.0

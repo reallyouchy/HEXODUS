@@ -5,12 +5,12 @@ extends RefCounted
 ## Each one opens a step of the road to space, keeps an idle city busy or does something nothing else does.
 ## name: [discovery, industry, what it does, bill, project that must come first, needs a launch pad]
 const ROWS = {
-"Satellite": ["Rocketry", 80, "Reveals the whole planet", {"Components": 2}, "", true],
-"Spacewalk": ["Rocketry", 100, "+1 movement for every craft in space", {"Components": 2}, "Satellite", true],
-"Moon landing": ["Rocketry", 140, "Opens the solar system: orbits, missions and fleets", {"Components": 3}, "Spacewalk", true],
-"Lunar port": ["Reusable Heavy-Lift Spacecraft", 180, "+15 science. Craft launch from the Moon a turn sooner", {"Components": 4}, "Moon landing", true],
-"Star ark": ["Interstellar Propulsion", 260, "+30 industry", {"Components": 6}, "Lunar port", true],
-"Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", {"Components": 10}, "Star ark", true],
+"Satellite": ["Rocketry", 80, "Reveals the whole planet", {"Aluminium": 2}, "", true],
+"Spacewalk": ["Rocketry", 100, "+1 movement for every craft in space", {"Aluminium": 2}, "Satellite", true],
+"Moon landing": ["Rocketry", 140, "Opens the solar system: orbits, missions and fleets", {"Aluminium": 3}, "Spacewalk", true],
+"Lunar port": ["Reusable Heavy-Lift Spacecraft", 180, "+15 science. Craft launch from the Moon a turn sooner", {"Aluminium": 4}, "Moon landing", true],
+"Star ark": ["Interstellar Propulsion", 260, "+30 industry", {"Aluminium": 6}, "Lunar port", true],
+"Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", {"Aluminium": 10}, "Star ark", true],
 "Harvest festival": ["Agriculture", 24, "+6 culture, and this city grows more loyal", {}, "", false],
 "Public works": ["Masonry", 34, "+25 loyalty here, and wounds to the walls are mended", {"Stone": 3}, "", false],
 "World's fair": ["Mechanization", 150, "+40 culture and +60 tourism", {"Steel": 3}, "", false],

@@ -919,30 +919,38 @@ func settle_lakes():
    gorge[j] = true
    j = tiles[j].river
  for i in tiles.size():
-  if tiles[i].kind != "Lake" or done.has(i): continue
-  var lake = [i]
-  done[i] = true
-  var low = INF
-  var k = 0
-  while k < lake.size():
-   for a in tiles[lake[k]].adj:
-    if tiles[a].kind == "Lake":
-     if not done.has(a):
-      done[a] = true
-      lake.append(a)
-    elif not tiles[a].water and not gorge.has(a): low = minf(low, tiles[a].base)
-   k += 1
-  var level = maxf(LAKE_LOWEST, (low if low < INF else 0.04) - LAKE_DROP)
-  for j in lake:
-   tiles[j].level = level
-   tiles[j].height = level
-   tiles[j].base = level - 0.03
-  # The shore stands clear of the water, and the ring behind it is not low enough to drag it under.
-  for j in lake:
-   for a in tiles[j].adj:
-    if tiles[a].water or gorge.has(a): continue
-    tiles[a].base = maxf(tiles[a].base, level + LAKE_DROP)
-    for b in tiles[a].adj: if not tiles[b].water and not gorge.has(b): tiles[b].base = maxf(tiles[b].base, level + 0.5 * LAKE_DROP)
+  if tiles[i].kind == "Lake" and not done.has(i): settle_lake(i, done, gorge)
+
+## One lake, every tile of it. Returns the shore tiles whose ground it may have raised.
+func settle_lake(i, done = {}, gorge = {}):
+ var lake = [i]
+ done[i] = true
+ var low = INF
+ var k = 0
+ while k < lake.size():
+  for a in tiles[lake[k]].adj:
+   if tiles[a].kind == "Lake":
+    if not done.has(a):
+     done[a] = true
+     lake.append(a)
+   elif not tiles[a].water and not gorge.has(a): low = minf(low, tiles[a].base)
+  k += 1
+ var level = maxf(LAKE_LOWEST, (low if low < INF else 0.04) - LAKE_DROP)
+ for j in lake:
+  tiles[j].level = level
+  tiles[j].height = level
+  tiles[j].base = level - 0.03
+ # The shore stands clear of the water, and the ring behind it is not low enough to drag it under.
+ var shore = {}
+ for j in lake:
+  for a in tiles[j].adj:
+   if tiles[a].water or gorge.has(a): continue
+   tiles[a].base = maxf(tiles[a].base, level + LAKE_DROP)
+   shore[a] = true
+   for b in tiles[a].adj: if not tiles[b].water and not gorge.has(b):
+    tiles[b].base = maxf(tiles[b].base, level + 0.5 * LAKE_DROP)
+    shore[b] = true
+ return lake + shore.keys()
 
 func beside_lake(t):
  var out = 0.0

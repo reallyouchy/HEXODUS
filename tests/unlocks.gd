@@ -16,7 +16,7 @@ func _init():
  for k in tech:
   if not L.nodes.has(tech[k]): continue
   for m in sim.bill(k):
-   var need = {"Bronze": "Bronze", "Steel": "Steel", "Components": "Rocketry"}.get(m, sim.REVEAL.get(m, ""))
+   var need = {"Bronze": "Bronze", "Steel": "Steel"}.get(m, sim.REVEAL.get(m, ""))
    if need and L.nodes[need].age > L.nodes[tech[k]].age: fault("%s (%s, %d) costs %s (%s, %d)" % [k, tech[k], L.nodes[tech[k]].age, m, need, L.nodes[need].age])
  for k in sim.UNITS:
   if not L.nodes.has(tech[k]): continue

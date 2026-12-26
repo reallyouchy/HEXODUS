@@ -2239,12 +2239,25 @@ func redraw_shores(ids):
    feeders[t.river].append(i)
  reground(ids)
  build_scatter()
- cull_woods(true)
+ grove_band = -1
 
 ## When a great part of the world changes at once, its ground is cut anew a little in every frame, outward from the
 ## middle of the view, so the game never stands still for it and the land is seen to change.
 var renewing = []
 var renew_job = null
+## Heights along the edges between tiles are kept, so that both sides meet. Where the ground on both sides is cut afresh
+## the old ones have to go, or they stand as a ridge the shape of the tile.
+func forget_rims(all):
+ for i in all:
+  var t = w.tiles[i]
+  for k in t.corners.size():
+   var b = t.corners[k]
+   var c = t.corners[k - 1]
+   if not all.has(neighbor(t, (b + c).normalized())): continue
+   for j in range(1, keep_sub): rim_cache.erase(edge_point(b, c, float(j) / keep_sub))
+   # A corner belongs to three tiles.
+   if t.adj.all(func(a): return all.has(a) or b.distance_to(w.tiles[a].p) > w.spacing * 0.8): rim_cache.erase(b)
+
 func renew(ids):
  w.fresh()
  var all = {}
@@ -2257,13 +2270,15 @@ func renew(ids):
    feeders[t.river].append(i)
   all[i] = true
   for a in t.adj: all[a] = true
+ forget_rims(all)
  for i in all: if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
  var axis = Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat))
  renewing = all.keys()
  renewing.sort_custom(func(a, b): return axis.dot(w.tiles[a].p) < axis.dot(w.tiles[b].p))
  renew_job = null
  build_scatter()
- cull_woods(true)
+ # What grew on the old ground is worked out again, or trees would stand in the new water.
+ grove_band = -1
 
 func renew_step():
  if renewing.is_empty() and renew_job == null: return
@@ -2292,6 +2307,7 @@ func reground(ids):
  for i in ids:
   all[i] = true
   for a in w.tiles[i].adj: all[a] = true
+ forget_rims(all)
  for i in all:
   recut(i)
   if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])

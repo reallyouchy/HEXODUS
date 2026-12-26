@@ -289,8 +289,23 @@ func spend(f, k, n, c = null):
   n -= part
 
 ## Older campaigns held one stockpile in common, and the oldest kept goods that are no longer made.
-const RETIRED = {"Hides": "Wood", "Tools": "Iron", "Machinery": "Steel", "Fuel": "Oil", "Electronics": "Aluminium", "Natural gas": "Oil"}
+const RETIRED = {"Hides": "Wood", "Tools": "Iron", "Machinery": "Steel", "Fuel": "Oil", "Electronics": "Aluminium", "Natural gas": "Oil", "Components": "Aluminium"}
+## Spacecraft parts lay in every store and hold until 0.46. They are aluminium now, one for one.
+func melt_parts(bag):
+ if bag is Array:
+  for i in bag.size():
+   if bag[i] is String and bag[i] == "Components": bag[i] = "Aluminium"
+   elif bag[i] is Array or bag[i] is Dictionary: melt_parts(bag[i])
+ else:
+  for k in bag.keys():
+   var v = bag[k]
+   if v is String and v == "Components": bag[k] = "Aluminium"
+   elif v is Array or v is Dictionary: melt_parts(v)
+   if k is String and k == "Components":
+    if bag.get("Aluminium", 0) is float or bag.get("Aluminium", 0) is int: bag["Aluminium"] = bag.get("Aluminium", 0) + v
+    bag.erase(k)
 func share_stores():
+ for bag in [players, cities, units, posts]: melt_parts(bag)
  for c in cities:
   if c.has("stock"): c.stock.erase("Food")
   for k in ["Gas well", "Gas plant"]:
@@ -333,7 +348,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
 const RURAL_BILL = {"Farm": {}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Road": {"Stone": 1}}
-const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
+const MADE = ["Bronze", "Steel", "Aluminium", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
 var bills = {}
@@ -545,7 +560,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   # One opinion for every people, city state and clan in the world.
   blank.resize(maxi(32, seats + int(options.minors) + 32))
   blank.fill(0)
-  p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "heritage": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
+  p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "heritage": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
   if i < options.get("characters", []).size(): Temperament.cast(p, options.characters[i], s)
   spawn(i, "Hunter-gatherer", start)
@@ -2794,7 +2809,7 @@ func use_person(k, belief = "", rite = {}):
    if Greats.age(k) >= 12: Heavens.chart(self, p, PEOPLE[k][4])
    else:
     for c in cities: see(p, c.at, PEOPLE[k][4])
-  "Astronaut": gain(p, "Components", PEOPLE[k][4])
+  "Astronaut": gain(p, "Aluminium", PEOPLE[k][4])
   "General":
    for u in troops(p.id):
     if Warfare.fights(self, u): u.xp = maxi(u.xp, Warfare.next_level(u))
@@ -3717,14 +3732,14 @@ func mission_check(kind, target):
  if p.space.sites.has(target): return target + " already has a " + p.space.sites[target]
  if p.space.missions.any(func(x): return x.target == target): return "A mission is already on its way"
  if kind != "Probe" and kind != "Orbital station" and not p.space.probed.has(target): return "Send a probe first"
- if p.stock.get("Components", 0) < m[1]: return "Needs %d spacecraft components" % m[1]
+ if p.stock.get("Aluminium", 0) < m[1]: return "Needs %d aluminium" % m[1]
  return ""
 
 func launch_mission(kind, target):
  var why = mission_check(kind, target)
  if why: return why
  var plan = sky_of(target).transfer(target, turn)
- spend(p, "Components", StarSystem.MISSIONS[kind][1])
+ spend(p, "Aluminium", StarSystem.MISSIONS[kind][1])
  p.space.missions.append({"kind": kind, "target": target, "launched": turn + plan[1], "arrive": turn + plan[1] + plan[0]})
  log_event(p.id, "%s bound for %s, arriving in %d turns" % [kind, target, plan[0] + plan[1]])
  return ""
@@ -3744,14 +3759,14 @@ func voyage_check(kind, target):
   if sys.habitable < 1: return "No habitable world known there"
   if galaxy.systems[i].has("in"): return "Too far for a voyage from home. Send a craft of the galactic age"
   if not st.probed.has(target) and kind == "Warp colony": return "Survey it with a warp probe first"
- if p.stock.get("Components", 0) < v[1]: return "Needs %d spacecraft components" % v[1]
+ if p.stock.get("Aluminium", 0) < v[1]: return "Needs %d aluminium" % v[1]
  return ""
 
 func launch_voyage(kind, target):
  var why = voyage_check(kind, target)
  if why: return why
  var plan = galaxy.voyage(galaxy.find(target), kind)
- spend(p, "Components", Galaxy.VOYAGES[kind][1])
+ spend(p, "Aluminium", Galaxy.VOYAGES[kind][1])
  p.stars.voyages.append({"kind": kind, "target": target, "launched": turn, "arrive": turn + plan[0]})
  log_event(p.id, "%s bound for %s, %d turns out" % [kind, target, plan[0]])
  return ""
@@ -3886,15 +3901,15 @@ func build_habitat(name, tile):
  var wd = worlds(p).get(name, {"habitats": []})
  if tile in wd.habitats: return "A habitat already stands here"
  if wd.habitats.size() >= habitat_limit(p, name): return "%s supports %d habitats" % [name, habitat_limit(p, name)]
- if Realms.purse(self, p, "Components", name) < 2: return "A habitat needs 2 components on " + name
- Realms.charge(self, p, "Components", 2, name)
+ if Realms.purse(self, p, "Aluminium", name) < 2: return "A habitat needs 2 aluminium on " + name
+ Realms.charge(self, p, "Aluminium", 2, name)
  wd.habitats.append(tile)
  worlds(p)[name] = wd
  name_outpost(p, name, tile)
  log_event(p.id, ("Town founded on " if breathable(p, name) else "Dome city raised on ") + name)
  return ""
 
-## Remaking a world, one control at a time: [name, discovery, components, power, turns, icon, what it does, choices].
+## Remaking a world, one control at a time: [name, discovery, aluminium, power, turns, icon, what it does, choices].
 const ENGINES = {
 "Air": ["Atmosphere control", "Climate Control", 4, 8, 6, "Environment", "Two steps of air make a sky people can breathe", ["Thicken", "Thin"]],
 "Warmth": ["Climate control", "Climate Control", 3, 8, 5, "Power", "Mirrors warm a world and shades cool it", ["Warmer", "Cooler"]],
@@ -4410,7 +4425,7 @@ func ai():
   var reserve = 3
   for plan in [["Orbital station", "Home"], ["Probe", "Belt"], ["Mining station", "Belt"], ["Probe", "Titanus"], ["Helium-3 harvester", "Titanus"]]:
    var target = system.bodies[2].name if plan[1] == "Home" else system.part(plan[1])
-   if p.stock.get("Components", 0) - StarSystem.MISSIONS[plan[0]][1] >= reserve and mission_check(plan[0], target) == "":
+   if p.stock.get("Aluminium", 0) - StarSystem.MISSIONS[plan[0]][1] >= reserve and mission_check(plan[0], target) == "":
     launch_mission(plan[0], target)
     break
 
@@ -4436,8 +4451,8 @@ func finish_player():
  accord_turn()
  Intrigue.turn(self, p)
  if statecraft.active(self, "World's fair"): p.tourism += 3
- if statecraft.active(self, "Orbital commons") and has("Rocketry"): gain(p, "Components", 1)
- if statecraft.active(self, "Galactic commons") and has("Interstellar Propulsion"): gain(p, "Components", 2)
+ if statecraft.active(self, "Orbital commons") and has("Rocketry"): gain(p, "Aluminium", 1)
+ if statecraft.active(self, "Galactic commons") and has("Interstellar Propulsion"): gain(p, "Aluminium", 2)
  if p.id >= humans and turn % 3 == p.id % 3: statecraft.ai_spy(self, p, orng)
  Works.grid(self, p)
  Highways.pour(self, p)

@@ -1,9 +1,9 @@
 extends RefCounted
-## Production chains. Facilities turn materials from the common stockpile into metals and spacecraft parts each
+## Production chains. Facilities turn materials from the common stockpile into metals and fuel each
 ## turn, limited by their workers. Shortfalls are imported automatically once a people trades,
 ## so a map without tin or coal slows an economy instead of stopping it.
 const RAW = ["Wood", "Stone", "Horses", "Copper", "Tin", "Iron", "Coal", "Oil", "Uranium", "Aluminium"]
-const GOODS = ["Bronze", "Steel", "Components", "Helium-3", "Antimatter"]
+const GOODS = ["Bronze", "Steel", "Helium-3", "Antimatter"]
 const PRICES = {"Wood": 3, "Stone": 3, "Horses": 7, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Uranium": 30, "Aluminium": 14, "Helium-3": 40, "Antimatter": 90}
 ## The whole stockpile, in the order the top bar shows it.
 const LEDGER = ["Gold", "Wood", "Stone", "Horses", "Copper", "Tin", "Bronze", "Iron", "Steel", "Coal", "Oil", "Uranium", "Aluminium", "Helium-3", "Antimatter"]
@@ -13,7 +13,7 @@ const RECIPES = {
 "Workshop": [[{"Copper": 1, "Tin": 1}, {"Bronze": 1}, "Bronze"]],
 "Foundry": [[{"Iron": 2, "Coal": 1}, {"Steel": 1}, ""], [{"Iron": 2, "Wood": 3}, {"Steel": 1}, ""]],
 "Refinery": [[{"Coal": 2}, {"Oil": 1}, ""]],
-"Spaceport": [[{"Aluminium": 1, "Steel": 1}, {"Components": 1}, ""]]}
+"Spaceport": [[{"Stone": 3}, {"Aluminium": 1}, ""]]}
 const CHAIN = ["Stable", "Workshop", "Foundry", "Refinery", "Spaceport"]
 const RESERVE = 30
 const IMPORT_CAP = 8

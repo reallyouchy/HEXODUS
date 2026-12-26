@@ -80,7 +80,7 @@ static func remaking(app, place, local):
    if pick == "Raise a sky dome": continue
    if local and under.is_empty(): continue
    var due = T.price(sim, k, pick, app.brush_wide and k != "Water", T.home(sim, place)) if local else [row[2], row[3], row[4]]
-   var price = "%d components%s   ·   %s" % [due[0], ", %d electricity" % due[1] if due[1] else "", turns(due[2])]
+   var price = "%d aluminium%s   ·   %s" % [due[0], ", %d electricity" % due[1] if due[1] else "", turns(due[2])]
    var why = ""
    if local:
     var first = ""
@@ -106,7 +106,7 @@ static func dome_row(app, place):
  for i in tiles:
   why = sim.region_check(place, "Air", "Raise a sky dome", i, app.surface.w if app.surface else null)
   if why == "": break
- return [[T.DOME, "../production/dome", "%d components, %d electricity   ·   %s" % [T.RAISE[0], T.RAISE[1], turns(T.RAISE[2])], why, app.shape_land.bind("Air", "Raise a sky dome"), sim.LOCAL.Air[0] + ". Room for 4 more residents. Draws 2 electricity a turn", app.shaping == ["Air", "Raise a sky dome"]]]
+ return [[T.DOME, "../production/dome", "%d aluminium, %d electricity   ·   %s" % [T.RAISE[0], T.RAISE[1], turns(T.RAISE[2])], why, app.shape_land.bind("Air", "Raise a sky dome"), sim.LOCAL.Air[0] + ". Room for 4 more residents. Draws 2 electricity a turn", app.shaping == ["Air", "Raise a sky dome"]]]
 
 ## One row of work in a list.
 static func work_row(ui, a, m, y):
@@ -136,7 +136,7 @@ static func deal(app, s, place):
    ui.txt(d, ("Gold and knowledge" if plan.with else "Coin of the free port") if j and (plan.with or R.port_at(sim, place)) else ("Goods for their market" if R.port_at(sim, place) else "Nothing to spare yet"), 112, 62 + 30 * j, 206, 24, 13, ui.TEXT)
   var x = 112
   for m in load_:
-   ui.icon(d, {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}.get(m, "res/" + m), x, 60 + 30 * j, 22).tooltip_text = m
+   ui.icon(d, {"Energy": "Power", "Dark energy": "Star"}.get(m, "res/" + m), x, 60 + 30 * j, 22).tooltip_text = m
    ui.txt(d, str(int(load_[m])), x + 27, 62 + 30 * j, 60, 24, 14, ui.PALE)
    x += 70
  ui.block(d, 14, 126, 302, 1, ui.LINE)
@@ -416,7 +416,7 @@ static func produce(app, d, scale, place, missions, tall):
  a.custom_minimum_size.y = ry + 8
 
 static func title(sim, k): return sim.title(k) if sim.UNITS.has(k) else k
-const SIGNS = {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}
+const SIGNS = {"Energy": "Power", "Dark energy": "Star"}
 static func mark(sim, k): return sim.Emblems.of(sim.Realms.STRUCTURES[k][7] if sim.Realms.STRUCTURES.has(k) else title(sim, k))
 
 ## What this place is, how its people live, what stands here and who lies overhead.
@@ -645,7 +645,7 @@ static func right(app, place, scale = "planetary"):
   ui.txt(a, e[0], 4, y, 306, 20, 11, ui.GOLD)
   y += 24
   var lies = R.lying(sim, f, e[1])
-  if e[1] != place: for m in lies.keys(): if m not in ["Energy", "Components", "Helium-3", "Antimatter", "Dark energy"]: lies.erase(m)
+  if e[1] != place: for m in lies.keys(): if m not in ["Energy", "Aluminium", "Helium-3", "Antimatter", "Dark energy"]: lies.erase(m)
   if lies.is_empty():
    ui.txt(a, "Nothing yet. A merchant's route brings supplies.", 4, y, 306, 24, 13, ui.MUTED)
    y += 30
@@ -684,7 +684,7 @@ static func squares(app, a, lies, y, place):
  var keys = lies.keys()
  for i in keys.size():
   var m = keys[i]
-  Stores.square(app, a, i, y, {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}.get(m, "res/" + m), str(int(lies[m])), "%s   ·   %d on %s" % [m, lies[m], place], Callable(), false).modulate = Color.WHITE
+  Stores.square(app, a, i, y, {"Energy": "Power", "Dark energy": "Star"}.get(m, "res/" + m), str(int(lies[m])), "%s   ·   %d on %s" % [m, lies[m], place], Callable(), false).modulate = Color.WHITE
  return y + ceili(keys.size() / 5.0) * 66
 
 static func aboard(s):
@@ -849,7 +849,7 @@ static func solar(app):
   var m = sys.MISSIONS[k]
   if kind not in m[3] or k in ["Colony", "Probe", "Orbital station"]: continue
   if f.space.missions.any(func(e): return e.target == place and e.kind == k) or k == "Probe" and f.space.probed.has(place) or f.space.sites.get(place, "") == k: continue
-  missions.append([k, sim.Emblems.of({"Probe": "Satellite", "Mining station": "Mine", "Colony": "Settler", "Outpost": "Lunar port"}.get(k, "Orbital station")), "%d component%s   ·   %s" % [m[1], "" if m[1] == 1 else "s", m[2]], sim.mission_check(k, place), app.send_mission.bind(k)])
+  missions.append([k, sim.Emblems.of({"Probe": "Satellite", "Mining station": "Mine", "Colony": "Settler", "Outpost": "Lunar port"}.get(k, "Orbital station")), "%d aluminium   ·   %s" % [m[1], m[2]], sim.mission_check(k, place), app.send_mission.bind(k)])
  var under = {"Home": "Terrestrial", "Star": Kinds.words(sys.star) if not sys.own else "Class %s star" % sys.star["class"]}.get(kind, b.sort[0] if b.has("sort") else kind) + ("   ·   moon of " + host.name if host else ("   ·   %.2f AU" % b.a if b.has("a") else ""))
  left(app, "planetary", place, "Home world" if kind == "Home" else (sys.star.name if place == sys.key else place), under, missions, facts, false, ways)
  right(app, place)
@@ -886,7 +886,7 @@ static func galaxy(app):
    var v = gx.VOYAGES[k]
    # People go out as settlers, built and flown like any other ship.
    if k != "Warp probe" or seen or sys.has("in") or st.voyages.any(func(e): return e.target == sys.name): continue
-   missions.append([k, sim.Emblems.of({"Warp probe": "Satellite", "Generation ship": "Star ark"}.get(k, "Settler")), "%d components   ·   %s   ·   %s" % [v[1], turns(gx.voyage(i, k)[0]), v[3]], sim.voyage_check(k, sys.name), app.send_voyage.bind(k)])
+   missions.append([k, sim.Emblems.of({"Warp probe": "Satellite", "Generation ship": "Star ark"}.get(k, "Settler")), "%d aluminium   ·   %s   ·   %s" % [v[1], turns(gx.voyage(i, k)[0]), v[3]], sim.voyage_check(k, sys.name), app.send_voyage.bind(k)])
  if st.colonies.has(sys.name) and sim.colony_state(f, sys.name).autonomous and sys.name not in st.get("charters", []): missions.push_front(["Grant a charter", "Government", "20 gold   ·   an autonomous colony without one may declare independence", "", app.grant_charter.bind(sys.name)])
  left(app, "stellar", sys.name, sys.name if i != gx.home else "Home system", sim.Starkinds.words(sys) if i != gx.home else "Class %s star" % sys.cls, missions, facts, false, ways)
  right(app, sys.name, "stellar")
@@ -911,6 +911,6 @@ static func cosmos(app):
  var stars_ = sim.galaxy.inside(g.name)
  if i and g.name in sim.galaxy.entered: facts.append("%d systems, %d of them seen" % [stars_.size(), stars_.filter(func(x): return f.stars.probed.has(x.name)).size()])
  var ways = [["Go in among its stars", "Star", "Every galaxy has suns, worlds and peoples of its own", "" if app.galaxy_way() else "Send a void probe first", app.open_galaxy.bind(g.name)]]
- var missions = ([["Wormhole expedition", "Space", "%d components   ·   %s   ·   charts this galaxy, +3 science" % [cs.EXPEDITION.components, turns(cs.turns_to(i))], cs.check(sim, f, g.name), app.launch_expedition]] if i and not chart.has(g.name) else [])
+ var missions = ([["Wormhole expedition", "Space", "%d aluminium   ·   %s   ·   charts this galaxy, +3 science" % [cs.EXPEDITION.aluminium, turns(cs.turns_to(i))], cs.check(sim, f, g.name), app.launch_expedition]] if i and not chart.has(g.name) else [])
  left(app, "galactic", g.name, g.name if known or i == 0 or chart.has(g.name) else "Unnamed galaxy", form[0] + ("   ·   in a cluster" if g.cluster else "   ·   on a filament"), missions, facts, false, ways)
  right(app, g.name, "galactic")

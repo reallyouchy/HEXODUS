@@ -25,7 +25,7 @@ static func sort(g):
   at -= e[1]
   if at < 0: return e
  return rows[0]
-const EXPEDITION = {"tech": "Black Hole Singularity", "components": 12, "mpc_per_turn": 14.0}
+const EXPEDITION = {"tech": "Black Hole Singularity", "aluminium": 12, "mpc_per_turn": 14.0}
 
 func generate(s):
  var rng = RandomNumberGenerator.new()
@@ -80,13 +80,13 @@ func check(sim, f, name):
  var st = f.stars
  if st.get("charted", {}).has(name): return "Already charted"
  if st.get("expeditions", []).any(func(x): return x.target == name): return "An expedition is underway"
- if f.stock.get("Components", 0) < EXPEDITION.components: return "Needs %d components" % EXPEDITION.components
+ if f.stock.get("Aluminium", 0) < EXPEDITION.aluminium: return "Needs %d aluminium" % EXPEDITION.aluminium
  return ""
 
 func launch(sim, f, name):
  var why = check(sim, f, name)
  if why: return why
- sim.spend(f, "Components", EXPEDITION.components)
+ sim.spend(f, "Aluminium", EXPEDITION.aluminium)
  if not f.stars.has("expeditions"): f.stars.expeditions = []
  f.stars.expeditions.append({"target": name, "launched": sim.turn, "arrive": sim.turn + turns_to(find(name))})
  sim.log_event(f.id, "Wormhole expedition bound for %s, %d turns" % [name, turns_to(find(name))])

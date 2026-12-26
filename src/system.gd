@@ -3,7 +3,7 @@ const Starkinds = preload("res://src/starkinds.gd")
 ## The home star system: generated from the world seed, simulated in turns.
 ## Distances are in astronomical units; one turn advances every orbit by its period.
 const KINDS = {"Terrestrial": "9a8a76", "Gas giant": "d9b27c", "Ice giant": "7fc4d6", "Dwarf": "b7aea4", "Belt": "8c8376", "Comet": "cfe8ff", "Moon": "a9a39b"}
-## mission: [discovery, components, what it builds, valid body kinds]
+## mission: [discovery, aluminium, what it builds, valid body kinds]
 const MISSIONS = {
 "Probe": ["Rocketry", 1, "Surveys a body and charts its resources", ["Terrestrial", "Gas giant", "Ice giant", "Dwarf", "Belt", "Comet", "Moon"]],
 "Orbital station": ["Rocketry", 2, "+4 science and planetary defense", ["Home"]],
