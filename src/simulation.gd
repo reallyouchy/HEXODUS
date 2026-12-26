@@ -1572,37 +1572,6 @@ func ground_food(t):
  if Life.field(t): return maxi(0, roundi((Life.crop(t, turn) + int(t.res in Planet.PLANTS)) * Almanac.harvest(turn, t)))
  return maxi(0, roundi(Life.crop(t, turn)) + Almanac.yield_change(turn, t))
 
-func crop_state(t):
- if t.water or t.kind in ["Mountains", "Volcano"]: return "no"
- if t.has("sown"): return "ripe" if turn >= t.get("harvest_turn", (t.sown + 1) * Almanac.SEASON + 1) else "growing"
- if t.res in Planet.PLANTS or t.get("soil", 0.0) >= 0.55 or t.river >= 0: return "fertile"
- return "no"
-
-func sow(u):
- if not has("Domestication"): return "Discover Domestication first"
- if not u.mp: return "No movement left"
- var t = world.tiles[u.at]
- if world.hallowed(u.at): return "Nothing is sown on a natural wonder"
- match crop_state(t):
-  "no": return "This ground will not take seed"
-  "growing": return "Already sown   ·   harvest on turn %d" % t.get("harvest_turn", (t.sown + 1) * Almanac.SEASON + 1)
-  "ripe":
-   t.erase("sown")
-   t.erase("harvest_turn")
-   var yield_now = maxi(1, roundi(Life.crop(t, turn)))
-   gain(p, "Food", yield_now, nearest(p, u.at))
-   act("harvest")
-   act("gather")
-   u.mp = 0
-   log_event(p.id, "Harvested the plot   ·   %d food" % yield_now)
-   return ""
- t.sown = Almanac.period(turn)
- t.harvest_turn = (t.sown + 1) * Almanac.SEASON + 1
- act("sow")
- u.mp = 0
- log_event(p.id, "Seeds sown   ·   harvest on turn %d" % t.get("harvest_turn", (t.sown + 1) * Almanac.SEASON + 1))
- return ""
-
 func material_tile(t, f):
  var key = shown_res(t, f)
  return key in industry.RAW or Works.RES.get(key, ["", 0, 0])[2] > 0 or Works.INFRA.get(t.improvement, {}).get("prod", 0) > 0 or not Planet.sources(t).is_empty()

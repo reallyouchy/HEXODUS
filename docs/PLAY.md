@@ -221,7 +221,7 @@ Base industry equals population × city means. Each resident starts at 3 industr
 
 The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each day advances the moon by one phase. Eight phases take one season, or 32 turns. Four seasons make a 128-turn year. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
 
-Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. Sown plots mature at the next season boundary. The photo controls override lighting only.
+Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. The photo controls override lighting only.
 
 ## New in 0.12
 

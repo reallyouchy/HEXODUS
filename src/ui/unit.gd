@@ -33,10 +33,6 @@ static func show(app):
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
   if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, then the band walks on." % sim.camp_life(sim.p)])
-  if sim.has("Domestication") and not sim.has("Agriculture"):
-   var crop = sim.crop_state(t)
-   var caption = {"fertile": "Sow seeds", "growing": "Growing", "ripe": "Harvest plot", "no": "Sow seeds"}[crop]
-   actions.append(["Sow", caption, app.sow_plot if crop in ["fertile", "ripe"] and u.mp else Callable(), 0, "Needs fertile soil, a river or a wild crop." if crop == "no" else "Harvest after the season changes."])
  elif u.kind == "Merchant":
   if u.has("trade"):
    var tr = u.trade

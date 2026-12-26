@@ -5,7 +5,6 @@ func _init():
 		assert(load("res://art/"+n+".gdshader").get_shader_uniform_list().size()>0)
 	var sim=preload("res://src/simulation.gd").new()
 	sim.setup(78,0,1)
-	var crop={"kind":"Plains","water":false,"sown":0,"harvest_turn":33}
 	for k in 256:
 		var t=k+1
 		assert(A.day(t)==int(k/4.) and A.hour(t)==k%4)
