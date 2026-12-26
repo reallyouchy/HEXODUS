@@ -104,6 +104,8 @@ func run():
 	app.dbg_rich()
 	var sim = app.sim
 	sim.p.tech = sim.lore.order.duplicate()
+	for k in ["Satellite", "Moon landing"]: if k not in sim.p.projects: sim.p.projects.append(k)
+	print("ms spacefaring ", sim.Projects.spacefaring(sim.p))
 	var alive = []
 	for row in sim.galaxy.systems:
 		if row.habitable < 1 or sim.galaxy.find(row.name) == sim.galaxy.home: continue

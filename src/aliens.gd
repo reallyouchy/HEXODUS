@@ -41,6 +41,7 @@ static func wild(sim, name):
 const LIE = {"Jungle": ["leaf", "leaf2", 0.0, 0.72], "Rainforest": ["leaf", "leaf2", 0.1, 0.68], "Forest": ["leaf", "leaf2", 0.22, 0.86], "Grassland": ["leaf", "leaf2", 0.72, 1.0], "Savannah": ["leaf2", "sand", 0.42, 1.0],
  "Desert": ["sand", "leaf2", 0.1, 1.0], "Taiga": ["leaf", "rock", 0.35, 0.78], "Tundra": ["leaf2", "rock", 0.55, 1.05], "Swamp": ["leaf", "bark", 0.42, 0.8], "Marsh": ["leaf2", "bark", 0.34, 0.85], "Bog": ["leaf", "bark", 0.58, 0.85],
  "Wetland": ["leaf2", "sea", 0.3, 0.9], "Mangroves": ["leaf", "sea", 0.25, 0.85], "Mountains": ["rock", "sand", 0.16, 1.0], "Volcano": ["rock", "bark", 0.65, 0.65], "Beach": ["sand", "sand", 0.0, 1.06], "Oasis": ["leaf", "leaf2", 0.4, 1.1]}
+const HOME = preload("res://src/planet.gd").PALETTE
 static func palette(w, bios):
  var out = {}
  for b in bios:
@@ -48,7 +49,12 @@ static func palette(w, bios):
   else:
    var e = LIE.get(b, ["leaf2", "sand", 0.3, 1.0])
    var c = w[e[0]].lerp(w[e[1]], e[2])
-   out[b] = Color.from_hsv(c.h, c.s, clampf(c.v * e[3], 0.12, 0.95))
+   # As light or dark as that country is at home, so that the same sun falls on it in the same way.
+   var home = Color(HOME.get(b, "8a8a66")).srgb_to_linear().get_luminance()
+   var lin = c.srgb_to_linear()
+   lin *= lerpf(home, lin.get_luminance(), 0.25) * e[3] / maxf(0.01, lin.get_luminance())
+   c = Color(minf(lin.r, 1.0), minf(lin.g, 1.0), minf(lin.b, 1.0)).linear_to_srgb()
+   out[b] = Color.from_hsv(c.h, minf(c.s, 0.56), c.v)
  for b in ["Coral reef", "Reef"]: out[b] = w.bloom
  out.Sea = w.sea
  out.Shoal = w.sea.lerp(w.sand, 0.3).lightened(0.12)

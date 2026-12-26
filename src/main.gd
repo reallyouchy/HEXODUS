@@ -4334,6 +4334,10 @@ func open_surface(name):
   surface.range_now = 12.0
  surface.rebuild()
  surface.cam.current = true
+ # Two globes stand in one scene, and only one sky can rule it. The camera brings the sky of the world it looks at.
+ # The sun of home must not shine here as well.
+ g.visible = false
+ surface.cam.environment = surface.world_env.environment
  orrery.visible = false
  body_sel = name
  place_habitats()
@@ -4402,11 +4406,13 @@ func sow_life(name):
    var mm = MultiMesh.new()
    mm.transform_format = MultiMesh.TRANSFORM_3D
    mm.use_custom_data = true
+   mm.use_colors = true
    mm.mesh = e[0]
    mm.instance_count = parts[o].size()
    for j in parts[o].size():
     mm.set_instance_transform(j, parts[o][j][0])
     mm.set_instance_custom_data(j, parts[o][j][1])
+    mm.set_instance_color(j, Color.WHITE)
    var m = MultiMeshInstance3D.new()
    m.multimesh = mm
    m.material_override = surface.scape.mat
