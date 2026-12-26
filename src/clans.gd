@@ -189,7 +189,7 @@ static func choices(sim, f, post):
   var truce = post.truce.get(f.id, -1) - sim.turn
   var coin = sim.has("Currency", f)
   var goods = sim.Hordes.goods(f)
-  out.append(["Pay tribute", "%s   ·   Peace for a time, if they keep their word" % ("%d gold" % (6 + 3 * f.age) if coin else sim.Hordes.due(f, goods)), "Peace for %d turns" % truce if truce > 0 else (("" if goods else "You have no good to spare") if not coin else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
+  out.append(["Pay tribute", "%s   ·   10 turns of truce, if they keep their word" % ("%d gold" % (6 + 3 * f.age) if coin else sim.Hordes.due(f, goods)), "Peace for %d turns" % truce if truce > 0 else (("" if goods else "You have no good to spare") if not coin else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
   var foe = rival(sim, f, post)
   out.append(["Incite raid", "%d gold   ·   against %s" % [cost + 5, sim.label(foe) if foe >= 0 else "nobody near"], "No rival within reach" if foe < 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (cost + 5) if gold < cost + 5 else ""))])
   out.append(["Settle the clan", "50 relations   ·   they found a city state", "" if f.opinion[id] >= 50 else "Needs 50 relations"])
