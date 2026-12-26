@@ -4,6 +4,14 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in space
+
+- **Places work like cities.** Worlds, stars and galaxies share one menu on the left, with Production, Population and Trade. Production works or buys units, weapons, works and projects, probes included. The right side is only the stockpile.
+- **Units in space.** Every space age has its own craft, from the Orbital fleet and Mass driver barge to the Pathfinder and Colony ark, and on to the Rift scout, Galaxy seeder and Void dreadnought. Take one in hand and its actions stand at the bottom middle. Rings show how far one leg reaches and how far its guns fire. Point at a place to see the way there, then right-click to go or to attack.
+- **People and sieges.** Settled places grow, choose what they work at, and can be besieged and taken.
+- **Great weapons are units.** Build one at a shipyard and keep a warship or a battery beside it before it can fire. Using one on another people is an act of war.
+- **Debug.** F12 opens a panel on every space map.
+
 ## New in 0.45.5
 
 - **The council.** The seats run all the way down to the floor of the hall on both sides. Long names are written smaller rather than cut short.
