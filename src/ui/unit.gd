@@ -3,7 +3,6 @@ extends RefCounted
 
 
 static func show(app):
- if app.actor.kind == "Merchant" and app.routing: route(app)
  var sim = app.sim
  var ui = app.ui
  var u = app.actor
@@ -41,8 +40,12 @@ static func show(app):
    hint = "%s  →  %s   ·   %s%s%s" % [tr.a, tr.b, "road barred" if tr.held else "%d tiles to go" % (tr.leg.size() - 1 - tr.step), "   ·   carries " + load if load else "", "   ·   %d gold aboard" % tr.purse if tr.purse else ""]
    actions.append(["Close", "Cancel trade route", app.stop_route, 5, "The merchant stops here. Its cargo goes home."])
   else:
-   hint = "Click a marked settlement." if app.routing else "Routes in use   %d of %d   ·   range %d tiles%s" % [sim.Trade.running(sim, sim.p).size(), sim.Trade.capacity(sim, sim.p), sim.Trade.reach(sim, sim.p), ", %d by sea" % (sim.Trade.reach(sim, sim.p) * 2) if sim.has("Sailing") else ""]
-   actions.append(["Economy", "Establish trade route", app.choose_route, 3 if app.routing else 1, "Then choose a destination. The merchant trades there and pays when it returns."])
+   var full = sim.Trade.running(sim, sim.p).size() >= sim.Trade.capacity(sim, sim.p)
+   var use = "%d of %d routes in use" % [sim.Trade.running(sim, sim.p).size(), sim.Trade.capacity(sim, sim.p)]
+   if full: hint = "Every route is taken   ·   %s. More cities, banks and roads allow more." % use
+   elif sim.Trade.home_of(sim, u) == null: hint = "Bring it into one of your settlements to start a trade route   ·   %s" % use
+   elif app.atlas.route_marks.is_empty(): hint = "No settlement you know lies within %d tiles by road%s." % [sim.Trade.reach(sim, sim.p), " or %d by sea" % (sim.Trade.reach(sim, sim.p) * 2) if sim.has("Sailing") else ""]
+   else: hint = "Point at a marked city to see the trade, and click it to start   ·   %s" % use
  elif u.kind in sim.Treasures.DIGGERS:
   var no = sim.Treasures.dig_check(sim, u)
   var old = u.kind == "Archeologist"
@@ -100,7 +103,7 @@ static func show(app):
   actions.append(["Space", "Send to orbit", app.orbit_unit if not no else Callable(), 1 if not no else 0, no if no else "Leaves the planet and circles it in the solar system view. From there it can travel to other worlds."])
  var c = sim.city_at(u.at)
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
- if not u.mp and not u.has("trade") and not app.aiming: hint = "Movement spent. End the turn to refresh."
+ if not u.mp and not u.has("trade") and not app.aiming and not app.can_route(): hint = "Movement spent. End the turn to refresh."
  if u.get("travel_debt", 0) > 0: hint = "Difficult crossing    ·    %d movement still owed" % u.travel_debt
  if not civil and not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
   var fare = "1 gold" if sim.has("Currency") else "1 wood"
@@ -159,45 +162,3 @@ static func show(app):
    info.position.x = clampf(289 + x + side * 0.5 - 165.0, 289.0, 821.0)
    info.visible = true)
   b.mouse_exited.connect(func(): info.visible = false)
-
-## Where a route starts, where it ends and what it should bring, before it is sworn.
-static func route(app):
- var sim = app.sim
- var ui = app.ui
- var u = app.actor
- var from = sim.Trade.home_of(sim, u)
- if from == null: return
- var all = sim.Trade.targets(sim, u)
- var picked = all.filter(func(e): return e.at == app.route_pick)
- var d = ui.panel(app.hud, 18, 116, 370, 404, ui.INK, ui.LINE, 6)
- d.name = "RoutePreview"
- ui.block(d, 1, 1, 368, 3, ui.GOLD)
- ui.txt(d, "TRADE ROUTE", 16, 10, 240, 26, 15, ui.GOLD, true)
- var homes = sim.towns(u.owner)
- ui.txt(d, "From", 16, 44, 50, 28, 14, ui.MUTED)
- ui.choose(d, 70, 42, 284, 32, homes.map(func(c): return c.name), homes.find(from), func(i): app.base_route(homes[i].at), "The city that sends the merchant and is paid")
- ui.txt(d, "To", 16, 82, 50, 28, 14, ui.MUTED)
- var names = ["Choose a destination"] + all.map(func(e): return "%s   ·   %s" % [e.name, "%d gold" % e.value if sim.has("Currency") else "barter"])
- ui.choose(d, 70, 80, 284, 32, names, 1 + all.find(picked[0]) if picked else 0, func(i): app.weigh_route(all[i - 1].at if i else -1), "Every settlement in reach, the best paying first")
- ui.rule(d, 16, 124, 338)
- if not picked:
-  ui.txt(d, "Click a marked settlement on the map or pick one above to see what the route should bring.", 16, 138, 338, 70, 15, ui.TEXT, false, 0, true)
- else:
-  var e = sim.Trade.preview(sim, u, picked[0])
-  var bag = func(g): return ", ".join(g.keys().map(func(k): return "%d %s" % [g[k], k.to_lower()])) if g else "nothing to spare"
-  var rows = [["Round trip", "%d turns   ·   %d tiles each way" % [e.turns, e.tiles]]]
-  if e.gold: rows.append(["Profit", "+%d gold a trip   ·   about %.1f a turn" % [e.gold, e.gold / float(e.turns)]])
-  rows.append(["Carries out", bag.call(e.send)])
-  rows.append(["Brings back", bag.call(e.fetch)])
-  if e.ideas: rows.append(["Ideas", "Word of " + e.ideas])
-  if e.theirs: rows.append(["They earn", "%d gold a trip" % e.theirs])
-  var y = 134
-  for r in rows:
-   ui.txt(d, r[0], 16, y, 96, 24, 13, ui.MUTED)
-   ui.fit(ui.txt(d, r[1], 112, y, 242, 24, 14, ui.GOLD if r[0] == "Profit" else ui.PALE), 240)
-   y += 26
-  for n in e.notes:
-   ui.fit(ui.txt(d, n, 16, y, 338, 22, 12, ui.SEA), 336)
-   y += 21
- ui.btn(d, "Send the merchant", 16, 354, 206, 38, app.start_route.bind(app.route_pick) if picked else Callable(), 1, "" if picked else "Choose a destination first", 16)
- ui.btn(d, "Cancel", 230, 354, 124, 38, app.choose_route, 0, "", 15)

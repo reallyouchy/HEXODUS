@@ -83,5 +83,20 @@ func _init():
 	sim.stash(p, "Wood", 12)
 	var camp = {"uid": 3, "tribe": "Test", "level": 1, "loot": 0, "at": spot, "kind": sim.Hordes.CAMP, "hp": 50, "max": 50}
 	check(sim.Hordes.act(sim, p, camp, "Pay tribute") == "" and p.stock.Wood < 12 and camp.paid[0] > sim.turn, "no tribute in goods")
+	# A trade route starts in a settlement of one's own and nowhere else.
+	sim.p = p
+	p.tech.append_array(["Trade", "Wheel", "Currency"])
+	var plains = range(t.size()).filter(func(i): return t[i].kind == "Plains" and t[i].bio != "Ice")
+	var here = plains.filter(func(i): return plains.any(func(j): return sim.world.near(i, j) > 2.5 and sim.world.near(i, j) < 5.0 and sim.find_path({"uid": -9, "kind": "Merchant", "owner": 0, "at": i, "hp": 100, "mp": 2}, j)))[0]
+	var there = plains.filter(func(j): return sim.world.near(here, j) > 2.5 and sim.world.near(here, j) < 5.0 and sim.find_path({"uid": -9, "kind": "Merchant", "owner": 0, "at": here, "hp": 100, "mp": 2}, j))[0]
+	for i in [here, there]:
+		var band = sim.spawn(0, "Settler", i)
+		check(sim.found(band) == "", "no settlement at %d" % i)
+	var cart = sim.spawn(0, "Merchant", sim.world.tiles[here].adj.filter(func(i): return not t[i].water)[0])
+	check(sim.Trade.targets(sim, cart).is_empty() and sim.Trade.establish(sim, cart, there) != "", "a route from open country")
+	cart.at = here
+	check(sim.Trade.targets(sim, cart).any(func(d): return d.at == there), "no market in reach")
+	var why = sim.Trade.establish(sim, cart, there)
+	check(why == "" and cart.trade.from == here and cart.trade.leg[0] == here, "no route from a settlement: " + why)
 	print("PASS • ground rules, %d voyages" % sailed if bad == 0 else "%d faults" % bad)
 	quit(int(bad > 0))

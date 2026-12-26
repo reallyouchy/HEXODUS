@@ -114,7 +114,7 @@ static func trade(app, d, c):
  var y = 0
  if banked: y = preload("res://src/ui/economy.gd").deposit_box(app, a, 4, 0, 304) + 14
  for u in free:
-  var b = ui.btn(a, "Merchant ready   ·   choose a route", 4, y, 304, 38, app.focus_unit.bind(u), 1, "Select this merchant, then Establish trade route", 14)
+  var b = ui.btn(a, "Merchant ready   ·   choose a route", 4, y, 304, 38, app.focus_unit.bind(u), 1, "Selects this merchant. In a settlement of yours, click a marked city to send it", 14)
   b.name = "Idle%d" % u.uid
   y += 44
  if not rows:

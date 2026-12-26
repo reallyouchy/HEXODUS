@@ -1092,7 +1092,6 @@ func select(i, refresh = true):
  actor = null
  settle = null
  placing = ""
- routing = false
  aiming = ""
  if i >= 0 and i in sim.p.seen:
   actor = sim.unit_at(i, sim.active)
@@ -1697,15 +1696,6 @@ func _unhandled_input(e):
        if sim.p.stock.Gold < sim.land_price(settle, id): toast("Not enough gold")
        else: purchase_land(id)
        return
-     if routing and actor:
-      var goal_at = atlas.route_at(e.position)
-      if goal_at < 0: goal_at = g.pick(e.position)
-      if atlas.route_marks.has(goal_at): weigh_route(goal_at)
-      else:
-       if route_pick >= 0: route_pick = -1
-       else: routing = false
-       rebuild()
-      return
      if atlas.people_marks:
       var seat = atlas.person_at(e.position)
       if seat >= 0:
@@ -1723,6 +1713,8 @@ func _unhandled_input(e):
        var stack = sim.troops(sim.active).filter(func(v): return v.at == u.at)
        focus_unit(stack[(stack.find(actor) + 1) % stack.size()])
        return
+     var market = atlas.route_at(e.position)
+     if market >= 0: return start_route(market)
      var den = atlas.camp_under(e.position)
      if den and not placing: return meet_warlord(den)
      var i = g.pick(e.position)
@@ -1745,41 +1737,16 @@ func _unhandled_input(e):
   if drag_start.distance_to(e.position) > 5: dragged = true
   if dragged: g.drag(e.relative)
 
-## Choosing where a merchant will trade.
-var routing = false
-func choose_route():
- var why = "" if sim.Trade.running(sim, sim.p).size() < sim.Trade.capacity(sim, sim.p) else "You can keep %d trade routes at once" % sim.Trade.capacity(sim, sim.p)
- if not why and not sim.towns(sim.active): why = "Found a settlement first"
- if not why and sim.Trade.targets(sim, actor).is_empty(): why = "No settlement you know lies within %d tiles by road or sea" % sim.Trade.reach(sim, sim.p)
- if why:
-  toast(why)
-  return
- routing = not routing
- route_pick = -1
- if routing:
-  toast("Choose a destination on the map")
-  g.distance = maxf(g.distance, 7.5)
- rebuild()
-
-## A chosen destination waits here until its projected results are accepted.
-var route_pick = -1
-func weigh_route(id):
- route_pick = id
- sfx("select")
- rebuild()
-
-func base_route(at):
- actor.base = at
- if route_pick >= 0 and not sim.Trade.targets(sim, actor).any(func(d): return d.at == route_pick): route_pick = -1
- rebuild()
+## A merchant standing in one of its own settlements can be sent anywhere marked on the map: see Atlas.draw_deal.
+func can_route():
+ return actor and actor.kind == "Merchant" and actor.owner == sim.active and not actor.has("trade") and sim.Trade.home_of(sim, actor) != null and sim.Trade.running(sim, sim.p).size() < sim.Trade.capacity(sim, sim.p)
 
 func start_route(id):
  var msg = sim.Trade.establish(sim, actor, id)
  if msg: toast(msg); return
- routing = false
  sfx("trade")
  toast("%s   →   %s" % [actor.trade.a, actor.trade.b])
- g.focus(actor.at)
+ select(-1, false)
  rebuild()
 
 func stop_route():
@@ -2617,8 +2584,8 @@ func heads_up():
   if sim.p.war and sim.UNITS[actor.kind][3] > 0: atlas.strike_marks[0] = (sim.cities + sim.units + sim.posts).map(func(v): return v.at).filter(func(i): return sim.prey(actor, i) != null)
   if sim.UNITS[actor.kind][3] > 1: atlas.strike_from = actor.at
  atlas.dig_marks = sim.Treasures.sites(sim, p) if actor and actor.kind == "Archeologist" and actor.owner == sim.active else []
- if routing and actor:
-  for t in sim.Trade.targets(sim, actor): atlas.route_marks[t.at] = [t.name, "%d gold" % t.value if sim.has("Currency") else "Barter", (t.path.size() - 1)]
+ if can_route():
+  for t in sim.Trade.targets(sim, actor): atlas.route_marks[t.at] = t
  if placing == "City centre" and settle:
   for i in sim.Works.core_tiles(sim, settle): atlas.site_marks[i] = placing
  elif placing in sim.Works.INFRA and settle:
@@ -5664,7 +5631,7 @@ const GUIDE = [
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are studying, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],
  ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. The tabs along the top go from age to age. Choose Study to begin, or set a goal and the way there is studied step by step. The square arrow beside the study box unfolds a list of everything you could study, with what each one gives and where it leads. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
- ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
+ ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
