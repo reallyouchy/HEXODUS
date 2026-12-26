@@ -31,7 +31,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Barbarians with names.** Every camp has a band and a chief you can meet. Select the camp to see what they took and offer a ransom.
 - **Attacks shown between turns.** The view goes to each fight in turn. Skip, Escape, Space or Enter passes over the rest.
 - **A fight for every unit.** Each unit on the ground, at sea and in the air has its own way of attacking. A red arc shows a ranged strike before you order it.
-- **Economy menu.** Stages from barter to a stellar economy, inflation, the leaning of the bank and the odds of each economic disaster.
+- **Economy menu.** Shows the kind of economy you have, from barter to stellar, and only what applies to it: goods and routes under barter, then prices, the bank and coins as you discover them, and the economic disasters that can strike you now.
 - **Knowledge by age.** The tree has a tab for each age. A discovery needs earlier discoveries and nothing else, and each one unlocks something.
 - **The council in half a circle.** Civilizations sit on the left, city states on the right.
 - **Hunter-gatherers.** One action works the tile and the ground decides what it brings. Every tile shows its chances. Beyond your borders a band needs a supply line.
