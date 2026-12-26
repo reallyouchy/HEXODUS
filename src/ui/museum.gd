@@ -36,7 +36,7 @@ static func visit(app_):
  app_.ui.btn(d, "Museum", 116, 18, 96, 34, func(): pass, 3, "", 15)
 
 static func room_of(sim, w):
- if w in sim.Treasures.FOSSILS: return 1
+ if sim.Treasures.fossil(w): return 1
  return {"Artifact": 0, "Painting": 2, "Music": 3, "Relic": 4, "Writing": 5}[sim.Treasures.kind(w)]
 
 ## Every bay of the museum in order: {room, work, city, place}. A gallery with nothing in it keeps one empty bay.

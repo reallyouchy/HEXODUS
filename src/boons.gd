@@ -158,18 +158,19 @@ static func turn(sim, f):
 static func give(sim, f, c, gift, k):
  var n = gift[1]
  var T = sim.Treasures
+ var old = (T.RUINS + T.STONE_AGE).filter(func(x): return T.ERA.get(x, 0) <= maxi(f.age, 1))   # nothing from an age still to come
  match gift[0]:
   "relic", "artifact":
    var w = n
    if sim.legends.has(w):
-    var left = (T.RELICS.keys() if gift[0] == "relic" else T.RUINS + T.STONE_AGE).filter(func(x): return not sim.legends.has(x))
+    var left = (T.RELICS.keys() if gift[0] == "relic" else old).filter(func(x): return not sim.legends.has(x))
     if left.is_empty():
      sim.honor(f, 15)
      return "+15 culture"
     w = left[absi(hash([k, sim.turn])) % left.size()]
    return hang(sim, f, c, w, k)
   "work":
-   var left = T.RUINS + T.STONE_AGE + T.FOSSILS if n == "Artifact" else T.ITEMS.keys().filter(func(x): return T.kind(x) == n)
+   var left = old + T.FOSSILS if n == "Artifact" else T.ITEMS.keys().filter(func(x): return T.kind(x) == n)
    left = left.filter(func(x): return not sim.legends.has(x))
    if left.is_empty():
     sim.honor(f, 15)

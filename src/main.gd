@@ -1259,11 +1259,12 @@ var presence = null
 var hammer = 0.0
 const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0, "eclipse": 13.0}
 func scene(kind, at, title, line, sound = "sting", sub = ""):
- if (calm and kind != "work") or sim.humans != 1 or mode != "play":
+ # A find is unveiled the same way whichever world it came from.
+ if (calm and kind != "work") or sim.humans != 1 or mode != "play" and not (kind == "work" and mode in ["solar", "galaxy", "cosmos"]):
   if kind == "disaster" and staged:
    disaster_fx(staged)
    staged = null
-  toast(title + "   ·   " + line)
+  toast(title + "   ·   " + (sim.Treasures.kind(title) if kind == "work" else line))
   sfx(sound)
   return
  cinematic(title, line, sound, kind == "work")
@@ -1794,6 +1795,18 @@ func excavate():
  if actor not in sim.units: select(-1, false)
  update_map(true)
  play_scenes(work_scenes())
+
+func fleet_dig():
+ var s = fleet_now()
+ if s == null: return
+ var why = sim.Strata.sky_dig(sim, sim.p, s)
+ if why: toast(why); return
+ sfx("discover")
+ if s not in sim.Realms.state(sim.p).fleet: fleet_sel = -1
+ rebuild()
+ var shown = work_scenes()
+ if shown: play_scenes(shown)
+ else: toast(str(sim.p.events[0]))
 
 func pillage():
  var msg = sim.pillage(actor)
