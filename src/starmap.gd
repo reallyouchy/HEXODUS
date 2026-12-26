@@ -48,6 +48,12 @@ func seat_of(k):
  var i = galaxy.find(k)
  return at_star(galaxy.systems[i]) if i >= 0 and galaxy.systems[i].get("in", "Home galaxy") == gal else null
 
+## The broad glow of a galaxy. It thins out as the camera comes close, or hundreds of clouds would add up to plain white.
+var haze = []
+func soft(m):
+ add_child(m)
+ haze.append([m.material_override, m.material_override.albedo_color.a])
+
 ## The disc or the cloud of light that another galaxy is, seen from inside.
 func elsewhere():
  var kind = sim.cosmos.galaxies[sim.cosmos.find(gal)].kind
@@ -65,11 +71,11 @@ func elsewhere():
   var warm = clampf(1.25 * exp(-p.length() / (wide * 0.22)) + (0.7 if kind in ["Elliptical", "Lenticular"] else 0.25) * rng.randf(), 0.0, 1.0)
   return [p, 0.4 + pow(rng.randf(), 7.0) * 2.4, Color(young.lerp(Color.WHITE, rng.randf()).lerp(old, warm), (0.3 + 0.5 * rng.randf()) * (0.4 if p.length() < 7.0 else 1.0))]))
  # Broad faint light under the suns, and clouds where new ones are born.
- add_child(suns(rng, 2600, 6.0, func(k):
+ soft(suns(rng, 2600, 6.0, func(k):
   var t = pow(rng.randf(), 0.8)
   return [galaxy.lie(rng, kind, shape, t, k) / 1000.0, 0.4 + rng.randf(), Color(old.lerp(young, clampf(t * 1.3 + 0.3 * rng.randfn(), 0.0, 1.0)), 0.085)]))
- if kind not in ["Elliptical", "Lenticular"]: add_child(suns(rng, 520, 2.6, func(k): return [galaxy.lie(rng, kind, shape, 0.15 + 0.8 * rng.randf(), k) / 1000.0, 0.4 + 1.1 * rng.randf(), Color(rosy.lerp(young, 0.6 * float(k % 3 == 0)), 0.1 + 0.12 * rng.randf())]))
- add_child(flare(wide * 0.42, Color(old, 0.4)))
+ if kind not in ["Elliptical", "Lenticular"]: soft(suns(rng, 520, 2.6, func(k): return [galaxy.lie(rng, kind, shape, 0.15 + 0.8 * rng.randf(), k) / 1000.0, 0.4 + 1.1 * rng.randf(), Color(rosy.lerp(young, 0.6 * float(k % 3 == 0)), 0.1 + 0.12 * rng.randf())]))
+ soft(flare(wide * 0.42, Color(old, 0.4)))
  # The other galaxies stand far off, small and dim.
  add_child(suns(rng, 60, 3.0, func(_k): return [Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * 190.0, 0.4 + rng.randf(), Color(old.lerp(young, rng.randf()), 0.3)]))
 
@@ -78,6 +84,7 @@ func build(g, s, of = "Home galaxy"):
  sim = s
  gal = of
  wipe()
+ haze = []
  backdrop(preload("res://art/deepfield.jpg"), 0.14)
  cam.environment.background_energy_multiplier = 0.5
  cam.environment.ambient_light_energy = 0.35
@@ -293,6 +300,7 @@ func _process(delta):
 func follow(delta):
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
  mark_ship(1.6)
+ for e in haze: e[0].albedo_color.a = e[1] * lerpf(0.1, 1.0, smoothstep(5.0, 60.0, eased))
  marker.visible = selected != "" and nodes.has(selected) and not plain
  if marker.visible:
   marker.position = nodes[selected].position
