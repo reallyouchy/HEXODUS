@@ -11,9 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [320x180, 640x360]
-    runs-on: macos-15-intel
-    timeout-minutes: 35
+        include:
+          - {name: Intel half on Apple silicon, on: macos-latest, run: arch -x86_64, args: ''}
+          - {name: Intel Mac small window, on: macos-15-intel, run: '', args: --windowed --resolution 320x180}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 25
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -23,16 +26,17 @@ jobs:
           path: got
           skip-decompress: true
       - name: Play and report
-        timeout-minutes: 28
+        timeout-minutes: 18
         run: |
-          say() { echo "::notice title=$1::$(head -c 3000 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
-          system_profiler SPDisplaysDataType | say display
+          say() { echo "::notice title=$1::$(head -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
           ditto -xk got/*.zip game
-          game/HEXODUS.app/Contents/MacOS/HEXODUS --windowed --resolution ${{ matrix.size }} --log-file "$PWD/globe.log" -- "--check-globe=$PWD" > /dev/null 2>&1 & p=$!
+          if [ "$(uname -m)" = arm64 ] && ! arch -x86_64 /usr/bin/true; then sudo softwareupdate --install-rosetta --agree-to-license; fi
+          ${{ matrix.run }} game/HEXODUS.app/Contents/MacOS/HEXODUS ${{ matrix.args }} --log-file "$PWD/globe.log" -- "--check-globe=$PWD" > out.txt 2>&1 & p=$!
           s=$(date +%s)
-          for at in 120 600 1500; do
+          for at in 300 540 840; do
             while [ $(( $(date +%s) - s )) -lt $at ] && kill -0 $p 2>/dev/null; do sleep 2; done
-            if ! kill -0 $p 2>/dev/null; then c=0; wait $p || c=$?; { echo "ended with $c after $(( $(date +%s) - s )) s"; tail -25 globe.log; } | say "ended"; exit 0; fi
-            { echo "at $at s"; ps -o %cpu,rss,time -p $p; ls *.jpg; tail -20 globe.log; } 2>&1 | say "at $at s"
+            if ! kill -0 $p 2>/dev/null; then c=0; wait $p || c=$?; { echo "ended with $c after $(( $(date +%s) - s )) s"; ls *.jpg; grep -E 'OpenGL|CHECK|ERROR' globe.log out.txt | tail -20; } 2>&1 | say "ended"; exit 0; fi
+            sample $p 3 -file s.txt > /dev/null 2>&1
+            { echo "at $at s"; ls *.jpg; ps -o %cpu,rss -p $p; grep 'Code Type' s.txt; echo LEAVES; sed -n '/Sort by top of stack/,/Binary Images/p' s.txt | cut -c1-110 | head -8; echo MAIN; sed -n '/Call graph/,/Thread_/p' s.txt | head -3; grep -m1 -A60 'com.apple.main-thread' s.txt | sed 's/^[ +!:|]*//' | sed 's/load address [^ ]*//' | cut -c1-100 | tail -38; } 2>&1 | say "at $at s"
           done
           kill -9 $p
