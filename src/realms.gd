@@ -28,6 +28,16 @@ const STRUCTURES = {
 "Moon ring": ["planetary", "Artificial Gravity", 10, 40, ["Moon"], {"sch": 14, "prod": 6}, "Wonder   ·   a city around a whole moon: +14 science and +6 production", "Star ark"],
 "Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
+"Dome city": ["planetary", "Engineered Biospheres", 4, 12, ["Terrestrial", "Moon", "Dwarf"], {"food": 3}, "Room for 8 more residents, and +3 food", "Palace"],
+"Deflector array": ["planetary", "Lasers", 2, 8, ["Home", "Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"], {}, "Meteors, comets and storms do a third of the harm here", "Orbit"],
+"Freeport": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 6, ["Terrestrial", "Moon", "Dwarf", "Belt", "Gas giant"], {"Gold": 6}, "+6 gold from passing freighters", "Market"],
+"Fleet academy": ["planetary", "Artificial Gravity", 3, 10, ["Home", "Moon", "Terrestrial"], {"sch": 3}, "+3 science. Every warship you launch begins one rank higher", "Barracks"],
+"Far-side observatory": ["planetary", "Astrobiology", 2, 6, ["Moon", "Dwarf"], {"sch": 5}, "+5 science, and warning of disasters 3 turns sooner", "Observatory"],
+"World gate": ["planetary", "Black Hole Singularity", 4, 24, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf", "Belt"], {}, "Craft step from one world gate of yours to any other around this star in 1 turn", "Launch pad"],
+"Star forge": ["planetary", "Stellar Engineering Science", 9, 50, ["Star"], {"Steel": 8, "Aluminium": 6, "Components": 3}, "Wonder   ·   metal drawn straight from the star: +8 steel, +6 aluminium and +3 components", "Foundry"],
+"Solar eye": ["planetary", "Holography", 7, 30, ["Star"], {"sch": 20}, "Wonder   ·   a telescope that uses the star as its lens: +20 science", "Observatory"],
+"Storm crown": ["planetary", "Climate Control", 8, 36, ["Gas giant"], {"Energy": 16, "Helium-3": 3}, "Wonder   ·   a ring of kites in the storms of a giant: +16 energy and +3 helium-3", "Power"],
+"Ice cathedral": ["planetary", "Artificial Gravity", 6, 22, ["Comet", "Dwarf", "Ice giant"], {"culture": 8, "Gold": 10}, "Wonder   ·   halls cut in old ice where pilgrims come: +8 influence and +10 gold", "Ice cathedral"],
 "Dyson swarm": ["planetary", "Stellar Megastructures", 8, 60, ["Star"], {"Energy": 24}, "+24 energy", "Satellite"],
 "Relay": ["stellar", "Interstellar Propulsion", 2, 0, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Systems within 7,500 light years can be claimed", "Broadcast tower"],
 "Starlifter": ["stellar", "Stellar Engineering Science", 3, 6, ["Star", "Binary"], {"Antimatter": 3}, "+3 antimatter", "Refinery"],
@@ -39,12 +49,29 @@ const STRUCTURES = {
 "Stellar shipyard": ["stellar", "Interstellar Propulsion", 3, 6, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"], {"Components": 1}, "+1 component. Lays down starships and star weapons, and mends them", "Spaceport"],
 "Star exchange": ["stellar", "Space Navigation", 3, 8, ["Star", "Binary", "Star cluster"], {"Gold": 12}, "+12 gold from the traffic between stars", "Market"],
 "Bastion": ["stellar", "Stellar Megastructures", 4, 10, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Raiders break against it. Strength 160 beside your fleets", "Missile silo"],
-"Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy", "Launch pad"],
-"Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy while a path home is open", "Black hole"],
+"Star gate": ["stellar", "Space Navigation", 5, 14, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Fleets step from one star gate of yours to any other in 1 turn, even to a star in another galaxy", "Launch pad"],
+"Star shield": ["stellar", "Stellar Megastructures", 4, 12, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Supernovae, gamma bursts, plague and ion storms do a third of the harm here", "Orbit"],
+"Colony hub": ["stellar", "Engineered Biospheres", 4, 8, ["Star", "Binary", "Star cluster"], {"food": 5, "prod": 3}, "Room for 10 more residents, +5 food and +3 production", "Palace"],
+"Gas refinery": ["stellar", "Interstellar Propulsion", 3, 6, ["Nebula"], {"Helium-3": 4, "Antimatter": 1}, "+4 helium-3 and +1 antimatter", "Refinery"],
+"Deep array": ["stellar", "Dark Matter", 3, 8, ["Star", "Binary", "Neutron star", "Black hole"], {"sch": 7}, "+7 science, and warning of disasters 3 turns sooner", "Observatory"],
+"War college": ["stellar", "Galactic Charter", 4, 10, ["Star", "Binary"], {"sch": 4}, "+4 science. Every warship you launch begins one rank higher", "Barracks"],
+"Pulsar lighthouse": ["stellar", "Space Navigation", 8, 34, ["Neutron star"], {"Gold": 10}, "Wonder   ·   every fleet of yours goes half as far again in one leg between the stars. +10 gold", "Great Lighthouse"],
+"Library of suns": ["stellar", "Universal Translator", 9, 36, ["Star cluster"], {"sch": 26}, "Wonder   ·   a book kept in the flicker of a thousand stars: +26 science", "Library"],
+"Horizon city": ["stellar", "Black Hole Singularity", 12, 46, ["Black hole"], {"prod": 18, "Antimatter": 6}, "Wonder   ·   a city at the edge of a black hole, where a day outlasts a year outside: +18 production and +6 antimatter", "Palace"],
+"Painted nebula": ["stellar", "Virtual Reality", 7, 28, ["Nebula"], {"culture": 14}, "Wonder   ·   a cloud of light years shaped into a picture: +14 influence", "Painted nebula"],
+"Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy. Craft step from gate to gate in 1 turn", "Launch pad"],
+"Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy while a path home is open", "Black hole weapon"],
 "Galactic shipyard": ["galactic", "Black Hole Singularity", 5, 8, ["Galaxy"], {"Components": 2}, "+2 components. Lays down the great ships and the galaxy breaker, and mends them", "Spaceport"],
 "Void bastion": ["galactic", "Dark Energy", 6, 12, ["Galaxy"], {}, "Guards this galaxy: strength 280, and fights beside your fleets", "Missile silo"],
 "Beacon": ["galactic", "Space Navigation", 4, 12, ["Galaxy"], {}, "The Hush cannot take this cluster", "Satellite"],
-"Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 science while a path home is open", "Library"]}
+"Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 science while a path home is open", "Library"],
+"Quasar tap": ["galactic", "Stellar Megastructures", 7, 14, ["Galaxy"], {"Dark energy": 8}, "+8 dark energy while a path home is open", "Power"],
+"Galactic bazaar": ["galactic", "Galactic Charter", 5, 10, ["Galaxy"], {"Gold": 24}, "+24 gold while a path home is open", "Market"],
+"Cradle worlds": ["galactic", "Engineered Biospheres", 6, 12, ["Galaxy"], {"food": 12}, "Room for 30 more residents, and +12 food while a path home is open", "Palace"],
+"Void shield": ["galactic", "Dark Energy", 6, 14, ["Galaxy"], {}, "Quasars, collisions and dark tides do a third of the harm here", "Orbit"],
+"Crown of stars": ["galactic", "Universal Law", 16, 60, ["Galaxy"], {"prod": 40, "culture": 12}, "Wonder   ·   a thousand suns set in a ring: +40 production and +12 influence", "Star ark"],
+"Cosmic loom": ["galactic", "Technological Singularity", 18, 70, ["Galaxy"], {"Dark energy": 12}, "Wonder   ·   mends the web itself: the Hush can close no cluster within two filaments of it. +12 dark energy", "Orbit"],
+"Choir of galaxies": ["galactic", "Universal Consciousness", 14, 60, ["Galaxy"], {"culture": 30, "sch": 20}, "Wonder   ·   every mind in a galaxy singing one note: +30 influence and +20 science", "Choir of galaxies"]}
 
 ## name: [scale, discovery, components, realm currency, kinds, turns, what comes home, text, repeats]
 const PROJECTS = {
@@ -53,17 +80,27 @@ const PROJECTS = {
 "Comet harvest": ["planetary", "Astrobiology", 2, 4, ["Comet"], 6, {"growth": 6}, "Water and organics: every city gains 6 food", true],
 "Grand tour": ["planetary", "Global Positioning", 1, 0, ["Gas giant"], 8, {"survey": 1, "culture": 20}, "One probe passes every world: all bodies surveyed, +20 culture", false],
 "Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"culture": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
+"Moon capture": ["planetary", "Planetary Engineering", 7, 40, ["Terrestrial", "Gas giant", "Ice giant"], 10, {"Iron": 20, "Uranium": 6, "culture": 15}, "Celestial work   ·   a stray body is drawn into orbit and mined: 20 iron, 6 uranium, +15 culture", true],
+"Great salvage": ["planetary", "Robotics", 2, 4, ["Ruins", "Belt"], 5, {"Components": 6, "Steel": 6}, "Combs wreckage for parts: 6 components and 6 steel", true],
 "Census of stars": ["stellar", "Interstellar Propulsion", 2, 4, ["Black hole", "Star cluster"], 6, {"survey": 1, "culture": 20}, "Surveys every system within 12,000 light years", false],
 "Seed ships": ["stellar", "Engineered Biospheres", 4, 10, ["Star", "Binary"], 8, {"seed": 1}, "Makes one more world here habitable", true],
 "Giant ignition": ["planetary", "Stellar Engineering Science", 8, 50, ["Gas giant"], 12, {"ignite": 1, "culture": 30}, "Celestial work   ·   a gas giant lit as a second sun: +8 energy a turn, warm moons, and room for star works", true],
 "World forging": ["planetary", "Stellar Megastructures", 8, 40, ["Ruins"], 10, {"forge": 1, "culture": 30}, "Celestial work   ·   gathers the rubble of a broken world into a new one", true],
 "Star birth": ["stellar", "Stellar Megastructures", 8, 20, ["Nebula", "Neutron star"], 12, {"birth": 1, "culture": 40}, "Celestial work   ·   gathers gas until a new star lights, with worlds that can live", true],
 "Great peace": ["stellar", "Galactic Charter", 4, 24, ["Star", "Binary"], 8, {"peace": 1, "culture": 40}, "Ends raids for good, +10 relations with every polity", false],
+"Rogue world hunt": ["stellar", "Dark Matter", 3, 6, ["Star", "Binary", "Neutron star", "Black hole"], 7, {"Antimatter": 14, "culture": 10}, "Finds a world without a sun and mines it: 14 antimatter, +10 culture", true],
+"Star fair": ["stellar", "Universal Translator", 3, 8, ["Star", "Binary", "Star cluster"], 6, {"fair": 6, "Gold": 40}, "Every people you have met sends its best: +40 gold and +6 relations with all of them", true],
+"Star drift survey": ["galactic", "Dark Matter", 4, 6, ["Galaxy"], 6, {"Dark energy": 20, "culture": 15}, "Maps what nobody can see: 20 dark energy, +15 culture", true],
 "Lantern": ["galactic", "Dark Energy", 3, 12, ["Galaxy"], 4, {"dispel": 1}, "Drives the Hush from this cluster", true],
 "Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
 
 ## Each of these can stand only once in the whole game.
-const WONDERS = ["Space elevator", "Moon ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine"]
+const WONDERS = ["Space elevator", "Moon ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine", "Star forge", "Solar eye", "Storm crown", "Ice cathedral", "Pulsar lighthouse", "Library of suns", "Horizon city", "Painted nebula", "Crown of stars", "Cosmic loom", "Choir of galaxies"]
+## The works that craft step between, by age.
+const GATES = {"planetary": "World gate", "stellar": "Star gate", "galactic": "Filament gate"}
+const SCHOOLS = ["Fleet academy", "War college"]
+## Whether the works of a place stand idle: raiders hold it, or something from the sky has shut it down.
+static func still(sim, f, place): return f.realm.raid.has(place) or sim.Tempests.still(sim, place)
 ## The wonders a people has standing in space, as [name, place].
 static func wonders(f):
  var out = []
@@ -158,6 +195,8 @@ static func haul(sim, a, b):
  var j = gx.find(b)
  if i < 0: i = gx.find(sim.star_of(a))
  if j < 0: j = gx.find(sim.star_of(b))
+ if i < 0 or j < 0: return 5
+ if gx.place_of(gx.systems[i].name) != gx.place_of(gx.systems[j].name): return 6
  if i != j: return 1 + ceili(gx.systems[i].pos.distance_to(gx.systems[j].pos) / 2700.0)
  var sky = sim.sky(gx.systems[i].name)
  if a == gx.systems[i].name or b == gx.systems[j].name:
@@ -191,7 +230,7 @@ static func markets(sim, f, s):
    var q = sim.galaxy.polity(n)
    if q and q.has("home"): towns.append(sim.galaxy.systems[q.home].name)
   for k in towns:
-   if k != "" and k != s.at and k not in out and (sim.galaxy.find(k) >= 0 or f.stars.get("charted", {}).has(k)): out.append(k)
+   if k != "" and k != s.at and k not in out and (sim.galaxy.find(k) >= 0 and sim.galaxy.place_of(k) == sim.galaxy.place_of(s.at) or f.stars.get("charted", {}).has(k)): out.append(k)
  return out
 
 static func route_check(sim, f, s, b):
@@ -438,6 +477,9 @@ static func raise(sim, f, j):
   var u = {"owner": f.id, "kind": j.kind, "at": f.home, "hp": 100, "mp": 0, "xp": 0, "rank": 0, "force": 1, "supply": -1, "defend": false, "uid": sim.uid, "road": false}
   var scale = j.get("scale", "planetary")
   if scale == "stellar" and sim.galaxy.find(j.place) < 0 or scale == "galactic" and sim.cosmos.find(j.place) < 0: scale = "planetary"
+  if sim.Armada.spec(sim, j.kind)[2] > 0:
+   for k in SCHOOLS: if has(f, k): u.rank += 1
+   u.xp = 9 * u.rank
   r.fleet.append({"unit": u, "at": j.place, "to": "", "since": sim.turn, "due": sim.turn, "scale": scale})
   return sim.log_event(f.id, "%s launched at %s" % [sim.title(j.kind), j.place])
  if not r.built.has(j.place): r.built[j.place] = []
@@ -506,6 +548,7 @@ static func bombard(sim, f, s, c):
 
 ## The people whose home this star is, unless you have already taken it.
 static func natives(sim, f, name):
+ if f.stars.colonies.has(name) and sim.Starfolk.row(sim, sim.Starfolk.at(sim, name)) == null: return null
  var q = sim.Aliens.of(sim, name)
  return q if q and not held(sim, f, name) else null
 static func garrison(sim, f, q): return maxf(0.0, 30.0 + 26.0 * sim.Aliens.age(sim, q) - state(f).get("hurt", {}).get(q.name, 0.0))
@@ -525,6 +568,7 @@ static func assault(sim, f, s):
  s.unit.hp -= clampi(int(26.0 * them / mine), 3, 80)
  s.flash = sim.turn
  if s.unit.hp <= 0: return lost(sim, f, s, "against the " + q.name)
+ sim.Starfolk.wage(sim, f, q.name)
  if garrison(sim, f, q) > 0.0:
   sim.log_event(f.id, "Assault on the %s   ·   %d strength left" % [q.name, garrison(sim, f, q)])
   return ""
@@ -629,6 +673,7 @@ static func finish(sim, f, w):
    "culture": sim.honor(f, n)
    "growth": for c in sim.towns(f.id): c.food += n
    "guard", "rekindle", "peace": r[g] = true
+   "fair": for c in sim.ties.contacts(f).values(): c.rel += n
    "seed": sim.galaxy.systems[sim.galaxy.find(w.place)].habitable += 1
    "dispel": r.hush.erase(node_of(sim, w.place))
    "ignite": sim.Doom.ruins(sim)[w.place] = {"kind": "Ignited", "turn": sim.turn, "by": f.id}
@@ -709,7 +754,10 @@ static func in_reach(sim, f, place):
  var gx = sim.galaxy
  var here = gx.systems[gx.find(place)].pos
  if here.distance_to(gx.systems[gx.home].pos) <= REACH: return true
- for k in state(f).built: if "Relay" in state(f).built[k]: if gx.systems[gx.find(k)].pos.distance_to(here) <= REACH: return true
+ # In another galaxy the first claim is staked near its heart, or beside any star where a gate already stands.
+ var far = gx.place_of(place)
+ if far != "Home galaxy" and f.stars.get("charted", {}).has(far) and here.distance_to(gx.middle_of(far)) <= 1.6 * REACH: return true
+ for k in state(f).built: if "Relay" in state(f).built[k] or "Star gate" in state(f).built[k]: if gx.systems[gx.find(k)].pos.distance_to(here) <= REACH: return true
  return false
 
 static func claim_cost(f): return 2 + state(f).claims.size()
@@ -763,6 +811,10 @@ static func network(sim, f):
 static func beacons(sim, f):
  var out = {0: true}
  for k in state(f).built: if "Beacon" in state(f).built[k]: out[node_of(sim, k)] = true
+ for k in state(f).built: if "Cosmic loom" in state(f).built[k]:
+  var ring_ = [node_of(sim, k)]
+  for n in 2: for e in sim.cosmos.filaments: for x in [[e[0], e[1]], [e[1], e[0]]]: if x[0] in ring_ and x[1] not in ring_ and (n or x[0] == ring_[0]): ring_.append(x[1])
+  for j in ring_: out[j] = true
  return out
 
 # ---- turns
@@ -773,14 +825,14 @@ static func yields(sim, f, key):
  var total = 0
  var net = null
  for place in f.realm.built:
-  if f.realm.raid.has(place): continue
+  if still(sim, f, place): continue
   for k in f.realm.built[place]:
    var n = STRUCTURES[k][5].get(key, 0)
    if n and STRUCTURES[k][0] == "galactic":
     if net == null: net = network(sim, f)
     if not net.has(node_of(sim, place)): n = 0
    total += n
- return total + sim.Townships.yields(sim, f, key)
+ return total + sim.Townships.yields(sim, f, key) + sim.Starfolk.yields(sim, f, key) + sim.Finds.yields(sim, f, key)
 
 static func income(sim, f):
  var out = {"Energy": 0.0, "Antimatter": 0.0, "Dark energy": 0.0}
@@ -808,15 +860,19 @@ static func turn(sim, f):
  var net = network(sim, f) if open(sim, f, "galactic") else {}
  for k in f.stars.get("charted", {}): if net.has(node_of(sim, k)): put(sim, f, here, "Dark energy", 1.0)
  # What a work makes lies where it stands. Only filaments carry by themselves.
- for place in r.built: if not r.raid.has(place): for k in r.built[place]: for g in STRUCTURES[k][5]:
+ for place in r.built: if not still(sim, f, place): for k in r.built[place]: for g in STRUCTURES[k][5]:
   if g in ["food", "prod", "sch"] or g == "Energy" and dark: continue
-  if g == "Gold":
-   sim.gain(f, "Gold", STRUCTURES[k][5][g])
+  if g in ["Gold", "culture"]:
+   if STRUCTURES[k][0] == "galactic" and not net.has(node_of(sim, place)): continue
+   if g == "Gold": sim.gain(f, "Gold", STRUCTURES[k][5][g])
+   else: sim.honor(f, STRUCTURES[k][5][g])
    continue
   if STRUCTURES[k][0] != "galactic": put(sim, f, place, g, STRUCTURES[k][5][g])
   elif net.has(node_of(sim, place)): put(sim, f, here, g, STRUCTURES[k][5][g])
  for k in sim.Doom.ruins(sim): if sim.Doom.ruin(sim, k) == "Ignited" and sim.Doom.ruins(sim)[k].by == f.id: put(sim, f, k, "Energy", 8)
  sim.Townships.turn(sim, f)
+ sim.Finds.turn(sim, f)
+ sim.Starfolk.pay(sim, f)
  carry(sim, f)
  sim.engineer_turn(f)
  for j in r.get("yard", []).duplicate():
@@ -826,7 +882,7 @@ static func turn(sim, f):
   raise(sim, f, j)
   start(sim, f, j.place)
  # A shipyard mends what lies beside it, and rest does the same more slowly.
- for s in r.fleet: if not s.to and s.get("flash", -9) < sim.turn - 1: s.unit.hp = mini(100, s.unit.hp + (25 if sim.Armada.YARD[s.scale] in stands(f, s.at) else 8))
+ for s in r.fleet: if not s.to and s.get("flash", -9) < sim.turn - 1: s.unit.hp = mini(100, s.unit.hp + (25 if sim.Armada.YARD[s.scale] in stands(f, s.at) else 8) + sim.Armada.tended(sim, f, s))
  for s in r.fleet.duplicate():
   if not s.to or s.has("route") or sim.turn < s.due: continue
   sim.Armada.arrive(sim, f, s)

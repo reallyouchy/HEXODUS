@@ -17,7 +17,7 @@ func contacts(f):
  return st.contacts
 
 func delay(sim, q):
- return sim.galaxy.voyage(q.home, "Warp probe")[1]
+ return mini(12, sim.galaxy.voyage(q.home, "Warp probe")[1])
 
 ## Turns for a reply: light-lagged relays, halved once wormholes carry messages.
 func reply_turns(sim, f, q):

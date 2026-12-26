@@ -405,7 +405,7 @@ func furnish():
      var m = named(monument(k, size_of(place) * (0.45 if out else 1.07), tone), k)
      moving.add_child(m)
      riders.append({"node": m, "place": place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
-    else: hang.call(craft(PARTS.get(k, "station"), tone), place, 0.3 if place == system.key else 0.17)
+    else: hang.call(named(craft(Shipwright.WORKS.get(k, PARTS.get(k, "station")), tone), k), place, (0.8 if k in R.WONDERS else 0.3) if place == system.key else (0.26 if k in R.WONDERS or k in R.GATES.values() else 0.17))
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
    var frame = craft("station", Color("ffdc78"))
@@ -463,6 +463,31 @@ func furnish():
    var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
    moving.add_child(shell)
    riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+ # Corsairs and others who fly between these worlds, what is about to befall them, and marvels.
+ for who in sim.Starfolk.ours(sim, "planetary"): for x in sim.Starfolk.row(sim, who).fleet:
+  if not nodes.has(x.at): continue
+  var tone = Color(sim.Starfolk.row(sim, who).color)
+  var ship = Node3D.new()
+  ship.add_child(stranger(who, x.unit.kind, tone))
+  ship.add_child(badge(sim.Emblems.of(x.unit.kind), Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, who) else tone.lightened(0.4), 0.0003, 70))
+  if not x.to: hang.call(ship, x.at, 0.2)
+  elif nodes.has(x.to):
+   moving.add_child(ship)
+   ship.scale = Vector3.ONE * 0.24
+   riders.append({"node": ship, "trip": [x.at, x.to, x.since, x.due]})
+   path(x.at, x.to, x.since, x.due, tone)
+ for e in sim.Tempests.all(sim): if e.scale == "planetary" and nodes.has(e.place) and sim.Tempests.seen(sim, sim.p, e):
+  var row = sim.Tempests.KINDS[e.kind]
+  var sign_ = Node3D.new()
+  if sim.Tempests.raging(sim, e): sign_.add_child(flare(size_of(e.place) * 9.0 + 1.0, Color(Color(row[10]), 0.7)))
+  sign_.add_child(badge("../production/" + row[9], Color(row[10]), 0.0004, -80))
+  moving.add_child(sign_)
+  riders.append({"node": sign_, "place": e.place, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+ if system.own: for place in sim.Finds.marvels(sim): if nodes.has(place) and sim.p.space.probed.has(place):
+  var row = sim.Finds.MARVELS[sim.Finds.marvel(sim, place)]
+  var sign_ = badge("../production/" + row[3], Color(row[4]), 0.0003, -110)
+  moving.add_child(sign_)
+  riders.append({"node": sign_, "place": place, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
  # Whoever lives here has ships of their own, once they have learned to build them.
  var q = sim.Aliens.of(sim, name)
  var seat = system.bodies.filter(func(b): return b.get("living", false))

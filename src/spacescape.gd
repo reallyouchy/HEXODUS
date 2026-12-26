@@ -169,7 +169,10 @@ func drive(n, at, r):
  n.add_child(f)
 
 ## Craft and works, all about one unit long, nose towards -Z.
+const Shipwright = preload("res://src/shipwright.gd")
 func craft(kind, tone):
+ var own = Shipwright.build(self, kind, tone)
+ if own: return own
  var n = Node3D.new()
  var hull = skin(Color("d8dde2"))
  var dark = skin(Color("596572"))
@@ -434,7 +437,31 @@ func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  end.tween_interval(2.4)
  end.tween_callback(stage.queue_free)
 
-func craft_kind(k): return {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
+## A ship of one of the peoples out there, sized by its strength.
+func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0))
+## The ships of empires, free ports and corsairs on one map. `spot_` gives where a place lies, or null when it is not on it.
+func strangers(scale, spot_, size, lift, seen):
+ for name in sim.Starfolk.ours(sim, scale):
+  var e = sim.Starfolk.row(sim, name)
+  var heap_ = {}
+  for x in e.fleet:
+   if not (seen.call(x.at) or x.to and seen.call(x.to)): continue
+   var a = spot_.call(x.at)
+   if a == null: continue
+   var tone = Color(e.color)
+   var ship = Node3D.new()
+   ship.add_child(stranger(name, x.unit.kind, tone))
+   ship.scale = Vector3.ONE * size
+   moving.add_child(ship)
+   ship.add_child(badge(sim.Emblems.of(x.unit.kind), Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, name) else tone.lightened(0.4), 0.00028, 70))
+   heap_[x.at] = heap_.get(x.at, 0) + 1
+   ship.position = a + Vector3(-1.5 * heap_[x.at], 1.0, 0.3) * lift
+   var b = spot_.call(x.to) if x.to else null
+   if b != null:
+    ship.position = a.lerp(b, clampf((sim.turn - x.since) / maxf(1.0, x.due - x.since), 0.05, 0.95)) + Vector3(0, 0.6, 0) * lift
+    if absf((b - a).normalized().y) < 0.98: ship.look_at_from_position(ship.position, ship.position + b - a)
+
+func craft_kind(k): return Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
  "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
@@ -612,6 +639,15 @@ func backdrop(tex, glow = 0.7, ambient = 0.05):
  e.glow_hdr_threshold = 1.0
  e.sky_rotation = Vector3(1.0, 0.0, 0.45)
  cam.environment = e
+
+## Two suns far off, so that hulls and works between the stars have a bright side and a dim one.
+func lamps_out():
+ for e in [[Vector3(-0.9, 0.7, 0), Color("fff1dc"), 1.7], [Vector3(-0.2, -2.3, 0), Color("86a8ff"), 0.9], [Vector3(0.9, 2.0, 0), Color("a0b8e0"), 0.6]]:
+  var l = DirectionalLight3D.new()
+  l.rotation = e[0]
+  l.light_color = e[1]
+  l.light_energy = e[2]
+  add_child(l)
 
 func wipe():
  for c in get_children():

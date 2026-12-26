@@ -95,8 +95,8 @@ func run():
 			if sim.turn >= ship.due: A.arrive(sim, p, ship)
 		check(ship.at == goal, "arrived")
 		# People: a settled place grows, is worked and pays.
-		var spot = near.filter(func(k): return not R.home(sim, k) and R.kind(sim, map, k) in (["Terrestrial", "Moon"] if map == "planetary" else ["Star", "Binary", "Galaxy"]) and (map != "stellar" or sim.galaxy.systems[sim.galaxy.find(k)].habitable > 0))
-		if spot.is_empty(): spot = A.places(sim, map, at).filter(func(k): return not R.home(sim, k) and R.kind(sim, map, k) in (["Terrestrial", "Moon"] if map == "planetary" else ["Star", "Binary", "Galaxy"]) and (map != "stellar" or sim.galaxy.systems[sim.galaxy.find(k)].habitable > 0 and R.natives(sim, p, k) == null))
+		var spot = near.filter(func(k): return not R.home(sim, k) and sim.Starfolk.at(sim, k) == "" and R.kind(sim, map, k) in (["Terrestrial", "Moon"] if map == "planetary" else ["Star", "Binary", "Galaxy"]) and (map != "stellar" or sim.galaxy.systems[sim.galaxy.find(k)].habitable > 0))
+		if spot.is_empty(): spot = A.places(sim, map, at).filter(func(k): return not R.home(sim, k) and sim.Starfolk.at(sim, k) == "" and R.kind(sim, map, k) in (["Terrestrial", "Moon"] if map == "planetary" else ["Star", "Binary", "Galaxy"]) and (map != "stellar" or sim.galaxy.systems[sim.galaxy.find(k)].habitable > 0 and R.natives(sim, p, k) == null))
 		D.survey(sim, p, map, spot[0])
 		D.spawn(app, 0, "Settler", map, spot[0])
 		var folk = p.realm.fleet.back()

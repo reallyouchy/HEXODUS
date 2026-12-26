@@ -19,6 +19,7 @@ static func top(app, scale):
  ui.btn(app.hud, "End turn", 1186, 722, 236, 70, app.space_turn, 1, "Space or Enter", 24, true)
  corner(app)
  if app.route_draft: route(app)
+ if not app.debug_on and not app.route_draft: alarms(app, scale)
  fleet(app, scale)
 
 ## The four maps, from the ground to the web, let down from the Space button.
@@ -242,7 +243,7 @@ static func left(app, scale, place, heading, under, missions, facts):
    var a = ui.scroll(d, 8, 172, 330, tall - 178, 10)
    app.keep_scroll(a)
    var y = trade(app, a, scale, place)
-   if scale == "stellar": y = contacts(app, a, y + 8)
+   if scale != "galactic": y = contacts(app, a, y + 8, scale)
    a.custom_minimum_size.y = y + 10
 
 const NAMES = {"prod": "Industry", "food": "Food", "sch": "Science"}
@@ -395,6 +396,23 @@ static func spot(app, a, scale, place, facts, y):
   ui.fit(ui.txt(a, q.name, 126, y, 170, 26, 17, Color(q.color), true), 168)
   ui.txt(a, "%s Age\n%s\nStrength %d" % [sim.AGES[sim.Aliens.age(sim, q)], sim.Aliens.TRAITS[sp.base].capitalize().left(1) + sim.Aliens.TRAITS[sp.base].substr(1), R.garrison(sim, sim.p, q)], 126, y + 26, 170, 100, 13, ui.TEXT, false, 0, true)
   y += 138
+ var who = sim.Starfolk.at(sim, place)
+ if who and sim.Starfolk.known(sim, sim.p, who) and not seen:
+  var e = sim.Starfolk.row(sim, who)
+  portrait(ui, a, 8, y, 110, 130, sim.Aliens.figure(sim.Starfolk.body(sim, who)))
+  ui.fit(ui.txt(a, who, 126, y, 170, 26, 17, Color(e.color), true), 168)
+  ui.txt(a, "%s\n%s\nStrength %d" % [{"empire": "Their star", "port": "Free port", "corsair": "Corsair den"}[e.kind], e.leader, sim.Starfolk.walls(sim, e, place)], 126, y + 26, 170, 100, 13, ui.TEXT, false, 0, true)
+  y += 138
+ var wonder = sim.Finds.marvel(sim, place)
+ if wonder and (sim.p.stars.probed.has(place) or sim.p.space.probed.has(place) or sim.p.stars.get("charted", {}).has(place)):
+  var row = sim.Finds.MARVELS[wonder]
+  ui.icon(a, "../production/" + row[3], 8, y + 4, 34, Color(row[4]))
+  ui.fit(ui.txt(a, wonder, 52, y, 244, 26, 17, Color(row[4]), true), 242)
+  ui.txt(a, "%s. %s a turn for whoever holds it" % [row[5], ", ".join(row[2].keys().map(func(m): return "+%d %s" % [row[2][m], {"sch": "science", "culture": "influence"}.get(m, m.to_lower())]))], 52, y + 26, 244, 66, 13, ui.TEXT, false, 0, true)
+  y += 98
+ for e in sim.Tempests.here(sim, place): if sim.Tempests.seen(sim, sim.p, e): facts = [sim.Tempests.words(sim, e) + ". " + sim.Tempests.KINDS[e.kind][11]] + facts
+ var others = sim.players.filter(func(o): return o.id != sim.p.id and o.has("realm") and sim.Armada.holds(sim, o, scale, place))
+ if others and not R.home(sim, place): facts = ["Shared with " + ", ".join(others.map(func(o): return sim.label(o.id)))] + facts
  for w in facts:
   var h = 21 * ceili(w.length() / 41.0) + 3
   ui.txt(a, w, 8, y, 288, h, 14, ui.TEXT, false, 0, true)
@@ -532,33 +550,106 @@ static func realm(app, a, scale, from):
  return at[0]
 
 ## Interstellar neighbours: who they are, relations, treaties and messages in flight at light speed.
-static func contacts(app, a, y):
+## Everyone met out here, with their ruler, how they stand with you and what can be said to them.
+static func contacts(app, a, y, scale = "stellar"):
  var ui = app.ui
  var sim = app.sim
- var c = sim.ties.contacts(sim.p)
- ui.txt(a, "PEOPLES AMONG THE STARS", 8, y, 288, 24, 13, ui.GOLD)
- y += 28
- if c.is_empty():
-  ui.txt(a, "Survey systems with warp probes to meet whoever lives among the stars." if sim.galaxy.polities else "This campaign has no other life among the stars.", 8, y, 290, 60, 14, ui.MUTED, false, 0, true)
-  return y + 60
- for name in c:
-  var row = c[name]
-  var q = sim.galaxy.polity(name)
-  if q: portrait(ui, a, 2, y, 84, 96, sim.Aliens.figure(sim.Aliens.species(sim, q)))
-  var x = 94 if q else 6
-  ui.fit(ui.txt(a, name, x, y, 296 - x, 26, 17, Color(q.color) if q else ui.GOLD, true), 294 - x)
-  ui.txt(a, "Relations %+d%s\n%s\nReplies take %s" % [row.rel, "   ·   %s Age" % sim.AGES[sim.Aliens.age(sim, q)] if q else "", ", ".join(row.treaties) if row.treaties else "No treaties", turns(sim.ties.reply_turns(sim, sim.p, q) if q else 2)], x, y + 26, 296 - x, 70, 13, ui.TEXT, false, 0, true)
-  if q: ui.btn(a, "Go to " + sim.galaxy.systems[q.home].name, 4, y + 102, 287, 30, app.pick_place.bind(sim.galaxy.systems[q.home].name), 0, "", 13)
-  var k = 0
-  for kind in sim.ties.PROPOSALS:
-   if kind in row.treaties or (kind == "Greetings" and row.rel > q.temper if q else false): continue
-   if q and not sim.Aliens.radio(sim, q) and kind not in ["Greetings", "Trade compact"]: continue
-   var waiting = row.pending.any(func(e): return e.kind == kind)
-   ui.btn(a, kind + ("  ·  sent" if waiting else ""), 4 + (k % 2) * 146, y + 138 + int(k / 2) * 38, 141, 32, app.send_proposal.bind(name, kind) if not waiting else Callable(), 0, sim.ties.PROPOSALS[kind].tip, 13)
-   k += 1
-   if k >= 4: break
-  y += 146 + 38 * ceili(k / 2.0)
+ var F = sim.Starfolk
+ var f = sim.p
+ var c = sim.ties.contacts(f)
+ var all = {"empire": [], "port": [], "corsair": [], "": []}
+ for name in c.keys() + F.all(sim).keys().filter(func(n): return not c.has(n) and F.live(sim, n) and F.known(sim, f, n)):
+  var e = F.row(sim, name)
+  if e and (e.get("fallen", false) or scale == "planetary" and e.scale != scale): continue
+  if scale != "planetary" or e: all[e.kind if e else ""].append(name)
+ if scale != "planetary" and all.values().all(func(v): return v.is_empty()):
+  ui.txt(a, "PEOPLES AMONG THE STARS", 8, y, 288, 24, 13, ui.GOLD)
+  ui.txt(a, "Survey systems with warp probes to meet whoever lives among the stars." if sim.galaxy.polities else "This campaign has no other life among the stars.", 8, y + 28, 290, 60, 14, ui.MUTED, false, 0, true)
+  return y + 88
+ for kind in ["empire", "port", "corsair", ""]:
+  if all[kind].is_empty(): continue
+  ui.txt(a, {"empire": "PEOPLES AMONG THE STARS", "port": "FREE PORTS", "corsair": "CORSAIRS", "": "FREE COLONIES"}[kind], 8, y, 288, 24, 13, ui.GOLD)
+  y += 28
+  for name in all[kind]: y = folk_card(app, a, y, name, kind)
  return y
+
+static func folk_card(app, a, y, name, kind):
+ var ui = app.ui
+ var sim = app.sim
+ var F = sim.Starfolk
+ var f = sim.p
+ var e = F.row(sim, name)
+ var row = sim.ties.contacts(f).get(name, {"rel": 0, "treaties": [], "pending": []})
+ var q = sim.galaxy.polity(name)
+ var x = 94 if e else 6
+ var tone = Color(e.color) if e else (Color(q.color) if q else ui.GOLD)
+ if e: portrait(ui, a, 2, y, 84, 104, sim.Aliens.figure(F.body(sim, name)))
+ ui.fit(ui.txt(a, name, x, y, 296 - x, 26, 17, tone, true), 294 - x)
+ var said = ""
+ var words = ""
+ match kind:
+  "empire":
+   var mood = F.TEMPERS[e.temper]
+   ui.fit(ui.txt(a, "%s   ·   %s" % [e.leader, mood[0]], x, y + 24, 296 - x, 20, 12, ui.SEA), 294 - x)
+   words = "%s   ·   %+d\n%s Age   ·   %d star%s\n%s" % ["At war" if e.war.has(f.id) else ("Friendly" if row.rel >= 30 else ("Wary" if row.rel <= -20 else "Neutral")), row.rel, sim.AGES[sim.Aliens.age(sim, q)], e.stars.size() + 1, "s" if e.stars else "", ", ".join(row.treaties) if row.treaties else "No treaties"]
+   said = "“%s”  %s." % [mood[4 if e.war.has(f.id) or row.rel <= -30 else (3 if row.rel >= 30 else 2)], F.CARES[mood[1]]]
+  "port":
+   var lord = F.patron(sim, name)
+   ui.fit(ui.txt(a, "%s   ·   %s" % [e.leader, e.trade], x, y + 24, 296 - x, 20, 12, ui.SEA), 294 - x)
+   words = "%s\n%d envoys of yours\n%s" % ["At war" if e.war.has(f.id) else ("You are its patron" if lord == f.id else ("Patron: " + sim.label(lord) if lord >= 0 else "No patron yet")), e.envoys.get(f.id, 0), F.PORTS[e.trade][1] + " for its patron"]
+   if F.want_words(sim, f, name): said = "Asks of you: %s. Two envoys and 20 gold in return." % F.want_words(sim, f, name)
+  "corsair":
+   ui.fit(ui.txt(a, e.leader, x, y + 24, 296 - x, 20, 12, ui.SEA), 294 - x)
+   var calm = e.truce.get(f.id, -1) - sim.turn
+   words = "%s\nShips %d   ·   %d gold in the hold\n%s" % ["Leaves you alone for %s" % turns(calm) if calm > 0 else "Raids your lanes", e.fleet.size(), e.loot, "Den at " + e.seat if f.stars.probed.has(e.seat) or f.space.probed.has(e.seat) else "Its den has not been found"]
+  _: words = "Relations %+d\n%s" % [row.rel, ", ".join(row.treaties) if row.treaties else "No treaties"]
+ ui.txt(a, words, x, y + (44 if e else 26), 296 - x, 62, 12, ui.TEXT, false, 0, true)
+ y += 108 if e else 76
+ if said:
+  var h = 18 * ceili(said.length() / 44.0) + 4
+  ui.txt(a, said, 6, y, 292, h, 13, ui.MUTED, false, 0, true)
+  y += h + 2
+ var seat = e.seat if e else row.get("system", "")
+ if e and kind != "corsair" or seat and f.stars.probed.has(seat) or e and f.space.probed.has(seat):
+  ui.btn(a, "Go to " + seat, 4, y, 291, 30, app.fly_to.bind(e.scale if e else "stellar", seat), 0, "", 13)
+  y += 36
+ var k = 0
+ var button = func(label, tip, bar, act, tone_ = 0):
+  var b = ui.btn(a, label, 4 + (k % 2) * 147, y + int(k / 2) * 38, 143, 32, act if bar == "" else Callable(), tone_, bar if bar else tip, 12)
+  b.clip_text = true
+ for t in sim.ties.PROPOSALS if kind in ["empire", ""] and not (e and e.war.has(f.id)) else {}:
+  if t in row.treaties or q and t == "Greetings" and row.rel > q.temper: continue
+  if q and not sim.Aliens.radio(sim, q) and t not in ["Greetings", "Trade compact"]: continue
+  var waiting = row.pending.any(func(m): return m.kind == t)
+  button.call(t + ("  ·  sent" if waiting else ""), "%s. The reply takes %s" % [sim.ties.PROPOSALS[t].tip, turns(sim.ties.reply_turns(sim, f, q) if q else 2)], "Awaiting their reply" if waiting else "", app.send_proposal.bind(name, t))
+  k += 1
+ for t in F.acts(sim, f, name) if e else []:
+  button.call(t[1], t[2], t[3], app.starfolk_act.bind(name, t[0]), 5 if t[0] == "war" else 0)
+  k += 1
+ return y + 38 * ceili(k / 2.0) + 12
+
+## What threatens you out here: storms on their way, places under siege, dens nearby. A click goes there.
+static func alarms(app, scale):
+ var ui = app.ui
+ var sim = app.sim
+ var f = sim.p
+ var list = []
+ for e in sim.Tempests.all(sim): if sim.Tempests.seen(sim, f, e):
+  var row = sim.Tempests.KINDS[e.kind]
+  list.append(["../production/" + row[9], Color(row[10]), sim.Tempests.words(sim, e), row[11], e.scale, e.place])
+ for k in sim.Realms.state(f).raid:
+  var on = "planetary" if sim.sky_of(k).find(k) else ("galactic" if sim.cosmos.find(k) >= 0 else "stellar")
+  var who = f.realm.get("raid_by", {}).get(k, ["Raiders", 0])[0]
+  list.append(["../production/rebel", Color("ff7a5a"), "%s hold %s" % [who, k], "Nothing is made there until a warship of yours drives them off", on, k])
+ if list.is_empty(): return
+ var many = mini(4, list.size())
+ var d = ui.panel(app.hud, 380, 150, 680, 8 + 30 * many, Color("0c1622d8"), Color(1.0, 0.55, 0.35, 0.7), 4)
+ d.name = "SpaceAlarms"
+ for j in many:
+  var e = list[j]
+  var b = ui.btn(d, "", 5, 5 + 30 * j, 670, 27, app.fly_to.bind(e[4], e[5]), 2, e[3])
+  ui.icon(b, e[0], 7, 3, 20, e[1])
+  ui.fit(ui.txt(b, e[2] + ("   ·   and %d more" % (list.size() - many) if j == many - 1 and list.size() > many else ""), 36, 3, 626, 21, 13, ui.PALE), 624)
 
 const INFO = {"Ruins": "Rubble where a world used to be. In time it can be gathered into a new one.", "Void": "Nothing. A galaxy was here.", "Star": "Everything here lives by its light. Collectors turn it into energy.", "Terrestrial": "Rocky world. Surface sites can host outposts and later colonies.", "Gas giant": "Hydrogen giant. Fuel can be skimmed from its atmosphere.", "Ice giant": "Cold giant of water and methane ices.", "Dwarf": "Small icy world at the edge of the system.",
  "Belt": "Thousands of metal and stone fragments. Rich ground for foundries.", "Comet": "An icy wanderer on a long ellipse.", "Moon": "Natural satellite. Low gravity makes it a stepping stone.", "Home": "Your world. Stations and fleets circle it.",
@@ -682,13 +773,18 @@ static func fleet(app, scale):
    var e = R.fuel(f)
    ui.choose(app.hud, 861, 612, 211, 34, below.map(func(q): return q.name), app.bomb_pick, func(i): app.bomb_pick = i; app.rebuild(), "The city to fire on")
    acts.append(["Target", "Bombard " + c.name, app.fleet_bombard.bind(c) if no == "" else Callable(), 5 if no == "" else 0, no if no else "Fires on the city below%s. A battery or planetary defense blunts it and fires back." % (" for %d %s" % [e[1], e[0].to_lower()] if e[1] else "")])
+ var doors = A.beyond(sim, f, s)
+ if doors: acts.append(["../production/splitgate", "Step through the gate", app.gate_step, 3 if app.gate_open else 1, "Any other gate of yours is one turn away: " + ", ".join(doors.slice(0, 4))])
+ if doors and app.gate_open:
+  var g = ui.panel(app.hud, 780, 606 - 38 * mini(8, doors.size()), 290, 8 + 38 * mini(8, doors.size()), ui.INK, ui.GOLD, 4)
+  for j in mini(8, doors.size()): ui.fit(ui.btn(g, doors[j] + ("   ·   " + sim.galaxy.place_of(doors[j]) if scale == "stellar" and sim.galaxy.place_of(doors[j]) != sim.galaxy.place_of(s.at) else ""), 6, 6 + 38 * j, 278, 34, app.gate_to.bind(doors[j]), 0, "", 13), 278)
  if scale == "planetary" and sim.UNITS.has(s.unit.kind):
   var no = R.land_check(sim, f, s) if not s.has("route") else "Close its trade route first"
   acts.append(["Skip" if folk else "Home", "Return to the planet", app.fleet_land if no == "" else Callable(), 0, no if no else "Lands beside one of your cities."])
  for up in [true, false]:
   if up and scale == "galactic" or not up and scale == "planetary": continue
   var no = A.shift_check(sim, f, s, up)
-  acts.append(["Star" if up else "Space", ("Leave for the stars" if scale == "planetary" else "Leave the galaxy") if up else ("Enter the star system" if scale == "stellar" else "Enter the home galaxy"), app.fleet_shift.bind(up) if no == "" else Callable(), 0, no if no else ("Rises to the next map." if up else "Goes down to the map below.")])
+  acts.append(["Star" if up else "Space", ("Leave for the stars" if scale == "planetary" else "Leave the galaxy") if up else ("Enter the star system" if scale == "stellar" else "Enter " + s.at), app.fleet_shift.bind(up) if no == "" else Callable(), 0, no if no else ("Rises to the next map." if up else "Goes down to the map below.")])
  acts.append(["Pin", "Go to it", func(): app.pick_place(s.at), 0, "Centers the map on this fleet."])
  acts.append(["Delete", "Press again to disband" if app.confirming == s.unit.uid else "Disband", app.fleet_disband, 5, "Removes this unit for good. Nothing is refunded."])
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
@@ -768,7 +864,8 @@ static func galaxy(app):
  var sys = gx.systems[i]
  var seen = st.probed.has(sys.name) or i == gx.home
  var facts = [INFO[sys.kind]] if INFO.has(sys.kind) and sys.kind != "Star" else []
- if i != gx.home: facts.append("%d light years from home   ·   messages take %s" % [int(gx.distance(i)), turns(gx.voyage(i, "Warp probe")[1])])
+ if sys.has("in"): facts.append("In %s, another galaxy" % sys["in"])
+ elif i != gx.home: facts.append("%d light years from home   ·   messages take %s" % [int(gx.distance(i)), turns(gx.voyage(i, "Warp probe")[1])])
  facts.append(("%d worlds, %d living" % [sys.worlds, sys.habitable]) if seen else "Nobody has looked at it yet")
  if seen and i != gx.home:
   var goods = sim.Aliens.goods(sim, sys.name)
@@ -781,12 +878,13 @@ static func galaxy(app):
  if sim.Realms.state(f).claims.has(sys.name): facts.append("Claimed by your people")
  var missions = []
  missions.append(["Enter the star system", "Space", "See its worlds, build there and send missions", "" if seen and sim.sky(sys.name).bodies else ("Survey it first" if not seen else "No worlds circle it"), app.enter_system.bind(sys.name)])
+ if sys.has("in"): missions.append(["Back to the cosmic web", "Atlas", "Leave %s" % sys["in"], "", app.open_cosmos])
  if i != gx.home:
   missions.append(["Claim this system", "Pin", "%d antimatter   ·   +0.5 antimatter a turn and room to build" % sim.Realms.claim_cost(f), sim.Realms.claim_check(sim, f, sys.name), app.claim_system])
   for k in gx.VOYAGES:
    var v = gx.VOYAGES[k]
    # People go out as settlers, built and flown like any other ship.
-   if k != "Warp probe" or seen or st.voyages.any(func(e): return e.target == sys.name): continue
+   if k != "Warp probe" or seen or sys.has("in") or st.voyages.any(func(e): return e.target == sys.name): continue
    missions.append([k, sim.Emblems.of({"Warp probe": "Satellite", "Generation ship": "Star ark"}.get(k, "Settler")), "%d components   ·   %s   ·   %s" % [v[1], turns(gx.voyage(i, k)[0]), v[3]], sim.voyage_check(k, sys.name), app.send_voyage.bind(k)])
  if st.colonies.has(sys.name) and sim.colony_state(f, sys.name).autonomous and sys.name not in st.get("charters", []): missions.push_front(["Grant a charter", "Government", "20 gold   ·   an autonomous colony without one may declare independence", "", app.grant_charter.bind(sys.name)])
  left(app, "stellar", sys.name, sys.name if i != gx.home else "Home system", sys.kind if sys.kind != "Star" else "Class %s star" % sys.cls, missions, facts)
@@ -807,6 +905,9 @@ static func cosmos(app):
  var facts = ["Home. Filaments of galaxies run out from here between vast empty voids."] if i == 0 else ["%d million light years away" % int(g.pos.length() * 3.26)]
  if chart.has(g.name): facts.append("Charted on turn %d   ·   +3 science" % chart[g.name])
  facts.append("The Hush holds this cluster" if node in R.state(f).hush else ("This cluster is joined to home" if R.network(sim, f).has(node) else "No open filament leads here yet"))
- var missions = [["Wormhole expedition", "Space", "%d components   ·   %s   ·   charts this galaxy, +3 science" % [cs.EXPEDITION.components, turns(cs.turns_to(i))], cs.check(sim, f, g.name), app.launch_expedition]] if i and not chart.has(g.name) else []
+ facts.append("%s" % {"Spiral": "Arms of young blue suns wind round an old yellow heart.", "Elliptical": "A vast ball of old stars, with hardly any gas left to make new ones.", "Lenticular": "A smooth disc whose arms faded long ago.", "Irregular": "Torn out of shape by its neighbours, and full of newborn suns.", "Dwarf": "Small and faint, with a few tens of systems worth the trip."}.get(g.kind, ""))
+ var stars_ = sim.galaxy.inside(g.name)
+ if i and g.name in sim.galaxy.entered: facts.append("%d systems, %d of them seen" % [stars_.size(), stars_.filter(func(x): return f.stars.probed.has(x.name)).size()])
+ var missions = [["Go in among its stars", "Star", "Every galaxy has suns, worlds and peoples of its own", "" if app.galaxy_way() else "Chart it with an expedition, or send a craft", app.open_galaxy.bind(g.name)]] + ([["Wormhole expedition", "Space", "%d components   ·   %s   ·   charts this galaxy, +3 science" % [cs.EXPEDITION.components, turns(cs.turns_to(i))], cs.check(sim, f, g.name), app.launch_expedition]] if i and not chart.has(g.name) else [])
  left(app, "galactic", g.name, g.name if known or i == 0 or chart.has(g.name) else "Unnamed galaxy", g.kind + (" galaxy in a cluster" if g.cluster else " galaxy on a filament"), missions, facts)
  right(app, g.name)

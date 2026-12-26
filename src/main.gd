@@ -449,7 +449,7 @@ func roll_seed():
 
 func setup_panel():
  var d = frame("A new civilization", 1150, 770)
- var tabs = ["Civilization", "Players", "Map", "Game"]
+ var tabs = ["Civilization", "Players", "Map", "Game", "Space"]
  for i in tabs.size():
   ui.btn(d, tabs[i], 38 + i * 176, 85, 166, 42, func(): setup_tab = i; rebuild(), 3 if setup_tab == i else 0, "", 18, true)
  ui.rule(d, 38, 140, 1074)
@@ -461,6 +461,7 @@ func setup_panel():
    1: setup_players(page_body)
    2: setup_map(page_body)
    3: setup_game(page_body)
+   4: setup_space(page_body)
  var world = ("Earth, true starts" if tsl else "Earth") if map_world == 1 else LAND_OPTS[map_land][0]
  ui.rule(d, 38, 667, 1074)
  ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % [sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
@@ -614,7 +615,6 @@ func setup_players(d):
  for j in 9:
   var n = towns[j]
   ui.btn(d, str(n), 170 + j * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
- ui.btn(d, "Aliens", 830, 168, 146, 38, func(): aliens = not aliens; rebuild(), 3 if aliens else 0, "Other peoples live among the stars, far from your home, each somewhere between the stone age and the galactic one", 16)
  ui.txt(d, "Characters", 44, 216, 124, 34, 18, ui.GOLD, true)
  var kinds = Sim.Temperament.choices()
  for j in 2:
@@ -808,6 +808,24 @@ func setup_game(d):
  option_row(d, 552, "Resources", RICH_OPTS.map(func(x): return x[0]), riches, func(j): riches = j; rebuild(), "How many tiles hold a deposit, a herd or a crop worth marking")
  option_row(d, 494, "Disasters", ["Off", "Normal", "Frequent"], disasters, func(j): disasters = j; rebuild(), "Earthquakes on faults, eruptions at volcanoes, floods on rivers, storms and tsunamis on coasts, tornadoes, wildfires, droughts, sandstorms, locusts, blizzards, avalanches and the rare meteorite. Each does harm, and each leaves something useful behind")
 
+## Everything about the world beyond the ground: where and when the peoples begin, and who else is out there.
+var space = {"outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
+func setup_space(d):
+ var row = func(y, label, key, all):
+  ui.txt(d, label, 44, y + 8, 220, 30, 18, ui.GOLD, true)
+  for j in all.size(): ui.btn(d, all[j][0], 270 + j * 172, y, 164, 44, func(): space[key] = j; rebuild(), 3 if space[key] == j else 0, all[j][1])
+  ui.txt(d, all[space[key]][1], 270, y + 45, 690, 22, 14, ui.MUTED)
+ var O = Sim.Outset
+ row.call(118, "Begin in the", "outset", O.AGES)
+ if space.outset: row.call(196, "Living", "spread", O.SPREADS)
+ else: ui.txt(d, "Begin in a space age to choose where among the worlds each people lives.", 270, 206, 690, 24, 15, ui.MUTED)
+ row.call(274, "Home world", "home_look", O.LAND)
+ option_row(d, 352, "Alien peoples", ["None", "Many"], int(aliens), func(j): aliens = j == 1; rebuild(), "Empires of other species live among the stars, each somewhere between the stone age and the galactic one, with rulers of their own")
+ ui.txt(d, "Empires with rulers, fleets and treaties. Without them the stars are empty.", 270, 397, 690, 22, 14, ui.MUTED)
+ if aliens:
+  row.call(430, "Free ports", "ports", [["None", "No independent stations"], ["Few", "4 free ports"], ["Some", "7 free ports. Send envoys, answer their requests and become their patron"], ["Many", "11 free ports"]])
+  row.call(508, "Corsairs", "corsairs", [["Off", "Nobody raids the lanes"], ["Normal", "3 clans raid the lanes until their dens are found and burned"], ["Fierce", "6 clans, and they launch more ships"]])
+
 func toggle_victory(k):
  if k in victories: victories.erase(k)
  else: victories.append(k)
@@ -879,7 +897,7 @@ func start_campaign():
  if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
  map.resources = RICH_OPTS[riches][1]
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -899,6 +917,7 @@ func load_campaign():
  begin_campaign()
 
 func begin_campaign():
+ sim.Outset.dress(sim)
  if photo: set_photo(false)
  var waiting = mode == "loading"
  if not waiting: clear_ui()
@@ -1625,6 +1644,7 @@ func _unhandled_input(e):
    elif mode in ["solar", "galaxy", "cosmos"] and fleet_sel >= 0: pick_fleet(-1)
    elif mode == "solar" and system_in: open_galaxy()
    elif mode == "solar": leave_solar()
+   elif mode == "galaxy" and starmap.gal != "Home galaxy": open_cosmos()
    elif mode == "galaxy": open_solar()
    elif mode == "cosmos": open_galaxy()
    elif mode == "surface": close_surface()
@@ -4004,13 +4024,15 @@ func show_system():
  orrery.face_light()
  rebuild()
 
-func open_galaxy():
+func open_galaxy(of = ""):
+ if of == "": of = starmap.gal if mode == "solar" and system_in and sim.galaxy.place_of(system_in) == starmap.gal and starmap.galaxy == sim.galaxy else "Home galaxy"
+ if of != "Home galaxy": sim.enter_galaxy(of)
  mode = "galaxy"
  g.visible = false
  atlas.visible = false
  orrery.visible = false
  webmap.visible = false
- starmap.build(sim.galaxy, sim)
+ starmap.build(sim.galaxy, sim, of)
  starmap.plain = false
  starmap.cam.h_offset = 0.0
  starmap.cam.v_offset = 0.0
@@ -4018,7 +4040,7 @@ func open_galaxy():
  starmap.distance = 46.0
  starmap.visible = true
  starmap.cam.current = true
- if sim.galaxy.find(star_sel) < 0: star_sel = sim.galaxy.systems[sim.galaxy.home].name
+ if sim.galaxy.find(star_sel) < 0 or sim.galaxy.place_of(star_sel) != of: star_sel = sim.galaxy.systems[sim.galaxy.home].name if of == "Home galaxy" else sim.galaxy.heart(of)
  starmap.held = fleet_sel
  starmap.selected = star_sel
  rebuild()
@@ -4093,8 +4115,10 @@ func travel_words():
    var kind = sim.Realms.kind(sim, "planetary", body_sel)
    return "Down to your own cities" if kind == "Home" else ("Down to the ground there" if kind in ["Terrestrial", "Moon", "Dwarf"] else "Fly up close")
   "galaxy": return "In among its worlds" if star_way() else "Fly up close. Its worlds show once a probe has surveyed it"
- return "Into its stars" if web_sel == "Home galaxy" else "Fly up close"
+ return "Into its stars" if galaxy_way() else "Fly up close. Its stars show once it has been charted"
 
+## Any galaxy that has been charted can be gone into, star by star.
+func galaxy_way(): return not sim.Doom.ruin(sim, web_sel) and (web_sel == "Home galaxy" or sim.p.get("stars", {}).get("charted", {}).has(web_sel) or sim.Armada.holds(sim, sim.p, "galactic", web_sel) or not sim.Realms.fleet_at(sim.p, "galactic", web_sel).is_empty())
 func star_way():
  var i = sim.galaxy.find(star_sel)
  return i == sim.galaxy.home or i >= 0 and sim.p.stars.probed.has(star_sel) and sim.sky(star_sel).bodies.size() > 0
@@ -4117,11 +4141,12 @@ func travel():
    if kind == "Home": go_home()
    elif kind in ["Terrestrial", "Moon", "Dwarf"]: open_surface(to)
   "galaxy": if star_way(): enter_system(to)
-  "cosmos": if to == "Home galaxy": open_galaxy()
+  "cosmos": if galaxy_way(): open_galaxy(to)
 
 func space_view(): return starmap if mode == "galaxy" else (webmap if mode == "cosmos" else orrery)
 func space_home():
  if mode == "solar" and system_in: open_solar()
+ if mode == "galaxy" and starmap.gal != "Home galaxy": open_galaxy("Home galaxy")
  pick_place({"solar": sim.system.bodies[2].name, "galaxy": sim.galaxy.systems[sim.galaxy.home].name}.get(mode, "Home galaxy"))
 
 ## A fleet taken in hand shows its orders at the bottom. The map goes to where it is.
@@ -4130,6 +4155,7 @@ var bomb_pick = 0
 func pick_fleet(id):
  fleet_sel = id
  fleet_aim = false
+ gate_open = false
  route_draft = {}
  var s = fleet_now()
  for v in [orrery, starmap, webmap]: v.held = id
@@ -4137,10 +4163,25 @@ func pick_fleet(id):
  if s == null: return rebuild()
  var want = MAPS[s.scale]
  if want == "solar" and (mode != "solar" or sim.sky_of(s.at) != orrery.system): enter_system(sim.star_of(s.at))
- elif want == "galaxy" and mode != "galaxy": open_galaxy()
+ elif want == "galaxy" and (mode != "galaxy" or sim.galaxy.place_of(s.at) != starmap.gal): open_galaxy(sim.galaxy.place_of(s.at))
  elif want == "cosmos" and mode != "cosmos": open_cosmos()
  sfx("tap")
  pick_place(s.at)
+## To a place on any of the maps beyond the planet.
+func fly_to(scale, place):
+ match scale:
+  "planetary": if mode != "solar" or sim.sky_of(place) != orrery.system: enter_system(sim.star_of(place))
+  "stellar": if mode != "galaxy" or starmap.gal != sim.galaxy.place_of(place): open_galaxy(sim.galaxy.place_of(place))
+  _: if mode != "cosmos": open_cosmos()
+ pick_place(place)
+var gate_open = false
+func gate_step():
+ gate_open = not gate_open
+ rebuild()
+func gate_to(k):
+ gate_open = false
+ var s = fleet_now()
+ if s: realm_done(sim.Realms.send(sim, sim.p, s, k), "Into the gate. %s next turn" % k, "whoosh")
 func fleet_aiming():
  fleet_aim = not fleet_aim
  doom_aim = false
@@ -4345,6 +4386,10 @@ func grant_charter(col):
  rebuild()
 
 ## Interstellar contacts: relations, treaties and messages in flight at light speed.
+## A word with one of the powers out there: gifts, envoys, war, peace and the rest.
+func starfolk_act(name, key):
+ var why = sim.Starfolk.act(sim, sim.p, name, key)
+ realm_done(why, {"gift": "The gift is on its way", "envoy": "An envoy sets out for " + name, "favor": "Supplies bought", "war": "War with " + name, "peace": "Peace with " + name, "ransom": "They will leave you alone for a time", "hire": "Hired", "tribute": "They pay", "aid": "They will fight beside you"}.get(key, name), "drums" if key == "war" else "discover")
 func send_proposal(name, kind):
  var msg = sim.ties.propose(sim, sim.p, name, kind)
  toast(msg if msg else kind + " sent to the " + name)
@@ -4752,24 +4797,34 @@ var megawork_from = []
 func megawork_scene(place, k):
  var words = "Completed at " + place
  var home_star = sim.galaxy.systems[sim.galaxy.home].name
- var star = place if sim.Realms.STRUCTURES[k][0] == "stellar" else sim.star_of(place)
- if place == sim.sky("" if star == home_star else star).key: words = "Completed round the star of " + star
+ var star = place if sim.Realms.STRUCTURES[k][0] != "planetary" else sim.star_of(place)
+ var level = sim.Realms.STRUCTURES[k][0]
+ # The works of the later ages are parts of the great maps. Only a few of the stellar ones stand among the worlds of a star.
+ var wide = level == "galactic" or level == "stellar" and k not in ["Ringworld", "Stellar engine"]
+ if not wide and place == sim.sky("" if star == home_star else star).key: words = "Completed round the star of " + star
  if calm or sim.humans != 1 or mode not in ["play", "solar", "galaxy", "cosmos", "surface"] or not sim.Projects.spacefaring(sim.p) or DisplayServer.get_name() == "headless":
   toast(sim.title(k) + "   ·   " + words)
   sfx("dawn")
   return
- megawork_from = [mode, system_in, body_sel, modal]
+ megawork_from = [mode, system_in, body_sel, modal, starmap.gal]
  if mode == "surface": surface.visible = false
- system_in = "" if star == home_star else star
- mode = "solar"
- body_sel = sim.sky(system_in).key
- show_system()
+ if wide:
+  modal = ""
+  orrery.visible = false
+  if level == "galactic": open_cosmos()
+  else: open_galaxy(sim.galaxy.place_of(place))
+  pick_place(place)
+ else:
+  system_in = "" if star == home_star else star
+  mode = "solar"
+  body_sel = sim.sky(system_in).key
+  show_system()
  cinematic(k, words, "dawn")
  cine_mode = "megawork"
  megawork = preload("res://src/megaworks.gd").new()
  megawork.sound = sfx
  cine_len = megawork.LONG
- if not megawork.setup(orrery, k):
+ if not megawork.setup(space_view(), k):
   megawork.free()
   megawork = null
   end_cinematic()
@@ -4784,7 +4839,7 @@ func megawork_back():
  body_sel = from[2]
  match from[0]:
   "play": leave_solar()
-  "galaxy": open_galaxy()
+  "galaxy": open_galaxy(from[4])
   "cosmos": open_cosmos()
   "surface": open_surface(from[2])
   _: show_system()
@@ -4794,7 +4849,7 @@ func megawork_back():
 func refresh_space():
  match mode:
   "solar": show_system()
-  "galaxy": open_galaxy()
+  "galaxy": open_galaxy(starmap.gal)
   "cosmos": open_cosmos()
 
 func raise_habitat():

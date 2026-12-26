@@ -397,6 +397,7 @@ func unlocks(sim, name):
  for table in [sim.Realms.STRUCTURES, sim.Realms.PROJECTS, sim.Doom.ARMS]:
   for item in table:
    if table[item][1] == name and item not in out: out.append(item)
+ for item in sim.Armada.CRAFT: if sim.Armada.CRAFT[item][0] == name and item not in out: out.append(item)
  for item in sim.Works.INFRA:
   if sim.Works.INFRA[item].get("tech", "") == name and item not in out: out.append(item)
  if name == "Currency": out.append_array(["Treasury", "Buy production", "Buy territory"])
