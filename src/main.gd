@@ -993,6 +993,7 @@ func open(name):
   tree_query = ""
   tree_age = -2
  if photo: set_photo(false)
+ if modal == "": sky_side = ""
  modal = name
  expire=minf(expire,.5)
  page = sim.p.age if name in ["Knowledge", "Culture"] else 0
@@ -1015,6 +1016,9 @@ func close():
  modal = ""
  rebuild()
 
+## The space side of the menus, and which side is asked for: "home", "space", or whatever suits the map ("").
+const Beyond = preload("res://src/ui/heavens.gd")
+var sky_side = ""
 func frame(caption, w = 860, h = 614):
  var shade = ui.put(hud, Control.new(), 0, 0, 1440, 810, true)
  var d = ui.panel(shade, (1440 - w) / 2.0, (810 - h) / 2.0, w, h, ui.INK, ui.GOLD, 5)
@@ -1022,6 +1026,7 @@ func frame(caption, w = 860, h = 614):
  ui.txt(d, caption, 70, 11, w - 140, 46, 30, ui.PALE, true, 1)
  ui.rule(d, 1, 70, w - 2, ui.GOLD)
  if caption not in ["Victory", "Defeat"]: ui.glyph(d, "Close", w - 58, 13, 43, 42, close, "Close  ·  Esc", 2)
+ Beyond.cross(self, d, w)
  return d
 
 func rebuild():
@@ -1037,7 +1042,7 @@ func rebuild():
  else: heads_up()
  # An open menu stands alone: nothing of the map's own panels shows through or around it.
  if modal and mode != "title": for part in hud.get_children(): if part is CanvasItem: part.visible = false
- match modal:
+ match "" if Beyond.show(self) else modal:
   "": pass
   "Setup": setup_panel()
   "Knowledge": knowledge()
@@ -2541,7 +2546,7 @@ func top_bar():
  for k in shown:
   ui.square(hud, k, k, x, 61, 48, 46, toggle_views if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 27)
   if k == "Space" and views_open: RealmUI.views(self, x)
-  if news(k): ui.alert(hud, x + 45, 65)
+  if news(k) or mode in ["solar", "galaxy", "cosmos"] and sim.Heavens.news(sim, p, k): ui.alert(hud, x + 45, 65)
   var kept = p.people.size() if k == "Legends" else 0
   if kept: ui.txt(hud, str(kept), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
   x += 52

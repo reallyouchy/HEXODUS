@@ -29,6 +29,16 @@ const STRUCTURES = {
 "Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
 "Dyson swarm": ["planetary", "Stellar Megastructures", 8, 60, ["Star"], {"Energy": 24}, "+24 energy", "Satellite"],
+"Orbital sanctum": ["planetary", "Artificial Gravity", 2, 6, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf"], {}, "Your faith spreads from here. Keeps 1 great work", "Temple"],
+"World academy": ["planetary", "Astrobiology", 3, 8, ["Home", "Terrestrial", "Moon"], {"sch": 5}, "+5 science. Keeps 1 great work", "University"],
+"Gallery of worlds": ["planetary", "Holography", 2, 6, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "+3 culture. Keeps 3 great works", "Museum"],
+"Colonial court": ["planetary", "Stellar Constitution", 2, 6, ["Terrestrial", "Moon", "Dwarf", "Belt"], {}, "+2 loyalty a turn here", "Courthouse"],
+"Star cathedral": ["stellar", "Interstellar Propulsion", 4, 6, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"], {}, "Your faith spreads faster from here. +3 culture. Keeps 2 great works", "Temple"],
+"Stellar university": ["stellar", "Superintelligent Systems", 4, 8, ["Star", "Binary", "Star cluster"], {"sch": 10}, "+10 science. Keeps 2 great works", "University"],
+"Star theater": ["stellar", "Space Navigation", 3, 6, ["Star", "Binary", "Star cluster", "Nebula"], {}, "+6 culture. Keeps 3 great works", "Theater"],
+"Regional capital": ["stellar", "Interstellar Propulsion", 3, 6, ["Star", "Binary", "Star cluster"], {}, "+4 loyalty a turn here", "Palace"],
+"Void temple": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {}, "Your faith fills this galaxy. +6 culture. Keeps 2 great works", "Temple"],
+"Galactic memory": ["galactic", "Universal Law", 6, 14, ["Galaxy"], {}, "+12 culture. Keeps 5 great works", "Museum"],
 "Relay": ["stellar", "Interstellar Propulsion", 2, 0, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Systems within 7,500 light years can be claimed", "Broadcast tower"],
 "Starlifter": ["stellar", "Stellar Engineering Science", 3, 6, ["Star", "Binary"], {"Antimatter": 3}, "+3 antimatter", "Refinery"],
 "Penrose engine": ["stellar", "Black Hole Singularity", 6, 20, ["Black hole"], {"Antimatter": 9}, "+9 antimatter from a spinning black hole", "Orbit"],
@@ -455,7 +465,7 @@ static func ship(sim, f, k, place, scale = "planetary"):
  if why: return why
  return order(sim, f, k, place, scale)
 
-static func might(sim, f, s): return power(sim, s) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0))
+static func might(sim, f, s): return power(sim, s) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0)) * (1.0 + sim.Heavens.wide(sim, f, "might") / 100.0)
 static func lost(sim, f, s, how):
  state(f).fleet.erase(s)
  sim.log_event(f.id, "%s was lost %s" % [sim.unit_name(s.unit), how])
@@ -780,7 +790,7 @@ static func yields(sim, f, key):
     if net == null: net = network(sim, f)
     if not net.has(node_of(sim, place)): n = 0
    total += n
- return total + sim.Townships.yields(sim, f, key)
+ return total + sim.Townships.yields(sim, f, key) + sim.Heavens.yields(sim, f, key)
 
 static func income(sim, f):
  var out = {"Energy": 0.0, "Antimatter": 0.0, "Dark energy": 0.0}
@@ -817,6 +827,7 @@ static func turn(sim, f):
   elif net.has(node_of(sim, place)): put(sim, f, here, g, STRUCTURES[k][5][g])
  for k in sim.Doom.ruins(sim): if sim.Doom.ruin(sim, k) == "Ignited" and sim.Doom.ruins(sim)[k].by == f.id: put(sim, f, k, "Energy", 8)
  sim.Townships.turn(sim, f)
+ sim.Heavens.turn(sim, f)
  carry(sim, f)
  sim.engineer_turn(f)
  for j in r.get("yard", []).duplicate():

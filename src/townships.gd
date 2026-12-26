@@ -55,13 +55,14 @@ static func mood(sim, f, scale, place):
  if f.realm.raid.has(place): n -= 35
  if f.realm.fleet.any(func(s): return s.has("route") and place in [s.route.a, s.route.b]): n += 10
  if people(sim, f, scale, place) > room(sim, f, scale, place): n -= 15
+ if f.has("sky"): n += int(sim.Heavens.rule(f, "mood", place) + (sim.Heavens.loyal(f, place) - 70.0) / 4.0)
  return clampi(n - int(f.realm.get("siege", {}).get(place, 0.0) / 4.0), 0, 100)
 
 ## Residents who come of age in a turn.
 static func growth(sim, f, scale, place):
  var n = people(sim, f, scale, place)
  var most = float(room(sim, f, scale, place))
- return maxf(0.0, (0.06 + 0.035 * n) * (1.0 - n / most) * mood(sim, f, scale, place) / 70.0) if n < most else 0.0
+ return maxf(0.0, (0.06 + 0.035 * n) * (1.0 - n / most) * mood(sim, f, scale, place) / 70.0 * (1.0 + (sim.Heavens.rule(f, "growth", place) if f.has("sky") else 0.0) / 100.0)) if n < most else 0.0
 
 static func lode(sim, scale, place):
  if scale == "stellar": return ["Antimatter", 0.15]
@@ -72,6 +73,8 @@ static func lode(sim, scale, place):
 static func makes(sim, f, scale, place):
  var out = {}
  if sim.Realms.home(sim, place) or not lived(sim, f, scale, place) or f.realm.raid.has(place): return out
+ # People who no longer trust those who rule them stop working.
+ if sim.Heavens.loyal(f, place) < sim.Heavens.UNREST: return out
  var hands = minf(floorf(people(sim, f, scale, place)), sectors(sim, scale, place))
  var way = focus(f, place)
  for k in MAKES[way]: out[k] = hands * MAKES[way][k]

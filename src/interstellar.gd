@@ -88,7 +88,7 @@ func independence(sim, f, rng):
  var charters = f.stars.get("charters", [])
  for col in f.stars.colonies.keys():
   var cs = sim.colony_state(f, col)
-  if not cs.autonomous or col in charters: continue
+  if not cs.autonomous or col in charters or f.has("sky") and sim.Heavens.loyal(f, col) >= 50.0: continue
   if sim.statecraft.active(sim, "Colonial rights"): continue
   if rng.randf() < 0.035:
    f.stars.colonies.erase(col)
