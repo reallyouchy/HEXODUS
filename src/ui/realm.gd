@@ -79,12 +79,12 @@ static func governors(app, d):
  var body = ui.scroll(d, 30, 172, 372, 552, maxi(1, list.size()) * 98)
  for j in list.size():
   var g = list[j]
-  var c = sim.city_at(g.city) if g.city >= 0 else null
   var b = ui.btn(body, "", 2, j * 98, 348, 90, func(): app.governor_pick = j; app.rebuild(), 3 if j == app.governor_pick else 0)
   portrait(app, b, g, 6, 6, 78)
   ui.txt(b, g.name, 94, 6, 170, 30, 20, ui.PALE, true)
   ui.txt(b, "%s   ·   level %d" % [G.POOL[g.name][0], G.level(g)], 94, 34, 240, 22, 14, ui.GOLD)
-  ui.txt(b, c.name + ("" if G.seated(sim, g) else "   ·   arrives in %d" % (g.ready - sim.turn)) if c else "Waiting for a city", 94, 58, 240, 22, 14, ui.SEA if c else Color("ff9783"))
+  var post_ = G.post_name(sim, g)
+  ui.txt(b, post_ + ("" if G.seated(sim, g) else "   ·   arrives in %d" % (g.ready - sim.turn)) if post_ else "Waiting for a post", 94, 58, 240, 22, 14, ui.SEA if post_ else Color("ff9783"))
   if G.due(g) > 0: ui.alert(b, 332, 14)
  if list.is_empty():
   ui.txt(d, "Governors are officials you post to a city. Each one makes its city better at a craft: industry for a powerhouse, walls for a frontier town, trade for a port. They learn more the longer they serve.", 430, 260, 640, 120, 18, ui.TEXT, false, 1, true)
@@ -93,6 +93,7 @@ static func governors(app, d):
  var x = 420
  # The governor themself, at work in the owner's present age, with room beside them for what they know.
  var key = Troupe.of_governor(g.name, p.age)
+ if sim.Heavens.KIN.has(g.name): key = app.Xeno.cast(g.name, sim.Heavens.look(g.name), sim.Heavens.lines(g.name))
  var live = app.Stages.has(key)
  var edge = ui.panel(d, x, 172, 664, 240, Color.BLACK, ui.LINE, 4)
  edge.clip_contents = true
@@ -113,11 +114,11 @@ static func governors(app, d):
  rim.set_border_width_all(2)
  rim.set_corner_radius_all(4)
  line.add_theme_stylebox_override("panel", rim)
- var seat = sim.city_at(g.city) if g.city >= 0 else null
+ var seat = G.post_name(sim, g)
  ui.txt(edge, g.name, 356, 12, 290, 42, 30, ui.PALE, true)
  ui.txt(edge, G.POOL[g.name][1], 356, 52, 296, 22, 14, ui.GOLD)
  ui.txt(edge, sim.Gifts.words("GOVERNORS", g.name), 356, 74, 296, 56, 12, ui.TEXT, false, 0, true)
- ui.txt(edge, (("At work in " if G.seated(sim, g) else "On the road to ") + seat.name) if seat else "Waiting for a city", 356, 130, 296, 22, 14, ui.SEA if seat else Color("ff9783"))
+ ui.txt(edge, (("At work in " if G.seated(sim, g) else "On the road to ") + seat) if seat else "Waiting for a post", 356, 130, 296, 22, 14, ui.SEA if seat else Color("ff9783"))
  if live: ui.txt(edge, "“" + app.Stages.line(key, "greet") + "”", 356, 190, 296, 44, 13, ui.TEXT, false, 0, true)
  var goal = G.LEVELS[G.level(g) - 1] if G.level(g) <= G.LEVELS.size() else 0
  ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 356, 324, 296, 24, 14, ui.GOLD)
@@ -144,9 +145,17 @@ static func governors(app, d):
    ui.txt(e, row[0], 44, 4, 164, 24, 14, ui.PALE, true)
    ui.txt(e, row[1], 44, 26, 164, 26, 12, ui.TEXT, false, 0, true)
   y += 160
- ui.txt(d, "Post to a city   ·   takes %d turns to settle in" % G.SETTLE, x, y, 640, 28, 18, ui.PALE, true)
+ ui.txt(d, "Post to a city%s   ·   takes %d turns to settle in" % [" or a world" if sim.Heavens.away(sim, p) else "", G.SETTLE], x, y, 640, 28, 18, ui.PALE, true)
  var towns = sim.towns(p.id).filter(func(c): return not sim.Siege.puppet(c) and not c.has("razing"))
- var a = ui.scroll(d, x - 4, y + 34, 672, 734 - y - 48, ceili(towns.size() / 3.0) * 48)
+ var far = sim.Heavens.places(sim, p) if sim.Heavens.away(sim, p) else []
+ far.sort_custom(func(m, n): return sim.Heavens.folk(sim, p, m) > sim.Heavens.folk(sim, p, n))
+ var a = ui.scroll(d, x - 4, y + 34, 672, 734 - y - 48, ceili((towns.size() + far.size()) / 3.0) * 48)
+ for j in range(towns.size(), towns.size() + far.size()):
+  var place = far[j - towns.size()]
+  var who = G.of_place(p, place)
+  var b = ui.btn(a, "", (j % 3) * 216, int(j / 3) * 48, 210, 42, post_far.bind(app, g, place), 3 if who == g else 0, "Takes office in %d turns%s" % [G.away(sim, place), ".  Held by %s, who would wait for a new post" % who.name if who and who != g else ""])
+  ui.fit(ui.txt(b, place, 10, 1, 128, 40, 15, ui.PALE), 126)
+  ui.fit(ui.txt(b, who.name if who and who != g else "%d" % sim.Heavens.folk(sim, p, place), 140, 1, 62, 40, 13, ui.MUTED, false, 2), 60)
  for j in towns.size():
   var c = towns[j]
   var who = G.of(sim, c)
@@ -157,7 +166,7 @@ static func governors(app, d):
 static func portrait(app, parent, g, x, y, px):
  var edge = app.ui.panel(parent, x, y, px, px, Color("2f9a955c"), app.ui.GOLD, 4, false)
  var path = Troupe.portrait(Troupe.of_governor(g.name, app.sim.p.age))
- if path == "": path = "res://art/people/governor_%s.webp" % g.name.to_lower()
+ if path == "": path = "res://art/people/governor_%s.webp" % g.name.to_lower().replace(" ", "_")
  if ResourceLoader.exists(path):
   var pic = app.ui.put(edge, TextureRect.new(), 2, 2, px - 4, px - 4)
   pic.texture = load(path)
@@ -176,6 +185,12 @@ static func promote(app, g, t):
  var msg = app.sim.Governors.promote(app.sim, g, t)
  if msg: app.toast(msg)
  app.sfx("discover")
+ app.rebuild()
+
+static func post_far(app, g, place):
+ var msg = app.sim.Governors.post_far(app.sim, app.sim.p, g, place)
+ if msg: app.toast(msg)
+ app.sfx("select")
  app.rebuild()
 
 static func post(app, g, c):

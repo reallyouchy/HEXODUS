@@ -245,7 +245,8 @@ const TECHS = {
 const GOVS = {
 "Chiefdom": "The hunt feeds all | hunt>food 4, win>loyal 2, att:all/home+5", "Council": "Every voice heard | sci/cultures=1:4, happy+3, tech>honor 1", "Monarchy": "Crown and court | ^gold+6, ^cult+3, loyal/wall=1:4, loyal+1", "Republic": "Forum and franchise | cult/stage=1:4, sci/shop=1:4, r:policy+1",
 "Theocracy": "God's own state | food/temple=2:4, faith+2, happy+4@faith, att:all/heretic+10", "Merchant league": "Counting houses rule | gold/routes=1:8, gold/ports=1:6, can:buywonder", "Federation": "Strength in many | food/towns=1:6, loyal+4, prod/cultures=1:4", "Democracy": "By the people | happy+6, great>honor 15, cult%10@peace, sci/pop=1:4",
-"Technocracy": "Rule by proof | sci%12, prod/school=1:6, build+5", "Union": "Common work | prod/works_=3:12, r:space%+10, health+6", "Star league": "Banner of many suns | gold/worlds=8:32, move:space+1, r:votes+2", "Galactic assembly": "Speaker for the spiral | prod/worlds=10:40, cult/worlds=3:15, loyal+3"}
+"Technocracy": "Rule by proof | sci%12, prod/school=1:6, build+5", "Union": "Common work | prod/works_=3:12, r:space%+10, health+6", "Star league": "Banner of many suns | gold/worlds=8:32, move:space+1, r:votes+2", "Galactic assembly": "Speaker for the spiral | prod/worlds=10:40, cult/worlds=3:15, loyal+3",
+"Colonial compact": "A vote in every dome | food/worlds=3:15, happy+6, loyal+1", "Commonwealth": "Law at the speed of ships | prod/worlds=4:24, loyal+3, move:space+1", "Concord of minds": "Every thought a vote | sci/worlds=4:24, sci%8, tech>honor 10", "The Unity": "One people in many bodies | happy+12, loyal+5, sci/worlds=6:36, food/worlds=6:36"}
 
 const POLICIES = {
 "Granaries": "food/river=1:2, lost>food 20", "Storytelling": "cult+1@night, happy/book=1:3", "Apprentices": "prod/built=1:3, build>honor 1", "Conscription": "cost:melee-8, att:melee/home+8", "Poetry": "cult/book=1:4, win>honor 2", "Tithes": "gold/temple=1:3, faith+1", "Code of law": "crime+6, gold/wall=1:3",
@@ -280,7 +281,17 @@ const POLICIES = {
 "Shared dreams": "cult/pop=1:8, happy+3@night",
 "Bodily freedom": "att:all/fresh+10, health/pop=1:6",
 "Oracle engines": "tech>third 2, sci/pop=1:8",
-"Planetary stewardship": "clean+20, food/wild=1:6, r:ward%+15", "Stellar doctrine": "att:space+12, sci/worlds=3:12"}
+"Planetary stewardship": "clean+20, food/wild=1:6, r:ward%+15", "Stellar doctrine": "att:space+12, sci/worlds=3:12",
+"Free ports": "gold/routes=1:8, route>gold 40",
+"Schools under glass": "sci/worlds=1:8, sci/school=1:6",
+"Orbital drill": "xp+3, move:space+1",
+"Oxygen rights": "happy+4, food/worlds=1:6",
+"The long letters": "cult/book=1:6, happy+2",
+"Patron stars": "work>honor 25, tour/works=1:8",
+"War against silence": "def:all+10, win>honor 6",
+"Filament tithe": "gold/worlds=2:20, faith+1",
+"Shared memory": "tech>third 1, sci/book=1:8",
+"The common dream": "happy+8, cult+2@night"}
 
 ## Traditions: "Kind age".
 const TRADS = {
@@ -308,7 +319,37 @@ const PEOPLE = {
 "Sappho": "cult+2@coast, cult/song=1:3", "Herodotus": "sci/cultures=1:5, cult/dig=1:4", "Homer": "win>honor 5, cult+1@war", "Li Bai": "cult+3@fullmoon, happy/lake=1:3", "Murasaki Shikibu": "^cult+3, cult+1@spring", "Zhang Zeduan": "gold/river=1:5, cult/shop=1:3", "Hildegard of Bingen": "health/plant=2:6, cult/song=1:5", "Rumi": "happy+4@night, cult+1@border", "Dante Alighieri": "cult/book=2:6, crime+4", "Sandro Botticelli": "cult/shore=1:4, cult+2@spring", "Michelangelo": "cult/stone=2:6, cult/temple=2:6", "Miguel de Cervantes": "cult/windmill=2:6, gold/book=2:6", "William Shakespeare": "cult/stage=2:8, gold/stage=1:4", "Artemisia Gentileschi": "cult/paint=2:6, def:all/hurt+10", "Rembrandt": "cult/paint=1:6, cult+2@night", "Johannes Vermeer": "tour/paint=3:9, gold/paint=1:5", "Antonio Vivaldi": "food+2@spring, cult+2@winter", "Johann Sebastian Bach": "cult/song=2:8, sci/song=1:5", "Wolfgang Amadeus Mozart": "cult/song=1:8, happy/song=2:8", "Katsushika Hokusai": "cult/peaks=2:8, cult/sea=1:5", "Ludwig van Beethoven": "cult/song=2:10, win>loyal 1", "Jane Austen": "happy+4@small, cult/book=1:6", "Frédéric Chopin": "cult+3@night, tour/song=2:8", "Leo Tolstoy": "food/farm=1:5, cult+3@peace", "Claude Monet": "tour/lake=2:10, tour/river=1:6", "Pyotr Ilyich Tchaikovsky": "cult/stage=2:10, cult+3@winter", "Vincent van Gogh": "cult/farm=1:6, tour+4@night", "Gustav Klimt": "gold/paint=3:12, cult/metal=1:5", "Claude Debussy": "cult+4@fullmoon, tour/sea=1:6", "Scott Joplin": "gold/song=3:12, happy/shop=1:6", "Frida Kahlo": "cult/cultures=2:10, cult/jungle=1:5",
 "Sun Tzu": "att:all/fresh+8, def:all/hurt+8", "Hannibal": "att:elephant+20, att:land/hills+10", "Khalid ibn al-Walid": "att:mounted/desert+20, att:all/larger+8", "Joan of Arc": "att:all/faith+10, happy+4@war", "Themistocles": "att:ships/larger+15, prod/ports=1:4", "Zheng He": "gold/ships=1:6, r:searchlight+1", "Yi Sun-sin": "def:ships+25, att:ships/home+15", "Horatio Nelson": "att:ships/far+15, win>heal 3",
 "Archimedes": "def:all/walls+12, sci+2@coast", "Hypatia": "sci/book=1:6, sci/stage=1:4", "Ibn Sina": "health+6, sci/school=1:5", "Isaac Newton": "sci%8, sci/farm=1:3", "Ada Lovelace": "sci/works_=2:10, sci/song=2:6", "Marie Curie": "sci/mine=2:8, sci/power=3:9", "Katherine Johnson": "sci/projects=4:16, r:space%+8",
-"Zhang Qian": "gold/desert=1:5, r:routes+1", "Magellan": "move:ships+1, food/deep=1:5", "Sacagawea": "food/river=1:5, move:recon+1", "Roald Amundsen": "food/ice=2:8, health+6@cold", "Neil Armstrong": "cult+3@fullmoon, tour/projects=3:12", "Yuri Gagarin": "r:space%+12, happy/projects=2:8", "Valentina Tereshkova": "prod/worlds=4:16, sci/skies=2:8", "Mae Jemison": "health/worlds=4:16, sci/cultures=2:10"}
+"Zhang Qian": "gold/desert=1:5, r:routes+1", "Magellan": "move:ships+1, food/deep=1:5", "Sacagawea": "food/river=1:5, move:recon+1", "Roald Amundsen": "food/ice=2:8, health+6@cold", "Neil Armstrong": "cult+3@fullmoon, tour/projects=3:12", "Yuri Gagarin": "r:space%+12, happy/projects=2:8", "Valentina Tereshkova": "prod/worlds=4:16, sci/skies=2:8", "Mae Jemison": "health/worlds=4:16, sci/cultures=2:10",
+"Ines Okafor": "sci/worlds=2:12, tech>honor 4",
+"Tomas Reyk": "cult/paint=1:5, happy+3@night",
+"Suri Vale": "happy/song=2:8, loyal+1",
+"Bao Lindqvist": "prod/worlds=2:12, cost:ships-8",
+"Mara Adeyemi": "gold/worlds=2:12, route>gold 30",
+"Brother Anselm Oyelaran": "faith+2, happy+4@faith",
+"The Listener of the Belt": "sci+2@faith, faith+1@night",
+"Leila Haddad": "loyal+2, happy/policies=1:4",
+"Commodore Wren Castellan": "move:space+1, xp+2",
+"Yuki Marsh": "food/worlds=1:8, r:space%+5",
+"Oru-of-the-Ninth-Tide": "sci/shore=1:8, sci/book=1:5",
+"Hask Tel Vennor": "tour/paint=2:10, cult+2",
+"Quill": "happy/song=2:10, cult/peaks=1:5",
+"Architect Dorn Uluru": "prod/hills=2:10, build+8",
+"Zhi Marrow": "gold/shop=2:12, gold+4",
+"Seer Amaranth": "cult/temple=2:8, faith+2",
+"The Pilgrim Ndiaye": "faith+3, food+3@faith",
+"Chancellor Ivo Strand": "loyal+2, gold/friends=2:10",
+"Fleetmother Krax": "att:all+4, xp+3",
+"Pathfinder Senna Moreau": "move:space+1, food/worlds=1:10",
+"The Archivist": "sci/book=3:15, tech>honor 10",
+"Sorrel of Two Suns": "tour/works=2:12, cult+3",
+"Echo Nine": "happy/song=3:15, cult+3@night",
+"Vast Tamsin": "prod/works_=3:18, cost:wonder-10",
+"The House of Osei": "gold/routes=2:16, gold/worlds=2:16",
+"Last Prophet Ilhan": "faith+4, loyal+1",
+"The Quiet One": "happy+6@peace, health/woods=1:8",
+"Speaker Amina Rho": "loyal+3, sci/friends=2:12",
+"Lord Admiral Thessaly": "att:all+6, win>honor 8",
+"Wayfarer Juno Bright": "move:space+2, sci/worlds=1:12"}
 
 ## City states: what the one they are sworn to gains, beyond their gift each turn.
 const STATES = {
@@ -360,7 +401,19 @@ const WORKS = {
 "Trundholm sun chariot": "food+4@summer, eclipse>prod 60", "Dead Sea Scrolls": "sci/desert=1:7, sci/faiths=2:8", "Crown of Thorns": "*happy+2, tour+8, faith+3", "Bimaran casket": "gold/routes=2:10, cult/faiths=2:6", "Tooth of the Buddha": "r:rain+1, *food+1, faith+2", "Antioch chalice": "health+10, cult/plant=1:6", "Blue Qur'an": "sci+5@night, cult/book=2:8, faith+2", "Reliquary of Sainte Foy": "gold/relic=5:15, crime+8", "Iron Crown of Lombardy": "loyal+2, loyal+6", "Shrine of the Three Kings": "gold+8, tour/relic=4:12, faith+2", "Cloisters Cross": "cult/book=2:8, health+4, faith+2", "Shroud of Turin": "r:heal+5, tour+10, faith+3",
 "Hoxne hand axe": "prod/quarry=2:6, sci/river=1:4", "Clovis point": "att:recon+15, food/game=2:8", "Flint arrowhead": "att:shot+6", "Laurel leaf of Volgu": "cult/quarry=2:6, prod+3", "Antler harpoon": "food/fish=2:8, food/ice=1:5", "Polished jade axe": "prod/forest=1:6, cost:infra-4", "Obsidian blade": "att:melee/fresh+8, gold/peaks=1:5", "Stone club head": "att:melee/wounded+8, camp>gold 30", "Venus of Willendorf": "food+3, happy+4, age>people 1",
 "Standard of Ur": "att:mounted/beside+8, gold/herd=2:8", "Marble harp player": "cult/song=2:8, cult/stone=2:6", "William the hippopotamus": "happy+6, tour/river=1:6", "Complaint tablet to Ea-nāṣir": "gold/metal=4:16, happy-1", "Stele of Hammurabi": "crime+15, loyal+1", "Nebra sky disc": "sci+5@fullmoon, eclipse>idea 1", "Mask of Agamemnon": "att:all/city+6, gold/captured=2:8", "Bust of Nefertiti": "tour+10, cult/paint=2:8", "Mask of Tutankhamun": "tour+12, gold/desert=1:6", "Houmuwu ding": "prod/metal=3:12, loyal+4", "Monteleone chariot": "att:mounted/open+8, cult/road=1:5", "Panathenaic amphora": "food/plant=2:8, happy+5@summer", "Terracotta army": "def:all/massed+10, prod/guards=2:8", "Rosetta Stone": "sci/cultures=3:12, tech>gold 5", "Antikythera mechanism": "sci/skies=3:12, eclipse>third 3", "Mask of Pakal": "cult/jungle=1:7, sci/jungle=1:4", "Astrolabe of Umar ibn Yusuf": "r:searchlight+1, sci/ports=1:7", "Mask of Queen Idia": "att:all/larger+8, gold/ports=1:6", "Moctezuma's headdress": "cult/lake=2:8, r:tribute+2",
-"Isotelus rex": "sci/shallow=1:6, tour+3", "Tiktaalik": "sci/wet=2:8, food/shore=1:4", "Ichthyosaur of Lyme Regis": "sci/sea=1:7, tour/sea=1:5", "Berlin Archaeopteryx": "att:air+8, sci+5", "Giraffatitan of Tendaguru": "tour+12, food/savannah=1:5", "Giant ammonite of Seppenrade": "sci/quarry=3:9, tour/quarry=2:6", "Fighting dinosaurs": "att:all/wounded+6, tour/desert=1:7", "Oviraptorid nest": "food/pop=1:6, happy+4", "Triceratops horridus": "def:mounted+12, tour+8", "Sue the Tyrannosaurus": "tour+16, att:all/fresh+4", "Lucy": "sci/savannah=1:8, great>third 1", "Lyuba the mammoth": "sci/tundra=1:8, sci/ice=1:6, food+3@winter"}
+"Isotelus rex": "sci/shallow=1:6, tour+3", "Tiktaalik": "sci/wet=2:8, food/shore=1:4", "Ichthyosaur of Lyme Regis": "sci/sea=1:7, tour/sea=1:5", "Berlin Archaeopteryx": "att:air+8, sci+5", "Giraffatitan of Tendaguru": "tour+12, food/savannah=1:5", "Giant ammonite of Seppenrade": "sci/quarry=3:9, tour/quarry=2:6", "Fighting dinosaurs": "att:all/wounded+6, tour/desert=1:7", "Oviraptorid nest": "food/pop=1:6, happy+4", "Triceratops horridus": "def:mounted+12, tour+8", "Sue the Tyrannosaurus": "tour+16, att:all/fresh+4", "Lucy": "sci/savannah=1:8, great>third 1", "Lyuba the mammoth": "sci/tundra=1:8, sci/ice=1:6, food+3@winter",
+"Dawn Without Air": "tour+8, cult+2@night",
+"Forty Footprints": "tour+6, food/worlds=1:6",
+"Helmet Songs": "happy+6, cult/song=1:4",
+"Letters to the Blue": "loyal+3, sci+3",
+"The Long Lens": "sci+4, tour/skies=2:10",
+"Eclipse in Seven Parts": "tour+10, eclipse>honor 10",
+"Concerto for No Wind": "happy+8, cult/worlds=1:5",
+"Migration": "food+5, r:sight+1",
+"The Slow Mural": "tour+12, cult+2",
+"Portrait of a Galaxy Asleep": "tour+14, happy+3@night",
+"Hymn on the Hydrogen Line": "cult+4, sci/worlds=1:8",
+"What the Void Said Back": "sci+8, cult+2@night"}
 
 ## Natural wonders, for the city that holds them.
 const NATURALS = {
@@ -376,4 +429,14 @@ const INFRA = {
 "Standing stone": "cult+1@fullmoon", "Stone alignment": "sci+1@spring, sci+1@autumn", "Stone circle": "eclipse>honor 12, faith+1", "Earth mound": "loyal+2, cult+1@winter", "Earth tomb": "cult/stones=1:4, win>honor 1", "Fort": "guard+5, army+2", "Sea wall": "r:ward%+4, armor+8", "Oil well": "gold/power=2:4, prod+2", "Oil plant": "prod/shop=1:4", "Coal plant": "prod/works_=2:6", "Hydro dam": "food/river=1:5, prod/river=1:4", "Geothermal plant": "health+5, prod/peaks=2:6", "Wind farm": "clean+6, prod/grass=1:5", "Solar farm": "clean+6, prod/desert=1:6", "Nuclear plant": "sci/works_=1:6, prod+6", "Launch pad": "r:space%+3, tour+4", "Missile silo": "guard+10, def:all/home+4", "Power lines": "prod/built=1:4", "Water main": "health+3, food/farm=1:4", "Road": "gold/towns=1:2", "Railroad": "prod/road=1:5"}
 
 const GOVERNORS = {
-"Amara": "Seven locked granaries | lost>food 60, food/farm=1:5, food+4@winter", "Baldric": "Border watch | guard+8, prod/fort=3:9, def:all/hills+6", "Chiyo": "Bridges first | build+12, prod/river=1:5, cult/built=1:4", "Dario": "Every coin twice | gold/routes=2:12, gold/lux=2:6", "Esi": "Three chairs | sci/school=2:10, tech>honor 2, sci/river=1:4", "Farouk": "A friend in every port | gold/friends=2:10, favor>honor 15, r:votes+1", "Ingrid": "Lanterns on the docks | crime+20, gold/ports=1:7, loyal+5", "Joaquin": "Fireworks | happy+8@night, cult/stage=2:8, eclipse>honor 40", "Kamala": "Clean hands | health+15, food/pop=1:6, r:heal+4", "Lucan": "Open doors | happy/faiths=3:12, faith+2, cult/relic=2:6"}
+"Amara": "Seven locked granaries | lost>food 60, food/farm=1:5, food+4@winter", "Baldric": "Border watch | guard+8, prod/fort=3:9, def:all/hills+6", "Chiyo": "Bridges first | build+12, prod/river=1:5, cult/built=1:4", "Dario": "Every coin twice | gold/routes=2:12, gold/lux=2:6", "Esi": "Three chairs | sci/school=2:10, tech>honor 2, sci/river=1:4", "Farouk": "A friend in every port | gold/friends=2:10, favor>honor 15, r:votes+1", "Ingrid": "Lanterns on the docks | crime+20, gold/ports=1:7, loyal+5", "Joaquin": "Fireworks | happy+8@night, cult/stage=2:8, eclipse>honor 40", "Kamala": "Clean hands | health+15, food/pop=1:6, r:heal+4", "Lucan": "Open doors | happy/faiths=3:12, faith+2, cult/relic=2:6",
+"Halima Voss": "Nine docks | prod+4, prod/works_=1:5",
+"Ren Ishikawa": "Soil made by hand | food+4, happy+5",
+"Cassius Thorne": "Night watch | guard+12, crime+6",
+"Ottoline Grey": "Short laws | loyal+3, crime+8",
+"Kwame Solari": "Every door open | gold+6, gold/shop=1:5",
+"Ix of the Long Count": "The long count | gold+7",
+"Tidewife Ulloo": "Eight books at once | sci+6, sci/book=1:4",
+"Warden Skarr": "The uncrossed wall | guard+15, loyal+1",
+"Sower Mott": "One garden | food+8, health+5",
+"Facet Nine": "The choir of light | cult+3, faith+3"}

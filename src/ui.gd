@@ -94,9 +94,6 @@ func panel(parent, x, y, w, h, bg = INK, border = LINE, r = 3, mouse = true):
  var p = put(parent, Panel.new(), x, y, w, h, mouse)
  if border == LINE and h > 65 and mouse: border = GOLD
  var st = box(bg, border, maxi(r, 4))
- if h > 65 and mouse:
-  st.shadow_color = Color(0, 0, 0, 0.4)
-  st.shadow_size = 12
  p.add_theme_stylebox_override("panel", st)
  if teal(bg):
   st.bg_color = Color(bg, 0.0)

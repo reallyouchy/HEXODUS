@@ -38,6 +38,7 @@ const Greats = preload("res://src/greats.gd")
 const Projects = preload("res://src/projects.gd")
 const Loyalty = preload("res://src/loyalty.gd")
 const Realms = preload("res://src/realms.gd")
+const Heavens = preload("res://src/heavens.gd")
 const Parley = preload("res://src/parley.gd")
 const Money = preload("res://src/money.gd")
 const Climate = preload("res://src/climate.gd")
@@ -1406,6 +1407,7 @@ func influence(f,live=false):
  if live or not f.has("influence"):
   f.influence=0.
   for c in towns(f.id):f.influence+=city_influence(c)
+  f.influence+=Heavens.influence_all(self,f)
  return f.influence
 
 ## Every servant of a faith can spread it to a settlement on or beside its tile, a set number of times.
@@ -2796,6 +2798,7 @@ func earned(code, local, buildings):
    var seat_of = holy_city(p.id)
    return seat_of != null and seat_of.owner == p.id
   "beliefs": return p.belief.size() >= int(arg)
+  "sky": return Heavens.earned(self, p, code.substr(4))
   "acts": return p.get("acts", {}).get(arg, 0) >= int(part[2])
   "devout": return local.any(func(c): return c.faith.get(p.id, 0) >= int(arg) and "Sacred site" in c.built)
   "faithful": return local.filter(faithful).size() >= int(arg)
@@ -2824,7 +2827,9 @@ func use_person(k, belief = "", rite = {}):
    for other in players:
     if other.id != p.id: p.opinion[other.id] += 10
   "Explorer":
-   for c in cities: see(p, c.at, PEOPLE[k][4])
+   if Greats.age(k) >= 12: Heavens.chart(self, p, PEOPLE[k][4])
+   else:
+    for c in cities: see(p, c.at, PEOPLE[k][4])
   "Astronaut": gain(p, "Components", PEOPLE[k][4])
   "General":
    for u in troops(p.id):
@@ -2850,6 +2855,7 @@ func use_person(k, belief = "", rite = {}):
  p.people.erase(k)
  p.served = p.get("served", 0) + 1
  units = units.filter(func(u): return u.get("person", "") != k)
+ if p.has("realm"): p.realm.fleet = p.realm.fleet.filter(func(x): return x.unit.get("person", "") != k)
  return ""
 
 ## Where a great person must stand to act: most work from home territory; travellers act anywhere.

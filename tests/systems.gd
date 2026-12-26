@@ -50,14 +50,15 @@ func _init():
 	wing.defend=true
 	var bomber=game.spawn(0,"Bomber",site)
 	assert(game.attack(bomber,wing,false)=="" and bomber.hp<100 and wing.rose==game.turn)
+	p.age=5
 	game.great_people()
 	assert("Zoroaster" not in p.people and p.deeds["Zoroaster"].size()==3)
 	# Three finished deeds bring an offer, which the player claims or passes on.
-	p.age=9
 	p.deeds["Zoroaster"]=[true,true,true]
 	p.deeds["Homer"]=[true,true,true]
 	game.great_people()
 	assert("Zoroaster" in p.claims and "Homer" in p.claims)
+	p.age=9
 	game.Greats.claim(game,p,"Zoroaster")
 	p.tech.append("Currency")
 	var purse=p.stock.Gold

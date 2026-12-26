@@ -292,7 +292,8 @@ static func hostile(sim, f, s): return places(sim, s.scale, s.at).filter(func(k)
 static func shield(sim, f, place):
  var n = 0.0
  for k in GUARDS: if k in sim.Realms.stands(f, place): n += GUARDS[k]
- return n
+ # A governor sees to walls and garrison here as in a city.
+ return n + 3.0 * sim.Governors.at(sim, f, place, "guard") + sim.Governors.at(sim, f, place, "armor")
 static func town_guard(sim, g, scale, place): return maxf(0.0, 30.0 + 9.0 * sim.Townships.people(sim, g, scale, place) - g.realm.get("siege", {}).get(place, 0.0))
 
 static func strike_check(sim, f, s, place):

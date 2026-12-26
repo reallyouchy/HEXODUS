@@ -1,5 +1,6 @@
 extends RefCounted
-## Great people. Each belongs to an age and asks for three deeds, finished in any order. Once all three are
+## Great people. Each belongs to an age and can be earned only in the era that age is part of (ERAS in rules.gd). Each asks
+## for three deeds, finished in any order while that era lasts. Once all three are
 ## done the people may claim them, or pass them on for gold and leave them to the rest of the world.
 
 ## name: [the age they belong to, second deed, third deed]. The first deed is written in rules.gd.
@@ -24,14 +25,49 @@ const PATH = {
 "Claude Monet": [10, "build:Garden", "build:Museum"], "Pyotr Ilyich Tchaikovsky": [10, "build:Theater", "influence:220"], "Vincent van Gogh": [10, "build:Museum", "acts:farm:12"], "Nikola Tesla": [10, "build:Factory", "build:University"],
 "Gustav Klimt": [10, "gold:600", "build:Museum"], "Claude Debussy": [10, "coast:2", "build:Theater"], "Scott Joplin": [10, "build:Theater", "tech:Mechanization"], "Marie Curie": [11, "build:Laboratory", "build:University"],
 "Mahatma Gandhi": [11, "peace:1", "influence:220"], "Frida Kahlo": [11, "tech:Photography", "influence:260"], "Katherine Johnson": [11, "build:University", "tech:Computers"], "Yuri Gagarin": [11, "tech:Rocketry", "tech:Aviation"],
-"Valentina Tereshkova": [11, "project:Spacewalk", "tech:Aviation"]}
+"Valentina Tereshkova": [11, "project:Spacewalk", "tech:Aviation"],
+# From here on, deeds that begin with "sky" are counted beyond the home world, in heavens.gd.
+"Ines Okafor": [12, "tech:Astrobiology", "build:Research lab"],
+"Tomas Reyk": [12, "sky:folk:4", "wonders:3"],
+"Suri Vale": [12, "influence:300", "sky:works:6"],
+"Bao Lindqvist": [12, "sky:kind:Orbital shipyard", "sky:energy:40"],
+"Mara Adeyemi": [12, "gold:600", "met:5"],
+"Brother Anselm Oyelaran": [12, "sky:raised:3", "peace:1"],
+"The Listener of the Belt": [12, "sky:kind:Orbital sanctum", "sky:folk:8"],
+"Leila Haddad": [12, "sky:places:3", "towns:8"],
+"Commodore Wren Castellan": [12, "sky:kind:Orbital battery", "army:8"],
+"Yuki Marsh": [12, "sky:fleet:2", "sky:energy:30"],
+"Oru-of-the-Ninth-Tide": [13, "sky:contacts:1", "build:Quantum lab"],
+"Hask Tel Vennor": [13, "sky:works:10", "sky:claims:2"],
+"Quill": [13, "sky:folk:20", "influence:600"],
+"Architect Dorn Uluru": [13, "sky:kind:Relay", "sky:claims:3"],
+"Zhi Marrow": [13, "gold:1500", "sky:contacts:1"],
+"Seer Amaranth": [13, "beliefs:1", "sky:claims:2"],
+"The Pilgrim Ndiaye": [13, "sky:stars:20", "sky:souls:3"],
+"Chancellor Ivo Strand": [13, "sky:claims:4", "influence:700"],
+"Fleetmother Krax": [13, "sky:claims:4", "sky:kind:Stellar shipyard"],
+"Pathfinder Senna Moreau": [13, "sky:kind:Relay", "sky:fleet:4"],
+"The Archivist": [14, "sky:kind:Filament gate", "sky:works:20"],
+"Sorrel of Two Suns": [14, "sky:charted:2", "sky:places:12"],
+"Echo Nine": [14, "sky:sway:60", "influence:1200"],
+"Vast Tamsin": [14, "sky:kind:Filament gate", "sky:claims:6"],
+"The House of Osei": [14, "gold:4000", "sky:charted:2"],
+"Last Prophet Ilhan": [14, "sky:souls:8", "sky:charted:1"],
+"The Quiet One": [14, "sky:charted:2", "sky:souls:6"],
+"Speaker Amina Rho": [14, "sky:sway:80", "sky:places:12"],
+"Lord Admiral Thessaly": [14, "sky:kind:Galactic shipyard", "sky:charted:2"],
+"Wayfarer Juno Bright": [14, "sky:stars:40", "sky:fleet:6"]}
 
 static func age(k): return PATH[k][0] if PATH.has(k) else 0
+
+## Is this the era they live in? Whoever is not earned before it ends is not seen again.
+static func of_time(sim, f, k): return sim.era_of(age(k)) == sim.era_of(f.age)
 
 static func codes(sim, k): return [sim.PEOPLE[k][3]] + PATH.get(k, [0, "pop:4", "towns:2"]).slice(1)
 
 ## A deed in words.
 static func words(code):
+ if code.begins_with("sky:"): return load("res://src/heavens.gd").deed_words(code.substr(4))
  var part = code.split(":")
  var n = part[-1]
  match part[0]:
@@ -85,9 +121,9 @@ static func gift(f): return 40 + 25 * f.age
 ## Once a turn: count deeds, and offer whoever has been earned.
 static func turn(sim, f, local, buildings):
  for k in sim.PEOPLE:
-  if sim.legends.has(k) or k in f.get("passed", []): continue
+  if sim.legends.has(k) or k in f.get("passed", []) or not of_time(sim, f, k): continue
   var ready = advance(sim, f, "deeds", k, codes(sim, k), local, buildings)
-  if not ready or f.age < age(k) or sim.Faiths.sated(sim, f, k): continue
+  if not ready or sim.Faiths.sated(sim, f, k): continue
   sim.legends[k] = f.id
   if f.id < sim.humans:
    if not f.has("claims"): f.claims = []

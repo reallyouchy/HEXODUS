@@ -141,6 +141,10 @@ static func sum_words(r):
 
 ## The words a player reads, made from the rule. A name before a bar is the bonus's own.
 static func line_of(raw): return raw.get_slice("| ", 1) if "| " in raw else raw
+## The plain bonuses of a line, for places that have no land to count or season to wait for.
+static func flat(kind, k, key):
+ var raw = Data[kind].get(k, "")
+ return parse(line_of(raw)).sum.reduce(func(n, r): return n + (r[1] if r[0] == key and not r[2] and not r[4] and not r[5] else 0), 0) if raw else 0
 static func title(raw): return raw.get_slice(" |", 0) if " | " in raw else ""
 static func say(raw):
  if not raw: return ""

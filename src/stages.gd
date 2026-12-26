@@ -200,8 +200,10 @@ const SCENES = {
 
 const Troupe = preload("res://src/cast.gd")
 ## A ruler's scene is written here; everyone else's comes from the company (tools/cast.py). Never shared, never altered.
-static func scene(k): return SCENES[k] if SCENES.has(k) else Troupe.Data.SCENES.get(k, {})
-static func has(k): return SCENES.has(k) or Troupe.Data.SCENES.has(k)
+## `more` holds those written as the game runs: people of other species (src/xeno.gd).
+static var more = {}
+static func scene(k): return SCENES[k] if SCENES.has(k) else Troupe.Data.SCENES.get(k, more.get(k, {}))
+static func has(k): return SCENES.has(k) or Troupe.Data.SCENES.has(k) or more.has(k)
 static func line(k, which):
  var said = scene(k).get("lines", [])
  var i = {"greet": 0, "Pleased": 1, "Angry": 2}[which]
@@ -565,6 +567,15 @@ func veil(b, at, size, tint, strength, shaft, tilt = 0.0):
  n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  b.add_child(n)
 
+## What was modelled for this one scene.
+func built(b):
+ var set_ = load("res://art/stages/%s.glb" % key).instantiate()
+ set_.scale = Vector3.ONE * 16.0
+ for n in set_.find_children("*", "MeshInstance3D", true, false):
+  n.material_override = stuff()
+  if n.name.begins_with("Far"): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ b.add_child(set_)
+
 func scenery(room):
  world = Node3D.new()
  room.add_child(world)
@@ -608,12 +619,7 @@ func scenery(room):
   m.set_shader_parameter("gloss", f[4])
   pave.material_override = m
   b.add_child(pave)
- var built = load("res://art/stages/%s.glb" % key).instantiate()
- built.scale = Vector3.ONE * 16.0
- for n in built.find_children("*", "MeshInstance3D", true, false):
-  n.material_override = stuff()
-  if n.name.begins_with("Far"): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- b.add_child(built)
+ built(b)
  for e in set.get("props", []): model(b, e[0], e[1], 0.02, e[2], e[3], e[4])
  for e in set.get("scatter", []):
   for i in e[1]:

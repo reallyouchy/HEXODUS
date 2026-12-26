@@ -28,11 +28,16 @@ const DIGGERS = ["Archeologist", "Paleontologist"]
 const ANY = ["Painting", "Writing", "Music", "Artifact", "Relic"]
 ## Slots by building, listed by what each accepts.
 const SLOTS = {
+"World academy": [["Writing", "Artifact"]], "Gallery of worlds": [["Painting", "Artifact"], ["Painting", "Artifact"], ["Painting", "Artifact", "Relic"]], "Orbital sanctum": [["Relic"]], "Orbital habitat": [ANY], "Moon ring": [ANY, ANY], "Planet ring": [ANY, ANY], "Ringworld": [ANY, ANY, ANY],
+"Star cathedral": [["Relic"], ["Music", "Relic"]], "Stellar university": [["Writing", "Artifact"], ["Writing", "Artifact"]], "Star theater": [["Music"], ["Music"], ["Writing", "Music"]], "Void temple": [ANY, ANY], "Galactic memory": [ANY, ANY, ANY, ANY, ANY],
 "Museum": [["Painting", "Artifact"], ["Painting", "Artifact"], ["Painting", "Artifact", "Relic"]], "Sacred site": [["Relic"]], "Temple": [["Relic"]],
 "Library": [["Writing"]], "University": [["Writing", "Artifact"]], "Theater": [["Music"]], "Amphitheater": [["Writing", "Music"]], "Broadcast tower": [["Music"]], "Palace": [ANY],
 "Temple of Solomon": [["Relic"]], "Church of the Holy Sepulchre": [["Relic"]], "Mahabodhi Temple": [["Relic"]], "Shwedagon Pagoda": [["Relic"]], "Mount Athos": [["Writing"]], "Pantheon": [["Relic"], ["Painting", "Artifact"]], "Terracotta Army": [["Artifact"]], "Mont-Saint-Michel": [["Relic"], ["Writing"]], "Notre-Dame": [["Music"], ["Relic"]], "Sydney Opera House": [["Music"], ["Music"], ["Music"]], "Mausoleum at Halicarnassus": [ANY], "Alhambra": [["Writing"]], "Neuschwanstein": [["Painting"]], "Göbekli Tepe": [["Artifact"]], "Newgrange": [["Relic"]],
 "Great Library": [["Writing"], ["Writing"]], "Hagia Sophia": [["Relic"], ["Relic"]], "Parthenon": [ANY], "Taj Mahal": [ANY], "Potala Palace": [["Relic"]], "Forbidden City": [["Painting", "Artifact"]],
 "Hermitage": [["Painting", "Artifact"], ["Painting", "Artifact"]], "Salon": [["Painting", "Music"]], "Playhouse": [["Writing", "Music"]], "Odeon": [["Music"]], "Mortuary temple": [["Artifact", "Relic"]], "Royal library": [["Writing"]], "House of Wisdom": [["Writing"]]}
+
+## Every city, and every place in space with halls to keep a work in.
+static func homes(sim, f): return sim.towns(f.id) + sim.Heavens.halls(sim, f)
 
 static func kind(name): return ITEMS[name][0] if ITEMS.has(name) else ("Painting" if name.begins_with("Art of") else "Artifact")
 static func maker(name): return ITEMS[name][1] if ITEMS.has(name) else name.trim_prefix("Art of ")
@@ -88,7 +93,7 @@ static func take_down(f, c, w):
 
 static func house_all(sim, f):
  for w in f.works.duplicate():
-  for c in sim.towns(f.id):
+  for c in homes(sim, f):
    if place(sim, f, c, w): break
 
 ## Relics this people has won.
@@ -107,7 +112,7 @@ static func pilgrimage(sim, f, local, buildings):
 static func acquire(sim, f, w, news):
  f.works.append(w)
  sim.legends[w] = f.id
- for c in sim.towns(f.id):
+ for c in homes(sim, f):
   if place(sim, f, c, w): break
  sim.log_event(f.id, "%s   ·   %s" % [news, w])
  sim.unveiled.append([f.id, w])

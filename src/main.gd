@@ -3143,8 +3143,27 @@ var legend_filter = 0
 var visiting = ""
 var legend_pick = ""
 func work_home(w):
- for c in sim.towns(sim.active): if w in c.works: return c
+ for c in sim.Treasures.homes(sim, sim.p): if w in c.works: return c
  return null
+
+## A place in space, on the map where it can be seen.
+func focus_place(k):
+ close()
+ match sim.Heavens.scale_of(sim, k):
+  "galactic": open_cosmos()
+  "stellar": open_galaxy()
+  _:
+   if sim.sky_of(k).own: open_solar()
+   else:
+    open_galaxy()
+    k = sim.star_of(k)
+ pick_place(k)
+
+func welcome_people(k):
+ var why = sim.Heavens.invite(sim, sim.p, k)
+ toast(why if why else "The %s join your people" % k)
+ if not why: sfx("dawn")
+ rebuild()
 
 func store_work(w):
  var c = work_home(w)
@@ -3784,8 +3803,12 @@ func faith_view():
  var all = sim.cities.filter(func(c): return c.owner < sim.players.size() and c.faith.get(p.id, 0) * 2 >= c.pop)
  var souls = 0
  for c in sim.cities: souls += c.faith.get(p.id, 0)
+ # Worlds and alien peoples who keep the faith are counted with the settlements.
+ var far = sim.Heavens.places(sim, p).filter(func(k): return sim.Heavens.faithful(p, k)) if sim.Heavens.away(sim, p) else []
+ var kin = sim.Heavens.state(p).flock.keys().filter(func(k): return sim.Heavens.state(p).flock[k] >= 50.0) if sim.Heavens.away(sim, p) else []
+ souls += sim.Heavens.followers(sim, p)
  ui.icon(d, Emblems.of(p.mark) if p.mark else "Religion", 122, 92, 110, ui.GOLD)
- ui.txt(d, "%d followers   ·   leads in %d settlements" % [souls, all.size()], 24, 208, 310, 26, 15, ui.TEXT, false, 1)
+ ui.fit(ui.txt(d, "%d followers   ·   leads in %d settlement%s%s" % [souls, all.size() + far.size(), "" if all.size() + far.size() == 1 else "s", " and %d alien people%s" % [kin.size(), "" if kin.size() == 1 else "s"] if kin else ""], 24, 208, 310, 26, 15, ui.TEXT, false, 1), 306)
  var cards = [["HOUSE OF WORSHIP", p.site, Faiths.SITES.get(p.site, [""])[0]], ["HOLY UNIT", p.holy, Faiths.UNITS.get(p.holy, [""])[0]]]
  for i in 2:
   if not cards[i][1]: continue
@@ -3813,7 +3836,7 @@ func faith_view():
   var on = i + 1 == next and not full
   ui.txt(d, "TIER %s   ·   %s" % [["I", "II", "III"][i], ["THE FOUNDER", "THE SECOND PROPHET", "THE THIRD PROPHET"][i]], 356 + i * 270, 122, 262, 24, 13, ui.GOLD if on or i < p.belief.size() else ui.MUTED)
   rite_list(d, "reform%d" % i, 356 + i * 270, 148, 268, 500, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == i + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else (0 if on else 2)]), believe if who and on else Callable())
- ui.txt(d, "Your holy city keeps relics earned by the faithful. Faith travels through nearby cities and trade routes.", 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
+ ui.txt(d, "Your holy city keeps relics earned by the faithful. Faith travels through nearby cities and trade routes%s." % (", and to alien peoples with trade and preachers" if sim.Heavens.away(sim, p) else ""), 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
 
 ## Every relic and the task that earns it. Tasks can be finished in any order; the first people to finish one keeps the relic.
 var faith_tab = 0
@@ -5141,6 +5164,7 @@ var stage_host
 var stage_curtain
 const Courts = preload("res://src/courts.gd")
 const Stages = preload("res://src/stages.gd")
+const Xeno = preload("res://src/xeno.gd")
 const Shots = preload("res://src/shots.gd")
 
 func stage_view(parent, w, h, key, _banner = Color("ecc889")):
@@ -5262,7 +5286,7 @@ func raise_stage(key, w, h, paced):
  raising[key] = true
  var path = "res://art/court/%s.glb" % key
  # In a browser each ruler comes as a small file of their own, the first time anyone meets them.
- if not Depot.here(key):
+ if not Xeno.known(key) and not Depot.here(key):
   if not paced or not await Depot.bring(self, key):
    raising.erase(key)
    return
@@ -5283,7 +5307,7 @@ func raise_stage(key, w, h, paced):
   if passed_over(key): return
  Shots.level = clampi(int(g.visuals.rulers) if g.visuals.rulers >= 0 else landscape_quality, 0, 3)
  Shots.lens = int(g.visuals.lens) if g.visuals.lens >= 0 else mini(2, landscape_quality)
- var made = Stages.new(key) if Stages.has(key) else Courts.new(key)
+ var made = Xeno.new(key) if Xeno.known(key) else Stages.new(key) if Stages.has(key) else Courts.new(key)
  made.stock(g.scape.meshes)
  if paced:
   await get_tree().process_frame
@@ -5359,7 +5383,7 @@ func raise_stage(key, w, h, paced):
   if passed_over(key):
    pic.free()
    return
- var actor = load(path).instantiate()
+ var actor = made.company() if Xeno.known(key) else load(path).instantiate()
  room.add_child(actor)
  actor.position = Vector3(0, 0.14, 0)
  made.clothe(actor)
@@ -5648,7 +5672,7 @@ const GUIDE = [
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
  ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. A faith has one belief from each, one sacred building and one sacred unit. Each great prophet brings one belief, and a people can earn only three of them. Every religious unit can spread the faith a few times and is then used up."],
- ["Great people", "Each great person asks for three steps and belongs to an age: nobody can call them before it. When all three are done, claim them, or pass. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
+ ["Great people", "Each great person asks for three steps and belongs to an era. You see and can earn only those of the era you are in, and any you leave unclaimed are gone when it ends. When all three are done, claim them, or pass. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
