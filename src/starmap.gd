@@ -86,7 +86,6 @@ func build(g, s, of = "Home galaxy"):
  wipe()
  haze = []
  backdrop(preload("res://art/deepfield.jpg"), 0.14)
- cam.environment.background_energy_multiplier = 0.5
  cam.environment.ambient_light_energy = 0.35
  lamps_out()
  var rng = RandomNumberGenerator.new()

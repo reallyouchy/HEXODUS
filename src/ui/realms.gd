@@ -13,6 +13,7 @@ static func top(app, scale):
  var R = sim.Realms
  var f = sim.p
  app.top_bar()
+ app.space_view().bare = app.place_shut
  # One button takes you to whatever is chosen on the map.
  var goal = app.place_now()
  if goal: ui.btn(app.hud, "Travel to %s   ›" % goal, 580, 100, 280, 42, app.travel, 1, app.travel_words(), 17, true)
@@ -185,6 +186,7 @@ static func corner(app):
 ## The left side, laid out as a city's: its name and people, how it grows, and the tabs for production, population and trade.
 ## A world, a star system and a galaxy all use this one panel.
 static func left(app, scale, place, heading, under, missions, facts):
+ if app.place_shut: return
  var ui = app.ui
  var sim = app.sim
  var R = sim.Realms
@@ -199,10 +201,11 @@ static func left(app, scale, place, heading, under, missions, facts):
  ui.icon(d, "../production/capital" if near else ("Star" if scale == "stellar" else ("Atlas" if scale == "planetary" else "Space")), 14, 15, 34)
  # Whoever else lives here has their emblem beside the name. It leads to them, as a click on a city state does on the ground.
  var them = host(app, scale, place)
- ui.fit(ui.txt(d, heading, 60, 5, 270, 31, 21, ui.PALE, true), 268 if them < 0 else 220)
- ui.fit(ui.txt(d, under, 61, 34, 270, 24, 14, ui.MUTED), 268 if them < 0 else 220)
+ ui.fit(ui.txt(d, heading, 60, 5, 240, 31, 21, ui.PALE, true), 236 if them < 0 else 190)
+ ui.fit(ui.txt(d, under, 61, 34, 270, 24, 14, ui.MUTED), 268 if them < 0 else 190)
+ ui.glyph(d, "Close", 302, 4, 33, 35, app.shut_place, "Put these menus away   ·   click a place to have them back", 2, 18)
  if them >= 0:
-  var b = ui.btn(d, "", 288, 12, 42, 42, app.audience_for.bind(them), 0, "%s %s here. Talk to them" % [sim.label(them), "also live" if live else "live"])
+  var b = ui.btn(d, "", 256, 12, 42, 42, app.audience_for.bind(them), 0, "%s %s here. Talk to them" % [sim.label(them), "also live" if live else "live"])
   b.name = "Host"
   if them < sim.players.size(): ui.icon(b, "../civilizations/" + sim.CIVS[sim.players[them].civ][6], 6, 6, 30, Color(sim.CIVS[sim.players[them].civ][7]))
   else: ui.icon(b, "Diplomacy", 8, 8, 26, Color(sim.Starfolk.row(sim, sim.Starfolk.called(sim, them)).color).lightened(0.3))
@@ -559,6 +562,7 @@ const INFO = {"Ruins": "Rubble where a world used to be. In time it can be gathe
 
 ## The right side: what lies in the stores of this place, as beside a city.
 static func right(app, place):
+ if app.place_shut: return
  var ui = app.ui
  var sim = app.sim
  var R = sim.Realms

@@ -38,7 +38,7 @@ static func tip(sim, id, kind):
  var e = sim.Starfolk.row(sim, who(sim, id))
  match kind:
   "Gather intelligence": return "Shows every star of theirs, and for %d turns their fleet and their plans" % WATCH
-  "Steal knowledge": return "Half the work of the discovery you are studying"
+  "Steal knowledge": return "Half the work of the discovery you are researching"
   "Sabotage": return {"empire": "Cripples their strongest ship and stops their yards", "port": "Empties the customs house, and its guns fall silent", "corsair": "Carries off half the gold in their hold"}[e.kind]
   "Incite unrest": return {"empire": "One of their outer stars throws them out, or a neighbor is set against them", "port": "Turns the city against its suzerain", "corsair": "A captain brings a ship over to you"}[e.kind]
  return ""
@@ -163,21 +163,18 @@ static func rebel(sim, g, place):
 static func caught(sim, f, o):
  var name = who(sim, o.target)
  var e = sim.Starfolk.row(sim, name)
+ var a = sim.Agents.one(f, o.agent)
  if e == null or e.get("fallen", false): return false
  e.wary = sim.turn + 15
  sim.Starfolk.shift(sim, f, name, -12)
- if e.kind != "empire":
-  sim.log_event(f.id, "An agent was caught in %s   ·   relations fell" % name)
-  return false
  o.kind = HELD
  o.left = HOLD
- sim.log_event(f.id, "An agent was caught by the %s   ·   relations fell, and they ask %d gold to let them go" % [name, price(sim, f)])
+ a.host = o.target
+ a.at = -1
+ sim.log_event(f.id, "Agent %s was caught by the %s   ·   relations fell, and they ask %d gold to let your agent go" % [a.name, name, price(sim, f)])
  return true
 static func ransom(sim, f, name):
- f.stock.Gold -= price(sim, f)
- var ops = sim.statecraft.ops(f)
- for o in ops.duplicate(): if o.kind == HELD and o.target == sim.Starfolk.id_of(sim, name): ops.erase(o)
- sim.log_event(f.id, "Your agent is home from the " + name)
+ for o in sim.statecraft.ops(f).duplicate(): if o.kind == HELD and o.target == sim.Starfolk.id_of(sim, name): sim.Agents.ransom(sim, f, o)
 
 ## Powers that wish you ill try their luck now and then. Counter-intelligence at home catches more of them.
 static func round_(sim, rng):

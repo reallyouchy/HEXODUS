@@ -220,7 +220,13 @@ func run():
 	sim.Tempests.brew(sim, "Ion storm", seats[0]).due = sim.turn + 1
 	app.fly_to("stellar", seats[0])
 	check(preload("res://src/ui/notes.gd").threats(sim, p).any(func(t): return t.place == seats[0]), "warned")
-	check(app.hud.get_children().any(func(c): return str(c.name).begins_with("Notice")), "notices in space")
+	var stands = func(n): return app.hud.get_children().any(func(c): return str(c.name).begins_with(n) and not c.is_queued_for_deletion())
+	check(stands.call("PlacePanel") and stands.call("PlaceStores") and not stands.call("Notice"), "notices keep out from behind the stockpile")
+	app.shut_place()
+	check(not stands.call("PlacePanel") and not stands.call("PlaceStores") and stands.call("Notice"), "menus put away, notices back")
+	await shot("menus_away", 60)
+	app.pick_place(seats[0])
+	check(stands.call("PlacePanel"), "and back again")
 	await shot("alarms", 60)
 	if not quick:
 		for k in ["Star gate", "Library of suns", "Star shield"]: D.raise(sim, p, seats[0], k)

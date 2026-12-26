@@ -160,7 +160,7 @@ func build(sys, s):
  glint = {}
  bounds = [0.9, 170.0]
  if not again: shown_turn = -1.0
- backdrop(preload("res://art/space/milkyway.webp"), 0.55, 0.12)
+ backdrop(preload("res://art/space/milkyway.webp"), 0.55, 0.12, 0.2)
  light = OmniLight3D.new()
  light.omni_range = 320.0
  light.light_energy = 3.0

@@ -15,6 +15,8 @@ var marker
 var moving = Node3D.new()
 ## One sign with a number for all the ships of one owner at a place.
 const FLEET = "Military"
+## Whether the menus of the chosen place are put away.
+var bare = false
 var plates = preload("res://src/spaceplates.gd").new()
 ## Whether names show, which bare names are close enough to read, and how far from the middle of a place its plate stands.
 func names_on(): return not is_instance_valid(film)
@@ -696,13 +698,15 @@ static func line_mat():
   lines.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
  return lines
 
-func backdrop(tex, glow = 0.7, ambient = 0.05):
+## The dark is the same black at every scale. `deep` is how much of the light painted on the sky comes through.
+func backdrop(tex, glow = 0.7, ambient = 0.05, deep = 0.5):
  var e = Environment.new()
  e.background_mode = Environment.BG_SKY
  e.sky = Sky.new()
  e.sky.radiance_size = Sky.RADIANCE_SIZE_32
  var pano = PanoramaSkyMaterial.new()
  pano.panorama = tex
+ pano.energy_multiplier = deep
  e.sky.sky_material = pano
  e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  e.ambient_light_color = Color("8fa4c8")

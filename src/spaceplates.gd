@@ -6,6 +6,8 @@ var ui
 ## Each place: name, colour of its owner, rank (the lowest is set first, 5 and over is a bare name) and signs [icon, colour, count].
 var rows = {}
 var set_down = []
+## Where panels stand. A name there could not be read.
+const UNDER = [Rect2(18, 116, 340, 504), Rect2(1082, 114, 340, 520)]
 const FREE = Rect2(366, 112, 708, 520)
 
 func _ready():
@@ -61,6 +63,7 @@ func _draw():
    var w = wide(r, signs)
    for d in [Vector2(0, -off - 16), Vector2(0, off + 16), Vector2(off + w / 2 + 6, 0), Vector2(-off - w / 2 - 6, 0), Vector2(off + w / 2, -off - 30), Vector2(-off - w / 2, -off - 30), Vector2(off + w / 2, off + 30), Vector2(-off - w / 2, off + 30)]:
     var box = Rect2(pt + d - Vector2(w / 2, 13), Vector2(w, 26))
+    if not map.bare and UNDER.any(func(q): return q.has_point(box.get_center())): continue
     if set_down.any(func(q): return q.grow(4).intersects(box)): continue
     show_(r, box, signs, pt, k == chosen)
     set_down.append(box)

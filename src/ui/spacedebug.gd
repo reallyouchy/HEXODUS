@@ -117,5 +117,5 @@ static func pass_(app, n):
 static func finish_missions(sim, f):
  var rng = RandomNumberGenerator.new()
  rng.randomize()
- for o in sim.statecraft.ops(f): o.left = 1
+ for o in sim.statecraft.ops(f): o.merge({"left": 1, "way": 0}, true)
  sim.statecraft.run(sim, f, rng)
