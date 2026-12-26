@@ -3368,7 +3368,10 @@ func knowledge():
     return)
  ui.btn(d, "−", 1220, 17, 40, 36, zoom_tree.bind(-0.12), 0, "Zoom out")
  ui.btn(d, "+", 1266, 17, 40, 36, zoom_tree.bind(0.12), 0, "Zoom in")
- var view = ui.put(d, Control.new(), 24, 82, 1020, TREE_TALL, true)
+ # The names of the ages have a strip of their own above the tree, so no card passes behind them.
+ var strip = ui.put(d, Control.new(), 24, 82, 1020, TREE_HEAD)
+ strip.clip_contents = true
+ var view = ui.put(d, Control.new(), 24, 82 + TREE_HEAD, 1020, TREE_TALL, true)
  view.clip_contents = true
  ui.panel(view, 0, 0, 1020, TREE_TALL, Color("12363966"), ui.LINE, 3, false)
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
@@ -3418,12 +3421,11 @@ func knowledge():
  # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, side, side)
  tree_rim.visible = false
- # The name of each age stays in sight at the top, however far down the page is.
  tree_heads = []
  for lane in tree_map.lanes:
-  var head = ui.block(canvas, lane[1] + 2, 0, lane[2] - 4, 36, Color("dfba79") if lane[0] == p.age else Color("123b41"))
-  ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 5, lane[2] - 4, 26, 14, ui.DARK if lane[0] == p.age else ui.GOLD, true, 1)
-  tree_heads.append(head)
+  var head = ui.block(strip, 0, 0, 10, TREE_HEAD, Color("dfba79") if lane[0] == p.age else Color("123b41"))
+  head.clip_contents = true
+  tree_heads.append([head, lane, ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 3, 10, 20, 12, ui.DARK if lane[0] == p.age else ui.GOLD, true, 1)])
  place_heads()
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
@@ -3434,17 +3436,23 @@ func knowledge():
  show_detail(tree_sel)
 
 ## How tall the window on the tree is, and the size at which the tree opens.
-const TREE_TALL = 628.0
+const TREE_TALL = 602.0
+const TREE_HEAD = 26.0
 const TREE_ZOOM = 0.66
 
 func find_tech(name):
  tree_pan = null
  select_tech(name)
 
-## The name plates of the ages, which keep to the top of the view.
+## The name plates of the ages, which move sideways with the tree. A name shows where there is room for it.
 var tree_heads = []
 func place_heads():
- for head in tree_heads: head.position.y = maxf(0.0, -tree_pan.y / tree_zoom)
+ for h in tree_heads:
+  var wide = h[1][2] * tree_zoom - 2
+  h[0].position.x = tree_pan.x + h[1][1] * tree_zoom + 1
+  h[0].size.x = wide
+  h[2].size.x = wide
+  h[2].visible = wide > 100
 
 var tree_hover = ""
 var tree_rim

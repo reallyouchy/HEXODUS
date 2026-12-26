@@ -287,7 +287,7 @@ func advance(sim, f):
 const CARD = 52.0
 const COLUMN = 184.0
 const ROW = 90.0
-const TOP = 62.0
+const TOP = 26.0
 var chart = {}
 
 func layout():
