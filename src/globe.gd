@@ -1359,7 +1359,8 @@ func build_world():
  if w.tiles.size() > 3000: sub = [2, 3, 4, 4][quality]
  keep_sub = sub
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
- terrain_mat.set_shader_parameter("alien", not horizon)
+ # A giant is a deck of cloud: none of the dust and craters of airless rock.
+ terrain_mat.set_shader_parameter("alien", not horizon and w.opts.get("type", "") != "gas")
  for m in [terrain_mat, water_mat, river_mat] + grove_mats:
   m.set_shader_parameter("foreign", float(not w.palette.is_empty()))
   if w.palette:

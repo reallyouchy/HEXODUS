@@ -183,7 +183,8 @@ static func left(app, scale, place, heading, under, missions, facts, town = fals
  if near:
   var c_ = R.counts(sim, f)
   var count = {"planetary": "%d planet%s" % [c_.planets, "" if c_.planets == 1 else "s"], "stellar": "%d star system%s" % [c_.systems, "" if c_.systems == 1 else "s"], "galactic": "%d galax%s" % [c_.galaxies, "y" if c_.galaxies == 1 else "ies"]}[scale]
-  ui.txt(d, "%d residents   ·   %s settled" % [n, count], 4, y0, 332, 24, 13, ui.TEXT, false, 1)
+  var folk_ = sim.towns(f.id).reduce(func(a_, c): return a_ + c.pop, 0)
+  ui.txt(d, "%d residents   ·   %s settled" % [folk_, count], 4, y0, 332, 24, 13, ui.TEXT, false, 1)
   if not ways: ui.txt(d, "Its cities grow on the ground", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
  elif live and not ways:
   var got = T.makes(sim, f, scale, place)
@@ -339,7 +340,7 @@ static func produce(app, d, scale, place, missions, tall):
  if app.prod_tab not in sorts.map(func(e): return e[0]): app.prod_tab = "All"
  for j in sorts.size():
   var t_ = sorts[j][0]
-  ui.btn(d, t_, 14 + j * 52, y + 4, 49, 26, func(): app.prod_tab = t_; app.city_scroll = 0; app.rebuild(), 3 if app.prod_tab == t_ else 0, sorts[j][1], 11)
+  ui.btn(d, t_, 14 + j * 52, y + 4, 49, 26, func(): app.prod_tab = t_; app.city_scroll = 0; app.rebuild(), 3 if app.prod_tab == t_ else 0, sorts[j][1], 10)
  y += 32
  var tab_of = {"Civilian units": "Civil", "Combat units": "Combat", "Structures": "Works", "Projects": "Project", "Changes to the land": "Project", "Wonders": "Wonder"}
  if app.prod_tab != "All": groups = groups.filter(func(g): return tab_of[g[0]] == app.prod_tab)
