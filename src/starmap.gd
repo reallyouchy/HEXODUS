@@ -108,8 +108,7 @@ func build(g, s, of = "Home galaxy"):
   add_child(n)
   nodes[sys.name] = n
   if sys.name == "Home":
-   n.add_child(flare(2.4, Color(0.4, 0.95, 0.82), ring()))
-   for c in n.get_children(): c.visible = not plain
+    for c in n.get_children(): c.visible = not plain
  plain = plain
  refresh()
 
@@ -176,18 +175,7 @@ func refresh():
  var at = func(k): return seat_of(k)
  var mark = func(k, icon_, col): plates.sign_(k, icon_, col)
  var st = f.get("stars", {})
- # What can be claimed from here.
- for k in [galaxy.systems[galaxy.home].name] + r.built.keys().filter(func(k): return "Relay" in r.built[k]):
-  if not here.call(k): continue
-  var reach = sheet(ring(), R.REACH / 1000.0 * 2.0 / 0.9, Vector3.ZERO, Color(tone, 0.35))
-  reach.position = at.call(k)
-  moving.add_child(reach)
- for k in r.claims: 
-  if not here.call(k): continue
-  var own = flare(2.6, Color(tone, 0.9), ring())
-  own.position = at.call(k)
-  moving.add_child(own)
-  plates.put(k, k, tone.lightened(0.3), 1)
+ for k in r.claims: if here.call(k): plates.put(k, k, tone.lightened(0.3), 1)
  for k in st.get("colonies", {}): if here.call(k): mark.call(k, sim.Emblems.of("Settler"), Color("7deedb"))
  for k in r.built:
   if not here.call(k): continue
@@ -202,9 +190,6 @@ func refresh():
   for b in r.built[k]: if R.STRUCTURES.has(b): mark.call(k, WORKS_SIGN, tone.lightened(0.4))
  for k in r.raid:
   if not here.call(k): continue
-  var red = flare(3.6, Color(1.0, 0.25, 0.15, 0.9), ring())
-  red.position = at.call(k)
-  moving.add_child(red)
   mark.call(k, "../production/rebel", Color("ff7a5a"))
  for w in r.work: if R.PROJECTS[w.kind][0] == "stellar" and here.call(w.place): mark.call(w.place, sim.Emblems.of(w.kind), Color("ffdc78"))
  for v in st.get("voyages", []): if here.call(v.target) and gal == "Home galaxy": moving.add_child(lane(home, at.call(v.target), Color("ffdc78"), 0.5))
@@ -242,6 +227,7 @@ func refresh():
  for j in range(1, doors.size()): moving.add_child(lane(at.call(doors[j - 1]), at.call(doors[j]), Color(0.45, 0.85, 1.0, 0.5), 1.0))
  folk()
  weather()
+ realm.claim(realm.seats(sim, self, "stellar"), 3.4, 0.95)
 
 ## The other powers: the stars they hold, free ports, the dens of corsairs and every ship of theirs in sight.
 func folk():
@@ -254,10 +240,9 @@ func folk():
   for k in e.stars + ([e.seat] if e.kind != "empire" else []):
    var v = seat_of(k)
    if v == null: continue
-   var own = flare(2.0, Color(tone, 0.8), ring())
-   own.position = v
-   moving.add_child(own)
-   if k != e.seat: continue
+   if k != e.seat:
+    plates.put(k, k, tone.lightened(0.3), 2)
+    continue
    var base = named(craft("port" if e.kind == "port" else "starforge", tone), name)
    base.position = v + Vector3(0, 0, 0.7)
    base.scale = Vector3.ONE * 0.45
@@ -298,18 +283,13 @@ func _process(delta):
 
 func follow(delta):
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
- mark_ship(1.6)
  for e in haze: e[0].albedo_color.a = e[1] * lerpf(0.1, 1.0, smoothstep(5.0, 60.0, eased))
- marker.visible = selected != "" and nodes.has(selected) and not plain
- if marker.visible:
-  marker.position = nodes[selected].position
-  marker.scale = Vector3.ONE * maxf(1.4, eased * 0.075)
 
 func strike(place, _down = false):
  if nodes.has(place): fight(nodes[place].position, 1.6)
 
-## Every system carries a mark that keeps its size on the screen: a bright core in the colour of its star, and a ring
-## that says whose it is, whether anyone has looked at it and whether anything could live there.
+## Every system carries a mark that keeps its size on the screen: a bright core in the colour of its star.
+## The colour of its name says whose it is, and green that something could live there.
 func pins():
  var f = sim.p
  var r = sim.Realms.state(f)
@@ -328,10 +308,7 @@ func pins():
   core.position = at_star(sys)
   moving.add_child(core)
   var edge = Color("7deedb") if own else (Color(sim.CIVS[rival.civ][7]) if rival else (Color(q.color) if q else (Color("9be87a") if seen and sys.habitable > 0 else (Color(0.85, 0.92, 1.0, 0.75) if seen else Color(0.72, 0.84, 1.0, 0.8)))))
-  var rim = badge_of(ring(), edge, 0.0002 if own or q or rival else (0.000165 if seen else 0.00013))
-  rim.position = core.position
-  moving.add_child(rim)
-  plates.put(k, k, edge.lightened(0.2) if own or q or rival else Color("d9e4ee"), 0 if k == home else (1 if own else (2 if q or rival else 5)))
+  plates.put(k, k, edge.lightened(0.2), 0 if k == home else (1 if own else (2 if q or rival else 5)))
 
 ## Any click near a system finds it: the nearest one within reach of the pointer.
 func pick(pt):

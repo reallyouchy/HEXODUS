@@ -30,7 +30,23 @@ func sign_(k, icon, col, n = 1):
 
 func _process(_delta):
  visible = map.visible and map.names_on()
- if visible: queue_redraw()
+ if not visible: return
+ var pt = get_local_mouse_position()
+ pointed = "" if map.hidden.is_valid() and map.hidden.call(pt) else map.pick(pt)
+ queue_redraw()
+
+## Four small triangles that circle a place and point at it: the place the pointer is close to, and the fleet in hand.
+var pointed = ""
+func pointers(pt, near, size, col):
+ var turn = Time.get_ticks_msec() * 0.0012
+ for j in 4:
+  var way = Vector2.from_angle(turn + j * PI / 2.0)
+  var side = way.orthogonal() * size * 0.55
+  var tip = pt + way * near
+  var shape = PackedVector2Array([tip, tip + way * size + side, tip + way * size - side])
+  draw_colored_polygon(shape, col)
+  shape.append(tip)
+  draw_polyline(shape, Color(0.02, 0.04, 0.08, 0.8), 1.0, true)
 
 func wide(r, signs):
  var w = ui.BODY.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if r.rank < 5 else 13).x + 18
@@ -40,6 +56,11 @@ func wide(r, signs):
 func _draw():
  set_down = []
  if ui == null: return
+ if map.nodes.has(pointed) and not map.cam.is_position_behind(map.nodes[pointed].global_position):
+  pointers(map.cam.unproject_position(map.nodes[pointed].global_position), map.clearance(pointed) - 7.0, 10.0, Color("ffe08a"))
+ var ship = map.crew.get(map.held)
+ if is_instance_valid(ship) and ship.is_visible_in_tree() and not map.cam.is_position_behind(ship.global_position):
+  pointers(map.cam.unproject_position(ship.global_position), 13.0, 8.0, Color("86f2e0"))
  var order = rows.keys().filter(func(k): return map.nodes.has(k) and (rows[k].rank < 5 or map.near(k)))
  var at = {}
  var chosen = map.selected

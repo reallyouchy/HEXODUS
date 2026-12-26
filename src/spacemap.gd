@@ -36,14 +36,12 @@ func _draw():
   "galaxy":
    var k = size.y / 2.0 / 50000.0
    var flat = Vector2(size.x / size.y * 0.92, 1.0)
-   var home = sim.galaxy.systems[sim.galaxy.home].name
    for s in sim.galaxy.inside(view.gal):
     var p = view.at_star(s) * 1000.0
     var at = mid + Vector2(p.x, p.z) * k * flat
     var own = sim.Realms.held(sim, f, s.name)
     draw_circle(at, 2.6 if own else 1.3, Color("7deedb") if own else (Color(0.9, 0.94, 1.0, 0.85) if f.stars.probed.has(s.name) else Color(0.6, 0.7, 0.85, 0.4)))
     spots.append([at, s.name])
-    if s.name == home: draw_arc(at, 5.0, 0, TAU, 20, Color("7deedb"), 1.2, true)
   _:
    var far = 1.0
    for g in sim.cosmos.galaxies: far = maxf(far, Vector2(g.pos.x, g.pos.z).length())
@@ -61,9 +59,12 @@ func _draw():
  var scale_ = {"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic")
  for n in sim.Starfolk.ours(sim, scale_): if sim.Starfolk.known(sim, f, n):
   var row = sim.Starfolk.row(sim, n)
-  for e in spots: if e[1] in row.stars or e[1] == row.seat: draw_arc(e[0], 3.6, 0, TAU, 16, Color(row.color), 1.3, true)
+  for e in spots: if e[1] in row.stars or e[1] == row.seat: draw_circle(e[0], 2.6, Color(row.color))
  for t in sim.Tempests.all(sim): if t.scale == scale_ and sim.Tempests.seen(sim, f, t): for e in spots: if e[1] == t.place: draw_arc(e[0], 8.0, 0, TAU, 24, Color(sim.Tempests.KINDS[t.kind][10]), 2.0, true)
- for e in spots: if e[1] == view.selected: draw_arc(e[0], 7.0, 0, TAU, 24, Color("ffdc78"), 1.5, true)
+ for e in spots: if e[1] == view.selected: for j in 4:
+  # The same four pointers as on the map itself.
+  var way = Vector2.from_angle(j * PI / 2.0 + PI / 4.0)
+  draw_colored_polygon(PackedVector2Array([e[0] + way * 4.0, e[0] + way * 9.0 + way.orthogonal() * 2.8, e[0] + way * 9.0 - way.orthogonal() * 2.8]), Color("ffdc78"))
  for k in r.raid: for e in spots: if e[1] == k: draw_arc(e[0], 9.0, 0, TAU, 24, Color("ff5a40"), 1.5, true)
 
 func oval(mid, r):
