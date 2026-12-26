@@ -181,6 +181,7 @@ static func give(sim, f, c, gift, k):
    # The first whose time has come, or the earliest of all.
    var ripe = left.filter(func(x): return sim.Greats.age(x) <= f.age)
    var who = (ripe if ripe else left).front() if left else null
+   if who and sim.Faiths.sated(sim, f, who): who = null
    if who == null:
     sim.honor(f, 20)
     return "+20 culture"

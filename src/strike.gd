@@ -73,11 +73,13 @@ static func check(sim, u, id):
  var prey = enemy_at(sim, u, id)
  if prey: return ""
  var town = sim.city_at(id)
- if town: return "That is your own city" if town.owner == u.owner else "Declare war in diplomacy first"
+ if town and town.owner == u.owner: return "That is your own city"
+ # No war is needed to use a weapon. Using it is what starts one: see wronged().
+ if free: return ""
+ if town: return "Declare war in diplomacy first"
  var post = sim.post_at(id)
  if post: return "Declare war on %s first" % post.label
  if t.owner >= 0 and t.owner != u.owner and t.owner not in f.war: return "Declare war in diplomacy first"
- if free: return ""
  if t.owner in f.war and works_at(sim, id): return ""
  return "Nothing to strike there"
 
@@ -90,9 +92,9 @@ static func targets(sim, u):
  var far: float = p.range + 0.44
  var tiles: Array = sim.world.tiles
  var towns = {}
- for c in sim.cities: if not towns.has(c.at): towns[c.at] = c.owner in f.war
+ for c in sim.cities: if not towns.has(c.at): towns[c.at] = c.owner in f.war or free and c.owner != u.owner
  var posts = {}
- for q in sim.posts: if not posts.has(q.at): posts[q.at] = q.id in f.war
+ for q in sim.posts: if not posts.has(q.at): posts[q.at] = q.id in f.war or free
  var foes = {}
  for v in sim.units: if v.owner in f.war: foes[v.at] = true
  var out = []
@@ -104,7 +106,7 @@ static func targets(sim, u):
   if towns.has(i) or posts.has(i): continue
   var holder = tiles[i].owner
   var hostile = holder in f.war
-  if holder >= 0 and holder != u.owner and not hostile: continue
+  if not free and holder >= 0 and holder != u.owner and not hostile: continue
   if free or (hostile and works_at(sim, i)): out.append(i)
  return out
 
@@ -123,10 +125,23 @@ static func guard(sim, u, id):
    if best == null or sim.power(d) > sim.power(best): best = d
  return best
 
+static func weapon(sim, u): return mode(sim, u) == "Missile" or u.kind in NUKES
+## Everyone at peace with this people whom the weapon would hit there. Using it is an act of war against them all.
+static func wronged(sim, u, id):
+ if not weapon(sim, u): return []
+ var ring = [id] + (sim.world.tiles[id].adj if u.kind in NUKES else [])
+ var out = {}
+ for i in ring: if sim.world.tiles[i].owner >= 0: out[sim.world.tiles[i].owner] = true
+ for c in sim.cities: if c.at in ring: out[c.owner] = true
+ for q in sim.posts: if q.at in ring and not q.get("fallen", false): out[q.id] = true
+ for v in sim.units: if v.at in ring and v.get("aboard", -1) < 0: out[v.owner] = true
+ return out.keys().filter(func(k): return k != u.owner and k not in sim.players[u.owner].war)
+
 ## Send it. Returns "" when it flew, whatever became of it.
 static func launch(sim, u, id):
  var why = check(sim, u, id)
  if why: return why
+ for k in wronged(sim, u, id): sim.provoke(k)
  var p = platform(sim, u)
  var plane = u if mode(sim, u) == "Air" else (p.carrier if p.carrier and mode(sim, p.carrier) == "Air" else null)
  var nuke = u.kind in NUKES

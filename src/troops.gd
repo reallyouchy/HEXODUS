@@ -11,11 +11,12 @@ var torches = []
 
 ## Model, how many, spacing between them, size. Several rows make a mixed company.
 ## Larger than life, so that an army stands out among houses. The Unit size setting picks the column:
-## people and riders first, then engines, then ships and aircraft, which are long to begin with.
-const GROW = [[2.5, 3.6, 4.7], [2.35, 3.1, 3.8], [2.2, 2.6, 3.0]]
+## people and riders first, then engines, then aircraft, which are long to begin with, then ships and boats, which
+## have to fit a coastal tile and the bed of a navigable river.
+const GROW = [[2.5, 3.6, 4.7], [2.35, 3.1, 3.8], [2.2, 2.6, 3.0], [1.15, 1.35, 1.6]]
 const LONG = ["Air wing", "Bomber", "Jet fighter", "Swarm fighter", "Stratospheric bomber"]
 var size = 1
-func grow(kind, sea): return GROW[2 if sea or kind in LONG else (1 if ENGINES.has(kind) else 0)][size]
+func grow(kind, sea): return GROW[3 if sea else (2 if kind in LONG else (1 if ENGINES.has(kind) else 0))][size]
 const FOOT = [8, 0.062, 1.0]
 const RIDE = [5, 0.11, 0.95]
 const CAST = {
@@ -27,9 +28,9 @@ const CAST = {
 "Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],
 "Missionary": [["Priest", 4]], "Dervish": [["Priest", 3]], "Bhikkhu": [["Priest", 5]], "Jesuit": [["Priest", 3], ["Noble", 1]], "Inquisitor": [["Priest", 2], ["Swordsman", 2]], "Magus": [["Noble", 1], ["Priest", 3]], "Palmer": [["Priest", 2], ["Packhorse", 1], ["Settler", 1]], "Druid": [["Priest", 3], ["Archer", 3]]}
-const LOOKS = {"Explorer": "Continental", "Ranger": "Rifleman", "Railgun team": "Missileer", "Fire raiders": "Fire raider", "Ambushers": "Ambusher", "Shield bearers": "Shield bearer", "Axemen": "Axeman of copper", "Javelin throwers": "Javelin thrower", "Dagger-axemen": "Dagger-axeman", "Shieldmen": "Shieldman", "Handgunners": "Handgunner", "Marines": "Marine",
+const LOOKS = {"Explorer": "Continental", "Ranger": "Rifleman", "Railgun team": "Missileer", "Fire raiders": "Fire raider", "Ambushers": "Ambusher", "Dagger-axemen": "Dagger-axeman", "Shieldmen": "Shieldman", "Handgunners": "Handgunner", "Marines": "Marine",
 "Saadi arquebusier": "Musketeer", "Colorado": "Rifleman", "Iron Brigade": "Rifleman", "Sparabara": "Immortal", "Grenzer": "Musketeer", "Khevsur": "Swordsman", "Huscarl": "Swordsman", "Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Continental", "Janissary": "Janissary", "Mohawk warrior": "Mohawk", "Imbangala": "Imbangala", "Potsdam Giants": "Grenadier", "Nim warrior": "Holy guard", "Kasir guard": "Holy guard", "Toa": "Toa", "Redum": "Holy guard", "Spartiate": "Spartiate", "Terracotta guard": "Terracotta guard", "Legio X Equestris": "Praetorian", "Sarawit": "Spearman", "Sacred Band": "Hoplite", "Gibborim": "Swordsman", 
-"Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Bronze Guard": "Hoplite", "Swordsmen": "Swordsman", "Mercenary": "Swordsman", "Soldiers of fortune": "Rifleman", "Legion": "Legionary", "Praetorian": "Praetorian",
+"Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Spearman": "Hoplite", "Swordsmen": "Swordsman", "Mercenary": "Swordsman", "Soldiers of fortune": "Rifleman", "Legion": "Legionary", "Praetorian": "Praetorian",
 "Samurai": "Samurai", "Eagle warrior": "Eagle knight", "Holkan": "Maya holkan", "Impi": "Zulu warrior", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
 "Crossbowmen": "Crossbowman", "Pikemen": "Pikeman", "Musketeers": "Musketeer", "Riflemen": "Rifleman", "Old Guard": "Old Guard", "Infantry": "Trooper", "Missile team": "Missileer"}
 const RIDERS = {"Outriders": "Outrider", "Mounted crossbowmen": "Mounted crossbowman", "Dragoons": "Dragoon",
@@ -96,7 +97,7 @@ func ranks(kind, hp, boat = "", person = ""):
  elif RIDERS.has(kind): spec = [RIDERS[kind]] + RIDE
  else: spec = [LOOKS.get(kind, "Spearman")] + FOOT
  # A people's own soldiers, riders, engines and ships wear their own look.
- if meshes.has(kind): spec[0] = kind
+ if meshes.has(kind) and kind != "Spearman": spec[0] = kind
  # Losses thin the ranks.
  var n = maxi(1, ceili(spec[1] * clampf(hp / 100.0, 0.1, 1.0)))
  var wide = spec[1] if spec[1] <= 3 else (3 if spec[1] == 5 else ceili(spec[1] / 2.0))
@@ -184,9 +185,13 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
    tr.basis = turn.scaled_local(Vector3.ONE * big)
    part[0].multimesh.set_instance_transform(j, tr)
 
+## Boats on a river keep to its channel, one behind the other, with their bows along the stream.
+func in_river(id): return not g.w.tiles[id].water and g.w.tiles[id].river >= 0 and g.w.tiles[id].get("navigable", false) and not g.sim.city_at(id)
+
 ## Where a company stands on its tile: the middle, or the green beside a town.
-func post(id):
+func post(id, sea = false):
  if g.sim.city_at(id): return g.scape.green(id)
+ if sea and in_river(id): return g.w.river_at(id, 0.0)[0]
  if g.w.tiles[id].water or g.scape.stream(id).is_empty(): return g.w.tiles[id].p
  if posts.has(id): return posts[id]
  # By a stream they stand on whichever bank has the most room.
@@ -239,7 +244,10 @@ func refresh():
   s.at = u.at
   if not facing.has(u.uid): facing[u.uid] = fposmod(u.uid * 2.4, TAU)
   squads[u.uid] = s
-  stand(s, post(u.at), u.at, facing[u.uid], s.lift)
+  if s.sea and in_river(u.at):
+   for part in s.parts: for r in part[1]: r[1] = 0.0
+   facing[u.uid] = g.scape.yaw_to(post(u.at, true), g.w.river_at(u.at, 0.15)[0])
+  stand(s, post(u.at, s.sea), u.at, facing[u.uid], s.lift)
   if sim.has("Fire", sim.players[u.owner]) and s.lift == 0.0: kindle(s, sim.players[u.owner])
 
 ## Once a people has fire, its companies carry their own light after dark.
@@ -349,8 +357,8 @@ func carry():
 func walk(uid, origin):
  if not squads.has(uid) or origin == squads[uid].at: return
  var s = squads[uid]
- var from = post(origin)
- var to = post(s.at)
+ var from = post(origin, s.sea)
+ var to = post(s.at, s.sea)
  facing[uid] = g.scape.yaw_to(from, to)
  if not g.motion or g.quick:
   stand(s, to, s.at, facing[uid], s.lift)
@@ -377,7 +385,7 @@ func fight(uid, origin, target, kind):
  var row = Clash.row(g.sim, kind)
  s.erase("time")
  s.erase("way")
- s.act = {"t": 0.0, "f": 0.0, "long": row[3], "style": row[0], "beat": Clash.beat(kind), "from": post(origin), "to": post(target)}
+ s.act = {"t": 0.0, "f": 0.0, "long": row[3], "style": row[0], "beat": Clash.beat(kind), "from": post(origin, s.sea), "to": post(target)}
  facing[uid] = g.scape.yaw_to(s.act.from, s.act.to)
  for part in s.parts: part[0].material_override = march
 
@@ -386,12 +394,12 @@ func act_out(uid, s, delta):
  e.t += delta
  e.f = minf(1.0, e.t / e.long)
  var there = e.from.lerp(e.to, Clash.lead(e.style, e.f))
- var v = there.lerp(post(s.at), smoothstep(0.68, 1.0, e.f)).normalized()
+ var v = there.lerp(post(s.at, s.sea), smoothstep(0.68, 1.0, e.f)).normalized()
  stand(s, v, g.w.locate(v, s.at), facing[uid], s.lift)
  if e.f < 1.0: return
  s.erase("act")
  for part in s.parts: part[0].material_override = g.scape.lone_mat
- stand(s, post(s.at), s.at, facing[uid], s.lift)
+ stand(s, post(s.at, s.sea), s.at, facing[uid], s.lift)
 
 var tick = 0.0
 func advance(delta):
@@ -405,7 +413,7 @@ func advance(delta):
   if not s.has("time"): continue
   s.time += delta
   var f = minf(1.0, s.time / (1.15 if s.has("way") else 0.75))
-  var to = post(s.at)
+  var to = post(s.at, s.sea)
   var v = s.from.lerp(to, smoothstep(0.0, 1.0, f)).normalized()
   if s.has("way"):
    var on = smoothstep(0.0, 1.0, f)

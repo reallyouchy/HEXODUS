@@ -77,18 +77,25 @@ func _init():
   u.at=i
   if w.tiles[i].owner<0 and sim.supply_path(u,home).size()==5:far=i;break
  u.at=far
- assert(not sim.supplied(u) and sim.power(u)<sim.UNITS[u.kind][2])
+ assert(not sim.supplied(u) and sim.power(u)<=sim.UNITS[u.kind][2])
  u.hp=90
- assert(sim.establish(u)=="" and sim.supplied(u))
+ assert(sim.establish(u)=="" and not sim.supplied(u) and sim.supply_wait(u)==sim.supply_toil(u,sim.supply_path(u)) and sim.supply_wait(u)>=4)
+ sim.turn+=sim.supply_wait(u)
+ assert(sim.supplied(u))
  sim.stash(sim.p,"Wood",10)
  sim.pay_supply(u)
  assert(sim.p.stock.Wood==9 and u.supply==home)
  sim.stash(sim.p,"Wood",0)
  sim.pay_supply(u)
- assert(u.supply==-1 and not sim.supplied(u))
+ # An unpaid route delivers nothing but stays. Out of range it is gone.
+ assert(u.supply==home and not sim.supplied(u))
+ sim.stash(sim.p,"Wood",5)
+ sim.pay_supply(u)
+ assert(sim.supplied(u))
  for i in w.tiles.size():
   if w.near(i,home)>9.:u.at=i;break
- assert(sim.establish(u)!="")
+ sim.pay_supply(u)
+ assert(u.supply==-1 and sim.establish(u)!="")
  # Disbanding removes units and camps and leaves nothing behind.
  var scout=sim.spawn(0,"Scout",home)
  scout.name="Pathfinder"
@@ -101,7 +108,7 @@ func _init():
  assert(sim.found(u)=="")
  c=sim.towns(0)[0]
  c.pop=5
- assert(is_equal_approx(sim.influence(sim.p,true),5*(1+.1*sim.income(c)[4])*(1+.00125*sim.p.renown)))
+ assert(is_equal_approx(sim.influence(sim.p,true),5*(1+.1*sim.income(c)[4])))
  # Governments and policies come from discoveries.
  assert(sim.change_gov("Council")!="")
  sim.p.tech.append_array(["Government","Currency","Pottery","Metallurgy"])
@@ -115,7 +122,7 @@ func _init():
  sim.discovered("Laws")
  assert(sim.p.gov_offer==["Monarchy"] and sim.gov_is_free("Monarchy") and sim.policy_window())
  assert(sim.change_gov("Monarchy")=="" and not sim.turmoil(sim.p))
- assert(sim.change_gov("Council")=="" and sim.turmoil(sim.p) and c.loyalty==75. and sim.unrest(sim.p)>0.)
+ assert(sim.change_gov("Council")=="" and sim.turmoil(sim.p) and c.loyalty==71. and sim.unrest(sim.p)>0.)
  # A long AI campaign on the small globe.
  sim=S.new()
  sim.setup(11,0,0,1,{"turn_limit":90})

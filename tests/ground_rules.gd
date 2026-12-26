@@ -1,0 +1,87 @@
+extends SceneTree
+## The road a ship is shown is the road it sails, the deep ocean waits for the Compass, a forecast is what a fight
+## brings, weapons start wars, and nobody earns a fourth prophet.
+const Sim = preload("res://src/simulation.gd")
+const W = preload("res://src/warfare.gd")
+var bad = 0
+func check(ok, what):
+	if ok: return
+	bad += 1
+	print("FAIL ", what)
+
+func _init():
+	var sim = Sim.new()
+	sim.setup(78, 0, 2, {"minors": 2})
+	var p = sim.p
+	var foe = sim.players[1]
+	var t = sim.world.tiles
+	p.war.clear()
+	foe.war.clear()
+	for i in t.size(): p.seen[i] = true
+	p.tech.append_array(["Seafaring", "Sailing"])
+	sim.beasts.clear()
+	sim.cities.clear()
+	sim.units.clear()
+	# Ships and boats: every way that is shown is sailed to its end.
+	var rivers = range(t.size()).filter(func(i): return t[i].get("navigable", false) and sim.passable({"kind": "Galley", "owner": 0, "at": i}, t[i].river))
+	var shores = range(t.size()).filter(func(i): return t[i].kind == "Shallow ocean" and t[i].bio != "Sea ice")
+	var sailed = 0
+	for n in 40:
+		var from = (rivers if n % 2 else shores)[(n * 977) % (rivers if n % 2 else shores).size()]
+		for kind in ["Galley", "Spearmen"]:
+			var near = sim.world.patch(from, 7).filter(func(i): return sim.world.waterway(i) and i != from)
+			if near.is_empty(): continue
+			var goal = near[(n * 31) % near.size()]
+			var u = sim.spawn(0, kind, from)
+			var path = sim.find_path(u, goal)
+			check(not path.any(func(i): return t[i].kind == "Deep ocean"), "a way over the deep ocean before the Compass")
+			if path:
+				u.path = path.duplicate()
+				for turn_ in 60:
+					if not u.has("path"): break
+					u.mp = maxi(0, sim.pace(u) - u.get("travel_debt", 0))
+					u.travel_debt = 0
+					sim.refresh_vision(p)
+					sim.follow(u)
+				check(u.at == goal, "%s stopped at %d on the way from %d to %d: %s" % [kind, u.at, from, goal, sim.halted])
+				sailed += 1
+			sim.units.erase(u)
+	check(sailed > 20, "only %d voyages" % sailed)
+	# The open ocean.
+	var deep = shores.filter(func(i): return t[i].adj.any(func(a): return t[a].kind == "Deep ocean"))[0]
+	var out = t[deep].adj.filter(func(a): return t[a].kind == "Deep ocean")[0]
+	var ship = sim.spawn(0, "Galley", deep)
+	check(not sim.can_move(ship, out), "the deep ocean is open without the Compass")
+	p.tech.append("Compass")
+	check(sim.can_move(ship, out), "the Compass opens nothing")
+	ship.at = out
+	check(sim.in_deep(ship), "no danger at sea")
+	# What the forecast says is what happens.
+	var spot = range(t.size()).filter(func(i): return t[i].kind == "Plains" and not t[i].water and t[i].owner < 0 and t[i].river < 0 and t[i].adj.all(func(a): return t[a].kind == "Plains" and t[a].river < 0))[0]
+	var mine = sim.spawn(0, "Swordsmen", spot)
+	var other = sim.spawn(1, "Spearman", t[spot].adj[0])
+	sim.refresh_vision(p)
+	check("An act of war" in str(W.outlook(sim, mine, other.at)), "no warning of war")
+	sim.provoke(1)
+	check(1 in p.war and 0 in foe.war, "no war")
+	var said = W.outlook(sim, mine, other.at)
+	print(said)
+	var guess = W.forecast(sim, mine, other, false)
+	check(sim.step(mine, other.at) == "" and other.hp == 100 - guess[0] and mine.hp == 100 - guess[1], "the forecast was wrong")
+	# A missile needs no war and starts one.
+	p.war.clear()
+	foe.war.clear()
+	other.hp = 100
+	var rocket = sim.spawn(0, "Cruise missile", spot)
+	check(other.at in sim.Strike.targets(sim, rocket) and sim.Strike.wronged(sim, rocket, other.at) == [1], "a missile finds nothing in peace")
+	check(sim.Strike.launch(sim, rocket, other.at) == "" and 1 in p.war and 0 in foe.war, "a missile started no war")
+	# Three prophets and no more.
+	for k in ["Enheduanna", "Abraham", "Zoroaster"]: sim.Greats.claim(sim, p, k)
+	check(sim.Faiths.sated(sim, p, "Laozi") and not sim.Faiths.sated(sim, p, "Imhotep") and not sim.Faiths.sated(sim, foe, "Laozi"), "prophets are not counted")
+	# Tribute in goods before there is coin.
+	p.tech.erase("Currency")
+	sim.stash(p, "Wood", 12)
+	var camp = {"uid": 3, "tribe": "Test", "level": 1, "loot": 0, "at": spot, "kind": sim.Hordes.CAMP, "hp": 50, "max": 50}
+	check(sim.Hordes.act(sim, p, camp, "Pay tribute") == "" and p.stock.Wood < 12 and camp.paid[0] > sim.turn, "no tribute in goods")
+	print("PASS • ground rules, %d voyages" % sailed if bad == 0 else "%d faults" % bad)
+	quit(int(bad > 0))
