@@ -44,7 +44,7 @@ static func draw(app, d, w, h):
  y += 36
  var all = sim.players.filter(func(f): return f.id == sim.active or sim.towns(f.id))
  all.sort_custom(func(a, b): return a.opinion[id] > b.opinion[id])
- var show = all.slice(0, 4)
+ var show = all.slice(0, 4 if y < 400 else 3)
  if not show.any(func(f): return f.id == sim.active): show[-1] = me
  for f in show:
   var c = Color(sim.CIVS[f.civ][7]).lightened(0.15)
@@ -104,5 +104,6 @@ static func _row(app, at, icon, head, note, color):
  else: app.emblem(at[0], icon, 24, at[1] + 5, 30)
  var long = 22 if head.length() > 52 else 0
  ui.txt(at[0], head, 66, at[1], 382, 22 + long, 15, ui.PALE, false, 0, long > 0)
- ui.txt(at[0], note, 66, at[1] + 20 + long, 382, 20, 13, ui.MUTED)
- at[1] += 45 + long
+ var more = 17 if ui.BODY.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 380 else 0
+ ui.txt(at[0], note, 66, at[1] + 20 + long, 382, 20 + more, 13, ui.MUTED, false, 0, more > 0)
+ at[1] += 45 + long + more

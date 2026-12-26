@@ -17,7 +17,7 @@ static func show(app):
   b.tooltip_text = "%s\n%s" % [s[3], "Opened by " + s[1] if s[1] else "Where every people begins"]
   b.modulate.a = 1.0 if open else 0.55
   ui.icon(b, s[2], 10, 12, 32, ui.GOLD if open else ui.MUTED)
-  ui.txt(b, s[0], 48, 8, 114, 40, 14, ui.PALE, true, 0, true)
+  ui.txt(b, s[0], 48, 5, 114, 46, 14, ui.PALE, true, 0, true)
   ui.txt(b, "Now" if i == at else ("Passed" if open else s[1]), 10, 56, 150, 22, 12, ui.SEA if i == at else ui.MUTED)
  # Prices.
  var left = ui.panel(d, 24, 180, 392, 532, ui.BLUE, ui.LINE, 5, false)

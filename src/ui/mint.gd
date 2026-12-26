@@ -79,7 +79,9 @@ static func make(app, d):
   ui.txt(b, sim.Money.BOONS[k][0], 14, 152, 172, 100, 16, ui.TEXT, false, 1, true)
  if open: ui.btn(d, "Issue the currency", 380, 566, 340, 56, func():
   var why = sim.Money.mint(sim, p, draft.name, draft.sign, draft.boon)
-  if why: app.toast(why)
-  else: app.sfx("discover")
-  app.rebuild(), 1, "", 22, true)
+  if why:
+   app.toast(why)
+   return app.rebuild()
+  app.sfx("discover")
+  app.decided(), 1, "", 22, true)
  else: ui.btn(d, "Needs Fiat Currency", 380, 566, 340, 56, Callable(), 0, "", 20)

@@ -34,7 +34,7 @@ static func box(app, ready):
  var b = ui.panel(app.hud, 18, 116, 266, h, Color("1d585bf2") if met and not going else ui.INK, ui.GOLD if met and not going else ui.LINE, 4)
  b.name = "Research"
  ui.ring(b, 35, 36, 25, lore.done(sim.p, k), ui.SEA, 4.5, lore.contact(sim.p, k))
- ui.icon(b, "../knowledge/" + n.icon, 20, 21, 30, Color(lore.BRANCHES[n.branch]))
+ ui.icon(b, "../knowledge/" + n.icon, 20, 21, 30, ui.SEA)
  ui.btn(b, "", 4, 3, 218, 66, func(): app.tree_sel = k; app.tree_pan = null; app.open("Knowledge"), 2, "Open the knowledge tree")
  var turns = lore.turns(sim, sim.p, k)
  ui.fit(ui.txt(b, k, 70, 8, 152, 28, 17 if k.length() < 15 else 14, ui.PALE, true), 152)
@@ -69,7 +69,7 @@ static func menu(app):
  if k:
   var n = lore.nodes[k]
   ui.ring(d, 38, 42, 28, lore.done(p, k), ui.SEA, 5.0, lore.contact(p, k))
-  ui.icon(d, "../knowledge/" + n.icon, 21, 25, 34, Color(lore.BRANCHES[n.branch]))
+  ui.icon(d, "../knowledge/" + n.icon, 21, 25, 34, ui.SEA)
   ui.fit(ui.txt(d, k, 78, 10, 216, 30, 19, ui.PALE, true), 216)
   var left = lore.turns(sim, p, k)
   ui.txt(d, "%d of %d science   ·   %+.0f%% a turn   ·   %d turn%s" % [roundi(lore.done(p, k) * lore.price(k)), lore.price(k), minf(100.0, lore.share_of(sim, p, k)), left, "" if left == 1 else "s"], 78, 44, 256, 22, 12, ui.SEA)
@@ -114,7 +114,7 @@ static func menu(app):
     else: app.pick_tech(name)
    var b = ui.btn(a, "", 2, y, 304, 66, act, 3 if name == k else 0, tip)
    if done > 0.0 or lore.contact(p, name) > 0.0: ui.ring(b, 25, 33, 19, done, ui.SEA, 3.0, lore.contact(p, name))
-   ui.icon(b, "../knowledge/" + n.icon, 12, 20, 26, Color(lore.BRANCHES[n.branch]) if can else ui.MUTED)
+   ui.icon(b, "../knowledge/" + n.icon, 12, 20, 26, ui.SEA)
    var turns = lore.turns(sim, p, name)
    var cost = "%d science / %d turn%s" % [lore.price(name), turns, "" if turns == 1 else "s"]
    var room = ceilf(ui.BODY.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 4

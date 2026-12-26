@@ -144,7 +144,7 @@ static func show(app):
  ui.txt(d, "Sight  %d" % sim.sight(u), 141, 88, 101, 25, 15, ui.TEXT, false, 2)
  ui.meter(d, 16, 120, 226, float(u.mp) / sim.pace(u), ui.GOLD)
  ui.glyph(d, "Close", 821, 7, 33, 31, app.select.bind(-1), "Deselect", 2, 16)
- ui.txt(d, hint, 276, 7, 544, 30, 14, ui.MUTED)
+ ui.fit(ui.txt(d, hint, 276, 7, 544, 30, 14, ui.MUTED), 540)
  var info = ui.panel(app.hud, 289, 552, 330, 92, ui.INK, ui.GOLD, 4, false)
  info.visible = false
  var info_name = ui.txt(info, "", 14, 7, 302, 25, 17, ui.PALE, true)

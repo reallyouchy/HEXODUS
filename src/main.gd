@@ -980,6 +980,8 @@ func toast(msg):
 
 func open(name):
  ui.trace.call(name)
+ # A notice from before would lie over the words of the new window.
+ if is_instance_valid(notice) and expire < 3.0: notice.queue_free()
  if watching() and name not in ["Menu", "Settings", "Visuals", "Report", "Saves", "Field Guide", "Map"]: return
  if name == "Setup":
   roll_seed()
@@ -2399,9 +2401,18 @@ func focus_city(c):
  rebuild()
 
 var lens_open=false
+## Where the menus and color keys of the small map stand: above it, or to its right while a city, the research list
+## or a trade route fills that place. The second is how far down they reach.
+func beside():
+ if actor: return 396 if routing else 18
+ return 366 if settle or study_open else 18
+func foot():
+ if beside() == 18: return 746 if mini_shut else 620
+ return 644 if actor else 792
+
 func lens_menu():
  var h=LENSES.size()*31+10
- var d=ui.panel(hud,18,(748 if mini_shut else 622)-h,256,h,ui.INK,ui.GOLD)
+ var d=ui.panel(hud,beside(),foot()-h,256,h,ui.INK,ui.GOLD)
  for j in LENSES.size():
   ui.btn(d,LENSES[j],6,6+j*31,244,28,pick_lens.bind(j),3 if j==g.lens else 0,"",15)
 
@@ -2596,6 +2607,7 @@ func heads_up():
  atlas.land_marks.clear()
  atlas.site_marks.clear()
  atlas.site_notes.clear()
+ atlas.placing = placing
  atlas.hush = placing in ["Mine", "Oil well"]
  atlas.people_marks = settle if settle and city_tab == "Population" and actor == null else null
  atlas.route_marks.clear()
@@ -2640,16 +2652,18 @@ func heads_up():
  research_box(ready_techs())
  atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"], ["5fb6ff", "Low coast the sea may take"], ["ff5fa8", "Flooding within turns"], ["2a6ab8", "Under the sea"]]}
- if legends.has(g.lens):
+ # What the colors mean gives way to a menu opened from the small map.
+ var keyed = not map_opts and not lens_open
+ if keyed and legends.has(g.lens):
   var rows = legends[g.lens]
-  var leg = ui.panel(hud, 18, 603 - rows.size() * 24 - 14, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
+  var leg = ui.panel(hud, beside(), foot() - rows.size() * 24 - 12, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
   for j in rows.size():
    var dot = ui.put(leg, ColorRect.new(), 12, 10 + j * 24, 14, 14)
    dot.color = Color(rows[j][0])
    ui.txt(leg, rows[j][1], 34, 4 + j * 24, 214, 24, 13, ui.TEXT)
- if g.lens == 4:
+ if keyed and g.lens == 4:
   var keys = g.HAZARD_COLORS.keys()
-  var leg = ui.panel(hud, 18, 603 - keys.size() * 24 - 14, 256, keys.size() * 24 + 12, ui.INK, ui.LINE)
+  var leg = ui.panel(hud, beside(), foot() - keys.size() * 24 - 12, 256, keys.size() * 24 + 12, ui.INK, ui.LINE)
   var exposed = sim.hazards.summary(sim, p.id)
   for j in keys.size():
    var k = keys[j]
@@ -2676,7 +2690,7 @@ func heads_up():
  turn_dock(todo, label)
  if net.active():
   ui.btn(hud,"Chat",1186,676,236,40,func():chat_open=not chat_open;rebuild(),3 if chat_open else 0,"Talk with the other players")
-  if chat_open: chat_box(hud, 480, 390)
+  if chat_open: chat_box(hud, 596, 390)
  atlas.guiding = actor != null
  atlas.cloud = weather_on
  if actor: preload("res://src/ui/unit.gd").show(self)
@@ -2885,6 +2899,7 @@ func hire(kind):
  if msg: return
  sfx("trade")
  update_map(true)
+ decided()
 
 ## Who will fight for gold, from a ruler's audience.
 func companies():
@@ -3136,6 +3151,13 @@ func ordered():
  if Input.is_key_pressed(KEY_SHIFT): rebuild()
  else: select(-1)
 
+## The last choice of a window has been made, so it closes. Shift keeps it open here as well.
+func decided():
+ if not Input.is_key_pressed(KEY_SHIFT):
+  modal = ""
+  study_open = false
+ rebuild()
+
 func queue_job(k):
  if sim.enqueue(k, settle): ordered()
 
@@ -3181,7 +3203,7 @@ func production():
   var b = ui.btn(a, "", 0, j * 57, 811, 50, set_job.bind(k) if sim.can_queue(k, c) else Callable(), 3 if c.job == k else 0)
   var count = c.get("queue", []).count(k) + int(c.job == k)
   emblem(b, k, 10, 8, 34)
-  ui.txt(b, sim.title(k) + (" ×%d" % count if count else ""), 54, 8, 185, 32, 19, ui.PALE, true)
+  ui.fit(ui.txt(b, sim.title(k) + (" ×%d" % count if count else ""), 54, 8, 185, 32, 19, ui.PALE, true), 183)
   ui.txt(b, detail, 242, 8, 411, 32, 17, Color("ff9783") if missing else ui.TEXT)
   ui.txt(b, str(sim.item_cost(k)) + " industry", 646, 8, 151, 32, 17, ui.SEA, false, 2)
  ui.txt(d, "Built here   /   " + (", ".join(c.built.map(func(b): return sim.title(b))) if c.built else "No buildings yet"), 37, 545, 816, 69, 17, ui.MUTED, false, 0, true)
@@ -3315,6 +3337,7 @@ func knowledge():
  for j in sim.AGES.size() + 1:
   var a = j if j < sim.AGES.size() else -1
   var tab = ui.btn(d, sim.AGES[a] if a >= 0 else "All ages", 24 + j * 83.4, 86, 80, 34, show_age.bind(a), 3 if a == tree_age else 0, ("%d of %d discovered" % [lore.order.filter(func(k): return lore.nodes[k].age == a and k in p.tech).size(), lore.order.filter(func(k): return lore.nodes[k].age == a).size()]) if a >= 0 else "The whole of history at once", 12)
+  ui.fit(tab, 69)
   if a == p.age: ui.block(tab, 6, 30, 68, 2, ui.GOLD)
  ui.btn(d, "Fit", 1130, 17, 84, 36, fit_tree, 0, "Show the whole page")
  var search = ui.put(d, LineEdit.new(), 250, 17, 240, 36, true)
@@ -3334,9 +3357,9 @@ func knowledge():
     return)
  ui.btn(d, "−", 1220, 17, 40, 36, zoom_tree.bind(-0.12), 0, "Zoom out")
  ui.btn(d, "+", 1266, 17, 40, 36, zoom_tree.bind(0.12), 0, "Zoom in")
- var view = ui.put(d, Control.new(), 24, 134, 1020, 604, true)
+ var view = ui.put(d, Control.new(), 24, 134, 1020, 576, true)
  view.clip_contents = true
- ui.panel(view, 0, 0, 1020, 604, Color("12363966"), ui.LINE, 3, false)
+ ui.panel(view, 0, 0, 1020, 576, Color("12363966"), ui.LINE, 3, false)
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
  tree_canvas = canvas
  if tree_pan == null:
@@ -3377,11 +3400,11 @@ func knowledge():
    glows.append(halo)
   var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var fill = {"gold": Color("dfba79"), "ready": Color("2a8f90"), "open": Color("1f6b6e"), "future": Color("173f45")}[look]
-  var edge = {"gold": ui.PALE, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
-  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else 1))
-  var col = {"gold": ui.DARK, "ready": ui.PALE, "open": ui.GOLD, "future": Color("8fb8b5")}[look]
-  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, col)
+  # Every icon is the same teal. The square and its edge tell what is known (gold edge), ready, open or far off.
+  var fill = {"gold": Color("17555a"), "ready": Color("1d6468"), "open": Color("174b51"), "future": Color("12343a")}[look]
+  var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
+  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else (2 if known else 1)))
+  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.SEA)
   ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   if look == "ready": ui.alert(card, 61, 4)
   tree_cards[name] = [card, known, st[1], look == "ready"]
@@ -3401,8 +3424,7 @@ func knowledge():
   beat.tween_method(func(x): for h in glows: h.modulate.a = x, 1.0, 0.3, 0.9).set_trans(Tween.TRANS_SINE)
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
- ui.block(view, 1, 573, 1018, 30, Color("1c6468b0"))
- ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to research", 0, 575, 1020, 25, 13, ui.MUTED, false, 1)
+ ui.txt(d, "Drag to pan    ·    Scroll to zoom    ·    Select twice to research", 24, 713, 1020, 25, 13, ui.MUTED, false, 1)
  tint_tree(ctx)
  tree_dialog = d
  tree_ctx = ctx
@@ -3583,7 +3605,7 @@ func tech_detail(d, ctx, name = ""):
  var box = ui.panel(d, 1056, 134, 300, 604, Color("12363966"), ui.LINE, 3)
  tech_box = box
  ui.block(box, 1, 1, 298, 4, Color(lore.BRANCHES[n.branch]))
- ui.icon(box, "../knowledge/" + n.icon, 16, 16, 48, Color(lore.BRANCHES[n.branch]))
+ ui.icon(box, "../knowledge/" + n.icon, 16, 16, 48, ui.SEA)
  ui.txt(box, name, 74, 5, 220, 48, 16 if name.length() > 15 else 19, ui.PALE, true, 0, true)
  ui.txt(box, n.branch + "   ·   " + sim.AGES[n.age] + " Age", 74, 51, 216, 22, 14, Color(lore.BRANCHES[n.branch]))
  var scroll = ui.put(box, ScrollContainer.new(), 10, 78, 284, 422, true)
@@ -3644,13 +3666,13 @@ func learn_tech(k):
  toast("Research begins: " + k)
  tree_pan = null
  tree_sel = k
- rebuild()
+ decided()
 
 func pick_tech(k):
  sim.p.target = k
  sim.p.suggested = ""
  toast("Goal: " + k)
- rebuild()
+ decided()
 
 const Arms = preload("res://src/heraldry.gd")
 const State = preload("res://src/ui/state.gd")
@@ -3661,7 +3683,7 @@ func culture(): State.culture(self)
 func adopt(kind):
  sim.p.trad[page] = kind
  sfx("camp")
- rebuild()
+ decided()
 
 func legends(): preload("res://src/ui/legends.gd").show(self)
 
@@ -3692,7 +3714,7 @@ func use_person(k):
   return
  sim.use_person(k)
  sfx("discover")
- rebuild()
+ decided()
  var shown = work_scenes()
  if shown:
   close()
@@ -3714,19 +3736,25 @@ func pick_rite(key, value):
 
 ## A scrolling column of choices: [name, effect, icon key or "", state]. States: 0 open, 1 chosen, 2 unavailable.
 func rite_list(d, key, x, y, w, h, rows, act):
- var body = ui.scroll(d, x, y, w, h, rows.size() * 74)
+ # Every row is as tall as the longest words in the list ask for.
+ var tall = 74
+ for r in rows:
+  var high = ui.BODY.get_multiline_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, w - (86 if r[2] else 38), 13).y
+  # A label leaves 3 between its lines.
+  tall = maxi(tall, ceili(high + 3 * roundi(high / ui.BODY.get_height(13))) + 38)
+ var body = ui.scroll(d, x, y, w, h, rows.size() * tall)
  var sc = body.get_parent()
  sc.get_v_scroll_bar().value_changed.connect(func(v): rite_scroll[key] = v)
  (func(): sc.scroll_vertical = rite_scroll.get(key, 0)).call_deferred()
  for j in rows.size():
   var row = rows[j]
-  var b = ui.btn(body, "", 0, j * 74, w - 20, 69, act.bind(row[0]) if row[3] == 0 and act.is_valid() else Callable(), 3 if row[3] == 1 else 0, row[1])
+  var b = ui.btn(body, "", 0, j * tall, w - 20, tall - 5, act.bind(row[0]) if row[3] == 0 and act.is_valid() else Callable(), 3 if row[3] == 1 else 0, row[1])
   var left = 10
   if row[2]:
    ui.icon(b, Emblems.of(row[2]), 9, 14, 40, ui.GOLD if row[3] == 1 else ui.PALE)
    left = 58
   ui.txt(b, row[0], left, 3, w - 28 - left, 25, 15, ui.PALE, false)
-  ui.txt(b, row[1], left, 27, w - 28 - left, 38, 13, ui.SEA if row[3] == 1 else ui.MUTED, false, 0, true)
+  ui.txt(b, row[1], left, 27, w - 28 - left, tall - 36, 13, ui.SEA if row[3] == 1 else ui.MUTED, false, 0, true)
 
 func faith_founding():
  var d = frame("Found a Religion", 1260, 740)
@@ -3776,6 +3804,7 @@ func found_faith():
  sfx("dawn")
  toast(sim.p.faith + " is founded")
  update_map(true)
+ decided()
 
 func faith_view():
  var p = sim.p
@@ -3851,6 +3880,7 @@ func believe(key):
  toast(why if why else "Reformation   ·   your faith now holds " + key)
  if not why: sfx("discover")
  update_map(true)
+ if not why: decided()
 
 var bank_sum = 20
 func bank(n):
@@ -3911,7 +3941,8 @@ func settle_reform(k):
  var msg=sim.change_gov(k)
  if msg:toast(msg);return
  sfx("gavel")
- open("Capital" if sim.p.get("choose_capital",false) else "Government")
+ if sim.p.get("choose_capital",false): open("Capital")
+ else: governed()
 
 func early_policies():
  var msg=sim.open_policies()
@@ -3932,7 +3963,14 @@ func set_gov(k):
   if sim.p.get("choose_capital",false):
    open("Capital")
    return
+  return governed()
  rebuild()
+
+## A government is settled once no policy slot waits for a choice.
+func governed():
+ modal = "Government"
+ if news("Government"): rebuild()
+ else: decided()
 
 ## The first government needs a seat. Every city is listed with what speaks for it.
 func capital_choice():
@@ -3969,7 +4007,8 @@ func settle_capital(at):
 func set_policy(k):
  var msg = sim.policy(k)
  if msg: toast(msg)
- rebuild()
+ if k in sim.p.policies and not msg: governed()
+ else: rebuild()
 
 ## The star system on show, by its name in the galaxy. Empty for our own.
 var system_in = ""
@@ -4903,7 +4942,8 @@ func intelligence():
 func send_agent(k):
  var msg = sim.statecraft.assign(sim, sim.p, sim.p.id if k == "Counter-intelligence" else spy_target, k)
  toast(msg if msg else k + " begins")
- rebuild()
+ if not msg and sim.statecraft.free_agents(sim, sim.p) <= 0: decided()
+ else: rebuild()
 
 const Legends = preload("res://src/ui/legends.gd")
 const Depot = preload("res://src/depot.gd")
@@ -4938,11 +4978,12 @@ func council_leave():
  walking_out = false
  sim.statecraft.leave(sim, sim.p.id)
  sfx("gavel")
- rebuild()
+ decided()
 func council_return():
  var msg = sim.statecraft.ask_back(sim, sim.p.id)
  toast(msg if msg else "The hall votes on it at the next session")
- rebuild()
+ if msg: rebuild()
+ else: decided()
 func council_accuse(id):
  var msg = sim.statecraft.accuse(sim, sim.p.id, id)
  toast(msg if msg else "The hall votes on it at the next session")
@@ -5089,8 +5130,10 @@ func save_info(slot):
 
 func save_slot(slot):
  ui.trace.call("save " + slot)
- toast("Saved to " + slot.replace("slot", "slot ") if sim.save_game(slot) else "Save failed")
- rebuild()
+ var kept = sim.save_game(slot)
+ toast("Saved to " + slot.replace("slot", "slot ") if kept else "Save failed")
+ if kept: decided()
+ else: rebuild()
 
 func load_slot(slot):
  ui.trace.call("load " + slot)
@@ -5944,7 +5987,7 @@ func map_options():
   ["Hex grid", g.grid > 0.0, func(): g.grid = 0.0 if g.grid > 0.0 else 0.28; g.terrain_mat.set_shader_parameter("grid", g.grid)],
   ["Weather fronts", weather_on, func(): weather_on = not weather_on; g.weather_on = weather_on; g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())]]
  var h = rows.size() * 36 + 12
- var d = ui.panel(hud, 18, (748 if mini_shut else 622) - h, 256, h, ui.INK, ui.LINE)
+ var d = ui.panel(hud, beside(), foot() - h, 256, h, ui.INK, ui.LINE)
  for j in rows.size():
   var r = rows[j]
   var b = ui.btn(d, "", 6, 6 + j * 36, 244, 33, func(): r[2].call(); rebuild(), 3 if r[1] else 0)

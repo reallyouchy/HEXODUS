@@ -24,7 +24,7 @@ static func show(app):
   field.add_theme_font_override("font", ui.BODY)
   field.add_theme_font_size_override("font_size", 20)
   field.text_changed.connect(func(t): draft = t)
-  ui.btn(d, "Launch it to the world", 330, 420, 340, 56, act.bind(app, func(): return L.launch(sim, p, draft)), 1, "", 21, true)
+  ui.btn(d, "Launch it to the world", 330, 420, 340, 56, act.bind(app, func(): return L.launch(sim, p, draft), true), 1, "", 21, true)
   return
  var c = L.coin(sim)
  var now = L.price(sim)
@@ -61,8 +61,9 @@ static func show(app):
  ui.btn(right, "Stop mining" if on else "Start mining", 20, 336, 316, 44, act.bind(app, func(): p.mining = not on; return ""), 4 if on else 1)
  if c.founder == p.id: ui.txt(right, "Founder's fees   ·   +%d gold a turn" % L.fees(sim, p), 20, 396, 316, 26, 15, ui.SEA)
 
-static func act(app, what):
+static func act(app, what, last = false):
  var why = what.call()
  if why: app.toast(why)
  else: app.sfx("trade")
- app.rebuild()
+ if last and not why: app.decided()
+ else: app.rebuild()
