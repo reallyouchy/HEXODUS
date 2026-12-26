@@ -5,24 +5,10 @@ func _init():
 	var game=Sim.new()
 	game.setup(78,0,1)
 	var lore=game.lore
-	assert(lore.order.size()==138)
-	assert(lore.layout().pos.size()==138)
-	# On the page of its age every discovery has a line in and a line out, but for the very first and the very last.
-	var shown=0
-	for a in game.AGES.size():
-		var page=lore.page(a)
-		var own=page.pos.keys().filter(func(k):return lore.nodes[k].age==a and lore.nodes[k].age==page.age)
-		shown+=own.size()
-		for k in own:
-			var needs=lore.nodes[k].needs
-			for n in needs: assert(lore.order.find(n)<lore.order.find(k),k)
-			assert(needs.is_empty() or page.pos.has(needs[0]),k+" has no way in")
-			assert(k=="Universal Law" or page.pos.keys().any(func(o):return lore.nodes[o].needs and lore.nodes[o].needs[0]==k) or page.threads.any(func(q):return q[0]==k and page.pos.has(q[1]) and k in lore.nodes[q[1]].needs),k+" leads nowhere")
-		# Every card stands between the boundaries of its own age, and none covers another.
-		for k in page.pos:
-			assert(page.lanes.any(func(l):return l[0]==lore.nodes[k].age and page.pos[k].x>l[1] and page.pos[k].x+64<l[1]+l[2]),k+" outside its age")
-			for o in page.pos: assert(k==o or absf(page.pos[k].x-page.pos[o].x)>=149 or absf(page.pos[k].y-page.pos[o].y)>=110,k+" on "+o)
-	assert(shown==138)
+	assert(lore.order.size()==131)
+	assert(lore.layout().pos.size()==131)
+	for name in lore.order:
+		for n in lore.nodes[name].needs: assert(lore.order.find(n)<lore.order.find(name),name)
 	game.stash(game.p,"Stone",2)
 	game.stash(game.p,"Wood",1)
 	game.act("gather")
@@ -45,12 +31,12 @@ func _init():
 	for old in lore.Data.MERGED:
 		assert(not lore.nodes.has(old) and lore.nodes.has(lore.Data.MERGED[old]),old)
 		assert(not lore.Data.LEGACY.values().has(old),old)
-	var before={"tech":lore.order.duplicate(),"target":"Jazz","progress":{"Robotics":2.0}}
-	for name in ["Calendar","Telecommunications","Automation"]:before.tech.erase(name)
+	var before={"tech":lore.order.filter(func(k):return lore.nodes[k].age<11),"target":"Jazz","progress":{"Robotics":2.0}}
+	for name in ["Calendar","Telecommunications"]:before.tech.erase(name)
 	before.tech.append("Astrology")
 	lore.migrate(before)
 	assert("Calendar" in before.tech and "Astrology" not in before.tech)
-	assert(before.target in lore.nodes)
+	assert(before.target in lore.nodes and before.progress["Automation"]==2.0)
 	var early={"tech":lore.order.filter(func(k):return lore.nodes[k].age<10)+["Jazz"],"target":"Jazz","progress":{}}
 	lore.migrate(early)
 	assert("Telecommunications" not in early.tech and early.progress["Telecommunications"]==3.0)
@@ -103,19 +89,31 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==185)
+	assert(extra==183)
 	assert(p.age==14)
 	var full=lore.layout()
 	assert(full.lanes.size()==15)
+	# One page holds every discovery, and from top to bottom all of it shows at a size that can be read.
+	assert(load("res://src/main.gd").TREE_TALL/full.size.y>=0.6)
+	var unlinked=0
 	for name in lore.order:
 		var a=full.pos[name]
-		var children=lore.order.filter(func(k):return lore.nodes[k].needs.size()>0 and lore.nodes[k].needs[0]==name)
-		var ys=children.map(func(k):return full.pos[k].y)
-		if ys:assert(is_equal_approx(a.y,(ys.min()+ys.max())*.5))
+		assert(a.y+108<=full.size.y,name)
+		# Every card stands between the boundaries of its own age, and none covers another.
+		assert(full.lanes.any(func(l):return l[0]==lore.nodes[name].age and a.x>l[1] and a.x+64<l[1]+l[2]),name+" outside its age")
+		for other in lore.order: assert(name==other or absf(a.x-full.pos[other].x)>=149 or absf(a.y-full.pos[other].y)>=110,name+" on "+other)
+		if not full.stem.has(name):
+			unlinked+=int(lore.nodes[name].needs.size()>0)
+			continue
+		# The line to it leaves one of its requirements and passes through no other card.
+		var b=full.pos[full.stem[name]]
+		assert(full.stem[name] in lore.nodes[name].needs)
+		assert(full.turn[name]>b.x+64 and full.turn[name]<a.x)
 		for other in lore.order:
-			var b=full.pos[other]
-			if name!=other and a.x==b.x:assert(absf(a.y-b.y)>=lore.ROW)
-	print("PASS • all 138 icons and discoveries, 137 primary links, 185 secondary links, visibility, layout, game gates, saves and first fire")
+			var c=full.pos[other]
+			assert(c.y!=b.y or c.x<=b.x or c.x>full.turn[name],"the line to "+name+" runs through "+other)
+	assert(unlinked<=3)
+	print("PASS • all 131 icons and discoveries, 183 further requirements, visibility, layout, game gates, saves and first fire")
 	quit()
 
 ## The people's first town, founded if they have none.

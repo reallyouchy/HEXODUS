@@ -189,7 +189,7 @@ func cost_text(name): return "%d science" % price(name)
 ## What a discovery costs in science, and nothing else. Early ones take a small band a turn or two; the last
 ## ones ask a great nation's whole output for several turns.
 const EARLY = {"Hunting & Gathering": 2, "Stone Tools": 3, "Fire": 4}
-const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 380, 560, 1430, 2220, 4270, 4800, 7500]
+const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 470, 560, 1600, 2540, 4440, 4800, 7600]
 func price(name):
  if EARLY.has(name): return EARLY[name]
  var n = nodes[name]
@@ -281,109 +281,174 @@ func advance(sim, f):
   found.append(goal)
  return found
 
-## The whole forest, from the first hunt to the last star. Same-age requirements move the child right,
-## while only the primary parent determines its vertical position.
+## The whole tree on one page. Every age is a lane, every requirement of the same age moves a card right, and no
+## column holds more rows than the height of the window shows.
 const COLUMN = 184.0
-const ROW = 120.0
+const ROW = 112.0
 const GAP = 36.0
+const ROWS = 8
+const STACK = 5
+var chart = {}
 
-func earlier(a, b):
- var x = nodes[a]
- var y = nodes[b]
- if x.branch != y.branch: return x.branch == "Science"
- if x.age != y.age: return x.age < y.age
- return a.naturalnocasecmp_to(b) < 0
-
-## Branches side by side, each moved down until it clears the ones above it in every column they share.
-func pack(names, from, kids, column):
- var out = {"rows": {}, "low": {}, "high": {}, "heads": []}
- for name in names:
-  var one = pack(kids[name], column[name], kids, column)
-  var y = (one.heads[0] + one.heads[-1]) * 0.5 if one.heads else 0.0
-  one.rows[name] = y
-  # The line that leads to it takes room as well.
-  for c in range(from + 1, column[name] + 1):
-   one.low[c] = y
-   one.high[c] = y
-  var shift = 0.0 if out.heads.is_empty() else -INF
-  for c in one.low: if out.high.has(c): shift = maxf(shift, out.high[c] + 1.0 - one.low[c])
-  if shift == -INF: shift = 0.0
-  for n in one.rows: out.rows[n] = one.rows[n] + shift
-  for c in one.low:
-   out.low[c] = minf(out.low.get(c, INF), one.low[c] + shift)
-   out.high[c] = maxf(out.high.get(c, -INF), one.high[c] + shift)
-  out.heads.append(y + shift)
- return out
-
-## On the page of one age ("age_shown") the other ages stand closer. Every requirement of the same age moves a card right,
-## whether or not its line is drawn: Trade stands after Shelter as well as after Language.
-func layout(names = order, age_shown = -1):
- var kids = {}
- var roots = []
- var sub = {}
- var widths = {}
- for name in names:
-  var n = nodes[name]
-  var parent = n.needs[0] if n.needs else ""
-  kids[name] = []
-  if kids.has(parent): kids[parent].append(name)
-  else: roots.append(name)
-  var depth = 0
-  for dep in n.needs:
-   if sub.has(dep) and nodes[dep].age == n.age: depth = maxi(depth, sub[dep] + 1)
-  sub[name] = depth
-  widths[n.age] = maxi(widths.get(n.age, 0), depth + 1)
- var starts = {}
- var lanes = []
- var x = 0.0
- for age in widths:
-  starts[age] = x
-  var gap = GAP if age_shown < 0 or age == age_shown else 0.0
-  var width = widths[age] * COLUMN + gap
-  lanes.append([age, x, width])
-  x += width
- # Every branch is drawn as close to its neighbours as its own outline allows, column by column.
- var first = {}
- var sum = 0
- for age in widths:
-  first[age] = sum
-  sum += widths[age]
+func layout():
+ if chart: return chart
  var column = {}
- for name in sub: column[name] = first[nodes[name].age] + sub[name]
- roots.sort_custom(earlier)
- var forest = pack(roots, -1, kids, column)
- var rows = forest.rows
- var top = rows.values().min()
- for name in rows: rows[name] -= top
- var count = rows.values().max() + 1.0
+ var lanes = []
+ var edge = 0
+ for age in nodes[order[-1]].age + 1:
+  var width = stand(age, edge, column)
+  lanes.append([age, edge * COLUMN + GAP * age, width * COLUMN + GAP])
+  edge += width
+ var stem = stems(column, edge)
+ var row = settle_rows(column, stem, edge)
  var pos = {}
- for name in sub:
-  pos[name] = Vector2(starts[nodes[name].age] + (GAP / 2.0 if age_shown < 0 or nodes[name].age == age_shown else 0.0) + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
- return {"pos": pos, "lanes": lanes, "size": Vector2(x, 48 + ROW * count)}
+ for name in order: pos[name] = Vector2((column[name] + 0.5) * COLUMN + GAP * (nodes[name].age + 0.5) - 32, 52 + ROW * row[name])
+ chart = {"pos": pos, "lanes": lanes, "stem": stem, "turn": turns_of(pos, stem), "size": Vector2(lanes[-1][1] + lanes[-1][2], 48 + ROW * ROWS)}
+ return chart
 
-## The discovery a card points on to: one that grows straight from it when there is one, otherwise any that asks for it.
-func onward(name):
- for k in order: if nodes[k].needs and nodes[k].needs[0] == name: return k
- var next = leads_to(name)
- return next[0] if next else ""
-
-## One age with its nearest kin: each of its discoveries, the first requirement of each and one that each leads to.
-## Kin from other ages stand in the columns of their own age. "threads" are the ways on that are not a first requirement.
-func page(age):
+## Gives the discoveries of one age their columns, from "edge" on, those with the longest way still to go first.
+## Returns how many columns the age takes.
+func stand(age, edge, column):
  var own = order.filter(func(k): return nodes[k].age == age)
- var shown = {}
- var threads = []
- for name in own:
-  shown[name] = true
-  if nodes[name].needs: shown[nodes[name].needs[0]] = true
-  var next = onward(name)
-  if not next or own.any(func(o): return nodes[o].needs and nodes[o].needs[0] == name): continue
-  shown[next] = true
-  if nodes[next].needs[0] != name: threads.append([name, next])
- var out = layout(order.filter(func(k): return shown.has(k)), age)
- out.age = age
- out.threads = threads
- return out
+ var ahead = {}
+ for i in range(own.size() - 1, -1, -1):
+  ahead[own[i]] = 0
+  for k in own: if own[i] in nodes[k].needs: ahead[own[i]] = maxi(ahead[own[i]], ahead[k] + 1)
+ var at = edge
+ while own:
+  var ready = own.filter(func(k): return nodes[k].needs.all(func(d): return nodes[d].age < age or column.get(d, at) < at))
+  ready.sort_custom(func(a, b): return ahead[a] > ahead[b] if ahead[a] != ahead[b] else order.find(a) < order.find(b))
+  for k in ready.slice(0, STACK):
+   column[k] = at
+   own.erase(k)
+  at += 1
+ return at - edge
+
+## The last column that the line out of each discovery has to reach.
+func reach(column, stem):
+ var far = {}
+ for name in stem: far[stem[name]] = maxi(far.get(stem[name], 0), column[name])
+ return far
+
+func crowd(column, far, wide):
+ var full = []
+ full.resize(wide)
+ full.fill(0)
+ for name in column:
+  full[column[name]] += 1
+  for c in range(column[name] + 1, far.get(name, 0)): full[c] += 1
+ return full
+
+## The one requirement each card is joined to by a drawn line: the nearest, unless another keeps the columns emptier.
+## Where lines and cards together still outgrow the rows, the longest line is left out. Its card names the requirement.
+func stems(column, wide):
+ var stem = {}
+ for name in order:
+  for d in nodes[name].needs: if not stem.has(name) or column[d] > column[stem[name]]: stem[name] = d
+ var weigh = func():
+  var sum = 0.0
+  for n in crowd(column, reach(column, stem), wide): sum += pow(n, 4)
+  for name in stem: sum += 0.01 * (column[name] - column[stem[name]]) + 3.0 * nodes[name].needs.find(stem[name])
+  return sum
+ var best = weigh.call()
+ for sweep in 3:
+  var before = best
+  for name in stem:
+   for d in nodes[name].needs:
+    var old = stem[name]
+    if d == old: continue
+    stem[name] = d
+    var sum = weigh.call()
+    if sum < best - 0.000001: best = sum
+    else: stem[name] = old
+  if best == before: break
+ while true:
+  var far = reach(column, stem)
+  var full = crowd(column, far, wide)
+  var c = full.find_custom(func(n): return n > ROWS)
+  if c < 0: return stem
+  var longest = ""
+  for p in far: if column[p] < c and far[p] > c and (longest == "" or far[p] - column[p] > far[longest] - column[longest]): longest = p
+  if longest == "": return stem
+  for name in stem.keys(): if stem[name] == longest and column[name] == far[longest]: stem.erase(name)
+
+## Rows for the cards. A card and the line that runs on from it hold one row, which nothing else enters. Starting next
+## to their requirements, cards trade places for as long as that makes the lines shorter or keeps them apart.
+func settle_rows(column, stem, wide):
+ var far = reach(column, stem)
+ var cards = []
+ var lines = []
+ for c in wide:
+  cards.append(order.filter(func(k): return column[k] == c))
+  lines.append(order.filter(func(k): return column[k] < c and far.get(k, 0) > c))
+ var row = {}
+ for c in wide:
+  var used = lines[c].map(func(k): return row[k])
+  for name in cards[c]:
+   var want = row[stem[name]] if stem.has(name) else ROWS / 2
+   var best = -1
+   for r in maxi(ROWS, used.size() + 1): if r not in used and (best < 0 or absi(r - want) < absi(best - want)): best = r
+   row[name] = best
+   used.append(best)
+ var last = {}
+ for name in order: last[name] = maxi(column[name], far.get(name, 0) - 1)
+ # What the lines between one column and the next cost: their length, and every place where two of them meet.
+ var tangle = func(c):
+  var cost = 0.0
+  var spans = {}
+  for name in cards[c]:
+   if not stem.has(name): continue
+   var a = row[stem[name]]
+   var b = row[name]
+   if a != b: cost += 1.0 + 0.8 * absi(a - b)
+   var span = spans.get_or_add(stem[name], [a, a])
+   span[0] = mini(span[0], b)
+   span[1] = maxi(span[1], b)
+  var from = spans.keys()
+  for i in from.size():
+   var a = spans[from[i]]
+   for j in range(i + 1, from.size()): if a[0] <= spans[from[j]][1] and spans[from[j]][0] <= a[1]: cost += 5.0
+   for k in lines[c]: if k != from[i] and a[0] < row[k] and row[k] < a[1]: cost += 1.5
+  return cost
+ var touched = func(name, into):
+  for c in range(column[name], mini(last[name] + 2, wide)): into[c] = true
+ var holders = func(r, name): return order.filter(func(k): return k != name and row[k] == r and last[k] >= column[name] and column[k] <= last[name])
+ for sweep in 12:
+  var moved = false
+  for name in order:
+   for r in ROWS:
+    var old = row[name]
+    if r == old: continue
+    var there = holders.call(r, name)
+    if there.size() > 1 or there and holders.call(old, there[0]) != [name]: continue
+    var spots = {}
+    touched.call(name, spots)
+    if there: touched.call(there[0], spots)
+    var before = 0.0
+    for c in spots: before += tangle.call(c)
+    row[name] = r
+    if there: row[there[0]] = old
+    var after = 0.0
+    for c in spots: after += tangle.call(c)
+    if after < before - 0.000001: moved = true
+    else:
+     row[name] = old
+     if there: row[there[0]] = r
+  if not moved: break
+ return row
+
+## Where the line to each card turns up or down. Lines from different cards turn side by side, never on one another.
+func turns_of(pos, stem):
+ var gaps = {}
+ for name in stem:
+  var from = gaps.get_or_add(pos[name].x, [])
+  if stem[name] not in from: from.append(stem[name])
+ var turn = {}
+ for name in stem:
+  var from = gaps[pos[name].x]
+  from.sort_custom(func(a, b): return pos[a].y < pos[b].y)
+  turn[name] = pos[name].x - 60.0 + (from.find(stem[name]) - (from.size() - 1) * 0.5) * 11.0
+ return turn
 
 func suggest(sim, f):
  var ctx = context(sim, f)

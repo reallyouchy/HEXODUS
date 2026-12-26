@@ -14,7 +14,7 @@ const ROWS = {
 "Harvest festival": ["Agriculture", 24, "+6 culture, and this city grows more loyal", {}, "", false],
 "Public works": ["Masonry", 34, "+25 loyalty here, and wounds to the walls are mended", {"Stone": 3}, "", false],
 "World's fair": ["Mechanization", 150, "+40 culture and +60 tourism", {"Steel": 3}, "", false],
-"Seed vault": ["Genetics", 160, "Plague and famine do half the harm to your people, for good", {"Steel": 3}, "", false],
+"Seed vault": ["Ecology", 160, "Plague and famine do half the harm to your people, for good", {"Steel": 3}, "", false],
 "Clean skies": ["Renewble Energy", 200, "Cools the planet by a fifth of a degree", {"Aluminium": 3}, "", false],
 "Atmospheric cooling": ["Climate Control", 220, "Draws 0.03° of warming out of the sky each turn, for good. Twice that with Planetary Engineering", {"Aluminium": 3}, "", false],
 "Weather control": ["Climate Control", 200, "Storms, floods, fires and droughts strike your cities a quarter as often and a grade weaker, for good", {"Aluminium": 3}, "", false],

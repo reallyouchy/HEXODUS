@@ -6,7 +6,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## New in the knowledge tree
 
-- **A thinner tree.** 27 of the 165 discoveries joined a neighbour in the Bronze, Industrial, Information and Planetary ages, which leaves 138. The neighbour now gives what they gave, from units and policies to lasting bonuses. Discoveries in those four ages cost more, so the whole tree asks for as much science as before.
+- **A thinner tree.** 34 of the 165 discoveries joined a neighbour, mostly in the Bronze, Late Middle, Industrial, Information and Planetary ages, which leaves 131. The neighbour now gives what they gave, from units and policies to lasting bonuses. Discoveries in those ages cost more, so the whole tree asks for as much science as before.
+- **One page.** The tree has no age tabs any more. All discoveries stand on one page that opens on your own age with every row in view; drag it sideways to move through history. **Fit** shows the whole of it at once, and pressed again returns to reading size. A line joins each card to its nearest requirement, and the chosen card shows all of its requirements.
 - **Entering an age.** The first discovery you finish from an age takes you into it, in every age up to the last. If one carries you past an age, you still choose a tradition for the age you passed.
 - **Things come in their time.** Units, buildings, wonders and improvements that opened too early or too late moved to a discovery of their own age. Lumber mills now need Metallurgy, frigates need Cartography, ironclads and riflemen need Steel, and each people builds its own special building once it knows the craft behind it.
 - **Eras.** Only a new era plays a scene: Ancient (from Copper), Middle (from Early Middle), Modern (from Early Modern) and Space (from Planetary). Any other new age is named in the message about your discovery.
@@ -52,7 +53,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Attacks shown between turns.** The view goes to each fight in turn. Skip, Escape, Space or Enter passes over the rest.
 - **A fight for every unit.** Each unit on the ground, at sea and in the air has its own way of attacking. A red arc shows a ranged strike before you order it.
 - **Economy menu.** Shows the kind of economy you have, from barter to stellar, and only what applies to it: goods and routes under barter, then prices, the bank and coins as you discover them, and the economic disasters that can strike you now.
-- **Knowledge by age.** The tree has a tab for each age. A discovery needs earlier discoveries and nothing else, and each one unlocks something.
+- **Knowledge.** A discovery needs earlier discoveries and nothing else, and each one unlocks something.
 - **The council in half a circle.** Civilizations sit on the left, city states on the right.
 - **Hunter-gatherers.** One action, Hunt and gather, heals the band by the food of its tile. Beyond your borders a band needs a supply line.
 - **Moving.** Select a unit and press Move, or right click, to send it.
