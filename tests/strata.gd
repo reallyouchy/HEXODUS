@@ -73,12 +73,15 @@ func run():
 	var list = w.tiles[a].strata
 	check(list.size() == 2 and list[0].what == "Farm" and list[1].what == "Mine", "two layers")
 	check(list[0].how.begins_with("built over") and list[1].how == "burned by raiders", "how they ended: %s" % [list])
-	# Too young to open, then old enough.
+	# What an age left can be dug from the next one on, however many turns go by.
 	if not sim.has("Archeology"): p.tech.append("Archeology")
 	var digger = sim.spawn(0, "Archeologist", a)
 	digger.mp = 2
-	check(sim.Treasures.excavate(sim, digger) != "", "young layers stay shut")
-	sim.turn += 40
+	p.age = list.map(func(q): return q.age).min()
+	sim.turn += 200
+	check(sim.Treasures.excavate(sim, digger).begins_with("These remains are too young"), "layers of our own age stay shut")
+	sim.turn -= 200
+	p.age += 1
 	check(a in sim.Treasures.sites(sim, p), "known site")
 
 	# A destroyed city leaves itself and what was in it.
@@ -94,8 +97,10 @@ func run():
 	for k in ["Agriculture", "Writing", "Bronze", "Masonry"]: for f in [p, sim.players[1]]: if k not in f.tech: f.tech.append(k)
 	sim.players[1].age = 4
 	S.town_fell(sim, lost, "razed in war")
-	sim.turn += 30
-	var l = S.top(sim, there)
+	p.age = 4
+	check(S.top(sim, p, there) == null, "a town of our own age stays shut")
+	p.age = 5
+	var l = S.top(sim, p, there)
 	check(l and l.what == "Oldtown" and l.size == 3 and "Library" in l.held, "city layer")
 
 	# What is found goes straight to a museum.
@@ -142,7 +147,8 @@ func run():
 	R.state(p).built[body] = []
 	S.sky_survey(sim)
 	check(S.sky(sim, body).size() == 1, "a lost base in space: %s" % [sim.options.get("sky_strata")])
-	sim.turn += 20
+	check(S.sky_top(sim, p, body) == null, "a base of our own age stays shut")
+	p.age = 13
 	var u = sim.spawn(0, "Archeologist", c.at)
 	sim.units.erase(u)
 	R.state(p).fleet.append({"unit": u, "at": body, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
@@ -170,8 +176,8 @@ func run():
 	# Three fights at one place in the dark leave a battlefield, as they do on the ground, and other peoples dig there.
 	for k in 3: S.sky_blood(sim, body, 0, 1)
 	check(S.sky(sim, body).back().what == "Battlefield", "battlefield in space")
-	sim.turn += 25
 	var other = sim.players[1]
+	other.age = 14
 	R.state(other).fleet.append({"unit": u.duplicate(true), "at": body, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
 	other.war.clear()
 	S.sky_think(sim, other, R.state(other).fleet.back())
