@@ -92,8 +92,7 @@ func run():
 	assert(sim.Treasures.sites(sim,p,"Archeologist").is_empty())
 	if not sim.has("Archeology"):p.tech.append("Archeology")
 	var ruin=range(sim.world.tiles.size()).filter(func(i):return sim.world.tiles[i].kind=="Plains" and sim.world.tiles[i].owner<0 and not sim.city_at(i) and not sim.post_at(i))[0]
-	sim.world.tiles[ruin].strata=[{"what":"Earth mound","trade":"faith","age":0,"from":0,"turn":sim.turn-30,"who":0,"how":"left","size":1,"gov":"","faith":""}]
-	p.age=maxi(p.age,2)
+	sim.world.tiles[ruin].strata=[{"what":"Earth mound","trade":"faith","age":0,"from":0,"turn":sim.turn-40,"who":0,"how":"left","size":1,"gov":"","faith":""}]
 	var digs=sim.Treasures.sites(sim,p,"Archeologist")
 	print("dig sites ",digs.size()," fossils ",sim.Treasures.sites(sim,p,"Paleontologist").size())
 	var digger=sim.spawn(0,"Archeologist",digs[0])
