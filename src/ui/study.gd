@@ -91,7 +91,7 @@ static func menu(app):
  var cheap = func(a, b): return lore.price(a) * (1.0 - lore.done(p, a)) < lore.price(b) * (1.0 - lore.done(p, b))
  ready.sort_custom(cheap)
  waits.sort_custom(cheap)
- var a = ui.scroll(d, 8, 124, 328, tall - 132, (32 + ready.size() * 80 if ready else 0) + (32 + waits.size() * 80 if waits else 0) + 8)
+ var a = ui.scroll(d, 8, 124, 328, tall - 132, (32 + ready.size() * 70 if ready else 0) + (32 + waits.size() * 70 if waits else 0) + 8)
  var y = 0
  for grp in [["Ready to study", ready], ["After an earlier discovery", waits]]:
   if not grp[1]: continue
@@ -112,17 +112,18 @@ static func menu(app):
     app.study_open = false
     if can: app.learn_tech(name)
     else: app.pick_tech(name)
-   var b = ui.btn(a, "", 2, y, 304, 76, act, 3 if name == k else 0, tip)
-   if done > 0.0 or lore.contact(p, name) > 0.0: ui.ring(b, 25, 30, 19, done, ui.SEA, 3.0, lore.contact(p, name))
-   ui.icon(b, "../knowledge/" + n.icon, 12, 17, 26, Color(lore.BRANCHES[n.branch]) if can else ui.MUTED)
-   ui.fit(ui.txt(b, name, 46, 3, 172, 24, 15, ui.PALE if can else ui.TEXT), 172)
+   var b = ui.btn(a, "", 2, y, 304, 66, act, 3 if name == k else 0, tip)
+   if done > 0.0 or lore.contact(p, name) > 0.0: ui.ring(b, 25, 33, 19, done, ui.SEA, 3.0, lore.contact(p, name))
+   ui.icon(b, "../knowledge/" + n.icon, 12, 20, 26, Color(lore.BRANCHES[n.branch]) if can else ui.MUTED)
    var turns = lore.turns(sim, p, name)
-   ui.txt(b, "%d turn%s" % [turns, "" if turns == 1 else "s"], 218, 3, 80, 24, 13, ui.SEA if can else ui.MUTED, false, 2)
+   var cost = "%d science / %d turn%s" % [lore.price(name), turns, "" if turns == 1 else "s"]
+   var room = ceilf(ui.BODY.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 4
+   ui.txt(b, cost, 298 - room, 4, room, 24, 12, ui.SEA if can else ui.MUTED, false, 2)
+   ui.fit(ui.txt(b, name, 46, 3, 246 - room, 24, 15, ui.PALE if can else ui.TEXT), 246 - room)
    var next = lore.leads_to(name)
    ui.fit(ui.txt(b, "Unlocks  " + ", ".join(opens) if opens else n.opens, 46, 27, 250, 20, 11, ui.GOLD if opens else ui.MUTED), 250)
    ui.fit(ui.txt(b, "Leads to  " + ", ".join(next) if next else "The end of its line", 46, 45, 250, 20, 11, ui.SEA if next else ui.MUTED), 250)
-   ui.txt(b, "%d science" % lore.price(name), 46, 61, 120, 14, 10, ui.MUTED)
-   y += 80
+   y += 70
  var sc = a.get_parent()
  sc.get_v_scroll_bar().value_changed.connect(func(x): app.study_scroll = x)
  (func(): if is_instance_valid(sc): sc.scroll_vertical = app.study_scroll).call_deferred()
