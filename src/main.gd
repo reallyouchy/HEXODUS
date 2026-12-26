@@ -2525,7 +2525,7 @@ func top_bar():
  var tips = {"Economy": "Economy   ·   %s, prices, the bank and what may go wrong" % sim.Economy.STAGES[sim.Economy.stage(sim, p)][0].to_lower(), "Environment": "Environment   ·   climate, carbon and disasters", "Legends": "Great people and the museum"}
  var x = 18
  for k in shown:
-  ui.square(hud, k, sim.Economy.STAGES[sim.Economy.stage(sim, p)][2] if k == "Economy" else k, x, 61, 48, 46, toggle_views if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 27)
+  ui.square(hud, k, k, x, 61, 48, 46, toggle_views if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 27)
   if k == "Space" and views_open: RealmUI.views(self, x)
   if news(k): ui.alert(hud, x + 45, 65)
   var kept = p.people.size() if k == "Legends" else 0
@@ -3047,11 +3047,11 @@ func city_production(d, c, v):
   var short = sim.lacking(c, c.job) if not sim.paid(c, c.job) else {}
   var doing = sim.order_name(c.job)
   var bound = " to " + sim.city_at(sim.order_site(c.job)).name if sim.Highways.link(doing) and sim.city_at(sim.order_site(c.job)) else ""
-  ui.ring(now, 28, 26, 20, float(sim.progress(c)) / maxf(1.0, sim.city_cost(c, c.job)), ui.SEA, 4.0)
-  emblem(now, doing, 16, 14, 24)
-  ui.fit(ui.txt(now, sim.title(doing), 58, 3, 210, 26, 17, ui.PALE, true), 208)
+  emblem(now, doing, 8, 3, 28)
+  ui.fit(ui.txt(now, sim.title(doing), 42, 3, 140, 26, 17, ui.PALE, true), 140)
+  ui.meter(now, 10, 36, 292, float(sim.progress(c)) / maxf(1.0, sim.city_cost(c, c.job)))
   if short: ui.txt(d, "Needs " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])), 14, y + 51, 312, 20, 12, Color("ff9783"), false, 1)
-  ui.txt(now, turns_left(sim.city_cost(c, c.job) - sim.progress(c), max(1, v[1])) + " left", 58, 27, 210, 22, 14, ui.SEA)
+  ui.txt(now, turns_left(sim.city_cost(c, c.job) - sim.progress(c), max(1, v[1])) + " left", 184, 5, 90, 24, 14, ui.SEA, false, 2)
   ui.glyph(now, "Close", 278, 4, 28, 24, func(): sim.cancel_order(c); rebuild(), "Cancel this order   ·   its materials come back", 2, 14)
   y += 58 + 14 * int(c.job != "" and not sim.paid(c, c.job) and not sim.lacking(c, c.job).is_empty())
  if queue:
@@ -3370,7 +3370,10 @@ func knowledge():
   ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, col)
   ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   if look == "ready": ui.alert(card, 61, 4)
-  tree_cards[name] = [card, known, st[1]]
+  tree_cards[name] = [card, known, st[1], look == "ready"]
+ # The outline under the pointer lies exactly on the edge of the square, or on the glow around it.
+ tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
+ tree_rim.visible = false
  # The name of each age stays in sight at the top, however far down the page is.
  tree_heads = []
  for lane in tree_map.lanes:
@@ -3411,6 +3414,7 @@ func place_heads():
  for head in tree_heads: head.position.y = maxf(0.0, -tree_pan.y / tree_zoom)
 
 var tree_hover = ""
+var tree_rim
 var tree_press = null
 var tree_touches = {}
 var tree_pinching = false
@@ -3425,6 +3429,14 @@ func tree_focus(name):
  if name == tree_hover: return
  tree_hover = name
  tree_canvas.queue_redraw()
+ tree_rim.visible = name != ""
+ if name:
+  var out = 7 if tree_cards[name][3] else 0
+  var line = ui.box(Color.TRANSPARENT, ui.GOLD, 11 if out else 6, 2)
+  line.draw_center = false
+  tree_rim.add_theme_stylebox_override("panel", line)
+  tree_rim.position = tree_cards[name][0].position - Vector2(out, out)
+  tree_rim.size = Vector2.ONE * (64 + 2 * out)
  show_detail(name if name else tree_sel)
 
 func tree_input(e, view):
@@ -3502,8 +3514,6 @@ func draw_links(canvas, p):
   if lane[1] > 0: canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.55), 2.0)
  for name in tree_cards:
   var n = sim.lore.nodes[name]
-  if name == tree_hover:
-   canvas.draw_rect(Rect2(tree_cards[name][0].position - Vector2(3, 3), Vector2(70, 70)), ui.GOLD, false, 2.0)
   var b = tree_cards[name][0].position + Vector2(0, 32)
   for k in n.needs.size():
    var src = n.needs[k]

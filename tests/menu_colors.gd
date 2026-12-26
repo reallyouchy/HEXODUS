@@ -1,6 +1,6 @@
 extends SceneTree
 ## Every menu of the top row wears its own colour, and its words can be read on it. OUT=dir also saves each as a picture; ONLY=a,b picks some.
-const WANT = {"Knowledge": "Knowledge", "Culture": "Culture", "Religion": "Religion", "Space": "Space", "Environment": "Environment", "Chronicle": "Victory", "Diplomacy": "Diplomacy", "Government": "Government", "Legends": "Legends"}
+const WANT = {"Knowledge": "Knowledge", "Culture": "Culture", "Economy": "Economy", "Religion": "Religion", "Space": "Space", "Environment": "Environment", "Chronicle": "Victory", "Diplomacy": "Diplomacy", "Government": "Government", "Legends": "Legends"}
 func _initialize(): call_deferred("run")
 func light(c):
 	var l = [c.r, c.g, c.b].map(func(v): return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4))

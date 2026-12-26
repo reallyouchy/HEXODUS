@@ -1,7 +1,7 @@
 extends Control
 ## The nation's museum: six galleries in a row, joined by open arches, holding whatever its cities show. Artifacts come
 ## first and writing last. Within a gallery the pieces hang by city and then by name, and at the end stand the ones that
-## have no home yet, grey, each asking for one. Left and right walk from piece to piece and on into the next room.
+## have no home yet, in dimmer light, each asking for one. Left and right walk from piece to piece and on into the next room.
 const Pedestal = preload("res://src/pedestal.gd")
 const ROOMS = ["Artifacts", "Fossils", "Art", "Music", "Relics", "Writing"]
 ## One plain wall runs through every room. Only the colour of the lamps changes.
@@ -81,7 +81,7 @@ func setup(app_):
  ui.btn(self, "‹", 34, 350, 54, 84, go.bind(-1), 0, "Previous  ·  Left arrow", 34)
  ui.btn(self, "›", 1292, 350, 54, 84, go.bind(1), 0, "Next  ·  Right arrow", 34)
  words.home = ui.txt(self, "NEEDS A HOME", 490, 610, 400, 34, 17, Color("ffd9a8"), true, 1)
- ui.txt(self, "Drag to pick it up and turn it", 1040, 618, 300, 26, 13, Color("c8d4d4b0"), false, 2)
+ ui.txt(self, "Drag to rotate", 1040, 618, 300, 26, 13, Color("c8d4d4b0"), false, 2)
  words.name = ui.txt(self, "", 240, 654, 900, 36, 25, ui.PALE, true, 1)
  words.by = ui.txt(self, "", 240, 688, 900, 26, 15, ui.SEA, false, 1)
  words.about = ui.txt(self, "", 200, 712, 980, 44, 14, ui.TEXT, false, 1, true)
@@ -230,26 +230,8 @@ func furnish():
   bay.add_child(piece)
   piece.position.y = 0.0 if T.kind(b.work) not in ["Artifact", "Relic"] else FLOOR + 1.68
   piece.loose = true
-  if b.city == "": grey(piece)
-
-## A piece without a home stands under a dust sheet of grey.
-func grey(piece):
- var dust = StandardMaterial3D.new()
- dust.albedo_color = Color(0.34, 0.36, 0.38)
- dust.roughness = 1.0
- for m in piece.find_children("*", "MeshInstance3D", true, false):
-  var mat = m.material_override
-  if mat is StandardMaterial3D and mat.albedo_texture and m.layers == 2:
-   # A picture stays readable, drained of its colours.
-   var shader = Shader.new()
-   shader.code = "shader_type spatial;render_mode cull_disabled;uniform sampler2D art:source_color,filter_linear_mipmap;void fragment(){ALBEDO=vec3(dot(texture(art,UV).rgb,vec3(.3,.59,.11))*.5);ROUGHNESS=1.;}"
-   m.material_override = ShaderMaterial.new()
-   m.material_override.shader = shader
-   m.material_override.set_shader_parameter("art", mat.albedo_texture)
-  else: m.material_override = dust
 
 func go(step):
- if piece(): piece().held = false
  grip = false
  at = clampi(at + step, 0, bays.size() - 1)
  arrive()
@@ -340,17 +322,15 @@ func _process(delta):
  eye.look_at(Vector3(walk * STEP, seen.y, -0.9))
  if song: song.volume_db = -3.0 + linear_to_db(maxf(app.vol_music, 0.001))
 
-## Press to pick the piece up, drag to turn it any way at all, let go and it settles back on its stand.
+## Drag sideways to rotate the piece on its stand.
 func touch(e):
  if e is InputEventMouseButton:
   if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: go(1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
   elif e.button_index == MOUSE_BUTTON_LEFT:
    grip = e.pressed
-   var one = piece()
-   if one: one.held = grip
  elif e is InputEventMouseMotion and grip:
   var one = piece()
-  if one: one.turn(e.relative)
+  if one: one.turn(e.relative.x)
 
 func _input(e):
  if e is InputEventKey and e.pressed and e.keycode in [KEY_LEFT, KEY_RIGHT]:
