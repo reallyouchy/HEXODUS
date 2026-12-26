@@ -23,10 +23,10 @@ const TONES = {
  "Religion": ["f8f7f4f4", "efede8f4", "e0e1e4f4"],
  "Space": ["5f628ce0", "4d4f7be6", "37395eee"],
  "Environment": ["506e51e0", "3b5b42e6", "284331ee"],
- "Victory": ["85743ee4", "75653aea", "615331f0"],
+ "Victory": ["fff3c9f4", "f8e2a2f4", "efd084f4"],
  "Defeat": ["6c6f73ea", "505357ee", "35373af2"],
  "Diplomacy": ["374255ea", "293246f0", "1c2132f4"],
- "Economy": ["fff3c9f4", "f8e2a2f4", "efd084f4"],
+ "Economy": ["85743ee4", "75653aea", "615331f0"],
  "Knowledge": ["2f8286e4", "1f6367ea", "12444af2"],
  "Government": ["7c506de0", "683d5be6", "4d2b43ee"],
  "Legends": ["467a88e4", "376272ec", "2a4a59f2"],
@@ -39,7 +39,7 @@ func wear(name):
  name = KIN.get(name, name)
  tone = name if TONES.has(name) else ""
 
-func pale(): return tone in ["Religion", "Economy"]
+func pale(): return tone in ["Religion", "Victory"]
 
 ## The ground of a chart.
 func well(): return Color("8a6a2c30") if pale() else Color("0a2b3080")
@@ -62,7 +62,7 @@ func tint(c):
 func word(c):
  if tone == "": return c
  if tone == "Defeat" and c == GOLD: return Color("e3e6e9")
- if not pale(): return Color("fff3cf") if tone == "Victory" and c == GOLD else (tint(c) if c == SEA else c)
+ if not pale(): return tint(c) if c == SEA else c
  if c.v < 0.55: return c
  return Color.from_hsv(c.h, clampf(c.s * 1.7, 0.12, 0.9), 0.5 - 0.26 * smoothstep(0.45, 0.05, c.s), c.a)
 
@@ -105,7 +105,7 @@ func panel(parent, x, y, w, h, bg = INK, border = LINE, r = 3, mouse = true):
  if border == LINE and h > 65 and mouse: border = GOLD
  var st = box(bg, border, maxi(r, 4))
  if h > 65 and mouse:
-  st.shadow_color = Color(0, 0, 0, 0.16 if tone == "Economy" else 0.4)
+  st.shadow_color = Color(0, 0, 0, 0.16 if tone == "Victory" else 0.4)
   st.shadow_size = 12
  p.add_theme_stylebox_override("panel", st)
  if teal(bg):
@@ -279,7 +279,7 @@ func square(parent, k, art, x, y, w, h, action, tip, px = 26):
  line.set_border_width_all(1)
  line.set_corner_radius_all(2)
  rim.add_theme_stylebox_override("panel", line)
- if k in ["Religion", "Economy"]: b.get_child(0).modulate = Color("8a6a2c")
+ if k in ["Religion", "Victory"]: b.get_child(0).modulate = Color("8a6a2c")
  return b
 
 ## A share of the whole as a ring round (x, y): the part done is lit, the rest lies in shadow.
