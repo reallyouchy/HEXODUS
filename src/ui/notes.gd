@@ -80,10 +80,11 @@ static func show(m):
  for q in sim.posts:
   if sim.Clans.found(sim, p, q) and sim.Clans.waiting(q, sim.active) and mark({"post": q, "quest": sim.Clans.quest(q, sim.active)}) not in gone: rows.append({"post": q})
  for t in threats(sim, p): if t.name not in gone: rows.append({"threat": t})
- # Beyond the planet the stockpile stands at the edge, so the stack stands beside it.
+ # The stack always stands at the edge. Beyond the planet it is put away while the stockpile of a place lies over it.
  var above = m.mode in ["solar", "galaxy", "cosmos"]
- var x = 1030 if above else 1378
- var foot = 590 if above else (624 if m.net.active() else 670)
+ if above and not m.place_shut: return
+ var x = 1378
+ var foot = 624 if m.net.active() else 670
  var room = int((foot - 150) / 50.0) + 1
  if rows.size() > room: rows = rows.slice(rows.size() - room)
  for j in rows.size():

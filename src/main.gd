@@ -4088,6 +4088,7 @@ func solar_input(e):
       send_fleet_to(k)
       return
      if k:
+      place_shut = false
       if mode == "galaxy": star_sel = k
       elif mode == "cosmos": web_sel = k
       else: body_sel = k
@@ -4321,7 +4322,14 @@ var fleet_sel = -1
 func solar_panel(): RealmUI.solar(self)
 func galaxy_panel(): RealmUI.galaxy(self)
 
+## The menus of the chosen place can be put away to see the sky. Choosing a place brings them back.
+var place_shut = false
+func shut_place():
+ place_shut = true
+ rebuild()
+
 func pick_place(k):
+ place_shut = false
  match mode:
   "solar":
    body_sel = k

@@ -9,10 +9,8 @@ func build_web(c, s):
  wipe()
  bounds = [18.0, 700.0]
  cam.far = 2000.0
- # Out here there are no stars to see, only galaxies. The rest is black.
- backdrop(preload("res://art/space/milkyway.webp"), 0.4)
- cam.environment.background_mode = Environment.BG_COLOR
- cam.environment.background_color = Color("02030a")
+ # The same dark as over the home galaxy.
+ backdrop(preload("res://art/deepfield.jpg"), 0.14)
  cam.environment.ambient_light_energy = 0.35
  lamps_out()
  var R = sim.Realms
