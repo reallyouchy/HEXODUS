@@ -1,6 +1,7 @@
 name: Release
-# Puts ZIPs that were already built and tested on the public Releases page. Nothing is built here.
-# Runs when this file changes. Set the version, the commit and the two runs, and write docs/RELEASE.md first.
+# Puts ZIPs that were already built and tested into the draft release of that version. Nothing is built or made public here.
+# Runs when this file changes. First write docs/RELEASE.md, make the draft with its tag and commit, and set the version and the
+# two runs below. Publish the draft by hand afterwards: this job may not tag a commit whose workflows differ from main.
 on:
   push:
     paths: [.github/workflows/release.yml]
@@ -9,7 +10,6 @@ permissions:
   actions: read
 env:
   VERSION: 0.45.5
-  COMMIT: 27584c81b04ffbf09c3c9a57cd9dc8884132dbb8
   WINDOWS_RUN: 51875174129
   WINDOWS_ZIP: HEXODUS-0.45.5-d64f4f3-windows-x86_64.zip
   WINDOWS_SHA: 7638da4024b9018b1fca6353e84e214eb1e653e66deca2129ce6a8a921e91513
@@ -43,7 +43,7 @@ jobs:
           cd zips && ls -la
           printf '%s  %s\n' "$WINDOWS_SHA" "$WINDOWS_ZIP" "$MAC_SHA" "$MAC_ZIP" | sha256sum -c
           for z in *.zip; do unzip -tq "$z"; done
-      - name: Publish
+      - name: Put them in the draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" "zips/$MAC_ZIP" "zips/$WINDOWS_ZIP" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --title "HEXODUS $VERSION" --notes-file docs/RELEASE.md --latest
+        run: gh release upload "v$VERSION" "zips/$MAC_ZIP" "zips/$WINDOWS_ZIP" --repo "$GITHUB_REPOSITORY"
