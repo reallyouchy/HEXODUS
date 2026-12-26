@@ -6,7 +6,7 @@ const FOCUS = {"Balanced": "Government", "Food": "Food", "Production": "Mine", "
 const MAKES = {"Balanced": {"food": 0.5, "prod": 0.5, "sch": 0.5}, "Food": {"food": 1.5}, "Production": {"prod": 1.2}, "Gold": {"Gold": 1.6}, "Science": {"sch": 1.2}, "Mining": {}}
 const LODES = {"Terrestrial": ["Iron", 0.6], "Moon": ["Aluminium", 0.6], "Belt": ["Iron", 0.8], "Dwarf": ["Copper", 0.6], "Comet": ["Helium-3", 0.3], "Gas giant": ["Helium-3", 0.5], "Ice giant": ["Helium-3", 0.4], "Star": ["Energy", 1.0]}
 const SECTORS = {"Terrestrial": 6, "Moon": 3, "Belt": 4, "Dwarf": 2, "Comet": 1, "Gas giant": 6, "Ice giant": 4, "Star": 6, "Ruins": 1}
-const HOUSES = {"Orbital habitat": 6, "Moon ring": 12, "Space elevator": 4, "Ringworld": 14, "Stellar shipyard": 2, "Galactic shipyard": 4}
+const HOUSES = {"Orbital habitat": 6, "Planet ring": 12, "Space elevator": 4, "Ringworld": 14, "Stellar shipyard": 2, "Galactic shipyard": 4}
 
 static func folk(f):
  var r = f.realm

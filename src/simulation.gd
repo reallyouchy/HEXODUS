@@ -55,6 +55,8 @@ var statecraft = Statecraft.new()
 var congress = {}
 var hazards = Hazards.new()
 var system = StarSystem.new()
+const Marvels = preload("res://src/marvels.gd")
+const Starkinds = preload("res://src/starkinds.gd")
 const Aliens = preload("res://src/aliens.gd")
 ## The worlds of other stars, worked out when somebody first looks.
 var suns = {}
@@ -1883,6 +1885,7 @@ func income(c, worked = null):
   food += space_bonus(f, "food")
   prod += space_bonus(f, "prod")
   sc += space_bonus(f, "sch")
+  cult += Marvels.yields(self, f, "culture")
  prod = int(prod * (1.0 - 0.3 * unrest(f) - f.get("weariness", 0.0) * Life.DATA.strain))
  if f.id >= humans:
   var m = [0.8, 1.0, 1.25, 1.5][options.get("difficulty", 1)]
@@ -3998,7 +4001,7 @@ func space_bonus(f, key):
    ["Colony", "sch"]: total += 3
    ["Colony", "food"]: total += 6
    ["Colony", "prod"]: total += 4
- return total + Realms.yields(self, f, key)
+ return total + Realms.yields(self, f, key) + Marvels.yields(self, f, key)
 
 ## Six paths to victory: [path, progress 0-1, what it measures, won, ending name].
 func standings(f):
@@ -4691,6 +4694,21 @@ func apply_state(a):
   if who.has("culture"):
    who.erase("culture")
   if not who.has("influence"):who.influence=0.
+  # The ring round a moon of 0.45 is a ring round that moon's planet now.
+  if who.has("realm"):
+   for place in who.realm.get("built", {}).keys():
+    if "Moon ring" not in who.realm.built[place]: continue
+    var host = sky_of(place).parent_of(place)
+    who.realm.built[place].erase("Moon ring")
+    if who.realm.built[place].is_empty(): who.realm.built.erase(place)
+    var to = host.name if host else place
+    if not who.realm.built.has(to): who.realm.built[to] = []
+    who.realm.built[to].append("Planet ring")
+   for j in who.realm.get("yard", []):
+    if j.kind != "Moon ring": continue
+    var host = sky_of(j.place).parent_of(j.place)
+    j.kind = "Planet ring"
+    if host: j.place = host.name
   Faiths.migrate(self, who)
   Treasures.migrate(who.works)
   # The road to space gained two steps in 0.32. Whoever had a port on the Moon has surely walked there.

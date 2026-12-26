@@ -737,12 +737,17 @@ static func solar(app):
  var b = sys.find(place) if place != sys.key else {}
  var host = sys.parent_of(place) if place != sys.key else null
  var facts = [INFO.get(kind, "")]
+ var Kinds = sim.Starkinds
+ if place == sys.key and not sys.own and Kinds.sort(sys.star)[2]: facts.push_front(Kinds.sort(sys.star)[2] + ".")
+ if b.has("sort"): facts = [b.sort[5] + "."]
  if b.get("living", false):
   facts = [b.nature.words + ".", "A living world. Its seas, plants and beasts are like nothing at home."]
   var goods = sim.Aliens.goods(sim, sys.star.name)
   if goods: facts.append("Goods: " + ", ".join(goods.map(func(g): return "%s (like %s)" % [g.name, g.like.to_lower()])))
   if goods: facts.append("Country: " + ", ".join(goods.map(func(g): return g.biome)))
- if b.has("period"): facts.append("Year: %.1f turns" % b.period)
+  facts.append("   ·   ".join(sim.Aliens.notes(sim.Aliens.wild(sim, place))))
+ if b.has("period"): facts.append("%s: %.1f turns" % ["Year" if not host else "Goes round in", absf(b.period)] + ("   ·   backward" if b.period < 0.0 else ""))
+ if b.has("turning"): facts.append(Kinds.spin_words(b))
  if kind not in ["Home", "Star"]:
   var plan = sys.transfer(place, sim.turn)
   facts.append("Transfer: %s" % turns(plan[0]) + ("   ·   window opens in %d" % plan[1] if plan[1] else "   ·   window open"))
@@ -755,7 +760,7 @@ static func solar(app):
   if kind not in m[3] or k == "Colony": continue
   if f.space.missions.any(func(e): return e.target == place and e.kind == k) or k == "Probe" and f.space.probed.has(place) or f.space.sites.get(place, "") == k: continue
   missions.append([k, sim.Emblems.of({"Probe": "Satellite", "Mining station": "Mine", "Colony": "Settler", "Outpost": "Lunar port"}.get(k, "Orbital station")), "%d component%s   ·   %s" % [m[1], "" if m[1] == 1 else "s", m[2]], sim.mission_check(k, place), app.send_mission.bind(k)])
- var under = {"Home": "Terrestrial", "Star": "Class %s star" % sys.star["class"]}.get(kind, kind) + ("   ·   moon of " + host.name if host else ("   ·   %.2f AU" % b.a if b.has("a") else ""))
+ var under = {"Home": "Terrestrial", "Star": Kinds.words(sys.star) if not sys.own else "Class %s star" % sys.star["class"]}.get(kind, b.sort[0] if b.has("sort") else kind) + ("   ·   moon of " + host.name if host else ("   ·   %.2f AU" % b.a if b.has("a") else ""))
  left(app, "planetary", place, "Home world" if kind == "Home" else (sys.star.name if place == sys.key else place), under, missions, facts)
  right(app, place)
 
@@ -770,6 +775,7 @@ static func galaxy(app):
  var sys = gx.systems[i]
  var seen = st.probed.has(sys.name) or i == gx.home
  var facts = [INFO[sys.kind]] if INFO.has(sys.kind) and sys.kind != "Star" else []
+ if i != gx.home and sim.Starkinds.sort(sys)[2]: facts = [sim.Starkinds.sort(sys)[2] + "."]
  if i != gx.home: facts.append("%d light years from home   ·   messages take %s" % [int(gx.distance(i)), turns(gx.voyage(i, "Warp probe")[1])])
  facts.append(("%d worlds, %d living" % [sys.worlds, sys.habitable]) if seen else "Nobody has looked at it yet")
  if seen and i != gx.home:
@@ -791,7 +797,7 @@ static func galaxy(app):
    if k != "Warp probe" or seen or st.voyages.any(func(e): return e.target == sys.name): continue
    missions.append([k, sim.Emblems.of({"Warp probe": "Satellite", "Generation ship": "Star ark"}.get(k, "Settler")), "%d components   ·   %s   ·   %s" % [v[1], turns(gx.voyage(i, k)[0]), v[3]], sim.voyage_check(k, sys.name), app.send_voyage.bind(k)])
  if st.colonies.has(sys.name) and sim.colony_state(f, sys.name).autonomous and sys.name not in st.get("charters", []): missions.push_front(["Grant a charter", "Government", "20 gold   ·   an autonomous colony without one may declare independence", "", app.grant_charter.bind(sys.name)])
- left(app, "stellar", sys.name, sys.name if i != gx.home else "Home system", sys.kind if sys.kind != "Star" else "Class %s star" % sys.cls, missions, facts)
+ left(app, "stellar", sys.name, sys.name if i != gx.home else "Home system", sim.Starkinds.words(sys) if i != gx.home else "Class %s star" % sys.cls, missions, facts)
  right(app, sys.name)
 
 static func cosmos(app):
@@ -806,9 +812,11 @@ static func cosmos(app):
  var R = sim.Realms
  var node = R.node_of(sim, g.name)
  var chart = f.stars.get("charted", {})
+ var form = cs.sort(g)
  var facts = ["Home. Filaments of galaxies run out from here between vast empty voids."] if i == 0 else ["%d million light years away" % int(g.pos.length() * 3.26)]
+ if i: facts.push_front(form[4] + ".")
  if chart.has(g.name): facts.append("Charted on turn %d   ·   +3 science" % chart[g.name])
  facts.append("The Hush holds this cluster" if node in R.state(f).hush else ("This cluster is joined to home" if R.network(sim, f).has(node) else "No open filament leads here yet"))
  var missions = [["Wormhole expedition", "Space", "%d components   ·   %s   ·   charts this galaxy, +3 science" % [cs.EXPEDITION.components, turns(cs.turns_to(i))], cs.check(sim, f, g.name), app.launch_expedition]] if i and not chart.has(g.name) else []
- left(app, "galactic", g.name, g.name if known or i == 0 or chart.has(g.name) else "Unnamed galaxy", g.kind + (" galaxy in a cluster" if g.cluster else " galaxy on a filament"), missions, facts)
+ left(app, "galactic", g.name, g.name if known or i == 0 or chart.has(g.name) else "Unnamed galaxy", form[0] + ("   ·   in a cluster" if g.cluster else "   ·   on a filament"), missions, facts)
  right(app, g.name)

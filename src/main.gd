@@ -4381,13 +4381,17 @@ func open_surface(name):
  var base = sim.sky_of(name).base(name)
  var key = {"ember": "Ember", "sulfur": "Ember", "veil": "Veil", "rust": "Rust", "moon": "Moon"}.get(b.get("skin", ""), "Wanderer") if b.has("skin") else base if WORLD_TYPES.has(base) else ("Moon" if host else "Moon")
  var spec = WORLD_TYPES[key]
+ # A lifeless world of another star has ground of its own kind.
+ var odd = b.has("sort") and not alive and sim.Starkinds.LANDS.has(b.sort[1])
+ if odd: spec = sim.Starkinds.LANDS[b.sort[1]]
  var planet = sim.Planet.new()
+ var w = sim.Aliens.wild(sim, name) if strange else {}
  var plan = {"land": 1.0, "type": spec[0], "clouds": maxf(spec[1], 0.2 * made.Air), "plates": 8, "terra": 0}
  # No world out here is larger than the one you came from.
  var most = roundi(sqrt((sim.world.tiles.size() - 2) / 10.0))
  var part = clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4
  if alive:
-  plan = {"land": n.land, "heat": n.get("heat", 0.0), "sterile": n.get("sterile", false), "clouds": 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
+  plan = {"land": n.land, "heat": n.get("heat", 0.0), "sterile": n.get("sterile", false), "clouds": sim.Aliens.AIRS[w.sky][1] if w else 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
   plan.merge(n.opts)
   part = n.size
   for c in n.climes:
@@ -4399,7 +4403,6 @@ func open_surface(name):
   planet.reign(n.climes)
  sim.patch_world(sim.p, name, planet)
  if strange:
-  var w = sim.Aliens.wild(sim, name)
   if n.get("sterile", false):
    # Bare ground keeps the colour the world always had.
    var rock = {"ember": Color("6b4a35"), "sulfur": Color("a08a3c"), "veil": Color("a87c48"), "rust": Color("a4522f"), "moon": Color("8b8984")}.get(str(b.get("skin", base)).to_lower(), Color("9aa4ad"))
@@ -4407,9 +4410,16 @@ func open_surface(name):
   var bios = {}
   for t in planet.tiles: bios[t.bio] = true
   planet.palette = sim.Aliens.palette(w, bios.keys() + ["Grassland", "Mountains", "Volcano"])
-  if not n.get("sterile", false): planet.wild = w
+  if not n.get("sterile", false):
+   planet.marvels = sim.Marvels.settle(sim, name, planet)
+   planet.wild = w
+   var fresh = sim.Marvels.find(sim, sim.p, name)
+   for k in fresh:
+    sim.honor(sim.p, 5)
+    sim.log_event(sim.p.id, "Discovered %s on %s" % [k, name])
   if n.get("sterile", false): for k in bios: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
-  planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
+ if odd: planet.palette = sim.Starkinds.ground(b)
+ if strange or odd: planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
  surf_tile = -1
  if surface == null:
   surface = Globe.new()
@@ -4426,6 +4436,7 @@ func open_surface(name):
  surface.showcase = true
  surface.halo.visible = plan.clouds > 0.0 or alive
  surface.cycle = false
+ surface.turning = b if b and b.has("turning") else (sim.sky_of(name).parent_of(name) if host else null)
  surface.lat = 0.3
  surface.lon = 0.0
  surface.distance = 22.0
@@ -4487,12 +4498,36 @@ func sow_life(name):
   var tiles = range(surface.w.tiles.size()).filter(func(i): var t = surface.w.tiles[i]; return not t.water and t.kind in ["Plains", "Hills"] and t.bio not in ["Ice", "Glacier"] and A.land_of(t.bio) == k)
   if tiles.is_empty(): continue
   # How many of each to a tile, thick in woods and thin on sand.
-  sets.append([A.plant(w, k), 1.0, tiles, mini(int(tiles.size() * [0.6, 0.45, 0.14, 0.1, 0.25][k]), 400)])
-  sets.append([A.plant(w, k, true), 1.0, tiles, mini(int(tiles.size() * [1.2, 1.2, 2.4, 0.4, 1.4][k]), 1400)])
-  for e in A.herd(w, k): sets.append([e[1], A.LARGE.get(e[0], 0.28) * 4.0, tiles, mini([80, 80, 100, 60, 70][k], tiles.size() * 2)])
+  sets.append([A.plant(w, k), 1.0, tiles, mini(int(tiles.size() * [0.9, 0.7, 0.2, 0.14, 0.35][k]), 460)])
+  sets.append([A.plant(w, k, true), 1.0, tiles, mini(int(tiles.size() * [1.8, 1.8, 3.0, 0.7, 2.0][k]), 1700)])
+  for e in A.herd(w, k): sets.append([e[1], e[2] * 4.0, tiles, mini([80, 80, 100, 60, 70][k], tiles.size() * 2)])
  if q:
   var folk = range(surface.w.tiles.size()).filter(func(i): var t = surface.w.tiles[i]; return not t.water and t.kind == "Plains" and A.land_of(t.bio) in [1, 2])
   if folk: sets.append([A.figure(A.species(sim, q)).mesh, 1.15, folk, mini(80, folk.size() * 2)])
+ for i in surface.w.marvels:
+  var k = surface.w.marvels[i]
+  var v = surface.w.tiles[i].p
+  var site = surface.site_data(i)
+  var size = surface.w.spacing * surface.R * 1.12
+  var mm = MultiMesh.new()
+  mm.transform_format = MultiMesh.TRANSFORM_3D
+  mm.use_custom_data = true
+  mm.use_colors = true
+  mm.mesh = sim.Marvels.model(k, w)
+  mm.instance_count = 1
+  mm.set_instance_transform(0, Transform3D((surface.pose(v) * Basis(Vector3.UP, rng.randf() * TAU)).scaled_local(Vector3.ONE * size), v * (surface.R + surface.scape.level(v, i))))
+  mm.set_instance_custom_data(0, Color(float(2 * site[0] + 64 * int(i / 2048)), 0.0, float(i % 2048), site[1]))
+  mm.set_instance_color(0, Color.WHITE)
+  var m = MultiMeshInstance3D.new()
+  m.multimesh = mm
+  m.material_override = surface.scape.mat
+  m.set_meta("way", v)
+  life.add_child(m)
+  var tag = orrery.title(sim.Marvels.ALL[k][0], Color("ffe9b6"), 20)
+  tag.position = v * (surface.R + surface.scape.level(v, i) + size * 0.95)
+  tag.no_depth_test = false
+  tag.set_meta("way", v)
+  life.add_child(tag)
  for e in sets:
   # Cut into eight parts, so that the far side of the world need not be drawn.
   var parts = {}
@@ -4555,8 +4590,26 @@ func surface_panel():
  parts.sort_custom(func(a, b): return counts[a] > counts[b])
  var star = sim.star_of(body_sel)
  var alive = sim.sky_of(body_sel).find(body_sel) and sim.sky_of(body_sel).find(body_sel).get("living", false)
- if alive: parts = parts.map(func(b): return "%s %s" % [star, b.to_lower()])
- ui.txt(top, body_sel + "   ·   " + (sim.sky_of(body_sel).find(body_sel).nature.words + "   ·   " if alive and sim.sky_of(body_sel).find(body_sel).has("nature") else "") + ", ".join(parts.slice(0, 3)), 72, 10, 1100, 40, 22, ui.PALE, true)
+ var w = surface.w.wild
+ if w: 
+  # Countries of the same kind go by one name here.
+  var named = []
+  for b in parts: if not surface.w.PALETTE.has(b) or sim.Aliens.FOLDS.has(b):
+   var word = sim.Aliens.country(w, b)
+   if word not in named: named.append(word)
+  parts = named
+ elif alive: parts = parts.map(func(b): return "%s %s" % [star, b.to_lower()])
+ ui.txt(top, body_sel + "   ·   " + (sim.sky_of(body_sel).find(body_sel).nature.words + "   ·   " if alive and sim.sky_of(body_sel).find(body_sel).has("nature") else "") + ", ".join(parts.slice(0, 3)), 72, 3, 1100, 34, 21, ui.PALE, true)
+ # What kind of world it is, and the time at the middle of the view.
+ var b = sim.sky_of(body_sel).find(body_sel)
+ var spin = b if b and b.has("turning") else sim.sky_of(body_sel).parent_of(body_sel)
+ var at = Vector3(cos(surface.lat) * sin(surface.lon), sin(surface.lat), cos(surface.lat) * cos(surface.lon))
+ var says = []
+ if b and b.has("sort"): says.append(b.sort[0])
+ if w: says += sim.Aliens.notes(w)
+ if spin: says += [sim.Starkinds.hour_words(spin, sim.turn, at), sim.Starkinds.season_words(spin, sim.turn, at)]
+ says += surface.w.marvels.values().map(func(k): return "%s (%s)" % [sim.Marvels.ALL[k][0], sim.Marvels.gives(k)])
+ ui.txt(top, "   ·   ".join(says), 74, 35, 1100, 22, 13, ui.MUTED)
  ui.btn(hud, "Star system", 1186, 714, 233, 76, close_surface, 1, "Esc", 22, true)
  RealmUI.ground(self)
 
