@@ -16,9 +16,8 @@ static func top(app, scale):
  # One button takes you to whatever is chosen on the map.
  var goal = app.place_now()
  if goal: ui.btn(app.hud, "Travel to %s   ›" % goal, 580, 100, 280, 42, app.travel, 1, app.travel_words(), 17, true)
- # Whoever holds the chosen place is spoken to as a people or a city state is on the ground.
- var talk = host(app, scale, goal) if goal else -1
- if talk >= 0: ui.btn(app.hud, "Speak with %s" % sim.label(talk), 868, 100, 206, 42, app.audience_for.bind(talk), 0, "Relations, treaties, trade and war", 14).clip_text = true
+ # The same row of rulers as on the ground.
+ app.leader_row()
  ui.btn(app.hud, "End turn", 1186, 722, 236, 70, app.space_turn, 1, "Space or Enter", 24, true)
  corner(app)
  if not app.debug_on: preload("res://src/ui/notes.gd").show(app)
@@ -198,8 +197,15 @@ static func left(app, scale, place, heading, under, missions, facts):
  var live = near or T.lived(sim, f, scale, place)
  ui.block(d, 1, 1, 338, 66, Color("2f9a955c"))
  ui.icon(d, "../production/capital" if near else ("Star" if scale == "stellar" else ("Atlas" if scale == "planetary" else "Space")), 14, 15, 34)
- ui.fit(ui.txt(d, heading, 60, 5, 270, 31, 21, ui.PALE, true), 268)
- ui.fit(ui.txt(d, under, 61, 34, 270, 24, 14, ui.MUTED), 268)
+ # Whoever else lives here has their emblem beside the name. It leads to them, as a click on a city state does on the ground.
+ var them = host(app, scale, place)
+ ui.fit(ui.txt(d, heading, 60, 5, 270, 31, 21, ui.PALE, true), 268 if them < 0 else 220)
+ ui.fit(ui.txt(d, under, 61, 34, 270, 24, 14, ui.MUTED), 268 if them < 0 else 220)
+ if them >= 0:
+  var b = ui.btn(d, "", 288, 12, 42, 42, app.audience_for.bind(them), 0, "%s %s here. Talk to them" % [sim.label(them), "also live" if live else "live"])
+  b.name = "Host"
+  if them < sim.players.size(): ui.icon(b, "../civilizations/" + sim.CIVS[sim.players[them].civ][6], 6, 6, 30, Color(sim.CIVS[sim.players[them].civ][7]))
+  else: ui.icon(b, "Diplomacy", 8, 8, 26, Color(sim.Starfolk.row(sim, sim.Starfolk.called(sim, them)).color).lightened(0.3))
  ui.rule(d, 1, 66, 338)
  var n = T.people(sim, f, scale, place)
  if near:

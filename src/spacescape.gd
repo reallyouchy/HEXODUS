@@ -13,6 +13,15 @@ var selected = ""
 var turn_to = null
 var marker
 var moving = Node3D.new()
+## One sign with a number for all the ships of one owner at a place.
+const FLEET = "Military"
+var plates = preload("res://src/spaceplates.gd").new()
+## Whether names show, which bare names are close enough to read, and how far from the middle of a place its plate stands.
+func names_on(): return not is_instance_valid(film)
+func near(_k): return true
+func clearance(k):
+ var v = nodes[k].global_position
+ return clampf(cam.unproject_position(v + cam.global_basis.x * nodes[k].get_meta("wide", 0.0)).distance_to(cam.unproject_position(v)), 14.0, 190.0)
 var bounds = [1.2, 150.0]
 static var spot_tex
 static var ring_tex
@@ -24,6 +33,8 @@ func _ready():
  cam.near = 0.02
  cam.far = 900.0
  add_child(moving)
+ plates.map = self
+ add_child(plates)
  marker = flare(1.0, Color(1.0, 0.86, 0.47), ring())
  marker.sorting_offset = 50.0
  add_child(marker)
@@ -453,7 +464,9 @@ func strangers(scale, spot_, size, lift, seen):
    ship.add_child(stranger(name, x.unit.kind, tone))
    ship.scale = Vector3.ONE * size
    moving.add_child(ship)
-   ship.add_child(badge(sim.Emblems.of(x.unit.kind), Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, name) else tone.lightened(0.4), 0.00028, 70))
+   var mark_ = Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, name) else tone.lightened(0.4)
+   if x.to: ship.add_child(badge(sim.Emblems.of(x.unit.kind), mark_, 0.00026, 60))
+   else: plates.sign_(x.at, FLEET, mark_)
    heap_[x.at] = heap_.get(x.at, 0) + 1
    ship.position = a + Vector3(-1.5 * heap_[x.at], 1.0, 0.3) * lift
    var b = spot_.call(x.to) if x.to else null
@@ -651,11 +664,12 @@ func lamps_out():
 
 func wipe():
  for c in get_children():
-  if c in [cam, marker, moving]: continue
+  if c in [cam, marker, moving, plates]: continue
   c.queue_free()
  for c in moving.get_children(): c.queue_free()
  nodes = {}
  labels = {}
+ plates.clear()
 
 ## Where the camera looks, eased so that a new choice glides into the middle.
 var last_at = Vector3.ZERO

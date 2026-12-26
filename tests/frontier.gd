@@ -323,7 +323,7 @@ func gallery():
 	app.open_galaxy()
 	var S = load("res://src/shipwright.gd")
 	for set_ in [S.LOOKS.values() + S.WORKS.values(), ["Crystalline", "Swarm", "Cephalid", "Radial", "Rooted", "Serpent", "Myriapod", "Machine", "Shelled", "Winged"]]:
-		app.starmap.tags = {}
+		app.starmap.plates.clear()
 		app.starmap.wipe()
 		app.starmap.lamps_out()
 		var seen = []

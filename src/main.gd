@@ -169,6 +169,7 @@ func _ready():
  starmap.visible = false
  add_child(webmap)
  webmap.visible = false
+ for v in [orrery, starmap, webmap]: v.plates.ui = ui
  add_child(layer)
  ui.put(layer, atlas, 0, 0, 1440, 810)
  ui.put(layer, hud, 0, 0, 1440, 810)
@@ -2516,15 +2517,19 @@ func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000
 ## Every ruler you have met, as the emblem of their people in a row at the top right. A red mark means they want something.
 func leader_row():
  var ids = sim.players.filter(func(f): return f.id != sim.active and not f.has("dormant") and sim.towns(f.id) and sim.met(sim.p, f)).map(func(f): return f.id)
+ # Peoples of other stars stand in the same row once you have met them.
+ for name in sim.Starfolk.ours(sim, "stellar"): if sim.Starfolk.row(sim, name).kind == "empire" and sim.Starfolk.known(sim, sim.p, name): ids.append(sim.Starfolk.id_of(sim, name))
  if ids.is_empty(): return
- var px = minf(42.0, 860.0 / ids.size() - 5.0)
+ var px = clampf(546.0 / ids.size() - 5.0, 24.0, 42.0)
  var x = 1422 - ids.size() * (px + 5) + 5
  for id in ids:
-  var row = sim.CIVS[sim.players[id].civ]
-  var state = treaty_with(id, sim.players[id].get("overlord", -1) == sim.p.id)
-  var b = ui.btn(hud, "", x, 62, px, px, audience_for.bind(id), 0, "%s of %s   ·   %s   ·   relations %+d" % [row[1], row[0], state, sim.p.opinion[id]])
+  var far = sim.Starfolk.called(sim, id)
+  var e = sim.Starfolk.row(sim, far) if far else null
+  var row = [far, e.leader, "", "", "", "", "", e.color] if e else sim.CIVS[sim.players[id].civ]
+  var state = ("At war" if sim.Starfolk.at_war(sim, sim.p, far) else "Met") if e else treaty_with(id, sim.players[id].get("overlord", -1) == sim.p.id)
+  var b = ui.btn(hud, "", x, 62, px, px, audience_for.bind(id), 0, "%s of %s   ·   %s%s" % [row[1], row[0], state, "" if e else "   ·   relations %+d" % sim.p.opinion[id]])
   b.name = "Ruler%d" % id
-  ui.icon(b, "../civilizations/" + row[6], 5, 3, px - 10, Color(row[7]))
+  ui.icon(b, "Star" if e else "../civilizations/" + row[6], 5, 3, px - 10, Color(row[7]))
   ui.block(b, 2, px - 5, px - 4, 3, Color("e2574c") if state == "At war" else (Color("67d87a") if state == "Allied" else Color(row[7])))
   if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(hud, x + px - 3, 65)
   x += px + 5
