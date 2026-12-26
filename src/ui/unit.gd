@@ -14,8 +14,9 @@ static func show(app):
  var hint = "Right-click a destination to move or attack."
  var at_home = t.owner == u.owner
  var civil = sim.self_fed(u.kind)
- var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)
+ var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else ("Supply in %d turn%s" % [sim.supply_wait(u), "" if sim.supply_wait(u) == 1 else "s"] if sim.supply_wait(u) else "No supply  −%d HP" % sim.Life.loss(sim, u))
  if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.sailing(sim.p) and not sim.city_at(u.at): status = "Embarked"
+ if sim.in_deep(u): status = "Deep ocean  −%d HP" % (sim.DEEP_TOLL + (0 if sim.supplied(u) else sim.Life.loss(sim, u)))
  if u.kind == "Great person":
   var why = sim.person_ready(u)
   hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2] + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
@@ -108,7 +109,7 @@ static func show(app):
  if not civil and not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
   var fare = "1 gold" if sim.has("Currency") else "1 wood"
   if u.supply != -1: actions.append(["Supply", "Cancel supply route", app.supply, 3, "Stops the route from %s and its upkeep of %s each turn." % [sim.label_city(u.supply), fare]])
-  else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
+  else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Takes one turn to open for each movement the way costs, then stays until out of range. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
  if domain not in ["Air", "Missile"] and not u.has("trade"):

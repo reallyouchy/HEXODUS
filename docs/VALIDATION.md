@@ -1,3 +1,13 @@
+# Alien worlds and space wonders, on top of 0.45.5
+
+| Check | Result |
+| --- | --- |
+| `alien_shots` (new), `SHOTS=skies` | In 152 star systems, with and without a ringworld, no world, moon, ring or comet touches another in any turn sampled |
+| `SHOTS=feats`, `SHOTS=turn` | The scenes of all six space wonders were played and stills of them looked at. One was reached by ending a turn |
+| `SHOTS=worlds`, `SHOTS=life` | Five living worlds, and every new beast, people and plant, were looked at |
+
+Not checked: a real graphics card, and a wonder in a system other than the home one.
+
 # 0.45.0 verification
 
 Kept short on purpose. All of it ran on Linux with software rendering.

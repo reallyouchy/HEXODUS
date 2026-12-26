@@ -93,8 +93,36 @@ func island(g, size, tilt, fade_):
  else: n.add_child(flare(size * 0.2, Color(old, 0.4 * fade_)))
  return n
 
+## Fleets between the galaxies, drawn as they are between the stars.
+func ships():
+ var heap = {}
+ var f = sim.p
+ for o in sim.players:
+  if o.id != f.id and not o.has("realm"): continue
+  var tone = Color(sim.CIVS[o.civ][7])
+  for s in sim.Realms.state(o).fleet:
+   if s.scale != "galactic" or cosmos.find(s.at) < 0 or o.id != f.id and s.at != "Home galaxy" and not f.get("stars", {}).get("charted", {}).has(s.at): continue
+   var ship = craft(craft_kind(s.unit.kind), tone)
+   crew[s.unit.uid] = ship
+   ship.scale = Vector3.ONE * 4.0
+   moving.add_child(ship)
+   ship.add_child(badge(sim.Emblems.of(s.unit.kind), Color("ff8a70") if o.id in f.war else tone.lightened(0.4), 0.0003, 70))
+   var a = cosmos.galaxies[cosmos.find(s.at)].pos
+   heap[s.at] = heap.get(s.at, 0) + 1
+   ship.position = a + Vector3(4.2 * (heap[s.at] - 1), 5.0, 0)
+   if s.to and cosmos.find(s.to) >= 0:
+    var b = cosmos.galaxies[cosmos.find(s.to)].pos
+    var part_ = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
+    ship.position = a.lerp(b, part_) + Vector3(0, 2.0, 0)
+    if absf((b - a).normalized().y) < 0.98: ship.look_at(b + Vector3(0, 2.0, 0))
+    moving.add_child(lane(a, b, tone, part_))
+
+func strike(place, _down = false):
+ if nodes.has(place): fight(nodes[place].position, 7.0)
+
 func refresh_marks():
  for c in moving.get_children(): c.queue_free()
+ crew = {}
  var R = sim.Realms
  var r = R.state(sim.p)
  var tone = Color(sim.CIVS[sim.p.civ][7])
@@ -122,6 +150,13 @@ func refresh_marks():
  for e in sim.p.get("stars", {}).get("expeditions", []):
   var i = cosmos.find(e.target)
   if i >= 0: moving.add_child(lane(Vector3.ZERO, cosmos.galaxies[i].pos, Color("ffdc78"), 0.5))
+ # People of yours who live out there.
+ for k in sim.p.get("stars", {}).get("galaxies", {}):
+  if cosmos.find(k) < 0: continue
+  var home_ = badge(sim.Emblems.of("Settler"), Color("7deedb"), 0.0003, -60)
+  home_.position = cosmos.galaxies[cosmos.find(k)].pos
+  moving.add_child(home_)
+ ships()
 
 func refresh():
  if cosmos and sim: build_web(cosmos, sim)
@@ -129,6 +164,7 @@ func refresh():
 func _process(delta):
  if not visible or cosmos == null: return
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
+ mark_ship(7.0)
  marker.visible = selected != "" and nodes.has(selected)
  if marker.visible:
   marker.position = nodes[selected].position

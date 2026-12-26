@@ -87,7 +87,7 @@ static func turn(sim, f, local, buildings):
  for k in sim.PEOPLE:
   if sim.legends.has(k) or k in f.get("passed", []): continue
   var ready = advance(sim, f, "deeds", k, codes(sim, k), local, buildings)
-  if not ready or f.age < age(k): continue
+  if not ready or f.age < age(k) or sim.Faiths.sated(sim, f, k): continue
   sim.legends[k] = f.id
   if f.id < sim.humans:
    if not f.has("claims"): f.claims = []

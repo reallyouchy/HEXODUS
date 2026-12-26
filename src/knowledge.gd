@@ -301,8 +301,9 @@ func pack(names, from, kids, column):
   out.heads.append(y + shift)
  return out
 
-## On the page of one age ("age_shown") only the lines that are drawn move a card right, and the other ages stand closer.
-func layout(names = order, age_shown = -1, threads = []):
+## On the page of one age ("age_shown") the other ages stand closer. Every requirement of the same age moves a card right,
+## whether or not its line is drawn: Trade stands after Shelter as well as after Language.
+func layout(names = order, age_shown = -1):
  var kids = {}
  var roots = []
  var sub = {}
@@ -315,7 +316,6 @@ func layout(names = order, age_shown = -1, threads = []):
   else: roots.append(name)
   var depth = 0
   for dep in n.needs:
-   if age_shown >= 0 and dep != parent and [dep, name] not in threads: continue
    if sub.has(dep) and nodes[dep].age == n.age: depth = maxi(depth, sub[dep] + 1)
   sub[name] = depth
   widths[n.age] = maxi(widths.get(n.age, 0), depth + 1)
@@ -366,7 +366,7 @@ func page(age):
   if not next or own.any(func(o): return nodes[o].needs and nodes[o].needs[0] == name): continue
   shown[next] = true
   if nodes[next].needs[0] != name: threads.append([name, next])
- var out = layout(order.filter(func(k): return shown.has(k)), age, threads)
+ var out = layout(order.filter(func(k): return shown.has(k)), age)
  out.age = age
  out.threads = threads
  return out

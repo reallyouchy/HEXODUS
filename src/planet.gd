@@ -2427,6 +2427,8 @@ func reign(climes):
 
 ## A living world of another star brings its own colours, one for each kind of country.
 var palette = {}
+## What lives on a world of another star, as src/aliens.gd describes it. Empty at home.
+var wild = {}
 func color(t):
  if palette: return palette.get(t.kind if t.kind in ["Mountains", "Volcano"] else t.bio, palette.get("Grassland")) if not t.water else palette.Sea.lerp(palette.Shoal, float(t.kind == "Shallow ocean"))
  var base = ground_color(t)

@@ -15,8 +15,9 @@ const AIR = {"Veil": Color(0.98, 0.86, 0.6, 0.9), "Home": Color(0.4, 0.66, 1.0, 
 const LEAN = {"Home": 0.41, "Rust": 0.44, "Ochre": 0.47, "Glacier": 1.5, "Rime": 0.49, "Titanus": 0.05}
 const RUNS = ["Ember", "Rust", "Wanderer", "Moon"]
 const SUN = 1.7
+var drawn = []           # the lanes that the orbits on show were drawn for
 
-func scale_au(a): return 1.6 + 4.6 * sqrt(a)
+func scale_au(a): return system.spread(a)
 
 func ball(r, mat, detail = 48):
  var m = MeshInstance3D.new()
@@ -128,10 +129,8 @@ func orbit_line(b):
  st.begin(Mesh.PRIMITIVE_LINE_STRIP)
  for k in 257:
   var t = TAU * k / 256.0
-  var r = b.a
-  if b.has("ecc"): r = b.a * (1.0 - b.ecc * b.ecc) / (1.0 + b.ecc * cos(t))
   st.set_uv(Vector2(k / 256.0, 0))
-  st.add_vertex(Vector3(cos(t), 0, sin(t)) * scale_au(r))
+  st.add_vertex(system.spot(b, (t - b.phase) / TAU * b.period))
  var m = MeshInstance3D.new()
  m.mesh = st.commit()
  var mat = ShaderMaterial.new()
@@ -155,11 +154,13 @@ func build(sys, s):
  var again = system == sys
  system = sys
  sim = s
+ sim.Realms.lanes(sim, system)
+ drawn = system.laid
  wipe()
  orbits = {}
  dress = {}
  glint = {}
- bounds = [0.9, 130.0]
+ bounds = [0.9, 170.0]
  if not again: shown_turn = -1.0
  backdrop(preload("res://art/space/milkyway.webp"), 0.55, 0.12)
  light = OmniLight3D.new()
@@ -304,9 +305,9 @@ func add_belt(b):
   mm.instance_count = 620
   for k in 620:
    var t = rng.randf() * TAU
-   var r = scale_au(b.a * (1.0 + rng.randfn(0.0, 0.12)))
+   var r = b.far + clampf(rng.randfn(0.0, 0.34), -0.82, 0.82)
    var big = 0.3 + pow(rng.randf(), 5.0) * 2.4
-   mm.set_instance_transform(k, Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU).scaled(Vector3.ONE * big), Vector3(cos(t) * r, rng.randfn(0.0, 0.16), sin(t) * r)))
+   mm.set_instance_transform(k, Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU).scaled(Vector3.ONE * big), Vector3(cos(t) * r, clampf(rng.randfn(0.0, 0.16), -0.5, 0.5), sin(t) * r)))
    mm.set_instance_color(k, Color("8d8071").lerp(Color("4f4a45"), rng.randf()).lerp(Color("b08c62"), pow(rng.randf(), 3.0)))
   var inst = MultiMeshInstance3D.new()
   inst.multimesh = mm
@@ -316,7 +317,7 @@ func add_belt(b):
   inst.material_override = mat
   belt.add_child(inst)
  var hub = Node3D.new()
- hub.position = Vector3(scale_au(b.a), 0, 0)
+ hub.position = Vector3(b.far, 0, 0)
  hub.set_meta("wide", 0.2)
  belt.add_child(hub)
  nodes[b.name] = hub
@@ -346,10 +347,8 @@ func add_tails(holder):
 
 ## Where a body stands. A comet's distance changes along the way.
 func body_pos(b, turn):
- if b.kind == "Belt": return Vector3(cos(turn * 0.05), 0, sin(turn * 0.05)) * scale_au(b.a)
- var p = system.position(b, turn)
- var dir = p.normalized()
- return Vector3(dir.x, 0, dir.y) * scale_au(p.length())
+ if b.kind == "Belt": return Vector3(cos(turn * 0.05), 0, sin(turn * 0.05)) * b.far
+ return system.spot(b, turn)
 
 func spot_of(name, turn):
  if name == system.key: return Vector3.ZERO
@@ -394,15 +393,18 @@ func furnish():
    if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.1)
   for place in r.built:
    if place == name:
-    for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(monument(k, minf(SUN, scale_au(system.bodies[0].a) * 0.24) if k == "Ringworld" and system.bodies else SUN, tone), system.key)
+    for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(named(monument(k, system.ring_at if k == "Ringworld" and system.ring_at > 0.0 else SUN, tone), k), system.key)
    if not nodes.has(place) or not known.call(place): continue
    for k in r.built[place]:
     if k == "Dyson swarm": swarm(tone)
-    elif k in ["Space elevator", "Moon ring", "Dyson sphere"]: fix.call(monument(k, nodes[place].get_meta("wide", 0.2), tone), place)
+    elif k in ["Space elevator", "Moon ring", "Dyson sphere"]: fix.call(named(monument(k, nodes[place].get_meta("wide", 0.2), tone), k), place)
     elif k == "Dreadmoon":
-     var m = monument(k, maxf(0.16, size_of(place) * 0.55), tone)
+     # A moon is made over whole. Round a giant it takes a lane outside all the moons.
+     var giant = system.find(place)
+     var out = giant.get("guard", 0.0) if giant else 0.0
+     var m = named(monument(k, size_of(place) * (0.45 if out else 1.07), tone), k)
      moving.add_child(m)
-     riders.append({"node": m, "place": place, "far": size_of(place) * 2.6 + 0.2, "from": 1.0, "lean": 0.15, "pace": 0.12, "lift": 0.0})
+     riders.append({"node": m, "place": place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
     else: hang.call(craft(PARTS.get(k, "station"), tone), place, 0.3 if place == system.key else 0.17)
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
@@ -465,6 +467,11 @@ func furnish():
  var q = sim.Aliens.of(sim, name)
  var seat = system.bodies.filter(func(b): return b.get("living", false))
  if q and seat and sim.Aliens.starfaring(sim, q) and not R.held(sim, sim.p, name): for k in 3: hang.call(craft(["gate", "warship", "synchrotron"][k], Color(q.color)), seat[0].name, 0.22)
+
+## The wonders keep their names, so that the camera can find them when they are raised.
+func named(node, k):
+ node.set_meta("wonder", k)
+ return node
 
 ## A cloud of mirrors around the star.
 func swarm(tone):
@@ -563,7 +570,7 @@ func fly(node, at, ahead, goal):
 
 func _process(delta):
  if not visible or system == null: return
- spin += delta
+ spin += delta * (5.0 if is_instance_valid(film) and film.busy() else 1.0)
  # The clock runs a little way into the turn and waits there; a new turn carries every world onward.
  var goal = float(sim.turn) + 0.45
  if shown_turn < 0.0 or absf(goal - shown_turn) > 12.0: shown_turn = float(sim.turn)
@@ -580,9 +587,10 @@ func _process(delta):
   marker.global_position = nodes[selected].global_position
   marker.scale = Vector3.ONE * maxf(size_of(selected) * 3.3, eased * 0.045)
   marker.material_override.albedo_color.a = 0.85 if eased > size_of(selected) * 9.0 else 0.0
+ if is_instance_valid(film): marker.visible = false
  for k in labels:
   var host = system.parent_of(k)
-  labels[k].visible = eased < 9.0 if host else true
+  labels[k].visible = not is_instance_valid(film) and (eased < 9.0 if host else true)
   labels[k].global_position = nodes[k].global_position - cam.global_basis.y * size_of(k) * 1.12
 
 ## Swing round to the side of a world that the star lights.
@@ -600,5 +608,5 @@ func pick(pt):
   var way = cam.project_ray_normal(pt)
   if absf(way.y) < 0.01: continue
   var hit = from - way * from.y / way.y
-  if (hit - from).dot(way) > 0 and absf(hit.length() - scale_au(b.a)) < 0.9: return b.name
+  if (hit - from).dot(way) > 0 and absf(hit.length() - b.far) < 0.9: return b.name
  return ""

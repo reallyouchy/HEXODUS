@@ -1,18 +1,19 @@
 extends RefCounted
-## The great weapons of the ages to come, from a beam that picks out one regiment to the end of a galaxy. Each needs
-## its own discovery, and what it is fed must lie at home. Nobody who uses the worst of them is forgiven.
+## The great weapons of the ages to come, from a beam that picks out one regiment to the end of a galaxy. Each is a unit,
+## laid down at the shipyard of its age and moved from place to place like any other. It fires only beside a warship or a
+## battery of yours. Most are spent when they fire. Using one is an act of war, and nobody who uses the worst is forgiven.
 
-## name: [map, discovery, {what it is fed}, what it is aimed at, turns to ready again, what it does, sign, how far the others recoil]
+## name: [map, discovery, {what it is built of}, what it is aimed at, turns to ready again or 0 when it is used up, what it does, sign, how far the others recoil]
 const ARMS = {
 "Space laser": ["planetary", "Lasers", {"Components": 1, "Energy": 6}, "City", 2, "A beam from orbit burns the troops in a city and cuts its walls", "Satellite", 0],
-"Orbital strike": ["planetary", "Megastructural Engineering", {"Components": 3, "Energy": 6}, "City", 3, "Metal rods fall from orbit: defenses, a building and the works around the city are gone", "Missile silo", 4],
+"Orbital strike": ["planetary", "Megastructural Engineering", {"Components": 3, "Energy": 6}, "City", 0, "Metal rods fall from orbit: defenses, a building and the works around the city are gone", "Missile silo", 4],
 "Disaster engine": ["planetary", "Climate Control", {"Components": 2, "Energy": 10}, "City", 5, "Looses a storm, quake, flood or drought of the worst grade on an enemy city", "Environment", 10],
-"Asteroid impact": ["planetary", "Planetary Engineering", {"Components": 4, "Energy": 12}, "City", 8, "Steers an asteroid down beside a city. The crater stays for good", "Star", 18],
-"Antimatter bomb": ["planetary", "Antimatter", {"Components": 3, "Antimatter": 3}, "City", 6, "Levels a city and everything within two tiles", "Bomb", 25],
-"World breaker": ["planetary", "Stellar Engineering Science", {"Components": 10, "Energy": 60, "Antimatter": 6}, "World", 12, "Breaks a planet or moon apart. A Dreadmoon needs no antimatter for it", "Black hole", 40],
-"Nova bomb": ["stellar", "Stellar Megastructures", {"Components": 10, "Antimatter": 14}, "Star", 15, "The star explodes. Its worlds burn, and living worlds nearby suffer", "Star", 60],
-"Black hole weapon": ["stellar", "Black Hole Singularity", {"Components": 12, "Antimatter": 18}, "Star", 15, "The star falls in on itself and takes its whole system along", "Black hole", 60],
-"Galaxy breaker": ["galactic", "Universal Law", {"Components": 16, "Dark energy": 40}, "Galaxy", 25, "Feeds a galaxy to the black hole at its heart", "Black hole", 80]}
+"Asteroid impact": ["planetary", "Planetary Engineering", {"Components": 4, "Energy": 12}, "City", 0, "Steers an asteroid down beside a city. The crater stays for good", "Star", 18],
+"Antimatter bomb": ["planetary", "Antimatter", {"Components": 3, "Antimatter": 3}, "City", 0, "Levels a city and everything within two tiles", "Bomb", 25],
+"World breaker": ["planetary", "Stellar Engineering Science", {"Components": 10, "Energy": 60, "Antimatter": 6}, "World", 0, "Breaks a planet or moon apart", "Black hole", 40],
+"Nova bomb": ["stellar", "Stellar Megastructures", {"Components": 10, "Antimatter": 14}, "Star", 0, "The star explodes. Its worlds burn, and living worlds nearby suffer", "Star", 60],
+"Black hole weapon": ["stellar", "Black Hole Singularity", {"Components": 12, "Antimatter": 18}, "Star", 0, "The star falls in on itself and takes its whole system along", "Black hole", 60],
+"Galaxy breaker": ["galactic", "Universal Law", {"Components": 16, "Dark energy": 40}, "Galaxy", 0, "Feeds a galaxy to the black hole at its heart", "Black hole", 80]}
 const STORMS = ["Earthquake", "Hurricane", "Eruption", "Tornado", "Flood", "Drought", "Blizzard", "Wildfire"]
 
 static func ruins(sim):
@@ -36,23 +37,33 @@ static func mend(sim, k):
  sim.suns.erase(k)
  if e.kind != "Star": sim.galaxy.polities = sim.galaxy.polities.filter(func(q): return q.home != i)
 
-static func price(sim, f, k):
- var out = ARMS[k][2].duplicate()
- if k == "World breaker" and sim.Realms.has(f, "Dreadmoon"): out.erase("Antimatter")
- return out
-
-## The enemy cities a weapon in orbit can find.
+## The cities a weapon in orbit can find. You need not be at war with whoever lives there. After the shot you will be.
 static func targets(sim, f):
- return sim.cities.filter(func(c): return c.owner in f.war and (c.at in f.seen or "Satellite" in f.projects))
+ return sim.cities.filter(func(c): return c.owner != f.id and c.owner < sim.players.size() and (c.at in f.seen or "Satellite" in f.projects))
 
-static func check(sim, f, k, place):
- var row = ARMS[k]
- if not sim.has(row[1], f): return "Requires " + row[1]
- var ready = sim.Realms.state(f).get("arms", {}).get(k, 0)
- if ready > sim.turn: return "Ready again in %d turns" % (ready - sim.turn)
- var at = sim.system.bodies[2].name
- match row[3]:
-  "City": if targets(sim, f).is_empty(): return "No enemy city in sight. Weapons need a war"
+## Whatever aims it: a warship lying beside it, or guns that stand there.
+static func platform(sim, f, s):
+ for k in sim.Armada.GUARDS: if k in sim.Realms.stands(f, s.at): return k
+ for x in sim.Realms.fleet_at(f, s.scale, s.at): if x != s and sim.Armada.spec(sim, x.unit.kind)[7] == "Space" and sim.Armada.warship(sim, x): return sim.unit_name(x.unit)
+ return ""
+
+## Whether it could be fired at all from where it lies.
+static func ready(sim, f, s):
+ var row = ARMS[s.unit.kind]
+ if s.to: return "Still under way"
+ if s.scale != row[0]: return "Fires on the %s map" % {"planetary": "solar system", "stellar": "galaxy", "galactic": "cosmic web"}[row[0]]
+ if s.get("ready", 0) > sim.turn: return "Ready again in %d turns" % (s.ready - sim.turn)
+ if platform(sim, f, s) == "": return "Needs a warship or a battery of yours beside it"
+ return ""
+
+static func check(sim, f, s, place, city = null):
+ var why = ready(sim, f, s)
+ if why: return why
+ match ARMS[s.unit.kind][3]:
+  "City":
+   if sim.Realms.kind(sim, "planetary", s.at) != "Home": return "Bring it into orbit over your home world"
+   if city == null or city not in targets(sim, f): return "No foreign city in sight"
+   return ""
   "World":
    if sim.Realms.home(sim, place): return "Everyone you know lives here"
    if sim.Realms.kind(sim, "planetary", place) not in ["Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"]: return "Choose a planet or a moon"
@@ -64,23 +75,24 @@ static func check(sim, f, k, place):
    if sim.cosmos.find(place) <= 0: return "Choose another galaxy"
    if ruin(sim, place): return "Nothing is left there"
    if not f.stars.get("charted", {}).has(place): return "Chart this galaxy first"
- var fed = price(sim, f, k)
- for m in fed: if sim.Realms.purse(sim, f, m, at) < fed[m]: return "Needs %d %s at home, has %d" % [fed[m], m.to_lower(), sim.Realms.purse(sim, f, m, at)]
- return ""
+ if place == s.at: return "" if ARMS[s.unit.kind][3] == "World" else "Fire it from another place"
+ return "" if place in sim.Armada.within(sim, s) else "Out of range. Move it closer"
+
+## Everything it could be fired at from where it lies, for the marks on the map.
+static func prey(sim, f, s): return [] if ARMS[s.unit.kind][3] == "City" or ready(sim, f, s) else (sim.Armada.within(sim, s) + [s.at]).filter(func(k): return check(sim, f, s, k) == "")
 
 ## Let one go. What is to be seen of it is left in sim.dooms.
-static func fire(sim, f, k, place, city = null, storm = "Earthquake"):
- var why = check(sim, f, k, place)
+static func fire(sim, f, s, place, city = null, storm = "Earthquake"):
+ var why = check(sim, f, s, place, city)
  if why: return why
+ var k = s.unit.kind
  var row = ARMS[k]
- if row[3] == "City" and (city == null or city not in targets(sim, f)): return "No such enemy city"
- var fed = price(sim, f, k)
- for m in fed: sim.Realms.charge(sim, f, m, fed[m], sim.system.bodies[2].name)
- var r = sim.Realms.state(f)
- if not r.has("arms"): r.arms = {}
- r.arms[k] = sim.turn + row[4]
+ if row[4]: s.ready = sim.turn + row[4]
+ else: sim.Realms.state(f).fleet.erase(s)
  var word = {"kind": k, "place": place, "by": f.id, "at": -1, "victim": -1, "storm": ""}
- if row[3] == "City": ground(sim, f, k, city, storm, word)
+ if row[3] == "City":
+  sim.Armada.wage(sim, f, sim.players[city.owner], "%s used a %s on %s" % [sim.label(f.id), k.to_lower(), city.name])
+  ground(sim, f, k, city, storm, word)
  else: unmake(sim, f, k, place)
  sim.dooms.append(word)
  recoil(sim, f, k, row[7], city.owner if city else -1)
@@ -88,7 +100,7 @@ static func fire(sim, f, k, place, city = null, storm = "Earthquake"):
 
 static func ground(sim, f, k, c, storm, word):
  var g = sim.players[c.owner]
- var guarded = g.has("realm") and (g.realm.get("guard", false) or "Orbital battery" in sim.Realms.stands(g, sim.system.bodies[2].name))
+ var guarded = g.has("realm") and (g.realm.get("guard", false) or sim.Armada.shield(sim, g, sim.system.bodies[2].name) > 0.0)
  var part = 0.4 if guarded else 1.0
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, k, c.at])
@@ -134,16 +146,17 @@ static func unmake(sim, f, k, place):
   var hit = false
   if g.has("realm"):
    var r = g.realm
-   for bag in ["built", "claims", "stores", "raid"]: for p in r.get(bag, {}).keys(): if gone.call(p):
+   for bag in ["built", "claims", "stores", "raid", "folk"]: for p in r.get(bag, {}).keys(): if gone.call(p):
     hit = hit or bag in ["built", "claims"]
     r[bag].erase(p)
    for s in r.fleet.duplicate():
     if gone.call(s.at) and not s.to:
      r.fleet.erase(s)
      hit = true
-    elif s.has("route") and (gone.call(s.route.a) or gone.call(s.route.b)) or s.to and gone.call(s.to):
+    elif s.has("route") and (gone.call(s.route.a) or gone.call(s.route.b)) or s.to and (gone.call(s.to) or s.get("path", []).any(func(e): return gone.call(e[0]))):
+     s.path = []
      s.erase("route")
-     s.at = sim.system.bodies[2].name if s.scale == "planetary" else sim.galaxy.systems[sim.galaxy.home].name
+     s.at = sim.system.bodies[2].name if s.scale == "planetary" else (sim.galaxy.systems[sim.galaxy.home].name if s.scale == "stellar" else "Home galaxy")
      s.to = ""
    for list in ["work", "yard"]: if r.has(list): r[list] = r[list].filter(func(w): return not gone.call(w.place))
   if g.has("space"):
@@ -155,13 +168,15 @@ static func unmake(sim, f, k, place):
    if g.stars.colonies.has(place): hit = true
    g.stars.colonies.erase(place)
    if g.stars.has("charted"): g.stars.charted.erase(place)
+   if g.stars.get("galaxies", {}).has(place):
+    hit = true
+    g.stars.galaxies.erase(place)
    if g.stars.has("voyages"): g.stars.voyages = g.stars.voyages.filter(func(v): return not gone.call(v.target))
    if g.stars.has("expeditions"): g.stars.expeditions = g.stars.expeditions.filter(func(v): return not gone.call(v.target))
   if hit and g != f:
    sim.log_event(g.id, "%s destroyed %s, and everything of yours there is lost" % [sim.label(f.id), place])
    sim.remember(g, f.id, 60.0, "%s destroyed %s" % [sim.label(f.id), place])
-   if f.id not in g.war: g.war.append(f.id)
-   if g.id not in f.war: f.war.append(g.id)
+   sim.Armada.wage(sim, f, g, "%s destroyed %s" % [sim.label(f.id), place])
  if star:
   var i = sim.galaxy.find(place)
   for q in sim.galaxy.polities: if q.home == i:
@@ -185,15 +200,19 @@ static func recoil(sim, f, k, much, victim):
  if much >= 40: for q in sim.ties.contacts(f).values(): q.rel -= much
  if much >= 10: sim.statecraft.outrage(sim, f.id, "used a " + k.to_lower())
 
-## A computer people at war lets one go now and then. None of them ends worlds.
+## A computer people at war builds one now and then, and lets it go. None of them ends worlds.
 static func think(sim, f):
  if (sim.turn + f.id * 2) % 4 or f.war.is_empty(): return
- var prey = targets(sim, f).filter(func(c): return c.owner < sim.players.size())
+ var prey = targets(sim, f).filter(func(c): return c.owner in f.war)
  if prey.is_empty(): return
  prey.sort_custom(func(a, b): return a.pop > b.pop)
+ # The worst are kept for those who have been wronged.
+ var grim = f.get("grudges", {}).get(prey[0].owner, 0.0) >= 12.0
+ for s in sim.Realms.state(f).fleet.duplicate():
+  if not ARMS.has(s.unit.kind) or ARMS[s.unit.kind][3] != "City" or ARMS[s.unit.kind][7] >= 10 and not grim: continue
+  if fire(sim, f, s, s.at, prey[0], STORMS[(sim.turn + f.id) % STORMS.size()]) == "": return
+ var hub = sim.system.bodies[2].name
+ if not sim.Realms.queue(f, hub).is_empty() or sim.Realms.state(f).fleet.any(func(s): return ARMS.has(s.unit.kind)): return
  for k in ["Antimatter bomb", "Asteroid impact", "Disaster engine", "Orbital strike", "Space laser"]:
-  # The worst are kept for those who have been wronged.
-  if ARMS[k][7] >= 10 and f.get("grudges", {}).get(prey[0].owner, 0.0) < 12.0: continue
-  if check(sim, f, k, "") == "":
-   fire(sim, f, k, "", prey[0], STORMS[(sim.turn + f.id) % STORMS.size()])
-   return
+  if ARMS[k][7] >= 10 and not grim: continue
+  if sim.Armada.build_check(sim, f, k, hub, "planetary") == "" and sim.Realms.dues(sim, f, k, hub) == "": return sim.Realms.ship(sim, f, k, hub)

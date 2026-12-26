@@ -84,7 +84,7 @@ void vertex(){
 	float cover=site.a;
 	visibility=brightness*(1.-INSTANCE_CUSTOM.g);
 	wood_part=1.-smoothstep(.0,.03,COLOR.g-COLOR.r);
-	if(foreign>.5&&bird<.5&&graze<.5&&INSTANCE_CUSTOM!=vec4(0.)){
+	if(foreign>.5&&bird<.5&&graze<.5&&UV.x<30.&&INSTANCE_CUSTOM!=vec4(0.)){
 		// One build to each kind of country and each height of plant, the same all over that world.
 		float kind=fract(dot(site.rgb,vec3(7.13,11.7,5.31))+float(int(foreign))*.37+(leafy<.5?0.:deciduous*.29));
 		VERTEX=strange(VERTEX,floor(fract(kind+.21*floor(seed*2.99))*6.),seed);

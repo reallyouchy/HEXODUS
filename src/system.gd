@@ -64,6 +64,62 @@ func foreign(row, s):
  if row.worlds > 3 and rng.randf() < 0.55: bodies.append({"name": row.name + " Belt", "kind": "Belt", "a": (far[2] + far[3]) / 2.0, "phase": 0.0, "period": 30.0, "radius": 0.0, "moons": [], "home": false})
  return bodies
 
+## Where everything stands on the map. A true picture would show only specks, so worlds are drawn large and distances
+## follow a square root. That alone would run rings, moons and suns into each other, so every world is given a lane as
+## wide as itself with all that circles it, and a lane that would reach into the last one moves outward.
+const NEAR = 1.6
+const PER = 4.6
+const RING = 11.5        # the least radius of a ringworld on the map
+const RING_WIDE = 3.4
+var lanes = []           # [distance in AU, distance on the map], nearest first
+var laid = []            # what the lanes were last laid out for
+var ring_at = 0.0        # where a ringworld stands, 0 if there is none
+func wide_of(b): return 0.1 if b.kind == "Comet" else maxf(0.2, b.radius)
+func rings_of(b): return 2.3 if b.get("base", b.name) == "Ochre" or b.get("ringed", false) else (1.8 if b.get("base", b.name) == "Glacier" else 1.06)
+## `ring` when a ringworld is built or being built here, `guards` the worlds that a Dreadmoon goes round.
+func lay_out(ring = false, guards = []):
+ lanes = []
+ ring_at = 0.0
+ var edge = {"Binary": 4.5, "Black hole": 6.1}.get(star.get("kind", ""), 3.9)
+ var rows = bodies.filter(func(b): return b.kind != "Comet")
+ rows.sort_custom(func(a, b): return a.a < b.a)
+ for b in rows:
+  var reach = 1.0
+  if b.kind != "Belt":
+   var r = wide_of(b)
+   reach = maxf(r * 1.5 + 0.12, r * rings_of(b) + 0.1)
+   for m in b.moons:
+    var size = maxf(0.075, m.radius)
+    m.r = reach + size
+    reach = m.r + size + 0.14
+   if b.name in guards:
+    b.guard = reach + r * 0.45
+    reach = b.guard + r * 0.45 + 0.1
+  var true_ = NEAR + PER * sqrt(b.a)
+  if ring and ring_at == 0.0 and true_ > RING - 2.0:
+   ring_at = maxf(RING, edge + 2.4)
+   edge = ring_at + 1.0
+  b.far = maxf(true_, edge + reach + 0.2)
+  edge = b.far + reach
+  lanes.append([b.a, b.far])
+ if ring and ring_at == 0.0: ring_at = maxf(RING, edge + 2.4)
+
+## From astronomical units to the map, in between the lanes as well.
+func spread(a):
+ var last = [0.0, NEAR]
+ for e in lanes:
+  if a <= e[0]: return lerpf(last[1], e[1], (sqrt(a) - sqrt(last[0])) / maxf(0.0001, sqrt(e[0]) - sqrt(last[0])))
+  last = e
+ return last[1] + PER * (sqrt(a) - sqrt(last[0]))
+
+## The place of a body on the map. Comets come in on a steep path, over and under the lanes they cross.
+func spot(b, turn):
+ var p = position(b, turn)
+ var far = spread(p.length())
+ var dir = p.normalized()
+ var out = Vector3(dir.x, 0, dir.y) * far
+ return Vector3(out.x, 0.62 * out.z, out.z) if b.has("ecc") else out
+
 func home_body(): return bodies[2].name if own else (bodies[0].name if bodies else key)
 
 ## Our own system, for the Earth map: true distances, true places on their orbits at the year 2000, and true tilts to come with them.
