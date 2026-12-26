@@ -82,6 +82,8 @@ func run():
 	check(sim.Treasures.excavate(sim, digger).begins_with("These remains are too young"), "layers of our own age stay shut")
 	sim.turn -= 200
 	p.age += 1
+	check(a not in sim.Treasures.sites(sim, p), "one age is not far enough")
+	p.age += 1
 	check(a in sim.Treasures.sites(sim, p), "known site")
 
 	# A destroyed city leaves itself and what was in it.
@@ -97,9 +99,9 @@ func run():
 	for k in ["Agriculture", "Writing", "Bronze", "Masonry"]: for f in [p, sim.players[1]]: if k not in f.tech: f.tech.append(k)
 	sim.players[1].age = 4
 	S.town_fell(sim, lost, "razed in war")
-	p.age = 4
-	check(S.top(sim, p, there) == null, "a town of our own age stays shut")
 	p.age = 5
+	check(S.top(sim, p, there) == null, "a town of the last age stays shut")
+	p.age = 6
 	var l = S.top(sim, p, there)
 	check(l and l.what == "Oldtown" and l.size == 3 and "Library" in l.held, "city layer")
 
@@ -148,7 +150,11 @@ func run():
 	S.sky_survey(sim)
 	check(S.sky(sim, body).size() == 1, "a lost base in space: %s" % [sim.options.get("sky_strata")])
 	check(S.sky_top(sim, p, body) == null, "a base of our own age stays shut")
-	p.age = 13
+	p.age = 14
+	var last = {}
+	for k in 400: last[S.unearth(sim, S.layer(sim, "Colony", 0, 3, "left", 0, 12, "home"), "Here", k)] = true
+	for k in T.ERA: if T.ERA[k] == 14 and not sim.legends.has(k): check(k in last, "%s can still be found" % k)
+	for k in last: sim.Treasures.finds.erase(k)
 	var u = sim.spawn(0, "Archeologist", c.at)
 	sim.units.erase(u)
 	R.state(p).fleet.append({"unit": u, "at": body, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
@@ -174,7 +180,9 @@ func run():
 	if app.cine: app.end_cinematic()
 
 	# Three fights at one place in the dark leave a battlefield, as they do on the ground, and other peoples dig there.
+	p.age = 12
 	for k in 3: S.sky_blood(sim, body, 0, 1)
+	p.age = 14
 	check(S.sky(sim, body).back().what == "Battlefield", "battlefield in space")
 	var other = sim.players[1]
 	other.age = 14

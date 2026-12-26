@@ -7,9 +7,10 @@ extends RefCounted
 
 const Treasures = preload("res://src/treasures.gd")
 ## A layer holds {what, trade, age, from, turn, who, how, size, gov, faith}. Size runs from 0, a field, to 3, a city or a wonder.
-## How many ages a people must be past a layer to read it. What their own age left is only rubble to them.
-const DISTANCE = 1
+## How many ages a people must be past a layer to read it. What a younger age left is only rubble to them.
+const DISTANCE = 2
 const DEEP = 7
+const AGES_END = 14
 
 const TRADES = {
 "farm": ["Farm", "Pasture", "Hunting lodge", "Plantation", "Fishing boats", "Windmill", "Canal garden", "Mulberry grove", "Garden", "Watermill", "Terrace farm", "Chinampa", "Polder mill", "Hacienda", "Reef islet"],
@@ -164,7 +165,7 @@ static func ripe(f, l): return f.age - l.age >= DISTANCE
 ## When a people can dig among layers that are all too young for them yet, in words.
 static func wait(sim, list):
  var need = list.map(func(l): return l.age).min() + DISTANCE
- return "These remains are too young to dig. Come back once you reach the %s age" % sim.AGES[need] if need < sim.AGES.size() else "These remains are from the last age of all, so nobody will be far enough from them to dig"
+ return "These remains are too young to dig. Come back once you reach the %s age" % sim.AGES[need] if need < sim.AGES.size() else "These remains are from the last ages, so nobody will be far enough from them to dig"
 ## The layer a dig would reach here first, or null. Old stones and old wonders can be dug around while they still stand.
 static func top(sim, f, id):
  var t: Dictionary = sim.world.tiles[id]
@@ -207,7 +208,8 @@ static func check(sim, f, id):
 static func unearth(sim, l, where, salt):
  var h = absi(hash([sim.world.world_seed, sim.turn, salt, l.what]))
  if l.who != -9 and h % 100 < [15, 35, 60, 100][l.size]:
-  var pool = Treasures.ERA.keys().filter(func(k): return absi(Treasures.ERA[k] - l.age) <= 1 and not sim.legends.has(k))
+  # Nobody lives late enough to dig the last ages, so their pieces turn up in the last layers that can be reached.
+  var pool = Treasures.ERA.keys().filter(func(k): return absi(Treasures.ERA[k] - l.age) <= (2 if l.age == AGES_END - DISTANCE else 1) and not sim.legends.has(k))
   if pool: return pool[(h / 100) % pool.size()]
  return make(sim, l, where, h)
 
