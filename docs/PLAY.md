@@ -4,9 +4,9 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
-## New in 0.45.3
+## New in 0.45.4
 
-- **The council.** The hall is a whole ring now, with the president and the vice president in the middle and an aisle above and below them. All of it fits in the window, however many peoples there are.
+- **The council.** The hall is a half circle split down the middle, as wide as the window. Its tiers run right down to a level floor, and the president and the vice president sit side by side at the centre.
 
 ## 0.45.2
 
