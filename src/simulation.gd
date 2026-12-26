@@ -1885,11 +1885,6 @@ func income(c, worked = null):
   gold += gives.get("gold", 0)
   cult += gives.get("cult", 0)
  # What each past age is remembered for stays with the capital.
- food += Strata.legacy(self, c, "food")
- prod += Strata.legacy(self, c, "prod")
- sc += Strata.legacy(self, c, "sci")
- gold += Strata.legacy(self, c, "gold")
- cult += Strata.legacy(self, c, "cult")
 	# Identity: blended settlements trade ideas; a foreign majority strains its rulers.
  var mine = c.culture.get(c.owner, 0)
  if identity(c).begins_with("Blended"):

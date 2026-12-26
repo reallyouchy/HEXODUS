@@ -252,7 +252,6 @@ static func raze(sim, c):
   var by = sim.players[c.owner]
   by.sacked = by.get("sacked", []) + [f.id]
  for i in c.get("urban", []): sim.world.tiles[i].erase("urban")
- if c.owner < sim.players.size(): sim.players[c.owner].razed = sim.players[c.owner].get("razed", 0) + 1
  sim.Strata.town_fell(sim, c, "burned to the ground by %s" % sim.label(c.owner))
  sim.cities.erase(c)
  for u in sim.units: if u.supply == c.at: u.supply = -1

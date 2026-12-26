@@ -135,7 +135,6 @@ static func new_age(sim, f, was):
   for i in [c.at] + c.get("urban", []): lay(sim, i, layer(sim, "Quarter of " + c.name, f.id, 2 if sim.is_capital(c) else 1, "built over as the %s age began" % sim.AGES[f.age].to_lower(), c.get("born", -1), was, "home"))
  for place in f.get("space", {}).get("sites", {}).keys() + f.get("stars", {}).get("colonies", {}).keys():
   if not sim.Realms.home(sim, place): sky_lay(sim, place, layer(sim, "Quarter of " + place, f.id, 1, "built over as the %s age began" % sim.AGES[f.age].to_lower(), -1, was, "home"))
- mark_age(sim, f, was)
 
 ## Three fights on one tile within a few turns make a battlefield.
 static func blood(sim, id, one, two):
@@ -157,37 +156,6 @@ static func sky_blood(sim, place, one, two):
  var l = layer(sim, "Battlefield", one, 1, "left drifting after %s fought %s" % [maker(sim, one), maker(sim, two)])
  l.foe = two
  sky_lay(sim, place, l)
-
-# ---- what each age is remembered for
-
-## What a people did most in an age stays with its capital for good: [name, yield, how much].
-const MARKS = {
-"farm": ["Tillers of the land", "food", 2], "gather": ["Children of the wild", "food", 2],
-"hunt": ["Followers of the herds", "food", 2], "build": ["Builders", "prod", 2], "trade": ["Traders", "gold", 3],
-"worship": ["Believers", "cult", 1], "battle": ["Warriors", "prod", 2], "voyage": ["Seafarers", "gold", 3],
-"lore": ["Thinkers", "sci", 2], "raze": ["Burners of cities", "gold", 4],
-"wonder": ["Raisers of wonders", "cult", 2]}
-static func mark_age(sim, f, age):
- if not f.has("marks"): f.marks = {}
- var acts = f.get("acts", {})
- var had = f.get("acts_at", {})
- var score = {"lore": 6.0}
- for k in ["farm", "gather", "hunt", "build", "trade", "worship", "battle", "voyage"]: score[k] = (acts.get(k, 0) - had.get(k, 0)) * {"farm": 2.0, "build": 1.6, "trade": 2.0, "worship": 5.0, "battle": 2.5, "voyage": 0.8, "gather": 0.6, "hunt": 1.0}[k]
- var held = sim.wonders.values().count(f.id)
- score.wonder = 14.0 * maxi(0, held - had.get("wonder", 0))
- score.raze = 25.0 * (f.get("sacked", []).size() + f.get("razed", 0) - had.get("raze", 0))
- var best = "lore"
- for k in score: if score[k] > score[best]: best = k
- f.marks[age] = {"kind": best, "turn": sim.turn, "gov": f.gov, "faith": f.faith if f.faith else ""}
- f.acts_at = acts.duplicate()
- f.acts_at.merge({"wonder": held, "raze": f.get("sacked", []).size() + f.get("razed", 0)}, true)
- sim.log_event(f.id, "The %s age is remembered   ·   %s   ·   %s" % [sim.AGES[age].to_lower(), MARKS[best][0], Treasures.GIFT_WORDS[MARKS[best][1]] % MARKS[best][2]])
-
-static func legacy(sim, c, key):
- if c.owner >= sim.players.size() or not sim.players[c.owner].has("marks") or not sim.is_capital(c): return 0
- var n = 0
- for m in sim.players[c.owner].marks.values(): if MARKS[m.kind][1] == key: n += MARKS[m.kind][2]
- return n
 
 # ---- finding
 
