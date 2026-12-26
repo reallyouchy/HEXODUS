@@ -196,7 +196,9 @@ static func post(app, g, c):
  var msg = app.sim.Governors.post(app.sim, app.sim.p, g, c)
  if msg: app.toast(msg)
  app.sfx("select")
- app.rebuild()
+ # Done once everyone who can serve has a post.
+ if not msg and g.city >= 0 and app.sim.p.governors.all(func(x): return x.city >= 0): app.decided()
+ else: app.rebuild()
 
 ## ---------------------------------------------------------------- diplomacy and the world council
 ## The hall seen from above: one half circle of seats parted down the middle, peoples on the left and city states on

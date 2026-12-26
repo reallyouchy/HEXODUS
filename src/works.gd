@@ -69,8 +69,14 @@ static func prospect(sim, id, k = "Mine"):
  list.sort_custom(func(a, b): return w[a] > w[b])
  return "   ·   ".join(list.slice(0, 3).map(func(m): return "%s %d%%" % [m, roundi(100 * w[m])]) + ["nothing %d%%" % roundi(100 * w[""])])
 
+## What makes use of each chance. A chance is worth telling only while one of these is being placed.
+const USES = {"Ore": ["Mine"], "Oil": ["Oil well"], "Wind": ["Windmill", "Wind farm"], "Sun": ["Solar farm"], "Water power": ["Hydro dam"], "Heat below": ["Geothermal plant"]}
+static func useful(sim, id, what, building): return building in USES[what] and suits(sim, id, INFRA[building]) == ""
+
 ## The chances of a tile, as [what, percent]: ore and oil under it, and how strong wind, sun, water and the heat below are.
-static func promise(sim, id):
+## Only what matters to the building now being placed, and only where it can stand.
+static func promise(sim, id, building):
+ if not USES.values().any(func(all): return building in all): return []
  var t = sim.world.tiles[id]
  var land = not t.water and t.kind in ["Plains", "Hills"]
  var dug = t.get("struck", false)
@@ -84,7 +90,7 @@ static func promise(sim, id):
  var sun = clampf({"Desert": 0.94, "Savannah": 0.82, "Grassland": 0.66}.get(t.bio, 0.52) * (1.0 - 0.62 * pow(up, 2.2)), 0.05, 0.98)
  var water = 0.0 if t.river < 0 else clampf(0.35 + 0.25 * int(t.kind == "Hills") + 0.35 * int(t.get("falls", false)) + 0.15 * int(near(sim, id, "mountain")), 0.0, 1.0)
  var heat = 1.0 if t.kind == "Volcano" else (0.7 if near(sim, id, "volcano") else (0.08 if near(sim, id, "mountain") else 0.0))
- for e in [["Ore", ore], ["Oil", oil], ["Wind", wind], ["Sun", sun], ["Water power", water], ["Heat below", heat]]: out.append([e[0], roundi(100 * e[1])])
+ for e in [["Ore", ore], ["Oil", oil], ["Wind", wind], ["Sun", sun], ["Water power", water], ["Heat below", heat]]: if e[1] > 0.0 and useful(sim, id, e[0], building): out.append([e[0], roundi(100 * e[1])])
  return out
 
 static func hope(sim, id):

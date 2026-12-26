@@ -26,7 +26,7 @@ const PATH = {
 "Mahatma Gandhi": [11, "peace:1", "influence:220"], "Frida Kahlo": [11, "tech:Photography", "influence:260"], "Katherine Johnson": [11, "build:University", "tech:Computers"], "Yuri Gagarin": [11, "tech:Rocketry", "tech:Aviation"],
 "Valentina Tereshkova": [11, "project:Spacewalk", "tech:Aviation"],
 # From here on, deeds that begin with "sky" are counted beyond the home world, in heavens.gd.
-"Ines Okafor": [12, "tech:Astrobiology", "build:Research lab"],
+"Ines Okafor": [12, "tech:Engineered Biospheres", "build:Research lab"],
 "Tomas Reyk": [12, "sky:folk:4", "wonders:3"],
 "Suri Vale": [12, "influence:300", "sky:works:6"],
 "Bao Lindqvist": [12, "sky:kind:Orbital shipyard", "sky:energy:40"],

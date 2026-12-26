@@ -20,6 +20,7 @@ var cloud = false
 var land_marks = {}
 var site_marks = {}
 var site_notes = {}
+var placing = ""  # the building a place is being chosen for
 var hush = false  # notes wait for the pointer
 ## The city whose residents are being placed, or null.
 var people_marks = null
@@ -74,7 +75,7 @@ var flash_until = 0
 var trade_city = null
 var flash_partner = -1
 var flash_owner = -1
-var show = {"wonders": true, "res": false, "yield": false, "names": true, "units": true}
+var show = {"wonders": true, "res": true, "yield": true, "names": true, "units": true}
 var mover = null
 var route_key = []
 var preview = []
@@ -383,10 +384,10 @@ func _draw():
    var more = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)
    if more: box = more
   if not fate and not previewing and hovered in game.p.seen and globe.range_now < 14:
-   # What the ground may hold and what sky and water would give, on every tile alike.
-   var chances = "   ·   ".join(game.Works.promise(game, hovered).map(func(e): return "%s %d%%" % e))
-   var more = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
-   if more: box = more
+   # What the ground may hold, or what sky and water would give, for the building being placed.
+   var chances = "   ·   ".join(game.Works.promise(game, hovered, placing).map(func(e): return "%s %d%%" % e))
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12) if chances else null
+    if more: box = more
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []

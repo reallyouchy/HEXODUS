@@ -143,7 +143,7 @@ static func traditions(app, d):
   if n: ui.txt(b, "%d held" % n, 4, 204, 133, 20, 12, ui.SEA, false, 1)
   if can: ui.carry(b, ["trad", k], sim.TRAD_NAMES[k][app.page])
   elif open: b.tooltip_text = "Not yet part of your people's way of life"
- ui.txt(d, "What you farm, sail, trade, build, fight and study decides which traditions your people can take up.", 28, 668, 1184, 34, 14, ui.MUTED, false, 1)
+ ui.txt(d, "What you farm, sail, trade, build, fight and research decides which traditions your people can take up.", 28, 668, 1184, 34, 14, ui.MUTED, false, 1)
 
 static func tourism(app, d):
  var ui = app.ui
