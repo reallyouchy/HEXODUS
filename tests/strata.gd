@@ -1,6 +1,6 @@
 extends SceneTree
 ## Layers of the past, played through the real controller: what stands goes into the ground, archeologists take it out
-## again, and the four things a find can become. OUT=/tmp/shots xvfb-run -a godot --fixed-fps 60 --script tests/strata.gd
+## again. OUT=/tmp/shots xvfb-run -a godot --fixed-fps 60 --script tests/strata.gd
 var app
 var out = OS.get_environment("OUT")
 func _initialize():
@@ -98,32 +98,19 @@ func run():
 	var l = S.top(sim, there)
 	check(l and l.what == "Oldtown" and l.size == 3 and "Library" in l.held, "city layer")
 
-	# The four fates.
-	for k in ["keep", "study", "return", "leave"]:
-		S.town_fell(sim, lost, "razed in war")
-		w.tiles[there].strata.back().turn -= 30
-		w.tiles[there].improvement = ""
-		digger = sim.spawn(0, "Archeologist", there)
-		digger.mp = 2
-		app.actor = digger
-		app.excavate()
-		check(app.modal == "Find" and S.pending(p).size() == 1, "a find to decide")
-		var e = S.pending(p)[0]
-		check(ResourceLoader.exists(sim.Treasures.picture(e.name)), "picture of " + e.name)
-		check(S.why_not(sim, p, e, k) == "", "%s: %s" % [k, S.why_not(sim, p, e, k)])
-		var warm = sim.players[1].opinion[0]
-		if k == "keep": await shot("find")
-		app.decide_find(e, k)
-		check(S.pending(p).is_empty(), k)
-		if k == "keep": check(e.name in p.works or c.works.any(func(x): return x == e.name), "kept")
-		if k == "return": check(sim.players[1].opinion[0] > warm and e.name not in p.works, "returned")
-		if k == "leave": check(w.tiles[there].has("heritage"), "preserved")
-		sim.units.erase(digger)
-	var culture = p.tourism
-	S.keepers(sim)
-	w.tiles[there].owner = 0
-	S.keepers(sim)
-	check(p.tourism > culture, "a preserved site draws visitors")
+	# What is found goes straight to a museum.
+	digger = sim.spawn(0, "Archeologist", there)
+	digger.mp = 2
+	app.actor = digger
+	var held = sim.legends.size()
+	app.excavate()
+	var found = sim.legends.keys().back()
+	check(sim.legends.size() == held + 1 and app.modal == "", "a find without a question")
+	check(ResourceLoader.exists(sim.Treasures.picture(found)), "picture of " + found)
+	check(found in p.works or found in c.works, "in the collection")
+	await shot("find", 150)
+	if app.cine: app.end_cinematic()
+	sim.units.erase(digger)
 
 	# Each age is remembered.
 	p.acts = {"farm": 0, "battle": 40}
@@ -176,12 +163,12 @@ func run():
 	S.sky(sim, body).back().turn -= 40
 	app.pick_fleet(u.uid)
 	await shot("space", 30)
-	check(S.sky_dig(sim, p, s) == "" and S.pending(p).size() == 1, "found in space")
-	app.open("Find")
-	await shot("space_find")
-	app.close()
-	S.decide(sim, p, S.pending(p)[0], "leave")
-	check(sim.options.sky_kept.has(body), "preserved in space")
+	app.pick_fleet(u.uid)
+	held = sim.legends.size()
+	app.fleet_dig()
+	check(sim.legends.size() == held + 1 and app.modal == "", "found in space: %s" % [sim.p.events[0]])
+	await shot("space_find", 150)
+	if app.cine: app.end_cinematic()
 
 	# Three fights at one place in the dark leave a battlefield, as they do on the ground, and other peoples dig there.
 	for k in 3: S.sky_blood(sim, body, 0, 1)
@@ -191,14 +178,14 @@ func run():
 	R.state(other).fleet.append({"unit": u.duplicate(true), "at": body, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
 	other.war.clear()
 	S.sky_think(sim, other, R.state(other).fleet.back())
-	check(not S.sky(sim, body).any(func(q): return q.what == "Battlefield" and not q.has("kept")), "other peoples dig in space")
+	check(not S.sky(sim, body).any(func(q): return q.what == "Battlefield"), "other peoples dig in space")
 
 	# It all comes back from a save.
 	var copy = load("res://src/simulation.gd").new()
 	check(copy.from_bytes(sim.to_bytes()) and copy.world.tiles[there].strata.size() == w.tiles[there].strata.size(), "saved")
 	sim.Strata.bind(sim)
 
-	# Pictures: the page of the past, and the museum.
+	# Pictures: the museum.
 	if out:
 		app.close()
 		if app.mode != "play": app.go_home()
@@ -215,7 +202,6 @@ func run():
 			w.tiles[ring[k]].strata[0].turn = 1
 			w.tiles[ring[k]].improvement = ""
 			w.tiles[ring[k]].owner = 0
-			w.tiles[ring[k]].erase("heritage")
 		p.marks = {}
 		for q in [[0, "gather"], [1, "farm"], [2, "worship"], [3, "wonder"], [4, "battle"], [5, "voyage"]]: p.marks[q[0]] = {"kind": q[1], "turn": 20 + q[0] * 30, "gov": "", "faith": ""}
 		for n in ["Sutton Hoo Helmet", "Enigma machine", "Sputnik 1", "Book of Kells", "Dimetrodon"]: for x in sim.Treasures.ITEMS: if x.to_lower() == n.to_lower() and x not in p.works and x not in c.works: p.works.append(x)
@@ -225,8 +211,6 @@ func run():
 		p.space.probed[body] = true
 		S.sky_lay(sim, body, S.layer(sim, "Orbital yard", 1, 1, "lost to raiders", 40, 11, "craft"))
 		S.sky(sim, body).back().turn -= 60
-		app.open("Past")
-		await shot("past")
 		app.open("Museum")
 		await shot("museum")
 	print("PASS • layers, digs, finds, age marks, space ruins and saves")

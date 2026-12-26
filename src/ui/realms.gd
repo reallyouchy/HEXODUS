@@ -687,7 +687,7 @@ static func fleet(app, scale):
   var old = s.unit.kind == "Archeologist"
   var lost = sim.Strata.sky_sites(sim, f, scale, s.at) if old else []
   if not s.to: words = "Under the ground here: %s" % sim.Strata.the(sim.Strata.sky_top(sim, s.at).what) if old and not no else ("Remains known on this map: %s" % ", ".join(lost.slice(0, 5)) if lost else ("No remains known on this map. Survey more places." if old else "Worlds where life could stand may hide its bones."))
-  acts.append(["Pin", "Excavate" if old else "Search for fossils", app.fleet_dig if no == "" else Callable(), 1, no if no else ("Open the top layer. You choose what becomes of the find." if old else "Search this world once.")])
+  acts.append(["Pin", "Excavate" if old else "Search for fossils", app.fleet_dig if no == "" else Callable(), 1, no if no else ("Open the top layer. What is found goes to your museums." if old else "Search this world once.")])
  if scale == "planetary" and sim.UNITS.has(s.unit.kind):
   var no = R.land_check(sim, f, s) if not s.has("route") else "Close its trade route first"
   acts.append(["Skip" if folk else "Home", "Return to the planet", app.fleet_land if no == "" else Callable(), 0, no if no else "Lands beside one of your cities."])

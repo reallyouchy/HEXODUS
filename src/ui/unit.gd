@@ -52,7 +52,7 @@ static func show(app):
   var old = u.kind == "Archeologist"
   var under = sim.Strata.top(sim, u.at) if old and not no else null
   hint = no if no else ("Under this ground: %s, %s.%s" % [sim.Strata.the(under.what), under.how, "   ·   %d more below" % (sim.Strata.deep(sim, u.at) - 1) if sim.Strata.deep(sim, u.at) > 1 else ""] if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
-  actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Open the top layer. You choose what becomes of the find. %d dig%s left." % [3 - u.get("finds", 0), "" if u.get("finds", 0) == 2 else "s"] if old else "Search this tile once. Most hold nothing.")])
+  actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Open the top layer. What is found goes to your museums. %d dig%s left." % [3 - u.get("finds", 0), "" if u.get("finds", 0) == 2 else "s"] if old else "Search this tile once. Most hold nothing.")])
  elif u.kind == "Settler":
   actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:

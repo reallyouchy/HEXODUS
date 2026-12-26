@@ -2,8 +2,8 @@ extends RefCounted
 ## What every age leaves in the ground. Whatever a people raises stays under its tile when it is built over, burned,
 ## pillaged, abandoned or drowned, one layer on another, and so do the quarters of a city that has outgrown an age and the
 ## fields where armies met. Other worlds keep their remains the same way, and some were lived on long before us.
-## Archeologists open the ground from the top down. What they find carries the story of the layer it lay in, and whoever
-## finds it chooses what becomes of it. That choice leaves a mark of its own.
+## Archeologists open the ground from the top down. What they find carries the story of the layer it lay in, and
+## goes to a museum.
 
 const Treasures = preload("res://src/treasures.gd")
 ## A layer holds {what, trade, age, from, turn, who, how, size, gov, faith}. Size runs from 0, a field, to 3, a city or a wonder.
@@ -116,35 +116,9 @@ static func survey(sim):
    if now:
     var owner = t.owner
     stood[slot] = [now, sim.turn, owner, sim.players[owner].age if owner >= 0 and owner < sim.players.size() else sim.age_at(sim.turn)]
-    if t.has("heritage"): spoil(sim, id, article(now))
    else: stood.erase(slot)
   if stood.is_empty(): t.erase("stood")
- keepers(sim)
  sky_survey(sim)
-
-## A preserved site is worth a visit for as long as nobody builds on it.
-static func keepers(sim):
- for id in sim.world.tiles.size():
-  var t: Dictionary = sim.world.tiles[id]
-  if not t.has("heritage"): continue
-  if t.water or sim.city_at(id) and not t.heritage.get("town", false):
-   spoil(sim, id, "the sea" if t.water else "a city")
-   continue
-  if t.owner < 0 or t.owner >= sim.players.size(): continue
-  sim.players[t.owner].tourism += 1 + t.heritage.size
-  sim.honor(sim.players[t.owner], 1)
- var sky = sim.options.get("sky_kept", {})
- for place in sky:
-  if sky[place].by >= sim.players.size(): continue
-  sim.players[sky[place].by].tourism += 1 + sky[place].size
-  sim.honor(sim.players[sky[place].by], 1)
-
-static func spoil(sim, id, by):
- var t = sim.world.tiles[id]
- var e = t.heritage
- t.erase("heritage")
- for l in t.get("strata", []): l.erase("kept")
- if t.owner >= 0 and t.owner < sim.players.size(): sim.log_event(t.owner, "The preserved remains of %s were lost to %s" % [the(e.what), by], id)
 
 ## A settlement goes into the ground whole, with all that was built inside it.
 static func town_fell(sim, c, how):
@@ -186,13 +160,13 @@ static func sky_blood(sim, place, one, two):
 
 # ---- what each age is remembered for
 
-## What a people did most in an age stays with its capital for good: [name, yield, how much, words].
+## What a people did most in an age stays with its capital for good: [name, yield, how much].
 const MARKS = {
-"farm": ["Tillers of the land", "food", 2, "The fields cleared then are sown to this day"], "gather": ["Children of the wild", "food", 2, "Old paths to berries and game are still walked"],
-"hunt": ["Followers of the herds", "food", 2, "Songs of the hunt are still sung"], "build": ["Builders", "prod", 2, "What the masons learned was never forgotten"], "trade": ["Traders", "gold", 3, "Old partners still ask after them"],
-"worship": ["Believers", "cult", 1, "The feast days they set are still kept"], "battle": ["Warriors", "prod", 2, "The drill yards never closed"], "voyage": ["Seafarers", "gold", 3, "Their charts still hang in every harbor"],
-"lore": ["Thinkers", "sci", 2, "Their questions are still being answered"], "raze": ["Burners of cities", "gold", 4, "The plunder is spent, and nobody has forgotten where it came from"],
-"wonder": ["Raisers of wonders", "cult", 2, "People still come to see what they made"], "return": ["Keepers of memory", "cult", 2, "They gave back what was not theirs"]}
+"farm": ["Tillers of the land", "food", 2], "gather": ["Children of the wild", "food", 2],
+"hunt": ["Followers of the herds", "food", 2], "build": ["Builders", "prod", 2], "trade": ["Traders", "gold", 3],
+"worship": ["Believers", "cult", 1], "battle": ["Warriors", "prod", 2], "voyage": ["Seafarers", "gold", 3],
+"lore": ["Thinkers", "sci", 2], "raze": ["Burners of cities", "gold", 4],
+"wonder": ["Raisers of wonders", "cult", 2]}
 static func mark_age(sim, f, age):
  if not f.has("marks"): f.marks = {}
  var acts = f.get("acts", {})
@@ -202,12 +176,11 @@ static func mark_age(sim, f, age):
  var held = sim.wonders.values().count(f.id)
  score.wonder = 14.0 * maxi(0, held - had.get("wonder", 0))
  score.raze = 25.0 * (f.get("sacked", []).size() + f.get("razed", 0) - had.get("raze", 0))
- score.return = 12.0 * (f.get("returned", 0) - had.get("return", 0))
  var best = "lore"
  for k in score: if score[k] > score[best]: best = k
  f.marks[age] = {"kind": best, "turn": sim.turn, "gov": f.gov, "faith": f.faith if f.faith else ""}
  f.acts_at = acts.duplicate()
- f.acts_at.merge({"wonder": held, "raze": f.get("sacked", []).size() + f.get("razed", 0), "return": f.get("returned", 0)}, true)
+ f.acts_at.merge({"wonder": held, "raze": f.get("sacked", []).size() + f.get("razed", 0)}, true)
  sim.log_event(f.id, "The %s age is remembered   ·   %s   ·   %s" % [sim.AGES[age].to_lower(), MARKS[best][0], Treasures.GIFT_WORDS[MARKS[best][1]] % MARKS[best][2]])
 
 static func legacy(sim, c, key):
@@ -218,7 +191,7 @@ static func legacy(sim, c, key):
 
 # ---- finding
 
-static func ripe(sim, l, burial = BURIAL): return not l.has("kept") and sim.turn - l.turn >= burial
+static func ripe(sim, l, burial = BURIAL): return sim.turn - l.turn >= burial
 ## The layer a dig would reach here first, or null. Old stones and old wonders can be dug around while they still stand.
 static func top(sim, id):
  var t: Dictionary = sim.world.tiles[id]
@@ -230,7 +203,7 @@ static func top(sim, id):
   if t.get(slot, "") != s[0] or s[0] in t.get("sounded", []) or s[3] > 8 or sim.turn - s[1] < BURIAL or not Treasures.ancient(s[0]): continue
   return {"what": s[0], "trade": trade_of(s[0]), "age": s[3], "from": s[1], "turn": s[1], "who": s[2], "how": "still standing", "size": 3 if slot == "wonder" else 2, "gov": "", "faith": "", "standing": true}
  return null
-static func deep(sim, id): return sim.world.tiles[id].get("strata", []).filter(func(l): return not l.has("kept")).size()
+static func deep(sim, id): return sim.world.tiles[id].get("strata", []).size()
 
 static func lift(sim, id):
  var t = sim.world.tiles[id]
@@ -283,113 +256,8 @@ static func make(sim, l, where, h):
  Treasures.finds[name] = {"from": maker(sim, l.who).capitalize() if l.who == -9 else maker(sim, l.who), "about": story, "date": "Older than us" if l.who == -9 else "%s – %s" % [when(sim, l.from), when(sim, l.turn)], "gives": gives, "model": "find_" + row[1], "age": l.age}
  return name
 
-# ---- what becomes of it
-
-static func pending(f): return f.get("trove", [])
-const CHOICES = {
-"keep": ["Bring it home", "Museum", "Shown in one of your cities for as long as you hold it."],
-"study": ["Take it apart", "Knowledge", "Nothing is left of it, but it teaches: a third of a discovery, more from great sites, and %d culture."],
-"return": ["Give it back", "Diplomacy", "It goes to %s, who will remember it: better relations and %d culture."],
-"leave": ["Leave it where it lies", "Stone", "The site is preserved. Whoever holds the ground gains %d tourism and 1 culture every turn, until someone builds here."]}
-
-## Whose it is, by blood or by the ground it lay in, as an id, or -1.
-static func heir(sim, f, e):
- var alive = func(id): return id >= 0 and id != f.id and (id < sim.players.size() and not sim.players[id].has("dormant") and not sim.towns(id).is_empty())
- if alive.call(e.layer.who): return e.layer.who
- if e.at >= 0 and alive.call(sim.world.tiles[e.at].owner): return sim.world.tiles[e.at].owner
- return -1
-## The people of another star whose sky it was found under, or null.
-static func native(sim, f, e):
- if e.place == "": return null
- var star = e.place if sim.galaxy.find(e.place) >= 0 else sim.star_of(e.place)
- var q = sim.Aliens.of(sim, star)
- return q if q and sim.ties.contacts(f).has(q.name) else null
-
-static func why_not(sim, f, e, k):
- if k == "return": return "" if heir(sim, f, e) >= 0 or native(sim, f, e) else "Nobody is left to give it to"
- if k == "leave" and e.at >= 0:
-  var t = sim.world.tiles[e.at]
-  if t.water: return "Nobody can visit the sea floor"
-  if sim.city_at(e.at) or t.improvement or t.get("building", "") and not e.layer.has("standing"): return "The ground is in use"
- return ""
-static func words(sim, f, e, k):
- var text = CHOICES[k][2]
- match k:
-  "study": return text % (4 + 4 * e.layer.size)
-  "return":
-   var q = heir(sim, f, e)
-   var who = sim.label(q) if q >= 0 else ("the " + native(sim, f, e).name if native(sim, f, e) else "its people")
-   return text % [who, 8 + 4 * e.layer.size]
-  "leave": return text % (1 + e.layer.size)
- var q = heir(sim, f, e)
- return text + ("" if q < 0 or e.layer.who != q else " %s will not like it." % sim.label(q))
-
-static func decide(sim, f, e, k):
- if e not in pending(f): return "Already decided"
- var why = why_not(sim, f, e, k)
- if why: return why
- f.trove.erase(e)
- if not f.has("fates"): f.fates = {}
- f.fates[k] = f.fates.get(k, 0) + 1
- var where = the(e.layer.what)
- match k:
-  "keep":
-   Treasures.acquire(sim, f, e.name, "Found in the remains of %s" % where)
-   if e.layer.who == heir(sim, f, e) and e.layer.who >= 0:
-    var o = sim.players[e.layer.who]
-    o.opinion[f.id] -= 5
-    sim.remember(o, f.id, 1.0, "%s keeps the %s" % [sim.label(f.id), e.name])
-  "study":
-   sim.legends[e.name] = f.id
-   var c = sim.capital(f.id)
-   if c: sim.Gifts.give(sim, f, c, ["third", 1 + int(e.layer.size > 1) + int(e.layer.who == -9)])
-   sim.honor(f, 4 + 4 * e.layer.size)
-   sim.log_event(f.id, "The %s gave up its secrets" % e.name)
-  "return":
-   var id = heir(sim, f, e)
-   if id >= 0:
-    var o = sim.players[id]
-    o.opinion[f.id] += 12 + 3 * e.layer.size
-    Treasures.acquire(sim, o, e.name, "Returned by %s" % sim.label(f.id))
-   else:
-    var q = native(sim, f, e)
-    sim.ties.contacts(f)[q.name].rel += 15
-    sim.legends[e.name] = -9
-   f.returned = f.get("returned", 0) + 1
-   sim.honor(f, 8 + 4 * e.layer.size)
-   sim.log_event(f.id, "The %s went home" % e.name)
-  "leave":
-   if e.at >= 0:
-    var t = sim.world.tiles[e.at]
-    if not t.has("strata"): t.strata = []
-    e.layer.kept = true
-    e.layer.erase("standing")
-    t.strata.append(e.layer)
-    t.heritage = {"what": e.layer.what, "size": maxi(e.layer.size, t.get("heritage", {}).get("size", 0)), "by": f.id, "turn": sim.turn}
-   else:
-    if not sim.options.has("sky_kept"): sim.options.sky_kept = {}
-    sim.options.sky_kept[e.place] = {"what": e.layer.what, "size": e.layer.size, "by": f.id, "turn": sim.turn}
-   sim.log_event(f.id, "The remains of %s are preserved" % where)
- # What was made for this site alone and never came to a museum need not be remembered.
- if Treasures.finds.has(e.name) and k in ["study", "leave"]:
-  Treasures.finds.erase(e.name)
-  sim.legends.erase(e.name)
- return ""
-
-static func turned_up(sim, f, name, l, at, place):
- var e = {"name": name, "layer": l, "at": at, "place": place}
- if not f.has("trove"): f.trove = []
- f.trove.append(e)
- if f.id < sim.humans: return
- var warm = sim.Temperament.warmth(sim, f)
- var pick = "keep"
- if warm >= 6 and why_not(sim, f, e, "return") == "": pick = "return"
- elif l.size >= 2 and why_not(sim, f, e, "leave") == "" and at >= 0 and sim.world.tiles[at].owner == f.id and (sim.turn + f.id) % 2: pick = "leave"
- elif not sim.towns(f.id).any(func(c): return Treasures.fits(c, name)): pick = "study"
- decide(sim, f, e, pick)
-
-## A find nobody chose for goes home with the archeologists.
-static func overdue(sim, f): for e in pending(f).duplicate(): decide(sim, f, e, "keep")
+## A find goes home with the archeologists and into a museum.
+static func turned_up(sim, f, name, l): Treasures.acquire(sim, f, name, "Found in the remains of %s" % the(l.what))
 
 static func region(sim, id):
  var c = sim.city_at(id)
@@ -400,7 +268,7 @@ static func region(sim, id):
 static func dig(sim, f, id):
  var l = lift(sim, id)
  var place = l.what.trim_prefix("Quarter of ").trim_suffix(" camp") if l.trade == "home" and l.size > 0 else (region(sim, id))
- turned_up(sim, f, unearth(sim, l, place, id), l, id, "")
+ turned_up(sim, f, unearth(sim, l, place, id), l)
 
 # ---- other worlds
 
@@ -490,7 +358,7 @@ static func sky_dig(sim, f, s):
   var l = sky_top(sim, s.at)
   if l.who == -9: sim.options.sky_dug = sim.options.get("sky_dug", []) + [s.at]
   else: sim.options.sky_strata[s.at].erase(l)
-  turned_up(sim, f, unearth(sim, l, s.at, s.at), l, -1, s.at)
+  turned_up(sim, f, unearth(sim, l, s.at, s.at), l)
  s.unit.finds = s.unit.get("finds", 0) + 1
  if s.unit.finds >= Treasures.digs(s.unit.kind):
   sim.Realms.state(f).fleet.erase(s)
@@ -518,8 +386,7 @@ static func look(t):
 
 static func caption(sim, f, id):
  var t = sim.world.tiles[id]
- if t.has("heritage"): return "Preserved: " + t.heritage.what
- var list = t.get("strata", []).filter(func(l): return not l.has("kept"))
+ var list = t.get("strata", [])
  if list.is_empty(): return ""
  if sim.has("Archeology", f): return "Below: %s%s" % [list.back().what, ", %d older" % (list.size() - 1) if list.size() > 1 else ""]
  return "Remains of " + list.back().what if list.back().size > 1 else ""
