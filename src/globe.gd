@@ -2566,6 +2566,11 @@ func woods_of(i, dist, band, zoom):
   var k = e[0]
   var trifle = k in Habitat.Trifles.KINDS
   if trifle and not scenes: continue
+  # Under another star, trees of its own stand where ours would.
+  if w.wild and k in WOODS:
+   var n = Aliens.tree_of(w.wild, k)
+   k = "Xeno%d" % n
+   if not meshes.has(k): meshes[k] = Aliens.grove(n)
   if k in Habitat.GROUND and not ground: continue
   # From afar only the larger rocks still show.
   if level == 2 and (k in Littoral.MESHES or k == "Cactus" or k in Habitat.BARE and e[1].basis.x.length() < 0.1 * cell_scale()): continue
@@ -2587,6 +2592,8 @@ func woods_of(i, dist, band, zoom):
  wood_cache[i][sig] = out
  return out
 
+const Aliens = preload("res://src/aliens.gd")
+const WOODS = ["Willow", "Alder", "Mangrove", "Fir", "Sprig", "Cedar", "Birchwood", "Aspen", "Rowan", "Canopy", "Palm", "Thorn", "Cactus", "Teak", "Sal", "Cherry"]
 var weights = {}
 func weight_of(k):
  if not weights.has(k):

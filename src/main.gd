@@ -4292,10 +4292,11 @@ func open_surface(name):
   if n.get("sterile", false):
    # Bare ground keeps the colour the world always had.
    var rock = {"ember": Color("6b4a35"), "sulfur": Color("a08a3c"), "veil": Color("a87c48"), "rust": Color("a4522f"), "moon": Color("8b8984")}.get(str(b.get("skin", base)).to_lower(), Color("9aa4ad"))
-   for key_ in ["leaf", "sand", "rock", "bark"]: w[key_] = rock
+   for key_ in ["leaf", "leaf2", "sand", "rock", "bark"]: w[key_] = rock
   var bios = {}
   for t in planet.tiles: bios[t.bio] = true
   planet.palette = sim.Aliens.palette(w, bios.keys() + ["Grassland", "Mountains", "Volcano"])
+  if not n.get("sterile", false): planet.wild = w
   if n.get("sterile", false): for k in bios: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
   planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
  surf_tile = -1
@@ -4363,45 +4364,52 @@ func sow_life(name):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash(name)
  var pal = surface.w.palette
- # [mesh, size, places] for every kind of plant in every kind of country, then beasts and people.
+ # [mesh, size, places, how many, how high it flies] for the plants of every kind of country, then beasts and people.
+ # The woods themselves are sown by the globe, as at home. These are the giants among them, and the flowers.
  var sets = []
+ var cell = surface.cell_scale()
  for k in A.LANDS.size():
   var tiles = range(surface.w.tiles.size()).filter(func(i): var t = surface.w.tiles[i]; return not t.water and t.kind in ["Plains", "Hills"] and t.bio not in ["Ice", "Glacier"] and A.land_of(t.bio) == k)
   if tiles.is_empty(): continue
-  var kin = A.strain(w, k, pal[surface.w.tiles[tiles[0]].bio])
   # How many of each to a tile, thick in woods and thin on sand.
-  # The woods themselves grow as they do at home, in other shapes. These are the giants among them, and flowers.
-  var many = [[0.8, 0, 1], [0.6, 0, 1], [0.15, 0, 2], [0.1, 0, 0.3], [0.3, 0, 1]][k]
-  for size in [0, 2]: sets.append([A.plant(kin, size).mesh, [1.5, 0.36][size / 2], tiles, mini(int(tiles.size() * many[size]), [500, 1400][size / 2])])
-  # Three kinds of beast to a country, from small to great.
-  for j in 3:
-   var herd = kin.duplicate()
-   herd.seed = w.seed + 37 * k + j
-   herd.hide = Color.from_hsv(fposmod(w.hide.h + 0.21 * j + 0.13 * k, 1.0), w.hide.s, w.hide.v)
-   var body = [["Hind", "Fox", "Aurochs"], ["Giant elk", "Wolves", "Bear"], ["Gazelle", "Wild horses", "Mammoth"], ["Mouflon", "Lioness", "Woolly rhino"], ["Boar", "Crocodile", "Giant sloth"]][k][j]
-   sets.append([A.wild_beast(surface.scape.meshes["~" + body], herd), [0.3, 0.26, 0.55][j], tiles, mini([90, 60, 36][j], tiles.size() * 2)])
-  if q and k in [1, 2]: sets.append([A.figure(A.species(sim, q)).mesh, 0.4, tiles, mini(60, tiles.size())])
+  sets.append([A.plant(w, k), 1.0, tiles, mini(int(tiles.size() * [0.6, 0.45, 0.14, 0.1, 0.25][k]), 400)])
+  sets.append([A.plant(w, k, true), 1.0, tiles, mini(int(tiles.size() * [1.2, 1.2, 2.4, 0.4, 1.4][k]), 1400)])
+  for e in A.herd(w, k): sets.append([e[1], A.LARGE.get(e[0], 0.28) * 4.0, tiles, mini([80, 80, 100, 60, 70][k], tiles.size() * 2)])
+ if q:
+  var folk = range(surface.w.tiles.size()).filter(func(i): var t = surface.w.tiles[i]; return not t.water and t.kind == "Plains" and A.land_of(t.bio) in [1, 2])
+  if folk: sets.append([A.figure(A.species(sim, q)).mesh, 1.15, folk, mini(80, folk.size() * 2)])
  for e in sets:
   # Cut into eight parts, so that the far side of the world need not be drawn.
   var parts = {}
+  # Beasts and people keep together in bands, as they do at home.
+  var band = 1 if e[3] > 100 else 4
+  var i = 0
+  var heart = Vector3.UP
   for j in e[3]:
-   var i = e[2][rng.randi() % e[2].size()]
-   var v = (surface.w.tiles[i].p + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * 0.3).normalized()
+   if j % band == 0:
+    i = e[2][rng.randi() % e[2].size()]
+    heart = surface.w.tiles[i].p + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * 0.22
+   var v = (heart + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * (0.3 if band == 1 else 0.13)).normalized()
    var at = surface.w.locate(v, i)
    if surface.w.tiles[at].water: continue
    var b = surface.pose(v) * Basis(Vector3.UP, rng.randf() * TAU)
    var o = int(v.x > 0) + 2 * int(v.y > 0) + 4 * int(v.z > 0)
    if not parts.has(o): parts[o] = []
-   parts[o].append(Transform3D(b.scaled_local(Vector3.ONE * e[1] * surface.cell_scale() * rng.randf_range(0.18, 0.3)), v * (surface.R + surface.scape.level(v, at))))
+   var site = surface.site_data(at)
+   # The same word the globe packs for its own woods and herds: whose ground this is, so that light, soil and snow agree.
+   parts[o].append([Transform3D(b.scaled_local(Vector3.ONE * e[1] * cell * rng.randf_range(0.82, 1.14)), v * (surface.R + surface.scape.level(v, at))), Color(float(2 * site[0] + 4 * (rng.randi() % 16) + 64 * int(at / 2048)), 0.0, float(at % 2048), site[1])])
   for o in parts:
    var mm = MultiMesh.new()
    mm.transform_format = MultiMesh.TRANSFORM_3D
+   mm.use_custom_data = true
    mm.mesh = e[0]
    mm.instance_count = parts[o].size()
-   for j in parts[o].size(): mm.set_instance_transform(j, parts[o][j])
+   for j in parts[o].size():
+    mm.set_instance_transform(j, parts[o][j][0])
+    mm.set_instance_custom_data(j, parts[o][j][1])
    var m = MultiMeshInstance3D.new()
    m.multimesh = mm
-   m.material_override = A.skin()
+   m.material_override = surface.scape.mat
    m.set_meta("way", Vector3(1 if o & 1 else -1, 1 if o & 2 else -1, 1 if o & 4 else -1).normalized())
    life.add_child(m)
 

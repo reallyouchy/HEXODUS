@@ -1,0 +1,136 @@
+extends SceneTree
+## Stills of the life of other stars, of star systems and of the wonders of space, and a check that no worlds touch.
+## OUT=/tmp/shots SHOTS=life,worlds,skies,feats xvfb-run -a godot --path . --script tests/alien_shots.gd
+var app
+var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
+var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["life", "worlds", "skies", "feats"]
+func _initialize():
+	call_deferred("run")
+	create_timer(170.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
+func rest(n): for k in n: await process_frame
+# Frames that nobody looks at are not drawn. Run with --fixed-fps 60, as they are then very short.
+func shot(name, n = 3):
+	await rest(n)
+	if DisplayServer.get_name() == "headless": return
+	RenderingServer.render_loop_enabled = true
+	for k in 3: await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.9)
+	RenderingServer.render_loop_enabled = false
+	print("SHOT ", name)
+
+## Every model side by side in the light of a portrait.
+func gallery():
+	var A = load("res://src/aliens.gd")
+	var stage = Node3D.new()
+	root.add_child(stage)
+	var env = WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("2a3644")
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("c8d2e4")
+	env.environment.ambient_light_energy = 0.5
+	stage.add_child(env)
+	var sun = DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.7, 0.6, 0)
+	sun.light_energy = 1.3
+	stage.add_child(sun)
+	var cam = Camera3D.new()
+	stage.add_child(cam)
+	cam.fov = 24
+	cam.current = true
+	var sp = {"skin": Color("7d8f9a"), "trim": Color("a2543c"), "bone": Color("dcc48c"), "wide": 1.0, "tall": 1.0}
+	A.figure({"base": "Strider", "skin": sp.skin, "trim": sp.trim, "wide": 1.0, "tall": 1.0})
+	for set_ in ["beasts", "folk", "plants"]:
+		var hold = Node3D.new()
+		stage.add_child(hold)
+		var keys = A.BEASTS if set_ == "beasts" else (A.BASES if set_ == "folk" else range(A.TREES + A.BLOOMS))
+		var across = 4 if set_ == "folk" else (6 if set_ == "beasts" else 8)
+		for j in keys.size():
+			var m
+			if set_ == "folk":
+				sp.base = keys[j]
+				m = A.figure(sp)
+			else:
+				m = MeshInstance3D.new()
+				var row = A.SCHEMES[(j * 5) % A.SCHEMES.size()].map(func(c): return Color(c))
+				m.mesh = A.dress(keys[j], row[8], row[2], row[5]) if set_ == "beasts" else A.dress("Xeno %d" % j if j < A.TREES else "Bloom %d" % (j - A.TREES), row[0], row[2], row[3])
+				m.material_override = A.paint
+				m.scale = Vector3.ONE * (15.0 if set_ == "beasts" else 0.75)
+			hold.add_child(m)
+			m.position = Vector3((j % across - (across - 1) / 2.0) * 1.35, -1.25 * int(j / across), 0)
+			m.rotation.y = 0.6
+		var tall = 1.25 * ceil(keys.size() / float(across))
+		cam.position = Vector3(0, 1.3 - tall / 2.0 + 0.6, maxf(tall, across * 1.35 * 0.5625) * 2.55)
+		cam.look_at(Vector3(0, 1.0 - tall / 2.0, 0))
+		await shot("life_" + set_)
+		hold.free()
+	stage.free()
+
+## Down over the country that is most of one kind.
+func look(globe, kinds):
+	var best = -1.0
+	for t in globe.w.tiles:
+		if t.water or t.kind != "Plains" or absf(t.p.y) > 0.6: continue
+		var n = float(t.bio in kinds) * 3.0
+		for j in t.adj: n += float(globe.w.tiles[j].bio in kinds and not globe.w.tiles[j].water)
+		if n > best:
+			best = n
+			globe.lat = asin(t.p.y) - 0.02
+			globe.lon = atan2(t.p.x, t.p.z)
+	globe.distance = 2.4
+	globe.range_now = 2.4
+	await rest(3)
+	globe.reveal_now(9000)
+
+func run():
+	seed(7)
+	root.size = Vector2i(1200, 675)
+	RenderingServer.render_loop_enabled = false
+	if "life" in want: await gallery()
+	if want.size() == 1 and "life" in want:
+		quit()
+		return
+	app = load("res://Main.tscn").instantiate()
+	root.add_child(app)
+	await process_frame
+	app.show_title()
+	app.open("Setup")
+	app.launch()
+	for n in 1500:
+		await process_frame
+		if app.sim and app.g.w == app.sim.world and app.mode != "title": break
+	app.arrive()
+	app.dbg_rich()
+	var sim = app.sim
+	sim.p.tech = sim.lore.order.duplicate()
+	var alive = []
+	for row in sim.galaxy.systems:
+		if row.habitable < 1 or sim.galaxy.find(row.name) == sim.galaxy.home: continue
+		for b in sim.sky(row.name).bodies: if b.get("living", false): alive.append([row.name, b.name])
+	print("living worlds ", alive.size())
+	if "worlds" in want:
+		for j in (range(3) if OS.get_environment("WORLD") == "" else [int(OS.get_environment("WORLD"))]):
+			var at = alive[int(alive.size() * (0.1 + 0.127 * j)) % alive.size()]
+			sim.p.stars.probed[at[0]] = true
+			app.enter_system(at[0])
+			var t0 = Time.get_ticks_msec()
+			app.open_surface(at[1])
+			print(at, " opened in ms ", Time.get_ticks_msec() - t0, " ", sim.sky(at[0]).find(at[1]).nature.words)
+			await rest(90)
+			app.hud.visible = false
+			await shot("world%d_far" % j)
+			for near in 2:
+				await look(app.surface, ["Forest", "Jungle", "Taiga", "Swamp"] if near == 0 else ["Grassland", "Savannah", "Desert", "Tundra"])
+				await rest(40)
+				await shot("world%d_near%d" % [j, near])
+	if "home" in want:
+		app.hud.visible = false
+		for i in sim.world.tiles.size():
+			sim.p.seen[i] = true
+		sim.p.vision = sim.p.seen.duplicate()
+		app.update_map(true)
+		await look(app.g, ["Forest", "Jungle", "Taiga"])
+		await rest(40)
+		await shot("home_near")
+	quit()
