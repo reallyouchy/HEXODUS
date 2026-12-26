@@ -63,8 +63,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {on: macos-latest, chip: arm64}
-          - {on: macos-15-intel, chip: x86_64}
+          - {on: macos-latest, chip: arm64, globe: true}
+          # The Intel half plays its turn on an Apple silicon Mac. GitHub's Intel Mac has no graphics card for OpenGL, and
+          # Apple's software renderer there never finishes compiling one of the globe's shaders, so it only starts the game.
+          - {on: macos-latest, chip: x86_64, globe: true}
+          - {on: macos-15-intel, chip: x86_64, globe: false}
     runs-on: ${{ matrix.on }}
     timeout-minutes: 50
     steps:
@@ -82,18 +85,19 @@ jobs:
       - name: Start the game
         timeout-minutes: 5
         run: |
-          game/HEXODUS.app/Contents/MacOS/HEXODUS --headless --quit-after 300 --log-file "$PWD/headless.log" > /dev/null
+          arch -${{ matrix.chip }} game/HEXODUS.app/Contents/MacOS/HEXODUS --headless --quit-after 300 --log-file "$PWD/headless.log" > /dev/null
           head -20 headless.log; echo 'The game starts and closes on this Mac.'
       - name: Start a campaign and play a turn on the globe
-        timeout-minutes: 30
+        if: matrix.globe
+        timeout-minutes: 15
         run: |
-          code=0; game/HEXODUS.app/Contents/MacOS/HEXODUS --log-file "$PWD/globe.log" -- "--check-globe=$PWD" > /dev/null 2>&1 || code=$?
+          code=0; arch -${{ matrix.chip }} game/HEXODUS.app/Contents/MacOS/HEXODUS --log-file "$PWD/globe.log" -- "--check-globe=$PWD" > /dev/null 2>&1 || code=$?
           grep -E 'OpenGL|Metal|CHECK|ERROR' globe.log | head -30
           test $code = 0 && grep -q 'the globe can be played' globe.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: mac-test-${{ matrix.chip }}
+          name: mac-test-${{ matrix.chip }}-on-${{ matrix.on }}
           path: |
             menu.jpg
             globe.jpg
