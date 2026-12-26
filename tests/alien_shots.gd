@@ -222,7 +222,8 @@ func feats(sim):
 
 func run():
 	seed(7)
-	root.size = Vector2i(1200, 675)
+	# WIDE=1 for pictures that are to be shown to someone.
+	root.size = Vector2i(1920, 1080) if OS.get_environment("WIDE") else Vector2i(1200, 675)
 	RenderingServer.render_loop_enabled = false
 	if "life" in want: await gallery()
 	if "kin" in want: await kindred()
