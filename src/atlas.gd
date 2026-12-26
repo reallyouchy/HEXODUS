@@ -377,9 +377,9 @@ func _draw():
   for k in fate[0].size() if fate else 0:
    box = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)
   if not fate and not previewing and hovered in game.p.seen and globe.range_now < 14:
-   # What the ground may hold and what sky and water would give, on every tile alike.
+   # What the ground may hold and what sky and water would give, where the people can already use it.
    var chances = "   ·   ".join(game.Works.promise(game, hovered).map(func(e): return "%s %d%%" % e))
-   box = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
+   if chances: box = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []

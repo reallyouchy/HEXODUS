@@ -1,5 +1,5 @@
 extends RefCounted
-## The discovery in hand at the top left, and the menu that unfolds from it: every discovery open to study now,
+## The discovery in hand at the top left, and the menu that unfolds from it: every discovery open to research now,
 ## what it costs in science, what it opens and how long it would take.
 
 const WIDE = 340
@@ -21,7 +21,7 @@ static func box(app, ready):
  var flip = func(): app.study_open = true; app.rebuild()
  if k == "":
   if not ready: return
-  var b = ui.btn(app.hud, "", 18, 116, 266, 44, flip, 0, "Choose what to study")
+  var b = ui.btn(app.hud, "", 18, 116, 266, 44, flip, 0, "Choose what to research")
   ui.txt(b, "%d discover%s to choose from" % [ready.size(), "y" if ready.size() == 1 else "ies"], 12, 7, 210, 30, 15, ui.GOLD)
   ui.txt(b, "▾", 230, 7, 30, 30, 18, ui.GOLD, false, 1)
   ui.alert(app.hud, 282, 119)
@@ -39,7 +39,7 @@ static func box(app, ready):
  var turns = lore.turns(sim, sim.p, k)
  ui.fit(ui.txt(b, k, 70, 8, 152, 28, 17 if k.length() < 15 else 14, ui.PALE, true), 152)
  ui.txt(b, "%d%%   ·   %d turn%s" % [int(lore.done(sim.p, k) * 100.0), turns, "" if turns == 1 else "s"], 70, 36, 152, 20, 13, ui.SEA)
- var arrow = ui.btn(b, "▾", 226, 6, 34, 34, flip, 0, "Show every discovery you could study", 18)
+ var arrow = ui.btn(b, "▾", 226, 6, 34, 34, flip, 0, "Show every discovery you could research", 18)
  arrow.name = "StudyArrow"
  for j in lines.size():
   var good = lines[j][0]
@@ -47,7 +47,7 @@ static func box(app, ready):
   row.mouse_filter = Control.MOUSE_FILTER_STOP
   row.tooltip_text = lines[j][1]
  if met and not going:
-  ui.btn(b, "Study", 10, h - 36, 246, 30, app.learn_tech.bind(k), 1, "Your cities' science goes into it each turn", 15)
+  ui.btn(b, "Research", 10, h - 36, 246, 30, app.learn_tech.bind(k), 1, "Your cities' science goes into it each turn", 15)
   ui.alert(app.hud, 282, 119)
 
 static func goal(sim):
@@ -76,7 +76,7 @@ static func menu(app):
  else:
   ui.icon(d, "Knowledge", 14, 13, 36)
   ui.txt(d, "Choose a discovery", 60, 5, 236, 30, 19, ui.PALE, true)
-  ui.txt(d, "Nothing is being studied", 60, 36, 270, 22, 13, ui.GOLD)
+  ui.txt(d, "Nothing is being researched", 60, 36, 270, 22, 13, ui.GOLD)
  ui.btn(d, "▴", 300, 5, 34, 34, shut, 0, "Fold this menu away", 18).name = "StudyArrow"
  ui.txt(d, "Science %+d a turn" % roundi(out), 16, 92, 170, 24, 14, ui.PALE)
  ui.btn(d, "Knowledge tree", 196, 90, 130, 28, app.open.bind("Knowledge"), 0, "See how every discovery leads to the next", 13)
@@ -93,7 +93,7 @@ static func menu(app):
  waits.sort_custom(cheap)
  var a = ui.scroll(d, 8, 124, 328, tall - 132, (32 + ready.size() * 70 if ready else 0) + (32 + waits.size() * 70 if waits else 0) + 8)
  var y = 0
- for grp in [["Ready to study", ready], ["After an earlier discovery", waits]]:
+ for grp in [["Ready to research", ready], ["After an earlier discovery", waits]]:
   if not grp[1]: continue
   ui.txt(a, grp[0].to_upper(), 8, y + 6, 290, 22, 13, ui.GOLD)
   y += 32

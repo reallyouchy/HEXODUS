@@ -4681,7 +4681,7 @@ func load_game(slot = "campaign"):
  return apply_state(f.get_var(false))
 
 ## What older campaigns called things that have another name now, or none.
-const RENAMED = {"Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
+const RENAMED = {"Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
 const PEOPLE_GONE = ["Hammurabi"]
 func apply_state(a):
  reset_routes()

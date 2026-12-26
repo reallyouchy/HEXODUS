@@ -40,7 +40,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## 0.44.0  •  Beyond the planet
 
-- **One price for knowledge.** Every technology costs science and nothing else. Each resident gives 1 science, and schools, traditions and leaders add to it. Your science a turn and your culture total stand in the bar at the top. The arrow on the study box opens a list of what you can study.
+- **One price for knowledge.** Every technology costs science and nothing else. Each resident gives 1 science, and schools, traditions and leaders add to it. Your science a turn and your culture total stand in the bar at the top. The arrow on the research box opens a list of what you can research.
 - **Learning from others.** Trade, borders, and residents of another culture bring you into contact with what others know. When the contact is long enough you gain half of the technology, or all of it if you are 8 or more technologies behind. A half becomes a whole if you fall that far behind later.
 - **Gone.** Education, legitimacy, renown and prosperity.
 - **New goods.** Horses, crabs, dyes, incense, silk, ivory, obsidian, meteorite iron, amber, sea turtles, camels and llamas. Gazelle and boar roam as wild animals. Every resource has a model and an encyclopedia page.
@@ -125,12 +125,12 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## New in 0.37.0
 
-- **Science.** Every resident gives 1 science a turn, and schools, scholars, traditions and leaders add more. It goes straight into the technology you are studying.
+- **Science.** Every resident gives 1 science a turn, and schools, scholars, traditions and leaders add more. It goes straight into the technology you are researching.
 - **Bargain for anything.** Click a ruler's portrait at the top right and choose **Trade and treaties**. Put gold, goods, maps, works, cities, treaties and promises of war or peace on either side. They accept, refuse or counter, and they bring offers of their own.
 - **Every city has its own stores**, shown as squares on the right. Tap a good to call for more from sister cities.
 - **Mines are a gamble.** What lies below is unknown until you dig, and depends on the ground. Stone comes from quarries. Gems and other luxuries are worked for bonuses and richer trade, not spent.
 - **Your own currency.** After Fiat Currency, choose a name, a sign and a strength. It spreads city by city and its exchange rate is worked out for you.
-- **Buy** is a switch on Production, and idle cities have fifteen new projects to take on.
+- **Buy** is a switch on Production, and an idle city can turn its industry into gold, research or culture.
 - **Rebuilt rulers**, with new faces, eyes, hair, sleeves, armour and light. Only war and peace bring a ruler before you unasked.
 
 ## Your first settlement
@@ -140,7 +140,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
 4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 15 HP, and 10 more per point of tile food. The band carries what it finds in its own stockpile. Inside a settlement's territory, **Deposit stockpile** hands it over and costs no movement; food then feeds the nearest settlement, which grows a little. Before your first settlement, discoveries draw on what your bands carry.
-6. Study Language, open Culture and adopt a tradition. Agriculture turns camps into villages and hunters into settlers. Train settlers to expand. Cities build their own infrastructure on the rural tiles they own.
+6. Research Language, open Culture and adopt a tradition. Agriculture turns camps into villages and hunters into settlers. Train settlers to expand. Cities build their own infrastructure on the rural tiles they own.
 
 ## River valleys and frontiers
 
@@ -183,7 +183,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 ## Decisions that matter
 
 - **Knowledge** starts with Hunting & Gathering. A solid line leads from the discovery that reveals a new branch. Hover or select a node to see its additional requirements as dashed lines. Teal icons represent Science and amber icons represent Culture. A check marks a known discovery. A filled diamond means you meet the requirements and can afford the cost.
-- **Research** uses materials and practice. Before Currency, five turns of practice after prerequisites are met allow substitutes for missing materials. After Currency, choose **Study** to spend gold on missing materials and begin or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
+- **Research** uses materials and practice. Before Currency, five turns of practice after prerequisites are met allow substitutes for missing materials. After Currency, choose **Research** to spend gold on missing materials and begin or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
 - **Explore the tree** by dragging and scrolling or pinching. **Fit tree** shows the revealed branches. Enter a revealed discovery in the search field and press Enter to center it.
 - **Cities** work one tile per resident, first using the tiles you pin and then their selected focus. Each resident eats two food per round. Borders grow a tile at a time as population and buildings increase. Settlement tiers require both technology and population.
 - **Culture and religion** spread through nearby settlements and trade. Influence, population times its bonuses, sets how fast your culture wins residents. Traditions require at least half the population to follow your culture. Drag a tradition from the deck into the slot of its age, including missed ones. The laurels near the season open Great People. Your first prophet founds a religion: choose a historical symbol, or an invented one that you name yourself, then a first-tier belief, a sacred site and a holy unit. Your second and third prophets add a belief of the second and third tier, each stronger than the last. Any later prophet is a missionary with a powerful sermon. Holy units can spread the faith a few times each; the last sermon uses them up. Holy fighters grow stronger with each age and holy preachers convert in their own ways. The city where it is founded becomes the holy city and raises your sacred site at once. The Relics tab of the Religion screen lists the three steps that earn each relic. House a work through the territory panel.
