@@ -142,31 +142,35 @@ static func by_age():
   result[row[1]].append(row[0])
  return result
 
-## Where one discovery leads on to several branches: their order on the page of the tree, from top to bottom.
+## Where one discovery leads on to several: the branches that part from it upward, the one that goes straight on, and
+## the branches that part from it downward, each from top to bottom.
 const FORKS = {
- "Stone Tools": ["Language", "Fire"],
- "Fire": ["Shelter", "Seafaring"],
- "Language": ["Trade", "Music", "Ritual"],
- "Shelter": ["Pottery", "Domestication"],
- "Music": ["Cave Art", "Literature"],
- "Pottery": ["Agriculture", "Construction"],
- "Construction": ["Metallurgy", "Masonry"],
- "Agriculture": ["Calendar", "Hierarchy", "Herblism"],
- "Herblism": ["Alchemy", "Medicine"],
- "Wheel": ["Horseriding", "Machines"],
- "Writing": ["Currency", "Geometry"],
- "Drama": ["Theater", "Paper"],
- "Medicine": ["Botany", "Anatomy"],
- "Iron": ["Steel", "Glassmaking"],
- "Classical Physics": ["Quantum Mechanics", "Electromagnetism"],
- "Astrophysics": ["Artificial Gravity", "Dark Energy"],
- "Steam Engine": ["Internal Combustion", "Mechanization"],
- "Steel": ["Geology", "Megastructural Engineering"],
- "Biology": ["Nueral Chip", "Genetic Engineering"],
- "Quantum Mechanics": ["Nuclear Physics", "Lasers"],
- "Computers": ["Quantum Computing", "Artificial Intelligence"],
- "Ecology": ["Renewble Energy", "Engineered Biospheres"]
+ "Stone Tools": [[], "Language", ["Fire"]],
+ "Fire": [["Shelter"], "Seafaring", []],
+ "Language": [["Ritual", "Trade"], "Music", []],
+ "Shelter": [["Domestication"], "Pottery", []],
+ "Music": [["Literature"], "Cave Art", []],
+ "Pottery": [["Construction"], "Agriculture", []],
+ "Construction": [[], "Masonry", ["Metallurgy"]],
+ "Agriculture": [[], "Herblism", ["Hierarchy", "Calendar"]],
+ "Herblism": [[], "Medicine", ["Alchemy"]],
+ "Wheel": [["Horseriding"], "Machines", []],
+ "Writing": [["Currency"], "Geometry", []],
+ "Drama": [[], "Theater", ["Paper"]],
+ "Medicine": [[], "Botany", ["Anatomy"]],
+ "Iron": [[], "Glassmaking", ["Steel"]],
+ "Classical Physics": [["Electromagnetism"], "Quantum Mechanics", []],
+ "Astrophysics": [[], "Dark Energy", ["Artificial Gravity"]],
+ "Steam Engine": [[], "Internal Combustion", ["Mechanization"]],
+ "Steel": [["Megastructural Engineering"], "Geology", []],
+ "Biology": [["Genetic Engineering"], "Nueral Chip", []],
+ "Quantum Mechanics": [[], "Lasers", ["Nuclear Physics"]],
+ "Computers": [[], "Artificial Intelligence", ["Quantum Computing"]],
+ "Ecology": [["Renewble Energy"], "Engineered Biospheres", []]
 }
+
+## Discoveries that stand some columns further right than they must, so that all branches fit in few rows.
+const LATER = {"Seafaring": 1, "Cave Art": 1, "Animism": 1, "Calendar": 1, "Metallurgy": 3, "Herblism": 2, "Masonry": 2, "Celestial Navigation": 2, "Currency": 1, "Sculpture": 1, "Drama": 2, "Stirrup": 1, "Zero": 1, "Diplomacy": 1, "Anatomy": 1, "Banking": 1, "Painting": 2, "Stocks": 1, "Astrophysics": 2, "Sociology": 1, "Biology": 4, "Telecommunications": 1, "Fiat Currency": 1, "Jet Engine": 1, "Computers": 1, "Rocketry": 1, "Social Media": 1, "Reusable Heavy-Lift Spacecraft": 1, "Artificial Gravity": 1, "Cryptocurrency": 1, "Nueral Chip": 1, "Regenerative Medicine": 1, "Fusion Power": 1, "Antimatter": 1, "Nanobots": 3, "Megastructural Engineering": 2, "Neural Web": 2, "Engineered Biospheres": 1, "Transhumanism": 1, "Stellar Megastructures": 2}
 
 const LEGACY = {
  "Coinage": "Currency",
