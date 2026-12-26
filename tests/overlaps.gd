@@ -94,6 +94,9 @@ func check(name):
 	for s in spots: for e in got.buttons:
 		if e[0].is_ancestor_of(s[1][0]) or s[1][1] != e[1]: continue
 		if s[1][0].get_index() > e[0].get_index() and s[1][0].get_parent() == e[0].get_parent() and shown(e[0]).encloses(s[0]): continue
+		# The headings of the ages stay in place while the tree moves behind them, and nothing shows through.
+		var bar = s[1][0].get_parent()
+		if bar is ColorRect and bar.color.a == 1.0 and bar.get_parent() == e[0].get_parent() and bar.get_index() > e[0].get_index(): continue
 		if overlap(s[0], shown(e[0])): found["WORDS %s across button %s at %s" % [said(s[1][0]), said(e[0]), s[0].position.round()]] = 1
 	var tops = app.hud.get_children().filter(func(c): return c is Control and c.visible and (c is Panel or c is Button) and c.get_global_rect().size != screen.size)
 	for a in tops.size(): for b in range(a + 1, tops.size()):
