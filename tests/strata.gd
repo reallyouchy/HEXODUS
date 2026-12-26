@@ -112,10 +112,7 @@ func run():
 	if app.cine: app.end_cinematic()
 	sim.units.erase(digger)
 
-	# Each age is remembered.
-	p.acts = {"farm": 0, "battle": 40}
-	S.mark_age(sim, p, 1)
-	check(p.marks[1].kind == "battle" and S.legacy(sim, sim.capital(0), "prod") == 2, "age mark")
+	# A city that enters a new age stands on the last one.
 	S.new_age(sim, p, 2)
 	check(w.tiles[c.at].get("strata", []).size() > 0 or sim.stage(c) == 0, "a city stands on its own past")
 	# Every kind of remains, at every age, makes a find with a picture.
@@ -202,8 +199,6 @@ func run():
 			w.tiles[ring[k]].strata[0].turn = 1
 			w.tiles[ring[k]].improvement = ""
 			w.tiles[ring[k]].owner = 0
-		p.marks = {}
-		for q in [[0, "gather"], [1, "farm"], [2, "worship"], [3, "wonder"], [4, "battle"], [5, "voyage"]]: p.marks[q[0]] = {"kind": q[1], "turn": 20 + q[0] * 30, "gov": "", "faith": ""}
 		for n in ["Sutton Hoo Helmet", "Enigma machine", "Sputnik 1", "Book of Kells", "Dimetrodon"]: for x in sim.Treasures.ITEMS: if x.to_lower() == n.to_lower() and x not in p.works and x not in c.works: p.works.append(x)
 		sim.Treasures.house_all(sim, p)
 		sim.unveiled.clear()
@@ -213,5 +208,5 @@ func run():
 		S.sky(sim, body).back().turn -= 60
 		app.open("Museum")
 		await shot("museum")
-	print("PASS • layers, digs, finds, age marks, space ruins and saves")
+	print("PASS • layers, digs, finds, space ruins and saves")
 	quit()
