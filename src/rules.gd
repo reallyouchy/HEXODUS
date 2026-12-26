@@ -1,5 +1,8 @@
 extends RefCounted
 const AGES = ["Old Stone", "Middle Stone", "New Stone", "Copper", "Bronze", "Iron", "Early Middle", "High Middle", "Late Middle", "Early Modern", "Industrial", "Information", "Planetary", "Stellar", "Galactic"]
+## Ages gather into eras, each named with its first age. A new era opens with a scene, a new age with a line.
+const ERAS = [["Stone", 0], ["Ancient", 3], ["Middle", 6], ["Modern", 9], ["Space", 12]]
+static func era_of(age): return ERAS.filter(func(e): return age >= e[1]).size() - 1
 var TREE = preload("res://src/discoveries.gd").by_age()
 const SPINE = ["Hunting & Gathering", "Domestication", "Agriculture", "Metallurgy", "Bronze", "Iron", "Machines", "Architecture", "Printing Press", "Scientific Method", "Mechanization", "Computers", "Fusion Power", "Interstellar Propulsion", "Universal Law"]
 const TEMPER = [0, -8, 10, -5, 2, 0, 4, -10, 6, -10, -7, 1, 0, -2, 12, -11, 1, -9, -8, 4, -3, 5, -5, 6, -1, -2, -11, 5, -6, 8, -4, 1, -7, -8, 7, -9, -11, 3, -5, 9, 6, 4, -6, 3, -12, -10, -9, 4, 2, 9, -14, 1, 5, -3, -8, 3, -1, -13, 5, -4, -2, 2, 4, 0, -6, -5, 4, -3, 2, -9, 1]

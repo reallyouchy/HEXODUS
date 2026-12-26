@@ -148,21 +148,37 @@ func run():
 	H.turn(sim, p)
 	check(not s.halls.has(at), "works come home")
 	for n in 3: sim.next_turn()
+	# Great people are earned only in their own era.
+	p.deeds = {}
+	p.passed = []
+	for k in ["Homer", "Rumi", "Vast Tamsin"]:
+		sim.legends.erase(k)
+		p.people.erase(k)
+	p.claims = []
+	for row in [[1, []], [3, ["Homer"]], [7, ["Rumi"]], [12, ["Vast Tamsin"]]]:
+		p.age = row[0]
+		p.claims = []
+		for k in ["Homer", "Rumi", "Vast Tamsin"]:
+			sim.legends.erase(k)
+			p.deeds[k] = [true, true, true]
+		sim.great_people()
+		check(["Homer", "Rumi", "Vast Tamsin"].filter(func(k): return k in p.claims) == row[1], "era of age %d" % row[0])
 	print("HEAVENS PASS")
 	quit()
 
-## The one row of great people, from the last of the ground to the last of the stars. PART=1, 2 or 3 takes a third of the pictures.
+## The row of great people, era by era. PART=1, 2 or 3 takes a third of the pictures.
 func people(sim):
-	var rows = sim.PEOPLE.keys()
-	rows.sort_custom(func(a, b): return sim.BORN[a] < sim.BORN[b])
-	for j in [[80, "great-people-1"], [84, "great-people-2"], [91, "great-people-3"], [103, "great-people-4"]]:
+	var now = sim.p.age
+	for j in [[1, 0, "great-people-stone"], [3, 0, "great-people-ancient"], [7, 0, "great-people-middle"], [12, 0, "great-people-space"], [12, 3, "great-people-yours"]]:
+		sim.p.age = j[0]
 		app.open("Legends")
-		app.legend_filter = 0
+		app.legend_filter = j[1]
 		app.rebuild()
 		await rest(3)
 		var row = find(app.hud, "ScrollContainer")
-		row.set_deferred("scroll_horizontal", j[0] * 236)
-		await shot(j[1])
+		if row and j[2] == "great-people-space": row.set_deferred("scroll_horizontal", 9 * 236)
+		await shot(j[2])
+	sim.p.age = now
 	app.visiting = "Quill"
 	app.open("Person")
 	await shot("arrival-alien")

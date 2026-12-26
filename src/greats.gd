@@ -1,5 +1,6 @@
 extends RefCounted
-## Great people. Each belongs to an age and asks for three deeds, finished in any order. Once all three are
+## Great people. Each belongs to an age and can be earned only in the era that age is part of (ERAS in rules.gd). Each asks
+## for three deeds, finished in any order while that era lasts. Once all three are
 ## done the people may claim them, or pass them on for gold and leave them to the rest of the world.
 
 ## name: [the age they belong to, second deed, third deed]. The first deed is written in rules.gd.
@@ -59,6 +60,9 @@ const PATH = {
 
 static func age(k): return PATH[k][0] if PATH.has(k) else 0
 
+## Is this the era they live in? Whoever is not earned before it ends is not seen again.
+static func of_time(sim, f, k): return sim.era_of(age(k)) == sim.era_of(f.age)
+
 static func codes(sim, k): return [sim.PEOPLE[k][3]] + PATH.get(k, [0, "pop:4", "towns:2"]).slice(1)
 
 ## A deed in words.
@@ -117,9 +121,9 @@ static func gift(f): return 40 + 25 * f.age
 ## Once a turn: count deeds, and offer whoever has been earned.
 static func turn(sim, f, local, buildings):
  for k in sim.PEOPLE:
-  if sim.legends.has(k) or k in f.get("passed", []): continue
+  if sim.legends.has(k) or k in f.get("passed", []) or not of_time(sim, f, k): continue
   var ready = advance(sim, f, "deeds", k, codes(sim, k), local, buildings)
-  if not ready or f.age < age(k) or sim.Faiths.sated(sim, f, k): continue
+  if not ready or sim.Faiths.sated(sim, f, k): continue
   sim.legends[k] = f.id
   if f.id < sim.humans:
    if not f.has("claims"): f.claims = []

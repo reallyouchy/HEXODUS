@@ -24,29 +24,32 @@ static func years(sim, k):
  return "born %d" % y
 
 const CARD = 236
-const FILTERS = ["All", "Within reach", "Waiting", "Yours", "Prophet", "Artist"]
-const FILTER_AT = [586, 636, 742, 830, 892, 966, 1032]
-## One long row, from the first of them to the last. Each asks for three deeds, and none comes before their time.
+const FILTERS = ["This era", "Unclaimed", "Waiting", "Yours", "Prophet", "Artist"]
+const FILTER_AT = [586, 664, 752, 838, 898, 966, 1032]
+## One row of the great people of this era. Those who wait for an answer, or who joined in an earlier era, have rows of their own.
 static func people(app, d):
  var ui = app.ui
  var sim = app.sim
  var p = sim.p
  var claims = p.get("claims", [])
- var keys = sim.PEOPLE.keys()
+ var keys = sim.PEOPLE.keys().filter(func(k): return sim.Greats.of_time(sim, p, k))
+ var open = keys.filter(func(k): return not sim.legends.has(k)).size()
  var steps = {}
  for k in keys: steps[k] = sim.Greats.peek(p, "deeds", k).count(true)
  keys.sort_custom(func(a, b): return sim.BORN[a] < sim.BORN[b])
  match app.legend_filter:
-  1: keys = keys.filter(func(k): return not sim.legends.has(k) and sim.Greats.age(k) <= p.age + 1)
+  1: keys = keys.filter(func(k): return not sim.legends.has(k))
   2: keys = claims.duplicate()
-  3: keys = keys.filter(func(k): return k in p.people)
+  3: keys = p.people.filter(func(k): return sim.PEOPLE.has(k))
   4, 5: keys = keys.filter(func(k): return sim.PEOPLE[k][0] == FILTERS[app.legend_filter])
  if app.legend_filter == 1: keys.sort_custom(func(a, b): return steps[a] > steps[b] or (steps[a] == steps[b] and sim.Greats.age(a) < sim.Greats.age(b)))
  for j in FILTERS.size(): ui.btn(d, FILTERS[j] + ("  %d" % claims.size() if j == 2 and claims else ""), FILTER_AT[j], 84, FILTER_AT[j + 1] - FILTER_AT[j] - 4, 34, func(): app.legend_filter = j; app.rebuild(), 3 if app.legend_filter == j else 0, "", 11)
- # Whoever waits for an answer stands first.
- keys = keys.filter(func(k): return k in claims) + keys.filter(func(k): return k not in claims)
+ # Whoever waits for an answer stands first, whatever era they were earned in.
+ keys = (claims if app.legend_filter == 0 else keys.filter(func(k): return k in claims)) + keys.filter(func(k): return k not in claims)
  var a = ui.strip(d, 34, 132, 992, 536, maxi(1, keys.size()) * CARD - 12)
- if not keys: ui.txt(a, "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
+ var era = sim.era_of(p.age)
+ ui.txt(d, "%s Era   ·   %d unclaimed" % [sim.ERAS[era][0], open], 340, 84, 236, 34, 15, ui.GOLD)
+ if not keys: ui.txt(a, "Great people come with the %s Age" % sim.AGES[sim.ERAS[1][1]] if era == 0 and app.legend_filter != 3 else "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
  var first = -1
  for j in keys.size():
   var k = keys[j]
@@ -67,8 +70,7 @@ static func people(app, d):
   ui.txt(b, k, 6, 218, CARD - 24, 28, 16 if k.length() < 19 else 14, ui.PALE if owner < 0 or mine or asks else ui.MUTED, true, 1)
   ui.txt(b, "%s   ·   %s" % [item[0] + (", " + sim.Heavens.KIN[k] if sim.Heavens.KIN.has(k) else ""), years(sim, k)], 6, 244, CARD - 24, 22, 13, ui.SEA, false, 1)
   ui.rule(b, 14, 270, CARD - 40)
-  var early = sim.Greats.age(k) > p.age
-  ui.txt(b, "From the %s Age" % sim.AGES[sim.Greats.age(k)], 6, 274, CARD - 24, 22, 13, ui.MUTED if not early else Color("ecac78"), false, 1)
+  ui.txt(b, "From the %s Age" % sim.AGES[sim.Greats.age(k)], 6, 274, CARD - 24, 22, 13, ui.MUTED, false, 1)
   var got = sim.Greats.peek(p, "deeds", k)
   var codes = sim.Greats.codes(sim, k)
   for s in 3:
