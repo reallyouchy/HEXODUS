@@ -4646,7 +4646,6 @@ func play_round():
     t.cooldown = max(0, t.cooldown - 1)
    omens()
    hazards.play_round(self)
-   Tempests.round_(self)
    Starfolk.round_(self)
    Wildlife.play_round(self)
    Hordes.play_round(self)

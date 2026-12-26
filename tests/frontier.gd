@@ -190,7 +190,14 @@ func run():
 		var e = sim.Tempests.brew(sim, k, spots[0])
 		e.due = sim.turn + 2
 		e.until = e.due + row[3]
-	for n in 11: sim.next_turn()
+		check(sim.hazards.GRADES[k].size() == 3 and sim.hazards.catalog()[k].harm, "in the list of disasters")
+		check(sim.hazards.grade_name(k, 1) in sim.Tempests.words(sim, e), "graded")
+	var blows = {}
+	for n in 11:
+		sim.next_turn()
+		for e in sim.hazards.recent: if e.has("place"): blows[e.kind] = e.msg
+	print(blows)
+	check(blows.size() > 8, "they stand among the disasters of the turn")
 	check(sim.turn == 331 and sim.winner < 0 and sim.p == p, "nobody wins at once")
 	check(sim.Doom.ruins(sim).values().any(func(r): return r.kind == "Neutron star"), "supernova leaves an ember")
 	var finds = A.places(sim, "stellar", home_star).filter(func(k): return sim.Finds.at(sim, "stellar", k) != "")
@@ -212,6 +219,8 @@ func run():
 	app.debug_on = false
 	sim.Tempests.brew(sim, "Ion storm", seats[0]).due = sim.turn + 1
 	app.fly_to("stellar", seats[0])
+	check(preload("res://src/ui/notes.gd").threats(sim, p).any(func(t): return t.place == seats[0]), "warned")
+	check(app.hud.get_children().any(func(c): return str(c.name).begins_with("Notice")), "notices in space")
 	await shot("alarms", 60)
 	if not quick:
 		for k in ["Star gate", "Library of suns", "Star shield"]: D.raise(sim, p, seats[0], k)

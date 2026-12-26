@@ -21,7 +21,7 @@ static func top(app, scale):
  if talk >= 0: ui.btn(app.hud, "Speak with %s" % sim.label(talk), 868, 100, 206, 42, app.audience_for.bind(talk), 0, "Relations, treaties, trade and war", 14).clip_text = true
  ui.btn(app.hud, "End turn", 1186, 722, 236, 70, app.space_turn, 1, "Space or Enter", 24, true)
  corner(app)
- if not app.debug_on: alarms(app, scale)
+ if not app.debug_on: preload("res://src/ui/notes.gd").show(app)
  fleet(app, scale)
 
 ## The number of whoever else lives at a place, or -1.
@@ -544,29 +544,6 @@ static func realm(app, a, scale, from):
    ui.txt(b, "%d HP" % s.unit.hp, 212, 2, 74, 22, 12, ui.MUTED, false, 2)
    at[0] += 49
  return at[0]
-
-## What threatens you out here: storms on their way, places under siege, dens nearby. A click goes there.
-static func alarms(app, scale):
- var ui = app.ui
- var sim = app.sim
- var f = sim.p
- var list = []
- for e in sim.Tempests.all(sim): if sim.Tempests.seen(sim, f, e):
-  var row = sim.Tempests.KINDS[e.kind]
-  list.append(["../production/" + row[9], Color(row[10]), sim.Tempests.words(sim, e), row[11], e.scale, e.place])
- for k in sim.Realms.state(f).raid:
-  var on = "planetary" if sim.sky_of(k).find(k) else ("galactic" if sim.cosmos.find(k) >= 0 else "stellar")
-  var who = f.realm.get("raid_by", {}).get(k, ["Raiders", 0])[0]
-  list.append(["../production/rebel", Color("ff7a5a"), "%s hold %s" % [who, k], "Nothing is made there until a warship of yours drives them off", on, k])
- if list.is_empty(): return
- var many = mini(4, list.size())
- var d = ui.panel(app.hud, 380, 150, 680, 8 + 30 * many, Color("0c1622d8"), Color(1.0, 0.55, 0.35, 0.7), 4)
- d.name = "SpaceAlarms"
- for j in many:
-  var e = list[j]
-  var b = ui.btn(d, "", 5, 5 + 30 * j, 670, 27, app.fly_to.bind(e[4], e[5]), 2, e[3])
-  ui.icon(b, e[0], 7, 3, 20, e[1])
-  ui.fit(ui.txt(b, e[2] + ("   ·   and %d more" % (list.size() - many) if j == many - 1 and list.size() > many else ""), 36, 3, 626, 21, 13, ui.PALE), 624)
 
 const INFO = {"Ruins": "Rubble where a world used to be. In time it can be gathered into a new one.", "Void": "Nothing. A galaxy was here.", "Star": "Everything here lives by its light. Collectors turn it into energy.", "Terrestrial": "Rocky world. Surface sites can host outposts and later colonies.", "Gas giant": "Hydrogen giant. Fuel can be skimmed from its atmosphere.", "Ice giant": "Cold giant of water and methane ices.", "Dwarf": "Small icy world at the edge of the system.",
  "Belt": "Thousands of metal and stone fragments. Rich ground for foundries.", "Comet": "An icy wanderer on a long ellipse.", "Moon": "Natural satellite. Low gravity makes it a stepping stone.", "Home": "Your world. Stations and fleets circle it.",

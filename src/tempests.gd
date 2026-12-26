@@ -22,6 +22,21 @@ const KINDS = {
 const SHIELDS = {"planetary": "Deflector array", "stellar": "Star shield", "galactic": "Void shield"}
 const WATCH = ["Far-side observatory", "Deep array"]
 
+## How hard each of the three grades strikes. They are the grades of the disasters on the ground.
+const FORCE = [0.6, 1.0, 1.5]
+static func force(e): return FORCE[e.get("grade", 1)]
+## The same facts that the encyclopedia gives of an earthquake or a flood.
+static func entry(k):
+ var row = KINDS[k]
+ var harm = []
+ if row[4]: harm.append("residents are lost")
+ if row[5]: harm.append("ships are damaged")
+ if row[6]: harm.append("structures are wrecked")
+ if row[7]: harm.append("work stops")
+ if k in ["Ion storm", "Debris cascade"]: harm.append("no ship can set out")
+ var gift = row[8].keys().map(func(m): return "new residents" if m == "growth" else m.to_lower())
+ return {"icon": row[9], "guard": SHIELDS[row[0]], "note": ", ".join(row[1].map(func(p): return "Home world" if p == "Home" else p)), "harm": ", ".join(harm), "gift": "it leaves " + " and ".join(gift) if gift else "none"}
+
 static func all(sim):
  if not sim.options.has("tempests"): sim.options.tempests = []
  return sim.options.tempests
@@ -38,27 +53,24 @@ static func seen(sim, f, e):
  if not (sim.Realms.stands(f, e.place) or sim.Armada.holds(sim, f, e.scale, e.place) or sim.Realms.home(sim, e.place) or sim.Realms.fleet_at(f, e.scale, e.place) or e.kind == "Supernova"): return false
  return sim.turn >= e.due - KINDS[e.kind][2] - (3 if WATCH.any(func(k): return sim.Realms.has(f, k)) else 0)
 
-static func words(sim, e): return "%s at %s   ·   %s" % [e.kind, e.place, ("in %d turns" % (e.due - sim.turn) if e.due - sim.turn > 1 else "next turn") if sim.turn < e.due else ("%d turn%s left" % [e.until - sim.turn, "" if e.until - sim.turn == 1 else "s"])]
+static func named(sim, e): return "%s (%s)" % [e.kind, sim.hazards.grade_name(e.kind, e.get("grade", 1))]
+static func words(sim, e): return "%s at %s   ·   %s" % [named(sim, e), e.place, ("in %d turns" % (e.due - sim.turn) if e.due - sim.turn > 1 else "next turn") if sim.turn < e.due else ("%d turn%s left" % [e.until - sim.turn, "" if e.until - sim.turn == 1 else "s"])]
 
-static func brew(sim, kind, place):
+static func brew(sim, kind, place, grade = 1):
  var row = KINDS[kind]
- var e = {"kind": kind, "scale": row[0], "place": place, "due": sim.turn + 3 + row[2], "until": sim.turn + 3 + row[2] + row[3], "told": []}
+ var e = {"kind": kind, "scale": row[0], "place": place, "grade": grade, "due": sim.turn + 3 + row[2], "until": sim.turn + 3 + row[2] + row[3]}
  all(sim).append(e)
  return e
 
-static func round_(sim):
+static func round_(sim, often):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, "tempest"])
  for e in all(sim).duplicate():
-  for f in sim.players: if f.id not in e.told and sim.turn < e.due and seen(sim, f, e):
-   e.told.append(f.id)
-   sim.log_event(f.id, words(sim, e))
   if sim.turn == e.due: strike(sim, e, rng)
   elif raging(sim, e): wear(sim, e, 0.3)
   if sim.turn >= e.until:
    leave(sim, e)
    all(sim).erase(e)
- var often = float(sim.options.get("disasters", 1))
  if often <= 0.0: return
  # They come where people are. An empty sky storms as well, but nobody is there to tell of it.
  for scale in ["planetary", "stellar", "galactic"]:
@@ -73,9 +85,11 @@ static func round_(sim):
   if scale == "stellar" and rng.randf() < 0.12:
    var old = giant(sim, k)
    if old:
-    brew(sim, "Supernova", old)
+    brew(sim, "Supernova", old, sim.hazards.roll(sim, "Supernova", rng))
     continue
-  if fit: brew(sim, fit[rng.randi() % fit.size()], k)
+  if fit:
+   var kind = fit[rng.randi() % fit.size()]
+   brew(sim, kind, k, sim.hazards.roll(sim, kind, rng))
 
 ## A star near this one that is ready to die, and that nobody lives by.
 static func giant(sim, near):
@@ -95,22 +109,30 @@ static func reach(sim, e):
 
 static func strike(sim, e, rng):
  var row = KINDS[e.kind]
+ var gone = wear(sim, e, 1.0)
  for place in reach(sim, e):
   if e.kind == "Supernova" and sim.Realms.home(sim, place): continue
   for f in sim.players:
    if not f.has("realm"): continue
    var part = shelter(sim, f, e.scale, place)
    var hit = false
-   var lost = 0
+   var lost = []
    if row[6] and not sim.Realms.home(sim, place):
     for n in row[6]:
      var can = sim.Realms.stands(f, place).filter(func(k): return k not in sim.Realms.WONDERS and k not in SHIELDS.values())
-     if can and rng.randf() < 0.8 * part:
-      f.realm.built[place].erase(can[rng.randi() % can.size()])
-      lost += 1
+     if can and rng.randf() < 0.8 * part * force(e):
+      lost.append(can[rng.randi() % can.size()])
+      f.realm.built[place].erase(lost.back())
    hit = sim.Realms.stands(f, place) or sim.Armada.holds(sim, f, e.scale, place)
-   if hit and f.id not in [-1]: sim.log_event(f.id, "%s at %s%s%s" % [e.kind, place, "   ·   %d work%s lost" % [lost, "" if lost == 1 else "s"] if lost else "", "   ·   the shield took most of it" if part < 1.0 else ""])
- wear(sim, e, 1.0)
+   if not hit and not lost: continue
+   var msg = "%s struck %s" % [named(sim, e), place]
+   var dead = roundi(gone.get([f.id, place], 0.0))
+   if dead: msg += "   ·   %d %s lost" % [dead, "resident" if dead == 1 else "residents"]
+   if lost: msg += "   ·   " + ", ".join(lost.slice(0, 2).map(func(k): return k + " destroyed"))
+   if part < 1.0: msg += "   ·   the shield took most of it"
+   sim.log_event(f.id, msg)
+   # It stands among the disasters of the turn, with a place in the sky and none on the ground.
+   sim.hazards.recent.append({"kind": e.kind, "at": -1, "place": place, "scale": e.scale, "city": place, "owner": f.id, "sev": e.get("grade", 1) + 1, "grade": e.get("grade", 1), "path": [-1], "msg": msg})
  if e.kind == "Supernova":
   sim.Doom.ruins(sim)[e.place] = {"kind": "Neutron star", "turn": sim.turn, "by": -1}
   sim.Doom.mend(sim, e.place)
@@ -118,14 +140,18 @@ static func strike(sim, e, rng):
 ## People and ships suffer while it lasts, most of all at the first blow.
 static func wear(sim, e, much):
  var row = KINDS[e.kind]
+ var gone = {}
  for place in reach(sim, e): for f in sim.players:
   if not f.has("realm"): continue
-  var part = shelter(sim, f, e.scale, place) * much
+  var part = shelter(sim, f, e.scale, place) * much * force(e)
   if row[4] and not sim.Realms.home(sim, place) and f.realm.get("folk", {}).has(place):
    var share = 0.02 if e.kind == "Star plague" and sim.has("Regenerative Medicine", f) else row[4]
-   f.realm.folk[place].n = maxf(0.5, f.realm.folk[place].n * (1.0 - share * part))
+   var were = f.realm.folk[place].n
+   f.realm.folk[place].n = maxf(0.5, were * (1.0 - minf(0.8, share * part)))
+   gone[[f.id, place]] = were - f.realm.folk[place].n
   if row[5]: for s in sim.Realms.fleet_at(f, e.scale, place):
    s.unit.hp = maxi(5, s.unit.hp - int(row[5] * part))
+ return gone
 
 static func leave(sim, e):
  for f in sim.players:

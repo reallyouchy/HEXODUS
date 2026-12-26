@@ -5788,7 +5788,7 @@ func debug_panel():
  var tabs = ["Map", "People", "Cities", "Units", "Faith & fame", "Disasters", "Space", "Endings"]
  for j in tabs.size(): ui.btn(d, tabs[j], 10 + j * 88, 30, 84, 28, func(): dbg_tab = j; rebuild(), 3 if dbg_tab == j else 0, "", 12)
  var kinds = sim.UNITS.keys()
- var hz = sim.hazards.KINDS.keys() + ["Rain", "Storm", "Snow", "Cyclone"]
+ var hz = sim.hazards.catalog().keys() + ["Rain", "Storm", "Snow", "Cyclone"]
  var paths = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
  var c = settle if settle else (sim.city_at(where) if sim.city_at(where) else sim.capital(sim.active))
  # Every choice from a long list opens as one, with a box to search it.
@@ -5958,6 +5958,17 @@ func dbg_turns(n = 10):
   if sim.winner >= 0: break
  g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())
 func dbg_strike(kind, at):
+ if sim.Tempests.KINDS.has(kind):
+  # One from beyond the planet comes to the nearest place of its sort, and the view goes there.
+  dbg_space()
+  var scale = sim.Tempests.KINDS[kind][0]
+  var from = {"planetary": sim.system.bodies[2].name, "stellar": sim.galaxy.systems[sim.galaxy.home].name, "galactic": "Home galaxy"}[scale]
+  var spots = sim.Armada.places(sim, scale, from).filter(func(k): return sim.Realms.kind(sim, scale, k) in sim.Tempests.KINDS[kind][1] and (kind == "Debris cascade" or not sim.Realms.home(sim, k)))
+  if spots.is_empty(): return toast("No place here for a " + kind.to_lower())
+  if not sim.Realms.home(sim, spots[0]): SpaceDebug.own(sim, sim.p, scale, spots[0])
+  sim.Tempests.brew(sim, kind, spots[0], randi() % 3).due = sim.turn + 1
+  fly_to(scale, spots[0])
+  return
  if kind in ["Rain", "Storm", "Snow", "Cyclone"]:
   sim.skies.fronts.append({"p": sim.world.tiles[at].p.normalized(), "kind": kind, "r": 0.16, "life": 6, "age": 0})
   g.set_fronts(sim.skies.packed())
