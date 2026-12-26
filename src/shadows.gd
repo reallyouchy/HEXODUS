@@ -38,7 +38,7 @@ static func tip(sim, id, kind):
  var e = sim.Starfolk.row(sim, who(sim, id))
  match kind:
   "Gather intelligence": return "Shows every star of theirs, and for %d turns their fleet and their plans" % WATCH
-  "Steal knowledge": return "Half the work of the discovery you are studying"
+  "Steal knowledge": return "Half the work of the discovery you are researching"
   "Sabotage": return {"empire": "Cripples their strongest ship and stops their yards", "port": "Empties the customs house, and its guns fall silent", "corsair": "Carries off half the gold in their hold"}[e.kind]
   "Incite unrest": return {"empire": "One of their outer stars throws them out, or a neighbor is set against them", "port": "Turns the city against its suzerain", "corsair": "A captain brings a ship over to you"}[e.kind]
  return ""
