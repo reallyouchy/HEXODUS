@@ -2,57 +2,15 @@ extends RefCounted
 ## The audience with a people of another star. It is the one every ruler gives: who they are and how they feel along the
 ## foot of the picture, treaties, and what can be done about them.
 
-## Whoever speaks for them, standing under their own sky.
-static func stage(app, d, w, h, name):
+## The scene of whoever speaks for them: they stand in their own country, coloured by the world they come from.
+static func scene(app, name):
  var sim = app.sim
- var e = sim.Starfolk.row(sim, name)
- var figure = sim.Aliens.figure(sim.Starfolk.body(sim, name))
- var hold = app.RealmUI.portrait(app.ui, d, 0, 0, w, h, figure)
- var vp = hold.get_child(0)
- var tone = Color(e.color)
- var sky = ShaderMaterial.new()
- sky.shader = preload("res://art/hall_sky.gdshader")
- sky.set_shader_parameter("tone", tone)
- for c in vp.get_children():
-  if c is WorldEnvironment:
-   c.environment.background_mode = Environment.BG_SKY
-   c.environment.sky = Sky.new()
-   c.environment.sky.sky_material = sky
-   c.environment.sky.radiance_size = Sky.RADIANCE_SIZE_64
-  elif c is Camera3D:
-   c.fov = 34
-   c.look_at_from_position(Vector3(0, 0.8, 3.3), Vector3(0, 0.2, 0))
- var rim = OmniLight3D.new()
- rim.light_color = tone
- rim.light_energy = 3.0
- rim.position = Vector3(-1.4, 1.3, -1.2)
- vp.add_child(rim)
- # The dais they stand on.
- var dais = MeshInstance3D.new()
- dais.mesh = CylinderMesh.new()
- dais.mesh.top_radius = 0.6
- dais.mesh.bottom_radius = 0.68
- dais.mesh.height = 0.1
- dais.mesh.radial_segments = 72
- dais.position.y = -0.05
- var stone = StandardMaterial3D.new()
- stone.albedo_color = tone.darkened(0.7)
- stone.metallic = 0.6
- stone.roughness = 0.35
- dais.material_override = stone
- vp.add_child(dais)
- var edge = MeshInstance3D.new()
- edge.mesh = TorusMesh.new()
- edge.mesh.inner_radius = 0.59
- edge.mesh.outer_radius = 0.605
- edge.mesh.rings = 72
- var glow = StandardMaterial3D.new()
- glow.albedo_color = tone
- glow.emission_enabled = true
- glow.emission = tone
- glow.emission_energy_multiplier = 1.6
- edge.material_override = glow
- vp.add_child(edge)
+ var F = sim.Starfolk
+ var e = F.row(sim, name)
+ var sky = sim.sky(e.seat)
+ var born = sky.bodies.filter(func(b): return b.get("living", false)) if sky else []
+ var world = born[0].name if born else (sky.home_body() if sky and sky.bodies else e.seat)
+ return app.Xeno.cast("%s of %s %d" % [e.leader, name, sim.world.world_seed], F.body(sim, name), ["greet", "Pleased", "Angry"].map(func(k): return says(sim, name, k)), sim.Aliens.wild(sim, world))
 
 static func says(sim, name, which):
  var e = sim.Starfolk.row(sim, name)
