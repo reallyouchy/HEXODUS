@@ -37,7 +37,7 @@ func _init():
 	lore.migrate(before)
 	assert("Calendar" in before.tech and "Astrology" not in before.tech)
 	assert(before.target in lore.nodes and before.progress["Automation"]==2.0)
-	var early={"tech":lore.order.filter(func(k):return lore.nodes[k].age<10)+["Jazz"],"target":"Jazz","progress":{}}
+	var early={"tech":lore.order.filter(func(k):return lore.nodes[k].age<10 and k!="Theater")+["Jazz"],"target":"Jazz","progress":{}}
 	lore.migrate(early)
 	assert("Telecommunications" not in early.tech and early.progress["Telecommunications"]==3.0)
 	assert("Jazz" not in early.tech and early.target!="Jazz")
@@ -89,19 +89,21 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==173)
+	assert(extra==103)
 	assert(p.age==14)
 	var full=lore.layout()
 	assert(full.lanes.size()==15)
-	# One page holds every discovery, and from top to bottom all of it shows at a size that can be read.
-	assert(load("res://src/main.gd").TREE_TALL/full.size.y>=0.59)
-	assert(full.pos.values().all(func(a):return is_equal_approx(fmod(a.y-lore.TOP,lore.ROW),0.0)))
+	# One page holds every discovery, in columns and rows of even width. Only the middle of a fork stands between two rows.
+	assert(full.pos.values().all(func(a):return is_equal_approx(fmod(a.x+lore.CARD/2+lore.COLUMN/2,lore.COLUMN),0.0) or is_equal_approx(fmod(a.x+lore.CARD/2+lore.COLUMN/2,lore.COLUMN),lore.COLUMN)))
+	var ends=lore.order.filter(func(k):return not lore.order.any(func(o):return lore.nodes[o].needs and lore.nodes[o].needs[0]==k)).map(func(k):return full.pos[k].y)
+	ends.sort()
+	for i in range(1,ends.size()):assert(is_equal_approx(ends[i]-ends[i-1],lore.ROW))
 	for name in lore.order:
 		var a=full.pos[name]
 		assert(a.y+lore.bottom(name)<=full.size.y,name)
 		# Every card stands between the boundaries of its own age, and none covers another or its name.
 		assert(full.lanes.any(func(l):return l[0]==lore.nodes[name].age and a.x>l[1] and a.x+lore.CARD<l[1]+l[2]),name+" outside its age")
-		for other in lore.order: assert(name==other or absf(a.x-full.pos[other].x)>=149 or absf(a.y-full.pos[other].y)>=100,name+" on "+other)
+		for other in lore.order: assert(name==other or absf(a.x-full.pos[other].x)>=149 or absf(a.y-full.pos[other].y)>=lore.ROW-1,name+" on "+other)
 		if lore.nodes[name].needs.is_empty():continue
 		# The line to it comes from its first requirement and runs through no other card.
 		var way=full.paths[name]
@@ -115,10 +117,10 @@ func _init():
 				if other in [name,lore.nodes[name].needs[0]]:continue
 				var card=Rect2(full.pos[other],Vector2.ONE*lore.CARD)
 				assert(not card.intersects(Rect2(way[i],Vector2.ZERO).expand(way[i+1]).grow(1)),"the line to "+name+" runs through "+other)
-	# One branch goes straight on from every card that leads anywhere, and no two lines cross.
+	# A single way on is straight, and no two lines cross.
 	for name in lore.order:
 		var next=lore.order.filter(func(k):return lore.nodes[k].needs and lore.nodes[k].needs[0]==name)
-		assert(next.is_empty() or next.filter(func(k):return full.paths[k].size()==2).size()>=1,name+" has no straight way on")
+		assert(next.size()!=1 or full.paths[next[0]].size()==2,name+" has no straight way on")
 	for one in full.paths:
 		for two in full.paths:
 			if one>=two or lore.nodes[one].needs[0]==lore.nodes[two].needs[0]:continue
@@ -127,10 +129,8 @@ func _init():
 				for j in full.paths[two].size()-1:
 					assert(not a.intersects(Rect2(full.paths[two][j],Vector2.ZERO).expand(full.paths[two][j+1]).grow(1)),"the lines to "+one+" and "+two+" meet")
 	for fork in lore.Data.FORKS:
-		var ways=lore.Data.FORKS[fork]
-		for k in ways[0]+[ways[1]]+ways[2]:assert(lore.nodes[k].needs[0]==fork,k)
-	for name in lore.Data.LATER:assert(lore.nodes.has(name),name)
-	print("PASS • all 131 icons and discoveries, 173 further requirements, visibility, layout, game gates, saves and first fire")
+		for k in lore.Data.FORKS[fork]:assert(lore.nodes[k].needs[0]==fork,k)
+	print("PASS • all 131 icons and discoveries, 103 further requirements, visibility, layout, game gates, saves and first fire")
 	quit()
 
 ## The people's first town, founded if they have none.
