@@ -416,7 +416,7 @@ const POLICIES={
 "Bodily freedom":["Transhumanism","+10 power and +10 health",{"pow":10,"health":10}],
 "Oracle engines":["Superintelligent Systems","+16 science",{"sch":16}],
 "Free ports":["Cryptocurrency","+10 gold",{"gold":10}],
-"Schools under glass":["Astrobiology","+10 science",{"sch":10}],
+"Schools under glass":["Engineered Biospheres","+10 science",{"sch":10}],
 "Orbital drill":["Lasers","+10 power",{"pow":10}],
 "Oxygen rights":["Artificial Gravity","+18 health and +1 loyalty each turn",{"health":18,"loyal":1}],
 "The long letters":["Interstellar Propulsion","+30% influence and +2 loyalty each turn",{"cult":3,"loyal":2}],

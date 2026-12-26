@@ -8,12 +8,14 @@ const ITEMS = Collection.ITEMS
 const RELICS = Collection.RELICS
 const SONGS = Collection.SONGS
 const RUINS = Collection.RUINS
+const ERA = Collection.ERA
 const FOSSILS = Collection.FOSSILS
 const STONE_AGE = Collection.STONE_AGE
 const OLD = Collection.OLD
 ## What each one gives the city that keeps it. Shares of influence count in steps of 10%.
 const GIFT_WORDS = {"food": "+%d food", "prod": "+%d industry", "sci": "+%d science", "gold": "+%d gold", "cult": "+%d0%% influence", "tour": "+%d tourism", "faith": "+%d religious pressure", "happy": "+%d happiness", "health": "+%d health"}
 static func bonus(name):
+ if finds.has(name): return finds[name].gives
  if Gifts.Data.WORKS.has(name): return {}
  var pool = {"Writing": [{"sci": 3}, {"cult": 2, "sci": 1}, {"happy": 5}], "Painting": [{"tour": 4}, {"cult": 2, "tour": 1}, {"gold": 2, "tour": 2}], "Music": [{"happy": 6}, {"cult": 2, "happy": 2}],
   "Relic": [{"faith": 2, "cult": 1}, {"faith": 1, "happy": 4}, {"faith": 1, "gold": 3}], "Artifact": [{"sci": 3}, {"gold": 3, "tour": 1}, {"sci": 2, "tour": 2}]}[kind(name)]
@@ -39,13 +41,17 @@ const SLOTS = {
 ## Every city, and every place in space with halls to keep a work in.
 static func homes(sim, f): return sim.towns(f.id) + sim.Heavens.halls(sim, f)
 
+## What this campaign's own digs have turned up: {name: {from, about, date, gives, model, age}}. Saved with the game.
+static var finds = {}
+static func fossil(name): return name in FOSSILS or finds.has(name) and finds[name].has("fossil")
 static func kind(name): return ITEMS[name][0] if ITEMS.has(name) else ("Painting" if name.begins_with("Art of") else "Artifact")
-static func maker(name): return ITEMS[name][1] if ITEMS.has(name) else name.trim_prefix("Art of ")
-static func about(name): return ITEMS[name][2] if ITEMS.has(name) else "Kept from an earlier age"
-static func dated(name): return ITEMS[name][3] if ITEMS.has(name) else ""
+static func maker(name): return ITEMS[name][1] if ITEMS.has(name) else finds[name].from if finds.has(name) else name.trim_prefix("Art of ")
+static func about(name): return ITEMS[name][2] if ITEMS.has(name) else finds[name].about if finds.has(name) else "Kept from an earlier age"
+static func dated(name): return ITEMS[name][3] if ITEMS.has(name) else finds[name].date if finds.has(name) else ""
 static func size(name): return ITEMS[name][4] if ITEMS.has(name) else ""
 static func words(name): return ITEMS[name][5] if ITEMS.has(name) else ""
 static func slug(name):
+ if finds.has(name): return finds[name].model
  var out = ""
  for ch in name.to_lower().replace("ā", "a").replace("ṣ", "s").replace("ü", "u").replace("é", "e"):
   if ch == " " or ch == "-": out += "_"
@@ -118,15 +124,9 @@ static func acquire(sim, f, w, news):
  sim.unveiled.append([f.id, w])
  Gifts.event(sim, f, "work")
 
-## Where people once lived and built, the ground remembers. Camps, standing stones, old towns and wonders all
-## become digs a while after the last of their builders has gone. The first layer laid down is the one found.
-const BURIAL = 20
-## Only what the ancients raised on purpose is worth a dig: mounds, tombs, standing stones, old wonders and holy ground.
+## What the ancients raised on purpose can be dug around while it still stands: mounds, tombs, standing stones and old wonders.
 static func ancient(what): return what in ["Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb", "Platform mound", "Moai"] or load("res://src/rules.gd").WONDERS.has(what)
-static func site(sim, id):
- var t: Dictionary = sim.world.tiles[id]
- if not t.has("past") or not ancient(t.past.what) or t.has("dug") or t.water or t.has("urban") or sim.turn - t.past.turn < BURIAL or sim.city_at(id) or sim.post_at(id): return ""
- return "Archeologist"
+static func ground(): return load("res://src/strata.gd")
 
 ## Bones lie under any country at all, and nothing on the map gives them away.
 static func bones(sim, id):
@@ -137,18 +137,18 @@ static func bones(sim, id):
 ## Why this scholar cannot dig here, or "".
 static func dig_check(sim, u):
  var t: Dictionary = sim.world.tiles[u.at]
- if u.kind == "Archeologist": return "" if site(sim, u.at) == u.kind else "Nobody lived here long ago. Mounds, tombs, standing stones and ruined wonders show on the map"
+ if u.kind == "Archeologist": return ground().check(sim, sim.players[u.owner], u.at)
  if t.water or t.kind == "Volcano" or t.has("urban") or sim.city_at(u.at): return "Fossils need open ground"
  return "This ground has been searched" if t.has("searched") else ""
 
 static func sites(sim, f, who = ""):
  var out = []
  if who == "Paleontologist" or not sim.has("Archeology", f): return out
- for id in f.seen: if site(sim, id) == "Archeologist": out.append(id)
+ for id in f.seen: if (sim.world.tiles[id].has("strata") or sim.world.tiles[id].has("stood")) and ground().check(sim, f, id) == "": out.append(id)
  return out
 
-## An archeologist opens one site. A paleontologist can make three finds.
-static func digs(kind): return 1 if kind == "Archeologist" else 3
+## Every scholar can make three finds.
+static func digs(_kind): return 3
 static func excavate(sim, u):
  if u.mp <= 0: return "No movement left"
  var why = dig_check(sim, u)
@@ -157,20 +157,17 @@ static func excavate(sim, u):
  var t = sim.world.tiles[u.at]
  if t.owner >= 0 and t.owner in f.war: return "Not on enemy ground"
  u.mp = 0
- var pool = FOSSILS
- if u.kind == "Archeologist":
-  t.dug = true
-  pool = STONE_AGE if t.past.age < 2 else RUINS
+ if u.kind == "Archeologist": ground().dig(sim, f, u.at)
  else:
   t.searched = true
   if not bones(sim, u.at):
    sim.log_event(f.id, "Only rock and roots here   ·   the search goes on")
    return ""
- var left = pool.filter(func(k): return not sim.legends.has(k))
- if left: acquire(sim, f, left[(u.at + sim.turn) % left.size()], "Fossil found" if u.kind == "Paleontologist" else "Found at the %s" % t.past.what)
- else:
-  sim.honor(f, 4)
-  sim.log_event(f.id, "The dig filled in our picture of the past   ·   +4 culture")
+  var left = FOSSILS.filter(func(k): return not sim.legends.has(k))
+  if left: acquire(sim, f, left[(u.at + sim.turn) % left.size()], "Fossil found")
+  else:
+   sim.honor(f, 4)
+   sim.log_event(f.id, "The dig filled in our picture of the past   ·   +4 culture")
  u.finds = u.get("finds", 0) + 1
  if u.finds >= digs(u.kind):
   sim.units.erase(u)

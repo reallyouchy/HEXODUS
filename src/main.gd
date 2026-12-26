@@ -1069,6 +1069,8 @@ func rebuild():
   "Legends": legends()
   "Person": preload("res://src/ui/legends.gd").arrive(self)
   "Museum": preload("res://src/ui/museum.gd").visit(self)
+  "Find": preload("res://src/ui/past.gd").find(self)
+  "Past": preload("res://src/ui/past.gd").show(self)
   "Environment": preload("res://src/ui/environment.gd").show(self)
   "World coin": preload("res://src/ui/crypto.gd").show(self)
   "Economy": preload("res://src/ui/economy.gd").show(self)
@@ -1759,8 +1761,30 @@ func excavate():
  if msg: toast(msg); return
  sfx("discover")
  if actor not in sim.units: select(-1, false)
+ if sim.Strata.pending(sim.p): modal = "Find"
  update_map(true)
- play_scenes(work_scenes())
+ if modal == "": play_scenes(work_scenes())
+
+func fleet_dig():
+ var s = fleet_now()
+ if s == null: return
+ var why = sim.Strata.sky_dig(sim, sim.p, s)
+ if why: toast(why); return
+ sfx("discover")
+ if s not in sim.Realms.state(sim.p).fleet: fleet_sel = -1
+ if sim.Strata.pending(sim.p): modal = "Find"
+ else: toast(str(sim.p.events[0]))
+ rebuild()
+
+func decide_find(e, k):
+ var why = sim.Strata.decide(sim, sim.p, e, k)
+ if why: toast(why); return
+ sfx("gavel" if k == "return" else "select")
+ toast(str(sim.p.events[0]))
+ if sim.Strata.pending(sim.p).is_empty(): modal = ""
+ if mode == "play": update_map(true)
+ else: rebuild()
+ if modal == "": play_scenes(work_scenes())
 
 func pillage():
  var msg = sim.pillage(actor)
@@ -2217,6 +2241,7 @@ func pending():
  var out = []
  if sim.winner >= 0 or modal == "Pass": return out
  if sim.Siege.awaiting(sim, p) and not seen_todo.has(key + "fell"): out.append(["Decide a city's fate", key + "fell", open.bind("Verdict")])
+ if sim.Strata.pending(p) and not seen_todo.has(key + "find"): out.append(["Decide on a find", key + "find", open.bind("Find")])
  for c in sim.towns(sim.active):
   if not c.job and not sim.Siege.puppet(c) and not c.has("razing") and not c.has("fell") and not seen_todo.has(key + "city" + c.name) and sim.has_choice(c): out.append(["Choose production", key + "city" + c.name, focus_city.bind(c)])
  var can_rule=sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))

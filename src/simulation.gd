@@ -24,6 +24,7 @@ const Warfare = preload("res://src/warfare.gd")
 const Faiths = preload("res://src/religion.gd")
 const Trade = preload("res://src/trade.gd")
 const Treasures = preload("res://src/treasures.gd")
+const Strata = preload("res://src/strata.gd")
 const Strike = preload("res://src/strike.gd")
 const Doom = preload("res://src/doom.gd")
 const Armada = preload("res://src/armada.gd")
@@ -475,6 +476,8 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  reset_routes()
  options = DEFAULTS.duplicate(true)
  options.merge(opts, true)
+ options.erase("finds")
+ Strata.bind(self)
  # Two city states for every people, unless the players asked for another number.
  if not opts.has("minors"): options.minors = 2 * (opts.civs.size() if opts.has("civs") else 4)
  congress = {}
@@ -572,8 +575,9 @@ func inherit(f):
   var ground = world.patch(f.home, 5).filter(func(i): return not world.tiles[i].water and not world.tiles[i].has("natural_id") and world.tiles[i].kind in ["Plains", "Hills"])
   for n in mini(3, ground.size()):
    var i = ground[absi(hash([world.world_seed, f.id, n])) % ground.size()]
-   mark_past(i, "forgotten camp" if n < 2 else "lost town", 0 if n < 2 else 3)
-   if world.tiles[i].has("past"): world.tiles[i].past.turn = turn - 60
+   var old = Strata.layer(self, "Forgotten camp" if n < 2 else "Lost town", -1, 1 if n < 2 else 3, "abandoned long ago", maxi(0, turn - 90), 0 if n < 2 else 3, "home")
+   old.turn = turn - 60
+   Strata.lay(self, i, old)
   if "Agriculture" in f.tech:
    for u in troops(f.id): if u.kind == "Hunter-gatherer": u.kind = "Settler"
    spawn(f.id, "Merchant" if "Trade" in f.tech else "Settler", Siege.berth(self, f.id, "Settler", f.home))
@@ -961,6 +965,7 @@ func come_of_age():
  var before=policy_slots(p)
  var was = p.age
  p.age=max(p.age,lore.age_of(self,p))
+ if p.age > was: Strata.new_age(self, p, was)
  for i in p.age - was: Gifts.event(self, p, "age")
  if policy_slots(p)>before:p.policy_free=turn+1
 
@@ -1045,7 +1050,7 @@ func break_camps():
   for j in world.tiles.size(): if world.tiles[j].owner == p.id and j in land_of(c): world.tiles[j].owner = -1
   carry_off(c)
   cities.erase(c)
-  mark_past(c.at, c.name + " camp")
+  Strata.town_fell(self, c, "left when the game moved on")
   # Its people scatter. A people left with nobody who could light another fire keeps a band to go on with.
   if not towns(p.id) and not founders(p.id):
    var band = spawn(p.id, "Hunter-gatherer", c.at)
@@ -1059,15 +1064,6 @@ func break_camps():
  seat()
  reset_routes()
  claim_land()
-
-## What people leave in the ground. The first and oldest layer on a tile is the one a dig will reach.
-func mark_past(id, what, years = null):
- var t = world.tiles[id]
- if t.water or t.has("past"): return
- var age = p.age if years == null else years
- if age > 5: return
- t.past = {"what": what, "age": age, "turn": turn}
- t.erase("dug")
 
 ## Until a people keeps records in clay, country out of sight slips from memory.
 const MEMORY = "Pottery"
@@ -1872,6 +1868,12 @@ func income(c, worked = null):
   sc += gives.get("sci", 0)
   gold += gives.get("gold", 0)
   cult += gives.get("cult", 0)
+ # What each past age is remembered for stays with the capital.
+ food += Strata.legacy(self, c, "food")
+ prod += Strata.legacy(self, c, "prod")
+ sc += Strata.legacy(self, c, "sci")
+ gold += Strata.legacy(self, c, "gold")
+ cult += Strata.legacy(self, c, "cult")
 	# Identity: blended settlements trade ideas; a foreign majority strains its rulers.
  var mine = c.culture.get(c.owner, 0)
  if identity(c).begins_with("Blended"):
@@ -2003,10 +2005,8 @@ func raise_work(c, k):
   Life.clear_forest(self, id)
   t.improvement = ""
   t.wonder = k
-  if p.age < 8: mark_past(id, k, mini(p.age, 5))
  else:
   t.building = k
-  if absi(hash([world.world_seed, id, k])) % 3 == 0: mark_past(id, k)
 
 func shore(c):
  if world.tiles[c.at].get("navigable", false): return world.tiles[c.at].river
@@ -2139,7 +2139,6 @@ func improve_sites(c, k):
 func improve(c, k, id):
  var t = world.tiles[id]
  act("farm")
- if Works.INFRA[k].get("old", false) or p.age < 6 and absi(hash([world.world_seed, id, k])) % 5 == 0: mark_past(id, k)
  if k in ["Farm", "Pasture", "Plantation", "Solar farm", "Coal plant", "Nuclear plant"]: Life.clear_forest(self, id, c)
  t.improvement = k
  t.erase("building")
@@ -2931,7 +2930,7 @@ func disband_camp(c):
  if towns(p.id).size()<2 and not founders(p.id):return "Your last camp needs hunter-gatherers or settlers afield before it goes"
  carry_off(c)
  cities.erase(c)
- mark_past(c.at,c.name+" camp")
+ Strata.town_fell(self,c,"struck and left behind")
  for u in troops(p.id):
   if u.supply==c.at:u.supply=-1
  claim_land()
@@ -3386,6 +3385,7 @@ func pillage(u):
  var t = world.tiles[u.at]
  var loser = t.owner
  var what = ""
+ Strata.blame(self, u.at, "pillaged by %s" % label(p.id))
  if Intrigue.open_to(self, u, t.owner) and t.improvement:
   what = t.improvement
   t.improvement = ""
@@ -3550,6 +3550,7 @@ func attack(u, target, is_city):
   damage = hit[0] + hit[1]
  else: target.hp -= damage
  if dist < 1.5 and mode not in ["Air", "Missile"]: u.hp -= Warfare.answer(self, u, target, is_city, ours, theirs)
+ Strata.blood(self, target.at, p.id, target.owner)
  u.xp += 2
  if not is_city and target.kind not in CIVIL: target.xp += 1
  if not is_city: target["morale"] = max(5.0, target.get("morale", 70.0) - 10.0)
@@ -4297,8 +4298,8 @@ func ai():
    c.job = "Settler"
   elif stage(c) == 0 and not troops(p.id).any(func(v): return v.kind == "Hunter-gatherer") and turn % 5 == p.id % 5 and ai_able(c, "Hunter-gatherer"):
    c.job = "Hunter-gatherer"
-  elif turn % 7 == p.id % 7 and ["Archeologist", "Paleontologist"].any(func(k): return allowed(k, c)) and not troops(p.id).any(func(v): return v.kind in Treasures.DIGGERS) and (Treasures.sites(self, p) or allowed("Paleontologist", c)):
-   c.job = "Archeologist" if allowed("Archeologist", c) and Treasures.sites(self, p) and (turn % 2 or not allowed("Paleontologist", c)) else "Paleontologist"
+  elif turn % 7 == p.id % 7 and ["Archeologist", "Paleontologist"].any(func(k): return allowed(k, c)) and not troops(p.id).any(func(v): return v.kind in Treasures.DIGGERS) and (Treasures.sites(self, p) or Strata.sky_calls(self, p) or allowed("Paleontologist", c)):
+   c.job = "Archeologist" if allowed("Archeologist", c) and (Treasures.sites(self, p) or Strata.sky_calls(self, p)) and (turn % 2 or not allowed("Paleontologist", c)) else "Paleontologist"
   elif p.faith and allowed("Missionary", c) and troops(p.id).all(func(u): return u.kind not in Faiths.PREACHERS) and turn % 6 == p.id % 6 and ai_able(c, "Missionary"):
    c.job = p.holy if p.holy in Faiths.PREACHERS and allowed(p.holy, c) and ai_able(c, p.holy) else "Missionary"
   elif p.war and allowed("Bomber", c) and ai_able(c, "Bomber") and troops(p.id).filter(func(u): return UNITS[u.kind][7] == "Air").size() < 2 and turn % 3 == p.id % 3: c.job = "Bomber"
@@ -4373,6 +4374,11 @@ func ai():
    if digs:
     var hop = approach(u, digs[0])
     if hop >= 0: step(u, hop)
+   elif u.kind == "Archeologist" and Strata.sky_calls(self, p):
+    # The ground here is read. The next site is on another world.
+    if Realms.orbit(self, p, u) and capital(p.id):
+     var hop = approach(u, capital(p.id).at)
+     if hop >= 0: step(u, hop)
    elif u.kind == "Paleontologist":
     var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i))
     if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
@@ -4420,6 +4426,7 @@ const DEEP_TOLL = 15
 func in_deep(u): return world.tiles[u.at].kind == "Deep ocean" and UNITS[u.kind][7] in ["Sea", "Land", "Armor", "Siege"] and u.kind not in ["Helicopter", "Recon drones"] and not u.has("trade")
 
 func finish_player():
+ Strata.overdue(self, p)
  shifts.clear()
  if p.get("gov_free",0)<=turn:p.gov_offer=[]
  if p.has("dormant"): return
@@ -4567,6 +4574,7 @@ func play_round():
     t.cooldown = max(0, t.cooldown - 1)
    omens()
    hazards.play_round(self)
+   Strata.survey(self)
    Wildlife.play_round(self)
    Hordes.play_round(self)
    var srng = RandomNumberGenerator.new()
@@ -4679,6 +4687,7 @@ func apply_state(a):
  galaxy.generate(world.world_seed)
  cosmos.generate(world.world_seed)
  Doom.restore(self)
+ Strata.migrate(self)
  for who in players:
   lore.migrate(who)
   if not who.has("aurora_found"): who.aurora_found = world.polar_cells.any(func(j): return j in who.seen)

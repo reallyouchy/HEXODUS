@@ -100,7 +100,7 @@ static func play_round(sim):
   changed = true
  if changed: settle(sim)
 
-const GONE = ["past", "dug", "ruins", "crater", "burnt", "ashfall", "urban", "building", "road", "flooded", "oasis", "cliff", "haven", "sinking", "twister", "reserve", "struck"]
+const GONE = ["heritage", "crater", "burnt", "ashfall", "urban", "building", "road", "flooded", "oasis", "cliff", "haven", "sinking", "twister", "reserve", "struck"]
 ## The sea closes over a tile and everything on it.
 static func drown(sim, i):
  var w = sim.world
@@ -160,6 +160,7 @@ static func lose_city(sim, c):
  var f = sim.players[c.owner] if c.owner < sim.players.size() else null
  for k in c.built.duplicate(): if k in sim.WONDERS: lose_work(sim, c, k)
  if f: sim.carry_off(c)
+ sim.Strata.town_fell(sim, c, "drowned by the rising sea")
  for j in c.get("urban", []): sim.world.tiles[j].erase("urban")
  sim.cities.erase(c)
  for u in sim.units: if u.supply == c.at: u.supply = -1

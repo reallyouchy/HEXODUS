@@ -38,6 +38,7 @@ var shown = {}
 var moving = []
 
 const StoneAge = preload("res://src/stoneage.gd")
+const Strata = preload("res://src/strata.gd")
 func setup(globe):
  g = globe
  grading = Grading.new(self)
@@ -68,6 +69,8 @@ func setup(globe):
    heights["~" + str(m.name)] = m.mesh.get_aabb().end.y
  troops.free()
  StoneAge.stage(meshes, people)
+ StoneAge.remains(meshes)
+ for k in Strata.LOOKS: heights[k] = meshes[k].get_aabb().end.y
  var made = meshes.keys()
  preload("res://src/menagerie.gd").fill(meshes)
  for k in meshes: if k not in made: heights[k] = meshes[k].get_aabb().end.y
@@ -594,6 +597,7 @@ func refresh(from = 0):
   var res = sim.shown_res(t) if not t.cooldown else ""
   var site = t.get("wonder", "") + t.get("building", "")
   if t.get("natural_id", 0) > 0: site += t.natural
+  if not t.water and not hosts.has(i): site += Strata.look(t)
   var season = Almanac.season(sim.turn, t.p.y) if t.improvement in ["Farm", "Plantation"] else 0
   var sig = "" if not (t.improvement or res or site or t.get("road", "") or t.get("cable", false) or t.get("pipe", false) or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
   var c = hosts.get(i, null) if i in hosts and hosts[i].at == i else null
@@ -679,6 +683,13 @@ func compose(i, out, hosts, sprawl):
  if t.get("building", ""):
   var v = offset(i, 0.0, 0.0) if t.improvement not in ["Farm", "Plantation", "Pasture"] else offset(i, 0.2, 0.12, rand(i, 4) * TAU)
   put(out, model_for(t.building, t.owner), spot(v, i, rand(i, 9) * TAU, 1.5))
+ # What stood here before still shows: in the middle of empty ground, or at the edge of whatever was built since.
+ var old = Strata.look(t) if not t.water else ""
+ if old and t.get("natural_id", 0) <= 0:
+  var free = not (t.improvement or res or t.get("building", ""))
+  var v = offset(i, 0.0, 0.0) if free else offset(i, 0.33, 0.05, rand(i, 5) * TAU)
+  if free: bare[i] = maxf(bare.get(i, 0.0), 0.55)
+  if free or ground_ok(v, i, 0.02, 0.9): put(out, old, spot(v, i, rand(i, 6) * TAU, 1.35 if free else 0.7, 0.0, 0.5))
 
 ## Natural wonders whose overhangs, towers and falling water no height field can hold.
 func landmark(i, t, out):
