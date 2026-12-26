@@ -18,7 +18,7 @@ func _ready():
 func clear(): rows = {}
 func put(k, words, col, rank):
  if rows.has(k) and rows[k].rank <= rank: return
- rows[k] = {"name": words, "col": col, "rank": rank, "signs": rows[k].signs if rows.has(k) else []}
+ rows[k] = {"name": words, "col": col, "rank": rank, "signs": rows[k].signs if rows.has(k) else [], "hues": []}
 ## Another sign behind the name. The same sign twice becomes a number.
 func sign_(k, icon, col, n = 1):
  if not rows.has(k): put(k, k, Color("d9e4ee"), 4)
@@ -98,6 +98,10 @@ func show_(r, box, signs, pt, chosen):
  if r.rank < 5 or chosen:
   if absf(box.get_center().x - pt.x) > 4.0: draw_line(Vector2(clampf(pt.x, box.position.x, box.end.x), clampf(pt.y, y, box.end.y)), pt, Color(r.col, 0.55), 1.2, true)
   draw_style_box(ui.box(Color(ui.INK, 0.94), Color("ffdc78") if chosen else r.col, 6, 2 if chosen else 1), box)
+  # Along its foot, the colour of everyone who holds part of the place.
+  for j in r.hues.size():
+   var part = (box.size.x - 10.0) / r.hues.size()
+   draw_rect(Rect2(box.position.x + 5 + j * part, box.end.y - 4, part - (1.5 if j < r.hues.size() - 1 else 0.0), 3), r.hues[j])
  else: draw_string_outline(ui.BODY, Vector2(x, y + 18), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0.01, 0.03, 0.06, 0.85))
  draw_string(ui.BODY, Vector2(x, y + 18), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if r.rank < 5 else 13, ui.PALE if r.rank < 5 else Color(r.col, 0.9))
  x += ui.BODY.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if r.rank < 5 else 13).x + 5

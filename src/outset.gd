@@ -71,6 +71,9 @@ static func settle(sim, f, scale, place, folk = 6.0):
    if not f.stars.has("charted"): f.stars.charted = {}
    f.stars.charted[place] = sim.turn
    sim.Armada.galaxies(f)[place] = sim.turn
+ # Those who began there have homes already.
+ f.realm.merge({"housed": {}})
+ f.realm.housed[place] = int(folk)
  sim.Townships.folk(f)[place] = {"n": folk, "focus": "Industry"} if not "Balanced" in sim.Townships.FOCUS else {"n": folk, "focus": "Balanced"}
 
 static func spread(sim, far):

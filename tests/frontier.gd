@@ -232,7 +232,8 @@ func run():
 		var other = map.nodes.keys().filter(func(k): return k != seats[0] and not k.begins_with("_") and not map.cam.is_position_behind(map.nodes[k].global_position) and Rect2(300, 200, 800, 380).has_point(where.call(k)))[0]
 		Input.warp_mouse(where.call(other) + Vector2(16, 12))
 		await shot("star_pointer", 10)
-		check(map.plates.pointed != "", "the pointers find a star")
+		# Without a window there is no pointer to move.
+		if DisplayServer.get_name() != "headless": check(map.plates.pointed != "", "the pointers find a star")
 	app.pick_place(seats[0])
 	check(stands.call("PlacePanel"), "and back again")
 	await shot("alarms", 60)
