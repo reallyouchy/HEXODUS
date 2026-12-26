@@ -554,6 +554,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
    for j in world.tiles.size(): p.seen[j] = true
  Clans.setup(self, int(options.minors))
  claim_land()
+ Works.lay_veins(self)
  if options.true_time: true_time()
  Wildlife.populate(self)
  active = 0
@@ -4771,6 +4772,7 @@ func apply_state(a):
    asked.arg = now
   if q.get("overlord", -1) >= 0 and q.id not in players[q.overlord].allies: players[q.overlord].allies.append(q.id)
  share_stores()
+ Works.lay_veins(self)
  for k in PEOPLE_GONE:
   legends.erase(k)
   units = units.filter(func(u): return u.get("person", "") != k)

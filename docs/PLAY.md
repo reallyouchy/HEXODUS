@@ -54,6 +54,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Barbarians with names.** Every camp has a band and a chief you can meet. Select the camp to see what they took and offer a ransom.
 - **Attacks shown between turns.** The view goes to each fight in turn. Skip, Escape, Space or Enter passes over the rest.
 - **A fight for every unit.** Each unit on the ground, at sea and in the air has its own way of attacking. A red arc shows a ranged strike before you order it.
+- **What lies in the ground.** Every deposit is set when the world is made. The map marks each ore with a small coin once you know mining and the discovery that names it. While you place a mine, a well, a windmill, a wind or solar farm, a dam or a geothermal plant, each possible tile says what it offers: the exact ore, or strong, fair or weak wind, sun and water. A percentage appears only for what you cannot judge yet.
 - **Economy menu.** Shows the kind of economy you have, from barter to stellar, and only what applies to it: goods and routes under barter, then prices, the bank and coins as you discover them, and the economic disasters that can strike you now.
 - **Knowledge.** A discovery needs earlier discoveries and nothing else, and each one unlocks something.
 - **The council in half a circle.** Civilizations sit on the left, city states on the right.
