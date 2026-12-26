@@ -572,6 +572,7 @@ const ICONS = {
 "Probe": "../production/satellite",
 "Mining station": "../production/mission",
 "Voyage": "../production/warp",
+"Survey cutter": "../production/compass", "Repair tender": "../production/wat", "Boarding sloop": "../production/sabre", "Rail destroyer": "../production/destroyer", "Drone carrier": "../production/drone", "Void raider": "../production/serpent", "Fleet tender": "../production/heal", "Lance cruiser": "../production/spear", "Star carrier": "../production/airport", "Filament runner": "../production/wings", "Hush warden": "../production/lamp", "Rift carrier": "../production/splitgate", "World ship": "../production/moons", "Moon capture": "../production/moons", "Great salvage": "../production/recycle", "Rogue world hunt": "../production/rebel", "Star fair": "../production/festival", "Star drift survey": "../production/observatory", "World gate": "../production/torii", "Star gate": "../production/splitgate", "Dome city": "../production/dome", "Star forge": "../production/forge", "Solar eye": "../production/eye", "Storm crown": "../production/crown", "Ice cathedral": "../production/basilica", "Pulsar lighthouse": "../production/lighthouse", "Library of suns": "../production/greatlibrary", "Horizon city": "../production/capital", "Painted nebula": "../production/masks", "Crown of stars": "../production/halo", "Cosmic loom": "../production/silk", "Choir of galaxies": "../production/horn", 
 }
 
 static func of(k):

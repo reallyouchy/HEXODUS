@@ -11,8 +11,21 @@ var nodes = {}
 var labels = {}
 var selected = ""
 var turn_to = null
-var marker
+## Asks whether a menu lies under the pointer.
+var hidden = Callable()
 var moving = Node3D.new()
+## One sign with a number for all the ships of one owner at a place.
+const FLEET = "Military"
+## Whether the menus of the chosen place are put away.
+var bare = false
+var realm = preload("res://src/domains.gd").new()
+var plates = preload("res://src/spaceplates.gd").new()
+## Whether names show, which bare names are close enough to read, and how far from the middle of a place its plate stands.
+func names_on(): return not is_instance_valid(film)
+func near(_k): return true
+func clearance(k):
+ var v = nodes[k].global_position
+ return clampf(cam.unproject_position(v + cam.global_basis.x * nodes[k].get_meta("wide", 0.0)).distance_to(cam.unproject_position(v)), 22.0, 190.0)
 var bounds = [1.2, 150.0]
 static var spot_tex
 static var ring_tex
@@ -24,9 +37,10 @@ func _ready():
  cam.near = 0.02
  cam.far = 900.0
  add_child(moving)
- marker = flare(1.0, Color(1.0, 0.86, 0.47), ring())
- marker.sorting_offset = 50.0
- add_child(marker)
+ plates.map = self
+ realm.map = self
+ add_child(realm)
+ add_child(plates)
 
 static func spot():
  if not spot_tex:
@@ -169,7 +183,10 @@ func drive(n, at, r):
  n.add_child(f)
 
 ## Craft and works, all about one unit long, nose towards -Z.
+const Shipwright = preload("res://src/shipwright.gd")
 func craft(kind, tone):
+ var own = Shipwright.build(self, kind, tone)
+ if own: return own
  var n = Node3D.new()
  var hull = skin(Color("d8dde2"))
  var dark = skin(Color("596572"))
@@ -387,19 +404,8 @@ func pick_ship(pt):
    best = id
  return best
 
-## A ring round the fleet in hand.
+## The fleet in hand, which the plates point out.
 var held = -1
-var halo
-func mark_ship(size):
- if halo == null:
-  halo = flare(1.0, Color(0.5, 1.0, 0.9), ring())
-  halo.sorting_offset = 60.0
-  add_child(halo)
- halo.visible = crew.has(held) and is_instance_valid(crew[held])
- if halo.visible:
-  halo.global_position = crew[held].global_position
-  halo.scale = Vector3.ONE * maxf(size, eased * 0.05) * (1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.005))
-
 ## Fire exchanged round a place: beams crossing, shells bursting, and a last great flash.
 func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  var stage = Node3D.new()
@@ -434,7 +440,33 @@ func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  end.tween_interval(2.4)
  end.tween_callback(stage.queue_free)
 
-func craft_kind(k): return {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
+## A ship of one of the peoples out there, sized by its strength.
+func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0))
+## The ships of empires, free ports and corsairs on one map. `spot_` gives where a place lies, or null when it is not on it.
+func strangers(scale, spot_, size, lift, seen):
+ for name in sim.Starfolk.ours(sim, scale):
+  var e = sim.Starfolk.row(sim, name)
+  var heap_ = {}
+  for x in e.fleet:
+   if not (seen.call(x.at) or x.to and seen.call(x.to)): continue
+   var a = spot_.call(x.at)
+   if a == null: continue
+   var tone = Color(e.color)
+   var ship = Node3D.new()
+   ship.add_child(stranger(name, x.unit.kind, tone))
+   ship.scale = Vector3.ONE * size
+   moving.add_child(ship)
+   var mark_ = Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, name) else tone.lightened(0.4)
+   if x.to: ship.add_child(badge(sim.Emblems.of(x.unit.kind), mark_, 0.00026, 60))
+   else: plates.sign_(x.at, FLEET, mark_)
+   heap_[x.at] = heap_.get(x.at, 0) + 1
+   ship.position = a + Vector3(-1.5 * heap_[x.at], 1.0, 0.3) * lift
+   var b = spot_.call(x.to) if x.to else null
+   if b != null:
+    ship.position = a.lerp(b, clampf((sim.turn - x.since) / maxf(1.0, x.due - x.since), 0.05, 0.95)) + Vector3(0, 0.6, 0) * lift
+    if absf((b - a).normalized().y) < 0.98: ship.look_at_from_position(ship.position, ship.position + b - a)
+
+func craft_kind(k): return Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
  "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
@@ -594,13 +626,15 @@ static func line_mat():
   lines.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
  return lines
 
-func backdrop(tex, glow = 0.7, ambient = 0.05):
+## The dark is the same black at every scale. `deep` is how much of the light painted on the sky comes through.
+func backdrop(tex, glow = 0.7, ambient = 0.05, deep = 0.5):
  var e = Environment.new()
  e.background_mode = Environment.BG_SKY
  e.sky = Sky.new()
  e.sky.radiance_size = Sky.RADIANCE_SIZE_32
  var pano = PanoramaSkyMaterial.new()
  pano.panorama = tex
+ pano.energy_multiplier = deep
  e.sky.sky_material = pano
  e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  e.ambient_light_color = Color("8fa4c8")
@@ -613,13 +647,23 @@ func backdrop(tex, glow = 0.7, ambient = 0.05):
  e.sky_rotation = Vector3(1.0, 0.0, 0.45)
  cam.environment = e
 
+## Two suns far off, so that hulls and works between the stars have a bright side and a dim one.
+func lamps_out():
+ for e in [[Vector3(-0.9, 0.7, 0), Color("fff1dc"), 1.7], [Vector3(-0.2, -2.3, 0), Color("86a8ff"), 0.9], [Vector3(0.9, 2.0, 0), Color("a0b8e0"), 0.6]]:
+  var l = DirectionalLight3D.new()
+  l.rotation = e[0]
+  l.light_color = e[1]
+  l.light_energy = e[2]
+  add_child(l)
+
 func wipe():
  for c in get_children():
-  if c in [cam, marker, moving]: continue
+  if c in [cam, moving, plates, realm]: continue
   c.queue_free()
  for c in moving.get_children(): c.queue_free()
  nodes = {}
  labels = {}
+ plates.clear()
 
 ## Where the camera looks, eased so that a new choice glides into the middle.
 var last_at = Vector3.ZERO
@@ -705,10 +749,11 @@ func clear_trail():
 
 func spot_at(k): return nodes[k].global_position if nodes.has(k) else Vector3.ZERO
 
-## A ring round a place that a leg could end at, or that an enemy holds.
+## A glow behind a place that a leg could end at, or that an enemy holds.
 func mark_place(k, col, size):
  if not nodes.has(k): return
- var m = badge_of(ring(), col, size)
+ var m = badge_of(spot(), Color(col, 0.9), size * 5.0)
+ m.render_priority = 5
  nodes[k].add_child(m)
  marks.append(m)
 

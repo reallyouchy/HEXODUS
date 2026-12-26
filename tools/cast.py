@@ -614,7 +614,7 @@ def ledger():
 
 if __name__ == '__main__':
     import traceback; sys.modules['cast'] = sys.modules['__main__']
-    for m in ('cast_minors', 'cast_people', 'cast_governors'):
+    for m in ('cast_minors', 'cast_people', 'cast_governors', 'cast_agents'):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + '.py')): __import__(m)
     flags = [a for a in sys.argv[1:] if a.startswith('--')]; keys = [a for a in sys.argv[1:] if a in CAST] or ([] if '--data' in flags else list(CAST)); [print('UNKNOWN', a) for a in sys.argv[1:] if a not in CAST and not a.startswith('--')]
     if '--list' in flags: print('\n'.join(CAST)); keys = []

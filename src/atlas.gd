@@ -265,6 +265,8 @@ func _draw():
   var signs = []
   if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
   if c.has("holy"): signs.append(["../production/holycity", Color("ffe9b6")])
+  # Your own agents, which nobody else sees.
+  if game.Agents.hidden(game.p, c.owner, c.at): signs.append(["../production/eye", Color("9fe8d0")])
   # Behind the name: whose culture leads here, then whose faith.
   var tail = []
   var folk = Arms.leader(game, c.culture)
@@ -306,7 +308,7 @@ func _draw():
   # Barbarian clans fly red whatever they have agreed to.
   var tone = Color("ff5a4e") if q.type == "Warden" or q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
   var mark = "../production/rebel" if q.has("rebel") or q.type == "Warden" else ("../production/free" if q.type == "Free" else "")
-  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, [[mark, tone]] if mark else [])
+  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []))
   if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
   if q.hp < 100: bar(Rect2(box.position.x, box.end.y + 3, box.size.x, 6), q.hp / 100.0, Color("e2574c").lerp(Color("79c86a"), q.hp / 100.0))
   if game.Clans.waiting(q, game.active): alarm(Vector2(box.end.x + 9, box.position.y))
@@ -731,37 +733,40 @@ func flash_trade(id):
 ## What the minimap's shader needs: a rough index of tiles, their centres and neighbours, and a colour for each.
 func smooth_minimap():
  mini_seen = game.p.seen.size()
- var tiles = game.world.tiles
- var rows = ceili(tiles.size() / 64.0)
  if not mini_mat:
   mini_mat = ShaderMaterial.new()
   mini_mat.shader = preload("res://art/minimap.gdshader")
  if mini_world != game.world:
   mini_world = game.world
-  var wd = 256
-  var ht = 128
-  var ids = PackedByteArray()
-  ids.resize(wd * ht * 2)
-  var hint = 0
-  for y in ht:
-   var yy = 1.0 - 2.0 * (y + 0.5) / ht
-   var r = sqrt(maxf(0.0, 1.0 - yy * yy))
-   for x in wd:
-    var lon = ((x + 0.5) / wd - 0.5) * TAU
-    hint = game.world.locate(Vector3(sin(lon) * r, yy, cos(lon) * r), hint)
-    ids.encode_u16((y * wd + x) * 2, hint)
-  var centers = Image.create(64, rows, false, Image.FORMAT_RGBAF)
-  var links = Image.create(384, rows, false, Image.FORMAT_RF)
-  for i in tiles.size():
-   var v = tiles[i].p
-   centers.set_pixel(i % 64, int(i / 64), Color(v.x, v.y, v.z))
-   for k in mini(6, tiles[i].adj.size()): links.set_pixel(i % 64 * 6 + k, int(i / 64), Color(tiles[i].adj[k] + 1.0, 0, 0))
-  mini_mat.set_shader_parameter("ids", ImageTexture.create_from_image(Image.create_from_data(wd, ht, false, Image.FORMAT_RG8, ids)))
-  mini_mat.set_shader_parameter("centers", ImageTexture.create_from_image(centers))
-  mini_mat.set_shader_parameter("links", ImageTexture.create_from_image(links))
-  mini_mat.set_shader_parameter("spacing", tiles[0].p.distance_to(tiles[tiles[0].adj[0]].p))
+  grid(mini_mat, game.world)
  paint_minimap(mini_mat, game.p.seen)
  paint_holders()
+
+static func grid(mat, world):
+ var tiles = world.tiles
+ var rows = ceili(tiles.size() / 64.0)
+ var wd = 256
+ var ht = 128
+ var ids = PackedByteArray()
+ ids.resize(wd * ht * 2)
+ var hint = 0
+ for y in ht:
+  var yy = 1.0 - 2.0 * (y + 0.5) / ht
+  var r = sqrt(maxf(0.0, 1.0 - yy * yy))
+  for x in wd:
+   var lon = ((x + 0.5) / wd - 0.5) * TAU
+   hint = world.locate(Vector3(sin(lon) * r, yy, cos(lon) * r), hint)
+   ids.encode_u16((y * wd + x) * 2, hint)
+ var centers = Image.create(64, rows, false, Image.FORMAT_RGBAF)
+ var links = Image.create(384, rows, false, Image.FORMAT_RF)
+ for i in tiles.size():
+  var v = tiles[i].p
+  centers.set_pixel(i % 64, int(i / 64), Color(v.x, v.y, v.z))
+  for k in mini(6, tiles[i].adj.size()): links.set_pixel(i % 64 * 6 + k, int(i / 64), Color(tiles[i].adj[k] + 1.0, 0, 0))
+ mat.set_shader_parameter("ids", ImageTexture.create_from_image(Image.create_from_data(wd, ht, false, Image.FORMAT_RG8, ids)))
+ mat.set_shader_parameter("centers", ImageTexture.create_from_image(centers))
+ mat.set_shader_parameter("links", ImageTexture.create_from_image(links))
+ mat.set_shader_parameter("spacing", tiles[0].p.distance_to(tiles[tiles[0].adj[0]].p))
 
 ## Territory in the colour of its people, as far as this people knows the land.
 var holders_mark = 0
@@ -781,8 +786,9 @@ func paint_holders():
  mini_mat.set_shader_parameter("holders", ImageTexture.create_from_image(img))
 
 ## Lays the colours and rivers of some tiles on a map: those a people has seen, or all of them.
-func paint_minimap(mat, shown):
- var tiles = game.world.tiles
+func paint_minimap(mat, shown): colour(mat, globe, shown, game.world)
+static func colour(mat, globe, shown, world = null):
+ var tiles = world.tiles if world else globe.w.tiles
  var rows = ceili(tiles.size() / 64.0)
  var tints = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  var streams = Image.create(64, rows, false, Image.FORMAT_RGF)

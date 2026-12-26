@@ -403,12 +403,12 @@ static func bust(app, hall, id):
  var world = WorldEnvironment.new()
  world.environment = Environment.new()
  world.environment.background_mode = Environment.BG_COLOR
- world.environment.background_color = Color(far(sim, id).color).darkened(0.72)
+ world.environment.background_color = Color(sim.Starfolk.row(sim, sim.Starfolk.called(sim, id)).color).darkened(0.72)
  world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  world.environment.ambient_light_color = Color("c8d2e4")
  world.environment.ambient_light_energy = 0.55
  vp.add_child(world)
- var body = sim.Aliens.figure(sim.Aliens.species(sim, far(sim, id)))
+ var body = sim.Aliens.figure(sim.Starfolk.body(sim, sim.Starfolk.called(sim, id)))
  vp.add_child(body)
  body.rotation.y = -0.3
  var cam = Camera3D.new()
@@ -658,7 +658,7 @@ static func seat_all(app, hall, benches, c, open):
  var ui = app.ui
  var mid = hall.heart()
  var civs = range(sim.players.size()).filter(func(i): return not sim.players[i].has("dormant") and not sim.eliminated(sim.players[i]))
- var states = range(sim.posts.size()).filter(func(i): return sim.posts[i].type == "Envoy" and not sim.posts[i].get("fallen", false)).map(func(i): return sim.players.size() + i)
+ var states = range(sim.posts.size()).filter(func(i): return sim.posts[i].type == "Envoy" and not sim.posts[i].has("star") and not sim.posts[i].get("fallen", false)).map(func(i): return sim.players.size() + i)
  var vote_of = {}
  for b in benches: vote_of[b.id] = b
  var known = func(id): return id == sim.active or (sim.ties.contacts(sim.p).has(far(sim, id).name) if id >= sim.statecraft.FAR else (sim.met(sim.p, sim.players[id]) if id < sim.players.size() else app.met(id)))
@@ -674,7 +674,7 @@ static func seat_all(app, hall, benches, c, open):
   var b = vote_of.get(id, {})
   var yes = known.call(id)
   var tint = Color("4a5f63") if not yes else (Color("fff3d6") if id == sim.active else TIES[tie(app, id)][1])
-  hall.spots.append([pt, {"tint": tint, "votes": b.get("votes", 0) if open else 0, "known": yes, "name": plate(sim, id)}, px, (bust(app, hall, id) if id >= sim.statecraft.FAR else picture(app, id)) if yes else null] + ([true] if id in officers else []))
+  hall.spots.append([pt, {"tint": tint, "votes": b.get("votes", 0) if open else 0, "known": yes, "name": plate(sim, id)}, px, (bust(app, hall, id) if sim.Starfolk.called(sim, id) else picture(app, id)) if yes else null] + ([true] if id in officers else []))
   var tip = "Not met yet"
   if yes and id >= sim.statecraft.FAR:
    var q = far(sim, id)
@@ -682,7 +682,7 @@ static func seat_all(app, hall, benches, c, open):
   elif yes:
    tip = "%s%s" % ["%s of %s" % [sim.CIVS[sim.players[id].civ][1], sim.CIVS[sim.players[id].civ][0]] if id < sim.players.size() else sim.label(id), "" if id == sim.active else "   ·   %s   ·   relations %+d" % [TIES[tie(app, id)][0].to_lower(), sim.p.opinion[id]]]
    if open and b: tip += "\n%d vote%s%s" % [b.votes, "" if b.votes == 1 else "s", ("   ·   spoken for by " + sim.label(b.voice) if b.voice >= 0 else "   ·   speaks for itself") if b.state else ""]
-  var hit = ui.btn(hall, "", pt.x - px, pt.y - px, px * 2, px * 2, app.open.bind("Self") if id == sim.active else (Callable() if not yes else (app.star_audience if id >= sim.statecraft.FAR else app.audience_for.bind(id))), 2, tip)
+  var hit = ui.btn(hall, "", pt.x - px, pt.y - px, px * 2, px * 2, app.open.bind("Self") if id == sim.active else (Callable() if not yes else app.audience_for.bind(id)), 2, tip)
   hit.modulate = Color(1, 1, 1, 0.55)
   for look in ["normal", "disabled", "hover", "pressed"]: hit.add_theme_stylebox_override(look, StyleBoxEmpty.new())
   if yes and id != sim.active and id < sim.statecraft.FAR and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75)

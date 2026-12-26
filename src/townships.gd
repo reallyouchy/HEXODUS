@@ -6,7 +6,7 @@ const FOCUS = {"Balanced": "Government", "Food": "Food", "Production": "Mine", "
 const MAKES = {"Balanced": {"food": 0.5, "prod": 0.5, "sch": 0.5}, "Food": {"food": 1.5}, "Production": {"prod": 1.2}, "Gold": {"Gold": 1.6}, "Science": {"sch": 1.2}, "Mining": {}}
 const LODES = {"Terrestrial": ["Iron", 0.6], "Moon": ["Aluminium", 0.6], "Belt": ["Iron", 0.8], "Dwarf": ["Copper", 0.6], "Comet": ["Helium-3", 0.3], "Gas giant": ["Helium-3", 0.5], "Ice giant": ["Helium-3", 0.4], "Star": ["Energy", 1.0]}
 const SECTORS = {"Terrestrial": 6, "Moon": 3, "Belt": 4, "Dwarf": 2, "Comet": 1, "Gas giant": 6, "Ice giant": 4, "Star": 6, "Ruins": 1}
-const HOUSES = {"Orbital habitat": 6, "Moon ring": 12, "Space elevator": 4, "Ringworld": 14, "Stellar shipyard": 2, "Galactic shipyard": 4}
+const HOUSES = {"Orbital habitat": 6, "Moon ring": 12, "Space elevator": 4, "Ringworld": 14, "Dome city": 8, "Colony hub": 10, "Horizon city": 10, "Cradle worlds": 30, "Stellar shipyard": 2, "Galactic shipyard": 4}
 
 static func folk(f):
  var r = f.realm
@@ -31,6 +31,7 @@ static func room(sim, f, scale, place):
    var i = sim.galaxy.find(place)
    n = 6 + 5 * sim.galaxy.systems[i].habitable if f.stars.colonies.has(place) else 2
   _: n = 40
+ n += f.realm.get("housed", {}).get(place, 0)
  for k in sim.Realms.stands(f, place): n += HOUSES.get(k, 0)
  return n
 
@@ -52,7 +53,7 @@ static func set_focus(sim, f, scale, place, k): folk(f)[place] = {"n": people(si
 
 static func mood(sim, f, scale, place):
  var n = 62 + 4 * mini(6, sim.Realms.stands(f, place).size())
- if f.realm.raid.has(place): n -= 35
+ if sim.Realms.still(sim, f, place): n -= 35
  if f.realm.fleet.any(func(s): return s.has("route") and place in [s.route.a, s.route.b]): n += 10
  if people(sim, f, scale, place) > room(sim, f, scale, place): n -= 15
  return clampi(n - int(f.realm.get("siege", {}).get(place, 0.0) / 4.0), 0, 100)
@@ -71,7 +72,7 @@ static func lode(sim, scale, place):
 ## Everything the residents of one place make in a turn.
 static func makes(sim, f, scale, place):
  var out = {}
- if sim.Realms.home(sim, place) or not lived(sim, f, scale, place) or f.realm.raid.has(place): return out
+ if sim.Realms.home(sim, place) or not lived(sim, f, scale, place) or sim.Realms.still(sim, f, place): return out
  var hands = minf(floorf(people(sim, f, scale, place)), sectors(sim, scale, place))
  var way = focus(f, place)
  for k in MAKES[way]: out[k] = hands * MAKES[way][k]
