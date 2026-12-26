@@ -77,8 +77,11 @@ static func show(m):
  for u in sim.troops(p.id):
   if sim.Warfare.ready(sim, u) and mark({"unit": u}) not in gone: rows.append({"unit": u})
  for o in sim.asks(sim.active): if mark({"ask": o}) not in gone: rows.append({"ask": o})
+ # City states and clans who wait for an answer share one square. A click speaks with the first of them.
+ var waiting = []
  for q in sim.posts:
-  if sim.Clans.found(sim, p, q) and sim.Clans.waiting(q, sim.active) and mark({"post": q, "quest": sim.Clans.quest(q, sim.active)}) not in gone: rows.append({"post": q})
+  if sim.Clans.found(sim, p, q) and sim.Clans.waiting(q, sim.active) and mark({"post": q, "quest": sim.Clans.quest(q, sim.active)}) not in gone: waiting.append(q)
+ if waiting: rows.append({"post": waiting[0], "all": waiting})
  # Dangers of one sort on one map share a square as well, so ten storms do not crowd out everything else.
  var sorts = {}
  for t in threats(sim, p): if t.name not in gone:
@@ -105,8 +108,8 @@ static func show(m):
     p.put_away = p.get("put_away", []).slice(-40) + r.all.map(func(t): return t.name)
     m.rebuild()
     return
-   var name = mark(r if not r.has("post") else {"post": r.post, "quest": sim.Clans.quest(r.post, sim.active)})
-   p.put_away = p.get("put_away", []).slice(-40) + [name]
+   var names = r.all.map(func(q): return mark({"post": q, "quest": sim.Clans.quest(q, sim.active)})) if r.has("post") else [mark(r)]
+   p.put_away = p.get("put_away", []).slice(-40) + names
    m.rebuild()
   var count = 0
   if r.has("threat"):
@@ -124,7 +127,8 @@ static func show(m):
   elif r.has("post"):
    icon = "Power"
    color = Color("d8b0f0")
-   tip = "%s has something to ask of you" % r.post.label
+   count = r.all.size()
+   tip = "%s has something to ask of you" % r.post.label if count == 1 else "%d peoples have something to ask of you\n%s" % [count, "\n".join(r.all.slice(0, 7).map(func(q): return q.label))]
    go = m.audience_for.bind(r.post.id)
   elif r.has("unit"):
    icon = "Promote"
