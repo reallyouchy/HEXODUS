@@ -7,10 +7,9 @@ extends RefCounted
 
 const Treasures = preload("res://src/treasures.gd")
 ## A layer holds {what, trade, age, from, turn, who, how, size, gov, faith}. Size runs from 0, a field, to 3, a city or a wonder.
-## How many ages a people must be past a layer to read it. What a younger age left is only rubble to them.
-const DISTANCE = 2
+## Turns a layer must lie before it can be dug, in a game of 320. Shorter and longer games wait in proportion.
+const BURIAL = 40
 const DEEP = 7
-const AGES_END = 14
 
 const TRADES = {
 "farm": ["Farm", "Pasture", "Hunting lodge", "Plantation", "Fishing boats", "Windmill", "Canal garden", "Mulberry grove", "Garden", "Watermill", "Terrace farm", "Chinampa", "Polder mill", "Hacienda", "Reef islet"],
@@ -161,27 +160,28 @@ static func sky_blood(sim, place, one, two):
 
 # ---- finding
 
-static func ripe(f, l): return f.age - l.age >= DISTANCE
-## When a people can dig among layers that are all too young for them yet, in words.
+static func burial(sim): return roundi(BURIAL * sim.span() / 320.0)
+static func ripe(sim, l): return sim.turn - l.turn >= burial(sim)
+## How long until the first of these layers can be dug, in words.
 static func wait(sim, list):
- var need = list.map(func(l): return l.age).min() + DISTANCE
- return "These remains are too young to dig. Come back once you reach the %s age" % sim.AGES[need] if need < sim.AGES.size() else "These remains are from the last ages, so nobody will be far enough from them to dig"
+ var left = burial(sim) - sim.turn + list.map(func(l): return l.turn).min()
+ return "These remains are too fresh to dig. Come back in %d turn%s" % [left, "" if left == 1 else "s"]
 ## The layer a dig would reach here first, or null. Old stones and old wonders can be dug around while they still stand.
-static func top(sim, f, id):
+static func top(sim, id):
  var t: Dictionary = sim.world.tiles[id]
  var list = t.get("strata", [])
- for k in range(list.size() - 1, -1, -1): if ripe(f, list[k]): return list[k]
+ for k in range(list.size() - 1, -1, -1): if ripe(sim, list[k]): return list[k]
  for slot in ["wonder", "improvement"]:
   if not t.get("stood", {}).has(slot): continue
   var s = t.stood[slot]
-  if t.get(slot, "") != s[0] or s[0] in t.get("sounded", []) or s[3] > 8 or f.age - s[3] < DISTANCE or not Treasures.ancient(s[0]): continue
+  if t.get(slot, "") != s[0] or s[0] in t.get("sounded", []) or s[3] > 8 or sim.turn - s[1] < burial(sim) or not Treasures.ancient(s[0]): continue
   return {"what": s[0], "trade": trade_of(s[0]), "age": s[3], "from": s[1], "turn": s[1], "who": s[2], "how": "still standing", "size": 3 if slot == "wonder" else 2, "gov": "", "faith": "", "standing": true}
  return null
 static func deep(sim, id): return sim.world.tiles[id].get("strata", []).size()
 
-static func lift(sim, f, id):
+static func lift(sim, id):
  var t = sim.world.tiles[id]
- var l = top(sim, f, id)
+ var l = top(sim, id)
  if l == null: return null
  if l.has("standing"): t.sounded = t.get("sounded", []) + [l.what]
  else: t.strata.erase(l)
@@ -201,15 +201,15 @@ static func check(sim, f, id):
  if sim.post_at(id): return "Another people lives here"
  var c = sim.city_at(id)
  if c and c.owner != f.id: return "Another people lives here"
- if top(sim, f, id): return ""
+ if top(sim, id): return ""
  return wait(sim, sim.world.tiles[id].strata) if deep(sim, id) else "Nobody has left anything here. Ground where people built, fought or settled is marked on the map"
 
 ## A find: one of the great pieces when the layer is rich and one of its age is still in the ground, or else something of its own.
 static func unearth(sim, l, where, salt):
  var h = absi(hash([sim.world.world_seed, sim.turn, salt, l.what]))
  if l.who != -9 and h % 100 < [15, 35, 60, 100][l.size]:
-  # Nobody lives late enough to dig the last ages, so their pieces turn up in the last layers that can be reached.
-  var pool = Treasures.ERA.keys().filter(func(k): return absi(Treasures.ERA[k] - l.age) <= (2 if l.age == AGES_END - DISTANCE else 1) and not sim.legends.has(k))
+  # Few games last long enough to dig the last ages, so their pieces turn up a little earlier too.
+  var pool = Treasures.ERA.keys().filter(func(k): return absi(Treasures.ERA[k] - l.age) <= (2 if l.age >= 12 else 1) and not sim.legends.has(k))
   if pool: return pool[(h / 100) % pool.size()]
  return make(sim, l, where, h)
 
@@ -241,7 +241,7 @@ static func region(sim, id):
  for o in sim.cities: if near == null or sim.world.near(o.at, id) < sim.world.near(near.at, id): near = o
  return near.name if near and sim.world.near(near.at, id) < 9.0 else sim.world.tiles[id].get("natural", "the open country")
 static func dig(sim, f, id):
- var l = lift(sim, f, id)
+ var l = lift(sim, id)
  var place = l.what.trim_prefix("Quarter of ").trim_suffix(" camp") if l.trade == "home" and l.size > 0 else (region(sim, id))
  turned_up(sim, f, unearth(sim, l, place, id), l)
 
@@ -286,14 +286,14 @@ static func elder(sim, place):
  var h = absi(hash([sim.world.world_seed, place, "elder"]))
  if h % 100 >= 12: return null
  return {"what": ELDER[(h / 100) % ELDER.size()], "trade": "elder", "age": 14, "from": -400, "turn": -200, "who": -9, "how": "left behind", "size": 3, "gov": "", "faith": ""}
-static func sky_top(sim, f, place):
+static func sky_top(sim, place):
  var list = sky(sim, place)
- for k in range(list.size() - 1, -1, -1): if ripe(f, list[k]): return list[k]
+ for k in range(list.size() - 1, -1, -1): if ripe(sim, list[k]): return list[k]
  return elder(sim, place)
 
 ## Places on this map where a people knows of something in the ground.
 static func sky_sites(sim, f, scale, near):
- return sim.Armada.places(sim, scale, near).filter(func(k): return known(sim, f, scale, k) and sky_top(sim, f, k) != null)
+ return sim.Armada.places(sim, scale, near).filter(func(k): return known(sim, f, scale, k) and sky_top(sim, k) != null)
 static func known(sim, f, scale, place):
  match scale:
   "planetary": return f.space.probed.has(place) or not sim.sky_of(place).own
@@ -308,7 +308,7 @@ static func sky_check(sim, f, s):
  if s.unit.kind == "Paleontologist":
   if s.at in sim.options.get("sky_searched", []): return "The rocks here have been searched"
   return "" if living(sim, s) else "Nothing ever lived here"
- if not sky_top(sim, f, s.at): return wait(sim, sky(sim, s.at)) if sky(sim, s.at) else "Nobody was ever here"
+ if not sky_top(sim, s.at): return wait(sim, sky(sim, s.at)) if sky(sim, s.at) else "Nobody was ever here"
  for g in f.war: if g < sim.players.size() and sim.Realms.stands(sim.players[g], s.at): return "Not on enemy ground"
  return ""
 static func living(sim, s):
@@ -330,7 +330,7 @@ static func sky_dig(sim, f, s):
    Treasures.finds[name] = {"from": s.at, "about": "Something lived here under another sun, and lay down in the mud", "date": "%d million years old" % (20 + h / 1000 % 900), "gives": {"sci": 4, "tour": 2}, "model": "find_fossil", "age": 14, "fossil": true}
    Treasures.acquire(sim, f, name, "Fossil found")
  else:
-  var l = sky_top(sim, f, s.at)
+  var l = sky_top(sim, s.at)
   if l.who == -9: sim.options.sky_dug = sim.options.get("sky_dug", []) + [s.at]
   else: sim.options.sky_strata[s.at].erase(l)
   turned_up(sim, f, unearth(sim, l, s.at, s.at), l)
