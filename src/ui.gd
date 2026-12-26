@@ -23,7 +23,7 @@ const TONES = {
  "Religion": ["f8f7f4f4", "efede8f4", "e0e1e4f4"],
  "Space": ["5f628ce0", "4d4f7be6", "37395eee"],
  "Environment": ["506e51e0", "3b5b42e6", "284331ee"],
- "Victory": ["7d6c4aea", "685939ee", "4d3f28f2"],
+ "Victory": ["e6b02cf0", "a97a12f2", "6b4a08f4"],
  "Defeat": ["6c6f73ea", "505357ee", "35373af2"],
  "Diplomacy": ["374255ea", "293246f0", "1c2132f4"],
  "Economy": ["85743ee4", "75653aea", "615331f0"],
@@ -52,7 +52,9 @@ func tint(c):
 func word(c):
  if tone == "": return c
  if tone == "Defeat" and c == GOLD: return Color("e3e6e9")
- if not pale(): return Color("fff3cf") if tone == "Victory" and c == GOLD else (tint(c) if c == SEA else c)
+ # Bright gold asks for near-white words. Dark ones, on gold buttons, stay as they are.
+ if tone == "Victory" and c.v > 0.55: return Color("fffbea") if c in [GOLD, PALE] else Color(c.lerp(Color("fff8e4"), 0.75), c.a)
+ if not pale(): return tint(c) if c == SEA else c
  if c.v < 0.55: return c
  return Color.from_hsv(c.h, clampf(c.s * 1.7, 0.12, 0.9), 0.5 - 0.26 * smoothstep(0.45, 0.05, c.s), c.a)
 
