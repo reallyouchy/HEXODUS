@@ -13,24 +13,22 @@ static func show(app):
  var heading = sim.unit_name(u)
  var hint = "Right-click a destination to move or attack."
  var at_home = t.owner == u.owner
- var civil = u.kind in sim.CIVIL
+ var civil = sim.self_fed(u.kind)
  var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)
  if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.sailing(sim.p) and not sim.city_at(u.at): status = "Embarked"
  if u.kind == "Great person":
   var why = sim.person_ready(u)
-  hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2]
-  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else hint])
+  hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2] + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
+  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.PEOPLE[u.person][2]])
  elif u.kind == "Hunter-gatherer":
-  var offered = sim.Planet.sources(t)
   var pool = sim.forage_pool(t)
   var ready = u.mp > 0
-  var heal = "Restores %d HP." % sim.forage_heal(t)
-  hint = "Carrying " + sim.pack_text(u) if u.get("pack", {}) else "Hunt and gather to recover. The band carries what it finds."
-  if ready and pool.is_empty() and not u.get("pack", {}): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
-  actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Finds %s, as luck has it. %s" % [" or ".join(pool.map(func(k): return k.to_lower())), heal] if pool else "Nothing to find on this tile."])
-  if sim.has("Stone Tools"):
-   actions.append(["Wood", "Chop wood", app.harvest.bind("Wood") if ready and "Wood" in offered else Callable(), 3 if "Wood" in offered else 0, "Cut 1 wood with stone axes. " + heal if "Wood" in offered else "Wood comes from any forest, taiga or jungle."])
-   actions.append(["Stone", "Quarry stone", app.harvest.bind("Stone") if ready and "Stone" in offered else Callable(), 3 if "Stone" in offered else 0, "Break out 1 stone with hammerstones. " + heal if "Stone" in offered else "Stone comes from any hills."])
+  var hale = u.hp >= 100
+  hint = "Hunt and gather to recover. The band carries home what it finds."
+  if at_home: hint = "On home ground everything goes straight into the nearest settlement" + (", and food feeds its growth." if hale else ".")
+  if ready and pool.is_empty(): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
+  var odds = sim.forage_odds(t)
+  actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Finds %s. Restores %d HP." % [", ".join(pool.map(func(k): return "%s %d%%" % [k.to_lower(), roundi(100 * odds[k])])), sim.forage_heal(t)] if pool else "Nothing to find on this tile."])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
   if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, then the band walks on." % sim.camp_life(sim.p)])
@@ -107,15 +105,16 @@ static func show(app):
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
  if not u.mp and not u.has("trade") and not app.aiming: hint = "Movement spent. End the turn to refresh."
  if u.get("travel_debt", 0) > 0: hint = "Difficult crossing    ·    %d movement still owed" % u.travel_debt
- if u.get("pack", {}):
-  var no = sim.deposit_check(u)
-  actions.push_front(["Supply", "Deposit stockpile", app.deposit if not no else Callable(), 1 if not no else 0, no if no else "Hands over %s. Takes no movement." % sim.pack_text(u)])
  if not civil and not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
   var fare = "1 gold" if sim.has("Currency") else "1 wood"
   if u.supply != -1: actions.append(["Supply", "Cancel supply route", app.supply, 3, "Stops the route from %s and its upkeep of %s each turn." % [sim.label_city(u.supply), fare]])
   else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
+ if domain not in ["Air", "Missile"] and not u.has("trade"):
+  actions.push_front(["Move", "Choose where to go" if app.aiming == "move" else "Move", app.aim_for.bind("move") if u.mp > 0 else Callable(), 3 if app.aiming == "move" else 1, "Press, then click a tile. A far tile takes several turns. A right click moves at once."])
+  if app.aiming == "move": hint = "Click the tile to go to."
+ if u.kind == "Hunter-gatherer": preload("res://src/ui/band.gd").show(app, u)
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
  d.name = "UnitCommands"
  ui.block(d, 1, 1, 260, 138, Color("2f9a955c"))
@@ -173,7 +172,7 @@ static func route(app):
  if from == null: return
  var all = sim.Trade.targets(sim, u)
  var picked = all.filter(func(e): return e.at == app.route_pick)
- var d = ui.panel(app.hud, 1056, 236, 370, 404, ui.INK, ui.LINE, 6)
+ var d = ui.panel(app.hud, 18, 116, 370, 404, ui.INK, ui.LINE, 6)
  d.name = "RoutePreview"
  ui.block(d, 1, 1, 368, 3, ui.GOLD)
  ui.txt(d, "TRADE ROUTE", 16, 10, 240, 26, 15, ui.GOLD, true)

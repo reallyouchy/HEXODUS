@@ -59,7 +59,8 @@ func build(g, s):
  galaxy = g
  sim = s
  wipe()
- backdrop(preload("res://art/deepfield.jpg"), 0.35)
+ backdrop(preload("res://art/deepfield.jpg"), 0.14)
+ cam.environment.background_energy_multiplier = 0.5
  # The disc is a body of light, walked through by its shader, with a drum of air around it to draw on.
  var body = MeshInstance3D.new()
  var drum = BoxMesh.new()
@@ -69,6 +70,8 @@ func build(g, s):
  smoke.shader = preload("res://art/galaxy.gdshader")
  smoke.set_shader_parameter("chart", preload("res://art/space/galaxy.webp"))
  smoke.set_shader_parameter("steps", 20 if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") else 34)
+ # Dim enough that the systems you can go to stand out against it.
+ smoke.set_shader_parameter("gain", 0.42)
  smoke.render_priority = -20
  body.material_override = smoke
  body.cast_shadow = 0
@@ -87,7 +90,7 @@ func build(g, s):
   var tall = 0.3 + 0.016 * r + 2.1 * exp(-r / 3.6)
   var warm = clampf(1.25 * exp(-r / 10.0) + 0.25 * rng.randf(), 0.0, 1.0)
   var col = [Color("8fb4ff"), Color("b9d2ff"), Color("ffffff"), Color("ffd9a8"), Color("ff9f7a")][mini(4, int(pow(rng.randf(), 1.6) * 5.0))].lerp(Color("ffcf94"), warm)
-  return [Vector3(cos(ang) * r, rng.randfn(0.0, tall), sin(ang) * r), 0.3 + pow(rng.randf(), 9.0) * 3.4, Color(col, 0.35 + 0.65 * rng.randf())]))
+  return [Vector3(cos(ang) * r, rng.randfn(0.0, tall), sin(ang) * r), 0.25 + pow(rng.randf(), 9.0) * 1.7, Color(col, 0.12 + 0.3 * rng.randf())]))
  add_child(suns(rng, 1500, 0.3, func(_k):
   var v = Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * (8.0 + 62.0 * pow(rng.randf(), 1.4))
   return [v, 0.3 + 0.7 * rng.randf(), Color(Color("ffe2bd"), 0.12 + 0.3 * rng.randf())]))
@@ -96,7 +99,7 @@ func build(g, s):
   var t = 0.18 + 0.8 * rng.randf()
   var ang = (k % 4) * TAU / 4.0 + t * 4.2 + rng.randfn(0.0, 0.07)
   var r = t * 48.0
-  return [Vector3(cos(ang) * r, rng.randfn(0.0, 0.4), sin(ang) * r), 0.4 + 1.1 * rng.randf(), Color([Color("ff4f86"), Color("ff7aa8"), Color("5fd8e0"), Color("7f8cff")][rng.randi() % 4], 0.07 + 0.13 * rng.randf())]))
+  return [Vector3(cos(ang) * r, rng.randfn(0.0, 0.4), sin(ang) * r), 0.4 + 1.1 * rng.randf(), Color([Color("ff4f86"), Color("ff7aa8"), Color("5fd8e0"), Color("7f8cff")][rng.randi() % 4], 0.04 + 0.07 * rng.randf())]))
  # Old globular clusters circle the whole.
  add_child(suns(rng, 26 * 60, 0.24, func(k):
   if k % 60 == 0: old = Vector3(rng.randfn(), rng.randfn() * 0.8, rng.randfn()).normalized() * rng.randf_range(12.0, 44.0)
@@ -244,7 +247,7 @@ func follow(delta):
  # Names stand beside the systems near the one in hand, and beside every one that means something to you.
  if plain: return
  for k in tags:
-  var near = nodes[k].position.distance_to(middle) < clampf(eased * 0.17, 3.0, 9.0)
+  var near = nodes[k].position.distance_to(middle) < clampf(eased * 0.24, 4.0, 13.0)
   tags[k][0].visible = near or tags[k][1] or k == selected
 
 func strike(place, _down = false):
@@ -268,11 +271,11 @@ func pins():
   var tint = Color("8fa3b5")
   for c in galaxy.CLASSES: if c[0] == sys.cls: tint = Color(c[1])
   if sys.cls == "": tint = Color("c9a6ff")
-  var core = badge_of(spot(), tint, 0.00022 if seen else 0.00015)
+  var core = badge_of(spot(), tint, 0.00046 if seen else 0.00036)
   core.position = sys.pos / 1000.0
   moving.add_child(core)
-  var edge = Color("7deedb") if own else (Color(sim.CIVS[rival.civ][7]) if rival else (Color(q.color) if q else (Color("9be87a") if seen and sys.habitable > 0 else (Color(0.85, 0.92, 1.0, 0.75) if seen else Color(0.6, 0.7, 0.8, 0.28)))))
-  var rim = badge_of(ring(), edge, 0.000125 if own or q or rival else (0.0001 if seen else 0.000075))
+  var edge = Color("7deedb") if own else (Color(sim.CIVS[rival.civ][7]) if rival else (Color(q.color) if q else (Color("9be87a") if seen and sys.habitable > 0 else (Color(0.85, 0.92, 1.0, 0.75) if seen else Color(0.72, 0.84, 1.0, 0.8)))))
+  var rim = badge_of(ring(), edge, 0.0002 if own or q or rival else (0.000165 if seen else 0.00013))
   rim.position = core.position
   moving.add_child(rim)
   var tag = title(k, edge.lightened(0.35) if own or q or rival else Color("d9e4ee"), 17 if own or q else 14, -26)
@@ -280,6 +283,19 @@ func pins():
   tag.visible = false
   moving.add_child(tag)
   if k != home: tags[k] = [tag, own or q != null or rival != null]
+
+## Any click near a system finds it: the nearest one within reach of the pointer.
+func pick(pt):
+ var best = ""
+ var dist = 60.0
+ for k in nodes:
+  var w = nodes[k].global_position
+  if k.begins_with("_") or cam.is_position_behind(w): continue
+  var d = cam.unproject_position(w).distance_to(pt)
+  if d < dist:
+   dist = d
+   best = k
+ return best
 
 func badge_of(tex, col, size):
  var s = Sprite3D.new()

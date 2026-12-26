@@ -8,7 +8,7 @@ const PATH = {
 "Marco Polo": [8, "met:4", "gold:200"], "Yi Sun-sin": [9, "coast:2", "tech:Gunpowder"], "James Watt": [10, "build:Workshop", "build:University"], "Horatio Nelson": [10, "win:6", "coast:3"],
 "Sacagawea": [10, "seen:45", "peace:1"], "Roald Amundsen": [11, "seen:70", "coast:2"], "Nelson Mandela": [11, "peace:1", "influence:220"], "Neil Armstrong": [11, "tech:Rocketry", "build:Laboratory"], "Mae Jemison": [11, "project:Spacewalk", "build:Hospital"],
 "Imhotep": [3, "build:Workshop", "acts:build:4"], "Enheduanna": [3, "acts:worship:1", "influence:12"], "Hatshepsut": [4, "gold:40", "people:10"], "Abraham": [4, "tech:Animal Husbandry", "acts:gather:12"],
-"Hammurabi": [4, "towns:3", "govern:1"], "Zoroaster": [4, "tech:Hierarchy", "influence:15"], "Pythia": [5, "tech:Astrology", "influence:20"], "Sappho": [5, "tech:Poetry", "tech:Music"],
+"Zoroaster": [4, "tech:Hierarchy", "influence:15"], "Pythia": [5, "tech:Astrology", "influence:20"], "Sappho": [5, "tech:Poetry", "tech:Music"],
 "Laozi": [5, "tech:Writing", "peace:1"], "Mahavira": [5, "build:Garden", "peace:1"], "Buddha": [5, "tech:Philosophy", "health:60"], "Sun Tzu": [5, "army:4", "tech:Writing"],
 "Herodotus": [5, "met:3", "acts:battle:2"], "Homer": [5, "acts:voyage:3", "win:1"], "Archimedes": [5, "coast:1", "build:Library"], "Zhang Qian": [5, "seen:12", "tech:Horseriding"],
 "Jesus": [5, "towns:4", "build:Temple"], "Nagarjuna": [5, "tech:Philosophy", "build:Library"], "Mani": [6, "met:3", "tech:Paper"], "Hypatia": [6, "tech:Geometry", "tech:Philosophy"],

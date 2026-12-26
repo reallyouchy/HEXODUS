@@ -26,6 +26,7 @@ static func settings(app):
   ui.btn(d, "Save and leave", 344, 588, 288, 52, app.leave_game)
   ui.txt(d, "World seed   " + str(app.sim.world.world_seed), 51, 561, 578, 24, 14, ui.MUTED, false, 1)
  else:
+  ui.btn(d, "Encyclopedia", 48, 424, 584, 44, app.open.bind("Field Guide"), 0, "Every rule, unit, place and people")
   ui.txt(d, "HEXODUS     /     " + str(ProjectSettings.get_setting("application/config/version", "")), 50, 474, 580, 46, 24, ui.GOLD, true, 1)
   ui.txt(d, "Built with Godot and Blender", 50, 524, 580, 35, 17, ui.MUTED, false, 1)
  ui.btn(d, "Return", 48, 588, 288 if play else 584, 52, app.close, 1, "", 20, true)

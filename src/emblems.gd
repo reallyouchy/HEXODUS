@@ -1,9 +1,10 @@
 extends RefCounted
 ## Icon of every unit, building, wonder, sign and sacred site. Written by tools/production.py.
 const ICONS = {
-"Stone throwers": "../production/stone_throwers",
 "Fire raiders": "../production/fire_raiders",
-"Slingers": "../production/slingers",
+"Explorer": "../production/compass", "Ranger": "../production/rifle", "Recon drones": "../production/drone", "Heavy chariot": "../production/chariot", "War galley": "../production/boarding_galley", "Carrack": "../production/caravel", "Fast attack craft": "../production/torpedo_boat",
+"Railgun team": "../production/rifle", "Plasma lancers": "../production/powered_infantry", "Hoverbikes": "../production/orbital_interceptor", "Nanite tank": "../production/battletank", "Plasma artillery": "../production/howitzer", "Hunter submersible": "../production/submarine", "Arsenal ship": "../production/battleship", "Swarm fighter": "../production/jet", "Stratospheric bomber": "../production/bomber",
+"Drum circle": "../production/festival", "Painted cave": "../production/masks", "Glass fair": "../production/market", "Philosopher's stone": "../production/lamp", "Opera season": "../production/masks", "World portrait": "../icons/Atlas", "Telegraph line": "../icons/Power", "Jazz festival": "../production/horn", "Star catalogue": "../icons/Star", "Cloud chamber": "../production/microscope", "Eclipse expedition": "../icons/Star", "Deep sea survey": "../icons/Water", "World tour": "../production/festival", "Brain atlas": "../production/microscope", "Championship": "../icons/Victory", "Deep detector": "../production/microscope", "Sleeper vault": "../production/heal", "Holographic theater": "../production/masks", "Giants' return": "../production/bone", "Virtual world": "../production/eye",
 "Ambushers": "../production/ambushers",
 "Shield bearers": "../production/shield_bearers",
 "War canoe": "../production/war_canoe",
@@ -11,7 +12,6 @@ const ICONS = {
 "Javelin throwers": "../production/javelin_throwers",
 "Dagger-axemen": "../production/dagger_axemen",
 "Boarding galley": "../production/boarding_galley",
-"Heavy slingers": "../production/heavy_slingers",
 "Battering ram": "../production/battering_ram",
 "Outriders": "../production/outriders",
 "Shieldmen": "../production/shieldmen",
@@ -68,7 +68,7 @@ const ICONS = {
 "Inquisitor": "../production/inquisitor",
 "Magus": "../production/magus",
 "Palmer": "../production/palmer",
-"Hunter-gatherer": "../icons/Hunter",
+"Hunter-gatherer": "../icons/Basket",
 "Settler": "../production/settler",
 "Builder": "../production/builder",
 "Merchant": "../production/merchant",
@@ -77,7 +77,7 @@ const ICONS = {
 "Scout": "../icons/Atlas",
 "Spearmen": "../production/spear",
 "Stone warrior": "../production/club",
-"Wood spearman": "../production/sling",
+"Spear thrower": "../production/sling",
 "Standing stone": "../production/stele",
 "Stone alignment": "../production/stonehenge",
 "Stone circle": "../production/stonehenge",

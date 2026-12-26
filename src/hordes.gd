@@ -13,6 +13,122 @@ static func era(sim):
  for f in sim.players: top = maxi(top, f.age)
  return top
 
+## The age barbarians fight in: the middle of the peoples around them, so they move on as everyone does.
+static func times(sim):
+ var living = sim.players.filter(func(f): return not f.has("dormant")).map(func(f): return f.age)
+ living.sort()
+ return living[living.size() / 2] if living else 0
+
+## They field the same companies as any people, only never the ones that belong to a single civilization, faith or city state.
+const ROLES = {"Raiders": ["Land melee", "Land ranged", "Anti-cavalry"], "Horse raiders": ["Light cavalry", "Heavy cavalry"], "War band": ["Heavy cavalry", "Land melee", "Siege", "Land ranged"]}
+static var common = []
+static func ranks(sim):
+ if common.is_empty():
+  var own = sim.CIVS.map(func(c): return c[4])
+  for k in sim.UNITS:
+   var u = sim.UNITS[k]
+   if u[7] not in ["Land", "Armor", "Siege"] or u[2] <= 0 or k in own or sim.Faiths.UNITS.has(k) or sim.Clans.teacher(k) >= 0 or not sim.Warfare.ARMS.has(k): continue
+   var at = sim.address(u[0])[0]
+   if at >= 0: common.append([k, at, sim.Warfare.ARMS[k][0], u[2]])
+ return common
+
+## The best company of this arm the times allow, or "".
+static func best(sim, arm):
+ var age = times(sim)
+ var top = ""
+ var power = -1
+ for r in ranks(sim):
+  if r[2] == arm and r[1] <= age and r[3] > power:
+   top = r[0]
+   power = r[3]
+ return top
+
+static func roster(sim):
+ var out = []
+ for arm in ["Land melee", "Land ranged", "Light cavalry", "Siege"]:
+  var k = best(sim, arm)
+  if k and k not in out: out.append(k)
+ return out if out else ["Stone warrior"]
+
+## Give a band the company it fights as, and the strength that goes with it.
+static func arm(sim, b, rng = null):
+ var list = ROLES.get(b.kind, ROLES.Raiders).map(func(a): return best(sim, a)).filter(func(k): return k != "")
+ if list.is_empty(): list = ["Stone warrior"]
+ b.unit = list[rng.randi() % list.size() if rng else b.uid % list.size()]
+ b.armed = times(sim)
+ b.force = maxf(0.8, sim.UNITS[b.unit][2] * 0.95 / sim.Wildlife.KINDS[b.kind][0]) + 0.08 * (b.get("rank", 1) - 1)
+
+const CHIEFS = ["Orla", "Brannoc", "Skaldi", "Vharg", "Teshka", "Uldin", "Marrok", "Ysolde", "Korvin", "Hesk", "Aruda", "Dragan", "Runa", "Torvald", "Zeyk", "Imra"]
+static func chief(b): return CHIEFS[b.uid % CHIEFS.size()]
+static func title(b): return "%s of the %s" % [b.get("unit", b.kind), b.tribe] if b.has("tribe") and b.kind != CAMP else ("The %s camp" % b.tribe if b.has("tribe") else b.kind)
+
+## Whether this band leaves a people alone, by its own bargain or that of its camp.
+static func spares(sim, b, id):
+ if b.get("paid", {}).get(id, -99) > sim.turn: return true
+ var camp = camp_of(sim, b)
+ return camp != null and camp.get("paid", {}).get(id, -99) > sim.turn
+
+static func toll(f, b): return 6 + 4 * f.age + 4 * b.level
+## The good a people can best spare for tribute: [good, how many], or [].
+static func goods(f):
+ var top = []
+ for k in f.stock: if k != "Gold" and f.stock[k] >= 4 and (top.is_empty() or f.stock[k] > top[1]): top = [k, f.stock[k]]
+ return [top[0], 4 + int(f.age / 2.0)] if top and top[1] >= 4 + int(f.age / 2.0) else []
+
+## What can be asked of a warlord: [name, price, note, reason it is refused, icon].
+static func choices(sim, f, b):
+ var gold = f.stock.Gold
+ var coin = sim.has("Currency", f)
+ var truce = b.get("paid", {}).get(f.id, -99) - sim.turn
+ var cost = toll(f, b)
+ var kind = goods(f)
+ var need = func(n): return "Needs Currency" if not coin else ("Needs %d gold" % n if gold < n else "")
+ var calm = "Truce for %d turns" % truce if truce > 0 else ""
+ var foe = sim.Clans.rival(sim, f, b)
+ var near = sim.troops(f.id).filter(func(u): return sim.UNITS[u.kind][2] > 0 and sim.world.near(u.at, b.at) < 3.5).reduce(func(s, u): return s + sim.power(u) * u.hp / 100.0, 0.0)
+ var guard = sim.Wildlife.might(b) * (0.8 + 0.5 * b.level) * 1.6
+ return [
+  ["Pay tribute", "%d gold" % cost, "18 turns of truce with this tribe", calm if calm else need.call(cost), "Gold"],
+  ["Give goods", "%d %s" % [kind[1], kind[0].to_lower()] if kind else "4 of any good", "14 turns of truce with this tribe", calm if calm else ("" if kind else "You have no good to spare"), "Gather"],
+  ["Hire a band", "%d gold" % (cost * 2), "%s join your army" % best(sim, "Land melee"), need.call(cost * 2) if truce > 0 else "Only during a truce", "Military"],
+  ["Point them elsewhere", "%d gold" % (cost + 8), "They fall on %s for 20 turns" % (sim.label(foe) if foe >= 0 else "a rival"), "No rival within reach" if foe < 0 else need.call(cost + 8), "Pillage"],
+  ["Order them to leave", "Free", "They go if your army beside the camp is strong enough", "" if near >= guard else "Bring more troops within 3 tiles   ·   %d of %d" % [int(near), ceili(guard)], "Target"]]
+
+static func act(sim, f, b, k):
+ for c in choices(sim, f, b): if c[0] == k and c[3]: return c[3]
+ var cost = toll(f, b)
+ if not b.has("paid"): b.paid = {}
+ match k:
+  "Pay tribute":
+   f.stock.Gold -= cost
+   b.loot += cost
+   b.paid[f.id] = sim.turn + 18
+  "Give goods":
+   var g = goods(f)
+   sim.spend(f, g[0], g[1])
+   b.paid[f.id] = sim.turn + 14
+  "Hire a band":
+   f.stock.Gold -= cost * 2
+   b.loot += cost
+   var at = sim.towns(f.id)[0].at if sim.towns(f.id) else f.home
+   var u = sim.spawn(f.id, best(sim, "Land melee"), at)
+   u.mercenary = b.tribe
+   u.xp = 3
+   b.next = sim.turn + 8
+  "Point them elsewhere":
+   f.stock.Gold -= cost + 8
+   b.loot += cost
+   b.aim = sim.Clans.rival(sim, f, b)
+   b.aim_until = sim.turn + 20
+   b.paid[f.id] = maxi(b.paid.get(f.id, 0), sim.turn + 20)
+  "Order them to leave":
+   for q in bands(sim, b): q.camp = -1
+   sim.beasts.erase(b)
+   f.camps = f.get("camps", 0) + 1
+   sim.honor(f, 3 + 2 * b.level)
+ sim.log_event(f.id, {"Pay tribute": "The %s take %d gold and keep the truce for 18 turns" % [b.tribe, cost], "Give goods": "The %s take your goods and keep the truce for 14 turns" % b.tribe, "Hire a band": "Fighters of the %s march under your banner" % b.tribe, "Point them elsewhere": "The %s turn their spears on %s" % [b.tribe, sim.label(b.get("aim", 0)) if b.get("aim", -1) >= 0 else "others"], "Order them to leave": "The %s break camp and go   ·   +%d culture" % [b.tribe, 3 + 2 * b.level]}[k], b.at)
+ return ""
+
 static func camp_of(sim, b):
  for q in sim.beasts: if q.kind == CAMP and q.uid == b.get("camp", -1): return q
  return null
@@ -67,12 +183,15 @@ static func settle(sim, rng, age):
 ## A camp heals, digs in and raises bands.
 static func brood(sim, b, rng, age):
  b.hp = mini(b.max, b.hp + 5)
+ var now = 1.0 + 0.32 * times(sim) + 0.2 * (b.level - 1)
+ if now > b.force:
+  b.max += 8
+  b.force = now
  var stood = sim.turn - b.born
  if b.level < 3 and stood > 14 * b.level - 4 * mini(2, int(b.loot / 20.0)):
   b.level += 1
   b.max += 45
   b.hp += 45
-  b.force += 0.2
   for f in sim.players: if f.vision.has(b.at): sim.log_event(f.id, "The %s have built %s" % [b.tribe, "a stockade round their camp" if b.level == 2 else "a stronghold of earth and timber"], b.at)
  var out = bands(sim, b)
  if sim.turn < b.next or out.size() >= b.level + int(hard(sim) > 1): return
@@ -84,7 +203,8 @@ static func brood(sim, b, rng, age):
  var u = sim.Wildlife.add(sim, kind, ways[rng.randi() % ways.size()])
  u.camp = b.uid
  u.tribe = b.tribe
- u.force = b.force
+ u.rank = b.level
+ arm(sim, u, rng)
  u.born = sim.turn
  u.loot = 0
  b.next = sim.turn + maxi(3, 9 - 2 * b.level - hard(sim)) + rng.randi() % 3
@@ -99,8 +219,8 @@ static func quarry(sim, b):
  for c in sim.cities:
   if c.owner >= sim.players.size(): continue
   var gap = sim.world.near(c.at, from) + 0.6 * sim.world.near(c.at, b.at)
-  if gap > 19.0 or b.get("paid", {}).get(c.owner, -99) > sim.turn: continue
-  var score = gap + 0.25 * c.pop + 2.5 * int("City walls" in c.built) + 1.5 * int(sim.Siege.garrison(sim, c) != null)
+  if gap > 19.0 or spares(sim, b, c.owner): continue
+  var score = gap + 0.25 * c.pop + 2.5 * int("City walls" in c.built) + 1.5 * int(sim.Siege.garrison(sim, c) != null) - 9.0 * int(camp != null and camp.get("aim", -1) == c.owner and camp.get("aim_until", 0) > sim.turn)
   if score < top or best < 0 and score < 20.0:
    top = score
    best = c.at
@@ -110,18 +230,19 @@ static func ride(sim, b, rng, age):
  var w = sim.world
  var k = sim.Wildlife.KINDS[b.kind]
  b.hp = mini(k[1], b.hp + 3)
+ if b.get("armed", -1) != times(sim): arm(sim, b)
  var goal = quarry(sim, b)
  for n in k[4]:
   # Whoever is in the way is robbed or fought first.
   var near = []
-  for u in sim.units: if u.at in w.tiles[b.at].adj and sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"]: near.append(u)
+  for u in sim.units: if u.at in w.tiles[b.at].adj and sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and not spares(sim, b, u.owner): near.append(u)
   if near and rng.randf() < 0.75:
    near.sort_custom(func(x, y): return sim.power(x) * x.hp < sim.power(y) * y.hp)
    sim.Wildlife.maul(sim, b, near[0], rng)
    return
   for j in w.tiles[b.at].adj:
    var c = sim.city_at(j)
-   if c and c.owner < sim.players.size() and b.get("paid", {}).get(c.owner, -99) <= sim.turn:
+   if c and c.owner < sim.players.size() and not spares(sim, b, c.owner):
     storm(sim, b, c, rng, age)
     return
   if plunder(sim, b, age): return
@@ -143,12 +264,12 @@ static func ride(sim, b, rng, age):
   for c in sim.cities:
    if c.owner < sim.players.size() and w.near(c.at, b.at) < 3.6 and sim.players[c.owner].vision.has(b.at) and not b.get("cried", false):
     b.cried = true
-    sim.log_event(c.owner, "%s of the %s are closing on %s" % [k[8].capitalize(), b.tribe, c.name], b.at)
+    sim.log_event(c.owner, "%s of the %s are closing on %s" % [b.get("unit", k[8].capitalize()), b.tribe, c.name], b.at)
 
 ## Burn what stands on the ground they hold.
 static func plunder(sim, b, age):
  var t = sim.world.tiles[b.at]
- if t.owner < 0 or t.owner >= sim.players.size() or not t.improvement or b.get("paid", {}).get(t.owner, -99) > sim.turn: return false
+ if t.owner < 0 or t.owner >= sim.players.size() or not t.improvement or spares(sim, b, t.owner): return false
  var f = sim.players[t.owner]
  var what = t.improvement
  t.improvement = ""
@@ -178,6 +299,7 @@ static func storm(sim, b, c, rng, age):
   b.lied = false
   sim.log_event(f.id, "The %s broke their word and fell on %s" % [b.tribe, c.name], c.at)
  var k = sim.Wildlife.KINDS[b.kind]
+ sim.clashed(f.id, b.at, c.at, -1, b.get("unit", ""), "The %s attacked %s" % [b.tribe, c.name])
  var guard = sim.Siege.garrison(sim, c)
  var hit = k[0] * b.force * rng.randf_range(0.8, 1.3) * (0.4 + 0.6 * b.hp / k[1])
  b.hp -= int(sim.Siege.strength(sim, c) * rng.randf_range(0.35, 0.6)) + (int(sim.power(guard) * 0.8) if guard else 0)

@@ -299,6 +299,8 @@ func _ready():
  shell.add_child(ribbons)
  shell.add_child(sorties)
  sorties.g = self
+ shell.add_child(clash)
+ clash.g = self
  shell.add_child(calamity)
  calamity.g = self
  ribbons.g = self
@@ -2212,6 +2214,7 @@ var scape = preload("res://src/townscape.gd").new()
 var troops = preload("res://src/troops.gd").new()
 var ribbons = preload("res://src/ribbon.gd").new()
 var sorties = preload("res://src/sortie.gd").new()
+var clash = preload("res://src/clash.gd").new()
 var calamity = preload("res://src/calamity.gd").new()
 func night_now(): return night
 

@@ -1,0 +1,105 @@
+name: Mac build
+# Builds one Mac app for Apple silicon and Intel, offers it as a download on the run's page, then starts it on both kinds of Mac.
+# Last asked for: 0.45.5.
+# Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
+on:
+  push:
+    paths: [.github/workflows/mac.yml]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit to build. Empty builds the branch you pick.
+        required: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      zip: ${{ steps.pack.outputs.zip }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          persist-credentials: false
+      - name: Get Godot 4.7
+        run: |
+          at=https://github.com/godotengine/godot/releases/download/4.7-stable
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/4.7.stable
+          curl -fsSL --retry 4 -o ~/godot/g.zip $at/Godot_v4.7-stable_linux.x86_64.zip
+          curl -fsSL --retry 4 -o ~/godot/t.tpz $at/Godot_v4.7-stable_export_templates.tpz
+          unzip -q ~/godot/g.zip -d ~/godot
+          unzip -qj ~/godot/t.tpz templates/macos.zip templates/version.txt -d ~/.local/share/godot/export_templates/4.7.stable
+          rm ~/godot/*.zip ~/godot/*.tpz
+          sudo ln -s ~/godot/Godot_v4.7-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Import and export
+        run: |
+          mkdir -p build/macos && touch build/.gdignore
+          godot --headless --path . --import > build/import.log 2>&1 || { tail -40 build/import.log; exit 1; }
+          godot --headless --path . --export-release macOS > build/export.log 2>&1 || { tail -40 build/export.log; exit 1; }
+          if grep 'ERROR:' build/import.log build/export.log; then exit 1; fi
+          test -s build/macos/HEXODUS.zip
+      - name: Pack the ZIP
+        id: pack
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          name=HEXODUS-$version-$(git rev-parse HEAD | cut -c1-7)-macos-universal.zip
+          mkdir out notes && mv build/macos/HEXODUS.zip "out/$name"
+          cp docs/README-Mac.txt art/Cinzel-OFL.txt art/Lato-OFL.txt docs/NOTICES.txt docs/Godot-COPYRIGHT.txt notes/
+          cp docs/PLAY.md notes/HOW-TO-PLAY.txt
+          (cd notes && zip -q "../out/$name" *)
+          unzip -tq "out/$name" && unzip -l "out/$name" && sha256sum "out/$name"
+          echo "zip=$name" >> "$GITHUB_OUTPUT"
+      - name: Offer the ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.zip
+          archive: false
+          if-no-files-found: error
+  mac:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {on: macos-latest, chip: arm64, globe: true}
+          # The Intel half plays its turn on an Apple silicon Mac. GitHub's Intel Mac has no graphics card for OpenGL, and
+          # Apple's software renderer there never finishes compiling one of the globe's shaders, so it only starts the game.
+          - {on: macos-latest, chip: x86_64, globe: true}
+          - {on: macos-15-intel, chip: x86_64, globe: false}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.zip }}
+          path: got
+          skip-decompress: true
+      - name: Unpack it and check the signature
+        run: |
+          ls -la got; sw_vers; uname -m
+          ditto -xk got/*.zip game
+          codesign --verify --deep --strict --verbose=2 game/HEXODUS.app
+          lipo -archs game/HEXODUS.app/Contents/MacOS/HEXODUS | tee /dev/stderr | grep -q '${{ matrix.chip }}'
+      - name: Start the game
+        timeout-minutes: 5
+        run: |
+          arch -${{ matrix.chip }} game/HEXODUS.app/Contents/MacOS/HEXODUS --headless --quit-after 300 --log-file "$PWD/headless.log" > /dev/null
+          head -20 headless.log; echo 'The game starts and closes on this Mac.'
+      - name: Start a campaign and play a turn on the globe
+        if: matrix.globe
+        timeout-minutes: 15
+        run: |
+          code=0; arch -${{ matrix.chip }} game/HEXODUS.app/Contents/MacOS/HEXODUS --log-file "$PWD/globe.log" -- "--check-globe=$PWD" > /dev/null 2>&1 || code=$?
+          grep -E 'OpenGL|Metal|CHECK|ERROR' globe.log | head -30
+          test $code = 0 && grep -q 'the globe can be played' globe.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac-test-${{ matrix.chip }}-on-${{ matrix.on }}
+          path: |
+            menu.jpg
+            globe.jpg
+            *.log
+          if-no-files-found: ignore

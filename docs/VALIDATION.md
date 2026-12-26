@@ -1,3 +1,15 @@
+# 0.45.0 verification
+
+Kept short on purpose. All of it ran on Linux with software rendering.
+
+| Check | Result |
+| --- | --- |
+| `tests/test.sh` list | Run in parallel, one process a suite. `systems`, `reforms`, `seams` and `coverage` fail at the same places in 0.44.0; the rest pass. Suites changed to follow the new rules: `cities`, `companies`, `companies_replay`, `matches`, `menu_colors`, `orders`, `reforms`, `riverlands`. The crater share asked of `river_balance` went from 95 to 90 percent, since fewer resources shift the draw of its worlds |
+| `pass_shots` (new) | Opens every menu, a city, a ranged aim, the replay of attacks, and the solar, galaxy and web views without an error. The pictures were looked at |
+| Discoveries | Every one unlocks at least one thing |
+
+Not checked: a real graphics card, a whole campaign, multiplayer, each fight animation by eye, and the balance of inflation and economic disasters over a long game.
+
 # 0.44.0 verification
 
 Kept short on purpose. All of it ran on Linux with software rendering.

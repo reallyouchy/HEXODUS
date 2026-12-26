@@ -41,6 +41,10 @@ func world_mat(name, kind, order = 0):
  if name != system.home_body() and ResourceLoader.exists("res://art/space/%s_n.webp" % k) or not system.own and ResourceLoader.exists("res://art/space/%s_n.webp" % k):
   mat.set_shader_parameter("bump", load("res://art/space/%s_n.webp" % k))
   mat.set_shader_parameter("relief", 0.9)
+ # Solid worlds have ground that stands up and falls away. Giants of gas have none.
+ if ResourceLoader.exists("res://art/space/%s_h.webp" % k):
+  mat.set_shader_parameter("high", load("res://art/space/%s_h.webp" % k))
+  mat.set_shader_parameter("lift", {"veil": 0.02, "icemoon": 0.03}.get(k, 0.055))
  if AIR.has(system.base(name)): mat.set_shader_parameter("air", AIR[system.base(name)])
  return mat
 
@@ -62,6 +66,7 @@ func living_mat(b):
 var home_key = []
 var home_map
 var home_lamps
+var home_high
 func home_paint(mat):
  var w = sim.world
  var key = [w.world_seed, sim.turn / 10, sim.cities.size()]
@@ -71,10 +76,13 @@ func home_paint(mat):
   var high = 256
   var img = Image.create(wide, high, true, Image.FORMAT_RGBA8)
   var tones = []
+  var steps = []
+  var land = Image.create(wide, high, false, Image.FORMAT_RGB8)
   for t in w.tiles:
    var c = w.color(t)
    c.a = 0.0 if t.water and t.bio != "Sea ice" else 1.0
    tones.append(c)
+   steps.append(0.33 if t.water else ({"Mountains": 0.86, "Volcano": 0.92, "Hills": 0.55}.get(t.kind, 0.4)))
   var id = 0
   for y in high:
    var lat = PI * (y + 0.5) / high
@@ -85,7 +93,13 @@ func home_paint(mat):
     v = (v + Vector3(sin(v.y * 71.0 + v.z * 37.0), sin(v.z * 67.0 + v.x * 41.0), sin(v.x * 73.0 + v.y * 43.0)) * w.spacing * 0.22).normalized()
     id = w.locate(v, id)
     img.set_pixel(x, y, tones[id])
+    var up = steps[id]
+    if up > 0.5: up += 0.16 * sin(v.x * 61.0 + v.z * 47.0) * sin(v.y * 53.0 + v.x * 29.0)
+    land.set_pixel(x, y, Color(up, up, up))
   img.generate_mipmaps()
+  land.resize(wide / 2, high / 2, Image.INTERPOLATE_BILINEAR)
+  land.resize(wide, high, Image.INTERPOLATE_CUBIC)
+  home_high = ImageTexture.create_from_image(land)
   home_map = ImageTexture.create_from_image(img)
   var lamps = Image.create(wide, high, false, Image.FORMAT_RGB8)
   for c in sim.cities:
@@ -103,6 +117,8 @@ func home_paint(mat):
   home_lamps = ImageTexture.create_from_image(lamps)
  mat.set_shader_parameter("map", home_map)
  mat.set_shader_parameter("lamps", home_lamps)
+ mat.set_shader_parameter("high", home_high)
+ mat.set_shader_parameter("lift", 0.045)
  mat.set_shader_parameter("sea", 1.0)
  mat.set_shader_parameter("cloud", preload("res://art/space/clouds.webp"))
  mat.set_shader_parameter("cloudy", 0.9)
@@ -202,7 +218,8 @@ func build(sys, s):
   holder.add_child(axis)
   var mat = world_mat(b.name, b.kind)
   if b.home and system.own: home_paint(mat)
-  var m = ball(r, mat, 72 if b.radius > 0.5 or b.home else 48)
+  var solid = b.home or b.get("living", false) or b.kind in ["Terrestrial", "Dwarf"]
+  var m = ball(r, mat, 200 if solid else (96 if b.radius > 0.5 else 64))
   axis.add_child(m)
   dress[b.name] = {"ball": m, "mat": mat, "axis": axis, "r": r}
   if AIR.has(b.get("base", b.name)) and AIR[b.get("base", b.name)].a >= 0.3:
@@ -232,7 +249,7 @@ func build(sys, s):
   for j in b.moons.size():
    var moon = b.moons[j]
    var mr = maxf(0.075, moon.radius)
-   var mn = ball(mr, world_mat(moon.name, "Moon", j + 1 if not b.home else 0), 32)
+   var mn = ball(mr, world_mat(moon.name, "Moon", j + 1 if not b.home else 0), 128)
    mn.set_meta("wide", mr)
    holder.add_child(mn)
    nodes[moon.name] = mn

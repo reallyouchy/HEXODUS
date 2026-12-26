@@ -39,9 +39,10 @@ static func show(app):
  ui.txt(d, sim.CITIES[sim.stage(c)] + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
  var left = sim.camp_left(c)
  if left >= 0:
-  var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
+  var note = ui.txt(d, str(c.pop), 262, 24, 30, 28, 16, ui.PALE, true, 1)
+  ui.ring(d, 277, 38, 16, left / float(sim.camp_life(sim.players[c.owner])), app.Arms.fading(left / float(sim.camp_life(sim.players[c.owner]))), 4.0)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = "Camps follow the herds. Discover Shelter to stay for good."
+  note.tooltip_text = "Breaks up in %d turn%s. " % [left, "" if left == 1 else "s"] + "Camps follow the herds. Discover Agriculture to stay for good."
  elif sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or sim.Siege.puppet(c) or c.has("razing"):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)
@@ -52,7 +53,7 @@ static func show(app):
   ui.txt(d, "Holy city", 200, 36, 100, 24, 14, ui.GOLD, false, 2)
  if c.owner == sim.active and sim.bombard_targets(c): ui.glyph(d, "Bomb", 262, 4, 35, 33, app.aim_for.bind("bombard"), "Bombard enemy troops within %d tiles, once a turn" % sim.TOWN_RANGE, 5, 21)
  ui.glyph(d, "Close", 302, 4, 33, 35, app.select.bind(-1), "Deselect", 2, 18)
- if sim.stage(c) == 0: ui.glyph(d, "Delete", 266, 4, 33, 35, app.strike_camp, "Disband this camp. Its people scatter and no unit returns.", 5 if app.confirming == -10 - c.at else 2, 18)
+ if sim.stage(c) == 0: ui.glyph(d, "Delete", 224, 34, 28, 28, app.strike_camp, "Disband this camp. Its people scatter and no unit returns.", 5 if app.confirming == -10 - c.at else 2, 18)
  ui.rule(d, 1, 66, 338)
  var minted = sim.has("Currency")
  ui.txt(d, "Food %+d   Industry +%d   " % [v[0], v[1]] + ("Gold +%d   " % v[3] if minted else "") + "Influence %d" % roundi(sim.city_influence(c, v)), 4, 72, 332, 24, 13, ui.TEXT, false, 1)
@@ -68,7 +69,7 @@ static func show(app):
  var whole = sim.Works.planet_check(sim, c) == ""
  if pair or whole or widens(app, c):
   var join = ui.panel(app.hud, 18, 116 + tall + 6, 340, 38, ui.INK, ui.GOLD, 4)
-  if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "Join every city on the planet into one", 16)
+  if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "All your cities on this planet have grown into one", 16)
   elif not pair or app.placing == "City centre": ui.btn(join, "Choose where the city centre spreads" if app.placing != "City centre" else "Cancel", 3, 3, 334, 32, app.widen_city, 1, "A megacity can grow over a neighbouring tile, up to three in all", 15)
   else: ui.btn(join, "Join with " + pair.name, 3, 3, 334, 32, app.merge_cities, 1, "The two cities have grown into each other. Together they become a megalopolis", 16)
  var strip = 24
@@ -108,10 +109,11 @@ static func trade(app, d, c):
  var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
  var banked = sim.has("Banking") and minted
  ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
- var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (84 if banked else 0)
+ var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (80 if banked else 0)
  var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
  app.keep_scroll(a)
  var y = 0
+ if banked: y = preload("res://src/ui/economy.gd").deposit_box(app, a, 4, 0, 304) + 14
  for u in free:
   var b = ui.btn(a, "Merchant ready   ·   choose a route", 4, y, 304, 38, app.focus_unit.bind(u), 1, "Select this merchant, then Establish trade route", 14)
   b.name = "Idle%d" % u.uid
@@ -138,10 +140,6 @@ static func trade(app, d, c):
    ui.txt(b, "Sends " + (goods(gives) if gives else ("contacts and goodwill" if side == 0 or not r.out or r.unit.trade.trips else "its goods after the first visit")), 104, 65 + side * 32, 192, 17, 12, ui.TEXT)
    ui.txt(b, "Earns " + ", ".join([("%d gold a trip" % pay) if pay else "", goods(r.got if side == 0 else r.sent)].filter(func(x): return x != "")) if pay or (r.got if side == 0 else r.sent) else "Earns friendship", 104, 80 + side * 32, 192, 17, 12, ui.SEA)
   y += 138
- if banked:
-  ui.txt(a, "BANK   ·   %d DEPOSITED   ·   4%% A TURN" % p.bank, 6, y + 8, 300, 24, 13, ui.GOLD)
-  ui.btn(a, "Deposit 20", 4, y + 38, 150, 35, app.bank.bind(20) if p.stock.Gold >= 20 else Callable(), 0, "", 14)
-  ui.btn(a, "Withdraw all", 158, y + 38, 150, 35, app.bank.bind(-p.bank) if p.bank else Callable(), 0, "", 14)
 
 const FOCUS_ICONS = {"Balanced": "Government", "Food": "Food", "Production": "Mine", "Gold": "Gold", "Science": "Knowledge", "Culture": "Culture"}
 

@@ -7,6 +7,9 @@ uniform sampler2D bump : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D cloud : hint_default_black, repeat_enable, filter_linear_mipmap;
 uniform sampler2D lamps : hint_default_black, repeat_enable, filter_linear;
 uniform float relief = 0.0;
+// The land itself: how high it stands, and how far that lifts it, as a share of the radius.
+uniform sampler2D high : hint_default_black, repeat_enable, filter_linear;
+uniform float lift = 0.0;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float sea = 0.0;
 uniform float cloudy = 0.0;
@@ -19,6 +22,7 @@ varying vec3 wp;
 varying vec3 wn;
 varying vec3 wt;
 void vertex() {
+	if (lift > 0.0) VERTEX *= 1.0 + (textureLod(high, UV, 0.0).r - 0.35) * lift;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	wt = normalize((MODEL_MATRIX * vec4(cross(vec3(0.0, 1.0, 0.0), NORMAL + vec3(1e-4)), 0.0)).xyz);
@@ -34,11 +38,26 @@ void fragment() {
 		vec3 d = texture(bump, UV).xyz * 2.0 - 1.0;
 		nb = normalize(n + (t * d.x + b * d.y) * relief);
 	}
+	float shade = 1.0;
+	if (lift > 0.0) {
+		// Slopes catch the light or turn from it, and mountains throw long shadows near the edge of night.
+		vec2 e = vec2(1.0 / 512.0, 1.0 / 256.0);
+		float here = texture(high, UV).r;
+		vec2 g = vec2(texture(high, UV + vec2(e.x, 0.0)).r - texture(high, UV - vec2(e.x, 0.0)).r, texture(high, UV - vec2(0.0, e.y)).r - texture(high, UV + vec2(0.0, e.y)).r);
+		nb = normalize(nb - (t * g.x + b * g.y) * lift * 42.0);
+		vec2 way = vec2(dot(l, t), dot(l, b) * -2.0);
+		float rise = max(dot(n, l), 0.02);
+		for (int k = 1; k <= 5; k++) {
+			float d = float(k) * 0.0032;
+			shade = min(shade, 1.0 - smoothstep(0.0, 0.05, texture(high, UV + way * d).r - here - d * 6.28 * rise / lift));
+		}
+		shade = mix(0.35, 1.0, shade);
+	}
 	vec4 c = texture(map, UV);
 	c.rgb *= tint;
 	float raw = dot(n, l);
 	float day = smoothstep(-0.06 - air.a * 0.12, 0.22, raw);
-	float lit = max(dot(nb, l), 0.0) * day;
+	float lit = max(dot(nb, l), 0.0) * day * shade;
 	float cl = cloudy > 0.0 ? texture(cloud, UV + vec2(TIME * 0.0012, 0.0)).r * cloudy : 0.0;
 	vec3 col = mix(c.rgb, vec3(1.0), cl * 0.92) * (lit * 1.32 + 0.012);
 	if (sea > 0.0) {

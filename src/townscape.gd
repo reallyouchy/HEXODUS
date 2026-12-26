@@ -1334,9 +1334,9 @@ func infrastructure(i, t, res, out):
   "Mulberry grove", "Platform mound":
    bare[i] = 0.9
    put(out, k, spot(t.p, i, yaw, 1.15))
-  "Earth mound": bare[i] = 0.7
+  "Earth mound": bare[i] = 0.4
   "Standing stone", "Stone alignment", "Stone circle", "Earth tomb":
-   bare[i] = {"Standing stone": 0.35}.get(k, 0.8)
+   bare[i] = {"Standing stone": 0.35, "Stone alignment": 0.5}.get(k, 0.8)
    put(out, k, spot(t.p, i, yaw if k != "Stone alignment" else sunward(i), 1.3 if k != "Standing stone" else 1.5, 0.0, 0.0 if k == "Standing stone" else 0.55))
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Pasture":
@@ -2295,7 +2295,7 @@ func cleared(i, at, k):
  var v = at.normalized()
  if g.w.carve.has(i):
   var e = g.w.carve[i]
-  if e.kind == "Earth mound": return depth(v, i) > 0.25
+  if e.kind == "Earth mound": return depth(v, i) > 0.31
   if e.lots:
    var p = Estates.local(g.w, e, v)
    for q in e.lots: if absf(q.x - p.x) + absf(q.y - p.y) < 0.045: return true
@@ -2438,13 +2438,29 @@ const STRIDE = 2.4
 ## walked step by step. Everything else in the world costs nothing from frame to frame.
 var rests = {}
 var folds = {}
+## A band of barbarians stands and marches as the company it fights as.
+func company(b, v, id, yaw):
+ var out = []
+ var men = g.troops.ranks(b.unit, 100.0 * b.hp / Wildlife.full(b))
+ var size = g.troops.grow(b.unit, false)
+ var gap = size * 0.94 * minf(1.0, pow(3.0 / size, 0.6))
+ var face = g.pose(v) * Basis(Vector3.UP, yaw)
+ for r in men:
+  var k = "~" + r[0]
+  if not meshes.has(k):
+   if g.troops.meshes.get(r[0], null) == null: continue
+   meshes[k] = g.troops.meshes[r[0]]
+   heights[k] = meshes[k].get_aabb().end.y
+  out.append([k, spot((v + (face.x * r[1] + face.z * r[2]) * gap * g.w.spacing).normalized(), id, yaw, r[3] * size, 0.0, 0.5)])
+ return out
+
 func herd_pack(b, s, v, id):
  var out = {}
  var count = maxi(1, ceili(b.n * float(b.hp) / Wildlife.full(b)))
  # Beside a great work, never on its court.
  if g.w.tiles[id].get("wonder", ""): v = offset(id, 0.4, 0.34)
  var site = g.site_data(id)
- var poses = camp_poses(b, id) if b.kind == "Barbarian camp" else range(count).map(func(j): return pose_of(b, j, v, id, s.yaw))
+ var poses = camp_poses(b, id) if b.kind == "Barbarian camp" else company(b, v, id, s.yaw) if b.has("unit") and g.troops.meshes.size() else range(count).map(func(j): return pose_of(b, j, v, id, s.yaw))
  for e in poses:
   if not out.has(e[0]): out[e[0]] = PackedFloat32Array()
   g.pack(out[e[0]], e[1], 1.0, float(2 * site[0] + 4 * (hash(e[1].origin) % 16) + 64 * int(id / 2048)), 0.0, float(id % 2048), site[1])

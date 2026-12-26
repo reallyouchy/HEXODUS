@@ -82,8 +82,8 @@ func borders(areas):
    realms[k][1].queue_free()
   if not still:
    still = Shader.new()
-   still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot*=.86;fade*=.72;")
-  var node = curtain(areas[k][0], still, areas[k][1], 0.11, 0.045)
+   still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=min(1.,foot*1.12+exp(-y*7.)*.22);fade*=.98;")
+  var node = curtain(areas[k][0], still, areas[k][1], 0.14, 0.045)
   node.material_override.set_shader_parameter("born", 1.0)
   add_child(node)
   realms[k] = [key, node]
@@ -110,7 +110,7 @@ func curtain(area, light, tint, height, inset):
  m.set_shader_parameter("tint", tint)
  m.next_pass = ShaderMaterial.new()
  m.next_pass.shader = Shader.new()
- m.next_pass.shader.code = light.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.22")
+ m.next_pass.shader.code = light.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3")
  m.next_pass.render_priority = 3
  m.next_pass.set_shader_parameter("tint", tint)
  node.material_override = m

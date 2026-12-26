@@ -32,7 +32,34 @@ const ROWS = {
 "Rewilding": ["Ecology", 120, "Cools the planet a little, and +10 culture", {}, "", false],
 "Coin wealth": ["Currency", 14, "Steady work. Turns industry into gold until you order something else", {}, "", false],
 "Fund study": ["Writing", 14, "Steady work. Turns industry into progress on your discovery", {}, "", false],
-"Patronage": ["Drama", 14, "Steady work. Turns industry into culture", {}, "", false]}
+"Patronage": ["Drama", 14, "Steady work. Turns industry into culture", {}, "", false],
+"Drum circle": ["Music", 14, "+2 culture and +10 loyalty here", {}, "", false],
+"Painted cave": ["Cave Art", 18, "+6 culture and +5 tourism", {}, "", false],
+"Glass fair": ["Glassmaking", 50, "+40 gold", {}, "", false],
+"Philosopher's stone": ["Alchemy", 60, "+20 gold and a leap toward the discovery you study", {}, "", false],
+"Opera season": ["Opera", 76, "+25 culture and +15 tourism", {}, "", false],
+"World portrait": ["Photography", 84, "+30 tourism", {}, "", false],
+"Telegraph line": ["Electromagnetism", 90, "+5 loyalty in every city, and a leap toward the discovery you study", {}, "", false],
+"Jazz festival": ["Jazz", 96, "+40 tourism and +10 loyalty here", {}, "", false],
+"Star catalogue": ["Astrophysics", 100, "A great leap toward the discovery you study", {}, "", false],
+"Cloud chamber": ["Atomic Physics", 100, "A great leap toward the discovery you study", {}, "", false],
+"Eclipse expedition": ["Relativity", 104, "+10 culture and a great leap toward the discovery you study", {}, "", false],
+"Deep sea survey": ["Oceanography", 110, "+80 gold and a leap toward the discovery you study", {}, "", false],
+"World tour": ["Pop", 120, "+60 tourism", {}, "", false],
+"Brain atlas": ["Neurology", 124, "A great leap toward the discovery you study", {}, "", false],
+"Championship": ["Video Games", 124, "+50 tourism and +5 loyalty in every city", {}, "", false],
+"Deep detector": ["Dark Matter", 150, "A great leap toward the discovery you study", {}, "", false],
+"Sleeper vault": ["Cryonics", 150, "One more resident here, woken from the cold", {}, "", false],
+"Holographic theater": ["Holography", 150, "+60 tourism and +30 culture", {}, "", false],
+"Giants' return": ["Cloning", 160, "+40 tourism and +20 culture", {}, "", false],
+"Virtual world": ["Virtual Reality", 170, "+80 tourism and +10 loyalty in every city", {}, "", false]}
+## What the plainer projects give when done: culture, tourism, gold, loyalty here, loyalty everywhere, study, growth here.
+const YIELDS = {
+"Drum circle": [2, 0, 0, 10, 0, 0.0, 0.0], "Painted cave": [6, 5, 0, 0, 0, 0.0, 0.0], "Glass fair": [0, 0, 40, 0, 0, 0.0, 0.0], "Philosopher's stone": [0, 0, 20, 0, 0, 2.0, 0.0],
+"Opera season": [25, 15, 0, 0, 0, 0.0, 0.0], "World portrait": [0, 30, 0, 0, 0, 0.0, 0.0], "Telegraph line": [0, 0, 0, 0, 5, 2.0, 0.0], "Jazz festival": [0, 40, 0, 10, 0, 0.0, 0.0],
+"Star catalogue": [0, 0, 0, 0, 0, 3.5, 0.0], "Cloud chamber": [0, 0, 0, 0, 0, 3.5, 0.0], "Eclipse expedition": [10, 0, 0, 0, 0, 3.5, 0.0], "Deep sea survey": [0, 0, 80, 0, 0, 2.0, 0.0],
+"World tour": [0, 60, 0, 0, 0, 0.0, 0.0], "Brain atlas": [0, 0, 0, 0, 0, 3.5, 0.0], "Championship": [0, 50, 0, 0, 5, 0.0, 0.0], "Deep detector": [0, 0, 0, 0, 0, 3.5, 0.0],
+"Sleeper vault": [0, 0, 0, 0, 0, 0.0, 1.0], "Holographic theater": [30, 60, 0, 0, 0, 0.0, 0.0], "Giants' return": [20, 40, 0, 0, 0, 0.0, 0.0], "Virtual world": [0, 80, 0, 0, 10, 0.0, 0.0]}
 ## Work a city can be left to: it starts over by itself until the queue holds something else.
 const STEADY = ["Coin wealth", "Fund study", "Patronage"]
 ## These can be done once by each people. The rest may be repeated.
@@ -65,6 +92,15 @@ static func check(sim, f, c, k):
 
 static func finish(sim, f, c, k):
  if k in ONCE: f.projects.append(k)
+ if YIELDS.has(k):
+  var y = YIELDS[k]
+  if y[0]: sim.honor(f, y[0])
+  f.tourism += y[1]
+  f.stock.Gold += y[2]
+  c.loyalty = minf(100.0, c.get("loyalty", 100.0) + y[3])
+  if y[4]: for o in sim.towns(f.id): o.loyalty = minf(100.0, o.get("loyalty", 100.0) + y[4])
+  if y[5] and f.target: f.progress[f.target] = f.progress.get(f.target, 0.0) + y[5]
+  c.people = c.get("people", float(c.pop)) + y[6]
  match k:
   "Satellite": sim.refresh_vision(f)
   "Harvest festival":

@@ -6,7 +6,23 @@ func _init():
 	game.setup(78,0,1)
 	var lore=game.lore
 	assert(lore.order.size()==165)
-	assert(lore.layout([]).pos.size()==165)
+	assert(lore.layout().pos.size()==165)
+	# On the page of its age every discovery has a line in and a line out, but for the very first and the very last.
+	var shown=0
+	for a in game.AGES.size():
+		var page=lore.page(a)
+		var own=page.pos.keys().filter(func(k):return lore.nodes[k].age==a and lore.nodes[k].age==page.age)
+		shown+=own.size()
+		for k in own:
+			var needs=lore.nodes[k].needs
+			for n in needs: assert(lore.order.find(n)<lore.order.find(k),k)
+			assert(needs.is_empty() or page.pos.has(needs[0]),k+" has no way in")
+			assert(k=="Universal Law" or page.pos.keys().any(func(o):return lore.nodes[o].needs and lore.nodes[o].needs[0]==k) or page.threads.any(func(q):return q[0]==k and page.pos.has(q[1]) and k in lore.nodes[q[1]].needs),k+" leads nowhere")
+		# Every card stands between the boundaries of its own age, and none covers another.
+		for k in page.pos:
+			assert(page.lanes.any(func(l):return l[0]==lore.nodes[k].age and page.pos[k].x>l[1] and page.pos[k].x+64<l[1]+l[2]),k+" outside its age")
+			for o in page.pos: assert(k==o or absf(page.pos[k].x-page.pos[o].x)>=149 or absf(page.pos[k].y-page.pos[o].y)>=110,k+" on "+o)
+	assert(shown==165)
 	game.stash(game.p,"Stone",2)
 	game.stash(game.p,"Wood",1)
 	game.act("gather")
@@ -40,7 +56,7 @@ func _init():
 		assert(not icons.has(n.icon))
 		icons[n.icon]=true
 		assert(load("res://art/knowledge/"+n.icon+".svg")!=null)
-		var map=lore.layout(p.tech).pos
+		var map=lore.layout().pos
 		assert(map.size()==lore.order.size())
 		for dep in n.needs:assert(map[dep].x<map[name].x)
 		extra+=maxi(0,n.needs.size()-1)
@@ -55,9 +71,9 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==193)
+	assert(extra==206)
 	assert(p.age==14)
-	var full=lore.layout(p.tech)
+	var full=lore.layout()
 	assert(full.lanes.size()==15)
 	for name in lore.order:
 		var a=full.pos[name]

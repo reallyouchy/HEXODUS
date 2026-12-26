@@ -47,7 +47,7 @@ func _init():
 		print("MATCH seed %s turns %d winner %d (%s)  people at the end %s" % [seed_, sim.turn, sim.winner, sim.ending, str(points)])
 		print("  armies raised %d of %d kinds, most common %s" % [total, rank.size(), ", ".join(rank.slice(0, 8).map(func(k): return "%s %d%%" % [k, roundi(100.0 * made[k] / total)]))])
 		print("  turn ms: median %.0f  95%% %.0f  worst %.0f   two loads of one save play alike: %s" % [spent[spent.size() / 2], spent[int(spent.size() * 0.95)], spent[-1], same])
-		if sim.UNITS.has("Slingers"):
+		if sim.UNITS.has("Ambushers"):
 			print("  of the thirty: ", ", ".join(rank.filter(func(k): return k in NEW).map(func(k): return "%s %d" % [k, made[k]])))
 	quit()
-const NEW = ["Stone throwers", "Fire raiders", "Slingers", "Ambushers", "Shield bearers", "War canoe", "Axemen", "Javelin throwers", "Dagger-axemen", "Boarding galley", "Heavy slingers", "Battering ram", "Outriders", "Shieldmen", "Mounted crossbowmen", "Arbalest crew", "Handgunners", "Bombard", "Dragoons", "Mortar crew", "Machine gun crew", "Torpedo boat", "Mobile air defense", "Marines", "Powered infantry", "Orbital interceptor", "Escort corvette", "Siege monitor", "Phase skirmisher", "Heavy line ship"]
+const NEW = ["Fire raiders", "Ambushers", "Shield bearers", "War canoe", "Axemen", "Javelin throwers", "Dagger-axemen", "Boarding galley", "Battering ram", "Outriders", "Shieldmen", "Mounted crossbowmen", "Arbalest crew", "Handgunners", "Bombard", "Dragoons", "Mortar crew", "Machine gun crew", "Torpedo boat", "Mobile air defense", "Marines", "Powered infantry", "Orbital interceptor", "Escort corvette", "Siege monitor", "Phase skirmisher", "Heavy line ship"]

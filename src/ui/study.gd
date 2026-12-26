@@ -23,7 +23,7 @@ static func box(app, ready):
   if not ready: return
   var b = ui.btn(app.hud, "", 18, 116, 266, 44, flip, 0, "Choose what to study")
   ui.txt(b, "%d discover%s to choose from" % [ready.size(), "y" if ready.size() == 1 else "ies"], 12, 7, 210, 30, 15, ui.GOLD)
-  ui.txt(b, "▾", 236, 5, 24, 32, 18, ui.GOLD, false, 1)
+  ui.txt(b, "▾", 230, 7, 30, 30, 18, ui.GOLD, false, 1)
   ui.alert(app.hud, 282, 119)
   return
  var n = lore.nodes[k]
@@ -33,14 +33,13 @@ static func box(app, ready):
  var h = 72 + lines.size() * 22 + (38 if met and not going else 0)
  var b = ui.panel(app.hud, 18, 116, 266, h, Color("1d585bf2") if met and not going else ui.INK, ui.GOLD if met and not going else ui.LINE, 4)
  b.name = "Research"
- ui.icon(b, "../knowledge/" + n.icon, 9, 8, 30, Color(lore.BRANCHES[n.branch]))
- ui.btn(b, "", 4, 3, 222, 64, func(): app.tree_sel = k; app.tree_pan = null; app.open("Knowledge"), 2, "Open the knowledge tree")
+ ui.ring(b, 35, 36, 25, lore.done(sim.p, k), ui.SEA, 4.5, lore.contact(sim.p, k))
+ ui.icon(b, "../knowledge/" + n.icon, 20, 21, 30, Color(lore.BRANCHES[n.branch]))
+ ui.btn(b, "", 4, 3, 218, 66, func(): app.tree_sel = k; app.tree_pan = null; app.open("Knowledge"), 2, "Open the knowledge tree")
  var turns = lore.turns(sim, sim.p, k)
- ui.fit(ui.txt(b, k, 46, 4, 180, 28, 17 if k.length() < 17 else 14, ui.PALE, true), 180)
- ui.txt(b, "%d%%   ·   %+.0f%% a turn   ·   %d turn%s" % [int(lore.done(sim.p, k) * 100.0), minf(100.0, lore.share_of(sim, sim.p, k)), turns, "" if turns == 1 else "s"], 46, 31, 184, 20, 12, ui.SEA)
- ui.meter(b, 10, 58, 246, lore.done(sim.p, k), ui.SEA)
- if lore.contact(sim.p, k) > 0.0: ui.meter(b, 10, 65, 246, lore.contact(sim.p, k), ui.GOLD)
- var arrow = ui.btn(b, "▾", 230, 5, 31, 44, flip, 0, "Show every discovery you could study", 18)
+ ui.fit(ui.txt(b, k, 70, 8, 152, 28, 17 if k.length() < 15 else 14, ui.PALE, true), 152)
+ ui.txt(b, "%d%%   ·   %d turn%s" % [int(lore.done(sim.p, k) * 100.0), turns, "" if turns == 1 else "s"], 70, 36, 152, 20, 13, ui.SEA)
+ var arrow = ui.btn(b, "▾", 226, 6, 34, 34, flip, 0, "Show every discovery you could study", 18)
  arrow.name = "StudyArrow"
  for j in lines.size():
   var good = lines[j][0]
@@ -69,11 +68,11 @@ static func menu(app):
  var out = lore.output(sim, p)
  if k:
   var n = lore.nodes[k]
-  ui.icon(d, "../knowledge/" + n.icon, 14, 13, 36, Color(lore.BRANCHES[n.branch]))
-  ui.fit(ui.txt(d, k, 60, 5, 236, 30, 19, ui.PALE, true), 236)
+  ui.ring(d, 38, 42, 28, lore.done(p, k), ui.SEA, 5.0, lore.contact(p, k))
+  ui.icon(d, "../knowledge/" + n.icon, 21, 25, 34, Color(lore.BRANCHES[n.branch]))
+  ui.fit(ui.txt(d, k, 78, 10, 216, 30, 19, ui.PALE, true), 216)
   var left = lore.turns(sim, p, k)
-  ui.txt(d, "%d of %d science   ·   %+.0f%% a turn   ·   %d turn%s" % [roundi(lore.done(p, k) * lore.price(k)), lore.price(k), minf(100.0, lore.share_of(sim, p, k)), left, "" if left == 1 else "s"], 60, 36, 270, 22, 13, ui.SEA)
-  ui.meter(d, 14, 66, 312, lore.done(p, k), ui.SEA)
+  ui.txt(d, "%d of %d science   ·   %+.0f%% a turn   ·   %d turn%s" % [roundi(lore.done(p, k) * lore.price(k)), lore.price(k), minf(100.0, lore.share_of(sim, p, k)), left, "" if left == 1 else "s"], 78, 44, 256, 22, 12, ui.SEA)
  else:
   ui.icon(d, "Knowledge", 14, 13, 36)
   ui.txt(d, "Choose a discovery", 60, 5, 236, 30, 19, ui.PALE, true)
@@ -92,9 +91,9 @@ static func menu(app):
  var cheap = func(a, b): return lore.price(a) * (1.0 - lore.done(p, a)) < lore.price(b) * (1.0 - lore.done(p, b))
  ready.sort_custom(cheap)
  waits.sort_custom(cheap)
- var a = ui.scroll(d, 8, 124, 328, tall - 132, (32 + ready.size() * 58 if ready else 0) + (32 + waits.size() * 58 if waits else 0) + 8)
+ var a = ui.scroll(d, 8, 124, 328, tall - 132, (32 + ready.size() * 80 if ready else 0) + (32 + waits.size() * 80 if waits else 0) + 8)
  var y = 0
- for grp in [["Ready to study", ready], ["Waiting on a requirement", waits]]:
+ for grp in [["Ready to study", ready], ["After an earlier discovery", waits]]:
   if not grp[1]: continue
   ui.txt(a, grp[0].to_upper(), 8, y + 6, 290, 22, 13, ui.GOLD)
   y += 32
@@ -104,21 +103,26 @@ static func menu(app):
    var opens = lore.unlocks(sim, name)
    var needs = lore.explain(sim, p, name, ctx).filter(func(l): return not l[0]).map(func(l): return l[1])
    var tip = "%s   ·   %s, %s Age\n%s" % [name, n.branch, sim.AGES[n.age], n.opens]
-   if opens: tip += "\nOpens " + ", ".join(opens)
+   if opens: tip += "\nUnlocks " + ", ".join(opens)
+   if lore.leads_to(name): tip += "\nLeads to " + ", ".join(lore.leads_to(name))
    if lore.contact(p, name) > 0.0: tip += "\nContact with others   ·   %d%% of the way to a gift of this discovery" % int(lore.contact(p, name) * 100.0)
    if needs: tip += "\nStill needs: " + ", ".join(needs)
-   var act = app.learn_tech.bind(name) if can else app.pick_tech.bind(name)
-   var b = ui.btn(a, "", 2, y, 304, 54, act, 3 if name == k else 0, tip)
-   ui.icon(b, "../knowledge/" + n.icon, 8, 11, 30, Color(lore.BRANCHES[n.branch]) if can else ui.MUTED)
+   var done = lore.done(p, name)
+   var act = func():
+    app.study_open = false
+    if can: app.learn_tech(name)
+    else: app.pick_tech(name)
+   var b = ui.btn(a, "", 2, y, 304, 76, act, 3 if name == k else 0, tip)
+   if done > 0.0 or lore.contact(p, name) > 0.0: ui.ring(b, 25, 30, 19, done, ui.SEA, 3.0, lore.contact(p, name))
+   ui.icon(b, "../knowledge/" + n.icon, 12, 17, 26, Color(lore.BRANCHES[n.branch]) if can else ui.MUTED)
    ui.fit(ui.txt(b, name, 46, 3, 172, 24, 15, ui.PALE if can else ui.TEXT), 172)
    var turns = lore.turns(sim, p, name)
    ui.txt(b, "%d turn%s" % [turns, "" if turns == 1 else "s"], 218, 3, 80, 24, 13, ui.SEA if can else ui.MUTED, false, 2)
-   ui.fit(ui.txt(b, ", ".join(opens) if can and opens else (needs[0] if needs else n.opens), 46, 27, 178, 20, 11, ui.MUTED if can else Color("e9a9a0")), 178)
-   ui.txt(b, "%d science" % lore.price(name), 218, 27, 80, 20, 11, ui.TEXT, false, 2)
-   var done = lore.done(p, name)
-   if done > 0.0 and can: ui.meter(b, 46, 48, 250, done, ui.SEA)
-   if lore.contact(p, name) > 0.0: ui.meter(b, 46, 52, 250, lore.contact(p, name), ui.GOLD)
-   y += 58
+   var next = lore.leads_to(name)
+   ui.fit(ui.txt(b, "Unlocks  " + ", ".join(opens) if opens else n.opens, 46, 27, 250, 20, 11, ui.GOLD if opens else ui.MUTED), 250)
+   ui.fit(ui.txt(b, "Leads to  " + ", ".join(next) if next else "The end of its line", 46, 45, 250, 20, 11, ui.SEA if next else ui.MUTED), 250)
+   ui.txt(b, "%d science" % lore.price(name), 46, 61, 120, 14, 10, ui.MUTED)
+   y += 80
  var sc = a.get_parent()
  sc.get_v_scroll_bar().value_changed.connect(func(x): app.study_scroll = x)
  (func(): if is_instance_valid(sc): sc.scroll_vertical = app.study_scroll).call_deferred()

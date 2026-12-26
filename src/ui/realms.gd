@@ -13,22 +13,9 @@ static func top(app, scale):
  var R = sim.Realms
  var f = sim.p
  app.top_bar()
- var w = 122
- # What lies in the store of the chosen place. Nothing is held in common out here.
- var at = app.place_now()
- var lies = R.lying(sim, f, at)
- var cells = []
- for e in [["Energy", "Power", "Moves fleets between worlds and raises the works there"], ["Helium-3", "res/Helium-3", "Fuel. One lets a crossing leave without waiting for a launch window, three bombard a city, and fusion plants burn it"],
-  ["Antimatter", "res/Antimatter", "Moves fleets between stars, claims systems, feeds reactors and arms the heaviest bombardment"], ["Dark energy", "Star", "Flows home along open filaments"], ["Components", "Workshop", "Made in spaceports, orbital shipyards and by the space elevator"]]:
-  if e[0] == "Antimatter" and not R.open(sim, f, "stellar") and not lies.has(e[0]) or e[0] == "Dark energy" and not R.open(sim, f, "galactic"): continue
-  cells.append([e[0], e[1], str(lies.get(e[0], 0)), "", "In store at %s. %s" % ["home" if R.home(sim, at) else at, e[2]]])
- var bar = ui.panel(app.hud, 720 - cells.size() * 61, 101, cells.size() * 122, 32, ui.INK, ui.LINE, 4)
- for j in cells.size():
-  var c = cells[j]
-  var b = ui.btn(bar, "", j * 122 + 2, 2, 118, 28, func(): pass, 2, c[0] + "\n" + c[4])
-  ui.icon(b, c[1], 8, 5, 18)
-  ui.txt(b, c[2], 32, 2, 42, 24, 15, ui.PALE)
-  ui.txt(b, c[3], 68, 3, 44, 22, 12, ui.SEA, false, 2)
+ # One button takes you to whatever is chosen on the map.
+ var goal = app.place_now()
+ if goal: ui.btn(app.hud, "Travel to %s   ›" % goal, 580, 100, 280, 42, app.travel, 1, app.travel_words(), 17, true)
  ui.btn(app.hud, "End turn", 1186, 722, 236, 70, app.space_turn, 1, "Space or Enter", 24, true)
  corner(app)
  if app.route_draft: route(app)
@@ -40,7 +27,7 @@ static func views(app, x):
  var sim = app.sim
  var R = sim.Realms
  var f = sim.p
- var ways = [[sim.system.bodies[2].name if sim.system.bodies[2].name == "Earth" else "Planet", "Atlas", app.leave_solar, "", app.mode in ["play", "map"]],
+ var ways = [["Home world", "Home", app.go_home, "", app.mode in ["play", "map"]],
   ["Solar system", "Space", app.open_solar, "" if sim.Projects.spacefaring(f) else "Complete the Moon landing", app.mode == "solar" and app.orrery.system.own],
   ["Galaxy", "Star", app.open_galaxy, "" if R.open(sim, f, "stellar") else "Requires Interstellar Propulsion", app.mode == "galaxy"],
   ["Cosmic web", "Atlas", app.open_cosmos, "" if R.open(sim, f, "galactic") else "Requires Black Hole Singularity or Space Navigation", app.mode == "cosmos"]]
@@ -51,7 +38,7 @@ static func views(app, x):
   var e = ways[j]
   var go = func():
    app.views_open = false
-   if e[4]: app.rebuild()
+   if e[4] and j > 0: app.rebuild()
    else: e[2].call()
   var b = ui.btn(d, "", 8, 8 + 44 * j, 234, 40, go if e[3] == "" else Callable(), 3 if e[4] else 0, e[3])
   ui.icon(b, e[1], 9, 8, 24, ui.PALE if e[3] == "" else ui.MUTED)

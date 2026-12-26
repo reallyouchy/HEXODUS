@@ -22,7 +22,7 @@ func run():
 			if t.water != wet or wet and t.kind == "Lake" or t.adj.any(func(a): return w.tiles[a].water != wet): continue
 			spots[i] = k
 			break
-	assert(spots.size() == 30, str(names.filter(func(k): return k not in spots.values())))
+	assert(spots.size() == names.size(), str(names.filter(func(k): return k not in spots.values())))
 	for i in spots:
 		var u = sim.spawn(0, spots[i], i)
 		u.xp = 7
@@ -52,6 +52,6 @@ func run():
 			s.ai()
 			s.next_turn()
 	assert(hash(var_to_bytes(a.state())) == hash(var_to_bytes(b.state())), "the two games drifted apart")
-	print("COMPANIES REPLAY PASS ", fought, " of 30 fought, 6 turns played on alike")
-	assert(fought >= 28)
+	print("COMPANIES REPLAY PASS ", fought, " of ", names.size(), " fought, 6 turns played on alike")
+	assert(fought >= names.size() - 2)
 	quit()

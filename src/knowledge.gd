@@ -52,15 +52,8 @@ func migrate(f):
 
 ## Practice asked before a discovery can be studied. Stores of goods are never asked for.
 func plan():
- for name in order:
-  var n = nodes[name]
-  var ways = []
-  for way in n.ways:
-   var keep = way.filter(func(c): return not c.begins_with("s:"))
-   if keep: ways.append(keep)
-  if FIXED.has(name): ways = FIXED[name].duplicate(true)
-  elif not ways: ways = [["p:%d" % maxi(1, n.age * 2)]]
-  reqs[name] = ways
+ # Earlier discoveries are all that a new one asks for.
+ for name in order: reqs[name] = []
 
 func work(name):
  var a = nodes[name].age
@@ -308,12 +301,13 @@ func pack(names, from, kids, column):
   out.heads.append(y + shift)
  return out
 
-func layout(_known = []):
+## On the page of one age ("age_shown") only the lines that are drawn move a card right, and the other ages stand closer.
+func layout(names = order, age_shown = -1, threads = []):
  var kids = {}
  var roots = []
  var sub = {}
  var widths = {}
- for name in order:
+ for name in names:
   var n = nodes[name]
   var parent = n.needs[0] if n.needs else ""
   kids[name] = []
@@ -321,6 +315,7 @@ func layout(_known = []):
   else: roots.append(name)
   var depth = 0
   for dep in n.needs:
+   if age_shown >= 0 and dep != parent and [dep, name] not in threads: continue
    if sub.has(dep) and nodes[dep].age == n.age: depth = maxi(depth, sub[dep] + 1)
   sub[name] = depth
   widths[n.age] = maxi(widths.get(n.age, 0), depth + 1)
@@ -329,7 +324,8 @@ func layout(_known = []):
  var x = 0.0
  for age in widths:
   starts[age] = x
-  var width = widths[age] * COLUMN + GAP
+  var gap = GAP if age_shown < 0 or age == age_shown else 0.0
+  var width = widths[age] * COLUMN + gap
   lanes.append([age, x, width])
   x += width
  # Every branch is drawn as close to its neighbours as its own outline allows, column by column.
@@ -348,8 +344,32 @@ func layout(_known = []):
  var count = rows.values().max() + 1.0
  var pos = {}
  for name in sub:
-  pos[name] = Vector2(starts[nodes[name].age] + GAP / 2.0 + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
+  pos[name] = Vector2(starts[nodes[name].age] + (GAP / 2.0 if age_shown < 0 or nodes[name].age == age_shown else 0.0) + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
  return {"pos": pos, "lanes": lanes, "size": Vector2(x, 48 + ROW * count)}
+
+## The discovery a card points on to: one that grows straight from it when there is one, otherwise any that asks for it.
+func onward(name):
+ for k in order: if nodes[k].needs and nodes[k].needs[0] == name: return k
+ var next = leads_to(name)
+ return next[0] if next else ""
+
+## One age with its nearest kin: each of its discoveries, the first requirement of each and one that each leads to.
+## Kin from other ages stand in the columns of their own age. "threads" are the ways on that are not a first requirement.
+func page(age):
+ var own = order.filter(func(k): return nodes[k].age == age)
+ var shown = {}
+ var threads = []
+ for name in own:
+  shown[name] = true
+  if nodes[name].needs: shown[nodes[name].needs[0]] = true
+  var next = onward(name)
+  if not next or own.any(func(o): return nodes[o].needs and nodes[o].needs[0] == name): continue
+  shown[next] = true
+  if nodes[next].needs[0] != name: threads.append([name, next])
+ var out = layout(order.filter(func(k): return shown.has(k)), age, threads)
+ out.age = age
+ out.threads = threads
+ return out
 
 func suggest(sim, f):
  var ctx = context(sim, f)
@@ -374,7 +394,14 @@ func unlocks(sim, name):
    if table[item][0] == name and not sim.Faiths.UNITS.has(item) and sim.Clans.teacher(item) < 0 and item != "Palace": out.append(item)
  for item in sim.REVEAL:
   if sim.REVEAL[item] == name: out.append(item)
+ for table in [sim.Realms.STRUCTURES, sim.Realms.PROJECTS, sim.Doom.ARMS]:
+  for item in table:
+   if table[item][1] == name and item not in out: out.append(item)
+ for item in sim.Works.INFRA:
+  if sim.Works.INFRA[item].get("tech", "") == name and item not in out: out.append(item)
  if name == "Currency": out.append_array(["Treasury", "Buy production", "Buy territory"])
+ if name == "Fiat Currency": out.push_front("National currency")
+ if name == "Cryptocurrency": out.push_front("World coin")
  if name == "Fire": out.push_front("Camp")
  if name == "Language": out.push_front("Traditions")
  if name == "Agriculture": out.push_front("Village")

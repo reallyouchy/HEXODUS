@@ -1,5 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers it as a download on the run's page, then joins the split parts and starts the game on Windows.
+# Last asked for: 0.45.5.
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:

@@ -69,6 +69,24 @@ static func prospect(sim, id, k = "Mine"):
  list.sort_custom(func(a, b): return w[a] > w[b])
  return "   ·   ".join(list.slice(0, 3).map(func(m): return "%s %d%%" % [m, roundi(100 * w[m])]) + ["nothing %d%%" % roundi(100 * w[""])])
 
+## The chances of a tile, as [what, percent]: ore and oil under it, and how strong wind, sun, water and the heat below are.
+static func promise(sim, id):
+ var t = sim.world.tiles[id]
+ var land = not t.water and t.kind in ["Plains", "Hills"]
+ var dug = t.get("struck", false)
+ var res = sim.shown_res(t)
+ var out = []
+ var ore = 0.0 if not land or dug and res == "" else (1.0 if res in ORES and res != "Oil" else 1.0 - odds(sim, id)[""])
+ var oil = 0.0 if t.water and t.kind != "Shallow ocean" or not t.water and not land or dug and res == "" else (1.0 if res == "Oil" else odds(sim, id, "Oil well").Oil)
+ var open = {"Desert": 0.55, "Grassland": 0.6, "Savannah": 0.5, "Tundra": 0.68, "Ice": 0.75}.get(t.bio, 0.3)
+ var up = absf(t.p.y)
+ var wind = clampf((0.72 if t.water else open) + 0.18 * int(t.kind == "Hills") + 0.25 * int(t.kind in ["Mountains", "Volcano"]) + 0.12 * int(not t.water and near(sim, id, "coast")) + 0.22 * (exp(-pow((up - 0.75) / 0.2, 2.0)) - 0.5) + float(absi(hash([sim.world.world_seed, id, "wind"])) % 13 - 6) / 100.0, 0.04, 0.98)
+ var sun = clampf({"Desert": 0.94, "Savannah": 0.82, "Grassland": 0.66}.get(t.bio, 0.52) * (1.0 - 0.62 * pow(up, 2.2)), 0.05, 0.98)
+ var water = 0.0 if t.river < 0 else clampf(0.35 + 0.25 * int(t.kind == "Hills") + 0.35 * int(t.get("falls", false)) + 0.15 * int(near(sim, id, "mountain")), 0.0, 1.0)
+ var heat = 1.0 if t.kind == "Volcano" else (0.7 if near(sim, id, "volcano") else (0.08 if near(sim, id, "mountain") else 0.0))
+ for e in [["Ore", ore], ["Oil", oil], ["Wind", wind], ["Sun", sun], ["Water power", water], ["Heat below", heat]]: out.append([e[0], roundi(100 * e[1])])
+ return out
+
 static func hope(sim, id):
  var t = sim.world.tiles[id]
  return (3.0 if t.kind == "Hills" else -2.0) + 1.5 * int(near(sim, id, "mountain")) - 2.0 * int(t.get("struck", false) and t.res == "")
@@ -127,10 +145,10 @@ const INFRA = {
 "Earth tomb": {"tech": "Ritual", "note": "+2 influence. A stone chamber under a grass mound, where the ancestors lie", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 2, "old": true},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Sea wall": {"tech": "Engineering", "note": "Holds back the sea from this tile and every tile beside it, a city included. Floods and tsunamis strike a grade weaker there", "kinds": ["Plains", "Hills"], "near": ["coast"], "cost": {"Stone": 3}},
-"Oil well": {"tech": "Mechanization", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Swamp", "Marsh", "Wetland", "Bog", "Ice"], "prod": 1},
+"Oil well": {"tech": "Petroleum", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Swamp", "Marsh", "Wetland", "Bog", "Ice"], "prod": 1},
 "Oil plant": {"tech": "Electricity", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
 "Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
-"Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
+"Hydro dam": {"tech": "Hydrology", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
 "Geothermal plant": {"tech": "Geology", "note": "+45 MW from volcanic heat", "kinds": ["Plains", "Hills"], "near": ["volcano"], "cost": {"Steel": 1}, "energy": 45},
 "Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open grassland catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
 "Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Aluminium": 1}, "energy": 30},
@@ -485,9 +503,9 @@ static func urbanize(sim, c, id):
 ## Megalopolis: a neighbour close enough that the two built-up areas already meet.
 static func partner(sim, c):
  var f = sim.players[c.owner]
- if not sim.has("Steel", f) or sim.stage(c) < 5 or c.get("merged", []).size() >= 4: return null
+ if not sim.has("Steel", f) or sim.stage(c) < 5 or c.get("planetary", false): return null
  for b in sim.towns(c.owner):
-  if b != c and b.pop <= c.pop and sim.stage(b) >= 3 and sprawl_touches(sim, c, b): return b
+  if b != c and b.pop <= c.pop and sim.stage(b) >= (3 if c.get("merged", []) else 5) and sprawl_touches(sim, c, b): return b
  return null
 
 static func absorb(sim, a, b):
@@ -526,23 +544,16 @@ static func form_megalopolis(sim, a):
  sim.log_event(a.owner, "%s and %s grew together into a megalopolis" % [a.name, b.name])
  return ""
 
-## Ecumenopolis: one city around the whole planet. Every people must already stand with you.
-const PLANET_CITY = {"tech": "Megastructural Engineering", "prod": 150}
+## Ecumenopolis: every city a people has on its planet has grown into one.
 static func planet_check(sim, c):
- var f = sim.players[c.owner]
- if not sim.has(PLANET_CITY.tech, f): return "Requires " + PLANET_CITY.tech
- if sim.stage(c) < 6: return "Requires a megalopolis"
- for other in sim.players:
-  if other.id != f.id and sim.towns(other.id) and other.id not in f.allies and other.get("overlord", -1) != f.id: return "%s must be your ally or vassal" % sim.CIVS[other.civ][0]
- if sim.income(c)[1] < PLANET_CITY.prod: return "Needs %d industry a turn" % PLANET_CITY.prod
- return ""
+ if c.get("planetary", false): return "Already an ecumenopolis"
+ if c.get("merged", []).size() < 2: return "Join at least three cities first"
+ var left = sim.towns(c.owner).size() - 1
+ return "" if left == 0 else "%d of your settlements still stand%s apart" % [left, "s" if left == 1 else ""]
 
 static func form_planet_city(sim, c):
  var why = planet_check(sim, c)
  if why: return why
- for b in sim.cities.duplicate():
-  if b != c: absorb(sim, c, b)
  c.planetary = true
- sim.log_event(c.owner, "%s now covers the planet   ·   an ecumenopolis" % c.name)
- for other in sim.players: if other.id != c.owner: sim.log_event(other.id, "Your cities joined the ecumenopolis of %s" % c.name)
+ sim.log_event(c.owner, "All your cities are one. %s is an ecumenopolis" % c.name)
  return ""

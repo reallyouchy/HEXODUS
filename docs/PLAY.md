@@ -4,7 +4,33 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
-## New in 0.44.0  •  Beyond the planet
+## New in 0.45.5
+
+- **The council.** The seats run all the way down to the floor of the hall on both sides. Long names are written smaller rather than cut short.
+- **HEXODUS for Mac.** One app for Apple silicon and Intel.
+
+## 0.45.2
+
+- **Knowledge.** The page of each age now shows the ages around it as well, each in columns of its own with a line at the boundary and its name along the top. Every discovery has a line from its first requirement and a line to one it leads to, and both are full cards wherever they stand. Drag down for the rest of a long page, or press Fit to see all of it.
+
+## 0.45.1
+
+- **Knowledge.** Discoveries that led nowhere now lead on, and only Universal Law ends the tree.
+- **The council.** The aisle runs down the middle however many peoples there are.
+
+## 0.45.0  •  Barbarians, banks and clear skies
+
+- **Barbarians with names.** Every camp has a band and a chief you can meet. Select the camp to see what they took and offer a ransom.
+- **Attacks shown between turns.** The view goes to each fight in turn. Skip, Escape, Space or Enter passes over the rest.
+- **A fight for every unit.** Each unit on the ground, at sea and in the air has its own way of attacking. A red arc shows a ranged strike before you order it.
+- **Economy menu.** Stages from barter to a stellar economy, inflation, the leaning of the bank and the odds of each economic disaster.
+- **Knowledge by age.** The tree has a tab for each age. A discovery needs earlier discoveries and nothing else, and each one unlocks something.
+- **The council in half a circle.** Civilizations sit on the left, city states on the right.
+- **Hunter-gatherers.** One action works the tile and the ground decides what it brings. Every tile shows its chances. Beyond your borders a band needs a supply line.
+- **Moving.** Select a unit and press Move, or right click, to send it.
+- **Space.** Solid worlds have real relief. The galaxy is darker and the systems you can reach stand out. The cosmic web holds many kinds of galaxy on a black sky. The Travel button takes you to whatever is selected, and Home world brings you to your capital.
+
+## 0.44.0  •  Beyond the planet
 
 - **One price for knowledge.** Every technology costs science and nothing else. Each resident gives 1 science, and schools, traditions and leaders add to it. Your science a turn and your culture total stand in the bar at the top. The arrow on the study box opens a list of what you can study.
 - **Learning from others.** Trade, borders, and residents of another culture bring you into contact with what others know. When the contact is long enough you gain half of the technology, or all of it if you are 8 or more technologies behind. A half becomes a whole if you fall that far behind later.

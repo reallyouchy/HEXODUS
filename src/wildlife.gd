@@ -38,6 +38,8 @@ const Hordes = preload("res://src/hordes.gd")
 ## How crowded the wild is in each age, against the numbers of a settled world.
 const PLENTY = [2.0, 1.85, 1.6, 1.3, 1.1, 1.0, 0.9, 0.85, 0.8, 0.7, 0.55, 0.5]
 static func full(b): return b.get("max", KINDS[b.kind][1])
+static func named(b): return "the " + Hordes.title(b) if Hordes.ours(b) and b.kind != Hordes.CAMP else KINDS[b.kind][8]
+static func cap(s): return s.left(1).to_upper() + s.substr(1)
 static func might(b): return KINDS[b.kind][0] * b.get("force", 1.0)
 static func wild(sim): return sim.beasts.filter(func(b): return not Hordes.ours(b))
 const PREY = ["Deer", "Reindeer", "Gazelle", "Wild horses", "Mouflon", "Boar"]
@@ -55,9 +57,10 @@ static func fits(sim, kind, id):
  if kind == "Crocodile": return t.heat > 0.7 and (t.river >= 0 or t.bio != "Savannah" or t.adj.any(func(j): return w.tiles[j].kind == "Lake"))
  return true
 
+## No beast swims a river that ships can sail.
 static func open(sim, id):
  var t = sim.world.tiles[id]
- return not t.water and not sim.world.barred(id) and t.kind not in ["Mountains", "Volcano"] and not t.has("urban") and not t.get("wonder", "") and sim.city_at(id) == null and sim.unit_at(id) == null and sim.post_at(id) == null and at(sim, id) == null
+ return not t.water and not t.get("navigable", false) and not sim.world.barred(id) and t.kind not in ["Mountains", "Volcano"] and not t.has("urban") and not t.get("wonder", "") and sim.city_at(id) == null and sim.unit_at(id) == null and sim.post_at(id) == null and at(sim, id) == null
 
 static func add(sim, kind, id):
  sim.uid += 1
@@ -114,6 +117,7 @@ static func strike(sim, u, b):
  rng.seed = hash([sim.world.world_seed, sim.turn, u.uid, b.uid, b.hp])
  var tracker = u.kind in ["Hunter-gatherer", "Scout"]
  var edge = 1.25 if sim.players[u.owner].civ == 3 else 1.0
+ if u.kind == "Spear thrower" and not Hordes.ours(b): edge *= 1.6
  var damage = int((15.0 + 1.9 * sim.power(u) + 9.0 * int(tracker)) * edge * rng.randf_range(0.85, 1.25))
  u.mp = 0
  u.erase("fortified")
@@ -128,10 +132,10 @@ static func strike(sim, u, b):
    return ""
   var hurt = maxi(0, int(might(b) * rng.randf_range(0.9, 1.5)) - int(sim.power(u) * 0.25)) if k[5] != "flee" and sim.world.near(u.at, home) < 1.5 else 0
   u.hp -= hurt
-  sim.log_event(u.owner, "%s struck %s for %d%s" % [u.get("person", u.kind), k[8], damage, "   ·   %d damage taken" % hurt if hurt else ""])
+  sim.log_event(u.owner, "%s struck %s for %d%s" % [u.get("person", u.kind), named(b), damage, "   ·   %d damage taken" % hurt if hurt else ""])
   if u.hp <= 0:
    sim.units.erase(u)
-   sim.log_event(u.owner, "%s fell to %s" % [u.get("person", u.kind), k[8]], u.at)
+   sim.log_event(u.owner, "%s fell to %s" % [u.get("person", u.kind), named(b)], u.at)
   return ""
  # The kill feeds whoever made it.
  sim.act("kill")
@@ -145,7 +149,7 @@ static func strike(sim, u, b):
  var f = sim.players[u.owner]
  var food = k[2] + int(f.civ == 3) * 3
  sim.gain(f, "Food", food, sim.nearest(f, b.at))
- u.hp = mini(100, u.hp + 4 * k[2])
+ u.hp = mini(100, u.hp + (10 if tracker else 4) * k[2])
  u.xp += 2 if k[0] > 10 else 1
  u.at = b.at if sim.can_move(u, b.at) and spec[3] == 1 else u.at
  var extra = ""
@@ -178,7 +182,7 @@ static func tame_target(sim, u):
  return null
 
 static func options(sim, b):
- return sim.world.tiles[b.at].adj.filter(func(j): return open(sim, j) and not sim.world.edge_cliff(b.at, j))
+ return sim.world.tiles[b.at].adj.filter(func(j): return open(sim, j) and not sim.world.edge_cliff(b.at, j) and not sim.world.tiles[j].get("navigable", false))
 
 static func flee(sim, b, danger, rng):
  for n in 2:
@@ -263,12 +267,13 @@ static func maul(sim, b, u, rng):
  var hurt = maxi(3, int(might(b) * rng.randf_range(1.1, 1.8)) - int(sim.power(u) * 0.3) * int(sim.UNITS[u.kind][2] > 0))
  u.hp -= hurt
  var who = u.get("person", u.kind)
+ sim.clashed(u.owner, b.at, u.at, -1, b.get("unit", ""), "%s %s your %s%s" % [cap(named(b)), "killed" if u.hp <= 0 else "attacked", who, "" if u.hp <= 0 else " for %d" % hurt])
  if u.hp <= 0:
   sim.units.erase(u)
-  sim.log_event(u.owner, "%s killed your %s" % [k[8].capitalize(), who], u.at)
+  sim.log_event(u.owner, "%s killed your %s" % [cap(named(b)), who], u.at)
  else:
   if sim.UNITS[u.kind][2] > 0: b.hp -= 6 + int(sim.power(u) * 0.8)
-  sim.log_event(u.owner, "%s attacked your %s   ·   %d damage" % [k[8].capitalize(), who, hurt], u.at)
+  sim.log_event(u.owner, "%s attacked your %s   ·   %d damage" % [cap(named(b)), who, hurt], u.at)
   if b.hp <= 0:
    sim.beasts.erase(b)
    if Hordes.ours(b):
