@@ -35,7 +35,7 @@ func setup(v, k):
    swarms.append([m.multimesh, m.multimesh.instance_count])
    m.multimesh.visible_instance_count = 0
    box = maxf(box, m.multimesh.get_aabb().size.x * 0.5)
-  elif m.material_override is ShaderMaterial and k == "Ringworld": ring = m.material_override
+  elif m.material_override is ShaderMaterial and k in ["Ringworld", "Planet ring"]: ring = m.material_override
   else: parts.append([m, m.position, m.scale, 0.0])
   if m is MeshInstance3D: box = maxf(box, m.position.length() + m.mesh.get_aabb().size.length() * 0.35)
  for j in parts.size(): parts[j][3] = RAISE * 0.82 * j / maxf(1.0, parts.size())
@@ -75,9 +75,9 @@ func finish():
 
 ## A point of the wonder where something is being joined just now.
 func seam(a, y):
- if kind == "Ringworld":
+ if kind in ["Ringworld", "Planet ring"]:
   a = TAU * done()
-  return Vector3(cos(a), 0, sin(a)) * span + Vector3.UP * y * 5.0
+  return work.basis * (Vector3(cos(a), 0, sin(a)) * span * (1.0 if kind == "Ringworld" else 0.93) + Vector3.UP * y * span * 0.4)
  var live = parts.filter(func(e): return absf(e[3] + 0.6 - t) < 0.9)
  if live and not swarms: return work.basis * live[int(a * 7.0) % live.size()][1] + Vector3(sin(a * 5.0), y, cos(a * 3.0)) * span * 0.12
  return Vector3(cos(a) * 0.9, y * 1.8, sin(a) * 0.9) * span * 0.85
@@ -127,7 +127,7 @@ func frame(cam, delta):
  if kind == "Ringworld":
   # Low over the land, with the far side of the ring standing up in the sky.
   var b = start + t * 0.1
-  two = [Vector3(cos(b), 0, sin(b)) * (span - 1.5) + Vector3.UP * 0.55, Vector3(cos(b + 0.75), 0, sin(b + 0.75)) * (span - 0.3) - Vector3.UP * 0.1]
+  two = [Vector3(cos(b), 0, sin(b)) * (span * 0.88) + Vector3.UP * 0.34, Vector3(cos(b + 0.75), 0, sin(b + 0.75)) * (span * 0.98) - Vector3.UP * 0.12]
  else: two = pose(a + 0.25, 0.16, wide * 0.62)
  var three = pose(a + 0.35, 0.42, wide * lerpf(0.95, 1.25, clampf((t - 10.0) / 5.0, 0.0, 1.0)))
  var in_ = smoothstep(RAISE + 0.3, RAISE + 2.4, t)

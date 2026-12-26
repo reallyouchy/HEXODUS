@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-// A galaxy far away, seen on its own disc. `form`: 0 spiral, 1 barred spiral, 2 elliptical, 3 lenticular, 4 irregular, 5 dwarf, 6 ring.
+// A galaxy far away, seen on its own disc. `form`: 0 spiral, 1 barred spiral, 2 elliptical, 3 lenticular, 4 irregular, 5 dwarf, 6 ring,
+// 7 woolly spiral, 8 two galaxies merging, 9 shells of stars, 10 a galaxy that trails its gas.
 uniform int form = 0;
 uniform float seed = 0.0;
 uniform float arms = 2.0;
@@ -53,6 +54,40 @@ void fragment() {
 	} else if (form == 5) {
 		float body = exp(-r * r * 6.0);
 		col = mix(limb, core, 0.5) * body * 0.42 + vec3(0.9, 0.95, 1.0) * step(0.965, h(floor(p * 34.0) + seed)) * body * 1.3;
+	} else if (form == 7) {
+		float turn = a - wind * log(max(r, 0.05));
+		vec2 q = vec2(cos(turn), sin(turn)) * 2.4;
+		float tuft = smoothstep(0.42, 0.72, fbm(q * 1.6 + r * 7.0 + seed));
+		col = mix(core, limb, smoothstep(0.05, 0.4, r)) * exp(-r * 3.0) * (0.35 + 2.4 * tuft * (0.4 + grain));
+		col += nursery * tuft * smoothstep(0.62, 0.78, fine) * smoothstep(0.12, 0.3, r) * exp(-r * 2.0) * 1.8 + core * 1.4 * exp(-r * r * 90.0);
+	} else if (form == 8) {
+		// Two hearts, a bridge between them, and two long tails thrown out behind.
+		for (int k = 0; k < 2; k++) {
+			float s = k == 0 ? 1.0 : -1.0;
+			vec2 q = p - vec2(0.17, 0.06) * s;
+			float d = length(q), b = atan(q.y, q.x) + (k == 0 ? 0.0 : PI);
+			float w = 0.5 + 0.5 * cos(2.0 * (b - wind * 0.7 * log(max(d, 0.04))) + 1.4 * (grain - 0.5));
+			col += mix(core, limb, smoothstep(0.03, 0.3, d)) * exp(-d * 5.6) * (0.4 + 2.4 * pow(w, 2.0) * (0.3 + grain)) + core * 1.5 * exp(-d * d * 220.0);
+			float along = mod(a * s * sign(wind) + (k == 0 ? 0.0 : PI) + TAU, TAU);
+			float way = 0.26 + 0.2 * along;
+			float tail = exp(-pow((r - way) / (0.028 + 0.02 * along), 2.0)) * smoothstep(3.5, 0.8, along) * smoothstep(0.0, 0.3, along);
+			col += mix(limb, nursery, smoothstep(0.55, 0.75, fine)) * tail * (0.35 + 1.0 * grain) * 0.8;
+		}
+	} else if (form == 9) {
+		col = mix(core, vec3(1.0, 0.95, 0.88), exp(-r * 9.0)) * (1.8 * exp(-6.8 * pow(r, 0.62)));
+		for (int k = 0; k < 5; k++) {
+			float at = 0.3 + 0.13 * float(k), lie = seed * 3.0 + float(k) * 2.4;
+			float part = smoothstep(0.1, 0.8, cos(a - lie));
+			col += core * 0.42 * part * exp(-at * 1.6) * smoothstep(at + 0.012, at - 0.004, r) * smoothstep(at - 0.12, at, r);
+		}
+	} else if (form == 10) {
+		vec2 q = p - vec2(0.0, 0.42);
+		float d = length(q * vec2(1.0, 1.25));
+		col = mix(core, limb, smoothstep(0.05, 0.3, d)) * exp(-d * 5.0) * (0.5 + 1.9 * grain) + core * 1.4 * exp(-d * d * 160.0);
+		float down = clamp((0.42 - p.y) / 1.3, 0.0, 1.0);
+		float strand = pow(0.5 + 0.5 * sin(p.x * 34.0 + 5.0 * fbm(vec2(p.x * 3.0, p.y * 2.2) + seed) + seed), 3.0);
+		float wide = exp(-pow(p.x / (0.2 + 0.12 * down), 2.0));
+		col += mix(limb, nursery, smoothstep(0.5, 0.72, fbm(p * vec2(12.0, 7.0) + seed))) * strand * wide * step(0.0, 0.42 - p.y) * pow(1.0 - down, 1.5) * 0.85 * (0.4 + grain);
 	} else {
 		// Something passed through the middle once, and a ring of young suns runs outward from it.
 		float ring = exp(-pow((r - 0.66 - 0.05 * (grain - 0.5)) / 0.085, 2.0));

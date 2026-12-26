@@ -451,12 +451,17 @@ func monument(k, r, tone):
    part(n, brick(Vector3.ONE * r * 0.05), glow_, Vector3(0, r * 1.7, 0))
    part(n, brick(Vector3.ONE * r * 0.04), glow_, Vector3(0, r * 2.1, 0))
    n.rotation.z = 1.15
-  "Moon ring":
-   var band = part(n, hoop(r * 1.32, r * 1.5), hull)
-   band.scale.y = 0.5
-   part(n, hoop(r * 1.3, r * 1.34), glow_)
-   for j in 4: part(n, tube(r * 0.03, r * 2.7), dark, Vector3.ZERO, Vector3(PI / 2, j * PI / 4, 0))
-   n.rotation.x = 0.35
+  "Planet ring":
+   # The same country as on a ringworld, bent round one world, with ports on its rims and lifts down to the ground.
+   n.add_child(ribbon(r * 1.4, r * 0.46, tone, r))
+   for j in 28:
+    var a = TAU * (j / 2) / 14.0
+    var out = Vector3(cos(a), 0, sin(a))
+    part(n, brick(Vector3(r * 0.035, r * 0.05, r * 0.09)), hull, out * r * 1.41 + Vector3.UP * r * (0.26 if j % 2 else -0.26), Vector3(0, -a, 0))
+   for j in 4:
+    var a = TAU * j / 4.0 + 0.4
+    part(n, tube(r * 0.006, r * 0.42), glow_, Vector3(cos(a), 0, sin(a)) * r * 1.19, Vector3(0, -a, PI / 2))
+   n.rotation = Vector3(0.5, 0, 0.22)
   "Dreadmoon":
    var ball_ = SphereMesh.new()
    ball_.radius = r
@@ -490,26 +495,28 @@ func monument(k, r, tone):
   "Ringworld":
    n.add_child(ribbon(r, preload("res://src/system.gd").RING_WIDE, tone))
    # Ports along both rims, and near the star the plates that make its nights.
+   var wide = preload("res://src/system.gd").RING_WIDE
    var docks = MultiMesh.new()
    docks.transform_format = MultiMesh.TRANSFORM_3D
-   docks.mesh = brick(Vector3(0.1, 0.16, 0.34))
-   docks.instance_count = 96
-   for j in 96:
-    var a = TAU * (j / 2) / 48.0
+   docks.mesh = brick(Vector3(0.07, 0.1, 0.2))
+   docks.instance_count = 72
+   for j in 72:
+    var a = TAU * (j / 2) / 36.0
     var out = Vector3(cos(a), 0, sin(a))
-    docks.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * (r + 0.06) + Vector3.UP * (1.72 if j % 2 else -1.72)))
+    docks.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * (r + 0.03) + Vector3.UP * (wide * 0.5 + 0.09) * (1.0 if j % 2 else -1.0)))
    var piers = MultiMeshInstance3D.new()
    piers.multimesh = docks
    piers.material_override = hull
    n.add_child(piers)
+   # Each plate is bent like the ring itself, seven slats to a night.
    var shades = MultiMesh.new()
    shades.transform_format = MultiMesh.TRANSFORM_3D
-   shades.mesh = brick(Vector3(0.02, 0.6, 0.42))
-   shades.instance_count = 20
-   for j in 20:
-    var a = TAU * j / 20.0
+   shades.mesh = brick(Vector3(0.012, wide * 0.42, r * 0.052))
+   shades.instance_count = NIGHTS * 7
+   for j in NIGHTS * 7:
+    var a = TAU * (j / 7 + ((j % 7) - 3) * 0.055) / NIGHTS
     var out = Vector3(cos(a), 0, sin(a))
-    shades.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * 3.62))
+    shades.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * r * 0.76))
    var plates = MultiMeshInstance3D.new()
    plates.multimesh = shades
    plates.material_override = dark
@@ -542,30 +549,52 @@ func monument(k, r, tone):
  return n
 
 ## A band of land round a star: seas, country, cloud and cities on the inside, high walls at the rims, a ribbed hull behind.
-func ribbon(r, wide, tone):
+func ribbon(r, wide, tone, globe = 0.0):
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var n = 360
  # Each sheet runs from one radius and height to another: the land, two walls with their tops and outsides, and the back.
  var hw = wide * 0.5
- var wall = 0.26
- var sheets = [[r, -hw, r, hw, 0], [r, hw, r - wall, hw, 1], [r - wall, hw, r - wall, hw + 0.07, 1], [r - wall, hw + 0.07, r + 0.12, hw + 0.07, 1], [r - wall, -hw, r, -hw, 1], [r - wall, -hw - 0.07, r - wall, -hw, 1], [r + 0.12, -hw - 0.07, r - wall, -hw - 0.07, 1], [r + 0.12, hw + 0.07, r + 0.12, -hw - 0.07, 2]]
+ var wall = wide * 0.085
+ var top = wide * 0.03
+ var back = r + wide * 0.045
+ var sheets = [[r, -hw, r, hw, 0], [r, hw, r - wall, hw, 1], [r - wall, hw, r - wall, hw + top, 1], [r - wall, hw + top, back, hw + top, 1], [r - wall, -hw, r, -hw, 1], [r - wall, -hw - top, r - wall, -hw, 1], [back, -hw - top, r - wall, -hw - top, 1], [back, hw + top, back, -hw - top, 2]]
  for e in sheets:
+  # Which way the sheet looks: in at the middle, out from it, or up and down.
+  var out = 1.0 if e[4] == 2 else (-1.0 if e[0] == e[2] else 0.0)
+  var up = signf(e[1]) if e[0] != e[2] else 0.0
+  if e[0] != e[2] and absf(e[1]) == hw: up = -up
   for k in n:
    for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
     var a = TAU * v[0] / n
     var far = e[2] if v[1] else e[0]
     st.set_uv(Vector2(v[0] / float(n), v[1]))
     st.set_uv2(Vector2(e[4], 0))
-    st.set_normal(Vector3(-cos(a), 0, -sin(a)))
+    st.set_normal(Vector3(cos(a) * out, up, sin(a) * out))
     st.add_vertex(Vector3(cos(a) * far, e[3] if v[1] else e[1], sin(a) * far))
  var m = MeshInstance3D.new()
  m.mesh = st.commit()
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/ringworld.gdshader")
  mat.set_shader_parameter("tone", tone.lightened(0.3))
+ mat.set_shader_parameter("far", r)
+ mat.set_shader_parameter("globe", globe)
+ mat.set_shader_parameter("nights", float(NIGHTS))
  m.material_override = mat
  return m
+## How many stretches of night lie on a ringworld at once, one behind each plate.
+const NIGHTS = 7
+
+## A flat ring. UV.x runs from its inner edge to its outer.
+func annulus(a, b):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for k in 128:
+  for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
+   var t = TAU * v[0] / 128.0
+   st.set_uv(Vector2(v[1], 0.5))
+   st.add_vertex(Vector3(cos(t), 0, sin(t)) * (b if v[1] else a))
+ return st.commit()
 
 ## A dotted course between two points, and the part already flown in full.
 func course(pts, col, done = 1.0):
