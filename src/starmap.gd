@@ -39,6 +39,8 @@ func suns(_rng, count, size, place):
  m.material_override = mat
  return m
 
+## The sign for whatever has been built at a place.
+const WORKS_SIGN = "../production/workshop"
 ## Which galaxy is shown, and where a system of it stands with the middle of that galaxy at the centre.
 var gal = "Home galaxy"
 func at_star(sys): return (sys.pos - galaxy.middle_of(gal)) / 1000.0 if gal != "Home galaxy" else sys.pos / 1000.0
@@ -91,8 +93,6 @@ func build(g, s, of = "Home galaxy"):
    var orb = flare(q.sphere / 450.0, Color(Color(q.color), 0.16))
    orb.position = at_star(galaxy.systems[i])
    add_child(orb)
-   var name = title(q.name, Color(q.color), 20, 34)
-   orb.add_child(name)
  for sys in galaxy.inside(gal):
   var col = Color("ffe9c4")
   for c in galaxy.CLASSES:
@@ -103,7 +103,6 @@ func build(g, s, of = "Home galaxy"):
   nodes[sys.name] = n
   if sys.name == "Home":
    n.add_child(flare(2.4, Color(0.4, 0.95, 0.82), ring()))
-   n.add_child(title("Home", Color("7deedb"), 24, -36))
    for c in n.get_children(): c.visible = not plain
  plain = plain
  refresh()
@@ -152,7 +151,12 @@ func disc(rng):
   var v = Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.32 * pow(rng.randf(), 0.7)
   return [old + v, 0.4 + 0.7 * rng.randf(), Color(Color("ffdca6"), 0.5)]))
 
+func names_on(): return super() and not plain
+## Names stand beside the systems near the one in hand, and beside every one that means something to you.
+func near(k): return nodes[k].position.distance_to(middle) < clampf(eased * 0.24, 4.0, 13.0)
+
 func refresh():
+ plates.clear()
  for c in moving.get_children(): c.queue_free()
  if sim == null or galaxy == null: return
  crew = {}
@@ -164,10 +168,7 @@ func refresh():
  var home = galaxy.systems[galaxy.home].pos / 1000.0
  var here = func(k): return seat_of(k) != null
  var at = func(k): return seat_of(k)
- var mark = func(k, icon_, col, up = 60, size = 0.0003):
-  var s = badge(icon_, col, size, up)
-  s.position = at.call(k)
-  moving.add_child(s)
+ var mark = func(k, icon_, col): plates.sign_(k, icon_, col)
  var st = f.get("stars", {})
  # What can be claimed from here.
  for k in [galaxy.systems[galaxy.home].name] + r.built.keys().filter(func(k): return "Relay" in r.built[k]):
@@ -180,11 +181,11 @@ func refresh():
   var own = flare(2.6, Color(tone, 0.9), ring())
   own.position = at.call(k)
   moving.add_child(own)
-  own.add_child(title(k, tone.lightened(0.4), 16, -32))
- for k in st.get("colonies", {}): if here.call(k): mark.call(k, sim.Emblems.of("Settler"), Color("7deedb"), -60)
+  plates.put(k, k, tone.lightened(0.3), 1)
+ for k in st.get("colonies", {}): if here.call(k): mark.call(k, sim.Emblems.of("Settler"), Color("7deedb"))
  for k in r.built:
   if not here.call(k): continue
-  # Everything built stands there in full, small beside the star and in a ring round it, and has its sign as well.
+  # Everything built stands there in full, small beside the star and in a ring round it. The plate says how many there are.
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b) and b not in ["Ringworld", "Stellar engine"])
   for j in great.size():
    var m = named(craft(Shipwright.WORKS.get(great[j], Shipwright.PARTS.get(great[j], "station")), tone), great[j])
@@ -192,14 +193,14 @@ func refresh():
    m.position = at.call(k) + Vector3(0, 0.1, -2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else -0.95 - 0.12 * int(j / 6.0)).rotated(Vector3.UP, 2.2 + j * TAU / maxf(3.0, minf(6.0, great.size())) + 0.5 * int(j / 6.0)) * (1.0 if great[j] != "Star shield" else 0.0)
    m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
    moving.add_child(m)
-  for j in r.built[k].size(): if R.STRUCTURES.has(r.built[k][j]): mark.call(k, sim.Emblems.of(R.STRUCTURES[r.built[k][j]][7]), tone.lightened(0.4), 60 + 70 * j, 0.00026)
+  for b in r.built[k]: if R.STRUCTURES.has(b): mark.call(k, WORKS_SIGN, tone.lightened(0.4))
  for k in r.raid:
   if not here.call(k): continue
   var red = flare(3.6, Color(1.0, 0.25, 0.15, 0.9), ring())
   red.position = at.call(k)
   moving.add_child(red)
-  mark.call(k, "../production/rebel", Color("ff7a5a"), 120)
- for w in r.work: if R.PROJECTS[w.kind][0] == "stellar" and here.call(w.place): mark.call(w.place, sim.Emblems.of(w.kind), Color("ffdc78"), 60)
+  mark.call(k, "../production/rebel", Color("ff7a5a"))
+ for w in r.work: if R.PROJECTS[w.kind][0] == "stellar" and here.call(w.place): mark.call(w.place, sim.Emblems.of(w.kind), Color("ffdc78"))
  for v in st.get("voyages", []): if here.call(v.target) and gal == "Home galaxy": moving.add_child(lane(home, at.call(v.target), Color("ffdc78"), 0.5))
  var all = []
  for o in sim.players: if o.id == f.id or o.has("realm"): for s in R.state(o).fleet: if s.scale == "stellar" and (o.id == f.id or f.stars.probed.has(s.at)): all.append([o, s])
@@ -211,7 +212,8 @@ func refresh():
   crew[s.unit.uid] = ship
   ship.scale = Vector3.ONE * 0.3
   moving.add_child(ship)
-  ship.add_child(badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.4), 0.0003, 70))
+  if s.to: ship.add_child(badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.4), 0.00026, 60))
+  elif here.call(s.at): mark.call(s.at, FLEET, tone.lightened(0.4))
   heap[s.at] = heap.get(s.at, 0) + 1
   # A merchant bound for another galaxy is last seen leaving home.
   if not here.call(s.at) and not (s.to and here.call(s.to)):
@@ -254,7 +256,7 @@ func folk():
    base.position = v + Vector3(0, 0, 0.7)
    base.scale = Vector3.ONE * 0.45
    moving.add_child(base)
-   own.add_child(title(name, tone.lightened(0.3), 17, 40))
+   plates.put(k, "%s   ·   %s" % [k, name] if k != name else name, tone.lightened(0.3), 1)
  strangers("stellar", seat_of, 0.3, 0.5, func(k): return f.stars.probed.has(k) or sim.Realms.stands(f, k) or sim.Realms.fleet_at(f, "stellar", k))
 
 ## Storms, plagues and dying stars, and the marvels that have been seen.
@@ -267,15 +269,12 @@ func weather():
   var m = flare(8.0 if e.kind == "Supernova" else (4.5 if W.raging(sim, e) else 2.4), Color(Color(row[10]), 0.75 if W.raging(sim, e) else 0.35))
   m.position = v
   moving.add_child(m)
-  m.add_child(badge("../production/" + row[9], Color(row[10]), 0.0004, -80))
+  plates.sign_(e.place, "../production/" + row[9], Color(row[10]).lightened(0.2))
  for k in sim.Finds.marvels(sim):
   var v = seat_of(k)
   if v == null or not sim.p.stars.probed.has(k): continue
   var row = sim.Finds.MARVELS[sim.Finds.marvel(sim, k)]
-  var s = badge("../production/" + row[3], Color(row[4]), 0.00034, -110)
-  s.position = v
-  moving.add_child(s)
-  s.add_child(title(sim.Finds.marvel(sim, k), Color(row[4]).lightened(0.2), 14, -50))
+  plates.sign_(k, "../production/" + row[3], Color(row[4]).lightened(0.2))
 
 ## The wonders keep their names, so that the camera can find them when they are raised.
 func named(node, k):
@@ -298,20 +297,13 @@ func follow(delta):
  if marker.visible:
   marker.position = nodes[selected].position
   marker.scale = Vector3.ONE * maxf(1.4, eased * 0.075)
- # Names stand beside the systems near the one in hand, and beside every one that means something to you.
- if plain: return
- for k in tags:
-  var near = nodes[k].position.distance_to(middle) < clampf(eased * 0.24, 4.0, 13.0)
-  tags[k][0].visible = near or tags[k][1] or k == selected
 
 func strike(place, _down = false):
  if nodes.has(place): fight(nodes[place].position, 1.6)
 
 ## Every system carries a mark that keeps its size on the screen: a bright core in the colour of its star, and a ring
 ## that says whose it is, whether anyone has looked at it and whether anything could live there.
-var tags = {}
 func pins():
- tags = {}
  var f = sim.p
  var r = sim.Realms.state(f)
  var home = galaxy.systems[galaxy.home].name
@@ -332,11 +324,7 @@ func pins():
   var rim = badge_of(ring(), edge, 0.0002 if own or q or rival else (0.000165 if seen else 0.00013))
   rim.position = core.position
   moving.add_child(rim)
-  var tag = title(k, edge.lightened(0.35) if own or q or rival else Color("d9e4ee"), 17 if own or q else 14, -26)
-  tag.position = core.position
-  tag.visible = false
-  moving.add_child(tag)
-  if k != home: tags[k] = [tag, own or q != null or rival != null]
+  plates.put(k, k, edge.lightened(0.2) if own or q or rival else Color("d9e4ee"), 0 if k == home else (1 if own else (2 if q or rival else 5)))
 
 ## Any click near a system finds it: the nearest one within reach of the pointer.
 func pick(pt):

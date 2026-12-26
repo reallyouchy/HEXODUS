@@ -222,9 +222,6 @@ func build(sys, s):
     mat.set_shader_parameter("ring_in", a)
     mat.set_shader_parameter("ring_out", z)
   if b.kind == "Comet": add_tails(holder)
-  var name = title(b.name, Color("7deedb") if b.home else Color("d9e4ee"), 24 if b.home else 20, -16)
-  holder.add_child(name)
-  labels[b.name] = name
   for j in b.moons.size():
    var moon = b.moons[j]
    var mr = maxf(0.075, moon.radius)
@@ -232,9 +229,6 @@ func build(sys, s):
    mn.set_meta("wide", mr)
    holder.add_child(mn)
    nodes[moon.name] = mn
-   var tag = title(moon.name, Color("aebccb"), 15, -14)
-   mn.add_child(tag)
-   labels[moon.name] = tag
  for k in sim.Doom.ruins(sim):
   if not nodes.has(k): continue
   if sim.Doom.ruin(sim, k) == "Ruins": preload("res://src/cataclysm.gd").wreck(self, k, size_of(k))
@@ -299,9 +293,6 @@ func add_belt(b):
  hub.set_meta("wide", 0.2)
  belt.add_child(hub)
  nodes[b.name] = hub
- var name = title(b.name, Color("cbbfae"), 20, -26)
- hub.add_child(name)
- labels[b.name] = name
 
 ## The rings are ice and stone, and from close by each piece is seen.
 func rubble(a, z, r, name):
@@ -359,8 +350,17 @@ func size_of(name): return (nodes[name].get_meta("wide", SUN) if nodes.has(name)
 
 ## Everything people have put into space: stations, collectors, shields, fleets, probes and tugs.
 var riders = []
+## Moons are named once the camera is among them.
+func near(k): return not system.parent_of(k) or eased < 9.0
+
 func furnish():
  for c in moving.get_children(): c.queue_free()
+ plates.clear()
+ for k in nodes:
+  if k == system.key or k.begins_with("_"): continue
+  var b = system.find(k)
+  var own = sim != null and sim.Realms.stands(sim.p, k) or b and b.get("home", false)
+  plates.put(k, k, Color("7deedb") if own else (Color("aebccb") if system.parent_of(k) else Color("d9e4ee")), 1 if own else 5)
  riders = []
  crew = {}
  if sim == null: return
@@ -477,14 +477,12 @@ func furnish():
   var row = sim.Tempests.KINDS[e.kind]
   var sign_ = Node3D.new()
   if sim.Tempests.raging(sim, e): sign_.add_child(flare(size_of(e.place) * 9.0 + 1.0, Color(Color(row[10]), 0.7)))
-  sign_.add_child(badge("../production/" + row[9], Color(row[10]), 0.0004, -80))
+  plates.sign_(e.place, "../production/" + row[9], Color(row[10]).lightened(0.2))
   moving.add_child(sign_)
   riders.append({"node": sign_, "place": e.place, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
  if system.own: for place in sim.Finds.marvels(sim): if nodes.has(place) and sim.p.space.probed.has(place):
   var row = sim.Finds.MARVELS[sim.Finds.marvel(sim, place)]
-  var sign_ = badge("../production/" + row[3], Color(row[4]), 0.0003, -110)
-  moving.add_child(sign_)
-  riders.append({"node": sign_, "place": place, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+  plates.sign_(place, "../production/" + row[3], Color(row[4]).lightened(0.2))
  # Whoever lives here has ships of their own, once they have learned to build them.
  var q = sim.Aliens.of(sim, name)
  var seat = system.bodies.filter(func(b): return b.get("living", false))
@@ -614,10 +612,6 @@ func _process(delta):
   marker.scale = Vector3.ONE * maxf(size_of(selected) * 3.3, eased * 0.045)
   marker.material_override.albedo_color.a = 0.85 if eased > size_of(selected) * 9.0 else 0.0
  if is_instance_valid(film): marker.visible = false
- for k in labels:
-  var host = system.parent_of(k)
-  labels[k].visible = not is_instance_valid(film) and (eased < 9.0 if host else true)
-  labels[k].global_position = nodes[k].global_position - cam.global_basis.y * size_of(k) * 1.12
 
 ## Swing round to the side of a world that the star lights.
 func face_light():
