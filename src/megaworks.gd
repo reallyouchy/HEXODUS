@@ -39,7 +39,7 @@ func setup(v, k):
   else: parts.append([m, m.position, m.scale, 0.0])
   if m is MeshInstance3D: box = maxf(box, m.position.length() + m.mesh.get_aabb().size.length() * 0.35)
  for j in parts.size(): parts[j][3] = RAISE * 0.82 * j / maxf(1.0, parts.size())
- span = {"Ringworld": v.system.ring_at, "Space elevator": box * 0.85}.get(k, box)
+ span = {"Ringworld": v.system.ring_at if "system" in v else box, "Space elevator": box * 0.85}.get(k, box)
  var craft_size = span * (0.035 if k == "Ringworld" else 0.11)
  for j in 7:
   var tug = v.craft("freighter" if j % 3 == 0 else "ship", Color("ffc86a"))

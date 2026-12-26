@@ -14,6 +14,8 @@ func build_web(c, s):
  backdrop(preload("res://art/space/milkyway.webp"), 0.4)
  cam.environment.background_mode = Environment.BG_COLOR
  cam.environment.background_color = Color("02030a")
+ cam.environment.ambient_light_energy = 0.35
+ lamps_out()
  var R = sim.Realms
  var r = R.state(sim.p)
  var known = sim.has("Space Navigation")
@@ -81,12 +83,12 @@ func ships():
    if s.scale != "galactic" or cosmos.find(s.at) < 0 or o.id != f.id and s.at != "Home galaxy" and not f.get("stars", {}).get("charted", {}).has(s.at): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
    crew[s.unit.uid] = ship
-   ship.scale = Vector3.ONE * 4.0
+   ship.scale = Vector3.ONE * 1.4
    moving.add_child(ship)
    ship.add_child(badge(sim.Emblems.of(s.unit.kind), Color("ff8a70") if o.id in f.war else tone.lightened(0.4), 0.0003, 70))
    var a = cosmos.galaxies[cosmos.find(s.at)].pos
    heap[s.at] = heap.get(s.at, 0) + 1
-   ship.position = a + Vector3(4.2 * (heap[s.at] - 1), 5.0, 0)
+   ship.position = a + Vector3(2.2 * (heap[s.at] - 1), 3.4, 0)
    if s.to and cosmos.find(s.to) >= 0:
     var b = cosmos.galaxies[cosmos.find(s.to)].pos
     var part_ = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
@@ -105,12 +107,14 @@ func refresh_marks():
  var tone = Color(sim.CIVS[sim.p.civ][7])
  for k in r.built:
   if cosmos.find(k) < 0: continue
+  var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b))
+  for j in great.size():
+   var m = named(craft("stargate" if great[j] == "Filament gate" else Shipwright.WORKS.get(great[j], Shipwright.PARTS.get(great[j], "station")), tone), great[j])
+   m.scale = Vector3.ONE * (2.6 if great[j] in R.WONDERS else (1.8 if great[j] in R.GATES.values() else 1.2))
+   m.position = cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 4.0, 0).rotated(Vector3.FORWARD, j * TAU / maxf(3.0, great.size()))
+   moving.add_child(m)
   for j in r.built[k].size():
-   if r.built[k][j] == "Filament gate":
-    var gate = craft("gate", tone)
-    gate.scale = Vector3.ONE * 5.0
-    gate.position = cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 4, 0)
-    moving.add_child(gate)
+   if not R.STRUCTURES.has(r.built[k][j]): continue
    var s = badge(sim.Emblems.of(R.STRUCTURES[r.built[k][j]][7]), tone.lightened(0.4), 0.00028, 60 + 70 * j)
    s.position = cosmos.galaxies[cosmos.find(k)].pos
    moving.add_child(s)
@@ -134,6 +138,20 @@ func refresh_marks():
   home_.position = cosmos.galaxies[cosmos.find(k)].pos
   moving.add_child(home_)
  ships()
+ var W = sim.Tempests
+ for e in W.all(sim):
+  if e.scale != "galactic" or cosmos.find(e.place) < 0 or not W.seen(sim, sim.p, e): continue
+  var row = W.KINDS[e.kind]
+  var m = flare(24.0 if W.raging(sim, e) else 13.0, Color(Color(row[10]), 0.6 if W.raging(sim, e) else 0.3))
+  m.position = cosmos.galaxies[cosmos.find(e.place)].pos
+  moving.add_child(m)
+  m.add_child(badge("../production/" + row[9], Color(row[10]), 0.0004, -80))
+ for k in sim.Finds.marvels(sim):
+  if cosmos.find(k) < 0 or not sim.p.get("stars", {}).get("charted", {}).has(k): continue
+  var row = sim.Finds.MARVELS[sim.Finds.marvel(sim, k)]
+  var s = badge("../production/" + row[3], Color(row[4]), 0.00034, -110)
+  s.position = cosmos.galaxies[cosmos.find(k)].pos
+  moving.add_child(s)
 
 func refresh():
  if cosmos and sim: build_web(cosmos, sim)

@@ -59,6 +59,11 @@ var system = StarSystem.new()
 const Marvels = preload("res://src/marvels.gd")
 const Starkinds = preload("res://src/starkinds.gd")
 const Aliens = preload("res://src/aliens.gd")
+const Starfolk = preload("res://src/starfolk.gd")
+const Shadows = preload("res://src/shadows.gd")
+const Tempests = preload("res://src/tempests.gd")
+const Finds = preload("res://src/finds.gd")
+const Outset = preload("res://src/outset.gd")
 ## The worlds of other stars, worked out when somebody first looks.
 var suns = {}
 func sky(name):
@@ -76,6 +81,14 @@ func star_of(place):
  var s = sky_of(place)
  return galaxy.systems[galaxy.home].name if s.own else s.star.name
 var galaxy = Galaxy.new()
+## Its stars are laid out the first time anyone looks inside.
+func enter_galaxy(gal):
+ var i = cosmos.find(gal)
+ if i <= 0 or gal in galaxy.entered: return
+ galaxy.enter(gal, cosmos.galaxies[i].kind, world.world_seed)
+ if not options.has("inside"): options.inside = []
+ if gal not in options.inside: options.inside.append(gal)
+ Starfolk.muster(self)
 var industry = Industry.new()
 var world = Planet.new()
 var lore = Knowledge.new()
@@ -469,7 +482,7 @@ var speed = 1
 var uid = 0
 var sandbox = false
 ## New-game options. civs: leader per seat; difficulty scales AI output; victories lists enabled paths.
-const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true}
+const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true, "outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
 var options = DEFAULTS.duplicate(true)
 
 func setup(s, civ, human_count, pace = 1, opts = {}):
@@ -544,6 +557,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  Wildlife.populate(self)
  active = 0
  p = players[0]
+ Outset.begin(self)
 
 ## With true-time starts a people enters history when it did in ours. The game opens in the first
 ## player's own era; those who come later arrive with what the world already knows.
@@ -605,10 +619,10 @@ func awaken(f):
 ## The calendar runs from the last ice age to the stars, slowing as history quickens.
 const CALENDAR = [[0.0, -12000], [0.10, -8000], [0.18, -5000], [0.26, -3000], [0.34, -1200], [0.42, 1], [0.50, 600], [0.57, 1100], [0.64, 1450], [0.71, 1700], [0.78, 1850], [0.85, 1960], [0.91, 2060], [0.96, 2300], [1.0, 3000]]
 func span():
- var limit = options.get("turn_limit", 320)
+ var limit = options.get("span", options.get("turn_limit", 320))
  return float(limit if limit > 0 else 320)
 func year(at = -1):
- var f = clampf((turn if at < 0 else at) / span(), 0.0, 1.6)
+ var f = clampf((turn if at < 0 else at) / span(), 0.0, 4.0)
  for k in range(1, CALENDAR.size()):
   if f <= CALENDAR[k][0] or k == CALENDAR.size() - 1:
    var a = CALENDAR[k - 1]
@@ -881,6 +895,7 @@ func post_at(id):
  return null
 
 func label(id):
+ if id >= statecraft.FAR: return galaxy.polities[id - statecraft.FAR].name
  return CIVS[players[id].civ][0] if id < players.size() else posts[id - players.size()].label
 
 func has(tech, f = null):
@@ -2460,6 +2475,7 @@ func provoke(id):
  if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
 
 func diplomacy(id, choice, approved = false):
+ if id >= statecraft.FAR: return Starfolk.treat(self, p, galaxy.polities[id - statecraft.FAR].name, choice)
  if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
  var f = players[id] if id < players.size() else null
  if f and id >= humans and not approved and choice in ["Exchange maps", "Trade pact", "Alliance", "Make peace", "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord", "Ultimatum", "Peace with reparations", "Vassalage"]:
@@ -2603,6 +2619,7 @@ func diplomacy(id, choice, approved = false):
    if f:
     p.seen.merge(f.seen)
     f.seen.merge(p.seen)
+   elif posts[id - players.size()].has("star"): Starfolk.chart(self, p, posts[id - players.size()])
    else: see(p, posts[id - players.size()].at, 6)
  if f:
   f.opinion[p.id] = p.opinion[id]
@@ -3724,6 +3741,7 @@ func voyage_check(kind, target):
  var sys = galaxy.systems[i]
  if kind != "Warp probe":
   if sys.habitable < 1: return "No habitable world known there"
+  if galaxy.systems[i].has("in"): return "Too far for a voyage from home. Send a craft of the galactic age"
   if not st.probed.has(target) and kind == "Warp colony": return "Survey it with a warp probe first"
  if p.stock.get("Components", 0) < v[1]: return "Needs %d spacecraft components" % v[1]
  return ""
@@ -3788,11 +3806,20 @@ func settle_check(s, tile = -1):
  if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf"]: return "Nowhere to land here"
  if not breathable(p, name) and not has("Engineered Biospheres") and not worlds(p).get(name, {}).get("patch", {}).get(tile, {}).get("dome", false): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
  if not sky_of(name).own and Realms.natives(self, p, star_of(name)): return "Another people lives here"
- for o in players: if o.id != p.id and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s already settled this place" % label(o.id)
+ for o in players: if o.id != p.id and o.id in p.war and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s lives here, and you are at war" % label(o.id)
  var wd = worlds(p).get(name, {"habitats": []})
  if wd.habitats.size() >= 6: return "%s has room for no more than 6 towns" % name
  if tile in wd.habitats: return "A town already stands here"
+ var others = neighbors(name)
+ if wd.habitats.size() + others.size() >= 9: return "%s is full. %d towns of other peoples stand here" % [name, others.size()]
+ if tile in others: return "A town of %s stands here" % label(others[tile])
  return ""
+
+## Towns of the other players on a world, by tile. A planet can be shared.
+func neighbors(name):
+ var out = {}
+ for o in players: if o.id != p.id and o.has("space"): for t in o.space.get("worlds", {}).get(name, {}).get("habitats", []): out[t] = o.id
+ return out
 
 func settle_world(s, tile):
  var why = settle_check(s, tile)
@@ -4501,7 +4528,7 @@ func finish_player():
 		# A path wins only when its conditions hold for three of the people's turns in a row.
   if not p.has("streak"): p.streak = {}
   for row in standings(p):
-   var held = turn >= Life.DATA.first_claim and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
+   var held = turn >= Life.DATA.first_claim + options.get("outset_turn", 0) and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
    p.streak[row[0]] = p.streak.get(row[0], 0) + 1 if held else 0
    if held and p.streak[row[0]] == 1: log_event(p.id, "%s victory within reach   ·   hold it for three turns" % row[0])
    if p.streak[row[0]] >= 3:
@@ -4575,6 +4602,7 @@ func play_round():
    omens()
    hazards.play_round(self)
    Strata.survey(self)
+   Starfolk.round_(self)
    Wildlife.play_round(self)
    Hordes.play_round(self)
    var srng = RandomNumberGenerator.new()
@@ -4686,6 +4714,7 @@ func apply_state(a):
  galaxy.aliens = options.get("aliens", true) if options is Dictionary else true
  galaxy.generate(world.world_seed)
  cosmos.generate(world.world_seed)
+ if options is Dictionary: for gal in options.get("inside", []).duplicate(): enter_galaxy(gal)
  Doom.restore(self)
  Strata.migrate(self)
  for who in players:

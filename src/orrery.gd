@@ -98,7 +98,7 @@ func home_paint(mat):
     var lon = TAU * (x + 0.5) / wide
     var v = Vector3(sin(lon) * sin(lat), cos(lat), cos(lon) * sin(lat))
     # A ragged edge, so that the hexagons do not show from space.
-    v = (v + Vector3(sin(v.y * 71.0 + v.z * 37.0), sin(v.z * 67.0 + v.x * 41.0), sin(v.x * 73.0 + v.y * 43.0)) * w.spacing * 0.22).normalized()
+    v = (v + Vector3(sin(v.y * 71.0 + v.z * 37.0), sin(v.z * 67.0 + v.x * 41.0), sin(v.x * 73.0 + v.y * 43.0)) * w.spacing * 0.1).normalized()
     id = w.locate(v, id)
     img.set_pixel(x, y, tones[id])
     var up = steps[id]
@@ -358,7 +358,6 @@ func spot_of(name, turn):
 func size_of(name): return (nodes[name].get_meta("wide", SUN) if nodes.has(name) else SUN) * 1.25 if name == system.key else nodes[name].get_meta("wide", 0.2) if nodes.has(name) else 0.3
 
 ## Everything people have put into space: stations, collectors, shields, fleets, probes and tugs.
-const PARTS = {"Orbital battery": "battery", "Asteroid mine": "mine", "Surface mine": "mine", "Cloud scoop": "scoop", "Ice drill": "scoop", "Antimatter ring": "synchrotron", "Solar collector": "collector", "Orbital shipyard": "station", "Orbital habitat": "station", "Fuel depot": "ship", "Belt foundry": "station", "Ice observatory": "probe", "Radiation shield": "collector"}
 var riders = []
 func furnish():
  for c in moving.get_children(): c.queue_free()
@@ -383,10 +382,10 @@ func furnish():
   var tone = Color(sim.CIVS[f.civ][7])
   var r = R.state(f)
   var known = func(place): return mine or place == system.key or place == system.home_body() or sim.p.space.probed.has(place)
-  for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.16)
+  for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.08)
   if system.own and mine:
-   if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.18)
-   if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.1)
+   if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.08)
+   if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.06)
   for place in r.built:
    if place == name:
     for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(named(monument(k, system.ring_at if k == "Ringworld" and system.ring_at > 0.0 else nodes[system.key].get_meta("wide", SUN), tone), k), system.key)
@@ -401,12 +400,12 @@ func furnish():
      var m = named(monument(k, size_of(place) * (0.45 if out else 1.07), tone), k)
      moving.add_child(m)
      riders.append({"node": m, "place": place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
-    else: hang.call(craft(PARTS.get(k, "station"), tone), place, 0.3 if place == system.key else 0.17)
+    else: hang.call(named(craft(Shipwright.WORKS.get(k, Shipwright.PARTS.get(k, "station")), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
    var frame = craft("station", Color("ffdc78"))
    frame.add_child(badge(sim.Emblems.of(sim.title(j.kind)), Color("ffdc78"), 0.0003, 70))
-   hang.call(frame, j.place, 0.12)
+   hang.call(frame, j.place, 0.06)
   for s in r.fleet:
    if s.scale != "planetary" or not nodes.has(s.at) or not (known.call(s.at) or s.to and known.call(s.to)): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
@@ -414,10 +413,10 @@ func furnish():
    ship.add_child(badge(sim.Emblems.of(s.unit.kind), Color("ff8a70") if f.id in sim.p.war else tone.lightened(0.35), 0.0003, 70))
    if hurt: ship.add_child(flare(0.9, Color(1.0, 0.45, 0.2, 0.5)))
    crew[s.unit.uid] = ship
-   if not s.to: hang.call(ship, s.at, 0.2)
+   if not s.to: hang.call(ship, s.at, 0.09)
    else:
     moving.add_child(ship)
-    ship.scale = Vector3.ONE * 0.24
+    ship.scale = Vector3.ONE * 0.11
     var burn = flare(1.1, Color(0.55, 0.85, 1.0, 0.95))
     burn.position = Vector3(0, 0, 0.6)
     ship.add_child(burn)
@@ -428,7 +427,7 @@ func furnish():
    if not nodes.has(m.target): continue
    var probe = craft("probe", tone)
    moving.add_child(probe)
-   probe.scale = Vector3.ONE * 0.2
+   probe.scale = Vector3.ONE * 0.1
    probe.add_child(badge(sim.Emblems.of("Satellite"), Color("ffdc78"), 0.00026, 70))
    riders.append({"node": probe, "trip": [system.home_body(), m.target, m.launched, m.arrive]})
    path(system.home_body(), m.target, m.launched, m.arrive, Color("ffdc78"))
@@ -437,7 +436,7 @@ func furnish():
    var home = system.home_body()
    var tug = craft("ship", tone)
    moving.add_child(tug)
-   tug.scale = Vector3.ONE * 0.22
+   tug.scale = Vector3.ONE * 0.1
    tug.add_child(badge(sim.Emblems.of(w.kind), Color("ffdc78"), 0.0003, 70))
    var since = w.get("since", w.due - R.PROJECTS[w.kind][5])
    if w.kind in ["Asteroid capture", "Comet harvest"]:
@@ -459,6 +458,31 @@ func furnish():
    var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
    moving.add_child(shell)
    riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+ # Corsairs and others who fly between these worlds, what is about to befall them, and marvels.
+ for who in sim.Starfolk.ours(sim, "planetary"): for x in sim.Starfolk.row(sim, who).fleet:
+  if not nodes.has(x.at): continue
+  var tone = Color(sim.Starfolk.row(sim, who).color)
+  var ship = Node3D.new()
+  ship.add_child(stranger(who, x.unit.kind, tone))
+  ship.add_child(badge(sim.Emblems.of(x.unit.kind), Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, who) else tone.lightened(0.4), 0.0003, 70))
+  if not x.to: hang.call(ship, x.at, 0.09)
+  elif nodes.has(x.to):
+   moving.add_child(ship)
+   ship.scale = Vector3.ONE * 0.11
+   riders.append({"node": ship, "trip": [x.at, x.to, x.since, x.due]})
+   path(x.at, x.to, x.since, x.due, tone)
+ for e in sim.Tempests.all(sim): if e.scale == "planetary" and nodes.has(e.place) and sim.Tempests.seen(sim, sim.p, e):
+  var row = sim.Tempests.KINDS[e.kind]
+  var sign_ = Node3D.new()
+  if sim.Tempests.raging(sim, e): sign_.add_child(flare(size_of(e.place) * 9.0 + 1.0, Color(Color(row[10]), 0.7)))
+  sign_.add_child(badge("../production/" + row[9], Color(row[10]), 0.0004, -80))
+  moving.add_child(sign_)
+  riders.append({"node": sign_, "place": e.place, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
+ if system.own: for place in sim.Finds.marvels(sim): if nodes.has(place) and sim.p.space.probed.has(place):
+  var row = sim.Finds.MARVELS[sim.Finds.marvel(sim, place)]
+  var sign_ = badge("../production/" + row[3], Color(row[4]), 0.0003, -110)
+  moving.add_child(sign_)
+  riders.append({"node": sign_, "place": place, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
  # Whoever lives here has ships of their own, once they have learned to build them.
  var q = sim.Aliens.of(sim, name)
  var seat = system.bodies.filter(func(b): return b.get("living", false))
@@ -490,7 +514,7 @@ func between(a, b, since, due, turn):
  var f = clampf((turn - since) / maxf(0.01, due - since), 0.0, 1.0)
  var from = spot_of(a, since)
  var to = spot_of(b, due)
- var side = Vector3(from.z - to.z, 0, to.x - from.x) * 0.22
+ var side = Vector3(from.z - to.z, 0, to.x - from.x) * 0.1
  var mid = (from + to) / 2.0 + side + Vector3(0, from.distance_to(to) * 0.08, 0)
  return from.lerp(mid, f).lerp(mid.lerp(to, f), f)
 

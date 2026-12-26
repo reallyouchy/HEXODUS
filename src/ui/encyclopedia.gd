@@ -92,8 +92,9 @@ A city can do this again and again."), "", ["mesh", k])
    add.call(5, "Barbarians", k, [["Strength", str(e[0])], ["Health", str(e[1])]], "Camps appear in open country that no people can see, grow from huts to a stronghold and send out bands. Bands rob, burn farms, take gold and may break their word. A town they storm is razed, though a people's last town is only sacked.", "", ["pic", "../production/rebel"])
    continue
   add.call(3, "Wild animals", k, [["Strength", str(e[0])], ["Health", str(e[1])], ["Food", str(e[2])], ["Lives in", ", ".join(e[7])]], "Flees from people." if e[5] == "flee" else ("Dangerous when it is near." + (" A beast of the ice age: it dies out as the stone ages end." if k in sim.Wildlife.ICE_AGE else "")), LIFE.get(k, ""), ["mesh", "~" + k])
- for k in sim.hazards.KINDS:
-  var e = sim.hazards.KINDS[k]
+ var all_ = sim.hazards.catalog()
+ for k in all_:
+  var e = all_[k]
   add.call(3, "Disasters", k, [["Strikes", e.note], ["Softened by", e.guard]], "Harm: %s.\nGift: %s." % [e.harm, e.gift])
  # Resources
  for k in sim.Works.RES:

@@ -37,8 +37,9 @@ func _draw():
    var k = size.y / 2.0 / 50000.0
    var flat = Vector2(size.x / size.y * 0.92, 1.0)
    var home = sim.galaxy.systems[sim.galaxy.home].name
-   for s in sim.galaxy.systems:
-    var at = mid + Vector2(s.pos.x, s.pos.z) * k * flat
+   for s in sim.galaxy.inside(view.gal):
+    var p = view.at_star(s) * 1000.0
+    var at = mid + Vector2(p.x, p.z) * k * flat
     var own = sim.Realms.held(sim, f, s.name)
     draw_circle(at, 2.6 if own else 1.3, Color("7deedb") if own else (Color(0.9, 0.94, 1.0, 0.85) if f.stars.probed.has(s.name) else Color(0.6, 0.7, 0.85, 0.4)))
     spots.append([at, s.name])
@@ -57,6 +58,11 @@ func _draw():
  for o in sim.players: if o.has("realm") and (o.id == f.id or o.id in f.war): for s in o.realm.fleet:
   if s.scale != {"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic"): continue
   for e in spots: if e[1] == s.at: draw_rect(Rect2(e[0] + Vector2(4, -6), Vector2(4, 4)), Color("ffdc78") if o.id == f.id else Color("ff6a50"))
+ var scale_ = {"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic")
+ for n in sim.Starfolk.ours(sim, scale_): if sim.Starfolk.known(sim, f, n):
+  var row = sim.Starfolk.row(sim, n)
+  for e in spots: if e[1] in row.stars or e[1] == row.seat: draw_arc(e[0], 3.6, 0, TAU, 16, Color(row.color), 1.3, true)
+ for t in sim.Tempests.all(sim): if t.scale == scale_ and sim.Tempests.seen(sim, f, t): for e in spots: if e[1] == t.place: draw_arc(e[0], 8.0, 0, TAU, 24, Color(sim.Tempests.KINDS[t.kind][10]), 2.0, true)
  for e in spots: if e[1] == view.selected: draw_arc(e[0], 7.0, 0, TAU, 24, Color("ffdc78"), 1.5, true)
  for k in r.raid: for e in spots: if e[1] == k: draw_arc(e[0], 9.0, 0, TAU, 24, Color("ff5a40"), 1.5, true)
 

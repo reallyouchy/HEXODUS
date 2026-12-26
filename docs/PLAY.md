@@ -18,7 +18,19 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Units in space.** Every space age has its own craft, from the Orbital fleet and Mass driver barge to the Pathfinder and Colony ark, and on to the Rift scout, Galaxy seeder and Void dreadnought. Take one in hand and its actions stand at the bottom middle. Rings show how far one leg reaches and how far its guns fire. Point at a place to see the way there, then right-click to go or to attack.
 - **People and sieges.** Settled places grow, choose what they work at, and can be besieged and taken.
 - **Great weapons are units.** Build one at a shipyard and keep a warship or a battery beside it before it can fire. Using one on another people is an act of war.
-- **Debug.** F12 opens a panel on every space map.
+- **The same peoples, the same rules.** Free ports are city states and corsairs are barbarian clans, in the same list as those on the ground: gifts, favors, a suzerain, hired ships, tribute, raids and war all work as you know them. Alien empires give an audience like any ruler, with an embassy first and then maps, trade, non-aggression, research, defense and alliance. An answer takes as long as light does. Sanctions and a denouncement still make a war a formal one. Choose a place on a map and press Speak with, or click a face in the council.
+- **Tribute.** It buys 10 turns, and some clans take it and break their word. This holds for clans on the ground too.
+- **Spies.** Agents take the same missions from the same Intelligence window against empires, ports and clans. Two later discoveries train two more. An empire that catches one holds them for 20 turns or until you pay. Those who dislike you spy back, and counter-intelligence catches them.
+- **One list of disasters.** Those of space stand beside earthquakes and floods in the encyclopedia and the table of grades, strike at three grades, and warn you in the same stack of notices at the right, on the ground and on every space map. A click goes there. The disaster setting, the climate pact and planetary defense count for them too.
+- **Sizes.** Units and works stand small beside worlds, stars and galaxies, and every work is there as a model.
+- **Craft classes.** Escorts beat raiders and carriers, raiders beat siege craft and take beaten ships as prizes, line ships beat escorts and raiders, carriers beat line and siege craft, siege craft beat line ships. The odds shown before a fight count this. Tenders mend whatever is beside them.
+- **Gates.** World gates, star gates and filament gates join in one turn whatever other gates of the same kind you hold. A star gate also reaches a star in another galaxy.
+- **Other galaxies.** Chart a galaxy or send a craft there, then travel in. Each has its own shape, stars, worlds and peoples.
+- **Disasters.** Meteors, quakes, comets, ion storms, plagues, supernovae, quasar flares and more. Observatories warn sooner, shields cut the harm to a third, and some leave something useful.
+- **Discoveries and marvels.** The first craft to reach some places finds derelicts, archives or refugees. Marvels pay whoever holds the place where they stand.
+- **Shared worlds.** Several players can have towns on one planet or colonies round one star, unless they are at war.
+- **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
+- **Debug.** F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
 ## New in 0.45.5
 
@@ -56,7 +68,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Power and water.** Power lines join cities into a grid that shares what its stations make. Water mains carry fresh water to a dry city.
 - **Fuel.** Helium-3 feeds fusion plants and lets a fleet leave without waiting for a launch window. Antimatter feeds reactors, moves fleets between stars and arms the heaviest bombardment.
 - **Space played like the ground.** The Space button drops down the views: planet, star system, galaxy and universe. Click a place: its production list opens on the left, its stores on the right, and the ship in hand has its orders at the bottom. A right click sends it. Each view has a small map.
-- **Stores of their own.** Every world keeps its own goods. Merchants built in space carry them along routes, and the route shows what it will bring before you confirm.
+- **Stores of their own.** Every world keeps its own goods. Merchants built in space carry them along routes, starting from one of your settlements. Select the merchant, point at a place marked in gold to see what the route would bring, and click it to start.
 - **Settlers in space.** Build a settler in a world's production list, send it, choose the ground and land. Where the air is bad the town stands under a dome.
 - **Any ground.** You can go down to every solid world and moon, even bare ones. Later technologies shape air, climate, water, life and ground: one region at a time, then a whole world, then stars and giants.
 - **Great weapons.** Space laser, orbital strike, disaster engine, asteroid, antimatter bomb, world breaker, nova bomb, black hole weapon and galaxy breaker. The largest have a scene of their own and leave ruins on the map. Your home world, star and galaxy cannot be destroyed.

@@ -14,6 +14,17 @@ All of these ran again after the change to bodies with depth, except `coverage`.
 
 Not checked: the rest of the `tests/test.sh` list, how fast the new galaxies and gas draw on a real graphics card, a Windows run, multiplayer, and the balance of what alien wonders give.
 
+# Space as the same game, second pass
+
+| Check | Result |
+| --- | --- |
+| `frontier` (new) | A galactic start with a world each: powers, diplomacy, a den burned, a shared world, another galaxy entered, a star gate used, all 15 disasters, discoveries, 36 turns, save and load. The pictures were looked at |
+| `frontier`, joined systems | Gifts, suzerain, favor, tribute and its betrayal, hired ship and raid with small powers in space; embassy, sanctions, denouncement and war with an empire; every spy mission, capture, ransom and spies who come back; a computer ruler sends an agent |
+| `space`, `stars`, `suzerain`, `intrigue`, `compile` | Pass. `statecraft` stops at the same line (21) as before this work |
+| Home galaxy | For four seeds, the same stars and the same first six peoples as before |
+
+Not checked: a real graphics card, Windows, multiplayer, a whole campaign, and the balance of the new craft, works and starts.
+
 # Alien worlds and space wonders, on top of 0.45.5
 
 | Check | Result |

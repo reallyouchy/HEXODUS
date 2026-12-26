@@ -5,7 +5,8 @@ extends RefCounted
 const Kindred = preload("res://src/kindred.gd")
 const BASES = ["Strider", "Winged", "Cephalid", "Mantid", "Saurian", "Fungal", "Crystalline", "Colossus"]
 const TRAITS = {"Strider": "tall walkers with long limbs", "Winged": "light-boned fliers of high places", "Cephalid": "many-armed swimmers who learned the shore", "Mantid": "armored builders with folded arms",
- "Saurian": "heavy, patient and long-lived", "Fungal": "one mind in many bodies", "Crystalline": "slow growths that think in light", "Colossus": "giants from a heavy world"}
+ "Saurian": "heavy, patient and long-lived", "Fungal": "one mind in many bodies", "Crystalline": "slow growths that think in light", "Colossus": "giants from a heavy world",
+ "Radial": "fivefold bodies that face every way at once", "Myriapod": "long-backed diggers with a hundred hands", "Floater": "drifters of the high clouds, light as breath", "Swarm": "small bodies past counting that agree to be someone", "Machine": "made minds that outlived their makers", "Rooted": "slow walking wood that remembers centuries", "Shelled": "travellers who carry their houses", "Serpent": "coiled and hooded, patient in all things"}
 ## What a living world sends home, each the like of something on Earth: [name, what it is like, kind of biome]
 const GOODS = [["cattle", "Cattle", "grassland"], ["spice", "Spices", "jungle"], ["sweetener", "Sugar", "savannah"], ["silk", "Silk", "forest"], ["incense", "Incense", "desert"], ["furs", "Furs", "tundra"],
  ["pearls", "Pearls", "reef"], ["wine", "Wine", "hills"], ["amber", "Amber", "taiga"], ["dyes", "Dyes", "coast"], ["ivory", "Ivory", "plains"], ["cocoa", "Cocoa", "rainforest"]]
@@ -136,6 +137,7 @@ static func exotics(sim, f):
 static func species(sim, q):
  var r = rng(sim, q.name, "folk")
  var base = BASES[r.randi() % BASES.size()]
+ if q.has("base"): base = q.base
  var h = r.randf()
  return {"base": base, "skin": Color.from_hsv(h, r.randf_range(0.22, 0.5), r.randf_range(0.42, 0.74)), "trim": Color.from_hsv(fposmod(h + r.randf_range(0.36, 0.62), 1.0), r.randf_range(0.42, 0.66), r.randf_range(0.4, 0.68)), "bone": Color.from_hsv(r.randf_range(0.07, 0.15), r.randf_range(0.12, 0.45), r.randf_range(0.74, 0.92)), "eyes": [1, 2, 2, 3, 4, 6][r.randi() % 6], "arms": [2, 2, 4, 6][r.randi() % 4], "crest": r.randi() % 4,
   "tall": r.randf_range(0.85, 1.2), "wide": r.randf_range(0.85, 1.25), "eye": Color.from_hsv(r.randf(), 0.7, 1.0), "seed": r.randi() % 1000}
@@ -163,6 +165,9 @@ static var shapes = {}
 static func shape(k):
  if shapes.is_empty():
   var scene = preload("res://art/aliens.glb").instantiate()
+  for m in scene.get_children(): if m is MeshInstance3D: shapes[str(m.name).replace("_", " ")] = m.mesh
+  scene.free()
+  scene = preload("res://art/peoples.glb").instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: shapes[str(m.name).replace("_", " ")] = m.mesh
   scene.free()
  return shapes[k]

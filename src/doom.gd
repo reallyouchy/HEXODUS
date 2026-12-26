@@ -141,7 +141,8 @@ static func ground(sim, f, k, c, storm, word):
 static func unmake(sim, f, k, place):
  var R = sim.Realms
  var star = ARMS[k][3] == "Star"
- var gone = func(p): return p == place or star and str(p).begins_with(place + " ")
+ var all = ARMS[k][3] == "Galaxy"
+ var gone = func(p): return p == place or star and str(p).begins_with(place + " ") or all and sim.galaxy.place_of(str(p).get_slice(" ", 0)) == place
  for g in sim.players:
   var hit = false
   if g.has("realm"):
