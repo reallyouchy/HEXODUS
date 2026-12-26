@@ -189,7 +189,7 @@ func cost_text(name): return "%d science" % price(name)
 ## What a discovery costs in science, and nothing else. Early ones take a small band a turn or two; the last
 ## ones ask a great nation's whole output for several turns.
 const EARLY = {"Hunting & Gathering": 2, "Stone Tools": 3, "Fire": 4}
-const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 470, 560, 1600, 2540, 4440, 4800, 7600]
+const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 480, 560, 1600, 2540, 4530, 4800, 7600]
 func price(name):
  if EARLY.has(name): return EARLY[name]
  var n = nodes[name]
@@ -281,29 +281,41 @@ func advance(sim, f):
   found.append(goal)
  return found
 
-## The whole tree on one page. Every age is a lane, every requirement of the same age moves a card right, and no
-## column holds more rows than the height of the window shows.
+## The whole tree on one page. Every age is a lane, every requirement of the same age moves a card right, and every
+## card hangs on its first requirement, so that each branch (medicine, mathematics, art, faith) runs on as a band of its
+## own and no two branches cross. A line that only passes a column needs far less height than a card.
 const COLUMN = 184.0
-const ROW = 112.0
 const GAP = 36.0
-const ROWS = 8
-const STACK = 5
+const STACK = 3
+const TOP = 52.0
+const TALL = 996.0
+const LINE = 10.0
 var chart = {}
 
 func layout():
  if chart: return chart
  var column = {}
  var lanes = []
- var edge = 0
+ var wide = 0
  for age in nodes[order[-1]].age + 1:
-  var width = stand(age, edge, column)
-  lanes.append([age, edge * COLUMN + GAP * age, width * COLUMN + GAP])
-  edge += width
- var stem = stems(column, edge)
- var row = settle_rows(column, stem, edge)
+  var width = stand(age, wide, column)
+  lanes.append([age, wide * COLUMN + GAP * age, width * COLUMN + GAP])
+  wide += width
+ var x_of = {}
+ for name in order: x_of[column[name]] = (column[name] + 0.5) * COLUMN + GAP * (nodes[name].age + 0.5) - 32
+ var bands = branches(column)
+ # What stands in each column, from top to bottom: the cards, and the lines on their way to a later column.
+ var stacks = []
+ for c in wide: stacks.append([])
+ for name in bands: for c in range(column[nodes[name].needs[0]] + 1 if nodes[name].needs else 0, column[name] + 1): stacks[c].append(name)
+ var bends = fit_bands(bands, stacks, column)
+ var level = settle_bands(bands, stacks, column, bends)
  var pos = {}
- for name in order: pos[name] = Vector2((column[name] + 0.5) * COLUMN + GAP * (nodes[name].age + 0.5) - 32, 52 + ROW * row[name])
- chart = {"pos": pos, "lanes": lanes, "stem": stem, "turn": turns_of(pos, stem), "size": Vector2(lanes[-1][1] + lanes[-1][2], 48 + ROW * ROWS)}
+ var low = 0.0
+ for name in order:
+  pos[name] = Vector2(x_of[column[name]], TOP + level[name][column[name]])
+  low = maxf(low, pos[name].y + bottom(name) + 6)
+ chart = {"pos": pos, "lanes": lanes, "paths": paths_of(bands, column, level, x_of), "size": Vector2(lanes[-1][1] + lanes[-1][2], low)}
  return chart
 
 ## Gives the discoveries of one age their columns, from "edge" on, those with the longest way still to go first.
@@ -324,131 +336,171 @@ func stand(age, edge, column):
   at += 1
  return at - edge
 
-## The last column that the line out of each discovery has to reach.
-func reach(column, stem):
- var far = {}
- for name in stem: far[stem[name]] = maxi(far.get(stem[name], 0), column[name])
- return far
+## Every discovery in the order in which the branches lie on the page, from top to bottom. The branch that reaches
+## furthest goes straight on from its parent; Data.FORKS tells which of the others part from it upward and which downward.
+func branches(column):
+ var kids = {}
+ for name in order: kids[name] = []
+ for name in order: if nodes[name].needs: kids[nodes[name].needs[0]].append(name)
+ var reach = {}
+ var size = {}
+ for i in range(order.size() - 1, -1, -1):
+  var name = order[i]
+  reach[name] = column[name]
+  size[name] = 1
+  for k in kids[name]:
+   reach[name] = maxi(reach[name], reach[k])
+   size[name] += size[k]
+ var out = []
+ var walk = func(name, again):
+  var row = Data.FORKS.get(name, []).filter(func(k): return k in kids[name])
+  for k in kids[name]: if k not in row: row.append(k)
+  var main = 0
+  for i in row.size(): if reach[row[i]] > reach[row[main]] or reach[row[i]] == reach[row[main]] and size[row[i]] > size[row[main]]: main = i
+  for i in main: again.call(row[i], again)
+  out.append(name)
+  for i in range(main, row.size()): again.call(row[i], again)
+ walk.call(order[0], walk)
+ return out
 
-func crowd(column, far, wide):
- var full = []
- full.resize(wide)
- full.fill(0)
- for name in column:
-  full[column[name]] += 1
-  for c in range(column[name] + 1, far.get(name, 0)): full[c] += 1
- return full
+## Where a card with its name ends, measured from its top. A long name takes two lines.
+func bottom(name): return 113.0 if name.length() > 23 else 89.0
 
-## The one requirement each card is joined to by a drawn line: the nearest, unless another keeps the columns emptier.
-## Where lines and cards together still outgrow the rows, the longest line is left out. Its card names the requirement.
-func stems(column, wide):
- var stem = {}
- for name in order:
-  for d in nodes[name].needs: if not stem.has(name) or column[d] > column[stem[name]]: stem[name] = d
- var weigh = func():
-  var sum = 0.0
-  for n in crowd(column, reach(column, stem), wide): sum += pow(n, 4)
-  for name in stem: sum += 0.01 * (column[name] - column[stem[name]]) + 3.0 * nodes[name].needs.find(stem[name])
-  return sum
- var best = weigh.call()
- for sweep in 3:
-  var before = best
-  for name in stem:
-   for d in nodes[name].needs:
-    var old = stem[name]
-    if d == old: continue
-    stem[name] = d
-    var sum = weigh.call()
-    if sum < best - 0.000001: best = sum
-    else: stem[name] = old
-  if best == before: break
- while true:
-  var far = reach(column, stem)
-  var full = crowd(column, far, wide)
-  var c = full.find_custom(func(n): return n > ROWS)
-  if c < 0: return stem
-  var longest = ""
-  for p in far: if column[p] < c and far[p] > c and (longest == "" or far[p] - column[p] > far[longest] - column[longest]): longest = p
-  if longest == "": return stem
-  for name in stem.keys(): if stem[name] == longest and column[name] == far[longest]: stem.erase(name)
+## How far the level of "b" has to lie below that of "a" where both stand in column c.
+func apart(a, b, c, column):
+ var from = bottom(a) + 6.0 if column[a] == c else 32.0 + LINE
+ return from if column[b] == c else from - 32.0
 
-## Rows for the cards. A card and the line that runs on from it hold one row, which nothing else enters. Starting next
-## to their requirements, cards trade places for as long as that makes the lines shorter or keeps them apart.
-func settle_rows(column, stem, wide):
- var far = reach(column, stem)
- var cards = []
- var lines = []
- for c in wide:
-  cards.append(order.filter(func(k): return column[k] == c))
-  lines.append(order.filter(func(k): return column[k] < c and far.get(k, 0) > c))
- var row = {}
- for c in wide:
-  var used = lines[c].map(func(k): return row[k])
-  for name in cards[c]:
-   var want = row[stem[name]] if stem.has(name) else ROWS / 2
-   var best = -1
-   for r in maxi(ROWS, used.size() + 1): if r not in used and (best < 0 or absi(r - want) < absi(best - want)): best = r
-   row[name] = best
-   used.append(best)
- var last = {}
- for name in order: last[name] = maxi(column[name], far.get(name, 0) - 1)
- # What the lines between one column and the next cost: their length, and every place where two of them meet.
- var tangle = func(c):
-  var cost = 0.0
-  var spans = {}
-  for name in cards[c]:
-   if not stem.has(name): continue
-   var a = row[stem[name]]
-   var b = row[name]
-   if a != b: cost += 1.0 + 0.8 * absi(a - b)
-   var span = spans.get_or_add(stem[name], [a, a])
-   span[0] = mini(span[0], b)
-   span[1] = maxi(span[1], b)
-  var from = spans.keys()
-  for i in from.size():
-   var a = spans[from[i]]
-   for j in range(i + 1, from.size()): if a[0] <= spans[from[j]][1] and spans[from[j]][0] <= a[1]: cost += 5.0
-   for k in lines[c]: if k != from[i] and a[0] < row[k] and row[k] < a[1]: cost += 1.5
-  return cost
- var touched = func(name, into):
-  for c in range(column[name], mini(last[name] + 2, wide)): into[c] = true
- var holders = func(r, name): return order.filter(func(k): return k != name and row[k] == r and last[k] >= column[name] and column[k] <= last[name])
- for sweep in 12:
-  var moved = false
-  for name in order:
-   for r in ROWS:
-    var old = row[name]
-    if r == old: continue
-    var there = holders.call(r, name)
-    if there.size() > 1 or there and holders.call(old, there[0]) != [name]: continue
-    var spots = {}
-    touched.call(name, spots)
-    if there: touched.call(there[0], spots)
-    var before = 0.0
-    for c in spots: before += tangle.call(c)
-    row[name] = r
-    if there: row[there[0]] = old
-    var after = 0.0
-    for c in spots: after += tangle.call(c)
-    if after < before - 0.000001: moved = true
-    else:
-     row[name] = old
-     if there: row[there[0]] = r
-  if not moved: break
- return row
+## The piece of a band that stands in column c. A band is one piece until it bends.
+func piece(name, c, bends): return name + "|%d" % bends[name].filter(func(k): return k <= c).size()
 
-## Where the line to each card turns up or down. Lines from different cards turn side by side, never on one another.
-func turns_of(pos, stem):
+## What each piece has to stay below: {piece: {piece above: [distance, column]}}, in order from the top.
+func holds(bands, stacks, column, bends):
+ var over = {}
+ for name in bands: for i in bends[name].size() + 1: over[name + "|%d" % i] = {}
+ for c in stacks.size():
+  for i in range(1, stacks[c].size()):
+   var a = piece(stacks[c][i - 1], c, bends)
+   var b = piece(stacks[c][i], c, bends)
+   var gap = apart(stacks[c][i - 1], stacks[c][i], c, column)
+   if not over[b].has(a) or over[b][a][0] < gap: over[b][a] = [gap, c]
+ return over
+
+## Straight bands push one another down like stairs. While that makes the page too tall, the band that links two such
+## steps over the widest stretch gets a bend. Returns the columns where each band changes its level.
+func fit_bands(bands, stacks, column):
+ var bends = {}
+ for name in bands: bends[name] = []
+ for turn in 200:
+  var over = holds(bands, stacks, column, bends)
+  var high = {}
+  var deepest = ""
+  for q in over:
+   high[q] = 0.0
+   for a in over[q]: high[q] = maxf(high[q], high[a] + over[q][a][0])
+   if deepest == "" or high[q] + bottom(q.get_slice("|", 0)) > high[deepest] + bottom(deepest.get_slice("|", 0)): deepest = q
+  if TOP + high[deepest] + bottom(deepest.get_slice("|", 0)) + 6 <= TALL: break
+  var best = []
+  var below = -1
+  var q = deepest
+  while over[q]:
+   var next = ""
+   for a in over[q]: if high[a] + over[q][a][0] == high[q]: next = a
+   var above = over[q][next][1]
+   if below >= 0 and above != below and (best.is_empty() or absi(above - below) > best[0]): best = [absi(above - below), q.get_slice("|", 0), (above + below + 1) / 2]
+   below = above
+   q = next
+  if best.is_empty(): break
+  bends[best[1]].append(best[2])
+  bends[best[1]].sort()
+ return bends
+
+## The level of every band in every column. Each piece moves toward the one before it and the one after it until the
+## lines run as straight as their neighbours allow.
+func settle_bands(bands, stacks, column, bends):
+ var over = holds(bands, stacks, column, bends)
+ var under = {}
+ for q in over: under[q] = {}
+ for q in over: for a in over[q]: under[a][q] = over[q][a][0]
+ var names = over.keys()
+ var y = {}
+ for q in names:
+  y[q] = 0.0
+  for a in over[q]: y[q] = maxf(y[q], y[a] + over[q][a][0])
+ var before = {}
+ var after = {}
+ for name in bands:
+  for i in range(1, bends[name].size() + 1): before[name + "|%d" % i] = name + "|%d" % (i - 1)
+  if nodes[name].needs: before[name + "|0"] = piece(nodes[name].needs[0], column[nodes[name].needs[0]], bends)
+ for q in before: after.get_or_add(before[q], []).append(q)
+ var floor_ = TALL - TOP - 6
+ var move = func(q, want):
+  var least = 0.0
+  var most = floor_ - bottom(q.get_slice("|", 0))
+  for a in over[q]: least = maxf(least, y[a] + over[q][a][0])
+  for b in under[q]: most = minf(most, y[b] - under[q][b])
+  y[q] = clampf(want, least, maxf(least, most))
+ var back = names.duplicate()
+ back.reverse()
+ for q in back: move.call(q, (y[q] + floor_) * 0.5)
+ for turn in 40:
+  for way in [names, back]:
+   for q in way:
+    var near = after.get(q, []).map(func(k): return y[k])
+    near.sort()
+    var ahead = (near[(near.size() - 1) / 2] + near[near.size() / 2]) * 0.5 if near else y[q]
+    # First the page finds its shape, then lines are drawn straight from the left.
+    if before.has(q): move.call(q, y[before[q]] if turn > 25 else (y[before[q]] + ahead) * 0.5)
+    else: move.call(q, ahead)
+ var level = {}
+ for name in bands:
+  level[name] = {}
+  for c in range(column[nodes[name].needs[0]] + 1 if nodes[name].needs else 0, column[name] + 1): level[name][c] = y[piece(name, c, bends)]
+ return level
+
+## The line that leads to each card, corner by corner. Lines that turn in the same gap turn side by side.
+func paths_of(bands, column, level, x_of):
  var gaps = {}
- for name in stem:
-  var from = gaps.get_or_add(pos[name].x, [])
-  if stem[name] not in from: from.append(stem[name])
- var turn = {}
- for name in stem:
-  var from = gaps[pos[name].x]
-  from.sort_custom(func(a, b): return pos[a].y < pos[b].y)
-  turn[name] = pos[name].x - 60.0 + (from.find(stem[name]) - (from.size() - 1) * 0.5) * 11.0
- return turn
+ for name in bands:
+  if nodes[name].needs.is_empty(): continue
+  var parent = nodes[name].needs[0]
+  var y = level[parent][column[parent]]
+  for c in range(column[parent] + 1, column[name] + 1):
+   var to = level[name][c]
+   if absf(to - y) > 0.5:
+    var key = [parent if c == column[parent] + 1 else name, signf(to - y)]
+    var run = gaps.get_or_add(c, {}).get_or_add(key, [y, y, y])
+    run[1] = minf(run[1], to)
+    run[2] = maxf(run[2], to)
+   y = to
+ # Of two lines that both go down, the lower one turns first. Of two that go up, the upper one does.
+ var turns_at = {}
+ for c in gaps:
+  var keys = gaps[c].keys()
+  var rank = {}
+  for a in keys:
+   rank[a] = 0
+   for b in keys:
+    if a[0] == b[0] or gaps[c][a][1] > gaps[c][b][2] + 4 or gaps[c][b][1] > gaps[c][a][2] + 4: continue
+    if gaps[c][b][0] > gaps[c][a][0] if a[1] > 0 else gaps[c][b][0] < gaps[c][a][0]: rank[a] += 1
+  var most = rank.values().max()
+  # Both ways out of one card start at the same corner.
+  for a in keys: turns_at[[c, a[0]]] = maxf(turns_at.get([c, a[0]], -INF), x_of[c] - 60.0 + (rank[a] - most * 0.5) * 11.0)
+ var out = {}
+ for name in bands:
+  if nodes[name].needs.is_empty(): continue
+  var parent = nodes[name].needs[0]
+  var y = level[parent][column[parent]]
+  var line = PackedVector2Array([Vector2(x_of[column[parent]] + 64, TOP + y + 32)])
+  for c in range(column[parent] + 1, column[name] + 1):
+   var to = level[name][c]
+   if absf(to - y) > 0.5:
+    var x = turns_at[[c, parent if c == column[parent] + 1 else name]]
+    line.append_array([Vector2(x, TOP + y + 32), Vector2(x, TOP + to + 32)])
+   y = to
+  line.append(Vector2(x_of[column[name]], TOP + y + 32))
+  out[name] = line
+ return out
 
 func suggest(sim, f):
  var ctx = context(sim, f)

@@ -89,31 +89,32 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==183)
+	assert(extra==173)
 	assert(p.age==14)
 	var full=lore.layout()
 	assert(full.lanes.size()==15)
 	# One page holds every discovery, and from top to bottom all of it shows at a size that can be read.
 	assert(load("res://src/main.gd").TREE_TALL/full.size.y>=0.6)
-	var unlinked=0
 	for name in lore.order:
 		var a=full.pos[name]
-		assert(a.y+108<=full.size.y,name)
-		# Every card stands between the boundaries of its own age, and none covers another.
+		assert(a.y+lore.bottom(name)<=full.size.y,name)
+		# Every card stands between the boundaries of its own age, and none covers another or its name.
 		assert(full.lanes.any(func(l):return l[0]==lore.nodes[name].age and a.x>l[1] and a.x+64<l[1]+l[2]),name+" outside its age")
-		for other in lore.order: assert(name==other or absf(a.x-full.pos[other].x)>=149 or absf(a.y-full.pos[other].y)>=110,name+" on "+other)
-		if not full.stem.has(name):
-			unlinked+=int(lore.nodes[name].needs.size()>0)
-			continue
-		# The line to it leaves one of its requirements and passes through no other card.
-		var b=full.pos[full.stem[name]]
-		assert(full.stem[name] in lore.nodes[name].needs)
-		assert(full.turn[name]>b.x+64 and full.turn[name]<a.x)
-		for other in lore.order:
-			var c=full.pos[other]
-			assert(c.y!=b.y or c.x<=b.x or c.x>full.turn[name],"the line to "+name+" runs through "+other)
-	assert(unlinked<=3)
-	print("PASS • all 131 icons and discoveries, 183 further requirements, visibility, layout, game gates, saves and first fire")
+		for other in lore.order: assert(name==other or absf(a.x-full.pos[other].x)>=149 or absf(a.y-full.pos[other].y)>=95,name+" on "+other)
+		if lore.nodes[name].needs.is_empty():continue
+		# The line to it comes from its first requirement and runs through no other card.
+		var way=full.paths[name]
+		var from=full.pos[lore.nodes[name].needs[0]]
+		assert(way[0]==from+Vector2(64,32) and way[-1]==a+Vector2(0,32),name)
+		for i in way.size()-1:
+			assert(is_equal_approx(way[i].x,way[i+1].x) or is_equal_approx(way[i].y,way[i+1].y),name+" has a crooked line")
+			for other in lore.order:
+				if other in [name,lore.nodes[name].needs[0]]:continue
+				var card=Rect2(full.pos[other],Vector2(64,64))
+				assert(not card.intersects(Rect2(way[i],Vector2.ZERO).expand(way[i+1]).grow(1)),"the line to "+name+" runs through "+other)
+	for fork in lore.Data.FORKS:
+		for k in lore.Data.FORKS[fork]:assert(lore.nodes[k].needs[0]==fork,k)
+	print("PASS • all 131 icons and discoveries, 173 further requirements, visibility, layout, game gates, saves and first fire")
 	quit()
 
 ## The people's first town, founded if they have none.

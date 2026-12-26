@@ -3409,7 +3409,7 @@ func knowledge():
    var sign_ = ui.panel(card, 32 - wide / 2.0, 71, wide, 22, ui.GOLD, ui.PALE, 4, false)
    ui.fit(ui.txt(sign_, words, 6, 0, wide - 12, 22, 15, ui.DARK, false, 1), wide - 12)
    ui.meter(card, 7, 54, 50, lore.done(p, name), ui.GOLD)
-  else: ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  else: ui.txt(card, name, -58, 67, 180, 48, 16, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   tree_cards[name] = [card, known, st[1]]
  # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
@@ -3544,20 +3544,24 @@ func draw_links(canvas, p):
   canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450") if lane[0] == p.age else Color("1c525a30" if lane[0] % 2 else "0c2c3430"))
   # The boundary between one age and the next.
   if lane[1] > 0: canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.55), 2.0)
- # The lines of the chosen card go on top. Its other requirements show only while it is chosen.
+ # The whole way that leads to the chosen card goes on top. Its other requirements show only while it is chosen.
+ var way = {}
+ var step = focus
+ while step != "":
+  way[step] = true
+  step = sim.lore.nodes[step].needs[0] if sim.lore.nodes[step].needs else ""
  for lit in [false, true]:
   for name in tree_cards:
    var b = tree_cards[name][0].position + Vector2(0, 32)
    for src in sim.lore.nodes[name].needs:
-    if (name == focus or src == focus) != lit: continue
-    var a = tree_cards[src][0].position + Vector2(64, 32)
-    if tree_map.stem.get(name, "") != src:
-     if lit: canvas.draw_dashed_line(a, b, ui.SEA, 2.0, 6.0)
+    var first = src == sim.lore.nodes[name].needs[0]
+    if (name == focus or src == focus or first and way.has(name)) != lit: continue
+    if not first:
+     if lit: canvas.draw_dashed_line(tree_cards[src][0].position + Vector2(64, 32), b, ui.SEA, 2.0, 6.0)
      continue
     var col = ui.PALE if lit else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
     if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
-    var x = tree_map.turn[name]
-    canvas.draw_polyline(PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b]), col, 2.0, true)
+    canvas.draw_polyline(tree_map.paths[name], col, 3.0 if lit else 2.0, true)
 
 func tree_filter_hidden(name):
  var p = sim.p
