@@ -3472,8 +3472,9 @@ func knowledge():
   if going: fill = Color("2f8286")
   var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
   # Locked discoveries are grey until their requirements are met.
-  if look in ["open", "future"] and not going: fill = Color("2a2e31") if look == "open" else Color("222527")
-  if look in ["open", "future"] and not going: edge = Color("5d6366") if look == "open" else Color("44494c")
+  # A soft grey, light enough to read, as the teal of the earlier trees was.
+  if look in ["open", "future"] and not going: fill = Color("4a5557") if look == "open" else Color("3f4a4c")
+  if look in ["open", "future"] and not going: edge = Color(ui.LINE, 0.7) if look == "open" else Color(ui.LINE, 0.4)
   # The one being researched glows softly in gold behind its square.
   if going:
    var glow = ui.put(canvas, Panel.new(), at.x, at.y, side, side)
@@ -3481,13 +3482,13 @@ func knowledge():
    var halo = StyleBoxFlat.new()
    halo.bg_color = Color(0, 0, 0, 0)
    halo.set_corner_radius_all(8)
-   halo.shadow_color = Color(1.0, 0.82, 0.42, 0.55)
-   halo.shadow_size = 14
+   halo.shadow_color = Color(ui.GOLD, 0.28)
+   halo.shadow_size = 7
    glow.add_theme_stylebox_override("panel", halo)
    if not calm:
     var pulse = glow.create_tween().set_loops()
-    pulse.tween_property(glow, "modulate:a", 0.45, 1.3).set_trans(Tween.TRANS_SINE)
-    pulse.tween_property(glow, "modulate:a", 1.0, 1.3).set_trans(Tween.TRANS_SINE)
+    pulse.tween_property(glow, "modulate:a", 0.6, 1.6).set_trans(Tween.TRANS_SINE)
+    pulse.tween_property(glow, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
   card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (ui.GOLD if name == p.target and not known else edge), 6, 5 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
   # What has been researched is filled with a gold gradient.
   if known:
@@ -3496,21 +3497,22 @@ func knowledge():
    shine.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
    var grad = GradientTexture2D.new()
    grad.gradient = Gradient.new()
-   grad.gradient.colors = PackedColorArray([Color("f6dc93"), Color("d9a94e"), Color("8a5a1c")])
+   # The same gold as the frames and headings of the menus, light at the top and deeper below.
+   grad.gradient.colors = PackedColorArray([ui.PALE.lerp(ui.GOLD, 0.35), ui.GOLD, ui.GOLD.darkened(0.32)])
    grad.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
    grad.fill_from = Vector2(0.2, 0.0)
    grad.fill_to = Vector2(0.8, 1.0)
    shine.texture = grad
-  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, Color("3b2608") if known else (Color("7d8487") if look in ["open", "future"] and not going else ui.SEA))
+  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.DARK if known else (Color("aab3b4") if look in ["open", "future"] and not going else ui.SEA))
   if going:
    # One line, since the next row stands close below.
    var left = lore.turns(sim, p, name)
    var words = "%s  ·  %d turn%s" % [name, left, "" if left == 1 else "s"]
    var wide = minf(176.0, ceilf(ui.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 18)
-   var sign_ = ui.panel(card, (side - wide) / 2.0, side + 2, wide, 22, ui.GOLD, ui.PALE, 4, false)
-   ui.fit(ui.txt(sign_, words, 6, 0, wide - 12, 22, 15, ui.DARK, false, 1), wide - 12)
+   # Its name in plain text, as under every other card: the glow marks it, not the words.
+   ui.fit(ui.txt(card, words, (side - wide) / 2.0, side + 2, wide, 22, 15, ui.PALE, false, 1), wide)
    ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.GOLD)
-  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("9a9fa2"), "future": Color("7c8184")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.TEXT, "ready": ui.PALE, "open": Color("c3cacb"), "future": Color("a4acad")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   tree_cards[name] = [card, known, st[1]]
  # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, side, side)
@@ -4639,6 +4641,9 @@ func open_surface(name):
  var planet = sim.Planet.new()
  var w = sim.Aliens.wild(sim, name) if strange else {}
  var plan = {"land": 1.0, "type": spec[0], "clouds": maxf(spec[1], 0.2 * made.Air), "plates": 8, "terra": 0}
+ # A giant is all cloud: its deck rises and falls in zones, belts and storms, under a thick bright air.
+ # Nothing grows or lies about on it.
+ if giant: plan.sterile = true
  if alive:
   plan = {"land": n.land, "heat": n.get("heat", 0.0), "sterile": n.get("sterile", false), "clouds": sim.Aliens.AIRS[w.sky][1] if w else 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
   plan.merge(n.opts)
@@ -4675,7 +4680,7 @@ func open_surface(name):
  if giant:
   var hue = Color(sim.StarSystem.KINDS[sim.Realms.kind(sim, "planetary", name)])
   if b.has("color"): hue = Color(b.color)
-  planet.palette = {"Regolith": hue.lightened(0.18), "Mare": hue.darkened(0.22), "Highland": hue.lerp(Color("f4ecdc"), 0.45), "Grassland": hue, "Sea": hue.darkened(0.4), "Shoal": hue.darkened(0.3)}
+  planet.palette = {"Frost": hue.lightened(0.12), "Ice sheet": hue.darkened(0.32), "Grassland": hue, "Sea": hue.darkened(0.4), "Shoal": hue.darkened(0.3)}
  if strange or odd: planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
  surf_tile = -1
  town_sel = -1
@@ -4694,7 +4699,7 @@ func open_surface(name):
  surface.title = true
  surface.streaming = true
  surface.showcase = true
- surface.halo.visible = plan.clouds > 0.0 or alive
+ surface.halo.visible = plan.clouds > 0.0 or alive or giant
  surface.cycle = false
  surface.turning = b if b and b.has("turning") else (sim.sky_of(name).parent_of(name) if host else null)
  surface.lat = 0.3
@@ -4715,6 +4720,8 @@ func open_surface(name):
   surface.distance = 12.0
   surface.range_now = 12.0
  surface.rebuild()
+ if is_instance_valid(sky_of_giant): sky_of_giant.queue_free()
+ if giant: sky_of_giant = giant_sky(planet, Color(planet.palette.Frost))
  surface.cam.current = true
  # Two globes stand in one scene, and only one sky can rule it. The camera brings the sky of the world it looks at.
  # The sun of home must not shine here as well.
@@ -4832,6 +4839,7 @@ func thin_life():
  for m in life.get_children(): m.visible = m.get_meta("way").dot(axis) > -0.35
 
 func close_surface():
+ if is_instance_valid(sky_of_giant): sky_of_giant.queue_free()
  lift_off()
  var back = body_sel
  enter_system(sim.star_of(back))
@@ -5112,6 +5120,65 @@ func new_town(t, _order, who = sim.p.id):
   var m = put.call(path, Vector3(sin(TAU * k / 6.0) * 0.12, 0.011, cos(TAU * k / 6.0) * 0.12), lamp if k % 3 == 0 else trim)
   m.rotation.y = TAU * k / 6.0
  return hub
+
+## The towers of a giant's weather: clusters of round cloud tops standing over the deck in its bright zones and round
+## its great storms, lit by the sun from the side, so the face of the giant has height and depth up close.
+var sky_of_giant = null
+func giant_sky(planet, tone):
+ var root = Node3D.new()
+ surface.shell.add_child(root)
+ var puff = SphereMesh.new()
+ puff.radius = 1.0
+ puff.height = 1.4
+ puff.radial_segments = 12
+ puff.rings = 6
+ var mat = StandardMaterial3D.new()
+ mat.vertex_color_use_as_albedo = true
+ mat.roughness = 1.0
+ mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+ mat.rim_enabled = true
+ mat.rim = 0.4
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_colors = true
+ mm.mesh = puff
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([body_sel, "towers"])
+ var wave = FastNoiseLite.new()
+ wave.seed = 4417
+ wave.frequency = 2.2
+ var spots = []
+ var tile = surface.R * planet.spacing
+ for k in 2600:
+  var y = 1.0 - 2.0 * (k + 0.5) / 2600.0
+  var a = k * 2.399963
+  var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+  var band = asin(y) * 7.0 + wave.get_noise_3dv(v) * 1.6
+  var zone = 0.5 + 0.5 * cos(band * PI)
+  if rng.randf() > zone * zone * 0.75: continue
+  var i = planet.locate(v, 0)
+  var ground = surface.R + planet.landscape(v, i)[0]
+  # Each tower is a heap of rounded tops, the highest in the middle, so it reads as one billow and not as balls.
+  var heap = rng.randi_range(5, 10)
+  for j in heap:
+   var off = Vector3(rng.randfn(), rng.randfn() * 0.3, rng.randfn()) * tile * 0.3
+   var rise = tile * (0.1 - 0.07 * off.length() / (tile * 0.6))
+   var at = (v * ground + off).normalized() * (ground + maxf(0.0, rise))
+   var size = tile * rng.randf_range(0.12, 0.24)
+   spots.append([at, size, tone.lerp(Color("fff8ec"), rng.randf_range(0.0, 0.25)).darkened(rng.randf_range(0.08, 0.2))])
+ mm.instance_count = spots.size()
+ for j in spots.size():
+  var e = spots[j]
+  var up = e[0].normalized()
+  var basis = Basis(surface.pose(up).x, up, surface.pose(up).z).scaled(Vector3(e[1], e[1] * 0.55, e[1]))
+  mm.set_instance_transform(j, Transform3D(basis, e[0]))
+  mm.set_instance_color(j, e[2])
+ var node = MultiMeshInstance3D.new()
+ node.multimesh = mm
+ node.material_override = mat
+ node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ root.add_child(node)
+ return root
 
 ## A city of the clouds: the town rides high on a broad disc, held up by lifting cells, with lamps along its rim
 ## and spars down into the haze where its works draw gas.

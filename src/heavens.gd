@@ -139,7 +139,7 @@ static func deed_words(code):
   "lanes": return "Run %s space trade route%s" % [n, s]
   "claims": return "Hold %s star systems" % n
   "contacts": return "Meet %s alien people%s" % [n, s]
-  "energy": return "Store %s energy" % n
+  "energy": return "Have %s spare electricity a turn" % n
   "souls": return "%s place%s in space of your faith" % [n, s]
   "flock": return "%s alien people%s of your faith" % [n, s]
   "works": return "Own %s great works" % n

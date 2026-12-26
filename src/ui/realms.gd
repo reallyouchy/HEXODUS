@@ -149,9 +149,13 @@ static func corner(app):
  var shut = app.mini_shut
  # Any small map out here can be opened large over the middle of the screen, and put back.
  var big = app.mini_big and not shut
- var box = Rect2(372, 128, 700, 470) if big else Rect2(18, 628 if not shut else 754, 256, 164 if not shut else 38)
- var m = ui.panel(app.hud, box.position.x, box.position.y, box.size.x, box.size.y, ui.INK, ui.GOLD if big else ui.LINE)
+ # Opened large it takes the same place and size as the world map does on the ground.
+ var box = Rect2(120, 55, 1200, 700) if big else Rect2(18, 628 if not shut else 754, 256, 164 if not shut else 38)
+ var m = ui.panel(app.hud, box.position.x, box.position.y, box.size.x, box.size.y, Color(ui.INK, 1.0) if big else ui.INK, ui.GOLD if big else ui.LINE, 5 if big else 4)
  m.name = "SpaceMinimap"
+ if big:
+  m.z_index = 30
+  ui.block(m, 3, 3, box.size.x - 6, box.size.y - 6, Color("0d2f33"))
  var w = box.size.x
  ui.txt(m, {"solar": "Star system", "galaxy": "Galaxy", "cosmos": "Cosmic web", "surface": app.body_sel}.get(app.mode, ""), 14, 5, w - 160, 28, 16, ui.TEXT)
  if not shut: ui.glyph(m, "Expand", w - 137, 2, 39, 32, func(): app.mini_big = not app.mini_big; app.rebuild(), "Make the small map smaller again" if big else "Open the small map large", 3 if big else 2, 18)
@@ -159,11 +163,11 @@ static func corner(app):
  ui.glyph(m, "Atlas", w - 47, 2, 39, 32, func(): app.mini_shut = not app.mini_shut; app.mini_big = false; app.rebuild(), "Collapse or expand the small map", 2, 21)
  if shut: return
  if app.mode == "surface":
-  var land = ui.put(m, preload("res://src/minimap.gd").new(), 10, 38, w - 20, box.size.y - 46, true)
+  var land = ui.put(m, preload("res://src/minimap.gd").new(), 40 if big else 10, 52 if big else 38, w - (80 if big else 20), box.size.y - (92 if big else 46), true)
   land.atlas = app.outland
   land.clip_contents = true
   return
- var map = ui.put(m, preload("res://src/spacemap.gd").new(), 10, 38, w - 20, box.size.y - 46, true)
+ var map = ui.put(m, preload("res://src/spacemap.gd").new(), 40 if big else 10, 52 if big else 38, w - (80 if big else 20), box.size.y - (92 if big else 46), true)
  map.app = app
  map.clip_contents = true
 
@@ -206,32 +210,27 @@ static func left(app, scale, place, heading, under, missions, facts, town = fals
  ui.rule(d, 1, 66, 338)
  var n = T.people(sim, f, scale, place)
  # Travel to the place below is a way to go, not a project: it has buttons of its own under the name.
- var wx = 12
- for w in ways:
-  var b = ui.btn(d, "", wx, 70, 156 if ways.size() > 1 else 316, 30, w[4] if w[3] == "" else Callable(), 1 if w[3] == "" else 0, w[0] + "\n" + (w[3] if w[3] else w[2]), 13)
-  ui.icon(b, w[1], 6, 4, 22, ui.GOLD if w[3] == "" else ui.MUTED)
-  ui.fit(ui.txt(b, w[0], 32, 3, b.size.x - 38, 24, 13, ui.PALE if w[3] == "" else ui.MUTED), b.size.x - 40)
-  wx += 160
- var y0 = 104 if ways else 72
+ # Travel down to the place below is the Travel button at the top of the screen, not an order of this menu.
+ var y0 = 72
  var stationed = near or R.station_at(f, place) or live
  if near:
   var c_ = R.counts(sim, f)
   var count = {"planetary": "%d planet%s" % [c_.planets, "" if c_.planets == 1 else "s"], "stellar": "%d star system%s" % [c_.systems, "" if c_.systems == 1 else "s"], "galactic": "%d galax%s" % [c_.galaxies, "y" if c_.galaxies == 1 else "ies"]}[scale]
-  ui.txt(d, "%d residents   ·   %s settled" % [n, count], 4, y0, 332, 24, 13, ui.TEXT, false, 1)
-  if not ways: ui.txt(d, "Its cities grow on the ground", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
- elif live and not ways:
+  var folk_ = sim.towns(f.id).reduce(func(a_, c): return a_ + c.pop, 0)
+  ui.txt(d, "%d residents   ·   %s settled" % [folk_, count], 4, y0, 332, 24, 13, ui.TEXT, false, 1)
+  ui.txt(d, "Its cities grow on the ground", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
+ elif live:
   var got = T.makes(sim, f, scale, place)
   ui.fit(ui.txt(d, "   ".join(got.keys().map(func(k): return "%s +%.1f" % [NAMES.get(k, k), got[k]])) if got else "Nobody is at work", 4, 72, 332, 24, 13, ui.TEXT, false, 1), 330)
   var more = T.growth(sim, f, scale, place)
   ui.meter(d, 16, 98, 308, n - floorf(n), Color("aed776"))
   ui.txt(d, "Grows in %s" % turns(maxi(1, ceili((floorf(n) + 1.0 - n) / more))) if more > 0.001 else "Full", 16, 107, 150, 22, 13, ui.SEA)
   ui.txt(d, "%d of %d residents" % [n, T.room(sim, f, scale, place)], 170, 107, 154, 22, 13, ui.PALE, false, 2)
- elif live: ui.txt(d, "%d residents" % n, 4, y0, 332, 24, 13, ui.TEXT, false, 1)
  elif R.station_at(f, place): ui.txt(d, "Your station circles here   ·   send settlers to live here", 4, y0, 332, 24, 13, ui.SEA, false, 1)
  else:
   var seen_ = R.probed(sim, f, scale, place)
   ui.txt(d, "Surveyed   ·   no station of yours here" if seen_ else "Not yet surveyed", 4, y0, 332, 24, 14, ui.MUTED, false, 1)
-  if not ways: ui.txt(d, "Send a probe to look, then a station to settle it" if not seen_ else "Send a station to make it a settlement of yours", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
+  ui.txt(d, "Send a probe to look, then a station to settle it" if not seen_ else "Send a station to make it a settlement of yours", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
  # Without a station or people of yours, only what can be seen from afar: no production, no trade, no close detail.
  if not stationed:
   var a = ui.scroll(d, 8, 132, 330, tall - 138, 10)
@@ -376,7 +375,7 @@ static func produce(app, d, scale, place, missions, tall):
  if app.prod_tab not in sorts.map(func(e): return e[0]): app.prod_tab = "All"
  for j in sorts.size():
   var t_ = sorts[j][0]
-  ui.btn(d, t_, 14 + j * 52, y + 4, 49, 26, func(): app.prod_tab = t_; app.city_scroll = 0; app.rebuild(), 3 if app.prod_tab == t_ else 0, sorts[j][1], 11)
+  ui.btn(d, t_, 14 + j * 52, y + 4, 49, 26, func(): app.prod_tab = t_; app.city_scroll = 0; app.rebuild(), 3 if app.prod_tab == t_ else 0, sorts[j][1], 10)
  y += 32
  var tab_of = {"Civilian units": "Civil", "Combat units": "Combat", "Structures": "Works", "Projects": "Project", "Under the sky dome": "Project", "Remake this world": "Project", "Wonders": "Wonder"}
  if app.prod_tab != "All": groups = groups.filter(func(g): return tab_of[g[0]] == app.prod_tab)

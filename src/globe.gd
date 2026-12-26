@@ -1361,7 +1361,8 @@ func build_world():
  if w.tiles.size() > 3000: sub = [2, 3, 4, 4][quality]
  keep_sub = sub
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
- terrain_mat.set_shader_parameter("alien", not horizon)
+ # A giant is a deck of cloud: none of the dust and craters of airless rock.
+ terrain_mat.set_shader_parameter("alien", not horizon and w.opts.get("type", "") != "gas")
  for m in [terrain_mat, water_mat, river_mat] + grove_mats:
   m.set_shader_parameter("foreign", float(not w.palette.is_empty()))
   if w.palette:
@@ -3887,7 +3888,7 @@ func _process(delta):
   tell(sky_mat, "golden", golden)
   tell(sky_mat, "dawn", 1.0 if sin(hour) < 0.0 else 0.0)
 
-  halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0)
+  halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0 or w.opts.get("type", "") == "gas")
   tell(halo.material_override, "fade", smoothstep(6.5, 12.0, range_now))
   sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0) * minf(1.0, reach_far)
   # The sun never stands straight overhead: slanting light is what gives land its shape.

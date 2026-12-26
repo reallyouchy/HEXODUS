@@ -64,13 +64,12 @@ func run():
 	for t in w.tiles: check(t.water or t.kind == "Plains" or t.bio not in w.WETLANDS, "no %s on %s" % [t.bio, t.kind])
 
 	# ---- the space ages: probe, then station, then settlers. Nothing is claimed.
+	app.dbg_age(false)
+	app.dbg_age(false)
 	var tree_tech = sim.lore.order.filter(func(k): return k not in p.tech and sim.lore.status(sim, p, k, sim.lore.context(sim, p))[0])
 	if tree_tech: app.learn_tech(tree_tech[0])
 	app.open("Knowledge")
 	await shot("1-tech-tree", 30)
-	app.close()
-	app.open("Legends")
-	await shot("2-great-people", 30)
 	app.close()
 	var ours = sim.cities.filter(func(c): return c.owner == 0)
 	if ours:
@@ -81,6 +80,13 @@ func run():
 	app.dbg_rich()
 	p.age = 12
 	app.debug_on = false
+	var greats = sim.PEOPLE.keys().filter(func(k): return sim.Greats.of_time(sim, p, k))
+	if greats.size() > 3:
+		p.claims = [greats[2]]
+		sim.legends[greats[0]] = 1
+	app.open("Legends")
+	await shot("2-great-people", 30)
+	app.close()
 	var R = sim.Realms
 	var A = sim.Armada
 	R.state(p)
@@ -158,7 +164,7 @@ func run():
 	R.raise(sim, p, {"kind": "Probe", "place": hub, "since": sim.turn, "due": sim.turn, "scale": "planetary"})
 	var scout = p.realm.fleet.back()
 	app.pick_fleet(scout.unit.uid)
-	var goal = bare[-1] if bare else giant
+	var goal = "Moon" if sim.system.find("Moon") else (bare[0] if bare else giant)
 	app.weigh_course(app.space_view(), goal)
 	await shot("7-probe-course-arrows", 40)
 	app.pick_fleet(-1)
@@ -171,6 +177,9 @@ func run():
 		await process_frame
 		if is_same(app.surface.built_tiles, app.surface.w.tiles): break
 	await shot("9-gas-giant-floating-city", 120)
+	app.surface.distance = 7.0
+	app.surface.lat = 0.25
+	await shot("9b-gas-giant-close", 120)
 	app.close_surface()
 	app.open_galaxy()
 	var holes = sim.galaxy.inside("Home galaxy").filter(func(s): return s.kind == "Black hole" and s.name != "Core")
