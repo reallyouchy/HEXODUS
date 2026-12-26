@@ -80,7 +80,6 @@ func setup(app_):
   tabs.append(ui.btn(self, "%s  %d" % [ROOMS[r], n], 662 + r * 116, 84, 112, 36, enter.bind(r), 0, "Walk to this gallery", 14))
  ui.btn(self, "‹", 34, 350, 54, 84, go.bind(-1), 0, "Previous  ·  Left arrow", 34)
  ui.btn(self, "›", 1292, 350, 54, 84, go.bind(1), 0, "Next  ·  Right arrow", 34)
- words.home = ui.txt(self, "NEEDS A HOME", 490, 610, 400, 34, 17, Color("ffd9a8"), true, 1)
  ui.txt(self, "Drag to rotate", 1040, 618, 300, 26, 13, Color("c8d4d4b0"), false, 2)
  words.name = ui.txt(self, "", 240, 654, 900, 36, 25, ui.PALE, true, 1)
  words.by = ui.txt(self, "", 240, 688, 900, 26, 15, ui.SEA, false, 1)
@@ -252,7 +251,6 @@ func arrive():
  var inside = bays.filter(func(x): return x.room == b.room and x.work != "")
  words.where.text = "%s\n%s" % [ROOMS[b.room].to_upper(), "%d of %d" % [inside.find(b) + 1, inside.size()] if inside else "Empty gallery"]
  words.act.visible = b.work != ""
- words.home.visible = b.work != "" and b.city == ""
  if b.work == "":
   words.name.text = ROOMS[b.room]
   words.by.text = ""
