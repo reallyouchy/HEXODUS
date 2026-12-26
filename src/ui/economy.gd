@@ -66,7 +66,7 @@ static func show(app):
  ui.txt(right, "ECONOMIC DISASTERS", 16, 8, 300, 22, 13, ui.GOLD)
  y = 34
  if p.get("crisis", {}):
-  var now = ui.panel(right, 12, y, 360, 66, Color("f4bfa8e0"), Color("ff8a70"), 4, false)
+  var now = ui.panel(right, 12, y, 360, 66, Color("5a2219d8"), Color("ff8a70"), 4, false)
   ui.icon(now, "Economy", 12, 16, 34, Color("ffb09a"))
   ui.txt(now, p.crisis.kind, 56, 6, 290, 28, 18, ui.PALE, true)
   ui.txt(now, "%d more turns   ·   income %d%% lower" % [maxi(1, p.crisis.until - sim.turn), int(100 * E.DISASTERS[p.crisis.kind][3])], 56, 34, 296, 22, 13, Color("ffc9ba"))

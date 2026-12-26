@@ -6093,16 +6093,16 @@ func graph(d, x, y, w, h):
   var most = 1.0
   for k in hist.size(): for i in sim.players.size(): most = maxf(most, read.call(k, i))
   if hist.size() < 2:
-   chart.draw_string(ui.BODY, Vector2(area.position.x, h / 2.0), "Not enough turns were recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.MUTED)
+   chart.draw_string(ui.BODY, Vector2(area.position.x, h / 2.0), "Not enough turns were recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.word(ui.MUTED))
    return
   for q in 5:
    var yy = area.end.y - area.size.y * q / 4.0
-   chart.draw_line(Vector2(area.position.x, yy), Vector2(area.end.x, yy), Color(ui.LINE, 0.55 if q == 0 else 0.22), 1.0)
-   if most * q / 4.0 == int(most * q / 4.0) or most > 12: chart.draw_string(ui.BODY, Vector2(0, yy + 4), big(roundi(most * q / 4.0)), HORIZONTAL_ALIGNMENT_RIGHT, pads[0] - 8, 12, ui.MUTED)
+   chart.draw_line(Vector2(area.position.x, yy), Vector2(area.end.x, yy), Color(ui.word(ui.MUTED) if ui.pale() else ui.LINE, 0.55 if q == 0 else 0.22), 1.0)
+   if most * q / 4.0 == int(most * q / 4.0) or most > 12: chart.draw_string(ui.BODY, Vector2(0, yy + 4), big(roundi(most * q / 4.0)), HORIZONTAL_ALIGNMENT_RIGHT, pads[0] - 8, 12, ui.word(ui.MUTED))
   for q in 5:
    var k = int((hist.size() - 1) * q / 4.0)
    var wide = 60
-   chart.draw_string(ui.BODY, Vector2(area.position.x + area.size.x * q / 4.0 - (0 if q == 0 else (wide if q == 4 else wide / 2)), h - 6), "Turn %d" % hist[k][0], HORIZONTAL_ALIGNMENT_LEFT if q == 0 else (HORIZONTAL_ALIGNMENT_RIGHT if q == 4 else HORIZONTAL_ALIGNMENT_CENTER), wide, 12, ui.MUTED)
+   chart.draw_string(ui.BODY, Vector2(area.position.x + area.size.x * q / 4.0 - (0 if q == 0 else (wide if q == 4 else wide / 2)), h - 6), "Turn %d" % hist[k][0], HORIZONTAL_ALIGNMENT_LEFT if q == 0 else (HORIZONTAL_ALIGNMENT_RIGHT if q == 4 else HORIZONTAL_ALIGNMENT_CENTER), wide, 12, ui.word(ui.MUTED))
   var found = false
   for i in sim.players.size():
    var line = PackedVector2Array()
@@ -6111,12 +6111,12 @@ func graph(d, x, y, w, h):
     if v >= 0.0: line.append(Vector2(area.position.x + k * area.size.x / (hist.size() - 1), area.end.y - v / most * area.size.y))
    if line.size() > 1:
     found = true
-    chart.draw_polyline(line, Color(sim.CIVS[sim.players[i].civ][7]), 2.0, true)
-  if not found: chart.draw_string(ui.BODY, Vector2(area.position.x + 12, h / 2.0), "This game was begun before this was recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.MUTED)
+    chart.draw_polyline(line, Color(sim.CIVS[sim.players[i].civ][7]).darkened(0.3 if ui.pale() else 0.0), 2.0, true)
+  if not found: chart.draw_string(ui.BODY, Vector2(area.position.x + 12, h / 2.0), "This game was begun before this was recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.word(ui.MUTED))
   if found and spot[0] >= area.position.x and spot[0] <= area.end.x:
    var k = clampi(roundi((spot[0] - area.position.x) / area.size.x * (hist.size() - 1)), 0, hist.size() - 1)
    var px = area.position.x + k * area.size.x / (hist.size() - 1)
-   chart.draw_line(Vector2(px, area.position.y), Vector2(px, area.end.y), Color(ui.PALE, 0.5), 1.0)
+   chart.draw_line(Vector2(px, area.position.y), Vector2(px, area.end.y), Color(ui.word(ui.PALE), 0.5), 1.0)
    var rows = range(sim.players.size()).filter(func(i): return read.call(k, i) >= 0.0)
    rows.sort_custom(func(m, n): return read.call(k, m) > read.call(k, n))
    var tall = 22 + rows.size() * 17
