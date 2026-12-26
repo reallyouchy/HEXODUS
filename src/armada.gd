@@ -22,7 +22,22 @@ const CRAFT = {
 "Filament runner": ["Space Navigation", 170, 112, 6, 15, "Components", "corvette", "Space", "galactic", "Escort. Outruns everything between the galaxies"],
 "Hush warden": ["Dark Energy", 200, 60, 4, 9, "Components", "liner", "Space", "galactic", "Support. Mends craft beside it, and drives the Hush from a cluster it stands in"],
 "Rift carrier": ["Superintelligent Systems", 290, 166, 14, 7, "Components", "carrier", "Space", "galactic", "Carrier. Opens doors for its wings beside a galaxy far away"],
-"World ship": ["Universal Law", 420, 260, 9, 4, "Components", "world", "Space", "galactic", "Line. A moon with engines. Craft beside it mend as if in a shipyard"]}
+"World ship": ["Universal Law", 420, 260, 9, 4, "Components", "world", "Space", "galactic", "Line. A moon with engines. Craft beside it mend as if in a shipyard"],
+# Civilian craft of the space ages. A probe looks at a place before anyone goes there; a station settles into orbit,
+# becomes your settlement over it, opens its production and lets settlers land.
+"Probe": ["Rocketry", 24, 0, 0, 14, "Components", "corvette", "Space", "planetary", "Civilian. Flies to a world, moon or belt and surveys it: its ground, its riches and its surface"],
+"Orbital station": ["Rocketry", 54, 0, 0, 7, "Components", "liner", "Space", "planetary", "Civilian. Settles into orbit over a body and becomes your settlement there. Production opens and settlers can land"],
+"Star probe": ["Interstellar Propulsion", 44, 0, 0, 15, "Components", "corvette", "Space", "stellar", "Civilian. Flies to a star system and surveys it and its worlds"],
+"Space station": ["Interstellar Propulsion", 96, 0, 0, 7, "Components", "liner", "Space", "stellar", "Civilian. Settles over a world of a star system and becomes your settlement there. Production opens and settlers can follow"],
+"Void probe": ["Black Hole Singularity", 80, 0, 0, 16, "Components", "corvette", "Space", "galactic", "Civilian. Crosses to another galaxy and charts it"],
+"Deep station": ["Black Hole Singularity", 150, 0, 0, 7, "Components", "liner", "Space", "galactic", "Civilian. Settles at the heart of another galaxy and becomes your settlement there. Production opens and settlers can follow"]}
+## The probe and the station of each age.
+const PROBES = {"planetary": "Probe", "stellar": "Star probe", "galactic": "Void probe"}
+const STATIONS = {"planetary": "Orbital station", "stellar": "Space station", "galactic": "Deep station"}
+static func probe(s): return s.unit.kind in PROBES.values()
+static func station(s): return s.unit.kind in STATIONS.values()
+## Civilian craft carry no guns and are listed apart from combat units.
+static func civilian(sim, k): return k in ["Merchant", "Settler", "Colony ark", "Galaxy seeder"] or k in PROBES.values() or k in STATIONS.values() or not weapon(sim, k) and spec(sim, k)[2] <= 0
 ## What each craft is for, as arms are on the ground, and which it has the better of.
 const ROLES = {"Survey cutter": "Scout", "Pathfinder": "Scout", "Rift scout": "Scout", "Orbital interceptor": "Escort", "Escort corvette": "Escort", "Filament runner": "Escort", "Phase skirmisher": "Raider", "Boarding sloop": "Raider", "Void raider": "Raider",
  "Orbital fleet": "Line", "Rail destroyer": "Line", "Warp frigate": "Line", "Star cruiser": "Line", "Lance cruiser": "Line", "Heavy line ship": "Line", "World ship": "Line", "Battle station": "Line", "Mass driver barge": "Siege", "Siege monitor": "Siege", "Void dreadnought": "Siege",
@@ -62,7 +77,7 @@ static func label(sim, k): return sim.title(k)
 ## Everything a yard of this age can lay down. The merchant and the settler go up from any place where your people live.
 static func roster(sim, f, scale):
  var out = ["Merchant", "Settler"]
- for k in AGES.keys() + CRAFT.keys(): if age(sim, k) == scale and sim.has(spec(sim, k)[0], f): out.append(k)
+ for k in AGES.keys() + CRAFT.keys(): if age(sim, k) == scale and sim.has(spec(sim, k)[0], f) and k not in out: out.append(k)
  out.sort_custom(func(a, b): return spec(sim, a)[1] < spec(sim, b)[1])
  return out
 static func arsenal(sim, scale): return sim.Doom.ARMS.keys().filter(func(k): return sim.Doom.ARMS[k][0] == scale)
@@ -72,7 +87,10 @@ static func build_check(sim, f, k, place, scale):
  if weapon(sim, k) and sim.Doom.ARMS[k][0] != scale: return "Not made on this map"
  var need = spec(sim, k)[0]
  if k not in ["Merchant", "Settler"] and not sim.has(need, f): return "Requires " + need
- if k in ["Merchant", "Settler"] and (R.home(sim, place) or sim.Townships.lived(sim, f, scale, place)): return ""
+ # Merchants, settlers, probes and stations are made in any settlement of yours: the home world, a town, or a station.
+ var free = k in ["Merchant", "Settler"] or k in PROBES.values() or k in STATIONS.values()
+ if free and (R.home(sim, place) or sim.Townships.lived(sim, f, scale, place) or R.station_at(f, place)): return ""
+ if free: return "Made only in a settlement of yours"
  if YARD[scale] not in R.stands(f, place): return "Needs a%s %s here" % ["n" if scale == "planetary" else "", YARD[scale].to_lower()]
  return ""
 
@@ -191,6 +209,8 @@ static func send_check(sim, f, s, goal, path = null):
  if path == null: path = way(sim, f, s, goal)
  if path.is_empty(): return "No way there"
  var m = R.money(s.scale)
+ # Among the worlds of one star, craft run on the electricity of their own reactors and need no fuel.
+ if m == "Energy": return ""
  if R.purse(sim, f, m, s.at) < fuel(sim, s, path.size()) and s.get("tank", 0) < path.size(): return "%d stop%s need %d %s. %s has %d" % [path.size(), "" if path.size() == 1 else "s", fuel(sim, s, path.size()), m.to_lower(), s.at, int(R.purse(sim, f, m, s.at))]
  return ""
 
@@ -202,7 +222,8 @@ static func send(sim, f, s, goal, strike = false):
  # Fuel for the whole way comes from the store of the place left behind, which also fills the tank. Where there is none, the tank is what is left.
  var m = R.money(s.scale)
  var bill = fuel(sim, s, path.size())
- if R.purse(sim, f, m, s.at) >= bill:
+ if m == "Energy": pass
+ elif R.purse(sim, f, m, s.at) >= bill:
   R.charge(sim, f, m, bill, s.at)
   while s.get("tank", 0) < 3 and R.purse(sim, f, m, s.at) >= R.fare(s) * 3:
    R.charge(sim, f, m, R.fare(s), s.at)
@@ -242,11 +263,12 @@ static func arrive(sim, f, s):
  s.at = s.to
  s.to = ""
  match s.scale:
-  "planetary": f.space.probed[s.at] = true
-  "stellar": f.stars.probed[s.at] = true
+  # Only scouts survey where they stop. Everything else needs a probe to have looked first.
+  "planetary": if role(s.unit.kind) == "Scout": f.space.probed[s.at] = true
+  "stellar": if role(s.unit.kind) == "Scout": f.stars.probed[s.at] = true
   _:
    if not f.stars.has("charted"): f.stars.charted = {}
-   if R.kind(sim, "galactic", s.at) == "Galaxy" and not f.stars.charted.has(s.at) and s.at != "Home galaxy": f.stars.charted[s.at] = sim.turn
+   if role(s.unit.kind) == "Scout" and R.kind(sim, "galactic", s.at) == "Galaxy" and not f.stars.charted.has(s.at) and s.at != "Home galaxy": f.stars.charted[s.at] = sim.turn
  if s.scale == "galactic" and s.unit.kind == "Hush warden" and R.node_of(sim, s.at) in R.state(f).hush:
   R.state(f).hush.erase(R.node_of(sim, s.at))
   sim.log_event(f.id, "The Hush draws back from %s" % s.at)
@@ -268,7 +290,7 @@ static func shift_check(sim, f, s, up):
  if s.has("route"): return "Close its trade route first"
  if s.to: return "Still under way"
  var k = s.unit.kind
- var free = R.trader(s) or settler(s) or k in sim.Treasures.DIGGERS
+ var free = R.trader(s) or settler(s) or k in sim.Treasures.DIGGERS or probe(s) or station(s)
  if s.scale == "planetary":
   if not up: return "Already among the worlds"
   if not R.open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
@@ -477,6 +499,7 @@ static func found_check(sim, f, s):
  if not settler(s): return "Carries no settlers"
  if s.to: return "Still under way"
  if R.home(sim, s.at): return "Send them to another place first"
+ if not R.station_at(f, s.at): return "Establish %s here first" % ("an orbital station" if s.scale == "planetary" else "a " + STATIONS[s.scale].to_lower())
  # Several peoples can live side by side on one world or round one star, as long as they are not at war.
  for o in sim.players: if o.id != f.id and o.id in f.war and holds(sim, o, s.scale, s.at): return "%s holds this place, and you are at war" % sim.label(o.id)
  var folk = sim.Starfolk.at(sim, s.at)
@@ -540,11 +563,8 @@ static func think(sim, f):
    else: s.guard = true
  if (sim.turn + f.id) % 5 or not R.open(sim, f, "stellar"): return
  var hub = sim.galaxy.systems[sim.galaxy.home].name
- for k in f.stars.probed: if sim.galaxy.find(k) >= 0 and r.claims.size() < 5 and R.natives(sim, f, k) == null and not sim.players.any(func(o): return holds(sim, o, "stellar", k)) and R.claim_check(sim, f, k) == "":
-  R.claim(sim, f, k)
-  break
  # Works and wonders go up at the stars they hold, one at a time.
- for place in f.stars.colonies.keys() + r.claims.keys():
+ for place in f.stars.colonies.keys() + r.claims.keys() + R.stations(f).keys().filter(func(k): return sim.galaxy.find(k) >= 0):
   if not R.queue(f, place).is_empty() or r.raid.has(place): continue
   var fit = R.STRUCTURES.keys().filter(func(k): return R.STRUCTURES[k][0] == "stellar" and k != "Ringworld" and R.build_check(sim, f, k, place) == "" and R.dues(sim, f, k, place) == "")
   if fit:

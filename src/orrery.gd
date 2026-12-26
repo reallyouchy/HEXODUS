@@ -397,11 +397,14 @@ func furnish():
     elif k in ["Space elevator", "Planet ring", "Dyson sphere"]: fix.call(named(monument(k, nodes[place].get_meta("wide", 0.2), tone), k), place)
     elif k == "Dreadmoon":
      # A moon is made over whole. Round a giant it takes a lane outside all the moons.
-     var giant = system.find(place)
+     # It never stands in for the moon it was made beside: it is its own world, out in a lane of its own.
+     var host_ = system.parent_of(place)
+     var giant = host_ if host_ else system.find(place)
      var out = giant.get("guard", 0.0) if giant else 0.0
-     var m = named(monument(k, size_of(place) * (0.45 if out else 1.07), tone), k)
+     if out <= 0.0: out = size_of(place) * 2.6 + 0.12
+     var m = named(monument(k, size_of(place) * (0.8 if host_ else 0.45), tone), k)
      moving.add_child(m)
-     riders.append({"node": m, "place": place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
+     riders.append({"node": m, "place": giant.name if host_ else place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
     else: hang.call(named(craft(Shipwright.WORKS.get(k, Shipwright.PARTS.get(k, "station")), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
@@ -519,10 +522,8 @@ func between(a, b, since, due, turn):
  var mid = (from + to) / 2.0 + side + Vector3(0, from.distance_to(to) * 0.08, 0)
  return from.lerp(mid, f).lerp(mid.lerp(to, f), f)
 
-func path(a, b, since, due, col):
- var pts = []
- for k in 49: pts.append(between(a, b, since, due, lerpf(since, due, k / 48.0)))
- moving.add_child(course(pts, col, (sim.turn - since) / maxf(1.0, due - since)))
+## Ways under way are drawn as arrows over the map (src/spacearrows.gd), which follow the worlds as they go round.
+func path(_a, _b, _since, _due, _col): pass
 
 func strike(place, down = false):
  if nodes.has(place): fight(nodes[place].global_position, size_of(place) * 1.3, Color(1.0, 0.5, 0.25), down)

@@ -14,7 +14,7 @@ static func show(app):
  var O = app.outland
  O.marks = {}
  var mine = app.lands.get(f.id, [{}])[0]
- if app.shaping: for t in mine: if sim.region_check(place, app.shaping[0], app.shaping[1], t) == "": O.marks[t] = true
+ if app.shaping: for t in mine: if sim.region_check(place, app.shaping[0], app.shaping[1], t, app.surface.w if app.surface else null) == "": O.marks[t] = true
  if app.town_sel not in sim.outposts(f, place): app.town_sel = -1
  var s = app.fleet_here()
  if s and app.surf_tile < 0: app.surf_tile = app.landing_tile(s)

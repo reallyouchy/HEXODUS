@@ -394,6 +394,7 @@ const ICONS = {
 "Neuschwanstein": "../production/neuschwanstein",
 "Launch pad": "../production/launchpad",
 "Satellite": "../production/satellite",
+"Orbital station": "../production/station", "Star probe": "../production/eye", "Space station": "../production/orbital", "Void probe": "../production/eye", "Deep station": "../production/orbit",
 "Spacewalk": "../production/spacewalk",
 "Moon landing": "../production/moonlanding",
 "Lunar port": "../production/lunarport",

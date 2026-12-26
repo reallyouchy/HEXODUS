@@ -123,5 +123,5 @@ func _draw():
  for who in app.lands: if app.lands[who][0].has(hovered): words += "   ·   " + (sim.label(who) if who is int else who)
  var box = tag(pt + Vector2(0, 40), words, ui.LINE, ui.INK, [], 14, ui.TEXT)
  if app.shaping and not marks.has(hovered):
-  var why = sim.region_check(place, app.shaping[0], app.shaping[1], hovered)
+  var why = sim.region_check(place, app.shaping[0], app.shaping[1], hovered, app.surface.w if app.surface else null)
   tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Outside your borders", ui.LINE, ui.INK, [], 13, Color("ff9783"))

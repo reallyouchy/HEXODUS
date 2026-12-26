@@ -808,6 +808,7 @@ func clear_marks():
 func clear_trail():
  for m in trail: if is_instance_valid(m): m.queue_free()
  trail = []
+ if has_meta("charted"): remove_meta("charted")
 
 func spot_at(k): return nodes[k].global_position if nodes.has(k) else Vector3.ZERO
 
@@ -829,18 +830,5 @@ func edge(k, far, col):
 
 ## The way from stop to stop: a dotted arc for each leg, the turns it has taken at each stop, and at the end what comes of it.
 func chart(stops, turns, col, words = ""):
- for n in range(1, stops.size()):
-  if not nodes.has(stops[n]) or not nodes.has(stops[n - 1]): continue
-  var a = spot_at(stops[n - 1])
-  var b = spot_at(stops[n])
-  var lift = Vector3(0, a.distance_to(b) * 0.08, 0)
-  for k in range(1, 15):
-   var dot = badge_of(spot(), Color(col, 0.95), 0.00016 if k < 14 else 0.0003)
-   dot.position = a.lerp(b, k / 15.0) + lift * sin(k / 15.0 * PI)
-   add_child(dot)
-   trail.append(dot)
-  var last = n == stops.size() - 1
-  var tag = title(("%d turn%s" % [turns[n - 1], "" if turns[n - 1] == 1 else "s"] if turns[n - 1] else "") + ("\n" + words if last and words else ""), col.lightened(0.45), 20 if last else 16, 46)
-  tag.position = b
-  add_child(tag)
-  trail.append(tag)
+ # The arrows themselves are drawn over the map each frame, so they keep to the worlds as they move.
+ set_meta("charted", {"stops": stops, "turns": turns, "col": col, "words": words})

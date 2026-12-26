@@ -58,6 +58,8 @@ func run():
 	D.spawn(app, 0, "Settler", "planetary", place)
 	D.spawn(app, 0, "Settler", "planetary", place)
 	for m in ["Components", "Energy"]: sim.Realms.put(sim, p, place, m, 300)
+	# Electricity is made each turn, not stored: a swarm round the sun powers the work on the land.
+	sim.Realms.state(p).built["Star"] = ["Dyson swarm"]
 	var s = p.realm.fleet.back()
 	app.fly_to("planetary", place)
 	app.settle_down(s)

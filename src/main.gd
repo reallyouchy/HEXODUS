@@ -82,6 +82,8 @@ var skip
 var weather_on = true
 var map_opts = false
 var mini_shut = false
+## A small map of the space maps opened large.
+var mini_big = false
 var debug_on = false
 var dbg_unit = 0
 var dbg_path = 0
@@ -174,6 +176,10 @@ func _ready():
   v.hidden = func(pt): return modal != "" or over_hud(pt)
  add_child(layer)
  ui.put(layer, atlas, 0, 0, 1440, 810)
+ var arrows = preload("res://src/spacearrows.gd").new()
+ arrows.app = self
+ arrows.ui = ui
+ ui.put(layer, arrows, 0, 0, 1440, 810)
  ui.put(layer, hud, 0, 0, 1440, 810)
  ui.icons["Military"] = preload("res://art/icons/Military.svg")
  ui.icons["Hunter"] = preload("res://art/icons/Hunter.svg")
@@ -1656,6 +1662,12 @@ func _unhandled_input(e):
    elif mode == "cosmos": open_galaxy()
    elif mode == "surface": close_surface()
    elif mode == "play": open("Menu")
+  # The ~ key opens the debug panel on every map, the space maps too.
+  if mode in ["solar", "galaxy", "cosmos"] and (e.keycode in [KEY_F12, KEY_QUOTELEFT, KEY_ASCIITILDE] or e.physical_keycode == KEY_QUOTELEFT) and modal == "":
+   debug_on = not debug_on
+   rebuild()
+   get_viewport().set_input_as_handled()
+   return
   if not modal and mode in ["solar", "galaxy", "cosmos"] and e.keycode in [KEY_ENTER, KEY_SPACE]:
    space_turn()
    get_viewport().set_input_as_handled()
@@ -1706,7 +1718,9 @@ func _unhandled_input(e):
   return
  if e is InputEventMouseButton:
   if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
+   var was_ = g.distance
    g.distance = clamp(g.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.75 * g.cell_scale(), 34.0)
+   if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, was_ == g.distance): return
   if e.button_index == MOUSE_BUTTON_LEFT:
    if e.pressed:
     drag_start = e.position
@@ -2469,7 +2483,7 @@ var realm_sum = []
 func realm_bar(bar):
  var p = sim.p
  var mine = sim.towns(p.id)
- var key = str([sim.turn, p.id, mine.size(), p.tech.size(), p.gov, p.policies.size(), mine.map(func(c): return [c.pop, c.built.size(), c.focus, c.locked.size()])])
+ var key = str([sim.turn, p.id, mode, mine.size(), p.tech.size(), p.gov, p.policies.size(), mine.map(func(c): return [c.pop, c.built.size(), c.focus, c.locked.size()])])
  if key != realm_key:
   realm_key = key
   realm_sum = [0, 0, 0, 0]
@@ -2490,7 +2504,14 @@ func realm_bar(bar):
 Nothing is being researched"], "Knowledge"])
  rows.append(["Culture", "Influence", "%+d%%" % sim.influence_lead(p), "%d a turn" % roundi(realm_sum[3]), "Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
 +%d%% and the lead in most settlements bring a cultural victory" % [roundi(realm_sum[3]), sim.influence_lead(p), sim.Life.DATA.influence_lead], ""])
- rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
+ # Beyond the planet the count is of worlds, star systems or galaxies settled, by the age of the map.
+ var spaced = {"solar": ["planets", "Planets", "worlds settled, the home world among them"], "surface": ["planets", "Planets", "worlds settled, the home world among them"], "galaxy": ["systems", "Systems", "star systems settled, the home system among them"], "cosmos": ["galaxies", "Galaxies", "galaxies settled, the home galaxy among them"]}
+ if spaced.has(mode) and p.has("realm"):
+  var n = sim.Realms.counts(sim, p)[spaced[mode][0]]
+  rows.append(["Home", spaced[mode][1], str(n), "settled", "%d %s" % [n, spaced[mode][2]], ""])
+  var pw = sim.Realms.grid(sim, p)
+  rows.append(["Power", "Electricity", "%+d" % (pw[0] - pw[1]), "a turn", "Electricity %d a turn from collectors and works, %d drawn by the works it powers. It is made and used each turn, never stored" % [pw[0], pw[1]], ""])
+ else: rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
  var step = 872.0 / rows.size()
  for i in rows.size():
   var r = rows[i]
@@ -2955,6 +2976,8 @@ func supply():
  rebuild()
 
 var city_tab = "Production"
+## Which kind of thing the production list shows: All, or one kind.
+var prod_tab = "All"
 ## Production pays in industry over time, or at once in money while this is on.
 var paying = false
 func buying(): return paying and settle != null and settle.owner == sim.active and city_tab == "Production" and sim.has("Currency")
@@ -3089,9 +3112,21 @@ func city_production(d, c, v):
    ui.glyph(list, "Close", 278, j * 26, 26, 24, func(): sim.cancel_order(c, j); rebuild(), "Remove from queue   ·   its materials come back", 2, 14)
   y += h
  var groups = production_groups(c)
+ # Tabs along the top sort the list by what is made.
+ var sorts = [["All", "Everything this city can make"], ["Civil", "Civilian units"], ["Army", "Combat units"], ["Land", "Infrastructure on the land"], ["Build", "Buildings"], ["Wonder", "Wonders"], ["Project", "Projects"]]
+ if prod_tab not in sorts.map(func(e): return e[0]): prod_tab = "All"
+ for j in sorts.size():
+  var k = sorts[j][0]
+  ui.btn(d, k, 14 + j * 45, y + 4, 42, 26, func(): prod_tab = k; city_scroll = 0; rebuild(), 3 if prod_tab == k else 0, sorts[j][1], 11)
+ y += 32
+ var kind_of = func(name):
+  if name == "Civilian units": return "Civil"
+  if name.begins_with("Infrastructure"): return "Land"
+  return {"Buildings": "Build", "Wonders": "Wonder", "Projects": "Project"}.get(name, "Army")
+ if prod_tab != "All": groups = groups.filter(func(grp): return kind_of.call(grp[0]) == prod_tab)
  var rows = 0
  for grp in groups: if grp[1]: rows += 1 + grp[1].size()
- var barren = groundless(c)
+ var barren = groundless(c) if prod_tab in ["All", "Wonder"] else []
  if barren: rows += 1 + barren.size()
  var a = ui.scroll(d, 8, y + 4, 330, d.size.y - 12 - y, max(10, rows * 44))
  keep_scroll(a)
@@ -3406,8 +3441,37 @@ func knowledge():
   var fill = {"gold": Color("17555a"), "ready": Color("1d6468"), "open": Color("174b51"), "future": Color("12343a")}[look]
   if going: fill = Color("2f8286")
   var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
+  # Locked discoveries are grey until their requirements are met.
+  if look in ["open", "future"] and not going: fill = Color("2a2e31") if look == "open" else Color("222527")
+  if look in ["open", "future"] and not going: edge = Color("5d6366") if look == "open" else Color("44494c")
+  # The one being researched glows softly in gold behind its square.
+  if going:
+   var glow = ui.put(canvas, Panel.new(), at.x, at.y, side, side)
+   glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+   var halo = StyleBoxFlat.new()
+   halo.bg_color = Color(0, 0, 0, 0)
+   halo.set_corner_radius_all(8)
+   halo.shadow_color = Color(1.0, 0.82, 0.42, 0.55)
+   halo.shadow_size = 14
+   glow.add_theme_stylebox_override("panel", halo)
+   if not calm:
+    var pulse = glow.create_tween().set_loops()
+    pulse.tween_property(glow, "modulate:a", 0.45, 1.3).set_trans(Tween.TRANS_SINE)
+    pulse.tween_property(glow, "modulate:a", 1.0, 1.3).set_trans(Tween.TRANS_SINE)
   card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (ui.GOLD if name == p.target and not known else edge), 6, 5 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
-  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.SEA)
+  # What has been researched is filled with a gold gradient.
+  if known:
+   var shine = ui.put(card, TextureRect.new(), 3, 3, side - 6, side - 6)
+   shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+   shine.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+   var grad = GradientTexture2D.new()
+   grad.gradient = Gradient.new()
+   grad.gradient.colors = PackedColorArray([Color("f6dc93"), Color("d9a94e"), Color("8a5a1c")])
+   grad.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+   grad.fill_from = Vector2(0.2, 0.0)
+   grad.fill_to = Vector2(0.8, 1.0)
+   shine.texture = grad
+  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, Color("3b2608") if known else (Color("7d8487") if look in ["open", "future"] and not going else ui.SEA))
   if going:
    # One line, since the next row stands close below.
    var left = lore.turns(sim, p, name)
@@ -3416,7 +3480,7 @@ func knowledge():
    var sign_ = ui.panel(card, (side - wide) / 2.0, side + 2, wide, 22, ui.GOLD, ui.PALE, 4, false)
    ui.fit(ui.txt(sign_, words, 6, 0, wide - 12, 22, 15, ui.DARK, false, 1), wide - 12)
    ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.GOLD)
-  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("9a9fa2"), "future": Color("7c8184")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   tree_cards[name] = [card, known, st[1]]
  # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, side, side)
@@ -3661,8 +3725,7 @@ func tech_detail(d, ctx, name = ""):
  if not known and st[1]:
   var goal = p.target == name
   var can = st[0] or going
-  ui.btn(box, "Researching" if going and goal else ("Take it up again" if going else "Research"), 11, 562, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
-  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 606, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "The discoveries before it are researched first, one after another")
+  ui.btn(box, "Researching" if going and goal else ("Take it up again" if going else "Research"), 11, 606, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
 
 func learn_tech(k):
  var msg = sim.study(k)
@@ -4101,7 +4164,9 @@ func solar_input(e):
  var view = starmap if mode == "galaxy" else (webmap if mode == "cosmos" else orrery)
  if e is InputEventMouseButton:
   if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
+   var was_ = view.distance
    view.zoom(1.12 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.89)
+   if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, is_equal_approx(was_, view.distance)): return
   if e.button_index == MOUSE_BUTTON_LEFT:
    if e.pressed:
     drag_start = e.position
@@ -4165,6 +4230,32 @@ func star_way():
  return i == sim.galaxy.home or i >= 0 and sim.p.stars.probed.has(star_sel) and sim.sky(star_sel).bodies.size() > 0
 
 ## Fly to the chosen body, system or galaxy, and go in where there is somewhere to go.
+## Scrolling on past the farthest a map zooms out rises to the map above; past the nearest it goes down to the one below.
+var scale_push = 0
+func scale_wheel(out, stuck):
+ if not stuck:
+  scale_push = 0
+  return false
+ scale_push += 1 if out else -1
+ if absi(scale_push) < 3: return false
+ var up = scale_push > 0
+ scale_push = 0
+ var R = sim.Realms
+ match mode:
+  "play": if up and sim.Projects.spacefaring(sim.p): open_solar()
+  "surface": if up: close_surface()
+  "solar":
+   if up and R.open(sim, sim.p, "stellar"): open_galaxy()
+   elif not up:
+    var kind = R.kind(sim, "planetary", body_sel)
+    if kind == "Home": go_home()
+    elif sim.surface_open(sim.p, body_sel): open_surface(body_sel)
+  "galaxy":
+   if up and R.open(sim, sim.p, "galactic"): open_cosmos()
+   elif not up and star_way(): enter_system(star_sel)
+  "cosmos": if not up and galaxy_way(): open_galaxy(web_sel)
+ return true
+
 func travel():
  var to = place_now()
  var was = mode
@@ -4180,7 +4271,7 @@ func travel():
   "solar":
    var kind = sim.Realms.kind(sim, "planetary", to)
    if kind == "Home": go_home()
-   elif kind in ["Terrestrial", "Moon", "Dwarf"]: open_surface(to)
+   elif sim.surface_open(sim.p, to): open_surface(to)
   "galaxy": if star_way(): enter_system(to)
   "cosmos": if galaxy_way(): open_galaxy(to)
 
@@ -4318,7 +4409,7 @@ func weigh_course(v, k):
  var path = A.way(sim, sim.p, s, k)
  var why = A.send_check(sim, sim.p, s, k, path)
  if path.is_empty(): return
- var words = why if why else "%d %s" % [A.fuel(sim, s, path.size()), sim.Realms.money(s.scale).to_lower()]
+ var words = why if why else ("" if s.scale == "planetary" else "%d %s" % [A.fuel(sim, s, path.size()), sim.Realms.money(s.scale).to_lower()])
  if enemy and why == "": words = "Attack   ·   " + A.odds(sim, sim.p, s, k)
  v.chart([s.at] + path.map(func(e): return e[0]), path.map(func(e): return e[1]), Color("ffb27a") if why else (Color("ff6a50") if enemy else Color("7deedb")), words)
 
@@ -4414,6 +4505,19 @@ func redraw_realm():
 func realm_build(k): realm_done(sim.Realms.build(sim, sim.p, k, place_now()), k + " ordered")
 func realm_begin(k): realm_done(sim.Realms.begin(sim, sim.p, k, place_now()), k + " begins")
 func claim_system(): realm_done(sim.Realms.claim(sim, sim.p, star_sel), star_sel + " is yours")
+## A probe surveys where it lies, and a station settles there.
+func fleet_survey():
+ var s = fleet_now()
+ if s == null: return
+ var at = s.at
+ fleet_sel = -1
+ realm_done(sim.Realms.survey(sim, sim.p, s), at + " surveyed")
+func fleet_establish():
+ var s = fleet_now()
+ if s == null: return
+ var at = s.at
+ fleet_sel = -1
+ realm_done(sim.Realms.establish(sim, sim.p, s), "Station established at " + at)
 func fleet_now():
  for s in sim.Realms.state(sim.p).fleet: if s.unit.uid == fleet_sel: return s
  return null
@@ -4480,7 +4584,7 @@ func send_voyage(k):
  starmap.refresh()
  rebuild()
 
-const WORLD_TYPES = {"Ember": ["ember", 0.0], "Veil": ["ember", 0.95], "Rust": ["rust", 0.08], "Moon": ["moon", 0.0], "Glacier": ["ice", 0.3], "Rime": ["ice", 0.2], "Wanderer": ["ice", 0.0]}
+const WORLD_TYPES = {"Giant": ["gas", 0.0], "Ember": ["ember", 0.0], "Veil": ["ember", 0.95], "Rust": ["rust", 0.08], "Moon": ["moon", 0.0], "Glacier": ["ice", 0.3], "Rime": ["ice", 0.2], "Wanderer": ["ice", 0.0]}
 func open_surface(name):
  views_open = false
  var b = sim.sky_of(name).find(name)
@@ -4492,9 +4596,15 @@ func open_surface(name):
  var strange = alive and (not sim.sky_of(name).own or n.get("sterile", false))
  var base = sim.sky_of(name).base(name)
  var key = {"ember": "Ember", "sulfur": "Ember", "veil": "Veil", "rust": "Rust", "moon": "Moon"}.get(b.get("skin", ""), "Wanderer") if b.has("skin") else base if WORLD_TYPES.has(base) else ("Moon" if host else "Moon")
+ # A gas or ice giant opens as a deck of banded cloud, where cities float.
+ var giant = sim.Realms.kind(sim, "planetary", name) in ["Gas giant", "Ice giant"]
+ if giant:
+  key = "Giant"
+  alive = false
+  strange = false
  var spec = WORLD_TYPES[key]
  # A lifeless world of another star has ground of its own kind.
- var odd = b.has("sort") and not alive and sim.Starkinds.LANDS.has(b.sort[1])
+ var odd = b.has("sort") and not alive and not giant and sim.Starkinds.LANDS.has(b.sort[1])
  if odd: spec = sim.Starkinds.LANDS[b.sort[1]]
  var planet = sim.Planet.new()
  var w = sim.Aliens.wild(sim, name) if strange else {}
@@ -4527,6 +4637,10 @@ func open_surface(name):
     sim.log_event(sim.p.id, "Discovered %s on %s" % [k, name])
   if n.get("sterile", false): for k in bios: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
  if odd: planet.palette = sim.Starkinds.ground(b)
+ if giant:
+  var hue = Color(sim.StarSystem.KINDS[sim.Realms.kind(sim, "planetary", name)])
+  if b.has("color"): hue = Color(b.color)
+  planet.palette = {"Regolith": hue.lightened(0.18), "Mare": hue.darkened(0.22), "Highland": hue.lerp(Color("f4ecdc"), 0.45), "Grassland": hue, "Sea": hue.darkened(0.4), "Shoal": hue.darkened(0.3)}
  if strange or odd: planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
  surf_tile = -1
  town_sel = -1
@@ -4720,7 +4834,9 @@ func pick_town(t):
 func ground_input(e):
  if e is InputEventMouseButton and e.pressed and over_hud(e.position): return
  if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+  var was_ = surface.distance
   surface.distance = clamp(surface.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.9, 34.0)
+  if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, was_ == surface.distance): return
  if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
   if e.pressed:
    drag_start = e.position
@@ -4865,16 +4981,21 @@ func place_habitats():
  outland.chart()
  for c in surface.actors.get_children(): c.queue_free()
  var wd = sim.worlds(sim.p).get(body_sel, {})
+ var floating = sim.Realms.kind(sim, "planetary", body_sel) in ["Gas giant", "Ice giant"]
  for t in wd.get("habitats", []): 
   var town = new_town(t, wd.habitats.find(t))
+  if floating:
+   afloat(town)
+   continue
   if sim.breathable(sim.p, body_sel): continue
   # Where nobody can breathe, the whole town stands under one dome.
   glass(town, 0.3)
  # The towns of other peoples on the same world.
  for f in sim.players: if f.id != sim.p.id: for t in f.get("space", {}).get("worlds", {}).get(body_sel, {}).get("habitats", []):
   var town = new_town(t, 0, f.id)
-  if not sim.breathable(sim.p, body_sel): glass(town, 0.3)
- if sim.breathable(sim.p, body_sel): return
+  if floating: afloat(town)
+  elif not sim.breathable(sim.p, body_sel): glass(town, 0.3)
+ if sim.breathable(sim.p, body_sel) or floating: return
  for t in wd.get("patch", {}): if wd.patch[t].get("dome", false) and t < surface.w.tiles.size():
   var hub = Node3D.new()
   surface.actors.add_child(hub)
@@ -4951,6 +5072,54 @@ func new_town(t, _order, who = sim.p.id):
   var m = put.call(path, Vector3(sin(TAU * k / 6.0) * 0.12, 0.011, cos(TAU * k / 6.0) * 0.12), lamp if k % 3 == 0 else trim)
   m.rotation.y = TAU * k / 6.0
  return hub
+
+## A city of the clouds: the town rides high on a broad disc, held up by lifting cells, with lamps along its rim
+## and spars down into the haze where its works draw gas.
+func afloat(town):
+ town.position += town.transform.basis.y * 0.16
+ var hull = StandardMaterial3D.new()
+ hull.albedo_color = Color("aeb8c4")
+ hull.metallic = 0.4
+ hull.roughness = 0.35
+ var cell = StandardMaterial3D.new()
+ cell.albedo_color = Color(0.92, 0.95, 1.0, 0.55)
+ cell.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ cell.roughness = 0.2
+ var lamp = StandardMaterial3D.new()
+ lamp.albedo_color = Color("ffe2a8")
+ lamp.emission_enabled = true
+ lamp.emission = Color("ffcf86")
+ lamp.emission_energy_multiplier = 1.6
+ var add = func(mesh, at, mat):
+  var m = MeshInstance3D.new()
+  m.mesh = mesh
+  m.material_override = mat
+  m.position = at
+  town.add_child(m)
+  return m
+ var disc = CylinderMesh.new()
+ disc.top_radius = 0.33
+ disc.bottom_radius = 0.18
+ disc.height = 0.05
+ disc.radial_segments = 32
+ add.call(disc, Vector3(0, -0.035, 0), hull)
+ var rim = TorusMesh.new()
+ rim.inner_radius = 0.32
+ rim.outer_radius = 0.345
+ add.call(rim, Vector3(0, -0.012, 0), lamp)
+ for k in 6:
+  var a = TAU * k / 6.0
+  var lift = SphereMesh.new()
+  lift.radius = 0.07
+  lift.height = 0.1
+  add.call(lift, Vector3(cos(a) * 0.25, -0.09, sin(a) * 0.25), cell)
+ for k in 3:
+  var a = TAU * k / 3.0 + 0.5
+  var spar = CylinderMesh.new()
+  spar.top_radius = 0.008
+  spar.bottom_radius = 0.004
+  spar.height = 0.22
+  add.call(spar, Vector3(cos(a) * 0.12, -0.17, sin(a) * 0.12), hull)
 
 func glass(over, wide):
  var dome = MeshInstance3D.new()
@@ -5112,7 +5281,7 @@ func shape_land(k, pick):
 
 ## Remaking a world, or one tile of it.
 func engineer(k, pick, tile = -1):
- var msg = sim.engineer(place_now(), k, pick) if tile < 0 else sim.reshape(place_now(), k, pick, tile)
+ var msg = sim.engineer(place_now(), k, pick) if tile < 0 else sim.reshape(place_now(), k, pick, tile, surface.w if surface else null)
  if msg == "" and not Input.is_key_pressed(KEY_SHIFT): shaping = []
  toast(msg if msg else "%s begins on %s" % [sim.ENGINES[k][0], place_now()])
  sfx("tap" if msg else "discover")

@@ -100,7 +100,7 @@ func rings_of(b): return 2.3 if b.get("base", b.name) == "Ochre" or b.get("ringe
 func lay_out(ring = false, guards = []):
  lanes = []
  ring_at = 0.0
- var edge = maxf(6.1 if star.get("kind", "") == "Black hole" else 3.9, Starkinds.girth(star) * 1.95 + 0.9)
+ var edge = maxf(4.4 if star.get("kind", "") == "Black hole" else 3.9, Starkinds.girth(star) * 1.95 + 0.9)
  if ring:
   ring_at = maxf(RING, edge + 0.5)
   edge = ring_at + 0.55

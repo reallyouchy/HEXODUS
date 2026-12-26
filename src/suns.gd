@@ -160,8 +160,9 @@ static func raise(scape, star, size):
    "ring":
     var hoop = gas(root, wide0 * 2.0, 1, Color("e6f0ff"), Color("7a9cff"), 0.55, 0.5, seed_, 0.64)
     hoop.rotation = Vector3(0.12, 0, 0.1)
-   "disc": hole(root, size, 1.0).rotation = Vector3(0.3, 0, 0.16)
-   "rim": hole(root, size * 1.1, 0.0)
+   # A hole of a few suns' mass is small: little wider than a star, with its fire round it.
+   "disc": hole(root, size * 0.42, 1.0).rotation = Vector3(0.3, 0, 0.16)
+   "rim": hole(root, size * 0.46, 0.0)
    "jets", "beams":
     var jet = k == "jets"
     var axis = Node3D.new()
@@ -254,8 +255,10 @@ static func token(scape, row, col):
   halo.position = at
   root.add_child(halo)
  if "disc" in extra or "rim" in extra:
-  hole(root, 0.34, 1.0 if "disc" in extra else 0.0).rotation = Vector3(0.35, 0, 0.2)
-  if "disc" in extra: root.add_child(scape.flare(2.6, Color(1.0, 0.55, 0.25, 0.3)))
+  # Only the holes at the hearts of galaxies are huge. One of a few suns is drawn not much wider than a star.
+  var vast = row.get("name", "") == "Core" or str(row.get("name", "")).ends_with("heart")
+  hole(root, 0.2 if vast else 0.075, 1.0 if "disc" in extra else 0.0).rotation = Vector3(0.35, 0, 0.2)
+  if "disc" in extra: root.add_child(scape.flare(1.6 if vast else 0.7, Color(1.0, 0.55, 0.25, 0.3)))
  if "beams" in extra or "jets" in extra: for s in 2:
   var beam = show(root, pipe(straight(1.5, 4), func(t): return 0.02 + 0.09 * t), fire(1, Color("f2f7ff"), Color("5f86ff"), 1.2, s))
   beam.rotation = Vector3(0.5 + PI * s, 0, 0.0)

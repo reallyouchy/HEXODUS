@@ -221,7 +221,7 @@ func refresh():
    burn.position = Vector3(0, 0, 0.6)
    ship.add_child(burn)
    ship.look_at(at.call(s.to) + Vector3(0, 0.6, 0))
-   moving.add_child(lane(at.call(s.at), at.call(s.to), tone, part))
+   pass # the arrow of a fleet under way is drawn over the map (src/spacearrows.gd)
  # A thread of light joins every pair of gates that are next to each other.
  var doors = sim.Armada.gates(sim, f, "stellar").filter(func(k): return here.call(k))
  for j in range(1, doors.size()): moving.add_child(lane(at.call(doors[j - 1]), at.call(doors[j]), Color(0.45, 0.85, 1.0, 0.5), 1.0))

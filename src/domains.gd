@@ -42,7 +42,46 @@ func _process(_d):
  for j in here.size(): if not moved: moved = here[j][1] != was[j][1] or here[j][0].distance_to(was[j][0]) > cell * 0.35
  if not moved: return
  was = here
+ # Among the galaxies, which lie every way and not in one plane, each realm is a glowing bubble in space.
+ if round_:
+  body.mesh = null
+  bubbles(here)
+  return
  body.mesh = draw(here)
+
+## Whether this map's borders are bubbles in three dimensions rather than a sheet.
+var round_ = false
+var shell_shader
+var held_bubbles = Node3D.new()
+func bubbles(here):
+ if held_bubbles.get_parent() == null: add_child(held_bubbles)
+ for c in held_bubbles.get_children(): c.queue_free()
+ if shell_shader == null:
+  shell_shader = Shader.new()
+  shell_shader.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec4 tone : source_color;
+void fragment() {
+ float rim = pow(1. - abs(dot(NORMAL, VIEW)), 3.);
+ ALBEDO = tone.rgb;
+ ALPHA = clamp(.05 + rim * .8, 0., 1.) * tone.a;
+}"""
+ var ball = SphereMesh.new()
+ ball.radius = 1.0
+ ball.height = 2.0
+ ball.radial_segments = 48
+ ball.rings = 24
+ for s in here:
+  var m = MeshInstance3D.new()
+  m.mesh = ball
+  m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var mat = ShaderMaterial.new()
+  mat.shader = shell_shader
+  mat.set_shader_parameter("tone", Color(s[2], 0.55))
+  m.material_override = mat
+  m.position = s[0]
+  m.scale = Vector3.ONE * reach * 0.6
+  held_bubbles.add_child(m)
 
 func middle(c): return Vector2(cell * TAN * (c.x + c.y * 0.5), cell * 1.5 * c.y)
 const NEAR = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
@@ -87,13 +126,21 @@ func draw(here):
  var high = func(p):
   var key = Vector2i(p * 500.0)
   if level.has(key): return level[key]
+  # The sheet lies level with the nearest place it belongs to, so it passes through that star and not above or below it.
+  var best_ = INF
+  var y_ = 0.0
+  for s in here:
+   var d_ = Vector2(s[0].x, s[0].z).distance_to(p)
+   if d_ < best_:
+    best_ = d_
+    y_ = s[0].y
   var sum = 0.0
   var all = 0.0
   for s in here:
    var w = 1.0 / pow(0.3 + Vector2(s[0].x, s[0].z).distance_to(p) / reach, 3.0)
    sum += s[0].y * w
    all += w
-  level[key] = sum / all
+  level[key] = lerpf(sum / all, y_, 0.85)
   return level[key]
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -154,8 +201,16 @@ render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
 uniform int many = 0;
 uniform vec4 spots[48];
 uniform vec4 tones[48] : source_color;
+// The same height map and lift as the world under it, so the border lies on its ground and not above it.
+uniform sampler2D high : hint_default_black;
+uniform float lift = 0.0;
+uniform float above = 0.012;
 varying vec3 at;
-void vertex() { at = normalize(VERTEX); }
+void vertex() {
+ at = normalize(VERTEX);
+ float h = lift > 0.0 ? (textureLod(high, UV, 0.0).r - 0.35) * lift : 0.0;
+ VERTEX *= 1.0 + h + above;
+}
 void fragment() {
  vec3 v = normalize(at);
  vec3 w = normalize(v + 0.05 * vec3(sin(v.y * 19. + v.z * 7.), sin(v.z * 17. + v.x * 9.), sin(v.x * 21. + v.y * 11.)) + 0.02 * vec3(sin(v.z * 53.), sin(v.x * 47.), sin(v.y * 59.)));
@@ -198,16 +253,22 @@ void fragment() {
   var under = view.dress[place].ball if view.dress.has(place) else view.nodes[place]
   var sheet = MeshInstance3D.new()
   var ball = SphereMesh.new()
-  ball.radius = view.size_of(place) * 1.075
+  # Exactly the size of the world, cut as finely, and lifted by its own ground: flush with its surface.
+  var body_ = under.mesh if under is MeshInstance3D and under.mesh is SphereMesh else null
+  ball.radius = body_.radius if body_ else view.size_of(place)
   ball.height = ball.radius * 2.0
-  ball.radial_segments = 64
-  ball.rings = 32
+  ball.radial_segments = body_.radial_segments if body_ else 96
+  ball.rings = body_.rings if body_ else 48
   sheet.mesh = ball
   sheet.cast_shadow = 0
   var mat = ShaderMaterial.new()
   mat.shader = skin
   mat.render_priority = 2
   mat.set_shader_parameter("many", spots.size())
+  var skin_ = view.dress[place].mat if view.dress.has(place) else null
+  if skin_ is ShaderMaterial and skin_.get_shader_parameter("high") != null:
+   mat.set_shader_parameter("high", skin_.get_shader_parameter("high"))
+   mat.set_shader_parameter("lift", skin_.get_shader_parameter("lift") if skin_.get_shader_parameter("lift") != null else 0.0)
   while spots.size() < 48:
    spots.append(Vector4(0, 1, 0, 0))
    tones.append(Color.BLACK)
@@ -271,7 +332,7 @@ static func seats(sim, view, scale):
      if home: put.call(sys.home_body(), f.id, tone)
      for k in f.space.get("sites", {}): if known.call(k): put.call(k, f.id, tone)
     elif stars.get("colonies", {}).has(sys.star.name): put.call(sys.home_body(), f.id, tone)
-    for k in r.built: if view.nodes.has(k) and k != sys.key and known.call(k): put.call(k, f.id, tone)
+    # Territory comes from settling. Works and stations alone hold no land.
     for k in f.space.get("worlds", {}): if f.space.worlds[k].get("habitats", []) and view.nodes.has(k) and known.call(k): put.call(k, f.id, tone)
    "stellar":
     if home: put.call(sim.galaxy.systems[sim.galaxy.home].name, f.id, tone)
@@ -279,7 +340,7 @@ static func seats(sim, view, scale):
    "galactic":
     if home: put.call("Home galaxy", f.id, tone)
     var charted = me.stars.get("charted", {})
-    for k in stars.get("galaxies", {}).keys() + r.built.keys(): if mine or charted.has(k): put.call(k, f.id, tone)
+    for k in stars.get("galaxies", {}).keys(): if mine or charted.has(k): put.call(k, f.id, tone)
     for k in r.claims.keys() + stars.get("colonies", {}).keys():
      var i = sim.galaxy.find(k)
      if i >= 0 and (mine or me.stars.probed.has(k)): put.call(sim.galaxy.systems[i].get("in", "Home galaxy"), f.id, tone)

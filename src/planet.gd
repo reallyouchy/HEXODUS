@@ -874,11 +874,33 @@ func generate(s, settings = {}):
   shape_rivers()
   assign_coasts()
   assign_oases()
+ halve_resources(starts)
  for i in n:
   var t = tiles[i]
   if t.kind in ["Mountains", "Volcano"]: t.res = ""
   if not t.water: t.height = max(0.01, sample(t.p, i)[0])
   if Pace.on and i % 24 == 0: await Pace.rest(0.22 + 0.1 * i / n)
+
+## Half of all deposits are taken away, so each one matters more. What lies round a starting place is kept, and
+## the rest are thinned evenly over the world.
+func halve_resources(starts):
+ var near = {}
+ for id in starts: for j in rings(id, 2): near[j] = true
+ var all = []
+ var kept = 0
+ for i in tiles.size():
+  if tiles[i].res == "": continue
+  if near.has(i): kept += 1
+  else: all.append(i)
+ var drop = mini(all.size(), int((all.size() + kept) / 2.0))
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([world_seed, "fewer deposits"])
+ for k in range(all.size() - 1, 0, -1):
+  var j = rng.randi() % (k + 1)
+  var x = all[k]
+  all[k] = all[j]
+  all[j] = x
+ for k in drop: tiles[all[k]].res = ""
 
 ## Every lake fills its hollow almost to the brim: the water stands a little below the lowest ground
 ## on its shore, and no bank is left to drop into it like a pit.
@@ -2361,6 +2383,7 @@ func home_tile(h):
  return best
 
 func alien(kind):
+ if kind == "gas": return cloud_deck()
  var bands = ALIEN.get(kind, ALIEN.moon)
  var by_e = range(tiles.size())
  by_e.sort_custom(func(a, b): return tiles[a].e < tiles[b].e)
@@ -2429,6 +2452,38 @@ func reign(climes):
   if t.bio in ["Ice", "Ice sheet"] and c not in ["Desert", "Volcanic", "Jungle"]: continue
   t.bio = REIGN[c][mini(3, int(4.0 * k / land.size()))]
   if c == "Volcanic" and t.kind == "Mountains" and hash([land[k], world_seed]) % 3 == 0: t.kind = "Volcano"
+  keep_rules(land[k])
+
+## A giant has no ground: its face is a deck of clouds in bands from pole to pole, flat enough for cities to float over.
+const DECK = ["Regolith", "Mare", "Highland"]
+func cloud_deck():
+ var wave = noise(2.2, 4417, 2)
+ for i in tiles.size():
+  var t = tiles[i]
+  var band = asin(clampf(t.p.y, -1.0, 1.0)) * 7.0 + wave.get_noise_3dv(t.p) * 1.6
+  t.water = false
+  t.kind = "Plains"
+  t.bio = DECK[posmod(int(floor(band)), 3)]
+  t.base = 0.02 + 0.004 * sin(band * 2.0)
+  t.rug = 0.0
+  t.res = ""
+  t.improvement = ""
+  t.form = ""
+  t.soil = 0.0
+  t.river = -1
+  t.heat = 0.5
+  t.wet = 0.5
+
+## The rules of the land hold however a world is changed: wetlands, oases and estuaries lie only on flat ground,
+## mangroves only where the sea touches, and an oasis only in the desert.
+const FLAT_ONLY = {"Swamp": "Forest", "Marsh": "Grassland", "Bog": "Taiga", "Mangroves": "Jungle", "Wetland": "Grassland", "Oasis": "Desert", "Estuary": "Grassland"}
+func keep_rules(i):
+ var t = tiles[i]
+ if t.water: return
+ if FLAT_ONLY.has(t.bio) and t.kind != "Plains": t.bio = FLAT_ONLY[t.bio]
+ if t.bio == "Mangroves" and not t.adj.any(func(a): return tiles[a].water): t.bio = "Swamp"
+ if t.bio == "Volcano" and t.kind != "Volcano": t.bio = "Desert"
+ if t.kind == "Volcano" and t.bio in WETLANDS: t.bio = "Desert"
 
 ## A living world of another star brings its own colours, one for each kind of country.
 var palette = {}

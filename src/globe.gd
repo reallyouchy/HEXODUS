@@ -2779,7 +2779,9 @@ func paint(brief = false):
   owners.append(oc)
  terrain_mat.set_shader_parameter("owners", owners)
  terrain_mat.set_shader_parameter("grid", 0.0 if title or staging else grid)
- var all_seen = 1.0 if (title or full_sight) and shown.size() == w.tiles.size() else 0.0
+ # Another world opened from space is seen whole from the first frame, even while its ground is still being cut,
+ # so no fog of clouds lies over it while it loads.
+ var all_seen = 1.0 if showcase or (title or full_sight) and shown.size() == w.tiles.size() else 0.0
  for m in [terrain_mat, cover_mat, water_mat, river_mat]: m.set_shader_parameter("reveal", all_seen)
  cover_mat.set_shader_parameter("weather", w.opts.get("clouds", 0.5 if title else 0.22))
 

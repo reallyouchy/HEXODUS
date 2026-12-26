@@ -136,6 +136,7 @@ func refresh_marks():
   if cosmos.find(k) < 0: continue
   plates.sign_(k, sim.Emblems.of("Settler"), Color("7deedb"))
  ships()
+ realm.round_ = true
  realm.claim(realm.seats(sim, self, "galactic"), 6.5, 1.8)
  var W = sim.Tempests
  for e in W.all(sim):

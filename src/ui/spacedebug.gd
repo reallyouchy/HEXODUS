@@ -80,6 +80,7 @@ static func own(sim, f, map, k):
  R.state(f)
  if R.home(sim, k): return
  survey(sim, f, map, k)
+ R.stations(f)[k] = sim.turn
  match map:
   "planetary":
    if R.kind(sim, map, k) in ["Terrestrial", "Moon"]: f.space.sites[k] = "Colony"
@@ -106,6 +107,10 @@ static func spawn(app, who, k, map, at):
  R.state(f)
  R.raise(sim, f, {"kind": k, "place": at, "since": sim.turn, "due": sim.turn, "scale": map})
  f.realm.fleet.back().tank = 3
+ # Settlers put down by hand find a station of their people already there, so they can go down at once.
+ if sim.Armada.settler(f.realm.fleet.back()) and not R.home(sim, at):
+  R.stations(f)[at] = sim.turn
+  survey(sim, f, map, at)
  if who == sim.p.id: app.fleet_sel = f.realm.fleet.back().unit.uid
  for v in [app.orrery, app.starmap, app.webmap]: v.held = app.fleet_sel
 

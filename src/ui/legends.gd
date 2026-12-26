@@ -24,32 +24,37 @@ static func years(sim, k):
  return "born %d" % y
 
 const CARD = 236
-const FILTERS = ["This era", "Unclaimed", "Waiting", "Yours", "Prophet", "Artist"]
-const FILTER_AT = [586, 664, 752, 838, 898, 966, 1032]
-## One row of the great people of this era. Those who wait for an answer, or who joined in an earlier era, have rows of their own.
+## The row can be sorted so that one kind of great person comes first.
+const SORTS = ["Any type", "Prophet", "Artist", "Scientist", "Engineer", "Merchant", "General", "Admiral", "Writer", "Musician", "Explorer"]
+## One row of the great people of this era. Those who wait for an answer stand first, and those already claimed by anyone stand last.
 static func people(app, d):
  var ui = app.ui
  var sim = app.sim
  var p = sim.p
  var claims = p.get("claims", [])
  var keys = sim.PEOPLE.keys().filter(func(k): return sim.Greats.of_time(sim, p, k))
+ for k in claims + p.people: if sim.PEOPLE.has(k) and k not in keys: keys.append(k)
  var open = keys.filter(func(k): return not sim.legends.has(k)).size()
- var steps = {}
- for k in keys: steps[k] = sim.Greats.peek(p, "deeds", k).count(true)
- keys.sort_custom(func(a, b): return sim.BORN[a] < sim.BORN[b])
- match app.legend_filter:
-  1: keys = keys.filter(func(k): return not sim.legends.has(k))
-  2: keys = claims.duplicate()
-  3: keys = p.people.filter(func(k): return sim.PEOPLE.has(k))
-  4, 5: keys = keys.filter(func(k): return sim.PEOPLE[k][0] == FILTERS[app.legend_filter])
- if app.legend_filter == 1: keys.sort_custom(func(a, b): return steps[a] > steps[b] or (steps[a] == steps[b] and sim.Greats.age(a) < sim.Greats.age(b)))
- for j in FILTERS.size(): ui.btn(d, FILTERS[j] + ("  %d" % claims.size() if j == 2 and claims else ""), FILTER_AT[j], 84, FILTER_AT[j + 1] - FILTER_AT[j] - 4, 34, func(): app.legend_filter = j; app.rebuild(), 3 if app.legend_filter == j else 0, "", 11)
- # Whoever waits for an answer stands first, whatever era they were earned in.
- keys = (claims if app.legend_filter == 0 else keys.filter(func(k): return k in claims)) + keys.filter(func(k): return k not in claims)
+ var kinds = SORTS.filter(func(t): return t == "Any type" or sim.PEOPLE.values().any(func(r): return r[0] == t))
+ for r in sim.PEOPLE.values(): if r[0] not in kinds: kinds.append(r[0])
+ app.legend_filter = clampi(app.legend_filter, 0, kinds.size() - 1)
+ var pick = kinds[app.legend_filter]
+ ui.txt(d, "Sort", 836, 84, 50, 34, 14, ui.MUTED, false, 2)
+ ui.choose(d, 892, 84, 134, 34, kinds, app.legend_filter, func(i): app.legend_filter = i; app.rebuild(), "Bring one type of great person to the front")
+ var band = func(k): return 0 if k in claims else (2 if sim.legends.has(k) or k in p.people else 1)
+ keys.sort_custom(func(x, y):
+  var bx = band.call(x)
+  var by = band.call(y)
+  if bx != by: return bx < by
+  if pick != "Any type":
+   var tx = int(sim.PEOPLE[x][0] != pick)
+   var ty = int(sim.PEOPLE[y][0] != pick)
+   if tx != ty: return tx < ty
+  return sim.BORN[x] < sim.BORN[y])
  var a = ui.strip(d, 34, 132, 992, 536, maxi(1, keys.size()) * CARD - 12)
  var era = sim.era_of(p.age)
  ui.txt(d, "%s Era   ·   %d unclaimed" % [sim.ERAS[era][0], open], 340, 84, 236, 34, 15, ui.GOLD)
- if not keys: ui.txt(a, "Great people come with the %s Age" % sim.AGES[sim.ERAS[1][1]] if era == 0 and app.legend_filter != 3 else "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
+ if not keys: ui.txt(a, "Great people come with the %s Age" % sim.AGES[sim.ERAS[1][1]] if era == 0 else "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
  var first = -1
  for j in keys.size():
   var k = keys[j]
@@ -85,7 +90,6 @@ static func people(app, d):
    ui.btn(b, "Pass" + (" +%d" % gold if gold else ""), 114, 462, 98, 40, app.pass_person.bind(k), 0, "Let them go. Any other people may earn them" + ("  ·  +%d gold" % gold if gold else ""), 15)
   elif mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 462, CARD - 40, 40, app.use_person.bind(k), 1)
   else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else ("Passed on" if k in p.get("passed", []) else ("You have had 3 prophets" if sim.Faiths.sated(sim, p, k) else "Unclaimed"))), 12, 466, CARD - 36, 30, 15, ui.SEA if mine else ui.MUTED, false, 1)
- if first > 1 and app.legend_filter == 0 and not claims: a.get_parent().set_deferred("scroll_horizontal", first * CARD - CARD)
 
 ## The moment one of them joins: their own scene across the whole screen, their name and a line of theirs.
 static func arrive(app):

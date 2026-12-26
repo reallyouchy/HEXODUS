@@ -3706,6 +3706,8 @@ func mission_check(kind, target):
  if not Projects.spacefaring(p): return "Complete the Moon landing first"
  var m = StarSystem.MISSIONS.get(kind)
  if m == null: return "Unknown mission"
+ if kind in ["Probe", "Orbital station"]: return "Built as a civilian unit in a settlement and flown there"
+ if not Realms.station_at(p, target) and not Realms.home(self, target): return "Establish an orbital station here first"
  if not has(m[0]): return "Requires " + m[0]
  var body_kind = sky_of(target).kind_of(target)
  if not sky_of(target).own and not Realms.held(self, p, star_of(target)): return "Claim this star system first"
@@ -3800,8 +3802,12 @@ func habitat_limit(f, name): return 6 if settled(f, name) else 0
 func settle_check(s, tile = -1):
  var name = s.at
  if s.to: return "Still under way"
- if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf"]: return "Nowhere to land here"
- if not breathable(p, name) and not has("Engineered Biospheres") and not worlds(p).get(name, {}).get("patch", {}).get(tile, {}).get("dome", false): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
+ if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"]: return "Nowhere to land here"
+ # Settlers go down only where a station of yours already circles.
+ if not Realms.station_at(p, name): return "Establish an orbital station over %s first" % name
+ var giant = Realms.kind(self, "planetary", name) in ["Gas giant", "Ice giant"]
+ if giant and not has("Engineered Biospheres"): return "Floating cities in the clouds require Engineered Biospheres"
+ if not giant and not breathable(p, name) and not has("Engineered Biospheres") and not worlds(p).get(name, {}).get("patch", {}).get(tile, {}).get("dome", false): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
  if not sky_of(name).own and Realms.natives(self, p, star_of(name)): return "Another people lives here"
  for o in players: if o.id != p.id and o.id in p.war and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s lives here, and you are at war" % label(o.id)
  var wd = worlds(p).get(name, {"habitats": []})
@@ -3898,8 +3904,13 @@ const LOCAL = {
 "Life": ["Plants one region. It needs open air or a sky dome", ["Temperate", "Forest", "Jungle", "Savannah", "Swamp", "Desert", "Tundra", "Ice"]],
 "Land": ["Piles up mountains or cuts them down", ["Raise mountains", "Level it"]]}
 
-func region_check(name, k, pick, tile):
+func region_check(name, k, pick, tile, ground = null):
  var row = ENGINES[k]
+ if ground != null and tile >= 0 and tile < ground.tiles.size():
+  var t = ground.tiles[tile]
+  if k == "Water" and pick == "Fill a lake" and t.kind in ["Mountains", "Volcano"]: return "A lake cannot lie on a peak"
+  if k == "Life" and pick == "Swamp" and t.kind != "Plains": return "Wetlands lie only on flat ground"
+  if k == "Water" and pick == "Fill a lake" and t.water: return "Water lies here already"
  if not has(row[1], p): return "Requires " + row[1]
  if not settled(p, name): return "Needs a colony here"
  if tile < 0: return "Click the ground to choose where"
@@ -3911,8 +3922,8 @@ func region_check(name, k, pick, tile):
  for e in [["Components", fed[0]], ["Energy", fed[1]]]: if Realms.purse(self, p, e[0], name) < e[1]: return "Needs %d %s here, has %d" % [e[1], e[0].to_lower(), Realms.purse(self, p, e[0], name)]
  return ""
 
-func reshape(name, k, pick, tile):
- var why = region_check(name, k, pick, tile)
+func reshape(name, k, pick, tile, ground = null):
+ var why = region_check(name, k, pick, tile, ground)
  if why: return why
  var row = ENGINES[k]
  Realms.charge(self, p, "Components", ceili(row[2] / 2.0), name)
@@ -3939,7 +3950,9 @@ func patch_world(f, name, planet):
    if e.get("land", "") == "Level it" and t.kind in ["Mountains", "Volcano", "Hills"]: t.kind = "Plains"
   var c = planet.tiles[at]
   if e.get("land", "") == "Raise mountains" and not c.water: c.kind = "Mountains"
-  if e.get("lake", 0) > 0 and not c.water: 
+  # Whatever was done, the rules of the land still hold: no wetland climbs a hill and no lake sits on a peak.
+  for i in [at] + planet.tiles[at].adj: planet.keep_rules(i)
+  if e.get("lake", 0) > 0 and not c.water and c.kind not in ["Mountains", "Volcano"]: 
    var brim = c.adj.map(func(a): return planet.tiles[a].get("height", 0.0)).min()
    c.merge({"water": true, "kind": "Lake", "bio": "Lake", "level": maxf(0.012, minf(c.get("height", 0.0), brim))}, true)
 
@@ -3950,7 +3963,11 @@ func born_alive(name):
 ## Whether people can stand under this sky without a dome.
 func breathable(f, name): return made(f, name).Air > -2 if born_alive(name) else made(f, name).Air >= 2
 func greened(f, name): return born_alive(name) or made(f, name).Air >= 2 and made(f, name).Water >= 1 and made(f, name).Life != ""
-func settled(f, name): return f.space.sites.get(name, "") == "Colony" or not sky_of(name).own and f.stars.colonies.has(star_of(name))
+func settled(f, name): return f.space.sites.get(name, "") == "Colony" or not f.get("space", {}).get("worlds", {}).get(name, {}).get("habitats", []).is_empty() or not sky_of(name).own and f.stars.colonies.has(star_of(name))
+## Whether the ground of another world can be visited: once a probe has looked at it, or people of yours live there.
+func surface_open(f, name):
+ if Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"]: return false
+ return f.space.probed.has(name) or Realms.station_at(f, name) or settled(f, name)
 
 func engineer_check(name, k, pick):
  var row = ENGINES[k]
