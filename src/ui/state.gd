@@ -69,8 +69,8 @@ static func government(app):
  var seat = ui.panel(d, 28, 114, 604, 122, ui.BLUE, ui.SEA if p.gov else ui.LINE, 5, false)
  if p.gov:
   ui.icon(seat, sim.Emblems.of(p.gov), 18, 26, 66, ui.GOLD)
-  ui.txt(seat, p.gov, 102, 8, 300, 36, 25, ui.PALE, true)
-  ui.txt(seat, "%s per settlement   ·   %s\n%s" % [sim.GOVS[p.gov][2], app.slots_text(p.gov), sim.Gifts.words("GOVS", p.gov)], 102, 40, 490, 50, 12, ui.TEXT, false, 0, true)
+  ui.txt(seat, p.gov, 102, 8, 490, 36, 25, ui.PALE, true)
+  ui.txt(seat, "%s per settlement%s   ·   %s\n%s" % [sim.GOVS[p.gov][2], ", on every world" if sim.Heavens.away(sim, p) else "", app.slots_text(p.gov), sim.Gifts.words("GOVS", p.gov)], 102, 40, 490, 50, 12, ui.TEXT, false, 0, true)
   if sim.turmoil(p): ui.txt(seat, "Turmoil for %d turns" % (p.turmoil - sim.turn), 102, 90, 300, 22, 14, Color("ff9783"))
  else: ui.txt(seat, "Choose your first government", 10, 40, 584, 40, 23, ui.PALE, true, 1)
  var note = "Settled until turn %d. Changing sooner costs %s25 loyalty and two harvests, then 8 turns of turmoil." % [p.get("lock", 0), "%d gold, " % sim.gov_price() if sim.has("Currency") else ""]
@@ -91,7 +91,7 @@ static func government(app):
    b.tooltip_text = "Outgrown since " + sim.GOV_END[k]
   var mid = (tall - 6) / 2.0
   ui.icon(b, sim.Emblems.of(k), 10, mid - 17, 34, ui.GOLD if p.gov == k else ui.PALE)
-  ui.txt(b, k, 54, mid - 25, 160, 26, 16, ui.PALE, true)
+  ui.fit(ui.txt(b, k, 54, mid - 25, 160, 26, 16, ui.PALE, true), 132)
   ui.txt(b, row[2], 54, mid + 1, 160, 22, 13, ui.TEXT)
   ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 178, mid - 12, 112, 24, 13, ui.SEA if p.gov == k else ui.MUTED, false, 2)
 
@@ -159,6 +159,11 @@ static func tourism(app, d):
   var w = c.built.filter(func(x): return x in sim.WONDERS).size()
   rows.append([c, 3 * c.works.size(), 2 * w, int(v[4] / 8.0), v[5], c.works.size(), w])
   sum += v[5]
+ # Worlds, stars and galaxies where people live are settlements like any other.
+ for k in sim.Heavens.places(sim, p) if sim.Heavens.away(sim, p) else []:
+  var v = sim.Heavens.drawn(sim, p, k)
+  rows.append([{"name": k, "place": k}, 3 * v[0], 2 * v[1], v[2], v[3], v[0], v[1]])
+  sum += v[3]
  rows.sort_custom(func(a, b): return a[1] + a[2] + a[3] > b[1] + b[2] + b[3])
  var side = ui.panel(d, 28, 130, 380, 560, ui.BLUE, ui.LINE, 4, false)
  ui.txt(side, "%+d%%" % made, 10, 14, 360, 60, 46, ui.PALE, true, 1)
@@ -179,16 +184,32 @@ static func tourism(app, d):
  for j in 2: if j < best.size(): ui.txt(side, "%s   ·   %+d%%" % [sim.label(best[j].id), sim.influence_lead(best[j])], 18, 504 + j * 24, 340, 24, 14, app.Arms.main(sim, best[j].id))
  var x = [0, 230, 400, 560, 700]
  for j in 5: ui.txt(d, ["SETTLEMENT", "GREAT WORKS", "WONDERS", "INFLUENCE", "VISITORS"][j], 430 + x[j], 132, 160 if j else 200, 24, 13, ui.GOLD, false, 0)
- var a = ui.scroll(d, 424, 160, 790, 530, rows.size() * 48 + 40)
+ var peoples = sim.ties.contacts(p).keys() if sim.Heavens.away(sim, p) else []
+ var a = ui.scroll(d, 424, 160, 790, 530, rows.size() * 48 + 40 + (peoples.size() * 48 + 40 if peoples else 0))
  for j in rows.size():
   var r = rows[j]
-  var b = ui.btn(a, "", 0, j * 48, 768, 43, app.focus_city.bind(r[0]), 0, "Go to " + r[0].name)
+  var b = ui.btn(a, "", 0, j * 48, 768, 43, app.focus_city.bind(r[0]) if r[0].has("at") else app.focus_place.bind(r[0].place), 0, "Go to " + r[0].name)
   ui.txt(b, r[0].name, 8, 6, 210, 30, 17, ui.PALE, true)
   ui.txt(b, "%d   ·   +%d" % [r[5], r[1]], 236, 6, 150, 30, 15)
   ui.txt(b, "%d   ·   +%d" % [r[6], r[2]], 406, 6, 140, 30, 15)
   ui.txt(b, "+%d" % r[3], 566, 6, 100, 30, 15)
   ui.txt(b, "%d" % (r[4] if ready else 0), 706, 6, 54, 30, 17, ui.SEA)
  if not rows: ui.txt(a, "Found a settlement first", 0, 20, 760, 30, 16, ui.MUTED, false, 1)
+ # Alien peoples come under the influence of a culture as foreign cities do, and may join whoever they admire most.
+ var top = rows.size() * 48 + 8
+ if peoples: ui.txt(a, "ALIEN PEOPLES   ·   YOUR INFLUENCE OVER THEM", 0, top, 760, 26, 13, ui.GOLD)
+ peoples.sort_custom(func(m, n): return sim.Heavens.state(p).sway.get(m, 0.0) > sim.Heavens.state(p).sway.get(n, 0.0))
+ for j in peoples.size():
+  var k = peoples[j]
+  var held = sim.Heavens.state(p).sway.get(k, 0.0)
+  var why = sim.Heavens.invite_check(sim, p, k)
+  var b = ui.panel(a, 0, top + 30 + j * 48, 768, 43, ui.BLUE, ui.LINE, 4, false)
+  b.mouse_filter = Control.MOUSE_FILTER_PASS
+  ui.fit(ui.txt(b, k, 8, 6, 210, 30, 17, ui.PALE, true), 206)
+  ui.meter(b, 236, 18, 150, held / 100.0, ui.GOLD)
+  ui.txt(b, "%d%%   ·   %+.1f a turn" % [held, sim.Heavens.pull(sim, p, k)], 400, 6, 150, 30, 14)
+  if why: ui.txt(b, why, 540, 6, 218, 30, 13, ui.MUTED, false, 2)
+  else: ui.btn(b, "Welcome them", 610, 5, 150, 33, app.welcome_people.bind(k), 1, "Their star becomes yours", 14)
 
 # ---- paths to victory
 

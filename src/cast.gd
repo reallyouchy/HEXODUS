@@ -17,10 +17,9 @@ static func of_post(sim, post):
  var name = sim.Clans.row(post)[0]
  if UNDERSTUDY.has(name): return UNDERSTUDY[name]
  return lookup().get(("state:" if post.type == "Envoy" else "clan:") + sim.Clans.row(post)[0], "")
-static func of_person(name): return lookup().get("person:" + name, "")
-## The humans among the great people and the governors of the space ages. The aliens have no stage and are drawn live.
-static func of_sky(name): return lookup().get("space:" + name, lookup().get("warden:" + name, ""))
-static func of_governor(name, age): return "Gov%s%02d" % [name, clampi(age, 0, 14)]
+static func of_person(name): return lookup().get("person:" + name, lookup().get("space:" + name, ""))
+## Governors of the later ages came with them, so they have one look. Those of other species have no stage.
+static func of_governor(name, age): return lookup()["warden:" + name] if lookup().has("warden:" + name) else "Gov%s%02d" % [name, clampi(age, 0, 14)]
 static func card(k): return Data.CARDS.get(k, {})
 static func portrait(k):
  var path = "res://art/faces/%s.webp" % k.to_lower()

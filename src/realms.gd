@@ -31,14 +31,14 @@ const STRUCTURES = {
 "Dyson swarm": ["planetary", "Stellar Megastructures", 8, 60, ["Star"], {"Energy": 24}, "+24 energy", "Satellite"],
 "Orbital sanctum": ["planetary", "Artificial Gravity", 2, 6, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf"], {}, "Your faith spreads from here. Keeps 1 great work", "Temple"],
 "World academy": ["planetary", "Astrobiology", 3, 8, ["Home", "Terrestrial", "Moon"], {"sch": 5}, "+5 science. Keeps 1 great work", "University"],
-"Gallery of worlds": ["planetary", "Holography", 2, 6, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "+3 culture. Keeps 3 great works", "Museum"],
+"Gallery of worlds": ["planetary", "Holography", 2, 6, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "+30% influence here. Keeps 3 great works", "Museum"],
 "Colonial court": ["planetary", "Stellar Constitution", 2, 6, ["Terrestrial", "Moon", "Dwarf", "Belt"], {}, "+2 loyalty a turn here", "Courthouse"],
-"Star cathedral": ["stellar", "Interstellar Propulsion", 4, 6, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"], {}, "Your faith spreads faster from here. +3 culture. Keeps 2 great works", "Temple"],
+"Star cathedral": ["stellar", "Interstellar Propulsion", 4, 6, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"], {}, "Your faith spreads faster from here. +30% influence here. Keeps 2 great works", "Temple"],
 "Stellar university": ["stellar", "Superintelligent Systems", 4, 8, ["Star", "Binary", "Star cluster"], {"sch": 10}, "+10 science. Keeps 2 great works", "University"],
-"Star theater": ["stellar", "Space Navigation", 3, 6, ["Star", "Binary", "Star cluster", "Nebula"], {}, "+6 culture. Keeps 3 great works", "Theater"],
+"Star theater": ["stellar", "Space Navigation", 3, 6, ["Star", "Binary", "Star cluster", "Nebula"], {}, "+60% influence here. Keeps 3 great works", "Theater"],
 "Regional capital": ["stellar", "Interstellar Propulsion", 3, 6, ["Star", "Binary", "Star cluster"], {}, "+4 loyalty a turn here", "Palace"],
-"Void temple": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {}, "Your faith fills this galaxy. +6 culture. Keeps 2 great works", "Temple"],
-"Galactic memory": ["galactic", "Universal Law", 6, 14, ["Galaxy"], {}, "+12 culture. Keeps 5 great works", "Museum"],
+"Void temple": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {}, "Your faith fills this galaxy. +60% influence here. Keeps 2 great works", "Temple"],
+"Galactic memory": ["galactic", "Universal Law", 6, 14, ["Galaxy"], {}, "+120% influence here. Keeps 5 great works", "Museum"],
 "Relay": ["stellar", "Interstellar Propulsion", 2, 0, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Systems within 7,500 light years can be claimed", "Broadcast tower"],
 "Starlifter": ["stellar", "Stellar Engineering Science", 3, 6, ["Star", "Binary"], {"Antimatter": 3}, "+3 antimatter", "Refinery"],
 "Penrose engine": ["stellar", "Black Hole Singularity", 6, 20, ["Black hole"], {"Antimatter": 9}, "+9 antimatter from a spinning black hole", "Orbit"],
@@ -419,7 +419,7 @@ static func start(sim, f, place):
  pay(sim, f, line[0].kind, place)
  line[0].since = sim.turn
  # A governor who knows how to build shortens the work.
- line[0].due = sim.turn + maxi(1, ceili(term(line[0].kind) * (1.0 - (sim.Legates.sum(sim, f, place, "build") if f.has("sky") else 0.0) / 100.0)))
+ line[0].due = sim.turn + maxi(1, ceili(term(line[0].kind) * (1.0 - sim.Governors.at(sim, f, place, "build%") / 100.0)))
 
 ## Struck from the queue. What was paid goes back into the store.
 static func cancel(sim, f, j):
@@ -466,7 +466,7 @@ static func ship(sim, f, k, place, scale = "planetary"):
  if why: return why
  return order(sim, f, k, place, scale)
 
-static func might(sim, f, s): return power(sim, s) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0)) * (1.0 + sim.Heavens.wide(sim, f, "might") / 100.0)
+static func might(sim, f, s): return (power(sim, s) + (sim.rule_bonus(f, "pow") + sim.trad_bonus(f, "pow") + sim.Faiths.wide(f, "power") if sim.Armada.warship(sim, s) else 0)) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0))
 static func lost(sim, f, s, how):
  state(f).fleet.erase(s)
  sim.log_event(f.id, "%s was lost %s" % [sim.unit_name(s.unit), how])

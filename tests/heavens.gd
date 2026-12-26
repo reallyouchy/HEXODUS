@@ -1,5 +1,5 @@
 extends SceneTree
-## Great people, works, faith, culture, science and government in space, played through the real controller.
+## Great people, works, governors, government, faith and culture carried on into space by the ordinary systems.
 ## OUT=/tmp/shots xvfb-run -a godot --path . --script tests/heavens.gd saves a picture of each window.
 var app
 var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
@@ -11,9 +11,9 @@ func shot(name):
 	await rest(4)
 	if DisplayServer.get_name() == "headless": return
 	RenderingServer.render_loop_enabled = true
-	await rest(3)
+	await rest(12)
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.88)
+	root.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.9)
 	RenderingServer.render_loop_enabled = false
 func check(ok, what):
 	if not ok:
@@ -35,21 +35,24 @@ func run():
 	app.arrive()
 	var sim = app.sim
 	var p = sim.p
-	if sim.towns(0).is_empty(): sim.found(sim.units.filter(func(u): return u.owner == 0)[0])
 	app.dbg_space()
 	app.dbg_rich()
-	p.age = 12
+	if sim.towns(0).is_empty():
+		var u = sim.units.filter(func(x): return x.owner == 0)[0]
+		u.kind = "Settler"
+		check(sim.found(u) == "", "a first city " + sim.found(u))
+	sim.towns(0)[0].pop = 12
+	sim.towns(0)[0].built = ["Temple", "Theater", "Library", "Museum"]
 	app.calm = true
 	app.debug_on = false
 	var H = sim.Heavens
 	var R = sim.Realms
+	var G = sim.Governors
+	var T = sim.Treasures
 	var D = app.SpaceDebug
 	var s = H.state(p)
 	R.state(p)
 	p.stock.Gold = 9000
-	var hub = H.hub(sim)
-	# Worlds, stars and a galaxy to live in.
-	var worlds = p.space.probed.keys()
 	for b in sim.system.bodies: for o in [b] + b.moons:
 		D.survey(sim, p, "planetary", o.name)
 		if R.kind(sim, "planetary", o.name) in ["Terrestrial", "Moon"] and H.places(sim, p).size() < 3: D.own(sim, p, "planetary", o.name)
@@ -57,135 +60,143 @@ func run():
 	sim.ties.discover(sim, p)
 	check(not sim.ties.contacts(p).is_empty(), "someone to meet")
 	var at = H.places(sim, p)[0]
-	for k in ["Orbital sanctum", "World academy", "Gallery of worlds", "Colonial court"]:
-		check(R.kind(sim, "planetary", at) in R.STRUCTURES[k][4], "stands " + k)
-		D.raise(sim, p, at, k)
-	# Government.
-	check(H.law_check(sim, p, "Homestead grants") != "", "no laws without an order")
-	check(H.set_order(sim, p, "Colonial compact") == "" and H.slots(p) == 2, "order")
-	check(H.law(sim, p, "Homestead grants") == "" and H.law(sim, p, "Oxygen rights") == "" and H.law(sim, p, "Free ports") != "", "laws fill their slots")
-	check(H.wide(sim, p, "growth") == 40.0, "growth adds up")
-	var paid = p.stock.Gold
-	check(H.set_order(sim, p, "Interstellar commonwealth") == "" and p.stock.Gold < paid, "early reform costs")
-	# Faith: a prophet founds it, two more add to it.
+	for k in H.places(sim, p): sim.Townships.folk(p)[k] = {"n": 9.0, "focus": "Balanced"}
+	for k in ["Orbital sanctum", "World academy", "Gallery of worlds", "Colonial court"]: D.raise(sim, p, at, k)
+	# One government: what it gives a city it gives a world.
+	p.policies = []
+	p.gov = ""
+	var before = H.makes(sim, p, at, "prod")
+	p.gov = "Commonwealth"
+	check(H.makes(sim, p, at, "prod") == before + 15, "government reaches worlds")
+	p.policies = ["Machine planning", "Oxygen rights", "The common dream"]
+	check(H.makes(sim, p, at, "prod") == before + 23, "policies too")
+	sim.Townships.folk(p)[at].n = 1.0
+	check(H.makes(sim, p, at, "prod") == before, "not in a camp")
+	sim.Townships.folk(p)[at].n = 9.0
+	# One line of great people, earned and used by the same rules.
+	p.age = 14
+	for k in sim.Greats.PATH:
+		if sim.Greats.age(k) < 12: continue
+		for code in sim.Greats.codes(sim, k):
+			check(sim.Greats.words(code) != code, code)
+			if code.begins_with("sky:"): check(H.deed_words(code.substr(4)) != code.substr(4) and H.measure(sim, p, code.substr(4)) >= 0, code)
+			if code.begins_with("sky:kind:"): check(R.STRUCTURES.has(code.substr(9)), code)
+			if code.begins_with("build:"): check(sim.BUILD.has(code.substr(6)), code)
+			if code.begins_with("tech:"): check(sim.lore.nodes.has(code.substr(5)), code)
+		check(sim.BORN.has(k) and sim.Gifts.words("PEOPLE", k) != "", "row of " + k)
+		check(load("res://src/ui/legends.gd").portrait(k) != "", "portrait of " + k)
+		check(H.KIN.has(k) or app.Stages.has(app.Troupe.of_person(k)), "stage of " + k)
+	for k in G.POOL: check(app.sim.Gifts.words("GOVERNORS", k) != "" and (not H.KIN.has(k) or ResourceLoader.exists("res://art/people/governor_%s.webp" % k.to_lower().replace(" ", "_"))), "governor " + k)
+	for t in [sim.GOVS, sim.POLICIES]: for k in t: check(sim.lore.nodes.has(t[k][0]) and sim.Gifts.words("GOVS" if t == sim.GOVS else "POLICIES", k) != "", "row " + k)
+	check(H.earned(sim, p, "places:3") and not H.earned(sim, p, "places:300"), "deeds count")
 	for k in ["Brother Anselm Oyelaran", "Seer Amaranth", "Last Prophet Ilhan"]:
-		s.claims.append(k)
-		H.claim(sim, p, k)
-		check(H.act_check(sim, p, k) != "", "not from home")
-		check(H.travel(sim, p, k, at) == "", "travel")
-		sim.turn = s.people[k].due
-		H.turn(sim, p)
-		check(s.people[k].at == at and s.people[k].to == "", "arrived")
-		check(H.act(sim, p, k) == "", "prophet acts")
-	check(p.faith != "" and s.holy == at and H.faithful(p, at), "faith founded " + p.faith)
+		sim.Greats.claim(sim, p, k)
+		check(sim.units.any(func(u): return u.get("person", "") == k), "stands on the map " + k)
+		check(sim.use_person(k) == "", "prophet acts")
+	check(p.faith != "" and p.belief.size() == 3, "one faith of three beliefs")
+	s.souls[at] = 100.0
+	check(H.faithful(p, at) and H.followers(sim, p) >= 9, "worlds follow it")
+	# One museum: an artist's works fill cities first, then halls on other worlds.
+	sim.Greats.claim(sim, p, "Tomas Reyk")
+	sim.use_person("Tomas Reyk")
+	check(app.work_home("Dawn Without Air") != null or "Dawn Without Air" in p.works, "a great work")
+	for w in ["Mona Lisa", "Helmet Songs", "The Long Lens", "Eclipse in Seven Parts", "Letters to the Blue", "The Slow Mural"]: T.acquire(sim, p, w, "Great work")
+	var hall = H.hall(sim, p, at)
+	check(not hall.works.is_empty() and T.homes(sim, p).size() > sim.towns(0).size(), "worlds keep works")
+	for w in T.ITEMS: check(ResourceLoader.exists(T.picture(w)), "picture of " + w)
+	app.store_work(hall.works[0])
+	check(p.works.size() > 0, "back to storage")
+	T.house_all(sim, p)
+	# One set of governors.
+	p.governors = []
+	p.gov_seats = 0
+	check(G.recruit(sim, p) == "", "recruit")
+	p.governors = ["Sower Mott", "Amara", "Halima Voss", "Facet Nine", "Lucan"].map(func(k): return {"name": k, "city": -1, "ready": 0, "xp": 0, "traits": []})
+	var g = p.governors[0]
+	g.traits = [["Industry", 0], ["Faith", 0]]
+	g.xp = 60
+	check(G.post_far(sim, p, g, at) == "" and not G.seated(sim, g), "on the way")
+	g.ready = sim.turn
+	check(G.seated(sim, g) and G.at(sim, p, at, "food") == 8 and G.at(sim, p, at, "prod%") == 15, "in office")
+	G.post(sim, p, p.governors[1], sim.towns(0)[0])
+	G.play(sim, p)
+	check(g.xp > 60, "learns")
+	# Loyalty, culture and a people that joins.
+	for n in 3: H.turn(sim, p)
+	check(H.loyal(p, at) > 0.0 and s.sway.size() > 0, "a turn passes")
+	print("LOYAL ", H.factors(sim, p, at), " INFLUENCE ", sim.influence(p, true), " MAKES ", ["food", "prod", "sch", "gold", "cult"].map(func(k): return H.makes(sim, p, at, k)))
+	var t0 = Time.get_ticks_usec()
+	for k in 20: H.yields(sim, p, "prod")
+	print("COST ms ", (Time.get_ticks_usec() - t0) / 20000.0)
 	var who = sim.ties.contacts(p).keys()[0]
-	check(H.mission(sim, p, who) == "" and H.mission_check(sim, p, who) != "", "mission")
-	sim.turn += 60
-	H.turn(sim, p)
-	check(s.flock.get(who, 0.0) > 0.0, "converts")
-	# Great works.
-	s.claims.append("Tomas Reyk")
-	H.claim(sim, p, "Tomas Reyk")
-	s.people["Tomas Reyk"].at = at
-	check(H.act(sim, p, "Tomas Reyk") == "" and s.people.has("Tomas Reyk") and H.act(sim, p, "Tomas Reyk") == "" and not s.people.has("Tomas Reyk"), "two works")
-	check(H.kept(p, at).size() >= 2, "hung")
-	# Science.
-	check(H.ask(sim, p, "How worlds are made") == "", "ask " + H.question_check(sim, p, "How worlds are made"))
-	for n in 60: if s.study: H.inquire(sim, p)
-	check("How worlds are made" in s.done, "answered")
-	# Culture: a way of life, and a people that joins.
-	check(H.way_offers(sim, p).size() == 2 and H.adopt(sim, p, "planetary", H.way_offers(sim, p)[0]) == "", "way")
-	check(H.invite_check(sim, p, who) != "", "not yet")
 	s.sway[who] = 100.0
 	sim.ties.contacts(p)[who].rel = 30
+	s.flock[who] = 70.0
+	if OS.get_environment("PART") not in ["2", "3"]: await people(sim)
+	if OS.get_environment("PART") not in ["1", "3"]: await windows(p)
+	if OS.get_environment("PART") not in ["1", "2"]: await others()
+	app.focus_place(at)
+	await rest(30)
+	await shot("world")
 	var star = sim.galaxy.systems[sim.galaxy.polity(who).home].name
-	check(H.invite(sim, p, who) == "" and R.held(sim, p, star), "joins " + H.invite_check(sim, p, who))
-	# Yields reach home, and a place that hates you leaves.
-	for k in ["food", "prod", "sch", "cult"]: check(H.yields(sim, p, k) > 0, "yields " + k)
-	s.loyal[star] = 0.1
-	s.laws.clear()
-	s.order = ""
-	s.souls[star] = 0.0
+	check(H.invite(sim, p, who) == "" and R.held(sim, p, star), "joins")
+	s.loyal[star] = 0.0
 	H.rebel(sim, p, star)
-	check(not R.held(sim, p, star) and sim.ties.contacts(p).has("Free " + star), "breaks away")
-	# Every one of them can be earned and used by the rules alone.
-	for k in H.PEOPLE: for code in H.PEOPLE[k][3]:
-		check(H.deed_words(code) != code and H.measure(sim, p, code) >= 0, code)
-		if code.begins_with("kind:"): check(R.STRUCTURES.has(code.get_slice(":", 1)), code)
-	for t in [H.ORDERS, H.LAWS, H.QUESTIONS]: for k in t: check(sim.lore.nodes.has(t[k][1]), "discovery " + t[k][1])
-	for k in H.PEOPLE: check(H.PEOPLE[k][2] != "" or app.Stages.has(app.Beyond.Troupe.of_sky(k)) and app.Beyond.Troupe.portrait(app.Beyond.Troupe.of_sky(k)) != "", "face of " + k)
-	for k in H.SLOTS.keys() + H.HOUSES.keys(): check(R.STRUCTURES.has(k), k)
-	for k in ["Orbital sanctum", "World academy", "Gallery of worlds", "Colonial court", "Star cathedral", "Stellar university", "Star theater", "Regional capital", "Void temple", "Galactic memory"]: check(sim.lore.nodes.has(R.STRUCTURES[k][1]), "discovery of " + k)
-	# Governors: found, posted, settled in, promoted, and felt where they serve.
-	var L = sim.Legates
-	H.set_order(sim, p, "Interstellar commonwealth")
-	check(L.seats(sim, p) == 3 and L.vacant(sim, p) == 3, "offices")
-	for n in 3: check(L.recruit(sim, p) == "", "recruit")
-	check(L.recruit(sim, p) != "" and L.waiting(sim, p), "no more offices")
-	var g = L.list(p)[0]
-	check(L.post(sim, p, g, hub) != "" and L.post(sim, p, g, at) == "" and not L.seated(g), "posted")
-	for n in g.wait: L.turn(sim, p)
-	check(L.seated(g), "in office")
-	g.xp = 200
-	while L.offers(sim, g): check(L.promote(sim, g, L.offers(sim, g)[0]) == "", "promoted")
-	check(g.traits.size() == 6 and L.promote(sim, g, ["Order", 0]) != "", "six crafts")
-	for key in L.SAYS: check(L.sum(sim, p, at, key) == L.sum(sim, p, at, key) and L.sum(sim, p, H.places(sim, p)[1], key) == 0.0, "sums " + key)
-	g.traits = [["Industry", 0], ["Industry", 1], ["Defense", 0], ["Order", 0], ["Order", 1]]
-	var held = [H.makes(sim, p, at, "prod"), sim.Armada.shield(sim, p, at), sim.Townships.mood(sim, p, "planetary", at)]
-	g.wait = 5
-	var bare = [H.makes(sim, p, at, "prod"), sim.Armada.shield(sim, p, at), sim.Townships.mood(sim, p, "planetary", at)]
-	for j in 3: check(held[j] > bare[j], "a governor is felt %d: %s, %s" % [j, held[j], bare[j]])
-	g.wait = 0
-	g.traits.pop_back()
-	# The windows, on both sides.
-	H.set_order(sim, p, "Colonial compact")
-	H.law(sim, p, "Homestead grants")
-	s.claims.append("Suri Vale")
-	s.people["Leila Haddad"] = {"at": hub, "to": "", "due": 0}
-	H.ask(sim, p, "Living without weight")
-	app.open_solar()
-	await shot("solar")
-	for w in app.Beyond.PAGES:
-		app.open(w)
-		check(app.Beyond.here(app), w + " opens on space")
-		await shot("space_" + w.to_lower())
-		app.sky_side = "home"
-		app.rebuild()
-		check(not app.Beyond.here(app), w + " goes home")
-		await shot("home_" + w.to_lower())
-		app.close()
-	app.Beyond.office = "Governors"
-	for j in 3:
-		app.Beyond.Legates.pick = j
-		app.open("Government")
-		await rest(70)
-		await shot("space_governors_%d" % j)
-	app.Beyond.office = "Government"
-	app.close()
-	app.Beyond.meet(app, "Leila Haddad")
-	await rest(160)
-	await shot("meet_human")
-	app.close()
-	app.Beyond.meet(app, "Quill")
-	await shot("meet_alien")
-	app.close()
-	app.Beyond.era = 1
-	app.open("Legends")
-	await shot("space_legends_stellar")
-	app.close()
-	# The others use it too, and it is kept in a save.
-	var foe = sim.players[1]
-	foe.projects = p.projects.duplicate()
-	foe.tech = p.tech.duplicate()
-	foe.stock.Gold = 2000
-	R.state(foe)
-	for b in sim.system.bodies: if H.places(sim, foe).is_empty() and not R.home(sim, b.name) and b.name not in H.places(sim, p) and R.kind(sim, "planetary", b.name) == "Terrestrial": D.own(sim, foe, "planetary", b.name)
-	foe.space.probed = p.space.probed.duplicate()
-	for n in 6:
-		sim.next_turn()
-		if sim.winner >= 0: break
-	check(foe.has("sky") and foe.sky.order != "" and foe.sky.study != "" and L.list(foe).any(func(x): return x.place != ""), "the others govern and ask " + str(foe.get("sky", {}).get("order")))
-	var again = load("res://src/simulation.gd").new()
-	check(again.from_bytes(sim.to_bytes()) != false and again.players[0].sky.creeds.size() == 2, "saved")
-	print("PASS • culture and society in space")
+	check(not R.held(sim, p, star), "breaks away")
+	# What a lost world kept comes home.
+	p.realm.built.erase(at)
+	H.turn(sim, p)
+	check(not s.halls.has(at), "works come home")
+	for n in 3: sim.next_turn()
+	print("HEAVENS PASS")
 	quit()
+
+## The one row of great people, from the last of the ground to the last of the stars. PART=1, 2 or 3 takes a third of the pictures.
+func people(sim):
+	var rows = sim.PEOPLE.keys()
+	rows.sort_custom(func(a, b): return sim.BORN[a] < sim.BORN[b])
+	for j in [[80, "great-people-1"], [84, "great-people-2"], [91, "great-people-3"], [103, "great-people-4"]]:
+		app.open("Legends")
+		app.legend_filter = 0
+		app.rebuild()
+		await rest(3)
+		var row = find(app.hud, "ScrollContainer")
+		row.set_deferred("scroll_horizontal", j[0] * 236)
+		await shot(j[1])
+	app.visiting = "Quill"
+	app.open("Person")
+	await shot("arrival-alien")
+func windows(p):
+	var T = app.sim.Treasures
+	for w in ["The Slow Mural", "Eclipse in Seven Parts"]:
+		app.legend_pick = w
+		app.open("Museum")
+		await rest(60)
+		await shot("museum-" + T.slug(w))
+	app.governor_pick = 0
+	app.gov_tab = "Governors"
+	app.open("Government")
+	await shot("governors")
+	app.gov_tab = "Government"
+	app.open("Government")
+	await shot("government")
+func others():
+	app.open("Religion")
+	await shot("religion")
+	app.culture_tab = 1
+	app.open("Culture")
+	await rest(3)
+	await shot("culture")
+	var list = find(app.hud, "ScrollContainer")
+	list.set_deferred("scroll_vertical", 9999)
+	await shot("culture-peoples")
+	app.culture_tab = 0
+	app.open("Knowledge")
+	await shot("knowledge")
+func find(at_, kind):
+	var got = null
+	for c in at_.get_children():
+		if c.is_class(kind) and c.is_visible_in_tree(): got = c
+		var deep = find(c, kind)
+		if deep: got = deep
+	return got

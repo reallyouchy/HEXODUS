@@ -12,6 +12,7 @@ static func show(app):
 
 const Troupe = preload("res://src/cast.gd")
 const Living = preload("res://src/living.gd")
+const Figures = preload("res://src/ui/realms.gd")
 static func portrait(k):
  var own = Troupe.portrait(Troupe.of_person(k))
  if own: return own
@@ -62,10 +63,10 @@ static func people(app, d):
   pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
   if portrait(k): pic.texture = load(portrait(k))
   if Living.has(Troupe.of_person(k)): pic.begin(Troupe.of_person(k), 0 if app.calm else int(app.g.visuals.cards), a.get_parent())
-  else: ui.icon(b, sim.Emblems.of(sim.Treasures.kind(sim.Treasures.works_of(k)[0]) + " work") if sim.Treasures.works_of(k) else "Legends", 47, 47, 130, ui.GOLD)
+  elif not portrait(k): ui.icon(b, sim.Emblems.of(sim.Treasures.kind(sim.Treasures.works_of(k)[0]) + " work") if sim.Treasures.works_of(k) else "Legends", 47, 47, 130, ui.GOLD)
   if owner >= 0 and not mine and not asks: pic.modulate = Color(0.5, 0.55, 0.6)
   ui.txt(b, k, 6, 218, CARD - 24, 28, 16 if k.length() < 19 else 14, ui.PALE if owner < 0 or mine or asks else ui.MUTED, true, 1)
-  ui.txt(b, "%s   ·   %s" % [item[0], years(sim, k)], 6, 244, CARD - 24, 22, 13, ui.SEA, false, 1)
+  ui.txt(b, "%s   ·   %s" % [item[0] + (", " + sim.Heavens.KIN[k] if sim.Heavens.KIN.has(k) else ""), years(sim, k)], 6, 244, CARD - 24, 22, 13, ui.SEA, false, 1)
   ui.rule(b, 14, 270, CARD - 40)
   var early = sim.Greats.age(k) > p.age
   ui.txt(b, "From the %s Age" % sim.AGES[sim.Greats.age(k)], 6, 274, CARD - 24, 22, 13, ui.MUTED if not early else Color("ecac78"), false, 1)
@@ -90,14 +91,15 @@ static func arrive(app):
  var ui = app.ui
  var sim = app.sim
  var k = app.visiting
- var sky = sim.Heavens.PEOPLE.get(k, [])
- var key = Troupe.of_sky(k) if sky else Troupe.of_person(k)
+ var kin = sim.Heavens.KIN.get(k, "")
+ var key = Troupe.of_person(k)
  var d = ui.panel(app.hud, 0, 0, 1440, 810, Color.BLACK, Color(0, 0, 0, 0), 0)
  app.cover_world(d)
  if key: app.stage_view(d, 1440, 810, key)
  else:
+  # Nobody has built a stage for the other species yet, so they stand before a plain backdrop.
   ui.put(d, ColorRect.new(), 0, 0, 1440, 810).color = Color("16202e")
-  preload("res://src/ui/heavens.gd").bust(app, d, k, 60, 70, 760, 670)
+  Figures.portrait(ui, d, 60, 70, 760, 670, sim.Aliens.figure(sim.Heavens.look(k)))
  var shade = ui.put(d, TextureRect.new(), 560, 0, 880, 810)
  shade.texture = GradientTexture2D.new()
  shade.texture.gradient = Gradient.new()
@@ -110,11 +112,11 @@ static func arrive(app):
   bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
  var a = ui.put(d, Control.new(), 850, 500, 530, 220)
  a.mouse_filter = Control.MOUSE_FILTER_IGNORE
- ui.txt(a, "%s   ·   %s" % ([sky[0], sky[2] if sky[2] else "Human"] if sky else [sim.PEOPLE[k][0], years(sim, k)]), 0, 0, 530, 26, 16, ui.GOLD)
+ ui.txt(a, "%s   ·   %s" % [sim.PEOPLE[k][0] + (", " + kin if kin else ""), years(sim, k)], 0, 0, 530, 26, 16, ui.GOLD)
  ui.txt(a, k, 0, 28, 530, 60, 46 if k.length() < 16 else (36 if k.length() < 21 else 30), ui.TEXT, true)
  ui.rule(a, 0, 98, 530)
- ui.txt(a, "“" + app.Stages.line(key, "greet") + "”" if key else sky[4], 0, 112, 530, 90, 22, ui.PALE, true, 0, true)
- ui.btn(d, "Continue", 1220, 752, 160, 44, back.bind(app), 1, k + " has joined your people" if not sky else "")
+ ui.txt(a, "“" + app.Stages.line(key, "greet") + "”" if key else sim.Heavens.SAID.get(k, ""), 0, 112, 530, 90, 22, ui.PALE, true, 0, true)
+ ui.btn(d, "Continue", 1220, 752, 160, 44, back.bind(app), 1, k + " has joined your people")
  if not app.calm:
   a.modulate.a = 0.0
   var tw = a.create_tween()

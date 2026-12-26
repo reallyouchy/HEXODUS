@@ -350,10 +350,14 @@ const GOVS={
 "Democracy":["Sociology",3,"+80% influence",{"cult":8}],
 "Technocracy":["Computers",4,"+10 science",{"sch":10}],
 "Union":["Rocketry",4,"+12 production",{"prod":12}],
+"Colonial compact":["Artificial Gravity",4,"+12 food",{"food":12}],
 "Star league":["Stellar Constitution",5,"+15 gold",{"gold":15}],
-"Galactic assembly":["Galactic Charter",5,"+20 production",{"prod":20}]}
+"Commonwealth":["Interstellar Propulsion",5,"+15 production",{"prod":15}],
+"Concord of minds":["Superintelligent Systems",5,"+18 science",{"sch":18}],
+"Galactic assembly":["Galactic Charter",5,"+20 production",{"prod":20}],
+"The Unity":["Universal Consciousness",6,"+200% influence",{"cult":20}]}
 ## The discovery that leaves a government behind. It can no longer be chosen, and whoever still has it may change for free.
-const GOV_END={"Chiefdom":"Laws","Council":"Philosophy","Monarchy":"Printing Press","Republic":"Scientific Method","Theocracy":"Scientific Method","Merchant league":"Mechanization","Federation":"Computers","Democracy":"Stellar Constitution","Technocracy":"Stellar Constitution","Union":"Galactic Charter"}
+const GOV_END={"Chiefdom":"Laws","Council":"Philosophy","Monarchy":"Printing Press","Republic":"Scientific Method","Theocracy":"Scientific Method","Merchant league":"Mechanization","Federation":"Computers","Democracy":"Stellar Constitution","Technocracy":"Stellar Constitution","Union":"Galactic Charter","Colonial compact":"Galactic Charter"}
 ## Policies: discovery, description, bonus per settlement. "loyal", "pow", "health" and "supply" are special.
 const POLICIES={
 "Granaries":["Pottery","+2 food",{"food":2}],
@@ -407,7 +411,17 @@ const POLICIES={
 "Cybernetic planning":["General Machine Intelligence","+12 production",{"prod":12}],
 "Shared dreams":["Neural Web","+120% influence",{"cult":12}],
 "Bodily freedom":["Transhumanism","+10 power and +10 health",{"pow":10,"health":10}],
-"Oracle engines":["Superintelligent Systems","+16 science",{"sch":16}]}
+"Oracle engines":["Superintelligent Systems","+16 science",{"sch":16}],
+"Free ports":["Cryptocurrency","+10 gold",{"gold":10}],
+"Schools under glass":["Astrobiology","+10 science",{"sch":10}],
+"Orbital drill":["Lasers","+10 power",{"pow":10}],
+"Oxygen rights":["Artificial Gravity","+18 health and +1 loyalty each turn",{"health":18,"loyal":1}],
+"The long letters":["Interstellar Propulsion","+30% influence and +2 loyalty each turn",{"cult":3,"loyal":2}],
+"Patron stars":["Space Navigation","+100% influence",{"cult":10}],
+"War against silence":["Dark Energy","+20 power",{"pow":20}],
+"Filament tithe":["Dark Energy","+18 gold",{"gold":18}],
+"Shared memory":["Technological Singularity","+20 science",{"sch":20}],
+"The common dream":["Universal Consciousness","+24 health and +3 loyalty each turn",{"health":24,"loyal":3}]}
 ## Tradition families grow out of what a people has actually done. [effect key, amount, description]
 const TRAD_KINDS = {
 "Agrarian": ["food", 2, "+2 food per settlement"], "Scholarly": ["sch", 2, "+2 science per settlement"],
@@ -507,11 +521,42 @@ const PEOPLE = {
 "Neil Armstrong": ["Astronaut", "Launch a satellite", "Gain 6 spacecraft components", "project:Satellite", 6],
 "Yuri Gagarin": ["Astronaut", "Launch a satellite", "Gain 6 spacecraft components", "project:Satellite", 6],
 "Valentina Tereshkova": ["Astronaut", "Build a Lunar port", "Gain 12 spacecraft components", "project:Lunar port", 12],
-"Mae Jemison": ["Astronaut", "Discover Computers", "Gain 8 spacecraft components", "tech:Computers", 8]}
+"Mae Jemison": ["Astronaut", "Discover Computers", "Gain 8 spacecraft components", "tech:Computers", 8],
+"Ines Okafor": ["Scientist", "Survey 6 worlds", "Complete three discoveries", "sky:probed:6", 3],
+"Tomas Reyk": ["Artist", "Settle 2 places in space", "Make a great work", "sky:places:2", 0],
+"Suri Vale": ["Artist", "Settle 3 places in space", "Make a great work", "sky:places:3", 0],
+"Bao Lindqvist": ["Engineer", "Raise 5 works in space", "Gain 800 production", "sky:raised:5", 400],
+"Mara Adeyemi": ["Merchant", "Run 1 space trade route", "Gain 800 gold", "sky:lanes:1", 800],
+"Brother Anselm Oyelaran": ["Prophet", "Settle 1 place in space", "Gives one belief: founds your religion, or adds the next to it", "sky:places:1", 0],
+"The Listener of the Belt": ["Prophet", "Survey 10 worlds", "Gives one belief: founds your religion, or adds the next to it", "sky:probed:10", 0],
+"Leila Haddad": ["Statesman", "Form a government", "+50 culture, +10 loyalty in every city and +10 relations with every people", "govern:1", 50],
+"Commodore Wren Castellan": ["Admiral", "Keep 3 craft in space", "+25 sea power", "sky:fleet:3", 0],
+"Yuki Marsh": ["Explorer", "Survey 12 worlds", "Chart the 12 nearest stars and the next galaxy", "sky:probed:12", 12],
+"Oru-of-the-Ninth-Tide": ["Scientist", "Survey 12 star systems", "Complete four discoveries", "sky:stars:12", 4],
+"Hask Tel Vennor": ["Artist", "Meet 1 alien people", "Make a great work", "sky:contacts:1", 0],
+"Quill": ["Artist", "Hold 3 star systems", "Make a great work", "sky:claims:3", 0],
+"Architect Dorn Uluru": ["Engineer", "Raise 12 works in space", "Gain 1800 production", "sky:raised:12", 900],
+"Zhi Marrow": ["Merchant", "Run 3 space trade routes", "Gain 2000 gold", "sky:lanes:3", 2000],
+"Seer Amaranth": ["Prophet", "4 places in space of your faith", "Gives one belief: founds your religion, or adds the next to it", "sky:souls:4", 0],
+"The Pilgrim Ndiaye": ["Prophet", "1 alien people of your faith", "Gives one belief: founds your religion, or adds the next to it", "sky:flock:1", 0],
+"Chancellor Ivo Strand": ["Statesman", "Meet 2 alien peoples", "+80 culture, +10 loyalty in every city and +10 relations with every people", "sky:contacts:2", 80],
+"Fleetmother Krax": ["Admiral", "Keep 6 craft in space", "+25 sea power", "sky:fleet:6", 0],
+"Pathfinder Senna Moreau": ["Explorer", "Survey 25 star systems", "Chart the 25 nearest stars and the next galaxy", "sky:stars:25", 25],
+"The Archivist": ["Scientist", "Chart 2 galaxies", "Complete five discoveries", "sky:charted:2", 5],
+"Sorrel of Two Suns": ["Artist", "Own 16 great works", "Make a great work", "sky:works:16", 0],
+"Echo Nine": ["Artist", "Chart 3 galaxies", "Make a great work", "sky:charted:3", 0],
+"Vast Tamsin": ["Engineer", "Raise 25 works in space", "Gain 3600 production", "sky:raised:25", 1800],
+"The House of Osei": ["Merchant", "Run 5 space trade routes", "Gain 5000 gold", "sky:lanes:5", 5000],
+"Last Prophet Ilhan": ["Prophet", "Hold two beliefs", "Gives one belief: founds your religion, or adds the next to it", "beliefs:2", 0],
+"The Quiet One": ["Prophet", "2 alien peoples of your faith", "Gives one belief: founds your religion, or adds the next to it", "sky:flock:2", 0],
+"Speaker Amina Rho": ["Statesman", "Meet 4 alien peoples", "+120 culture, +10 loyalty in every city and +10 relations with every people", "sky:contacts:4", 120],
+"Lord Admiral Thessaly": ["Admiral", "Keep 10 craft in space", "+25 sea power", "sky:fleet:10", 0],
+"Wayfarer Juno Bright": ["Explorer", "Chart 3 galaxies", "Chart the 40 nearest stars and the next galaxy", "sky:charted:3", 40]}
 ## When each of them lived, by birth or by tradition. Years before the common era are negative.
 const BORN = {"Themistocles": -524, "Hannibal": -247, "Khalid ibn al-Walid": 592, "al-Jazari": 1136, "Marco Polo": 1254, "Yi Sun-sin": 1545, "James Watt": 1736, "Horatio Nelson": 1758, "Sacagawea": 1788, "Roald Amundsen": 1872, "Nelson Mandela": 1918, "Neil Armstrong": 1930, "Mae Jemison": 1956, "Imhotep": -2650, "Enheduanna": -2285, "Abraham": -1800, "Hatshepsut": -1507, "Zoroaster": -1000, "Pythia": -700, "Sappho": -630, "Laozi": -600, "Mahavira": -599, "Buddha": -563, "Sun Tzu": -544,
 "Homer": -750, "Herodotus": -484, "Archimedes": -287, "Zhang Qian": -164, "Jesus": -4, "Nagarjuna": 150, "Mani": 216, "Hypatia": 360, "Muhammad": 570, "Li Bai": 701, "Adi Shankara": 788, "Murasaki Shikibu": 973, "Ibn Sina": 980, "Hildegard of Bingen": 1098,
 "Zhang Zeduan": 1085, "Rumi": 1207, "Dante Alighieri": 1265, "Ibn Battuta": 1304, "Zheng He": 1371, "Kabir": 1398, "Joan of Arc": 1412, "Sandro Botticelli": 1445, "Leonardo da Vinci": 1452, "Michelangelo": 1475, "Nanak": 1469, "Magellan": 1480, "Martin Luther": 1483, "Teresa of Ávila": 1515, "Miguel de Cervantes": 1547, "William Shakespeare": 1564, "Artemisia Gentileschi": 1593, "Rembrandt": 1606, "Johannes Vermeer": 1632, "Isaac Newton": 1642,
 "Antonio Vivaldi": 1678, "Johann Sebastian Bach": 1685, "Adam Smith": 1723, "Wolfgang Amadeus Mozart": 1756, "Katsushika Hokusai": 1760, "Ludwig van Beethoven": 1770, "Jane Austen": 1775, "Frédéric Chopin": 1810, "Ada Lovelace": 1815, "Florence Nightingale": 1820, "Leo Tolstoy": 1828, "Claude Monet": 1840, "Pyotr Ilyich Tchaikovsky": 1840, "Vincent van Gogh": 1853, "Nikola Tesla": 1856, "Gustav Klimt": 1862, "Claude Debussy": 1862, "Marie Curie": 1867, "Scott Joplin": 1868,
-"Mahatma Gandhi": 1869, "Frida Kahlo": 1907, "Katherine Johnson": 1918, "Yuri Gagarin": 1934, "Valentina Tereshkova": 1937}
+"Mahatma Gandhi": 1869, "Frida Kahlo": 1907, "Katherine Johnson": 1918, "Yuri Gagarin": 1934, "Valentina Tereshkova": 1937,
+"Ines Okafor": 2061, "Tomas Reyk": 2068, "Suri Vale": 2072, "Bao Lindqvist": 2079, "Mara Adeyemi": 2084, "Brother Anselm Oyelaran": 2090, "The Listener of the Belt": 2097, "Leila Haddad": 2103, "Commodore Wren Castellan": 2110, "Yuki Marsh": 2118, "Oru-of-the-Ninth-Tide": 2204, "Hask Tel Vennor": 2219, "Quill": 2236, "Architect Dorn Uluru": 2251, "Zhi Marrow": 2268, "Seer Amaranth": 2275, "The Pilgrim Ndiaye": 2290, "Chancellor Ivo Strand": 2304, "Fleetmother Krax": 2322, "Pathfinder Senna Moreau": 2341, "The Archivist": 2610, "Sorrel of Two Suns": 2655, "Echo Nine": 2702, "Vast Tamsin": 2748, "The House of Osei": 2790, "Last Prophet Ilhan": 2835, "The Quiet One": 2881, "Speaker Amina Rho": 2920, "Lord Admiral Thessaly": 2966, "Wayfarer Juno Bright": 3010}
 const MARKETS = ["Currency", "Banking", "Stocks", "Fiat Currency", "Cryptocurrency"]
