@@ -99,6 +99,10 @@ static func crop(t, turn):
  var irrigated = watered(t)
  var rain = clampf(Calendar.rain(turn, t) + DATA.irrigation * int(irrigated), 0.0, 1.0)
  var season = warm_days(t) * Calendar.DAY / Calendar.YEAR
+ # Under a sky dome it rains when the farmers ask, and no field sees a winter.
+ if t.get("domed", false):
+  rain = maxf(rain, 0.75)
+  season = 1.0
  var potential = (DATA.soil_base + fertility(t, turn)) * (DATA.rain_base + rain) * (DATA.winter_crop + (1.0 - DATA.winter_crop) * season)
  var food = potential * (DATA.farm if t.improvement == "Farm" else DATA.wild_crop) + int(irrigated) + int(t.get("floodplain", false))
  if t.bio == "Desert" and not irrigated: food *= DATA.arid

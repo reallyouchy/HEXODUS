@@ -389,6 +389,7 @@ const INFRA = {
 "Pearl bank": "Divers went down on one breath with a stone at their feet.",
 "Tin dredge": "A floating factory that ate its way through Malaya's rivers.",
 "Platform mound": "Basket upon basket of earth until a chief could see for miles.",
+"Sky dome": "Nobody can point to where it ends. The swallows seem to know.",
 "Sea wall": "The Dutch have argued with the sea for a thousand years and are slightly ahead.",
 "Fort": "A small garrison in the right place.",
 "Oil well": "Drake struck oil at 21 metres in 1859, and the world changed fuel.",

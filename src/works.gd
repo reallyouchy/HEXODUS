@@ -182,6 +182,7 @@ const INFRA = {
 "Earth tomb": {"tech": "Ritual", "note": "+2 influence. A stone chamber under a grass mound, where the ancestors lie", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 2, "old": true},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Sea wall": {"tech": "Engineering", "note": "Holds back the sea from this tile and every tile beside it, a city included. Floods and tsunamis strike a grade weaker there", "kinds": ["Plains", "Hills"], "near": ["coast"], "cost": {"Stone": 3}},
+"Sky dome": {"tech": "Climate Control", "note": "Holds the air within 3 tiles warm, wet and still. Fields grow all year, storms and the rising sea stay out, and you can shape every tile inside. Draws 12 MW. One for each city", "kinds": ["Plains", "Hills"], "cost": {"Components": 2, "Aluminium": 2}, "load": 12},
 "Oil well": {"tech": "Petroleum", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Swamp", "Marsh", "Wetland", "Bog", "Ice"], "prod": 1},
 "Oil plant": {"tech": "Petroleum", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
 "Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
@@ -452,6 +453,7 @@ static func energy(sim, c):
  if sim.has("Electricity", f):
   need = 3 * c.pop
   for b in c.built: need += LOAD.get(b, 0)
+  for id in sim.territory(c): need += INFRA.get(sim.world.tiles[id].improvement, {}).get("load", 0)
  return [made, need]
 
 ## Every settlement joined by power lines shares its surplus with the others on the same grid. Stations burn their fuel here.

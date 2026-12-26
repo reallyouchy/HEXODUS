@@ -77,7 +77,15 @@ func run():
 	app.surface.focus(at, true)
 	await shot("ground_town", 60)
 	app.city_scroll = 0
-	check(says("Raise a sky dome") and says("Thicken the air"), "changes to the land and to the world stand in the list")
+	check(says("Sky dome") and not says("Raise hills") and not says("Thicken the air"), "the town can raise a sky dome, and whole worlds are left to the station")
+	app.shape_land("Air", "Raise a sky dome")
+	check(app.outland.marks.has(at), "a dome can stand on the town")
+	app.engineer("Air", "Raise a sky dome", at)
+	sim.turn += 4
+	sim.engineer_turn(p)
+	app.place_habitats()
+	app.pick_town(at)
+	check(says("Raise hills") and says("Plant forest"), "the land under the dome is the town's to shape")
 	app.city_scroll = 1150
 	app.shape_land("Land", "Raise mountains")
 	check(app.outland.marks.size() > 5, "tiles are marked")
@@ -85,7 +93,8 @@ func run():
 	var spot = app.outland.marks.keys()[1]
 	app.engineer("Land", "Raise mountains", spot)
 	check(sim.worlds(p)[place].tasks.any(func(t): return t.get("tile", -1) == spot) and app.shaping == [], "the work is laid on the tile")
-	app.engineer("Air", "Thicken")
+	sim.Realms.state(p).built[place] = sim.Realms.stands(p, place) + ["Atmosphere plant"]
+	check(sim.engineer(place, "Air", "Thicken") == "", "the station begins on the air " + sim.engineer_check(place, "Air", "Thicken"))
 	check(sim.worlds(p)[place].tasks.any(func(t): return t.kind == "Air" and not t.has("tile")), "the whole world")
 	await shot("ground_working", 20)
 	# The turn passes without leaving the ground. The other settlers still want orders first.
@@ -98,7 +107,7 @@ func run():
 	var turn = sim.turn
 	app.ground_next()
 	check(sim.turn == turn + 1 and app.mode == "surface", "a turn on the ground")
-	for k in 6:
+	for k in 7:
 		app.modal = ""
 		app.space_turn()
 	check(sim.worlds(p)[place].get("patch", {}).get(spot, {}).get("land", "") == "Raise mountains" and app.surface.w.tiles[spot].kind == "Mountains", "the land has changed")

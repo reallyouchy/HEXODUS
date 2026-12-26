@@ -332,7 +332,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
-const RURAL_BILL = {"Farm": {}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Road": {"Stone": 1}}
+const RURAL_BILL = {"Farm": {}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Road": {"Stone": 1}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -2134,6 +2134,7 @@ func improve_check(c, k, id):
  var t = world.tiles[id]
  if t.get("fallout", 0) > turn: return "Radioactive ash covers this ground for %d more turns" % (t.fallout - turn)
  if id not in territory(c): return "Outside this city's land"
+ if k == Terraform.DOME and territory(c).any(func(i): return world.tiles[i].improvement == k): return "This city has its sky dome"
  if rule.get("camp", false) and stage(c) > 0: return "Only a camp raises these"
  return "" if Civics.adapts(self, k, id) else Works.improve_check(self, id, k)
 
@@ -2153,6 +2154,7 @@ func improve(c, k, id):
  act("farm")
  if k in ["Farm", "Pasture", "Plantation", "Solar farm", "Coal plant", "Nuclear plant"]: Life.clear_forest(self, id, c)
  t.improvement = k
+ if k == Terraform.DOME: Terraform.mark(self)
  t.erase("building")
  if k in ["Mine", "Oil well"]: Works.strike(self, id, k)
  var found_res = shown_res(t)
@@ -3807,7 +3809,7 @@ func settle_check(s, tile = -1):
  if not Realms.station_at(p, name): return "Establish an orbital station over %s first" % name
  var giant = Realms.kind(self, "planetary", name) in ["Gas giant", "Ice giant"]
  if giant and not has("Engineered Biospheres"): return "Floating cities in the clouds require Engineered Biospheres"
- if not giant and not breathable(p, name) and not has("Engineered Biospheres") and not worlds(p).get(name, {}).get("patch", {}).get(tile, {}).get("dome", false): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
+ if not giant and not breathable(p, name) and not has("Engineered Biospheres") and (tile < 0 or Terraform.dome_over(self, p, name, tile) < 0): return "Nobody can breathe here. Dome cities require Engineered Biospheres"
  if not sky_of(name).own and Realms.natives(self, p, star_of(name)): return "Another people lives here"
  for o in players: if o.id != p.id and o.id in p.war and (o.get("space", {}).get("sites", {}).get(name, "") == "Colony" or not sky_of(name).own and o.get("stars", {}).get("colonies", {}).has(star_of(name))): return "%s lives here, and you are at war" % label(o.id)
  var wd = worlds(p).get(name, {"habitats": []})
@@ -3835,13 +3837,19 @@ func world_grid(name):
  var part = n.size if n else (clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4)
  return clampi(roundi(lerpf(7.0, most, part)), 7, most)
 var spots = {}
-func tile_spots(name):
+var frames = {}
+## A bare grid as fine as that world's own, for telling which tiles lie beside which.
+func world_frame(name):
  var freq = world_grid(name)
- if not spots.has(freq):
+ if not frames.has(freq):
   var bare = Planet.new()
   bare.opts = {"freq": freq}
   bare.lay_grid()
-  spots[freq] = PackedVector3Array(bare.tiles.map(func(t): return t.p))
+  frames[freq] = bare
+ return frames[freq]
+func tile_spots(name):
+ var freq = world_grid(name)
+ if not spots.has(freq): spots[freq] = PackedVector3Array(world_frame(name).tiles.map(func(t): return t.p))
  return spots[freq]
 
 func outposts(f, place): return f.get("space", {}).get("worlds", {}).get(place, {}).get("habitats", [])
@@ -3898,65 +3906,24 @@ const ENGINES = {
 const WHOLE = {"Air": "Stellar Engineering Science", "Warmth": "Stellar Engineering Science", "Water": "Stellar Engineering Science", "Life": "Stellar Megastructures", "Land": "Stellar Megastructures"}
 ## What can be done to the ground round one place: [what it does, choices].
 const LOCAL = {
-"Air": ["A great roof of glass holds air over the country round a place", ["Raise a sky dome"]],
-"Warmth": ["Heats or cools one region until its country changes", ["Warm it", "Cool it"]],
-"Water": ["Melts ice in the ground into a lake, or drains one", ["Fill a lake", "Drain it"]],
-"Life": ["Plants one region. It needs open air or a sky dome", ["Temperate", "Forest", "Jungle", "Savannah", "Swamp", "Desert", "Tundra", "Ice"]],
-"Land": ["Piles up mountains or cuts them down", ["Raise mountains", "Level it"]]}
+"Air": ["Holds warm, clean air over the land within 3 tiles, with no wall to see. All of it is then yours to shape", ["Raise a sky dome"]],
+"Warmth": ["Sets the air of the dome warmer or colder until the country changes", ["Warm it", "Cool it"]],
+"Water": ["Fills a lake, or drains a lake or shallow sea into new land", ["Fill a lake", "Drain it"]],
+"Life": ["Plants the ground. Every four living tiles on another world bring 1 food", ["Temperate", "Forest", "Jungle", "Savannah", "Swamp", "Desert", "Tundra", "Ice"]],
+"Land": ["Raises the ground or cuts it down", ["Raise mountains", "Raise hills", "Level it"]]}
 
-func region_check(name, k, pick, tile, ground = null):
- var row = ENGINES[k]
- if ground != null and tile >= 0 and tile < ground.tiles.size():
-  var t = ground.tiles[tile]
-  if k == "Water" and pick == "Fill a lake" and t.kind in ["Mountains", "Volcano"]: return "A lake cannot lie on a peak"
-  if k == "Life" and pick == "Swamp" and t.kind != "Plains": return "Wetlands lie only on flat ground"
-  if k == "Water" and pick == "Fill a lake" and t.water: return "Water lies here already"
- if not has(row[1], p): return "Requires " + row[1]
- if not settled(p, name): return "Needs a colony here"
- if tile < 0: return "Click the ground to choose where"
- for t in worlds(p).get(name, {}).get("tasks", []): if t.get("tile", -1) == tile: return "Under way   ·   %d turns" % maxi(1, t.due - turn)
- var had = worlds(p).get(name, {}).get("patch", {}).get(tile, {})
- if k == "Air" and (breathable(p, name) or had.get("dome", false)): return "There is air here already"
- if k in ["Life", "Water"] and not breathable(p, name) and not had.get("dome", false) and not born_alive(name): return "Needs a sky dome here first"
- var fed = [ceili(row[2] / 2.0), ceili(row[3] / 3.0)]
- for e in [["Components", fed[0]], ["Energy", fed[1]]]: if Realms.purse(self, p, e[0], name) < e[1]: return "Needs %d %s here, has %d" % [e[1], e[0].to_lower(), Realms.purse(self, p, e[0], name)]
- return ""
+const Terraform = preload("res://src/terraform.gd")
+## Whole worlds remade since the map was last looked at: [{place, pick, by, lost}].
+var remade = []
+func region_check(name, k, pick, tile, ground = null, wide = false): return Terraform.local_check(self, p, name, k, pick, tile, ground, wide)
+func reshape(name, k, pick, tile, ground = null, wide = false): return Terraform.begin_local(self, p, name, k, pick, tile, ground, wide)
+## Lay the work done by hand over a world that has just been drawn.
+func patch_world(_f, name, planet): Terraform.lay_over(self, name, planet)
 
-func reshape(name, k, pick, tile, ground = null):
- var why = region_check(name, k, pick, tile, ground)
- if why: return why
- var row = ENGINES[k]
- Realms.charge(self, p, "Components", ceili(row[2] / 2.0), name)
- Realms.charge(self, p, "Energy", ceili(row[3] / 3.0), name)
- if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
- var wd = worlds(p)[name]
- if not wd.has("tasks"): wd.tasks = []
- wd.tasks.append({"kind": k, "pick": pick, "tile": tile, "due": turn + ceili(row[4] / 2.0)})
- return ""
-
-const COLDER = ["Ice", "Tundra", "Taiga", "Forest", "Grassland", "Savannah", "Desert"]
-## Lay the work done on single regions over a world that has just been drawn.
-func patch_world(f, name, planet):
- var patches = worlds(f).get(name, {}).get("patch", {})
- for at in patches:
-  if at >= planet.tiles.size(): continue
-  var e = patches[at]
-  for i in [at] + planet.tiles[at].adj:
-   var t = planet.tiles[i]
-   if t.water: continue
-   if e.has("life"): t.bio = planet.REIGN[e.life][hash([i, at]) % 4]
-   var step = e.get("warmth", 0)
-   if step: t.bio = COLDER[clampi((COLDER.find(t.bio) if t.bio in COLDER else 3) + step, 0, 6)]
-   if e.get("land", "") == "Level it" and t.kind in ["Mountains", "Volcano", "Hills"]: t.kind = "Plains"
-  var c = planet.tiles[at]
-  if e.get("land", "") == "Raise mountains" and not c.water: c.kind = "Mountains"
-  # Whatever was done, the rules of the land still hold: no wetland climbs a hill and no lake sits on a peak.
-  for i in [at] + planet.tiles[at].adj: planet.keep_rules(i)
-  if e.get("lake", 0) > 0 and not c.water and c.kind not in ["Mountains", "Volcano"]: 
-   var brim = c.adj.map(func(a): return planet.tiles[a].get("height", 0.0)).min()
-   c.merge({"water": true, "kind": "Lake", "bio": "Lake", "level": maxf(0.012, minf(c.get("height", 0.0), brim))}, true)
-
-func made(f, name): return f.get("space", {}).get("worlds", {}).get(name, {}).get("made", {"Air": 0, "Warmth": 0, "Water": 0, "Life": "", "Land": ""})
+## What has been done to a world as a whole. It is the same for everyone, whoever did it.
+func made(f, name):
+ for o in [f] + players: if o.get("space", {}).get("worlds", {}).get(name, {}).has("made"): return o.space.worlds[name].made
+ return {"Air": 0, "Warmth": 0, "Water": 0, "Life": "", "Land": ""}
 func born_alive(name):
  var b = sky_of(name).find(name)
  return b != null and (b.get("living", false) or b.get("home", false))
@@ -3969,71 +3936,15 @@ func surface_open(f, name):
  if Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"]: return false
  return f.space.probed.has(name) or Realms.station_at(f, name) or settled(f, name)
 
-func engineer_check(name, k, pick):
- var row = ENGINES[k]
- if not has(WHOLE[k], p): return "Requires " + WHOLE[k]
- if not settled(p, name): return "Needs a colony here"
- var m = made(p, name)
- for t in worlds(p).get(name, {}).get("tasks", []): if t.kind == k and not t.has("tile"): return "Under way   ·   %d turns" % maxi(1, t.due - turn)
- match pick:
-  "Thicken": if m.Air >= 3: return "The air is as thick as it can be"
-  "Thin": if m.Air <= (-2 if born_alive(name) else 0): return "There is no more to take away"
-  "Warmer": if m.Warmth >= 3: return "As warm as it can be"
-  "Cooler": if m.Warmth <= -3: return "As cold as it can be"
-  "Raise the seas":
-   if m.Air < 1 and not born_alive(name): return "Water boils away without air. Thicken it first"
-   if m.Water >= 4: return "No land is left to flood"
-  "Drain the seas": if m.Water <= (-3 if born_alive(name) else 0): return "There is no more to take away"
- if k == "Life" and not born_alive(name) and (m.Air < 2 or m.Water < 1): return "Needs air to breathe and water first"
- if k == "Land" and m.Water < 1 and not born_alive(name): return "Needs seas first, or there is no shore to shape"
- if m[k] is String and m[k] == pick: return "It is so already"
- if Realms.purse(self, p, "Components", name) < row[2]: return "Needs %d components here, has %d" % [row[2], Realms.purse(self, p, "Components", name)]
- if Realms.purse(self, p, "Energy", name) < row[3]: return "Needs %d energy here, has %d" % [row[3], Realms.purse(self, p, "Energy", name)]
- return ""
-
-func engineer(name, k, pick):
- var why = engineer_check(name, k, pick)
- if why: return why
- var row = ENGINES[k]
- Realms.charge(self, p, "Components", row[2], name)
- Realms.charge(self, p, "Energy", row[3], name)
- if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
- var wd = worlds(p)[name]
- if not wd.has("tasks"): wd.tasks = []
- wd.tasks.append({"kind": k, "pick": pick, "due": turn + row[4]})
- log_event(p.id, "%s begins on %s" % [row[0], name])
- return ""
-
-func engineer_turn(f):
- for name in f.get("space", {}).get("worlds", {}):
-  var wd = f.space.worlds[name]
-  for t in wd.get("tasks", []).duplicate():
-   if turn < t.due: continue
-   wd.tasks.erase(t)
-   if t.has("tile"):
-    if not wd.has("patch"): wd.patch = {}
-    if not wd.patch.has(t.tile): wd.patch[t.tile] = {}
-    var e = wd.patch[t.tile]
-    match t.kind:
-     "Air": e.dome = true
-     "Warmth": e.warmth = e.get("warmth", 0) + (1 if t.pick == "Warm it" else -1)
-     "Water": e.lake = 1 if t.pick == "Fill a lake" else 0
-     "Life": e.life = t.pick
-     "Land": e.land = t.pick
-    log_event(f.id, "%s   ·   %s complete on %s" % [t.pick, ENGINES[t.kind][0].to_lower(), name])
-    continue
-   if not wd.has("made"): wd.made = made(f, name).duplicate()
-   var was = greened(f, name)
-   match t.kind:
-    "Life", "Land": wd.made[t.kind] = t.pick
-    _: wd.made[t.kind] += 1 if t.pick in ["Thicken", "Warmer", "Raise the seas"] else -1
-   log_event(f.id, "%s is alive   ·   green country under an open sky" % name if greened(f, name) and not was else "%s complete on %s" % [ENGINES[t.kind][0], name])
+func engineer_check(name, k, pick): return Terraform.global_check(self, p, name, k, pick)
+func engineer(name, k, pick): return Terraform.begin_global(self, p, name, k, pick)
+func engineer_turn(f): Terraform.turn(self, f)
 
 ## How a world lies after all that has been done to it, in the terms worlds are drawn from. Empty while it is still bare rock.
-func nature_of(f, name):
+func nature_of(f, name, m = null):
  var b = sky_of(name).find(name)
  if b == null: return {}
- var m = made(f, name)
+ if m == null: m = made(f, name)
  var alive = born_alive(name)
  var n = b.nature.duplicate(true) if b.has("nature") else {}
  if not alive:
@@ -4048,7 +3959,8 @@ func nature_of(f, name):
  if m.Land: for e in StarSystem.LAY: if e[0] == m.Land:
   n.lay = e[0]
   n.opts = e[2]
-  if m.Water == 0 or not alive and m.Water == 2: n.land = e[1]
+  # The new shape decides how much land there is. Seas raised or drained since then are counted on top.
+  n.land = clampf(e[1] - 0.13 * (m.Water if alive else m.Water - 2), 0.05, 1.0)
  n.words = " and ".join(n.climes) + ", " + n.lay.to_lower() if not n.get("sterile", false) else "Bare land and new seas"
  return n
 
@@ -4079,6 +3991,7 @@ func space_bonus(f, key):
    ["Colony", "sch"]: total += 3
    ["Colony", "food"]: total += 6
    ["Colony", "prod"]: total += 4
+ if key == "food": total += Terraform.harvest(self, f)
  return total + Realms.yields(self, f, key) + Marvels.yields(self, f, key)
 
 ## Six paths to victory: [path, progress 0-1, what it measures, won, ending name].
@@ -4269,6 +4182,9 @@ func ai_improvement(c):
  if (turn + c.at) % 9 == 0 and c.pop > 3:
   var way = ai_road(c)
   if way: return way
+ # A grown city of a late age takes hold of its own sky.
+ if c.pop > 9 and has(Works.INFRA[Terraform.DOME].tech) and not world.tiles[c.at].get("domed", false) and not lacking(c, Terraform.DOME):
+  for id in world.tiles[c.at].adj: if improve_check(c, Terraform.DOME, id) == "": return "%s@%d" % [Terraform.DOME, id]
  var short = c.has("energy") and c.energy[2] < 0.9
  var wood = at_hand(c, "Wood")
  for id in work(c) + (territory(c) if short else []):

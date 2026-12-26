@@ -1439,6 +1439,10 @@ func infrastructure(i, t, res, out):
    bare[i] = 0.72
    put(out, "Fort", spot(t.p, i, yaw, 1.75))
    scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
+  "Sky dome":
+   # The mast is drawn with the air it holds. Round it stand the halls that make that air.
+   bare[i] = 0.7
+   scatter(i, "Tank", 5, 0.25, 0.33, 1.1, out)
   "Launch pad":
    bare[i] = 0.8
    put(out, "Spaceport", spot(t.p, i, yaw, 1.5))

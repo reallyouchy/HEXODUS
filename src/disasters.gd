@@ -153,6 +153,8 @@ func play_round(sim):
    if kind == "Drought" and owner and sim.Boons.rule(sim, owner, "rain") or kind in ["Drought", "Flood"] and "Hoover Dam" in c.built: continue
    var fed = kind in sim.Climate.FED
    if fed: chance *= fury
+   # The weather stops at a sky dome.
+   if fed and tile.get("domed", false): continue
    var calm = fed and owner and sim.Climate.running(sim, owner, "shield")
    if calm: chance *= 0.25
    if rng.randf() < chance:

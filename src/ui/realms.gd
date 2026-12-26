@@ -59,27 +59,61 @@ static func views(app, x):
 
 static func named(k, pick, local):
  if k == "Life": return ("Plant " if local else "Seed ") + pick.to_lower()
- if k == "Land" and not local: return "Shape: " + pick.to_lower()
- return {"Thicken": "Thicken the air", "Thin": "Thin the air", "Warmer": "Warm the world", "Cooler": "Cool the world"}.get(pick, pick)
+ if k == "Land" and not local and not pick.begins_with("Raise") and not pick.begins_with("Level"): return "Shape: " + pick.to_lower()
+ return {"Thicken": "Thicken the air", "Thin": "Thin the air", "Warmer": "Warm the world", "Cooler": "Cool the world", "Fill a lake": "Fill a lake", "Drain it": "Drain into land", "Warm it": "Warm the air", "Cool it": "Cool the air", "Level it": "Level the ground"}.get(pick, pick)
 
-## Remaking a world, as rows for the list of projects: [name, icon, price, why not, what a click does].
+## Remaking a world, as rows for the list of projects: [name, icon, price, why not, what a click does, what it is, lit].
+## A station works on the whole world. A city works on the land under its sky dome.
 static func remaking(app, place, local):
  var sim = app.sim
+ var T = sim.Terraform
+ var f = sim.p
  var out = []
- if not sim.settled(sim.p, place): return out
+ if not T.solid(sim, place) or not local and not sim.Realms.station_at(f, place) or local and not T.home(sim, place) and not sim.settled(f, place): return out
+ var under = T.cover(sim, f, place) if local else {}
+ var ground = sim.world if T.home(sim, place) else (app.surface.w if app.surface and app.mode == "surface" else null)
+ if local and under: out.append(["Work on: %s" % ("the whole dome" if app.brush_wide else "one tile"), "Target", "Click to change   ·   the whole dome costs %d times one tile" % T.WIDE, "", app.swap_brush, "Lakes are always placed one at a time", app.brush_wide])
  for k in sim.ENGINES:
   var row = sim.ENGINES[k]
-  if not sim.has(row[1] if local else sim.WHOLE[k], sim.p): continue
-  for pick in sim.LOCAL[k][1] if local else row[7]:
-   var title_ = named(k, pick, local)
-   var price = "%d components, %d energy   ·   %s" % ([ceili(row[2] / 2.0), ceili(row[3] / 3.0), turns(ceili(row[4] / 2.0))] if local else [row[2], row[3], turns(row[4])])
+  if not sim.has(row[1] if local else sim.WHOLE[k], f): continue
+  for pick in sim.LOCAL[k][1] if local else T.picks(sim, place, k):
+   if pick == "Raise a sky dome": continue
+   if local and under.is_empty(): continue
+   var due = T.price(sim, k, pick, app.brush_wide and k != "Water", T.home(sim, place)) if local else [row[2], row[3], row[4]]
+   var price = "%d components%s   ·   %s" % [due[0], ", %d electricity" % due[1] if due[1] else "", turns(due[2])]
    var why = ""
    if local:
-    var tiles = app.lands.get(sim.p.id, [{}])[0].keys()
-    if not tiles.any(func(t): return sim.region_check(place, k, pick, t) == ""): why = sim.region_check(place, k, pick, tiles[0]) if tiles else "Found a town here first"
+    var first = ""
+    var fits = false
+    for i in under:
+     var no = sim.region_check(place, k, pick, i, ground, app.brush_wide)
+     if no == "":
+      fits = true
+      break
+     if first == "" or no.begins_with("Needs "): first = no
+    if not fits: why = first
    else: why = sim.engineer_check(place, k, pick)
-   out.append([title_, row[5], price, why, app.shape_land.bind(k, pick) if local else app.engineer.bind(k, pick), sim.LOCAL[k][0] if local else row[6], app.shaping == [k, pick]])
+   out.append([named(k, pick, local), row[5], price, why, app.shape_land.bind(k, pick) if local else app.engineer_ask.bind(k, pick), sim.LOCAL[k][0] if local else row[6], app.shaping == [k, pick]])
  return out
+
+## The sky dome of a town on another world, among the structures it can raise.
+static func dome_row(app, place):
+ var sim = app.sim
+ var T = sim.Terraform
+ if not T.solid(sim, place) or not sim.has(sim.ENGINES.Air[1]): return []
+ var tiles = app.lands.get(sim.p.id, [{}])[0].keys()
+ var why = "Found a town here first"
+ for i in tiles:
+  why = sim.region_check(place, "Air", "Raise a sky dome", i, app.surface.w if app.surface else null)
+  if why == "": break
+ return [[T.DOME, "../production/dome", "%d components, %d electricity   ·   %s" % [T.RAISE[0], T.RAISE[1], turns(T.RAISE[2])], why, app.shape_land.bind("Air", "Raise a sky dome"), sim.LOCAL.Air[0] + ". Room for 4 more residents. Draws 2 electricity a turn", app.shaping == ["Air", "Raise a sky dome"]]]
+
+## One row of work in a list.
+static func work_row(ui, a, m, y):
+ var b = ui.btn(a, "", 4, y, 302, 44, m[4] if m[3] == "" else Callable(), 3 if m.size() > 6 and m[6] else 0, m[0] + ("\n" + m[5] if m.size() > 5 else "") + "\n" + m[2] + ("\n" + m[3] if m[3] else ""))
+ ui.icon(b, m[1], 6, 8, 28, ui.GOLD if m[3] == "" else ui.MUTED)
+ ui.fit(ui.txt(b, m[0], 42, 1, 250, 24, 14, ui.PALE), 248)
+ ui.fit(ui.txt(b, m[3] if m[3] else m[2], 42, 23, 254, 18, 11, Color("ff9783") if m[3] else ui.MUTED), 252)
 
 ## What a route to the place under the pointer would bring, in a box over that place.
 static func deal(app, s, place):
@@ -285,7 +319,7 @@ static func produce(app, d, scale, place, missions, tall):
  # Probes and ships on their way here are this place's projects under way.
  var bound = []
  if scale == "planetary": for m in f.space.missions: if m.target == place: bound.append([m.kind, m.launched, m.arrive])
- if scale == "planetary": for t in sim.worlds(f).get(place, {}).get("tasks", []): bound.append([named(t.kind, t.pick, t.has("tile")), t.due - (ceili(sim.ENGINES[t.kind][4] / 2.0) if t.has("tile") else sim.ENGINES[t.kind][4]), t.due, sim.ENGINES[t.kind][5]])
+ if scale == "planetary": for t in sim.Terraform.tasks(sim, f, place): bound.append([named(t.kind, t.pick, t.has("tile")), t.due - sim.Terraform.span(sim, t), t.due, sim.ENGINES[t.kind][5]])
  if scale == "stellar": for v in f.stars.get("voyages", []): if v.target == place: bound.append([v.kind, v.launched, v.arrive])
  if scale == "galactic": for e in f.stars.get("expeditions", []): if e.target == place: bound.append(["Wormhole expedition", e.launched, e.arrive])
  for m in bound:
@@ -333,15 +367,18 @@ static func produce(app, d, scale, place, missions, tall):
  # Five kinds, each under a tab of its own: civilian units, combat units, structures, projects and wonders.
  var groups = [["Civilian units", ships.filter(func(k): return A.civilian(sim, k)), false], ["Combat units", ships.filter(func(k): return not A.civilian(sim, k)) + arms, false], ["Structures", works.filter(func(k): return k not in R.WONDERS), false], ["Projects", [] if cash else R.PROJECTS.keys().filter(func(k): return R.PROJECTS[k][0] == scale and kind in R.PROJECTS[k][4]), true], ["Wonders", [] if cash else works.filter(func(k): return k in R.WONDERS), false]]
  if scale == "planetary" and not cash:
-  missions = missions + remaking(app, place, false)
-  if app.mode == "surface": groups.insert(4, ["Changes to the land", [], true, remaking(app, place, true)])
+  # Whole worlds are the work of the station overhead, and the land round a town is the work of the town.
+  if app.mode == "surface":
+   groups[2] = ["Structures", groups[2][1], true, dome_row(app, place)]
+   groups.insert(3, ["Under the sky dome", [], true, remaking(app, place, true)])
+  else: groups.insert(3, ["Remake this world", [], true, remaking(app, place, false)])
  var sorts = [["All", "Everything that can be made here"], ["Civil", "Civilian units: settlers, merchants, probes and stations"], ["Combat", "Combat units and great weapons"], ["Works", "Structures"], ["Project", "Projects"], ["Wonder", "Wonders"]]
  if app.prod_tab not in sorts.map(func(e): return e[0]): app.prod_tab = "All"
  for j in sorts.size():
   var t_ = sorts[j][0]
   ui.btn(d, t_, 14 + j * 52, y + 4, 49, 26, func(): app.prod_tab = t_; app.city_scroll = 0; app.rebuild(), 3 if app.prod_tab == t_ else 0, sorts[j][1], 11)
  y += 32
- var tab_of = {"Civilian units": "Civil", "Combat units": "Combat", "Structures": "Works", "Projects": "Project", "Changes to the land": "Project", "Wonders": "Wonder"}
+ var tab_of = {"Civilian units": "Civil", "Combat units": "Combat", "Structures": "Works", "Projects": "Project", "Under the sky dome": "Project", "Remake this world": "Project", "Wonders": "Wonder"}
  if app.prod_tab != "All": groups = groups.filter(func(g): return tab_of[g[0]] == app.prod_tab)
  var a = ui.scroll(d, 8, y + 4, 330, tall - 12 - y, 10)
  app.keep_scroll(a)
@@ -352,10 +389,7 @@ static func produce(app, d, scale, place, missions, tall):
   ui.txt(a, g[0].to_upper(), 8, ry + 6, 280, 24, 13, ui.GOLD)
   ry += 34
   if g[2]: for m in jobs:
-   var b = ui.btn(a, "", 4, ry, 302, 44, m[4] if m[3] == "" else Callable(), 3 if m.size() > 6 and m[6] else 0, m[0] + ("\n" + m[5] if m.size() > 5 else "") + "\n" + m[2] + ("\n" + m[3] if m[3] else ""))
-   ui.icon(b, m[1], 6, 8, 28, ui.GOLD if m[3] == "" else ui.MUTED)
-   ui.fit(ui.txt(b, m[0], 42, 1, 250, 24, 14, ui.PALE), 248)
-   ui.fit(ui.txt(b, m[3] if m[3] else m[2], 42, 23, 254, 18, 11, Color("ff9783") if m[3] else ui.MUTED), 252)
+   work_row(ui, a, m, ry)
    ry += 48
   for k in g[1]:
    var row = R.costs(sim, k)

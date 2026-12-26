@@ -14,6 +14,8 @@ var boxes = {}
 var chart_of
 var party
 var party_at = -1
+var under = {}
+var under_key = -1
 
 func _ready():
  size = Vector2(1440, 810)
@@ -99,7 +101,7 @@ func _draw():
   var pos = globe.screen(app.lands[who][0].keys()[0], 0.3)
   if Rect2(-120, -60, 1680, 930).has_point(pos): tag(pos, who, app.lands[who][1], Color(app.lands[who][1]).darkened(0.72), [["Star", app.lands[who][1]]])
  # Ground that is being worked on.
- for t in sim.worlds(sim.p).get(place, {}).get("tasks", []): if t.has("tile"):
+ for t in sim.Terraform.tasks(sim, sim.p, place): if t.has("tile"):
   var pt = globe.screen(t.tile, 0.1)
   if pt.x > -900: tag(pt + Vector2(0, 30), "%s   ·   %d" % [app.RealmUI.named(t.kind, t.pick, true), maxi(1, t.due - sim.turn)], ui.SEA, ui.INK, [[sim.ENGINES[t.kind][5], ui.GOLD]], 13)
  for id in marks:
@@ -118,10 +120,13 @@ func _draw():
  var pt = get_global_mouse_position()
  if hovered < 0 or pt.y > 645 or pt.y < 140 or boxes.values().any(func(b): return b.grow(6).has_point(pt)): return
  var t = globe.w.tiles[hovered]
+ if under_key != app.ground_key:
+  under_key = app.ground_key
+  under = sim.Terraform.cover(sim, sim.p, place)
  var had = sim.worlds(sim.p).get(place, {}).get("patch", {}).get(hovered, {})
- var words = t.kind + ("   ·   " + t.bio if t.bio != t.kind else "") + ("   ·   Sky dome" if had.get("dome", false) else "")
+ var words = t.kind + ("   ·   " + t.bio if t.bio != t.kind else "") + ("   ·   Sky dome" if had.get("dome", false) else ("   ·   Under a sky dome" if under.has(hovered) else ""))
  for who in app.lands: if app.lands[who][0].has(hovered): words += "   ·   " + (sim.label(who) if who is int else who)
  var box = tag(pt + Vector2(0, 40), words, ui.LINE, ui.INK, [], 14, ui.TEXT)
  if app.shaping and not marks.has(hovered):
   var why = sim.region_check(place, app.shaping[0], app.shaping[1], hovered, app.surface.w if app.surface else null)
-  tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Outside your borders", ui.LINE, ui.INK, [], 13, Color("ff9783"))
+  tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Outside your land", ui.LINE, ui.INK, [], 13, Color("ff9783"))

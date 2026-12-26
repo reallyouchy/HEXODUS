@@ -38,6 +38,9 @@ func _process(_d):
 			if sim.build_habitat(body,i)=="":placed+=1
 			if placed>=4:break
 		assert(sim.worlds(sim.p)[body].habitats.size()==4)
+		sim.Realms.stations(sim.p)[body]=sim.turn
+		sim.Realms.state(sim.p).built[body]=sim.Terraform.PLANTS.values()
+		sim.Realms.state(sim.p).built["Star"]=["Dyson swarm"]
 		for e in [["Air","Thicken"],["Air","Thicken"],["Water","Raise the seas"],["Life","Forest"]]:
 			assert(sim.engineer(body,e[0],e[1])=="")
 			sim.turn+=10

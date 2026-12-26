@@ -1339,6 +1339,8 @@ func knows(i): return title or full_sight or sim.p.seen.has(i)
 func laid(i): return shown.has(i) and knows(i)
 
 func build_world():
+ renewing = []
+ renew_job = null
  w.fresh()
  mates_of.clear()
  patches.clear()
@@ -2237,6 +2239,50 @@ func redraw_shores(ids):
  reground(ids)
  build_scatter()
  cull_woods(true)
+
+## When a great part of the world changes at once, its ground is cut anew a little in every frame, outward from the
+## middle of the view, so the game never stands still for it and the land is seen to change.
+var renewing = []
+var renew_job = null
+func renew(ids):
+ w.fresh()
+ var all = {}
+ for i in renewing: all[i] = true
+ for i in ids:
+  for r in feeders.keys(): feeders[r].erase(i)
+  var t = w.tiles[i]
+  if t.river >= 0:
+   if not feeders.has(t.river): feeders[t.river] = []
+   feeders[t.river].append(i)
+  all[i] = true
+  for a in t.adj: all[a] = true
+ for i in all: if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
+ var axis = Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat))
+ renewing = all.keys()
+ renewing.sort_custom(func(a, b): return axis.dot(w.tiles[a].p) < axis.dot(w.tiles[b].p))
+ renew_job = null
+ build_scatter()
+ cull_woods(true)
+
+func renew_step():
+ if renewing.is_empty() and renew_job == null: return
+ var stop = Time.get_ticks_msec() + 14
+ while Time.get_ticks_msec() < stop:
+  if renew_job == null:
+   if renewing.is_empty(): break
+   var i = renewing.pop_back()
+   recut(i)
+   if not tile_mesh.has(i): continue
+   renew_job = tile_begin(i, false)
+   renew_job.ground_only = false
+  while Time.get_ticks_msec() < stop:
+   if tile_step(renew_job):
+    renew_job = null
+    break
+ if renew_job == null and (touched.size() > 3 or renewing.is_empty()):
+  for n in touched.keys(): join_region(n)
+  touched.clear()
+ if renewing.is_empty() and renew_job == null: cull_woods(true)
 
 ## Cut the ground of some tiles afresh after it has changed for good, as where a meteorite fell.
 func reground(ids):
@@ -3923,6 +3969,7 @@ func _process(delta):
   scape.advance(delta)
   if not title: troops.advance(delta)
   stream_land()
+  renew_step()
   # Fresh ground comes before finer ground.
   if queue.is_empty() and not flushing: refine()
   elif not flushing: refine(4000, true)

@@ -37,10 +37,11 @@ static func walled(sim, i):
  var w = sim.world
  return w.tiles[i].improvement == WALL or w.tiles[i].adj.any(func(a): return w.tiles[a].improvement == WALL)
 
-static func at_risk(sim, i, more = 0.0): return not walled(sim, i) and need(sim, i) <= sim.society.warming + more
+static func at_risk(sim, i, more = 0.0): return not sim.world.tiles[i].get("domed", false) and not walled(sim, i) and need(sim, i) <= sim.society.warming + more
 
 static func play_round(sim):
  var w = sim.world
+ sim.Terraform.mark(sim)
  var heat = sim.society
  for f in sim.players:
   for k in WORKS:
@@ -101,8 +102,29 @@ static func play_round(sim):
  if changed: settle(sim)
 
 const GONE = ["heritage", "crater", "burnt", "ashfall", "urban", "building", "road", "flooded", "oasis", "cliff", "haven", "sinking", "twister", "reserve", "struck"]
+## Takes away everything that stands on a tile, before the ground under it changes for good.
+static func strip(sim, i, how = "drowned by the rising sea", word = "is under the sea"):
+ var t = sim.world.tiles[i]
+ var c = sim.city_at(i)
+ for o in sim.cities:
+  for k in o.get("sites", {}).keys(): if o.sites[k] == i: lose_work(sim, o, k, how)
+  if o.has("urban"): o.urban.erase(i)
+  if o.job.ends_with("@%d" % i): o.job = ""
+  if o.has("queue"): o.queue = o.queue.filter(func(k): return not k.ends_with("@%d" % i))
+ if c: lose_city(sim, c, how, word)
+ for k in GONE: t.erase(k)
+ if t.has("wonder"): t.wonder = ""
+ sim.beasts = sim.beasts.filter(func(b): return b.at != i)
+ for u in sim.units.duplicate():
+  if u.at != i or sim.UNITS[u.kind][7] == "Sea": continue
+  var to = refuge(sim, u.owner, i)
+  if to >= 0: u.at = to
+  else:
+   sim.units.erase(u)
+   sim.log_event(u.owner, sim.unit_name(u) + " was lost with the ground it stood on", i)
+
 ## The sea closes over a tile and everything on it.
-static func drown(sim, i):
+static func drown(sim, i, how = "drowned by the rising sea", word = "is under the sea"):
  var w = sim.world
  var t = w.tiles[i]
  var c = sim.city_at(i)
@@ -112,24 +134,9 @@ static func drown(sim, i):
  for a in t.adj: if w.tiles[a].kind == "Shallow ocean": floor_ = maxf(floor_, w.tiles[a].get("base", floor_))
  var keep = {"need": need(sim, i)}
  for k in ["kind", "bio", "res", "river", "height", "base", "form", "rug", "floodplain", "outlet", "wet"]: if t.has(k): keep[k] = t[k]
- for o in sim.cities:
-  for k in o.get("sites", {}).keys(): if o.sites[k] == i: lose_work(sim, o, k)
-  if o.has("urban"): o.urban.erase(i)
-  if o.job.ends_with("@%d" % i): o.job = ""
-  if o.has("queue"): o.queue = o.queue.filter(func(k): return not k.ends_with("@%d" % i))
- if c: lose_city(sim, c)
- for k in GONE: t.erase(k)
+ strip(sim, i, how, word)
  t.merge({"kind": "Shallow ocean", "bio": "Shallow ocean", "res": "", "river": -1, "height": 0.0, "base": floor_, "form": "", "water": true, "improvement": "", "rug": 0.012, "floodplain": false, "outlet": ""}, true)
- if t.has("wonder"): t.wonder = ""
  t.dry = keep
- sim.beasts = sim.beasts.filter(func(b): return b.at != i)
- for u in sim.units.duplicate():
-  if u.at != i or sim.UNITS[u.kind][7] == "Sea": continue
-  var to = refuge(sim, u.owner, i)
-  if to >= 0: u.at = to
-  else:
-   sim.units.erase(u)
-   sim.log_event(u.owner, sim.unit_name(u) + " was lost to the sea", i)
  sim.society.changed.append(i)
  if c == null and owner >= 0 and owner < sim.players.size(): sim.log_event(owner, "The sea has taken %s" % ("your " + had.to_lower() if had else "a tile of your coast"), i)
 
@@ -147,20 +154,20 @@ static func refuge(sim, owner, i):
    if any < 0: any = a
  return any
 
-static func lose_work(sim, c, k):
+static func lose_work(sim, c, k, how = "drowned by the rising sea"):
  c.built.erase(k)
  c.sites.erase(k)
  c.get("desks", {}).erase(k)
  if k in sim.WONDERS and sim.wonders.has(k):
   sim.wonders[k] = -2
-  for f in sim.players: sim.log_event(f.id, "The %s was lost to the rising sea" % k)
+  for f in sim.players: sim.log_event(f.id, "The %s is gone   ·   %s" % [k, how])
 
 ## A city goes under. Its people carry off what they can and find a home elsewhere.
-static func lose_city(sim, c):
+static func lose_city(sim, c, how = "drowned by the rising sea", word = "is under the sea"):
  var f = sim.players[c.owner] if c.owner < sim.players.size() else null
- for k in c.built.duplicate(): if k in sim.WONDERS: lose_work(sim, c, k)
+ for k in c.built.duplicate(): if k in sim.WONDERS: lose_work(sim, c, k, how)
  if f: sim.carry_off(c)
- sim.Strata.town_fell(sim, c, "drowned by the rising sea")
+ sim.Strata.town_fell(sim, c, how)
  for j in c.get("urban", []): sim.world.tiles[j].erase("urban")
  sim.cities.erase(c)
  for u in sim.units: if u.supply == c.at: u.supply = -1
@@ -174,13 +181,13 @@ static func lose_city(sim, c):
    var o = homes[n % mini(3, homes.size())]
    o.pop += 1
    o.people = o.get("people", float(o.pop - 1)) + 1.0
-  sim.log_event(f.id, "%s is under the sea   ·   %d residents fled to other cities" % [c.name, folk], c.at)
+  sim.log_event(f.id, "%s %s   ·   %d residents fled to other cities" % [c.name, word, folk], c.at)
  else:
   var to = refuge(sim, f.id, c.at)
   if to >= 0:
    sim.spawn(f.id, "Settler", to)
-   sim.log_event(f.id, "%s is under the sea   ·   its survivors look for a new home" % c.name, to)
- for o in sim.players: if o.id != f.id and c.at in o.seen: sim.log_event(o.id, "%s was lost to the rising sea" % c.name)
+   sim.log_event(f.id, "%s %s   ·   its survivors look for a new home" % [c.name, word], to)
+ for o in sim.players: if o.id != f.id and c.at in o.seen: sim.log_event(o.id, "%s %s" % [c.name, word])
 
 static func surface(sim, i):
  var t = sim.world.tiles[i]

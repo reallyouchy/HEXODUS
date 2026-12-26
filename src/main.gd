@@ -1092,6 +1092,7 @@ func rebuild():
   "Congress": Realm.council(self)
   "Verdict": Realm.verdict(self)
   "War": Realm.war_prompt(self)
+  "Reshape": preload("res://src/ui/reshape.gd").show(self)
   "Companies": companies()
   "Saves": saves_view()
   "Lobby": lobby()
@@ -1123,6 +1124,7 @@ func select(i, refresh = true):
  actor = null
  settle = null
  placing = ""
+ if mode == "play": shaping = []
  aiming = ""
  if i >= 0 and i in sim.p.seen:
   actor = sim.unit_at(i, sim.active)
@@ -1757,6 +1759,12 @@ func _unhandled_input(e):
      var den = atlas.camp_under(e.position)
      if den and not placing: return meet_warlord(den)
      var i = g.pick(e.position)
+     if shaping and settle:
+      if i in atlas.site_marks: engineer(shaping[0], shaping[1], i)
+      else:
+       shaping = []
+       rebuild()
+      return
      if placing and settle:
       if i in atlas.site_marks: place_at(i)
       else:
@@ -2029,6 +2037,7 @@ func update_map(full = false):
  if full or g.cached.size() != sim.p.seen.size() or g.cached_vision != sim.p.vision:
   if full:
    g.rebuild()
+   lay_domes(g, sim.system.bodies[2].name)
    atlas.rebuild()
    map_due=0
   else:
@@ -2075,11 +2084,13 @@ func next_turn():
    modal = "Remote"
    update_map(true)
    return
+ for e in sim.remade: if e.by == sim.p.id or e.lost.any(func(x): return x.owner == sim.p.id):
+  toast("%s is remade%s" % [e.place, "" if e.lost.is_empty() else "   ·   lost: " + ", ".join(e.lost.slice(0, 3).map(func(x): return x.name))])
+  sfx("quake")
+ sim.remade.clear()
  var struck = sim.hazards.recent.filter(func(ev): return ev.at in sim.p.seen)
  g.reground(struck.filter(func(ev): return ev.kind == "Meteorite").map(func(ev): return ev.path[0]))
- if sim.society.changed:
-  g.redraw_shores(sim.society.changed)
-  sim.society.changed.clear()
+ redraw_land()
  var mine = struck.filter(func(ev): return ev.owner == sim.p.id)
  mine.sort_custom(func(a, b): return a.sev > b.sev)
  # Every disaster in sight has its own scene: the player's own first, the worst of them leading.
@@ -2658,7 +2669,10 @@ func heads_up():
  atlas.dig_marks = sim.Treasures.sites(sim, p) if actor and actor.kind == "Archeologist" and actor.owner == sim.active else []
  if can_route():
   for t in sim.Trade.targets(sim, actor): atlas.route_marks[t.at] = t
- if placing == "City centre" and settle:
+ if shaping and settle and actor == null:
+  var under = sim.Terraform.cover(sim, sim.p, shaped_place())
+  for i in under: if sim.region_check(shaped_place(), shaping[0], shaping[1], i, sim.world) == "": atlas.site_marks[i] = RealmUI.named(shaping[0], shaping[1], true)
+ elif placing == "City centre" and settle:
   for i in sim.Works.core_tiles(sim, settle): atlas.site_marks[i] = placing
  elif placing in sim.Works.INFRA and settle:
   for i in sim.improve_sites(settle, placing): atlas.site_marks[i] = placing
@@ -2839,6 +2853,7 @@ var placing = ""
 func sited(k): return rural(k) or k in sim.WONDERS or k in sim.Works.PAIRS and (k in sim.Works.TIED or not sim.Works.building_sites(sim, settle, k).is_empty())
 
 func begin_site(k):
+ shaping = []
  placing = "" if placing == k else k
  if placing and sim.Highways.link(k): toast("Click the city this %s should reach. Each tile takes %d industry" % [k.to_lower(), sim.item_cost(k)])
  elif placing: toast("Click a marked tile for the %s%s" % [sim.title(k).to_lower(), "   ·   " + sim.Works.demand(k) if k in sim.WONDERS else ""])
@@ -2884,12 +2899,18 @@ func place_at(id):
  sfx("select")
  ordered()
 
+## The home world is cut afresh where its land has changed.
+func redraw_land():
+ var done = sim.society.changed
+ if done.is_empty(): return
+ if done.size() > 12 and g.streaming: g.renew(done)
+ else: g.redraw_shores(done)
+ done.clear()
+
 func found():
  ui.trace.call("found city")
  var msg = sim.found(actor)
- if sim.society.changed:
-  g.redraw_shores(sim.society.changed)
-  sim.society.changed.clear()
+ redraw_land()
  if msg: toast(msg); return
  sfx("camp")
  sfx("tentpeg")
@@ -3128,9 +3149,18 @@ func city_production(d, c, v):
  for grp in groups: if grp[1]: rows += 1 + grp[1].size()
  var barren = groundless(c) if prod_tab in ["All", "Wonder"] else []
  if barren: rows += 1 + barren.size()
+ # A city with a sky dome of its own shapes the land under it.
+ var shapes = RealmUI.remaking(self, shaped_place(), true) if prod_tab in ["All", "Land"] and not cash and sim.territory(c).any(func(i): return sim.world.tiles[i].improvement == sim.Terraform.DOME) else []
+ if shapes: rows += 2 + shapes.size()
  var a = ui.scroll(d, 8, y + 4, 330, d.size.y - 12 - y, max(10, rows * 44))
  keep_scroll(a)
  var ry = 0
+ if shapes:
+  ui.txt(a, "UNDER THE SKY DOME", 8, ry + 12, 280, 24, 13, ui.GOLD)
+  ry += 40
+  for m in shapes:
+   RealmUI.work_row(ui, a, m, ry)
+   ry += 48
  for grp in groups:
   if not grp[1]: continue
   ui.txt(a, grp[0].to_upper(), 8, ry + 12, 280, 24, 13, ui.GOLD)
@@ -4635,7 +4665,12 @@ func open_surface(name):
    for k in fresh:
     sim.honor(sim.p, 5)
     sim.log_event(sim.p.id, "Discovered %s on %s" % [k, name])
-  if n.get("sterile", false): for k in bios: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
+  # What people have planted keeps its own green on ground that is still bare.
+  var sown = {}
+  for e in sim.Terraform.patches(sim, name).values(): if e.has("life"): for k in planet.REIGN[e.life]: sown[k] = true
+  if n.get("sterile", false): for k in bios:
+   if sown.has(k): planet.palette[k] = sim.Planet.new().color({"bio": k, "kind": "Plains", "water": false, "improvement": "", "res": ""})
+   else: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
  if odd: planet.palette = sim.Starkinds.ground(b)
  if giant:
   var hue = Color(sim.StarSystem.KINDS[sim.Realms.kind(sim, "planetary", name)])
@@ -4949,9 +4984,7 @@ func name_outpost(words):
 
 ## After a turn or an order: towns and borders are drawn again, and the land itself if work on it has been finished.
 var ground_key = 0
-func land_key():
- var wd = sim.worlds(sim.p).get(body_sel, {})
- return hash([body_sel, sim.active, wd.get("made", {}), wd.get("patch", {})])
+func land_key(): return hash([body_sel, sim.active, sim.made(sim.p, body_sel), sim.Terraform.patches(sim, body_sel)])
 func renew_ground():
  if land_key() == ground_key: return place_habitats()
  var view = [surface.lat, surface.lon, surface.distance]
@@ -4987,20 +5020,27 @@ func place_habitats():
   if floating:
    afloat(town)
    continue
-  if sim.breathable(sim.p, body_sel): continue
-  # Where nobody can breathe, the whole town stands under one dome.
-  glass(town, 0.3)
+  # Where nobody can breathe, a town keeps to closed halls until it has a sky of its own.
+  if not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, sim.p, body_sel, t) < 0: glass(town, 0.3)
  # The towns of other peoples on the same world.
  for f in sim.players: if f.id != sim.p.id: for t in f.get("space", {}).get("worlds", {}).get(body_sel, {}).get("habitats", []):
   var town = new_town(t, 0, f.id)
   if floating: afloat(town)
-  elif not sim.breathable(sim.p, body_sel): glass(town, 0.3)
- if sim.breathable(sim.p, body_sel) or floating: return
- for t in wd.get("patch", {}): if wd.patch[t].get("dome", false) and t < surface.w.tiles.size():
-  var hub = Node3D.new()
-  surface.actors.add_child(hub)
-  hub.transform = Transform3D(surface.pose(surface.w.tiles[t].p), surface.place(t))
-  glass(hub, surface.w.spacing * surface.R * 1.25)
+  elif not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, f, body_sel, t) < 0: glass(town, 0.3)
+ lay_domes(surface, body_sel)
+
+## The controlled air over every sky dome of a world, whoever keeps it.
+const Skydome = preload("res://src/skydome.gd")
+func lay_domes(globe, place):
+ var stand = {}
+ for f in sim.players: for i in sim.Terraform.domes(sim, f, place): if f.id == sim.p.id or mode == "surface" or i in sim.p.seen: stand[i] = sim.tone(f.id) if i not in sim.outposts(f, place) else null
+ var air = globe.shell.get_node_or_null("Skydomes")
+ if air == null:
+  if stand.is_empty(): return
+  air = Skydome.new()
+  air.name = "Skydomes"
+  globe.shell.add_child(air)
+ air.lay(globe, stand)
 
 ## A town of the space ages: a ring of low halls and slim towers round a spire, lit from inside.
 func new_town(t, _order, who = sim.p.id):
@@ -5274,16 +5314,39 @@ func refresh_space():
   "cosmos": open_cosmos()
 
 ## Work on one tile is chosen in the city menu and then laid on the land, as a mine or a farm is.
+## It can also be laid over everything under the dome at once.
+var brush_wide = false
+func swap_brush():
+ brush_wide = not brush_wide
+ rebuild()
 func shape_land(k, pick):
+ placing = ""
  shaping = [] if shaping == [k, pick] else [k, pick]
  if shaping: toast("Click a marked tile   ·   %s" % pick)
  rebuild()
 
+## The world whose ground is worked on: the one on the map, or home.
+func shaped_place(): return sim.system.bodies[2].name if mode == "play" else place_now()
+## Remaking a whole world is asked twice when someone's home stands in its way.
+var reshaping = []
+func engineer_ask(k, pick):
+ var why = sim.engineer_check(place_now(), k, pick)
+ if why: return toast(why)
+ if sim.Terraform.toll(sim, place_now(), k, pick).is_empty(): return engineer(k, pick)
+ reshaping = [place_now(), k, pick]
+ open("Reshape")
+func engineer_now():
+ var ask = reshaping
+ reshaping = []
+ modal = ""
+ if ask: engineer(ask[1], ask[2])
+
 ## Remaking a world, or one tile of it.
 func engineer(k, pick, tile = -1):
- var msg = sim.engineer(place_now(), k, pick) if tile < 0 else sim.reshape(place_now(), k, pick, tile, surface.w if surface else null)
+ var place = shaped_place()
+ var msg = sim.engineer(place, k, pick) if tile < 0 else sim.reshape(place, k, pick, tile, sim.world if mode == "play" else (surface.w if surface else null), brush_wide)
  if msg == "" and not Input.is_key_pressed(KEY_SHIFT): shaping = []
- toast(msg if msg else "%s begins on %s" % [sim.ENGINES[k][0], place_now()])
+ toast(msg if msg else ("%s begins on %s" % [sim.ENGINES[k][0], place] if tile < 0 else "%s   ·   work begins" % RealmUI.named(k, pick, true)))
  sfx("tap" if msg else "discover")
  rebuild()
 
@@ -6149,7 +6212,9 @@ To settle, build a settler in the same list, send it to a world or moon, choose 
 Mines on belts and rocks yield metal, scoops on the giants yield helium-3, and an antimatter ring makes antimatter. Wonders such as the space elevator, the Dyson sphere and the ringworld each stand once."],
  ["Reshaping worlds", "You can walk on any solid world or moon. Technologies of the future let you work on its air, climate, water, life and ground.
 
-In the Planetary Age you work one region at a time: a roof of glass, a lake, a forest. In the Stellar Age you work a whole world. After that you can light a giant as a star, forge a new world from rubble, or bring a star to birth.
+Cities shape the land around them. A city builds a sky dome on one of its tiles: air held warm and still, with no wall to see. Everything within 3 tiles of it is then yours to plant, warm, cool, flood, drain, raise or level, and storms and the rising sea stay out.
+
+Stations shape whole worlds. In the Stellar Age an orbital station can carry an atmosphere plant, orbital mirrors, a comet harbor, a seed vault and a mantle engine. Each opens one kind of change to the whole world below, your home world included. Seas and mountains can take settlements with them. You see the risk to each before you begin, and sky domes shelter most. After that you can light a giant as a star, forge a new world from rubble, or bring a star to birth.
 
 The great weapons are units, from space lasers and orbital strikes to those that end a world, a star or a galaxy. Lay them down at the shipyard of their age, move them within reach, and keep a warship or a battery beside them to aim. Most are used up by one shot, and any shot is an act of war. Your own home cannot be destroyed. Everyone who hears of it will hold it against you, and the council may vote you out."],
  ["Councils", "Once the space ages begin the council moves to a station. Peoples who hold many stars sit on one side, and those of a single star on the other. You may leave a council: its laws stop binding you, but trade with its members falls by a quarter. You can ask to return. Members may accuse one another, and one who is voted out loses half of that trade."],

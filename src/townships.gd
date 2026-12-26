@@ -32,6 +32,7 @@ static func room(sim, f, scale, place):
    n = 6 + 5 * sim.galaxy.systems[i].habitable if f.stars.colonies.has(place) else 2
   _: n = 40
  n += f.realm.get("housed", {}).get(place, 0)
+ if scale == "planetary": n += 4 * sim.Terraform.domes(sim, f, place).size()
  for k in sim.Realms.stands(f, place): n += HOUSES.get(k, 0)
  return n
 

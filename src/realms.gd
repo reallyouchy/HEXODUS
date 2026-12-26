@@ -38,6 +38,11 @@ const STRUCTURES = {
 "Solar eye": ["planetary", "Megastructural Engineering", 7, 30, ["Star"], {"sch": 20}, "Wonder   ·   a telescope that uses the star as its lens: +20 science", "Observatory"],
 "Storm crown": ["planetary", "Climate Control", 8, 36, ["Gas giant"], {"Energy": 16, "Helium-3": 3}, "Wonder   ·   a ring of kites in the storms of a giant: +16 energy and +3 helium-3", "Power"],
 "Ice cathedral": ["planetary", "Artificial Gravity", 6, 22, ["Comet", "Dwarf", "Ice giant"], {"culture": 8, "Gold": 10}, "Wonder   ·   halls cut in old ice where pilgrims come: +8 influence and +10 gold", "Ice cathedral"],
+"Atmosphere plant": ["planetary", "Stellar Engineering Science", 4, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "Your station can thicken or thin the air of the whole world", "Weather control"],
+"Orbital mirrors": ["planetary", "Stellar Engineering Science", 3, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "Your station can warm or cool the whole world", "Solar farm"],
+"Comet harbor": ["planetary", "Stellar Engineering Science", 4, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "Your station can raise or drain the seas of the whole world", "Spaceport"],
+"Seed vault": ["planetary", "Stellar Megastructures", 4, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "Your station can sow the whole world with the country you choose", "Garden"],
+"Mantle engine": ["planetary", "Stellar Megastructures", 6, 16, ["Home", "Terrestrial", "Moon", "Dwarf"], {}, "Your station can raise mountains, level them and redraw the shores of the whole world", "Geothermal plant"],
 "Dyson swarm": ["planetary", "Stellar Megastructures", 8, 60, ["Star"], {"Energy": 24}, "+24 energy", "Satellite"],
 "Orbital sanctum": ["planetary", "Artificial Gravity", 2, 6, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf"], {}, "Your faith spreads from here. Keeps 1 great work", "Temple"],
 "World academy": ["planetary", "Engineered Biospheres", 3, 8, ["Home", "Terrestrial", "Moon"], {"sch": 5}, "+5 science. Keeps 1 great work", "University"],
@@ -436,7 +441,8 @@ static func survey(sim, f, s):
 static func establish_check(sim, f, s):
  if not sim.Armada.station(s): return "Only a station can be established"
  if s.to: return "Still under way"
- if home(sim, s.at): return "Your home needs no station"
+ # Over the home world a station has one use: to remake the world below.
+ if home(sim, s.at) and s.scale != "planetary": return "Your home needs no station"
  if station_at(f, s.at): return "A station of yours is already here"
  if kind(sim, s.scale, s.at) in ["", "Void", "Ruins"]: return "Nothing here to orbit"
  if s.scale == "planetary" and s.at == "Star" and sim.sky_of(s.at).own: return "The home star is worked from the home world"
@@ -506,6 +512,8 @@ static func grid(sim, f):
   for k in r.built[place]:
    made += STRUCTURES[k][5].get("Energy", 0)
    drawn += draw(k)
+ # Each sky dome on another world draws 2 a turn.
+ for place in f.get("space", {}).get("worlds", {}): drawn += 2 * sim.Terraform.domes(sim, f, place).size()
  made += sim.Townships.yields(sim, f, "Energy") + sim.Starfolk.yields(sim, f, "Energy") + sim.Heavens.yields(sim, f, "Energy") + sim.Finds.yields(sim, f, "Energy")
  for k in sim.Doom.ruins(sim): if sim.Doom.ruin(sim, k) == "Ignited" and sim.Doom.ruins(sim)[k].by == f.id: made += 8
  if sim.turn - r.get("storm", -99) < 3: made = 0.0
