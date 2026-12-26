@@ -1,5 +1,6 @@
 extends "res://src/starmap.gd"
 ## The cosmic web: galaxies along filaments of gas. Open filaments shine, silent clusters go dark.
+const Galaxies = preload("res://src/galaxies.gd")
 var cosmos
 
 func build_web(c, s):
@@ -58,40 +59,16 @@ func build_web(c, s):
   if s.Doom.ruin(s, g.name):
    # Nothing is left but a thin smear of dust.
    n.add_child(sheet(spot(), size * 1.4, tilt, Color(0.35, 0.2, 0.5, 0.25)))
-  elif mine: n.add_child(sheet(preload("res://art/space/galaxy.webp"), size, tilt))
-  else: n.add_child(island(g, size, tilt, fade_))
+  else:
+   var body = Galaxies.body(self, cosmos, g, size, fade_)
+   body.rotation = tilt
+   n.add_child(body)
   n.set_meta("wide", size * 0.4)
   n.position = g.pos
   add_child(n)
   nodes[g.name] = n
   if mine or charted.has(g.name): n.add_child(title("Home galaxy" if mine else g.name, Color("7deedb") if mine else Color("ffe9b6"), 22 if mine else 17, -34))
  refresh_marks()
-
-## A galaxy of its own kind, drawn from its name: how many arms, how tightly wound, how old its light, how it lies.
-func island(g, size, tilt, fade_):
- var rng = RandomNumberGenerator.new()
- rng.seed = hash(g.name)
- var form = {"Spiral": 0, "Elliptical": 2, "Lenticular": 3, "Irregular": 4, "Dwarf": 5}.get(g.kind, 0)
- if form == 0 and rng.randf() < 0.42: form = 1
- if form == 4 and rng.randf() < 0.35: form = 6
- var m = MeshInstance3D.new()
- var q = PlaneMesh.new()
- q.size = Vector2.ONE * size
- m.mesh = q
- m.rotation = tilt
- m.cast_shadow = 0
- var mat = ShaderMaterial.new()
- mat.shader = preload("res://art/island.gdshader")
- var old = [Color("ffcf94"), Color("ffb27a"), Color("ffe3b8"), Color("ffc4a0")][rng.randi() % 4]
- var young = [Color("7fa8ff"), Color("9fd0ff"), Color("a795ff"), Color("6fd6e8"), Color("c9d6ff")][rng.randi() % 5]
- for e in [["form", form], ["seed", rng.randf() * 40.0], ["arms", float([2, 2, 2, 3, 4, 5][rng.randi() % 6])], ["wind", rng.randf_range(1.7, 4.6) * (1 if rng.randf() < 0.5 else -1)], ["squash", rng.randf_range(0.5, 1.0) if form in [2, 5] else 1.0],
-  ["core", old], ["limb", young], ["nursery", [Color("ff5c8d"), Color("ff7a5a"), Color("e86bff")][rng.randi() % 3]], ["power", fade_ * rng.randf_range(0.9, 1.5)]]: mat.set_shader_parameter(e[0], e[1])
- m.material_override = mat
- var n = Node3D.new()
- n.add_child(m)
- if form in [2, 5]: mat.set_shader_parameter("ball", true)
- else: n.add_child(flare(size * 0.2, Color(old, 0.4 * fade_)))
- return n
 
 ## Fleets between the galaxies, drawn as they are between the stars.
 func ships():

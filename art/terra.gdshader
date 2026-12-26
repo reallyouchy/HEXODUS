@@ -12,6 +12,7 @@ uniform vec3 ice : source_color = vec3(0.93, 0.96, 1.0);
 uniform vec3 air : source_color = vec3(0.4, 0.66, 1.0);
 uniform sampler2D cloud : hint_default_black, repeat_enable, filter_linear_mipmap;
 uniform float lights = 0.0;
+uniform vec3 sunny : source_color = vec3(1.0);
 varying vec3 wp;
 varying vec3 wn;
 varying vec3 op;
@@ -50,7 +51,7 @@ void fragment() {
 	float day = smoothstep(-0.14, 0.24, raw);
 	float lit = max(raw, 0.0) * day * (1.0 + land * clamp((e - e2) * 16.0, -0.55, 0.5));
 	float cl = texture(cloud, UV + vec2(TIME * 0.0012 + seed, 0.0)).r * 0.85;
-	vec3 col = mix(mix(water, ground, land), vec3(1.0), cl) * (lit * 1.32 + 0.012);
+	vec3 col = mix(mix(water, ground, land), vec3(1.0), cl) * (sunny * lit * 1.32 + 0.012);
 	col += vec3(1.0, 0.92, 0.75) * pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * (1.0 - land) * (1.0 - cl);
 	float town = step(0.86, h(floor(op * 70.0) + 3.0)) * smoothstep(0.5, 0.6, wet) * land * (1.0 - smoothstep(0.7, 0.8, cold));
 	col += vec3(1.0, 0.76, 0.4) * town * lights * (1.0 - day) * (1.0 - cl * 0.8);

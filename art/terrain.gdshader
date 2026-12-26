@@ -40,6 +40,14 @@ uniform float cloud_cover=.4;
 uniform float damp=0.;
 
 uniform bool alien=false;
+// What the ground of a world under another star is made of, by its number in src/aliens.gd, and four colours that run
+// through every country there. -1 at home.
+uniform int weave=-1;
+uniform vec3 tone_0 : source_color=vec3(.3,.4,.2);
+uniform vec3 tone_1 : source_color=vec3(.5,.5,.3);
+uniform vec3 tone_2 : source_color=vec3(.8,.6,.4);
+uniform vec3 tone_3 : source_color=vec3(.4,.38,.35);
+uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
 varying flat ivec2 cells;
 varying float urban;
 varying flat float mark;
@@ -55,6 +63,17 @@ float crag(vec3 q){
 	float b=1.-abs(vnoise(q*7.3+a*.8)*2.-1.);
 	float c=1.-abs(vnoise(q*17.1+b*.6)*2.-1.);
 	return a*a*.55+b*b*.3+c*c*.15;
+}
+// The nearest of the points strewn through space: how far it is, how far the next one is, and a number of its own.
+vec3 cells3(vec3 p){
+	vec3 ip=floor(p);float d1=9.,d2=9.,id=0.;
+	for(int i=0;i<27;i++){
+		vec3 o=ip+vec3(float(i%3)-1.,float((i/3)%3)-1.,float(i/9)-1.);
+		vec4 r=texelFetch(lattice,ivec3(o)&ivec3(63),0);
+		vec3 d=o+.15+.7*r.gba-p;float dd=dot(d,d);
+		if(dd<d1){d2=d1;d1=dd;id=r.r;}else d2=min(d2,dd);
+	}
+	return vec3(sqrt(d1),sqrt(d2),id);
 }
 vec2 atlas(float id,vec2 coord){
 	vec2 corner=vec2(mod(id,4.),floor(id*.25));
@@ -1262,7 +1281,9 @@ void fragment(){
 		const vec3 w3=vec3(.3,.59,.11);
 		vec3 own_hue=COLOR.rgb;
 		float light=dot(col,w3),was=max(.05,dot(own_hue,w3));
-		col=mix(col,own_hue*mix(light/was,1.,.45)*(.72+.9*light),.86);
+		// Where the paint of home turns redder, paler or greener than its country, so does this ground, only less.
+		vec3 stray=clamp(col/max(.04,light)-vec3(1.),vec3(-.5),vec3(.5));
+		col=mix(col,own_hue*(1.+.5*stray)*mix(light/was,1.,weave>=0?.3:.45)*(.72+.9*light),.88);
 		// Airless ground is dust and rock, struck over and over.
 		float bare=alien?1.-smoothstep(1.0,1.12,own_hue.g/max(.02,max(own_hue.r,own_hue.b))):0.;
 		if(bare>.01){
@@ -1288,6 +1309,84 @@ void fragment(){
 			}
 		}
 	}
+	float lit=0.;
+	if(weave>=0&&alt>=-.02){
+		const vec3 w3=vec3(.3,.59,.11);
+		vec3 q=place/cell_width;
+		float px=length(fwidth(q));
+		float lean=1.-clamp(dot(normalize(mn),normalize(place)),0.,1.);
+		float dry_=1.-smoothstep(.02,.2,COLOR.a);
+		float keep=smoothstep(-.005,.02,alt)*(1.-smoothstep(.9,1.2,facies.y));
+		float m1=vnoise(q*1.7+3.),m2=vnoise(q*4.9-7.),m3=vnoise(q*15.+2.),m4=vnoise(q*47.);
+		float lum=max(.04,dot(col,w3));
+		// Four colours of this world drift through every country, broad and then fine, as grass, clover and bare earth do at home.
+		vec3 t0=tone_0*(lum/max(.05,dot(tone_0,w3))),t1=tone_1*(lum/max(.05,dot(tone_1,w3))),t2=tone_2*(lum/max(.05,dot(tone_2,w3))),t3=tone_3*(lum/max(.05,dot(tone_3,w3)));
+		col=mix(col,t1*1.08,smoothstep(.45,.8,m1+.35*(m2-.5))*.42*keep);
+		col=mix(col,t0*.88,smoothstep(.48,.78,m2+.4*(m3-.5))*.4*keep);
+		col=mix(col,t2*1.12,smoothstep(.62,.74,m3*.6+m1*.4)*smoothstep(.55,.8,m4)*.38*keep*(1.-smoothstep(.01,.05,px)));
+		col=mix(col,t3*(.78+.5*m3),smoothstep(.1,.32,lean)*.7*keep);
+		col*=.86+.28*mix(m3,m4,.5*(1.-smoothstep(.005,.03,px)));
+		// Such ground comes and goes, with plain soil between.
+		float seen=(1.-smoothstep(.06,.2,px))*keep*dry_*mix(.12,1.,smoothstep(.4,.62,vnoise(q*.9+21.)+.25*(m2-.5)));
+		if(seen>.01){
+			if(weave==1||weave==8){
+				// Stone columns seen from above, or a crust of crystal whose faces catch the light one by one.
+				vec3 c=cells3(q*(weave==1?7.5:5.));
+				float seam=1.-smoothstep(.01,.01+max(.06,px*8.),c.y-c.x);
+				col*=mix(1.,(.84+.32*c.z)*(1.-.4*seam),seen*(weave==1?.9:.6));
+				if(weave==8){
+					float face=pow(vnoise(vec3(c.z*91.,c.z*37.,dot(normalize(VIEW),vec3(3.,5.,2.))*2.)),3.);
+					col=mix(col,mix(t2,vec3(lum*2.2),.5),face*.8*seen);lit+=face*.12*seen;
+				}
+			}else if(weave==2){
+				float step_=fract(alt/.045+.15*(m2-.5));
+				col=mix(col,t3*.8,smoothstep(.55,.7,step_)*(1.-smoothstep(.92,1.,step_))*.5*seen);
+				col*=1.+.16*sin(alt*420.+m2*4.)*seen*(1.-smoothstep(.01,.05,px));
+			}else if(weave==3){
+				// Cracks with light in them, each brightening and fading in its own time.
+				vec3 c=cells3(q*1.15+.32*vec3(m2,m3,m1));
+				float net=c.y-c.x,w=max(.012,px*1.4)*(.5+1.1*m2);
+				float seam=1.-smoothstep(w*.4,w*2.,net);
+				col=mix(col,vec3(lum*.42),(1.-smoothstep(.0,.13,net))*.55*seen);
+				col=mix(col,glow_tone*(.5+lum),seam*.6*seen);
+				lit+=seam*seen*(.35+.35*sin(TIME*.6+m1*19.));
+			}else if(weave==4){
+				// Rings of old coral, one grown into the next.
+				vec3 c=cells3(q*3.4);
+				float r=sin(c.x*34.+c.z*6.)*.5+.5;
+				col=mix(col,mix(t2,t3,c.z),(1.-smoothstep(.02,.16,c.y-c.x))*.55*seen);
+				col*=1.+(r-.5)*.34*seen;
+			}else if(weave==5){
+				// Fairy rings, and threads that run between them.
+				vec3 c=cells3(q*1.9);
+				float ring_=smoothstep(.05,.0,abs(c.x-.2-.22*c.z)-.012);
+				float web=1.-smoothstep(.0,.03+px,abs(vnoise(q*9.)-.5));
+				col=mix(col,t2*1.15,ring_*.75*seen);
+				col=mix(col,vec3(lum*1.5),web*.28*seen);
+				lit+=ring_*.1*seen*step(.6,c.z);
+			}else if(weave==6){
+				float flow=dot(q,vec3(9.,5.,-7.))+7.*m1+2.*m2;
+				float rib=sin(flow*1.6),fine=sin(flow*7.);
+				col=mix(col,t1*1.12,smoothstep(.1,.9,rib)*.55*seen);
+				col*=1.+(.13*rib+.08*fine*(1.-smoothstep(.01,.04,px)))*seen;
+			}else if(weave==7){
+				vec3 c=cells3(q*4.2);
+				float dome_=1.-smoothstep(.0,.62,c.x);
+				col=mix(col,mix(t0,t1,c.z),.6*seen);
+				col*=mix(1.,.62+.6*dome_,seen*.85);
+			}else if(weave==9){
+				float v=vnoise(q*1.3+vec3(m2*1.6,m1*2.,m3*.4));
+				float band=sin(v*46.);
+				col=mix(col,t1*1.1,smoothstep(.2,.8,band)*.45*seen);
+				col=mix(col,t3*.8,smoothstep(.4,.9,-band)*.45*seen);
+			}else{
+				// Short pile, brushed one way and then another by the wind.
+				float nap=vnoise(q*vec3(38.,11.,38.)+m2*9.);
+				col*=1.+(nap-.5)*.5*seen*(1.-smoothstep(.01,.05,px));
+				col=mix(col,t1,smoothstep(.45,.7,vnoise(q*2.7+vec3(TIME*.04,0.,0.)))*.25*seen);
+			}
+		}
+	}
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;
 	float wired=own>0?owners[min(own-1,63)].a:0.;
@@ -1296,5 +1395,6 @@ void fragment(){
 	lights*=.75+.25*sin(TIME*(1.3+speck*2.)+speck*40.)*(1.-wired);
 	EMISSION=mix(vec3(1.,.6,.26),vec3(1.,.88,.66),wired)*lights*(1.5+wired*.6);
 	EMISSION+=vec3(.05,.07,.09)*puddle*(1.-night);
+	EMISSION+=glow_tone*lit*(alien?1.3:.3+1.1*night);
 	if(reveal>.5 || st.r>.5)EMISSION+=vec3(1.95,.29+.38*lava,.024)*lava*(1.-lens.a*.75);
 }

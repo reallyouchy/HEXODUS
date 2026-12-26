@@ -25,7 +25,7 @@ const STRUCTURES = {
 "Orbital battery": ["planetary", "Lasers", 2, 8, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf", "Belt", "Comet"], {}, "Guards this place: strength 90, fights beside your fleets and shields the ground below from bombardment", "Missile silo"],
 "Antimatter ring": ["planetary", "Antimatter", 5, 24, ["Star", "Moon", "Dwarf"], {"Antimatter": 1}, "+1 antimatter", "Quantum lab"],
 "Space elevator": ["planetary", "Megastructural Engineering", 8, 30, ["Home", "Terrestrial"], {"Components": 2, "prod": 8}, "Wonder   ·   +2 components and +8 production. Any unit reaches orbit for nothing", "Broadcast tower"],
-"Moon ring": ["planetary", "Artificial Gravity", 10, 40, ["Moon"], {"sch": 14, "prod": 6}, "Wonder   ·   a city around a whole moon: +14 science and +6 production", "Star ark"],
+"Planet ring": ["planetary", "Artificial Gravity", 10, 40, ["Home", "Terrestrial"], {"sch": 14, "prod": 6}, "Wonder   ·   a ring of land around a whole planet: +14 science and +6 production", "Star ark"],
 "Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
 "Dyson swarm": ["planetary", "Stellar Megastructures", 8, 60, ["Star"], {"Energy": 24}, "+24 energy", "Satellite"],
@@ -63,7 +63,7 @@ const PROJECTS = {
 "Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
 
 ## Each of these can stand only once in the whole game.
-const WONDERS = ["Space elevator", "Moon ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine"]
+const WONDERS = ["Space elevator", "Planet ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine"]
 ## The wonders a people has standing in space, as [name, place].
 static func wonders(f):
  var out = []
