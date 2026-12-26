@@ -50,4 +50,4 @@ func _init():
 		if sim.UNITS.has("Ambushers"):
 			print("  of the thirty: ", ", ".join(rank.filter(func(k): return k in NEW).map(func(k): return "%s %d" % [k, made[k]])))
 	quit()
-const NEW = ["Fire raiders", "Ambushers", "Shield bearers", "War canoe", "Axemen", "Javelin throwers", "Dagger-axemen", "Boarding galley", "Battering ram", "Outriders", "Shieldmen", "Mounted crossbowmen", "Arbalest crew", "Handgunners", "Bombard", "Dragoons", "Mortar crew", "Machine gun crew", "Torpedo boat", "Mobile air defense", "Marines", "Powered infantry", "Orbital interceptor", "Escort corvette", "Siege monitor", "Phase skirmisher", "Heavy line ship"]
+const NEW = ["Fire raiders", "Ambushers", "War canoe", "Dagger-axemen", "Boarding galley", "Battering ram", "Outriders", "Shieldmen", "Mounted crossbowmen", "Arbalest crew", "Handgunners", "Bombard", "Dragoons", "Mortar crew", "Machine gun crew", "Torpedo boat", "Mobile air defense", "Marines", "Powered infantry", "Orbital interceptor", "Escort corvette", "Siege monitor", "Phase skirmisher", "Heavy line ship"]

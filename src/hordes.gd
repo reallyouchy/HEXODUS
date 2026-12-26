@@ -75,6 +75,12 @@ static func goods(f):
  for k in f.stock: if k != "Gold" and f.stock[k] >= 4 and (top.is_empty() or f.stock[k] > top[1]): top = [k, f.stock[k]]
  return [top[0], 4 + int(f.age / 2.0)] if top and top[1] >= 4 + int(f.age / 2.0) else []
 
+static func due(f, kind): return "%d %s" % [kind[1], kind[0].to_lower()] if kind else "%d of any good" % (4 + int(f.age / 2.0))
+static func hand_over(sim, f):
+ var g = goods(f)
+ sim.spend(f, g[0], g[1])
+ return due(f, g)
+
 ## What can be asked of a warlord: [name, price, note, reason it is refused, icon].
 static func choices(sim, f, b):
  var gold = f.stock.Gold
@@ -88,8 +94,8 @@ static func choices(sim, f, b):
  var near = sim.troops(f.id).filter(func(u): return sim.UNITS[u.kind][2] > 0 and sim.world.near(u.at, b.at) < 3.5).reduce(func(s, u): return s + sim.power(u) * u.hp / 100.0, 0.0)
  var guard = sim.Wildlife.might(b) * (0.8 + 0.5 * b.level) * 1.6
  return [
-  ["Pay tribute", "%d gold" % cost, "18 turns of truce with this tribe", calm if calm else need.call(cost), "Gold"],
-  ["Give goods", "%d %s" % [kind[1], kind[0].to_lower()] if kind else "4 of any good", "14 turns of truce with this tribe", calm if calm else ("" if kind else "You have no good to spare"), "Gather"],
+  # Before there is coin, tribute is paid in goods.
+  ["Pay tribute", "%d gold" % cost if coin else due(f, kind), "18 turns of truce with this tribe", calm if calm else (need.call(cost) if coin else ("" if kind else "You have no good to spare")), "Gold" if coin else "Gather"],
   ["Hire a band", "%d gold" % (cost * 2), "%s join your army" % best(sim, "Land melee"), need.call(cost * 2) if truce > 0 else "Only during a truce", "Military"],
   ["Point them elsewhere", "%d gold" % (cost + 8), "They fall on %s for 20 turns" % (sim.label(foe) if foe >= 0 else "a rival"), "No rival within reach" if foe < 0 else need.call(cost + 8), "Pillage"],
   ["Order them to leave", "Free", "They go if your army beside the camp is strong enough", "" if near >= guard else "Bring more troops within 3 tiles   ·   %d of %d" % [int(near), ceili(guard)], "Target"]]
@@ -97,16 +103,15 @@ static func choices(sim, f, b):
 static func act(sim, f, b, k):
  for c in choices(sim, f, b): if c[0] == k and c[3]: return c[3]
  var cost = toll(f, b)
+ var given = "%d gold" % cost
  if not b.has("paid"): b.paid = {}
  match k:
   "Pay tribute":
-   f.stock.Gold -= cost
-   b.loot += cost
+   if sim.has("Currency", f):
+    f.stock.Gold -= cost
+    b.loot += cost
+   else: given = hand_over(sim, f)
    b.paid[f.id] = sim.turn + 18
-  "Give goods":
-   var g = goods(f)
-   sim.spend(f, g[0], g[1])
-   b.paid[f.id] = sim.turn + 14
   "Hire a band":
    f.stock.Gold -= cost * 2
    b.loot += cost
@@ -126,7 +131,7 @@ static func act(sim, f, b, k):
    sim.beasts.erase(b)
    f.camps = f.get("camps", 0) + 1
    sim.honor(f, 3 + 2 * b.level)
- sim.log_event(f.id, {"Pay tribute": "The %s take %d gold and keep the truce for 18 turns" % [b.tribe, cost], "Give goods": "The %s take your goods and keep the truce for 14 turns" % b.tribe, "Hire a band": "Fighters of the %s march under your banner" % b.tribe, "Point them elsewhere": "The %s turn their spears on %s" % [b.tribe, sim.label(b.get("aim", 0)) if b.get("aim", -1) >= 0 else "others"], "Order them to leave": "The %s break camp and go   ·   +%d culture" % [b.tribe, 3 + 2 * b.level]}[k], b.at)
+ sim.log_event(f.id, {"Pay tribute": "The %s take %s and keep the truce for 18 turns" % [b.tribe, given], "Hire a band": "Fighters of the %s march under your banner" % b.tribe, "Point them elsewhere": "The %s turn their spears on %s" % [b.tribe, sim.label(b.get("aim", 0)) if b.get("aim", -1) >= 0 else "others"], "Order them to leave": "The %s break camp and go   ·   +%d culture" % [b.tribe, 3 + 2 * b.level]}[k], b.at)
  return ""
 
 static func camp_of(sim, b):

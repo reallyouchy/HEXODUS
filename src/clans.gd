@@ -162,7 +162,9 @@ static func choices(sim, f, post):
   out.append(["Become suzerain", "40 gold   ·   Ally, sight and " + unique(post), why])
  else:
   var truce = post.truce.get(f.id, -1) - sim.turn
-  out.append(["Pay tribute", "%d gold   ·   20 turns of peace" % (6 + 3 * f.age), "Peace for %d turns" % truce if truce > 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
+  var coin = sim.has("Currency", f)
+  var goods = sim.Hordes.goods(f)
+  out.append(["Pay tribute", "%s   ·   20 turns of peace" % ("%d gold" % (6 + 3 * f.age) if coin else sim.Hordes.due(f, goods)), "Peace for %d turns" % truce if truce > 0 else (("" if goods else "You have no good to spare") if not coin else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
   var foe = rival(sim, f, post)
   out.append(["Incite raid", "%d gold   ·   against %s" % [cost + 5, sim.label(foe) if foe >= 0 else "nobody near"], "No rival within reach" if foe < 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (cost + 5) if gold < cost + 5 else ""))])
   out.append(["Settle the clan", "50 relations   ·   they found a city state", "" if f.opinion[id] >= 50 else "Needs 50 relations"])
@@ -211,7 +213,8 @@ static func act(sim, f, post, k):
    f.stock.Gold -= 40
    swear(sim, f, post)
   "Pay tribute":
-   f.stock.Gold -= 6 + 3 * f.age
+   if sim.has("Currency", f): f.stock.Gold -= 6 + 3 * f.age
+   else: sim.Hordes.hand_over(sim, f)
    post.truce[f.id] = sim.turn + 20
    f.opinion[post.id] += 6
   "Incite raid":

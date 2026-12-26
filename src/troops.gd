@@ -27,9 +27,9 @@ const CAST = {
 "Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],
 "Missionary": [["Priest", 4]], "Dervish": [["Priest", 3]], "Bhikkhu": [["Priest", 5]], "Jesuit": [["Priest", 3], ["Noble", 1]], "Inquisitor": [["Priest", 2], ["Swordsman", 2]], "Magus": [["Noble", 1], ["Priest", 3]], "Palmer": [["Priest", 2], ["Packhorse", 1], ["Settler", 1]], "Druid": [["Priest", 3], ["Archer", 3]]}
-const LOOKS = {"Explorer": "Continental", "Ranger": "Rifleman", "Railgun team": "Missileer", "Fire raiders": "Fire raider", "Ambushers": "Ambusher", "Shield bearers": "Shield bearer", "Axemen": "Axeman of copper", "Javelin throwers": "Javelin thrower", "Dagger-axemen": "Dagger-axeman", "Shieldmen": "Shieldman", "Handgunners": "Handgunner", "Marines": "Marine",
+const LOOKS = {"Explorer": "Continental", "Ranger": "Rifleman", "Railgun team": "Missileer", "Fire raiders": "Fire raider", "Ambushers": "Ambusher", "Dagger-axemen": "Dagger-axeman", "Shieldmen": "Shieldman", "Handgunners": "Handgunner", "Marines": "Marine",
 "Saadi arquebusier": "Musketeer", "Colorado": "Rifleman", "Iron Brigade": "Rifleman", "Sparabara": "Immortal", "Grenzer": "Musketeer", "Khevsur": "Swordsman", "Huscarl": "Swordsman", "Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Continental", "Janissary": "Janissary", "Mohawk warrior": "Mohawk", "Imbangala": "Imbangala", "Potsdam Giants": "Grenadier", "Nim warrior": "Holy guard", "Kasir guard": "Holy guard", "Toa": "Toa", "Redum": "Holy guard", "Spartiate": "Spartiate", "Terracotta guard": "Terracotta guard", "Legio X Equestris": "Praetorian", "Sarawit": "Spearman", "Sacred Band": "Hoplite", "Gibborim": "Swordsman", 
-"Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Bronze Guard": "Hoplite", "Swordsmen": "Swordsman", "Mercenary": "Swordsman", "Soldiers of fortune": "Rifleman", "Legion": "Legionary", "Praetorian": "Praetorian",
+"Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Spearman": "Hoplite", "Swordsmen": "Swordsman", "Mercenary": "Swordsman", "Soldiers of fortune": "Rifleman", "Legion": "Legionary", "Praetorian": "Praetorian",
 "Samurai": "Samurai", "Eagle warrior": "Eagle knight", "Holkan": "Maya holkan", "Impi": "Zulu warrior", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
 "Crossbowmen": "Crossbowman", "Pikemen": "Pikeman", "Musketeers": "Musketeer", "Riflemen": "Rifleman", "Old Guard": "Old Guard", "Infantry": "Trooper", "Missile team": "Missileer"}
 const RIDERS = {"Outriders": "Outrider", "Mounted crossbowmen": "Mounted crossbowman", "Dragoons": "Dragoon",
@@ -96,7 +96,7 @@ func ranks(kind, hp, boat = "", person = ""):
  elif RIDERS.has(kind): spec = [RIDERS[kind]] + RIDE
  else: spec = [LOOKS.get(kind, "Spearman")] + FOOT
  # A people's own soldiers, riders, engines and ships wear their own look.
- if meshes.has(kind): spec[0] = kind
+ if meshes.has(kind) and kind != "Spearman": spec[0] = kind
  # Losses thin the ranks.
  var n = maxi(1, ceili(spec[1] * clampf(hp / 100.0, 0.1, 1.0)))
  var wide = spec[1] if spec[1] <= 3 else (3 if spec[1] == 5 else ceili(spec[1] / 2.0))

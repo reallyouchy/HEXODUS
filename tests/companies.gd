@@ -98,15 +98,14 @@ func run():
 		sim.units.erase(y)
 		return float(f[0]) - f[1]
 	# company, its prey, the same-age neighbour that does the job less well per unit of industry, ground, distance
-	for r in [["Ambushers", "Spearmen", "Stone warrior", wood, 1], ["Axemen", "Bronze Guard", "Spearmen", plain, 1], ["Javelin throwers", "Horsemen", "Spear thrower", plain, 2],
-	 ["Dagger-axemen", "Horsemen", "Bronze Guard", plain, 1], ["Dagger-axemen", "Chariot", "Bronze Guard", plain, 1], ["Mounted crossbowmen", "Knights", "Trebuchet", plain, 2],
+	for r in [["Ambushers", "Spearmen", "Stone warrior", wood, 1], ["Dagger-axemen", "Horsemen", "Spearman", plain, 1], ["Dagger-axemen", "Chariot", "Spearman", plain, 1], ["Mounted crossbowmen", "Knights", "Trebuchet", plain, 2],
 	 ["Arbalest crew", "Knights", "Trebuchet", plain, 3], ["Handgunners", "Knights", "Trebuchet", plain, 2], ["Mobile air defense", "Helicopter", "Infantry", plain, 2], ["Torpedo boat", "Ironclad", "Frigate", plain, 2], ["Boarding galley", "Galley", "Galley", plain, 1]]:
 		var mine = trade.call(r[0], r[1], r[3], r[4])
 		var other = trade.call(r[2], r[1], r[3], r[4])
 		print("counter  %-20s v %-14s %+5.0f     %-14s %+5.0f" % [r[0], r[1], mine, r[2], other])
 		check(mine > other, "%s should beat %s better than %s does" % [r[0], r[1], r[2]])
 	# And each has something that beats it: attacker, victim.
-	for r in [["Axemen", "Shield bearers", 1], ["Dagger-axemen", "Outriders", 1], ["Bronze Guard", "Dagger-axemen", 1], ["Pikemen", "Mounted crossbowmen", 1], ["Knights", "Arbalest crew", 1], ["Hussars", "Handgunners", 1], ["Tank", "Machine gun crew", 1], ["Destroyer", "Torpedo boat", 3], ["Tank", "Mobile air defense", 1], ["Battle tank", "Marines", 1], ["Star cruiser", "Escort corvette", 3], ["Battle station", "Heavy line ship", 3]]:
+	for r in [["Dagger-axemen", "Outriders", 1], ["Spearman", "Dagger-axemen", 1], ["Pikemen", "Mounted crossbowmen", 1], ["Knights", "Arbalest crew", 1], ["Hussars", "Handgunners", 1], ["Tank", "Machine gun crew", 1], ["Destroyer", "Torpedo boat", 3], ["Tank", "Mobile air defense", 1], ["Battle tank", "Marines", 1], ["Star cruiser", "Escort corvette", 3], ["Battle station", "Heavy line ship", 3]]:
 		var n = trade.call(r[0], r[1], plain, r[2])
 		print("beaten   %-20s by %-14s %+5.0f" % [r[1], r[0], n])
 		check(n > 0, "%s should beat %s" % [r[0], r[1]])

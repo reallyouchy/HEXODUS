@@ -3783,7 +3783,7 @@ func faith_view():
   return
  var full = Faiths.complete(p)
  var next = Faiths.next_tier(p)
- var note = "Your faith is complete. Every later prophet is a missionary beyond compare." if full else ("%s can add a belief of tier %s." % [who, ["I", "II", "III"][next - 1]] if who else "The next great prophet to join you adds a belief of tier %s." % ["I", "II", "III"][next - 1])
+ var note = "Your faith is complete. A people earns three great prophets and no more." if full else ("%s can add a belief of tier %s." % [who, ["I", "II", "III"][next - 1]] if who else "The next great prophet to join you adds a belief of tier %s." % ["I", "II", "III"][next - 1])
  ui.txt(d, note, 660, 84, 496, 32, 15 if note.length() < 74 else 13, ui.SEA if who and not full else ui.MUTED, false, 2)
  for i in 3:
   var on = i + 1 == next and not full
@@ -4930,7 +4930,7 @@ func meet_warlord(b):
 
 func deal_warlord(k):
  var msg = sim.Hordes.act(sim, sim.p, warlord, k)
- response = msg if msg else {"Pay tribute": "Heavy enough. My people will hunt elsewhere, for now.", "Give goods": "This will see us through a winter. Go in peace.", "Hire a band": "They fight for coin. See that it keeps coming.", "Point them elsewhere": "Their roofs will burn as well as yours.", "Order them to leave": "We have seen your spears. We go."}[k]
+ response = msg if msg else {"Pay tribute": "Heavy enough. My people will hunt elsewhere, for now.", "Hire a band": "They fight for coin. See that it keeps coming.", "Point them elsewhere": "Their roofs will burn as well as yours.", "Order them to leave": "We have seen your spears. We go."}[k]
  sfx("trade" if msg == "" else "tap")
  update_map(true)
  if msg == "": court_says("Pleased" if k != "Order them to leave" else "Angry")
@@ -5466,7 +5466,7 @@ const GUIDE = [
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP."],
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
- ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. A faith has one belief from each, one sacred building and one sacred unit. The first three prophets each bring a belief. Later prophets are master missionaries: they spread the faith much further. Every religious unit can spread the faith a few times and is then used up."],
+ ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. A faith has one belief from each, one sacred building and one sacred unit. Each great prophet brings one belief, and a people can earn only three of them. Every religious unit can spread the faith a few times and is then used up."],
  ["Great people", "Each great person asks for three steps and belongs to an age: nobody can call them before it. When all three are done, claim them, or pass. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
