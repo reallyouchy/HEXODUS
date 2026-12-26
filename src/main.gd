@@ -5566,7 +5566,7 @@ func audience():
  var key = row[6] if major else ("" if alien else Troupe.of_post(sim, sim.posts[id - sim.players.size()]))
  var d = ui.panel(hud, 0, 0, w, h, Color.BLACK, Color(0, 0, 0, 0), 0)
  cover_world(d)
- if alien: Foreign.stage(self, d, w, h, alien)
+ if alien: stage_view(d, w, h, Foreign.scene(self, alien), Color(sim.Starfolk.row(sim, alien).color))
  else: stage_view(d, w, h, key, Color(row[7]) if major else Color("ecc889"))
  var shade = GradientTexture2D.new()
  shade.fill_from = Vector2(0, 0)
