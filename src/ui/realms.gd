@@ -57,90 +57,29 @@ static func views(app, x):
   ui.fit(ui.txt(b, e[0], 42, 2 if e[3] else 8, 186, 24, 15, ui.PALE if e[3] == "" else ui.MUTED), 184)
   if e[3]: ui.fit(ui.txt(b, e[3], 42, 21, 186, 18, 11, Color("ff9783")), 184)
 
-## Standing over the ground of another world: what can be done to it on the left, who lives there and what lies there on the right.
-static func ground(app):
- var ui = app.ui
+static func named(k, pick, local):
+ if k == "Life": return ("Plant " if local else "Seed ") + pick.to_lower()
+ if k == "Land" and not local: return "Shape: " + pick.to_lower()
+ return {"Thicken": "Thicken the air", "Thin": "Thin the air", "Warmer": "Warm the world", "Cooler": "Cool the world"}.get(pick, pick)
+
+## Remaking a world, as rows for the list of projects: [name, icon, price, why not, what a click does].
+static func remaking(app, place, local):
  var sim = app.sim
- var f = sim.p
- var place = app.body_sel
- var m = sim.made(f, place)
- var wd = sim.worlds(f).get(place, {"habitats": []})
- var tasks = wd.get("tasks", [])
- var spot = app.surf_tile
- var local = app.reach_pick == 0
- var domes = not sim.breathable(f, place)
- var d = ui.panel(app.hud, 18, 76, 344, 636, ui.INK, ui.LINE, 4)
- ui.txt(d, "World engineering", 16, 8, 310, 32, 19, ui.PALE, true)
- for j in 2: ui.btn(d, ["One region", "Whole world"][j], 12 + 162 * j, 44, 156, 32, func(): app.reach_pick = j; app.rebuild(), 3 if app.reach_pick == j else 0, ["The planetary age works on one region at a time", "The stellar age turns a whole world. Stars and planets themselves are remade from the star maps"][j], 14)
- var sky = "Open sky   ·   people can breathe" if not domes else ("Thin air" if m.Air > 0 else "No air") + "   ·   cities need domes"
- if local: sky = "Chosen: " + app.surface.w.tiles[spot].bio if spot >= 0 else "Click the ground to choose a region"
- ui.txt(d, sky, 16, 80, 310, 22, 13, ui.SEA)
- var a = ui.scroll(d, 8, 106, 330, 522, 10)
- app.keep_scroll(a)
- var y = 0
+ var out = []
+ if not sim.settled(sim.p, place): return out
  for k in sim.ENGINES:
   var row = sim.ENGINES[k]
-  var needs = row[1] if local else sim.WHOLE[k]
-  var open_ = sim.has(needs, f)
-  ui.icon(a, row[5], 6, y + 4, 24, ui.GOLD if open_ else ui.MUTED)
-  ui.txt(a, row[0], 38, y, 170, 28, 15, ui.PALE if open_ else ui.MUTED)
-  if not local:
-   var now = str(m[k]) if m[k] is String else ("%+d" % m[k] if m[k] else "")
-   ui.txt(a, now if now else "As found", 190, y + 2, 118, 24, 13, ui.SEA, false, 2)
-  y += 28
-  ui.txt(a, sim.LOCAL[k][0] if local else row[6], 38, y, 270, 34, 11, ui.MUTED, false, 0, true)
-  y += 36
-  if not open_:
-   ui.txt(a, "Requires " + needs, 38, y, 270, 22, 12, Color("ff9783"))
-   y += 32
-   continue
-  var job = tasks.filter(func(t): return t.kind == k and (t.get("tile", -1) == spot if local else not t.has("tile")) and not (local and spot < 0))
-  if job:
-   ui.txt(a, "%s   ·   %s" % [job[0].pick, turns(maxi(1, job[0].due - sim.turn))], 38, y, 270, 24, 13, ui.GOLD)
-   y += 34
-   continue
-  var price = "%d components, %d energy   ·   %s" % ([ceili(row[2] / 2.0), ceili(row[3] / 3.0), turns(ceili(row[4] / 2.0))] if local else [row[2], row[3], turns(row[4])])
-  var picks = sim.LOCAL[k][1] if local else row[7]
-  var per = mini(3, picks.size())
-  var wide = [270, 132, 88][per - 1]
-  for j in picks.size():
-   var pick = picks[j]
-   var why = sim.region_check(place, k, pick, spot) if local else sim.engineer_check(place, k, pick)
-   ui.btn(a, pick, 38 + (j % per) * (wide + 4), y + 32 * (j / per), wide, 28, app.engineer.bind(k, pick) if why == "" else Callable(), 3 if not local and m[k] is String and m[k] == pick else 0, why if why else price, 12)
-  y += 32 * ceili(picks.size() / float(per)) + 12
- a.custom_minimum_size.y = y
- var e = ui.panel(app.hud, 1092, 76, 330, 636, ui.INK, ui.LINE, 4)
- ui.fit(ui.txt(e, place, 16, 8, 298, 32, 20, ui.PALE, true), 298)
- var site = f.space.sites.get(place, "")
- ui.txt(e, "%d of 6 %s   ·   %d residents" % [wd.habitats.size(), "dome cities" if domes else "towns", wd.habitats.size() * 3] if wd.habitats else (site if site else "Nobody has settled here"), 16, 42, 298, 24, 14, ui.TEXT)
- var b = ui.scroll(e, 8, 72, 316, 556, 10)
- y = 0
- var here = sim.Realms.state(f).fleet.filter(func(s): return sim.Realms.settler(s) and s.at == place and not s.to)
- ui.txt(b, "SETTLERS IN ORBIT", 8, y, 280, 24, 13, ui.GOLD)
- if here:
-  var no = sim.settle_check(here[0], spot)
-  if spot < 0 and no == "": no = "Click the ground to choose where"
-  ui.txt(b, "%d ready to land%s" % [here.size(), "   ·   " + app.surface.w.tiles[spot].bio if spot >= 0 else ""], 8, y + 24, 288, 24, 14)
-  ui.btn(b, "Settle here", 8, y + 52, 288, 40, app.settle_here if no == "" else Callable(), 1 if no == "" else 4, no)
-  if no: ui.txt(b, no, 8, y + 94, 288, 36, 12, Color("ff9783"), false, 0, true)
-  y += 134
- else:
-  ui.txt(b, "None. Put a settler in the production list of a world where your people live, send it here and land it.", 8, y + 24, 288, 58, 13, ui.MUTED, false, 0, true)
-  y += 90
- if wd.habitats:
-  ui.txt(b, "Each %s adds 2 production and 1 science%s to your capital." % ["dome city" if domes else "town", ", and 2 food in a colony" if site in ["Colony", ""] else ""], 8, y, 288, 40, 12, ui.MUTED, false, 0, true)
-  y += 48
- y = lies_here(app, b, place, y)
- b.custom_minimum_size.y = y
-
-static func lies_here(app, a, place, y):
- var ui = app.ui
- var lies = app.sim.Realms.lying(app.sim, app.sim.p, place)
- ui.txt(a, "IN STORE HERE", 8, y, 280, 24, 13, ui.GOLD)
- y += 28
- if lies.is_empty(): ui.txt(a, "Nothing yet. A merchant's trade route brings supplies.", 8, y, 288, 40, 13, ui.MUTED, false, 0, true)
- y = squares(app, a, lies, y, place)
- return y + 44
+  if not sim.has(row[1] if local else sim.WHOLE[k], sim.p): continue
+  for pick in sim.LOCAL[k][1] if local else row[7]:
+   var title_ = named(k, pick, local)
+   var price = "%d components, %d energy   ·   %s" % ([ceili(row[2] / 2.0), ceili(row[3] / 3.0), turns(ceili(row[4] / 2.0))] if local else [row[2], row[3], turns(row[4])])
+   var why = ""
+   if local:
+    var tiles = app.lands.get(sim.p.id, [{}])[0].keys()
+    if not tiles.any(func(t): return sim.region_check(place, k, pick, t) == ""): why = sim.region_check(place, k, pick, tiles[0]) if tiles else "Found a town here first"
+   else: why = sim.engineer_check(place, k, pick)
+   out.append([title_, row[5], price, why, app.shape_land.bind(k, pick) if local else app.engineer.bind(k, pick), sim.LOCAL[k][0] if local else row[6], app.shaping == [k, pick]])
+ return out
 
 ## What a route to the place under the pointer would bring, in a box over that place.
 static func deal(app, s, place):
@@ -175,17 +114,22 @@ static func corner(app):
  var ui = app.ui
  var shut = app.mini_shut
  var m = ui.panel(app.hud, 18, 628 if not shut else 754, 256, 164 if not shut else 38, ui.INK, ui.LINE)
- ui.txt(m, {"solar": "Star system", "galaxy": "Galaxy", "cosmos": "Cosmic web"}.get(app.mode, ""), 14, 5, 150, 28, 16, ui.TEXT)
+ ui.txt(m, {"solar": "Star system", "galaxy": "Galaxy", "cosmos": "Cosmic web", "surface": app.body_sel}.get(app.mode, ""), 14, 5, 150, 28, 16, ui.TEXT)
  ui.glyph(m, "Target", 164, 2, 39, 32, app.space_home, "Go to your home", 2, 20)
  ui.glyph(m, "Atlas", 209, 2, 39, 32, func(): app.mini_shut = not app.mini_shut; app.rebuild(), "Collapse or expand the small map", 2, 21)
  if shut: return
+ if app.mode == "surface":
+  var land = ui.put(m, preload("res://src/minimap.gd").new(), 10, 38, 236, 118, true)
+  land.atlas = app.outland
+  land.clip_contents = true
+  return
  var map = ui.put(m, preload("res://src/spacemap.gd").new(), 10, 38, 236, 118, true)
  map.app = app
  map.clip_contents = true
 
 ## The left side, laid out as a city's: its name and people, how it grows, and the tabs for production, population and trade.
 ## A world, a star system and a galaxy all use this one panel.
-static func left(app, scale, place, heading, under, missions, facts):
+static func left(app, scale, place, heading, under, missions, facts, town = false):
  if app.place_shut: return
  var ui = app.ui
  var sim = app.sim
@@ -198,10 +142,20 @@ static func left(app, scale, place, heading, under, missions, facts):
  var near = R.home(sim, place)
  var live = near or T.lived(sim, f, scale, place)
  ui.block(d, 1, 1, 338, 66, Color("2f9a955c"))
- ui.icon(d, "../production/capital" if near else ("Star" if scale == "stellar" else ("Atlas" if scale == "planetary" else "Space")), 14, 15, 34)
+ ui.icon(d, "Home" if town else "../production/capital" if near else ("Star" if scale == "stellar" else ("Atlas" if scale == "planetary" else "Space")), 14, 15, 34)
  # Whoever else lives here has their emblem beside the name. It leads to them, as a click on a city state does on the ground.
- var them = host(app, scale, place)
- ui.fit(ui.txt(d, heading, 60, 5, 240, 31, 21, ui.PALE, true), 236 if them < 0 else 190)
+ var them = -1 if town else host(app, scale, place)
+ if town and app.renaming == -7000 - app.town_sel:
+  var field = ui.put(d, LineEdit.new(), 56, 3, 190, 32, true)
+  field.text = heading
+  field.max_length = 18
+  field.add_theme_font_override("font", ui.BODY)
+  field.add_theme_font_size_override("font_size", 16)
+  field.text_submitted.connect(app.name_outpost)
+  field.grab_focus.call_deferred()
+ else:
+  ui.fit(ui.txt(d, heading, 60, 5, 240, 31, 21, ui.PALE, true), 236 if them < 0 else 190)
+  if town: ui.glyph(d, "Rename", 64 + minf(166, ui.ROMAN.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x), 8, 26, 26, func(): app.renaming = -7000 - app.town_sel; app.rebuild(), "Rename this town", 2, 15)
  ui.fit(ui.txt(d, under, 61, 34, 270, 24, 14, ui.MUTED), 268 if them < 0 else 190)
  ui.glyph(d, "Close", 302, 4, 33, 35, app.shut_place, "Put these menus away   ·   click a place to have them back", 2, 18)
  if them >= 0:
@@ -287,11 +241,12 @@ static func produce(app, d, scale, place, missions, tall):
  # Probes and ships on their way here are this place's projects under way.
  var bound = []
  if scale == "planetary": for m in f.space.missions: if m.target == place: bound.append([m.kind, m.launched, m.arrive])
+ if scale == "planetary": for t in sim.worlds(f).get(place, {}).get("tasks", []): bound.append([named(t.kind, t.pick, t.has("tile")), t.due - (ceili(sim.ENGINES[t.kind][4] / 2.0) if t.has("tile") else sim.ENGINES[t.kind][4]), t.due, sim.ENGINES[t.kind][5]])
  if scale == "stellar": for v in f.stars.get("voyages", []): if v.target == place: bound.append([v.kind, v.launched, v.arrive])
  if scale == "galactic": for e in f.stars.get("expeditions", []): if e.target == place: bound.append(["Wormhole expedition", e.launched, e.arrive])
  for m in bound:
   var now = ui.panel(d, 14, y, 312, 44, ui.BLUE, ui.GOLD)
-  ui.icon(now, "../production/satellite", 8, 6, 26)
+  ui.icon(now, m[3] if m.size() > 3 else "../production/satellite", 8, 6, 26)
   ui.fit(ui.txt(now, m[0], 42, 2, 160, 24, 15, ui.PALE, true), 158)
   ui.txt(now, turns(maxi(1, m[2] - sim.turn)), 204, 3, 98, 22, 13, ui.SEA, false, 2)
   ui.meter(now, 42, 30, 260, float(sim.turn - m[1]) / maxf(1.0, m[2] - m[1]), ui.GOLD)
@@ -332,15 +287,19 @@ static func produce(app, d, scale, place, missions, tall):
  var ships = R.ships(sim, f, scale).filter(func(k): return yard or R.ship_check(sim, f, k, place, scale) == "")
  var arms = A.arsenal(sim, scale) if yard else []
  var groups = [["Units", ships, false], ["Weapons", arms, false], ["Works", works.filter(func(k): return k not in R.WONDERS), false], ["Projects", [] if cash else R.PROJECTS.keys().filter(func(k): return R.PROJECTS[k][0] == scale and kind in R.PROJECTS[k][4]), true], ["Wonders", [] if cash else works.filter(func(k): return k in R.WONDERS), false]]
+ if scale == "planetary" and not cash:
+  missions = missions + remaking(app, place, false)
+  if app.mode == "surface": groups.insert(3, ["Changes to the land", [], true, remaking(app, place, true)])
  var a = ui.scroll(d, 8, y + 4, 330, tall - 12 - y, 10)
  app.keep_scroll(a)
  var ry = 0
  for g in groups:
-  if g[1].is_empty() and not (g[2] and missions and not cash): continue
+  var jobs = g[3] if g.size() > 3 else missions
+  if g[1].is_empty() and not (g[2] and jobs and not cash): continue
   ui.txt(a, g[0].to_upper(), 8, ry + 6, 280, 24, 13, ui.GOLD)
   ry += 34
-  if g[2]: for m in missions:
-   var b = ui.btn(a, "", 4, ry, 302, 44, m[4] if m[3] == "" else Callable(), 0, m[0] + "\n" + m[2] + ("\n" + m[3] if m[3] else ""))
+  if g[2]: for m in jobs:
+   var b = ui.btn(a, "", 4, ry, 302, 44, m[4] if m[3] == "" else Callable(), 3 if m.size() > 6 and m[6] else 0, m[0] + ("\n" + m[5] if m.size() > 5 else "") + "\n" + m[2] + ("\n" + m[3] if m[3] else ""))
    ui.icon(b, m[1], 6, 8, 28, ui.GOLD if m[3] == "" else ui.MUTED)
    ui.fit(ui.txt(b, m[0], 42, 1, 250, 24, 14, ui.PALE), 248)
    ui.fit(ui.txt(b, m[3] if m[3] else m[2], 42, 23, 254, 18, 11, Color("ff9783") if m[3] else ui.MUTED), 252)
@@ -677,19 +636,26 @@ static func fleet(app, scale):
    var e = R.fuel(f)
    ui.choose(app.hud, 861, 612, 211, 34, below.map(func(q): return q.name), app.bomb_pick, func(i): app.bomb_pick = i; app.rebuild(), "The city to fire on")
    acts.append(["Target", "Bombard " + c.name, app.fleet_bombard.bind(c) if no == "" else Callable(), 5 if no == "" else 0, no if no else "Fires on the city below%s. A battery or planetary defense blunts it and fires back." % (" for %d %s" % [e[1], e[0].to_lower()] if e[1] else "")])
- var doors = A.beyond(sim, f, s)
+ # Down on the ground a settler has the same orders as one at home.
+ if app.mode == "surface":
+  words = "Settlers. Right-click a tile to walk there, then found the town."
+  var no = "Choose dry ground first" if app.surf_tile < 0 else sim.settle_check(s, app.surf_tile)
+  acts = [["Camp", "Found town" if sim.breathable(f, s.at) else "Found dome city", app.settle_here if no == "" else Callable(), 1, no if no else "They settle on this %s and become its first residents." % app.surface.w.tiles[app.surf_tile].bio.to_lower()],
+   ["Space", "Return to orbit", app.close_surface, 0, "Back up to the star system, with these settlers in hand."],
+   ["Skip", "Skip turn", app.skip_settler, 0, "No orders for these settlers this turn."]]
+ var doors = A.beyond(sim, f, s) if app.mode != "surface" else []
  if doors: acts.append(["../production/splitgate", "Step through the gate", app.gate_step, 3 if app.gate_open else 1, "Any other gate of yours is one turn away: " + ", ".join(doors.slice(0, 4))])
  if doors and app.gate_open:
   var g = ui.panel(app.hud, 780, 606 - 38 * mini(8, doors.size()), 290, 8 + 38 * mini(8, doors.size()), ui.INK, ui.GOLD, 4)
   for j in mini(8, doors.size()): ui.fit(ui.btn(g, doors[j] + ("   ·   " + sim.galaxy.place_of(doors[j]) if scale == "stellar" and sim.galaxy.place_of(doors[j]) != sim.galaxy.place_of(s.at) else ""), 6, 6 + 38 * j, 278, 34, app.gate_to.bind(doors[j]), 0, "", 13), 278)
- if scale == "planetary" and sim.UNITS.has(s.unit.kind):
+ if app.mode != "surface" and scale == "planetary" and sim.UNITS.has(s.unit.kind):
   var no = R.land_check(sim, f, s) if not s.has("route") else "Close its trade route first"
   acts.append(["Skip" if folk else "Home", "Return to the planet", app.fleet_land if no == "" else Callable(), 0, no if no else "Lands beside one of your cities."])
  for up in [true, false]:
-  if up and scale == "galactic" or not up and scale == "planetary": continue
+  if app.mode == "surface" or up and scale == "galactic" or not up and scale == "planetary": continue
   var no = A.shift_check(sim, f, s, up)
   acts.append(["Star" if up else "Space", ("Leave for the stars" if scale == "planetary" else "Leave the galaxy") if up else ("Enter the star system" if scale == "stellar" else "Enter " + s.at), app.fleet_shift.bind(up) if no == "" else Callable(), 0, no if no else ("Rises to the next map." if up else "Goes down to the map below.")])
- acts.append(["Pin", "Go to it", func(): app.pick_place(s.at), 0, "Centers the map on this fleet."])
+ acts.append(["Pin", "Go to it", app.surface.focus.bind(maxi(0, app.surf_tile)) if app.mode == "surface" else app.pick_place.bind(s.at), 0, "Centers the map on this fleet."])
  acts.append(["Delete", "Press again to disband" if app.confirming == s.unit.uid else "Disband", app.fleet_disband, 5, "Removes this unit for good. Nothing is refunded."])
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
  d.name = "FleetCommands"
@@ -747,7 +713,7 @@ static func solar(app):
  if f.space.probed.has(place): facts.append("Surveyed")
  if f.space.sites.has(place): facts.append("Site: " + f.space.sites[place])
  var missions = []
- if kind in ["Terrestrial", "Moon", "Dwarf"]: missions.append(["Go to the surface", "Atlas", "Look around, raise cities and remake the world", "", app.open_surface.bind(place)])
+ if kind in ["Terrestrial", "Moon", "Dwarf"]: missions.append(["Go to the surface", "Atlas", "Walk its ground, found towns and change the land", "", app.open_surface.bind(place)])
  for k in sys.MISSIONS:
   var m = sys.MISSIONS[k]
   if kind not in m[3] or k == "Colony": continue

@@ -318,6 +318,14 @@ var opts = {}
 const Pace = preload("res://src/pace.gd")
 const Earth = preload("res://src/earth.gd")
 const Shores = preload("res://src/shores.gd")
+## The bare grid of cells: where each tile lies, before anything is known of the land.
+func lay_grid():
+ var g = (sqrt(5) + 1) / 2
+ for v in [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]: vertex(v)
+ for tri in [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]:
+  if opts.has("freq"): geodesic(tri[0], tri[1], tri[2], opts.freq)
+  else: face(tri[0], tri[1], tri[2], opts.get("depth", 4))
+
 func generate(s, settings = {}):
  polar_cells.clear()
  opts = settings
@@ -328,11 +336,7 @@ func generate(s, settings = {}):
  plates.clear()
  world_seed = s
  rand.seed = s
- var g = (sqrt(5) + 1) / 2
- for v in [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]: vertex(v)
- for tri in [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]:
-  if opts.has("freq"): geodesic(tri[0], tri[1], tri[2], opts.freq)
-  else: face(tri[0], tri[1], tri[2], opts.get("depth", 4))
+ lay_grid()
  var n = tiles.size()
  var total = 0.0
  for t in tiles:

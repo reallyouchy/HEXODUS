@@ -3862,12 +3862,47 @@ func neighbors(name):
  for o in players: if o.id != p.id and o.has("space"): for t in o.space.get("worlds", {}).get(name, {}).get("habitats", []): out[t] = o.id
  return out
 
+## The towns of one people on a world, and what each is called.
+const TOWNS = ["New Arden", "Farhope", "Tala Rise", "First Light", "Solana", "Landfall", "Seren", "Haven", "Aster", "Long Watch", "Luma", "Oria", "Dara", "Meridian", "Westering", "Kestrel", "Highgate", "Morrow", "Cinder Hall", "Tidewater", "Vesper", "Halcyon", "Anchor", "Harrow", "Starfall", "Larkspur", "Beacon", "Ostia", "Candle Hill", "Far Reach"]
+## How finely another world is divided, and the direction in which each of its tiles lies from its middle.
+func world_grid(name):
+ # No world out here is larger than the one you came from.
+ var most = roundi(sqrt((world.tiles.size() - 2) / 10.0))
+ var b = sky_of(name).find(name)
+ var n = nature_of(p, name)
+ var part = n.size if n else (clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4)
+ return clampi(roundi(lerpf(7.0, most, part)), 7, most)
+var spots = {}
+func tile_spots(name):
+ var freq = world_grid(name)
+ if not spots.has(freq):
+  var bare = Planet.new()
+  bare.opts = {"freq": freq}
+  bare.lay_grid()
+  spots[freq] = PackedVector3Array(bare.tiles.map(func(t): return t.p))
+ return spots[freq]
+
+func outposts(f, place): return f.get("space", {}).get("worlds", {}).get(place, {}).get("habitats", [])
+func outpost(f, place, tile): return worlds(f).get(place, {}).get("names", {}).get(tile, TOWNS[posmod(hash([place, tile]), TOWNS.size())])
+func name_outpost(f, place, tile):
+ var used = {}
+ for o in players: for k in o.get("space", {}).get("worlds", {}): for t in outposts(o, k): if o.id != f.id or k != place or t != tile: used[outpost(o, k, t)] = true
+ var from = posmod(hash([place, tile]), TOWNS.size())
+ var wd = worlds(f)[place]
+ if not wd.has("names"): wd.names = {}
+ for j in TOWNS.size() * 4:
+  var name = TOWNS[(from + j) % TOWNS.size()] + ("" if j < TOWNS.size() else " " + str(1 + j / TOWNS.size()))
+  if not used.has(name):
+   wd.names[tile] = name
+   return
+
 func settle_world(s, tile):
  var why = settle_check(s, tile)
  if why: return why
  var name = s.at
  if not worlds(p).has(name): worlds(p)[name] = {"habitats": []}
  worlds(p)[name].habitats.append(tile)
+ name_outpost(p, name, tile)
  p.space.probed[name] = true
  if sky_of(name).own: p.space.sites[name] = "Colony"
  elif not p.stars.colonies.has(star_of(name)): p.stars.colonies[star_of(name)] = turn
@@ -3885,6 +3920,7 @@ func build_habitat(name, tile):
  Realms.charge(self, p, "Components", 2, name)
  wd.habitats.append(tile)
  worlds(p)[name] = wd
+ name_outpost(p, name, tile)
  log_event(p.id, ("Town founded on " if breathable(p, name) else "Dome city raised on ") + name)
  return ""
 

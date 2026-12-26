@@ -31,6 +31,7 @@ static func room(sim, f, scale, place):
    var i = sim.galaxy.find(place)
    n = 6 + 5 * sim.galaxy.systems[i].habitable if f.stars.colonies.has(place) else 2
   _: n = 40
+ n += f.realm.get("housed", {}).get(place, 0)
  for k in sim.Realms.stands(f, place): n += HOUSES.get(k, 0)
  return n
 

@@ -462,7 +462,7 @@ func furnish():
    var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
    moving.add_child(shell)
    riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
- realm.claim(realm.seats(sim, self, "planetary"), 1.5, 0.4)
+ realm.clothe(sim, self, realm.seats(sim, self, "planetary"))
  # Corsairs and others who fly between these worlds, what is about to befall them, and marvels.
  for who in sim.Starfolk.ours(sim, "planetary"): for x in sim.Starfolk.row(sim, who).fleet:
   if not nodes.has(x.at): continue

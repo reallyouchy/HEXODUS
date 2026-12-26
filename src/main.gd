@@ -1047,6 +1047,8 @@ func frame(caption, w = 860, h = 614):
  return d
 
 func rebuild():
+ # Wherever the way leads, the ground of another world is left behind.
+ if mode != "surface" and surface and surface.visible: lift_off()
  clear_ui()
  ui.wear("Defeat" if modal == "Victory" and not (sim.winner >= 0 and sim.winner < sim.humans) else modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
  atlas.visible = mode == "play" and modal == "" and not cine
@@ -1642,8 +1644,10 @@ func _unhandled_input(e):
     rebuild()
    elif modal:close()
    elif views_open: toggle_views()
+   elif mode == "surface" and shaping: shaping = []; rebuild()
+   elif mode == "surface" and town_sel >= 0: pick_town(-1)
    elif mode in ["solar", "galaxy", "cosmos"] and (fleet_aim or doom_aim): fleet_aim = false; doom_aim = false; rebuild()
-   elif mode in ["solar", "galaxy", "cosmos"] and fleet_sel >= 0: pick_fleet(-1)
+   elif mode in ["solar", "galaxy", "cosmos", "surface"] and fleet_here(): pick_fleet(-1)
    elif mode == "solar" and system_in: open_galaxy()
    elif mode == "solar": leave_solar()
    elif mode == "galaxy" and starmap.gal != "Home galaxy": open_cosmos()
@@ -1653,6 +1657,19 @@ func _unhandled_input(e):
    elif mode == "play": open("Menu")
   if not modal and mode in ["solar", "galaxy", "cosmos"] and e.keycode in [KEY_ENTER, KEY_SPACE]:
    space_turn()
+   get_viewport().set_input_as_handled()
+   return
+  if not modal and mode == "surface":
+   match e.keycode:
+    KEY_ENTER, KEY_SPACE:
+     if e.shift_pressed: space_turn()
+     else: ground_next()
+    KEY_TAB: next_settler()
+    KEY_H: space_home()
+    KEY_K: open("Knowledge")
+    KEY_F12, KEY_QUOTELEFT:
+     debug_on = not debug_on
+     rebuild()
    get_viewport().set_input_as_handled()
    return
   if modal or mode != "play": return
@@ -1674,23 +1691,7 @@ func _unhandled_input(e):
  if mode in ["solar", "galaxy", "cosmos"] and not modal:
   solar_input(e)
   return
- if mode == "surface" and not modal:
-  if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-   surface.distance = clamp(surface.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.9, 34.0)
-  if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-   if e.pressed:
-    drag_start = e.position
-    dragged = false
-   elif not dragged:
-    var i = surface.pick(e.position)
-    if i >= 0:
-     surf_tile = i
-     surface.mark(i)
-     rebuild()
-  if e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-   if drag_start.distance_to(e.position) > 5: dragged = true
-   surface.drag(e.relative)
-  return
+ if mode == "surface" and not modal: ground_input(e); return
  if mode != "play" or modal: return
 
  if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_MIDDLE:
@@ -2559,7 +2560,7 @@ func top_bar():
  ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, Color(sim.CIVS[p.civ][7])), 142)
  ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
- if mode in ["solar", "galaxy", "cosmos"] and "Space" not in shown: shown.append("Space")
+ if mode in ["solar", "galaxy", "cosmos", "surface"] and "Space" not in shown: shown.append("Space")
  shown.append("Legends")
  shown.append("Victory")
  var tips = {"Economy": "Economy   ·   %s, prices, the bank and what may go wrong" % sim.Economy.STAGES[sim.Economy.stage(sim, p)][0].to_lower(), "Environment": "Environment   ·   climate, carbon and disasters", "Legends": "Great people and the museum"}
@@ -4150,6 +4151,9 @@ func travel():
 
 func space_view(): return starmap if mode == "galaxy" else (webmap if mode == "cosmos" else orrery)
 func space_home():
+ if mode == "surface":
+  var mine = sim.outposts(sim.p, body_sel)
+  return surface.focus(mine[0] if mine else maxi(0, surf_tile))
  if mode == "solar" and system_in: open_solar()
  if mode == "galaxy" and starmap.gal != "Home galaxy": open_galaxy("Home galaxy")
  pick_place({"solar": sim.system.bodies[2].name, "galaxy": sim.galaxy.systems[sim.galaxy.home].name}.get(mode, "Home galaxy"))
@@ -4164,7 +4168,7 @@ func pick_fleet(id):
  var s = fleet_now()
  for v in [orrery, starmap, webmap]: v.held = id
  doom_aim = false
- if s == null: return rebuild()
+ if s == null or mode == "surface" and fleet_here(): return rebuild()
  var want = MAPS[s.scale]
  if want == "solar" and (mode != "solar" or sim.sky_of(s.at) != orrery.system): enter_system(sim.star_of(s.at))
  elif want == "galaxy" and (mode != "galaxy" or sim.galaxy.place_of(s.at) != starmap.gal): open_galaxy(sim.galaxy.place_of(s.at))
@@ -4231,6 +4235,8 @@ const MAPS = {"planetary": "solar", "stellar": "galaxy", "galactic": "cosmos"}
 ## The unit in hand if it lies on the map that is open.
 func fleet_here():
  var s = fleet_now()
+ # On the ground of another world only settlers who came down to it take orders.
+ if mode == "surface": return s if s and s.at == body_sel and s.scale == "planetary" and not s.to and sim.Realms.settler(s) else null
  if s == null or MAPS[s.scale] != mode or mode == "solar" and sim.sky_of(s.at) != orrery.system: return null
  return s
 ## Rings on every place one leg away, red ones on enemies, and the edge of what it can reach.
@@ -4316,7 +4322,7 @@ func route_stop():
 func realm_ship(k): realm_done(sim.Realms.ship(sim, sim.p, k, place_now(), scale_now()), sim.title(k) + " laid down")
 func realm_buy(k): realm_done(sim.Realms.buy(sim, sim.p, k, place_now(), scale_now()), sim.title(k) + " is ready", "trade")
 func realm_rush(j): realm_done(sim.Realms.rush(sim, sim.p, j), sim.title(j.kind) + " is ready", "trade")
-func scale_now(): return {"solar": "planetary", "galaxy": "stellar"}.get(mode, "galactic")
+func scale_now(): return {"solar": "planetary", "surface": "planetary", "galaxy": "stellar"}.get(mode, "galactic")
 
 const RealmUI = preload("res://src/ui/realms.gd")
 const SpaceDebug = preload("res://src/ui/spacedebug.gd")
@@ -4327,11 +4333,15 @@ func galaxy_panel(): RealmUI.galaxy(self)
 ## The menus of the chosen place can be put away to see the sky. Choosing a place brings them back.
 var place_shut = false
 func shut_place():
+ if mode == "surface": return pick_town(-1)
  place_shut = true
  rebuild()
 
 func pick_place(k):
  place_shut = false
+ if mode == "surface":
+  if k == body_sel: return rebuild()
+  close_surface()
  match mode:
   "solar":
    body_sel = k
@@ -4346,7 +4356,7 @@ func pick_place(k):
    webmap.selected = k
  rebuild()
 
-func place_now(): return body_sel if mode == "solar" else (star_sel if mode == "galaxy" else web_sel)
+func place_now(): return body_sel if mode in ["solar", "surface"] else (star_sel if mode == "galaxy" else web_sel)
 
 ## Say how an order went, then draw the realm afresh.
 func realm_done(why, words, sound = "discover"):
@@ -4364,6 +4374,7 @@ func redraw_realm():
    else: orrery.build(orrery.system, sim)
   "galaxy": starmap.refresh()
   "cosmos": webmap.refresh()
+  "surface": renew_ground()
 
 func realm_build(k): realm_done(sim.Realms.build(sim, sim.p, k, place_now()), k + " ordered")
 func realm_begin(k): realm_done(sim.Realms.begin(sim, sim.p, k, place_now()), k + " begins")
@@ -4436,6 +4447,7 @@ func send_voyage(k):
 
 const WORLD_TYPES = {"Ember": ["ember", 0.0], "Veil": ["ember", 0.95], "Rust": ["rust", 0.08], "Moon": ["moon", 0.0], "Glacier": ["ice", 0.3], "Rime": ["ice", 0.2], "Wanderer": ["ice", 0.0]}
 func open_surface(name):
+ views_open = false
  var b = sim.sky_of(name).find(name)
  var host = sim.sky_of(name).parent_of(name)
  var n = sim.nature_of(sim.p, name)
@@ -4448,17 +4460,13 @@ func open_surface(name):
  var spec = WORLD_TYPES[key]
  var planet = sim.Planet.new()
  var plan = {"land": 1.0, "type": spec[0], "clouds": maxf(spec[1], 0.2 * made.Air), "plates": 8, "terra": 0}
- # No world out here is larger than the one you came from.
- var most = roundi(sqrt((sim.world.tiles.size() - 2) / 10.0))
- var part = clampf(b.radius / 0.34, 0.0, 1.0) if b else 0.4
  if alive:
   plan = {"land": n.land, "heat": n.get("heat", 0.0), "sterile": n.get("sterile", false), "clouds": 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
   plan.merge(n.opts)
-  part = n.size
   for c in n.climes:
    plan.heat = plan.get("heat", 0.0) + sim.StarSystem.CLIMES[c][0] / n.climes.size()
    plan.wet = plan.get("wet", 0.0) + sim.StarSystem.CLIMES[c][1] / n.climes.size()
- plan.freq = clampi(roundi(lerpf(7.0, most, part)), 7, most)
+ plan.freq = sim.world_grid(name)
  planet.generate(abs(hash(name)) % 999999 + 1, plan)
  if alive:
   planet.reign(n.climes)
@@ -4476,6 +4484,9 @@ func open_surface(name):
   if n.get("sterile", false): for k in bios: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
   planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
  surf_tile = -1
+ town_sel = -1
+ shaping = []
+ ground_key = land_key()
  if surface == null:
   surface = Globe.new()
   add_child(surface)
@@ -4602,34 +4613,186 @@ func thin_life():
  for m in life.get_children(): m.visible = m.get_meta("way").dot(axis) > -0.35
 
 func close_surface():
- surface.visible = false
- if is_instance_valid(life): life.queue_free()
+ lift_off()
  var back = body_sel
  enter_system(sim.star_of(back))
  body_sel = back
  orrery.selected = body_sel
  rebuild()
 
-func surface_panel():
- var top = ui.put(hud, Control.new(), 0, 0, 1440, 61)
- ui.panel(top, 0, 0, 1440, 61, ui.INK, ui.LINE, 0)
- ui.icon(top, "Space", 20, 10, 40)
- var counts = {}
- for t in surface.w.tiles: counts[t.bio] = counts.get(t.bio, 0) + 1
- var parts = counts.keys()
- parts.sort_custom(func(a, b): return counts[a] > counts[b])
- var star = sim.star_of(body_sel)
- var alive = sim.sky_of(body_sel).find(body_sel) and sim.sky_of(body_sel).find(body_sel).get("living", false)
- if alive: parts = parts.map(func(b): return "%s %s" % [star, b.to_lower()])
- ui.txt(top, body_sel + "   ·   " + (sim.sky_of(body_sel).find(body_sel).nature.words + "   ·   " if alive and sim.sky_of(body_sel).find(body_sel).has("nature") else "") + ", ".join(parts.slice(0, 3)), 72, 10, 1100, 40, 22, ui.PALE, true)
- ui.btn(hud, "Star system", 1186, 714, 233, 76, close_surface, 1, "Esc", 22, true)
- RealmUI.ground(self)
+func lift_off():
+ surface.visible = false
+ if is_instance_valid(life): life.queue_free()
+ town_sel = -1
+ shaping = []
+
+## The ground of another world is played like the ground at home: the same bar, city menu, unit orders and turn button.
+func surface_panel(): preload("res://src/ui/ground.gd").show(self)
 
 var surf_tile = -1
+## The town whose menu is open, the change to the land that waits for a tile, and who holds what here.
+var town_sel = -1
+var shaping = []
+var lands = {}
+var outland
+
+func pick_town(t):
+ town_sel = t
+ shaping = []
+ renaming = -1
+ if t >= 0:
+  fleet_sel = -1
+  surf_tile = -1
+  city_scroll = 0
+ surface.mark(t)
+ rebuild()
+
+func ground_input(e):
+ if e is InputEventMouseButton and e.pressed and over_hud(e.position): return
+ if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+  surface.distance = clamp(surface.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.9, 34.0)
+ if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+  if e.pressed:
+   drag_start = e.position
+   dragging = true
+   dragged = false
+  elif dragging:
+   dragging = false
+   if not dragged: ground_click(e.position)
+ if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and fleet_here():
+  var i = surface.pick(e.position)
+  if i >= 0: camp_at(i)
+ if e is InputEventMouseMotion and dragging:
+  if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+   dragging = false
+   return
+  if drag_start.distance_to(e.position) > 5: dragged = true
+  if dragged: surface.drag(e.relative)
+
+func ground_click(pt):
+ var i = surface.pick(pt)
+ for t in outland.boxes: if outland.boxes[t].has_point(pt): i = t
+ if i < 0: return
+ if shaping:
+  if outland.marks.has(i): return engineer(shaping[0], shaping[1], i)
+  shaping = []
+  return rebuild()
+ for f in sim.players: if i in sim.outposts(f, body_sel):
+  if f.id == sim.p.id: return pick_town(i)
+  return audience_for(f.id)
+ if fleet_here(): return camp_at(i)
+ for who in lands: if who is String and lands[who][0].has(i): return audience_for(sim.Starfolk.id_of(sim, who)) if sim.Starfolk.known(sim, sim.p, who) else null
+ surface.mark(i)
+ if town_sel >= 0: pick_town(-1)
+
+## The settlers in hand walk to a tile. They settle when they are told to.
+func camp_at(i):
+ var why = sim.settle_check(fleet_here(), i)
+ if why == "" and surface.w.tiles[i].water: why = "A settlement needs dry ground"
+ if why: return toast(why)
+ surf_tile = i
+ surface.mark(i)
+ sfx("tap")
+ rebuild()
+
+## The best dry tile near the middle of the view, for settlers who have just come down.
+func landing_tile(s):
+ var to = Vector3(sin(surface.lon) * cos(surface.lat), sin(surface.lat), cos(surface.lon) * cos(surface.lat))
+ var best = -1
+ var near = -2.0
+ for i in surface.w.tiles.size():
+  var t = surface.w.tiles[i]
+  var close_ = t.p.dot(to) - (0.02 if t.kind != "Plains" else 0.0)
+  if close_ > near and not t.water and t.kind not in ["Mountains", "Volcano"] and sim.settle_check(s, i) == "":
+   near = close_
+   best = i
+ return best
+
+func waiting_settlers(): return sim.Realms.state(sim.p).fleet.filter(func(s): return sim.Realms.settler(s) and s.scale == "planetary" and s.at == body_sel and not s.to and s.get("skip", -1) != sim.turn and sim.settle_check(s) == "")
+
+func next_settler():
+ var idle = waiting_settlers()
+ if idle: take_settler(idle[(idle.find(fleet_here()) + 1) % idle.size()])
+
+func take_settler(s):
+ town_sel = -1
+ shaping = []
+ fleet_sel = s.unit.uid
+ surf_tile = landing_tile(s)
+ if surf_tile >= 0: surface.mark(surf_tile)
+ sfx("tap")
+ rebuild()
+
+func skip_settler():
+ var s = fleet_here()
+ if s: s.skip = sim.turn
+ fleet_sel = -1
+ surf_tile = -1
+ rebuild()
+
+## What should be looked at here before the turn ends, asked for as at home.
+func ground_todo():
+ var key = "%d:%d:%s" % [sim.turn, sim.active, body_sel]
+ if waiting_settlers(): return ["Unit needs orders", "", next_settler]
+ var mine = sim.outposts(sim.p, body_sel)
+ if mine and sim.Realms.queue(sim.p, body_sel).is_empty() and not sim.worlds(sim.p).get(body_sel, {}).get("tasks", []) and not seen_todo.has(key): return ["Choose production", key, func():
+  surface.focus(mine[0])
+  city_tab = "Production"
+  pick_town(mine[0])]
+ return []
+
+func ground_next():
+ var todo = ground_todo()
+ if not todo: return space_turn()
+ if todo[1]: seen_todo[todo[1]] = true
+ todo[2].call()
+
+func ground_skip():
+ var todo = ground_todo()
+ if todo and todo[1]: seen_todo[todo[1]] = true
+ elif todo: waiting_settlers()[0].skip = sim.turn
+ rebuild()
+
+func name_outpost(words):
+ words = words.strip_edges()
+ var wd = sim.worlds(sim.p)[body_sel]
+ if not wd.has("names"): wd.names = {}
+ if words: wd.names[town_sel] = words
+ renaming = -1
+ rebuild()
+
+## After a turn or an order: towns and borders are drawn again, and the land itself if work on it has been finished.
+var ground_key = 0
+func land_key():
+ var wd = sim.worlds(sim.p).get(body_sel, {})
+ return hash([body_sel, sim.active, wd.get("made", {}), wd.get("patch", {})])
+func renew_ground():
+ if land_key() == ground_key: return place_habitats()
+ var view = [surface.lat, surface.lon, surface.distance]
+ var held = [town_sel, surf_tile, shaping]
+ open_surface(body_sel)
+ surface.lat = view[0]
+ surface.lon = view[1]
+ surface.distance = view[2]
+ surface.range_now = view[2]
+ town_sel = held[0]
+ surf_tile = held[1]
+ shaping = held[2]
+
 func place_habitats():
  if surface == null: return
  surface.ribbons.visible = true
- surface.ribbons.borders(orrery.realm.lands(sim, surface.w, body_sel))
+ lands = orrery.realm.lands(sim, surface.w, body_sel)
+ surface.ribbons.borders(lands)
+ if outland == null:
+  outland = preload("res://src/outland.gd").new()
+  outland.app = self
+  outland.ui = ui
+  add_child(outland)
+  move_child(outland, atlas.get_index() if atlas.get_parent() == self else 0)
+ outland.globe = surface
+ outland.party_at = -1
+ outland.chart()
  for c in surface.actors.get_children(): c.queue_free()
  var wd = sim.worlds(sim.p).get(body_sel, {})
  for t in wd.get("habitats", []): 
@@ -4743,25 +4906,27 @@ func glass(over, wide):
  dome.scale = Vector3.ONE * wide
  over.add_child(dome)
 
-## One region or the whole world, on the ground of another planet.
-var reach_pick = 0
 var doom_pick = 0
 var storm_pick = 0
 var doom_aim = false
 
+## Settlers come down from orbit. They stand where they landed until they are sent to a better tile or told to settle.
 func settle_down(s):
- fleet_sel = -1
  open_surface(s.at)
- toast("Click the ground where the town should stand")
+ take_settler(s)
 
 func settle_here():
- var here = sim.Realms.state(sim.p).fleet.filter(func(s): return sim.Realms.settler(s) and s.at == body_sel and not s.to)
- if here.is_empty(): return
- var msg = sim.settle_world(here[0], surf_tile)
- toast(msg if msg else ("Town founded on " if sim.breathable(sim.p, body_sel) else "Dome city founded on ") + body_sel)
- sfx("tap" if msg else "discover")
+ var s = fleet_here()
+ if s == null: return
+ var at = surf_tile
+ var msg = "Choose dry ground first" if at < 0 else sim.settle_world(s, at)
+ if msg: return toast(msg)
+ sfx("camp")
+ fleet_sel = -1
+ surf_tile = -1
+ toast("%s founded on %s" % [sim.outpost(sim.p, body_sel, at), body_sel])
  place_habitats()
- rebuild()
+ pick_town(at)
 
 ## A weapon in hand lets go: at a city below, or at the place that was clicked.
 func doom_fire(k = ""):
@@ -4869,15 +5034,17 @@ func refresh_space():
   "galaxy": open_galaxy(starmap.gal)
   "cosmos": open_cosmos()
 
-func raise_habitat():
- var msg = sim.build_habitat(body_sel, surf_tile)
- toast(msg if msg else ("Town founded on " if sim.breathable(sim.p, body_sel) else "Dome city raised on ") + body_sel)
- place_habitats()
+## Work on one tile is chosen in the city menu and then laid on the land, as a mine or a farm is.
+func shape_land(k, pick):
+ shaping = [] if shaping == [k, pick] else [k, pick]
+ if shaping: toast("Click a marked tile   ·   %s" % pick)
  rebuild()
 
-func engineer(k, pick):
- var msg = sim.engineer(body_sel, k, pick) if reach_pick else sim.reshape(body_sel, k, pick, surf_tile)
- toast(msg if msg else "%s begins on %s" % [sim.ENGINES[k][0], body_sel])
+## Remaking a world, or one tile of it.
+func engineer(k, pick, tile = -1):
+ var msg = sim.engineer(place_now(), k, pick) if tile < 0 else sim.reshape(place_now(), k, pick, tile)
+ if msg == "" and not Input.is_key_pressed(KEY_SHIFT): shaping = []
+ toast(msg if msg else "%s begins on %s" % [sim.ENGINES[k][0], place_now()])
  sfx("tap" if msg else "discover")
  rebuild()
 

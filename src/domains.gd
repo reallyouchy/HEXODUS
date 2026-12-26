@@ -141,6 +141,109 @@ func draw(here):
      dot.call(line[q[0]], inward[q[0]], Vector2(e[0], e[1] * cell), Color(tone[who].lightened(0.12), e[2]))
  return st.commit()
 
+# ---- worlds
+
+## Land on a world lies on the world itself. A thin sheet over its ground carries the colour of everyone who holds part
+## of it, with a bright line where their lands meet, so a planet shared by several peoples shows who lives where.
+static var skin
+static func clothe(sim, view, seats):
+ if skin == null:
+  skin = Shader.new()
+  skin.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
+uniform int many = 0;
+uniform vec4 spots[48];
+uniform vec4 tones[48] : source_color;
+varying vec3 at;
+void vertex() { at = normalize(VERTEX); }
+void fragment() {
+ vec3 v = normalize(at);
+ vec3 w = normalize(v + 0.05 * vec3(sin(v.y * 19. + v.z * 7.), sin(v.z * 17. + v.x * 9.), sin(v.x * 21. + v.y * 11.)) + 0.02 * vec3(sin(v.z * 53.), sin(v.x * 47.), sin(v.y * 59.)));
+ float best = 90., next = 90.; int who = -1;
+ for (int i = 0; i < many; i++) {
+  float d = acos(clamp(dot(w, normalize(spots[i].xyz)), -1., 1.));
+  float score = spots[i].w > 3. ? 10. + d : (d < spots[i].w ? d : 50. + d);
+  if (score < best) {
+   if (who >= 0 && distance(tones[who].rgb, tones[i].rgb) > .01) next = best;
+   best = score; who = i;
+  } else if (who < 0 || distance(tones[who].rgb, tones[i].rgb) > .01) next = min(next, score);
+ }
+ if (who < 0 || best >= 50.) discard;
+ // How far it is to the edge of this land: to a neighbour, or to ground nobody holds.
+ float edge = spots[who].w > 3. ? 9. : spots[who].w - best;
+ edge = min(edge, (next < 50. && (next < 9.) == (best < 9.)) ? (next - best) * .5 : 9.);
+ float px = max(length(fwidth(v)), .0001);
+ float line = 1. - smoothstep(1.4 * px, 2.8 * px, edge);
+ float inner = exp(-edge / max(.07, 5. * px)) * .45;
+ float small = smoothstep(.006, .06, px);
+ float rim = pow(1. - abs(dot(NORMAL, VIEW)), 2.5);
+ ALBEDO = mix(tones[who].rgb, vec3(1.), line * .25);
+ ALPHA = clamp(max(line * .95, inner + mix(.1, .42, small) + rim * .75), 0., .95);
+}"""
+ for old in view.get_meta("clothes", []): if is_instance_valid(old): old.queue_free()
+ var by = {}
+ for s in seats:
+  if not by.has(s[0]): by[s[0]] = []
+  by[s[0]].append(s)
+ var worn = []
+ for place in by:
+  if not view.nodes.has(place) or place == view.system.key: continue
+  var spots = []
+  var tones = []
+  for s in by[place]:
+   for e in holds(sim, place, s[1], by[place].size() > 1):
+    if spots.size() >= 48: break
+    spots.append(Vector4(e[0].x, e[0].y, e[0].z, e[1]))
+    tones.append(s[2])
+  var under = view.dress[place].ball if view.dress.has(place) else view.nodes[place]
+  var sheet = MeshInstance3D.new()
+  var ball = SphereMesh.new()
+  ball.radius = view.size_of(place) * 1.075
+  ball.height = ball.radius * 2.0
+  ball.radial_segments = 64
+  ball.rings = 32
+  sheet.mesh = ball
+  sheet.cast_shadow = 0
+  var mat = ShaderMaterial.new()
+  mat.shader = skin
+  mat.render_priority = 2
+  mat.set_shader_parameter("many", spots.size())
+  while spots.size() < 48:
+   spots.append(Vector4(0, 1, 0, 0))
+   tones.append(Color.BLACK)
+  mat.set_shader_parameter("spots", spots)
+  mat.set_shader_parameter("tones", PackedColorArray(tones))
+  sheet.material_override = mat
+  under.add_child(sheet)
+  worn.append(sheet)
+  # The plate names the holders by their emblems, with the number of their towns, and is edged in their colours.
+  var hues = []
+  for s in by[place]:
+   var n = sim.towns(s[1]).size() if s[1] is int and place == sim.system.bodies[2].name else (sim.outposts(sim.players[s[1]], place).size() if s[1] is int else 1)
+   view.plates.sign_(place, "../civilizations/" + sim.CIVS[sim.players[s[1]].civ][6] if s[1] is int else "Star", s[2].lightened(0.2), maxi(1, n))
+   hues.append(s[2])
+  view.plates.rows[place].hues = hues
+ view.set_meta("clothes", worn)
+
+## Where on a world one people has its land: [direction, how far it reaches]. Whoever has no town there holds what is left.
+static func holds(sim, place, who, shared):
+ var out = []
+ if who is int and place == sim.system.bodies[2].name:
+  for c in sim.towns(who): out.append([sim.world.tiles[c.at].p, clampf(0.1 + 0.03 * sqrt(c.pop), 0.14, 0.4)])
+  return out.slice(0, 16)
+ if who is int:
+  var f = sim.players[who]
+  if sim.outposts(f, place):
+   var all = sim.tile_spots(place)
+   var wide = maxf(0.5, 2.6 * all[0].distance_to(all[1]) / 1.2) if all.size() < 900 else 0.5
+   for t in sim.outposts(f, place): if t >= 0 and t < all.size(): out.append([all[t], minf(wide, 0.8)])
+   if out: return out
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([place, who])
+ # The people born there live all over it. A station or an outpost stands for the whole.
+ for k in 5 if who is String and shared else 1: out.append([Vector3(rng.randfn(), rng.randfn() * 0.5, rng.randfn()).normalized(), 0.62 if who is String and shared else 4.0])
+ return out
+
 # ---- who holds what
 
 ## Every place on one of the maps that somebody holds and that you know of: [place, who, colour].
