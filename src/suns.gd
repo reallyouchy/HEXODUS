@@ -17,10 +17,10 @@ static func shine(star):
  var c = tone(star).lerp(Color.WHITE, 0.5)
  return c * (0.72 if "dim" in Starkinds.sort(star)[4] else 1.0)
 
-static func fire(form, hot, cool, power = 1.0, depth = 0.5, seed_ = 0.0):
+static func fire(form, hot, cool, power = 1.0, seed_ = 0.0):
  var m = ShaderMaterial.new()
  m.shader = preload("res://art/sunfire.gdshader")
- for e in [["form", form], ["hot", hot], ["cool", cool], ["power", power], ["depth", depth], ["seed", seed_]]: m.set_shader_parameter(e[0], e[1])
+ for e in [["form", form], ["hot", hot], ["cool", cool], ["power", power], ["seed", seed_]]: m.set_shader_parameter(e[0], e[1])
  return m
 static func show(parent, mesh, mat, at = Vector3.ZERO):
  var m = MeshInstance3D.new()
@@ -30,13 +30,45 @@ static func show(parent, mesh, mat, at = Vector3.ZERO):
  m.cast_shadow = 0
  parent.add_child(m)
  return m
-## A picture that always faces the eye. It must not be dropped when only its thin side is in view.
-static func face(parent, size, mat):
- var q = QuadMesh.new()
- q.size = Vector2.ONE * size
- var m = show(parent, q, mat)
- m.custom_aabb = AABB(Vector3.ONE * -size, Vector3.ONE * size * 2.0)
- return m
+## A ball of gas with depth, as wide as `far` from its middle. See art/nebula.gdshader.
+static func gas(parent, far, form, hot, cool, power, depth = 0.5, seed_ = 0.0, inner = 0.4):
+ var m = ShaderMaterial.new()
+ m.shader = preload("res://art/nebula.gdshader")
+ var weak = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+ for e in [["form", form], ["hot", hot], ["cool", cool], ["power", power], ["depth", depth], ["seed", seed_], ["inner", inner], ["steps", 14 if weak else 26], ["fog", fog()]]: m.set_shader_parameter(e[0], e[1])
+ var ball = SphereMesh.new()
+ ball.radius = 1.02
+ ball.height = 2.04
+ ball.radial_segments = 32
+ ball.rings = 16
+ var out = show(parent, ball, m)
+ out.scale = Vector3.ONE * far
+ return out
+static var fog_tex
+## A block of cloud, the same on opposite sides, that every shader of gas out here reads.
+static func fog():
+ if not fog_tex:
+  var f = FastNoiseLite.new()
+  f.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+  f.seed = 5
+  f.frequency = 0.055
+  f.fractal_octaves = 4
+  fog_tex = ImageTexture3D.new()
+  var n = 48
+  var rows = f.get_seamless_image_3d(n, n, n)
+  fog_tex.create(rows[0].get_format(), n, n, n, false, rows)
+ return fog_tex
+## A black hole of a size, with the fire round it or without.
+static func hole(parent, wide, fire_):
+ var m = ShaderMaterial.new()
+ m.shader = preload("res://art/blackhole.gdshader")
+ for e in [["fire", fire_], ["fog", fog()]]: m.set_shader_parameter(e[0], e[1])
+ var ball = SphereMesh.new()
+ ball.radius = 3.6
+ ball.height = 7.2
+ var out = show(parent, ball, m)
+ out.scale = Vector3.ONE * wide
+ return out
 ## A tube through a line of points, as wide at each as `wide` says. UV.y runs down its length.
 static func pipe(pts, wide):
  var st = SurfaceTool.new()
@@ -75,7 +107,7 @@ static func raise(scape, star, size):
   var col = Color(row[1]) if row[1] else first
   var wide = row[0] * size
   var ball
-  if hole: ball = scape.ball(wide, scape.skin(Color.BLACK, 0.0), 64)
+  if hole: ball = Node3D.new()
   else:
    var sm = ShaderMaterial.new()
    sm.shader = preload("res://art/star.gdshader")
@@ -113,7 +145,7 @@ static func raise(scape, star, size):
      for i in 17:
       var a = PI * i / 16.0
       arc.append(Vector3(cos(a) * foot, 0.9 + sin(a) * high * 0.5, sin(a) * foot * 0.3) * wide0)
-     var loop = show(body, pipe(arc, func(t): return wide0 * (0.02 + 0.025 * sin(t * PI))), fire(6, Color("ffe0a8"), first, 1.5, 0.5, j * 3.0))
+     var loop = show(body, pipe(arc, func(t): return wide0 * (0.02 + 0.025 * sin(t * PI))), fire(6, Color("ffe0a8"), first, 1.5, j * 3.0))
      loop.basis = Basis.from_euler(Vector3(r.randf() * TAU, r.randf() * TAU, r.randf() * TAU))
    "veil", "wind", "husk", "cloud":
     var e = {"veil": [5.4, Color(1.0, 0.62, 0.4), Color(0.7, 0.16, 0.08), 0.36, 0.7], "wind": [6.4, Color(0.75, 0.88, 1.0), Color(0.25, 0.42, 1.0), 0.2, 0.65], "husk": [8.6, Color(0.55, 1.0, 0.9), Color(1.0, 0.3, 0.42), 0.8, 0.18], "cloud": [12.0, Color(1.0, 0.72, 0.8), Color(0.42, 0.3, 0.95), 0.6, 1.0]}[k]
@@ -123,16 +155,13 @@ static func raise(scape, star, size):
      e[1] = Color.from_hsv(fposmod(e[1].h + turn, 1.0), 0.4, 1.0)
      e[2] = Color.from_hsv(fposmod(e[1].h + r.randf_range(0.3, 0.55), 1.0), 0.78, 0.9)
     if "dim" in extra: e = [e[0], Color(0.62, 0.42, 0.3), Color(0.22, 0.14, 0.2), 0.7, 1.0]
-    face(root, e[0] * size * (kind[3][0][0] if k in ["veil", "wind"] else 1.0), fire(2, e[1], e[2], e[3], e[4], seed_))
-    if k in ["husk", "cloud"]: face(root, e[0] * size * 0.62, fire(2, e[2].lerp(e[1], 0.5), e[1], e[3] * 0.55, e[4], seed_ + 17.0))
+    gas(root, e[0] * 0.5 * size * (kind[3][0][0] if k in ["veil", "wind"] else 1.0), 0, e[1], e[2], e[3] * 1.5, e[4], seed_)
+    if k == "husk": gas(root, e[0] * size * 0.29, 0, e[2].lerp(e[1], 0.5), e[1], e[3], e[4], seed_ + 17.0)
    "ring":
-    var hoop = show(root, scape.annulus(wide0 * 1.35, wide0 * 1.95), fire(0, Color("e6f0ff"), Color("7a9cff"), 0.55, 0.5, seed_))
+    var hoop = gas(root, wide0 * 2.0, 1, Color("e6f0ff"), Color("7a9cff"), 0.55, 0.5, seed_, 0.64)
     hoop.rotation = Vector3(0.12, 0, 0.1)
-   "disc":
-    var disc = show(root, scape.annulus(size * 1.42, size * 3.35), fire(0, Color("fff0d2"), Color("ff6a1e"), 1.25, 0.9, seed_))
-    disc.rotation = Vector3(0.3, 0, 0.16)
-    face(root, size * 6.0, fire(4, Color("fff0d8"), Color("ff8a3c"), 1.0, 1.0))
-   "rim": face(root, size * 6.6, fire(4, Color("e8f0ff"), Color("6f8cff"), 0.8, 0.12))
+   "disc": hole(root, size, 1.0).rotation = Vector3(0.3, 0, 0.16)
+   "rim": hole(root, size * 1.1, 0.0)
    "jets", "beams":
     var jet = k == "jets"
     var axis = Node3D.new()
@@ -144,7 +173,7 @@ static func raise(scape, star, size):
     for s in 2:
      for layer in 2:
       var core = layer == 0
-      var cone = show(spin, pipe(straight(far * (0.8 if core else 1.0)), func(t): return size * ((0.08 + 0.5 * t) if jet else (0.05 + 0.62 * t)) * (0.35 if core else 1.0)), fire(1, Color("f2f7ff"), Color("5f86ff") if star.get("kind", "") != "Nebula" else Color("8fe8ff"), 1.4 if core else 0.75, 0.5, seed_ + s))
+      var cone = show(spin, pipe(straight(far * (0.8 if core else 1.0)), func(t): return size * ((0.08 + 0.5 * t) if jet else (0.05 + 0.62 * t)) * (0.35 if core else 1.0)), fire(1, Color("f2f7ff"), Color("5f86ff") if star.get("kind", "") != "Nebula" else Color("8fe8ff"), 1.4 if core else 0.75, seed_ + s))
       cone.rotation.x = PI * s
     if not jet:
      # The beams stand off the pole that it turns about, and so they sweep.
@@ -159,8 +188,8 @@ static func raise(scape, star, size):
       var th = lerpf(0.22, PI - 0.22, i / 32.0)
       var far = size * (1.9 if j % 2 else 1.35) * pow(sin(th), 2.0)
       line.append(Vector3(sin(th) * far * cos(a), cos(th) * far, sin(th) * far * sin(a)))
-     show(root, pipe(line, func(_t): return size * 0.012), fire(6, Color("f0dcff"), Color("9a5cff"), 1.1, 0.5, j))
-   "ripples": show(root, scape.annulus(size * 0.9, size * 3.4), fire(3, Color("dbe8ff"), Color("5a78ff"), 0.5))
+     show(root, pipe(line, func(_t): return size * 0.012), fire(6, Color("f0dcff"), Color("9a5cff"), 1.1, j))
+   "ripples": show(root, scape.annulus(size * 0.9, size * 3.4, 72), fire(3, Color("dbe8ff"), Color("5a78ff"), 0.5))
    "bridge":
     var skin_ = scape.ball(1.0, body.material_override, 48)
     skin_.scale = Vector3(1.05, 0.5, 0.5) * size
@@ -180,10 +209,10 @@ static func raise(scape, star, size):
      var t = i / 24.0
      var sweep = sin(t * PI) * 0.34 * size + t * t * 0.42 * size
      flow.append(Vector3(lerpf(a + wide0 * 0.8, b - 0.1 * size, t), 0.0, sweep * (1.0 - smoothstep(0.8, 1.0, t))))
-    show(hub, pipe(flow, func(t): return size * lerpf(0.42, 0.05, sqrt(t))), fire(5, Color("dfeaff"), Color("ff7a3c"), 1.3, 0.5, seed_))
-    show(hub, scape.annulus(size * 0.26, size * 0.82), fire(0, Color("eaf2ff"), Color("ff8a4a"), 1.2, 1.4, seed_), Vector3(b, 0, 0))
+    show(hub, pipe(flow, func(t): return size * lerpf(0.42, 0.05, sqrt(t))), fire(5, Color("dfeaff"), Color("ff7a3c"), 1.3, seed_))
+    gas(hub, size * 0.85, 1, Color("eaf2ff"), Color("ff8a4a"), 0.8, 0.5, seed_, 0.28).position = Vector3(b, 0, 0)
    "swarm":
-    var many = scape.suns(1500, 0.3, func(_k):
+    var many = scape.suns_at(1500, 0.3, func(_k):
      var v = Vector3(r.randfn(), r.randfn(), r.randfn()).normalized() * size * (0.8 + 2.4 * pow(r.randf(), 1.6))
      return [v, 0.4 + 1.6 * pow(r.randf(), 5.0), Color(["ffd9a0", "ffb070", "fff2dc", "ff9a6a"][r.randi() % 4])])
     root.add_child(many)
@@ -203,3 +232,51 @@ static func move(rig, turn, spin):
    var way = rig.suns[1][0].position - rig.suns[0][0].position
    e[0].rotation.y = atan2(-way.z, way.x)
   else: e[0].basis = Basis(e[1], fposmod(spin * e[2], TAU))
+
+## A system on the map of the galaxy: its suns as small balls that give light, and what goes on round them.
+static func token(scape, row, col):
+ var kind = Starkinds.sort(row)
+ var extra = kind[4]
+ var root = Node3D.new()
+ var wide = {"O": 1.8, "B": 1.6, "A": 1.35, "F": 1.2, "G": 1.1, "K": 1.0}.get(row.cls, 0.85)
+ if row.kind != "Star": wide = 1.0
+ var r = RandomNumberGenerator.new()
+ r.seed = hash([row.name, "token"])
+ for e in kind[3]:
+  if e[1] == "000000": continue
+  var tint = Color(e[1]) if e[1] else col
+  var big = wide * clampf(e[0], 0.45, 1.5)
+  var at = Vector3(cos(e[4] * TAU), 0, sin(e[4] * TAU)) * e[2] * 0.24
+  var sun = scape.ball(0.14 * big, bright(tint), 16)
+  sun.position = at
+  root.add_child(sun)
+  var halo = scape.flare(big, Color(tint, 0.85 if "dim" not in extra else 0.35))
+  halo.position = at
+  root.add_child(halo)
+ if "disc" in extra or "rim" in extra:
+  hole(root, 0.34, 1.0 if "disc" in extra else 0.0).rotation = Vector3(0.35, 0, 0.2)
+  if "disc" in extra: root.add_child(scape.flare(2.6, Color(1.0, 0.55, 0.25, 0.3)))
+ if "beams" in extra or "jets" in extra: for s in 2:
+  var beam = show(root, pipe(straight(1.5, 4), func(t): return 0.02 + 0.09 * t), fire(1, Color("f2f7ff"), Color("5f86ff"), 1.2, s))
+  beam.rotation = Vector3(0.5 + PI * s, 0, 0.0)
+ if "ring" in extra: gas(root, 0.5, 1, Color("e6f0ff"), Color("7a9cff"), 0.8, 0.5, 1.0, 0.6)
+ if "husk" in extra or "cloud" in extra:
+  var turn = r.randf()
+  var tones = [Color.from_hsv(fposmod(0.46 + turn, 1.0), 0.4, 1.0), Color.from_hsv(fposmod(0.46 + turn + r.randf_range(0.3, 0.55), 1.0), 0.78, 0.9)] if "dim" not in extra else [Color(0.62, 0.42, 0.3), Color(0.22, 0.14, 0.2)]
+  gas(root, 1.9 if "cloud" in extra else 1.2, 0, tones[0], tones[1], 1.5, 1.0 if "cloud" in extra else 0.18, r.randf() * 40.0)
+ if row.kind == "Star cluster": for k in 14:
+  var one = scape.ball(r.randf_range(0.03, 0.07), bright(Color("cfdcff").lerp(Color("fff0cf"), r.randf())), 10)
+  one.position = Vector3(r.randfn(0, 0.45), r.randfn(0, 0.45), r.randfn(0, 0.45))
+  one.add_child(scape.flare(0.5, Color(Color("dfe6ff"), 0.7)))
+  root.add_child(one)
+ return root
+static var lit = {}
+## The face of a sun seen from far away, one for each colour.
+static func bright(col):
+ if not lit.has(col):
+  lit[col] = ShaderMaterial.new()
+  lit[col].shader = preload("res://art/star.gdshader")
+  lit[col].set_shader_parameter("map", preload("res://art/space/sun.webp"))
+  lit[col].set_shader_parameter("tint", col)
+  lit[col].set_shader_parameter("strange", 1.0)
+ return lit[col]

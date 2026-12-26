@@ -111,6 +111,50 @@ func dead(sim):
 		app.hud.visible = true
 		app.close_surface()
 
+## Things in space from close by: rings, a comet, and one system of each kind on the map of the galaxy.
+func near(sim):
+	app.open_solar()
+	app.hud.visible = false
+	var o = app.orrery
+	for e in [["ring", sim.system.part("Ochre"), 0.9, 0.06], ["saturn", sim.system.part("Ochre"), 6.0, 0.35], ["comet", "Comet Ilar", 40.0, 0.4]]:
+		o.selected = e[1]
+		o.bounds[0] = 0.1
+		o.distance = o.size_of(e[1]) * e[2]
+		o.middle = o.nodes[e[1]].global_position
+		o.pitch = e[3]
+		o.face_light()
+		o.yaw = o.turn_to
+		o.eased = o.distance
+		# The camera is set by hand: the map itself never goes this near.
+		o.set_process(false)
+		var way = Vector3(cos(o.yaw) * cos(e[3]), sin(e[3]), sin(o.yaw) * cos(e[3]))
+		if e[0] == "ring":
+			o.cam.global_position = o.middle + o.dress[e[1]].axis.global_basis * Vector3(1.75, 0.12, 0.7) * o.size_of(e[1])
+			o.cam.look_at(o.middle + o.dress[e[1]].axis.global_basis * Vector3(1.5, 0.0, -0.4) * o.size_of(e[1]))
+		else:
+			o.cam.global_position = o.middle + way * o.distance
+			o.cam.look_at(o.middle)
+		o.marker.visible = false
+		await shot("near_" + e[0], 3)
+		o.set_process(true)
+	app.open_galaxy()
+	app.hud.visible = false
+	var m = app.starmap
+	await shot("map_all", 12)
+	m.marker.mesh.size = Vector2.ZERO
+	var seen = {}
+	for row in sim.galaxy.systems: if not seen.has(sim.Starkinds.sort(row)[0]): seen[sim.Starkinds.sort(row)[0]] = row.name
+	var j = 0
+	for k in seen:
+		m.selected = seen[k]
+		m.middle = m.nodes[seen[k]].position
+		m.distance = 5.0
+		m.eased = 5.0
+		m.pitch = 0.5
+		await shot("map%02d" % j, 3)
+		j += 1
+	print("SHOT on the map ", seen.keys())
+
 ## The web of galaxies, and one of each kind close by.
 func web(sim):
 	app.open_cosmos()
@@ -120,16 +164,25 @@ func web(sim):
 	for g in sim.cosmos.galaxies:
 		var e = sim.cosmos.sort(g)
 		if not seen.has(e[0]): seen[e[0]] = g.name
-	if OS.get_environment("WORLD") == "1":
-		var j = 0
-		for k in seen:
-			app.webmap.selected = seen[k]
-			app.webmap.middle = app.webmap.nodes[seen[k]].global_position
-			app.webmap.distance = 18.0
-			app.webmap.eased = 18.0
-			app.webmap.marker.visible = false
-			await shot("web%02d" % j, 3)
+	# Each alone, from above and from its side.
+	app.webmap.marker.material_override.albedo_texture = null
+	app.webmap.marker.mesh.size = Vector2.ZERO
+	var j = 0
+	for k in seen:
+		if OS.get_environment("WORLD") and j % 3 != int(OS.get_environment("WORLD")):
 			j += 1
+			continue
+		var m = app.webmap
+		for n in m.get_children(): if n is Node3D and n != m.cam: n.visible = n == m.nodes[seen[k]]
+		m.selected = seen[k]
+		m.middle = m.nodes[seen[k]].global_position
+		m.nodes[seen[k]].get_child(0).rotation = Vector3(0.0, 0.0, 0.0)
+		m.distance = m.nodes[seen[k]].get_meta("wide") * 3.4
+		m.eased = m.distance
+		for up in [1.05, 0.1]:
+			m.pitch = up
+			await shot("web%02d_%s" % [j, "top" if up > 1.0 else "side"], 3)
+		j += 1
 	print("SHOT kinds of galaxies ", seen.size(), " ", seen.keys())
 
 ## A system of every kind, with the worlds and objects round it.
@@ -253,6 +306,7 @@ func run():
 	if "skies" in want: lanes(sim)
 	if "suns" in want: await skies(sim)
 	if "dead" in want: await dead(sim)
+	if "near" in want: await near(sim)
 	if "web" in want: await web(sim)
 	if "turn" in want:
 		# A wonder that is finished in the ordinary way, at the end of a turn, brings its scene and leads back to the ground.

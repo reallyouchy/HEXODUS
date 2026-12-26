@@ -5,11 +5,14 @@
 | `starkinds` (new) | Kinds of suns, worlds and galaxies stay the same each time they are asked for, days and seasons are sound on every world, alien wonders pay only where people live, and a Moon ring from an older game becomes a Planet ring round that moon's planet |
 | `alien_shots`, `SHOTS=skies` | In 152 star systems, with and without a ringworld, no world, moon or ring touches another in any turn sampled |
 | `SHOTS=suns,dead,web,worlds,kin,feats` | All 27 kinds of suns, 6 kinds of lifeless ground, 19 kinds of galaxies, 8 living worlds and the new wonders were looked at |
+| `SHOTS=web`, `SHOTS=near` | Everything in space is now a body with depth. Each of the 19 kinds of galaxies was looked at from above and from its edge, and planet rings, a comet and one system of each kind on the galaxy map from close by |
 | `SHOTS=turn,map` | The Planet ring scene comes at the end of a turn, the ringworld scene from the map |
 | `compile`, `smoke`, `tidy`, `leaving`, `lands`, `space`, `campaign`, `scenes`, `planet`, `loading`, `seasons`, `climate` | Pass |
 | `coverage` | Fails with the same count of 3 faults as 0.45.5 |
 
-Not checked: the rest of the `tests/test.sh` list, a real graphics card, a Windows run, multiplayer, and the balance of what alien wonders give.
+`campaign`, `lands`, `loading`, `seasons`, `climate` and `coverage` ran before the change to bodies with depth, the others after it.
+
+Not checked: the rest of the `tests/test.sh` list, how fast the new galaxies and gas draw on a real graphics card, a Windows run, multiplayer, and the balance of what alien wonders give.
 
 # Alien worlds and space wonders, on top of 0.45.5
 

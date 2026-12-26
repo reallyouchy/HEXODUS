@@ -6,7 +6,7 @@ var galaxies = []
 var filaments = []
 var nodes = []
 const KINDS = ["Spiral", "Elliptical", "Dwarf", "Lenticular", "Irregular"]
-## What a galaxy of each kind may be, more closely: [name, share, form in art/island.gdshader, arms, a line, what is added].
+## What a galaxy of each kind may be, more closely: [name, share, form in art/galaxy_body.gdshader, arms, a line, what is added].
 ## It comes from the name, so nothing about it has to be saved.
 const SORTS = {
 "Spiral": [["Grand spiral", 4, 0, 2, "Two great arms, wound by billions of years", ""], ["Barred spiral", 4, 1, 2, "A bar of old suns turns at its heart, and the arms hang from its ends", ""], ["Many-armed spiral", 3, 0, 5, "Its arms fork and fork again", ""], ["Woolly spiral", 2, 7, 3, "No arms, only tufts of young suns", ""],

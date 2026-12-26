@@ -585,15 +585,48 @@ func ribbon(r, wide, tone, globe = 0.0):
 ## How many stretches of night lie on a ringworld at once, one behind each plate.
 const NIGHTS = 7
 
+func ball(r, mat, detail = 48):
+ var m = MeshInstance3D.new()
+ var s = SphereMesh.new()
+ s.radius = r
+ s.height = r * 2
+ s.radial_segments = detail
+ s.rings = detail / 2
+ m.mesh = s
+ m.material_override = mat
+ return m
+
+## Many small lights at once. `place` gives each its spot, size and colour.
+func suns_at(count, size, place):
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_colors = true
+ var quad = QuadMesh.new()
+ quad.size = Vector2.ONE * size
+ mm.mesh = quad
+ mm.instance_count = count
+ for k in count:
+  var e = place.call(k)
+  mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * e[1]), e[0]))
+  mm.set_instance_color(k, e[2])
+ var m = MultiMeshInstance3D.new()
+ m.multimesh = mm
+ var mat = glow(Color.WHITE)
+ mat.vertex_color_use_as_albedo = true
+ m.material_override = mat
+ return m
+
 ## A flat ring. UV.x runs from its inner edge to its outer.
-func annulus(a, b):
+func annulus(a, b, rows = 1):
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- for k in 128:
-  for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
-   var t = TAU * v[0] / 128.0
-   st.set_uv(Vector2(v[1], 0.5))
-   st.add_vertex(Vector3(cos(t), 0, sin(t)) * (b if v[1] else a))
+ for j in rows:
+  for k in 128:
+   for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
+    var t = TAU * v[0] / 128.0
+    var out = (j + v[1]) / float(rows)
+    st.set_uv(Vector2(out, 0.5))
+    st.add_vertex(Vector3(cos(t), 0, sin(t)) * lerpf(a, b, out))
  return st.commit()
 
 ## A dotted course between two points, and the part already flown in full.

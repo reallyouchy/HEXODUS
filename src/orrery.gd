@@ -21,17 +21,6 @@ var drawn = []           # the lanes that the orbits on show were drawn for
 
 func scale_au(a): return system.spread(a)
 
-func ball(r, mat, detail = 48):
- var m = MeshInstance3D.new()
- var s = SphereMesh.new()
- s.radius = r
- s.height = r * 2
- s.radial_segments = detail
- s.rings = detail / 2
- m.mesh = s
- m.material_override = mat
- return m
-
 func world_mat(name, kind, order = 0):
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/world.gdshader")
@@ -200,6 +189,7 @@ func build(sys, s):
   var mat = world_mat(b.name, b.kind)
   if b.home and system.own: home_paint(mat)
   var solid = b.home or b.get("living", false) or b.kind in ["Terrestrial", "Dwarf"]
+  if b.kind == "Comet": mat = odd_mat({"name": b.name, "sort": ["Comet", 2, ["2c2a2c", "6d6a6a", "cfdbe2"], "", "", ""], "shape": Vector3(1.5, 0.85, 1.0)})
   var m = ball(r, mat, 200 if solid else (96 if b.radius > 0.5 else 64))
   axis.add_child(m)
   dress[b.name] = {"ball": m, "mat": mat, "axis": axis, "r": r}
@@ -225,6 +215,7 @@ func build(sys, s):
    ring_.material_override = rm
    axis.add_child(ring_)
    dress[b.name].ring = rm
+   axis.add_child(rubble(a, z, r, b.name))
    if b.get("base", b.name) != "Glacier":
     mat.set_shader_parameter("ring_in", a)
     mat.set_shader_parameter("ring_out", z)
@@ -310,45 +301,44 @@ func add_belt(b):
  hub.add_child(name)
  labels[b.name] = name
 
+## The rings are ice and stone, and from close by each piece is seen.
+func rubble(a, z, r, name):
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([name, "rubble"])
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_colors = true
+ var stone = SphereMesh.new()
+ stone.radius = 1.0
+ stone.height = 2.0
+ stone.radial_segments = 6
+ stone.rings = 3
+ mm.mesh = stone
+ mm.instance_count = 1500
+ for k in 1500:
+  var t = rng.randf() * TAU
+  var far = lerpf(a, z, sqrt(rng.randf())) * rng.randf_range(0.99, 1.01)
+  var big = r * (0.0035 + 0.011 * pow(rng.randf(), 7.0))
+  mm.set_instance_transform(k, Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU).scaled(Vector3(1.3, 0.8, 1.0) * big), Vector3(cos(t) * far, rng.randfn(0.0, 0.006) * r, sin(t) * far)))
+  mm.set_instance_color(k, Color("b7a68c").lerp(Color("f0e6d4"), rng.randf()))
+ var m = MultiMeshInstance3D.new()
+ m.multimesh = mm
+ var mat = StandardMaterial3D.new()
+ mat.vertex_color_use_as_albedo = true
+ mat.roughness = 0.9
+ m.material_override = mat
+ return m
+
+## A comet: a torn lump of ice, the breath round it, and two tails with body to them, one of light gas and one of dust.
 func add_tails(holder):
  holder.add_child(flare(0.8, Color(0.7, 0.9, 1.0, 0.7)))
  for k in 2:
   var pivot = Node3D.new()
   pivot.name = "Tail%d" % k
   holder.add_child(pivot)
-  for turn in 2:
-   var m = MeshInstance3D.new()
-   var q = QuadMesh.new()
-   q.size = Vector2(0.9 if k == 0 else 1.7, 6.5 if k == 0 else 4.4)
-   q.center_offset = Vector3(0, -q.size.y / 2.0, 0)
-   m.mesh = q
-   m.rotation.y = turn * PI / 2
-   var mat = ShaderMaterial.new()
-   mat.shader = preload("res://art/tail.gdshader")
-   mat.set_shader_parameter("tint", Color(0.45, 0.72, 1.0) if k == 0 else Color(1.0, 0.86, 0.62))
-   mat.set_shader_parameter("power", 0.9 if k == 0 else 0.5)
-   m.material_override = mat
-   pivot.add_child(m)
-
-## Many small lights at once. `place` gives each its spot, size and colour.
-func suns(count, size, place):
- var mm = MultiMesh.new()
- mm.transform_format = MultiMesh.TRANSFORM_3D
- mm.use_colors = true
- var quad = QuadMesh.new()
- quad.size = Vector2.ONE * size
- mm.mesh = quad
- mm.instance_count = count
- for k in count:
-  var e = place.call(k)
-  mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * e[1]), e[0]))
-  mm.set_instance_color(k, e[2])
- var m = MultiMeshInstance3D.new()
- m.multimesh = mm
- var mat = glow(Color.WHITE)
- mat.vertex_color_use_as_albedo = true
- m.material_override = mat
- return m
+  var long = 6.5 if k == 0 else 4.6
+  var line = range(15).map(func(j): return Vector3(0.0 if k == 0 else 0.5 * pow(j / 14.0, 2.0), -long * j / 14.0, 0.0))
+  Suns.show(pivot, Suns.pipe(line, func(t): return (0.05 + 0.26 * t) if k == 0 else (0.07 + 0.62 * t)), Suns.fire(1, Color(0.8, 0.92, 1.0) if k == 0 else Color(1.0, 0.95, 0.85), Color(0.35, 0.6, 1.0) if k == 0 else Color(1.0, 0.78, 0.5), 0.9 if k == 0 else 0.5, 3.0 * k))
 
 ## Where a body stands. A comet's distance changes along the way.
 func body_pos(b, turn):

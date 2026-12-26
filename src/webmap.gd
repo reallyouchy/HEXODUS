@@ -1,6 +1,6 @@
 extends "res://src/starmap.gd"
 ## The cosmic web: galaxies along filaments of gas. Open filaments shine, silent clusters go dark.
-const Suns = preload("res://src/suns.gd")
+const Galaxies = preload("res://src/galaxies.gd")
 var cosmos
 
 func build_web(c, s):
@@ -59,54 +59,16 @@ func build_web(c, s):
   if s.Doom.ruin(s, g.name):
    # Nothing is left but a thin smear of dust.
    n.add_child(sheet(spot(), size * 1.4, tilt, Color(0.35, 0.2, 0.5, 0.25)))
-  elif mine: n.add_child(sheet(preload("res://art/space/galaxy.webp"), size, tilt))
-  else: n.add_child(island(g, size, tilt, fade_))
+  else:
+   var body = Galaxies.body(self, cosmos, g, size, fade_)
+   body.rotation = tilt
+   n.add_child(body)
   n.set_meta("wide", size * 0.4)
   n.position = g.pos
   add_child(n)
   nodes[g.name] = n
   if mine or charted.has(g.name): n.add_child(title("Home galaxy" if mine else g.name, Color("7deedb") if mine else Color("ffe9b6"), 22 if mine else 17, -34))
  refresh_marks()
-
-## A galaxy of its own kind, drawn from its name: how many arms, how tightly wound, how old its light, how it lies.
-func island(g, size, tilt, fade_):
- var rng = RandomNumberGenerator.new()
- rng.seed = hash(g.name)
- var kind = cosmos.sort(g) if cosmos else sim.cosmos.sort(g)
- var form = kind[2]
- if kind[5] == "faint": fade_ *= 0.4
- var m = MeshInstance3D.new()
- var q = PlaneMesh.new()
- q.size = Vector2.ONE * size
- m.mesh = q
- m.rotation = tilt
- m.cast_shadow = 0
- var mat = ShaderMaterial.new()
- mat.shader = preload("res://art/island.gdshader")
- var old = [Color("ffcf94"), Color("ffb27a"), Color("ffe3b8"), Color("ffc4a0")][rng.randi() % 4]
- var young = [Color("7fa8ff"), Color("9fd0ff"), Color("a795ff"), Color("6fd6e8"), Color("c9d6ff")][rng.randi() % 5]
- for e in [["form", form], ["seed", rng.randf() * 40.0], ["arms", float(kind[3]) + (rng.randi() % 2 if kind[3] > 2 else 0)], ["wind", rng.randf_range(1.7, 4.6) * (1 if rng.randf() < 0.5 else -1)], ["squash", rng.randf_range(0.5, 1.0) if form in [2, 5, 9] else 1.0],
-  ["core", old], ["limb", young], ["nursery", [Color("ff5c8d"), Color("ff7a5a"), Color("e86bff")][rng.randi() % 3]], ["power", fade_ * rng.randf_range(0.9, 1.5)]]: mat.set_shader_parameter(e[0], e[1])
- m.material_override = mat
- var n = Node3D.new()
- n.add_child(m)
- if form in [2, 5, 9]: mat.set_shader_parameter("ball", true)
- else: n.add_child(flare(size * (0.34 if kind[5] == "bulge" else 0.2), Color(old, (0.75 if kind[5] == "bulge" else 0.4) * fade_)))
- var up = m.basis.y
- match kind[5]:
-  "jets":
-   n.add_child(flare(size * 0.34, Color(0.8, 0.9, 1.0, 0.95 * fade_)))
-   for s in [1.0, -1.0]:
-    var jet = Suns.show(n, Suns.pipe(Suns.straight(size * 0.95), func(t): return size * (0.008 + 0.075 * t * t)), Suns.fire(1, Color("eaf2ff"), Color("7a6cff"), 0.9 * fade_, 0.5, rng.randf() * 20.0))
-    jet.basis = Basis(Quaternion(Vector3.UP, up * s)) if up.dot(Vector3.UP * s) > -0.999 else Basis(Vector3.RIGHT, PI)
-  "ring":
-   var hoop = Suns.show(n, annulus(size * 0.3, size * 0.52), Suns.fire(0, Color("cfe0ff"), Color("6f8cff"), 0.5 * fade_, 0.02, 3.0))
-   hoop.basis = m.basis * Basis(Vector3.RIGHT, 1.45)
-  "wind":
-   for s in [1.0, -1.0]:
-    var puff = Suns.show(n, Suns.pipe(Suns.straight(size * 0.42), func(t): return size * (0.05 + 0.17 * t)), Suns.fire(1, Color("ff9ab0"), Color("ff3a4a"), 0.55 * fade_, 0.5, rng.randf() * 20.0))
-    puff.basis = Basis(Quaternion(Vector3.UP, up * s)) if up.dot(Vector3.UP * s) > -0.999 else Basis(Vector3.RIGHT, PI)
- return n
 
 ## Fleets between the galaxies, drawn as they are between the stars.
 func ships():
