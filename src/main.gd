@@ -3374,9 +3374,11 @@ func knowledge():
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
  tree_canvas = canvas
  if tree_pan == null:
-  # From top to bottom in full, and sideways on the chosen card.
-  tree_zoom = TREE_TALL / tree_map.size.y
-  tree_pan = Vector2(clampf(510 - (tree_map.pos[tree_sel].x + side * 0.5) * tree_zoom, 1020 - tree_map.size.x * tree_zoom, 0), 0)
+  # At reading size, with the chosen card in the middle.
+  tree_zoom = TREE_ZOOM
+  var out = tree_map.size * tree_zoom
+  tree_pan = Vector2(510, TREE_TALL * 0.5) - (tree_map.pos[tree_sel] + Vector2.ONE * side * 0.5) * tree_zoom
+  tree_pan = Vector2(clampf(tree_pan.x, 1020 - out.x, 0), clampf(tree_pan.y, TREE_TALL - out.y, 0))
  canvas.scale = Vector2.ONE * tree_zoom
  canvas.position = tree_pan
  canvas.draw.connect(func(): draw_links(canvas, p))
@@ -3431,8 +3433,9 @@ func knowledge():
  tree_ctx = ctx
  show_detail(tree_sel)
 
-## How tall the window on the tree is. All rows fit in it when the tree opens.
+## How tall the window on the tree is, and the size at which the tree opens.
 const TREE_TALL = 628.0
+const TREE_ZOOM = 0.66
 
 func find_tech(name):
  tree_pan = null
@@ -3452,7 +3455,7 @@ var tree_drag = false
 
 ## All of history at once, and back to the size it opens at.
 func fit_tree():
- var whole = 988.0 / tree_map.size.x
+ var whole = minf(988.0 / tree_map.size.x, TREE_TALL / tree_map.size.y)
  if is_equal_approx(tree_zoom, whole):
   tree_pan = null
   rebuild()
@@ -3528,7 +3531,7 @@ func tree_input(e, view):
 
 func scale_tree(value, mid):
  var old = tree_zoom
- tree_zoom = clampf(value, minf(0.35, 988.0 / tree_map.size.x), 2.0)
+ tree_zoom = clampf(value, minf(0.35, minf(988.0 / tree_map.size.x, TREE_TALL / tree_map.size.y)), 2.0)
  tree_pan = mid - (mid - tree_pan) * (tree_zoom / old)
  tree_canvas.scale = Vector2.ONE * tree_zoom
  tree_canvas.position = tree_pan
@@ -3558,7 +3561,7 @@ func draw_links(canvas, p):
     var first = src == sim.lore.nodes[name].needs[0]
     if (name == focus or src == focus or first and way.has(name)) != lit: continue
     if not first:
-     if name == focus: canvas.draw_rect(Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(6), ui.PALE, false, 3.0)
+     if name == focus: canvas.draw_style_box(ui.box(Color.TRANSPARENT, ui.PALE, 9, 2), Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
      continue
     var col = ui.PALE if lit else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
     if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
