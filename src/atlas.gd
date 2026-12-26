@@ -265,6 +265,8 @@ func _draw():
   var signs = []
   if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
   if c.has("holy"): signs.append(["../production/holycity", Color("ffe9b6")])
+  # Your own agents, which nobody else sees.
+  if game.Agents.hidden(game.p, c.owner, c.at): signs.append(["../production/eye", Color("9fe8d0")])
   # Behind the name: whose culture leads here, then whose faith.
   var tail = []
   var folk = Arms.leader(game, c.culture)
@@ -306,7 +308,7 @@ func _draw():
   # Barbarian clans fly red whatever they have agreed to.
   var tone = Color("ff5a4e") if q.type == "Warden" or q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
   var mark = "../production/rebel" if q.has("rebel") or q.type == "Warden" else ("../production/free" if q.type == "Free" else "")
-  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, [[mark, tone]] if mark else [])
+  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []))
   if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
   if q.hp < 100: bar(Rect2(box.position.x, box.end.y + 3, box.size.x, 6), q.hp / 100.0, Color("e2574c").lerp(Color("79c86a"), q.hp / 100.0))
   if game.Clans.waiting(q, game.active): alarm(Vector2(box.end.x + 9, box.position.y))

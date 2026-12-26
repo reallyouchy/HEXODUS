@@ -125,7 +125,7 @@ A city can do this again and again."), "", ["mesh", k])
  for k in sim.POLICIES: add.call(6, "Policies", k, [["Discovery", sim.POLICIES[k][0]]], G.plus(sim.POLICIES[k][1], "POLICIES", k))
  for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]], ["Takes effect", sim.statecraft.timing(k)]], G.plus(sim.statecraft.RESOLUTIONS[k].tip, "RESOLUTIONS", k))
  for k in sim.ties.PROPOSALS: add.call(6, "Resolutions", k, [["Voted by", "Interstellar council"]], sim.ties.PROPOSALS[k].tip)
- for k in sim.statecraft.MISSIONS: add.call(6, "Agent missions", k, [["Takes", "%d turns" % sim.statecraft.MISSIONS[k].turns], ["Success", "%d%%" % (sim.statecraft.MISSIONS[k].odds * 100)]], sim.statecraft.MISSIONS[k].tip)
+ for k in sim.statecraft.MISSIONS: if k != "Go there": add.call(6, "Agent missions", k, [["Takes", "%d turns" % sim.statecraft.MISSIONS[k].turns], ["Success", "%d%%" % (sim.statecraft.MISSIONS[k].odds * 100)]], sim.statecraft.MISSIONS[k].tip)
  # Faith and culture
  for k in sim.Faiths.MARKS:
   var site = sim.Faiths.SITES.keys().filter(func(s): return sim.Faiths.SITES[s][3] == sim.Faiths.MARKS[k][0])

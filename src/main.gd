@@ -4931,51 +4931,10 @@ func treaty_with(id, bound):
 
 var spy_target = -1
 
-func intelligence():
- var d = frame("Intelligence", 960, 660)
- var sc = sim.statecraft
- var p = sim.p
- var n = sc.agents(sim, p)
- ui.txt(d, "%d agents   ·   %d free   ·   %d of the %d discoveries that train agents are yours" % [n, sc.free_agents(sim, p), (sc.AGENT_TECH + sim.Shadows.TECH).filter(func(t): return t in p.tech).size(), sc.AGENT_TECH.size() + sim.Shadows.TECH.size()], 38, 84, 884, 32, 18, ui.GOLD, false, 1)
- var ops = sc.ops(p)
- for j in ops.size():
-  var o = ops[j]
-  var row = ui.panel(d, 38, 128 + j * 50, 884, 44, ui.BLUE, ui.LINE)
-  var where = "at home" if o.target == p.id else ("by the " if o.kind == sim.Shadows.HELD else "in ") + sim.label(o.target)
-  ui.txt(row, o.kind + "   " + where, 14, 7, 520, 30, 18, ui.PALE)
-  ui.txt(row, "standing guard" if o.kind == "Counter-intelligence" else "%d turns left" % o.left, 540, 7, 190, 30, 16, ui.MUTED)
-  if o.kind != sim.Shadows.HELD: ui.btn(row, "Recall", 760, 4, 112, 36, func(): sc.recall(p, j); rebuild())
- var y = 140 + max(1, ops.size()) * 50
- ui.txt(d, "Send an agent", 38, y, 300, 30, 20, ui.PALE, true)
- var rivals = []
- for i in sim.players.size():
-  if i != p.id and sim.towns(i).size(): rivals.append(i)
- rivals += sim.Shadows.marks(sim, p)
- if spy_target not in rivals: spy_target = rivals[0] if rivals.size() else -1
- var few = rivals.size() <= 4
- var bond = func(i): return "Relations %+d" % (p.opinion[i] if i < p.opinion.size() else sim.Starfolk.rel(sim, p, sim.label(i)))
- if few: for j in rivals.size():
-  var i = rivals[j]
-  ui.btn(d, sim.label(i), 38 + j * 226, y + 36, 218, 40, func(): spy_target = i; rebuild(), 3 if spy_target == i else 0, bond.call(i))
- else: ui.choose(d, 38, y + 36, 440, 40, rivals.map(func(i): return "%s   ·   %s" % [sim.label(i), {"empire": "alien empire", "port": "city state", "corsair": "barbarian clan"}[sim.Starfolk.row(sim, sim.label(i)).kind] if i >= sim.players.size() else "people"]), rivals.find(spy_target), func(j): spy_target = rivals[j]; rebuild(), "Whom to spy on")
- if spy_target >= 0 and sim.Shadows.watching(sim, p, spy_target): ui.fit(ui.txt(d, sim.Shadows.report(sim, spy_target), 490, y + 42, 432, 28, 15, ui.SEA), 430)
- var kinds = sc.MISSIONS.keys()
- for j in kinds.size():
-  var k = kinds[j]
-  var free = sc.free_agents(sim, p) > 0 and (spy_target >= 0 or k == "Counter-intelligence")
-  var home_ = k == "Counter-intelligence"
-  var out_there = spy_target >= sim.players.size() and not home_
-  var bar = sim.Shadows.check(sim, p, spy_target, k) if out_there else ""
-  var b = ui.btn(d, "", 38 + (j % 3) * 296, y + 92 + int(j / 3) * 92, 288, 84, send_agent.bind(k) if free and bar == "" else Callable(), 0, bar)
-  ui.txt(b, k + ("" if home_ or spy_target < 0 else "   ·   %d%%" % roundi(100.0 * sc.odds(sim, p, spy_target, k))), 10, 6, 268, 28, 17, ui.TEXT, false, 1)
-  ui.txt(b, bar if bar else (sim.Shadows.tip(sim, spy_target, k) if out_there else sc.MISSIONS[k].tip), 10, 36, 268, 42, 13, ui.MUTED, false, 1, true)
- if n == 0: ui.txt(d, "Discover Writing to train your first agent.", 38, 600, 884, 30, 17, ui.MUTED, false, 1)
- else: ui.txt(d, "Caught agents cost relations and leave a grievance. Counter-intelligence agents make enemy missions fail more often.", 38, 600, 884, 30, 15, ui.MUTED, false, 1)
-
-func send_agent(k):
- var msg = sim.statecraft.assign(sim, sim.p, sim.p.id if k == "Counter-intelligence" else spy_target, k)
- toast(msg if msg else k + " begins")
- rebuild()
+## The city it stands in, and the agent, prisoner or lost one whose card is open.
+var spy_place = -1
+var spy_who = null
+func intelligence(): preload("res://src/ui/spies.gd").show(self)
 
 const Legends = preload("res://src/ui/legends.gd")
 const Depot = preload("res://src/depot.gd")

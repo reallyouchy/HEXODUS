@@ -5,6 +5,7 @@ const KEEP = 3
 ## [what the message says, icon, color, where a click leads when no place is known]
 const KINDS = [
 ["(swarm|storm|quake|cascade|Comet strike|burst|plague|Supernova|star|flare|collision|tide) \\(.*struck|has passed at", "Pillage", "f0b070", "Chronicle"],
+["^Agent |agent |Agents|Agitators|Saboteurs|prisoner talks|^Exchanged|missing from the treasury|was murdered in", "Citizen", "f0a0a0", "Intelligence"],
 ["Governor", "Government", "9fe0b8", "Government"],
 ["under siege|siege of|Rebels|burns   |is no more|Refugees|destroyed in the razing|Order returned|fires in", "Pillage", "f0846c", "Chronicle"],
 ["was destroyed|perished|killed your|fell to|destroyed your|shot down|was lost in|has fallen|captured your|disbanded|nuclear|within the blast|ash", "Military", "e8604c", "Chronicle"],
@@ -15,7 +16,7 @@ const KINDS = [
 ["joins your people|welcomes|holds the|finished a task|dig|great find", "Legends", "f0c464", "Legends"],
 ["completed", "Victory", "f0c464", "Chronicle"],
 ["^Discovered", "Pin", "8fe0c0", "Chronicle"],
-["Unrest|Revolt|Crime|loyalty|seceded|turmoil|strained|chose to join|joined you|Agitators|Saboteurs|agent|Agents", "Citizen", "f0a0a0", "Government"],
+["Unrest|Revolt|Crime|loyalty|seceded|turmoil|strained|chose to join|joined you", "Citizen", "f0a0a0", "Government"],
 ["merchant|Merchants|route", "Gold", "f0d060", "Chronicle"],
 ["finished a|needs|no tile left|spreads|grew together|thinning|exhausted|ecumenopolis|covers", "Workshop", "b8d8c8", "Chronicle"],
 ["established|surveyed|Colony|Launched|Habitat|Terraforming|Wormhole|Expedition", "Space", "a8c0ff", "Space"],
