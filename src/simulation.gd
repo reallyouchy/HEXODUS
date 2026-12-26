@@ -551,6 +551,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
    for j in world.tiles.size(): p.seen[j] = true
  Clans.setup(self, int(options.minors))
  claim_land()
+ Works.lay_veins(self)
  if options.true_time: true_time()
  Wildlife.populate(self)
  active = 0
@@ -4681,7 +4682,7 @@ func load_game(slot = "campaign"):
  return apply_state(f.get_var(false))
 
 ## What older campaigns called things that have another name now, or none.
-const RENAMED = {"Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
+const RENAMED = {"Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
 const PEOPLE_GONE = ["Hammurabi"]
 func apply_state(a):
  reset_routes()
@@ -4770,6 +4771,7 @@ func apply_state(a):
  for q in posts:
   if q.get("overlord", -1) >= 0 and q.id not in players[q.overlord].allies: players[q.overlord].allies.append(q.id)
  share_stores()
+ Works.lay_veins(self)
  for k in PEOPLE_GONE:
   legends.erase(k)
   units = units.filter(func(u): return u.get("person", "") != k)

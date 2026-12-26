@@ -23,7 +23,7 @@ const TONES = {
  "Religion": ["f8f7f4f4", "efede8f4", "e0e1e4f4"],
  "Space": ["5f628ce0", "4d4f7be6", "37395eee"],
  "Environment": ["506e51e0", "3b5b42e6", "284331ee"],
- "Victory": ["7d6c4aea", "685939ee", "4d3f28f2"],
+ "Victory": ["fff3c9f4", "f8e2a2f4", "efd084f4"],
  "Defeat": ["6c6f73ea", "505357ee", "35373af2"],
  "Diplomacy": ["374255ea", "293246f0", "1c2132f4"],
  "Economy": ["85743ee4", "75653aea", "615331f0"],
@@ -39,12 +39,22 @@ func wear(name):
  name = KIN.get(name, name)
  tone = name if TONES.has(name) else ""
 
-func pale(): return tone == "Religion"
+func pale(): return tone in ["Religion", "Victory"]
+
+## The ground of a chart.
+func well(): return Color("8a6a2c30") if pale() else Color("0a2b3080")
+
+## A field to write in, in the colours of a pale menu.
+func ink(field):
+ if not pale(): return
+ for k in ["normal", "focus"]: field.add_theme_stylebox_override(k, box(Color("fffaf0e0"), Color("8a6a2c90")))
+ for k in ["font_color", "caret_color"]: field.add_theme_color_override(k, word(TEXT))
+ field.add_theme_color_override("font_placeholder_color", Color(word(MUTED), 0.6))
 
 ## A teal from the common kit, in the colour of the open menu.
 func tint(c):
  if tone == "" or c.a == 0.0 or c.s < 0.35 or c.h < 0.43 or c.h > 0.57: return c
- if pale(): return Color.from_hsv(0.6, 0.05, lerpf(0.84, 0.99, minf(c.v * 1.6, 1.0)), maxf(c.a, 0.6))
+ if pale(): return Color.from_hsv(0.6 if tone == "Religion" else 0.125, 0.05 if tone == "Religion" else 0.24, lerpf(0.84, 0.99, minf(c.v * 1.6, 1.0)), maxf(c.a, 0.6))
  var to = Color(TONES[tone][1])
  return Color.from_hsv(to.h, to.s * (0.4 if c.v > 0.8 else 0.95), minf(c.v * 1.12, 1.0), c.a)
 
@@ -52,7 +62,7 @@ func tint(c):
 func word(c):
  if tone == "": return c
  if tone == "Defeat" and c == GOLD: return Color("e3e6e9")
- if not pale(): return Color("fff3cf") if tone == "Victory" and c == GOLD else (tint(c) if c == SEA else c)
+ if not pale(): return tint(c) if c == SEA else c
  if c.v < 0.55: return c
  return Color.from_hsv(c.h, clampf(c.s * 1.7, 0.12, 0.9), 0.5 - 0.26 * smoothstep(0.45, 0.05, c.s), c.a)
 
@@ -95,7 +105,7 @@ func panel(parent, x, y, w, h, bg = INK, border = LINE, r = 3, mouse = true):
  if border == LINE and h > 65 and mouse: border = GOLD
  var st = box(bg, border, maxi(r, 4))
  if h > 65 and mouse:
-  st.shadow_color = Color(0, 0, 0, 0.4)
+  st.shadow_color = Color(0, 0, 0, 0.16 if tone == "Victory" else 0.4)
   st.shadow_size = 12
  p.add_theme_stylebox_override("panel", st)
  if teal(bg):
@@ -151,6 +161,7 @@ func fit(label, w):
  var size = label.get_theme_font_size("font_size")
  while size > 9 and label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w: size -= 1
  label.add_theme_font_size_override("font_size", size)
+ label.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
  return label
 
 func txt(parent, s, x, y, w, h = 28, size = 18, color = TEXT, roman = false, align = 0, wrap = false):
@@ -268,7 +279,7 @@ func square(parent, k, art, x, y, w, h, action, tip, px = 26):
  line.set_border_width_all(1)
  line.set_corner_radius_all(2)
  rim.add_theme_stylebox_override("panel", line)
- if k == "Religion": b.get_child(0).modulate = Color("8a6a2c")
+ if k in ["Religion", "Victory"]: b.get_child(0).modulate = Color("8a6a2c")
  return b
 
 ## A share of the whole as a ring round (x, y): the part done is lit, the rest lies in shadow.
@@ -305,8 +316,8 @@ func rule(parent, x, y, w, c = LINE):
  diamond(parent, x + w * 0.5, y, GOLD, 3.5)
 
 func meter(parent, x, y, w, ratio, col = SEA):
- block(parent, x, y, w, 4, Color("0a2b30b0"))
- block(parent, x, y, w * clamp(ratio, 0.0, 1.0), 4, col)
+ block(parent, x, y, w, 4, Color("8a6a2c50") if pale() else Color("0a2b30b0"))
+ block(parent, x, y, w * clamp(ratio, 0.0, 1.0), 4, word(col) if pale() else col)
 
 ## The same, sideways: one row that the wheel and the bar move left and right.
 ## A bar to drag, with its value written at the end. `live` hears every change; `done` only the last one.

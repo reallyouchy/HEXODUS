@@ -19,8 +19,9 @@ var guiding = false
 var cloud = false
 var land_marks = {}
 var site_marks = {}
+var site_dim = {}  # notes about the ground itself, and whether they are bad news
 var site_notes = {}
-var hush = false  # notes wait for the pointer
+var placing = ""  # the building a place is being chosen for
 ## The city whose residents are being placed, or null.
 var people_marks = null
 var route_marks = {}
@@ -74,7 +75,7 @@ var flash_until = 0
 var trade_city = null
 var flash_partner = -1
 var flash_owner = -1
-var show = {"wonders": true, "res": false, "yield": false, "names": true, "units": true}
+var show = {"wonders": true, "res": true, "yield": true, "names": true, "units": true}
 var mover = null
 var route_key = []
 var preview = []
@@ -222,9 +223,13 @@ func _draw():
  if globe.range_now < 14:
   for i in game.p.seen if globe.lens == 3 or show.res else []:
    var t = game.world.tiles[i]
-   if not t.res or t.cooldown: continue
+   if t.cooldown: continue
    var r = game.shown_res(t)
-   if not r: continue
+   if not r:
+    # What still lies in the ground has the same coin, or two smaller ones side by side where there is oil as well as ore.
+    var low = game.Works.buried(game, i)
+    for n in low.size(): coin(globe.screen(i, 0.23) + Vector2(24.0 * n - 12.0 * (low.size() - 1), 0), low[n], 10.5 if low.size() > 1 else 16.0)
+    continue
    if previewing and i == hovered and globe.lens != 3: continue
    coin(globe.screen(i, 0.23), r)
  if show.yield and globe.range_now < 12:
@@ -363,6 +368,7 @@ func _draw():
    if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   var held = game.shown_res(t)
   if held and not previewing and show.res: caption += "   ·   " + held
+  elif not held and not previewing and show.res and placing == "": for ore in game.Works.buried(game, hovered): caption += "   ·   " + ore
   var herd = game.beast_at(hovered) if hovered in game.p.vision else null
   if herd: caption = "%s   ·   %d%% health   ·   %s" % [game.Hordes.title(herd), 100 * herd.hp / game.Wildlife.full(herd), {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people", "raid": "raids and burns", "camp": "sends out raiders"}[game.Wildlife.KINDS[herd.kind][5]]]
   var offset = Vector2(0, 40)
@@ -377,9 +383,10 @@ func _draw():
   for k in fate[0].size() if fate else 0:
    box = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)
   if not fate and not previewing and hovered in game.p.seen and globe.range_now < 14:
-   # What the ground may hold and what sky and water would give, on every tile alike.
-   var chances = "   ·   ".join(game.Works.promise(game, hovered).map(func(e): return "%s %d%%" % e))
-   box = tag(Vector2(box.get_center().x, box.end.y + 15), chances, ui.SEA, 12)
+   # What the ground holds, or what sky and water give, for the building being placed.
+   var told = game.Works.tells(game, hovered, placing) if site_marks.has(hovered) else []
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), told[0], ui.GOLD if told[1] else ui.MUTED, 13) if told else null
+   if more: box = more
   if t.has("natural_id") and show.wonders:
    var row = game.Planet.NATURALS[t.natural_id]
    var gains = []
@@ -414,7 +421,7 @@ func _draw():
   draw_circle(pt, 15.0, Color(ui.INK, 0.85))
   draw_arc(pt, 15.0, 0, TAU, 28, Color(ui.GOLD, glow), 2.5, true)
   draw_rect(Rect2(pt - Vector2(4, 4), Vector2(8, 8)), ui.GOLD)
-  if site_notes.has(id) and pt.x > -900 and (not hush or hovered == id): tag(pt + Vector2(0, 32), site_notes[id], ui.GOLD if hovered == id else ui.SEA, 14)
+  if site_notes.has(id) and pt.x > -900 and not (hovered == id and site_dim.has(id)): tag(pt + Vector2(0, 32), site_notes[id], ui.MUTED if site_dim.get(id, false) else (ui.GOLD if hovered == id else ui.SEA), 14)
  for id in price_boxes():
   var rect = boxes[id]
   var info = land_marks[id]

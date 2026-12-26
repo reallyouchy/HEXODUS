@@ -980,6 +980,8 @@ func toast(msg):
 
 func open(name):
  ui.trace.call(name)
+ # A notice from before would lie over the words of the new window.
+ if is_instance_valid(notice) and expire < 3.0: notice.queue_free()
  if watching() and name not in ["Menu", "Settings", "Visuals", "Report", "Saves", "Field Guide", "Map"]: return
  if name == "Setup":
   roll_seed()
@@ -2399,9 +2401,18 @@ func focus_city(c):
  rebuild()
 
 var lens_open=false
+## Where the menus and color keys of the small map stand: above it, or to its right while a city, the research list
+## or a trade route fills that place. The second is how far down they reach.
+func beside():
+ if actor: return 396 if routing else 18
+ return 366 if settle or study_open else 18
+func foot():
+ if beside() == 18: return 746 if mini_shut else 620
+ return 644 if actor else 792
+
 func lens_menu():
  var h=LENSES.size()*31+10
- var d=ui.panel(hud,18,(748 if mini_shut else 622)-h,256,h,ui.INK,ui.GOLD)
+ var d=ui.panel(hud,beside(),foot()-h,256,h,ui.INK,ui.GOLD)
  for j in LENSES.size():
   ui.btn(d,LENSES[j],6,6+j*31,244,28,pick_lens.bind(j),3 if j==g.lens else 0,"",15)
 
@@ -2596,7 +2607,8 @@ func heads_up():
  atlas.land_marks.clear()
  atlas.site_marks.clear()
  atlas.site_notes.clear()
- atlas.hush = placing in ["Mine", "Oil well"]
+ atlas.site_dim.clear()
+ atlas.placing = placing
  atlas.people_marks = settle if settle and city_tab == "Population" and actor == null else null
  atlas.route_marks.clear()
  atlas.strike_marks = [[], []]
@@ -2623,10 +2635,12 @@ func heads_up():
   for i in sim.Works.core_tiles(sim, settle): atlas.site_marks[i] = placing
  elif placing in sim.Works.INFRA and settle:
   for i in sim.improve_sites(settle, placing): atlas.site_marks[i] = placing
-  # What a shaft may strike here, before anyone digs.
-  if placing in ["Mine", "Oil well"]: for i in atlas.site_marks:
-   var spot = sim.world.tiles[i]
-   if spot.res == "" or sim.REVEAL.get(spot.res, "") not in sim.p.tech and sim.REVEAL.has(spot.res): atlas.site_notes[i] = "Already dug   ·   nothing" if spot.get("struck", false) and spot.res == "" else sim.Works.prospect(sim, i, placing)
+  # What the ground holds, or what sky and water give, at each place it could stand.
+  for i in atlas.site_marks:
+   var told = sim.Works.tells(sim, i, placing)
+   if not told: continue
+   atlas.site_notes[i] = told[0]
+   atlas.site_dim[i] = not told[1]
   if sim.Highways.link(placing): for i in atlas.site_marks:
    var tiles = sim.Highways.missing(sim, settle, placing, i).size()
    atlas.site_notes[i] = "%s   ·   %d tile%s   ·   %s" % [sim.city_at(i).name, tiles, "" if tiles == 1 else "s", turns_left(sim.city_cost(settle, "%s@%d" % [placing, i]), max(1, sim.income(settle)[1]))]
@@ -2640,16 +2654,18 @@ func heads_up():
  research_box(ready_techs())
  atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"], ["5fb6ff", "Low coast the sea may take"], ["ff5fa8", "Flooding within turns"], ["2a6ab8", "Under the sea"]]}
- if legends.has(g.lens):
+ # What the colors mean gives way to a menu opened from the small map.
+ var keyed = not map_opts and not lens_open
+ if keyed and legends.has(g.lens):
   var rows = legends[g.lens]
-  var leg = ui.panel(hud, 18, 603 - rows.size() * 24 - 14, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
+  var leg = ui.panel(hud, beside(), foot() - rows.size() * 24 - 12, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
   for j in rows.size():
    var dot = ui.put(leg, ColorRect.new(), 12, 10 + j * 24, 14, 14)
    dot.color = Color(rows[j][0])
    ui.txt(leg, rows[j][1], 34, 4 + j * 24, 214, 24, 13, ui.TEXT)
- if g.lens == 4:
+ if keyed and g.lens == 4:
   var keys = g.HAZARD_COLORS.keys()
-  var leg = ui.panel(hud, 18, 603 - keys.size() * 24 - 14, 256, keys.size() * 24 + 12, ui.INK, ui.LINE)
+  var leg = ui.panel(hud, beside(), foot() - keys.size() * 24 - 12, 256, keys.size() * 24 + 12, ui.INK, ui.LINE)
   var exposed = sim.hazards.summary(sim, p.id)
   for j in keys.size():
    var k = keys[j]
@@ -2676,7 +2692,7 @@ func heads_up():
  turn_dock(todo, label)
  if net.active():
   ui.btn(hud,"Chat",1186,676,236,40,func():chat_open=not chat_open;rebuild(),3 if chat_open else 0,"Talk with the other players")
-  if chat_open: chat_box(hud, 480, 390)
+  if chat_open: chat_box(hud, 596, 390)
  atlas.guiding = actor != null
  atlas.cloud = weather_on
  if actor: preload("res://src/ui/unit.gd").show(self)
@@ -2885,6 +2901,7 @@ func hire(kind):
  if msg: return
  sfx("trade")
  update_map(true)
+ decided()
 
 ## Who will fight for gold, from a ruler's audience.
 func companies():
@@ -3136,6 +3153,13 @@ func ordered():
  if Input.is_key_pressed(KEY_SHIFT): rebuild()
  else: select(-1)
 
+## The last choice of a window has been made, so it closes. Shift keeps it open here as well.
+func decided():
+ if not Input.is_key_pressed(KEY_SHIFT):
+  modal = ""
+  study_open = false
+ rebuild()
+
 func queue_job(k):
  if sim.enqueue(k, settle): ordered()
 
@@ -3181,7 +3205,7 @@ func production():
   var b = ui.btn(a, "", 0, j * 57, 811, 50, set_job.bind(k) if sim.can_queue(k, c) else Callable(), 3 if c.job == k else 0)
   var count = c.get("queue", []).count(k) + int(c.job == k)
   emblem(b, k, 10, 8, 34)
-  ui.txt(b, sim.title(k) + (" ×%d" % count if count else ""), 54, 8, 185, 32, 19, ui.PALE, true)
+  ui.fit(ui.txt(b, sim.title(k) + (" ×%d" % count if count else ""), 54, 8, 185, 32, 19, ui.PALE, true), 183)
   ui.txt(b, detail, 242, 8, 411, 32, 17, Color("ff9783") if missing else ui.TEXT)
   ui.txt(b, str(sim.item_cost(k)) + " industry", 646, 8, 151, 32, 17, ui.SEA, false, 2)
  ui.txt(d, "Built here   /   " + (", ".join(c.built.map(func(b): return sim.title(b))) if c.built else "No buildings yet"), 37, 545, 816, 69, 17, ui.MUTED, false, 0, true)
@@ -3315,6 +3339,7 @@ func knowledge():
  for j in sim.AGES.size() + 1:
   var a = j if j < sim.AGES.size() else -1
   var tab = ui.btn(d, sim.AGES[a] if a >= 0 else "All ages", 24 + j * 83.4, 86, 80, 34, show_age.bind(a), 3 if a == tree_age else 0, ("%d of %d discovered" % [lore.order.filter(func(k): return lore.nodes[k].age == a and k in p.tech).size(), lore.order.filter(func(k): return lore.nodes[k].age == a).size()]) if a >= 0 else "The whole of history at once", 12)
+  ui.fit(tab, 69)
   if a == p.age: ui.block(tab, 6, 30, 68, 2, ui.GOLD)
  ui.btn(d, "Fit", 1130, 17, 84, 36, fit_tree, 0, "Show the whole page")
  var search = ui.put(d, LineEdit.new(), 250, 17, 240, 36, true)
@@ -3334,9 +3359,9 @@ func knowledge():
     return)
  ui.btn(d, "−", 1220, 17, 40, 36, zoom_tree.bind(-0.12), 0, "Zoom out")
  ui.btn(d, "+", 1266, 17, 40, 36, zoom_tree.bind(0.12), 0, "Zoom in")
- var view = ui.put(d, Control.new(), 24, 134, 1020, 604, true)
+ var view = ui.put(d, Control.new(), 24, 134, 1020, 576, true)
  view.clip_contents = true
- ui.panel(view, 0, 0, 1020, 604, Color("12363966"), ui.LINE, 3, false)
+ ui.panel(view, 0, 0, 1020, 576, Color("12363966"), ui.LINE, 3, false)
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
  tree_canvas = canvas
  if tree_pan == null:
@@ -3359,33 +3384,34 @@ func knowledge():
  tree_touches.clear()
  tree_pinching = false
  tree_press = null
- var glows = []
  for name in tree_map.pos:
   var n = lore.nodes[name]
   var at = tree_map.pos[name]
   var known = name in p.tech
   var st = lore.status(sim, p, name, ctx)
-  # Gold is learned, a slow glow is ready to learn, plain teal waits on its requirements and dim teal lies in the future.
+  # Gold is learned, a bright edge is ready to learn, plain teal waits on its requirements and dim teal lies in the future.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   var chosen_card = name == tree_sel
-  if look == "ready":
-   var halo = ui.put(canvas, Panel.new(), at.x - 7, at.y - 7, 78, 78)
-   var ring = ui.box(Color(ui.SEA, 0.2), Color(ui.SEA, 0.8), 11, 2)
-   ring.shadow_color = Color(ui.SEA, 0.55)
-   ring.shadow_size = 15
-   halo.add_theme_stylebox_override("panel", ring)
-   glows.append(halo)
+  # What is being researched now has a brighter square, a thick gold edge and its name on gold, with its progress and the turns left.
+  var going = name == p.target and not known and lore.begun(p, name)
   var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var fill = {"gold": Color("dfba79"), "ready": Color("2a8f90"), "open": Color("1f6b6e"), "future": Color("173f45")}[look]
-  var edge = {"gold": ui.PALE, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
-  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else 1))
-  var col = {"gold": ui.DARK, "ready": ui.PALE, "open": ui.GOLD, "future": Color("8fb8b5")}[look]
-  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, col)
-  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  if look == "ready": ui.alert(card, 61, 4)
-  tree_cards[name] = [card, known, st[1], look == "ready"]
- # The outline under the pointer lies exactly on the edge of the square, or on the glow around it.
+  # Every icon is the same teal. The square and its edge tell what is known (gold edge), ready, open or far off.
+  var fill = {"gold": Color("17555a"), "ready": Color("1d6468"), "open": Color("174b51"), "future": Color("12343a")}[look]
+  if going: fill = Color("2f8286")
+  var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
+  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (ui.GOLD if name == p.target and not known else edge), 6, 5 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
+  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.SEA)
+  if going:
+   var wide = minf(180.0, ceilf(ui.BODY.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 22)
+   var sign_ = ui.panel(card, 32 - wide / 2.0, 75, wide, 22, ui.GOLD, ui.PALE, 4, false)
+   ui.fit(ui.txt(sign_, name, 6, 0, wide - 12, 22, 16, ui.DARK, false, 1), wide - 12)
+   var left = lore.turns(sim, p, name)
+   ui.txt(card, "Researching   ·   %d turn%s" % [left, "" if left == 1 else "s"], -68, 97, 200, 18, 13, ui.GOLD, false, 1)
+   ui.meter(card, 7, 54, 50, lore.done(p, name), ui.GOLD)
+  else: ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  tree_cards[name] = [card, known, st[1]]
+ # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
  tree_rim.visible = false
  # The name of each age stays in sight at the top, however far down the page is.
@@ -3395,14 +3421,9 @@ func knowledge():
   ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 5, lane[2] - 4, 26, 14, ui.DARK if lane[0] == tree_age else ui.GOLD, true, 1)
   tree_heads.append(head)
  place_heads()
- if glows and not calm:
-  var beat = canvas.create_tween().set_loops()
-  beat.tween_method(func(x): for h in glows: h.modulate.a = x, 0.3, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
-  beat.tween_method(func(x): for h in glows: h.modulate.a = x, 1.0, 0.3, 0.9).set_trans(Tween.TRANS_SINE)
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
- ui.block(view, 1, 573, 1018, 30, Color("1c6468b0"))
- ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to study", 0, 575, 1020, 25, 13, ui.MUTED, false, 1)
+ ui.txt(d, "Drag to pan    ·    Scroll to zoom    ·    Select twice to research", 24, 713, 1020, 25, 13, ui.MUTED, false, 1)
  tint_tree(ctx)
  tree_dialog = d
  tree_ctx = ctx
@@ -3445,12 +3466,10 @@ func tree_focus(name):
  tree_canvas.queue_redraw()
  tree_rim.visible = name != ""
  if name:
-  var out = 7 if tree_cards[name][3] else 0
-  var line = ui.box(Color.TRANSPARENT, ui.GOLD, 11 if out else 6, 2)
+  var line = ui.box(Color.TRANSPARENT, ui.GOLD, 6, 2)
   line.draw_center = false
   tree_rim.add_theme_stylebox_override("panel", line)
-  tree_rim.position = tree_cards[name][0].position - Vector2(out, out)
-  tree_rim.size = Vector2.ONE * (64 + 2 * out)
+  tree_rim.position = tree_cards[name][0].position
  show_detail(name if name else tree_sel)
 
 func tree_input(e, view):
@@ -3583,7 +3602,7 @@ func tech_detail(d, ctx, name = ""):
  var box = ui.panel(d, 1056, 134, 300, 604, Color("12363966"), ui.LINE, 3)
  tech_box = box
  ui.block(box, 1, 1, 298, 4, Color(lore.BRANCHES[n.branch]))
- ui.icon(box, "../knowledge/" + n.icon, 16, 16, 48, Color(lore.BRANCHES[n.branch]))
+ ui.icon(box, "../knowledge/" + n.icon, 16, 16, 48, ui.SEA)
  ui.txt(box, name, 74, 5, 220, 48, 16 if name.length() > 15 else 19, ui.PALE, true, 0, true)
  ui.txt(box, n.branch + "   ·   " + sim.AGES[n.age] + " Age", 74, 51, 216, 22, 14, Color(lore.BRANCHES[n.branch]))
  var scroll = ui.put(box, ScrollContainer.new(), 10, 78, 284, 422, true)
@@ -3598,11 +3617,11 @@ func tech_detail(d, ctx, name = ""):
  var going = lore.begun(p, name) and not known
  var span_ = lore.turns(sim, p, name)
  var lasts = "%d turn%s" % [span_, "" if span_ == 1 else "s"]
- ui.txt(body, "Known" if known else ("Studied %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to study" if st[0] else ("Needs an earlier discovery" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
+ ui.txt(body, "Known" if known else ("Researched %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to research" if st[0] else ("Needs an earlier discovery" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
  row += 30
  ui.rule(body, 5, row, 258)
  ui.txt(body, "COST", 6, row + 6, 120, 22, 13, ui.GOLD)
- if not known: ui.txt(body, "%s of study" % lasts, 126, row + 6, 138, 22, 13, ui.SEA, false, 2)
+ if not known: ui.txt(body, "%s of research" % lasts, 126, row + 6, 138, 22, 13, ui.SEA, false, 2)
  ui.txt(body, "%d science" % lore.price(name) if known or not going else "%d of %d science" % [roundi(lore.done(p, name) * lore.price(name)), lore.price(name)], 6, row + 28, 258, 24, 14, ui.TEXT)
  row += 58
  ui.rule(body, 5, row, 258)
@@ -3634,23 +3653,23 @@ func tech_detail(d, ctx, name = ""):
  if not known and st[1]:
   var goal = p.target == name
   var can = st[0] or going
-  ui.btn(box, "Studying" if going and goal else ("Take it up again" if going else "Study"), 11, 510, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
-  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "The discoveries before it are studied first, one after another")
+  ui.btn(box, "Researching" if going and goal else ("Take it up again" if going else "Research"), 11, 510, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
+  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "The discoveries before it are researched first, one after another")
 
 func learn_tech(k):
  var msg = sim.study(k)
  if msg: toast(msg); return
  sfx("select")
- toast("Study begins: " + k)
+ toast("Research begins: " + k)
  tree_pan = null
  tree_sel = k
- rebuild()
+ decided()
 
 func pick_tech(k):
  sim.p.target = k
  sim.p.suggested = ""
  toast("Goal: " + k)
- rebuild()
+ decided()
 
 const Arms = preload("res://src/heraldry.gd")
 const State = preload("res://src/ui/state.gd")
@@ -3661,7 +3680,7 @@ func culture(): State.culture(self)
 func adopt(kind):
  sim.p.trad[page] = kind
  sfx("camp")
- rebuild()
+ decided()
 
 func legends(): preload("res://src/ui/legends.gd").show(self)
 
@@ -3692,7 +3711,7 @@ func use_person(k):
   return
  sim.use_person(k)
  sfx("discover")
- rebuild()
+ decided()
  var shown = work_scenes()
  if shown:
   close()
@@ -3714,19 +3733,25 @@ func pick_rite(key, value):
 
 ## A scrolling column of choices: [name, effect, icon key or "", state]. States: 0 open, 1 chosen, 2 unavailable.
 func rite_list(d, key, x, y, w, h, rows, act):
- var body = ui.scroll(d, x, y, w, h, rows.size() * 74)
+ # Every row is as tall as the longest words in the list ask for.
+ var tall = 74
+ for r in rows:
+  var high = ui.BODY.get_multiline_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, w - (86 if r[2] else 38), 13).y
+  # A label leaves 3 between its lines.
+  tall = maxi(tall, ceili(high + 3 * roundi(high / ui.BODY.get_height(13))) + 38)
+ var body = ui.scroll(d, x, y, w, h, rows.size() * tall)
  var sc = body.get_parent()
  sc.get_v_scroll_bar().value_changed.connect(func(v): rite_scroll[key] = v)
  (func(): sc.scroll_vertical = rite_scroll.get(key, 0)).call_deferred()
  for j in rows.size():
   var row = rows[j]
-  var b = ui.btn(body, "", 0, j * 74, w - 20, 69, act.bind(row[0]) if row[3] == 0 and act.is_valid() else Callable(), 3 if row[3] == 1 else 0, row[1])
+  var b = ui.btn(body, "", 0, j * tall, w - 20, tall - 5, act.bind(row[0]) if row[3] == 0 and act.is_valid() else Callable(), 3 if row[3] == 1 else 0, row[1])
   var left = 10
   if row[2]:
    ui.icon(b, Emblems.of(row[2]), 9, 14, 40, ui.GOLD if row[3] == 1 else ui.PALE)
    left = 58
   ui.txt(b, row[0], left, 3, w - 28 - left, 25, 15, ui.PALE, false)
-  ui.txt(b, row[1], left, 27, w - 28 - left, 38, 13, ui.SEA if row[3] == 1 else ui.MUTED, false, 0, true)
+  ui.txt(b, row[1], left, 27, w - 28 - left, tall - 36, 13, ui.SEA if row[3] == 1 else ui.MUTED, false, 0, true)
 
 func faith_founding():
  var d = frame("Found a Religion", 1260, 740)
@@ -3776,6 +3801,7 @@ func found_faith():
  sfx("dawn")
  toast(sim.p.faith + " is founded")
  update_map(true)
+ decided()
 
 func faith_view():
  var p = sim.p
@@ -3851,6 +3877,7 @@ func believe(key):
  toast(why if why else "Reformation   ·   your faith now holds " + key)
  if not why: sfx("discover")
  update_map(true)
+ if not why: decided()
 
 var bank_sum = 20
 func bank(n):
@@ -3911,7 +3938,8 @@ func settle_reform(k):
  var msg=sim.change_gov(k)
  if msg:toast(msg);return
  sfx("gavel")
- open("Capital" if sim.p.get("choose_capital",false) else "Government")
+ if sim.p.get("choose_capital",false): open("Capital")
+ else: governed()
 
 func early_policies():
  var msg=sim.open_policies()
@@ -3932,7 +3960,14 @@ func set_gov(k):
   if sim.p.get("choose_capital",false):
    open("Capital")
    return
+  return governed()
  rebuild()
+
+## A government is settled once no policy slot waits for a choice.
+func governed():
+ modal = "Government"
+ if news("Government"): rebuild()
+ else: decided()
 
 ## The first government needs a seat. Every city is listed with what speaks for it.
 func capital_choice():
@@ -3969,7 +4004,8 @@ func settle_capital(at):
 func set_policy(k):
  var msg = sim.policy(k)
  if msg: toast(msg)
- rebuild()
+ if k in sim.p.policies and not msg: governed()
+ else: rebuild()
 
 ## The star system on show, by its name in the galaxy. Empty for our own.
 var system_in = ""
@@ -4903,7 +4939,8 @@ func intelligence():
 func send_agent(k):
  var msg = sim.statecraft.assign(sim, sim.p, sim.p.id if k == "Counter-intelligence" else spy_target, k)
  toast(msg if msg else k + " begins")
- rebuild()
+ if not msg and sim.statecraft.free_agents(sim, sim.p) <= 0: decided()
+ else: rebuild()
 
 const Legends = preload("res://src/ui/legends.gd")
 const Depot = preload("res://src/depot.gd")
@@ -4938,11 +4975,12 @@ func council_leave():
  walking_out = false
  sim.statecraft.leave(sim, sim.p.id)
  sfx("gavel")
- rebuild()
+ decided()
 func council_return():
  var msg = sim.statecraft.ask_back(sim, sim.p.id)
  toast(msg if msg else "The hall votes on it at the next session")
- rebuild()
+ if msg: rebuild()
+ else: decided()
 func council_accuse(id):
  var msg = sim.statecraft.accuse(sim, sim.p.id, id)
  toast(msg if msg else "The hall votes on it at the next session")
@@ -5089,8 +5127,10 @@ func save_info(slot):
 
 func save_slot(slot):
  ui.trace.call("save " + slot)
- toast("Saved to " + slot.replace("slot", "slot ") if sim.save_game(slot) else "Save failed")
- rebuild()
+ var kept = sim.save_game(slot)
+ toast("Saved to " + slot.replace("slot", "slot ") if kept else "Save failed")
+ if kept: decided()
+ else: rebuild()
 
 func load_slot(slot):
  ui.trace.call("load " + slot)
@@ -5652,7 +5692,7 @@ const GUIDE = [
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
- ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund study and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
+ ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund research and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics come after founding a religion: each asks for three steps, listed in the Religion screen, and the first people to finish them keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
@@ -5663,28 +5703,28 @@ const GUIDE = [
  ["Buildings and their sites", "Buildings join the city. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
  ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought. Notre-Dame, the Pantheon, the Colosseum and others like them rise in the city centre instead, one to each centre tile. Every wonder has a bonus of its own. Where a wonder belongs to a faith, you must found a religion first."],
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
- ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Nobody knows what a mine will strike until it is dug: copper, tin, iron, coal, silver, gold, gems or nothing, by the kind of ground. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
+ ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Once you can mine, the map marks every ore whose discovery you have made, such as iron after Bronze or oil after Petroleum. Where a mine is being placed, each tile names its ore, says there is none, or gives the chance of one you cannot name yet. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines run from city to city like a road, tile by tile, and every city on the same grid shares what its stations have to spare. A fusion plant burns helium-3 for 420 MW instead of 260, and an antimatter reactor gives 900 MW a gram at a time. Railways carry goods and troops fastest. A water main brings fresh water from a city that has it to one that has none. Pillaging or bombing a tile cuts whatever runs through it. A fully powered city makes 12% more industry and 20% more science."],
  ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering","Hunt or gather brings home one thing the land offers, by chance: game, fruit, wood, stone or whatever deposit lies there. After Stone Tools, hunters carry axes and can also choose to cut wood or quarry stone. The band keeps what it finds in its own stockpile. Inside a settlement's territory, Deposit stockpile hands it to your people, which takes no movement. Food feeds the nearest settlement and materials go into its stores. Before your first settlement, discoveries draw on what your bands carry. Each hunt heals a band by 15 HP, and 10 more per point of local food. Fire is learned by gathering on a food resource or killing a wild animal, and Seafaring by gathering beside a river, a wetland or the sea."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
- ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are studying, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],
- ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. The tabs along the top go from age to age. Choose Study to begin, or set a goal and the way there is studied step by step. The square arrow beside the study box unfolds a list of everything you could study, with what each one gives and where it leads. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
+ ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are researching, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],
+ ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. The tabs along the top go from age to age. Choose Research to begin, or set a goal and the way there is researched step by step. The square arrow beside the research box unfolds a list of everything you could research, with what each one gives and where it leads. You research one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
  ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
- ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and study. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
+ ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and research. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Rule over people of another culture strains loyalty."],
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
  ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A new route takes as many turns to open as the way costs in movement: six tiles of plains take six turns. It then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns."],
- ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
+ ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
  ["Space", "The Moon landing opens the solar system. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
@@ -5944,7 +5984,7 @@ func map_options():
   ["Hex grid", g.grid > 0.0, func(): g.grid = 0.0 if g.grid > 0.0 else 0.28; g.terrain_mat.set_shader_parameter("grid", g.grid)],
   ["Weather fronts", weather_on, func(): weather_on = not weather_on; g.weather_on = weather_on; g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())]]
  var h = rows.size() * 36 + 12
- var d = ui.panel(hud, 18, (748 if mini_shut else 622) - h, 256, h, ui.INK, ui.LINE)
+ var d = ui.panel(hud, beside(), foot() - h, 256, h, ui.INK, ui.LINE)
  for j in rows.size():
   var r = rows[j]
   var b = ui.btn(d, "", 6, 6 + j * 36, 244, 33, func(): r[2].call(); rebuild(), 3 if r[1] else 0)
@@ -6055,16 +6095,16 @@ func graph(d, x, y, w, h):
   var most = 1.0
   for k in hist.size(): for i in sim.players.size(): most = maxf(most, read.call(k, i))
   if hist.size() < 2:
-   chart.draw_string(ui.BODY, Vector2(area.position.x, h / 2.0), "Not enough turns were recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.MUTED)
+   chart.draw_string(ui.BODY, Vector2(area.position.x, h / 2.0), "Not enough turns were recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.word(ui.MUTED))
    return
   for q in 5:
    var yy = area.end.y - area.size.y * q / 4.0
-   chart.draw_line(Vector2(area.position.x, yy), Vector2(area.end.x, yy), Color(ui.LINE, 0.55 if q == 0 else 0.22), 1.0)
-   if most * q / 4.0 == int(most * q / 4.0) or most > 12: chart.draw_string(ui.BODY, Vector2(0, yy + 4), big(roundi(most * q / 4.0)), HORIZONTAL_ALIGNMENT_RIGHT, pads[0] - 8, 12, ui.MUTED)
+   chart.draw_line(Vector2(area.position.x, yy), Vector2(area.end.x, yy), Color(ui.word(ui.MUTED) if ui.pale() else ui.LINE, 0.55 if q == 0 else 0.22), 1.0)
+   if most * q / 4.0 == int(most * q / 4.0) or most > 12: chart.draw_string(ui.BODY, Vector2(0, yy + 4), big(roundi(most * q / 4.0)), HORIZONTAL_ALIGNMENT_RIGHT, pads[0] - 8, 12, ui.word(ui.MUTED))
   for q in 5:
    var k = int((hist.size() - 1) * q / 4.0)
    var wide = 60
-   chart.draw_string(ui.BODY, Vector2(area.position.x + area.size.x * q / 4.0 - (0 if q == 0 else (wide if q == 4 else wide / 2)), h - 6), "Turn %d" % hist[k][0], HORIZONTAL_ALIGNMENT_LEFT if q == 0 else (HORIZONTAL_ALIGNMENT_RIGHT if q == 4 else HORIZONTAL_ALIGNMENT_CENTER), wide, 12, ui.MUTED)
+   chart.draw_string(ui.BODY, Vector2(area.position.x + area.size.x * q / 4.0 - (0 if q == 0 else (wide if q == 4 else wide / 2)), h - 6), "Turn %d" % hist[k][0], HORIZONTAL_ALIGNMENT_LEFT if q == 0 else (HORIZONTAL_ALIGNMENT_RIGHT if q == 4 else HORIZONTAL_ALIGNMENT_CENTER), wide, 12, ui.word(ui.MUTED))
   var found = false
   for i in sim.players.size():
    var line = PackedVector2Array()
@@ -6073,12 +6113,12 @@ func graph(d, x, y, w, h):
     if v >= 0.0: line.append(Vector2(area.position.x + k * area.size.x / (hist.size() - 1), area.end.y - v / most * area.size.y))
    if line.size() > 1:
     found = true
-    chart.draw_polyline(line, Color(sim.CIVS[sim.players[i].civ][7]), 2.0, true)
-  if not found: chart.draw_string(ui.BODY, Vector2(area.position.x + 12, h / 2.0), "This game was begun before this was recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.MUTED)
+    chart.draw_polyline(line, Color(sim.CIVS[sim.players[i].civ][7]).darkened(0.3 if ui.pale() else 0.0), 2.0, true)
+  if not found: chart.draw_string(ui.BODY, Vector2(area.position.x + 12, h / 2.0), "This game was begun before this was recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.word(ui.MUTED))
   if found and spot[0] >= area.position.x and spot[0] <= area.end.x:
    var k = clampi(roundi((spot[0] - area.position.x) / area.size.x * (hist.size() - 1)), 0, hist.size() - 1)
    var px = area.position.x + k * area.size.x / (hist.size() - 1)
-   chart.draw_line(Vector2(px, area.position.y), Vector2(px, area.end.y), Color(ui.PALE, 0.5), 1.0)
+   chart.draw_line(Vector2(px, area.position.y), Vector2(px, area.end.y), Color(ui.word(ui.PALE), 0.5), 1.0)
    var rows = range(sim.players.size()).filter(func(i): return read.call(k, i) >= 0.0)
    rows.sort_custom(func(m, n): return read.call(k, m) > read.call(k, n))
    var tall = 22 + rows.size() * 17

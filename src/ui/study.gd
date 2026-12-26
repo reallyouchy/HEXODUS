@@ -1,5 +1,5 @@
 extends RefCounted
-## The discovery in hand at the top left, and the menu that unfolds from it: every discovery open to study now,
+## The discovery in hand at the top left, and the menu that unfolds from it: every discovery open to research now,
 ## what it costs in science, what it opens and how long it would take.
 
 const WIDE = 340
@@ -21,7 +21,7 @@ static func box(app, ready):
  var flip = func(): app.study_open = true; app.rebuild()
  if k == "":
   if not ready: return
-  var b = ui.btn(app.hud, "", 18, 116, 266, 44, flip, 0, "Choose what to study")
+  var b = ui.btn(app.hud, "", 18, 116, 266, 44, flip, 0, "Choose what to research")
   ui.txt(b, "%d discover%s to choose from" % [ready.size(), "y" if ready.size() == 1 else "ies"], 12, 7, 210, 30, 15, ui.GOLD)
   ui.txt(b, "▾", 230, 7, 30, 30, 18, ui.GOLD, false, 1)
   ui.alert(app.hud, 282, 119)
@@ -34,12 +34,12 @@ static func box(app, ready):
  var b = ui.panel(app.hud, 18, 116, 266, h, Color("1d585bf2") if met and not going else ui.INK, ui.GOLD if met and not going else ui.LINE, 4)
  b.name = "Research"
  ui.ring(b, 35, 36, 25, lore.done(sim.p, k), ui.SEA, 4.5, lore.contact(sim.p, k))
- ui.icon(b, "../knowledge/" + n.icon, 20, 21, 30, Color(lore.BRANCHES[n.branch]))
+ ui.icon(b, "../knowledge/" + n.icon, 20, 21, 30, ui.SEA)
  ui.btn(b, "", 4, 3, 218, 66, func(): app.tree_sel = k; app.tree_pan = null; app.open("Knowledge"), 2, "Open the knowledge tree")
  var turns = lore.turns(sim, sim.p, k)
  ui.fit(ui.txt(b, k, 70, 8, 152, 28, 17 if k.length() < 15 else 14, ui.PALE, true), 152)
  ui.txt(b, "%d%%   ·   %d turn%s" % [int(lore.done(sim.p, k) * 100.0), turns, "" if turns == 1 else "s"], 70, 36, 152, 20, 13, ui.SEA)
- var arrow = ui.btn(b, "▾", 226, 6, 34, 34, flip, 0, "Show every discovery you could study", 18)
+ var arrow = ui.btn(b, "▾", 226, 6, 34, 34, flip, 0, "Show every discovery you could research", 18)
  arrow.name = "StudyArrow"
  for j in lines.size():
   var good = lines[j][0]
@@ -47,7 +47,7 @@ static func box(app, ready):
   row.mouse_filter = Control.MOUSE_FILTER_STOP
   row.tooltip_text = lines[j][1]
  if met and not going:
-  ui.btn(b, "Study", 10, h - 36, 246, 30, app.learn_tech.bind(k), 1, "Your cities' science goes into it each turn", 15)
+  ui.btn(b, "Research", 10, h - 36, 246, 30, app.learn_tech.bind(k), 1, "Your cities' science goes into it each turn", 15)
   ui.alert(app.hud, 282, 119)
 
 static func goal(sim):
@@ -69,14 +69,14 @@ static func menu(app):
  if k:
   var n = lore.nodes[k]
   ui.ring(d, 38, 42, 28, lore.done(p, k), ui.SEA, 5.0, lore.contact(p, k))
-  ui.icon(d, "../knowledge/" + n.icon, 21, 25, 34, Color(lore.BRANCHES[n.branch]))
+  ui.icon(d, "../knowledge/" + n.icon, 21, 25, 34, ui.SEA)
   ui.fit(ui.txt(d, k, 78, 10, 216, 30, 19, ui.PALE, true), 216)
   var left = lore.turns(sim, p, k)
   ui.txt(d, "%d of %d science   ·   %+.0f%% a turn   ·   %d turn%s" % [roundi(lore.done(p, k) * lore.price(k)), lore.price(k), minf(100.0, lore.share_of(sim, p, k)), left, "" if left == 1 else "s"], 78, 44, 256, 22, 12, ui.SEA)
  else:
   ui.icon(d, "Knowledge", 14, 13, 36)
   ui.txt(d, "Choose a discovery", 60, 5, 236, 30, 19, ui.PALE, true)
-  ui.txt(d, "Nothing is being studied", 60, 36, 270, 22, 13, ui.GOLD)
+  ui.txt(d, "Nothing is being researched", 60, 36, 270, 22, 13, ui.GOLD)
  ui.btn(d, "▴", 300, 5, 34, 34, shut, 0, "Fold this menu away", 18).name = "StudyArrow"
  ui.txt(d, "Science %+d a turn" % roundi(out), 16, 92, 170, 24, 14, ui.PALE)
  ui.btn(d, "Knowledge tree", 196, 90, 130, 28, app.open.bind("Knowledge"), 0, "See how every discovery leads to the next", 13)
@@ -93,7 +93,7 @@ static func menu(app):
  waits.sort_custom(cheap)
  var a = ui.scroll(d, 8, 124, 328, tall - 132, (32 + ready.size() * 70 if ready else 0) + (32 + waits.size() * 70 if waits else 0) + 8)
  var y = 0
- for grp in [["Ready to study", ready], ["After an earlier discovery", waits]]:
+ for grp in [["Ready to research", ready], ["After an earlier discovery", waits]]:
   if not grp[1]: continue
   ui.txt(a, grp[0].to_upper(), 8, y + 6, 290, 22, 13, ui.GOLD)
   y += 32
@@ -114,7 +114,7 @@ static func menu(app):
     else: app.pick_tech(name)
    var b = ui.btn(a, "", 2, y, 304, 66, act, 3 if name == k else 0, tip)
    if done > 0.0 or lore.contact(p, name) > 0.0: ui.ring(b, 25, 33, 19, done, ui.SEA, 3.0, lore.contact(p, name))
-   ui.icon(b, "../knowledge/" + n.icon, 12, 20, 26, Color(lore.BRANCHES[n.branch]) if can else ui.MUTED)
+   ui.icon(b, "../knowledge/" + n.icon, 12, 20, 26, ui.SEA)
    var turns = lore.turns(sim, p, name)
    var cost = "%d science / %d turn%s" % [lore.price(name), turns, "" if turns == 1 else "s"]
    var room = ceilf(ui.BODY.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 4
