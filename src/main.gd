@@ -266,7 +266,7 @@ func score():
   want = ["age_stone", "age_stone", "age_stone", "age_bronze", "age_bronze", "age_bronze", "age_medieval", "age_medieval", "age_medieval", "age_renaissance", "age_industrial", "age_modern", "age_space", "age_space", "age_space"][clamp(age, 0, 14)]
   if modal == "Warlord": want = "leader_Warden" if ResourceLoader.exists("res://audio/leader_Warden.ogg") else want
   elif modal in ["Audience", "Self"] and partner >= 0:
-   var key = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else sim.Clans.guise(sim.posts[partner - sim.players.size()])
+   var key = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else ("Foreign" if partner >= sim.statecraft.FAR else sim.Clans.guise(sim.posts[partner - sim.players.size()]))
    if ResourceLoader.exists("res://audio/leader_%s.ogg" % key): want = "leader_" + key
  if want == tune: return
  tune = want
@@ -823,8 +823,8 @@ func setup_space(d):
  option_row(d, 352, "Alien peoples", ["None", "Many"], int(aliens), func(j): aliens = j == 1; rebuild(), "Empires of other species live among the stars, each somewhere between the stone age and the galactic one, with rulers of their own")
  ui.txt(d, "Empires with rulers, fleets and treaties. Without them the stars are empty.", 270, 397, 690, 22, 14, ui.MUTED)
  if aliens:
-  row.call(430, "Free ports", "ports", [["None", "No independent stations"], ["Few", "4 free ports"], ["Some", "7 free ports. Send envoys, answer their requests and become their patron"], ["Many", "11 free ports"]])
-  row.call(508, "Corsairs", "corsairs", [["Off", "Nobody raids the lanes"], ["Normal", "3 clans raid the lanes until their dens are found and burned"], ["Fierce", "6 clans, and they launch more ships"]])
+  row.call(430, "Free ports", "ports", [["None", "No city states among the stars"], ["Few", "3 city states among the stars"], ["Some", "5 city states among the stars. They ask favors and take a suzerain, like those on the ground"], ["Many", "7 city states among the stars"]])
+  row.call(508, "Corsairs", "corsairs", [["Off", "Nobody raids the lanes"], ["Normal", "3 barbarian clans raid the lanes until they are paid, befriended or their dens are broken"], ["Fierce", "6 clans, and they launch more ships"]])
 
 func toggle_victory(k):
  if k in victories: victories.erase(k)
@@ -2590,7 +2590,7 @@ var rival_near = {}
 func news(k):
  var p = sim.p
  match k:
-  "Diplomacy": return not sim.asks(sim.active).is_empty() or sim.posts.any(func(q): return sim.Clans.waiting(q, sim.active) and q.at in p.seen)
+  "Diplomacy": return not sim.asks(sim.active).is_empty() or sim.posts.any(func(q): return sim.Clans.waiting(q, sim.active) and sim.Clans.found(sim, p, q))
   "Knowledge": return not p.target or p.target in p.tech or not ready_techs().is_empty()
   "Government":
    if not p.gov: return sim.GOVS.keys().any(func(g): return sim.has(sim.GOVS[g][0]))
@@ -4391,19 +4391,6 @@ func grant_charter(col):
 
 ## Interstellar contacts: relations, treaties and messages in flight at light speed.
 ## A word with one of the powers out there: gifts, envoys, war, peace and the rest.
-func starfolk_act(name, key):
- var why = sim.Starfolk.act(sim, sim.p, name, key)
- realm_done(why, {"gift": "The gift is on its way", "envoy": "An envoy sets out for " + name, "favor": "Supplies bought", "war": "War with " + name, "peace": "Peace with " + name, "ransom": "They will leave you alone for a time", "hire": "Hired", "tribute": "They pay", "aid": "They will fight beside you", "denounce": "Everyone hears of it", "embargo": "Done", "return": "Their spy goes home", "question": "Their spy talks", "free": "Your agent is home"}.get(key, name), "drums" if key == "war" else "discover")
-## Who the open list of missions in space is about: the name of a power, the number of a player, or nobody.
-var spy_on = null
-func spy_send(who, kind):
- var why = sim.statecraft.assign(sim, sim.p, who, kind) if kind == "Counter-intelligence" else sim.Shadows.send(sim, sim.p, who, kind)
- realm_done(why, "An agent stands guard" if kind == "Counter-intelligence" else "An agent sets out")
-func send_proposal(name, kind):
- var msg = sim.ties.propose(sim, sim.p, name, kind)
- toast(msg if msg else kind + " sent to the " + name)
- rebuild()
-
 func open_cosmos():
  mode = "cosmos"
  g.visible = false
@@ -4916,7 +4903,7 @@ func face(parent, key, x, y, px):
 ## Everyone at one table: the world council is where diplomacy is done.
 func diplomacy(): Realm.council(self)
 
-func met(id): return id < sim.players.size() or sim.posts[id - sim.players.size()].at in sim.p.seen
+func met(id): return id < sim.players.size() or sim.Clans.found(sim, sim.p, sim.posts[id - sim.players.size()])
 
 ## How a power or people stands toward the player, along the line at y.
 func standing_line(b, id, state, x, y, w):
@@ -4936,12 +4923,12 @@ func intelligence():
  var sc = sim.statecraft
  var p = sim.p
  var n = sc.agents(sim, p)
- ui.txt(d, "%d agents   ·   %d free   ·   Writing, Printing Press, Telecommunications, Television, Computers, Interstellar Propulsion and Galactic Charter train agents" % [n, sc.free_agents(sim, p)], 38, 84, 884, 32, 18, ui.GOLD, false, 1)
+ ui.txt(d, "%d agents   ·   %d free   ·   %d of the %d discoveries that train agents are yours" % [n, sc.free_agents(sim, p), (sc.AGENT_TECH + sim.Shadows.TECH).filter(func(t): return t in p.tech).size(), sc.AGENT_TECH.size() + sim.Shadows.TECH.size()], 38, 84, 884, 32, 18, ui.GOLD, false, 1)
  var ops = sc.ops(p)
  for j in ops.size():
   var o = ops[j]
   var row = ui.panel(d, 38, 128 + j * 50, 884, 44, ui.BLUE, ui.LINE)
-  var where = "at home" if o.target == p.id else "in " + sim.Shadows.whom(sim, o)
+  var where = "at home" if o.target == p.id else ("by the " if o.kind == sim.Shadows.HELD else "in ") + sim.label(o.target)
   ui.txt(row, o.kind + "   " + where, 14, 7, 520, 30, 18, ui.PALE)
   ui.txt(row, "standing guard" if o.kind == "Counter-intelligence" else "%d turns left" % o.left, 540, 7, 190, 30, 16, ui.MUTED)
   if o.kind != sim.Shadows.HELD: ui.btn(row, "Recall", 760, 4, 112, 36, func(): sc.recall(p, j); rebuild())
@@ -4950,17 +4937,25 @@ func intelligence():
  var rivals = []
  for i in sim.players.size():
   if i != p.id and sim.towns(i).size(): rivals.append(i)
+ rivals += sim.Shadows.marks(sim, p)
  if spy_target not in rivals: spy_target = rivals[0] if rivals.size() else -1
- for j in rivals.size():
+ var few = rivals.size() <= 4
+ var bond = func(i): return "Relations %+d" % (p.opinion[i] if i < p.opinion.size() else sim.Starfolk.rel(sim, p, sim.label(i)))
+ if few: for j in rivals.size():
   var i = rivals[j]
-  ui.btn(d, sim.label(i), 38 + j * 226, y + 36, 218, 40, func(): spy_target = i; rebuild(), 3 if spy_target == i else 0, "Relations %+d" % p.opinion[i])
+  ui.btn(d, sim.label(i), 38 + j * 226, y + 36, 218, 40, func(): spy_target = i; rebuild(), 3 if spy_target == i else 0, bond.call(i))
+ else: ui.choose(d, 38, y + 36, 440, 40, rivals.map(func(i): return "%s   ·   %s" % [sim.label(i), {"empire": "alien empire", "port": "city state", "corsair": "barbarian clan"}[sim.Starfolk.row(sim, sim.label(i)).kind] if i >= sim.players.size() else "people"]), rivals.find(spy_target), func(j): spy_target = rivals[j]; rebuild(), "Whom to spy on")
+ if spy_target >= 0 and sim.Shadows.watching(sim, p, spy_target): ui.fit(ui.txt(d, sim.Shadows.report(sim, spy_target), 490, y + 42, 432, 28, 15, ui.SEA), 430)
  var kinds = sc.MISSIONS.keys()
  for j in kinds.size():
   var k = kinds[j]
   var free = sc.free_agents(sim, p) > 0 and (spy_target >= 0 or k == "Counter-intelligence")
-  var b = ui.btn(d, "", 38 + (j % 3) * 296, y + 92 + int(j / 3) * 92, 288, 84, send_agent.bind(k) if free else Callable())
-  ui.txt(b, k, 10, 6, 268, 28, 18, ui.TEXT, false, 1)
-  ui.txt(b, sc.MISSIONS[k].tip, 10, 36, 268, 42, 14, ui.MUTED, false, 1, true)
+  var home_ = k == "Counter-intelligence"
+  var out_there = spy_target >= sim.players.size() and not home_
+  var bar = sim.Shadows.check(sim, p, spy_target, k) if out_there else ""
+  var b = ui.btn(d, "", 38 + (j % 3) * 296, y + 92 + int(j / 3) * 92, 288, 84, send_agent.bind(k) if free and bar == "" else Callable(), 0, bar)
+  ui.txt(b, k + ("" if home_ or spy_target < 0 else "   ·   %d%%" % roundi(100.0 * sc.odds(sim, p, spy_target, k))), 10, 6, 268, 28, 17, ui.TEXT, false, 1)
+  ui.txt(b, bar if bar else (sim.Shadows.tip(sim, spy_target, k) if out_there else sc.MISSIONS[k].tip), 10, 36, 268, 42, 13, ui.MUTED, false, 1, true)
  if n == 0: ui.txt(d, "Discover Writing to train your first agent.", 38, 600, 884, 30, 17, ui.MUTED, false, 1)
  else: ui.txt(d, "Caught agents cost relations and leave a grievance. Counter-intelligence agents make enemy missions fail more often.", 38, 600, 884, 30, 15, ui.MUTED, false, 1)
 
@@ -4973,6 +4968,7 @@ const Legends = preload("res://src/ui/legends.gd")
 const Depot = preload("res://src/depot.gd")
 const Encyclopedia = preload("res://src/ui/encyclopedia.gd")
 const Minor = preload("res://src/ui/minor.gd")
+const Foreign = preload("res://src/ui/foreign.gd")
 const Realm = preload("res://src/ui/realm.gd")
 var governor_pick = 0
 var gov_tab = "Government"
@@ -4990,10 +4986,6 @@ func veto(k):
  sim.statecraft.veto(sim, sim.p.id, k)
  rebuild()
 
-func star_audience():
- modal = ""
- city_tab = "Trade"
- open_galaxy()
 var walking_out = false
 func council_leave():
  if not walking_out:
@@ -5506,13 +5498,15 @@ func leader_sheet(d, row, lift = 0):
 func audience():
  var id = partner
  var major = id < sim.players.size()
+ var alien = sim.Starfolk.called(sim, id)
  var w = 1440
  var h = 810
  var row = sim.CIVS[sim.players[id].civ] if major else []
- var key = row[6] if major else Troupe.of_post(sim, sim.posts[id - sim.players.size()])
+ var key = row[6] if major else ("" if alien else Troupe.of_post(sim, sim.posts[id - sim.players.size()]))
  var d = ui.panel(hud, 0, 0, w, h, Color.BLACK, Color(0, 0, 0, 0), 0)
  cover_world(d)
- stage_view(d, w, h, key, Color(row[7]) if major else Color("ecc889"))
+ if alien: Foreign.stage(self, d, w, h, alien)
+ else: stage_view(d, w, h, key, Color(row[7]) if major else Color("ecc889"))
  var shade = GradientTexture2D.new()
  shade.fill_from = Vector2(0, 0)
  shade.fill_to = Vector2(0, 1)
@@ -5531,6 +5525,7 @@ func audience():
   if not top: bar.set_meta("bottom", h)
   bars.append(bar)
  ui.glyph(d, "Close", w - 74, 58, 46, 46, close, "Leave   ·   Esc", 2)
+ if id >= sim.statecraft.FAR: return Foreign.draw(self, d, w, h, alien)
  if not major: return Minor.draw(self, d, w, h)
  if bargaining: return Table.draw(self, d)
  # One quiet strip along the foot of the picture. The ruler keeps the rest of it.
@@ -5611,9 +5606,11 @@ func negotiate(k):
  var msg = sim.diplomacy(partner, k)
  reaction = 1.0
  var mood = "Angry" if (msg or k in ["Declare war", "Denounce", "Sanctions", "Ultimatum", "Vassalage", "Peace with reparations"]) else "Pleased"
- response = msg if msg else {"Embassy": "Our envoys will keep a house in your capital.", "Open borders": "Your people may cross our lands.", "Research pact": "Our scholars will write to yours.", "Non-aggression": "Neither of us will strike first.", "Defensive pact": "An attack on you is an attack on us.", "Migration accord": "Let families settle where they wish.", "Sanctions": "You will regret closing your markets to us.", "Lift sanctions": "Then our merchants will set out at once.", "Denounce": "Say what you like. We will remember that you said it.", "Ultimatum": "Take your gold, and remember this day.", "Peace with reparations": "We will pay. This war is over.", "Vassalage": "We bend the knee.", "Offer gift": "A gracious token. You have our thanks.", "Trade pact": "Your merchants will find our gates open.", "Alliance": "Let this oath bind our peoples.", "Declare war": "Then we will meet on the battlefield.", "Make peace": "We will lay down our arms.", "Recruit guide": "Our warriors will travel with you.", "Exchange maps": "These are the lands we know.", "Hire mercenaries": "Your coin buys good spears. Spend them well.", "Become suzerain": "We will stand beside you, and teach you what we know.", "Pay tribute": "Our fires will stay on this side of the hills.", "Incite raid": "They will hear us before they see us.", "Settle the clan": "Then we will build walls, and call it home."}[k]
+ response = msg if msg else {"Embassy": "Our envoys will keep a house in your capital.", "Open borders": "Your people may cross our lands.", "Research pact": "Our scholars will write to yours.", "Non-aggression": "Neither of us will strike first.", "Defensive pact": "An attack on you is an attack on us.", "Migration accord": "Let families settle where they wish.", "Sanctions": "You will regret closing your markets to us.", "Lift sanctions": "Then our merchants will set out at once.", "Denounce": "Say what you like. We will remember that you said it.", "Ultimatum": "Take your gold, and remember this day.", "Peace with reparations": "We will pay. This war is over.", "Vassalage": "We bend the knee.", "Offer gift": "A gracious token. You have our thanks.", "Trade pact": "Your merchants will find our gates open.", "Alliance": "Let this oath bind our peoples.", "Declare war": "Then we will meet on the battlefield.", "Make peace": "We will lay down our arms.", "Recruit guide": "Our warriors will travel with you.", "Exchange maps": "These are the lands we know.", "Hire mercenaries": "Your coin buys good spears. Spend them well.", "Become suzerain": "We will stand beside you, and teach you what we know.", "Pay tribute": "Our fires will stay on this side of the hills.", "Incite raid": "They will hear us before they see us.", "Settle the clan": "Then we will build walls, and call it home."}.get(k, "")
  var who = sim.CIVS[sim.players[partner].civ][6] if partner < sim.players.size() else ""
  if Stages.has(who) and not msg: response = Stages.line(who, mood)
+ elif sim.Starfolk.called(sim, partner):
+  if not msg: response = Foreign.says(sim, sim.Starfolk.called(sim, partner), mood)
  elif who == "" and not msg and k in ["Offer gift", "Exchange maps", "Declare war", "Become suzerain"]:
   var said = Minor.says(self, sim.posts[partner - sim.players.size()], 1 if mood == "Pleased" else 2)
   if said: response = said

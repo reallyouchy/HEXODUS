@@ -130,11 +130,11 @@ func refresh_marks():
  var tone = Color(sim.CIVS[sim.p.civ][7])
  for k in r.built:
   if cosmos.find(k) < 0: continue
-  var great = r.built[k].filter(func(b): return b == "Filament gate" or b in R.WONDERS or b in ["Void shield", "Galactic bazaar", "Quasar tap"])
+  var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b))
   for j in great.size():
-   var m = named(craft("stargate" if great[j] == "Filament gate" else Shipwright.WORKS.get(great[j], "station"), tone), great[j])
-   m.scale = Vector3.ONE * (2.6 if great[j] in R.WONDERS else 1.8)
-   m.position = cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 4.0, 0).rotated(Vector3.FORWARD, j * 1.3)
+   var m = named(craft("stargate" if great[j] == "Filament gate" else Shipwright.WORKS.get(great[j], Shipwright.PARTS.get(great[j], "station")), tone), great[j])
+   m.scale = Vector3.ONE * (2.6 if great[j] in R.WONDERS else (1.8 if great[j] in R.GATES.values() else 1.2))
+   m.position = cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 4.0, 0).rotated(Vector3.FORWARD, j * TAU / maxf(3.0, great.size()))
    moving.add_child(m)
   for j in r.built[k].size():
    if not R.STRUCTURES.has(r.built[k][j]): continue

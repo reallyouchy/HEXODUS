@@ -362,7 +362,6 @@ func spot_of(name, turn):
 func size_of(name): return SUN * 1.25 if name == system.key else nodes[name].get_meta("wide", 0.2) if nodes.has(name) else 0.3
 
 ## Everything people have put into space: stations, collectors, shields, fleets, probes and tugs.
-const PARTS = {"Orbital battery": "battery", "Asteroid mine": "mine", "Surface mine": "mine", "Cloud scoop": "scoop", "Ice drill": "scoop", "Antimatter ring": "synchrotron", "Solar collector": "collector", "Orbital shipyard": "station", "Orbital habitat": "station", "Fuel depot": "ship", "Belt foundry": "station", "Ice observatory": "probe", "Radiation shield": "collector"}
 var riders = []
 func furnish():
  for c in moving.get_children(): c.queue_free()
@@ -405,7 +404,7 @@ func furnish():
      var m = named(monument(k, size_of(place) * (0.45 if out else 1.07), tone), k)
      moving.add_child(m)
      riders.append({"node": m, "place": place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
-    else: hang.call(named(craft(Shipwright.WORKS.get(k, PARTS.get(k, "station")), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
+    else: hang.call(named(craft(Shipwright.WORKS.get(k, Shipwright.PARTS.get(k, "station")), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
    var frame = craft("station", Color("ffdc78"))

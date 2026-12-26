@@ -38,7 +38,7 @@ static func seen(sim, f, e):
  if not (sim.Realms.stands(f, e.place) or sim.Armada.holds(sim, f, e.scale, e.place) or sim.Realms.home(sim, e.place) or sim.Realms.fleet_at(f, e.scale, e.place) or e.kind == "Supernova"): return false
  return sim.turn >= e.due - KINDS[e.kind][2] - (3 if WATCH.any(func(k): return sim.Realms.has(f, k)) else 0)
 
-static func words(sim, e): return "%s at %s   ·   %s" % [e.kind, e.place, ("in %d turns" % (e.due - sim.turn) if e.due - sim.turn > 1 else "next turn") if sim.turn < e.due else ("%d turns left" % (e.until - sim.turn))]
+static func words(sim, e): return "%s at %s   ·   %s" % [e.kind, e.place, ("in %d turns" % (e.due - sim.turn) if e.due - sim.turn > 1 else "next turn") if sim.turn < e.due else ("%d turn%s left" % [e.until - sim.turn, "" if e.until - sim.turn == 1 else "s"])]
 
 static func brew(sim, kind, place):
  var row = KINDS[kind]

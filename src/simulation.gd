@@ -880,6 +880,7 @@ func post_at(id):
  return null
 
 func label(id):
+ if id >= statecraft.FAR: return galaxy.polities[id - statecraft.FAR].name
  return CIVS[players[id].civ][0] if id < players.size() else posts[id - players.size()].label
 
 func has(tech, f = null):
@@ -2524,6 +2525,7 @@ func provoke(id):
  if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
 
 func diplomacy(id, choice, approved = false):
+ if id >= statecraft.FAR: return Starfolk.treat(self, p, galaxy.polities[id - statecraft.FAR].name, choice)
  if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
  var f = players[id] if id < players.size() else null
  if f and id >= humans and not approved and choice in ["Exchange maps", "Trade pact", "Alliance", "Make peace", "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord", "Ultimatum", "Peace with reparations", "Vassalage"]:
@@ -2667,6 +2669,7 @@ func diplomacy(id, choice, approved = false):
    if f:
     p.seen.merge(f.seen)
     f.seen.merge(p.seen)
+   elif posts[id - players.size()].has("star"): Starfolk.chart(self, p, posts[id - players.size()])
    else: see(p, posts[id - players.size()].at, 6)
  if f:
   f.opinion[p.id] = p.opinion[id]

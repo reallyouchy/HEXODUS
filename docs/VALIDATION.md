@@ -3,7 +3,8 @@
 | Check | Result |
 | --- | --- |
 | `frontier` (new) | A galactic start with a world each: powers, diplomacy, a den burned, a shared world, another galaxy entered, a star gate used, all 15 disasters, discoveries, 36 turns, save and load. The pictures were looked at |
-| `space`, `compile` | Pass |
+| `frontier`, joined systems | Gifts, suzerain, favor, tribute and its betrayal, hired ship and raid with small powers in space; embassy, sanctions, denouncement and war with an empire; every spy mission, capture, ransom and spies who come back; a computer ruler sends an agent |
+| `space`, `stars`, `suzerain`, `intrigue`, `compile` | Pass. `statecraft` stops at the same line (21) as before this work |
 | Home galaxy | For four seeds, the same stars and the same first six peoples as before |
 
 Not checked: a real graphics card, Windows, multiplayer, a whole campaign, and the balance of the new craft, works and starts.

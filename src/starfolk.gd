@@ -1,13 +1,9 @@
 extends RefCounted
 ## Everyone out there who is not one of the players, and lives by the same rules. Empires hold stars, build fleets, keep
-## treaties and go to war, as the peoples of the home world do. Free ports are the city states of space: they take envoys,
-## ask favours and serve whoever stands first with them. Corsairs are its barbarians, with a chief, a den and a price.
+## the same treaties and go to war, as the peoples of the home world do. Free ports are city states and corsairs are
+## barbarian clans: each is an ordinary entry in sim.posts (see clans.gd), so relations, favors, suzerains, tribute,
+## mercenaries and war are the ones known from the ground. What is kept here is only where they live and their ships.
 const SPHERE = "stellar"
-## Free ports: what they are known for, and what comes of being their patron.
-const PORTS = {
-"Trade": [{"Gold": 9}, "+9 gold a turn"], "Learning": [{"sch": 9}, "+9 science a turn"], "Shipwrights": [{"Components": 1}, "+1 component a turn"], "Pilgrims": [{"culture": 6}, "+6 influence a turn"],
-"Farmers": [{"food": 8}, "+8 food at home"], "Miners": [{"Antimatter": 1}, "+1 antimatter a turn"], "Mercenaries": [{}, "A warship joins you every 18 turns"]}
-const PORT_NAMES = ["Threeways", "Lantern Rock", "Oss Anchorage", "Quiet Harbor", "Mirrormoor", "Tollgate", "Saint Ember", "Low Orbit", "Brine", "Farewell", "Kettle Drum", "Nine Lamps"]
 const CLAN_NAMES = [["Red Wake", "ff5a40"], ["Hollow Fleet", "c08aff"], ["Rust Kings", "e08a3a"], ["Night Tithe", "6f86ff"], ["Bone Sails", "e8e0c8"], ["Grinning Sun", "ffd23a"]]
 const ALL_BASES = ["Strider", "Winged", "Cephalid", "Mantid", "Saurian", "Fungal", "Crystalline", "Colossus", "Radial", "Myriapod", "Floater", "Swarm", "Machine", "Rooted", "Shelled", "Serpent"]
 ## How a leader rules: [title, what they care for, what they say in greeting, in friendship, and in anger].
@@ -23,9 +19,9 @@ const TEMPERS = [
 ["Exile", "peace", "We lost one home already. Do not crowd this one.", "We had forgotten what neighbours were.", "Then we lose nothing by burning yours."],
 ["Engine of state", "wonders", "Query: purpose of visit.", "Cooperation is efficient.", "Conflict resolved to be cheaper."]]
 const CARES = {"trade": "Likes those who trade among the stars", "wonders": "Admires great works in space", "strength": "Respects a strong fleet", "peace": "Dislikes those who are at war", "learning": "Admires those who have surveyed much", "friends": "Likes those with many treaties", "growth": "Admires many settled worlds"}
+const PORT_COUNT = 7
 const CHIEFS = ["Captain", "Reaver", "Old", "Queen", "Baron", "Mother"]
 const BITS = ["vor", "ael", "kith", "uun", "sha", "ro", "mek", "ith", "oss", "ya", "gral", "ten", "qu", "ima", "zet", "lo"]
-const WANTS = {"route": "Open a trade route to %s", "corsairs": "Destroy a corsair ship", "claim": "Hold 2 more star systems", "wonder": "Raise another wonder in space", "survey": "Survey 12 more star systems", "gate": "Raise a star gate"}
 
 static func all(sim):
  if not sim.options.has("starfolk"): sim.options.starfolk = {}
@@ -54,17 +50,46 @@ static func muster(sim):
   return k
  if not sim.options.get("ports_set", false):
   sim.options.ports_set = true
-  for n in [0, 4, 7, 11][clampi(int(sim.options.get("ports", 2)), 0, 3)]:
+  for k in [0, 3, 5, PORT_COUNT][clampi(int(sim.options.get("ports", 2)), 0, 3)]:
+   var n = k * 2
    var at = spot.call(4000.0 + 2500.0 * n, 16000.0 + 5000.0 * n, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"])
    if at == "": continue
-   rows[PORT_NAMES[n]] = {"kind": "port", "seat": at, "scale": SPHERE, "color": "ffe0a0", "leader": name_of(rng, "Harbormaster"), "trade": PORTS.keys()[n % PORTS.size()], "base": ALL_BASES[rng.randi() % ALL_BASES.size()], "stars": [], "fleet": [], "war": {}, "envoys": {}, "wants": {}, "hp": 100.0}
+   rows[sim.Clans.STARS[k][0]] = {"kind": "port", "seat": at, "scale": SPHERE, "color": "ffe0a0", "leader": name_of(rng, "Harbormaster"), "base": ALL_BASES[rng.randi() % ALL_BASES.size()], "stars": [], "fleet": [], "hp": 100.0}
   for n in [0, 3, 6][clampi(int(sim.options.get("corsairs", 1)), 0, 2)]:
    var row = CLAN_NAMES[n]
    var scale = "planetary" if n == 1 else SPHERE
    var at = spot.call(9000.0, 34000.0, ["Nebula", "Black hole", "Neutron star", "Star cluster", "Star"]) if n != 1 else sim.system.part("Belt")
-   if at: rows[row[0]] = {"kind": "corsair", "seat": at, "scale": scale, "color": row[1], "leader": name_of(rng, CHIEFS[rng.randi() % CHIEFS.size()]), "base": ALL_BASES[rng.randi() % ALL_BASES.size()], "stars": [], "fleet": [], "war": {}, "loot": 20, "truce": {}, "hp": 100.0}
+   if at: rows[row[0]] = {"kind": "corsair", "seat": at, "scale": scale, "color": row[1], "leader": name_of(rng, CHIEFS[rng.randi() % CHIEFS.size()]), "base": ALL_BASES[rng.randi() % ALL_BASES.size()], "stars": [], "fleet": [], "loot": 20, "hp": 100.0}
+
+ enroll(sim)
+
+## Free ports and corsairs take their place in the list of small powers.
+static func enroll(sim):
+ var had = {}
+ for q in sim.posts: if q.has("star"): had[q.name] = true
+ for name in all(sim):
+  var e = all(sim)[name]
+  if e.kind == "empire" or had.has(name): continue
+  var list = (sim.Clans.STARS if e.kind == "port" else sim.Clans.STAR_CLANS).map(func(a): return a[0])
+  sim.Loyalty.post(sim, {"at": -1, "star": e.seat, "name": name, "type": "Envoy" if e.kind == "port" else "Warden", "label": name, "trait": maxi(0, list.find(name)), "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
 
 static func row(sim, name): return all(sim).get(name)
+## The place of a port or clan in the list of small powers, or null for an empire.
+static func post(sim, name):
+ for q in sim.posts: if q.get("name", "") == name and q.has("star"): return q
+ return null
+## The number by which the council, the audience and the spies know them, and the name that goes with a number.
+static func id_of(sim, name):
+ var q = post(sim, name)
+ if q: return q.id
+ for k in sim.galaxy.polities.size(): if sim.galaxy.polities[k].name == name: return sim.statecraft.FAR + k
+ return -1
+static func called(sim, id):
+ if id >= sim.statecraft.FAR: return sim.galaxy.polities[id - sim.statecraft.FAR].name
+ return sim.posts[id - sim.players.size()].get("name", "") if id >= sim.players.size() else ""
+static func at_war(sim, f, name):
+ var q = post(sim, name)
+ return q.id in f.war if q else all(sim)[name].get("war", {}).has(f.id)
 ## What a people looks like. Empires take their body from the world they come from.
 static func body(sim, name):
  var q = sim.galaxy.polity(name)
@@ -85,17 +110,32 @@ static func known(sim, f, name):
  var e = row(sim, name)
  if e == null: return false
  if e.kind == "empire": return sim.ties.contacts(f).has(name)
- return e.scale == "planetary" and (f.space.probed.has(e.seat) or f.id in e.war) or f.stars.probed.has(e.seat) or f.id in e.war
+ return e.scale == "planetary" and f.space.probed.has(e.seat) or f.stars.probed.has(e.seat) or at_war(sim, f, name)
 
 static func hostile(sim, f, name):
  var e = row(sim, name)
  if e == null or e.get("fallen", false): return false
- if e.kind == "corsair": return e.truce.get(f.id, -1) < sim.turn
- return e.war.has(f.id)
+ if at_war(sim, f, name): return true
+ if e.kind != "corsair": return false
+ # A clan leaves alone whoever has paid, and whoever it has come to like.
+ var q = post(sim, name)
+ return q != null and q.truce.get(f.id, -1) < sim.turn and f.opinion[q.id] < sim.Clans.row(q)[4] and not sim.Clans.Gifts.can(sim, f, "clans")
 
 static func rel(sim, f, name):
+ var q = post(sim, name)
+ if q: return f.opinion[q.id]
  var c = sim.ties.contacts(f)
  return c[name].rel if c.has(name) else 0
+static func shift(sim, f, name, n):
+ var q = post(sim, name)
+ if q: f.opinion[q.id] += n
+ else:
+  var c = contact(sim, f, name)
+  c.rel = clampi(c.rel + n, -60, 80)
+static func contact(sim, f, name):
+ var c = sim.ties.contacts(f)
+ if not c.has(name): c[name] = {"met": sim.turn, "rel": 0, "treaties": [], "pending": [], "temper": 0}
+ return c[name]
 
 # ---- ships
 
@@ -182,7 +222,7 @@ static func fight(sim, f, s, foe, place, far, mine):
    f.stock.Gold = f.stock.get("Gold", 0) + 12
    f.realm.sunk = f.realm.get("sunk", 0) + 1
    # Every port within hail of the fight hears of it.
-   for n in all(sim): if all(sim)[n].kind == "port" and sim.ties.contacts(f).has(n): sim.ties.contacts(f)[n].rel += 3
+   for n in all(sim): if all(sim)[n].kind == "port" and known(sim, f, n): shift(sim, f, n, 3)
   sim.log_event(f.id, "%s destroyed a ship of the %s at %s%s" % [sim.unit_name(s.unit), foe.folk, place, "   ·   +12 gold" if e.kind == "corsair" else ""])
  if s.unit.hp <= 0: sim.Realms.lost(sim, f, s, "to the " + foe.folk)
  return ""
@@ -195,139 +235,190 @@ static func take(sim, f, name, place):
  sim.honor(f, 10)
  sim.log_event(f.id, "%s taken from the %s" % [place, name])
 
+## A den burned out, or a port stormed: what it held goes to the victor, and its place among the small powers is empty.
 static func fall(sim, f, name):
  var e = all(sim)[name]
+ var q = post(sim, name)
+ f.victories += 1
  if e.kind == "corsair":
   f.stock.Gold = f.stock.get("Gold", 0) + int(e.loot)
   sim.Realms.put(sim, f, e.seat, "Components", 4)
-  sim.log_event(f.id, "The den of the %s is burned out   ·   %d gold and 4 components taken" % [name, e.loot])
+  sim.log_event(f.id, "The den of the %s is broken   ·   %d gold and 4 components taken" % [name, e.loot])
   sim.honor(f, 25)
+  f.camps = f.get("camps", 0) + 1
+  sim.Clans.Gifts.event(sim, f, "camp")
  else:
+  sim.Clans.release(sim, q)
   sim.Realms.state(f).claims[e.seat] = sim.turn
-  sim.log_event(f.id, "%s fell   ·   the free port at %s is yours" % [name, e.seat])
-  for g in sim.players: if g.id != f.id: g.opinion[f.id] -= 6
-  for n in all(sim): if all(sim)[n].kind == "port" and sim.ties.contacts(f).has(n): sim.ties.contacts(f)[n].rel -= 20
+  f.captures = f.get("captures", 0) + 1
+  for g in sim.players:
+   if g.id != f.id and g.has("realm"): sim.remember(g, f.id, 6.0, "%s conquered %s" % [sim.label(f.id), name])
+   sim.log_event(g.id, "%s conquered %s   ·   its gift, %s, is lost" % [sim.label(f.id), name, sim.Clans.unique(q)])
+  for n in all(sim): if all(sim)[n].kind == "port" and n != name and known(sim, f, n): shift(sim, f, n, -20)
+ for g in sim.players:
+  g.war.erase(q.id)
+  g.allies.erase(q.id)
+ q.fallen = true
  e.fallen = true
  e.back = sim.turn + 40
  e.fleet = []
 
 static func wage(sim, f, name, theirs = false):
  var e = row(sim, name)
- if e == null or e.war.has(f.id): return
+ if e == null or at_war(sim, f, name): return
+ if e.kind != "empire": return sim.Intrigue.play(sim, f, func(): sim.diplomacy(post(sim, name).id, "Declare war"))
  e.war[f.id] = sim.turn
- if not theirs: sim.Shadows.judge(sim, f, name)
- var c = sim.ties.contacts(f)
- if not c.has(name): c[name] = {"met": sim.turn, "rel": 0, "treaties": [], "pending": [], "temper": 0}
- c[name].rel = mini(c[name].rel, -45)
- c[name].treaties = []
+ if not theirs: judge_war(sim, f, name)
+ var c = contact(sim, f, name)
+ c.rel = mini(c.rel, -45)
+ c.treaties = []
+ c.pending = []
  sim.log_event(f.id, ("The %s declare war on you" if theirs else "You are at war with the %s") % name)
 
-# ---- diplomacy
+# ---- diplomacy with an empire: the same steps, prices and treaties as with any other people
 
-## What can be said to them: [key, words, tip, why not or ""].
+const WAIT = 5
+const LAPSE = 40
+static func since(sim, f, key, name): return sim.turn - f.get("realm", {}).get(key, {}).get(name, -999)
+static func mark(sim, f, key, name):
+ var r = sim.Realms.state(f)
+ if not r.has(key): r[key] = {}
+ r[key][name] = sim.turn
+static func sanctioned(f, name): return f.get("realm", {}).get("sanctions", {}).has(name)
+
+## 0 a surprise war, 1 a hasty one, 2 one done by the forms.
+static func cause(sim, f, name):
+ var n = since(sim, f, "cried", name)
+ return 0 if n > LAPSE else (2 if n >= WAIT else 1)
+static func judge_war(sim, f, name):
+ var tier = cause(sim, f, name)
+ if tier == 2: return
+ var heard = 0
+ for n in all(sim):
+  var e = all(sim)[n]
+  if n == name or e.kind == "corsair" or not live(sim, n) or not known(sim, f, n) or e.get("against", "") == name: continue
+  shift(sim, f, n, -8 if tier == 0 else -4)
+  heard += 1
+ sim.shake(f, sim.Intrigue.CAUSE[tier][3] * 0.4)
+ if heard: sim.log_event(f.id, "%s on the %s   ·   the others think less of you" % [sim.Intrigue.CAUSE[tier][0], name])
+
+static func mine(sim, f): return sim.Realms.state(f).fleet.reduce(func(n, s): return n + (sim.Realms.might(sim, f, s) if sim.Armada.warship(sim, s) else 0.0), 0.0)
+
+## What can be done about them: [choice, words on the button, why not or "", what it does].
 static func acts(sim, f, name):
- var e = row(sim, name)
- var gold = f.stock.get("Gold", 0)
  var out = []
- if e == null or e.get("fallen", false): return out
- var c = sim.ties.contacts(f).get(name, {"rel": 0, "treaties": []})
- var no = func(n): return "" if gold >= n else "Needs %d gold" % n
- var fighting = e.war.has(f.id)
- match e.kind:
-  "empire":
-   if not sim.Aliens.radio(sim, sim.galaxy.polity(name)): return [["gift", "Gift   ·   20 gold", "They will wonder who sent it. +6 relations", no.call(20)]]
-   if fighting: return [["peace", "Peace   ·   %d gold" % peace_price(sim, f, name), "They listen once the war has gone on for 8 turns, or when their fleet is beaten", peace_bar(sim, f, name)]]
-   out.append(["gift", "Gift   ·   20 gold", "+6 relations", no.call(20)])
-   out.append(["tribute", "Demand tribute", "They pay if your fleet is twice theirs. It is never forgotten", "" if e.get("paid", -99) < sim.turn - 15 else "They paid not long ago"])
-   out.append(["aid", "Call to war", "An ally attacks the empires and corsairs you are fighting", "" if "Non-aggression" in c.treaties and c.rel >= 35 else "Needs non-aggression and relations of 35"])
-   out.append(["war", "Declare war", "Every treaty with them ends" + ("" if sim.Shadows.fair(sim, f, name) else ". Others will think less of you unless you denounce them 5 turns before"), ""])
-  "port":
-   if fighting: return [["peace", "Peace   ·   20 gold", "Free ports do not hold grudges for long", no.call(20)]]
-   var n = e.envoys.get(f.id, 0)
-   out.append(["envoy", "Envoy   ·   %d gold" % envoy_price(sim, f, name), "You have %d here. With 3 or more, and more than anyone else, you are patron: %s" % [n, PORTS[e.trade][1]], no.call(envoy_price(sim, f, name))])
-   out.append(["favor", "Supplies   ·   25 gold", "3 components and 6 energy, delivered home", no.call(25) if n else "Needs an envoy here"])
-   out.append(["war", "Declare war", "A free port can be stormed and made yours", ""])
-  "corsair":
-   if e.truce.get(f.id, -1) >= sim.turn:
-    out.append(["hire", "Hire them   ·   60 gold", "They fall on whoever you are at war with, or on the strongest of your rivals", no.call(60)])
-    return out
-   out.append(["ransom", "Pay them off   ·   %d gold" % ransom(sim, f, name), "They leave you alone for 25 turns", no.call(ransom(sim, f, name))])
+ var e = row(sim, name)
+ if e == null or e.get("fallen", false) or e.kind != "empire": return out
+ var gold = f.stock.get("Gold", 0)
+ var radio = sim.Aliens.radio(sim, sim.galaxy.polity(name))
+ out.append(["Offer gift", "Gift", "" if gold >= 8 else "Needs 8 gold", "8 gold   ·   +15 relations"])
+ if sim.statecraft.ops(f).any(func(o): return o.kind == sim.Shadows.HELD and o.target == id_of(sim, name)): out.append(["Free our agent", "Free our agent", "" if gold >= sim.Shadows.price(sim, f) else "Needs %d gold" % sim.Shadows.price(sim, f), "%d gold, or wait until they let them go" % sim.Shadows.price(sim, f)])
+ if name in f.get("realm", {}).get("captives", []):
+  out.append(["Return their spy", "Return their spy", "", "+12 relations"])
+  out.append(["Question their spy", "Question their spy", "", "Shows their stars, their fleet and their plans. -8 relations"])
+ if at_war(sim, f, name):
+  out.append(["Make peace", "Make peace", peace_bar(sim, f, name), "12 gold. The fighting ends"])
+  out.append(["Peace with reparations", "Demand payment", "" if mine(sim, f) >= 1.2 * force(sim, name) + 40.0 else "You are not winning this war", "30 gold, and peace"])
+  return out
+ if not radio: return out
+ out.append(["Lift sanctions", "Lift sanctions", "", "Trade may flow again. +7 relations"] if sanctioned(f, name) else ["Sanctions", "Sanctions", "", "Trade between you ends, and they earn half as much. The first step before a war"])
+ out.append(["Denounce", "Denounce", "Denounced %d turns ago" % since(sim, f, "cried", name) if since(sim, f, "cried", name) < sim.Intrigue.CRY else "", "Tell the others what they are. After %d turns a war is a formal one" % WAIT])
+ out.append(["Ultimatum", "Demand tribute", "They do not fear you enough" if mine(sim, f) < 1.4 * maxf(60.0, force(sim, name)) else ("They paid not long ago" if e.get("paid", -99) > sim.turn - 15 else ""), "25 gold, or else"])
+ var plan = sim.Intrigue.CAUSE[cause(sim, f, name)]
+ out.append(["Declare war", plan[0], "", "Every treaty between you ends. " + plan[4]])
  return out
 
-static func envoy_price(sim, f, name): return sim.Money.dear(f, 25 + 10 * row(sim, name).envoys.get(f.id, 0))
-static func ransom(sim, f, name): return sim.Money.dear(f, 25 + int(row(sim, name).loot / 2.0))
-static func peace_price(sim, f, name): return sim.Money.dear(f, clampi(int(force(sim, name) / 4.0), 10, 120))
 static func peace_bar(sim, f, name):
  if sim.turn - row(sim, name).war.get(f.id, 0) < 8 and force(sim, name) > 60.0: return "They will not hear of it yet"
- var n = peace_price(sim, f, name)
- return "" if f.stock.get("Gold", 0) >= n else "Needs %d gold" % n
+ return "" if f.stock.get("Gold", 0) >= 12 else "Peace costs 12 gold"
 
-static func act(sim, f, name, key):
- if key in sim.Shadows.KEYS: return sim.Shadows.act(sim, f, name, key)
- for a in acts(sim, f, name): if a[0] == key and a[3]: return a[3]
+## The far end of sim.diplomacy, for a people of another star.
+static func treat(sim, f, name, k):
+ if sim.ties.PROPOSALS.has(k): return sim.ties.propose(sim, f, name, k)
+ for a in acts(sim, f, name): if a[0] == k and a[2]: return a[2]
  var e = row(sim, name)
- var c = sim.ties.contacts(f)
- if not c.has(name): c[name] = {"met": sim.turn, "rel": 0, "treaties": [], "pending": [], "temper": 0}
- var pay = func(n): f.stock.Gold -= n
- match key:
-  "gift":
-   pay.call(20)
-   c[name].rel = mini(80, c[name].rel + 6)
-  "envoy":
-   pay.call(envoy_price(sim, f, name))
-   e.envoys[f.id] = e.envoys.get(f.id, 0) + 1
-   c[name].rel = mini(80, c[name].rel + 5)
-   if patron(sim, name) == f.id: sim.log_event(f.id, "You are patron of %s   ·   %s" % [name, PORTS[e.trade][1]])
-  "favor":
-   pay.call(25)
-   sim.gain(f, "Components", 3)
-   sim.Realms.put(sim, f, "Home galaxy", "Energy", 6)
-  "tribute":
-   var mine = sim.Realms.state(f).fleet.reduce(func(n, s): return n + sim.Realms.power(sim, s), 0.0)
-   e.paid = sim.turn
-   c[name].rel -= 25
-   if mine > 2.0 * maxf(60.0, force(sim, name)):
-    sim.gain(f, "Gold", 45)
-    sim.log_event(f.id, "The %s pay 45 gold in tribute" % name)
-   else: return "They laugh at you"
-  "aid":
-   for n in all(sim): if n != name and all(sim)[n].war.has(f.id) or n != name and all(sim)[n].kind == "corsair" and hostile(sim, f, n): e.against = n
-   if not e.has("against"): return "You have no war for them to join"
-   sim.log_event(f.id, "The %s will fight the %s beside you" % [name, e.against])
-  "war": wage(sim, f, name)
-  "peace":
-   pay.call(peace_price(sim, f, name) if e.kind == "empire" else 20)
+ var c = contact(sim, f, name)
+ var r = sim.Realms.state(f)
+ match k:
+  "Offer gift":
+   f.stock.Gold -= 8
+   shift(sim, f, name, 15)
+  "Free our agent": sim.Shadows.ransom(sim, f, name)
+  "Return their spy":
+   r.captives.erase(name)
+   shift(sim, f, name, 12)
+  "Question their spy":
+   r.captives.erase(name)
+   shift(sim, f, name, -8)
+   sim.Shadows.survey(sim, f, id_of(sim, name))
+  "Make peace", "Peace with reparations":
+   f.stock.Gold += -12 if k == "Make peace" else 30
    e.war.erase(f.id)
-   c[name].rel = -10
+   c.rel = 0 if k == "Make peace" else -5
    sim.log_event(f.id, "Peace with the %s" % name)
-  "ransom":
-   pay.call(ransom(sim, f, name))
-   e.loot += ransom(sim, f, name)
-   e.truce[f.id] = sim.turn + 25
-  "hire":
-   pay.call(60)
-   e.loot += 60
-   var foe = -1
-   for g in sim.players: if g.id != f.id and g.has("realm") and (foe < 0 or g.id in f.war): foe = g.id
-   e.prey = foe
-   if foe < 0: return "There is nobody to send them against"
-   sim.log_event(f.id, "The %s set out against %s" % [name, sim.label(foe)])
+   sim.Clans.Gifts.event(sim, f, "peace")
+  "Sanctions":
+   mark(sim, f, "sanctions", name)
+   c.treaties.erase("Trade pact")
+   shift(sim, f, name, -10)
+   for s in r.fleet: if s.has("route") and s.route.b == e.seat: sim.Realms.close_route(sim, f, s)
+  "Lift sanctions":
+   r.sanctions.erase(name)
+   shift(sim, f, name, 7)
+  "Denounce":
+   shift(sim, f, name, -5 if sanctioned(f, name) and since(sim, f, "sanctions", name) >= WAIT else -14)
+   mark(sim, f, "cried", name)
+   for n in all(sim): if n != name and live(sim, n) and all(sim)[n].get("against", "") == name: shift(sim, f, n, 4)
+  "Ultimatum":
+   e.paid = sim.turn
+   f.stock.Gold += 25
+   shift(sim, f, name, -20)
+  "Declare war": wage(sim, f, name)
+  _: return "They do not know what you mean"
  return ""
 
-static func patron(sim, name):
- var e = row(sim, name)
- var best = -1
- for id in e.get("envoys", {}): if e.envoys[id] >= 3 and not e.war.has(id) and (best < 0 or e.envoys[id] > e.envoys[best]): best = id
- return best
-static func ports(sim, f): return all(sim).keys().filter(func(n): return all(sim)[n].kind == "port" and live(sim, n) and patron(sim, n) == f.id)
+# ---- what the small powers do out here that they do with troops on the ground
 
-## What friends send: food, production and science to the capital, the rest into the stores.
+## Whom a clan can be sent against: somebody you are at war with, or else the strongest of the others in space.
+static func quarry(sim, f):
+ var list = sim.players.filter(func(g): return g.id != f.id and g.id not in f.allies and g.has("realm") and sim.Projects.spacefaring(g) and sim.towns(g.id))
+ list.sort_custom(func(a, b): return int(a.id in f.war) * 1e6 + mine(sim, a) > int(b.id in f.war) * 1e6 + mine(sim, b))
+ return list[0].id if list else -1
+static func berth(sim, f, scale):
+ if scale == "planetary": return sim.system.bodies[2].name
+ return f.stars.colonies.keys()[0] if f.stars.colonies else sim.galaxy.systems[sim.galaxy.home].name
+static func enlist(sim, f, post_):
+ var e = row(sim, post_.name)
+ var kind = sim.Clans.soldier(sim, f, post_)
+ sim.Realms.raise(sim, f, {"kind": kind, "place": berth(sim, f, e.scale), "since": sim.turn, "due": sim.turn, "scale": e.scale})
+ sim.Realms.state(f).fleet.back().unit.mercenary = post_.label
+ sim.log_event(f.id, "%s from %s fly under your banner" % [sim.title(kind), post_.label])
+## A clan that has laid down its guns keeps its name and opens its docks.
+static func settle(sim, post_):
+ var e = row(sim, post_.name)
+ e.kind = "port"
+ e.erase("prey")
+ e.fleet = e.fleet.slice(0, 1)
+ e.scale = e.scale
+ post_.trait = 0
+static func chart(sim, f, post_):
+ var e = row(sim, post_.name)
+ if e.scale == "planetary":
+  for b in sim.system.bodies: f.space.probed[b.name] = true
+  return
+ var gx = sim.galaxy
+ var from = gx.systems[gx.find(e.seat)].pos
+ for s in gx.systems: if s.pos.distance_to(from) < 3500.0: f.stars.probed[s.name] = true
+
+## What allies among the empires send. City states pay through Clans.income like all the others.
 static func gifts(sim, f):
  var out = {}
- for n in ports(sim, f): for k in PORTS[all(sim)[n].trade][0]: out[k] = out.get(k, 0) + PORTS[all(sim)[n].trade][0][k]
  for n in sim.ties.contacts(f):
   var e = row(sim, n)
-  if e and e.kind == "empire" and live(sim, n) and sim.ties.contacts(f)[n].treaties.size() >= 2:
+  if e == null or e.kind != "empire" or not live(sim, n): continue
+  var t = sim.ties.contacts(f)[n].treaties
+  if "Research pact" in t: out.sch = out.get("sch", 0) + 6
+  if "Alliance" in t:
    var k = {"trade": "Gold", "learning": "sch", "wonders": "culture", "growth": "food", "strength": "prod"}.get(TEMPERS[e.temper][1], "sch")
    out[k] = out.get(k, 0) + 5
  return out
@@ -349,15 +440,20 @@ static func round_(sim):
  rng.seed = hash([sim.world.world_seed, sim.turn, "starfolk"])
  for name in all(sim).keys():
   var e = all(sim)[name]
+  var q = post(sim, name)
   if e.get("fallen", false):
    # Another chief gathers what is left.
    if e.kind == "corsair" and sim.turn >= e.get("back", 0):
     e.erase("fallen")
+    q.erase("fallen")
+    q.truce = {}
     e.hp = 100.0
     e.loot = 20
     e.leader = name_of(rng, CHIEFS[rng.randi() % CHIEFS.size()])
    continue
-  if e.kind != "empire": e.hp = minf(100.0, e.hp + 3.0)
+  if e.kind != "empire":
+   e.hp = minf(100.0, e.hp + 3.0)
+   q.hp = int(e.hp)
   for x in e.fleet.duplicate(): if x in e.fleet: voyage(sim, name, e, x)
   match e.kind:
    "empire": empire(sim, name, e, rng)
@@ -438,7 +534,7 @@ static func empire(sim, name, e, rng):
   e.fleet = []
   return
  if not sim.Aliens.starfaring(sim, q): return
- e.wealth += (1.0 + 0.4 * e.stars.size()) * (0.5 if sim.Shadows.embargoed(sim, name) else 1.0)
+ e.wealth += (1.0 + 0.4 * e.stars.size()) * (0.5 if sim.players.any(func(f): return sanctioned(f, name)) else 1.0)
  var cap = 2 + mini(5, e.stars.size() / 2) + int(not e.war.is_empty())
  if e.wealth >= 9.0 and e.fleet.size() < cap:
   e.wealth -= 9.0
@@ -457,7 +553,7 @@ static func empire(sim, name, e, rng):
   if not c.has(name): continue
   var r = c[name]
   if sim.turn % 8 == 0: r.rel = clampi(r.rel + judge(sim, f, e), -60, 80)
-  if not e.war.has(f.id) and r.rel <= -35 and "Non-aggression" not in r.treaties and rng.randf() < 0.05: wage(sim, f, name, true)
+  if not e.war.has(f.id) and r.rel <= -35 and not ["Non-aggression", "Defensive pact", "Alliance"].any(func(t): return t in r.treaties) and rng.randf() < 0.05: wage(sim, f, name, true)
   elif e.war.has(f.id) and sim.turn - e.war[f.id] > 30 and rng.randf() < 0.05:
    e.war.erase(f.id)
    r.rel = -15
@@ -465,6 +561,16 @@ static func empire(sim, name, e, rng):
   elif r.rel >= 45 and rng.randf() < 0.04:
    sim.gain(f, "Components", 2)
    sim.log_event(f.id, "A gift from the %s   ·   2 components" % name)
+ # Whoever has sworn to stand with a player takes up their war.
+ if not e.has("against"):
+  for f in sim.players:
+   var t = sim.ties.contacts(f).get(name, {"treaties": []}).treaties
+   if "Alliance" not in t and "Defensive pact" not in t: continue
+   var foe = all(sim).keys().filter(func(n): return n != name and live(sim, n) and at_war(sim, f, n) and row(sim, n).scale == e.scale)
+   if foe:
+    e.against = foe[0]
+    sim.log_event(f.id, "The %s stand by you against the %s" % [name, foe[0]])
+    break
  # A quarrel with a neighbour now and then.
  if not e.has("against") and q.temper < 0 and rng.randf() < 0.01:
   var near = ours(sim, SPHERE).filter(func(n): return n != name and all(sim)[n].kind == "empire")
@@ -481,7 +587,7 @@ static func judge(sim, f, e):
   "strength": return 2 if r.fleet.filter(func(s): return sim.Armada.warship(sim, s)).size() >= 4 else -1
   "peace": return -2 if f.war else 1
   "learning": return 1 if f.stars.probed.size() >= 15 else 0
-  "friends": return 1 if sim.ties.contacts(f).values().any(func(c): return c.treaties.size() >= 2) else 0
+  "friends": return 1 if sim.ties.contacts(f).values().any(func(c): return c.treaties.size() >= 3) else 0
  return 1 if sim.Townships.places(sim, f).size() >= 4 else 0
 
 static func orders(sim, name, e, rng):
@@ -501,33 +607,22 @@ static func orders(sim, name, e, rng):
 
 static func port(sim, name, e, rng):
  if e.fleet.is_empty() and sim.turn % 10 == 0: launch(sim, name, "Escort corvette")
- var first = patron(sim, name)
- if first >= 0 and e.trade == "Mercenaries" and sim.turn % 18 == 0:
-  var f = sim.players[first]
-  sim.Realms.raise(sim, f, {"kind": "Warp frigate", "place": e.seat, "since": sim.turn, "due": sim.turn, "scale": SPHERE})
  for f in sim.players:
-  if not f.has("realm") or not f.stars.probed.has(e.seat): continue
-  if not sim.ties.contacts(f).has(name):
-   sim.ties.contacts(f)[name] = {"met": sim.turn, "rel": 5, "treaties": [], "pending": [], "temper": 4}
-   sim.log_event(f.id, "%s, a free port at %s, opens its docks to you" % [name, e.seat])
-  # A favour is asked of everyone who has been here.
-  if not e.wants.has(f.id):
-   if rng.randf() < 0.12: e.wants[f.id] = {"kind": WANTS.keys()[rng.randi() % WANTS.size()], "from": count(sim, f, "")}
-   continue
-  var w = e.wants[f.id]
-  if w.kind == "route" and f.realm.fleet.any(func(s): return s.has("route") and e.seat in [s.route.a, s.route.b]) or w.kind != "route" and count(sim, f, w.kind) >= w.from.get(w.kind, 0) + {"claim": 2, "survey": 12}.get(w.kind, 1):
-   e.wants.erase(f.id)
-   e.envoys[f.id] = e.envoys.get(f.id, 0) + 2
-   sim.ties.contacts(f)[name].rel += 12
-   sim.gain(f, "Gold", 20)
-   sim.log_event(f.id, "%s thanks you   ·   two of your envoys are welcomed, and 20 gold" % name)
+  if not f.has("realm") or not known(sim, f, name) or f.realm.get("hailed", {}).has(name): continue
+  mark(sim, f, "hailed", name)
+  sim.log_event(f.id, "%s, a city state at %s, opens its docks to you" % [name, e.seat])
 
-static func count(sim, f, kind):
- var all_ = {"corsairs": f.realm.get("sunk", 0), "claim": f.realm.claims.size() + f.stars.colonies.size(), "wonder": sim.Realms.wonders(f).size(), "survey": f.stars.probed.size(), "gate": f.realm.built.values().filter(func(a): return "Star gate" in a).size()}
- return all_ if kind == "" else all_[kind]
-static func want_words(sim, f, name):
- var e = row(sim, name)
- return WANTS[e.wants[f.id].kind].replace("%s", e.seat) if e.get("wants", {}).has(f.id) else ""
+## Deeds among the stars, for the favors that city states ask.
+static func count(sim, f, k):
+ if not f.has("realm"): return 0
+ match k:
+  "starroutes": return f.realm.fleet.filter(func(s): return s.has("route")).size()
+  "raiders": return f.realm.get("sunk", 0)
+  "stars": return f.realm.claims.size() + f.stars.colonies.size()
+  "heights": return sim.Realms.wonders(f).size()
+  "charts": return f.stars.probed.size()
+  "gates": return f.realm.built.values().filter(func(a): return "Star gate" in a).size()
+ return 0
 
 static func corsair(sim, name, e, rng):
  var fury = [0.0, 1.0, 1.6][clampi(int(sim.options.get("corsairs", 1)), 0, 2)]

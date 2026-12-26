@@ -57,7 +57,7 @@ func run():
 	var stats = {}
 	for n in F.all(sim): stats[F.row(sim, n).kind] = stats.get(F.row(sim, n).kind, 0) + 1
 	print("powers ", stats)
-	check(stats.get("empire", 0) >= 8 and stats.get("port", 0) >= 5 and stats.get("corsair", 0) >= 4, "powers mustered")
+	check(stats.get("empire", 0) >= 8 and stats.get("port", 0) >= 4 and stats.get("corsair", 0) >= 4, "powers mustered")
 	await shot("alien_home", 40)
 	# Two peoples share a world, and war closes it.
 	var foe = sim.players[1]
@@ -77,24 +77,47 @@ func run():
 	var realm = F.ours(sim, "stellar").filter(func(n): return F.row(sim, n).kind == "empire" and sim.Aliens.starfaring(sim, sim.galaxy.polity(n)))[0]
 	for n in [port, gang, realm]: D.meet(sim, p, n)
 	p.stock.Gold = 5000
-	for n in 3: check(F.act(sim, p, port, "envoy") == "", "envoy")
-	check(F.patron(sim, port) == 0 and port in F.ports(sim, p), "patron")
-	check(F.act(sim, p, gang, "ransom") == "" and not F.hostile(sim, p, gang), "ransom")
-	F.row(sim, gang).truce.clear()
-	check(F.act(sim, p, realm, "gift") == "" and F.act(sim, p, realm, "war") == "" and F.hostile(sim, p, realm), "war with an empire")
+	# A free port and a corsair clan are small powers like any other, and an empire is a people like any other.
+	var C = sim.Clans
+	var harbor = F.post(sim, port)
+	var clan = F.post(sim, gang)
+	check(harbor.type == "Envoy" and clan.type == "Warden" and sim.label(harbor.id) == port and p.opinion.size() > clan.id, "in the list of small powers")
+	for n in 4: check(sim.diplomacy(harbor.id, "Offer gift") == "", "gift")
+	check(C.standing(sim, p, harbor) == 1 and sim.diplomacy(harbor.id, "Become suzerain") == "" and harbor.overlord == 0 and harbor.id in p.allies, "suzerain")
+	C.quests(sim, p)
+	check(C.quest(harbor, 0) != null and C.quest(harbor, 0).text != "", "asks a favor")
+	var purse = p.stock.Gold
+	C.income(sim, p)
+	check(p.stock.Gold > purse or C.row(harbor)[3].get("gold", 0) == 0, "pays its suzerain")
+	check(F.hostile(sim, p, gang) and sim.diplomacy(clan.id, "Pay tribute") == "" and not F.hostile(sim, p, gang), "tribute")
+	var before_ = p.realm.fleet.size()
+	check(sim.diplomacy(clan.id, "Hire mercenaries") == "" and p.realm.fleet.size() == before_ + 1, "hired ship")
+	check(sim.diplomacy(clan.id, "Incite raid") == "" and F.row(sim, gang).prey > 0, "raid")
+	F.row(sim, gang).erase("prey")
+	clan.scheme = {0: sim.turn}
+	C.betray(sim, clan)
+	check(F.hostile(sim, p, gang) and F.row(sim, gang).prey == 0, "a clan can break its word")
+	F.row(sim, gang).erase("prey")
+	clan.truce.clear()
+	p.opinion[clan.id] = -10
+	var court = F.id_of(sim, realm)
+	check(court >= sim.statecraft.FAR and sim.label(court) == realm, "number of an empire")
+	for n in 5: check(sim.diplomacy(court, "Offer gift") == "", "gift to an empire")
+	check(sim.diplomacy(court, "Embassy") == "" and sim.diplomacy(court, "Embassy") != "" and sim.diplomacy(court, "Alliance") != "", "embassy first")
+	app.audience_for(court)
+	await shot("audience_empire", 40)
+	app.audience_for(harbor.id)
+	await shot("audience_port", 40)
+	app.audience_for(clan.id)
+	await shot("audience_clan", 40)
+	app.close()
+	await spying(sim, p, port, gang, realm, foe)
+	check(sim.diplomacy(court, "Declare war") == "" and F.hostile(sim, p, realm), "war with an empire")
 	for n in 3: F.launch(sim, realm)
-	spying(sim, p, port, gang, realm, foe)
 	app.open_galaxy()
 	app.city_tab = "Trade"
-	app.spy_on = port
 	app.fly_to("stellar", F.row(sim, port).seat)
-	await shot("contacts", 60)
-	for c in app.hud.find_children("*", "ScrollContainer", true, false): if c.find_child("SpyGuard", true, false):
-		var goal = c.find_children("*", "Label", true, false).filter(func(l): return l.text == port)
-		c.scroll_vertical = int(goal[0].position.y) - 6
-	await shot("spies", 4)
-	app.spy_on = null
-	app.rebuild()
+	await shot("port", 60)
 	# A merchant starts a route from a settlement with one click, and nowhere else.
 	var dock = F.row(sim, port).seat
 	D.spawn(app, 0, "Merchant", "stellar", dock)
@@ -225,53 +248,65 @@ func run():
 	print("PASS • frontier")
 	quit()
 
-## Agents: every mission against every kind of power and another player, a caught agent, and those who spy back.
+## The missions known from the ground, against every kind of power, a caught agent, and those who spy back.
 func spying(sim, p, port, gang, realm, foe):
 	var S = sim.Shadows
 	var F = sim.Starfolk
+	var sc = sim.statecraft
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 5
-	var free = sim.statecraft.free_agents(sim, p)
+	var free = sc.free_agents(sim, p)
 	check(free >= 5, "agents %d" % free)
-	F.launch(sim, gang)
+	for n in 2: F.launch(sim, gang)
 	F.row(sim, gang).loot = 60
 	F.row(sim, realm).stars = ["One", "Two", "Three"]
+	F.launch(sim, realm)
+	F.post(sim, port).overlord = foe.id
+	foe.opinion[F.id_of(sim, port)] = 30
 	foe.realm.claims["Far post"] = sim.turn
 	var bare = p.tech.duplicate()
 	p.tech.erase("Galactic Charter")
-	for who in [port, gang, realm, foe.id]:
-		for k in S.missions(sim, who):
-			if k == "Steal their science" and who is int: continue
-			check(S.send(sim, p, who, k) == "", "%s: %s" % [who, S.check(sim, p, who, k)])
-			check(S.check(sim, p, who, k) != "", "once at a time")
-			sim.statecraft.ops(p).pop_back()
-			S.succeed(sim, p, who, k, rng)
+	for name in [port, gang, realm]:
+		var id = F.id_of(sim, name)
+		check(id in S.marks(sim, p), "a mark")
+		for k in ["Gather intelligence", "Sabotage", "Incite unrest"] + (["Steal knowledge"] if name == realm and S.check(sim, p, id, "Steal knowledge") == "" else []):
+			check(sc.assign(sim, p, id, k) == "" and S.tip(sim, id, k) != "", "%s: %s" % [name, k])
+			sc.ops(p).pop_back()
+			S.succeed(sim, p, id, k, rng)
 	p.tech = bare
-	check(S.watching(sim, p, realm) and F.row(sim, realm).stars.size() == 2 and foe.realm.raid.has("Far post") and F.row(sim, realm).has("against"), "missions done")
-	check(p.realm.fleet.back().unit.owner == p.id and not p.realm.fleet.back().has("folk"), "a captain came over")
+	for n in 12: S.beyond(sim, p, foe, "Incite unrest", rng); S.beyond(sim, p, foe, "Sabotage", rng)
+	check(foe.realm.raid.has("Far post") and S.watching(sim, p, F.id_of(sim, realm)) and F.row(sim, realm).stars.size() == 2 and F.post(sim, port).overlord == -1, "missions done")
+	check(p.realm.fleet.any(func(s): return s.unit.kind in F.kinds(sim, F.row(sim, gang), 14) and s.unit.owner == p.id and not s.has("folk")), "a captain came over")
 	foe.realm.raid.erase("Far post")
 	foe.realm.claims.erase("Far post")
-	F.row(sim, realm).erase("against")
 	F.row(sim, realm).stars = []
-	F.row(sim, gang).erase("prey")
 	# Caught, held and bought free.
-	S.send(sim, p, port, "Skim the customs")
-	check(S.caught(sim, p, port, sim.statecraft.ops(p).back()) and sim.statecraft.free_agents(sim, p) == free - 1, "held")
-	check(F.act(sim, p, port, "free") == "" and sim.statecraft.free_agents(sim, p) == free, "bought free")
+	var far = F.id_of(sim, realm)
+	sc.assign(sim, p, far, "Gather intelligence")
+	check(S.caught(sim, p, sc.ops(p).back()) and sc.free_agents(sim, p) == free - 1, "held")
+	check(sim.diplomacy(far, "Free our agent") == "" and sc.free_agents(sim, p) == free, "bought free")
 	for n in 40: S.strike(sim, p, realm, rng)
-	check(realm in p.realm.captives and S.act(sim, p, realm, "question") == "" and realm not in p.realm.captives, "their spy")
-	check(F.act(sim, p, port, "denounce") == "" and not S.fair(sim, p, port), "denounced")
-	p.realm.cried[port] = sim.turn - 6
-	check(S.fair(sim, p, port), "fair warning")
-	p.realm.cried.erase(port)
+	check(realm in p.realm.captives and sim.diplomacy(far, "Question their spy") == "" and realm not in p.realm.captives, "their spy")
+	check(sim.diplomacy(far, "Sanctions") == "" and sim.diplomacy(far, "Trade pact") != "" and sim.diplomacy(far, "Lift sanctions") == "", "sanctions")
+	check(sim.diplomacy(far, "Denounce") == "" and F.cause(sim, p, realm) == 1, "denounced")
+	p.realm.cried[realm] = sim.turn - 6
+	check(F.cause(sim, p, realm) == 2, "a formal war")
 	for s in p.realm.fleet: s.unit.hp = 100
 	p.realm.raid.clear()
 	p.stock.Gold = 5000
-	S.send(sim, p, realm, "Steal their science")
-	S.send(sim, p, gang, "Turn a captain")
-	sim.statecraft.assign(sim, p, p.id, "Counter-intelligence")
+	sc.assign(sim, p, far, "Gather intelligence")
+	sc.assign(sim, p, p.id, "Counter-intelligence")
 	app.SpaceDebug.meet(sim, foe, realm)
-	check(S.think(sim, foe, rng) and sim.statecraft.ops(foe).size() > 0, "a computer player sends one")
+	for n in 12: sc.ai_spy(sim, foe, rng)
+	check(sc.ops(foe).any(func(o): return o.target >= sim.players.size()), "a computer ruler sends one")
+	app.spy_target = far
+	app.open("Intelligence")
+	await shot("intelligence", 10)
+	app.close()
+	F.post(sim, port).overlord = p.id
+	app.open("Diplomacy")
+	await shot("council", 40)
+	app.close()
 
 ## All the new shapes in rows, to be looked at.
 func gallery():

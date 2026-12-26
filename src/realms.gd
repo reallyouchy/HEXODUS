@@ -234,7 +234,7 @@ static func markets(sim, f, s):
   for n in sim.Starfolk.ours(sim, "stellar"): if port_at(sim, sim.Starfolk.row(sim, n).seat) and sim.Starfolk.known(sim, f, n) and not sim.Starfolk.hostile(sim, f, n) and sim.Starfolk.row(sim, n).seat != s.at: towns.append(sim.Starfolk.row(sim, n).seat)
   for n in sim.ties.contacts(f):
    var q = sim.galaxy.polity(n)
-   if q and q.has("home"): towns.append(sim.galaxy.systems[q.home].name)
+   if q and q.has("home") and not sim.Starfolk.sanctioned(f, n): towns.append(sim.galaxy.systems[q.home].name)
   for k in towns:
    if k != "" and k != s.at and k not in out and (sim.galaxy.find(k) >= 0 and sim.galaxy.place_of(k) == sim.galaxy.place_of(s.at) or f.stars.get("charted", {}).has(k)): out.append(k)
  return out
@@ -280,8 +280,8 @@ static func forecast(sim, f, s, b, out_ = "", back = ""):
  var a = s.at
  var time = haul(sim, a, b)
  var them = buyers(sim, f, b)
- # A trade compact doubles what they pay.
- var deal = 2 if them and "Trade compact" in sim.ties.contacts(f)[them.name].treaties else 1
+ # A trade pact doubles what they pay.
+ var deal = 2 if them and "Trade pact" in sim.ties.contacts(f)[them.name].treaties else 1
  return {"turns": time * 2, "out": cargo(sim, f, a, b, out_), "back": {} if them else cargo(sim, f, b, a, back), "gold": (8 + 4 * time) * deal if them else takings(sim, a, b), "science": (6 + 3 * sim.Aliens.age(sim, them)) * deal if them else 0, "with": them.name if them else ""}
 
 ## Gold a round trip between two of your own places brings.

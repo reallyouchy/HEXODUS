@@ -3,7 +3,6 @@ extends RefCounted
 ## what it is and what stands there, the work it can take on at the right, the fleet in hand at the bottom, a small map
 ## in the corner and the same bar and menus along the top as on the ground.
 const Stores = preload("res://src/ui/stores.gd")
-const Shadows = preload("res://src/ui/shadows.gd")
 const VIEWS = {"planetary": "solar", "stellar": "galaxy", "galactic": "cosmos"}
 
 static func turns(n): return "%d turn%s" % [n, "" if n == 1 else "s"]
@@ -17,10 +16,22 @@ static func top(app, scale):
  # One button takes you to whatever is chosen on the map.
  var goal = app.place_now()
  if goal: ui.btn(app.hud, "Travel to %s   ›" % goal, 580, 100, 280, 42, app.travel, 1, app.travel_words(), 17, true)
+ # Whoever holds the chosen place is spoken to as a people or a city state is on the ground.
+ var talk = host(app, scale, goal) if goal else -1
+ if talk >= 0: ui.btn(app.hud, "Speak with %s" % sim.label(talk), 868, 100, 206, 42, app.audience_for.bind(talk), 0, "Relations, treaties, trade and war", 14).clip_text = true
  ui.btn(app.hud, "End turn", 1186, 722, 236, 70, app.space_turn, 1, "Space or Enter", 24, true)
  corner(app)
  if not app.debug_on: alarms(app, scale)
  fleet(app, scale)
+
+## The number of whoever else lives at a place, or -1.
+static func host(app, scale, place):
+ var sim = app.sim
+ var F = sim.Starfolk
+ var name = F.at(sim, place)
+ if name and F.row(sim, name).scale == scale and F.known(sim, sim.p, name): return F.id_of(sim, name)
+ for f in sim.players: if f.id != sim.p.id and f.has("realm") and sim.Armada.holds(sim, f, scale, place): return f.id
+ return -1
 
 ## The four maps, from the ground to the web, let down from the Space button.
 static func views(app, x):
@@ -213,7 +224,7 @@ static func left(app, scale, place, heading, under, missions, facts):
    app.city_tab = k
    app.city_scroll = 0
    app.rebuild()
-  ui.btn(d, k, 12 + j * 107, 132, 102, 32, swap, 3 if app.city_tab == k else 0, ["What is made here, by work or for money", "What this place is, who lives here and in all your realm", "Routes, merchants and the peoples you deal with"][j], 14)
+  ui.btn(d, k, 12 + j * 107, 132, 102, 32, swap, 3 if app.city_tab == k else 0, ["What is made here, by work or for money", "What this place is, who lives here and in all your realm", "Routes and merchants"][j], 14)
  match app.city_tab:
   "Production": produce(app, d, scale, place, missions, tall)
   "Population":
@@ -228,8 +239,6 @@ static func left(app, scale, place, heading, under, missions, facts):
    var a = ui.scroll(d, 8, 172, 330, tall - 178, 10)
    app.keep_scroll(a)
    var y = trade(app, a, scale, place)
-   if sim.statecraft.agents(sim, sim.p): y = Shadows.panel(app, a, y + 8)
-   if scale != "galactic": y = contacts(app, a, y + 8, scale)
    a.custom_minimum_size.y = y + 10
 
 const NAMES = {"prod": "Industry", "food": "Food", "sch": "Science"}
@@ -465,6 +474,7 @@ static func portrait(ui, parent, x, y, w, h, figure):
  cam.fov = 30
  cam.position = Vector3(0, 0.62, 2.35)
  cam.look_at_from_position(cam.position, Vector3(0, 0.5, 0))
+ return hold
 
 ## Your people on every map, and what this one yields.
 static func realm(app, a, scale, from):
@@ -534,88 +544,6 @@ static func realm(app, a, scale, from):
    ui.txt(b, "%d HP" % s.unit.hp, 212, 2, 74, 22, 12, ui.MUTED, false, 2)
    at[0] += 49
  return at[0]
-
-## Interstellar neighbours: who they are, relations, treaties and messages in flight at light speed.
-## Everyone met out here, with their ruler, how they stand with you and what can be said to them.
-static func contacts(app, a, y, scale = "stellar"):
- var ui = app.ui
- var sim = app.sim
- var F = sim.Starfolk
- var f = sim.p
- var c = sim.ties.contacts(f)
- var all = {"empire": [], "port": [], "corsair": [], "": []}
- for name in c.keys() + F.all(sim).keys().filter(func(n): return not c.has(n) and F.live(sim, n) and F.known(sim, f, n)):
-  var e = F.row(sim, name)
-  if e and (e.get("fallen", false) or scale == "planetary" and e.scale != scale): continue
-  if scale != "planetary" or e: all[e.kind if e else ""].append(name)
- if scale != "planetary" and all.values().all(func(v): return v.is_empty()):
-  ui.txt(a, "PEOPLES AMONG THE STARS", 8, y, 288, 24, 13, ui.GOLD)
-  ui.txt(a, "Survey systems with warp probes to meet whoever lives among the stars." if sim.galaxy.polities else "This campaign has no other life among the stars.", 8, y + 28, 290, 60, 14, ui.MUTED, false, 0, true)
-  return y + 88
- for kind in ["empire", "port", "corsair", ""]:
-  if all[kind].is_empty(): continue
-  ui.txt(a, {"empire": "PEOPLES AMONG THE STARS", "port": "FREE PORTS", "corsair": "CORSAIRS", "": "FREE COLONIES"}[kind], 8, y, 288, 24, 13, ui.GOLD)
-  y += 28
-  for name in all[kind]: y = folk_card(app, a, y, name, kind)
- return y
-
-static func folk_card(app, a, y, name, kind):
- var ui = app.ui
- var sim = app.sim
- var F = sim.Starfolk
- var f = sim.p
- var e = F.row(sim, name)
- var row = sim.ties.contacts(f).get(name, {"rel": 0, "treaties": [], "pending": []})
- var q = sim.galaxy.polity(name)
- var x = 94 if e else 6
- var tone = Color(e.color) if e else (Color(q.color) if q else ui.GOLD)
- if e: portrait(ui, a, 2, y, 84, 104, sim.Aliens.figure(F.body(sim, name)))
- ui.fit(ui.txt(a, name, x, y, 296 - x, 26, 17, tone, true), 294 - x)
- var said = ""
- var words = ""
- match kind:
-  "empire":
-   var mood = F.TEMPERS[e.temper]
-   ui.fit(ui.txt(a, "%s   ·   %s" % [e.leader, mood[0]], x, y + 24, 296 - x, 20, 12, ui.SEA), 294 - x)
-   words = "%s   ·   %+d\n%s Age   ·   %d star%s\n%s" % ["At war" if e.war.has(f.id) else ("Friendly" if row.rel >= 30 else ("Wary" if row.rel <= -20 else "Neutral")), row.rel, sim.AGES[sim.Aliens.age(sim, q)], e.stars.size() + 1, "s" if e.stars else "", ", ".join(row.treaties) if row.treaties else "No treaties"]
-   said = "“%s”  %s." % [mood[4 if e.war.has(f.id) or row.rel <= -30 else (3 if row.rel >= 30 else 2)], F.CARES[mood[1]]]
-  "port":
-   var lord = F.patron(sim, name)
-   ui.fit(ui.txt(a, "%s   ·   %s" % [e.leader, e.trade], x, y + 24, 296 - x, 20, 12, ui.SEA), 294 - x)
-   words = "%s\n%d envoys of yours\n%s" % ["At war" if e.war.has(f.id) else ("You are its patron" if lord == f.id else ("Patron: " + sim.label(lord) if lord >= 0 else "No patron yet")), e.envoys.get(f.id, 0), F.PORTS[e.trade][1] + " for its patron"]
-   if F.want_words(sim, f, name): said = "Asks of you: %s. Two envoys and 20 gold in return." % F.want_words(sim, f, name)
-  "corsair":
-   ui.fit(ui.txt(a, e.leader, x, y + 24, 296 - x, 20, 12, ui.SEA), 294 - x)
-   var calm = e.truce.get(f.id, -1) - sim.turn
-   words = "%s\nShips %d   ·   %d gold in the hold\n%s" % ["Leaves you alone for %s" % turns(calm) if calm > 0 else "Raids your lanes", e.fleet.size(), e.loot, "Den at " + e.seat if f.stars.probed.has(e.seat) or f.space.probed.has(e.seat) else "Its den has not been found"]
-  _: words = "Relations %+d\n%s" % [row.rel, ", ".join(row.treaties) if row.treaties else "No treaties"]
- ui.txt(a, words, x, y + (44 if e else 26), 296 - x, 62, 12, ui.TEXT, false, 0, true)
- y += 108 if e else 76
- if said:
-  var h = 18 * ceili(said.length() / 44.0) + 4
-  ui.txt(a, said, 6, y, 292, h, 13, ui.MUTED, false, 0, true)
-  y += h + 2
- var seat = e.seat if e else row.get("system", "")
- if e and kind != "corsair" or seat and f.stars.probed.has(seat) or e and f.space.probed.has(seat):
-  ui.btn(a, "Go to " + seat, 4, y, 291, 30, app.fly_to.bind(e.scale if e else "stellar", seat), 0, "", 13)
-  y += 36
- var k = 0
- # A lambda keeps the count it was made with, so each button is told its own.
- var button = func(k, label, tip, bar, act, tone_ = 0):
-  var b = ui.btn(a, label, 4 + (k % 2) * 147, y + int(k / 2) * 38, 143, 32, act if bar == "" else Callable(), tone_, bar if bar else tip, 12)
-  b.clip_text = true
- for t in sim.ties.PROPOSALS if kind in ["empire", ""] and not (e and e.war.has(f.id)) else {}:
-  if t in row.treaties or q and t == "Greetings" and row.rel > q.temper: continue
-  if q and not sim.Aliens.radio(sim, q) and t not in ["Greetings", "Trade compact"]: continue
-  var waiting = row.pending.any(func(m): return m.kind == t)
-  button.call(k, t + ("  ·  sent" if waiting else ""), "%s. The reply takes %s" % [sim.ties.PROPOSALS[t].tip, turns(sim.ties.reply_turns(sim, f, q) if q else 2)], "Awaiting their reply" if waiting else "", app.send_proposal.bind(name, t))
-  k += 1
- for t in F.acts(sim, f, name) + sim.Shadows.acts(sim, f, name) if e else []:
-  button.call(k, t[1], t[2], t[3], app.starfolk_act.bind(name, t[0]), 5 if t[0] == "war" else 0)
-  k += 1
- y += 38 * ceili(k / 2.0)
- if e and sim.statecraft.agents(sim, f): y = Shadows.missions(app, a, y, name)
- return y + 12
 
 ## What threatens you out here: storms on their way, places under siege, dens nearby. A click goes there.
 static func alarms(app, scale):

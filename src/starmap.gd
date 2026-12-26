@@ -217,13 +217,13 @@ func refresh():
  for k in st.get("colonies", {}): if here.call(k): mark.call(k, sim.Emblems.of("Settler"), Color("7deedb"), -60)
  for k in r.built:
   if not here.call(k): continue
-  # Gates and wonders stand there in full, small beside the star. All of them have a sign.
-  var great = r.built[k].filter(func(b): return Shipwright.WORKS.has(b) and (b in R.WONDERS or b == "Star gate" or b == "Star shield"))
+  # Everything built stands there in full, small beside the star and in a ring round it, and has its sign as well.
+  var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b) and b not in ["Ringworld", "Stellar engine"])
   for j in great.size():
-   var m = named(craft(Shipwright.WORKS[great[j]], tone), great[j])
+   var m = named(craft(Shipwright.WORKS.get(great[j], Shipwright.PARTS.get(great[j], "station")), tone), great[j])
    # Clear of the glare of a black hole.
-   m.position = at.call(k) + Vector3(0, 0.1, -2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else -0.95).rotated(Vector3.UP, 2.2 + j * 1.9) * (1.0 if great[j] != "Star shield" else 0.0)
-   m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else 0.34)
+   m.position = at.call(k) + Vector3(0, 0.1, -2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else -0.95 - 0.12 * int(j / 6.0)).rotated(Vector3.UP, 2.2 + j * TAU / maxf(3.0, minf(6.0, great.size())) + 0.5 * int(j / 6.0)) * (1.0 if great[j] != "Star shield" else 0.0)
+   m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
    moving.add_child(m)
   for j in r.built[k].size(): if R.STRUCTURES.has(r.built[k][j]): mark.call(k, sim.Emblems.of(R.STRUCTURES[r.built[k][j]][7]), tone.lightened(0.4), 60 + 70 * j, 0.00026)
  for k in r.raid:

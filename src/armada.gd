@@ -35,6 +35,7 @@ static func edge(a, b): return 1.35 if role(b) in BEATS.get(role(a), []) else 1.
 static func tended(sim, f, s):
  var n = 0
  for x in sim.Realms.fleet_at(f, s.scale, s.at): if x != s: n = maxi(n, 25 if x.unit.kind == "World ship" else (20 if role(x.unit.kind) == "Support" else 0))
+ for q in sim.posts: if q.get("star", "") == s.at and q.type == "Envoy" and q.get("overlord", -1) == f.id and not q.get("fallen", false): n = maxi(n, 20)
  return n
 ## Where gates of yours stand on a map, for the craft that step between them.
 static func gates(sim, f, scale):

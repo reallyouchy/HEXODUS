@@ -38,6 +38,8 @@ func run():
 	var sim = app.sim
 	var p = sim.p
 	if sim.towns(0).is_empty(): sim.found(sim.units.filter(func(u): return u.owner == 0)[0])
+	# The first camp breaks up after some turns and its goods go with the band, so this one is young for good.
+	for c in sim.towns(0): c.born = 9999
 	app.dbg_space()
 	app.dbg_rich()
 	p.age = 12

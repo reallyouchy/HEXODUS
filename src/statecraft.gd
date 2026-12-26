@@ -60,6 +60,9 @@ func free_agents(sim, f):
 
 func assign(sim, f, target, kind):
  if free_agents(sim, f) <= 0: return "No free agents"
+ if target >= sim.players.size() and kind != "Counter-intelligence":
+  var why = sim.Shadows.check(sim, f, target, kind)
+  if why: return why
  if target == f.id and kind != "Counter-intelligence": return "Choose another people"
  ops(f).append({"target": target, "kind": kind, "left": MISSIONS[kind].turns, "since": sim.turn})
  return ""
@@ -75,21 +78,33 @@ func run(sim, f, rng):
  var done = []
  for o in ops(f):
   if o.kind == "Counter-intelligence": continue
-  if sim.Shadows.has(o.kind):
-   if sim.Shadows.step(sim, f, o, rng): done.append(o)
-   continue
   o.left -= 1
   if o.left > 0: continue
-  done.append(o)
-  var t = sim.players[o.target]
-  var era = float(agents(sim, f)) / AGENT_TECH.size()
-  var odds = MISSIONS[o.kind].odds + 0.15 * era - 0.18 * guard(t) - 0.06 * agents(sim, t) / 2.0
-  if rng.randf() < clamp(odds, 0.08, 0.95): succeed(sim, f, t, o)
-  else: caught(sim, f, t, o)
+  if o.kind == sim.Shadows.HELD:
+   sim.log_event(f.id, "The %s let your agent go" % sim.label(o.target))
+   done.append(o)
+   continue
+  if rng.randf() < odds(sim, f, o.target, o.kind):
+   if o.target >= sim.players.size(): sim.Shadows.succeed(sim, f, o.target, o.kind, rng)
+   else: succeed(sim, f, sim.players[o.target], o, rng)
+   done.append(o)
+  elif o.target < sim.players.size():
+   caught(sim, f, sim.players[o.target], o)
+   done.append(o)
+  elif not sim.Shadows.caught(sim, f, o): done.append(o)
  for o in done: ops(f).erase(o)
 
-func succeed(sim, f, t, o):
+## The chance of a mission, against a people of this world or a power among the stars.
+func odds(sim, f, target, kind):
+ var era = float(agents(sim, f)) / AGENT_TECH.size()
+ var n = MISSIONS[kind].odds + 0.15 * era
+ if target >= sim.players.size(): n -= sim.Shadows.watch(sim, target)
+ else: n -= 0.18 * guard(sim.players[target]) + 0.06 * agents(sim, sim.players[target]) / 2.0
+ return clampf(n, 0.08, 0.95)
+
+func succeed(sim, f, t, o, rng):
  var name = sim.label(t.id)
+ if sim.Shadows.beyond(sim, f, t, o.kind, rng): return
  match o.kind:
   "Gather intelligence":
    for c in sim.towns(t.id):
@@ -140,7 +155,10 @@ func ai_spy(sim, f, rng):
  if guard(f) == 0 and agents(sim, f) >= 2:
   assign(sim, f, f.id, "Counter-intelligence")
   return
- if rng.randf() < 0.5 and sim.Shadows.think(sim, f, rng): return
+ var out_there = sim.Shadows.think(sim, f, rng) if rng.randf() < 0.5 else []
+ if out_there:
+  assign(sim, f, out_there[0], out_there[1])
+  return
  var rivals = []
  for i in sim.players.size():
   if i != f.id and sim.towns(i).size(): rivals.append(i)
@@ -426,9 +444,10 @@ func benches(sim):
   for k in sim.galaxy.polities.size():
    var q = sim.galaxy.polities[k]
    if sim.Aliens.radio(sim, q): out.append({"id": FAR + k, "name": q.name, "votes": maxi(1, sim.Aliens.age(sim, q) - 9) + 3 * int(q.sphere > 900.0 and sim.Aliens.starfaring(sim, q)), "voice": -1, "state": q.sphere <= 900.0 or not sim.Aliens.starfaring(sim, q), "alien": q.name})
+  for q in sim.posts: if q.has("star") and q.type == "Envoy" and not q.get("fallen", false): out.append({"id": q.id, "name": q.label, "votes": 1, "voice": q.get("overlord", -1), "state": true})
   return out
  for q in sim.posts:
-  if q.type != "Envoy" or q.get("fallen", false): continue
+  if q.type != "Envoy" or q.has("star") or q.get("fallen", false): continue
   var patron = q.get("overlord", -1)
   out.append({"id": q.id, "name": q.label, "votes": 1 + int(sim.players[patron].age >= 12 if patron >= 0 else false), "voice": patron if patron >= 0 and patron < sim.players.size() else -1, "state": true})
  return out

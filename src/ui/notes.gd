@@ -63,7 +63,7 @@ static func show(m):
   if sim.Warfare.ready(sim, u) and mark({"unit": u}) not in gone: rows.append({"unit": u})
  for o in sim.asks(sim.active): if mark({"ask": o}) not in gone: rows.append({"ask": o})
  for q in sim.posts:
-  if q.at in p.seen and sim.Clans.waiting(q, sim.active) and mark({"post": q, "quest": sim.Clans.quest(q, sim.active)}) not in gone: rows.append({"post": q})
+  if sim.Clans.found(sim, p, q) and sim.Clans.waiting(q, sim.active) and mark({"post": q, "quest": sim.Clans.quest(q, sim.active)}) not in gone: rows.append({"post": q})
  var foot = 624 if m.net.active() else 670
  var room = int((foot - 150) / 50.0) + 1
  if rows.size() > room: rows = rows.slice(rows.size() - room)
