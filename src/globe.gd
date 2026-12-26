@@ -3812,6 +3812,8 @@ func _process(delta):
   hour_now = hour
   var day = cos(hour) + 0.14 * warmth
   night = 1.0 - smoothstep(-0.56, 0.17, day)
+  # Some worlds keep one side in the dark for good, and people build there too, so it is never darker than dusk.
+  if turning != null: night = minf(night, 0.3)
   if night_override >= 0.0: night = night_override
   # An eclipse of the sun is a night with a rim of fire; one of the moon turns its light to copper.
   var omen = omen_show if omen_show else (Almanac.eclipse(tick, w.world_seed) if cycle and horizon else "")
@@ -3852,6 +3854,9 @@ func _process(delta):
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
   world_env.environment.ambient_light_energy = 0.50 - 0.14 * night + 0.22 * moonlight + flash * 0.9 * storm
+  if turning != null:
+   sun.light_energy += 0.9 * night
+   world_env.environment.ambient_light_energy += 0.8 * night
   tell(sky_mat, "flash", flash * storm)
   var toward = sun.position.normalized()
   for m in [cover_mat, bank_mat] + clouds.mats:
