@@ -3292,10 +3292,11 @@ func knowledge():
  var p = sim.p
  var lore = sim.lore
  if tree_age == -2: tree_age = p.age
- tree_map = lore.layout(p.tech) if tree_age < 0 else lore.page(tree_age)
+ tree_map = lore.layout() if tree_age < 0 else lore.page(tree_age)
  var ctx = lore.context(sim, p)
- if not tree_map.pos.has(tree_sel):
-  tree_sel = p.target if tree_map.pos.has(p.target) else tree_map.pos.keys().front()
+ # A tab opens on something of its own age.
+ if not tree_map.pos.has(tree_sel) or tree_pan == null and tree_age >= 0 and lore.nodes[tree_sel].age != tree_age:
+  tree_sel = p.target if tree_map.pos.has(p.target) and (tree_age < 0 or lore.nodes[p.target].age == tree_age) else tree_map.pos.keys().filter(func(k): return tree_age < 0 or lore.nodes[k].age == tree_age).front()
  ui.txt(d, "%d / %d   DISCOVERED" % [p.tech.size(), lore.order.size()], 28, 23, 230, 24, 15, ui.GOLD)
  for j in sim.AGES.size() + 1:
   var a = j if j < sim.AGES.size() else -1
@@ -3325,27 +3326,25 @@ func knowledge():
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
  tree_canvas = canvas
  if tree_pan == null:
-  tree_zoom = clampf(minf(988.0 / tree_map.size.x, 550.0 / tree_map.size.y), 0.42, 1.32)
+  # The whole page when that can be read, otherwise as much as can be, round the chosen card.
+  tree_zoom = clampf(minf(988.0 / tree_map.size.x, 550.0 / tree_map.size.y), 0.42 if tree_age < 0 else clampf(988.0 / tree_map.size.x, 0.6, 0.74), 1.32)
   tree_pan = Vector2(510, 287) - tree_map.size * tree_zoom * 0.5
-  if tree_age < 0 and tree_map.size.x * tree_zoom > 989 or tree_map.size.y * tree_zoom > 551:
-   tree_pan = Vector2(322, 280) - (tree_map.pos[tree_sel] + Vector2(32, 32)) * tree_zoom
-   tree_pan.x = minf(tree_pan.x, 20.0)
+  var room = Vector2(1020, 574) - tree_map.size * tree_zoom
+  var card = Vector2(322 if tree_age < 0 else 510, 280) - (tree_map.pos[tree_sel] + Vector2(32, 32)) * tree_zoom
+  if tree_age >= 0:
+   # Its own age in the middle, with the neighbours to either side as far as there is room.
+   var lane = tree_map.lanes.filter(func(l): return l[0] == tree_age)[0]
+   card.x = 510 - (lane[1] + lane[2] * 0.5) * tree_zoom if lane[2] * tree_zoom < 900 else 130 - lane[1] * tree_zoom
+  if room.x < 20: tree_pan.x = clampf(card.x, room.x - 16, 16) if tree_age >= 0 else minf(card.x, 20.0)
+  if room.y < 20: tree_pan.y = clampf(card.y, room.y - 16, 8) if tree_age >= 0 else card.y
  canvas.scale = Vector2.ONE * tree_zoom
  canvas.position = tree_pan
  canvas.draw.connect(func(): draw_links(canvas, p))
  tree_cards = {}
- tree_notes = []
  tree_hover = ""
  tree_touches.clear()
  tree_pinching = false
  tree_press = null
- for lane in tree_map.lanes:
-  ui.txt(canvas, sim.AGES[lane[0]].to_upper(), lane[1], 6, lane[2], 26, 14, ui.GOLD, true, 1)
- # A line of words above or below a card names a neighbour that stands in another age. A click goes there.
- for q in tree_map.get("near", []):
-  var lines = ceili(ui.BODY.get_string_size(q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 178.0)
-  var note = ui.txt(canvas, ("To " if q[3] else "From ") + q[0], q[1].x - 58, q[1].y + (66 + 19 * lines if q[3] else -20), 180, 18, 12, ui.GOLD if q[0] in p.tech else ui.MUTED, false, 1)
-  tree_notes.append([note, q])
  var glows = []
  for name in tree_map.pos:
   var n = lore.nodes[name]
@@ -3372,6 +3371,13 @@ func knowledge():
   ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   if look == "ready": ui.alert(card, 61, 4)
   tree_cards[name] = [card, known, st[1]]
+ # The name of each age stays in sight at the top, however far down the page is.
+ tree_heads = []
+ for lane in tree_map.lanes:
+  var head = ui.block(canvas, lane[1] + 2, 0, lane[2] - 4, 36, Color("dfba79") if lane[0] == tree_age else Color("123b41"))
+  ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 5, lane[2] - 4, 26, 14, ui.DARK if lane[0] == tree_age else ui.GOLD, true, 1)
+  tree_heads.append(head)
+ place_heads()
  if glows and not calm:
   var beat = canvas.create_tween().set_loops()
   beat.tween_method(func(x): for h in glows: h.modulate.a = x, 0.3, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
@@ -3399,9 +3405,12 @@ func find_tech(name):
  else: tree_pan = Vector2(510, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
  select_tech(name)
 
+## The name plates of the ages, which keep to the top of the view.
+var tree_heads = []
+func place_heads():
+ for head in tree_heads: head.position.y = maxf(0.0, -tree_pan.y / tree_zoom)
+
 var tree_hover = ""
-## The words beside the cards of an age page: [label, [name, place, card, onward?]].
-var tree_notes = []
 var tree_press = null
 var tree_touches = {}
 var tree_pinching = false
@@ -3448,22 +3457,17 @@ func tree_input(e, view):
   if Rect2(tree_cards[name][0].position - Vector2(12, 0), Vector2(88, 84)).has_point(local):
    hit = name
    break
- var away = ""
- if hit == "":
-  for q in tree_notes:
-   if Rect2(q[0].position, Vector2(180, 18)).has_point(local):
-    away = q[1][0]
-    break
  if e is InputEventMouseMotion:
   if tree_press != null and e.button_mask:
    if tree_drag or tree_press.distance_to(e.position) > 6:
     tree_drag = true
     tree_pan += e.relative
     tree_canvas.position = tree_pan
+    place_heads()
     tree_focus("")
   else:
-   view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hit or away else Control.CURSOR_ARROW
-   tree_focus(hit if hit else away)
+   view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hit else Control.CURSOR_ARROW
+   tree_focus(hit)
  elif e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
   if e.pressed: scale_tree(tree_zoom * (1.14 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.14), e.position)
  elif e.pressed:
@@ -3475,7 +3479,6 @@ func tree_input(e, view):
   if click and hit:
    if (tree_sel == hit or e.button_index == MOUSE_BUTTON_RIGHT) and hit not in sim.p.tech: learn_tech(hit)
    else: select_tech(hit)
-  elif click and away and e.button_index == MOUSE_BUTTON_LEFT: find_tech(away)
 
 func scale_tree(value, mid):
  var old = tree_zoom
@@ -3483,6 +3486,7 @@ func scale_tree(value, mid):
  tree_pan = mid - (mid - tree_pan) * (tree_zoom / old)
  tree_canvas.scale = Vector2.ONE * tree_zoom
  tree_canvas.position = tree_pan
+ place_heads()
 
 func show_detail(name):
  if not is_instance_valid(tree_dialog): return
@@ -3493,8 +3497,9 @@ func draw_links(canvas, p):
  if canvas != tree_canvas: return
  var focus = tree_hover if tree_hover else tree_sel
  for lane in tree_map.lanes:
-  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("1c525a30" if lane[0] % 2 else "0c2c3430"))
-  canvas.draw_line(Vector2(lane[1] + 16, 36), Vector2(lane[1] + lane[2] - 16, 36), ui.LINE, 1.0)
+  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450") if lane[0] == tree_age else Color("1c525a30" if lane[0] % 2 and tree_age < 0 else "0c2c3430"))
+  # The boundary between one age and the next.
+  if lane[1] > 0: canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.55), 2.0)
  for name in tree_cards:
   var n = sim.lore.nodes[name]
   if name == tree_hover:
@@ -3506,9 +3511,14 @@ func draw_links(canvas, p):
    var a = tree_cards[src][0].position + Vector2(64, 32)
    var active_link = name == focus or src == focus
    if k > 0:
-    if active_link: canvas.draw_dashed_line(a, b, ui.SEA, 2.0, 6.0)
+    if [src, name] in tree_map.get("threads", []):
+     # The way on from a discovery that is nobody's first requirement.
+     var turn = b.x - sim.lore.COLUMN * 0.5 + 24
+     var tone = ui.PALE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
+     for leg in [[a, Vector2(turn, a.y)], [Vector2(turn, a.y), Vector2(turn, b.y)], [Vector2(turn, b.y), b]]: canvas.draw_dashed_line(leg[0], leg[1], tone, 2.0, 7.0)
+    elif active_link: canvas.draw_dashed_line(a, b, ui.SEA, 2.0, 6.0)
     continue
-   var col = ui.PALE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("2f6a6d")))
+   var col = ui.PALE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
    if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
    var x = a.x + sim.lore.COLUMN * 0.5 - 32
    canvas.draw_polyline(PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b]), col, 2.0, true)
@@ -3531,7 +3541,7 @@ func zoom_tree(step):
 
 func select_tech(name):
  tree_sel = name
- if tree_age >= 0 and sim.lore.nodes[name].age != tree_age: tree_age = sim.lore.nodes[name].age
+ if tree_age >= 0 and sim.lore.nodes[name].age != tree_age and not (tree_map and tree_map.pos.has(name)): tree_age = sim.lore.nodes[name].age
  rebuild()
 
 func tree_text_height(label):

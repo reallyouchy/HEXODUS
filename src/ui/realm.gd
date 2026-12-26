@@ -191,7 +191,6 @@ class Chamber extends Control:
  ## The hall seen from its gallery: tiers of desks in two facing halves, stepped aisles between them, and the dais.
  var spots = []
  var rings = [[], []]
- var spans = [PI * 0.25, PI * 0.25]
  var ui
  const GAP = 0.11
  const WOOD = Color("6b4527")
@@ -199,13 +198,33 @@ class Chamber extends Control:
  const GOLD = Color("d9b36c")
  ## Among the stars the hall is a station: two banks of floating platforms round a light that holds the galaxy.
  var space = false
- ## One half circle, parted down the middle: peoples fill the left of it, city states the right.
- func middle(side): return PI + spans[0] if side == 0 else TAU - spans[1]
+ ## A horseshoe, parted down the middle: peoples fill the left of it, city states the right. Each tier curves from the
+ ## aisle to the side of the hall and then runs straight down to the wall at the bottom.
+ const DROP = 122.0
+ const BEND = PI * 0.5 - GAP
+ static func reach(r): return BEND * r + DROP
+ ## A place on a tier, so many paces from the aisle.
+ func pace(side, r, s):
+  var way = -1.0 if side == 0 else 1.0
+  if s > BEND * r: return heart() + Vector2(way * r, s - BEND * r)
+  return heart() + Vector2.from_angle(PI * 1.5 + way * (GAP + s / r)) * r
+ func tier(side, r, c, w):
+  var line = PackedVector2Array()
+  for k in 61: line.append(pace(side, r, BEND * r * k / 60.0))
+  line.append(pace(side, r, reach(r)))
+  draw_polyline(line, c, w, true)
  func heart(): return Vector2(size.x / 2.0, size.y - 128.0)
- func half(mid, r, c):
-  var shape = PackedVector2Array()
+ func half(mid, r, c, down = DROP):
+  var shape = PackedVector2Array([mid + Vector2(-r, down)])
   for k in 97: shape.append(mid + Vector2.from_angle(PI + PI * k / 96.0) * r)
+  shape.append(mid + Vector2(r, down))
   draw_colored_polygon(shape, c)
+ ## The wall, all the way round.
+ func wall(mid, r, c, w, down = DROP):
+  var line = PackedVector2Array([mid + Vector2(-r, down)])
+  for k in 161: line.append(mid + Vector2.from_angle(PI + PI * k / 160.0) * r)
+  line.append(mid + Vector2(r, down))
+  draw_polyline(line, c, w, true)
  func _draw():
   var mid = heart()
   var wide = size.x / 2.0 - 4.0
@@ -216,39 +235,38 @@ class Chamber extends Control:
    return
   # The outer wall, panelled in wood, with a pilaster every few steps.
   half(mid, wide, DARK)
-  draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), WOOD, 9.0, true)
-  draw_line(mid - Vector2(wide, -5), mid + Vector2(wide, 5), Color(GOLD, 0.7), 1.5, true)
-  draw_arc(mid, wide - 7, PI, TAU, 160, WOOD, 11.0, true)
+  wall(mid, wide - 7, WOOD, 11.0)
   for k in 49:
    var u = Vector2.from_angle(PI + PI * k / 48.0)
    draw_line(mid + u * (wide - 13), mid + u * (wide - 2), Color(GOLD, 0.55) if k % 4 == 0 else DARK, 3.0 if k % 4 == 0 else 1.5, true)
-  half(mid, wide - 14, Color("101f44"))
+  for y in range(12, int(DROP), 18):
+   for x in [-1, 1]: draw_line(mid + Vector2(x * (wide - 13), y), mid + Vector2(x * (wide - 2), y), DARK, 1.5, true)
+  # A floor of polished boards, laid round the dais.
+  half(mid, wide - 14, Color("5b3d27"))
+  for k in range(130, int(wide) - 16, 22): wall(mid, k, Color("4a301e"), 1.5)
   for side in 2:
-   var a0 = middle(side) - spans[side] + GAP
-   var a1 = middle(side) + spans[side] - GAP
    var n = rings[side].size()
    for k in n:
     var r = rings[side][k][0]
     var px = rings[side][k][1]
     # Each tier is a step higher than the one before it, so it catches more light and drops a shadow inward.
     var floor_tint = Color("1f2d4e").lerp(Color("3a4f7c"), float(n - k) / n)
-    draw_arc(mid, r, a0, a1, 120, floor_tint, px * 2.0 + 26.0, true)
-    draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(0, 0, 0, 0.34), 7.0, true)
-    # One long desk, curving with the tier.
-    draw_arc(mid, r - px - 13.0, a0, a1, 120, DARK, 7.0, true)
-    draw_arc(mid, r - px - 7.0, a0, a1, 120, WOOD, 11.0, true)
-    draw_arc(mid, r - px - 2.0, a0, a1, 120, Color("a9794a"), 1.5, true)
-    draw_arc(mid, r - px - 12.0, a0, a1, 120, Color(GOLD, 0.6), 1.2, true)
-    for e in [a0, a1]:
-     var u = Vector2.from_angle(e)
-     draw_line(mid + u * (r - px - 16), mid + u * (r - px - 1), Color("8a5d36"), 5.0, true)
+    tier(side, r, floor_tint, px * 2.0 + 28.0)
+    tier(side, r - px - 19.0, Color(0, 0, 0, 0.34), 7.0)
+    # One long desk, following the tier.
+    tier(side, r - px - 13.0, DARK, 7.0)
+    tier(side, r - px - 7.0, WOOD, 11.0)
+    tier(side, r - px - 2.0, Color("a9794a"), 1.5)
+    tier(side, r - px - 12.0, Color(GOLD, 0.6), 1.2)
+    draw_line(pace(side, r - px - 16, 0), pace(side, r - px - 1, 0), Color("8a5d36"), 5.0, true)
   # Carpeted stairs run down between the halves to the floor of the hall.
-  for e in [PI + 2.0 * spans[0]]:
-   var u = Vector2.from_angle(e)
+  for u in [Vector2.UP]:
    var over = u.orthogonal()
    draw_line(mid + u * 104, mid + u * (wide - 14), Color("6d2a2a"), 26.0, true)
    for k in range(108, int(wide) - 16, 11): draw_line(mid + u * k - over * 13, mid + u * k + over * 13, Color(0, 0, 0, 0.28), 2.0, true)
    for x in [-14, 14]: draw_line(mid + u * 104 + over * x, mid + u * (wide - 14) + over * x, Color(GOLD, 0.8), 1.5, true)
+  draw_line(mid + Vector2(-wide, DROP), mid + Vector2(wide, DROP), WOOD, 9.0, true)
+  draw_line(mid + Vector2(-wide, DROP + 5), mid + Vector2(wide, DROP + 5), Color(GOLD, 0.7), 1.5, true)
   # The dais.
   draw_circle(mid, 116, Color(0, 0, 0, 0.3), true, -1.0, true)
   draw_circle(mid, 110, WOOD, true, -1.0, true)
@@ -270,39 +288,35 @@ class Chamber extends Control:
  func station(mid, wide):
   var glow = Color("66e6ff")
   half(mid, wide, Color("060a18"))
-  draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), Color("8fa3c8"), 2.0, true)
+  draw_line(mid + Vector2(-wide, DROP), mid + Vector2(wide, DROP), Color("8fa3c8"), 2.0, true)
   # Stars through the glass floor.
   var rng = RandomNumberGenerator.new()
   rng.seed = 7
   for k in 260:
    var at = mid + Vector2.from_angle(PI + rng.randf() * PI) * sqrt(rng.randf()) * (wide - 16)
+   if k % 4 == 0: at = mid + Vector2(rng.randf_range(16 - wide, wide - 16), rng.randf() * DROP)
    draw_circle(at, rng.randf_range(0.4, 1.5), Color(Color("cfe4ff").lerp(Color("ffdcb0"), rng.randf()), rng.randf_range(0.25, 0.9)))
   # The hull: plated metal with lamps set in it.
-  draw_arc(mid, wide - 7, PI, TAU, 180, Color("2b3550"), 14.0, true)
-  draw_arc(mid, wide - 1, PI, TAU, 180, Color("8fa3c8"), 1.5, true)
-  draw_arc(mid, wide - 14, PI, TAU, 180, Color(glow, 0.8), 1.5, true)
+  wall(mid, wide - 7, Color("2b3550"), 14.0)
+  wall(mid, wide - 1, Color("8fa3c8"), 1.5)
+  wall(mid, wide - 14, Color(glow, 0.8), 1.5)
   for k in 61:
    var u = Vector2.from_angle(PI + PI * k / 60.0)
    if k % 5: draw_line(mid + u * (wide - 12), mid + u * (wide - 3), Color("10172a"), 1.5, true)
    else: draw_circle(mid + u * (wide - 7), 2.6, glow, true, -1.0, true)
   for side in 2:
-   var a0 = middle(side) - spans[side] + GAP
-   var a1 = middle(side) + spans[side] - GAP
    var tone = [glow, Color("c79bff")][side]
    for ring in rings[side]:
     var r = ring[0]
     var px = ring[1]
     # A bank of platforms: glass deck, lit edge, and the shadow of the gulf under it.
-    draw_arc(mid, r, a0, a1, 120, Color("1a2645d8"), px * 2.0 + 18.0, true)
-    draw_arc(mid, r + px + 9.0, a0, a1, 120, Color(tone, 0.35), 1.2, true)
-    draw_arc(mid, r - px - 9.0, a0, a1, 120, Color(tone, 0.95), 2.4, true)
-    draw_arc(mid, r - px - 13.0, a0, a1, 120, Color(tone, 0.16), 7.0, true)
-    for e in [a0, a1]:
-     var u = Vector2.from_angle(e)
-     draw_line(mid + u * (r - px - 9), mid + u * (r + px + 9), Color(tone, 0.8), 2.0, true)
+    tier(side, r, Color("1a2645d8"), px * 2.0 + 18.0)
+    tier(side, r + px + 9.0, Color(tone, 0.35), 1.2)
+    tier(side, r - px - 9.0, Color(tone, 0.95), 2.4)
+    tier(side, r - px - 13.0, Color(tone, 0.16), 7.0)
+    draw_line(pace(side, r - px - 9, 0), pace(side, r + px + 9, 0), Color(tone, 0.8), 2.0, true)
   # Bridges of light cross the gulf between the two banks.
-  for e in [PI + 2.0 * spans[0]]:
-   var u = Vector2.from_angle(e)
+  for u in [Vector2.UP]:
    var over = u.orthogonal()
    draw_line(mid + u * 112, mid + u * (wide - 15), Color(glow, 0.13), 24.0, true)
    for x in [-12, 12]: draw_line(mid + u * 112 + over * x, mid + u * (wide - 15) + over * x, Color(glow, 0.75), 1.4, true)
@@ -324,7 +338,7 @@ class Chamber extends Control:
   var row = s[1]
   var px = s[2]
   var officer = s.size() > 4
-  var out = Vector2.UP if officer else (pt - mid).normalized()
+  var out = Vector2.UP if officer else ((pt - mid).normalized() if pt.y < mid.y else Vector2(signf(pt.x - mid.x), 0))
   var over = out.orthogonal()
   # The chair, seen from straight above: an even rim round whoever sits in it, on the very same centre.
   var rim = px + maxf(4.0, px * 0.12)
@@ -365,6 +379,8 @@ class Chamber extends Control:
   # A nameplate stands on the desk, wherever there is room to read it.
   if s.size() < 5 and px >= 25.0 and row.get("name", ""):
    var f = 11 if px >= 32.0 else 10
+   # A long name is written smaller rather than cut short.
+   while f > 6 and ui.BODY.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, f).x + 6 > px * 2.3: f -= 1
    var w = minf(px * 2.3, ui.BODY.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, f).x + 10)
    var at = pt + Vector2(0, px - 3)
    draw_rect(Rect2(at - Vector2(w / 2, 0), Vector2(w, f + 5)), Color("f0e6cd"))
@@ -444,8 +460,8 @@ static func council(app):
  if stars:
   ui.txt(d, "Hold many star systems", 8, 34, 300, 22, 13, ui.MUTED)
   ui.txt(d, "Hold a single star system", 916, 34, 300, 22, 13, ui.MUTED, false, 2)
- ui.txt(d, "Click a face to speak.\nAn empty circle is someone you have not met.", 8, wide - 50, 280, 60, 14, ui.MUTED, false, 0, true)
- ui.btn(d, "Intelligence   ·   %d agents" % sc.agents(sim, p), 976, wide - 36, 240, 36, app.open.bind("Intelligence"), 0)
+ ui.txt(d, "Click a face to speak.\nAn empty circle is someone you have not met.", 8, 56 if stars else 38, 230, 60, 13, ui.MUTED, false, 0, true)
+ ui.btn(d, "Intelligence   ·   %d agents" % sc.agents(sim, p), 8, 122 if stars else 104, 200, 34, app.open.bind("Intelligence"), 0)
  for k in 5:
   ui.txt(d, "●", 1100, 62 + k * 23, 20, 24, 18, TIES[k][1])
   ui.txt(d, TIES[k][0], 1122, 62 + k * 23, 100, 24, 14, ui.TEXT)
@@ -610,7 +626,7 @@ static func plate(sim, id):
 
 ## The rows that let everyone sit with the largest faces: [[radius, half a face, seats]], outermost first. Each row
 ## holds its share by length, so none is left half empty.
-static func rows_for(n, outer, arc, most = 44):
+static func rows_for(n, outer, most = 44):
  for px in range(most, 8, -1):
   var step = px * 2.0 + 28.0
   var radii = []
@@ -618,15 +634,15 @@ static func rows_for(n, outer, arc, most = 44):
   var r = outer - px - 6.0
   while r - px - 20.0 > 118.0:
    radii.append(r)
-   room += maxi(1, int(arc * r / (px * 2.0 + 18.0)))
+   room += maxi(1, int((Chamber.reach(r) - 14.0) / (px * 2.0 + 18.0)))
    if room >= n: break
    r -= step
   if room < n: continue
-  var length = radii.reduce(func(a, b): return a + b, 0.0)
+  var length = radii.reduce(func(a, b): return a + Chamber.reach(b), 0.0)
   var out = []
   var left = n
   for k in radii.size():
-   var here = left if k == radii.size() - 1 else mini(left, roundi(n * radii[k] / length))
+   var here = left if k == radii.size() - 1 else mini(left, roundi(n * Chamber.reach(radii[k]) / length))
    out.append([radii[k], float(px), maxi(1, here)])
    left -= here
   return out
@@ -681,22 +697,19 @@ static func seat_all(app, hall, benches, c, open):
   if yes and id != sim.active and id < sim.statecraft.FAR and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75)
  var sides = [civs, states].map(func(w): return w.filter(func(i): return i not in officers))
  # The aisle always runs down the middle, however many sit on either side.
- hall.spans = [PI * 0.25, PI * 0.25]
- var arcs = hall.spans.map(func(v): return 2.0 * (v - hall.GAP - 0.03))
- var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0, arcs[side], most)
+ var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0, most)
  # Both halves seat faces of one size, so that their tiers meet across the aisle, unless one side is so much fuller
  # that the other would stand half empty.
  var one = int(minf(rows.call(0, 44)[0][1], rows.call(1, 44)[0][1]))
  for side in 2:
   var who = sides[side]
-  var arc = arcs[side]
   hall.rings[side] = rows.call(side, one if rows.call(side, 44)[0][1] < one * 1.5 else 44)
   var n = 0
   for ring in hall.rings[side]:
    for j in mini(ring[2], who.size() - n):
     # Read from the wall toward the middle aisle on the left, and on from it on the right.
-    var a = ((j + 0.5) / ring[2] - 0.5) * arc
-    place.call(who[n], mid + Vector2.from_angle(hall.middle(side) + a) * ring[0], ring[1])
+    var step = (hall.reach(ring[0]) - 14.0) / ring[2]
+    place.call(who[n], hall.pace(side, ring[0], 7.0 + step * (j + 0.5 if side else ring[2] - j - 0.5)), ring[1])
     n += 1
  for j in 2:
   var pt = mid + Vector2(0, -44 + 84 * j)

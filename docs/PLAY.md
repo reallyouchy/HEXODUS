@@ -4,9 +4,14 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
-## New in 0.45.1
+## New in 0.45.2
 
-- **Knowledge.** On the page of each age, every discovery shows its first requirement and one it leads to: by a line when both are on the page, and otherwise by a line of words above or below it. Click the words to go there. Fourteen discoveries that led nowhere now lead on, and only Universal Law ends the tree.
+- **Knowledge.** The page of each age now shows the ages around it as well, each in columns of its own with a line at the boundary and its name along the top. Every discovery has a line from its first requirement and a line to one it leads to, and both are full cards wherever they stand. Drag down for the rest of a long page, or press Fit to see all of it.
+- **The council.** The tiers run all the way down to the wall at the bottom of the hall, which leaves room for larger faces. The floor is laid with boards. Long names are written smaller rather than cut short.
+
+## 0.45.1
+
+- **Knowledge.** Discoveries that led nowhere now lead on, and only Universal Law ends the tree.
 - **The council.** The aisle runs down the middle however many peoples there are.
 
 ## 0.45.0  •  Barbarians, banks and clear skies

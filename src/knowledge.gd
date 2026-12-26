@@ -301,12 +301,13 @@ func pack(names, from, kids, column):
   out.heads.append(y + shift)
  return out
 
-func layout(_known = []):
+## On the page of one age ("age_shown") only the lines that are drawn move a card right, and the other ages stand closer.
+func layout(names = order, age_shown = -1, threads = []):
  var kids = {}
  var roots = []
  var sub = {}
  var widths = {}
- for name in order:
+ for name in names:
   var n = nodes[name]
   var parent = n.needs[0] if n.needs else ""
   kids[name] = []
@@ -314,6 +315,7 @@ func layout(_known = []):
   else: roots.append(name)
   var depth = 0
   for dep in n.needs:
+   if age_shown >= 0 and dep != parent and [dep, name] not in threads: continue
    if sub.has(dep) and nodes[dep].age == n.age: depth = maxi(depth, sub[dep] + 1)
   sub[name] = depth
   widths[n.age] = maxi(widths.get(n.age, 0), depth + 1)
@@ -322,7 +324,8 @@ func layout(_known = []):
  var x = 0.0
  for age in widths:
   starts[age] = x
-  var width = widths[age] * COLUMN + GAP
+  var gap = GAP if age_shown < 0 or age == age_shown else 0.0
+  var width = widths[age] * COLUMN + gap
   lanes.append([age, x, width])
   x += width
  # Every branch is drawn as close to its neighbours as its own outline allows, column by column.
@@ -341,7 +344,7 @@ func layout(_known = []):
  var count = rows.values().max() + 1.0
  var pos = {}
  for name in sub:
-  pos[name] = Vector2(starts[nodes[name].age] + GAP / 2.0 + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
+  pos[name] = Vector2(starts[nodes[name].age] + (GAP / 2.0 if age_shown < 0 or nodes[name].age == age_shown else 0.0) + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
  return {"pos": pos, "lanes": lanes, "size": Vector2(x, 48 + ROW * count)}
 
 ## The discovery a card points on to: one that grows straight from it when there is one, otherwise any that asks for it.
@@ -350,55 +353,23 @@ func onward(name):
  var next = leads_to(name)
  return next[0] if next else ""
 
-## One age by itself: columns by what builds on what, no more than five discoveries tall. Where the first
-## requirement or the one it leads to has no line on the page, "near" names it: [name, place, card, onward?].
-const TIER = 142.0
+## One age with its nearest kin: each of its discoveries, the first requirement of each and one that each leads to.
+## Kin from other ages stand in the columns of their own age. "threads" are the ways on that are not a first requirement.
 func page(age):
- var sub = {}
- var columns = {}
- for name in order:
-  if nodes[name].age != age: continue
-  var depth = 0
-  for dep in nodes[name].needs: if sub.has(dep): depth = maxi(depth, sub[dep] + 1)
-  sub[name] = depth
-  if not columns.has(depth): columns[depth] = []
-  columns[depth].append(name)
- var pos = {}
- var at = {}
- var x = 0
- var most = 1
- for depth in columns: most = maxi(most, mini(5, columns[depth].size()))
- for depth in columns.size():
-  var list = columns[depth]
-  # Each stands as near as it can to what it grew from.
-  var pull = {}
-  for i in list.size():
-   var from = nodes[list[i]].needs.filter(func(k): return at.has(k)).map(func(k): return at[k])
-   pull[list[i]] = from.reduce(func(a, b): return a + b, 0.0) / from.size() if from else i * most / float(list.size())
-  var files = ceili(list.size() / 5.0)
-  var tall = ceili(list.size() / float(files))
-  # Whatever has a line back stands to the left of its column and whatever has a line on to the right, so lines run clear.
-  var lean = {}
-  for name in list: lean[name] = int(columns.has(depth + 1) and columns[depth + 1].any(func(o): return nodes[o].needs[0] == name)) - int(nodes[name].needs.size() > 0 and at.has(nodes[name].needs[0]))
-  list.sort_custom(func(a, b): return lean[a] < lean[b] or lean[a] == lean[b] and pull[a] < pull[b])
-  var shelves = []
-  for i in files:
-   var shelf = list.slice(i * tall, (i + 1) * tall)
-   shelf.sort_custom(func(a, b): return pull[a] < pull[b])
-   shelves.append_array(shelf)
-  list = shelves
-  for i in list.size():
-   var row = i % tall + (most - tall) * 0.5
-   at[list[i]] = row
-   pos[list[i]] = Vector2(GAP / 2.0 + (x + int(i / float(tall)) + 0.5) * COLUMN - 32, 62 + TIER * row)
-  x += files
- var near = []
- for name in pos:
-  var from = nodes[name].needs[0] if nodes[name].needs else ""
-  if from and not pos.has(from): near.append([from, pos[name], name, false])
+ var own = order.filter(func(k): return nodes[k].age == age)
+ var shown = {}
+ var threads = []
+ for name in own:
+  shown[name] = true
+  if nodes[name].needs: shown[nodes[name].needs[0]] = true
   var next = onward(name)
-  if next and not pos.keys().any(func(o): return nodes[o].needs and nodes[o].needs[0] == name): near.append([next, pos[name], name, true])
- return {"pos": pos, "near": near, "lanes": [[age, 0.0, x * COLUMN + GAP]], "size": Vector2(x * COLUMN + GAP, 56 + TIER * most)}
+  if not next or own.any(func(o): return nodes[o].needs and nodes[o].needs[0] == name): continue
+  shown[next] = true
+  if nodes[next].needs[0] != name: threads.append([name, next])
+ var out = layout(order.filter(func(k): return shown.has(k)), age, threads)
+ out.age = age
+ out.threads = threads
+ return out
 
 func suggest(sim, f):
  var ctx = context(sim, f)
