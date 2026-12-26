@@ -1,0 +1,472 @@
+extends RefCounted
+## Craft of the three ages beyond the planet, how far they reach, the way they find, what they fight and what they take.
+## A body, a star system or a galaxy is to a fleet what a tile is to a regiment.
+
+## Laid out as units are on the ground: discovery, work, power, range, moves, material, look, domain, then the age and what it is for.
+const CRAFT = {
+"Mass driver barge": ["Megastructural Engineering", 118, 88, 9, 4, "Components", "monitor", "Space", "planetary", "Siege. Strikes from another world without being struck back"],
+"Pathfinder": ["Interstellar Propulsion", 70, 20, 5, 14, "Components", "skirmisher", "Space", "stellar", "Scout. Surveys every star it stops at"],
+"Colony ark": ["Engineered Biospheres", 130, 0, 0, 6, "Components", "liner", "Space", "stellar", "Settles a star system with a world that can live, and brings twice the people"],
+"Rift scout": ["Black Hole Singularity", 140, 44, 6, 14, "Components", "corvette", "Space", "galactic", "Scout. Charts every galaxy it stops at"],
+"Galaxy seeder": ["Black Hole Singularity", 230, 0, 0, 7, "Components", "liner", "Space", "galactic", "Settles a whole galaxy"],
+"Void dreadnought": ["Dark Energy", 320, 196, 10, 6, "Components", "warship", "Space", "galactic", "Siege. Breaks whatever holds a galaxy, from the next one over"]}
+## Which age the craft known from the ground belong to.
+const AGES = {"Orbital fleet": "planetary", "Orbital interceptor": "planetary", "Warp frigate": "stellar", "Escort corvette": "stellar", "Star cruiser": "stellar", "Siege monitor": "stellar", "Battle station": "stellar", "Phase skirmisher": "galactic", "Heavy line ship": "galactic"}
+const ORDER = ["planetary", "stellar", "galactic"]
+const YARD = {"planetary": "Orbital shipyard", "stellar": "Stellar shipyard", "galactic": "Galactic shipyard"}
+## Works that shoot back, by age.
+const GUARDS = {"Orbital battery": 90.0, "Bastion": 160.0, "Void bastion": 280.0}
+
+static func weapon(sim, k): return sim.Doom.ARMS.has(k)
+static func spec(sim, k):
+ if sim.UNITS.has(k): return sim.UNITS[k]
+ if CRAFT.has(k): return CRAFT[k]
+ var row = sim.Doom.ARMS[k]
+ return [row[1], 60 + 20 * row[2].Components, 0, 0, 4, "Components", "weapon", "Weapon", row[0], row[5]]
+static func age(sim, k): return AGES.get(k, spec(sim, k)[8] if not sim.UNITS.has(k) else "planetary")
+static func settler(s): return s.unit.kind in ["Settler", "Colony ark", "Galaxy seeder"]
+static func warship(sim, s): return spec(sim, s.unit.kind)[2] > 0
+static func label(sim, k): return sim.title(k)
+
+## Everything a yard of this age can lay down. The merchant and the settler go up from any place where your people live.
+static func roster(sim, f, scale):
+ var out = ["Merchant", "Settler"]
+ for k in AGES.keys() + CRAFT.keys(): if age(sim, k) == scale and sim.has(spec(sim, k)[0], f): out.append(k)
+ out.sort_custom(func(a, b): return spec(sim, a)[1] < spec(sim, b)[1])
+ return out
+static func arsenal(sim, scale): return sim.Doom.ARMS.keys().filter(func(k): return sim.Doom.ARMS[k][0] == scale)
+
+static func build_check(sim, f, k, place, scale):
+ var R = sim.Realms
+ if weapon(sim, k) and sim.Doom.ARMS[k][0] != scale: return "Not made on this map"
+ var need = spec(sim, k)[0]
+ if k not in ["Merchant", "Settler"] and not sim.has(need, f): return "Requires " + need
+ if k in ["Merchant", "Settler"] and (R.home(sim, place) or sim.Townships.lived(sim, f, scale, place)): return ""
+ if YARD[scale] not in R.stands(f, place): return "Needs a%s %s here" % ["n" if scale == "planetary" else "", YARD[scale].to_lower()]
+ return ""
+
+# ---- distances, reach and the way from one place to another
+
+static func bodies(sky):
+ var out = [sky.key]
+ for b in sky.bodies:
+  out.append(b.name)
+  for m in b.moons: out.append(m.name)
+ return out
+
+static func places(sim, scale, near):
+ match scale:
+  "planetary": return bodies(sim.sky_of(near))
+  "stellar": return sim.galaxy.systems.map(func(s): return s.name)
+ return sim.cosmos.galaxies.filter(func(g): return not sim.Doom.ruin(sim, g.name)).map(func(g): return g.name)
+
+## Where a place lies: thousands of light years between stars, megaparsecs between galaxies, and among worlds the same
+## drawn-in distances the map shows.
+static func where(sim, scale, place):
+ match scale:
+  "planetary":
+   var sky = sim.sky_of(place)
+   if place == sky.key: return Vector3.ZERO
+   var host = sky.parent_of(place)
+   var b = host if host else sky.find(place)
+   if b == null: return Vector3.ZERO
+   var v = sky.position(b, sim.turn)
+   v = v.normalized() * (1.6 + 4.6 * sqrt(v.length()))
+   return Vector3(v.x, 0.0, v.y)
+  "stellar": return sim.galaxy.systems[maxi(0, sim.galaxy.find(place))].pos / 1000.0
+ return sim.cosmos.galaxies[maxi(0, sim.cosmos.find(place))].pos
+
+## How far one leg can go.
+static func leap(sim, s):
+ var v = spec(sim, s.unit.kind)[4]
+ return {"planetary": 13.0 + v, "stellar": 6.0 + 0.35 * v, "galactic": 26.0 + 2.0 * v}[s.scale]
+
+## Turns one leg takes.
+static func leg(sim, f, s, a, b, d = -1.0):
+ var R = sim.Realms
+ if d < 0.0 and s.scale != "planetary": d = where(sim, s.scale, a).distance_to(where(sim, s.scale, b))
+ match s.scale:
+  "planetary": return maxi(1, sim.sky_of(b).transfer(b, sim.turn, a)[0] - int(R.has(f, "Fuel depot")) - int("Lunar port" in f.projects) - int("Spacewalk" in f.projects and R.speed(sim, s) > 5))
+  "stellar": return maxi(1, ceili(d / (0.45 * R.speed(sim, s)) * (0.5 if R.has(f, "Pulsar clock") else 1.0)))
+ return maxi(1, ceili(d / (2.0 * R.speed(sim, s))))
+
+## Everywhere the next leg could end.
+static func within(sim, s):
+ if s.to: return []
+ var far = leap(sim, s)
+ var from = where(sim, s.scale, s.at)
+ return places(sim, s.scale, s.at).filter(func(k): return k != s.at and where(sim, s.scale, k).distance_to(from) <= far)
+
+## The quickest way there, stop by stop, as [[place, turns so far], ...]. No leg is longer than the craft can go. Where
+## no such way exists it jumps blind, which takes twice as long.
+static func way(sim, f, s, goal):
+ if goal == s.at: return []
+ var all = places(sim, s.scale, s.at)
+ if goal not in all: return []
+ var far = leap(sim, s)
+ var spots = {}
+ for k in all: spots[k] = where(sim, s.scale, k)
+ var time = {s.at: 0}
+ var back = {}
+ var open = {s.at: true}
+ var shut = {}
+ while open:
+  var a = ""
+  for k in open: if a == "" or time[k] < time[a]: a = k
+  if a == goal: break
+  open.erase(a)
+  shut[a] = true
+  for b in all:
+   if shut.has(b) or spots[a].distance_to(spots[b]) > far: continue
+   var t = time[a] + leg(sim, f, s, a, b, spots[a].distance_to(spots[b]))
+   if not time.has(b) or t < time[b]:
+    time[b] = t
+    back[b] = a
+    open[b] = true
+ if not back.has(goal): return [[goal, 2 * leg(sim, f, s, s.at, goal)]]
+ var out = []
+ var k = goal
+ while k != s.at:
+  out.push_front([k, time[k]])
+  k = back[k]
+ return out
+
+static func fuel(sim, s, legs): return sim.Realms.fare(s) + legs - 1
+
+static func send_check(sim, f, s, goal, path = null):
+ var R = sim.Realms
+ if s.has("route"): return "Close its trade route first"
+ if s.to: return "Already under way"
+ if goal == s.at: return "Already there"
+ if s.scale == "planetary" and R.kind(sim, "planetary", goal) not in ["Home", "Moon", "Star"] and not sim.has("Reusable Heavy-Lift Spacecraft", f): return "Requires Reusable Heavy-Lift Spacecraft"
+ if s.scale == "planetary" and sim.sky_of(goal) != sim.sky_of(s.at): return "In another star system. Leave for the stars first"
+ if not R.open(sim, f, s.scale): return {"planetary": "Complete the Moon landing first", "stellar": "Requires Interstellar Propulsion", "galactic": "Requires Black Hole Singularity"}[s.scale]
+ if R.kind(sim, s.scale, goal) in ["", "Void"]: return "Nothing to orbit there"
+ if path == null: path = way(sim, f, s, goal)
+ if path.is_empty(): return "No way there"
+ var m = R.money(s.scale)
+ if R.purse(sim, f, m, s.at) < fuel(sim, s, path.size()) and s.get("tank", 0) < path.size(): return "%d stop%s need %d %s. %s has %d" % [path.size(), "" if path.size() == 1 else "s", fuel(sim, s, path.size()), m.to_lower(), s.at, int(R.purse(sim, f, m, s.at))]
+ return ""
+
+static func send(sim, f, s, goal, strike = false):
+ var R = sim.Realms
+ var path = way(sim, f, s, goal)
+ var why = send_check(sim, f, s, goal, path)
+ if why: return why
+ # Fuel for the whole way comes from the store of the place left behind, which also fills the tank. Where there is none, the tank is what is left.
+ var m = R.money(s.scale)
+ var bill = fuel(sim, s, path.size())
+ if R.purse(sim, f, m, s.at) >= bill:
+  R.charge(sim, f, m, bill, s.at)
+  while s.get("tank", 0) < 3 and R.purse(sim, f, m, s.at) >= R.fare(s) * 3:
+   R.charge(sim, f, m, R.fare(s), s.at)
+   s.tank = s.get("tank", 0) + 1
+ else: s.tank -= path.size()
+ s.erase("guard")
+ s.path = path.map(func(e): return [e[0], e[1] + sim.turn])
+ # Helium-3 burns hot enough to leave without waiting for a launch window.
+ var wait = 0
+ if s.scale == "planetary" and R.kind(sim, "planetary", s.at) == "Home":
+  wait = mini(2, sim.sky_of(goal).transfer(path[0][0], sim.turn, s.at)[1])
+  if wait and R.purse(sim, f, "Helium-3", s.at) >= 1:
+   R.charge(sim, f, "Helium-3", 1, s.at)
+   wait = 0
+ if wait: for e in s.path: e[1] += wait
+ if strike: s.strike = true
+ else: s.erase("strike")
+ depart(sim, s)
+ return ""
+
+static func depart(sim, s):
+ s.since = sim.turn
+ s.to = s.path[0][0]
+ s.due = maxi(sim.turn + 1, s.path[0][1])
+ s.path.pop_front()
+static func goal_of(s): return s.path.back()[0] if s.get("path", []) else s.to
+static func due_of(s): return s.path.back()[1] if s.get("path", []) else s.due
+
+## It stops at the next place on its way.
+static func halt(s):
+ s.path = []
+ s.erase("strike")
+
+static func arrive(sim, f, s):
+ var R = sim.Realms
+ s.at = s.to
+ s.to = ""
+ match s.scale:
+  "planetary": f.space.probed[s.at] = true
+  "stellar": f.stars.probed[s.at] = true
+  _:
+   if not f.stars.has("charted"): f.stars.charted = {}
+   if R.kind(sim, "galactic", s.at) == "Galaxy" and not f.stars.charted.has(s.at) and s.at != "Home galaxy": f.stars.charted[s.at] = sim.turn
+ # Nobody sails past an enemy who is waiting.
+ var met = foes(sim, f, s, s.at).any(func(e): return e.has("fleet"))
+ if s.get("path", []) and not met: return depart(sim, s)
+ if s.get("path", []): sim.log_event(f.id, "%s was stopped by the enemy at %s" % [sim.unit_name(s.unit), s.at])
+ else: sim.log_event(f.id, "%s reached %s" % [sim.unit_name(s.unit), s.at])
+ s.path = []
+ if s.get("strike", false):
+  s.erase("strike")
+  if strike_check(sim, f, s, s.at) == "": strike(sim, f, s, s.at)
+
+# ---- between the maps
+
+static func shift_check(sim, f, s, up):
+ var R = sim.Realms
+ if s.has("route"): return "Close its trade route first"
+ if s.to: return "Still under way"
+ var k = s.unit.kind
+ var free = R.trader(s) or settler(s)
+ if s.scale == "planetary":
+  if not up: return "Already among the worlds"
+  if not R.open(sim, f, "stellar"): return "Requires Interstellar Propulsion"
+  return "" if spec(sim, k)[7] == "Space" or free or weapon(sim, k) and age(sim, k) != "planetary" else "Only starships can cross between stars"
+ if s.scale == "stellar":
+  if not up: return "No worlds here to circle" if sim.sky(s.at).bodies.is_empty() else ""
+  if not R.open(sim, f, "galactic"): return "Requires Black Hole Singularity or Space Navigation"
+  return "" if free or age(sim, k) == "galactic" else "Only craft of the galactic age can leave the galaxy"
+ if up: return "There is nothing beyond"
+ return "" if s.at == "Home galaxy" else "Only the home galaxy can be entered"
+
+static func shift(sim, f, s, up):
+ var why = shift_check(sim, f, s, up)
+ if why: return why
+ s.erase("guard")
+ match s.scale:
+  "planetary":
+   s.at = sim.star_of(s.at)
+   s.scale = "stellar"
+  "stellar":
+   s.scale = "galactic" if up else "planetary"
+   s.at = "Home galaxy" if up else sim.sky(s.at).home_body()
+  _:
+   s.at = sim.galaxy.systems[sim.galaxy.home].name
+   s.scale = "stellar"
+ return ""
+
+# ---- fighting
+
+static func wage(sim, f, g, why):
+ if g.id in f.war: return
+ f.war.append(g.id)
+ if f.id not in g.war: g.war.append(f.id)
+ for e in [[f, g], [g, f]]: if e[0].has("allies"): e[0].allies.erase(e[1].id)
+ g.opinion[f.id] -= 30
+ sim.remember(g, f.id, 40.0, why)
+ sim.log_event(g.id, "%s began a war   ·   %s" % [sim.label(f.id), why])
+ sim.log_event(f.id, "You are at war with %s" % sim.label(g.id))
+
+## How far guns carry. Long guns reach the next world, star or galaxy.
+static func gun(sim, s):
+ var n = spec(sim, s.unit.kind)[3]
+ return {"planetary": 0.0 if n < 8 else n * 0.75, "stellar": 0.0 if n < 6 else n * 0.5, "galactic": 0.0 if n < 6 else n * 2.0}[s.scale]
+static func in_guns(sim, s, place):
+ if place == s.at: return true
+ var far = gun(sim, s)
+ return not s.to and far > 0.0 and place in places(sim, s.scale, s.at) and where(sim, s.scale, s.at).distance_to(where(sim, s.scale, place)) <= far
+
+static func holds(sim, g, scale, place):
+ if not g.has("realm") or sim.Realms.home(sim, place): return false
+ match scale:
+  "planetary": return g.space.sites.has(place) or not g.space.get("worlds", {}).get(place, {}).get("habitats", []).is_empty()
+  "stellar": return g.realm.claims.has(place) or g.stars.colonies.has(place)
+ return g.stars.get("galaxies", {}).has(place)
+
+## Fleets, works and people of those you are at war with, in the order they stand in the way.
+static func foes(sim, f, s, place):
+ var out = []
+ if s.to: return out
+ for id in f.war:
+  if id >= sim.players.size() or not sim.players[id].has("realm"): continue
+  var g = sim.players[id]
+  for x in sim.Realms.fleet_at(g, s.scale, place): out.append({"who": id, "fleet": x})
+  if out.is_empty() and sim.Realms.stands(g, place): out.append({"who": id, "works": sim.Realms.stands(g, place)})
+  if out.is_empty() and holds(sim, g, s.scale, place): out.append({"who": id, "town": true})
+ # An escort stands in front of what it guards.
+ out.sort_custom(func(a, b): return a.has("fleet") and b.has("fleet") and sim.Realms.might(sim, sim.players[a.who], a.fleet) > sim.Realms.might(sim, sim.players[b.who], b.fleet))
+ return out
+
+## Every place where this fleet could find an enemy it knows of.
+static func hostile(sim, f, s): return places(sim, s.scale, s.at).filter(func(k): return not foes(sim, f, s, k).is_empty())
+
+static func shield(sim, f, place):
+ var n = 0.0
+ for k in GUARDS: if k in sim.Realms.stands(f, place): n += GUARDS[k]
+ return n
+static func town_guard(sim, g, scale, place): return maxf(0.0, 30.0 + 9.0 * sim.Townships.people(sim, g, scale, place) - g.realm.get("siege", {}).get(place, 0.0))
+
+static func strike_check(sim, f, s, place):
+ if sim.Realms.trader(s): return "Merchants carry no guns"
+ if not warship(sim, s): return "Carries no guns"
+ if s.get("spent", -1) == sim.turn: return "This fleet has acted this turn"
+ if s.to: return "Still under way"
+ if not in_guns(sim, s, place): return "Out of range"
+ return "" if foes(sim, f, s, place) or place == s.at and s.scale == "stellar" and sim.Realms.natives(sim, f, place) else "No enemy there"
+
+## What a strike would come to, before anyone gives the order.
+static func odds(sim, f, s, place):
+ var R = sim.Realms
+ var all = foes(sim, f, s, place)
+ var mine = maxf(5.0, R.might(sim, f, s))
+ if all.is_empty():
+  var q = R.natives(sim, f, place)
+  return "Assault the %s   ·   strength %d against %d" % [q.name, mine, R.garrison(sim, f, q)] if q else ""
+ var foe = all[0]
+ var g = sim.players[foe.who]
+ var far = place != s.at
+ if foe.has("fleet"):
+  var theirs = maxf(5.0, R.might(sim, g, foe.fleet) * (1.3 if foe.fleet.get("guard", false) else 1.0) + shield(sim, g, place))
+  var deal = clampi(int(42.0 * mine / theirs * (0.7 if far else 1.0)), 8, 100)
+  var take = 0 if far or deal >= foe.fleet.unit.hp else clampi(int(32.0 * theirs / mine), 5, 90)
+  return "%s of %s   ·   they lose about %d HP, you lose about %d" % [sim.unit_name(foe.fleet.unit), sim.label(g.id), deal, take] + ("   ·   destroyed" if deal >= foe.fleet.unit.hp else "")
+ if foe.has("works"): return "Destroys one work of %s" % sim.label(g.id) + ("   ·   its battery fires back" if shield(sim, g, place) and not far else "")
+ return "Lays siege to the people of %s   ·   %d strength left" % [sim.label(g.id), town_guard(sim, g, s.scale, place)]
+
+## A fight out there. Both sides bleed by the ratio of their strength, and a battery fights for whoever built it.
+static func strike(sim, f, s, place):
+ var why = strike_check(sim, f, s, place)
+ if why: return why
+ var R = sim.Realms
+ s.spent = sim.turn
+ s.erase("guard")
+ var all = foes(sim, f, s, place)
+ if all.is_empty(): return R.assault(sim, f, s)
+ var foe = all[0]
+ var g = sim.players[foe.who]
+ var far = place != s.at
+ var mine = maxf(5.0, R.might(sim, f, s))
+ var guard = shield(sim, g, place)
+ if foe.has("works"):
+  # Nobody is home but the machines. The battery goes first.
+  var k = foe.works[0]
+  for q in GUARDS: if q in foe.works: k = q
+  if guard and not far: s.unit.hp -= clampi(int(28.0 * guard / mine), 8, 60)
+  if s.unit.hp <= 0: return R.lost(sim, f, s, "to the guns at " + place)
+  g.realm.built[place].erase(k)
+  if not far: R.put(sim, f, place, "Components", 1 + int(R.STRUCTURES[k][2] / 3.0))
+  sim.log_event(f.id, "%s destroyed at %s%s" % [k, place, "" if far else "   ·   salvage taken"])
+  sim.log_event(g.id, "%s destroyed your %s at %s" % [sim.label(f.id), k.to_lower(), place])
+  return ""
+ if foe.has("town"):
+  if not g.realm.has("siege"): g.realm.siege = {}
+  g.realm.siege[place] = g.realm.siege.get(place, 0.0) + mine * (0.3 if far else 0.45)
+  var left = town_guard(sim, g, s.scale, place)
+  s.flash = sim.turn
+  if left > 0.0 or far:
+   sim.log_event(f.id, "Siege of %s   ·   %d strength left" % [place, left])
+   sim.log_event(g.id, "%s is laying siege to %s" % [sim.label(f.id), place])
+   return ""
+  capture(sim, f, g, s.scale, place)
+  return ""
+ var x = foe.fleet
+ var theirs = maxf(5.0, R.might(sim, g, x) * (1.3 if x.get("guard", false) else 1.0) + guard)
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([sim.world.world_seed, sim.turn, s.unit.uid, x.unit.uid])
+ x.unit.hp -= clampi(int(42.0 * mine / theirs * (0.7 if far else 1.0) * rng.randf_range(0.8, 1.2)), 8, 100)
+ if x.unit.hp > 0 and not far: s.unit.hp -= clampi(int(32.0 * theirs / mine * rng.randf_range(0.8, 1.2)), 5, 90)
+ s.unit.xp = s.unit.get("xp", 0) + 3
+ s.unit.rank = maxi(s.unit.get("rank", 0), mini(5, int(s.unit.xp / 9.0)))
+ s.flash = sim.turn
+ x.flash = sim.turn
+ if x.unit.hp <= 0:
+  R.lost(sim, g, x, "to " + sim.label(f.id))
+  sim.honor(f, 5)
+  sim.log_event(f.id, "%s destroyed the enemy at %s" % [sim.unit_name(s.unit), place])
+ if s.unit.hp <= 0: R.lost(sim, f, s, "at " + place)
+ return ""
+
+## A place changes hands with its people, its stores and its towns.
+static func capture(sim, f, g, scale, place):
+ var bags = [[g.realm.claims, f.realm.claims], [g.realm.get("folk", {}), sim.Townships.folk(f)], [g.realm.get("stores", {}), stores(f)]]
+ match scale:
+  "planetary": bags += [[g.space.sites, f.space.sites], [g.space.get("worlds", {}), sim.worlds(f)]]
+  "stellar": bags += [[g.stars.colonies, f.stars.colonies]]
+  _: bags += [[g.stars.get("galaxies", {}), galaxies(f)]]
+ for e in bags: if e[0].has(place):
+  e[1][place] = e[0][place]
+  e[0].erase(place)
+ g.realm.get("siege", {}).erase(place)
+ if g.realm.has("yard"): g.realm.yard = g.realm.yard.filter(func(j): return j.place != place)
+ sim.honor(f, 20)
+ sim.log_event(f.id, "%s is yours" % place)
+ sim.log_event(g.id, "%s took %s" % [sim.label(f.id), place])
+
+static func stores(f):
+ if not f.realm.has("stores"): f.realm.stores = {}
+ return f.realm.stores
+static func galaxies(f):
+ if not f.stars.has("galaxies"): f.stars.galaxies = {}
+ return f.stars.galaxies
+
+# ---- settling stars and galaxies
+
+static func found_check(sim, f, s):
+ var R = sim.Realms
+ if not settler(s): return "Carries no settlers"
+ if s.to: return "Still under way"
+ if R.home(sim, s.at): return "Send them to another place first"
+ for o in sim.players: if o.id != f.id and holds(sim, o, s.scale, s.at): return "%s already holds this place" % sim.label(o.id)
+ match s.scale:
+  "planetary": return sim.settle_check(s)
+  "stellar":
+   if s.unit.kind == "Galaxy seeder": return "Meant for another galaxy"
+   if f.stars.colonies.has(s.at): return "Your people already live here"
+   var i = sim.galaxy.find(s.at)
+   if R.natives(sim, f, s.at): return "Another people lives here"
+   if sim.galaxy.systems[i].habitable < 1 and "Ringworld" not in R.stands(f, s.at): return "No world here can be lived on. A ringworld or seed ships would change that"
+  _:
+   if R.kind(sim, "galactic", s.at) != "Galaxy": return "Nothing is left here"
+   if galaxies(f).has(s.at): return "Your people already live here"
+   if R.node_of(sim, s.at) in R.state(f).hush: return "The Hush holds this cluster"
+ return ""
+
+static func found(sim, f, s):
+ var why = found_check(sim, f, s)
+ if why: return why
+ if s.scale == "stellar":
+  f.stars.colonies[s.at] = sim.turn
+  f.stars.probed[s.at] = true
+ else: galaxies(f)[s.at] = sim.turn
+ sim.Townships.folk(f)[s.at] = {"n": {"Settler": 2.0, "Colony ark": 4.0, "Galaxy seeder": 8.0}[s.unit.kind], "focus": "Balanced"}
+ f.realm.fleet.erase(s)
+ sim.honor(f, 10)
+ sim.log_event(f.id, "Your people settled " + s.at)
+ return ""
+
+# ---- how the computer peoples command theirs, once they are among the stars
+
+static func think(sim, f):
+ var R = sim.Realms
+ var r = R.state(f)
+ for s in r.fleet.duplicate():
+  if s.to or s not in r.fleet or s.has("route") or s.scale == "planetary" or weapon(sim, s.unit.kind): continue
+  if settler(s):
+   if found_check(sim, f, s) == "":
+    found(sim, f, s)
+    continue
+   var near = within(sim, s).filter(func(k): return found_check(sim, f, {"unit": s.unit, "at": k, "to": "", "scale": s.scale}) == "")
+   if near: send(sim, f, s, near[0])
+   continue
+  if not warship(sim, s): continue
+  var prey = hostile(sim, f, s) if f.war else []
+  var close = prey.filter(func(k): return strike_check(sim, f, s, k) == "")
+  if close and s.unit.hp > 35: strike(sim, f, s, close[0])
+  elif r.raid and s.scale == "stellar" and s.at not in r.raid: send(sim, f, s, r.raid.keys()[0])
+  elif prey and s.unit.hp > 60: send(sim, f, s, prey[(sim.turn + s.unit.uid) % prey.size()], true)
+  elif not prey: s.guard = true
+ if (sim.turn + f.id) % 5 or not R.open(sim, f, "stellar"): return
+ var hub = sim.galaxy.systems[sim.galaxy.home].name
+ for k in f.stars.probed: if sim.galaxy.find(k) >= 0 and r.claims.size() < 5 and R.natives(sim, f, k) == null and not sim.players.any(func(o): return holds(sim, o, "stellar", k)) and R.claim_check(sim, f, k) == "":
+  R.claim(sim, f, k)
+  break
+ var idle = R.queue(f, hub).is_empty()
+ if not idle: return
+ if YARD.stellar not in R.stands(f, hub):
+  if R.build_check(sim, f, YARD.stellar, hub) == "": R.build(sim, f, YARD.stellar, hub)
+  return
+ var ours = r.fleet.filter(func(s): return s.scale == "stellar")
+ if ours.filter(func(s): return warship(sim, s)).size() < 3:
+  var kinds = roster(sim, f, "stellar").filter(func(k): return spec(sim, k)[2] > 0)
+  if kinds and R.dues(sim, f, kinds.back(), hub) == "": R.ship(sim, f, kinds.back(), hub, "stellar")
+ elif not ours.any(settler) and sim.has("Engineered Biospheres", f) and R.dues(sim, f, "Colony ark", hub) == "": R.ship(sim, f, "Colony ark", hub, "stellar")

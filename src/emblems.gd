@@ -27,6 +27,8 @@ const ICONS = {
 "Marines": "../production/marines",
 "Powered infantry": "../production/powered_infantry",
 "Orbital interceptor": "../production/orbital_interceptor",
+"Mass driver barge": "../production/cannon", "Pathfinder": "../production/compass", "Colony ark": "../production/ark", "Rift scout": "../production/eye", "Galaxy seeder": "../production/tree", "Void dreadnought": "../production/battleship",
+"Space laser": "../production/bolt", "Orbital strike": "../production/spear", "Disaster engine": "../icons/Environment", "Asteroid impact": "../production/flame", "Antimatter bomb": "../production/nuke", "World breaker": "../production/drill", "Nova bomb": "../production/sunwheel", "Black hole weapon": "../production/halo", "Galaxy breaker": "../production/yinyang",
 "Escort corvette": "../production/escort_corvette",
 "Siege monitor": "../production/siege_monitor",
 "Phase skirmisher": "../production/phase_skirmisher",
