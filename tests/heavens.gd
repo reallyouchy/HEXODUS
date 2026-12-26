@@ -113,9 +113,30 @@ func run():
 		check(H.deed_words(code) != code and H.measure(sim, p, code) >= 0, code)
 		if code.begins_with("kind:"): check(R.STRUCTURES.has(code.get_slice(":", 1)), code)
 	for t in [H.ORDERS, H.LAWS, H.QUESTIONS]: for k in t: check(sim.lore.nodes.has(t[k][1]), "discovery " + t[k][1])
-	for k in H.PEOPLE: check(H.PEOPLE[k][2] != "" or ResourceLoader.exists("res://art/faces/gov%s.webp" % H.FACES.get(k, "")), "face of " + k)
+	for k in H.PEOPLE: check(H.PEOPLE[k][2] != "" or app.Stages.has(app.Beyond.Troupe.of_sky(k)) and app.Beyond.Troupe.portrait(app.Beyond.Troupe.of_sky(k)) != "", "face of " + k)
 	for k in H.SLOTS.keys() + H.HOUSES.keys(): check(R.STRUCTURES.has(k), k)
 	for k in ["Orbital sanctum", "World academy", "Gallery of worlds", "Colonial court", "Star cathedral", "Stellar university", "Star theater", "Regional capital", "Void temple", "Galactic memory"]: check(sim.lore.nodes.has(R.STRUCTURES[k][1]), "discovery of " + k)
+	# Governors: found, posted, settled in, promoted, and felt where they serve.
+	var L = sim.Legates
+	H.set_order(sim, p, "Interstellar commonwealth")
+	check(L.seats(sim, p) == 3 and L.vacant(sim, p) == 3, "offices")
+	for n in 3: check(L.recruit(sim, p) == "", "recruit")
+	check(L.recruit(sim, p) != "" and L.waiting(sim, p), "no more offices")
+	var g = L.list(p)[0]
+	check(L.post(sim, p, g, hub) != "" and L.post(sim, p, g, at) == "" and not L.seated(g), "posted")
+	for n in g.wait: L.turn(sim, p)
+	check(L.seated(g), "in office")
+	g.xp = 200
+	while L.offers(sim, g): check(L.promote(sim, g, L.offers(sim, g)[0]) == "", "promoted")
+	check(g.traits.size() == 6 and L.promote(sim, g, ["Order", 0]) != "", "six crafts")
+	for key in L.SAYS: check(L.sum(sim, p, at, key) == L.sum(sim, p, at, key) and L.sum(sim, p, H.places(sim, p)[1], key) == 0.0, "sums " + key)
+	g.traits = [["Industry", 0], ["Industry", 1], ["Defense", 0], ["Order", 0], ["Order", 1]]
+	var held = [H.makes(sim, p, at, "prod"), sim.Armada.shield(sim, p, at), sim.Townships.mood(sim, p, "planetary", at)]
+	g.wait = 5
+	var bare = [H.makes(sim, p, at, "prod"), sim.Armada.shield(sim, p, at), sim.Townships.mood(sim, p, "planetary", at)]
+	for j in 3: check(held[j] > bare[j], "a governor is felt %d: %s, %s" % [j, held[j], bare[j]])
+	g.wait = 0
+	g.traits.pop_back()
 	# The windows, on both sides.
 	H.set_order(sim, p, "Colonial compact")
 	H.law(sim, p, "Homestead grants")
@@ -133,6 +154,21 @@ func run():
 		check(not app.Beyond.here(app), w + " goes home")
 		await shot("home_" + w.to_lower())
 		app.close()
+	app.Beyond.office = "Governors"
+	for j in 3:
+		app.Beyond.Legates.pick = j
+		app.open("Government")
+		await rest(70)
+		await shot("space_governors_%d" % j)
+	app.Beyond.office = "Government"
+	app.close()
+	app.Beyond.meet(app, "Leila Haddad")
+	await rest(160)
+	await shot("meet_human")
+	app.close()
+	app.Beyond.meet(app, "Quill")
+	await shot("meet_alien")
+	app.close()
 	app.Beyond.era = 1
 	app.open("Legends")
 	await shot("space_legends_stellar")
@@ -142,12 +178,13 @@ func run():
 	foe.projects = p.projects.duplicate()
 	foe.tech = p.tech.duplicate()
 	foe.stock.Gold = 2000
-	D.own(sim, foe, "planetary", H.places(sim, p)[1])
+	R.state(foe)
+	for b in sim.system.bodies: if H.places(sim, foe).is_empty() and not R.home(sim, b.name) and b.name not in H.places(sim, p) and R.kind(sim, "planetary", b.name) == "Terrestrial": D.own(sim, foe, "planetary", b.name)
 	foe.space.probed = p.space.probed.duplicate()
 	for n in 6:
 		sim.next_turn()
 		if sim.winner >= 0: break
-	check(foe.has("sky") and foe.sky.order != "" and foe.sky.study != "", "the others govern and ask " + str(foe.get("sky", {}).get("order")))
+	check(foe.has("sky") and foe.sky.order != "" and foe.sky.study != "" and L.list(foe).any(func(x): return x.place != ""), "the others govern and ask " + str(foe.get("sky", {}).get("order")))
 	var again = load("res://src/simulation.gd").new()
 	check(again.from_bytes(sim.to_bytes()) != false and again.players[0].sky.creeds.size() == 2, "saved")
 	print("PASS • culture and society in space")

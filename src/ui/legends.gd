@@ -90,10 +90,14 @@ static func arrive(app):
  var ui = app.ui
  var sim = app.sim
  var k = app.visiting
- var key = Troupe.of_person(k)
+ var sky = sim.Heavens.PEOPLE.get(k, [])
+ var key = Troupe.of_sky(k) if sky else Troupe.of_person(k)
  var d = ui.panel(app.hud, 0, 0, 1440, 810, Color.BLACK, Color(0, 0, 0, 0), 0)
  app.cover_world(d)
- app.stage_view(d, 1440, 810, key)
+ if key: app.stage_view(d, 1440, 810, key)
+ else:
+  ui.put(d, ColorRect.new(), 0, 0, 1440, 810).color = Color("16202e")
+  preload("res://src/ui/heavens.gd").bust(app, d, k, 60, 70, 760, 670)
  var shade = ui.put(d, TextureRect.new(), 560, 0, 880, 810)
  shade.texture = GradientTexture2D.new()
  shade.texture.gradient = Gradient.new()
@@ -106,11 +110,11 @@ static func arrive(app):
   bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
  var a = ui.put(d, Control.new(), 850, 500, 530, 220)
  a.mouse_filter = Control.MOUSE_FILTER_IGNORE
- ui.txt(a, "%s   ·   %s" % [sim.PEOPLE[k][0], years(sim, k)], 0, 0, 530, 26, 16, ui.GOLD)
+ ui.txt(a, "%s   ·   %s" % ([sky[0], sky[2] if sky[2] else "Human"] if sky else [sim.PEOPLE[k][0], years(sim, k)]), 0, 0, 530, 26, 16, ui.GOLD)
  ui.txt(a, k, 0, 28, 530, 60, 46 if k.length() < 16 else (36 if k.length() < 21 else 30), ui.TEXT, true)
  ui.rule(a, 0, 98, 530)
- ui.txt(a, "“" + app.Stages.line(key, "greet") + "”", 0, 112, 530, 90, 22, ui.PALE, true, 0, true)
- ui.btn(d, "Continue", 1220, 752, 160, 44, back.bind(app), 1, k + " has joined your people")
+ ui.txt(a, "“" + app.Stages.line(key, "greet") + "”" if key else sky[4], 0, 112, 530, 90, 22, ui.PALE, true, 0, true)
+ ui.btn(d, "Continue", 1220, 752, 160, 44, back.bind(app), 1, k + " has joined your people" if not sky else "")
  if not app.calm:
   a.modulate.a = 0.0
   var tw = a.create_tween()

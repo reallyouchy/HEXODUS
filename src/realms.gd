@@ -418,7 +418,8 @@ static func start(sim, f, place):
  if dues(sim, f, line[0].kind, place): return
  pay(sim, f, line[0].kind, place)
  line[0].since = sim.turn
- line[0].due = sim.turn + term(line[0].kind)
+ # A governor who knows how to build shortens the work.
+ line[0].due = sim.turn + maxi(1, ceili(term(line[0].kind) * (1.0 - (sim.Legates.sum(sim, f, place, "build") if f.has("sky") else 0.0) / 100.0)))
 
 ## Struck from the queue. What was paid goes back into the store.
 static func cancel(sim, f, j):

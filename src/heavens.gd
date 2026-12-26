@@ -4,7 +4,6 @@ extends RefCounted
 const Data = preload("res://src/heavens_data.gd")
 const PEOPLE = Data.PEOPLE
 const KINDS = Data.KINDS
-const FACES = Data.FACES
 const WORKS = Data.WORKS
 const FINDS = Data.FINDS
 const SLOTS = Data.SLOTS
@@ -97,7 +96,7 @@ static func quiet(sim, f, place): return sim.Realms.home(sim, place) or loyal(f,
 ## What one place adds, over what its residents make by their own work.
 static func makes(sim, f, place, key):
  if not quiet(sim, f, place): return 0.0
- var n = houses(sim, f, place, key) + presence(f, place, key)
+ var n = houses(sim, f, place, key) + presence(f, place, key) + sim.Legates.sum(sim, f, place, key)
  for w in kept(f, place): n += gift_of(w).get(key, 0)
  if not sim.Realms.home(sim, place):
   if sim.Townships.lived(sim, f, scale_of(sim, place), place):
@@ -417,6 +416,8 @@ static func loyalty(sim, f, place):
  if n: out.append(["Courts", n])
  n = presence(f, place, "loyal")
  if n: out.append(["A great statesman lives here", float(n)])
+ n = sim.Legates.sum(sim, f, place, "loyal")
+ if n: out.append([sim.Legates.of(f, place).name + " governs here", n])
  if faithful(f, place): out.append(["They keep your faith", 1.0])
  if place in f.stars.get("charters", []): out.append(["A charter of their own", 2.0])
  var q = shadow(sim, f, place)
@@ -455,7 +456,7 @@ static func voice(sim, f):
 
 static func preaching(sim, f, place):
  if not f.faith: return 0.0
- var n = 0.4 + houses(sim, f, place, "preach") + presence(f, place, "preach") + 5.0 * int(place == state(f).holy)
+ var n = 0.4 + houses(sim, f, place, "preach") + presence(f, place, "preach") + sim.Legates.sum(sim, f, place, "preach") + 5.0 * int(place == state(f).holy)
  n *= 1.0 + wide(sim, f, "preach") / 100.0
  var q = shadow(sim, f, place)
  return n - (1.2 * (1.0 - state(f).flock.get(q.name, 0.0) / 100.0) if q else 0.0)
@@ -600,6 +601,7 @@ static func turn(sim, f):
   if e.to and sim.turn >= e.due:
    e.at = e.to
    e.to = ""
+ sim.Legates.turn(sim, f)
  earn(sim, f)
  inquire(sim, f)
  faith(sim, f)
@@ -629,7 +631,7 @@ static func news(sim, f, page):
  match page:
   "Legends": return not s.claims.is_empty() or s.people.keys().any(func(k): return act_check(sim, f, k) == "")
   "Museum": return not homeless(f).is_empty() and seats(sim, f).any(func(k): return room(sim, f, k) > kept(f, k).size())
-  "Government": return s.order == "" and ORDERS.keys().any(func(k): return order_check(sim, f, k) == "") or s.laws.size() < slots(f) and LAWS.keys().any(func(k): return not s.laws.has(k) and law_check(sim, f, k) == "")
+  "Government": return sim.Legates.waiting(sim, f) or s.order == "" and ORDERS.keys().any(func(k): return order_check(sim, f, k) == "") or s.laws.size() < slots(f) and LAWS.keys().any(func(k): return not s.laws.has(k) and law_check(sim, f, k) == "")
   "Religion": return voice(sim, f) != ""
   "Culture": return AGES.any(func(a): return WAYS.keys().any(func(k): return way_check(sim, f, a, k) == "")) or s.sway.keys().any(func(n): return invite_check(sim, f, n) == "")
   "Knowledge": return s.study == "" and QUESTIONS.keys().any(func(k): return question_check(sim, f, k) == "")
@@ -649,6 +651,7 @@ static func think(sim, f):
     set_order(sim, f, k)
     break
  for k in LAWS: if not s.laws.has(k): law(sim, f, k)
+ sim.Legates.think(sim, f)
  for a in AGES: for k in way_offers(sim, f): adopt(sim, f, a, k)
  for n in s.sway.keys(): invite(sim, f, n)
  if (sim.turn + f.id) % 8 == 0 and gold(f) > 600:

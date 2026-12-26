@@ -55,14 +55,14 @@ static func mood(sim, f, scale, place):
  if f.realm.raid.has(place): n -= 35
  if f.realm.fleet.any(func(s): return s.has("route") and place in [s.route.a, s.route.b]): n += 10
  if people(sim, f, scale, place) > room(sim, f, scale, place): n -= 15
- if f.has("sky"): n += int(sim.Heavens.rule(f, "mood", place) + (sim.Heavens.loyal(f, place) - 70.0) / 4.0)
+ if f.has("sky"): n += int(sim.Heavens.rule(f, "mood", place) + (sim.Heavens.loyal(f, place) - 70.0) / 4.0 + sim.Legates.sum(sim, f, place, "mood"))
  return clampi(n - int(f.realm.get("siege", {}).get(place, 0.0) / 4.0), 0, 100)
 
 ## Residents who come of age in a turn.
 static func growth(sim, f, scale, place):
  var n = people(sim, f, scale, place)
  var most = float(room(sim, f, scale, place))
- return maxf(0.0, (0.06 + 0.035 * n) * (1.0 - n / most) * mood(sim, f, scale, place) / 70.0 * (1.0 + (sim.Heavens.rule(f, "growth", place) if f.has("sky") else 0.0) / 100.0)) if n < most else 0.0
+ return maxf(0.0, (0.06 + 0.035 * n) * (1.0 - n / most) * mood(sim, f, scale, place) / 70.0 * (1.0 + (sim.Heavens.rule(f, "growth", place) + sim.Legates.sum(sim, f, place, "growth") if f.has("sky") else 0.0) / 100.0)) if n < most else 0.0
 
 static func lode(sim, scale, place):
  if scale == "stellar": return ["Antimatter", 0.15]
@@ -77,6 +77,7 @@ static func makes(sim, f, scale, place):
  if sim.Heavens.loyal(f, place) < sim.Heavens.UNREST: return out
  var hands = minf(floorf(people(sim, f, scale, place)), sectors(sim, scale, place))
  var way = focus(f, place)
+ if f.has("sky"): hands *= 1.0 + sim.Legates.sum(sim, f, place, "work") / 100.0
  for k in MAKES[way]: out[k] = hands * MAKES[way][k]
  if way == "Mining":
   var e = lode(sim, scale, place)

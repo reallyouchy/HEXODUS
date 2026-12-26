@@ -18,6 +18,8 @@ static func of_post(sim, post):
  if UNDERSTUDY.has(name): return UNDERSTUDY[name]
  return lookup().get(("state:" if post.type == "Envoy" else "clan:") + sim.Clans.row(post)[0], "")
 static func of_person(name): return lookup().get("person:" + name, "")
+## The humans among the great people and the governors of the space ages. The aliens have no stage and are drawn live.
+static func of_sky(name): return lookup().get("space:" + name, lookup().get("warden:" + name, ""))
 static func of_governor(name, age): return "Gov%s%02d" % [name, clampi(age, 0, 14)]
 static func card(k): return Data.CARDS.get(k, {})
 static func portrait(k):

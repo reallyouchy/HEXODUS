@@ -38,10 +38,6 @@ const PEOPLE = {
 "Lord Admiral Thessaly": ["Admiral", "galactic", "Mantid", ["fleet:10", "kind:Galactic shipyard", "charted:2"], "Turned back the dark once, with nine ships"],
 "Wayfarer Juno Bright": ["Navigator", "galactic", "", ["charted:3", "stars:40", "fleet:6"], "Has been farther than the maps, and brought the maps"]}
 
-## The humans among them borrow the faces of the company's governors, each in the dress of the age.
-const FACES = {"Ines Okafor": "amara12", "Tomas Reyk": "baldric12", "Suri Vale": "kamala12", "Bao Lindqvist": "dario12", "Mara Adeyemi": "esi12", "Brother Anselm Oyelaran": "farouk12", "The Listener of the Belt": "lucan12", "Leila Haddad": "ingrid12", "Commodore Wren Castellan": "joaquin12", "Yuki Marsh": "chiyo12",
- "The Pilgrim Ndiaye": "esi13", "Chancellor Ivo Strand": "lucan13", "Pathfinder Senna Moreau": "ingrid13", "The House of Osei": "amara14", "Last Prophet Ilhan": "farouk14", "Speaker Amina Rho": "kamala14", "Wayfarer Juno Bright": "chiyo14"}
-
 ## kind: [what it means to have them live in a place, that bonus, what they do when they act, icon]
 const KINDS = {
 "Scientist": ["sch", 4, "Answers half of the question in hand", "Knowledge"],

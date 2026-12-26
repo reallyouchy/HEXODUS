@@ -4,6 +4,8 @@ extends RefCounted
 const PAGES = ["Government", "Culture", "Religion", "Knowledge", "Legends", "Museum"]
 const State = preload("res://src/ui/state.gd")
 const Figures = preload("res://src/ui/realms.gd")
+const Troupe = preload("res://src/cast.gd")
+const Legates = preload("res://src/ui/legates.gd")
 const ERA = {"planetary": "Planetary", "stellar": "Stellar", "galactic": "Galactic"}
 static var era = 0
 static var chosen = ""
@@ -54,13 +56,22 @@ static func percent(n): return "%d%%" % int(n)
 
 # ---- government
 
+static var office = "Government"
+static func offices(app, d):
+ for j in 2:
+  var k = ["Government", "Governors"][j]
+  var b = app.ui.btn(d, k, 28 + j * 132, 18, 126, 34, func(): office = k; app.rebuild(), 3 if office == k else 0, "", 15)
+  if j == 1 and app.sim.Legates.waiting(app.sim, app.sim.p): app.ui.alert(b, 116, 6)
+
 static func government(app):
+ if office == "Governors": return Legates.show(app)
  var ui = app.ui
  var sim = app.sim
  var H = sim.Heavens
  var f = sim.p
  var s = H.state(f)
  var d = app.frame("Government among the stars", 1300, 740)
+ offices(app, d)
  ui.txt(d, "ORDER OF THE REALM", 28, 82, 300, 26, 14, ui.GOLD)
  var seat = ui.panel(d, 28, 112, 604, 104, ui.BLUE, ui.SEA if s.order else ui.LINE, 5, false)
  if s.order:
@@ -276,18 +287,27 @@ static func science(app):
 
 # ---- great people
 
+## Anyone met among the stars, great or governing: a photograph of a human, a live figure of an alien.
 static func bust(app, b, k, x, y, w, h):
- var H = app.sim.Heavens
- var row = H.PEOPLE[k]
- if row[2] == "":
+ var kin = app.sim.Heavens.PEOPLE[k][2] if app.sim.Heavens.PEOPLE.has(k) else app.sim.Legates.POOL[k][0]
+ if kin == "":
   var face = app.ui.put(b, TextureRect.new(), x, y, w, h)
-  face.texture = load("res://art/faces/gov%s.webp" % H.FACES[k])
+  face.texture = load(Troupe.portrait(Troupe.of_sky(k)))
   face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
   face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
   return
  var sp = app.sim.Aliens.species(app.sim, {"name": k})
- sp.base = row[2]
+ sp.base = kin
  Figures.portrait(app.ui, b, x, y, w, h, app.sim.Aliens.figure(sp))
+
+## Their own scene across the whole screen, as with the great people of the ground.
+static func meet(app, k):
+ app.visiting = k
+ app.open("Person")
+static func welcome(app, k):
+ app.sim.Heavens.claim(app.sim, app.sim.p, k)
+ app.sfx("discover")
+ meet(app, k)
 
 static func people(app):
  var ui = app.ui
@@ -308,6 +328,8 @@ static func people(app):
   var who = H.keeper(sim, k)
   var b = ui.panel(d, 28 + i % 5 * 239, 126 + int(i / 5) * 304, 232, 298, ui.BLUE, ui.GOLD if mine or waits else ui.LINE, 4)
   bust(app, b, k, 6, 6, 76, 92)
+  var face = ui.btn(b, "", 6, 6, 76, 92, meet.bind(app, k), 0, "Meet " + k)
+  face.self_modulate.a = 0.0
   note(ui, b, k, 88, 4, 140, 42, ui.PALE, 15)
   note(ui, b, "%s   ·   %s" % [row[0], row[2] if row[2] else "Human"], 88, 46, 140, 22, ui.GOLD, 12)
   note(ui, b, row[4], 88, 66, 140, 36, ui.MUTED, 10)
@@ -327,7 +349,7 @@ static func people(app):
    note(ui, b, why, 8, 254, 218, 40, Color("ff9783"), 11)
   elif waits:
    note(ui, b, "Would join your people", 8, 164, 218, 26, ui.GOLD, 14, 1)
-   ui.btn(b, "Welcome them", 8, 200, 216, 36, func(): done(app, "" if H.claim(sim, f, k) == null else ""), 1, "", 14)
+   ui.btn(b, "Welcome them", 8, 200, 216, 36, welcome.bind(app, k), 1, "", 14)
    ui.btn(b, "Let them go   ·   +%d gold" % H.pass_gift(k), 8, 242, 216, 32, func(): H.pass_on(sim, f, k); app.rebuild(), 0, "Any other people may earn them then", 13)
   elif who >= 0 or k in s.passed: note(ui, b, "Served your people" if who == f.id else ("Let go" if who < 0 else "Lives among " + sim.label(who)), 8, 190, 218, 26, ui.MUTED, 14, 1)
   else:

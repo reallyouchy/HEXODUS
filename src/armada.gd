@@ -292,8 +292,8 @@ static func hostile(sim, f, s): return places(sim, s.scale, s.at).filter(func(k)
 static func shield(sim, f, place):
  var n = 0.0
  for k in GUARDS: if k in sim.Realms.stands(f, place): n += GUARDS[k]
- # A great admiral who lives here takes the defense in hand.
- return n + 60.0 * sim.Heavens.presence(f, place, "guard")
+ # A great admiral who lives here takes the defense in hand, and so does a governor who knows how.
+ return n + 60.0 * sim.Heavens.presence(f, place, "guard") + (sim.Legates.sum(sim, f, place, "guard") if f.has("sky") else 0.0)
 static func town_guard(sim, g, scale, place): return maxf(0.0, 30.0 + 9.0 * sim.Townships.people(sim, g, scale, place) - g.realm.get("siege", {}).get(place, 0.0))
 
 static func strike_check(sim, f, s, place):
