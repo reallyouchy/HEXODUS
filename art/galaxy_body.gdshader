@@ -112,7 +112,7 @@ vec4 place(vec3 p) {
 		out_.rgb += core * 5.0 * exp(-length(q) * 32.0);
 		float down = clamp((0.5 - p.y) / 1.45, 0.0, 1.0);
 		float strand = smoothstep(0.5, 0.68, n(vec3(p.x * 2.6, p.y * 0.22, p.z * 2.6) + 0.12 * n(p * 0.8)));
-		out_.rgb += mix(limb, nursery, smoothstep(0.52, 0.66, n(p * 2.4))) * strand * exp(-dot(p.xz, p.xz) / pow(0.34 - 0.12 * down, 2.0)) * smoothstep(0.0, 0.06, down) * pow(1.0 - down, 1.4) * 2.2;
+		out_.rgb += mix(limb, nursery, smoothstep(0.52, 0.66, n(p * 2.4))) * strand * exp(-dot(p.xz, p.xz) / pow(0.34 - 0.12 * down, 2.0)) * smoothstep(-0.02, 0.2, down) * pow(1.0 - down, 1.4) * 2.2;
 	} else {
 		vec4 c = textureLod(chart, p.xz * 0.5 + 0.5, 1.5);
 		float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
@@ -129,6 +129,8 @@ vec4 place(vec3 p) {
 		float r = length(p.xz), up = abs(p.y);
 		out_.rgb += mix(nursery, vec3(1.0, 0.2, 0.12), 0.45) * exp(-pow(r / (0.08 + 0.55 * up), 2.0)) * exp(-up * 2.6) * smoothstep(0.02, 0.14, up) * smoothstep(0.42, 0.68, n(p * vec3(2.3, 0.9, 2.3))) * 2.4;
 	}
+	// Nothing may end at the wall of the box.
+	out_.rgb *= smoothstep(slab, slab * 0.72, abs(p.y));
 	return out_;
 }
 void fragment() {
@@ -142,7 +144,9 @@ void fragment() {
 	vec3 lo = min(t0, t1), hi = max(t0, t1);
 	float near = max(max(lo.x, lo.y), max(lo.z, 0.0)), far = min(hi.x, min(hi.y, hi.z));
 	if (far <= near) discard;
-	float mid = clamp(-eye.y * inv.y, near, far);
+	// Where the ray meets the plane, but never far from where it comes nearest the middle, so no seam shows over the bulge.
+	float close = dot(-eye, ray);
+	float mid = clamp(clamp(-eye.y * inv.y, close - 0.3, close + 0.3), near, far);
 	bool flat_ = slab < 0.7;
 	float jit = ign(FRAGCOORD.xy);
 	vec3 sum = vec3(0.0);

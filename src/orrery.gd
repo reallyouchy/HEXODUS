@@ -215,7 +215,9 @@ func build(sys, s):
    ring_.material_override = rm
    axis.add_child(ring_)
    dress[b.name].ring = rm
-   axis.add_child(rubble(a, z, r, b.name))
+   var ice = rubble(a, z, r, b.name)
+   axis.add_child(ice)
+   dress[b.name].ice = ice.material_override
    if b.get("base", b.name) != "Glacier":
     mat.set_shader_parameter("ring_in", a)
     mat.set_shader_parameter("ring_out", z)
@@ -323,9 +325,9 @@ func rubble(a, z, r, name):
   mm.set_instance_color(k, Color("b7a68c").lerp(Color("f0e6d4"), rng.randf()))
  var m = MultiMeshInstance3D.new()
  m.multimesh = mm
- var mat = StandardMaterial3D.new()
- mat.vertex_color_use_as_albedo = true
- mat.roughness = 0.9
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/ice.gdshader")
+ mat.set_shader_parameter("radius", r)
  m.material_override = mat
  return m
 
@@ -517,6 +519,7 @@ func place():
   d.ball.rotation.y = atan2(-n.position.x, -n.position.z) if t_.held else spin * clampf(0.9 / maxf(0.5, t_.day), 0.05, 0.8)
   if d.has("ring"):
    d.ring.set_shader_parameter("middle", n.position)
+   d.ice.set_shader_parameter("middle", n.position)
    d.mat.set_shader_parameter("middle", n.position)
    d.mat.set_shader_parameter("pole", d.axis.global_basis.y.normalized())
   if b.kind == "Comet":
