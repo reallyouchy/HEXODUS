@@ -418,12 +418,22 @@ func monument(k, r, tone):
    part(n, ball_, skin(Color("7d858d"), 0.35))
    var belt_ = part(n, hoop(r * 0.985, r * 1.012), dark)
    belt_.scale.y = 1.5
-   for j in 26:
-    var a = j * 2.4
-    var y = 1.0 - 2.0 * (j + 0.5) / 26.0
-    var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
-    var plate = part(n, brick(Vector3(r * 0.34, r * 0.26, r * 0.05)), skin(Color("69727b") if j % 2 else Color("8b949c"), 0.4), v * r * 0.98)
-    plate.look_at_from_position(v * r * 0.98, v * r * 2.0, Vector3.UP if absf(v.y) < 0.95 else Vector3.RIGHT)
+   # Hull plates of two greys, laid close like the scales of a fish, with a few towers among them.
+   for tone_ in 3:
+    var mm = MultiMesh.new()
+    mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.mesh = brick([Vector3(0.2, 0.13, 0.03), Vector3(0.12, 0.2, 0.024), Vector3(0.025, 0.025, 0.13)][tone_] * r)
+    var spots = []
+    for j in 420:
+     var y = 1.0 - 2.0 * (j + 0.5) / 420.0
+     var a = j * 2.399963
+     if j % 7 in [[0, 2, 5], [1, 4], [6]][tone_] and absf(y) > 0.07: spots.append(Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y)))
+    mm.instance_count = spots.size()
+    for j in spots.size(): mm.set_instance_transform(j, Transform3D(Basis.looking_at(-spots[j], Vector3.UP if absf(spots[j].y) < 0.95 else Vector3.RIGHT), spots[j] * r))
+    var plates = MultiMeshInstance3D.new()
+    plates.multimesh = mm
+    plates.material_override = skin([Color("69727b"), Color("8b949c"), Color("a9b2ba")][tone_], 0.4)
+    n.add_child(plates)
    var eye = Vector3(0.45, 0.5, 0.74).normalized()
    var dish = part(n, tube(r * 0.36, r * 0.05, r * 0.3), dark)
    dish.look_at_from_position(eye * r * 0.97, eye * r * 2.0)
@@ -432,8 +442,32 @@ func monument(k, r, tone):
    lamp.position = eye * r * 1.04
    n.add_child(lamp)
   "Ringworld":
-   n.add_child(ribbon(r * 2.7, r * 0.55))
-   n.rotation = Vector3(0.28, 0, 0.12)
+   n.add_child(ribbon(r, preload("res://src/system.gd").RING_WIDE, tone))
+   # Ports along both rims, and near the star the plates that make its nights.
+   var docks = MultiMesh.new()
+   docks.transform_format = MultiMesh.TRANSFORM_3D
+   docks.mesh = brick(Vector3(0.1, 0.16, 0.34))
+   docks.instance_count = 96
+   for j in 96:
+    var a = TAU * (j / 2) / 48.0
+    var out = Vector3(cos(a), 0, sin(a))
+    docks.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * (r + 0.06) + Vector3.UP * (1.72 if j % 2 else -1.72)))
+   var piers = MultiMeshInstance3D.new()
+   piers.multimesh = docks
+   piers.material_override = hull
+   n.add_child(piers)
+   var shades = MultiMesh.new()
+   shades.transform_format = MultiMesh.TRANSFORM_3D
+   shades.mesh = brick(Vector3(0.02, 0.6, 0.42))
+   shades.instance_count = 20
+   for j in 20:
+    var a = TAU * j / 20.0
+    var out = Vector3(cos(a), 0, sin(a))
+    shades.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * 3.62))
+   var plates = MultiMeshInstance3D.new()
+   plates.multimesh = shades
+   plates.material_override = dark
+   n.add_child(plates)
   "Dyson sphere":
    # A shell of panels, still open where the last ones wait to be hung.
    var mm = MultiMesh.new()
@@ -461,39 +495,31 @@ func monument(k, r, tone):
    n.add_child(jet)
  return n
 
-## Land on the inside of a wheel round a star: seas, green country and cloud, with dark walls and a dark back.
-func ribbon(r, wide):
+## A band of land round a star: seas, country, cloud and cities on the inside, high walls at the rims, a ribbed hull behind.
+func ribbon(r, wide, tone):
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var noise = FastNoiseLite.new()
- noise.frequency = 0.9 / r * 1.2
- for k in 240:
-  for j in 8:
-   for v in [[k, j], [k + 1, j], [k, j + 1], [k + 1, j], [k + 1, j + 1], [k, j + 1]]:
-    var a = TAU * v[0] / 240.0
-    var p = Vector3(cos(a) * r, (v[1] / 8.0 - 0.5) * wide, sin(a) * r)
-    var e = noise.get_noise_3dv(p * 2.0)
-    var wall = v[1] in [0, 8]
-    var cloud = noise.get_noise_3dv(p * 3.0 + Vector3(90, 0, 0)) > 0.22
-    st.set_color(Color("5b6670") if wall else (Color("e9f0f4") if cloud else (Color("1d5c8e") if e < 0.02 else (Color("c9b47a") if e < 0.06 else (Color("3f7a35") if e < 0.3 else Color("8a7a62"))))))
+ var n = 360
+ # Each sheet runs from one radius and height to another: the land, two walls with their tops and outsides, and the back.
+ var hw = wide * 0.5
+ var wall = 0.26
+ var sheets = [[r, -hw, r, hw, 0], [r, hw, r - wall, hw, 1], [r - wall, hw, r - wall, hw + 0.07, 1], [r - wall, hw + 0.07, r + 0.12, hw + 0.07, 1], [r - wall, -hw, r, -hw, 1], [r - wall, -hw - 0.07, r - wall, -hw, 1], [r + 0.12, -hw - 0.07, r - wall, -hw - 0.07, 1], [r + 0.12, hw + 0.07, r + 0.12, -hw - 0.07, 2]]
+ for e in sheets:
+  for k in n:
+   for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
+    var a = TAU * v[0] / n
+    var far = e[2] if v[1] else e[0]
+    st.set_uv(Vector2(v[0] / float(n), v[1]))
+    st.set_uv2(Vector2(e[4], 0))
     st.set_normal(Vector3(-cos(a), 0, -sin(a)))
-    st.add_vertex(p)
+    st.add_vertex(Vector3(cos(a) * far, e[3] if v[1] else e[1], sin(a) * far))
  var m = MeshInstance3D.new()
  m.mesh = st.commit()
- var mat = StandardMaterial3D.new()
- mat.vertex_color_use_as_albedo = true
- mat.vertex_color_is_srgb = true
- mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.cull_mode = BaseMaterial3D.CULL_FRONT
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/ringworld.gdshader")
+ mat.set_shader_parameter("tone", tone.lightened(0.3))
  m.material_override = mat
- var back = MeshInstance3D.new()
- back.mesh = m.mesh
- back.scale = Vector3(1.012, 1.02, 1.012)
- back.material_override = skin(Color("55606b"), 0.7)
- var hold = Node3D.new()
- hold.add_child(m)
- hold.add_child(back)
- return hold
+ return m
 
 ## A dotted course between two points, and the part already flown in full.
 func course(pts, col, done = 1.0):
@@ -552,7 +578,10 @@ func wipe():
 ## Where the camera looks, eased so that a new choice glides into the middle.
 var last_at = Vector3.ZERO
 var last_key = "-"
+## A scene that has taken over the camera, or null.
+var film
 func aim(delta, at):
+ if is_instance_valid(film): return film.frame(cam, delta)
  # A world that moves takes the camera with it, so that only a new choice needs any easing.
  if selected == last_key: middle += at - last_at
  last_key = selected

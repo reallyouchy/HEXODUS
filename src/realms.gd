@@ -60,6 +60,12 @@ const PROJECTS = {
 
 ## Each of these can stand only once in the whole game.
 const WONDERS = ["Space elevator", "Moon ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine"]
+## The wonders a people has standing in space, as [name, place].
+static func wonders(f):
+ var out = []
+ var built = f.get("realm", {}).get("built", {})
+ for place in built: for k in built[place]: if k in WONDERS: out.append([k, place])
+ return out
 static func taken(sim, k):
  for f in sim.players: if f.has("realm") and (has(f, k) or f.realm.get("yard", []).any(func(j): return j.kind == k)): return f.id
  return -1

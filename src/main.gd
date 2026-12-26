@@ -288,7 +288,7 @@ func soundscape(delta):
   presence = preload("res://src/presence.gd").new()
   g.land.add_child(presence)
  if active: presence.update(g, sim, delta)
- field.voice = "workyard" if is_instance_valid(site_works) and cine_t < RAISE else presence.bed
+ field.voice = "workyard" if (is_instance_valid(site_works) or is_instance_valid(megawork)) and cine_t < RAISE else presence.bed
  field.mix_field(g, sim, active, vol_amb, delta)
 
 func _process(delta):
@@ -1213,6 +1213,9 @@ func end_cinematic():
   doomsday.finish()
   doomsday = null
   refresh_space.call_deferred()
+ var was_megawork = cine_mode == "megawork"
+ if is_instance_valid(megawork): megawork.finish()
+ megawork = null
  if is_instance_valid(site_works): site_works.finish()
  site_works = null
  if cine_mode in ["wonder", "eclipse"]: g.fixed_hour = -1.0
@@ -1239,6 +1242,7 @@ func end_cinematic():
  g.tilt_override = -1.0
  g.range_now = g.distance
  g.world_env.environment.adjustment_saturation = 1.02
+ if was_megawork: megawork_back()
  if cine_then.is_valid():
   var after = cine_then
   cine_then = Callable()
@@ -2025,6 +2029,7 @@ func next_turn():
  var before = sim.p.people.size()
  var asked_before = sim.asks(sim.p.id)
  var wonders_before = sim.wonders.duplicate()
+ var space_before = sim.Realms.wonders(sim.p)
  sim.arrivals.clear()
  sim.natural_finds.clear()
  sim.strikes.clear()
@@ -2082,6 +2087,8 @@ func next_turn():
  sim.dooms.clear()
  queue.append_array(work_scenes())
  queue.append_array(natural_scenes())
+ if sim.humans == 1 and sim.p.id == who_before:
+  for e in sim.Realms.wonders(sim.p): if e not in space_before: queue.append(["megawork", e[1], e[0], "", "", ""])
  if sim.p.events.size() and "Council   ·" in str(sim.p.events[0]): sfx("gavel")
  if sim.humans == 1 and sim.p.id == who_before:
   if sim.p.age > age_before and sim.winner < 0:
@@ -2210,6 +2217,7 @@ func play_scenes(queue):
  var s0 = queue.pop_front()
  if s0.size() > 6: staged = s0[6]
  if s0[0] in ["war", "peace"]: war_scene(s0[1], s0[0] == "peace")
+ elif s0[0] == "megawork": megawork_scene(s0[1], s0[2])
  else: scene(s0[0], s0[1], s0[2], s0[3], s0[4], s0[5])
  if queue.is_empty(): return
  if cine: cine_then = func(): play_scenes(queue)
@@ -4623,6 +4631,51 @@ func doom_show(d):
  doomsday = preload("res://src/cataclysm.gd").new()
  doomsday.sound = sfx
  doomsday.setup(view, d.place, d.kind, view.size_of(d.place) if mode == "solar" else (0.9 if mode == "galaxy" else 4.0))
+
+## A wonder of space is shown going up in the star system where it stands, from wherever the player is.
+var megawork = null
+var megawork_from = []
+func megawork_scene(place, k):
+ var words = "Completed at " + place
+ var home_star = sim.galaxy.systems[sim.galaxy.home].name
+ var star = place if sim.Realms.STRUCTURES[k][0] == "stellar" else sim.star_of(place)
+ if place == sim.sky("" if star == home_star else star).key: words = "Completed round the star of " + star
+ if calm or sim.humans != 1 or mode not in ["play", "solar", "galaxy", "cosmos", "surface"] or not sim.Projects.spacefaring(sim.p) or DisplayServer.get_name() == "headless":
+  toast(sim.title(k) + "   ·   " + words)
+  sfx("dawn")
+  return
+ megawork_from = [mode, system_in, body_sel, modal]
+ if mode == "surface": surface.visible = false
+ system_in = "" if star == home_star else star
+ mode = "solar"
+ body_sel = sim.sky(system_in).key
+ show_system()
+ cinematic(k, words, "dawn")
+ cine_mode = "megawork"
+ megawork = preload("res://src/megaworks.gd").new()
+ megawork.sound = sfx
+ cine_len = megawork.LONG
+ if not megawork.setup(orrery, k):
+  megawork.free()
+  megawork = null
+  end_cinematic()
+
+## Back to where the player was when the news came.
+func megawork_back():
+ if megawork_from.is_empty(): return
+ var from = megawork_from
+ var open_now = modal if modal else from[3]
+ megawork_from = []
+ system_in = from[1]
+ body_sel = from[2]
+ match from[0]:
+  "play": leave_solar()
+  "galaxy": open_galaxy()
+  "cosmos": open_cosmos()
+  "surface": open_surface(from[2])
+  _: show_system()
+ modal = open_now
+ rebuild()
 
 func refresh_space():
  match mode:

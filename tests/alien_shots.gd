@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stills of the life of other stars, of star systems and of the wonders of space, and a check that no worlds touch.
-## OUT=/tmp/shots SHOTS=life,worlds,skies,feats xvfb-run -a godot --path . --script tests/alien_shots.gd
+## OUT=/tmp/shots SHOTS=life,worlds,skies,feats,turn,home WORLD=1 xvfb-run -a godot --path . --script tests/alien_shots.gd
 var app
 var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
 var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["life", "worlds", "skies", "feats"]
@@ -83,6 +83,57 @@ func look(globe, kinds):
 	await rest(3)
 	globe.reveal_now(9000)
 
+## In every star system, with and without a ringworld, nothing that moves ever touches anything else.
+func lanes(sim):
+	var hits = 0
+	var least = INF
+	var skies = [sim.system]
+	var real = sim.system.get_script().new()
+	real.generate(1, true)
+	skies.append(real)
+	for row in sim.galaxy.systems: if sim.galaxy.find(row.name) != sim.galaxy.home: skies.append(sim.sky(row.name))
+	for sky in skies:
+		for ring in [false, true]:
+			sky.lay_out(ring)
+			for turn in range(0, 400 if sky.own else 60, 1 if sky.own else 3):
+				var all = [[sky.key, Vector3.ZERO, 1.7, ""]]
+				for b in sky.bodies:
+					if b.kind == "Belt": continue
+					var at = sky.spot(b, turn)
+					all.append([b.name, at, sky.wide_of(b) * sky.rings_of(b), ""])
+					for m in b.moons:
+						var t = m.phase + TAU * turn / m.period
+						all.append([m.name, at + Vector3(cos(t), 0.06 * sin(t), sin(t)) * m.r, maxf(0.075, m.radius), b.name])
+					if ring and absf(at.y) < 1.8 and absf(Vector2(at.x, at.z).length() - sky.ring_at) < 0.3: hits += 1
+				for j in all.size(): for k in j:
+					var gap = all[j][1].distance_to(all[k][1]) - all[j][2] - all[k][2]
+					least = minf(least, gap)
+					if gap <= 0.0:
+						hits += 1
+						if hits < 6: print("OVERLAP ", all[j][0], " and ", all[k][0], " in turn ", turn)
+	print("SHOT %d systems, %d touches, least gap %.3f" % [skies.size(), hits, least])
+	if hits: push_error("worlds touch")
+
+## Each wonder of space at four moments of its scene.
+func feats(sim):
+	app.g.motion = true
+	app.calm = false
+	var home = sim.galaxy.systems[sim.galaxy.home].name
+	var spots = {"Space elevator": sim.system.home_body(), "Moon ring": sim.system.bodies[2].moons[0].name, "Dreadmoon": sim.system.part("Titanus"), "Dyson sphere": "Star", "Ringworld": home, "Stellar engine": home}
+	var pick = int(OS.get_environment("WORLD")) if OS.get_environment("WORLD") else -1
+	for j in spots.size():
+		if pick >= 0 and j / 2 != pick: continue
+		var k = spots.keys()[j]
+		sim.Realms.state(sim.p).built[spots[k]] = [k]
+		app.megawork_scene(spots[k], k)
+		assert(app.megawork != null)
+		for at in [2.5, 5.0, 9.0, 13.5]:
+			while app.cine and app.cine_t < at: await process_frame
+			await shot("feat_%s_%d" % [k.replace(" ", "_"), int(at)], 0)
+		app.end_cinematic()
+		assert(app.mode == "play" and app.orrery.film == null)
+		sim.Realms.state(sim.p).built.erase(spots[k])
+
 func run():
 	seed(7)
 	root.size = Vector2i(1200, 675)
@@ -111,6 +162,20 @@ func run():
 		if row.habitable < 1 or sim.galaxy.find(row.name) == sim.galaxy.home: continue
 		for b in sim.sky(row.name).bodies: if b.get("living", false): alive.append([row.name, b.name])
 	print("living worlds ", alive.size())
+	if "skies" in want: lanes(sim)
+	if "turn" in want:
+		# A wonder that is finished in the ordinary way, at the end of a turn, brings its scene and leads back to the ground.
+		var moon = sim.system.bodies[2].moons[0].name
+		sim.Realms.state(sim.p).yard = [{"kind": "Moon ring", "place": moon, "since": sim.turn - 5, "due": sim.turn}]
+		app.next_turn()
+		for n in 4000:
+			await process_frame
+			if is_instance_valid(app.megawork): break
+			if app.cine and n % 20 == 0: app.end_cinematic()
+		print("SHOT turn scene ", is_instance_valid(app.megawork), " built ", sim.Realms.wonders(sim.p))
+		app.end_cinematic()
+		print("SHOT back on the ground ", app.mode, " ", app.g.visible, " ", app.hud.visible)
+	if "feats" in want: await feats(sim)
 	if "worlds" in want:
 		for j in (range(3) if OS.get_environment("WORLD") == "" else [int(OS.get_environment("WORLD"))]):
 			var at = alive[int(alive.size() * (0.1 + 0.127 * j)) % alive.size()]
