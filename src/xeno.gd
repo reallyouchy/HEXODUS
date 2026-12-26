@@ -279,7 +279,7 @@ static func made_shader(code):
 ## Everything that lives and is built shares one paint. This is the same paint with a body underneath that can bend: where the
 ## paint has set its corner, the pose moves it. The alpha of the colour says how far down an arm a corner is.
 const POSE_UNIFORMS = """
-uniform float unit=.06; uniform float neck=.75; uniform vec3 shoulder; uniform vec3 elbow; uniform vec3 grip;
+uniform float unit=.06; uniform float neck=.75; uniform vec3 shoulder; uniform vec3 elbow; uniform vec3 grip; uniform float hand=-1.;
 uniform float lean=0.; uniform float twist=0.; uniform float sway=0.; uniform float nod=0.; uniform float turn=0.; uniform float tilt=0.;
 uniform float lift_l=0.; uniform float lift_r=0.; uniform float fold=0.; uniform float spread=0.; uniform float wing=0.; uniform float pulse=0.;
 uniform float tail=0.; uniform float coil=0.; uniform float wings=0.; uniform float breath=1.;
@@ -289,12 +289,12 @@ const POSE = """
 	{
 	vec3 p=VERTEX/unit; vec3 q=NORMAL; float now=TIME*breeze;
 	float arm=motion==8.?1.:(1.-COLOR.a)*1.02;
-	float side=p.x<0.||motion==8.?-1.:1.;
+	float side=motion==8.?hand:p.x<0.?-1.:1.;
 	// What they hold goes where the hand goes, but stays upright.
 	vec3 held=motion==8.?p-grip:vec3(0.);
 	p-=held;
 	if(arm>.01){
-		float up=side>0.?lift_l:lift_r;
+		float up=side==hand?lift_r:lift_l;
 		float w=smoothstep(.0,.3,arm);
 		vec3 e=elbow*vec3(side,1.,1.); vec3 o=shoulder*vec3(side,1.,1.);
 		float f=-fold*max(0.,up)*smoothstep(.42,.62,arm);
@@ -333,7 +333,9 @@ static func bending():
  return skin_shader
 
 var skin
+var hand = -1.0  # which hand holds something: the one turned away from us, so that it never hides the face
 func company():
+ hand = 1.0 if frame_of[4] > 0 else -1.0
  var sp = set.folk
  var actor = Node3D.new()
  var m = Aliens.figure(sp)
@@ -349,7 +351,8 @@ func company():
  if path:
   skin.set_shader_parameter("shoulder", path[0])
   skin.set_shader_parameter("elbow", path[1])
-  skin.set_shader_parameter("grip", path[3] * Vector3(-1, 1, 1))
+  skin.set_shader_parameter("grip", path[3] * Vector3(hand, 1, 1))
+  skin.set_shader_parameter("hand", hand)
   m.mesh = jointed(m.mesh, path, unit)
  m.material_override = skin
  m.extra_cull_margin = 2.0
@@ -429,10 +432,10 @@ func wardrobe_of(sp, body, path, unit):
     var a = -1.0 + 2.0 * i / 14.0
     ball(Vector3(a * w * 0.95, sh - 0.02 - 0.1 * cos(a * 1.5), w * 0.98 - 0.35 * w * a * a + 0.02), 0.013 if i != 7 else 0.024, gold if i % 2 else lamp, 6 if i % 2 else 9)
  if path:
-  var grip = path[3] * Vector3(-1, 1, 1) + Vector3(-0.012, -0.02, 0.03)
+  var grip = path[3] * Vector3(hand, 1, 1) + Vector3(0.012 * hand, -0.02, 0.03)
   match r.randi() % 3 if sp.base != "Fungal" else 1 + r.randi() % 2:
    0:
-    grip += Vector3(0.004, 0, -0.014)
+    grip += Vector3(-0.004 * hand, 0, -0.014)
     shaft(Vector3(grip.x, 0.02, grip.z), Vector3(grip.x, crown + 0.1, grip.z), 0.0085, gold.darkened(0.45), 6, 8.0)
     ball(Vector3(grip.x, crown + 0.13, grip.z), 0.036, lamp, 9, 8.0)
     for i in 5: ball(Vector3(grip.x + 0.055 * sin(TAU * i / 5), crown + 0.1, grip.z + 0.055 * cos(TAU * i / 5)), 0.011, gold, 6, 8.0)
