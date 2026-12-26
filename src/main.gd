@@ -1076,6 +1076,8 @@ func rebuild():
   "Pass": handoff()
   "Proposal": proposal()
   "Victory": victory()
+ if mode in ["solar", "galaxy", "cosmos", "surface"] and debug_on and modal == "": SpaceDebug.show(self)
+ plot_space()
 
 func show_title_back():
  var last = modal
@@ -1615,8 +1617,8 @@ func _unhandled_input(e):
    elif modal:close()
    elif views_open: toggle_views()
    elif route_draft: route_draft = {}; rebuild()
-   elif mode in ["solar", "galaxy"] and fleet_aim: fleet_aim = false; rebuild()
-   elif mode in ["solar", "galaxy"] and fleet_sel >= 0: pick_fleet(-1)
+   elif mode in ["solar", "galaxy", "cosmos"] and (fleet_aim or doom_aim): fleet_aim = false; doom_aim = false; rebuild()
+   elif mode in ["solar", "galaxy", "cosmos"] and fleet_sel >= 0: pick_fleet(-1)
    elif mode == "solar" and system_in: open_galaxy()
    elif mode == "solar": leave_solar()
    elif mode == "galaxy": open_solar()
@@ -4022,7 +4024,7 @@ func solar_input(e):
    elif dragging:
     dragging = false
     if not dragged:
-     var ship = view.pick_ship(e.position) if mode != "cosmos" and not fleet_aim else -1
+     var ship = view.pick_ship(e.position) if not fleet_aim and not doom_aim else -1
      if ship >= 0 and sim.Realms.state(sim.p).fleet.any(func(s): return s.unit.uid == ship):
       pick_fleet(ship)
       return
@@ -4031,6 +4033,10 @@ func solar_input(e):
       if k in sim.Realms.markets(sim, sim.p, fleet_now()): route_draft = {"b": k, "out": "", "back": ""}
       else: toast("Nothing to trade with at " + k)
       rebuild()
+      return
+     if k and doom_aim:
+      doom_aim = false
+      doom_fire(k)
       return
      if k and fleet_aim:
       send_fleet_to(k)
@@ -4047,6 +4053,7 @@ func solar_input(e):
  if e is InputEventMouseMotion and dragging:
   if drag_start.distance_to(e.position) > 5: dragged = true
   if dragged: view.drag(e.relative)
+ elif e is InputEventMouseMotion and fleet_now(): weigh_course(view, "" if over_hud(e.position) else view.pick(e.position))
 
 ## Down to the capital, from wherever the map stands.
 func go_home():
@@ -4103,26 +4110,110 @@ func pick_fleet(id):
  fleet_aim = false
  route_draft = {}
  var s = fleet_now()
- for v in [orrery, starmap]: v.held = id
+ for v in [orrery, starmap, webmap]: v.held = id
+ doom_aim = false
  if s == null: return rebuild()
- var want = "solar" if s.scale == "planetary" else "galaxy"
+ var want = MAPS[s.scale]
  if want == "solar" and (mode != "solar" or sim.sky_of(s.at) != orrery.system): enter_system(sim.star_of(s.at))
  elif want == "galaxy" and mode != "galaxy": open_galaxy()
+ elif want == "cosmos" and mode != "cosmos": open_cosmos()
  sfx("tap")
  pick_place(s.at)
 func fleet_aiming():
  fleet_aim = not fleet_aim
+ doom_aim = false
  rebuild()
 func send_fleet_to(k):
  var s = fleet_now()
  if s == null: return
  fleet_aim = false
- realm_done(sim.Realms.send(sim, sim.p, s, k), "Course set for " + k, "whoosh")
-func fleet_strike():
+ var A = sim.Armada
+ # Sent at an enemy, it opens fire if its guns carry that far, and otherwise goes there to fight.
+ var enemy = A.warship(sim, s) and not A.foes(sim, sim.p, s, k).is_empty()
+ if enemy and A.in_guns(sim, s, k): return fleet_strike(k)
+ realm_done(A.send(sim, sim.p, s, k, enemy), ("Bound for the enemy at " if enemy else "Course set for ") + k, "whoosh")
+func fleet_halt():
+ var s = fleet_now()
+ if s: sim.Armada.halt(s)
+ realm_done("", "It will stop at " + s.to if s else "", "tap")
+func fleet_guard():
+ var s = fleet_now()
+ if s: s.guard = not s.get("guard", false)
+ realm_done("", "On guard" if s and s.guard else "Guard stands down", "tap")
+func fleet_disband():
+ var s = fleet_now()
+ if s == null: return
+ if confirming != s.unit.uid:
+  confirming = s.unit.uid
+  return rebuild()
+ confirming = -1
+ sim.Realms.close_route(sim, sim.p, s)
+ sim.Realms.state(sim.p).fleet.erase(s)
+ pick_fleet(-1)
+ redraw_realm()
+func fleet_found():
  var s = fleet_now()
  if s == null: return
  var at = s.at
- var why = sim.Realms.strike(sim, sim.p, s)
+ var why = sim.Armada.found(sim, sim.p, s)
+ if why == "":
+  fleet_sel = -1
+  city_tab = "Population"
+ realm_done(why, "Your people settled " + at, "dawn")
+const MAPS = {"planetary": "solar", "stellar": "galaxy", "galactic": "cosmos"}
+## The unit in hand if it lies on the map that is open.
+func fleet_here():
+ var s = fleet_now()
+ if s == null or MAPS[s.scale] != mode or mode == "solar" and sim.sky_of(s.at) != orrery.system: return null
+ return s
+## Rings on every place one leg away, red ones on enemies, and the edge of what it can reach.
+func plot_space():
+ space_hover = ""
+ if mode not in ["solar", "galaxy", "cosmos"]: return
+ var v = space_view()
+ v.clear_marks()
+ var s = fleet_here()
+ if s == null or modal: return
+ var A = sim.Armada
+ if s.to:
+  if not s.has("route"): v.chart([s.at, s.to] + s.get("path", []).map(func(e): return e[0]), [maxi(1, s.due - sim.turn)] + s.get("path", []).map(func(e): return e[1] - sim.turn), Color("7deedb"))
+  return
+ if doom_aim:
+  for k in sim.Doom.prey(sim, sim.p, s): v.mark_place(k, Color("ff5a40"), 0.00032)
+  return
+ v.edge(s.at, A.leap(sim, s), Color(0.49, 0.93, 0.86, 0.4))
+ if A.warship(sim, s) and A.gun(sim, s) > 0.0: v.edge(s.at, A.gun(sim, s), Color(1.0, 0.4, 0.3, 0.45))
+ for k in A.within(sim, s): v.mark_place(k, Color(0.49, 0.93, 0.86, 0.8), 0.00022)
+ if A.warship(sim, s) and sim.p.war: for k in A.hostile(sim, sim.p, s): v.mark_place(k, Color("ff5a40"), 0.0003)
+ if route_draft and route_draft.b in sim.Realms.markets(sim, sim.p, s): v.chart([s.at, route_draft.b], [sim.Realms.haul(sim, s.at, route_draft.b)], Color("ffdc78"))
+
+## The way to the place under the pointer, with the turns it takes and what would come of it.
+var space_hover = ""
+func weigh_course(v, k):
+ if k == space_hover: return
+ space_hover = k
+ var s = fleet_here()
+ if s == null or s.to or route_draft: return
+ v.clear_trail()
+ if k == "" or k == s.at: return
+ var A = sim.Armada
+ if doom_aim:
+  var bar = sim.Doom.check(sim, sim.p, s, k)
+  return v.chart([s.at, k], [0], Color("ff6a50") if bar == "" else Color("ffb27a"), bar if bar else "Fire on " + k)
+ var enemy = A.warship(sim, s) and not A.foes(sim, sim.p, s, k).is_empty()
+ if enemy and A.in_guns(sim, s, k): return v.chart([s.at, k], [0], Color("ff6a50"), A.odds(sim, sim.p, s, k))
+ var path = A.way(sim, sim.p, s, k)
+ var why = A.send_check(sim, sim.p, s, k, path)
+ if path.is_empty(): return
+ var words = why if why else "%d %s" % [A.fuel(sim, s, path.size()), sim.Realms.money(s.scale).to_lower()]
+ if enemy and why == "": words = "Attack   ·   " + A.odds(sim, sim.p, s, k)
+ v.chart([s.at] + path.map(func(e): return e[0]), path.map(func(e): return e[1]), Color("ffb27a") if why else (Color("ff6a50") if enemy else Color("7deedb")), words)
+
+func fleet_strike(at = ""):
+ var s = fleet_now()
+ if s == null: return
+ if at == "": at = s.at
+ var why = sim.Armada.strike(sim, sim.p, s, at)
  if why == "": space_view().strike(at)
  realm_done(why, "The guns open up at " + at, "impact")
 func fleet_bombard(c):
@@ -4147,11 +4238,13 @@ func route_stop():
  var s = fleet_now()
  if s: sim.Realms.close_route(sim, sim.p, s)
  realm_done("", "Trade route ended", "tap")
-func realm_ship(k): realm_done(sim.Realms.ship(sim, sim.p, k, place_now()), sim.title(k) + " laid down")
+func realm_ship(k): realm_done(sim.Realms.ship(sim, sim.p, k, place_now(), scale_now()), sim.title(k) + " laid down")
+func realm_buy(k): realm_done(sim.Realms.buy(sim, sim.p, k, place_now(), scale_now()), sim.title(k) + " is ready", "trade")
+func realm_rush(j): realm_done(sim.Realms.rush(sim, sim.p, j), sim.title(j.kind) + " is ready", "trade")
+func scale_now(): return {"solar": "planetary", "galaxy": "stellar"}.get(mode, "galactic")
 
 const RealmUI = preload("res://src/ui/realms.gd")
-var realm_tab = 0
-var realm_left = 0
+const SpaceDebug = preload("res://src/ui/spacedebug.gd")
 var fleet_sel = -1
 func solar_panel(): RealmUI.solar(self)
 func galaxy_panel(): RealmUI.galaxy(self)
@@ -4195,10 +4288,10 @@ func fleet_now():
 func fleet_send():
  var s = fleet_now()
  if s: realm_done(sim.Realms.send(sim, sim.p, s, place_now()), "Course set for " + place_now(), "whoosh")
-func fleet_shift():
+func fleet_shift(up = true):
  var s = fleet_now()
  if not s: return
- var why = sim.Realms.shift(sim, sim.p, s)
+ var why = sim.Realms.shift(sim, sim.p, s, up)
  if why == "": pick_fleet(s.unit.uid)
  realm_done(why, sim.unit_name(s.unit) + " crosses over", "whoosh")
 func fleet_land():
@@ -4551,7 +4644,7 @@ func glass(over, wide):
 var reach_pick = 0
 var doom_pick = 0
 var storm_pick = 0
-var doom_armed = ""
+var doom_aim = false
 
 func settle_down(s):
  fleet_sel = -1
@@ -4567,20 +4660,22 @@ func settle_here():
  place_habitats()
  rebuild()
 
-func doom_fire(k):
- # The first press arms it.
- if doom_armed != k:
-  doom_armed = k
-  rebuild()
-  return
- doom_armed = ""
+## A weapon in hand lets go: at a city below, or at the place that was clicked.
+func doom_fire(k = ""):
+ var s = fleet_now()
+ if s == null: return
  var prey = sim.Doom.targets(sim, sim.p)
- var msg = sim.Doom.fire(sim, sim.p, k, place_now(), prey[mini(doom_pick, prey.size() - 1)] if prey else null, sim.Doom.STORMS[storm_pick])
+ var msg = sim.Doom.fire(sim, sim.p, s, k if k else s.at, prey[mini(doom_pick, prey.size() - 1)] if prey else null, sim.Doom.STORMS[storm_pick])
  if msg:
   toast(msg)
   rebuild()
   return
+ if fleet_now() == null: fleet_sel = -1
  doom_show(sim.dooms.pop_back())
+func doom_aiming():
+ doom_aim = not doom_aim
+ fleet_aim = false
+ rebuild()
 
 const LAST_WORDS = {"World breaker": "A world is broken", "Nova bomb": "A star has been made to explode", "Black hole weapon": "A star has fallen in on itself", "Galaxy breaker": "A hundred billion suns go out"}
 var doomsday = null
@@ -4747,7 +4842,7 @@ func veto(k):
 
 func star_audience():
  modal = ""
- realm_tab = 5
+ city_tab = "Trade"
  open_galaxy()
 var walking_out = false
 func council_leave():
@@ -5506,7 +5601,9 @@ const GUIDE = [
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
- ["Space", "The Moon landing opens the solar system. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. Click a place and its production list opens on the left, its stores on the right, and the ship in hand has its orders at the bottom. A right click sends it.
+ ["Space", "The Moon landing opens the solar system. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
+
+Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. A right click sends the unit, and a right click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
 
 Every world keeps its own stores. Goods move only when a merchant carries them: build one in a world's production list and give it a route between two places. It shows what the route will bring before you confirm.
 
@@ -5517,7 +5614,7 @@ Mines on belts and rocks yield metal, scoops on the giants yield helium-3, and a
 
 In the Planetary Age you work one region at a time: a roof of glass, a lake, a forest. In the Stellar Age you work a whole world. After that you can light a giant as a star, forge a new world from rubble, or bring a star to birth.
 
-The Arms tab holds the great weapons: space lasers, orbital strikes, disasters on command, asteroids, antimatter bombs, and those that end a world, a star or a galaxy. Your own home cannot be destroyed. Everyone who hears of it will hold it against you, and the council may vote you out."],
+The great weapons are units, from space lasers and orbital strikes to those that end a world, a star or a galaxy. Lay them down at the shipyard of their age, move them within reach, and keep a warship or a battery beside them to aim. Most are used up by one shot, and any shot is an act of war. Your own home cannot be destroyed. Everyone who hears of it will hold it against you, and the council may vote you out."],
  ["Councils", "Once the space ages begin the council moves to a station. Peoples who hold many stars sit on one side, and those of a single star on the other. You may leave a council: its laws stop binding you, but trade with its members falls by a quarter. You can ask to return. Members may accuse one another, and one who is voted out loses half of that trade."],
  ["Other life", "Some stars have living worlds, each with its own colors, forests, beasts, weather and goods. A Vega spice is a spice, but no city of yours has tasted it, so every good from another star adds gold and happiness.
 

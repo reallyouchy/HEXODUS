@@ -79,7 +79,7 @@ static func where(sim, scale, place):
 ## How far one leg can go.
 static func leap(sim, s):
  var v = spec(sim, s.unit.kind)[4]
- return {"planetary": 13.0 + v, "stellar": 6.0 + 0.35 * v, "galactic": 26.0 + 2.0 * v}[s.scale]
+ return {"planetary": 13.0 + v, "stellar": 10.0 + 0.35 * v, "galactic": 30.0 + 2.0 * v}[s.scale]
 
 ## Turns one leg takes.
 static func leg(sim, f, s, a, b, d = -1.0):
@@ -87,7 +87,7 @@ static func leg(sim, f, s, a, b, d = -1.0):
  if d < 0.0 and s.scale != "planetary": d = where(sim, s.scale, a).distance_to(where(sim, s.scale, b))
  match s.scale:
   "planetary": return maxi(1, sim.sky_of(b).transfer(b, sim.turn, a)[0] - int(R.has(f, "Fuel depot")) - int("Lunar port" in f.projects) - int("Spacewalk" in f.projects and R.speed(sim, s) > 5))
-  "stellar": return maxi(1, ceili(d / (0.45 * R.speed(sim, s)) * (0.5 if R.has(f, "Pulsar clock") else 1.0)))
+  "stellar": return maxi(1, ceili(d / (0.9 * R.speed(sim, s)) * (0.5 if R.has(f, "Pulsar clock") else 1.0)))
  return maxi(1, ceili(d / (2.0 * R.speed(sim, s))))
 
 ## Everywhere the next leg could end.
