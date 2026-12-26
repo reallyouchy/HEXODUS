@@ -5164,6 +5164,7 @@ var stage_host
 var stage_curtain
 const Courts = preload("res://src/courts.gd")
 const Stages = preload("res://src/stages.gd")
+const Xeno = preload("res://src/xeno.gd")
 const Shots = preload("res://src/shots.gd")
 
 func stage_view(parent, w, h, key, _banner = Color("ecc889")):
@@ -5285,7 +5286,7 @@ func raise_stage(key, w, h, paced):
  raising[key] = true
  var path = "res://art/court/%s.glb" % key
  # In a browser each ruler comes as a small file of their own, the first time anyone meets them.
- if not Depot.here(key):
+ if not Xeno.known(key) and not Depot.here(key):
   if not paced or not await Depot.bring(self, key):
    raising.erase(key)
    return
@@ -5306,7 +5307,7 @@ func raise_stage(key, w, h, paced):
   if passed_over(key): return
  Shots.level = clampi(int(g.visuals.rulers) if g.visuals.rulers >= 0 else landscape_quality, 0, 3)
  Shots.lens = int(g.visuals.lens) if g.visuals.lens >= 0 else mini(2, landscape_quality)
- var made = Stages.new(key) if Stages.has(key) else Courts.new(key)
+ var made = Xeno.new(key) if Xeno.known(key) else Stages.new(key) if Stages.has(key) else Courts.new(key)
  made.stock(g.scape.meshes)
  if paced:
   await get_tree().process_frame
@@ -5382,7 +5383,7 @@ func raise_stage(key, w, h, paced):
   if passed_over(key):
    pic.free()
    return
- var actor = load(path).instantiate()
+ var actor = made.company() if Xeno.known(key) else load(path).instantiate()
  room.add_child(actor)
  actor.position = Vector3(0, 0.14, 0)
  made.clothe(actor)

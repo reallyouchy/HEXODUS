@@ -93,6 +93,7 @@ static func governors(app, d):
  var x = 420
  # The governor themself, at work in the owner's present age, with room beside them for what they know.
  var key = Troupe.of_governor(g.name, p.age)
+ if sim.Heavens.KIN.has(g.name): key = app.Xeno.cast(g.name, sim.Heavens.look(g.name), sim.Heavens.lines(g.name))
  var live = app.Stages.has(key)
  var edge = ui.panel(d, x, 172, 664, 240, Color.BLACK, ui.LINE, 4)
  edge.clip_contents = true

@@ -18,20 +18,27 @@ const KIN = {"Oru-of-the-Ninth-Tide": "Cephalid", "Hask Tel Vennor": "Strider", 
 "The Archivist": "Fungal", "Sorrel of Two Suns": "Strider", "Echo Nine": "Crystalline", "Vast Tamsin": "Colossus", "The Quiet One": "Fungal", "Lord Admiral Thessaly": "Mantid",
 "Ix of the Long Count": "Mantid", "Tidewife Ulloo": "Cephalid", "Warden Skarr": "Saurian", "Sower Mott": "Fungal", "Facet Nine": "Crystalline"}
 
-## What is said of those of them who have no stage of their own to speak on.
-const SAID = {"Oru-of-the-Ninth-Tide": "Eight arms, eight notebooks, one question",
-"Hask Tel Vennor": "Carves with starlight and a very long lens",
-"Quill": "Composes for wind, on worlds that have none",
-"Architect Dorn Uluru": "Calls a bridge between stars a small job",
-"Zhi Marrow": "Counts in base six and always comes out ahead",
-"Seer Amaranth": "Has thought about one star for four thousand years",
-"Fleetmother Krax": "Retired twice. The raiders remember both times",
-"The Archivist": "A forest that reads",
-"Sorrel of Two Suns": "Makes pictures that take a century to look at",
-"Echo Nine": "Sings on frequencies that only galaxies hear",
-"Vast Tamsin": "Measures with light years and rounds up",
-"The Quiet One": "Answers before the question, and is always kind",
-"Lord Admiral Thessaly": "Turned back the dark once, with nine ships"}
+## What each of them says: on meeting you, when pleased, when angry.
+const SAYS = {
+"Oru-of-the-Ninth-Tide": ["Eight arms, eight notebooks, one question. Hold this for me.", "Yes! Write that down. I have run out of arms.", "You drained the pool I was thinking in."],
+"Hask Tel Vennor": ["I carve with starlight and a very long lens. Stand still.", "It will be finished after we are all gone. Good.", "You asked for it smaller. Leave."],
+"Quill": ["I write for the wind, on worlds that have none. Listen anyway.", "You hummed it! Nobody hums it.", "They clapped between the movements. All of them."],
+"Architect Dorn Uluru": ["A bridge between two stars? A small job.", "It holds. Of course it holds.", "You took out one stone to see what would happen."],
+"Zhi Marrow": ["I count in sixes, and I always come out ahead.", "A fair price. How unusual. I shall frame it.", "You paid me in tens."],
+"Seer Amaranth": ["I have thought about one star for four thousand years. It is a good star.", "You waited for the answer. Few do.", "You blinked, and missed a century."],
+"Fleetmother Krax": ["I have retired twice. The raiders remember both times.", "Clean flying. No holes. I am almost proud.", "You left ships behind. I count them every night."],
+"The Archivist": ["We are a forest that reads. Come under the branches.", "A new book. We felt it in every root.", "You brought fire. Into a library."],
+"Sorrel of Two Suns": ["Look at it for a century. Then tell me what you see.", "You looked twice. That is once more than most.", "You hung it upside down, under one sun."],
+"Echo Nine": ["Only galaxies hear the low notes. You may feel them in your feet.", "They answered. It took nine hundred years.", "Something in this room is flat. It is you."],
+"Vast Tamsin": ["I measure in light years, and I round up.", "The map is right and the stars were wrong. We moved them.", "You folded my chart."],
+"The Quiet One": ["Yes. I am well, thank you. Now ask.", "I knew you would be kind. I am glad all the same.", "I heard what you decided not to say."],
+"Lord Admiral Thessaly": ["I turned back the dark once, with nine ships. I kept one seat empty since.", "Nine ships were enough. You brought ten. Thank you.", "You signed peace with it?"],
+"Ix of the Long Count": ["Six sixes of sixes, and not one coin astray.", "The books close. Hear that click?", "Someone rounded down."],
+"Tidewife Ulloo": ["Eight books open, and I am at the good part of every one.", "The young ones swam to school early today.", "You let the ink get dry."],
+"Warden Skarr": ["Nobody has crossed this wall. Two have asked nicely.", "Quiet night. I like them quiet.", "You left the gate open for a parade."],
+"Sower Mott": ["Mind where you step. That is also me.", "Rain, and good company. We grew a finger's width today.", "You paved a part of me."],
+"Facet Nine": ["Stand there. You are in the light, and the light is singing.", "You heard the ninth voice. That is the shy one.", "You closed the shutters in the middle of a verse."]}
+static func lines(k): return SAYS[k]
 ## They look the same in every campaign, as every great person does.
 static func look(k):
  var r = RandomNumberGenerator.new()
