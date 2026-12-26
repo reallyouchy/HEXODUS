@@ -3391,13 +3391,16 @@ func knowledge():
   # Gold is learned, a slow glow is ready to learn, plain teal waits on its requirements and dim teal lies in the future.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   var chosen_card = name == tree_sel
-  if look == "ready":
+  # What is being researched now stands in steady gold light, with its progress and the turns left.
+  var going = name == p.target and not known and lore.begun(p, name)
+  if look == "ready" or going:
+   var glow = ui.GOLD if going else ui.SEA
    var halo = ui.put(canvas, Panel.new(), at.x - 7, at.y - 7, 78, 78)
-   var ring = ui.box(Color(ui.SEA, 0.2), Color(ui.SEA, 0.8), 11, 2)
-   ring.shadow_color = Color(ui.SEA, 0.55)
-   ring.shadow_size = 15
+   var ring = ui.box(Color(glow, 0.35 if going else 0.2), Color(glow, 1.0 if going else 0.8), 11, 4 if going else 2)
+   ring.shadow_color = Color(glow, 0.8 if going else 0.55)
+   ring.shadow_size = 26 if going else 15
    halo.add_theme_stylebox_override("panel", ring)
-   glows.append(halo)
+   if not going: glows.append(halo)
   var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
   # Every icon is the same teal. The square and its edge tell what is known (gold edge), ready, open or far off.
@@ -3405,8 +3408,15 @@ func knowledge():
   var edge = {"gold": ui.GOLD, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
   card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else (2 if known else 1)))
   ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, ui.SEA)
-  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  tree_cards[name] = [card, known, st[1], look == "ready"]
+  if going:
+   var wide = minf(180.0, ceilf(ui.BODY.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 22)
+   var sign_ = ui.panel(card, 32 - wide / 2.0, 75, wide, 22, ui.GOLD, ui.PALE, 4, false)
+   ui.fit(ui.txt(sign_, name, 6, 0, wide - 12, 22, 16, ui.DARK, false, 1), wide - 12)
+   var left = lore.turns(sim, p, name)
+   ui.txt(card, "Researching   ·   %d turn%s" % [left, "" if left == 1 else "s"], -68, 97, 200, 18, 13, ui.GOLD, false, 1)
+   ui.meter(card, 7, 54, 50, lore.done(p, name), ui.GOLD)
+  else: ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  tree_cards[name] = [card, known, st[1], look == "ready" or going]
  # The outline under the pointer lies exactly on the edge of the square, or on the glow around it.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
  tree_rim.visible = false
