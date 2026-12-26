@@ -991,7 +991,6 @@ func open(name):
   tree_sel = ""
   tree_pan = null
   tree_query = ""
-  tree_age = -2
  if photo: set_photo(false)
  modal = name
  expire=minf(expire,.5)
@@ -2102,8 +2101,8 @@ func next_turn():
   for e in sim.Realms.wonders(sim.p): if e not in space_before: queue.append(["megawork", e[1], e[0], "", "", ""])
  if sim.p.events.size() and "Council   ·" in str(sim.p.events[0]): sfx("gavel")
  if sim.humans == 1 and sim.p.id == who_before:
-  if sim.p.age > age_before and sim.winner < 0:
-   cinematic("The %s Age" % sim.AGES[sim.p.age], AGE_LINES[sim.p.age])
+  if sim.era_of(sim.p.age) > sim.era_of(age_before) and sim.winner < 0:
+   cinematic("The %s Era" % sim.ERAS[sim.era_of(sim.p.age)][0], "%s Age   ·   %s" % [sim.AGES[sim.p.age], AGE_LINES[sim.p.age]])
   elif sim.p.has("stars") and sim.ties.contacts(sim.p).size() > contacts_before:
    var names = sim.ties.contacts(sim.p).keys()
    cinematic("First contact", "The " + names[names.size() - 1] + " answered across the dark", "signal")
@@ -2120,8 +2119,8 @@ func next_turn():
  if sim.humans == 1 and sim.p.tech.size() > old:
   sfx("discover")
   var key = sim.p.tech.back()
-  var opens=sim.lore.unlocks(sim,key).slice(0,3)
-  toast(key+" discovered"+("   ·   "+", ".join(opens) if opens else "")+("" if sim.p.tech.size()-old<2 else "   ·   +%d more"%(sim.p.tech.size()-old-1)))
+  var opens=sim.lore.unlocks(sim,key).slice(0,1 if sim.p.age > age_before else 3)
+  toast(("The %s Age begins   ·   " % sim.AGES[sim.p.age] if sim.p.age > age_before else "")+key+" discovered"+("   ·   "+", ".join(opens) if opens else "")+("" if sim.p.tech.size()-old<2 else "   ·   +%d more"%(sim.p.tech.size()-old-1)))
  else: sfx("turn")
  if before < sim.p.people.size() and sim.humans == 1 and not sim.arrivals: toast(sim.p.people.back() + " joins you   ·   Great people")
  if sim.humans == 1:
@@ -2256,7 +2255,7 @@ func pending():
  if can_rule and not p.gov and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",open.bind("Government")])
  elif p.gov and p.get("gov_offer",[]) and not seen_todo.has(key+"gov"):out.append(["New government",key+"gov",open.bind("Reform")])
  if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.has(sim.POLICIES[k][0])):out.append(["Review policies",key+"pol",open.bind("Government")])
- if sim.has("Language") and not p.trad.has(p.age) and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
+ if sim.has("Language") and sim.trad_due(p) >= 0 and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  if Faiths.prophet(sim, p) and not Faiths.complete(p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
  if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
@@ -2576,7 +2575,7 @@ func news(k):
   "Government":
    if not p.gov: return sim.GOVS.keys().any(func(g): return sim.has(sim.GOVS[g][0]))
    return not p.get("gov_offer", []).is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.has(sim.POLICIES[q][0])))
-  "Culture": return sim.has("Language") and not p.trad.has(p.age)
+  "Culture": return sim.has("Language") and sim.trad_due(p) >= 0
   "Economy": return sim.Money.ready(sim, p) or sim.Ledger.ready(sim, p) or not p.get("crisis", {}).is_empty()
   "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.complete(p)
   "Museum": return not p.works.is_empty() and sim.towns(p.id).any(func(c): return p.works.any(func(w): return sim.Treasures.fits(c, w)))
@@ -2689,7 +2688,7 @@ func goal(p):
  if not sim.has("Fire"):return "Gather stone from hills, then wood from a forest, to discover Fire." if sim.held(p,"Wood")==0 or (sim.held(p,"Stone")==0 and not sim.has("Stone Tools")) else "End turns. Your gathering is working toward Fire."
  if not towns: return "Select your hunters and found your first camp. They settle there for good."
  if not towns[0].job and not towns[0].built: return "Open your settlement and choose what to make."
- if sim.has("Language") and not p.trad.has(p.age): return "Choose a tradition in Culture."
+ if sim.has("Language") and sim.trad_due(p) >= 0: return "Choose a tradition in Culture."
  if not sim.has("Agriculture"): return "Grow and gather: farming comes from foraging and seasonal camps."
  if towns.size() < 2: return "Train a Settler and found a second settlement."
  if unlocked("Government") and not p.gov:return "Choose a government."
@@ -3305,18 +3304,16 @@ func knowledge():
  var d = frame("The Knowledge Tree", 1380, 760)
  var p = sim.p
  var lore = sim.lore
- if tree_age == -2: tree_age = p.age
- tree_map = lore.layout() if tree_age < 0 else lore.page(tree_age)
+ tree_map = lore.layout()
+ var side = lore.CARD
  var ctx = lore.context(sim, p)
- # A tab opens on something of its own age.
- if not tree_map.pos.has(tree_sel) or tree_pan == null and tree_age >= 0 and lore.nodes[tree_sel].age != tree_age:
-  tree_sel = p.target if tree_map.pos.has(p.target) and (tree_age < 0 or lore.nodes[p.target].age == tree_age) else tree_map.pos.keys().filter(func(k): return tree_age < 0 or lore.nodes[k].age == tree_age).front()
+ # It opens on what is being researched, or else on something new in the age you live in.
+ if not tree_map.pos.has(tree_sel):
+  var fresh = lore.order.filter(func(k): return k not in p.tech and lore.status(sim, p, k, ctx)[1])
+  fresh.sort_custom(func(a, b): return absi(lore.nodes[a].age - p.age) < absi(lore.nodes[b].age - p.age))
+  tree_sel = p.target if tree_map.pos.has(p.target) else (fresh[0] if fresh else lore.order[-1])
  ui.txt(d, "%d / %d   DISCOVERED" % [p.tech.size(), lore.order.size()], 28, 23, 230, 24, 15, ui.GOLD)
- for j in sim.AGES.size() + 1:
-  var a = j if j < sim.AGES.size() else -1
-  var tab = ui.btn(d, sim.AGES[a] if a >= 0 else "All ages", 24 + j * 83.4, 86, 80, 34, show_age.bind(a), 3 if a == tree_age else 0, ("%d of %d discovered" % [lore.order.filter(func(k): return lore.nodes[k].age == a and k in p.tech).size(), lore.order.filter(func(k): return lore.nodes[k].age == a).size()]) if a >= 0 else "The whole of history at once", 12)
-  if a == p.age: ui.block(tab, 6, 30, 68, 2, ui.GOLD)
- ui.btn(d, "Fit", 1130, 17, 84, 36, fit_tree, 0, "Show the whole page")
+ ui.btn(d, "Fit", 1130, 17, 84, 36, fit_tree, 0, "Show the whole tree, or go back to reading size")
  var search = ui.put(d, LineEdit.new(), 250, 17, 240, 36, true)
  search.placeholder_text = "Search every discovery"
  search.text = tree_query
@@ -3328,29 +3325,25 @@ func knowledge():
  search.text_submitted.connect(func(t):
   for name in lore.order:
    if t != "" and t.to_lower() in name.to_lower():
-    if tree_age >= 0: tree_age = lore.nodes[name].age
     tree_query = ""
     find_tech(name)
     return)
  ui.btn(d, "−", 1220, 17, 40, 36, zoom_tree.bind(-0.12), 0, "Zoom out")
  ui.btn(d, "+", 1266, 17, 40, 36, zoom_tree.bind(0.12), 0, "Zoom in")
- var view = ui.put(d, Control.new(), 24, 134, 1020, 604, true)
+ # The names of the ages have a strip of their own above the tree, so no card passes behind them.
+ var strip = ui.put(d, Control.new(), 24, 82, 1020, TREE_HEAD)
+ strip.clip_contents = true
+ var view = ui.put(d, Control.new(), 24, 82 + TREE_HEAD, 1020, TREE_TALL, true)
  view.clip_contents = true
- ui.panel(view, 0, 0, 1020, 604, Color("12363966"), ui.LINE, 3, false)
+ ui.panel(view, 0, 0, 1020, TREE_TALL, Color("12363966"), ui.LINE, 3, false)
  var canvas = ui.put(view, Control.new(), 0, 0, tree_map.size.x, tree_map.size.y)
  tree_canvas = canvas
  if tree_pan == null:
-  # The whole page when that can be read, otherwise as much as can be, round the chosen card.
-  tree_zoom = clampf(minf(988.0 / tree_map.size.x, 550.0 / tree_map.size.y), 0.42 if tree_age < 0 else clampf(988.0 / tree_map.size.x, 0.6, 0.74), 1.32)
-  tree_pan = Vector2(510, 287) - tree_map.size * tree_zoom * 0.5
-  var room = Vector2(1020, 574) - tree_map.size * tree_zoom
-  var card = Vector2(322 if tree_age < 0 else 510, 280) - (tree_map.pos[tree_sel] + Vector2(32, 32)) * tree_zoom
-  if tree_age >= 0:
-   # Its own age in the middle, with the neighbours to either side as far as there is room.
-   var lane = tree_map.lanes.filter(func(l): return l[0] == tree_age)[0]
-   card.x = 510 - (lane[1] + lane[2] * 0.5) * tree_zoom if lane[2] * tree_zoom < 900 else 130 - lane[1] * tree_zoom
-  if room.x < 20: tree_pan.x = clampf(card.x, room.x - 16, 16) if tree_age >= 0 else minf(card.x, 20.0)
-  if room.y < 20: tree_pan.y = clampf(card.y, room.y - 16, 8) if tree_age >= 0 else card.y
+  # At reading size, with the chosen card in the middle.
+  tree_zoom = TREE_ZOOM
+  var out = tree_map.size * tree_zoom
+  tree_pan = Vector2(510, TREE_TALL * 0.5) - (tree_map.pos[tree_sel] + Vector2.ONE * side * 0.5) * tree_zoom
+  tree_pan = Vector2(clampf(tree_pan.x, 1020 - out.x, 0), clampf(tree_pan.y, TREE_TALL - out.y, 0))
  canvas.scale = Vector2.ONE * tree_zoom
  canvas.position = tree_pan
  canvas.draw.connect(func(): draw_links(canvas, p))
@@ -3369,31 +3362,30 @@ func knowledge():
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   var chosen_card = name == tree_sel
   if look == "ready":
-   var halo = ui.put(canvas, Panel.new(), at.x - 7, at.y - 7, 78, 78)
+   var halo = ui.put(canvas, Panel.new(), at.x - 7, at.y - 7, side + 14, side + 14)
    var ring = ui.box(Color(ui.SEA, 0.2), Color(ui.SEA, 0.8), 11, 2)
    ring.shadow_color = Color(ui.SEA, 0.55)
    ring.shadow_size = 15
    halo.add_theme_stylebox_override("panel", ring)
    glows.append(halo)
-  var card = ui.btn(canvas, "", at.x, at.y, 64, 64, select_tech.bind(name), 0)
+  var card = ui.btn(canvas, "", at.x, at.y, side, side, select_tech.bind(name), 0)
   card.mouse_filter = Control.MOUSE_FILTER_IGNORE
   var fill = {"gold": Color("dfba79"), "ready": Color("2a8f90"), "open": Color("1f6b6e"), "future": Color("173f45")}[look]
   var edge = {"gold": ui.PALE, "ready": ui.SEA, "open": ui.LINE, "future": Color(ui.LINE, 0.4)}[look]
   card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card else (ui.GOLD if name == p.target and not known else edge), 6, 3 if chosen_card or name == p.target else 1))
   var col = {"gold": ui.DARK, "ready": ui.PALE, "open": ui.GOLD, "future": Color("8fb8b5")}[look]
-  ui.icon(card, "../knowledge/" + n.icon, 10, 10, 44, col)
-  ui.txt(card, name, -58, 67, 180, 42, 15, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  if look == "ready": ui.alert(card, 61, 4)
+  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, col)
+  ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": ui.TEXT, "future": Color("a6c6c2")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  if look == "ready": ui.alert(card, side - 3, 4)
   tree_cards[name] = [card, known, st[1], look == "ready"]
  # The outline under the pointer lies exactly on the edge of the square, or on the glow around it.
- tree_rim = ui.put(canvas, Panel.new(), 0, 0, 64, 64)
+ tree_rim = ui.put(canvas, Panel.new(), 0, 0, side, side)
  tree_rim.visible = false
- # The name of each age stays in sight at the top, however far down the page is.
  tree_heads = []
  for lane in tree_map.lanes:
-  var head = ui.block(canvas, lane[1] + 2, 0, lane[2] - 4, 36, Color("dfba79") if lane[0] == tree_age else Color("123b41"))
-  ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 5, lane[2] - 4, 26, 14, ui.DARK if lane[0] == tree_age else ui.GOLD, true, 1)
-  tree_heads.append(head)
+  var head = ui.block(strip, 0, 0, 10, TREE_HEAD, Color("dfba79") if lane[0] == p.age else Color("123b41"))
+  head.clip_contents = true
+  tree_heads.append([head, lane, ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 3, 10, 20, 12, ui.DARK if lane[0] == p.age else ui.GOLD, true, 1)])
  place_heads()
  if glows and not calm:
   var beat = canvas.create_tween().set_loops()
@@ -3401,31 +3393,30 @@ func knowledge():
   beat.tween_method(func(x): for h in glows: h.modulate.a = x, 1.0, 0.3, 0.9).set_trans(Tween.TRANS_SINE)
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
- ui.block(view, 1, 573, 1018, 30, Color("1c6468b0"))
- ui.txt(view, "Drag to pan    ·    Scroll to zoom    ·    Select twice to study", 0, 575, 1020, 25, 13, ui.MUTED, false, 1)
+ ui.txt(d, "Drag to pan    ·    Scroll to zoom    ·    Select twice to study", 24, 713, 1020, 25, 13, ui.MUTED, false, 1)
  tint_tree(ctx)
  tree_dialog = d
  tree_ctx = ctx
  show_detail(tree_sel)
 
-## Which age the tree shows: -1 for all of them, -2 for the one you live in.
-var tree_age = -2
-func show_age(a):
- tree_age = a
- tree_pan = null
- rebuild()
+## How tall the window on the tree is, and the size at which the tree opens.
+const TREE_TALL = 602.0
+const TREE_HEAD = 26.0
+const TREE_ZOOM = 0.66
 
 func find_tech(name):
- if tree_map == null or not tree_map.pos.has(name):
-  tree_age = sim.lore.nodes[name].age
-  tree_pan = null
- else: tree_pan = Vector2(510, 280) - (tree_map.pos[name] + Vector2(32, 32)) * tree_zoom
+ tree_pan = null
  select_tech(name)
 
-## The name plates of the ages, which keep to the top of the view.
+## The name plates of the ages, which move sideways with the tree. A name shows where there is room for it.
 var tree_heads = []
 func place_heads():
- for head in tree_heads: head.position.y = maxf(0.0, -tree_pan.y / tree_zoom)
+ for h in tree_heads:
+  var wide = h[1][2] * tree_zoom - 2
+  h[0].position.x = tree_pan.x + h[1][1] * tree_zoom + 1
+  h[0].size.x = wide
+  h[2].size.x = wide
+  h[2].visible = wide > 100
 
 var tree_hover = ""
 var tree_rim
@@ -3434,9 +3425,15 @@ var tree_touches = {}
 var tree_pinching = false
 var tree_drag = false
 
+## All of history at once, and back to the size it opens at.
 func fit_tree():
- tree_zoom = minf(1.32, minf(988.0 / tree_map.size.x, 556.0 / tree_map.size.y))
- tree_pan = Vector2(510, 292) - tree_map.size * tree_zoom * 0.5
+ var whole = minf(988.0 / tree_map.size.x, TREE_TALL / tree_map.size.y)
+ if is_equal_approx(tree_zoom, whole):
+  tree_pan = null
+  rebuild()
+  return
+ tree_zoom = whole
+ tree_pan = Vector2(510, TREE_TALL * 0.5) - tree_map.size * tree_zoom * 0.5
  rebuild()
 
 func tree_focus(name):
@@ -3450,7 +3447,7 @@ func tree_focus(name):
   line.draw_center = false
   tree_rim.add_theme_stylebox_override("panel", line)
   tree_rim.position = tree_cards[name][0].position - Vector2(out, out)
-  tree_rim.size = Vector2.ONE * (64 + 2 * out)
+  tree_rim.size = Vector2.ONE * (sim.lore.CARD + 2 * out)
  show_detail(name if name else tree_sel)
 
 func tree_input(e, view):
@@ -3480,7 +3477,7 @@ func tree_input(e, view):
  var local = (e.position - tree_pan) / tree_zoom
  var hit = ""
  for name in tree_cards:
-  if Rect2(tree_cards[name][0].position - Vector2(12, 0), Vector2(88, 84)).has_point(local):
+  if Rect2(tree_cards[name][0].position - Vector2(12, 0), Vector2(sim.lore.CARD + 24, sim.lore.CARD + 20)).has_point(local):
    hit = name
    break
  if e is InputEventMouseMotion:
@@ -3508,7 +3505,7 @@ func tree_input(e, view):
 
 func scale_tree(value, mid):
  var old = tree_zoom
- tree_zoom = clampf(value, minf(0.35, minf(988.0 / tree_map.size.x, 556.0 / tree_map.size.y)), 2.0)
+ tree_zoom = clampf(value, minf(0.35, minf(988.0 / tree_map.size.x, TREE_TALL / tree_map.size.y)), 2.0)
  tree_pan = mid - (mid - tree_pan) * (tree_zoom / old)
  tree_canvas.scale = Vector2.ONE * tree_zoom
  tree_canvas.position = tree_pan
@@ -3523,29 +3520,26 @@ func draw_links(canvas, p):
  if canvas != tree_canvas: return
  var focus = tree_hover if tree_hover else tree_sel
  for lane in tree_map.lanes:
-  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450") if lane[0] == tree_age else Color("1c525a30" if lane[0] % 2 and tree_age < 0 else "0c2c3430"))
+  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450") if lane[0] == p.age else Color("1c525a30" if lane[0] % 2 else "0c2c3430"))
   # The boundary between one age and the next.
   if lane[1] > 0: canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.55), 2.0)
- for name in tree_cards:
-  var n = sim.lore.nodes[name]
-  var b = tree_cards[name][0].position + Vector2(0, 32)
-  for k in n.needs.size():
-   var src = n.needs[k]
-   if not tree_cards.has(src): continue
-   var a = tree_cards[src][0].position + Vector2(64, 32)
-   var active_link = name == focus or src == focus
-   if k > 0:
-    if [src, name] in tree_map.get("threads", []):
-     # The way on from a discovery that is nobody's first requirement.
-     var turn = b.x - sim.lore.COLUMN * 0.5 + 24
-     var tone = ui.PALE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
-     for leg in [[a, Vector2(turn, a.y)], [Vector2(turn, a.y), Vector2(turn, b.y)], [Vector2(turn, b.y), b]]: canvas.draw_dashed_line(leg[0], leg[1], tone, 2.0, 7.0)
-    elif active_link: canvas.draw_dashed_line(a, b, ui.SEA, 2.0, 6.0)
-    continue
-   var col = ui.PALE if active_link else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
-   if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
-   var x = a.x + sim.lore.COLUMN * 0.5 - 32
-   canvas.draw_polyline(PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b]), col, 2.0, true)
+ # The whole way that leads to the chosen card goes on top. The cards of its other requirements get a frame.
+ var way = {}
+ var step = focus
+ while step != "":
+  way[step] = true
+  step = sim.lore.nodes[step].needs[0] if sim.lore.nodes[step].needs else ""
+ for lit in [false, true]:
+  for name in tree_cards:
+   for src in sim.lore.nodes[name].needs:
+    var first = src == sim.lore.nodes[name].needs[0]
+    if (name == focus or src == focus or first and way.has(name)) != lit: continue
+    if not first:
+     if name == focus: canvas.draw_style_box(ui.box(Color.TRANSPARENT, ui.PALE, 9, 2), Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
+     continue
+    var col = ui.PALE if lit else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("6fa9a8")))
+    if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
+    canvas.draw_polyline(tree_map.paths[name], col, 3.0 if lit else 2.0, true)
 
 func tree_filter_hidden(name):
  var p = sim.p
@@ -3561,11 +3555,10 @@ func tint_tree(_ctx):
  if is_instance_valid(tree_canvas): tree_canvas.queue_redraw()
 
 func zoom_tree(step):
- scale_tree(tree_zoom * (1.2 if step > 0 else 1.0 / 1.2), Vector2(510, 302))
+ scale_tree(tree_zoom * (1.2 if step > 0 else 1.0 / 1.2), Vector2(510, TREE_TALL * 0.5))
 
 func select_tech(name):
  tree_sel = name
- if tree_age >= 0 and sim.lore.nodes[name].age != tree_age and not (tree_map and tree_map.pos.has(name)): tree_age = sim.lore.nodes[name].age
  rebuild()
 
 func tree_text_height(label):
@@ -3580,13 +3573,13 @@ func tech_detail(d, ctx, name = ""):
  var lore = sim.lore
  if name == "": name = tree_sel
  var n = lore.nodes[name]
- var box = ui.panel(d, 1056, 134, 300, 604, Color("12363966"), ui.LINE, 3)
+ var box = ui.panel(d, 1056, 82, 300, 656, Color("12363966"), ui.LINE, 3)
  tech_box = box
  ui.block(box, 1, 1, 298, 4, Color(lore.BRANCHES[n.branch]))
  ui.icon(box, "../knowledge/" + n.icon, 16, 16, 48, Color(lore.BRANCHES[n.branch]))
  ui.txt(box, name, 74, 5, 220, 48, 16 if name.length() > 15 else 19, ui.PALE, true, 0, true)
  ui.txt(box, n.branch + "   ·   " + sim.AGES[n.age] + " Age", 74, 51, 216, 22, 14, Color(lore.BRANCHES[n.branch]))
- var scroll = ui.put(box, ScrollContainer.new(), 10, 78, 284, 422, true)
+ var scroll = ui.put(box, ScrollContainer.new(), 10, 78, 284, 474, true)
  scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
  var body = Control.new()
  scroll.add_child(body)
@@ -3634,8 +3627,8 @@ func tech_detail(d, ctx, name = ""):
  if not known and st[1]:
   var goal = p.target == name
   var can = st[0] or going
-  ui.btn(box, "Studying" if going and goal else ("Take it up again" if going else "Study"), 11, 510, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
-  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 554, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "The discoveries before it are studied first, one after another")
+  ui.btn(box, "Studying" if going and goal else ("Take it up again" if going else "Study"), 11, 562, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
+  ui.btn(box, "Your goal" if goal else "Set as goal", 11, 606, 278, 38, Callable() if goal else pick_tech.bind(name), 3 if goal else 0, "The discoveries before it are studied first, one after another")
 
 func learn_tech(k):
  var msg = sim.study(k)
@@ -5671,7 +5664,7 @@ const GUIDE = [
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Sowing and harvest", "After Domestication, a hunter on fertile ground, a river or a wild crop can sow seeds. Once the season changes (every 8 turns, one moon cycle) the plot can be harvested to feed the nearest settlement, and each harvest moves Agriculture forward."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are studying, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],
- ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. The tabs along the top go from age to age. Choose Study to begin, or set a goal and the way there is studied step by step. The square arrow beside the study box unfolds a list of everything you could study, with what each one gives and where it leads. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
+ ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. All ages stand on one page: drag it sideways to move between them. Choose Study to begin, or set a goal and the way there is studied step by step. The square arrow beside the study box unfolds a list of everything you could study, with what each one gives and where it leads. You study one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
  ["Trade lanes", "Train a Merchant, choose Establish trade route and click a settlement in range. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
@@ -5684,7 +5677,7 @@ const GUIDE = [
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
  ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A new route takes as many turns to open as the way costs in movement: six tiles of plains take six turns. It then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns."],
- ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Carbon Capture and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
+ ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Renewable Energy and Fusion Power cut your footprint, Rewilding and Clean skies cool the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
  ["Space", "The Moon landing opens the solar system. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.

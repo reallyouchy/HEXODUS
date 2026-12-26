@@ -359,7 +359,7 @@ func bill(k):
   var n = 1 + int(d[1] / 12.0)
   if era < 2: out = {"Wood": n}
   elif era < 6: out = {"Wood": ceili(n * 0.5), "Stone": ceili(n * 0.6)}
-  elif era < 9: out = {"Wood": ceili(n * 0.35), "Stone": ceili(n * 0.6), "Iron": 1 + int(n / 4.0)}
+  elif era < 10: out = {"Wood": ceili(n * 0.35), "Stone": ceili(n * 0.6), "Iron": 1 + int(n / 4.0)}
   elif era < 11: out = {"Stone": ceili(n * 0.6), "Steel": 1 + int(n / 5.0)}
   else: out = {"Stone": ceili(n * 0.4), "Steel": 2, "Aluminium": 1}
   if k in WONDERS: out["Stone"] = out.get("Stone", 0) + 2 + int(d[1] / 20.0)
@@ -434,9 +434,9 @@ func import_missing(c, k):
  return true
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
-const OBSOLETE = {"Fire raiders": ["Animism", "Ambushers"], "Ambushers": ["Bronze", "Spearman"], "War canoe": ["Sailing", "Boarding galley"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Zoology", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Zoology", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steam Engine", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Computers", "Helicopter"], "Mortar crew": ["Rocketry", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Cyborgs", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
- "Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Robotics", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steam Engine", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearman"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Celestial Navigation", "Frigate"], "Frigate": ["Steam Engine", "Ironclad"], "Galleon": ["Steam Engine", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Rocketry", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steam Engine", "Soldiers of fortune"], "Privateer": ["Steam Engine", "Commerce raider"], "Buccaneer sloop": ["Steam Engine", "Commerce raider"], "Barbary corsair": ["Steam Engine", "Commerce raider"], "Knights": ["Zoology", "Dragoons"], "Hussars": ["Mechanization", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Spearman": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steam Engine", "Riflemen"], "Riflemen": ["Television", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Refrigeration", ""], "Amphitheater": ["Movies", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Refrigeration", ""], "Windmill": ["Electricity", ""],
- "Workshop": ["Automation", ""], "Bathhouse": ["Hydrology", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
+const OBSOLETE = {"Fire raiders": ["Animism", "Ambushers"], "Ambushers": ["Bronze", "Spearman"], "War canoe": ["Sailing", "Boarding galley"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Classical Physics", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Classical Physics", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steel", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Jet Engine", "Helicopter"], "Mortar crew": ["Mechanization", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Nueral Chip", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
+ "Hunter-gatherer": ["Agriculture", "Settler"], "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Automation", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steel", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearman"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Engineering", "War galley"], "Frigate": ["Steel", "Ironclad"], "Galleon": ["Steel", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Mechanization", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"], "Knights": ["Classical Physics", "Dragoons"], "Hussars": ["Internal Combustion", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Spearman": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steel", "Riflemen"], "Riflemen": ["Telecommunications", "Infantry"], "Iron Brigade": ["Telecommunications", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Electricity", ""], "Windmill": ["Electricity", ""],
+ "Workshop": ["Automation", ""], "Bathhouse": ["Electricity", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
  "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Fort": ["Aviation", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
 var successors = {}
 func successor(k):
@@ -450,9 +450,9 @@ func find_successor(k):
  if not CIVS.any(func(x): return x[4] == k): return ["", ""]
  var d = UNITS[k]
  match d[7]:
-  "Sea": return ["Celestial Navigation", "Frigate"] if d[2] < 30 else ["Steam Engine", "Ironclad"]
-  "Siege": return ["Gunpowder", "Cannon"] if d[2] < 40 else ["Rocketry", "Artillery"]
-  "Land": return ["Gunpowder", "Musketeers"] if d[2] < 41 else ["Steam Engine", "Riflemen"]
+  "Sea": return ["Compass", "Carrack"] if d[2] < 30 else ["Steel", "Ironclad"]
+  "Siege": return ["Gunpowder", "Cannon"] if d[2] < 40 else ["Mechanization", "Artillery"]
+  "Land": return ["Gunpowder", "Musketeers"] if d[2] < 41 else ["Steel", "Riflemen"]
  return ["", ""]
 func obsolete(k, f = null):
  var by = successor(k)[0]
@@ -828,7 +828,7 @@ func towns(id):
  return cities.filter(func(c): return c.owner == id)
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Mechanization", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Electricity", "Crabs": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
+const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -924,7 +924,7 @@ func exchange_ideas():
   var war = other.id in p.war
   var strength = 0.45 * near_factor + (0.45 + 0.65 * near_factor) * (int(trade) + 0.55 * int(faith) + int(newcomer) + minf(1.0, 1.5 * mixed))
   strength *= schooling
-  var military = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Engineering", "Gunpowder", "Mechanization", "Aviation", "Nuclear Physics", "Rocketry"]
+  var military = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Engineering", "Gunpowder", "Steel", "Mechanization", "Internal Combustion", "Aviation", "Nuclear Physics", "Rocketry"]
   if war:
    for k in ready:
     if k in military:
@@ -1287,7 +1287,7 @@ func health(c):
  var f = players[c.owner]
  var t = world.tiles[c.at]
  var v = 58 + 10 * int(t.river >= 0 or shore(c) >= 0)
- for k in ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetics"]:
+ for k in ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetic Engineering"]:
   if has(k, f): v += 7
  v += rule_bonus(f, "health") + Faiths.local(self, c, "health") + Governors.sum(self, c, "health") - 12 * int(Siege.besieged(self, c)) + 9 * int(Clans.granted(self, f, "Peaceful plazas"))
  # Dense quarters breed sickness until pipes and drains reach them.
@@ -1310,6 +1310,11 @@ func occupations(c):
 func trad_kind(v):
  if v is int: return "Agrarian" if v == 0 else "Scholarly"
  return v
+
+## The first age reached that has no tradition yet, or -1. One discovery can carry a people past a whole age.
+func trad_due(f):
+ for age in f.age + 1: if not f.trad.has(age): return age
+ return -1
 
 ## The two tradition families a people's own history offers this age.
 func trad_options(f):
@@ -4271,7 +4276,8 @@ func berth_by(u, id):
  return by[0] if by else -1
 
 func ai():
- if "Language" in p.tech and not p.trad.has(p.age): p.trad[p.age] = trad_options(p)[0]
+ if "Language" in p.tech:
+  while trad_due(p) >= 0: p.trad[trad_due(p)] = trad_options(p)[0]
  ai_rule()
  for c in towns(p.id):
   var foes = bombard_targets(c)
@@ -4768,6 +4774,11 @@ func apply_state(a):
    t.wonder = ""
    t.improvement = "Moai"
  for q in posts:
+  for asked in q.get("quests", {}).values():
+   if asked.get("kind", "") != "tech": continue
+   var now = lore.now_called(asked.arg)
+   if now != asked.arg: for k in ["deed", "text"]: asked[k] = asked[k].replace(asked.arg, now)
+   asked.arg = now
   if q.get("overlord", -1) >= 0 and q.id not in players[q.overlord].allies: players[q.overlord].allies.append(q.id)
  share_stores()
  for k in PEOPLE_GONE:

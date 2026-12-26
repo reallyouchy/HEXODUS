@@ -4,6 +4,15 @@ Choose **New Civilization** and select a civilization on the left. The right pan
 
 Each new setup rolls a seed. Switching tabs or changing civilizations keeps that seed. On generated maps, use **Map** to reroll or enter a seed. Repeat the seed, map settings and civilization lineup to reproduce a start. The generator favors suitable nearby terrain while keeping the major powers apart. Earth with **True starts** enabled uses historical homelands.
 
+## New in the knowledge tree
+
+- **A thinner tree.** 34 of the 165 discoveries joined a neighbour, mostly in the Bronze, Late Middle, Industrial, Information and Planetary ages, which leaves 131. The neighbour now gives what they gave, from units and policies to lasting bonuses. Discoveries in those ages cost more, so the whole tree asks for as much science as before.
+- **One page.** The tree has no age tabs any more. All discoveries stand on one page that opens on your own age; drag it to move through history. **Fit** shows the whole of it at once, and pressed again returns to reading size. Branches such as medicine, mathematics, art, faith, metals and seafaring each grow out of the discovery that leads to them. Every branch runs in a straight line, a card that several branches part from stands in the middle of them, no two lines cross, and rows and columns are evenly spaced. Discoveries ask for fewer others than before, so there are more ways through an age. The chosen card lights the whole way that led to it and puts a frame around its other requirements.
+- **Entering an age.** The first discovery you finish from an age takes you into it, in every age up to the last. If one carries you past an age, you still choose a tradition for the age you passed.
+- **Things come in their time.** Units, buildings, wonders and improvements that opened too early or too late moved to a discovery of their own age. Lumber mills now need Metallurgy, frigates need Cartography, ironclads and riflemen need Steel, and each people builds its own special building once it knows the craft behind it.
+- **Eras.** Only a new era plays a scene: Ancient (from Copper), Middle (from Early Middle), Modern (from Early Modern) and Space (from Planetary). Any other new age is named in the message about your discovery.
+- **Older saves** keep what they had learned.
+
 ## New in space
 
 - **Places work like cities.** Worlds, stars and galaxies share one menu on the left, with Production, Population and Trade. Production works or buys units, weapons, works and projects, probes included. The right side is only the stockpile.
@@ -32,7 +41,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Attacks shown between turns.** The view goes to each fight in turn. Skip, Escape, Space or Enter passes over the rest.
 - **A fight for every unit.** Each unit on the ground, at sea and in the air has its own way of attacking. A red arc shows a ranged strike before you order it.
 - **Economy menu.** Stages from barter to a stellar economy, inflation, the leaning of the bank and the odds of each economic disaster.
-- **Knowledge by age.** The tree has a tab for each age. A discovery needs earlier discoveries and nothing else, and each one unlocks something.
+- **Knowledge.** A discovery needs earlier discoveries and nothing else, and each one unlocks something.
 - **The council in half a circle.** Civilizations sit on the left, city states on the right.
 - **Hunter-gatherers.** One action works the tile and the ground decides what it brings. Every tile shows its chances. Beyond your borders a band needs a supply line.
 - **Moving.** Select a unit and press Move, or right click, to send it.
@@ -112,7 +121,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.39.0
 
 - **Global warming.** The sapling button opens Environment: average temperature, sea level, carbon by people, and a warming meter. The warmer it gets, the more often and the harder weather strikes. Low coast floods for good, after a warning, and whatever stands there is lost, settlements included.
-- **Fighting back.** Sea walls (Engineering) hold the water. Carbon Capture cuts emissions, clean economies let the planet cool, and Climate Control opens planetary cooling and a storm shield. Cool the planet and drowned land rises again.
+- **Fighting back.** Sea walls (Engineering) hold the water. Renewable Energy cuts emissions, clean economies let the planet cool, and Climate Control opens planetary cooling and a storm shield. Cool the planet and drowned land rises again.
 - **Three grades of disaster.** Every kind strikes at one of three strengths, such as EF1, EF3 or EF5, and each looks different. Fires stay on country that burns; cracks, snow and landslides stay on land.
 - **World coin.** Discover Cryptocurrency to launch one currency for the whole world. Peoples with the Internet buy, mine and trade in it. Mining adds carbon.
 - **One table for diplomacy.** The world council is part of the Diplomacy window. Peoples sit on the left and city states on the right, each with a face, and the hall fits the number of players. Every session seats a president (+2 votes) and a vice president (+1).
@@ -182,7 +191,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 
 ## Decisions that matter
 
-- **Knowledge** starts with Hunting & Gathering. A solid line leads from the discovery that reveals a new branch. Hover or select a node to see its additional requirements as dashed lines. Teal icons represent Science and amber icons represent Culture. A check marks a known discovery. A filled diamond means you meet the requirements and can afford the cost.
+- **Knowledge** starts with Hunting & Gathering. A solid line leads from the discovery that reveals a new branch. Hover or select a node to see a frame around its additional requirements. Teal icons represent Science and amber icons represent Culture. A check marks a known discovery. A filled diamond means you meet the requirements and can afford the cost.
 - **Research** uses materials and practice. Before Currency, five turns of practice after prerequisites are met allow substitutes for missing materials. After Currency, choose **Study** to spend gold on missing materials and begin or **Set as goal** to wait for your stockpile. A second click on a selected discovery also learns it. Standard speed allows one discovery per turn. Each age requires its key discovery and 60% of earlier discoveries.
 - **Explore the tree** by dragging and scrolling or pinching. **Fit tree** shows the revealed branches. Enter a revealed discovery in the search field and press Enter to center it.
 - **Cities** work one tile per resident, first using the tiles you pin and then their selected focus. Each resident eats two food per round. Borders grow a tile at a time as population and buildings increase. Settlement tiers require both technology and population.
