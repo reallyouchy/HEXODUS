@@ -96,8 +96,12 @@ func run():
 		while app.g.renewing or app.g.renew_job: await process_frame
 		await shot("1-city-sky-dome", 200)
 		app.g.focus(at, true)
-		app.g.distance = 6.2
-		await shot("1b-dome-building", 250)
+		app.g.distance = 4.6
+		app.hud.visible = false
+		app.atlas.visible = false
+		await shot("1b-dome-building", 500)
+		app.hud.visible = true
+		app.atlas.visible = true
 		app.g.distance = 8.5
 		app.focus_city(c)
 		app.prod_tab = "Land"
