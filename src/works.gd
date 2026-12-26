@@ -40,8 +40,7 @@ const LEANS = {
 "Tundra": {"Aluminium": 1.5, "Silver": 1.6, "Diamonds": 2.4, "Uranium": 1.5}, "Ice": {"Aluminium": 1.5, "Silver": 1.4, "Uranium": 1.6},
 "Swamp": {"Coal": 2.6, "": 1.5}, "Marsh": {"Coal": 2.4, "": 1.5}, "Bog": {"Coal": 2.6, "": 1.4}}
 
-## The chance of each find under a tile, adding to one, as a prospector would judge it. A vein that is really
-## there is never hinted at: that is for the shaft to show.
+## The chance of each find under a tile, adding to one, as a prospector would judge it.
 static func odds(sim, id, k = "Mine"):
  var t = sim.world.tiles[id]
  if k == "Oil well":
@@ -62,36 +61,77 @@ static func odds(sim, id, k = "Mine"):
  for m in w: w[m] /= total
  return w
 
-## The best a player may hope for, as a line of text.
-static func prospect(sim, id, k = "Mine"):
- var w = odds(sim, id, k)
- var list = w.keys().filter(func(m): return m != "" and sim.REVEAL.get(m, "") in sim.p.tech)
- list.sort_custom(func(a, b): return w[a] > w[b])
- return "   ·   ".join(list.slice(0, 3).map(func(m): return "%s %d%%" % [m, roundi(100 * w[m])]) + ["nothing %d%%" % roundi(100 * w[""])])
-
-## What makes use of each chance. A chance is worth telling only while one of these is being placed.
-const USES = {"Ore": ["Mine"], "Oil": ["Oil well"], "Wind": ["Windmill", "Wind farm"], "Sun": ["Solar farm"], "Water power": ["Hydro dam"], "Heat below": ["Geothermal plant"]}
-static func useful(sim, id, what, building): return building in USES[what] and suits(sim, id, INFRA[building]) == ""
-
-## The chances of a tile, as [what, percent]: ore and oil under it, and how strong wind, sun, water and the heat below are.
-## Only what matters to the building now being placed, and only where it can stand.
-static func promise(sim, id, building):
- if not USES.values().any(func(all): return building in all): return []
+## What a shaft here will bring up: decided once, before anyone digs, and never changed by what grows above it.
+static func vein(sim, id, k = "Mine"):
  var t = sim.world.tiles[id]
- var land = not t.water and t.kind in ["Plains", "Hills"]
- var dug = t.get("struck", false)
- var res = sim.shown_res(t)
+ var fits = t.res == "Oil" if k == "Oil well" else (t.res in ORES and t.res != "Oil")
+ if fits: return t.res
+ if t.get("struck", false) or t.res != "" and t.res not in ORES: return ""
+ var key = "well" if k == "Oil well" else "vein"
+ if not t.has(key):
+  var roll = float(absi(hash([sim.world.world_seed, id, k])) % 100000) / 100000.0
+  var w = odds(sim, id, k)
+  t[key] = ""
+  for m in w:
+   roll -= w[m]
+   if roll <= 0.0:
+    t[key] = m
+    break
+ return t[key]
+
+## Every deposit of the world is laid down when it is made, and in older games when they are opened.
+static func lay_veins(sim):
+ for id in sim.world.tiles.size():
+  var t = sim.world.tiles[id]
+  if t.kind in ["Plains", "Hills"]: vein(sim, id)
+  if t.kind in ["Plains", "Shallow ocean"]: vein(sim, id, "Oil well")
+
+static func named(sim, m): return m != "" and (not sim.REVEAL.has(m) or sim.REVEAL[m] in sim.p.tech)
+
+## The deposits still in the ground that this people can put a name to, for the map.
+static func buried(sim, id):
+ var t = sim.world.tiles[id]
+ if t.get("struck", false) or t.improvement or t.get("building", "") or t.get("wonder", "") or t.has("urban") or t.has("natural_id"): return []
  var out = []
- var ore = 0.0 if not land or dug and res == "" else (1.0 if res in ORES and res != "Oil" else 1.0 - odds(sim, id)[""])
- var oil = 0.0 if t.water and t.kind != "Shallow ocean" or not t.water and not land or dug and res == "" else (1.0 if res == "Oil" else odds(sim, id, "Oil well").Oil)
- var open = {"Desert": 0.55, "Grassland": 0.6, "Savannah": 0.5, "Tundra": 0.68, "Ice": 0.75}.get(t.bio, 0.3)
- var up = absf(t.p.y)
- var wind = clampf((0.72 if t.water else open) + 0.18 * int(t.kind == "Hills") + 0.25 * int(t.kind in ["Mountains", "Volcano"]) + 0.12 * int(not t.water and near(sim, id, "coast")) + 0.22 * (exp(-pow((up - 0.75) / 0.2, 2.0)) - 0.5) + float(absi(hash([sim.world.world_seed, id, "wind"])) % 13 - 6) / 100.0, 0.04, 0.98)
- var sun = clampf({"Desert": 0.94, "Savannah": 0.82, "Grassland": 0.66}.get(t.bio, 0.52) * (1.0 - 0.62 * pow(up, 2.2)), 0.05, 0.98)
- var water = 0.0 if t.river < 0 else clampf(0.35 + 0.25 * int(t.kind == "Hills") + 0.35 * int(t.get("falls", false)) + 0.15 * int(near(sim, id, "mountain")), 0.0, 1.0)
- var heat = 1.0 if t.kind == "Volcano" else (0.7 if near(sim, id, "volcano") else (0.08 if near(sim, id, "mountain") else 0.0))
- for e in [["Ore", ore], ["Oil", oil], ["Wind", wind], ["Sun", sun], ["Water power", water], ["Heat below", heat]]: if e[1] > 0.0 and useful(sim, id, e[0], building): out.append([e[0], roundi(100 * e[1])])
+ if t.kind in ["Plains", "Hills"] and sim.has(INFRA["Mine"].tech):
+  var ore = vein(sim, id)
+  if named(sim, ore): out.append(ore)
+ if sim.has(INFRA["Oil well"].tech) and suits(sim, id, INFRA["Oil well"]) == "" and vein(sim, id, "Oil well") == "Oil": out.append("Oil")
  return out
+
+## What the sky and the water give at a place, from none to full, and the discovery that lets a people judge it by eye.
+const FORCES = {
+"Windmill": ["wind", "Ecology"], "Wind farm": ["wind", "Ecology"], "Solar farm": ["sun", "Ecology"],
+"Hydro dam": ["flow", "Electricity"], "Geothermal plant": ["heat below", "Geology"]}
+static func force(sim, id, what):
+ var t = sim.world.tiles[id]
+ var up = absf(t.p.y)
+ match what:
+  "wind":
+   var open = {"Desert": 0.55, "Grassland": 0.6, "Savannah": 0.5, "Tundra": 0.68, "Ice": 0.75}.get(t.bio, 0.3)
+   return clampf((0.72 if t.water else open) + 0.18 * int(t.kind == "Hills") + 0.25 * int(t.kind in ["Mountains", "Volcano"]) + 0.12 * int(not t.water and near(sim, id, "coast")) + 0.22 * (exp(-pow((up - 0.75) / 0.2, 2.0)) - 0.5) + float(absi(hash([sim.world.world_seed, id, "wind"])) % 13 - 6) / 100.0, 0.04, 0.98)
+  "sun": return clampf({"Desert": 0.94, "Savannah": 0.82, "Grassland": 0.66}.get(t.bio, 0.52) * (1.0 - 0.62 * pow(up, 2.2)), 0.05, 0.98)
+  "flow": return 0.0 if not near(sim, id, "river") else clampf(0.35 + 0.25 * int(t.kind == "Hills") + 0.35 * int(t.get("falls", false)) + 0.15 * int(near(sim, id, "mountain")), 0.0, 1.0)
+ return 1.0 if t.kind == "Volcano" else (0.7 if near(sim, id, "volcano") else 0.0)
+
+## What a tile tells about the building now being placed, as [words, whether it is good news], or [] when it has no say.
+## Whoever can name a deposit is told which it is. A chance is given only for what nobody can name yet.
+static func tells(sim, id, building):
+ if building in ["Mine", "Oil well"]:
+  var found = vein(sim, id, building)
+  if named(sim, found): return [found, true]
+  if sim.world.tiles[id].get("struck", false): return ["Nothing left here", false]
+  var w = odds(sim, id, building)
+  var veiled = 0.0
+  for m in w: if m and not named(sim, m): veiled += w[m]
+  if veiled <= 0.0: return ["No oil" if building == "Oil well" else "No ore", false]
+  return ["Unknown ore %d%%" % maxi(1, roundi(100.0 * veiled / (veiled + w[""]))), false]
+ if not FORCES.has(building) or suits(sim, id, INFRA[building]) != "": return []
+ var row = FORCES[building]
+ var much = force(sim, id, row[0])
+ if much <= 0.0: return []
+ if not sim.has(row[1]): return ["%s %d%%" % [row[0].capitalize(), roundi(100 * much)], much >= 0.45]
+ return [("Strong " if much >= 0.7 else ("Fair " if much >= 0.45 else "Weak ")) + row[0], much >= 0.45]
 
 static func hope(sim, id):
  var t = sim.world.tiles[id]
@@ -100,17 +140,8 @@ static func hope(sim, id):
 ## The shaft is sunk and the ground gives its answer, once and for all.
 static func strike(sim, id, k):
  var t = sim.world.tiles[id]
- var fits = t.res == "Oil" if k == "Oil well" else (t.res in ORES and t.res != "Oil")
- if not t.get("struck", false) and not fits and (t.res == "" or t.res in ORES):
-  var roll = float(absi(hash([sim.world.world_seed, id, k])) % 100000) / 100000.0
-  var w = odds(sim, id, k)
-  var found = ""
-  for m in w:
-   roll -= w[m]
-   if roll <= 0.0:
-    found = m
-    break
-  t.res = found
+ var found = vein(sim, id, k)
+ if not t.get("struck", false) and (t.res == "" or t.res in ORES): t.res = found
  t.struck = true
  var seen = sim.shown_res(t)
  var what = "The mine" if k == "Mine" else "The well"
@@ -132,7 +163,7 @@ const INFRA = {
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
-"Mine": {"tech": "Metallurgy", "note": "+2 industry, and whatever lies below. Nobody knows until the shaft is sunk", "kinds": ["Hills", "Plains"], "prod": 2},
+"Mine": {"tech": "Metallurgy", "note": "+2 industry, and whatever lies below. The map names every ore you have learned to know", "kinds": ["Hills", "Plains"], "prod": 2},
 "Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Construction", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
