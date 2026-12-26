@@ -21,17 +21,12 @@ static func show(app):
   hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2] + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
   actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.PEOPLE[u.person][2]])
  elif u.kind == "Hunter-gatherer":
-  var pool = sim.forage_pool(t)
-  var ready = u.mp > 0
-  var hale = u.hp >= 100
-  hint = "Hunt and gather to recover. The band carries home what it finds."
-  if at_home: hint = "On home ground everything goes straight into the nearest settlement" + (", and food feeds its growth." if hale else ".")
-  if ready and pool.is_empty(): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
-  var odds = sim.forage_odds(t)
-  actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Finds %s. Restores %d HP." % [", ".join(pool.map(func(k): return "%s %d%%" % [k.to_lower(), roundi(100 * odds[k])])), sim.forage_heal(t)] if pool else "Nothing to find on this tile."])
+  var mend = mini(100 - u.hp, sim.forage_heal(t))
+  hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else "Right-click a destination to move or hunt."
+  actions.append(["Gather", "Hunt and gather", app.harvest if u.mp > 0 and mend > 0 else Callable(), 3 if mend > 0 else 0, "Heals %d HP from %d food on this tile. Takes the rest of the turn." % [mend, sim.food_yield(t)] if mend > 0 else ("The band is in full health." if u.hp >= 100 else "No food on this tile.")])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
-  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, then the band walks on." % sim.camp_life(sim.p)])
+  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, unless it has a farm by then: that makes it a village for good." % sim.camp_life(sim.p)])
  elif u.kind == "Merchant":
   if u.has("trade"):
    var tr = u.trade
@@ -52,7 +47,7 @@ static func show(app):
   hint = no if no else ("Under this ground: the %s." % t.past.what if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
   actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Uncover an artifact for your museums" if old else "Search this tile once. Most hold nothing.")])
  elif u.kind == "Settler":
-  actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Leave two empty tiles between settlements"])
+  actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "A village stays for good. Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:
   if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0]
  else:
@@ -114,7 +109,6 @@ static func show(app):
  if domain not in ["Air", "Missile"] and not u.has("trade"):
   actions.push_front(["Move", "Choose where to go" if app.aiming == "move" else "Move", app.aim_for.bind("move") if u.mp > 0 else Callable(), 3 if app.aiming == "move" else 1, "Press, then click a tile. A far tile takes several turns. A right click moves at once."])
   if app.aiming == "move": hint = "Click the tile to go to."
- if u.kind == "Hunter-gatherer": preload("res://src/ui/band.gd").show(app, u)
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
  d.name = "UnitCommands"
  ui.block(d, 1, 1, 260, 138, Color("2f9a955c"))

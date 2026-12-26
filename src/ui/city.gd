@@ -20,7 +20,10 @@ static func show(app):
  var d = ui.panel(app.hud, 18, 116, 340, tall, ui.INK, ui.LINE, 4)
  ui.block(d, 1, 1, 338, 66, Color("2f9a955c"))
  var seat = sim.is_capital(c)
- ui.icon(d, "../production/capital" if seat else "Home", 14, 15, 34).tooltip_text = "Capital" if seat else ""
+ if seat or c.owner != sim.active or sim.stage(c) == 0: ui.icon(d, "../production/capital" if seat else "Home", 14, 15, 34).tooltip_text = "Capital" if seat else ""
+ else:
+  var no = sim.capital_check(c)
+  ui.glyph(d, "../production/capital", 12, 13, 38, 38, app.settle_capital.bind(c.at) if no == "" else Callable(), "Make this city the capital   ·   " + (no if no else sim.capital_terms()), 1 if sim.capital_free() else 2, 24)
  if app.renaming == -2 - c.at:
   var field = ui.put(d, LineEdit.new(), 56, 3, 196, 32, true)
   field.text = c.name
@@ -41,7 +44,7 @@ static func show(app):
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = "Camps follow the herds. Discover Agriculture to stay for good."
+  note.tooltip_text = "Camps follow the herds. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Discover Agriculture and build a farm to stay for good.")
  elif sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or sim.Siege.puppet(c) or c.has("razing"):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)

@@ -2653,15 +2653,16 @@ func heads_up():
 ## The opening's next step, until the people has three settlements, a government and a tradition.
 func goal(p):
  var towns = sim.towns(p.id)
- if not sim.has("Fire"):return "Gather stone from hills, then wood from a forest, to discover Fire." if sim.held(p,"Wood")==0 or (sim.held(p,"Stone")==0 and not sim.has("Stone Tools")) else "End turns. Your gathering is working toward Fire."
- if not towns: return "Select your hunters and found your first camp. They settle there for good."
+ if not sim.has("Fire"):return "Explore with your hunters while your people learn Stone Tools and Fire."
+ if not towns: return "Select your hunters and found a camp. It lasts %d turns." % sim.camp_life(p)
  if not towns[0].job and not towns[0].built: return "Open your settlement and choose what to make."
  if sim.has("Language") and not p.trad.has(p.age): return "Choose a tradition in Culture."
- if not sim.has("Agriculture"): return "Grow and gather: farming comes from foraging and seasonal camps."
+ if not sim.has("Agriculture"): return "Camp near forest and hills, and learn your way to Agriculture."
+ if towns.all(func(c): return sim.nomadic(c)): return "Build a farm at your camp. It becomes a village and stays for good."
  if towns.size() < 2: return "Train a Settler and found a second settlement."
  if unlocked("Government") and not p.gov:return "Choose a government."
  if towns.size() < 3: return "Spread out: three settlements steady the early game."
- if sim.turn < 40 and not sim.has("Writing"): return "Writing opens Libraries. Keep gathering and growing."
+ if sim.turn < 40 and not sim.has("Writing"): return "Writing opens Libraries. Keep growing."
  return ""
 
 var renaming=-1
@@ -2873,12 +2874,6 @@ func hold_ground(msg):
  sfx("step")
  select(-1, false)
  rebuild()
-
-func deposit():
- var msg = sim.deposit(actor)
- toast(msg if msg else sim.p.events[0])
- if not msg: sfx("gather")
- update_map(true)
 
 func combine():
  var msg = sim.merge(actor)
@@ -3872,6 +3867,7 @@ func settle_reform(k):
  if msg:toast(msg);return
  sfx("gavel")
  open("Capital" if sim.p.get("choose_capital",false) else "Government")
+ sim.p.erase("choose_capital")
 
 func early_policies():
  var msg=sim.open_policies()
@@ -3890,35 +3886,47 @@ func set_gov(k):
  else:
   sfx("gavel")
   if sim.p.get("choose_capital",false):
+   sim.p.erase("choose_capital")
    open("Capital")
    return
  rebuild()
 
-## The first government needs a seat. Every city is listed with what speaks for it.
+## Where the court sits. Every city is listed with what speaks for it.
 func capital_choice():
  var mine=sim.towns(sim.p.id)
  mine.sort_custom(func(a,b):return a.pop>b.pop)
  var d=frame("Choose your capital",760,540)
- ui.txt(d,"Your first government needs a seat. The palace rises there, loyalty is strongest near it, and some wonders can only stand beside it.",60,84,640,56,17,ui.MUTED,false,1,true)
+ ui.txt(d,"The palace stands in the capital, loyalty is strongest near it, and some wonders can only stand beside it.",60,84,640,56,17,ui.MUTED,false,1,true)
  var a=ui.scroll(d,40,152,690,330,maxi(320,mine.size()*62))
  for i in mine.size():
   var c=mine[i]
   var v=sim.income(c)
-  var b=ui.btn(a,"",0,i*62,664,54,settle_capital.bind(c.at),3 if i==0 else 0,"Make %s the capital"%c.name)
+  var b=ui.btn(a,"",0,i*62,664,54,settle_capital.bind(c.at) if sim.capital_check(c)=="" or sim.is_capital(c) else Callable(),3 if sim.is_capital(c) else 0,"Keep %s as the capital"%c.name if sim.is_capital(c) else (sim.capital_check(c) if sim.capital_check(c) else "Make %s the capital"%c.name))
   emblem(b,"Capital",12,11,32)
-  ui.txt(b,c.name,56,4,220,28,20,ui.PALE,true)
+  ui.txt(b,c.name+("   ·   capital" if sim.is_capital(c) else ""),56,4,240,28,20,ui.PALE,true)
   ui.txt(b,"%d resident%s   ·   %d building%s"%[c.pop,"" if c.pop==1 else "s",c.built.size(),"" if c.built.size()==1 else "s"],56,29,240,22,14,ui.MUTED)
   var land=[]
   if sim.shore(c)>=0:land.append("coast")
   if sim.world.tiles[c.at].river>=0:land.append("river")
   if sim.world.tiles[c.at].kind=="Hills":land.append("hill")
   ui.txt(b,"%d industry   ·   %d science%s"%[v[1],v[2],"   ·   "+", ".join(land) if land else ""],300,14,350,26,15,ui.SEA,false,2)
- ui.txt(d,"You can close this and keep %s."%sim.capital(sim.p.id).name,60,494,640,28,15,ui.MUTED,false,1)
+ ui.txt(d,"%s.\nYou can close this and keep %s."%[sim.capital_terms(),sim.capital(sim.p.id).name],60,484,640,46,14,ui.MUTED,false,1,true)
 
 func settle_capital(at):
  var c=sim.city_at(at)
  if c==null or c.owner!=sim.p.id:return
- sim.crown(c)
+ if sim.is_capital(c):
+  if sim.capital_free():sim.crown(c)
+  close()
+  return
+ # A move that costs loyalty asks for a second press.
+ if not sim.capital_free() and confirming!=-500000-at:
+  confirming=-500000-at
+  toast("%s. Press %s again to go ahead."%[sim.capital_terms(),c.name])
+  return
+ confirming=-1
+ var msg=sim.move_capital(c)
+ if msg:toast(msg);return
  sfx("dawn")
  close()
  g.focus(at)
@@ -5613,12 +5621,13 @@ const GUIDE = [
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
  ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund study and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
+ ["The capital", "Each change of government lets you choose a new capital for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. Camps cannot be capitals."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics come after founding a religion: each asks for three steps, listed in the Religion screen, and the first people to finish them keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
- ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
+ ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter. After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
  ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
- ["Barbarian camps", "Camps rise in open country that nobody can see. They grow from huts to a stronghold and send out raiders, horsemen and war bands that rob travellers, burn infrastructure and besiege towns. Some ask for tribute and may still betray you. A town they storm is razed; a people's last town is only sacked. Scouts, forts and patrols keep hidden country watched, and burning a camp pays gold."],
+ ["Barbarian camps", "Camps rise in open country that nobody can see. They grow from huts to a stronghold and send out raiders, horsemen and war bands that rob travellers, burn infrastructure and besiege towns. Pay a warlord tribute for up to 10 turns of truce, but they may break their word and come for you sooner. A town they storm is razed; a people's last town is only sacked. Scouts, forts and patrols keep hidden country watched, and burning a camp pays gold."],
  ["Infrastructure", "Cities raise infrastructure on the rural tiles they control: farms, pastures, plantations, mines, quarries, lumber mills, windmills, forts, fisheries, roads and power plants. Choose one under Production, then click a marked tile. Each costs industry and materials and needs the right ground. A deposit gives twice as much with its own infrastructure. Roads share a tile with anything else."],
  ["Buildings and their sites", "Buildings join the city. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
  ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought. Notre-Dame, the Pantheon, the Colosseum and others like them rise in the city centre instead, one to each centre tile. Every wonder has a bonus of its own. Where a wonder belongs to a faith, you must found a religion first."],
@@ -5626,7 +5635,7 @@ const GUIDE = [
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Nobody knows what a mine will strike until it is dug: copper, tin, iron, coal, silver, gold, gems or nothing, by the kind of ground. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines run from city to city like a road, tile by tile, and every city on the same grid shares what its stations have to spare. A fusion plant burns helium-3 for 420 MW instead of 260, and an antimatter reactor gives 900 MW a gram at a time. Railways carry goods and troops fastest. A water main brings fresh water from a city that has it to one that has none. Pillaging or bombing a tile cuts whatever runs through it. A fully powered city makes 12% more industry and 20% more science."],
  ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
- ["Hunting and gathering","Hunt or gather brings home one thing the land offers, by chance: game, fruit, wood, stone or whatever deposit lies there. After Stone Tools, hunters carry axes and can also choose to cut wood or quarry stone. The band keeps what it finds in its own stockpile. Inside a settlement's territory, Deposit stockpile hands it to your people, which takes no movement. Food feeds the nearest settlement and materials go into its stores. Before your first settlement, discoveries draw on what your bands carry. Each hunt heals a band by 15 HP, and 10 more per point of local food. Fire is learned by gathering on a food resource or killing a wild animal, and Seafaring by gathering beside a river, a wetland or the sea."],
+ ["Hunting and gathering", "Hunt and gather heals a band of hunter-gatherers by 10 HP for each point of food on its tile, and takes the rest of its turn. It brings no goods home. Wood, stone and other materials come from the tiles a camp or city works: forests give wood, hills give loose stone until Construction, and quarries cut it after that. Killing a wild animal also heals the hunter and feeds the nearest settlement."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are studying, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],

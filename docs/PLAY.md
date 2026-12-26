@@ -34,7 +34,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Economy menu.** Stages from barter to a stellar economy, inflation, the leaning of the bank and the odds of each economic disaster.
 - **Knowledge by age.** The tree has a tab for each age. A discovery needs earlier discoveries and nothing else, and each one unlocks something.
 - **The council in half a circle.** Civilizations sit on the left, city states on the right.
-- **Hunter-gatherers.** One action works the tile and the ground decides what it brings. Every tile shows its chances. Beyond your borders a band needs a supply line.
+- **Hunter-gatherers.** One action, Hunt and gather, heals the band by the food of its tile. Beyond your borders a band needs a supply line.
 - **Moving.** Select a unit and press Move, or right click, to send it.
 - **Space.** Solid worlds have real relief. The galaxy is darker and the systems you can reach stand out. The cosmic web holds many kinds of galaxy on a black sky. The Travel button takes you to whatever is selected, and Home world brings you to your capital.
 
@@ -135,12 +135,12 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## Your first settlement
 
-1. For a repeatable opening, choose Egypt and set the map seed to 78. Any hills give stone and any forest, taiga or jungle gives wood; both lie within two tiles of every start. Move onto one and choose the wood or stone button. An action uses the rest of the unit’s movement.
-2. Collect one stone for Stone Tools, then one stone and one wood for Fire. Press **K** to change direction.
-3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
-4. **Choose production** and train a second hunter for five industry and one wood. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
-5. Move a hunter to an animal and use **Hunt**. Plants and materials use **Gather**. You can return to a resource every turn. Gather one unit of a material or the local food yield for a food resource. Both actions restore 15 HP, and 10 more per point of tile food. The band carries what it finds in its own stockpile. Inside a settlement's territory, **Deposit stockpile** hands it over and costs no movement; food then feeds the nearest settlement, which grows a little. Before your first settlement, discoveries draw on what your bands carry.
-6. Study Language, open Culture and adopt a tradition. Agriculture turns camps into villages and hunters into settlers. Train settlers to expand. Cities build their own infrastructure on the rural tiles they own.
+1. For a repeatable opening, choose Egypt and set the map seed to 78. Explore with your hunters while your people learn. Any forest, taiga or jungle gives wood and any hills give loose stone to a camp that works them; both lie within two tiles of every start.
+2. Stone Tools and then Fire come with time. Press **K** to change direction.
+3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. A camp lasts 5 turns, or 10 with Shelter. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
+4. **Choose production** and train a second hunter, which costs only industry. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
+5. Move a hunter onto an animal to hunt it. A kill heals the hunter and feeds the nearest settlement. **Hunt and gather** heals a band by 10 HP for each point of food on its tile and brings no goods home.
+6. Study Language, open Culture and adopt a tradition. After Agriculture, build a farm on a camp's land: the camp becomes a village and stays for good. Camps train hunter-gatherers, villages train settlers, and settlers found villages. Cities build their own infrastructure on the rural tiles they own.
 
 ## River valleys and frontiers
 
@@ -265,7 +265,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 
 ## New in 0.36
 
-- **First steps.** Your first government asks you to choose a capital. Hunting and gathering are one action that brings home whatever the land offers. Stone Tools adds cutting wood and quarrying stone, the stone warrior and the wood spearman (range 2, one wood). Scouts come with Domestication, one person and a dog. Fire needs a food resource or a wild animal, Seafaring needs a river, wetland or shore. Nights are dark until Fire.
+- **First steps.** Your first government asks you to choose a capital. Stone Tools brings the stone warrior and the wood spearman (range 2, one wood). Scouts come with Domestication, one person and a dog. Nights are dark until Fire.
 - **Camps.** A camp is a fire and the people round it: 5 turns, or 10 with Shelter. Camps can raise standing stones, stone circles, alignments, earth mounds and earth tombs, which outlast them.
 - **The past stays in the ground.** Archeologists dig where camps, stones, towns and ancient wonders really stood. Paleontologists can search any open ground and need luck.
 - **The National Museum.** Six connected rooms hold everything your cities show. Arrow keys walk from piece to piece; drag to pick one up and turn it; music plays at the music volume. Pieces without a home stand grey at the end of each room.

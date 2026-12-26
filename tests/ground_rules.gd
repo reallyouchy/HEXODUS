@@ -11,7 +11,7 @@ func check(ok, what):
 
 func _init():
 	var sim = Sim.new()
-	sim.setup(78, 0, 2, {"minors": 2})
+	sim.setup(78, 0, 2, 1, {"minors": 2})
 	var p = sim.p
 	var foe = sim.players[1]
 	var t = sim.world.tiles
@@ -98,5 +98,30 @@ func _init():
 	check(sim.Trade.targets(sim, cart).any(func(d): return d.at == there), "no market in reach")
 	var why = sim.Trade.establish(sim, cart, there)
 	check(why == "" and cart.trade.from == here and cart.trade.leg[0] == here, "no route from a settlement: " + why)
+	# Tribute buys a short truce, and some warlords break it.
+	var broken = 0
+	for n in 60:
+		var lord = {"uid": 900 + n, "tribe": "Test", "level": 1, "loot": 0, "at": spot, "kind": sim.Hordes.CAMP, "hp": 50, "max": 50, "paid": {}}
+		sim.Hordes.strike_bargain(sim, p, lord)
+		check(lord.paid[0] == sim.turn + 10 and sim.Hordes.spares(sim, lord, 0), "no truce of ten turns")
+		var was_turn = sim.turn
+		for k in 9:
+			sim.turn += 1
+			sim.Hordes.betray(sim, lord)
+		if not sim.Hordes.spares(sim, lord, 0): broken += 1
+		sim.turn = was_turn
+	check(broken > 8 and broken < 35, "%d of 60 warlords broke their word" % broken)
+	# The capital moves for free with a new government and for a price at any other time.
+	for c in sim.towns(0): c.roving = false
+	var old = sim.capital(0)
+	var next = sim.towns(0).filter(func(c): return c != old)[0]
+	for c in sim.towns(0): c.loyalty = 90.0
+	p.tech.append_array(["Government", "Laws", "Agriculture"])
+	p.stock.Gold = 500
+	check(sim.change_gov("Council") == "" and sim.capital_free() and p.get("choose_capital", false), "a new government offers no capital")
+	check(sim.move_capital(next) == "" and sim.capital(0) == next and p.stock.Gold == 500 and old.loyalty == 90.0, "the free move cost something")
+	check(not sim.capital_free() and sim.move_capital(old) == "" and sim.capital(0) == old and p.stock.Gold < 500 and next.loyalty == 70.0, "the late move cost nothing")
+	p.lock = sim.turn
+	check(sim.change_gov("Monarchy") == "" and sim.capital_free(), "the next government offers no capital")
 	print("PASS • ground rules, %d voyages" % sailed if bad == 0 else "%d faults" % bad)
 	quit(int(bad > 0))
