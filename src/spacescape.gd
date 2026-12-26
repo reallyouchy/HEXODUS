@@ -261,6 +261,51 @@ func craft(kind, tone):
    part(n, brick(Vector3(0.08, 0.1, 0.14)), hull, Vector3(0, 0.16, 0.18))
    part(n, brick(Vector3(0.084, 0.018, 0.1)), glint, Vector3(0, 0.19, 0.15))
    lamps(n, tone, [Vector3(0, 0.23, 0.2), Vector3(0.36, -0.03, 0.34), Vector3(-0.36, -0.03, 0.34)])
+  "ark":
+   # Drums of land turning about a spine, a shield before them and drives behind.
+   part(n, tube(0.03, 1.0), dark, Vector3.ZERO, lie)
+   part(n, tube(0.2, 0.05, 0.12), hull, Vector3(0, 0, -0.5), lie)
+   for k in 3:
+    part(n, tube(0.17, 0.2), hull, Vector3(0, 0, -0.28 + k * 0.24), lie)
+    part(n, hoop(0.165, 0.182), skin(Color("8fe08a"), 0.0, 1.6), Vector3(0, 0, -0.28 + k * 0.24), lie)
+    part(n, hoop(0.165, 0.18), team, Vector3(0, 0, -0.2 + k * 0.24), lie)
+   for k in 4: drive(n, Vector3(cos(k * PI / 2), sin(k * PI / 2), 0) * 0.1 + Vector3(0, 0, 0.5), 0.06)
+   lamps(n, tone, [Vector3(0, 0.2, -0.5), Vector3(0, -0.2, -0.5)])
+  "lance":
+   part(n, tube(0.05, 0.95), hull, Vector3(0, 0, -0.05), lie)
+   for k in 5: part(n, hoop(0.07, 0.13 - k * 0.012), dark if k % 2 else team, Vector3(0, 0, 0.3 - k * 0.17), lie)
+   part(n, tube(0.035, 0.02), skin(Color("ff6a5a"), 0.0, 4.0), Vector3(0, 0, -0.535), lie)
+   part(n, brick(Vector3(0.22, 0.2, 0.24)), dark, Vector3(0, 0, 0.42))
+   for s in [-1, 1]: part(n, brick(Vector3(0.36, 0.008, 0.22)), panel, Vector3(s * 0.3, 0, 0.42))
+   lamps(n, tone, [Vector3(0, 0.13, 0.42), Vector3(0, -0.13, 0.42)])
+  "rods":
+   for k in 7:
+    var at = Vector3.ZERO if k == 0 else Vector3(cos(k * TAU / 6.0), sin(k * TAU / 6.0), 0) * 0.1
+    part(n, tube(0.032, 0.8, 0.006), hull, at + Vector3(0, 0, -0.08), Vector3(-PI / 2, 0, 0))
+   for z in [0.0, 0.26]: part(n, hoop(0.13, 0.17), team, Vector3(0, 0, z), lie)
+   part(n, brick(Vector3(0.24, 0.24, 0.14)), dark, Vector3(0, 0, 0.4))
+   lamps(n, tone, [Vector3(0, 0.15, 0.4)])
+  "rock":
+   var stone = SphereMesh.new()
+   stone.radius = 0.32
+   stone.height = 0.56
+   stone.radial_segments = 9
+   stone.rings = 5
+   part(n, stone, skin(Color("7b6a58"), 0.05), Vector3.ZERO, Vector3(0.4, 0.2, 0.3))
+   for k in 3:
+    var at = Vector3(cos(k * TAU / 3.0), sin(k * TAU / 3.0), 0) * 0.24 + Vector3(0, 0, 0.24)
+    part(n, brick(Vector3(0.09, 0.09, 0.12)), team, at)
+    drive(n, at + Vector3(0, 0, 0.08), 0.045)
+  "bomb":
+   var heart = SphereMesh.new()
+   heart.radius = 0.17
+   heart.height = 0.34
+   part(n, heart, skin(Color("b98cff"), 0.0, 2.6))
+   for k in 3: part(n, hoop(0.21, 0.25), dark if k else team, Vector3.ZERO, Vector3(k * PI / 3, 0, k * PI / 3))
+   part(n, tube(0.07, 0.4), hull, Vector3(0, 0, 0.36), lie)
+   drive(n, Vector3(0, 0, 0.58), 0.07)
+   n.add_child(flare(0.8, Color(0.75, 0.5, 1.0, 0.5)))
+   lamps(n, tone, [Vector3(0, 0.08, 0.3)])
   "battery":
    part(n, tube(0.2, 0.1), dark)
    part(n, tube(0.15, 0.12, 0.11), hull, Vector3(0, 0.1, 0))
@@ -389,7 +434,8 @@ func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  end.tween_interval(2.4)
  end.tween_callback(stage.queue_free)
 
-func craft_kind(k): return {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner"}.get(k, "ship")
+func craft_kind(k): return {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
+ "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
 func monument(k, r, tone):
@@ -587,3 +633,78 @@ func pick(pt):
    dist = d
    best = k
  return best
+
+func sheet(tex, size, tilt = Vector3.ZERO, col = Color.WHITE):
+ var m = MeshInstance3D.new()
+ var q = PlaneMesh.new()
+ q.size = Vector2.ONE * size
+ m.mesh = q
+ var mat = StandardMaterial3D.new()
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+ mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+ mat.albedo_texture = tex
+ mat.albedo_color = col
+ m.material_override = mat
+ m.rotation = tilt
+ return m
+
+func badge_of(tex, col, size):
+ var s = Sprite3D.new()
+ s.texture = tex
+ s.modulate = col
+ s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ s.fixed_size = true
+ s.pixel_size = size
+ s.no_depth_test = true
+ s.render_priority = 10
+ return s
+
+# ---- what the fleet in hand can reach, and the way it would take
+
+var marks = []
+var trail = []
+func clear_marks():
+ for m in marks: if is_instance_valid(m): m.queue_free()
+ marks = []
+ clear_trail()
+func clear_trail():
+ for m in trail: if is_instance_valid(m): m.queue_free()
+ trail = []
+
+func spot_at(k): return nodes[k].global_position if nodes.has(k) else Vector3.ZERO
+
+## A ring round a place that a leg could end at, or that an enemy holds.
+func mark_place(k, col, size):
+ if not nodes.has(k): return
+ var m = badge_of(ring(), col, size)
+ nodes[k].add_child(m)
+ marks.append(m)
+
+## The edge of what can be reached, drawn round the place the fleet lies at.
+func edge(k, far, col):
+ if not nodes.has(k): return
+ var m = sheet(ring(), far * 2.0 / 0.9, Vector3.ZERO, col)
+ add_child(m)
+ m.global_position = spot_at(k)
+ marks.append(m)
+
+## The way from stop to stop: a dotted arc for each leg, the turns it has taken at each stop, and at the end what comes of it.
+func chart(stops, turns, col, words = ""):
+ for n in range(1, stops.size()):
+  if not nodes.has(stops[n]) or not nodes.has(stops[n - 1]): continue
+  var a = spot_at(stops[n - 1])
+  var b = spot_at(stops[n])
+  var lift = Vector3(0, a.distance_to(b) * 0.08, 0)
+  for k in range(1, 15):
+   var dot = badge_of(spot(), Color(col, 0.95), 0.00016 if k < 14 else 0.0003)
+   dot.position = a.lerp(b, k / 15.0) + lift * sin(k / 15.0 * PI)
+   add_child(dot)
+   trail.append(dot)
+  var last = n == stops.size() - 1
+  var tag = title(("%d turn%s" % [turns[n - 1], "" if turns[n - 1] == 1 else "s"] if turns[n - 1] else "") + ("\n" + words if last and words else ""), col.lightened(0.45), 20 if last else 16, 46)
+  tag.position = b
+  add_child(tag)
+  trail.append(tag)

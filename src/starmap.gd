@@ -17,23 +17,6 @@ func _ready():
  eased = 90.0
  bounds = [5.0, 200.0]
 
-func sheet(tex, size, tilt = Vector3.ZERO, col = Color.WHITE):
- var m = MeshInstance3D.new()
- var q = PlaneMesh.new()
- q.size = Vector2.ONE * size
- m.mesh = q
- var mat = StandardMaterial3D.new()
- mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
- mat.cull_mode = BaseMaterial3D.CULL_DISABLED
- mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
- mat.albedo_texture = tex
- mat.albedo_color = col
- m.material_override = mat
- m.rotation = tilt
- return m
-
 var old = Vector3.ZERO
 ## Many small lights at once. `place` gives each its spot, size and colour.
 func suns(_rng, count, size, place):
@@ -296,14 +279,3 @@ func pick(pt):
    dist = d
    best = k
  return best
-
-func badge_of(tex, col, size):
- var s = Sprite3D.new()
- s.texture = tex
- s.modulate = col
- s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
- s.fixed_size = true
- s.pixel_size = size
- s.no_depth_test = true
- s.render_priority = 10
- return s
