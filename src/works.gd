@@ -120,12 +120,12 @@ static func tells(sim, id, building):
  if building in ["Mine", "Oil well"]:
   var found = vein(sim, id, building)
   if named(sim, found): return [found, true]
-  if sim.world.tiles[id].get("struck", false): return ["Nothing left here", false]
+  if sim.world.tiles[id].get("struck", false): return ["0%", false]
   var w = odds(sim, id, building)
   var veiled = 0.0
   for m in w: if m and not named(sim, m): veiled += w[m]
-  if veiled <= 0.0: return ["No oil" if building == "Oil well" else "No ore", false]
-  return ["Unknown ore %d%%" % maxi(1, roundi(100.0 * veiled / (veiled + w[""]))), false]
+  if veiled <= 0.0: return ["0%", false]
+  return ["%d%%" % maxi(1, roundi(100.0 * veiled / (veiled + w[""]))), false]
  if not FORCES.has(building) or suits(sim, id, INFRA[building]) != "": return []
  var row = FORCES[building]
  var much = force(sim, id, row[0])

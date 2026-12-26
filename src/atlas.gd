@@ -227,9 +227,9 @@ func _draw():
    if t.cooldown: continue
    var r = game.shown_res(t)
    if not r:
-    # What still lies in the ground is a smaller coin, two side by side where there is oil as well as ore.
+    # What still lies in the ground has the same coin, or two smaller ones side by side where there is oil as well as ore.
     var low = game.Works.buried(game, i)
-    for n in low.size(): coin(globe.screen(i, 0.23) + Vector2(24.0 * n - 12.0 * (low.size() - 1), 0), low[n], 10.5)
+    for n in low.size(): coin(globe.screen(i, 0.23) + Vector2(24.0 * n - 12.0 * (low.size() - 1), 0), low[n], 10.5 if low.size() > 1 else 16.0)
     continue
    if previewing and i == hovered and globe.lens != 3: continue
    coin(globe.screen(i, 0.23), r)
