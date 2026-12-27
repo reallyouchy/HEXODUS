@@ -620,6 +620,7 @@ func paint_box(d):
  var k = seats[tinting]
  var row = sim.CIVS[k]
  var two = hues_of(k)
+ ui.block(d, 234, 264, 556, 330, Color("0e3a40"))
  var box = ui.panel(d, 232, 262, 560, 334, Color("0f3336fa"), ui.GOLD, 6)
  box.name = "Colors"
  ui.badge(box, "../civilizations/" + row[6], Color(two[0]), Color(two[1]), 22, 18, 64)

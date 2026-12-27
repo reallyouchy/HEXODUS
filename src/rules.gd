@@ -356,8 +356,8 @@ const GOVS={
 "Monarchy":["Theology",3,"+5 production",{"prod":5},"Autocracy",2],
 "Merchant league":["Banking",3,"+7 gold",{"gold":7},"Oligarchy",2],
 "Free commune":["Architecture",3,"+60% influence",{"cult":6},"Democracy",2],
-"Dictatorship":["Mechanization",4,"+10 production",{"prod":10},"Autocracy",3],
-"Technocracy":["Scientific Method",4,"+8 science",{"sch":8},"Oligarchy",3],
+"Fascism":["Telecommunications",4,"+10 production",{"prod":10},"Autocracy",3],
+"Communism":["Sociology",4,"+5 production and +5 food",{"prod":5,"food":5},"Oligarchy",3],
 "Republic":["Newspapers",4,"+80% influence",{"cult":8},"Democracy",3],
 "Machine sovereign":["Quantum Computing",5,"+18 production",{"prod":18},"Autocracy",4],
 "Star league":["Stellar Constitution",5,"+18 gold",{"gold":18},"Oligarchy",4],
@@ -365,7 +365,7 @@ const GOVS={
 ## The discovery that leaves an era's governments behind. They can no longer be chosen, and whoever still has one may change for free.
 const GOV_ENDS=["Laws","Diplomacy","Sociology","Galactic Charter",""]
 ## Governments of games before 0.49, and what each became.
-const GOV_NOW={"Council":"Oligarchy","Theocracy":"Monarchy","Federation":"Free commune","Union":"Dictatorship","Colonial compact":"Neural commons","Commonwealth":"Star league","Concord of minds":"Machine sovereign","Galactic assembly":"Star league","The Unity":"Neural commons"}
+const GOV_NOW={"Council":"Oligarchy","Theocracy":"Monarchy","Federation":"Free commune","Union":"Communism","Dictatorship":"Fascism","Technocracy":"Communism","Colonial compact":"Neural commons","Commonwealth":"Star league","Concord of minds":"Machine sovereign","Galactic assembly":"Star league","The Unity":"Neural commons"}
 ## Policies: discovery, description, bonus per settlement. "loyal", "pow", "health" and "supply" are special.
 const POLICIES={
 "Granaries":["Pottery","+2 food",{"food":2}],

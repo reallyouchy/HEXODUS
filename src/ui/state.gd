@@ -91,7 +91,7 @@ static func government(app):
  for e in sim.ERAS.size():
   var y = 316 + e * 82
   if e % 2 == 0: ui.block(d, 28, y - 3, 604, 82, Color(1, 1, 1, 0.035))
-  ui.txt(d, sim.ERAS[e][0], 32, y + 26, 60, 24, 14, ui.GOLD if sim.era_of(p.age) == e else ui.MUTED, true)
+  ui.txt(d, sim.ERAS[e][0], 28, y + 26, 66, 24, 12, ui.GOLD if sim.era_of(p.age) == e else ui.MUTED, true)
  for k in govs:
   var row = sim.GOVS[k]
   var known = sim.has(row[0])

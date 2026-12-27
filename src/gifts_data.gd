@@ -244,7 +244,7 @@ const GOVS = {
 "Chiefdom": "The hunt feeds all | hunt>food 4, win>loyal 2", "Council of elders": "The old remember | sci/cultures=1, loyal+3", "Egalitarian band": "Nobody eats alone | happy+4, health+3",
 "Autocracy": "One voice, one will | prod/built3=1, win>loyal 3", "Oligarchy": "The best families | gold/ports=2, prod/shop=1", "Democracy": "Every citizen in the square | cult/stage=1, happy+4",
 "Monarchy": "Crown and court | ^gold+6, ^cult+3", "Merchant league": "Counting houses rule | gold/routes=1, gold/ports=1", "Free commune": "City air makes free | food/towns=1, loyal+4",
-"Dictatorship": "Orders before breakfast | prod/works_=3, crime+6", "Technocracy": "Rule by proof | sci%12, prod/school=1", "Republic": "By the people | happy+6, great>honor 15",
+"Fascism": "The trains are said to run on time | prod/works_=3, crime+6", "Communism": "The party plans for everyone | prod/shop=2, sci/school=1", "Republic": "By the people | happy+6, great>honor 15",
 "Machine sovereign": "It never sleeps | prod/worlds=8, r:space%+10", "Star league": "Banner of many suns | gold/worlds=8, move:space+1", "Neural commons": "Every thought a vote | happy+12, cult/worlds=4"}
 
 const POLICIES = {

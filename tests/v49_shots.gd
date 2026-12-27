@@ -71,5 +71,55 @@ func run():
 		app.open("Government")
 		await shot("gov")
 		app.close()
+	if on("realms"):
+		# Every people, city states and clans in sight, with coins and badges close together.
+		for i in sim.world.tiles.size(): sim.see(p, i, 0)
+		sim.p.vision = {}
+		for i in sim.world.tiles.size(): sim.p.vision[i] = true
+		for c in sim.cities: c.pop = 8
+		app.sim.claim_land()
+		app.update_map(true)
+		app.rebuild()
+		for k in 2:
+			var c = [town, sim.cities.filter(func(q): return q.owner == 1)[0]][k] if sim.cities.any(func(q): return q.owner == 1) else town
+			app.g.focus(c.at, true)
+			app.g.range_now = 7.0
+			app.g.distance = 7.0
+			await shot("realm_%d" % k, 60)
+		for q in sim.posts:
+			if q.type != "Envoy": continue
+			app.g.focus(q.at, true)
+			await shot("state", 60)
+			break
+		for b in sim.beasts:
+			if not b.has("tribe"): continue
+			app.g.focus(b.at, true)
+			await shot("camp", 60)
+			break
+	if on("fight"):
+		var spot = sim.world.tiles[town.at].adj.filter(func(j): return not sim.world.tiles[j].water and sim.unit_at(j) == null)
+		var mine = sim.spawn(0, "Swordsmen", spot[0])
+		var other = sim.spawn(1, "Spearmen", spot[1])
+		mine.at = spot[0]
+		other.at = spot[1]
+		other.hp = 80
+		p.war.append(1)
+		sim.players[1].war.append(0)
+		sim.refresh_vision(p)
+		app.update_map(true)
+		app.g.focus(other.at, true)
+		app.select(mine.at)
+		await rest(40)
+		root.warp_mouse(app.g.screen(other.at, 0.1))
+		await shot("fight", 40)
+		app.select(-1)
+	if on("players"):
+		app.open("Setup")
+		app.setup_tab = 1
+		app.set_count(8)
+		await shot("players8")
+		app.set_count(4)
+		app.tint_seat(1)
+		await shot("players")
 	print("DONE")
 	quit()
