@@ -1,6 +1,6 @@
 extends RefCounted
 ## The stack of notices at the right edge: one square for each kind of news, the newest at the bottom.
-## A click goes to what it is about, a right click puts it away.
+## A click goes to what it is about, its small cross or a right click puts it away.
 const KEEP = 3
 ## [what the message says, icon, color, where a click leads when no place is known]
 const KINDS = [
@@ -164,6 +164,9 @@ static func show(m):
   m.ui.icon(b, icon, 8, 7, 30, color)
   if count > 1: m.ui.txt(b, str(count), 26, 25, 16, 18, 12, m.ui.PALE, true, 2)
   if r.has("ask") or r.has("post") or r.has("unit") or r.has("threat"): m.ui.alert(m.hud, x + 3, y + 3)
+  # A small cross in the corner puts it away; so does the right button.
+  var cross = m.ui.btn(b, "", 28, 0, 16, 16, func(): away.call_deferred(), 2, "Put away")
+  m.ui.txt(cross, "×", 0, -3, 16, 18, 13, m.ui.MUTED, false, 1)
   b.gui_input.connect(func(e):
    if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
     b.accept_event()

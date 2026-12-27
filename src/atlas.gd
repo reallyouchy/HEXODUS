@@ -151,9 +151,104 @@ func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, gr
  return rect
 
 var nameplates = {}
-func beside(at, pos):
- if not nameplates.has(at): return pos + Vector2(42, 0)
- return Vector2(nameplates[at].end.x + 20, nameplates[at].get_center().y)
+
+# ---- unit badges
+## Everything on the map that a badge has to keep clear of: names, rings of production, health bars, herds and camps.
+var taken = []
+## The badges as they were last drawn: [where, the units it stands for].
+var badges = []
+## Which of the places round its tile a badge took last time, so that it does not hop about while the camera moves.
+var seat_of = {}
+const BADGE = 16.0
+const PLACES = [Vector2(0, 0), Vector2(35, 0), Vector2(-35, 0), Vector2(0, -35), Vector2(0, 35), Vector2(27, -27), Vector2(-27, -27), Vector2(27, 27), Vector2(-27, 27), Vector2(70, 0), Vector2(-70, 0)]
+
+func clear_at(pos):
+ for r in taken:
+  if absf(pos.x - clampf(pos.x, r.position.x, r.end.x)) < BADGE + 1.0 and absf(pos.y - clampf(pos.y, r.position.y, r.end.y)) < BADGE + 1.0: return false
+ for b in badges: if b[0].distance_to(pos) < 2.0 * BADGE + 2.0: return false
+ return true
+
+## Every unit in sight gets a badge of its own, and no two ever lie over each other or over a city's ring of production.
+## Units on one tile stand side by side. From far away, where there is no room, those of one people share a badge with
+## their number on it.
+func draw_units(idx):
+ badges.clear()
+ if not show.units: return
+ var home = {}
+ for c in game.cities: home[c.at] = true
+ var tiles = {}
+ for u in game.units:
+  if u.owner != game.active and u.at not in game.p.vision: continue
+  if not tiles.has(u.at): tiles[u.at] = []
+  tiles[u.at].append(u)
+ # The unit in hand chooses first, then your own, then the rest.
+ var order = []
+ for at in tiles:
+  var first = tiles[at][0]
+  var pos = globe.screen(at, globe.unit_badge(first))
+  if pos.x < -60 or pos.x > 1500 or pos.y < -60 or pos.y > 870: continue
+  # In a city they stand after the name, the ring of production and its turns.
+  if home.has(at): pos = Vector2(nameplates[at].end.x + (76.0 if game.city_at(at).owner == game.active and game.city_at(at).job else 21.0), nameplates[at].get_center().y) if nameplates.has(at) else pos + Vector2(42, 0)
+  order.append([0 if mover and mover.at == at else (1 if first.owner == game.active else 2), at, pos])
+ order.sort()
+ var dense = globe.range_now > 11.0
+ for e in order:
+  var group = tiles[e[1]]
+  if mover in group: group = [mover] + group.filter(func(v): return v != mover)
+  var shown = 1 if dense else mini(3, group.size())
+  for n in shown:
+   var u = group[n]
+   var crowd = group.slice(n) if n == shown - 1 else [u]
+   var from = e[2] + Vector2(35.0 * n, 0)
+   var ways = range(PLACES.size())
+   if seat_of.has(u.uid): ways = [seat_of[u.uid]] + ways
+   var at = null
+   var way = 0
+   for k in ways:
+    if clear_at(from + PLACES[k]):
+     at = from + PLACES[k]
+     way = k
+     break
+   if at == null:
+    # No room left: it joins the nearest badge of its own people, or waits until the view comes closer.
+    var host = null
+    for b in badges: if b[1][0].owner == u.owner and (host == null or b[0].distance_squared_to(from) < host[0].distance_squared_to(from)): host = b
+    if host and host[0].distance_to(from) < 90.0: host[1].append_array(crowd)
+    continue
+   seat_of[u.uid] = way
+   badges.append([at, crowd, from if at.distance_to(from) > 40.0 else null])
+ for b in badges: badge(b, idx)
+
+func badge(b, idx):
+ var pos = b[0]
+ var u = b[1][0]
+ # At war their own colours give way to red, so a foe is plain at a glance.
+ var foe = u.owner != game.active and (u.owner in game.p.war or game.active in game.players[u.owner].war)
+ var col = ENEMY if foe else Color(game.CIVS[game.players[u.owner].civ][7])
+ if b[2] != null: draw_line(pos, b[2], Color(col, 0.55), 1.4, true)
+ draw_circle(pos, 16, Color("5a1814") if foe else Arms.deep(game, u.owner))
+ draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
+ draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
+ if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
+ picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
+ if u.has("link"): draw_arc(pos, 18.5, 0, TAU, 30, ui.SEA, 1.6, true)
+ if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
+ if b[1].size() > 1:
+  draw_circle(pos + Vector2(12, 11), 8.5, ui.INK)
+  draw_arc(pos + Vector2(12, 11), 8.5, 0, TAU, 20, col, 1.4, true)
+  draw_string(ui.BODY, pos + Vector2(3, 15.5), str(b[1].size()), HORIZONTAL_ALIGNMENT_CENTER, 18, 12, ui.PALE)
+
+func badge_at(pos):
+ for b in badges: if b[0].distance_to(pos) < BADGE + 4.0: return b[1][0]
+ return null
+func stack_of(u):
+ for b in badges: if u in b[1]: return b[1].filter(func(v): return v.owner == game.active)
+ return [u]
+
+## The town or city whose name lies under the pointer.
+func plate_at(pos):
+ for at in nameplates: if nameplates[at].has_point(pos): return at
+ return -1
 
 func picture(k, at, px, tone = Color.WHITE):
  if not ui.icons.has(k): ui.icons[k] = load("res://art/icons/%s.svg" % k)
@@ -258,8 +353,10 @@ func _draw():
     for pole in nearest: named(nearest[pole], "Aurora Borealis" if pole else "Aurora Australis", -1, "Star")
    elif i in game.p.seen: named(globe.screen(i, 0.9), game.world.tiles[i].natural, game.world.tiles[i].owner, "Star")
  if globe.lens in [6, 7]: draw_flows()
+ if globe.lens == 5: draw_moves()
  if globe.lens == 8: draw_lanes()
  nameplates.clear()
+ taken.clear()
  var asking = {}
  for o in game.asks(game.active): asking[o.from] = true
  for c in game.cities:
@@ -280,7 +377,12 @@ func _draw():
   var creed = Arms.leader(game, c.faith)
   if creed >= 0 and game.players[creed].faith: tail.append([Arms.faith_sign(game, creed), Arms.main(game, creed).lightened(0.45)])
   var box = tag(pos, c.name if left >= 0 else "%s   %d%s" % [c.name, c.pop, extra], ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
-  if box: nameplates[c.at] = box
+  if box:
+   nameplates[c.at] = box
+   # The name with the bars under it, the ring of a camp before it, and what is being made after it.
+   var after = 57.0 if left < 0 and c.owner == game.active and c.job else (20.0 if asking.has(c.owner) else 0.0)
+   var before = 33.0 if left >= 0 or c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn else 0.0
+   taken.append(Rect2(box.position - Vector2(before, 0), box.size + Vector2(before + after, 20.0)))
   city_bars(c, pos)
   if box and left >= 0:
    # The number of people stands in a ring that empties as the camp's days run out.
@@ -316,6 +418,7 @@ func _draw():
   var mark = "../production/rebel" if q.has("rebel") or q.type == "Warden" else ("../production/free" if q.type == "Free" else "")
   var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []))
   if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
+  if box: taken.append(box)
   if q.hp < 100: bar(Rect2(box.position.x, box.end.y + 3, box.size.x, 6), q.hp / 100.0, Color("e2574c").lerp(Color("79c86a"), q.hp / 100.0))
   if game.Clans.waiting(q, game.active): alarm(Vector2(box.end.x + 9, box.position.y))
  if show.wonders and globe.range_now < 10.0:
@@ -329,34 +432,17 @@ func _draw():
   var tone = ENEMY
   # The same round badge that people's units wear, with a paw in it and the red rim of an enemy.
   pos.y -= 26 if not b.has("tribe") else 26 + clampf(70.0 / maxf(globe.range_now, 1.0), 8.0, 40.0)
+  taken.append(Rect2(pos - Vector2(14, 14), Vector2(28, 28)))
   draw_circle(pos, 14, Color("4a1512") if b.has("tribe") else Color("2a2f1e"))
   draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, tone, 2.4, true)
   if b.kind == "Barbarian camp":
    picture("../production/rebel", pos, 20, Color("ffb09a"))
    var calm = b.get("paid", {}).get(game.active, -99) > game.turn
    camp_boxes[b.uid] = tag(pos + Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [["../production/rebel", Color("ff5a4e")]])
+   if camp_boxes[b.uid]: taken.append(camp_boxes[b.uid])
   elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
- var done = {}
- var walled = {}
- for c in game.cities: walled[c.at] = true
- for u in game.units:
-  if not show.units: break
-  if u.at in done or (u.owner != game.active and u.at not in game.p.vision): continue
-  done[u.at] = 1
-  var pos = globe.screen(u.at, globe.unit_badge(u))
-  # Clear of the plate that carries the name of the place, however long that is.
-  if walled.has(u.at): pos = beside(u.at, pos)
-  # At war their own colours give way to red, so a foe is plain at a glance.
-  var foe = u.owner != game.active and (u.owner in game.p.war or game.active in game.players[u.owner].war)
-  var col = ENEMY if foe else Color(game.CIVS[game.players[u.owner].civ][7])
-  draw_circle(pos, 16, Color("5a1814") if foe else Arms.deep(game, u.owner))
-  draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
-  draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
-  if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
-  picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
-  if u.has("link"): draw_arc(pos, 18.5, 0, TAU, 30, ui.SEA, 1.6, true)
-  if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
+ draw_units(idx)
  if market < 0 and hovered in game.p.seen and last_mouse.y < 645 and last_mouse.y > 140 and people_marks == null and last_mouse.x > 338 and last_mouse.x < 1210 and globe.lens != 3:
   var t = game.world.tiles[hovered]
   var caption = t.kind + ("   ·   " + t.bio if t.bio != t.kind else "")
@@ -493,6 +579,16 @@ func draw_flows():
   taken.append(n[0])
   tag(n[0], n[1], ui.PALE, 13, [], n[2])
 
+## Where people have moved in the last ten turns, in the colours of the place they went to.
+func draw_moves():
+ for c in game.cities:
+  if c.owner >= game.players.size() or c.at not in game.p.seen: continue
+  for m in game.society.traffic(game, c):
+   if m[1] <= 0 or m[0].at not in game.p.seen: continue
+   var tone = Arms.main(game, c.owner).lightened(0.15)
+   var mid = bow(m[0].at, c.at, tone, clampf(1.8 + m[1] * 0.5, 2.0, 7.0))
+   if mid.x > 0 and mid.x < 1440 and mid.y > 60 and mid.y < 810: tag(mid, "%d moved   ·   %s" % [m[1], m[2].to_lower()], ui.PALE, 13, [], tone)
+
 ## Under a name: how fast a town grows, or how its people are divided.
 func city_lens(c, at):
  if globe.lens == 5:
@@ -553,14 +649,25 @@ func draw_people(c):
   var on = id in worked
   var pinned = id in c.locked
   var hot = last_mouse.distance_to(pt) < 19
-  var tint = ui.GOLD if pinned else (ui.SEA if on else Color("8297a3"))
-  draw_circle(pt, 18, Color("1f7074e0") if on else Color("1c646890"))
-  draw_arc(pt, 18, 0, TAU, 32, ui.PALE if hot else tint, 2.6 if on or hot else 1.2, true)
   if "Citizen" not in ui.icons: ui.icons["Citizen"] = load("res://art/icons/Citizen.svg")
-  draw_texture_rect(ui.icons["Citizen"], Rect2(pt - Vector2(13, 14), Vector2(26, 26)), false, tint)
-  if pinned:
-   draw_rect(Rect2(pt + Vector2(8, 6), Vector2(11, 9)), ui.GOLD)
-   draw_arc(pt + Vector2(13.5, 6), 3.6, PI, TAU, 10, ui.GOLD, 2.0, true)
+  if on:
+   # Somebody works here: a full disc, gold where they are pinned, with a dark figure on it.
+   var fill = Color("f2c65a") if pinned else Color("35d8c4")
+   draw_circle(pt + Vector2(0, 2), 21, Color(0, 0, 0, 0.45))
+   draw_circle(pt, 20, Color("fffbe9"))
+   draw_circle(pt, 17.5, fill.lightened(0.25) if hot else fill)
+   draw_texture_rect(ui.icons["Citizen"], Rect2(pt - Vector2(14, 15), Vector2(28, 28)), false, Color("06262c"))
+   if pinned:
+    draw_circle(pt + Vector2(15, 12), 9, Color("06262c"))
+    draw_rect(Rect2(pt + Vector2(10.5, 11), Vector2(9, 7)), ui.GOLD)
+    draw_arc(pt + Vector2(15, 11), 3.2, PI, TAU, 10, ui.GOLD, 1.8, true)
+  else:
+   # Nobody does: a small open ring of dashes with a faint plus, which lights up under the pointer.
+   var faint = ui.PALE if hot else Color(0.95, 0.97, 0.95, 0.92)
+   draw_circle(pt, 14, Color(0.02, 0.06, 0.08, 0.8 if hot else 0.6))
+   for q in 8: draw_arc(pt, 13, q * TAU / 8.0, (q + 0.55) * TAU / 8.0, 6, faint, 1.8, true)
+   draw_line(pt - Vector2(5, 0), pt + Vector2(5, 0), faint, 1.8, true)
+   draw_line(pt - Vector2(0, 5), pt + Vector2(0, 5), faint, 1.8, true)
   # What the tile gives each turn.
   var v = game.Works.yields(game, t, game.players[c.owner])
   var row = [[v[0] + game.food_yield(t), Color("b8dd7c")], [v[1], Color("f0a868")], [v[2] if game.has("Currency") else 0, Color("ffd76a")], [v[3], Color("86c8ff")], [v[4], Color("d9a0f0")]].filter(func(e): return e[0] > 0)
@@ -568,8 +675,9 @@ func draw_people(c):
   if res in game.p.stock and res != "Gold": row.append(["+", Color("e8ecee")])
   if row.is_empty(): continue
   var w = row.size() * 14.0
-  draw_rect(Rect2(pt + Vector2(-w / 2.0 - 3, 20), Vector2(w + 6, 17)), Color("1c6468c0"))
-  for j in row.size(): draw_string(ui.BODY, pt + Vector2(-w / 2.0 + j * 14.0, 33), str(row[j][0]), HORIZONTAL_ALIGNMENT_CENTER, 14, 13, row[j][1])
+  var low = 23.0 if on else 16.0
+  draw_rect(Rect2(pt + Vector2(-w / 2.0 - 3, low), Vector2(w + 6, 17)), Color("0d3f46e8") if on else Color(0.03, 0.08, 0.1, 0.45))
+  for j in row.size(): draw_string(ui.BODY, pt + Vector2(-w / 2.0 + j * 14.0, low + 13), str(row[j][0]), HORIZONTAL_ALIGNMENT_CENTER, 14, 13, row[j][1] if on else Color(row[j][1], 0.6))
 
 func person_at(pos):
  for id in seats: if seats[id].distance_to(pos) < 19: return id

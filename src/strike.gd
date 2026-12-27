@@ -252,6 +252,7 @@ static func blast(sim, u, id, far = 1):
   var share = 0.35 if center else 0.55
   c.pop = maxi(1, int(c.pop * share))
   if c.has("people"): c.people = maxf(0.2, c.people * share)
+  c.census = c.pop
   c.armor = 0
   c.hp = 1 if center else maxi(1, c.hp - 80)
   c.prod = 0
@@ -295,6 +296,7 @@ static func smoulder(sim, f):
   c.armor = 0
   if c.has("people"): c.people = maxf(0.2, c.people * 0.94)
   if c.pop > 1 and sim.turn % 2 == 0: c.pop -= 1
+  c.census = c.pop
   c.pollution = c.get("pollution", 0.0) + 2.0
   sim.log_event(f.id, "%s suffers under radioactive ash   ·   %d turns left" % [c.name, sim.world.tiles[c.at].fallout - sim.turn])
  if f.id == 0: for q in sim.posts: if q.at >= 0 and hot(sim, q.at): q.hp = maxi(1, q.hp - BURN)

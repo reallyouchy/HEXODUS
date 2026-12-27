@@ -118,6 +118,7 @@ static func ground(sim, f, k, c, storm, word):
    c.armor = 0
    c.pop = maxi(1, int(c.pop * (1.0 - 0.14 * part)))
    if c.has("people"): c.people = maxf(0.2, c.people * (1.0 - 0.14 * part))
+   c.census = c.pop
    for i in sim.world.tiles[c.at].adj: if sim.world.tiles[i].owner == c.owner: sim.Strike.wreck(sim, i)
    var can = c.built.filter(func(b): return b not in sim.WONDERS and c.get("sites", {}).get(b, -1) < 0)
    if can and not guarded: c.built.erase(can.back())

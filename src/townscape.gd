@@ -50,7 +50,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -278,7 +278,7 @@ func write_pads(dirty):
   g.terrain_mat.set_shader_parameter("pads", pad_tex)
   for i in w.tiles.size(): pad_img.set_pixel(i % 64, i / 64, Color(0, 0, 0, mark_of(i)))
  for i in dirty:
-  pad_img.set_pixel(i % 64, i / 64, Color(0.0, grading.layer[i] + 2.0 if grading.layer.has(i) else 0.0, towns.get(i, 0.0), mark_of(i)))
+  pad_img.set_pixel(i % 64, i / 64, Color((age_of(w.tiles[i].owner) + 1.0) / 16.0 if towns.has(i) else 0.0, grading.layer[i] + 2.0 if grading.layer.has(i) else 0.0, towns.get(i, 0.0), mark_of(i)))
  pad_tex.update(pad_img)
 
 ## Which landmark's ground a tile wears, plus 128 while a finer copy of its terrain is on show.
@@ -657,6 +657,7 @@ func refresh(from = 0):
    g.wood_cache.erase(i)
    if not w.tiles[i].water: g.surface_heights[i] = maxf(0.005, level(w.tiles[i].p, i))
   write_pads(dirty)
+  g.stacks()
  unshown = unshown or changed
  if cursor > 0 and band >= 0: return
  if unshown: g.grove_band = -1
@@ -1028,6 +1029,12 @@ const LOOKS = {"Riad": "Stone madrasa", "Sun lodge": "Ger camp", "Land-grant col
 ## How large a civic building is drawn.
 func stature(model, _k): return 1.65 if model not in ["Airport", "Arc_0"] else 1.9
 
+## The country home of whoever holds this land.
+func farmhouse(t, n):
+ var age = age_of(t.owner)
+ if age < 2: return "Home_1_%d" % (n % 3)
+ return "Home_%d_2" % age if age >= 10 else "Home_%d_%s_%d" % [age, climate(t), 2 if n % 3 else 1]
+
 func model_for(k, owner = -1):
  if k == "Palace" and owner >= 0 and owner < g.sim.players.size(): return "Palace_%d" % g.sim.players[owner].civ
  if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
@@ -1246,7 +1253,7 @@ func terraces(i, t, res, out, crops):
    var yaw = atan2(dx, dz) + e.yaw
    if rand(i, a * 31 + b) < 0.05 and homes < 5:
     homes += 1
-    put(out, "House_%s_%d" % [climate(t), homes % 3] if homes < 5 else "Barn", spot(v, i, yaw + PI, 0.95), 1)
+    put(out, farmhouse(t, homes) if homes < 5 else "Barn", spot(v, i, yaw + PI, 0.95), 1)
     continue
    var k = crop_for(t, res, int(rand(i, b + 20) * 17.0)) if not wet else "Rice"
    var tr = spot(v, i, yaw, 1.0)
@@ -1283,8 +1290,8 @@ func farm(i, t, res, out, crops):
  var centre = offset(i, yard.x, yard.y, turn)
  var style = climate(t)
  if level(centre, i) < 0.014 or not dry(centre, i, 0.05): centre = offset(i, -yard.x, -yard.y, turn)
- var pieces = [["Farmhouse" if style == "wood" else "House_%s_%d" % [style, i % 3], 0.0, 0.0, 1.35], ["Barn", 0.075, 0.02, 1.3], ["Haystack", 0.03, 0.062, 1.2], ["Haystack", 0.055, 0.075, 1.0], ["Kiosk", -0.055, 0.03, 0.9]]
- if crops: pieces = [["Villa", 0.0, 0.0, 1.25], ["Barn", 0.085, 0.02, 1.1], ["House_%s_%d" % [style, i % 3], -0.06, 0.05, 1.0]]
+ var pieces = [["Farmhouse" if style == "wood" and age_of(t.owner) in range(6, 10) else farmhouse(t, i), 0.0, 0.0, 1.35], ["Barn", 0.075, 0.02, 1.3], ["Haystack", 0.03, 0.062, 1.2], ["Haystack", 0.055, 0.075, 1.0], ["Kiosk", -0.055, 0.03, 0.9]]
+ if crops: pieces = [["Villa", 0.0, 0.0, 1.25], ["Barn", 0.085, 0.02, 1.1], [farmhouse(t, i), -0.06, 0.05, 1.0]]
  if age_of(t.owner) >= 7: pieces.append(["Silo", 0.1, -0.03, 1.2])
  for p in pieces:
   var v = (centre + (g.pose(centre) * Basis(Vector3.UP, turn) * Vector3(p[1], 0, p[2])) * g.w.spacing).normalized()
@@ -1686,7 +1693,7 @@ func town(c, out):
   if k in sim.WONDERS or c.get("sites", {}).has(k): continue
   var model = model_for(k, c.owner)
   if model and meshes.has(model): civic.append([k, model])
- if civic.is_empty() and stage > 0: civic.append(["", "Kiosk" if stage < 3 else "Monument"])
+ for k in marks(stage, age, c): civic.append([k, k])
  if "Watermill" not in c.built: for core in cores: led(core, [])
  var ring = 0
  civic.sort_custom(func(a, b): return int(a[0] == "Palace") * 2 + int(a[0] == "Sacred site" and c.has("holy")) > int(b[0] == "Palace") * 2 + int(b[0] == "Sacred site" and c.has("holy")))
@@ -1697,6 +1704,7 @@ func town(c, out):
   # The seat of a people, and the shrine of a holy city, stand above the rest.
   if k == "Palace": size = 2.3
   elif k == "Sacred site" and c.has("holy"): size = 2.2
+  if k.begins_with("Mark_"): size = 1.5 if k.ends_with("_0") else 1.3
   if k == "Harbor": placed = shore(cores)
   elif k == "Watermill":
    placed = bank(cores)
@@ -1706,7 +1714,7 @@ func town(c, out):
     led(placed[1], weir[1])
     put(out, "Weir", weir[0])
   if placed == null:
-   var far = 0.74 if k in ["Airport", "Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] else 0.0
+   var far = 0.74 if k in ["Airport", "Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] or k.begins_with("Mark_") and k.ends_with("_1") else 0.0
    var best = INF
    var seen_ = 0
    for j in range(int(far * 60), 140):
@@ -1787,9 +1795,10 @@ func town(c, out):
   var yaw = base + (PI * 0.5 * int(pick % 2) if planned else atan2(lot[1].dot(g.pose(t.p).x), lot[1].dot(g.pose(t.p).z)) + (r - 0.5) * 0.9 + PI * int(pick % 2))
   yaw = facing(v, id, yaw, slope(v, id))
   var size = 1.34 * (0.9 + 0.22 * rand(done, 8))
-  if k.begins_with("Terrace") or k.begins_with("Block"): size = 1.12
+  var tall = k.begins_with("Home_1") and k.count("_") == 2 and int(k.get_slice("_", 1)) >= 10
+  if tall: size = 1.16
   var tr = spot(v, id, yaw, size)
-  if k.begins_with("Tower") or k.begins_with("Arc"): tr.basis = tr.basis.scaled_local(Vector3(1.0, 0.5 + 0.45 * mid + 0.3 * r, 1.0))
+  if tall and k.right(1) in ["0", "3"]: tr.basis = tr.basis.scaled_local(Vector3(1.0, 0.5 + 0.45 * mid + 0.3 * r, 1.0))
   if not room.call(k, tr, id): continue
   put(out, k, tr, 0 if mid > 0.45 or done % 3 == 0 else 2)
   done += 1
@@ -1876,27 +1885,38 @@ func green_(id):
  var v = offset(id, sin(a) * 0.2, cos(a) * 0.2)
  return v if level(v, id) > 0.012 or g.w.tiles[id].water else g.w.tiles[id].p
 
-func home(stage, age, mid, r, style, pick, civ, c):
- if stage < 2 and age >= 6: return "House_%s_%d" % [style, pick % 3]
- if stage >= 7 or age >= 10:
-  if mid > 0.62: return "Arc_%d" % (pick % 3)
-  if mid > 0.3: return "Tower_%d" % (pick % 4)
-  return "Block_%d" % (pick % 4) if r < 0.7 else "Terrace_%d" % (pick % 4)
- if age >= 8:
-  if mid > 0.68 and stage >= 5: return "Tower_%d" % (pick % 4)
-  if mid > 0.36: return "Block_%d" % (pick % 4) if r < 0.75 else "Terrace_%d" % (pick % 4)
-  return "Terrace_%d" % (pick % 4) if r < 0.6 else "House_%s_%d" % [style, pick % 3]
- if age >= 6:
-  if mid > 0.7 and stage >= 5: return "Block_%d" % (pick % 4)
-  if mid > 0.35: return "Terrace_%d" % (pick % 4)
-  return "House_%s_%d" % [style, pick % 3]
- if civ in ["Mongolia", "Scythia"] and (r < 0.6 or stage < 3): return "Ger"
- # A camp of huts turns into a town of houses one roof at a time.
- if stage < 3 and r > [0.12 if age >= 3 else 0.0, 0.4, 0.72][stage] * (1.0 if age >= 2 else 0.6): return "Hut_%s_%d" % [style, pick % 2]
- if age >= 3 or stage >= 1:
-  if stage >= 4 and mid > 0.66 and r < 0.4: return "Terrace_%d" % (1 if style == "wood" else 3)
-  return "House_%s_%d" % [style, pick % 3] if mid > 0.25 or r < 0.55 else "Hut_%s_%d" % [style, pick % 2]
- return "Hut_%s_%d" % [style, pick % 2]
+## The homes of each age, from tools/ages.py: 0 for the heart of a town, 1 for its streets, 2 for its edge, and 3 for a
+## second kind of great building. One house in twenty still stands from the age before.
+func home(stage, age, mid, r, _style, pick, civ, c):
+ var at = age
+ if rand(c.at + pick * 13, 61) < 0.05 and age > mini(age, c.get("first_age", 0)): at = age - 1
+ # Peoples of the steppe go on living in felt.
+ if civ in ["Mongolia", "Scythia"] and at < 10 and (r < 0.5 or stage < 3): return "Ger"
+ var kind = 1
+ if mid > [2.0, 0.86, 0.74, 0.7, 0.66, 0.6, 0.55, 0.5][clampi(stage, 0, 7)]: kind = 0
+ elif mid < [0.8, 0.7, 0.55, 0.45, 0.38, 0.32, 0.28, 0.24][clampi(stage, 0, 7)]: kind = 2 if r < 0.8 else 1
+ elif r > 0.86: kind = 0 if at < 10 else 1
+ if at >= 10:
+  if at == 11 and stage >= 3 and kind == 1 and mid > 0.45: kind = 0
+  if kind == 0 and pick % 2: kind = 3
+  # The works stand among the terraces, thickest toward the edge.
+  if at == 10 and stage > 0 and mid < 0.6 and pick % 6 == 0: kind = 4
+  return "Home_%d_%d" % [at, kind]
+ if at < 2: return "Home_%d_%d" % [at, pick % 3 if stage > 0 else 1 + pick % 2]
+ return "Home_%d_%s_%d" % [at, _style, kind]
+
+## What marks the age in the middle of a town and on its edge. A town that has stood for long keeps the great landmarks
+## of the ages it has come through.
+func marks(stage, age, c):
+ var out = []
+ if stage < 1: return out
+ out.append("Mark_%d_0" % age)
+ var first = c.get("first_age", age)
+ for k in range(age - 1, maxi(3, first - 1), -1):
+  if out.size() > clampi(stage - 2, 0, 3): break
+  out.append("Mark_%d_0" % k)
+ for j in 1 + int(stage >= 4) + int(stage >= 6): out.append("Mark_%d_1" % age)
+ return out
 
 func shore(cores):
  var w = g.w

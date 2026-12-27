@@ -3657,6 +3657,35 @@ func campfire(i):
  light.light_color = Color("ff862a")
  fires.append(light)
 
+## Coal smoke over the works of the Industrial Age.
+const STACKS = {"Mark_10_1": [Vector3(-0.02, 0.064, -0.0255), Vector3(-0.0085, 0.055, -0.0255)], "Home_10_4": [Vector3(-0.0125, 0.072, -0.0185)]}
+var smokes = null
+var soot_mat = null
+func stacks():
+ if smokes == null:
+  smokes = Node3D.new()
+  soot_mat = smoke_mat.duplicate()
+  soot_mat.set_shader_parameter("soot", 1.0)
+  actors.get_parent().add_child(smokes)
+ for n in smokes.get_children(): n.queue_free()
+ if quality == 0 or title: return
+ for c in sim.cities:
+  if remembered(c.at) or scape.age_of(c.owner) != 10 or not scape.cache.has(c.at): continue
+  var left = 14
+  for e in scape.cache[c.at][1]:
+   if not STACKS.has(e[0]): continue
+   for top in STACKS[e[0]]:
+    if left <= 0: break
+    left -= 1
+    var at = e[1] * top
+    var smoke = MeshInstance3D.new()
+    smoke.mesh = QuadMesh.new()
+    smoke.mesh.size = Vector2(0.17, 0.24) * cell_scale()
+    smoke.material_override = soot_mat
+    smoke.cast_shadow = 0
+    smokes.add_child(smoke)
+    smoke.transform = Transform3D(pose(at.normalized()), at + at.normalized() * 0.113 * cell_scale())
+
 func refresh_units():
  for child in actors.get_children():
   actors.remove_child(child)
@@ -3995,6 +4024,7 @@ func _process(delta):
   update_visibility()
   if not title: ease_sight(delta)
  tell(smoke_mat, "night", night)
+ if soot_mat: tell(soot_mat, "night", night)
  tell(spray_mat, "night", night)
  tell(steam_mat, "night", night)
  var circle = fixed_year if fixed_year > -90.0 else Almanac.angle(sim.turn if sim else 1)

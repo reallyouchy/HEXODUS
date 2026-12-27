@@ -23,6 +23,8 @@ const Emblems = preload("res://src/emblems.gd")
 const Warfare = preload("res://src/warfare.gd")
 const Faiths = preload("res://src/religion.gd")
 const Trade = preload("res://src/trade.gd")
+const Saves = preload("res://src/saves.gd")
+const Taxes = preload("res://src/taxes.gd")
 const Treasures = preload("res://src/treasures.gd")
 const Strata = preload("res://src/strata.gd")
 const Strike = preload("res://src/strike.gd")
@@ -506,6 +508,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  options = DEFAULTS.duplicate(true)
  options.merge(opts, true)
  options.erase("finds")
+ options.campaign = Saves.new_id()
  Strata.bind(self)
  # Two city states for every people, unless the players asked for another number.
  if not opts.has("minors"): options.minors = 2 * (opts.civs.size() if opts.has("civs") else 4)
@@ -637,7 +640,7 @@ func awaken(f):
 const CALENDAR = [[0.0, -12000], [0.10, -8000], [0.18, -5000], [0.26, -3000], [0.34, -1200], [0.42, 1], [0.50, 600], [0.57, 1100], [0.64, 1450], [0.71, 1700], [0.78, 1850], [0.85, 1960], [0.91, 2060], [0.96, 2300], [1.0, 3000]]
 func span():
  var limit = options.get("span", options.get("turn_limit", 320))
- return float(limit if limit > 0 else 320)
+ return float(limit if limit > 0 else options.get("years", 320))
 func year(at = -1):
  var f = clampf((turn if at < 0 else at) / span(), 0.0, 4.0)
  for k in range(1, CALENDAR.size()):
@@ -949,7 +952,7 @@ func exchange_ideas():
  # Scholars do not make discoveries of their own. They help a people learn from its neighbours.
  var schooling=1.+minf(1.5,science()/150.)
  for k in lore.order:
-  if k not in p.tech and lore.nodes[k].needs.all(func(dep): return dep in p.tech): ready.append(k)
+  if k not in p.tech and lore.open(p, k) and lore.nodes[k].needs.all(func(dep): return dep in p.tech): ready.append(k)
  for other in players:
   if other.id == p.id: continue
   var theirs = towns(other.id)
@@ -1016,6 +1019,10 @@ func discovered(name):
 ## Begin a discovery and make it the one in hand: the science of every city goes into it. It is learned at a later turn's end.
 func study(key):
  if not key or key in p.tech or not lore.nodes.has(key): return "Choose a discovery"
+ if not lore.open(p, key):
+  var gate = lore.gate_age(key)
+  var have = lore.tally(p, gate)
+  return "First discover everything from the %s Age   ·   %d of %d known" % [AGES[gate], have[0], have[1]]
  if not lore.begun(p, key):
   var st = lore.status(self, p, key, lore.context(self, p))
   if not st[1]: return "Learn its prerequisites first"
@@ -1522,7 +1529,7 @@ func found(u):
  if crowded(u.at): return "Leave two empty tiles between this and any city, city state or camp"
  var count = towns(p.id).size()
  var name = CIVS[p.civ][2] if count == 0 else ["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][count % 8] + " " + str(count)
- var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn, "roving": u.kind == "Hunter-gatherer"}
+ var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn, "first_age": p.age, "roving": u.kind == "Hunter-gatherer"}
  if u.kind == "Hunter-gatherer":
   c.pop = u.get("folk", 1)
   c.people = float(c.pop)
@@ -4593,6 +4600,9 @@ func play_round():
    Ledger.round_(self, srng)
    shifts.clear()
    Life.markets(self)
+   for f in players:
+    Taxes.close(f)
+    if f.id >= humans and not f.has("dormant"): Taxes.ai(self, f)
    Clans.play_round(self, srng)
    statecraft.schisms(self)
    offers = offers.filter(func(o): return turn - o.get("turn", turn) < 10)
@@ -4618,12 +4628,12 @@ func state():
 ## A finished game never replaces the autosave, so that always holds the last turn that could still be played.
 func over(): return winner >= 0 or humans == 1 and not players[0].has("dormant") and eliminated(players[0])
 
-func save_game(slot = "campaign"):
- if slot == "campaign" and over(): return true
- var f = FileAccess.open("user://" + slot + ".sav", FileAccess.WRITE)
- if not f: return false
- f.store_var(state())
- return true
+## "campaign" stands for the autosave of the game in hand. Any other name is a file of its own.
+func save_game(slot = "campaign", name = ""):
+ if slot == "campaign":
+  if over(): return true
+  slot = Saves.auto(self)
+ return Saves.write(self, slot, name)
 
 ## Compact state for online play.
 func to_bytes():
@@ -4640,9 +4650,11 @@ func from_bytes(b):
  return apply_state(bytes_to_var(raw))
 
 func load_game(slot = "campaign"):
- var f = FileAccess.open("user://" + slot + ".sav", FileAccess.READ)
- if not f: return false
- return apply_state(f.get_var(false))
+ if slot == "campaign": slot = Saves.auto(self) if options.has("campaign") else Saves.newest()
+ var a = Saves.read(slot) if slot else null
+ if a == null or not apply_state(a): return false
+ Saves.branch(self, slot)
+ return true
 
 ## What older campaigns called things that have another name now, or none.
 const RENAMED = {"Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}

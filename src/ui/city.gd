@@ -110,7 +110,8 @@ static func trade(app, d, c):
  var rows = sim.Trade.calls(sim, c)
  var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
  var banked = sim.has("Banking") and minted
- ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 176 if minted else 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ if minted: ui.btn(d, "Taxes   ·   %s" % sim.Taxes.MARKET[sim.Taxes.market(p)][0].to_lower(), 188, 143, 140, 28, app.open.bind("Taxes"), 0, "The tax on your merchants, and customs for each people", 13)
  var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (80 if banked else 0)
  var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
  app.keep_scroll(a)
@@ -165,7 +166,6 @@ static func population(app, d, c, v):
  var rows = [
   ["At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size(), staffed, roles.idle]],
   ["Growth", "Births %.1f   ·   Deaths %.1f per 1,000" % rates],
-  ["Migration", "%+d" % c.get("migration", 0)],
   ["Water", ("Fresh water, piped in" if not sim.Life.spring(sim, c) else "Fresh water") if sim.Life.fresh(sim, c) else "No fresh water"],
   ["Defense", "Strength %d   ·   Armor %d of %d   ·   Health %d" % [sim.Siege.strength(sim, c), sim.armor_of(c), sim.armor_max(c), c.hp]],
   ["Governor", sim.Governors.of(sim, c).name if sim.Governors.of(sim, c) else "None posted"],
@@ -178,7 +178,9 @@ static func population(app, d, c, v):
  if c.get("plague", 0) > sim.turn: rows.push_front(["Plague", "%d more turns" % (c.plague - sim.turn)])
  var splits = [["CULTURE", "culture"], ["RELIGION", "faith"]]
  var folk = splits.map(func(s): return app.Arms.shares(sim, c, s[1]))
- var tall = bars.size() * 30 + 30 + mini(6, why.size()) * 20 + rows.size() * 23 + 20
+ var draw = soc.draws(sim, c)
+ var moved = soc.traffic(sim, c)
+ var tall = bars.size() * 30 + 30 + mini(6, why.size()) * 20 + rows.size() * 23 + 20 + 62 + mini(6, draw.size()) * 20 + maxi(1, mini(4, moved.size())) * 22
  for s in folk: tall += 34 + maxi(1, s.size()) * 28 + 6
  var a = ui.scroll(d, 8, 212, 330, d.size.y - 218, tall)
  app.keep_scroll(a)
@@ -194,6 +196,24 @@ static func population(app, d, c, v):
  for r in why.slice(0, 6):
   ui.txt(a, r[0], 6, y, 220, 20, 13, ui.TEXT)
   ui.txt(a, "%+.1f" % r[1], 230, y, 78, 20, 13, ui.SEA if r[1] > 0 else Color("ff9783"), false, 2)
+  y += 20
+ var net = moved.reduce(func(t, m): return t + m[1], 0)
+ ui.txt(a, "MIGRATION   ·   %+d IN TEN TURNS" % net, 6, y + 4, 302, 22, 12, ui.GOLD)
+ y += 28
+ if not moved:
+  ui.txt(a, "Nobody has come or gone", 6, y, 302, 20, 13, ui.MUTED)
+  y += 22
+ for m in moved.slice(0, 4):
+  var there = ui.txt(a, "%s %s" % ["From" if m[1] > 0 else "To", m[0].name], 6, y, 210, 20, 13, app.Arms.main(sim, m[0].owner).lightened(0.3))
+  there.mouse_filter = Control.MOUSE_FILTER_STOP
+  there.tooltip_text = m[2]
+  ui.txt(a, "%+d" % m[1], 230, y, 78, 20, 13, ui.SEA if m[1] > 0 else Color("ff9783"), false, 2)
+  y += 22
+ ui.txt(a, "WHAT DRAWS PEOPLE HERE   ·   %+d" % roundi(draw.reduce(func(t, r): return t + r[1], 0.0)), 6, y + 4, 302, 22, 12, ui.GOLD)
+ y += 28
+ for r in draw.slice(0, 6):
+  ui.txt(a, r[0], 6, y, 220, 20, 13, ui.TEXT)
+  ui.txt(a, "%+d" % roundi(r[1]), 230, y, 78, 20, 13, ui.SEA if r[1] > 0 else Color("ff9783"), false, 2)
   y += 20
  for j in 2:
   ui.txt(a, splits[j][0], 6, y + 8, 300, 22, 12, ui.GOLD)

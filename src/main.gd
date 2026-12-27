@@ -1,6 +1,7 @@
 extends Node
 const Menu = preload("res://src/ui/menu.gd")
 const Almanac = preload("res://src/almanac.gd")
+const Controls = preload("res://src/controls.gd")
 const Sim = preload("res://src/simulation.gd")
 const Globe = preload("res://src/globe.gd")
 const UI = preload("res://src/ui.gd")
@@ -115,7 +116,7 @@ var minors = 8
 var aliens = true
 var true_time = false
 var quick = false
-var turn_limit = 320
+var turn_limit = 480
 var disasters = 1
 var reveal = false
 var victories = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
@@ -419,7 +420,7 @@ func title_text():
  glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
  glow.name = "TitleHalo"
  ui.wordmark(hud, 720, 234, 150)
- var can = FileAccess.file_exists("user://campaign.sav")
+ var can = Sim.Saves.any()
  # One column in the lower half of the page, from the newest game down to the way out.
  var web = OS.has_feature("web")
  var y = 432 if not web else 470
@@ -806,8 +807,8 @@ var riches = 1
 func setup_game(d):
  option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), "AI production and food: 80%, 100%, 125% or 150%")
  option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every discovery takes")
- var limits = [200, 320, 500, 0]
- option_row(d, 276, "Turn limit", ["200", "320", "500", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "At the limit the highest legacy score wins")
+ var limits = [320, 480, 720, 0]
+ option_row(d, 276, "Turn limit", ["320", "480", "720", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "480 gives every age time to play out. At the limit the highest legacy score wins")
  ui.txt(d, "Victories", 44, 342, 220, 30, 18, ui.GOLD, true)
  var all = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
  for j in all.size():
@@ -906,7 +907,7 @@ func start_campaign():
  if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
  map.resources = RICH_OPTS[riches][1]
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -916,9 +917,11 @@ func start_campaign():
   net.assign(online_seats())
   net.broadcast(sim.to_bytes(), sim.active)
 
+## The newest save of the game in hand, or of any game from the title.
 func load_campaign():
+ var slot = Sim.Saves.newest(sim.options.get("campaign", "") if mode == "play" else "")
  var loaded = Sim.new()
- if not loaded.load_game():
+ if not slot or not loaded.load_game(slot):
   toast("Unable to read campaign")
   return
  sim = loaded
@@ -1010,7 +1013,7 @@ func open(name):
  ui.trace.call(name)
  # A notice from before would lie over the words of the new window.
  if is_instance_valid(notice) and expire < 3.0: notice.queue_free()
- if watching() and name not in ["Menu", "Settings", "Visuals", "Report", "Saves", "Field Guide", "Map"]: return
+ if watching() and name not in ["Menu", "Settings", "Visuals", "Controls", "Report", "Saves", "Field Guide", "Map"]: return
  if name == "Setup":
   roll_seed()
   usual_draw()
@@ -1085,6 +1088,7 @@ func rebuild():
   "Field Guide": guide()
   "Settings", "Menu": Menu.settings(self)
   "Visuals": Menu.visuals(self)
+  "Controls": Menu.controls(self)
   "Report": Menu.report(self)
   "Chronicle": chronicle()
   "Map": big_map()
@@ -1094,6 +1098,7 @@ func rebuild():
   "War": Realm.war_prompt(self)
   "Reshape": preload("res://src/ui/reshape.gd").show(self)
   "Companies": companies()
+  "Taxes": preload("res://src/ui/taxes.gd").show(self)
   "Saves": saves_view()
   "Lobby": lobby()
   "Join": join_view()
@@ -1584,6 +1589,7 @@ func drag_lists(e):
  return false
 
 func _input(e):
+ if catch_key(e): return
  if mode not in ["loading", "intro", "zoom"] and not cine and drag_lists(e): return
  if mode == "loading":
   if (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch) and e.pressed:
@@ -1628,6 +1634,49 @@ func over_hud(at, n = null):
   if (not c.clip_contents or r.has_point(at)) and over_hud(at, c): return true
  return false
 
+## The controls window waits for a key: the next one pressed is the answer.
+func catch_key(e):
+ if Controls.asking == "" or modal != "Controls" or not e is InputEventKey or not e.pressed or e.echo: return false
+ get_viewport().set_input_as_handled()
+ if e.keycode in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]: return true
+ var code = e.keycode if e.keycode else e.physical_keycode
+ if e.physical_keycode == KEY_QUOTELEFT: code = KEY_QUOTELEFT
+ if code != KEY_ESCAPE:
+  Controls.bind(Controls.asking, code)
+  sfx("select")
+  save_settings()
+ Controls.asking = ""
+ rebuild()
+ return true
+
+func set_control(k, v):
+ # What the two buttons do always differs, so turning the camera with the button that acts is out of the question.
+ if k == "order": Controls.order = v
+ else: Controls.turn = v
+ save_settings()
+ rebuild()
+
+## A click of the button that gives orders, with a unit in hand. It goes to the tile, unless the click is for something
+## else: another unit's badge, the name of a town, or the unit's own tile, which puts it down.
+func command(at, i):
+ if i < 0: return true
+ if i == actor.at:
+  select(i if sim.city_at(i) else -1)
+  return true
+ var town = atlas.plate_at(at)
+ if town >= 0 and Controls.order == "Left":
+  var c = sim.city_at(town)
+  var foe = c != null and c.owner in sim.p.war
+  if not foe:
+   select(town)
+   return true
+  i = town
+ order(i)
+ return true
+
+## Where the other button went down, and whether it has turned the camera since.
+var other_from = Vector2.ZERO
+var other_moved = false
 func _unhandled_input(e):
  # A button that redraws the interface is gone before its click is marked as used. The land below must not hear it.
  if mode == "play" and not photo and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and over_hud(e.position):
@@ -1651,6 +1700,7 @@ func _unhandled_input(e):
     renaming=-1
     lens_open=false
     rebuild()
+   elif modal in ["Controls", "Visuals"]: open("Menu" if mode == "play" else "Settings")
    elif modal:close()
    elif views_open: toggle_views()
    elif mode == "surface" and shaping: shaping = []; rebuild()
@@ -1664,43 +1714,44 @@ func _unhandled_input(e):
    elif mode == "cosmos": open_galaxy()
    elif mode == "surface": close_surface()
    elif mode == "play": open("Menu")
-  # The ~ key opens the debug panel on every map, the space maps too.
-  if mode in ["solar", "galaxy", "cosmos"] and (e.keycode in [KEY_F12, KEY_QUOTELEFT, KEY_ASCIITILDE] or e.physical_keycode == KEY_QUOTELEFT) and modal == "":
+  var asked = Controls.action(e)
+  # The debug panel opens on every map, the space maps too.
+  if mode in ["solar", "galaxy", "cosmos"] and asked == "debug" and modal == "":
    debug_on = not debug_on
    rebuild()
    get_viewport().set_input_as_handled()
    return
-  if not modal and mode in ["solar", "galaxy", "cosmos"] and e.keycode in [KEY_ENTER, KEY_SPACE]:
+  if not modal and mode in ["solar", "galaxy", "cosmos"] and asked == "next":
    space_turn()
    get_viewport().set_input_as_handled()
    return
   if not modal and mode == "surface":
-   match e.keycode:
-    KEY_ENTER, KEY_SPACE:
+   match asked:
+    "next":
      if e.shift_pressed: space_turn()
      else: ground_next()
-    KEY_TAB: next_settler()
-    KEY_H: space_home()
-    KEY_K: open("Knowledge")
-    KEY_F12, KEY_QUOTELEFT:
+    "cycle": next_settler()
+    "home": space_home()
+    "knowledge": open("Knowledge")
+    "debug":
      debug_on = not debug_on
      rebuild()
    get_viewport().set_input_as_handled()
    return
   if modal or mode != "play": return
-  match e.keycode:
-   KEY_ENTER, KEY_SPACE:
+  match asked:
+   "next":
     if e.shift_pressed: next_turn()
     else: act_next()
-   KEY_P: set_photo(true)
-   KEY_K: open("Knowledge")
-   KEY_H: point_at(home())
-   KEY_TAB: cycle_unit()
-   KEY_F5: save()
-   KEY_F9: load_campaign()
-   KEY_L: change_lens()
-   KEY_M: open("Map")
-   KEY_F12, KEY_QUOTELEFT:
+   "photo": set_photo(true)
+   "knowledge": open("Knowledge")
+   "home": point_at(home())
+   "cycle": cycle_unit()
+   "save": save()
+   "load": load_campaign()
+   "lens": change_lens()
+   "map": open("Map")
+   "debug":
     debug_on = not debug_on
     rebuild()
  if mode in ["solar", "galaxy", "cosmos"] and not modal:
@@ -1709,11 +1760,11 @@ func _unhandled_input(e):
  if mode == "surface" and not modal: ground_input(e); return
  if mode != "play" or modal: return
 
- if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_MIDDLE:
-
+ if e is InputEventMouseButton and e.button_index == Controls.BUTTONS[Controls.turn]:
   g.orbit_return = not e.pressed
-  return
- if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+  if Controls.turn == "Middle": return
+ if e is InputEventMouseMotion and Controls.turning(e):
+  if other_from.distance_to(e.position) > 5: other_moved = true
   g.orbit_return = false
   g.heading += e.relative.x * 0.006
   g.tilt_override = clampf((g.STEEPEST if g.tilt_override < 0.0 else g.tilt_override) + e.relative.y * 0.004, 0.0, 1.26)
@@ -1746,18 +1797,17 @@ func _unhandled_input(e):
       var goal_at = g.pick(e.position)
       if goal_at >= 0: aim_at(goal_at)
       return
-     for u in sim.troops(sim.active):
-      var pos = g.screen(u.at, g.unit_badge(u))
-      if sim.city_at(u.at): pos = atlas.beside(u.at, pos)
-      if e.position.distance_to(pos) < 20:
-       # Several units can share a city: each click brings up the next.
-       var stack = sim.troops(sim.active).filter(func(v): return v.at == u.at)
-       focus_unit(stack[(stack.find(actor) + 1) % stack.size()])
-       return
+     var mine = atlas.badge_at(e.position)
+     if mine and mine.owner == sim.active:
+      # Several units can share a badge: each click brings up the next.
+      var stack = atlas.stack_of(mine)
+      focus_unit(stack[(stack.find(actor) + 1) % stack.size()])
+      return
      var market = atlas.route_at(e.position)
      if market >= 0: return start_route(market)
+     var free = Controls.order == "Left" and actor and actor.owner == sim.active and actor.mp > 0 and not actor.has("trade")
      var den = atlas.camp_under(e.position)
-     if den and not placing: return meet_warlord(den)
+     if den and not placing and not free: return meet_warlord(den)
      var i = g.pick(e.position)
      if shaping and settle:
       if i in atlas.site_marks: engineer(shaping[0], shaping[1], i)
@@ -1771,14 +1821,25 @@ func _unhandled_input(e):
        placing = ""
        rebuild()
       return
-     if i >= 0:
+     if free and not sim.Strike.flies(sim, actor): command(e.position, i)
+     elif i >= 0:
       if settle and actor == null and settle.owner == sim.active and i in sim.bombard_targets(settle): fire_city(i)
       elif actor and actor.owner == sim.active and actor.mp and not sim.Strike.flies(sim, actor) and sim.prey(actor, i): order(i)
       elif actor and actor.owner == sim.active and peaceful_target(i) >= 0: order(i)
       else: select(i)
-  if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and actor:
-   var i = g.pick(e.position)
-   if i >= 0: order(i)
+  if e.button_index == MOUSE_BUTTON_RIGHT:
+   if e.pressed:
+    other_from = e.position
+    other_moved = false
+   elif not other_moved and other_from.distance_to(e.position) <= 5 and not over_hud(e.position):
+    var i = g.pick(e.position)
+    if i < 0: return
+    if Controls.order == "Right":
+     if actor: order(i)
+    else:
+     var den = sim.beast_at(i) if i in sim.p.vision else null
+     if den and den.kind == sim.Hordes.CAMP: meet_warlord(den)
+     else: select(i)
  if e is InputEventMouseMotion and dragging:
   if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): dragging = false; return
   if drag_start.distance_to(e.position) > 5: dragged = true
@@ -2049,7 +2110,8 @@ func update_map(full = false):
  rebuild()
 
 func save():
- toast("Campaign saved" if sim.save_game() else "Save failed")
+ var kept = sim.save_game(Sim.Saves.fresh(sim))
+ toast("Game saved   ·   turn %d" % sim.turn if kept else "Save failed")
 
 const AGE_LINES = ["Fire, stone and the long walk", "Tools sharpen and bands settle", "Fields, herds and the first villages", "Metal glows in the kiln", "Bronze, cities and written law", "Iron, roads and empires", "Faith and kingdoms rise from the ruins", "Castles, guilds and great cathedrals", "Plague, print and new horizons", "Sails circle the world", "Steam and steel remake the land", "Signals race around the planet", "The planet becomes one system", "The stars come within reach", "A people of many worlds"]
 
@@ -3138,7 +3200,7 @@ func city_production(d, c, v):
  if prod_tab not in sorts.map(func(e): return e[0]): prod_tab = "All"
  for j in sorts.size():
   var k = sorts[j][0]
-  ui.btn(d, k, 14 + j * 45, y + 4, 42, 26, func(): prod_tab = k; city_scroll = 0; rebuild(), 3 if prod_tab == k else 0, sorts[j][1], 11)
+  ui.btn(d, k, 14 + [0, 37, 80, 125, 168, 213, 266][j], y + 4, [34, 40, 42, 40, 42, 50, 49][j], 26, func(): prod_tab = k; city_scroll = 0; rebuild(), 3 if prod_tab == k else 0, sorts[j][1], 11)
  y += 32
  var kind_of = func(name):
   if name == "Civilian units": return "Civil"
@@ -3501,9 +3563,13 @@ func knowledge():
  tree_rim.visible = false
  tree_heads = []
  for lane in tree_map.lanes:
-  var head = ui.block(strip, 0, 0, 10, TREE_HEAD, Color("dfba79") if lane[0] == p.age else Color("123b41"))
+  # An age stays shut until everything from the age before the last is known. Its heading says how far that is.
+  var shut = lane[0] - 2 >= lore.unfinished(p)
+  var have = lore.tally(p, lane[0] - 2 if shut else lane[0])
+  var words = "%s   ·   %s" % [sim.AGES[lane[0]].to_upper(), "OPENS AFTER THE %s AGE, %d OF %d" % [sim.AGES[lane[0] - 2].to_upper(), have[0], have[1]] if shut else "%d OF %d" % have]
+  var head = ui.block(strip, 0, 0, 10, TREE_HEAD, Color("dfba79") if lane[0] == p.age else (Color("2a2f33") if shut else Color("123b41")))
   head.clip_contents = true
-  tree_heads.append([head, lane, ui.txt(head, sim.AGES[lane[0]].to_upper(), 0, 3, 10, 20, 12, ui.DARK if lane[0] == p.age else ui.GOLD, true, 1)])
+  tree_heads.append([head, lane, ui.txt(head, words, 0, 3, 10, 20, 12, ui.DARK if lane[0] == p.age else (Color("9fb0ae") if shut else ui.GOLD), true, 1), sim.AGES[lane[0]].to_upper(), words])
  place_heads()
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
@@ -3531,6 +3597,7 @@ func place_heads():
   h[0].size.x = wide
   h[2].size.x = wide
   h[2].visible = wide > 100
+  h[2].text = h[4] if wide > ui.ROMAN.get_string_size(h[4], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12 else h[3]
 
 var tree_hover = ""
 var tree_rim
@@ -3703,7 +3770,7 @@ func tech_detail(d, ctx, name = ""):
  var going = lore.begun(p, name) and not known
  var span_ = lore.turns(sim, p, name)
  var lasts = "%d turn%s" % [span_, "" if span_ == 1 else "s"]
- ui.txt(body, "Known" if known else ("Researched %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to research" if st[0] else ("Needs an earlier discovery" if st[1] else "In the future")), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
+ ui.txt(body, "Known" if known else ("Researched %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to research" if st[0] else ("Needs an earlier discovery" if st[1] else ("In the future" if lore.open(p, name) else "Opens after the %s Age" % sim.AGES[lore.gate_age(name)]))), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
  row += 30
  ui.rule(body, 5, row, 258)
  ui.txt(body, "COST", 6, row + 6, 120, 22, 13, ui.GOLD)
@@ -4201,9 +4268,11 @@ func solar_input(e):
       doom_aim = false
       doom_fire(k)
       return
-     if k and fleet_aim:
+     if k and (fleet_aim or Controls.order == "Left" and fleet_now() and not fleet_now().to and k != fleet_now().at):
       send_fleet_to(k)
       return
+     # A click on empty sky puts the ship down.
+     if not k and Controls.order == "Left" and fleet_now(): return pick_fleet(-1)
      if k:
       place_shut = false
       if mode == "galaxy": star_sel = k
@@ -4211,9 +4280,10 @@ func solar_input(e):
       else: body_sel = k
       view.selected = k
       rebuild()
- if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and fleet_now():
+ if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
   var k = view.pick(e.position)
-  if k: send_fleet_to(k)
+  if k and Controls.order == "Left": pick_place(k)
+  elif k and fleet_now(): send_fleet_to(k)
  if e is InputEventMouseMotion and dragging:
   if drag_start.distance_to(e.position) > 5: dragged = true
   if dragged: view.drag(e.relative)
@@ -4870,9 +4940,10 @@ func ground_input(e):
   elif dragging:
    dragging = false
    if not dragged: ground_click(e.position)
- if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and fleet_here():
+ if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
   var i = surface.pick(e.position)
-  if i >= 0: camp_at(i)
+  if i >= 0 and Controls.order == "Left": surface.mark(i)
+  elif i >= 0 and fleet_here(): camp_at(i)
  if e is InputEventMouseMotion and dragging:
   if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
    dragging = false
@@ -5619,35 +5690,15 @@ func _net_returned(bytes, seat):
  next_turn()
  rebuild()
 
-func saves_view():
- var d = frame("Saved games", 820, 560)
- var saving = mode == "play"
- for j in 4:
-  var slot = "campaign" if j == 0 else "slot%d" % j
-  var info = save_info(slot)
-  var row = ui.panel(d, 40, 100 + j * 96, 740, 84, ui.BLUE, ui.LINE)
-  ui.txt(row, "Autosave" if j == 0 else "Slot %d" % j, 16, 8, 240, 32, 21, ui.PALE, true)
-  ui.txt(row, info if info else "Empty", 16, 44, 420, 28, 16, ui.MUTED)
-  if saving and j > 0: ui.btn(row, "Save here", 460, 20, 126, 44, save_slot.bind(slot))
-  ui.btn(row, "Load", 600, 20, 126, 44, load_slot.bind(slot) if info else Callable())
+const Shelf = preload("res://src/ui/saves.gd")
+func saves_view(): Shelf.show(self)
 
-func save_info(slot):
- var path = "user://" + slot + ".sav"
- if not FileAccess.file_exists(path): return ""
- var when = Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(path)).replace("T", "  ")
- var f = FileAccess.open(path, FileAccess.READ)
- var a = f.get_var(false) if f else null
- if a is Array and a.size() > 11:
-  var civ = sim.CIVS[a[3][a[9]].civ][0] if a[3] is Array and a[9] < a[3].size() else ""
-  return "%s   ·   turn %d   ·   %s" % [civ, a[11], when]
- return when
-
-func save_slot(slot):
- ui.trace.call("save " + slot)
- var kept = sim.save_game(slot)
- toast("Saved to " + slot.replace("slot", "slot ") if kept else "Save failed")
- if kept: decided()
- else: rebuild()
+func keep_save(name = ""):
+ ui.trace.call("save")
+ var kept = sim.save_game(Sim.Saves.fresh(sim), name)
+ toast("Game saved" if kept else "Save failed")
+ if kept: sfx("select")
+ rebuild()
 
 func load_slot(slot):
  ui.trace.call("load " + slot)
@@ -6168,11 +6219,13 @@ func on_preset():
 func save_settings():
  var cf = ConfigFile.new()
  for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]: cf.set_value("game", k, get(k))
+ Controls.save(cf)
  cf.save("user://settings.cfg")
 
 func load_settings():
  var cf = ConfigFile.new()
  if cf.load("user://settings.cfg") != OK: return
+ Controls.load_from(cf)
  for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]:
   if cf.has_section_key("game", k): set(k, cf.get_value("game", k))
  landscape_quality = clampi(landscape_quality, 0, 3)
@@ -6232,13 +6285,14 @@ const GUIDE = [
  ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering", "Hunt and gather heals a band of hunter-gatherers by 10 HP for each point of food on its tile, and takes the rest of its turn. It brings no goods home. Wood, stone and other materials come from the tiles a camp or city works: forests give wood, hills give loose stone until Construction, and quarries cut it after that. Killing a wild animal also heals the hunter and feeds the nearest settlement."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
- ["Migration", "Food, work, happiness, health and safety attract families. War and disasters drive them away. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
- ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are researching, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you."],
+ ["Migration", "Every place draws people or drives them off. Food, work, happiness, open land and city lights draw. Hunger, crime, crowding, plague, disasters, siege and conquest drive them off. Each turn some of the people of a poorer place set out for a better one, more of them the wider the gap and the larger the town, and fewer the longer the road. They move freely within a country and under a migration accord, less freely along trade routes and near borders, and never to an enemy. A city's Population tab shows who came, who went and why, and the Population lens draws it on the map. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
+ ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are researching, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you. A discovery always takes a few turns, however rich your schools are. No people runs far ahead of itself: an age opens only once every discovery from two ages before it is known."],
  ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. All ages stand on one page: drag it sideways to move between them. Choose Research to begin, or set a goal and the way there is researched step by step. The square arrow beside the research box unfolds a list of everything you could research, with what each one gives and where it leads. You research one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
+ ["Trade taxes", "Once you know Currency you can tax trade, from the Economy window or a city's Trade tab. The market tax falls on your own merchants when they come home: from none, which pleases trading cities, to heavy, which fills the treasury but costs happiness and breeds smugglers. Customs fall on foreign merchants when they unload in your cities, at a rate you set for each people. High customs bring gold but cost goodwill with every visit, send their merchants elsewhere and are answered in kind. A trade pact holds customs at 10%."],
  ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
- ["Explore", "Drag the globe to rotate, scroll to zoom and click a dotted neighbor to move. Right-click for a direct order. H goes home, Tab cycles units, L changes the map lens."],
+ ["Explore", "Drag the globe to rotate, scroll to zoom and click a tile to send the unit in hand there. A click on its own tile, or Esc, puts it down. The right button looks at a tile without giving an order. H goes home, Tab cycles units, L changes the map lens. Settings   ·   Controls changes every button and key."],
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
  ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and research. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Rule over people of another culture strains loyalty."],
@@ -6252,7 +6306,7 @@ const GUIDE = [
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
  ["Space", "The Moon landing opens the solar system. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
 
-Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. A right click sends the unit, and a right click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
+Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. With a unit in hand, a click sends it, and a click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
 
 Every world keeps its own stores. Goods move only when a merchant carries them: build one in a world's production list and select it in one of your settlements. Every place it can trade with is marked in gold. Point at one to see what the route would bring, and click it to start.
 
@@ -6273,7 +6327,7 @@ Other peoples live far from your home. They began at different times, and some s
  ["Barbarians", "Hostile bands raid from their camps and answer to no people. Each camp has a name and a chief of its own. Select a camp to meet the chief, see what the band has taken and offer a ransom. Clear the camp and the raids end."],
  ["Attacks while you wait", "When others strike you between your turns, the view goes to each fight in turn and shows it. Click for the next one, or press Escape, Space or Enter to pass over the rest."],
  ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest standing wins."],
- ["Saving", "Space or Enter ends the turn and autosaves. The game menu and title screen hold three save slots. F5 saves, F9 reloads the autosave. A victory or defeat never overwrites it: it keeps the last turn you could still play."],
+ ["Saving", "Every game has an autosave of its own, written at the end of each turn, and a new game never replaces the saves of another. Save as often as you like from the game menu or with F5: each save is kept. Load game lists them all, the newest first. F9 goes back to the newest save of the game you are in. Load an earlier save and the turns played after it are kept too. A victory or defeat never overwrites the autosave: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 
 func guide(): Encyclopedia.show(self)

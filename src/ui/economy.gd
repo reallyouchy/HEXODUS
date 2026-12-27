@@ -14,6 +14,9 @@ static func show(app):
  var d = app.frame("Economy", 1240, 204 + tall)
  var rise = p.get("inflation", 0.0)
  now_and_next(app, d, at, 1192)
+ var T = sim.Taxes
+ var taxed = ui.btn(d, "Trade taxes", 660, 106, 200, 38, app.open.bind("Taxes"), 1, "Market tax %s, and customs for each people. %d gold of customs in 20 turns" % [T.MARKET[T.market(p)][0].to_lower(), T.taken(p, "customs")], 16)
+ taxed.name = "TradeTaxes"
  # Prices.
  var left = ui.panel(d, 24, 180, 392, tall, ui.BLUE, ui.LINE, 5, false)
  ui.txt(left, "PRICES", 16, 8, 200, 22, 13, ui.GOLD)

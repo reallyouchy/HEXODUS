@@ -198,7 +198,7 @@ func run():
 	c.faith={0:6}
 	var rng=RandomNumberGenerator.new()
 	rng.seed=36
-	for j in 6:
+	for j in 60:
 		sim.society.migrate(sim,rng)
 		if c.pop<8:break
 	assert(c.pop==7 and d.pop==2 and d.culture[0]==1 and d.faith[0]==1)

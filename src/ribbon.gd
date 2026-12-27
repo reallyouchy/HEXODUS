@@ -83,8 +83,8 @@ func borders(areas):
    realms[k][1].queue_free()
   if not still:
    still = Shader.new()
-   still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=min(1.,foot*1.12+exp(-y*7.)*.22);fade*=.98;")
-  var node = curtain(areas[k][0], still, areas[k][1], 0.14, 0.045)
+   still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=min(1.,exp(-y*10.)*1.25+exp(-y*3.6)*.4);fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.3")
+  var node = curtain(areas[k][0], still, areas[k][1], 0.2, 0.045)
   node.material_override.set_shader_parameter("born", 1.0)
   add_child(node)
   realms[k] = [key, node]

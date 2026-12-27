@@ -703,13 +703,13 @@ static func fleet(app, scale):
  var arm = A.weapon(sim, s.unit.kind)
  var f = sim.p
  var acts = []
- var words = "Right-click a place to move there, or an enemy to attack. Point at it first to see the way."
+ var words = app.Controls.word() + " a place to move there, or an enemy to attack. Point at it first to see the way."
  if arm: words = "%s   ·   %s" % [sim.Doom.ARMS[s.unit.kind][5], sim.Doom.platform(sim, f, s) + " will aim it" if sim.Doom.platform(sim, f, s) else "needs a warship or battery beside it"]
  if app.fleet_aim: words = "Click the place it should go to. Rings mark what one leg can reach."
  if app.doom_aim: words = "Click what it should destroy. Red rings mark what it can reach."
  if s.to: words = "Bound for %s   ·   %s left" % [A.goal_of(s), turns(maxi(1, A.due_of(s) - sim.turn))]
  if s.to and s.get("path", []): acts.append(["Close", "Stop at " + s.to, app.fleet_halt, 0, "Breaks off the voyage at the next stop."])
- acts.append(["Move", "Move", app.fleet_aiming if not s.to else Callable(), 3 if app.fleet_aim else 1, "Then click a place on the map. A right click does the same." if not s.to else "Still under way"])
+ acts.append(["Move", "Move", app.fleet_aiming if not s.to else Callable(), 3 if app.fleet_aim else 1, "Then click a place on the map." + ("" if app.Controls.order == "Left" else " A right click does the same.") if not s.to else "Still under way"])
  var trader = R.trader(s)
  if trader:
   if s.has("route"):
@@ -763,7 +763,7 @@ static func fleet(app, scale):
   acts.append(["Pin", "Excavate" if old else "Search for fossils", app.fleet_dig if no == "" else Callable(), 1, no if no else ("Open the top layer. What is found goes to your museums." if old else "Search this world once.")])
  # Down on the ground a settler has the same orders as one at home.
  if app.mode == "surface":
-  words = "Settlers. Right-click a tile to walk there, then found the town."
+  words = "Settlers. %s a tile to walk there, then found the town." % app.Controls.word()
   var no = "Choose dry ground first" if app.surf_tile < 0 else sim.settle_check(s, app.surf_tile)
   acts = [["Camp", "Found floating city" if R.kind(sim, "planetary", s.at) in ["Gas giant", "Ice giant"] else ("Found town" if sim.breathable(f, s.at) else "Found dome city"), app.settle_here if no == "" else Callable(), 1, no if no else ("They build a city that floats over the clouds here." if R.kind(sim, "planetary", s.at) in ["Gas giant", "Ice giant"] else "They settle on this %s and become its first residents." % app.surface.w.tiles[app.surf_tile].bio.to_lower())],
    ["Space", "Return to orbit", app.close_surface, 0, "Back up to the star system, with these settlers in hand."],

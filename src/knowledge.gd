@@ -171,9 +171,29 @@ func teachers(sim, f, name):
   if id < sim.players.size() and name in sim.players[id].tech: out.append(id)
  return out
 
-## [ready to learn, prerequisites met, requirement met]
+## No people runs two ages ahead of itself: a discovery opens only once everything from the age before the last is known.
+var gates = {}
+## The first age this people has not finished.
+func unfinished(f):
+ var known = gates.get(f.id)
+ if known and known[0] == f.tech.size() and known[1] == f.tech.back(): return known[2]
+ var left = {}
+ for name in order: if name not in f.tech: left[nodes[name].age] = true
+ var first = 0
+ while first <= nodes[order[-1]].age and not left.has(first): first += 1
+ gates[f.id] = [f.tech.size(), f.tech.back() if f.tech else null, first]
+ return first
+func open(f, name): return nodes[name].age - 2 < unfinished(f)
+## The age that has to be finished before this one opens, or -1 for the first two.
+func gate_age(name): return nodes[name].age - 2 if nodes[name].age >= 2 else -1
+## [known, all] of an age.
+func tally(f, age):
+ var all = order.filter(func(k): return nodes[k].age == age)
+ return [all.filter(func(k): return k in f.tech).size(), all.size()]
+
+## [ready to learn, prerequisites met and the age open, requirement met]
 func status(sim, f, name, ctx):
- var pre = nodes[name].needs.all(func(x): return x in f.tech)
+ var pre = open(f, name) and nodes[name].needs.all(func(x): return x in f.tech)
  var req = requirement_met(sim, f, ctx, name)
  return [pre and req and name not in f.tech, pre, req]
 
@@ -186,10 +206,12 @@ func requirement_met(sim, f, ctx, name):
 
 func cost_text(name): return "%d science" % price(name)
 
-## What a discovery costs in science, and nothing else. Early ones take a small band a turn or two; the last
-## ones ask a great nation's whole output for several turns.
-const EARLY = {"Hunting & Gathering": 2, "Stone Tools": 3, "Fire": 4}
-const STEP = [4, 7, 14, 28, 65, 92, 150, 240, 480, 560, 1600, 2540, 4530, 4800, 7600]
+## What a discovery costs in science, and nothing else. A capable people spends most of an age's years on that age.
+const EARLY = {"Hunting & Gathering": 3, "Stone Tools": 4, "Fire": 5}
+const STEP = [5, 11, 20, 45, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000]
+## However rich in schools a people is, a discovery of each age takes at least this many turns.
+const LEAST = [2, 3, 4, 4, 4, 5, 5, 6, 5, 5, 4, 4, 4, 5, 6]
+func least(sim, name): return maxf(1.0, LEAST[clampi(nodes[name].age, 0, LEAST.size() - 1)] / float(sim.speed)) if not EARLY.has(name) else 1.0
 func price(name):
  if EARLY.has(name): return EARLY[name]
  var n = nodes[name]
@@ -207,7 +229,9 @@ func output(sim, f):
 ## How much of it is done, from 0 to 1. What neighbours teach counts too.
 func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / price(name) + f.get("progress", {}).get(name, 0.0) / 6.0, 0.0, 1.0)
 func begun(f, name): return f.get("study", {}).has(name)
-func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / output(sim, f) - 0.001))
+func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / pace(sim, f, name) - 0.001))
+## The science that can go into it in one turn.
+func pace(sim, f, name): return minf(output(sim, f), price(name) / least(sim, name))
 
 ## Open the books on a discovery. What has been learned of it is kept, however often the goal changes.
 func begin(_sim, f, name):
@@ -235,7 +259,7 @@ func share(f, name, n, teacher):
 
 ## How near the next gift is, from 0 to 1.
 func contact(f, name): return clampf(f.get("contact", {}).get(name, 0.0) / FULL, 0.0, 1.0)
-func share_of(sim, f, name): return output(sim, f) / price(name) * 100.0
+func share_of(sim, f, name): return pace(sim, f, name) / price(name) * 100.0
 
 func grant(f, name):
  if name in f.tech: return
@@ -251,13 +275,17 @@ func advance(sim, f):
  if not f.has("study"): f.study = {}
  var found = []
  for k in f.progress.keys():
-  if k not in f.tech and f.progress[k] >= 6.0 and nodes.has(k) and nodes[k].needs.all(func(x): return x in f.tech):
+  if k not in f.tech and f.progress[k] >= 6.0 and nodes.has(k) and open(f, k) and nodes[k].needs.all(func(x): return x in f.tech):
    grant(f, k)
    found.append(k)
  for name in order:
   if name in f.tech or begun(f, name): continue
   if nodes[name].needs.all(func(x): return x in f.tech) and not requirement_met(sim, f, ctx, name): f.wait[name] = f.wait.get(name, 0) + 1
  var goal = f.get("target", "")
+ # A campaign from before the ages had gates may be in the middle of something that is closed now. It waits its turn.
+ if nodes.has(goal) and goal not in f.tech and not open(f, goal) and begun(f, goal):
+  goal = suggest(sim, f)
+  f.target = goal
  if f.id >= sim.humans and not (begun(f, goal) and goal not in f.tech):
   goal = ""
   var best = INF
@@ -272,11 +300,12 @@ func advance(sim, f):
  if not begun(f, goal):
   if not status(sim, f, goal, ctx)[0]: return found
   begin(sim, f, goal)
- # Science left over from one discovery goes to the next.
- f.study[goal] += output(sim, f) + f.get("knowledge", 0.0)
- f.knowledge = 0.0
+ # What scholars cannot use at once goes over to the next turn, up to a turn's worth.
+ var pool = output(sim, f) + f.get("knowledge", 0.0)
+ var used = minf(pool, price(goal) / least(sim, goal))
+ f.study[goal] += used
+ f.knowledge = minf(output(sim, f), pool - used)
  if done(f, goal) >= 0.999:
-  f.knowledge = minf(output(sim, f), maxf(0.0, f.study[goal] + f.get("progress", {}).get(goal, 0.0) / 6.0 * price(goal) - price(goal)))
   grant(f, goal)
   found.append(goal)
  return found
@@ -387,6 +416,10 @@ func explain(sim, f, name, ctx):
  var n = nodes[name]
  var lines = []
  for x in n.needs: lines.append([x in f.tech, "Know " + x])
+ var gate = gate_age(name)
+ if gate >= 0:
+  var have = tally(f, gate)
+  lines.append([open(f, name), "The whole %s Age known" % sim.AGES[gate] if have[0] == have[1] else "Know the whole %s Age   ·   %d of %d" % [sim.AGES[gate], have[0], have[1]]])
  for i in reqs[name].size():
   var parts = []
   var ok = true

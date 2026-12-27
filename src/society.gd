@@ -29,7 +29,7 @@ func crime(sim, c):
  if "Courthouse" in c.built: v -= 14
  if "Barracks" in c.built: v -= 3
  if c.get("agitated", 0) > sim.turn: v += 12
- v += 15 * int(c.get("uneasy", 0) > sim.turn) + 25 * int(sim.Siege.revolting(sim, c)) - sim.Governors.sum(sim, c, "crime")
+ v += 15 * int(c.get("uneasy", 0) > sim.turn) + 25 * int(sim.Siege.revolting(sim, c)) - sim.Governors.sum(sim, c, "crime") + sim.Taxes.smuggling(sim, c)
  return clampi(v, 0, 100)
 
 ## Births and deaths per settlement, shown to the player; growth itself uses the food model.
@@ -100,15 +100,36 @@ func happiness(sim, c):
  content -= unemployed(sim, c) * 4 + int(c.get("pollution", 0.0) * 0.4)
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
- content += sim.Governors.sum(sim, c, "happy")
+ content += sim.Governors.sum(sim, c, "happy") + sim.Taxes.mood(sim, c)
  content -= 20 * int(sim.Siege.besieged(sim, c)) + 25 * int(sim.Siege.revolting(sim, c)) + 8 * int(c.get("uneasy", 0) > sim.turn)
  return clampi(content, 0, 100)
 
-func attraction(sim, c):
+## What draws people to a place and what drives them off, strongest first: [[what, how much]].
+func draws(sim, c):
+ var f = sim.players[c.owner]
+ var out = [["Happy streets" if happiness(sim, c) >= 50 else "Unhappy streets", (happiness(sim, c) - 50) * 0.8]]
  var food = sim.income(c)[0]
- var hazard = maxi(0, c.get("shock_end", 0) - sim.turn)
- var work = clampi(jobs(sim, c) - c.pop, -4, 3)
- return happiness(sim, c) + clampi(food, -4, 4) * 5 + work * 4 - crime(sim, c) / 3 - 10 * hazard - 14 * int(c.get("drought", 0) > 0) - int(c.pop * 0.8)
+ out.append(["Food to spare" if food >= 0 else "Hunger", clampi(food, -5, 4) * (4.0 if food >= 0 else 7.0)])
+ var roles = sim.assign(c)
+ var places = 0
+ for k in c.built: if sim.desk(k) and c.pop > 1: places += sim.desk(k)[0] - roles.desks.get(k, 0)
+ var idle = unemployed(sim, c)
+ out.append(["Work to be had" if idle == 0 else "No work", minf(places, 5) * 3.0 if idle == 0 else -7.0 * minf(idle, 5)])
+ out.append(["Crime", -crime(sim, c) / 3.0])
+ out.append(["Crowding", -minf(26.0, c.pop * 0.6)])
+ if c.pop <= 4 and food >= 0: out.append(["Land for the taking", 12.0 - 2.0 * c.pop])
+ if f.age >= 10: out.append(["City lights", minf(16.0, c.built.size() * 1.2)])
+ if c.get("shock_end", 0) > sim.turn: out.append(["Fear after the " + str(c.get("shock", "disaster")).to_lower(), -10.0 * (c.shock_end - sim.turn)])
+ if c.get("drought", 0) > 0: out.append(["Drought", -14.0])
+ if c.get("plague", 0) > sim.turn: out.append(["Plague", -25.0])
+ if sim.Siege.besieged(sim, c): out.append(["Siege", -45.0])
+ if c.get("taken", -99) + 10 > sim.turn: out.append(["Conquest", -18.0])
+ if sim.is_capital(c): out.append(["The capital", 5.0])
+ out = out.filter(func(r): return absf(r[1]) >= 0.5)
+ out.sort_custom(func(x, y): return absf(x[1]) > absf(y[1]))
+ return out
+
+func attraction(sim, c): return draws(sim, c).reduce(func(s, r): return s + r[1], 0.0)
 
 func transfer(low, high, aspect):
  var key = -1
@@ -121,11 +142,27 @@ func transfer(low, high, aspect):
  elif aspect == "culture": key = low.owner
  if key >= 0: high[aspect][key] = high[aspect].get(key, 0) + 1
 
-func migrate(sim, rng):
+## How freely people pass from one place to another: within a country, under an accord, along trade, or over a near border.
+func openness(sim, low, high, d):
+ if high.owner == low.owner: return 1.0
+ var f = sim.players[low.owner]
+ if high.owner in f.war: return 0.0
+ if sim.has_accord(low.owner, high.owner, "Migration accord"): return 1.0
+ if high.owner in f.routes or high.owner in f.allies: return 0.6
+ return 0.3 if d <= 7.0 else 0.0
+
+## Weighed against the gain of a move: every tile of the way, which roads, rails and wings make shorter with each age.
+const WAY = [2.4, 2.2, 1.9, 1.7, 1.5, 1.3, 1.25, 1.2, 1.1, 1.0, 0.6, 0.35, 0.3, 0.25, 0.25]
+const STAY = 8.0  # what it takes before anybody packs
+const FLOW = 0.0007
+
+## Every round people lean towards the places that would suit them better. The larger the gap and the town, the more of
+## them go, until the gap closes. What is less than a household adds up from turn to turn.
+func migrate(sim, _rng):
  var ranked = []
  var scores = {}
  for c in sim.cities:
-  if c.owner >= sim.players.size(): continue
+  if c.owner >= sim.players.size() or c.get("planetary", false): continue
   c.migration = 0
   scores[c.at] = attraction(sim, c)
   ranked.append(c)
@@ -133,43 +170,81 @@ func migrate(sim, rng):
  sim.work_cache.clear()
  sim.shifts.clear()
  ranked.sort_custom(func(a, b): return scores[a.at] < scores[b.at] if scores[a.at] != scores[b.at] else a.at < b.at)
+ var by = {}
+ for c in ranked: by[c.at] = c
  for low in ranked:
-  if low.pop <= 1 or low.migration or sim.turn < low.get("move_after", 0): continue
+  var drift = low.get("drift", {})
+  for k in drift.keys():
+   drift[k] *= 0.94
+   if drift[k] < 0.02 or not by.has(k): drift.erase(k)
+  if low.pop <= 1:
+   low.drift = drift
+   continue
   var f = sim.players[low.owner]
-  var best = 20.0
-  var target = null
+  var ways = []
   for high in ranked:
-   if high.at == low.at or high.migration or high.owner in f.war: continue
-   if high.get("shock_end", 0) > sim.turn: continue
+   if high == low or scores[high.at] - scores[low.at] <= STAY: continue
    var d = sim.world.near(low.at, high.at)
-   var treaty = sim.has_accord(low.owner, high.owner, "Migration accord")
-   var linked = high.owner in f.routes or high.owner in f.allies or treaty
-   if high.owner != low.owner and not linked and d > 5.0: continue
-   var pull = scores[high.at] - scores[low.at] - d * (0.65 if linked else 1.65)
-   pull += 6 * int(treaty) + 4 * int(linked) + 5 * int(high.culture.get(low.owner, 0) > 0)
-   pull += 7 * int(f.faith != "" and high.faith.get(low.owner, 0) > 0)
-   if pull > best:
-    best = pull
-    target = high
-  if target == null or rng.randf() > clampf((best - 12.0) * 0.012, 0.12, 0.9): continue
+   var free = openness(sim, low, high, d)
+   if free <= 0.0: continue
+   var gain = scores[high.at] - scores[low.at] - d * WAY[clampi(f.age, 0, WAY.size() - 1)] - STAY
+   # Kin and temples make a strange town less strange.
+   if high.owner != low.owner: gain += 5 * int(high.culture.get(low.owner, 0) > 0) + 6 * int(f.faith != "" and high.faith.get(low.owner, 0) > 0)
+   if gain > 0.0: ways.append([gain * free, high])
+  ways.sort_custom(func(a, b): return a[0] > b[0])
+  var room = maxf(0.3, low.pop * 0.045)
+  for e in ways.slice(0, 3):
+   var n = minf(room, maxf(0.05, low.pop * FLOW * e[0]))
+   room -= n
+   drift[e[1].at] = drift.get(e[1].at, 0.0) + n
+   if room <= 0.0: break
+  low.drift = drift
+  for k in drift.keys():
+   var n = mini(int(drift[k]), low.pop - 1)
+   if n <= 0: continue
+   drift[k] -= n
+   move(sim, low, by[k], n)
+
+## Households change towns, and take their culture and faith along.
+func move(sim, low, target, n):
+ for j in n:
   transfer(low, target, "culture")
   transfer(low, target, "faith")
-  low.pop -= 1
-  target.pop += 1
-  low.migration = -1
-  target.migration = 1
-  low.move_after = sim.turn + 4
-  target.move_after = sim.turn + 4
-  var reason = "food, work and a better life"
-  if low.get("shock_end", 0) > sim.turn: reason = "safety after " + low.get("shock", "disaster")
-  elif f.war: reason = "shelter from war"
-  elif crime(sim, low) > 30: reason = "safety from crime"
-  var msg = "One household moved from %s to %s for %s" % [low.name, target.name, reason]
+ low.pop -= n
+ target.pop += n
+ low.migration = low.get("migration", 0) - n
+ target.migration = target.get("migration", 0) + n
+ var why = draws(sim, low).filter(func(r): return r[1] < 0.0)
+ var lure = draws(sim, target).filter(func(r): return r[1] > 0.0)
+ var worst = why[0] if why else ["", 0.0]
+ var best = lure[0] if lure else ["", 0.0]
+ var reason = worst[0] if -worst[1] > best[1] else best[0]
+ for e in [[low, target.at, -n], [target, low.at, n]]:
+  e[0].moves = e[0].get("moves", []).filter(func(m): return m[2] > sim.turn - 10) + [[e[1], e[2], sim.turn, reason]]
+ # Only what stands out is news: people from abroad, a crowd, or the first in a while.
+ var msg = "%d household%s moved from %s to %s   ·   %s" % [n, "" if n == 1 else "s", low.name, target.name, reason.to_lower()]
+ if n >= 4 or low.owner != target.owner or low.get("told", -99) < sim.turn - 12:
+  low.told = sim.turn
   sim.log_event(low.owner, msg)
-  if low.owner != target.owner:
-   sim.log_event(target.owner, msg)
-   target.newcomers = low.owner
-   target.contact_end = sim.turn + 6
+  if low.owner != target.owner: sim.log_event(target.owner, msg)
+ if low.owner != target.owner:
+  target.newcomers = low.owner
+  target.contact_end = sim.turn + 6
+
+## Who came and went over the last ten turns: [[city, net households, why]], the largest first.
+func traffic(sim, c):
+ var sums = {}
+ for m in c.get("moves", []):
+  if m[2] <= sim.turn - 10: continue
+  if not sums.has(m[0]): sums[m[0]] = [0, m[3]]
+  sums[m[0]][0] += m[1]
+  sums[m[0]][1] = m[3]
+ var out = []
+ for at in sums:
+  var o = sim.city_at(at)
+  if o and sums[at][0]: out.append([o, sums[at][0], sums[at][1]])
+ out.sort_custom(func(a, b): return absi(a[1]) > absi(b[1]))
+ return out
 
 ## Deposits run out as they are worked.
 func deplete(sim, t):

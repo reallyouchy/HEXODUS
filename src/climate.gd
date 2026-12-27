@@ -180,7 +180,6 @@ static func lose_city(sim, c, how = "drowned by the rising sea", word = "is unde
   for n in folk:
    var o = homes[n % mini(3, homes.size())]
    o.pop += 1
-   o.people = o.get("people", float(o.pop - 1)) + 1.0
   sim.log_event(f.id, "%s %s   ·   %d residents fled to other cities" % [c.name, word, folk], c.at)
  else:
   var to = refuge(sim, f.id, c.at)

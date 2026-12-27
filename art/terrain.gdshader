@@ -50,6 +50,7 @@ uniform vec3 tone_3 : source_color=vec3(.4,.38,.35);
 uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
 varying flat ivec2 cells;
 varying float urban;
+varying flat float era;
 varying flat float mark;
 varying flat float mark_nb;
 float hash3(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -93,6 +94,7 @@ void vertex(){
 	cells=ivec2(int(UV.x+.5),int(UV.y+.5));
 	// Built ground is levelled toward one height and eases back to the natural slope at the rim.
 	urban=0.;
+	era=0.;
 	mark=0.;
 	mark_nb=0.;
 	float fine=step(50.,UV2.y);
@@ -132,6 +134,7 @@ void vertex(){
 		}
 		float share=.5*(1.-smoothstep(.0,.6,edge));
 		urban=mix(pad.b,pad_nb.b,share);
+		era=floor(max(pad.r,pad_nb.r)*16.-.5);
 		mark=mod(pad.a,128.);
 		mark_nb=mod(pad_nb.a,128.);
 		// Where a finer copy of this tile is on show, the everyday mesh folds away.
@@ -394,12 +397,15 @@ void fragment(){
 			float extent=smoothstep(.06,.29,edge+.10*(f1-.5)+.045*(f2-.5));
 			col=mix(col,crop,land*extent*(.73+.12*dense)*(1.-puddle));
 		}
+		float street=0.;
+		float lane_=0.;
 		// Trodden earth, yards and paving under towns, fraying outward into the grass.
 		if(urban>.01){
 			float worn=smoothstep(.32,.62,urban*(.72+.3*edge)+.34*(vnoise(place*13.)-.5)+.22*(f2-.5))*(1.-smoothstep(.2,.45,slope));
 			vec3 yard=mix(vec3(.5,.42,.31),vec3(.62,.56,.46),gd.b)*(.84+.26*f2);
 			yard=mix(yard,col,.22);
 			col=mix(col,yard,worn*.8*(1.-smoothstep(.02,.0,alt)));
+			street=worn*smoothstep(0.,.02,alt);
 		}
 		// About each building the ground is trodden bare, swept at the threshold and shaded at the foot of the wall.
 		if(plot_at.z>-.5){
@@ -415,7 +421,20 @@ void fragment(){
 			// Lanes between doors and streets are beaten hard and a little hollow.
 			float lane=smoothstep(.3,.75,lot.b+.3*(vnoise(place*60.)-.5));
 			col=mix(col,mix(vec3(.47,.38,.27),vec3(.58,.50,.39),vnoise(place*140.))*(.84+.26*f2),lane*.72);
+			street=max(street*urban,trod*step(.01,urban));
+			lane_=lane*step(.01,urban);
 			col*=1.-.3*smoothstep(.45,1.,lot.a);
+		}
+		// Each age paves its streets in its own way: flags, setts, sooty brick, asphalt between lawns, then pale shell.
+		if(era>4.5&&street+lane_>.01){
+			float sett=vnoise(place*230.);
+			vec3 pave=era<6.5?vec3(.60,.55,.46):era<8.5?vec3(.52,.48,.42):era<9.5?vec3(.66,.61,.52):era<10.5?vec3(.50,.44,.39):era<11.5?vec3(.60,.61,.63):era<12.5?vec3(.74,.76,.73):era<13.5?vec3(.60,.65,.72):vec3(.55,.54,.70);
+			vec3 way_=era<9.5?pave*.88:era<10.5?vec3(.33,.30,.28):era<11.5?vec3(.27,.28,.30):pave*1.14;
+			float firm=era<6.5?.3:era<8.5?.5:era<9.5?.66:.8;
+			// Lawns and squares are kept between the blocks once towns are laid out for it.
+			float lawn=era>10.5?smoothstep(.56,.66,vnoise(place*21.)):0.;
+			col=mix(col,pave*(.84+.18*sett+.14*f2),smoothstep(.12,.62,street)*firm*(1.-.85*lawn));
+			col=mix(col,way_*(.9+.16*sett),smoothstep(.2,.7,lane_)*firm);
 		}
 		float sheet=fl.g<=0.?0.:fl.g*smoothstep(.25,.55,vnoise(place*6.)*.6+.4*fl.r+.3*clamp(COLOR.a*3.,0.,1.));
 		col=mix(col,mix(vec3(.36,.32,.22),vec3(.3,.38,.4),f2),sheet*.9);
@@ -1255,8 +1274,14 @@ void fragment(){
 	if(own>0){
 		vec3 civ=owners[min(own-1,63)].rgb;
 		col=mix(col,civ,.07);
-		// Close by, a curtain of light marks the border. From far off a painted line takes its place.
-		if(other!=own)col=mix(col,civ,(1.-smoothstep(.004,.053,edge))*.65*smoothstep(11.,17.,length(VERTEX)));
+		// Close by, a curtain of light stands on the border. Under it the ground itself carries a bright line in the
+		// people's colour, with a wash that fades inland. From far off the line widens, so that it never thins out.
+		if(other!=own){
+			float off=smoothstep(8.,17.,length(VERTEX));
+			vec3 vivid=mix(civ,vec3(1.),.14)*1.12;
+			col=mix(col,vivid,.34*(1.-smoothstep(0.,.42,edge))*(1.-.35*off));
+			col=mix(col,vivid,(1.-smoothstep(mix(.03,.055,off),mix(.05,.095,off)+min(.03,fwidth(edge)),edge))*.92);
+		}
 	}
 	float visibility=reveal<.5?st.g:1.;
 	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));

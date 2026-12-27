@@ -10,7 +10,7 @@ static func show(app):
  var actions = []
  var domain = sim.UNITS[u.kind][7]
  var heading = sim.unit_name(u)
- var hint = "Right-click a destination to move or attack."
+ var hint = app.Controls.word() + " a destination to move or attack."
  var at_home = t.owner == u.owner
  var civil = sim.self_fed(u.kind)
  var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else ("Supply in %d turn%s" % [sim.supply_wait(u), "" if sim.supply_wait(u) == 1 else "s"] if sim.supply_wait(u) else "No supply  −%d HP" % sim.Life.loss(sim, u))
@@ -22,7 +22,7 @@ static func show(app):
   actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.PEOPLE[u.person][2]])
  elif u.kind == "Hunter-gatherer":
   var mend = mini(100 - u.hp, sim.forage_heal(t))
-  hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else "Right-click a destination to move or hunt."
+  hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
   actions.append(["Gather", "Hunt and gather", app.harvest if u.mp > 0 and mend > 0 else Callable(), 3 if mend > 0 else 0, "Heals %d HP from %d food on this tile. Takes the rest of the turn." % [mend, sim.food_yield(t)] if mend > 0 else ("The band is in full health." if u.hp >= 100 else "No food on this tile.")])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
@@ -108,7 +108,7 @@ static func show(app):
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
  if domain not in ["Air", "Missile"] and not u.has("trade"):
-  actions.push_front(["Move", "Choose where to go" if app.aiming == "move" else "Move", app.aim_for.bind("move") if u.mp > 0 else Callable(), 3 if app.aiming == "move" else 1, "Press, then click a tile. A far tile takes several turns. A right click moves at once."])
+  actions.push_front(["Move", "Choose where to go" if app.aiming == "move" else "Move", app.aim_for.bind("move") if u.mp > 0 else Callable(), 3 if app.aiming == "move" else 1, "Press, then click a tile. A far tile takes several turns." + ("" if app.Controls.order == "Left" else " A right click moves at once.")])
   if app.aiming == "move": hint = "Click the tile to go to."
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
  d.name = "UnitCommands"

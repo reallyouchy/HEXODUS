@@ -57,12 +57,16 @@ static func preview(sim, u, d):
  if d.owner == f.id: out.notes.append("Between your own cities: food and stores even out, and half the gold")
  elif d.owner < sim.players.size():
   var other = sim.players[d.owner]
-  if gold and sim.has("Currency", other): out.theirs = maxi(1, int(gold * 0.35))
+  if gold and sim.has("Currency", other):
+   var worth = value(sim, f, from, d, d.path, false)
+   var duty = sim.Taxes.toll(sim, f, d.owner, worth)
+   out.theirs = maxi(1, int(worth * 0.35)) + duty
+   if duty: out.notes.append("They keep %d gold of each trip as customs" % duty)
   for k in sim.lore.order:
    if k in f.tech or k not in other.tech or not sim.lore.nodes[k].needs.all(func(x): return x in f.tech): continue
    out.ideas = k
    break
-  out.notes.append("+2 relations and some of your culture there with every visit")
+  out.notes.append("%+d relations and some of your culture there with every visit" % sim.Taxes.welcome(sim, other, f.id))
   if f.faith and sim.faithful(from): out.notes.append("Spreads " + f.faith)
  else: out.notes.append("+2 relations with every visit")
  return out
@@ -107,7 +111,8 @@ static func targets(sim, u):
  return out
 
 ## Gold a full round trip earns. Longer roads pay more in all, and better roads bring the money home sooner.
-static func value(sim, f, from, d, path):
+## With `after`, what is left of it for this people's treasury once both sides have had their taxes.
+static func value(sim, f, from, d, path, after = true):
  var near_goods = sim.goods_near(from)
  var theirs = sim.goods_near(d.city) if d.city else {"Furs": true}
  var lacking = theirs.keys().filter(func(k): return not near_goods.has(k)).size()
@@ -127,7 +132,7 @@ static func value(sim, f, from, d, path):
   if d.owner < sim.players.size(): per = int(per * clampf(sim.Money.cross(f, sim.players[d.owner]), 0.7, 1.5))
  if sim.Money.boon(f, "Trade coin"): per = ceili(per * 1.2)
  if d.owner < sim.players.size() and sim.Ledger.member(sim, f) and sim.Ledger.member(sim, sim.players[d.owner]): per = ceili(per * 1.1)
- return maxi(2, roundi(per * (path.size() - 1) * 0.42))
+ return sim.Taxes.kept(sim, f, d.owner, maxi(2, roundi(per * (path.size() - 1) * 0.42))) if after else maxi(2, roundi(per * (path.size() - 1) * 0.42))
 
 static func money(sim, f):
  var k = "Barter"
@@ -223,7 +228,7 @@ static func mingle(sim, f, from, d):
   if d.owner >= sim.players.size(): f.opinion[d.owner] += 2
   return ""
  var other = sim.players[d.owner]
- f.opinion[other.id] += 2
+ f.opinion[other.id] += sim.Taxes.welcome(sim, other, f.id)
  other.opinion[f.id] += 2
  var c = d.city
  for pair in [[f, from, other, c], [other, c, f, from]]:
@@ -284,8 +289,15 @@ static func arrive(sim, f, u, from, d):
   tr.got = tr.cargo.duplicate()
   if sim.has("Currency", f):
    var lane = sim.lane_path(from, d)
-   tr.purse = value(sim, f, from, d, lane if lane else tr.path)
-   if d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]): sim.players[d.owner].stock.Gold += maxi(1, int(tr.purse * 0.35))
+   var worth = value(sim, f, from, d, lane if lane else tr.path, false)
+   tr.purse = sim.Taxes.kept(sim, f, d.owner, worth)
+   if d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]):
+    var host = sim.players[d.owner]
+    var duty = sim.Taxes.toll(sim, f, d.owner, worth)
+    host.stock.Gold += maxi(1, int(worth * 0.35)) + duty
+    if duty:
+     sim.Taxes.note(host, "customs", duty)
+     sim.Taxes.note(f, "abroad", duty)
   tr.word = mingle(sim, f, from, d)
   tr.out = false
   var back = sim.lane_path(d, from)

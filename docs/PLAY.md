@@ -23,7 +23,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Tribute.** It buys 10 turns, and some clans take it and break their word. This holds for clans on the ground too.
 - **Borders in space.** Every people's territory is outlined in its colour on the maps of worlds, stars and galaxies, and on the ground of settled worlds, as at home. Alien peoples and free ports hold land too; corsairs, like clans, do not. Peoples who share a place share the land round it. Four small pointers circle whatever place the mouse is close to.
 - **Shared planets.** On the map of a star system, borders lie on the planet itself: each people's land has its colour and a bright edge where it meets the next. The name plate carries the emblem of everyone who lives there, with the number of their towns.
-- **The ground of other worlds.** It looks and works like the home world, with the same top bar, small map, city menu, stores, unit orders and turn button. Settlers who land stand on a tile; right-click another to walk there, then press Found town. A click on a town opens its menu. Under Production, **Changes to the land** (sky domes, warming, lakes, planting, mountains) are laid on a marked tile inside your borders, and work on the whole world stands under **Projects**, both there and in the star system's menu. The gold button at the top, or Esc, leads back to the star system.
+- **The ground of other worlds.** It looks and works like the home world, with the same top bar, small map, city menu, stores, unit orders and turn button. Settlers who land stand on a tile; click another to walk there, then press Found town. A click on a town opens its menu. Under Production, **Changes to the land** (sky domes, warming, lakes, planting, mountains) are laid on a marked tile inside your borders, and work on the whole world stands under **Projects**, both there and in the star system's menu. The gold button at the top, or Esc, leads back to the star system.
 - **Alien leaders.** Rulers of alien empires, free ports and corsairs receive you in their own country, with its landscape, sky, houses, clothes and gestures. There are 16 kinds of people.
 - **Agents.** Agents are people with a name, a trade, a past and a mission they do best. Send one to any city, city state, clan or power among the stars that you know; the journey takes turns, and nobody else sees them. A mission works on that city, and afterwards the agent stays there in hiding and watches until you send them on. They gather intelligence, steal knowledge, rob the treasury, sabotage, incite unrest, kill a governor, stage a coup in a city state, break another agent out of a cell, or guard a city of yours.
 - **When it goes wrong.** An agent who fails slips away, is imprisoned or is killed; war and corsairs make death likelier. Pay for a prisoner, exchange them, break them out, or wait 20 turns. A dead agent is replaced after 12 turns. Agents of others caught in your cities sit in your cells: send home, question, exchange or execute them. The Intelligence window shows everyone as a card with their picture.
@@ -62,7 +62,11 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Knowledge.** A discovery needs earlier discoveries and nothing else, and each one unlocks something.
 - **The council in half a circle.** Civilizations sit on the left, city states on the right.
 - **Hunter-gatherers.** One action, Hunt and gather, heals the band by the food of its tile. Beyond your borders a band needs a supply line.
-- **Moving.** Select a unit and press Move, or right click, to send it.
+- **Moving.** Select a unit and click where it should go. The right button looks at a tile without giving an order. Settings > Controls puts orders back on the right button and changes every key.
+- **Saves.** Every game keeps an autosave of its own, and every save you make is a new one. Load game lists them all, newest first. Starting a new game replaces nothing.
+- **Ages.** A discovery opens only when everything two ages before it is known. The tree says which age holds it back. Discoveries take longer, and a full game runs to turn 480 by default.
+- **Trade taxes.** With Currency, the Economy window sets a tax on your own merchants and a duty on each people's merchants. High rates bring gold, unhappy cities and answers in kind.
+- **People on the move.** Households leave hunger, crowding, crime and danger for food, work and safe streets. A city's Population tab shows what draws them, and the Population lens shows where they go.
 - **Space.** Solid worlds have real relief. The galaxy is darker and the systems you can reach stand out. The cosmic web holds many kinds of galaxy on a black sky. The Travel button takes you to whatever is selected, and Home world brings you to your capital.
 
 ## 0.44.0  •  Beyond the planet
@@ -196,7 +200,8 @@ Press a mouse button, key, controller button or tap to skip the current cinemati
 | Left drag, scroll wheel | Rotate the planet, zoom. The view leans to 45° at most as you come closer |
 | Click a unit or city | Inspect and issue orders |
 | Click a marked neighbor | Walk to an empty tile |
-| Right-click | Move, join a friendly stack or attack a hostile target |
+| Left-click with a unit in hand | Move, join a friendly stack or attack a hostile target |
+| Right-click | Look at a tile without giving an order |
 | H, Tab | Go home, select the next unit |
 | K, L | Open knowledge, next lens (or click the lens name for the full list) |
 | Space or Enter | End turn |
@@ -238,7 +243,7 @@ Windows users can extract the ZIP and run HEXODUS.exe. Linux users can extract i
 
 ### Movement and city production
 
-Right-click again to move the selected unit while it has movement left. Explored land keeps its relief and scenery beyond sight, with the same muted colors applied to terrain and features.
+Click again to move the selected unit while it has movement left. Explored land keeps its relief and scenery beyond sight, with the same muted colors applied to terrain and features.
 
 Choose an item or its + button to append an order. Materials are paid the moment an order joins the queue, and come back if you cancel it. Units can repeat. Each structure can be ordered once per city. Use × to cancel an order: its materials return and stored industry is kept.
 
@@ -446,7 +451,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Minimap:** shows rivers. The replay at the end of a game plays on the same map.
 - **Disasters:** every disaster you can see has its own scene, one after another. Any key skips one.
 - **Camera shake:** a setting of its own turns it off completely. Shaking also ends with whatever caused it.
-- **Notices:** a right click puts away any square at the right edge, offers and promotions included.
+- **Notices:** the small cross or a right click puts away any square at the right edge, offers and promotions included.
 - **Movement:** a selected unit's reach this turn is fenced by a rising curtain of teal light. Its path is a teal ribbon in the style of the trade routes, with the turns it takes marked along it.
 - **Skip turn:** lets go of the unit. The next one waiting is selected, or none if all have orders.
 - **Wonders:** Meteor Crater is wider, with desert-coloured walls. Devils Tower is broader.
@@ -464,7 +469,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **The Earth map** is set by hand at every size: straits, land bridges, ranges with their passes, islands with open water round them, rivers that run unbroken to the sea, and deposits where they are found. Lakes give way to land on the smaller globes and never touch the sea.
 - **True starts** hold for city states and clans too. A red mark in the player and civilization lists shows peoples whose homelands clash. The later seat begins at another place its people held.
 - **True time.** If your people come late, you watch history from above with the whole map open. Pause, change the pace, or go straight to your people. No one can win while you watch, or for 40 turns after you enter.
-- **Notices** stack up from the bottom right: offers, promotions, losses, city work, faith, trade and more. Click one to go to it, right-click to put it away.
+- **Notices** stack up from the bottom right: offers, promotions, losses, city work, faith, trade and more. Click one to go to it, or press its small cross to put it away.
 - **Rulers** have new faces, hair, hands and expressions, and each stands in a place of their own.
 - **Diplomacy** is a gallery of faces. **Knowledge** keeps its detail clear of the list. Hills stand lower, each a broad, softly rolling rise with a few clear slopes and rock walls, with level sites to build on and open valleys for their rivers. Plains lie nearly flat.
 
