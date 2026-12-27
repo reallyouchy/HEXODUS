@@ -179,6 +179,10 @@ func run():
 		app.g.distance = 5.0
 		app.g.range_now = 5.0
 		await shot("roads", 90)
+		var far = sim.world.tiles.find(sim.world.tiles.filter(func(t): return t.get("road", "") == "Highway")[0])
+		app.g.focus(far, true)
+		app.g.distance = 2.6
+		await shot("roads_near", 90)
 	if on("players"):
 		app.open("Setup")
 		app.setup_tab = 1

@@ -2369,6 +2369,29 @@ func stretch(job):
  if not strips[i].has(key): strips[i][key] = strip(i, job[1], job[2])
  return strips[i][key]
 
+## The surveyed points of a road joined by one flowing line, that meets its other half across the border without a corner.
+const FINE = 4
+func curve(points, beyond):
+ var out = PackedVector2Array()
+ var n = points.size()
+ if n < 2: return points
+ for k in n - 1:
+  var a = points[k - 1] if k > 0 else points[0] * 2.0 - points[1]
+  var b = points[k]
+  var c = points[k + 1]
+  var d = points[k + 2] if k + 2 < n else (beyond if beyond != Vector2.ZERO else c * 2.0 - b)
+  # Tangents no longer than the stretch itself, so that a short one beside a long one does not loop.
+  var most = b.distance_to(c)
+  var u = ((c - a) * 0.5).limit_length(most)
+  var v = ((d - b) * 0.5).limit_length(most)
+  for q in FINE:
+   var t = float(q) / FINE
+   var t2 = t * t
+   var t3 = t2 * t
+   out.append(b * (2.0 * t3 - 3.0 * t2 + 1.0) + u * (t3 - 2.0 * t2 + t) + c * (3.0 * t2 - 2.0 * t3) + v * (t3 - t2))
+ out.append(points[n - 1])
+ return out
+
 func strip(i, j, code):
  var w = g.w
  var tv = PackedVector3Array()
@@ -2377,23 +2400,36 @@ func strip(i, j, code):
  var tu2 = PackedVector2Array()
  var way = ways.course.get(i, {}).get(j)
  if not way: return [tv, tn, tu, tu2]
- var broad = [0.012, 0.018, 0.017, 0.021, 0.028][int(code)] * w.spacing
+ var broad = [0.012, 0.018, 0.017, 0.024, 0.034][int(code)] * w.spacing
  var along = 0.0
  var prev = []
- var last = way[0].size() - 1
- var lone = j < 0 or way[0][last].distance_to(grading.local(ways.gate(i, j), i)) > 0.03
+ var lone = j < 0 or way[0][-1].distance_to(grading.local(ways.gate(i, j), i)) > 0.03
+ var line = curve(way[0], Vector2.ZERO if lone else grading.local((ways.gate(i, j) + (w.tiles[j].p - w.tiles[i].p) * 0.1).normalized(), i))
+ var last = line.size() - 1
  for k in last + 1:
-  var v = grading.point(i, way[0][k].x, way[0][k].y) if k < last or lone else ways.gate(i, j)
-  var from = grading.point(i, way[0][maxi(0, k - 1)].x, way[0][maxi(0, k - 1)].y)
-  var to = grading.point(i, way[0][mini(last, k + 1)].x, way[0][mini(last, k + 1)].y)
+  var v = grading.point(i, line[k].x, line[k].y) if k < last or lone else ways.gate(i, j)
+  var from = grading.point(i, line[maxi(0, k - 1)].x, line[maxi(0, k - 1)].y)
+  var to = grading.point(i, line[mini(last, k + 1)].x, line[mini(last, k + 1)].y)
   # At the border both halves use the same line across.
   var side = (to - from).cross(v).normalized() if k < last or lone else (w.tiles[j].p - w.tiles[i].p).cross(v).normalized()
   var deck = 0.0
-  for q in way[2]: if k >= q[0] and k <= q[1]: deck = q[2] + 0.0008 * width()
+  for q in way[2]: if k >= q[0] * FINE - 1 and k <= q[1] * FINE + 1: deck = q[2] + 0.0008 * width()
   var pair = []
   for e in [-1.0, 0.0, 1.0]:
    var u = (v + side * broad * e).normalized()
    pair.append(u * (g.R + (deck if deck > 0.0 else maxf(level(u, i), 0.006)) + 0.003))
+  if k == 0 and code != 2.0:
+   # A round end, so that arms meeting at any angle close over one another without a gap.
+   var back = (from - to).slide(v).normalized()
+   for q in 8:
+    var a0 = -PI * 0.5 + PI * q / 8.0
+    var a1 = a0 + PI / 8.0
+    for e in [[0.0, 0.0], [a0, 1.0], [a1, 1.0]]:
+     var u = (v + (side * sin(e[0]) + back * cos(e[0])) * broad * e[1] * 0.74).normalized()
+     tv.append(u * (g.R + (deck if deck > 0.0 else maxf(level(u, i), 0.006)) + 0.0028))
+     tn.append(v)
+     tu.append(Vector2(0.5 + 0.34 * e[1], 0.025))
+     tu2.append(Vector2(code, i))
   if prev:
    var len = prev[1].distance_to(pair[1])
    for s in 2:

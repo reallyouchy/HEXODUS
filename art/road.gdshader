@@ -42,22 +42,38 @@ void fragment(){
 		col=mix(dirt*.8,mix(vec3(.62,.57,.49),vec3(.42,.4,.37),rnd)*(.85+.3*fine),stone);
 		edge=1.-smoothstep(.72,.99,across+(n-.5)*.45);
 	}else if(code>3.5){
-		// Asphalt: dark and even, a broken line down the middle and a whole one along each side.
-		col=vec3(.105,.108,.115)*(.88+.24*fine);
-		float mid=(1.-smoothstep(.035,.06,across))*step(.45,fract(UV.y*42.));
-		float side=1.-smoothstep(.03,.05,abs(across-.84));
-		col=mix(col,vec3(.93,.76,.28),mid);
-		col=mix(col,vec3(.86),side*.9);
-		edge=1.-smoothstep(.95,1.,across);
+		// Asphalt: dark, even and worn a little paler where wheels run, with a broken line down the middle, a whole one along
+		// each side and a gravel shoulder that thins into the ground. Lines narrower than a pixel fade instead of crawling.
+		float px=max(fwidth(across),.0001);
+		col=mix(vec3(.118,.121,.128),vec3(.165,.166,.168),(.5+.5*n)*(1.-smoothstep(.0,.16,abs(across-.38))))*(.95+.1*fine);
+		float run=UV.y*9.;
+		float dash=fwidth(run);
+		float broken=mix(smoothstep(.5-dash,.5+dash,abs(fract(run)-.5)*2.),.5,clamp(dash*2.,0.,1.));
+		float mid=(1.-smoothstep(.028,.028+px*1.5,across))*broken*clamp(.056/px,.25,1.);
+		float side=(1.-smoothstep(.018,.018+px*1.5,abs(across-.72)))*clamp(.036/px,.2,1.);
+		col=mix(col,vec3(.90,.74,.30),mid*.9);
+		col=mix(col,vec3(.80,.80,.78),side*.85);
+		vec3 gravel=mix(vec3(.40,.37,.33),ground,.35)*(.8+.4*fine);
+		col=mix(col,gravel,smoothstep(.80-px,.84+px,across));
+		edge=1.-smoothstep(.86,1.,across+(n-.5)*.10);
 	}else if(code>2.5){
-		// Dressed slabs between two kerbs.
-		vec2 b=UV*vec2(5.,170.);
-		b.x+=.5*mod(floor(b.y),2.);
-		float joint=step(.9,max(fract(b.x),fract(b.y)));
-		col=mix(vec3(.6,.575,.53),vec3(.49,.475,.45),hash(vec3(floor(b),1.)))*(1.-.3*joint)*(.92+.16*fine);
-		float kerb=smoothstep(.8,.84,across);
-		col=mix(col,vec3(.72,.69,.63)*(1.-.3*step(.92,fract(UV.y*60.))),kerb);
-		edge=1.-smoothstep(.95,1.,across);
+		// Dressed slabs with fine joints between two low kerbs, worn smooth down the middle. From far off only their colour is left.
+		float px=max(fwidth(across),.0001);
+		vec2 b=UV*vec2(4.,46.);
+		float row=floor(b.y);
+		b.x+=.5*mod(row,2.);
+		vec2 wide=fwidth(UV)*vec2(4.,46.);
+		float near_=1.-smoothstep(.25,.8,max(wide.x,wide.y));
+		vec2 rim=abs(fract(b)-.5)*2.;
+		vec2 seam_=smoothstep(vec2(.90)-wide,vec2(.95)+wide,rim);
+		float joint=max(seam_.x,seam_.y)*near_;
+		float tone=mix(.5,hash(vec3(floor(b),1.)),near_);
+		col=mix(vec3(.585,.565,.525),vec3(.515,.50,.47),tone)*(1.-.26*joint)*(.94+.12*mix(n,fine,near_));
+		col*=1.+.07*(1.-smoothstep(.1,.6,across));
+		float kerb=smoothstep(.74-px,.78+px,across)*(1.-smoothstep(.87-px,.90+px,across));
+		col=mix(col,vec3(.67,.645,.59)*(.95+.1*fine),kerb);
+		col=mix(col,mix(dirt,ground,.4),smoothstep(.88-px,.93+px,across));
+		edge=1.-smoothstep(.86,1.,across+(n-.5)*.12);
 	}else if(code>1.5){
 		float tie=step(.5,fract(UV.y*95.))*(1.-smoothstep(.52,.58,across));
 		float rail=smoothstep(.06,.03,abs(across-.36));
@@ -66,6 +82,6 @@ void fragment(){
 		edge=1.-smoothstep(.7,.98,across+(n-.5)*.5);
 	}
 	ALBEDO=col*.88;
-	ALPHA=edge*.94;
+	ALPHA=edge*(code>2.5?.98:.94);
 	ROUGHNESS=.95;
 }
