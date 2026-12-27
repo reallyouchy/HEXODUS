@@ -15,7 +15,7 @@ const Netplay = preload("res://src/netplay.gd")
 const Climate = preload("res://src/climate.gd")
 const SYSTEMS = ["Knowledge", "Culture", "Religion", "Economy", "Government", "Diplomacy", "Space", "Environment"]
 const SEASONS = ["Spring", "Summer", "Autumn", "Winter"]
-const LENSES = ["Terrain", "Borders", "Climate", "Resources", "Hazards", "Population", "Culture", "Religion", "Trade", "Diplomacy", "Environment"]
+const LENSES = ["Terrain", "Borders", "Climate", "Resources", "Hazards", "Population", "Culture", "Religion", "Trade", "Diplomacy", "Environment", "Settling"]
 var ui = UI.new()
 var g = Globe.new()
 var sim = Sim.new()
@@ -1638,6 +1638,9 @@ func over_hud(at, n = null):
   if (not c.clip_contents or r.has_point(at)) and over_hud(at, c): return true
  return false
 
+## Whether the map itself lies under this point, and neither the bar along the top nor a panel.
+func on_map(at): return at.y > 56 and not over_hud(at)
+
 ## The controls window waits for a key: the next one pressed is the answer.
 func catch_key(e):
  if Controls.asking == "" or modal != "Controls" or not e is InputEventKey or not e.pressed or e.echo: return false
@@ -1870,6 +1873,7 @@ func start_route(id):
 func stop_route():
  sim.Trade.cancel(sim, actor)
  toast("Trade route cancelled")
+ let_go()
  update_map()
 
 func excavate():
@@ -1877,6 +1881,7 @@ func excavate():
  if msg: toast(msg); return
  sfx("discover")
  if actor not in sim.units: select(-1, false)
+ let_go()
  update_map(true)
  play_scenes(work_scenes())
 
@@ -1898,12 +1903,15 @@ func pillage():
  if msg: return
  sfx("battle")
  atlas.battle(actor.at)
+ let_go()
  update_map(true)
 
 func retrain():
  var msg = sim.upgrade(actor)
  toast(msg if msg else sim.p.events[0])
- if not msg: sfx("camp")
+ if not msg:
+  sfx("camp")
+  let_go()
  update_map()
 
 ## Choosing a tile for the selected aircraft or missile: "strike", "patrol", "rebase" or nothing.
@@ -1949,6 +1957,7 @@ func aim_at(i):
  if k == "rebase":
   chosen = i
   g.mark(i)
+ let_go()
  update_map()
 
 ## A shot in an arc: arrows, stones and shells.
@@ -1968,6 +1977,7 @@ func show_strike(s):
  var note = str(sim.p.events[0])
  var alive = actor in sim.units
  if not alive: actor = null
+ let_go()
  rebuild()
  sfx("whoosh")
  var land = func():
@@ -1993,11 +2003,13 @@ func nuke_scene(s, line):
 func guard_air():
  var msg = sim.Strike.guard_home(sim, actor)
  toast(msg if msg else ("Defending the skies over this city" if actor.defend else "Standing down"))
+ if not msg: let_go()
  rebuild()
 
 func load_missile():
  var msg = sim.Strike.load_up(sim, actor)
  toast(msg if msg else "Missile aboard. It sails with the submarine")
+ if not msg: let_go()
  update_map()
 
 ## The people or city state a soldier would strike on a tile without being at war with it, or -1.
@@ -2073,6 +2085,7 @@ func order(i):
   if actor and actor.at != origin: g.walk(actor, origin)
   elif actor and sim.halted: toast(sim.halted)
   elif actor and actor.has("path"): toast("The way is set. The unit goes on when it has the moves")
+  if let_go(): rebuild()
   play_scenes(natural_scenes())
   return
  actor.erase("path")
@@ -2101,6 +2114,7 @@ func order(i):
   toast(str(sim.p.events[0]) + ("   ·   " + ", ".join(notes) if notes else ""))
   if not ranged and not actor: atlas.battle(i)
  elif actor: g.walk(actor, origin)
+ if let_go(): rebuild()
  play_scenes(natural_scenes())
 
 var map_due=0
@@ -2359,7 +2373,7 @@ func pending():
  if sim.has("Language") and sim.trad_due(p) >= 0 and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  for q in [["deeds", "person", "Seek a great person", "Legends"], ["relic_deeds", "relic", "Seek a relic", "Religion"]]:
-  if not sim.Greats.quest(p, q[0]) and not seen_todo.has(key + q[1]) and sim.towns(p.id) and sim.Greats.choices(sim, p, q[0]): out.append([q[2], key + q[1], func(): faith_tab = 1; open(q[3])])
+  if sim.Greats.wanted(sim, p, q[0]) and not seen_todo.has(key + q[1]) and sim.towns(p.id) and sim.Greats.choices(sim, p, q[0]): out.append([q[2], key + q[1], func(): faith_tab = 1; open(q[3])])
  if Faiths.prophet(sim, p) and not Faiths.closed(sim, p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
  if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
  if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
@@ -2472,6 +2486,13 @@ func skip_todo(item):
     select(-1, false)
  sfx("tap")
  rebuild()
+
+## A unit that has just acted and has no moves left is let go. One that can still set out on a trade route or be promoted
+## stays in hand.
+func let_go():
+ if actor == null or actor not in sim.units or actor.mp > 0 or actor.owner != sim.active or can_route() or sim.Warfare.ready(sim, actor): return false
+ select(-1, false)
+ return true
 
 func skip_unit():
  actor.skip = sim.turn
@@ -2595,6 +2616,9 @@ Nothing is being researched"], "Knowledge"])
   rows.append(["Home", spaced[mode][1], str(n), "settled", "%d %s" % [n, spaced[mode][2]], ""])
   var pw = sim.Realms.grid(sim, p)
   rows.append(["Power", "Electricity", "%+d" % (pw[0] - pw[1]), "a turn", "Electricity %d a turn from collectors and works, %d drawn by the works it powers. It is made and used each turn, never stored" % [pw[0], pw[1]], ""])
+  if sim.Realms.open(sim, p, "galactic"):
+   var dk = sim.Realms.dark(sim, p)
+   rows.append(["Star", "Dark energy", "%+d" % (dk[0] - dk[1]), "a turn", "Dark energy %d a turn from void wells, quasar taps and charted galaxies joined to home, %d drawn by the works it powers. It is made and used each turn, never stored" % [dk[0], dk[1]], ""])
  else: rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
  var step = 872.0 / rows.size()
  for i in rows.size():
@@ -2777,7 +2801,7 @@ func heads_up():
    var dot = ui.put(leg, ColorRect.new(), 12, 10 + j * 24, 14, 14)
    dot.color = Color(rows[j][0])
    ui.txt(leg, rows[j][1], 34, 4 + j * 24, 214, 24, 13, ui.TEXT)
- if keyed and actor and actor.owner == sim.active and actor.kind in atlas.SETTLERS:
+ if keyed and (g.lens == atlas.SETTLING or actor and actor.owner == sim.active and actor.kind in atlas.SETTLERS):
   var rows = [["best", "Recommended"], ["water", "Fresh water"], ["dry", "Can settle, no fresh water"], ["no", "Cannot settle"]]
   var leg = ui.panel(hud, beside(), foot() - rows.size() * 24 - 12, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
   leg.name = "SettleKey"
@@ -2854,7 +2878,9 @@ func name_city(text, c):
 func link_unit():
  var msg = sim.Siege.link(sim, actor)
  toast(msg if msg else ("Linked. They move together" if actor.has("link") else "Unlinked"))
- if not msg: sfx("select")
+ if not msg:
+  sfx("select")
+  let_go()
  rebuild()
 
 func delete_unit():
@@ -2891,7 +2917,7 @@ func preach():
  toast(msg if msg else sim.p.events[0])
  if msg == "":
   sfx("camp")
-  select(chosen, false)
+  if actor not in sim.units or not let_go(): select(chosen, false)
  update_map()
 
 func harvest():
@@ -2899,12 +2925,15 @@ func harvest():
  if msg: toast(msg); return
  sfx("gather")
  toast(sim.p.events[0])
+ let_go()
  update_map(true)
 
 func tame():
  var msg = sim.Wildlife.tame(sim, actor)
  toast(msg if msg else sim.p.events[0])
- if not msg: sfx("gather")
+ if not msg:
+  sfx("gather")
+  let_go()
  update_map(true)
 
 func merge_cities():
@@ -3003,12 +3032,15 @@ func promote(k):
  if msg: toast(msg); return
  sfx("discover")
  toast("%s   ·   %s" % [k, sim.Gifts.say(sim.Gifts.Data.PROMOTIONS[k][1])])
+ let_go()
  rebuild()
 
 func blockade():
  var msg = sim.Intrigue.blockade(sim, actor)
  toast(msg if msg else (str(sim.p.events[0]) if actor.has("blockade") else "The route is open again"))
- if msg == "": sfx("step")
+ if msg == "":
+  sfx("step")
+  let_go()
  update_map()
 
 func rob():
@@ -3016,6 +3048,7 @@ func rob():
  toast(msg if msg else str(sim.p.events[0]))
  if msg: return
  sfx("battle")
+ let_go()
  update_map(true)
 
 func hire(kind):
@@ -3057,6 +3090,7 @@ func hold_ground(msg):
 func combine():
  var msg = sim.merge(actor)
  if msg: toast(msg)
+ else: let_go()
  update_map()
 
 ## Leave the planet. The unit goes on in the solar system view.
@@ -3071,10 +3105,13 @@ func orbit_unit():
  open_solar()
 
 func supply():
- if actor.supply!=-1:actor.supply=-1
+ if actor.supply!=-1:
+  actor.supply=-1
+  let_go()
  else:
   var msg=sim.establish(actor)
   toast(msg if msg else "Supply route from %s opens in %d turns"%[sim.label_city(actor.supply),sim.supply_wait(actor)])
+  if not msg: let_go()
  rebuild()
 
 var city_tab = "Production"
@@ -4061,7 +4098,7 @@ func faith_view():
   return
  var full = Faiths.closed(sim, p)
  var next = Faiths.next_tier(p)
- var note = full if full else ("%s can add a belief of tier %s" % [who, Faiths.TIERS[next - 1]] if who else "A great prophet brings the next belief   ·   one each era")
+ var note = full if full else ("%s can add a belief of tier %s" % [who, Faiths.TIERS[next - 1]] if who else "A great prophet brings the next belief   ·   " + ("two in this era" if Faiths.quota(sim, p) > 1 else "one each era"))
  ui.txt(d, note, 660, 84, 496, 32, 15 if note.length() < 70 else 13, ui.SEA if who and not full else ui.MUTED, false, 2)
  var shown = faith_tier if faith_tier >= 0 else next - 1
  for i in Faiths.LIMIT: ui.btn(d, "Tier " + Faiths.TIERS[i], 356 + i * 160, 124, 154, 34, func(): faith_tier = i; rebuild(), 3 if i == shown else 0, "", 15)
@@ -4076,7 +4113,7 @@ func relics(d):
  var T = sim.Treasures
  var done = T.finished(p)
  var now = sim.Greats.quest(p, "relic_deeds")
- ui.txt(d, "%d of %d relics   ·   %s" % [done.size(), T.RELICS.size(), "your quest: " + now if now else "choose one to seek"], 660, 84, 496, 32, 16, ui.GOLD, false, 2)
+ ui.txt(d, "%d of %d relics   ·   %s" % [done.size(), T.RELICS.size(), "your quest: " + now if now else "seek one if you like"], 660, 84, 496, 32, 16, ui.GOLD, false, 2)
  var keys = T.RELICS.keys()
  var band = func(k): return 0 if k == now else (1 if not sim.legends.has(k) else (2 if sim.legends[k] == p.id else 3))
  var place = {}
@@ -4104,7 +4141,9 @@ func relics(d):
    ui.fit(ui.txt(b, ("✓  " if got[s] or mine else "%d  " % (s + 1)) + sim.Greats.words(plan[s]) + ("   ·   %d of %d" % far if far else ""), 166, 36 + s * 25, 210, 24, 13, ui.SEA if got[s] or mine else (ui.TEXT if s == got.find(false) or k != now else ui.MUTED)), 206)
   var home = work_home(k) if mine else null
   if not mine and owner < 0:
-   if k == now: ui.txt(b, "Your quest", 166, 120, 206, 32, 15, ui.GOLD, true)
+   if k == now:
+    ui.txt(b, "Your quest", 166, 120, 104, 32, 15, ui.GOLD, true)
+    ui.btn(b, "Cancel", 274, 120, 98, 34, preload("res://src/ui/legends.gd").leave.bind(self, "relic_deeds"), 5, "Give up this quest. Steps already done are kept if you take it up again", 15)
    else:
     var why = sim.Greats.refuse(sim, p, "relic_deeds", k)
     ui.btn(b, "Seek", 166, 120, 206, 34, preload("res://src/ui/legends.gd").seek.bind(self, "relic_deeds", k) if not why else Callable(), 1 if not now and not why else 0, why if why else "Follow this quest" + (" instead of " + now if now else ""), 15)
@@ -4591,7 +4630,7 @@ func weigh_course(v, k):
  var path = A.way(sim, sim.p, s, k)
  var why = A.send_check(sim, sim.p, s, k, path)
  if path.is_empty(): return
- var words = why if why else ("" if s.scale == "planetary" else "%d %s" % [A.fuel(sim, s, path.size()), sim.Realms.money(s.scale).to_lower()])
+ var words = why if why else ("" if sim.Realms.money(s.scale) in sim.Realms.CHARGE else "%d %s" % [A.fuel(sim, s, path.size()), sim.Realms.money(s.scale).to_lower()])
  if enemy and why == "": words = "Attack   ·   " + A.odds(sim, sim.p, s, k)
  v.chart([s.at] + path.map(func(e): return e[0]), path.map(func(e): return e[1]), Color("ffb27a") if why else (Color("ff6a50") if enemy else Color("7deedb")), words)
 
@@ -4768,6 +4807,8 @@ func send_voyage(k):
 
 const WORLD_TYPES = {"Giant": ["gas", 0.0], "Ember": ["ember", 0.0], "Veil": ["ember", 0.95], "Rust": ["rust", 0.08], "Moon": ["moon", 0.0], "Glacier": ["ice", 0.3], "Rime": ["ice", 0.2], "Wanderer": ["ice", 0.0]}
 func open_surface(name):
+ # Nobody goes down to a world that no probe has looked at.
+ if not sim.surface_open(sim.p, name): return toast("Send a probe to %s first" % name)
  views_open = false
  var b = sim.sky_of(name).find(name)
  var host = sim.sky_of(name).parent_of(name)
@@ -4870,8 +4911,6 @@ func open_surface(name):
   surface.distance = 12.0
   surface.range_now = 12.0
  surface.rebuild()
- if is_instance_valid(sky_of_giant): sky_of_giant.queue_free()
- if giant: sky_of_giant = giant_sky(planet, Color(planet.palette.Frost))
  surface.cam.current = true
  # Two globes stand in one scene, and only one sky can rule it. The camera brings the sky of the world it looks at.
  # The sun of home must not shine here as well.
@@ -4989,7 +5028,6 @@ func thin_life():
  for m in life.get_children(): m.visible = m.get_meta("way").dot(axis) > -0.35
 
 func close_surface():
- if is_instance_valid(sky_of_giant): sky_of_giant.queue_free()
  lift_off()
  var back = body_sel
  enter_system(sim.star_of(back))
@@ -5272,65 +5310,6 @@ func new_town(t, _order, who = sim.p.id):
   m.rotation.y = TAU * k / 6.0
  return hub
 
-## The towers of a giant's weather: clusters of round cloud tops standing over the deck in its bright zones and round
-## its great storms, lit by the sun from the side, so the face of the giant has height and depth up close.
-var sky_of_giant = null
-func giant_sky(planet, tone):
- var root = Node3D.new()
- surface.shell.add_child(root)
- var puff = SphereMesh.new()
- puff.radius = 1.0
- puff.height = 1.4
- puff.radial_segments = 12
- puff.rings = 6
- var mat = StandardMaterial3D.new()
- mat.vertex_color_use_as_albedo = true
- mat.roughness = 1.0
- mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
- mat.rim_enabled = true
- mat.rim = 0.4
- var mm = MultiMesh.new()
- mm.transform_format = MultiMesh.TRANSFORM_3D
- mm.use_colors = true
- mm.mesh = puff
- var rng = RandomNumberGenerator.new()
- rng.seed = hash([body_sel, "towers"])
- var wave = FastNoiseLite.new()
- wave.seed = 4417
- wave.frequency = 2.2
- var spots = []
- var tile = surface.R * planet.spacing
- for k in 2600:
-  var y = 1.0 - 2.0 * (k + 0.5) / 2600.0
-  var a = k * 2.399963
-  var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
-  var band = asin(y) * 7.0 + wave.get_noise_3dv(v) * 1.6
-  var zone = 0.5 + 0.5 * cos(band * PI)
-  if rng.randf() > zone * zone * 0.75: continue
-  var i = planet.locate(v, 0)
-  var ground = surface.R + planet.landscape(v, i)[0]
-  # Each tower is a heap of rounded tops, the highest in the middle, so it reads as one billow and not as balls.
-  var heap = rng.randi_range(5, 10)
-  for j in heap:
-   var off = Vector3(rng.randfn(), rng.randfn() * 0.3, rng.randfn()) * tile * 0.3
-   var rise = tile * (0.1 - 0.07 * off.length() / (tile * 0.6))
-   var at = (v * ground + off).normalized() * (ground + maxf(0.0, rise))
-   var size = tile * rng.randf_range(0.12, 0.24)
-   spots.append([at, size, tone.lerp(Color("fff8ec"), rng.randf_range(0.0, 0.25)).darkened(rng.randf_range(0.08, 0.2))])
- mm.instance_count = spots.size()
- for j in spots.size():
-  var e = spots[j]
-  var up = e[0].normalized()
-  var basis = Basis(surface.pose(up).x, up, surface.pose(up).z).scaled(Vector3(e[1], e[1] * 0.55, e[1]))
-  mm.set_instance_transform(j, Transform3D(basis, e[0]))
-  mm.set_instance_color(j, e[2])
- var node = MultiMeshInstance3D.new()
- node.multimesh = mm
- node.material_override = mat
- node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
- root.add_child(node)
- return root
-
 ## A city of the clouds: the town rides high on a broad disc, held up by lifting cells, with lamps along its rim
 ## and spars down into the haze where its works draw gas.
 func afloat(town):
@@ -5410,7 +5389,7 @@ var doom_aim = false
 ## Settlers come down from orbit. They stand where they landed until they are sent to a better tile or told to settle.
 func settle_down(s):
  open_surface(s.at)
- take_settler(s)
+ if mode == "surface" and body_sel == s.at: take_settler(s)
 
 func settle_here():
  var s = fleet_here()
@@ -6361,8 +6340,8 @@ const GUIDE = [
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP."],
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
- ["Beliefs and prophets", "Beliefs come in five tiers, each stronger than the last. The first prophet founds your religion with a belief of tier I, the second adds tier II, and so on to five. You can earn one prophet and one belief in each era. Every religious unit can spread the faith a few times and is then used up."],
- ["Great people", "Choose one great person of your era to seek. Each has a quest of three steps, and counted steps begin the day you choose. When all three are done, claim them or pass, and choose the next at once. You can change quests at any time; finished steps are kept. The people of an era are gone when it ends. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
+ ["Beliefs and prophets", "Beliefs come in five tiers, each stronger than the last. The first prophet founds your religion with a belief of tier I, the second adds tier II, and so on to five. The Stone Age has no prophets. Every era after it brings one prophet and one belief, and the Space Era brings two. Every religious unit can spread the faith a few times and is then used up."],
+ ["Great people", "Choose one great person of your era to seek. You never have to: a quest can be cancelled at any time, and so can the quest for a relic. Each has three steps, and counted steps begin the day you choose. When all three are done, claim them or pass, and choose the next at once. You can change quests at any time; finished steps are kept. The people of an era are gone when it ends. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
@@ -6459,7 +6438,7 @@ func debug_panel():
   [pick.call("Unit", kinds, dbg_unit, func(k): dbg_unit = kinds.find(k)), ["Spawn " + kinds[dbg_unit], dbg_spawn.bind(kinds[dbg_unit], where)], ["For " + sim.label(dbg_side % sim.players.size()), func(): dbg_side = (dbg_side + 1) % sim.players.size()], ["Refresh all units", func(): for u in sim.troops(sim.active): u.mp = sim.pace(u); u.hp = 100], ["Rank up the unit", func(): if actor: actor.xp = maxi(actor.xp, sim.Warfare.next_level(actor))], ["Send unit here", func(): if actor and chosen >= 0: actor.at = chosen], ["Remove unit", func(): if actor: sim.units.erase(actor); actor = null]],
   [["Earn a great person", dbg_person.bind("")], ["Earn a prophet", dbg_person.bind("Prophet")], ["Earn a relic", dbg_relic], ["Earn an artifact", dbg_artifact], ["Earn a fossil", dbg_artifact.bind(true)], ["Earn a great work", dbg_work], gift.call("Relic", []), gift.call("Artifact", ["Artifact"]), gift.call("Fossil", ["Fossil"]), gift.call("Great work", ["Painting", "Music", "Writing"]), ["Convert this city", func(): if c and sim.p.faith: c.faith = {sim.active: c.pop}], ["Win this city's culture", func(): if c: c.culture = {sim.active: c.pop}], ["+100 culture", func(): sim.honor(sim.p, 100)], ["+500 tourism", func(): sim.p.tourism += 500]],
   [pick.call("Disaster", hz, dbg_hazard, func(k): dbg_hazard = hz.find(k)), ["Strike " + hz[dbg_hazard], dbg_strike.bind(hz[dbg_hazard], where)], ["Clear fallout", func(): for x in sim.world.tiles: x.erase("fallout")], ["End plagues", func(): for o in sim.cities: o.erase("plague")], ["Wonder scene", dbg_scene.bind("wonder")], ["Natural scene", dbg_scene.bind("natural")], ["Person scene", dbg_scene.bind("person")]],
-  [["Walk on the Moon", dbg_space], ["+20 components", func(): sim.gain(sim.p, "Components", 20)], ["+50 of each realm", func(): sim.gain(sim.p, "Antimatter", 50); sim.gain(sim.p, "Helium-3", 50); for k in ["Energy", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
+  [["Walk on the Moon", dbg_space], ["+20 components", func(): sim.gain(sim.p, "Components", 20)], ["+50 of each realm", func(): sim.gain(sim.p, "Antimatter", 50); sim.gain(sim.p, "Helium-3", 50)], ["Solar system", func(): dbg_space(); open_solar()]],
   [pick.call("Ending", paths, dbg_path, func(k): dbg_path = paths.find(k)), ["Win: " + paths[dbg_path], dbg_win.bind(paths[dbg_path])], ["Lose to a rival", dbg_lose.bind(false)], ["Lose: eliminated", dbg_lose.bind(true)]]]
  var x = 10
  var y = 66

@@ -28,14 +28,21 @@ func _initialize():
 	print("quests ", seen.size(), "  wrong ", bad)
 	var f = sim.p
 	f.tech.append_array(["Fire", "Ritual", "Language", "Animism", "Music"])
+	# Nobody great is born before the Copper Age.
+	assert(sim.PEOPLE.keys().all(func(k): return sim.era_of(G.age(k)) > 0) and not sim.PEOPLE.keys().any(func(k): return G.of_time(sim, f, k)), "great people in the Stone Age")
 	assert(sim.found(sim.troops(0)[0]) == "")
 	var c = sim.towns(0)[0]
 	assert(G.choose(sim, f, "deeds", "Imhotep") != "")
+	f.age = sim.ERAS[1][1]
+	assert(G.choose(sim, f, "deeds", "Isaac Newton") != "")
 	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") != "")
 	sim.great_people()
 	assert(f.get("claims", []).is_empty() and f.get("deeds", {}).is_empty())
-	assert(G.choose(sim, f, "deeds", "Shaman of Hilazon") == "" and G.quest(f, "deeds") == "Shaman of Hilazon")
-	# Its steps go in order, and Animism, known already, has given way to something still to do.
+	assert(G.choose(sim, f, "deeds", "Zoroaster") == "" and G.quest(f, "deeds") == "Zoroaster")
+	# A quest can be given up, is not pressed on them again this era, and can be taken up again.
+	assert(G.wanted(sim, f, "relic_deeds") and G.drop(sim, f, "deeds") == "Zoroaster" and G.quest(f, "deeds") == "" and not G.wanted(sim, f, "deeds"))
+	assert(G.drop(sim, f, "deeds") == "" and G.choose(sim, f, "deeds", "Zoroaster") == "")
+	# Its steps go in order, and whatever is done already has given way to something still to do.
 	var way = f.quest.deeds.steps
 	print("plan ", way)
 	assert(way.all(func(x): return x.begins_with("acts:") or not sim.earned(x, sim.towns(0), c.built)))
@@ -43,7 +50,7 @@ func _initialize():
 		if s < 2 and way[s + 1].begins_with("acts:"):
 			sim.act(way[s + 1].get_slice(":", 1), 9)
 			sim.great_people()
-			assert(not G.peek(f, "deeds", "Shaman of Hilazon")[s + 1], "a later step counted early")
+			assert(not G.peek(f, "deeds", "Zoroaster")[s + 1], "a later step counted early")
 		var x = f.quest.deeds.steps[s].split(":")
 		if x[0] == "tech": f.tech.append(x[1])
 		elif x[0] == "build": c.built.append(x[1])
@@ -52,17 +59,21 @@ func _initialize():
 		elif x[0] == "acts": sim.act(x[1], int(x[2]))
 		elif x[0] == "pop": c.pop = int(x[1])
 		sim.great_people()
-		print(s, " ", f.quest.get("deeds", {}).get("steps", []), G.peek(f, "deeds", "Shaman of Hilazon"))
-	assert(f.claims == ["Shaman of Hilazon"] and G.quest(f, "deeds") == "")
-	G.claim(sim, f, "Shaman of Hilazon")
-	assert(G.choose(sim, f, "deeds", "Shaman of Dürrenberg") == "Only one prophet an era")
-	assert(sim.use_person("Shaman of Hilazon") == "" and f.belief.size() == 1)
+		print(s, " ", f.quest.get("deeds", {}).get("steps", []), G.peek(f, "deeds", "Zoroaster"))
+	assert(f.claims == ["Zoroaster"] and G.quest(f, "deeds") == "")
+	G.claim(sim, f, "Zoroaster")
+	assert(G.choose(sim, f, "deeds", "Enheduanna") == "Only one prophet an era")
+	assert(sim.use_person("Zoroaster") == "" and f.belief.size() == 1)
 	f.people.append("Enheduanna")
 	assert(sim.use_person("Enheduanna") != "")
-	for era in range(1, 5):
+	# One belief in each era after the first, and two in the last.
+	for era in [2, 3, 4]:
 		f.age = sim.ERAS[era][1]
+		for n in F.quota(sim, f):
+			f.people = ["Enheduanna"]
+			assert(sim.use_person("Enheduanna") == "", str(era))
 		f.people = ["Enheduanna"]
-		assert(sim.use_person("Enheduanna") == "", str(era))
+		assert(sim.use_person("Enheduanna") != "", "one belief too many")
 	assert(f.belief.map(func(b): return F.tier(b)) == [1, 2, 3, 4, 5] and F.complete(f))
 	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") == "")
 	var twin = S.new()

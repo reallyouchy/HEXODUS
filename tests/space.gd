@@ -53,7 +53,7 @@ func run():
 	R.state(p)
 	R.state(foe)
 	var hub = sim.system.bodies[2].name
-	for m in ["Aluminium", "Energy", "Helium-3", "Antimatter", "Dark energy"]: R.put(sim, p, hub, m, 400)
+	for m in ["Aluminium", "Energy", "Helium-3", "Antimatter"]: R.put(sim, p, hub, m, 400)
 	var ring_ = {"planetary": hub, "stellar": sim.galaxy.systems[sim.galaxy.home].name, "galactic": "Home galaxy"}
 	var opens = {"planetary": app.open_solar, "stellar": app.open_galaxy, "galactic": app.open_cosmos}
 	var weapon = {"planetary": "World breaker", "stellar": "Nova bomb", "galactic": "Galaxy breaker"}
@@ -109,7 +109,8 @@ func run():
 		T.set_focus(sim, p, map, spot[0], "Mining")
 		T.turn(sim, p)
 		check(T.people(sim, p, map, spot[0]) > was, "grows")
-		check(not R.lying(sim, p, spot[0]).is_empty() or R.state(p).stores.has(spot[0]), "pays")
+		if map == "galactic": check(T.makes(sim, p, map, spot[0]).get("Dark energy", 0.0) > 0.0, "gathers dark energy")
+		else: check(not R.lying(sim, p, spot[0]).is_empty() or R.state(p).stores.has(spot[0]), "pays")
 		app.fleet_sel = -1
 		app.pick_place(spot[0])
 		for tab in ["Production", "Population", "Trade"]:

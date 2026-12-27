@@ -223,7 +223,7 @@ func _ready():
  world_env.environment = env
  add_child(world_env)
  shell.add_child(land)
- terrain_mat.shader = preload("res://art/terrain.gdshader")
+ terrain_mat.shader = GROUND
  terrain_mat.set_shader_parameter("ground", load("res://art/ground_albedo.webp"))
  terrain_mat.set_shader_parameter("ground_n", load("res://art/ground_normal.webp"))
  water_mat.shader = preload("res://art/water.gdshader")
@@ -601,7 +601,23 @@ const HAZARD_COLORS = {"Plague": Color("9aa832"), "Earthquake": Color("b08a5a"),
 const SUB_DESKTOP = 6
 const SUB_WEB = 4
 var built_tiles = null
+const GROUND = preload("res://art/terrain.gdshader")
+const GIANT = preload("res://art/giant.gdshader")
 var terrain_mat = ShaderMaterial.new()
+## A giant shows cloud where other worlds show ground. The bands and storms lie where its tiles say they do.
+func cloud_over():
+ var img = Image.create(128, 64, false, Image.FORMAT_RF)
+ for y in 64: for x in 128:
+  var lat_ = PI * (0.5 - (y + 0.5) / 64.0)
+  var lon_ = TAU * ((x + 0.5) / 128.0 - 0.5)
+  img.set_pixel(x, y, Color(w.wander.get_noise_3dv(Vector3(sin(lon_) * cos(lat_), sin(lat_), cos(lon_) * cos(lat_))) * 0.5 + 0.5, 0, 0))
+ terrain_mat.set_shader_parameter("deck", ImageTexture.create_from_image(img))
+ var spin = []
+ for k in 6: spin.append(Vector4(w.whirls[k][0].x, w.whirls[k][0].y, w.whirls[k][0].z, w.whirls[k][1]) if k < w.whirls.size() else Vector4())
+ terrain_mat.set_shader_parameter("whirls", spin)
+ terrain_mat.set_shader_parameter("bright", Color(w.palette.Frost))
+ terrain_mat.set_shader_parameter("middle", Color(w.palette.Grassland))
+ terrain_mat.set_shader_parameter("dark", Color(w.palette["Ice sheet"]))
 var water_mat = ShaderMaterial.new()
 var river_mat = ShaderMaterial.new()
 var cover_mat = ShaderMaterial.new()
@@ -1374,7 +1390,9 @@ func build_world():
  keep_sub = sub
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
  # A giant is a deck of cloud: none of the dust and craters of airless rock.
- terrain_mat.set_shader_parameter("alien", not horizon and w.opts.get("type", "") != "gas")
+ terrain_mat.shader = GIANT if w.opts.get("type", "") == "gas" else GROUND
+ if terrain_mat.shader == GIANT: cloud_over()
+ terrain_mat.set_shader_parameter("alien", not horizon)
  for m in [terrain_mat, water_mat, river_mat] + grove_mats:
   m.set_shader_parameter("foreign", float(not w.palette.is_empty()))
   if w.palette:
@@ -3801,23 +3819,37 @@ func focus(id, instant = false):
   lat = focus_lat
   lon = focus_lon
 
+## The tile seen under a point of the screen. The look is followed down from above the highest peak to the first ground it
+## meets, so a mountain answers for itself and not for the valley behind it.
+const SKYLINE = 1.2
 func pick(pt):
  var origin = shell.to_local(cam.project_ray_origin(pt))
  var dir = shell.global_basis.inverse() * cam.project_ray_normal(pt)
  var d = origin.dot(dir)
- var disc = d * d - origin.length_squared() + R * R
+ var disc = d * d - origin.length_squared() + pow(R + SKYLINE, 2.0)
  if d >= 0.0 or disc < 0.0: return -1
- var dist = -d - sqrt(disc)
- var i = w.locate((origin + dir * dist).normalized(), clampi(center_id, 0, w.tiles.size() - 1))
-	# Iterate against the same climate-conditioned surface used by the mesh.
- for step in 4:
-  var at = (origin + dir * dist).normalized()
-  var tile = w.tiles[i]
-  var h = tile.height if tile.water else maxf(0.0, w.landscape(at, i)[0])
-  var depth = -d - sqrt(maxf(0.0, disc + 2.0 * R * h + h * h))
-  dist = lerpf(dist, depth, 0.8)
+ var dist = maxf(0.0, -d - sqrt(disc))
+ var above = dist
+ var i = clampi(center_id, 0, w.tiles.size() - 1)
+ while dist < 0.4 - d:
   i = w.locate((origin + dir * dist).normalized(), i)
- return i
+  var gap = clearance(origin + dir * dist, i)
+  if gap <= 0.0:
+   # Between the last point in the air and the first in the ground.
+   for step in 6:
+    var mid = (above + dist) * 0.5
+    i = w.locate((origin + dir * mid).normalized(), i)
+    if clearance(origin + dir * mid, i) > 0.0: above = mid
+    else: dist = mid
+   return w.locate((origin + dir * dist).normalized(), i)
+  above = dist
+  dist += clampf(gap * 0.45, 0.02, 0.5)
+ return -1
+
+## How far a point lies over the ground or the water of a tile.
+func clearance(at, i):
+ var tile = w.tiles[i]
+ return at.length() - R - (tile.height if tile.water else maxf(0.0, w.landscape(at.normalized(), i)[0]))
 
 func unit_badge(u):
  var branch = sim.UNITS[u.kind][7]

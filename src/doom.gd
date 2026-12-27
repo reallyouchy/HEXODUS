@@ -13,7 +13,7 @@ const ARMS = {
 "World breaker": ["planetary", "Stellar Engineering Science", {"Components": 10, "Energy": 60, "Antimatter": 6}, "World", 0, "Breaks a planet or moon apart", "Black hole", 40],
 "Nova bomb": ["stellar", "Stellar Megastructures", {"Components": 10, "Antimatter": 14}, "Star", 0, "The star explodes. Its worlds burn, and living worlds nearby suffer", "Star", 60],
 "Black hole weapon": ["stellar", "Black Hole Singularity", {"Components": 12, "Antimatter": 18}, "Star", 0, "The star falls in on itself and takes its whole system along", "Black hole", 60],
-"Galaxy breaker": ["galactic", "Universal Law", {"Components": 16, "Dark energy": 40}, "Galaxy", 0, "Feeds a galaxy to the black hole at its heart", "Black hole", 80]}
+"Galaxy breaker": ["galactic", "Universal Law", {"Components": 16, "Dark energy": 25}, "Galaxy", 0, "Feeds a galaxy to the black hole at its heart", "Black hole", 80]}
 const STORMS = ["Earthquake", "Hurricane", "Eruption", "Tornado", "Flood", "Drought", "Blizzard", "Wildfire"]
 
 static func ruins(sim):

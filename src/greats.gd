@@ -9,7 +9,6 @@ extends RefCounted
 
 ## name: [the age they belong to, second deed, third deed]. The first deed is written in rules.gd.
 const PATH = {
-"Shaman of Hilazon": [1, "tech:Animism", "acts:hunt:3"], "Shaman of Dürrenberg": [1, "tech:Domestication", "acts:gather:8"], "Mother of Çatalhöyük": [2, "tech:Pottery", "acts:farm:2"],
 "Themistocles": [5, "coast:1", "acts:battle:2"], "Hannibal": [5, "army:5", "acts:win:3"], "Khalid ibn al-Walid": [6, "tech:Stirrup", "acts:win:4"], "al-Jazari": [7, "tech:Compass", "acts:build:5"],
 "Marco Polo": [8, "met:4", "acts:route:2"], "Yi Sun-sin": [9, "coast:2", "acts:voyage:8"], "James Watt": [10, "build:Workshop", "acts:build:6"], "Horatio Nelson": [10, "win:6", "acts:battle:5"],
 "Sacagawea": [10, "seen:45", "acts:chart:60"], "Roald Amundsen": [11, "seen:70", "acts:chart:90"], "Nelson Mandela": [11, "peace:1", "acts:deal:3"], "Neil Armstrong": [11, "tech:Rocketry", "acts:project:2"], "Mae Jemison": [11, "project:Spacewalk", "acts:learn:3"],
@@ -159,7 +158,7 @@ static func refuse(sim, f, group, k):
   return "" if seat != null and seat.owner == f.id else "Hold your holy city first"
  if not of_time(sim, f, k): return "They belong to the %s Era" % sim.ERAS[sim.era_of(age(k))][0]
  if k in f.get("passed", []): return "You let them go"
- return "Only one prophet an era" if sim.Faiths.sated(sim, f, k) else ""
+ return ("Only one prophet an era" if sim.Faiths.quota(sim, f) == 1 else "No more than two prophets in this era") if sim.Faiths.sated(sim, f, k) else ""
 
 static func choices(sim, f, group):
  return (sim.PEOPLE if group == "deeds" else sim.Treasures.RELICS).keys().filter(func(k): return refuse(sim, f, group, k) == "")
@@ -194,6 +193,7 @@ static func choose(sim, f, group, k):
  if why: return why
  if quest(f, group) == k: return ""
  if not f.has("quest"): f.quest = {}
+ f.get("unsought", {}).erase(group)
  f.quest[group] = {"k": k, "turn": sim.turn, "base": {}, "steps": steps(sim, group, k)}
  f.quest[group].steps = plan(sim, f, group, k)
  # Only what was finished in order still counts when a quest is taken up again.
@@ -201,6 +201,19 @@ static func choose(sim, f, group, k):
  for i in range(1, 3): if not got[i - 1]: got[i] = false
  begin(sim, f, group)
  return ""
+
+## Nobody has to follow a quest. Steps already done are kept for the day it is taken up again.
+static func drop(sim, f, group):
+ var k = quest(f, group)
+ if not k: return ""
+ f.quest.erase(group)
+ if not f.has("unsought"): f.unsought = {}
+ f.unsought[group] = sim.era_of(f.age)
+ sim.log_event(f.id, "The quest for %s is given up" % k)
+ return k
+
+## Whether a people without a quest should still be reminded of it: not in the era in which it gave one up.
+static func wanted(sim, f, group): return not quest(f, group) and f.get("unsought", {}).get(group, -1) != sim.era_of(f.age)
 
 ## The next step starts to count today.
 static func begin(sim, f, group):

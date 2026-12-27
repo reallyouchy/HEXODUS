@@ -322,7 +322,6 @@ const BELIEFS = {
 
 ## What each great person leaves behind, for good.
 const PEOPLE = {
-"Shaman of Hilazon": "faith+1, food+1@night", "Shaman of Dürrenberg": "health+3, faith+1", "Mother of Çatalhöyük": "food/farm3=1, faith+1",
 "Imhotep": "health+4, cost:wonder-6", "al-Jazari": "prod/river3=1, sci/works_=1", "Leonardo da Vinci": "sci/paint=2, prod/book=1", "James Watt": "prod/works_=2", "Nikola Tesla": "prod/power=4, sci+3@night",
 "Enheduanna": "cult/book=1, faith+1", "Abraham": "found>faith 4, food/herd=1", "Zoroaster": "cult+1@night, happy+3@faith", "Pythia": "fullmoon>third 1", "Laozi": "happy+4@peace, food/lake=1", "Mahavira": "health+5@peace, food/plant=1", "Buddha": "happy+5, cult/peaks=1", "Jesus": "food/fish=1, health+4@faith", "Nagarjuna": "sci/temple=2, cult+2", "Mani": "cult/faiths=1, cult/paint=1", "Muhammad": "gold/routes=1, crime+4@faith", "Adi Shankara": "sci+2@faith, faith+1@hills", "Kabir": "happy/faiths=2, cult/song=1", "Nanak": "food/temple=2, happy+3@big", "Martin Luther": "sci/book=1, faith+2@cold", "Teresa of Ávila": "health/temple=3, cult+2@walled",
 "Florence Nightingale": "r:heal+8, health+5", "Mahatma Gandhi": "happy+8@peace, loyal+4@peace", "Nelson Mandela": "loyal/cultures=2, loyal+1",

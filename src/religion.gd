@@ -1,7 +1,7 @@
 extends RefCounted
 ## Religions: a symbol and name, one house of worship, one holy unit and up to five beliefs.
 ## The first prophet founds a faith on a belief of the first tier, and each one after adds a belief of the next.
-## A people earns one prophet and one belief in each era.
+## A people earns one prophet and one belief in each era from the Copper Age on, and two in the Space Era, so a faith can hold all five.
 const LIMIT = 5
 const TIERS = ["I", "II", "III", "IV", "V"]
 ## Default name: [icon, historical]. Invented signs invite the player to write a name of their own.
@@ -63,13 +63,17 @@ static func tier(k): return BELIEFS[k][2] if BELIEFS.has(k) else 1
 static func next_tier(f): return clampi(f.get("belief", []).size() + 1, 1, LIMIT) if f.get("faith", "") else 1
 static func open_beliefs(f): return BELIEFS.keys().filter(func(k): return tier(k) == next_tier(f) and k not in f.get("belief", []))
 static func complete(f): return f.get("faith", "") != "" and f.belief.size() >= LIMIT
+## Nobody great is born in the Stone Age, so the last era makes up for it with a second prophet.
+static func quota(sim, f): return 2 if sim.era_of(f.age) == sim.ERAS.size() - 1 else 1
 ## Has this era already brought its belief?
-static func settled(sim, f): return f.get("belief_era", -1) == sim.era_of(f.age)
+static func settled(sim, f): return f.get("belief_era", -1) == sim.era_of(f.age) and f.get("belief_now", 1) >= quota(sim, f)
 ## Why no prophet can add a belief now, or "".
 static func closed(sim, f):
  if not f.get("faith", ""): return ""
  if complete(f): return "Your faith holds all five beliefs"
- return "This era has brought its belief. The next can come in the %s Era" % sim.ERAS[mini(sim.era_of(f.age) + 1, sim.ERAS.size() - 1)][0] if settled(sim, f) else ""
+ if not settled(sim, f): return ""
+ if quota(sim, f) > 1: return "This era has brought its two beliefs"
+ return "This era has brought its belief. The next can come in the %s Era" % sim.ERAS[sim.era_of(f.age) + 1][0]
 
 ## How often each kind of preacher can spread the faith before its work is done.
 const CHARGES = {"Missionary": 2, "Dervish": 3, "Bhikkhu": 5, "Jesuit": 3, "Inquisitor": 3, "Magus": 3, "Palmer": 3, "Prophet": 4}
@@ -175,11 +179,11 @@ const HOMES = {
 "Hungary": ["Christianity", "Church", "Palmer"],
 "Normans": ["Christianity", "Church", "Knight Templar"], "Morocco": ["Islam", "Mosque", "Ghazi"]}
 
-## A people earns one prophet in each era, those waiting to be claimed among them.
+## A people earns one prophet in each era and two in the last, those waiting to be claimed among them.
 static func sated(sim, f, k):
  if sim.PEOPLE[k][0] != "Prophet": return false
  if complete(f): return true
- return sim.legends.keys().any(func(o): return sim.legends[o] == f.id and sim.PEOPLE.get(o, [""])[0] == "Prophet" and sim.era_of(sim.Greats.age(o)) == sim.era_of(f.age))
+ return sim.legends.keys().filter(func(o): return sim.legends[o] == f.id and sim.PEOPLE.get(o, [""])[0] == "Prophet" and sim.era_of(sim.Greats.age(o)) == sim.era_of(f.age)).size() >= quota(sim, f)
 
 static func prophet(sim, f):
  for k in f.people: if sim.PEOPLE[k][0] == "Prophet": return k
@@ -209,6 +213,7 @@ static func found(sim, f, rite):
  f.site = rite.site
  f.holy = rite.unit
  f.belief = [rite.belief]
+ f.belief_now = f.get("belief_now", 1) + 1 if f.get("belief_era", -1) == sim.era_of(f.age) else 1
  f.belief_era = sim.era_of(f.age)
  # The founders' own settlements are the first to listen.
  for c in sim.towns(f.id): sim.spread(c, "faith", f.id, 2)
@@ -224,6 +229,7 @@ static func reform(sim, f, belief):
  if belief in f.belief: return "That belief is already held"
  if tier(belief) != next_tier(f): return "Choose a belief of tier %d" % next_tier(f)
  f.belief.append(belief)
+ f.belief_now = f.get("belief_now", 1) + 1 if f.get("belief_era", -1) == sim.era_of(f.age) else 1
  f.belief_era = sim.era_of(f.age)
  sim.log_event(f.id, "%s now holds %s" % [f.faith, belief])
  return ""

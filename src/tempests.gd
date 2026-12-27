@@ -10,14 +10,14 @@ const KINDS = {
 "Great storm": ["planetary", ["Gas giant", "Ice giant"], 2, 6, 0.05, 12, 0, true, {"Helium-3": 6}, "surf", "ffd0a0", "A storm wider than the home world, stirring gas from the deep"],
 "Debris cascade": ["planetary", ["Home", "Belt"], 2, 4, 0.0, 14, 0, false, {"Components": 2}, "station", "d0dce8", "Wreckage strikes wreckage until the whole orbit is full of knives"],
 "Comet strike": ["planetary", ["Terrestrial", "Gas giant", "Moon"], 6, 1, 0.35, 45, 2, false, {"growth": 3, "Helium-3": 4}, "spacewalk", "a0e0ff", "Ten billion tons of ice, seen from far off. It brings water with it"],
-"Ion storm": ["stellar", ["Star", "Binary", "Nebula", "Star cluster"], 1, 6, 0.0, 10, 0, true, {"Energy": 12}, "bolt", "80b0ff", "Charged gas blinds every ship. None can set out until it has passed"],
+"Ion storm": ["stellar", ["Star", "Binary", "Nebula", "Star cluster"], 1, 6, 0.0, 10, 0, true, {"Antimatter": 4}, "bolt", "80b0ff", "Charged gas blinds every ship. None can set out until it has passed"],
 "Gamma burst": ["stellar", ["Star", "Binary", "Star cluster"], 2, 1, 0.3, 35, 1, false, {}, "sunwheel", "ff80d0", "A star dies far away with its pole turned this way"],
 "Star plague": ["stellar", ["Star", "Binary"], 0, 8, 0.05, 0, 0, false, {}, "plague", "a0e060", "A sickness from the docks. It travels with merchants"],
 "Magnetar quake": ["stellar", ["Neutron star"], 1, 3, 0.1, 40, 1, true, {"Antimatter": 8}, "halo", "c0a0ff", "The crust of a dead star slips a hair's breadth"],
 "Supernova": ["stellar", ["Star", "Binary"], 8, 1, 0.4, 60, 2, false, {"Antimatter": 6}, "sunwheel", "fff0c0", "A giant star comes to its end. Everything within 4,000 light years feels it"],
 "Rogue star": ["stellar", ["Star", "Binary"], 5, 4, 0.12, 0, 0, true, {"Iron": 12}, "sunwheel", "ff9060", "A wandering sun crosses the system and drags its worlds about"],
-"Quasar flare": ["galactic", ["Galaxy"], 3, 5, 0.15, 25, 0, true, {"Dark energy": 12}, "zeus", "a0c8ff", "The heart of the galaxy wakes and feeds"],
-"Galactic collision": ["galactic", ["Galaxy"], 10, 6, 0.25, 20, 1, false, {"Dark energy": 20}, "yinyang", "ffb0e0", "Two galaxies pass through each other. Few stars touch, and none stay where they were"],
+"Quasar flare": ["galactic", ["Galaxy"], 3, 5, 0.15, 25, 0, true, {"Antimatter": 12}, "zeus", "a0c8ff", "The heart of the galaxy wakes and feeds"],
+"Galactic collision": ["galactic", ["Galaxy"], 10, 6, 0.25, 20, 1, false, {"Antimatter": 20}, "yinyang", "ffb0e0", "Two galaxies pass through each other. Few stars touch, and none stay where they were"],
 "Dark tide": ["galactic", ["Galaxy"], 2, 7, 0.0, 15, 0, true, {}, "tide", "7060c0", "Space itself runs out between the stars, then back"]}
 const SHIELDS = {"planetary": "Deflector array", "stellar": "Star shield", "galactic": "Void shield"}
 const WATCH = ["Far-side observatory", "Deep array"]

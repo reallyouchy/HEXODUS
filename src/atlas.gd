@@ -105,14 +105,20 @@ func _process(delta):
   globe.ribbons.sync(routes())
   reach()
  wind += 1
- var mouse = get_global_mouse_position()
- var view = Vector3(globe.lat, globe.lon, globe.range_now)
- if mouse != last_mouse or not last_view.is_equal_approx(view):
-  last_view = view
-  hovered = globe.pick(mouse)
-  last_mouse = mouse
+ point()
  queue_redraw()
  elapsed = 0.0
+
+## What the pointer is on. It is looked up again whenever the pointer or the view moves, and a few times a second besides,
+## since a turn, a rising sea or a panel that has closed can change what lies there. Over a panel it is on nothing.
+func point(mouse = get_global_mouse_position()):
+ var view = Vector3(globe.lat, globe.lon, globe.range_now)
+ if mouse == last_mouse and last_view.is_equal_approx(view) and wind % 6: return
+ var app = get_parent()
+ while app and not app.has_method("on_map"): app = app.get_parent()
+ hovered = -1 if app and not app.on_map(mouse) else globe.pick(mouse)
+ last_view = view
+ last_mouse = mouse
 
 var plates = {}
 ## A name plate like the panels of the interface: slightly rounded, a thin bright rim over a deep ground.
@@ -151,17 +157,23 @@ func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, gr
  return rect
 
 # ---- where to settle
-const SETTLERS = ["Settler", "Hunter-gatherer"]
+## Settlers in hand show it by themselves. For a band of hunters, or with nobody in hand, it is a lens of the small map.
+const SETTLERS = ["Settler"]
+const FOUNDERS = ["Settler", "Hunter-gatherer"]
+const SETTLING = 11
 const GROUND = {"best": Color("ffd75e"), "water": Color("4aa8ff"), "dry": Color("7fd46a"), "no": Color("e2483c")}
 var ground_key = []
 var ground = {}
 ## Red ground is closed to a new settlement, green is open, blue is open with fresh water at the door and gold are the few
 ## best places. The colors are painted by the globe like any other lens; only the marks of the best places are drawn here.
 var ground_view = -1
+var looked = -1
 func read_ground(u):
  if u == null:
   if ground_key: globe.survey_ground({})
   ground_key = []
+  ground = {}
+  ground_view = -1
   return
  var seen = globe.pick(Vector2(720, 405))
  if seen >= 0 and (ground_view < 0 or game.world.near(seen, ground_view) > 2.5): ground_view = seen
@@ -384,6 +396,13 @@ func _draw():
     var leaf = (weather[j] + Vector2(1.45 * wind + 24 * sin(0.06 * wind + j), wind * (0.8 + j * 0.028))).posmodv(Vector2(1440, 810))
     draw_line(leaf, leaf + Vector2.from_angle(0.087 * wind + j) * 5.0, Color("d2853cb8") if j % 2 else Color("dfad4eb0"), 2.0)
  var band = mover if mover and mover.kind in SETTLERS and mover.owner == game.active else null
+ if band == null and globe.lens == SETTLING:
+  # With nobody in hand who could settle, the best places are sought where the player is looking.
+  if mover and mover.kind in FOUNDERS and mover.owner == game.active: band = mover
+  else:
+   var seen = globe.pick(Vector2(720, 405))
+   if seen >= 0 and (looked < 0 or looked >= game.world.tiles.size() or game.world.near(seen, looked) > 2.5): looked = seen
+   if looked >= 0: band = {"uid": -1, "at": looked, "owner": game.active}
  read_ground(band)
  if band and globe.range_now < 16.0: draw_ground()
  var idx = globe.current
@@ -533,35 +552,46 @@ func _draw():
   elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
  draw_units(idx)
- if market < 0 and hovered in game.p.seen and last_mouse.y < 645 and last_mouse.y > 140 and people_marks == null and last_mouse.x > 338 and last_mouse.x < 1210 and globe.lens != 3:
+ if market < 0 and hovered >= 0 and hovered in game.p.seen and people_marks == null:
   var t = game.world.tiles[hovered]
   var caption = t.kind + ("   ·   " + t.bio if t.bio != t.kind else "")
+  var here = game.city_at(hovered)
+  if here: caption = here.name + "   ·   " + caption
   if t.river >= 0: caption += "   ·   " + ("Navigable river" if t.get("navigable", false) else "River")
   if t.get("floodplain", false): caption += "   ·   Floodplain"
   if t.get("canyon", false): caption += "   ·   Canyon"
   if t.get("falls", false): caption += "   ·   Falls"
   if t.kind == "Volcano": caption += "   ·   " + ["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)]
-  if t.owner >= game.players.size(): caption += "   ·   " + game.label(t.owner)
+  if t.owner >= 0: caption += "   ·   " + game.label(t.owner)
   if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural + ("   ·   impassable" if game.world.barred(hovered) else "")
   var below = game.Strata.caption(game, game.p, hovered)
   if below: caption += "   ·   " + below
   for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", ""), "Power lines" if t.get("cable", false) else "", "Water main" if t.get("pipe", false) else ""]:
    if work: caption += "   ·   " + (game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   var held = game.shown_res(t)
-  if held and not previewing and show.res: caption += "   ·   " + held
-  elif not held and not previewing and show.res and placing == "": for ore in game.Works.buried(game, hovered): caption += "   ·   " + ore
+  if held and show.res: caption += "   ·   " + held
+  elif show.res and placing == "": for ore in game.Works.buried(game, hovered): caption += "   ·   " + ore
   var herd = game.beast_at(hovered) if hovered in game.p.vision else null
-  if herd: caption = "%s   ·   %d%% health   ·   %s" % [game.Hordes.title(herd), 100 * herd.hp / game.Wildlife.full(herd), {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people", "raid": "raids and burns", "camp": "sends out raiders"}[game.Wildlife.KINDS[herd.kind][5]]]
+  var beast = ""
+  if herd: beast = "%s   ·   %d%% health   ·   %s" % [game.Hordes.title(herd), 100 * herd.hp / game.Wildlife.full(herd), {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people", "raid": "raids and burns", "camp": "sends out raiders"}[game.Wildlife.KINDS[herd.kind][5]]]
   var offset = Vector2(0, 40)
   if previewing:
    if hovered in game.world.tiles[mover.at].adj: caption += "   ·   %d MP" % game.move_cost(mover, mover.at, hovered)
-   var res = game.shown_res(t)
-   if res and show.res and not t.cooldown and globe.range_now < 14: caption += "   ·   " + res
    var delta = globe.screen(hovered, 0.08) - globe.screen(mover.at, 0.08)
    offset = Vector2(0, 44 if delta.y >= 0 else -44)
+  # Near the foot of the screen there is only room above the pointer.
+  if last_mouse.y > 690: offset.y = -44
   var box = tag(last_mouse + offset, caption, ui.TEXT, 14)
   # Under the panels of an open city there is no label to hang the rest from.
   if box == null: box = Rect2(last_mouse + offset, Vector2.ZERO)
+  if beast:
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), beast, Color("ffb09a"), 13)
+   if more: box = more
+  # On the settling lens, whether a settlement can stand here and why not.
+  if ground.has(hovered) and not previewing:
+   var why = game.settle_why(hovered)
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Open to a settlement" + ("   ·   fresh water at hand" if ground[hovered][1] else ""), Color("ff9783") if why else ui.SEA, 13)
+   if more: box = more
   var fate = verdict(path if previewing else [])
   var said_from = 0
   if fate and fate.size() > 2:

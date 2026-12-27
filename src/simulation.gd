@@ -3926,6 +3926,7 @@ func settle_check(s, tile = -1):
  var name = s.at
  if s.to: return "Still under way"
  if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"]: return "Nowhere to land here"
+ if not surface_open(p, name): return "Send a probe to %s first" % name
  # Settlers go down only where a station of yours already circles.
  if not Realms.station_at(p, name): return "Establish an orbital station over %s first" % name
  var giant = Realms.kind(self, "planetary", name) in ["Gas giant", "Ice giant"]
@@ -4052,10 +4053,11 @@ func born_alive(name):
 func breathable(f, name): return made(f, name).Air > -2 if born_alive(name) else made(f, name).Air >= 2
 func greened(f, name): return born_alive(name) or made(f, name).Air >= 2 and made(f, name).Water >= 1 and made(f, name).Life != ""
 func settled(f, name): return f.space.sites.get(name, "") == "Colony" or not f.get("space", {}).get("worlds", {}).get(name, {}).get("habitats", []).is_empty() or not sky_of(name).own and f.stars.colonies.has(star_of(name))
-## Whether the ground of another world can be visited: once a probe has looked at it, or people of yours live there.
+## Whether the ground of another world can be visited: only once a probe has looked at it. A station overhead is not enough.
+## Where people of yours live already, one has.
 func surface_open(f, name):
  if Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"]: return false
- return f.space.probed.has(name) or Realms.station_at(f, name) or settled(f, name)
+ return f.space.probed.has(name) or not outposts(f, name).is_empty()
 
 func engineer_check(name, k, pick): return Terraform.global_check(self, p, name, k, pick)
 func engineer(name, k, pick): return Terraform.begin_global(self, p, name, k, pick)
@@ -4772,7 +4774,8 @@ func load_game(slot = "campaign"):
 
 ## What older campaigns called things that have another name now, or none.
 const RENAMED = {"Shieldmen": "Swordsmen", "Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Bronze Guard": "Spearmen", "Spearman": "Spearmen", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
-const PEOPLE_GONE = ["Hammurabi"]
+## Great people an older campaign may still hold. The prophets of the Stone Age left in 0.48.
+const PEOPLE_GONE = ["Hammurabi", "Shaman of Hilazon", "Shaman of Dürrenberg", "Mother of Çatalhöyük"]
 func apply_state(a):
  reset_routes()
  if not a is Array or a.size() not in [16, 17, 18, 19, 20, 21, 22, 23] or a[0] not in [2, 3, 4, 5]: return false
@@ -4887,7 +4890,9 @@ func apply_state(a):
  for k in PEOPLE_GONE:
   legends.erase(k)
   units = units.filter(func(u): return u.get("person", "") != k)
-  for f in players: for list in ["people", "claims", "heroes", "passed"]: f.get(list, []).erase(k)
+  for f in players:
+   for list in ["people", "claims", "heroes", "passed", "deeds"]: if f.has(list): f[list].erase(k)
+   if f.get("quest", {}).get("deeds", {}).get("k", "") == k: f.quest.erase("deeds")
  for c in cities:
   c.job = Lines.GONE.get(c.job, RENAMED.get(c.job, c.job))
   c.queue = c.get("queue", []).map(func(k): return Lines.GONE.get(k, RENAMED.get(k, k)))

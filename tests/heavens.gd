@@ -89,11 +89,12 @@ func run():
 	for k in G.POOL: check(app.sim.Gifts.words("GOVERNORS", k) != "" and (not H.KIN.has(k) or ResourceLoader.exists("res://art/people/governor_%s.webp" % k.to_lower().replace(" ", "_"))), "governor " + k)
 	for t in [sim.GOVS, sim.POLICIES]: for k in t: check(sim.lore.nodes.has(t[k][0]) and sim.Gifts.words("GOVS" if t == sim.GOVS else "POLICIES", k) != "", "row " + k)
 	check(H.earned(sim, p, "places:3") and not H.earned(sim, p, "places:300"), "deeds count")
-	for k in ["Brother Anselm Oyelaran", "Seer Amaranth", "Last Prophet Ilhan"]:
+	# The Space Era brings two prophets.
+	for k in ["Brother Anselm Oyelaran", "Seer Amaranth"]:
 		sim.Greats.claim(sim, p, k)
 		check(sim.units.any(func(u): return u.get("person", "") == k), "stands on the map " + k)
 		check(sim.use_person(k) == "", "prophet acts")
-	check(p.faith != "" and p.belief.size() == 3, "one faith of three beliefs")
+	check(p.faith != "" and p.belief.size() == 2, "one faith of two beliefs")
 	s.souls[at] = 100.0
 	check(H.faithful(p, at) and H.followers(sim, p) >= 9, "worlds follow it")
 	# One museum: an artist's works fill cities first, then halls on other worlds.

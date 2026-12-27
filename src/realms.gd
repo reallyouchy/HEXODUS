@@ -2,7 +2,8 @@ extends RefCounted
 ## The three ages beyond the planet. Each has its own map, currency, structures, projects and danger.
 ##  Planetary: orbits move, so routes lengthen and shorten. The star's light becomes Energy, and flares put it out.
 ##  Stellar:   systems are claimed within reach of a relay. Antimatter grows there, and raiders come for it.
-##  Galactic:  galaxies lie on filaments. Dark energy flows home only along open ones, and the Hush closes them.
+##  Galactic:  galaxies lie on filaments. Dark energy flows only along open ones, and the Hush closes them.
+##             Like electricity it is made and drawn each turn and never kept.
 const SCALES = {
 "planetary": ["Planetary age", "Energy", "Orbit", "Collect the light of your star, mine the belt and move your people off one world."],
 "stellar": ["Stellar age", "Antimatter", "Space", "Claim systems within reach of a relay and hold them against raiders."],
@@ -74,18 +75,18 @@ const STRUCTURES = {
 "Library of suns": ["stellar", "Superintelligent Systems", 9, 36, ["Star cluster"], {"sch": 26}, "Wonder   ·   a book kept in the flicker of a thousand stars: +26 science", "Library"],
 "Horizon city": ["stellar", "Black Hole Singularity", 12, 46, ["Black hole"], {"prod": 18, "Antimatter": 6}, "Wonder   ·   a city at the edge of a black hole, where a day outlasts a year outside: +18 production and +6 antimatter", "Palace"],
 "Painted nebula": ["stellar", "Space Navigation", 7, 28, ["Nebula"], {"culture": 14}, "Wonder   ·   a cloud of light years shaped into a picture: +14 influence", "Painted nebula"],
-"Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy. Craft step from gate to gate in 1 turn", "Launch pad"],
-"Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy while a path home is open", "Black hole weapon"],
+"Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy. Each charted galaxy joined to home gives 1 a turn. Craft step from gate to gate in 1 turn", "Launch pad"],
+"Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy a turn while a path home is open", "Black hole weapon"],
 "Galactic shipyard": ["galactic", "Black Hole Singularity", 5, 8, ["Galaxy"], {"Components": 2}, "+2 components. Lays down the great ships and the galaxy breaker, and mends them", "Spaceport"],
 "Void bastion": ["galactic", "Dark Energy", 6, 12, ["Galaxy"], {}, "Guards this galaxy: strength 280, and fights beside your fleets", "Missile silo"],
 "Beacon": ["galactic", "Space Navigation", 4, 12, ["Galaxy"], {}, "The Hush cannot take this cluster", "Satellite"],
 "Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 science while a path home is open", "Library"],
-"Quasar tap": ["galactic", "Stellar Megastructures", 7, 14, ["Galaxy"], {"Dark energy": 8}, "+8 dark energy while a path home is open", "Power"],
+"Quasar tap": ["galactic", "Stellar Megastructures", 7, 14, ["Galaxy"], {"Dark energy": 8}, "+8 dark energy a turn while a path home is open", "Power"],
 "Galactic bazaar": ["galactic", "Galactic Charter", 5, 10, ["Galaxy"], {"Gold": 24}, "+24 gold while a path home is open", "Market"],
 "Cradle worlds": ["galactic", "Black Hole Singularity", 6, 12, ["Galaxy"], {"food": 12}, "Room for 30 more residents, and +12 food while a path home is open", "Palace"],
 "Void shield": ["galactic", "Dark Energy", 6, 14, ["Galaxy"], {}, "Quasars, collisions and dark tides do a third of the harm here", "Orbit"],
 "Crown of stars": ["galactic", "Universal Law", 16, 60, ["Galaxy"], {"prod": 40, "culture": 12}, "Wonder   ·   a thousand suns set in a ring: +40 production and +12 influence", "Star ark"],
-"Cosmic loom": ["galactic", "Technological Singularity", 18, 70, ["Galaxy"], {"Dark energy": 12}, "Wonder   ·   mends the web itself: the Hush can close no cluster within two filaments of it. +12 dark energy", "Orbit"],
+"Cosmic loom": ["galactic", "Technological Singularity", 18, 70, ["Galaxy"], {"Dark energy": 12}, "Wonder   ·   mends the web itself: the Hush can close no cluster within two filaments of it. +12 dark energy a turn", "Orbit"],
 "Choir of galaxies": ["galactic", "Universal Consciousness", 14, 60, ["Galaxy"], {"culture": 30, "sch": 20}, "Wonder   ·   every mind in a galaxy singing one note: +30 influence and +20 science", "Choir of galaxies"]}
 
 ## name: [scale, discovery, components, realm currency, kinds, turns, what comes home, text, repeats]
@@ -105,7 +106,7 @@ const PROJECTS = {
 "Great peace": ["stellar", "Galactic Charter", 4, 24, ["Star", "Binary"], 8, {"peace": 1, "culture": 40}, "Ends raids for good, +10 relations with every polity", false],
 "Rogue world hunt": ["stellar", "Dark Energy", 3, 6, ["Star", "Binary", "Neutron star", "Black hole"], 7, {"Antimatter": 14, "culture": 10}, "Finds a world without a sun and mines it: 14 antimatter, +10 culture", true],
 "Star fair": ["stellar", "Space Navigation", 3, 8, ["Star", "Binary", "Star cluster"], 6, {"fair": 6, "Gold": 40}, "Every people you have met sends its best: +40 gold and +6 relations with all of them", true],
-"Star drift survey": ["galactic", "Dark Energy", 4, 6, ["Galaxy"], 6, {"Dark energy": 20, "culture": 15}, "Maps what nobody can see: 20 dark energy, +15 culture", true],
+"Star drift survey": ["galactic", "Dark Energy", 4, 6, ["Galaxy"], 6, {"Antimatter": 14, "culture": 15}, "Maps what nobody can see: 14 antimatter, +15 culture", true],
 "Lantern": ["galactic", "Dark Energy", 3, 12, ["Galaxy"], 4, {"dispel": 1}, "Drives the Hush from this cluster", true],
 "Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
 
@@ -143,7 +144,7 @@ static func taken(sim, k):
  return -1
 
 static func state(f):
- if not f.has("realm"): f.realm = {"Energy": 6.0, "Dark energy": 0.0, "built": {}, "fleet": [], "work": [], "done": [], "claims": {}, "hush": [], "raid": {}, "storm": -99}
+ if not f.has("realm"): f.realm = {"Energy": 6.0, "built": {}, "fleet": [], "work": [], "done": [], "claims": {}, "hush": [], "raid": {}, "storm": -99}
  if f.realm.has("Antimatter"):
   f.stock.Antimatter = f.stock.get("Antimatter", 0) + int(f.realm.Antimatter)
   f.realm.erase("Antimatter")
@@ -151,28 +152,30 @@ static func state(f):
 
 # ---- stores. Every place keeps its own, and only a supply line carries anything from one to another.
 
+## Electricity and dark energy are not kept anywhere. What is spare this turn may be used anywhere, and is gone next turn.
 const CHARGE = ["Energy", "Dark energy"]
 const LOAD = 8
-## The home world by any of its names. What lies there is what its cities hold, and the charge in its batteries.
+## The home world by any of its names. What lies there is what its cities hold, and nothing else.
 static func home(sim, place): return place in [sim.system.bodies[2].name, sim.galaxy.systems[sim.galaxy.home].name, "Home galaxy"]
 
 static func purse(sim, f, m, place = "Home galaxy"):
  var r = state(f)
- # Electricity is not kept anywhere. What is spare this turn may be used anywhere, and is gone next turn.
- if m == "Energy":
-  var pw = grid(sim, f)
-  var used = r.get("drawn", [-1, 0.0])
-  return maxf(0.0, pw[0] - pw[1] - (used[1] if used[0] == sim.turn else 0.0))
- if home(sim, place): return r[m] if m in CHARGE else f.stock.get(m, 0)
+ if m in CHARGE:
+  var pw = lines(sim, f, m)
+  return maxf(0.0, pw[0] - pw[1] - spent(sim, f, m))
+ if home(sim, place): return f.stock.get(m, 0)
  return r.get("stores", {}).get(place, {}).get(m, 0)
+
+## What has been used of either this turn, beyond what the works draw.
+const SPENT = {"Energy": "drawn", "Dark energy": "darkened"}
+static func spent(sim, f, m):
+ var used = state(f).get(SPENT[m], [-1, 0.0])
+ return used[1] if used[0] == sim.turn else 0.0
 
 static func put(sim, f, place, m, n):
  var r = state(f)
- if m == "Energy": return
+ if m in CHARGE: return
  if home(sim, place):
-  if m in CHARGE:
-   r[m] = minf(999.0, r[m] + n)
-   return
   # Whole units only in the cities. What is left over waits for the next load.
   if not r.has("crumbs"): r.crumbs = {}
   var all = r.crumbs.get(m, 0.0) + n
@@ -185,22 +188,18 @@ static func put(sim, f, place, m, n):
 
 static func charge(sim, f, m, n, place = "Home galaxy"):
  if n <= 0: return
- if m == "Energy":
-  var r = state(f)
-  var used = r.get("drawn", [-1, 0.0])
-  r.drawn = [sim.turn, (used[1] if used[0] == sim.turn else 0.0) + n]
+ if m in CHARGE:
+  state(f)[SPENT[m]] = [sim.turn, spent(sim, f, m) + n]
   return
- if home(sim, place):
-  if m in CHARGE: state(f)[m] -= n
-  else: sim.spend(f, m, n)
+ if home(sim, place): sim.spend(f, m, n)
  else: state(f).stores[place][m] -= n
 
 ## What lies in a place, fullest first.
 static func lying(sim, f, place):
  var out = {}
- var keys = ["Components", "Helium-3", "Antimatter", "Dark energy", "Iron", "Copper", "Steel", "Aluminium", "Uranium"]
+ var keys = ["Components", "Helium-3", "Antimatter", "Iron", "Copper", "Steel", "Aluminium", "Uranium"]
  for m in keys + state(f).get("stores", {}).get(place, {}).keys():
-  if m == "Energy": continue
+  if m in CHARGE: continue
   var n = purse(sim, f, m, place)
   if n >= 1.0 and not out.has(m): out[m] = int(n)
  return out
@@ -288,7 +287,7 @@ static func cargo(sim, f, a, b, want = ""):
   var n = lies[m]
   # Supplies go out until both ends hold the same. Ores and gases go home whole.
   if m in ["Energy", "Components"] or not home(sim, b): n = int((n - purse(sim, f, m, b)) / 2.0)
-  if home(sim, a) and m not in ["Energy", "Components", "Helium-3", "Antimatter", "Dark energy"]: continue
+  if home(sim, a) and m not in ["Energy", "Components", "Helium-3", "Antimatter"]: continue
   if n >= 1: spare.append([mini(LOAD, n), m])
  spare.sort_custom(func(x, y): return x[0] > y[0])
  for e in spare.slice(0, HOLD): out[e[1]] = e[0]
@@ -445,6 +444,7 @@ static func establish_check(sim, f, s):
  if home(sim, s.at) and s.scale != "planetary": return "Your home needs no station"
  if station_at(f, s.at): return "A station of yours is already here"
  if kind(sim, s.scale, s.at) in ["", "Void", "Ruins"]: return "Nothing here to orbit"
+ if kind(sim, s.scale, s.at) != "Star" and not probed(sim, f, s.scale, s.at): return "Send a probe here first"
  if s.scale == "planetary" and s.at == "Star" and sim.sky_of(s.at).own: return "The home star is worked from the home world"
  for o in sim.players: if o.id != f.id and o.id in f.war and sim.Armada.holds(sim, o, s.scale, s.at): return "%s holds this place, and you are at war" % sim.label(o.id)
  return ""
@@ -454,12 +454,6 @@ static func establish(sim, f, s):
  var why = establish_check(sim, f, s)
  if why: return why
  stations(f)[s.at] = sim.turn
- match s.scale:
-  "planetary": f.space.probed[s.at] = true
-  "stellar": f.stars.probed[s.at] = true
-  _:
-   if not f.stars.has("charted"): f.stars.charted = {}
-   if not f.stars.charted.has(s.at): f.stars.charted[s.at] = sim.turn
  state(f).fleet.erase(s)
  sim.log_event(f.id, "%s established at %s" % [sim.title(s.unit.kind), s.at])
  return ""
@@ -494,14 +488,38 @@ static func bill(sim, k):
  var row = costs(sim, k)
  var out = {}
  if row[2]: out["Components"] = row[2]
- # Out among the worlds a work draws electricity each turn instead of paying it once.
- if row[3] and money(row[0]) != "Energy": out[money(row[0])] = row[3]
+ # A work draws electricity or dark energy each turn instead of paying it once.
+ if row[3] and money(row[0]) not in CHARGE: out[money(row[0])] = row[3]
  return out
 
-## Electricity a turn, as [made, drawn]. Collectors and works make it; every other work of the planetary age draws it.
+## What a work draws each turn: electricity in the planetary age, dark energy in the galactic, unless it makes the same itself.
 static func draw(k):
- var row = STRUCTURES[k]
- return 0 if row[0] != "planetary" or row[5].has("Energy") else ceili(row[3] / 4.0)
+ var row = costs(null, k)
+ if PROJECTS.has(k): return ceili(row[3] / 4.0) if row[0] == "galactic" else 0
+ return 0 if money(row[0]) not in CHARGE or row[5].has(money(row[0])) else ceili(row[3] / 4.0)
+## [made, drawn] of either in a turn.
+static func lines(sim, f, m): return dark(sim, f) if m == "Dark energy" else grid(sim, f)
+
+## Dark energy a turn, as [made, drawn]. Whatever makes it has to be joined to home by open filaments. A great project of
+## the galactic age draws it for as long as it is under way.
+static func dark(sim, f):
+ if not f.has("realm") or not open(sim, f, "galactic"): return [0, 0]
+ var r = f.realm
+ var made = 0.0
+ var drawn = 0
+ var net = network(sim, f)
+ for place in r.built:
+  if still(sim, f, place): continue
+  for k in r.built[place]:
+   if STRUCTURES[k][0] != "galactic": continue
+   if net.has(node_of(sim, place)): made += STRUCTURES[k][5].get("Dark energy", 0)
+   drawn += draw(k)
+ for j in r.get("yard", []) + r.work: if j.due >= 0 and PROJECTS.has(j.kind): drawn += draw(j.kind)
+ for k in f.stars.get("charted", {}): if net.has(node_of(sim, k)): made += 1.0
+ for e in sim.Townships.places(sim, f): if e[0] == "galactic" and net.has(node_of(sim, e[1])): made += sim.Townships.makes(sim, f, e[0], e[1]).get("Dark energy", 0.0)
+ return [int(made + sim.Starfolk.yields(sim, f, "Dark energy") + sim.Heavens.yields(sim, f, "Dark energy") + sim.Finds.yields(sim, f, "Dark energy")), drawn]
+
+## Electricity a turn, as [made, drawn]. Collectors and works make it; every other work of the planetary age draws it.
 static func grid(sim, f):
  if not f.has("realm") or not sim.Projects.spacefaring(f): return [0, 0]
  var r = f.realm
@@ -511,7 +529,7 @@ static func grid(sim, f):
   if still(sim, f, place): continue
   for k in r.built[place]:
    made += STRUCTURES[k][5].get("Energy", 0)
-   drawn += draw(k)
+   if STRUCTURES[k][0] == "planetary": drawn += draw(k)
  # Each sky dome on another world draws 2 a turn.
  for place in f.get("space", {}).get("worlds", {}): drawn += 2 * sim.Terraform.domes(sim, f, place).size()
  made += sim.Townships.yields(sim, f, "Energy") + sim.Starfolk.yields(sim, f, "Energy") + sim.Heavens.yields(sim, f, "Energy") + sim.Finds.yields(sim, f, "Energy")
@@ -519,15 +537,16 @@ static func grid(sim, f):
  if sim.turn - r.get("storm", -99) < 3: made = 0.0
  return [int(made), drawn]
 ## The share of its work a work that draws power can do: all of it while there is enough, less when there is not.
-static func powered(sim, f):
- var pw = grid(sim, f)
+static func powered(sim, f, m = "Energy"):
+ var pw = lines(sim, f, m)
  return 1.0 if pw[1] <= pw[0] else float(pw[0]) / pw[1]
 
 static func dues(sim, f, k, place):
  var due = bill(sim, k)
+ if PROJECTS.has(k) and draw(k) > purse(sim, f, "Dark energy"): return "Needs %d dark energy a turn to spare, has %d" % [draw(k), int(purse(sim, f, "Dark energy"))]
  for m in due:
   var got = purse(sim, f, m, place)
-  if got < due[m]: return "Needs %d %s here, has %d" % [due[m], m.to_lower(), int(got)]
+  if got < due[m]: return "Needs %d %s, has %d" % [due[m], "spare " + {"Energy": "electricity"}.get(m, m.to_lower()) + " this turn" if m in CHARGE else m.to_lower() + " here", int(got)]
  return ""
 
 static func pay(sim, f, k, place):
@@ -994,18 +1013,20 @@ static func beacons(sim, f):
 
 # ---- turns
 
-## What the realms send home, credited to the capital: "food", "prod" or "sch".
+## What the realms send home, credited to the capital: "food", "prod" or "sch". Works short of power do less.
 static func yields(sim, f, key):
  if not f.has("realm"): return 0
  var total = 0
  var net = null
+ var share = {}
  for place in f.realm.built:
   if still(sim, f, place): continue
   for k in f.realm.built[place]:
    var n = STRUCTURES[k][5].get(key, 0)
    if n and draw(k) > 0:
-    if net == null: net = network(sim, f) if open(sim, f, "galactic") else {}
-    n = n * powered(sim, f)
+    var m = money(STRUCTURES[k][0])
+    if not share.has(m): share[m] = powered(sim, f, m)
+    n = n * share[m]
    if n and STRUCTURES[k][0] == "galactic":
     if net == null: net = network(sim, f)
     if not net.has(node_of(sim, place)): n = 0
@@ -1015,13 +1036,11 @@ static func yields(sim, f, key):
 static func income(sim, f):
  var out = {"Energy": 0.0, "Antimatter": 0.0, "Dark energy": 0.0}
  var r = state(f)
- for m in ["Antimatter", "Dark energy"]: out[m] += yields(sim, f, m)
- var pw = grid(sim, f)
- out.Energy = pw[0] - pw[1]
+ out.Antimatter += yields(sim, f, "Antimatter")
+ for m in CHARGE:
+  var pw = lines(sim, f, m)
+  out[m] = pw[0] - pw[1]
  if open(sim, f, "stellar"): out.Antimatter += 1.0 + 0.5 * (r.claims.size() + r.get("stations", {}).keys().filter(func(k): return sim.galaxy.find(k) >= 0).size())
- if open(sim, f, "galactic"):
-  var net = network(sim, f)
-  for k in f.stars.get("charted", {}): if net.has(node_of(sim, k)): out["Dark energy"] += 1.0
  return out
 
 static func turn(sim, f):
@@ -1029,24 +1048,23 @@ static func turn(sim, f):
  var r = state(f)
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, f.id, "realms"])
- var dark = sim.turn - r.storm < 3
  var here = sim.system.bodies[2].name
  if open(sim, f, "stellar"):
   put(sim, f, here, "Antimatter", 1.0)
   for k in r.claims.keys() + r.get("stations", {}).keys(): if sim.galaxy.find(k) >= 0 and not r.raid.has(k): put(sim, f, k, "Antimatter", 0.5)
  var net = network(sim, f) if open(sim, f, "galactic") else {}
- for k in f.stars.get("charted", {}): if net.has(node_of(sim, k)): put(sim, f, here, "Dark energy", 1.0)
+ # What each work can do with the power there is, worked out once for the turn.
+ var share = {}
+ for m in CHARGE: share[m] = powered(sim, f, m)
  # What a work makes lies where it stands. Only filaments carry by themselves.
  for place in r.built: if not still(sim, f, place): for k in r.built[place]: for g in STRUCTURES[k][5]:
-  if g in ["food", "prod", "sch"] or g == "Energy" and dark: continue
-  if g in ["Gold", "culture"]:
-   if STRUCTURES[k][0] == "galactic" and not net.has(node_of(sim, place)): continue
-   if g == "Gold": sim.gain(f, "Gold", STRUCTURES[k][5][g])
-   else: sim.honor(f, STRUCTURES[k][5][g])
-   continue
-  if STRUCTURES[k][0] != "galactic": put(sim, f, place, g, STRUCTURES[k][5][g] * (powered(sim, f) if draw(k) > 0 else 1.0))
-  elif net.has(node_of(sim, place)): put(sim, f, here, g, STRUCTURES[k][5][g])
- for k in sim.Doom.ruins(sim): if sim.Doom.ruin(sim, k) == "Ignited" and sim.Doom.ruins(sim)[k].by == f.id: put(sim, f, k, "Energy", 8)
+  if g in ["food", "prod", "sch"] + CHARGE: continue
+  var far = STRUCTURES[k][0] == "galactic"
+  if far and not net.has(node_of(sim, place)): continue
+  var n = STRUCTURES[k][5][g] * (share[money(STRUCTURES[k][0])] if draw(k) > 0 else 1.0)
+  if g == "Gold": sim.gain(f, "Gold", roundi(n))
+  elif g == "culture": sim.honor(f, roundi(n))
+  else: put(sim, f, here if far else place, g, n)
  sim.Townships.turn(sim, f)
  sim.Heavens.turn(sim, f)
  sim.Finds.turn(sim, f)

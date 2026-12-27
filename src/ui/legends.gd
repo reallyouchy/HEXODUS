@@ -30,6 +30,13 @@ static func seek(app, group, k):
  if not why: app.sfx("discover")
  app.rebuild()
 
+## A quest is an offer, not a duty.
+static func leave(app, group):
+ var k = app.sim.Greats.drop(app.sim, app.sim.p, group)
+ if k: app.toast("Quest cancelled   ·   " + k)
+ app.sfx("tap")
+ app.rebuild()
+
 const CARD = 236
 ## The row can be sorted so that one kind of great person comes first.
 const SORTS = ["Any type", "Prophet", "Artist", "Scientist", "Engineer", "Merchant", "General", "Admiral", "Writer", "Musician", "Explorer"]
@@ -61,7 +68,7 @@ static func people(app, d):
   return sim.BORN[x] < sim.BORN[y])
  var a = ui.strip(d, 34, 132, 992, 536, maxi(1, keys.size()) * CARD - 12)
  var era = sim.era_of(p.age)
- ui.txt(d, "%s Era   ·   %s" % [sim.ERAS[era][0], "your quest: " + now if now else "choose one to seek"], 244, 84, 586, 34, 15, ui.GOLD)
+ ui.txt(d, "%s Era   ·   %s" % [sim.ERAS[era][0], "your quest: " + now if now else "seek one if you like"], 244, 84, 586, 34, 15, ui.GOLD)
  if not keys: ui.txt(a, "Great people come with the %s Age" % sim.AGES[sim.ERAS[1][1]] if era == 0 else "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
  var first = -1
  for j in keys.size():
@@ -99,7 +106,9 @@ static func people(app, d):
    ui.btn(b, "Claim", 12, 462, 98, 40, app.welcome_person.bind(k), 1, k + " joins your people")
    ui.btn(b, "Pass" + (" +%d" % gold if gold else ""), 114, 462, 98, 40, app.pass_person.bind(k), 0, "Let them go. Any other people may earn them" + ("  ·  +%d gold" % gold if gold else ""), 15)
   elif mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 462, CARD - 40, 40, app.use_person.bind(k), 1)
-  elif k == now: ui.txt(b, "Your quest", 12, 466, CARD - 36, 30, 15, ui.GOLD, true, 1)
+  elif k == now:
+   ui.txt(b, "Your quest", 12, 466, 88, 32, 15, ui.GOLD, true)
+   ui.btn(b, "Cancel", 114, 462, 98, 40, leave.bind(app, "deeds"), 5, "Give up this quest. Steps already done are kept if you take it up again", 15)
   elif not mine and not why: ui.btn(b, "Seek", 14, 462, CARD - 40, 40, seek.bind(app, "deeds", k), 1 if not now else 0, "Follow this quest" + (" instead of " + now if now else ""))
   else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else why), 12, 466, CARD - 36, 30, 15 if why.length() < 26 else 13, ui.SEA if mine else ui.MUTED, false, 1, true)
 

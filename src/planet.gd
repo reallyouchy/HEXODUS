@@ -2493,11 +2493,17 @@ func reign(climes):
 
 ## A giant has no ground: its face is a deck of clouds in bands from pole to pole, flat enough for cities to float over.
 const DECK = ["Frost", "Ice sheet", "Frost"]
+const STORM = "Great storm"
+## Where the great storms of a giant stand, as [middle, width], and how far its bands wander, for the look of the clouds.
+var whirls = []
+var wander = null
 func cloud_deck():
  var wave = noise(2.2, 4417, 2)
  var boil = noise(6.0, 9127, 3)
  # A few great storms, each a raised whirl of cloud over the deck round it.
  var storms = []
+ whirls = storms
+ wander = wave
  for k in 3 + rand.randi() % 3: storms.append([tiles[rand.randi() % tiles.size()].p, rand.randf_range(0.12, 0.3)])
  for i in tiles.size():
   var t = tiles[i]
@@ -2505,11 +2511,13 @@ func cloud_deck():
   t.water = false
   t.kind = "Plains"
   t.bio = DECK[posmod(int(floor(band)), 3)]
+  t.deck = "Cloud deck"
   # The bright zones stand high and the dark belts lie low, with towers of cloud boiling up along their edges.
   var zone = 0.5 + 0.5 * cos(band * PI)
   var lift = 0.03 + 0.06 * zone + 0.035 * absf(boil.get_noise_3dv(t.p))
   for e in storms:
    var d = t.p.distance_to(e[0])
+   if d < e[1]: t.deck = STORM
    if d < e[1]: lift += 0.09 * (1.0 - d / e[1]) * (1.0 - d / e[1])
   t.base = lift
   t.rug = 0.0

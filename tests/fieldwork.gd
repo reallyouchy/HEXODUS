@@ -58,6 +58,7 @@ func run():
 	app.open("Menu")
 	app.close()
 	app.open_solar()
+	app.sim.p.space.probed["Moon"]=true
 	app.open_surface("Moon")
 	assert(not app.surface.horizon)
 	app.close_surface()

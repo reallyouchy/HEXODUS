@@ -136,7 +136,7 @@ static func deal(app, s, place):
    ui.txt(d, ("Gold and knowledge" if plan.with else "Coin of the free port") if j and (plan.with or R.port_at(sim, place)) else ("Goods for their market" if R.port_at(sim, place) else "Nothing to spare yet"), 112, 62 + 30 * j, 206, 24, 13, ui.TEXT)
   var x = 112
   for m in load_:
-   ui.icon(d, {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}.get(m, "res/" + m), x, 60 + 30 * j, 22).tooltip_text = m
+   ui.icon(d, "res/" + m, x, 60 + 30 * j, 22).tooltip_text = m
    ui.txt(d, str(int(load_[m])), x + 27, 62 + 30 * j, 60, 24, 14, ui.PALE)
    x += 70
  ui.block(d, 14, 126, 302, 1, ui.LINE)
@@ -396,10 +396,10 @@ static func produce(app, d, scale, place, missions, tall):
    var why = R.buy_check(sim, f, k, place, scale) if cash else R.any_check(sim, f, k, place, scale)
    var poor = R.dues(sim, f, k, place) if why == "" else ""
    var spec = A.spec(sim, k) if not R.STRUCTURES.has(k) and not R.PROJECTS.has(k) else []
-   var gives = (row[6] + ("   ·   draws %d electricity a turn" % R.draw(k) if R.draw(k) else "")) if R.STRUCTURES.has(k) else (row[7] if R.PROJECTS.has(k) else ({"Merchant": "Trades between places", "Settler": "Founds a town on another world, or settles a star"}[k] if k in ["Merchant", "Settler"] else (spec[9] if A.civilian(sim, k) and spec.size() > 9 and spec[2] == 0 else (("Strength %d · range %d · speed %d" % [spec[2], spec[3], spec[4]] if spec[2] else "") + (("   ·   " if spec[2] else "") + spec[9] if spec.size() > 9 else "")))))
+   var gives = (row[6] + ("   ·   draws %d %s a turn" % [R.draw(k), {"Energy": "electricity"}.get(R.money(scale), R.money(scale).to_lower())] if R.draw(k) else "")) if R.STRUCTURES.has(k) else (row[7] + ("   ·   draws %d dark energy a turn while under way" % R.draw(k) if R.draw(k) else "") if R.PROJECTS.has(k) else ({"Merchant": "Trades between places", "Settler": "Founds a town on another world, or settles a star"}[k] if k in ["Merchant", "Settler"] else (spec[9] if A.civilian(sim, k) and spec.size() > 9 and spec[2] == 0 else (("Strength %d · range %d · speed %d" % [spec[2], spec[3], spec[4]] if spec[2] else "") + (("   ·   " if spec[2] else "") + spec[9] if spec.size() > 9 else "")))))
    if A.weapon(sim, k): gives += ". Fires beside a warship or a battery" + ("" if sim.Doom.ARMS[k][4] else ", and is used up")
    var act = Callable() if why else (app.realm_buy if cash else (app.realm_build if R.STRUCTURES.has(k) else (app.realm_begin if R.PROJECTS.has(k) else app.realm_ship))).bind(k)
-   var tip = title(sim, k) + "\n" + gives + ("\n" + why if why else ("\n" + poor + ". It waits in the queue until a merchant brings the rest" if poor else ""))
+   var tip = title(sim, k) + "\n" + gives + ("\n" + why if why else ("\n" + poor + ". It waits in the queue until there is enough" if poor else ""))
    var count = line.filter(func(j): return j.kind == k).size()
    var price = "%d gold" % R.gold(sim, f, k) if cash else "   ·   ".join(due.keys().map(func(m): return "%d %s" % [due[m], m.to_lower()]))
    var b = ui.btn(a, "", 4, ry, 258, 44, act, 3 if count else 0, tip)
@@ -416,7 +416,6 @@ static func produce(app, d, scale, place, missions, tall):
  a.custom_minimum_size.y = ry + 8
 
 static func title(sim, k): return sim.title(k) if sim.UNITS.has(k) else k
-const SIGNS = {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}
 static func mark(sim, k): return sim.Emblems.of(sim.Realms.STRUCTURES[k][7] if sim.Realms.STRUCTURES.has(k) else title(sim, k))
 
 ## What this place is, how its people live, what stands here and who lies overhead.
@@ -579,7 +578,7 @@ static func realm(app, a, scale, from):
  match scale:
   "planetary": say.call("%d planets settled   ·   %d works   ·   %d worlds surveyed   ·   %+d electricity a turn" % [R.counts(sim, f).planets, r.built.values().reduce(func(s, e): return s + e.size(), 0), f.space.probed.size(), R.income(sim, f).Energy], ui.TEXT, 40)
   "stellar": say.call("%d star systems settled   ·   %d stations   ·   %+.1f antimatter a turn" % [R.counts(sim, f).systems, R.stations(f).keys().filter(func(k): return sim.galaxy.find(k) >= 0).size(), R.income(sim, f).Antimatter], ui.TEXT, 40)
-  "galactic": say.call("%d of %d clusters joined to home by open filaments   ·   %+d dark energy a turn" % [R.network(sim, f).size(), sim.cosmos.nodes.size(), R.income(sim, f)["Dark energy"]], ui.TEXT, 40)
+  "galactic": say.call("%d of %d clusters joined to home by open filaments   ·   %d dark energy made a turn, %d drawn" % ([R.network(sim, f).size(), sim.cosmos.nodes.size()] + R.dark(sim, f)), ui.TEXT, 40)
  say.call("At home:  +%d food,  +%d production,  +%d science" % [R.yields(sim, f, "food"), R.yields(sim, f, "prod"), R.yields(sim, f, "sch")], ui.SEA, 24, 13)
  var far = sim.Aliens.exotics(sim, f)
  if far: say.call("Goods from other worlds: %s. Each brings 2 gold a turn and a little happiness to every city" % ", ".join(far), ui.SEA, 20 + 18 * ceili(far.size() / 2.0), 13)
@@ -602,7 +601,7 @@ static func realm(app, a, scale, from):
  at[0] += 6
  if scale == "galactic":
   say.call("HOW IT WORKS", ui.GOLD, 24, 13)
-  say.call("Chart galaxies, then raise filament gates. A gate opens its cluster and the filaments leading from it. Charted galaxies joined to home send dark energy. The Hush closes clusters one by one: beacons hold it off, the Lantern drives it back and the Rekindling ends it.", ui.TEXT, 150, 14)
+  say.call("Chart galaxies, then raise filament gates. A gate opens its cluster and the filaments leading from it. Every charted galaxy joined to home gives 1 dark energy a turn, and void wells and quasar taps give more. Like electricity, it powers your works each turn and cannot be stored: when they draw more than you make, all of them do less. The Hush closes clusters one by one: beacons hold it off, the Lantern drives it back and the Rekindling ends it.", ui.TEXT, 222, 14)
  if true:
   say.call("YOUR FLEETS", ui.GOLD, 24, 13)
   var ships = r.fleet.filter(func(s): return s.scale == scale)
@@ -645,7 +644,7 @@ static func right(app, place, scale = "planetary"):
   ui.txt(a, e[0], 4, y, 306, 20, 11, ui.GOLD)
   y += 24
   var lies = R.lying(sim, f, e[1])
-  if e[1] != place: for m in lies.keys(): if m not in ["Energy", "Components", "Helium-3", "Antimatter", "Dark energy"]: lies.erase(m)
+  if e[1] != place: for m in lies.keys(): if m not in ["Energy", "Components", "Helium-3", "Antimatter"]: lies.erase(m)
   if lies.is_empty():
    ui.txt(a, "Nothing yet. A merchant's route brings supplies.", 4, y, 306, 24, 13, ui.MUTED)
    y += 30
@@ -684,7 +683,7 @@ static func squares(app, a, lies, y, place):
  var keys = lies.keys()
  for i in keys.size():
   var m = keys[i]
-  Stores.square(app, a, i, y, {"Energy": "Power", "Components": "Workshop", "Dark energy": "Star"}.get(m, "res/" + m), str(int(lies[m])), "%s   ·   %d on %s" % [m, lies[m], place], Callable(), false).modulate = Color.WHITE
+  Stores.square(app, a, i, y, "res/" + m, str(int(lies[m])), "%s   ·   %d on %s" % [m, lies[m], place], Callable(), false).modulate = Color.WHITE
  return y + ceili(keys.size() / 5.0) * 66
 
 static func aboard(s):
@@ -792,7 +791,7 @@ static func fleet(app, scale):
  ui.txt(d, "Under way" if s.to else ("Acted" if s.get("spent", -1) == sim.turn else ("On guard" if s.get("guard", false) else "Ready")), 85, 48, 157, 23, 14, ui.SEA, false, 2)
  ui.meter(d, 16, 76, 226, s.unit.hp * 0.01, Color("93c487"))
  ui.txt(d, "Holds  %d of %d goods" % [R.LOAD, R.HOLD] if trader else ("One use" if arm and not sim.Doom.ARMS[s.unit.kind][4] else "Strength  %d" % R.might(sim, f, s)), 16, 88, 136, 25, 15)
- ui.txt(d, "Tank  %d" % s.get("tank", 0), 141, 88, 101, 25, 15, ui.TEXT, false, 2)
+ if s.scale == "stellar": ui.txt(d, "Tank  %d" % s.get("tank", 0), 141, 88, 101, 25, 15, ui.TEXT, false, 2)
  if s.to: ui.meter(d, 16, 120, 226, float(sim.turn - s.since) / maxf(1.0, s.due - s.since), ui.GOLD)
  ui.glyph(d, "Close", 821, 7, 33, 31, app.pick_fleet.bind(-1), "Deselect", 2, 16)
  ui.fit(ui.txt(d, words, 276, 7, 540, 30, 14, ui.MUTED), 540)

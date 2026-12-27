@@ -10,6 +10,7 @@ var globe
 var mini_mat = ShaderMaterial.new()
 var marks = {}
 var hovered = -1
+var looked_at = [Vector2(), Vector3(), 0]
 var boxes = {}
 var chart_of
 var party
@@ -39,7 +40,13 @@ func _process(_delta):
  visible = app.mode == "surface" and app.modal == "" and not app.cine
  if not visible: return
  var pt = get_global_mouse_position()
- hovered = -1 if app.over_hud(pt) else globe.pick(pt)
+ # Looked up again when the pointer or the view moves, and a few times a second besides, as the ground may have changed.
+ var view = Vector3(globe.lat, globe.lon, globe.range_now)
+ looked_at[2] += 1
+ if pt != looked_at[0] or not looked_at[1].is_equal_approx(view) or looked_at[2] % 15 == 0:
+  hovered = globe.pick(pt) if app.on_map(pt) else -1
+  looked_at[0] = pt
+  looked_at[1] = view
  queue_redraw()
 
 ## The settlers in hand stand on the tile they mean to settle, as they do at home.
@@ -118,15 +125,20 @@ func _draw():
    picture(sim.Emblems.of("Settler"), pos, 22, ui.PALE)
    draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
  var pt = get_global_mouse_position()
- if hovered < 0 or pt.y > 645 or pt.y < 140 or boxes.values().any(func(b): return b.grow(6).has_point(pt)): return
+ if hovered < 0 or hovered >= globe.w.tiles.size() or boxes.values().any(func(b): return b.grow(6).has_point(pt)): return
  var t = globe.w.tiles[hovered]
  if under_key != app.ground_key:
   under_key = app.ground_key
   under = sim.Terraform.cover(sim, sim.p, place)
  var had = sim.worlds(sim.p).get(place, {}).get("patch", {}).get(hovered, {})
- var words = t.kind + ("   ·   " + t.bio if t.bio != t.kind else "") + ("   ·   Sky dome" if had.get("dome", false) else ("   ·   Under a sky dome" if under.has(hovered) else ""))
+ # A giant has no ground to name, only its clouds and the storms in them.
+ var words = t.get("deck", t.kind + ("   ·   " + t.bio if t.bio != t.kind else ""))
+ if t.res and not t.get("deck", ""): words += "   ·   " + t.res
+ if t.has("natural_id"): words += "   ·   " + t.natural
+ words += ("   ·   Sky dome" if had.get("dome", false) else ("   ·   Under a sky dome" if under.has(hovered) else ""))
  for who in app.lands: if app.lands[who][0].has(hovered): words += "   ·   " + (sim.label(who) if who is int else who)
- var box = tag(pt + Vector2(0, 40), words, ui.LINE, ui.INK, [], 14, ui.TEXT)
+ for f in sim.players: if hovered in sim.outposts(f, place): words += "   ·   " + sim.outpost(f, place, hovered)
+ var box = tag(pt + Vector2(0, 40 if pt.y < 690 else -44), words, ui.LINE, ui.INK, [], 14, ui.TEXT)
  if app.shaping and not marks.has(hovered):
   var why = sim.region_check(place, app.shaping[0], app.shaping[1], hovered, app.surface.w if app.surface else null)
   tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Outside your land", ui.LINE, ui.INK, [], 13, Color("ff9783"))

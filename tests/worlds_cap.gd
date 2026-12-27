@@ -25,6 +25,7 @@ func _process(_d):
 				break
 		if body=="":body=app.WORLD_TYPES.keys()[0]
 		sim.p.space.sites[body]="Colony"
+		sim.p.space.probed[body]=true
 		for m in ["Aluminium","Energy"]:sim.Realms.put(sim,sim.p,body,m,200)
 		app.arrive()
 		app.open_solar()

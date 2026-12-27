@@ -38,6 +38,19 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.48.0
+
+- **Settling lens.** It is one of the lenses of the small map now, so you can look at it whenever you like. Settlers in hand still show it by themselves; hunter-gatherers no longer do. Point at a tile to read why nobody can settle there.
+- **Pointing at a tile.** The words always belong to the tile you see, close to mountains too, and follow every change without a move of the mouse. They name the settlement and whose land it is, and work near the edges of the screen, on other worlds and in every lens.
+- **Borders** end where unknown country begins and no longer show through the clouds.
+- **Units** that have acted and have no movement left are let go. One that can still be promoted or set out on a trade route stays in hand.
+- **Quests are yours to leave.** Cancel stands beside the great person or relic you seek. You need not seek one at all.
+- **No prophets in the Stone Age.** The first come in the Copper Age. In the Space Era you can win two, so a faith can still reach its last belief.
+- **Dark energy works like electricity.** Void wells, quasar taps and charted galaxies joined to home make so much a turn, and galactic works and projects draw on it every turn. It is never stored. Works that find too little stand still. Galactic craft need no fuel.
+- **Probe first.** You can go down to the surface of a world only after a probe has looked at it, or where you already have a town.
+- **Gas and ice giants** have banks of cloud, bands and turning storms instead of ground.
+- **Icons.** Components are a rocket, and hunter-gatherers a spear and basket.
+
 ## New in 0.47.0
 
 - **One fighting unit to a tile.** Move a unit onto one of its own kind and size to join them: two make a division, two divisions a corps, and a corps with a corps an army.

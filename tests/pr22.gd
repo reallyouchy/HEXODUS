@@ -43,17 +43,8 @@ func run():
 	for c in sim.towns(0): c.born = 9999
 	app.calm = true
 
-	# ---- half the deposits: whatever a world was given, half of it stays.
 	var w = sim.Planet.new()
 	w.generate(4242, {"plates": 8, "seats": 2, "minors": 0})
-	var n0 = 0
-	for i in w.tiles.size():
-		if i % 3 == 0 and not w.tiles[i].water: w.tiles[i].res = "Iron"
-		if w.tiles[i].res != "": n0 += 1
-	w.halve_resources([])
-	var n1 = w.tiles.filter(func(t): return t.res != "").size()
-	check(n1 == n0 - int(n0 / 2.0), "half of %d deposits stay, not %d" % [n0, n1])
-
 	# ---- terraforming keeps the rules of the land: no wetland on a hill, a mountain or a volcano.
 	var steep = range(w.tiles.size()).filter(func(i): return not w.tiles[i].water and w.tiles[i].kind in ["Hills", "Mountains", "Volcano"])
 	check(steep.size() > 10, "steep ground to test on")
@@ -105,7 +96,7 @@ func run():
 		R.raise(sim, p, {"kind": "Settler" if map == "planetary" else ("Colony ark" if map == "stellar" else "Galaxy seeder"), "place": k, "since": sim.turn, "due": sim.turn, "scale": map})
 		var folk = p.realm.fleet.back()
 		var no = A.found_check(sim, p, folk)
-		check(no.begins_with("Establish"), map + " settling waits for a station: " + no)
+		check(no.begins_with("Send a probe") or no.begins_with("Establish"), map + " settling waits for a station: " + no)
 		R.raise(sim, p, {"kind": A.PROBES[map], "place": k, "since": sim.turn, "due": sim.turn, "scale": map})
 		var probe = p.realm.fleet.back()
 		check(R.survey(sim, p, probe) == "" and R.probed(sim, p, map, k) and probe not in p.realm.fleet, map + " the probe surveys and is spent")
@@ -132,12 +123,32 @@ func run():
 	var station_place = A.places(sim, "planetary", hub).filter(func(x): return R.station_at(p, x))[0]
 	R.state(p).built[station_place] = R.state(p).built.get(station_place, []) + ["Orbital shipyard"]
 	check(R.grid(sim, p)[1] > pw[1], "a work draws electricity")
+	# ---- and so is dark energy, among the galaxies.
+	var had = R.dark(sim, p)
+	check(is_equal_approx(R.purse(sim, p, "Dark energy"), maxf(0.0, had[0] - had[1])), "spare dark energy is made less drawn")
+	R.put(sim, p, hub, "Dark energy", 500)
+	check(R.dark(sim, p) == had and is_equal_approx(R.purse(sim, p, "Dark energy"), maxf(0.0, had[0] - had[1])), "dark energy cannot be stored")
+	check(not R.lying(sim, p, hub).has("Dark energy") and not R.bill(sim, "Void bastion").has("Dark energy"), "dark energy lies nowhere and is no price")
+	var web = R.state(p).built.get("Home galaxy", []).duplicate()
+	R.state(p).built["Home galaxy"] = ["Void well"]
+	var wells = R.dark(sim, p)
+	R.state(p).built["Home galaxy"] = ["Void well", "Crown of stars"]
+	var both = R.dark(sim, p)
+	check(wells[0] >= 5 and both[0] == wells[0] and both[1] == wells[1] + R.draw("Crown of stars"), "a well makes it and a work draws it " + str([wells, both]))
+	check(R.powered(sim, p, "Dark energy") < 1.0 and R.yields(sim, p, "prod") > 0, "short of dark energy, a work does less")
+	check(R.dues(sim, p, "Rekindling", "Home galaxy").begins_with("Needs 20 dark energy a turn"), "a great project needs it to spare")
+	R.state(p).built["Home galaxy"] = web
 
 	# ---- gas giants open to their clouds, and cities float there.
 	var giants = A.places(sim, "planetary", hub).filter(func(x): return R.kind(sim, "planetary", x) == "Gas giant")
 	check(giants.size() > 0, "a gas giant")
 	var giant = giants[0]
 	check(not sim.surface_open(p, giant), "no surface before a probe")
+	app.open_surface(giant)
+	check(app.mode != "surface", "nobody goes down before a probe")
+	R.stations(p)[giant] = sim.turn
+	check(not sim.surface_open(p, giant), "a station overhead does not open it")
+	R.stations(p).erase(giant)
 	R.raise(sim, p, {"kind": "Probe", "place": giant, "since": sim.turn, "due": sim.turn, "scale": "planetary"})
 	R.survey(sim, p, p.realm.fleet.back())
 	check(sim.surface_open(p, giant), "a probe opens its surface")

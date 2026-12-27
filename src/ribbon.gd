@@ -95,7 +95,7 @@ func borders(areas):
     var other = g.neighbor(t, (a + b).normalized())
     if whose.get(other, -1) == k: continue
     rim.append([a, b, i, other, whose.has(other)])
-    sides.append([i, other, whose.get(other, -1)])
+    sides.append([i, other, whose.get(other, -1), openness(i, other)])
   edges[k] = rim
   var key = [hash(sides), g.surface_heights.size()]
   if realms.has(k) and realms[k][0] == key: continue
@@ -105,7 +105,7 @@ func borders(areas):
  var at = curve(edges)
  if not still:
   still = Shader.new()
-  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=exp(-y*3.6)*.4;fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.16").replace("*step(y,1.)*ghost", "*.86*step(y,1.)*ghost").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)")
+  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=exp(-y*3.6)*.4;fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.16").replace("*step(y,1.)*ghost", "*.86*step(y,1.)*ghost").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)").replace("min(reach,", "mix(.15,1.,COLOR.r)*min(reach,").replace("*ghost*", "*ghost*COLOR.a*")
   laid = Shader.new()
   laid.code = preload("res://art/border.gdshader").code
  for e in late:
@@ -140,9 +140,23 @@ var faints = {}
 func faint(from):
  if not faints.has(from):
   var f = Shader.new()
-  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3" if from == laid else "ghost=.2")
+  # The trace that shows through hills and woods must not show through the clouds over unknown country.
+  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3" if from == laid else "ghost=.2").replace("*COLOR.a", "*COLOR.a*COLOR.r")
   faints[from] = f
  return faints[from]
+
+## How far a border between two tiles lies from country nobody has seen: 0 in it, 1 clear of its clouds.
+func openness(a, b):
+ if g.title or g.full_sight or not g.sim: return 1.0
+ var seen = g.sim.p.seen
+ if not seen.has(a) or b >= 0 and not seen.has(b): return 0.0
+ var far = 1.0
+ for i in [a, b]:
+  if i < 0: continue
+  for j in g.w.tiles[i].adj:
+   if not seen.has(j): return 0.25
+   if far > 0.6: for k in g.w.tiles[j].adj: if not seen.has(k): far = 0.6
+ return far
 
 const FINE = 6
 ## How far before the land a border is drawn, in tiles: past turf, rocks and trees, short of hills and units further on.
@@ -212,6 +226,12 @@ func realm_mesh(rim, at):
    here = point_key(at, e[1])
   var n = loop.size()
   if n < FINE * 3: continue
+  # Where the clouds of unknown country begin the line fades out, and close to them nothing of it shines through.
+  var open = range(n).map(func(j): return openness(loop[j][1], loop[j][2]))
+  if open.max() <= 0.0: continue
+  var fade = open.map(func(x): return float(x > 0.0))
+  for pass_ in 4: fade = range(n).map(func(j): return (fade[j - 1] + fade[j] * 2.0 + fade[(j + 1) % n]) * 0.25)
+  var ink = range(n).map(func(j): return Color(1.0 if open[j] >= 1.0 else (0.4 if open[j] > 0.5 else 0.0), 1.0, 1.0, clampf(fade[j] * 2.0 - 1.0, 0.0, 1.0)))
   var rows = []
   # Inland is the side its own tiles lie on, and that is the same all the way round.
   var turn = 0.0
@@ -245,15 +265,18 @@ func realm_mesh(rim, at):
    rows[j][1] = rows[j][0][3]
    rows[j][2] = rows[j][1] + rows[j][1].normalized() * 0.2 * size * rise[j]
   for j in n:
-   if not g.title and not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
+   if open[j] <= 0.0: continue
    var a = rows[j]
    var b = rows[(j + 1) % n]
+   var ends = [ink[j], ink[(j + 1) % n]]
    for c in 2:
     for q in [[a, c], [a, c + 1], [b, c + 1], [a, c], [b, c + 1], [b, c]]:
+     ground.set_color(ends[int(is_same(q[0], b))])
      ground.set_uv(Vector2(0.0, q[1] * 0.5))
      ground.set_normal(q[0][3])
      ground.add_vertex(q[0][0][q[1]])
    for q in [[a, 0], [a, 1], [b, 1], [a, 0], [b, 1], [b, 0]]:
+    up.set_color(ends[int(is_same(q[0], b))])
     up.set_uv(Vector2(0.0, q[1]))
     up.add_vertex(q[0][1 + q[1]])
  return [ground.commit(), up.commit()]

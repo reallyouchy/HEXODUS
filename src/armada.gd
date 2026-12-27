@@ -209,8 +209,9 @@ static func send_check(sim, f, s, goal, path = null):
  if path == null: path = way(sim, f, s, goal)
  if path.is_empty(): return "No way there"
  var m = R.money(s.scale)
- # Among the worlds of one star, craft run on the electricity of their own reactors and need no fuel.
- if m == "Energy": return ""
+ # Craft among the worlds run on the electricity of their own reactors, and craft among the galaxies on dark energy they
+ # gather as they go. Only the crossing between stars burns fuel.
+ if m in R.CHARGE: return ""
  if R.purse(sim, f, m, s.at) < fuel(sim, s, path.size()) and s.get("tank", 0) < path.size(): return "%d stop%s need %d %s. %s has %d" % [path.size(), "" if path.size() == 1 else "s", fuel(sim, s, path.size()), m.to_lower(), s.at, int(R.purse(sim, f, m, s.at))]
  return ""
 
@@ -222,7 +223,7 @@ static func send(sim, f, s, goal, strike = false):
  # Fuel for the whole way comes from the store of the place left behind, which also fills the tank. Where there is none, the tank is what is left.
  var m = R.money(s.scale)
  var bill = fuel(sim, s, path.size())
- if m == "Energy": pass
+ if m in R.CHARGE: pass
  elif R.purse(sim, f, m, s.at) >= bill:
   R.charge(sim, f, m, bill, s.at)
   while s.get("tank", 0) < 3 and R.purse(sim, f, m, s.at) >= R.fare(s) * 3:
