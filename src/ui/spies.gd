@@ -32,7 +32,9 @@ static func show(app):
  var sim = app.sim
  var p = sim.p
  var A = sim.Agents
- var d = app.frame("Intelligence", 1060, 690)
+ var frame = app.frame("Diplomacy", 1280, 784)
+ app.Realm.tabs(app, frame, 1)
+ var d = ui.put(frame, Control.new(), 110, 42, 1060, 690)
  var men = A.roster(sim, p)
  var held = A.cells(p)
  var dead = p.get("fallen_agents", [])
@@ -206,7 +208,6 @@ static func prisoner(app, box, q):
  figure(app, box, q.look, sim.players[q.from].age, q.name)
  var who = sim.label(q.from)
  ui.txt(box, "Agent of %s, caught in %s" % [who, sim.label_city(q.at)], 322, 8, 656, 26, 17, Color("f0b070"))
- ui.txt(box, "Whoever sent them wants them back. They can also be traded for an agent of yours whom %s holds." % who, 322, 64, 650, 60, 16, ui.TEXT, false, 0, true)
  offer(app, box, 322, "Send home", "+10 relations with " + who, "", func(): return A.judge(sim, p, q, "Release"), true)
  offer(app, box, 542, "Question", "Their gold, land and agents. -4 relations", "There is nothing more to learn" if q.get("asked", false) else "", func(): return A.judge(sim, p, q, "Question"))
  offer(app, box, 762, "Execute", "-18 relations, and a grievance", "", func(): return A.judge(sim, p, q, "Execute"))
@@ -221,7 +222,6 @@ static func past(app, box, r):
  var q = r[1]
  figure(app, box, q.look, sim.p.age, q.name, false)
  ui.txt(box, "%s   ·   turn %d" % [q.how, q.turn], 322, 8, 656, 26, 17, Color("c0a0a0"))
- ui.txt(box, "%s did not come back. No name was carved in stone, as the trade demands, but your people remember." % q.name, 322, 64, 650, 60, 16, ui.TEXT, false, 0, true)
 
 static func send(app, a, k, t):
  var msg = app.sim.Agents.assign(app.sim, app.sim.p, t[0], k, t[1], a.id)

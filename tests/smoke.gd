@@ -96,9 +96,10 @@ func run():
 	app.set_policy("Apprentices")
 	assert("Apprentices" in sim.p.policies)
 	sim.p.gov_offer=["Monarchy"]
-	app.open("Reform")
-	app.settle_reform("Council")
-	app.open("Government")
+	assert(app.pending().any(func(t):return t[0]=="Choose government"))
+	app.to_government()
+	app.keep_government()
+	assert(sim.p.gov_offer.is_empty() and sim.p.gov=="Council")
 	app.close()
 	app.lens_open=true
 	app.rebuild()

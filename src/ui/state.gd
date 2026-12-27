@@ -72,10 +72,14 @@ static func government(app):
   ui.txt(seat, p.gov, 102, 8, 490, 36, 25, ui.PALE, true)
   ui.txt(seat, "%s per settlement%s   ·   %s\n%s" % [sim.GOVS[p.gov][2], ", on every world" if sim.Heavens.away(sim, p) else "", app.slots_text(p.gov), sim.Gifts.words("GOVS", p.gov)], 102, 40, 490, 50, 12, ui.TEXT, false, 0, true)
   if sim.turmoil(p): ui.txt(seat, "Turmoil for %d turns" % (p.turmoil - sim.turn), 102, 90, 300, 22, 14, Color("ff9783"))
-  if sim.towns(p.id).size() > 1: ui.btn(seat, "Choose a capital", 420, 86, 172, 28, app.open.bind("Capital"), 1 if sim.capital_free() else 0, sim.capital_terms(), 14)
+  if sim.towns(p.id).size() > 1: ui.btn(seat, "Choose a capital", 420, 86, 172, 28, app.pick_seat.bind("capital"), 1 if sim.capital_free() else 0, sim.capital_terms(), 14)
  else: ui.txt(seat, "Choose your first government", 10, 40, 584, 40, 23, ui.PALE, true, 1)
  var note = "Settled until turn %d. Changing sooner costs %s25 loyalty and two harvests, then 8 turns of turmoil." % [p.get("lock", 0), "%d gold, " % sim.gov_price() if sim.has("Currency") else ""]
- ui.txt(d, note if p.gov and not free else "A change of government is free now.", 28, 242, 604, 38, 13, ui.MUTED, false, 1, true)
+ var fresh = app.new_govs()
+ if fresh:
+  ui.txt(d, "A change of government is free now", 28, 242, 400, 38, 13, ui.SEA)
+  ui.btn(d, "Keep " + p.gov, 432, 245, 200, 30, app.keep_government, 0, "Lets the new governments pass until the next change", 14)
+ else: ui.txt(d, note if p.gov and not free else "A change of government is free now", 28, 242, 604, 38, 13, ui.MUTED, false, 1, true)
  var govs = sim.GOVS.keys()
  var tall = 440.0 / ceili(govs.size() / 2.0)
  for i in govs.size():
@@ -95,6 +99,9 @@ static func government(app):
   ui.fit(ui.txt(b, k, 54, mid - 25, 160, 26, 16, ui.PALE, true), 132)
   ui.txt(b, row[2], 54, mid + 1, 160, 22, 13, ui.TEXT)
   ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 178, mid - 12, 112, 24, 13, ui.SEA if p.gov == k else ui.MUTED, false, 2)
+  if k in fresh:
+   b.add_theme_stylebox_override("normal", ui.box(Color("2a7d78c0"), ui.GOLD, 4, 2))
+   ui.txt(b, "NEW", 178, mid + 5, 112, 18, 11, ui.GOLD, false, 2)
 
 # ---- culture
 
@@ -143,7 +150,6 @@ static func traditions(app, d):
   if n: ui.txt(b, "%d held" % n, 4, 204, 133, 20, 12, ui.SEA, false, 1)
   if can: ui.carry(b, ["trad", k], sim.TRAD_NAMES[k][app.page])
   elif open: b.tooltip_text = "Not yet part of your people's way of life"
- ui.txt(d, "What you farm, sail, trade, build, fight and research decides which traditions your people can take up.", 28, 668, 1184, 34, 14, ui.MUTED, false, 1)
 
 static func tourism(app, d):
  var ui = app.ui

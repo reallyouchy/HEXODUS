@@ -86,9 +86,7 @@ static func governors(app, d):
   var post_ = G.post_name(sim, g)
   ui.txt(b, post_ + ("" if G.seated(sim, g) else "   ·   arrives in %d" % (g.ready - sim.turn)) if post_ else "Waiting for a post", 94, 58, 240, 22, 14, ui.SEA if post_ else Color("ff9783"))
   if G.due(g) > 0: ui.alert(b, 332, 14)
- if list.is_empty():
-  ui.txt(d, "Governors are officials you post to a city. Each one makes its city better at a craft: industry for a powerhouse, walls for a frontier town, trade for a port. They learn more the longer they serve.", 430, 260, 640, 120, 18, ui.TEXT, false, 1, true)
-  return
+ if list.is_empty(): return
  var g = list[app.governor_pick]
  var x = 420
  # The governor themself, at work in the owner's present age, with room beside them for what they know.
@@ -145,23 +143,21 @@ static func governors(app, d):
    ui.txt(e, row[0], 44, 4, 164, 24, 14, ui.PALE, true)
    ui.txt(e, row[1], 44, 26, 164, 26, 12, ui.TEXT, false, 0, true)
   y += 160
- ui.txt(d, "Post to a city%s   ·   takes %d turns to settle in" % [" or a world" if sim.Heavens.away(sim, p) else "", G.SETTLE], x, y, 640, 28, 18, ui.PALE, true)
- var towns = sim.towns(p.id).filter(func(c): return not sim.Siege.puppet(c) and not c.has("razing"))
- var far = sim.Heavens.places(sim, p) if sim.Heavens.away(sim, p) else []
+ # Cities are chosen on the map itself. Worlds, which the map does not show, are listed here.
+ ui.txt(d, "Takes %d turns to settle in" % G.SETTLE, x + 330, y, 330, 42, 14, ui.MUTED)
+ var towns = app.seat_towns(g)
+ var pick = ui.btn(d, "Choose a city on the map", x, y, 310, 42, app.pick_seat.bind(g) if towns else Callable(), 1 if towns and not seat else 0, "" if towns else "No city can take a governor", 17)
+ pick.name = "PickCity"
+ if not sim.Heavens.away(sim, p): return
+ var far = sim.Heavens.places(sim, p)
  far.sort_custom(func(m, n): return sim.Heavens.folk(sim, p, m) > sim.Heavens.folk(sim, p, n))
- var a = ui.scroll(d, x - 4, y + 34, 672, 734 - y - 48, ceili((towns.size() + far.size()) / 3.0) * 48)
- for j in range(towns.size(), towns.size() + far.size()):
-  var place = far[j - towns.size()]
+ var a = ui.scroll(d, x - 4, y + 52, 672, 734 - y - 66, ceili(far.size() / 3.0) * 48)
+ for j in far.size():
+  var place = far[j]
   var who = G.of_place(p, place)
   var b = ui.btn(a, "", (j % 3) * 216, int(j / 3) * 48, 210, 42, post_far.bind(app, g, place), 3 if who == g else 0, "Takes office in %d turns%s" % [G.away(sim, place), ".  Held by %s, who would wait for a new post" % who.name if who and who != g else ""])
   ui.fit(ui.txt(b, place, 10, 1, 128, 40, 15, ui.PALE), 126)
   ui.fit(ui.txt(b, who.name if who and who != g else "%d" % sim.Heavens.folk(sim, p, place), 140, 1, 62, 40, 13, ui.MUTED, false, 2), 60)
- for j in towns.size():
-  var c = towns[j]
-  var who = G.of(sim, c)
-  var b = ui.btn(a, "", (j % 3) * 216, int(j / 3) * 48, 210, 42, post.bind(app, g, c), 3 if who == g else 0, "Held by %s, who would wait for a new post" % who.name if who and who != g else "")
-  ui.txt(b, c.name, 10, 1, 140, 40, 15, ui.PALE)
-  ui.txt(b, who.name if who and who != g else "%d" % c.pop, 120, 1, 80, 40, 13, ui.MUTED, false, 2)
 
 static func portrait(app, parent, g, x, y, px):
  var edge = app.ui.panel(parent, x, y, px, px, Color("2f9a955c"), app.ui.GOLD, 4, false)
@@ -196,7 +192,7 @@ static func post_far(app, g, place):
 ## Done once everyone who can serve has a post, in a city or far from home.
 static func posted(app, msg):
  if not msg and app.sim.p.governors.all(func(x): return x.city >= 0 or x.get("place", "")): app.decided()
- else: app.rebuild()
+ else: app.to_government("Governors")
 
 static func post(app, g, c):
  var msg = app.sim.Governors.post(app.sim, app.sim.p, g, c)
@@ -444,6 +440,10 @@ static func picture(app, id):
  var path = "res://art/faces/%s.webp" % key.to_lower()
  return load(path) if ResourceLoader.exists(path) else null
 
+## The council hall and the intelligence office share one window.
+static func tabs(app, d, now):
+ for j in 2: app.ui.btn(d, ["World council", "Intelligence"][j], 28 + j * 142, 18, 136, 34, app.open.bind(["Diplomacy", "Intelligence"][j]), 3 if j == now else 0, "", 15)
+
 static func council(app):
  var sim = app.sim
  var ui = app.ui
@@ -451,7 +451,8 @@ static func council(app):
  var open = sc.congress_open(sim)
  var c = sc.state(sim) if open else {}
  var p = sim.p
- var frame = app.frame("Diplomacy" + ("   ·   " + sc.title(sim) if open else ""), 1280, 784)
+ var frame = app.frame(sc.title(sim) if open else "Diplomacy", 1280, 784)
+ tabs(app, frame, 0)
  var benches = sc.benches(sim)
  var all = benches.reduce(func(a, b): return a + b.votes, 0)
  var lines = maxi(1, maxi(c.active.size() + c.waiting.size(), c.history.size())) if open else 0
@@ -459,7 +460,7 @@ static func council(app):
  # A larger world meets in a larger hall.
  var hw = hall_size(sim.players.size())
  var wide = hw / 2 + 132
- var tall = wide + 20 + (416 + 72 * int(not sc.veto_list(sim, p.id).is_empty()) + 180 * int(poll_open) + lines * 24 + 72 + 66 * c.get("motions", []).size() if open else 120)
+ var tall = wide + 20 + (416 + 72 * int(not sc.veto_list(sim, p.id).is_empty()) + 180 * int(poll_open) + lines * 24 + 72 + 66 * c.get("motions", []).size() if open else 0)
  # The hall in the middle, and everything about the council below it.
  var d = ui.scroll(frame, 24, 72, 1240, 700, tall)
  app.keep_scroll(d)
@@ -469,19 +470,11 @@ static func council(app):
  var stars = open and sc.in_space(sim)
  ui.txt(d, "SPACE CIVILIZATIONS" if stars else "PEOPLES", 8, 12, 300, 26, 15, ui.GOLD)
  ui.txt(d, "STAR STATES" if stars else "CITY STATES", 916, 12, 300, 26, 15, ui.GOLD, false, 2)
- if stars:
-  ui.txt(d, "Hold many star systems", 8, 34, 300, 22, 13, ui.MUTED)
-  ui.txt(d, "Hold a single star system", 916, 34, 300, 22, 13, ui.MUTED, false, 2)
- ui.txt(d, "Click a face to speak.\nAn empty circle is someone you have not met.", 8, wide - 50, 280, 60, 14, ui.MUTED, false, 0, true)
- ui.btn(d, "Intelligence   ·   %d agents" % sc.agents(sim, p), 976, wide - 36, 240, 36, app.open.bind("Intelligence"), 0)
  for k in 5:
   ui.txt(d, "●", 1100, 62 + k * 23, 20, 24, 18, TIES[k][1])
   ui.txt(d, TIES[k][0], 1122, 62 + k * 23, 100, 24, 14, ui.TEXT)
  var y = wide + 20
- if not open:
-  ui.txt(d, "The council is not yet in session", 8, y, 1208, 40, 26, ui.PALE, true, 1)
-  ui.txt(d, "When a people enters the Industrial age, everyone here takes a seat and the votes begin. Until then, click a face to talk, trade or make treaties.", 200, y + 42, 824, 56, 17, ui.TEXT, false, 1, true)
-  return
+ if not open: return
  ui.txt(d, "Next session on turn %d   ·   %d votes in the hall   ·   you cast %d%s" % [c.next, all, sc.votes_of(sim, p.id), rota(app, c)], 8, y, 1208, 28, 17, ui.PALE, false, 1)
  y = membership(app, d, c, y + 34, benches) - 36
  for n in 2: resolution(app, ui.panel(d, 8 + 610 * n, y + 36, 598, 166, ui.BLUE, ui.GOLD), c, n, benches)
@@ -507,7 +500,7 @@ static func council(app):
   ui.txt(d, ["In force", "Past sessions"][side], x, y, 590, 30, 18, ui.PALE, true)
   var list = force if side == 0 else c.history
   for j in list.size(): ui.fit(ui.txt(d, list[j], x, y + 34 + j * 24, 590, 24, 14, ui.TEXT), 590)
-  if list.is_empty(): ui.txt(d, "No resolutions yet" if side == 0 else "The council has not met", x, y + 34, 590, 24, 14, ui.MUTED)
+  if list.is_empty(): ui.txt(d, "None yet", x, y + 34, 590, 24, 14, ui.MUTED)
 
 ## Your own seat, and whose seat is in doubt.
 static func membership(app, d, c, y, benches):
@@ -517,8 +510,7 @@ static func membership(app, d, c, y, benches):
  var me = sim.p.id
  var bar = ui.panel(d, 8, y, 1208, 62, ui.BLUE, ui.SEA if sc.sits(sim, me) else Color("ff8a70"))
  if sc.sits(sim, me):
-  ui.txt(bar, "You are a member", 16, 6, 420, 26, 17, ui.PALE, true)
-  ui.txt(bar, "Resolutions help you and bind you alike, and members trade on full terms", 16, 33, 560, 22, 13, ui.MUTED)
+  ui.txt(bar, "You are a member", 16, 18, 420, 26, 17, ui.PALE, true)
   var foes = benches.filter(func(b): return b.voice == b.id and b.id != me and b.id < sim.players.size() and sim.met(sim.p, sim.players[b.id]) and sc.accuse_check(sim, me, b.id) == "")
   if foes: ui.choose(bar, 640, 14, 290, 34, ["Call for an expulsion"] + foes.map(func(b): return b.name), 0, func(j): if j: app.council_accuse.call_deferred(foes[j - 1].id), "The hall votes at the next session. Whoever you name will resent it")
   ui.btn(bar, "Press again to leave" if app.walking_out else "Leave the council", 944, 11, 250, 40, app.council_leave, 5 if app.walking_out else 0, "You lose your votes and any office, and cannot win a world election.\nNo resolution binds you or helps you, but an embargo still reaches you.\nEvery member thinks less of you, and trade with them earns a quarter less")
@@ -586,7 +578,7 @@ static func resolution(app, box, c, n, benches):
  var sim = app.sim
  var sc = sim.statecraft
  if n >= c.slots.size():
-  ui.txt(box, "Nothing before the hall. The officers are choosing for the next session" if not c.slots else "Only one resolution this session", 16, 60, 560, 40, 16, ui.MUTED, false, 1)
+  ui.txt(box, "Nothing before the hall" if not c.slots else "Only one resolution this session", 16, 60, 560, 40, 16, ui.MUTED, false, 1)
   return
  var x = c.slots[n]
  var by = sim.players[x.by]
