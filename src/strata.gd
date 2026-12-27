@@ -359,6 +359,14 @@ static func look(t):
   if list[k].size > 1 or list[k].size == 1 and not (list[k].what.ends_with(" camp") or list[k].what == "Battlefield") and not list[k].how.begins_with("built over"): return LOOKS[band(list[k].age)]
  return ""
 
+## Something of stone that was built over and still stands at the edge of what came after, or "".
+static func under(t, meshes):
+ var list = t.get("strata", [])
+ for k in range(list.size() - 1, -1, -1):
+  var what = list[k].what
+  if meshes.has(what) and what != t.improvement and what != t.get("building", "") and (what in LASTING or list[k].size > 1 or trade_of(what) in ["faith", "war"]): return what
+ return ""
+
 static func caption(sim, f, id):
  var t = sim.world.tiles[id]
  var list = t.get("strata", [])

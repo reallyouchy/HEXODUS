@@ -10,11 +10,11 @@ const LEDGER = ["Gold", "Wood", "Stone", "Horses", "Copper", "Tin", "Bronze", "I
 ## facility: [[inputs, outputs, discovery needed]] tried in order each cycle
 const RECIPES = {
 "Stable": [[{}, {"Horses": 1}, ""]],
-"Workshop": [[{"Copper": 1, "Tin": 1}, {"Bronze": 1}, "Bronze"]],
+"Smelter": [[{"Copper": 1, "Tin": 1}, {"Bronze": 1}, "Bronze"]],
 "Foundry": [[{"Iron": 2, "Coal": 1}, {"Steel": 1}, ""], [{"Iron": 2, "Wood": 3}, {"Steel": 1}, ""]],
 "Refinery": [[{"Coal": 2}, {"Oil": 1}, ""]],
 "Spaceport": [[{"Stone": 3}, {"Aluminium": 1}, ""]]}
-const CHAIN = ["Stable", "Workshop", "Foundry", "Refinery", "Spaceport"]
+const CHAIN = ["Stable", "Smelter", "Foundry", "Refinery", "Spaceport"]
 const RESERVE = 30
 const IMPORT_CAP = 8
 

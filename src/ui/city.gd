@@ -111,7 +111,7 @@ static func trade(app, d, c):
  var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
  var banked = sim.has("Banking") and minted
  ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 176 if minted else 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
- if minted: ui.btn(d, "Taxes   ·   %s" % sim.Taxes.MARKET[sim.Taxes.market(p)][0].to_lower(), 188, 143, 140, 28, app.open.bind("Taxes"), 0, "The tax on your merchants, and customs for each people", 13)
+ if minted: ui.btn(d, "Economy", 228, 143, 100, 28, app.open.bind("Economy"), 0, "Taxes, prices and savings", 13)
  var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (80 if banked else 0)
  var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
  app.keep_scroll(a)
@@ -133,7 +133,7 @@ static func trade(app, d, c):
   bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
   ui.block(b, 10, 34, 284 * r.part, 6, Color("9d93ad") if r.held else ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
   ui.block(b, 151, 31, 2, 12, ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var state = "Road barred by raiders" if r.held else ("%s   ·   %d turn%s to %s" % ["Outbound" if r.out else "Returning", r.turns, "" if r.turns == 1 else "s", r.b if r.out else r.a])
+  var state = ("Waits for the border to open" if sim.Trade.closed(sim, r.unit.owner, r.unit.trade.owner) else "Road barred by raiders") if r.held else ("%s   ·   %d turn%s to %s" % ["Outbound" if r.out else "Returning", r.turns, "" if r.turns == 1 else "s", r.b if r.out else r.a])
   ui.txt(b, state, 10, 44, 220, 20, 12, Color("ff9783") if r.held else ui.SEA)
   ui.txt(b, "%d%%" % roundi(r.part * 100), 236, 44, 58, 20, 12, ui.MUTED, false, 2)
   for side in 2:
@@ -164,10 +164,10 @@ static func population(app, d, c, v):
  var bars = [["Loyalty", loyal, "%d   ·   %s" % [loyal, sim.Loyalty.mood(loyal)], true], ["Happiness", soc.happiness(sim, c), "", true], ["Health", sim.health(c), "", true], ["Crime", soc.crime(sim, c), "", false]]
  var why = sim.Loyalty.factors(sim, c)
  var rows = [
-  ["At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size(), staffed, roles.idle]],
+  ["At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size() + roles.crew.values().reduce(func(a, b): return a + b, 0), staffed, roles.idle]],
   ["Growth", "Births %.1f   ·   Deaths %.1f per 1,000" % rates],
   ["Water", ("Fresh water, piped in" if not sim.Life.spring(sim, c) else "Fresh water") if sim.Life.fresh(sim, c) else "No fresh water"],
-  ["Defense", "Strength %d   ·   Armor %d of %d   ·   Health %d" % [sim.Siege.strength(sim, c), sim.armor_of(c), sim.armor_max(c), c.hp]],
+  ["Defence", "%d   ·   %s   ·   Health %d of %d" % [sim.Siege.strength(sim, c), ("Walls %d of %d" % [sim.armor_of(c), sim.armor_max(c)]) if sim.armor_max(c) else ("Walls broken" if "City walls" in c.get("broken", []) else "No walls"), c.hp, sim.city_max(c)]],
   ["Governor", sim.Governors.of(sim, c).name if sim.Governors.of(sim, c) else "None posted"],
   ["Border", "Next tile in %s" % app.turns_left(left, sim.border_rate(c))],
   ["Upkeep", "Wages %.1f   ·   Buildings %.1f" % [c.get("wages", 0.0), c.get("maintenance", 0.0)]]]

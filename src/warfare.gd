@@ -216,6 +216,7 @@ static func outlook(sim, u, id, from = -1):
   var r = forecast(sim, me, target, town)
   var dealt = r[0]
   var left = target.hp - dealt
+  var walls = []
   var result
   if town:
    # The walls take their share first.
@@ -224,22 +225,25 @@ static func outlook(sim, u, id, from = -1):
    left = target.hp - hit[1]
    result = "Takes the city" if left <= 0 and close and sim.storms(u.kind) else "%s %d → %d HP" % [target.name, target.hp, maxi(1, left)]
    if hit[0]: result += "   ·   walls −%d" % hit[0]
+   walls = [sim.armor_of(target), sim.armor_of(target) - hit[0], sim.armor_max(target)]
   else: result = health.call(sim.unit_name(target), target.hp, left)
   var lines = ["Deals %d   ·   %s" % [dealt, result], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
   if r[2]: lines.append("   ·   ".join(r[2].slice(0, 3)))
   if not new_war and target.owner not in f.war and not (foe and sim.Intrigue.fair(sim, u, foe)): new_war = [target.owner]
-  return [lines + peace.call(new_war), u.hp - r[1] <= 0]
+  var mine = [sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, []]
+  var theirs = [target.name if town else sim.unit_name(target), "" if town else sim.title(target.kind), target.hp, maxi(0, left), sim.city_max(target) if town else 100, walls]
+  return [lines + peace.call(new_war), u.hp - r[1] <= 0, [mine, theirs]]
  if q and not q.get("fallen", false):
   var r = sim.Clans.brunt(sim, me, q)
   var lines = ["Deals %d   ·   %s" % [r[0], "%s %d → %d HP" % [q.label, q.hp, maxi(0, q.hp - r[0])]], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
-  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0]
+  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0, [[sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, []], [q.label, "", q.hp, maxi(0, q.hp - r[0]), 100, []]]]
  var b = sim.beast_at(id) if seen else null
  if b:
   # Beasts and raiders are never quite predictable, so both ends are given.
   var r = sim.Wildlife.brunt(sim, me, b)
   var lines = ["Deals %d to %d   ·   %s" % [r[0], r[1], "destroyed" if b.hp <= r[0] else ("may be destroyed" if b.hp <= r[1] else "%d of %d left" % [b.hp - r[0], sim.Wildlife.full(b)])]]
   if b.hp > r[0]: lines.append("Takes %d to %d if it survives" % [r[2], r[3]] if r[3] else "Takes no damage")
-  return [lines, b.hp > r[0] and u.hp <= r[3]]
+  return [lines, b.hp > r[0] and u.hp <= r[3], [[sim.unit_name(u), sim.title(u.kind), u.hp, u.hp if b.hp <= r[0] else maxi(0, u.hp - (r[2] + r[3]) / 2), 100, []], [sim.Hordes.title(b), b.get("unit", ""), b.hp, maxi(0, b.hp - (r[0] + r[1]) / 2), sim.Wildlife.full(b), []]]]
  return [peace.call(new_war), false] if new_war else []
 
 ## The same for a city that fires on troops near it.

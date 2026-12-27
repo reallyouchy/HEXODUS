@@ -706,9 +706,10 @@ func generate(s, settings = {}):
    if t.res == "Fish":
     var luck = absi(hash([i, world_seed, "sea life"])) % 12
     if h < 0.5 and luck < 3: t.res = "Whales"
-    elif h > 0.68 and luck < 5: t.res = ["Pearls", "Pearls", "Sea turtles", "Dyes", "Crabs"][luck]
+    elif h > 0.68 and luck < 5: t.res = ["Pearls", "Lobsters", "Sea turtles", "Dyes", "Crabs"][luck]
     elif luck == 5: t.res = "Crabs"
     elif h > 0.56 and luck == 6: t.res = "Dyes"
+    elif h < 0.62 and luck == 7: t.res = "Lobsters"
    t.height = t.level if t.kind == "Lake" else 0.0
    continue
   t.kind = "Plains"
@@ -874,7 +875,7 @@ func generate(s, settings = {}):
   shape_rivers()
   assign_coasts()
   assign_oases()
- halve_resources(starts)
+ thin_resources(starts)
  for i in n:
   var t = tiles[i]
   if t.kind in ["Mountains", "Volcano"]: t.res = ""
@@ -883,16 +884,16 @@ func generate(s, settings = {}):
 
 ## Half of all deposits are taken away, so each one matters more. What lies round a starting place is kept, and
 ## the rest are thinned evenly over the world.
-func halve_resources(starts):
+func thin_resources(starts):
  var near = {}
  for id in starts: for j in rings(id, 2): near[j] = true
  var all = []
  var kept = 0
  for i in tiles.size():
-  if tiles[i].res == "": continue
+  if tiles[i].res == "" or tiles[i].water: continue
   if near.has(i): kept += 1
   else: all.append(i)
- var drop = mini(all.size(), int((all.size() + kept) / 2.0))
+ var drop = mini(all.size(), int((all.size() + kept) * 0.75))
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([world_seed, "fewer deposits"])
  for k in range(all.size() - 1, 0, -1):
@@ -901,6 +902,15 @@ func halve_resources(starts):
   all[k] = all[j]
   all[j] = x
  for k in drop: tiles[all[k]].res = ""
+ # Every people finds horses within a few days of home, wherever there is grass for them.
+ for id in starts:
+  var round_ = patch(id, 4)
+  if round_.any(func(j): return tiles[j].res == "Horses"): continue
+  for j in round_:
+   var t = tiles[j]
+   if j in starts or t.res or t.water or t.kind != "Plains" or t.bio not in ["Grassland", "Savannah"] or t.get("natural_id", 0) or t.get("navigable", false): continue
+   t.res = "Horses"
+   break
 
 ## Every lake fills its hollow almost to the brim: the water stands a little below the lowest ground
 ## on its shore, and no bank is left to drop into it like a pit.

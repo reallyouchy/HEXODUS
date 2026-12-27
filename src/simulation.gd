@@ -888,7 +888,7 @@ func towns(id):
  return cities.filter(func(c): return c.owner == id)
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
+const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -1529,6 +1529,53 @@ func share_land(id, who):
   land.append(j)
  return land
 
+## Why no settlement can stand on a tile, or "" where one can.
+func settle_why(i, who = active):
+ var t = world.tiles[i]
+ if world.waterway(i) and not (t.kind == "Lake" and Gifts.can(self, players[who], "lakecity") and not t.has("natural_id")): return "Water"
+ if t.get("natural_id", 0) > 0: return "A natural wonder"
+ if t.kind in ["Mountains", "Volcano"]: return "Too steep"
+ if t.owner not in [-1, who] or post_at(i): return "Held by another people"
+ if built_on(i): return "A city has built here"
+ if t.get("fallout", 0) > turn: return "Radioactive ash"
+ if crowded(i): return "Too close to another settlement"
+ return ""
+
+## The ground round a band of settlers: {tile: [no, dry, water or best, whether fresh water is at hand, what speaks for it]}
+func settle_lens(u):
+ var out = {}
+ var rank = []
+ for i in world.patch(u.at, 9):
+  if i not in p.seen or world.tiles[i].water and world.tiles[i].kind != "Lake": continue
+  if settle_why(i, u.owner):
+   out[i] = ["no", false, ""]
+   continue
+  var t = world.tiles[i]
+  var wet = Life.spring(self, {"at": i})
+  out[i] = ["water" if wet else "dry", wet, ""]
+  var score = 7.0 * int(wet) + 2.0 * int(t.form == "Coast") - world.near(u.at, i) * 0.5
+  var food = 0
+  var goods = []
+  for j in [i] + t.adj:
+   if j not in p.seen: continue
+   var n = food_yield(world.tiles[j])
+   food += n
+   score += n * 1.2
+   var r = shown_res(world.tiles[j])
+   if r and r not in goods:
+    goods.append(r)
+    score += 3.0 if Works.RES.has(r) and Works.RES[r][7] else 1.5
+  rank.append([score, i, food, goods])
+ rank.sort()
+ rank.reverse()
+ var best = []
+ for r in rank:
+  if best.size() >= 3: break
+  if best.any(func(b): return world.near(b, r[1]) < 2.5): continue
+  best.append(r[1])
+  out[r[1]] = ["best", out[r[1]][1], "   ·   ".join([ "Fresh water" if out[r[1]][1] else "No fresh water", "%d food" % r[2]] + r[3].slice(0, 2))]
+ return out
+
 func found(u):
  if not u.mp: return "No movement left"
  var t = world.tiles[u.at]
@@ -1612,20 +1659,21 @@ func desk(k):
  if k in BUILD and k not in WONDERS:
   var text = BUILD[k][2]
   var era = address(BUILD[k][0])[0]
-  var n = 1 + int(era >= 7) + int(era >= 11)
+  var n = 2 + int(era >= 6) + int(era >= 10)
   if "science" in text: out = [n, 3, 3]
   elif "gold" in text: out = [n, 2, 3]
   elif "food" in text: out = [n, 0, 3]
   elif "influence" in text: out = [n, 4, 2]
   elif "industry" in text or "per resident" in text or "into" in text: out = [n, 1, 3]
   elif k in ["Museum", "Sacred site"]: out = [n, 4, 2]
-  elif k == "Barracks": out = [1, 1, 2]
+  elif k == "Barracks": out = [2, 1, 2]
  desk_cache[k] = out
  return out
 
 const FOCUS = ["Balanced", "Food", "Production", "Gold", "Science", "Culture"]
 ## How each focus values [food, industry, gold, science, culture, raw materials].
 const FOCUS_WEIGHTS = {"Balanced": [1.0, 0.5, 0.5, 0.5, 0.5, 2.0], "Food": [2.4, 0.3, 0.3, 0.3, 0.3, 0.4], "Production": [0.8, 1.6, 0.2, 0.2, 0.2, 6.0], "Gold": [0.8, 0.2, 2.6, 0.2, 0.2, 0.5], "Science": [0.8, 0.2, 0.2, 2.6, 0.2, 0.5], "Culture": [0.8, 0.2, 0.2, 0.2, 2.8, 0.5]}
+var trade_web = {}  # who trades with whom this turn, see Trade.fineries
 var work_cache = {}
 var snapshot = false
 
@@ -1653,6 +1701,10 @@ func assign(c):
   v[0] += food_yield(t)
   v.append(int(material_tile(t, f)))
   spots.append([i, v])
+  var room: int = Works.seats(t, f)
+  if room > 1:
+   var by = Works.helping(v) + [0]
+   for n in range(1, room): spots.append([Vector2i(i, n), by])
  for k in c.built:
   var d = desk(k)
   if not d or c.pop < 2: continue
@@ -1675,12 +1727,17 @@ func assign(c):
    if score > 0.3: order.append([-score, str(e[0]), e[0]])
   order.sort()
   # The first family always works the center of the settlement.
-  out = {"tiles": [c.at], "desks": {}, "idle": 0}
+  out = {"tiles": [c.at], "desks": {}, "crew": {}, "idle": 0}
   var left = c.pop - 1
   var food = 1 - 2 * c.pop + hearth(c)
   for i in c.locked:
    if left <= 0: break
-   if i in out.tiles or not spots.any(func(e): return e[0] is int and e[0] == i): continue
+   if i in out.tiles:
+    if i != c.at and out.crew.get(i, 0) + 1 < Works.seats(world.tiles[i], f):
+     out.crew[i] = out.crew.get(i, 0) + 1
+     left -= 1
+    continue
+   if not spots.any(func(e): return e[0] is int and e[0] == i): continue
    out.tiles.append(i)
    left -= 1
   for k in pinned:
@@ -1695,13 +1752,16 @@ func assign(c):
    if place is int:
     if place in out.tiles: continue
     out.tiles.append(place)
+   elif place is Vector2i:
+    if place.x not in out.tiles or out.crew.get(place.x, 0) >= place.y: continue
+    out.crew[place.x] = out.crew.get(place.x, 0) + 1
    else:
     if out.desks.get(place, 0) >= desk(place)[0]: continue
     out.desks[place] = out.desks.get(place, 0) + 1
    left -= 1
   out.idle = left
   for e in spots:
-   if e[0] is int and e[0] in out.tiles: food += e[1][0]
+   if e[0] is int and e[0] in out.tiles or e[0] is Vector2i and out.crew.get(e[0].x, 0) >= e[0].y: food += e[1][0]
   for k in out.desks: if desk(k)[1] == 0: food += 3 * out.desks[k]
   if food >= 0: break
  if snapshot: work_cache[c.at] = out
@@ -1738,7 +1798,9 @@ func settle_work(c):
 ## Pin or release a resident on a tile. When everyone is pinned the oldest pin gives way.
 func pin_tile(c, id):
  if id == c.at: return
- if id in c.locked: c.locked.erase(id)
+ # Each click pins one more until every place is taken. The next lets them all go.
+ if id in c.locked and c.locked.count(id) >= Works.seats(world.tiles[id], players[c.owner]):
+  while id in c.locked: c.locked.erase(id)
  elif id in territory(c):
   while pins(c) >= c.pop - 1 and drop_pin(c): pass
   c.locked.append(id)
@@ -1819,7 +1881,7 @@ func income(c, worked = null):
  var food = 1 + int(world.tiles[c.at].river >= 0) + int(has("Domestication", f)) + 8 * int(has("Planetary Engineering", f))
  var prod = c.pop * city_means(c) + 38 * int(has("Stellar Megastructures", f)) + 8 * int(has("Automation", f)) + 30 * int("Star ark" in f.projects)
  var sc = c.pop + 3 * int(has("Scholasticism", f))
- var gold = 1
+ var gold = 1 + Taxes.yields(self, c)
  var cult = 0
  var coastal = shore(c) >= 0
  if worked == null: worked = work(c)
@@ -1844,6 +1906,15 @@ func income(c, worked = null):
   gold += extra[2]
   sc += extra[3]
   cult += extra[4]
+  var more = roles.crew.get(i, 0)
+  if more:
+   # The second and third pair of hands on one piece of land add a little less than the first.
+   var by = Works.helping([extra[0] + food_yield(world.tiles[i]), extra[1], extra[2], extra[3], extra[4]])
+   if not cut: food += by[0] * more
+   prod += by[1] * more
+   gold += by[2] * more
+   sc += by[3] * more
+   cult += by[4] * more
  var center = c.get("urban", []).size()
  prod += 4 * center + 6 * c.get("merged", []).size()
  gold += 4 * center + 6 * c.get("merged", []).size()
@@ -2028,6 +2099,7 @@ func enqueue(k, c):
 ## Where a wonder or a sited building will stand. Wonders always take a tile of their own.
 func place_choice(c, k):
  if not c.has("sites"): c.sites = {}
+ if Instead.repairs(self, c, k) and c.sites.has(k): return c.sites[k]
  var spots = Works.wonder_sites(self, c, k) if k in WONDERS else Works.building_sites(self, c, k)
  if c.sites.get(k, -1) in spots: return c.sites[k]
  if k not in WONDERS:
@@ -3448,15 +3520,12 @@ func pillage(u):
  var what = ""
  Strata.blame(self, u.at, "pillaged by %s" % label(p.id))
  if Intrigue.open_to(self, u, t.owner) and t.improvement:
-  what = t.improvement
-  t.improvement = ""
+  what = Instead.wreck(self, u.at)
  elif Intrigue.open_to(self, u, t.owner) and t.get("building", ""):
   what = t.building
-  t.erase("building")
   for c in towns(loser):
    if c.get("sites", {}).get(what, -1) == u.at:
-    c.built.erase(what)
-    c.sites.erase(what)
+    Instead.damage(self, c, what)
  elif Intrigue.open_to(self, u, t.owner) and t.get("road", "") in ["Road", "Railroad"]:
   what = t.road
   t.road = "Trail"
@@ -4323,7 +4392,7 @@ func ai():
   if allowed("Settler", c) and c.pop >= 2 and c.built.size() >= 2 and towns(p.id).size() < room and ai_able(c, "Settler") and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler"):
    c.job = "Settler"
    continue
-  for k in [CIVS[p.civ][5], "Granary", "Library", "Workshop", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "Airport", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
+  for k in [CIVS[p.civ][5], "Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "Airport", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
    if allowed(k, c) and ai_able(c, k):
     if k in WONDERS and place_choice(c, k) < 0: continue
     var spots = Works.building_sites(self, c, k) if k in Works.PAIRS else []
@@ -4624,7 +4693,6 @@ func play_round():
    shifts.clear()
    Life.markets(self)
    for f in players:
-    Taxes.close(f)
     if f.id >= humans and not f.has("dormant"): Taxes.ai(self, f)
    Clans.play_round(self, srng)
    statecraft.schisms(self)

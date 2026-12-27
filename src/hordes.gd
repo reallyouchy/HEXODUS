@@ -305,7 +305,7 @@ static func plunder(sim, b, age):
  if t.owner < 0 or t.owner >= sim.players.size() or not t.improvement or spares(sim, b, t.owner): return false
  var f = sim.players[t.owner]
  var what = t.improvement
- t.improvement = ""
+ sim.Instead.wreck(sim, b.at)
  var gold = mini(f.stock.Gold, 3 + 2 * age)
  f.stock.Gold -= gold
  b.loot += 8 + gold

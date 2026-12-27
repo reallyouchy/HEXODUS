@@ -29,7 +29,7 @@ func crime(sim, c):
  if "Courthouse" in c.built: v -= 14
  if "Barracks" in c.built: v -= 3
  if c.get("agitated", 0) > sim.turn: v += 12
- v += 15 * int(c.get("uneasy", 0) > sim.turn) + 25 * int(sim.Siege.revolting(sim, c)) - sim.Governors.sum(sim, c, "crime") + sim.Taxes.smuggling(sim, c)
+ v += 15 * int(c.get("uneasy", 0) > sim.turn) + 25 * int(sim.Siege.revolting(sim, c)) - sim.Governors.sum(sim, c, "crime") + sim.Taxes.crime(sim, c)
  return clampi(v, 0, 100)
 
 ## Births and deaths per settlement, shown to the player; growth itself uses the food model.
@@ -90,10 +90,12 @@ func melt(sim, rng):
     t.heat += 0.03
 
 ## Compare food security and opportunities once per round, before any family moves.
+const FINE = 3  # what each different luxury adds
 func happiness(sim, c):
  var f = sim.players[c.owner]
- var content = 40 + int(sim.health(c) * 0.42)
+ var content = 34 + int(sim.health(c) * 0.42)
  for b in DELIGHTS: if b in c.built: content += DELIGHTS[b]
+ content += FINE * mini(10, sim.Trade.fineries(sim, c).size())
  content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 2 * mini(4, c.works.size())
  # Goods from other worlds are like nothing at home.
  if f.has("stars"): content += mini(10, sim.Aliens.exotics(sim, f).size())

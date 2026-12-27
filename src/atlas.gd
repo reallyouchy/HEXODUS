@@ -150,6 +150,65 @@ func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, gr
   x += px + 3
  return rect
 
+# ---- where to settle
+const SETTLERS = ["Settler", "Hunter-gatherer"]
+const GROUND = {"best": Color("ffd75e"), "water": Color("4aa8ff"), "dry": Color("7fd46a"), "no": Color("e2483c")}
+var ground_key = []
+var ground = {}
+## Red ground is closed to a new settlement, green is open, blue is open with fresh water at the door, and the few best
+## places near the settlers wear a gold ring.
+func draw_ground(u):
+ var key = [u.uid, u.at, game.turn, game.cities.size(), game.p.seen.size()]
+ if key != ground_key:
+  ground_key = key
+  ground = game.settle_lens(u)
+ for i in ground:
+  var kind = ground[i][0]
+  var at = globe.place(i)
+  var mid = globe.screen(i)
+  if mid.x < -80 or mid.x > 1520 or mid.y < -80 or mid.y > 890: continue
+  var rim = PackedVector2Array()
+  for v in game.world.tiles[i].corners: rim.append(globe.screen_at((game.world.tiles[i].p.lerp(v, 0.93)).normalized() * (at.length() + 0.004)))
+  var tone = GROUND.dry if kind == "best" and not ground[i][1] else (GROUND.water if kind == "best" else GROUND[kind])
+  draw_colored_polygon(rim, Color(tone, 0.2 if kind == "no" else 0.3))
+  rim.append(rim[0])
+  draw_polyline(rim, Color(tone, 0.45 if kind == "no" else 0.85), 1.6, true)
+  if kind != "best": continue
+  draw_circle(mid, 15, Color(ui.INK, 0.85))
+  draw_arc(mid, 15, 0, TAU, 30, GROUND.best, 2.6, true)
+  picture("Camp", mid, 19, GROUND.best)
+  if globe.range_now < 9.0: tag(mid + Vector2(0, 30), ground[i][2], GROUND.best, 12)
+
+## Both sides of a fight that has not happened yet: how much health each would have left.
+func duel(under, sides):
+ var w = 268.0
+ var tall = 66.0 if sides[1][5].is_empty() else 82.0
+ var at = Vector2(clampf(under.get_center().x - w / 2.0, 8.0, 1432.0 - w), under.end.y + 5)
+ if at.y + tall > 800.0: at.y = under.position.y - tall - 5
+ plate(Rect2(at, Vector2(w, tall)), ATTACK, ui.INK, 2)
+ for n in 2:
+  var s = sides[n]
+  var x = at.x + 10 + n * (w / 2.0)
+  var wide = w / 2.0 - 20
+  if s[1]: picture(game.Emblems.of(s[1]), Vector2(x + 9, at.y + 15), 18, ui.PALE)
+  var from = x + (22 if s[1] else 0)
+  draw_string(ui.BODY, Vector2(from, at.y + 20), s[0], HORIZONTAL_ALIGNMENT_LEFT, wide - (22 if s[1] else 0), 13, ui.PALE)
+  var y = at.y + 30
+  if s[5]:
+   outcome(Rect2(x, y, wide, 6), s[5][0], s[5][1], s[5][2], Color("35d6c8"))
+   draw_string(ui.BODY, Vector2(x, y + 19), "Walls %d → %d" % [s[5][0], s[5][1]], HORIZONTAL_ALIGNMENT_LEFT, wide, 11, ui.SEA)
+   y += 25
+  outcome(Rect2(x, y, wide, 8), s[2], s[3], s[4], Color("79c86a"))
+  var lost = s[2] - s[3]
+  draw_string(ui.BODY, Vector2(x, y + 23), ("%d → %s" % [s[2], str(s[3]) if s[3] > 0 else ("falls" if s[5] or n == 1 and not s[1] else "destroyed")]) if lost else "No damage", HORIZONTAL_ALIGNMENT_LEFT, wide, 13, Color("ff8a70") if lost else ui.SEA)
+ draw_line(at + Vector2(w / 2.0, 9), at + Vector2(w / 2.0, tall - 9), Color(ui.GOLD, 0.35), 1.0)
+ return Rect2(at, Vector2(w, tall))
+
+func outcome(rect, was, now, full, col):
+ draw_rect(rect.grow(1), Color(0, 0, 0, 0.55))
+ draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(float(was) / maxf(1.0, full), 0.0, 1.0), rect.size.y)), Color("e2574c"))
+ draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(float(now) / maxf(1.0, full), 0.0, 1.0), rect.size.y)), col)
+
 var nameplates = {}
 
 # ---- unit badges
@@ -160,7 +219,7 @@ var badges = []
 ## Which of the places round its tile a badge took last time, so that it does not hop about while the camera moves.
 var seat_of = {}
 const BADGE = 16.0
-const PLACES = [Vector2(0, 0), Vector2(35, 0), Vector2(-35, 0), Vector2(0, -35), Vector2(0, 35), Vector2(27, -27), Vector2(-27, -27), Vector2(27, 27), Vector2(-27, 27), Vector2(70, 0), Vector2(-70, 0)]
+const PLACES = [Vector2(0, 0), Vector2(35, 0), Vector2(-35, 0), Vector2(0, -35), Vector2(0, 35), Vector2(27, -27), Vector2(-27, -27), Vector2(27, 27), Vector2(-27, 27)]
 
 func clear_at(pos):
  for r in taken:
@@ -187,8 +246,8 @@ func draw_units(idx):
   var first = tiles[at][0]
   var pos = globe.screen(at, globe.unit_badge(first))
   if pos.x < -60 or pos.x > 1500 or pos.y < -60 or pos.y > 870: continue
-  # In a city they stand after the name, the ring of production and its turns.
-  if home.has(at): pos = Vector2(nameplates[at].end.x + (76.0 if game.city_at(at).owner == game.active and game.city_at(at).job else 21.0), nameplates[at].get_center().y) if nameplates.has(at) else pos + Vector2(42, 0)
+  # In a city they stand in a row over the middle of the town, under its name and bars.
+  if home.has(at): pos = Vector2(nameplates[at].get_center().x, nameplates[at].end.y + 42.0) if nameplates.has(at) else pos
   order.append([0 if mover and mover.at == at else (1 if first.owner == game.active else 2), at, pos])
  order.sort()
  var dense = globe.range_now > 11.0
@@ -199,7 +258,8 @@ func draw_units(idx):
   for n in shown:
    var u = group[n]
    var crowd = group.slice(n) if n == shown - 1 else [u]
-   var from = e[2] + Vector2(35.0 * n, 0)
+   # The row is centred on its tile, however many stand there.
+   var from = e[2] + Vector2(35.0 * (n - (shown - 1) / 2.0), 0)
    var ways = range(PLACES.size())
    if seat_of.has(u.uid): ways = [seat_of[u.uid]] + ways
    var at = null
@@ -212,7 +272,8 @@ func draw_units(idx):
    if at == null:
     # No room left: it joins the nearest badge of its own people, or waits until the view comes closer.
     var host = null
-    for b in badges: if b[1][0].owner == u.owner and (host == null or b[0].distance_squared_to(from) < host[0].distance_squared_to(from)): host = b
+    for b in badges: if b[1][0].at == u.at and b[1][0].owner == u.owner: host = b
+    if host == null: for b in badges: if b[1][0].owner == u.owner and (host == null or b[0].distance_squared_to(from) < host[0].distance_squared_to(from)): host = b
     if host and host[0].distance_to(from) < 90.0: host[1].append_array(crowd)
     continue
    seat_of[u.uid] = way
@@ -311,6 +372,7 @@ func _draw():
    for j in mini(26, weather.size()):
     var leaf = (weather[j] + Vector2(1.45 * wind + 24 * sin(0.06 * wind + j), wind * (0.8 + j * 0.028))).posmodv(Vector2(1440, 810))
     draw_line(leaf, leaf + Vector2.from_angle(0.087 * wind + j) * 5.0, Color("d2853cb8") if j % 2 else Color("dfad4eb0"), 2.0)
+ if mover and mover.kind in SETTLERS and mover.owner == game.active and globe.range_now < 16.0: draw_ground(mover)
  var idx = globe.current
  var moving = mover and mover in game.units
  var market = route_at(last_mouse) if moving else -1
@@ -473,7 +535,11 @@ func _draw():
   # Under the panels of an open city there is no label to hang the rest from.
   if box == null: box = Rect2(last_mouse + offset, Vector2.ZERO)
   var fate = verdict(path if previewing else [])
-  for k in fate[0].size() if fate else 0:
+  var said_from = 0
+  if fate and fate.size() > 2:
+   box = duel(box, fate[2])
+   said_from = 2
+  for k in range(said_from, fate[0].size()) if fate else []:
    var more = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)
    if more: box = more
   if not fate and not previewing and hovered in game.p.seen and globe.range_now < 14:

@@ -249,7 +249,7 @@ static func census(sim, c):
    elif shown in sim.Planet.ANIMALS or shown == "Furs": up.call("game")
    elif shown in ["Copper", "Tin", "Iron", "Gold", "Silver", "Uranium", "Aluminium"]: up.call("metal")
    elif shown in ["Stone", "Marble"]: up.call("stone")
-   if shown in ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Pearls", "Gold", "Silver", "Furs", "Silk", "Incense", "Dyes", "Ivory", "Amber", "Crabs", "Sea turtles", "Obsidian", "Salt", "Gems", "Whales", "Marble"]: up.call("lux")
+   if shown in ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Pearls", "Gold", "Silver", "Furs", "Silk", "Incense", "Dyes", "Ivory", "Amber", "Lobsters", "Sea turtles", "Obsidian", "Salt", "Gems", "Whales", "Marble"]: up.call("lux")
   if t.water:
    if t.kind == "Lake" or t.get("lakebed", false): up.call("lake")
    else:
