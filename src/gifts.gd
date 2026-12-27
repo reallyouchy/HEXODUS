@@ -6,7 +6,7 @@ extends RefCounted
 ## A line is a list of parts set apart by commas:
 ##  food+2   sci%10            a yield in every city, flat or in percent. Held by one city, it counts there only
 ##  *food+2  ^food+2           from one city to all of them; or only in the capital
-##  food/lake=2:8              2 for each lake tile, at most 8
+##  food/lake=2                2 for each lake tile
 ##  ...@peace                  only while the condition holds
 ##  r:sea+1                    a rule for the whole people
 ##  att:melee/hills+20         percent in battle for a kind of troops on a kind of ground. def: when attacked
@@ -101,12 +101,11 @@ static func parse(line):
   if "/" in part:
    var what = part.get_slice("/", 0)
    var rest = part.get_slice("/", 1)
-   var nums = rest.get_slice("=", 1).split(":")
-   row = [what, int(nums[0]), false, scope, cond, rest.get_slice("=", 0), int(nums[1]) if nums.size() > 1 else 99]
+   row = [what, int(rest.get_slice("=", 1)), false, scope, cond, rest.get_slice("=", 0)]
   else:
    var pct = "%" in part
    var cut = part.find("%") if pct else part.rfind(sign_)
-   row = [part.left(cut), int(part.substr(cut + 1)) * (-1 if sign_ == "-" and not pct else 1), pct, scope, cond, "", 0]
+   row = [part.left(cut), int(part.substr(cut + 1)) * (-1 if sign_ == "-" and not pct else 1), pct, scope, cond, ""]
   out.sum.append(row)
   out.says.append(sum_words(row))
  book[line] = out
@@ -133,7 +132,7 @@ static func sum_words(r):
  elif key == "crime": out = "%d less crime" % n if n > 0 else "%d more crime" % -n
  elif r[2]: out = "%+d%% %s" % [n, word]
  else: out = "%+d %s" % [n, word]
- if r[5]: out += " for each %s%s" % [COUNTS.get(r[5], r[5]), ", up to %d%s" % [r[6] * (10 if key == "cult" else 1), "%" if key == "cult" else ""] if r[6] < 99 else ""]
+ if r[5]: out += " for each %s" % COUNTS.get(r[5], r[5])
  if r[4]: out += " " + CONDS.get(r[4], r[4])
  if r[3] == "all": out += " in every city"
  if r[3] == "cap": out += " in the capital"
@@ -392,7 +391,7 @@ static func city(sim, c):
    var v = r[1]
    if r[5]:
     var many = sim.Boons.count(sim, c, r[5].get_slice("~", 1), r[5].get_slice("~", 2)) if r[5][0] == "~" else n.get(r[5], 0)
-    v = mini(r[6], many * r[1])
+    v = many * r[1]
    if v == 0: continue
    var to = out.rate if r[2] else out.flat
    to[r[0]] = to.get(r[0], 0) + v

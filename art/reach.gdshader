@@ -11,6 +11,7 @@ void vertex(){
 	// Nothing shows from behind the curve of the planet.
 	vec3 at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	facing=dot(normalize(at-MODEL_MATRIX[3].xyz),normalize(CAMERA_POSITION_WORLD-at));
+	//LEAN
 }
 void fragment(){
 	float open=clamp(born,0.,1.);

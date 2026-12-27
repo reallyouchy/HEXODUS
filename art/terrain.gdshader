@@ -1273,15 +1273,8 @@ void fragment(){
 	col=mix(col,vec3(.95,.88,.66),grid*(1.-smoothstep(.1,.4,COLOR.a))*far*.82*(1.-smoothstep(.002,.014+min(.045,fwidth(edge)),edge)));
 	if(own>0){
 		vec3 civ=owners[min(own-1,63)].rgb;
-		col=mix(col,civ,.07);
-		// Close by, a curtain of light stands on the border. Under it the ground itself carries a bright line in the
-		// people's colour, with a wash that fades inland. From far off the line widens, so that it never thins out.
-		if(other!=own){
-			float off=smoothstep(8.,17.,length(VERTEX));
-			vec3 vivid=mix(civ,vec3(1.),.14)*1.12;
-			col=mix(col,vivid,.34*(1.-smoothstep(0.,.42,edge))*(1.-.35*off));
-			col=mix(col,vivid,(1.-smoothstep(mix(.03,.055,off),mix(.05,.095,off)+min(.03,fwidth(edge)),edge))*.92);
-		}
+		// The border itself is drawn as one smooth line by ribbon.gd. The tint stops short of it, so no straight edge shows.
+		col=mix(col,civ,.07*(other!=own?smoothstep(.05,.5,edge):1.));
 	}
 	float visibility=reveal<.5?st.g:1.;
 	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
