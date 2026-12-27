@@ -1,8 +1,9 @@
 extends RefCounted
 const Gifts = preload("res://src/gifts.gd")
+const Sparks = preload("res://src/sparks.gd")
 ## Discoveries emerge from what a people does, owns and already knows. There is no universal
 ## science pool: each discovery within reach advances from its own branch's practical activity,
-## the institutions that train specialists, and contact with peoples who already know it.
+## the institutions that train specialists, and the discovery that belongs to it (sparks.gd).
 ##
 const Data = preload("res://src/discoveries.gd")
 const BRANCHES = {"Science": "79d5cb", "Culture": "edbf78"}
@@ -60,6 +61,7 @@ func migrate(f):
     values[key] = max(values.get(key, 0), f[field][old])
   f[field] = values
  for name in half: f.progress[name] = maxf(3.0, f.progress.get(name, 0.0))
+ Sparks.migrate(f)
  f.target = now_called(f.target)
  if not nodes.has(f.target) or f.target in known or not nodes[f.target].needs.all(func(k): return k in known):
   f.target = order.filter(func(k): return k not in known and nodes[k].needs.all(func(v): return v in known)).front() if known.size() < order.size() else ""
@@ -106,7 +108,7 @@ func describe(clause):
   "o": return "A trade route"
   "u": return ("A " + p[1].to_lower() + " unit") if p[1] in ["Land", "Sea", "Air", "Space"] else ("A " + p[1])
   "j": return "Complete " + p[1]
-  "k": return "%d discoveries known" % n
+  "k": return "%d technologies known" % n
  return clause
 
 ## Snapshot of what a player can draw on this turn.
@@ -117,7 +119,7 @@ func context(sim, f):
  for u in sim.troops(f.id):
   for j in sim.world.patch(u.at, 1): reach[j] = true
  var towns = sim.towns(f.id)
- var ctx = {"reach": reach, "towns": towns, "pop": 0, "stage": 0, "built": {}, "coast": false, "river": false, "units": {}, "res": {}, "terrain": {}, "scholars": 0.0}
+ var ctx = {"reach": reach, "towns": towns, "pop": 0, "stage": 0, "built": {}, "coast": false, "river": false, "units": {}, "arms": {}, "improved": {}, "res": {}, "terrain": {}, "scholars": 0.0}
  for c in towns:
   ctx.pop += c.pop
   ctx.stage = max(ctx.stage, sim.stage(c))
@@ -127,9 +129,12 @@ func context(sim, f):
  for u in sim.troops(f.id):
   ctx.units[u.kind] = true
   ctx.units[sim.UNITS[u.kind][7]] = true
+  var arm = sim.Warfare.arm(u.kind)
+  ctx.arms[arm] = ctx.arms.get(arm, 0) + 1
  for i in reach:
   var t = sim.world.tiles[i]
   if t.res: ctx.res[t.res] = true
+  if t.improvement and t.owner == f.id: ctx.improved[t.improvement] = ctx.improved.get(t.improvement, 0) + 1
   for k in sim.Planet.sources(t):ctx.res[k]=true
   for k in [t.kind, t.bio, t.get("form", "")]:
    if k: ctx.terrain[k] = true
@@ -251,7 +256,7 @@ func output(sim, f):
  # A band without a home still learns something every season.
  return maxf(1.0, total) * sim.speed
 
-## How much of it is done, from 0 to 1. What neighbours teach counts too.
+## How much of it is done, from 0 to 1. Half of it can come from the discovery that belongs to it.
 func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / price(name) + f.get("progress", {}).get(name, 0.0) / 6.0, 0.0, 1.0)
 func begun(f, name): return f.get("study", {}).has(name)
 func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / pace(sim, f, name) - 0.001))
@@ -264,32 +269,14 @@ func begin(_sim, f, name):
  if not f.has("study"): f.study = {}
  f.study[name] = 0.0
 
-## Contact with a people who know a discovery adds up out of sight until there is enough of it. Then it is given at
-## once: half the price from a people not far ahead, or the whole of it from one far ahead.
-const LEAP = 8
-const FULL = 6.0
-func share(f, name, n, teacher):
- for k in ["progress", "contact", "taught"]: if not f.has(k): f[k] = {}
- var gift = 6.0 if teacher.tech.size() - f.tech.size() >= LEAP else 3.0
- var had = f.taught.get(name, 0.0)
- if had >= gift: return
- f.contact[name] = f.contact.get(name, 0.0) + n
- # Half once given becomes the whole as soon as the gap has grown.
- if f.contact[name] < FULL and had == 0.0: return
- f.contact.erase(name)
- f.taught[name] = gift
- f.progress[name] = minf(6.0, f.progress.get(name, 0.0) + gift - had)
- var sim = keeper.get_ref() if keeper else null
- if sim: sim.log_event(f.id, "%s learned from %s   ·   %d%%" % [name, sim.label(teacher.id), 50 if gift < 6.0 else 100])
-
-## How near the next gift is, from 0 to 1.
-func contact(f, name): return clampf(f.get("contact", {}).get(name, 0.0) / FULL, 0.0, 1.0)
+## How near the word of its discovery is, from peoples who know it already, from 0 to 1.
+func contact(f, name): return 0.0 if Sparks.made(f, name) else clampf(f.get("contact", {}).get(name, 0.0) / Sparks.FULL, 0.0, 1.0)
 func share_of(sim, f, name): return pace(sim, f, name) / price(name) * 100.0
 
 func grant(f, name):
  if name in f.tech: return
  f.tech.append(name)
- for field in ["progress", "wait", "study", "contact", "taught"]: f.get(field, {}).erase(name)
+ for field in ["progress", "wait", "study", "contact"]: f.get(field, {}).erase(name)
 
 ## One turn of learning. Each people studies one discovery at a time, with all the science its cities make. Rivals
 ## choose for themselves; a human's goal begins by itself once its requirement is met. Returns names learned this turn.
@@ -300,7 +287,7 @@ func advance(sim, f):
  if not f.has("study"): f.study = {}
  var found = []
  for k in f.progress.keys():
-  if k not in f.tech and f.progress[k] >= 6.0 and nodes.has(k) and open(f, k) and nodes[k].needs.all(func(x): return x in f.tech):
+  if k not in f.tech and nodes.has(k) and done(f, k) >= 0.999 and open(f, k) and nodes[k].needs.all(func(x): return x in f.tech):
    grant(f, k)
    found.append(k)
  for name in order:

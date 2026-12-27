@@ -13,7 +13,7 @@ static func show(app):
  for j in 3:
   ui.txt(top, ["TREASURY", "YOUR SHARES ARE WORTH", "DIVIDENDS"][j], 20 + j * 344, 8, 320, 20, 13, ui.GOLD)
   ui.txt(top, ["%s gold" % app.big(p.stock.Gold), "%s gold" % app.big(S.worth(sim, p)), "+%d gold a turn" % S.dividends(sim, p)][j], 20 + j * 344, 27, 320, 32, 21, ui.PALE, true)
- var shut = "Discover Stocks first" if not sim.has(S.NEED) else ("" if S.open(sim, p) else "Build a Stock exchange in one of your cities to buy and sell")
+ var shut = "Learn Stocks first" if not sim.has(S.NEED) else ("" if S.open(sim, p) else "Build a Stock exchange in one of your cities to buy and sell")
  ui.txt(d, shut if shut else "A share pays a little every turn. Its price follows the trade behind it. War and hard times pull it down.", 28, 154, 1024, 24, 14, Color("ffc27a") if shut else ui.MUTED)
  # What you hold comes first, then your own companies, then everyone you have met.
  var list = b.keys().filter(func(k): return S.home(k) == p.id or S.held(p, k) or S.home(k) in p.met)

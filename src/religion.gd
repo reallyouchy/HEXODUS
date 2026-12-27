@@ -142,7 +142,7 @@ const UNITS = {
 "Druid": ["Strikes at 2 tiles. +30% in woods. Heals nearby troops 6", "druid"],
 "Dervish": ["Preacher. Moves 5, spreads 3 times and converts 2 more residents", "dervish"],
 "Bhikkhu": ["Preacher. Spreads the faith 5 times", "bhikkhu"],
-"Jesuit": ["Preacher. Spreads 3 times. Each advances your chosen discovery", "jesuit"],
+"Jesuit": ["Preacher. Spreads 3 times. Each advances your chosen technology", "jesuit"],
 "Inquisitor": ["Preacher. Spreads 3 times and drives out rival faiths", "inquisitor"],
 "Magus": ["Preacher. Spreads 3 times. Each earns 12 culture", "magus"],
 "Palmer": ["Preacher. Spreads 3 times. Each earns 25 gold, or 5 wood before coinage", "palmer"]}

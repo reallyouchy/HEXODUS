@@ -1,0 +1,332 @@
+extends RefCounted
+## Every technology has a discovery of its own: something seen or done in the world that gives the idea away. To make it is
+## worth half of what the technology costs. A people makes one by its own deeds, or hears of it from a people that already
+## has the technology: over the border, on the trade roads, from migrants, from a shared faith, from allies or in war.
+
+## What a discovery gives, out of the six parts that all the work on a technology is counted in.
+const HALF = 3.0
+## Contact that has to add up before the word of a discovery comes across.
+const FULL = 6.0
+## So many technologies behind, a people picks things up twice as fast.
+const LEAP = 8
+
+## technology: [what the discovery is called, the one deed that brings it about]. The only other way is word from peoples
+## who have the technology already.
+## d deeds done, b buildings standing, i improvements, u troops of an arm, n something within reach, c settlements,
+## m peoples and city states met, r merchants on the road, l policies, y allies, z natural wonders seen, v water, x projects, s space.
+const ROWS = {
+"Stone Tools": ["Sharp flint", "d:chart:28"],
+"Fire": ["The burning tree", "d:kill:1"],
+"Language": ["Names for places", "d:chart:45"],
+"Shelter": ["Somewhere to return to", "c:1"],
+"Music": ["The bone flute", "d:kill:2"],
+"Seafaring": ["Drifting logs", "n:Coast|Lake:1"],
+"Ritual": ["The high place", "n:Mountains:1"],
+"Trade": ["Strangers at the fire", "m:1"],
+"Fishing": ["Shapes under the water", "v:water:1"],
+"Cave Art": ["Hands on the wall", "d:kill:4"],
+"Domestication": ["The wolf that stayed", "d:kill:3"],
+"Pottery": ["Baked clay", "v:river:1"],
+"Animism": ["A place unlike any other", "z:1"],
+"Construction": ["Mud that sets", "d:build:3"],
+"Agriculture": ["Seeds by the path", "n:Wheat|Rice|Corn|Barley|Potatoes:1"],
+"Shamanism": ["The fever dream", "i:Standing stone|Stone circle|Stone alignment|Earth mound|Earth tomb:1"],
+"Animal Husbandry": ["The orphaned calf", "n:Cattle|Sheep|Horses|Camels|Llamas:1"],
+"Calendar": ["The same stars return", "i:Farm:2"],
+"Hierarchy": ["Whose word is last", "c:2"],
+"Metallurgy": ["Green fire", "n:Copper:1"],
+"Herblism": ["Bitter leaves", "i:Farm|Hunting lodge|Pasture:3"],
+"Wheel": ["Rolling logs", "i:Quarry:1"],
+"Ancestor Worship": ["The names of the dead", "i:Standing stone|Stone circle|Stone alignment|Earth mound|Earth tomb:2"],
+"Mythology": ["The hero who came home", "d:win:1"],
+"Masonry": ["Dressed stone", "i:Quarry:2"],
+"Bronze": ["Two metals, one fire", "i:Mine:1"],
+"Government": ["The third hearth", "c:3"],
+"Sailing": ["Cloth that caught the wind", "i:Fishing boats:1"],
+"Horseriding": ["The child who held on", "i:Pasture:2"],
+"Writing": ["Marks for grain", "r:1"],
+"Religion": ["The one who came back changed", "z:2"],
+"Literature": ["Names cut in stone", "b:Monument:1"],
+"Laws": ["A quarrel over a field", "l:2"],
+"Celestial Navigation": ["Out of sight of land", "d:voyage:3"],
+"Currency": ["Weighed silver", "r:2"],
+"Sculpture": ["A face in the rock", "i:Quarry:3"],
+"Geometry": ["The drowned fields", "i:Farm:6"],
+"Philosophy": ["A question in the market", "b:Library:1"],
+"Drama": ["The chorus steps forward", "b:Temple:1"],
+"Medicine": ["The physic garden", "b:Garden:2"],
+"Engineering": ["The arch", "b:City walls:1"],
+"Iron": ["Metal from the sky", "i:Mine:3"],
+"Glassmaking": ["Sand in the furnace", "b:Smelter:1"],
+"Paper": ["The wasps' nest", "b:Library:2"],
+"Theology": ["The council of elders", "b:Temple:2"],
+"Algebra": ["The thing not known", "r:3"],
+"Machines": ["The river does the work", "b:Watermill:1"],
+"Stirrup": ["A firm foot", "u:Light cavalry|Heavy cavalry:2"],
+"Alchemy": ["Gold out of lead", "b:Smelter:2"],
+"Theater": ["Standing room only", "b:Amphitheater:1"],
+"Architecture": ["The water that crossed a valley", "b:Aqueduct:1"],
+"Zero": ["The empty column", "b:Library:3"],
+"Gunpowder": ["The medicine that burned", "d:win:5"],
+"Compass": ["The stone that points north", "d:voyage:10"],
+"Diplomacy": ["The sealed letter", "m:5"],
+"Anatomy": ["The covered table", "b:Hospital:1"],
+"Banking": ["The bench in the square", "b:Market:3"],
+"Scholasticism": ["The long debate", "b:Temple:3"],
+"Painting": ["The wet wall", "b:Theater:1"],
+"Astronomy": ["The star that moved", "d:chart:700"],
+"Printing Press": ["The wine press", "b:Guild hall:1"],
+"Cartography": ["The blank on the map", "u:Light naval|Heavy naval:3"],
+"Newspapers": ["News by morning", "c:6"],
+"Scientific Method": ["The same result twice", "b:University:1"],
+"Classical Physics": ["The falling apple", "b:Observatory:1"],
+"Stocks": ["Shares in a ship", "b:Bank:1"],
+"Zoology": ["The strange beak", "i:Pasture|Hunting lodge|Fishing boats:7"],
+"Chemistry": ["The air that feeds the flame", "b:Workshop:4"],
+"Photography": ["The shadow that stayed", "b:Museum:1"],
+"Botany": ["The glasshouse", "i:Plantation:3"],
+"Electromagnetism": ["The needle that jumped", "b:University:2"],
+"Astrophysics": ["The starlight that bent", "b:Observatory:2"],
+"Sociology": ["The crowded court", "b:Courthouse:4"],
+"Steam Engine": ["The flooded mine", "i:Mine:8"],
+"Steel": ["The hotter furnace", "b:Smelter:4"],
+"Biology": ["A drop of pond water", "b:Laboratory:1"],
+"Quantum Mechanics": ["The light that came in pieces", "b:Laboratory:2"],
+"Electricity": ["The kite in the storm", "b:Laboratory:3"],
+"Geology": ["Shells on the mountain", "i:Mine|Quarry:12"],
+"Archeology": ["The buried gate", "b:Museum:2"],
+"Nuclear Physics": ["The glowing ore", "n:Uranium:1"],
+"Mechanization": ["The moving line", "b:Workshop:6"],
+"Petroleum": ["The last of the lamp oil", "i:Fishing boats:4"],
+"Pharmacology": ["Mould in the dish", "b:Hospital:4"],
+"Telecommunications": ["A wire across the valley", "r:8"],
+"Internal Combustion": ["The horseless cart", "i:Oil well:1"],
+"Aviation": ["Twelve seconds in the air", "b:Factory:2"],
+"Fiat Currency": ["A run on the bank", "b:Bank:4"],
+"Television": ["A face in the glass", "b:Theater:4"],
+"Materials Science": ["The cracked wing", "u:Light aircraft|Heavy aircraft:2"],
+"Jet Engine": ["Too fast for a propeller", "u:Light aircraft|Heavy aircraft:3"],
+"Computers": ["The broken code", "b:University:5"],
+"Lasers": ["A beam that does not spread", "b:Laboratory:4"],
+"Automation": ["The shift nobody works", "b:Factory:4"],
+"Internet": ["Four machines talking", "b:Research lab:1"],
+"Rocketry": ["The rocket over the sea", "i:Airport:2"],
+"Ecology": ["A spring without birds", "b:Park:3"],
+"Global Positioning": ["The beep from orbit", "x:Satellite:1"],
+"Renewble Energy": ["The empty coalfield", "i:Coal plant|Oil plant|Hydro dam|Geothermal plant:3"],
+"Social Media": ["The first post", "b:Broadcast tower:1"],
+"Artificial Intelligence": ["The machine that won", "b:Research lab:2"],
+"Quantum Computing": ["Both at once", "b:Electronics plant:4"],
+"Genetic Engineering": ["The twisted ladder", "b:Research lab:3"],
+"Reusable Heavy-Lift Spacecraft": ["The booster that came home", "i:Launch pad:2"],
+"Artificial Gravity": ["The turning wheel", "x:Orbital station:1"],
+"Cryptocurrency": ["The unsigned paper", "b:National bank:1"],
+"Nueral Chip": ["The hand that moved by thought", "b:Electronics plant:3"],
+"Regenerative Medicine": ["The heart grown in a dish", "b:Hospital:7"],
+"Stellar Constitution": ["The empty chair", "y:2"],
+"Fusion Power": ["A star in a jar", "i:Nuclear plant:2"],
+"Antimatter": ["The mirror particle", "b:Fusion plant:1"],
+"Nanobots": ["The gear of a few atoms", "b:Research lab:4"],
+"Megastructural Engineering": ["The mile-high frame", "b:Factory:6"],
+"Neural Web": ["Two sleepers, one dream", "b:Broadcast tower:4"],
+"Climate Control": ["The storm that turned away", "i:Wind farm|Solar farm:4"],
+"Engineered Biospheres": ["The sealed garden", "b:Park:5"],
+"Planetary Engineering": ["Rain on a dry world", "s:probed:4"],
+"Transhumanism": ["The pianist's new hand", "b:Hospital:8"],
+"Dark Energy": ["The galaxies that fled", "s:stars:3"],
+"Space Navigation": ["The clock in the pulsar", "s:probed:8"],
+"Interstellar Propulsion": ["Past the last planet", "s:fleet:5"],
+"Stellar Megastructures": ["The first mirror", "s:raised:5"],
+"Superintelligent Systems": ["The question it asked", "b:Quantum lab:2"],
+"Galactic Charter": ["The oldest treaty", "s:places:4"],
+"Stellar Engineering Science": ["The drawn sunspot", "b:Fusion plant:4"],
+"Black Hole Singularity": ["The sound of two suns falling", "s:stars:4"],
+"Technological Singularity": ["The last invention", "b:Quantum lab:5"],
+"Big Bang Singularity": ["The first light", "s:stars:10"],
+"Universal Consciousness": ["The quiet between thoughts", "s:raised:12"],
+"Universal Law": ["The law without exceptions", "s:places:8"]}
+
+## Which discoveries a deed can bring about, so that one can be made the moment the deed is done.
+static var by_deed = {}
+static func moved_by(key):
+ if by_deed.is_empty():
+  for k in ROWS:
+   if not ROWS[k][1].begins_with("d:"): continue
+   var d = ROWS[k][1].get_slice(":", 1)
+   if not by_deed.has(d): by_deed[d] = []
+   by_deed[d].append(k)
+ return by_deed.get(key, [])
+
+static func title(k): return ROWS[k][0] if ROWS.has(k) else ""
+static func made(f, k): return f.get("found", {}).has(k)
+static func code(k): return ROWS[k][1]
+
+## How far a people has come toward a discovery: [so far, asked for].
+static func count(sim, f, k, ctx):
+ var part = code(k).split(":")
+ var n = int(part[2]) if part.size() > 2 else int(part[1])
+ var what = part[1].split("|")
+ var have = 0
+ match part[0]:
+  "d": have = sim.Greats.done(sim, f, part[1])
+  "b": for x in what: have += ctx.built.get(x, 0)
+  "i": for x in what: have += ctx.improved.get(x, 0)
+  "u": for x in what: have += ctx.arms.get(x, 0)
+  "n": for x in what: have += int(ctx.terrain.has(x) or (ctx.res.has(x) and (not sim.REVEAL.has(x) or sim.has(sim.REVEAL[x], f))))
+  "c": have = ctx.towns.size()
+  "m":
+   for o in sim.players: have += int(o.id != f.id and sim.met(f, o))
+   for q in sim.posts: have += int(f.seen.has(q.at))
+  "r": have = sim.Trade.running(sim, f).size()
+  "l": have = f.policies.size()
+  "y": have = f.allies.size()
+  "z": for i in f.seen: have += int(sim.world.tiles[i].get("natural_id", 0) > 0)
+  "v": have = int(ctx.river or ctx.has("river_seen") or (part[1] == "water" and ctx.coast))
+  "x": have = int(part[1] in f.projects)
+  "s": have = sim.Heavens.measure(sim, f, part[1] + ":0")
+ return [clampi(have, 0, n), n]
+
+static func many(n, one, more = ""): return a(one) if n == 1 else "%d %s" % [n, more if more else one + "s"]
+static func list(names): return names[0] if names.size() == 1 else ", ".join(names.slice(0, -1)) + " or " + names[-1]
+static func a(word): return ("an " if word.left(1).to_upper() in "AEIOU" else "a ") + word
+
+static func words(sim, k):
+ var part = code(k).split(":")
+ var n = int(part[2]) if part.size() > 2 else int(part[1])
+ var what = Array(part[1].split("|"))
+ match part[0]:
+  "d":
+   match part[1]:
+    "kill": return "Bring down %s" % many(n, "wild animal")
+    "chart": return "See %d tiles of the world" % n
+    "build": return "Finish %s" % many(n, "work")
+   return sim.Greats.words("acts:%s:%d" % [part[1], n])
+  "b", "i":
+   var low = what.map(func(k): return k.to_lower())
+   return "Have %s" % a(list(low)) if n == 1 else "Have %d of these: %s" % [n, ", ".join(low)] if low.size() > 1 else "Have %d × %s" % [n, low[0]]
+  "u":
+   if "aircraft" in part[1]: return "Keep %d aircraft" % n
+   if "cavalry" in part[1]: return "Keep %s" % many(n, "mounted unit")
+   return "Keep %s" % many(n, "ship")
+  "n": return "Find %s within your reach" % list(what.map(func(k): return {"Coast": "the sea", "Lake": "a lake", "Mountains": "mountains", "Wetland": "marshland"}.get(k, k.to_lower())))
+  "c": return "Hold %s" % many(n, "settlement")
+  "m": return "Meet another people" if n == 1 else "Meet %d peoples and city states" % n
+  "r": return "Keep %s on the road" % many(n, "merchant")
+  "l": return "Put %s in force" % many(n, "policy", "policies")
+  "y": return "Have %s" % many(n, "ally", "allies")
+  "z": return "Find %s" % many(n, "natural wonder")
+  "v": return "Reach the bank of a river" if part[1] == "river" else "Settle on the coast, or reach a river"
+  "x": return "Complete the %s project" % part[1].to_lower()
+  "s": return sim.Heavens.deed_words(part[1] + ":%d" % n)
+ return ""
+
+## A discovery can be made once the age of its technology is open, and only while the technology is still unknown.
+static func awaits(sim, f, k): return ROWS.has(k) and k not in f.tech and not made(f, k) and sim.lore.open(f, k)
+
+## Make one. "via" says how the word came, and is empty when it was the people's own doing.
+static func make(sim, f, k, by = "deed", via = ""):
+ if not awaits(sim, f, k): return false
+ for field in ["found", "progress"]: if not f.has(field): f[field] = {}
+ f.found[k] = {"by": str(by), "turn": sim.turn}
+ if via: f.found[k].via = via
+ f.get("contact", {}).erase(k)
+ f.progress[k] = minf(6.0, f.progress.get(k, 0.0) + HALF)
+ if f.id < sim.humans: sim.sparked.append([f.id, k])
+ sim.log_event(f.id, "Discovery: %s%s   ·   half of %s is learned" % [title(k), "   ·   " + via if via else "", k])
+ return true
+
+## A deed was just done: whatever it brings about is discovered on the spot.
+static func deed(sim, f, key):
+ for k in moved_by(key):
+  if not awaits(sim, f, k): continue
+  var c = count(sim, f, k, {})
+  if c[0] >= c[1]: make(sim, f, k)
+
+## Once a turn: everything a people has come to do, hold or see.
+static func look(sim, f, ctx):
+ for k in ROWS:
+  if not awaits(sim, f, k): continue
+  var c = count(sim, f, k, ctx)
+  if c[0] >= c[1]: make(sim, f, k)
+
+# ---- what comes from other peoples
+
+## How a word travels, by the kind of contact that carried most of it.
+const VIA = {"border": "word from %s next door", "trade": "carried home by merchants from %s", "migration": "brought by migrants from %s", "culture": "learned from the ways of %s",
+"faith": "shared by the faithful of %s", "alliance": "shared by your ally %s", "war": "learned in war against %s", "pact": "from the scholars of %s", "conquest": "found in a city taken from %s", "theft": "stolen from %s"}
+const ARMS = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Horseriding", "Engineering", "Stirrup", "Gunpowder", "Steel", "Mechanization", "Internal Combustion", "Aviation", "Jet Engine", "Nuclear Physics", "Rocketry", "Lasers"]
+
+## What a people could learn of from another: technologies the other has, whose discovery this one is ready for.
+static func lessons(sim, f, other):
+ return sim.lore.order.filter(func(k): return k in other.tech and awaits(sim, f, k) and sim.lore.nodes[k].needs.all(func(x): return x in f.tech))
+static func pick(f, open): return f.target if f.get("target", "") in open else open[0]
+
+## Contact over one discovery adds up, whoever it is with, until the word is across.
+static func hear(sim, f, k, n, other, by):
+ if not awaits(sim, f, k): return false
+ if not f.has("contact"): f.contact = {}
+ f.contact[k] = f.contact.get(k, 0.0) + n * (2.0 if other.tech.size() - f.tech.size() >= LEAP else 1.0)
+ return f.contact[k] >= FULL and make(sim, f, k, by, VIA[by] % sim.label(other.id))
+
+## The channels open between two peoples, each with its strength.
+static func ties(sim, f, other):
+ var out = {}
+ var mine = sim.towns(f.id)
+ var theirs = sim.towns(other.id)
+ if not mine or not theirs: return out
+ var distance = INF
+ var mixed = 0.0
+ for b in theirs: mixed = maxf(mixed, float(b.culture.get(f.id, 0)) / maxf(1.0, b.pop))
+ for c in mine:
+  mixed = maxf(mixed, float(c.culture.get(other.id, 0)) / maxf(1.0, c.pop))
+  if c.faith.get(other.id, 0) > 0: out.faith = 0.55
+  if c.get("newcomers", -1) == other.id and c.get("contact_end", 0) >= sim.turn: out.migration = 1.0
+  for b in theirs:
+   distance = minf(distance, sim.world.near(c.at, b.at))
+   if b.faith.get(f.id, 0) > 0: out.faith = 0.55
+ var close = clampf(1.0 - distance / 14.0, 0.0, 1.0)
+ if f.get("lanes", []).any(func(l): return l.partner == other.id and not l.raided): out.trade = 1.0
+ if mixed > 0.0: out.culture = minf(1.0, 1.5 * mixed)
+ # The nearer they live, the more of it comes through.
+ for k in out: out[k] *= 0.45 + 0.65 * close
+ if other.id in f.allies: out.alliance = 0.5
+ if other.id in f.war: out.war = 0.4 + close
+ if close > 0.0: out.border = 0.45 * close
+ return out
+
+## One turn of living among others. With each people one thing at a time is talked about, the goal in hand first.
+static func mingle(sim, f):
+ if not sim.towns(f.id): return
+ # Scholars listen better, and an accord between them doubles all of it.
+ var keen = (1.0 + minf(1.5, sim.lore.output(sim, f) / 150.0)) * (2.0 if sim.statecraft.active(sim, "Scholars' exchange") else 1.0)
+ for other in sim.players:
+  if other.id == f.id: continue
+  var open = lessons(sim, f, other)
+  if not open: continue
+  var by = ties(sim, f, other)
+  # Whoever is fought is watched for how they fight, and for nothing else.
+  if by.has("war"):
+   var arms = open.filter(func(k): return k in ARMS)
+   if arms: hear(sim, f, pick(f, arms), by.war * keen, other, "war")
+   continue
+  if not by: continue
+  var most = ""
+  var total = 0.0
+  for k in by:
+   total += by[k]
+   if most == "" or by[k] > by[most]: most = k
+  hear(sim, f, pick(f, open), total * keen, other, most)
+
+## Word that comes all at once, as when a city falls: the most useful discovery its people could show.
+static func reveal(sim, f, other, by):
+ var open = lessons(sim, f, other)
+ if not open: return ""
+ var k = pick(f, open)
+ return k if make(sim, f, k, by, VIA[by] % sim.label(other.id)) else ""
+
+## Games from before this: what neighbours had given stands for the discovery, so that it is not given twice.
+static func migrate(f):
+ if f.has("found"): return
+ f.found = {}
+ for k in f.get("taught", {}): if ROWS.has(k): f.found[k] = {"by": "border", "turn": 0}
+ f.erase("taught")

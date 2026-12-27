@@ -230,11 +230,11 @@ static func mingle(sim, f, from, d):
   if a.faith and sim.faithful(pair[1]): sim.spread(pair[3], "faith", a.id, 1)
  var note = ""
  for pair in [[f, other], [other, f]]:
-  for k in sim.lore.order:
-   if k in pair[0].tech or k not in pair[1].tech or not sim.lore.nodes[k].needs.all(func(x): return x in pair[0].tech): continue
-   sim.lore.share(pair[0], k, 1.5, pair[1])
-   if pair[0] == f: note = "word of " + k
-   break
+  var open = sim.Sparks.lessons(sim, pair[0], pair[1])
+  if not open: continue
+  var k = sim.Sparks.pick(pair[0], open)
+  sim.Sparks.hear(sim, pair[0], k, 1.5, pair[1], "trade")
+  if pair[0] == f: note = "word of " + sim.Sparks.title(k)
  return note
 
 static func advance(sim, u):

@@ -141,6 +141,31 @@ func run():
 		app.close()
 		app.rebuild()
 		await shot("tree_box")
+	# What a technology's discovery looks like: on the tree, in the list, in the box, and when it is made.
+	if on("sparks"):
+		var early = sim.lore.order.filter(func(k): return sim.lore.nodes[k].age < 2)
+		p.tech = early.filter(func(k): return k not in ["Domestication", "Animism"])
+		p.age = 1
+		p.found = {}
+		p.progress = {}
+		p.contact = {"Animism": 3.6}
+		p.target = "Domestication"
+		app.sim.lore.begin(sim, p, "Domestication")
+		p.study.Domestication = 6.0
+		sim.Sparks.make(sim, p, "Construction", "trade", sim.Sparks.VIA.trade % sim.label(1))
+		sim.sparked.clear()
+		for row in [["Animism", "sparks_tree"], ["Construction", "sparks_made"], ["Agriculture", "sparks_zero"]]:
+			app.open("Knowledge")
+			app.select_tech(row[0])
+			await shot(row[1])
+		app.close()
+		app.rebuild()
+		sim.Sparks.make(sim, p, "Animism")
+		app.rebuild()
+		await shot("sparks_box", 90)
+		app.study_open = true
+		app.rebuild()
+		await shot("sparks_list")
 	if on("gov"):
 		p.gov = "Oligarchy"
 		app.open("Government")

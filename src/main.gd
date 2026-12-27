@@ -868,7 +868,7 @@ const RICH_OPTS = [["Sparse", 0.15], ["Standard", 0.26], ["Abundant", 0.46]]
 var riches = 1
 func setup_game(d):
  option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), sim_levels())
- option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every discovery takes")
+ option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every technology takes")
  var limits = [320, 480, 720, 0]
  option_row(d, 276, "Turn limit", ["320", "480", "720", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "480 gives every age time to play out. At the limit the highest legacy score wins")
  ui.txt(d, "Victories", 44, 342, 220, 30, 18, ui.GOLD, true)
@@ -1128,6 +1128,7 @@ func rebuild():
  clear_ui()
  ui.wear("Defeat" if modal == "Victory" and not (sim.winner >= 0 and sim.winner < sim.humans) else modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
  atlas.visible = mode == "play" and modal == "" and not cine
+ if mode != "title" and sim and not cine and sim.sparked: tell_sparks.call_deferred()
  if mode == "title": show_title_back()
  elif mode == "solar": solar_panel()
  elif mode == "galaxy": galaxy_panel()
@@ -2412,7 +2413,7 @@ func next_turn():
   sfx("discover")
   var key = sim.p.tech.back()
   var opens=sim.lore.unlocks(sim,key).slice(0,1 if sim.p.age > age_before else 3)
-  toast(("The %s Age begins   ·   " % sim.AGES[sim.p.age] if sim.p.age > age_before else "")+key+" discovered"+("   ·   "+", ".join(opens) if opens else "")+("" if sim.p.tech.size()-old<2 else "   ·   +%d more"%(sim.p.tech.size()-old-1)))
+  toast(("The %s Age begins   ·   " % sim.AGES[sim.p.age] if sim.p.age > age_before else "")+key+" learned"+("   ·   "+", ".join(opens) if opens else "")+("" if sim.p.tech.size()-old<2 else "   ·   +%d more"%(sim.p.tech.size()-old-1)))
  else: sfx("turn")
  if before < sim.p.people.size() and sim.humans == 1 and not sim.arrivals: toast(sim.p.people.back() + " joins you   ·   Great people")
  if sim.humans == 1:
@@ -3732,10 +3733,10 @@ func knowledge():
   var fresh = lore.order.filter(func(k): return k not in p.tech and lore.status(sim, p, k, ctx)[1])
   fresh.sort_custom(func(a, b): return absi(lore.nodes[a].age - p.age) < absi(lore.nodes[b].age - p.age))
   tree_sel = p.target if tree_map.pos.has(p.target) else (fresh[0] if fresh else lore.order[-1])
- ui.txt(d, "%d / %d   DISCOVERED" % [p.tech.size(), lore.order.size()], 28, 23, 230, 24, 15, ui.GOLD)
+ ui.txt(d, "%d / %d   KNOWN" % [p.tech.size(), lore.order.size()], 28, 23, 230, 24, 15, ui.GOLD)
  ui.btn(d, "Fit", 1130, 17, 84, 36, fit_tree, 0, "Show the whole tree, or go back to reading size")
  var search = ui.put(d, LineEdit.new(), 250, 17, 240, 36, true)
- search.placeholder_text = "Search every discovery"
+ search.placeholder_text = "Search every technology"
  search.text = tree_query
  search.add_theme_font_override("font", ui.BODY)
  search.add_theme_font_size_override("font_size", 16)
@@ -3819,6 +3820,13 @@ func knowledge():
    var tag = ui.panel(card, side - 14, -11, 28, 24, ui.GOLD if aim else Color("1d585b"), ui.PALE if aim else ui.SEA, 12)
    tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
    ui.txt(tag, str(road.find(name) + 1), 0, 0, 28, 24, 13, ui.DARK if aim else ui.PALE, false, 1)
+  # A lamp for the discovery: gold once it is made, dim while it waits.
+  if not known and sim.Sparks.ROWS.has(name) and lore.open(p, name):
+   var lit = sim.Sparks.made(p, name)
+   var lamp = ui.panel(card, -11, -11, 26, 26, ui.GOLD if lit else Color("12363a"), ui.PALE if lit else Color("5c7460"), 13)
+   lamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+   ui.icon(lamp, "Idea", 4, 4, 18, ui.DARK if lit else Color("a3c4bf")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+   if not going and lore.done(p, name) > 0.0: ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
   tree_cards[name] = [card, known, st[1], fill, rim, 4 if going else (3 if name == p.target else (2 if known or look == "ready" else 1)), going]
   trim_card(name)
  # The outline under the pointer lies exactly on the edge of the square.
@@ -4071,6 +4079,51 @@ func tree_text_height(label):
  label.size.y = ceilf(lines.y * 1.18) + 4
  return label.size.y
 
+## What gives the technology away, how far that has come, and what others have told of it. Returns the next free row.
+func discovery_detail(body, name, ctx, row):
+ var S = sim.Sparks
+ var p = sim.p
+ if not S.ROWS.has(name): return row
+ var made = S.made(p, name)
+ var known = name in p.tech
+ ui.rule(body, 5, row, 258)
+ ui.txt(body, "DISCOVERY", 6, row + 6, 120, 22, 13, ui.GOLD)
+ ui.txt(body, "Made" if made else ("Never made" if known else "Worth %d science" % roundi(sim.lore.price(name) * 0.5)), 126, row + 6, 138, 22, 13, ui.GOLD if made else ui.SEA, false, 2)
+ ui.icon(body, "Idea", 4, row + 29, 22, ui.GOLD if made else ui.MUTED)
+ ui.fit(ui.txt(body, S.title(name), 30, row + 28, 234, 24, 15, ui.PALE), 234)
+ row += 54
+ if made:
+  var via = p.found[name].get("via", "")
+  var how = ui.txt(body, via.left(1).to_upper() + via.substr(1) if via else "Made by your own people", 6, row, 258, 0, 14, ui.SEA, false, 0, true)
+  return row + tree_text_height(how) + 8
+ var c = S.count(sim, p, name, ctx)
+ var ask = ui.txt(body, S.words(sim, name) + ("" if c[1] == 1 or known else "   ·   %d of %d" % c), 6, row, 258, 0, 14, ui.MUTED if known else ui.TEXT, false, 0, true)
+ row += tree_text_height(ask)
+ if not known and c[1] > 1:
+  ui.meter(body, 6, row, 252, float(c[0]) / c[1], ui.SEA)
+  row += 10
+ if known: return row + 6
+ # What other peoples have passed on of it, from the first turn on.
+ var word = sim.lore.contact(p, name)
+ var line_ = ui.txt(body, "Transmission   ·   %d%%" % int(word * 100.0), 6, row, 258, 0, 14, ui.GOLD, false, 0, true)
+ line_.mouse_filter = Control.MOUSE_FILTER_STOP
+ line_.tooltip_text = "Peoples who know %s pass its discovery on through trade, migrants, faith, culture, allies, borders and war" % name
+ row += tree_text_height(line_)
+ ui.meter(body, 6, row, 252, word, ui.GOLD)
+ row += 10
+ if not sim.lore.open(p, name):
+  var line = ui.txt(body, "It can be made once this age is open", 6, row, 258, 0, 14, ui.MUTED, false, 0, true)
+  row += tree_text_height(line)
+ return row + 6
+
+## Tell of discoveries just made, all of them in one line.
+func tell_sparks():
+ var fresh = sim.sparked.filter(func(e): return e[0] == sim.p.id)
+ if fresh.is_empty() or sim.active >= sim.humans: return
+ sim.sparked.clear()
+ var S = sim.Sparks
+ toast("Discovery: %s   ·   half of %s is learned" % [S.title(fresh[0][1]), fresh[0][1]] if fresh.size() == 1 else "%d discoveries   ·   %s" % [fresh.size(), ", ".join(fresh.map(func(e): return e[1]))])
+
 func tech_detail(d, ctx, name = ""):
  var p = sim.p
  var lore = sim.lore
@@ -4094,13 +4147,14 @@ func tech_detail(d, ctx, name = ""):
  var going = lore.begun(p, name) and not known
  var span_ = lore.turns(sim, p, name)
  var lasts = "%d turn%s" % [span_, "" if span_ == 1 else "s"]
- ui.txt(body, "Known" if known else ("Researched %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to research" if st[0] else ("Needs an earlier discovery" if st[1] else ("In the future" if lore.open(p, name) else "Opens after the %s Age" % sim.AGES[lore.gate_age(name)]))), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
+ ui.txt(body, "Known" if known else ("Researched %d%%   ·   %s left" % [roundi(100 * lore.done(p, name)), lasts]) if going else ("Ready to research" if st[0] else ("Needs an earlier technology" if st[1] else ("In the future" if lore.open(p, name) else "Opens after the %s Age" % sim.AGES[lore.gate_age(name)]))), 6, row, 258, 24, 16, ui.SEA if known or going or st[0] else ui.MUTED)
  row += 30
  ui.rule(body, 5, row, 258)
  ui.txt(body, "COST", 6, row + 6, 120, 22, 13, ui.GOLD)
  if not known: ui.txt(body, "%s of research" % lasts, 126, row + 6, 138, 22, 13, ui.SEA, false, 2)
  ui.txt(body, "%d science" % lore.price(name) if known or not going else "%d of %d science" % [roundi(lore.done(p, name) * lore.price(name)), lore.price(name)], 6, row + 28, 258, 24, 14, ui.TEXT)
  row += 58
+ row = discovery_detail(body, name, ctx, row)
  ui.rule(body, 5, row, 258)
  ui.txt(body, "REQUIRES", 6, row + 6, 258, 22, 13, ui.GOLD)
  row += 30
@@ -4113,7 +4167,7 @@ func tech_detail(d, ctx, name = ""):
  ui.rule(body, 5, row + 4, 258)
  ui.txt(body, "LEADS TO", 6, row + 10, 258, 22, 13, ui.GOLD)
  var next = lore.leads_to(name)
- var list = ui.txt(body, ", ".join(next) if next else "The last discovery of all", 6, row + 32, 258, 0, 14, ui.TEXT, false, 0, true)
+ var list = ui.txt(body, ", ".join(next) if next else "The last technology of all", 6, row + 32, 258, 0, 14, ui.TEXT, false, 0, true)
  row += tree_text_height(list) + 44
  var opens = lore.unlocks(sim, name)
  if opens:
@@ -4131,7 +4185,7 @@ func tech_detail(d, ctx, name = ""):
   # Out of reach today, yet it can be aimed at: everything on the way to it is researched first.
   var road = lore.road_to(p, name)
   if name in p.get("ahead", []): ui.btn(box, "Remove from the queue", 11, 606, 278, 38, queue_tech.bind(name), 0, "Research goes on with what is in hand")
-  else: ui.btn(box, "Queue   ·   %d discover%s" % [road.size(), "y" if road.size() == 1 else "ies"], 11, 606, 278, 38, queue_tech.bind(name), 1, "Researches in turn:\n" + "  ›  ".join(road.slice(0, 12)) + ("  › …" if road.size() > 12 else ""))
+  else: ui.btn(box, "Queue   ·   %d technolog%s" % [road.size(), "y" if road.size() == 1 else "ies"], 11, 606, 278, 38, queue_tech.bind(name), 1, "Researches in turn:\n" + "  ›  ".join(road.slice(0, 12)) + ("  › …" if road.size() > 12 else ""))
  elif not known:
   var goal = p.target == name
   var can = st[0] or going
@@ -6564,17 +6618,17 @@ const GUIDE = [
  ["Buildings and their sites", "Buildings join the city. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
  ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought. Notre-Dame, the Pantheon, the Colosseum and others like them rise in the city centre instead, one to each centre tile. Every wonder has a bonus of its own. Where a wonder belongs to a faith, you must found a religion first."],
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
- ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Once you can mine, the map marks every ore whose discovery you have made, such as iron after Bronze or oil after Petroleum. Where a mine is being placed, each tile names its ore, says there is none, or gives the chance of one you cannot name yet. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
+ ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Once you can mine, the map marks every ore whose technology you know, such as iron after Bronze or oil after Petroleum. Where a mine is being placed, each tile names its ore, says there is none, or gives the chance of one you cannot name yet. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines run from city to city like a road, tile by tile, and every city on the same grid shares what its stations have to spare. A fusion plant burns helium-3 for 420 MW instead of 260, and an antimatter reactor gives 900 MW a gram at a time. Railways carry goods and troops fastest. A water main brings fresh water from a city that has it to one that has none. Pillaging or bombing a tile cuts whatever runs through it. A fully powered city makes 12% more industry and 20% more science."],
  ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering", "Hunt and gather heals a band of hunter-gatherers by 10 HP for each point of food on its tile, and takes the rest of its turn. It brings no goods home. Wood, stone and other materials come from the tiles a camp or city works: forests give wood, hills give loose stone until Construction, and quarries cut it after that. Killing a wild animal also heals the hunter and feeds the nearest settlement."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Every place draws people or drives them off. Food, work, happiness, open land and city lights draw. Hunger, crime, crowding, plague, disasters, siege and conquest drive them off. Each turn some of the people of a poorer place set out for a better one, more of them the wider the gap and the larger the town, and fewer the longer the road. They move freely within a country and under a migration accord, less freely along trade routes and near borders, and never to an enemy. A city's Population tab shows who came, who went and why, and the Population lens draws it on the map. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
- ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are researching, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you. A discovery always takes a few turns, however rich your schools are. No people runs far ahead of itself: an age opens only once every discovery from two ages before it is known."],
+ ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the technology you are researching, and each technology costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a technology is finished goes to the next. Half of that cost can come from the discovery that belongs to the technology. A technology always takes a few turns, however rich your schools are. No people runs far ahead of itself: an age opens only once every technology from two ages before it is known."],
  ["Banks and loans", "Each bank holds a set amount of gold and pays interest on it. When one is full a notice stands at the right and an ! on the city's Trade tab. The National bank comes with Fiat Currency and holds far more. Orbital, interstellar and intergalactic banks do the same out in space. Banks also lend: a debt cuts what you earn each turn until it is paid off, and a people that cannot pay goes bankrupt."],
- ["Stock market", "With the discovery of Stocks and a Stock exchange, companies grow out of what each people really makes. Buy and sell shares from the Economy window. A company pays its owners a dividend every turn. Its price rises with good business and falls with war, disaster and market crashes."],
+ ["Stock market", "With Stocks and a Stock exchange, companies grow out of what each people really makes. Buy and sell shares from the Economy window. A company pays its owners a dividend every turn. Its price rises with good business and falls with war, disaster and market crashes."],
  ["Airports", "Aircraft need an airport on the land of the city that builds them. It is infrastructure: choose it under Production and place it on a flat tile. Each city keeps one."],
- ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. All ages stand on one page: drag it sideways to move between them. Choose Research to begin, or set a goal and the way there is researched step by step. The square arrow beside the research box unfolds a list of everything you could research, with what each one gives and where it leads. You research one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
+ ["Technologies", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A technology needs the ones before it on its line and nothing else. All ages stand on one page: drag it sideways to move between them. Choose Research to begin, or set a goal and the way there is researched step by step. The square arrow beside the research box unfolds a list of everything you could research, with what each one gives and where it leads. You research one technology at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
  ["Taxes", "Once you know Currency the Economy window sets two taxes, each a share from 0 to 50%. Residents pay the domestic tax in gold. None at all pleases them and brings more births; a heavy one costs happiness, slows growth, feeds crime and wears loyalty down. Merchants of other peoples pay the foreign tax out of what they earn in your cities. A high one costs their goodwill and sends them elsewhere, and a trade pact holds it to 10%."],
   ["Supply and demand", "A merchant takes whatever its city can spare that the other city is short of, of as many kinds as it needs, and the load is worked out again on every trip. Whatever you buy with gold costs 15% more the next time and its materials push up the price of everything made from them. Both ease by a tenth each turn. What you buy also tells merchants what to bring, though it never adds to the gold a route earns."],
  ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
@@ -6582,13 +6636,13 @@ const GUIDE = [
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a tile to send the unit in hand there. A click on its own tile, or Esc, puts it down. The right button looks at a tile without giving an order. H goes home, Tab cycles units, L changes the map lens. Settings   ·   Controls changes every button and key."],
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
- ["Discover", "Discoveries grow from hunting, farming, building, sailing, trade and research. Each costs materials and has its own requirement. Press K to see the tree, learn what is ready or set a goal."],
+ ["Discoveries", "Every technology has a discovery of its own: something your people do, hold or see that gives the idea away. Bringing down a wild animal leads toward Fire, and a first mine toward Bronze. Making a discovery pays half the cost of its technology, once, and it can be made as soon as the age of the technology is open. The knowledge tree and the research box say what each one asks for and how far you have come. A lamp on a card marks a discovery that is still to be made, and a gold one that is made.\n\nPeoples who already have a technology can bring its discovery to you. This is called transmission, and has a bar of its own on the tree. Merchants, migrants, a shared faith, a culture that mixes with yours, allies, near borders and research pacts all add to it, your present goal first. War teaches only the arts of war. Agents can steal a discovery, and a captured city gives one away at once. It comes twice as fast from a people 8 or more technologies ahead of you."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Rule over people of another culture strains loyalty."],
  ["City states and camps", "City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
- ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts share discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
+ ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts bring word of discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
  ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Land troops in boats fight at half strength, and ranged and siege troops cannot attack until they land. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
  ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A new route takes as many turns to open as the way costs in movement: six tiles of plains take six turns. It then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
- ["Government","Governments and policies come from discoveries. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a discovery brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns."],
+ ["Government","Governments and policies come from technologies. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a technology brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns."],
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
@@ -6645,7 +6699,7 @@ func debug_panel():
  var gift = func(what, kinds_): return [what + "…", func(): var list = works.call(kinds_).filter(func(k): return not sim.legends.has(k)); if list: dbg_pick = {"what": what, "list": list, "at": "", "done": dbg_gift, "find": ""}, "Choose one from the list"]
  var rows = [
   [["Reveal the whole map", dbg_reveal, "Clears all cloud at once and for good"], ["Full sight: " + ("on" if g.full_sight else "off"), dbg_full, "See every unit everywhere, every turn"], ["Hide the map again", dbg_hide], ["Fly to the capital", func(): g.focus(home())], ["Day and night: " + ("on" if g.cycle else "off"), func(): g.cycle = not g.cycle], ["Next season", func(): sim.turn += 8; g.season = Almanac.season(sim.turn)]],
-  [["+500 gold, +50 goods", dbg_rich], ["Next age", dbg_age.bind(false)], ["All discoveries", dbg_age.bind(true)], ["Learn the goal", dbg_goal], ["+1 turn", dbg_turns.bind(1)], ["+10 turns", dbg_turns.bind(10)], ["+50 turns", dbg_turns.bind(50)], ["+40 opinion everywhere", func(): for o in sim.players: if o != sim.p: sim.p.opinion[o.id] += 40; o.opinion[sim.active] += 40], ["Meet everyone", dbg_meet], ["+100 legitimacy", func(): sim.p.legit = 100.0]],
+  [["+500 gold, +50 goods", dbg_rich], ["Next age", dbg_age.bind(false)], ["All technologies", dbg_age.bind(true)], ["Learn the goal", dbg_goal], ["+1 turn", dbg_turns.bind(1)], ["+10 turns", dbg_turns.bind(10)], ["+50 turns", dbg_turns.bind(50)], ["+40 opinion everywhere", func(): for o in sim.players: if o != sim.p: sim.p.opinion[o.id] += 40; o.opinion[sim.active] += 40], ["Meet everyone", dbg_meet], ["+100 legitimacy", func(): sim.p.legit = 100.0]],
   [["Finish production", dbg_finish], ["+3 residents", dbg_grow.bind(3)], ["Make it a megacity", dbg_mega.bind(c)], ["Heal walls", func(): for o in sim.towns(sim.active): o.hp = sim.city_max(o); o.armor = sim.armor_max(o)], ["Loyalty −30", dbg_loyal.bind(c, -30)], ["Loyalty 100", dbg_loyal.bind(c, 100)], ["Rebels rise", func(): if c: sim.Loyalty.rise(sim, c, dbg_rng())], ["Break away", func(): if c and sim.towns(c.owner).size() > 1: sim.Loyalty.secede(sim, c)], ["Every building", dbg_build.bind(c)]],
   [pick.call("Unit", kinds, dbg_unit, func(k): dbg_unit = kinds.find(k)), ["Spawn " + kinds[dbg_unit], dbg_spawn.bind(kinds[dbg_unit], where)], ["For " + sim.label(dbg_side % sim.players.size()), func(): dbg_side = (dbg_side + 1) % sim.players.size()], ["Refresh all units", func(): for u in sim.troops(sim.active): u.mp = sim.pace(u); u.hp = 100], ["Rank up the unit", func(): if actor: actor.xp = maxi(actor.xp, sim.Warfare.next_level(actor))], ["Send unit here", func(): if actor and chosen >= 0: actor.at = chosen], ["Remove unit", func(): if actor: sim.units.erase(actor); actor = null]],
   [["Earn a great person", dbg_person.bind("")], ["Earn a prophet", dbg_person.bind("Prophet")], ["Earn a relic", dbg_relic], ["Earn an artifact", dbg_artifact], ["Earn a fossil", dbg_artifact.bind(true)], ["Earn a great work", dbg_work], gift.call("Relic", []), gift.call("Artifact", ["Artifact"]), gift.call("Fossil", ["Fossil"]), gift.call("Great work", ["Painting", "Music", "Writing"]), ["Convert this city", func(): if c and sim.p.faith: c.faith = {sim.active: c.pop}], ["Win this city's culture", func(): if c: c.culture = {sim.active: c.pop}], ["+100 culture", func(): sim.honor(sim.p, 100)], ["+500 tourism", func(): sim.p.tourism += 500]],
@@ -6893,7 +6947,7 @@ func handoff():
  ui.btn(d, "Ready", 530, 516, 380, 52, ready_turn, 1, "", 23, true)
 
 ## [name, icon, place in the record, what it is]
-const CHARTS = [["Residents", "Citizen", 1], ["Settlements", "Home", 0], ["Discoveries", "Knowledge", 2], ["Science a turn", "Knowledge", 6], ["Influence a turn", "Culture", 3], ["Gold", "Gold", 5], ["Military strength", "Military", 7], ["Wonders", "Legends", 8]]
+const CHARTS = [["Residents", "Citizen", 1], ["Settlements", "Home", 0], ["Technologies", "Knowledge", 2], ["Science a turn", "Knowledge", 6], ["Influence a turn", "Culture", 3], ["Gold", "Gold", 5], ["Military strength", "Military", 7], ["Wonders", "Legends", 8]]
 var end_stat = 0
 var end_wide = false
 func victory():
@@ -6916,7 +6970,7 @@ func victory():
  var deep = mini(230, 62 + many * 30)
  var box = ui.panel(d, 24, 180, 620, deep, ui.BLUE, ui.LINE, 6, false)
  ui.txt(box, "STANDINGS", 16, 8, 300, 22, 13, ui.GOLD)
- var cols = [["People", 16, 180], ["Cities", 210, 60], ["Residents", 276, 76], ["Discoveries", 358, 84], ["Influence", 448, 72], ["Wonders", 530, 74]]
+ var cols = [["People", 16, 180], ["Cities", 210, 60], ["Residents", 276, 76], ["Technologies", 358, 84], ["Influence", 448, 72], ["Wonders", 530, 74]]
  for c in cols: ui.txt(box, c[0], c[1], 30, c[2], 20, 12, ui.MUTED, false, 0 if c[1] == 16 else 2)
  ui.rule(box, 12, 52, 596)
  var a = ui.scroll(box, 0, 55, 614, deep - 59, many * 30)
@@ -7032,7 +7086,7 @@ func ready_turn():
 func proposal():
  var d = frame("Envoy from " + sim.label(treaty.from), 734, 365)
  ui.txt(d, "A bargain" if treaty.kind == "Deal" else treaty.kind, 45, 107, 642, 42, 26, ui.GOLD, true, 1)
- var info = {"Trade pact": "Merchants of both sides earn half as much again on routes between you.", "Exchange maps": "Both sides share their explored territories.", "Make peace": "The fighting ends immediately.", "Alliance": "Both sides gain a diplomatic ally.", "Embassy": "Each side keeps envoys in the other's capital, opening the way to treaties.", "Open borders": "Armies of both sides may cross each other's lands.", "Research pact": "Scholars share their work: each side advances discoveries the other knows.", "Non-aggression": "Neither side may declare war without losing loyalty and trust.", "Defensive pact": "If either side is attacked, the other joins the war.", "Migration accord": "People may move freely between your settlements.", "Ultimatum": "They demand up to 25 gold. Refusing may mean war.", "Peace with reparations": "The war ends and you pay them up to 30 gold.", "Vassalage": "You become their vassal: you pay tribute each turn and join their wars."}
+ var info = {"Trade pact": "Merchants of both sides earn half as much again on routes between you.", "Exchange maps": "Both sides share their explored territories.", "Make peace": "The fighting ends immediately.", "Alliance": "Both sides gain a diplomatic ally.", "Embassy": "Each side keeps envoys in the other's capital, opening the way to treaties.", "Open borders": "Armies of both sides may cross each other's lands.", "Research pact": "Scholars share their work: each side brings the other word of its discoveries.", "Non-aggression": "Neither side may declare war without losing loyalty and trust.", "Defensive pact": "If either side is attacked, the other joins the war.", "Migration accord": "People may move freely between your settlements.", "Ultimatum": "They demand up to 25 gold. Refusing may mean war.", "Peace with reparations": "The war ends and you pay them up to 30 gold.", "Vassalage": "You become their vassal: you pay tribute each turn and join their wars."}
  ui.txt(d, sim.Parley.line(sim, sim.Parley.flip(treaty.deal)) if treaty.kind == "Deal" else info.get(treaty.kind, ""), 44, 158, 644, 74, 19 if treaty.kind != "Deal" else 16, ui.TEXT, false, 1, true)
  ui.btn(d, "Decline", 77, 256, 276, 54, respond.bind(false))
  ui.btn(d, "Accept", 377, 256, 276, 54, respond.bind(true), 1)

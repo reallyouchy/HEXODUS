@@ -204,7 +204,7 @@ func run():
 	assert(c.pop==7 and d.pop==2 and d.culture[0]==1 and d.faith[0]==1)
 	sim.p.tech.append_array(["Hunting & Gathering","Stone Tools","Language"])
 	rival.tech.append("Music")
-	sim.exchange_ideas()
+	sim.Sparks.mingle(sim, sim.p)
 	assert(sim.p.get("contact",{}).size()+sim.p.progress.size()>0)
 	var restored=Sim.new()
 	assert(restored.from_bytes(sim.to_bytes()) and restored.world.naturals.size()==sim.world.naturals.size())

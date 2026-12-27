@@ -61,7 +61,7 @@ static func drivers(sim, f):
 static func goal(sim, f): return clampf(drivers(sim, f).reduce(func(s, r): return s + r[1], 0.0), -3.0, 80.0)
 
 static func lean(sim, f, k):
- if not sim.has("Banking", f): return "Discover Banking first"
+ if not sim.has("Banking", f): return "Learn Banking first"
  f.stance = k
  return ""
 

@@ -44,7 +44,7 @@ static func show(app):
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = "Camps follow the herds. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Discover Agriculture and build a farm to stay for good.")
+  note.tooltip_text = "Camps follow the herds. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Learn Agriculture and build a farm to stay for good.")
  elif sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or sim.Siege.puppet(c) or c.has("razing"):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)
@@ -125,7 +125,7 @@ static func trade(app, d, c):
   b.name = "Idle%d" % u.uid
   y += 44
  if not rows:
-  ui.txt(a, "No routes yet. Train a Merchant and send it to another settlement." if sim.has("Trade") else "Discover Trade to train merchants.", 6, y, 300, 48, 14, ui.MUTED, false, 1, true)
+  ui.txt(a, "No routes yet. Train a Merchant and send it to another settlement." if sim.has("Trade") else "Learn Trade to train merchants.", 6, y, 300, 48, 14, ui.MUTED, false, 1, true)
   y += 54
  for r in rows:
   var b = ui.btn(a, "", 4, y, 304, 132, app.show_lane.bind(r.unit.uid) if not r.guest else Callable(), 5 if r.held else 0, "" if r.guest else "Follow this merchant")

@@ -170,7 +170,7 @@ static func strike(sim, u, b):
 
 ## Domesticate a calm herd beside a hunter: its animals become a lasting resource.
 static func tame(sim, u):
- if not sim.has("Domestication"): return "Discover Domestication first"
+ if not sim.has("Domestication"): return "Learn Domestication first"
  if not u.mp: return "No movement left"
  var b = tame_target(sim, u)
  if b == null: return "No herd here can be tamed"

@@ -46,7 +46,7 @@ static func show(app):
  for t in due: row.append(["due", t])
  for q in dead: row.append(["dead", q])
  if row.is_empty():
-  ui.txt(d, "Nobody serves you in secret yet. Discover Writing to win your first agent.", 230, 320, 600, 80, 20, ui.TEXT, true, 1, true)
+  ui.txt(d, "Nobody serves you in secret yet. Learn Writing to win your first agent.", 230, 320, 600, 80, 20, ui.TEXT, true, 1, true)
   return
  if app.spy_who == null or not row.any(func(r): return same(r, app.spy_who)): app.spy_who = row[0]
  var strip = ui.strip(d, 34, 112, 992, 246, row.size() * CARD - 8)

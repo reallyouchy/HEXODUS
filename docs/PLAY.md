@@ -46,6 +46,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Colours**: every people has two. City states are black with a colour of their own, barbarians red and black. Choose colours, add or remove peoples under Players.
 - **Roads**: paths, stone roads, paved roads and highways lie on the ground, each an upgrade of the last.
 - **Cities**: trade tiles with your neighbouring cities when their land touches, except the ring round each centre. Walls and forts have a look for each era.
+- **Discoveries.** Every technology has one deed that gives it away, such as bringing down a wild animal for Fire or a first mine for Bronze. Doing it pays half the cost. The tree and the research box show what it is and how far you have come. The only other way is **transmission** from peoples who have the technology: by trade, migrants, faith, mixed culture, allies, near borders, pacts, war, agents or a captured city. This takes the place of ideas drifting over from neighbours.
 - **Navigable rivers** give fresh water and more food to every tile beside them.
 - **Airports** are infrastructure now, and aircraft need one on their city's land.
 - **Banks** hold a set amount and tell you when they are full. They lend, and debt cuts your income. The National bank comes with Fiat Currency, and there are banks for each scale of space.

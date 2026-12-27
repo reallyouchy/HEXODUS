@@ -16,7 +16,7 @@ static func price(sim): return maxi(1, roundi(coin(sim).get("price", 0.0)))
 
 static func launch(sim, f, name):
  if live(sim): return "The world already has its coin"
- if not sim.has(NEED, f): return "Discover " + NEED
+ if not sim.has(NEED, f): return "Learn " + NEED
  name = name.strip_edges().left(14)
  if not name: return "Name it first"
  sim.options.crypto = {"name": name, "founder": f.id, "since": sim.turn, "price": 10.0, "past": [10.0]}
@@ -26,7 +26,7 @@ static func launch(sim, f, name):
 
 ## Buy with a positive number, sell with a negative one. Large orders move the price.
 static func trade(sim, f, n):
- if not member(sim, f): return "Discover %s to use it" % JOIN
+ if not member(sim, f): return "Learn %s to use it" % JOIN
  var cost = price(sim) * absi(n)
  if n > 0 and f.stock.Gold < cost: return "Needs %d gold" % cost
  if n < 0 and held(f) < -n: return "You hold %d" % held(f)

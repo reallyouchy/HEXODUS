@@ -146,7 +146,7 @@ static func traditions(app, d):
  var held = p.trad.get(app.page, "")
  var open = app.page <= p.age and sim.has("Language") and not held
  ui.txt(d, "TRADITIONS OF THE %s AGE" % sim.AGES[app.page].to_upper(), 28, 392, 500, 26, 14, ui.GOLD)
- ui.txt(d, "Adopted for good" if held else ("Drag a card into a slot, or click it. Choices are permanent." if open else ("Discover Language first" if not sim.has("Language") else "This age has not come yet")), 520, 392, 692, 26, 14, ui.SEA if open else ui.MUTED, false, 2)
+ ui.txt(d, "Adopted for good" if held else ("Drag a card into a slot, or click it. Choices are permanent." if open else ("Learn Language first" if not sim.has("Language") else "This age has not come yet")), 520, 392, 692, 26, 14, ui.SEA if open else ui.MUTED, false, 2)
  var offer = sim.trad_options(p) if open else []
  var kinds = sim.TRAD_KINDS.keys()
  for j in kinds.size():

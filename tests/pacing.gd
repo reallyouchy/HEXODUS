@@ -44,7 +44,7 @@ func run():
 		check(ahead.all(func(t): return str(sim.lore.status(sim, p, t, ctx)).to_lower() not in ["ready", "available"]), "and none of it can be chosen")
 		var was = p.tech.size()
 		for t in ahead: p.progress[t] = 6.0
-		for n in 8: sim.exchange_ideas()
+		for n in 8: sim.Sparks.mingle(sim, sim.p)
 		check(p.tech.size() == was, "nor picked up from the neighbours")
 		p.tech.append(hole)
 		check(ahead.all(func(t): return sim.lore.open(p, t)), "it opens when the last one is known")

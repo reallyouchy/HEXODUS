@@ -13,7 +13,7 @@ static func show(app):
  if not L.live(sim):
   ui.txt(d, "One coin for every people, kept by everyone and owned by no country. Whoever launches it first gives it its name, starts with 20 coins and earns a fee from every other city that uses it.", 100, 170, 800, 90, 20, ui.TEXT, false, 1, true)
   if not L.ready(sim, p):
-   ui.txt(d, "Discover Cryptocurrency to launch it. After that, any people with the Internet can use it.", 100, 300, 800, 60, 18, ui.MUTED, false, 1, true)
+   ui.txt(d, "Learn Cryptocurrency to launch it. After that, any people with the Internet can use it.", 100, 300, 800, 60, 18, ui.MUTED, false, 1, true)
    return
   if draft == "": draft = L.NAMES[(p.civ + sim.world.world_seed) % L.NAMES.size()]
   ui.txt(d, "NAME", 340, 300, 320, 24, 13, ui.GOLD, false, 1)
@@ -46,7 +46,7 @@ static func show(app):
  ui.txt(left, "The price rises as more peoples use it and swings every turn. Between its users, trade routes earn a tenth more, and nobody loses gold to foreign money.", 20, 382, 520, 56, 14, ui.MUTED, false, 0, true)
  var right = ui.panel(d, 612, 138, 356, 450, ui.BLUE, ui.LINE, 5, false)
  if not L.member(sim, p):
-  ui.txt(right, "Discover the Internet to buy, mine and trade in %s." % c.name, 24, 160, 308, 80, 18, ui.MUTED, false, 1, true)
+  ui.txt(right, "Learn the Internet to buy, mine and trade in %s." % c.name, 24, 160, 308, 80, 18, ui.MUTED, false, 1, true)
   return
  ui.txt(right, "YOU HOLD", 20, 14, 316, 22, 13, ui.GOLD)
  ui.txt(right, "%d %s" % [L.held(p), c.name], 20, 36, 316, 38, 26, ui.PALE, true)

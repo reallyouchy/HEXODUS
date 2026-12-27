@@ -41,6 +41,7 @@ const Boons = preload("res://src/boons.gd")
 const Gifts = preload("res://src/gifts.gd")
 const Highways = preload("res://src/highways.gd")
 const Greats = preload("res://src/greats.gd")
+const Sparks = preload("res://src/sparks.gd")
 const Lines = preload("res://src/lines.gd")
 const Rival = preload("res://src/rival.gd")
 const Projects = preload("res://src/projects.gd")
@@ -784,6 +785,8 @@ func survey(f, at, reach, high = false):
 
 ## Finding a natural wonder adds to a people's culture. The first to see it gains most.
 var natural_finds = []
+## Discoveries made since the screen last told of them: [people, technology].
+var sparked = []
 func found_natural(f, j):
  var t = world.tiles[j]
  var first = not players.any(func(o): return o != f and (o.get("aurora_found", false) if t.natural_id == 0 else o.seen.has(j)))
@@ -946,52 +949,11 @@ func act(key, n = 1):
  if not p.has("acts"): p.acts = {}
  p.acts[key] = p.acts.get(key, 0) + n
  if key == "hunt": Gifts.event(self, p, "hunt")
-
-## Neighbours teach one eligible idea each turn. Distance attenuates every channel.
-## War also accelerates locally driven military research, even without a teacher.
-func exchange_ideas():
- var mine = towns(p.id)
- if not mine: return
- var ready = []
- # Scholars do not make discoveries of their own. They help a people learn from its neighbours.
- var schooling=1.+minf(1.5,science()/150.)
- for k in lore.order:
-  if k not in p.tech and lore.open(p, k) and lore.nodes[k].needs.all(func(dep): return dep in p.tech): ready.append(k)
- for other in players:
-  if other.id == p.id: continue
-  var theirs = towns(other.id)
-  var distance = INF
-  var faith = false
-  var newcomer = false
-  # Their ways among our people, and ours among theirs, count for as much as they fill a town.
-  var mixed = 0.0
-  for b in theirs: mixed = maxf(mixed, float(b.culture.get(p.id, 0)) / maxf(1.0, b.pop))
-  for a in mine:
-   mixed = maxf(mixed, float(a.culture.get(other.id, 0)) / maxf(1.0, a.pop))
-   if a.faith.get(other.id, 0) > 0: faith = true
-   if a.get("newcomers", -1) == other.id and a.get("contact_end", 0) >= turn: newcomer = true
-   for b in theirs:
-    distance = minf(distance, world.near(a.at, b.at))
-    if b.faith.get(p.id, 0) > 0: faith = true
-  var near_factor = clampf(1.0 - distance / 14.0, 0.0, 1.0)
-  var trade = p.get("lanes", []).any(func(l): return l.partner == other.id and not l.raided)
-  var war = other.id in p.war
-  var strength = 0.45 * near_factor + (0.45 + 0.65 * near_factor) * (int(trade) + 0.55 * int(faith) + int(newcomer) + minf(1.0, 1.5 * mixed))
-  strength *= schooling
-  var military = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Engineering", "Gunpowder", "Steel", "Mechanization", "Internal Combustion", "Aviation", "Nuclear Physics", "Rocketry"]
-  if war:
-   for k in ready:
-    if k in military:
-     p.progress[k] = p.progress.get(k, 0.0) + 0.4 + near_factor
-     break
-  if strength <= 0.0: continue
-  var ideas = ready.filter(func(k): return k in other.tech)
-  if ideas:
-   var k = p.target if p.target in ideas else ideas[0]
-   lore.share(p, k, strength, other)
+ Sparks.deed(self, p, key)
 
 func research():
- exchange_ideas()
+ Sparks.mingle(self, p)
+ Sparks.look(self, p, lore.context(self, p))
  var found = lore.advance(self, p)
  for name in found: discovered(name)
  if found:come_of_age()
@@ -1011,7 +973,7 @@ func come_of_age():
 
 ## What follows from a new discovery.
 func discovered(name):
- log_event(p.id, "Discovered " + name + "   ·   " + lore.nodes[name].opens)
+ log_event(p.id, "Learned " + name + "   ·   " + lore.nodes[name].opens)
  # New forms of rule open a free choice through the end of the people's next turn.
  for k in GOVS:
   if GOVS[k][0]==name and p.gov!=k:
@@ -1023,11 +985,11 @@ func discovered(name):
 
 ## Begin a discovery and make it the one in hand: the science of every city goes into it. It is learned at a later turn's end.
 func study(key):
- if not key or key in p.tech or not lore.nodes.has(key): return "Choose a discovery"
+ if not key or key in p.tech or not lore.nodes.has(key): return "Choose a technology"
  if not lore.open(p, key):
   var gate = lore.gate_age(key)
   var have = lore.tally(p, gate)
-  return "First discover everything from the %s Age   ·   %d of %d known" % [AGES[gate], have[0], have[1]]
+  return "First learn everything from the %s Age   ·   %d of %d known" % [AGES[gate], have[0], have[1]]
  if not lore.begun(p, key):
   var st = lore.status(self, p, key, lore.context(self, p))
   if not st[1]: return "Learn its prerequisites first"
@@ -1040,7 +1002,7 @@ func study(key):
 
 ## Aim at a discovery far ahead. Everything on the way to it is researched first, one after another.
 func queue_study(key):
- if key in p.tech or not lore.nodes.has(key): return "Choose a discovery"
+ if key in p.tech or not lore.nodes.has(key): return "Choose a technology"
  if not p.has("ahead"): p.ahead = []
  if key in p.ahead: return "Already in the queue"
  p.ahead.append(key)
@@ -1654,7 +1616,7 @@ func settle_lens(u, view = -1):
 func found(u):
  if not u.mp: return "No movement left"
  var t = world.tiles[u.at]
- if u.kind == "Hunter-gatherer" and not has("Fire"): return "Discover Fire to build a camp"
+ if u.kind == "Hunter-gatherer" and not has("Fire"): return "Learn Fire to build a camp"
  if u.kind not in ["Hunter-gatherer", "Settler"]: return "A settler is needed"
  var afloat = t.kind == "Lake" and Gifts.can(self, p, "lakecity") and not t.has("natural_id")
  if world.waterway(u.at) and not afloat: return "A settlement needs dry ground. The river is for boats"
@@ -2939,10 +2901,8 @@ func accord_turn():
   var f = players[id]
   var row = accords(p)[id]
   if "Research pact" in row:
-   var theirs = f.tech.filter(func(k): return k not in p.tech and lore.nodes.has(k))
-   if theirs:
-    var k = theirs[turn % theirs.size()]
-    lore.share(p, k, 1.5, f)
+   var open = Sparks.lessons(self, p, f)
+   if open: Sparks.hear(self, p, Sparks.pick(p, open), 1.5, f, "pact")
   if "Sanctions" in row and Intrigue.imposed(self, p, f): f.stock.Gold = max(0, f.stock.Gold - 1)
  var lord = p.get("overlord", -1)
  if lord >= 0 and lord < 4:
@@ -3796,6 +3756,7 @@ func attack(u, target, is_city):
    log_event(target.owner, "%s has fallen to %s" % [target.name, label(p.id)], target.at)
    var loser = target.owner
    Siege.seized(self, target, loser)
+   Sparks.reveal(self, p, players[loser], "conquest")
    target.owner = p.id
    if loser < players.size() and towns(loser).is_empty(): players[loser].overrun = true
    target.job = ""
@@ -3853,7 +3814,7 @@ func gov_price():return 20+10*p.age
 func policy_price():return 8+4*p.age
 
 func change_gov(k):
- if not GOVS.has(k) or not has(GOVS[k][0]):return "Discover %s first"%(GOVS[k][0] if GOVS.has(k) else k)
+ if not GOVS.has(k) or not has(GOVS[k][0]):return "Learn %s first"%(GOVS[k][0] if GOVS.has(k) else k)
  if k==p.gov:return "Already in office"
  if gov_past(k):return "%s left this behind"%gov_end(k)
  if not gov_is_free(k):
@@ -3912,9 +3873,9 @@ func retire_policies(f):
 
 func policy(k):
  if not p.gov:return "Form a government first"
- if not has(POLICIES[k][0]):return "Discover %s first"%POLICIES[k][0]
+ if not has(POLICIES[k][0]):return "Learn %s first"%POLICIES[k][0]
  if policy_past(k) and k not in p.policies:return "%s belongs to another age"%k
- if not policy_window():return "Policies are settled until a new one is discovered"
+ if not policy_window():return "Policies are settled until a new one is learned"
  if k in p.policies: p.policies.erase(k)
  elif p.policies.size()>=policy_slots(p):return "Every slot is in use. Remove a policy first."
  else:p.policies.append(k)
@@ -4258,7 +4219,7 @@ func standings(f):
   ["Cultural", cult, "Your culture leads in %d of %d settlements   ·   influence %+d%% against the average" % [follow, everyone.size(), lead], everyone.size() >= 12 and cult_share >= Life.DATA.cultural_share and lead >= Life.DATA.influence_lead, "World heritage"],
   ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   retake your holy city"]) if f.faith else "Found a faith with a great prophet", f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= 12, "Faith of the world"],
   ["Economic", eco, "%d%% of world wealth   ·   %d gold   ·   %d routes" % [int(wealth_share * 100), wealth, f.routes.size()], wealth_share >= Life.DATA.economic_share and wealth >= Life.DATA.wealth and f.routes.size() >= 1, "Economic hegemony"],
-  ["Scientific", sci, "%d of 6 space projects   ·   %d discoveries" % [launched, f.tech.size()], "Exodus" in f.projects, "Galactic exodus"],
+  ["Scientific", sci, "%d of 6 space projects   ·   %d technologies" % [launched, f.tech.size()], "Exodus" in f.projects, "Galactic exodus"],
   ["Diplomatic", dip, "%d%% of council votes lean your way   ·   win a world election with more than half" % int(backing * 100), f.get("elected", false), "League of nations"]]
 
 ## The exodus needs a people already living among the stars: two colonies and one charted galaxy.

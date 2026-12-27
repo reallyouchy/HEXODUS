@@ -19,7 +19,7 @@ static func boon(f, k): return f.get("coin", {}).get("boon", "") == k
 static func suggest(sim, f): return NAMES.get(sim.CIVS[f.civ][0], "Crown")
 
 static func mint(sim, f, name, sign, strength):
- if not ready(sim, f): return "Discover %s first" % NEED
+ if not ready(sim, f): return "Learn %s first" % NEED
  name = name.strip_edges()
  if not name: return "Name it first"
  if strength not in BOONS: return "Choose its strength"

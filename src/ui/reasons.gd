@@ -36,7 +36,7 @@ static func health(sim, c):
  var f = sim.players[c.owner]
  var has = func(k): return int(k in c.built)
  var rows = [["Every settlement", 58], ["River or coast", 10 * int(sim.world.tiles[c.at].river >= 0 or sim.world.riverside(sim.world.tiles[c.at]) or sim.shore(c) >= 0)],
-  ["Medical and engineering discoveries", 7 * ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetic Engineering"].filter(func(k): return sim.has(k, f)).size()],
+  ["Medical and engineering technologies", 7 * ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetic Engineering"].filter(func(k): return sim.has(k, f)).size()],
   ["Government and policies", sim.rule_bonus(f, "health")], ["Religion", sim.Faiths.local(sim, c, "health")], ["Governor and gifts", sim.Governors.sum(sim, c, "health")],
   ["Peaceful plazas", 9 * int(sim.Clans.granted(sim, f, "Peaceful plazas"))], ["Siege", -12 * int(sim.Siege.besieged(sim, c))],
   ["Crowding", -int(maxi(0, c.pop - 6) * (0.8 if has.call("Aqueduct") else 1.6))], ["Pollution", -int(c.get("pollution", 0.0) * 0.6)], ["Plague", -20 * int(c.get("plague", 0) > sim.turn)]]
@@ -57,7 +57,7 @@ static func happiness(sim, c):
 static func crime(sim, c):
  var f = sim.players[c.owner]
  var soc = sim.society
- var rows = [["No work", 6 * soc.unemployed(sim, c)], ["Crowding", 2 * maxi(0, c.pop - 6)], ["Unrest", int(30.0 * sim.unrest(f))], ["Progress through the ages", -2 * f.age], ["Government discovery", -8 * int("Government" in f.tech)], ["Laws", -4 * int("Laws" in f.tech)],
+ var rows = [["No work", 6 * soc.unemployed(sim, c)], ["Crowding", 2 * maxi(0, c.pop - 6)], ["Unrest", int(30.0 * sim.unrest(f))], ["Progress through the ages", -2 * f.age], ["Government technology", -8 * int("Government" in f.tech)], ["Laws", -4 * int("Laws" in f.tech)],
   ["Courthouse", -14 * int("Courthouse" in c.built)], ["Barracks", -3 * int("Barracks" in c.built)], ["Foreign agents", 12 * int(c.get("agitated", 0) > sim.turn)], ["Unease", 15 * int(c.get("uneasy", 0) > sim.turn)], ["Revolt", 25 * int(sim.Siege.revolting(sim, c))],
   ["Governor and gifts", -sim.Governors.sum(sim, c, "crime")], ["Taxes", sim.Taxes.crime(sim, c)]]
  return whole(rows, soc.crime(sim, c), 0, 100)

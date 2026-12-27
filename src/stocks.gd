@@ -53,7 +53,7 @@ static func goal(sim, f, size):
  return (8.0 + 9.0 * sqrt(size)) * mood
 
 static func check(sim, f, k, n):
- if not sim.has(NEED, f): return "Discover Stocks first"
+ if not sim.has(NEED, f): return "Learn Stocks first"
  if not open(sim, f): return "Build a Stock exchange first"
  if not board(sim).has(k): return "This company is gone"
  if n < 0: return "" if held(f, k) >= -n else "You hold %d" % held(f, k)

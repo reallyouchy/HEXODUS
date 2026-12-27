@@ -18,7 +18,7 @@ const sim_gifts = preload("res://src/gifts.gd")
 ## The presidency passes from people to people every two sessions, by way of the vice presidency.
 const MISSIONS = {
 "Gather intelligence": {"turns": 3, "odds": 0.85, "tip": "Reveal their settlements and see their stores and knowledge"},
-"Steal knowledge": {"turns": 5, "odds": 0.5, "tip": "Take half the work of a discovery they know and you do not"},
+"Steal knowledge": {"turns": 5, "odds": 0.5, "tip": "Bring home the discovery behind a technology they know and you do not: half its cost"},
 "Rob the treasury": {"turns": 4, "odds": 0.45, "tip": "Carry off a part of their gold"},
 "Sabotage": {"turns": 4, "odds": 0.45, "tip": "Wreck production in this city"},
 "Incite unrest": {"turns": 5, "odds": 0.4, "tip": "Shake loyalty here, and a little everywhere"},
@@ -32,7 +32,7 @@ const RESOLUTIONS = {
 "Trade standards": {"tip": "Every trade route earns 2 more gold", "wait": 0, "tier": 0},
 "Heritage accord":{"tip":"+20% influence in every settlement","wait": 3, "tier": 0},
 "Freedom of faith": {"tip": "Missionaries spread faith 50% further", "wait": 0, "tier": 0},
-"Scholars' exchange": {"tip": "Discoveries spread between peoples twice as fast", "wait": 4, "tier": 0},
+"Scholars' exchange": {"tip": "Word of discoveries travels between peoples twice as fast", "wait": 4, "tier": 0},
 "Arms limitation": {"tip": "Military units cost twice the gold to keep supplied", "wait": 5, "tier": 0},
 "Embargo": {"tip": "All peoples close their routes with the most powerful people", "wait": 0, "tier": 0},
 "World's fair": {"tip": "Every people gains 3 tourism each turn", "wait": 4, "tier": 0},
@@ -88,16 +88,19 @@ func succeed(sim, f, t, o, rng):
     for i in [c.at] + sim.world.tiles[c.at].adj: f.seen[i] = true
    f["intel"] = f.get("intel", {})
    f.intel[t.id] = sim.turn
-   sim.log_event(f.id, "Agents report on %s   ·   %d gold, %d discoveries, %d settlements" % [name, t.stock.Gold, t.tech.size(), sim.towns(t.id).size()])
+   sim.log_event(f.id, "Agents report on %s   ·   %d gold, %d technologies, %d settlements" % [name, t.stock.Gold, t.tech.size(), sim.towns(t.id).size()])
   "Steal knowledge":
    var known = t.tech.filter(func(k): return k not in f.tech and sim.lore.nodes.has(k))
    if known.is_empty():
     sim.log_event(f.id, "Agents found nothing new in " + name)
     return
+   # What they bring first is a discovery. When every one of those is made, it is half the work itself.
+   var open = sim.Sparks.lessons(sim, f, t)
+   if open and sim.Sparks.make(sim, f, sim.Sparks.pick(f, open), "theft", sim.Sparks.VIA.theft % name): return
    known.sort_custom(func(a, b): return sim.lore.nodes[a].age < sim.lore.nodes[b].age)
    var k = known[0]
    if not f.has("progress"): f.progress = {}
-   f.progress[k] = f.progress.get(k, 0.0) + sim.lore.work(k) * 0.5
+   f.progress[k] = minf(6.0, f.progress.get(k, 0.0) + 3.0)
    sim.log_event(f.id, "Agents brought back the secrets of %s from %s" % [k, name])
   "Sabotage":
    var c = sim.city_at(o.at)

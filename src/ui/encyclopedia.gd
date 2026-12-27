@@ -28,7 +28,7 @@ static func book(app):
   if own.has(k): where = "Unique units"
   if holy: where = "Religious"
   if k == "Great person": continue
-  var facts = [["Discovery", u[0]], ["Cost", "%d industry" % sim.item_cost(k)], ["Movement", str(u[4])]]
+  var facts = [["Technology", u[0]], ["Cost", "%d industry" % sim.item_cost(k)], ["Movement", str(u[4])]]
   if u[2] > 0: facts += [["Strength", str(u[2])], ["Range", str(u[3]) if u[3] > 1 else "Melee"]]
   if str(u[5]) != "" and sim.Works.RES.has(u[5]): facts.append(["Needs", u[5]])
   if own.has(k): facts.append(["Belongs to", own[k]])
@@ -49,14 +49,14 @@ static func book(app):
  for k in sim.BUILD:
   var b = sim.BUILD[k]
   var wonder = k in sim.WONDERS
-  var facts = [["Discovery", b[0]], ["Cost", "%d industry" % sim.item_cost(k)]]
+  var facts = [["Technology", b[0]], ["Cost", "%d industry" % sim.item_cost(k)]]
   if own.has(k): facts.append(["Belongs to", own[k]])
   if wonder and sim.Works.SITES.has(k): facts.append(["Stands on", sim.Works.demand(k)])
   add.call(2, "Wonders" if wonder else ("Unique buildings" if own.has(k) else "Buildings"), k, facts, sim.about(k) + ("\nOnly one can ever stand in the world. If it is razed, it is gone for good." if wonder else ""), Lore.BUILD.get(k, ""), ["mesh", k])
  for k in sim.Works.INFRA:
   if sim.BUILD.has(k): continue
   var e = sim.Works.INFRA[k]
-  var facts = [["Discovery", e.tech]]
+  var facts = [["Technology", e.tech]]
   if e.has("kinds"): facts.append(["Ground", ", ".join(e.kinds)])
   if own.has(k): facts.append(["Belongs to", own[k]])
   add.call(2, "Infrastructure", k, facts, e.note + ".\nChoose the hex it stands on when you order it.", Lore.INFRA.get(k, ""), ["mesh", k])
@@ -66,7 +66,7 @@ static func book(app):
   add.call(2, "Houses of worship", k, [["Faith", ", ".join(by) if by else "Chosen by its founder"]], e[0] + " in every city that builds one", e[4] + ".", ["mesh", e[2]])
  for k in sim.Projects.ROWS:
   var e = sim.Projects.ROWS[k]
-  var facts = [["Discovery", e[0]], ["Cost", "%d industry" % sim.Projects.price(k)]]
+  var facts = [["Technology", e[0]], ["Cost", "%d industry" % sim.Projects.price(k)]]
   if e[4]: facts.append(["After", e[4]])
   if e[5]: facts.append(["Needs", "A launch pad"])
   if e[3]: facts.append(["Materials", ", ".join(e[3].keys().map(func(m): return "%d %s" % [e[3][m], m.to_lower()]))])
@@ -119,9 +119,9 @@ A city can do this again and again."), "", ["mesh", k])
  # Knowledge
  for k in sim.lore.order:
   var n = sim.lore.nodes[k]
-  add.call(6, sim.AGES[n.age], k, [["Branch", n.branch], ["Needs", ", ".join(n.get("needs", [])) if n.get("needs", []) else "Nothing"]], G.plus(n.opens, "TECHS", k), n.get("text", ""))
- for k in sim.GOVS: add.call(6, "Governments", k, [["Discovery", sim.GOVS[k][0]], ["Policies", str(sim.GOVS[k][1])]], G.plus(sim.GOVS[k][2], "GOVS", k))
- for k in sim.POLICIES: add.call(6, "Policies", k, [["Discovery", sim.POLICIES[k][0]]], G.plus(sim.POLICIES[k][1], "POLICIES", k))
+  add.call(6, sim.AGES[n.age], k, [["Branch", n.branch], ["Needs", ", ".join(n.get("needs", [])) if n.get("needs", []) else "Nothing"]] + ([["Discovery", sim.Sparks.words(sim, k)]] if sim.Sparks.ROWS.has(k) else []), G.plus(n.opens, "TECHS", k), n.get("text", ""))
+ for k in sim.GOVS: add.call(6, "Governments", k, [["Technology", sim.GOVS[k][0]], ["Policies", str(sim.GOVS[k][1])]], G.plus(sim.GOVS[k][2], "GOVS", k))
+ for k in sim.POLICIES: add.call(6, "Policies", k, [["Technology", sim.POLICIES[k][0]]], G.plus(sim.POLICIES[k][1], "POLICIES", k))
  for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]], ["Takes effect", sim.statecraft.timing(k)]], G.plus(sim.statecraft.RESOLUTIONS[k].tip, "RESOLUTIONS", k))
  for k in sim.ties.PROPOSALS: add.call(6, "Resolutions", k, [["Voted by", "Interstellar council"]], sim.ties.PROPOSALS[k].tip)
  for k in sim.statecraft.MISSIONS: if k != "Go there": add.call(6, "Agent missions", k, [["Takes", "%d turns" % sim.statecraft.MISSIONS[k].turns], ["Success", "%d%%" % (sim.statecraft.MISSIONS[k].odds * 100)]], sim.statecraft.MISSIONS[k].tip)

@@ -15,7 +15,8 @@ const KINDS = [
 ["faith|Missionaries|Schism|holy city|Reformation|reached .* faith", "Religion", "e8d890", "Religion"],
 ["joins your people|welcomes|holds the|finished a task|dig|great find", "Legends", "f0c464", "Legends"],
 ["completed", "Victory", "f0c464", "Chronicle"],
-["^Discovered", "Pin", "8fe0c0", "Chronicle"],
+["^Discovery: ", "Idea", "f0d060", "Knowledge"],
+["^Learned|^Discovered", "Pin", "8fe0c0", "Chronicle"],
 ["Unrest|Revolt|Crime|loyalty|seceded|turmoil|strained|chose to join|joined you", "Citizen", "f0a0a0", "Government"],
 ["merchant|Merchants|route", "Gold", "f0d060", "Chronicle"],
 ["finished a|needs|no tile left|spreads|grew together|thinning|exhausted|ecumenopolis|covers", "Workshop", "b8d8c8", "Chronicle"],
@@ -24,7 +25,7 @@ const KINDS = [
 ["victory within reach", "Victory", "e8604c", "Victory"],
 ["", "Ability", "cfe0dc", "Chronicle"]]
 ## What the player did with their own hands needs no notice.
-const OWN = "bound for|dealt|Captured |Pillaged|Collected|Brought down|Tamed|retrained|breaks camp|leaves|You are at war| founded$|struck open|Discovered .* · "
+const OWN = "bound for|dealt|Captured |Pillaged|Collected|Brought down|Tamed|retrained|breaks camp|leaves|You are at war| founded$|struck open|(Learned|Discovered) .* · "
 
 static var rules = {}
 static func hit(pattern, text):
@@ -32,7 +33,7 @@ static func hit(pattern, text):
  return rules[pattern].search(text) != null
 
 static func kind(text):
- if hit(OWN, text) and not hit("^Discovered .*first to find", text): return -1
+ if hit(OWN, text) and not hit("^Discovered .*first to find|^Discovery: ", text): return -1
  for k in KINDS.size(): if hit(KINDS[k][0], text): return k
  # Anything else still earns a square, with the plain scroll of the chronicle on it.
  return KINDS.size() - 1

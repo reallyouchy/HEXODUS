@@ -57,7 +57,7 @@ static func make(app, d):
  var p = sim.p
  if draft.get("who", -1) != p.id: draft = {"who": p.id, "name": sim.Money.suggest(sim, p), "sign": sim.Money.SIGNS[p.civ % sim.Money.SIGNS.size()], "boon": "Trade coin"}
  var open = sim.Money.ready(sim, p)
- ui.txt(d, "Gold has served every people until now. Your own money buys more when your country is strong, and spreads from city to city like a faith." if open else "Discover Fiat Currency to print money of your own. Until then every people pays in gold.", 32, 84, 1036, 28, 16, ui.TEXT)
+ ui.txt(d, "Gold has served every people until now. Your own money buys more when your country is strong, and spreads from city to city like a faith." if open else "Learn Fiat Currency to print money of your own. Until then every people pays in gold.", 32, 84, 1036, 28, 16, ui.TEXT)
  ui.txt(d, "NAME", 32, 126, 200, 24, 13, ui.GOLD)
  var field = ui.put(d, LineEdit.new(), 32, 152, 320, 42, true)
  field.text = draft.name

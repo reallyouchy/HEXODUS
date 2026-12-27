@@ -38,7 +38,7 @@ static func tip(sim, id, kind):
  var e = sim.Starfolk.row(sim, who(sim, id))
  match kind:
   "Gather intelligence": return "Shows every star of theirs, and for %d turns their fleet and their plans" % WATCH
-  "Steal knowledge": return "Half the work of the discovery you are researching"
+  "Steal knowledge": return "The discovery behind the technology you are researching, or half its work if you have made that"
   "Sabotage": return {"empire": "Cripples their strongest ship and stops their yards", "port": "Empties the customs house, and its guns fall silent", "corsair": "Carries off half the gold in their hold"}[e.kind]
   "Incite unrest": return {"empire": "One of their outer stars throws them out, or a neighbor is set against them", "port": "Turns the city against its suzerain", "corsair": "A captain brings a ship over to you"}[e.kind]
  return ""
@@ -55,6 +55,8 @@ static func succeed(sim, f, id, kind, rng):
    var k = f.get("target", "")
    if not sim.lore.nodes.has(k) or k in f.tech: k = sim.lore.suggest(sim, f)
    if k == "": return sim.log_event(f.id, "Agents found nothing new in " + name)
+   # What they bring first is the discovery behind it. Whoever has made that gets half the work itself.
+   if sim.Sparks.make(sim, f, k, "theft", sim.Sparks.VIA.theft % name): return
    if not f.has("progress"): f.progress = {}
    f.progress[k] = minf(6.0, f.progress.get(k, 0.0) + 3.0)
    sim.log_event(f.id, "Agents brought back the secrets of %s from %s" % [k, name])

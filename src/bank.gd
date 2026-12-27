@@ -36,7 +36,7 @@ static func growth(sim, f): return clampi(maxi(1, int(f.bank * GROWTH)), 0, mini
 static func here(c): return HOLDS.keys().any(func(k): return k in c.built)
 
 static func move_check(sim, f, n):
- if not sim.has("Currency", f) or not sim.has("Banking", f): return "Discover Banking first"
+ if not sim.has("Currency", f) or not sim.has("Banking", f): return "Learn Banking first"
  if n < 0: return "" if -n <= f.bank else "You have %d saved" % f.bank
  if room(sim, f) == 0: return "Build a Bank first"
  if n > f.stock.Gold: return "You have %d gold" % f.stock.Gold
@@ -56,7 +56,7 @@ static func owed(f): return int(ceil(f.get("debt", 0.0) - 0.001))
 static func credit(sim, f): return int(room(sim, f) * 0.5) + 12 * maxi(0, sim.Economy.income(sim, f)) if room(sim, f) else 0
 static func loan_most(sim, f): return maxi(0, credit(sim, f) - owed(f))
 static func loan_check(sim, f, n):
- if not sim.has("Banking", f): return "Discover Banking first"
+ if not sim.has("Banking", f): return "Learn Banking first"
  if room(sim, f) == 0: return "Build a Bank first"
  if sim.turn < f.get("shunned", 0): return "Nobody lends to you until turn %d" % f.shunned
  if n <= 0: return "The banks will lend no more until some of it is paid back"

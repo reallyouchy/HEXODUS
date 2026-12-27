@@ -51,7 +51,7 @@ static func check(sim, f, c, k):
  var row = ROWS[k]
  # A campaign that opens in a space age has everything the exodus needs, so it has to wait its time.
  if k == "Exodus" and sim.options.has("outset_turn") and sim.turn < sim.options.outset_turn + 100: return "Your people are not ready to leave. Possible from turn %d" % (sim.options.outset_turn + 100)
- if not sim.has(row[0], f): return "Discover " + row[0]
+ if not sim.has(row[0], f): return "Learn " + row[0]
  if k in ONCE and done(f, k): return "Already done"
  if row[4] and not done(f, row[4]): return "Complete %s first" % row[4]
  if row[5] and pad(sim, f) < 0: return "Build a launch pad first"
