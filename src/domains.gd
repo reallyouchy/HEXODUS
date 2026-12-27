@@ -43,7 +43,7 @@ func _process(_d):
  for j in here.size(): if not moved: moved = here[j][1] != was[j][1] or here[j][0].distance_to(was[j][0]) > cell * 0.35
  if not moved: return
  was = here
- # Among the galaxies, which lie every way and not in one plane, each realm is a glowing bubble in space.
+ # Galaxies lie every way and not in one plane, so each realm there is a field that turns to face you.
  if round_:
   body.mesh = null
   bubbles(here)
@@ -54,78 +54,115 @@ func _process(_d):
 var round_ = false
 var shell_shader
 var held_bubbles = Node3D.new()
-## The bubbles of one people flow into one another where they meet, as drops of oil do: each realm is a single soft
-## shape in space, found by marching through the sum of its places' fields rather than drawn as separate balls.
+## Each place is a flat patch of cells, cut just as the land round a star is on the galaxy's map, and it faces whoever looks, from every side alike, the way empires lie on a star chart. Where the fields of one people cross
+## on the screen they join into one outline: the same line as on the ground, their
+## colour first and their second colour inside it, with a little of its light falling inward.
 func bubbles(here):
  if held_bubbles.get_parent() == null: add_child(held_bubbles)
  for c in held_bubbles.get_children(): c.queue_free()
  if shell_shader == null:
   shell_shader = Shader.new()
   shell_shader.code = """shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_front, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform int many = 0;
-uniform vec4 balls[24];
+uniform int own = 0;
+const float WIDE = 2.9;
+const int KINDS = 4;
+uniform sampler2D chart : filter_linear, repeat_disable;
+uniform int kind[64];
+uniform vec4 balls[64];
+uniform int who[64];
 uniform vec4 tone : source_color;
-uniform float span = 10.0;
+uniform vec4 second : source_color;
 varying vec3 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-float field(vec3 p) {
- float f = 0.;
- for (int i = 0; i < 24; i++) {
-  if (i >= many) break;
-  vec3 d = p - balls[i].xyz;
-  f += balls[i].w * balls[i].w / (dot(d, d) + 1e-3);
- }
- return f;
+void vertex() {
+ vec3 mid = MODEL_MATRIX[3].xyz;
+ wpos = mid + (INV_VIEW_MATRIX * vec4(VERTEX, 0.)).xyz;
+ POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wpos, 1.);
+}
+// How far a line of sight passes outside a patch: its outline is read from a small chart of distances.
+float outside(vec4 ball, int k, vec3 eye, vec3 ray, vec3 right, vec3 up) {
+ vec3 v = eye + ray * dot(ball.xyz - eye, ray) - ball.xyz;
+ vec2 p = vec2(dot(v, right), -dot(v, up)) / (ball.w * WIDE);
+ vec2 q = clamp(p, vec2(-.49), vec2(.49));
+ return (textureLod(chart, vec2((q.x + .5 + float(k % KINDS)) / float(KINDS), q.y + .5), 0.).r + length(p - q) * WIDE) * ball.w;
 }
 void fragment() {
- vec3 ro = CAMERA_POSITION_WORLD;
- vec3 seg = wpos - ro;
- float len = length(seg);
- vec3 rd = seg / max(len, 1e-4);
- float t0 = max(0., len - span);
- float dt = (len - t0) / 40.;
- float fog = 0., edge = 0.;
- for (int k = 0; k < 40; k++) {
-  float f = field(ro + rd * (t0 + dt * (float(k) + .5)));
-  fog += smoothstep(1., 1.8, f) * dt;
-  edge += exp(-abs(f - 1.) * 7.) * dt;
+ vec3 eye = CAMERA_POSITION_WORLD;
+ vec3 right = INV_VIEW_MATRIX[0].xyz, up = INV_VIEW_MATRIX[1].xyz;
+ vec3 ray = normalize(wpos - eye);
+ float best = 1e6; int first = -1;
+ for (int i = 0; i < 64; i++) {
+  if (i >= many) break;
+  float d = outside(balls[i], kind[i], eye, ray, right, up);
+  if (who[i] == who[own] && d < best) { best = d; first = i; }
  }
- ALBEDO = mix(tone.rgb, vec3(1.), .12);
- ALPHA = clamp(fog * .012 + edge * .16, 0., .7) * tone.a;
+ // One field paints each spot, so nothing is laid on twice where they cross.
+ float px = max(length(fwidth(wpos)) * .6, 1e-5);
+ if (first != own || best > 0.) discard;
+ float in_ = -best / px;
+ float line = smoothstep(0., 1., in_) * (1. - smoothstep(4.2, 5.4, in_));
+ ALBEDO = mix(mix(tone.rgb, vec3(1.), .1), second.rgb, smoothstep(2.6, 3.4, in_) * line);
+ ALPHA = clamp(max(line * .95, .025 + .18 * exp(best / (balls[own].w * .11))), 0., 1.);
+ ALBEDO = mix(tone.rgb, ALBEDO, line);
 }"""
- var by = {}
- for s in here:
-  var key = str(s[1])
-  if not by.has(key): by[key] = []
-  by[key].append(s)
- var r = reach * 0.55
- for key in by:
-  var group = by[key].slice(0, 24)
-  var lo = Vector3.INF
-  var hi = -Vector3.INF
-  var balls = []
-  for s in group:
-   var at = held_bubbles.global_transform * s[0]
-   lo = lo.min(at)
-   hi = hi.max(at)
-   balls.append(Vector4(at.x, at.y, at.z, r))
-  while balls.size() < 24: balls.append(Vector4(0, 0, 0, 0))
-  var pad = Vector3.ONE * r * 2.2
-  var box = BoxMesh.new()
-  box.size = hi - lo + pad * 2.0
+ var r = reach * 0.86
+ var quad = QuadMesh.new()
+ quad.size = Vector2.ONE * r * 3.0
+ quad.custom_aabb = AABB(-Vector3.ONE * r * 1.5, Vector3.ONE * r * 3.0)
+ # Whoever looks sees the nearest places first: a sky full of them is more than one picture needs.
+ var all = here.slice(0, 64)
+ var balls = []
+ var who = PackedInt32Array()
+ var kinds = PackedInt32Array()
+ var names = []
+ for s in all:
+  if str(s[1]) not in names: names.append(str(s[1]))
+  # Peoples who share a place each hold their own side of it.
+  var same = all.filter(func(o): return o[0].distance_to(s[0]) < 0.01)
+  var at = held_bubbles.global_transform * (s[0] + (Vector3(cos(same.find(s) * TAU / same.size() + 0.4), 0, sin(same.find(s) * TAU / same.size() + 0.4)) * r * 0.35 if same.size() > 1 else Vector3.ZERO))
+  balls.append(Vector4(at.x, at.y, at.z, r))
+  who.append(names.find(str(s[1])))
+  kinds.append(absi(hash(Vector3i((s[0] * 50.0).round()))) % 4)
+ while balls.size() < 64:
+  balls.append(Vector4(0, 0, 0, 0))
+  who.append(-1)
+  kinds.append(0)
+ for j in all.size():
   var m = MeshInstance3D.new()
-  m.mesh = box
+  m.mesh = quad
   m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   var mat = ShaderMaterial.new()
   mat.shader = shell_shader
-  mat.set_shader_parameter("many", group.size())
-  mat.set_shader_parameter("balls", balls)
-  mat.set_shader_parameter("tone", Color(group[0][2], 0.9))
-  mat.set_shader_parameter("span", box.size.length())
+  mat.render_priority = -4
+  for e in [["many", all.size()], ["own", j], ["balls", balls], ["who", who], ["kind", kinds], ["chart", patches()], ["tone", all[j][2]], ["second", other(all[j])]]: mat.set_shader_parameter(e[0], e[1])
   m.material_override = mat
   held_bubbles.add_child(m)
-  m.global_position = (lo + hi) / 2.0
+  m.global_position = Vector3(balls[j].x, balls[j].y, balls[j].z)
+
+## Four patches of land side by side, each as far across as a lone star holds on the galaxy's map, drawn as the distance to their edge.
+static var chart
+func patches():
+ if chart: return chart
+ const N = 64
+ var img = Image.create(N * 4, N, false, Image.FORMAT_RF)
+ for k in 4:
+  var seat = middle(Vector2i(k * 23 + 5, k * 17 + 3))
+  var held = divide([[Vector3(seat.x, 0, seat.y), 0]])
+  var line = rims(held)[0][1]
+  for l in rims(held): if l[1].size() > line.size(): line = l[1]
+  var edge = PackedVector2Array()
+  for j in line.size(): if j % 2 == 0: edge.append((line[j] - seat) / reach)
+  for y in N: for x in N:
+   var p = (Vector2(x + 0.5, y + 0.5) / N - Vector2(0.5, 0.5)) * 2.9
+   var d = INF
+   for j in edge.size(): d = minf(d, p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, edge[j - 1], edge[j])))
+   img.set_pixel(k * N + x, y, Color(sqrt(d) * (-1.0 if Geometry2D.is_point_in_polygon(p, edge) else 1.0), 0, 0))
+ chart = ImageTexture.create_from_image(img)
+ return chart
+
+## The second colour of whoever holds a seat.
+func other(s): return Arms.second(map.sim, s[1]) if s[1] is int else s[2].darkened(0.35)
 
 func middle(c): return Vector2(cell * TAN * (c.x + c.y * 0.5), cell * 1.5 * c.y)
 const NEAR = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
@@ -160,11 +197,40 @@ func divide(here):
     line.append(c + n)
  return out
 
+## The softened outlines of every realm: [who, points].
+func rims(held):
+ var out = []
+ var from = {}
+ for c in held: for k in 6:
+  if str(held.get(c + NEAR[k])) == str(held[c]): continue
+  var a = middle(c) + corner(k)
+  var key = [held[c], Vector2i((a / cell * 100.0).round())]
+  if not from.has(key): from[key] = []
+  from[key].append([a, middle(c) + corner(k + 1)])
+ while from:
+  var at = from.keys()[0]
+  var who = at[0]
+  var line = []
+  while from.has(at):
+   var e = from[at].pop_back()
+   if from[at].is_empty(): from.erase(at)
+   for s in 4: line.append(e[0].lerp(e[1], s / 4.0))
+   at = [who, Vector2i((e[1] / cell * 100.0).round())]
+  for pass_ in 3:
+   var soft = line.duplicate()
+   for j in line.size(): soft[j] = (line[j - 1] + line[j] * 2.0 + line[(j + 1) % line.size()]) * 0.25
+   line = soft
+  out.append([who, line])
+ return out
+
 func draw(here):
  if here.is_empty(): return null
  var held = divide(here)
  var tone = {}
- for s in here: tone[s[1]] = s[2]
+ var two = {}
+ for s in here:
+  tone[s[1]] = s[2]
+  two[s[1]] = other(s)
  # The sheet rises and falls gently with the places it belongs to.
  var level = {}
  var high = func(p):
@@ -193,43 +259,25 @@ func draw(here):
   st.set_uv(uv)
   st.set_color(col)
   st.add_vertex(Vector3(p.x, high.call(p), p.y))
- var from = {}
  for c in held:
   var m = middle(c)
   var col = Color(tone[held[c]], 0.025)
-  for k in 6:
-   var a = m + corner(k)
-   var b = m + corner(k + 1)
-   for p in [m, a, b]: dot.call(p, Vector2.ZERO, Vector2.ZERO, col)
-   if str(held.get(c + NEAR[k])) == str(held[c]): continue
-   var key = [held[c], Vector2i((a / cell * 100.0).round())]
-   if not from.has(key): from[key] = []
-   from[key].append([a, b])
- while from:
-  var at = from.keys()[0]
-  var who = at[0]
-  var line = []
-  while from.has(at):
-   var e = from[at].pop_back()
-   if from[at].is_empty(): from.erase(at)
-   for s in 4: line.append(e[0].lerp(e[1], s / 4.0))
-   at = [who, Vector2i((e[1] / cell * 100.0).round())]
+  for k in 6: for p in [m, m + corner(k), m + corner(k + 1)]: dot.call(p, Vector2.ZERO, Vector2.ZERO, col)
+ for rim in rims(held):
+  var who = rim[0]
+  var line = rim[1]
   var n = line.size()
-  for pass_ in 3:
-   var soft = line.duplicate()
-   for j in n: soft[j] = (line[j - 1] + line[j] * 2.0 + line[(j + 1) % n]) * 0.25
-   line = soft
   var inward = []
   for j in n:
    var t = (line[(j + 1) % n] - line[j - 1]).normalized()
    inward.append(Vector2(-t.y, t.x))
   # A bright line just inside the edge, and its light falling inward. [thickness, share of a cell, strength]
-  for band in [[[0.0, 0.03, 0.0], [0.6, 0.03, 0.95]], [[0.6, 0.03, 0.95], [1.5, 0.03, 0.95]], [[1.5, 0.03, 0.95], [2.2, 0.03, 0.3]], [[2.2, 0.03, 0.16], [2.2, 0.5, 0.0]]]:
+  for band in [[[0.0, 0.03, 0.0], [0.6, 0.03, 0.95]], [[0.6, 0.03, 0.95], [1.5, 0.03, 0.95]], [[1.5, 0.03, 0.95], [2.3, 0.03, 0.95]], [[2.3, 0.03, 0.18], [2.3, 0.5, 0.0]]]:
    for j in n:
     var i = (j + 1) % n
     for q in [[j, 0], [j, 1], [i, 1], [j, 0], [i, 1], [i, 0]]:
      var e = band[q[1]]
-     dot.call(line[q[0]], inward[q[0]], Vector2(e[0], e[1] * cell), Color(tone[who].lightened(0.12), e[2]))
+     dot.call(line[q[0]], inward[q[0]], Vector2(e[0], e[1] * cell), Color(two[who] if band[0][0] == 1.5 else tone[who].lightened(0.12), e[2]))
  return st.commit()
 
 # ---- worlds

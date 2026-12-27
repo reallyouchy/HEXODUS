@@ -4,7 +4,7 @@ extends RefCounted
 ## atomic bomb a bomber, the nuclear missile a silo, a submarine or an aircraft.
 
 const NUKES = ["Atomic bomb", "Nuclear missile"]
-const CARRIERS = {"Atomic bomb": ["Bomber"], "Nuclear missile": ["Bomber", "Jet fighter", "Air wing"]}
+const CARRIERS = {"Atomic bomb": ["Bomber", "Stratospheric bomber", "Antimatter bomber", "Eclipse bomber"], "Nuclear missile": ["Bomber", "Jet fighter", "Air wing", "Stratospheric bomber", "Swarm fighter", "Star fighter", "Antimatter bomber", "Phase fighter", "Eclipse bomber"]}
 const SUB_RANGE = 9
 const SILO_RANGE = 15
 const GUARD = 6

@@ -88,7 +88,7 @@ func ships():
    else: plates.sign_(s.at, FLEET, mark_)
    var a = cosmos.galaxies[cosmos.find(s.at)].pos
    heap[s.at] = heap.get(s.at, 0) + 1
-   ship.position = a + Vector3(1.1 * (heap[s.at] % 5) - 2.2, 1.6 + 0.9 * int(heap[s.at] / 5.0), 0)
+   if not s.to: circle(ship, a, nodes[s.at].get_meta("wide", 3.0) * 0.8 + 0.9 + 0.25 * (heap[s.at] % 4), heap[s.at])
    if s.to and cosmos.find(s.to) >= 0:
     var b = cosmos.galaxies[cosmos.find(s.to)].pos
     var part_ = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
@@ -102,6 +102,7 @@ func strike(place, _down = false):
 
 func refresh_marks():
  for c in moving.get_children(): c.queue_free()
+ orbiters = []
  plates.clear()
  var known_ = sim.p.get("stars", {}).get("charted", {})
  var people = sim.p.get("stars", {}).get("galaxies", {})
@@ -111,6 +112,11 @@ func refresh_marks():
  var R = sim.Realms
  var r = R.state(sim.p)
  var tone = sim.hue(sim.p)
+ for k in R.stations(sim.p): if nodes.has(k):
+  var hub = craft("Intergalactic station", tone)
+  moving.add_child(hub)
+  hub.scale = Vector3.ONE * 0.7
+  circle(hub, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + 0.9, 11)
  for k in r.built:
   if cosmos.find(k) < 0: continue
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b))
@@ -118,8 +124,8 @@ func refresh_marks():
    var m = named(craft(work_kind(great[j]), tone), great[j])
    # In a ring round the galaxy, each with room of its own.
    m.scale = Vector3.ONE * (0.75 if great[j] in R.WONDERS else (0.62 if great[j] in R.GATES.values() else 0.5))
-   m.position = cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 0, nodes[k].get_meta("wide", 3.0) + 1.3).rotated(Vector3.UP, 0.6 + j * TAU / maxf(4.0, great.size()))
    moving.add_child(m)
+   circle(m, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + 1.3 + 0.3 * (j % 3), j + 5)
   if great: plates.sign_(k, WORKS_SIGN, tone.lightened(0.4), great.size())
  for k in r.hush:
   var veil = flare(26.0, Color(0.55, 0.03, 0.06, 0.55))
@@ -157,4 +163,5 @@ func refresh():
 
 func _process(delta):
  if not visible or cosmos == null: return
+ turn_round()
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)

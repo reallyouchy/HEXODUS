@@ -183,6 +183,67 @@ func run():
 		app.g.focus(far, true)
 		app.g.distance = 2.6
 		await shot("roads_near", 90)
+	if on("far"):
+		for d in [7.0, 10.0, 14.0]:
+			app.g.focus(town.at, true)
+			app.g.distance = d
+			app.g.range_now = d
+			await shot("far_%d" % int(d), 60)
+	# The three maps beyond the planet, with a people well under way on each.
+	for map in ["solar", "home", "galaxy", "web"]:
+		if not on(map): continue
+		app.dbg_space()
+		var R = sim.Realms
+		var hub = sim.system.home_body()
+		var rival = sim.players[1]
+		for f in [p, rival]:
+			f.tech = sim.lore.order.duplicate()
+			for k in p.projects: if k not in f.projects: f.projects.append(k)
+		var seats = {"planetary": [hub, "Moon", sim.system.bodies[3].name], "stellar": [sim.galaxy.systems[sim.galaxy.home].name], "galactic": ["Home galaxy"]}
+		for s in sim.galaxy.systems: if seats.stellar.size() < 6 and s.name not in seats.stellar and s.kind == "Star" and s.pos.distance_to(sim.galaxy.systems[sim.galaxy.home].pos) < 16000.0: seats.stellar.append(s.name)
+		for g in sim.cosmos.galaxies: if seats.galactic.size() < 7 and g.name not in seats.galactic: seats.galactic.append(g.name)
+		for scale in seats: for j in seats[scale].size():
+			var k = seats[scale][j]
+			var f = rival if j == 3 or j > 4 else p
+			match scale:
+				"planetary": p.space.probed[k] = true
+				"stellar":
+					p.stars.probed[k] = true
+					if j: f.stars.colonies[k] = 1
+				_:
+					if not p.stars.has("charted"): p.stars.charted = {}
+					p.stars.charted[k] = 1
+					if j: sim.Armada.galaxies(f)[k] = 1
+			R.stations(f)[k] = 1
+			R.state(f).built[k] = {"planetary": ["Orbital shipyard", "Orbital habitat", "Solar collector", "Fleet academy"], "stellar": ["Relay", "Stellar shipyard", "Star exchange"], "galactic": ["Filament gate", "Galactic shipyard", "Beacon"]}[scale]
+			for u in [["Orbital fleet", "Merchant"], ["Warp frigate", "Lance cruiser"], ["Rift scout", "World ship"]][sim.Armada.ORDER.find(scale)]: R.raise(sim, f, {"kind": u, "place": k, "since": 1, "due": 1, "scale": scale})
+		if map in ["solar", "home"]: app.open_solar()
+		elif map == "galaxy": app.open_galaxy()
+		else: app.open_cosmos()
+		if map == "home": app.orrery.distance = app.orrery.size_of(hub) * 7.0
+		await shot(map, 80)
+		if map == "home":
+			sim.turn += 1
+			await shot("home2", 80)
+		if map == "web":
+			app.webmap.distance = 60.0
+			await shot("web_near", 80)
+			app.webmap.drag(Vector2(400, 160))
+			await shot("web_side", 80)
+	if on("bank"):
+		p.tech = sim.lore.order.slice(0, 95)
+		p.age = 9
+		town.built.append_array(["Bank", "Market"])
+		p.bank = 300
+		sim.gain(p, "Gold", 400)
+		sim.Economy.Bank.borrow(sim, p, 60)
+		app.select(town.at)
+		app.city_tab = "Trade"
+		app.rebuild()
+		await shot("bank_city", 40)
+		app.open("Economy")
+		await shot("bank_window", 40)
+		app.close()
 	if on("players"):
 		app.open("Setup")
 		app.setup_tab = 1

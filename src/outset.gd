@@ -34,7 +34,8 @@ static func people(sim, f, far, age):
   f.target = ""
   for name in sim.lore.order: if name not in f.tech and f.target == "": f.target = name
  f.age = age
- for k in ["Satellite", "Moon landing"]: if k not in f.projects: f.projects.append(k)
+ for k in ["Satellite", "Moon landing", "Orbital station"]: if k not in f.projects: f.projects.append(k)
+ sim.Realms.stations(f)[sim.system.home_body()] = sim.turn
  # The first band settles where it stands, and the city has had time to grow.
  for u in sim.troops(f.id): if u.kind in ["Hunter-gatherer", "Settler"] and sim.towns(f.id).is_empty():
   u.kind = "Settler"

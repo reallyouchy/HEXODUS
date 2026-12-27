@@ -2,6 +2,7 @@ extends RefCounted
 ## The whole of a people's money: how far its economy has come, how fast prices climb, what the bank does about it, and
 ## what goes wrong when nobody does anything. Prices bought in gold follow inflation (Money.dear).
 const Money = preload("res://src/money.gd")
+const Bank = preload("res://src/bank.gd")
 
 ## Each stage of an economy: [name, discovery that opens it, icon, what it brings].
 const STAGES = [
@@ -31,7 +32,11 @@ const DISASTERS = {
 "Trade slump": ["Trade", 0.004, 8, 0.2, "Merchants stay at home", "Trade with more than one people"],
 "Market crash": ["Stocks", 0.006, 8, 0.35, "Fortunes made on paper are gone in a day", "Tight money cools the market"],
 "Hyperinflation": ["Fiat Currency", 0.004, 6, 0.5, "Money loses its worth by the hour", "Keep inflation under 15%"],
-"Debt crisis": ["Stocks", 0.004, 8, 0.3, "Lenders want their money back at once", "Never let the treasury run dry"]}
+"Debt crisis": ["Stocks", 0.004, 8, 0.3, "Lenders want their money back at once", "Never let the treasury run dry"],
+"Bankruptcy": ["Banking", 0.0, 10, 0.5, "The lenders have taken what they could", "Never owe more than your banks would lend"],
+"Great depression": ["Stocks", 0.0015, 10, 0.35, "Banks fail one after another across the whole world", "Keep debts low and money tight"]}
+## What every people that knows the discovery feels at once.
+const WORLDWIDE = ["Great depression"]
 
 static func income(sim, f): return sim.towns(f.id).reduce(func(s, c): return s + sim.income(c)[3], 0)
 
@@ -72,11 +77,17 @@ static func risk(sim, f, k):
   "Trade slump": v *= 0.6 if f.get("lanes", []).size() > 1 else 1.4
   "Market crash": v *= 0.4 if f.get("stance", "") == "Tight money" else (2.0 if f.get("stance", "") == "Easy money" else 1.0)
   "Hyperinflation": v *= 0.0 if not Money.issued(f) or rise < 15.0 else rise / 6.0
-  "Debt crisis": v *= 3.0 if f.stock.Gold < 15 else 0.4
+  "Debt crisis": v *= (3.0 if f.stock.Gold < 15 else 0.4) + 4.0 * Bank.owed(f) / maxf(40.0, Bank.credit(sim, f))
+  # Bankruptcy is no accident: it comes of itself once a debt has been too heavy for too long.
+  "Bankruptcy": return 0.0
+  "Great depression": v *= (1.0 if f.get("stance", "") != "Easy money" else 2.0) + (1.5 if Bank.owed(f) else 0.0)
  return v * float(sim.options.get("disasters", 1))
 
-static func strike(sim, f, k):
+static func strike(sim, f, k, alone = false):
  var row = DISASTERS[k]
+ if k in WORLDWIDE and not alone:
+  for o in sim.players: if sim.has(row[0], o) and sim.has("Currency", o) and sim.towns(o.id) and not o.has("dormant"): strike(sim, o, k, true)
+  return
  f.crisis = {"kind": k, "until": sim.turn + row[2]}
  f.last_crisis = sim.turn
  var note = row[4]
@@ -91,7 +102,13 @@ static func strike(sim, f, k):
    f.bank = int(f.bank * 0.5)
    f.stock.Gold = int(f.stock.Gold * 0.6)
   "Market crash": f.bank = int(f.bank * 0.75)
-  "Debt crisis": sim.shake(f, 6.0)
+  "Debt crisis":
+   sim.shake(f, 6.0)
+   if Bank.owed(f): f.debt *= 1.2
+  "Bankruptcy": note += ". " + Bank.ruin(sim, f)
+  "Great depression":
+   sim.shake(f, 5.0)
+   f.bank = int(f.bank * 0.7)
  sim.log_event(f.id, "%s   ·   %s. Income is %d%% lower for %d turns" % [k, note, int(row[3] * 100), row[2]])
 
 ## Once for each people, each turn: prices move, the bank leans, and now and then something breaks.
@@ -109,6 +126,8 @@ static func turn(sim, f):
  var made = income(sim, f)
  var part = STANCES[f.get("stance", "Steady")][1] - (DISASTERS[f.crisis.kind][3] if f.get("crisis", {}) else 0.0)
  f.stock.Gold = maxi(0, f.stock.Gold + roundi(made * part))
+ if f.id >= sim.humans and (sim.turn + f.id) % 3 == 0: Bank.think(sim, f)
+ Bank.turn(sim, f, made * (1.0 + part))
  if f.inflation > 20.0: sim.shake(f, 1.0)
  if f.get("crisis", {}) or sim.turn - f.get("last_crisis", -99) < 14: return
  var rng = RandomNumberGenerator.new()

@@ -40,7 +40,7 @@ static func views(app, x):
  var R = sim.Realms
  var f = sim.p
  var ways = [["Home world", "Home", app.go_home, "", app.mode in ["play", "map"]],
-  ["Solar system", "Space", app.open_solar, "" if sim.Projects.spacefaring(f) else "Complete the Moon landing", app.mode == "solar" and app.orrery.system.own],
+  ["Solar system", "Space", app.open_solar, "" if sim.Projects.stargazing(f) else "Complete the Moon landing", app.mode == "solar" and app.orrery.system.own],
   ["Galaxy", "Star", app.open_galaxy, "" if R.open(sim, f, "stellar") else "Requires Interstellar Propulsion", app.mode == "galaxy"],
   ["Cosmic web", "Atlas", app.open_cosmos, "" if R.open(sim, f, "galactic") else "Requires Black Hole Singularity or Space Navigation", app.mode == "cosmos"]]
  var d = ui.panel(app.hud, x, 111, 250, 16 + 44 * 4, ui.INK, ui.GOLD, 4)
@@ -415,7 +415,7 @@ static func produce(app, d, scale, place, missions, tall):
  if ry == 0: ui.txt(a, "Nothing can be made here. Look at another place.", 8, 6, 290, 40, 14, ui.MUTED, false, 0, true)
  a.custom_minimum_size.y = ry + 8
 
-static func title(sim, k): return sim.title(k) if sim.UNITS.has(k) else k
+static func title(sim, k): return sim.Armada.label(sim, k) if sim.UNITS.has(k) else k
 static func mark(sim, k): return sim.Emblems.of(sim.Realms.STRUCTURES[k][7] if sim.Realms.STRUCTURES.has(k) else title(sim, k))
 
 ## What this place is, how its people live, what stands here and who lies overhead.
@@ -482,7 +482,7 @@ static func standing(app, a, scale, place, y):
   ui.txt(a, "YOUR STATION", 8, y + 6, 288, 22, 13, ui.GOLD)
   var b0 = ui.btn(a, "", 4, y + 32, 292, 34, func(): pass, 2, "The settlement of this place. It opens production and lets settlers land")
   ui.icon(b0, sim.Emblems.of(sim.Armada.STATIONS[scale]), 6, 5, 24, ui.SEA)
-  ui.fit(ui.txt(b0, sim.Armada.STATIONS[scale], 38, 5, 180, 24, 15, ui.PALE), 180)
+  ui.fit(ui.txt(b0, R.station_name(sim, scale, place), 38, 5, 180, 24, 15, ui.PALE), 180)
   ui.txt(b0, "Since turn %d" % R.stations(sim.p)[place], 186, 6, 100, 22, 12, ui.MUTED, false, 2)
   y += 72
  if works:
@@ -661,7 +661,7 @@ static func trade(app, a, scale, place):
  var near = R.home(sim, place)
  var fleet_ = R.state(f).fleet
  for s in fleet_.filter(func(s): return R.trader(s) and not s.has("route") and not s.to and s.scale == scale):
-  ui.btn(a, "Merchant at %s   ·   choose a route" % s.at, 4, y, 304, 38, app.pick_fleet.bind(s.unit.uid), 1, "Take this merchant in hand. Every place it can trade with is marked in gold", 13)
+  ui.btn(a, "%s at %s   ·   choose a route" % [sim.Armada.label(sim, s.unit.kind), s.at], 4, y, 304, 38, app.pick_fleet.bind(s.unit.uid), 1, "Take this merchant in hand. Every place it can trade with is marked in gold", 13)
   y += 44
  ui.txt(a, "TRADE ROUTES", 8, y, 288, 24, 13, ui.GOLD)
  y += 28
@@ -877,7 +877,7 @@ static func galaxy(app):
   facts.append("Colony, %s old%s" % [turns(cs.age), "   ·   autonomous: its culture has drifted from home" if cs.autonomous else ""])
  var q = gx.polity_of(i)
  if q: facts.append(("Sphere of the " + q.name) if sim.ties.contacts(f).has(q.name) else "Inside a foreign sphere, not yet contacted")
- if sim.Realms.station_at(f, sys.name): facts.append("A space station of yours is here")
+ if sim.Realms.station_at(f, sys.name): facts.append("An interstellar station of yours is here")
  var missions = []
  var ways = [["Enter the star system", "Space", "See its worlds, build there and send missions", "" if seen and sim.sky(sys.name).bodies else ("Send a star probe first" if not seen else "No worlds circle it"), app.enter_system.bind(sys.name)]]
  if sys.has("in"): ways.append(["Back to the cosmic web", "Atlas", "Leave %s" % sys["in"], "", app.open_cosmos])

@@ -164,8 +164,8 @@ static func defence(sim, c, by = ""):
  return 10.0 + 10.0 * sim.wall_era(c) + sim.Governors.sum(sim, c, "guard")
 
 ## Engines that break walls do twice the damage to them. Others throw over the walls and hit the city itself.
-const BREAK = ["Battering ram", "Catapult", "Cannon", "Bombard", "Hwacha", "Artillery", "Rocket artillery", "Plasma artillery"]
-const OVER = ["Siege tower", "Trebuchet", "Bomber", "Stratospheric bomber", "Missile", "Cruise missile", "Kinetic lance", "Plasma torpedo", "Singularity missile"]
+const BREAK = ["Battering ram", "Catapult", "Cannon", "Bombard", "Hwacha", "Artillery", "Rocket artillery", "Plasma artillery", "Antimatter mortar", "Worldbreaker"]
+const OVER = ["Siege tower", "Trebuchet", "Bomber", "Stratospheric bomber", "Antimatter bomber", "Eclipse bomber", "Missile", "Cruise missile", "Kinetic lance", "Plasma torpedo", "Singularity missile"]
 static func craft(kind): return "Double damage to walls" if kind in BREAK else ("Ignores walls, hits the city itself" if kind in OVER else "")
 
 ## A blow against a city: [to its walls, to its health]. Standing walls take three quarters of it.

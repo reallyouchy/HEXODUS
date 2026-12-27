@@ -22,7 +22,7 @@ func run():
 	var p = app.sim.p
 	p.tech = app.sim.lore.order.duplicate()
 	p.age = 11
-	p.projects.append("Moon landing")
+	p.projects.append_array(["Moon landing", "Orbital station"])
 	var bad = 0
 	var only = OS.get_environment("ONLY").split(",", false)
 	for k in WANT:

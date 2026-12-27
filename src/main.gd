@@ -1940,7 +1940,7 @@ func _unhandled_input(e):
  if e is InputEventMouseButton:
   if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
    var was_ = g.distance
-   g.distance = clamp(g.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.75 * g.cell_scale(), 34.0)
+   g.distance = clamp(g.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.75 * g.cell_scale(), farthest())
    if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, was_ == g.distance): return
   if e.button_index == MOUSE_BUTTON_LEFT:
    if e.pressed:
@@ -2552,6 +2552,7 @@ func pending():
   if sim.Greats.wanted(sim, p, q[0]) and not seen_todo.has(key + q[1]) and sim.towns(p.id) and sim.Greats.choices(sim, p, q[0]): out.append([q[2], key + q[1], func(): faith_tab = 1; open(q[3])])
  if Faiths.prophet(sim, p) and not Faiths.closed(sim, p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
  if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
+ if sim.Economy.Bank.full(sim, p) and not seen_todo.has("bank%d:%d" % [p.id, p.bank]): out.append(["Bank full", "bank%d:%d" % [p.id, p.bank], open.bind("Economy")])
  if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
  if not seen_todo.has(key + "tech") and not sim.studying(p) and not ready_techs().is_empty(): out.append(["Choose tech", key + "tech", open.bind("Knowledge")])
  if sim.Governors.waiting(sim, p) and p.gov and sim.towns(p.id) and not seen_todo.has(key + "governor"): out.append(["Governor waiting", key + "governor", to_government.bind("Governors")])
@@ -2737,7 +2738,7 @@ func unlocked(k):
   "Economy": return sim.has("Currency") or sim.has("Trade")
   "Government":return p.gov!="" or sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
   "Diplomacy": return not sim.asks(p.id).is_empty() or sim.posts.any(func(q): return q.at in p.seen) or sim.players.any(func(o): return o.id != p.id and sim.towns(o.id).any(func(c): return c.at in p.seen))
-  "Space": return sim.Projects.spacefaring(p)
+  "Space": return sim.Projects.stargazing(p)
   "Environment": return sim.society.warming > 0.02
  return true
 
@@ -2775,6 +2776,7 @@ func realm_bar(bar):
    realm_sum[2] += c.pop
    realm_sum[3] += sim.city_influence(c, v)
   realm_sum[0] += sim.Money.flow(sim, p)
+  realm_sum[0] -= sim.Economy.Bank.due(p, realm_sum[0])
   realm_sum[1] = sim.science()
  var coin = sim.Money.issued(p)
  var rows = []
@@ -2903,7 +2905,7 @@ func news(k):
    if not p.gov: return sim.GOVS.keys().any(func(g): return sim.has(sim.GOVS[g][0]))
    return not new_govs().is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.policy_open(q)))
   "Culture": return sim.has("Language") and sim.trad_due(p) >= 0
-  "Economy": return sim.Money.ready(sim, p) or sim.Ledger.ready(sim, p) or not p.get("crisis", {}).is_empty()
+  "Economy": return sim.Money.ready(sim, p) or sim.Ledger.ready(sim, p) or not p.get("crisis", {}).is_empty() or sim.Economy.Bank.full(sim, p) or p.get("strain", 0) > 0
   "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.closed(sim, p)
   "Museum": return not p.works.is_empty() and sim.towns(p.id).any(func(c): return p.works.any(func(w): return sim.Treasures.fits(c, w)))
   "Environment": return sim.world.tiles.any(func(t): return t.owner == p.id and t.has("sinking"))
@@ -3695,7 +3697,7 @@ func capture():
  update_map(true)
  await snap(folder + "future.png")
  g.phase = 0.0
- sim.p.projects = ["Satellite", "Spacewalk", "Moon landing", "Lunar port", "Star ark"]
+ sim.p.projects = ["Satellite", "Spacewalk", "Moon landing", "Orbital station", "Lunar port", "Star ark"]
  sim.refresh_vision(sim.p)
  g.distance = 29.0
  g.range_now = 29.0
@@ -4393,10 +4395,14 @@ func believe(key):
 
 var bank_sum = 20
 func bank(n):
- if n == 0: return
- if not sim.has("Currency") or not sim.has("Banking") or n > sim.p.stock.Gold or n < -sim.p.bank: return
- sim.p.bank += n
- sim.p.stock.Gold -= n
+ var why = sim.Economy.Bank.move(sim, sim.p, n)
+ if why: toast(why)
+ else: sfx("trade" if n else "tap")
+ rebuild()
+func loan(n):
+ var why = sim.Economy.Bank.borrow(sim, sim.p, n) if n > 0 else sim.Economy.Bank.repay(sim, sim.p, -n)
+ if why: toast(why)
+ else: sfx("trade")
  rebuild()
 
 func government():
@@ -4558,7 +4564,7 @@ func open_solar():
  show_system()
 
 func show_system():
- if not sim.Projects.spacefaring(sim.p): return
+ if not sim.Projects.stargazing(sim.p): return
  var from_ground = mode != "solar"
  modal = ""
  mode = "solar"
@@ -4683,6 +4689,8 @@ func star_way():
  return i == sim.galaxy.home or i >= 0 and sim.p.stars.probed.has(star_sel) and sim.sky(star_sel).bodies.size() > 0
 
 ## Fly to the chosen body, system or galaxy, and go in where there is somewhere to go.
+## Nobody has seen the whole world until something of theirs circles it.
+func farthest(): return 34.0 if sim == null or "Satellite" in sim.p.projects else 11.0
 ## Scrolling on past the farthest a map zooms out rises to the map above; past the nearest it goes down to the one below.
 var scale_push = 0
 func scale_wheel(out, stuck):
@@ -4695,7 +4703,7 @@ func scale_wheel(out, stuck):
  scale_push = 0
  var R = sim.Realms
  match mode:
-  "play": if up and sim.Projects.spacefaring(sim.p): open_solar()
+  "play": if up and sim.Projects.stargazing(sim.p): open_solar()
   "surface": if up: close_surface()
   "solar":
    if up and R.open(sim, sim.p, "stellar"): open_galaxy()
@@ -6655,7 +6663,7 @@ const GUIDE = [
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
- ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund research and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
+ ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund research and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The road to space needs a launch pad. A Satellite lets you see the whole globe, the Moon landing opens the view of your star and its worlds, and the Orbital station, built over your home world, opens everything that is done out there."],
  ["The capital", "Each change of government lets you click a new capital on the map for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. Camps cannot be capitals."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
@@ -6692,11 +6700,13 @@ const GUIDE = [
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance and Landscape detail in the settings."],
- ["Space", "The Moon landing opens the solar system. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
+ ["Space", "Three projects lead there from a launch pad: a Satellite to see the whole globe, a Moon landing to see the solar system, and an Orbital station to begin work in it. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
 
 Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. With a unit in hand, a click sends it, and a click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
 
-Every world keeps its own stores. Goods move only when a merchant carries them: build one in a world's production list and select it in one of your settlements. Every place it can trade with is marked in gold. Point at one to see what the route would bring, and click it to start.
+Works are built from a station: an orbital station over a world, a deep space station beside a star or a belt, an interstellar station in another star system and an intergalactic station in another galaxy. Craft of the planetary age stay within one star system, those of the stellar age within the galaxy, and those of the galactic age go anywhere. Each age has a merchant and a settler of its own.
+
+Every world keeps its own stores. A merchant trades only where someone waits for it, so a place needs a station or a town first. Goods move only when a merchant carries them: build one in a world's production list and select it in one of your settlements. Every place it can trade with is marked in gold. Point at one to see what the route would bring, and click it to start.
 
 To settle, build a settler in the same list, send it to a world or moon, choose the ground and land. Where the air is bad the town stands under a dome and needs future technology.
 
@@ -6842,7 +6852,8 @@ func dbg_work():
   return play_scenes(work_scenes())
 func dbg_space():
  dbg_age(true)
- for k in ["Satellite", "Spacewalk", "Moon landing"]: if k not in sim.p.projects: sim.p.projects.append(k)
+ for k in ["Satellite", "Spacewalk", "Moon landing", "Orbital station"]: if k not in sim.p.projects: sim.p.projects.append(k)
+ sim.Realms.stations(sim.p)[sim.system.home_body()] = sim.turn
  sim.refresh_vision(sim.p)
 
 func dbg_full():

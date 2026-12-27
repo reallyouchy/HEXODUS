@@ -147,12 +147,19 @@ static func barter(app):
   ui.fit(ui.txt(right, "%s   ↔   %s" % [u.trade.a, u.trade.b], 16, 38 + j * 34, 368, 26, 15, ui.TEXT), 366)
  if not lanes: ui.txt(right, "No merchant is on the road. Train one in a settlement and pick a city to trade with.", 16, 40, 368, 48, 14, ui.MUTED, false, 0, true)
 
-## Savings: any amount in, any amount out.
+## Savings: any amount in as far as the vaults go, any amount out. Loans stand under them.
+const BANK_TALL = 170
 static func deposit_box(app, parent, x, y, w):
  var ui = app.ui
- var p = app.sim.p
- ui.txt(parent, "BANK   ·   %d SAVED   ·   +%d A TURN" % [p.bank, maxi(1, int(p.bank * 0.04)) if p.bank else 0], x, y, w, 22, 13, ui.GOLD)
- var field = ui.put(parent, LineEdit.new(), x, y + 26, w * 0.3, 36, true)
+ var sim = app.sim
+ var p = sim.p
+ var B = sim.Economy.Bank
+ var room = B.room(sim, p)
+ var full = B.full(sim, p)
+ ui.txt(parent, "SAVINGS   ·   %s OF %s" % [app.big(p.bank), app.big(room)] if room else "SAVINGS   ·   NO BANK YET", x, y, w * 0.7, 22, 13, ui.GOLD)
+ ui.txt(parent, "Full" if full else "+%d a turn" % B.growth(sim, p), x + w * 0.6, y, w * 0.4, 22, 13, Color("ff9783") if full else ui.MUTED, false, 2)
+ ui.meter(parent, x, y + 23, w, clampf(p.bank / maxf(1.0, room), 0.0, 1.0), Color("ff9783") if full else ui.SEA)
+ var field = ui.put(parent, LineEdit.new(), x, y + 34, w * 0.3, 34, true)
  field.text = str(app.bank_sum)
  ui.ink(field)
  field.placeholder_text = "Amount"
@@ -160,9 +167,19 @@ static func deposit_box(app, parent, x, y, w):
  field.alignment = HORIZONTAL_ALIGNMENT_CENTER
  field.add_theme_font_override("font", ui.BODY)
  field.add_theme_font_size_override("font_size", 16)
- field.tooltip_text = "How much gold to move"
+ field.tooltip_text = "How much gold to save, take out, borrow or pay back"
  field.text_changed.connect(func(t): app.bank_sum = maxi(0, int(t)))
- field.text_submitted.connect(func(_t): app.bank(mini(app.bank_sum, p.stock.Gold)))
- ui.btn(parent, "Deposit", x + w * 0.31, y + 26, w * 0.34, 36, func(): app.bank(mini(app.bank_sum, p.stock.Gold)), 1, "Up to %d gold. Savings grow by 4%% a turn" % p.stock.Gold, 15)
- ui.btn(parent, "Withdraw", x + w * 0.66, y + 26, w * 0.34, 36, func(): app.bank(-mini(app.bank_sum, p.bank)), 0, "Up to %d gold" % p.bank, 15)
- return y + 66
+ var most = mini(p.stock.Gold, maxi(0, room - p.bank))
+ field.text_submitted.connect(func(_t): app.bank(mini(app.bank_sum, most)))
+ ui.btn(parent, "Deposit", x + w * 0.31, y + 34, w * 0.34, 34, (func(): app.bank(mini(app.bank_sum, most))) if most > 0 else Callable(), 1, "Up to %d gold. Savings grow by 4%% a turn while there is room. Each Bank holds 300 and the National bank 2,500" % most if most > 0 else ("Build a Bank to keep savings" if not room else ("Your banks are full. Another Bank or a National bank would hold more" if full else "You have no gold")), 15)
+ ui.btn(parent, "Withdraw", x + w * 0.66, y + 34, w * 0.34, 34, (func(): app.bank(-mini(app.bank_sum, p.bank))) if p.bank > 0 else Callable(), 0, "Up to %d gold" % p.bank, 15)
+ var owed = B.owed(p)
+ var lend = B.loan_most(sim, p)
+ var why = B.loan_check(sim, p, mini(maxi(1, app.bank_sum), lend))
+ ui.txt(parent, "LOANS   ·   %s OWED" % app.big(owed) if owed else "LOANS   ·   NOTHING OWED", x, y + 80, w * 0.6, 22, 13, Color("ff9783") if owed else ui.GOLD)
+ ui.txt(parent, "-%d a turn" % B.due(p, sim.Economy.income(sim, p)) if owed else "up to %s" % app.big(lend), x + w * 0.5, y + 80, w * 0.5, 22, 13, Color("ff9783") if owed else ui.MUTED, false, 2)
+ ui.btn(parent, "Borrow", x, y + 104, w * 0.48, 34, (func(): app.loan(mini(app.bank_sum, lend))) if why == "" else Callable(), 1 if why == "" else 0, "Up to %d gold more, with a tenth on top. %d%% of the gold you make goes to the banks until it is paid, and what is left grows by %.1f%% a turn" % [lend, int(B.CUT * 100), B.INTEREST * 100.0] if why == "" else why, 15)
+ var back = mini(owed, p.stock.Gold)
+ ui.btn(parent, "Pay back", x + w * 0.52, y + 104, w * 0.48, 34, (func(): app.loan(-mini(app.bank_sum, back))) if back > 0 else Callable(), 0, "Up to %d gold" % back if back > 0 else ("You owe nothing" if not owed else "You have no gold"), 15)
+ if B.strained(sim, p): ui.txt(parent, "More is owed than you can carry. Bankrupt in %d turns" % maxi(1, B.PATIENCE - p.get("strain", 0)), x, y + 142, w, 20, 12, Color("ff9783"))
+ return y + (BANK_TALL if B.strained(sim, p) else BANK_TALL - 24)

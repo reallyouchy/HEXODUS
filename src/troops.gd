@@ -14,7 +14,7 @@ var torches = []
 ## people and riders first, then engines, then aircraft, which are long to begin with, then ships and boats, which
 ## have to fit a coastal tile and the bed of a navigable river.
 const GROW = [[2.5, 3.6, 4.7], [2.35, 3.1, 3.8], [2.2, 2.6, 3.0], [1.15, 1.35, 1.6]]
-const LONG = ["Air wing", "Bomber", "Jet fighter", "Swarm fighter", "Stratospheric bomber"]
+const LONG = ["Air wing", "Bomber", "Jet fighter", "Swarm fighter", "Stratospheric bomber", "Star fighter", "Antimatter bomber", "Phase fighter", "Eclipse bomber"]
 var size = 1
 func grow(kind, sea): return GROW[3 if sea else (2 if kind in LONG else (1 if ENGINES.has(kind) else 0))][size]
 const FOOT = [8, 0.062, 1.0]
@@ -28,7 +28,7 @@ const CAST = {
 "Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],
 "Missionary": [["Priest", 4]], "Dervish": [["Priest", 3]], "Bhikkhu": [["Priest", 5]], "Jesuit": [["Priest", 3], ["Noble", 1]], "Inquisitor": [["Priest", 2], ["Swordsman", 2]], "Magus": [["Noble", 1], ["Priest", 3]], "Palmer": [["Priest", 2], ["Packhorse", 1], ["Settler", 1]], "Druid": [["Priest", 3], ["Archer", 3]], "Pike and shot": [["Pikeman", 3], ["Musketeer", 2], ["Pikeman", 3]]}
-const LOOKS = {"Axemen": "Bronze axeman", "Halberdiers": "Halberdier", "Line infantry": "Line infantryman", "Longbowmen": "Longbowman", "Explorer": "Continental", "Ranger": "Rifleman", "Railgun team": "Missileer", "Fire raiders": "Fire raider", "Ambushers": "Ambusher", "Dagger-axemen": "Dagger-axeman", "Heavy slingers": "Heavy slinger", 
+const LOOKS = {"Axemen": "Bronze axeman", "Halberdiers": "Halberdier", "Line infantry": "Line infantryman", "Longbowmen": "Longbowman", "Explorer": "Continental", "Ranger": "Rifleman", "Fire raiders": "Fire raider", "Ambushers": "Ambusher", "Dagger-axemen": "Dagger-axeman", "Heavy slingers": "Heavy slinger", 
 "Saadi arquebusier": "Musketeer", "Colorado": "Rifleman", "Iron Brigade": "Rifleman", "Sparabara": "Immortal", "Grenzer": "Musketeer", "Khevsur": "Swordsman", "Huscarl": "Swordsman", "Argive hoplite": "Hoplite", "Gurkha": "Rifleman", "Warrior monk": "Spearman", "Sōhei": "Samurai", "Zealot": "Tribal", "Nihang": "Swordsman", "Continental": "Continental", "Janissary": "Janissary", "Mohawk warrior": "Mohawk", "Imbangala": "Imbangala", "Potsdam Giants": "Grenadier", "Nim warrior": "Holy guard", "Kasir guard": "Holy guard", "Toa": "Toa", "Redum": "Holy guard", "Spartiate": "Spartiate", "Terracotta guard": "Terracotta guard", "Legio X Equestris": "Praetorian", "Sarawit": "Spearman", "Sacred Band": "Hoplite", "Gibborim": "Swordsman", 
 "Spearmen": "Spearman", "Medjay": "Medjay", "Immortals": "Immortal", "Spearman": "Hoplite", "Swordsmen": "Swordsman", "Mercenary": "Swordsman", "Soldiers of fortune": "Rifleman", "Legion": "Legionary", "Praetorian": "Praetorian",
 "Samurai": "Samurai", "Eagle warrior": "Eagle knight", "Holkan": "Maya holkan", "Impi": "Zulu warrior", "Archers": "Archer", "Warak'aq": "Archer", "Ta-Seti archers": "Archer",
@@ -37,7 +37,8 @@ const RIDERS = {"Steppe raiders": "Horse archer", "Outriders": "Outrider", "Moun
 "Comanche rider": "Horseman", "Qauchin": "Knight", "Ashvapati": "Horse archer", "Winged hussar": "Hussar", "Songhai lancer": "Mandekalu", "Hakkapeliitta": "Hussar", "Loricatus": "Knight", "Íjász": "Horse archer", "Norman knight": "Knight", "Camel archer": "Horse archer", "Knight Templar": "Knight", "Hospitaller": "Knight", "Ghazi": "Horseman", "Paladin": "Knight", "Mamluk": "Mamluk", "Mansabdar": "Knight", "Llanero": "Hussar", "Cossack": "Cossack", "Bucellarii": "Horse archer", "Conquistador": "Conquistador", "Ghulam": "Mamluk", "Dragão": "Hussar", "Hun raider": "Horse archer", "Companion": "Companion", "Mandekalu": "Mandekalu", "Horse Archer": "Horse archer", "Keshig": "Horse archer", "Horsemen": "Horseman", "Knights": "Knight", "Cataphract": "Knight", "Hussars": "Hussar"}
 # Model, count, spacing, size, crew
 const ENGINES = {"Sea reavers": ["Longship", 2, 0.3, 1.2, ""], "Recon drones": ["Drone", 4, 0.15, 0.75, ""], "War galley": ["Trireme", 1, 0.3, 1.4, ""], "Carrack": ["Galleon", 1, 0.3, 1.35, ""], 
-"Plasma lancers": ["Powered trooper", 4, 0.12, 1.2, ""], "Hoverbikes": ["Orbital interceptor", 4, 0.16, 0.55, ""], "Nanite tank": ["Battle tank", 2, 0.22, 1.1, ""], "Plasma artillery": ["Air defense", 2, 0.2, 1.1, ""], "Hunter submersible": ["Submarine", 2, 0.24, 0.85, ""], "Arsenal ship": ["Destroyer", 1, 0.3, 1.7, ""], "Swarm fighter": ["Jet", 5, 0.2, 0.7, ""], "Stratospheric bomber": ["Bomber", 1, 0.3, 1.35, ""],
+"Plasma lancers": ["Plasma lancers", 4, 0.12, 1.05, ""], "Hoverbikes": ["Hoverbikes", 4, 0.16, 0.95, ""], "Nanite tank": ["Nanite tank", 2, 0.22, 1.0, ""], "Plasma artillery": ["Plasma artillery", 2, 0.2, 1.05, ""], "Hunter submersible": ["Hunter submersible", 1, 0.24, 1.3, ""], "Arsenal ship": ["Arsenal ship", 1, 0.3, 1.3, ""], "Swarm fighter": ["Jet", 5, 0.2, 0.7, ""], "Stratospheric bomber": ["Bomber", 1, 0.3, 1.35, ""],
+"Orbital rangers": ["Orbital rangers", 3, 0.11, 1.0, ""], "Star marines": ["Star marines", 5, 0.105, 1.0, ""], "Graviton lancers": ["Graviton lancers", 4, 0.12, 1.05, ""], "Photon riflemen": ["Photon riflemen", 6, 0.095, 0.95, ""], "Grav skimmers": ["Grav skimmers", 4, 0.17, 0.95, ""], "Fusion walker": ["Fusion walker", 2, 0.24, 1.0, ""], "Antimatter mortar": ["Antimatter mortar", 2, 0.2, 1.05, ""], "Star rangers": ["Star rangers", 3, 0.11, 1.0, ""], "Grav cutter": ["Grav cutter", 1, 0.3, 1.35, ""], "Fusion dreadnought": ["Fusion dreadnought", 1, 0.3, 1.25, ""], "Star fighter": ["Star fighter", 3, 0.27, 0.95, ""], "Antimatter bomber": ["Antimatter bomber", 2, 0.36, 0.85, ""], "Void legion": ["Void legion", 5, 0.11, 1.05, ""], "Singularity lancers": ["Singularity lancers", 4, 0.12, 1.05, ""], "Quasar gunners": ["Quasar gunners", 6, 0.095, 0.95, ""], "Phase riders": ["Phase riders", 4, 0.17, 0.95, ""], "Titan": ["Titan", 1, 0.24, 1.05, ""], "Worldbreaker": ["Worldbreaker", 1, 0.24, 1.15, ""], "Quantum scouts": ["Quantum scouts", 3, 0.11, 1.0, ""], "Phase submersible": ["Phase submersible", 1, 0.3, 1.3, ""], "Leviathan": ["Leviathan", 1, 0.3, 1.2, ""], "Phase fighter": ["Phase fighter", 3, 0.27, 0.95, ""], "Eclipse bomber": ["Eclipse bomber", 1, 0.36, 0.95, ""], "Railgun team": ["Railgun team", 6, 0.095, 0.95, ""],
 "Battering ram": ["Battering ram", 1, 0.2, 0.95, "Swordsman"], "Machine gun crew": ["Machine gun", 3, 0.13, 1.0, "Rifleman"], "Mobile air defense": ["Air defense", 2, 0.19, 0.9, ""], "Powered infantry": ["Powered trooper", 5, 0.095, 1.0, ""], "Orbital interceptor": ["Orbital interceptor", 3, 0.2, 1.0, ""], "Escort corvette": ["Escort corvette", 2, 0.22, 1.0, ""], "Siege monitor": ["Siege monitor", 1, 0.3, 1.1, ""], "Phase skirmisher": ["Phase skirmisher", 3, 0.2, 1.0, ""], "Heavy line ship": ["Heavy line ship", 1, 0.3, 1.25, ""],
 "Chang suek": ["War elephant", 3, 0.17, 0.95, ""], "Sangara": ["Galley", 1, 0.3, 1.5, ""], "Carbantos": ["Chariot", 3, 0.17, 0.95, ""], "Hwacha": ["Hwacha", 2, 0.17, 0.95, "Musketeer"], "Jong": ["Galleon", 1, 0.3, 1.5, ""], "Siege tower": ["Siege tower", 1, 0.17, 0.95, "Swordsman"], "War cart": ["Chariot", 3, 0.17, 1.0, ""], "Ballista elephant": ["Ballista elephant", 3, 0.17, 0.95, ""], "Khepesh chariot": ["Chariot", 3, 0.17, 0.95, ""], "Trireme": ["Trireme", 1, 0.3, 1.45, ""], "Caravel": ["Galleon", 1, 0.3, 1.25, ""], "Watergeus": ["Galleon", 1, 0.3, 1.3, ""], 
 "Chariot": ["Chariot", 3, 0.17, 0.95, ""], "War elephant": ["War elephant", 3, 0.17, 0.95, ""],
@@ -55,7 +56,7 @@ func setup(globe):
  march = g.scape.lone_mat.duplicate()
  march.set_shader_parameter("gait", 1.0)
  g.scape.lone_mat.set_shader_parameter("gait", 0.0)
- for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb"), preload("res://art/signature.glb"), preload("res://art/legion.glb")]:
+ for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb"), preload("res://art/signature.glb"), preload("res://art/legion.glb"), preload("res://art/future.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
   scene.free()
@@ -136,7 +137,7 @@ func assemble(rows, parent):
  return {"node": node, "parts": parts}
 
 ## How high above the ground each kind keeps.
-func height_of(kind): return 0.2 if kind in LONG else (0.12 if kind in ["Drone swarm", "Helicopter", "Recon drones"] else (0.03 if kind == "Hoverbikes" else 0.0))
+func height_of(kind): return 0.2 if kind in LONG else (0.12 if kind in ["Drone swarm", "Helicopter", "Recon drones"] else (0.03 if kind in ["Hoverbikes", "Grav skimmers", "Phase riders", "Grav cutter"] else 0.0))
 
 func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
  var foot = not s.get("sea", false) and lift == 0.0

@@ -13,7 +13,7 @@ func _initialize():
 	var p = sim.p
 	var foe = sim.players[1]
 	p.tech = sim.lore.order.duplicate()
-	p.projects.append_array(["Satellite", "Moon landing"])
+	p.projects.append_array(["Satellite", "Moon landing", "Orbital station"])
 	R.state(p)
 	R.state(foe)
 	A.wage(sim, p, foe, "a test")

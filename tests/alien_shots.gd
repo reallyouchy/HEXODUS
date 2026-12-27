@@ -297,7 +297,7 @@ func run():
 	app.dbg_rich()
 	var sim = app.sim
 	sim.p.tech = sim.lore.order.duplicate()
-	for k in ["Satellite", "Moon landing"]: if k not in sim.p.projects: sim.p.projects.append(k)
+	for k in ["Satellite", "Moon landing", "Orbital station"]: if k not in sim.p.projects: sim.p.projects.append(k)
 	print("ms spacefaring ", sim.Projects.spacefaring(sim.p))
 	var alive = []
 	for row in sim.galaxy.systems:

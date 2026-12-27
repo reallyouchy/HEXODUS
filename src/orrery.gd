@@ -382,7 +382,7 @@ func furnish():
   thing.scale = Vector3.ONE * size
   var k = placed.get(place, 0)
   placed[place] = k + 1
-  riders.append({"node": thing, "place": place, "far": size_of(place) * 1.45 + 0.09 + 0.05 * k, "from": k * 2.1, "lean": 0.35 * (k % 3 - 1), "pace": 0.5 - 0.05 * mini(k, 6), "lift": lift})
+  riders.append({"node": thing, "place": place, "far": size_of(place) * (1.42 + 0.11 * (k % 5)) + 0.07 + 0.012 * (k / 5), "from": k * 2.4, "lean": 0.0, "pace": 0.42 / pow(1.0 + 0.11 * (k % 5), 1.5), "lift": lift, "plane": Basis(Vector3.UP, k * 1.9) * Basis(Vector3.RIGHT, 0.15 + 0.3 * (k % 4))})
  var fix = func(thing, place):
   moving.add_child(thing)
   riders.append({"node": thing, "fixed": place, "spin": 0.05})
@@ -397,6 +397,7 @@ func furnish():
   if system.own and mine:
    if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.08)
    if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.06)
+  for place in r.get("stations", {}): if nodes.has(place) and known.call(place): hang.call(craft("Orbital station" if R.station_name(sim, "planetary", place) == "Orbital station" else "Interstellar station", tone), place, 0.22 if place == system.key else 0.1)
   for place in r.built:
    if place == name:
     for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(named(monument(k, system.ring_at if k == "Ringworld" and system.ring_at > 0.0 else nodes[system.key].get_meta("wide", SUN), tone), k), system.key)
@@ -584,6 +585,10 @@ func place():
   elif e.has("place"):
    var a = e.from + spin * e.pace
    var at = spot_of(e.place, turn) if e.place == system.key or not nodes.has(e.place) else nodes[e.place].global_position
+   if e.has("plane"):
+    e.node.position = at + e.plane * Vector3(cos(a), 0, sin(a)) * e.far
+    e.node.look_at(e.node.position + e.plane * Vector3(-sin(a), 0, cos(a)), e.plane * Vector3.UP)
+    continue
    e.node.position = at + Vector3(cos(a), sin(a) * e.lean, sin(a)) * e.far
    if e.far > 0.0: e.node.look_at(e.node.position + Vector3(-sin(a), cos(a) * e.lean, cos(a)))
   elif e.has("trip"): fly(e.node, between(e.trip[0], e.trip[1], e.trip[2], e.trip[3], here), between(e.trip[0], e.trip[1], e.trip[2], e.trip[3], here + 0.05), spot_of(e.trip[1], e.trip[3]))

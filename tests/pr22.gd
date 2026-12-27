@@ -93,7 +93,7 @@ func run():
 		check(A.civilian(sim, A.PROBES[map]) and A.civilian(sim, A.STATIONS[map]) and A.civilian(sim, "Settler"), map + " probes and stations are civilian")
 		check(R.footing(sim, p, map, k) != "", map + " no production before a station")
 		# Settlers cannot settle where no station stands.
-		R.raise(sim, p, {"kind": "Settler" if map == "planetary" else ("Colony ark" if map == "stellar" else "Galaxy seeder"), "place": k, "since": sim.turn, "due": sim.turn, "scale": map})
+		R.raise(sim, p, {"kind": "Settler" if map == "planetary" else ("Interstellar settler" if map == "stellar" else "Intergalactic settler"), "place": k, "since": sim.turn, "due": sim.turn, "scale": map})
 		var folk = p.realm.fleet.back()
 		var no = A.found_check(sim, p, folk)
 		check(no.begins_with("Send a probe") or no.begins_with("Establish"), map + " settling waits for a station: " + no)

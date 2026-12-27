@@ -236,16 +236,21 @@ static func haul(sim, a, b):
 # between two cities: out with what one end has to spare, home with what lies at the other.
 
 const HOLD = 2
-static func trader(s): return s.unit.kind == "Merchant"
-static func settler(s): return s.unit.kind in ["Settler", "Colony ark", "Galaxy seeder"]
+static func trader(s): return s.unit.kind in ["Merchant", "Interstellar merchant", "Intergalactic merchant"]
+static func settler(s): return s.unit.kind in ["Settler", "Interstellar settler", "Intergalactic settler"]
 
 ## Where a merchant could trade from the place it lies at.
 ## Merchants set out from a settlement: home, or a place where people of yours live.
-static func settlement(sim, f, scale, place): return home(sim, place) or sim.Armada.holds(sim, f, scale, place)
+static func settlement(sim, f, scale, place): return home(sim, place) or station_at(f, place) or sim.Armada.holds(sim, f, scale, place)
 static func port_at(sim, place):
  var n = sim.Starfolk.at(sim, place)
  return n != "" and sim.Starfolk.row(sim, n).kind == "port"
-static func markets(sim, f, s):
+## Whether anybody waits at a place to load and unload: a station or a town, yours or that of a people you are at peace with.
+static func manned(sim, f, scale, place):
+ if home(sim, place) or port_at(sim, place) or settlement(sim, f, scale, place) or natives(sim, f, place): return true
+ return sim.players.any(func(o): return o.id != f.id and o.id not in f.war and o.has("realm") and (station_at(o, place) or sim.Armada.holds(sim, o, scale, place)))
+static func markets(sim, f, s): return reachable(sim, f, s).filter(func(k): return manned(sim, f, s.scale, k))
+static func reachable(sim, f, s):
  if s.to: return []
  var out = []
  if s.scale == "planetary":
@@ -270,7 +275,7 @@ static func route_check(sim, f, s, b):
  if not trader(s): return "Only merchants trade"
  if s.to: return "Still under way"
  if not settlement(sim, f, s.scale, s.at): return "Bring the merchant into a settlement of yours first"
- if b not in markets(sim, f, s): return "Nothing to trade with there" if b != s.at else "Choose another place"
+ if b not in markets(sim, f, s): return ("Establish %s there first" % a_station(sim, s.scale, b) if b in reachable(sim, f, s) else "Nothing to trade with there") if b != s.at else "Choose another place"
  return "Requires Reusable Heavy-Lift Spacecraft" if s.scale == "planetary" and b != "Star" and kind(sim, "planetary", b) not in ["Home", "Moon"] and not sim.has("Reusable Heavy-Lift Spacecraft", f) else ""
 
 ## What a merchant would take from one end to the other: the good asked for, or whatever that end has most to spare.
@@ -395,9 +400,9 @@ static func footing(sim, f, scale, place):
    if kind(sim, scale, place) == "Home": return ""
    # The home star is worked from the home world.
    if place == "Star" and sim.sky_of(place).own: return ""
-   return "Send a probe, then establish an orbital station here" if not f.space.probed.has(place) else "Establish an orbital station here first"
-  "stellar": return "Send a star probe, then establish a space station here" if not f.stars.probed.has(place) else "Establish a space station here first"
- return "Send a void probe, then establish a deep station here" if not f.stars.get("charted", {}).has(place) else "Establish a deep station here first"
+   return ("Send a probe, then establish %s here" if not f.space.probed.has(place) else "Establish %s here first") % a_station(sim, scale, place)
+  "stellar": return "Send a star probe, then establish an interstellar station here" if not f.stars.probed.has(place) else "Establish an interstellar station here first"
+ return "Send a void probe, then establish an intergalactic station here" if not f.stars.get("charted", {}).has(place) else "Establish an intergalactic station here first"
 
 # ---- probes and stations: how a people first reaches a place
 
@@ -406,6 +411,13 @@ static func stations(f):
  var r = state(f)
  if not r.has("stations"): r.stations = {}
  return r.stations
+## What a station is called where it stands: over a world, out in the open beside a star, between the stars, between galaxies.
+static func station_name(sim, scale, place):
+ if scale != "planetary": return sim.Armada.STATIONS[scale]
+ return "Orbital station" if kind(sim, scale, place) not in ["Star", "Belt", "Comet"] else "Deep space station"
+static func a_station(sim, scale, place):
+ var w = station_name(sim, scale, place).to_lower()
+ return ("a " if w[0] == "d" else "an ") + w
 static func station_at(f, place): return f.has("realm") and f.realm.get("stations", {}).has(place)
 ## Whether a place has been looked at by a probe of yours, on its own map.
 static func probed(sim, f, scale, place):
@@ -455,7 +467,7 @@ static func establish(sim, f, s):
  if why: return why
  stations(f)[s.at] = sim.turn
  state(f).fleet.erase(s)
- sim.log_event(f.id, "%s established at %s" % [sim.title(s.unit.kind), s.at])
+ sim.log_event(f.id, "%s established at %s" % [station_name(sim, s.scale, s.at), s.at])
  return ""
 
 ## How many places of each age a people has settled: worlds, star systems and galaxies.
@@ -896,7 +908,7 @@ static func finish(sim, f, w):
 
 ## Craft can always climb. Anything else rides a heavy lifter.
 static func orbit_check(sim, f, u):
- if not sim.Projects.spacefaring(f): return "Complete the Moon landing first"
+ if not sim.Projects.spacefaring(f): return sim.Projects.waits(f)
  if sim.UNITS[u.kind][7] != "Space" and not sim.has("Reusable Heavy-Lift Spacecraft", f): return "Requires Reusable Heavy-Lift Spacecraft"
  if sim.UNITS[u.kind][7] == "Sea": return "Ships of the sea stay at sea"
  if u.mp <= 0: return "Needs movement"

@@ -2142,6 +2142,8 @@ func allowed(k, c):
  # Camps lend their own companies, and a leader's own unit or building takes the common one's place.
  if Instead.camp_unit(k) or Instead.replaced(self, p, k): return false
  if NATIONAL.has(k) and NATIONAL[k] != CIVS[p.civ][0]: return false
+ # One for the whole people, in a city that already keeps a bank.
+ if k == "National bank" and (not Economy.Bank.here(c) or towns(p.id).any(func(o): return k in o.built or o != c and (o.job == k or k in o.get("queue", [])))): return false
  if k in c.built or k in wonders: return false
  if k == "Upgrade walls" and (c.get("wall", 9) >= era_of(p.age) or armor_of(c) <= 0 or "City walls" not in c.built): return false
  if k == "Palace" or (Clans.teacher(k) >= 0 and not Clans.granted(self, p, k)): return false
@@ -3906,7 +3908,7 @@ func policy(k):
 
 ## Send a mission to a body in the star system. Launch windows add a wait before departure.
 func mission_check(kind, target):
- if not Projects.spacefaring(p): return "Complete the Moon landing first"
+ if not Projects.spacefaring(p): return Projects.waits(p)
  var m = StarSystem.MISSIONS.get(kind)
  if m == null: return "Unknown mission"
  if kind in ["Probe", "Orbital station"]: return "Built as a civilian unit in a settlement and flown there"
@@ -4682,7 +4684,6 @@ func finish_player():
  act("earn", maxi(0, int(purse)))
  act("science", science())
  Life.pay(self)
- if has("Currency") and p.bank > 0: p.bank += max(1, int(p.bank * 0.04))
  for u in troops(p.id):
   pay_supply(u)
   var adrift = in_deep(u)
@@ -4971,6 +4972,13 @@ func apply_state(a):
   Treasures.migrate(who.works)
   # The road to space gained two steps in 0.32. Whoever had a port on the Moon has surely walked there.
   if "Lunar port" in who.projects: for k in ["Spacewalk", "Moon landing"]: if k not in who.projects: who.projects.append(k)
+  # Until 0.49 the Moon landing opened everything the home station opens now.
+  if a.size() < 24 and "Moon landing" in who.projects and "Orbital station" not in who.projects:
+   who.projects.append("Orbital station")
+   Realms.stations(who)[system.home_body()] = turn
+  if who.has("realm"):
+   for s in who.realm.get("fleet", []): s.unit.kind = Armada.RENAMED.get(s.unit.kind, s.unit.kind)
+   for j in who.realm.get("yard", []): j.kind = Armada.RENAMED.get(j.kind, j.kind)
  p = players[active]
  if a.size() < 23: Wildlife.populate(self)
  for t in world.tiles: for k in ["plan", "plan_end", "plan_owner"]: t.erase(k)

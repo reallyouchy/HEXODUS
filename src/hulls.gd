@@ -4,11 +4,11 @@ extends RefCounted
 ## seams. Galactic ones are dark, sharp and partly held together by nothing one can see.
 const LIE = Vector3(PI / 2, 0, 0)
 const AGE = {
-"Survey cutter": 0, "Orbital interceptor": 0, "Orbital fleet": 0, "Boarding sloop": 0, "Rail destroyer": 0, "Mass driver barge": 0, "Drone carrier": 0, "Repair tender": 0, "Belt privateer": 0, "Rail missile": 0, "Probe": 0, "Orbital station": 0, "Space laser": 0, "Orbital strike": 0, "Asteroid impact": 0, "Disaster engine": 0, "Antimatter bomb": 0, "World breaker": 0, "Merchant": 0, "Settler": 0,
-"Pathfinder": 1, "Escort corvette": 1, "Warp frigate": 1, "Star cruiser": 1, "Lance cruiser": 1, "Void raider": 1, "Siege monitor": 1, "Star carrier": 1, "Fleet tender": 1, "Colony ark": 1, "Star corsair": 1, "Nova torpedo": 1, "Star probe": 1, "Space station": 1, "Battle station": 1, "Nova bomb": 1, "Black hole weapon": 1,
-"Rift scout": 2, "Filament runner": 2, "Phase skirmisher": 2, "Heavy line ship": 2, "Void dreadnought": 2, "Rift carrier": 2, "World ship": 2, "Hush warden": 2, "Galaxy seeder": 2, "Void condottiere": 2, "Void torpedo": 2, "Void probe": 2, "Deep station": 2, "Galaxy breaker": 2}
+"Survey cutter": 0, "Orbital interceptor": 0, "Orbital fleet": 0, "Boarding sloop": 0, "Rail destroyer": 0, "Mass driver barge": 0, "Drone carrier": 0, "Repair tender": 0, "Belt privateer": 0, "Rail missile": 0, "Probe": 0, "Orbital station": 0, "Space laser": 0, "Orbital strike": 0, "Asteroid impact": 0, "Disaster engine": 0, "Antimatter bomb": 0, "World breaker": 0, "Merchant": 0, "Settler": 0, "Interstellar merchant": 1, "Intergalactic merchant": 2,
+"Pathfinder": 1, "Escort corvette": 1, "Warp frigate": 1, "Star cruiser": 1, "Lance cruiser": 1, "Void raider": 1, "Siege monitor": 1, "Star carrier": 1, "Fleet tender": 1, "Interstellar settler": 1, "Star corsair": 1, "Nova torpedo": 1, "Star probe": 1, "Interstellar station": 1, "Battle station": 1, "Nova bomb": 1, "Black hole weapon": 1,
+"Rift scout": 2, "Filament runner": 2, "Phase skirmisher": 2, "Heavy line ship": 2, "Void dreadnought": 2, "Rift carrier": 2, "World ship": 2, "Hush warden": 2, "Intergalactic settler": 2, "Void condottiere": 2, "Void torpedo": 2, "Void probe": 2, "Intergalactic station": 2, "Galaxy breaker": 2}
 ## How fine the plating is: the finer, the bigger the ship seems.
-const BULK = {"Survey cutter": 0.7, "Orbital interceptor": 0.6, "Boarding sloop": 0.8, "Belt privateer": 0.9, "Rail missile": 0.5, "Probe": 0.6, "Star probe": 0.6, "Void probe": 0.6, "Nova torpedo": 0.5, "Void torpedo": 0.6, "Star carrier": 1.5, "Drone carrier": 1.4, "Rift carrier": 1.6, "Heavy line ship": 1.5, "Void dreadnought": 1.7, "World ship": 2.6, "Battle station": 2.0, "Star cruiser": 1.3, "Siege monitor": 1.3, "Colony ark": 1.6, "Galaxy seeder": 1.8, "Deep station": 1.8, "Space station": 1.5}
+const BULK = {"Survey cutter": 0.7, "Orbital interceptor": 0.6, "Boarding sloop": 0.8, "Belt privateer": 0.9, "Rail missile": 0.5, "Probe": 0.6, "Star probe": 0.6, "Void probe": 0.6, "Nova torpedo": 0.5, "Void torpedo": 0.6, "Star carrier": 1.5, "Drone carrier": 1.4, "Rift carrier": 1.6, "Heavy line ship": 1.5, "Void dreadnought": 1.7, "World ship": 2.6, "Battle station": 2.0, "Star cruiser": 1.3, "Siege monitor": 1.3, "Interstellar settler": 1.6, "Intergalactic settler": 1.8, "Intergalactic station": 1.8, "Interstellar station": 1.5}
 static func has(k): return AGE.has(k)
 static func tier(k): return AGE[k]
 
@@ -514,9 +514,9 @@ static func draw(y, name):
    y.light(Vector3(0, 0, -0.56))
   "Orbital station":
    hub(y, 1, 0)
-  "Space station":
+  "Interstellar station":
    hub(y, 2, 1)
-  "Deep station":
+  "Intergalactic station":
    # A tower of dark glass between two rings that turn against each other.
    y.at = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO)
    y.lathe([[-0.52, 0.002], [-0.3, 0.05], [-0.1, 0.085], [0.0, 0.12], [0.1, 0.085], [0.32, 0.05], [0.56, 0.002]], "hull", 8, null, false)
@@ -532,7 +532,7 @@ static func draw(y, name):
     for j in 3: y.bar(Vector3(cos(j * TAU / 3) * 0.08, [-0.04, 0.12][k], sin(j * TAU / 3) * 0.08), Vector3(cos(j * TAU / 3) * [0.35, 0.24][k], [-0.04, 0.12][k], sin(j * TAU / 3) * [0.35, 0.24][k]), 0.012, "team")
    y.whirl = 0.0
    for k in 4: y.light(Vector3(0, 0.56 - 0.3 * k, 0))
-  "Colony ark", "Galaxy seeder":
+  "Interstellar settler", "Intergalactic settler":
    # Drums of land turning about a spine, a shield before them and drives behind.
    var t = tier(name)
    y.truss(-0.5, 0.42, 0.03, 12)
@@ -554,12 +554,19 @@ static func draw(y, name):
    y.blade(Vector3(0.08, 0, 0.38), 0.14, Vector3(0.32, 0, 0.42), 0.1, 0.008, "heat")
    for u in [-1, 1]: y.jet(Vector3(0.05, u * 0.05, 0.49), 0.042)
    y.light(Vector3(0.14, 0.14, -0.49))
-  "Merchant", "Settler":
+  "Merchant", "Settler", "Interstellar merchant", "Intergalactic merchant":
    y.truss(-0.44, 0.44, 0.032, 11)
    y.loft([[-0.62, 0.02, 0.02, 0.01], [-0.54, 0.06, 0.05, 0.01, 0.35, 0.8], [-0.44, 0.065, 0.055, 0.01, 0.35, 0.9], [-0.42, 0.04, 0.04]])
    y.box(Vector3(0, 0.045, -0.585), Vector3(0.07, 0.02, 0.03), "glass", Vector3(-0.55, 0, 0))
    var paints = [y.tone, Color("c98a3a"), Color("8a9098"), Color("b0503a"), Color("4f7a62")]
-   if name == "Merchant":
+   # Those that cross between stars ride inside a ring drive, and those between galaxies inside two that turn against each other.
+   for k in tier(name):
+    y.spin = [0.5, -0.8][k]
+    y.ring(0.3 + 0.07 * k, 0.018, "hull", 48, 0.1 - 0.24 * k, 1.8)
+    y.ring(0.285 + 0.07 * k, 0.008, "glow", 48, 0.1 - 0.24 * k)
+    y.spin = 0.0
+    for j in 4: y.bar(Vector3(0, 0, 0.1 - 0.24 * k), Vector3(cos(j * PI / 2 + 0.78), sin(j * PI / 2 + 0.78), 0) * (0.29 + 0.07 * k) + Vector3(0, 0, 0.1 - 0.24 * k), 0.008, "dark")
+   if name != "Settler":
     for k in 4: for s in [-1, 1]: for u in [-1, 1]: y.box(Vector3(s * 0.09, u * 0.082, -0.32 + k * 0.17), Vector3(0.105, 0.095, 0.155), "hull", Vector3.ZERO, paints[(k * 2 + s + u * 3 + 4) % 5])
    else:
     for k in 2:

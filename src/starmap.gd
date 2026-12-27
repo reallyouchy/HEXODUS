@@ -163,6 +163,7 @@ func near(k): return nodes[k].position.distance_to(middle) < clampf(eased * 0.24
 func refresh():
  plates.clear()
  for c in moving.get_children(): c.queue_free()
+ orbiters = []
  if sim == null or galaxy == null: return
  crew = {}
  pins()
@@ -177,16 +178,21 @@ func refresh():
  var st = f.get("stars", {})
  for k in r.claims: if here.call(k): plates.put(k, k, tone.lightened(0.3), 1)
  for k in st.get("colonies", {}): if here.call(k): mark.call(k, sim.Emblems.of("Settler"), Color("7deedb"))
+ for k in R.stations(f): if here.call(k):
+  var hub = craft("Interstellar station", tone)
+  moving.add_child(hub)
+  hub.scale = Vector3.ONE * 0.3
+  circle(hub, at.call(k), 0.8, 11)
  for k in r.built:
   if not here.call(k): continue
   # Everything built stands there in full, small beside the star and in a ring round it. The plate says how many there are.
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b) and b not in ["Ringworld", "Stellar engine"])
   for j in great.size():
    var m = named(craft(work_kind(great[j]), tone), great[j])
-   # Clear of the glare of a black hole.
-   m.position = at.call(k) + Vector3(0, 0.1, -2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else -0.95 - 0.12 * int(j / 6.0)).rotated(Vector3.UP, 2.2 + j * TAU / maxf(3.0, minf(6.0, great.size())) + 0.5 * int(j / 6.0)) * (1.0 if great[j] != "Star shield" else 0.0)
    m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
    moving.add_child(m)
+   # Clear of the glare of a black hole.
+   circle(m, at.call(k), (2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else 0.95) + 0.13 * (j % 4), j + 5)
   for b in r.built[k]: if R.STRUCTURES.has(b): mark.call(k, WORKS_SIGN, tone.lightened(0.4))
  for k in r.raid:
   if not here.call(k): continue
@@ -213,7 +219,7 @@ func refresh():
   if not here.call(s.at) or s.to and not here.call(s.to):
    ship.position = at.call(s.at if here.call(s.at) else s.to) + Vector3(0, 1.8, 0)
    continue
-  ship.position = at.call(s.at) + Vector3(0.5 * (heap[s.at] - 1), 0.6, 0)
+  if not s.to: circle(ship, at.call(s.at), 0.62 + 0.09 * (heap[s.at] % 4), heap[s.at])
   if s.to:
    var part = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
    ship.position = at.call(s.at).lerp(at.call(s.to), part) + Vector3(0, 0.6, 0)
@@ -283,8 +289,23 @@ func _process(delta):
  follow(delta)
 
 func follow(delta):
+ turn_round()
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
  for e in haze: e[0].albedo_color.a = e[1] * lerpf(0.1, 1.0, smoothstep(5.0, 60.0, eased))
+
+## Everything that keeps station at a place goes round it: [node, middle, how far, start, pace, plane].
+var orbiters = []
+func circle(node, mid, far, k, pace = 0.0):
+ var plane = Basis(Vector3.UP, k * 2.4) * Basis(Vector3.RIGHT, 0.32 + 0.22 * (k % 3))
+ orbiters.append([node, mid, far, k * 2.4, pace if pace else 0.34 / pow(maxf(far, 0.3), 0.7), plane])
+ turn_round()
+func turn_round():
+ var t = Time.get_ticks_msec() * 0.001
+ for e in orbiters:
+  if not is_instance_valid(e[0]) or not e[0].is_inside_tree(): continue
+  var a = e[3] + t * e[4]
+  e[0].position = e[1] + e[5] * Vector3(cos(a), 0, sin(a)) * e[2]
+  e[0].basis = Basis.looking_at(e[5] * Vector3(-sin(a), 0, cos(a)), e[5] * Vector3.UP).scaled_local(e[0].scale)
 
 func realm_scale(): return "stellar"
 func strike(place, _down = false):

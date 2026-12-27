@@ -90,6 +90,9 @@ static func show(app):
    app.rebuild()
   var tab = ui.btn(d, k, 12 + j * 107, 108, 102, 32, swap, 3 if app.city_tab == k else 0, "", 14)
   if k == "Trade" and idle(app).size() and sim.Trade.running(sim, sim.p).size() < sim.Trade.capacity(sim, sim.p): ui.alert(tab, 98, 5)
+  elif k == "Trade" and sim.Economy.Bank.here(c) and sim.Economy.Bank.full(sim, sim.p):
+   ui.alert(tab, 98, 5)
+   tab.tooltip_text = "The bank is full"
  if app.city_tab != "Population": preload("res://src/ui/stores.gd").show(app, c)
  if app.city_tab == "Production": app.city_production(d, c, v)
  elif app.city_tab == "Trade": trade(app, d, c)
@@ -112,7 +115,7 @@ static func trade(app, d, c):
  var banked = sim.has("Banking") and minted
  ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 176 if minted else 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
  if minted: ui.btn(d, "Economy", 228, 143, 100, 28, app.open.bind("Economy"), 0, "Taxes, prices and savings", 13)
- var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (80 if banked else 0)
+ var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (preload("res://src/ui/economy.gd").BANK_TALL + 14 if banked else 0)
  var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
  app.keep_scroll(a)
  var y = 0
