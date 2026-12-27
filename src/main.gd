@@ -241,7 +241,7 @@ func setup_title():
  title_galaxy()
 
 ## The height of the name on the title screen. The name and its buttons stand as one block in the middle of the page.
-func title_line(): return 170.0 if not OS.has_feature("web") else 197.0
+func title_line(): return 213.0 if not OS.has_feature("web") else 240.0
 
 ## The title screen shows only the galaxy, the same one players explore later.
 func title_galaxy():
@@ -440,7 +440,7 @@ func title_text():
  var can = Sim.Saves.any()
  # One column under the name, from the newest game down to the way out.
  var web = OS.has_feature("web")
- var y = title_line() + 198
+ var y = title_line() + 114
  ui.btn(hud, "New Civilization", 539, y, 362, 56, open.bind("Setup"), 1, "", 24, true)
  ui.btn(hud, "Continue", 539, y + 64, 177, 46, load_campaign if can else Callable(), 0, "Resume your last turn", 20, true)
  ui.btn(hud, "Load", 724, y + 64, 177, 46, func(): open("Saves"), 0, "Saved games", 20, true)
