@@ -1640,7 +1640,12 @@ func found(u):
  var venture = u.kind == "Colonist"
  if venture and Colonies.check(self, p, u.at): return Colonies.check(self, p, u.at)
  var count = towns(p.id).size()
- var name = CIVS[p.civ][2] if count == 0 else ["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][count % 8] + " " + str(count)
+ var name = CIVS[p.civ][2] if count == 0 else ""
+ # A name comes free only when no town of this people bears it any longer.
+ var number = count
+ while name == "" or count and towns(p.id).any(func(v): return v.name == name):
+  name = "%s %d" % [["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][number % 8], number]
+  number += 1
  var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn, "first_age": p.age, "roving": u.kind == "Hunter-gatherer"}
  if not venture: c.bound = p.id
  if u.kind == "Hunter-gatherer":
@@ -3893,10 +3898,32 @@ func policy(k):
  if not has(POLICIES[k][0]):return "Learn %s first"%POLICIES[k][0]
  if policy_past(k) and k not in p.policies:return "%s belongs to another age"%k
  if not policy_window():return "Policies are settled until a new one is learned"
- if k in p.policies: p.policies.erase(k)
- elif p.policies.size()>=policy_slots(p):return "Every slot is in use. Remove a policy first."
- else:p.policies.append(k)
+ if k in p.policies:
+  p.policies.erase(k)
+  return ""
+ # What contradicts the new policy makes way for it.
+ var foes=policy_foes(k).filter(func(q):return q in p.policies)
+ if p.policies.size()-foes.size()>=policy_slots(p):return "Every slot is in use. Remove a policy first."
+ for q in foes:
+  p.policies.erase(q)
+  log_event(p.id,"%s cannot stand beside %s and was given up"%[q,k])
+ p.policies.append(k)
  return ""
+func policy_foes(k):return POLICY_FOES.filter(func(r):return k in r).map(func(r):return r[1] if r[0]==k else r[0])
+
+## A rival takes the newest policies it knows, but only those that suit it: colonial law with colonies to rule, and gates
+## shut only by those who would rather be left alone.
+func ai_policies():
+ var far=Colonies.held(self,p).size()
+ var fits={"Mercantilism":far>=2,"Colonial charters":far>=1}
+ for k in OPEN_GATES:fits[k]=false
+ for k in SHUT_GATES:fits[k]=Temperament.kind(p)=="Isolationist"
+ var known=POLICIES.keys().filter(func(k):return policy_open(k) and fits.get(k,true))
+ known.reverse()
+ var out=[]
+ for k in known.filter(func(k):return fits.has(k))+known.filter(func(k):return not fits.has(k)):
+  if out.size()<policy_slots(p) and not out.any(func(q):return q in policy_foes(k)):out.append(k)
+ return out
 
 ## Send a mission to a body in the star system. Launch windows add a wait before departure.
 func mission_check(kind, target):
@@ -4365,7 +4392,7 @@ func ai_rule():
   var best=open.reduce(func(a,b):return b if score.call(b)>score.call(a) else a)
   if p.gov!=best and (not p.gov or gov_is_free(best) or turn>=p.lock):change_gov(best)
  if p.gov and policy_window():
-  p.policies=POLICIES.keys().filter(func(k):return policy_open(k)).slice(-policy_slots(p))
+  p.policies=ai_policies()
 
 ## The most useful improvement for a computer people's city, as an order, or "".
 func ai_road(c):
@@ -4485,6 +4512,10 @@ func ai():
   if Colonies.in_need(self, p) >= 0 and allowed("Merchant", c) and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
    c.job = "Merchant"
    continue
+  # With every route taken, a merchant gives up another people's custom for a colony that would fail without him.
+  if Colonies.in_need(self, p) >= 0 and Trade.running(self, p).size() >= Trade.capacity(self, p) and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")):
+   var spare = Trade.running(self, p).filter(func(v): return not towns(p.id).any(func(t): return t.at in [v.trade.from, v.trade.to] and Colonies.young(t)))
+   if spare: Trade.cancel(self, spare[0], "sent to open the way to a new colony")
   if turn % 5 == p.id % 5 and c.pop >= 3 and allowed("Colonist", c) and ai_able(c, "Colonist") and not towns(p.id).any(func(v): return v.job == "Colonist") and Trade.running(self, p).size() <= Trade.capacity(self, p) and Colonies.ai_wants(self, p):
    c.job = "Colonist"
    continue

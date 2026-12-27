@@ -20,7 +20,7 @@ const CIVS = [
 # 7 Harald: whoever has a coast has a problem
 "att:all/coast+25, att:ships+15, win>gold 15",
 # 8 Cyrus: conquest forgiven, faiths restored
-"gold%20@peace, cult%20@peace, cult/faiths=2",
+"gold%20@peace, cult%20@peace, cult/faiths=2, draw+6",
 # 9 Nobunaga: three ranks of guns and a castle over the lake
 "cost:gun-25, cost:shot-15, att:shot/massed+20",
 # 10 Moctezuma: the lake city, the tribute and the stone knife
@@ -30,13 +30,13 @@ const CIVS = [
 # 12 Pakal: jungle, stars and the long count
 "sci/jungle=1, sci/forest=1, def:all/woods+25",
 # 13 Augustus: roads, colonies, marble
-"cost:settler-30, r:infra%+30, prod/road=1",
+"cost:settler-30, r:infra%+30, prod/road=1, loyal+2@colony",
 # 14 Ashoka: conquest by righteousness
 "food%10@faith, cult/faiths=1, health+9",
 # 15 Genghis: one hundred thousand horses and one safe road
 "cost:mounted-25, move:mounted+1, att:mounted/open+30",
 # 16 Elizabeth: privateers and playhouses
-"cost:ships-30, move:ships+2, att:ships/larger+20",
+"cost:ships-30, move:ships+2, att:ships/larger+20, gold+3@colony",
 # 17 Shaka: the horns close
 "cost:melee-30, move:melee+1, att:melee/massed+30",
 # 18 Napoleon: grand battery, civil code
@@ -70,9 +70,9 @@ const CIVS = [
 # 32 Frederick: flute by night, oblique order by day
 "att:gun/beside+20, cost:gun-10, xp+1",
 # 33 Isabella and Ferdinand: a queen's wager on three ships
-"r:sail+1, move:ships+1, att:all/heretic+15",
+"r:sail+1, move:ships+1, att:all/heretic+15, prod+3@colony",
 # 34 Harun al-Rashid: a round city full of translators
-"sci/routes=1, gold/routes=2, sci/book=3",
+"sci/routes=1, gold/routes=2, sci/book=3, r:hear%+25",
 # 35 Sargon: found in a basket, king of the four quarters
 "cost:melee-20, prod/towns=1, sack>gold 30+troop 1",
 # 36 Ashurbanipal: takes the city, keeps its library
@@ -84,7 +84,7 @@ const CIVS = [
 # 39 Jayavarman: a hundred and two hospitals and a road between them
 "health+12, food/wet=2, food/lake=1",
 # 40 Kupe: he followed the octopus
-"r:sail+2, r:sea+2, food/sea=1",
+"r:sail+2, r:sea+2, food/sea=1, food+3@colony",
 # 41 Hammurabi: two hundred and eighty-two laws in stone
 "sci+2@peace, r:policy+1, gold/policies=2",
 # 42 Ramses: his name on every stone, his battle on every wall
@@ -100,23 +100,23 @@ const CIVS = [
 # 47 Ezana: the cross on the coin
 "gold/routes=2, cult/routes=1, faith/routes=1",
 # 48 Dido: as much land as an ox hide will cover
-"cost:settler-25, cost:ships-20, found>raise Harbor",
+"cost:settler-25, cost:ships-20, found>raise Harbor, loyal+2@colony",
 # 49 Pedro II: the emperor with a telescope and no slaves
 "sci/school=2, sci/jungle=1, tour/natural=5",
 # 50 Attila: grass does not grow where his horse has trod
 "can:nosupply, cost:mounted-30, att:mounted/away+25",
 # 51 John II: a stone cross on every new cape
-"r:sail+1, move:ships+2, r:searchlight+2",
+"r:sail+1, move:ships+2, r:searchlight+2, r:lane%+50",
 # 52 William: the sea is the oldest enemy and the best wall
-"food/shallow=1, food/wet=2, gold/wet=1",
+"food/shallow=1, food/wet=2, gold/wet=1, r:hold%+25",
 # 53 David: a sling, a harp and a holy city
 "att:all/stronger+30, cult/song=3, cult/beliefs=1",
 # 54 Quanah: lords of the southern plains
 "can:nosupply, cost:mounted-25, att:mounted/savannah+25",
 # 55 Lincoln: a new birth of freedom
-"att:gun/larger+20, cost:land-15, prod/works_=3",
+"att:gun/larger+20, cost:land-15, prod/works_=3, draw+6",
 # 56 Darius: a letter from Susa to Sardis in seven days
-"gold/road=1, gold/routes=2, gold/towns=1",
+"gold/road=1, gold/routes=2, gold/towns=1, r:hear%+20",
 # 57 Timur: towers of skulls, towers of turquoise
 "cost:mounted-20, att:siege/city+15, att:mounted/city+30",
 # 58 Maria Theresa: let others wage war
@@ -128,7 +128,7 @@ const CIVS = [
 # 61 Tamar: king of kings and queen of queens
 "def:all/hills+30, gold/hills=1, cult/hills=1",
 # 62 Casimir: he found it in wood and left it in stone
-"cost:build-15, cost:walls-20, gold/stone=2",
+"cost:build-15, cost:walls-20, gold/stone=2, draw+6",
 # 63 Askia: scholars, salt and a river of boats
 "can:fords, gold/river=1, gold/routes=3",
 # 64 Gustavus: leather guns and the salvo
@@ -264,39 +264,41 @@ const TECHS = {
 "Technological Singularity": "sci%20, prod%10", "Big Bang Singularity": "prod%20, food%10", "Universal Consciousness": "happy+15, cult%20", "Universal Law": "crime+30, loyal+3"}
 
 const GOVS = {
-"Chiefdom": "The hunt feeds all | hunt>food 4, win>loyal 2", "Council of elders": "The old remember | sci/cultures=1, loyal+3", "Egalitarian band": "Nobody eats alone | happy+4, health+3",
-"Autocracy": "One voice, one will | prod/built3=1, win>loyal 3", "Oligarchy": "The best families | gold/ports=2, prod/shop=1", "Democracy": "Every citizen in the square | cult/stage=1, happy+4",
-"Monarchy": "Crown and court | ^gold+6, ^cult+3", "Merchant league": "Counting houses rule | gold/routes=1, gold/ports=1", "Theocracy": "God's own state | food/temple=2, faith+2",
-"Fascism": "The trains are said to run on time | prod/works_=3, crime+6", "Communism": "The party plans for everyone | prod/shop=2, sci/school=1", "Republic": "By the people | happy+6, great>honor 15",
-"Technocracy": "Whoever knows, decides | prod/worlds=8, r:space%+10", "Corporatocracy": "Citizens are shareholders | gold/worlds=8, move:space+1", "Digital democracy": "Every thought a vote | happy+12, cult/worlds=4"}
+"Chiefdom": "The hunt feeds all | hunt>food 4, win>loyal 2, draw-3", "Council of elders": "The old remember | sci/cultures=1, loyal+3", "Egalitarian band": "Nobody eats alone | happy+4, health+3, draw+3",
+"Autocracy": "One voice, one will | prod/built3=1, win>loyal 3, draw-6", "Oligarchy": "The best families | gold/ports=2, prod/shop=1, gold+2@colony", "Democracy": "Every citizen in the square | cult/stage=1, happy+4, draw+6",
+"Monarchy": "Crown and court | ^gold+6, ^cult+3, draw-3, loyal+1@colony", "Merchant league": "Counting houses rule | gold/routes=1, gold/ports=1, draw+6, r:lane%+25", "Theocracy": "God's own state | food/temple=2, faith+2, loyal+1@colony",
+"Fascism": "The trains are said to run on time | prod/works_=3, crime+6, draw-14", "Communism": "The party plans for everyone | prod/shop=2, sci/school=1, draw-8", "Republic": "By the people | happy+6, great>honor 15, draw+10",
+"Technocracy": "Whoever knows, decides | prod/worlds=8, r:space%+10, draw-4", "Corporatocracy": "Citizens are shareholders | gold/worlds=8, move:space+1, gold+6@colony", "Digital democracy": "Every thought a vote | happy+12, cult/worlds=4, draw+12"}
 
 const POLICIES = {
-"Granaries": "food/river3=1, lost>food 20", "Storytelling": "cult+1@night, happy/book=1", "Apprentices": "prod/built3=1, build>honor 1", "Conscription": "cost:melee-8, att:melee/home+8", "Poetry": "cult/book=1, win>honor 2", "Tithes": "gold/temple=1, faith+1", "Code of law": "crime+6, gold/wall=1",
-"Academies": "sci/school=1, great>third 1", "Supply depots": "def:all/away+10, r:heal+4", "Guild charters": "gold/works_=1, prod/lux=1", "Free trade": "route>gold 25, gold/friends=1", "Patronage": "work>honor 15, cult/works=1", "Standing army": "xp+2, prod/guards=1", "Public schools": "sci/pop3=1, loyal/school=1",
-"Factory acts": "health/works_=2, prod/works_=1", "Public health": "food/pop3=1, mend+2", "Social insurance": "happy+6, lost>loyal 5", "Mass media": "tour/stage=2, loyal+4", "Open data": "tech>third 1, sci/friends=1", "Automation dividend": "gold/power=2, happy+3@rich", "Space mobilization": "r:space%+12, prod/projects=2",
+"Guest right": "draw+6, sci/cultures=1", "Closed gates": "loyal+1, guard+4", "Colonial charters": "loyal+2@colony, draw+8@colony, cost:settler-20", "Mercantilism": "gold+3@colony, r:carry+2",
+"Open door": "draw+8, prod/cultures=1", "Passport control": "loyal+1, crime+4",
+"Granaries": "food/river3=1, lost>food 20", "Storytelling": "cult+1@night, happy/book=1", "Apprentices": "prod/built3=1, build>honor 1", "Conscription": "cost:melee-8, att:melee/home+8", "Poetry": "cult/book=1, win>honor 2", "Tithes": "gold/temple=1, faith+1, loyal+1@colony", "Code of law": "crime+6, gold/wall=1",
+"Academies": "sci/school=1, great>third 1", "Supply depots": "def:all/away+10, r:heal+4, r:carry+2", "Guild charters": "gold/works_=1, prod/lux=1, r:lane%+20", "Free trade": "route>gold 25, gold/friends=1, r:routes+1, r:hear%+15", "Patronage": "work>honor 15, cult/works=1", "Standing army": "xp+2, prod/guards=1", "Public schools": "sci/pop3=1, loyal/school=1",
+"Factory acts": "health/works_=2, prod/works_=1, draw+3", "Public health": "food/pop3=1, mend+2, draw+4", "Social insurance": "happy+6, lost>loyal 5, draw+8", "Mass media": "tour/stage=2, loyal+4, r:hear%+15", "Open data": "tech>third 1, sci/friends=1, r:hear%+35", "Automation dividend": "gold/power=2, happy+3@rich, draw+6", "Space mobilization": "r:space%+12, prod/projects=2",
 "Ancestor rites": "cult+1@winter, lost>loyal 3",
 "Court astrologers": "sci+1@fullmoon, eclipse>honor 6",
 "Tax rolls": "gold/pop=1",
 "Epic tradition": "cult/stage=1, win>honor 1",
-"Land survey": "prod/hills3=1, gold/road3=1",
-"Civil service": "loyal+2, sci/towns=1",
-"Bookkeeping": "gold/lux=1, route>gold 10",
+"Land survey": "prod/hills3=1, gold/road3=1, prod+2@colony",
+"Civil service": "loyal+2, sci/towns=1, gold+2@colony",
+"Bookkeeping": "gold/lux=1, route>gold 10, r:hold%+20",
 "Place-value reckoning": "sci/road3=1",
-"Resident embassies": "gold/friends=1, sci/friends=1",
+"Resident embassies": "gold/friends=1, sci/friends=1, r:hear%+25",
 "Surgeons' guild": "mend+4",
-"Free press": "cult/school=1, happy+2",
+"Free press": "cult/school=1, happy+2, draw+5, r:hear%+20",
 "Fertilizer bounty": "food/grass=1",
-"Laws of war": "loyal+3@war, happy+2@war",
+"Laws of war": "loyal+3@war, happy+2@war, draw+3",
 "Selective breeding": "food/pasture=1, food/herd=1",
 "Physics institutes": "sci/works_=2",
 "Vitamin program": "food/pop3=1, health/school=1",
 "Cold chain": "food/fish=1, food+3@winter",
-"Universal service": "happy/works_=1, gold/towns=1",
-"Mental health care": "happy+5, mend+1",
+"Universal service": "happy/works_=1, gold/towns=1, draw+3",
+"Mental health care": "happy+5, mend+1, draw+3",
 "Early warning": "r:ward%+25",
-"Influencer culture": "tour/works_=2, happy/stage=1",
-"Machine planning": "prod/school=2, sci/works_=1",
-"Common tongue": "cult/friends=2, gold/friends=1",
+"Influencer culture": "tour/works_=2, happy/stage=1, draw+6",
+"Machine planning": "prod/school=2, sci/works_=1, r:lane%+30",
+"Common tongue": "cult/friends=2, gold/friends=1, draw+6, r:hear%+30",
 "Designer crops": "food/tundra3=1, food/desert3=1",
 "Regrowth clinics": "mend+8, r:heal+6",
 "Cybernetic planning": "prod/pop=1, prod/towns=1",
@@ -304,7 +306,7 @@ const POLICIES = {
 "Bodily freedom": "att:all/fresh+10, health/pop=1",
 "Oracle engines": "tech>third 2, sci/pop=1",
 "Planetary stewardship": "clean+20, food/wild=1", "Stellar doctrine": "att:space+12, sci/worlds=3",
-"Free ports": "gold/routes=1, route>gold 40",
+"Free ports": "gold/routes=1, route>gold 40, r:hold%+25, r:hear%+15",
 "Schools under glass": "sci/worlds=1, sci/school=1",
 "Orbital drill": "xp+3, move:space+1",
 "Oxygen rights": "happy+4, food/worlds=1",
@@ -329,10 +331,10 @@ const TRADS = {
 const TRADS_NOW = {
 "Agrarian 0": "food/game=2", "Agrarian 1": "food/grass3=2", "Agrarian 2": "food+4@autumn", "Agrarian 3": "found>food 12", "Agrarian 4": "food/river3=2, health+1", "Agrarian 5": "food/farm3=2", "Agrarian 6": "food%12", "Agrarian 7": "happy/plant=2", "Agrarian 8": "food/plant=2", "Agrarian 9": "food/hills3=2", "Agrarian 10": "prod/farm=1", "Agrarian 11": "food/farm3=3", "Agrarian 12": "health/farm=2", "Agrarian 13": "food%20@big", "Agrarian 14": "food/pop=2",
 "Scholarly 0": "sci/stones=1", "Scholarly 1": "sci+2@small", "Scholarly 2": "sci+3@river", "Scholarly 3": "sci/hills3=2", "Scholarly 4": "sci+6@night", "Scholarly 5": "sci+3@peace", "Scholarly 6": "sci/temple=2, cult+1", "Scholarly 7": "sci/school=3", "Scholarly 8": "sci/shore=1", "Scholarly 9": "sci/peaks=2", "Scholarly 10": "sci/works_=3", "Scholarly 11": "sci/cultures=4", "Scholarly 12": "sci%15@cap", "Scholarly 13": "sci/relic=4", "Scholarly 14": "sci%25",
-"Maritime 0": "food/lake=2", "Maritime 1": "food/fish=3", "Maritime 2": "food/shallow3=1, health+1", "Maritime 3": "cult/shore3=1", "Maritime 4": "gold/shallow3=2", "Maritime 5": "att:ships+20", "Maritime 6": "def:ships+20", "Maritime 7": "gold/ports=3", "Maritime 8": "gold/deep3=2", "Maritime 9": "att:ships/far+25", "Maritime 10": "gold/ports=4", "Maritime 11": "gold+15@coast", "Maritime 12": "prod/ships=2", "Maritime 13": "move:space+2", "Maritime 14": "food/sea=3",
+"Maritime 0": "food/lake=2", "Maritime 1": "food/fish=3", "Maritime 2": "food/shallow3=1, health+1", "Maritime 3": "cult/shore3=1", "Maritime 4": "gold/shallow3=2", "Maritime 5": "att:ships+20", "Maritime 6": "def:ships+20", "Maritime 7": "gold/ports=3", "Maritime 8": "gold/deep3=2, food+2@colony", "Maritime 9": "att:ships/far+25, loyal+1@colony", "Maritime 10": "gold/ports=4", "Maritime 11": "gold+15@coast", "Maritime 12": "prod/ships=2", "Maritime 13": "move:space+2", "Maritime 14": "food/sea=3",
 "Pastoral 0": "food/savannah3=2", "Pastoral 1": "prod/pasture3=2", "Pastoral 2": "r:march+2", "Pastoral 3": "gold/herd=3", "Pastoral 4": "att:mounted/open+20", "Pastoral 5": "cost:mounted-25", "Pastoral 6": "food/peaks=2", "Pastoral 7": "gold/pasture3=3", "Pastoral 8": "food/pasture3=3", "Pastoral 9": "prod/herd=3", "Pastoral 10": "food/desert3=2", "Pastoral 11": "food/grass=2", "Pastoral 12": "health/wild3=3", "Pastoral 13": "happy/worlds=4", "Pastoral 14": "food/herd=6",
 "Martial 0": "att:spear+15", "Martial 1": "att:all/fresh+12", "Martial 2": "def:melee/beside+20", "Martial 3": "att:melee/beside+18", "Martial 4": "att:mounted/beside+20", "Martial 5": "prod/guards=2", "Martial 6": "att:mounted+18", "Martial 7": "win>gold 25", "Martial 8": "xp+6", "Martial 9": "att:siege+25", "Martial 10": "cost:land-25", "Martial 11": "att:armor+20", "Martial 12": "att:land/away+20", "Martial 13": "att:space+25", "Martial 14": "att:all+25",
-"Mercantile 0": "gold/friends=2", "Mercantile 1": "gold/shore3=2", "Mercantile 2": "gold/pop3=2", "Mercantile 3": "gold/routes=3", "Mercantile 4": "gold/shop=3", "Mercantile 5": "gold/temple=3", "Mercantile 6": "gold/lux=3", "Mercantile 7": "gold/works_=4", "Mercantile 8": "gold%12", "Mercantile 9": "gold/ships=2", "Mercantile 10": "gold/shop=5", "Mercantile 11": "gold/cultures=4", "Mercantile 12": "gold/projects=4", "Mercantile 13": "gold%20@rich", "Mercantile 14": "gold/worlds=15",
+"Mercantile 0": "gold/friends=2", "Mercantile 1": "gold/shore3=2", "Mercantile 2": "gold/pop3=2", "Mercantile 3": "gold/routes=3", "Mercantile 4": "gold/shop=3", "Mercantile 5": "gold/temple=3", "Mercantile 6": "gold/lux=3", "Mercantile 7": "gold/works_=4", "Mercantile 8": "gold%12, r:hold%+15", "Mercantile 9": "gold/ships=2, gold+3@colony", "Mercantile 10": "gold/shop=5, r:lend%+25", "Mercantile 11": "gold/cultures=4", "Mercantile 12": "gold/projects=4", "Mercantile 13": "gold%20@rich", "Mercantile 14": "gold/worlds=15",
 "Artisan 0": "prod/quarry=2", "Artisan 1": "prod/pop3=1", "Artisan 2": "prod+4@river", "Artisan 3": "prod/metal=2, armor+2", "Artisan 4": "prod/mine3=2", "Artisan 5": "army+12", "Artisan 6": "cost:walls-40", "Artisan 7": "prod/shop=2", "Artisan 8": "prod/works=2", "Artisan 9": "prod/works_=3", "Artisan 10": "build+10", "Artisan 11": "prod/pop=2", "Artisan 12": "prod/projects=4", "Artisan 13": "prod/worlds=8", "Artisan 14": "prod%25",
 "Devotional 0": "cult/hills3=2", "Devotional 1": "cult/peaks=2", "Devotional 2": "cult/stones=3", "Devotional 3": "cult/temple=3", "Devotional 4": "happy+6@night", "Devotional 5": "faith+3", "Devotional 6": "r:zeal+3", "Devotional 7": "cult/relic=3", "Devotional 8": "convert>honor 8", "Devotional 9": "happy+8@faith", "Devotional 10": "health+8@faith", "Devotional 11": "happy/faiths=3", "Devotional 12": "cult/projects=2", "Devotional 13": "cult/worlds=5", "Devotional 14": "cult%30@faith"}
 
@@ -342,7 +344,7 @@ const BELIEFS = {
 "World church": "cult/temple=2, loyal+1", "Kingdom of plenty": "food/herd=1, health+1", "Cosmic order": "sci/worlds=1", "Universal kinship": "loyal/cultures=2", "Last crusade": "win>honor 8", "Eternal peace": "happy+6@peace",
 "Stewardship": "food/farm3=1, clean+5", "Pilgrimage": "gold/relic=2, tour/relic=2", "Ora et labora": "prod/temple=1, prod+1@winter", "River blessings": "health/river=1, food/flood=1", "Lord of the tides": "food/sea3=1, def:ships+10", "High places": "cult/peaks=1, def:all/hills+8", "Ancestor veneration": "cult/stones=1, loyal+4", "Ahimsa": "food/wild3=1, health+4@peace", "Ritual purity": "food/lake=1, happy+2@river",
 "Caravans of faith": "gold/routes=1, route>faith 4", "Festival calendar": "fullmoon>honor 8, eclipse>people 1", "Almsgiving": "happy/shop=1, loyal+3@big", "Illumination": "sci/book=1, sci+2@night", "Tithe": "gold/pop3=1, happy+1", "Monastic scriptoria": "cult/book=1, work>third 1", "Divine craftsmen": "prod/works=1, build>faith 1", "Oracles and omens": "eclipse>idea 1, sci/natural=2", "Healing shrines": "health/temple=3, r:heal+2",
-"Defender of the faith": "def:all/walls+15, armor+20", "Missionary zeal": "convert>honor 6, faith+3", "Cathedral builders": "cost:wonder-10, tour/temple=3", "Sabbath rest": "r:rest+1, happy/temple=2", "Sacred kingship": "^cult+4, loyal+2", "Holy war": "att:all/heretic+20, win>faith 2", "Warrior saints": "cost:holy-10, win>heal 2", "Urban ministry": "happy+6@big, crime+10@big", "Mystery rites": "cult+3@newmoon, cult+3@fullmoon", "Mandate of Heaven": "lost>honor 30, r:ward%+15", "Promised land": "cost:settler-30, found>people 1"}
+"Defender of the faith": "def:all/walls+15, armor+20", "Missionary zeal": "convert>honor 6, faith+3", "Cathedral builders": "cost:wonder-10, tour/temple=3", "Sabbath rest": "r:rest+1, happy/temple=2", "Sacred kingship": "^cult+4, loyal+2", "Holy war": "att:all/heretic+20, win>faith 2", "Warrior saints": "cost:holy-10, win>heal 2", "Urban ministry": "happy+6@big, crime+10@big", "Mystery rites": "cult+3@newmoon, cult+3@fullmoon", "Mandate of Heaven": "lost>honor 30, r:ward%+15", "Promised land": "cost:settler-30, found>people 1, draw+5"}
 
 ## What each great person leaves behind, for good.
 const PEOPLE = {
@@ -405,7 +407,7 @@ const FAVORS = {
 ## A resolution in force touches each people by how it lives.
 const RESOLUTIONS = {
 "Trade standards": "gold/ports=1, gold/shop=1", "Heritage accord": "tour/works=2, tour/natural=2", "Freedom of faith": "happy/faiths=2, cult/faiths=1", "Scholars' exchange": "sci/friends=1, sci/routes=1", "Arms limitation": "happy+4@peace, prod+3@peace", "Embargo": "prod/works_=1, gold/farm3=1", "World's fair": "tour/built=1, cult/lux=1", "Collective security": "def:all/home+15, loyal+3@peace",
-"Climate pact": "health/wild=1, prod/windmill=2", "Planetary defense": "def:all/walls+10, r:ward%+10", "Orbital commons": "r:space%+10, sci/projects=2", "Colonial rights": "loyal/worlds=3, food/worlds=2", "Galactic commons": "gold/worlds=5, move:space+1", "Cosmic heritage": "cult/worlds=2, tour/worlds=5"}
+"Climate pact": "health/wild=1, prod/windmill=2", "Planetary defense": "def:all/walls+10, r:ward%+10", "Orbital commons": "r:space%+10, sci/projects=2", "Colonial rights": "loyal/worlds=3, food/worlds=2, loyal+2@colony, draw+4@colony", "Galactic commons": "gold/worlds=5, move:space+1", "Cosmic heritage": "cult/worlds=2, tour/worlds=5"}
 
 ## Held by whoever saw the last one from their own lands, until the next.
 const SKY = {
@@ -465,7 +467,7 @@ const INFRA = {
 "Standing stone": "cult+1@fullmoon", "Stone alignment": "sci+1@spring, sci+1@autumn", "Stone circle": "eclipse>honor 12, faith+1", "Earth mound": "loyal+2, cult+1@winter", "Earth tomb": "cult/stones=1, win>honor 1", "Fort": "guard+5, army+2", "Airport": "tour/wonders=3, tour/natural=4", "Sky dome": "health+6, happy+3", "Sea wall": "r:ward%+4, armor+8", "Oil well": "gold/power=2, prod+2", "Oil plant": "prod/shop=1, armor+2", "Coal plant": "prod/works_=2, armor+2", "Hydro dam": "food/river3=1, prod/river3=1", "Geothermal plant": "health+5, prod/peaks=2", "Wind farm": "clean+6, prod/grass3=1", "Solar farm": "clean+6, prod/desert=1", "Nuclear plant": "sci/works_=1, prod+6", "Launch pad": "r:space%+3, tour+4", "Missile silo": "guard+10, def:all/home+4", "Power lines": "prod/built3=1", "Water main": "health+3, food/farm3=1", "Path": "food/road3=1", "Stone road": "gold/road3=1", "Road": "gold/towns=1", "Highway": "gold/road3=2", "Railroad": "prod/road3=1"}
 
 const GOVERNORS = {
-"Amara": "Seven locked granaries | lost>food 60, food/farm3=1", "Baldric": "Border watch | guard+8, prod/fort=3", "Chiyo": "Bridges first | build+12, prod/river3=1", "Dario": "Every coin twice | gold/routes=2, gold/lux=2", "Esi": "Three chairs | sci/school=2, tech>honor 2", "Farouk": "A friend in every port | gold/friends=2, favor>honor 15", "Ingrid": "Lanterns on the docks | crime+20, gold/ports=1", "Joaquin": "Fireworks | happy+8@night, cult/stage=2", "Kamala": "Clean hands | health+15, food/pop=1", "Lucan": "Open doors | happy/faiths=3, faith+2",
+"Amara": "Seven locked granaries | lost>food 60, food/farm3=1", "Baldric": "Border watch | guard+8, prod/fort=3", "Chiyo": "Bridges first | build+12, prod/river3=1", "Dario": "Every coin twice | gold/routes=2, gold/lux=2", "Esi": "Three chairs | sci/school=2, tech>honor 2", "Farouk": "A friend in every port | gold/friends=2, favor>honor 15", "Ingrid": "Lanterns on the docks | crime+20, gold/ports=1", "Joaquin": "Fireworks | happy+8@night, cult/stage=2", "Kamala": "Clean hands | health+15, food/pop=1", "Lucan": "Open doors | happy/faiths=3, faith+2, draw+10",
 "Halima Voss": "Nine docks | prod+4, prod/works_=1",
 "Ren Ishikawa": "Soil made by hand | food+4, happy+5",
 "Cassius Thorne": "Night watch | guard+12, crime+6",

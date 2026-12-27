@@ -40,7 +40,7 @@ const RESOLUTIONS = {
 "Climate pact": {"tip": "Pollution falls by 40% and disasters are rarer", "wait": 6, "tier": 0},
 "Planetary defense": {"tip": "Disasters strike 30% less often", "wait": 5, "tier": 1},
 "Orbital commons": {"tip": "Every spacefaring people gains a component each turn", "wait": 3, "tier": 1},
-"Colonial rights": {"tip": "Chartered and unchartered colonies alike stay loyal", "wait": 0, "tier": 2},
+"Colonial rights": {"tip": "Colonies stay loyal, on this world and on others", "wait": 0, "tier": 2},
 "Galactic commons": {"tip": "Warp-capable peoples gain two components each turn", "wait": 3, "tier": 3},
 "Cosmic heritage":{"tip":"+30% influence in every settlement","wait": 3, "tier": 4}}
 const ELECTION = "World election"

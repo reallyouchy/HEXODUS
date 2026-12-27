@@ -127,9 +127,32 @@ func draws(sim, c):
  if sim.Siege.besieged(sim, c): out.append(["Siege", -45.0])
  if c.get("taken", -99) + 10 > sim.turn: out.append(["Conquest", -18.0])
  if sim.is_capital(c): out.append(["The capital", 5.0])
+ # War, revolt, bad air and rulers nobody trusts empty a town long before it falls.
+ var foes = f.war.filter(func(w): return w < sim.players.size() and sim.towns(w).size() > 0).size()
+ if foes: out.append(["War", -minf(12.0, 4.0 * foes)])
+ if beset(sim, c) and not sim.Siege.besieged(sim, c): out.append(["Enemies at the gates", -20.0])
+ out.append(["Foul air", -0.3 * c.get("pollution", 0.0)])
+ var trust = c.get("loyalty", 100.0)
+ if trust < 50.0 and not sim.Colonies.young(c): out.append(["No trust in the rulers", (trust - 50.0) * 0.4])
+ if sim.Siege.revolting(sim, c): out.append(["Revolt", -25.0])
+ if sim.Loyalty.rebels(sim, c): out.append(["Rebels nearby", -12.0])
+ if sim.turmoil(f): out.append(["Turmoil", -10.0])
+ if sim.Colonies.young(c): out.append(["A new land", 22.0])
+ elif sim.Colonies.overseas(c) and c.pop < 8: out.append(["Room in the colonies", 9.0])
+ out.append(["Government and laws", float(sim.Governors.sum(sim, c, "draw"))])
  out = out.filter(func(r): return absf(r[1]) >= 0.5)
  out.sort_custom(func(x, y): return absf(x[1]) > absf(y[1]))
  return out
+
+## Whether soldiers of an enemy, or rebels in arms, stand within three tiles.
+func beset(sim, c):
+ var f = sim.players[c.owner]
+ if f.war.is_empty(): return false
+ return sim.units.any(func(u): return u.owner in f.war and u.kind not in sim.CIVIL and sim.world.near(u.at, c.at) < 3.2)
+
+## Whether people here run for their lives. They cross any border that is not shut, within a journey of FLIGHT tiles.
+const FLIGHT = 14.0
+func fleeing(sim, c): return beset(sim, c) or sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or c.get("shock_end", 0) > sim.turn or c.get("plague", 0) > sim.turn or c.get("loyalty", 100.0) < 25.0
 
 func attraction(sim, c): return draws(sim, c).reduce(func(s, r): return s + r[1], 0.0)
 
@@ -144,14 +167,32 @@ func transfer(low, high, aspect):
  elif aspect == "culture": key = low.owner
  if key >= 0: high[aspect][key] = high[aspect].get(key, 0) + 1
 
+## The pairs of settlements that merchants walk between this turn, by land or sea, so that others can walk along.
+func ways(sim):
+ var out = {}
+ for u in sim.units:
+  if not u.has("trade") or u.trade.held: continue
+  out[Vector2i(u.trade.from, u.trade.to)] = true
+  out[Vector2i(u.trade.to, u.trade.from)] = true
+ return out
+
 ## How freely people pass from one place to another: within a country, under an accord, along trade, or over a near border.
-func openness(sim, low, high, d):
- if high.owner == low.owner: return 1.0
+## Laws at either end can throw the gates open or shut them, and hard rulers let few go.
+const HOLD_BACK = {"Fascism": 0.4, "Communism": 0.5, "Autocracy": 0.7}
+func openness(sim, low, high, d, linked = false, flight = false):
+ if high.owner == low.owner: return 1.5 if linked else 1.0
  var f = sim.players[low.owner]
+ var host = sim.players[high.owner]
  if high.owner in f.war: return 0.0
- if sim.has_accord(low.owner, high.owner, "Migration accord"): return 1.0
- if high.owner in f.routes or high.owner in f.allies: return 0.6
- return 0.3 if d <= 7.0 else 0.0
+ if f.policies.any(func(k): return k in sim.SHUT_GATES) or host.policies.any(func(k): return k in sim.SHUT_GATES): return 0.0
+ var free = 0.3 if d <= 7.0 else 0.0
+ if flight and d <= FLIGHT: free = 0.5
+ if sim.has_accord(low.owner, high.owner, "Open borders"): free = maxf(free, 0.45)
+ if high.owner in f.routes or high.owner in f.allies: free = maxf(free, 0.6)
+ if linked: free = maxf(free, 0.85)
+ if sim.has_accord(low.owner, high.owner, "Migration accord"): free = maxf(free, 1.0)
+ if host.policies.any(func(k): return k in sim.OPEN_GATES): free *= 2.0
+ return free * (1.0 if flight else HOLD_BACK.get(f.gov, 1.0))
 
 ## Weighed against the gain of a move: every tile of the way, which roads, rails and wings make shorter with each age.
 const WAY = [2.4, 2.2, 1.9, 1.7, 1.5, 1.3, 1.25, 1.2, 1.1, 1.0, 0.6, 0.35, 0.3, 0.25, 0.25]
@@ -171,6 +212,7 @@ func migrate(sim, _rng):
  sim.snapshot = false
  sim.work_cache.clear()
  sim.shifts.clear()
+ var roads = ways(sim)
  ranked.sort_custom(func(a, b): return scores[a.at] < scores[b.at] if scores[a.at] != scores[b.at] else a.at < b.at)
  var by = {}
  for c in ranked: by[c.at] = c
@@ -183,19 +225,24 @@ func migrate(sim, _rng):
    low.drift = drift
    continue
   var f = sim.players[low.owner]
-  var ways = []
+  var flight = fleeing(sim, low)
+  var goals = []
   for high in ranked:
-   if high == low or scores[high.at] - scores[low.at] <= STAY: continue
+   # A colony is where people of its homeland mean to go: they set out sooner, and count fewer of the miles.
+   var bound = high.owner == low.owner and sim.Colonies.overseas(high) and high.pop < 8
+   var stay = STAY * (0.5 if bound else 1.0)
+   if high == low or scores[high.at] - scores[low.at] <= stay: continue
    var d = sim.world.near(low.at, high.at)
-   var free = openness(sim, low, high, d)
+   var linked = roads.has(Vector2i(low.at, high.at))
+   var free = openness(sim, low, high, d, linked, flight)
    if free <= 0.0: continue
-   var gain = scores[high.at] - scores[low.at] - d * WAY[clampi(f.age, 0, WAY.size() - 1)] - STAY
+   var gain = scores[high.at] - scores[low.at] - d * WAY[clampi(f.age, 0, WAY.size() - 1)] * (0.4 if linked else 1.0) * (0.5 if bound else 1.0) - stay
    # Kin and temples make a strange town less strange.
    if high.owner != low.owner: gain += 5 * int(high.culture.get(low.owner, 0) > 0) + 6 * int(f.faith != "" and high.faith.get(low.owner, 0) > 0)
-   if gain > 0.0: ways.append([gain * free, high])
-  ways.sort_custom(func(a, b): return a[0] > b[0])
+   if gain > 0.0: goals.append([gain * free, high])
+  goals.sort_custom(func(a, b): return a[0] > b[0])
   var room = maxf(0.3, low.pop * 0.045)
-  for e in ways.slice(0, 3):
+  for e in goals.slice(0, 3):
    var n = minf(room, maxf(0.05, low.pop * FLOW * e[0]))
    room -= n
    drift[e[1].at] = drift.get(e[1].at, 0.0) + n

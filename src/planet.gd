@@ -876,11 +876,90 @@ func generate(s, settings = {}):
   assign_coasts()
   assign_oases()
  thin_resources(starts)
+ if opts.get("type", "earth") == "earth" and not terra_map: share_riches(starts)
  for i in n:
   var t = tiles[i]
   if t.kind in ["Mountains", "Volcano"]: t.res = ""
   if not t.water: t.height = max(0.01, sample(t.p, i)[0])
   if Pace.on and i % 24 == 0: await Pace.rest(0.22 + 0.1 * i / n)
+
+## Fine goods belong to their own part of the world. The land is cut into regions, and each has a few luxuries that hardly
+## any other has, so that nobody finds everything at home. How far a region lies from anybody does not matter. On a map of
+## the Earth the great deposits already lie where they truly are.
+const GROWN = {"Furs": ["Ice", "Tundra", "Taiga", "Forest"], "Amber": ["Taiga", "Forest"], "Silk": ["Forest", "Jungle", "Grassland"], "Grapes": ["Forest", "Grassland"], "Tea": ["Jungle", "Forest", "Grassland"],
+ "Cotton": ["Savannah", "Jungle", "Grassland"], "Sugar": ["Jungle", "Swamp", "Savannah"], "Spices": ["Jungle", "Swamp"], "Coffee": ["Jungle", "Savannah"], "Cocoa": ["Jungle"], "Dates": ["Desert"], "Incense": ["Desert", "Savannah"],
+ "Ivory": ["Savannah", "Jungle"], "Salt": ["Desert", "Grassland", "Tundra"], "Opals": ["Desert", "Savannah"]}
+const DUG = ["Marble", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Diamonds", "Obsidian"]
+const FISHED = {"Pearls": [0.6, 1.0], "Sea turtles": [0.6, 1.0], "Dyes": [0.52, 1.0], "Lobsters": [0.3, 0.75], "Whales": [0.0, 0.55]}
+func share_riches(starts):
+ var land = range(tiles.size()).filter(func(i): return not tiles[i].water and tiles[i].kind in ["Plains", "Hills"])
+ if land.size() < 40: return
+ # The middles of the regions lie as far from one another as they can, the same ones for the same world.
+ var many = clampi(roundi(land.size() / 85.0), 3, 26)
+ var gap = {}
+ var mids = []
+ var next = land[absi(hash([world_seed, "riches"])) % land.size()]
+ for k in many:
+  mids.append(next)
+  var top = -1.0
+  for i in land:
+   var d = tiles[i].p.distance_squared_to(tiles[mids[k]].p)
+   if d < gap.get(i, [INF])[0]: gap[i] = [d, k]
+   if gap[i][0] > top:
+    top = gap[i][0]
+    next = i
+ var fold = []
+ for k in many: fold.append([])
+ for i in land:
+  fold[gap[i][1]].append(i)
+ var used = {}
+ var regions = []
+ for k in many:
+  var bios = {}
+  var warm = 0.0
+  for i in fold[k]:
+   bios[tiles[i].bio] = bios.get(tiles[i].bio, 0) + 1
+   warm += tiles[i].heat / fold[k].size()
+  var pick = func(names, count, fit):
+   var rank = []
+   for g in names:
+    var f = fit.call(g)
+    if f > 0.0: rank.append([f - 1.6 * used.get(g, 0) + 0.3 * float(absi(hash([world_seed, k, g])) % 100) / 100.0, g])
+   rank.sort()
+   rank.reverse()
+   var out = rank.slice(0, count).map(func(r): return r[1])
+   for g in out: used[g] = used.get(g, 0) + 1
+   return out
+  var share = func(g):
+   var n = 0
+   for b in GROWN[g]: n += bios.get(b, 0)
+   return 0.0 if n < 4 else minf(1.0, 4.0 * n / fold[k].size())
+  regions.append({"grown": pick.call(GROWN.keys(), 2, share), "dug": pick.call(DUG, 2, func(_g): return 1.0), "fished": pick.call(FISHED.keys(), 1, func(g): return 1.0 if warm >= FISHED[g][0] - 0.08 and warm <= FISHED[g][1] + 0.05 else 0.0)})
+ for i in land: tiles[i].lode = regions[gap[i][1]].dug
+ for i in tiles.size():
+  var t = tiles[i]
+  if t.res == "" or t.get("natural_id", 0) > 0: continue
+  var luck = absi(hash([world_seed, i, "kind"]))
+  if FISHED.has(t.res) and t.water:
+   var by = 0
+   for k in many: if t.p.distance_squared_to(tiles[mids[k]].p) < t.p.distance_squared_to(tiles[mids[by]].p): by = k
+   var sea = regions[by].fished.filter(func(g): return t.heat >= FISHED[g][0] - 0.12 and t.heat <= FISHED[g][1] + 0.1)
+   t.res = sea[luck % sea.size()] if sea else "Crabs"
+  elif gap.has(i) and t.res in DUG:
+   var dug = regions[gap[i][1]].dug
+   t.res = dug[luck % dug.size()]
+  elif gap.has(i) and GROWN.has(t.res):
+   var own = regions[gap[i][1]].grown.filter(func(g): return t.bio in GROWN[g])
+   # Where nothing of the region would grow, there is no fine crop at all.
+   t.res = own[luck % own.size()] if own else ""
+ # Whatever a region is known for is really there: two places at least, on ground that carries nothing else.
+ for k in many:
+  for g in regions[k].grown + regions[k].dug:
+   var have = fold[k].filter(func(i): return tiles[i].res == g).size()
+   if have >= 2: continue
+   var free = fold[k].filter(func(i): return tiles[i].res == "" and i not in starts and not tiles[i].get("navigable", false) and tiles[i].get("natural_id", 0) <= 0 and not tiles[i].has("oasis") and (tiles[i].kind == "Hills" if g in DUG else tiles[i].bio in GROWN[g] and tiles[i].kind == "Plains"))
+   free.sort_custom(func(a, b): return hash([world_seed, a, g]) < hash([world_seed, b, g]))
+   for i in free.slice(0, 2 - have): tiles[i].res = g
 
 ## Half of all deposits are taken away, so each one matters more. What lies round a starting place is kept, and
 ## the rest are thinned evenly over the world.

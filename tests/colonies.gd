@@ -1,5 +1,5 @@
 extends SceneTree
-## Colonies: who may found one and where, the ten turns, the three things it needs, and what becomes of it.
+## Colonies: who may found one and where, the ten turns, the two things it needs, and what becomes of it.
 const Sim = preload("res://src/simulation.gd")
 const C = preload("res://src/colonies.gd")
 var bad = 0
@@ -66,7 +66,7 @@ func _init():
 			var u = sim.spawn(0, "Colonist", at)
 			check(sim.found(u) == "", "no colony at %d" % at)
 			var c = sim.city_at(at)
-			check(C.young(c) and C.left(sim, c) == 10 and C.lacks(sim, c).size() == 3, "a colony does not start as one")
+			check(C.young(c) and C.left(sim, c) == 10 and C.lacks(sim, c).size() == 2, "a colony does not start as one")
 			check(not sim.allowed("Colonist", c), "a colony sends out colonies")
 			if route:
 				var m = sim.spawn(0, "Merchant", home.at)
@@ -79,7 +79,7 @@ func _init():
 				tried += 1
 				won += int(c in sim.cities)
 				check(absf(C.drift(sim, c) - 0.25 * C.cost(sim, sim.players[c.owner], c.at)) < 0.001 and C.drift(sim, c) > 0.0, "a colony does not carry a quarter of the distance")
-				if c in sim.cities: check(not C.young(c) and c.pop >= 3 and c.loyalty >= 60.0, "it became a town too soon")
+				if c in sim.cities: check(not C.young(c) and c.loyalty >= 60.0, "it became a town too soon")
 			else: check(c not in sim.cities, "a colony with no way home lives on")
 	print("with a route home %d of %d became towns" % [won, tried])
 	check(won > 0, "no colony ever makes it")

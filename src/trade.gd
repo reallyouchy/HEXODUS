@@ -10,7 +10,7 @@ static func running(sim, f): return sim.troops(f.id).filter(func(u): return u.ha
 static func capacity(sim, f):
  var n = sim.towns(f.id).size() + sim.Boons.rule(sim, f, "routes")
  for k in ["Engineering", "Banking", "Steam Engine"]: n += int(sim.has(k, f))
- n += int("Free trade" in f.policies) + 2 * int(sim.Clans.granted(sim, f, "Ragusan charter"))
+ n += 2 * int(sim.Clans.granted(sim, f, "Ragusan charter"))
  for c in sim.towns(f.id): n += c.built.filter(func(b): return b in ["Caravanserai", "Feitoria", "Cothon", "Colossus", "Stock exchange"]).size()
  return n
 
@@ -54,19 +54,19 @@ static func preview(sim, u, d):
  var one = maxi(1, ceili(effort / maxf(1.0, sim.pace(u))))
  var gold = d.value if sim.has("Currency", f) else 0
  var out = {"from": from.name, "to": d.name, "tiles": d.path.size() - 1, "turns": one * 2, "gold": gold, "theirs": 0, "send": goods_guess(sim, f, from, d.city), "fetch": goods_guess(sim, f, d.city, from), "ideas": "", "notes": []}
- if d.owner == f.id: out.notes.append("Between your own cities: food and stores even out, and half the gold")
+ if d.owner == f.id: out.notes.append("Between your own cities: food and stores even out, %s. Families move along it more easily" % ("three times the gold from a colony" if CLOSED_SEA in f.policies and (sim.Colonies.overseas(from) or d.city and sim.Colonies.overseas(d.city)) else "half the gold"))
  elif d.owner < sim.players.size():
   var other = sim.players[d.owner]
   if gold and sim.has("Currency", other):
    var worth = value(sim, f, from, d, d.path)
    out.theirs = hosts(sim, f, d, worth)
-   var toll = sim.Taxes.toll_rate(sim, other, f.id)
+   var toll = sim.Taxes.toll_rate(sim, other, f.id, d.city)
    if toll > 0.0: out.notes.append("They take %d%% of it as foreign tax" % roundi(toll * 100.0))
   for k in sim.lore.order:
    if k in f.tech or k not in other.tech or not sim.lore.nodes[k].needs.all(func(x): return x in f.tech): continue
    out.ideas = k
    break
-  out.notes.append("%+d relations and some of your culture there with every visit" % sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id)))
+  out.notes.append("%+d relations and some of your culture there with every visit" % sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id, d.city)))
   if d.city:
    var new = sim.luxuries(d.city).filter(func(k): return k not in fineries(sim, from))
    if new: out.notes.append("Shares " + ", ".join(new).to_lower())
@@ -86,6 +86,14 @@ static func goods_guess(sim, f, here, there):
  if here and here.has("stock"): here.stock = shelf
  return u.trade.cargo
 
+## Under Mercantilism a colony trades with its own people and nobody else. Why a route may not run, or "".
+const CLOSED_SEA = "Mercantilism"
+static func barred(sim, f, from, owner, there):
+ if owner == f.id: return ""
+ for e in [[f, from], [sim.players[owner] if owner < sim.players.size() else null, there]]:
+  if e[0] and e[1] and sim.Colonies.overseas(e[1]) and CLOSED_SEA in e[0].policies: return "%s keeps the trade of %s for its homeland" % [CLOSED_SEA, e[1].name]
+ return ""
+
 static func closed(sim, a, b):
  if a == b: return ""
  var f = sim.players[a]
@@ -104,7 +112,7 @@ static func targets(sim, u):
  for at in sim.cities.map(func(c): return c.at) + sim.posts.filter(func(q): return q.at >= 0).map(func(q): return q.at):
   if at == from.at or not at in f.seen or sim.world.near(from.at, at) > far * (2 if sim.has("Sailing", f) else 1): continue
   var d = stop(sim, at)
-  if d.owner != f.id and closed(sim, f.id, d.owner): continue
+  if d.owner != f.id and (closed(sim, f.id, d.owner) or barred(sim, f, from, d.owner, d.city)): continue
   var path = sim.lane_path(from, d)
   if path.size() < 2 or span(sim, path) > far: continue
   d.path = path
@@ -130,7 +138,10 @@ static func value(sim, f, from, d, path):
  var kinds = ours.duplicate()
  for k in fine: if k not in kinds: kinds.append(k)
  per = ceili(per * (1.0 + 0.12 * kinds.size()))
- if d.owner == f.id: per = maxi(1, int(per * 0.5))
+ if d.owner == f.id:
+  # Between sister towns a route earns half, unless the law sends all of a colony's wealth home.
+  var home = CLOSED_SEA in f.policies and (sim.Colonies.overseas(from) or d.city and sim.Colonies.overseas(d.city))
+  per = maxi(1, int(per * (1.5 if home else 0.5) * (1.0 + 0.01 * sim.Boons.rule(sim, f, "lane%"))))
  else:
   if sim.has_accord(f.id, d.owner, "Trade pact"): per = int(per * 1.5)
   if d.owner < sim.players.size(): per = int(per * clampf(sim.Money.cross(f, sim.players[d.owner]), 0.7, 1.5))
@@ -150,6 +161,8 @@ static func establish(sim, u, at):
  var from = home_of(sim, u)
  if from == null: return "Bring the merchant into one of your settlements first"
  if not u.has("trade") and running(sim, f).size() >= capacity(sim, f): return "You can keep %d trade routes. More cities, banks and roads allow more" % capacity(sim, f)
+ var goal = stop(sim, at)
+ if goal and barred(sim, f, from, goal.owner, goal.city): return barred(sim, f, from, goal.owner, goal.city)
  var found = targets(sim, u).filter(func(d): return d.at == at)
  if not found: return "No open way to there within %d tiles by land or %d by sea" % [reach(sim, f), reach(sim, f) * 2 if sim.has("Sailing", f) else 0]
  var d = found[0]
@@ -184,7 +197,7 @@ static func sever(sim, a, b):
  sync(sim)
 
 ## How many goods a merchant can carry each way, of as many kinds as the far end is short of.
-static func hold(sim, f): return 4 + f.age + 2 * int(sim.has("Steam Engine", f))
+static func hold(sim, f): return 4 + sim.Boons.rule(sim, f, "carry") + f.age + 2 * int(sim.has("Steam Engine", f))
 
 ## Take aboard whatever this end can spare that the other is short of, shortest first. The mix is worked out again for
 ## every leg, from the stores as they stand. Between sister cities food goes along too.
@@ -203,8 +216,8 @@ static func load_cargo(sim, f, u, here, there):
 
 ## What is left of a trip's gold once the host has taken its foreign tax.
 static func net(sim, f, d, worth):
- return maxi(1, worth - sim.Taxes.toll(sim, sim.players[d.owner], f.id, worth)) if d.owner != f.id and d.owner < sim.players.size() and worth > 0 else worth
-static func hosts(sim, f, d, worth): return maxi(1, int(worth * 0.25) + sim.Taxes.toll(sim, sim.players[d.owner], f.id, worth))
+ return maxi(1, worth - sim.Taxes.toll(sim, sim.players[d.owner], f.id, worth, d.city)) if d.owner != f.id and d.owner < sim.players.size() and worth > 0 else worth
+static func hosts(sim, f, d, worth): return maxi(1, int(worth * 0.25) + sim.Taxes.toll(sim, sim.players[d.owner], f.id, worth, d.city))
 
 static func unload_cargo(sim, u, city):
  var said = []
@@ -229,7 +242,7 @@ static func mingle(sim, f, from, d):
   sim.Sparks.hear(sim, f, what, 1.0, host, "trade")
   return "word of " + sim.Sparks.title(what)
  var other = sim.players[d.owner]
- var kind_ = sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id))
+ var kind_ = sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id, d.city))
  f.opinion[other.id] += kind_
  other.opinion[f.id] += maxi(0, kind_)
  var c = d.city
@@ -257,6 +270,8 @@ static func advance(sim, u):
  if d.owner != tr.owner:
   tr.owner = d.owner
   sync(sim)
+ var bar = barred(sim, f, from, d.owner, d.city)
+ if bar: return cancel(sim, u, bar.left(1).to_lower() + bar.substr(1) if not bar.begins_with(CLOSED_SEA) else bar)
  if closed(sim, u.owner, d.owner):
   if not tr.held: sim.log_event(f.id, "The merchant from %s waits for the way to %s to open" % [tr.a, tr.b])
   tr.held = true
@@ -304,7 +319,7 @@ static func arrive(sim, f, u, from, d):
    if d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]):
     var host = sim.players[d.owner]
     host.stock.Gold += hosts(sim, f, d, worth)
-    sim.Taxes.note(host, sim.Taxes.toll(sim, host, f.id, worth))
+    sim.Taxes.note(host, sim.Taxes.toll(sim, host, f.id, worth, d.city))
   tr.word = mingle(sim, f, from, d)
   tr.out = false
   var back = sim.lane_path(d, from)

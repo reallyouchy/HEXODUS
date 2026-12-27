@@ -19,23 +19,38 @@ static func set_rate(f, v): f.home_tax = clampf(v, 0.0, MOST)
 static func duty(f): return clampf(f.get("duty", USUAL), 0.0, MOST)
 static func set_duty(f, v): f.duty = clampf(v, 0.0, MOST)
 static func now(sim, f): return rate(f) if open(sim, f) else USUAL
+## Colonies have both taxes of their own, so that a homeland can squeeze them or leave them be.
+static func colony_rate(f): return clampf(f.get("colony_tax", rate(f)), 0.0, MOST)
+static func set_colony_rate(f, v): f.colony_tax = clampf(v, 0.0, MOST)
+static func colony_duty(f): return clampf(f.get("colony_duty", duty(f)), 0.0, MOST)
+static func set_colony_duty(f, v): f.colony_duty = clampf(v, 0.0, MOST)
+## The rate this one city pays.
+static func here(sim, c):
+ var f = sim.players[c.owner]
+ if not open(sim, f): return USUAL
+ return colony_rate(f) if sim.Colonies.overseas(c) else rate(f)
+## Those who live far from the court ask what they pay for: a tax on a colony moves its loyalty every turn.
+static func grudge_at(v): return snappedf((USUAL - v) * 15.0, 0.1)
+static func grudge(sim, c): return grudge_at(here(sim, c)) if sim.Colonies.overseas(c) and open(sim, sim.players[c.owner]) else 0.0
 
 static func yields(sim, c):
  var f = sim.players[c.owner]
- return int(c.pop * PURSE * rate(f)) if open(sim, f) else 0
+ return int(c.pop * PURSE * here(sim, c)) if open(sim, f) else 0
 static func total(sim, f): return sim.towns(f.id).reduce(func(s, c): return s + yields(sim, c), 0)
+static func colonial(sim, f): return sim.Colonies.held(sim, f).reduce(func(s, c): return s + yields(sim, c), 0)
 static func mood_at(v): return roundi(6.0 - 60.0 * v)
 static func births_at(v): return snappedf((USUAL - v) * (15.0 if v < USUAL else 11.0), 0.1)
 static func crime_at(v): return maxi(0, roundi((v - USUAL) * 30.0))
-static func mood(sim, c): return mood_at(now(sim, sim.players[c.owner]))
-static func births(sim, f): return births_at(now(sim, f))
-static func crime(sim, c): return crime_at(now(sim, sim.players[c.owner]))
+static func mood(sim, c): return mood_at(here(sim, c))
+static func births(sim, c): return births_at(here(sim, c))
+static func crime(sim, c): return crime_at(here(sim, c))
 
 ## The share a people takes of what another people's merchant earns in its cities.
-static func toll_rate(sim, host, id):
+static func toll_rate(sim, host, id, city = null):
  if id == host.id or not open(sim, host): return 0.0
- return minf(duty(host), PACT) if sim.has_accord(host.id, id, "Trade pact") else duty(host)
-static func toll(sim, host, id, worth): return roundi(worth * toll_rate(sim, host, id))
+ var share = colony_duty(host) if city and sim.Colonies.overseas(city) else duty(host)
+ return minf(share, PACT) if sim.has_accord(host.id, id, "Trade pact") else share
+static func toll(sim, host, id, worth, city = null): return roundi(worth * toll_rate(sim, host, id, city))
 ## What each visit does to how the two peoples see each other.
 static func welcome_at(v): return clampi(roundi(3.4 - 16.0 * v), -4, 3)
 static func note(f, n):
@@ -53,8 +68,18 @@ static func words(v):
 static func duty_words(v):
  return "%s   ·   %s" % ["Foreign merchants pay nothing" if v == 0.0 else "%d gold of every 100 they earn here" % roundi(v * 100.0), "%+d relations a visit" % welcome_at(v) if welcome_at(v) else "visits win no goodwill"]
 
+## The same in a few words, for a slider that has only half the room.
+static func brief(v, colony = false):
+ var out = ["%+d happiness" % mood_at(v)] if mood_at(v) else []
+ if colony: out.append("%+.1f loyalty" % grudge_at(v))
+ elif births_at(v): out.append("%s births" % ("more" if births_at(v) > 0 else "fewer"))
+ return "   ·   ".join(out) if out else "Nobody minds"
+static func duty_brief(v): return "%+d relations a visit" % welcome_at(v) if welcome_at(v) else "No goodwill won or lost"
+
 static func ai(sim, f):
  if not open(sim, f) or (sim.turn + f.id) % 8: return
  var sad = sim.towns(f.id).any(func(c): return c.get("loyalty", 100.0) < 45.0)
  set_rate(f, 0.1 if sad else (0.2 if f.stock.Gold < 20 and f.age > 4 else (0.0 if f.stock.Gold > 400 else 0.12)))
+ # A rival leaves its colonies lightly taxed, and lighter still while one of them wavers.
+ set_colony_rate(f, 0.0 if sim.Colonies.held(sim, f).any(func(c): return c.get("loyalty", 100.0) < 70.0) else 0.1)
  set_duty(f, 0.2 if f.stock.Gold < 20 and f.age > 4 else 0.1)

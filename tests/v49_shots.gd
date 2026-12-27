@@ -382,6 +382,19 @@ func run():
 		app.open("Economy")
 		await shot("bank_window", 40)
 		app.close()
+	if on("empire"):
+		p.tech = sim.lore.order.slice(0, 100)
+		p.age = 9
+		town.overseas = 0
+		sim.Taxes.set_colony_rate(p, 0.24)
+		sim.Taxes.set_colony_duty(p, 0.3)
+		p.policies = ["Mercantilism"]
+		app.open("Economy")
+		await shot("empire_taxes", 40)
+		app.close()
+		app.open("Government")
+		await shot("empire_laws", 40)
+		app.close()
 	if on("title"):
 		app.show_title()
 		await shot("title", 90)

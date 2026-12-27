@@ -53,6 +53,9 @@ static func odds(sim, id, k = "Mine"):
  if t.river >= 0: on.append("river")
  if t.get("heat", 0.5) > 0.68 and t.bio != "Desert": on.append("tropic")
  for lean in on: for m in LEANS.get(lean, {}): w[m] *= LEANS[lean][m]
+ # The stones of its own region lie under a hill far more often than any others.
+ if t.has("lode"):
+  for m in w: if m in sim.Planet.DUG: w[m] *= 3.5 if m in t.lode else 0.12
  var total = 0.0
  for m in w: total += w[m] if m else 0.0
  # Flat country hides its ore deep: most shafts there find nothing.

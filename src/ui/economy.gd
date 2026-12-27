@@ -42,26 +42,41 @@ static func show(app):
  ui.rule(mid, 16, 74, 360)
  # Two taxes: what residents pay at home, and what foreign merchants pay to trade here.
  var T = sim.Taxes
+ var out = sim.Colonies.held(sim, p).size() > 0
  for j in 2:
   var home = j == 0
   var ty = 80 + j * 74
-  var share = T.rate(p) if home else T.duty(p)
   ui.txt(mid, "DOMESTIC TAX" if home else "FOREIGN TAX", 16, ty, 200, 22, 13, ui.GOLD)
   var gain = ui.txt(mid, "%+d gold a turn" % T.total(sim, p) if home else "%+d gold last turn" % p.get("duties_last", 0), 196, ty, 180, 22, 13, ui.SEA, false, 2)
-  var note = ui.txt(mid, T.words(share) if home else T.duty_words(share), 16, ty + 49, 360, 20, 12, ui.MUTED)
-  ui.fit(note, 360)
-  var live = func(v):
-   note.text = T.words(v) if home else T.duty_words(v)
-   if home:
-    T.set_rate(p, v)
-    gain.text = "%+d gold a turn" % T.total(sim, p)
-   else: T.set_duty(p, v)
-  var done = func(v):
-   if home: T.set_rate(p, v)
-   else: T.set_duty(p, v)
-   app.sfx("gavel")
-   app.rebuild()
-  ui.slider(mid, 16, ty + 21, 360, 0.0, T.MOST, 0.01, share, live, done, "What residents pay. High rates cost happiness, births and order" if home else "What merchants of other peoples pay in your cities. High rates cost goodwill and keep them away. A trade pact holds it to 10%").name = "Tax%d" % j
+  # With colonies each tax has a second bar: what is asked of those who live there.
+  for far in ([false, true] if out else [false]):
+   var share = (T.colony_rate(p) if home else T.colony_duty(p)) if far else (T.rate(p) if home else T.duty(p))
+   var wide = 174 if out else 360
+   var x = 16 + 186 * int(far)
+   var say = func(v): return (T.brief(v, far) if home else T.duty_brief(v)) if out else (T.words(v) if home else T.duty_words(v))
+   var note = ui.txt(mid, say.call(share), x, ty + 49, wide, 20, 12, ui.MUTED)
+   ui.fit(note, wide)
+   if out: ui.txt(mid, "Colonies" if far else "At home", x, ty + 15, 100, 18, 11, ui.TEXT)
+   var put = func(v):
+    if home and far: T.set_colony_rate(p, v)
+    elif home:
+     # A people that never told its colonies apart starts to do so now, and leaves them as they were.
+     if out and not p.has("colony_tax"): T.set_colony_rate(p, T.rate(p))
+     T.set_rate(p, v)
+    elif far: T.set_colony_duty(p, v)
+    else:
+     if out and not p.has("colony_duty"): T.set_colony_duty(p, T.duty(p))
+     T.set_duty(p, v)
+   var live = func(v):
+    put.call(v)
+    note.text = say.call(v)
+    if home: gain.text = "%+d gold a turn" % T.total(sim, p)
+   var done = func(v):
+    put.call(v)
+    app.sfx("gavel")
+    app.rebuild()
+   var tip = "What residents of your colonies pay. Above 10% they lose loyalty every turn, below it they gain some" if home and far else ("What merchants of other peoples pay in your colonies" if far else ("What residents pay. High rates cost happiness, births and order" if home else "What merchants of other peoples pay in your cities. High rates cost goodwill and keep them away. A trade pact holds it to 10%"))
+   ui.slider(mid, x, ty + (26 if out else 21), wide, 0.0, T.MOST, 0.01, share, live, done, tip).name = ("Tax%d" % j) + ("Colony" if far else "")
  ui.rule(mid, 16, 230, 360)
  y = 238
  if bank:

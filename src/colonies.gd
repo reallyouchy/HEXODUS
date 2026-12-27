@@ -1,9 +1,8 @@
 extends RefCounted
 ## Colonies: settlements beyond the reach of home. An ordinary settlement out there drifts away from its capital faster than
-## anyone can hold it. Colonists found a colony instead, which has ten turns to become a town: it needs three residents, a
-## trade route to one of its own people's settlements, and the loyalty of those who live there. If it falls short it is left.
+## anyone can hold it. Colonists found a colony instead, which has ten turns to become a town: it needs a trade route
+## to one of its own people's settlements, and the loyalty of those who live there. If it falls short it is left.
 const LIFE = 10
-const POP = 3
 const TRUST = 60.0
 const START = 40.0
 ## Residents that a route home brings each turn while the colony is young.
@@ -27,22 +26,25 @@ static func mild(sim, f, seat, at): return minf(2.0, sim.world.near(seat, at) / 
 
 static func drift(sim, c):
  var f = sim.players[c.owner]
- if c.get("overseas", -1) == c.owner: return cost(sim, f, c.at, true)
+ if overseas(c): return cost(sim, f, c.at, true)
  if c.get("bound", -1) == c.owner: return cost(sim, f, c.at)
  var seat = sim.capital(c.owner)
  return mild(sim, f, seat.at, c.at) if seat and seat.at != c.at else 0.0
 
 static func young(c): return c.has("colony")
+## Whether a settlement began as a colony of those who still hold it, and how many such a people has.
+static func overseas(c): return c.get("overseas", -1) == c.owner
+static func held(sim, f): return sim.towns(f.id).filter(overseas)
 static func left(sim, c): return maxi(0, LIFE - (sim.turn - c.colony)) if young(c) else -1
 
 ## Whether a merchant is keeping the way open between this colony and another settlement of its people.
 static func supplied(sim, c):
  return sim.units.any(func(u): return u.owner == c.owner and u.has("trade") and u.trade.owner == c.owner and not u.trade.held and c.at in [u.trade.from, u.trade.to])
 
-## The three things a colony needs: [what, how it stands, whether it is met]
+## The two things a colony needs: [what, how it stands, whether it is met]
 static func needs(sim, c):
  var l = c.get("loyalty", START)
- return [["%d residents" % POP, "%d of %d" % [c.pop, POP], c.pop >= POP], ["A trade route home", "Open" if supplied(sim, c) else "None", supplied(sim, c)], ["Loyalty of %d" % TRUST, "%d of %d" % [l, TRUST], l >= TRUST]]
+ return [["A trade route home", "Open" if supplied(sim, c) else "None", supplied(sim, c)], ["Loyalty of %d" % TRUST, "%d of %d" % [l, TRUST], l >= TRUST]]
 static func lacks(sim, c): return needs(sim, c).filter(func(r): return not r[2]).map(func(r): return r[0].to_lower())
 
 ## Why colonists cannot settle on a tile that is open to others.
@@ -57,7 +59,7 @@ static func start(sim, c):
  var f = sim.players[c.owner]
  c.culture[f.id] = c.pop
  if f.faith: c.faith[f.id] = c.pop
- sim.log_event(c.owner, "%s has %d turns to become a town   ·   it needs %d residents, a trade route home and %d loyalty" % [c.name, LIFE, POP, TRUST], c.at)
+ sim.log_event(c.owner, "%s has %d turns to become a town   ·   it needs a trade route home and %d loyalty" % [c.name, LIFE, TRUST], c.at)
 
 ## Once a turn for the people whose turn is ending. Returns whether a colony was lost.
 static func advance(sim, f):
@@ -100,6 +102,8 @@ static func abandon(sim, f, c, want):
 # ---- how a rival colonizes
 ## Whether it is worth sending colonists: one venture at a time, and only with ground in mind.
 static func ai_wants(sim, f):
+ # Nobody plants a colony in the middle of a war or a turmoil.
+ if f.war or sim.turmoil(f): return false
  if sim.towns(f.id).any(young) or sim.troops(f.id).any(func(u): return u.kind == "Colonist"): return false
  return ai_site(sim, f) >= 0
 
@@ -117,8 +121,7 @@ static func ai_site(sim, f):
  var from = sim.towns(f.id)
  if from.is_empty(): return -1
  var far = sim.Trade.reach(sim, f)
- var best = -1
- var top = 6.0
+ var found = []
  var seat = sim.capital(f.id)
  # Like the settlers of a rival, its colonists sail on word of land that nobody has charted yet.
  for i in sim.world.patch(seat.at, reach(f) + 7) if seat else []:
@@ -128,10 +131,15 @@ static func ai_site(sim, f):
   if out <= 0.0 or out > 7.0 or not from.any(func(c): return sim.world.near(c.at, i) < far - 1) or sim.settle_why(i, f.id): continue
   var score = 7.0 * int(t.river >= 0) + 3.0 * int(t.form == "Coast") - out * 0.8
   for j in [i] + t.adj: score += sim.world.tile_food(sim.world.tiles[j]) + (2.0 if sim.world.tiles[j].res else 0.0)
-  if score > top:
-   top = score
-   best = i
- return best
+  if score > 6.0: found.append([score, i])
+ found.sort()
+ found.reverse()
+ # The best of them that merchants can really reach from the nearest town.
+ for e in found.slice(0, 8):
+  var home = port(sim, f, e[1])
+  var way = sim.lane_path(home, {"at": e[1]}) if home else []
+  if way.size() > 1 and sim.Trade.span(sim, way) <= far: return e[1]
+ return -1
 
 ## One turn of a rival's colonists on their way.
 static func ai_move(sim, f, u):

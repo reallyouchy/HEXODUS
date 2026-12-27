@@ -49,7 +49,7 @@ static func show(app):
   actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Open the top layer. What is found goes to your museums. %d dig%s left." % [3 - u.get("finds", 0), "" if u.get("finds", 0) == 2 else "s"] if old else "Search this tile once. Most hold nothing.")])
  elif u.kind == "Colonist":
   var no = sim.site_why(u.at, "Colonist")
-  hint = no if no else "Good for a colony. Distance costs it only a quarter of the usual loyalty. It has %d turns to reach %d residents, a trade route home and %d loyalty." % [sim.Colonies.LIFE, sim.Colonies.POP, sim.Colonies.TRUST]
+  hint = no if no else "Good for a colony. Distance costs it only a quarter of the usual loyalty. It has %d turns to open a trade route home and reach %d loyalty." % [sim.Colonies.LIFE, sim.Colonies.TRUST]
   actions.append(["Camp", "Found colony", app.found if u.mp and not no else Callable(), 1, no if no else "A colony that is no town after %d turns is abandoned" % sim.Colonies.LIFE])
  elif u.kind == "Settler":
   if sim.Colonies.beyond(sim, sim.p, u.at) > 0.0: hint = "Too far from the capital. A village here would lose loyalty fast%s." % (" and may break away. Colonists can hold such ground" if sim.has("Celestial Navigation") else " and may break away")

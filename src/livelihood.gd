@@ -41,7 +41,7 @@ static func rates(sim, c, net):
  var urban = minf(1.0, c.pop / DATA.urban_scale)
  var births = DATA.birth + diet * DATA.birth_diet + care * DATA.birth_care + water * DATA.birth_water - f.age * DATA.modern - urban * DATA.urban - crowd * DATA.birth_crowd
  var deaths = DATA.death + DATA.crowd * crowd - care * DATA.health - DATA.medicine * sanitation - water * DATA.water - minf(0.0, diet) * DATA.hunger
- births += (sim.society.happiness(sim, c) - 50) * 0.08 + sim.Taxes.births(sim, f)
+ births += (sim.society.happiness(sim, c) - 50) * 0.08 + sim.Taxes.births(sim, c)
  return [maxf(DATA.min_birth, births), maxf(DATA.min_death, deaths)]
 
 ## A handful of families fills empty land quickly. A town of six or more grows at the common pace.

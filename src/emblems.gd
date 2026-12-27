@@ -430,6 +430,8 @@ const ICONS = {
 "Corporatocracy": "../production/bank",
 "Digital democracy": "../production/halo",
 "Granaries": "../production/wheat",
+"Guest right": "../production/lamp", "Open door": "../production/lamp", "Closed gates": "../production/shield", "Passport control": "../production/scrolls",
+"Colonial charters": "../production/colonist", "Mercantilism": "../production/galleon",
 "Storytelling": "../production/masks",
 "Apprentices": "../production/saw",
 "Conscription": "../production/shield",

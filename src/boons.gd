@@ -23,7 +23,7 @@ const DATA = {
 "Parthenon": {"text": "One slot for any great work. +2 influence for each great work kept here, and a great artist joins you", "per": [["works", "cult", 2, 12]], "once": [["great", "Artist"]]},
 "Angkor Wat": {"text": "+20 health here and +6 in every city. The faithful multiply: +2 religious pressure", "city": {"health": 14, "faith": 2}, "all": {"health": 6}},
 "Taj Mahal": {"text": "One slot for any great work. +12 tourism, +8 happiness, and every people thinks better of you", "city": {"tour": 12, "happy": 8}, "once": [["love", 15]]},
-"Statue of Liberty": {"text": "Newcomers arrive: one resident in every city now and one here every 8 turns", "once": [["everyone", 1]], "every": [8, [["people", 1]]]},
+"Statue of Liberty": {"text": "Newcomers arrive: one resident in every city now and one here every 8 turns. +10 pull on migrants in every city", "all": {"draw": 10}, "once": [["everyone", 1]], "every": [8, [["people", 1]]]},
 "Chichen Itza": {"text": "The calendar turns: every 12 turns a festival gives every city 10 loyalty and you 6 culture", "every": [12, [["loyal", 10], ["honor", 6]]]},
 "Potala Palace": {"text": "One slot for a relic. One more policy slot, and a great statesman joins you", "rule": {"policy": 1}, "once": [["great", "Statesman"]]},
 "Neuschwanstein": {"text": "+3 tourism for each wonder and great work in this city, and a lost painting comes to hang here", "per": [["treasures", "tour", 3, 36]], "once": [["work", "Painting"]]},

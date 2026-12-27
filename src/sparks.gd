@@ -274,7 +274,7 @@ static func reach(sim, f): return REACH.reduce(func(n, k): return n + int(sim.ha
 static func haste(sim, f, k, other):
  var known = 0
  for o in sim.players: known += int(o.id != f.id and o.id != other.id and k in o.tech and sim.met(f, o))
- return (2.0 if other.tech.size() - f.tech.size() >= LEAP else 1.0) * (1.0 + 0.1 * reach(sim, f)) * (1.0 + minf(0.75, 0.25 * known))
+ return (2.0 if other.tech.size() - f.tech.size() >= LEAP else 1.0) * (1.0 + 0.1 * reach(sim, f)) * (1.0 + minf(0.75, 0.25 * known)) * (1.0 + 0.01 * sim.Boons.rule(sim, f, "hear%"))
 
 ## Contact over one discovery adds up, whoever it is with, until the word is across.
 static func gather(sim, f, k, n, other, by):

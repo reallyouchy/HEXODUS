@@ -62,9 +62,12 @@ static func government(app):
  for j in keys.size():
   var k = keys[j]
   var known = k in open
-  var can = known and p.gov and window and p.policies.size() < slots
+  var can = known and p.gov and window and p.policies.size() - sim.policy_foes(k).filter(func(q): return q in p.policies).size() < slots
   var b = card(app, a, j % 4 * 149, int(j / 4) * 176, 143, 170, sim.Emblems.of(k), k, sim.Gifts.plus(sim.POLICIES[k][1], "POLICIES", k) if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
-  if can: ui.carry(b, ["policy", k], k)
+  if can:
+   ui.carry(b, ["policy", k], k)
+   var foes = sim.policy_foes(k).filter(func(q): return q in p.policies)
+   if foes: b.tooltip_text = "Takes the place of %s" % " and ".join(foes)
   elif known: b.tooltip_text = "Every slot is full" if window and p.gov else "Policies are settled for now"
  # Left: who rules, and every other way to.
  ui.txt(d, "GOVERNMENT", 28, 82, 300, 26, 14, ui.GOLD)

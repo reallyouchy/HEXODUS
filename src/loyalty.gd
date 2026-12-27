@@ -37,6 +37,8 @@ static func factors(sim, c):
  if far: out.append(["Too far from the capital" if far > 2.0 else "Distance from the capital", -far])
  if sim.Colonies.young(c): out.append(["Hardship of a new land", -5.0])
  if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c): out.append(["Route home", 2.0])
+ var levy = sim.Taxes.grudge(sim, c)
+ if levy: out.append(["Colonial tax" if levy < 0.0 else "Lightly taxed", levy])
  var law = sim.rule_bonus(f, "loyal")
  if law: out.append(["Policy", float(law)])
  var chief = sim.Governors.sum(sim, c, "loyal")

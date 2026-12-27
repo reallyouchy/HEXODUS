@@ -26,7 +26,7 @@ static func growth(sim, c):
  var famine = part.call("famine") * minf(1.0, -net / ration) if net < 0 else 0.0
  var born = [["Usual rate", part.call("birth")], ["Food to spare" if diet >= 0.0 else "Hunger", diet * part.call("birth_diet")], ["Health", care * part.call("birth_care")], ["Fresh water", water * part.call("birth_water")],
   ["Life in a later age", -f.age * part.call("modern")], ["City life", -minf(1.0, c.pop / maxf(1.0, part.call("urban_scale"))) * part.call("urban")], ["Too little food to spare", -crowd * part.call("birth_crowd")],
-  ["Happiness", (sim.society.happiness(sim, c) - 50) * 0.08], ["Taxes", float(sim.Taxes.births(sim, f))]]
+  ["Happiness", (sim.society.happiness(sim, c) - 50) * 0.08], ["Taxes", float(sim.Taxes.births(sim, c))]]
  var dead = [["Usual rate", part.call("death")], ["Too little food to spare", crowd * part.call("crowd")], ["Health", -care * part.call("health")], ["Engineering and medicine", -part.call("medicine") * clean], ["Fresh water", -water * part.call("water")], ["Hunger", -minf(0.0, diet) * part.call("hunger") + famine]]
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  return {"net": net, "births": v[0], "deaths": v[1] + famine, "born": whole(born, v[0], D.get("min_birth", 0.0)), "dead": whole(dead, v[1] + famine, D.get("min_death", 0.0)),

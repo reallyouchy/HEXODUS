@@ -29,7 +29,7 @@ static func beyond(f):
  return out
 static func space_here(f, place): return beyond(f).any(func(e): return e[0] == place)
 static func holds(k): return VAULTS[k][0] if VAULTS.has(k) else HOLDS[k]
-static func room(sim, f): return houses(sim, f).reduce(func(n, e): return n + holds(e[1]), 0)
+static func room(sim, f): return int(houses(sim, f).reduce(func(n, e): return n + holds(e[1]), 0) * (1.0 + 0.01 * sim.Boons.rule(sim, f, "hold%")))
 static func full(sim, f): return f.bank > 0 and f.bank >= room(sim, f)
 ## Savings grow only as far as the vaults go.
 static func growth(sim, f): return clampi(maxi(1, int(f.bank * GROWTH)), 0, mini(maxi(0, room(sim, f) - f.bank), houses(sim, f).reduce(func(n, e): return n + TOP[e[1]], 0))) if f.bank > 0 else 0
@@ -51,6 +51,8 @@ static func move(sim, f, n):
 
 # ---- loans
 
+static func fee(sim, f): return maxf(0.0, FEE * (1.0 - 0.01 * sim.Boons.rule(sim, f, "lend%")))
+static func dearer(sim, f): return maxf(0.0, INTEREST * (1.0 - 0.01 * sim.Boons.rule(sim, f, "lend%")))
 static func owed(f): return int(ceil(f.get("debt", 0.0) - 0.001))
 ## The most the banks would lend in all: a share of what they hold room for, and more to whoever earns more.
 static func credit(sim, f): return int(room(sim, f) * 0.5) + 12 * maxi(0, sim.Economy.income(sim, f)) if room(sim, f) else 0
@@ -65,7 +67,7 @@ static func borrow(sim, f, n):
  var why = loan_check(sim, f, n)
  if why: return why
  f.stock.Gold += n
- f.debt = f.get("debt", 0.0) + n * (1.0 + FEE)
+ f.debt = f.get("debt", 0.0) + n * (1.0 + fee(sim, f))
  sim.log_event(f.id, "Borrowed %d gold   ·   %d owed. %d%% of your gold goes to the banks until it is paid" % [n, owed(f), int(CUT * 100)])
  return ""
 static func repay(sim, f, n):
@@ -96,7 +98,7 @@ static func turn(sim, f, made):
  if not owed(f): return
  var pay = mini(due(f, made), f.stock.Gold)
  f.stock.Gold -= pay
- f.debt = (f.debt - pay) * (1.0 + INTEREST)
+ f.debt = (f.debt - pay) * (1.0 + dearer(sim, f))
  if f.debt < 0.5: return clear(sim, f)
  if not strained(sim, f):
   f.erase("strain")

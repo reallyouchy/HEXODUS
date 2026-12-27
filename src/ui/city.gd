@@ -46,10 +46,10 @@ static func show(app):
   note.mouse_filter = Control.MOUSE_FILTER_STOP
   note.tooltip_text = "Camps follow the herds. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Learn Agriculture and build a farm to stay for good.")
  elif sim.Colonies.young(c):
-  # What the colony has and what it lacks, as three small marks that say more when pointed at.
+  # What the colony has and what it lacks, as small marks that say more when pointed at.
   var days = sim.Colonies.left(sim, c)
   var need = sim.Colonies.needs(sim, c)
-  var note = ui.txt(d, "%d of 3   ·   %d turn%s" % [need.filter(func(r): return r[2]).size(), days, "" if days == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if days < 4 else ui.GOLD, false, 2)
+  var note = ui.txt(d, "%d of %d   ·   %d turn%s" % [need.filter(func(r): return r[2]).size(), need.size(), days, "" if days == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if days < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
   note.tooltip_text = "To become a town before its time is up, this colony needs\n" + "\n".join(need.map(func(r): return "%s  %s   ·   %s" % ["✓" if r[2] else "✗", r[0], r[1]]))
  elif sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or sim.Siege.puppet(c) or c.has("razing"):
