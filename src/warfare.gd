@@ -22,7 +22,7 @@ const ARMS = {
 "Air wing": ["Light air", 4], "Jet fighter": ["Light air", 10], "Drone swarm": ["Light air", 0], "Bomber": ["Heavy air", 14],
 "Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0], "Atomic bomb": ["Ballistic", 0],
 "Orbital fleet": ["Light space", 18], "Warp frigate": ["Light space", 26], "Star cruiser": ["Heavy space", 40], "Battle station": ["Heavy space", 58],
-"Fire raiders": ["Land melee", 0], "Ambushers": ["Land melee", 0], "Dagger-axemen": ["Anti-cavalry", 10], "Sea reavers": ["Light naval melee", 6], "Steppe raiders": ["Light cavalry", 6], "War canoe": ["Light naval melee", 2], "Boarding galley": ["Light naval melee", 8], "Heavy slingers": ["Land ranged", 4], "Battering ram": ["Siege", 12], "Outriders": ["Light cavalry", 4], "Shieldmen": ["Land melee", 22], "Mounted crossbowmen": ["Light cavalry", 10], "Arbalest crew": ["Land ranged", 12], "Handgunners": ["Land ranged", 8], "Bombard": ["Siege", 2], "Dragoons": ["Light cavalry", 8], "Mortar crew": ["Siege", 4], "Machine gun crew": ["Land ranged", 10], "Torpedo boat": ["Light naval ranged", 6], "Mobile air defense": ["Land ranged", 18], "Marines": ["Land melee", 14], "Powered infantry": ["Land melee", 38], "Orbital interceptor": ["Light space", 12], "Escort corvette": ["Light space", 22], "Siege monitor": ["Heavy space", 40], "Phase skirmisher": ["Light space", 16], "Heavy line ship": ["Heavy space", 62]}
+"Fire raiders": ["Land melee", 0], "Ambushers": ["Land melee", 0], "Dagger-axemen": ["Anti-cavalry", 10], "Sea reavers": ["Light naval melee", 6], "Steppe raiders": ["Light cavalry", 6], "War canoe": ["Light naval melee", 2], "Boarding galley": ["Light naval melee", 8], "Heavy slingers": ["Land ranged", 4], "Battering ram": ["Siege", 12], "Outriders": ["Light cavalry", 4], "Mounted crossbowmen": ["Light cavalry", 10], "Arbalest crew": ["Land ranged", 12], "Handgunners": ["Land ranged", 8], "Bombard": ["Siege", 2], "Dragoons": ["Light cavalry", 8], "Mortar crew": ["Siege", 4], "Machine gun crew": ["Land ranged", 10], "Torpedo boat": ["Light naval ranged", 6], "Mobile air defense": ["Land ranged", 18], "Marines": ["Land melee", 14], "Powered infantry": ["Land melee", 38], "Orbital interceptor": ["Light space", 12], "Escort corvette": ["Light space", 22], "Siege monitor": ["Heavy space", 40], "Phase skirmisher": ["Light space", 16], "Heavy line ship": ["Heavy space", 62]}
 
 const NOTES = {
 "Recon": "Slips past enemy lines", "Land melee": "Holds ground and takes cities", "Land ranged": "Takes no damage when it attacks", "Light cavalry": "Ignores zones of control. Best on open ground",
@@ -43,7 +43,6 @@ const COUNSEL = {
 "Boarding galley": ["Enemy ships must be taken, not only harassed.", "Archers and catapults ashore, and ships that keep their distance.", "Galleys shoot two tiles and cost less."],
 "Battering ram": ["Walls stand in the way and you can bring foot along to guard it.", "Anyone who sallies out on foot.", "Catapults strike from three tiles but move one."],
 "Outriders": ["You need eyes, and something fast enough to finish the wounded.", "Pikemen, mounted crossbowmen.", "Knights hit far harder and cost iron."],
-"Shieldmen": ["A pass, a bridge or a city must be held.", "Crossbows and siege engines.", "Pikemen stop riders. Shieldmen stop arrows and swords."],
 "Mounted crossbowmen": ["You must wear down knights or slow foot without being caught.", "Pikemen, archers in woods, musketeers.", "Outriders are cheaper and faster but must close in."],
 "Arbalest crew": ["A city or a crossing needs a steady guard with reach.", "Cavalry, and trebuchets.", "Trebuchets break walls. Arbalests break men."],
 "Handgunners": ["You have no iron to spare for muskets, and armor to stop.", "Hussars, and cannon.", "Musketeers are stronger and quicker but cost iron and more work."],
@@ -216,6 +215,7 @@ static func outlook(sim, u, id, from = -1):
   var r = forecast(sim, me, target, town)
   var dealt = r[0]
   var left = target.hp - dealt
+  var walls = []
   var result
   if town:
    # The walls take their share first.
@@ -224,22 +224,25 @@ static func outlook(sim, u, id, from = -1):
    left = target.hp - hit[1]
    result = "Takes the city" if left <= 0 and close and sim.storms(u.kind) else "%s %d → %d HP" % [target.name, target.hp, maxi(1, left)]
    if hit[0]: result += "   ·   walls −%d" % hit[0]
+   walls = [sim.armor_of(target), sim.armor_of(target) - hit[0], sim.armor_max(target)]
   else: result = health.call(sim.unit_name(target), target.hp, left)
   var lines = ["Deals %d   ·   %s" % [dealt, result], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
   if r[2]: lines.append("   ·   ".join(r[2].slice(0, 3)))
   if not new_war and target.owner not in f.war and not (foe and sim.Intrigue.fair(sim, u, foe)): new_war = [target.owner]
-  return [lines + peace.call(new_war), u.hp - r[1] <= 0]
+  var mine = [sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, []]
+  var theirs = [target.name if town else sim.unit_name(target), "" if town else sim.title(target.kind), target.hp, maxi(0, left), sim.city_max(target) if town else 100, walls]
+  return [lines + peace.call(new_war), u.hp - r[1] <= 0, [mine, theirs]]
  if q and not q.get("fallen", false):
   var r = sim.Clans.brunt(sim, me, q)
   var lines = ["Deals %d   ·   %s" % [r[0], "%s %d → %d HP" % [q.label, q.hp, maxi(0, q.hp - r[0])]], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
-  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0]
+  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0, [[sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, []], [q.label, "", q.hp, maxi(0, q.hp - r[0]), 100, []]]]
  var b = sim.beast_at(id) if seen else null
  if b:
   # Beasts and raiders are never quite predictable, so both ends are given.
   var r = sim.Wildlife.brunt(sim, me, b)
   var lines = ["Deals %d to %d   ·   %s" % [r[0], r[1], "destroyed" if b.hp <= r[0] else ("may be destroyed" if b.hp <= r[1] else "%d of %d left" % [b.hp - r[0], sim.Wildlife.full(b)])]]
   if b.hp > r[0]: lines.append("Takes %d to %d if it survives" % [r[2], r[3]] if r[3] else "Takes no damage")
-  return [lines, b.hp > r[0] and u.hp <= r[3]]
+  return [lines, b.hp > r[0] and u.hp <= r[3], [[sim.unit_name(u), sim.title(u.kind), u.hp, u.hp if b.hp <= r[0] else maxi(0, u.hp - (r[2] + r[3]) / 2), 100, []], [sim.Hordes.title(b), b.get("unit", ""), b.hp, maxi(0, b.hp - (r[0] + r[1]) / 2), sim.Wildlife.full(b), []]]]
  return [peace.call(new_war), false] if new_war else []
 
 ## The same for a city that fires on troops near it.

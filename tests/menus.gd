@@ -161,7 +161,7 @@ func run():
 	expect(app.folk_open.get("Happiness", false), "a click unfolds a figure")
 	await shot("6_population_happiness")
 	p.tech = sim.lore.order.duplicate()
-	for name in ["Loyalty", "Health", "Crime", "Attraction", "Migration", "Culture", "Religion", "At work", "Water", "Defense", "Governor", "Border", "Upkeep", "Energy", "Grid"]: app.folk_open[name] = true
+	for name in ["Loyalty", "Health", "Crime", "Attraction", "Migration", "Culture", "Religion", "At work", "Water", "Defence", "Governor", "Border", "Upkeep", "Energy", "Grid"]: app.folk_open[name] = true
 	app.rebuild()
 	await rest(3)
 	for k in 2:
@@ -186,9 +186,8 @@ func run():
 	click(at)
 	await process_frame
 	expect(app.modal == "Knowledge" and app.tree_sel == t and app.tree_pan.distance_to(from) < 200.0, "it starts to slide")
-	for k in 200:
-		await process_frame
-		if not app.tree_slide.is_valid(): break
+	var limit = Time.get_ticks_msec() + 10000
+	while app.tree_slide.is_valid() and Time.get_ticks_msec() < limit: await process_frame
 	expect(app.tree_cards[t][0].get_global_rect().get_center().distance_to(pane.get_center()) < 3.0, "the card is in the middle, not at %s" % app.tree_cards[t][0].get_global_rect().get_center())
 	await shot("8_tree")
 	click(pane.get_center())

@@ -20,7 +20,7 @@ const RES = {
 "Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Emeralds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Jade": ["Material", 0, 0, 2, 0, 3, "Mine", true], "Sapphires": ["Material", 0, 0, 3, 1, 1, "Mine", true], "Rubies": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Opals": ["Material", 0, 0, 3, 0, 2, "Mine", true],
 "Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false],
 "Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 6, 0, 2, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true],
-"Crabs": ["Animal", 2, 0, 1, 0, 0, "Fishing boats", true], "Dyes": ["Animal", 0, 0, 3, 0, 2, "Fishing boats", true], "Sea turtles": ["Animal", 1, 0, 1, 0, 1, "Fishing boats", true],
+"Crabs": ["Animal", 2, 0, 0, 0, 0, "Fishing boats", false], "Lobsters": ["Animal", 1, 0, 3, 0, 1, "Fishing boats", true], "Dyes": ["Animal", 0, 0, 3, 0, 2, "Fishing boats", true], "Sea turtles": ["Animal", 1, 0, 1, 0, 1, "Fishing boats", true],
 "Camels": ["Animal", 0, 1, 2, 0, 0, "Pasture", false], "Llamas": ["Animal", 1, 2, 0, 0, 0, "Pasture", false],
 "Ivory": ["Animal", 0, 0, 4, 0, 1, "Hunting lodge", true], "Silk": ["Animal", 0, 0, 4, 0, 1, "Plantation", true], "Incense": ["Plant", 0, 0, 2, 0, 2, "Plantation", true],
 "Obsidian": ["Material", 0, 2, 1, 0, 1, "Mine", true], "Amber": ["Material", 0, 0, 3, 0, 1, "Mine", true], "Meteorite": ["Material", 0, 3, 0, 3, 0, "Mine", false]}
@@ -44,7 +44,7 @@ const LEANS = {
 static func odds(sim, id, k = "Mine"):
  var t = sim.world.tiles[id]
  if k == "Oil well":
-  var rich = {"Desert": 0.46, "Tundra": 0.38, "Swamp": 0.34, "Marsh": 0.34, "Savannah": 0.26}.get(t.bio, 0.24)
+  var rich = {"Desert": 0.23, "Tundra": 0.19, "Swamp": 0.17, "Marsh": 0.17, "Savannah": 0.13}.get(t.bio, 0.12)
   return {"Oil": rich, "": 1.0 - rich}
  var w = VEINS.duplicate()
  var on = [t.bio]
@@ -57,6 +57,8 @@ static func odds(sim, id, k = "Mine"):
  for m in w: total += w[m] if m else 0.0
  # Flat country hides its ore deep: most shafts there find nothing.
  if t.kind != "Hills": w[""] = total * (0.9 if near(sim, id, "hill") or near(sim, id, "mountain") else 1.7)
+ # Half of what the ground might hold is barren: ore is worth looking for, and worth trading for.
+ w[""] = 2.0 * w[""] + total
  total += w[""]
  for m in w: w[m] /= total
  return w
@@ -115,22 +117,18 @@ static func force(sim, id, what):
  return 1.0 if t.kind == "Volcano" else (0.7 if near(sim, id, "volcano") else 0.0)
 
 ## What a tile tells about the building now being placed, as [words, whether it is good news], or [] when it has no say.
-## Whoever can name a deposit is told which it is. A chance is given only for what nobody can name yet.
+## Whoever can name a deposit is told which it is. Anything else stays unknown until somebody digs.
 static func tells(sim, id, building):
  if building in ["Mine", "Oil well"]:
   var found = vein(sim, id, building)
   if named(sim, found): return [found, true]
-  if sim.world.tiles[id].get("struck", false): return ["0%", false]
-  var w = odds(sim, id, building)
-  var veiled = 0.0
-  for m in w: if m and not named(sim, m): veiled += w[m]
-  if veiled <= 0.0: return ["0%", false]
-  return ["%d%%" % maxi(1, roundi(100.0 * veiled / (veiled + w[""]))), false]
+  if sim.world.tiles[id].get("struck", false): return ["Bare rock", false]
+  return ["Nothing known here", false]
  if not FORCES.has(building) or suits(sim, id, INFRA[building]) != "": return []
  var row = FORCES[building]
  var much = force(sim, id, row[0])
  if much <= 0.0: return []
- if not sim.has(row[1]): return ["%s %d%%" % [row[0].capitalize(), roundi(100 * much)], much >= 0.45]
+ if not sim.has(row[1]): return [row[0].capitalize() + " not measured yet", false]
  return [("Strong " if much >= 0.7 else ("Fair " if much >= 0.45 else "Weak ")) + row[0], much >= 0.45]
 
 static func hope(sim, id):
@@ -164,9 +162,9 @@ const INFRA = {
 "Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
 "Mine": {"tech": "Metallurgy", "note": "+2 industry, and whatever lies below. The map names every ore you have learned to know", "kinds": ["Hills", "Plains"], "prod": 2},
-"Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "any": {"res": ["Stone", "Marble"], "kinds": ["Hills"]}, "prod": 2, "stock": "Stone"},
+"Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Metallurgy", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
-"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
+"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
 "Moai": {"tech": "Sculpture", "note": "+3 influence and +1 science. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
 "Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
@@ -355,6 +353,14 @@ static func improve_check(sim, id, k):
 
 static func road(t): return t.get("road", "")
 
+## How many residents one tile can keep busy: one on open ground, two where something is built, three once there are machines.
+static func seats(t, f):
+ var rule = INFRA.get(t.improvement, {})
+ if rule.is_empty() or t.get("fallout", 0): return 1
+ if t.improvement != "Farm" and not (rule.has("food") or rule.has("prod") or rule.has("gold") or rule.has("sci") or rule.has("science") or rule.has("culture") or rule.has("stock")): return 1
+ return 2 + int(f.age >= 8)
+static func helping(v): return [int(v[0] * 0.6), int(v[1] * 0.6), int(v[2] * 0.6), int(v[3] * 0.6), int(v[4] * 0.6)]
+
 ## What infrastructure and a deposit add to a worked tile: [food, industry, gold, science, culture].
 static func yields(sim, t, f):
  var v = [0, 0, 0, 0, 0]
@@ -419,6 +425,7 @@ static func pair(k, t):
 
 ## Why the ground around a settlement cannot hold a building, or empty.
 static func building_check(sim, c, k):
+ if k in sim.Instead.broken(c): return ""
  if k in TIED and building_sites(sim, c, k).is_empty(): return "Needs a free " + " or ".join(PAIRS[k].map(func(r): return r[0].to_lower()))
  if not GROUND.has(k): return ""
  var rule = GROUND[k]
@@ -487,7 +494,7 @@ static func grid(sim, f, burn = true):
 
 ## How far the built-up area reaches from a settlement's heart, in tiles.
 static func reach(sim, c):
- return 0.42 + 0.034 * minf(c.pop, 36)
+ return 0.37 + 0.031 * minf(c.pop, 36)
 
 static func cores(c): return [c.at] + c.get("urban", [])
 
@@ -534,7 +541,7 @@ static func urbanize(sim, c, id):
  t.improvement = ""
  t.res = ""
  t.erase("building")
- c.locked.erase(id)
+ while id in c.locked: c.locked.erase(id)
  sim.Life.clear_forest(sim, id)
  sim.redraw_borders()
  sim.log_event(c.owner, "%s spreads across a new tile   ·   %d in its centre" % [c.name, cores(c).size()])

@@ -638,7 +638,7 @@ static func ship(sim, f, k, place, scale = "planetary"):
  if why: return why
  return order(sim, f, k, place, scale)
 
-static func might(sim, f, s): return (power(sim, s) + (sim.rule_bonus(f, "pow") + sim.trad_bonus(f, "pow") + sim.Faiths.wide(f, "power") if sim.Armada.warship(sim, s) else 0)) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0))
+static func might(sim, f, s): return (power(sim, s) + (sim.rule_bonus(f, "pow") + sim.Faiths.wide(f, "power") if sim.Armada.warship(sim, s) else 0)) * (1.5 if has(f, "Dreadmoon") else 1.0) * (1.0 + 0.1 * s.unit.get("rank", 0))
 static func lost(sim, f, s, how):
  state(f).fleet.erase(s)
  sim.log_event(f.id, "%s was lost %s" % [sim.unit_name(s.unit), how])

@@ -145,6 +145,7 @@ const DEPOSITS = [
 ["Obsidian", [38.4, 34.4], [19.8, -98.8], [36.7, 24.4], [44.0, 143.0], [-0.9, 36.3], [44.4, -110.6]],
 ["Amber", [54.9, 20.6], [55.6, 11.0], [18.6, -69.8], [51.4, 27.0]],
 ["Meteorite", [35.0, -111.0], [-27.6, 61.7], [71.6, 102.0], [-27.6, -61.7]],
+["Lobsters", [44.0, -67.0], [48.5, -5.5], [-31.0, 114.6], [24.5, -81.0], [57.0, 7.0]],
 ["Crabs", [38.0, -76.2], [57.8, -153.0], [51.0, 1.6], [34.0, 133.4]],
 ["Dyes", [33.6, 35.0], [36.2, -5.6], [15.8, -97.4]],
 ["Sea turtles", [10.4, -83.4], [-0.6, -90.4], [-23.6, 152.2], [20.6, 58.8], [16.0, -61.6]],
@@ -380,7 +381,7 @@ static func settle(w, starts):
  var most = 5 if w.tiles.size() < 2000 else (8 if w.tiles.size() < 4000 else 99)
  var set_ = {}
  for row in DEPOSITS:
-  var sea = row[0] in ["Whales", "Pearls", "Fish", "Crabs", "Dyes", "Sea turtles"]
+  var sea = row[0] in ["Whales", "Pearls", "Fish", "Crabs", "Lobsters", "Dyes", "Sea turtles"]
   for k in range(1, mini(row.size(), most + 1)):
    var at = latlon(row[k], w)
    var id = w.nearest(at)

@@ -109,7 +109,7 @@ func run():
 	sim.use_person("Zoroaster",sim.Faiths.open_beliefs(p)[0])
 	assert(sim.holy_city(0)==c)
 	sim.diplomacy(1,"Declare war")
-	assert(1 in p.war and not m.has("trade"))
+	assert(1 in p.war and m.has("trade") and m.trade.held)
 	var near=sim.world.tiles[d.at].adj.filter(func(i):return not sim.world.tiles[i].water and sim.world.tiles[i].kind=="Plains")
 	var prey=sim.spawn(1,"Settler",near[0])
 	var legion=sim.spawn(0,"Riflemen",sim.world.tiles[near[0]].adj.filter(func(i):return i!=d.at and not sim.world.tiles[i].water)[0])

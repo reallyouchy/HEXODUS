@@ -67,7 +67,7 @@ static func houses(sim, f, place, key): return sim.Realms.stands(f, place).reduc
 ## Government, policies, great people and traditions, as in any city. Beliefs speak only where the faith is kept.
 static func rule(sim, f, key, place):
  if not settled(sim, f, place): return 0
- var n = sim.rule_bonus(f, key) + sim.trad_bonus(f, key) + belief(sim, f, key, place)
+ var n = sim.rule_bonus(f, key) + belief(sim, f, key, place)
  var word = {"sch": "sci", "health": "happy"}.get(key, key)
  if f.gov: n += sim.Gifts.flat("GOVS", f.gov, word)
  for k in f.policies: n += sim.Gifts.flat("POLICIES", k, word)

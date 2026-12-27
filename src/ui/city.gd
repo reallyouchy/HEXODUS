@@ -111,7 +111,7 @@ static func trade(app, d, c):
  var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
  var banked = sim.has("Banking") and minted
  ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 176 if minted else 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
- if minted: ui.btn(d, "Taxes   ·   %s" % sim.Taxes.MARKET[sim.Taxes.market(p)][0].to_lower(), 188, 143, 140, 28, app.open.bind("Taxes"), 0, "The tax on your merchants, and customs for each people", 13)
+ if minted: ui.btn(d, "Economy", 228, 143, 100, 28, app.open.bind("Economy"), 0, "Taxes, prices and savings", 13)
  var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (80 if banked else 0)
  var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
  app.keep_scroll(a)
@@ -133,7 +133,7 @@ static func trade(app, d, c):
   bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
   ui.block(b, 10, 34, 284 * r.part, 6, Color("9d93ad") if r.held else ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
   ui.block(b, 151, 31, 2, 12, ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var state = "Road barred by raiders" if r.held else ("%s   ·   %d turn%s to %s" % ["Outbound" if r.out else "Returning", r.turns, "" if r.turns == 1 else "s", r.b if r.out else r.a])
+  var state = ("Waits for the border to open" if sim.Trade.closed(sim, r.unit.owner, r.unit.trade.owner) else "Road barred by raiders") if r.held else ("%s   ·   %d turn%s to %s" % ["Outbound" if r.out else "Returning", r.turns, "" if r.turns == 1 else "s", r.b if r.out else r.a])
   ui.txt(b, state, 10, 44, 220, 20, 12, Color("ff9783") if r.held else ui.SEA)
   ui.txt(b, "%d%%" % roundi(r.part * 100), 236, 44, 58, 20, 12, ui.MUTED, false, 2)
   for side in 2:
@@ -197,10 +197,11 @@ static func figures(app, c, roles, staffed):
   var folk = app.Arms.shares(sim, c, s[1])
   var sway = Reasons.sway(sim, c, s[1])
   add.call(s[0], ("%s %d%%" % [sim.label(folk[0][0]) if s[1] == "culture" else sim.players[folk[0][0]].faith, roundi(folk[0][1])]) if folk else "None yet", ([["WHO WINS PEOPLE OVER"]] + parts.call(sway)) if sway else [["Nobody spreads one here", ""]], {"shares": folk, "aspect": s[1]})
- add.call("At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size(), staffed, roles.idle], Reasons.work(sim, c, roles).map(func(r): return [r[0], "%d" % r[1], ui.TEXT]))
+ add.call("At work", "%d land   ·   %d buildings   ·   %d center" % [roles.tiles.size() + roles.crew.values().reduce(func(a, b): return a + b, 0), staffed, roles.idle], Reasons.work(sim, c, roles).map(func(r): return [r[0], "%d" % r[1], ui.TEXT]))
  add.call("Water", "Fresh water" if sim.Life.fresh(sim, c) else "No fresh water", [[Reasons.water(sim, c), ""]])
  var wall = Reasons.armor(sim, c)
- add.call("Defense", "%d   ·   Armor %d   ·   Health %d" % [sim.Siege.strength(sim, c), sim.armor_of(c), c.hp], [["STRENGTH"]] + parts.call(Reasons.defense(sim, c)) + [["ARMOR"]] + (parts.call(wall) if wall else [["No walls", ""]]))
+ var bare = "Walls broken" if "City walls" in c.get("broken", []) else "No walls"
+ add.call("Defence", "%d   ·   %s   ·   Health %d of %d" % [sim.Siege.strength(sim, c), bare if not wall else "Walls %d" % sim.armor_of(c), c.hp, sim.city_max(c)], [["STRENGTH"]] + parts.call(Reasons.defense(sim, c)) + [["WALLS"]] + (parts.call(wall) if wall else [[bare, ""]]))
  var chief = sim.Governors.of(sim, c)
  var craft = []
  if chief:

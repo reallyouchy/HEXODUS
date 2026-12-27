@@ -25,7 +25,8 @@ static func growth(sim, c):
  var clean = 0.5 * int("Engineering" in f.tech) + 0.5 * int("Medicine" in f.tech)
  var famine = part.call("famine") * minf(1.0, -net / ration) if net < 0 else 0.0
  var born = [["Usual rate", part.call("birth")], ["Food to spare" if diet >= 0.0 else "Hunger", diet * part.call("birth_diet")], ["Health", care * part.call("birth_care")], ["Fresh water", water * part.call("birth_water")],
-  ["Life in a later age", -f.age * part.call("modern")], ["City life", -minf(1.0, c.pop / maxf(1.0, part.call("urban_scale"))) * part.call("urban")], ["Too little food to spare", -crowd * part.call("birth_crowd")]]
+  ["Life in a later age", -f.age * part.call("modern")], ["City life", -minf(1.0, c.pop / maxf(1.0, part.call("urban_scale"))) * part.call("urban")], ["Too little food to spare", -crowd * part.call("birth_crowd")],
+  ["Happiness", (sim.society.happiness(sim, c) - 50) * 0.08], ["Taxes", float(sim.Taxes.births(sim, f))]]
  var dead = [["Usual rate", part.call("death")], ["Too little food to spare", crowd * part.call("crowd")], ["Health", -care * part.call("health")], ["Engineering and medicine", -part.call("medicine") * clean], ["Fresh water", -water * part.call("water")], ["Hunger", -minf(0.0, diet) * part.call("hunger") + famine]]
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  return {"net": net, "births": v[0], "deaths": v[1] + famine, "born": whole(born, v[0], D.get("min_birth", 0.0)), "dead": whole(dead, v[1] + famine, D.get("min_death", 0.0)),
@@ -45,10 +46,10 @@ static func health(sim, c):
 static func happiness(sim, c):
  var f = sim.players[c.owner]
  var soc = sim.society
- var rows = [["Every settlement", 40], ["Health", int(sim.health(c) * 0.42)], ["Religion", sim.Faiths.local(sim, c, "content") + 4 * int(sim.faithful(c))], ["Shared culture", 4 * int(sim.follows(c))], ["Great works", 2 * mini(4, c.works.size())],
+ var rows = [["Every settlement", 34], ["Luxuries", soc.FINE * mini(10, sim.Trade.fineries(sim, c).size())], ["Health", int(sim.health(c) * 0.42)], ["Religion", sim.Faiths.local(sim, c, "content") + 4 * int(sim.faithful(c))], ["Shared culture", 4 * int(sim.follows(c))], ["Great works", 2 * mini(4, c.works.size())],
   ["No work", -4 * soc.unemployed(sim, c)], ["Pollution", -int(c.get("pollution", 0.0) * 0.4)], ["Turmoil", -15 * int(sim.turmoil(f))], ["Strained rule", -6 * int(sim.strained(f))], ["War weariness", -int(f.get("weariness", 0.0))],
   ["Crime", -int(soc.crime(sim, c) / 2)], ["At war", -6 * f.war.filter(func(w): return w < sim.players.size()).size()], ["Damage to the city", -int(maxi(0, 100 - c.hp) * 0.25)], ["Governor and gifts", sim.Governors.sum(sim, c, "happy")],
-  ["Trade tax", sim.Taxes.mood(sim, c)], ["Siege", -20 * int(sim.Siege.besieged(sim, c))], ["Revolt", -25 * int(sim.Siege.revolting(sim, c))], ["Unease", -8 * int(c.get("uneasy", 0) > sim.turn)]]
+  ["Taxes", sim.Taxes.mood(sim, c)], ["Siege", -20 * int(sim.Siege.besieged(sim, c))], ["Revolt", -25 * int(sim.Siege.revolting(sim, c))], ["Unease", -8 * int(c.get("uneasy", 0) > sim.turn)]]
  if f.has("stars"): rows.append(["Goods from other worlds", mini(10, sim.Aliens.exotics(sim, f).size())])
  for b in soc.DELIGHTS: if b in c.built: rows.append([b, soc.DELIGHTS[b]])
  return whole(rows, soc.happiness(sim, c), 0, 100)
@@ -58,11 +59,11 @@ static func crime(sim, c):
  var soc = sim.society
  var rows = [["No work", 6 * soc.unemployed(sim, c)], ["Crowding", 2 * maxi(0, c.pop - 6)], ["Unrest", int(30.0 * sim.unrest(f))], ["Progress through the ages", -2 * f.age], ["Government discovery", -8 * int("Government" in f.tech)], ["Laws", -4 * int("Laws" in f.tech)],
   ["Courthouse", -14 * int("Courthouse" in c.built)], ["Barracks", -3 * int("Barracks" in c.built)], ["Foreign agents", 12 * int(c.get("agitated", 0) > sim.turn)], ["Unease", 15 * int(c.get("uneasy", 0) > sim.turn)], ["Revolt", 25 * int(sim.Siege.revolting(sim, c))],
-  ["Governor and gifts", -sim.Governors.sum(sim, c, "crime")], ["Smuggling", sim.Taxes.smuggling(sim, c)]]
+  ["Governor and gifts", -sim.Governors.sum(sim, c, "crime")], ["Taxes", sim.Taxes.crime(sim, c)]]
  return whole(rows, soc.crime(sim, c), 0, 100)
 
 static func work(sim, c, roles):
- var rows = [["Working the land", roles.tiles.size()]]
+ var rows = [["Working the land", roles.tiles.size() + roles.crew.values().reduce(func(a, b): return a + b, 0)]]
  for k in roles.desks: rows.append([k, roles.desks[k]])
  rows.append(["City center", roles.idle])
  return rows.filter(func(r): return r[1] > 0)

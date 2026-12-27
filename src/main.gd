@@ -1100,7 +1100,7 @@ func rebuild():
   "War": Realm.war_prompt(self)
   "Reshape": preload("res://src/ui/reshape.gd").show(self)
   "Companies": companies()
-  "Taxes": preload("res://src/ui/taxes.gd").show(self)
+  "Taxes": preload("res://src/ui/economy.gd").show(self)
   "Saves": saves_view()
   "Lobby": lobby()
   "Join": join_view()
@@ -2160,7 +2160,7 @@ func next_turn():
   toast("%s is remade%s" % [e.place, "" if e.lost.is_empty() else "   ·   lost: " + ", ".join(e.lost.slice(0, 3).map(func(x): return x.name))])
   sfx("quake")
  sim.remade.clear()
- var struck = sim.hazards.recent.filter(func(ev): return ev.at in sim.p.seen)
+ var struck = sim.hazards.recent.filter(func(ev): return ev.at in sim.p.seen and sim.p.id in ev.get("hit", [sim.p.id]))
  g.reground(struck.filter(func(ev): return ev.kind == "Meteorite").map(func(ev): return ev.path[0]))
  redraw_land()
  var mine = struck.filter(func(ev): return ev.owner == sim.p.id)
@@ -2767,14 +2767,21 @@ func heads_up():
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"], ["5fb6ff", "Low coast the sea may take"], ["ff5fa8", "Flooding within turns"], ["2a6ab8", "Under the sea"]]}
  # What the colors mean gives way to a menu opened from the small map.
  var keyed = not map_opts and not lens_open
- if keyed and legends.has(g.lens):
+ if keyed and legends.has(g.lens) and not (actor and actor.kind in atlas.SETTLERS):
   var rows = legends[g.lens]
   var leg = ui.panel(hud, beside(), foot() - rows.size() * 24 - 12, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
   for j in rows.size():
    var dot = ui.put(leg, ColorRect.new(), 12, 10 + j * 24, 14, 14)
    dot.color = Color(rows[j][0])
    ui.txt(leg, rows[j][1], 34, 4 + j * 24, 214, 24, 13, ui.TEXT)
- if keyed and g.lens == 4:
+ if keyed and actor and actor.owner == sim.active and actor.kind in atlas.SETTLERS:
+  var rows = [["best", "Recommended"], ["water", "Fresh water"], ["dry", "Can settle, no fresh water"], ["no", "Cannot settle"]]
+  var leg = ui.panel(hud, beside(), foot() - rows.size() * 24 - 12, 256, rows.size() * 24 + 12, ui.INK, ui.LINE)
+  leg.name = "SettleKey"
+  for j in rows.size():
+   ui.put(leg, ColorRect.new(), 12, 10 + j * 24, 14, 14).color = atlas.GROUND[rows[j][0]]
+   ui.txt(leg, rows[j][1], 34, 4 + j * 24, 214, 24, 13, ui.TEXT)
+ elif keyed and g.lens == 4:
   var keys = g.HAZARD_COLORS.keys()
   var leg = ui.panel(hud, beside(), foot() - keys.size() * 24 - 12, 256, keys.size() * 24 + 12, ui.INK, ui.LINE)
   var exposed = sim.hazards.summary(sim, p.id)
@@ -3121,6 +3128,14 @@ func production_groups(c):
  for k in sim.Projects.ROWS: if sim.allowed(k, c): groups[5][1].append(k)
  groups.remove_at(1)
  for j in arms.size(): groups.insert(1 + j, [arms[j], ranks[arms[j]]])
+ # What lies broken comes first, at half its price.
+ var broken = []
+ for g in groups:
+  for k in g[1].duplicate():
+   if not (sim.Instead.repairs(sim, c, k) or rural(k) and sim.improve_sites(c, k).any(func(i): return sim.world.tiles[i].get("broken", "") == k)): continue
+   g[1].erase(k)
+   broken.append(k)
+ if broken: groups.push_front(["Repairs   ·   half price", broken])
  return groups
 
 func rural(k): return k in sim.Works.INFRA and k not in sim.BUILD
@@ -3133,6 +3148,7 @@ func about(k):
   if d[2] > 0: text += "   ·   range %d   ·   moves %d   ·   armor %d%%" % [d[3], d[4], sim.Warfare.ARMS.get(k, ["", 0])[1]]
   if d[2] > 0 and sim.Warfare.NOTES.has(sim.Warfare.arm(k)): text += "\n" + sim.Warfare.NOTES[sim.Warfare.arm(k)]
   if sim.Gifts.Data.UNITS.has(k): text += "\n%s: %s" % [sim.Gifts.title(sim.Gifts.Data.UNITS[k]), sim.Gifts.words("UNITS", k)]
+  if sim.Siege.craft(k): text += "\n" + sim.Siege.craft(k)
   text += counsel(k)
  elif rural(k): text = sim.RURAL[k][1]
  elif k in sim.Projects.ROWS: text = "Project   ·   " + sim.Projects.ROWS[k][2]
@@ -3245,11 +3261,15 @@ func city_production(d, c, v):
    var missing = not short.is_empty()
    var tip = about(k)
    var spots = [] if unit else (sim.improve_sites(c, k) if land else (sim.Works.wonder_sites(sim, c, k) if k in sim.WONDERS else sim.Works.building_sites(sim, c, k)))
+   var fallen = spots.filter(func(i): return sim.world.tiles[i].get("broken", "") == k) if land else []
+   var mends = sim.Instead.repairs(sim, c, k) or not fallen.is_empty()
+   # A piece of land that lies in ruins is priced as the repair it is.
+   var kc = "%s@%d" % [k, fallen[0]] if fallen else k
    if missing: tip += "\nNeeds " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in this city's stores"
    if k in sim.WONDERS: tip += "\nStands on " + sim.Works.demand(k)
    elif sim.Works.PAIRS.has(k): tip += "\nBetter on " + ", ".join(sim.Works.PAIRS[k].map(func(r): return "%s (+%d %s)" % [r[0].to_lower(), r[2], r[1]]))
    var count = (queue + [c.job]).filter(func(x): return sim.order_name(x) == k).size()
-   var action = (begin_site.bind(k) if sited(k) else queue_job.bind(k)) if not missing and (land or sim.can_queue(k, c)) else Callable()
+   var action = (begin_site.bind(k) if sited(k) and (land or not mends) else queue_job.bind(k)) if not missing and (land or sim.can_queue(k, c)) else Callable()
    var refused = ""
    if cash:
     refused = "Wonders cannot be bought" if k in sim.WONDERS else sim.buy_check(c, k)
@@ -3257,13 +3277,12 @@ func city_production(d, c, v):
     if refused: tip += "\n" + refused
    var b = ui.btn(a, "", 4, ry, 258, 40, action, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
-   var mends = sim.Instead.repairs(sim, c, k) or land and spots.any(func(i): return sim.world.tiles[i].get("broken", "") == k)
    var named_ = ("Repair " if mends else "") + sim.title(k)
    ui.txt(b, named_, 42, 1, 130, 22, 14 if named_.length() < 15 else 12, Color("ffc48a") if mends else ui.PALE)
-   ui.txt(b, sim.bill_text(k, ", ", c), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
-   var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, k) - sim.progress(c, k), max(1, v[1]))
+   ui.txt(b, sim.bill_text(kc, ", ", c), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
+   var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, kc) - sim.progress(c, kc), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
-   if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(k, c))
+   if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(kc, c))
    ui.txt(b, status, 172, 1, 80, 22, 13 if cash else 11, ui.SEA if not cash or refused == "" else Color("ff9783"), false, 2)
    if cash:
     b.size.x = 302
@@ -6353,7 +6372,7 @@ const GUIDE = [
  ["Migration", "Every place draws people or drives them off. Food, work, happiness, open land and city lights draw. Hunger, crime, crowding, plague, disasters, siege and conquest drive them off. Each turn some of the people of a poorer place set out for a better one, more of them the wider the gap and the larger the town, and fewer the longer the road. They move freely within a country and under a migration accord, less freely along trade routes and near borders, and never to an enemy. A city's Population tab shows who came, who went and why, and the Population lens draws it on the map. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are researching, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you. A discovery always takes a few turns, however rich your schools are. No people runs far ahead of itself: an age opens only once every discovery from two ages before it is known."],
  ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. All ages stand on one page: drag it sideways to move between them. Choose Research to begin, or set a goal and the way there is researched step by step. The square arrow beside the research box unfolds a list of everything you could research, with what each one gives and where it leads. You research one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
- ["Trade taxes", "Once you know Currency you can tax trade, from the Economy window or a city's Trade tab. The market tax falls on your own merchants when they come home: from none, which pleases trading cities, to heavy, which fills the treasury but costs happiness and breeds smugglers. Customs fall on foreign merchants when they unload in your cities, at a rate you set for each people. High customs bring gold but cost goodwill with every visit, send their merchants elsewhere and are answered in kind. A trade pact holds customs at 10%."],
+ ["Domestic tax", "Once you know Currency the Economy window sets one tax for all your cities. Residents pay it in gold. No tax pleases them and brings more births; a heavy one costs happiness, slows growth, feeds crime and wears loyalty down. Foreign merchants pay you nothing."],
  ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],

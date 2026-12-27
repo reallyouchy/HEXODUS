@@ -135,6 +135,10 @@ for k, (wall, wall2, roof, trim, stone, thatch) in CLIME.items():
     s = new(N(4, 2)); foot(s, .025, .022, .0115, wall, PLASTER); s.box(0, .0115, 0, .0262, .0014, .0232, wall2, PLASTER); s.box(.004, .0129, -.003, .013, .0075, .0125, wall, PLASTER, top=.97)
     for x in (-.0105, -.001): s.rod((x, .0125, .009), (x, .0195, .009), .0005, trim, WOOD, n=4)
     s.box(-.005, .0194, .0045, .013, .0006, .011, 'b7663c' if k != "cold" else HIDE, THATCH); door(s, -.004, 0, .0114); pots(s, .009, .014)
+    # The three ages of tile and timber differ at a glance: white walls under orange tile, then grey stone under slate and
+    # shingle with round towers, then red brick and bright plaster under deep crimson.
+    kept = (wall, wall2, roof, stone, trim)
+    wall, roof = {"wood": ('f1ebdd', 'b9603c'), "dry": ('efe2c6', 'c67a4c'), "wet": ('ecdcbc', 'b2603c'), "cold": ('e6dfd2', 'b9603c')}[k]
     # 5 Iron: tiled roofs round a court, tenements and shops
     s = new(N(5, 0)); s.box(0, -.014, 0, .046, .0152, .042, stone, STONE)
     for x, z, w, d in ((0, -.0145, .046, .013), (-.0165, .004, .013, .026), (.0165, .004, .013, .026), (0, .0145, .046, .011)): s.box(x, .0012, z, w, .0128, d, wall, PLASTER)
@@ -157,12 +161,16 @@ for k, (wall, wall2, roof, trim, stone, thatch) in CLIME.items():
     door(s, 0, 0, d * .5, .0075, .0105, '6a2f22')
     s = new(N(6, 1)); foot(s, .024, .032, .0085, wall, PLASTER); frame(s, .024, 0, .0085, .032, trim, 3); s.gable(0, .0085, 0, .024, .0205, .032, thatch, THATCH, over=.36); ends(s, .024, .0085, .032, .0205, wall, PLASTER); door(s, 0, 0, .0166); s.box(.0165, -.01, -.004, .011, .0155, .016, mix(wall2, OAK, .5), WOOD); s.gable(.0165, .0055, -.004, .011, .0072, .016, thatch, THATCH, over=.3)
     s = new(N(6, 2)); foot(s, .02, .024, .0075, stone, STONE); s.gable(0, .0075, 0, .02, .0155, .024, mix(thatch, '66733f', .5), THATCH, over=.4); ends(s, .02, .0075, .024, .0155, mix(wall2, OAK, .4), WOOD); door(s, 0, 0, .0125); [s.rod((-.012 + .004 * i, -.004, .021), (-.012 + .004 * i, .0062, .021), .0006, OAK, WOOD, n=4) for i in range(7)]; s.rod((-.013, .0045, .021), (.013, .0045, .021), .0004, OAK, WOOD, n=4)
+    wall, wall2, roof, stone = {"wood": ('b9b4a6', '8f8a7e', '5d6266', '8d8a83'), "dry": ('d9bd8e', 'bf9a68', '8f7a5a', 'c4a67a'), "wet": ('a88f6c', '86704f', '4f5a3e', '8a8478'), "cold": ('8c8378', '6a5a4a', '3f454c', '7a7a78')}[k]
     # 7 High Middle: stone below and timber above, steep roofs with their gables to the street
     s = new(N(7, 0)); foot(s, .025, .034, .0115, stone, STONE); s.box(0, .0115, .0008, .0282, .0118, .0372, wall, PLASTER); frame(s, .0282, .0115, .0118, .0388, trim, 4); s.gable(0, .0233, .0008, .0282, .0228, .0372, roof, TILE, over=.16); ends(s, .0282, .0233, .0388, .0228, wall, PLASTER, 0, 0)
     door(s, .004, 0, .0174, .006, .0095, '5a2f22'); [pane(s, x, .0148, .0198) for x in (-.007, 0, .007)]; pane(s, 0, .0285, .0198); chimney(s, .0085, .031, -.008, .0165, stone)
     s = new(N(7, 1)); w = .022
     for q in (-1, 1): x = q * .0112; hh = .0205 + .0026 * (q > 0); c = [wall, wall2][q > 0]; s.box(x, -.014, 0, w, hh + .014, .033, c, PLASTER); s.box(x, 0, .0166, w * .98, .0085, .0006, stone, STONE); s.gable(x, hh, 0, w, .0185, .033, [roof, mix(roof, SLATE, .5)][q > 0], TILE, over=.08); s.sheet([(x - w / 2, hh, .0168), (x + w / 2, hh, .0168), (x, hh + .0175, .0168)], [(0, 1, 2)], c, PLASTER, (0, 0, 1)); door(s, x + .003, 0, .0174); [pane(s, x + p, .0118, .0172) for p in (-.0052, .0052)]; [s.box(x + p, .0085, .0172, .0012, hh - .0085, .001, trim, WOOD) for p in (-.0095, 0, .0095)]
     s = new(N(7, 2)); foot(s, .023, .031, .0092, wall, PLASTER); frame(s, .023, 0, .0092, .031, trim, 4); s.gable(0, .0092, 0, .023, .0165, .031, mix(roof, thatch, .5), THATCH if k != "dry" else TILE, over=.24); ends(s, .023, .0092, .031, .0165, wall, PLASTER); door(s, -.003, 0, .0162); chimney(s, 0, .021, -.009, .0105, stone); [s.rod((.017, -.003, -.012 + .005 * i), (.017, .0055, -.012 + .005 * i), .0005, OAK, WOOD, n=4) for i in range(6)]
+    s = new(N(7, 3)); s.cyl(0, -.014, 0, .0105, .0485, stone, STONE, 16); s.lathe(0, .0325, 0, [(.0122, 0), (.0122, .0048)], stone, STONE, 16); s.lathe(0, .0373, 0, [(.0135, 0), (.0062, .0125), (.0004, .0255)], roof, TILE, 16)
+    s.box(.0145, -.014, .001, .02, .0265, .021, wall, STONE); s.gable(.0145, .0125, .001, .02, .0145, .021, roof, TILE, yaw=pi / 2, over=.1); door(s, .0165, 0, .0118); [s.box(0, y, .0105, .0016, .0046, .0008, DARK, PLAIN) for y in (.009, .022)]
+    wall, wall2, roof, stone, trim = {"wood": ('e9c77e', 'e2a08c', '8a3226', 'b4553f', '3a2a22'), "dry": ('f0dcae', 'e3a878', '9c4428', 'c97f52', '5a3422'), "wet": ('d9c06c', '9fbfa8', '7c3420', 'a85a3c', '3c2a1e'), "cold": ('c4503c', 'dcb45c', '6e2a28', '8f3f34', '2c2422')}[k]
     # 8 Late Middle: three storeys leaning over the street, stepped gables of brick, arcades
     s = new(N(8, 0)); y = 0
     for i, (w, d, h) in enumerate(((.026, .033, .0108), (.0292, .0372, .0102), (.0322, .041, .0098))):
@@ -177,6 +185,7 @@ for k, (wall, wall2, roof, trim, stone, thatch) in CLIME.items():
         for i in range(5): s.box(0, .027 + .0042 * i, z, .0275 - .0052 * i, .0044, .0022, c, STONE)
     s.box(0, .048, .0178, .0034, .0052, .0024, 'e8dcc4', STONE); s.box(0, 0, .0184, .0245, .0088, .0012, 'e3d6bc', STONE); [s.box(x, 0, .0191, .0042, .0074, .0008, DARK, GLASS) for x in (-.0078, .0078)]; door(s, 0, 0, .0192, .005, .008)
     s = new(N(8, 2)); foot(s, .026, .031, .0165, wall, PLASTER); frame(s, .026, .0082, .0083, .031, trim, 5); s.box(0, 0, 0, .0264, .0082, .0314, stone, STONE); s.gable(0, .0165, 0, .026, .0182, .031, roof, TILE, over=.18); ends(s, .026, .0165, .031, .0182, wall, PLASTER); door(s, -.004, 0, .0162); [pane(s, x, .0108, .0164) for x in (-.0075, .0075)]; chimney(s, .007, .024, -.007, .0145, BRICK)
+    wall, wall2, roof, stone, trim = kept
     # 9 Early Modern: ordered fronts, mansard roofs, scrolled gables and tall chimneys
     c1, c2 = {"wood": ('f0dfb8', 'd98f74'), "dry": ('ecd9b2', 'd8996a'), "wet": ('e6d3a0', '9fb3a2'), "cold": ('d8b56a', 'b4584a')}[k]; roof9 = {"wood": '93a5ba', "dry": 'c8744a', "wet": 'b86c48', "cold": '86a09c'}[k]
     s = new(N(9, 0)); foot(s, .05, .034, .0275, c1, FACADE); s.box(0, 0, 0, .0515, .0075, .0355, 'cfc4ae', STONE); s.box(0, .0168, 0, .0512, .0012, .0352, 'efe7d4', STONE); s.box(0, .0275, 0, .0528, .0018, .0368, 'efe7d4', STONE)
@@ -319,7 +328,7 @@ s.cyl(.02, -.01, .0135, .0052, .021, '8f9aa0', METAL, 14); s.cyl(.02, .011, .013
 s = new("Home_11_0")  # a stepped tower with a crown of light
 for w, d, a, b in ((.04, .034, 0, .062), (.032, .028, .062, .118), (.024, .022, .118, .158)): s.box(0, a - (.014 if a == 0 else 0), 0, w, b - a + (.014 if a == 0 else 0), d, '6f93a8', GLASS); s.box(0, b, 0, w * 1.02, .0018, d * 1.02, 'd5dadb', METAL)
 for x in (-.02, .02): s.box(x, 0, 0, .0016, .062, .0348, 'd5dadb', METAL)
-s.box(0, .16, 0, .0125, .0062, .0118, '9fd8ff', GLOW); s.rod((0, .166, 0), (0, .192, 0), .0008, 'd5dadb', METAL, .0003, 5); s.box(0, .0002, .0186, .024, .0085, .0032, '2c3a42', GLASS); s.box(0, .0088, .0205, .026, .001, .0075, 'e8ecec', METAL)
+s.box(0, .16, 0, .0125, .0062, .0118, 'b9c6cc', METAL); s.box(0, .1625, 0, .0129, .0012, .0122, '5f8fae', GLOW); s.rod((0, .166, 0), (0, .192, 0), .0008, 'd5dadb', METAL, .0003, 5); s.box(0, .0002, .0186, .024, .0085, .0032, '2c3a42', GLASS); s.box(0, .0088, .0205, .026, .001, .0075, 'e8ecec', METAL)
 s = new("Home_11_3")  # a glass tower that swells and narrows, ribbed in white
 n = 11; v = []; f = []; m = 16
 for q in range(n + 1):
@@ -418,6 +427,127 @@ s.sheet([(cos(tau * i / 28) * (R - .004), .0345 + sin(tau * i / 28) * (R - .004)
 s = new("Mark_14_1")  # a floating crystal over four horns
 s.cyl(0, -.012, 0, .0195, .0142, 'e4def2', PLASTER, 20); [s.loft([(cos(a) * .0172, 0, sin(a) * .0172), (cos(a) * .0195, .0165, sin(a) * .0195), (cos(a) * .0105, .0295, sin(a) * .0105)], [.0026, .0018, .0003], 'cfc6ea', METAL, 7, fine=2) for a in (pi / 4, 3 * pi / 4, 5 * pi / 4, 7 * pi / 4)]
 s.moving(BOB, .0022, 1.1); s.lathe(0, .0185, 0, [(.0002, 0), (.0082, .0145), (.0002, .034)], '8fb4ff', GLASS, 6, False); s.lathe(0, .0325, 0, [(.0096, 0), (.0112, .0006), (.0096, .0012)], 'ffe9a8', GLOW, 18); s.still()
+
+# ---------------------------------------------------------------- public buildings in the dress of their age
+# <building>_a for the first four ages, _c for the Late Middle and Early Modern, _d for the Industrial and Information, _e
+# for all that follows. The ages between wear the model of the same name in works.glb.
+def flag(s, x, y, z, h, c='b5392f'): s.rod((x, y, z), (x, y + h, z), .0005, OAK, WOOD, n=5); s.box(x + .0036, y + h - .0046, z, .0068, .0042, .0004, c, THATCH)
+def crowd_of_goods(s, spots):
+    for i, (x, z) in enumerate(spots): [s.lathe(x, 0, z, [(.0022, 0), (.003, .0028)], 'a5803f', THATCH, 8), s.blob(x, .0032, z, .0026, ['c8502c', '7f9d3c', 'e0b84a', '8c4a7a'][i % 4], PLAIN, .7, 7)][0]
+
+s = new("Market_a")  # hides on poles over mats, baskets and pots
+for x, z, w, d, yaw, c in ((-.0135, -.009, .018, .015, .1, 'c99a5c'), (.0125, -.0105, .017, .014, -.2, 'b5633c'), (-.011, .0125, .017, .013, -.15, 'e0cfa4'), (.0135, .011, .016, .014, .25, '7d8c5a')):
+    with s.push(x, 0, z, yaw):
+        for q in (-1, 1):
+            for e in (-1, 1): s.rod((q * w * .46, -.006, e * d * .46), (q * w * .46, .0125 + .0035 * (e < 0), e * d * .46), .0006, BARK, WOOD, n=5)
+        s.add([(-w / 2, .0162, -d / 2), (w / 2, .0162, -d / 2), (w / 2, .0125, d / 2), (-w / 2, .0125, d / 2), (0, .0138, 0)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (4, 1, 0), (4, 2, 1), (4, 3, 2), (4, 0, 3)], c, THATCH, sheet=True)
+        s.box(0, .0002, 0, w * .8, .0008, d * .7, 'a8874e', THATCH); crowd_of_goods(s, [(-w * .25, 0), (w * .05, d * .12), (w * .28, -d * .1)])
+pots(s, 0, .001, n=5)
+s = new("Market_c")  # a cloth hall: open arches below, a steep roof and a clock turret
+s.box(0, -.014, 0, .058, .0155, .032, 'b8ab92', STONE)
+for i in range(7): x = -.0255 + .0085 * i; [s.box(x, .0015, z, .0016, .0105, .0016, 'd8ccb2', STONE) for z in (-.0145, .0145)]
+s.box(0, .0015, 0, .05, .0105, .022, '4a3a2e', PLAIN); s.box(0, .012, 0, .058, .0115, .032, 'dcb27a', FACADE); s.box(0, .0118, 0, .0595, .0012, .0335, 'efe3c8', STONE); s.hip(0, .0235, 0, .058, .0165, .032, '8a3a2c', TILE, over=.08, ridge=.7)
+s.box(0, .03, 0, .0095, .0195, .0095, 'e8d9b8', STONE); s.lathe(0, .0495, 0, [(.0074, 0), (.0056, .0052), (.0024, .0082), (.0018, .0125), (.0002, .0205)], '5f8f7c', METAL, 8); [s.cyl(0, .0435, q * .0049, .0026, .0004, 'f7f0dc', PLASTER, 12) for q in (1,)]; s.box(0, .0425, .005, .0044, .0044, .0004, 'f7f0dc', PLASTER)
+for i in range(5): s.gable(-.022 + .011 * i, .0262, .0122, .0052, .0045, .0062, '8a3a2c', TILE, over=.1)
+s = new("Market_d")  # an iron market hall: a barrel of glass between brick ends
+s.box(0, -.014, 0, .062, .0225, .04, 'a85c44', FACADE); s.box(0, .0085, 0, .0632, .0012, .0412, 'e6dcc6', STONE); n = 12
+for q in range(8):
+    z = -.0185 + .0053 * q
+v = [(-cos(pi * i / n) * .0195, .0095 + sin(pi * i / n) * .0205, z) for z in (-.0295, .0295) for i in range(n + 1)]
+with s.push(0, 0, 0, pi / 2):
+    s.add(v, [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], '9cc4cc', GLASS, smooth=True)
+    for q in range(8): z = -.0295 + .059 * q / 7; s.loft([(-cos(pi * i / n) * .0199, .0095 + sin(pi * i / n) * .0209, z) for i in range(n + 1)], [.0006] * (n + 1), '3d5a52', METAL, 4)
+    for q in (-1, 1): s.sheet([(-cos(pi * i / n) * .0195, .0095 + sin(pi * i / n) * .0205, q * .0296) for i in range(n + 1)], [tuple(range(n + 1))], 'b7d4d8', GLASS, (0, 0, q)); s.box(0, 0, q * .0312, .0135, .0125, .0036, 'e6dcc6', STONE); s.box(0, .0008, q * .0332, .0085, .0088, .0006, DARK, GLASS)
+s.box(0, .0095, .0212, .03, .0034, .0008, 'd8a23c', METAL)
+s = new("Market_e")  # white shells over a glowing floor
+s.cyl(0, -.012, 0, .029, .0132, 'dfe4e3', PLASTER, 28); s.lathe(0, .0013, 0, [(.0262, 0), (.0262, .0006), (.0004, .0007)], '58d8e8', GLOW, 28)
+for i in range(5):
+    a = tau * i / 5
+    with s.push(cos(a) * .0145, .001, sin(a) * .0145, -a): s.lathe(0, 0, 0, [(.0012, 0), (.0009, .012), (.0035, .0152), (.0115, .0182), (.0122, .0186), (.0112, .0192), (.0004, .0174)], 'f6f7f4', PLASTER, 18)
+s.lathe(0, .001, 0, [(.0016, 0), (.0012, .0185), (.0045, .0225), (.0142, .0262), (.0148, .0268), (.0135, .0276), (.0004, .0252)], 'f6f7f4', PLASTER, 22); s.lathe(0, .0262, 0, [(.0149, 0), (.0149, .0007)], '8fe6ff', GLOW, 22)
+
+s = new("Library_a")  # the house of the keepers: carved posts, painted walls, a roof of thatch
+s.cyl(0, -.014, 0, .0165, .0265, 'd3a878', PLASTER, 16); s.lathe(0, .0125, 0, [(.0225, -.0032), (.0125, .0092), (.0006, .0195)], 'b99a54', THATCH, 16, jitter=.08); s.lathe(0, .0312, 0, [(.0024, 0), (.0008, .0062)], 'b5482f', WOOD, 7); s.box(0, 0, .0162, .0068, .0102, .0016, DARK, PLAIN)
+for i in range(10): a = tau * i / 10; s.box(cos(a) * .0168, .005, sin(a) * .0168, .0009, .0026, .0046, ['b5482f', '2f5f6c', 'e2c37a'][i % 3], PLASTER, yaw=-a)
+for a in (.9, 1.35, 1.8, 2.25): x, z = cos(a) * .026, sin(a) * .026; s.cyl(x, -.006, z, .0017, .0225, OAK, WOOD, 7); [s.blob(x, .0035 + .0045 * i, z, .0023, ['b5482f', 'e2c37a', '2f5f6c'][i % 3], WOOD, .8, 7) for i in range(3)]
+s = new("Library_c")  # a rotunda under a copper dome
+s.box(0, -.014, 0, .046, .0172, .046, 'cfc3ab', STONE); s.cyl(0, .0032, 0, .0185, .0195, 'eadfc6', FACADE, 24); [s.column(cos(tau * i / 14) * .0212, .0032, sin(tau * i / 14) * .0212, .0012, .0172, 'f4ecdb', 8) for i in range(14)]
+s.lathe(0, .0204, 0, [(.0232, 0), (.0232, .0026), (.0205, .003)], 'efe5cf', STONE, 28); s.dome(0, .0232, 0, .0182, .0175, '6fa694', METAL, 26, 8); s.cyl(0, .0402, 0, .0034, .0062, 'f4ecdb', STONE, 10); s.dome(0, .0464, 0, .0036, .004, '6fa694', METAL, 12, 4)
+s.stairs(0, -.004, .0255, .016, .0075, .0072, 4, 'cfc3ab') if hasattr(s, 'stairs') else None; s.gable(0, .0192, .0215, .0165, .006, .008, 'efe5cf', STONE, over=.05); door(s, 0, .0032, .0188, .0052, .0112, '4a2f22')
+s = new("Library_d")  # a long hall of tall windows, with a block of glass behind it
+s.box(0, -.014, .004, .058, .0405, .026, 'd9cdb4', STONE); s.box(0, .0265, .004, .0605, .0026, .0285, 'efe7d4', STONE); s.box(0, -.014, .004, .061, .0175, .029, 'b9ac92', STONE)
+for i in range(7): x = -.0246 + .0082 * i; s.box(x, .0062, .0172, .0046, .0152, .0008, '35505c', GLASS); s.cyl(x + .0041, .0035, .0178, .0009, .0215, 'f4ecdb', STONE, 7) if i < 6 else None
+s.box(0, -.014, -.0165, .044, .0605, .0165, '7fa3b0', GLASS); [s.box(0, .006 + .0092 * i, -.0165, .0446, .001, .0171, 'e4e8e6', METAL) for i in range(5)]; s.box(0, .0465, -.0165, .046, .0016, .018, 'e4e8e6', METAL)
+s.stairs(0, -.004, .0225, .024, .0085, .0075, 5, 'cfc3ab') if hasattr(s, 'stairs') else None
+s = new("Library_e")  # leaves of glass stacked about a shining core
+s.cyl(0, -.012, 0, .024, .0138, 'dfe5e6', PLASTER, 26); s.cyl(0, .0015, 0, .0034, .06, '7fe0ff', GLOW, 12)
+for i in range(7): a = i * .62; s.lathe(cos(a) * .0042, .006 + .0078 * i, sin(a) * .0042, [(.0004, .0004), (.0195 - .0013 * i, 0), (.02 - .0013 * i, .0007), (.0195 - .0013 * i, .0014), (.0004, .0018)], ['eef3f3', 'bfe0e6'][i % 2], GLASS if i % 2 else PLASTER, 22)
+
+s = new("Granary_a")  # bins of wattle on stilts
+for x, z, k_ in ((-.0125, -.006, 1), (.0115, -.0085, .88), (.0015, .0125, .8)):
+    with s.push(x, 0, z, 0, k_):
+        for i in range(5): a = tau * i / 5; s.rod((cos(a) * .0068, -.006, sin(a) * .0068), (cos(a) * .0068, .0065, sin(a) * .0068), .0008, BARK, WOOD, n=5)
+        s.cyl(0, .0058, 0, .0092, .0009, OAK, WOOD, 12); s.lathe(0, .0066, 0, [(.0076, 0), (.0088, .0052), (.0074, .0105)], 'b98f5c', THATCH, 14); s.lathe(0, .0166, 0, [(.0118, -.0024), (.0062, .0052), (.0005, .0115)], 'c2a262', THATCH, 14, jitter=.1); s.box(0, .009, .0084, .0036, .0042, .0008, DARK, PLAIN)
+s.rod((-.0125, -.004, .009), (-.0125, .009, .003), .0007, OAK, WOOD, n=5); pots(s, .0135, .0085, n=4)
+s = new("Granary_c")  # a tall store with its hoist in the gable
+s.box(0, -.014, 0, .026, .0455, .042, 'b0583f', FACADE); s.gable(0, .0315, 0, .026, .0205, .042, '4d4a4c', TILE, over=.05); ends(s, .026, .0315, .042, .0205, 'b0583f', STONE)
+for y in (.0035, .0125, .0215, .031, .0395): s.box(0, y, .0213, .0056, .0062, .0008, '3a5c4a', WOOD); [s.box(q * .0085, y + .001, .0213, .0032, .004, .0008, '3a5c4a', WOOD) for q in (-1, 1)] if y < .03 else None
+s.box(0, .0475, .0235, .0022, .0022, .0082, OAK, WOOD); s.rod((0, .0478, .0268), (0, .0195, .0268), .0003, DARK, WOOD, n=4); s.box(0, .016, .0268, .0036, .0036, .0036, 'c9a86a', THATCH); s.box(0, 0, 0, .0268, .0014, .0428, 'e2d3b2', STONE)
+s = new("Granary_d")  # a row of concrete silos under one head house
+for i in range(4):
+    for z in (-.0062, .0062): s.cyl(-.0195 + .0125 * i, -.014, z, .0064, .062, 'd8d5cb', PLASTER, 16)
+s.box(-.0008, .0475, 0, .052, .0082, .0125, 'c3c0b5', PLASTER); s.box(.0285, -.014, 0, .0125, .083, .0165, 'cbc7bb', FACADE); s.box(.0285, .069, 0, .0135, .0014, .0175, '8d8a80', METAL); s.rod((.0285, .066, 0), (-.0235, .0585, 0), .0012, '8d979e', METAL, n=6); s.box(-.0285, -.012, .002, .0085, .0195, .0195, '9a5a44', FACADE)
+s = new("Granary_e")  # towers where the crop grows on every floor
+for x, z, h in ((-.012, -.005, .058), (.0115, -.0085, .046), (.002, .0125, .034)):
+    s.cyl(x, -.012, z, .0098, .0135, 'e4e9e7', PLASTER, 18); s.cyl(x, .001, z, .0084, h, 'a9d8c4', GLASS, 18); [s.cyl(x, .003 + .0068 * i, z, .0091, .0012, '5fae4c', LEAF, 18) for i in range(int(h / .0068))]; s.lathe(x, h, z, [(.0096, 0), (.0088, .003), (.0003, .0056)], 'f2f5f3', PLASTER, 18); s.cyl(x, .0012, z, .0024, h, 'ff9be0', GLOW, 8)
+
+s = new("Workshop_a")  # a lean-to, a fire and the stones they strike
+for x in (-.0125, 0, .0125): s.rod((x, -.006, .0062), (x, .0165, .0062), .0009, BARK, WOOD, n=5); s.rod((x, -.006, -.0125), (x, .0085, -.0125), .0009, BARK, WOOD, n=5)
+s.add([(-.0165, .0082, -.0165), (.0165, .0082, -.0165), (.0165, .0182, .0092), (-.0165, .0182, .0092)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'b79a58', THATCH, sheet=True); s.box(0, .001, -.0118, .026, .0082, .0012, '8f7650', THATCH)
+s.lathe(.0085, -.002, .0165, [(.0062, 0), (.0066, .0042), (.0042, .0098), (.0022, .0125)], 'a8623c', PLASTER, 11); s.box(.0085, .0005, .0228, .0036, .0036, .001, 'ff8a2c', GLOW); [s.rock(-.0095 + .0052 * i, -.001, .0135 + .002 * (i % 2), .0044, .0042, .004, '9a948a') for i in range(3)]; pots(s, -.013, -.004, n=4)
+s = new("Workshop_c")  # a master's shop: wide doors, a tall chimney and timber stacked outside
+s.box(0, -.014, 0, .04, .0285, .026, 'b2674a', FACADE); s.gable(0, .0145, 0, .026, .0155, .04, '5a5f66', TILE, yaw=pi / 2, over=.08); s.box(0, .0005, 0, .041, .002, .027, 'e2d3b2', STONE)
+for x in (-.0125, 0, .0125): s.box(x, 0, .0133, .0085, .0098, .0008, '4f6a58' if x else '3a2a22', WOOD)
+s.box(-.0165, -.01, -.0085, .0062, .0545, .0062, 'a0573e', STONE); s.box(-.0165, .0445, -.0085, .0074, .0016, .0074, 'e2d3b2', STONE); [s.rod((.0245, .001 + .0024 * i, -.0105), (.0245, .001 + .0024 * i, .0105), .0012, OAK, WOOD, n=6) for i in range(4)]; s.box(0, .021, .0125, .0075, .0055, .0065, 'e2d3b2', FACADE); s.gable(0, .0265, .0125, .0075, .004, .0075, '5a5f66', TILE)
+s = new("Workshop_d")  # a shed with a saw of north lights
+s.box(0, -.014, 0, .056, .0265, .036, '8f9a9c', METAL)
+for i in range(5): x = -.0224 + .0112 * i; s.add([(x - .0056, .0125, -.018), (x + .0056, .0125, -.018), (x - .0056, .0215, -.018), (x - .0056, .0125, .018), (x + .0056, .0125, .018), (x - .0056, .0215, .018)], [(0, 2, 1), (3, 4, 5), (1, 2, 5, 4), (0, 3, 5, 2)], 'c25a3c', METAL); s.box(x - .0057, .0132, 0, .0006, .0072, .034, '8fc0cc', GLASS)
+s.box(-.014, 0, .0183, .0115, .0098, .0008, 'd8a23c', METAL); s.box(.012, 0, .0183, .0115, .0098, .0008, 'd8a23c', METAL); s.cyl(.0235, -.01, -.0215, .0026, .056, 'c9cecd', METAL, 12, .0022); s.cyl(.0165, -.01, -.0215, .0026, .046, 'c9cecd', METAL, 12, .0022)
+s = new("Workshop_e")  # a fabricator: arms at work over a lit bed
+s.box(0, -.014, 0, .05, .0195, .036, 'dfe3e2', METAL, top=.97); s.box(0, .0055, 0, .036, .0008, .024, 'ffb04a', GLOW); s.box(0, .0025, .0182, .044, .0014, .0006, '58d8e8', GLOW)
+for x in (-.0195, .0195): s.box(x, .0055, 0, .0036, .0245, .0062, 'f1c04a', METAL)
+s.box(0, .0285, 0, .044, .0034, .0052, 'f1c04a', METAL)
+for x, y in ((-.0085, .0115), (.0065, .0142)): s.rod((x, .0285, 0), (x + .002, .02, .002), .0014, '4a5358', METAL, n=7); s.rod((x + .002, .02, .002), (x, y, 0), .0009, '4a5358', METAL, n=7); s.blob(x, y, 0, .0011, 'bff4ff', GLOW, 1, 7)
+s.box(.002, .0062, 0, .0145, .0048, .0095, 'aeb8ba', METAL)
+
+s = new("Barracks_a")  # tents and spears inside a fence of stakes
+for i in range(26): a = tau * i / 26; (s.rod((cos(a) * .0275, -.008, sin(a) * .0275), (cos(a) * .0272, .0098 + s.rng.uniform(-.001, .0014), sin(a) * .0272), .0011, s.rng.choice([OAK, BARK, '6b4f35']), WOOD, .0004, 5) if i not in (6, 7) else None)
+for x, z, y in ((-.0115, -.0085, .3), (.0125, -.006, -.4), (-.0025, .0115, 1.2)):
+    with s.push(x, 0, z, y): s.gable(0, -.0008, 0, .0125, .0125, .0155, s.rng.choice([HIDE, '8a6446', 'b99a74']), THATCH, over=0); s.box(0, 0, .008, .0036, .0078, .0006, DARK, PLAIN)
+for q in range(4): s.rod((.0105 + .0016 * q, 0, .013), (.0125 + .0009 * q, .0165, .0112), .0004, OAK, WOOD, n=4)
+s = new("Barracks_c")  # a gate, two long wings and a flag
+for q in (-1, 1): s.box(q * .0185, -.014, 0, .0235, .0285, .02, 'e3cf9e', FACADE); s.hip(q * .0185, .0145, 0, .0235, .0092, .02, '7a3a2c', TILE, over=.08)
+s.box(0, -.014, .001, .0155, .0365, .024, 'c9b48a', STONE); s.box(0, 0, .0132, .0068, .0118, .0008, DARK, PLAIN); s.box(0, .0225, .001, .0168, .0014, .0252, 'efe3c4', STONE); [s.box(x, .0239, z, .0026, .0028, .0026, 'c9b48a', STONE) for x in (-.007, 0, .007) for z in (-.0105, .0125)]; flag(s, 0, .0239, .001, .0195)
+for q in (-1, 1): s.lathe(q * .0295, -.012, .0095, [(.0052, 0), (.0046, .0305)], 'c9b48a', STONE, 12); s.lathe(q * .0295, .0185, .0095, [(.0062, 0), (.0002, .0095)], '7a3a2c', TILE, 12)
+s = new("Barracks_d")  # round-backed huts of iron, a yard and a mast
+for x in (-.0185, 0, .0185):
+    v = [(x - cos(pi * i / 10) * .0078, sin(pi * i / 10) * .0088, z) for z in (-.0165, .0165) for i in range(11)]; s.add(v, [(i, i + 1, i + 12, i + 11) for i in range(10)], '6f7a55', METAL, smooth=True)
+    for q in (-1, 1): s.sheet([(x - cos(pi * i / 10) * .0078, sin(pi * i / 10) * .0088, q * .0166) for i in range(11)], [tuple(range(11))], '8a9468', METAL, (0, 0, q))
+    s.box(x, 0, .017, .0036, .0062, .0006, DARK, PLAIN); s.box(x, -.012, 0, .0165, .0122, .0345, '9b9a93', PLASTER)
+flag(s, .0285, 0, .0165, .026, '3f6d9a'); s.box(-.0295, -.006, .008, .0052, .0195, .0052, '7d6a4a', WOOD); s.box(-.0295, .0135, .008, .0075, .0044, .0075, '6f7a55', METAL)
+s = new("Barracks_e")  # low armour, a mast and lit doors
+s.lathe(0, -.012, 0, [(.0285, 0), (.0275, .0125), (.0185, .021), (.0004, .0238)], '56606a', METAL, 8, smooth=False)
+for i in range(4): a = pi / 4 + pi / 2 * i; s.box(cos(a) * .0222, .001, sin(a) * .0222, .0042, .0072, .0085, '3c444c', METAL, yaw=-a); s.box(cos(a) * .0246, .0015, sin(a) * .0246, .0006, .0052, .0058, 'ff7a4a', GLOW, yaw=-a)
+s.cyl(0, .011, 0, .0062, .0052, '7a858e', METAL, 8); s.rod((0, .016, 0), (0, .042, 0), .0008, 'c9cecd', METAL, n=6); s.lathe(0, .029, 0, [(.0004, 0), (.0042, .0016), (.0046, .0022)], 'c9cecd', METAL, 12); s.blob(0, .0425, 0, .0011, 'ff5a4a', GLOW, 1, 7)
+
+s = new("Smelter_a")  # two shaft furnaces with bellows, charcoal and ingots
+for x, z, k_ in ((-.0095, -.004, 1), (.0095, -.0065, .85)):
+    with s.push(x, 0, z, 0, k_): s.lathe(0, -.006, 0, [(.0088, 0), (.0082, .012), (.0052, .0225), (.0044, .0285)], 'a8623c', PLASTER, 14); s.cyl(0, .0222, 0, .0036, .0006, 'ff9a3c', GLOW, 12); s.box(0, 0, .0076, .0044, .0048, .0016, 'ff7a24', GLOW); [s.box(q * .0034, 0, .0082, .0016, .0062, .0016, '7d4a30', PLASTER) for q in (-1, 1)]; s.blob(0, .0015, .0145, .0032, '6b4f35', FUR, .7, 8); s.rod((0, .0015, .0095), (0, .0015, .0125), .0009, BARK, WOOD, n=5)
+s.lathe(.0015, -.002, .0185, [(.0075, 0), (.0045, .0042), (.0004, .0062)], '2c2622', EARTH, 10); [s.box(.0145 + .0002 * i, .0002 + .0014 * (i // 3), .0125 + .003 * (i % 3), .0052, .0012, .0022, 'c98a3c', METAL) for i in range(6)]
+for x in (-.0195, .0195): s.rod((x, -.006, -.014), (x, .0245, -.014), .0009, BARK, WOOD, n=5); s.rod((x, -.006, .006), (x, .0285, .006), .0009, BARK, WOOD, n=5)
+s.add([(-.0215, .0235, -.0165), (.0215, .0235, -.0165), (.0215, .029, .0002), (-.0215, .029, .0002)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'a08a50', THATCH, sheet=True)
+s = new("Smelter_d")  # a furnace of steel with its skip hoist and stack
+s.box(0, -.014, 0, .046, .0265, .026, '8a5644', FACADE); s.lathe(-.0095, .0095, 0, [(.0088, 0), (.0102, .0085), (.0062, .0255), (.0046, .034)], '6a6f72', METAL, 16); s.rod((.0145, .0065, 0), (-.0085, .044, 0), .0016, '4a5054', METAL, n=6); s.cyl(.0175, -.01, -.0085, .0034, .0685, 'a5644c', STONE, 14, .0024); s.cyl(.0175, .0565, -.0085, .0027, .0016, 'e6dcc6', STONE, 14); s.box(-.0095, 0, .0133, .0082, .0082, .0008, 'ff7a24', GLOW); s.box(.0095, 0, .0133, .0082, .0092, .0008, DARK, GLASS)
 
 if __name__ == "__main__":
     print(len(S), "models", sum(s.tris() for s in S), "triangles")

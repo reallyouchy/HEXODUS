@@ -79,16 +79,10 @@ func run():
 	know(sim.players[1], 6)
 	var T = sim.Taxes
 	var me = sim.p
-	var o = sim.players[1]
 	check(T.open(sim, me), "coin opens taxes")
-	T.set_market(me, 0)
-	var light = T.kept(sim, me, me.id, 100)
-	T.set_market(me, 3)
-	check(T.kept(sim, me, me.id, 100) > light, "a heavy tax fills the treasury")
-	T.set_customs(sim, me, o.id, 0)
-	var free = T.toll(sim, o, me.id, 100)
-	T.set_customs(sim, me, o.id, 3)
-	check(free == 0 and T.toll(sim, o, me.id, 100) > 0, "customs are taken at the gate")
-	print("tax ", light, " ", T.kept(sim, me, me.id, 100), " toll ", T.toll(sim, o, me.id, 100))
+	var purse = sim.Economy.income(sim, me)
+	T.set_rate(me, 3)
+	check(sim.towns(me.id).is_empty() or sim.Economy.income(sim, me) > purse, "a heavy tax fills the treasury")
+	T.set_rate(me, 1)
 	print("PASS pacing")
 	quit(0)

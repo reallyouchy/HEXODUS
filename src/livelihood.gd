@@ -11,7 +11,7 @@ const DATA = {
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 6, "rest": 12.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
- "crowd": 7.0, "water": 4.0, "cohort": 2.2, "ration": 2.0,
+ "crowd": 7.0, "water": 4.0, "cohort": 1.05, "ration": 2.0,
  "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
  "depletion": 0.014, "fallow": 0.021, "rotation": 0.015,
  "game": 0.13, "fish": 0.21, "catch": 0.17, "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
@@ -41,6 +41,7 @@ static func rates(sim, c, net):
  var urban = minf(1.0, c.pop / DATA.urban_scale)
  var births = DATA.birth + diet * DATA.birth_diet + care * DATA.birth_care + water * DATA.birth_water - f.age * DATA.modern - urban * DATA.urban - crowd * DATA.birth_crowd
  var deaths = DATA.death + DATA.crowd * crowd - care * DATA.health - DATA.medicine * sanitation - water * DATA.water - minf(0.0, diet) * DATA.hunger
+ births += (sim.society.happiness(sim, c) - 50) * 0.08 + sim.Taxes.births(sim, f)
  return [maxf(DATA.min_birth, births), maxf(DATA.min_death, deaths)]
 
 static func demographics(sim, c, net):

@@ -42,7 +42,7 @@ func city(pop):
 		c.census = pop
 		c.roving = false
 		c.first_age = 0
-		c.built += ["Library", "Market", "Granary"]
+		c.built += ["Library", "Market", "Granary"] + (Array(OS.get_environment("BUILT").split(",")) if OS.get_environment("BUILT") else [])
 		c.land = w.patch(c.at, 2)
 		sim.claim_land()
 		sim.refresh_vision(sim.p)
@@ -52,6 +52,9 @@ func level_land(w, i): return w.patch(i, 1).filter(func(j): return w.tiles[j].ki
 func run():
 	if OS.get_environment("PART") == "borders":
 		await frontier()
+		return
+	if OS.get_environment("PART") == "systems":
+		await systems()
 		return
 	if OS.get_environment("PART") == "ui":
 		await screens()
@@ -73,6 +76,7 @@ func run():
 		app.g.focus(c.at, true)
 		app.g.distance = float(OS.get_environment("FAR")) if OS.get_environment("FAR") else 4.0
 		app.g.range_now = app.g.distance
+		if OS.get_environment("NIGHT"): app.g.night_override = float(OS.get_environment("NIGHT"))
 		await settled_view(app.g)
 		app.hud.visible = false
 		app.atlas.visible = false
@@ -165,4 +169,88 @@ func frontier():
 		await settled_view(app.g)
 		app.select(-1, false)
 		await shot("frontier-%d" % int(far_), 20)
+	quit(0)
+
+## The pictures of the systems pass: settling lens, attack preview, broken works, repairs, taxes and traditions.
+func systems():
+	await begin()
+	var sim = app.sim
+	var c = city(9)
+	var w = sim.world
+	know(sim.p, 5)
+	c.built += ["City walls", "Workshop", "Barracks"]
+	c.armor = sim.armor_max(c)
+	sim.p.stock.Gold = 400
+	var open_ = w.patch(c.at, 2).filter(func(i): return i != c.at and not w.tiles[i].water and w.tiles[i].kind == "Plains" and not w.tiles[i].has("urban"))
+	for n in mini(5, open_.size()): w.tiles[open_[n]].improvement = ["Farm", "Farm", "Quarry", "Farm", "Pasture"][n]
+	var band = open_[-1]
+	sim.spawn(0, "Settler", band)
+	sim.refresh_vision(sim.p)
+	for i in w.patch(c.at, 9): sim.p.seen[i] = true
+	sim.claim_land()
+	app.update_map(true)
+	app.g.focus(band, true)
+	var view = func(far):
+		app.g.distance = far
+		app.g.range_now = far
+	view.call(8.5)
+	await settled_view(app.g)
+	app.focus_unit(sim.unit_at(band)) if app.has_method("focus_unit") else null
+	view.call(8.5)
+	app.rebuild()
+	await shot("sys-1-settle", 40)
+	# A foe's walled city.
+	var foe = sim.players[1]
+	c.owner = 1
+	foe.age = 5
+	sim.p.war.append(1)
+	foe.war.append(0)
+	sim.units.clear()
+	sim.beasts.clear()
+	var from = open_[0]
+	for i in w.tiles[c.at].adj: if i in open_: from = i
+	var u = sim.spawn(0, "Catapult", from)
+	sim.spawn(0, "Spearmen", from)
+	sim.spawn(0, "Archers", from)
+	u.mp = 2
+	sim.claim_land()
+	sim.refresh_vision(sim.p)
+	app.update_map(true)
+	app.focus_unit(u)
+	app.g.focus(from, true)
+	view.call(4.2)
+	await settled_view(app.g)
+	for n in 90: await process_frame
+	var e = InputEventMouseMotion.new()
+	e.position = app.g.screen(c.at, 0.02)
+	e.global_position = e.position
+	root.push_input(e, true)
+	await shot("sys-2-attack", 12)
+	# Struck by disaster, then the orders to mend it.
+	c.owner = 0
+	sim.p.war.clear()
+	sim.units.clear()
+	for n in mini(4, open_.size()): sim.Instead.wreck(sim, open_[n])
+	for k in ["City walls", "Library", "Workshop"]: sim.Instead.damage(sim, c, k)
+	c.armor = 0
+	sim.p.stock.Wood = 60
+	sim.p.stock.Stone = 60
+	sim.claim_land()
+	sim.refresh_vision(sim.p)
+	app.update_map(true)
+	app.select(-1, false)
+	app.g.focus(c.at, true)
+	view.call(3.6)
+	await settled_view(app.g)
+	await shot("sys-3-broken", 20)
+	app.select(c.at)
+	app.city_tab = "Production"
+	app.rebuild()
+	await shot("sys-4-repair", 20)
+	app.select(-1, false)
+	know(sim.p, 8)
+	app.open("Economy")
+	await shot("sys-5-economy", 20)
+	app.open("Culture")
+	await shot("sys-6-traditions", 20)
 	quit(0)

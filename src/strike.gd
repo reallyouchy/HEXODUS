@@ -200,14 +200,11 @@ static func wreck(sim, id):
  var t = sim.world.tiles[id]
  var what = works_at(sim, id)
  sim.Strata.blame(sim, id, "bombed into rubble")
- if t.improvement: t.improvement = ""
+ if t.improvement: sim.Instead.wreck(sim, id)
  elif t.get("building", ""):
-  t.erase("building")
   for c in sim.cities:
    if c.get("sites", {}).get(what, -1) == id:
-    c.built.erase(what)
-    c.sites.erase(what)
-    c.get("desks", {}).erase(what)
+    sim.Instead.damage(sim, c, what)
  elif what:
   if what in ["Power lines", "Water main"]: t.erase("cable" if what == "Power lines" else "pipe")
   else: t.road = "Trail"
@@ -243,9 +240,7 @@ static func blast(sim, u, id, far = 1):
    if k in sim.WONDERS: continue
    var site = c.get("sites", {}).get(k, -1)
    if site in ring or (struck and site < 0):
-    c.built.erase(k)
-    c.get("sites", {}).erase(k)
-    c.get("desks", {}).erase(k)
+    sim.Instead.damage(sim, c, k)
   if not struck: continue
   hurt[c.owner] = true
   var center = c.at == id
@@ -265,8 +260,7 @@ static func blast(sim, u, id, far = 1):
  for i in ring:
   var t = sim.world.tiles[i]
   if t.owner >= 0: hurt[t.owner] = true
-  t.improvement = ""
-  t.erase("building")
+  sim.Instead.wreck(sim, i)
   t.road = ""
   t.erase("cable")
   t.erase("pipe")

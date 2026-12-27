@@ -64,7 +64,6 @@ const UNITS = {
 "Heavy slingers": "Balearic slingers cast their shot in lead, sometimes with an insult moulded into it.",
 "Battering ram": "A tree trunk with an iron head, swung by men under a wet roof.",
 "Outriders": "They rode a day ahead of the army and came back with what it needed to know.",
-"Shieldmen": "Shoulder to shoulder with the rims overlapping: slow to move, and slower to die.",
 "Mounted crossbowmen": "They spanned the bow with a belt hook, in the saddle, and never waited for the answer.",
 "Arbalest crew": "A bow of steel on a stand, a windlass to draw it, and a painted board to hide behind.",
 "Handgunners": "A bronze tube on a pole, a hot wire, and no knight was safe from a farmer again.",
@@ -409,7 +408,7 @@ const INFRA = {
 "Road": "The Romans laid eighty thousand kilometres, and some still carry traffic.",
 "Railroad": "It made a week into an afternoon."}
 const RES = {
-"Crabs": "Caught in pots of willow and wire on every shelf of the world, and never twice the same way.", "Dyes": "Twelve thousand sea snails gave enough purple for the hem of one robe. Whole beaches at Tyre are still made of their shells.", "Sea turtles": "They cross oceans to lay on the beach where they hatched, as they have for a hundred million years.",
+"Lobsters": "Once fed to prisoners in New England, later the price of a week's wages.", "Crabs": "Caught in pots of willow and wire on every shelf of the world, and never twice the same way.", "Dyes": "Twelve thousand sea snails gave enough purple for the hem of one robe. Whole beaches at Tyre are still made of their shells.", "Sea turtles": "They cross oceans to lay on the beach where they hatched, as they have for a hundred million years.",
 "Camels": "They drink a hundred litres at once and then carry a town's trade over the sand for a week.", "Llamas": "The only pack animal of the Andes: sure-footed, woolly and easily offended.", "Ivory": "Carved since the ice age. The trade in it emptied whole countries of elephants.",
 "Silk": "One cocoon is a single thread a kilometre long. China kept the secret for three thousand years.", "Incense": "Tears of gum from thorny trees in Oman and Somalia, burnt before every god at once.",
 "Obsidian": "Volcanic glass that breaks to an edge finer than steel. The first long trade routes carried it.", "Amber": "Resin of forests forty million years gone, sometimes with a fly inside.", "Meteorite": "Iron from the sky. Tutankhamun's dagger was made of it, long before anyone smelted ore.",

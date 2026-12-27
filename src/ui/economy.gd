@@ -10,13 +10,10 @@ static func show(app):
  if at == 0: return barter(app)
  # The window is only as tall as this kind of economy needs.
  var bank = sim.has("Banking")
- var tall = 532 if bank else 420
+ var tall = 580 if bank else 420
  var d = app.frame("Economy", 1240, 204 + tall)
  var rise = p.get("inflation", 0.0)
  now_and_next(app, d, at, 1192)
- var T = sim.Taxes
- var taxed = ui.btn(d, "Trade taxes", 660, 106, 200, 38, app.open.bind("Taxes"), 1, "Market tax %s, and customs for each people. %d gold of customs in 20 turns" % [T.MARKET[T.market(p)][0].to_lower(), T.taken(p, "customs")], 16)
- taxed.name = "TradeTaxes"
  # Prices.
  var left = ui.panel(d, 24, 180, 392, tall, ui.BLUE, ui.LINE, 5, false)
  ui.txt(left, "PRICES", 16, 8, 200, 22, 13, ui.GOLD)
@@ -43,7 +40,20 @@ static func show(app):
  ui.txt(mid, "%d gold" % p.stock.Gold, 16, 28, 200, 36, 25, ui.PALE, true)
  ui.txt(mid, "%+d a turn" % (E.income(sim, p) + int(sim.Money.flow(sim, p))), 220, 34, 156, 26, 16, ui.SEA, false, 2)
  ui.rule(mid, 16, 74, 360)
- y = 82
+ # What the people pay at home.
+ var T = sim.Taxes
+ var due = T.rate(p)
+ ui.txt(mid, "DOMESTIC TAX", 16, 82, 200, 22, 13, ui.GOLD)
+ ui.txt(mid, "%+d gold a turn" % T.total(sim, p), 216, 82, 160, 22, 13, ui.SEA, false, 2)
+ for j in T.RATES.size():
+  var set_to = func():
+   T.set_rate(p, j)
+   app.sfx("gavel")
+   app.rebuild()
+  ui.btn(mid, T.RATES[j][0], 16 + j * 91, 106, 87, 34, set_to, 3 if due == j else 0, T.words(j), 14).name = "Tax%d" % j
+ ui.fit(ui.txt(mid, T.words(due), 16, 143, 360, 20, 12, ui.MUTED), 360)
+ ui.rule(mid, 16, 168, 360)
+ y = 176
  if bank:
   y = deposit_box(app, mid, 16, y, 360) + 12
   ui.rule(mid, 16, y, 360)
@@ -51,10 +61,10 @@ static func show(app):
   y += 34
   for k in E.STANCES:
    var on = p.get("stance", "Steady") == k
-   var b = ui.btn(mid, "", 16, y, 360, 46, func(): E.lean(sim, p, k); app.sfx("gavel"); app.rebuild(), 3 if on else 0, "")
+   var b = ui.btn(mid, "", 16, y, 360, 43, func(): E.lean(sim, p, k); app.sfx("gavel"); app.rebuild(), 3 if on else 0, "")
    ui.txt(b, k, 12, 2, 336, 24, 16, ui.PALE, true)
-   ui.txt(b, E.STANCES[k][2], 12, 23, 336, 20, 12, ui.MUTED)
-   y += 51
+   ui.txt(b, E.STANCES[k][2], 12, 21, 336, 20, 12, ui.MUTED)
+   y += 46
   y += 14
  # The coins this people can deal in, once they are known.
  var coins = []

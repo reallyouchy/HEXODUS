@@ -58,15 +58,16 @@ static func preview(sim, u, d):
  elif d.owner < sim.players.size():
   var other = sim.players[d.owner]
   if gold and sim.has("Currency", other):
-   var worth = value(sim, f, from, d, d.path, false)
-   var duty = sim.Taxes.toll(sim, f, d.owner, worth)
-   out.theirs = maxi(1, int(worth * 0.35)) + duty
-   if duty: out.notes.append("They keep %d gold of each trip as customs" % duty)
+   var worth = value(sim, f, from, d, d.path)
+   out.theirs = maxi(1, int(worth * 0.35))
   for k in sim.lore.order:
    if k in f.tech or k not in other.tech or not sim.lore.nodes[k].needs.all(func(x): return x in f.tech): continue
    out.ideas = k
    break
-  out.notes.append("%+d relations and some of your culture there with every visit" % sim.Taxes.welcome(sim, other, f.id))
+  out.notes.append("+2 relations and some of your culture there with every visit")
+  if d.city:
+   var new = sim.luxuries(d.city).filter(func(k): return k not in fineries(sim, from))
+   if new: out.notes.append("Shares " + ", ".join(new).to_lower())
   if f.faith and sim.faithful(from): out.notes.append("Spreads " + f.faith)
  else: out.notes.append("+2 relations with every visit")
  return out
@@ -111,8 +112,7 @@ static func targets(sim, u):
  return out
 
 ## Gold a full round trip earns. Longer roads pay more in all, and better roads bring the money home sooner.
-## With `after`, what is left of it for this people's treasury once both sides have had their taxes.
-static func value(sim, f, from, d, path, after = true):
+static func value(sim, f, from, d, path):
  var near_goods = sim.goods_near(from)
  var theirs = sim.goods_near(d.city) if d.city else {"Furs": true}
  var lacking = theirs.keys().filter(func(k): return not near_goods.has(k)).size()
@@ -122,17 +122,19 @@ static func value(sim, f, from, d, path, after = true):
  # Members of the council keep their best terms for one another.
  var out = sim.congress.get("out", {})
  if d.owner != f.id and d.owner < sim.players.size() and out.has(f.id) != out.has(d.owner): per = int(per * (0.5 if "Expelled" in [out.get(f.id, {}).get("why", ""), out.get(d.owner, {}).get("why", "")] else 0.75))
- # Fine things fill the purse: each luxury either city works, and more again for what the other has never seen.
+ # Fine things fill the purse: every different luxury the two cities work adds an eighth.
  var ours = sim.luxuries(from)
  var fine = sim.luxuries(d.city) if d.city else []
- per += 2 * ours.size() + fine.size() + 2 * ours.filter(func(k): return k not in fine).size()
+ var kinds = ours.duplicate()
+ for k in fine: if k not in kinds: kinds.append(k)
+ per = ceili(per * (1.0 + 0.12 * kinds.size()))
  if d.owner == f.id: per = maxi(1, int(per * 0.5))
  else:
   if sim.has_accord(f.id, d.owner, "Trade pact"): per = int(per * 1.5)
   if d.owner < sim.players.size(): per = int(per * clampf(sim.Money.cross(f, sim.players[d.owner]), 0.7, 1.5))
  if sim.Money.boon(f, "Trade coin"): per = ceili(per * 1.2)
  if d.owner < sim.players.size() and sim.Ledger.member(sim, f) and sim.Ledger.member(sim, sim.players[d.owner]): per = ceili(per * 1.1)
- return sim.Taxes.kept(sim, f, d.owner, maxi(2, roundi(per * (path.size() - 1) * 0.42))) if after else maxi(2, roundi(per * (path.size() - 1) * 0.42))
+ return maxi(2, roundi(per * (path.size() - 1) * 0.42))
 
 static func money(sim, f):
  var k = "Barter"
@@ -170,12 +172,12 @@ static func cancel(sim, u, why = ""):
  u.erase("trade")
  sync(sim)
 
-## Break every route between two peoples; with b below zero, every foreign route of a and to a.
+## Halt every route between two peoples until the way is open again; with b below zero, every foreign route of a and to a.
 static func sever(sim, a, b):
  for u in sim.units:
   if not u.has("trade") or u.trade.owner == u.owner: continue
   var pair = [u.owner, u.trade.owner]
-  if a in pair and (b < 0 or b in pair): cancel(sim, u, "the border closed")
+  if a in pair and (b < 0 or b in pair): u.trade.held = true
  sync(sim)
 
 ## Abroad, take aboard what this people has most of and the other has least of. At home, carry food from the
@@ -228,7 +230,7 @@ static func mingle(sim, f, from, d):
   if d.owner >= sim.players.size(): f.opinion[d.owner] += 2
   return ""
  var other = sim.players[d.owner]
- f.opinion[other.id] += sim.Taxes.welcome(sim, other, f.id)
+ f.opinion[other.id] += 2
  other.opinion[f.id] += 2
  var c = d.city
  for pair in [[f, from, other, c], [other, c, f, from]]:
@@ -250,8 +252,16 @@ static func advance(sim, u):
  var from = sim.city_at(tr.from)
  if from == null or from.owner != u.owner: return cancel(sim, u, "its home city is lost")
  var d = stop(sim, tr.to)
- if d == null or d.owner != tr.owner: return cancel(sim, u, "the far city changed hands")
- if closed(sim, u.owner, d.owner): return cancel(sim, u, "the border closed")
+ if d == null: return cancel(sim, u, "the far market is gone")
+ # A merchant keeps to the route until told otherwise: new rulers are new customers, and a closed border is waited out.
+ if d.owner != tr.owner:
+  tr.owner = d.owner
+  sync(sim)
+ if closed(sim, u.owner, d.owner):
+  if not tr.held: sim.log_event(f.id, "The merchant from %s waits for the way to %s to open" % [tr.a, tr.b])
+  tr.held = true
+  u.mp = 0
+  return
  var left = float(sim.pace(u))
  tr.held = false
  while left > 0.0 and u.has("trade"):
@@ -289,15 +299,11 @@ static func arrive(sim, f, u, from, d):
   tr.got = tr.cargo.duplicate()
   if sim.has("Currency", f):
    var lane = sim.lane_path(from, d)
-   var worth = value(sim, f, from, d, lane if lane else tr.path, false)
-   tr.purse = sim.Taxes.kept(sim, f, d.owner, worth)
+   var worth = value(sim, f, from, d, lane if lane else tr.path)
+   tr.purse = worth
    if d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]):
     var host = sim.players[d.owner]
-    var duty = sim.Taxes.toll(sim, f, d.owner, worth)
-    host.stock.Gold += maxi(1, int(worth * 0.35)) + duty
-    if duty:
-     sim.Taxes.note(host, "customs", duty)
-     sim.Taxes.note(f, "abroad", duty)
+    host.stock.Gold += maxi(1, int(worth * 0.35))
   tr.word = mingle(sim, f, from, d)
   tr.out = false
   var back = sim.lane_path(d, from)
@@ -360,19 +366,49 @@ static func pillage(sim, u, prey):
 
 ## Partners and lanes follow from the merchants now on the road.
 static func sync(sim):
+ sim.trade_web = {}
  for f in sim.players: f.routes = []
  for f in sim.players:
   f.lanes = []
   for u in sim.units:
    if u.owner != f.id or not u.has("trade"): continue
    var tr = u.trade
-   if tr.owner != f.id:
+   if tr.owner != f.id and not closed(sim, f.id, tr.owner):
     if tr.owner not in f.routes: f.routes.append(tr.owner)
     if tr.owner < sim.players.size() and f.id not in sim.players[tr.owner].routes: sim.players[tr.owner].routes.append(f.id)
    var from = sim.city_at(tr.from)
    var d = stop(sim, tr.to)
    var worth = value(sim, f, from, d, tr.path) if from and d and sim.has("Currency", f) else 0
    f.lanes.append({"a": tr.a, "b": tr.b, "partner": tr.owner, "path": tr.path, "sea": tr.path.any(func(i): return sim.world.tiles[i].water), "gold": worth, "raided": tr.held, "uid": u.uid, "out": tr.out, "trips": tr.trips})
+
+## Every luxury the people of a city enjoy: what it works itself, and what comes along the routes from every city it is
+## joined to, near or far.
+static func fineries(sim, c):
+ var key = [sim.turn, sim.cities.size()]
+ if sim.trade_web.get("key") != key: sim.trade_web = {"key": key, "roads": {}, "at": {}}
+ var web = sim.trade_web
+ if web.roads.is_empty():
+  web.roads[-1] = []
+  for u in sim.units:
+   if not u.has("trade") or u.trade.held or closed(sim, u.owner, u.trade.owner): continue
+   for pair in [[u.trade.from, u.trade.to], [u.trade.to, u.trade.from]]:
+    if not web.roads.has(pair[0]): web.roads[pair[0]] = []
+    web.roads[pair[0]].append(pair[1])
+ var out = sim.luxuries(c)
+ if not web.roads.has(c.at): return out
+ if not web.at.has(c.at):
+  var met = [c.at]
+  var far = []
+  var n = 0
+  while n < met.size():
+   for at in web.roads.get(met[n], []): if at not in met: met.append(at)
+   n += 1
+  for at in met.slice(1):
+   var other = sim.city_at(at)
+   if other: for k in sim.luxuries(other): if k not in far: far.append(k)
+  web.at[c.at] = far
+ for k in web.at[c.at]: if k not in out: out.append(k)
+ return out
 
 static func ai_route(sim, u):
  var f = sim.players[u.owner]

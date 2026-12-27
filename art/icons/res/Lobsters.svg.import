@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmeg50hxtg7if"
-path="res://.godot/imported/shieldmen.svg-5e6acc978e79e3fcf4b2bc2d0d646a06.ctex"
+uid="uid://dfv2862iivve3"
+path="res://.godot/imported/Lobsters.svg-b8335b9fd965b7a62d84d48226e9f33c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/production/shieldmen.svg"
-dest_files=["res://.godot/imported/shieldmen.svg-5e6acc978e79e3fcf4b2bc2d0d646a06.ctex"]
+source_file="res://art/icons/res/Lobsters.svg"
+dest_files=["res://.godot/imported/Lobsters.svg-b8335b9fd965b7a62d84d48226e9f33c.ctex"]
 
 [params]
 

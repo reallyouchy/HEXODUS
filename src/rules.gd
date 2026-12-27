@@ -262,7 +262,6 @@ const UNITS = {
 "Boarding galley": ["Sailing", 15, 19, 1, 4, "Wood", "Ship", "Sea"],
 "Battering ram": ["Engineering", 20, 24, 1, 2, "Wood", "Catapult", "Siege"],
 "Outriders": ["Stirrup", 18, 22, 1, 6, "Wood", "Horseman", "Land"],
-"Shieldmen": ["Machines", 20, 29, 1, 2, "Iron", "Soldier", "Land"],
 "Mounted crossbowmen": ["Architecture", 27, 30, 2, 4, "Iron", "MountedBow", "Land"],
 "Arbalest crew": ["Architecture", 28, 35, 3, 1, "Wood", "Archer", "Land"],
 "Handgunners": ["Gunpowder", 26, 38, 2, 2, "Bronze", "Soldier", "Land"],

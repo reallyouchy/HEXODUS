@@ -3669,6 +3669,7 @@ func stacks():
   actors.get_parent().add_child(smokes)
  for n in smokes.get_children(): n.queue_free()
  if quality == 0 or title: return
+ smoulder()
  for c in sim.cities:
   if remembered(c.at) or scape.age_of(c.owner) != 10 or not scape.cache.has(c.at): continue
   var left = 14
@@ -3685,6 +3686,20 @@ func stacks():
     smoke.cast_shadow = 0
     smokes.add_child(smoke)
     smoke.transform = Transform3D(pose(at.normalized()), at + at.normalized() * 0.113 * cell_scale())
+
+## Smoke over whatever was struck down in the last few turns.
+func smoulder():
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  if not (t.get("broken", "") or t.get("ruined", false)) or t.water or remembered(i): continue
+  var at = place(i)
+  var smoke = MeshInstance3D.new()
+  smoke.mesh = QuadMesh.new()
+  smoke.mesh.size = Vector2(0.2, 0.3) * cell_scale()
+  smoke.material_override = soot_mat
+  smoke.cast_shadow = 0
+  smokes.add_child(smoke)
+  smoke.transform = Transform3D(pose(at.normalized()), at + at.normalized() * 0.13 * cell_scale())
 
 func refresh_units():
  for child in actors.get_children():
