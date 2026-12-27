@@ -1,62 +1,65 @@
 extends RefCounted
-## Great people. Each belongs to an age and can be earned only in the era that age is part of (ERAS in rules.gd). Each asks
-## for three deeds, finished in any order while that era lasts. Once all three are
-## done the people may claim them, or pass them on for gold and leave them to the rest of the world.
+## Great people and relics are quests. A people follows one great person and one relic at a time, both of its own choosing,
+## and may choose the next the moment one is done. Each quest has three steps of its own, finished in any order.
+## Great people belong to an age and answer only in the era that age is part of (ERAS in rules.gd). Once all three steps
+## are done the people may claim them, or pass them on for gold and leave them to the rest of the world.
+## Steps that begin with "acts" count from the day the quest is chosen.
 
 ## name: [the age they belong to, second deed, third deed]. The first deed is written in rules.gd.
 const PATH = {
-"Themistocles": [5, "coast:1", "tech:Masonry"], "Hannibal": [5, "army:5", "met:2"], "Khalid ibn al-Walid": [6, "tech:Horseriding", "army:6"], "al-Jazari": [7, "tech:Geometry", "build:Workshop"],
-"Marco Polo": [8, "met:4", "gold:200"], "Yi Sun-sin": [9, "coast:2", "tech:Gunpowder"], "James Watt": [10, "build:Workshop", "build:University"], "Horatio Nelson": [10, "win:6", "coast:3"],
-"Sacagawea": [10, "seen:45", "peace:1"], "Roald Amundsen": [11, "seen:70", "coast:2"], "Nelson Mandela": [11, "peace:1", "influence:220"], "Neil Armstrong": [11, "tech:Rocketry", "build:Laboratory"], "Mae Jemison": [11, "project:Spacewalk", "build:Hospital"],
-"Imhotep": [3, "build:Workshop", "acts:build:4"], "Enheduanna": [3, "acts:worship:1", "influence:12"], "Hatshepsut": [4, "gold:40", "people:10"], "Abraham": [4, "tech:Animal Husbandry", "acts:gather:12"],
-"Zoroaster": [4, "tech:Hierarchy", "influence:15"], "Pythia": [5, "tech:Calendar", "influence:20"], "Sappho": [5, "tech:Literature", "tech:Music"],
-"Laozi": [5, "tech:Writing", "peace:1"], "Mahavira": [5, "build:Garden", "peace:1"], "Buddha": [5, "tech:Philosophy", "health:60"], "Sun Tzu": [5, "army:4", "tech:Writing"],
-"Herodotus": [5, "met:3", "acts:battle:2"], "Homer": [5, "acts:voyage:3", "win:1"], "Archimedes": [5, "coast:1", "build:Library"], "Zhang Qian": [5, "seen:12", "tech:Horseriding"],
-"Jesus": [5, "towns:4", "build:Temple"], "Nagarjuna": [5, "tech:Philosophy", "build:Library"], "Mani": [6, "met:3", "tech:Paper"], "Hypatia": [6, "tech:Geometry", "tech:Philosophy"],
-"Muhammad": [6, "tech:Trade", "towns:4"], "Li Bai": [6, "tech:Literature", "influence:60"], "Adi Shankara": [6, "build:Temple", "towns:5"], "Murasaki Shikibu": [7, "tech:Writing", "build:Palace"],
-"Ibn Sina": [7, "tech:Medicine", "build:Library"], "Zhang Zeduan": [7, "tech:Paper", "people:40"], "Hildegard of Bingen": [8, "build:Temple", "tech:Music"], "Rumi": [7, "tech:Literature", "build:Temple"], "Dante Alighieri": [8, "tech:Theology", "tech:Literature"],
-"Ibn Battuta": [8, "met:4", "seen:30"], "Zheng He": [8, "tech:Compass", "coast:2"], "Kabir": [8, "tech:Literature", "build:Market"], "Joan of Arc": [8, "army:6", "build:City walls"],
-"Sandro Botticelli": [8, "gold:150", "influence:110"], "Leonardo da Vinci": [8, "tech:Anatomy", "build:Workshop"], "Nanak": [8, "towns:5", "peace:1"], "Michelangelo": [8, "build:Temple", "wonders:1"],
-"Magellan": [9, "coast:2", "seen:45"], "Martin Luther": [9, "build:Temple", "build:Library"], "Teresa of Ávila": [9, "build:Temple", "tech:Philosophy"], "Miguel de Cervantes": [9, "tech:Printing Press", "win:3"],
-"William Shakespeare": [9, "tech:Printing Press", "influence:150"], "Artemisia Gentileschi": [9, "tech:Painting", "influence:150"], "Rembrandt": [9, "gold:250", "build:Market"], "Johannes Vermeer": [9, "tech:Astronomy", "coast:1"],
-"Isaac Newton": [9, "build:University", "build:Observatory"], "Antonio Vivaldi": [9, "tech:Music", "coast:1"], "Johann Sebastian Bach": [9, "build:Temple", "tech:Music"], "Adam Smith": [10, "route:4", "gold:500"],
-"Wolfgang Amadeus Mozart": [9, "build:Theater", "build:Palace"], "Katsushika Hokusai": [10, "coast:2", "tech:Printing Press"], "Ludwig van Beethoven": [10, "build:Theater", "govern:1"], "Jane Austen": [10, "tech:Printing Press", "peace:1"],
-"Frédéric Chopin": [10, "build:Theater", "influence:180"], "Ada Lovelace": [10, "build:University", "tech:Scientific Method"], "Florence Nightingale": [10, "build:Hospital", "health:70"], "Leo Tolstoy": [10, "win:4", "people:90"],
-"Claude Monet": [10, "build:Garden", "build:Museum"], "Pyotr Ilyich Tchaikovsky": [10, "build:Theater", "influence:220"], "Vincent van Gogh": [10, "build:Museum", "acts:farm:12"], "Nikola Tesla": [10, "build:Factory", "build:University"],
-"Gustav Klimt": [10, "gold:600", "build:Museum"], "Claude Debussy": [10, "coast:2", "build:Theater"], "Scott Joplin": [10, "build:Theater", "tech:Mechanization"], "Marie Curie": [11, "build:Laboratory", "build:University"],
-"Mahatma Gandhi": [11, "peace:1", "influence:220"], "Frida Kahlo": [11, "tech:Photography", "influence:260"], "Katherine Johnson": [11, "build:University", "tech:Computers"], "Yuri Gagarin": [11, "tech:Rocketry", "tech:Aviation"],
-"Valentina Tereshkova": [11, "project:Spacewalk", "tech:Aviation"],
+"Shaman of Hilazon": [1, "tech:Animism", "acts:hunt:3"], "Shaman of Dürrenberg": [1, "tech:Domestication", "acts:gather:8"], "Mother of Çatalhöyük": [2, "tech:Pottery", "acts:farm:2"],
+"Themistocles": [5, "coast:1", "acts:battle:2"], "Hannibal": [5, "army:5", "acts:win:3"], "Khalid ibn al-Walid": [6, "tech:Horseriding", "acts:win:4"], "al-Jazari": [7, "tech:Geometry", "acts:build:5"],
+"Marco Polo": [8, "met:4", "acts:route:2"], "Yi Sun-sin": [9, "coast:2", "acts:voyage:8"], "James Watt": [10, "build:Workshop", "acts:build:6"], "Horatio Nelson": [10, "win:6", "acts:battle:5"],
+"Sacagawea": [10, "seen:45", "acts:chart:60"], "Roald Amundsen": [11, "seen:70", "acts:chart:90"], "Nelson Mandela": [11, "peace:1", "acts:deal:3"], "Neil Armstrong": [11, "tech:Rocketry", "acts:project:2"], "Mae Jemison": [11, "project:Spacewalk", "acts:learn:3"],
+"Imhotep": [3, "build:Workshop", "acts:build:4"], "Enheduanna": [3, "acts:worship:1", "influence:12"], "Hatshepsut": [4, "gold:40", "acts:voyage:4"], "Abraham": [4, "tech:Animal Husbandry", "acts:gather:12"],
+"Zoroaster": [4, "tech:Hierarchy", "acts:worship:2"], "Pythia": [5, "tech:Calendar", "acts:worship:3"], "Sappho": [5, "tech:Literature", "acts:culture:15"],
+"Laozi": [5, "tech:Writing", "acts:farm:4"], "Mahavira": [5, "build:Garden", "acts:grow:6"], "Buddha": [5, "tech:Philosophy", "acts:preach:1"], "Sun Tzu": [5, "army:4", "acts:train:3"],
+"Herodotus": [5, "met:3", "acts:battle:2"], "Homer": [5, "win:1", "acts:voyage:3"], "Archimedes": [5, "coast:1", "acts:learn:2"], "Zhang Qian": [5, "seen:12", "acts:chart:40"],
+"Jesus": [5, "towns:4", "acts:grow:8"], "Nagarjuna": [5, "tech:Philosophy", "acts:learn:3"], "Mani": [6, "met:3", "acts:trade:2"], "Hypatia": [6, "tech:Geometry", "acts:learn:2"],
+"Muhammad": [6, "tech:Trade", "acts:trade:3"], "Li Bai": [6, "tech:Literature", "acts:culture:30"], "Adi Shankara": [6, "build:Temple", "acts:preach:2"], "Murasaki Shikibu": [7, "tech:Writing", "acts:culture:40"],
+"Ibn Sina": [7, "tech:Medicine", "acts:grow:10"], "Zhang Zeduan": [7, "tech:Paper", "acts:build:4"], "Hildegard of Bingen": [8, "build:Temple", "acts:worship:4"], "Rumi": [7, "tech:Literature", "acts:deal:2"], "Dante Alighieri": [8, "tech:Theology", "acts:culture:50"],
+"Ibn Battuta": [8, "met:4", "acts:chart:50"], "Zheng He": [8, "tech:Compass", "acts:voyage:10"], "Kabir": [8, "tech:Literature", "acts:trade:4"], "Joan of Arc": [8, "army:6", "acts:win:3"],
+"Sandro Botticelli": [8, "gold:150", "acts:culture:60"], "Leonardo da Vinci": [8, "tech:Anatomy", "acts:learn:3"], "Nanak": [8, "towns:5", "acts:farm:6"], "Michelangelo": [8, "build:Temple", "acts:build:5"],
+"Magellan": [9, "coast:2", "acts:voyage:12"], "Martin Luther": [9, "build:Temple", "acts:preach:3"], "Teresa of Ávila": [9, "build:Temple", "acts:worship:4"], "Miguel de Cervantes": [9, "tech:Printing Press", "acts:battle:4"],
+"William Shakespeare": [9, "tech:Printing Press", "acts:culture:80"], "Artemisia Gentileschi": [9, "tech:Painting", "acts:culture:70"], "Rembrandt": [9, "gold:250", "acts:trade:5"], "Johannes Vermeer": [9, "tech:Astronomy", "acts:learn:2"],
+"Isaac Newton": [9, "build:University", "acts:learn:3"], "Antonio Vivaldi": [9, "tech:Music", "acts:farm:6"], "Johann Sebastian Bach": [9, "build:Temple", "acts:worship:5"], "Adam Smith": [10, "route:4", "acts:route:3"],
+"Wolfgang Amadeus Mozart": [9, "build:Theater", "acts:culture:90"], "Katsushika Hokusai": [10, "coast:2", "acts:voyage:8"], "Ludwig van Beethoven": [10, "build:Theater", "acts:win:3"], "Jane Austen": [10, "tech:Printing Press", "acts:grow:12"],
+"Frédéric Chopin": [10, "build:Theater", "acts:culture:100"], "Ada Lovelace": [10, "build:University", "acts:learn:3"], "Florence Nightingale": [10, "build:Hospital", "acts:battle:3"], "Leo Tolstoy": [10, "win:4", "acts:battle:6"],
+"Claude Monet": [10, "build:Garden", "acts:farm:8"], "Pyotr Ilyich Tchaikovsky": [10, "build:Theater", "acts:worship:5"], "Vincent van Gogh": [10, "build:Museum", "acts:farm:12"], "Nikola Tesla": [10, "build:Factory", "acts:build:8"],
+"Gustav Klimt": [10, "gold:600", "acts:trade:6"], "Claude Debussy": [10, "coast:2", "acts:voyage:6"], "Scott Joplin": [10, "build:Theater", "acts:grow:15"], "Marie Curie": [11, "build:Laboratory", "acts:learn:4"],
+"Mahatma Gandhi": [11, "peace:1", "acts:farm:8"], "Frida Kahlo": [11, "tech:Photography", "acts:culture:140"], "Katherine Johnson": [11, "build:University", "acts:project:1"], "Yuri Gagarin": [11, "tech:Rocketry", "acts:train:4"],
+"Valentina Tereshkova": [11, "project:Spacewalk", "acts:learn:2"],
 # From here on, deeds that begin with "sky" are counted beyond the home world, in heavens.gd.
-"Ines Okafor": [12, "tech:Engineered Biospheres", "build:Research lab"],
-"Tomas Reyk": [12, "sky:folk:4", "wonders:3"],
-"Suri Vale": [12, "influence:300", "sky:works:6"],
-"Bao Lindqvist": [12, "sky:kind:Orbital shipyard", "sky:energy:40"],
-"Mara Adeyemi": [12, "gold:600", "met:5"],
-"Brother Anselm Oyelaran": [12, "sky:raised:3", "peace:1"],
-"The Listener of the Belt": [12, "sky:kind:Orbital sanctum", "sky:folk:8"],
-"Leila Haddad": [12, "sky:places:3", "towns:8"],
-"Commodore Wren Castellan": [12, "sky:kind:Orbital battery", "army:8"],
-"Yuki Marsh": [12, "sky:fleet:2", "sky:energy:30"],
-"Oru-of-the-Ninth-Tide": [13, "sky:contacts:1", "build:Quantum lab"],
-"Hask Tel Vennor": [13, "sky:works:10", "sky:claims:2"],
-"Quill": [13, "sky:folk:20", "influence:600"],
-"Architect Dorn Uluru": [13, "sky:kind:Relay", "sky:claims:3"],
-"Zhi Marrow": [13, "gold:1500", "sky:contacts:1"],
-"Seer Amaranth": [13, "beliefs:1", "sky:claims:2"],
-"The Pilgrim Ndiaye": [13, "sky:stars:20", "sky:souls:3"],
-"Chancellor Ivo Strand": [13, "sky:claims:4", "influence:700"],
-"Fleetmother Krax": [13, "sky:claims:4", "sky:kind:Stellar shipyard"],
-"Pathfinder Senna Moreau": [13, "sky:kind:Relay", "sky:fleet:4"],
-"The Archivist": [14, "sky:kind:Filament gate", "sky:works:20"],
-"Sorrel of Two Suns": [14, "sky:charted:2", "sky:places:12"],
-"Echo Nine": [14, "sky:sway:60", "influence:1200"],
-"Vast Tamsin": [14, "sky:kind:Filament gate", "sky:claims:6"],
-"The House of Osei": [14, "gold:4000", "sky:charted:2"],
-"Last Prophet Ilhan": [14, "sky:souls:8", "sky:charted:1"],
-"The Quiet One": [14, "sky:charted:2", "sky:souls:6"],
-"Speaker Amina Rho": [14, "sky:sway:80", "sky:places:12"],
-"Lord Admiral Thessaly": [14, "sky:kind:Galactic shipyard", "sky:charted:2"],
-"Wayfarer Juno Bright": [14, "sky:stars:40", "sky:fleet:6"]}
+"Ines Okafor": [12, "tech:Engineered Biospheres", "acts:learn:3"],
+"Tomas Reyk": [12, "sky:folk:4", "acts:culture:160"],
+"Suri Vale": [12, "influence:300", "acts:culture:180"],
+"Bao Lindqvist": [12, "sky:kind:Orbital shipyard", "acts:build:8"],
+"Mara Adeyemi": [12, "gold:600", "acts:trade:8"],
+"Brother Anselm Oyelaran": [12, "sky:raised:3", "acts:preach:3"],
+"The Listener of the Belt": [12, "sky:kind:Orbital sanctum", "acts:worship:6"],
+"Leila Haddad": [12, "sky:places:3", "acts:grow:20"],
+"Commodore Wren Castellan": [12, "sky:kind:Orbital battery", "acts:train:5"],
+"Yuki Marsh": [12, "sky:fleet:2", "acts:project:2"],
+"Oru-of-the-Ninth-Tide": [13, "sky:contacts:1", "acts:learn:3"],
+"Hask Tel Vennor": [13, "sky:works:10", "acts:culture:220"],
+"Quill": [13, "sky:folk:20", "acts:worship:6"],
+"Architect Dorn Uluru": [13, "sky:kind:Relay", "acts:build:10"],
+"Zhi Marrow": [13, "gold:1500", "acts:deal:4"],
+"Seer Amaranth": [13, "beliefs:1", "acts:worship:5"],
+"The Pilgrim Ndiaye": [13, "sky:stars:20", "acts:preach:4"],
+"Chancellor Ivo Strand": [13, "sky:claims:4", "acts:deal:3"],
+"Fleetmother Krax": [13, "sky:claims:4", "acts:train:6"],
+"Pathfinder Senna Moreau": [13, "sky:kind:Relay", "acts:project:2"],
+"The Archivist": [14, "sky:kind:Filament gate", "acts:learn:3"],
+"Sorrel of Two Suns": [14, "sky:charted:2", "acts:culture:300"],
+"Echo Nine": [14, "sky:sway:60", "acts:culture:350"],
+"Vast Tamsin": [14, "sky:kind:Filament gate", "acts:build:12"],
+"The House of Osei": [14, "gold:4000", "acts:trade:10"],
+"Last Prophet Ilhan": [14, "sky:souls:8", "acts:preach:4"],
+"The Quiet One": [14, "sky:charted:2", "acts:worship:8"],
+"Speaker Amina Rho": [14, "sky:sway:80", "acts:deal:5"],
+"Lord Admiral Thessaly": [14, "sky:kind:Galactic shipyard", "acts:train:8"],
+"Wayfarer Juno Bright": [14, "sky:stars:40", "acts:project:3"]}
 
 static func age(k): return PATH[k][0] if PATH.has(k) else 0
 
@@ -96,40 +99,140 @@ static func words(code):
   "govern": return "Form a government"
   "health": return "A city with %s health" % n
   "holy": return "Hold your holy city"
-  "charges": return "Spread the faith %s times" % n
   "beliefs": return "Hold %s belief%s" % [n, "" if n == "1" else "s"]
   "acts":
-   var deed = {"build": "Finish %s works", "farm": "Raise %s improvements", "gather": "Gather materials %s times", "hunt": "Bring home game %s times", "battle": "Fight %s battles", "voyage": "Make %s voyages", "worship": "Hold %s act of worship", "trade": "Close %s trades"}
-   return deed.get(part[1], "%s deeds") % n
+   var one = n == "1"
+   match part[1]:
+    "build": return "Finish %s works" % n
+    "farm": return "Raise %s improvements" % n
+    "gather": return "Gather materials %s times" % n
+    "hunt": return "Bring home game %s times" % n
+    "battle": return "Fight %s battles" % n
+    "win": return "Win %s battles" % n
+    "voyage": return "Make %s voyages" % n
+    "worship": return "Hold %s ceremon%s" % [n, "y" if one else "ies"]
+    "trade": return "Bring %s merchants home" % n
+    "route": return "Open %s new trade routes" % n
+    "deal": return "Strike %s bargains with other peoples" % n
+    "learn": return "Make %s discoveries" % n
+    "chart": return "Chart %s new tiles" % n
+    "preach": return "Spread your faith %s" % ("once" if one else n + " times")
+    "train": return "Train %s units" % n
+    "culture": return "Gain %s culture" % n
+    "grow": return "Gain %s residents" % n
+    "project": return "Complete %s project%s" % [n, "" if one else "s"]
  return code
 
-## Which deeds a people has finished. A finished deed is kept even if its cause is later lost.
+## Which steps a people has finished. A finished step is kept even if its cause is later lost.
 static func progress(f, group, k):
  if not f.has(group): f[group] = {}
  if not f[group].has(k): f[group][k] = [false, false, false]
  return f[group][k]
 
-static func advance(sim, f, group, k, codes_, local, buildings):
- var done = progress(f, group, k)
- for i in 3: if not done[i] and sim.earned(codes_[i], local, buildings): done[i] = true
- return done.count(true) == 3
-
 static func peek(f, group, k): return f.get(group, {}).get(k, [false, false, false])
+
+# ---- quests
+
+const NAMES = {"deeds": "great person", "relic_deeds": "relic"}
+
+## What a people has done so far, of everything a step can count.
+static func done(sim, f, key):
+ match key:
+  "win": return f.victories
+  "learn": return f.tech.size()
+  "chart": return f.seen.size()
+  "culture": return int(f.get("heritage", 0.0))
+  "grow": return sim.towns(f.id).reduce(func(s, c): return s + c.pop, 0)
+ return f.get("acts", {}).get(key, 0)
+
+static func steps(sim, group, k): return codes(sim, k) if group == "deeds" else sim.Treasures.RELICS[k]
+static func quest(f, group): return f.get("quest", {}).get(group, {}).get("k", "")
+
+## Can this quest be chosen? The reason why not, or "".
+static func refuse(sim, f, group, k):
+ if sim.legends.has(k): return "%s belongs to %s" % [k, sim.label(sim.legends[k])] if sim.legends[k] >= 0 else "No longer to be had"
+ if group == "relic_deeds":
+  if not f.get("faith", ""): return "Found a religion first"
+  var seat = sim.holy_city(f.id)
+  return "" if seat != null and seat.owner == f.id else "Hold your holy city first"
+ if not of_time(sim, f, k): return "They belong to the %s Era" % sim.ERAS[sim.era_of(age(k))][0]
+ if k in f.get("passed", []): return "You let them go"
+ return "Only one prophet an era" if sim.Faiths.sated(sim, f, k) else ""
+
+static func choices(sim, f, group):
+ return (sim.PEOPLE if group == "deeds" else sim.Treasures.RELICS).keys().filter(func(k): return refuse(sim, f, group, k) == "")
+
+static func choose(sim, f, group, k):
+ var why = refuse(sim, f, group, k)
+ if why: return why
+ if quest(f, group) == k: return ""
+ if not f.has("quest"): f.quest = {}
+ var base = {}
+ for code in steps(sim, group, k): if code.begins_with("acts:"): base[code.get_slice(":", 1)] = done(sim, f, code.get_slice(":", 1))
+ f.quest[group] = {"k": k, "turn": sim.turn, "base": base}
+ return ""
+
+## How far a counted step has come: [done, asked for], or nothing for a step that is simply true or not.
+static func count(sim, f, group, code):
+ if not code.begins_with("acts:"): return []
+ var key = code.get_slice(":", 1)
+ var n = int(code.get_slice(":", 2))
+ return [clampi(done(sim, f, key) - f.quest[group].base.get(key, 0), 0, n), n]
+
+## Follow the chosen quest for one turn. Returns its name when all three steps are done.
+static func follow(sim, f, group, local, buildings):
+ var k = quest(f, group)
+ if not k: return ""
+ var why = refuse(sim, f, group, k)
+ if why:
+  if group == "relic_deeds" and not sim.legends.has(k): return ""
+  f.quest.erase(group)
+  sim.log_event(f.id, "The quest for %s is over   ·   %s" % [k, why])
+  return ""
+ var got = progress(f, group, k)
+ var list = steps(sim, group, k)
+ for i in 3:
+  if got[i]: continue
+  var c = count(sim, f, group, list[i])
+  if c[0] < c[1] if c else not sim.earned(list[i], local, buildings): continue
+  got[i] = true
+  if got.count(true) < 3: sim.log_event(f.id, "%s   ·   step %d of 3 done" % [k, got.count(true)])
+ if got.count(true) < 3: return ""
+ f.quest.erase(group)
+ return k
+
+## Computer-led peoples choose what they are nearest to, prophets first while their faith has room.
+static func choose_for(sim, f, group, local, buildings):
+ var now = f.get("quest", {}).get(group, {})
+ if now and sim.turn - now.turn < 30: return
+ var best = ""
+ var top = -1.0
+ for k in choices(sim, f, group):
+  if now and k == now.k: continue
+  var v = absi(hash([f.id, k, sim.turn])) % 100 / 100.0
+  for code in steps(sim, group, k):
+   # A people that has done a thing before is likely to do it again.
+   if code.begins_with("acts:"): v += 0.8 * int(f.get("acts", {}).get(code.get_slice(":", 1), int(code.get_slice(":", 1) in ["win", "learn", "chart", "culture", "grow"])) > 0)
+   elif sim.earned(code, local, buildings): v += 1.0
+  if group == "deeds" and sim.PEOPLE[k][0] == "Prophet": v += 1.0
+  if v > top:
+   top = v
+   best = k
+ if best: choose(sim, f, group, best)
 
 static func gift(f): return 40 + 25 * f.age
 
-## Once a turn: count deeds, and offer whoever has been earned.
+## Once a turn: follow the great person this people has chosen.
 static func turn(sim, f, local, buildings):
- for k in sim.PEOPLE:
-  if sim.legends.has(k) or k in f.get("passed", []) or not of_time(sim, f, k): continue
-  var ready = advance(sim, f, "deeds", k, codes(sim, k), local, buildings)
-  if not ready or sim.Faiths.sated(sim, f, k): continue
-  sim.legends[k] = f.id
-  if f.id < sim.humans:
-   if not f.has("claims"): f.claims = []
-   f.claims.append(k)
-   sim.log_event(f.id, "%s would join your people   ·   claim or pass" % k)
-  else: claim(sim, f, k)
+ if f.id >= sim.humans: choose_for(sim, f, "deeds", local, buildings)
+ var k = follow(sim, f, "deeds", local, buildings)
+ if not k: return
+ sim.legends[k] = f.id
+ if f.id < sim.humans:
+  if not f.has("claims"): f.claims = []
+  f.claims.append(k)
+  sim.log_event(f.id, "%s would join your people   ·   claim or pass" % k)
+ else: claim(sim, f, k)
 
 static func claim(sim, f, k):
  f.get("claims", []).erase(k)

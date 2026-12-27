@@ -161,7 +161,8 @@ static func establish(sim, u, at):
  if not f.has("roads_open"): f.roads_open = {}
  if not f.roads_open.has(d.at):
   f.roads_open[d.at] = sim.turn
-  sim.Gifts.event(sim, f, "route", from)
+  sim.act("route")
+ sim.Gifts.event(sim, f, "route", from)
  return ""
 
 static func cancel(sim, u, why = ""):

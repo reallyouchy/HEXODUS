@@ -1,6 +1,7 @@
 extends RefCounted
 ## Icon of every unit, building, wonder, sign and sacred site. Written by tools/production.py.
 const ICONS = {
+"Pilgrim roads": "../production/palmer", "Sacred harvest": "../production/wheat", "House of wisdom": "../production/scrolls", "House of mercy": "../production/heal", "Soldiers of light": "../production/sword", "Great awakening": "../production/horn", "World church": "../production/crown", "Kingdom of plenty": "../production/zion", "Cosmic order": "../production/heaven", "Universal kinship": "../production/alms", "Last crusade": "../production/halo", "Eternal peace": "../production/ahimsa", 
 "Colonial compact": "../production/council", "Commonwealth": "../production/forum", "Concord of minds": "../production/wisdom", "The Unity": "../production/halo", "Free ports": "../production/harbor", "Schools under glass": "../production/school", "Orbital drill": "../production/shield", "Oxygen rights": "../production/heal", "The long letters": "../production/quill", "Patron stars": "../production/masks", "War against silence": "../production/sword", "Filament tithe": "../production/tithe", "Shared memory": "../production/scrolls", "The common dream": "../production/moons",
 "Fire raiders": "../production/fire_raiders",
 "Explorer": "../production/compass", "Ranger": "../production/rifle", "Recon drones": "../production/drone", "Heavy chariot": "../production/chariot", "War galley": "../production/boarding_galley", "Carrack": "../production/caravel", "Fast attack craft": "../production/torpedo_boat",

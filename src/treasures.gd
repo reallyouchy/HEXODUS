@@ -109,11 +109,11 @@ static func finished(f):
 
 static func pilgrimage(sim, f, local, buildings):
  if not f.faith: return
- for k in RELICS:
-  if sim.legends.has(k): continue
-  if sim.Greats.advance(sim, f, "relic_deeds", k, RELICS[k], local, buildings):
-   finished(f).append(k)
-   acquire(sim, f, k, "Relic earned")
+ if f.id >= sim.humans: sim.Greats.choose_for(sim, f, "relic_deeds", local, buildings)
+ var k = sim.Greats.follow(sim, f, "relic_deeds", local, buildings)
+ if not k: return
+ finished(f).append(k)
+ acquire(sim, f, k, "Relic earned")
 
 static func acquire(sim, f, w, news):
  f.works.append(w)

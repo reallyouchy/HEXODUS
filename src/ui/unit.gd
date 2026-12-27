@@ -89,7 +89,7 @@ static func show(app):
   var other = pal if pal else sim.Siege.companion(sim, u)
   actions.append(["Combine", "Unlink" if pal else "Link units", app.link_unit, 3 if pal else 1, ("Travelling with " if pal else "Travel together with ") + sim.unit_name(other)])
  # Every servant of the faith can spread it, until its work is done.
- if sim.Faiths.preacher(sim, u) and sim.p.faith and (not u.has("person") or sim.Faiths.complete(sim.p)):
+ if sim.Faiths.preacher(sim, u) and sim.p.faith and (not u.has("person") or sim.Faiths.closed(sim, sim.p)):
   var town = sim.preach_target(u)
   var n = sim.Faiths.charges(sim, u)
   if u.has("person"): actions = actions.filter(func(e): return e[0] != "Ability")

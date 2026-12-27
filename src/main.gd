@@ -2349,7 +2349,9 @@ func pending():
  if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.has(sim.POLICIES[k][0])):out.append(["Review policies",key+"pol",open.bind("Government")])
  if sim.has("Language") and sim.trad_due(p) >= 0 and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
- if Faiths.prophet(sim, p) and not Faiths.complete(p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
+ for q in [["deeds", "person", "Seek a great person", "Legends"], ["relic_deeds", "relic", "Seek a relic", "Religion"]]:
+  if not sim.Greats.quest(p, q[0]) and not seen_todo.has(key + q[1]) and sim.towns(p.id) and sim.Greats.choices(sim, p, q[0]): out.append([q[2], key + q[1], func(): faith_tab = 1; open(q[3])])
+ if Faiths.prophet(sim, p) and not Faiths.closed(sim, p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
  if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
  if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
  if not seen_todo.has(key + "tech") and not sim.studying(p) and not ready_techs().is_empty(): out.append(["Choose tech", key + "tech", open.bind("Knowledge")])
@@ -2689,7 +2691,7 @@ func news(k):
    return not p.get("gov_offer", []).is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.has(sim.POLICIES[q][0])))
   "Culture": return sim.has("Language") and sim.trad_due(p) >= 0
   "Economy": return sim.Money.ready(sim, p) or sim.Ledger.ready(sim, p) or not p.get("crisis", {}).is_empty()
-  "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.complete(p)
+  "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.closed(sim, p)
   "Museum": return not p.works.is_empty() and sim.towns(p.id).any(func(c): return p.works.any(func(w): return sim.Treasures.fits(c, w)))
   "Environment": return sim.world.tiles.any(func(t): return t.owner == p.id and t.has("sinking"))
   "Legends": return news("Museum") or not p.people.is_empty() or not p.get("claims", []).is_empty()
@@ -3878,7 +3880,7 @@ func pass_person(k):
 
 func use_person(k):
  if sim.PEOPLE[k][0] == "Prophet":
-  if not Faiths.complete(sim.p): return open("Religion")
+  if not Faiths.closed(sim, sim.p): return open("Religion")
   if actor and actor.get("person", "") == k: return preach()
   for u in sim.troops(sim.active): if u.get("person", "") == k: return focus_unit(u)
   return
@@ -4000,39 +4002,46 @@ func faith_view():
  ui.txt(d, "BELIEFS   ·   %d OF %d" % [p.belief.size(), Faiths.LIMIT], 24, 454, 312, 24, 14, ui.GOLD)
  for i in Faiths.LIMIT:
   var held = p.belief[i] if i < p.belief.size() else ""
-  var box = ui.panel(d, 24, 480 + i * 74, 312, 69, ui.BLUE if held else ui.INK, ui.SEA if held else ui.LINE)
-  ui.icon(box, Emblems.of(held) if held else "Lock", 12, 17, 36, ui.GOLD if held else ui.MUTED)
-  ui.txt(box, held if held else "Tier %s   ·   awaits a prophet" % ["I", "II", "III"][i], 60, 5, 246, 24, 15, ui.PALE if held else ui.MUTED)
-  if held: ui.txt(box, Faiths.BELIEFS.get(held, [""])[0], 60, 28, 246, 38, 12, ui.MUTED, false, 0, true)
+  var box = ui.panel(d, 24, 480 + i * 46, 312, 42, ui.BLUE if held else ui.INK, ui.SEA if held else ui.LINE, 3, false)
+  box.mouse_filter = Control.MOUSE_FILTER_PASS
+  if held: box.tooltip_text = Faiths.BELIEFS.get(held, [""])[0]
+  ui.icon(box, Emblems.of(held) if held else "Lock", 10, 8, 26, ui.GOLD if held else ui.MUTED)
+  ui.txt(box, held if held else "Tier " + Faiths.TIERS[i], 48, 0, 258, 42, 15, ui.PALE if held else ui.MUTED)
  for j in 2: ui.btn(d, ["Beliefs", "Relics"][j], 356 + j * 146, 80, 138, 36, func(): faith_tab = j; rebuild(), 3 if faith_tab == j else 0, "", 16)
  if faith_tab == 1:
   relics(d)
   return
- var full = Faiths.complete(p)
+ var full = Faiths.closed(sim, p)
  var next = Faiths.next_tier(p)
- var note = "Your faith is complete. A people earns three great prophets and no more." if full else ("%s can add a belief of tier %s." % [who, ["I", "II", "III"][next - 1]] if who else "The next great prophet to join you adds a belief of tier %s." % ["I", "II", "III"][next - 1])
- ui.txt(d, note, 660, 84, 496, 32, 15 if note.length() < 74 else 13, ui.SEA if who and not full else ui.MUTED, false, 2)
- for i in 3:
-  var on = i + 1 == next and not full
-  ui.txt(d, "TIER %s   ·   %s" % [["I", "II", "III"][i], ["THE FOUNDER", "THE SECOND PROPHET", "THE THIRD PROPHET"][i]], 356 + i * 270, 122, 262, 24, 13, ui.GOLD if on or i < p.belief.size() else ui.MUTED)
-  rite_list(d, "reform%d" % i, 356 + i * 270, 148, 268, 500, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == i + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else (0 if on else 2)]), believe if who and on else Callable())
+ var note = full if full else ("%s can add a belief of tier %s" % [who, Faiths.TIERS[next - 1]] if who else "A great prophet brings the next belief   ·   one each era")
+ ui.txt(d, note, 660, 84, 496, 32, 15 if note.length() < 70 else 13, ui.SEA if who and not full else ui.MUTED, false, 2)
+ var shown = faith_tier if faith_tier >= 0 else next - 1
+ for i in Faiths.LIMIT: ui.btn(d, "Tier " + Faiths.TIERS[i], 356 + i * 160, 124, 154, 34, func(): faith_tier = i; rebuild(), 3 if i == shown else 0, "", 15)
+ var can = who and not full and shown == next - 1
+ rite_list(d, "reform%d" % shown, 356, 168, 800, 480, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == shown + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else 0]), believe if can else Callable())
  ui.txt(d, "Your holy city keeps relics earned by the faithful. Faith travels through nearby cities and trade routes%s." % (", and to alien peoples with trade and preachers" if sim.Heavens.away(sim, p) else ""), 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
 
-## Every relic and the task that earns it. Tasks can be finished in any order; the first people to finish one keeps the relic.
+## Every relic and its quest. One can be followed at a time; the first people to finish keeps the relic.
 var faith_tab = 0
+var faith_tier = -1
 func relics(d):
  var p = sim.p
  var T = sim.Treasures
  var done = T.finished(p)
- ui.txt(d, "%d of %d relics won   ·   three steps each, in any order" % [done.size(), T.RELICS.size()], 660, 84, 496, 32, 17, ui.GOLD, false, 2)
+ var now = sim.Greats.quest(p, "relic_deeds")
+ ui.txt(d, "%d of %d relics   ·   %s" % [done.size(), T.RELICS.size(), "your quest: " + now if now else "choose one to seek"], 660, 84, 496, 32, 16, ui.GOLD, false, 2)
  var keys = T.RELICS.keys()
+ var band = func(k): return 0 if k == now else (1 if not sim.legends.has(k) else (2 if sim.legends[k] == p.id else 3))
+ var place = {}
+ for k in keys: place[k] = band.call(k) * 100 + place.size()
+ keys.sort_custom(func(x, y): return place[x] < place[y])
  var a = ui.scroll(d, 356, 126, 800, 520, ceili(keys.size() / 2.0) * 172)
  keep_scroll(a)
  for j in keys.size():
   var k = keys[j]
   var owner = sim.legends.get(k, -1)
   var mine = owner == p.id
-  var b = ui.panel(a, j % 2 * 392, int(j / 2) * 172, 384, 164, ui.BLUE if mine or k not in done else ui.INK, ui.GOLD if mine else ui.LINE, 3, false)
+  var b = ui.panel(a, j % 2 * 392, int(j / 2) * 172, 384, 164, ui.BLUE if mine or k == now else ui.INK, ui.GOLD if mine or k == now else ui.LINE, 3, false)
   var pic = ui.put(b, TextureRect.new(), 10, 10, 144, 144)
   pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
   pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -4042,11 +4051,19 @@ func relics(d):
   b.tooltip_text = T.about(k)
   ui.fit(ui.txt(b, k, 166, 8, 210, 26, 16, ui.PALE, true, 0), 206)
   var got = sim.Greats.peek(p, "relic_deeds", k)
-  for s in 3: ui.fit(ui.txt(b, ("✓  " if got[s] or mine else "%d  " % (s + 1)) + sim.Greats.words(T.RELICS[k][s]), 166, 36 + s * 25, 210, 24, 13, ui.SEA if got[s] or mine else ui.TEXT), 206)
+  for s in 3:
+   var far = sim.Greats.count(sim, p, "relic_deeds", T.RELICS[k][s]) if k == now and not got[s] else []
+   ui.fit(ui.txt(b, ("✓  " if got[s] or mine else "%d  " % (s + 1)) + sim.Greats.words(T.RELICS[k][s]) + ("   ·   %d of %d" % far if far else ""), 166, 36 + s * 25, 210, 24, 13, ui.SEA if got[s] or mine else ui.TEXT), 206)
   var home = work_home(k) if mine else null
-  var state = ("Kept in " + home.name if home else "In storage   ·   build a temple or museum") if mine else ((("✓  Finished   ·   " if k in done else "") + "Held by " + sim.label(owner)) if owner >= 0 else "Unclaimed")
+  if not mine and owner < 0:
+   if k == now: ui.txt(b, "Your quest", 166, 120, 206, 32, 15, ui.GOLD, true)
+   else:
+    var why = sim.Greats.refuse(sim, p, "relic_deeds", k)
+    ui.btn(b, "Seek", 166, 120, 206, 34, preload("res://src/ui/legends.gd").seek.bind(self, "relic_deeds", k) if not why else Callable(), 1 if not now and not why else 0, why if why else "Follow this quest" + (" instead of " + now if now else ""), 15)
+   continue
+  var state = ("Kept in " + home.name if home else "In storage   ·   build a temple or museum") if mine else "Held by " + sim.label(owner)
   ui.txt(b, state, 166, 114, 210, 42, 13, ui.SEA if mine else ui.MUTED, false, 0, true)
- ui.txt(d, "The first people to finish all three steps keeps the relic. Relics rest in temples, museums and other halls and draw visitors.", 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
+ ui.txt(d, "The first people to finish keeps the relic. Relics rest in temples, museums and other halls and draw visitors.", 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
 
 ## A later prophet reforms the faith with this belief.
 func believe(key):
@@ -6284,8 +6301,8 @@ const GUIDE = [
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP."],
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
- ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. A faith has one belief from each, one sacred building and one sacred unit. Each great prophet brings one belief, and a people can earn only three of them. Every religious unit can spread the faith a few times and is then used up."],
- ["Great people", "Each great person asks for three steps and belongs to an era. You see and can earn only those of the era you are in, and any you leave unclaimed are gone when it ends. When all three are done, claim them, or pass. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
+ ["Beliefs and prophets", "Beliefs come in five tiers, each stronger than the last. The first prophet founds your religion with a belief of tier I, the second adds tier II, and so on to five. You can earn one prophet and one belief in each era. Every religious unit can spread the faith a few times and is then used up."],
+ ["Great people", "Choose one great person of your era to seek. Each has a quest of three steps, and counted steps begin the day you choose. When all three are done, claim them or pass, and choose the next at once. You can change quests at any time; finished steps are kept. The people of an era are gone when it ends. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
@@ -6293,7 +6310,7 @@ const GUIDE = [
  ["The capital", "Each change of government lets you choose a new capital for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. Camps cannot be capitals."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
- ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics come after founding a religion: each asks for three steps, listed in the Religion screen, and the first people to finish them keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
+ ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics need a religion and its holy city in your hands: choose one relic at a time in the Religion screen, and the first people to finish its three steps keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
  ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter. After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
  ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
  ["Barbarian camps", "Camps rise in open country that nobody can see. They grow from huts to a stronghold and send out raiders, horsemen and war bands that rob travellers, burn infrastructure and besiege towns. Pay a warlord tribute for up to 10 turns of truce, but they may break their word and come for you sooner. A town they storm is razed; a people's last town is only sacked. Scouts, forts and patrols keep hidden country watched, and burning a camp pays gold."],

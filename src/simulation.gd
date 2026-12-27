@@ -2210,6 +2210,7 @@ func complete_item(c, k):
   var fresh = spawn(p.id, k, Siege.berth(self, p.id, k, shore(c) if UNITS[k][7] == "Sea" else c.at))
   if UNITS[k][2] > 0: fresh.xp += 6 * int("Barracks" in c.built) + Governors.sum(self, c, "xp")
   Civics.trained(self, c, fresh)
+  act("train")
  else:
   if k in WONDERS and place_choice(c, k) < 0:
    log_event(p.id, "%s has no tile left for the %s   ·   %s" % [c.name, k, Works.SITES[k].text])
@@ -2891,7 +2892,7 @@ func use_person(k, belief = "", rite = {}):
  if k not in p.people: return ""
  match PEOPLE[k][0]:
   "Prophet":
-   if Faiths.complete(p): return "Your faith holds all three beliefs. Send the prophet to spread it"
+   if Faiths.closed(self, p): return Faiths.closed(self, p) + ". Send the prophet to spread it"
    var why = Faiths.reform(self, p, belief if belief else Faiths.pick_belief(self, p)) if p.faith else Faiths.found(self, p, rite if rite else Faiths.default_rite(self, p, belief))
    if why: return why
   "Merchant":
@@ -2939,7 +2940,7 @@ func person_ready(u):
  if not u.has("person"): return "Not a great person"
  if u.mp <= 0: return "Rest until next turn"
  var kind = PEOPLE[u.person][0]
- if kind == "Prophet" and Faiths.complete(players[u.owner]): return "" if preach_target(u) else "Move beside a settlement to spread your faith"
+ if kind == "Prophet" and Faiths.closed(self, players[u.owner]): return "" if preach_target(u) else "Move beside a settlement to spread your faith"
  return Patrons.missing(self, u)
 
 ## Hunter-gatherers live off the land like soldiers do, so beyond home ground they need a supply line as well.
@@ -4452,7 +4453,7 @@ func ai():
      step(u, hop)
      if u.at == site and u.mp >= 0: found(u)
      continue
-  if u.kind in Faiths.PREACHERS or Faiths.prophetic(self, u) and Faiths.complete(p):
+  if u.kind in Faiths.PREACHERS or Faiths.prophetic(self, u) and Faiths.closed(self, p):
    if preach(u) == "": continue
    var goals = cities.filter(func(c): return c.owner not in p.war and c.faith.get(p.id, 0) * 2 < c.pop)
    goals.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
