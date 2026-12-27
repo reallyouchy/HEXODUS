@@ -683,6 +683,7 @@ func _draw():
   draw_arc(pt, 15.0, 0, TAU, 28, Color(ui.GOLD, glow), 2.5, true)
   draw_rect(Rect2(pt - Vector2(4, 4), Vector2(8, 8)), ui.GOLD)
   if site_notes.has(id) and pt.x > -900 and not (hovered == id and site_dim.has(id)): tag(pt + Vector2(0, 32), site_notes[id], ui.MUTED if site_dim.get(id, false) else (ui.GOLD if hovered == id else ui.SEA), 14)
+ draw_swaps()
  for id in price_boxes():
   var rect = boxes[id]
   var info = land_marks[id]
@@ -889,6 +890,28 @@ func draw_deal(d):
   var y = 48 + k * 21
   if rows[k][0]: draw_string(ui.BODY, box.position + Vector2(14, y), rows[k][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ui.MUTED)
   draw_string(ui.BODY, box.position + Vector2(104 if rows[k][0] else 14, y), rows[k][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, rows[k][2])
+
+## Tiles that the open city can take over from another of its people: {tile: name of the city that holds it}.
+var swap_marks = {}
+func swap_at(pos):
+ for id in swap_marks: if globe.screen(id, 0.06).distance_to(pos) < 17.0: return id
+ return -1
+
+func draw_swaps():
+ for id in swap_marks:
+  var pt = globe.screen(id, 0.06)
+  if pt.x < 380 or pt.y < 130 or pt.x > 1062 or pt.y > 790: continue
+  var hover = last_mouse.distance_to(pt) < 17.0
+  var tint = ui.GOLD if hover else ui.SEA
+  draw_circle(pt, 15, Color("2f918a") if hover else ui.INK)
+  draw_arc(pt, 15, 0, TAU, 30, tint, 1.8, true)
+  # Two arrows that pass each other.
+  for s in [-1.0, 1.0]:
+   var a = pt + Vector2(-7 * s, -4 * s)
+   var b = pt + Vector2(7 * s, -4 * s)
+   draw_line(a, b, tint, 2.0, true)
+   for v in [Vector2(-4, -3.5), Vector2(-4, 3.5)]: draw_line(b, b + v * Vector2(s, 1), tint, 2.0, true)
+  if hover: tag(pt + Vector2(0, 32), "Take over from %s" % swap_marks[id], ui.GOLD, 13)
 
 var boxes = {}
 func price_boxes():

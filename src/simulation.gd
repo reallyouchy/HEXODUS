@@ -1291,6 +1291,46 @@ func buy_land(c, id):
  annex(c, id)
  return true
 
+## Tiles that this city can take over from its sisters: {tile: the city that holds it}. The tile lies within reach, touches
+## land the city already has, is not of the ring round the other city nor built on, and leaves the other's land in one piece.
+func swap_choices(c):
+ var out = {}
+ if c.owner >= players.size(): return out
+ var mine = land_of(c)
+ for o in towns(c.owner):
+  if o == c: continue
+  for i in land_of(o):
+   if i == o.at or i in world.tiles[o.at].adj or i in mine or out.has(i) or world.tiles[i].owner != c.owner or world.near(c.at, i) > 3.6: continue
+   if not world.tiles[i].adj.any(func(j): return j in mine) or built_on(i) or not whole_without(o, i): continue
+   out[i] = o
+ return out
+
+func whole_without(o, id):
+ var land = land_of(o).filter(func(j): return j != id)
+ var found = {o.at: true}
+ var todo = [o.at]
+ while todo:
+  for j in world.tiles[todo.pop_back()].adj: if j in land and not found.has(j):
+   found[j] = true
+   todo.append(j)
+ return land.all(func(j): return found.has(j) or not world.tiles[id].adj.has(j))
+
+func swap_tile(c, id):
+ if c.owner != active or c not in cities: return "Choose a city of your own"
+ var from = swap_choices(c).get(id)
+ if from == null: return "That tile cannot change hands"
+ from.land.erase(id)
+ for who in cities: if who != c and who.has("land"): who.land.erase(id)
+ c.land.append(id)
+ for who in [from, c]:
+  if who.has("locked"): who.locked.erase(id)
+ territory_cache.clear()
+ sites.clear()
+ no_site.clear()
+ work_cache.clear()
+ redraw_borders()
+ return ""
+
 func gold_cost(k, c = null):
  return Money.dear(p, int(Market.surge(self, p, k) * Civics.gold_rate(p) * item_cost(k) * (1.5 if Instead.for_hire(self, k) else (0.5 if c and Instead.repairs(self, c, k) else 1.0))))
 

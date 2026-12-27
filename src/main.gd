@@ -1850,6 +1850,16 @@ func _unhandled_input(e):
       var spot = atlas.plate_at(e.position)
       take_seat(spot if spot >= 0 else g.pick(e.position))
       return
+     if atlas.swap_marks:
+      var id = atlas.swap_at(e.position)
+      if id >= 0:
+       var from = atlas.swap_marks[id]
+       var why = sim.swap_tile(settle, id)
+       toast(why if why else "%s takes the tile over from %s" % [settle.name, from])
+       sfx("select")
+       update_map(true)
+       rebuild()
+       return
      if buying():
       var id = atlas.price_at(e.position)
       if id >= 0:
@@ -2802,6 +2812,10 @@ func heads_up():
  var p = sim.p
  top_bar()
  leader_row()
+ atlas.swap_marks.clear()
+ if settle and actor == null and settle.owner == sim.active and placing == "" and not shaping and not aiming and seating == null and city_tab != "Population":
+  var near = sim.swap_choices(settle)
+  for i in near: atlas.swap_marks[i] = near[i].name
  atlas.land_marks.clear()
  atlas.site_marks.clear()
  atlas.site_notes.clear()
