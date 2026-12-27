@@ -1,6 +1,6 @@
 name: Windows build
-# Builds the Windows game, offers it as a download on the run's page, then joins the split parts and starts the game on Windows.
-# Last asked for: 0.48.0, with the space ages redrawn.
+# Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
+# Last asked for: 0.49.0, with colonial taxes, Mercantilism and wider migration.
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:
@@ -16,6 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      zip: ${{ steps.pack.outputs.zip }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,24 +40,19 @@ jobs:
           godot --headless --path . --export-release Windows > build/export.log 2>&1 || { tail -40 build/export.log; exit 1; }
           if grep 'ERROR:' build/import.log build/export.log; then exit 1; fi
           test -s build/windows/HEXODUS.pck
-      - name: Pack the complete ZIP and the parts
+      - name: Pack the ZIP
+        id: pack
         run: |
           version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
           python3 tools/windows.py "$version" "$(git rev-parse HEAD | cut -c1-7)"
           mkdir out && mv build/packages/windows-*/*.zip out/
-          mv build/packages/windows-* split && cat split/SHA256SUMS.txt
-      - name: Offer the complete ZIP
+          sha256sum out/*.zip
+          echo "zip=$(basename out/*.zip)" >> "$GITHUB_OUTPUT"
+      - name: Offer the ZIP
         uses: actions/upload-artifact@v7
         with:
           path: out/*.zip
           archive: false
-          if-no-files-found: error
-      - name: Offer the split download
-        uses: actions/upload-artifact@v7
-        with:
-          name: HEXODUS-windows-split
-          path: split/
-          compression-level: 0
           if-no-files-found: error
   windows:
     needs: build
@@ -64,17 +61,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: HEXODUS-windows-split
-          path: My Downloads
-      - name: Join the parts with the BAT
-        shell: cmd
-        env:
-          HEXODUS_NO_PAUSE: 1
-        run: call "My Downloads\Combine-HEXODUS.bat"
+          name: ${{ needs.build.outputs.zip }}
+          path: got
+          skip-decompress: true
       - name: Start the game
         shell: pwsh
         run: |
-          $zip = Get-Item 'My Downloads/*.zip'
+          $zip = Get-Item 'got/*.zip'
           tar -xf $zip.FullName
           $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
           $p = Start-Process "$dir/HEXODUS.exe" "--headless --quit-after 300 --log-file `"$pwd\headless.log`"" -WorkingDirectory $dir -PassThru
