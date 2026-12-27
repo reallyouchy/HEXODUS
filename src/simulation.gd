@@ -54,6 +54,7 @@ const Climate = preload("res://src/climate.gd")
 const Temperament = preload("res://src/temperament.gd")
 const Intrigue = preload("res://src/intrigue.gd")
 const Ledger = preload("res://src/ledger.gd")
+const Stocks = preload("res://src/stocks.gd")
 var society = Society.new()
 ## Infrastructure by name: [discovery, what it does].
 var RURAL = Works.INFRA.keys().reduce(func(d, k): d[k] = [Works.INFRA[k].tech, Works.INFRA[k].note]; return d, {})
@@ -340,7 +341,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
-const RURAL_BILL = {"Farm": {}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}}
+const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -456,7 +457,7 @@ func import_missing(c, k):
 const OBSOLETE = {"Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"],
  "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Electricity", ""], "Windmill": ["Electricity", ""],
  "Workshop": ["Automation", ""], "Bathhouse": ["Electricity", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
- "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Fort": ["Aviation", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
+ "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
 var successors = {}
 func successor(k):
  if not successors.has(k): successors[k] = find_successor(k)
@@ -2153,6 +2154,7 @@ func allowed(k, c):
  if k == "Atomic bomb" and not troops(p.id).any(func(u): return u.kind == "Bomber"): return false
  if k == "Nuclear missile" and not (troops(p.id).any(func(u): return u.kind == "Submarine" or u.kind in Strike.CARRIERS[k]) or territory(c).any(func(i): return world.tiles[i].improvement == "Missile silo" and world.tiles[i].owner == p.id)): return false
  if k in UNITS and UNITS[k][7] == "Sea" and shore(c) < 0: return false
+ if k in UNITS and UNITS[k][7] == "Air" and not airfield(c): return false
  if Works.building_check(self, c, k): return false
  if k in WONDERS and has(BUILD[k][0]) and Works.wonder_sites(self, c, k).is_empty(): return false
  return has(UNITS[k][0] if k in UNITS else BUILD[k][0])
@@ -2340,6 +2342,9 @@ func complete_item(c, k):
  return true
 
 ## Why a city cannot raise this improvement on a tile, or "".
+## Aircraft are built only where they can take off.
+func airfield(c): return territory(c).any(func(i): return world.tiles[i].improvement == "Airport")
+
 func improve_check(c, k, id):
  var rule = Works.INFRA[k]
  if not has(rule.tech): return "Requires " + rule.tech
@@ -2354,6 +2359,7 @@ func improve_check(c, k, id):
  if k == Terraform.DOME and territory(c).any(func(i): return world.tiles[i].improvement == k): return "This city has its sky dome"
  # A sky dome may rise in the middle of the city itself.
  if k == Terraform.DOME and id == c.at: return ""
+ if k == "Airport" and airfield(c): return "This city has its airport"
  if rule.get("camp", false) and stage(c) > 0: return "Only a camp raises these"
  return "" if Civics.adapts(self, k, id) else Works.improve_check(self, id, k)
 
@@ -4397,6 +4403,8 @@ func ai_improvement(c):
  # A grown city of a late age takes hold of its own sky.
  if c.pop > 9 and has(Works.INFRA[Terraform.DOME].tech) and not world.tiles[c.at].get("domed", false) and not lacking(c, Terraform.DOME):
   for id in world.tiles[c.at].adj: if improve_check(c, Terraform.DOME, id) == "": return "%s@%d" % [Terraform.DOME, id]
+ if c.pop > 5 and has(Works.INFRA.Airport.tech) and not airfield(c) and not lacking(c, "Airport"):
+  for id in improve_sites(c, "Airport"): if world.tiles[id].improvement in ["", "Farm"]: return "Airport@%d" % id
  var short = c.has("energy") and c.energy[2] < 0.9
  var wood = at_hand(c, "Wood")
  for id in work(c) + (territory(c) if short else []):
@@ -4492,7 +4500,7 @@ func ai():
   if allowed("Settler", c) and c.pop >= 2 and c.built.size() >= 2 and towns(p.id).size() < room and ai_able(c, "Settler") and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler"):
    c.job = "Settler"
    continue
-  for k in [CIVS[p.civ][5], "Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "Airport", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
+  for k in [CIVS[p.civ][5], "Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "National bank", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
    if allowed(k, c) and ai_able(c, k):
     if k in WONDERS and place_choice(c, k) < 0: continue
     var spots = Works.building_sites(self, c, k) if k in Works.PAIRS else []
@@ -4678,6 +4686,7 @@ func finish_player():
  Money.turn(self, p)
  Economy.turn(self, p)
  Ledger.turn(self, p)
+ Stocks.turn(self, p)
  for c in towns(p.id): tick_city(c)
  var purse = Money.flow(self, p)
  p.stock.Gold = maxi(0, p.stock.Gold + purse)
@@ -4806,6 +4815,7 @@ func play_round():
    shifts.clear()
    society.play_round(self, srng)
    Ledger.round_(self, srng)
+   Stocks.round_(self, srng)
    shifts.clear()
    Life.markets(self)
    for f in players:
@@ -4993,6 +5003,13 @@ func apply_state(a):
  for c in cities:
   c.built.erase("Moai")
   c.get("sites", {}).erase("Moai")
+ # Until 0.49 an airport was a building in the city.
+ for c in cities:
+  if "Airport" not in c.built: continue
+  c.built.erase("Airport")
+  c.get("sites", {}).erase("Airport")
+  var field = territory(c).filter(func(i): return i != c.at and world.tiles[i].kind == "Plains" and world.tiles[i].improvement in ["", "Farm", "Pasture"] and not world.tiles[i].get("wonder", "") and not world.hallowed(i))
+  if field: world.tiles[field[-1]].improvement = "Airport"
  for t in world.tiles:
   if t.get("wonder", "") == "Moai":
    t.wonder = ""

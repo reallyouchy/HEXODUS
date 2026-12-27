@@ -2,13 +2,8 @@ extends "res://src/spacescape.gd"
 ## The home galaxy. One unit is a thousand light years. Claims, relays, raids, fleets and works stand where they are.
 const Suns = preload("res://src/suns.gd")
 var galaxy
-## The title shows the galaxy alone, with nothing marked on it.
-var plain = false:
- set(v):
-  plain = v
-  if nodes.has("Home"): for c in nodes.Home.get_children(): c.visible = not v
-  for sys in galaxy.systems if galaxy else []: if sys.kind == "Black hole" and nodes.has(sys.name) and sys.name != "Core": nodes[sys.name].visible = not v
-  moving.visible = not v
+## The title shows a galaxy and nothing else: no systems of a game, no ships, no borders. Set it before building.
+var plain = false
 
 func _ready():
  super()
@@ -92,6 +87,7 @@ func build(g, s, of = "Home galaxy"):
  rng.seed = 5
  if gal == "Home galaxy": disc(rng)
  else: elsewhere()
+ if plain: return refresh()
  for q in galaxy.polities:
   if not q.has("home"): continue
   var i = q.home if q.home is int else galaxy.find(q.home)
@@ -107,9 +103,6 @@ func build(g, s, of = "Home galaxy"):
   n.position = at_star(sys)
   add_child(n)
   nodes[sys.name] = n
-  if sys.name == "Home":
-    for c in n.get_children(): c.visible = not plain
- plain = plain
  refresh()
 
 func disc(rng):
@@ -166,6 +159,7 @@ func refresh():
  orbiters = []
  if sim == null or galaxy == null: return
  crew = {}
+ if plain: return realm.claim([], 3.4, 0.95)
  pins()
  var f = sim.p
  var R = sim.Realms

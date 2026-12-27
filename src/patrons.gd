@@ -10,7 +10,7 @@ const PASSIVE = {
 const PLACES = {
 "Scientist": ["Library", "School", "University", "Observatory", "Laboratory", "Research lab", "Quantum lab"],
 "Engineer": ["Workshop", "Watermill", "Foundry", "Factory", "Electronics plant", "Sawmill"],
-"Merchant": ["Market", "Harbor", "Bank", "Stock exchange"],
+"Merchant": ["Market", "Harbor", "Bank", "National bank", "Stock exchange"],
 "Prophet": ["Temple", "Sacred site"],
 "General": ["Barracks", "City walls"],
 "Admiral": ["Harbor"],

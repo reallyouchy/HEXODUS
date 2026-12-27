@@ -132,7 +132,7 @@ const SOFT = ["Stone", "Blocks", "Logs", "Stump", "Spoil", "Haystack", "Cart", "
  "Glazed tower", "Wall span", "Great Wall", "Aqueduct", "Cistern", "Cables", "Sea wall", "Weir", "Tin dredge", "Canal garden", "Hydro dam", "Hoover Dam", "Footing", "Jetty", "Harbor", "Cothon", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Rowboat", "Skiff", "Trawler", "Net buoys",
  "Fish", "Whales", "Pearls", "Reef islet", "Pearl bank", "Well", "Statue", "Dog", "Olive", "Shade tree", "Dates", "Bananas", "Cypress tree", "Palm", "Orchard", "Cloud forest", "Cardon", "Black pine", "Savannah palm", "Kapok", "Lotus", "Victoria lily", "Greens",
  "Tin dredge", "Scaffold", "Crane", "Prayer flags", "Tortoise", "Geyser", "Pillar rock", "Turbine", "Machu Picchu", "Petra", "Plinth", "Steps", "Town gate", "Buttress", "Varanasi ghats", "Remains stones", "Remains columns", "Remains walls", "Remains slabs", "Remains ribs", "Gems", "Stone bridge", "Timber bridge", "Iron bridge", "Modern bridge", "Watermill", "Ishtar Gate"]
-const SOFT_START = ["~", "Sitter_", "Liana_", "Moso_", "Redwood_", "Baobab_", "Berg_", "Dragon tree", "Autumn", "Stall_", "Bridge"]
+const SOFT_START = ["Bulwark_", "Turret_", "Gateway_", "~", "Sitter_", "Liana_", "Moso_", "Redwood_", "Baobab_", "Berg_", "Dragon tree", "Autumn", "Stall_", "Bridge"]
 func hard(k):
  if feet.has(k): return feet[k] != null
  feet[k] = null
@@ -304,7 +304,7 @@ func post(e, out):
  out.append(e)
 
 ## Walls step down a slope in level lengths, each on a footing that reaches the lowest ground beneath it.
-const LINE = ["City wall", "City tower", "Glazed wall", "Glazed tower", "Town gate"]
+const LINE = ["Bulwark_0", "Bulwark_1", "Bulwark_2", "Bulwark_3", "Bulwark_4", "Turret_0", "Turret_1", "Turret_2", "Turret_3", "Turret_4", "Gateway_0", "Gateway_3", "Gateway_4", "City wall", "City tower", "Glazed wall", "Glazed tower", "Town gate"]
 func course(e, id, v, out):
  var W: float = s.width()
  var box: AABB = s.meshes[e[0]].get_aabb()
@@ -322,7 +322,7 @@ func course(e, id, v, out):
   var h = ground(q.x, q.y, id)
   lo = minf(lo, h)
   hi = maxf(hi, h)
- var floor_: float = lerpf(lo, hi, 0.6) if e[0] != "Town gate" else ground(p.x, p.y, id)
+ var floor_: float = lerpf(lo, hi, 0.6) if e[0] != "Town gate" and not e[0].begins_with("Gateway_") else ground(p.x, p.y, id)
  e[1].origin = v * (g.R + floor_)
  out.append(e)
  var deep: float = -box.position.y * big

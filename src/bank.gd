@@ -3,7 +3,11 @@ extends RefCounted
 
 ## The gold each house has room for. Savings are one sum, shared by every bank a people runs.
 const HOLDS = {"Bank": 300, "Sukiennice": 400, "National bank": 2500}
+## Banks beyond the planet: the room of each, and the world coins it mints a turn once there are any.
+const VAULTS = {"Orbital bank": [8000, 1], "Interstellar bank": [30000, 2], "Intergalactic bank": [120000, 4]}
 const GROWTH = 0.04
+## The most interest one house pays in a turn, so that no hoard grows without end.
+const TOP = {"Bank": 12, "Sukiennice": 16, "National bank": 50, "Orbital bank": 80, "Interstellar bank": 130, "Intergalactic bank": 220}
 ## What a loan costs: a fee when it is taken, and a little more on what is left each turn.
 const FEE = 0.1
 const INTEREST = 0.015
@@ -15,11 +19,20 @@ const SHUNNED = 20
 static func houses(sim, f):
  var out = []
  for c in sim.towns(f.id): for k in HOLDS: if k in c.built: out.append([c, k])
+ for a in beyond(f): out.append(a)
  return out
-static func room(sim, f): return houses(sim, f).reduce(func(n, e): return n + HOLDS[e[1]], 0)
+## [place, kind] of every bank in space.
+static func beyond(f):
+ var out = []
+ var built = f.get("realm", {}).get("built", {})
+ for place in built: for k in built[place]: if VAULTS.has(k): out.append([place, k])
+ return out
+static func space_here(f, place): return beyond(f).any(func(e): return e[0] == place)
+static func holds(k): return VAULTS[k][0] if VAULTS.has(k) else HOLDS[k]
+static func room(sim, f): return houses(sim, f).reduce(func(n, e): return n + holds(e[1]), 0)
 static func full(sim, f): return f.bank > 0 and f.bank >= room(sim, f)
 ## Savings grow only as far as the vaults go.
-static func growth(sim, f): return clampi(maxi(1, int(f.bank * GROWTH)), 0, maxi(0, room(sim, f) - f.bank)) if f.bank > 0 else 0
+static func growth(sim, f): return clampi(maxi(1, int(f.bank * GROWTH)), 0, mini(maxi(0, room(sim, f) - f.bank), houses(sim, f).reduce(func(n, e): return n + TOP[e[1]], 0))) if f.bank > 0 else 0
 static func here(c): return HOLDS.keys().any(func(k): return k in c.built)
 
 static func move_check(sim, f, n):
@@ -76,6 +89,7 @@ const PATIENCE = 6
 ## Once for each people, each turn.
 static func turn(sim, f, made):
  if f.bank > 0: f.bank += growth(sim, f)
+ if sim.Ledger.member(sim, f): for e in beyond(f): f.coins = sim.Ledger.held(f) + VAULTS[e[1]][1]
  if full(sim, f) and not f.has("bank_told"):
   f.bank_told = true
   sim.log_event(f.id, "Your banks are full   ·   %d gold saved, and no more interest until there is room" % f.bank)

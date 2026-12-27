@@ -118,7 +118,7 @@ static func value(sim, f, from, d, path):
  var near_goods = sim.goods_near(from)
  var theirs = sim.goods_near(d.city) if d.city else {"Furs": true}
  var lacking = theirs.keys().filter(func(k): return not near_goods.has(k)).size()
- var halls = ["Market", "Caravanserai", "Feitoria", "Bank", "Stock exchange", "Harbor"]
+ var halls = ["Market", "Caravanserai", "Feitoria", "Bank", "National bank", "Stock exchange", "Harbor"]
  var per = 2 + 2 * (sim.MARKETS.find(money(sim, f)) + 1) + int(d.pop / 4.0) + mini(3, lacking) + 2 * from.built.filter(func(b): return b in halls).size()
  if sim.statecraft.active(sim, "Trade standards"): per += 2
  # Members of the council keep their best terms for one another.

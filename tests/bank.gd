@@ -25,7 +25,7 @@ func _initialize():
 	var c = sim.towns(0)[0]
 	c.pop = 8
 	p.tech = sim.lore.order.slice(0, 40)
-	for k in ["Currency", "Banking", "Stocks"]: if k not in p.tech: p.tech.append(k)
+	for k in ["Currency", "Banking", "Stocks", "Fiat Currency"]: if k not in p.tech: p.tech.append(k)
 	p.stock.Gold = 1000
 	check(B.move(sim, p, 50) == "Build a Bank first", "savings need a bank")
 	check(B.loan_check(sim, p, 10) == "Build a Bank first", "loans need a bank")
@@ -51,6 +51,17 @@ func _initialize():
 	check(B.owed(p) < 110, "the debt falls")
 	B.repay(sim, p, 9999)
 	check(B.owed(p) == 0, "paid back")
+	# Banks in space hold far more, and mint the world coin.
+	sim.Realms.state(p).built["Moon"] = ["Orbital bank"]
+	check(B.room(sim, p) == 10800 and B.space_here(p, "Moon"), "a bank in space holds 8,000")
+	p.bank = 9000
+	check(B.growth(sim, p) == 142, "interest has a ceiling: %d" % B.growth(sim, p))
+	for k in ["Internet", "Cryptocurrency"]: if k not in p.tech: p.tech.append(k)
+	sim.Ledger.launch(sim, p, "Test")
+	var coins = p.coins
+	B.turn(sim, p, 0.0)
+	check(p.coins == coins + 1, "an orbital bank mints a coin")
+	sim.Realms.state(p).built.erase("Moon")
 	# Ruin.
 	p.debt = 90000.0
 	for k in B.PATIENCE:

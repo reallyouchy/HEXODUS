@@ -237,9 +237,10 @@ func setup_title():
 func title_galaxy():
  g.visible = false
  backplate.texture = load("res://art/firmament.jpg")
- if starmap.galaxy != sim.galaxy: starmap.build(sim.galaxy, sim)
  starmap.selected = ""
- starmap.plain = true
+ if not starmap.plain or starmap.galaxy != sim.galaxy:
+  starmap.plain = true
+  starmap.build(sim.galaxy, sim)
  # Close and low, with as much sky above the disc as below it.
  starmap.pitch = 0.42
  starmap.distance = 72.0
@@ -1171,6 +1172,7 @@ func rebuild():
   "Museum": preload("res://src/ui/museum.gd").visit(self)
   "Environment": preload("res://src/ui/environment.gd").show(self)
   "World coin": preload("res://src/ui/crypto.gd").show(self)
+  "Stock market": preload("res://src/ui/stocks.gd").show(self)
   "Economy": preload("res://src/ui/economy.gd").show(self)
   "Currency": preload("res://src/ui/mint.gd").show(self)
   "Pass": handoff()
@@ -4593,8 +4595,8 @@ func open_galaxy(of = ""):
  atlas.visible = false
  orrery.visible = false
  webmap.visible = false
- starmap.build(sim.galaxy, sim, of)
  starmap.plain = false
+ starmap.build(sim.galaxy, sim, of)
  starmap.cam.h_offset = 0.0
  starmap.cam.v_offset = 0.0
  starmap.pitch = 0.95
@@ -5298,6 +5300,16 @@ func strange_towns(name, q):
   town.transform = Transform3D((surface.pose(v) * Basis(Vector3.UP, hash(i) % 7)).scaled_local(Vector3.ONE * surface.w.spacing * surface.R * (0.86 if out.size() == 1 else 0.66)), v * (surface.R + low))
   town.set_meta("way", v)
   life.add_child(town)
+  # Every age between two ways of building adds quarters round the first, and the last of them hang lights over the roofs.
+  var step_ = far - [0, 4, 12][top]
+  for k in step_:
+   var more = orrery.craft("Town %s %d" % [base, maxi(0, top - 1 - k % 2)], row[1])
+   var a = k * 2.39996 + hash(i) % 5
+   more.position = Vector3(cos(a), 0, sin(a)) * (0.36 + 0.02 * k)
+   more.scale = Vector3.ONE * (0.42 + 0.03 * (k % 3))
+   more.rotation.y = a
+   town.add_child(more)
+  if far >= 12: for k in far - 11: Outposts.add(town, Outposts.hoop(0.5 - 0.1 * k, 0.006), Vector3(0, 0.12 + 0.12 * k, 0), Outposts.paint(Outposts.AGES[far][2], 1.6))
  return out
 
 ## The small things that hang in the air over living country, thickest above woods and wet ground.
@@ -5495,7 +5507,7 @@ func name_outpost(words):
 
 ## After a turn or an order: towns and borders are drawn again, and the land itself if work on it has been finished.
 var ground_key = 0
-func land_key(): return hash([body_sel, sim.active, sim.made(sim.p, body_sel), sim.Terraform.patches(sim, body_sel)])
+func land_key(): return hash([body_sel, sim.active, sim.players.map(func(f): return f.age), sim.made(sim.p, body_sel), sim.Terraform.patches(sim, body_sel)])
 func renew_ground():
  if land_key() == ground_key: return place_habitats()
  var view = [surface.lat, surface.lon, surface.distance]
@@ -5529,15 +5541,15 @@ func place_habitats():
  for t in wd.get("habitats", []): 
   var town = new_town(t, wd.habitats.find(t))
   if floating:
-   afloat(town)
+   Outposts.afloat(town, sim.p.age)
    continue
   # Where nobody can breathe, a town keeps to closed halls until it has a sky of its own.
-  if not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, sim.p, body_sel, t) < 0: glass(town, 0.3)
+  if not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, sim.p, body_sel, t) < 0: Outposts.roof(town, 0.3, sim.p.age)
  # The towns of other peoples on the same world.
  for f in sim.players: if f.id != sim.p.id: for t in f.get("space", {}).get("worlds", {}).get(body_sel, {}).get("habitats", []):
   var town = new_town(t, 0, f.id)
-  if floating: afloat(town)
-  elif not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, f, body_sel, t) < 0: glass(town, 0.3)
+  if floating: Outposts.afloat(town, f.age)
+  elif not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, f, body_sel, t) < 0: Outposts.roof(town, 0.3, f.age)
  lay_domes(surface, body_sel)
 
 ## The controlled air over every sky dome of a world, whoever keeps it.
@@ -5553,7 +5565,7 @@ func lay_domes(globe, place):
   globe.shell.add_child(air)
  air.lay(globe, stand)
 
-## A town of the space ages: a ring of low halls and slim towers round a spire, lit from inside.
+## A town of ours, or of a rival, on another world.
 func new_town(t, _order, who = sim.p.id):
  var hub = Node3D.new()
  surface.actors.add_child(hub)
@@ -5565,136 +5577,13 @@ func new_town(t, _order, who = sim.p.id):
   var v = (hub.transform * (Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * (0.25 if k % 2 else 0.14))).normalized()
   crest = maxf(crest, surface.R + surface.w.landscape(v, t)[0] - hub.transform.origin.length())
  hub.transform.origin += up * minf(crest, 0.25)
- var rng = RandomNumberGenerator.new()
- rng.seed = hash([body_sel, t])
- var tone = sim.tone(who)
- var steel = StandardMaterial3D.new()
- steel.albedo_color = Color("cdd6e0")
- steel.metallic = 0.35
- steel.roughness = 0.38
- var trim = StandardMaterial3D.new()
- trim.albedo_color = tone
- trim.roughness = 0.5
- var lamp = StandardMaterial3D.new()
- lamp.albedo_color = Color("ffe2a8")
- lamp.emission_enabled = true
- lamp.emission = Color("ffcf86")
- lamp.emission_energy_multiplier = 1.5
- var put = func(mesh, at, mat):
-  var m = MeshInstance3D.new()
-  m.mesh = mesh
-  m.material_override = mat
-  m.position = at
-  hub.add_child(m)
-  return m
- var drum = func(r0, r1, h):
-  var c = CylinderMesh.new()
-  c.top_radius = r1
-  c.bottom_radius = r0
-  c.height = h
-  c.radial_segments = 20
-  return c
- put.call(drum.call(0.25, 0.24, 0.012), Vector3(0, 0.004, 0), steel)
- put.call(drum.call(0.29, 0.25, 0.4), Vector3(0, -0.202, 0), steel)
- put.call(drum.call(0.03, 0.012, 0.21), Vector3(0, 0.11, 0), steel)
- put.call(drum.call(0.045, 0.045, 0.012), Vector3(0, 0.15, 0), lamp)
- put.call(drum.call(0.055, 0.05, 0.03), Vector3(0, 0.022, 0), trim)
- for k in 22:
-  var a = TAU * k / 22.0 * 2.0 + rng.randf_range(-0.12, 0.12)
-  var r = 0.105 if k < 9 else rng.randf_range(0.16, 0.215)
-  var h = rng.randf_range(0.06, 0.13) if k < 9 else rng.randf_range(0.022, 0.06)
-  var at = Vector3(cos(a) * r, h / 2.0, sin(a) * r)
-  if rng.randf() < 0.55:
-   var w_ = rng.randf_range(0.013, 0.021)
-   put.call(drum.call(w_, w_ * 0.8, h), at, steel)
-   for j in int(h / 0.022): put.call(drum.call(w_ * 1.02, w_ * 1.02, 0.004), Vector3(at.x, 0.015 + j * 0.022, at.z), lamp)
-   put.call(drum.call(w_ * 0.85, 0.002, 0.012), Vector3(at.x, h + 0.005, at.z), trim)
-  else:
-   var ball = SphereMesh.new()
-   ball.radius = 0.026
-   ball.height = 0.03
-   ball.is_hemisphere = true
-   put.call(ball, Vector3(at.x, 0.008, at.z), steel)
-   put.call(drum.call(0.0265, 0.0265, 0.005), Vector3(at.x, 0.013, at.z), lamp)
- # Walks between the halls.
- for k in 6:
-  var path = BoxMesh.new()
-  path.size = Vector3(0.012, 0.006, 0.2)
-  var m = put.call(path, Vector3(sin(TAU * k / 6.0) * 0.12, 0.011, cos(TAU * k / 6.0) * 0.12), lamp if k % 3 == 0 else trim)
-  m.rotation.y = TAU * k / 6.0
+ # It is built in the way of its people's age, on whatever ground this world has.
+ var kind = {"Gas giant": "gas", "Ice giant": "gas"}.get(sim.Realms.kind(sim, "planetary", body_sel), "ice" if surface.w.tiles[t].bio in ["Ice", "Tundra", "Glacier", "Frost", "Ice sheet"] or surface.w.opts.get("type", "") == "ice" else "rock")
+ var age = sim.players[who].age
+ var many = sim.Townships.people(sim, sim.players[who], "planetary", body_sel) / maxf(1.0, sim.Townships.towns(sim, sim.players[who], body_sel))
+ Outposts.raise(surface.scape, hub, age, kind, sim.tone(who), many, hash([body_sel, t]))
  return hub
-
-## A city of the clouds: the town rides high on a broad disc, held up by lifting cells, with lamps along its rim
-## and spars down into the haze where its works draw gas.
-func afloat(town):
- town.position += town.transform.basis.y * 0.16
- var hull = StandardMaterial3D.new()
- hull.albedo_color = Color("aeb8c4")
- hull.metallic = 0.4
- hull.roughness = 0.35
- var cell = StandardMaterial3D.new()
- cell.albedo_color = Color(0.92, 0.95, 1.0, 0.55)
- cell.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- cell.roughness = 0.2
- var lamp = StandardMaterial3D.new()
- lamp.albedo_color = Color("ffe2a8")
- lamp.emission_enabled = true
- lamp.emission = Color("ffcf86")
- lamp.emission_energy_multiplier = 1.6
- var add = func(mesh, at, mat):
-  var m = MeshInstance3D.new()
-  m.mesh = mesh
-  m.material_override = mat
-  m.position = at
-  town.add_child(m)
-  return m
- var disc = CylinderMesh.new()
- disc.top_radius = 0.33
- disc.bottom_radius = 0.18
- disc.height = 0.05
- disc.radial_segments = 32
- add.call(disc, Vector3(0, -0.035, 0), hull)
- var rim = TorusMesh.new()
- rim.inner_radius = 0.32
- rim.outer_radius = 0.345
- add.call(rim, Vector3(0, -0.012, 0), lamp)
- for k in 6:
-  var a = TAU * k / 6.0
-  var lift = SphereMesh.new()
-  lift.radius = 0.07
-  lift.height = 0.1
-  add.call(lift, Vector3(cos(a) * 0.25, -0.09, sin(a) * 0.25), cell)
- for k in 3:
-  var a = TAU * k / 3.0 + 0.5
-  var spar = CylinderMesh.new()
-  spar.top_radius = 0.008
-  spar.bottom_radius = 0.004
-  spar.height = 0.22
-  add.call(spar, Vector3(cos(a) * 0.12, -0.17, sin(a) * 0.12), hull)
-
-func glass(over, wide):
- var dome = MeshInstance3D.new()
- var shell_ = SphereMesh.new()
- shell_.radius = 1.0
- shell_.height = 1.0
- shell_.is_hemisphere = true
- shell_.radial_segments = 48
- shell_.rings = 16
- dome.mesh = shell_
- var pane = StandardMaterial3D.new()
- pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- pane.albedo_color = Color(0.62, 0.86, 1.0, 0.16)
- pane.roughness = 0.08
- pane.metallic_specular = 0.9
- pane.rim_enabled = true
- pane.rim = 1.0
- pane.emission_enabled = true
- pane.emission = Color("4fb4d8")
- pane.emission_energy_multiplier = 0.12
- dome.material_override = pane
- dome.cast_shadow = 0
- dome.scale = Vector3.ONE * wide
- over.add_child(dome)
+const Outposts = preload("res://src/outposts.gd")
 
 var doom_pick = 0
 var storm_pick = 0

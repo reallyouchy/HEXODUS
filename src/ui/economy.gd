@@ -78,12 +78,14 @@ static func show(app):
   y += 14
  # The coins this people can deal in, once they are known.
  var coins = []
+ if sim.has(sim.Stocks.NEED): coins.append(["Stock market", "Stock market", false, "Shares of companies, yours and other peoples'"])
  if sim.has("Fiat Currency"): coins.append([p.coin.name if sim.Money.issued(p) else "National currency", "Currency", sim.Money.ready(sim, p), "Name it, watch who uses it and what it is worth"])
  if sim.Ledger.live(sim) or sim.has(sim.Ledger.NEED): coins.append(["World coin", "World coin", sim.Ledger.ready(sim, p), "A coin for every people"])
  if coins: ui.rule(mid, 16, y - 10, 360)
  for j in coins.size():
   var c = coins[j]
-  ui.btn(mid, c[0], 16 + j * 184, y, 176 if coins.size() > 1 else 360, 40, app.open.bind(c[1]), 1 if c[2] else 0, c[3], 15)
+  var wide = (360 - 8 * (coins.size() - 1)) / float(coins.size())
+  ui.fit(ui.btn(mid, c[0], 16 + j * (wide + 8), y, wide, 40, app.open.bind(c[1]), 1 if c[2] else 0, c[3], 15 if coins.size() < 3 else 13), wide - 8)
  # What may go wrong.
  var right = ui.panel(d, 832, 180, 384, tall, ui.BLUE, ui.LINE, 5, false)
  ui.txt(right, "ECONOMIC DISASTERS", 16, 8, 300, 22, 13, ui.GOLD)
@@ -171,7 +173,7 @@ static func deposit_box(app, parent, x, y, w):
  field.text_changed.connect(func(t): app.bank_sum = maxi(0, int(t)))
  var most = mini(p.stock.Gold, maxi(0, room - p.bank))
  field.text_submitted.connect(func(_t): app.bank(mini(app.bank_sum, most)))
- ui.btn(parent, "Deposit", x + w * 0.31, y + 34, w * 0.34, 34, (func(): app.bank(mini(app.bank_sum, most))) if most > 0 else Callable(), 1, "Up to %d gold. Savings grow by 4%% a turn while there is room. Each Bank holds 300 and the National bank 2,500" % most if most > 0 else ("Build a Bank to keep savings" if not room else ("Your banks are full. Another Bank or a National bank would hold more" if full else "You have no gold")), 15)
+ ui.btn(parent, "Deposit", x + w * 0.31, y + 34, w * 0.34, 34, (func(): app.bank(mini(app.bank_sum, most))) if most > 0 else Callable(), 1, "Up to %d gold. Savings grow by 4%% a turn while there is room. A Bank holds 300, the National bank 2,500 and a bank in space far more" % most if most > 0 else ("Build a Bank to keep savings" if not room else ("Your banks are full. Another Bank or a National bank would hold more" if full else "You have no gold")), 15)
  ui.btn(parent, "Withdraw", x + w * 0.66, y + 34, w * 0.34, 34, (func(): app.bank(-mini(app.bank_sum, p.bank))) if p.bank > 0 else Callable(), 0, "Up to %d gold" % p.bank, 15)
  var owed = B.owed(p)
  var lend = B.loan_most(sim, p)

@@ -3,9 +3,9 @@ extends RefCounted
 ## Works stand on a mast (up is +Y) and are about one across. `y.mist` holds what light alone can draw: glass, veils, beams.
 const Hulls = preload("res://src/hulls.gd")
 const TIER = {
-0: ["Solar collector", "Radiation shield", "Fuel depot", "Belt foundry", "Orbital shipyard", "Orbital habitat", "Ice observatory", "Asteroid mine", "Surface mine", "Cloud scoop", "Ice drill", "Orbital battery", "Antimatter ring", "Dome city", "Deflector array", "Freeport", "Fleet academy", "Far-side observatory", "World gate", "Star forge", "Solar eye", "Storm crown", "Ice cathedral", "Atmosphere plant", "Orbital mirrors", "Comet harbor", "Seed vault", "Mantle engine", "Orbital sanctum", "World academy", "Gallery of worlds", "Colonial court"],
-1: ["Star cathedral", "Stellar university", "Star theater", "Regional capital", "Relay", "Starlifter", "Penrose engine", "Star nursery", "Pulsar clock", "Stellar shipyard", "Star exchange", "Bastion", "Star gate", "Star shield", "Colony hub", "Gas refinery", "Deep array", "War college", "Pulsar lighthouse", "Library of suns", "Horizon city", "Painted nebula"],
-2: ["Void temple", "Galactic memory", "Filament gate", "Void well", "Galactic shipyard", "Void bastion", "Beacon", "Galactic archive", "Quasar tap", "Galactic bazaar", "Cradle worlds", "Void shield", "Crown of stars", "Cosmic loom", "Choir of galaxies"]}
+0: ["Orbital bank", "Solar collector", "Radiation shield", "Fuel depot", "Belt foundry", "Orbital shipyard", "Orbital habitat", "Ice observatory", "Asteroid mine", "Surface mine", "Cloud scoop", "Ice drill", "Orbital battery", "Antimatter ring", "Dome city", "Deflector array", "Freeport", "Fleet academy", "Far-side observatory", "World gate", "Star forge", "Solar eye", "Storm crown", "Ice cathedral", "Atmosphere plant", "Orbital mirrors", "Comet harbor", "Seed vault", "Mantle engine", "Orbital sanctum", "World academy", "Gallery of worlds", "Colonial court"],
+1: ["Interstellar bank", "Star cathedral", "Stellar university", "Star theater", "Regional capital", "Relay", "Starlifter", "Penrose engine", "Star nursery", "Pulsar clock", "Stellar shipyard", "Star exchange", "Bastion", "Star gate", "Star shield", "Colony hub", "Gas refinery", "Deep array", "War college", "Pulsar lighthouse", "Library of suns", "Horizon city", "Painted nebula"],
+2: ["Intergalactic bank", "Void temple", "Galactic memory", "Filament gate", "Void well", "Galactic shipyard", "Void bastion", "Beacon", "Galactic archive", "Quasar tap", "Galactic bazaar", "Cradle worlds", "Void shield", "Crown of stars", "Cosmic loom", "Choir of galaxies"]}
 const BULK = {}
 static func has(k):
  for t in TIER: if k in TIER[t]: return true
@@ -303,6 +303,21 @@ static func draw(y, name):
     y.ring(r, 0.0035, "glow", 60)
    y.at = Transform3D.IDENTITY
    y.mist.append(["glass", Vector3.ZERO, r * 1.0, Color([Color("8fdcff"), Color("58e6ff"), Color("bd86ff")][t], 0.07)])
+  "Orbital bank", "Interstellar bank", "Intergalactic bank":
+   # A golden vault held in armored ribs, with a ring of strongrooms round it. Greater banks have more rings.
+   y.orb(Vector3.ZERO, 0.17 + 0.03 * t, "foil", 24, Vector3.ONE, Color("e2b95a"))
+   tower(y, [[-0.46, 0.01], [-0.4, 0.05], [-0.26, 0.06], [-0.2, 0.12], [-0.14, 0.15]], "hull", 16)
+   tower(y, [[0.14, 0.15], [0.2, 0.12], [0.26, 0.06], [0.4, 0.04], [0.48, 0.004]], "hull", 16)
+   for f in t + 1:
+    var h = (f - t * 0.5) * 0.16
+    var r = 0.36 + 0.05 * int(f * 2 == t)
+    y.whirl = 0.1 * (1 if f % 2 else -1)
+    tower(y, [[h - 0.03, r - 0.03], [h - 0.03, r + 0.02], [h + 0.03, r + 0.02], [h + 0.03, r - 0.03]], "hull", 32)
+    tower(y, [[h - 0.008, r + 0.021], [h + 0.008, r + 0.021]], "glass", 32)
+    spokes(y, 6, 0.12, r - 0.02, h, 0.012)
+    round_(y, 8, r + 0.03, h, func(k): y.box(Vector3.ZERO, Vector3(0.07, 0.08, 0.07), "foil" if k % 2 else "dark", Vector3.ZERO, Color("d8b060") if k % 2 else Color.WHITE))
+   y.whirl = 0.0
+   for k in 4: y.light(Vector3(0, 0.44 - 0.28 * k, 0) + out(k, 4.0, 0.08))
   "Freeport", "Star exchange", "Galactic bazaar":
    # Floors of docks one above another, with ships of every kind drawn up at them.
    tower(y, [[-0.46, 0.01], [-0.42, 0.05], [-0.3, 0.07], [0.36, 0.07], [0.42, 0.1], [0.46, 0.08], [0.48, 0.02]], "hull", 16)

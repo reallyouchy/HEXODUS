@@ -324,7 +324,7 @@ const BUILD = {
 "Laboratory": "A room for asking nature one question at a time.",
 "Stock exchange": "It began on a bridge in Amsterdam, with shares in spice.",
 "Broadcast tower": "One voice in every kitchen.",
-"Airport": "A small city where nobody lives.",
+
 "Research lab": "Discovery on a salary.",
 "Arcology": "A city folded into one building, with the fields inside.",
 "Quantum lab": "Where the answer depends on how you look.",
@@ -419,7 +419,7 @@ const INFRA = {
 "Platform mound": "Basket upon basket of earth until a chief could see for miles.",
 "Sky dome": "Nobody can point to where it ends. The swallows seem to know.",
 "Sea wall": "The Dutch have argued with the sea for a thousand years and are slightly ahead.",
-"Fort": "A small garrison in the right place.",
+"Fort": "A small garrison in the right place.", "Airport": "A small city where nobody lives.",
 "Oil well": "Drake struck oil at 21 metres in 1859, and the world changed fuel.",
 "Oil plant": "Quick to start and thirsty.",
 "Coal plant": "It lit the modern world and dirtied its sky.",

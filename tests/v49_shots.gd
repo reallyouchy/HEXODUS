@@ -244,6 +244,50 @@ func run():
 		app.open("Economy")
 		await shot("bank_window", 40)
 		app.close()
+	if on("title"):
+		app.show_title()
+		await shot("title", 90)
+		app.launch()
+	# The same walled town and its fort in each era, with an airport beside it.
+	if on("eras") or on("eras_late"):
+		town.pop = 9
+		town.built.append_array(["City walls", "Market", "Bank", "National bank"])
+		for i in sim.territory(town): sim.world.tiles[i].improvement = ""
+		var dry = sim.world.tiles[town.at].adj.filter(func(i): return not sim.world.tiles[i].water and sim.world.tiles[i].kind in ["Plains", "Hills"])
+		for n in ([0, 1, 2] if on("eras") else [3, 4]):
+			p.age = [1, 4, 7, 10, 13][n]
+			town.wall = n
+			sim.world.tiles[dry[0]].improvement = "Fort"
+			if n > 2: sim.world.tiles[dry[1]].improvement = "Airport"
+			if n > 2: sim.world.tiles[dry[-1]].improvement = "Oil plant" if n == 3 else ""
+			app.update_map(true)
+			app.g.focus(town.at, true)
+			app.g.distance = 2.3
+			app.g.range_now = 2.3
+			app.g.fixed_hour = 0.42
+			await shot("era_%d" % n, 60)
+			app.g.focus(dry[1] if n > 2 else dry[0], true)
+			app.g.distance = 1.5
+			app.g.range_now = 1.5
+			await shot("era_%d_near" % n, 60)
+	if on("stocks"):
+		p.tech = sim.lore.order.slice(0, 110)
+		p.age = 10
+		town.built.append_array(["Bank", "Market", "Harbor", "Stock exchange", "Factory", "Foundry", "Train station"])
+		var other = sim.towns(1)[0] if sim.towns(1) else null
+		if other: other.built.append_array(["Bank", "Harbor", "Stock exchange", "Factory"])
+		sim.players[1].tech = p.tech.duplicate()
+		sim.gain(p, "Gold", 900)
+		var rng = RandomNumberGenerator.new()
+		rng.seed = 4
+		for n in 14: sim.Stocks.round_(sim, rng)
+		for k in sim.Stocks.board(sim).keys().slice(0, 2): sim.Stocks.trade(sim, p, k, 10)
+		for n in 6: sim.Stocks.round_(sim, rng)
+		app.open("Stock market")
+		await shot("stocks", 40)
+		app.open("Economy")
+		await shot("stocks_economy", 40)
+		app.close()
 	if on("players"):
 		app.open("Setup")
 		app.setup_tab = 1

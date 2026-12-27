@@ -189,6 +189,7 @@ const INFRA = {
 "Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open grassland catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
 "Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Aluminium": 1}, "energy": 30},
 "Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
+"Airport": {"tech": "Aviation", "note": "+10 gold from visitors. Aircraft are built only in a city with an airport on its land. One for each city", "kinds": ["Plains"], "cost": {"Steel": 3, "Stone": 3}, "gold": 10, "load": 14},
 "Launch pad": {"tech": "Rocketry", "note": "Opens space projects and lets craft reach orbit", "kinds": ["Plains"], "not_bios": ["Ice", "Jungle", "Swamp", "Marsh", "Wetland"], "cost": {"Steel": 4, "Stone": 4}},
 "Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Run to the city you choose, at a price for every tile. Cities joined by lines share what their power stations have to spare", "kinds": ["Plains", "Hills"], "link": true},
@@ -445,7 +446,7 @@ static func building_check(sim, c, k):
  return ""
 
 ## Electricity in megawatts: [supply from this settlement, demand].
-const LOAD = {"Factory": 20, "Foundry": 12, "Refinery": 12, "Electronics plant": 18, "Spaceport": 25, "Research lab": 12, "Quantum lab": 40, "Broadcast tower": 8, "Airport": 14, "Arcology": 30, "Hospital": 5, "Laboratory": 6, "Train station": 6}
+const LOAD = {"Factory": 20, "Foundry": 12, "Refinery": 12, "Electronics plant": 18, "Spaceport": 25, "Research lab": 12, "Quantum lab": 40, "Broadcast tower": 8, "Arcology": 30, "Hospital": 5, "Laboratory": 6, "Train station": 6}
 static func energy(sim, c):
  var f = sim.players[c.owner]
  var made = 0

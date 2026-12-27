@@ -246,7 +246,8 @@ static func left(app, scale, place, heading, under, missions, facts, town = fals
    app.city_tab = k
    app.city_scroll = 0
    app.rebuild()
-  ui.btn(d, k, 12 + j * 107, 132, 102, 32, swap, 3 if app.city_tab == k else 0, ["What is made here, by work or for money", "What this place is, who lives here and in all your realm", "Routes and merchants"][j], 14)
+  var tab = ui.btn(d, k, 12 + j * 107, 132, 102, 32, swap, 3 if app.city_tab == k else 0, ["What is made here, by work or for money", "What this place is, who lives here and in all your realm", "Routes, merchants and banks"][j], 14)
+  if k == "Trade" and sim.Economy.Bank.space_here(sim.p, place) and sim.Economy.Bank.full(sim, sim.p): ui.alert(tab, 98, 5)
  match app.city_tab:
   "Production": produce(app, d, scale, place, missions, tall)
   "Population":
@@ -663,6 +664,10 @@ static func trade(app, a, scale, place):
  for s in fleet_.filter(func(s): return R.trader(s) and not s.has("route") and not s.to and s.scale == scale):
   ui.btn(a, "%s at %s   ·   choose a route" % [sim.Armada.label(sim, s.unit.kind), s.at], 4, y, 304, 38, app.pick_fleet.bind(s.unit.uid), 1, "Take this merchant in hand. Every place it can trade with is marked in gold", 13)
   y += 44
+ if sim.Economy.Bank.space_here(f, place):
+  y = preload("res://src/ui/economy.gd").deposit_box(app, a, 8, y, 292) + 10
+  ui.rule(a, 8, y, 292)
+  y += 10
  ui.txt(a, "TRADE ROUTES", 8, y, 288, 24, 13, ui.GOLD)
  y += 28
  var runs = fleet_.filter(func(s): return s.has("route") and (s.route.a == place or s.route.b == place or near and (R.home(sim, s.route.a) or R.home(sim, s.route.b))))

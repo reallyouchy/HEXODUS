@@ -101,12 +101,15 @@ static func strike(sim, f, k, alone = false):
    f.inflation = f.get("inflation", 0.0) + 25.0
    f.bank = int(f.bank * 0.5)
    f.stock.Gold = int(f.stock.Gold * 0.6)
-  "Market crash": f.bank = int(f.bank * 0.75)
+  "Market crash":
+   f.bank = int(f.bank * 0.75)
+   sim.Stocks.crash(sim, f)
   "Debt crisis":
    sim.shake(f, 6.0)
    if Bank.owed(f): f.debt *= 1.2
   "Bankruptcy": note += ". " + Bank.ruin(sim, f)
   "Great depression":
+   sim.Stocks.crash(sim, f)
    sim.shake(f, 5.0)
    f.bank = int(f.bank * 0.7)
  sim.log_event(f.id, "%s   ·   %s. Income is %d%% lower for %d turns" % [k, note, int(row[3] * 100), row[2]])

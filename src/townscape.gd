@@ -50,7 +50,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb"), preload("res://art/bulwarks.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -255,7 +255,7 @@ func ashore(v: Vector3, id: int, r: float) -> Vector3:
  return v
 
 ## No building may tower out of scale. How high each kind may stand, in thousandths of a tile width: the walls and roof of a house reach about 40.
-const TALLEST = {"Windmill": 120, "Turbine": 182, "Coal plant": 150, "Nuclear plant": 124, "Geothermal plant": 88, "Derrick": 120, "Headframe": 115, "Adit": 98, "Fort": 111, "Platform mound": 110,
+const TALLEST = {"Windmill": 120, "Turbine": 182, "Coal plant": 150, "Nuclear plant": 124, "Geothermal plant": 88, "Derrick": 120, "Headframe": 115, "Adit": 98, "Fort": 111, "Fort_0": 111, "Fort_1": 111, "Fort_2": 150, "Fort_3": 140, "Fort_4": 120, "National bank": 125, "National bank_e": 130, "Platform mound": 110,
  "Barn": 88, "Farmhouse": 84, "Silo": 90, "Lodge cabin": 88, "Sawmill shed": 88, "Villa": 78, "Ranch": 76, "Pumpjack": 80, "Missile silo": 75, "Mulberry grove": 78, "Haystack": 40, "Spoil": 50, "Tank": 55,
  "Arc_0": 219, "Broadcast tower": 172, "Stock exchange": 124, "Factory": 115, "Foundry": 111, "Refinery": 115, "Courthouse": 111, "Pagoda": 120, "Temple": 110, "Stele field": 102, "Workshop": 88, "Watermill": 88, "Polder mill": 94, "Market": 92, "Granary": 88, "University": 111, "Monument": 102, "Spaceport": 118, "Külliye": 112, "Tenshu": 118, "Meeting house": 95}
 var highs = {}
@@ -605,6 +605,7 @@ func refresh(from = 0):
   var arms = arms_of(i, hosts)
   for k in ["cable", "pipe"]: if t.get(k, false): sig += "|%s%s" % [k, strung(i, k, hosts)]
   if arms: sig += "|%s|%d" % [arms, int(age_of(t.owner) >= 5)]
+  if c and "City walls" in c.built + c.get("broken", []): sig += "|w%d" % sim.wall_era(c)
   if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()) + str(c.get("broken", [])), str(c.get("planetary", false))]
   if not cache.has(i) and sig == "": continue
   if cache.has(i) and cache[i][0] == sig: continue
@@ -1067,7 +1068,7 @@ func face_yaw(i, k):
 ## Buildings with a look of their own. The rest borrow a close relation.
 const LOOKS = {"Riad": "Stone madrasa", "Sun lodge": "Ger camp", "Land-grant college": "Library", "Apadana": "Museum", "Registan": "Stone madrasa", "Coffee house": "Museum", "Mahavihara": "Library", "Gopuram": "Pyramid shrine", "Svan tower": "Kurgan", "Sukiennice": "Market", "Sankore hall": "Library", "Bruk": "Forge", "Trelleborg": "Ikanda", "Wat": "Stupa", "Kaiserpfalz": "Forum", "Ispán castle": "Barracks", "Motte and bailey": "Barracks", "Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Antimatter reactor": "Fusion plant", "Arcology": "Arc_0"}
 ## How large a civic building is drawn.
-func stature(model, _k): return 1.65 if model not in ["Airport", "Arc_0"] else 1.9
+func stature(model, _k): return 1.65 if model not in ["Arc_0"] else 1.9
 
 ## The country home of whoever holds this land.
 func farmhouse(t, n):
@@ -1404,10 +1405,15 @@ func infrastructure(i, t, res, out):
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Pasture":
    bare[i] = 0.74
-   var animal = {"Sheep": "Sheep", "Horses": "Horse"}.get(res, "Cow")
+   var animal = {"Sheep": "Sheep", "Horses": "Horse", "Camels": "", "Llamas": ""}.get(res, "Cow")
    var c = Vector2(0.03, 0.02)
    ring_fence(i, 0.255, out, c)
-   herd(i, animal, 5, 0.21, out, 1.0, c)
+   if animal: herd(i, animal, 5, 0.21, out, 1.0, c)
+   else:
+    for j in 5:
+     var q = 0.21 * sqrt((j + 0.6) / 5.0)
+     var u = offset(i, c.x + sin(j * GOLDEN) * q, c.y + cos(j * GOLDEN) * q)
+     if ground_ok(u, i, 0.02, 0.8): put(out, res, spot(u, i, rand(i, j + 60) * TAU, 1.0, 0.0, 0.7), 1)
    var v = offset(i, 0.1, -0.31, 0.0)
    if ground_ok(v, i, 0.03, 0.9): put(out, "Ranch", spot(v, i, 0.2, 1.4))
    scatter(i, "Haystack", 3, 0.28, 0.33, 1.1, out)
@@ -1429,7 +1435,8 @@ func infrastructure(i, t, res, out):
     var v = offset(i, sin(a + e[0]) * e[1], cos(a + e[0]) * e[1])
     if dry(v, i, 0.085): put(out, "Spoil", spot(v, i, a + e[3], e[2], 0.004, 1.0))
    for j in 2: put(out, "Hut_%s_%d" % [climate(t), j], spot(ashore(offset(i, sin(a + 1.5 + j * 0.45) * 0.24, cos(a + 1.5 + j * 0.45) * 0.24), i, 0.045), i, a + j, 1.2))
-   if meshes.has(res): put(out, res, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.0, 0.0, 0.6))
+   var ore = "Gems" if res in Works.GEMS and not meshes.has(res) else res
+   if meshes.has(ore): put(out, ore, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.0, 0.0, 0.6))
   "Quarry":
    bare[i] = 0.68
    # Cranes and cut stone on the floor, a second crane on the benches, offices on the lip.
@@ -1494,9 +1501,14 @@ func infrastructure(i, t, res, out):
     for m in 8: pts.append(ends[0].lerp(ends[1], m / 7.0).normalized())
     chain("Sea wall", joints(pts, i, false), i, out, 0, 1.0)
   "Fort":
+   # A fort looks like the age of whoever holds it.
+   var era = g.sim.era_of(age_of(t.owner))
    bare[i] = 0.72
-   put(out, "Fort", spot(t.p, i, yaw, 1.75))
-   scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
+   put(out, "Fort_%d" % era, spot(t.p, i, yaw, 1.75))
+   if era < 3: scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
+  "Airport":
+   bare[i] = 0.85
+   put(out, model_for("Airport", t.owner), spot(t.p, i, yaw, 1.75))
   "Sky dome":
    # A domed hall, with the tanks of air that it holds the sky with.
    bare[i] = 0.7
@@ -1755,6 +1767,7 @@ func town(c, out):
   if k in sim.WONDERS or c.get("sites", {}).has(k) or sim.Instead.within(c, k): continue
   var model = model_for(k, c.owner)
   if model and meshes.has(model): civic.append([k, model])
+ if t.improvement == "Sky dome": civic.append(["Sky dome", "Observatory"])
  # What has been struck down keeps its place in ruins.
  for k in c.get("broken", []):
   var model = model_for(k, c.owner)
@@ -1782,7 +1795,7 @@ func town(c, out):
     led(placed[1], weir[1])
     put(out, "Weir", weir[0])
   if placed == null:
-   var far = 0.74 if k in ["Airport", "Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] or k.begins_with("Mark_") and k.ends_with("_1") else 0.0
+   var far = 0.74 if k in ["Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] or k.begins_with("Mark_") and k.ends_with("_1") else 0.0
    var best = INF
    var seen_ = 0
    for j in range(int(far * 60), 140):
@@ -1809,8 +1822,8 @@ func town(c, out):
   if e.size() > 2: shatter(out, from, c.at)
   taken.append([placed[0], 0.05 * size])
  if "Great Wall" in c.built: long_wall(c, out)
- if "City walls" in c.built and (age < 8 or "Processional way" in c.built): walls(c, out, taken)
- elif "City walls" in c.get("broken", []) and age < 8:
+ if "City walls" in c.built: walls(c, out, taken)
+ elif "City walls" in c.get("broken", []):
   var from = out.size()
   walls(c, out, taken)
   shatter(out, from, c.at)
@@ -2023,6 +2036,7 @@ func walls(c, out, taken):
  var n = int(TAU * r / 0.068)
  # Babylon's walls are glazed blue, and the gate of Ishtar opens at the end of the Processional way.
  var blue = "Processional way" in c.built
+ var era = clampi(g.sim.wall_era(c), 0, 4)
  var gate = 0
  if blue:
   var best = -9.0
@@ -2041,7 +2055,7 @@ func walls(c, out, taken):
   var a = TAU * gate / n
   var wob = r * (1.0 + 0.05 * sin(a * 3.0 + c.at))
   doors.append([offset(c.at, sin(a) * wob, cos(a) * wob), a, "Ishtar Gate", 1.45, 0.075])
- else: for q in gates_of(c, r, n): doors.append([q[0], q[2], "Town gate", 1.35, 0.05])
+ else: for q in gates_of(c, r, n): doors.append([q[0], q[2], ["Gateway_0", "Town gate", "Town gate", "Gateway_3", "Gateway_4"][era], 1.35, 0.05])
  # The wall is a ring of joints, and every length of wall runs from one joint to the next. A gate stands where a road
  # goes through, and the wall on either side is tied into its towers.
  var ring = []
@@ -2074,11 +2088,11 @@ func walls(c, out, taken):
   taken.append([d[0], d[4]])
  for k in m:
   if has[k]:
-   chain("Glazed wall" if blue else "City wall", [line[k], line[(k + 1) % m]], c.at, out, 0, 1.2)
+   chain("Glazed wall" if blue else "Bulwark_%d" % era, [line[k], line[(k + 1) % m]], c.at, out, 0, 1.2)
    taken.append([out[-1][1].origin.normalized(), 0.012])
   # Towers at every few joints, and wherever the wall ends at the water.
   if ring[k][2] < 0 and (has[k] or has[k - 1]) and (k % 5 == 0 or has[k] != has[k - 1]):
-   var e = ["Glazed tower" if blue else "City tower", spot(line[k][0], line[k][1], ring[k][0], 1.5), 0, {"at": line[k]}]
+   var e = ["Glazed tower" if blue else "Turret_%d" % era, spot(line[k][0], line[k][1], ring[k][0], 1.5), 0, {"at": line[k]}]
    out.append(e)
    taken.append([line[k][0], 0.02])
 

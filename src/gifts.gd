@@ -290,7 +290,7 @@ static func census(sim, c):
   if b in Data.STAGES: up.call("stage")
   if b in ["Temple", "Sacred site"]: up.call("temple")
   if b in ["City walls", "Courthouse", "Barracks"]: up.call("wall")
-  if b in ["Market", "Bank", "Harbor", "Stock exchange", "Airport", "Train station"]: up.call("shop")
+  if b in ["Market", "Bank", "Harbor", "Stock exchange", "National bank", "Train station"]: up.call("shop")
   if b in ["Workshop", "Watermill", "Sawmill", "Guild hall", "Factory", "Foundry", "Refinery", "Electronics plant", "Fusion plant"]: up.call("works_")
  for w in c.works:
   up.call("works")

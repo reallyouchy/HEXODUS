@@ -1,61 +1,61 @@
 extends SceneTree
-## Contact sheet of a generated model pack: MODELS=res://art/wonders.glb NAMES=Petra,Moai SERIES=wonders
-func _initialize():
-	call_deferred("run")
+## Everything that can be built, dug or grown has a shape of its own on the map.
+var bad = 0
+func _initialize(): call_deferred("run")
 func run():
-	var path=OS.get_environment("MODELS")
-	var doc=GLTFDocument.new()
-	var state=GLTFState.new()
-	doc.append_from_file(path,state)
-	var pack=doc.generate_scene(state)
-	var folder=OS.get_environment("SERIES")
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://"+folder))
-	root.size=Vector2i(640,480)
-	var cam=Camera3D.new()
-	root.add_child(cam)
-	cam.fov=30.
-	cam.near=.01
-	var sun=DirectionalLight3D.new()
-	root.add_child(sun)
-	sun.rotation=Vector3(-.72,-.75,0.)
-	sun.shadow_enabled=true
-	sun.directional_shadow_max_distance=8.
-	sun.shadow_bias=.01
-	sun.light_color=Color("ffefcf")
-	var env=WorldEnvironment.new()
-	env.environment=Environment.new()
-	env.environment.background_mode=Environment.BG_COLOR
-	env.environment.background_color=Color("8a9a6a")
-	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color=Color("bdcee9")
-	env.environment.ambient_light_energy=.72
-	env.environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	root.add_child(env)
-	var mat=ShaderMaterial.new()
-	mat.shader=load("res://art/works.gdshader")
-	mat.set_shader_parameter("lone",1.)
-	mat.set_shader_parameter("gait",0.)
-	var ground=MeshInstance3D.new()
-	ground.mesh=PlaneMesh.new()
-	ground.mesh.size=Vector2(30.,30.)
-	ground.material_override=StandardMaterial3D.new()
-	ground.material_override.albedo_color=Color("76854c")
-	root.add_child(ground)
-	var names=OS.get_environment("NAMES")
-	var k0=float(OS.get_environment("ZOOM")) if OS.get_environment("ZOOM") else 1.
-	for m in pack.find_children("*","MeshInstance3D",true,false)+pack.find_children("*","ImporterMeshInstance3D",true,false):
-		if names and not str(m.name) in Array(names.split(",")):continue
-		var node=MeshInstance3D.new()
-		node.mesh=m.mesh.get_mesh() if m is ImporterMeshInstance3D else m.mesh
-		node.material_override=mat
-		root.add_child(node)
-		var box=node.mesh.get_aabb()
-		var size=maxf(box.size.length()*.5,.01)
-		var at=Vector3(0,maxf(0.,box.end.y)*.45,0)
-		cam.position=at+Vector3(.55,.5,1.).normalized()*size*3.4/k0
-		cam.look_at(at)
-		for i in 2:await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("user://%s/%s.png"%[folder,str(m.name)])
-		node.queue_free()
-	quit()
+	create_timer(100).timeout.connect(func(): quit(1))
+	var app = load("res://Main.tscn").instantiate()
+	root.add_child(app)
+	await process_frame
+	app.launch()
+	for n in 3000:
+		await process_frame
+		if app.sim and app.g.w == app.sim.world and app.mode != "title": break
+	var sim = app.sim
+	var s = app.g.scape
+	var miss = func(kind, k, why):
+		bad += 1
+		print("FAIL ", kind, " ", k, ": ", why)
+	for age in [0, 3, 6, 8, 10, 12, 13, 14]:
+		sim.p.age = age
+		for k in sim.BUILD:
+			if k in sim.WONDERS or k in ["Upgrade walls", "City walls", "Aqueduct"]: continue
+			if not s.meshes.has(s.model_for(k, 0)): miss.call("building", k, "no model %s in age %d" % [s.model_for(k, 0), age])
+		for n in 5: for part in ["Bulwark_%d" % n, "Turret_%d" % n, "Fort_%d" % n]: if age == 0 and not s.meshes.has(part): miss.call("walls", part, "no model")
+	var land = range(sim.world.tiles.size()).filter(func(i): return sim.world.tiles[i].kind == "Plains" and not sim.world.tiles[i].water and not sim.city_at(i))[0]
+	var sea = range(sim.world.tiles.size()).filter(func(i): return sim.world.tiles[i].water)[0]
+	for k in sim.Works.INFRA:
+		if sim.Highways.link(k) or k == "Sea wall": continue
+		# Works in a river and earthworks are carved out of the land itself, once a map is laid out round them.
+		if k in ["Canal garden", "Earth mound", "Hydro dam", "Tin dredge"]: continue
+		var i = sea if sim.Works.INFRA[k].get("water", false) else land
+		var t = sim.world.tiles[i]
+		t.improvement = k
+		var out = []
+		s.infrastructure(i, t, "", out)
+		if out.is_empty(): miss.call("work", k, "nothing drawn")
+		for e in out: if not s.meshes.has(e[0]): miss.call("work", k, "no model " + str(e[0]))
+		t.improvement = ""
+	for res in sim.Works.RES:
+		var k = sim.Works.RES[res][6]
+		if k == "" or k == "Fishing boats": continue
+		var out = []
+		sim.world.tiles[land].improvement = k
+		s.infrastructure(land, sim.world.tiles[land], res, out)
+		sim.world.tiles[land].improvement = ""
+		for e in out: if not s.meshes.has(e[0]): miss.call("work", k + " on " + res, "no model " + str(e[0]))
+	for k in sim.Works.RES.keys() + sim.Works.WILD:
+		var row = sim.Works.RES.get(k, [])
+		var i = sea if row and row[6] == "Fishing boats" else land
+		var t = sim.world.tiles[i]
+		var out = []
+		s.deposit(i, t, k, out)
+		if out.is_empty() and k not in ["Wood", "Oil", "Steel"]: miss.call("resource", k, "nothing drawn")
+		for e in out: if not s.meshes.has(e[0]): miss.call("resource", k, "no model " + str(e[0]))
+	for k in sim.UNITS:
+		if sim.UNITS[k][7] == "Space": continue
+		for r in app.g.troops.ranks(k, 100): if app.g.troops.meshes.get(r[0], null) == null: miss.call("unit", k, "no model " + str(r[0]))
+	# The greatest works have scenes of their own (megaworks.gd, spacescape.gd).
+	for k in sim.Realms.STRUCTURES: if k not in ["Dreadmoon", "Dyson sphere", "Dyson swarm", "Planet ring", "Ringworld", "Space elevator", "Stellar engine"] and not load("res://src/spaceworks.gd").has(k) and not load("res://src/shipwright.gd").WORKS.has(k) and not load("res://src/shipwright.gd").PARTS.has(k): miss.call("space", k, "no shape")
+	print("PASS models" if bad == 0 else "FAILED %d" % bad)
+	quit(bad)
