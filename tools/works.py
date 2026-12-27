@@ -368,6 +368,21 @@ s = new("Pyramid shrine"); [s.box(0, -.012 + i * .0095 if i else -.02, 0, .062 -
 s = new("Forge"); s.box(0, -.014, 0, .03, .028, .034, '7d6a5e', STONE); s.gable(0, .014, 0, .03, .014, .036, STRAW, THATCH); s.lathe(.026, -.012, .004, [(.0085, 0), (.0075, .018), (.005, .026), (.0045, .026)], 'a05a3e', STONE, 10); s.cyl(.026, .0125, .004, .0042, .0018, 'ff8a34', GLOW, 8)
 s = new("Bridge"); s.box(0, -.002, 0, .034, .004, .09, 'b5a88e', STONE); [s.box(q * .0155, .002, 0, .003, .005, .09, 'c2b59b', STONE) for q in (-1, 1)]; [s.box(0, -.04, z, .03, .04, .008, 'a4987f', STONE) for z in (-.026, .026)]
 
+s = new("Bananas"); r = s.rng
+for x, z, h in ((-.02, -.008, .038), (.018, .014, .044), (.004, -.024, .032)):
+    s.lathe(x, -.005, z, [(.0042, 0), (.0036, h * .6), (.0026, h)], '8a9a4a', CROP, 7); s.lathe(x, -.004, z, [(.0046, 0), (.004, h * .22)], '7a6a3a', WOOD, 7)
+    for q in range(7):
+        a = q * tau / 7 + r.uniform(-.25, .25); l = h * r.uniform(.72, .95); up = r.uniform(.3, .55); c, d = cos(a), sin(a); w = .0062
+        pt = lambda t: (x + c * l * t, h * .92 + l * (up * t * 2 - (up + .55) * t * t * 1.5), z + d * l * t)
+        v = []
+        for t, k in ((.04, .3), (.3, 1.0), (.62, .95), (1.0, .08)): p = pt(t); v += [(p[0] - d * w * k, p[1] - .0016 * k, p[2] + c * w * k), p, (p[0] + d * w * k, p[1] - .0016 * k, p[2] - c * w * k)]
+        f = [(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(3) for j in range(2)]
+        s.add(v, f + [t[::-1] for t in f], ['6f9a3c', '5f8c34', '83aa48'][q % 3], CROP, sheet=True)
+    a = r.random() * tau; bx, bz = x + cos(a) * .007, z + sin(a) * .007; s.rod((x, h * .9, z), (bx, h * .62, bz), .0008, '7f9a41', CROP, n=4)
+    for t in range(3):
+        for q in range(5): b = q * tau / 5 + t * .6; s.blob(bx + cos(b) * .0032, h * (.76 - t * .075), bz + sin(b) * .0032, .0021, ['f0c832', 'e6b91f', 'c9b23a'][t], PLAIN, 1.7, 5)
+s.ao = False
+
 if __name__ == "__main__":
     print(len(S), "models", sum(s.tris() for s in S), "triangles")
     if '--list' in sys.argv: print({s.name: s.tris() for s in S})

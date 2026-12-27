@@ -449,6 +449,7 @@ const WET_OPTS = [["Arid", -0.12], ["Normal", 0.0], ["Lush", 0.12]]
 const SHAPE_OPTS = [["Natural", {}], ["Broken coasts", {"fray": 1.9, "rifts": 1.5}], ["Island chains", {"arcs": 3.0, "fray": 1.3}], ["Inland seas", {"rifts": 2.0, "basins": 2.4}]]
 const PLATE_OPTS = [["Few plates", 6], ["Normal plates", 10], ["Many plates", 16]]
 const DIFFICULTY = ["Gentle", "Standard", "Hard", "Brutal"]
+func sim_levels(): return preload("res://src/rival.gd").LEVELS.map(func(r): return r.text)
 
 var editing_seat = 0
 
@@ -703,7 +704,7 @@ func clash_text(rivals):
 func option_row(d, y, label, names, current, setter, tip = ""):
  ui.txt(d, label, 44, y + 8, 220, 30, 18, ui.GOLD, true)
  for j in names.size():
-  ui.btn(d, names[j], 270 + j * 172, y, 164, 44, setter.bind(j), 3 if j == current else 0, tip)
+  ui.btn(d, names[j], 270 + j * 172, y, 164, 44, setter.bind(j), 3 if j == current else 0, tip[j] if tip is Array else tip)
 
 ## The natural wonders the next world may hold.
 var wanted = []
@@ -805,7 +806,7 @@ func setup_map(d):
 const RICH_OPTS = [["Sparse", 0.15], ["Standard", 0.26], ["Abundant", 0.46]]
 var riches = 1
 func setup_game(d):
- option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), "AI production and food: 80%, 100%, 125% or 150%")
+ option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), sim_levels())
  option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every discovery takes")
  var limits = [320, 480, 720, 0]
  option_row(d, 276, "Turn limit", ["320", "480", "720", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "480 gives every age time to play out. At the limit the highest legacy score wins")
@@ -2240,7 +2241,7 @@ func natural_scenes():
   if f[0] != sim.p.id: continue
   var t = sim.world.tiles[f[1]]
   var e = sim.Planet.NATURALS[t.natural_id]
-  out.append(["natural",f[1],t.natural,"%d tile%s   ·   +%d food   ·   +%d industry   ·   +%d0%% influence per settlement   ·   %s"%[sim.world.polar_cells.size() if t.natural_id==0 else e[0],"" if e[0]==1 and t.natural_id!=0 else "s",e[4],e[5],e[6],sim.Gifts.words("NATURALS",t.natural)],"dawn",str(t.natural_id)])
+  out.append(["natural",f[1],t.natural,"   ·   ".join([0, 1, 2].filter(func(j): return e[4 + j] > 0).map(func(j): return "+%d %s" % [e[4 + j], ["food", "production", "culture"][j]]) + [sim.Gifts.words("NATURALS", t.natural)]),"dawn",str(t.natural_id)])
  sim.natural_finds.clear()
  return out
 

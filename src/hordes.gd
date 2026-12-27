@@ -69,7 +69,11 @@ static func title(b): return "%s of the %s" % [b.get("unit", b.kind), b.tribe] i
 
 ## Whether this band leaves a people alone, by its own bargain or that of its camp.
 static func spares(sim, b, id):
+ # Nobody rides back to a town that was emptied a season ago.
+ if sim.turn - sim.players[id].get("emptied", -99) < 30: return true
  if b.get("paid", {}).get(id, -99) > sim.turn: return true
+ # The harder the game, the better rivals keep the clans off their own land, and the more of them ride at you.
+ if id >= sim.humans and hard(sim) > 0 and (b.uid + id) % (hard(sim) + 1) != 0: return true
  var camp = camp_of(sim, b)
  return camp != null and camp.get("paid", {}).get(id, -99) > sim.turn
 
@@ -358,6 +362,7 @@ static func storm(sim, b, c, rng, age):
  if sim.towns(f.id).size() <= 1:
   # A people's last town is sacked, not wiped from the earth.
   c.hp = 45
+  f.emptied = sim.turn
   c.pop = maxi(1, int(c.pop / 2.0))
   c["people"] = float(c.pop)
   sim.blight(c, 3)

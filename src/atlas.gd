@@ -472,6 +472,21 @@ func _draw():
  for q in game.posts:
   if q.at < 0 or q.at not in game.p.seen: continue
   # The name lies on the ground before the envoy or chief, never over them.
+  if q.type == "Envoy" and q.has("city"):
+   # A city state wears the same plate as any city: its name, its people, its colours, and who leads its faith and favour.
+   var at = globe.screen(q.at, 0.42)
+   if at.x < -120 or at.x > 1560 or at.y < -60 or at.y > 870: continue
+   var hue = game.tone(q.id)
+   var signs = [["../production/capital", hue.lightened(0.3)]]
+   if q.id in game.p.war: signs.append(["../production/rebel", Color("ff5a4e")])
+   if game.Agents.hidden(game.p, q.id, q.at): signs.append(["../production/eye", Color("9fe8d0")])
+   var lord = q.get("overlord", -1)
+   var tail = [[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else []
+   var plate_ = tag(at, "%s   %d" % [q.label, q.city.pop], ui.PALE, 16, signs, hue, hue.darkened(0.72), tail)
+   if plate_: taken.append(plate_)
+   city_bars(q.city, at)
+   if plate_ and game.Clans.waiting(q, game.active): alarm(Vector2(plate_.end.x + 9, plate_.position.y))
+   continue
   var pos = globe.screen(q.at, 0.0)
   if pos.x < -900: continue
   pos.y += clampf(150.0 / maxf(globe.range_now, 1.0), 26.0, 64.0)
@@ -553,8 +568,9 @@ func _draw():
    for j in 3: if row[4 + j]: gains.append("+%d %s" % [row[4 + j], ["food", "production", "culture"][j]])
    var mine = t.owner == game.active
    var more = game.Gifts.words("NATURALS", row[1])
-   if more: tag(Vector2(box.get_center().x, box.end.y + 39), more, ui.PALE, 12)
-   if gains: tag(Vector2(box.get_center().x, box.end.y + 17), "%s each turn %s" % [", ".join(gains), "for you" if mine else "to whoever holds this land"], ui.GOLD if mine else ui.SEA, 13)
+   # All it gives stands in one box.
+   var all = ([", ".join(gains) + " each turn"] if gains else []) + ([more] if more else [])
+   if all: tag(Vector2(box.get_center().x, box.end.y + 17), "   ·   ".join(all), ui.GOLD if mine else ui.SEA, 13)
  if path: draw_route(path)
  if aim: draw_aim()
  if people_marks: draw_people(people_marks)

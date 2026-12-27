@@ -40,6 +40,7 @@ const Gifts = preload("res://src/gifts.gd")
 const Highways = preload("res://src/highways.gd")
 const Greats = preload("res://src/greats.gd")
 const Lines = preload("res://src/lines.gd")
+const Rival = preload("res://src/rival.gd")
 const Projects = preload("res://src/projects.gd")
 const Loyalty = preload("res://src/loyalty.gd")
 const Realms = preload("res://src/realms.gd")
@@ -869,7 +870,7 @@ func towns(id):
  return cities.filter(func(c): return c.owner == id)
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
+const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Bananas": "Domestication", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -925,6 +926,9 @@ func within_reach(name):
  return lore.status(self, p, name, lore.context(self, p))[0]
 
 func auto_target():
+ if p.id >= humans:
+  var key = Rival.aim(self, p)
+  if key: return key
  return lore.suggest(self, p)
 
 ## Science the people in hand make in a turn. All of it goes into the discovery being studied.
@@ -1171,11 +1175,12 @@ func claim_land():
  # City states hold the ring about them, and free cities the land they left with. Clans hold only their camp.
  for q in Clans.live(self):
   if q.type not in ["Envoy", "Free"]: continue
+  Clans.seat(self, q)
   for n in (land_of(q.city) if q.has("city") else world.patch(q.at, 1)):
    if world.tiles[n].owner < 0: world.tiles[n].owner = q.id
 
-## The colour of whoever holds land: a people's own, or pale stone for a city state.
-func tone(id): return Color(CIVS[players[id].civ][7]) if id < players.size() else Color("d8cfb8")
+## The colour of whoever holds land: a people's own, or a paler one for each city state.
+func tone(id): return Color(CIVS[players[id].civ][7]) if id < players.size() else Color.from_hsv(fposmod(id * 0.381966, 1.0), 0.34, 0.92)
 
 ## Culture pushes the border out one tile at a time, toward the most useful unclaimed tile nearby.
 ## Every tile costs more than the last, and more again the farther out it lies.
@@ -1319,7 +1324,7 @@ func city_max(c): return 100 + 50 * int("Great Wall" in c.built)
 func wall_era(c): return c.get("wall", era_of(players[c.owner].age) if c.owner < players.size() else 1)
 func armor_max(c):
  var walls = [50, 80, 130, 190, 270][wall_era(c)] * int("City walls" in c.built) + 50 * int("Great Wall" in c.built)
- return walls + 6 * stage(c) + Governors.sum(self, c, "armor") if walls else 0
+ return walls + (6 * stage(c) + Governors.sum(self, c, "armor") if c.owner < players.size() else 18) if walls else 0
 func armor_of(c): return mini(c.get("armor", armor_max(c)), armor_max(c))
 
 func stage(c):
@@ -1988,7 +1993,8 @@ func income(c, worked = null):
   cult += Marvels.yields(self, f, "culture")
  prod = int(prod * (1.0 - 0.3 * unrest(f) - f.get("weariness", 0.0) * Life.DATA.strain))
  if f.id >= humans:
-  var m = [0.8, 1.0, 1.25, 1.5][options.get("difficulty", 1)]
+  var m = Rival.level(self).yield
+  sc = int(sc * Rival.level(self).learn)
   prod = int(prod * m)
   food = int(food * (m if food > 0 else 1.0))
  var run_by = Governors.yields(self, c, [food, prod, sc, gold, cult])
@@ -3696,6 +3702,7 @@ func attack(u, target, is_city):
    var loser = target.owner
    Siege.seized(self, target, loser)
    target.owner = p.id
+   if loser < players.size() and towns(loser).is_empty(): players[loser].overrun = true
    target.job = ""
    target.queue = []
    target.erase("paid")
@@ -4321,6 +4328,8 @@ func ai():
  if "Language" in p.tech:
   while trad_due(p) >= 0: p.trad[trad_due(p)] = trad_options(p)[0]
  ai_rule()
+ Rival.survive(self, p)
+ Rival.spend(self, p)
  for c in towns(p.id):
   var foes = bombard_targets(c)
   if foes: bombard(c, foes[0])
@@ -4379,7 +4388,7 @@ func ai():
   if allowed("Merchant", c) and Trade.running(self, p).size() < Trade.capacity(self, p) and (turn + c.at) % 4 == 0 and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
    c.job = "Merchant"
    continue
-  var room = min(6, 2 + int(p.age / 2) + int(c.pop >= 5))
+  var room = clampi(2 + int(p.age / 2) + int(c.pop >= 5) + Rival.level(self).towns, 1, 6 + Rival.level(self).towns)
   if allowed("Settler", c) and c.pop >= 2 and c.built.size() >= 2 and towns(p.id).size() < room and ai_able(c, "Settler") and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler"):
    c.job = "Settler"
    continue
@@ -4391,7 +4400,7 @@ func ai():
     c.job = k
     break
   if c.job: continue
-  var want = min(6, 2 + int(p.age / 2) + int(c.pop >= 5))
+  var want = clampi(2 + int(p.age / 2) + int(c.pop >= 5) + Rival.level(self).towns, 1, 6 + Rival.level(self).towns)
   if towns(p.id).size() < want and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler") and allowed("Settler", c) and ai_able(c, "Settler") and c.pop >= 2:
    c.job = "Settler"
   elif stage(c) == 0 and not troops(p.id).any(func(v): return v.kind == "Hunter-gatherer") and turn % 5 == p.id % 5 and ai_able(c, "Hunter-gatherer"):
@@ -4404,7 +4413,7 @@ func ai():
   elif p.war.any(func(w): return w < players.size() and players[w].get("nuked", 0) > 0) and allowed("Atomic bomb", c) and ai_able(c, "Atomic bomb") and not troops(p.id).any(func(u): return u.kind in Strike.NUKES): c.job = "Atomic bomb"
   else:
    var army = troops(p.id).filter(func(u): return Muster.fighter(self, u.kind) and UNITS[u.kind][7] in ["Land", "Siege"])
-   var cap = 4 + int(p.age / 3) + int(not p.war.is_empty()) * 2
+   var cap = maxi(2, 4 + Rival.level(self).army + int(p.age / 3)) + int(not p.war.is_empty()) * 2
    # Every so often a port lays down a ship, and an age of rockets a craft for orbit.
    var best = Muster.fleet(self, p, c) if army.size() >= 3 and (turn + c.at) % 4 == 0 else ""
    if not best and p.age >= 11 and army.size() >= 4 and turn % 5 == p.id % 5:
@@ -4492,7 +4501,16 @@ func ai():
   # Ships look for what lies on or beside the water, and make for the water nearest to it.
   if UNITS[u.kind][7] == "Sea": targets = targets.filter(func(v): return berth_by(u, v.at) >= 0)
   targets.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
-  if targets and UNITS[u.kind][2] > 0 and prey(u, targets[0].at) and attack(u, prey(u, targets[0].at), prey(u, targets[0].at).has("pop")) == "": continue
+  if u.kind not in CIVIL and Rival.wits(self) > 0:
+   if targets and Rival.retreats(self, p, u): continue
+   var mark = Rival.blow(self, p, u, targets) if targets else null
+   if mark and attack(u, mark, mark.has("pop")) == "": continue
+   if Rival.holds(self, p, u):
+    fortify(u)
+    continue
+   # A siege is laid with company: whoever is far ahead of the others waits for them.
+   if targets and Rival.wits(self) >= 3 and targets[0].has("pop") and world.near(u.at, targets[0].at) < 4.5 and world.near(u.at, targets[0].at) > 2.4 and troops(p.id).filter(func(v): return Warfare.fights(self, v) and world.near(v.at, u.at) < 3.2).size() < 3 and (turn + u.uid) % 5: continue
+  elif targets and UNITS[u.kind][2] > 0 and prey(u, targets[0].at) and attack(u, prey(u, targets[0].at), prey(u, targets[0].at).has("pop")) == "": continue
   if not targets and u.kind not in CIVIL and city_at(u.at) and city_at(u.at).owner == p.id:
    fortify(u)
    continue

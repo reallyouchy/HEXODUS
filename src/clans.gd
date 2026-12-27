@@ -330,7 +330,14 @@ static func assault(sim, u, post):
  u.xp += 2
  u.hp -= due_[1]
  var hurt = due_[0]
- post.hp -= hurt
+ # Its walls take their share first, like those of any city.
+ var c = seat(sim, post)
+ if c:
+  var split = sim.Siege.batter(sim, c, hurt, u.kind)
+  c.armor = maxi(0, sim.armor_of(c) - split[0])
+  post.hp -= split[1]
+  c.hp = maxi(1, post.hp)
+ else: post.hp -= hurt
  sim.log_event(f.id, "%s dealt %d damage to %s" % [sim.unit_name(u), hurt, post.label])
  if post.hp <= 0 and not (close and (sim.storms(u.kind) or post.type == "Warden")):
   post.hp = 1
@@ -342,6 +349,38 @@ static func assault(sim, u, post):
  if sim.UNITS[u.kind][7] == "Missile": sim.units.erase(u)
  sim.bury()
  return ""
+
+# ---- a city state is a people of one city
+## Its own town: residents, land, buildings and walls that grow with the world's age as anyone's would.
+const RAISED = [["Granary", 2], ["Monument", 2], ["Barracks", 4], ["City walls", 4], ["Market", 4], ["Library", 4], ["Temple", 4], ["Workshop", 5], ["Garden", 5], ["Bathhouse", 5], ["Aqueduct", 5], ["Bank", 8], ["School", 8], ["University", 8], ["Hospital", 9], ["Factory", 10], ["Research lab", 11]]
+static func seat(sim, post):
+ if post.type != "Envoy" or post.has("star") or post.at < 0 or post.get("fallen", false): return null
+ if not post.has("city"):
+  var age = sim.Hordes.times(sim)
+  var n = 2 + age * 2
+  post.city = {"at": post.at, "owner": post.id, "name": post.label, "pop": n, "people": float(n), "census": n, "food": 2, "desks": {}, "prod": 0, "job": "", "built": RAISED.filter(func(r): return r[1] < age).map(func(r): return r[0]), "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": sim.turn, "loyalty": 100.0, "urban": []}
+  post.city.land = Array(sim.world.patch(post.at, 1))
+ return post.city
+
+static func prosper(sim, post):
+ var c = seat(sim, post)
+ if c == null: return
+ var age = sim.Hordes.times(sim)
+ var top = 5.0 + 2.4 * age + (4.0 if "Aqueduct" in c.built else 0.0)
+ c.people = minf(top, c.people * (1.0 + 0.028 * (1.0 - c.people / (top + 4.0))))
+ c.pop = maxi(1, roundi(c.people))
+ c.census = c.pop
+ if (sim.turn + post.id) % 9 == 0:
+  for r in RAISED:
+   if r[1] > age or r[0] in c.built: continue
+   c.built.append(r[0])
+   if r[0] == "City walls": c.wall = sim.era_of(age)
+   break
+ if "City walls" in c.built and sim.turn % 12 == post.id % 12: c.wall = sim.era_of(age)
+ # Its people push the border out by the same rules as everyone's, though never as far as an empire's capital.
+ if c.land.size() < 26: sim.grow_border(c, sim.border_rate(c) * 0.8)
+ c.armor = mini(sim.armor_max(c), sim.armor_of(c) + maxi(5, int(sim.armor_max(c) * 0.1)))
+ c.hp = post.hp
 
 static func disperse(sim, f, post):
  if post.has("rebel"):
@@ -380,9 +419,20 @@ static func conquer(sim, f, post):
   if other.id != f.id: sim.remember(other, f.id, 6.0, "%s conquered %s" % [sim.label(f.id), post.label])
   sim.log_event(other.id, "%s conquered %s   ·   its gift, %s, is lost" % [sim.label(f.id), post.label, unique(post)])
  for u in sim.units: if u.has("trade") and u.trade.get("to", -1) == at: sim.Trade.cancel(sim, u, "the city fell")
+ var had = post.get("city", {})
  post.at = -1
  var c = {"at": at, "owner": f.id, "name": post.label, "pop": 3, "people": 3.0, "census": 3, "food": 2, "desks": {}, "prod": 0, "job": "", "built": ["City walls"], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 50, "locked": [], "born": sim.turn}
  sim.world.tiles[at].improvement = ""
+ # What it was before stays: its people, those who did not flee, its land and most of what it built.
+ if had:
+  c.pop = maxi(1, int(had.pop * 0.6))
+  c.people = float(c.pop)
+  c.census = c.pop
+  c.built = had.built.duplicate()
+  c.wall = had.get("wall", 1)
+  c.armor = 0
+  c.land = had.land.duplicate()
+  post.erase("city")
  sim.cities.append(c)
  f.captures = f.get("captures", 0) + 1
  sim.claim_land()
@@ -407,7 +457,8 @@ static func raid(sim, post, hired = false):
   if d > (16.0 if hired else 9.0) or (hired and c.owner != post.target): continue
   var f = sim.players[c.owner]
   if not hired:
-   if post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4] or Gifts.can(sim, f, "clans"): continue
+   if c.owner >= sim.humans and (sim.turn + c.owner) % (clampi(sim.options.difficulty, 0, 3) + 1) != 0: continue
+   if sim.turn - f.get("emptied", -99) < 30 or post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4] or Gifts.can(sim, f, "clans"): continue
    if r[1] == "Reavers" and not sim.world.tiles[c.at].adj.any(func(a): return sim.world.waterway(a)): continue
    if r[1] == "Keepers" and d > 4.5: continue
   var score = -d + (c.pop if r[1] == "Zealots" else -0.5 * c.pop) - f.opinion[post.id] * 0.1
@@ -473,6 +524,7 @@ static func play_round(sim, rng):
    defend(sim, post)
    continue
   post.hp = mini(100, post.hp + 3)
+  prosper(sim, post)
   defend(sim, post)
   if post.type == "Envoy":
    var lord = post.get("overlord", -1)
@@ -494,7 +546,8 @@ static func defend(sim, post):
  for u in sim.units:
   var f = sim.players[u.owner]
   if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44: continue
-  var hurt = (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
+  var c = seat(sim, post)
+  var hurt = sim.town_blow(c, u) if c and sim.armor_of(c) > 0 else (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
   u.hp -= hurt
   sim.clashed(u.owner, post.at, u.at, -1, "Archers" if f.age < 7 else ("Musketeers" if f.age < 10 else "Artillery"), "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt])
   sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt], u.at)

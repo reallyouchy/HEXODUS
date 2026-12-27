@@ -10,7 +10,7 @@ static func pasture(bio): return {"Jungle": "Cattle", "Swamp": "Cattle", "Marsh"
 const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Deer", "Bison", "Boar", "Gazelle", "Reindeer", "Camels", "Llamas", "Ivory"]
 static func game(bio): return {"Ice": "Reindeer", "Tundra": "Reindeer", "Taiga": "Reindeer", "Jungle": "Boar", "Swamp": "Boar", "Marsh": "Boar", "Bog": "Boar", "Savannah": "Gazelle", "Desert": "Gazelle", "Grassland": "Bison"}.get(bio, "Deer")
 const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
-const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"]
+const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
 const Marvels = preload("res://src/marvels.gd")
 const PALETTE = {"Estuary": "54988b", "Mangroves": "367b69", "Swamp": "4c7045", "Marsh": "8f994a", "Bog": "847041", "Deep ocean": "14477c", "Shallow ocean": "218cb0", "Lake": "40bfce", "Sea ice": "cfebee", "Kelp forest": "147f87", "Seagrass": "1aaa9b", "Coral reef": "32c6c4", "Abyss": "102e5c", "Ice": "e2f2ff", "Tundra": "8a8466", "Taiga": "31553a", "Forest": "3d6430", "Grassland": "86893c", "Desert": "c9a46a", "Savannah": "aa8c47", "Jungle": "295d31", "Wetland": "4d6c42", "Mare": "5b5d63", "Regolith": "9a9a9e", "Highland": "c7c6c4", "Red dust": "b4573a", "Rust plains": "c97a4e", "Basalt": "4a4040", "Ash": "6f6a66", "Sulfur plains": "d9c25a", "Frost": "dfeaf2", "Ice sheet": "f1f7fb"}
@@ -773,7 +773,7 @@ func generate(s, settings = {}):
    "Ice", "Tundra": options = ["Furs", "Furs", "Aluminium", "Oil", "Reindeer"]
    "Taiga": options = ["Amber", "Wood", "Furs", "Furs", "Reindeer", "Coal", "Aluminium"]
    "Forest": options = ["Wood", "Wood", "Furs", "Deer", "Coal", "Silk" if h > 0.56 else "Amber", "Grapes" if h > 0.55 else "Potatoes"]
-   "Jungle": options = ["Cocoa", "Rice", "Spices", "Silk", "Ivory", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
+   "Jungle": options = ["Cocoa", "Bananas", "Bananas", "Rice", "Spices", "Silk", "Ivory", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
    "Desert": options = ["Aluminium", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Camels", "Camels", "Incense", "Dates" if t.river >= 0 or coast else "Opals"]
    "Savannah": options = ["Ivory", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds", "Incense"]
    "Grassland": options = ["Bison", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]

@@ -567,7 +567,7 @@ func refresh(from = 0):
  for post in sim.posts:
   if post.type not in ["Envoy", "Free"] or post.at in hosts or not sim.p.seen.has(post.at): continue
   var age = sim.p.age
-  if post.type == "Free":
+  if post.has("city"):
    hosts[post.at] = post.city.merged({"owner": post.id}, true)
    sprawl[post.at] = 0.8
    continue
@@ -1269,7 +1269,7 @@ func long_wall(c, out):
 
 ## Crop choice follows the deposit, then climate, then varies by field.
 func crop_for(t, res, n):
- if meshes.has(res) and res in ["Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"]: return res
+ if meshes.has(res) and res in ["Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"]: return res
  var bag = ["Wheat", "Greens", "Barley", "Wheat", "Corn"]
  if t.heat < 0.36: bag = ["Barley", "Potatoes", "Greens", "Barley"]
  elif t.heat > 0.72 and t.wet > 0.5: bag = ["Rice", "Rice", "Greens", "Corn"]
@@ -1578,7 +1578,7 @@ func infrastructure(i, t, res, out):
 func afloat(v, yaw, size):
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
 
-const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44, "Cotton": 44, "Sugar": 46, "Tea": 50, "Cocoa": 24, "Coffee": 28, "Spices": 34, "Grapes": 30, "Dates": 12, "Silk": 20, "Incense": 18}
+const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44, "Cotton": 44, "Sugar": 46, "Tea": 50, "Cocoa": 24, "Coffee": 28, "Spices": 34, "Grapes": 30, "Dates": 12, "Bananas": 26, "Silk": 20, "Incense": 18}
 ## A resource shows across its whole tile: crops stand edge to edge, herds graze in company, ore
 ## breaks the surface in veins, and fish school wherever the water is worth a net.
 func deposit(i, t, res, out):

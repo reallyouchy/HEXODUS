@@ -44,6 +44,8 @@ static func rates(sim, c, net):
  births += (sim.society.happiness(sim, c) - 50) * 0.08 + sim.Taxes.births(sim, f)
  return [maxf(DATA.min_birth, births), maxf(DATA.min_death, deaths)]
 
+## A handful of families fills empty land quickly. A town of six or more grows at the common pace.
+static func pace(c): return DATA.cohort * (1.0 + 2.2 * clampf((6.0 - c.pop) / 5.0, 0.0, 1.0))
 static func demographics(sim, c, net):
  var v = rates(sim, c, net)
  c.births = v[0]
@@ -51,7 +53,7 @@ static func demographics(sim, c, net):
 
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  if net < 0: c.deaths += DATA.famine * minf(1.0, -net / (DATA.ration * c.pop))
- c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * DATA.cohort / 1000.0))
+ c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) / 1000.0))
  c.pop = maxi(1, roundi(c.people))
  c.census = c.pop
  for aspect in [c.culture, c.faith]:
@@ -67,7 +69,7 @@ static func growth(sim, c, net):
  var v = rates(sim, c, net)
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  var deaths = v[1] + (DATA.famine * minf(1.0, -net / (DATA.ration * c.pop)) if net < 0 else 0.0)
- var gain = people * (v[0] - deaths) * DATA.cohort / 1000.0
+ var gain = people * (v[0] - deaths) * pace(c) / 1000.0
  var left = c.pop + 0.5 - people
  return [clampf(1.0 - left, 0.0, 1.0), ceili(left / gain) if gain > 0.0005 else (0 if gain > -0.0005 else -1)]
 

@@ -35,7 +35,7 @@ static func stop(sim, at):
  var c = sim.city_at(at)
  if c: return {"at": at, "name": c.name, "owner": c.owner, "pop": c.pop, "city": c}
  var q = sim.post_at(at)
- if q: return {"at": at, "name": q.label, "owner": q.id, "pop": 2, "city": null}
+ if q: return {"at": at, "name": q.label, "owner": q.id, "pop": q.city.pop if q.has("city") and q.type == "Envoy" else 2, "city": null}
  return null
 
 ## The city a merchant sets out from: the one of its own people it stands in. Elsewhere it can open no route.
