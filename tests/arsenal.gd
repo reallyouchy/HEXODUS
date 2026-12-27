@@ -46,6 +46,8 @@ func run():
 	var c=sim.towns(0)[0]
 	var d=sim.towns(1)[0]
 	c.pop=20
+	c.camp=false
+	c.roving=false
 	c.built=sim.BUILD.keys().filter(func(k):return k not in sim.WONDERS)
 	p.faith="Way of Test"
 	sim.diplomacy(1,"Declare war")
@@ -55,7 +57,7 @@ func run():
 	var pit=sim.world.patch(c.at,3).filter(func(i):return tiles[i].owner==0 and not tiles[i].water and i!=c.at and i!=d.at)[0]
 	for k in sim.UNITS:
 		var spec=sim.UNITS[k]
-		tiles[pit].improvement="Airport" if spec[7]=="Air" else "Missile silo"
+		tiles[pit].improvement="Airport" if sim.airborne(k) else "Missile silo"
 		if k=="Atomic bomb":sim.spawn(0,"Bomber",c.at)
 		if spec[0]!="Never" and spec[0]!="":check(spec[0] in sim.lore.order,k+": unknown technology "+spec[0])
 		for m in sim.bill(k):check(m in p.stock,k+": unknown material "+m)
@@ -66,7 +68,10 @@ func run():
 			# Troops of a faith or of a city state answer only to those who hold them.
 			if sim.Faiths.UNITS.has(k):p.holy=k
 			if sim.Clans.teacher(k)>=0:sim.posts=[{"id":99,"type":"Envoy","trait":sim.Clans.teacher(k),"overlord":0,"at":-1,"label":"Teacher"}]
+			# Bands set out only from a people that still wanders.
+			c.roving=k=="Hunter-gatherer"
 			var ok=sim.allowed(k,c)
+			c.roving=false
 			sim.posts.clear()
 			check(ok or sim.Instead.camp_unit(k) or sim.Instead.replaced(sim,p,k),k+": no city can build it")
 			if ok:

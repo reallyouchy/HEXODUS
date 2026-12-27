@@ -240,6 +240,9 @@ func setup_title():
  g.grove_band = -1
  title_galaxy()
 
+## The height of the name on the title screen. The name and its buttons stand as one block in the middle of the page.
+func title_line(): return 170.0 if not OS.has_feature("web") else 197.0
+
 ## The title screen shows only the galaxy, the same one players explore later.
 func title_galaxy():
  g.visible = false
@@ -248,11 +251,11 @@ func title_galaxy():
  if not starmap.plain or starmap.galaxy != sim.galaxy:
   starmap.plain = true
   starmap.build(sim.galaxy, sim)
- # Close and low, with as much sky above the disc as below it.
+ # Close and low, with the heart of the galaxy in the middle of the O of the name.
  starmap.pitch = 0.42
  starmap.distance = 72.0
  starmap.cam.h_offset = 0.0
- starmap.cam.v_offset = -9.9
+ starmap.cam.v_offset = (title_line() / 405.0 - 1.0) * starmap.distance * tan(deg_to_rad(starmap.cam.fov / 2.0))
  starmap.visible = true
  starmap.cam.current = true
 
@@ -428,16 +431,16 @@ func title_text():
  halo.height = 256
  halo.gradient = Gradient.new()
  halo.gradient.offsets = PackedFloat32Array([0.0, 0.5, 0.8, 1.0])
- halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.36), Color(0.0, 0.01, 0.02, 0.27), Color(0.0, 0.01, 0.02, 0.09), Color(0.0, 0.01, 0.02, 0.0)])
- var glow = ui.put(hud, TextureRect.new(), 230, 94, 980, 280)
+ halo.gradient.colors = PackedColorArray([Color(0.0, 0.01, 0.02, 0.3), Color(0.0, 0.01, 0.02, 0.22), Color(0.0, 0.01, 0.02, 0.07), Color(0.0, 0.01, 0.02, 0.0)])
+ var glow = ui.put(hud, TextureRect.new(), 230, title_line() - 140, 980, 280)
  glow.texture = halo
  glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
  glow.name = "TitleHalo"
- ui.wordmark(hud, 720, 234, 150)
+ ui.wordmark(hud, 720, title_line(), 150)
  var can = Sim.Saves.any()
- # One column in the lower half of the page, from the newest game down to the way out.
+ # One column under the name, from the newest game down to the way out.
  var web = OS.has_feature("web")
- var y = 432 if not web else 470
+ var y = title_line() + 198
  ui.btn(hud, "New Civilization", 539, y, 362, 56, open.bind("Setup"), 1, "", 24, true)
  ui.btn(hud, "Continue", 539, y + 64, 177, 46, load_campaign if can else Callable(), 0, "Resume your last turn", 20, true)
  ui.btn(hud, "Load", 724, y + 64, 177, 46, func(): open("Saves"), 0, "Saved games", 20, true)

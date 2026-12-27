@@ -26,7 +26,7 @@ func run():
 	assert(app.mode=="play")
 	var sim=app.sim
 	var w=sim.world
-	assert(sim.units.size()==4)
+	assert(sim.units.size()==sim.players.size() and sim.players.size()==8)
 	assert(sim.units.all(func(u):return u.kind=="Hunter-gatherer"))
 	for e in [click,InputEventKey.new(),InputEventJoypadButton.new(),InputEventScreenTouch.new()]:
 		app.cinematic("Test","Skip")
