@@ -3117,6 +3117,14 @@ func production_groups(c):
  for k in sim.Projects.ROWS: if sim.allowed(k, c): groups[5][1].append(k)
  groups.remove_at(1)
  for j in arms.size(): groups.insert(1 + j, [arms[j], ranks[arms[j]]])
+ # What lies broken comes first, at half its price.
+ var broken = []
+ for g in groups:
+  for k in g[1].duplicate():
+   if not (sim.Instead.repairs(sim, c, k) or rural(k) and sim.improve_sites(c, k).any(func(i): return sim.world.tiles[i].get("broken", "") == k)): continue
+   g[1].erase(k)
+   broken.append(k)
+ if broken: groups.push_front(["Repairs   ·   half price", broken])
  return groups
 
 func rural(k): return k in sim.Works.INFRA and k not in sim.BUILD
@@ -3129,6 +3137,7 @@ func about(k):
   if d[2] > 0: text += "   ·   range %d   ·   moves %d   ·   armor %d%%" % [d[3], d[4], sim.Warfare.ARMS.get(k, ["", 0])[1]]
   if d[2] > 0 and sim.Warfare.NOTES.has(sim.Warfare.arm(k)): text += "\n" + sim.Warfare.NOTES[sim.Warfare.arm(k)]
   if sim.Gifts.Data.UNITS.has(k): text += "\n%s: %s" % [sim.Gifts.title(sim.Gifts.Data.UNITS[k]), sim.Gifts.words("UNITS", k)]
+  if sim.Siege.craft(k): text += "\n" + sim.Siege.craft(k)
   text += counsel(k)
  elif rural(k): text = sim.RURAL[k][1]
  elif k in sim.Projects.ROWS: text = "Project   ·   " + sim.Projects.ROWS[k][2]
@@ -3241,11 +3250,15 @@ func city_production(d, c, v):
    var missing = not short.is_empty()
    var tip = about(k)
    var spots = [] if unit else (sim.improve_sites(c, k) if land else (sim.Works.wonder_sites(sim, c, k) if k in sim.WONDERS else sim.Works.building_sites(sim, c, k)))
+   var fallen = spots.filter(func(i): return sim.world.tiles[i].get("broken", "") == k) if land else []
+   var mends = sim.Instead.repairs(sim, c, k) or not fallen.is_empty()
+   # A piece of land that lies in ruins is priced as the repair it is.
+   var kc = "%s@%d" % [k, fallen[0]] if fallen else k
    if missing: tip += "\nNeeds " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in this city's stores"
    if k in sim.WONDERS: tip += "\nStands on " + sim.Works.demand(k)
    elif sim.Works.PAIRS.has(k): tip += "\nBetter on " + ", ".join(sim.Works.PAIRS[k].map(func(r): return "%s (+%d %s)" % [r[0].to_lower(), r[2], r[1]]))
    var count = (queue + [c.job]).filter(func(x): return sim.order_name(x) == k).size()
-   var action = (begin_site.bind(k) if sited(k) else queue_job.bind(k)) if not missing and (land or sim.can_queue(k, c)) else Callable()
+   var action = (begin_site.bind(k) if sited(k) and (land or not mends) else queue_job.bind(k)) if not missing and (land or sim.can_queue(k, c)) else Callable()
    var refused = ""
    if cash:
     refused = "Wonders cannot be bought" if k in sim.WONDERS else sim.buy_check(c, k)
@@ -3253,13 +3266,12 @@ func city_production(d, c, v):
     if refused: tip += "\n" + refused
    var b = ui.btn(a, "", 4, ry, 258, 40, action, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
-   var mends = sim.Instead.repairs(sim, c, k) or land and spots.any(func(i): return sim.world.tiles[i].get("broken", "") == k)
    var named_ = ("Repair " if mends else "") + sim.title(k)
    ui.txt(b, named_, 42, 1, 130, 22, 14 if named_.length() < 15 else 12, Color("ffc48a") if mends else ui.PALE)
-   ui.txt(b, sim.bill_text(k, ", ", c), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
-   var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, k) - sim.progress(c, k), max(1, v[1]))
+   ui.txt(b, sim.bill_text(kc, ", ", c), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
+   var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, kc) - sim.progress(c, kc), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
-   if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(k, c))
+   if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(kc, c))
    ui.txt(b, status, 172, 1, 80, 22, 13 if cash else 11, ui.SEA if not cash or refused == "" else Color("ff9783"), false, 2)
    if cash:
     b.size.x = 302

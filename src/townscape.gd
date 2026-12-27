@@ -605,7 +605,7 @@ func refresh(from = 0):
   var arms = arms_of(i, hosts)
   for k in ["cable", "pipe"]: if t.get(k, false): sig += "|%s%s" % [k, strung(i, k, hosts)]
   if arms: sig += "|%s|%d" % [arms, int(age_of(t.owner) >= 5)]
-  if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()), str(c.get("planetary", false))]
+  if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()) + str(c.get("broken", [])), str(c.get("planetary", false))]
   if not cache.has(i) and sig == "": continue
   if cache.has(i) and cache[i][0] == sig: continue
   changed = true
@@ -713,6 +713,12 @@ func compose(i, out, hosts, sprawl):
 ## walls lie between.
 func wreckage(i, out, from):
  bare[i] = maxf(bare.get(i, 0.0), 0.8)
+ shatter(out, from, i)
+ for j in 4:
+  var v = offset(i, 0.2 + 0.06 * j, 0.05, (rand(i, 31) + j * 0.27) * TAU)
+  if ground_ok(v, i, 0.02, 0.9): put(out, ["Remains walls", "Remains stones"][j % 2], spot(v, i, rand(i, 40 + j) * TAU, 0.42, 0.0, 0.5))
+
+func shatter(out, from, i):
  var many = out.size() - from
  var n = 0
  for k in range(out.size() - 1, from - 1, -1):
@@ -725,9 +731,6 @@ func wreckage(i, out, from):
   tr.basis = tr.basis * Basis(Vector3(cos(n * 2.1 + i), 0, sin(n * 2.1 + i)).normalized(), lean)
   tr.basis.y *= 0.72 if many <= 3 else 0.85
   out[k] = [out[k][0], tr, out[k][2]]
- for j in 4:
-  var v = offset(i, 0.2 + 0.06 * j, 0.05, (rand(i, 31) + j * 0.27) * TAU)
-  if ground_ok(v, i, 0.02, 0.9): put(out, ["Remains walls", "Remains stones"][j % 2], spot(v, i, rand(i, 40 + j) * TAU, 0.42, 0.0, 0.5))
 
 ## Natural wonders whose overhangs, towers and falling water no height field can hold.
 func landmark(i, t, out):
@@ -1081,6 +1084,11 @@ func model_for(k, owner = -1):
   if civ == "Maurya": return "Stupa"
  if k == "Sacred site" and owner >= 0 and owner < g.sim.players.size():
   return g.sim.Faiths.SITES.get(g.sim.players[owner].get("site", ""), ["", {}, k])[2]
+ # Public buildings go with their age: huts and awnings first, then brick and copper, iron and glass, and shells of light.
+ var age = age_of(owner)
+ var dress = "_a" if age <= 3 else ("_c" if age in [8, 9] else ("_d" if age in [10, 11] else ("_e" if age >= 12 else "")))
+ if dress and meshes.has(k + dress): return k + dress
+ if k == "Smelter": return "Smelter_a" if age < 9 else "Smelter_d"
  return k if meshes.has(k) else LOOKS.get(k, k)
 
 func wonder(i, k, out):
@@ -1727,9 +1735,13 @@ func town(c, out):
  # Civic buildings take the middle of town and the squares around it.
  var civic = []
  for k in c.built:
-  if k in sim.WONDERS or c.get("sites", {}).has(k): continue
+  if k in sim.WONDERS or c.get("sites", {}).has(k) or sim.Instead.within(c, k): continue
   var model = model_for(k, c.owner)
   if model and meshes.has(model): civic.append([k, model])
+ # What has been struck down keeps its place in ruins.
+ for k in c.get("broken", []):
+  var model = model_for(k, c.owner)
+  if not c.get("sites", {}).has(k) and model and meshes.has(model): civic.append([k, model, true])
  for k in marks(stage, age, c): civic.append([k, k])
  if "Watermill" not in c.built: for core in cores: led(core, [])
  var ring = 0
@@ -1773,10 +1785,16 @@ func town(c, out):
   ring += 1
   if placed == null: continue
   room.call(e[1], spot(placed[0], placed[1], placed[2], size), placed[1])
+  var from = out.size()
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
+  if e.size() > 2: shatter(out, from, c.at)
   taken.append([placed[0], 0.05 * size])
  if "Great Wall" in c.built: long_wall(c, out)
  if "City walls" in c.built and (age < 8 or "Processional way" in c.built): walls(c, out, taken)
+ elif "City walls" in c.get("broken", []) and age < 8:
+  var from = out.size()
+  walls(c, out, taken)
+  shatter(out, from, c.at)
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
  var planned = age >= 5
@@ -1940,6 +1958,7 @@ func home(stage, age, mid, r, _style, pick, civ, c):
   if at == 10 and stage > 0 and mid < 0.6 and pick % 6 == 0: kind = 4
   return "Home_%d_%d" % [at, kind]
  if at < 2: return "Home_%d_%d" % [at, pick % 3 if stage > 0 else 1 + pick % 2]
+ if at == 7 and kind != 2 and pick % 7 == 0: kind = 3
  return "Home_%d_%s_%d" % [at, _style, kind]
 
 ## What marks the age in the middle of a town and on its edge. A town that has stood for long keeps the great landmarks

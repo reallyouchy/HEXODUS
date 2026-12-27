@@ -137,7 +137,7 @@ static func traditions(app, d):
   var k = kinds[j]
   var mine = held and sim.trad_kind(held) == k
   var can = open and k in offer
-  var b = card(app, d, 28 + j * 149, 426, 141, 234, sim.Emblems.of(k), sim.TRAD_NAMES[k][app.page], "\n\n".join(sim.trad_words(k, app.page)), 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable(), 54)
+  var b = card(app, d, 28 + j * 149, 426, 141, 234, "", sim.TRAD_NAMES[k][app.page], "\n\n".join(sim.trad_words(k, app.page)), 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable(), 54)
   ui.txt(b, k.to_upper(), 4, 184, 133, 20, 11, ui.GOLD, false, 1)
   var n = sim.trad_count(p, k)
   if n: ui.txt(b, "%d held" % n, 4, 204, 133, 20, 12, ui.SEA, false, 1)
