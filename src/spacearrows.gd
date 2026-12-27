@@ -25,6 +25,8 @@ func screen(view, v):
 
 ## A curved arrow between two points on the screen, bowed a little to one side, as the routes on the ground are.
 func bow(a, b, tone, wide, head = true, both = false, dotted = false):
+ # Two places that fall on the same spot of the screen have no way between them to draw.
+ if a.distance_to(b) < 2.0: return
  var side = (b - a).orthogonal().normalized() * a.distance_to(b) * 0.08
  var line = PackedVector2Array()
  for k in 33:

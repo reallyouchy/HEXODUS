@@ -68,6 +68,25 @@ func run():
 			app.rebuild()
 			await shot("label_" + k, 40)
 		app.select(-1)
+	# The tiles a city may take over from its neighbour.
+	if on("swap"):
+		var spot = -1
+		for i in sim.world.patch(town.at, 4): if spot < 0 and sim.world.near(town.at, i) > 2.6 and sim.settle_why(i, 0) == "": spot = i
+		var u = sim.spawn(0, "Settler", spot)
+		u.mp = 2
+		print("second town: ", sim.found(u))
+		var other = sim.towns(0).filter(func(c): return c != town)[0]
+		other.pop = 9
+		for c in [town, other]: for i in sim.world.patch(c.at, 2): if sim.world.tiles[i].owner < 0 and sim.world.tiles[i].adj.any(func(j): return j in sim.land_of(c)): sim.annex(c, i)
+		app.g.rebuild()
+		app.city_tab = "Production"
+		app.select(town.at)
+		app.rebuild()
+		print("may take ", app.atlas.swap_marks)
+		app.g.focus(town.at, true)
+		app.g.distance = 6.0
+		await shot("swap", 60)
+		app.select(-1)
 	# A disaster standing on the map for its turn, and what it leaves the turn after.
 	for kind in sim.hazards.HARM:
 		if want.is_empty() or "peril_" + kind not in want: continue

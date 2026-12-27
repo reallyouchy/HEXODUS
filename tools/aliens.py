@@ -26,7 +26,7 @@ def coat(kind, k=9., y0=0., strength=1.):
         elif kind == 'spots': m = sin(x * k * 1.3 + g) * sin(y * k * 1.1 + 1) * sin(z * k) * 2.2 - .2
         elif kind == 'net': m = 1 - 5 * abs(sin(z * k + g) * sin((abs(x) + y) * k * .8))
         else: m = (n[1] - .35) * 3
-        m = min(1, max(0, m * 2.2)) * strength * (1 if y > y0 else 0); low = min(1, max(0, -n[1] * 1.6 - .35)) * .8
+        m = min(1, max(0, m * 1.35)) * strength * (1 if y > y0 else 0); low = min(1, max(0, -n[1] * 1.6 - .35)) * .8
         c = c * (1 - m) + BD * m; return c * (1 - low) + AC * low * .9
     return f
 def eye(s, x, y, z, r, col=B, slit=True):

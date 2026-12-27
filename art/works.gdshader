@@ -7,6 +7,8 @@ uniform float breeze=1.;
 uniform float season;
 uniform float gait=1.;
 uniform float lone=0.;
+// The hide of a figure met face to face.
+uniform float hide=0.;
 uniform float strange=0.;
 uniform vec3 lone_ground : source_color=vec3(.4,.42,.28);
 uniform float detail=1.;
@@ -144,7 +146,7 @@ void fragment(){
 		col*=.88+.3*hash(vec3(floor(across*150.),floor(down),4.))*close;
 	}else if(code==3.){
 		float plank=(n.y>.72?local_pos.x:local_pos.y)*170.;
-		col*=1.-.34*lines(plank,.09)*close*(1.-min(other,1.));
+		col*=1.-.34*lines(plank,.09)*close*(1.-min(max(other,hide),1.));
 		col*=.88+.24*vnoise(vec3(local_pos.x*60.,local_pos.y*500.,local_pos.z*60.));
 	}else if(code==4.||code==5.){
 		// Windows are drawn, not modelled, so a skyline stays cheap.
@@ -209,6 +211,13 @@ void fragment(){
 		edge*=edge;
 		vec3 through=col*1.1+vec3(.05);
 		glow+=through*edge*.42*(1.-.8*night)+col*.05*(1.-night);
+		// After dark the veins and spots are what is seen of it.
+		vec3 lamp=mix(col,col.gbr,.35)/max(.12,max(col.r,max(col.g,col.b)));
+		glow+=lamp*night*(.5*spot+.22*net+.2*edge)*(.7+.3*sin(TIME*1.3+seed*40.));
+	}
+	if(max(other,hide)>.5){
+		float edge=1.-clamp(dot(NORMAL,VIEW),0.,1.);
+		edge*=edge;
 		// Close to, hide shows its scales, plates their pits and sheen, fur its strands and cloth its weave.
 		float near=1.-smoothstep(.00016,.0008,px);
 		if(near>.02){
@@ -239,13 +248,10 @@ void fragment(){
 			if(detail>.5){
 				vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX),e1=cross(dy,NORMAL),e2=cross(NORMAL,dx);
 				float det2=dot(dx,e1);
-				vec3 lean=sign(det2)*(dFdx(h2)*e1+dFdy(h2)*e2)*.00042*length(dx)/max(1e-9,length(dFdx(local_pos)));
-				NORMAL=normalize(abs(det2)*NORMAL-lean*min(1.,abs(det2)*.8/max(1e-14,length(lean)))*near);
+				vec3 slant_=sign(det2)*(dFdx(h2)*e1+dFdy(h2)*e2)*.00042*length(dx)/max(1e-9,length(dFdx(local_pos)));
+				NORMAL=normalize(abs(det2)*NORMAL-slant_*min(1.,abs(det2)*.8/max(1e-14,length(slant_)))*near);
 			}
 		}
-		// After dark the veins and spots are what is seen of it.
-		vec3 lamp=mix(col,col.gbr,.35)/max(.12,max(col.r,max(col.g,col.b)));
-		glow+=lamp*night*(.5*spot+.22*net+.2*edge)*(.7+.3*sin(TIME*1.3+seed*40.));
 	}
 	// Relief: courses, tiles, boards and grain catch the light instead of being only painted on.
 	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&code!=11.){

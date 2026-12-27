@@ -353,7 +353,7 @@ func company():
  var unit = sp.tall / m.scale.y
  skin = ShaderMaterial.new()
  skin.shader = bending()
- var fixed = {"lone": 1.0, "gait": 0.0, "night": set.get("night", 0.0), "unit": unit, "neck": body[1], "tail": way[6], "coil": way[7], "wings": 1.0 if way[4] > 0 else 0.0, "lone_ground": Color(set.land[1])}
+ var fixed = {"lone": 1.0, "hide": 1.0, "gait": 0.0, "night": set.get("night", 0.0), "unit": unit, "neck": body[1], "tail": way[6], "coil": way[7], "wings": 1.0 if way[4] > 0 else 0.0, "lone_ground": Color(set.land[1])}
  for e in fixed: skin.set_shader_parameter(e, fixed[e])
  var path = ARMS.get(sp.base)
  if path:

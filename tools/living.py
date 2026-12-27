@@ -32,9 +32,9 @@ class Living(Shape):
                 d = d / l; t = [(p[end] + d * m * a, w * b) for a, b in ((.34, .86), (.52, .52), (.58, .12))]
                 if end: p = np.vstack([p] + [a for a, _ in t]); r = np.vstack([r] + [b for _, b in t]); c = c and c + [c[-1]] * 3
                 else: p = np.vstack([a for a, _ in t[::-1]] + [p]); r = np.vstack([b for _, b in t[::-1]] + [r]); c = c and [c[0]] * 3 + c
-        n = max(n, int(round(min(n * (1 + (.25 if small else .7) * q), 34))))
+        n = max(n, int(round(min(n * (1 + (.25 if small else .7) * q), 48 if big > .06 else 34))))
         fine = max(fine, 2) if len(p) > 2 and not small and q >= 1 else min(fine, 2) if small and fine else fine
-        if fine and big > .03: fine = int(round(fine * (1 + .4 * q)))
+        if fine and big > .03: fine = int(round(fine * (1 + (.9 if big > .06 else .4) * q)))
         s.flesh = 0 if thin or small else big; s.sweep(p, r, col, code, n, c, up, fine, **k); s.flesh = 0; return s
     def sweep(s, path, radii, col, code, n, cols, up, fine, **k):
         """The loft of the kit, but each ring starts where the last one did, so that a limb never twists at a bend."""
