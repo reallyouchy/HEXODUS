@@ -72,6 +72,9 @@ var heavens = null
 var local_weather = ""
 var center_id = 0
 var horizon = true
+## The world of the star map that this is, if it is not home. It has days and a year of its own.
+var turning = null
+var Starkinds = preload("res://src/starkinds.gd")
 var fixed_hour = -1.0
 ## A scene can hold the world at any time of year. Below -90 the calendar decides.
 var fixed_year = -99.0
@@ -299,6 +302,8 @@ func _ready():
  shell.add_child(ribbons)
  shell.add_child(sorties)
  sorties.g = self
+ shell.add_child(clash)
+ clash.g = self
  shell.add_child(calamity)
  calamity.g = self
  ribbons.g = self
@@ -609,7 +614,19 @@ var scatter = {}
 var spots = {}
 var grid = 0.17
 
+## The ground read for a band of settlers, as {tile: color}. While a band is in hand it takes the place of the chosen lens
+## and is painted by the same hand.
+var survey = {}
+func survey_ground(got):
+ if got == survey: return
+ survey = got
+ if title or not lens_tex: return
+ if survey.is_empty() and lens == 0: lens_img.fill(Color(0, 0, 0, 0))
+ else: for i in w.tiles.size(): lens_img.set_pixel(i % 64, i / 64, lens_color(i))
+ lens_tex.update(lens_img)
+
 func lens_color(i):
+ if survey: return survey.get(i, Color(0, 0, 0, 0))
  var t = w.tiles[i]
  if lens == 1 and t.owner >= 0: return sim.tone(t.owner)
  if lens==2:return LENS_COLORS[0].lerp(LENS_COLORS[1],clamp(t.heat,0.,1.))
@@ -1334,6 +1351,8 @@ func knows(i): return title or full_sight or sim.p.seen.has(i)
 func laid(i): return shown.has(i) and knows(i)
 
 func build_world():
+ renewing = []
+ renew_job = null
  w.fresh()
  mates_of.clear()
  patches.clear()
@@ -1354,13 +1373,19 @@ func build_world():
  if w.tiles.size() > 3000: sub = [2, 3, 4, 4][quality]
  keep_sub = sub
  horizon = w.opts.get("type", "earth") in ["earth", "terra"]
- terrain_mat.set_shader_parameter("alien", not horizon)
+ # A giant is a deck of cloud: none of the dust and craters of airless rock.
+ terrain_mat.set_shader_parameter("alien", not horizon and w.opts.get("type", "") != "gas")
  for m in [terrain_mat, water_mat, river_mat] + grove_mats:
   m.set_shader_parameter("foreign", float(not w.palette.is_empty()))
   if w.palette:
    m.set_shader_parameter("sea_tone", w.palette.Sea)
    m.set_shader_parameter("shoal_tone", w.palette.Shoal)
    m.set_shader_parameter("glow_tone", w.palette.get("Glow", Color("5fe0c8")))
+   var brew = Aliens.WATERS[w.wild.water if w.wild else 0]
+   m.set_shader_parameter("brew", Vector4(brew[1], brew[2], brew[3], brew[4]))
+ terrain_mat.set_shader_parameter("weave", w.wild.ground if w.wild else w.palette.get("Weave", -1))
+ if w.palette.has("Tones"): for j in 4: terrain_mat.set_shader_parameter("tone_%d" % j, w.palette.Tones[j])
+ terrain_mat.set_shader_parameter("glow_tone", w.palette.get("Glow", Color("5fe0c8")))
  # The air and the clouds of the world take the colour of its own sky.
  var air: Color = w.palette.get("Air", Color.WHITE)
  var veil = Color.WHITE.lerp(air, 0.42) if w.palette else Color.WHITE
@@ -2212,6 +2237,7 @@ var scape = preload("res://src/townscape.gd").new()
 var troops = preload("res://src/troops.gd").new()
 var ribbons = preload("res://src/ribbon.gd").new()
 var sorties = preload("res://src/sortie.gd").new()
+var clash = preload("res://src/clash.gd").new()
 var calamity = preload("res://src/calamity.gd").new()
 func night_now(): return night
 
@@ -2225,7 +2251,66 @@ func redraw_shores(ids):
    feeders[t.river].append(i)
  reground(ids)
  build_scatter()
- cull_woods(true)
+ grove_band = -1
+
+## When a great part of the world changes at once, its ground is cut anew a little in every frame, outward from the
+## middle of the view, so the game never stands still for it and the land is seen to change.
+var renewing = []
+var renew_job = null
+## Heights along the edges between tiles are kept, so that both sides meet. Where the ground on both sides is cut afresh
+## the old ones have to go, or they stand as a ridge the shape of the tile.
+func forget_rims(all):
+ for i in all:
+  var t = w.tiles[i]
+  for k in t.corners.size():
+   var b = t.corners[k]
+   var c = t.corners[k - 1]
+   if not all.has(neighbor(t, (b + c).normalized())): continue
+   for j in range(1, keep_sub): rim_cache.erase(edge_point(b, c, float(j) / keep_sub))
+   # A corner belongs to three tiles.
+   if t.adj.all(func(a): return all.has(a) or b.distance_to(w.tiles[a].p) > w.spacing * 0.8): rim_cache.erase(b)
+
+func renew(ids):
+ w.fresh()
+ var all = {}
+ for i in renewing: all[i] = true
+ for i in ids:
+  for r in feeders.keys(): feeders[r].erase(i)
+  var t = w.tiles[i]
+  if t.river >= 0:
+   if not feeders.has(t.river): feeders[t.river] = []
+   feeders[t.river].append(i)
+  all[i] = true
+  for a in t.adj: all[a] = true
+ forget_rims(all)
+ for i in all: if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
+ var axis = Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat))
+ renewing = all.keys()
+ renewing.sort_custom(func(a, b): return axis.dot(w.tiles[a].p) < axis.dot(w.tiles[b].p))
+ renew_job = null
+ build_scatter()
+ # What grew on the old ground is worked out again, or trees would stand in the new water.
+ grove_band = -1
+
+func renew_step():
+ if renewing.is_empty() and renew_job == null: return
+ var stop = Time.get_ticks_msec() + 14
+ while Time.get_ticks_msec() < stop:
+  if renew_job == null:
+   if renewing.is_empty(): break
+   var i = renewing.pop_back()
+   recut(i)
+   if not tile_mesh.has(i): continue
+   renew_job = tile_begin(i, false)
+   renew_job.ground_only = false
+  while Time.get_ticks_msec() < stop:
+   if tile_step(renew_job):
+    renew_job = null
+    break
+ if renew_job == null and (touched.size() > 3 or renewing.is_empty()):
+  for n in touched.keys(): join_region(n)
+  touched.clear()
+ if renewing.is_empty() and renew_job == null: cull_woods(true)
 
 ## Cut the ground of some tiles afresh after it has changed for good, as where a meteorite fell.
 func reground(ids):
@@ -2234,6 +2319,7 @@ func reground(ids):
  for i in ids:
   all[i] = true
   for a in w.tiles[i].adj: all[a] = true
+ forget_rims(all)
  for i in all:
   recut(i)
   if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
@@ -2551,7 +2637,7 @@ func woods_of(i, dist, band, zoom):
  var sig = level + 4 * int(scenes) + 16 * step + 128 * int(ground) + 256 * int(dim) + 512 * int(blocked.has(i)) + 1024 * int(worked) + 2048 * int(band == 2)
  if not wood_cache.has(i): wood_cache[i] = {}
  if wood_cache[i].has(sig): return wood_cache[i][sig]
- if not scatter.has(i): scatter[i] = Habitat.plant(self, i) if not w.opts.get("sterile", false) else []
+ if not scatter.has(i): scatter[i] = Habitat.plant(self, i) if not w.opts.get("sterile", false) and not w.marvels.has(i) else []
  var groups = {}
  var cost = 0
  var count = 0
@@ -2563,6 +2649,12 @@ func woods_of(i, dist, band, zoom):
   var k = e[0]
   var trifle = k in Habitat.Trifles.KINDS
   if trifle and not scenes: continue
+  # Under another star, trees of its own stand where ours would.
+  if w.wild and k in WOODS:
+   var n = Aliens.tree_of(w.wild, k)
+   k = "Xeno%d" % n
+   if w.wild.stage == 1: k += "y"
+   if not meshes.has(k): meshes[k] = Aliens.grove(n, w.wild.stage == 1)
   if k in Habitat.GROUND and not ground: continue
   # From afar only the larger rocks still show.
   if level == 2 and (k in Littoral.MESHES or k == "Cactus" or k in Habitat.BARE and e[1].basis.x.length() < 0.1 * cell_scale()): continue
@@ -2584,6 +2676,8 @@ func woods_of(i, dist, band, zoom):
  wood_cache[i][sig] = out
  return out
 
+const Aliens = preload("res://src/aliens.gd")
+const WOODS = ["Willow", "Alder", "Mangrove", "Fir", "Sprig", "Cedar", "Birchwood", "Aspen", "Rowan", "Canopy", "Palm", "Thorn", "Cactus", "Teak", "Sal", "Cherry"]
 var weights = {}
 func weight_of(k):
  if not weights.has(k):
@@ -2722,7 +2816,7 @@ func paint(brief = false):
    var r = 2.6 if on else 1.6
    var got = w.rings(c.at, ceili(r) + 1)
    for i in got: if w.tiles[i].owner == c.owner and w.near(c.at, i) < r: bright[i] = maxi(bright.get(i, 0), c.pop)
- var tinted = lens != 0 and not title
+ var tinted = (lens != 0 or not survey.is_empty()) and not title
  for i in w.tiles.size():
   var t = w.tiles[i]
   var seen = laid(i)
@@ -2760,7 +2854,9 @@ func paint(brief = false):
   owners.append(oc)
  terrain_mat.set_shader_parameter("owners", owners)
  terrain_mat.set_shader_parameter("grid", 0.0 if title or staging else grid)
- var all_seen = 1.0 if (title or full_sight) and shown.size() == w.tiles.size() else 0.0
+ # Another world opened from space is seen whole from the first frame, even while its ground is still being cut,
+ # so no fog of clouds lies over it while it loads.
+ var all_seen = 1.0 if showcase or (title or full_sight) and shown.size() == w.tiles.size() else 0.0
  for m in [terrain_mat, cover_mat, water_mat, river_mat]: m.set_shader_parameter("reveal", all_seen)
  cover_mat.set_shader_parameter("weather", w.opts.get("clouds", 0.5 if title else 0.22))
 
@@ -3573,6 +3669,50 @@ func campfire(i):
  light.light_color = Color("ff862a")
  fires.append(light)
 
+## Coal smoke over the works of the Industrial Age.
+const STACKS = {"Mark_10_1": [Vector3(-0.02, 0.064, -0.0255), Vector3(-0.0085, 0.055, -0.0255)], "Home_10_4": [Vector3(-0.0125, 0.072, -0.0185)]}
+var smokes = null
+var soot_mat = null
+func stacks():
+ if smokes == null:
+  smokes = Node3D.new()
+  soot_mat = smoke_mat.duplicate()
+  soot_mat.set_shader_parameter("soot", 1.0)
+  actors.get_parent().add_child(smokes)
+ for n in smokes.get_children(): n.queue_free()
+ if quality == 0 or title: return
+ smoulder()
+ for c in sim.cities:
+  if remembered(c.at) or scape.age_of(c.owner) != 10 or not scape.cache.has(c.at): continue
+  var left = 14
+  for e in scape.cache[c.at][1]:
+   if not STACKS.has(e[0]): continue
+   for top in STACKS[e[0]]:
+    if left <= 0: break
+    left -= 1
+    var at = e[1] * top
+    var smoke = MeshInstance3D.new()
+    smoke.mesh = QuadMesh.new()
+    smoke.mesh.size = Vector2(0.17, 0.24) * cell_scale()
+    smoke.material_override = soot_mat
+    smoke.cast_shadow = 0
+    smokes.add_child(smoke)
+    smoke.transform = Transform3D(pose(at.normalized()), at + at.normalized() * 0.113 * cell_scale())
+
+## Smoke over whatever was struck down in the last few turns.
+func smoulder():
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  if not (t.get("broken", "") or t.get("ruined", false)) or t.water or remembered(i): continue
+  var at = place(i)
+  var smoke = MeshInstance3D.new()
+  smoke.mesh = QuadMesh.new()
+  smoke.mesh.size = Vector2(0.2, 0.3) * cell_scale()
+  smoke.material_override = soot_mat
+  smoke.cast_shadow = 0
+  smokes.add_child(smoke)
+  smoke.transform = Transform3D(pose(at.normalized()), at + at.normalized() * 0.13 * cell_scale())
+
 func refresh_units():
  for child in actors.get_children():
   actors.remove_child(child)
@@ -3784,9 +3924,17 @@ func _process(delta):
   var hour = clock if cycle else 0.0
   if fixed_hour != -1.0: hour = fixed_hour
   if fixed_year > -90.0 and horizon: warmth = Almanac.warmth(0, w.tiles[center_id], year)
+  if turning != null:
+   var own = Starkinds.time(turning, 1.0 + clock / (PI * 0.5), w.tiles[center_id].p)
+   # Never quite black: a visitor has to see where the feet go.
+   hour = own.hour
+   year = own.year
+   warmth = own.warmth * (1.0 if horizon else 0.0)
   hour_now = hour
   var day = cos(hour) + 0.14 * warmth
   night = 1.0 - smoothstep(-0.56, 0.17, day)
+  # Some worlds keep one side in the dark for good, and people build there too, so it is never darker than dusk.
+  if turning != null: night = minf(night, 0.3)
   if night_override >= 0.0: night = night_override
   # An eclipse of the sun is a night with a rim of fire; one of the moon turns its light to copper.
   var omen = omen_show if omen_show else (Almanac.eclipse(tick, w.world_seed) if cycle and horizon else "")
@@ -3812,7 +3960,7 @@ func _process(delta):
   tell(sky_mat, "golden", golden)
   tell(sky_mat, "dawn", 1.0 if sin(hour) < 0.0 else 0.0)
 
-  halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0)
+  halo.visible = range_now > 6.5 and (horizon or w.opts.get("clouds", 0.0) > 0.0 or w.opts.get("type", "") == "gas")
   tell(halo.material_override, "fade", smoothstep(6.5, 12.0, range_now))
   sun.directional_shadow_max_distance = clampf(range_now * 2.45, 6.0, 34.0) * minf(1.0, reach_far)
   # The sun never stands straight overhead: slanting light is what gives land its shape.
@@ -3827,6 +3975,9 @@ func _process(delta):
   sun.light_energy *= 1.0 - 0.12 * golden * (1.0 - night)
   world_env.environment.glow_intensity = (0.31 if world_env.environment.glow_enabled else 0.0) + 0.22 * golden * (1.0 - night)
   world_env.environment.ambient_light_energy = 0.50 - 0.14 * night + 0.22 * moonlight + flash * 0.9 * storm
+  if turning != null:
+   sun.light_energy += 0.9 * night
+   world_env.environment.ambient_light_energy += 0.8 * night
   tell(sky_mat, "flash", flash * storm)
   var toward = sun.position.normalized()
   for m in [cover_mat, bank_mat] + clouds.mats:
@@ -3891,6 +4042,7 @@ func _process(delta):
   scape.advance(delta)
   if not title: troops.advance(delta)
   stream_land()
+  renew_step()
   # Fresh ground comes before finer ground.
   if queue.is_empty() and not flushing: refine()
   elif not flushing: refine(4000, true)
@@ -3899,9 +4051,11 @@ func _process(delta):
   update_visibility()
   if not title: ease_sight(delta)
  tell(smoke_mat, "night", night)
+ if soot_mat: tell(soot_mat, "night", night)
  tell(spray_mat, "night", night)
  tell(steam_mat, "night", night)
  var circle = fixed_year if fixed_year > -90.0 else Almanac.angle(sim.turn if sim else 1)
+ if turning != null: circle = Starkinds.time(turning, float(sim.turn if sim else 1), Vector3(0, 0.5, 0.8)).year
  year_now = circle
  var breeze = 1.0 + storm * 2.0 if motion else 0.0
  for q in get_tree().get_nodes_in_group("petals"): q.visible = motion and Almanac.flowering(circle, q.get_meta("side")) > 0.1

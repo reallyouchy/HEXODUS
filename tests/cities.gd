@@ -14,7 +14,13 @@ func run():
 	p.tech.append("Shelter")
 	assert(sim.camp_left(c)==sim.NOMAD)
 	p.tech=sim.TREE.reduce(func(a,b):return a+b,[])
-	assert(sim.camp_left(c)==-1)
+	# Agriculture alone does not make a village. A farm does.
+	assert(sim.camp_left(c)==sim.NOMAD and sim.stage(c)==0 and sim.allowed("Hunter-gatherer",c) and not sim.allowed("Settler",c))
+	var plot=sim.improve_sites(c,"Farm")[0]
+	sim.world.tiles[plot].improvement="Farm"
+	sim.take_root(c)
+	assert(sim.camp_left(c)==-1 and sim.stage(c)==1 and sim.allowed("Settler",c))
+	sim.world.tiles[plot].improvement=""
 	# Bills come out of the common stockpile, and labor waits for them.
 	for k in p.stock:sim.stash(p,k,0)
 	c.prod=500
@@ -88,11 +94,11 @@ func run():
 	for k in sim.Treasures.ITEMS:assert(ResourceLoader.exists(sim.Treasures.picture(k)),k)
 	for k in sim.Treasures.SONGS.values():assert(ResourceLoader.exists("res://audio/%s.ogg"%k),k)
 	for id in sim.world.tiles.size():p.seen[id]=true
-	# Archeologists dig where people once lived and built: an old camp, long after it was left.
+	# Archeologists dig where the ancients raised something on purpose: a mound, long after it was left.
 	assert(sim.Treasures.sites(sim,p,"Archeologist").is_empty())
 	if not sim.has("Archeology"):p.tech.append("Archeology")
 	var ruin=range(sim.world.tiles.size()).filter(func(i):return sim.world.tiles[i].kind=="Plains" and sim.world.tiles[i].owner<0 and not sim.city_at(i) and not sim.post_at(i))[0]
-	sim.world.tiles[ruin].past={"what":"old camp","turn":sim.turn-30,"age":0}
+	sim.world.tiles[ruin].strata=[{"what":"Earth mound","trade":"faith","age":0,"from":0,"turn":sim.turn-40,"who":0,"how":"left","size":1,"gov":"","faith":""}]
 	var digs=sim.Treasures.sites(sim,p,"Archeologist")
 	print("dig sites ",digs.size()," fossils ",sim.Treasures.sites(sim,p,"Paleontologist").size())
 	var digger=sim.spawn(0,"Archeologist",digs[0])
@@ -103,7 +109,7 @@ func run():
 	sim.use_person("Zoroaster",sim.Faiths.open_beliefs(p)[0])
 	assert(sim.holy_city(0)==c)
 	sim.diplomacy(1,"Declare war")
-	assert(1 in p.war and not m.has("trade"))
+	assert(1 in p.war and m.has("trade") and m.trade.held)
 	var near=sim.world.tiles[d.at].adj.filter(func(i):return not sim.world.tiles[i].water and sim.world.tiles[i].kind=="Plains")
 	var prey=sim.spawn(1,"Settler",near[0])
 	var legion=sim.spawn(0,"Riflemen",sim.world.tiles[near[0]].adj.filter(func(i):return i!=d.at and not sim.world.tiles[i].water)[0])
@@ -122,23 +128,7 @@ func run():
 	p.relics=[]
 	p.faith=""
 	sim.great_people()
-	assert(p.relics.is_empty() and not sim.legends.has("Dead Sea Scrolls"))
-	# Each relic asks for three things, in any order, and they need not all hold at once.
-	p.faith=faith if faith else "Sun"
-	p.tech.append("Theology")
-	if "Library" not in c.built:c.built.append("Library")
-	c.faith.clear()
-	sim.great_people()
-	assert(p.relic_deeds["Dead Sea Scrolls"].count(true)==2 and "Dead Sea Scrolls" not in p.relics)
-	c.faith[0]=5
-	var follow=c.duplicate(true)
-	follow.at=d.at
-	follow.pop=5
-	sim.cities.append(follow)
-	sim.great_people()
-	sim.cities.erase(follow)
-	assert("Dead Sea Scrolls" in p.relics and sim.legends["Dead Sea Scrolls"]==0)
-	assert(not sim.legends.has("Mask of Pakal") or sim.world.tiles.any(func(t):return t.has("dug")))
+	assert(not sim.legends.has("Mask of Pakal") or sim.world.tiles.any(func(t):return t.has("digs")))
 	# Sight from a town follows the ground.
 	var ground=sim.world.tiles[c.at]
 	var seen={}

@@ -4,6 +4,7 @@ extends SceneTree
 const Rules = preload("res://src/rules.gd")
 const Clans = preload("res://src/clans.gd")
 const Governors = preload("res://src/governors.gd")
+const Heavens = preload("res://src/heavens.gd")
 const Stages = preload("res://src/stages.gd")
 const Shots = preload("res://src/shots.gd")
 const Troupe = preload("res://src/cast.gd")
@@ -58,9 +59,13 @@ func _initialize():
 	for row in Clans.STATES: add("state", row[0], Troupe.lookup().get("state:" + row[0], ""))
 	for row in Clans.CLANS: add("clan", row[0], Troupe.lookup().get("clan:" + row[0], ""))
 	add("free", "Free city", "FreeCity")
-	for k in Rules.PEOPLE: add("person", k, Troupe.of_person(k))
+	for k in Rules.PEOPLE: if not Heavens.KIN.has(k): add("person", k, Troupe.of_person(k))
 	expect(Rules.AGES.size() == 15, "There are %d ages" % Rules.AGES.size())
-	for k in Governors.POOL: for a in Rules.AGES.size(): add("governor", k, Troupe.of_governor(k, a), a)
+	for k in Governors.POOL:
+		if Heavens.KIN.has(k): continue
+		# Governors of the space ages have one look. The rest dress for each age.
+		if Governors.POOL.keys().find(k) >= 10: add("warden", k, Troupe.of_governor(k, 12))
+		else: for a in Rules.AGES.size(): add("governor", k, Troupe.of_governor(k, a), a)
 	var known = rows.map(func(r): return r.id)
 	for k in Troupe.Data.CARDS: expect(k in known or wrong.any(func(w): return k in w), "Nobody in the rosters is played by " + k)
 	var review = {}

@@ -3,7 +3,6 @@ extends RefCounted
 
 
 static func show(app):
- if app.actor.kind == "Merchant" and app.routing: route(app)
  var sim = app.sim
  var ui = app.ui
  var u = app.actor
@@ -11,33 +10,23 @@ static func show(app):
  var actions = []
  var domain = sim.UNITS[u.kind][7]
  var heading = sim.unit_name(u)
- var hint = "Right-click a destination to move or attack."
+ var hint = app.Controls.word() + " a destination to move or attack."
  var at_home = t.owner == u.owner
- var civil = u.kind in sim.CIVIL
- var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)
+ var civil = sim.self_fed(u.kind)
+ var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else ("Supply in %d turn%s" % [sim.supply_wait(u), "" if sim.supply_wait(u) == 1 else "s"] if sim.supply_wait(u) else "No supply  −%d HP" % sim.Life.loss(sim, u))
  if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.sailing(sim.p) and not sim.city_at(u.at): status = "Embarked"
+ if sim.in_deep(u): status = "Deep ocean  −%d HP" % (sim.DEEP_TOLL + (0 if sim.supplied(u) else sim.Life.loss(sim, u)))
  if u.kind == "Great person":
   var why = sim.person_ready(u)
-  hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2]
-  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else hint])
+  hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2] + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
+  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.PEOPLE[u.person][2]])
  elif u.kind == "Hunter-gatherer":
-  var offered = sim.Planet.sources(t)
-  var pool = sim.forage_pool(t)
-  var ready = u.mp > 0
-  var heal = "Restores %d HP." % sim.forage_heal(t)
-  hint = "Carrying " + sim.pack_text(u) if u.get("pack", {}) else "Hunt and gather to recover. The band carries what it finds."
-  if ready and pool.is_empty() and not u.get("pack", {}): hint = "Nothing to find here. Look for a marked resource, a forest or hills."
-  actions.append(["Gather", "Hunt and gather", app.harvest if ready and pool else Callable(), 3 if pool else 0, "Finds %s, as luck has it. %s" % [" or ".join(pool.map(func(k): return k.to_lower())), heal] if pool else "Nothing to find on this tile."])
-  if sim.has("Stone Tools"):
-   actions.append(["Wood", "Chop wood", app.harvest.bind("Wood") if ready and "Wood" in offered else Callable(), 3 if "Wood" in offered else 0, "Cut 1 wood with stone axes. " + heal if "Wood" in offered else "Wood comes from any forest, taiga or jungle."])
-   actions.append(["Stone", "Quarry stone", app.harvest.bind("Stone") if ready and "Stone" in offered else Callable(), 3 if "Stone" in offered else 0, "Break out 1 stone with hammerstones. " + heal if "Stone" in offered else "Stone comes from any hills."])
+  var mend = mini(100 - u.hp, sim.forage_heal(t))
+  hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
+  actions.append(["Gather", "Hunt and gather", app.harvest if u.mp > 0 and mend > 0 else Callable(), 3 if mend > 0 else 0, "Heals %d HP from %d food on this tile. Takes the rest of the turn." % [mend, sim.food_yield(t)] if mend > 0 else ("The band is in full health." if u.hp >= 100 else "No food on this tile.")])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
-  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, then the band walks on." % sim.camp_life(sim.p)])
-  if sim.has("Domestication") and not sim.has("Agriculture"):
-   var crop = sim.crop_state(t)
-   var caption = {"fertile": "Sow seeds", "growing": "Growing", "ripe": "Harvest plot", "no": "Sow seeds"}[crop]
-   actions.append(["Sow", caption, app.sow_plot if crop in ["fertile", "ripe"] and u.mp else Callable(), 0, "Needs fertile soil, a river or a wild crop." if crop == "no" else "Harvest after the season changes."])
+  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, unless it has a farm by then: that makes it a village for good." % sim.camp_life(sim.p)])
  elif u.kind == "Merchant":
   if u.has("trade"):
    var tr = u.trade
@@ -46,15 +35,20 @@ static func show(app):
    hint = "%s  →  %s   ·   %s%s%s" % [tr.a, tr.b, "road barred" if tr.held else "%d tiles to go" % (tr.leg.size() - 1 - tr.step), "   ·   carries " + load if load else "", "   ·   %d gold aboard" % tr.purse if tr.purse else ""]
    actions.append(["Close", "Cancel trade route", app.stop_route, 5, "The merchant stops here. Its cargo goes home."])
   else:
-   hint = "Click a marked settlement." if app.routing else "Routes in use   %d of %d   ·   range %d tiles%s" % [sim.Trade.running(sim, sim.p).size(), sim.Trade.capacity(sim, sim.p), sim.Trade.reach(sim, sim.p), ", %d by sea" % (sim.Trade.reach(sim, sim.p) * 2) if sim.has("Sailing") else ""]
-   actions.append(["Economy", "Establish trade route", app.choose_route, 3 if app.routing else 1, "Then choose a destination. The merchant trades there and pays when it returns."])
+   var full = sim.Trade.running(sim, sim.p).size() >= sim.Trade.capacity(sim, sim.p)
+   var use = "%d of %d routes in use" % [sim.Trade.running(sim, sim.p).size(), sim.Trade.capacity(sim, sim.p)]
+   if full: hint = "Every route is taken   ·   %s. More cities, banks and roads allow more." % use
+   elif sim.Trade.home_of(sim, u) == null: hint = "Bring it into one of your settlements to start a trade route   ·   %s" % use
+   elif app.atlas.route_marks.is_empty(): hint = "No settlement you know lies within %d tiles by road%s." % [sim.Trade.reach(sim, sim.p), " or %d by sea" % (sim.Trade.reach(sim, sim.p) * 2) if sim.has("Sailing") else ""]
+   else: hint = "Point at a marked city to see the trade, and click it to start   ·   %s" % use
  elif u.kind in sim.Treasures.DIGGERS:
   var no = sim.Treasures.dig_check(sim, u)
   var old = u.kind == "Archeologist"
-  hint = no if no else ("Under this ground: the %s." % t.past.what if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
-  actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Uncover an artifact for your museums" if old else "Search this tile once. Most hold nothing.")])
+  var under = sim.Strata.top(sim, u.at) if old and not no else null
+  hint = no if no else ("Under this ground: %s, %s.%s" % [sim.Strata.the(under.what), under.how, "   ·   %d more below" % (sim.Strata.deep(sim, u.at) - 1) if sim.Strata.deep(sim, u.at) > 1 else ""] if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
+  actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Open the top layer. What is found goes to your museums. %d dig%s left." % [3 - u.get("finds", 0), "" if u.get("finds", 0) == 2 else "s"] if old else "Search this tile once. Most hold nothing.")])
  elif u.kind == "Settler":
-  actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "Leave two empty tiles between settlements"])
+  actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "A village stays for good. Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:
   if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0]
  else:
@@ -89,13 +83,14 @@ static func show(app):
   if sim.obsolete(u.kind) and sim.successor(u.kind)[1]:
    var why = sim.upgrade_check(u)
    actions.append(["Promote", "Retrain as " + sim.successor(u.kind)[1].to_lower(), app.retrain if not why else Callable(), 1, why if why else "Costs %d gold" % sim.upgrade_price(u)])
-  if not flies and sim.has("Mechanization"): actions.append(["Combine", "Combine  ·  " + str(u.force), app.combine, 0, "Join an adjacent force"])
+  var twin = sim.Siege.twin(sim, u)
+  if twin: actions.append(["Combine", "Combine into %s" % {1: "a division", 2: "a corps", 3: "an army"}[int(u.force)], app.combine, 1, "Joins the %s beside it. Moving one onto the other does the same. Strength %d%% of one unit" % [sim.unit_name(twin).to_lower(), roundi(sim.Siege.WEIGHT[int(u.force)] * 100)]])
  var pal = sim.Siege.partner(sim, u)
  if pal or sim.Siege.companion(sim, u):
   var other = pal if pal else sim.Siege.companion(sim, u)
   actions.append(["Combine", "Unlink" if pal else "Link units", app.link_unit, 3 if pal else 1, ("Travelling with " if pal else "Travel together with ") + sim.unit_name(other)])
  # Every servant of the faith can spread it, until its work is done.
- if sim.Faiths.preacher(sim, u) and sim.p.faith and (not u.has("person") or sim.Faiths.complete(sim.p)):
+ if sim.Faiths.preacher(sim, u) and sim.p.faith and (not u.has("person") or sim.Faiths.closed(sim, sim.p)):
   var town = sim.preach_target(u)
   var n = sim.Faiths.charges(sim, u)
   if u.has("person"): actions = actions.filter(func(e): return e[0] != "Ability")
@@ -105,15 +100,12 @@ static func show(app):
   actions.append(["Space", "Send to orbit", app.orbit_unit if not no else Callable(), 1 if not no else 0, no if no else "Leaves the planet and circles it in the solar system view. From there it can travel to other worlds."])
  var c = sim.city_at(u.at)
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
- if not u.mp and not u.has("trade") and not app.aiming: hint = "Movement spent. End the turn to refresh."
+ if not u.mp and not u.has("trade") and not app.aiming and not app.can_route(): hint = "Movement spent. End the turn to refresh."
  if u.get("travel_debt", 0) > 0: hint = "Difficult crossing    ·    %d movement still owed" % u.travel_debt
- if u.get("pack", {}):
-  var no = sim.deposit_check(u)
-  actions.push_front(["Supply", "Deposit stockpile", app.deposit if not no else Callable(), 1 if not no else 0, no if no else "Hands over %s. Takes no movement." % sim.pack_text(u)])
  if not civil and not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
   var fare = "1 gold" if sim.has("Currency") else "1 wood"
   if u.supply != -1: actions.append(["Supply", "Cancel supply route", app.supply, 3, "Stops the route from %s and its upkeep of %s each turn." % [sim.label_city(u.supply), fare]])
-  else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
+  else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Takes one turn to open for each movement the way costs, then stays until out of range. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
@@ -144,7 +136,7 @@ static func show(app):
  ui.txt(d, "Sight  %d" % sim.sight(u), 141, 88, 101, 25, 15, ui.TEXT, false, 2)
  ui.meter(d, 16, 120, 226, float(u.mp) / sim.pace(u), ui.GOLD)
  ui.glyph(d, "Close", 821, 7, 33, 31, app.select.bind(-1), "Deselect", 2, 16)
- ui.txt(d, hint, 276, 7, 544, 30, 14, ui.MUTED)
+ ui.fit(ui.txt(d, hint, 276, 7, 544, 30, 14, ui.MUTED), 540)
  var info = ui.panel(app.hud, 289, 552, 330, 92, ui.INK, ui.GOLD, 4, false)
  info.visible = false
  var info_name = ui.txt(info, "", 14, 7, 302, 25, 17, ui.PALE, true)
@@ -163,45 +155,3 @@ static func show(app):
    info.position.x = clampf(289 + x + side * 0.5 - 165.0, 289.0, 821.0)
    info.visible = true)
   b.mouse_exited.connect(func(): info.visible = false)
-
-## Where a route starts, where it ends and what it should bring, before it is sworn.
-static func route(app):
- var sim = app.sim
- var ui = app.ui
- var u = app.actor
- var from = sim.Trade.home_of(sim, u)
- if from == null: return
- var all = sim.Trade.targets(sim, u)
- var picked = all.filter(func(e): return e.at == app.route_pick)
- var d = ui.panel(app.hud, 1056, 236, 370, 404, ui.INK, ui.LINE, 6)
- d.name = "RoutePreview"
- ui.block(d, 1, 1, 368, 3, ui.GOLD)
- ui.txt(d, "TRADE ROUTE", 16, 10, 240, 26, 15, ui.GOLD, true)
- var homes = sim.towns(u.owner)
- ui.txt(d, "From", 16, 44, 50, 28, 14, ui.MUTED)
- ui.choose(d, 70, 42, 284, 32, homes.map(func(c): return c.name), homes.find(from), func(i): app.base_route(homes[i].at), "The city that sends the merchant and is paid")
- ui.txt(d, "To", 16, 82, 50, 28, 14, ui.MUTED)
- var names = ["Choose a destination"] + all.map(func(e): return "%s   ·   %s" % [e.name, "%d gold" % e.value if sim.has("Currency") else "barter"])
- ui.choose(d, 70, 80, 284, 32, names, 1 + all.find(picked[0]) if picked else 0, func(i): app.weigh_route(all[i - 1].at if i else -1), "Every settlement in reach, the best paying first")
- ui.rule(d, 16, 124, 338)
- if not picked:
-  ui.txt(d, "Click a marked settlement on the map or pick one above to see what the route should bring.", 16, 138, 338, 70, 15, ui.TEXT, false, 0, true)
- else:
-  var e = sim.Trade.preview(sim, u, picked[0])
-  var bag = func(g): return ", ".join(g.keys().map(func(k): return "%d %s" % [g[k], k.to_lower()])) if g else "nothing to spare"
-  var rows = [["Round trip", "%d turns   ·   %d tiles each way" % [e.turns, e.tiles]]]
-  if e.gold: rows.append(["Profit", "+%d gold a trip   ·   about %.1f a turn" % [e.gold, e.gold / float(e.turns)]])
-  rows.append(["Carries out", bag.call(e.send)])
-  rows.append(["Brings back", bag.call(e.fetch)])
-  if e.ideas: rows.append(["Ideas", "Word of " + e.ideas])
-  if e.theirs: rows.append(["They earn", "%d gold a trip" % e.theirs])
-  var y = 134
-  for r in rows:
-   ui.txt(d, r[0], 16, y, 96, 24, 13, ui.MUTED)
-   ui.fit(ui.txt(d, r[1], 112, y, 242, 24, 14, ui.GOLD if r[0] == "Profit" else ui.PALE), 240)
-   y += 26
-  for n in e.notes:
-   ui.fit(ui.txt(d, n, 16, y, 338, 22, 12, ui.SEA), 336)
-   y += 21
- ui.btn(d, "Send the merchant", 16, 354, 206, 38, app.start_route.bind(app.route_pick) if picked else Callable(), 1, "" if picked else "Choose a destination first", 16)
- ui.btn(d, "Cancel", 230, 354, 124, 38, app.choose_route, 0, "", 15)

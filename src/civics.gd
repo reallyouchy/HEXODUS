@@ -24,6 +24,8 @@ static func price(sim, f, k):
  if k in sim.WONDERS: base *= 1.0 - sim.Boons.rule(sim, f, "wonder%") / 100.0
  # Everything takes twice the work it did before 0.32.
  base *= 2
+ # Wages and materials rise with the world: each age makes the same work a little dearer.
+ base *= 1.0 + 0.05 * f.get("age", 0)
  return maxi(1, roundi(base * Gifts.cost(sim, f, k) * sim.Faiths.price(f, k) * (0.85 if sim.UNITS.has(k) and sim.UNITS[k][2] > 0 and sim.Clans.granted(sim, f, "Forge treaty") else 1.0)))
 
 static func gold_rate(f): return 2.0 if f.civ == 2 else 3.0

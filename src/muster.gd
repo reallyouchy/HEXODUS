@@ -4,8 +4,8 @@ extends RefCounted
 ## The answer follows from the state of the game alone: no chance, and the same on every machine.
 const Warfare = preload("res://src/warfare.gd")
 
-const HAND = ["Land melee", "Anti-cavalry", "Heavy cavalry", "Light cavalry"]
-const NAVY = ["Light naval melee", "Heavy naval melee", "Light naval ranged", "Heavy naval ranged"]
+const HAND = ["Melee", "Anti-cavalry", "Heavy cavalry", "Light cavalry"]
+const NAVY = ["Light naval", "Heavy naval"]
 
 static func domain(sim, k): return sim.UNITS[k][7]
 static func fighter(sim, k): return k not in sim.CIVIL and k != "Scout" and sim.UNITS[k][2] > 0
@@ -19,8 +19,8 @@ static func rivals(sim, f):
   seen.n += 1
   if arm in Warfare.MOUNTED: seen.mounted += 1
   if Warfare.ARMS.get(u.kind, ["", 0])[1] >= 20: seen.armored += 1
-  if arm in ["Land ranged", "Siege"]: seen.shot += 1
-  if arm in ["Land melee", "Anti-cavalry"]: seen.foot += 1
+  if arm in ["Ranged", "Siege"]: seen.shot += 1
+  if arm in ["Melee", "Anti-cavalry"]: seen.foot += 1
   match domain(sim, u.kind):
    "Sea": seen.ships += 1
    "Air": seen.air += 1
@@ -37,7 +37,7 @@ static func answer(sim, k, foe):
  var v = 1.0
  if arm == "Anti-cavalry": v += 0.6 * foe.mounted - 0.1
  if arm in Warfare.MOUNTED: v += 0.3 * foe.shot
- if arm == "Land ranged": v += 0.15 * foe.foot
+ if arm == "Ranged": v += 0.15 * foe.foot
  if k in sim.Strike.FLAK: v += 1.2 * foe.air - 0.25
  # Each company's own trick counts as far as the enemy gives it a chance.
  for r in [["att:/mounted", "mounted"], ["att:/armored", "armored"], ["att:/ships", "ships"], ["def:/far", "shot"], ["def:/mounted", "mounted"]]:

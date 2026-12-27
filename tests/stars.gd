@@ -17,7 +17,7 @@ func _process(_d):
 	if tick==120:
 		sim=app.sim
 		sim.p.tech+=["Currency","Interstellar Propulsion","Stellar Engineering Science","Black Hole Singularity","Space Navigation","Galactic Charter"]
-		sim.stash(sim.p,"Components",200)
+		sim.stash(sim.p,"Aluminium",200)
 		sim.p.stock.Gold=500
 		sim.towns(sim.p.id) if true else null
 		var gx=sim.galaxy
@@ -26,7 +26,7 @@ func _process(_d):
 		sim.p.stars.probed[gx.systems[q.home].name]=true
 		sim.ties.discover(sim,sim.p)
 		assert(sim.ties.contacts(sim.p).has(q.name))
-		assert(sim.ties.propose(sim,sim.p,q.name,"Greetings")=="")
+		assert(sim.ties.propose(sim,sim.p,q.name,"Embassy")=="")
 		var due=sim.ties.contacts(sim.p)[q.name].pending[0].due
 		sim.turn=due
 		var rng=RandomNumberGenerator.new()

@@ -35,8 +35,7 @@ func _init(slug, kind, art = null, alone = true):
   tall = 2.2 if shape.x <= shape.y * 6.0 else 1.1
  carve("stand_" + {"Relic": "altar", "Artifact": "museum"}.get(kind, "column"), self)
  if not alone:
-  rest = -0.3 if not framed else -0.06
-  turner.rotation.y = rest
+  turner.rotation.y = -0.3 if not framed else -0.06
   return
  var glow = hue(kind)
  var sky = ProceduralSkyMaterial.new()
@@ -195,22 +194,11 @@ func drag(px):
  spin = clampf(px * 0.4, -5.0, 5.0)
 func release(): held = false
 
-## In the museum a piece is picked up in the hand: it lifts, turns about its own middle, and settles back when let go.
+## In the museum a piece stands still on its stand until it is dragged round, and stays the way it was left.
 var loose = false
-var rest = 0.0
-var lift = 0.0
-var pose = Basis()
-func turn(by): pose = (Basis(Vector3.UP, by.x * 0.009) * Basis(Vector3.RIGHT, by.y * 0.009) * pose).orthonormalized()
-func settle(delta):
- time += delta
- lift = lerpf(lift, 1.0 if held else 0.0, 1.0 - exp(-delta * 9.0))
- if not held: pose = pose.slerp(Basis(), 1.0 - exp(-delta * 7.0)).orthonormalized()
- var b = pose * Basis(Vector3.UP, rest + 0.16 * sin(time * 0.45) * (1.0 - lift))
- var mid = Vector3(0, tall * 0.5, 0)
- turner.transform = Transform3D(b, mid - b * mid + Vector3(0, 0.16, 0.45) * lift)
+func turn(px): turner.rotation.y += px * 0.009
 func _process(delta):
- if loose: return settle(delta)
- if held: return
+ if loose or held: return
  time += delta
  if framed and absf(spin) <= 0.42:
   turner.rotation.y = lerp_angle(turner.rotation.y, 0.34 * sin(time * 0.55 - 0.63), 1.0 - exp(-delta * 1.6))

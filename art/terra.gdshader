@@ -12,6 +12,7 @@ uniform vec3 ice : source_color = vec3(0.93, 0.96, 1.0);
 uniform vec3 air : source_color = vec3(0.4, 0.66, 1.0);
 uniform sampler2D cloud : hint_default_black, repeat_enable, filter_linear_mipmap;
 uniform float lights = 0.0;
+uniform vec3 sunny : source_color = vec3(1.0);
 varying vec3 wp;
 varying vec3 wn;
 varying vec3 op;
@@ -22,7 +23,11 @@ float n3(vec3 p) {
 		mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 float fbm(vec3 p, int o) { float a = 0.5; float s = 0.0; for (int k = 0; k < o; k++) { s += a * n3(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); op = normalize(VERTEX); }
+void vertex() {
+	vec3 q = normalize(VERTEX) * 1.9 + seed;
+	float up = fbm(q + vec3(fbm(q + 3.1, 3), fbm(q + 9.7, 3), fbm(q + 5.3, 3)) * 0.9, 6) - level;
+	VERTEX *= 1.0 + max(up, 0.0) * 0.16;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); op = normalize(VERTEX); }
 void fragment() {
 	vec3 n = normalize(wn);
 	vec3 l = normalize(-wp);
@@ -46,7 +51,7 @@ void fragment() {
 	float day = smoothstep(-0.14, 0.24, raw);
 	float lit = max(raw, 0.0) * day * (1.0 + land * clamp((e - e2) * 16.0, -0.55, 0.5));
 	float cl = texture(cloud, UV + vec2(TIME * 0.0012 + seed, 0.0)).r * 0.85;
-	vec3 col = mix(mix(water, ground, land), vec3(1.0), cl) * (lit * 1.32 + 0.012);
+	vec3 col = mix(mix(water, ground, land), vec3(1.0), cl) * (sunny * lit * 1.32 + 0.012);
 	col += vec3(1.0, 0.92, 0.75) * pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * (1.0 - land) * (1.0 - cl);
 	float town = step(0.86, h(floor(op * 70.0) + 3.0)) * smoothstep(0.5, 0.6, wet) * land * (1.0 - smoothstep(0.7, 0.8, cold));
 	col += vec3(1.0, 0.76, 0.4) * town * lights * (1.0 - day) * (1.0 - cl * 0.8);

@@ -6,6 +6,25 @@ var galaxies = []
 var filaments = []
 var nodes = []
 const KINDS = ["Spiral", "Elliptical", "Dwarf", "Lenticular", "Irregular"]
+## What a galaxy of each kind may be, more closely: [name, share, form in art/galaxy_body.gdshader, arms, a line, what is added].
+## It comes from the name, so nothing about it has to be saved.
+const SORTS = {
+"Spiral": [["Grand spiral", 4, 0, 2, "Two great arms, wound by billions of years", ""], ["Barred spiral", 4, 1, 2, "A bar of old suns turns at its heart, and the arms hang from its ends", ""], ["Many-armed spiral", 3, 0, 5, "Its arms fork and fork again", ""], ["Woolly spiral", 2, 7, 3, "No arms, only tufts of young suns", ""],
+ ["Quasar", 1, 0, 2, "The hole in its middle outshines all its stars together", "jets"], ["Merging pair", 2, 8, 2, "Two galaxies falling through each other, with tails of torn-out stars", ""]],
+"Elliptical": [["Giant ball of stars", 4, 2, 0, "Old suns by the trillion, and hardly any gas", ""], ["Shell galaxy", 2, 9, 0, "Ripples of stars, left by everything it has swallowed", ""], ["Radio galaxy", 1, 2, 0, "Two beams from its heart reach far beyond its last stars", "jets"]],
+"Lenticular": [["Lens galaxy", 3, 3, 0, "A disc that has used up its gas", ""], ["Polar ring galaxy", 1, 3, 0, "A second ring goes round it, over both poles", "ring"], ["Sombrero galaxy", 2, 3, 0, "A bright bulge in a dark brim of dust", "bulge"]],
+"Irregular": [["Ragged galaxy", 3, 4, 0, "Pulled out of shape by a neighbour", ""], ["Ring galaxy", 2, 6, 0, "Something fell through its middle once", ""], ["Starburst galaxy", 2, 4, 0, "It makes suns a hundred times faster than ours, and blows its gas out at both sides", "wind"], ["Jellyfish galaxy", 1, 10, 0, "It falls through hot gas, and trails its own behind it", ""]],
+"Dwarf": [["Dwarf galaxy", 3, 5, 0, "A few hundred million suns", ""], ["Ghost galaxy", 1, 5, 0, "As wide as ours, with so few stars that you can see through it", "faint"], ["Blue dwarf", 2, 4, 0, "Small, young and hot", ""]]}
+static func sort(g):
+ var rows = SORTS.get(g.kind, SORTS.Spiral)
+ if g.name == "Home galaxy": return SORTS.Spiral[1]
+ var sum = 0
+ for e in rows: sum += e[1]
+ var at = absi(hash([g.name, "sort"])) % sum
+ for e in rows:
+  at -= e[1]
+  if at < 0: return e
+ return rows[0]
 const EXPEDITION = {"tech": "Black Hole Singularity", "components": 12, "mpc_per_turn": 14.0}
 
 func generate(s):

@@ -10,8 +10,9 @@ static func pasture(bio): return {"Jungle": "Cattle", "Swamp": "Cattle", "Marsh"
 const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Deer", "Bison", "Boar", "Gazelle", "Reindeer", "Camels", "Llamas", "Ivory"]
 static func game(bio): return {"Ice": "Reindeer", "Tundra": "Reindeer", "Taiga": "Reindeer", "Jungle": "Boar", "Swamp": "Boar", "Marsh": "Boar", "Bog": "Boar", "Savannah": "Gazelle", "Desert": "Gazelle", "Grassland": "Bison"}.get(bio, "Deer")
 const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
-const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Tea", "Cocoa", "Silk", "Incense"]
+const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
+const Marvels = preload("res://src/marvels.gd")
 const PALETTE = {"Estuary": "54988b", "Mangroves": "367b69", "Swamp": "4c7045", "Marsh": "8f994a", "Bog": "847041", "Deep ocean": "14477c", "Shallow ocean": "218cb0", "Lake": "40bfce", "Sea ice": "cfebee", "Kelp forest": "147f87", "Seagrass": "1aaa9b", "Coral reef": "32c6c4", "Abyss": "102e5c", "Ice": "e2f2ff", "Tundra": "8a8466", "Taiga": "31553a", "Forest": "3d6430", "Grassland": "86893c", "Desert": "c9a46a", "Savannah": "aa8c47", "Jungle": "295d31", "Wetland": "4d6c42", "Mare": "5b5d63", "Regolith": "9a9a9e", "Highland": "c7c6c4", "Red dust": "b4573a", "Rust plains": "c97a4e", "Basalt": "4a4040", "Ash": "6f6a66", "Sulfur plains": "d9c25a", "Frost": "dfeaf2", "Ice sheet": "f1f7fb"}
 ## Biomes for worlds other than the home planet, from low ground to high.
 const ALIEN = {"moon": ["Mare", "Regolith", "Highland"], "rust": ["Red dust", "Rust plains", "Basalt"], "ember": ["Sulfur plains", "Basalt", "Ash"], "ice": ["Frost", "Ice sheet", "Ice sheet"]}
@@ -318,6 +319,14 @@ var opts = {}
 const Pace = preload("res://src/pace.gd")
 const Earth = preload("res://src/earth.gd")
 const Shores = preload("res://src/shores.gd")
+## The bare grid of cells: where each tile lies, before anything is known of the land.
+func lay_grid():
+ var g = (sqrt(5) + 1) / 2
+ for v in [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]: vertex(v)
+ for tri in [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]:
+  if opts.has("freq"): geodesic(tri[0], tri[1], tri[2], opts.freq)
+  else: face(tri[0], tri[1], tri[2], opts.get("depth", 4))
+
 func generate(s, settings = {}):
  polar_cells.clear()
  opts = settings
@@ -328,11 +337,7 @@ func generate(s, settings = {}):
  plates.clear()
  world_seed = s
  rand.seed = s
- var g = (sqrt(5) + 1) / 2
- for v in [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]: vertex(v)
- for tri in [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]:
-  if opts.has("freq"): geodesic(tri[0], tri[1], tri[2], opts.freq)
-  else: face(tri[0], tri[1], tri[2], opts.get("depth", 4))
+ lay_grid()
  var n = tiles.size()
  var total = 0.0
  for t in tiles:
@@ -347,6 +352,7 @@ func generate(s, settings = {}):
  var rain_noise = noise(2.9, 81)
  if Pace.on: await Pace.rest(0.02, "Plates drift, collide and raise the ranges")
 	# Plates grow outward from random seeds along noisy fronts.
+ var rich = float(opts.get("resources", 0.26))
  var count = opts.get("plates", 10) + rand.randi() % 5
  var front = []
  for k in count:
@@ -696,13 +702,14 @@ func generate(s, settings = {}):
    elif t.kind == "Shallow ocean" and r < 0.45: t.bio = "Coral reef" if h > 0.79 else ("Kelp forest" if h < 0.52 else "Seagrass")
    # Life and oil keep to the shelf. The deep holds nothing a boat could work.
    t.res = "Fish" if t.kind == "Shallow ocean" and r > 0.72 else ""
-   if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05: t.res = "Oil" if rand.randf() < 0.6 else ""
+   if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05 * rich / 0.3: t.res = "Oil" if rand.randf() < 0.6 else ""
    if t.res == "Fish":
     var luck = absi(hash([i, world_seed, "sea life"])) % 12
     if h < 0.5 and luck < 3: t.res = "Whales"
-    elif h > 0.68 and luck < 5: t.res = ["Pearls", "Pearls", "Sea turtles", "Dyes", "Crabs"][luck]
+    elif h > 0.68 and luck < 5: t.res = ["Pearls", "Lobsters", "Sea turtles", "Dyes", "Crabs"][luck]
     elif luck == 5: t.res = "Crabs"
     elif h > 0.56 and luck == 6: t.res = "Dyes"
+    elif h < 0.62 and luck == 7: t.res = "Lobsters"
    t.height = t.level if t.kind == "Lake" else 0.0
    continue
   t.kind = "Plains"
@@ -766,7 +773,7 @@ func generate(s, settings = {}):
    "Ice", "Tundra": options = ["Furs", "Furs", "Aluminium", "Oil", "Reindeer"]
    "Taiga": options = ["Amber", "Wood", "Furs", "Furs", "Reindeer", "Coal", "Aluminium"]
    "Forest": options = ["Wood", "Wood", "Furs", "Deer", "Coal", "Silk" if h > 0.56 else "Amber", "Grapes" if h > 0.55 else "Potatoes"]
-   "Jungle": options = ["Cocoa", "Rice", "Spices", "Silk", "Ivory", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
+   "Jungle": options = ["Cocoa", "Bananas", "Bananas", "Rice", "Spices", "Silk", "Ivory", "Tea", "Sugar", "Coffee", "Diamonds", "Tea", "Aluminium", "Cotton"]
    "Desert": options = ["Aluminium", "Oil", "Copper", "Gold", "Salt", "Salt", "Oil", "Camels", "Camels", "Incense", "Dates" if t.river >= 0 or coast else "Opals"]
    "Savannah": options = ["Ivory", "Cattle", "Cotton", "Corn", "Coffee", "Sheep", "Diamonds", "Incense"]
    "Grassland": options = ["Bison", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
@@ -777,7 +784,7 @@ func generate(s, settings = {}):
    if volcanic[i]: options = ["Stone", "Gold", "Copper", "Diamonds", "Rubies", "Obsidian", "Obsidian"]
   elif boundary[i] > 5 and plates[t.plate].continental: options += ["Iron", "Uranium"]
   if t.river >= 0 and h > 0.44: options = ["Wheat", "Rice" if h > 0.62 else "Barley", "Cattle", "Dates" if t.bio == "Desert" else ("Sugar" if h > 0.75 else "Potatoes")]
-  if rand.randf() < 0.48 and t.kind not in ["Mountains", "Volcano"]: t.res = options[rand.randi() % options.size()]
+  if rand.randf() < rich and t.kind not in ["Mountains", "Volcano"]: t.res = options[rand.randi() % options.size()]
   # Every hill yields stone and every forest wood, so neither is a deposit.
   if t.res in ["Wood", "Stone", "Clay"]: t.res = ""
   if t.kind == "Plains" and h > 0.4 and t.bio not in WETLANDS and t.adj.filter(func(a): return not tiles[a].water).size() >= 4 and not claimed.has(i): spots.append(i)
@@ -868,11 +875,61 @@ func generate(s, settings = {}):
   shape_rivers()
   assign_coasts()
   assign_oases()
+ thin_resources(starts)
  for i in n:
   var t = tiles[i]
   if t.kind in ["Mountains", "Volcano"]: t.res = ""
   if not t.water: t.height = max(0.01, sample(t.p, i)[0])
   if Pace.on and i % 24 == 0: await Pace.rest(0.22 + 0.1 * i / n)
+
+## Half of all deposits are taken away, so each one matters more. What lies round a starting place is kept, and
+## the rest are thinned evenly over the world.
+func thin_resources(starts):
+ # A navigable river is water to stand on. Nothing that grows on land or lies under it can be worked there.
+ for t in tiles: if t.get("navigable", false) and not t.water: t.res = ""
+ var near = {}
+ for id in starts: for j in rings(id, 2): near[j] = true
+ var all = []
+ var kept = 0
+ for i in tiles.size():
+  if tiles[i].res == "" or tiles[i].water: continue
+  if near.has(i): kept += 1
+  else: all.append(i)
+ var drop = mini(all.size(), int((all.size() + kept) * 0.75))
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([world_seed, "fewer deposits"])
+ for k in range(all.size() - 1, 0, -1):
+  var j = rng.randi() % (k + 1)
+  var x = all[k]
+  all[k] = all[j]
+  all[j] = x
+ for k in drop: tiles[all[k]].res = ""
+ # Every people finds horses within a few days of home, wherever there is grass for them.
+ for id in starts:
+  var round_ = patch(id, 4)
+  if round_.any(func(j): return tiles[j].res == "Horses"): continue
+  for j in round_:
+   var t = tiles[j]
+   if j in starts or t.res or t.water or t.kind != "Plains" or t.bio not in ["Grassland", "Savannah"] or t.get("natural_id", 0) or t.get("navigable", false): continue
+   t.res = "Horses"
+   break
+ # Aluminium is rare, but no people has to cross the world for it: one deposit lies within a week of each home.
+ for id in starts:
+  var round_ = patch(id, 7)
+  if round_.any(func(j): return tiles[j].res == "Aluminium"): continue
+  for wild in [true, false]:
+   var fit = round_.filter(func(j): return j not in starts and tiles[j].res == "" and not tiles[j].water and tiles[j].kind in ["Plains", "Hills"] and not tiles[j].get("natural_id", 0) and not tiles[j].get("navigable", false) and (not wild or tiles[j].kind == "Hills" or tiles[j].bio in ["Desert", "Tundra", "Taiga", "Jungle", "Savannah"]) and near(j, id) > 2.5)
+   if fit:
+    tiles[fit[absi(hash([world_seed, id, "aluminium"])) % fit.size()]].res = "Aluminium"
+    break
+ # Bananas grow wherever there is jungle: about one grove for every forty tiles of it.
+ var wet = range(tiles.size()).filter(func(i): return tiles[i].bio == "Jungle" and tiles[i].kind in ["Plains", "Hills"] and tiles[i].res == "" and not tiles[i].water and i not in starts and not tiles[i].get("natural_id", 0) and not tiles[i].get("navigable", false))
+ wet.sort_custom(func(a, b): return hash([world_seed, a, "groves"]) < hash([world_seed, b, "groves"]))
+ for i in wet.slice(0, ceili(wet.size() / 40.0)): tiles[i].res = "Bananas"
+ # Fish run in the great rivers. About one stretch in four is worth a net.
+ for i in tiles.size():
+  var t = tiles[i]
+  if t.get("navigable", false) and not t.water and t.kind == "Plains" and not t.get("natural_id", 0) and absi(hash([world_seed, i, "river fish"])) % 4 == 0: t.res = "Fish"
 
 ## Every lake fills its hollow almost to the brim: the water stands a little below the lowest ground
 ## on its shore, and no bank is left to drop into it like a pit.
@@ -891,30 +948,38 @@ func settle_lakes():
    gorge[j] = true
    j = tiles[j].river
  for i in tiles.size():
-  if tiles[i].kind != "Lake" or done.has(i): continue
-  var lake = [i]
-  done[i] = true
-  var low = INF
-  var k = 0
-  while k < lake.size():
-   for a in tiles[lake[k]].adj:
-    if tiles[a].kind == "Lake":
-     if not done.has(a):
-      done[a] = true
-      lake.append(a)
-    elif not tiles[a].water and not gorge.has(a): low = minf(low, tiles[a].base)
-   k += 1
-  var level = maxf(LAKE_LOWEST, (low if low < INF else 0.04) - LAKE_DROP)
-  for j in lake:
-   tiles[j].level = level
-   tiles[j].height = level
-   tiles[j].base = level - 0.03
-  # The shore stands clear of the water, and the ring behind it is not low enough to drag it under.
-  for j in lake:
-   for a in tiles[j].adj:
-    if tiles[a].water or gorge.has(a): continue
-    tiles[a].base = maxf(tiles[a].base, level + LAKE_DROP)
-    for b in tiles[a].adj: if not tiles[b].water and not gorge.has(b): tiles[b].base = maxf(tiles[b].base, level + 0.5 * LAKE_DROP)
+  if tiles[i].kind == "Lake" and not done.has(i): settle_lake(i, done, gorge)
+
+## One lake, every tile of it. Returns the shore tiles whose ground it may have raised.
+func settle_lake(i, done = {}, gorge = {}):
+ var lake = [i]
+ done[i] = true
+ var low = INF
+ var k = 0
+ while k < lake.size():
+  for a in tiles[lake[k]].adj:
+   if tiles[a].kind == "Lake":
+    if not done.has(a):
+     done[a] = true
+     lake.append(a)
+   elif not tiles[a].water and not gorge.has(a): low = minf(low, tiles[a].base)
+  k += 1
+ var level = maxf(LAKE_LOWEST, (low if low < INF else 0.04) - LAKE_DROP)
+ for j in lake:
+  tiles[j].level = level
+  tiles[j].height = level
+  tiles[j].base = level - 0.03
+ # The shore stands clear of the water, and the ring behind it is not low enough to drag it under.
+ var shore = {}
+ for j in lake:
+  for a in tiles[j].adj:
+   if tiles[a].water or gorge.has(a): continue
+   tiles[a].base = maxf(tiles[a].base, level + LAKE_DROP)
+   shore[a] = true
+   for b in tiles[a].adj: if not tiles[b].water and not gorge.has(b):
+    tiles[b].base = maxf(tiles[b].base, level + 0.5 * LAKE_DROP)
+    shore[b] = true
+ return lake + shore.keys()
 
 func beside_lake(t):
  var out = 0.0
@@ -2355,6 +2420,7 @@ func home_tile(h):
  return best
 
 func alien(kind):
+ if kind == "gas": return cloud_deck()
  var bands = ALIEN.get(kind, ALIEN.moon)
  var by_e = range(tiles.size())
  by_e.sort_custom(func(a, b): return tiles[a].e < tiles[b].e)
@@ -2423,9 +2489,102 @@ func reign(climes):
   if t.bio in ["Ice", "Ice sheet"] and c not in ["Desert", "Volcanic", "Jungle"]: continue
   t.bio = REIGN[c][mini(3, int(4.0 * k / land.size()))]
   if c == "Volcanic" and t.kind == "Mountains" and hash([land[k], world_seed]) % 3 == 0: t.kind = "Volcano"
+  keep_rules(land[k])
+
+## A giant has no ground: its face is a deck of clouds in bands from pole to pole, flat enough for cities to float over.
+const DECK = ["Frost", "Ice sheet", "Frost"]
+func cloud_deck():
+ var wave = noise(2.2, 4417, 2)
+ var boil = noise(6.0, 9127, 3)
+ # A few great storms, each a raised whirl of cloud over the deck round it.
+ var storms = []
+ for k in 3 + rand.randi() % 3: storms.append([tiles[rand.randi() % tiles.size()].p, rand.randf_range(0.12, 0.3)])
+ for i in tiles.size():
+  var t = tiles[i]
+  var band = asin(clampf(t.p.y, -1.0, 1.0)) * 7.0 + wave.get_noise_3dv(t.p) * 1.6
+  t.water = false
+  t.kind = "Plains"
+  t.bio = DECK[posmod(int(floor(band)), 3)]
+  # The bright zones stand high and the dark belts lie low, with towers of cloud boiling up along their edges.
+  var zone = 0.5 + 0.5 * cos(band * PI)
+  var lift = 0.03 + 0.06 * zone + 0.035 * absf(boil.get_noise_3dv(t.p))
+  for e in storms:
+   var d = t.p.distance_to(e[0])
+   if d < e[1]: lift += 0.09 * (1.0 - d / e[1]) * (1.0 - d / e[1])
+  t.base = lift
+  t.rug = 0.0
+  t.res = ""
+  t.improvement = ""
+  t.form = ""
+  t.soil = 0.0
+  t.river = -1
+  t.heat = 0.5
+  t.wet = 0.5
+
+## The rules of the land hold however a world is changed: wetlands, oases and estuaries lie only on flat ground,
+## mangroves only where the sea touches, and an oasis only in the desert.
+const FLAT_ONLY = {"Swamp": "Forest", "Marsh": "Grassland", "Bog": "Taiga", "Mangroves": "Jungle", "Wetland": "Grassland", "Oasis": "Desert", "Estuary": "Grassland"}
+func keep_rules(i):
+ var t = tiles[i]
+ if t.water: return
+ if FLAT_ONLY.has(t.bio) and t.kind != "Plains": t.bio = FLAT_ONLY[t.bio]
+ if t.bio == "Mangroves" and not t.adj.any(func(a): return tiles[a].water): t.bio = "Swamp"
+ if t.bio == "Volcano" and t.kind != "Volcano": t.bio = "Desert"
+ if t.kind == "Volcano" and t.bio in WETLANDS: t.bio = "Desert"
 
 ## A living world of another star brings its own colours, one for each kind of country.
 var palette = {}
+## What lives on a world of another star, as src/aliens.gd describes it. Empty at home.
+var wild = {}:
+ set(v):
+  wild = v
+  if wild.is_empty(): return
+  weft = noise(1.0 / (spacing * [1.0, 0.24, 1.0, 1.0, 0.5, 0.7, 1.0, 0.4, 0.36, 1.0][wild.ground]), 1301, 1)
+  weft.noise_type = FastNoiseLite.TYPE_CELLULAR
+  weft.fractal_type = FastNoiseLite.FRACTAL_NONE
+  weft.cellular_return_type = {1: FastNoiseLite.RETURN_CELL_VALUE, 8: FastNoiseLite.RETURN_DISTANCE2_SUB}.get(wild.ground, FastNoiseLite.RETURN_DISTANCE)
+var weft: FastNoiseLite
+## The natural wonders of a world of another star, as {tile: which of Marvels.ALL}.
+var marvels = {}
+
+## The ground under a wonder of nature is levelled first and then raised, hollowed or broken open for it.
+func marvel_ground(v: Vector3, h: float, near: PackedInt32Array) -> float:
+ for id: int in near:
+  if not marvels.has(id): continue
+  var d: float = v.distance_to(tiles[id].p) / spacing + 0.05 * detail.get_noise_3dv(v * 3.0)
+  if d > 0.75: continue
+  var foot: float = maxf(0.05, tiles[id].base)
+  h = lerpf(h, foot, 1.0 - smoothstep(0.42, 0.72, d))
+  match Marvels.ALL[marvels[id]][1]:
+   "rise": h += 0.07 * (1.0 - smoothstep(0.1, 0.6, d))
+   "bowl": h += 0.045 * smoothstep(0.62, 0.45, d) - 0.075 * (1.0 - smoothstep(0.18, 0.45, d))
+   "crater": h += 0.13 * exp(-pow((d - 0.4) / 0.11, 2.0)) + 0.02 * (1.0 - smoothstep(0.2, 0.34, d))
+ return h
+
+## The lie of ground that is made of something else than ours, by the numbers of Aliens.GROUNDS. Low swells and steps only:
+## the hills, coasts and rivers are the work of the same forces as at home.
+func weave_ground(v: Vector3, h: float) -> float:
+ var k: float = smoothstep(0.03, 0.075, h)
+ if k <= 0.0: return h
+ match wild.ground:
+  1: h += k * (0.013 + 0.014 * weft.get_noise_3dv(v))
+  2:
+   var f: float = h / 0.045 + 0.35 * detail.get_noise_3dv(v * 0.8)
+   h = lerpf(h, h + 0.045 * (floorf(f) + smoothstep(0.55, 0.95, f - floorf(f)) - f), 0.9 * k)
+  3: h -= k * 0.02 * (1.0 - smoothstep(0.0, 0.09, absf(detail.get_noise_3dv(v * 0.9))))
+  4:
+   var x: float = weft.get_noise_3dv(v) + 1.0
+   h += k * 0.03 * exp(-pow((x - 0.62) / 0.13, 2.0))
+  5: h += k * 0.014 * (1.0 - clampf(weft.get_noise_3dv(v) + 1.0, 0.0, 1.0))
+  6:
+   var x: float = v.dot(Vector3(0.72, 0.4, -0.56)) / spacing * 11.0 + 5.0 * detail.get_noise_3dv(v * 0.6)
+   h += k * 0.017 * (1.0 - absf(sin(x)))
+  7:
+   var x: float = clampf(weft.get_noise_3dv(v) + 1.0, 0.0, 1.0)
+   h += k * 0.032 * sqrt(1.0 - x * x)
+  8: h += k * 0.03 * clampf(weft.get_noise_3dv(v) + 1.0, 0.0, 1.0)
+  9: h += k * 0.012 * sin(ridges.get_noise_3dv(v * 0.7) * 14.0)
+ return h
 func color(t):
  if palette: return palette.get(t.kind if t.kind in ["Mountains", "Volcano"] else t.bio, palette.get("Grassland")) if not t.water else palette.Sea.lerp(palette.Shoal, float(t.kind == "Shallow ocean"))
  var base = ground_color(t)
@@ -2879,6 +3038,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var back: float = shore_line(v, sea, even)
    var apron: float = 0.003 + (BEACH * back + 0.45 * maxf(0.0, back - 0.08) if back > 0.0 else 0.17 * back)
    h = lerpf(h, minf(h, smin(h, apron, 0.01) if back > 0.0 else apron), low * (1.0 - smoothstep(0.16, 0.48, back)))
+ if visual and wild and not cell.water and sea <= 0.6: h = lerpf(weave_ground(v, h), h, clampf((sogw + wetw) / wsum * 3.0, 0.0, 1.0))
+ if visual and marvels: h = marvel_ground(v, h, near_ids)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum, sea, dye)
  var lake_wet: float = 0.0
  var dam: float = -9.0

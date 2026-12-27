@@ -31,3 +31,6 @@ static func shares(sim, c, aspect):
   out.append([id, minf(100.0, 100.0 * c[aspect][id] / maxf(1.0, c.pop))])
  out.sort_custom(func(a, b): return a[1] > b[1])
  return out
+
+## Green while there is plenty left, then yellow, then red.
+static func fading(f): return Color("e2574c") if f < 0.34 else (Color("f0cd4a") if f < 0.67 else Color("67d87a"))

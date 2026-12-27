@@ -11,8 +11,21 @@ var nodes = {}
 var labels = {}
 var selected = ""
 var turn_to = null
-var marker
+## Asks whether a menu lies under the pointer.
+var hidden = Callable()
 var moving = Node3D.new()
+## One sign with a number for all the ships of one owner at a place.
+const FLEET = "Military"
+## Whether the menus of the chosen place are put away.
+var bare = false
+var realm = preload("res://src/domains.gd").new()
+var plates = preload("res://src/spaceplates.gd").new()
+## Whether names show, which bare names are close enough to read, and how far from the middle of a place its plate stands.
+func names_on(): return not is_instance_valid(film)
+func near(_k): return true
+func clearance(k):
+ var v = nodes[k].global_position
+ return clampf(cam.unproject_position(v + cam.global_basis.x * nodes[k].get_meta("wide", 0.0)).distance_to(cam.unproject_position(v)), 22.0, 190.0)
 var bounds = [1.2, 150.0]
 static var spot_tex
 static var ring_tex
@@ -24,9 +37,10 @@ func _ready():
  cam.near = 0.02
  cam.far = 900.0
  add_child(moving)
- marker = flare(1.0, Color(1.0, 0.86, 0.47), ring())
- marker.sorting_offset = 50.0
- add_child(marker)
+ plates.map = self
+ realm.map = self
+ add_child(realm)
+ add_child(plates)
 
 static func spot():
  if not spot_tex:
@@ -136,7 +150,7 @@ func tube(r, h, r2 = -1.0):
  c.bottom_radius = r
  c.top_radius = r if r2 < 0 else r2
  c.height = h
- c.radial_segments = 12
+ c.radial_segments = 20
  c.rings = 1
  return c
 
@@ -153,32 +167,81 @@ func hoop(a, b):
  t.ring_segments = 8
  return t
 
+## Lights in the owner's colour at the corners of a craft.
+func lamps(n, tone, spots):
+ for at in spots:
+  part(n, brick(Vector3.ONE * 0.022), skin(tone.lightened(0.35), 0.0, 3.0), at)
+  var f = flare(0.12, Color(tone.lightened(0.3), 0.7))
+  f.position = at
+  n.add_child(f)
+
+func drive(n, at, r):
+ part(n, tube(r * 0.65, 0.09, r), skin(Color("596572")), at, Vector3(PI / 2, 0, 0))
+ part(n, tube(r * 0.8, 0.012), skin(Color("8fd8ff"), 0.0, 3.0), at + Vector3(0, 0, 0.045), Vector3(PI / 2, 0, 0))
+ var f = flare(r * 4.0, Color(0.5, 0.82, 1.0, 0.55))
+ f.position = at + Vector3(0, 0, 0.09)
+ n.add_child(f)
+
 ## Craft and works, all about one unit long, nose towards -Z.
+const Shipwright = preload("res://src/shipwright.gd")
 func craft(kind, tone):
+ var own = Shipwright.build(self, kind, tone)
+ if own: return own
  var n = Node3D.new()
  var hull = skin(Color("d8dde2"))
  var dark = skin(Color("596572"))
  var gold = skin(Color("d2a64a"), 0.8)
  var panel = skin(Color("27468c"), 0.7)
+ var foil = skin(Color("e0b45c"), 0.95, 0.06)
+ var glint = skin(Color("bfe9ff"), 0.0, 1.9)
+ var team = skin(tone, 0.3, 0.35)
  var lie = Vector3(PI / 2, 0, 0)
  match kind:
   "station":
-   part(n, hoop(0.42, 0.5), hull)
-   part(n, tube(0.09, 0.7), hull)
-   for k in 4: part(n, tube(0.02, 0.84), dark, Vector3.ZERO, Vector3(PI / 2, k * PI / 4, 0))
-   for s in [-1, 1]: part(n, brick(Vector3(0.9, 0.01, 0.2)), panel, Vector3(0, s * 0.42, 0))
-   part(n, brick(Vector3(0.06, 0.06, 0.06)), skin(tone, 0.0, 2.0), Vector3(0, 0.38, 0))
+   # A turning wheel on spokes, a stack of modules down the middle, wings of panels and a dish.
+   part(n, hoop(0.4, 0.5), hull)
+   part(n, hoop(0.495, 0.51), glint)
+   for k in 12: part(n, brick(Vector3(0.1, 0.075, 0.05)), dark if k % 3 else team, Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * 0.47, Vector3(0, -k * TAU / 12.0, 0))
+   for k in 3: part(n, tube(0.018, 0.84), dark, Vector3.ZERO, Vector3(PI / 2, k * PI / 3, 0))
+   for e in [[0.13, 0.2, 0.0], [0.09, 0.3, 0.22], [0.09, 0.3, -0.22], [0.11, 0.07, 0.38], [0.06, 0.12, -0.42]]: part(n, tube(e[0], e[1]), hull if e[2] != 0.0 else dark, Vector3(0, e[2], 0))
+   part(n, hoop(0.125, 0.14), glint, Vector3(0, 0.05, 0))
+   for s in [-1, 1]:
+    part(n, tube(0.012, 0.62), dark, Vector3(0, s * 0.33, 0), Vector3(0, 0, PI / 2))
+    for u in [-1, 1]:
+     for k in 2: part(n, brick(Vector3(0.21, 0.008, 0.26)), panel, Vector3(u * (0.21 + k * 0.23), s * 0.33, 0))
+   part(n, tube(0.02, 0.05, 0.13), hull, Vector3(0.0, 0.5, 0), Vector3(0, 0, 0.5))
+   lamps(n, tone, [Vector3(0, 0.46, 0), Vector3(0, -0.5, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0)])
   "collector":
-   for x in 3:
-    for y in 3: part(n, brick(Vector3(0.3, 0.3, 0.01)), panel, Vector3((x - 1) * 0.33, (y - 1) * 0.33, 0))
-   part(n, tube(0.05, 0.3), gold, Vector3(0, 0, 0.12), lie)
+   # A flower of six-sided mirrors that feeds one bright eye.
+   for k in 19:
+    var at = [Vector2.ZERO] + range(6).map(func(q): return Vector2.from_angle(q * PI / 3) * 0.2) + range(12).map(func(q): return Vector2.from_angle(q * PI / 6) * (0.4 if q % 2 == 0 else 0.346))
+    var mirror = tube(0.108, 0.008)
+    mirror.radial_segments = 6
+    var p = at[k]
+    part(n, mirror, panel if k % 2 else foil, Vector3(p.x, p.y, -p.length_squared() * 0.55), Vector3(PI / 2, 0, 0))
+   for k in 3: part(n, tube(0.008, 0.46), dark, Vector3(cos(k * TAU / 3) * 0.17, sin(k * TAU / 3) * 0.17, -0.2), Vector3(PI / 2 - sin(k * TAU / 3) * 0.7, cos(k * TAU / 3) * 0.7, 0))
+   part(n, tube(0.05, 0.09), gold, Vector3(0, 0, -0.42), lie)
+   part(n, tube(0.07, 0.24), hull, Vector3(0, 0, 0.13), lie)
+   lamps(n, tone, [Vector3(0, 0, -0.48), Vector3(0, 0, 0.27)])
   "gate":
-   part(n, hoop(0.42, 0.52), dark, Vector3.ZERO, lie)
-   part(n, hoop(0.4, 0.43), skin(Color("7deedb"), 0.0, 2.6), Vector3.ZERO, lie)
+   part(n, hoop(0.4, 0.52), dark, Vector3.ZERO, lie)
+   part(n, hoop(0.385, 0.415), skin(Color("7deedb"), 0.0, 2.6), Vector3.ZERO, lie)
+   for k in 8:
+    var a = k * TAU / 8.0
+    part(n, brick(Vector3(0.12, 0.09, 0.2)), hull if k % 2 else team, Vector3(cos(a), sin(a), 0) * 0.5, Vector3(0, 0, a + PI / 2))
+    part(n, tube(0.012, 0.14, 0.002), glint, Vector3(cos(a), sin(a), 0) * 0.6, Vector3(0, 0, a - PI / 2))
+   var veil = flare(0.86, Color(0.35, 0.95, 0.9, 0.5))
+   n.add_child(veil)
   "probe":
-   part(n, brick(Vector3(0.24, 0.24, 0.3)), gold)
-   part(n, tube(0.26, 0.09, 0.05), hull, Vector3(0, 0, -0.22), lie)
-   for s in [-1, 1]: part(n, brick(Vector3(0.55, 0.01, 0.2)), panel, Vector3(s * 0.42, 0, 0))
+   var bus = tube(0.14, 0.2)
+   bus.radial_segments = 8
+   part(n, bus, foil, Vector3.ZERO, lie)
+   part(n, tube(0.27, 0.09, 0.05), hull, Vector3(0, 0, -0.19), lie)
+   part(n, tube(0.01, 0.16), dark, Vector3(0, 0, -0.28), lie)
+   part(n, tube(0.045, 0.12, 0.07), dark, Vector3(0, 0, 0.16), lie)
+   for s in [-1, 1]: for k in 2: part(n, brick(Vector3(0.23, 0.008, 0.2)), panel, Vector3(s * (0.28 + k * 0.25), 0, 0))
+   part(n, tube(0.006, 0.5), hull, Vector3(0, 0.3, 0.05))
+   lamps(n, tone, [Vector3(0, 0.56, 0.05)])
   "interceptor", "corvette", "monitor", "skirmisher", "liner":
    # The same hulls that stand on the ground, turned to fly nose first and scaled to one length.
    var body = MeshInstance3D.new()
@@ -201,34 +264,117 @@ func craft(kind, tone):
     part(n, tube(0.06, 0.14, 0.08), hull, Vector3(s * 0.09, 0, 0.55), lie)
     part(n, tube(0.05, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(s * 0.09, 0, 0.64), lie)
   "warship":
-   part(n, brick(Vector3(0.18, 0.14, 0.85)), dark)
-   part(n, brick(Vector3(0.1, 0.12, 0.4)), hull, Vector3(0, 0.12, 0.1))
+   # A long armoured prow, turrets fore and aft, a bridge, and four drives.
+   part(n, tube(0.13, 0.62, 0.1), dark, Vector3(0, 0, 0.12), lie)
+   part(n, tube(0.12, 0.36, 0.015), hull, Vector3(0, -0.005, -0.37), Vector3(-PI / 2, 0, 0))
    for s in [-1, 1]:
-    part(n, tube(0.06, 0.5), hull, Vector3(s * 0.2, -0.02, 0.24), lie)
-    part(n, tube(0.05, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(s * 0.2, -0.02, 0.5), lie)
+    part(n, brick(Vector3(0.03, 0.15, 0.66)), hull, Vector3(s * 0.13, 0, 0.08), Vector3(0, s * 0.06, s * 0.25))
+    part(n, brick(Vector3(0.012, 0.05, 0.4)), team, Vector3(s * 0.158, 0.015, 0.08), Vector3(0, s * 0.06, s * 0.25))
+    part(n, brick(Vector3(0.24, 0.018, 0.2)), dark, Vector3(s * 0.25, -0.03, 0.3), Vector3(0, s * 0.5, 0))
+    for u in [-1, 1]: drive(n, Vector3(s * 0.1, u * 0.055, 0.47), 0.05)
+   for z in [-0.18, 0.02, 0.32]:
+    part(n, tube(0.05, 0.04), hull, Vector3(0, 0.13, z))
+    for s in [-1, 1]: part(n, tube(0.009, 0.16), dark, Vector3(s * 0.018, 0.145, z - 0.09), lie)
+   part(n, brick(Vector3(0.08, 0.1, 0.14)), hull, Vector3(0, 0.16, 0.18))
+   part(n, brick(Vector3(0.084, 0.018, 0.1)), glint, Vector3(0, 0.19, 0.15))
+   lamps(n, tone, [Vector3(0, 0.23, 0.2), Vector3(0.36, -0.03, 0.34), Vector3(-0.36, -0.03, 0.34)])
+  "ark":
+   # Drums of land turning about a spine, a shield before them and drives behind.
+   part(n, tube(0.03, 1.0), dark, Vector3.ZERO, lie)
+   part(n, tube(0.2, 0.05, 0.12), hull, Vector3(0, 0, -0.5), lie)
+   for k in 3:
+    part(n, tube(0.17, 0.2), hull, Vector3(0, 0, -0.28 + k * 0.24), lie)
+    part(n, hoop(0.165, 0.182), skin(Color("8fe08a"), 0.0, 1.6), Vector3(0, 0, -0.28 + k * 0.24), lie)
+    part(n, hoop(0.165, 0.18), team, Vector3(0, 0, -0.2 + k * 0.24), lie)
+   for k in 4: drive(n, Vector3(cos(k * PI / 2), sin(k * PI / 2), 0) * 0.1 + Vector3(0, 0, 0.5), 0.06)
+   lamps(n, tone, [Vector3(0, 0.2, -0.5), Vector3(0, -0.2, -0.5)])
+  "lance":
+   part(n, tube(0.05, 0.95), hull, Vector3(0, 0, -0.05), lie)
+   for k in 5: part(n, hoop(0.07, 0.13 - k * 0.012), dark if k % 2 else team, Vector3(0, 0, 0.3 - k * 0.17), lie)
+   part(n, tube(0.035, 0.02), skin(Color("ff6a5a"), 0.0, 4.0), Vector3(0, 0, -0.535), lie)
+   part(n, brick(Vector3(0.22, 0.2, 0.24)), dark, Vector3(0, 0, 0.42))
+   for s in [-1, 1]: part(n, brick(Vector3(0.36, 0.008, 0.22)), panel, Vector3(s * 0.3, 0, 0.42))
+   lamps(n, tone, [Vector3(0, 0.13, 0.42), Vector3(0, -0.13, 0.42)])
+  "rods":
+   for k in 7:
+    var at = Vector3.ZERO if k == 0 else Vector3(cos(k * TAU / 6.0), sin(k * TAU / 6.0), 0) * 0.1
+    part(n, tube(0.032, 0.8, 0.006), hull, at + Vector3(0, 0, -0.08), Vector3(-PI / 2, 0, 0))
+   for z in [0.0, 0.26]: part(n, hoop(0.13, 0.17), team, Vector3(0, 0, z), lie)
+   part(n, brick(Vector3(0.24, 0.24, 0.14)), dark, Vector3(0, 0, 0.4))
+   lamps(n, tone, [Vector3(0, 0.15, 0.4)])
+  "rock":
+   var stone = SphereMesh.new()
+   stone.radius = 0.32
+   stone.height = 0.56
+   stone.radial_segments = 9
+   stone.rings = 5
+   part(n, stone, skin(Color("7b6a58"), 0.05), Vector3.ZERO, Vector3(0.4, 0.2, 0.3))
+   for k in 3:
+    var at = Vector3(cos(k * TAU / 3.0), sin(k * TAU / 3.0), 0) * 0.24 + Vector3(0, 0, 0.24)
+    part(n, brick(Vector3(0.09, 0.09, 0.12)), team, at)
+    drive(n, at + Vector3(0, 0, 0.08), 0.045)
+  "bomb":
+   var heart = SphereMesh.new()
+   heart.radius = 0.17
+   heart.height = 0.34
+   part(n, heart, skin(Color("b98cff"), 0.0, 2.6))
+   for k in 3: part(n, hoop(0.21, 0.25), dark if k else team, Vector3.ZERO, Vector3(k * PI / 3, 0, k * PI / 3))
+   part(n, tube(0.07, 0.4), hull, Vector3(0, 0, 0.36), lie)
+   drive(n, Vector3(0, 0, 0.58), 0.07)
+   n.add_child(flare(0.8, Color(0.75, 0.5, 1.0, 0.5)))
+   lamps(n, tone, [Vector3(0, 0.08, 0.3)])
   "battery":
-   part(n, tube(0.16, 0.16), dark)
-   for k in 3: part(n, tube(0.03, 0.55), hull, Vector3((k - 1) * 0.1, 0.06, -0.3), lie)
-   part(n, hoop(0.2, 0.24), skin(tone, 0.2, 0.8))
+   part(n, tube(0.2, 0.1), dark)
+   part(n, tube(0.15, 0.12, 0.11), hull, Vector3(0, 0.1, 0))
+   for k in 2:
+    part(n, tube(0.032, 0.62, 0.024), hull, Vector3((k * 2 - 1) * 0.07, 0.12, -0.33), lie)
+    part(n, tube(0.042, 0.08), dark, Vector3((k * 2 - 1) * 0.07, 0.12, -0.62), lie)
+    part(n, tube(0.02, 0.01), glint, Vector3((k * 2 - 1) * 0.07, 0.12, -0.665), lie)
+   part(n, hoop(0.21, 0.25), team)
+   for s in [-1, 1]: part(n, brick(Vector3(0.3, 0.008, 0.18)), panel, Vector3(s * 0.38, -0.02, 0.05))
+   lamps(n, tone, [Vector3(0, 0.18, 0.08)])
   "mine":
-   part(n, brick(Vector3(0.4, 0.14, 0.4)), dark)
-   for k in 4: part(n, tube(0.03, 0.5), hull, Vector3(0.17 * (1 if k % 2 else -1), -0.24, 0.17 * (1 if k > 1 else -1)))
-   part(n, tube(0.08, 0.5, 0.02), gold, Vector3(0, -0.3, 0), Vector3(PI, 0, 0))
-   part(n, brick(Vector3(0.1, 0.1, 0.1)), skin(tone, 0.0, 1.6), Vector3(0, 0.12, 0))
+   part(n, tube(0.24, 0.1, 0.2), dark)
+   part(n, tube(0.1, 0.14), hull, Vector3(0, 0.12, 0))
+   part(n, hoop(0.1, 0.115), glint, Vector3(0, 0.12, 0))
+   for k in 4:
+    var a = k * PI / 2 + PI / 4
+    part(n, tube(0.022, 0.5), hull, Vector3(cos(a) * 0.26, -0.2, sin(a) * 0.26), Vector3(sin(a) * -0.3, 0, cos(a) * 0.3))
+    part(n, brick(Vector3(0.1, 0.02, 0.1)), dark, Vector3(cos(a) * 0.33, -0.44, sin(a) * 0.33))
+    part(n, brick(Vector3(0.12, 0.12, 0.12)), [gold, team][k % 2], Vector3(cos(k * PI / 2) * 0.24, 0.05, sin(k * PI / 2) * 0.24))
+   part(n, tube(0.06, 0.42, 0.012), gold, Vector3(0, -0.28, 0), Vector3(PI, 0, 0))
+   lamps(n, tone, [Vector3(0, 0.22, 0)])
   "scoop":
-   part(n, tube(0.32, 0.3, 0.1), hull, Vector3(0, 0, -0.2), lie)
-   part(n, tube(0.12, 0.6), dark, Vector3(0, 0, 0.2), lie)
-   for s in [-1, 1]: part(n, tube(0.1, 0.42), gold, Vector3(s * 0.24, 0, 0.2), lie)
+   part(n, tube(0.34, 0.3, 0.1), hull, Vector3(0, 0, -0.22), lie)
+   part(n, hoop(0.32, 0.35), glint, Vector3(0, 0, -0.37), lie)
+   part(n, tube(0.1, 0.62), dark, Vector3(0, 0, 0.2), lie)
+   for k in 3:
+    var a = k * TAU / 3 + PI / 2
+    part(n, tube(0.085, 0.36), gold if k else team, Vector3(cos(a) * 0.19, sin(a) * 0.19, 0.2), lie)
+    drive(n, Vector3(cos(a) * 0.19, sin(a) * 0.19, 0.42), 0.05)
+   lamps(n, tone, [Vector3(0, 0.3, 0.2)])
   "synchrotron":
-   part(n, hoop(0.4, 0.5), dark, Vector3.ZERO, lie)
-   part(n, hoop(0.43, 0.46), skin(Color("ff7ae0"), 0.0, 3.0), Vector3.ZERO, lie)
-   part(n, tube(0.1, 0.24), gold, Vector3.ZERO, lie)
+   part(n, hoop(0.39, 0.5), dark, Vector3.ZERO, lie)
+   part(n, hoop(0.43, 0.505), skin(Color("ff7ae0"), 0.0, 3.0), Vector3.ZERO, lie).scale.y = 0.3
+   for k in 16: part(n, brick(Vector3(0.05, 0.14, 0.15)), hull if k % 4 else team, Vector3(cos(k * TAU / 16), sin(k * TAU / 16), 0) * 0.45, Vector3(0, 0, k * TAU / 16))
+   for k in 2: part(n, tube(0.014, 0.8), dark, Vector3.ZERO, Vector3(0, 0, k * PI / 2))
+   part(n, tube(0.09, 0.28), gold, Vector3.ZERO, lie)
+   lamps(n, tone, [Vector3(0, 0, -0.18), Vector3(0, 0, 0.18)])
   _:
-   part(n, tube(0.12, 0.5), hull, Vector3.ZERO, lie)
-   part(n, tube(0.12, 0.2, 0.03), hull, Vector3(0, 0, -0.35), Vector3(-PI / 2, 0, 0))
-   part(n, tube(0.14, 0.1, 0.07), dark, Vector3(0, 0, 0.3), Vector3(-PI / 2, 0, 0))
-   part(n, tube(0.06, 0.03), skin(Color("8fd8ff"), 0.0, 3.0), Vector3(0, 0, 0.36), lie)
-   for s in [-1, 1]: part(n, brick(Vector3(0.5, 0.01, 0.16)), panel, Vector3(s * 0.36, 0, 0.05))
+   # A ship of the line of discovery: a cabin, a waist of tanks, radiators and three drives.
+   part(n, tube(0.1, 0.3), hull, Vector3(0, 0, -0.12), lie)
+   part(n, tube(0.1, 0.22, 0.02), hull, Vector3(0, 0, -0.38), Vector3(-PI / 2, 0, 0))
+   part(n, hoop(0.09, 0.108), glint, Vector3(0, 0, -0.24), lie)
+   part(n, hoop(0.09, 0.112), team, Vector3(0, 0, 0.02), lie)
+   part(n, tube(0.035, 0.4), dark, Vector3(0, 0, 0.2), lie)
+   for k in 4:
+    var a = k * PI / 2 + PI / 4
+    part(n, tube(0.055, 0.22), foil if k % 2 else hull, Vector3(cos(a) * 0.085, sin(a) * 0.085, 0.17), lie)
+   for s in [-1, 1]:
+    part(n, brick(Vector3(0.34, 0.008, 0.2)), panel, Vector3(s * 0.28, 0, 0.14), Vector3(0, s * -0.12, 0))
+    part(n, brick(Vector3(0.008, 0.18, 0.16)), hull, Vector3(0, s * 0.2, 0.2))
+   for k in 3: drive(n, Vector3(cos(k * TAU / 3 + PI / 2) * 0.06, sin(k * TAU / 3 + PI / 2) * 0.06, 0.4), 0.05)
+   lamps(n, tone, [Vector3(0.45, 0, 0.14), Vector3(-0.45, 0, 0.14), Vector3(0, 0.3, 0.2)])
  return n
 
 var hulls = {}
@@ -258,19 +404,8 @@ func pick_ship(pt):
    best = id
  return best
 
-## A ring round the fleet in hand.
+## The fleet in hand, which the plates point out.
 var held = -1
-var halo
-func mark_ship(size):
- if halo == null:
-  halo = flare(1.0, Color(0.5, 1.0, 0.9), ring())
-  halo.sorting_offset = 60.0
-  add_child(halo)
- halo.visible = crew.has(held) and is_instance_valid(crew[held])
- if halo.visible:
-  halo.global_position = crew[held].global_position
-  halo.scale = Vector3.ONE * maxf(size, eased * 0.05) * (1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.005))
-
 ## Fire exchanged round a place: beams crossing, shells bursting, and a last great flash.
 func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  var stage = Node3D.new()
@@ -305,7 +440,34 @@ func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
  end.tween_interval(2.4)
  end.tween_callback(stage.queue_free)
 
-func craft_kind(k): return {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner"}.get(k, "ship")
+## A ship of one of the peoples out there, sized by its strength.
+func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0))
+## The ships of empires, free ports and corsairs on one map. `spot_` gives where a place lies, or null when it is not on it.
+func strangers(scale, spot_, size, lift, seen):
+ for name in sim.Starfolk.ours(sim, scale):
+  var e = sim.Starfolk.row(sim, name)
+  var heap_ = {}
+  for x in e.fleet:
+   if not (seen.call(x.at) or x.to and seen.call(x.to)): continue
+   var a = spot_.call(x.at)
+   if a == null: continue
+   var tone = Color(e.color)
+   var ship = Node3D.new()
+   ship.add_child(stranger(name, x.unit.kind, tone))
+   ship.scale = Vector3.ONE * size
+   moving.add_child(ship)
+   var mark_ = Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, name) else tone.lightened(0.4)
+   if x.to: ship.add_child(badge(sim.Emblems.of(x.unit.kind), mark_, 0.00026, 60))
+   else: plates.sign_(x.at, FLEET, mark_)
+   heap_[x.at] = heap_.get(x.at, 0) + 1
+   ship.position = a + Vector3(-1.5 * heap_[x.at], 1.0, 0.3) * lift
+   var b = spot_.call(x.to) if x.to else null
+   if b != null:
+    ship.position = a.lerp(b, clampf((sim.turn - x.since) / maxf(1.0, x.due - x.since), 0.05, 0.95)) + Vector3(0, 0.6, 0) * lift
+    if absf((b - a).normalized().y) < 0.98: ship.look_at_from_position(ship.position, ship.position + b - a)
+
+func craft_kind(k): return Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
+ "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
 func monument(k, r, tone):
@@ -321,12 +483,17 @@ func monument(k, r, tone):
    part(n, brick(Vector3.ONE * r * 0.05), glow_, Vector3(0, r * 1.7, 0))
    part(n, brick(Vector3.ONE * r * 0.04), glow_, Vector3(0, r * 2.1, 0))
    n.rotation.z = 1.15
-  "Moon ring":
-   var band = part(n, hoop(r * 1.32, r * 1.5), hull)
-   band.scale.y = 0.5
-   part(n, hoop(r * 1.3, r * 1.34), glow_)
-   for j in 4: part(n, tube(r * 0.03, r * 2.7), dark, Vector3.ZERO, Vector3(PI / 2, j * PI / 4, 0))
-   n.rotation.x = 0.35
+  "Planet ring":
+   # The same country as on a ringworld, bent round one world, with ports on its rims and lifts down to the ground.
+   n.add_child(ribbon(r * 1.4, r * 0.46, tone, r))
+   for j in 28:
+    var a = TAU * (j / 2) / 14.0
+    var out = Vector3(cos(a), 0, sin(a))
+    part(n, brick(Vector3(r * 0.035, r * 0.05, r * 0.09)), hull, out * r * 1.41 + Vector3.UP * r * (0.26 if j % 2 else -0.26), Vector3(0, -a, 0))
+   for j in 4:
+    var a = TAU * j / 4.0 + 0.4
+    part(n, tube(r * 0.006, r * 0.42), glow_, Vector3(cos(a), 0, sin(a)) * r * 1.19, Vector3(0, -a, PI / 2))
+   n.rotation = Vector3(0.5, 0, 0.22)
   "Dreadmoon":
    var ball_ = SphereMesh.new()
    ball_.radius = r
@@ -334,12 +501,22 @@ func monument(k, r, tone):
    part(n, ball_, skin(Color("7d858d"), 0.35))
    var belt_ = part(n, hoop(r * 0.985, r * 1.012), dark)
    belt_.scale.y = 1.5
-   for j in 26:
-    var a = j * 2.4
-    var y = 1.0 - 2.0 * (j + 0.5) / 26.0
-    var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
-    var plate = part(n, brick(Vector3(r * 0.34, r * 0.26, r * 0.05)), skin(Color("69727b") if j % 2 else Color("8b949c"), 0.4), v * r * 0.98)
-    plate.look_at_from_position(v * r * 0.98, v * r * 2.0, Vector3.UP if absf(v.y) < 0.95 else Vector3.RIGHT)
+   # Hull plates of two greys, laid close like the scales of a fish, with a few towers among them.
+   for tone_ in 3:
+    var mm = MultiMesh.new()
+    mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.mesh = brick([Vector3(0.2, 0.13, 0.03), Vector3(0.12, 0.2, 0.024), Vector3(0.025, 0.025, 0.13)][tone_] * r)
+    var spots = []
+    for j in 420:
+     var y = 1.0 - 2.0 * (j + 0.5) / 420.0
+     var a = j * 2.399963
+     if j % 7 in [[0, 2, 5], [1, 4], [6]][tone_] and absf(y) > 0.07: spots.append(Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y)))
+    mm.instance_count = spots.size()
+    for j in spots.size(): mm.set_instance_transform(j, Transform3D(Basis.looking_at(-spots[j], Vector3.UP if absf(spots[j].y) < 0.95 else Vector3.RIGHT), spots[j] * r))
+    var plates = MultiMeshInstance3D.new()
+    plates.multimesh = mm
+    plates.material_override = skin([Color("69727b"), Color("8b949c"), Color("a9b2ba")][tone_], 0.4)
+    n.add_child(plates)
    var eye = Vector3(0.45, 0.5, 0.74).normalized()
    var dish = part(n, tube(r * 0.36, r * 0.05, r * 0.3), dark)
    dish.look_at_from_position(eye * r * 0.97, eye * r * 2.0)
@@ -348,8 +525,34 @@ func monument(k, r, tone):
    lamp.position = eye * r * 1.04
    n.add_child(lamp)
   "Ringworld":
-   n.add_child(ribbon(r * 2.7, r * 0.55))
-   n.rotation = Vector3(0.28, 0, 0.12)
+   n.add_child(ribbon(r, preload("res://src/system.gd").RING_WIDE, tone))
+   # Ports along both rims, and near the star the plates that make its nights.
+   var wide = preload("res://src/system.gd").RING_WIDE
+   var docks = MultiMesh.new()
+   docks.transform_format = MultiMesh.TRANSFORM_3D
+   docks.mesh = brick(Vector3(0.07, 0.1, 0.2))
+   docks.instance_count = 72
+   for j in 72:
+    var a = TAU * (j / 2) / 36.0
+    var out = Vector3(cos(a), 0, sin(a))
+    docks.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * (r + 0.03) + Vector3.UP * (wide * 0.5 + 0.09) * (1.0 if j % 2 else -1.0)))
+   var piers = MultiMeshInstance3D.new()
+   piers.multimesh = docks
+   piers.material_override = hull
+   n.add_child(piers)
+   # Each plate is bent like the ring itself, seven slats to a night.
+   var shades = MultiMesh.new()
+   shades.transform_format = MultiMesh.TRANSFORM_3D
+   shades.mesh = brick(Vector3(0.012, wide * 0.42, r * 0.052))
+   shades.instance_count = NIGHTS * 7
+   for j in NIGHTS * 7:
+    var a = TAU * (j / 7 + ((j % 7) - 3) * 0.055) / NIGHTS
+    var out = Vector3(cos(a), 0, sin(a))
+    shades.set_instance_transform(j, Transform3D(Basis(out, Vector3.UP, out.cross(Vector3.UP)), out * r * 0.76))
+   var plates = MultiMeshInstance3D.new()
+   plates.multimesh = shades
+   plates.material_override = dark
+   n.add_child(plates)
   "Dyson sphere":
    # A shell of panels, still open where the last ones wait to be hung.
    var mm = MultiMesh.new()
@@ -377,39 +580,86 @@ func monument(k, r, tone):
    n.add_child(jet)
  return n
 
-## Land on the inside of a wheel round a star: seas, green country and cloud, with dark walls and a dark back.
-func ribbon(r, wide):
+## A band of land round a star: seas, country, cloud and cities on the inside, high walls at the rims, a ribbed hull behind.
+func ribbon(r, wide, tone, globe = 0.0):
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var noise = FastNoiseLite.new()
- noise.frequency = 0.9 / r * 1.2
- for k in 240:
-  for j in 8:
-   for v in [[k, j], [k + 1, j], [k, j + 1], [k + 1, j], [k + 1, j + 1], [k, j + 1]]:
-    var a = TAU * v[0] / 240.0
-    var p = Vector3(cos(a) * r, (v[1] / 8.0 - 0.5) * wide, sin(a) * r)
-    var e = noise.get_noise_3dv(p * 2.0)
-    var wall = v[1] in [0, 8]
-    var cloud = noise.get_noise_3dv(p * 3.0 + Vector3(90, 0, 0)) > 0.22
-    st.set_color(Color("5b6670") if wall else (Color("e9f0f4") if cloud else (Color("1d5c8e") if e < 0.02 else (Color("c9b47a") if e < 0.06 else (Color("3f7a35") if e < 0.3 else Color("8a7a62"))))))
-    st.set_normal(Vector3(-cos(a), 0, -sin(a)))
-    st.add_vertex(p)
+ var n = 360
+ # Each sheet runs from one radius and height to another: the land, two walls with their tops and outsides, and the back.
+ var hw = wide * 0.5
+ var wall = wide * 0.085
+ var top = wide * 0.03
+ var back = r + wide * 0.045
+ var sheets = [[r, -hw, r, hw, 0], [r, hw, r - wall, hw, 1], [r - wall, hw, r - wall, hw + top, 1], [r - wall, hw + top, back, hw + top, 1], [r - wall, -hw, r, -hw, 1], [r - wall, -hw - top, r - wall, -hw, 1], [back, -hw - top, r - wall, -hw - top, 1], [back, hw + top, back, -hw - top, 2]]
+ for e in sheets:
+  # Which way the sheet looks: in at the middle, out from it, or up and down.
+  var out = 1.0 if e[4] == 2 else (-1.0 if e[0] == e[2] else 0.0)
+  var up = signf(e[1]) if e[0] != e[2] else 0.0
+  if e[0] != e[2] and absf(e[1]) == hw: up = -up
+  for k in n:
+   for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
+    var a = TAU * v[0] / n
+    var far = e[2] if v[1] else e[0]
+    st.set_uv(Vector2(v[0] / float(n), v[1]))
+    st.set_uv2(Vector2(e[4], 0))
+    st.set_normal(Vector3(cos(a) * out, up, sin(a) * out))
+    st.add_vertex(Vector3(cos(a) * far, e[3] if v[1] else e[1], sin(a) * far))
  var m = MeshInstance3D.new()
  m.mesh = st.commit()
- var mat = StandardMaterial3D.new()
- mat.vertex_color_use_as_albedo = true
- mat.vertex_color_is_srgb = true
- mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.cull_mode = BaseMaterial3D.CULL_FRONT
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/ringworld.gdshader")
+ mat.set_shader_parameter("tone", tone.lightened(0.3))
+ mat.set_shader_parameter("far", r)
+ mat.set_shader_parameter("globe", globe)
+ mat.set_shader_parameter("nights", float(NIGHTS))
  m.material_override = mat
- var back = MeshInstance3D.new()
- back.mesh = m.mesh
- back.scale = Vector3(1.012, 1.02, 1.012)
- back.material_override = skin(Color("55606b"), 0.7)
- var hold = Node3D.new()
- hold.add_child(m)
- hold.add_child(back)
- return hold
+ return m
+## How many stretches of night lie on a ringworld at once, one behind each plate.
+const NIGHTS = 7
+
+func ball(r, mat, detail = 48):
+ var m = MeshInstance3D.new()
+ var s = SphereMesh.new()
+ s.radius = r
+ s.height = r * 2
+ s.radial_segments = detail
+ s.rings = detail / 2
+ m.mesh = s
+ m.material_override = mat
+ return m
+
+## Many small lights at once. `place` gives each its spot, size and colour.
+func suns_at(count, size, place):
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_colors = true
+ var quad = QuadMesh.new()
+ quad.size = Vector2.ONE * size
+ mm.mesh = quad
+ mm.instance_count = count
+ for k in count:
+  var e = place.call(k)
+  mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * e[1]), e[0]))
+  mm.set_instance_color(k, e[2])
+ var m = MultiMeshInstance3D.new()
+ m.multimesh = mm
+ var mat = glow(Color.WHITE)
+ mat.vertex_color_use_as_albedo = true
+ m.material_override = mat
+ return m
+
+## A flat ring. UV.x runs from its inner edge to its outer.
+func annulus(a, b, rows = 1):
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for j in rows:
+  for k in 128:
+   for v in [[k, 0], [k + 1, 0], [k, 1], [k + 1, 0], [k + 1, 1], [k, 1]]:
+    var t = TAU * v[0] / 128.0
+    var out = (j + v[1]) / float(rows)
+    st.set_uv(Vector2(out, 0.5))
+    st.add_vertex(Vector3(cos(t), 0, sin(t)) * lerpf(a, b, out))
+ return st.commit()
 
 ## A dotted course between two points, and the part already flown in full.
 func course(pts, col, done = 1.0):
@@ -438,13 +688,15 @@ static func line_mat():
   lines.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
  return lines
 
-func backdrop(tex, glow = 0.7, ambient = 0.05):
+## The dark is the same black at every scale. `deep` is how much of the light painted on the sky comes through.
+func backdrop(tex, glow = 0.7, ambient = 0.05, deep = 0.5):
  var e = Environment.new()
  e.background_mode = Environment.BG_SKY
  e.sky = Sky.new()
  e.sky.radiance_size = Sky.RADIANCE_SIZE_32
  var pano = PanoramaSkyMaterial.new()
  pano.panorama = tex
+ pano.energy_multiplier = deep
  e.sky.sky_material = pano
  e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  e.ambient_light_color = Color("8fa4c8")
@@ -457,18 +709,31 @@ func backdrop(tex, glow = 0.7, ambient = 0.05):
  e.sky_rotation = Vector3(1.0, 0.0, 0.45)
  cam.environment = e
 
+## Two suns far off, so that hulls and works between the stars have a bright side and a dim one.
+func lamps_out():
+ for e in [[Vector3(-0.9, 0.7, 0), Color("fff1dc"), 1.7], [Vector3(-0.2, -2.3, 0), Color("86a8ff"), 0.9], [Vector3(0.9, 2.0, 0), Color("a0b8e0"), 0.6]]:
+  var l = DirectionalLight3D.new()
+  l.rotation = e[0]
+  l.light_color = e[1]
+  l.light_energy = e[2]
+  add_child(l)
+
 func wipe():
  for c in get_children():
-  if c in [cam, marker, moving]: continue
+  if c in [cam, moving, plates, realm]: continue
   c.queue_free()
  for c in moving.get_children(): c.queue_free()
  nodes = {}
  labels = {}
+ plates.clear()
 
 ## Where the camera looks, eased so that a new choice glides into the middle.
 var last_at = Vector3.ZERO
 var last_key = "-"
+## A scene that has taken over the camera, or null.
+var film
 func aim(delta, at):
+ if is_instance_valid(film): return film.frame(cam, delta)
  # A world that moves takes the camera with it, so that only a new choice needs any easing.
  if selected == last_key: middle += at - last_at
  last_key = selected
@@ -503,3 +768,67 @@ func pick(pt):
    dist = d
    best = k
  return best
+
+func sheet(tex, size, tilt = Vector3.ZERO, col = Color.WHITE):
+ var m = MeshInstance3D.new()
+ var q = PlaneMesh.new()
+ q.size = Vector2.ONE * size
+ m.mesh = q
+ var mat = StandardMaterial3D.new()
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+ mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+ mat.albedo_texture = tex
+ mat.albedo_color = col
+ m.material_override = mat
+ m.rotation = tilt
+ return m
+
+func badge_of(tex, col, size):
+ var s = Sprite3D.new()
+ s.texture = tex
+ s.modulate = col
+ s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ s.fixed_size = true
+ s.pixel_size = size
+ s.no_depth_test = true
+ s.render_priority = 10
+ return s
+
+# ---- what the fleet in hand can reach, and the way it would take
+
+var marks = []
+var trail = []
+func clear_marks():
+ for m in marks: if is_instance_valid(m): m.queue_free()
+ marks = []
+ clear_trail()
+func clear_trail():
+ for m in trail: if is_instance_valid(m): m.queue_free()
+ trail = []
+ if has_meta("charted"): remove_meta("charted")
+
+func spot_at(k): return nodes[k].global_position if nodes.has(k) else Vector3.ZERO
+
+## A glow behind a place that a leg could end at, or that an enemy holds.
+func mark_place(k, col, size):
+ if not nodes.has(k): return
+ var m = badge_of(spot(), Color(col, 0.9), size * 5.0)
+ m.render_priority = 5
+ nodes[k].add_child(m)
+ marks.append(m)
+
+## The edge of what can be reached, drawn round the place the fleet lies at.
+func edge(k, far, col):
+ if not nodes.has(k): return
+ var m = sheet(ring(), far * 2.0 / 0.9, Vector3.ZERO, col)
+ add_child(m)
+ m.global_position = spot_at(k)
+ marks.append(m)
+
+## The way from stop to stop: a dotted arc for each leg, the turns it has taken at each stop, and at the end what comes of it.
+func chart(stops, turns, col, words = ""):
+ # The arrows themselves are drawn over the map each frame, so they keep to the worlds as they move.
+ set_meta("charted", {"stops": stops, "turns": turns, "col": col, "words": words})

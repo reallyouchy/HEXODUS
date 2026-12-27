@@ -18,14 +18,14 @@ func _process(_d):
 		var sim=app.sim
 		for t in sim.lore.order:
 			if t not in sim.p.tech:sim.p.tech.append(t)
-		sim.stash(sim.p,"Components",60)
+		sim.stash(sim.p,"Aluminium",60)
 		for b in sim.system.bodies:
 			if b.name in app.WORLD_TYPES and b.name in ["Rust","Ember","Glacier","Rime"]:
 				body=b.name
 				break
 		if body=="":body=app.WORLD_TYPES.keys()[0]
 		sim.p.space.sites[body]="Colony"
-		for m in ["Components","Energy"]:sim.Realms.put(sim,sim.p,body,m,200)
+		for m in ["Aluminium","Energy"]:sim.Realms.put(sim,sim.p,body,m,200)
 		app.arrive()
 		app.open_solar()
 		app.open_surface(body)
@@ -38,6 +38,9 @@ func _process(_d):
 			if sim.build_habitat(body,i)=="":placed+=1
 			if placed>=4:break
 		assert(sim.worlds(sim.p)[body].habitats.size()==4)
+		sim.Realms.stations(sim.p)[body]=sim.turn
+		sim.Realms.state(sim.p).built[body]=sim.Terraform.PLANTS.values()
+		sim.Realms.state(sim.p).built["Star"]=["Dyson swarm"]
 		for e in [["Air","Thicken"],["Air","Thicken"],["Water","Raise the seas"],["Life","Forest"]]:
 			assert(sim.engineer(body,e[0],e[1])=="")
 			sim.turn+=10

@@ -46,7 +46,11 @@ static func stone(st, at, size, yaw, seed_value, col = LICHEN, lean = 0.0, squar
  for t in pts:
   var p = [form.call(t[0]), form.call(t[1]), form.call(t[2])]
   var n = (p[2] - p[0]).cross(p[1] - p[0]).normalized()
-  if n.dot(spin * (t[0] + t[1] + t[2])) < 0.0: n = -n
+  # Turned the right way out, so that nobody sees through to the inside of the far face.
+  if n.dot(spin * (t[0] + t[1] + t[2])) < 0.0:
+   n = -n
+   p = [p[0], p[2], p[1]]
+   t = [t[0], t[2], t[1]]
   var shade = col * (0.9 + 0.2 * absf(grain(t[0] * 2.0, seed_value + 5.0)))
   shade.a = 1.0
   for k in 3: corner(st, p[k], n.lerp((spin * t[k]).normalized(), 0.45).normalized(), shade.darkened(0.3 * (1.0 - smoothstep(0.0, 0.35, t[k].y * 0.5 + 0.5))), code)
@@ -125,7 +129,7 @@ static func figures(meshes):
  meshes["Quarrier"] = arm(meshes["Huntress"] if meshes.has("Huntress") else meshes.Settler, func(st):
   rod(st, grip - Vector3(0, 0.004, 0.002), grip + Vector3(0.001, 0.014, 0.003), 0.0011, 0.0013, bark)
   stone(st, grip + Vector3(0.001, 0.0095, 0.003), Vector3(0.0035, 0.0065, 0.0035), 0.3, 9.0, Color("9a948a"), 0.0, 0.3, 0.0))
- meshes["Wood spearman"] = arm(meshes.Settler, func(st):
+ meshes["Spear thrower"] = arm(meshes.Settler, func(st):
   rod(st, grip + Vector3(-0.001, -0.022, -0.016), grip + Vector3(0.002, 0.036, 0.02), 0.0009, 0.0008, Color("8a6338"))
   rod(st, grip + Vector3(0.002, 0.036, 0.02), grip + Vector3(0.0025, 0.0435, 0.0247), 0.001, 0.0001, Color("3a2718"))
   for j in 2: rod(st, Vector3(-0.004 + 0.004 * j, 0.018, -0.0085), Vector3(-0.007 + 0.006 * j, 0.062, -0.0095), 0.0008, 0.0003, Color("7a5530")))
@@ -140,11 +144,11 @@ static func stage(meshes, people):
  for j in 5: stone(st, Vector3(0.05 * sin(j * 1.35), -0.006, 0.045 * cos(j * 1.35)), Vector3(0.012, 0.018, 0.011), j, 4.0 + j, LICHEN.darkened(0.12), 0.0, 0.3)
  meshes["Standing stone"] = st.commit()
  st = open()
- for row in 5:
-  for k in 9:
-   var f = k / 8.0
-   var tall = lerpf(0.1, 0.045, f) * (0.86 + 0.28 * absf(sin(row * 5.1 + k * 2.7)))
-   stone(st, Vector3((row - 2) * 0.072 + 0.008 * sin(k * 2.1 + row), -0.012, (k - 4) * 0.082 + 0.01 * sin(row * 3.3 + k)), Vector3(0.017, tall + 0.012, 0.014), row + k * 1.7, row * 9.0 + k, LICHEN.lerp(Color("a39c86"), absf(sin(k + row * 2.0)) * 0.6), 0.06 * sin(k * 3.0), 0.5, 0.35)
+ for row in 3:
+  for k in 5:
+   var f = k / 4.0
+   var tall = lerpf(0.062, 0.03, f) * (0.86 + 0.28 * absf(sin(row * 5.1 + k * 2.7)))
+   stone(st, Vector3((row - 1) * 0.082 + 0.008 * sin(k * 2.1 + row), -0.012, (k - 2) * 0.098 + 0.01 * sin(row * 3.3 + k)), Vector3(0.017, tall + 0.012, 0.014), row + k * 1.7, row * 9.0 + k, LICHEN.lerp(Color("a39c86"), absf(sin(k + row * 2.0)) * 0.6), 0.06 * sin(k * 3.0), 0.5, 0.35)
  meshes["Stone alignment"] = st.commit()
  st = open()
  for j in 14:
@@ -174,3 +178,49 @@ static func dog(wolf):
  return remake(wolf, func(p): return Vector3(p.x * 1.15, p.y * 0.94 + 0.35 * maxf(0.0, -p.z - 0.005), p.z * 0.9), func(c, p):
   var tan_ = Color("a8713a").lerp(Color("e8d6b4"), 1.0 - smoothstep(0.15, 0.5, p.y / top) if p.z > -0.002 else 0.0)
   return tan_ * (0.55 + 1.6 * c.get_luminance()) if c.get_luminance() > 0.045 else c)
+
+## What is left above the ground of whatever stood here: tumbled hearth stones, broken columns, the feet of thick walls,
+## cracked slabs with their iron showing, and the bare ribs of a dome.
+static func remains(meshes):
+ var st = open()
+ for j in 9: stone(st, Vector3(sin(j * 0.72) * (0.1 + 0.02 * (j % 2)), -0.008, cos(j * 0.72) * 0.11), Vector3(0.018, 0.022 + 0.012 * (j % 3), 0.016), j * 1.1, 60.0 + j, LICHEN, 0.1 * sin(j * 3.0))
+ for j in 3: rod(st, Vector3(-0.05 + 0.05 * j, -0.01, 0.02 * j), Vector3(-0.045 + 0.05 * j, 0.05 - 0.012 * j, 0.02 * j + 0.012), 0.005, 0.003, Color("6f5a42"))
+ meshes["Remains stones"] = st.commit()
+ st = open()
+ var pale = Color("c9bfa6")
+ for j in 6:
+  var at = Vector3(-0.14 + 0.056 * j, 0, -0.07 if j % 2 else 0.07)
+  var tall = [0.13, 0.05, 0.16, 0.09, 0.03, 0.12][j]
+  stone(st, at - Vector3(0, 0.01, 0), Vector3(0.022, 0.024, 0.022), 0.0, 70.0 + j, pale.darkened(0.12), 0.0, 0.9, 0.0)
+  rod(st, at + Vector3(0, 0.012, 0), at + Vector3(0.002, tall, 0.001), 0.0135, 0.0115, pale, ROCKY, 10)
+ rod(st, Vector3(0.0, 0.012, 0.0), Vector3(0.1, 0.014, 0.024), 0.0125, 0.0125, pale.darkened(0.08), ROCKY, 10)
+ for j in 5: stone(st, Vector3(0.16 * sin(j * 2.3), -0.006, 0.12 * cos(j * 1.9)), Vector3(0.02, 0.018, 0.015), j, 80.0 + j, pale.darkened(0.2), 0.2, 0.8, 0.0)
+ meshes["Remains columns"] = st.commit()
+ st = open()
+ var grey = Color("9b9384")
+ for j in 22:
+  var side = j % 4
+  var run = (j / 4) * 0.045 - 0.11
+  var at = Vector3(run, 0, -0.12) if side == 0 else (Vector3(run, 0, 0.12) if side == 1 else (Vector3(-0.13, 0, run) if side == 2 else Vector3(0.13, 0, run)))
+  stone(st, at - Vector3(0, 0.012, 0), Vector3(0.027, 0.03 + 0.05 * absf(sin(j * 2.7)), 0.02) if side < 2 else Vector3(0.02, 0.03 + 0.05 * absf(sin(j * 1.9)), 0.027), 0.0, 90.0 + j, grey, 0.0, 0.92, 0.05)
+ for j in 4: stone(st, Vector3(-0.13, 0.025 * j - 0.01, -0.12), Vector3(0.034 - 0.003 * j, 0.032, 0.034 - 0.003 * j), j * 0.4, 120.0 + j, grey.darkened(0.06), 0.0, 0.9, 0.0)
+ meshes["Remains walls"] = st.commit()
+ st = open()
+ var bare_ = Color("8d8f8f")
+ for j in 6:
+  var at = Vector3(0.12 * sin(j * 1.05), -0.008, 0.11 * cos(j * 1.05))
+  stone(st, at, Vector3(0.045, 0.014 + 0.09 * float(j % 3 == 0), 0.012 if j % 3 == 0 else 0.035), j * 1.3, 130.0 + j, bare_, 0.16 * sin(j * 2.0), 0.97, 0.0)
+  for k in 3: rod(st, at + Vector3(0.012 * k - 0.012, 0.01, 0), at + Vector3(0.016 * k - 0.014, 0.045 + 0.1 * float(j % 3 == 0) + 0.008 * k, 0.01 * k), 0.0016, 0.0014, Color("7a4a30"), ROCKY, 5)
+ meshes["Remains slabs"] = st.commit()
+ st = open()
+ for j in 9:
+  var a = TAU * j / 9.0
+  var far = 0.6 + 0.4 * absf(sin(j * 2.4))
+  var last = Vector3(sin(a), 0, cos(a)) * 0.15
+  for k in 5:
+   var b = (k + 1) / 5.0 * far * PI * 0.48
+   var next = Vector3(sin(a) * cos(b), sin(b), cos(a) * cos(b)) * 0.15
+   rod(st, last, next, 0.0055, 0.0055, Color("aab2b8"), ROCKY, 6)
+   last = next
+ for j in 5: stone(st, Vector3(0.07 * sin(j * 1.3), -0.006, 0.07 * cos(j * 1.3)), Vector3(0.026, 0.012, 0.02), j, 150.0 + j, Color("747c84"), 0.1, 0.95, 0.0)
+ meshes["Remains ribs"] = st.commit()

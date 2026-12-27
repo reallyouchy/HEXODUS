@@ -93,5 +93,6 @@ static func flow(sim, f):
 
 ## A strong currency buys more, a weak one less.
 static func dear(f, n):
- if not issued(f): return n
+ n *= 1.0 + f.get("inflation", 0.0) / 100.0
+ if not issued(f): return maxi(1, roundi(n))
  return maxi(1, roundi(n * (0.88 if boon(f, "Easy credit") else 1.0) / clampf(rate(f), 0.75, 1.4)))

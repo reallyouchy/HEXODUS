@@ -1,8 +1,9 @@
 extends RefCounted
-## Religions: a symbol and name, one house of worship, one holy unit and up to three beliefs.
-## The first prophet founds a faith on a belief of the first tier. The second and third prophets each add one
-## of the next tier. Every prophet after that is a missionary beyond compare.
-const LIMIT = 3
+## Religions: a symbol and name, one house of worship, one holy unit and up to five beliefs.
+## The first prophet founds a faith on a belief of the first tier, and each one after adds a belief of the next.
+## A people earns one prophet and one belief in each era.
+const LIMIT = 5
+const TIERS = ["I", "II", "III", "IV", "V"]
 ## Default name: [icon, historical]. Invented signs invite the player to write a name of their own.
 const MARKS = {
 "Christianity": ["cross", true], "Islam": ["crescent", true], "Judaism": ["hexagram", true], "Hinduism": ["om", true], "Buddhism": ["dharma", true],
@@ -44,12 +45,31 @@ const BELIEFS = {
 "Urban ministry": ["+12 gold and +10 science in cities of 8 or more", {"big": [0, 0, 12, 10, 0]}, 3, "forum"],
 "Mystery rites": ["+10% influence for every follower at home, happier residents", {"per": [4, 1], "content": 6}, 3, "masks"],
 "Mandate of Heaven": ["+6 of every yield in cities of 8 or more, and steadier rule", {"big": [6, 6, 6, 6, 2], "content": 6}, 3, "heaven"],
-"Promised land": ["+8 food and +6 industry in faithful cities", {"all": [8, 6, 0, 0, 0]}, 3, "zion"]}
-## Each prophet opens the next tier: the founder brings a belief of the first, the second and third the rest.
+"Promised land": ["+8 food and +6 industry in faithful cities", {"all": [8, 6, 0, 0, 0]}, 3, "zion"],
+"Pilgrim roads": ["+14 gold in faithful cities", {"all": [0, 0, 14, 0, 0]}, 4, "palmer"],
+"Sacred harvest": ["+12 food in faithful cities", {"all": [12, 0, 0, 0, 0]}, 4, "wheat"],
+"House of wisdom": ["+18 science with a University", {"with": [["University"], [0, 0, 0, 18, 0]]}, 4, "scrolls"],
+"House of mercy": ["+20 health. Troops recover 12 more", {"health": 20, "heal": 12}, 4, "heal"],
+"Soldiers of light": ["Troops gain +14 power", {"power": 14}, 4, "sword"],
+"Great awakening": ["Every spread converts 8 more residents", {"preach": 8}, 4, "horn"],
+"World church": ["+150% influence in faithful cities", {"all": [0, 0, 0, 0, 15]}, 5, "crown"],
+"Kingdom of plenty": ["+12 food and +12 industry", {"all": [12, 12, 0, 0, 0]}, 5, "zion"],
+"Cosmic order": ["+28 science in cities of 8 or more", {"big": [0, 0, 0, 28, 0]}, 5, "heaven"],
+"Universal kinship": ["+20 gold, happier residents", {"all": [0, 0, 20, 0, 0], "content": 8}, 5, "alms"],
+"Last crusade": ["Troops gain +20 power. Holy units cost half", {"power": 20, "price": 0.5}, 5, "halo"],
+"Eternal peace": ["+12 food and +18 science while at peace", {"peace": [12, 0, 0, 18, 0]}, 5, "ahimsa"]}
+## Each prophet opens the next tier.
 static func tier(k): return BELIEFS[k][2] if BELIEFS.has(k) else 1
 static func next_tier(f): return clampi(f.get("belief", []).size() + 1, 1, LIMIT) if f.get("faith", "") else 1
 static func open_beliefs(f): return BELIEFS.keys().filter(func(k): return tier(k) == next_tier(f) and k not in f.get("belief", []))
 static func complete(f): return f.get("faith", "") != "" and f.belief.size() >= LIMIT
+## Has this era already brought its belief?
+static func settled(sim, f): return f.get("belief_era", -1) == sim.era_of(f.age)
+## Why no prophet can add a belief now, or "".
+static func closed(sim, f):
+ if not f.get("faith", ""): return ""
+ if complete(f): return "Your faith holds all five beliefs"
+ return "This era has brought its belief. The next can come in the %s Era" % sim.ERAS[mini(sim.era_of(f.age) + 1, sim.ERAS.size() - 1)][0] if settled(sim, f) else ""
 
 ## How often each kind of preacher can spread the faith before its work is done.
 const CHARGES = {"Missionary": 2, "Dervish": 3, "Bhikkhu": 5, "Jesuit": 3, "Inquisitor": 3, "Magus": 3, "Palmer": 3, "Prophet": 4}
@@ -155,6 +175,12 @@ const HOMES = {
 "Hungary": ["Christianity", "Church", "Palmer"],
 "Normans": ["Christianity", "Church", "Knight Templar"], "Morocco": ["Islam", "Mosque", "Ghazi"]}
 
+## A people earns one prophet in each era, those waiting to be claimed among them.
+static func sated(sim, f, k):
+ if sim.PEOPLE[k][0] != "Prophet": return false
+ if complete(f): return true
+ return sim.legends.keys().any(func(o): return sim.legends[o] == f.id and sim.PEOPLE.get(o, [""])[0] == "Prophet" and sim.era_of(sim.Greats.age(o)) == sim.era_of(f.age))
+
 static func prophet(sim, f):
  for k in f.people: if sim.PEOPLE[k][0] == "Prophet": return k
  return ""
@@ -183,20 +209,22 @@ static func found(sim, f, rite):
  f.site = rite.site
  f.holy = rite.unit
  f.belief = [rite.belief]
+ f.belief_era = sim.era_of(f.age)
  # The founders' own settlements are the first to listen.
  for c in sim.towns(f.id): sim.spread(c, "faith", f.id, 2)
  sim.consecrate(f)
  for other in sim.players: sim.log_event(other.id, "%s founded %s" % [sim.label(f.id), f.faith])
  return ""
 
-## The second and third prophets each add a belief of the next tier.
+## Every later prophet adds a belief of the next tier.
 static func reform(sim, f, belief):
  if not f.faith: return "Found a faith first"
- if complete(f): return "Your faith holds all three beliefs. Send the prophet to spread it"
+ if closed(sim, f): return closed(sim, f)
  if not BELIEFS.has(belief): return "Choose a belief"
  if belief in f.belief: return "That belief is already held"
  if tier(belief) != next_tier(f): return "Choose a belief of tier %d" % next_tier(f)
  f.belief.append(belief)
+ f.belief_era = sim.era_of(f.age)
  sim.log_event(f.id, "%s now holds %s" % [f.faith, belief])
  return ""
 
@@ -341,4 +369,5 @@ static func convert(sim, u, target):
  u.charges = left
  u.mp = 0
  sim.Gifts.event(sim, f, "convert", target)
+ f.acts.preach = f.acts.get("preach", 0) + 1
  return left <= 0

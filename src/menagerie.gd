@@ -62,6 +62,24 @@ static func fill(meshes):
    ball(st, wrist - Vector3(0, 0.004, 0), Vector3(0.0075, 0.013, 0.012) * s * (1.25 if x > 0 else 0.9), shell.lightened(0.1), Stone.ROCKY)
    Stone.rod(st, o + Vector3(x * 0.007, 0.02, 0.016) * s, o + Vector3(x * 0.008, 0.028, 0.019) * s, 0.0012 * s, 0.0018 * s, Color("241a17"), Stone.ROCKY, 5)
  done(meshes, "Crabs", st)
+ # Lobsters: a long jointed body, a fanned tail, feelers and two heavy claws.
+ st = Stone.open()
+ for n in 2:
+  var o = Vector3([0.0, 0.06][n], 0, [0.0, 0.02][n])
+  var s = [1.0, 0.75][n]
+  var hide = [Color("8c2f1e"), Color("3c4a63")][n]
+  ball(st, o + Vector3(0, 0.011, 0.012) * s, Vector3(0.011, 0.011, 0.021) * s, hide, Stone.ROCKY)
+  for j in 5: ball(st, o + Vector3(0, 0.01 - j * 0.0008, -0.012 - j * 0.0085) * s, Vector3(0.0105 - j * 0.001, 0.0092 - j * 0.0009, 0.0065) * s, hide.lightened(0.05 * (j % 2)), Stone.ROCKY)
+  for j in 5: ball(st, o + Vector3((j - 2) * 0.006, 0.004, -0.058 + absf(j - 2) * 0.003) * s, Vector3(0.0042, 0.002, 0.009) * s, hide.lightened(0.12), Stone.ROCKY)
+  for x in [-1, 1]:
+   for j in 4: Stone.rod(st, o + Vector3(x * 0.008, 0.008, 0.02 - j * 0.008) * s, o + Vector3(x * 0.026, 0.0, 0.026 - j * 0.013) * s, 0.0017 * s, 0.0007 * s, hide.darkened(0.15), Stone.ROCKY, 5)
+   var wrist = o + Vector3(x * 0.022, 0.009, 0.042) * s
+   Stone.rod(st, o + Vector3(x * 0.007, 0.009, 0.026) * s, wrist, 0.0028 * s, 0.0034 * s, hide, Stone.ROCKY)
+   ball(st, wrist + Vector3(-x * 0.002, 0, 0.013) * s, Vector3(0.0085, 0.0065, 0.016) * s * (1.15 if x > 0 else 0.92), hide.lightened(0.08), Stone.ROCKY)
+   Stone.rod(st, wrist + Vector3(x * 0.006, 0, 0.012) * s, wrist + Vector3(x * 0.004, 0, 0.031) * s, 0.003 * s, 0.001 * s, hide.lightened(0.14), Stone.ROCKY, 5)
+   Stone.rod(st, o + Vector3(x * 0.004, 0.017, 0.029) * s, o + Vector3(x * 0.03, 0.03, 0.075) * s, 0.0009 * s, 0.0003 * s, hide.lightened(0.2), Stone.ROCKY, 4)
+   ball(st, o + Vector3(x * 0.0045, 0.0185, 0.028) * s, Vector3.ONE * 0.0019 * s, Color("14100e"), Stone.ROCKY)
+ done(meshes, "Lobsters", st)
  # Murex: spiral shells with a purple lip.
  st = Stone.open()
  for n in 6:

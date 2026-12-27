@@ -45,6 +45,8 @@ func run():
 	c.job=""
 	for k in ["Wood","Stone"]:sim.stash(sim.p,k,60)
 	for k in ["Hunter-gatherer","Hunter-gatherer","Workshop","Hunter-gatherer","Hunter-gatherer","Hunter-gatherer"]:
+		# An order closes the city, so it is opened again for the next one.
+		app.settle=c
 		app.queue_job(k)
 		await process_frame
 	assert(c.queue.size()==5 and not sim.enqueue("Workshop",c))

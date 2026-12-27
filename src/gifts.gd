@@ -6,7 +6,7 @@ extends RefCounted
 ## A line is a list of parts set apart by commas:
 ##  food+2   sci%10            a yield in every city, flat or in percent. Held by one city, it counts there only
 ##  *food+2  ^food+2           from one city to all of them; or only in the capital
-##  food/lake=2:8              2 for each lake tile, at most 8
+##  food/lake=2                2 for each lake tile
 ##  ...@peace                  only while the condition holds
 ##  r:sea+1                    a rule for the whole people
 ##  att:melee/hills+20         percent in battle for a kind of troops on a kind of ground. def: when attacked
@@ -101,18 +101,24 @@ static func parse(line):
   if "/" in part:
    var what = part.get_slice("/", 0)
    var rest = part.get_slice("/", 1)
-   var nums = rest.get_slice("=", 1).split(":")
-   row = [what, int(nums[0]), false, scope, cond, rest.get_slice("=", 0), int(nums[1]) if nums.size() > 1 else 99]
+   row = [what, int(rest.get_slice("=", 1)), false, scope, cond, rest.get_slice("=", 0)]
   else:
    var pct = "%" in part
    var cut = part.find("%") if pct else part.rfind(sign_)
-   row = [part.left(cut), int(part.substr(cut + 1)) * (-1 if sign_ == "-" and not pct else 1), pct, scope, cond, "", 0]
+   row = [part.left(cut), int(part.substr(cut + 1)) * (-1 if sign_ == "-" and not pct else 1), pct, scope, cond, ""]
   out.sum.append(row)
   out.says.append(sum_words(row))
  book[line] = out
  return out
 
 static func cap(s): return s.left(1).to_upper() + s.substr(1)
+
+## "farm3" counts farms by the three.
+static func counted(k):
+ if not k.ends_with("3") or k[0] == "~": return COUNTS.get(k, k)
+ var word = COUNTS.get(k.left(-1), k.left(-1))
+ if word.begins_with("3 "): return "9 " + word.substr(2)
+ return "3 " + {"wooded tile": "wooded tiles", "untouched wood": "untouched woods"}.get(word, word + "s")
 
 static func gift_words(g):
  var form = GIVES.get(g[0], g[0])
@@ -133,7 +139,7 @@ static func sum_words(r):
  elif key == "crime": out = "%d less crime" % n if n > 0 else "%d more crime" % -n
  elif r[2]: out = "%+d%% %s" % [n, word]
  else: out = "%+d %s" % [n, word]
- if r[5]: out += " for each %s%s" % [COUNTS.get(r[5], r[5]), ", up to %d%s" % [r[6] * (10 if key == "cult" else 1), "%" if key == "cult" else ""] if r[6] < 99 else ""]
+ if r[5]: out += " for each " + counted(r[5])
  if r[4]: out += " " + CONDS.get(r[4], r[4])
  if r[3] == "all": out += " in every city"
  if r[3] == "cap": out += " in the capital"
@@ -141,6 +147,10 @@ static func sum_words(r):
 
 ## The words a player reads, made from the rule. A name before a bar is the bonus's own.
 static func line_of(raw): return raw.get_slice("| ", 1) if "| " in raw else raw
+## The plain bonuses of a line, for places that have no land to count or season to wait for.
+static func flat(kind, k, key):
+ var raw = Data[kind].get(k, "")
+ return parse(line_of(raw)).sum.reduce(func(n, r): return n + (r[1] if r[0] == key and not r[2] and not r[4] and not r[5] else 0), 0) if raw else 0
 static func title(raw): return raw.get_slice(" |", 0) if " | " in raw else ""
 static func say(raw):
  if not raw: return ""
@@ -155,7 +165,7 @@ static func plus(text, kind, k):
 ## ---------------------------------------------------------------- what a people holds
 ## Everything lasting: [parsed line, its city or null, name, kind, only where the faith is followed].
 static var kept = {}
-static func mark(sim, f): return [sim.get_instance_id(), sim.turn, f.tech.size(), f.belief.size() if f.has("belief") else 0, str(f.get("policies", [])), f.get("gov", ""), f.trad.size(), f.get("heroes", []).size(), sim.wonders.size(), sim.cities.size(), f.get("skies", 0), f.get("omens", {}).size(), sim.congress.get("active", []).size() if sim.congress.get("active") is Array else 0]
+static func mark(sim, f): return [sim.get_instance_id(), sim.turn, f.age, f.tech.size(), f.belief.size() if f.has("belief") else 0, str(f.get("policies", [])), f.get("gov", ""), f.trad.size(), f.get("heroes", []).size(), sim.wonders.size(), sim.cities.size(), f.get("skies", 0), f.get("omens", {}).size(), sim.congress.get("active", []).size() if sim.congress.get("active") is Array else 0]
 static func forget(): kept.clear()
 
 static func rows(sim, f):
@@ -170,11 +180,14 @@ static func rows(sim, f):
  for k in f.tech: add.call("TECHS", k)
  if f.get("gov", ""): add.call("GOVS", f.gov)
  for k in f.get("policies", []): add.call("POLICIES", k)
- for age in f.trad: add.call("TRADS", sim.trad_kind(f.trad[age]) + " " + str(int(age)))
+ for age in f.trad:
+  var card = sim.trad_kind(f.trad[age]) + " " + str(int(age))
+  add.call("TRADS", card)
+  if int(age) == f.age: add.call("TRADS_NOW", card)
  if f.get("faith", ""): for k in f.get("belief", []): add.call("BELIEFS", k, null, true)
  for k in f.get("heroes", []): add.call("PEOPLE", k)
  for q in sim.posts:
-  if q.type != "Envoy" or q.get("fallen", false): continue
+  if q.type != "Envoy" or q.has("star") or q.get("fallen", false): continue
   if q.get("overlord", -1) == f.id: add.call("STATES", sim.Clans.STATES[q.get("trait", 0)][0])
  for k in sim.statecraft.RESOLUTIONS: if sim.statecraft.active(sim, k): add.call("RESOLUTIONS", k)
  for k in f.get("omens", {}): add.call("SKY", k)
@@ -245,7 +258,7 @@ static func census(sim, c):
    elif shown in sim.Planet.ANIMALS or shown == "Furs": up.call("game")
    elif shown in ["Copper", "Tin", "Iron", "Gold", "Silver", "Uranium", "Aluminium"]: up.call("metal")
    elif shown in ["Stone", "Marble"]: up.call("stone")
-   if shown in ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Pearls", "Gold", "Silver", "Furs", "Silk", "Incense", "Dyes", "Ivory", "Amber", "Crabs", "Sea turtles", "Obsidian", "Salt", "Gems", "Whales", "Marble"]: up.call("lux")
+   if shown in ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Pearls", "Gold", "Silver", "Furs", "Silk", "Incense", "Dyes", "Ivory", "Amber", "Lobsters", "Sea turtles", "Obsidian", "Salt", "Gems", "Whales", "Marble"]: up.call("lux")
   if t.water:
    if t.kind == "Lake" or t.get("lakebed", false): up.call("lake")
    else:
@@ -288,6 +301,7 @@ static func census(sim, c):
  n.cultures = c.culture.keys().filter(func(i): return c.culture[i] > 0).size()
  var mine = nation(sim, f)
  for k in mine: n[k] = mine[k]
+ for k in ["farm", "road", "pop", "built", "grass", "forest", "river", "desert", "hills", "sea", "shallow", "woods", "savannah", "taiga", "tundra", "jungle", "wet", "shore", "deep", "wild", "mine", "pasture"]: n[k + "3"] = int(n.get(k, 0) / 3.0)
  n.guards = mine["~troops"].filter(func(at): return sim.world.near(at, c.at) < 2.1).size()
  return n
 
@@ -385,7 +399,7 @@ static func city(sim, c):
    var v = r[1]
    if r[5]:
     var many = sim.Boons.count(sim, c, r[5].get_slice("~", 1), r[5].get_slice("~", 2)) if r[5][0] == "~" else n.get(r[5], 0)
-    v = mini(r[6], many * r[1])
+    v = many * r[1]
    if v == 0: continue
    var to = out.rate if r[2] else out.flat
    to[r[0]] = to.get(r[0], 0) + v
@@ -422,18 +436,18 @@ static func group(sim, k, which):
  var arm = sim.Warfare.arm(k)
  match which:
   "land": return row[7] in ["Land", "Siege"]
-  "melee": return arm in ["Land melee", "Anti-cavalry"]
-  "shot": return arm == "Land ranged"
+  "melee": return arm in ["Melee", "Anti-cavalry"]
+  "shot": return arm == "Ranged"
   "siege": return row[7] == "Siege"
   "mounted": return arm in ["Light cavalry", "Heavy cavalry"] and row[6] not in ["Armor", "Drone"]
   "ships": return row[7] == "Sea"
   "spear": return arm == "Anti-cavalry"
-  "recon": return arm == "Recon"
+  "recon": return arm == "Scouts"
   "air": return row[7] == "Air"
   "armor": return row[6] == "Armor"
   "holy": return sim.Faiths.UNITS.has(k)
   "elephant": return row[6] == "Elephantry"
-  "gun": return arm in ["Land ranged", "Siege"] and row[5] in ["Iron", "Steel", "Aluminium"]
+  "gun": return arm in ["Ranged", "Siege"] and row[5] in ["Iron", "Steel", "Aluminium"]
   "space": return row[7] == "Space"
   "settler": return k == "Settler"
   "civil": return k in sim.CIVIL
@@ -570,7 +584,7 @@ static func give(sim, f, c, g):
   "xp": for u in sim.troops(f.id): if sim.Warfare.fights(sim, u): u.xp += n
   "heal": for u in sim.troops(f.id): u.hp = mini(100, u.hp + n)
   "faith": if f.get("faith", ""): sim.spread(c, "faith", f.id, n)
-  "envoy": for q in sim.posts: if q.type == "Envoy" and q.id < f.opinion.size() and f.seen.has(q.at): f.opinion[q.id] += n
+  "envoy": for q in sim.posts: if q.type == "Envoy" and q.id < f.opinion.size() and sim.Clans.found(sim, f, q): f.opinion[q.id] += n
   "love": for o in sim.players: if o.id != f.id and o.id < f.opinion.size(): f.opinion[o.id] += n
   "third":
    for i in n:

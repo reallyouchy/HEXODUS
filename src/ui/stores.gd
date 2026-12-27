@@ -15,10 +15,11 @@ static func show(app, c):
  var wants = c.get("calls", {})
  goods = goods.filter(func(k): return sim.at_hand(c, k) > 0 or wants.has(k) or sim.held(f, k) > 0)
  var fine = sim.luxuries(c)
+ var brought = sim.Trade.fineries(sim, c).filter(func(k): return k not in fine)
  var coins = c.get("coin", {}).keys().filter(func(id): return c.coin[id] > 0)
  coins.sort_custom(func(a, b): return c.coin[a] > c.coin[b])
  var many = sim.towns(c.owner).size() > 1
- var h = 26 + ceili(maxi(1, goods.size()) / 5.0) * 66 + 34 + (ceili(fine.size() / 5.0) * 66 if fine else 44) + (34 + coins.size() * 30 if coins else 0) + 8
+ var h = 26 + ceili(maxi(1, goods.size()) / 5.0) * 66 + 34 + (ceili((fine.size() + brought.size()) / 5.0) * 66 if fine or brought else 44) + (34 + coins.size() * 30 if coins else 0) + 8
  var a = ui.scroll(d, 8, 40, 330, d.size.y - 48, h)
  ui.txt(a, "TAP A GOOD TO CALL FOR MORE FROM OTHER CITIES" if many and yours else "GOODS IN STORE", 4, 0, 306, 20, 11, ui.MUTED)
  var y = 24
@@ -39,10 +40,11 @@ static func show(app, c):
   if wants.has(k): ui.icon(b, "Supply", 40, 3, 16, ui.PALE)
  if not goods: ui.txt(a, "Nothing yet. Work the land to fill them.", 4, y + 14, 306, 30, 14, ui.MUTED, false, 1)
  y += ceili(maxi(1, goods.size()) / 5.0) * 66 + 6
- ui.txt(a, "LUXURIES   ·   +%d GOLD, +%d CULTURE, RICHER ROUTES" % [2 * fine.size(), fine.size()] if fine else "LUXURIES", 4, y, 306, 20, 11, ui.GOLD)
+ ui.txt(a, "LUXURIES   ·   +%d HAPPINESS, RICHER ROUTES" % (sim.society.FINE * mini(10, fine.size() + brought.size())) if fine or brought else "LUXURIES", 4, y, 306, 20, 11, ui.GOLD)
  y += 24
- for i in fine.size(): square(app, a, i, y, "res/" + fine[i], "", fine[i] + "   ·   worked and improved here\n+2 gold and +1 culture each turn, and every trade route from here is worth more", Callable(), false).modulate = Color.WHITE
- if not fine: ui.txt(a, "Improve and work gems, silver, silk or spice nearby", 4, y, 306, 20, 13, ui.MUTED)
+ for i in fine.size(): square(app, a, i, y, "res/" + fine[i], "", fine[i] + "   ·   worked and improved here\n+3 happiness, +2 gold and +1 culture each turn, and every trade route from here is worth more", Callable(), false).modulate = Color.WHITE
+ for i in brought.size(): square(app, a, fine.size() + i, y, "res/" + brought[i], "", brought[i] + "   ·   comes along your trade routes\n+%d happiness" % sim.society.FINE, Callable(), false).modulate = Color(0.8, 0.92, 1.0)
+ if not fine and not brought: ui.txt(a, "Improve and work gems, silver, silk or spice nearby", 4, y, 306, 20, 13, ui.MUTED)
  y += ceili(fine.size() / 5.0) * 66 + 8 if fine else 34
  if coins:
   ui.txt(a, "MONEY PEOPLE KEEP", 4, y, 306, 20, 11, ui.GOLD)

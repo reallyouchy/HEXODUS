@@ -119,8 +119,11 @@ func drape(e, at, reach, kind, values = {}, from = 0.0, span = 0.0, cuts = 30, u
    # Fire keeps to what burns, and cracks, snow and rubble keep to dry land.
    var fits = 1.0
    if not wet_too:
-    var t = w.tiles[w.locate(q, cell)]
+    var li = w.locate(q, cell)
+    var t = w.tiles[li]
     fits = float(not t.water or kind == 4 and t.bio == "Ice")
+    # Ground at or below the water line (shores, lakes and river beds) is water to the eye, whatever its tile is.
+    if fits > 0.0 and kind != 4 and w.landscape(q, li)[0] <= 0.004: fits = 0.0
     if only and t.bio not in only: fits = 0.0
    uv2.append(Vector2(ground(q, cell) if values.has("shoal") else 0.0, fits))
    if a and b: 

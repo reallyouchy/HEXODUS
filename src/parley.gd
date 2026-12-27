@@ -270,6 +270,7 @@ static func seal(sim, f, g, d):
  for pair in [[f, g], [g, f]]: sim.log_event(pair[0].id, "A bargain struck with %s   ·   %s" % [sim.label(pair[1].id), line(sim, d if pair[0] == f else flip(d))])
  sim.tally(f)
  sim.tally(g)
+ for x in [f, g]: x.acts.deal = x.acts.get("deal", 0) + 1
  return ""
 
 static func swear(sim, f, g, k):

@@ -5,7 +5,8 @@ const sim_gifts = preload("res://src/gifts.gd")
 ##
 ## Espionage: agents come with literacy and communications. Each agent works one mission
 ## against one people for a few turns; success depends on the agent's era and the target's
-## counter-intelligence. A caught agent costs relations and leaves a grievance.
+## counter-intelligence. A caught agent costs relations and leaves a grievance. Who the agents are, how they travel
+## and what becomes of them stands in agents.gd.
 ## Schisms: a faith carried into another people's cities can break away there and become
 ## that people's own reformed church when relations sour. A people may also reform its own
 ## faith when a new prophet arises.
@@ -18,9 +19,14 @@ const sim_gifts = preload("res://src/gifts.gd")
 const MISSIONS = {
 "Gather intelligence": {"turns": 3, "odds": 0.85, "tip": "Reveal their settlements and see their stores and knowledge"},
 "Steal knowledge": {"turns": 5, "odds": 0.5, "tip": "Take half the work of a discovery they know and you do not"},
-"Sabotage": {"turns": 4, "odds": 0.45, "tip": "Wreck production in their largest settlement"},
-"Incite unrest": {"turns": 5, "odds": 0.4, "tip": "Shake loyalty in their cities"},
-"Counter-intelligence": {"turns": 0, "odds": 1.0, "tip": "Guard your own people: enemy agents fail more often"}}
+"Rob the treasury": {"turns": 4, "odds": 0.45, "tip": "Carry off a part of their gold"},
+"Sabotage": {"turns": 4, "odds": 0.45, "tip": "Wreck production in this city"},
+"Incite unrest": {"turns": 5, "odds": 0.4, "tip": "Shake loyalty here, and a little everywhere"},
+"Kill the governor": {"turns": 6, "odds": 0.28, "tip": "The city loses its governor for good"},
+"Stage a coup": {"turns": 7, "odds": 0.22, "tip": "A city state comes over to you"},
+"Break out": {"turns": 3, "odds": 0.45, "tip": "Free an agent of yours who is held here"},
+"Go there": {"turns": 0, "odds": 1.0, "tip": "Hide in this city and watch it"},
+"Counter-intelligence": {"turns": 0, "odds": 1.0, "tip": "Guard this city, and in part every other: enemy agents fail more often"}}
 const AGENT_TECH = ["Writing", "Printing Press", "Telecommunications", "Television", "Computers"]
 const RESOLUTIONS = {
 "Trade standards": {"tip": "Every trade route earns 2 more gold", "wait": 0, "tier": 0},
@@ -49,7 +55,8 @@ func agents(sim, f):
  var n = sim.Boons.rule(sim, f, "agents")
  for t in AGENT_TECH:
   if t in f.tech: n += 1
- return n
+ # Whoever was lost is missed until a successor is trained.
+ return maxi(0, n + sim.Shadows.trained(f) - f.get("agent_due", []).filter(func(t): return t > sim.turn).size())
 
 func ops(f):
  if not f.has("ops"): f.ops = []
@@ -58,35 +65,23 @@ func ops(f):
 func free_agents(sim, f):
  return agents(sim, f) - ops(f).size()
 
-func assign(sim, f, target, kind):
- if free_agents(sim, f) <= 0: return "No free agents"
- if target == f.id and kind != "Counter-intelligence": return "Choose another people"
- ops(f).append({"target": target, "kind": kind, "left": MISSIONS[kind].turns, "since": sim.turn})
- return ""
+func assign(sim, f, target, kind, at = -1, id = -1): return sim.Agents.assign(sim, f, target, kind, at, id)
 
 func recall(f, i):
  if i >= 0 and i < ops(f).size(): ops(f).remove_at(i)
 
 func guard(f):
- return ops(f).filter(func(o): return o.kind == "Counter-intelligence").size()
+ return ops(f).filter(func(o): return o.kind == "Counter-intelligence" and o.get("way", 0) <= 0).size()
 
 ## Run a people's missions at the end of their turn.
-func run(sim, f, rng):
- var done = []
- for o in ops(f):
-  if o.kind == "Counter-intelligence": continue
-  o.left -= 1
-  if o.left > 0: continue
-  done.append(o)
-  var t = sim.players[o.target]
-  var era = float(agents(sim, f)) / AGENT_TECH.size()
-  var odds = MISSIONS[o.kind].odds + 0.15 * era - 0.18 * guard(t) - 0.06 * agents(sim, t) / 2.0
-  if rng.randf() < clamp(odds, 0.08, 0.95): succeed(sim, f, t, o)
-  else: caught(sim, f, t, o)
- for o in done: ops(f).erase(o)
+func run(sim, f, rng): sim.Agents.run(sim, f, rng)
 
-func succeed(sim, f, t, o):
+## The chance of a mission, against a people of this world or a power among the stars.
+func odds(sim, f, target, kind, at = -1, agent = null): return sim.Agents.odds(sim, f, target, kind, at, agent)
+
+func succeed(sim, f, t, o, rng):
  var name = sim.label(t.id)
+ if sim.Shadows.beyond(sim, f, t, o.kind, rng): return
  match o.kind:
   "Gather intelligence":
    for c in sim.towns(t.id):
@@ -105,37 +100,58 @@ func succeed(sim, f, t, o):
    f.progress[k] = f.progress.get(k, 0.0) + sim.lore.work(k) * 0.5
    sim.log_event(f.id, "Agents brought back the secrets of %s from %s" % [k, name])
   "Sabotage":
-   var towns = sim.towns(t.id)
-   if towns.is_empty(): return
-   towns.sort_custom(func(a, b): return a.pop > b.pop)
-   var c = towns[0]
+   var c = sim.city_at(o.at)
+   if c == null: return
    c.prod = 0
    c.hp = max(20, c.hp - 20)
    sim.log_event(f.id, "Saboteurs struck " + c.name)
    sim.log_event(t.id, "Saboteurs wrecked the workshops of " + c.name)
   "Incite unrest":
    sim.shake(t, 6.0)
-   var weak = sim.towns(t.id)
-   weak.sort_custom(func(a, b): return a.get("loyalty", 100.0) < b.get("loyalty", 100.0))
-   if weak:
-    weak[0].agitated = sim.turn + 6
-    weak[0].loyalty = maxf(1.0, weak[0].get("loyalty", 100.0) - 15.0)
-    sim.log_event(t.id, "Foreign agents stir %s against you   ·   loyalty falls" % weak[0].name)
+   var c = sim.city_at(o.at)
+   if c:
+    c.agitated = sim.turn + 6
+    c.loyalty = maxf(1.0, c.get("loyalty", 100.0) - 15.0)
+    sim.log_event(t.id, "Foreign agents stir %s against you   ·   loyalty falls" % c.name)
    sim.log_event(f.id, "Agitators stirred unrest in " + name)
    sim.log_event(t.id, "Agitators stirred unrest against the " + (t.gov if t.gov else "elders"))
 
-func caught(sim, f, t, o):
+  "Rob the treasury":
+   var n = mini(int(t.stock.Gold), 15 + 6 * t.age + rng.randi_range(0, 15))
+   t.stock.Gold -= n
+   f.stock.Gold += n
+   sim.log_event(f.id, "Agents carried %d gold out of %s" % [n, sim.label_city(o.at)])
+   sim.log_event(t.id, "%d gold is missing from the treasury in %s" % [n, sim.label_city(o.at)])
+  "Kill the governor":
+   var c = sim.city_at(o.at)
+   var g = sim.Governors.of(sim, c) if c else null
+   if g == null: return sim.log_event(f.id, "The governor had left %s before your agent came" % sim.label_city(o.at))
+   sim.Governors.list(t).erase(g)
+   sim.log_event(f.id, "Governor %s of %s is dead" % [g.name, c.name])
+   sim.log_event(t.id, "Governor %s was murdered in %s   ·   nobody saw who did it" % [g.name, c.name])
+
+func caught(sim, f, t, o, a, dead):
  t.opinion[f.id] -= 12
  f.opinion[t.id] -= 12
  sim.remember(t, f.id, 8.0, "Caught an agent of " + sim.label(f.id))
- sim.log_event(f.id, "An agent was caught in %s   ·   relations fell" % sim.label(t.id))
- sim.log_event(t.id, "Caught an agent of %s attempting %s" % [sim.label(f.id), o.kind.to_lower()])
+ var doing = "" if o.kind == "Lying low" else " attempting " + {"Rob the treasury": "to rob the treasury", "Kill the governor": "to kill the governor", "Break out": "to open the cells"}.get(o.kind, "to " + o.kind.to_lower())
+ sim.log_event(t.id, "%s agent %s of %s in %s%s" % ["Killed" if dead else "Caught", a.name, sim.label(f.id), sim.label_city(o.at), doing])
 
 ## AI peoples use their agents on rivals and guard themselves.
 func ai_spy(sim, f, rng):
  if free_agents(sim, f) <= 0: return
  if guard(f) == 0 and agents(sim, f) >= 2:
   assign(sim, f, f.id, "Counter-intelligence")
+  return
+ var out_there = sim.Shadows.think(sim, f, rng) if rng.randf() < 0.5 else []
+ if out_there:
+  assign(sim, f, out_there[0], out_there[1])
+  return
+ # One of theirs in a cell comes first, and now and then a city state is worth a mission.
+ for o in ops(f): if o.kind == sim.Agents.HELD and rng.randf() < 0.3 and assign(sim, f, o.target, "Break out", o.get("at", -1)) == "": return
+ var minor = sim.posts.filter(func(q): return not q.has("star") and not q.get("fallen", false) and q.type == "Envoy" and sim.Clans.found(sim, f, q) and q.get("overlord", -1) != f.id)
+ if minor and rng.randf() < 0.2:
+  assign(sim, f, minor[rng.randi() % minor.size()].id, ["Incite unrest", "Stage a coup"][rng.randi() % 2])
   return
  var rivals = []
  for i in sim.players.size():
@@ -145,7 +161,7 @@ func ai_spy(sim, f, rng):
  var target = rivals[0] if rng.randf() < 0.6 else rivals[rng.randi() % rivals.size()]
  var hostile = target in f.war or f.opinion[target] < -15
  var kind = "Steal knowledge" if sim.players[target].tech.size() > f.tech.size() else "Gather intelligence"
- if hostile: kind = ["Sabotage", "Incite unrest", "Steal knowledge"][rng.randi() % 3]
+ if hostile: kind = ["Sabotage", "Incite unrest", "Steal knowledge", "Rob the treasury", "Kill the governor"][rng.randi() % 5]
  assign(sim, f, target, kind)
 
 ## ---------------------------------------------------------------- schisms and reformation
@@ -422,9 +438,10 @@ func benches(sim):
   for k in sim.galaxy.polities.size():
    var q = sim.galaxy.polities[k]
    if sim.Aliens.radio(sim, q): out.append({"id": FAR + k, "name": q.name, "votes": maxi(1, sim.Aliens.age(sim, q) - 9) + 3 * int(q.sphere > 900.0 and sim.Aliens.starfaring(sim, q)), "voice": -1, "state": q.sphere <= 900.0 or not sim.Aliens.starfaring(sim, q), "alien": q.name})
+  for q in sim.posts: if q.has("star") and q.type == "Envoy" and not q.get("fallen", false): out.append({"id": q.id, "name": q.label, "votes": 1, "voice": q.get("overlord", -1), "state": true})
   return out
  for q in sim.posts:
-  if q.type != "Envoy" or q.get("fallen", false): continue
+  if q.type != "Envoy" or q.has("star") or q.get("fallen", false): continue
   var patron = q.get("overlord", -1)
   out.append({"id": q.id, "name": q.label, "votes": 1 + int(sim.players[patron].age >= 12 if patron >= 0 else false), "voice": patron if patron >= 0 and patron < sim.players.size() else -1, "state": true})
  return out

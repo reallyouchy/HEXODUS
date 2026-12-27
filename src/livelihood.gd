@@ -11,7 +11,7 @@ const DATA = {
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 6, "rest": 12.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
- "crowd": 7.0, "water": 4.0, "cohort": 2.2, "ration": 2.0,
+ "crowd": 7.0, "water": 4.0, "cohort": 1.05, "ration": 2.0,
  "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
  "depletion": 0.014, "fallow": 0.021, "rotation": 0.015,
  "game": 0.13, "fish": 0.21, "catch": 0.17, "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
@@ -20,7 +20,7 @@ const DATA = {
  "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Tin", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
  "reserve_gold": 195, "patronage": 0.32, "culture_cost": 12,
  "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 5, "mud": 3,
- "faith_share": 0.6, "faith_peoples": 2, "heritage": 60000, "heritage_lead": 15000, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,
+ "faith_share": 0.6, "faith_peoples": 2, "influence_lead": 50, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,
  "wear": 0.8, "recover": 2.0, "advantage": 1.55, "invasion": 13.0, "bonus": 0.09
 }
 
@@ -41,8 +41,13 @@ static func rates(sim, c, net):
  var urban = minf(1.0, c.pop / DATA.urban_scale)
  var births = DATA.birth + diet * DATA.birth_diet + care * DATA.birth_care + water * DATA.birth_water - f.age * DATA.modern - urban * DATA.urban - crowd * DATA.birth_crowd
  var deaths = DATA.death + DATA.crowd * crowd - care * DATA.health - DATA.medicine * sanitation - water * DATA.water - minf(0.0, diet) * DATA.hunger
+ births += (sim.society.happiness(sim, c) - 50) * 0.08 + sim.Taxes.births(sim, f)
  return [maxf(DATA.min_birth, births), maxf(DATA.min_death, deaths)]
 
+## A handful of families fills empty land quickly. A town of six or more grows at the common pace.
+static func pace(c): return DATA.cohort * (1.0 + 2.2 * clampf((6.0 - c.pop) / 5.0, 0.0, 1.0))
+## The people of a rival grow faster the harder the game, whenever births outrun deaths.
+static func spur(sim, c, v): return sim.Rival.level(sim).yield if c.owner >= sim.humans and c.owner < sim.players.size() and v > 0 else 1.0
 static func demographics(sim, c, net):
  var v = rates(sim, c, net)
  c.births = v[0]
@@ -50,7 +55,7 @@ static func demographics(sim, c, net):
 
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  if net < 0: c.deaths += DATA.famine * minf(1.0, -net / (DATA.ration * c.pop))
- c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * DATA.cohort / 1000.0))
+ c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) * spur(sim, c, c.births - c.deaths) / 1000.0))
  c.pop = maxi(1, roundi(c.people))
  c.census = c.pop
  for aspect in [c.culture, c.faith]:
@@ -66,7 +71,7 @@ static func growth(sim, c, net):
  var v = rates(sim, c, net)
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  var deaths = v[1] + (DATA.famine * minf(1.0, -net / (DATA.ration * c.pop)) if net < 0 else 0.0)
- var gain = people * (v[0] - deaths) * DATA.cohort / 1000.0
+ var gain = people * (v[0] - deaths) * pace(c) / 1000.0
  var left = c.pop + 0.5 - people
  return [clampf(1.0 - left, 0.0, 1.0), ceili(left / gain) if gain > 0.0005 else (0 if gain > -0.0005 else -1)]
 
@@ -99,6 +104,10 @@ static func crop(t, turn):
  var irrigated = watered(t)
  var rain = clampf(Calendar.rain(turn, t) + DATA.irrigation * int(irrigated), 0.0, 1.0)
  var season = warm_days(t) * Calendar.DAY / Calendar.YEAR
+ # Under a sky dome it rains when the farmers ask, and no field sees a winter.
+ if t.get("domed", false):
+  rain = maxf(rain, 0.75)
+  season = 1.0
  var potential = (DATA.soil_base + fertility(t, turn)) * (DATA.rain_base + rain) * (DATA.winter_crop + (1.0 - DATA.winter_crop) * season)
  var food = potential * (DATA.farm if t.improvement == "Farm" else DATA.wild_crop) + int(irrigated) + int(t.get("floodplain", false))
  if t.bio == "Desert" and not irrigated: food *= DATA.arid

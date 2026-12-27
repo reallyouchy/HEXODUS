@@ -13,6 +13,8 @@ func _init():
 	sim.turn=30
 	assert(sim.found(sim.troops(0)[0])=="")
 	var c=sim.towns(0)[0]
+	c.roving=false
+	sim.seat()
 	assert(sim.capital(0)==c and "Palace" in c.built)
 	c.pop=8
 	c.people=8.0

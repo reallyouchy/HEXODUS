@@ -28,11 +28,14 @@ func _initialize():
 	var culture_=sim.income(c)[5]
 	c.built.append("Sacred site")
 	assert(sim.income(c)[5]>=culture_)
-	# One belief from each tier, in order. A fourth prophet comes only as a missionary.
+	# One belief from each tier, in order, and one in each era. Any other prophet comes only as a missionary.
+	f.age=3
 	assert(F.next_tier(f)==2 and sim.use_person("Nagarjuna","Almsgiving")!="")
 	for k in ["Nagarjuna","Mani"]:
 		assert(sim.use_person(k,F.open_beliefs(f)[0])=="",k)
-	assert(f.belief.size()==3 and F.complete(f) and f.belief.map(func(b):return F.tier(b))==[1,2,3])
+		f.age+=3
+	assert(f.belief.size()==3 and f.belief.map(func(b):return F.tier(b))==[1,2,3])
+	f.age=6
 	assert(sim.use_person("Laozi","")!="" and "Laozi" in f.people)
 	for k in F.BELIEFS:
 		assert(E.ICONS.has(k),k)

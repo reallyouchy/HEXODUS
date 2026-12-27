@@ -1,3 +1,56 @@
+# Second pass on alien worlds, on top of PR 14
+
+| Check | Result |
+| --- | --- |
+| `starkinds` (new) | Kinds of suns, worlds and galaxies stay the same each time they are asked for, days and seasons are sound on every world, alien wonders pay only where people live, and a Moon ring from an older game becomes a Planet ring round that moon's planet |
+| `alien_shots`, `SHOTS=skies` | In 152 star systems, with and without a ringworld, no world, moon or ring touches another in any turn sampled |
+| `SHOTS=suns,dead,web,worlds,kin,feats` | All 27 kinds of suns, 6 kinds of lifeless ground, 19 kinds of galaxies, 8 living worlds and the new wonders were looked at |
+| `SHOTS=web`, `SHOTS=near` | Everything in space is now a body with depth. Each of the 19 kinds of galaxies was looked at from above and from its edge, and planet rings, a comet and one system of each kind on the galaxy map from close by |
+| `SHOTS=turn,map` | The Planet ring scene comes at the end of a turn, the ringworld scene from the map |
+| `compile`, `smoke`, `tidy`, `leaving`, `lands`, `space`, `campaign`, `scenes`, `planet`, `loading`, `seasons`, `climate` | Pass |
+| `coverage` | Fails with the same count of 3 faults as 0.45.5 |
+
+All of these ran again after the change to bodies with depth, except `coverage`.
+
+Not checked: the rest of the `tests/test.sh` list, how fast the new galaxies and gas draw on a real graphics card, a Windows run, multiplayer, and the balance of what alien wonders give.
+
+# Space as the same game, second pass
+
+| Check | Result |
+| --- | --- |
+| `frontier` (new) | A galactic start with a world each: powers, diplomacy, a den burned, a shared world, another galaxy entered, a star gate used, all 15 disasters, discoveries, 36 turns, save and load. The pictures were looked at |
+| `frontier`, joined systems | Gifts, suzerain, favor, tribute and its betrayal, hired ship and raid with small powers in space; embassy, sanctions, denouncement and war with an empire; every spy mission, capture, ransom and spies who come back; a computer ruler sends an agent |
+| `outland` (new) | Another world's ground with the interface of home: landing, founding, the city menu, changing one tile and the whole world, turns, and every way out. The pictures were looked at |
+| `xenos` (new) | A stage for each of the 16 kinds of alien leader with its movements. The pictures were looked at |
+| `borders` (new) | Territory of players, empires and ports on the star, galaxy and world maps, two peoples on one world, and their land on its ground. The pictures were looked at |
+| `agents` (new) | Travel, a mission, a guard, capture, ransom, exchange, break out, questioning, a coup, death and a successor, save and load, and 60 turns of computer rulers sending theirs. The pictures were looked at |
+| `space`, `stars`, `suzerain`, `intrigue`, `compile` | Pass. `statecraft` stops at the same line (21) as before this work |
+| Home galaxy | For four seeds, the same stars and the same first six peoples as before |
+
+Not checked: a real graphics card, Windows, multiplayer, a whole campaign, and the balance of the new craft, works and starts.
+
+# Alien worlds and space wonders, on top of 0.45.5
+
+| Check | Result |
+| --- | --- |
+| `alien_shots` (new), `SHOTS=skies` | In 152 star systems, with and without a ringworld, no world, moon, ring or comet touches another in any turn sampled |
+| `SHOTS=feats`, `SHOTS=turn` | The scenes of all six space wonders were played and stills of them looked at. One was reached by ending a turn |
+| `SHOTS=worlds`, `SHOTS=life` | Five living worlds, and every new beast, people and plant, were looked at |
+
+Not checked: a real graphics card, and a wonder in a system other than the home one.
+
+# 0.45.0 verification
+
+Kept short on purpose. All of it ran on Linux with software rendering.
+
+| Check | Result |
+| --- | --- |
+| `tests/test.sh` list | Run in parallel, one process a suite. `systems`, `reforms`, `seams` and `coverage` fail at the same places in 0.44.0; the rest pass. Suites changed to follow the new rules: `cities`, `companies`, `companies_replay`, `matches`, `menu_colors`, `orders`, `reforms`, `riverlands`. The crater share asked of `river_balance` went from 95 to 90 percent, since fewer resources shift the draw of its worlds |
+| `pass_shots` (new) | Opens every menu, a city, a ranged aim, the replay of attacks, and the solar, galaxy and web views without an error. The pictures were looked at |
+| Discoveries | Every one unlocks at least one thing |
+
+Not checked: a real graphics card, a whole campaign, multiplayer, each fight animation by eye, and the balance of inflation and economic disasters over a long game.
+
 # 0.44.0 verification
 
 Kept short on purpose. All of it ran on Linux with software rendering.

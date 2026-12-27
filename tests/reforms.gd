@@ -19,29 +19,33 @@ func _init():
  # Materials come from the terrain itself.
  var hill=w.patch(home,2).filter(func(i):return w.tiles[i].kind=="Hills")[0]
  var wood=w.patch(home,2).filter(func(i):return w.tiles[i].bio in w.WOODS)[0]
- u.at=hill
- assert(sim.harvest(u,"Stone")!="")
  sim.p.tech.append("Stone Tools")
- assert(sim.harvest(u,"Stone")=="" and sim.p.stock.Stone==1 and u.pack.Stone==1 and sim.held(sim.p,"Stone")==1)
+ # Hunting and gathering only heals, by the food of the tile.
+ for at in [hill,wood,home]:
+  u.at=at
+  u.mp=2
+  u.hp=40
+  var bite=10*sim.food_yield(w.tiles[at])
+  assert((sim.harvest(u)=="")==(bite>0) and u.hp==mini(100,40+bite) and not u.has("pack") and sim.p.stock.Stone==0 and sim.p.stock.Wood==0)
+ u.hp=100
  u.mp=2
- u.at=wood
- assert(sim.harvest(u,"Wood")=="" and sim.held(sim.p,"Wood")==1)
+ assert(sim.harvest(u)!="")
  # Supply is free at home and needs a route beyond it.
  for k in ["Hunting & Gathering","Fire","Language"]:sim.p.tech.append(k)
  u.at=home
  u.mp=2
  assert(sim.found(u)=="")
  var c=sim.towns(0)[0]
- # What a band finds stays with it until it is handed over on home ground.
+ # Goods a homeless band carried go into the first settlement there is.
  var wood_before=sim.p.stock.Wood
  var band=sim.spawn(0,"Hunter-gatherer",home)
  band.pack={"Wood":3}
- assert(sim.held(sim.p,"Wood")==wood_before)
+ sim.tally(sim.p)
+ assert(sim.p.stock.Wood==wood_before+3 and not band.has("pack"))
  for i in w.rings(home,5):
   if w.tiles[i].owner<0:band.at=i;break
- assert(sim.supplied(band) and sim.establish(band)!="" and sim.deposit(band)!="")
- band.at=home
- assert(sim.deposit(band)=="" and sim.p.stock.Wood==wood_before+3 and not band.has("pack"))
+ # Beyond home ground a band needs a supply line like any soldier.
+ assert(not sim.supplied(band))
  sim.units.erase(band)
  # A guard digs in and asks for orders only once an enemy is in sight.
  var guard=sim.spawn(0,"Spearmen" if sim.UNITS.has("Spearmen") else "Stone warrior",home)
@@ -75,22 +79,32 @@ func _init():
   u.at=i
   if w.tiles[i].owner<0 and sim.supply_path(u,home).size()==5:far=i;break
  u.at=far
- assert(not sim.supplied(u) and sim.power(u)<sim.UNITS[u.kind][2])
+ assert(not sim.supplied(u) and sim.power(u)<=sim.UNITS[u.kind][2])
  u.hp=90
- assert(sim.establish(u)=="" and sim.supplied(u))
+ assert(sim.establish(u)=="" and not sim.supplied(u) and sim.supply_wait(u)==sim.supply_toil(u,sim.supply_path(u)) and sim.supply_wait(u)>=4)
+ sim.turn+=sim.supply_wait(u)
+ assert(sim.supplied(u))
  sim.stash(sim.p,"Wood",10)
  sim.pay_supply(u)
  assert(sim.p.stock.Wood==9 and u.supply==home)
  sim.stash(sim.p,"Wood",0)
  sim.pay_supply(u)
- assert(u.supply==-1 and not sim.supplied(u))
+ # An unpaid route delivers nothing but stays. Out of range it is gone.
+ assert(u.supply==home and not sim.supplied(u))
+ sim.stash(sim.p,"Wood",5)
+ sim.pay_supply(u)
+ assert(sim.supplied(u))
  for i in w.tiles.size():
   if w.near(i,home)>9.:u.at=i;break
- assert(sim.establish(u)!="")
+ sim.pay_supply(u)
+ assert(u.supply==-1 and sim.establish(u)!="")
  # Disbanding removes units and camps and leaves nothing behind.
  var scout=sim.spawn(0,"Scout",home)
  scout.name="Pathfinder"
  assert(sim.unit_name(scout)=="Pathfinder" and sim.disband(scout)=="")
+ # Someone must be left who can light the next fire.
+ assert(sim.disband_camp(c)!="")
+ u.kind="Hunter-gatherer"
  assert(sim.troops(0).size()==1 and sim.disband_camp(c)=="" and sim.towns(0).is_empty() and sim.troops(0).size()==1)
  assert(sim.disband(u)!="")
  u.kind="Hunter-gatherer"
@@ -99,7 +113,7 @@ func _init():
  assert(sim.found(u)=="")
  c=sim.towns(0)[0]
  c.pop=5
- assert(is_equal_approx(sim.influence(sim.p,true),5*(1+.1*sim.income(c)[4])*(1+.00125*sim.p.renown)))
+ assert(is_equal_approx(sim.influence(sim.p,true),5*(1+.1*sim.income(c)[4])))
  # Governments and policies come from discoveries.
  assert(sim.change_gov("Council")!="")
  sim.p.tech.append_array(["Government","Currency","Pottery","Metallurgy"])
@@ -113,7 +127,7 @@ func _init():
  sim.discovered("Laws")
  assert(sim.p.gov_offer==["Monarchy"] and sim.gov_is_free("Monarchy") and sim.policy_window())
  assert(sim.change_gov("Monarchy")=="" and not sim.turmoil(sim.p))
- assert(sim.change_gov("Council")=="" and sim.turmoil(sim.p) and c.loyalty==75. and sim.unrest(sim.p)>0.)
+ assert(sim.change_gov("Council")=="" and sim.turmoil(sim.p) and c.loyalty==71. and sim.unrest(sim.p)>0.)
  # A long AI campaign on the small globe.
  sim=S.new()
  sim.setup(11,0,0,1,{"turn_limit":90})

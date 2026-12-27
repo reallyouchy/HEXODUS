@@ -21,7 +21,9 @@ static func factors(sim, c):
   var theirs = 0.0
   for id in c.faith: if id != c.owner: theirs = maxf(theirs, c.faith[id] / pop)
   out.append(["Shared faith" if ours >= theirs else "Foreign faith", clampf(2.0 * ours - 2.5 * theirs, -2.5, 2.0)])
- out.append(["Happiness", clampf((sim.society.happiness(sim, c) - 45) / 14.0, -3.0, 3.0)])
+ # Nothing weighs more than whether people are content.
+ var glad = sim.society.happiness(sim, c)
+ out.append(["Happiness" if glad >= 50 else "Unhappiness", clampf((glad - 50) / (14.0 if glad >= 50 else 6.0), -7.0, 3.0)])
  out.append(["Health", clampf((sim.health(c) - 45) / 30.0, -1.5, 1.5)])
  out.append(["Crime", -clampf(sim.society.crime(sim, c) / 18.0, 0.0, 4.0)])
  var steady = 0.0
@@ -68,7 +70,9 @@ static func play_round(sim, rng):
   if was >= REVOLT and l < REVOLT: sim.log_event(c.owner, "%s is on the edge of revolt" % c.name)
   var last = sim.towns(c.owner).size() < 2
   if l < UNREST and c.pop >= 3 and rebels(sim, c) == null and rng.randf() < 0.05 + (UNREST - l) * 0.004: rise(sim, c, rng)
-  if l <= 0.0 and not last and not sim.is_capital(c): secede(sim, c)
+  var gang = rebels(sim, c)
+  var held = sim.troops(c.owner).any(func(u): return u.at == c.at and sim.UNITS[u.kind][2] > 0)
+  if (l <= 0.0 or gang and not held and l < REVOLT and rng.randf() < 0.2) and not last and not sim.is_capital(c): secede(sim, c)
  for q in sim.posts.duplicate():
   if q.type == "Free" and not q.get("fallen", false): free_turn(sim, q)
   elif q.has("rebel") and not q.get("fallen", false): rebel_turn(sim, q, rng)
@@ -123,6 +127,7 @@ static func rebel_turn(sim, q, rng):
  else:
   c.hp = maxi(15, c.hp - 14)
   c.prod = int(c.prod * 0.8)
+  c.loyalty = maxf(0.0, c.get("loyalty", 100.0) - 3.0)
   sim.log_event(c.owner, "Rebels fought in the streets of %s" % c.name)
 
 static func end(sim, q):
@@ -148,7 +153,7 @@ static func secede(sim, c):
  for k in ["puppet", "razing", "fell", "revolt"]: c.erase(k)
  for u in sim.units:
   if u.supply == c.at: u.supply = -1
-  if u.has("trade") and c.at in [u.trade.get("to", -1), u.trade.get("from", -1)]: sim.Trade.cancel(sim, u, "the city broke away")
+  if u.has("trade") and u.trade.get("from", -1) == c.at: sim.Trade.cancel(sim, u, "the city broke away")
  # Troops caught inside are put out of the gates.
  for u in sim.units:
   if u.at != c.at: continue

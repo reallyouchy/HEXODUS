@@ -4,6 +4,7 @@ uniform sampler2D vapor : repeat_enable, filter_linear;
 uniform float night;
 uniform bool spray=false;
 uniform bool steam=false;
+uniform float soot=0.;
 void vertex(){
 	// Keep the local vertical aligned with gravity, rotate about it toward the viewer.
 	vec3 up=normalize(MODEL_MATRIX[1].xyz);
@@ -31,6 +32,8 @@ void fragment(){
 		ALBEDO=mix(vec3(.80,.85,.92),vec3(1.),smoothstep(.25,.65,puff+.25*(.5-off_/max(wide,.01))))*(1.-night*.55);
 		ALPHA=body*(1.-smoothstep(.55,.98,h))*smoothstep(.0,.03,h)*mix(.95,smoothstep(.18,.62,puff),open)*.92;
 	}
+	if(soot>0.){ALBEDO=mix(vec3(.23,.22,.22),vec3(.55,.56,.60),h)*(1.-night*.51);ALPHA=min(.92,plume*pow(1.-h,.7)*smoothstep(0.,.03,h)*smoothstep(-.1,.6,smoke)*1.1);}
+	ALPHA*=smoothstep(0.,.08,UV.x)*smoothstep(1.,.92,UV.x);
 	if(spray){
 		// The foot of the cloud hangs below the water, so it fades out before it gets there and shows no cut edge.
 		float droplets=texture(vapor,UV*vec2(2.3,1.4)+vec2(TIME*.072,TIME*.48)).r;

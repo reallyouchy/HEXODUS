@@ -5,6 +5,9 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, s
 uniform float foreign=0.;
 uniform vec3 sea_tone : source_color=vec3(.1,.2,.4);
 uniform vec3 shoal_tone : source_color=vec3(.2,.5,.5);
+uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
+// How milky, how much it shines where it breaks, how like a mirror, how dark.
+uniform vec4 brew=vec4(0.);
 uniform float night;
 uniform float moonlit=0.;
 uniform float reveal=0.;
@@ -127,7 +130,14 @@ void fragment(){
 	if(foreign>.5){
 		float light=dot(col,vec3(.3,.59,.11));
 		vec3 hue=mix(shoal_tone,sea_tone,smoothstep(.0,.16,depth));
-		col=mix(col,hue*(.45+2.2*light),.88*(1.-foam));
+		float deepest=dot(hue,vec3(.3,.59,.11));
+		// The water keeps the light and shade it has at home, and is as deep in colour.
+		hue=mix(vec3(deepest),hue,.92);
+		col=mix(col,max(hue,vec3(0.))*(.34+2.5*light),.86*(1.-foam*.9));
+		col=mix(col,mix(shoal_tone,vec3(.9),.45)*(.55+1.2*light),brew.x*.55*(1.-foam));
+		col*=1.-.6*brew.w*(1.-foam);
+		// Foam takes a breath of the colour of the air.
+		col=mix(col,col*mix(vec3(1.),shoal_tone/max(.05,dot(shoal_tone,vec3(.3,.59,.11))),.22),foam);
 	}
 	ALBEDO=col*(1.-.2*night);
 	ROUGHNESS=mix(mix(.13,.3,orbit),.7,foam);
@@ -147,5 +157,10 @@ void fragment(){
 	EMISSION+=vec3(.20,.27,.31)*mire*(.35+.65*smoothstep(-.1,.15,broad.x+fleck.y))*(1.-night)*.55;
 	float spark=smoothstep(.30,.46,fleck.x+fleck.y*.7)*near;
 	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.92+moonlit*.62)*(1.-storm)*(1.-foam);
+	if(foreign>.5){
+		EMISSION*=1.+1.6*brew.z;
+		ROUGHNESS=mix(ROUGHNESS,.06,brew.z*.7);
+		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*(.12+.95*night);
+	}
 	EMISSION*=.45+.55*visibility;
 }

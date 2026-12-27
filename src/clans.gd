@@ -41,6 +41,25 @@ const CLANS = [
  ["Stone kin", "Keepers", "They leave others alone until someone settles too near", 0.03, -25, "Archers", 1.2],
  ["Ash people", "Zealots", "They hate cities, and the larger the city the more they hate it", 0.18, 30, "Spearmen", 1.4]]
 
+## City states and clans of the later ages live at a star and not on a tile. They keep every rule of the others: a post of
+## theirs has a `star`, and its `at` is -1. Row for row the same as STATES and CLANS.
+const DOCKS = "Your craft mend at its docks"
+const STARS = [
+ ["Threeways", "Toll harbor", "+9 gold each turn", {"gold": 9}, "Warp frigate", "Dock rights", "bonus", DOCKS],
+ ["Lantern Rock", "Scholar harbor", "+9 science each turn", {"lore": 9}, "Warp frigate", "Dock rights", "bonus", DOCKS],
+ ["Oss Anchorage", "Shipwright harbor", "+1 component each turn", {"Components": 1}, "Warp frigate", "Dock rights", "bonus", DOCKS],
+ ["Quiet Harbor", "Pilgrim harbor", "+6 culture each turn", {"culture": 6}, "Warp frigate", "Dock rights", "bonus", DOCKS],
+ ["Mirrormoor", "Garden harbor", "+8 food each turn in your capital", {"food": 8}, "Warp frigate", "Dock rights", "bonus", DOCKS],
+ ["Tollgate", "Miner harbor", "+1 antimatter each turn", {"Antimatter": 1}, "Warp frigate", "Dock rights", "bonus", DOCKS],
+ ["Saint Ember", "Soldier harbor", "A warship sworn to you arrives every 18 turns", {"troops": 18}, "Warp frigate", "Dock rights", "bonus", DOCKS]]
+const STAR_CLANS = [
+ ["Red Wake", "Raiders", "They strike whoever looks weakest and respect only gold or force", 0.0, 12, "Void raider", 1.0],
+ ["Hollow Fleet", "Reavers", "They fall on the lanes between the worlds of one star", 0.0, 15, "Orbital interceptor", 1.0],
+ ["Rust Kings", "Sellswords", "They seldom raid. Their ships belong to whoever pays", 0.0, -10, "Void raider", 0.7],
+ ["Night Tithe", "Wanderers", "They raid deep, and honor a gift for a long time", 0.0, 5, "Void raider", 0.9],
+ ["Bone Sails", "Keepers", "They leave others alone until someone settles too near", 0.0, -25, "Void raider", 1.2],
+ ["Grinning Sun", "Zealots", "They hate settled worlds, and the larger the world the more they hate it", 0.0, 30, "Void raider", 1.4]]
+
 ## The order in which the city states are drawn for a world. Rapa Nui is always among them.
 static func draw(seed_):
  var rng = RandomNumberGenerator.new()
@@ -88,18 +107,23 @@ static func setup(sim, minors):
   sim.posts.append({"at": sim.world.starts[n + j], "type": "Envoy" if state else "Warden", "label": row[0], "id": n + j, "trait": bag[j] if state else j - states, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
 
 ## A free city is a town that broke away from its rulers.
+## Turns of peace that tribute buys, and how often it is taken in bad faith.
+const TRUCE = 10
+const TREACHERY = 0.35
 const FREE = ["Free city", "Free city", "It broke away from its rulers and joins whichever people's influence wins it over", 0.0, "Spearmen", "", 1.0]
 static func guise(post): return "Envoy" if post.type == "Free" else post.type
 static func row(post):
  if post.type == "Free": return FREE
- var list = STATES if post.type == "Envoy" else CLANS
+ var list = (STARS if post.has("star") else STATES) if post.type == "Envoy" else (STAR_CLANS if post.has("star") else CLANS)
  return list[clampi(post.get("trait", 0), 0, list.size() - 1)]
 
 ## A post that has been conquered keeps its place in the list so that every id still points where it did.
+## Whether a people has found this small power: it has seen the tile, or surveyed the star.
+static func found(sim, f, post): return sim.Starfolk.known(sim, f, post.name) if post.has("star") else f.seen.has(post.at)
 static func live(sim): return sim.posts.filter(func(q): return not q.get("fallen", false))
 
-static func unique(post): return STATES[post.get("trait", 0)][5] if post.type == "Envoy" else ""
-static func unique_kind(post): return STATES[post.get("trait", 0)][6]
+static func unique(post): return row(post)[5] if post.type == "Envoy" else ""
+static func unique_kind(post): return row(post)[6]
 
 ## The city state that teaches this unit, structure, infrastructure or bonus, or -1.
 static var teachers = {}
@@ -110,7 +134,7 @@ static func teacher(k):
 
 ## Only the suzerain of a living city state has its gift. Whoever conquers it gets the walls and nothing else.
 static func granted(sim, f, k):
- for q in sim.posts: if q.type == "Envoy" and q.get("overlord", -1) == f.id and not q.get("fallen", false) and STATES[q.get("trait", 0)][5] == k: return true
+ for q in sim.posts: if q.type == "Envoy" and q.get("overlord", -1) == f.id and not q.get("fallen", false) and row(q)[5] == k: return true
  return false
 
 static func calling(post): return row(post)[1]
@@ -130,12 +154,23 @@ static func price(sim, f, post):
 ## The best soldier the small power can field in this age.
 static func soldier(sim, f, post):
  var r = row(post)
- if f.age < 5: return r[4] if post.type in ["Envoy", "Free"] else r[5]
+ if post.has("star"): return r[4] if post.type == "Envoy" else r[5]
+ if post.type == "Warden": return sim.Instead.of_camp(post.get("trait", 0))
+ if f.age < 5: return r[4]
  var best = "Spearmen"
  for k in sim.UNITS:
   var u = sim.UNITS[k]
-  if u[7] == "Land" and not sim.Faiths.UNITS.has(k) and teacher(k) < 0 and u[2] > sim.UNITS[best][2] and sim.has(u[0], f): best = k
+  if u[7] == "Land" and sim.Instead.common(sim, k) and u[2] > sim.UNITS[best][2] and sim.has(u[0], f): best = k
  return best
+
+## A camp's own company under your banner. Ships need water beside a town, or they march as ambushers.
+static func lend(sim, f, kind, at):
+ if sim.UNITS[kind][7] == "Sea" and not sim.world.waterway(at):
+  var ports = sim.towns(f.id).filter(func(c): return sim.shore(c) >= 0)
+  if ports: at = sim.shore(ports[0])
+  else: kind = "Ambushers"
+ var u = sim.spawn(f.id, kind, sim.Siege.berth(sim, f.id, kind, at))
+ return sim.Instead.seasoned(sim, u, f) if sim.Instead.camp_unit(kind) else u
 
 ## What can be asked of a small power now: [name, note, reason it is refused or ""].
 static func choices(sim, f, post):
@@ -146,7 +181,7 @@ static func choices(sim, f, post):
  var why = ""
  if not sim.has("Currency", f): why = "Needs Currency"
  elif gold < cost: why = "Needs %d gold" % cost
- elif sim.turn - post.get("hired", -99) < 8: why = "Their companies are away"
+ elif sim.turn - post.get("hired", -99) < 8: why = "All out on hire"
  elif post.type == "Envoy" and f.opinion[id] < 5: why = "Needs 5 relations"
  out.append(["Hire mercenaries", "%d gold   ·   %s" % [cost, soldier(sim, f, post)], why])
  if post.type == "Free":
@@ -162,7 +197,9 @@ static func choices(sim, f, post):
   out.append(["Become suzerain", "40 gold   ·   Ally, sight and " + unique(post), why])
  else:
   var truce = post.truce.get(f.id, -1) - sim.turn
-  out.append(["Pay tribute", "%d gold   ·   20 turns of peace" % (6 + 3 * f.age), "Peace for %d turns" % truce if truce > 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
+  var coin = sim.has("Currency", f)
+  var goods = sim.Hordes.goods(f)
+  out.append(["Pay tribute", "%s   ·   10 turns of truce, if they keep their word" % ("%d gold" % (6 + 3 * f.age) if coin else sim.Hordes.due(f, goods)), "Peace for %d turns" % truce if truce > 0 else (("" if goods else "You have no good to spare") if not coin else ("Needs %d gold" % (6 + 3 * f.age) if gold < 6 + 3 * f.age else ""))])
   var foe = rival(sim, f, post)
   out.append(["Incite raid", "%d gold   ·   against %s" % [cost + 5, sim.label(foe) if foe >= 0 else "nobody near"], "No rival within reach" if foe < 0 else ("Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % (cost + 5) if gold < cost + 5 else ""))])
   out.append(["Settle the clan", "50 relations   ·   they found a city state", "" if f.opinion[id] >= 50 else "Needs 50 relations"])
@@ -174,6 +211,7 @@ static func id_of(f): return f.id
 static func court_price(f): return 25 + 10 * f.age
 
 static func rival(sim, f, post):
+ if post.has("star"): return sim.Starfolk.quarry(sim, f)
  var best = -1
  var near = 14.0
  for c in sim.cities:
@@ -195,13 +233,18 @@ static func act(sim, f, post, k):
    sim.log_event(f.id, "Your gifts were shared out in the squares of %s" % post.label)
   "Hire mercenaries":
    f.stock.Gold -= cost
+   if post.has("star"):
+    sim.Starfolk.enlist(sim, f, post)
+    post.hired = sim.turn
+    f.opinion[post.id] += 3
+    return ""
    var at = sim.towns(f.id)[0].at if sim.towns(f.id) else sim.p.home
    var kind = soldier(sim, f, post)
    if sim.UNITS[kind][7] == "Sea" and not sim.world.waterway(at):
     var wet = sim.world.tiles[at].adj.filter(func(a): return sim.world.waterway(a) and sim.unit_at(a) == null)
     if wet: at = wet[0]
     else: kind = "Spearmen"
-   var u = sim.spawn(f.id, kind, at)
+   var u = lend(sim, f, kind, at)
    u.xp = 2
    u.mercenary = post.label
    post.hired = sim.turn
@@ -211,18 +254,36 @@ static func act(sim, f, post, k):
    f.stock.Gold -= 40
    swear(sim, f, post)
   "Pay tribute":
-   f.stock.Gold -= 6 + 3 * f.age
-   post.truce[f.id] = sim.turn + 20
+   if sim.has("Currency", f): f.stock.Gold -= 6 + 3 * f.age
+   else: sim.Hordes.hand_over(sim, f)
+   post.truce[f.id] = sim.turn + TRUCE
+   # Some take the tribute with their fingers crossed. Nothing shows it beforehand.
+   var rng = RandomNumberGenerator.new()
+   rng.seed = hash([sim.world.world_seed, sim.turn, post.id, f.id, "tribute"])
+   if not post.has("scheme"): post.scheme = {}
+   post.scheme.erase(f.id)
+   if rng.randf() < TREACHERY: post.scheme[f.id] = sim.turn + rng.randi_range(3, 8)
    f.opinion[post.id] += 6
   "Incite raid":
    post.target = rival(sim, f, post)
    f.stock.Gold -= cost + 5
+   if post.has("star"):
+    sim.Starfolk.row(sim, post.name).prey = post.target
+    sim.log_event(f.id, "The %s set out against %s" % [post.label, sim.label(post.target)])
+    return ""
    raid(sim, post, true)
   "Settle the clan": settle(sim, f, post)
  return ""
 
 ## A clan won over by friendship lays down its spears and becomes a city state.
 static func settle(sim, f, post):
+ if post.has("star"):
+  sim.Starfolk.settle(sim, post)
+  post.type = "Envoy"
+  post.overlord = -1
+  f.war.erase(post.id)
+  swear(sim, f, post)
+  return
  var used = sim.posts.filter(func(q): return q.type == "Envoy").map(func(q): return q.get("trait", 0))
  var open = range(STATES.size()).filter(func(j): return j not in used)
  var old = post.label
@@ -241,7 +302,7 @@ static func swear(sim, f, post):
   sim.log_event(old, "%s now looks to %s as suzerain" % [post.label, sim.label(f.id)])
  post.overlord = f.id
  if post.id not in f.allies: f.allies.append(post.id)
- sim.log_event(f.id, "You are suzerain of %s   ·   %s: %s   ·   %s" % [post.label, unique(post), STATES[post.trait][7], Gifts.words("STATES", STATES[post.trait][0])])
+ sim.log_event(f.id, "You are suzerain of %s   ·   %s: %s   ·   %s" % [post.label, unique(post), row(post)[7], row(post)[2] if post.has("star") else Gifts.words("STATES", STATES[post.trait][0])])
  Gifts.forget()
  Gifts.event(sim, f, "vassal")
 
@@ -251,19 +312,32 @@ static func release(sim, post):
  post.overlord = -1
 
 ## Their walls and spears, which grow with the age of the attacker.
-static func guard(f, post): return (16.0 + 7.0 * f.age if post.type in ["Envoy", "Free"] else 10.0 + 4.0 * f.age) + 0.1 * post.hp
+static func guard(f, post): return 80.0 + 0.4 * post.hp if post.has("star") else (16.0 + 7.0 * f.age if post.type in ["Envoy", "Free"] else 10.0 + 4.0 * f.age) + 0.1 * post.hp
+
+## A blow against a small power: [damage dealt, damage taken].
+static func brunt(sim, u, post):
+ var might = maxf(1.0, sim.power(u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
+ var wall = guard(sim.players[u.owner], post)
+ var close = sim.world.near(u.at, post.at) < 1.5 and sim.Warfare.exposed(sim, u)
+ return [clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100), clampi(roundi(30.0 * wall / might), 5, 55) if close else 0]
 
 ## Troops, ships, guns and aircraft strike a city state or a camp. Only troops at the gates can take it.
 static func assault(sim, u, post):
  var f = sim.players[u.owner]
- var might = maxf(1.0, sim.power(u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
- var wall = guard(f, post)
+ var due_ = brunt(sim, u, post)
  var close = sim.world.near(u.at, post.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
  u.mp = 0
  u.xp += 2
- if close: u.hp -= clampi(roundi((20.0 if sim.UNITS[u.kind][3] > 1 else 30.0) * wall / might), 5, 55)
- var hurt = clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100)
- post.hp -= hurt
+ u.hp -= due_[1]
+ var hurt = due_[0]
+ # Its walls take their share first, like those of any city.
+ var c = seat(sim, post)
+ if c:
+  var split = sim.Siege.batter(sim, c, hurt, u.kind)
+  c.armor = maxi(0, sim.armor_of(c) - split[0])
+  post.hp -= split[1]
+  c.hp = maxi(1, post.hp)
+ else: post.hp -= hurt
  sim.log_event(f.id, "%s dealt %d damage to %s" % [sim.unit_name(u), hurt, post.label])
  if post.hp <= 0 and not (close and (sim.storms(u.kind) or post.type == "Warden")):
   post.hp = 1
@@ -275,6 +349,38 @@ static func assault(sim, u, post):
  if sim.UNITS[u.kind][7] == "Missile": sim.units.erase(u)
  sim.bury()
  return ""
+
+# ---- a city state is a people of one city
+## Its own town: residents, land, buildings and walls that grow with the world's age as anyone's would.
+const RAISED = [["Granary", 2], ["Monument", 2], ["Barracks", 4], ["City walls", 4], ["Market", 4], ["Library", 4], ["Temple", 4], ["Workshop", 5], ["Garden", 5], ["Bathhouse", 5], ["Aqueduct", 5], ["Bank", 8], ["School", 8], ["University", 8], ["Hospital", 9], ["Factory", 10], ["Research lab", 11]]
+static func seat(sim, post):
+ if post.type != "Envoy" or post.has("star") or post.at < 0 or post.get("fallen", false): return null
+ if not post.has("city"):
+  var age = sim.Hordes.times(sim)
+  var n = 2 + age * 2
+  post.city = {"at": post.at, "owner": post.id, "name": post.label, "pop": n, "people": float(n), "census": n, "food": 2, "desks": {}, "prod": 0, "job": "", "built": RAISED.filter(func(r): return r[1] < age).map(func(r): return r[0]), "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": sim.turn, "loyalty": 100.0, "urban": []}
+  post.city.land = Array(sim.world.patch(post.at, 1))
+ return post.city
+
+static func prosper(sim, post):
+ var c = seat(sim, post)
+ if c == null: return
+ var age = sim.Hordes.times(sim)
+ var top = 5.0 + 2.4 * age + (4.0 if "Aqueduct" in c.built else 0.0)
+ c.people = minf(top, c.people * (1.0 + 0.028 * (1.0 - c.people / (top + 4.0))))
+ c.pop = maxi(1, roundi(c.people))
+ c.census = c.pop
+ if (sim.turn + post.id) % 9 == 0:
+  for r in RAISED:
+   if r[1] > age or r[0] in c.built: continue
+   c.built.append(r[0])
+   if r[0] == "City walls": c.wall = sim.era_of(age)
+   break
+ if "City walls" in c.built and sim.turn % 12 == post.id % 12: c.wall = sim.era_of(age)
+ # Its people push the border out by the same rules as everyone's, though never as far as an empire's capital.
+ if c.land.size() < 26: sim.grow_border(c, sim.border_rate(c) * 0.8)
+ c.armor = mini(sim.armor_max(c), sim.armor_of(c) + maxi(5, int(sim.armor_max(c) * 0.1)))
+ c.hp = post.hp
 
 static func disperse(sim, f, post):
  if post.has("rebel"):
@@ -313,9 +419,20 @@ static func conquer(sim, f, post):
   if other.id != f.id: sim.remember(other, f.id, 6.0, "%s conquered %s" % [sim.label(f.id), post.label])
   sim.log_event(other.id, "%s conquered %s   ·   its gift, %s, is lost" % [sim.label(f.id), post.label, unique(post)])
  for u in sim.units: if u.has("trade") and u.trade.get("to", -1) == at: sim.Trade.cancel(sim, u, "the city fell")
+ var had = post.get("city", {})
  post.at = -1
  var c = {"at": at, "owner": f.id, "name": post.label, "pop": 3, "people": 3.0, "census": 3, "food": 2, "desks": {}, "prod": 0, "job": "", "built": ["City walls"], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 50, "locked": [], "born": sim.turn}
  sim.world.tiles[at].improvement = ""
+ # What it was before stays: its people, those who did not flee, its land and most of what it built.
+ if had:
+  c.pop = maxi(1, int(had.pop * 0.6))
+  c.people = float(c.pop)
+  c.census = c.pop
+  c.built = had.built.duplicate()
+  c.wall = had.get("wall", 1)
+  c.armor = 0
+  c.land = had.land.duplicate()
+  post.erase("city")
  sim.cities.append(c)
  f.captures = f.get("captures", 0) + 1
  sim.claim_land()
@@ -340,7 +457,8 @@ static func raid(sim, post, hired = false):
   if d > (16.0 if hired else 9.0) or (hired and c.owner != post.target): continue
   var f = sim.players[c.owner]
   if not hired:
-   if post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4] or Gifts.can(sim, f, "clans"): continue
+   if c.owner >= sim.humans and (sim.turn + c.owner) % maxi(1, 2 * clampi(sim.options.difficulty, 0, 3)) != 0: continue
+   if sim.turn - f.get("emptied", -99) < 30 or post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4] or Gifts.can(sim, f, "clans"): continue
    if r[1] == "Reavers" and not sim.world.tiles[c.at].adj.any(func(a): return sim.world.waterway(a)): continue
    if r[1] == "Keepers" and d > 4.5: continue
   var score = -d + (c.pop if r[1] == "Zealots" else -0.5 * c.pop) - f.opinion[post.id] * 0.1
@@ -372,24 +490,41 @@ static func income(sim, f):
   var rank = standing(sim, f, post)
   if rank == 0: continue
   var share = 0.5 * rank
-  var y = STATES[post.get("trait", 0)][3]
+  var y = row(post)[3]
+  # Goods that cannot be halved come to a friend every other turn.
+  for k in ["Components", "Antimatter"]: if y.has(k) and (rank == 2 or sim.turn % 2): sim.gain(f, k, y[k])
   f.stock.Gold += int(y.get("gold", 0) * share)
   sim.honor(f, y.get("culture", 0) * share)
   f.knowledge += int(ceil(y.get("lore", 0) * share))
   if capital:
    sim.feed(capital, y.get("food", 0) * share)
    if capital.job: capital.prod += int(y.get("industry", 0) * share)
-   if rank == 2 and y.has("troops") and sim.turn % int(y.troops) == 0:
+   if rank == 2 and y.has("troops") and post.has("star") and sim.turn % int(y.troops) == 0: sim.Starfolk.enlist(sim, f, post)
+   elif rank == 2 and y.has("troops") and sim.turn % int(y.troops) == 0:
     sim.spawn(f.id, soldier(sim, f, post), sim.Siege.berth(sim, f.id, "Spearmen", capital.at))
     sim.log_event(f.id, "%s sends you soldiers" % post.label)
+
+## The turn has come on which a clan meant to break its word.
+static func betray(sim, post):
+ for id in post.get("scheme", {}).keys():
+  if sim.turn < post.scheme[id]: continue
+  post.scheme.erase(id)
+  if post.type != "Warden" or post.truce.get(id, -1) <= sim.turn: continue
+  post.truce.erase(id)
+  # They must dislike their victim again, or their raiders would still pass by.
+  sim.players[id].opinion[post.id] = mini(sim.players[id].opinion[post.id], row(post)[4] - 1)
+  if post.has("star"): sim.Starfolk.row(sim, post.name).prey = id
+  sim.log_event(id, "The %s took your tribute and broke the truce" % post.label)
 
 static func play_round(sim, rng):
  for post in sim.posts:
   if not post.has("truce") or post.get("fallen", false): continue
+  betray(sim, post)
   if post.type == "Free" or post.has("rebel"):
    defend(sim, post)
    continue
   post.hp = mini(100, post.hp + 3)
+  prosper(sim, post)
   defend(sim, post)
   if post.type == "Envoy":
    var lord = post.get("overlord", -1)
@@ -399,17 +534,22 @@ static func play_round(sim, rng):
      sim.log_event(lord, "%s no longer calls you suzerain" % post.label)
      release(sim, post)
    continue
+  # Corsairs raid with ships of their own: see starfolk.gd.
+  if post.has("star"): continue
   var r = row(post)
   if sim.turn > 14 and rng.randf() < r[3] * [0.5, 1.0, 1.3, 1.6][clampi(sim.options.difficulty, 0, 3)]: raid(sim, post)
   if r[1] == "Wanderers" and sim.turn % 15 == 0: wander(sim, post, 7.0)
 
 ## City states and camps shoot back at whoever makes war on them.
 static func defend(sim, post):
+ if post.has("star"): return
  for u in sim.units:
   var f = sim.players[u.owner]
   if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44: continue
-  var hurt = (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
+  var c = seat(sim, post)
+  var hurt = sim.town_blow(c, u) if c and sim.armor_of(c) > 0 else (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
   u.hp -= hurt
+  sim.clashed(u.owner, post.at, u.at, -1, "Archers" if f.age < 7 else ("Musketeers" if f.age < 10 else "Artillery"), "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt])
   sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt], u.at)
   sim.bury()
   return
@@ -419,7 +559,7 @@ static func defend(sim, post):
 const REWARD = 20
 const Gifts = preload("res://src/gifts.gd")
 const DEEDS = {"ports": "Hold %d coastal cities", "routes": "Keep %d trade routes running", "wins": "Win %d battles in all", "farms": "Work %d farms", "wild": "Keep %d wooded tiles untouched", "boats": "Work %d fishing boats", "hills": "Hold %d hills or mountains", "pop": "Grow a city to %d residents", "works": "Keep %d great works", "ships": "Put %d ships to sea",
- "mines": "Work %d mines", "camp": "Break %d barbarian camps in all", "influence": "Reach %d influence", "music": "Keep %d pieces of music, or welcome a great artist", "gold": "Hold %d gold in your stores", "peace": "Be at peace for %d turns", "copies": "Have a %s in %d cities"}
+ "mines": "Work %d mines", "camp": "Break %d barbarian camps in all", "influence": "Reach %d influence", "music": "Keep %d pieces of music, or welcome a great artist", "gold": "Hold %d gold in your stores", "starroutes": "Keep %d trade routes running among the stars", "raiders": "Destroy %d corsair ships in all", "stars": "Hold %d star systems", "heights": "Raise %d wonders in space", "charts": "Survey %d star systems", "gates": "Raise %d star gates", "peace": "Be at peace for %d turns", "copies": "Have a %s in %d cities"}
 static func tally(sim, f, k):
  var towns = sim.towns(f.id)
  var land = func(ok): return towns.reduce(func(n, c): return n + sim.territory(c).filter(func(i): return ok.call(sim.world.tiles[i])).size(), 0)
@@ -439,9 +579,17 @@ static func tally(sim, f, k):
   "camp": return f.get("camps", 0)
   "influence": return int(sim.influence(f))
   "gold": return int(f.stock.Gold)
- return 0
+ return sim.Starfolk.count(sim, f, k) if k in ASKS else 0
+
+## What the harbors among the stars ask for: [title, how much more than you have, their words].
+const ASKS = {"starroutes": ["Open lanes", 1, "Ships that call only once are strangers. Send one that comes back."], "raiders": ["Quiet the lanes", 1, "Somebody is burning our freighters. We would like them to stop."], "stars": ["Neighbors", 2, "It is dark out here. Light a few windows."], "heights": ["Something to look at", 1, "Pilots talk of great works. Give them one to talk about."], "charts": ["Better charts", 12, "Half our maps end in guesses. Finish them."], "gates": ["A door", 1, "The old captains hate gates. Everyone else wants one."]}
+static func ask_star(sim, f, post):
+ var k = ASKS.keys()[absi(hash([sim.world.world_seed, post.id, f.id, sim.turn])) % ASKS.size()]
+ var n = tally(sim, f, k) + ASKS[k][1]
+ return {"until": sim.turn + 45, "fresh": true, "love": 25, "gift": "gold 20", "said": ASKS[k][2], "kind": "tally", "arg": k, "count": n, "deed": DEEDS[k] % n, "text": "%s   ·   %s" % [ASKS[k][0], DEEDS[k] % n]}
 
 static func ask(sim, f, post):
+ if post.has("star"): return ask_star(sim, f, post)
  var name = STATES[post.get("trait", 0)][0]
  var row = Gifts.Data.FAVORS[name]
  var rounds = post.get("rounds", {}).get(f.id, 0)
@@ -507,7 +655,7 @@ static func quest(post, id): return post.get("quests", {}).get(id)
 static func quests(sim, f):
  if not sim.towns(f.id): return
  for post in sim.posts:
-  if post.type != "Envoy" or post.get("fallen", false) or not f.seen.has(post.at) or post.id in f.war: continue
+  if post.type != "Envoy" or post.get("fallen", false) or not found(sim, f, post) or post.id in f.war: continue
   if not post.has("quests"): post.quests = {}
   var q = post.quests.get(f.id)
   if q == null or q.has("rest"):
@@ -528,11 +676,11 @@ static func quests(sim, f):
 ## Computer peoples court the small powers they can reach.
 static func ai(sim, f):
  if (sim.turn + f.id) % 6 or not sim.has("Currency", f) or f.stock.Gold < 30: return
- var near = live(sim).filter(func(q): return q.at in f.seen and q.id not in f.war)
+ var near = live(sim).filter(func(q): return found(sim, f, q) and q.id not in f.war)
  if near.is_empty(): return
  var post = near[(sim.turn / 6 + f.id) % near.size()]
  # A camp that keeps raiding is worth marching on once there are troops to spare.
- if post.type == "Warden" and f.opinion[post.id] < 5 and post.truce.get(f.id, -1) < sim.turn and f.war.is_empty() and sim.towns(f.id).any(func(c): return sim.world.near(c.at, post.at) < 6.0) and sim.troops(f.id).filter(func(u): return u.kind not in sim.CIVIL).size() >= 4:
+ if post.type == "Warden" and not post.has("star") and f.opinion[post.id] < 5 and post.truce.get(f.id, -1) < sim.turn and f.war.is_empty() and sim.towns(f.id).any(func(c): return sim.world.near(c.at, post.at) < 6.0) and sim.troops(f.id).filter(func(u): return u.kind not in sim.CIVIL).size() >= 4:
   sim.diplomacy(post.id, "Declare war")
   return
  for k in ["Win hearts", "Become suzerain", "Pay tribute" if f.stock.Gold < 90 else "Hire mercenaries"]:

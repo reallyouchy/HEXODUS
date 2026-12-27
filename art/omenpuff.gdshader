@@ -21,7 +21,8 @@ void fragment(){
 	float m=texture(vapor,UV*1.3+vec2(seed*5.,seed)-TIME*vec2(.02,.05)).r;
 	float body=n*.65+m*.35;
 	float d=length(p)+(body-.5)*.85;
-	float a=1.-smoothstep(.35,.98,d);
+	// Whatever the lumps do, nothing is left where the square it is drawn on ends.
+	float a=(1.-smoothstep(.35,.98,d))*(1.-smoothstep(.72,1.,length(p)));
 	vec3 col=COLOR.rgb;
 	vec3 shine=vec3(0.);
 	// A billow is a ball of cloud: its face turns with the lumps on it, so the sun finds one side and not the other.

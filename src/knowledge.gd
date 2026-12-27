@@ -27,40 +27,47 @@ func _init():
   order.append(name)
  plan()
 
+## What a discovery is called now, whether it was renamed or became part of a neighbour.
+static func now_called(old):
+ var name = Data.LEGACY.get(old, old)
+ return Data.MERGED.get(name, name)
+
 func migrate(f):
  var known = []
+ var joined = []
  for old in f.tech:
   var name = Data.LEGACY.get(old, old)
-  if nodes.has(name) and name not in known: known.append(name)
+  if Data.MERGED.has(name): joined.append(Data.MERGED[name])
+  elif nodes.has(name) and name not in known: known.append(name)
 	# Restore the primary path so previously learned discoveries remain connected.
  for i in range(order.size() - 1, -1, -1):
   var name = order[i]
   if name in known and nodes[name].needs:
    var parent = nodes[name].needs[0]
    if parent not in known: known.append(parent)
+ # A discovery that took in one already known is known too, or half learned while it still asks for others.
+ var half = []
+ for name in order:
+  if name not in joined or name in known: continue
+  if nodes[name].needs.all(func(k): return k in known): known.append(name)
+  else: half.append(name)
  f.tech = known
  for field in ["wait", "progress", "study"]:
   var values = {}
   for old in f.get(field, {}):
-   var key = Data.LEGACY.get(old, old)
+   var key = now_called(old)
    if nodes.has(key) and key not in known:
     values[key] = max(values.get(key, 0), f[field][old])
   f[field] = values
- f.target = Data.LEGACY.get(f.target, f.target)
+ for name in half: f.progress[name] = maxf(3.0, f.progress.get(name, 0.0))
+ f.target = now_called(f.target)
  if not nodes.has(f.target) or f.target in known or not nodes[f.target].needs.all(func(k): return k in known):
   f.target = order.filter(func(k): return k not in known and nodes[k].needs.all(func(v): return v in known)).front() if known.size() < order.size() else ""
 
 ## Practice asked before a discovery can be studied. Stores of goods are never asked for.
 func plan():
- for name in order:
-  var n = nodes[name]
-  var ways = []
-  for way in n.ways:
-   var keep = way.filter(func(c): return not c.begins_with("s:"))
-   if keep: ways.append(keep)
-  if FIXED.has(name): ways = FIXED[name].duplicate(true)
-  elif not ways: ways = [["p:%d" % maxi(1, n.age * 2)]]
-  reqs[name] = ways
+ # Earlier discoveries are all that a new one asks for.
+ for name in order: reqs[name] = []
 
 func work(name):
  var a = nodes[name].age
@@ -88,7 +95,7 @@ func describe(clause):
   "s": return "Hold %d %s" % [n, p[1]]
   "r": return p[1] + " within reach"
   "t": return p[1] + " within reach"
-  "a": return {"forage": "Hunt or gather where there is food", "kill": "Bring down a wild animal", "shore": "Hunt or gather by a river, a wetland or the coast", "gather": "Gather", "hunt": "Hunt", "build": "Complete builds", "harvest": "Harvest", "worship": "Worship", "sow": "Sow fields", "farm": "Improve fields", "battle": "Fight battles", "voyage": "Make sea voyages", "trade": "Trade along routes"}.get(p[1], p[1].capitalize()) + (" once" if n == 1 else " %d times" % n)
+  "a": return {"forage": "Hunt or gather where there is food", "kill": "Bring down a wild animal", "shore": "Hunt or gather by a river, a wetland or the coast", "gather": "Gather", "hunt": "Hunt", "build": "Complete builds", "worship": "Worship", "farm": "Improve fields", "battle": "Fight battles", "voyage": "Make sea voyages", "trade": "Trade along routes"}.get(p[1], p[1].capitalize()) + (" once" if n == 1 else " %d times" % n)
   "p": return "1 resident" if n == 1 else "%d residents" % n
   "n": return "%d settlement%s" % [n, "" if n == 1 else "s"]
   "g": return "A settlement of stage %d" % n
@@ -164,9 +171,29 @@ func teachers(sim, f, name):
   if id < sim.players.size() and name in sim.players[id].tech: out.append(id)
  return out
 
-## [ready to learn, prerequisites met, requirement met]
+## No people runs two ages ahead of itself: a discovery opens only once everything from the age before the last is known.
+var gates = {}
+## The first age this people has not finished.
+func unfinished(f):
+ var known = gates.get(f.id)
+ if known and known[0] == f.tech.size() and known[1] == f.tech.back(): return known[2]
+ var left = {}
+ for name in order: if name not in f.tech: left[nodes[name].age] = true
+ var first = 0
+ while first <= nodes[order[-1]].age and not left.has(first): first += 1
+ gates[f.id] = [f.tech.size(), f.tech.back() if f.tech else null, first]
+ return first
+func open(f, name): return nodes[name].age - 2 < unfinished(f)
+## The age that has to be finished before this one opens, or -1 for the first two.
+func gate_age(name): return nodes[name].age - 2 if nodes[name].age >= 2 else -1
+## [known, all] of an age.
+func tally(f, age):
+ var all = order.filter(func(k): return nodes[k].age == age)
+ return [all.filter(func(k): return k in f.tech).size(), all.size()]
+
+## [ready to learn, prerequisites met and the age open, requirement met]
 func status(sim, f, name, ctx):
- var pre = nodes[name].needs.all(func(x): return x in f.tech)
+ var pre = open(f, name) and nodes[name].needs.all(func(x): return x in f.tech)
  var req = requirement_met(sim, f, ctx, name)
  return [pre and req and name not in f.tech, pre, req]
 
@@ -179,10 +206,12 @@ func requirement_met(sim, f, ctx, name):
 
 func cost_text(name): return "%d science" % price(name)
 
-## What a discovery costs in science, and nothing else. Early ones take a small band a turn or two; the last
-## ones ask a great nation's whole output for several turns.
-const EARLY = {"Hunting & Gathering": 2, "Stone Tools": 3, "Fire": 4}
-const STEP = [4, 7, 14, 28, 52, 92, 150, 240, 380, 560, 900, 1700, 3000, 4800, 7500]
+## What a discovery costs in science, and nothing else. A capable people spends most of an age's years on that age.
+const EARLY = {"Hunting & Gathering": 3, "Stone Tools": 4, "Fire": 5}
+const STEP = [5, 11, 20, 45, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000]
+## However rich in schools a people is, a discovery of each age takes at least this many turns.
+const LEAST = [2, 3, 4, 4, 4, 5, 5, 6, 5, 5, 4, 4, 4, 5, 6]
+func least(sim, name): return maxf(1.0, LEAST[clampi(nodes[name].age, 0, LEAST.size() - 1)] / float(sim.speed)) if not EARLY.has(name) else 1.0
 func price(name):
  if EARLY.has(name): return EARLY[name]
  var n = nodes[name]
@@ -200,7 +229,9 @@ func output(sim, f):
 ## How much of it is done, from 0 to 1. What neighbours teach counts too.
 func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / price(name) + f.get("progress", {}).get(name, 0.0) / 6.0, 0.0, 1.0)
 func begun(f, name): return f.get("study", {}).has(name)
-func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / output(sim, f) - 0.001))
+func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / pace(sim, f, name) - 0.001))
+## The science that can go into it in one turn.
+func pace(sim, f, name): return minf(output(sim, f), price(name) / least(sim, name))
 
 ## Open the books on a discovery. What has been learned of it is kept, however often the goal changes.
 func begin(_sim, f, name):
@@ -228,7 +259,7 @@ func share(f, name, n, teacher):
 
 ## How near the next gift is, from 0 to 1.
 func contact(f, name): return clampf(f.get("contact", {}).get(name, 0.0) / FULL, 0.0, 1.0)
-func share_of(sim, f, name): return output(sim, f) / price(name) * 100.0
+func share_of(sim, f, name): return pace(sim, f, name) / price(name) * 100.0
 
 func grant(f, name):
  if name in f.tech: return
@@ -244,13 +275,17 @@ func advance(sim, f):
  if not f.has("study"): f.study = {}
  var found = []
  for k in f.progress.keys():
-  if k not in f.tech and f.progress[k] >= 6.0 and nodes.has(k) and nodes[k].needs.all(func(x): return x in f.tech):
+  if k not in f.tech and f.progress[k] >= 6.0 and nodes.has(k) and open(f, k) and nodes[k].needs.all(func(x): return x in f.tech):
    grant(f, k)
    found.append(k)
  for name in order:
   if name in f.tech or begun(f, name): continue
   if nodes[name].needs.all(func(x): return x in f.tech) and not requirement_met(sim, f, ctx, name): f.wait[name] = f.wait.get(name, 0) + 1
  var goal = f.get("target", "")
+ # A campaign from before the ages had gates may be in the middle of something that is closed now. It waits its turn.
+ if nodes.has(goal) and goal not in f.tech and not open(f, goal) and begun(f, goal):
+  goal = suggest(sim, f)
+  f.target = goal
  if f.id >= sim.humans and not (begun(f, goal) and goal not in f.tech):
   goal = ""
   var best = INF
@@ -265,91 +300,70 @@ func advance(sim, f):
  if not begun(f, goal):
   if not status(sim, f, goal, ctx)[0]: return found
   begin(sim, f, goal)
- # Science left over from one discovery goes to the next.
- f.study[goal] += output(sim, f) + f.get("knowledge", 0.0)
- f.knowledge = 0.0
+ # What scholars cannot use at once goes over to the next turn, up to a turn's worth.
+ var pool = output(sim, f) + f.get("knowledge", 0.0)
+ var used = minf(pool, price(goal) / least(sim, goal))
+ f.study[goal] += used
+ f.knowledge = minf(output(sim, f), pool - used)
  if done(f, goal) >= 0.999:
-  f.knowledge = minf(output(sim, f), maxf(0.0, f.study[goal] + f.get("progress", {}).get(goal, 0.0) / 6.0 * price(goal) - price(goal)))
   grant(f, goal)
   found.append(goal)
  return found
 
-## The whole forest, from the first hunt to the last star. Same-age requirements move the child right,
-## while only the primary parent determines its vertical position.
+## The whole tree on one page, as a dendrogram. Every card hangs on its first requirement. Each branch that ends has a
+## row of its own, a card that several branches part from stands in the middle of them, and rows and columns are evenly
+## spaced. So a line is straight until branches part, and no two lines cross.
+const CARD = 52.0
 const COLUMN = 184.0
-const ROW = 120.0
-const GAP = 36.0
+const ROW = 90.0
+const TOP = 26.0
+var chart = {}
 
-func earlier(a, b):
- var x = nodes[a]
- var y = nodes[b]
- if x.branch != y.branch: return x.branch == "Science"
- if x.age != y.age: return x.age < y.age
- return a.naturalnocasecmp_to(b) < 0
-
-## Branches side by side, each moved down until it clears the ones above it in every column they share.
-func pack(names, from, kids, column):
- var out = {"rows": {}, "low": {}, "high": {}, "heads": []}
- for name in names:
-  var one = pack(kids[name], column[name], kids, column)
-  var y = (one.heads[0] + one.heads[-1]) * 0.5 if one.heads else 0.0
-  one.rows[name] = y
-  # The line that leads to it takes room as well.
-  for c in range(from + 1, column[name] + 1):
-   one.low[c] = y
-   one.high[c] = y
-  var shift = 0.0 if out.heads.is_empty() else -INF
-  for c in one.low: if out.high.has(c): shift = maxf(shift, out.high[c] + 1.0 - one.low[c])
-  if shift == -INF: shift = 0.0
-  for n in one.rows: out.rows[n] = one.rows[n] + shift
-  for c in one.low:
-   out.low[c] = minf(out.low.get(c, INF), one.low[c] + shift)
-   out.high[c] = maxf(out.high.get(c, -INF), one.high[c] + shift)
-  out.heads.append(y + shift)
- return out
-
-func layout(_known = []):
- var kids = {}
- var roots = []
- var sub = {}
- var widths = {}
- for name in order:
-  var n = nodes[name]
-  var parent = n.needs[0] if n.needs else ""
-  kids[name] = []
-  if kids.has(parent): kids[parent].append(name)
-  else: roots.append(name)
-  var depth = 0
-  for dep in n.needs:
-   if sub.has(dep) and nodes[dep].age == n.age: depth = maxi(depth, sub[dep] + 1)
-  sub[name] = depth
-  widths[n.age] = maxi(widths.get(n.age, 0), depth + 1)
- var starts = {}
- var lanes = []
- var x = 0.0
- for age in widths:
-  starts[age] = x
-  var width = widths[age] * COLUMN + GAP
-  lanes.append([age, x, width])
-  x += width
- # Every branch is drawn as close to its neighbours as its own outline allows, column by column.
- var first = {}
- var sum = 0
- for age in widths:
-  first[age] = sum
-  sum += widths[age]
+func layout():
+ if chart: return chart
  var column = {}
- for name in sub: column[name] = first[nodes[name].age] + sub[name]
- roots.sort_custom(earlier)
- var forest = pack(roots, -1, kids, column)
- var rows = forest.rows
- var top = rows.values().min()
- for name in rows: rows[name] -= top
- var count = rows.values().max() + 1.0
+ var lanes = []
+ var wide = 0
+ for age in nodes[order[-1]].age + 1:
+  var last = wide
+  for name in order:
+   if nodes[name].age != age: continue
+   # Every requirement of the same age moves a card right.
+   column[name] = wide
+   for d in nodes[name].needs: if nodes[d].age == age: column[name] = maxi(column[name], column[d] + 1)
+   last = maxi(last, column[name])
+  lanes.append([age, wide * COLUMN, (last - wide + 1) * COLUMN])
+  wide = last + 1
+ var row = {}
+ var ends = rows(order[0], row, 0)
  var pos = {}
- for name in sub:
-  pos[name] = Vector2(starts[nodes[name].age] + GAP / 2.0 + (sub[name] + 0.5) * COLUMN - 32, 52 + ROW * rows[name])
- return {"pos": pos, "lanes": lanes, "size": Vector2(x, 48 + ROW * count)}
+ for name in order: pos[name] = Vector2((column[name] + 0.5) * COLUMN - CARD * 0.5, TOP + row[name] * ROW)
+ var paths = {}
+ for name in order:
+  if nodes[name].needs.is_empty(): continue
+  var from = pos[nodes[name].needs[0]] + Vector2(CARD, CARD * 0.5)
+  var to = pos[name] + Vector2(0, CARD * 0.5)
+  # Branches part halfway to the next column.
+  var x = from.x + (COLUMN - CARD) * 0.5
+  paths[name] = PackedVector2Array([from, to]) if is_equal_approx(from.y, to.y) else PackedVector2Array([from, Vector2(x, from.y), Vector2(x, to.y), to])
+ chart = {"pos": pos, "lanes": lanes, "paths": paths, "size": Vector2(wide * COLUMN, TOP + ends * ROW)}
+ return chart
+
+## Gives "name" and all that grows from it their rows, from "next" on. Returns the first row that is still free.
+func rows(name, row, next):
+ var kids = Data.FORKS.get(name, []).duplicate()
+ for k in order: if k not in kids and nodes[k].needs and nodes[k].needs[0] == name: kids.append(k)
+ if kids.is_empty():
+  row[name] = float(next)
+  return next + 1
+ for k in kids: next = rows(k, row, next)
+ row[name] = (row[kids[0]] + row[kids[-1]]) * 0.5
+ # With a branch about in the middle, the card stands level with it.
+ for k in kids: if absf(row[k] - row[name]) <= 0.5 and kids.size() > 2: row[name] = row[k]
+ return next
+
+## Where a card with its name ends, measured from its top. A long name takes two lines.
+func bottom(name): return CARD + (49.0 if name.length() > 23 else 25.0)
 
 func suggest(sim, f):
  var ctx = context(sim, f)
@@ -374,7 +388,15 @@ func unlocks(sim, name):
    if table[item][0] == name and not sim.Faiths.UNITS.has(item) and sim.Clans.teacher(item) < 0 and item != "Palace": out.append(item)
  for item in sim.REVEAL:
   if sim.REVEAL[item] == name: out.append(item)
+ for table in [sim.Realms.STRUCTURES, sim.Realms.PROJECTS, sim.Doom.ARMS]:
+  for item in table:
+   if table[item][1] == name and item not in out: out.append(item)
+ for item in sim.Armada.CRAFT: if sim.Armada.CRAFT[item][0] == name and item not in out: out.append(item)
+ for item in sim.Works.INFRA:
+  if sim.Works.INFRA[item].get("tech", "") == name and item not in out: out.append(item)
  if name == "Currency": out.append_array(["Treasury", "Buy production", "Buy territory"])
+ if name == "Fiat Currency": out.push_front("National currency")
+ if name == "Cryptocurrency": out.push_front("World coin")
  if name == "Fire": out.push_front("Camp")
  if name == "Language": out.push_front("Traditions")
  if name == "Agriculture": out.push_front("Village")
@@ -384,25 +406,20 @@ func unlocks(sim, name):
 func leads_to(name):
  return order.filter(func(k): return name in nodes[k].needs)
 
-## The age a people has reached: its keystone discovery plus most of the knowledge before it.
-func age_of(sim, f):
+## The age a people has reached: that of its furthest discovery. The first one learned from an age opens it.
+func age_of(_sim, f):
  var age = 0
- for a in range(1, sim.SPINE.size()):
-  if sim.SPINE[a] not in f.tech: break
-  var total = 0
-  var known = 0
-  for k in order:
-   if nodes[k].age < a:
-    total += 1
-    if k in f.tech: known += 1
-  if known < total * 0.6: break
-  age = a
+ for k in f.tech: if nodes.has(k): age = maxi(age, nodes[k].age)
  return age
 
 func explain(sim, f, name, ctx):
  var n = nodes[name]
  var lines = []
  for x in n.needs: lines.append([x in f.tech, "Know " + x])
+ var gate = gate_age(name)
+ if gate >= 0:
+  var have = tally(f, gate)
+  lines.append([open(f, name), "The whole %s Age known" % sim.AGES[gate] if have[0] == have[1] else "Know the whole %s Age   ·   %d of %d" % [sim.AGES[gate], have[0], have[1]]])
  for i in reqs[name].size():
   var parts = []
   var ok = true
