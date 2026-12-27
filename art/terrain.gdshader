@@ -1275,6 +1275,9 @@ void fragment(){
 	// Thin atmospheric perspective toward the limb of the globe.
 	float air=pow(1.-clamp(dot(-normalize(VERTEX),up_v),0.,1.),3.);
 	col=mix(col,vec3(.50,.63,.77),.1*air*(1.-night));
+	float visibility=reveal<.5?st.g:1.;
+	// A map lens lies over the greying of ground out of sight, so its colour is the same everywhere.
+	if(lens.a>0.)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
 	col=mix(col,lens.rgb,lens.a*.62);
 	int own=int(st.b*255.+.5);
 	int other=int(neighbor.b*255.+.5);
@@ -1286,8 +1289,7 @@ void fragment(){
 		// The border itself is drawn as one smooth line by ribbon.gd. The tint stops short of it, so no straight edge shows.
 		col=mix(col,civ,.07*(other!=own?smoothstep(.05,.5,edge):1.));
 	}
-	float visibility=reveal<.5?st.g:1.;
-	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
+	if(lens.a<=0.)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
 	if(alt>=0.){
 		float luma=dot(col,vec3(.3,.59,.11));
 		// From orbit the planet reads as one image: calmer, slightly cooler color.

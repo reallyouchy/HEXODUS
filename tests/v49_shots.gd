@@ -142,6 +142,16 @@ func run():
 		app.rebuild()
 		await shot("tree_box")
 	# What a technology's discovery looks like: on the tree, in the list, in the box, and when it is made.
+	if on("lens"):
+		var seat = sim.towns(p.id)[0]
+		for i in sim.world.patch(seat.at, 9): p.seen[i] = 1
+		for k in [0, 2, 0]:
+			app.g.lens = k
+			app.update_map(true)
+			app.g.focus(seat.at, true)
+			app.g.distance = 11.0
+			app.g.range_now = 11.0
+			await shot("lens_%d" % k, 90)
 	if on("sparks"):
 		var early = sim.lore.order.filter(func(k): return sim.lore.nodes[k].age < 2)
 		p.tech = early.filter(func(k): return k not in ["Domestication", "Animism"])
