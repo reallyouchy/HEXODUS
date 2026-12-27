@@ -13,7 +13,7 @@ Play solo against as few as one AI power or as many as 70, or share a computer w
 ## Upload settings
 
 1. Create a game project named **HEXODUS**. Set its type to **HTML** and its release status to **In development**.
-2. Upload `HEXODUS-v0.45.5-web.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root.
+2. Upload `HEXODUS-v0.47.0-web.zip` intact. Mark it **This file will be played in the browser**. The archive has `index.html` at the root.
 3. Set a 16:9 frame, ideally 1280 × 720, enable fullscreen and use click to launch. The single-threaded build needs WebGL 2 and works without shared array buffers.
 4. Upload `HEXODUS-windows.zip` and `HEXODUS-linux.zip` as separate downloadable files for Windows and Linux x86-64.
 5. Use [the cover](images/cover.png) and [gameplay captures](images/) for the listing. Suggested tags include turn-based strategy, 4X, low-poly, singleplayer and local multiplayer.
@@ -41,6 +41,6 @@ itch.io takes at most 1,000 files, 500 MB unpacked and 200 MB in any one file fo
 - Ask itch.io support for a higher limit for the page.
 - Leave out packs from `halls/`. Whoever is missing appears as a portrait instead of a live scene. By size: governors 520 MB, rulers 380 MB, great people 275 MB, city states and clans 100 MB. The rest of the game takes about 235 MB, so only one of the smaller groups fits.
 
-`python3 tools/web.py` does the third: it packs the game with Cleopatra and the smallest rulers up to a fixed size, which stays inside every limit above. The rest appear as portraits.
+`python3 tools/web.py` does the third: it packs the game with Cleopatra and the smallest rulers up to a fixed size, which stays inside every limit above. The rest appear as portraits. The game's own pack has outgrown 200 MB, so it is cut into pieces (`index.pck.1` and on) that the page joins again while loading. Keep them all beside `index.html`.
 
 The Windows and Linux builds are not affected.
