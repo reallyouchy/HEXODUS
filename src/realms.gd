@@ -485,6 +485,7 @@ static func plan_check(sim, f, k, place):
 ## What an order takes from the store of its place.
 static func bill(sim, k):
  if sim.Armada.weapon(sim, k): return sim.Doom.ARMS[k][2]
+ if sim.Armada.HIRE.has(k): return {"Gold": sim.Armada.HIRE[k][0]}
  var row = costs(sim, k)
  var out = {}
  if row[2]: out["Components"] = row[2]
@@ -541,17 +542,19 @@ static func powered(sim, f, m = "Energy"):
  var pw = lines(sim, f, m)
  return 1.0 if pw[1] <= pw[0] else float(pw[0]) / pw[1]
 
+## Gold is paid out of the treasury wherever the order is given.
+static func till(sim, m, place): return sim.system.bodies[2].name if m == "Gold" else place
 static func dues(sim, f, k, place):
  var due = bill(sim, k)
  if PROJECTS.has(k) and draw(k) > purse(sim, f, "Dark energy"): return "Needs %d dark energy a turn to spare, has %d" % [draw(k), int(purse(sim, f, "Dark energy"))]
  for m in due:
-  var got = purse(sim, f, m, place)
+  var got = purse(sim, f, m, till(sim, m, place))
   if got < due[m]: return "Needs %d %s, has %d" % [due[m], "spare " + {"Energy": "electricity"}.get(m, m.to_lower()) + " this turn" if m in CHARGE else m.to_lower() + " here", int(got)]
  return ""
 
 static func pay(sim, f, k, place):
  var due = bill(sim, k)
- for m in due: charge(sim, f, m, due[m], place)
+ for m in due: charge(sim, f, m, due[m], till(sim, m, place))
 
 ## Money replaces time out here as it does at home, never materials. No wonder and no project can be bought.
 static func gold(sim, f, k, part = 1.0): return sim.Money.dear(f, maxi(10, int((20 * term(k) + 8 * bill(sim, k).get("Components", 0)) * part)))
@@ -560,6 +563,7 @@ static func buy_check(sim, f, k, place, scale):
  if not sim.has("Currency", f): return "Requires Currency"
  if k in WONDERS: return "Wonders cannot be bought"
  if PROJECTS.has(k): return "Projects cannot be bought"
+ if sim.Armada.HIRE.has(k): return "Hired in the production list, for gold"
  var why = any_check(sim, f, k, place, scale)
  if why: return why
  if f.stock.get("Gold", 0) < gold(sim, f, k): return "Needs %d gold" % gold(sim, f, k)
@@ -612,7 +616,7 @@ static func start(sim, f, place):
 ## Struck from the queue. What was paid goes back into the store.
 static func cancel(sim, f, j):
  var due = bill(sim, j.kind)
- if j.due >= 0: for m in due: put(sim, f, j.place, m, due[m])
+ if j.due >= 0: for m in due: put(sim, f, till(sim, m, j.place), m, due[m])
  state(f).yard.erase(j)
  start(sim, f, j.place)
 
@@ -627,7 +631,7 @@ static func sooner(f, j):
  y[b] = line[at - 1]
 
 ## Turns of work, by size.
-static func term(k): return 2 + ceili(STRUCTURES[k][2] / 2.5) if STRUCTURES.has(k) else (PROJECTS[k][5] if PROJECTS.has(k) else 4)
+static func term(k): return 2 + ceili(STRUCTURES[k][2] / 2.5) if STRUCTURES.has(k) else (PROJECTS[k][5] if PROJECTS.has(k) else (1 if k in ["Belt privateer", "Star corsair", "Void condottiere"] else (2 if k in ["Rail missile", "Nova torpedo", "Void torpedo"] else 4)))
 
 static func raise(sim, f, j):
  var r = state(f)
@@ -789,7 +793,8 @@ static func think(sim, f):
   if s.to: continue
   if sim.Armada.weapon(sim, s.unit.kind) or settler(s) or trader(s): continue
   if s.scale != "planetary": continue
-  if sim.Armada.foes(sim, f, s, s.at) and might(sim, f, s) > 20.0: sim.Armada.strike(sim, f, s, s.at)
+  var near = sim.Armada.hostile(sim, f, s).filter(func(k): return sim.Armada.strike_check(sim, f, s, k) == "") if f.war else []
+  if near and might(sim, f, s) > 20.0: sim.Armada.strike(sim, f, s, near[0])
   elif marks(sim, f, s) and bombard_check(sim, f, s, marks(sim, f, s)[0]) == "": bombard(sim, f, s, marks(sim, f, s)[0])
   elif s.scale == "planetary" and f.war and purse(sim, f, "Energy") > 3 and s.unit.hp > 50:
    # To where an enemy stands, or home to guard the sky.
@@ -834,8 +839,12 @@ static func think(sim, f):
     if r.fleet.filter(trader).size() < 2 and not queue(f, hub).any(func(j): return j.kind == "Merchant"): order(sim, f, "Merchant", hub)
     return
  if r.fleet.filter(func(s): return s.scale == "planetary" and sim.Armada.warship(sim, s)).size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
-  var kinds = ships(sim, f).filter(func(k): return sim.Armada.spec(sim, k)[2] > 0)
-  if kinds and spare >= hull(sim, kinds.back()) + 2 and ship_check(sim, f, kinds.back(), place) == "" and queue(f, place).is_empty() and home(sim, place): ship(sim, f, kinds.back(), place)
+  # One of the three best it knows, so that a fleet has more than one kind of ship in it.
+  var kinds = ships(sim, f).filter(func(k): return sim.Armada.spec(sim, k)[2] > 0 and not sim.Armada.HIRE.has(k))
+  var pick = kinds[maxi(0, kinds.size() - 1 - (sim.turn + f.id) % 3)] if kinds else ""
+  if pick and spare >= hull(sim, pick) + 2 and ship_check(sim, f, pick, place) == "" and queue(f, place).is_empty() and home(sim, place): ship(sim, f, pick, place)
+ # In war, gold buys what the yards cannot lay down in time.
+ if f.war and sim.has(sim.Armada.spec(sim, "Belt privateer")[0], f) and f.stock.get("Gold", 0) > 180 and r.fleet.filter(func(s): return sim.Armada.HIRE.has(s.unit.kind)).size() < 2 and queue(f, sim.system.bodies[2].name).is_empty(): ship(sim, f, "Belt privateer", sim.system.bodies[2].name)
 
 
 static func project_check(sim, f, k, place):
@@ -1077,6 +1086,14 @@ static func turn(sim, f):
   r.yard.erase(j)
   raise(sim, f, j)
   start(sim, f, j.place)
+ # Hired crews are paid first, and nobody fights on for nothing.
+ for s in r.fleet.duplicate():
+  if not sim.Armada.HIRE.has(s.unit.kind): continue
+  var pay_ = sim.Armada.HIRE[s.unit.kind][1]
+  if f.stock.get("Gold", 0) >= pay_: f.stock.Gold -= pay_
+  else:
+   r.fleet.erase(s)
+   sim.log_event(f.id, "%s left your service unpaid" % sim.unit_name(s.unit))
  # A shipyard mends what lies beside it, and rest does the same more slowly.
  for s in r.fleet: if not s.to and s.get("flash", -9) < sim.turn - 1: s.unit.hp = mini(100, s.unit.hp + (25 if sim.Armada.YARD[s.scale] in stands(f, s.at) else 8) + sim.Armada.tended(sim, f, s))
  for s in r.fleet.duplicate():

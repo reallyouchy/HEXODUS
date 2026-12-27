@@ -54,10 +54,10 @@ void fragment() {
 	float shade = 1.0;
 	if (lift > 0.0) {
 		// Slopes catch the light or turn from it, and mountains throw long shadows near the edge of night.
-		vec2 e = vec2(1.0 / 512.0, 1.0 / 256.0);
+		vec2 e = vec2(1.6 / 512.0, 1.6 / 256.0);
 		float here = texture(high, UV).r;
 		vec2 g = vec2(texture(high, UV + vec2(e.x, 0.0)).r - texture(high, UV - vec2(e.x, 0.0)).r, texture(high, UV - vec2(0.0, e.y)).r - texture(high, UV + vec2(0.0, e.y)).r);
-		nb = normalize(nb - (t * g.x + b * g.y) * lift * 42.0);
+		nb = normalize(nb - (t * g.x + b * g.y) * lift * 22.0);
 		vec2 way = vec2(dot(l, t), dot(l, b) * -2.0);
 		float rise = max(dot(n, l), 0.02);
 		for (int k = 1; k <= 5; k++) {
@@ -74,6 +74,16 @@ void fragment() {
 		// Two soft looks at the map, the second pulled back to where the colour changes, give an edge that is neither blurred nor stepped.
 		vec4 soft = texture(map, UV + off, 2.2);
 		vec4 near = texture(map, UV + off * 1.25, 0.8);
+		// From close by the picture is smaller than the screen. A few looks around each point keep its dots from showing.
+		vec2 dot_ = 1.0 / vec2(textureSize(map, 0));
+		float big = smoothstep(1.2, 0.4, max(length(dFdx(UV) / dot_), length(dFdy(UV) / dot_)));
+		if (big > 0.0) {
+			vec2 far = UV + off * 1.12 + (vec2(rough(q * 6.0) / thin, rough(q * 6.0 + 17.0) * 2.0)) * fray * 0.3;
+			vec4 sum = textureLod(map, far, 0.0) * 0.2;
+			for (int k = 0; k < 8; k++) { float a = float(k) * 0.7854; sum += textureLod(map, far + vec2(cos(a), sin(a)) * dot_ * (k % 2 == 0 ? 1.0 : 1.7), 0.0) * 0.1; }
+			soft = mix(soft, sum, big);
+			near = mix(near, sum, big);
+		}
 		c = mix(soft, near, 0.45);
 		c.a = smoothstep(0.35, 0.65, c.a);
 		c.rgb *= 0.86 + 0.5 * (rough(q * 3.1) + 0.5) * c.a + 0.14 * (1.0 - c.a);

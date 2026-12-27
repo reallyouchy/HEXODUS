@@ -7,6 +7,7 @@ uniform float breeze=1.;
 uniform float season;
 uniform float gait=1.;
 uniform float lone=0.;
+uniform float strange=0.;
 uniform vec3 lone_ground : source_color=vec3(.4,.42,.28);
 uniform float detail=1.;
 uniform sampler2D site_tex : filter_nearest;
@@ -17,6 +18,8 @@ varying flat float code;
 varying flat float seed;
 varying flat float memory;
 varying flat float powered;
+// Life from under another star: an instance colour with an alpha of two says so.
+varying flat float other;
 varying vec3 ground;
 varying float snow;
 varying float rise;
@@ -42,6 +45,8 @@ void vertex(){
 	memory=site?INSTANCE_CUSTOM.g:0.;
 	// The instance colour carries how much electric light this place has.
 	powered=site?step(.5,1.-COLOR.a):1.;
+	other=site?step(1.5,COLOR.a):strange;
+	COLOR.a=min(COLOR.a,1.);
 	float lat=wood.g*2.-1.;
 	float winter=max(0.,-sin(season)*sign(lat));
 	snow=site?max(max(smoothstep(-.06,.045,-INSTANCE_CUSTOM.a+.34*winter*smoothstep(.34,.82,abs(lat))),smoothstep(.26,.76,winter*smoothstep(.5,.9,abs(lat))*land.a)),wood.b*.92):0.;
@@ -73,6 +78,12 @@ void vertex(){
 		VERTEX.x+=sin(t*3.1+seed*30.)*.35*(UV2.x-VERTEX.y)*step(VERTEX.y,UV2.x);
 	}else if(motion==5.){
 		VERTEX.y+=UV2.x*sin(t*UV2.y+seed*6.283);
+	}
+	if(other>.5&&motion==0.){
+		// Rooted things lean and breathe in the wind, tops more than feet, each in its own time.
+		float up=VERTEX.y*VERTEX.y*9.;
+		VERTEX.x+=up*(.10*sin(t*1.1+seed*20.)+.04*sin(t*2.7+seed*50.+VERTEX.z*30.));
+		VERTEX.z+=up*.07*sin(t*.9+seed*31.);
 	}
 	rise=VERTEX.y;
 	flood=motion==6.?UV2.x:0.;
@@ -171,6 +182,23 @@ void fragment(){
 		col=mix(col,vec3(.24,.29,.12),smoothstep(.55,.9,local_n.y)*smoothstep(.45,.8,blotch)*.35*(1.-snow));
 	}else if(code==14.)col=mix(col,ground,.45)*(.78+.4*vnoise(local_pos*160.));
 	else if(code==15.)col*=.95+.08*grain;
+	if(other>.5){
+		// Living skin of another making: richer colour, a net of paler veins, and thin parts that let the light through.
+		float lum=dot(col,vec3(.3,.59,.11));
+		col=max(vec3(0.),mix(vec3(lum),col,1.38));
+		float net=1.-smoothstep(.0,.13,abs(vnoise(local_pos*150.+seed*5.)-.5));
+		float spot=smoothstep(.66,.74,vnoise(local_pos*210.+seed*17.));
+		col*=1.16+.34*net*close;
+		col=mix(col,col.brg*.6+vec3(.34),spot*.34*close);
+		col*=mix(.74,1.14,smoothstep(-.7,.8,local_n.y));
+		float edge=1.-clamp(dot(NORMAL,VIEW),0.,1.);
+		edge*=edge;
+		vec3 through=col*1.1+vec3(.05);
+		glow+=through*edge*.42*(1.-.8*night)+col*.05*(1.-night);
+		// After dark the veins and spots are what is seen of it.
+		vec3 lamp=mix(col,col.gbr,.35)/max(.12,max(col.r,max(col.g,col.b)));
+		glow+=lamp*night*(.5*spot+.22*net+.2*edge)*(.7+.3*sin(TIME*1.3+seed*40.));
+	}
 	// Relief: courses, tiles, boards and grain catch the light instead of being only painted on.
 	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&code!=11.){
 		float h=.35*grain+.25*blotch;

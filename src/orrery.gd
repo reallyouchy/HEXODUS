@@ -256,15 +256,21 @@ func add_belt(b):
   var base = SphereMesh.new()
   base.radius = 0.05
   base.height = 0.1
-  base.radial_segments = 9
-  base.rings = 5
+  base.radial_segments = 18
+  base.rings = 10
   st.create_from(base, 0)
   var data = MeshDataTool.new()
   data.create_from_surface(st.commit(), 0)
+  var knead = FastNoiseLite.new()
+  knead.seed = shape + 5
+  knead.frequency = 0.75
   for i in data.get_vertex_count():
    var v = data.get_vertex(i)
    var d = v.normalized()
-   data.set_vertex(i, v * (0.72 + 0.4 * sin(d.x * 4.1 + shape * 2.0) * cos(d.y * 3.7 + shape) + 0.26 * sin(d.z * 7.3 + d.x * 5.0)) * Vector3(1.25, 0.8, 0.95))
+   # Lumps, and two great bites where something struck.
+   var r = 0.95 + 0.62 * knead.get_noise_3dv(d) + 0.16 * knead.get_noise_3dv(d * 3.1)
+   for e in [Vector3(sin(shape * 2.1), 0.4, cos(shape * 2.1)), Vector3(-0.7, -0.3 + shape * 0.3, 0.6)]: r -= 0.2 * smoothstep(0.7, 0.96, d.dot(e.normalized()))
+   data.set_vertex(i, v * r * Vector3(1.3, 0.78, 0.95))
   var arr = ArrayMesh.new()
   data.commit_to_surface(arr)
   var tidy = SurfaceTool.new()
@@ -283,16 +289,21 @@ func add_belt(b):
    mm.set_instance_color(k, Color("8d8071").lerp(Color("4f4a45"), rng.randf()).lerp(Color("b08c62"), pow(rng.randf(), 3.0)))
   var inst = MultiMeshInstance3D.new()
   inst.multimesh = mm
-  var mat = StandardMaterial3D.new()
-  mat.vertex_color_use_as_albedo = true
-  mat.roughness = 0.95
-  inst.material_override = mat
+  inst.material_override = stone_mat()
   belt.add_child(inst)
  var hub = Node3D.new()
  hub.position = Vector3(b.far, 0, 0)
  hub.set_meta("wide", 0.2)
  belt.add_child(hub)
  nodes[b.name] = hub
+
+## Broken rock: craters, dust in the hollows, veins of ore and ice, and a slow tumble.
+static var stony
+static func stone_mat():
+ if stony == null:
+  stony = ShaderMaterial.new()
+  stony.shader = preload("res://art/boulder.gdshader")
+ return stony
 
 ## The rings are ice and stone, and from close by each piece is seen.
 func rubble(a, z, r, name):
@@ -405,10 +416,10 @@ func furnish():
      var m = named(monument(k, size_of(place) * (0.8 if host_ else 0.45), tone), k)
      moving.add_child(m)
      riders.append({"node": m, "place": giant.name if host_ else place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
-    else: hang.call(named(craft(Shipwright.WORKS.get(k, Shipwright.PARTS.get(k, "station")), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
+    else: hang.call(named(craft(work_kind(k), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
-   var frame = craft("station", Color("ffdc78"))
+   var frame = craft("Orbital shipyard", Color("ffdc78"))
    frame.add_child(badge(sim.Emblems.of(sim.title(j.kind)), Color("ffdc78"), 0.0003, 70))
    hang.call(frame, j.place, 0.06)
   for s in r.fleet:
@@ -446,7 +457,8 @@ func furnish():
    var since = w.get("since", w.due - R.PROJECTS[w.kind][5])
    if w.kind in ["Asteroid capture", "Comet harvest"]:
     # Out empty, home again with the rock in tow.
-    var rock = ball(0.42, skin(Color("8a7a68") if w.kind == "Asteroid capture" else Color("cfe6f2"), 0.1), 10)
+    var rock = ball(0.42, stone_mat(), 28)
+    rock.scale = Vector3(1.2, 0.85, 1.0)
     rock.position = Vector3(0, 0, 0.9)
     tug.add_child(rock)
     riders.append({"node": tug, "round": [home, w.place, since, w.due], "rock": rock})
@@ -526,7 +538,12 @@ func between(a, b, since, due, turn):
 func path(_a, _b, _since, _due, _col): pass
 
 func strike(place, down = false):
- if nodes.has(place): fight(nodes[place].global_position, size_of(place) * 1.3, Color(1.0, 0.5, 0.25), down)
+ if not nodes.has(place): return
+ var at = nodes[place].global_position
+ var wide = size_of(place)
+ # Ships meet on the near side of a world, where they can be seen. Bombs fall on the world itself.
+ if not down: at += ((cam.global_position - at).normalized() + Vector3(0, 0.25, 0)) * wide * 1.15
+ fight(at, wide * (1.3 if down else 0.85), Color(1.0, 0.5, 0.25), down)
 
 func place():
  var turn = shown_turn if shown_turn >= 0.0 else float(sim.turn)

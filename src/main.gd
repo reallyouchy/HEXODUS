@@ -4639,14 +4639,18 @@ func fleet_strike(at = ""):
  if s == null: return
  if at == "": at = s.at
  var why = sim.Armada.strike(sim, sim.p, s, at)
- if why == "": space_view().strike(at)
+ if why == "":
+  space_view().arms = sim.Armada.role(s.unit.kind)
+  space_view().strike(at)
  realm_done(why, "The guns open up at " + at, "impact")
 func fleet_bombard(c):
  var s = fleet_now()
  if s == null: return
  var at = s.at
  var why = sim.Realms.bombard(sim, sim.p, s, c)
- if why == "": orrery.strike(at, true)
+ if why == "":
+  orrery.arms = "Siege"
+  orrery.strike(at, true)
  realm_done(why, "%s burns under fire from the sky" % c.name, "impact")
 ## Where an idle merchant in hand could open a route to. It has to stand in a settlement of its own people.
 var deal_box = null
@@ -4956,10 +4960,19 @@ func sow_life(name):
   # How many of each to a tile, thick in woods and thin on sand.
   sets.append([A.plant(w, k), 1.0, tiles, mini(int(tiles.size() * [0.9, 0.7, 0.2, 0.14, 0.35][k]), 460)])
   sets.append([A.plant(w, k, true), 1.0, tiles, mini(int(tiles.size() * [1.8, 1.8, 3.0, 0.7, 2.0][k]), 1700)])
+  if w.stage > 0: for n in 2: sets.append([A.tuft(w, k, n), 1.0, tiles, mini(int(tiles.size() * [1.5, 1.5, 1.3, 0.35, 1.4][k]), 900)])
   for e in A.herd(w, k): sets.append([e[1], e[2] * 4.0, tiles, mini([80, 80, 100, 60, 70][k], tiles.size() * 2)])
+ # From the age of giants on, some of the great floating kinds ride the wind above the land.
+ if w.stage > 1:
+  var open = range(surface.w.tiles.size()).filter(func(i): return surface.w.tiles[i].kind in ["Plains", "Coast"] and absf(surface.w.tiles[i].p.y) < 0.8)
+  if open: for k in 2:
+   var kind = [["Drifter", "Glider"], ["Glider", "Drifter"]][w.seed % 2][k]
+   sets.append([A.dress(kind, A.apart(w.bloom if k else w.hide, w.open), w.bloom2, w.air), [1.5, 2.6][k], open, [60, 26][k], [0.3, 0.55][k]])
+ spores(w, rng)
  if q:
   var folk = range(surface.w.tiles.size()).filter(func(i): var t = surface.w.tiles[i]; return not t.water and t.kind == "Plains" and A.land_of(t.bio) in [1, 2])
   if folk: sets.append([A.figure(A.species(sim, q)).mesh, 1.15, folk, mini(80, folk.size() * 2)])
+ var built = strange_towns(name, q) if q else {}
  for i in surface.w.marvels:
   var k = surface.w.marvels[i]
   var v = surface.w.tiles[i].p
@@ -4997,13 +5010,15 @@ func sow_life(name):
     heart = surface.w.tiles[i].p + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * 0.22
    var v = (heart + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * (0.3 if band == 1 else 0.13)).normalized()
    var at = surface.w.locate(v, i)
-   if surface.w.tiles[at].water: continue
+   if built.has(at): continue
+   var high = e[4] * cell * rng.randf_range(0.8, 1.3) if e.size() > 4 else 0.0
+   if surface.w.tiles[at].water and not high: continue
    var b = surface.pose(v) * Basis(Vector3.UP, rng.randf() * TAU)
    var o = int(v.x > 0) + 2 * int(v.y > 0) + 4 * int(v.z > 0)
    if not parts.has(o): parts[o] = []
    var site = surface.site_data(at)
    # The same word the globe packs for its own woods and herds: whose ground this is, so that light, soil and snow agree.
-   parts[o].append([Transform3D(b.scaled_local(Vector3.ONE * e[1] * cell * rng.randf_range(0.82, 1.14)), v * (surface.R + surface.scape.level(v, at))), Color(float(2 * site[0] + 4 * (rng.randi() % 16) + 64 * int(at / 2048)), 0.0, float(at % 2048), site[1])])
+   parts[o].append([Transform3D(b.scaled_local(Vector3.ONE * e[1] * cell * rng.randf_range(0.82, 1.14)), v * (surface.R + maxf(0.0, surface.scape.level(v, at)) * float(high > 0.0) + surface.scape.level(v, at) * float(high == 0.0) + high)), Color(float(2 * site[0] + 4 * (rng.randi() % 16) + 64 * int(at / 2048)), 0.0, float(at % 2048), site[1])])
   for o in parts:
    var mm = MultiMesh.new()
    mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -5014,12 +5029,71 @@ func sow_life(name):
    for j in parts[o].size():
     mm.set_instance_transform(j, parts[o][j][0])
     mm.set_instance_custom_data(j, parts[o][j][1])
-    mm.set_instance_color(j, Color.WHITE)
+    # An alpha of two tells the shader that this lives, and not by our rules.
+    mm.set_instance_color(j, Color(1, 1, 1, 2))
    var m = MultiMeshInstance3D.new()
    m.multimesh = mm
    m.material_override = surface.scape.mat
    m.set_meta("way", Vector3(1 if o & 1 else -1, 1 if o & 2 else -1, 1 if o & 4 else -1).normalized())
    life.add_child(m)
+
+## The towns of the people born on this world, in their own way of building: the first of them the greatest, and all of
+## them larger the further that people has come. Gives back the tiles they stand on.
+func strange_towns(name, q):
+ var out = {}
+ var row = orrery.realm.lands(sim, surface.w, name).get(q.name)
+ if not row: return out
+ var far = sim.Aliens.age(sim, q)
+ var top = 0 if far < 4 else (1 if far < 12 else 2)
+ var base = sim.Aliens.species(sim, q).base
+ for i in row[3]:
+  if out.has(i) or not row[0].has(i): continue
+  var town = orrery.craft("Town %s %d" % [base, top if out.is_empty() else maxi(0, top - 1)], row[1])
+  out[i] = true
+  # Nothing else grows where they have built.
+  surface.scatter[i] = []
+  surface.wood_cache.erase(i)
+  var v = surface.w.tiles[i].p
+  var low = surface.scape.level(v, i)
+  town.transform = Transform3D((surface.pose(v) * Basis(Vector3.UP, hash(i) % 7)).scaled_local(Vector3.ONE * surface.w.spacing * surface.R * (0.86 if out.size() == 1 else 0.66)), v * (surface.R + low))
+  town.set_meta("way", v)
+  life.add_child(town)
+ return out
+
+## The small things that hang in the air over living country, thickest above woods and wet ground.
+func spores(w, rng):
+ var mat = ShaderMaterial.new()
+ mat.shader = preload("res://art/spores.gdshader")
+ var cell = surface.cell_scale()
+ mat.set_shader_parameter("tone", w.bloom.lightened(0.25))
+ mat.set_shader_parameter("tone2", w.bloom2.lightened(0.35))
+ mat.set_shader_parameter("size", 0.034 * cell)
+ var parts = {}
+ for i in surface.w.tiles.size():
+  var t = surface.w.tiles[i]
+  if t.water or t.kind == "Mountains": continue
+  var n = [7, 6, 3, 1, 6][sim.Aliens.land_of(t.bio)]
+  if surface.w.tiles.size() > 2500: n = ceili(n * 0.5)
+  var o = int(t.p.x > 0) + 2 * int(t.p.y > 0) + 4 * int(t.p.z > 0)
+  if not parts.has(o): parts[o] = []
+  for j in n:
+   var v = (t.p + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * surface.w.spacing * 0.35).normalized()
+   parts[o].append([Transform3D(surface.pose(v), v * (surface.R + surface.scape.level(v, surface.w.locate(v, i)) + 0.02 * cell)), Color(rng.randf(), rng.randf_range(0.5, 1.4), rng.randf(), rng.randf_range(0.1, 0.32) * cell)])
+ for o in parts:
+  var mm = MultiMesh.new()
+  mm.transform_format = MultiMesh.TRANSFORM_3D
+  mm.use_custom_data = true
+  mm.mesh = QuadMesh.new()
+  mm.instance_count = parts[o].size()
+  for j in parts[o].size():
+   mm.set_instance_transform(j, parts[o][j][0])
+   mm.set_instance_custom_data(j, parts[o][j][1])
+  var m = MultiMeshInstance3D.new()
+  m.multimesh = mm
+  m.material_override = mat
+  m.cast_shadow = 0
+  m.set_meta("way", Vector3(1 if o & 1 else -1, 1 if o & 2 else -1, 1 if o & 4 else -1).normalized())
+  life.add_child(m)
 
 ## Whatever stands behind the curve of the world is left out of the picture.
 func thin_life():

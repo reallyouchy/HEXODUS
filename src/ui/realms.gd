@@ -396,7 +396,7 @@ static func produce(app, d, scale, place, missions, tall):
    var why = R.buy_check(sim, f, k, place, scale) if cash else R.any_check(sim, f, k, place, scale)
    var poor = R.dues(sim, f, k, place) if why == "" else ""
    var spec = A.spec(sim, k) if not R.STRUCTURES.has(k) and not R.PROJECTS.has(k) else []
-   var gives = (row[6] + ("   ·   draws %d %s a turn" % [R.draw(k), {"Energy": "electricity"}.get(R.money(scale), R.money(scale).to_lower())] if R.draw(k) else "")) if R.STRUCTURES.has(k) else (row[7] + ("   ·   draws %d dark energy a turn while under way" % R.draw(k) if R.draw(k) else "") if R.PROJECTS.has(k) else ({"Merchant": "Trades between places", "Settler": "Founds a town on another world, or settles a star"}[k] if k in ["Merchant", "Settler"] else (spec[9] if A.civilian(sim, k) and spec.size() > 9 and spec[2] == 0 else (("Strength %d · range %d · speed %d" % [spec[2], spec[3], spec[4]] if spec[2] else "") + (("   ·   " if spec[2] else "") + spec[9] if spec.size() > 9 else "")))))
+   var gives = (row[6] + ("   ·   draws %d %s a turn" % [R.draw(k), {"Energy": "electricity"}.get(R.money(scale), R.money(scale).to_lower())] if R.draw(k) else "")) if R.STRUCTURES.has(k) else (row[7] + ("   ·   draws %d dark energy a turn while under way" % R.draw(k) if R.draw(k) else "") if R.PROJECTS.has(k) else ({"Merchant": "Trades between places", "Settler": "Founds a town on another world, or settles a star"}[k] if k in ["Merchant", "Settler"] else (spec[9] if A.civilian(sim, k) and spec.size() > 9 and spec[2] == 0 else (("Strength %d · range %d · speed %d" % [spec[2], spec[3], spec[4]] if spec[2] else "") + (("   ·   " if spec[2] else "") + spec[9] if spec.size() > 9 else ("   ·   " + A.trade(k) if A.role(k) else ""))))))
    if A.weapon(sim, k): gives += ". Fires beside a warship or a battery" + ("" if sim.Doom.ARMS[k][4] else ", and is used up")
    var act = Callable() if why else (app.realm_buy if cash else (app.realm_build if R.STRUCTURES.has(k) else (app.realm_begin if R.PROJECTS.has(k) else app.realm_ship))).bind(k)
    var tip = title(sim, k) + "\n" + gives + ("\n" + why if why else ("\n" + poor + ". It waits in the queue until there is enough" if poor else ""))
@@ -578,7 +578,7 @@ static func realm(app, a, scale, from):
  match scale:
   "planetary": say.call("%d planets settled   ·   %d works   ·   %d worlds surveyed   ·   %+d electricity a turn" % [R.counts(sim, f).planets, r.built.values().reduce(func(s, e): return s + e.size(), 0), f.space.probed.size(), R.income(sim, f).Energy], ui.TEXT, 40)
   "stellar": say.call("%d star systems settled   ·   %d stations   ·   %+.1f antimatter a turn" % [R.counts(sim, f).systems, R.stations(f).keys().filter(func(k): return sim.galaxy.find(k) >= 0).size(), R.income(sim, f).Antimatter], ui.TEXT, 40)
-  "galactic": say.call("%d of %d clusters joined to home by open filaments   ·   %d dark energy made a turn, %d drawn" % ([R.network(sim, f).size(), sim.cosmos.nodes.size()] + R.dark(sim, f)), ui.TEXT, 40)
+  "galactic": say.call("%d of %d clusters joined to home   ·   %d dark energy a turn, %d drawn" % ([R.network(sim, f).size(), sim.cosmos.nodes.size()] + R.dark(sim, f)), ui.TEXT, 40)
  say.call("At home:  +%d food,  +%d production,  +%d science" % [R.yields(sim, f, "food"), R.yields(sim, f, "prod"), R.yields(sim, f, "sch")], ui.SEA, 24, 13)
  var far = sim.Aliens.exotics(sim, f)
  if far: say.call("Goods from other worlds: %s. Each brings 2 gold a turn and a little happiness to every city" % ", ".join(far), ui.SEA, 20 + 18 * ceili(far.size() / 2.0), 13)
@@ -610,7 +610,7 @@ static func realm(app, a, scale, from):
    var b = ui.btn(a, "", 6, at[0], 294, 45, app.pick_fleet.bind(s.unit.uid), 3 if app.fleet_sel == s.unit.uid else 0, "Take this fleet in hand")
    ui.icon(b, sim.Emblems.of(sim.title(s.unit.kind)), 8, 8, 28)
    ui.fit(ui.txt(b, sim.unit_name(s.unit), 44, 2, 170, 22, 14, ui.PALE), 170)
-   ui.txt(b, ("To %s   ·   %s" % [sim.Armada.goal_of(s), turns(maxi(1, sim.Armada.due_of(s) - sim.turn))]) if s.to else "At " + s.at, 44, 22, 240, 20, 12, ui.SEA if s.to else ui.MUTED)
+   ui.txt(b, ("To %s   ·   %s" % [sim.Armada.goal_of(s), turns(maxi(1, sim.Armada.due_of(s) - sim.turn))]) if s.to else "At " + s.at + ("   ·   " + sim.Armada.trade(s.unit.kind) if sim.Armada.role(s.unit.kind) else ""), 44, 22, 240, 20, 12, ui.SEA if s.to else ui.MUTED)
    ui.txt(b, "%d HP" % s.unit.hp, 212, 2, 74, 22, 12, ui.MUTED, false, 2)
    at[0] += 49
  return at[0]
@@ -720,6 +720,7 @@ static func fleet(app, scale):
   if not s.to: words = "Settlers. Send them to a world, a star or a galaxy where nobody lives, and settle it."
   var bar = A.found_check(sim, f, s)
   acts.append(["Home", "Land and settle" if scale == "planetary" else "Settle here", (app.settle_down.bind(s) if scale == "planetary" else app.fleet_found) if bar == "" else Callable(), 1, bar if bar else ("Goes down to %s, where you choose the ground for the town." % s.at if scale == "planetary" else "Your people make %s their own." % s.at)])
+ if A.role(s.unit.kind) and not s.to and not app.fleet_aim: words = "%s   ·   %s. %s" % [A.trade(s.unit.kind), A.WAYS[A.role(s.unit.kind)], words]
  if A.probe(s):
   if not s.to: words = "A probe. Send it to a place, then survey it: its riches, its surface and what lives there show."
   var bar = R.survey_check(sim, f, s)
@@ -740,12 +741,12 @@ static func fleet(app, scale):
    if s.unit.kind == "Disaster engine": ui.choose(app.hud, 555, 612, 211, 34, sim.Doom.STORMS, app.storm_pick, func(i): app.storm_pick = i; app.rebuild(), "Which disaster to loose")
    acts.append(["Bomb", "Fire on " + c.name if c else "Fire", app.doom_fire if bar == "" else Callable(), 5 if bar == "" else 0, bar if bar else row[5] + (". An act of war" if c.owner not in f.war else "") + "."])
   else: acts.append(["Bomb", "Choose a target", app.doom_aiming if bar == "" else Callable(), 5 if bar == "" else 0, bar if bar else row[5] + ". An act of war against whoever is there."])
- elif A.warship(sim, s):
+ elif A.warship(sim, s) or A.role(s.unit.kind) == "Ballistic":
   var here = app.place_now()
   if A.strike_check(sim, f, s, here): here = s.at
   var no = A.strike_check(sim, f, s, here)
   acts.append(["Bomb", "Attack" + (" at " + here if no == "" else ""), app.fleet_strike.bind(here) if no == "" else Callable(), 5 if no == "" else 0, no if no else A.odds(sim, f, s, here)])
-  acts.append(["Guard", "On guard" if s.get("guard", false) else "Guard", app.fleet_guard if not s.to else Callable(), 3 if s.get("guard", false) else 0, "+30% strength in defense until it moves or attacks."])
+  if A.warship(sim, s): acts.append(["Guard", "On guard" if s.get("guard", false) else "Guard", app.fleet_guard if not s.to else Callable(), 3 if s.get("guard", false) else 0, "+30% strength in defense until it moves or attacks."])
   var below = R.marks(sim, f, s)
   if below:
    app.bomb_pick = mini(app.bomb_pick, below.size() - 1)

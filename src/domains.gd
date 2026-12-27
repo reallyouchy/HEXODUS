@@ -408,7 +408,7 @@ static func seats(sim, view, scale):
    elif k == view.system.star.name: put.call(view.system.home_body(), q.name, q.color)
  return out
 
-## The land on a world beyond home: {who: [tiles, colour, key]}. Each town holds the country round it, and the people born
+## The land on a world beyond home: {who: [tiles, colour, key, towns]}. Each town holds the country round it, and the people born
 ## there hold the green heartlands that nobody has taken from them.
 static func lands(sim, planet, name):
  var out = {}
@@ -426,7 +426,8 @@ static func lands(sim, planet, name):
  var best = {}
  var give = func(who, col, at, far):
   if at < 0 or at >= planet.tiles.size(): return
-  if not out.has(who): out[who] = [{}, Color(col), 0]
+  if not out.has(who): out[who] = [{}, Color(col), 0, []]
+  out[who][3].append(at)
   var got = spread.call(at, far)
   for j in got: if not best.has(j) or got[j] < best[j]:
    if owner.has(j): out[owner[j]][0].erase(j)

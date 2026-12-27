@@ -55,7 +55,7 @@ const STARS = [
 const STAR_CLANS = [
  ["Red Wake", "Raiders", "They strike whoever looks weakest and respect only gold or force", 0.0, 12, "Void raider", 1.0],
  ["Hollow Fleet", "Reavers", "They fall on the lanes between the worlds of one star", 0.0, 15, "Orbital interceptor", 1.0],
- ["Rust Kings", "Sellswords", "They seldom raid. Their ships belong to whoever pays", 0.0, -10, "Void raider", 0.7],
+ ["Rust Kings", "Sellswords", "They seldom raid. Their ships belong to whoever pays", 0.0, -10, "Star corsair", 0.7],
  ["Night Tithe", "Wanderers", "They raid deep, and honor a gift for a long time", 0.0, 5, "Void raider", 0.9],
  ["Bone Sails", "Keepers", "They leave others alone until someone settles too near", 0.0, -25, "Void raider", 1.2],
  ["Grinning Sun", "Zealots", "They hate settled worlds, and the larger the world the more they hate it", 0.0, 30, "Void raider", 1.4]]

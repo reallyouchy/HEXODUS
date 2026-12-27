@@ -29,7 +29,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **When it goes wrong.** An agent who fails slips away, is imprisoned or is killed; war and corsairs make death likelier. Pay for a prisoner, exchange them, break them out, or wait 20 turns. A dead agent is replaced after 12 turns. Agents of others caught in your cities sit in your cells: send home, question, exchange or execute them. The Intelligence window shows everyone as a card with their picture.
 - **One list of disasters.** Those of space stand beside earthquakes and floods in the encyclopedia and the table of grades, strike at three grades, and warn you in the same stack of notices at the right, on the ground and on every space map. A click goes there. The disaster setting, the climate pact and planetary defense count for them too.
 - **Sizes.** Units and works stand small beside worlds, stars and galaxies, and every work is there as a model.
-- **Craft classes.** Escorts beat raiders and carriers, raiders beat siege craft and take beaten ships as prizes, line ships beat escorts and raiders, carriers beat line and siege craft, siege craft beat line ships. The odds shown before a fight count this. Tenders mend whatever is beside them.
+- **Craft classes.** Light craft beat raiders and carriers, raiders beat siege craft and take beaten ships as prizes, heavy craft beat light ones, raiders and hired ships, carriers beat heavy and siege craft, siege craft beat heavy ones. The odds shown before a fight count this. Tenders mend whatever is beside them.
 - **Gates.** World gates, star gates and filament gates join in one turn whatever other gates of the same kind you hold. A star gate also reaches a star in another galaxy.
 - **Other galaxies.** Chart a galaxy or send a craft there, then travel in. Each has its own shape, stars, worlds and peoples.
 - **Disasters.** Meteors, quakes, comets, ion storms, plagues, supernovae, quasar flares and more. Observatories warn sooner, shields cut the harm to a third, and some leave something useful.
@@ -52,6 +52,12 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Dark energy works like electricity.** Void wells, quasar taps and charted galaxies joined to home make so much a turn, and galactic works and projects draw on it every turn. It is never stored. Works that find too little stand still. Galactic craft need no fuel.
 - **Probe first.** You can go down to the surface of a world only after a probe has looked at it, or where you already have a town.
 - **Gas and ice giants** have no ground at all: heaps of vapour lit by the sun, bands that flow round the world and turning storms, with cities afloat above.
+- **Arms of the space ages.** Each of the three ages has its own light, heavy, scout, siege, hired and ballistic craft, and a card names the class first. Light craft strike and take no harm in return, as archers do. Heavy craft close in, and both sides bleed. Siege craft reach the next world, star or galaxy.
+- **Ships for hire.** Belt privateers, star corsairs and void condottieri need gold and no shipyard. They draw pay every turn and leave if you cannot pay.
+- **Missiles.** The rail missile, nova torpedo and void torpedo strike once, hard, from here or from the next place over, and are spent.
+- **Space looks its part.** Every craft and structure has a model of its own, with plating, lights, moving parts and drive flames, and every class fights in its own way on the map. Asteroids are pitted, tumbling rock, the Dyson sphere is a shell of golden plates and the Stellar engine a bowl of mirrors with a jet.
+- **Living alien worlds.** Plants, beasts and people stand out from the ground, sway and glow at night. Low growth covers the land, spores drift over it and some beasts float high above.
+- **Alien towns.** Native towns stand on the ground of their worlds, built the way each of the 16 kinds of people builds. Among the stars, empires have a seat, free ports a harbor and corsairs a den. The borders of native peoples show on the ground.
 - **Icons.** Components are a rocket, and hunter-gatherers a spear and basket.
 
 ## New in 0.47.0

@@ -93,7 +93,7 @@ func borders(areas):
     var a = t.corners[n - 1]
     var b = t.corners[n]
     var other = g.neighbor(t, (a + b).normalized())
-    if whose.get(other, -1) == k: continue
+    if str(whose.get(other, "")) == str(k): continue
     rim.append([a, b, i, other, whose.has(other)])
     sides.append([i, other, whose.get(other, -1), openness(i, other)])
   edges[k] = rim

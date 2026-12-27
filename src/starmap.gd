@@ -182,7 +182,7 @@ func refresh():
   # Everything built stands there in full, small beside the star and in a ring round it. The plate says how many there are.
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b) and b not in ["Ringworld", "Stellar engine"])
   for j in great.size():
-   var m = named(craft(Shipwright.WORKS.get(great[j], Shipwright.PARTS.get(great[j], "station")), tone), great[j])
+   var m = named(craft(work_kind(great[j]), tone), great[j])
    # Clear of the glare of a black hole.
    m.position = at.call(k) + Vector3(0, 0.1, -2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else -0.95 - 0.12 * int(j / 6.0)).rotated(Vector3.UP, 2.2 + j * TAU / maxf(3.0, minf(6.0, great.size())) + 0.5 * int(j / 6.0)) * (1.0 if great[j] != "Star shield" else 0.0)
    m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
@@ -237,13 +237,14 @@ func folk():
   if not F.known(sim, f, name): continue
   var e = F.row(sim, name)
   var tone = Color(e.color)
-  for k in e.stars + ([e.seat] if e.kind != "empire" else []):
+  for k in e.stars + ([e.seat] if e.seat not in e.stars else []):
    var v = seat_of(k)
    if v == null: continue
    if k != e.seat:
     plates.put(k, k, tone.lightened(0.3), 2)
     continue
-   var base = named(craft("port" if e.kind == "port" else "starforge", tone), name)
+   var folk_ = sim.Starfolk.body(sim, name).base
+   var base = named(craft({"port": "Port " + folk_, "empire": "Seat " + folk_}.get(e.kind, "Den %d" % (absi(hash(name)) % 4)), tone), name)
    base.position = v + Vector3(0, 0, 0.7)
    base.scale = Vector3.ONE * 0.45
    moving.add_child(base)
@@ -285,6 +286,7 @@ func follow(delta):
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
  for e in haze: e[0].albedo_color.a = e[1] * lerpf(0.1, 1.0, smoothstep(5.0, 60.0, eased))
 
+func realm_scale(): return "stellar"
 func strike(place, _down = false):
  if nodes.has(place): fight(nodes[place].position, 1.6)
 

@@ -13,16 +13,24 @@ const CRAFT = {
 "Survey cutter": ["Global Positioning", 56, 14, 4, 13, "Components", "corvette", "Space", "planetary", "Scout. Finds half as much again in every place it is first to reach"],
 "Repair tender": ["Reusable Heavy-Lift Spacecraft", 84, 0, 0, 7, "Components", "liner", "Space", "planetary", "Support. Mends every craft beside it by 20 HP a turn"],
 "Boarding sloop": ["Reusable Heavy-Lift Spacecraft", 96, 72, 4, 10, "Components", "skirmisher", "Space", "planetary", "Raider. Takes a beaten ship as a prize instead of destroying it"],
-"Rail destroyer": ["Megastructural Engineering", 128, 102, 6, 6, "Components", "warship", "Space", "planetary", "Line. Slow, heavy and hard to shift"],
+"Rail destroyer": ["Megastructural Engineering", 128, 102, 6, 6, "Components", "warship", "Space", "planetary", "Heavy. Slow, heavy and hard to shift"],
 "Drone carrier": ["Quantum Computing", 150, 90, 10, 5, "Components", "carrier", "Space", "planetary", "Carrier. Its drones reach the next world and take no harm there"],
 "Void raider": ["Interstellar Propulsion", 118, 88, 5, 13, "Components", "skirmisher", "Space", "stellar", "Raider. Takes a beaten ship as a prize instead of destroying it"],
 "Fleet tender": ["Interstellar Propulsion", 120, 0, 0, 9, "Components", "liner", "Space", "stellar", "Support. Mends every craft beside it by 20 HP a turn"],
-"Lance cruiser": ["Stellar Engineering Science", 176, 134, 7, 7, "Components", "warship", "Space", "stellar", "Line. One beam the length of the ship"],
+"Lance cruiser": ["Stellar Engineering Science", 176, 134, 7, 7, "Components", "warship", "Space", "stellar", "Heavy. One beam the length of the ship"],
 "Star carrier": ["Superintelligent Systems", 196, 120, 12, 6, "Components", "carrier", "Space", "stellar", "Carrier. Its wings strike at the next star and take no harm there"],
-"Filament runner": ["Space Navigation", 170, 112, 6, 15, "Components", "corvette", "Space", "galactic", "Escort. Outruns everything between the galaxies"],
+"Filament runner": ["Space Navigation", 170, 112, 6, 15, "Components", "corvette", "Space", "galactic", "Light. Outruns everything between the galaxies"],
 "Hush warden": ["Dark Energy", 200, 60, 4, 9, "Components", "liner", "Space", "galactic", "Support. Mends craft beside it, and drives the Hush from a cluster it stands in"],
 "Rift carrier": ["Superintelligent Systems", 290, 166, 14, 7, "Components", "carrier", "Space", "galactic", "Carrier. Opens doors for its wings beside a galaxy far away"],
-"World ship": ["Universal Law", 420, 260, 9, 4, "Components", "world", "Space", "galactic", "Line. A moon with engines. Craft beside it mend as if in a shipyard"],
+"World ship": ["Universal Law", 420, 260, 9, 4, "Components", "world", "Space", "galactic", "Heavy. A moon with engines. Craft beside it mend as if in a shipyard"],
+# Hired ships: gold down, gold every turn, and no yard to wait for.
+"Belt privateer": ["Reusable Heavy-Lift Spacecraft", 90, 84, 5, 9, "Components", "skirmisher", "Space", "planetary", "Mercenary. Hired for 60 gold in any settlement of yours and ready next turn. Costs 3 gold a turn, and leaves when you cannot pay"],
+"Star corsair": ["Interstellar Propulsion", 130, 114, 5, 12, "Components", "skirmisher", "Space", "stellar", "Mercenary. Hired for 130 gold in any settlement of yours and ready next turn. Costs 6 gold a turn, and leaves when you cannot pay"],
+"Void condottiere": ["Black Hole Singularity", 240, 172, 6, 10, "Components", "warship", "Space", "galactic", "Mercenary. Hired for 260 gold in any settlement of yours and ready next turn. Costs 10 gold a turn, and leaves when you cannot pay"],
+# Ballistics: one flight, one blow, and nothing left to shoot back at.
+"Rail missile": ["Reusable Heavy-Lift Spacecraft", 40, 130, 14, 8, "Components", "missile", "Space", "planetary", "Ballistic. Strikes once, from here or from the next world, takes no harm and is spent"],
+"Nova torpedo": ["Interstellar Propulsion", 45, 205, 16, 11, "Components", "missile", "Space", "stellar", "Ballistic. Strikes once, from here or from the next star, takes no harm and is spent"],
+"Void torpedo": ["Black Hole Singularity", 90, 320, 16, 12, "Components", "missile", "Space", "galactic", "Ballistic. Strikes once, from here or from the next galaxy, takes no harm and is spent"],
 # Civilian craft of the space ages. A probe looks at a place before anyone goes there; a station settles into orbit,
 # becomes your settlement over it, opens its production and lets settlers land.
 "Probe": ["Rocketry", 24, 0, 0, 14, "Components", "corvette", "Space", "planetary", "Civilian. Flies to a world, moon or belt and surveys it: its ground, its riches and its surface"],
@@ -39,10 +47,24 @@ static func station(s): return s.unit.kind in STATIONS.values()
 ## Civilian craft carry no guns and are listed apart from combat units.
 static func civilian(sim, k): return k in ["Merchant", "Settler", "Colony ark", "Galaxy seeder"] or k in PROBES.values() or k in STATIONS.values() or not weapon(sim, k) and spec(sim, k)[2] <= 0
 ## What each craft is for, as arms are on the ground, and which it has the better of.
-const ROLES = {"Survey cutter": "Scout", "Pathfinder": "Scout", "Rift scout": "Scout", "Orbital interceptor": "Escort", "Escort corvette": "Escort", "Filament runner": "Escort", "Phase skirmisher": "Raider", "Boarding sloop": "Raider", "Void raider": "Raider",
- "Orbital fleet": "Line", "Rail destroyer": "Line", "Warp frigate": "Line", "Star cruiser": "Line", "Lance cruiser": "Line", "Heavy line ship": "Line", "World ship": "Line", "Battle station": "Line", "Mass driver barge": "Siege", "Siege monitor": "Siege", "Void dreadnought": "Siege",
- "Drone carrier": "Carrier", "Star carrier": "Carrier", "Rift carrier": "Carrier", "Repair tender": "Support", "Fleet tender": "Support", "Hush warden": "Support"}
-const BEATS = {"Escort": ["Raider", "Carrier"], "Raider": ["Siege", "Support", "Scout"], "Line": ["Escort", "Raider"], "Carrier": ["Line", "Siege"], "Siege": ["Line"]}
+const ROLES = {"Survey cutter": "Scout", "Pathfinder": "Scout", "Rift scout": "Scout", "Orbital interceptor": "Light", "Escort corvette": "Light", "Filament runner": "Light", "Phase skirmisher": "Raider", "Boarding sloop": "Raider", "Void raider": "Raider",
+ "Orbital fleet": "Heavy", "Rail destroyer": "Heavy", "Warp frigate": "Heavy", "Star cruiser": "Heavy", "Lance cruiser": "Heavy", "Heavy line ship": "Heavy", "World ship": "Heavy", "Battle station": "Heavy", "Mass driver barge": "Siege", "Siege monitor": "Siege", "Void dreadnought": "Siege",
+ "Drone carrier": "Carrier", "Star carrier": "Carrier", "Rift carrier": "Carrier", "Repair tender": "Support", "Fleet tender": "Support", "Hush warden": "Support",
+ "Belt privateer": "Mercenary", "Star corsair": "Mercenary", "Void condottiere": "Mercenary", "Rail missile": "Ballistic", "Nova torpedo": "Ballistic", "Void torpedo": "Ballistic"}
+const BEATS = {"Light": ["Raider", "Carrier"], "Raider": ["Siege", "Support", "Scout"], "Heavy": ["Light", "Raider", "Mercenary"], "Carrier": ["Heavy", "Siege"], "Siege": ["Heavy"], "Mercenary": ["Carrier", "Support", "Scout"], "Ballistic": ["Heavy", "Siege"]}
+## How each class fights, in the words the ground uses.
+const WAYS = {"Light": "ranged: strikes and takes no harm in return", "Heavy": "melee: closes in, and both sides bleed", "Scout": "surveys where it stops", "Siege": "strikes the next place over without being struck back", "Raider": "takes a beaten ship as a prize", "Carrier": "strikes the next place over with its wings", "Support": "mends the craft beside it", "Mercenary": "hired for gold, paid every turn", "Ballistic": "one strike from afar, then spent"}
+## Gold to hire, and gold every turn after that.
+const HIRE = {"Belt privateer": [60, 3], "Star corsair": [130, 6], "Void condottiere": [260, 10]}
+## "Light (ranged)" and the like, for lists and cards.
+static func trade(k):
+ var r = role(k)
+ return r + {"Light": " (ranged)", "Heavy": " (melee)"}.get(r, "")
+## Whether nothing can hit back at what it strikes, and how much of its strength a blow carries.
+static func clear(s, far): return far or role(s.unit.kind) in ["Light", "Ballistic"]
+static func weight(s, far): return 1.0 if role(s.unit.kind) == "Ballistic" else (0.7 if far else (0.8 if role(s.unit.kind) == "Light" else 1.0))
+## The strength something defends with. A missile on its rack is hardly any help.
+static func stand(sim, g, x): return sim.Realms.might(sim, g, x) * (0.15 if role(x.unit.kind) == "Ballistic" else 1.0)
 static func role(k): return ROLES.get(k, "")
 ## How much harder one kind of craft hits another than its strength says.
 static func edge(a, b): return 1.35 if role(b) in BEATS.get(role(a), []) else 1.0
@@ -71,7 +93,7 @@ static func spec(sim, k):
  return [row[1], 60 + 20 * row[2].Components, 0, 0, 4, "Components", "weapon", "Weapon", row[0], row[5]]
 static func age(sim, k): return AGES.get(k, spec(sim, k)[8] if not sim.UNITS.has(k) else "planetary")
 static func settler(s): return s.unit.kind in ["Settler", "Colony ark", "Galaxy seeder"]
-static func warship(sim, s): return spec(sim, s.unit.kind)[2] > 0
+static func warship(sim, s): return spec(sim, s.unit.kind)[2] > 0 and role(s.unit.kind) != "Ballistic"
 static func label(sim, k): return sim.title(k)
 
 ## Everything a yard of this age can lay down. The merchant and the settler go up from any place where your people live.
@@ -88,7 +110,7 @@ static func build_check(sim, f, k, place, scale):
  var need = spec(sim, k)[0]
  if k not in ["Merchant", "Settler"] and not sim.has(need, f): return "Requires " + need
  # Merchants, settlers, probes and stations are made in any settlement of yours: the home world, a town, or a station.
- var free = k in ["Merchant", "Settler"] or k in PROBES.values() or k in STATIONS.values()
+ var free = k in ["Merchant", "Settler"] or HIRE.has(k) or k in PROBES.values() or k in STATIONS.values()
  if free and (R.home(sim, place) or sim.Townships.lived(sim, f, scale, place) or R.station_at(f, place)): return ""
  if free: return "Made only in a settlement of yours"
  if YARD[scale] not in R.stands(f, place): return "Needs a%s %s here" % ["n" if scale == "planetary" else "", YARD[scale].to_lower()]
@@ -362,7 +384,7 @@ static func foes(sim, f, s, place):
   if out.is_empty() and holds(sim, g, s.scale, place): out.append({"who": id, "town": true})
  # An escort stands in front of what it guards.
  if out.is_empty(): return sim.Starfolk.foes(sim, f, s.scale, place)
- out.sort_custom(func(a, b): return a.has("fleet") and b.has("fleet") and sim.Realms.might(sim, sim.players[a.who], a.fleet) > sim.Realms.might(sim, sim.players[b.who], b.fleet))
+ out.sort_custom(func(a, b): return a.has("fleet") and b.has("fleet") and stand(sim, sim.players[a.who], a.fleet) > stand(sim, sim.players[b.who], b.fleet))
  return out
 
 ## Every place where this fleet could find an enemy it knows of.
@@ -377,11 +399,12 @@ static func town_guard(sim, g, scale, place): return maxf(0.0, 30.0 + 9.0 * sim.
 
 static func strike_check(sim, f, s, place):
  if sim.Realms.trader(s): return "Merchants carry no guns"
- if not warship(sim, s): return "Carries no guns"
+ var once = role(s.unit.kind) == "Ballistic"
+ if not warship(sim, s) and not once: return "Carries no guns"
  if s.get("spent", -1) == sim.turn: return "This fleet has acted this turn"
  if s.to: return "Still under way"
  if not in_guns(sim, s, place): return "Out of range"
- return "" if foes(sim, f, s, place) or place == s.at and s.scale == "stellar" and sim.Realms.natives(sim, f, place) else "No enemy there"
+ return "" if foes(sim, f, s, place) or not once and place == s.at and s.scale == "stellar" and sim.Realms.natives(sim, f, place) else "No enemy there"
 
 ## What a strike would come to, before anyone gives the order.
 static func odds(sim, f, s, place):
@@ -394,20 +417,24 @@ static func odds(sim, f, s, place):
  var foe = all[0]
  var far = place != s.at
  if foe.has("fleet"): mine *= edge(s.unit.kind, foe.fleet.unit.kind)
- if foe.has("folk"): return sim.Starfolk.odds(sim, mine, foe, place, far)
+ if foe.has("folk"): return sim.Starfolk.odds(sim, mine, foe, place, s, far)
  var g = sim.players[foe.who]
  if foe.has("fleet"):
-  var theirs = maxf(5.0, edge(foe.fleet.unit.kind, s.unit.kind) * R.might(sim, g, foe.fleet) * (1.3 if foe.fleet.get("guard", false) else 1.0) + shield(sim, g, place))
-  var deal = clampi(int(42.0 * mine / theirs * (0.7 if far else 1.0)), 8, 100)
-  var take = 0 if far or deal >= foe.fleet.unit.hp else clampi(int(32.0 * theirs / mine), 5, 90)
+  var theirs = maxf(5.0, edge(foe.fleet.unit.kind, s.unit.kind) * stand(sim, g, foe.fleet) * (1.3 if foe.fleet.get("guard", false) else 1.0) + shield(sim, g, place))
+  var deal = clampi(int(42.0 * mine / theirs * weight(s, far)), 8, 100)
+  var take = 0 if clear(s, far) or deal >= foe.fleet.unit.hp else clampi(int(32.0 * theirs / mine), 5, 90)
   return "%s of %s   ·   they lose about %d HP, you lose about %d" % [sim.unit_name(foe.fleet.unit), sim.label(g.id), deal, take] + ("   ·   destroyed" if deal >= foe.fleet.unit.hp else "")
- if foe.has("works"): return "Destroys one work of %s" % sim.label(g.id) + ("   ·   its battery fires back" if shield(sim, g, place) and not far else "")
+ if foe.has("works"): return "Destroys one work of %s" % sim.label(g.id) + ("   ·   its battery fires back" if shield(sim, g, place) and not clear(s, far) else "")
  return "Lays siege to the people of %s   ·   %d strength left" % [sim.label(g.id), town_guard(sim, g, s.scale, place)]
 
 ## A fight out there. Both sides bleed by the ratio of their strength, and a battery fights for whoever built it.
 static func strike(sim, f, s, place):
  var why = strike_check(sim, f, s, place)
  if why: return why
+ var out = blow(sim, f, s, place)
+ if role(s.unit.kind) == "Ballistic": sim.Realms.state(f).fleet.erase(s)
+ return out
+static func blow(sim, f, s, place):
  var R = sim.Realms
  s.spent = sim.turn
  s.erase("guard")
@@ -424,7 +451,7 @@ static func strike(sim, f, s, place):
   # Nobody is home but the machines. The battery goes first.
   var k = foe.works[0]
   for q in GUARDS: if q in foe.works: k = q
-  if guard and not far: s.unit.hp -= clampi(int(28.0 * guard / mine), 8, 60)
+  if guard and not clear(s, far): s.unit.hp -= clampi(int(28.0 * guard / mine), 8, 60)
   if s.unit.hp <= 0: return R.lost(sim, f, s, "to the guns at " + place)
   g.realm.built[place].erase(k)
   if not far: R.put(sim, f, place, "Components", 1 + int(R.STRUCTURES[k][2] / 3.0))
@@ -443,11 +470,11 @@ static func strike(sim, f, s, place):
   capture(sim, f, g, s.scale, place)
   return ""
  var x = foe.fleet
- var theirs = maxf(5.0, edge(x.unit.kind, s.unit.kind) * R.might(sim, g, x) * (1.3 if x.get("guard", false) else 1.0) + guard)
+ var theirs = maxf(5.0, edge(x.unit.kind, s.unit.kind) * stand(sim, g, x) * (1.3 if x.get("guard", false) else 1.0) + guard)
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, s.unit.uid, x.unit.uid])
- x.unit.hp -= clampi(int(42.0 * mine / theirs * (0.7 if far else 1.0) * rng.randf_range(0.8, 1.2)), 8, 100)
- if x.unit.hp > 0 and not far: s.unit.hp -= clampi(int(32.0 * theirs / mine * rng.randf_range(0.8, 1.2)), 5, 90)
+ x.unit.hp -= clampi(int(42.0 * mine / theirs * weight(s, far) * rng.randf_range(0.8, 1.2)), 8, 100)
+ if x.unit.hp > 0 and not clear(s, far): s.unit.hp -= clampi(int(32.0 * theirs / mine * rng.randf_range(0.8, 1.2)), 5, 90)
  s.unit.xp = s.unit.get("xp", 0) + 3
  s.unit.rank = maxi(s.unit.get("rank", 0), mini(5, int(s.unit.xp / 9.0)))
  s.flash = sim.turn

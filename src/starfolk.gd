@@ -145,7 +145,10 @@ static func age(sim, name):
  var q = sim.galaxy.polity(name)
  if q: return sim.Aliens.age(sim, q)
  return 14 if sim.turn > 240 else 13
-static func kinds(sim, e, far): return ["Orbital interceptor", "Boarding sloop", "Rail destroyer"] if e.scale == "planetary" else (["Escort corvette", "Void raider", "Warp frigate"] if far < 14 else ["Void raider", "Star cruiser", "Lance cruiser"])
+static func kinds(sim, e, far):
+ # Corsairs sail with whoever will take a share.
+ if e.kind == "corsair": return ["Belt privateer", "Boarding sloop", "Orbital interceptor"] if e.scale == "planetary" else ["Star corsair", "Void raider", "Escort corvette"]
+ return ["Orbital interceptor", "Boarding sloop", "Rail destroyer"] if e.scale == "planetary" else (["Escort corvette", "Void raider", "Warp frigate"] if far < 14 else ["Void raider", "Star cruiser", "Lance cruiser"])
 static func launch(sim, name, kind = ""):
  var e = all(sim)[name]
  sim.uid += 1
@@ -181,12 +184,12 @@ static func foes(sim, f, scale, place):
  return out
 
 static func walls(sim, e, place): return (120.0 if e.kind == "port" else 80.0) * e.hp / 100.0 if e.seat == place else 70.0
-static func odds(sim, mine, foe, place, far):
+static func odds(sim, mine, foe, place, s, far):
  var e = all(sim)[foe.folk]
  if foe.has("town"): return "Storms %s of the %s   ·   strength %d against %d" % [place, foe.folk, mine, walls(sim, e, place)]
  var theirs = power(sim, foe.fleet)
- var deal = clampi(int(42.0 * mine / theirs * (0.7 if far else 1.0)), 8, 100)
- return "%s of the %s   ·   they lose about %d HP, you lose about %d" % [foe.fleet.unit.kind, foe.folk, deal, 0 if far or deal >= foe.fleet.unit.hp else clampi(int(32.0 * theirs / mine), 5, 90)]
+ var deal = clampi(int(42.0 * mine / theirs * sim.Armada.weight(s, far)), 8, 100)
+ return "%s of the %s   ·   they lose about %d HP, you lose about %d" % [foe.fleet.unit.kind, foe.folk, deal, 0 if sim.Armada.clear(s, far) or deal >= foe.fleet.unit.hp else clampi(int(32.0 * theirs / mine), 5, 90)]
 
 static func fight(sim, f, s, foe, place, far, mine):
  var e = all(sim)[foe.folk]
@@ -195,7 +198,7 @@ static func fight(sim, f, s, foe, place, far, mine):
  s.flash = sim.turn
  if foe.has("town"):
   var hold = walls(sim, e, place)
-  if not far: s.unit.hp -= clampi(int(26.0 * hold / mine), 4, 60)
+  if not sim.Armada.clear(s, far): s.unit.hp -= clampi(int(26.0 * hold / mine), 4, 60)
   if s.unit.hp <= 0: return sim.Realms.lost(sim, f, s, "at " + place)
   if e.seat != place:
    if not far and mine * rng.randf_range(0.7, 1.2) > hold * 0.7: take(sim, f, foe.folk, place)
@@ -210,8 +213,8 @@ static func fight(sim, f, s, foe, place, far, mine):
   return ""
  var x = foe.fleet
  var theirs = power(sim, x) * sim.Armada.edge(x.unit.kind, s.unit.kind)
- x.unit.hp -= clampi(int(42.0 * mine / theirs * (0.7 if far else 1.0) * rng.randf_range(0.8, 1.2)), 8, 100)
- if x.unit.hp > 0 and not far: s.unit.hp -= clampi(int(32.0 * theirs / mine * rng.randf_range(0.8, 1.2)), 5, 90)
+ x.unit.hp -= clampi(int(42.0 * mine / theirs * sim.Armada.weight(s, far) * rng.randf_range(0.8, 1.2)), 8, 100)
+ if x.unit.hp > 0 and not sim.Armada.clear(s, far): s.unit.hp -= clampi(int(32.0 * theirs / mine * rng.randf_range(0.8, 1.2)), 5, 90)
  s.unit.xp = s.unit.get("xp", 0) + 3
  s.unit.rank = maxi(s.unit.get("rank", 0), mini(5, int(s.unit.xp / 9.0)))
  if x.unit.hp <= 0:
@@ -501,8 +504,8 @@ static func assail(sim, name, e, x, f):
    sim.log_event(f.id, "The %s have seized %s. Send a fleet" % [name, x.at])
   return true
  x.path = []
- here.sort_custom(func(a, b): return R.might(sim, f, a) > R.might(sim, f, b))
- var theirs = guard + (R.might(sim, f, here[0]) * (1.3 if here[0].get("guard", false) else 1.0) if here else 0.0)
+ here.sort_custom(func(a, b): return sim.Armada.stand(sim, f, a) > sim.Armada.stand(sim, f, b))
+ var theirs = guard + (sim.Armada.stand(sim, f, here[0]) * (1.3 if here[0].get("guard", false) else 1.0) if here else 0.0)
  var mine = power(sim, x)
  if here:
   here[0].unit.hp -= clampi(int(34.0 * mine / maxf(5.0, theirs) * sim.Armada.edge(x.unit.kind, here[0].unit.kind)), 4, 80)

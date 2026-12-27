@@ -204,6 +204,7 @@ static func figure(sp):
   paint.shader = preload("res://art/works.gdshader")
   paint.set_shader_parameter("lone", 1.0)
   paint.set_shader_parameter("gait", 0.0)
+  paint.set_shader_parameter("strange", 1.0)
  var m = MeshInstance3D.new()
  m.mesh = dress("Folk " + sp.base, sp.skin, sp.trim, sp.get("bone", Color("d9c48f")))
  m.material_override = paint
@@ -236,9 +237,36 @@ static func grove(n, young = false):
   else: groves[key] = dress("Xeno %d" % n, a, b, c, 40.0, 0.62 if young else 1.0)
  return groves[key]
 
+## A colour that stands out from the ground it is seen on, and is never so dark that its shapes are lost.
+static func apart(c, soil):
+ var v = clampf(c.v, 0.6, 0.95)
+ if absf(v - soil.v) < 0.16 and absf(angle_difference(c.h * TAU, soil.h * TAU)) < 0.7: v = 0.95 if soil.v < 0.7 else 0.55
+ return Color.from_hsv(c.h, clampf(c.s * 1.1, 0.3, 0.8), v)
+## What the ground of each of the LANDS is coloured like.
+static func soil(w, k): return [w.leaf, w.leaf, w.open, w.dust, w.leaf2][k]
+
+## A tuft of the small things that grow between the great ones: fronds, bulbs and cups of several sorts, close together.
+static func tuft(w, k, n):
+ var r = RandomNumberGenerator.new()
+ r.seed = hash([int(w.seed), "tuft", k, n])
+ var j = Kindred.Joiner.new()
+ var under = soil(w, k)
+ var sorts = [r.randi() % Kindred.DAWNS, r.randi() % Kindred.DAWNS, r.randi() % Kindred.CROWNS]
+ for q in 7:
+  var far = sqrt(q / 7.0) * 0.95
+  var way = q * 2.4 + r.randf() * 0.5
+  var size = lerpf(0.62, 0.3, q / 6.0) * r.randf_range(0.8, 1.2)
+  var leaf = apart([w.leaf, w.leaf2, w.open][(q + n) % 3], under)
+  var bloom = [w.bloom, w.bloom2][(q + k) % 2]
+  var at = Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(size, size * r.randf_range(0.8, 1.5), size)), Vector3(cos(way) * far, 0.0, sin(way) * far))
+  var s = sorts[q % 3]
+  j.add(Kindred.piece(("Crown %d" if q % 3 == 2 else "Dawn %d") % s), at, Kindred.tones(leaf, bloom, w.bark.lightened(0.3)))
+ return j.mesh([0.1, 0.085, 0.07, 0.06, 0.085][k])
+
 ## A giant among the plants of a kind of country, or a flower of it.
 static func plant(w, k, flower = false):
  var leaf = w.leaf.lerp(w.leaf2, fposmod(0.23 * k + 0.31 * (w.seed % 7), 1.0))
+ leaf = apart(leaf, soil(w, k))
  var h = absi(hash([int(w.seed), k, flower]))
  if w.stage == 0: return Kindred.dawn(h, leaf, w.bloom, w.bark.lightened(0.2), -1.0, 0.09 if flower else 0.17)
  if flower: return dress("Bloom %d" % (h % BLOOMS), leaf.lightened(0.08), w.bloom, w.bloom.lerp(Color("fff4d8"), 0.6), -1.0, 0.08) if h % 2 else Kindred.dawn(h / 2, leaf.lightened(0.05), w.bloom2, w.bark.lightened(0.25), -1.0, 0.075)
@@ -256,7 +284,7 @@ static func herd(w, k):
  var coat = func(j):
   var hide = [w.hide, w.hide.lerp(w.leaf2, 0.55), w.rock.lerp(w.hide, 0.4).lightened(0.1), w.bark.lerp(w.sand, 0.45)][(j + k) % 4]
   var mark = [w.bloom, w.leaf.darkened(0.25), w.bark, w.bloom2, w.bloom.lerp(w.sand, 0.4)][r.randi() % 5]
-  return [hide, mark, w.sand.lightened(0.15)]
+  return [apart(hide, soil(w, k)), mark if absf(mark.v - hide.v) > 0.12 else mark.lightened(0.35), w.sand.lightened(0.15)]
  for j in 3:
   var n = (k * 2 + j) % 9
   # Cousins live side by side: most are of the newest step, some still of the one before.

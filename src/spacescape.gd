@@ -125,6 +125,14 @@ func badge(path, col, size = 0.00034, up = 0.0):
 func skin(col, metal = 0.6, glow = 0.0):
  var key = [col, metal, glow]
  if not skins.has(key):
+  if glow == 0.0:
+   # Whatever does not shine is plated, like the craft are.
+   skins[key] = ShaderMaterial.new()
+   skins[key].shader = preload("res://art/hull.gdshader")
+   skins[key].set_shader_parameter("coded", false)
+   skins[key].set_shader_parameter("paint", col)
+   skins[key].set_shader_parameter("metal", metal * 0.6)
+   return skins[key]
   var mat = StandardMaterial3D.new()
   mat.albedo_color = col
   mat.metallic = metal
@@ -184,7 +192,9 @@ func drive(n, at, r):
 
 ## Craft and works, all about one unit long, nose towards -Z.
 const Shipwright = preload("res://src/shipwright.gd")
+const HullWork = preload("res://src/hullwork.gd")
 func craft(kind, tone):
+ if HullWork.book(kind): return HullWork.build(self, kind, tone)
  var own = Shipwright.build(self, kind, tone)
  if own: return own
  var n = Node3D.new()
@@ -406,39 +416,13 @@ func pick_ship(pt):
 
 ## The fleet in hand, which the plates point out.
 var held = -1
-## Fire exchanged round a place: beams crossing, shells bursting, and a last great flash.
-func fight(at, size, col = Color(1.0, 0.5, 0.25), down = false):
- var stage = Node3D.new()
- add_child(stage)
- stage.position = at
- var rng = RandomNumberGenerator.new()
- for k in 16:
-  var a = Vector3(rng.randfn(), rng.randfn() * 0.4, rng.randfn()).normalized() * size * 1.7
-  var b = a.normalized() * size if down else -a.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
-  var im = ImmediateMesh.new()
-  im.surface_begin(Mesh.PRIMITIVE_LINES)
-  for v in [a, b]:
-   im.surface_set_color(Color([col, Color(0.45, 0.9, 1.0)][k % 2] if not down else col, 1.0))
-   im.surface_add_vertex(v)
-  im.surface_end()
-  var beam = MeshInstance3D.new()
-  beam.mesh = im
-  beam.material_override = line_mat()
-  beam.visible = false
-  stage.add_child(beam)
-  var burst = flare(size * rng.randf_range(0.5, 1.1), Color(1.0, 0.75, 0.4, 0.95))
-  burst.position = b
-  burst.scale = Vector3.ONE * 0.01
-  stage.add_child(burst)
-  var tw = create_tween()
-  tw.tween_interval(k * 0.09)
-  tw.tween_callback(func(): beam.visible = true)
-  tw.tween_property(burst, "scale", Vector3.ONE, 0.12)
-  tw.tween_callback(func(): beam.visible = false)
-  tw.tween_property(burst, "scale", Vector3.ONE * 0.01, 0.35)
- var end = create_tween()
- end.tween_interval(2.4)
- end.tween_callback(stage.queue_free)
+## Fire exchanged round a place, in the way of whoever struck.
+const Skirmish = preload("res://src/skirmish.gd")
+var arms = ""
+func fight(at, size, _col = Color(1.0, 0.5, 0.25), down = false):
+ Skirmish.rage(self, at, size, arms, Color(sim.CIVS[sim.p.civ][7]).lerp(Color("8fdcff"), 0.45), down)
+ arms = ""
+func realm_scale(): return "planetary"
 
 ## A ship of one of the peoples out there, sized by its strength.
 func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0))
@@ -466,10 +450,26 @@ func strangers(scale, spot_, size, lift, seen):
     ship.position = a.lerp(b, clampf((sim.turn - x.since) / maxf(1.0, x.due - x.since), 0.05, 0.95)) + Vector3(0, 0.6, 0) * lift
     if absf((b - a).normalized().y) < 0.98: ship.look_at_from_position(ship.position, ship.position + b - a)
 
-func craft_kind(k): return Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
+## The shape a work is drawn in: its own where there is one.
+func work_kind(k): return k if HullWork.book(k) else Shipwright.WORKS.get(k, Shipwright.PARTS.get(k, "Orbital station"))
+func craft_kind(k): return k if HullWork.book(k) else Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Colony ark": "ark", "Galaxy seeder": "ark",
  "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
+func collector(reach):
+ var m = ShaderMaterial.new()
+ m.shader = preload("res://art/collector.gdshader")
+ m.set_shader_parameter("reach", reach)
+ return m
+
+## A strut from one point to another.
+func beam(n, a, b, thick, mat):
+ var up = (b - a).normalized()
+ var side = up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+ var m = part(n, tube(thick, a.distance_to(b)), mat, (a + b) * 0.5)
+ m.basis = Basis(side, up, side.cross(up))
+ return m
+
 func monument(k, r, tone):
  var n = Node3D.new()
  var hull = skin(Color("cfd6dc"), 0.75)
@@ -557,27 +557,64 @@ func monument(k, r, tone):
    # A shell of panels, still open where the last ones wait to be hung.
    var mm = MultiMesh.new()
    mm.transform_format = MultiMesh.TRANSFORM_3D
-   mm.mesh = brick(Vector3(r * 0.3, r * 0.3, r * 0.02))
+   var cell = CylinderMesh.new()
+   cell.top_radius = r * 0.142
+   cell.bottom_radius = r * 0.142
+   cell.height = r * 0.022
+   cell.radial_segments = 6
+   cell.rings = 1
+   mm.mesh = cell
    var spots = []
-   for j in 420:
-    var y = 1.0 - 2.0 * (j + 0.5) / 420.0
+   for j in 760:
+    var y = 1.0 - 2.0 * (j + 0.5) / 760.0
     var a = j * 2.399963
     var v = Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
     if sin(v.x * 5.0 + 1.0) * cos(v.y * 4.0) * sin(v.z * 5.0) < 0.28: spots.append(v)
    mm.instance_count = spots.size()
-   for j in spots.size(): mm.set_instance_transform(j, Transform3D(Basis.looking_at(-spots[j], Vector3.UP if absf(spots[j].y) < 0.95 else Vector3.RIGHT), spots[j] * r * 1.95))
+   for j in spots.size(): mm.set_instance_transform(j, Transform3D(Basis.looking_at(-spots[j], Vector3.UP if absf(spots[j].y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.RIGHT, PI / 2), spots[j] * r * 1.95))
    var inst = MultiMeshInstance3D.new()
    inst.multimesh = mm
-   inst.material_override = skin(Color("a98a52"), 0.85, 0.22)
+   inst.material_override = collector(r * 0.142)
    n.add_child(inst)
-   for j in 3: part(n, hoop(r * 1.93, r * 1.99), dark, Vector3.ZERO, Vector3(j * PI / 3, 0, j * 0.6))
+   for j in 3: part(n, hoop(r * 1.96, r * 2.0), hull, Vector3.ZERO, Vector3(j * PI / 3, 0, j * 0.6))
   "Stellar engine":
-   var cap = part(n, tube(r * 0.4, r * 0.5, r * 2.1), skin(Color("cdb27a"), 0.95, 0.15), Vector3(0, r * 2.3, 0))
-   cap.scale = Vector3(1, 1, 1)
-   for j in 6: part(n, tube(r * 0.03, r * 2.4), dark, Vector3(cos(j * PI / 3) * r * 1.5, r * 1.2, sin(j * PI / 3) * r * 1.5), Vector3(0.2, -j * PI / 3, 0))
-   var jet = flare(r * 4.0, Color(0.5, 0.8, 1.0, 0.6))
-   jet.position.y = -r * 2.6
-   n.add_child(jet)
+   # A bowl of mirrors over one pole throws the star's light back at it, and the star leaves by the other.
+   var mm = MultiMesh.new()
+   mm.transform_format = MultiMesh.TRANSFORM_3D
+   var cell = CylinderMesh.new()
+   cell.top_radius = r * 0.15
+   cell.bottom_radius = r * 0.15
+   cell.height = r * 0.022
+   cell.radial_segments = 6
+   cell.rings = 1
+   mm.mesh = cell
+   var spots = []
+   for j in 900:
+    var y = 1.0 - 2.0 * (j + 0.5) / 900.0
+    if y < 0.42: break
+    var a = j * 2.399963
+    spots.append(Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y)))
+   mm.instance_count = spots.size()
+   for j in spots.size(): mm.set_instance_transform(j, Transform3D(Basis.looking_at(-spots[j], Vector3.UP if absf(spots[j].y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.RIGHT, PI / 2), spots[j] * r * 2.1))
+   var bowl = MultiMeshInstance3D.new()
+   bowl.multimesh = mm
+   bowl.material_override = collector(r * 0.15)
+   n.add_child(bowl)
+   part(n, hoop(r * 1.88, r * 1.97), hull, Vector3(0, r * 0.88, 0))
+   part(n, hoop(r * 1.3, r * 1.4), hull, Vector3(0, -r * 1.25, 0))
+   part(n, hoop(r * 0.62, r * 0.7), glow_, Vector3(0, -r * 1.9, 0))
+   for j in 8:
+    var out = Vector3(cos(j * TAU / 8.0), 0, sin(j * TAU / 8.0))
+    beam(n, out * r * 1.92 + Vector3.UP * r * 0.88, out * r * 1.35 - Vector3.UP * r * 1.25, r * 0.028, hull)
+    beam(n, out * r * 1.35 - Vector3.UP * r * 1.25, out * r * 0.66 - Vector3.UP * r * 1.9, r * 0.022, hull)
+    part(n, brick(Vector3.ONE * r * 0.12), dark, out * r * 1.92 + Vector3.UP * r * 0.88, Vector3(0, -j * TAU / 8.0, 0))
+   # The jet: a bright thread in a wide veil, and a glow where it leaves the last ring.
+   for j in 2:
+    var jet = part(n, tube(r * [0.05, 0.02][j], r * 5.0, r * [0.42, 0.13][j]), preload("res://src/skirmish.gd").light(Color(0.45, 0.75, 1.0), [0.5, 1.8][j]), Vector3(0, -r * 3.7, 0))
+    jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   var lamp = flare(r * 1.8, Color(0.5, 0.8, 1.0, 0.7))
+   lamp.position.y = -r * 1.9
+   n.add_child(lamp)
  return n
 
 ## A band of land round a star: seas, country, cloud and cities on the inside, high walls at the rims, a ribbed hull behind.

@@ -98,6 +98,7 @@ func dead(sim):
 		app.body_sel = seen[k][1]
 		app.rebuild()
 		if k == 0: await shot("panel_dead", 40)
+		sim.p.space.probed[seen[k][1]] = true
 		app.open_surface(seen[k][1])
 		app.surface.lat = 0.1
 		app.surface.distance = 3.4
@@ -348,6 +349,7 @@ func run():
 			sim.p.stars.probed[at[0]] = true
 			app.enter_system(at[0])
 			var t0 = Time.get_ticks_msec()
+			sim.p.space.probed[at[1]] = true
 			app.open_surface(at[1])
 			print(at, " opened in ms ", Time.get_ticks_msec() - t0, " ", sim.sky(at[0]).find(at[1]).nature.words)
 			await rest(30)
@@ -355,6 +357,22 @@ func run():
 			await rest(60)
 			app.hud.visible = false
 			await shot("world%d_far" % j)
+			# LOOK=Swamp goes to the first tile of that country.
+			if OS.get_environment("LOOK"):
+				var S = app.surface
+				for i in S.w.tiles.size():
+					if S.w.tiles[i].bio != OS.get_environment("LOOK") and S.w.tiles[i].kind != OS.get_environment("LOOK"): continue
+					S.turning = null
+					S.lat = asin(S.w.tiles[i].p.y)
+					S.lon = atan2(S.w.tiles[i].p.x, S.w.tiles[i].p.z)
+					S.distance = 1.7
+					S.range_now = 1.7
+					await rest(3)
+					S.reveal_now(9000)
+					await rest(30)
+					await shot("world%d_look%s" % [j, OS.get_environment("LOOK")])
+					break
+				continue
 			for near in 2:
 				await look(app.surface, ["Forest", "Jungle", "Taiga", "Swamp"] if near == 0 else ["Grassland", "Savannah", "Desert", "Tundra"])
 				await rest(40)

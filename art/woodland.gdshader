@@ -186,10 +186,12 @@ void fragment(){
 	col=mix(col,soil*.8,base*(leafy>.5?.7:.85)*site_w);
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
 	float gleam=0.;
+	vec3 lift=vec3(0.);
 	if(foreign>.5){
 		// Leaves lean away from the colour of the soil they stand in, so a wood reads against its ground. Boughs are
 		// darker and turned further round, and the tips of about a third of the plants carry another colour again.
 		float light=dot(col,vec3(.3,.59,.11));
+		light=mix(light,max(light,.13+light*.9),leafy*(1.-.5*wood_part));
 		vec3 hue=mix(soil,soil.gbr,(.3+.3*seed)*leafy);
 		hue=mix(hue,soil.brg*.7,wood_part*leafy*.55);
 		vec3 leaf=hue*(light/max(.06,dot(hue,vec3(.3,.59,.11))));
@@ -198,9 +200,12 @@ void fragment(){
 		leaf=mix(leaf,glow_tone*(.55+.5*light+.2*fleck),flush*.62);
 		col=mix(col,max(leaf,vec3(0.)),(leafy>.5?.92:.6)*site_w);
 		gleam=flush*site_w;
+		float edge=1.-clamp(dot(NORMAL,VIEW),0.,1.);
+		col*=1.+.16*leafy;
+		lift=col*(.09+.34*edge*edge*leafy)*(1.-.9*night);
 	}
 	ALBEDO=col*.88;
-	EMISSION=col*.012*(1.-night*.84)+glow_tone*gleam*(.05+.5*night)*(.75+.25*sin(TIME*1.1+seed*20.));
+	EMISSION=lift+col*.012*(1.-night*.84)+glow_tone*gleam*(.05+.5*night)*(.75+.25*sin(TIME*1.1+seed*20.));
 	ROUGHNESS=1.;
 }
 

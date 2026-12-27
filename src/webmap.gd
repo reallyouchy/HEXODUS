@@ -96,6 +96,7 @@ func ships():
     if absf((b - a).normalized().y) < 0.98: ship.look_at(b + Vector3(0, 2.0, 0))
     moving.add_child(lane(a, b, tone, part_))
 
+func realm_scale(): return "galactic"
 func strike(place, _down = false):
  if nodes.has(place): fight(nodes[place].position, 7.0)
 
@@ -114,7 +115,7 @@ func refresh_marks():
   if cosmos.find(k) < 0: continue
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b))
   for j in great.size():
-   var m = named(craft("stargate" if great[j] == "Filament gate" else Shipwright.WORKS.get(great[j], Shipwright.PARTS.get(great[j], "station")), tone), great[j])
+   var m = named(craft(work_kind(great[j]), tone), great[j])
    # In a ring round the galaxy, each with room of its own.
    m.scale = Vector3.ONE * (0.75 if great[j] in R.WONDERS else (0.62 if great[j] in R.GATES.values() else 0.5))
    m.position = cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 0, nodes[k].get_meta("wide", 3.0) + 1.3).rotated(Vector3.UP, 0.6 + j * TAU / maxf(4.0, great.size()))
