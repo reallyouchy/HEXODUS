@@ -50,7 +50,7 @@ static func preview(sim, u, d):
  var effort = 0.0
  for i in d.path.slice(1):
   var t = sim.world.tiles[i]
-  effort += {"Railroad": 0.34, "Road": 0.5, "Trail": 0.75}.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
+  effort += sim.Highways.EASE.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
  var one = maxi(1, ceili(effort / maxf(1.0, sim.pace(u))))
  var gold = d.value if sim.has("Currency", f) else 0
  var out = {"from": from.name, "to": d.name, "tiles": d.path.size() - 1, "turns": one * 2, "gold": gold, "theirs": 0, "send": goods_guess(sim, f, from, d.city), "fetch": goods_guess(sim, f, d.city, from), "ideas": "", "notes": []}
@@ -272,11 +272,11 @@ static func advance(sim, u):
    tr.held = true
    sim.log_event(f.id, "%s bar the road from %s to %s" % ["Raiders" if foe else "Wild beasts", tr.a, tr.b])
    break
-  left -= {"Railroad": 0.34, "Road": 0.5, "Trail": 0.75}.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
+  left -= sim.Highways.EASE.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
   tr.step += 1
   u.at = next
   if not t.water and not t.get("road", ""):
-   t.road = "Trail"
+   t.road = "Path"
   sim.see(f, next, 1)
  u.mp = 0
 
@@ -340,7 +340,7 @@ static func calls(sim, c):
   var left = 0.0
   for i in tr.leg.slice(tr.step + 1):
    var t = sim.world.tiles[i]
-   left += {"Railroad": 0.34, "Road": 0.5, "Trail": 0.75}.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
+   left += sim.Highways.EASE.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
   var part = tr.step / maxf(1.0, tr.leg.size() - 1.0) * 0.5 + (0.0 if tr.out else 0.5)
   out.append({"unit": u, "a": tr.a, "b": tr.b, "path": tr.path, "held": tr.held, "out": tr.out, "part": part, "turns": maxi(1, ceili(left / maxf(1.0, sim.pace(u)))), "sent": tr.get("sent", tr.cargo if tr.out else {}), "got": tr.get("got", {} if tr.out else tr.cargo), "gold": net(sim, f, d, gold), "share": hosts(sim, f, d, gold) if pays else 0, "guest": u.owner != c.owner, "here": c.at in [tr.from, tr.to]})
  out.sort_custom(func(a, b): return [int(not a.here), int(a.guest), a.unit.uid] < [int(not b.here), int(b.guest), b.unit.uid])

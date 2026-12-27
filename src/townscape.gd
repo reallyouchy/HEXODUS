@@ -2292,7 +2292,10 @@ func lay_roads(hosts):
   if ways.course.get(i, {}).has(-1): mates.append(-1)
   for j in mates:
    var rail = j >= 0 and t.get("road", "") == "Railroad" and (w.tiles[j].get("road", "") == "Railroad" or hosts.has(j))
-   var code = 2.0 if rail else (1.0 if age_of(t.owner) >= 5 else 0.0)
+   # A stretch is as good as the road under it. Where a road runs into a town the street takes after it.
+   var own = t.get("road", "")
+   if own == "" and j >= 0: own = w.tiles[j].get("road", "")
+   var code = 2.0 if rail else {"Stone road": 1.0, "Road": 3.0, "Railroad": 3.0, "Highway": 4.0}.get(own, 0.0)
    road_jobs.append([i, j, code])
  # A great reveal can uncover a thousand stretches at once. Those before the camera come first, and the old
  # roads stay until the new ones are ready.
@@ -2358,10 +2361,10 @@ func loosen(i):
  strips.erase(i)
  for j in g.w.tiles[i].adj: strips.erase(j)
 
-func has_strip(job): return strips.has(job[0]) and strips[job[0]].has(job[1] * 4 + int(job[2]))
+func has_strip(job): return strips.has(job[0]) and strips[job[0]].has(job[1] * 8 + int(job[2]))
 func stretch(job):
  var i = job[0]
- var key = job[1] * 4 + int(job[2])
+ var key = job[1] * 8 + int(job[2])
  if not strips.has(i): strips[i] = {}
  if not strips[i].has(key): strips[i][key] = strip(i, job[1], job[2])
  return strips[i][key]
@@ -2374,7 +2377,7 @@ func strip(i, j, code):
  var tu2 = PackedVector2Array()
  var way = ways.course.get(i, {}).get(j)
  if not way: return [tv, tn, tu, tu2]
- var broad = (0.02 if code == 1.0 else 0.017) * w.spacing
+ var broad = [0.012, 0.018, 0.017, 0.021, 0.028][int(code)] * w.spacing
  var along = 0.0
  var prev = []
  var last = way[0].size() - 1

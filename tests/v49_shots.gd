@@ -103,6 +103,8 @@ func run():
 		mine.at = spot[0]
 		other.at = spot[1]
 		other.hp = 80
+		mine.hp = 90
+		other.fortified = true
 		p.war.append(1)
 		sim.players[1].war.append(0)
 		sim.refresh_vision(p)
@@ -113,6 +115,27 @@ func run():
 		root.warp_mouse(app.g.screen(other.at, 0.1))
 		await shot("fight", 40)
 		app.select(-1)
+	if on("roads"):
+		# One spoke of each kind of road, out from the town.
+		var kinds = ["Path", "Stone road", "Road", "Highway", "Railroad"]
+		var n = 0
+		for a in sim.world.tiles[town.at].adj:
+			if sim.world.tiles[a].water or n > 4: continue
+			var at = a
+			var from = town.at
+			for k in 3:
+				sim.world.tiles[at].road = kinds[n]
+				var on_ = sim.world.tiles[at].adj.filter(func(j): return not sim.world.tiles[j].water and j != from and sim.world.tiles[j].get("road", "") == "" and j not in sim.world.tiles[from].adj)
+				if on_.is_empty(): break
+				from = at
+				at = on_[0]
+			n += 1
+		for i in sim.world.patch(town.at, 5): sim.see(p, i, 0)
+		app.update_map(true)
+		app.g.focus(town.at, true)
+		app.g.distance = 5.0
+		app.g.range_now = 5.0
+		await shot("roads", 90)
 	if on("players"):
 		app.open("Setup")
 		app.setup_tab = 1

@@ -54,7 +54,7 @@ static func government(app):
    if j < slots and window: ui.welcome(e, func(what): return what is Array and what[0] == "policy", func(what): app.set_policy(what[1]))
  ui.rule(d, 668, 292, 606)
  ui.txt(d, "AVAILABLE POLICIES   ·   DRAG INTO A SLOT, OR CLICK", 668, 298, 600, 26, 14, ui.GOLD)
- var keys = sim.POLICIES.keys().filter(func(k): return k not in p.policies)
+ var keys = sim.POLICIES.keys().filter(func(k): return k not in p.policies and not sim.policy_past(k))
  var open = keys.filter(func(k): return sim.has(sim.POLICIES[k][0]))
  keys = open + keys.filter(func(k): return k not in open)
  var a = ui.scroll(d, 668, 328, 610, 396, ceili(keys.size() / 4.0) * 176)

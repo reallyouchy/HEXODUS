@@ -193,7 +193,10 @@ const INFRA = {
 "Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Run to the city you choose, at a price for every tile. Cities joined by lines share what their power stations have to spare", "kinds": ["Plains", "Hills"], "link": true},
 "Water main": {"tech": "Engineering", "note": "Runs to the city you choose, at a price for every tile. Fresh water flows from any city that has it to every city on the main", "kinds": ["Plains", "Hills"], "link": true},
-"Road": {"tech": "Wheel", "note": "Runs to the city you choose, at a price for every tile. Faster movement and cheaper freight", "kinds": ["Plains", "Hills"], "link": true},
+"Path": {"tech": "Shelter", "note": "A beaten track to the city you choose, at a price for every tile. Jungle, marsh and hills slow nobody on it. Merchants wear paths by themselves", "kinds": ["Plains", "Hills"], "link": true},
+"Stone road": {"tech": "Wheel", "note": "Raises paths, or runs over new ground, to the city you choose. One move a tile over any ground and river, and cheaper freight", "kinds": ["Plains", "Hills"], "link": true},
+"Road": {"tech": "Engineering", "note": "Paved from end to end. Raises paths and stone roads, or runs over new ground, to the city you choose. Freight goes twice as far as over open land", "kinds": ["Plains", "Hills"], "link": true},
+"Highway": {"tech": "Internal Combustion", "note": "Asphalt. Raises older roads, or runs over new ground, to the city you choose. The first tile of each turn on it is free", "kinds": ["Plains", "Hills"], "link": true},
 "Railroad": {"tech": "Steam Engine", "note": "Runs to the city you choose, at a price for every tile, and costs less over an existing road. +1 industry on its tiles, and the fastest way over land", "kinds": ["Plains", "Hills"], "link": true, "cost": {"Steel": 1}}}
 
 ## Buildings that depend on the land around the settlement.
@@ -348,7 +351,7 @@ static func improve_check(sim, id, k):
  if sim.world.hallowed(id): return "Nothing can be built on a natural wonder"
  if rule.get("link", false):
   if t.get("navigable", false) and not sim.has("Engineering"): return "Bridging this river needs Engineering"
-  if t.get("road", "") == k or (k == "Road" and t.get("road", "") == "Railroad") or t.get({"Power lines": "cable", "Water main": "pipe"}.get(k, "-"), false): return "Already built"
+  if t.get("road", "") == k or (k in sim.Highways.GRADES and sim.Highways.ranked(t, k) >= sim.Highways.grade(k)) or t.get({"Power lines": "cable", "Water main": "pipe"}.get(k, "-"), false): return "Already built"
  elif t.improvement == k: return "Already built"
  var why = suits(sim, id, rule)
  if why: return why

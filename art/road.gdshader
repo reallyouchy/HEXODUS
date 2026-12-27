@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled, depth_draw_opaque;
-// Tracks, paved roads and railways laid as ribbons over the terrain. UV2.x: 0 dirt, 1 paving, 2 rails.
+// Tracks, paved roads and railways laid as ribbons over the terrain. UV2.x: 0 a path, 1 set stones, 2 rails, 3 paving, 4 asphalt.
 uniform float night;
 uniform float breeze;
 uniform float season;
@@ -32,11 +32,32 @@ void fragment(){
 	float edge=1.-smoothstep(.62,.98,across+(n-.5)*.7);
 	vec3 col=dirt;
 	if(code>.5&&code<1.5){
-		vec2 b=UV*vec2(5.,190.);
+		// Rough stones of every size, set into the earth.
+		vec2 b=UV*vec2(4.,120.);
+		b+=vec2(vnoise(place*70.),vnoise(place*70.+9.))*.9-.45;
 		b.x+=.5*mod(floor(b.y),2.);
-		float joint=step(.86,max(fract(b.x),fract(b.y)));
-		col=mix(vec3(.55,.51,.45),vec3(.42,.4,.37),hash(vec3(floor(b),1.)))*(1.-.25*joint);
-		edge=1.-smoothstep(.8,.99,across+(n-.5)*.3);
+		float rnd=hash(vec3(floor(b),1.));
+		vec2 in_=abs(fract(b)-.5)*2.;
+		float stone=1.-smoothstep(.62,.95,max(in_.x,in_.y)+.25*rnd*in_.x*in_.y);
+		col=mix(dirt*.8,mix(vec3(.62,.57,.49),vec3(.42,.4,.37),rnd)*(.85+.3*fine),stone);
+		edge=1.-smoothstep(.72,.99,across+(n-.5)*.45);
+	}else if(code>3.5){
+		// Asphalt: dark and even, a broken line down the middle and a whole one along each side.
+		col=vec3(.105,.108,.115)*(.88+.24*fine);
+		float mid=(1.-smoothstep(.035,.06,across))*step(.45,fract(UV.y*42.));
+		float side=1.-smoothstep(.03,.05,abs(across-.84));
+		col=mix(col,vec3(.93,.76,.28),mid);
+		col=mix(col,vec3(.86),side*.9);
+		edge=1.-smoothstep(.95,1.,across);
+	}else if(code>2.5){
+		// Dressed slabs between two kerbs.
+		vec2 b=UV*vec2(5.,170.);
+		b.x+=.5*mod(floor(b.y),2.);
+		float joint=step(.9,max(fract(b.x),fract(b.y)));
+		col=mix(vec3(.6,.575,.53),vec3(.49,.475,.45),hash(vec3(floor(b),1.)))*(1.-.3*joint)*(.92+.16*fine);
+		float kerb=smoothstep(.8,.84,across);
+		col=mix(col,vec3(.72,.69,.63)*(1.-.3*step(.92,fract(UV.y*60.))),kerb);
+		edge=1.-smoothstep(.95,1.,across);
 	}else if(code>1.5){
 		float tie=step(.5,fract(UV.y*95.))*(1.-smoothstep(.52,.58,across));
 		float rail=smoothstep(.06,.03,abs(across-.36));

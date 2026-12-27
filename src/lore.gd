@@ -407,6 +407,9 @@ const INFRA = {
 "Missile silo": "A lid in a field that no one mentions.",
 "Power lines": "Rivers of light on steel legs.",
 "Water main": "Rome had eleven, and drank from hills it could not see.",
+"Path": "Most of the great roads of the world began as the way the goats went.",
+"Stone road": "Set stones keep a cart out of the mud. The oldest known street of them ran to an Egyptian quarry.",
+"Highway": "The first motorway linked Milan to the lakes in 1924. It had a flag to open and a man to salute.",
 "Road": "The Romans laid eighty thousand kilometres, and some still carry traffic.",
 "Railroad": "It made a week into an afternoon."}
 const RES = {

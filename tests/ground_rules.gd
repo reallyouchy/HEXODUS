@@ -65,6 +65,7 @@ func _init():
 	sim.provoke(1)
 	check(1 in p.war and 0 in foe.war, "no war")
 	var said = W.outlook(sim, mine, other.at)
+	for side in said[2]: check(side[7].reduce(func(n, r): return n + r[1], 0) == side[6], "the parts of a strength do not make the whole: %s" % str(side))
 	print(said)
 	var guess = W.forecast(sim, mine, other, false)
 	check(sim.step(mine, other.at) == "" and other.hp == 100 - guess[0] and mine.hp == 100 - guess[1], "the forecast was wrong")

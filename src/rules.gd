@@ -353,19 +353,19 @@ const GOVS={
 "Autocracy":["Hierarchy",2,"+3 production",{"prod":3},"Autocracy",1],
 "Oligarchy":["Government",2,"+4 gold",{"gold":4},"Oligarchy",1],
 "Democracy":["Laws",2,"+40% influence",{"cult":4},"Democracy",1],
-"Monarchy":["Theology",3,"+5 production",{"prod":5},"Autocracy",2],
-"Merchant league":["Banking",3,"+7 gold",{"gold":7},"Oligarchy",2],
-"Free commune":["Architecture",3,"+60% influence",{"cult":6},"Democracy",2],
+"Monarchy":["Stirrup",3,"+5 production",{"prod":5},"Autocracy",2],
+"Theocracy":["Theology",3,"+5 food and +20% influence",{"food":5,"cult":2},"Oligarchy",2],
+"Merchant league":["Banking",3,"+7 gold",{"gold":7},"Democracy",2],
 "Fascism":["Telecommunications",4,"+10 production",{"prod":10},"Autocracy",3],
 "Communism":["Sociology",4,"+5 production and +5 food",{"prod":5,"food":5},"Oligarchy",3],
 "Republic":["Newspapers",4,"+80% influence",{"cult":8},"Democracy",3],
-"Machine sovereign":["Quantum Computing",5,"+18 production",{"prod":18},"Autocracy",4],
-"Star league":["Stellar Constitution",5,"+18 gold",{"gold":18},"Oligarchy",4],
-"Neural commons":["Neural Web",5,"+180% influence",{"cult":18},"Democracy",4]}
+"Technocracy":["Quantum Computing",5,"+10 production and +8 science",{"prod":10,"sch":8},"Autocracy",4],
+"Corporatocracy":["Stellar Constitution",5,"+18 gold",{"gold":18},"Oligarchy",4],
+"Digital democracy":["Neural Web",5,"+180% influence",{"cult":18},"Democracy",4]}
 ## The discovery that leaves an era's governments behind. They can no longer be chosen, and whoever still has one may change for free.
 const GOV_ENDS=["Laws","Diplomacy","Sociology","Galactic Charter",""]
 ## Governments of games before 0.49, and what each became.
-const GOV_NOW={"Council":"Oligarchy","Theocracy":"Monarchy","Federation":"Free commune","Union":"Communism","Dictatorship":"Fascism","Technocracy":"Communism","Colonial compact":"Neural commons","Commonwealth":"Star league","Concord of minds":"Machine sovereign","Galactic assembly":"Star league","The Unity":"Neural commons"}
+const GOV_NOW={"Council":"Oligarchy","Federation":"Merchant league","Union":"Communism","Colonial compact":"Corporatocracy","Commonwealth":"Corporatocracy","Concord of minds":"Technocracy","Galactic assembly":"Digital democracy","The Unity":"Digital democracy"}
 ## Policies: discovery, description, bonus per settlement. "loyal", "pow", "health" and "supply" are special.
 const POLICIES={
 "Granaries":["Pottery","+2 food",{"food":2}],

@@ -59,7 +59,7 @@ static func enemy_at(sim, u, id):
 ## What stands on enemy ground here that bombs could wreck.
 static func works_at(sim, id):
  var t = sim.world.tiles[id]
- return t.improvement if t.improvement else (t.get("building", "") if t.get("building", "") else (t.road if t.get("road", "") in ["Road", "Railroad"] else ("Power lines" if t.get("cable", false) else ("Water main" if t.get("pipe", false) else ""))))
+ return t.improvement if t.improvement else (t.get("building", "") if t.get("building", "") else (t.road if sim.Highways.ranked(t) > 1 else ("Power lines" if t.get("cable", false) else ("Water main" if t.get("pipe", false) else ""))))
 
 static func check(sim, u, id):
  var p = platform(sim, u)
@@ -207,7 +207,7 @@ static func wreck(sim, id):
     sim.Instead.damage(sim, c, what)
  elif what:
   if what in ["Power lines", "Water main"]: t.erase("cable" if what == "Power lines" else "pipe")
-  else: t.road = "Trail"
+  else: t.road = "Path"
   sim.lane_cache.clear()
  sim.work_cache.clear()
  sim.shifts.clear()

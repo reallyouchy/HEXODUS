@@ -1,7 +1,8 @@
 extends RefCounted
 ## Roads, railways, power lines and water mains run from one city to another. The player picks the city at the far end, the crew follows the
 ## easiest ground there, and every tile costs its own share of industry and materials. Tiles are laid one after
-## another, starting at the city that pays. A railway raises an existing road for less than new ground.
+## another, starting at the city that pays. Roads are raised like walls: a path worn by merchants or laid by a crew becomes a
+## stone road, a paved road and at last a highway, each for less than it would cost over new ground.
 const Works = preload("res://src/works.gd")
 const REACH = 60.0
 static var plans = {}
@@ -9,10 +10,22 @@ static var plans = {}
 static func link(k): return Works.INFRA.get(k, {}).get("link", false)
 ## Lines and pipes share a tile with a road, so each keeps its own mark on the ground.
 static func slot(k): return {"Power lines": "cable", "Water main": "pipe"}.get(k, "road")
+const GRADES = ["Path", "Stone road", "Road", "Highway"]
+## Freight over a tile, as a share of open ground.
+const EASE = {"Path": 0.75, "Stone road": 0.6, "Road": 0.5, "Highway": 0.4, "Railroad": 0.34}
 static func ranked(t, k = "Road"):
- if slot(k) == "road": return {"Railroad": 2, "Road": 1}.get(t.get("road", ""), 0)
- return int(t.get(slot(k), false) or t.improvement == k)
-static func grade(k): return 2 if k == "Railroad" else 1
+ if slot(k) != "road": return int(t.get(slot(k), false) or t.improvement == k)
+ var has = t.get("road", "")
+ # A railway stands beside whatever road it was laid along, and serves for all of them.
+ if k == "Railroad": return 2 if has == "Railroad" else int(has in GRADES)
+ return GRADES.size() if has == "Railroad" else GRADES.find(has) + 1
+static func grade(k): return 2 if k == "Railroad" else maxi(1, GRADES.find(k) + 1)
+static func swift(t): return t.get("road", "") in ["Highway", "Railroad"]
+
+## The best road a people can lay, or "".
+static func best(sim, f):
+ for n in range(GRADES.size() - 1, -1, -1): if sim.has(Works.INFRA[GRADES[n]].tech, f): return GRADES[n]
+ return ""
 
 ## Sets of a people's cities joined by one kind of line, each with whether it holds more than one.
 static func nets(sim, f, k):
@@ -44,7 +57,7 @@ static func pour(sim, f):
 ## Industry for one tile.
 static func rate(sim, c, k, id):
  var full = sim.item_cost(k, sim.players[c.owner])
- return maxi(1, roundi(full * (0.7 if k == "Railroad" and ranked(sim.world.tiles[id], k) == 1 else 1.0)))
+ return maxi(1, roundi(full * (0.7 if slot(k) == "road" and ranked(sim.world.tiles[id], k) > 0 else 1.0)))
 
 static func open(sim, f, id, k):
  var t = sim.world.tiles[id]
@@ -113,7 +126,7 @@ static func check(sim, c, k, id):
  if k == "Water main" and not preload("res://src/livelihood.gd").fresh(sim, c) and not preload("res://src/livelihood.gd").fresh(sim, other): return "One end needs fresh water"
  var way = path(sim, c, k, id)
  if way.is_empty(): return "No open ground leads there"
- return "" if missing(sim, c, k, id) else "%s already joins them" % {"Railroad": "A railway", "Power lines": "A power line", "Water main": "A water main"}.get(k, "A road")
+ return "" if missing(sim, c, k, id) else "%s already joins them" % {"Railroad": "A railway", "Power lines": "A power line", "Water main": "A water main", "Highway": "A highway", "Path": "A path", "Stone road": "A stone road"}.get(k, "A road")
 
 ## Cities a road could reach, the nearest first.
 static func ends(sim, c, k):

@@ -198,7 +198,9 @@ func draw_ground():
 ## Both sides of a fight that has not happened yet: the strength each brings to it, and how much health each would have left.
 func duel(under, sides, note = ""):
  var w = 316.0
- var tall = (88.0 if sides[1][5].is_empty() else 104.0) + (19.0 if note else 0.0)
+ var rows = mini(8, maxi(sides[0][7].size(), sides[1][7].size()))
+ var top = 82.0 if sides[1][5].is_empty() else 107.0
+ var tall = top + 12.0 + rows * 15.0 + (19.0 if note else 0.0)
  var at = Vector2(clampf(under.x - w / 2.0, 8.0, 1432.0 - w), under.y + 24)
  if at.y + tall > 800.0: at.y = under.y - tall - 24
  plate(Rect2(at, Vector2(w, tall)), ATTACK, ui.INK, 2)
@@ -221,6 +223,13 @@ func duel(under, sides, note = ""):
   outcome(Rect2(x, y, wide, 8), s[2], s[3], s[4], Color("79c86a"))
   var lost = s[2] - s[3]
   draw_string(ui.BODY, Vector2(x, y + 23), ("%d → %s" % [s[2], str(s[3]) if s[3] > 0 else ("falls" if s[5] or n == 1 and not s[1] else "destroyed")]) if lost else "No damage", HORIZONTAL_ALIGNMENT_LEFT, wide, 13, Color("ff8a70") if lost else ui.SEA)
+  # Under the bars, what the strength is made of.
+  for j in mini(rows, s[7].size()):
+   var r = s[7][j]
+   var line = at.y + top + 13 + j * 15
+   var tone = ui.TEXT if r[0] == "Base" else (Color("8fe08a") if r[1] > 0 else Color("ff8a70"))
+   draw_string(ui.BODY, Vector2(x, line), r[0], HORIZONTAL_ALIGNMENT_LEFT, wide - 34, 12, ui.TEXT if r[0] == "Base" else ui.MUTED)
+   draw_string(ui.BODY, Vector2(x, line), str(r[1]) if r[0] == "Base" else "%+d" % r[1], HORIZONTAL_ALIGNMENT_RIGHT, wide, 12, tone)
  var foot = at.y + tall - (19.0 if note else 0.0)
  draw_line(at + Vector2(w / 2.0, 9), Vector2(at.x + w / 2.0, foot - 9), Color(ui.GOLD, 0.35), 1.0)
  if note: draw_string(ui.BODY, Vector2(at.x + 8, foot + 9), note, HORIZONTAL_ALIGNMENT_CENTER, w - 16, 12, Color("ff8a70"))

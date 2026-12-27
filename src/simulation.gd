@@ -339,7 +339,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
-const RURAL_BILL = {"Farm": {}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Road": {"Stone": 1}}
+const RURAL_BILL = {"Farm": {}, "Pasture": {"Wood": 2}, "Hunting lodge": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -1000,6 +1000,7 @@ func come_of_age():
  var before=policy_slots(p)
  var was = p.age
  p.age=max(p.age,lore.age_of(self,p))
+ retire_policies(p)
  if p.age > was: Strata.new_age(self, p, was)
  for i in p.age - was: Gifts.event(self, p, "age")
  if policy_slots(p)>before:p.policy_free=turn+1
@@ -1141,21 +1142,26 @@ func forget(f):
    f.seen.erase(j)
    f.fresh.erase(j)
 
-## Trails that merchants wear into the land become roads, one tile a turn, with stone from the city at their start.
+## Paths that merchants wear into the land are raised one tile a turn, a grade at a time, with stone from the city at
+## their start: to stone roads, paved roads and highways, or a railway where there is steel to spare.
 func pave():
- if not has("Wheel"): return
+ var top = Highways.best(self, p)
+ if top in ["", "Path"]: return
  for l in p.get("lanes", []):
   var from = city_at(l.path.front())
   if l.sea or from == null or from.owner != p.id or at_hand(from, "Stone") < 5: continue
-  var want = "Railroad" if has("Steam Engine") and at_hand(from, "Steel") > 3 else "Road"
+  var rail = has("Steam Engine") and at_hand(from, "Steel") > 3
   for i in l.path:
-   var road = world.tiles[i].get("road", "")
-   if road in ["", "Trail"] or (road == "Road" and want == "Railroad"):
-    if world.tiles[i].water or world.hallowed(i): continue
-    world.tiles[i].road = want if road == "Road" else "Road"
-    spend(p, "Stone", 1, from)
-    if want == "Railroad" and road == "Road": spend(p, "Steel", 1, from)
-    return
+   var t = world.tiles[i]
+   var road = t.get("road", "")
+   if t.water or world.hallowed(i) or road == "Railroad": continue
+   var n = Highways.GRADES.find(road) + 1
+   if n > Highways.GRADES.find(top) and not rail: continue
+   t.road = "Railroad" if rail and n >= 3 else Highways.GRADES[mini(n, Highways.GRADES.find(top))]
+   if t.road == road: continue
+   spend(p, "Stone", 1, from)
+   if t.road == "Railroad": spend(p, "Steel", 1, from)
+   return
 
 func spawn(i, k, at):
  uid += 1
@@ -2068,6 +2074,10 @@ func unique_unit(k): return  NATIONAL.has(k) or CIVS.any(func(x): return x[4] ==
 var own_orders = {}
 func allowed(k, c):
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
+ # Of the roads only the newest is offered, unless its materials are lacking.
+ if k in Highways.GRADES:
+  var top = Highways.best(self, players[c.owner])
+  if k != top and has(Works.INFRA[k].tech) and lacking(c, top).is_empty(): return false
  if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and (stage(c) == 0 or not Works.INFRA[k].get("camp", false)) and not obsolete(k) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
  # Camps send out bands, villages send out settlers.
@@ -3129,7 +3139,7 @@ func move_cost(u, a, b):
  var t = world.tiles[b]
  var origin = world.tiles[a]
  var crossing = (origin.river == b or t.river == a) and not world.waterway(a) and not world.waterway(b)
- if t.get("road", "") and origin.get("road", ""): return 1
+ if Highways.ranked(t) > 1 and Highways.ranked(origin) > 1: return 1
  var cost = 1 + int(world.waterway(a) != world.waterway(b)) + int(crossing and not Gifts.can(self, players[u.owner], "fords"))
  if not world.waterway(b) and not t.get("road", ""): cost += int(t.kind == "Hills") + int((t.bio == "Jungle" or t.bio in Planet.WETLANDS) and not Gifts.can(self, players[u.owner], "woodsmen"))
  return cost
@@ -3173,7 +3183,7 @@ func within(u):
     continue
    if not passable(u, n, at.x): continue
    var price = move_cost(u, at.x, n)
-   var rail = at.y == 0 and world.tiles[n].get("road", "") == "Railroad" and world.tiles[at.x].get("road", "") == "Railroad"
+   var rail = at.y == 0 and Highways.swift(world.tiles[n]) and Highways.swift(world.tiles[at.x])
    if rail: price = 0
    if left < mini(full, price): continue
    var rest = maxi(0, left - price)
@@ -3312,7 +3322,7 @@ func step(u, id):
  if id in world.tiles[u.at].adj and UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and world.edge_cliff(u.at, id): return "Troops cannot embark or land at a cliff. Find a beach or a river mouth"
  if not can_move(u, id): return "Choose a passable adjacent tile"
  var price = move_cost(u, u.at, id)
- if u.get("rode", -1) != turn and world.tiles[id].get("road", "") == "Railroad" and world.tiles[u.at].get("road", "") == "Railroad": price = 0
+ if u.get("rode", -1) != turn and Highways.swift(world.tiles[id]) and Highways.swift(world.tiles[u.at]): price = 0
  if u.mp < mini(moves(u.owner, u.kind), price): return "Wait for a fresh turn. This crossing costs %d moves." % price
  var escort = Siege.partner(self, u)
  if escort:
@@ -3363,6 +3373,8 @@ func combat_mods(u, target, is_city):
  var att = 1.0
  var dfn = 1.0
  var notes = []
+ # Of those, the ones that speak for the defender.
+ var held = []
  var here = world.tiles[u.at]
  var there = world.tiles[target.at]
  var mode = UNITS[u.kind][7]
@@ -3371,9 +3383,11 @@ func combat_mods(u, target, is_city):
   if there.kind == "Hills":
    dfn *= 1.25
    notes.append("hills +25% defense")
+   held.append(notes.back())
   if there.bio in ["Forest", "Jungle", "Taiga"]:
    dfn *= 1.2
    notes.append(there.bio.to_lower() + " +20% defense")
+   held.append(notes.back())
   if there.bio in Planet.WETLANDS:
    att *= 0.9
    notes.append("wetland -10%")
@@ -3394,23 +3408,29 @@ func combat_mods(u, target, is_city):
  if not is_city and target.get("fortified", false):
   dfn *= 1.3
   notes.append("fortified +30%")
+  held.append(notes.back())
  if is_city and "Great Wall" in target.built and armor_of(target) > 0:
   dfn *= 1.2
   notes.append("walls +20%")
+  held.append(notes.back())
  if not is_city and behind_wall(target.at, target.owner):
   dfn *= 1.25
   notes.append("Great Wall +25%")
+  held.append(notes.back())
  if there.improvement == "Fort" and there.owner == target.owner:
   dfn *= 1.5
   notes.append("fort +50%")
+  held.append(notes.back())
  var gift = Gifts.battle(self, u, target, is_city)
  att *= gift[0]
  dfn *= gift[1]
  notes.append_array(gift[2])
+ held.append_array(gift[2].filter(func(k): return k.begins_with("their defense")))
  var fit = Warfare.matchup(self, u, target, is_city)
  att *= fit[0]
  dfn *= fit[1]
  notes.append_array(fit[2])
+ held.append_array(fit[3])
  var mor = u.get("morale", 70.0)
  att *= 0.8 + mor / 250.0
  if not is_city: dfn *= 0.8 + target.get("morale", 70.0) / 250.0
@@ -3429,7 +3449,7 @@ func combat_mods(u, target, is_city):
  if kinds.size() >= 2:
   att *= 1.15
   notes.append("combined arms +15%")
- return [att, dfn, notes]
+ return [att, dfn, notes, held]
 
 ## Nuclear fallout: poison the land, warm the world and shock every people.
 func fallout(at):
@@ -3504,7 +3524,7 @@ func pillage_check(u):
  if civilian(u) or UNITS[u.kind][7] in ["Air", "Missile", "Space"]: return "Only fighting units pillage"
  if u.mp <= 0: return "Movement spent"
  var t = world.tiles[u.at]
- if t.owner >= 0 and Intrigue.open_to(self, u, t.owner) and (t.improvement or t.get("building", "") or t.get("road", "") in ["Road", "Railroad"] or t.get("cable", false) or t.get("pipe", false)): return ""
+ if t.owner >= 0 and Intrigue.open_to(self, u, t.owner) and (t.improvement or t.get("building", "") or Highways.ranked(t) > 1 or t.get("cable", false) or t.get("pipe", false)): return ""
  if sacked(u): return ""
  return "Stand on enemy infrastructure, or beside an enemy city below 60% health"
 
@@ -3528,9 +3548,9 @@ func pillage(u):
   for c in towns(loser):
    if c.get("sites", {}).get(what, -1) == u.at:
     Instead.damage(self, c, what)
- elif Intrigue.open_to(self, u, t.owner) and t.get("road", "") in ["Road", "Railroad"]:
+ elif Intrigue.open_to(self, u, t.owner) and Highways.ranked(t) > 1:
   what = t.road
-  t.road = "Trail"
+  t.road = "Path"
   lane_cache.clear()
  elif Intrigue.open_to(self, u, t.owner) and (t.get("cable", false) or t.get("pipe", false)):
   what = "Power lines" if t.get("cable", false) else "Water main"
@@ -3810,9 +3830,21 @@ func open_policies():
  log_event(p.id,"Hasty policy reform strained the "+p.gov)
  return ""
 
+## A policy serves the era it was thought of in and the one after it. Then it belongs to history: it leaves its slot and is
+## not offered again.
+func policy_past(k, f = null): return era_of((f if f else p).age) >= era_of(address(POLICIES[k][0])[0]) + 2
+func policy_open(k, f = null): return has(POLICIES[k][0], f if f else p) and not policy_past(k, f)
+func retire_policies(f):
+ var gone = f.get("policies", []).filter(func(k): return not POLICIES.has(k) or policy_past(k, f))
+ if gone.is_empty(): return
+ f.policies = f.policies.filter(func(k): return k not in gone)
+ f.policy_free = maxi(f.get("policy_free", 0), turn + 1)
+ log_event(f.id, "%s belong%s to another age   ·   the slot%s free" % [" and ".join(gone), "s" if gone.size() == 1 else "", " is" if gone.size() == 1 else "s are"])
+
 func policy(k):
  if not p.gov:return "Form a government first"
  if not has(POLICIES[k][0]):return "Discover %s first"%POLICIES[k][0]
+ if policy_past(k) and k not in p.policies:return "%s belongs to another age"%k
  if not policy_window():return "Policies are settled until a new one is discovered"
  if k in p.policies: p.policies.erase(k)
  elif p.policies.size()>=policy_slots(p):return "Every slot is in use. Remove a policy first."
@@ -4286,17 +4318,18 @@ func ai_rule():
   var best=open.reduce(func(a,b):return b if score.call(b)>score.call(a) else a)
   if p.gov!=best and (not p.gov or gov_is_free(best) or turn>=p.lock):change_gov(best)
  if p.gov and policy_window():
-  p.policies=POLICIES.keys().filter(func(k):return has(POLICIES[k][0])).slice(-policy_slots(p))
+  p.policies=POLICIES.keys().filter(func(k):return policy_open(k)).slice(-policy_slots(p))
 
 ## The most useful improvement for a computer people's city, as an order, or "".
 func ai_road(c):
  if towns(p.id).any(func(o): return Highways.link(order_name(o.job))): return ""
- var wishes = ["Railroad" if has("Steam Engine") and at_hand(c, "Steel") > 6 else "Road"]
+ var wishes = ["Railroad" if has("Steam Engine") and at_hand(c, "Steel") > 6 else Highways.best(self, p)]
+ if wishes[0] == "Highway" and lacking(c, "Highway"): wishes[0] = "Road"
  # A town short of power, or with power to spare, strings a line. A dry one lays a pipe.
  if c.has("energy") and c.energy[0] != c.energy[1]: wishes.push_front("Power lines")
  if not Life.fresh(self, c): wishes.push_front("Water main")
  for k in wishes:
-  if not has(Works.INFRA[k].tech) or lacking(c, k): continue
+  if k == "" or not has(Works.INFRA[k].tech) or lacking(c, k): continue
   for id in Highways.ends(self, c, k).slice(0, 3): if city_at(id).owner == p.id and Highways.missing(self, c, k, id).size() < 14: return "%s@%d" % [k, id]
  return ""
 
@@ -4797,7 +4830,10 @@ func apply_state(a):
  world.world_seed = a[1]
  world.tiles = a[2]
  # Game had no kind of its own before 0.39.
- for t in world.tiles: if t.res == "Meat": t.res = Planet.pasture(t.bio)
+ for t in world.tiles:
+  if t.res == "Meat": t.res = Planet.pasture(t.bio)
+  # Paths were called trails before 0.49.
+  if t.get("road", "") == "Trail": t.road = "Path"
  players = a[3]
  units = a[4]
  cities = a[5]

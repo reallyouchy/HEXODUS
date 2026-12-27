@@ -2428,7 +2428,7 @@ func pending():
   if not c.job and not sim.Siege.puppet(c) and not c.has("razing") and not c.has("fell") and not seen_todo.has(key + "city" + c.name) and sim.has_choice(c): out.append(["Choose production", key + "city" + c.name, focus_city.bind(c)])
  var can_rule=sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
  if can_rule and (not p.gov or new_govs()) and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",to_government])
- if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.has(sim.POLICIES[k][0])):out.append(["Review policies",key+"pol",to_government])
+ if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.policy_open(k)):out.append(["Review policies",key+"pol",to_government])
  if sim.has("Language") and sim.trad_due(p) >= 0 and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  for q in [["deeds", "person", "Seek a great person", "Legends"], ["relic_deeds", "relic", "Seek a relic", "Religion"]]:
@@ -2784,7 +2784,7 @@ func news(k):
   "Knowledge": return not p.target or p.target in p.tech or not ready_techs().is_empty()
   "Government":
    if not p.gov: return sim.GOVS.keys().any(func(g): return sim.has(sim.GOVS[g][0]))
-   return not new_govs().is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.has(sim.POLICIES[q][0])))
+   return not new_govs().is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.policy_open(q)))
   "Culture": return sim.has("Language") and sim.trad_due(p) >= 0
   "Economy": return sim.Money.ready(sim, p) or sim.Ledger.ready(sim, p) or not p.get("crisis", {}).is_empty()
   "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.closed(sim, p)
@@ -3705,7 +3705,7 @@ func knowledge():
   var shut = lane[0] - 2 >= lore.unfinished(p)
   var have = lore.tally(p, lane[0] - 2 if shut else lane[0])
   var words = "%s   ·   %s" % [sim.AGES[lane[0]].to_upper(), "OPENS AFTER THE %s AGE, %d OF %d" % [sim.AGES[lane[0] - 2].to_upper(), have[0], have[1]] if shut else "%d OF %d" % have]
-  var head = ui.block(strip, 0, 24, 10, TREE_HEAD - 24, Color("dfba79") if lane[0] == p.age else (Color("2a2f33") if shut else Color("123b41")))
+  var head = ui.block(strip, 0, 24, 10, TREE_HEAD - 24, Color("dfba79") if lane[0] == p.age else (Color("2a2f33") if shut else Color("123b41")).lightened(0.06 * (lane[0] % 2)))
   head.clip_contents = true
   tree_heads.append([head, lane, ui.txt(head, words, 0, 3, 10, 20, 12, ui.DARK if lane[0] == p.age else (Color("9fb0ae") if shut else ui.GOLD), true, 1), sim.AGES[lane[0]].to_upper(), words])
  # Above the ages stand the eras, each in a colour of its own.
@@ -3741,8 +3741,8 @@ func find_tech(name):
 var tree_heads = []
 func place_heads():
  for h in tree_heads:
-  var wide = h[1][2] * tree_zoom - 2
-  h[0].position.x = tree_pan.x + h[1][1] * tree_zoom + 1
+  var wide = h[1][2] * tree_zoom
+  h[0].position.x = tree_pan.x + h[1][1] * tree_zoom
   h[0].size.x = wide
   h[2].size.x = wide
   h[2].visible = wide > 100
@@ -3894,14 +3894,13 @@ func draw_links(canvas, p):
   canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color(ERA_INK[era], 0.13 if lane[0] % 2 else 0.085))
   if lane[0] == p.age: canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450"))
   if lane[1] <= 0: continue
-  # A thin line between two ages, and a wide band with an edge in both colours between two eras.
+  # A thin line between two ages, and a broad one where two eras meet, half in the colour of each.
   var fresh = era != sim.era_of(lane[0] - 1)
   if not fresh:
    canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.4), 2.0)
    continue
-  canvas.draw_rect(Rect2(lane[1] - 13, 0, 26, tree_map.size.y), Color("06161a"))
-  canvas.draw_rect(Rect2(lane[1] - 13, 0, 7, tree_map.size.y), Color(ERA_INK[era - 1], 0.9))
-  canvas.draw_rect(Rect2(lane[1] + 6, 0, 7, tree_map.size.y), Color(ERA_INK[era], 0.9))
+  canvas.draw_rect(Rect2(lane[1] - 7, 0, 7, tree_map.size.y), Color(ERA_INK[era - 1], 0.9))
+  canvas.draw_rect(Rect2(lane[1], 0, 7, tree_map.size.y), Color(ERA_INK[era], 0.9))
  # The whole way that leads to the chosen card goes on top. The cards of its other requirements get a frame.
  var way = {}
  var step = focus
