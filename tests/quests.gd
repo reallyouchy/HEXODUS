@@ -22,6 +22,8 @@ func _initialize():
 				if part[0] == "tech":
 					if not sim.lore.nodes.has(part[1]): bad.append(k + " no tech " + part[1])
 					elif group == "deeds" and sim.era_of(sim.lore.nodes[part[1]].age) > sim.era_of(G.age(k)): bad.append(k + " tech too late: " + part[1])
+					elif group == "deeds" and sim.lore.nodes[part[1]].age < mini(sim.ERAS[sim.era_of(G.age(k))][1], maxi(3, G.age(k) - 1)): bad.append(k + " tech from before: " + part[1])
+				if group == "deeds" and part[0] == "build" and sim.BUILD.has(part[1]) and sim.lore.nodes.has(sim.BUILD[part[1]][0]) and sim.era_of(sim.lore.nodes[sim.BUILD[part[1]][0]].age) > sim.era_of(G.age(k)): bad.append(k + " building too late: " + part[1])
 				if part[0] in ["build", "unit"] and not sim.BUILD.has(part[1]) and not sim.UNITS.has(part[1]): bad.append(k + " cannot make " + part[1])
 	print("quests ", seen.size(), "  wrong ", bad)
 	var f = sim.p
@@ -33,11 +35,24 @@ func _initialize():
 	sim.great_people()
 	assert(f.get("claims", []).is_empty() and f.get("deeds", {}).is_empty())
 	assert(G.choose(sim, f, "deeds", "Shaman of Hilazon") == "" and G.quest(f, "deeds") == "Shaman of Hilazon")
-	sim.act("hunt", 2)
-	sim.great_people()
-	assert(G.count(sim, f, "deeds", "acts:hunt:3") == [2, 3] and G.peek(f, "deeds", "Shaman of Hilazon").count(true) == 2)
-	sim.act("hunt")
-	sim.great_people()
+	# Its steps go in order, and Animism, known already, has given way to something still to do.
+	var way = f.quest.deeds.steps
+	print("plan ", way)
+	assert(way.all(func(x): return x.begins_with("acts:") or not sim.earned(x, sim.towns(0), c.built)))
+	for s in 3:
+		if s < 2 and way[s + 1].begins_with("acts:"):
+			sim.act(way[s + 1].get_slice(":", 1), 9)
+			sim.great_people()
+			assert(not G.peek(f, "deeds", "Shaman of Hilazon")[s + 1], "a later step counted early")
+		var x = f.quest.deeds.steps[s].split(":")
+		if x[0] == "tech": f.tech.append(x[1])
+		elif x[0] == "build": c.built.append(x[1])
+		elif x[1] == "learn": f.tech.append_array(sim.lore.order.filter(func(t): return t not in f.tech).slice(0, int(x[2])))
+		elif x[1] == "grow": c.pop += int(x[2])
+		elif x[0] == "acts": sim.act(x[1], int(x[2]))
+		elif x[0] == "pop": c.pop = int(x[1])
+		sim.great_people()
+		print(s, " ", f.quest.get("deeds", {}).get("steps", []), G.peek(f, "deeds", "Shaman of Hilazon"))
 	assert(f.claims == ["Shaman of Hilazon"] and G.quest(f, "deeds") == "")
 	G.claim(sim, f, "Shaman of Hilazon")
 	assert(G.choose(sim, f, "deeds", "Shaman of Dürrenberg") == "Only one prophet an era")

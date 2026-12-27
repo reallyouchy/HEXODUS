@@ -25,6 +25,7 @@ const Faiths = preload("res://src/religion.gd")
 const Trade = preload("res://src/trade.gd")
 const Saves = preload("res://src/saves.gd")
 const Taxes = preload("res://src/taxes.gd")
+const Market = preload("res://src/market.gd")
 const Instead = preload("res://src/instead.gd")
 const Treasures = preload("res://src/treasures.gd")
 const Strata = preload("res://src/strata.gd")
@@ -471,7 +472,7 @@ func obsolete(k, f = null):
 
 func upgrade_price(u):
  var next = successor(u.kind)[1]
- return maxi(8, 2 * (item_cost(next) - item_cost(u.kind) / 2)) if next else 0
+ return maxi(8, 2 * (item_cost(next) - item_cost(u.kind) / 2)) * int(pow(2, u.get("force", 1) - 1)) if next else 0
 func upgrade_check(u):
  var next = successor(u.kind)[1]
  if not next or not obsolete(u.kind) or not has(UNITS[next][0]): return "Nothing newer to train them as"
@@ -1254,7 +1255,7 @@ func buy_land(c, id):
  return true
 
 func gold_cost(k, c = null):
- return Money.dear(p, int(Civics.gold_rate(p) * item_cost(k) * (1.5 if Instead.for_hire(self, k) else (0.5 if c and Instead.repairs(self, c, k) else 1.0))))
+ return Money.dear(p, int(Market.surge(self, p, k) * Civics.gold_rate(p) * item_cost(k) * (1.5 if Instead.for_hire(self, k) else (0.5 if c and Instead.repairs(self, c, k) else 1.0))))
 
 ## What an order costs in this city, with whatever its governor saves.
 func city_cost(c, k):
@@ -1300,6 +1301,7 @@ func buy_check(c, k):
 func buy(c, k):
  if buy_check(c, k): return false
  p.stock.Gold -= gold_cost(k, c)
+ Market.bought(self, p, k)
  complete_item(c, k)
  if k not in UNITS:
   if c.has("queue"): c.queue.erase(k)
@@ -3040,7 +3042,8 @@ func label_city(at):
  return c.name if c else "a lost settlement"
 
 func unit_name(u):
- return u.get("name",u.get("person",u.kind))
+ var size = Siege.size_word(u)
+ return u.get("name",u.get("person",u.kind+(" "+size if size else "")))
 
 ## Send a unit home for good.
 func disband(u):
@@ -3074,7 +3077,7 @@ func power(u):
  if UNITS[u.kind][7] == "Sea": v += 25 * f.quests.count("Fleet")
  v = Faiths.power(self, u, v)
  if UNITS[u.kind][2] > 0: v += Boons.rule(self, f, "pow") + (Boons.rule(self, f, "war") if f.war else 0) + (Boons.rule(self, f, "home") if world.tiles[u.at].owner == u.owner else 0)
- return roundi(v * (0.65 if not supplied(u) else 1.0) * (1 + 0.66 * (u.force - 1)))
+ return roundi(v * (0.65 if not supplied(u) else 1.0) * Siege.weight(u))
 
 func can_move(u, id):
  return id in world.tiles[u.at].adj and passable(u, id)
@@ -3318,6 +3321,10 @@ func step(u, id):
   if not passable(escort, id): return "%s cannot follow there" % unit_name(escort)
   if Siege.mate(self, escort, id): return "There is no room there for both"
  var other = Siege.mate(self, u, id)
+ if other and escort == null and Siege.fits_with(self, u, other):
+  # The same kind and size: the two go on as one.
+  Siege.join(self, u, other)
+  other = null
  if other:
   other = swap_with(u, id)
   if other == null: return "One fighting unit and one civilian to a tile"
@@ -3733,13 +3740,10 @@ func attack(u, target, is_city):
  return ""
 
 func merge(u):
- for v in troops(p.id):
-  if v != u and v.kind == u.kind and v.has("mercenary") == u.has("mercenary") and v.at in world.patch(u.at, 1) and v.force + u.force <= 3:
-   u.force += v.force
-   u.hp = max(v.hp, u.hp)
-   units.erase(v)
-   return ""
- return "Bring a matching force alongside"
+ var v = Siege.twin(self, u)
+ if v == null: return "Bring another %s of the same size beside it" % u.kind.to_lower()
+ Siege.join(self, u, v)
+ return ""
 
 ## A government rules undisturbed until this many turns after it took office.
 const TENURE=20
@@ -4491,6 +4495,8 @@ func ai():
     if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
    continue
   if Warfare.ready(self, u): Warfare.promote(self, u, Warfare.offers(self, u)[0])
+  # At war, or with more troops than towns to hold, two of a kind that meet go on as one.
+  if u.kind not in CIVIL and (p.war or troops(p.id).size() > towns(p.id).size() * 2 + 1) and Siege.twin(self, u): Siege.join(self, u, Siege.twin(self, u))
   if Strike.flies(self, u):
    Strike.ai(self, u)
    continue
@@ -4702,8 +4708,11 @@ func play_round():
    shifts.clear()
    Life.markets(self)
    for f in players:
+    Market.ease(f)
+    Taxes.close_books(f)
     if f.id >= humans and not f.has("dormant"): Taxes.ai(self, f)
    Clans.play_round(self, srng)
+   Siege.sort_out(self)
    statecraft.schisms(self)
    offers = offers.filter(func(o): return turn - o.get("turn", turn) < 10)
    statecraft.congress_round(self, srng)
@@ -4891,4 +4900,5 @@ func apply_state(a):
      c.sites[k] = spots[0]
      world.tiles[spots[0]].wonder = k
      world.tiles[spots[0]].improvement = ""
+ Siege.sort_out(self)
  return true

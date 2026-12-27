@@ -59,12 +59,14 @@ static func preview(sim, u, d):
   var other = sim.players[d.owner]
   if gold and sim.has("Currency", other):
    var worth = value(sim, f, from, d, d.path)
-   out.theirs = maxi(1, int(worth * 0.35))
+   out.theirs = hosts(sim, f, d, worth)
+   var toll = sim.Taxes.toll_rate(sim, other, f.id)
+   if toll > 0.0: out.notes.append("They take %d%% of it as foreign tax" % roundi(toll * 100.0))
   for k in sim.lore.order:
    if k in f.tech or k not in other.tech or not sim.lore.nodes[k].needs.all(func(x): return x in f.tech): continue
    out.ideas = k
    break
-  out.notes.append("+2 relations and some of your culture there with every visit")
+  out.notes.append("%+d relations and some of your culture there with every visit" % sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id)))
   if d.city:
    var new = sim.luxuries(d.city).filter(func(k): return k not in fineries(sim, from))
    if new: out.notes.append("Shares " + ", ".join(new).to_lower())
@@ -106,7 +108,7 @@ static func targets(sim, u):
   var path = sim.lane_path(from, d)
   if path.size() < 2 or span(sim, path) > far: continue
   d.path = path
-  d.value = value(sim, f, from, d, path)
+  d.value = net(sim, f, d, value(sim, f, from, d, path))
   out.append(d)
  out.sort_custom(func(a, b): return a.value > b.value)
  return out
@@ -181,41 +183,28 @@ static func sever(sim, a, b):
   if a in pair and (b < 0 or b in pair): u.trade.held = true
  sync(sim)
 
-## Abroad, take aboard what this people has most of and the other has least of. At home, carry food from the
-## better fed city to the hungrier one, where it helps families settle.
+## How many goods a merchant can carry each way, of as many kinds as the far end is short of.
+static func hold(sim, f): return 4 + f.age + 2 * int(sim.has("Steam Engine", f))
+
+## Take aboard whatever this end can spare that the other is short of, shortest first. The mix is worked out again for
+## every leg, from the stores as they stand. Between sister cities food goes along too.
 static func load_cargo(sim, f, u, here, there):
  u.trade.cargo = {}
- var hold = (2 + int(f.age / 2.0)) if not sim.has("Currency", f) else 1 + int(f.age / 4.0)
+ var room = hold(sim, f)
  if here == null:
-  u.trade.cargo = {["Stone", "Wood", "Copper"][(u.trade.trips + u.uid) % (3 if sim.has("Metallurgy", f) else 2)]: hold}
-  return
- if there and here.owner == there.owner:
-  if here.food > 1 and here.food > there.food: u.trade.cargo["Food"] = mini(2 * hold + 2, ceili(here.food))
-  # Between sisters a merchant also evens out the stores.
-  var spare = ""
-  for k in sim.industry.LEDGER:
-   if k == "Gold": continue
-   if sim.at_hand(here, k) - sim.at_hand(there, k) > (sim.at_hand(here, spare) - sim.at_hand(there, spare) if spare else 2): spare = k
-  if spare:
-   var n = mini(2 * hold + 1, int((sim.at_hand(here, spare) - sim.at_hand(there, spare)) / 2.0))
-   sim.spend(f, spare, n, here)
-   u.trade.cargo[spare] = n
+  u.trade.cargo = sim.Market.wild_load(sim, f, there, ceili(room / 2.0))
   return
  if here.owner >= sim.players.size(): return
- var mine = here.get("stock", {})
- var theirs = there.get("stock", {}) if there else {}
- var best = ""
- var top = 0
- for k in sim.industry.LEDGER:
-  if k in ["Gold", "Uranium"]: continue
-  var gap = mine.get(k, 0) - theirs.get(k, 0)
-  if gap > top + 1:
-   top = gap
-   best = k
- if best:
-  var n = mini(hold, ceili(top / 2.0))
-  sim.spend(f, best, n, here)
-  u.trade.cargo[best] = n
+ if there and here.owner == there.owner and here.food > 1 and here.food > there.food: u.trade.cargo["Food"] = mini(room, ceili(here.food))
+ var load = sim.Market.load(sim, here, there, room)
+ for k in load:
+  sim.spend(sim.players[here.owner], k, load[k], here)
+  u.trade.cargo[k] = load[k]
+
+## What is left of a trip's gold once the host has taken its foreign tax.
+static func net(sim, f, d, worth):
+ return maxi(1, worth - sim.Taxes.toll(sim, sim.players[d.owner], f.id, worth)) if d.owner != f.id and d.owner < sim.players.size() and worth > 0 else worth
+static func hosts(sim, f, d, worth): return maxi(1, int(worth * 0.25) + sim.Taxes.toll(sim, sim.players[d.owner], f.id, worth))
 
 static func unload_cargo(sim, u, city):
  var said = []
@@ -231,8 +220,9 @@ static func mingle(sim, f, from, d):
   if d.owner >= sim.players.size(): f.opinion[d.owner] += 2
   return ""
  var other = sim.players[d.owner]
- f.opinion[other.id] += 2
- other.opinion[f.id] += 2
+ var kind_ = sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id))
+ f.opinion[other.id] += kind_
+ other.opinion[f.id] += maxi(0, kind_)
  var c = d.city
  for pair in [[f, from, other, c], [other, c, f, from]]:
   var a = pair[0]
@@ -301,10 +291,11 @@ static func arrive(sim, f, u, from, d):
   if sim.has("Currency", f):
    var lane = sim.lane_path(from, d)
    var worth = value(sim, f, from, d, lane if lane else tr.path)
-   tr.purse = worth
+   tr.purse = net(sim, f, d, worth)
    if d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]):
     var host = sim.players[d.owner]
-    host.stock.Gold += maxi(1, int(worth * 0.35))
+    host.stock.Gold += hosts(sim, f, d, worth)
+    sim.Taxes.note(host, sim.Taxes.toll(sim, host, f.id, worth))
   tr.word = mingle(sim, f, from, d)
   tr.out = false
   var back = sim.lane_path(d, from)
@@ -350,7 +341,7 @@ static func calls(sim, c):
    var t = sim.world.tiles[i]
    left += {"Railroad": 0.34, "Road": 0.5, "Trail": 0.75}.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
   var part = tr.step / maxf(1.0, tr.leg.size() - 1.0) * 0.5 + (0.0 if tr.out else 0.5)
-  out.append({"unit": u, "a": tr.a, "b": tr.b, "path": tr.path, "held": tr.held, "out": tr.out, "part": part, "turns": maxi(1, ceili(left / maxf(1.0, sim.pace(u)))), "sent": tr.get("sent", tr.cargo if tr.out else {}), "got": tr.get("got", {} if tr.out else tr.cargo), "gold": gold, "share": maxi(1, int(gold * 0.35)) if pays else 0, "guest": u.owner != c.owner, "here": c.at in [tr.from, tr.to]})
+  out.append({"unit": u, "a": tr.a, "b": tr.b, "path": tr.path, "held": tr.held, "out": tr.out, "part": part, "turns": maxi(1, ceili(left / maxf(1.0, sim.pace(u)))), "sent": tr.get("sent", tr.cargo if tr.out else {}), "got": tr.get("got", {} if tr.out else tr.cargo), "gold": net(sim, f, d, gold), "share": hosts(sim, f, d, gold) if pays else 0, "guest": u.owner != c.owner, "here": c.at in [tr.from, tr.to]})
  out.sort_custom(func(a, b): return [int(not a.here), int(a.guest), a.unit.uid] < [int(not b.here), int(b.guest), b.unit.uid])
  return out
 
@@ -379,7 +370,7 @@ static func sync(sim):
     if tr.owner < sim.players.size() and f.id not in sim.players[tr.owner].routes: sim.players[tr.owner].routes.append(f.id)
    var from = sim.city_at(tr.from)
    var d = stop(sim, tr.to)
-   var worth = value(sim, f, from, d, tr.path) if from and d and sim.has("Currency", f) else 0
+   var worth = net(sim, f, d, value(sim, f, from, d, tr.path)) if from and d and sim.has("Currency", f) else 0
    f.lanes.append({"a": tr.a, "b": tr.b, "partner": tr.owner, "path": tr.path, "sea": tr.path.any(func(i): return sim.world.tiles[i].water), "gold": worth, "raided": tr.held, "uid": u.uid, "out": tr.out, "trips": tr.trips})
 
 ## Every luxury the people of a city enjoy: what it works itself, and what comes along the routes from every city it is

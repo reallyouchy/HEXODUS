@@ -58,9 +58,9 @@ func _init():
 	var glad = sim.society.happiness(sim, c)
 	var born = sim.Life.rates(sim, c, 0)[0]
 	var gold = sim.income(c)[3]
-	sim.Taxes.set_rate(p, 3)
+	sim.Taxes.set_rate(p, 0.36)
 	check(sim.society.happiness(sim, c) < glad and sim.income(c)[3] > gold and sim.Life.rates(sim, c, 0)[0] < born, "a heavy tax changes nothing")
-	sim.Taxes.set_rate(p, 1)
+	sim.Taxes.set_rate(p, 0.1)
 	# Workplaces.
 	var spot = sim.territory(c).filter(func(i): return i != c.at and not sim.world.tiles[i].water and sim.world.tiles[i].kind == "Plains")[0]
 	sim.world.tiles[spot].improvement = "Farm"

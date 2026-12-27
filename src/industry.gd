@@ -34,8 +34,8 @@ const IMPORT_CAP = 8
 
 func price(f, k):
  for group in f.get("prices", {}):
-  if k in preload("res://src/livelihood.gd").DATA.basket.get(group, []): return f.prices[group]
- return PRICES.get(k, 8)
+  if k in preload("res://src/livelihood.gd").DATA.basket.get(group, []): return roundi(f.prices[group] * (1.0 + 0.05 * f.get("demand", {}).get(k, 0.0)))
+ return roundi(PRICES.get(k, 8) * (1.0 + 0.05 * f.get("demand", {}).get(k, 0.0)))
 
 func can_import(sim, f):
  return sim.has("Currency", f) and (f.routes.size() > 0 or sim.has("Trade", f))

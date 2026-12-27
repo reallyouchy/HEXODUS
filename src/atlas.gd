@@ -292,6 +292,13 @@ func badge(b, idx):
  draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
  if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
  picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
+ # Two pips for a division, three for a corps and four for an army.
+ if u.get("force", 1) > 1:
+  var n = int(u.force)
+  for j in n:
+   var dot = pos + Vector2((j - (n - 1) * 0.5) * 8.0, 16)
+   draw_circle(dot, 4.2, ui.INK)
+   draw_circle(dot, 3.0, ui.GOLD)
  if u.has("link"): draw_arc(pos, 18.5, 0, TAU, 30, ui.SEA, 1.6, true)
  if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
  if b[1].size() > 1:

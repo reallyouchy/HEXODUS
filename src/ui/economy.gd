@@ -40,31 +40,41 @@ static func show(app):
  ui.txt(mid, "%d gold" % p.stock.Gold, 16, 28, 200, 36, 25, ui.PALE, true)
  ui.txt(mid, "%+d a turn" % (E.income(sim, p) + int(sim.Money.flow(sim, p))), 220, 34, 156, 26, 16, ui.SEA, false, 2)
  ui.rule(mid, 16, 74, 360)
- # What the people pay at home.
+ # Two taxes: what residents pay at home, and what foreign merchants pay to trade here.
  var T = sim.Taxes
- var due = T.rate(p)
- ui.txt(mid, "DOMESTIC TAX", 16, 82, 200, 22, 13, ui.GOLD)
- ui.txt(mid, "%+d gold a turn" % T.total(sim, p), 216, 82, 160, 22, 13, ui.SEA, false, 2)
- for j in T.RATES.size():
-  var set_to = func():
-   T.set_rate(p, j)
+ for j in 2:
+  var home = j == 0
+  var ty = 80 + j * 74
+  var share = T.rate(p) if home else T.duty(p)
+  ui.txt(mid, "DOMESTIC TAX" if home else "FOREIGN TAX", 16, ty, 200, 22, 13, ui.GOLD)
+  var gain = ui.txt(mid, "%+d gold a turn" % T.total(sim, p) if home else "%+d gold last turn" % p.get("duties_last", 0), 196, ty, 180, 22, 13, ui.SEA, false, 2)
+  var note = ui.txt(mid, T.words(share) if home else T.duty_words(share), 16, ty + 49, 360, 20, 12, ui.MUTED)
+  ui.fit(note, 360)
+  var live = func(v):
+   note.text = T.words(v) if home else T.duty_words(v)
+   if home:
+    T.set_rate(p, v)
+    gain.text = "%+d gold a turn" % T.total(sim, p)
+   else: T.set_duty(p, v)
+  var done = func(v):
+   if home: T.set_rate(p, v)
+   else: T.set_duty(p, v)
    app.sfx("gavel")
    app.rebuild()
-  ui.btn(mid, T.RATES[j][0], 16 + j * 91, 106, 87, 34, set_to, 3 if due == j else 0, T.words(j), 14).name = "Tax%d" % j
- ui.fit(ui.txt(mid, T.words(due), 16, 143, 360, 20, 12, ui.MUTED), 360)
- ui.rule(mid, 16, 168, 360)
- y = 176
+  ui.slider(mid, 16, ty + 21, 360, 0.0, T.MOST, 0.01, share, live, done, "What residents pay. High rates cost happiness, births and order" if home else "What merchants of other peoples pay in your cities. High rates cost goodwill and keep them away. A trade pact holds it to 10%").name = "Tax%d" % j
+ ui.rule(mid, 16, 230, 360)
+ y = 238
  if bank:
   y = deposit_box(app, mid, 16, y, 360) + 12
   ui.rule(mid, 16, y, 360)
   ui.txt(mid, "THE BANK LEANS TOWARD", 16, y + 8, 300, 22, 13, ui.GOLD)
   y += 34
-  for k in E.STANCES:
-   var on = p.get("stance", "Steady") == k
-   var b = ui.btn(mid, "", 16, y, 360, 43, func(): E.lean(sim, p, k); app.sfx("gavel"); app.rebuild(), 3 if on else 0, "")
-   ui.txt(b, k, 12, 2, 336, 24, 16, ui.PALE, true)
-   ui.txt(b, E.STANCES[k][2], 12, 21, 336, 20, 12, ui.MUTED)
-   y += 46
+  var lean = p.get("stance", "Steady")
+  for j in E.STANCES.size():
+   var k = E.STANCES.keys()[j]
+   ui.btn(mid, k, 16 + j * 121, y, 117, 34, func(): E.lean(sim, p, k); app.sfx("gavel"); app.rebuild(), 3 if lean == k else 0, E.STANCES[k][2], 14)
+  ui.txt(mid, E.STANCES[lean][2], 16, y + 37, 360, 20, 12, ui.MUTED)
+  y += 58
   y += 14
  # The coins this people can deal in, once they are known.
  var coins = []

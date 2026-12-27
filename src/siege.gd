@@ -1,17 +1,73 @@
 extends RefCounted
 ## Who may stand where, who holds the ground around them, and what becomes of a city that falls.
 ##
-## A tile holds one fighting unit and one civilian. The two can be linked and then travel together.
+## A tile holds one fighting unit and one civilian. The two can be linked and then travel together. A city can also base
+## one group of aircraft and store any number of weapons. Two groups of the same kind and size join into the next size
+## up: two units make a division, two divisions a corps and two corps an army.
 ## Fighting units control their own tile and those beside it, soldiers on land and ships at sea.
 ## A city whose surroundings are all held by the enemy is besieged: it cannot mend, its fields are
 ## cut off and its people despair. A fallen city is annexed, made a puppet or razed.
-const FAR = ["Air", "Missile", "Space"]
+const FAR = ["Missile", "Space"]
 const REVOLT = 3
 
 ## ---------------------------------------------------------------- one soldier and one civilian to a tile
 static func slot(sim, u):
  if u.has("trade") or u.get("aboard", -1) >= 0 or sim.UNITS[u.kind][7] in FAR: return ""
+ if sim.UNITS[u.kind][7] == "Air": return "air"
  return "civil" if sim.civilian(u) else "combat"
+
+const SIZES = ["", "division", "corps", "army"]
+## What a group strikes with, against one unit of its kind.
+const WEIGHT = [1.0, 1.7, 2.8, 4.5]
+static func weight(u): return WEIGHT[clampi(int(u.force) - 1, 0, 3)]
+static func size_word(u): return SIZES[clampi(int(u.force) - 1, 0, 3)]
+static func fits_with(sim, u, v):
+ return v != u and v.owner == u.owner and v.kind == u.kind and v.force == u.force and u.force < 4 and sim.UNITS[u.kind][2] > 0 and slot(sim, u) in ["combat", "air"] and slot(sim, v) == slot(sim, u) and v.has("mercenary") == u.has("mercenary") and not v.has("name") and not u.has("name")
+
+## Another group of the same kind and size on this tile or beside it, for u to join with.
+static func twin(sim, u):
+ var ring = [u.at] + sim.world.tiles[u.at].adj
+ for v in sim.units: if v.at in ring and fits_with(sim, u, v): return v
+ return null
+
+## u takes in v. It keeps the better training of the two, and the health between them.
+static func join(sim, u, v):
+ u.force += 1
+ u.hp = ceili((u.hp + v.hp) / 2.0)
+ u.xp = maxi(u.xp, v.xp)
+ u.rank = maxi(u.rank, v.rank)
+ u.mp = mini(u.mp, v.mp)
+ for x in v.get("skills", []): if u.has("skills") and x not in u.skills: u.skills.append(x)
+ u.erase("fortified")
+ var pal = partner(sim, v)
+ if pal: pal.erase("link")
+ sim.units.erase(v)
+ if u.owner < sim.players.size(): sim.log_event(u.owner, "%s formed" % sim.unit_name(u), u.at)
+
+## No two fighting units of a people may be left on one tile, whatever put them there: an older save, a rout or a
+## gift. The same kind joins up, and any other goes to the nearest free ground.
+static func sort_out(sim):
+ var held = {}
+ for u in sim.units.duplicate():
+  if u not in sim.units: continue
+  var s = slot(sim, u)
+  if s == "" : continue
+  var key = [u.at, u.owner, s]
+  while held.has(key) and fits_with(sim, held[key], u):
+   var was = held[key]
+   join(sim, was, u)
+   u = null
+   break
+  if u == null: continue
+  if not held.has(key):
+   held[key] = u
+   continue
+  var at = berth(sim, u.owner, u.kind, u.at)
+  if at != u.at:
+   u.at = at
+   u.erase("path")
+   u.erase("fortified")
+   held[[at, u.owner, s]] = u
 
 ## Whoever of the same people already fills this unit's place on a tile.
 static func mate(sim, u, id):
@@ -25,7 +81,11 @@ static func berth(sim, owner, kind, at):
  var u = {"owner": owner, "kind": kind, "at": at, "uid": -1}
  if mate(sim, u, at) == null: return at
  var sea = sim.UNITS[kind][7] == "Sea"
- for r in [1, 2, 3]:
+ if sim.UNITS[kind][7] == "Air":
+  var bases = sim.towns(owner).filter(func(c): return mate(sim, u, c.at) == null)
+  bases.sort_custom(func(a, b): return sim.world.near(a.at, at) < sim.world.near(b.at, at))
+  return bases[0].at if bases else at
+ for r in [1, 2, 3, 5, 8]:
   for id in sim.world.patch(at, r):
    var t = sim.world.tiles[id]
    if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice" or sim.world.barred(id) or sim.world.waterway(id) != sea: continue

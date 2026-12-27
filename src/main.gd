@@ -3268,6 +3268,8 @@ func city_production(d, c, v):
    if cash:
     refused = "Wonders cannot be bought" if k in sim.WONDERS else sim.buy_check(c, k)
     action = purchase.bind(k) if refused == "" else Callable()
+    var up = sim.Market.words(sim, sim.p, k)
+    if up: tip += "\nPrice " + up
     if refused: tip += "\n" + refused
    var b = ui.btn(a, "", 4, ry, 258, 40, action, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
@@ -3276,11 +3278,13 @@ func city_production(d, c, v):
    ui.txt(b, sim.bill_text(kc, ", ", c), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
    var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, kc) - sim.progress(c, kc), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
+   var climb = roundi((sim.Market.surge(sim, sim.p, k) - 1.0) * 100.0) if cash and k not in sim.WONDERS else 0
    if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(kc, c))
    ui.txt(b, status, 172, 1, 80, 22, 13 if cash else 11, ui.SEA if not cash or refused == "" else Color("ff9783"), false, 2)
    if cash:
     b.size.x = 302
     b.get_child(b.get_child_count() - 1).position.x = 214
+    if climb: ui.txt(b, "+%d%% demand" % climb, 194, 20, 100, 18, 11, ui.GOLD, false, 2)
     ry += 44
     continue
    ui.btn(a, "+" if action.is_valid() or missing else "✓", 266, ry, 40, 40, action, 0, "Add to queue" if action.is_valid() else ("Not enough materials" if missing else "Already ordered"), 18)
@@ -4094,9 +4098,10 @@ func relics(d):
   b.tooltip_text = T.about(k)
   ui.fit(ui.txt(b, k, 166, 8, 210, 26, 16, ui.PALE, true, 0), 206)
   var got = sim.Greats.peek(p, "relic_deeds", k)
+  var plan = sim.Greats.plan(sim, p, "relic_deeds", k)
   for s in 3:
-   var far = sim.Greats.count(sim, p, "relic_deeds", T.RELICS[k][s]) if k == now and not got[s] else []
-   ui.fit(ui.txt(b, ("✓  " if got[s] or mine else "%d  " % (s + 1)) + sim.Greats.words(T.RELICS[k][s]) + ("   ·   %d of %d" % far if far else ""), 166, 36 + s * 25, 210, 24, 13, ui.SEA if got[s] or mine else ui.TEXT), 206)
+   var far = sim.Greats.count(sim, p, "relic_deeds", plan[s]) if k == now and s == got.find(false) else []
+   ui.fit(ui.txt(b, ("✓  " if got[s] or mine else "%d  " % (s + 1)) + sim.Greats.words(plan[s]) + ("   ·   %d of %d" % far if far else ""), 166, 36 + s * 25, 210, 24, 13, ui.SEA if got[s] or mine else (ui.TEXT if s == got.find(false) or k != now else ui.MUTED)), 206)
   var home = work_home(k) if mine else null
   if not mine and owner < 0:
    if k == now: ui.txt(b, "Your quest", 166, 120, 206, 32, 15, ui.GOLD, true)
@@ -6381,7 +6386,8 @@ const GUIDE = [
  ["Migration", "Every place draws people or drives them off. Food, work, happiness, open land and city lights draw. Hunger, crime, crowding, plague, disasters, siege and conquest drive them off. Each turn some of the people of a poorer place set out for a better one, more of them the wider the gap and the larger the town, and fewer the longer the road. They move freely within a country and under a migration accord, less freely along trade routes and near borders, and never to an enemy. A city's Population tab shows who came, who went and why, and the Population lens draws it on the map. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the discovery you are researching, and each discovery costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a discovery is finished goes to the next. Other peoples teach you what they know: near borders, trade, a shared faith, newcomers, and their culture in your cities or yours in theirs all count. They can spare you half the cost of a discovery, or all of it when they are 8 or more discoveries ahead of you. A discovery always takes a few turns, however rich your schools are. No people runs far ahead of itself: an age opens only once every discovery from two ages before it is known."],
  ["Discoveries", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A discovery needs the ones before it on its line and nothing else. All ages stand on one page: drag it sideways to move between them. Choose Research to begin, or set a goal and the way there is researched step by step. The square arrow beside the research box unfolds a list of everything you could research, with what each one gives and where it leads. You research one discovery at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
- ["Domestic tax", "Once you know Currency the Economy window sets one tax for all your cities. Residents pay it in gold. No tax pleases them and brings more births; a heavy one costs happiness, slows growth, feeds crime and wears loyalty down. Foreign merchants pay you nothing."],
+ ["Taxes", "Once you know Currency the Economy window sets two taxes, each a share from 0 to 50%. Residents pay the domestic tax in gold. None at all pleases them and brings more births; a heavy one costs happiness, slows growth, feeds crime and wears loyalty down. Merchants of other peoples pay the foreign tax out of what they earn in your cities. A high one costs their goodwill and sends them elsewhere, and a trade pact holds it to 10%."],
+  ["Supply and demand", "A merchant takes whatever its city can spare that the other city is short of, of as many kinds as it needs, and the load is worked out again on every trip. Whatever you buy with gold costs 15% more the next time and its materials push up the price of everything made from them. Both ease by a tenth each turn. What you buy also tells merchants what to bring, though it never adds to the gold a route earns."],
  ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and wear trails that cities pave into roads. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],

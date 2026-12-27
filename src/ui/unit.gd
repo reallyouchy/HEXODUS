@@ -83,7 +83,8 @@ static func show(app):
   if sim.obsolete(u.kind) and sim.successor(u.kind)[1]:
    var why = sim.upgrade_check(u)
    actions.append(["Promote", "Retrain as " + sim.successor(u.kind)[1].to_lower(), app.retrain if not why else Callable(), 1, why if why else "Costs %d gold" % sim.upgrade_price(u)])
-  if not flies and sim.has("Mechanization"): actions.append(["Combine", "Combine  ·  " + str(u.force), app.combine, 0, "Join an adjacent force"])
+  var twin = sim.Siege.twin(sim, u)
+  if twin: actions.append(["Combine", "Combine into %s" % {1: "a division", 2: "a corps", 3: "an army"}[int(u.force)], app.combine, 1, "Joins the %s beside it. Moving one onto the other does the same. Strength %d%% of one unit" % [sim.unit_name(twin).to_lower(), roundi(sim.Siege.WEIGHT[int(u.force)] * 100)]])
  var pal = sim.Siege.partner(sim, u)
  if pal or sim.Siege.companion(sim, u):
   var other = pal if pal else sim.Siege.companion(sim, u)

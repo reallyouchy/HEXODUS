@@ -85,13 +85,13 @@ static func people(app, d):
   ui.rule(b, 14, 270, CARD - 40)
   ui.txt(b, "From the %s Age" % sim.AGES[sim.Greats.age(k)], 6, 274, CARD - 24, 22, 13, ui.MUTED, false, 1)
   var got = sim.Greats.peek(p, "deeds", k)
-  var codes = sim.Greats.codes(sim, k)
+  var codes = sim.Greats.plan(sim, p, "deeds", k)
   var why = sim.Greats.refuse(sim, p, "deeds", k)
   for s in 3:
    var done = got[s] or mine or asks
    ui.txt(b, "✓" if done else str(s + 1), 10, 300 + s * 34, 18, 32, 14, ui.SEA if done else ui.GOLD)
-   var far = sim.Greats.count(sim, p, "deeds", codes[s]) if k == now and not done else []
-   ui.txt(b, sim.Greats.words(codes[s]) + ("   ·   %d of %d" % far if far else ""), 28, 300 + s * 34, CARD - 50, 32, 13, ui.SEA if done else ui.TEXT, false, 0, true)
+   var far = sim.Greats.count(sim, p, "deeds", codes[s]) if k == now and s == got.find(false) else []
+   ui.txt(b, sim.Greats.words(codes[s]) + ("   ·   %d of %d" % far if far else ""), 28, 300 + s * 34, CARD - 50, 32, 13, ui.SEA if done else (ui.TEXT if k != now or s == got.find(false) else ui.MUTED), false, 0, true)
   var made = sim.Treasures.works_of(k)
   ui.txt(b, ("Creates " + ", ".join(made)) if made and item[0] == "Artist" else item[2], 10, 404, CARD - 32, 52, 13, ui.MUTED, false, 1, true)
   if asks:
