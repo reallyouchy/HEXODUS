@@ -25,6 +25,6 @@ void vertex(){
 void fragment(){
 	float mid=1.-smoothstep(.36,.56,UV.y);
 	float wash=pow(1.-smoothstep(.0,1.,UV.y),1.4);
-	ALBEDO=mix(tint.rgb,vec3(1.),.2*mid)*1.12;
-	ALPHA=clamp(max(mid*.95,wash*.4),0.,1.)*born*ghost*smoothstep(0.,.12,facing);
+	ALBEDO=mix(tint.rgb,vec3(1.),.15*mid)*1.04;
+	ALPHA=clamp(max(mid*.8,wash*.34),0.,1.)*born*ghost*smoothstep(0.,.12,facing);
 }

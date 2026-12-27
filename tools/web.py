@@ -10,7 +10,9 @@ docs=[('docs/PLAY.md','HOW-TO-PLAY.txt'),('art/Cinzel-OFL.txt','Cinzel-OFL.txt')
 files=base+docs; total=sum(os.path.getsize(a) for a,_ in files); took=[]
 for k in sorted(rulers,key=lambda k:(k!='Cleopatra',halls[k])):
     if total+halls[k]<438e6: total+=halls[k]; took.append(k); files.append((f'{W}/halls/{k}.pck',f'halls/{k}.pck'))
-out='build/packages/HEXODUS-v0.44.0-web.zip'
+version=re.search('config/version="(.+?)"',open('project.godot').read())[1]
+out=f'build/packages/HEXODUS-v{version}-web.zip'
+os.makedirs('build/packages',exist_ok=True)
 with zipfile.ZipFile(out,'w') as z:
     for a,b in files: z.write(a,b,zipfile.ZIP_STORED if b.startswith('halls') else zipfile.ZIP_DEFLATED,1)
 print('rulers',len(rulers),'took',len(took),'left',sorted(set(rulers)-set(took)),'files',len(files),'unpacked',total,'biggest',max(os.path.getsize(a) for a,_ in files),'zip',os.path.getsize(out), 'bad',zipfile.ZipFile(out).testzip())

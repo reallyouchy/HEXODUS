@@ -105,7 +105,7 @@ func borders(areas):
  var at = curve(edges)
  if not still:
   still = Shader.new()
-  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=min(1.,exp(-y*10.)*1.25+exp(-y*3.6)*.4);fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.3").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)")
+  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=exp(-y*3.6)*.4;fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.16").replace("*step(y,1.)*ghost", "*.86*step(y,1.)*ghost").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)")
   laid = Shader.new()
   laid.code = preload("res://art/border.gdshader").code
  for e in late:
@@ -140,13 +140,13 @@ var faints = {}
 func faint(from):
  if not faints.has(from):
   var f = Shader.new()
-  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.22" if from == laid else "ghost=.2")
+  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3" if from == laid else "ghost=.2")
   faints[from] = f
  return faints[from]
 
 const FINE = 6
 ## How far before the land a border is drawn, in tiles: past turf, rocks and trees, short of hills and units further on.
-const CLEAR = 0.4
+const CLEAR = 0.65
 ## How wide the bright core of a border is, in tiles.
 const CORE = 0.066
 ## One smooth line through every border at once: {point: where it comes to lie}. Peoples who meet read the same points,
