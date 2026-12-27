@@ -1020,9 +1020,13 @@ func open(name):
   usual_draw()
   editing_seat = 0
   setup_tab = 0
+ seating = null
+ # The policies and the council hall always open at the top.
+ if name in ["Government", "Diplomacy", "Congress"]: city_scroll = 0
  if name == "Knowledge":
   tree_map = null
   tree_sel = ""
+  tree_last = ""
   tree_pan = null
   tree_query = ""
  if photo: set_photo(false)
@@ -1079,8 +1083,6 @@ func rebuild():
   "Culture": culture()
   "Religion": religion()
   "Government": government()
-  "Reform":reform_offer()
-  "Capital":capital_choice()
   "Diplomacy": diplomacy()
   "Audience": audience()
   "Warlord": preload("res://src/ui/warlord.gd").draw(self)
@@ -1125,6 +1127,7 @@ func show_title_back():
 func select(i, refresh = true):
  ui.trace.call("select " + str(i))
  chosen = i
+ seating = null
  renaming=-1
  confirming=-1
  actor = null
@@ -1697,6 +1700,7 @@ func _unhandled_input(e):
    if aiming:
     aiming = ""
     rebuild()
+   elif seating != null: leave_seat()
    elif renaming!=-1 or lens_open:
     renaming=-1
     lens_open=false
@@ -1740,6 +1744,7 @@ func _unhandled_input(e):
    get_viewport().set_input_as_handled()
    return
   if modal or mode != "play": return
+  if seating != null and asked in ["next", "cycle"]: return
   match asked:
    "next":
     if e.shift_pressed: next_turn()
@@ -1783,6 +1788,10 @@ func _unhandled_input(e):
    elif dragging:
     dragging = false
     if not dragged:
+     if seating != null:
+      var spot = atlas.plate_at(e.position)
+      take_seat(spot if spot >= 0 else g.pick(e.position))
+      return
      if buying():
       var id = atlas.price_at(e.position)
       if id >= 0:
@@ -1832,7 +1841,7 @@ func _unhandled_input(e):
    if e.pressed:
     other_from = e.position
     other_moved = false
-   elif not other_moved and other_from.distance_to(e.position) <= 5 and not over_hud(e.position):
+   elif seating == null and not other_moved and other_from.distance_to(e.position) <= 5 and not over_hud(e.position):
     var i = g.pick(e.position)
     if i < 0: return
     if Controls.order == "Right":
@@ -2118,6 +2127,7 @@ const AGE_LINES = ["Fire, stone and the long walk", "Tools sharpen and bands set
 
 func next_turn():
  ui.trace.call("end turn")
+ seating = null
  var age_before = sim.p.age
  var who_before = sim.p.id
  var contacts_before = sim.ties.contacts(sim.p).size() if sim.p.has("stars") else 0
@@ -2223,7 +2233,6 @@ func next_turn():
  sim.save_game()
  update_map(true)
  if sim.humans == 1 and sim.p.id == who_before: play_raids(sim.clashes.filter(func(e): return e.victim == sim.p.id), queue)
- offer_reform()
 
 ## Great works, relics and artifacts that this people has just gained.
 func work_scenes():
@@ -2345,9 +2354,8 @@ func pending():
  for c in sim.towns(sim.active):
   if not c.job and not sim.Siege.puppet(c) and not c.has("razing") and not c.has("fell") and not seen_todo.has(key + "city" + c.name) and sim.has_choice(c): out.append(["Choose production", key + "city" + c.name, focus_city.bind(c)])
  var can_rule=sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
- if can_rule and not p.gov and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",open.bind("Government")])
- elif p.gov and p.get("gov_offer",[]) and not seen_todo.has(key+"gov"):out.append(["New government",key+"gov",open.bind("Reform")])
- if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.has(sim.POLICIES[k][0])):out.append(["Review policies",key+"pol",open.bind("Government")])
+ if can_rule and (not p.gov or new_govs()) and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",to_government])
+ if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.has(sim.POLICIES[k][0])):out.append(["Review policies",key+"pol",to_government])
  if sim.has("Language") and sim.trad_due(p) >= 0 and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  for q in [["deeds", "person", "Seek a great person", "Legends"], ["relic_deeds", "relic", "Seek a relic", "Religion"]]:
@@ -2356,7 +2364,7 @@ func pending():
  if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
  if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
  if not seen_todo.has(key + "tech") and not sim.studying(p) and not ready_techs().is_empty(): out.append(["Choose tech", key + "tech", open.bind("Knowledge")])
- if sim.Governors.waiting(sim, p) and p.gov and sim.towns(p.id) and not seen_todo.has(key + "governor"): out.append(["Governor waiting", key + "governor", func(): gov_tab = "Governors"; open("Government")])
+ if sim.Governors.waiting(sim, p) and p.gov and sim.towns(p.id) and not seen_todo.has(key + "governor"): out.append(["Governor waiting", key + "governor", to_government.bind("Governors")])
  var idle = idle_units()
  if idle: out.append(["Unit needs orders", "", cycle_unit])
  return out
@@ -2689,7 +2697,7 @@ func news(k):
   "Knowledge": return not p.target or p.target in p.tech or not ready_techs().is_empty()
   "Government":
    if not p.gov: return sim.GOVS.keys().any(func(g): return sim.has(sim.GOVS[g][0]))
-   return not p.get("gov_offer", []).is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.has(sim.POLICIES[q][0])))
+   return not new_govs().is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.has(sim.POLICIES[q][0])))
   "Culture": return sim.has("Language") and sim.trad_due(p) >= 0
   "Economy": return sim.Money.ready(sim, p) or sim.Ledger.ready(sim, p) or not p.get("crisis", {}).is_empty()
   "Religion": return Faiths.prophet(sim, p) != "" and not Faiths.closed(sim, p)
@@ -2800,9 +2808,10 @@ func heads_up():
  if map_opts: map_options()
  if lens_open:lens_menu()
  if debug_on: debug_panel()
+ if seating != null: seat_marks()
  var todo = pending()
  var label = todo[0][0] if todo else "End Turn"
- turn_dock(todo, label)
+ if seating == null: turn_dock(todo, label)
  if net.active():
   ui.btn(hud,"Chat",1186,676,236,40,func():chat_open=not chat_open;rebuild(),3 if chat_open else 0,"Talk with the other players")
   if chat_open: chat_box(hud, 596, 390)
@@ -3075,6 +3084,8 @@ var prod_tab = "All"
 var paying = false
 func buying(): return paying and settle != null and settle.owner == sim.active and city_tab == "Production" and sim.has("Currency")
 var city_scroll = 0
+## Which figures of the population tab are unfolded.
+var folk_open = {"Population growth": true}
 func keep_scroll(body):
  var sc = body.get_parent()
  sc.get_v_scroll_bar().value_changed.connect(func(x): city_scroll = x)
@@ -3539,7 +3550,6 @@ func knowledge():
   var st = lore.status(sim, p, name, ctx)
   # Gold is learned, bright teal can be learned now, and dark teal waits on its requirements. Only what is being researched glows.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
-  var chosen_card = name == tree_sel
   # What is being researched now has a brighter square, a thick gold edge and its name on gold, with its progress and the turns left.
   var going = name == p.target and not known and lore.begun(p, name)
   var card = ui.btn(canvas, "", at.x, at.y, side, side, select_tech.bind(name), 0)
@@ -3561,7 +3571,6 @@ func knowledge():
     var pulse = glow.create_tween().set_loops()
     pulse.tween_property(glow, "modulate:a", 0.6, 1.6).set_trans(Tween.TRANS_SINE)
     pulse.tween_property(glow, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
-  card.add_theme_stylebox_override("normal", ui.box(fill, ui.PALE if chosen_card and not going else (Color("8cdbdf") if going else (ui.GOLD if name == p.target and not known else edge)), 6, 4 if going else (3 if chosen_card or name == p.target else (2 if known or look == "ready" else 1))))
   ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.DARK if known else (Color("84afaa") if look in ["open", "future"] and not going else ui.PALE))
   if going:
    # One line, since the next row stands close below.
@@ -3572,7 +3581,9 @@ func knowledge():
    ui.fit(ui.txt(card, words, (side - wide) / 2.0, side + 2, wide, 22, 15, ui.PALE, false, 1), wide)
    ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
   else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("a3c4bf"), "future": Color("84afaa")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  tree_cards[name] = [card, known, st[1]]
+  var rim = Color("8cdbdf") if going else (ui.GOLD if name == p.target and not known else edge)
+  tree_cards[name] = [card, known, st[1], fill, rim, 4 if going else (3 if name == p.target else (2 if known or look == "ready" else 1)), going]
+  trim_card(name)
  # The outline under the pointer lies exactly on the edge of the square.
  tree_rim = ui.put(canvas, Panel.new(), 0, 0, side, side)
  tree_rim.visible = false
@@ -3588,7 +3599,6 @@ func knowledge():
  place_heads()
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
- ui.txt(d, "Drag to pan    ·    Scroll to zoom    ·    Select twice to research", 24, 713, 1020, 25, 13, ui.MUTED, false, 1)
  tint_tree(ctx)
  tree_dialog = d
  tree_ctx = ctx
@@ -3644,6 +3654,47 @@ func tree_focus(name):
   tree_rim.position = tree_cards[name][0].position
  show_detail(name if name else tree_sel)
 
+## The square of a card. The chosen one has a pale edge.
+func trim_card(name):
+ var e = tree_cards[name]
+ var on = name == tree_sel and not e[6]
+ e[0].add_theme_stylebox_override("normal", ui.box(e[3], ui.PALE if on else e[4], 6, maxi(3, e[5]) if on else e[5]))
+
+## A click brings a discovery to the middle. A second click on the same one, with none on another between, researches it.
+var tree_last = ""
+var tree_spot = Vector2.INF
+var tree_when = 0
+var tree_slide
+func click_tech(hit, at):
+ # The card slides away from under the pointer, so a quick second click in the same place still means the same card.
+ if tree_last and Time.get_ticks_msec() - tree_when < 700 and at.distance_to(tree_spot) < 10.0: hit = tree_last
+ if not hit:
+  tree_last = ""
+  return
+ if hit == tree_last and hit not in sim.p.tech:
+  tree_last = ""
+  return learn_tech(hit)
+ tree_last = hit
+ tree_spot = at
+ tree_when = Time.get_ticks_msec()
+ var old = tree_sel
+ tree_sel = hit
+ for name in [old, hit]: if tree_cards.has(name): trim_card(name)
+ tree_canvas.queue_redraw()
+ show_detail(hit)
+ var to = Vector2(510, TREE_TALL * 0.5) - (tree_map.pos[hit] + Vector2.ONE * sim.lore.CARD * 0.5) * tree_zoom
+ halt_tree()
+ if calm: return slide_tree(to)
+ tree_slide = tree_canvas.create_tween()
+ tree_slide.tween_method(slide_tree, tree_pan, to, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func halt_tree(): if tree_slide and tree_slide.is_valid(): tree_slide.kill()
+
+func slide_tree(to):
+ tree_pan = to
+ tree_canvas.position = to
+ place_heads()
+
 func tree_input(e, view):
  if e is InputEventScreenTouch:
   if e.pressed:
@@ -3678,6 +3729,7 @@ func tree_input(e, view):
   if tree_press != null and e.button_mask:
    if tree_drag or tree_press.distance_to(e.position) > 6:
     tree_drag = true
+    halt_tree()
     tree_pan += e.relative
     tree_canvas.position = tree_pan
     place_heads()
@@ -3693,11 +3745,11 @@ func tree_input(e, view):
  else:
   var click = tree_press != null and not tree_drag
   tree_press = null
-  if click and hit:
-   if (tree_sel == hit or e.button_index == MOUSE_BUTTON_RIGHT) and hit not in sim.p.tech: learn_tech(hit)
-   else: select_tech(hit)
+  if click and hit and e.button_index == MOUSE_BUTTON_RIGHT and hit not in sim.p.tech: learn_tech(hit)
+  elif click: click_tech(hit, e.position)
 
 func scale_tree(value, mid):
+ halt_tree()
  var old = tree_zoom
  tree_zoom = clampf(value, minf(0.35, minf(988.0 / tree_map.size.x, TREE_TALL / tree_map.size.y)), 2.0)
  tree_pan = mid - (mid - tree_pan) * (tree_zoom / old)
@@ -4010,8 +4062,7 @@ func faith_view():
  var shown = faith_tier if faith_tier >= 0 else next - 1
  for i in Faiths.LIMIT: ui.btn(d, "Tier " + Faiths.TIERS[i], 356 + i * 160, 124, 154, 34, func(): faith_tier = i; rebuild(), 3 if i == shown else 0, "", 15)
  var can = who and not full and shown == next - 1
- rite_list(d, "reform%d" % shown, 356, 168, 800, 480, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == shown + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else 0]), believe if can else Callable())
- ui.txt(d, "Your holy city keeps relics earned by the faithful. Faith travels through nearby cities and trade routes%s." % (", and to alien peoples with trade and preachers" if sim.Heavens.away(sim, p) else ""), 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
+ rite_list(d, "reform%d" % shown, 356, 168, 800, 524, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == shown + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else 0]), believe if can else Callable())
 
 ## Every relic and its quest. One can be followed at a time; the first people to finish keeps the relic.
 var faith_tab = 0
@@ -4055,7 +4106,6 @@ func relics(d):
    continue
   var state = ("Kept in " + home.name if home else "In storage   ·   build a temple or museum") if mine else "Held by " + sim.label(owner)
   ui.txt(b, state, 166, 114, 210, 42, 13, ui.SEA if mine else ui.MUTED, false, 0, true)
- ui.txt(d, "The first people to finish keeps the relic. Relics rest in temples, museums and other halls and draw visitors.", 356, 660, 800, 44, 14, ui.MUTED, false, 1, true)
 
 ## A later prophet reforms the faith with this belief.
 func believe(key):
@@ -4091,43 +4141,19 @@ func slots_text(k):
  var n=sim.policy_slots(sim.p,k)
  return "%d policy slot%s"%[n,"" if n==1 else "s"]
 
-## Asked each time a discovery opens a new government.
-func offer_reform():
- if modal in ["","Knowledge"] and not cine and mode=="play" and sim.active<sim.humans and sim.p.gov and sim.p.get("gov_offer",[]):open("Reform")
-
-func reform_offer():
+## New governments still on offer. They wait in the Government window; the turn button asks for the choice.
+func new_govs():
  var p=sim.p
- var offer=p.get("gov_offer",[]).filter(func(k):return k!=p.gov and not sim.gov_past(k))
- var d=frame("A new form of rule",760,470)
- if offer.is_empty():
-  ui.txt(d,"The "+p.gov+" stands.",40,200,680,40,22,ui.PALE,true,1)
-  return
- ui.txt(d,"Your people have imagined another way to govern. Change now and the handover is peaceful. Keep your government and this chance passes.",60,84,640,56,17,ui.MUTED,false,1,true)
- var cards=[p.gov]+offer.slice(-2)
- var w=680./cards.size()
- for i in cards.size():
-  var k=cards[i]
-  var card=ui.panel(d,40+i*w,154,w-12,176,Color("2f918ad0") if i==0 else ui.BLUE,ui.SEA if i==0 else ui.LINE)
-  ui.txt(card,"IN OFFICE" if i==0 else "NEW",6,10,w-24,22,13,ui.SEA if i==0 else ui.GOLD,false,1)
-  ui.txt(card,k,6,34,w-24,36,22 if k.length()<14 else 17,ui.PALE,true,1)
-  ui.txt(card,sim.GOVS[k][2]+" per settlement. "+sim.Gifts.words("GOVS",k),6,70,w-24,62,12,ui.TEXT,false,1,true)
-  ui.txt(card,slots_text(k),6,130,w-24,30,16,ui.GOLD,false,1)
-  ui.btn(d,"Keep "+k if i==0 else "Adopt "+k,40+i*w,342,w-12,50,settle_reform.bind(k),3 if i==0 else 1,"",17)
- ui.btn(d,"Compare all governments",240,408,280,40,open.bind("Government"),0)
+ return p.get("gov_offer",[]).filter(func(k):return k!=p.gov and not sim.gov_past(k)) if p.gov else []
 
-func settle_reform(k):
- if k==sim.p.gov:
-  sim.keep_gov()
-  toast("The %s stands"%k)
-  close()
-  return
- var msg=sim.change_gov(k)
- if msg:toast(msg);return
- sfx("gavel")
- if sim.p.get("choose_capital",false):
-  sim.p.erase("choose_capital")
-  open("Capital")
- else: governed()
+func to_government(tab="Government"):
+ gov_tab=tab
+ open("Government")
+
+func keep_government():
+ sim.keep_gov()
+ toast("The %s stands"%sim.p.gov)
+ rebuild()
 
 func early_policies():
  var msg=sim.open_policies()
@@ -4147,7 +4173,7 @@ func set_gov(k):
   sfx("gavel")
   if sim.p.get("choose_capital",false):
    sim.p.erase("choose_capital")
-   open("Capital")
+   pick_seat("capital")
    return
   return governed()
  rebuild()
@@ -4158,42 +4184,79 @@ func governed():
  if news("Government"): rebuild()
  else: decided()
 
-## Where the court sits. Every city is listed with what speaks for it.
-func capital_choice():
- var mine=sim.towns(sim.p.id)
- mine.sort_custom(func(a,b):return a.pop>b.pop)
- var d=frame("Choose your capital",760,540)
- ui.txt(d,"The palace stands in the capital, loyalty is strongest near it, and some wonders can only stand beside it.",60,84,640,56,17,ui.MUTED,false,1,true)
- var a=ui.scroll(d,40,152,690,330,maxi(320,mine.size()*62))
- for i in mine.size():
-  var c=mine[i]
+## A seat waiting for a city to be clicked on the map: "capital", or the governor to be posted. Nothing otherwise.
+var seating=null
+func pick_seat(who):
+ if mode=="surface":lift_off()
+ if mode!="play":leave_solar()
+ modal=""
+ study_open=false
+ select(-1,false)
+ seating=who
+ # The middle of all the cities, from far enough out to see every one, as far as the globe allows.
+ var mine=seat_towns(who)
+ var mid=mine.reduce(func(v,c):return v+sim.world.tiles[c.at].p,Vector3.ZERO)
+ var heart=home()
+ if mid.length()>.2:
+  mid=mid.normalized()
+  for i in sim.world.tiles.size():if sim.world.tiles[i].p.dot(mid)>sim.world.tiles[heart].p.dot(mid):heart=i
+ var far=mine.reduce(func(n,c):return maxf(n,sim.world.near(heart,c.at)),0.)
+ g.focus(heart)
+ g.distance=clampf((far+3.)*sim.world.spacing*26.,6.,30.)
+ rebuild()
+
+func seat_towns(who):
+ return sim.towns(sim.p.id).filter(func(c):return (sim.is_capital(c) or sim.capital_check(c)=="") if who is String else not sim.Siege.puppet(c) and not c.has("razing"))
+
+func leave_seat():
+ var who=seating
+ seating=null
+ if who is String:rebuild()
+ else:to_government("Governors")
+
+func take_seat(at):
+ var near=seat_towns(seating).filter(func(c):return c.at==at or at in c.get("urban",[]))
+ if near.is_empty() and at>=0:near=seat_towns(seating).filter(func(c):return c.at in sim.world.tiles[at].adj)
+ if near.is_empty():
+  var c=sim.city_at(at) if at>=0 else null
+  toast(sim.capital_check(c) if seating is String and c and c.owner==sim.p.id else "Click one of your marked cities")
+  return
+ if seating is String:return settle_capital(near[0].at)
+ var who=seating
+ seating=null
+ Realm.post(self,who,near[0])
+ if who.city==near[0].at:toast("%s governs %s%s"%[who.name,near[0].name,"" if who.ready<=sim.turn else "   ·   in office in %d turns"%(who.ready-sim.turn)])
+
+## The cities to choose from, each with what speaks for it, and a line that says what the click will do.
+func seat_marks():
+ for c in seat_towns(seating):
+  atlas.site_marks[c.at]=""
   var v=sim.income(c)
-  var b=ui.btn(a,"",0,i*62,664,54,settle_capital.bind(c.at) if sim.capital_check(c)=="" or sim.is_capital(c) else Callable(),3 if sim.is_capital(c) else 0,"Keep %s as the capital"%c.name if sim.is_capital(c) else (sim.capital_check(c) if sim.capital_check(c) else "Make %s the capital"%c.name))
-  emblem(b,"Capital",12,11,32)
-  ui.txt(b,c.name+("   ·   capital" if sim.is_capital(c) else ""),56,4,240,28,20,ui.PALE,true)
-  ui.txt(b,"%d resident%s   ·   %d building%s"%[c.pop,"" if c.pop==1 else "s",c.built.size(),"" if c.built.size()==1 else "s"],56,29,240,22,14,ui.MUTED)
-  var land=[]
-  if sim.shore(c)>=0:land.append("coast")
-  if sim.world.tiles[c.at].river>=0:land.append("river")
-  if sim.world.tiles[c.at].kind=="Hills":land.append("hill")
-  ui.txt(b,"%d industry   ·   %d science%s"%[v[1],v[2],"   ·   "+", ".join(land) if land else ""],300,14,350,26,15,ui.SEA,false,2)
- ui.txt(d,"%s.\nYou can close this and keep %s."%[sim.capital_terms(),sim.capital(sim.p.id).name],60,484,640,46,14,ui.MUTED,false,1,true)
+  var chief=sim.Governors.of(sim,c)
+  atlas.site_notes[c.at]=c.name+"   ·   "+(("%d residents   ·   %d industry   ·   %d science"%[c.pop,v[1],v[2]]+("   ·   capital" if sim.is_capital(c) else "")) if seating is String else "%d resident%s   ·   %s"%[c.pop,"" if c.pop==1 else "s",chief.name if chief else "no governor"])
+ var bar=ui.panel(hud,420,726,600,64,ui.INK,ui.GOLD,4)
+ bar.name="Seating"
+ ui.txt(bar,"Click a city to make it the capital" if seating is String else "Click a city for %s to govern"%seating.name,18,5,440,30,20,ui.PALE,true)
+ ui.txt(bar,sim.capital_terms() if seating is String else "Now in "+sim.Governors.post_name(sim,seating) if seating is String or sim.Governors.post_name(sim,seating) else "Waiting for a post",18,34,450,22,13,ui.MUTED)
+ ui.btn(bar,"Cancel",482,13,104,38,leave_seat,0,"Esc",16)
 
 func settle_capital(at):
  var c=sim.city_at(at)
  if c==null or c.owner!=sim.p.id:return
  if sim.is_capital(c):
   if sim.capital_free():sim.crown(c)
+  seating=null
   close()
   return
  # A move that costs loyalty asks for a second press.
  if not sim.capital_free() and confirming!=-500000-at:
   confirming=-500000-at
-  toast("%s. Press %s again to go ahead."%[sim.capital_terms(),c.name])
+  toast("%s. Click %s again to go ahead."%[sim.capital_terms(),c.name])
   return
  confirming=-1
  var msg=sim.move_capital(c)
  if msg:toast(msg);return
+ seating=null
  sfx("dawn")
  close()
  g.focus(at)
@@ -6299,7 +6362,7 @@ const GUIDE = [
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
  ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund research and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The Satellite, Spacewalk and Moon landing follow one another and need a launch pad. The Moon landing opens the solar system."],
- ["The capital", "Each change of government lets you choose a new capital for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. Camps cannot be capitals."],
+ ["The capital", "Each change of government lets you click a new capital on the map for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. Camps cannot be capitals."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics need a religion and its holy city in your hands: choose one relic at a time in the Religion screen, and the first people to finish its three steps keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],

@@ -282,7 +282,7 @@ func passing():
 		app.g.range_now = far
 	sim.units = sim.units.filter(func(u): return u.owner != 0)
 	app.select(-1, false)
-	if OS.get_environment("ONLY") != "river":
+	if OS.get_environment("ONLY") == "":
 		view.call(free[0].at, 6.0)
 		await settled_view(app.g)
 		await shot("pass-1-city-state", 20)
@@ -334,4 +334,16 @@ func passing():
 	app.close()
 	app.open("Religion")
 	await shot("pass-7-religion", 20)
+	app.faith_tab = 1
+	app.rebuild()
+	await shot("pass-9-relics", 20)
+	app.close()
+	for part in ["Government", "Diplomacy"]:
+		app.open(part)
+		await shot("pass-m-" + part.to_lower(), 20)
+		app.close()
+	app.select(c.at)
+	app.city_tab = "Population"
+	app.rebuild()
+	await shot("pass-m-population", 20)
 	quit(0)

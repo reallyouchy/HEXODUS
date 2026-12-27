@@ -217,7 +217,7 @@ func run():
 		app.gov_tab = tab
 		await window("Government")
 	app.gov_tab = "Government"
-	for name in ["Knowledge", "Culture", "Religion", "Reform", "Capital", "Diplomacy", "Self", "Production", "Field Guide", "Menu", "Visuals", "Report", "Chronicle", "Map", "Intelligence", "Congress", "Companies", "Saves", "Legends", "Museum", "Environment", "World coin", "Economy", "Currency"]:
+	for name in ["Knowledge", "Culture", "Religion", "Diplomacy", "Self", "Production", "Field Guide", "Menu", "Visuals", "Report", "Chronicle", "Map", "Intelligence", "Congress", "Companies", "Saves", "Legends", "Museum", "Environment", "World coin", "Economy", "Currency"]:
 		app.settle = c if name == "Production" else null
 		await window(name)
 	app.settle = null
