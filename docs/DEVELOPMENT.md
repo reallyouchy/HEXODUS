@@ -109,7 +109,7 @@ Open unless listed above.
 - Great people spawn as units and act from home territory.
 - Scenes for wonders (orbit, day-night sweep), natural wonders, disasters (shake/tint) and great people.
 - Victory/defeat cinematics; end menu with standings, resident chart and replay (`history`).
-- Title screen shows the galaxy. Debug panel: F12 or the game menu.
+- Title screen shows the galaxy. Debug panel: ~ or F12. No menu lists it.
 
 ## 0.32
 

@@ -44,12 +44,14 @@ func run():
 	await wait(30)
 	if want("title"): await shot("title")
 	if want("setup"):
+		app.open("Controls")
+		await shot("controls")
 		app.open("Setup")
 		for t in 4:
 			app.setup_tab = t
 			app.rebuild()
 			await shot("setup%d" % t)
-		app.setup_tab = 1
+		app.setup_tab = 2
 		app.map_world = 1
 		app.rebuild()
 		await shot("setup_earth")
@@ -60,6 +62,21 @@ func run():
 		await wait(20)
 		await shot("observe")
 		print("watching ", app.watching(), " turn ", app.sim.turn, " humans ", app.sim.humans)
+	if want("tree"):
+		await start({"map_size": 0, "seats": [0, 1, 2, 3]})
+		var q = app.sim.p
+		for k in app.sim.lore.order: if app.sim.lore.nodes[k].age <= 1 and k not in q.tech: q.tech.append(k)
+		app.open("Knowledge")
+		await wait(5)
+		var next = app.sim.lore.order.filter(func(k): return k not in q.tech and app.sim.lore.nodes[k].needs.all(func(n): return n in q.tech))
+		app.open("Knowledge")
+		for k in ["Agriculture", "Stone Tools"]:
+			app.tree_sel = k
+			app.tree_zoom = 1.0
+			app.tree_pan = null
+			app.rebuild()
+			await wait(20)
+			await shot("tree_" + k.left(5))
 	if want("play"):
 		await start({"map_size": 0, "seats": [0, 1, 2, 3]})
 		var sim = app.sim

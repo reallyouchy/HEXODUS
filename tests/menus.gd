@@ -102,14 +102,18 @@ func run():
 	expect(app.modal == "Government" and app.gov_tab == "Government" and app.city_scroll == 0, "policies open at the top, not at %s" % app.city_scroll)
 	app.keep_government()
 	expect(not todo("Choose government") and p.gov == "Oligarchy", "keeping it ends the question")
-	# A change of government leads to the map, where a click names the capital.
+	# A change of government offers a new capital with a red mark, and leads to the map only when asked.
 	p.gov_offer = ["Monarchy"]
 	if "Stirrup" not in p.tech: p.tech.append("Stirrup")
 	app.set_gov("Monarchy")
-	expect(p.gov == "Monarchy" and app.modal == "" and app.seating is String, "the map asks for a capital")
+	expect(p.gov == "Monarchy" and not app.seating is String, "nothing asks for a capital unasked")
+	expect(app.capital_waits() and app.news("Government"), "the red mark shows that the capital may move")
+	app.pick_seat("capital")
+	expect(app.modal == "" and app.seating is String, "the button leads to the map")
 	await shot("2_choose_capital", 90)
 	await city_click(towns[1])
 	expect(sim.is_capital(towns[1]) and app.seating == null, "a click moves the capital")
+	expect(not app.capital_waits(), "the mark goes once the capital is chosen")
 	# Governors as well.
 	if p.governors.is_empty(): sim.Governors.recruit(sim, p)
 	app.governor_pick = 0

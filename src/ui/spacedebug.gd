@@ -26,7 +26,7 @@ static func show(app):
  var d = ui.panel(app.hud, 372, 146, 696, 180, Color("1a0f18e0"), Color("e07060"), 4)
  d.name = "SpaceDebug"
  d.z_index = 15
- ui.txt(d, "DEBUG   ·   F12 to hide", 12, 4, 200, 24, 13, Color("e07060"))
+ ui.txt(d, "DEBUG   ·   ~ to hide", 12, 4, 200, 24, 13, Color("e07060"))
  ui.fit(ui.txt(d, "%s   ·   %s, %s   ·   %d units of yours   ·   %d fps" % [at, R.SCALES[map][0], R.kind(sim, map, at).to_lower(), R.state(f).fleet.size(), Engine.get_frames_per_second()], 200, 4, 484, 24, 12, ui.MUTED, false, 2), 484)
  var tabs = ["Place", "Units", "Realm", "Rivals", "Powers", "Sky", "Maps", "Turns"]
  for j in tabs.size(): ui.btn(d, tabs[j], 10 + j * 85, 30, 81, 28, func(): tab = j; app.rebuild(), 3 if tab == j else 0, "", 12)

@@ -36,7 +36,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Discoveries and marvels.** The first craft to reach some places finds derelicts, archives or refugees. Marvels pay whoever holds the place where they stand.
 - **Shared worlds.** Several players can have towns on one planet or colonies round one star, unless they are at war.
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
-- **Debug.** F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
+- **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
 ## New in 0.49.0
 

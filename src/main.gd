@@ -847,8 +847,7 @@ func setup_map(d):
   option_row(d, 218, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples and city states enter the world in the year they did in ours")
   option_row(d, 268, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, pick_size, size_tips())
   rich_row(d, 318)
-  ui.txt(d, "Reveal map", 44, 376, 220, 30, 18, ui.GOLD, true)
-  ui.btn(d, "On" if reveal else "Off", 270, 368, 164, 44, func(): reveal = not reveal; rebuild(), 3 if reveal else 0, "Start with the whole world charted")
+  disaster_row(d, 368)
   wonder_row(d, 418)
   ui.txt(d, "Real coastlines, mountain ranges, plateaus and ocean floors. Climate, rivers and biomes come from the same models as generated worlds. With true starts, Egypt begins on the Nile, the Inca in the Andes, the Tang in the Yellow River valley and the Norse in Scandinavia.", 44, 480, 900, 80, 16, ui.MUTED, false, 0, true)
   return
@@ -856,25 +855,13 @@ func setup_map(d):
  option_row(d, 218, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
  option_row(d, 268, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
  option_row(d, 318, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
- option_row(d, 468, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
+ option_row(d, 368, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
  option_row(d, 418, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, pick_size, size_tips())
- ui.txt(d, "Seed", 44, 376, 220, 30, 18, ui.GOLD, true)
- var field = ui.put(d, LineEdit.new(), 270, 368, 240, 44, true)
- field.text = str(world_seed)
- field.add_theme_font_override("font", ui.BODY)
- field.add_theme_font_size_override("font_size", 18)
- field.text_submitted.connect(func(t):
-  if t.is_valid_int(): world_seed = clampi(int(t), 1, 999999)
-  rebuild())
- # Taken as it is typed. Reading it when the window closes would put an old seed back over a new one.
- field.text_changed.connect(func(t):
-  if t.is_valid_int():
-   world_seed = clampi(int(t), 1, 999999)
-   last_seed = -1)
- ui.btn(d, "Reroll", 526, 368, 150, 44, func(): roll_seed(); rebuild())
- ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 700, 368, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
- rich_row(d, 518)
+ rich_row(d, 468)
+ disaster_row(d, 518)
  wonder_row(d, 568)
+
+func disaster_row(d, y): option_row(d, y, "Disasters", ["Off", "Normal", "Frequent"], disasters, func(j): disasters = j; rebuild(), "Earthquakes on faults, eruptions at volcanoes, floods on rivers, storms and tsunamis on coasts, tornadoes, wildfires, droughts, sandstorms, locusts, blizzards, avalanches and the rare meteorite. Each does harm, and each leaves something useful behind")
 
 func rich_row(d, y): option_row(d, y, "Resources", RICH_OPTS.map(func(x): return x[0]), riches, func(j): riches = j; rebuild(), ["Half as many deposits, herds and crops as usual", "Small clusters, spread as they are on Earth", "Half as many again"])
 
@@ -902,8 +889,21 @@ func setup_game(d):
   var k = all[j]
   ui.btn(d, k, 270 + (j % 3) * 228, 334 + int(j / 3.0) * 52, 220, 44, toggle_victory.bind(k), 3 if k in victories else 0, "Turn this path to victory on or off")
  ui.txt(d, "With every path turned off, the campaign runs to its turn limit, or as a sandbox if there is none.", 44, 446, 900, 40, 15, ui.MUTED, false, 0, true)
- option_row(d, 552, "Observer mode", ["Off", "On"], int(observing), func(j): observing = j == 1; rebuild(), ["You lead the first people in the list", "Nobody plays. Every people is led by the computer, and you watch the whole world, turn by turn or at any speed"])
- option_row(d, 494, "Disasters", ["Off", "Normal", "Frequent"], disasters, func(j): disasters = j; rebuild(), "Earthquakes on faults, eruptions at volcanoes, floods on rivers, storms and tsunamis on coasts, tornadoes, wildfires, droughts, sandstorms, locusts, blizzards, avalanches and the rare meteorite. Each does harm, and each leaves something useful behind")
+ option_row(d, 494, "Observer mode", ["Off", "On"], int(observing), func(j): observing = j == 1; rebuild(), ["You lead the first people in the list", "Nobody plays. Every people is led by the computer, and you watch the whole world, turn by turn or at any speed"])
+ ui.txt(d, "Seed", 44, 560, 220, 30, 18, ui.GOLD, true)
+ var field = ui.put(d, LineEdit.new(), 270, 552, 240, 44, true)
+ field.text = str(world_seed)
+ field.add_theme_font_override("font", ui.BODY)
+ field.add_theme_font_size_override("font_size", 18)
+ field.text_submitted.connect(func(t):
+  if t.is_valid_int(): world_seed = clampi(int(t), 1, 999999)
+  rebuild())
+ # Taken as it is typed. Reading it when the window closes would put an old seed back over a new one.
+ field.text_changed.connect(func(t):
+  if t.is_valid_int():
+   world_seed = clampi(int(t), 1, 999999)
+   last_seed = -1)
+ ui.btn(d, "Reroll", 526, 552, 150, 44, func(): roll_seed(); rebuild(), 0, "Draw another number. The same seed and choices always make the same world")
 
 ## Everything about the world beyond the ground: where and when the peoples begin, and who else is out there.
 var space = {"outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
@@ -3856,11 +3856,11 @@ func knowledge():
    var words = "%s  ·  %d turn%s" % [name, left, "" if left == 1 else "s"]
    var wide = minf(176.0, ceilf(ui.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 18)
    # Its name in plain text, as under every other card: the glow marks it, not the words.
-   ui.fit(ui.txt(card, words, (side - wide) / 2.0, side + 2, wide, 22, 15, ui.PALE, false, 1), wide)
+   ui.fit(ui.txt(card, words, (side - wide) / 2.0, side + 7, wide, 22, 15, ui.PALE, false, 1), wide)
    ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
-  else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("a3c4bf"), "future": Color("84afaa")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  else: ui.txt(card, name, side * 0.5 - 90, side + 7, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("a3c4bf"), "future": Color("84afaa")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   # Gold belongs to what is known: a square whose discovery is made is half filled with it. What is being researched has the
-  # glow, and the card you have picked has the pale brackets round it (draw_links).
+  # glow, and the card you have picked has the gold brackets round it (draw_links).
   var rim = Color("8cdbdf") if going or name == p.target and not known else edge
   if not known and sim.Sparks.made(p, name):
    var half = ui.put(card, ColorRect.new(), 3, side * 0.5, side - 6, side * 0.5 - 3)
@@ -4093,13 +4093,13 @@ func draw_links(canvas, p):
  while step != "":
   way[step] = true
   step = sim.lore.nodes[step].needs[0] if sim.lore.nodes[step].needs else ""
- # Four pale brackets stand round the card that is picked.
+ # Four gold brackets stand round the card that is picked, close enough to stay clear of its name.
  if tree_cards.has(tree_sel):
-  var o = Rect2(tree_cards[tree_sel][0].position, Vector2.ONE * sim.lore.CARD).grow(9)
+  var o = Rect2(tree_cards[tree_sel][0].position, Vector2.ONE * sim.lore.CARD).grow(5)
   for sx in [0, 1]: for sy in [0, 1]:
    var at = o.position + o.size * Vector2(sx, sy)
-   var way_in = Vector2(1 - 2 * sx, 1 - 2 * sy) * 22.0
-   canvas.draw_polyline([at + Vector2(way_in.x, 0), at, at + Vector2(0, way_in.y)], Color.WHITE, 5.0, true)
+   var way_in = Vector2(1 - 2 * sx, 1 - 2 * sy) * 20.0
+   canvas.draw_polyline([at + Vector2(way_in.x, 0), at, at + Vector2(0, way_in.y)], ui.GOLD, 3.0, true)
  for lit in [false, true]:
   for name in tree_cards:
    for src in sim.lore.nodes[name].needs:
@@ -6752,7 +6752,7 @@ func debug_panel():
  var d = ui.panel(hud, 372, 112, 720, 216, Color("1a0f18c8"), Color("e07060"), 4)
  var where = chosen if chosen >= 0 else home()
  var t = sim.world.tiles[where]
- ui.txt(d, "DEBUG   ·   F12 to hide", 12, 4, 200, 24, 13, Color("e07060"))
+ ui.txt(d, "DEBUG   ·   ~ to hide", 12, 4, 200, 24, 13, Color("e07060"))
  ui.txt(d, "tile %d   ·   %s, %s   ·   %d fps   ·   %d units, %d cities   ·   turn took %d ms" % [where, t.kind, t.bio, Engine.get_frames_per_second(), sim.units.size(), sim.cities.size(), turn_ms], 200, 4, 506, 24, 12, ui.MUTED, false, 2)
  var tabs = ["Map", "People", "Cities", "Units", "Faith & fame", "Disasters", "Space", "Endings"]
  for j in tabs.size(): ui.btn(d, tabs[j], 10 + j * 88, 30, 84, 28, func(): dbg_tab = j; rebuild(), 3 if dbg_tab == j else 0, "", 12)

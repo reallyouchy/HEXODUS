@@ -10,8 +10,7 @@ const KEYS = [
  ["lens", "Next map lens", KEY_L, "Terrain, borders, population, trade and the rest"],
  ["photo", "Photo mode", KEY_P, ""],
  ["save", "Save the game", KEY_F5, "Makes a new save"],
- ["load", "Load the newest save", KEY_F9, "The newest save of the game you are in"],
- ["debug", "Debug menu", KEY_QUOTELEFT, "F12 opens it too"]]
+ ["load", "Load the newest save", KEY_F9, "The newest save of the game you are in"]]
 const BUTTONS = {"Left": MOUSE_BUTTON_LEFT, "Right": MOUSE_BUTTON_RIGHT, "Middle": MOUSE_BUTTON_MIDDLE}
 const MASKS = {"Right": MOUSE_BUTTON_MASK_RIGHT, "Middle": MOUSE_BUTTON_MASK_MIDDLE}
 static var keys = defaults()
@@ -36,25 +35,28 @@ static func save(cf):
  cf.set_value("controls", "turn", turn)
 
 static func load_from(cf):
- for k in keys: keys[k] = int(cf.get_value("controls", k, keys[k]))
+ for k in keys:
+  keys[k] = int(cf.get_value("controls", k, keys[k]))
+  if keys[k] == KEY_QUOTELEFT: keys[k] = defaults()[k]
  order = cf.get_value("controls", "order", order)
  turn = cf.get_value("controls", "turn", turn)
  if order not in ["Left", "Right"]: order = "Left"
  if not MASKS.has(turn): turn = "Middle"
 
+## The testing tools answer to ~ and F12. No menu lists them, and no other action can take ~.
 ## What a key press asks for, or nothing. Enter goes on doing what Space does until it is given another task.
 static func action(e):
  for code in [e.keycode, e.physical_keycode]:
   for k in keys: if keys[k] == code: return k
  if e.keycode in [KEY_ENTER, KEY_KP_ENTER]: return "next"
- if e.keycode in [KEY_F12, KEY_ASCIITILDE]: return "debug"
+ if e.keycode in [KEY_F12, KEY_ASCIITILDE, KEY_QUOTELEFT] or e.physical_keycode == KEY_QUOTELEFT: return "debug"
  return ""
 
-static func name_of(k): return {KEY_QUOTELEFT: "~", KEY_ESCAPE: "Esc"}.get(keys[k], OS.get_keycode_string(keys[k]))
+static func name_of(k): return {KEY_ESCAPE: "Esc"}.get(keys[k], OS.get_keycode_string(keys[k]))
 
 ## Gives an action another key. Whatever had that key takes the old one.
 static func bind(k, code):
- if code in [KEY_ESCAPE, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_NONE]: return false
+ if code in [KEY_ESCAPE, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_NONE, KEY_QUOTELEFT, KEY_ASCIITILDE]: return false
  for other in keys: if keys[other] == code and other != k: keys[other] = keys[k]
  keys[k] = code
  return true
