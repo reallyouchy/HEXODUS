@@ -110,7 +110,7 @@ static func populate(sim):
 ## What a fight with a beast or a band may bring: [least dealt, most dealt, least taken, most taken].
 static func brunt(sim, u, b):
  var full_ = (15.0 + 1.9 * sim.power(u) + 9.0 * int(u.kind in ["Hunter-gatherer", "Scout"])) * (1.25 if sim.players[u.owner].civ == 3 else 1.0) * (1.6 if u.kind == "Spear thrower" and not Hordes.ours(b) else 1.0)
- var bites = KINDS[b.kind][5] != "flee" and sim.world.near(u.at, b.at) < 1.5
+ var bites = KINDS[b.kind][5] != "flee" and sim.world.near(u.at, b.at) < 1.5 and sim.Warfare.exposed(sim, u)
  var back = func(x): return maxi(0, int(might(b) * x) - int(sim.power(u) * 0.25)) if bites else 0
  return [int(full_ * 0.85), int(full_ * 1.25), back.call(0.9), back.call(1.5)]
 
@@ -137,7 +137,7 @@ static func strike(sim, u, b):
    flee(sim, b, u.at, rng)
    sim.log_event(u.owner, "The %s bolted, wounded" % [b.kind.to_lower()])
    return ""
-  var hurt = maxi(0, int(might(b) * rng.randf_range(0.9, 1.5)) - int(sim.power(u) * 0.25)) if k[5] != "flee" and sim.world.near(u.at, home) < 1.5 else 0
+  var hurt = maxi(0, int(might(b) * rng.randf_range(0.9, 1.5)) - int(sim.power(u) * 0.25)) if k[5] != "flee" and sim.world.near(u.at, home) < 1.5 and sim.Warfare.exposed(sim, u) else 0
   u.hp -= hurt
   sim.log_event(u.owner, "%s struck %s for %d%s" % [u.get("person", u.kind), named(b), damage, "   ·   %d damage taken" % hurt if hurt else ""])
   if u.hp <= 0:

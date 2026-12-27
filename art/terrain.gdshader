@@ -1415,10 +1415,13 @@ void fragment(){
 	ALBEDO=col*.88;
 	ROUGHNESS=.92-damp*.32;
 	float wired=own>0?owners[min(own-1,63)].a:0.;
-	float speck=hash(floor(place*(60.+wired*50.)));
-	float lights=(1.-volcanic)*st.a*night*step(.81-st.a*.24-wired*.12,speck)*smoothstep(.03,.65,edge)*smoothstep(3.,9.,length(VERTEX));
-	lights*=.75+.25*sin(TIME*(1.3+speck*2.)+speck*40.)*(1.-wired);
-	EMISSION=mix(vec3(1.,.6,.26),vec3(1.,.88,.66),wired)*lights*(1.5+wired*.6);
+	// Light from doors and windows lies softly on the ground right round the houses, and nowhere else.
+	float lights=0.;
+	if(urban>.01&&plot_at.z>-.5&&volcanic<.5&&night>.01){
+		vec4 near_=textureLod(plot_maps,vec3(plot_at.xy,floor(plot_at.z+.5)),1.);
+		lights=smoothstep(.15,.95,near_.g)*urban*night*(.75+.25*vnoise(place*9.));
+	}
+	EMISSION=mix(vec3(1.,.58,.27),vec3(1.,.86,.66),wired)*lights*(.16+.1*wired);
 	EMISSION+=vec3(.05,.07,.09)*puddle*(1.-night);
 	EMISSION+=glow_tone*lit*(alien?1.3:.3+1.1*night);
 	if(reveal>.5 || st.r>.5)EMISSION+=vec3(1.95,.29+.38*lava,.024)*lava*(1.-lens.a*.75);

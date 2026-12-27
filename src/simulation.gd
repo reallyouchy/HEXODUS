@@ -25,6 +25,7 @@ const Faiths = preload("res://src/religion.gd")
 const Trade = preload("res://src/trade.gd")
 const Saves = preload("res://src/saves.gd")
 const Taxes = preload("res://src/taxes.gd")
+const Instead = preload("res://src/instead.gd")
 const Treasures = preload("res://src/treasures.gd")
 const Strata = preload("res://src/strata.gd")
 const Strike = preload("res://src/strike.gd")
@@ -371,6 +372,7 @@ func bill(k):
   if d[6] in MOUNTED and k not in ["Camel archer", "Hospitaller"]: out["Horses"] = 1
   if d[6] in MOTORED or k == "Helicopter": out["Oil"] = 1
   if d[7] == "Siege" and d[5] != "Steel": out["Stone"] = 2
+  if Instead.for_hire(self, k): out = {}
  elif k in BUILD:
   var d = BUILD[k]
   var era = address(d[0])[0]
@@ -389,20 +391,29 @@ func bill(k):
  return out
 
 ## What the stockpile still lacks for an order.
+## What an order takes from the stores of this city. Mending something broken takes half.
+func bill_here(c, k):
+ var need = bill(k)
+ if not Instead.repairs(self, c, k): return need
+ need = need.duplicate()
+ for m in need: need[m] = ceili(need[m] / 2.0)
+ return need
+
 func lacking(c, k):
  var out = {}
- var need = bill(k)
+ var need = bill_here(c, k)
  for m in need:
   var have = at_hand(c, m)
   if have < need[m]: out[m] = need[m] - have
  return out
 
 func settle_bill(c, k):
- var need = bill(k)
+ var need = bill_here(c, k)
  for m in need: spend(players[c.owner], m, need[m], c)
 
-func bill_text(k, sep = ", "):
- var need = bill(k)
+func bill_text(k, sep = ", ", c = null):
+ var need = bill_here(c, k) if c else bill(k)
+ if need.is_empty() and Instead.for_hire(self, k): return "For gold alone"
  return sep.join(need.keys().map(func(m): return "%d %s" % [need[m], m.to_lower()]))
 
 ## Materials are handed over the moment an order joins the queue. An order given up returns them.
@@ -452,8 +463,8 @@ func import_missing(c, k):
  return true
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
-const OBSOLETE = {"Fire raiders": ["Animism", "Ambushers"], "Ambushers": ["Bronze", "Spearman"], "War canoe": ["Sailing", "Boarding galley"], "Dagger-axemen": ["Machines", "Pikemen"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Classical Physics", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Classical Physics", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steel", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Jet Engine", "Helicopter"], "Mortar crew": ["Mechanization", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Nueral Chip", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
- "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Automation", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steel", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearman"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Engineering", "War galley"], "Frigate": ["Steel", "Ironclad"], "Galleon": ["Steel", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Mechanization", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"], "Knights": ["Classical Physics", "Dragoons"], "Hussars": ["Internal Combustion", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Spearman": ["Machines", "Pikemen"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steel", "Riflemen"], "Riflemen": ["Telecommunications", "Infantry"], "Iron Brigade": ["Telecommunications", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "City walls": ["Aviation", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Electricity", ""], "Windmill": ["Electricity", ""],
+const OBSOLETE = {"War canoe": ["Sailing", "Boarding galley"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Classical Physics", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Classical Physics", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steel", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Jet Engine", "Helicopter"], "Mortar crew": ["Mechanization", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Nueral Chip", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
+ "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Automation", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steel", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearmen"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Engineering", "War galley"], "Frigate": ["Steel", "Ironclad"], "Galleon": ["Steel", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Mechanization", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"], "Knights": ["Classical Physics", "Dragoons"], "Hussars": ["Internal Combustion", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steel", "Riflemen"], "Riflemen": ["Telecommunications", "Infantry"], "Iron Brigade": ["Telecommunications", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Electricity", ""], "Windmill": ["Electricity", ""],
  "Workshop": ["Automation", ""], "Bathhouse": ["Electricity", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
  "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Fort": ["Aviation", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
 var successors = {}
@@ -1256,14 +1267,14 @@ func buy_land(c, id):
  annex(c, id)
  return true
 
-func gold_cost(k):
- return Money.dear(p, int(Civics.gold_rate(p) * item_cost(k)))
+func gold_cost(k, c = null):
+ return Money.dear(p, int(Civics.gold_rate(p) * item_cost(k) * (1.5 if Instead.for_hire(self, k) else (0.5 if c and Instead.repairs(self, c, k) else 1.0))))
 
 ## What an order costs in this city, with whatever its governor saves.
 func city_cost(c, k):
  if "@" in k and Highways.link(order_name(k)): return Highways.cost(self, c, order_name(k), order_site(k))
  var less = Governors.sum(self, c, "army%") if order_name(k) in UNITS else Governors.sum(self, c, "build%")
- return maxi(1, roundi(item_cost(k, players[c.owner]) * maxi(35, 100 - less) / 100.0))
+ return maxi(1, roundi(item_cost(k, players[c.owner]) * maxi(35, 100 - less) / (200.0 if Instead.repairs(self, c, k) else 100.0)))
 
 ## The name players see: a house of worship goes by the name its faith gives it.
 func title(k, f = null):
@@ -1293,7 +1304,7 @@ func buy_check(c, k):
  if order_name(k) in WONDERS and not Gifts.can(self, p, "buywonder"): return "Wonders cannot be bought"
  if Highways.link(order_name(k)): return "This is laid tile by tile and cannot be bought"
  if not allowed(k, c): return "Not available here"
- if p.stock.Gold < gold_cost(k): return "Needs %d gold" % gold_cost(k)
+ if p.stock.Gold < gold_cost(k, c): return "Needs %d gold" % gold_cost(k, c)
  if k in Projects.ROWS and Projects.ROWS[k][5]: return "Space projects cannot be bought"
  var short = {} if paid(c, k) else lacking(c, k)
  if short: return "Needs " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()]))
@@ -1301,7 +1312,7 @@ func buy_check(c, k):
 
 func buy(c, k):
  if buy_check(c, k): return false
- p.stock.Gold -= gold_cost(k)
+ p.stock.Gold -= gold_cost(k, c)
  complete_item(c, k)
  if k not in UNITS:
   if c.has("queue"): c.queue.erase(k)
@@ -1320,8 +1331,11 @@ func behind_wall(at, owner) -> bool:
  if t.water or t.kind in ["Mountains", "Volcano"]: return false
  return cities.any(func(c): return c.owner == owner and "Great Wall" in c.built and at in world.tiles[c.at].adj)
 
+## Only walls defend a city. Until they fall they hold off most of a blow, and once they are down they must be repaired.
 func city_max(c): return 100 + 50 * int("Great Wall" in c.built)
-func armor_max(c): return 8 * stage(c) + 40 * int("City walls" in c.built) + 30 * int("Great Wall" in c.built) + Governors.sum(self, c, "armor")
+func armor_max(c):
+ var walls = 70 * int("City walls" in c.built) + 50 * int("Great Wall" in c.built)
+ return walls + 6 * stage(c) + Governors.sum(self, c, "armor") if walls else 0
 func armor_of(c): return mini(c.get("armor", armor_max(c)), armor_max(c))
 
 func stage(c):
@@ -1956,7 +1970,7 @@ func income(c, worked = null):
 ## Troops and buildings that belong to one people alone.
 ## Troops that belong to one people under any of its leaders, beside the leader's own.
 const NATIONAL = {"Legion": "Rome", "Cataphract": "Byzantium", "Hussars": "Hungary"}
-func unique_unit(k): return NATIONAL.has(k) or CIVS.any(func(x): return x[4] == k)
+func unique_unit(k): return  NATIONAL.has(k) or CIVS.any(func(x): return x[4] == k)
 var own_orders = {}
 func allowed(k, c):
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
@@ -1971,6 +1985,8 @@ func allowed(k, c):
    own_orders[x[4]] = true
    own_orders[x[5]] = true
  if own_orders.has(k) and k != CIVS[p.civ][4] and k != CIVS[p.civ][5]: return false
+ # Camps lend their own companies, and a leader's own unit or building takes the common one's place.
+ if Instead.camp_unit(k) or Instead.replaced(self, p, k): return false
  if NATIONAL.has(k) and NATIONAL[k] != CIVS[p.civ][0]: return false
  if k in c.built or k in wonders: return false
  if k == "Palace" or (Clans.teacher(k) >= 0 and not Clans.granted(self, p, k)): return false
@@ -1994,6 +2010,8 @@ func has_choice(c):
 
 ## An order needs its materials in the stockpile before it can join the queue.
 func can_queue(k, c):
+ # Mercenaries come for gold. No city trains them.
+ if Instead.for_hire(self, k): return false
  return shortage(c, k).is_empty() and allowed(k, c) and (k in UNITS or k not in Works.INFRA) and (k in UNITS or (k != c.job and k not in c.get("queue", [])))
 
 func enqueue(k, c):
@@ -2131,8 +2149,12 @@ func complete_item(c, k):
    return false
   use_paid(c, k)
   c.built.append(k)
-  # The gate of Ishtar comes with the blue walls it was built into.
-  if k == "Processional way" and "City walls" not in c.built: c.built.append("City walls")
+  Instead.mended(self, c, k)
+  # A leader's own building does the work of the common one as well.
+  if Instead.WORKS.has(k) and Instead.WORKS[k] not in c.built:
+   c.built.append(Instead.WORKS[k])
+   Instead.mended(self, c, Instead.WORKS[k])
+  if Instead.WORKS.get(k, k) == "City walls": c.erase("armor")
   raise_work(c, k)
   Gifts.event(self, p, "build", c)
   if k in WONDERS:
@@ -2167,7 +2189,7 @@ func improve_sites(c, k):
  var out = pool.filter(func(i): return improve_check(c, k, i) == "")
  var score = func(i):
   var t = world.tiles[i]
-  return (Works.hope(self, i) if k == "Mine" else 0.0) + 4.0 * int(Works.RES.get(shown_res(t), ["", 0, 0, 0, 0, 0, ""])[6] == k) + food_yield(t) * (1.0 if k == "Farm" else -0.3) - 3.0 * int(t.improvement != "") - 0.4 * world.near(c.at, i) + float(i in c.locked)
+  return 6.0 * int(t.get("broken", "") == k) + (Works.hope(self, i) if k == "Mine" else 0.0) + 4.0 * int(Works.RES.get(shown_res(t), ["", 0, 0, 0, 0, 0, ""])[6] == k) + food_yield(t) * (1.0 if k == "Farm" else -0.3) - 3.0 * int(t.improvement != "") - 0.4 * world.near(c.at, i) + float(i in c.locked)
  out.sort_custom(func(a, b): return score.call(a) > score.call(b))
  return out
 
@@ -2176,6 +2198,7 @@ func improve(c, k, id):
  act("farm")
  if k in ["Farm", "Pasture", "Plantation", "Solar farm", "Coal plant", "Nuclear plant"]: Life.clear_forest(self, id, c)
  t.improvement = k
+ t.erase("broken")
  if k == Terraform.DOME: Terraform.mark(self)
  t.erase("building")
  if k in ["Mine", "Oil well"]: Works.strike(self, id, k)
@@ -2240,7 +2263,7 @@ func tick_city(c):
  var struck = c.get("struck", false)
  c.erase("struck")
  c.hp = min(c.hp + (0 if cut else (3 if struck else 8)) + Governors.sum(self, c, "mend"), city_max(c))
- c.armor = armor_of(c) if struck else min(armor_of(c) + maxi(8, int(armor_max(c) * 0.15)), armor_max(c))
+ c.armor = armor_of(c) if struck else min(armor_of(c) + maxi(6, int(armor_max(c) * 0.12)), armor_max(c))
  var sway = city_influence(c, v)
  if has("Language"): spread(c, "culture", p.id, 1 + int(sway / 6.0))
  if p.faith: spread(c, "faith", p.id, (2 if "Sacred site" in c.built else 1) + Faiths.wide(p, "spread") + Governors.sum(self, c, "faith"))
@@ -2979,7 +3002,7 @@ func disband_camp(c):
 
 func power(u):
  var f = players[u.owner]
- var v = UNITS[u.kind][2] + u.rank * 5 + (rule_bonus(f, "pow") + lore.bonus(f, "pow") + trad_bonus(f, "pow") if UNITS[u.kind][2] > 0 else 0)
+ var v = u.get("might", UNITS[u.kind][2]) + u.rank * 5 + (rule_bonus(f, "pow") + lore.bonus(f, "pow") + trad_bonus(f, "pow") if UNITS[u.kind][2] > 0 else 0)
  if UNITS[u.kind][7] == "Sea": v += 25 * f.quests.count("Fleet")
  v = Faiths.power(self, u, v)
  if UNITS[u.kind][2] > 0: v += Boons.rule(self, f, "pow") + (Boons.rule(self, f, "war") if f.war else 0) + (Boons.rule(self, f, "home") if world.tiles[u.at].owner == u.owner else 0)
@@ -3297,7 +3320,7 @@ func combat_mods(u, target, is_city):
  if not is_city and target.get("fortified", false):
   dfn *= 1.3
   notes.append("fortified +30%")
- if is_city and "Great Wall" in target.built:
+ if is_city and "Great Wall" in target.built and armor_of(target) > 0:
   dfn *= 1.2
   notes.append("walls +20%")
  if not is_city and behind_wall(target.at, target.owner):
@@ -3575,19 +3598,19 @@ func attack(u, target, is_city):
  if not flying and UNITS[u.kind][3] > 1: shot(u.owner, u.at, target.at, u.kind, target.owner)
  var mods = combat_mods(u, target, is_city)
  var ours = Warfare.strength(self, u) * mods[0]
- var theirs = (Siege.strength(self, target) if is_city else Warfare.strength(self, target)) * mods[1]
+ var theirs = (Siege.strength(self, target, u.kind) if is_city else Warfare.strength(self, target)) * mods[1]
  var damage = Warfare.blow(ours, theirs)
  last_combat = mods[2]
  if not is_city: damage = maxi(1, int(damage * Warfare.pierce(u, target)))
  damage = int(damage * u.get("hit", 1.0))
  if is_city:
-  var hit = Siege.batter(self, target, damage, mode)
-  target.armor = armor_of(target) - hit[0]
+  var hit = Siege.batter(self, target, damage, u.kind)
+  Siege.breach(self, target, hit[0])
   target.hp -= hit[1]
   target.struck = true
   damage = hit[0] + hit[1]
  else: target.hp -= damage
- if dist < 1.5 and mode not in ["Air", "Missile"]: u.hp -= Warfare.answer(self, u, target, is_city, ours, theirs)
+ if dist < 1.5 and Warfare.exposed(self, u): u.hp -= Warfare.answer(self, u, target, is_city, ours, theirs)
  Strata.blood(self, target.at, p.id, target.owner)
  u.xp += 2
  if not is_city and target.kind not in CIVIL: target.xp += 1
@@ -4657,7 +4680,7 @@ func load_game(slot = "campaign"):
  return true
 
 ## What older campaigns called things that have another name now, or none.
-const RENAMED = {"Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearman", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
+const RENAMED = {"Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearmen", "Spearman": "Spearmen", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
 const PEOPLE_GONE = ["Hammurabi"]
 func apply_state(a):
  reset_routes()

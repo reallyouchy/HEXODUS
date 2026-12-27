@@ -5,9 +5,10 @@ const ICONS = {
 "Fire raiders": "../production/fire_raiders",
 "Explorer": "../production/compass", "Ranger": "../production/rifle", "Recon drones": "../production/drone", "Heavy chariot": "../production/chariot", "War galley": "../production/boarding_galley", "Carrack": "../production/caravel", "Fast attack craft": "../production/torpedo_boat",
 "Railgun team": "../production/rifle", "Plasma lancers": "../production/powered_infantry", "Hoverbikes": "../production/orbital_interceptor", "Nanite tank": "../production/battletank", "Plasma artillery": "../production/howitzer", "Hunter submersible": "../production/submarine", "Arsenal ship": "../production/battleship", "Swarm fighter": "../production/jet", "Stratospheric bomber": "../production/bomber",
+"Dagger-axemen": "../production/dagger_axemen", "Heavy slingers": "../production/heavy_slingers", "Steppe raiders": "../production/outriders", "Sea reavers": "../production/boarding_galley", "Smelter": "../production/foundry",
 "Ambushers": "../production/ambushers",
 "War canoe": "../production/war_canoe",
-"Dagger-axemen": "../production/dagger_axemen",
+
 "Boarding galley": "../production/boarding_galley",
 "Battering ram": "../production/battering_ram",
 "Outriders": "../production/outriders",
@@ -92,7 +93,7 @@ const ICONS = {
 "Samurai": "../production/katana",
 "Eagle warrior": "../production/eagle",
 "Holkan": "../production/club",
-"Spearman": "../production/guard",
+
 "Legion": "../production/legion",
 "Swordsmen": "../production/legion",
 "Mercenary": "../production/legion",

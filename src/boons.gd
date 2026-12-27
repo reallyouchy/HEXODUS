@@ -236,7 +236,7 @@ static func give(sim, f, c, gift, k):
    var best = ""
    for u in sim.UNITS:
     var row = sim.UNITS[u]
-    if row[2] <= 0 or row[7] != "Land" or not sim.has(row[0], f) or sim.obsolete(u) or sim.Faiths.UNITS.has(u) or sim.unique_unit(u) or u in sim.Intrigue.FLAGLESS or sim.Clans.teacher(u) >= 0: continue
+    if row[2] <= 0 or row[7] != "Land" or not sim.has(row[0], f) or sim.obsolete(u) or not sim.Instead.common(sim, u): continue
     if best == "" or row[2] > sim.UNITS[best][2]: best = u
    if best == "": return ""
    var m = mini(n, sim.towns(f.id).size())

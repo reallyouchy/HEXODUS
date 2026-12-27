@@ -178,7 +178,7 @@ static func soldier(sim, f):
  var best = "Spearmen"
  for k in sim.UNITS:
   var u = sim.UNITS[k]
-  if u[7] == "Land" and u[2] > sim.UNITS[best][2] and not sim.Faiths.UNITS.has(k) and sim.Clans.teacher(k) < 0 and not sim.unique_unit(k) and k not in FLAGLESS and sim.has(u[0], f): best = k
+  if u[7] == "Land" and u[2] > sim.UNITS[best][2] and sim.Instead.common(sim, k) and sim.has(u[0], f): best = k
  return best
 
 static func price(sim, f, kind): return (16 if kind == "Mercenaries" else 20) + 9 * f.age

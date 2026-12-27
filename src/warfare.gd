@@ -12,7 +12,7 @@ const ARMS = {
 "Continental": ["Land ranged", 8], "Paladin": ["Heavy cavalry", 36], "Mamluk": ["Light cavalry", 14], "Janissary": ["Land ranged", 10], "Mansabdar": ["Heavy cavalry", 28], "Llanero": ["Light cavalry", 8], "Cossack": ["Light cavalry", 12], "Carbantos": ["Light cavalry", 8], "Hwacha": ["Siege", 4], "Jong": ["Heavy naval ranged", 18], "Mohawk warrior": ["Land melee", 6], "Imbangala": ["Land melee", 14], "Bucellarii": ["Heavy cavalry", 26], "Potsdam Giants": ["Land ranged", 12], "Conquistador": ["Heavy cavalry", 24], "Ghulam": ["Light cavalry", 10], "Nim warrior": ["Land melee", 12], "Siege tower": ["Siege", 10], "War cart": ["Heavy cavalry", 10], "Kasir guard": ["Land melee", 18], "Ballista elephant": ["Heavy cavalry", 20], "Toa": ["Land melee", 6], "Redum": ["Anti-cavalry", 8], "Khepesh chariot": ["Light cavalry", 8], "Trireme": ["Light naval melee", 8], "Spartiate": ["Land melee", 20], "Terracotta guard": ["Land ranged", 10], "Legio X Equestris": ["Land melee", 20], "Sarawit": ["Anti-cavalry", 12], "Sacred Band": ["Land melee", 18], "Gibborim": ["Land melee", 19], "Dragão": ["Light cavalry", 12], "Hun raider": ["Light cavalry", 6], "Caravel": ["Light naval ranged", 14], "Watergeus": ["Light naval ranged", 14],
 "Camel archer": ["Light cavalry", 6], "Argive hoplite": ["Anti-cavalry", 14], "Gurkha": ["Land ranged", 8], "Colorado": ["Land ranged", 14], "Saadi arquebusier": ["Land ranged", 9],
 "Knight Templar": ["Heavy cavalry", 30], "Hospitaller": ["Heavy cavalry", 26], "Warrior monk": ["Land melee", 8], "Sōhei": ["Anti-cavalry", 14], "Ghazi": ["Light cavalry", 10], "Zealot": ["Land melee", 4], "Nihang": ["Land melee", 14], "Druid": ["Land ranged", 2],
-"Medjay": ["Land melee", 8], "Eagle warrior": ["Land melee", 6], "Holkan": ["Land melee", 6], "Spearman": ["Land melee", 16], "Immortals": ["Land melee", 12], "Samurai": ["Land melee", 20], "Swordsmen": ["Land melee", 18], "Mercenary": ["Land melee", 14], "Soldiers of fortune": ["Land ranged", 8], "Privateer": ["Light naval ranged", 8], "Commerce raider": ["Light naval ranged", 20], "Buccaneer sloop": ["Light naval ranged", 8], "Barbary corsair": ["Light naval melee", 8], "Legion": ["Land melee", 20], "Praetorian": ["Land melee", 24], "Infantry": ["Land melee", 16], "Mech infantry": ["Land melee", 34],
+"Medjay": ["Land melee", 8], "Eagle warrior": ["Land melee", 6], "Holkan": ["Land melee", 6], "Immortals": ["Land melee", 12], "Samurai": ["Land melee", 20], "Swordsmen": ["Land melee", 18], "Mercenary": ["Land melee", 14], "Soldiers of fortune": ["Land ranged", 8], "Privateer": ["Light naval ranged", 8], "Commerce raider": ["Light naval ranged", 20], "Buccaneer sloop": ["Light naval ranged", 8], "Barbary corsair": ["Light naval melee", 8], "Legion": ["Land melee", 20], "Praetorian": ["Land melee", 24], "Infantry": ["Land melee", 16], "Mech infantry": ["Land melee", 34],
 "Archers": ["Land ranged", 2], "Warak'aq": ["Land ranged", 2], "Ta-Seti archers": ["Land ranged", 2], "Crossbowmen": ["Land ranged", 8], "Musketeers": ["Land ranged", 6], "Riflemen": ["Land ranged", 8], "Old Guard": ["Land ranged", 12],
 "Chariot": ["Light cavalry", 6], "Horsemen": ["Light cavalry", 6], "Horse Archer": ["Light cavalry", 4], "Keshig": ["Light cavalry", 8], "Mandekalu": ["Light cavalry", 10], "Hussars": ["Light cavalry", 8], "Helicopter": ["Light cavalry", 14],
 "Companion": ["Heavy cavalry", 18], "War elephant": ["Heavy cavalry", 22], "Cataphract": ["Heavy cavalry", 30], "Knights": ["Heavy cavalry", 34], "Tank": ["Heavy cavalry", 46], "Battle tank": ["Heavy cavalry", 56],
@@ -22,23 +22,27 @@ const ARMS = {
 "Air wing": ["Light air", 4], "Jet fighter": ["Light air", 10], "Drone swarm": ["Light air", 0], "Bomber": ["Heavy air", 14],
 "Cruise missile": ["Ballistic", 0], "Missile": ["Ballistic", 0], "Nuclear missile": ["Ballistic", 0], "Atomic bomb": ["Ballistic", 0],
 "Orbital fleet": ["Light space", 18], "Warp frigate": ["Light space", 26], "Star cruiser": ["Heavy space", 40], "Battle station": ["Heavy space", 58],
-"Fire raiders": ["Land melee", 0], "Ambushers": ["Land melee", 0], "War canoe": ["Light naval melee", 2], "Dagger-axemen": ["Anti-cavalry", 10], "Boarding galley": ["Light naval melee", 8], "Heavy slingers": ["Land ranged", 4], "Battering ram": ["Siege", 12], "Outriders": ["Light cavalry", 4], "Shieldmen": ["Land melee", 22], "Mounted crossbowmen": ["Light cavalry", 10], "Arbalest crew": ["Land ranged", 12], "Handgunners": ["Land ranged", 8], "Bombard": ["Siege", 2], "Dragoons": ["Light cavalry", 8], "Mortar crew": ["Siege", 4], "Machine gun crew": ["Land ranged", 10], "Torpedo boat": ["Light naval ranged", 6], "Mobile air defense": ["Land ranged", 18], "Marines": ["Land melee", 14], "Powered infantry": ["Land melee", 38], "Orbital interceptor": ["Light space", 12], "Escort corvette": ["Light space", 22], "Siege monitor": ["Heavy space", 40], "Phase skirmisher": ["Light space", 16], "Heavy line ship": ["Heavy space", 62]}
+"Fire raiders": ["Land melee", 0], "Ambushers": ["Land melee", 0], "Dagger-axemen": ["Anti-cavalry", 10], "Sea reavers": ["Light naval melee", 6], "Steppe raiders": ["Light cavalry", 6], "War canoe": ["Light naval melee", 2], "Boarding galley": ["Light naval melee", 8], "Heavy slingers": ["Land ranged", 4], "Battering ram": ["Siege", 12], "Outriders": ["Light cavalry", 4], "Shieldmen": ["Land melee", 22], "Mounted crossbowmen": ["Light cavalry", 10], "Arbalest crew": ["Land ranged", 12], "Handgunners": ["Land ranged", 8], "Bombard": ["Siege", 2], "Dragoons": ["Light cavalry", 8], "Mortar crew": ["Siege", 4], "Machine gun crew": ["Land ranged", 10], "Torpedo boat": ["Light naval ranged", 6], "Mobile air defense": ["Land ranged", 18], "Marines": ["Land melee", 14], "Powered infantry": ["Land melee", 38], "Orbital interceptor": ["Light space", 12], "Escort corvette": ["Light space", 22], "Siege monitor": ["Heavy space", 40], "Phase skirmisher": ["Light space", 16], "Heavy line ship": ["Heavy space", 62]}
 
 const NOTES = {
-"Recon": "Slips past enemy lines", "Land melee": "Holds ground and takes cities", "Land ranged": "Strikes without a counterblow at distance", "Light cavalry": "Ignores zones of control. Best on open ground",
-"Heavy cavalry": "Heavy armor and a crushing charge on open ground", "Anti-cavalry": "+60% against cavalry and pierces armor", "Siege": "Triple damage to cities. Weak up close",
+"Recon": "Slips past enemy lines", "Land melee": "Holds ground and takes cities", "Land ranged": "Takes no damage when it attacks", "Light cavalry": "Ignores zones of control. Best on open ground",
+"Heavy cavalry": "Heavy armor and a crushing charge on open ground", "Anti-cavalry": "+60% against cavalry and pierces armor", "Siege": "Made for cities. Weak up close",
 "Light naval melee": "Fast coastal raiders", "Light naval ranged": "Quick guns that hunt lone ships", "Heavy naval melee": "Armored rams", "Heavy naval ranged": "Slow, armored, and heavy against the shore",
 "Light air": "Wins the sky and intercepts", "Heavy air": "Heavy payload against cities and armor", "Ballistic": "One strike, then it is spent", "Light space": "Fast orbital patrol", "Heavy space": "An armored fortress in orbit"}
 
 ## Counsel for the common companies: when to raise one, what beats it, and why its neighbour still earns its keep.
 const COUNSEL = {
-"Fire raiders": ["A camp or village must fall quickly, above all at midnight.", "Spearmen, and archers who see them coming.", "Spearmen hold ground better. Raiders are for settlements."],
-"Ambushers": ["The fighting is among trees, or a neighbour's road runs through them.", "Spearman companies and archers on open ground.", "Spearmen are steadier in the open and stop riders."],
+"Fire raiders": ["A town must fall quickly, above all at midnight. Hire them from an Ash people camp.", "Spearmen, and archers who see them coming.", "Spearmen hold ground better. Raiders are for settlements."],
+"Ambushers": ["The fighting is among trees. Hire them from a Wolf clan camp.", "Spearmen and archers on open ground.", "Spearmen are steadier in the open and stop riders."],
 "War canoe": ["You want the coast before anyone can sail.", "Archers on shore, and galleys.", "Galleys come later, hit harder and shoot."],
-"Dagger-axemen": ["Chariots and horsemen rule the plain.", "Spearman companies and archers.", "The Spearman is stronger against foot. Spearmen are cheaper."],
+
+"Dagger-axemen": ["Chariots and horsemen rule the plain. Hire them from an Iron clan camp.", "Archers.", "Spearmen are cheaper and can be trained."],
+"Sea reavers": ["A coast must be raided. Hire them from a Sea wolves camp.", "Archers on shore.", "Boarding galleys can be built."],
+"Steppe raiders": ["The wounded must be ridden down. Hire them from a Horse lords camp.", "Spearmen.", "Horsemen can be trained."],
+"Heavy slingers": ["Shields must be broken from afar. Hire them from a Stone kin camp.", "Riders.", "Archers shoot farther."],
 "Boarding galley": ["Enemy ships must be taken, not only harassed.", "Archers and catapults ashore, and ships that keep their distance.", "Galleys shoot two tiles and cost less."],
 "Battering ram": ["Walls stand in the way and you can bring foot along to guard it.", "Anyone who sallies out on foot.", "Catapults strike from three tiles but move one."],
-"Outriders": ["You need eyes, and something fast enough to finish the wounded.", "Pikemen, dagger-axemen, mounted crossbowmen.", "Knights hit far harder and cost iron."],
+"Outriders": ["You need eyes, and something fast enough to finish the wounded.", "Pikemen, mounted crossbowmen.", "Knights hit far harder and cost iron."],
 "Shieldmen": ["A pass, a bridge or a city must be held.", "Crossbows and siege engines.", "Pikemen stop riders. Shieldmen stop arrows and swords."],
 "Mounted crossbowmen": ["You must wear down knights or slow foot without being caught.", "Pikemen, archers in woods, musketeers.", "Outriders are cheaper and faster but must close in."],
 "Arbalest crew": ["A city or a crossing needs a steady guard with reach.", "Cavalry, and trebuchets.", "Trebuchets break walls. Arbalests break men."],
@@ -119,6 +123,9 @@ static func strength(sim, u): return sim.power(u) * (0.7 + 0.3 * clampf(u.hp, 0,
 ## Damage from one strength against another. Equals take 30; twice the strength does about 70, half about 13.
 static func blow(a, d): return clampi(int(30.0 * pow(maxf(a, 1.0) / maxf(d, 1.0), 1.2)), 3, 100)
 
+## Whoever fights from a distance is never hurt by their own attack.
+static func exposed(sim, u): return sim.UNITS[u.kind][3] <= 1 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
+
 ## What the defender gives back to a unit that comes close.
 static func answer(sim, u, target, is_city, ours, theirs):
  if is_city: return int(blow(theirs, ours) * 0.5)
@@ -170,14 +177,14 @@ static func matchup(sim, u, target, is_city):
 static func forecast(sim, u, target, is_city):
  var mods = sim.combat_mods(u, target, is_city)
  var ours = strength(sim, u) * mods[0]
- var theirs = (sim.Siege.strength(sim, target) if is_city else strength(sim, target)) * mods[1]
+ var theirs = (sim.Siege.strength(sim, target, u.kind) if is_city else strength(sim, target)) * mods[1]
  var dealt = float(blow(ours, theirs))
  if is_city:
-  var hit = sim.Siege.batter(sim, target, int(dealt), sim.UNITS[u.kind][7])
+  var hit = sim.Siege.batter(sim, target, int(dealt), u.kind)
   dealt = hit[0] + hit[1]
  else: dealt = maxf(1.0, dealt * pierce(u, target))
  var taken = 0
- if sim.world.near(u.at, target.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Missile", "Air"]: taken = answer(sim, u, target, is_city, ours, theirs)
+ if sim.world.near(u.at, target.at) < 1.5 and exposed(sim, u): taken = answer(sim, u, target, is_city, ours, theirs)
  return [int(dealt), int(taken), mods[2]]
 
 ## What an order to attack this tile would bring, in words: [lines, whether the unit would fall], or [] when there is
@@ -213,7 +220,7 @@ static func outlook(sim, u, id, from = -1):
   if town:
    # The walls take their share first.
    var mods = sim.combat_mods(me, target, true)
-   var hit = sim.Siege.batter(sim, target, blow(strength(sim, me) * mods[0], sim.Siege.strength(sim, target) * mods[1]), sim.UNITS[u.kind][7])
+   var hit = sim.Siege.batter(sim, target, blow(strength(sim, me) * mods[0], sim.Siege.strength(sim, target, u.kind) * mods[1]), u.kind)
    left = target.hp - hit[1]
    result = "Takes the city" if left <= 0 and close and sim.storms(u.kind) else "%s %d → %d HP" % [target.name, target.hp, maxi(1, left)]
    if hit[0]: result += "   ·   walls −%d" % hit[0]

@@ -155,12 +155,22 @@ static func price(sim, f, post):
 static func soldier(sim, f, post):
  var r = row(post)
  if post.has("star"): return r[4] if post.type == "Envoy" else r[5]
- if f.age < 5: return r[4] if post.type in ["Envoy", "Free"] else r[5]
+ if post.type == "Warden": return sim.Instead.of_camp(post.get("trait", 0))
+ if f.age < 5: return r[4]
  var best = "Spearmen"
  for k in sim.UNITS:
   var u = sim.UNITS[k]
-  if u[7] == "Land" and not sim.Faiths.UNITS.has(k) and teacher(k) < 0 and u[2] > sim.UNITS[best][2] and sim.has(u[0], f): best = k
+  if u[7] == "Land" and sim.Instead.common(sim, k) and u[2] > sim.UNITS[best][2] and sim.has(u[0], f): best = k
  return best
+
+## A camp's own company under your banner. Ships need water beside a town, or they march as ambushers.
+static func lend(sim, f, kind, at):
+ if sim.UNITS[kind][7] == "Sea" and not sim.world.waterway(at):
+  var ports = sim.towns(f.id).filter(func(c): return sim.shore(c) >= 0)
+  if ports: at = sim.shore(ports[0])
+  else: kind = "Ambushers"
+ var u = sim.spawn(f.id, kind, sim.Siege.berth(sim, f.id, kind, at))
+ return sim.Instead.seasoned(sim, u, f) if sim.Instead.camp_unit(kind) else u
 
 ## What can be asked of a small power now: [name, note, reason it is refused or ""].
 static func choices(sim, f, post):
@@ -234,7 +244,7 @@ static func act(sim, f, post, k):
     var wet = sim.world.tiles[at].adj.filter(func(a): return sim.world.waterway(a) and sim.unit_at(a) == null)
     if wet: at = wet[0]
     else: kind = "Spearmen"
-   var u = sim.spawn(f.id, kind, at)
+   var u = lend(sim, f, kind, at)
    u.xp = 2
    u.mercenary = post.label
    post.hired = sim.turn
@@ -308,8 +318,8 @@ static func guard(f, post): return 80.0 + 0.4 * post.hp if post.has("star") else
 static func brunt(sim, u, post):
  var might = maxf(1.0, sim.power(u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
  var wall = guard(sim.players[u.owner], post)
- var close = sim.world.near(u.at, post.at) < 1.5 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
- return [clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100), clampi(roundi((20.0 if sim.UNITS[u.kind][3] > 1 else 30.0) * wall / might), 5, 55) if close else 0]
+ var close = sim.world.near(u.at, post.at) < 1.5 and sim.Warfare.exposed(sim, u)
+ return [clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100), clampi(roundi(30.0 * wall / might), 5, 55) if close else 0]
 
 ## Troops, ships, guns and aircraft strike a city state or a camp. Only troops at the gates can take it.
 static func assault(sim, u, post):

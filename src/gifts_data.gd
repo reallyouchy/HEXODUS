@@ -149,9 +149,13 @@ const CIVS = [
 ## Troops. The name before the bar is what the player sees.
 const UNITS = {
 "Fire raiders": "Set the thatch alight | att:/city+30, att:/night+25",
+"Dagger-axemen": "Hook and thrust | att:/mounted+25",
+"Sea reavers": "Up the beach | att:/city+20",
+"Steppe raiders": "Second horse | att:/hurt+25",
+"Heavy slingers": "Lead shot | att:/fresh+20",
 "Ambushers": "Out of the leaves | att:/woods+35, def:/woods+15",
 "War canoe": "Beach landing | att:/coast+20, win>gold 6",
-"Dagger-axemen": "Hook and thrust | att:/mounted+10, def:/beside+15",
+
 "Boarding galley": "Over the rail | att:/ships+30, win>gold 10",
 "Battering ram": "Roofed ram | att:/walls+30, def:/far+20",
 "Outriders": "Range ahead | r:sight+2, att:/wounded+25",
@@ -194,7 +198,7 @@ const UNITS = {
 "Crossbowmen": "Repeating bow | att:/far+15, def:/walls+10", "Wa'a": "Double hull | r:heal+8, att:/ships+10", "Longship": "Shield row | att:/coast+25, win>gold 6", "Horse Archer": "Parthian shot | att:/wounded+25",
 "Immortals": "Always ten thousand | r:heal+12, def:/beside+10", "Samurai": "One stroke | att:/fresh+25", "Eagle warrior": "Flower war | att:/wounded+15, win>people 1", "Holkan": "Jungle ambush | att:/woods+30", "Ta-Seti archers": "Eye breakers | att:/open+20, att:/armored+15",
 "Swordsmen": "Shield and short blade | att:/beside+10, def:/beside+10", "Mercenary": "Paid by the month | win>gold 6", "Soldiers of fortune": "Any flag, any war | win>gold 10", "Privateer": "Letter of marque | att:/away+15, win>gold 8", "Commerce raider": "False colours | att:/away+20, win>gold 12", "Buccaneer sloop": "Articles of the crew | att:/ships+20, win>gold 12", "Barbary corsair": "Out of the haze | att:/coast+25, win>gold 12",
-"Spearman": "Locked shields | def:/beside+15", "Legion": "Testudo | def:/city+10, def:/beside+20", "Catapult": "Stone throw | att:/fort+10", "Frigate": "Raking fire | att:/ships+15", "Musketeers": "Volley by rank | att:/beside+15",
+ "Legion": "Testudo | def:/city+10, def:/beside+20", "Catapult": "Stone throw | att:/fort+10", "Frigate": "Raking fire | att:/ships+15", "Musketeers": "Volley by rank | att:/beside+15",
 "Missile": "Ballistic arc | att:/fort+20", "Tank": "Breakthrough | att:/fort+15, att:/open+10", "Air wing": "Close support | att:/beside+20", "Atomic bomb": "Second sun | att:/city+25", "Nuclear missile": "Deterrent | att:/city+40",
 "Orbital fleet": "High ground | att:/far+15", "Chariot": "Scythed wheels | att:/open+15", "Horsemen": "Quick hooves | att:/wounded+15", "Knights": "Couched lance | att:/fresh+20", "Trebuchet": "Counterweight | att:/walls+20",
 "Cannon": "Wall breaker | att:/fort+15, att:/walls+10", "Galleon": "Broadside | att:/far+10, att:/coast+10", "Ironclad": "Iron ram | def:/ships+25", "Riflemen": "Skirmish line | def:/hills+20", "Artillery": "Creeping barrage | att:/beside+15, att:/fort+10",

@@ -3098,7 +3098,7 @@ func production_groups(c):
  var arms = ["Foot", "Ranged and scouts", "Horse and armor", "Siege", "Ships", "Aircraft and missiles", "Spacecraft"]
  var ranks = {}
  for r in arms: ranks[r] = []
- for k in sim.UNITS: if k not in sim.CIVIL and sim.allowed(k, c): ranks[role(k)].append(k)
+ for k in sim.UNITS: if k not in sim.CIVIL and sim.allowed(k, c) and (buying() or not sim.Instead.for_hire(sim, k)): ranks[role(k)].append(k)
  for r in arms: ranks[r].sort_custom(func(a, b): return sim.UNITS[a][2] > sim.UNITS[b][2])
  var groups = [["Civilian units", []], ["Military units", []], ["Infrastructure   ·   on the land", []], ["Buildings", []], ["Wonders", []], ["Projects", []]]
  for k in sim.UNITS.keys() + sim.Works.INFRA.keys() + sim.BUILD.keys():
@@ -3246,11 +3246,13 @@ func city_production(d, c, v):
     if refused: tip += "\n" + refused
    var b = ui.btn(a, "", 4, ry, 258, 40, action, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
-   ui.txt(b, sim.title(k), 42, 1, 130, 22, 14 if sim.title(k).length() < 15 else 12, ui.PALE)
-   ui.txt(b, sim.bill_text(k), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
+   var mends = sim.Instead.repairs(sim, c, k) or land and spots.any(func(i): return sim.world.tiles[i].get("broken", "") == k)
+   var named_ = ("Repair " if mends else "") + sim.title(k)
+   ui.txt(b, named_, 42, 1, 130, 22, 14 if named_.length() < 15 else 12, Color("ffc48a") if mends else ui.PALE)
+   ui.txt(b, sim.bill_text(k, ", ", c), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
    var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, k) - sim.progress(c, k), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
-   if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(k))
+   if cash: status = "—" if k in sim.WONDERS else sim.Money.sum(sim.p, sim.gold_cost(k, c))
    ui.txt(b, status, 172, 1, 80, 22, 13 if cash else 11, ui.SEA if not cash or refused == "" else Color("ff9783"), false, 2)
    if cash:
     b.size.x = 302

@@ -90,23 +90,45 @@ static func garrison(sim, c):
  for v in sim.units: if v.at == c.at and v.owner == c.owner and slot(sim, v) == "combat": return v
  return null
 
-static func strength(sim, c):
+static func strength(sim, c, by = ""):
  var f = sim.players[c.owner] if c.owner < sim.players.size() else null
- var v = 8.0 + (4.5 * f.age if f else 8.0) + c.pop + 4.0 * sim.stage(c) + sim.Governors.sum(sim, c, "guard")
+ # The people themselves are no soldiers. What defends a city is its walls, and whoever stands on them.
+ var v = 5.0 + (2.4 * f.age if f else 5.0) + defence(sim, c, by)
  var g = garrison(sim, c)
  if g: v += 0.6 * sim.Warfare.strength(sim, g)
  return v
 
-## A blow against a city: [to its armor, to its people]. Siege engines hit harder and half of it goes over the walls.
-static func batter(sim, c, damage, mode):
+## Defence, and only while walls stand. Engines that shoot over them do not feel it.
+static func defence(sim, c, by = ""):
+ if sim.armor_of(c) <= 0 or by in OVER: return 0.0
+ var f = sim.players[c.owner] if c.owner < sim.players.size() else null
+ return 8.0 + 3.2 * (f.age if f else 3) + sim.Governors.sum(sim, c, "guard")
+
+## Engines that break walls do twice the damage to them. Others throw over the walls and hit the city itself.
+const BREAK = ["Battering ram", "Catapult", "Cannon", "Bombard", "Hwacha", "Artillery", "Rocket artillery", "Plasma artillery"]
+const OVER = ["Siege tower", "Trebuchet", "Mortar crew", "Bomber", "Stratospheric bomber", "Missile", "Cruise missile"]
+static func craft(kind): return "Double damage to walls" if kind in BREAK else ("Ignores walls, hits the city itself" if kind in OVER else "")
+
+## A blow against a city: [to its walls, to its health]. Standing walls take three quarters of it.
+static func batter(sim, c, damage, kind):
  var wall = sim.armor_of(c)
- var over = 0
- if mode == "Siege":
-  damage = int(damage * 1.6)
-  over = damage / 2
- elif wall > 0: damage = int(damage * 0.6)
- var kept = mini(wall, damage - over)
- return [kept, damage - kept]
+ if sim.UNITS.has(kind) and sim.UNITS[kind][7] == "Siege": damage = int(damage * 1.35)
+ if wall <= 0 or kind in OVER: return [0, damage]
+ var on_wall = ceili(damage * 0.75) * (2 if kind in BREAK else 1)
+ var kept = mini(wall, on_wall)
+ # What the walls could no longer hold goes on into the city.
+ var rest = int((on_wall - kept) / (2.0 if kind in BREAK else 1.0))
+ return [kept, damage - ceili(damage * 0.75) + rest]
+
+## The walls take their share. When nothing is left of them they lie in ruins until the city repairs them.
+static func breach(sim, c, n):
+ if n <= 0: return
+ c.armor = sim.armor_of(c) - n
+ if c.armor > 0: return
+ c.armor = 0
+ if sim.Instead.damage(sim, c, "City walls"):
+  for w in c.built.duplicate(): if sim.Instead.WORKS.get(w, "") == "City walls": sim.Instead.damage(sim, c, w)
+  sim.log_event(c.owner, "The walls of %s have fallen   ·   it has no defence until they are repaired" % c.name, c.at)
 
 ## ---------------------------------------------------------------- a fallen city
 static func puppet(c): return c.get("puppet", false)

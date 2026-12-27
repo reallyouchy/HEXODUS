@@ -40,7 +40,7 @@ const UNITS = {
 "Eagle warrior": "Aztec nobles of the sun who earned their feathers by taking captives alive.",
 "Holkan": "The sworn professional fighters of the Maya cities.",
 "Ta-Seti archers": "Egypt called Nubia the Land of the Bow, and hired its archers whenever it could.",
-"Spearman": "Heavy foot in the metal that ended the age of stone.",
+
 "Swordsmen": "Once iron was cheap a whole village could carry blades, not only its chief.",
 "Mercenary": "Xenophon's ten thousand marched home across an empire that owed them nothing. Whoever pays, they fight, and no war need be declared.",
 "Soldiers of fortune": "Condottieri with rifles. Governments that hire them can say they never heard of them.",
@@ -54,9 +54,12 @@ const UNITS = {
 "Stone throwers": "A good stone in a practised hand was the first weapon that kept its owner out of reach.",
 "Fire raiders": "A camp of hide and reed fears one thing more than a spear.",
 "Slingers": "A cord, a cup and a river pebble outranged the early bow, and shepherds had been practising all their lives.",
+"Dagger-axemen": "The ge of Shang and Zhou: a blade set crosswise to pull a charioteer out of his car.",
+"Sea reavers": "They came with the tide, and were gone with what they could carry.",
+"Steppe raiders": "Every rider led a second horse, so the pursuit always tired first.",
 "Ambushers": "Those who knew the spirits of the wood also knew where a path narrows.",
 "War canoe": "Forty paddles and a shout: villages learned to watch the water.",
-"Dagger-axemen": "The ge of Shang and Zhou: a blade set crosswise to pull a charioteer out of his car.",
+
 "Boarding galley": "Drop the gangway, grapple, and turn a sea fight into a land one.",
 "Heavy slingers": "Balearic slingers cast their shot in lead, sometimes with an insult moulded into it.",
 "Battering ram": "A tree trunk with an iron head, swung by men under a wet roof.",
