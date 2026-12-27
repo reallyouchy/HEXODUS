@@ -6,6 +6,7 @@ const Gifts = preload("res://src/gifts.gd")
 const Collection = preload("res://src/collection.gd")
 const ITEMS = Collection.ITEMS
 const RELICS = Collection.RELICS
+const LATER = Collection.LATER
 const SONGS = Collection.SONGS
 const RUINS = Collection.RUINS
 const ERA = Collection.ERA
@@ -107,10 +108,10 @@ static func finished(f):
  if not f.has("relics"): f.relics = []
  return f.relics
 
-static func pilgrimage(sim, f, local, buildings):
+static func pilgrimage(sim, f):
  if not f.faith: return
- if f.id >= sim.humans: sim.Greats.choose_for(sim, f, "relic_deeds", local, buildings)
- var k = sim.Greats.follow(sim, f, "relic_deeds", local, buildings)
+ if f.id >= sim.humans: sim.Greats.choose_for(sim, f, "relic_deeds")
+ var k = sim.Greats.follow(sim, f, "relic_deeds")
  if not k: return
  finished(f).append(k)
  acquire(sim, f, k, "Relic earned")

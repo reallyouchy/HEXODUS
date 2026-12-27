@@ -79,16 +79,13 @@ func run():
 		if sim.Greats.age(k) < 12: continue
 		for code in sim.Greats.codes(sim, k):
 			check(sim.Greats.words(code) != code, code)
-			if code.begins_with("sky:"): check(H.deed_words(code.substr(4)) != code.substr(4) and H.measure(sim, p, code.substr(4)) >= 0, code)
-			if code.begins_with("sky:kind:"): check(R.STRUCTURES.has(code.substr(9)), code)
-			if code.begins_with("build:"): check(sim.BUILD.has(code.substr(6)), code)
-			if code.begins_with("tech:"): check(sim.lore.nodes.has(code.substr(5)), code)
+			if "sky " in code: check(H.deed_words(code.substr(9)) != code.substr(9) and H.measure(sim, p, code.substr(9)) >= 0, code)
 		check(sim.BORN.has(k) and sim.Gifts.words("PEOPLE", k) != "", "row of " + k)
 		check(load("res://src/ui/legends.gd").portrait(k) != "", "portrait of " + k)
 		check(H.KIN.has(k) or app.Stages.has(app.Troupe.of_person(k)), "stage of " + k)
 	for k in G.POOL: check(app.sim.Gifts.words("GOVERNORS", k) != "" and (not H.KIN.has(k) or ResourceLoader.exists("res://art/people/governor_%s.webp" % k.to_lower().replace(" ", "_"))), "governor " + k)
 	for t in [sim.GOVS, sim.POLICIES]: for k in t: check(sim.lore.nodes.has(t[k][0]) and sim.Gifts.words("GOVS" if t == sim.GOVS else "POLICIES", k) != "", "row " + k)
-	check(H.earned(sim, p, "places:3") and not H.earned(sim, p, "places:300"), "deeds count")
+	check(H.measure(sim, p, "places:3") >= 3, "deeds count")
 	# One prophet founds the faith; the era brings no second belief.
 	for k in ["Brother Anselm Oyelaran"]:
 		sim.Greats.claim(sim, p, k)

@@ -15,16 +15,20 @@ func _initialize():
 			if list.size() != 3 or list[0] == list[1] or list[1] == list[2]: bad.append(k + " steps")
 			if seen.has(list): bad.append("%s same as %s" % [k, seen[list]])
 			seen[list] = k
-			if not list.any(func(c): return c.begins_with("acts:")): bad.append(k + " nothing to do")
-			for c in list:
+			# Every step is a deed counted from its own turn on: nothing to know, to have or to win from the rest of the world.
+			for c in G.steps(sim, group, k):
 				if G.words(c) == c: bad.append(k + " no words for " + c)
 				var part = c.split(":")
-				if part[0] == "tech":
-					if not sim.lore.nodes.has(part[1]): bad.append(k + " no tech " + part[1])
-					elif group == "deeds" and sim.era_of(sim.lore.nodes[part[1]].age) > sim.era_of(G.age(k)): bad.append(k + " tech too late: " + part[1])
-					elif group == "deeds" and sim.lore.nodes[part[1]].age < mini(sim.ERAS[sim.era_of(G.age(k))][1], maxi(3, G.age(k) - 1)): bad.append(k + " tech from before: " + part[1])
-				if group == "deeds" and part[0] == "build" and sim.BUILD.has(part[1]) and sim.lore.nodes.has(sim.BUILD[part[1]][0]) and sim.era_of(sim.lore.nodes[sim.BUILD[part[1]][0]].age) > sim.era_of(G.age(k)): bad.append(k + " building too late: " + part[1])
-				if part[0] in ["build", "unit"] and not sim.BUILD.has(part[1]) and not sim.UNITS.has(part[1]): bad.append(k + " cannot make " + part[1])
+				if part.size() != 3 or part[0] != "acts" or part[1] in ["learn", "worship"]: bad.append(k + " not a deed: " + c)
+				if part[1].begins_with("raise "):
+					var work = part[1].substr(6)
+					if not sim.BUILD.has(work) or work in sim.WONDERS or sim.Instead.WORKS.has(work): bad.append(k + " cannot build " + work)
+					elif group == "deeds" and sim.lore.nodes[sim.BUILD[work][0]].age > G.age(k): bad.append(k + " building too late: " + work)
+				if group == "deeds" and part[1].begins_with("sky ") and G.age(k) < 12: bad.append(k + " space too early")
+				if group == "deeds" and part[1] == "preach": bad.append(k + " needs a faith")
+				if group == "deeds" and part[1] == "ships" and G.age(k) < 5: bad.append(k + " ships too early")
+				if group == "deeds" and part[1] == "project" and G.age(k) < 4: bad.append(k + " projects too early")
+			if not G.INSTEAD.has(G.kind(G.steps(sim, group, k)[0])) and G.kind(G.steps(sim, group, k)[0]) not in ["build", "train"]: bad.append(k + " no way round")
 	print("quests ", seen.size(), "  wrong ", bad)
 	var f = sim.p
 	f.tech.append_array(["Fire", "Ritual", "Language", "Animism", "Music"])
@@ -45,19 +49,15 @@ func _initialize():
 	# Its steps go in order, and whatever is done already has given way to something still to do.
 	var way = f.quest.deeds.steps
 	print("plan ", way)
-	assert(way.all(func(x): return x.begins_with("acts:") or not sim.earned(x, sim.towns(0), c.built)))
+	assert(way.all(func(x): return G.open(sim, f, x)), "a step with no way to take it")
 	for s in 3:
-		if s < 2 and way[s + 1].begins_with("acts:"):
-			sim.act(way[s + 1].get_slice(":", 1), 9)
+		var next = f.quest.deeds.steps[s + 1].get_slice(":", 1) if s < 2 else ""
+		if s < 2 and next != f.quest.deeds.steps[s].get_slice(":", 1):
+			fulfil(sim, f, c, next, 99)
 			sim.great_people()
 			assert(not G.peek(f, "deeds", "Zoroaster")[s + 1], "a later step counted early")
 		var x = f.quest.deeds.steps[s].split(":")
-		if x[0] == "tech": f.tech.append(x[1])
-		elif x[0] == "build": c.built.append(x[1])
-		elif x[1] == "learn": f.tech.append_array(sim.lore.order.filter(func(t): return t not in f.tech).slice(0, int(x[2])))
-		elif x[1] == "grow": c.pop += int(x[2])
-		elif x[0] == "acts": sim.act(x[1], int(x[2]))
-		elif x[0] == "pop": c.pop = int(x[1])
+		fulfil(sim, f, c, x[1], int(x[2]))
 		sim.great_people()
 		print(s, " ", f.quest.get("deeds", {}).get("steps", []), G.peek(f, "deeds", "Zoroaster"))
 	assert(f.claims == ["Zoroaster"] and G.quest(f, "deeds") == "")
@@ -82,6 +82,39 @@ func _initialize():
 	assert(F.fold(["Stewardship", "Tithe"]) == ["Stewardship", "Tithe"] and F.fold([]) == [] and F.fold(f.belief) == f.belief)
 	for t in 3: assert(F.BELIEFS.keys().filter(func(k): return F.tier(k) == t + 1).size() >= 10)
 	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") == "")
+	# A quest from an older campaign, with things to know among its steps, turns to deeds.
+	f.quest.relic_deeds.steps = ["tech:Mysticism", "acts:worship:4", "beliefs:1"]
+	sim.great_people()
+	assert(f.quest.relic_deeds.steps.all(func(x): return x.begins_with("acts:")), str(f.quest.relic_deeds.steps))
+	# A people with no coast is not asked to sail, nor one with every town served to build there again.
+	for o in sim.towns(0): o.built.append("Temple")
+	assert(G.afresh(sim, f, ["acts:raise Temple:1", "acts:farm:3", "acts:culture:6t"], 0) == "acts:build:4")
+	# Every great person of every era can be sought to the end, whatever the people lacks.
+	var lone = S.new()
+	lone.setup(78, 0, 1, 1, {})
+	lone.p.tech.append_array(["Fire", "Ritual", "Language", "Animism", "Music"])
+	assert(lone.found(lone.troops(0)[0]) == "")
+	var own = lone.p
+	for k in lone.PEOPLE:
+		own.age = G.age(k)
+		own.people = []
+		var town = lone.towns(0)[0]
+		town.built = []
+		if G.choose(lone, own, "deeds", k) != "": bad.append("%s refused: %s" % [k, G.refuse(lone, own, "deeds", k)])
+		for s in 3:
+			if not own.quest.has("deeds"): break
+			var x = own.quest.deeds.steps[s].split(":")
+			if not G.open(lone, own, own.quest.deeds.steps[s]): bad.append("%s stuck at %s" % [k, own.quest.deeds.steps[s]])
+			fulfil(lone, own, town, x[1], int(x[2]))
+			lone.Greats.follow(lone, own, "deeds")
+		if G.quest(own, "deeds"): bad.append(k + " never ends")
+	# A promotion takes the rest of the turn, and cannot be had without one.
+	var band = lone.spawn(0, "Spearmen", town_at(lone))
+	band.xp = 500
+	band.mp = 0
+	assert(lone.Warfare.promote(lone, band, lone.Warfare.offers(lone, band)[0]) != "" and band.rank == 0)
+	band.mp = 2
+	assert(lone.Warfare.promote(lone, band, lone.Warfare.offers(lone, band)[0]) == "" and band.mp == 0 and own.acts.promote > 0)
 	var twin = S.new()
 	assert(twin.from_bytes(sim.to_bytes()) and G.quest(twin.p, "relic_deeds") == "Dead Sea Scrolls")
 	var play = S.new()
@@ -92,5 +125,17 @@ func _initialize():
 		if i % 40 == 39: for q in play.players: for g in q.get("quest", {}): print(i, " ", q.id, " ", q.quest[g].k, " since ", q.quest[g].turn, " ", play.Greats.steps(play, g, q.quest[g].k), play.Greats.peek(q, g, q.quest[g].k), " acts ", q.acts)
 	print("turn ", play.turn, " owned ", play.legends)
 	print("beliefs ", play.players.map(func(q): return [q.age, q.belief, q.get("quest", {}).keys().map(func(x): return q.quest[x].k)]))
-	print("PASS quests" if bad.is_empty() else "FAIL")
+	print("PASS quests" if bad.is_empty() else "FAIL %s" % [bad])
 	quit()
+
+func town_at(sim): return sim.towns(0)[0].at
+
+func fulfil(sim, f, c, key, n):
+	match key:
+		"grow": c.pop += n
+		"culture": sim.honor(f, n)
+		"win": f.victories += n
+		"chart": for i in sim.world.tiles.size(): if n > 0 and i not in f.seen: f.seen[i] = 0; n -= 1
+		_:
+			if key.begins_with("sky "): f.quest.deeds.base[key] -= n
+			else: sim.act(key, n)

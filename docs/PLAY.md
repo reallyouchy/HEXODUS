@@ -43,13 +43,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Settling lens.** It is one of the lenses of the small map now, so you can look at it whenever you like. Settlers in hand still show it by themselves; hunter-gatherers no longer do. Point at a tile to read why nobody can settle there.
 - **Pointing at a tile.** The words always belong to the tile you see, close to mountains too, and follow every change without a move of the mouse. They name the settlement and whose land it is, and work near the edges of the screen, on other worlds and in every lens.
 - **Borders** end where unknown country begins and no longer show through the clouds.
-- **Units** that have acted and have no movement left are let go. One that can still be promoted or set out on a trade route stays in hand.
+- **Units** that have acted and have no movement left are let go. One that can still set out on a trade route stays in hand.
+- **A promotion takes the rest of the turn.** A unit with no movement left waits for the next turn to be promoted.
+- **Quests go step by step.** All 112 great people and 48 relics have three new steps that suit their time. Each is a deed counted from the day its turn comes, such as ships launched, bargains struck or a temple built. None is a discovery, so none can be finished early. A step your people has no way to take, such as a voyage without a coast, gives way to one it can.
 - **Quests are yours to leave.** Cancel stands beside the great person or relic you seek. You need not seek one at all.
 - **No prophets in the Stone Age.** The first come in the Copper Age, and each era from then on brings one.
 - **Three tiers of beliefs.** There were five. Tier II takes in the old third and tier III the old fourth and fifth, every belief is still there, and the lighter ones grew stronger to match. In older saves a faith keeps the later belief where two now share a tier.
 - **Dark energy works like electricity.** Void wells, quasar taps and charted galaxies joined to home make so much a turn, and galactic works and projects draw on it every turn. It is never stored. Works that find too little stand still. Galactic craft need no fuel.
 - **Probe first.** You can go down to the surface of a world only after a probe has looked at it, or where you already have a town.
-- **Gas and ice giants** have banks of cloud, bands and turning storms instead of ground.
+- **Gas and ice giants** have no ground at all: heaps of vapour lit by the sun, bands that flow round the world and turning storms, with cities afloat above.
 - **Icons.** Components are a rocket, and hunter-gatherers a spear and basket.
 
 ## New in 0.47.0

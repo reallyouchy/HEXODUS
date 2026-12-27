@@ -2209,6 +2209,8 @@ func complete_item(c, k):
   if UNITS[k][2] > 0: fresh.xp += 6 * int("Barracks" in c.built) + Governors.sum(self, c, "xp")
   Civics.trained(self, c, fresh)
   act("train")
+  if UNITS[k][7] == "Sea": act("ships")
+  if k in ["Merchant", "Settler"]: act(k.to_lower() + "s")
  else:
   if k in WONDERS and place_choice(c, k) < 0:
    log_event(p.id, "%s has no tile left for the %s   ·   %s" % [c.name, k, Works.SITES[k].text])
@@ -2230,6 +2232,7 @@ func complete_item(c, k):
    c.erase("armor")
    c.wall = era_of(p.age)
   raise_work(c, k)
+  act("raise " + Instead.WORKS.get(k, k))
   Gifts.event(self, p, "build", c)
   if k in WONDERS:
    wonders[k] = p.id
@@ -2847,52 +2850,10 @@ func accord_turn():
    if enemy < players.size() and enemy != p.id and enemy not in p.war: p.war.append(enemy)
 
 func great_people():
- var local = towns(p.id)
- var buildings = []
- for c in local: buildings.append_array(c.built)
  Boons.turn(self, p)
  Gifts.turn(self, p)
- Greats.turn(self, p, local, buildings)
- Treasures.pilgrimage(self, p, local, buildings)
-
-func earned(code, local, buildings):
- var part = code.split(":")
- var arg = part[1]
- match part[0]:
-  "route": return p.routes.size() >= int(arg)
-  "tech": return has(arg)
-  "build": return arg in buildings
-  "influence":return influence(p)>=int(arg)
-  "win": return p.victories >= int(arg)
-  "pop": return local.any(func(c): return c.pop >= int(arg))
-  "unit": return troops(p.id).any(func(u): return u.kind == arg)
-  "towns": return local.size() >= int(arg)
-  "project": return arg in p.projects
-  "gold": return p.stock.Gold >= int(arg)
-  "people": return local.reduce(func(s, c): return s + c.pop, 0) >= int(arg)
-  "army": return troops(p.id).filter(func(u): return u.kind not in CIVIL).size() >= int(arg)
-  "met": return players.filter(func(o): return o.id != p.id and met(o, p)).size() + posts.filter(func(q): return q.at in p.seen).size() >= int(arg)
-  "coast": return local.filter(func(c): return shore(c) >= 0).size() >= int(arg)
-  "seen": return p.seen.size() * 100 >= int(arg) * world.tiles.size()
-  "wonders": return buildings.filter(func(b): return b in WONDERS).size() >= int(arg)
-  "peace": return turn > 12 and not p.war.any(func(w): return w < players.size())
-  "govern": return p.gov != ""
-  "health": return local.any(func(c): return c.pop >= 4 and health(c) >= int(arg))
-  "holy":
-   var seat_of = holy_city(p.id)
-   return seat_of != null and seat_of.owner == p.id
-  "beliefs": return p.belief.size() >= int(arg)
-  "sky": return Heavens.earned(self, p, code.substr(4))
-  "acts": return p.get("acts", {}).get(arg, 0) >= int(part[2])
-  "devout": return local.any(func(c): return c.faith.get(p.id, 0) >= int(arg) and "Sacred site" in c.built)
-  "faithful": return local.filter(faithful).size() >= int(arg)
-  "temples": return buildings.count("Temple") + buildings.count("Sacred site") >= int(arg)
-  "converts": return cities.filter(func(c): return c.owner != p.id and c.faith.get(p.id, 0) * 2 >= c.pop).size() >= int(arg)
-  "lanes":
-   var partners = {}
-   for l in p.get("lanes", []): if l.partner != p.id: partners[l.partner] = true
-   return partners.size() >= int(arg)
- return false
+ Greats.turn(self, p)
+ Treasures.pilgrimage(self, p)
 
 ## A prophet founds a religion with the given rites, or adds a belief to the one a people has.
 func use_person(k, belief = "", rite = {}):
@@ -2903,27 +2864,27 @@ func use_person(k, belief = "", rite = {}):
    var why = Faiths.reform(self, p, belief if belief else Faiths.pick_belief(self, p)) if p.faith else Faiths.found(self, p, rite if rite else Faiths.default_rite(self, p, belief))
    if why: return why
   "Merchant":
-   if has("Currency"): p.stock.Gold += PEOPLE[k][4]
+   if has("Currency"): p.stock.Gold += PEOPLE[k][2]
    else: gain(p, "Wood", 8)
   "Statesman":
-   honor(p, PEOPLE[k][4])
+   honor(p, PEOPLE[k][2])
    shake(p, -10.0)
    for other in players:
     if other.id != p.id: p.opinion[other.id] += 10
   "Explorer":
-   if Greats.age(k) >= 12: Heavens.chart(self, p, PEOPLE[k][4])
+   if Greats.age(k) >= 12: Heavens.chart(self, p, PEOPLE[k][2])
    else:
-    for c in cities: see(p, c.at, PEOPLE[k][4])
-  "Astronaut": gain(p, "Components", PEOPLE[k][4])
+    for c in cities: see(p, c.at, PEOPLE[k][2])
+  "Astronaut": gain(p, "Components", PEOPLE[k][2])
   "General":
    for u in troops(p.id):
     if Warfare.fights(self, u): u.xp = maxi(u.xp, Warfare.next_level(u))
   "Admiral": p.quests.append("Fleet")
   "Engineer":
    if not towns(p.id): return "Found a settlement first"
-   capital(p.id).prod += 2 * PEOPLE[k][4]
+   capital(p.id).prod += 2 * PEOPLE[k][2]
   "Scientist":
-   for n in PEOPLE[k][4]:
+   for n in PEOPLE[k][2]:
     var aim = p.target if p.target and p.target not in p.tech else lore.suggest(self, p)
     if aim: p.progress[aim] = 6.0
  if not p.has("heroes"): p.heroes = []
@@ -4501,7 +4462,10 @@ func ai():
     var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i))
     if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
    continue
-  if Warfare.ready(self, u): Warfare.promote(self, u, Warfare.offers(self, u)[0])
+  # A promotion takes the turn, so it waits while there is an enemy at hand to fight.
+  if u.mp and Warfare.ready(self, u) and (u.hp < 75 or p.war.is_empty() or not units.any(func(v): return v.owner in p.war and world.near(u.at, v.at) < 3.5)):
+   Warfare.promote(self, u, Warfare.offers(self, u)[0])
+   continue
   # At war, or with more troops than towns to hold, two of a kind that meet go on as one.
   if u.kind not in CIVIL and (p.war or troops(p.id).size() > towns(p.id).size() * 2 + 1) and Siege.twin(self, u): Siege.join(self, u, Siege.twin(self, u))
   if Strike.flies(self, u):
@@ -4587,7 +4551,10 @@ func finish_player():
  Economy.turn(self, p)
  Ledger.turn(self, p)
  for c in towns(p.id): tick_city(c)
- p.stock.Gold = maxi(0, p.stock.Gold + Money.flow(self, p))
+ var purse = Money.flow(self, p)
+ p.stock.Gold = maxi(0, p.stock.Gold + purse)
+ act("earn", maxi(0, int(purse)))
+ act("science", science())
  Life.pay(self)
  if has("Currency") and p.bank > 0: p.bank += max(1, int(p.bank * 0.04))
  for u in troops(p.id):

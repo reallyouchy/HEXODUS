@@ -95,12 +95,17 @@ static func offers(sim, u):
   list.remove_at(i)
  return out
 
+## A promotion takes the rest of the turn.
 static func promote(sim, u, k):
  if not ready(sim, u): return "Needs %d XP" % next_level(u)
+ if u.mp <= 0: return "No movement left. Promote it next turn"
  if k not in offers(sim, u): return "Not offered"
  u.traits = u.get("traits", []) + [k]
  u.rank += 1
  u.hp = mini(100, u.hp + 25)
+ u.mp = 0
+ var f = sim.players[u.owner]
+ f.acts.promote = f.acts.get("promote", 0) + 1
  return ""
 
 ## Enemies whose zone of control covers a tile. Land holds land and ships hold the sea.

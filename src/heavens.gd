@@ -130,20 +130,11 @@ static func deed_words(code):
  match code.get_slice(":", 0):
   "probed": return "Survey %s worlds" % n
   "stars": return "Survey %s star systems" % n
-  "charted": return "Chart %s galax%s" % [n, "y" if n == "1" else "ies"]
   "raised": return "Raise %s works in space" % n
-  "kind": return "Build a%s %s" % ["n" if n.left(1) in "AEIOU" else "", n.to_lower()]
   "places": return "Settle %s place%s in space" % [n, s]
   "folk": return "Lead %s residents in space" % n
   "fleet": return "Keep %s craft in space" % n
   "lanes": return "Run %s space trade route%s" % [n, s]
-  "claims": return "Hold %s star systems" % n
-  "contacts": return "Meet %s alien people%s" % [n, s]
-  "energy": return "Have %s spare electricity a turn" % n
-  "souls": return "%s place%s in space of your faith" % [n, s]
-  "flock": return "%s alien people%s of your faith" % [n, s]
-  "works": return "Own %s great works" % n
-  "sway": return "%s%% influence over an alien people" % n
  return code
 
 static func measure(sim, f, code):
@@ -153,22 +144,12 @@ static func measure(sim, f, code):
  match code.get_slice(":", 0):
   "probed": return f.space.get("probed", {}).size()
   "stars": return f.stars.get("probed", {}).size()
-  "charted": return f.stars.get("charted", {}).size()
   "raised": return r.built.values().reduce(func(n, a): return n + a.size(), 0)
-  "kind": return int(sim.Realms.has(f, code.get_slice(":", 1)))
   "places": return places(sim, f).size()
   "folk": return int(places(sim, f).reduce(func(n, k): return n + folk(sim, f, k), 0.0))
   "fleet": return r.fleet.size()
   "lanes": return r.fleet.filter(func(x): return x.has("route")).size()
-  "claims": return r.claims.size()
-  "contacts": return sim.ties.contacts(f).size()
-  "energy": return int(sim.Realms.purse(sim, f, "Energy"))
-  "souls": return places(sim, f).filter(func(k): return faithful(f, k)).size()
-  "flock": return s.flock.values().filter(func(n): return n >= 50.0).size()
-  "works": return f.works.size() + sim.Treasures.homes(sim, f).reduce(func(n, c): return n + c.works.size(), 0)
-  "sway": return int(s.sway.values().max()) if s.sway else 0
  return 0
-static func earned(sim, f, code): return measure(sim, f, code) >= (1 if code.begins_with("kind:") else int(code.get_slice(":", 1)))
 
 ## An explorer aboard a craft surveys the nearest stars, and the next galaxy once the way there is open.
 static func chart(sim, f, n):

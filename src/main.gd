@@ -2194,7 +2194,7 @@ func next_turn():
    if home_city: queue.append(["wonder", home_city[0].get("sites", {}).get(k, home_city[0].at), k, "Completed in " + home_city[0].name, "dawn", ""])
  for u in sim.units:
   if u.get("uid", -1) in sim.arrivals and u.owner == sim.p.id:
-   queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.PEOPLE[u.person][2] + "   ·   Once they have served: " + sim.Gifts.words("PEOPLE", u.person), "discover", ""])
+   queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.PEOPLE[u.person][1] + "   ·   Once they have served: " + sim.Gifts.words("PEOPLE", u.person), "discover", ""])
  for s in sim.strikes.slice(-10):
   if sim.humans != 1 or s.owner == sim.p.id or not (s.get("victim", -1) == sim.p.id or s.to in sim.p.vision or s.nuke and s.to in sim.p.seen): continue
   if s.victim == sim.p.id and not s.nuke:
@@ -2487,10 +2487,10 @@ func skip_todo(item):
  sfx("tap")
  rebuild()
 
-## A unit that has just acted and has no moves left is let go. One that can still set out on a trade route or be promoted
+## A unit that has just acted and has no moves left is let go. One that can still set out on a trade route
 ## stays in hand.
 func let_go():
- if actor == null or actor not in sim.units or actor.mp > 0 or actor.owner != sim.active or can_route() or sim.Warfare.ready(sim, actor): return false
+ if actor == null or actor not in sim.units or actor.mp > 0 or actor.owner != sim.active or can_route(): return false
  select(-1, false)
  return true
 

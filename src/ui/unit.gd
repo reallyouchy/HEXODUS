@@ -19,7 +19,7 @@ static func show(app):
  if u.kind == "Great person":
   var why = sim.person_ready(u)
   hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2] + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
-  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.PEOPLE[u.person][2]])
+  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.PEOPLE[u.person][1]])
  elif u.kind == "Hunter-gatherer":
   var mend = mini(100 - u.hp, sim.forage_heal(t))
   hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
@@ -55,7 +55,7 @@ static func show(app):
   hint = "%s · Power %d · Armor %d · Range %d · Rank %d · XP %d/%d · Morale %d" % [sim.Warfare.arm(u.kind), sim.power(u), sim.Warfare.armor(u), sim.UNITS[u.kind][3], u.rank, u.xp, sim.Warfare.next_level(u), u.get("morale", 70.0)]
   var fort = u.get("fortified", false)
   if sim.Warfare.ready(sim, u):
-   for k in sim.Warfare.offers(sim, u): actions.append(["Promote", k, app.promote.bind(k), 1, "Promotion   ·   " + sim.Gifts.say(sim.Gifts.Data.PROMOTIONS[k][1])])
+   for k in sim.Warfare.offers(sim, u): actions.append(["Promote", k, app.promote.bind(k) if u.mp else Callable(), 1, "Promotion, takes the rest of the turn   ·   " + sim.Gifts.say(sim.Gifts.Data.PROMOTIONS[k][1])])
   var flies = domain in ["Air", "Missile"]
   if flies:
    var pad = sim.Strike.platform(sim, u)

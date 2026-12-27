@@ -604,6 +604,22 @@ var built_tiles = null
 const GROUND = preload("res://art/terrain.gdshader")
 const GIANT = preload("res://art/giant.gdshader")
 var terrain_mat = ShaderMaterial.new()
+## Heads of cloud packed side by side in a block that repeats, for the vapour of the giants.
+static var vapour_heads = null
+static func billows():
+ if vapour_heads: return vapour_heads
+ var f = FastNoiseLite.new()
+ f.noise_type = FastNoiseLite.TYPE_CELLULAR
+ f.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+ f.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN_SQUARED
+ f.fractal_type = FastNoiseLite.FRACTAL_NONE
+ f.frequency = 0.075
+ f.seed = 71
+ var slices = f.get_seamless_image_3d(64, 64, 64, true)
+ vapour_heads = ImageTexture3D.new()
+ vapour_heads.create(slices[0].get_format(), 64, 64, 64, false, slices)
+ return vapour_heads
+
 ## A giant shows cloud where other worlds show ground. The bands and storms lie where its tiles say they do.
 func cloud_over():
  var img = Image.create(128, 64, false, Image.FORMAT_RF)
@@ -615,6 +631,7 @@ func cloud_over():
  var spin = []
  for k in 6: spin.append(Vector4(w.whirls[k][0].x, w.whirls[k][0].y, w.whirls[k][0].z, w.whirls[k][1]) if k < w.whirls.size() else Vector4())
  terrain_mat.set_shader_parameter("whirls", spin)
+ terrain_mat.set_shader_parameter("billow", billows())
  terrain_mat.set_shader_parameter("bright", Color(w.palette.Frost))
  terrain_mat.set_shader_parameter("middle", Color(w.palette.Grassland))
  terrain_mat.set_shader_parameter("dark", Color(w.palette["Ice sheet"]))
@@ -4065,6 +4082,7 @@ func _process(delta):
  var turned = Basis(Vector3.RIGHT, lat) * Basis(Vector3.UP, -lon)
  var moved: bool = turned != shell.basis
  if moved: shell.basis = turned
+ if terrain_mat.shader == GIANT: tell(terrain_mat, "sun_local", shell.global_basis.inverse() * sun.global_transform.basis.z)
  gliding = moved or zooming or absf(range_now - distance) > 0.02
  frame_rest = clampf(delta * 1000000.0 - fine_spent, 0.0, 200000.0)
  fine_spent = 0

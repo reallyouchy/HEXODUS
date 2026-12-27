@@ -307,6 +307,7 @@ static func arrive(sim, f, u, from, d):
   var said = unload_cargo(sim, u, from)
   if tr.purse:
    f.stock.Gold += tr.purse
+   sim.act("earn", int(tr.purse))
    said.push_front("+%d gold" % tr.purse)
   if tr.get("word", ""): said.append(tr.word)
   tr.purse = 0
