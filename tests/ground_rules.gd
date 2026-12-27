@@ -75,9 +75,9 @@ func _init():
 	var rocket = sim.spawn(0, "Cruise missile", spot)
 	check(other.at in sim.Strike.targets(sim, rocket) and sim.Strike.wronged(sim, rocket, other.at) == [1], "a missile finds nothing in peace")
 	check(sim.Strike.launch(sim, rocket, other.at) == "" and 1 in p.war and 0 in foe.war, "a missile started no war")
-	# Three prophets and no more.
+	# One prophet an era, five in all.
 	for k in ["Enheduanna", "Abraham", "Zoroaster"]: sim.Greats.claim(sim, p, k)
-	check(sim.Faiths.sated(sim, p, "Laozi") and not sim.Faiths.sated(sim, p, "Imhotep") and not sim.Faiths.sated(sim, foe, "Laozi"), "prophets are not counted")
+	check(sim.Faiths.sated(sim, p, "Laozi") == (sim.legends.keys().any(func(o): return sim.legends[o] == p.id and sim.PEOPLE.get(o, [""])[0] == "Prophet" and sim.era_of(sim.Greats.age(o)) == sim.era_of(p.age))) and not sim.Faiths.sated(sim, p, "Imhotep") and not sim.Faiths.sated(sim, foe, "Laozi"), "prophets are not counted")
 	# Tribute in goods before there is coin.
 	p.tech.erase("Currency")
 	sim.stash(p, "Wood", 12)

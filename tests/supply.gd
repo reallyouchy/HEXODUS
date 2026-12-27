@@ -6,7 +6,7 @@ func _initialize():
 	for sd in [5, 78, 140]:
 		var w = S.new()
 		w.setup(sd, 0, 1, 1, {})
-		var bad = w.world.tiles.filter(func(t): return t.get("navigable", false) and not t.water and t.res != "")
+		var bad = w.world.tiles.filter(func(t): return t.get("navigable", false) and not t.water and t.res not in ["", "Fish"])
 		var far = w.players.filter(func(f): return not w.world.patch(f.home, 8).any(func(i): return w.world.tiles[i].res == "Aluminium"))
 		print("world ", sd, "  on rivers ", bad.size(), "  homes without aluminium ", far.size(), " of ", w.players.size(), "  aluminium ", w.world.tiles.filter(func(t): return t.res == "Aluminium").size())
 		assert(bad.is_empty())

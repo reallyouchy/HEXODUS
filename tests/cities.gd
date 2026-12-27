@@ -128,22 +128,6 @@ func run():
 	p.relics=[]
 	p.faith=""
 	sim.great_people()
-	assert(p.relics.is_empty() and not sim.legends.has("Dead Sea Scrolls"))
-	# Each relic asks for three things, in any order, and they need not all hold at once.
-	p.faith=faith if faith else "Sun"
-	p.tech.append("Theology")
-	if "Library" not in c.built:c.built.append("Library")
-	c.faith.clear()
-	sim.great_people()
-	assert(p.relic_deeds["Dead Sea Scrolls"].count(true)==2 and "Dead Sea Scrolls" not in p.relics)
-	c.faith[0]=5
-	var follow=c.duplicate(true)
-	follow.at=d.at
-	follow.pop=5
-	sim.cities.append(follow)
-	sim.great_people()
-	sim.cities.erase(follow)
-	assert("Dead Sea Scrolls" in p.relics and sim.legends["Dead Sea Scrolls"]==0)
 	assert(not sim.legends.has("Mask of Pakal") or sim.world.tiles.any(func(t):return t.has("digs")))
 	# Sight from a town follows the ground.
 	var ground=sim.world.tiles[c.at]

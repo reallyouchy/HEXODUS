@@ -164,7 +164,7 @@ const INFRA = {
 "Mine": {"tech": "Metallurgy", "note": "+2 industry, and whatever lies below. The map names every ore you have learned to know", "kinds": ["Hills", "Plains"], "prod": 2},
 "Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Metallurgy", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
-"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea", "water": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
+"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea or a great river", "water": true, "river": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
 "Moai": {"tech": "Sculpture", "note": "+3 influence and +1 science. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
 "Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
@@ -198,7 +198,7 @@ const INFRA = {
 
 ## Buildings that depend on the land around the settlement.
 const GROUND = {
-"Harbor": {"near": ["coast"]}, "Watermill": {"near": ["river"]}, "Garden": {"any": {"near": ["fresh"], "bios": GREEN}}, "Aqueduct": {"near": ["mountain", "hill", "fresh"]},
+"Harbor": {"near": ["coast", "quay"]}, "Watermill": {"near": ["river"]}, "Garden": {"any": {"near": ["fresh"], "bios": GREEN}}, "Aqueduct": {"near": ["mountain", "hill", "fresh"]},
 "Observatory": {"any": {"near": ["mountain", "hill"], "bios": ["Desert", "Tundra"]}}, "Stable": {"any": {"near": ["pasture"], "bios": ["Grassland", "Savannah"]}},
 "Park": {"any": {"near": ["fresh"], "bios": GREEN}}, "Spaceport": {"not_bios": ["Ice"]}, "Sawmill": {"near": ["wood"]}}
 ## A building raised on matching infrastructure works better: [infrastructure, yield, amount].
@@ -300,6 +300,7 @@ static func near(sim, id, what):
  var t = w.tiles[id]
  match what:
   "coast": return t.adj.any(func(j): return w.tiles[j].water and w.tiles[j].kind != "Lake" and w.tiles[j].bio != "Sea ice")
+  "quay": return t.get("navigable", false) or t.adj.any(func(j): return w.tiles[j].get("navigable", false))
   "river": return t.river >= 0 or t.adj.any(func(j): return w.tiles[j].river == id)
   "bank": return near(sim, id, "river") or t.adj.any(func(j): return w.tiles[j].river >= 0)
   "fresh": return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(j): return w.tiles[j].river == id or w.tiles[j].kind == "Lake")
@@ -310,15 +311,17 @@ static func near(sim, id, what):
   "pasture": return t.adj.any(func(j): return w.tiles[j].improvement == "Pasture" or w.tiles[j].res in ["Cattle", "Horses", "Sheep"])
  return false
 
-const WORDS = {"coast": "a coast", "river": "a river", "bank": "a river", "fresh": "fresh water", "mountain": "a mountain", "hill": "hills", "volcano": "volcanic ground", "wood": "woodland", "pasture": "herds"}
+const WORDS = {"coast": "a coast", "quay": "a navigable river", "river": "a river", "bank": "a river", "fresh": "fresh water", "mountain": "a mountain", "hill": "hills", "volcano": "volcanic ground", "wood": "woodland", "pasture": "herds"}
 static func words(list): return " or ".join(list.map(func(k): return WORDS.get(k, str(k).to_lower())))
 
 ## Empty when the land suits a rule, otherwise a short reason.
 static func suits(sim, id, rule):
  var t = sim.world.tiles[id]
- if t.water != rule.get("water", false): return "Needs open water" if rule.get("water", false) else "Needs land"
+ # Boats work a navigable river as they do the sea.
+ var boats = rule.get("river", false) and t.get("navigable", false)
+ if t.water != rule.get("water", false) and not boats: return "Needs open water" if rule.get("water", false) else "Needs land"
  if not t.water and (t.kind == "Volcano" or t.kind == "Mountains" and not rule.get("steep", false)): return "Too steep"
- if t.get("navigable", false) and "river" not in rule.get("near", []) and not rule.get("link", false): return "The river covers this ground"
+ if t.get("navigable", false) and not boats and "river" not in rule.get("near", []) and not rule.get("link", false): return "The river covers this ground"
  # Great works stand beside a river, never on it. Only ghats and dams go down to the water.
  if rule.has("text") and near(sim, id, "river") and "river" not in rule.get("near", []): return "The river runs through this tile"
  if t.bio == "Sea ice": return "Frozen over"

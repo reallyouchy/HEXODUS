@@ -5,7 +5,7 @@ func _init():
  var R = load("res://src/rules.gd")
  var tally = [0]
  var need = {"TECHS": load("res://src/discoveries.gd").ROWS.map(func(r): return r[0]), "GOVS": R.GOVS.keys(), "POLICIES": R.POLICIES.keys(), "BELIEFS": load("res://src/religion.gd").BELIEFS.keys(), "PEOPLE": R.PEOPLE.keys(), "STATES": load("res://src/clans.gd").STATES.map(func(r): return r[0]), "FAVORS": load("res://src/clans.gd").STATES.map(func(r): return r[0]),
-  "RESOLUTIONS": load("res://src/statecraft.gd").RESOLUTIONS.keys(), "BUILD": R.BUILD.keys().filter(func(k): return k not in R.WONDERS), "WORKS": load("res://src/collection.gd").ITEMS.keys(), "NATURALS": load("res://src/planet.gd").NATURALS.map(func(r): return r[1]), "INFRA": load("res://src/works.gd").INFRA.keys(), "GOVERNORS": load("res://src/governors.gd").POOL.keys(), "UNITS": R.UNITS.keys().filter(func(k): return R.UNITS[k][2] > 0)}
+  "RESOLUTIONS": load("res://src/statecraft.gd").RESOLUTIONS.keys(), "BUILD": R.BUILD.keys().filter(func(k): return k not in R.WONDERS and k != "Upgrade walls"), "WORKS": load("res://src/collection.gd").ITEMS.keys(), "NATURALS": load("res://src/planet.gd").NATURALS.map(func(r): return r[1]), "INFRA": load("res://src/works.gd").INFRA.keys(), "GOVERNORS": load("res://src/governors.gd").POOL.keys(), "UNITS": R.UNITS.keys().filter(func(k): return R.UNITS[k][2] > 0)}
  for kind in need:
   for k in need[kind]: if not G.Data[kind].has(k):
    print("missing ", kind, " ", k)

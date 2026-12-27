@@ -922,6 +922,14 @@ func thin_resources(starts):
    if fit:
     tiles[fit[absi(hash([world_seed, id, "aluminium"])) % fit.size()]].res = "Aluminium"
     break
+ # Bananas grow wherever there is jungle: about one grove for every forty tiles of it.
+ var wet = range(tiles.size()).filter(func(i): return tiles[i].bio == "Jungle" and tiles[i].kind in ["Plains", "Hills"] and tiles[i].res == "" and not tiles[i].water and i not in starts and not tiles[i].get("natural_id", 0) and not tiles[i].get("navigable", false))
+ wet.sort_custom(func(a, b): return hash([world_seed, a, "groves"]) < hash([world_seed, b, "groves"]))
+ for i in wet.slice(0, ceili(wet.size() / 40.0)): tiles[i].res = "Bananas"
+ # Fish run in the great rivers. About one stretch in four is worth a net.
+ for i in tiles.size():
+  var t = tiles[i]
+  if t.get("navigable", false) and not t.water and t.kind == "Plains" and not t.get("natural_id", 0) and absi(hash([world_seed, i, "river fish"])) % 4 == 0: t.res = "Fish"
 
 ## Every lake fills its hollow almost to the brim: the water stands a little below the lowest ground
 ## on its shore, and no bank is left to drop into it like a pit.

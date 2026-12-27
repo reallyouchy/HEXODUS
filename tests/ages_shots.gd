@@ -56,6 +56,9 @@ func run():
 	if OS.get_environment("PART") == "systems":
 		await systems()
 		return
+	if OS.get_environment("PART") == "pass":
+		await passing()
+		return
 	if OS.get_environment("PART") == "ui":
 		await screens()
 		return
@@ -253,4 +256,82 @@ func systems():
 	await shot("sys-5-economy", 20)
 	app.open("Culture")
 	await shot("sys-6-traditions", 20)
+	quit(0)
+
+## What this pass changed: quests, faith, lines of units, city states, bananas and a natural wonder's one box.
+func passing():
+	await begin()
+	var sim = app.sim
+	var c = city(9)
+	var w = sim.world
+	know(sim.p, 7)
+	sim.p.stock.Gold = 900
+	c.built += ["City walls", "Barracks", "Stable", "Workshop"]
+	c.wall = 2
+	c.armor = sim.armor_max(c)
+	var free = sim.posts.filter(func(q): return q.type == "Envoy" and q.has("city"))
+	for q in free:
+		for n in 150: sim.Clans.prosper(sim, q)
+	sim.dbg_reveal() if sim.has_method("dbg_reveal") else app.dbg_reveal()
+	sim.claim_land()
+	sim.refresh_vision(sim.p)
+	app.update_map(true)
+	var view = func(at, far):
+		app.g.focus(at, true)
+		app.g.distance = far
+		app.g.range_now = far
+	sim.units = sim.units.filter(func(u): return u.owner != 0)
+	app.select(-1, false)
+	if OS.get_environment("ONLY") != "river":
+		view.call(free[0].at, 6.0)
+		await settled_view(app.g)
+		await shot("pass-1-city-state", 20)
+	view.call(free[0].at, 3.0)
+	await settled_view(app.g)
+	await shot("pass-2-city-state-near", 20)
+	var fruit = range(w.tiles.size()).filter(func(i): return w.tiles[i].res == "Bananas")
+	print("bananas ", fruit.size())
+	if fruit:
+		view.call(fruit[0], 2.6)
+		await settled_view(app.g)
+		await shot("pass-3-bananas", 20)
+	var netted = range(w.tiles.size()).filter(func(i): return w.tiles[i].res == "Fish" and not w.tiles[i].water)
+	print("river fish ", netted.size())
+	if netted:
+		w.tiles[netted[0]].improvement = "Fishing boats"
+		app.update_map(true)
+		app.focus_unit(null) if false else app.select(-1, false)
+		print("wet ", w.patch(netted[0], 3).filter(func(i): return w.tiles[i].res and not w.tiles[i].water).map(func(i): return [i, w.tiles[i].res, w.tiles[i].get("navigable", false), w.tiles[i].river, w.tiles[i].kind]))
+		print("size ", app.scape.width() if app.get("scape") else app.g.scape.width(), app.g.river_lines(netted[0], {netted[0]: true})[0][18].slice(1, 3))
+		view.call(netted[0], 1.6)
+		await settled_view(app.g)
+		await shot("pass-8-river-fish", 20)
+		if OS.get_environment("ONLY") == "river":
+			quit(0)
+			return
+	var sight = range(w.tiles.size()).filter(func(i): return w.tiles[i].has("natural_id") and w.tiles[i].natural_id != 0)
+	if sight:
+		view.call(sight[0], 4.5)
+		await settled_view(app.g)
+		app.atlas.hovered = sight[0]
+		var e = InputEventMouseMotion.new()
+		e.position = app.g.screen(sight[0], 0.0)
+		e.global_position = e.position
+		root.push_input(e, true)
+		await shot("pass-4-natural-wonder", 12)
+	view.call(c.at, 4.0)
+	app.select(c.at)
+	app.city_tab = "Production"
+	app.rebuild()
+	await settled_view(app.g)
+	await shot("pass-5-production", 20)
+	app.select(-1, false)
+	c.holy = 0
+	c.faith[0] = 9
+	sim.p.faith = sim.p.faith if sim.p.faith else "Sun"
+	app.open("Legends")
+	await shot("pass-6-great-people", 20)
+	app.close()
+	app.open("Religion")
+	await shot("pass-7-religion", 20)
 	quit(0)

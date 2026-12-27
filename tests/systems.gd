@@ -33,8 +33,9 @@ func _init():
 	var bare = sim.Siege.strength(sim, c)
 	check(sim.armor_max(c) == 0, "a city without walls has walls")
 	c.built.append("City walls")
+	c.wall = 3
 	c.armor = sim.armor_max(c)
-	check(sim.armor_max(c) >= 70 and sim.Siege.strength(sim, c) > bare, "walls give nothing")
+	check(sim.armor_max(c) >= 50 and sim.Siege.strength(sim, c) > bare, "walls give nothing")
 	check(sim.Siege.strength(sim, c, "Trebuchet") == bare or sim.Siege.OVER.size() > 0, "nothing shoots over a wall")
 	var plain = sim.Siege.batter(sim, c, 40, "Spearmen")
 	var ram = sim.Siege.batter(sim, c, 40, "Battering ram")

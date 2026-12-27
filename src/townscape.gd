@@ -1461,6 +1461,12 @@ func infrastructure(i, t, res, out):
    put(out, "Hut_%s_1" % climate(t), spot(offset(i, 0.1, 0.05, yaw), i, yaw + 1.2, 1.1))
    scatter(i, "Logs", 2, 0.08, 0.12, 0.8, out)
    if res: deposit(i, t, res, out)
+  "Fishing boats" when not t.water:
+   for j in 3:
+    var a = rand(i, j) * TAU
+    put(out, "Trawler" if age_of(t.owner) >= 6 else "Skiff", adrift(i, 0.28 + 0.2 * j, [0.35, -0.4, 0.3][j], a, 1.7))
+    put(out, "Net buoys", adrift(i, 0.36 + 0.2 * j, [-0.4, 0.35, -0.35][j], a, 1.3))
+   if res: put(out, res, adrift(i, 0.5, 0.0, yaw, 1.5))
   "Fishing boats":
    for j in 3:
     var a = yaw + j * 2.2
@@ -1575,6 +1581,14 @@ func infrastructure(i, t, res, out):
     else: masts.append(null)
    for j in 6: if masts[j] != null and masts[j + 1] != null: chain("Cables", joints([masts[j], masts[j + 1]], i, false), i, out, 2, 1.472, 1, 1.0)
 
+## A place on the water of a navigable river: how far along it, and how far across from its middle.
+func adrift(i, along, across, yaw, size):
+ var line = g.river_lines(i, {i: true})[0]
+ var at = line[clampi(roundi(along * (line.size() - 1)), 0, line.size() - 1)]
+ var side = at[4].cross(at[0]).normalized()
+ var v = (at[0] + side * at[1] * across).normalized()
+ return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + at[2] + 0.004))
+
 func afloat(v, yaw, size):
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
 
@@ -1592,6 +1606,9 @@ func deposit(i, t, res, out):
    var a = j * GOLDEN + rand(i, 6) * TAU
    var q = 0.12 + 0.26 * sqrt(float(j) / schools)
    put(out, res, afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, (1.7 if j == 0 else 1.25) * (1.0 + 0.2 * rand(i, j + 4))))
+  return
+ if res == "Fish":
+  for j in 3: put(out, res, adrift(i, 0.25 + 0.24 * j, 0.5 * (rand(i, j) - 0.5), rand(i, j + 9) * TAU, 1.5))
   return
  match res:
   "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(5), 0.38, out)
@@ -1754,7 +1771,9 @@ func town(c, out):
   if k == "Palace": size = 2.3
   elif k == "Sacred site" and c.has("holy"): size = 2.2
   if k.begins_with("Mark_"): size = 1.5 if k.ends_with("_0") else 1.3
-  if k == "Harbor": placed = shore(cores)
+  if k == "Harbor":
+   placed = shore(cores)
+   if placed == null: placed = bank(cores)
   elif k == "Watermill":
    placed = bank(cores)
    if placed:
