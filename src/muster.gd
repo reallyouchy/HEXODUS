@@ -40,7 +40,7 @@ static func answer(sim, k, foe):
  if arm == "Ranged": v += 0.15 * foe.foot
  if k in sim.Strike.FLAK: v += 1.2 * foe.air - 0.25
  # Each company's own trick counts as far as the enemy gives it a chance.
- for r in [["att:/mounted", "mounted"], ["att:/armored", "armored"], ["att:/ships", "ships"], ["def:/far", "shot"], ["def:/mounted", "mounted"]]:
+ for r in [["att:/mounted", "mounted"], ["att:/armored", "armored"], ["att:/ships", "ships"], ["att:/air", "air"], ["def:/far", "shot"], ["def:/mounted", "mounted"]]:
   if r[0] in gift: v += foe[r[1]] * 0.3
  if foe.towns and ("att:/city" in gift or "att:/walls" in gift or "att:/fort" in gift): v += 0.12
  return v

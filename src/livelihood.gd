@@ -28,7 +28,7 @@ const DATA = {
 static func fresh(sim, c): return c.get("piped", false) or spring(sim, c)
 static func spring(sim, c):
  var t = sim.world.tiles[c.at]
- return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(i): return sim.world.tiles[i].river == c.at or sim.world.tiles[i].kind == "Lake")
+ return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(i): return sim.world.tiles[i].river == c.at or sim.world.tiles[i].kind == "Lake") or sim.world.riverside(t)
 
 static func rates(sim, c, net):
  var f = sim.players[c.owner]
@@ -100,8 +100,8 @@ static func fertility(t, turn):
 static func watered(t):
  return t.river >= 0 or t.get("floodplain", false) or t.get("oasis", false)
 
-static func crop(t, turn):
- var irrigated = watered(t)
+static func crop(t, turn, riverside = false):
+ var irrigated = riverside or watered(t)
  var rain = clampf(Calendar.rain(turn, t) + DATA.irrigation * int(irrigated), 0.0, 1.0)
  var season = warm_days(t) * Calendar.DAY / Calendar.YEAR
  # Under a sky dome it rains when the farmers ask, and no field sees a winter.

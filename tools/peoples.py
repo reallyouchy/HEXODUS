@@ -5,7 +5,7 @@ The same kit and the same three stand-in colours as tools/aliens.py. Every figur
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aliens import *
-S.clear()
+S.clear(); pace(1)
 def out(k, n, f=0.): a = tau * (k + f) / n; return np.array((sin(a), 0, cos(a)))
 
 s = make("Folk Radial")  # Five of everything round a crown of eyes. It has no front, and turns to nobody.
@@ -17,7 +17,7 @@ for k in range(5):
     s.blob(*(o * .085 + (0, .82, 0)), .026, INK, METAL, 1, 9); s.blob(*(o * .1 + (0, .822, 0)), .018, B, GLOW, 1, 8)
     s.loft([o * .04 + (0, .86, 0), o * .08 + (0, .96, 0), o * .17 + (0, 1.0, 0)], [(.02, .008), (.03, .006), (.004, .002)], B, PLAIN, 7, fine=3)
 i = len(s.v); s.lathe(0, 0, 0, [(.001, .38), (.08, .4), (.125, .48), (.115, .6), (.07, .7), (.08, .78), (.1, .83), (.07, .88), (.001, .9)], A, PLAIN, 30); paint(s, i, coat('spots', 32, .5, .7))
-s.lathe(0, 0, 0, [(.165, .33), (.135, .42), (.122, .5)], B, PLAIN, 30); collar(s, .7, .075, .04, 1, 9)
+s.lathe(0, 0, 0, [(.165, .33), (.135, .42), (.122, .5)], B, PLASTER, 30); collar(s, .7, .075, .04, 1, 9)
 
 s = make("Folk Myriapod")  # A long back that rears up, with a row of small hands down it.
 p = [(0, .05, -.5), (0, .075, -.32), (0, .08, -.14), (0, .16, .0), (0, .36, .03), (0, .58, -.02), (0, .78, .0), (0, .88, .05)]
@@ -102,7 +102,7 @@ s.loft([(0, .71, .11), (0, .78, .15), (0, .78, .22), (0, .73, .27)], [(.055, .04
 for q in (-1, 1):
     s.loft([(q * .04, .8, .17), (q * .06, .9, .17), (q * .075, .97, .2)], [.016, .012, .012], A, PLAIN, 8, fine=4); eye(s, q * .075, .985, .2, .026); arm(s, q, [(.08, .52, .15), (.17, .42, .19), (.1, .36, .28)], .022, 3)
     s.loft([(q * .02, .735, .25), (q * .035, .69, .28), (q * .03, .66, .27)], [.01, .008, .002], AC, PLAIN, 6, fine=3)
-s.lathe(0, 0, .13, [(.12, .24), (.108, .36), (.098, .44)], B, PLAIN, 22); s.lathe(0, 0, .14, [(.1, .425), (.11, .44), (.1, .46)], C, METAL, 22)
+s.lathe(0, 0, .13, [(.12, .24), (.108, .36), (.098, .44)], B, PLASTER, 22); s.lathe(0, 0, .14, [(.1, .425), (.11, .44), (.1, .46)], C, METAL, 22)
 
 s = make("Folk Serpent")  # Coils under it, a hood behind the head.
 p = [(sin(a) * d, .06 + .05 * (k // 9), cos(a) * d) for k, (a, d) in enumerate((k * .62, .27 - .0085 * k) for k in range(20))] + [(.02, .24, .02), (0, .42, .05), (0, .6, .0), (0, .76, .0), (0, .87, .04)]
@@ -115,8 +115,9 @@ for q in (-1, 1): eye(s, q * .048, .925, .085, .017); s.loft([(q * .035, .95, .0
 collar(s, .7, .065, .05, .9, 9); s.lathe(0, 0, .02, [(.085, .42), (.092, .45), (.085, .48)], C, METAL, 20)
 
 if __name__ == '__main__':
+    S = list(S)
+    if '--fast' not in sys.argv: shade(os.path.abspath(__file__), S)
     for s in S:
         s.v = [np.array(p) * .06 for p in s.v]; s.u2 = [(a * .06, b * .06 if u[1] == HEAD else b) for (a, b), u in zip(s.u2, s.u)]
     print({s.name: s.tris() for s in S})
-    if '--fast' not in sys.argv: bake(S, 10)
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/peoples.glb"), S)

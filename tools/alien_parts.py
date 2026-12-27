@@ -9,12 +9,14 @@ crowns are about one unit wide. The sockets are listed in src/kindred.gd and hav
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
+from living import *
+pace(.35)
 S = []
 def ch(a, b=0, c=0):
     x = np.array([a, b, c], float); return np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 A, B, C = ch(1), ch(0, 1), ch(0, 0, 1)
 AD, BD, CD, INK, AC, AB, BC = ch(.5), ch(0, .5), ch(0, 0, .5), ch(.02, 0, .02), ch(.45, 0, .55), ch(.5, .5), ch(0, .5, .5)
-def make(name, seed=1): s = Shape(name, seed); S.append(s); return s
+def make(name, seed=1): s = Living(name, seed); S.append(s); return s
 def V(*p): return np.array(p, float)
 def ring(n, f=0): return [(tau * (k + f) / n, V(sin(tau * (k + f) / n), 0, cos(tau * (k + f) / n))) for k in range(n)]
 def ball(n):
@@ -152,6 +154,7 @@ for q in (-1, 1):
     for k in range(12): z = -.52 + k * .095; s.loft([(q * .14, .0, z), (q * .34, -.02 + .04 * sin(k * 1.7), z - .02), (q * .46, -.2 + .05 * sin(k * 1.7), z - .06)], [(.06, .012), (.066, .01), (.02, .004)], B if k % 2 else AB, PLAIN, 6, fine=2, up=(0, 1, 0))
 
 # ---- stems, one unit tall
+pace(0)
 s = make("Stem 0"); s.loft([(0, 0, 0), (.02, .3, .01), (-.02, .7, 0), (0, 1, 0)], [.085, .055, .042, .03], C, WOOD, 8, fine=3)
 for a, o in ring(5): s.loft([V(0, .1, 0), o * .1 + V(0, .03, 0), o * .2], [.04, .03, .006], C, WOOD, 6)
 s = make("Stem 1"); s.loft([(0, 0, 0), (.16, .26, .02), (.17, .6, .0), (.05, .86, 0), (0, 1, 0)], [.09, .065, .046, .036, .03], C, WOOD, 8, fine=3)
@@ -268,9 +271,9 @@ for k in range(7):
 s.lathe(0, 0, 0, [(.13, 0), (.09, .02), (.001, .03)], B, GLOW, 14)
 
 if __name__ == '__main__':
+    if '--fast' not in sys.argv: shade(os.path.abspath(__file__), S)
     # Beasts are the size of map figures, as in tools/aliens.py. Plants keep one unit, and wonders are measured in tiles.
     for s in S:
         if s.name.split()[0] in ("Body", "Head", "Limb", "Tail", "Back"): s.v = [np.array(p) * .06 for p in s.v]
     print({s.name: s.tris() for s in S}, sum(s.tris() for s in S))
-    if '--fast' not in sys.argv: bake(S, 10)
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/alien_parts.glb"), S)

@@ -38,6 +38,7 @@ func _process(_delta):
 ## Four small triangles that circle a place and point at it: the place the pointer is close to, and the fleet in hand.
 var pointed = ""
 func pointers(pt, near, size, col):
+ if not get_viewport_rect().grow(60.0).has_point(pt): return
  var turn = Time.get_ticks_msec() * 0.0012
  for j in 4:
   var way = Vector2.from_angle(turn + j * PI / 2.0)

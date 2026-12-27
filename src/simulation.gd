@@ -1426,7 +1426,7 @@ func stage(c):
 func health(c):
  var f = players[c.owner]
  var t = world.tiles[c.at]
- var v = 58 + 10 * int(t.river >= 0 or shore(c) >= 0)
+ var v = 58 + 10 * int(t.river >= 0 or world.riverside(t) or shore(c) >= 0)
  for k in ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetic Engineering"]:
   if has(k, f): v += 7
  v += rule_bonus(f, "health") + Faiths.local(self, c, "health") + Governors.sum(self, c, "health") - 12 * int(Siege.besieged(self, c)) + 9 * int(Clans.granted(self, f, "Peaceful plazas"))
@@ -1723,8 +1723,8 @@ func sound_food(t):
   return roundi(world.tile_food(t) * Life.stock(t, turn))
  if t.water: return world.tile_food(t)
  # Fields follow the year: lean in winter, full in autumn.
- if Life.field(t): return maxi(0, roundi((Life.crop(t, turn) + int(t.res in Planet.PLANTS)) * Almanac.harvest(turn, t)))
- return maxi(0, roundi(Life.crop(t, turn)) + Almanac.yield_change(turn, t))
+ if Life.field(t): return maxi(0, roundi((Life.crop(t, turn, world.riverside(t)) + int(t.res in Planet.PLANTS)) * Almanac.harvest(turn, t)))
+ return maxi(0, roundi(Life.crop(t, turn, world.riverside(t))) + Almanac.yield_change(turn, t))
 
 func material_tile(t, f):
  var key = shown_res(t, f)
@@ -3207,7 +3207,7 @@ func move_cost(u, a, b):
 
 ## Whether going to a tile means a fight: game in sight, or anyone this people is at war with.
 func fights_at(u, id):
- if UNITS[u.kind][2] <= 0 or id < 0: return false
+ if UNITS[u.kind][2] <= 0 or id < 0 or Warfare.boatbound(self, u): return false
  if id in p.vision and beast_at(id): return true
  if prey(u, id): return true
  var town = city_at(id)
@@ -3462,6 +3462,13 @@ func combat_mods(u, target, is_city):
   elif climb > 0.03:
    att *= 0.9
    notes.append("uphill -10%")
+ if Warfare.embarked(self, u):
+  att *= 0.5
+  notes.append("in boats -50%")
+ if not is_city and Warfare.embarked(self, target):
+  dfn *= 0.5
+  notes.append("in boats -50% defense")
+  held.append(notes.back())
  var wx = skies.covering(world, target.at)
  if wx and wx.kind in ["Storm", "Snow", "Cyclone"]:
   att *= 0.7 if (ranged or mode == "Air") else 0.9
@@ -3729,6 +3736,7 @@ func attack(u, target, is_city):
  var victim = target.owner if not post and not Intrigue.hired(target) else -1
  var mode = UNITS[u.kind][7]
  var dist = world.near(u.at, target.at)
+ if Warfare.boatbound(self, u): return Warfare.BOATBOUND
  if UNITS[u.kind][2] == 0 or dist > Warfare.reach(self, u) + 0.44: return "Target outside attack range"
  if u.mp <= 0: return "Rest until next turn"
  if walled_off(u, target.at): return "A cliff stands between. Find a beach or a river mouth"
@@ -4877,7 +4885,7 @@ func load_game(slot = "campaign"):
  return true
 
 ## What older campaigns called things that have another name now, or none.
-const RENAMED = {"Shieldmen": "Swordsmen", "Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Bronze Guard": "Spearmen", "Spearman": "Spearmen", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
+const RENAMED = {"Shieldmen": "Swordsmen", "Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Bronze Guard": "Spearmen", "Spearman": "Spearmen", "Shield bearers": "Spearmen", "Javelin throwers": "Archers"}
 ## Great people an older campaign may still hold. The prophets of the Stone Age left in 0.48.
 const PEOPLE_GONE = ["Hammurabi", "Shaman of Hilazon", "Shaman of Dürrenberg", "Mother of Çatalhöyük"]
 func rename_orders(c):

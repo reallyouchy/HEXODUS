@@ -56,23 +56,23 @@ for q in (-1, 1):
     [stake(s, x + a * .0075, .092 + b * .0075, .05, .0021) for a in (-1, 1) for b in (-1, 1)]; s.box(x, .037, .092, .021, .0018, .021, PALE, WOOD); s.lathe(x, .049, .092, [(.0175, 0), (.0004, .0145)], 'a88f55', THATCH, 9)
 s.lathe(-.032, -.006, -.02, [(.026, 0), (.026, .0165), (.032, .0165), (.001, .043)], '9a7f4d', THATCH, 14); s.box(.032, -.006, -.018, .03, .0205, .046, OAK, WOOD); s.gable(.032, .0145, -.018, .031, .018, .048, 'a88f55', THATCH); flag(s, 0, 0, -.055, .058); s.lathe(0, .0005, .024, [(.009, 0), (.0075, .003)], '55504a', STONE, 9); s.lathe(0, .003, .024, [(.0045, 0), (.0003, .012)], 'ffab4a', GLOW, 7)
 for i in range(22): a = tau * (i + .5) / 22; (abs(a - pi) < pi - .3) and s.rod((.118 * sin(a), .015, .118 * cos(a)), (.1 * sin(a), -.004, .1 * cos(a)), .0015, PALE, WOOD, .0004, 4)
-s = new("Fort_1"); W, D, R0 = 'b08c5e', '9c7a50', '8b7d68'   # old mudbrick on a footing of rubble, worn round by rain
+s = new("Fort_1"); W, D, R0 = 'b08c5e', '9c7a50', 'b08c5e'   # old mudbrick from the ground to the battlements, worn round by rain
 wear = lambda i: ((i * 37 + 11) % 17) / 17
 for i in range(4):
     with s.push(yaw=i * pi / 2):
         for q in (-1, 1):
-            s.box(q * .054, -.05, .098, .08, .0555, .024, R0, STONE, top=.94); s.box(q * .054, .005, .098, .08, .0215 + .002 * wear(i + q + 3), .019, W, PLASTER, top=.86)
-            [s.box(q * (.026 + j * .0185), -.004, .1075, .0062, .0285, .006, D, PLASTER, top=.7) for j in range(3)]
+            s.box(q * .054, -.05, .098, .08, .0565, .0245, R0, PLASTER, top=.8); s.box(q * .054, .005, .098, .08, .0215 + .002 * wear(i + q + 3), .019, W, PLASTER, top=.86)
+            [s.box(q * (.026 + j * .0185), -.05, .1085, .0072, .0745, .009, D, PLASTER, top=.7) for j in range(3)]
         for j in range(13):
             x = -.09 + j * .015; w = wear(j + i * 13)
             if abs(x) > .02 and w > .22: s.box(x, .0245, .0985, .0095, .0035 + .0042 * w, .0062, 'ba966a', PLASTER, top=.62)
-        s.box(.1, -.05, .1, .038, .058, .038, R0, STONE, top=.95); s.box(.1, .007, .1, .034, .038 - .007 * wear(i * 5), .034, W, PLASTER, top=.8)
+        s.box(.1, -.05, .1, .041, .058, .041, R0, PLASTER, top=.835); s.box(.1, .007, .1, .034, .038 - .007 * wear(i * 5), .034, W, PLASTER, top=.8)
         for j in range(3):
             for f in (0, 1): s.rod((.1 + (j - 1) * .009, .03, .111), (.1 + (j - 1) * .009, .03, .1225), .0011, OAK, WOOD, n=4) if f == 0 else s.rod((.111, .03, .1 + (j - 1) * .009), (.1225, .03, .1 + (j - 1) * .009), .0011, OAK, WOOD, n=4)
         [s.box(.1 + x * .0115, .0405 - .007 * wear(i * 5), .1 + z * .0115, .0072, .0036 + .0035 * wear(i * 9 + n), .0072, 'ba966a', PLASTER, top=.6) for n, (x, z) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1), (0, 1), (1, 0))) if wear(i * 9 + n) > .2]
         s.box(.1, .0235, .1158, .0045, .0075, .0008, '2f2318')
-        if i: s.box(0, -.05, .098, .03, .0555, .024, R0, STONE); s.box(0, .005, .098, .03, .0165 if i == 2 else .021, .019, W, PLASTER, top=.86)
-        for j in range(4): x = -.07 + j * .046 + .012 * wear(j + i * 7); s.rock(x, -.012, .118, .009 + .006 * wear(j), .008, .008, R0, STONE, 7, .25)
+        if i: s.box(0, -.05, .098, .03, .0565, .0245, R0, PLASTER, top=.8); s.box(0, .005, .098, .03, .0165 if i == 2 else .021, .019, W, PLASTER, top=.86)
+        for j in range(4): x = -.07 + j * .046 + .012 * wear(j + i * 7); s.rock(x, -.012, .118, .009 + .006 * wear(j), .008, .008, 'a58458', PLASTER, 7, .25)
 for q in (-1, 1): s.box(q * .0235, -.05, .101, .021, .092, .029, W, PLASTER, top=.8)
 [s.rod((-.022, .0265 + j * .0022, .094 + j * .007), (.022, .0265 + j * .0022, .094 + j * .007), .0021, OAK, WOOD) for j in range(3)]; s.box(0, .031, .101, .034, .0052, .022, 'ba966a', PLASTER, top=.85); s.box(.0065, -.004, .112, .0125, .029, .0012, '4a3422', WOOD, yaw=.5)
 for x, z, w, d, h in ((-.052, -.04, .034, .042, .0175), (-.055, .014, .03, .034, .0145), (.05, -.05, .042, .03, .016), (.058, .0, .026, .042, .019), (.03, .036, .024, .022, .012)):
@@ -134,6 +134,7 @@ for x in (-.038, -.012, .014): s.lathe(x, -.014, -.036, [(.0068, 0), (.0046, .11
 for x, z in ((.058, -.028), (.058, .022)): s.cyl(x, -.014, z, .0205, .034, 'dcdcd4', METAL, 20); s.lathe(x, .02, z, [(.0205, 0), (.001, .0042)], 'c3c5c1', METAL, 20); s.lathe(x, .009, z, [(.0207, 0), (.0207, .0024)], 'c86a2a', METAL, 20); s.rod((x - .02, .002, z), (.027, .002, z * .5), .0016, 'b0703a', METAL, n=6)
 s.box(-.05, -.014, .042, .026, .022, .018, 'c9c6ba', FACADE)
 # ---- The house that keeps a people's gold
+s.v = [np.array(p) * .62 for p in s.v]
 s = new("National bank"); W, P = 'e3dccb', 'f2ecdf'
 s.box(0, -.03, 0, .098, .0325, .088, 'c2b9a6', STONE); [s.box(0, .0025 + i * .002, 0, .092 - i * .003, .002, .082 - i * .003, 'cfc6b4', STONE) for i in range(3)]
 s.box(0, .0085, -.006, .074, .031, .054, W, STONE); s.box(0, .0395, -.006, .079, .003, .059, P, STONE); s.box(0, .0425, -.006, .069, .0052, .049, W, STONE)

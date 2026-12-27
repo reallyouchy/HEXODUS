@@ -90,6 +90,20 @@ void vertex(){
 	world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 float lines(float v,float w){float f=fwidth(v);v=abs(fract(v)-.5);return smoothstep(.5-w-f,.5-w+f,v)*(1.-smoothstep(.25,.7,f));}
+// The nearest and next nearest of points strewn in space: the plates of a hide.
+vec2 scales(vec3 p){
+	p=mat3(vec3(.36,.48,-.8),vec3(-.8,.6,0.),vec3(.48,.64,.6))*p;
+	p+=.7*vec3(vnoise(p*.6),vnoise(p*.6+31.),vnoise(p*.6+67.));
+	vec3 c=floor(p),f=p-c,s=step(.5,f)*2.-1.;
+	vec2 d=vec2(9.);
+	for(int i=0;i<8;i++){
+		vec3 o=vec3(float(i&1),float((i>>1)&1),float((i>>2)&1))*s;
+		vec3 k=o+.12+.76*vec3(hash(c+o),hash(c+o+17.),hash(c+o+41.))-f;
+		float l=length(k);
+		if(l<d.x)d=vec2(l,d.x);else if(l<d.y)d.y=l;
+	}
+	return d;
+}
 void fragment(){
 	vec3 fresh=vec3(0.);
 	if(raising.w>=0.){
@@ -130,7 +144,7 @@ void fragment(){
 		col*=.88+.3*hash(vec3(floor(across*150.),floor(down),4.))*close;
 	}else if(code==3.){
 		float plank=(n.y>.72?local_pos.x:local_pos.y)*170.;
-		col*=1.-.34*lines(plank,.09)*close;
+		col*=1.-.34*lines(plank,.09)*close*(1.-min(other,1.));
 		col*=.88+.24*vnoise(vec3(local_pos.x*60.,local_pos.y*500.,local_pos.z*60.));
 	}else if(code==4.||code==5.){
 		// Windows are drawn, not modelled, so a skyline stays cheap.
@@ -195,6 +209,40 @@ void fragment(){
 		edge*=edge;
 		vec3 through=col*1.1+vec3(.05);
 		glow+=through*edge*.42*(1.-.8*night)+col*.05*(1.-night);
+		// Close to, hide shows its scales, plates their pits and sheen, fur its strands and cloth its weave.
+		float near=1.-smoothstep(.00016,.0008,px);
+		if(near>.02){
+			float h2=0.;
+			if(code==11.){
+				h2=vnoise(local_pos*vec3(2600.,520.,2600.))+.5*vnoise(local_pos*vec3(900.,260.,900.));
+				col*=mix(1.,.62+.5*h2,near);
+			}else if(code==15.){
+				vec2 w=q*5200.;
+				h2=.5+.4*sin(w.x)*sin(w.y);
+				col*=mix(1.,.86+.2*h2,near);
+			}else if(code==3.){
+				h2=vnoise(local_pos*vec3(1500.,240.,1500.))+.4*vnoise(local_pos*vec3(3600.,900.,3600.));
+				col*=mix(1.,.6+.5*h2,near);
+			}else if(code==6.){
+				h2=.5*vnoise(local_pos*900.)+.25*vnoise(local_pos*2600.);
+				col*=mix(1.,.86+.25*h2,near);
+				rough=mix(rough,.24+.2*h2,near);
+				glow+=(.5+.5*cos(6.283*(vec3(0.,.33,.67)+edge*1.1+blotch*.3)))*edge*.16*near;
+			}else if(code==0.||code==7.){
+				vec2 c=scales(local_pos*980.+seed*7.);
+				float pore=vnoise(local_pos*2600.);
+				float hide_=.2+.55*smoothstep(.35,.62,vnoise(local_pos*85.+3.));
+				h2=(smoothstep(.0,.3,c.y-c.x)-.35*c.x)*hide_*.8+.25*pore;
+				col*=mix(1.,(1.-.3*hide_*(1.-smoothstep(0.,.22,c.y-c.x)))*(.9+.2*pore),near);
+				rough=mix(rough,.68+.25*pore,near);
+			}
+			if(detail>.5){
+				vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX),e1=cross(dy,NORMAL),e2=cross(NORMAL,dx);
+				float det2=dot(dx,e1);
+				vec3 lean=sign(det2)*(dFdx(h2)*e1+dFdy(h2)*e2)*.00042*length(dx)/max(1e-9,length(dFdx(local_pos)));
+				NORMAL=normalize(abs(det2)*NORMAL-lean*min(1.,abs(det2)*.8/max(1e-14,length(lean)))*near);
+			}
+		}
 		// After dark the veins and spots are what is seen of it.
 		vec3 lamp=mix(col,col.gbr,.35)/max(.12,max(col.r,max(col.g,col.b)));
 		glow+=lamp*night*(.5*spot+.22*net+.2*edge)*(.7+.3*sin(TIME*1.3+seed*40.));

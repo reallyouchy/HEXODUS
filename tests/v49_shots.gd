@@ -40,6 +40,19 @@ func start(tech = 30, age = 4):
 	app.dbg_meet()
 	sim.refresh_vision(sim.p)
 	app.update_map(true)
+## The land with the fewest mountains and least forest round it, so that nothing stands before the camera.
+func open_ground():
+	var T = sim.world.tiles
+	var best = -1
+	var least = 999
+	for i in T.size():
+		if T[i].kind != "Plains" or T[i].bio in ["Forest", "Jungle", "Taiga", "Tundra"] or T[i].res or sim.city_at(i) or T[i].river >= 0 or absf(T[i].p.y) > 0.6: continue
+		var bad = 0
+		for j in sim.world.patch(i, 3): bad += 9 if T[j].kind in ["Mountains", "Volcano"] else int(T[j].water or T[j].bio in ["Forest", "Jungle", "Taiga"])
+		if bad < least:
+			least = bad
+			best = i
+	return best
 func run():
 	await start()
 	var p = sim.p
@@ -254,6 +267,8 @@ func run():
 		town.built.append_array(["City walls", "Market", "Bank", "National bank"])
 		for i in sim.territory(town): sim.world.tiles[i].improvement = ""
 		var dry = sim.world.tiles[town.at].adj.filter(func(i): return not sim.world.tiles[i].water and sim.world.tiles[i].kind in ["Plains", "Hills"])
+		dry.sort_custom(func(a, b): return sim.world.tiles[a].adj.filter(func(i): return sim.world.tiles[i].kind == "Mountains").size() < sim.world.tiles[b].adj.filter(func(i): return sim.world.tiles[i].kind == "Mountains").size())
+		var plain = open_ground()
 		for n in ([0, 1, 2] if on("eras") else [3, 4]):
 			p.age = [1, 4, 7, 10, 13][n]
 			town.wall = n
@@ -266,10 +281,28 @@ func run():
 			app.g.range_now = 2.3
 			app.g.fixed_hour = 0.42
 			await shot("era_%d" % n, 60)
-			app.g.focus(dry[1] if n > 2 else dry[0], true)
+			# Close views on open ground, clear of the mountains round the capital.
+			sim.world.tiles[plain].improvement = "Airport" if n == 4 else "Fort"
+			sim.world.tiles[plain].owner = 0
+			for at in sim.world.patch(plain, 4): p.seen[at] = true
+			app.update_map(true)
+			app.g.focus(plain, true)
 			app.g.distance = 1.5
 			app.g.range_now = 1.5
 			await shot("era_%d_near" % n, 60)
+	if on("reach"):
+		var spot = open_ground()
+		var u = sim.spawn(0, "Swordsmen", spot)
+		u.mp = 2
+		for at in sim.world.patch(spot, 6): p.seen[at] = true
+		sim.refresh_vision(p)
+		app.update_map(true)
+		app.focus_unit(u)
+		app.g.distance = 3.0
+		app.g.range_now = 3.0
+		app.update_map(true)
+		app.g.ribbons.select(sim.world.tiles[spot].adj[0])
+		await shot("reach", 60)
 	if on("stocks"):
 		p.tech = sim.lore.order.slice(0, 110)
 		p.age = 10

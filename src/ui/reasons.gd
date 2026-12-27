@@ -35,7 +35,7 @@ static func growth(sim, c):
 static func health(sim, c):
  var f = sim.players[c.owner]
  var has = func(k): return int(k in c.built)
- var rows = [["Every settlement", 58], ["River or coast", 10 * int(sim.world.tiles[c.at].river >= 0 or sim.shore(c) >= 0)],
+ var rows = [["Every settlement", 58], ["River or coast", 10 * int(sim.world.tiles[c.at].river >= 0 or sim.world.riverside(sim.world.tiles[c.at]) or sim.shore(c) >= 0)],
   ["Medical and engineering discoveries", 7 * ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetic Engineering"].filter(func(k): return sim.has(k, f)).size()],
   ["Government and policies", sim.rule_bonus(f, "health")], ["Religion", sim.Faiths.local(sim, c, "health")], ["Governor and gifts", sim.Governors.sum(sim, c, "health")],
   ["Peaceful plazas", 9 * int(sim.Clans.granted(sim, f, "Peaceful plazas"))], ["Siege", -12 * int(sim.Siege.besieged(sim, c))],
@@ -73,6 +73,7 @@ static func water(sim, c):
  if t.river >= 0: return "The city stands on a river"
  if t.get("oasis", false): return "The city stands at an oasis"
  if t.adj.any(func(i): return sim.world.tiles[i].kind == "Lake"): return "A lake lies beside the city"
+ if sim.world.riverside(t): return "A great river runs beside the city"
  if sim.Life.spring(sim, c): return "A river rises beside the city"
  if sim.Life.fresh(sim, c): return "A water main brings it from another city"
  return "No river, lake or oasis beside the city"

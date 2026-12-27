@@ -604,6 +604,7 @@ func _draw():
   var here = game.city_at(hovered)
   if here: caption = here.name + "   ·   " + caption
   if t.river >= 0: caption += "   ·   " + ("Navigable river" if t.get("navigable", false) else "River")
+  elif game.world.riverside(t): caption += "   ·   Fresh water"
   if t.get("floodplain", false): caption += "   ·   Floodplain"
   if t.get("canyon", false): caption += "   ·   Canyon"
   if t.get("falls", false): caption += "   ·   Falls"

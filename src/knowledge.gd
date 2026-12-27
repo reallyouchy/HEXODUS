@@ -176,7 +176,7 @@ var gates = {}
 ## The first age this people has not finished.
 func unfinished(f):
  var known = gates.get(f.id)
- if known and known[0] == f.tech.size() and known[1] == f.tech.back(): return known[2]
+ if known and known[0] == f.tech.size() and known[1] == (f.tech.back() if f.tech else null): return known[2]
  var left = {}
  for name in order: if name not in f.tech: left[nodes[name].age] = true
  var first = 0

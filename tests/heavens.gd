@@ -66,10 +66,10 @@ func run():
 	p.policies = []
 	p.gov = ""
 	var before = H.makes(sim, p, at, "prod")
-	p.gov = "Commonwealth"
-	check(H.makes(sim, p, at, "prod") == before + 15, "government reaches worlds")
+	p.gov = "Fascism"
+	check(H.makes(sim, p, at, "prod") == before + 10, "government reaches worlds")
 	p.policies = ["Machine planning", "Oxygen rights", "The common dream"]
-	check(H.makes(sim, p, at, "prod") == before + 23, "policies too")
+	check(H.makes(sim, p, at, "prod") == before + 18, "policies too")
 	sim.Townships.folk(p)[at].n = 1.0
 	check(H.makes(sim, p, at, "prod") == before, "not in a camp")
 	sim.Townships.folk(p)[at].n = 9.0

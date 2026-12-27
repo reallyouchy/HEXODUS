@@ -55,7 +55,7 @@ func run():
 	var pit=sim.world.patch(c.at,3).filter(func(i):return tiles[i].owner==0 and not tiles[i].water and i!=c.at and i!=d.at)[0]
 	for k in sim.UNITS:
 		var spec=sim.UNITS[k]
-		tiles[pit].improvement="Missile silo"
+		tiles[pit].improvement="Airport" if spec[7]=="Air" else "Missile silo"
 		if k=="Atomic bomb":sim.spawn(0,"Bomber",c.at)
 		if spec[0]!="Never" and spec[0]!="":check(spec[0] in sim.lore.order,k+": unknown technology "+spec[0])
 		for m in sim.bill(k):check(m in p.stock,k+": unknown material "+m)

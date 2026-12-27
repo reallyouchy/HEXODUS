@@ -43,7 +43,7 @@ func ring(area, key):
  if area.size() < 2: return
  fence = MeshInstance3D.new()
  # A little inside its tiles, clear of any border that runs along them.
- fence.mesh = enclose(area, 0.2, 0.13)
+ fence.mesh = enclose(area, 0.32, 0.13)
  fence.cast_shadow = 0
  var light = ShaderMaterial.new()
  light.shader = preload("res://art/reach.gdshader")
@@ -294,7 +294,7 @@ func select(id):
  if chosen: chosen.queue_free()
  chosen = null
  if id < 0: return
- chosen = curtain({id: true}, preload("res://art/reach.gdshader"), Color("ffc53d"), 0.2, 0.05)
+ chosen = curtain({id: true}, preload("res://art/reach.gdshader"), Color("ffc53d"), 0.32, 0.05)
  for m in [chosen.material_override, chosen.material_override.next_pass]:
   m.set_shader_parameter("born", 1.0)
   m.set_shader_parameter("glow", 1.0)
@@ -353,7 +353,7 @@ func enclose(area, height = 0.2, inset = 0.0):
    var soft = line.duplicate()
    for j in n: soft[j] = (line[j - 1] + line[j] * 2.0 + line[(j + 1) % n]) * 0.25
    line = soft
-  # The curtain leans inland, so that it still has some breadth when it is seen from straight above.
+  # The curtain stands straight up. The least lean inland keeps its foot in sight from straight above.
   var turn = 0.0
   for j in range(0, n, CUTS): turn += signf(line[j].cross(line[(j + 1) % n] - line[j]).dot(w.tiles[loop[j][1]].p - line[j]))
   turn = 1.0 if turn >= 0.0 else -1.0
@@ -364,7 +364,7 @@ func enclose(area, height = 0.2, inset = 0.0):
    var v = line[j].normalized()
    var h = g.R + tops[j] + 0.012 * size
    var side = v.cross(line[(j + 1) % n] - line[j - 1]).normalized() * turn
-   row.append([v * h, (v + side * 0.16 * w.spacing).normalized() * (h + height * size)])
+   row.append([v * h, (v + side * 0.02 * w.spacing).normalized() * (h + height * size)])
   for j in n:
    if not g.title and not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
    var a = row[j]

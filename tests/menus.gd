@@ -104,6 +104,7 @@ func run():
 	expect(not todo("Choose government") and p.gov == "Oligarchy", "keeping it ends the question")
 	# A change of government leads to the map, where a click names the capital.
 	p.gov_offer = ["Monarchy"]
+	if "Stirrup" not in p.tech: p.tech.append("Stirrup")
 	app.set_gov("Monarchy")
 	expect(p.gov == "Monarchy" and app.modal == "" and app.seating is String, "the map asks for a capital")
 	await shot("2_choose_capital", 90)

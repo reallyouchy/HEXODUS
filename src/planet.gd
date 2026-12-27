@@ -3770,12 +3770,16 @@ func local_island(v, d):
  var edge = detail.get_noise_3dv(v * 3.6)
  return (1.0 - smoothstep(0.34, 0.5, d)) * (0.046 * edge + 0.035 - 0.087 * smoothstep(0.19, 0.44, d + 0.14 * edge))
 
+## Land beside a navigable river, close enough to draw on it.
+func riverside(t): return not t.water and t.river < 0 and t.adj.any(func(j): return tiles[j].get("navigable", false) and not tiles[j].water)
+
 func tile_food(t):
  var food = 1 if t.bio in ["Desert", "Ice", "Tundra", "Deep ocean", "Abyss", "Sea ice"] else 2
  if t.kind in ["Mountains", "Volcano"]: return 0
  if t.kind == "Hills" or t.bio in ["Jungle", "Taiga"]: food = 1
  if t.res in ANIMALS + PLANTS + ["Fish"]: food += 1
  if t.river >= 0: food += 2
+ elif riverside(t): food += 1
  if t.get("floodplain", false): food += 1
  if t.get("oasis", false): food += 2
  if t.get("soil", 0.0) > 0.7: food += 1

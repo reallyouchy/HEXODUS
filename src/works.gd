@@ -307,7 +307,7 @@ static func near(sim, id, what):
   "quay": return t.get("navigable", false) or t.adj.any(func(j): return w.tiles[j].get("navigable", false))
   "river": return t.river >= 0 or t.adj.any(func(j): return w.tiles[j].river == id)
   "bank": return near(sim, id, "river") or t.adj.any(func(j): return w.tiles[j].river >= 0)
-  "fresh": return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(j): return w.tiles[j].river == id or w.tiles[j].kind == "Lake")
+  "fresh": return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(j): return w.tiles[j].river == id or w.tiles[j].kind == "Lake") or w.riverside(t)
   "mountain": return t.adj.any(func(j): return w.tiles[j].kind == "Mountains")
   "hill": return t.kind == "Hills" or t.adj.any(func(j): return w.tiles[j].kind == "Hills")
   "volcano": return t.get("volcanic", false) or t.adj.any(func(j): return w.tiles[j].kind == "Volcano")

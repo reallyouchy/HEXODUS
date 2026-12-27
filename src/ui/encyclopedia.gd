@@ -74,7 +74,7 @@ static func book(app):
 Each people can do this once." if k in sim.Projects.ONCE else "
 A city can do this again and again."), "", ["mesh", k])
  # Land
- for k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: add.call(3, "Terrain", k, [], {"Plains": "Easy to cross and to build on.", "Hills": "Slower to climb. Troops here defend better.", "Mountains": "Impassable to armies on foot. Mines and steep wonders can use the slopes.", "Volcano": "Impassable. It may erupt, burn what stands near and leave rich soil.", "River": "Fresh water for farms and mills. Great rivers carry ships."}[k], Lore.LAND[k], ["pic", land(k)])
+ for k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: add.call(3, "Terrain", k, [], {"Plains": "Easy to cross and to build on.", "Hills": "Slower to climb. Troops here defend better.", "Mountains": "Impassable to armies on foot. Mines and steep wonders can use the slopes.", "Volcano": "Impassable. It may erupt, burn what stands near and leave rich soil.", "River": "Fresh water for farms and mills. Navigable rivers carry ships, and give fresh water and more food to every tile beside them."}[k], Lore.LAND[k], ["pic", land(k)])
  for k in Lore.LAND:
   if k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: continue
   var wild = sim.Wildlife.KINDS.keys().filter(func(a): return k in sim.Wildlife.KINDS[a][7])
@@ -104,6 +104,7 @@ A city can do this again and again."), "", ["mesh", k])
   if e[0] == "Animal": sort = "Luxuries from animals" if e[7] else ("Sea food" if e[6] == "Fishing boats" else "Herds and food animals")
   elif e[0] == "Plant": sort = "Cash crops" if e[7] else "Food crops"
   elif e[7]: sort = "Gems and luxuries"
+  if k == "Horses": sort = "Materials"
   var facts = [["Kind", "Luxury   ·   never spent, gladdens cities and enriches trade" if e[7] else ("Food" if e[0] != "Material" and k != "Horses" else "Quantity resource   ·   kept in each city's stores")], ["Worked by", e[6]]]
   if got: facts.append(["Yield", ", ".join(got)])
   var used = sim.UNITS.keys().filter(func(u): return str(sim.UNITS[u][5]) == k)

@@ -316,7 +316,7 @@ static func guard(f, post): return 80.0 + 0.4 * post.hp if post.has("star") else
 
 ## A blow against a small power: [damage dealt, damage taken].
 static func brunt(sim, u, post):
- var might = maxf(1.0, sim.power(u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
+ var might = maxf(1.0, sim.power(u) * sim.Warfare.footing(sim, u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
  var wall = guard(sim.players[u.owner], post)
  var close = sim.world.near(u.at, post.at) < 1.5 and sim.Warfare.exposed(sim, u)
  return [clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100), clampi(roundi(30.0 * wall / might), 5, 55) if close else 0]

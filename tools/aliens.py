@@ -7,13 +7,14 @@ the second colour and blue for belly, horn or bark. src/aliens.gd turns them int
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
+from living import *
 S = []
 def ch(a, b=0, c=0):
     """Shares of the three colours, as light."""
     x = np.array([a, b, c], float); return np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 A, B, C = ch(1), ch(0, 1), ch(0, 0, 1)
 DARK, AD, BD, CD, INK, AC, AB, SHINE = ch(.16, 0, .05), ch(.5), ch(0, .5), ch(0, 0, .5), ch(.02, 0, .02), ch(.45, 0, .55), ch(.5, .5), ch(0, .2, 1)
-def make(name, seed=1): s = Shape(name, seed); S.append(s); return s
+def make(name, seed=1): s = Living(name, seed); S.append(s); return s
 
 def paint(s, start, how):
     for i in range(start, len(s.v)): s.c[i] = np.clip(how(s.v[i], s.n[i], s.c[i]), 0, 1)
@@ -29,7 +30,14 @@ def coat(kind, k=9., y0=0., strength=1.):
         c = c * (1 - m) + BD * m; return c * (1 - low) + AC * low * .9
     return f
 def eye(s, x, y, z, r, col=B, slit=True):
-    s.blob(x, y, z, r, INK, METAL, 1, 8); s.blob(x * 1.0 + (r * .32 if x > 0 else -r * .32 if x < 0 else 0), y + r * .1, z + r * .42, r * .72, col, GLOW, 1, 7)
+    """A wet ball, a lit iris, a slit and a lid of skin over the brow."""
+    if not SPEED[0]: s.blob(x, y, z, r, INK, METAL, 1, 8); return
+    side = .32 if x > 0 else -.32 if x < 0 else 0; big = r > .02
+    s.blob(x, y, z, r, INK, METAL, 1, 12)
+    s.blob(x + r * side, y + r * .1, z + r * .42, r * .72, col, GLOW, 1, 12)
+    if slit: d = np.array((side, .1, .9)); d /= np.linalg.norm(d); o = np.array((x, y, z)) + d * r * 1.0; Shape.loft(s, [o - (0, r * .44, 0), o + d * r * .08, o + (0, r * .5, 0)], [r * .04, (r * .15, r * .13), r * .04], INK, METAL, 7, fine=3)
+    if big: 
+        with s.push(x - side * r * .1, y + r * .04, z - r * .1, side * .9, 1, -.5): Shape.lathe(s, 0, 0, 0, [(r * 1.24, r * .1), (r * 1.3, r * .22), (r * 1.2, r * .5), (r * .9, r * .9), (r * .45, r * 1.16), (.0001, r * 1.24)], AD, PLAIN, 16)
 def legs(s, rows, y, reach, r, foot=A, knee=.55, up=.0, code=FUR, claws=3, back=0.):
     """Pairs of legs. rows: (z, x at the hip). The knee stands out by `reach`, higher than the hip when `up` is above 0."""
     for i, (z, x) in enumerate(rows):
@@ -41,6 +49,7 @@ def legs(s, rows, y, reach, r, foot=A, knee=.55, up=.0, code=FUR, claws=3, back=
 def tail(s, pts, radii, y, cols=None, code=FUR, n=10): s.moving(TAIL, y, 0); s.loft(pts, radii, A, code, n, fine=3, cols=cols); s.still()
 
 # ---- beasts
+pace(.35)
 
 # A three-legged browser: no neck, a long trunk in its place, four eyes in a ring and fans that breathe along the back.
 s = make("Stilt"); i = len(s.v)
@@ -184,7 +193,7 @@ s.loft([(0, 1.66, .24), (0, 1.67, .42), (0, 1.62, .58)], [(.12, .1), (.13, .1), 
 for q in (-1, 1): s.loft([(q * .06, 1.72, .36), (q * .16, 1.9, .42), (q * .2, 2.02, .5)], [.026, .018, .02], AC, PLAIN, 6, fine=3); eye(s, q * .2, 2.04, .51, .045)
 for k in range(9): f = k / 8; y = .74 + f * .82; z = -.26 + .3 * f * f; s.loft([(0, y, z + .06), (0, y + .06, z - .1), (0, y + .02, z - .24 + .05 * f)], [(.014, .06), (.012, .07), (.003, .015)], B, PLAIN, 6, fine=2, cols=[AB, B, B])
 s.still()
-beasts = len(S)
+beasts = len(S); pace(1)
 
 # ---- peoples, each about one unit tall. Red is skin, green what they wear, blue bone, horn and metal.
 def hand(s, p, r, n=3, col=A, d=(0, -1, .3)):
@@ -194,7 +203,7 @@ def arm(s, q, p, r, n=3, cols=None, code=PLAIN):
     v = [np.array((q * a, b, c)) for a, b, c in p]; s.loft(v, [r * (1.25 - .55 * i / (len(v) - 1)) for i in range(len(v))], A, code, 9, fine=3, cols=cols); hand(s, v[-1], r * .8, n, d=v[-1] - v[-2] + np.array((0, -.02, .02)))
 def robe(s, prof, col=B, folds=11, sz=.8, trim=True, n=33):
     """Cloth that hangs in folds."""
-    i = len(s.v); s.lathe(0, 0, 0, prof, col, PLAIN, n, sz=sz, jitter=.01); top = max(h for _, h in prof); low = min(h for _, h in prof)
+    i = len(s.v); s.lathe(0, 0, 0, prof, col, PLASTER, n, sz=sz, jitter=.01); top = max(h for _, h in prof); low = min(h for _, h in prof)
     for j in range(i, len(s.v)):
         p = s.v[j]; a = np.arctan2(p[0], p[2]); k = (top - p[1]) / (top - low); w = sin(a * folds) * k; s.v[j] = p * (1 + .055 * w, 1, 1 + .055 * w); s.c[j] = s.c[j] * (1 - .16 * max(0, -w) * 1.6)
     if trim: r = prof[0][0] if prof[0][1] == low else prof[-1][0]; s.lathe(0, 0, 0, [(r * 1.0, low), (r * 1.05, low + .012), (r * .99, low + .03)], C, METAL, n, sz=sz)
@@ -218,7 +227,7 @@ for q in (-1, 1):
     s.loft([(q * .07, .68, -.04), (q * .2, .84, -.1), (q * .3, .74, -.13)], [.024, .02, .012], A, FUR, 8, fine=3)
     for k in range(11): f = k / 10; b = np.array((q * (.1 + .2 * f), .72 + .1 * sin(f * 2.6), -.08 - .05 * f)); e = np.array((q * (.13 + .22 * f), .2 + .14 * f, -.15 - .02 * f)); s.loft([b, (b + e) / 2 + (q * .02, 0, -.03), e], [(.014, .005), (.026, .005), (.006, .002)], A, FUR, 6, fine=2, up=(0, 0, 1), cols=[A, AB if k % 2 else A, B])
 i = len(s.v); s.loft([(0, .38, -.03), (0, .46, 0), (0, .58, .025), (0, .69, .0), (0, .78, .0)], [(.05, .05), (.08, .075), (.09, .09), (.06, .06), (.032, .034)], A, FUR, 16, fine=4); paint(s, i, coat('spots', 40, .5, .5))
-s.lathe(0, 0, 0, [(.1, .35), (.092, .44), (.083, .5)], B, PLAIN, 20, sz=.95); collar(s, .725, .058, .04, 1)
+s.lathe(0, 0, 0, [(.1, .35), (.092, .44), (.083, .5)], B, PLASTER, 20, sz=.95); collar(s, .725, .058, .04, 1)
 for q in (-1, 1): arm(s, q, [(.075, .66, .03), (.12, .55, .08), (.06, .5, .16)], .016, 3)
 s.loft([(0, .8, -.05), (0, .84, .0), (0, .84, .05), (0, .815, .09), (0, .77, .155)], [(.03, .03), (.055, .055), (.05, .045), (.022, .024), (.004, .005)], A, FUR, 14, fine=4, cols=[A, A, A, C, C])
 for q in (-1, 1): eye(s, q * .046, .855, .045, .019)
@@ -229,7 +238,7 @@ for k in range(8):
     a = tau * (k + .5) / 8; o = np.array((sin(a), 0, cos(a))); w = np.array((cos(a), 0, -sin(a))) * .05 * (-1) ** k
     s.loft([o * .05 + (0, .4, 0), o * .13 + (0, .27, 0), o * .16 + w + (0, .1, 0), o * .24 + w * 2 + (0, .025, 0), o * .32 + w + (0, .02, 0), o * .33 - w * .5 + (0, .045, 0)], [.055, .044, .032, .022, .013, .004], A, PLAIN, 10, fine=4, cols=[A, A, AB, A, AB, B])
     for j in range(5): f = j / 4; s.blob(*(o * (.17 + .13 * f) + w * (1 + f * .6) + (0, .075 - .05 * f, 0) + o * .024), .009 - .001 * j, C, PLAIN, .6, 6)
-s.lathe(0, 0, 0, [(.13, .3), (.115, .4), (.09, .5), (.075, .56)], B, PLAIN, 24, sz=.95); collar(s, .56, .07, .04, 1)
+s.lathe(0, 0, 0, [(.13, .3), (.115, .4), (.09, .5), (.075, .56)], B, PLASTER, 24, sz=.95); collar(s, .56, .07, .04, 1)
 i = len(s.v); s.loft([(0, .52, .02), (0, .6, .035), (0, .7, .02), (0, .82, -.04), (0, .93, -.12), (0, .97, -.2)], [(.07, .06), (.1, .085), (.115, .1), (.12, .115), (.08, .08), (.01, .01)], A, PLAIN, 20, fine=4); paint(s, i, coat('spots', 34, .6))
 for q in (-1, 1):
     eye(s, q * .088, .68, .075, .032); s.loft([(q * .1, .8, -.05), (q * .19, .84, -.1), (q * .23, .8, -.17)], [(.04, .008), (.05, .006), (.01, .002)], B, PLAIN, 8, fine=3); arm(s, q, [(.08, .5, .03), (.19, .46, .07), (.2, .38, .16), (.14, .4, .22)], .018, 2)
@@ -252,7 +261,7 @@ for q in (-1, 1):
     for t in (-1, 0, 1): s.loft([(q * .1 + t * .024, .018, .08), (q * .1 + t * .036, .004, .125)], [.012, .002], C, METAL, 5)
 i = len(s.v); s.loft([(0, .48, -.06), (0, .34, -.18), (0, .16, -.3), (0, .06, -.44), (0, .05, -.58)], [.085, .065, .045, .028, .006], A, PLAIN, 14, fine=4); s.loft([(0, .4, -.02), (0, .5, 0), (0, .62, .01), (0, .72, .0), (0, .8, .03)], [(.09, .08), (.115, .1), (.125, .1), (.09, .08), (.055, .055)], A, PLAIN, 18, fine=4); paint(s, i, coat('bands', 30))
 for k in range(12): f = k / 11; p = [(0, .8, -.035), (0, .7, -.085), (0, .58, -.1), (0, .47, -.13), (0, .34, -.235), (0, .2, -.32), (0, .1, -.42)]; t = f * 5.99; a, b = np.array(p[int(t)]), np.array(p[int(t) + 1]); c = a + (b - a) * (t % 1); h = .05 * sin(pi * (k + 2) / 14); s.loft([c, c + (0, h * .5, -h)], [(.007, .02), .002], B, METAL, 5)
-s.lathe(0, 0, 0, [(.15, .28), (.135, .4), (.125, .5)], B, PLAIN, 24, sz=.85); s.lathe(0, 0, 0, [(.13, .475), (.136, .49), (.13, .51)], C, METAL, 24, sz=.86); s.loft([(-.1, .73, .05), (0, .6, .115), (.11, .5, .07)], [(.022, .006)] * 3, B, PLAIN, 6, fine=3); collar(s, .755, .085, .04, .9, 7)
+s.lathe(0, 0, 0, [(.15, .28), (.135, .4), (.125, .5)], B, PLASTER, 24, sz=.85); s.lathe(0, 0, 0, [(.13, .475), (.136, .49), (.13, .51)], C, METAL, 24, sz=.86); s.loft([(-.1, .73, .05), (0, .6, .115), (.11, .5, .07)], [(.022, .006)] * 3, B, PLAIN, 6, fine=3); collar(s, .755, .085, .04, .9, 7)
 for q in (-1, 1): arm(s, q, [(.11, .7, 0), (.19, .56, .0), (.17, .45, .11)], .034, 3)
 i = len(s.v); s.loft([(0, .84, -.06), (0, .88, .0), (0, .865, .08), (0, .835, .15), (0, .82, .185)], [(.04, .035), (.075, .06), (.055, .045), (.04, .03), (.015, .012)], A, PLAIN, 16, fine=4); paint(s, i, coat('back', 5, 0, .7)); s.loft([(0, .81, .02), (0, .8, .1), (0, .805, .17)], [(.05, .02), (.04, .016), (.018, .008)], AC, PLAIN, 10, fine=3)
 for q in (-1, 1): eye(s, q * .06, .895, .045, .018); s.loft([(q * .045, .925, .0), (q * .075, .965, -.05), (q * .07, .97, -.11)], [.016, .011, .002], C, METAL, 7, fine=3)
@@ -263,11 +272,11 @@ s.lathe(0, 0, 0, [(.02, .66), (.12, .665), (.235, .69), (.255, .71), (.235, .77)
 for k in range(30): a = tau * k / 30; o = np.array((sin(a), 0, cos(a))); s.loft([o * .07 + (0, .655, 0), o * .15 + (0, .662, 0), o * .235 + (0, .69, 0)], [(.003, .02), (.003, .022), (.002, .006)], C, PLAIN, 5, fine=2)
 for k in range(22): a = k * 2.4; f = ((k + .5) / 22) ** .5; q = .215 * f; s.blob(sin(a) * q, .705 + .185 * (1 - f ** 2.6), cos(a) * q, .012 + .016 * r.random(), B, GLOW if k % 4 == 0 else PLAIN, .55, 8)
 for y, q, a in ((.24, .15, 1.9), (.33, .13, -1.7), (.14, .16, 3.3)): s.lathe(sin(a) * .07, y, cos(a) * .07, [(.01, -.01), (q * .6, 0), (q * .55, .02), (.001, .04)], AB, PLAIN, 14)
-s.lathe(0, 0, 0, [(.115, .3), (.1, .4), (.088, .5)], B, PLAIN, 22); collar(s, .55, .078, .035, 1, 9)
+s.lathe(0, 0, 0, [(.115, .3), (.1, .4), (.088, .5)], B, PLASTER, 22); collar(s, .55, .078, .035, 1, 9)
 for q in (-1, 1): arm(s, q, [(.07, .47, .02), (.17, .4, .05), (.18, .28, .13)], .022, 4); eye(s, q * .036, .605, .068, .017)
 eye(s, 0, .642, .062, .012); s.rod((-.018, .565, .078), (.018, .565, .078), .005, INK, PLAIN)
 
-s = make("Folk Crystalline"); r = s.rng
+s = make("Folk Crystalline"); r = s.rng; s.hard = True
 def shard(p, d, L, w, col, code=METAL):
     p, d = np.array(p, float), np.array(d, float); d /= np.linalg.norm(d); s.loft([p, p + d * L * .1, p + d * L * .78, p + d * L], [w * .7, w, w * .82, w * .04], A, code, 6, smooth=False, cols=[AD, A, col, C], jitter=.12)
 for k in range(8): a = tau * k / 8; shard((sin(a) * .05, .0, cos(a) * .05), (sin(a) * .9, 1.0, cos(a) * .9), r.uniform(.18, .27), .034, AB)
@@ -288,10 +297,10 @@ for q in (-1, 1):
     arm(s, q, [(.19, .74, -.01), (.3, .56, .0), (.27, .36, .1)], .058, 3, code=ROCK)
     for k in range(4): s.loft([(q * (.12 + .035 * k), .8 - .012 * k, -.03), (q * (.19 + .04 * k), .86 - .035 * k, -.04)], [(.045, .02), (.012, .004)], C, METAL, 7, up=(0, 0, 1))
     arm(s, q, [(.15, .56, .08), (.18, .45, .17), (.09, .42, .23)], .03, 3, code=ROCK)
-s.lathe(0, 0, 0, [(.2, .2), (.19, .34), (.172, .47)], B, PLAIN, 28, sz=.88); s.lathe(0, 0, 0, [(.178, .45), (.186, .475), (.178, .5)], C, METAL, 28, sz=.88); s.blob(0, .475, .165, .032, B, GLOW, 1, 10); s.loft([(-.17, .78, .03), (-.02, .63, .15), (.16, .5, .12)], [(.034, .008)] * 3, B, PLAIN, 6, fine=3)
+s.lathe(0, 0, 0, [(.2, .2), (.19, .34), (.172, .47)], B, PLASTER, 28, sz=.88); s.lathe(0, 0, 0, [(.178, .45), (.186, .475), (.178, .5)], C, METAL, 28, sz=.88); s.blob(0, .475, .165, .032, B, GLOW, 1, 10); s.loft([(-.17, .78, .03), (-.02, .63, .15), (.16, .5, .12)], [(.034, .008)] * 3, B, PLAIN, 6, fine=3)
 i = len(s.v); s.loft([(0, .8, .02), (0, .86, .045), (0, .91, .03), (0, .945, -.01)], [(.06, .06), (.082, .078), (.075, .072), (.02, .02)], A, ROCK, 16, fine=4); s.loft([(-.07, .895, .085), (0, .915, .108), (.07, .895, .085)], [.017, .021, .017], AD, ROCK, 8, fine=2); s.loft([(-.05, .835, .1), (0, .825, .125), (.05, .835, .1)], [.018, .022, .018], A, ROCK, 8, fine=2)
 for q in (-1, 1): eye(s, q * .036, .876, .106, .015); s.loft([(q * .035, .83, .115), (q * .045, .87, .15)], [.011, .002], C, METAL, 6); s.loft([(q * .07, .9, .0), (q * .13, .93, .02), (q * .15, 1.0, .05)], [.024, .018, .003], C, METAL, 8, fine=3)
-folk = len(S)
+folk = len(S); pace(0)
 
 # ---- plants. Red is leaf, green blossom or fruit, blue bark.
 def trunk(s, p, r, n=7, cols=None): s.loft(p, r, C, WOOD, n, fine=2, cols=cols)
@@ -361,11 +370,11 @@ for k in range(17): a = k * 2.4; q = .085 * k ** .5; h = .62 - .02 * k; x, z = s
 
 K = {}
 if __name__ == '__main__':
+    if '--fast' not in sys.argv: shade(os.path.abspath(__file__), S[:folk]); bake(S[folk:], 10)
     for i, s in enumerate(S):
         v = np.array(s.v); h = v[:, 1].max()
         # Beasts and peoples shrink to the size of a map figure, so that fur and grain keep the scale they have at home.
         k = 1.0 if i >= folk else (.06 if i >= beasts else .06 * {"Bearer": 1.5, "Tuft": .8}.get(s.name, 1) / max(h, 1.))
         s.v = [p * k for p in v]; s.u2 = [(a * k, b * k if u[1] == HEAD else b) for (a, b), u in zip(s.u2, s.u)]
     print({s.name: s.tris() for s in S}, sum(s.tris() for s in S))
-    if '--fast' not in sys.argv: bake(S, 10)
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/aliens.glb"), S)

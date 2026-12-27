@@ -38,6 +38,22 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.49.0
+
+- **Governments**: every era has three, one for each way to rule: by one, by a few and by all. From chiefdom, council of elders and egalitarian band to technocracy, corporatocracy and digital democracy. Policies leave after every other era.
+- **Knowledge tree**: click a far discovery and the way there is queued. The eras have clear edges.
+- **War**: the box at the bottom shows both sides only while you point at a target, with base strength and every effect under the bars. Land troops in boats fight at half strength, and ranged and siege troops cannot attack until they land. A short entrance plays when a war begins, and a first meeting takes you to the ruler.
+- **Colours**: every people has two. City states are black with a colour of their own, barbarians red and black. Choose colours, add or remove peoples under Players.
+- **Roads**: paths, stone roads, paved roads and highways lie on the ground, each an upgrade of the last.
+- **Cities**: trade tiles with your neighbouring cities when their land touches, except the ring round each centre. Walls and forts have a look for each era.
+- **Navigable rivers** give fresh water and more food to every tile beside them.
+- **Airports** are infrastructure now, and aircraft need one on their city's land.
+- **Banks** hold a set amount and tell you when they are full. They lend, and debt cuts your income. The National bank comes with Fiat Currency, and there are banks for each scale of space.
+- **Stock market**: companies grow from real industry, pay dividends, and fall with war and crashes.
+- **Disasters** last and travel. Hurricanes are born at sea, blizzards, dust storms, tornadoes and locusts cross the land, floods stand for a turn, ash and burnt ground fade, and plague follows people and trade.
+- **Road to space**: a satellite shows the whole globe, the Moon landing the solar system, and the Orbital station opens work in space. Stations build what belongs to their scale, and craft of each age reach as far as that age. Every space age has a whole army.
+- **Other worlds**: settlements on rock, ice and gas change with all fifteen ages. The peoples and animals of other stars have smoother bodies, real eyes, scales, fur, plates and woven cloth.
+
 ## New in 0.48.0
 
 - **Settling lens.** It is one of the lenses of the small map now, so you can look at it whenever you like. Settlers in hand still show it by themselves; hunter-gatherers no longer do. Point at a tile to read why nobody can settle there.
