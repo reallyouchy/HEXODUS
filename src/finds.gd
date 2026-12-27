@@ -7,7 +7,7 @@ const FINDS = {
 "Derelict ship": [{"ship": 1}, "station", "An old warship, dark but whole. Your crew brings it back to life"],
 "Silent archive": [{"study": 60}, "library", "Shelves of light in an empty station. Your scholars copy all they can"],
 "Frozen seeds": [{"growth": 4}, "tree", "A vault of seeds from a world that is gone. Every city gains food"],
-"Battlefield": [{"Aluminium": 6}, "helmet", "Wrecks of a war nobody remembers. The parts still fit"],
+"Battlefield": [{"Components": 6}, "helmet", "Wrecks of a war nobody remembers. The parts still fit"],
 "Refugees": [{"folk": 1}, "settler", "People adrift for three generations. They ask for a home"],
 "Star charts": [{"survey": 1}, "compass", "A pilot's charts of every place nearby"],
 "Treasure fleet": [{"Gold": 60}, "market", "Holds full of coin that somebody never came back for"],

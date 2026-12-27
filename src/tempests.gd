@@ -8,7 +8,7 @@ const KINDS = {
 "Dust storm": ["planetary", ["Terrestrial"], 2, 5, 0.02, 0, 0, true, {}, "windmill", "e0b070", "Dust hides the sun, and nothing works until it settles"],
 "Moonquake": ["planetary", ["Moon", "Ice giant", "Dwarf"], 1, 1, 0.12, 0, 1, false, {"Uranium": 4}, "peak", "c9c0b0", "The ground rings like a bell. New seams lie open"],
 "Great storm": ["planetary", ["Gas giant", "Ice giant"], 2, 6, 0.05, 12, 0, true, {"Helium-3": 6}, "surf", "ffd0a0", "A storm wider than the home world, stirring gas from the deep"],
-"Debris cascade": ["planetary", ["Home", "Belt"], 2, 4, 0.0, 14, 0, false, {"Aluminium": 2}, "station", "d0dce8", "Wreckage strikes wreckage until the whole orbit is full of knives"],
+"Debris cascade": ["planetary", ["Home", "Belt"], 2, 4, 0.0, 14, 0, false, {"Components": 2}, "station", "d0dce8", "Wreckage strikes wreckage until the whole orbit is full of knives"],
 "Comet strike": ["planetary", ["Terrestrial", "Gas giant", "Moon"], 6, 1, 0.35, 45, 2, false, {"growth": 3, "Helium-3": 4}, "spacewalk", "a0e0ff", "Ten billion tons of ice, seen from far off. It brings water with it"],
 "Ion storm": ["stellar", ["Star", "Binary", "Nebula", "Star cluster"], 1, 6, 0.0, 10, 0, true, {"Energy": 12}, "bolt", "80b0ff", "Charged gas blinds every ship. None can set out until it has passed"],
 "Gamma burst": ["stellar", ["Star", "Binary", "Star cluster"], 2, 1, 0.3, 35, 1, false, {}, "sunwheel", "ff80d0", "A star dies far away with its pole turned this way"],

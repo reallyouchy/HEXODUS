@@ -885,6 +885,8 @@ func generate(s, settings = {}):
 ## Half of all deposits are taken away, so each one matters more. What lies round a starting place is kept, and
 ## the rest are thinned evenly over the world.
 func thin_resources(starts):
+ # A navigable river is water to stand on. Nothing that grows on land or lies under it can be worked there.
+ for t in tiles: if t.get("navigable", false) and not t.water: t.res = ""
  var near = {}
  for id in starts: for j in rings(id, 2): near[j] = true
  var all = []
@@ -911,6 +913,15 @@ func thin_resources(starts):
    if j in starts or t.res or t.water or t.kind != "Plains" or t.bio not in ["Grassland", "Savannah"] or t.get("natural_id", 0) or t.get("navigable", false): continue
    t.res = "Horses"
    break
+ # Aluminium is rare, but no people has to cross the world for it: one deposit lies within a week of each home.
+ for id in starts:
+  var round_ = patch(id, 7)
+  if round_.any(func(j): return tiles[j].res == "Aluminium"): continue
+  for wild in [true, false]:
+   var fit = round_.filter(func(j): return j not in starts and tiles[j].res == "" and not tiles[j].water and tiles[j].kind in ["Plains", "Hills"] and not tiles[j].get("natural_id", 0) and not tiles[j].get("navigable", false) and (not wild or tiles[j].kind == "Hills" or tiles[j].bio in ["Desert", "Tundra", "Taiga", "Jungle", "Savannah"]) and near(j, id) > 2.5)
+   if fit:
+    tiles[fit[absi(hash([world_seed, id, "aluminium"])) % fit.size()]].res = "Aluminium"
+    break
 
 ## Every lake fills its hollow almost to the brim: the water stands a little below the lowest ground
 ## on its shore, and no bank is left to drop into it like a pit.

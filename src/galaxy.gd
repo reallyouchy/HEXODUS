@@ -3,7 +3,7 @@ extends RefCounted
 ## Positions are in light years from the galactic center; home sits on an outer arm.
 const CLASSES = [["O", "9bb0ff", 0.01], ["B", "aabfff", 0.03], ["A", "cad7ff", 0.06], ["F", "f8f7ff", 0.1], ["G", "fff4ea", 0.16], ["K", "ffd2a1", 0.24], ["M", "ffcc6f", 0.4]]
 const FEATURES = ["Nebula", "Black hole", "Neutron star", "Star cluster"]
-## [discovery, aluminium, light years per turn, what it does]
+## [discovery, components, light years per turn, what it does]
 const VOYAGES = {
 "Warp probe": ["Interstellar Propulsion", 2, 1500.0, "Surveys a system and its worlds"],
 "Generation ship": ["Stellar Engineering Science", 8, 140.0, "Founds a colony that grows on its own"],

@@ -13,7 +13,7 @@ static func show(app):
  var d = app.frame("Remake " + place, 700, tall)
  ui.icon(d, row[5], 34, 88, 40, ui.GOLD)
  ui.txt(d, app.RealmUI.named(ask[1], ask[2], false), 86, 84, 580, 28, 20, ui.PALE, true)
- ui.txt(d, "%d aluminium, %d electricity   ·   done in %d turns" % [row[2], row[3], row[4]], 86, 112, 580, 24, 14, ui.MUTED)
+ ui.txt(d, "%d components, %d electricity   ·   done in %d turns" % [row[2], row[3], row[4]], 86, 112, 580, 24, 14, ui.MUTED)
  var y = 150
  ui.txt(d, "%d settlement%s may be destroyed. Sky domes turn away three losses in four." % [toll.size(), "" if toll.size() == 1 else "s"] if toll else "No settlement stands in danger.", 34, y, 632, 26, 15, Color("ff9783") if toll else ui.SEA)
  y += 34

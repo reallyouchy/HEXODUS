@@ -54,7 +54,7 @@ func fly(s, landed = Callable()):
  else:
   body.mesh = missile()
   body.material_override = shell_mat
-  size *= 0.17 if s.kind in ["Nuclear missile", "Missile"] else 0.12
+  size *= 0.17 if s.kind != "Cruise missile" else 0.12
  add_child(body)
  var trail = MeshInstance3D.new()
  trail.mesh = ImmediateMesh.new()

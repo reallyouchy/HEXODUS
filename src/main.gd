@@ -3090,24 +3090,15 @@ func emblem(parent, k, x, y, px, dim = false):
 func job_cost(k):
  return sim.item_cost(k)
 
-## The heading a company is listed under in the production menu, by what it is for.
-func role(k):
- var arm = sim.Warfare.arm(k)
- if arm in ["Land melee", "Anti-cavalry"]: return "Foot"
- if arm in ["Light cavalry", "Heavy cavalry"]: return "Horse and armor"
- if arm in ["Land ranged", "Recon"]: return "Ranged and scouts"
- if arm == "Siege": return "Siege"
- return {"Sea": "Ships", "Space": "Spacecraft", "Air": "Aircraft and missiles", "Missile": "Aircraft and missiles"}.get(sim.UNITS[k][7], "Foot")
-
 func counsel(k):
  var say = sim.Warfare.COUNSEL.get(k, [])
  return "\nRaise it when: %s\nBeaten by: %s\n%s" % [say[0].left(1).to_lower() + say[0].substr(1), say[1].left(1).to_lower() + say[1].substr(1), say[2]] if say else ""
 
 func production_groups(c):
- var arms = ["Foot", "Ranged and scouts", "Horse and armor", "Siege", "Ships", "Aircraft and missiles", "Spacecraft"]
+ var arms = sim.Lines.ROWS.keys()
  var ranks = {}
  for r in arms: ranks[r] = []
- for k in sim.UNITS: if k not in sim.CIVIL and sim.allowed(k, c) and (buying() or not sim.Instead.for_hire(sim, k)): ranks[role(k)].append(k)
+ for k in sim.UNITS: if k not in sim.CIVIL and sim.allowed(k, c) and (buying() or not sim.Instead.for_hire(sim, k)): ranks[sim.Lines.of(sim, k)].append(k)
  for r in arms: ranks[r].sort_custom(func(a, b): return sim.UNITS[a][2] > sim.UNITS[b][2])
  var groups = [["Civilian units", []], ["Military units", []], ["Infrastructure   ·   on the land", []], ["Buildings", []], ["Wonders", []], ["Projects", []]]
  for k in sim.UNITS.keys() + sim.Works.INFRA.keys() + sim.BUILD.keys():
@@ -6398,7 +6389,7 @@ func debug_panel():
   [pick.call("Unit", kinds, dbg_unit, func(k): dbg_unit = kinds.find(k)), ["Spawn " + kinds[dbg_unit], dbg_spawn.bind(kinds[dbg_unit], where)], ["For " + sim.label(dbg_side % sim.players.size()), func(): dbg_side = (dbg_side + 1) % sim.players.size()], ["Refresh all units", func(): for u in sim.troops(sim.active): u.mp = sim.pace(u); u.hp = 100], ["Rank up the unit", func(): if actor: actor.xp = maxi(actor.xp, sim.Warfare.next_level(actor))], ["Send unit here", func(): if actor and chosen >= 0: actor.at = chosen], ["Remove unit", func(): if actor: sim.units.erase(actor); actor = null]],
   [["Earn a great person", dbg_person.bind("")], ["Earn a prophet", dbg_person.bind("Prophet")], ["Earn a relic", dbg_relic], ["Earn an artifact", dbg_artifact], ["Earn a fossil", dbg_artifact.bind(true)], ["Earn a great work", dbg_work], gift.call("Relic", []), gift.call("Artifact", ["Artifact"]), gift.call("Fossil", ["Fossil"]), gift.call("Great work", ["Painting", "Music", "Writing"]), ["Convert this city", func(): if c and sim.p.faith: c.faith = {sim.active: c.pop}], ["Win this city's culture", func(): if c: c.culture = {sim.active: c.pop}], ["+100 culture", func(): sim.honor(sim.p, 100)], ["+500 tourism", func(): sim.p.tourism += 500]],
   [pick.call("Disaster", hz, dbg_hazard, func(k): dbg_hazard = hz.find(k)), ["Strike " + hz[dbg_hazard], dbg_strike.bind(hz[dbg_hazard], where)], ["Clear fallout", func(): for x in sim.world.tiles: x.erase("fallout")], ["End plagues", func(): for o in sim.cities: o.erase("plague")], ["Wonder scene", dbg_scene.bind("wonder")], ["Natural scene", dbg_scene.bind("natural")], ["Person scene", dbg_scene.bind("person")]],
-  [["Walk on the Moon", dbg_space], ["+20 aluminium", func(): sim.gain(sim.p, "Aluminium", 20)], ["+50 of each realm", func(): sim.gain(sim.p, "Antimatter", 50); sim.gain(sim.p, "Helium-3", 50); for k in ["Energy", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
+  [["Walk on the Moon", dbg_space], ["+20 components", func(): sim.gain(sim.p, "Components", 20)], ["+50 of each realm", func(): sim.gain(sim.p, "Antimatter", 50); sim.gain(sim.p, "Helium-3", 50); for k in ["Energy", "Dark energy"]: sim.Realms.state(sim.p)[k] += 50.0], ["Solar system", func(): dbg_space(); open_solar()]],
   [pick.call("Ending", paths, dbg_path, func(k): dbg_path = paths.find(k)), ["Win: " + paths[dbg_path], dbg_win.bind(paths[dbg_path])], ["Lose to a rival", dbg_lose.bind(false)], ["Lose: eliminated", dbg_lose.bind(true)]]]
  var x = 10
  var y = 66

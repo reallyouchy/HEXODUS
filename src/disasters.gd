@@ -222,7 +222,7 @@ func bare_ore(sim, area, rng, kinds):
  var w = sim.world
  var free = area.filter(func(i):
   var t = w.tiles[i]
-  return not t.water and not t.res and not t.improvement and not t.has("natural_id") and not sim.city_at(i))
+  return not t.water and not t.get("navigable", false) and not t.res and not t.improvement and not t.has("natural_id") and not sim.city_at(i))
  if free.is_empty(): return ""
  var i = free[rng.randi() % free.size()]
  w.tiles[i].res = kinds[rng.randi() % kinds.size()]

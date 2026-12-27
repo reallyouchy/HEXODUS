@@ -9,13 +9,13 @@ const SCALES = {
 "galactic": ["Galactic age", "Dark energy", "Exodus", "Open the filaments between galaxies and keep the Hush from closing them."]}
 const REACH = 7500.0
 
-## name: [scale, discovery, aluminium, realm currency, kinds of place, what it gives each turn, text, icon]
+## name: [scale, discovery, components, realm currency, kinds of place, what it gives each turn, text, icon]
 const STRUCTURES = {
 "Solar collector": ["planetary", "Rocketry", 1, 0, ["Star", "Terrestrial", "Moon"], {"Energy": 3}, "+3 energy", "Solar farm"],
 "Radiation shield": ["planetary", "Lasers", 2, 6, ["Home"], {}, "Solar storms no longer empty your batteries", "Orbit"],
 "Fuel depot": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 6, ["Gas giant", "Ice giant", "Moon"], {}, "Every crossing takes a turn less", "Launch pad"],
 "Belt foundry": ["planetary", "Megastructural Engineering", 2, 10, ["Belt", "Dwarf"], {"Steel": 3, "Aluminium": 2}, "+3 steel and +2 aluminium", "Foundry"],
-"Orbital shipyard": ["planetary", "Megastructural Engineering", 3, 14, ["Home", "Moon"], {"Aluminium": 1}, "+1 aluminium", "Spaceport"],
+"Orbital shipyard": ["planetary", "Megastructural Engineering", 3, 14, ["Home", "Moon"], {"Components": 1}, "+1 component", "Spaceport"],
 "Orbital habitat": ["planetary", "Artificial Gravity", 3, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {"food": 6, "prod": 3}, "+6 food and +3 production at home", "Orbit"],
 "Ice observatory": ["planetary", "Engineered Biospheres", 2, 8, ["Comet", "Dwarf", "Ice giant"], {"sch": 6}, "+6 science", "Research lab"],
 "Asteroid mine": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Belt", "Dwarf", "Comet"], {"Iron": 3, "Copper": 2}, "+3 iron and +2 copper", "Mine"],
@@ -24,7 +24,7 @@ const STRUCTURES = {
 "Ice drill": ["planetary", "Fusion Power", 3, 8, ["Ice giant"], {"Helium-3": 1, "food": 4}, "+1 helium-3, and +4 food at home from clean water", "Refinery"],
 "Orbital battery": ["planetary", "Lasers", 2, 8, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf", "Belt", "Comet"], {}, "Guards this place: strength 90, fights beside your fleets and shields the ground below from bombardment", "Missile silo"],
 "Antimatter ring": ["planetary", "Antimatter", 5, 24, ["Star", "Moon", "Dwarf"], {"Antimatter": 1}, "+1 antimatter", "Quantum lab"],
-"Space elevator": ["planetary", "Megastructural Engineering", 8, 30, ["Home", "Terrestrial"], {"Aluminium": 2, "prod": 8}, "Wonder   ·   +2 aluminium and +8 production. Any unit reaches orbit for nothing", "Broadcast tower"],
+"Space elevator": ["planetary", "Megastructural Engineering", 8, 30, ["Home", "Terrestrial"], {"Components": 2, "prod": 8}, "Wonder   ·   +2 components and +8 production. Any unit reaches orbit for nothing", "Broadcast tower"],
 "Planet ring": ["planetary", "Artificial Gravity", 10, 40, ["Home", "Terrestrial"], {"sch": 14, "prod": 6}, "Wonder   ·   a ring of land around a whole planet: +14 science and +6 production", "Star ark"],
 "Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
@@ -34,7 +34,7 @@ const STRUCTURES = {
 "Fleet academy": ["planetary", "Artificial Gravity", 3, 10, ["Home", "Moon", "Terrestrial"], {"sch": 3}, "+3 science. Every warship you launch begins one rank higher", "Barracks"],
 "Far-side observatory": ["planetary", "Engineered Biospheres", 2, 6, ["Moon", "Dwarf"], {"sch": 5}, "+5 science, and warning of disasters 3 turns sooner", "Observatory"],
 "World gate": ["planetary", "Black Hole Singularity", 4, 24, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf", "Belt"], {}, "Craft step from one world gate of yours to any other around this star in 1 turn", "Launch pad"],
-"Star forge": ["planetary", "Stellar Engineering Science", 9, 50, ["Star"], {"Steel": 8, "Aluminium": 9}, "Wonder   ·   metal drawn straight from the star: +8 steel and +9 aluminium", "Foundry"],
+"Star forge": ["planetary", "Stellar Engineering Science", 9, 50, ["Star"], {"Steel": 8, "Aluminium": 6, "Components": 3}, "Wonder   ·   metal drawn straight from the star: +8 steel, +6 aluminium and +3 components", "Foundry"],
 "Solar eye": ["planetary", "Megastructural Engineering", 7, 30, ["Star"], {"sch": 20}, "Wonder   ·   a telescope that uses the star as its lens: +20 science", "Observatory"],
 "Storm crown": ["planetary", "Climate Control", 8, 36, ["Gas giant"], {"Energy": 16, "Helium-3": 3}, "Wonder   ·   a ring of kites in the storms of a giant: +16 energy and +3 helium-3", "Power"],
 "Ice cathedral": ["planetary", "Artificial Gravity", 6, 22, ["Comet", "Dwarf", "Ice giant"], {"culture": 8, "Gold": 10}, "Wonder   ·   halls cut in old ice where pilgrims come: +8 influence and +10 gold", "Ice cathedral"],
@@ -61,7 +61,7 @@ const STRUCTURES = {
 "Stellar engine": ["stellar", "Stellar Engineering Science", 12, 40, ["Star", "Binary"], {"Energy": 20, "sch": 12}, "Wonder   ·   mirrors that steer a star: +20 energy and +12 science", "Orbit"],
 "Pulsar clock": ["stellar", "Space Navigation", 3, 8, ["Neutron star"], {}, "Fleets between the stars cross in half the time", "Lunar port"],
 "Ringworld": ["stellar", "Stellar Megastructures", 8, 30, ["Star", "Binary"], {"food": 16, "prod": 14}, "Wonder   ·   a band of land around a star: +16 food and +14 production at home", "Star ark"],
-"Stellar shipyard": ["stellar", "Interstellar Propulsion", 3, 6, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"], {"Aluminium": 1}, "+1 aluminium. Lays down starships and star weapons, and mends them", "Spaceport"],
+"Stellar shipyard": ["stellar", "Interstellar Propulsion", 3, 6, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"], {"Components": 1}, "+1 component. Lays down starships and star weapons, and mends them", "Spaceport"],
 "Star exchange": ["stellar", "Space Navigation", 3, 8, ["Star", "Binary", "Star cluster"], {"Gold": 12}, "+12 gold from the traffic between stars", "Market"],
 "Bastion": ["stellar", "Stellar Megastructures", 4, 10, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Raiders break against it. Strength 160 beside your fleets", "Missile silo"],
 "Star gate": ["stellar", "Space Navigation", 5, 14, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula", "Black hole"], {}, "Fleets step from one star gate of yours to any other in 1 turn, even to a star in another galaxy", "Launch pad"],
@@ -76,7 +76,7 @@ const STRUCTURES = {
 "Painted nebula": ["stellar", "Space Navigation", 7, 28, ["Nebula"], {"culture": 14}, "Wonder   ·   a cloud of light years shaped into a picture: +14 influence", "Painted nebula"],
 "Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy. Craft step from gate to gate in 1 turn", "Launch pad"],
 "Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy while a path home is open", "Black hole weapon"],
-"Galactic shipyard": ["galactic", "Black Hole Singularity", 5, 8, ["Galaxy"], {"Aluminium": 2}, "+2 aluminium. Lays down the great ships and the galaxy breaker, and mends them", "Spaceport"],
+"Galactic shipyard": ["galactic", "Black Hole Singularity", 5, 8, ["Galaxy"], {"Components": 2}, "+2 components. Lays down the great ships and the galaxy breaker, and mends them", "Spaceport"],
 "Void bastion": ["galactic", "Dark Energy", 6, 12, ["Galaxy"], {}, "Guards this galaxy: strength 280, and fights beside your fleets", "Missile silo"],
 "Beacon": ["galactic", "Space Navigation", 4, 12, ["Galaxy"], {}, "The Hush cannot take this cluster", "Satellite"],
 "Galactic archive": ["galactic", "Universal Law", 5, 16, ["Galaxy"], {"sch": 14}, "+14 science while a path home is open", "Library"],
@@ -88,7 +88,7 @@ const STRUCTURES = {
 "Cosmic loom": ["galactic", "Technological Singularity", 18, 70, ["Galaxy"], {"Dark energy": 12}, "Wonder   ·   mends the web itself: the Hush can close no cluster within two filaments of it. +12 dark energy", "Orbit"],
 "Choir of galaxies": ["galactic", "Universal Consciousness", 14, 60, ["Galaxy"], {"culture": 30, "sch": 20}, "Wonder   ·   every mind in a galaxy singing one note: +30 influence and +20 science", "Choir of galaxies"]}
 
-## name: [scale, discovery, aluminium, realm currency, kinds, turns, what comes home, text, repeats]
+## name: [scale, discovery, components, realm currency, kinds, turns, what comes home, text, repeats]
 const PROJECTS = {
 "Asteroid capture": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Belt"], 6, {"Iron": 14, "Aluminium": 8, "Copper": 6}, "Tow a metal asteroid home: 14 iron, 8 aluminium, 6 copper", true],
 "Giant skimming": ["planetary", "Fusion Power", 2, 4, ["Gas giant", "Ice giant"], 7, {"Helium-3": 12}, "Scoop fuel from the clouds: 12 helium-3", true],
@@ -96,7 +96,7 @@ const PROJECTS = {
 "Grand tour": ["planetary", "Global Positioning", 1, 0, ["Gas giant"], 8, {"survey": 1, "culture": 20}, "One probe passes every world: all bodies surveyed, +20 culture", false],
 "Planetary defense": ["planetary", "Lasers", 3, 10, ["Home"], 5, {"culture": 25, "guard": 1}, "Turns aside comets and asteroids for good", false],
 "Moon capture": ["planetary", "Planetary Engineering", 7, 40, ["Terrestrial", "Gas giant", "Ice giant"], 10, {"Iron": 20, "Uranium": 6, "culture": 15}, "Celestial work   ·   a stray body is drawn into orbit and mined: 20 iron, 6 uranium, +15 culture", true],
-"Great salvage": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Ruins", "Belt"], 5, {"Aluminium": 6, "Steel": 6}, "Combs wreckage for parts: 6 aluminium and 6 steel", true],
+"Great salvage": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Ruins", "Belt"], 5, {"Components": 6, "Steel": 6}, "Combs wreckage for parts: 6 components and 6 steel", true],
 "Census of stars": ["stellar", "Interstellar Propulsion", 2, 4, ["Black hole", "Star cluster"], 6, {"survey": 1, "culture": 20}, "Surveys every system within 12,000 light years", false],
 "Seed ships": ["stellar", "Engineered Biospheres", 4, 10, ["Star", "Binary"], 8, {"seed": 1}, "Makes one more world here habitable", true],
 "Giant ignition": ["planetary", "Stellar Engineering Science", 8, 50, ["Gas giant"], 12, {"ignite": 1, "culture": 30}, "Celestial work   ·   a gas giant lit as a second sun: +8 energy a turn, warm moons, and room for star works", true],
@@ -198,7 +198,7 @@ static func charge(sim, f, m, n, place = "Home galaxy"):
 ## What lies in a place, fullest first.
 static func lying(sim, f, place):
  var out = {}
- var keys = ["Aluminium", "Helium-3", "Antimatter", "Dark energy", "Iron", "Copper", "Steel", "Uranium"]
+ var keys = ["Components", "Helium-3", "Antimatter", "Dark energy", "Iron", "Copper", "Steel", "Aluminium", "Uranium"]
  for m in keys + state(f).get("stores", {}).get(place, {}).keys():
   if m == "Energy": continue
   var n = purse(sim, f, m, place)
@@ -287,8 +287,8 @@ static func cargo(sim, f, a, b, want = ""):
  for m in lies:
   var n = lies[m]
   # Supplies go out until both ends hold the same. Ores and gases go home whole.
-  if m in ["Energy", "Aluminium"] or not home(sim, b): n = int((n - purse(sim, f, m, b)) / 2.0)
-  if home(sim, a) and m not in ["Energy", "Aluminium", "Helium-3", "Antimatter", "Dark energy"]: continue
+  if m in ["Energy", "Components"] or not home(sim, b): n = int((n - purse(sim, f, m, b)) / 2.0)
+  if home(sim, a) and m not in ["Energy", "Components", "Helium-3", "Antimatter", "Dark energy"]: continue
   if n >= 1: spare.append([mini(LOAD, n), m])
  spare.sort_custom(func(x, y): return x[0] > y[0])
  for e in spare.slice(0, HOLD): out[e[1]] = e[0]
@@ -493,7 +493,7 @@ static func bill(sim, k):
  if sim.Armada.weapon(sim, k): return sim.Doom.ARMS[k][2]
  var row = costs(sim, k)
  var out = {}
- if row[2]: out["Aluminium"] = row[2]
+ if row[2]: out["Components"] = row[2]
  # Out among the worlds a work draws electricity each turn instead of paying it once.
  if row[3] and money(row[0]) != "Energy": out[money(row[0])] = row[3]
  return out
@@ -535,7 +535,7 @@ static func pay(sim, f, k, place):
  for m in due: charge(sim, f, m, due[m], place)
 
 ## Money replaces time out here as it does at home, never materials. No wonder and no project can be bought.
-static func gold(sim, f, k, part = 1.0): return sim.Money.dear(f, maxi(10, int((20 * term(k) + 8 * bill(sim, k).get("Aluminium", 0)) * part)))
+static func gold(sim, f, k, part = 1.0): return sim.Money.dear(f, maxi(10, int((20 * term(k) + 8 * bill(sim, k).get("Components", 0)) * part)))
 static func any_check(sim, f, k, place, scale): return plan_check(sim, f, k, place) if STRUCTURES.has(k) else (task_check(sim, f, k, place) if PROJECTS.has(k) else ship_check(sim, f, k, place, scale))
 static func buy_check(sim, f, k, place, scale):
  if not sim.has("Currency", f): return "Requires Currency"
@@ -796,7 +796,7 @@ static func think(sim, f):
     most = n
     best = k
   if best: open_route(sim, f, s, best)
- var spare = f.stock.get("Aluminium", 0)
+ var spare = f.stock.get("Components", 0)
  if spare < 3: return
  if sim.has("Engineered Biospheres", f) and sim.turn % 9 == f.id % 9 and f.space.sites.values().count("Colony") < 4 and not r.fleet.any(settler) and not queue(f, sim.system.bodies[2].name).any(func(j): return j.kind == "Settler"):
   order(sim, f, "Settler", sim.system.bodies[2].name)
@@ -874,13 +874,13 @@ static func orbit_check(sim, f, u):
  if u.mp <= 0: return "Needs movement"
  var c = sim.city_at(u.at)
  if not (c and c.owner == f.id) and sim.world.tiles[u.at].improvement != sim.Projects.PAD and sim.UNITS[u.kind][7] != "Space": return "Lift off from a city or a launch pad"
- if sim.UNITS[u.kind][7] != "Space" and not has(f, "Space elevator") and f.stock.get("Aluminium", 0) < 1: return "Needs 1 aluminium"
+ if sim.UNITS[u.kind][7] != "Space" and not has(f, "Space elevator") and f.stock.get("Components", 0) < 1: return "Needs 1 component"
  return ""
 
 static func orbit(sim, f, u):
  var why = orbit_check(sim, f, u)
  if why: return why
- if sim.UNITS[u.kind][7] != "Space" and not has(f, "Space elevator"): sim.spend(f, "Aluminium", 1)
+ if sim.UNITS[u.kind][7] != "Space" and not has(f, "Space elevator"): sim.spend(f, "Components", 1)
  sim.units.erase(u)
  state(f).fleet.append({"unit": u, "at": sim.system.bodies[2].name, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
  sim.log_event(f.id, "%s reached orbit" % sim.unit_name(u))

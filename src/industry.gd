@@ -1,20 +1,34 @@
 extends RefCounted
-## Production chains. Facilities turn materials from the common stockpile into metals and fuel each
+## Production chains. Facilities turn materials from the common stockpile into metals, fuel and spacecraft parts each
 ## turn, limited by their workers. Shortfalls are imported automatically once a people trades,
 ## so a map without tin or coal slows an economy instead of stopping it.
 const RAW = ["Wood", "Stone", "Horses", "Copper", "Tin", "Iron", "Coal", "Oil", "Uranium", "Aluminium"]
-const GOODS = ["Bronze", "Steel", "Helium-3", "Antimatter"]
-const PRICES = {"Wood": 3, "Stone": 3, "Horses": 7, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Uranium": 30, "Aluminium": 14, "Helium-3": 40, "Antimatter": 90}
+const GOODS = ["Bronze", "Steel", "Components", "Helium-3", "Antimatter"]
+const PRICES = {"Wood": 3, "Stone": 3, "Horses": 7, "Copper": 6, "Tin": 7, "Iron": 10, "Coal": 6, "Oil": 9, "Uranium": 30, "Aluminium": 14, "Components": 45, "Helium-3": 40, "Antimatter": 90}
 ## The whole stockpile, in the order the top bar shows it.
-const LEDGER = ["Gold", "Wood", "Stone", "Horses", "Copper", "Tin", "Bronze", "Iron", "Steel", "Coal", "Oil", "Uranium", "Aluminium", "Helium-3", "Antimatter"]
+const LEDGER = ["Gold", "Wood", "Stone", "Horses", "Copper", "Tin", "Bronze", "Iron", "Steel", "Coal", "Oil", "Uranium", "Aluminium", "Components", "Helium-3", "Antimatter"]
 ## facility: [[inputs, outputs, discovery needed]] tried in order each cycle
 const RECIPES = {
 "Stable": [[{}, {"Horses": 1}, ""]],
 "Smelter": [[{"Copper": 1, "Tin": 1}, {"Bronze": 1}, "Bronze"]],
 "Foundry": [[{"Iron": 2, "Coal": 1}, {"Steel": 1}, ""], [{"Iron": 2, "Wood": 3}, {"Steel": 1}, ""]],
-"Refinery": [[{"Coal": 2}, {"Oil": 1}, ""]],
-"Spaceport": [[{"Stone": 3}, {"Aluminium": 1}, ""]]}
-const CHAIN = ["Stable", "Smelter", "Foundry", "Refinery", "Spaceport"]
+"Refinery": [[{"Coal": 2}, {"Oil": 1}, ""]]}
+const CHAIN = ["Stable", "Smelter", "Foundry", "Refinery"]
+## Components are what everything in space is built from. These buildings make them out of any material at all, always from
+## whatever the city holds most of: [how many a turn], and what one component takes of each material.
+const PLANTS = {"Factory": 1, "Electronics plant": 2, "Spaceport": 3}
+const PARTS = {"Wood": 6, "Stone": 6, "Copper": 4, "Tin": 4, "Coal": 4, "Bronze": 3, "Iron": 3, "Oil": 3, "Steel": 2, "Aluminium": 2, "Uranium": 1}
+const SPARE = 10
+## What a city would melt down next, or "" when it can spare nothing.
+func feed(sim, c):
+ var best = ""
+ var most = 1.0
+ for k in PARTS:
+  var n = float(sim.at_hand(c, k) - SPARE) / PARTS[k]
+  if n >= most:
+   most = n
+   best = k
+ return best
 const RESERVE = 30
 const IMPORT_CAP = 8
 
@@ -77,6 +91,18 @@ func run(sim, f):
     if not done:
      ledger.short[facility] = ledger.short.get(facility, 0) + 1
      break
+  if sim.has("Rocketry", f):
+   for facility in PLANTS:
+    if facility not in c.built: continue
+    for i in PLANTS[facility]:
+     if sim.at_hand(c, "Components") >= target: break
+     var k = feed(sim, c)
+     if not k:
+      ledger.short[facility] = ledger.short.get(facility, 0) + 1
+      break
+     sim.spend(f, k, PARTS[k], c)
+     sim.gain(f, "Components", 1, c)
+     ledger.made["Components"] = ledger.made.get("Components", 0) + 1
   var grid = c.get("energy", [0, 0, 0.0])[2] >= 0.99 and c.energy[0] + int(fusion) > 0
   if "Factory" in c.built and not grid:
    var fuel = "Oil" if sim.at_hand(c, "Oil") > sim.at_hand(c, "Coal") else "Coal"

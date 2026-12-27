@@ -1,10 +1,10 @@
 extends SceneTree
 func _initialize():
-	var S = load("res://src/simulation.gd")
-	for sd in [5,9]:
-		var play = S.new()
-		play.setup(sd, 0, 0, 1, {})
-		for i in 160:
-			play.next_turn()
-			if i % 40 == 39: print(sd," t",i+1," ",play.players.map(func(q): return [q.age, q.tech.size(), play.towns(q.id).map(func(c): return "%s%d/%s" % ["camp " if c.has("camp") or c.get("temp",0) else "", c.pop, c.job]), play.troops(q.id).size()]))
+	print("a")
+	var L=load("res://src/lines.gd"); print("lines")
+	var R=load("res://src/rules.gd"); print("rules")
+	var W=load("res://src/warfare.gd"); print("war ", W.NOTES.size())
+	var S=load("res://src/simulation.gd"); print("sim")
+	var s=S.new(); print("new")
+	s.setup(78,0,1,1,{}); print("setup")
 	quit()

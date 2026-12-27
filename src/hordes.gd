@@ -20,7 +20,7 @@ static func times(sim):
  return living[living.size() / 2] if living else 0
 
 ## They field the same companies as any people, only never the ones that belong to a single civilization, faith or city state.
-const ROLES = {"Raiders": ["Land melee", "Land ranged", "Anti-cavalry"], "Horse raiders": ["Light cavalry", "Heavy cavalry"], "War band": ["Heavy cavalry", "Land melee", "Siege", "Land ranged"]}
+const ROLES = {"Raiders": ["Melee", "Ranged", "Anti-cavalry"], "Horse raiders": ["Light cavalry", "Heavy cavalry"], "War band": ["Heavy cavalry", "Melee", "Siege", "Ranged"]}
 static var common = []
 static func ranks(sim):
  if common.is_empty():
@@ -45,7 +45,7 @@ static func best(sim, arm):
 
 static func roster(sim):
  var out = []
- for arm in ["Land melee", "Land ranged", "Light cavalry", "Siege"]:
+ for arm in ["Melee", "Ranged", "Light cavalry", "Siege"]:
   var k = best(sim, arm)
   if k and k not in out: out.append(k)
  return out if out else ["Stone warrior"]

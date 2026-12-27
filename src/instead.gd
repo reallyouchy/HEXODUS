@@ -4,20 +4,20 @@ extends RefCounted
 
 ## A leader's own unit takes the place of the common one as soon as both could be raised.
 const UNITS = {
-"Medjay": "Spearmen", "Immortals": "Spearmen", "Nim warrior": "Spearmen", "Redum": "Spearmen", "Spartiate": "Spearmen", "Sacred Band": "Spearmen", "Gibborim": "Spearmen", "Sparabara": "Spearmen", "Impi": "Spearmen", "Sarawit": "Spearmen", "Argive hoplite": "Spearmen",
+"Medjay": "Macemen", "Immortals": "Macemen", "Nim warrior": "Spearmen", "Redum": "Spearmen", "Spartiate": "Spearmen", "Sacred Band": "Spearmen", "Gibborim": "Spearmen", "Sparabara": "Spearmen", "Impi": "Spearmen", "Sarawit": "Spearmen", "Argive hoplite": "Spearmen",
 "Eagle warrior": "Stone warrior", "Holkan": "Stone warrior", "Toa": "Stone warrior", "Mohawk warrior": "Stone warrior",
-"Warak'aq": "Archers", "Ta-Seti archers": "Archers", "Terracotta guard": "Archers", "Crossbowmen": "Arbalest crew",
-"Companion": "Horsemen", "Horse Archer": "Horsemen", "Hun raider": "Horsemen",
+"Warak'aq": "Archers", "Ta-Seti archers": "Archers", "Terracotta guard": "Archers", "Crossbowmen": "Longbowmen",
+"Companion": "Horsemen", "Horse Archer": "Chariot", "Hun raider": "Chariot",
 "Carbantos": "Chariot", "War cart": "Chariot", "Khepesh chariot": "Chariot",
-"War elephant": "Heavy chariot", "Ballista elephant": "Heavy chariot", "Ashvapati": "Heavy chariot", "Cataphract": "Heavy chariot",
+"War elephant": "Horsemen", "Ballista elephant": "Chariot", "Ashvapati": "Chariot", "Cataphract": "Horsemen",
 "Samurai": "Swordsmen", "Praetorian": "Swordsmen", "Imbangala": "Swordsmen", "Kasir guard": "Swordsmen", "Legio X Equestris": "Swordsmen", "Khevsur": "Swordsmen", "Huscarl": "Swordsmen", "Legion": "Swordsmen",
-"Mandekalu": "Knights", "Paladin": "Knights", "Mamluk": "Knights", "Mansabdar": "Knights", "Bucellarii": "Knights", "Conquistador": "Knights", "Qauchin": "Knights", "Winged hussar": "Knights", "Songhai lancer": "Knights", "Chang suek": "Knights", "Loricatus": "Knights", "Norman knight": "Knights",
+"Mandekalu": "Knights", "Paladin": "Knights", "Mamluk": "Knights", "Mansabdar": "Knights", "Bucellarii": "Mounted crossbowmen", "Conquistador": "Knights", "Qauchin": "Knights", "Winged hussar": "Knights", "Songhai lancer": "Knights", "Chang suek": "Knights", "Loricatus": "Knights", "Norman knight": "Knights",
 "Keshig": "Mounted crossbowmen", "Ghulam": "Mounted crossbowmen", "Íjász": "Mounted crossbowmen",
-"Llanero": "Dragoons", "Cossack": "Dragoons", "Dragão": "Dragoons", "Comanche rider": "Dragoons", "Hakkapeliitta": "Dragoons", "Hussars": "Dragoons",
+"Llanero": "Hussars", "Cossack": "Hussars", "Dragão": "Hussars", "Comanche rider": "Hussars", "Hakkapeliitta": "Hussars",
 "Janissary": "Musketeers", "Continental": "Musketeers", "Old Guard": "Musketeers", "Potsdam Giants": "Musketeers", "Grenzer": "Musketeers", "Saadi arquebusier": "Musketeers",
 "Iron Brigade": "Riflemen", "Siege tower": "Battering ram", "Hwacha": "Cannon",
-"Wa'a": "Galley", "Longship": "Galley", "Sangara": "Galley", "Trireme": "Boarding galley",
-"Ship of the line": "Galleon", "Jong": "Galleon", "Caravel": "Frigate", "Watergeus": "Frigate"}
+"Wa'a": "Galley", "Longship": "Galley", "Sangara": "Galley", "Trireme": "War galley",
+"Ship of the line": "Frigate", "Jong": "Frigate", "Caravel": "Frigate", "Watergeus": "Frigate"}
 
 ## The same for buildings. The leader's own one does all that the common one does, and its own work on top.
 const WORKS = {

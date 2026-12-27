@@ -121,7 +121,7 @@ static func barter(app):
  now_and_next(app, d, 0, 812)
  var left = ui.panel(d, 24, 180, 400, 296, ui.BLUE, ui.LINE, 5, false)
  ui.txt(left, "GOODS TO BARTER WITH", 16, 8, 360, 22, 13, ui.GOLD)
- var goods = sim.industry.LEDGER.slice(1).filter(func(k): return k != "Gold" and sim.held(p, k) > 0)
+ var goods = (sim.industry.LEDGER.slice(1) + ["Components"]).filter(func(k): return k != "Gold" and sim.held(p, k) > 0)
  var a = ui.scroll(left, 16, 38, 376, 246, maxi(1, ceili(goods.size() / 2.0)) * 40)
  for j in goods.size():
   var art = "res/" + goods[j]

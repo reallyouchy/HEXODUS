@@ -10,7 +10,7 @@ static func show(app, c):
  var d = ui.panel(app.hud, 1082, 114, 340, 482 if app.net.active() else 520, ui.INK, ui.LINE, 4)
  d.name = "CityStores"
  ui.txt(d, "Stores of " + c.name, 14, 6, 250, 30, 18, ui.PALE, true)
- var goods = sim.industry.LEDGER.slice(1)
+ var goods = sim.industry.LEDGER.slice(1) + ["Components"]
  for k in c.get("stock", {}): if k not in goods and k != "Gold": goods.append(k)
  var wants = c.get("calls", {})
  goods = goods.filter(func(k): return sim.at_hand(c, k) > 0 or wants.has(k) or sim.held(f, k) > 0)

@@ -5,15 +5,15 @@ extends RefCounted
 
 ## name: [map, discovery, {what it is built of}, what it is aimed at, turns to ready again or 0 when it is used up, what it does, sign, how far the others recoil]
 const ARMS = {
-"Space laser": ["planetary", "Lasers", {"Aluminium": 1, "Energy": 6}, "City", 2, "A beam from orbit burns the troops in a city and cuts its walls", "Satellite", 0],
-"Orbital strike": ["planetary", "Megastructural Engineering", {"Aluminium": 3, "Energy": 6}, "City", 0, "Metal rods fall from orbit: defenses, a building and the works around the city are gone", "Missile silo", 4],
-"Disaster engine": ["planetary", "Climate Control", {"Aluminium": 2, "Energy": 10}, "City", 5, "Looses a storm, quake, flood or drought of the worst grade on an enemy city", "Environment", 10],
-"Asteroid impact": ["planetary", "Planetary Engineering", {"Aluminium": 4, "Energy": 12}, "City", 0, "Steers an asteroid down beside a city. The crater stays for good", "Star", 18],
-"Antimatter bomb": ["planetary", "Antimatter", {"Aluminium": 3, "Antimatter": 3}, "City", 0, "Levels a city and everything within two tiles", "Bomb", 25],
-"World breaker": ["planetary", "Stellar Engineering Science", {"Aluminium": 10, "Energy": 60, "Antimatter": 6}, "World", 0, "Breaks a planet or moon apart", "Black hole", 40],
-"Nova bomb": ["stellar", "Stellar Megastructures", {"Aluminium": 10, "Antimatter": 14}, "Star", 0, "The star explodes. Its worlds burn, and living worlds nearby suffer", "Star", 60],
-"Black hole weapon": ["stellar", "Black Hole Singularity", {"Aluminium": 12, "Antimatter": 18}, "Star", 0, "The star falls in on itself and takes its whole system along", "Black hole", 60],
-"Galaxy breaker": ["galactic", "Universal Law", {"Aluminium": 16, "Dark energy": 40}, "Galaxy", 0, "Feeds a galaxy to the black hole at its heart", "Black hole", 80]}
+"Space laser": ["planetary", "Lasers", {"Components": 1, "Energy": 6}, "City", 2, "A beam from orbit burns the troops in a city and cuts its walls", "Satellite", 0],
+"Orbital strike": ["planetary", "Megastructural Engineering", {"Components": 3, "Energy": 6}, "City", 0, "Metal rods fall from orbit: defenses, a building and the works around the city are gone", "Missile silo", 4],
+"Disaster engine": ["planetary", "Climate Control", {"Components": 2, "Energy": 10}, "City", 5, "Looses a storm, quake, flood or drought of the worst grade on an enemy city", "Environment", 10],
+"Asteroid impact": ["planetary", "Planetary Engineering", {"Components": 4, "Energy": 12}, "City", 0, "Steers an asteroid down beside a city. The crater stays for good", "Star", 18],
+"Antimatter bomb": ["planetary", "Antimatter", {"Components": 3, "Antimatter": 3}, "City", 0, "Levels a city and everything within two tiles", "Bomb", 25],
+"World breaker": ["planetary", "Stellar Engineering Science", {"Components": 10, "Energy": 60, "Antimatter": 6}, "World", 0, "Breaks a planet or moon apart", "Black hole", 40],
+"Nova bomb": ["stellar", "Stellar Megastructures", {"Components": 10, "Antimatter": 14}, "Star", 0, "The star explodes. Its worlds burn, and living worlds nearby suffer", "Star", 60],
+"Black hole weapon": ["stellar", "Black Hole Singularity", {"Components": 12, "Antimatter": 18}, "Star", 0, "The star falls in on itself and takes its whole system along", "Black hole", 60],
+"Galaxy breaker": ["galactic", "Universal Law", {"Components": 16, "Dark energy": 40}, "Galaxy", 0, "Feeds a galaxy to the black hole at its heart", "Black hole", 80]}
 const STORMS = ["Earthquake", "Hurricane", "Eruption", "Tornado", "Flood", "Drought", "Blizzard", "Wildfire"]
 
 static func ruins(sim):

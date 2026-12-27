@@ -429,18 +429,18 @@ static func group(sim, k, which):
  var arm = sim.Warfare.arm(k)
  match which:
   "land": return row[7] in ["Land", "Siege"]
-  "melee": return arm in ["Land melee", "Anti-cavalry"]
-  "shot": return arm == "Land ranged"
+  "melee": return arm in ["Melee", "Anti-cavalry"]
+  "shot": return arm == "Ranged"
   "siege": return row[7] == "Siege"
   "mounted": return arm in ["Light cavalry", "Heavy cavalry"] and row[6] not in ["Armor", "Drone"]
   "ships": return row[7] == "Sea"
   "spear": return arm == "Anti-cavalry"
-  "recon": return arm == "Recon"
+  "recon": return arm == "Scouts"
   "air": return row[7] == "Air"
   "armor": return row[6] == "Armor"
   "holy": return sim.Faiths.UNITS.has(k)
   "elephant": return row[6] == "Elephantry"
-  "gun": return arm in ["Land ranged", "Siege"] and row[5] in ["Iron", "Steel", "Aluminium"]
+  "gun": return arm in ["Ranged", "Siege"] and row[5] in ["Iron", "Steel", "Aluminium"]
   "space": return row[7] == "Space"
   "settler": return k == "Settler"
   "civil": return k in sim.CIVIL

@@ -107,9 +107,6 @@ static func show(app):
   else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Takes one turn to open for each movement the way costs, then stays until out of range. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
- if domain not in ["Air", "Missile"] and not u.has("trade"):
-  actions.push_front(["Move", "Choose where to go" if app.aiming == "move" else "Move", app.aim_for.bind("move") if u.mp > 0 else Callable(), 3 if app.aiming == "move" else 1, "Press, then click a tile. A far tile takes several turns." + ("" if app.Controls.order == "Left" else " A right click moves at once.")])
-  if app.aiming == "move": hint = "Click the tile to go to."
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)
  d.name = "UnitCommands"
  ui.block(d, 1, 1, 260, 138, Color("2f9a955c"))

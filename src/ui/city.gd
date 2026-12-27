@@ -53,7 +53,7 @@ static func show(app):
   holy.mouse_filter = Control.MOUSE_FILTER_STOP
   holy.tooltip_text = "Holy city of " + sim.players[c.holy].faith
   ui.txt(d, "Holy city", 200, 36, 100, 24, 14, ui.GOLD, false, 2)
- if c.owner == sim.active and sim.bombard_targets(c): ui.glyph(d, "Bomb", 262, 4, 35, 33, app.aim_for.bind("bombard"), "Bombard enemy troops within %d tiles, once a turn" % sim.TOWN_RANGE, 5, 21)
+ if c.owner == sim.active and sim.bombard_targets(c): ui.glyph(d, "Bomb", 262, 4, 35, 33, app.aim_for.bind("bombard"), "Bombard enemy troops within %d tiles, once a turn" % sim.town_range(c), 5, 21)
  ui.glyph(d, "Close", 302, 4, 33, 35, app.select.bind(-1), "Deselect", 2, 18)
  if sim.stage(c) == 0: ui.glyph(d, "Delete", 266, 4, 33, 35, app.strike_camp, "Disband this camp. Its people scatter and no unit returns.", 5 if app.confirming == -10 - c.at else 2, 18)
  ui.rule(d, 1, 66, 338)

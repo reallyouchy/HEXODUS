@@ -1,6 +1,7 @@
 extends RefCounted
 ## Icon of every unit, building, wonder, sign and sacred site. Written by tools/production.py.
 const ICONS = {
+"Macemen": "../production/macemen", "Halberdiers": "../production/halberdiers", "Line infantry": "../production/line_infantry", "Longbowmen": "../production/longbowmen", "Pike and shot": "../production/pike_and_shot", "Kinetic lance": "../production/kinetic_lance", "Plasma torpedo": "../production/plasma_torpedo", "Singularity missile": "../production/singularity_missile",
 "Pilgrim roads": "../production/palmer", "Sacred harvest": "../production/wheat", "House of wisdom": "../production/scrolls", "House of mercy": "../production/heal", "Soldiers of light": "../production/sword", "Great awakening": "../production/horn", "World church": "../production/crown", "Kingdom of plenty": "../production/zion", "Cosmic order": "../production/heaven", "Universal kinship": "../production/alms", "Last crusade": "../production/halo", "Eternal peace": "../production/ahimsa", 
 "Colonial compact": "../production/council", "Commonwealth": "../production/forum", "Concord of minds": "../production/wisdom", "The Unity": "../production/halo", "Free ports": "../production/harbor", "Schools under glass": "../production/school", "Orbital drill": "../production/shield", "Oxygen rights": "../production/heal", "The long letters": "../production/quill", "Patron stars": "../production/masks", "War against silence": "../production/sword", "Filament tithe": "../production/tithe", "Shared memory": "../production/scrolls", "The common dream": "../production/moons",
 "Fire raiders": "../production/fire_raiders",
@@ -287,7 +288,7 @@ const ICONS = {
 "Watermill": "../production/watermill",
 "Barracks": "../production/barracks",
 "Stable": "../production/stable",
-"City walls": "../production/walls",
+"City walls": "../production/walls", "Upgrade walls": "../production/walls",
 "Temple": "../production/temple",
 "Aqueduct": "../production/aqueduct",
 "Bathhouse": "../production/bath",

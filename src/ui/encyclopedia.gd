@@ -23,9 +23,7 @@ static func book(app):
  for k in sim.UNITS:
   var u = sim.UNITS[k]
   var holy = sim.Faiths.UNITS.has(k)
-  var where = {"Sea": "At sea", "Air": "In the air", "Space": "In space", "Siege": "Siege"}.get(str(u[7]), "Land forces")
-  if k in ["Catapult", "Trebuchet", "Cannon", "Artillery", "Siege tower", "Hwacha", "Rocket artillery", "Anti-tank gun", "Ballista elephant", "Bombard", "Mortar crew", "Battering ram"]: where = "Siege"
-  if k in ["Missile", "Cruise missile", "Atomic bomb", "Nuclear missile"]: where = "Missiles"
+  var where = sim.Lines.of(sim, k) if sim.Lines.of(sim, k) else "Civilians"
   if k in sim.CIVIL: where = "Civilians"
   if own.has(k): where = "Unique units"
   if holy: where = "Religious"

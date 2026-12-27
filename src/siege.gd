@@ -101,12 +101,11 @@ static func strength(sim, c, by = ""):
 ## Defence, and only while walls stand. Engines that shoot over them do not feel it.
 static func defence(sim, c, by = ""):
  if sim.armor_of(c) <= 0 or by in OVER: return 0.0
- var f = sim.players[c.owner] if c.owner < sim.players.size() else null
- return 8.0 + 3.2 * (f.age if f else 3) + sim.Governors.sum(sim, c, "guard")
+ return 10.0 + 10.0 * sim.wall_era(c) + sim.Governors.sum(sim, c, "guard")
 
 ## Engines that break walls do twice the damage to them. Others throw over the walls and hit the city itself.
 const BREAK = ["Battering ram", "Catapult", "Cannon", "Bombard", "Hwacha", "Artillery", "Rocket artillery", "Plasma artillery"]
-const OVER = ["Siege tower", "Trebuchet", "Mortar crew", "Bomber", "Stratospheric bomber", "Missile", "Cruise missile"]
+const OVER = ["Siege tower", "Trebuchet", "Bomber", "Stratospheric bomber", "Missile", "Cruise missile", "Kinetic lance", "Plasma torpedo", "Singularity missile"]
 static func craft(kind): return "Double damage to walls" if kind in BREAK else ("Ignores walls, hits the city itself" if kind in OVER else "")
 
 ## A blow against a city: [to its walls, to its health]. Standing walls take three quarters of it.
