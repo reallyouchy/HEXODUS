@@ -113,6 +113,13 @@ static func parse(line):
 
 static func cap(s): return s.left(1).to_upper() + s.substr(1)
 
+## "farm3" counts farms by the three.
+static func counted(k):
+ if not k.ends_with("3") or k[0] == "~": return COUNTS.get(k, k)
+ var word = COUNTS.get(k.left(-1), k.left(-1))
+ if word.begins_with("3 "): return "9 " + word.substr(2)
+ return "3 " + {"wooded tile": "wooded tiles", "untouched wood": "untouched woods"}.get(word, word + "s")
+
 static func gift_words(g):
  var form = GIVES.get(g[0], g[0])
  if g[0] == "stuff":
@@ -132,7 +139,7 @@ static func sum_words(r):
  elif key == "crime": out = "%d less crime" % n if n > 0 else "%d more crime" % -n
  elif r[2]: out = "%+d%% %s" % [n, word]
  else: out = "%+d %s" % [n, word]
- if r[5]: out += " for each %s" % COUNTS.get(r[5], r[5])
+ if r[5]: out += " for each " + counted(r[5])
  if r[4]: out += " " + CONDS.get(r[4], r[4])
  if r[3] == "all": out += " in every city"
  if r[3] == "cap": out += " in the capital"
@@ -294,6 +301,7 @@ static func census(sim, c):
  n.cultures = c.culture.keys().filter(func(i): return c.culture[i] > 0).size()
  var mine = nation(sim, f)
  for k in mine: n[k] = mine[k]
+ for k in ["farm", "road", "pop", "built", "grass", "forest", "river", "desert", "hills", "sea", "shallow", "woods", "savannah", "taiga", "tundra", "jungle", "wet", "shore", "deep", "wild", "mine", "pasture"]: n[k + "3"] = int(n.get(k, 0) / 3.0)
  n.guards = mine["~troops"].filter(func(at): return sim.world.near(at, c.at) < 2.1).size()
  return n
 

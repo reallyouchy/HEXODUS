@@ -24,9 +24,10 @@ func _init():
   var wrong = []
   for r in e.sum:
    if not G.WORDS.has(r[0]): wrong.append(r[0])
-   if r[5] and not G.COUNTS.has(r[5]): wrong.append(r[5])
+   if r[5] and not G.COUNTS.has(r[5].trim_suffix("3")): wrong.append(r[5])
    if r[4] and not G.CONDS.has(r[4]): wrong.append(r[4])
    if r[1] == 0: wrong.append("zero")
+   if G.sum_words(r).contains("up to"): wrong.append("cap")
   for r in e.rule: if not G.RULES.has(r): wrong.append(r)
   for r in e.can: if not G.CANS.has(r): wrong.append(r)
   for r in e.att + e.def:
