@@ -184,28 +184,29 @@ static func play_round(sim):
    brood(sim, b, rng, age)
   else: ride(sim, b, rng, age)
 
-## A new camp, somewhere no one can see and no one owns, but close enough to somebody to matter.
+## The most camps the world holds: two for every people alive, fewer as the last wild country is settled.
+static func most(sim, age):
+ var living = sim.players.filter(func(f): return not f.has("dormant") and (sim.towns(f.id) or sim.troops(f.id))).size()
+ return roundi(2.0 * living * minf(1.0, CROWD[mini(age, CROWD.size() - 1)]) * [0.6, 1.0, 1.0, 1.0][hard(sim)])
+
+## New camps, anywhere that no one can see and no one owns. A crowded world raises several in one turn.
 static func settle(sim, rng, age):
  if sim.turn < 6: return
+ for n in 1 + int(sim.players.size() / 6.0): pitch(sim, rng, age)
+
+static func pitch(sim, rng, age):
  var w = sim.world
  var camps = sim.beasts.filter(func(b): return b.kind == CAMP)
- var land = w.tiles.filter(func(t): return not t.water).size()
- var want = clampi(int(land / 95.0 * CROWD[mini(age, CROWD.size() - 1)] * [0.6, 1.0, 1.3, 1.6][hard(sim)]), 0, 26)
- if camps.size() >= want or rng.randf() > 0.5: return
+ if camps.size() >= most(sim, age) or rng.randf() > 0.5: return
  var best = -1
- var top = -INF
- for n in 60:
+ for n in 80:
   var i = rng.randi() % w.tiles.size()
   var t = w.tiles[i]
   if t.owner >= 0 or t.kind not in ["Plains", "Hills"] or t.get("natural_id", 0) > 0 or t.bio == "Ice" or not sim.Wildlife.open(sim, i): continue
-  if sim.players.any(func(f): return f.vision.has(i)) or camps.any(func(b): return w.near(b.at, i) < 4.5): continue
-  var gap = 99.0
-  for c in sim.cities: gap = minf(gap, w.near(c.at, i))
-  if gap < 4.0: continue
-  var score = -absf(gap - 6.5) + rng.randf() * 3.0
-  if score > top:
-   top = score
-   best = i
+  if sim.players.any(func(f): return f.vision.has(i)) or camps.any(func(b): return w.near(b.at, i) < 3.5): continue
+  if sim.cities.any(func(c): return w.near(c.at, i) < 2.5) or sim.posts.any(func(q): return q.at >= 0 and w.near(q.at, i) < 2.5): continue
+  best = i
+  break
  if best < 0: return
  var b = sim.Wildlife.add(sim, CAMP, best)
  b.tribe = NAMES[rng.randi() % NAMES.size()]
@@ -370,6 +371,15 @@ static func storm(sim, b, c, rng, age):
   return
  for other in sim.players: if other.id == f.id or other.seen.has(c.at): sim.log_event(other.id, "The %s stormed %s and burned it to the ground" % [b.tribe, c.name], c.at)
  sim.Siege.raze(sim, c)
+
+## The borders of a settlement have reached this camp. It breaks up without a fight, and its bands lose their home.
+static func evict(sim, f, b):
+ for q in bands(sim, b): q.camp = -1
+ sim.beasts.erase(b)
+ if f == null: return
+ f.camps = f.get("camps", 0) + 1
+ sim.honor(f, 2 + b.level)
+ sim.log_event(f.id, "Your borders reached the camp of the %s   ·   it is dispersed, +%d culture" % [b.tribe, 2 + b.level], b.at)
 
 ## What it is worth to a people to break a band or a camp.
 static func broken(sim, f, u, b):

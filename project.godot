@@ -9,6 +9,10 @@ boot_splash/show_image=false
 config/icon="res://art/crest.svg"
 [autoload]
 Log="*res://src/log.gd"
+[gui]
+; Every hover box is drawn by src/ui/card.gd, so the engine never shows its own.
+timers/tooltip_delay_sec=1000000.0
+
 [display]
 window/size/viewport_width=1440
 window/size/viewport_height=810

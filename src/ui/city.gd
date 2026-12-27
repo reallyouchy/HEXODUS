@@ -121,7 +121,7 @@ static func trade(app, d, c):
  var free = idle(app) if sim.Trade.running(sim, p).size() < sim.Trade.capacity(sim, p) else []
  var banked = sim.has("Banking") and minted
  ui.txt(d, "%d of %d routes in use" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 10, 146, 176 if minted else 320, 24, 15, ui.PALE, false, 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
- if minted: ui.btn(d, "Economy", 228, 143, 100, 28, app.open.bind("Economy"), 0, "Taxes, prices and savings", 13)
+ if minted: ui.btn(d, "Economy", 228, 143, 100, 28, app.open.bind("Economy"), 0, "Taxes, prices, savings and every trade route", 13)
  var tall = rows.size() * 138 + free.size() * 44 + (54 if not rows else 0) + (preload("res://src/ui/economy.gd").BANK_TALL + 14 if banked else 0)
  var a = ui.scroll(d, 8, 174, 330, d.size.y - 182, tall)
  app.keep_scroll(a)
@@ -132,29 +132,35 @@ static func trade(app, d, c):
   b.name = "Idle%d" % u.uid
   y += 44
  if not rows:
-  ui.txt(a, "No routes yet. Train a Merchant and send it to another settlement." if sim.has("Trade") else "Learn Trade to train merchants.", 6, y, 300, 48, 14, ui.MUTED, false, 1, true)
+  ui.txt(a, "No route begins or ends here. Train a Merchant and send it to another settlement." if sim.has("Trade") else "Learn Trade to train merchants.", 6, y, 300, 48, 14, ui.MUTED, false, 1, true)
   y += 54
  for r in rows:
-  var b = ui.btn(a, "", 4, y, 304, 132, app.show_lane.bind(r.unit.uid) if not r.guest else Callable(), 5 if r.held else 0, "" if r.guest else "Follow this merchant")
-  if r.guest: b.modulate = Color.WHITE
-  if r.guest: b.add_theme_stylebox_override("disabled", ui.box(ui.BLUE, ui.LINE))
-  ui.txt(b, "%s   →   %s" % [r.a, r.b], 10, 4, 284, 26, 16 if r.a.length() + r.b.length() < 24 else 13, ui.PALE, true)
-  var bar = ui.block(b, 10, 34, 284, 6, Color("0a2b30b0"))
-  bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  ui.block(b, 10, 34, 284 * r.part, 6, Color("9d93ad") if r.held else ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
-  ui.block(b, 151, 31, 2, 12, ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var state = ("Waits for the border to open" if sim.Trade.closed(sim, r.unit.owner, r.unit.trade.owner) else "Road barred by raiders") if r.held else ("%s   ·   %d turn%s to %s" % ["Outbound" if r.out else "Returning", r.turns, "" if r.turns == 1 else "s", r.b if r.out else r.a])
-  ui.txt(b, state, 10, 44, 220, 20, 12, Color("ff9783") if r.held else ui.SEA)
-  ui.txt(b, "%d%%" % roundi(r.part * 100), 236, 44, 58, 20, 12, ui.MUTED, false, 2)
-  for side in 2:
-   var gives = r.sent if side == 0 else r.got
-   var pay = r.gold if side == 0 else r.share
-   ui.txt(b, r.a if side == 0 else r.b, 10, 66 + side * 32, 92, 30, 12, ui.GOLD, false, 0, true)
-   ui.txt(b, "Sends " + (goods(gives) if gives else ("contacts and goodwill" if side == 0 or not r.out or r.unit.trade.trips else "its goods after the first visit")), 104, 65 + side * 32, 192, 17, 12, ui.TEXT)
-   ui.fit(b.get_child(b.get_child_count() - 1), 192)
-   ui.txt(b, "Earns %d gold a trip" % pay if pay else ("Paid in goods" if (r.got if side == 0 else r.sent) else "Earns friendship"), 104, 80 + side * 32, 192, 17, 12, ui.SEA)
-   ui.fit(b.get_child(b.get_child_count() - 1), 192)
+  lane_card(app, a, r, 4, y)
   y += 138
+
+## One route: how far its merchant has come, and what each side sends and earns.
+static func lane_card(app, a, r, x, y):
+ var ui = app.ui
+ var sim = app.sim
+ var b = ui.btn(a, "", x, y, 304, 132, app.show_lane.bind(r.unit.uid) if not r.guest else Callable(), 5 if r.held else 0, "" if r.guest else "Follow this merchant")
+ if r.guest: b.modulate = Color.WHITE
+ if r.guest: b.add_theme_stylebox_override("disabled", ui.box(ui.BLUE, ui.LINE))
+ ui.txt(b, "%s   →   %s" % [r.a, r.b], 10, 4, 284, 26, 16 if r.a.length() + r.b.length() < 24 else 13, ui.PALE, true)
+ var bar = ui.block(b, 10, 34, 284, 6, Color("0a2b30b0"))
+ bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ ui.block(b, 10, 34, 284 * r.part, 6, Color("9d93ad") if r.held else ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ ui.block(b, 151, 31, 2, 12, ui.MUTED).mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var state = ("Waits for the border to open" if sim.Trade.closed(sim, r.unit.owner, r.unit.trade.owner) else "Road barred by raiders") if r.held else ("%s   ·   %d turn%s to %s" % ["Outbound" if r.out else "Returning", r.turns, "" if r.turns == 1 else "s", r.b if r.out else r.a])
+ ui.txt(b, state, 10, 44, 220, 20, 12, Color("ff9783") if r.held else ui.SEA)
+ ui.txt(b, "%d%%" % roundi(r.part * 100), 236, 44, 58, 20, 12, ui.MUTED, false, 2)
+ for side in 2:
+  var gives = r.sent if side == 0 else r.got
+  var pay = r.gold if side == 0 else r.share
+  ui.txt(b, r.a if side == 0 else r.b, 10, 66 + side * 32, 92, 30, 12, ui.GOLD, false, 0, true)
+  ui.txt(b, "Sends " + (goods(gives) if gives else ("contacts and goodwill" if side == 0 or not r.out or r.unit.trade.trips else "its goods after the first visit")), 104, 65 + side * 32, 192, 17, 12, ui.TEXT)
+  ui.fit(b.get_child(b.get_child_count() - 1), 192)
+  ui.txt(b, "Earns %d gold a trip" % pay if pay else ("Paid in goods" if (r.got if side == 0 else r.sent) else "Earns friendship"), 104, 80 + side * 32, 192, 17, 12, ui.SEA)
+  ui.fit(b.get_child(b.get_child_count() - 1), 192)
 
 const Reasons = preload("res://src/ui/reasons.gd")
 const FOCUS_ICONS = {"Balanced": "Government", "Food": "Food", "Production": "Mine", "Gold": "Gold", "Science": "Knowledge", "Culture": "Culture"}

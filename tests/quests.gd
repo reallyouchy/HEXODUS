@@ -1,5 +1,5 @@
 extends SceneTree
-## Great people and relics: one quest of each at a time, three steps of its own for every one, one prophet and one belief an era.
+## Great people, all of an age at once, and relics, one quest at a time: three steps of its own for every one, one prophet and one belief an era.
 func _initialize():
 	var S = load("res://src/simulation.gd")
 	var sim = S.new()
@@ -17,7 +17,7 @@ func _initialize():
 			seen[list] = k
 			# Every step is a deed counted from its own turn on: nothing to know, to have or to win from the rest of the world.
 			for c in G.steps(sim, group, k):
-				if G.words(c) == c: bad.append(k + " no words for " + c)
+				if G.words(c) == c or "turns of" in G.words(c): bad.append(k + " no words for " + c)
 				var part = c.split(":")
 				if part.size() != 3 or part[0] != "acts" or part[1] in ["learn", "worship"]: bad.append(k + " not a deed: " + c)
 				if part[1].begins_with("raise "):
@@ -28,6 +28,8 @@ func _initialize():
 				if group == "deeds" and part[1] == "preach": bad.append(k + " needs a faith")
 				if group == "deeds" and part[1] == "ships" and G.age(k) < 5: bad.append(k + " ships too early")
 				if group == "deeds" and part[1] == "project" and G.age(k) < 4: bad.append(k + " projects too early")
+				if group == "deeds" and part[1].begins_with("lay ") and not sim.Works.INFRA.has(part[1].substr(4)): bad.append(k + " cannot lay " + c)
+				if group == "deeds" and part[1].begins_with("arm ") and not sim.Lines.ROWS.has(part[1].substr(4)): bad.append(k + " no such arm " + c)
 			if not G.INSTEAD.has(G.kind(G.steps(sim, group, k)[0])) and G.kind(G.steps(sim, group, k)[0]) not in ["build", "train"]: bad.append(k + " no way round")
 	print("quests ", seen.size(), "  wrong ", bad)
 	var f = sim.p
@@ -36,33 +38,29 @@ func _initialize():
 	assert(sim.PEOPLE.keys().all(func(k): return sim.era_of(G.age(k)) > 0) and not sim.PEOPLE.keys().any(func(k): return G.of_time(sim, f, k)), "great people in the Stone Age")
 	assert(sim.found(sim.troops(0)[0]) == "")
 	var c = sim.towns(0)[0]
-	assert(G.choose(sim, f, "deeds", "Imhotep") != "")
-	f.age = sim.ERAS[1][1]
-	assert(G.choose(sim, f, "deeds", "Isaac Newton") != "")
-	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") != "")
 	sim.great_people()
-	assert(f.get("claims", []).is_empty() and f.get("deeds", {}).is_empty())
-	assert(G.choose(sim, f, "deeds", "Zoroaster") == "" and G.quest(f, "deeds") == "Zoroaster")
-	# A quest can be given up, is not pressed on them again this era, and can be taken up again.
-	assert(G.wanted(sim, f, "relic_deeds") and G.drop(sim, f, "deeds") == "Zoroaster" and G.quest(f, "deeds") == "" and not G.wanted(sim, f, "deeds"))
-	assert(G.drop(sim, f, "deeds") == "" and G.choose(sim, f, "deeds", "Zoroaster") == "")
-	# Its steps go in order, and whatever is done already has given way to something still to do.
-	var way = f.quest.deeds.steps
-	print("plan ", way)
-	assert(way.all(func(x): return G.open(sim, f, x)), "a step with no way to take it")
-	for s in 3:
-		var next = f.quest.deeds.steps[s + 1].get_slice(":", 1) if s < 2 else ""
-		if s < 2 and next != f.quest.deeds.steps[s].get_slice(":", 1):
-			fulfil(sim, f, c, next, 99)
-			sim.great_people()
-			assert(not G.peek(f, "deeds", "Zoroaster")[s + 1], "a later step counted early")
-		var x = f.quest.deeds.steps[s].split(":")
+	assert(f.get("claims", []).is_empty() and G.watching(sim, f).is_empty())
+	f.age = 4
+	assert(G.refuse(sim, f, "deeds", "Isaac Newton").begins_with("Waits") and G.refuse(sim, f, "deeds", "Imhotep") == "" and G.refuse(sim, f, "deeds", "Zoroaster") == "")
+	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") != "" and G.wanted(sim, f, "relic_deeds"))
+	sim.great_people()
+	# Everyone of this age and the one before it watches at the same time, and counts from today.
+	assert(G.watching(sim, f).size() == sim.PEOPLE.keys().filter(func(k): return G.age(k) in [3, 4]).size() and f.claims.is_empty() if f.has("claims") else true)
+	assert(G.asked(sim, f, "Zoroaster").all(func(x): return x.get_slice(":", 2).is_valid_int()), str(G.asked(sim, f, "Zoroaster")))
+	assert(G.standing(sim, f, "Zoroaster").all(func(x): return x[0] == 0 and x[1] > 0), str(G.standing(sim, f, "Zoroaster")))
+	# Its deeds may be done in any order.
+	for i in [2, 0, 1]:
+		var x = G.asked(sim, f, "Zoroaster")[i].split(":")
+		assert(f.get("claims", []).is_empty() or "Zoroaster" not in f.claims)
 		fulfil(sim, f, c, x[1], int(x[2]))
 		sim.great_people()
-		print(s, " ", f.quest.get("deeds", {}).get("steps", []), G.peek(f, "deeds", "Zoroaster"))
-	assert(f.claims == ["Zoroaster"] and G.quest(f, "deeds") == "")
+		print(i, " ", G.asked(sim, f, "Zoroaster"), G.standing(sim, f, "Zoroaster"), G.peek(f, "deeds", "Zoroaster"))
+	assert("Zoroaster" in f.claims, str(f.claims))
+	# Whoever has joined makes the others of that age ask for more.
+	var before = G.path(sim, f, "Hatshepsut")
+	assert(G.asked(sim, f, "Hatshepsut") != before or before.all(func(x): return int(x.get_slice(":", 2)) < 10))
 	G.claim(sim, f, "Zoroaster")
-	assert(G.choose(sim, f, "deeds", "Enheduanna") == "Only one prophet an era")
+	assert(G.refuse(sim, f, "deeds", "Enheduanna") == "Only one prophet an era")
 	assert(sim.use_person("Zoroaster") == "" and f.belief.size() == 1)
 	f.people.append("Enheduanna")
 	assert(sim.use_person("Enheduanna") != "")
@@ -100,14 +98,23 @@ func _initialize():
 		own.people = []
 		var town = lone.towns(0)[0]
 		town.built = []
-		if G.choose(lone, own, "deeds", k) != "": bad.append("%s refused: %s" % [k, G.refuse(lone, own, "deeds", k)])
+		own.marks = {}
+		own.deeds = {}
+		own.paths = {}
+		lone.legends.clear()
+		lone.Greats.turn(lone, own)
+		if G.refuse(lone, own, "deeds", k) != "": bad.append("%s refused: %s" % [k, G.refuse(lone, own, "deeds", k)])
 		for s in 3:
-			if not own.quest.has("deeds"): break
-			var x = own.quest.deeds.steps[s].split(":")
-			if not G.open(lone, own, own.quest.deeds.steps[s]): bad.append("%s stuck at %s" % [k, own.quest.deeds.steps[s]])
+			var x = G.asked(lone, own, k)[s].split(":")
+			if G.standing(lone, own, k)[s][0] == 0 and not G.open(lone, own, G.asked(lone, own, k)[s]): bad.append("%s stuck at %s" % [k, G.asked(lone, own, k)[s]])
 			fulfil(lone, own, town, x[1], int(x[2]))
-			lone.Greats.follow(lone, own, "deeds")
-		if G.quest(own, "deeds"): bad.append(k + " never ends")
+			for v in lone.legends.keys(): if v != k: lone.legends.erase(v)
+			lone.Greats.turn(lone, own)
+			town.pop = 1
+		if lone.legends.get(k, -1) != 0: bad.append("%s never ends %s %s" % [k, G.asked(lone, own, k), G.standing(lone, own, k)])
+		if G.gives(lone, k).contains(" 0 ") or G.gives(lone, k).length() < 10: bad.append(k + " says nothing of what it gives")
+	own.erase("claims")
+	lone.legends.clear()
 	# A promotion takes the rest of the turn, and cannot be had without one.
 	var band = lone.spawn(0, "Spearmen", town_at(lone))
 	band.xp = 500
@@ -137,5 +144,5 @@ func fulfil(sim, f, c, key, n):
 		"win": f.victories += n
 		"chart": for i in sim.world.tiles.size(): if n > 0 and i not in f.seen: f.seen[i] = 0; n -= 1
 		_:
-			if key.begins_with("sky "): f.quest.deeds.base[key] -= n
-			else: sim.act(key, n)
+			if not key.begins_with("sky "): sim.act(key, n)
+			for a in f.marks: if key.begins_with("sky ") and f.marks[a].has(key): f.marks[a][key] -= n

@@ -348,7 +348,7 @@ const ICONS = {
 "Peaceful plazas": "../production/forum",
 "Farm": "../icons/Farm",
 "Pasture": "../production/ranch",
-"Hunting lodge": "../icons/Hunter",
+"Camp": "../icons/Hunter",
 "Plantation": "../production/garden",
 "Mine": "../icons/Mine",
 "Quarry": "../icons/Stone",

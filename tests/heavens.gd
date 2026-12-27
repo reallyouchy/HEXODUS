@@ -146,18 +146,19 @@ func run():
 	H.turn(sim, p)
 	check(not s.halls.has(at), "works come home")
 	for n in 3: sim.next_turn()
-	# Great people are earned only in their own era.
+	# Great people are earned only in their own age and the one after it.
 	p.deeds = {}
 	p.passed = []
 	for k in ["Homer", "Rumi", "Vast Tamsin"]:
 		sim.legends.erase(k)
 		p.people.erase(k)
 	p.claims = []
-	for row in [[1, []], [3, ["Homer"]], [7, ["Rumi"]], [12, ["Vast Tamsin"]]]:
+	for row in [[1, []], [6, ["Homer"]], [8, ["Rumi"]], [14, ["Vast Tamsin"]]]:
 		p.age = row[0]
 		p.claims = []
 		for k in ["Homer", "Rumi", "Vast Tamsin"]:
 			sim.legends.erase(k)
+			if not p.has("deeds"): p.deeds = {}
 			p.deeds[k] = [true, true, true]
 		sim.great_people()
 		check(["Homer", "Rumi", "Vast Tamsin"].filter(func(k): return k in p.claims) == row[1], "era of age %d" % row[0])

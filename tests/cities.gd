@@ -10,6 +10,7 @@ func run():
 	p.tech.append("Fire")
 	assert(sim.found(sim.units[0])=="")
 	var c=sim.towns(0)[0]
+	c.pop=2
 	assert(sim.camp_left(c)==sim.FIRESIDE)
 	p.tech.append("Shelter")
 	assert(sim.camp_left(c)==sim.NOMAD)
@@ -85,7 +86,8 @@ func run():
 		turns+=1
 	print("trade: %d tiles, %d turns, +%d gold"%[m.trade.path.size()-1,turns,p.stock.Gold-gold])
 	assert(m.at==c.at and p.stock.Gold>gold and turns>1)
-	assert(m.trade.path.any(func(i):return sim.world.tiles[i].get("road","")!=""))
+	# A trade route lays no road of its own.
+	assert(m.trade.path.all(func(i):return i==c.at or i==d.at or sim.world.tiles[i].get("road","")==""))
 	# Treasures take fitting slots.
 	c.built.append_array(["Museum","Theater"])
 	p.people=["Ludwig van Beethoven","Katsushika Hokusai"]

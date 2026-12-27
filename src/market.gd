@@ -69,6 +69,24 @@ static func load(sim, here, there, hold):
   give[best] -= 1
   ask[best] -= 1.0
   out[best] = out.get(best, 0) + 1
+ # With every need met the rest of the hold evens out the two stores, so a good that one place digs up reaches them all.
+ var left = hold
+ for k in out: left -= out[k]
+ if there == null: return out
+ var here_has = {}
+ var there_has = {}
+ for k in sim.industry.LEDGER:
+  if k in ["Gold", "Uranium"]: continue
+  here_has[k] = sim.at_hand(here, k) - out.get(k, 0)
+  there_has[k] = sim.at_hand(there, k) + out.get(k, 0)
+ while left > 0:
+  var best = ""
+  for k in here_has: if here_has[k] - there_has[k] >= 2 and here_has[k] > 2 and (best == "" or here_has[k] - there_has[k] > here_has[best] - there_has[best]): best = k
+  if best == "": break
+  here_has[best] -= 1
+  there_has[best] += 1
+  out[best] = out.get(best, 0) + 1
+  left -= 1
  return out
 
 ## A free people has no books. It sends what is short at home from what its land bears.

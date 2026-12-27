@@ -71,7 +71,7 @@ static func box(app, ready):
 ## The discovery that belongs to a technology, in one line.
 static func spark(sim, k, ctx):
  var S = sim.Sparks
- if S.made(sim.p, k): return "Discovery made: %s" % S.title(k)
+ if S.made(sim.p, k): return "Discovery: %s   ·   made %s" % [S.words(sim, k), "by transmission" if sim.p.found[k].get("via", "") else "by your people"]
  var c = S.count(sim, sim.p, k, ctx)
  return "Discovery: %s%s" % [S.words(sim, k), "   ·   %d of %d" % [c[0], c[1]] if c[1] > 1 else ""]
 

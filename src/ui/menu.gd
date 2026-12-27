@@ -35,7 +35,7 @@ static func settings(app):
 ## Every visual setting, the world on the left and the picture on the right. "Auto" follows the preset at the top.
 static func visuals(app):
  var ui = app.ui
- var d = app.frame("Advanced visuals", 1240, 660)
+ var d = app.frame("Advanced visuals", 1240, 704)
  var v = app.g.visuals
  var auto = ["Low", "Medium", "High", "Ultra"]
  var columns = [["World", [
@@ -45,7 +45,8 @@ static func visuals(app):
   ["Render distance", "view", ["Auto", "Near", "Mid", "Far", "Whole"], [-1, 0, 1, 2, 3], "How far woods, towns, herds, fine ground and shadows are drawn. Nearer is much faster on large or late maps"],
   ["Shadows", "shadows", ["Off", "Soft", "High", "Ultra"], [0, 1, 2, 3], "Ultra keeps shadows crisp from the grass to the horizon"],
   ["Clouds", "clouds", ["Off", "Few", "Normal", "Heavy"], [0, 1, 2, 3], "Fair weather cloud. Storms always show"],
-  ["Unit size", "units", ["Small", "Standard", "Large"], [0, 1, 2], "How large units stand beside buildings and trees"],
+  ["Zoom distance", "zoom", ["Near", "Standard", "Far", "Farthest"], [0, 1, 2, 3], "Zoom render distance: how far you can zoom out before woods, towns, herds, units and icons grow simple and disappear. Farther asks more of the computer"],
+  ["Unit size", "units", ["Tiny", "Small", "Medium", "Large"], [0, 1, 2, 3], "How large units and wild animals stand beside buildings and trees"],
   ["Rulers", "rulers", auto, [0, 1, 2, 3], "How finely rulers and their halls are drawn: sharpness, smooth edges, shadows, moving cloth and drifting motes"],
   ["Living cards", "cards", ["Still", "On hover", "Always"], [0, 1, 2], "Great people move on their cards. Reduce motion keeps them still"]]],
  ["Picture", [
@@ -74,7 +75,7 @@ static func visuals(app):
      var on = absf(float(v[row[1]]) - float(row[3][j])) < 0.01
      ui.btn(d, row[2][j], x + 146 + j * w, y, w - 4, 34, app.set_visual.bind(row[1], row[3][j]), 3 if on else 0, row[4], 15)
    y += 44
- ui.btn(d, "Back", 449, 586, 342, 48, app.open.bind("Settings"), 1, "", 18, true)
+ ui.btn(d, "Back", 449, 640, 342, 48, app.open.bind("Settings"), 1, "", 18, true)
 
 ## Mouse and keys, each with what it does. A click on a key waits for a new one.
 static func controls(app):

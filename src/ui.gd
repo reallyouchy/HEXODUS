@@ -270,13 +270,16 @@ func arms(parent, art, main, second, x, y, w, h, action, tip):
 
 func field(second): return [Color(second).lightened(0.12), Color(second), Color(second).darkened(0.5)]
 
-## The crest in its first colour. Where the two colours are close in light it gets an edge of the darker or lighter kind.
-func crest(parent, art, main, second, x, y, px):
- var ground = Color(second).get_luminance()
- if absf(Color(main).get_luminance() - ground) < 0.3:
-  var edge = Color(0, 0, 0, 0.75) if Color(main).get_luminance() > 0.32 else Color(1, 1, 1, 0.6)
-  for v in [Vector2(-1.2, 0), Vector2(1.2, 0), Vector2(0, -1.2), Vector2(0, 1.2)]: icon(parent, art, x + v.x, y + v.y, px, edge)
- return icon(parent, art, x, y, px, main)
+## The crest in its first colour. Where the two colours are close in light the crest itself is made lighter or darker, so it
+## reads without any line around it.
+func crest(parent, art, main, second, x, y, px): return icon(parent, art, x, y, px, apart(Color(main), Color(second)))
+
+static func apart(main, ground):
+ var under = ground.get_luminance()
+ for n in 8:
+  if absf(main.get_luminance() - under) >= 0.3: break
+  main = main.lightened(0.18) if main.get_luminance() >= under and under < 0.68 or under < 0.3 else main.darkened(0.18)
+ return main
 
 ## The same plate without a button.
 func badge(parent, art, main, second, x, y, px):

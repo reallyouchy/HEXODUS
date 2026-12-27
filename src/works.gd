@@ -11,8 +11,8 @@ const RES = {
 "Grapes": ["Plant", 1, 0, 1, 0, 1, "Plantation", true], "Cotton": ["Plant", 0, 1, 2, 0, 0, "Plantation", true], "Sugar": ["Plant", 1, 0, 2, 0, 0, "Plantation", true],
 "Spices": ["Plant", 1, 0, 3, 0, 0, "Plantation", true], "Coffee": ["Plant", 0, 0, 1, 1, 0, "Plantation", true], "Dates": ["Plant", 2, 0, 1, 0, 0, "Plantation", true], "Bananas": ["Plant", 3, 0, 0, 0, 0, "Plantation", false],
 "Cattle": ["Animal", 0, 1, 0, 0, 0, "Pasture", false], "Sheep": ["Animal", 1, 1, 0, 0, 0, "Pasture", false], "Horses": ["Material", 0, 2, 0, 0, 0, "Pasture", false],
-"Furs": ["Animal", 0, 0, 1, 0, 0, "Hunting lodge", true], "Deer": ["Animal", 0, 0, 0, 0, 0, "Hunting lodge", false], "Boar": ["Animal", 0, 0, 0, 0, 0, "Hunting lodge", false], "Gazelle": ["Animal", 0, 0, 0, 0, 0, "Hunting lodge", false],
-"Bison": ["Animal", 0, 1, 0, 0, 0, "Hunting lodge", false], "Reindeer": ["Animal", 1, 0, 0, 0, 0, "Hunting lodge", false],
+"Furs": ["Animal", 0, 0, 1, 0, 0, "Camp", true], "Deer": ["Animal", 0, 0, 0, 0, 0, "Camp", false], "Boar": ["Animal", 0, 0, 0, 0, 0, "Camp", false], "Gazelle": ["Animal", 0, 0, 0, 0, 0, "Camp", false],
+"Bison": ["Animal", 0, 1, 0, 0, 0, "Camp", false], "Reindeer": ["Animal", 1, 0, 0, 0, 0, "Camp", false],
 "Fish": ["Animal", 0, 0, 0, 0, 0, "Fishing boats", false], "Whales": ["Animal", 1, 1, 2, 0, 0, "Fishing boats", true], "Pearls": ["Animal", 0, 0, 3, 0, 1, "Fishing boats", true],
 "Wood": ["Material", 0, 1, 0, 0, 0, "Lumber mill", false], "Stone": ["Material", 0, 1, 0, 0, 0, "Quarry", false], "Marble": ["Material", 0, 1, 0, 0, 2, "Quarry", true],
 "Salt": ["Material", 1, 0, 2, 0, 0, "Mine", true], "Copper": ["Material", 0, 1, 0, 0, 0, "Mine", false],
@@ -22,7 +22,7 @@ const RES = {
 "Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 6, 0, 2, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true],
 "Crabs": ["Animal", 2, 0, 0, 0, 0, "Fishing boats", false], "Lobsters": ["Animal", 1, 0, 3, 0, 1, "Fishing boats", true], "Dyes": ["Animal", 0, 0, 3, 0, 2, "Fishing boats", true], "Sea turtles": ["Animal", 1, 0, 1, 0, 1, "Fishing boats", true],
 "Camels": ["Animal", 0, 1, 2, 0, 0, "Pasture", false], "Llamas": ["Animal", 1, 2, 0, 0, 0, "Pasture", false],
-"Ivory": ["Animal", 0, 0, 4, 0, 1, "Hunting lodge", true], "Silk": ["Animal", 0, 0, 4, 0, 1, "Plantation", true], "Incense": ["Plant", 0, 0, 2, 0, 2, "Plantation", true],
+"Ivory": ["Animal", 0, 0, 4, 0, 1, "Camp", true], "Silk": ["Animal", 0, 0, 4, 0, 1, "Plantation", true], "Incense": ["Plant", 0, 0, 2, 0, 2, "Plantation", true],
 "Obsidian": ["Material", 0, 2, 1, 0, 1, "Mine", true], "Amber": ["Material", 0, 0, 3, 0, 1, "Mine", true], "Meteorite": ["Material", 0, 3, 0, 3, 0, "Mine", true]}
 ## Game that roams. It is hunted where it is met and never lies on a tile as a deposit.
 const WILD = ["Boar", "Gazelle"]
@@ -44,7 +44,7 @@ const LEANS = {
 static func odds(sim, id, k = "Mine"):
  var t = sim.world.tiles[id]
  if k == "Oil well":
-  var rich = {"Desert": 0.23, "Tundra": 0.19, "Swamp": 0.17, "Marsh": 0.17, "Savannah": 0.13}.get(t.bio, 0.12)
+  var rich = clampf(sim.world.plenty, 0.1, 3.0) * {"Desert": 0.23, "Tundra": 0.19, "Swamp": 0.17, "Marsh": 0.17, "Savannah": 0.13}.get(t.bio, 0.12)
   return {"Oil": rich, "": 1.0 - rich}
  var w = VEINS.duplicate()
  var on = [t.bio]
@@ -62,6 +62,8 @@ static func odds(sim, id, k = "Mine"):
  if t.kind != "Hills": w[""] = total * (0.9 if near(sim, id, "hill") or near(sim, id, "mountain") else 1.7)
  # Half of what the ground might hold is barren: ore is worth looking for, and worth trading for.
  w[""] = 2.0 * w[""] + total
+ # The campaign's own setting makes the whole earth poorer or richer.
+ w[""] = maxf(0.05 * total, (w[""] + total) / clampf(0.85 * sim.world.plenty, 0.1, 3.0) - total)
  total += w[""]
  for m in w: w[m] /= total
  return w
@@ -71,7 +73,9 @@ static func vein(sim, id, k = "Mine"):
  var t = sim.world.tiles[id]
  var fits = t.res == "Oil" if k == "Oil well" else (t.res in ORES and t.res != "Oil")
  if fits: return t.res
- if t.get("struck", false) or t.res != "" and t.res not in ORES: return ""
+ # One tile holds one deposit and no more.
+ if t.get("struck", false) or t.res != "": return ""
+ if k == "Oil well" and vein(sim, id) != "" and t.kind in ["Plains", "Hills"]: return ""
  var key = "well" if k == "Oil well" else "vein"
  if not t.has(key):
   var roll = float(absi(hash([sim.world.world_seed, id, k])) % 100000) / 100000.0
@@ -151,6 +155,20 @@ static func strike(sim, id, k):
  elif t.res in ORES: sim.log_event(sim.p.id, "%s brings up a rock nobody can put a name to yet" % what, id)
  else: sim.log_event(sim.p.id, "%s finds only bare rock   ·   it still gives work" % what, id)
 
+## A settlement that stands on a deposit opens it from its own cellars, as soon as its people know the ore and the craft.
+static func cellar(sim, c):
+ var t = sim.world.tiles[c.at]
+ if t.get("struck", false) or t.res != "" and t.res not in ORES: return
+ for k in ["Mine", "Oil well"]:
+  if not sim.has(INFRA[k].tech): continue
+  var found = vein(sim, c.at, k)
+  if found == "" or not named(sim, found): continue
+  t.res = found
+  t.struck = true
+  sim.work_cache.clear()
+  sim.log_event(sim.p.id, "%s stands on %s   ·   its people work it from the town itself" % [c.name, found.to_lower()], c.at)
+  return
+
 const GROUPS = ["Plant", "Animal", "Material", "Energy"]
 
 const WOODED = ["Forest", "Taiga", "Jungle"]
@@ -160,11 +178,11 @@ const GREEN = ["Grassland", "Savannah", "Forest", "Jungle", "Marsh", "Swamp", "B
 ## kinds and bios list acceptable ground, not_bios rules ground out, res asks for a deposit,
 ## near asks for something beside the tile, any accepts one of several conditions.
 const INFRA = {
-"Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows soil, water and climate", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra"]},
+"Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows soil, water and climate. Grassland can be sown at once, and savannah and desert beside a river. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
-"Hunting lodge": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
+"Camp": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
-"Mine": {"tech": "Metallurgy", "note": "+2 industry, and whatever lies below. The map names every ore you have learned to know", "kinds": ["Hills", "Plains"], "prod": 2},
+"Mine": {"tech": "Metallurgy", "note": "+2 industry and the ore, metal or gems below. Only on a deposit that your people can name, which the map shows", "kinds": ["Hills", "Plains"], "prod": 2},
 "Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "prod": 2, "stock": "Stone"},
 "Lumber mill": {"tech": "Metallurgy", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea or a great river", "water": true, "river": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
@@ -197,7 +215,7 @@ const INFRA = {
 "Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Run to the city you choose, at a price for every tile. Cities joined by lines share what their power stations have to spare", "kinds": ["Plains", "Hills"], "link": true},
 "Water main": {"tech": "Engineering", "note": "Runs to the city you choose, at a price for every tile. Fresh water flows from any city that has it to every city on the main", "kinds": ["Plains", "Hills"], "link": true},
-"Path": {"tech": "Shelter", "note": "A beaten track to the city you choose, at a price for every tile. Jungle, marsh and hills slow nobody on it. Merchants wear paths by themselves", "kinds": ["Plains", "Hills"], "link": true},
+"Path": {"tech": "Shelter", "note": "A beaten track to the city you choose, at a price for every tile. Jungle, marsh and hills slow nobody on it", "kinds": ["Plains", "Hills"], "link": true},
 "Stone road": {"tech": "Wheel", "note": "Raises paths, or runs over new ground, to the city you choose. One move a tile over any ground and river, and cheaper freight", "kinds": ["Plains", "Hills"], "link": true},
 "Road": {"tech": "Engineering", "note": "Paved from end to end. Raises paths and stone roads, or runs over new ground, to the city you choose. Freight goes twice as far as over open land", "kinds": ["Plains", "Hills"], "link": true},
 "Highway": {"tech": "Internal Combustion", "note": "Asphalt. Raises older roads, or runs over new ground, to the city you choose. The first tile of each turn on it is free", "kinds": ["Plains", "Hills"], "link": true},
@@ -213,8 +231,8 @@ const PAIRS = {
 "Watermill": [["Farm", "food", 3]], "Garden": [["Farm", "culture", 2], ["Plantation", "culture", 3]], "Granary": [["Farm", "food", 3]], "Workshop": [["Mine", "industry", 3], ["Quarry", "industry", 3], ["Lumber mill", "industry", 3]],
 "Sawmill": [["Lumber mill", "industry", 4]], "Stable": [["Pasture", "industry", 3]], "Market": [["Plantation", "gold", 4], ["Pasture", "gold", 2]], "Sacred site": [["Farm", "culture", 2], ["Quarry", "culture", 2]],
 "Observatory": [["Fort", "science", 3], ["Mine", "science", 2]], "Barracks": [["Fort", "industry", 2]], "Foundry": [["Mine", "industry", 4]], "Factory": [["Coal plant", "industry", 5], ["Mine", "industry", 3]],
-"Refinery": [["Oil well", "industry", 5]], "University": [["Farm", "science", 2], ["Hunting lodge", "science", 2]], "Manor": [["Farm", "gold", 3], ["Pasture", "gold", 3], ["Plantation", "gold", 3]],
-"Laboratory": [["Solar farm", "science", 4], ["Nuclear plant", "science", 5]], "Research lab": [["Solar farm", "science", 4], ["Nuclear plant", "science", 5]], "Library": [["Farm", "science", 1]], "Park": [["Lumber mill", "culture", 3], ["Hunting lodge", "culture", 3]]}
+"Refinery": [["Oil well", "industry", 5]], "University": [["Farm", "science", 2], ["Camp", "science", 2]], "Manor": [["Farm", "gold", 3], ["Pasture", "gold", 3], ["Plantation", "gold", 3]],
+"Laboratory": [["Solar farm", "science", 4], ["Nuclear plant", "science", 5]], "Research lab": [["Solar farm", "science", 4], ["Nuclear plant", "science", 5]], "Library": [["Farm", "science", 1]], "Park": [["Lumber mill", "culture", 3], ["Camp", "culture", 3]]}
 ## The land each wonder asks for. A wonder replaces whatever stood on its tile.
 ## Buildings that can only stand on finished infrastructure. The others also fit in the city center.
 const TIED = ["Sawmill", "Stable"]
@@ -321,6 +339,20 @@ static func near(sim, id, what):
 const WORDS = {"coast": "a coast", "quay": "a navigable river", "river": "a river", "bank": "a river", "fresh": "fresh water", "mountain": "a mountain", "hill": "hills", "volcano": "volcanic ground", "wood": "woodland", "pasture": "herds"}
 static func words(list): return " or ".join(list.map(func(k): return WORDS.get(k, str(k).to_lower())))
 
+## The craft that opens each kind of ground to the plough. Grassland needs none, nor do savannah and desert beside a river.
+const FIELDS = {"Savannah": "Calendar", "Forest": "Bronze", "Jungle": "Iron", "Taiga": "Iron", "Marsh": "Engineering", "Swamp": "Engineering", "Bog": "Engineering", "Wetland": "Engineering", "Desert": "Machines", "Tundra": "Botany"}
+const TERRACES = "Masonry"
+## Every craft this people still lacks before it can farm a tile. `climbs` says whether it farms any hill already.
+static func farm_lacks(sim, id, f = null, climbs = false):
+ var t = sim.world.tiles[id]
+ var out = []
+ if t.kind == "Hills" and not climbs and not sim.has(TERRACES, f): out.append(TERRACES)
+ var watered = t.bio in ["Savannah", "Desert"] and t.kind != "Hills" and (t.river >= 0 or sim.world.riverside(t))
+ var need = "" if watered else FIELDS.get(t.bio, "")
+ if need and not sim.has(need, f) and need not in out: out.append(need)
+ return out
+static func fields_text(): return "Grassland plains can be farmed from the start, and savannah and desert plains beside a river. " + ". ".join(["Dry savannah: Calendar", "Hills: Masonry", "Forest: Bronze", "Jungle and taiga: Iron", "Wetland: Engineering", "Dry desert: Machines", "Tundra: Botany"])
+
 ## Empty when the land suits a rule, otherwise a short reason.
 static func suits(sim, id, rule):
  var t = sim.world.tiles[id]
@@ -359,6 +391,11 @@ static func improve_check(sim, id, k):
  elif t.improvement == k: return "Already built"
  var why = suits(sim, id, rule)
  if why: return why
+ if k == "Farm":
+  var lacks = farm_lacks(sim, id)
+  if lacks: return "Farming %s needs %s" % ["these hills" if lacks[0] == TERRACES else t.bio.to_lower(), " and ".join(lacks)]
+ # A shaft is sunk only where there is something to bring up.
+ if k == "Mine" and not named(sim, vein(sim, id)): return "No ore that your people know lies here"
  return ""
 
 static func road(t): return t.get("road", "")

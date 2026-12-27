@@ -97,10 +97,15 @@ static func preset(level):
   {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1, "rulers": 3, "lens": 2, "cards": 2}][level]
 var shade = 2
 ## Finer control than the four presets. -1 follows the preset.
-var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1, "rulers": -1, "lens": -1, "cards": -1, "view": -1}
+var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1, "rulers": -1, "lens": -1, "cards": -1, "view": -1, "zoom": 1}
 ## Render distance: how far from the middle of the view plants, detail and shadows reach. -1 follows the preset.
 const VIEW = [0.42, 0.68, 1.0, 1.35]
 var reach_far = 1.0
+## Zoom render distance: how high the camera can rise before woods, towns, herds, troops and marks grow simple and vanish.
+const ZOOM = [0.65, 1.0, 1.7, 3.0]
+var zoom_far = 1.0
+## The height of the camera as far as detail is concerned.
+func height(): return range_now / zoom_far
 func apply_visuals():
  shade = visuals.shadows if visuals.shadows >= 0 else [0, 0, 2, 3][quality]
  sun.shadow_enabled = shade > 0
@@ -108,6 +113,7 @@ func apply_visuals():
  sun.shadow_blur = 1.6 if shade >= 2 else 1.0
  RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 4096][shade], shade < 3)
  reach_far = VIEW[clampi(visuals.get("view", -1), 0, 3) if visuals.get("view", -1) >= 0 else [0, 1, 2, 3][quality]]
+ zoom_far = ZOOM[clampi(int(visuals.get("zoom", 1)), 0, 3)]
  var env = world_env.environment
  if env:
   env.glow_enabled = quality >= 2 if visuals.bloom < 0 else visuals.bloom == 1
@@ -134,8 +140,8 @@ func apply_visuals():
   bed = {}
   wood_job = null
   if w and sim and not title and is_same(built_tiles, w.tiles): scape.refresh()
- if troops.size != clampi(visuals.units, 0, 2):
-  troops.size = clampi(visuals.units, 0, 2)
+ if troops.size != clampi(visuals.units, 0, 3):
+  troops.size = clampi(visuals.units, 0, 3)
   if w and sim and not title and is_same(built_tiles, w.tiles): troops.refresh()
  if is_inside_tree():
   var vp = get_viewport()
@@ -2384,10 +2390,11 @@ var wood_nodes = {}
 var idle_at = 0
 func stream_woods():
  var axis = shell.basis.inverse() * Vector3.BACK
- var band = 0 if range_now < 6.6 else (1 if range_now < 12.0 else 2)
- if grove_band == 0 and range_now < 7.0: band = 0
- if grove_band == 1 and range_now > 6.2 and range_now < 12.6: band = 1
- if grove_band == 2 and range_now > 11.4: band = 2
+ var up = height()
+ var band = 0 if up < 6.6 else (1 if up < 12.0 else 2)
+ if grove_band == 0 and up < 7.0: band = 0
+ if grove_band == 1 and up > 6.2 and up < 12.6: band = 1
+ if grove_band == 2 and up > 11.4: band = 2
  var fresh = grove_band == -1
  if fresh: wood_job = null
  if wood_job:
@@ -3850,7 +3857,7 @@ func clearance(at, i):
 
 func unit_badge(u):
  var branch = sim.UNITS[u.kind][7]
- return (0.62 if branch == "Space" else ([0.4, 0.43, 0.46][troops.size] if branch in ["Air", "Missile", "Sea"] else 0.29 * [1.2, 1.55, 1.9][troops.size])) * cell_scale()
+ return (0.62 if branch == "Space" else ([0.4, 0.43, 0.46, 0.51][troops.size] if branch in ["Air", "Missile", "Sea"] else 0.29 * [1.2, 1.55, 1.9, 2.35][troops.size])) * cell_scale()
 
 ## A point given in the globe's own space, or far off screen when the planet hides it.
 func screen_at(v):

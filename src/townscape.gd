@@ -1462,7 +1462,7 @@ func infrastructure(i, t, res, out):
    for j in 3: put(out, "Logs", spot(offset(i, -0.1 + 0.055 * j, 0.13 - 0.02 * j, yaw), i, yaw + 0.3 * j, 1.35))
    put(out, "Hut_%s_0" % climate(t), spot(offset(i, 0.14, -0.08, yaw), i, yaw + 1.0, 1.2))
    scatter(i, "Stump", 22, 0.12, 0.27, 1.5, out, 1)
-  "Hunting lodge":
+  "Camp":
    bare[i] = 0.35
    put(out, "Lodge cabin", spot(offset(i, 0.0, 0.0, yaw), i, yaw, 1.7))
    put(out, "Hut_%s_1" % climate(t), spot(offset(i, 0.1, 0.05, yaw), i, yaw + 1.2, 1.1))
@@ -2487,7 +2487,7 @@ func stream_in(force = false):
  if g.title or not visible: return
  sure_id = -1
  var look = g.shell.basis.inverse() * Vector3.BACK
- var near = 0 if g.range_now < 6.2 else (1 if g.range_now < 13.0 else 2)
+ var near = 0 if g.height() < 6.2 else (1 if g.height() < 13.0 else 2)
  if not force and near == band and look.distance_squared_to(axis) < [0.004, 0.02, 0.05][near]: return
  axis = look
  band = near
@@ -2557,9 +2557,11 @@ func pose_of(b, j, v, id, yaw):
  var k = cast[0] if j == 0 or cast.size() == 1 else cast[1]
  if BANDS.has(b.kind): k = BANDS[b.kind][j % BANDS[b.kind].size()]
  var a = j * GOLDEN + b.uid
- var q = 0.0 if b.n == 1 else 0.115 * sqrt(j + 0.35)
+ # Wild animals follow the Unit size setting as troops do.
+ var big = [0.72, 1.0, 1.35, 1.8][g.troops.size]
+ var q = 0.0 if b.n == 1 else 0.115 * sqrt(j + 0.35) * minf(big, 1.45)
  var u = (v + g.pose(v) * Vector3(sin(a) * q, 0, cos(a) * q) * g.w.spacing).normalized()
- return ["~" + k, spot(u, id, yaw + 0.5 * sin(j * 5.1 + b.uid), scale_of(k) * (1.0 if j % 4 else 0.86), 0.0, 0.6)]
+ return ["~" + k, spot(u, id, yaw + 0.5 * sin(j * 5.1 + b.uid), scale_of(k) * big * (1.0 if j % 4 else 0.86), 0.0, 0.6)]
 
 ## Huts round a fire, then a fence of stakes, then watchtowers and a hall.
 func camp_poses(b, id):
@@ -2644,7 +2646,7 @@ func draw_herds():
   if not shown.has(b.uid): continue
   var s = shown[b.uid]
   # Nothing beyond the horizon, and no herds at all from orbit.
-  if look.distance_squared_to(tiles[s.at].p) > (1.0 if g.range_now < 6.2 else 1.5) * g.reach_far: continue
+  if look.distance_squared_to(tiles[s.at].p) > (1.0 if g.height() < 6.2 else 1.5) * g.reach_far: continue
   var f = clampf(s.time / STRIDE, 0.0, 1.0)
   if f < 1.0:
    var v = tiles[s.from].p.lerp(tiles[s.at].p, smoothstep(0.0, 1.0, f)).normalized()
@@ -2654,7 +2656,7 @@ func draw_herds():
     if running.has(k): running[k].append_array(got[k])
     else: running[k] = got[k]
   else:
-   var sig = "%d %d %d %.2f %d" % [s.at, b.n + 100 * b.get("level", 0), b.hp, s.yaw, g.quality]
+   var sig = "%d %d %d %.2f %d %d" % [s.at, b.n + 100 * b.get("level", 0), b.hp, s.yaw, g.quality, g.troops.size]
    if not rests.has(b.uid) or rests[b.uid][0] != sig: rests[b.uid] = [sig, herd_pack(b, s, tiles[s.at].p, s.at)]
    var got = rests[b.uid][1]
    for k in got:

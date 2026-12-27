@@ -24,7 +24,7 @@ func run():
 			var box = s.meshes[e[0]].get_aabb()
 			var k = [box.end.y * e[1].basis.y.length() / W * 1000.0, maxf(box.size.x * e[1].basis.x.length(), box.size.z * e[1].basis.z.length()) / W * 1000.0]
 			if not size.has(e[0]) or size[e[0]][0] < k[0]: size[e[0]] = k
-	for n in ["Farm", "Plantation", "Mulberry grove", "Platform mound", "Pasture", "Mine", "Quarry", "Lumber mill", "Hunting lodge", "Windmill", "Fort", "Launch pad", "Missile silo", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm", "Power lines"]:
+	for n in ["Farm", "Plantation", "Mulberry grove", "Platform mound", "Pasture", "Mine", "Quarry", "Lumber mill", "Camp", "Windmill", "Fort", "Launch pad", "Missile silo", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm", "Power lines"]:
 		var out = []
 		var i = land[n.length() * 7]
 		w.tiles[i].improvement = n

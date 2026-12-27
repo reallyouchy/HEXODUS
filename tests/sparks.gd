@@ -58,7 +58,7 @@ func _init():
 	# A deed brings it about on the spot, and half the science then finishes the technology.
 	p.found = {}
 	p.progress = {}
-	sim.act("kill")
+	sim.act("kill", 2)
 	check(S.made(p, "Fire"), "a hunt did not give fire away")
 	p.tech.append("Stone Tools")
 	p.study = {"Fire": lore.price("Fire") * 0.5}

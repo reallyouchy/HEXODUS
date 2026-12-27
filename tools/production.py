@@ -437,7 +437,7 @@ OF = {
     "Palace": "palace", "Murex dye works": "dye", "Papyrus house": "papyrus", "Great Enclosure": "enclosure", "Scriptorium": "quill", "Moai": "moai", "Mulberry grove": "silk", "Canal garden": "canal", "Reef islet": "islet", "Platform mound": "ziggurat",
     "Camel archer": "mountbow", "Argive hoplite": "legion", "Gurkha": "khopesh", "Archeologist": "dig", "Paleontologist": "bone", "Atomic bomb": "bomber", "Capital": "capital",
     "Whispering oaks": "grove", "Ragusan charter": "scrolls", "Forge treaty": "forge", "Peaceful plazas": "forum",
-    "Farm": "../icons/Farm", "Pasture": "ranch", "Hunting lodge": "../icons/Hunter", "Plantation": "garden", "Mine": "../icons/Mine", "Quarry": "../icons/Stone", "Lumber mill": "saw", "Fishing boats": "harbor", "Windmill": "windmill", "Fort": "castle",
+    "Farm": "../icons/Farm", "Pasture": "ranch", "Camp": "../icons/Hunter", "Plantation": "garden", "Mine": "../icons/Mine", "Quarry": "../icons/Stone", "Lumber mill": "saw", "Fishing boats": "harbor", "Windmill": "windmill", "Fort": "castle",
     "Road": "../icons/Road", "Railroad": "train", "Missile silo": "nuke", "Oil well": "derrick", "Gas well": "derrick", "Offshore platform": "derrick", "Power lines": "../icons/Power",
     "Coal plant": "factory", "Oil plant": "refinery", "Gas plant": "refinery", "Nuclear plant": "fusion", "Geothermal plant": "geothermal", "Solar farm": "solar", "Wind farm": "turbine", "Hydro dam": "hoover",
     "Pyramids": "pyramids", "Great Wall": "greatwall", "Colosseum": "colosseum", "Hanging Gardens": "hanging", "Great Library": "greatlibrary", "Colossus": "colossus",

@@ -23,7 +23,10 @@ static func aim(sim, f):
  if wits(sim) < 1: return ""
  var lore = sim.lore
  var ctx = lore.context(sim, f)
- for key in ROAD:
+ # What its road to victory needs comes first, as far as this age and the next go. Bread and shelter come before that.
+ var road = Array(ROAD)
+ if "Agriculture" in f.tech: road = intent(sim, f).learn.filter(func(k): return lore.nodes.has(k) and lore.nodes[k].age <= f.age + 1) + road
+ for key in road:
   if key in f.tech or not lore.nodes.has(key): continue
   if lore.nodes[key].age > f.age + 2: return ""
   var path = {}
@@ -125,3 +128,98 @@ static func retreats(sim, f, u):
  if hop < 0: return false
  sim.step(u, hop)
  return true
+
+# ---- what a people is after
+
+## What each way to win asks a people to build, to learn and to be. The character of its ruler leans it one way, and how far
+## it has come on every road decides the rest.
+const PLANS = {
+"Domination": {"bent": {"Conqueror": 0.5, "Raider": 0.35, "Opportunist": 0.2, "Zealot": 0.1}, "build": ["Barracks", "Smelter", "Stable", "City walls", "Workshop", "Foundry", "Factory", "Courthouse"],
+ "learn": ["Bronze", "Horseriding", "Iron", "Stirrup", "Gunpowder", "Steel", "Internal Combustion", "Aviation", "Materials Science"], "army": 1.6, "towns": 2},
+"Cultural": {"bent": {"Builder": 0.35, "Isolationist": 0.25, "Peacemaker": 0.2, "Scholar": 0.1}, "build": ["Monument", "Temple", "Amphitheater", "Garden", "Theater", "Museum", "Park", "Broadcast tower"],
+ "learn": ["Literature", "Drama", "Theater", "Painting", "Printing Press", "Television"], "army": 0.8, "towns": 1},
+"Religious": {"bent": {"Zealot": 0.45, "Peacemaker": 0.1}, "build": ["Temple", "Sacred site", "Monument", "Garden", "Amphitheater"],
+ "learn": ["Ritual", "Religion", "Theology", "Scholasticism", "Printing Press"], "army": 1.0, "towns": 1},
+"Economic": {"bent": {"Merchant": 0.45, "Schemer": 0.2, "Opportunist": 0.1}, "build": ["Market", "Harbor", "Bank", "Courthouse", "Stock exchange", "Train station", "National bank"],
+ "learn": ["Trade", "Currency", "Sailing", "Banking", "Stocks", "Fiat Currency"], "army": 0.9, "towns": 1},
+"Scientific": {"bent": {"Scholar": 0.45, "Builder": 0.15, "Isolationist": 0.15}, "build": ["Library", "University", "School", "Observatory", "Laboratory", "Research lab", "Spaceport", "Quantum lab"],
+ "learn": ["Writing", "Philosophy", "Paper", "Scientific Method", "Electricity", "Computers", "Rocketry", "Fusion Power"], "army": 0.9, "towns": 1},
+"Diplomatic": {"bent": {"Diplomat": 0.45, "Guardian": 0.25, "Peacemaker": 0.25}, "build": ["Market", "Monument", "Courthouse", "Library", "City walls"],
+ "learn": ["Writing", "Currency", "Diplomacy", "Telecommunications"], "army": 0.9, "towns": 0}}
+
+## The victory this people plays for. It is weighed again every 24 turns, and what has been begun is not lightly dropped.
+static func plan(sim, f):
+ if f.has("aim") and (sim.turn - f.aim.turn < 24 or not sim.towns(f.id)): return f.aim.k
+ var kind = sim.Temperament.kind(f)
+ var best = ""
+ var top = -1.0
+ var far = {}
+ if sim.turn > 30: for row in sim.standings(f): far[row[0]] = float(row[1])
+ for k in PLANS:
+  var v = PLANS[k].bent.get(kind, 0.0) + 0.9 * far.get(k, 0.0) + 0.12 * int(f.get("aim", {}).get("k", "") == k) + (absi(hash([f.id, sim.world.world_seed, k])) % 100) * 0.0015
+  if v > top:
+   top = v
+   best = k
+ f.aim = {"k": best, "turn": sim.turn}
+ return best
+
+static func intent(sim, f): return PLANS[plan(sim, f)]
+
+## How many settlements a people wants today. It grows with every age and never passes what it can govern.
+static func towns(sim, f):
+ var kind = sim.Temperament.kind(f)
+ var want = 2 + int(1.15 * f.age) + intent(sim, f).towns + level(sim).towns + int(kind in ["Conqueror", "Merchant", "Builder"]) - int(kind == "Isolationist")
+ return clampi(want, 1, sim.reach_of_rule(f) + int(kind == "Conqueror"))
+
+## How many companies it keeps: enough for its towns, more for those who mean to use them.
+static func army(sim, f):
+ var kind = sim.Temperament.part(f, "war")
+ return maxi(2, int((2.0 + 0.8 * sim.towns(f.id).size() + f.age / 3.0) * intent(sim, f).army * (0.8 + 0.5 * kind)) + level(sim).army + 2 * int(not f.war.is_empty()))
+
+## The nearest known tile with unknown country beside it that this unit could walk or sail to, or -1.
+static func frontier(sim, f, u):
+ var w = sim.world
+ var sea = sim.UNITS[u.kind][7] == "Sea"
+ var old = u.get("trail", -1)
+ if old >= 0 and old != u.at and u.get("trail_due", 0) > sim.turn and w.tiles[old].adj.any(func(j): return not f.seen.has(j)): return old
+ var best = -1
+ var top = INF
+ for i in w.patch(u.at, 14):
+  if i == u.at or not f.seen.has(i) or w.tiles[i].water != sea or w.tiles[i].kind == "Mountains": continue
+  if not w.tiles[i].adj.any(func(j): return not f.seen.has(j)): continue
+  # Each scout keeps to a quarter of its own, so that two of them do not walk the same way.
+  var d = w.near(i, u.at) + 0.25 * w.near(i, f.home) * (1.0 if sim.turn < 40 else -0.2) + (absi(hash([u.uid, i])) % 30) * 0.1
+  if d < top:
+   top = d
+   best = i
+ u.trail = best
+ u.trail_due = sim.turn + 14
+ return best
+
+static func explore(sim, f, u):
+ while u.mp > 0:
+  var at = frontier(sim, f, u)
+  if at < 0: return false
+  var hop = sim.approach(u, at)
+  if hop < 0:
+   u.trail = -1
+   u.trail_due = 0
+   return false
+  var was = u.at
+  sim.step(u, hop)
+  if u.at == was: return false
+ return true
+
+## The nearest barbarian camp, band or hunting pack that a people at peace should drive off: close to home and already found.
+static func menace(sim, f, u):
+ var best = null
+ var top = 7.5
+ for b in sim.beasts:
+  if not f.seen.has(b.at): continue
+  if not sim.Hordes.ours(b) and (sim.Wildlife.KINDS[b.kind][5] == "flee" or sim.world.near(u.at, b.at) > 2.5): continue
+  if not sim.towns(f.id).any(func(c): return sim.world.near(c.at, b.at) < 7.0): continue
+  var d = sim.world.near(u.at, b.at)
+  if d < top:
+   top = d
+   best = b
+ return best

@@ -7,6 +7,7 @@ static func show(app):
  var p = sim.p
  var E = sim.Economy
  var at = E.stage(sim, p)
+ if app.econ_routes: return routes(app)
  if at == 0: return barter(app)
  # The window is only as tall as this kind of economy needs.
  var bank = sim.has("Banking")
@@ -14,6 +15,7 @@ static func show(app):
  var d = app.frame("Economy", 1240, 204 + tall)
  var rise = p.get("inflation", 0.0)
  now_and_next(app, d, at, 1192)
+ tabs(app, d)
  # Prices.
  var left = ui.panel(d, 24, 180, 392, tall, ui.BLUE, ui.LINE, 5, false)
  ui.txt(left, "PRICES", 16, 8, 200, 22, 13, ui.GOLD)
@@ -157,12 +159,34 @@ static func barter(app):
   ui.txt(a, str(sim.held(p, goods[j])), j % 2 * 180 + 116, int(j / 2.0) * 40 + 4, 44, 26, 15, ui.PALE, false, 2)
  if not goods: ui.txt(a, "Nothing yet. Work the land to fill your stores.", 0, 2, 350, 26, 14, ui.MUTED)
  var right = ui.panel(d, 436, 180, 400, 296, ui.BLUE, ui.LINE, 5, false)
- var lanes = sim.Trade.running(sim, p)
- ui.txt(right, "TRADE ROUTES   ·   %d OF %d" % [lanes.size(), sim.Trade.capacity(sim, p)], 16, 8, 360, 22, 13, ui.GOLD)
- for j in mini(lanes.size(), 6):
-  var u = lanes[j]
-  ui.fit(ui.txt(right, "%s   ↔   %s" % [u.trade.a, u.trade.b], 16, 38 + j * 34, 368, 26, 15, ui.TEXT), 366)
+ var lanes = sim.Trade.calls(sim)
+ ui.txt(right, "TRADE ROUTES   ·   %d OF %d IN USE" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p)], 16, 8, 360, 22, 13, ui.GOLD)
+ var b = ui.scroll(right, 10, 36, 384, 252, maxi(1, lanes.size()) * 138)
+ for j in lanes.size(): preload("res://src/ui/city.gd").lane_card(app, b, lanes[j], 32, j * 138)
  if not lanes: ui.txt(right, "No merchant is on the road. Train one in a settlement and pick a city to trade with.", 16, 40, 368, 48, 14, ui.MUTED, false, 0, true)
+
+static func tabs(app, d):
+ var ui = app.ui
+ var sim = app.sim
+ var turn = func(v):
+  app.econ_routes = v
+  app.rebuild()
+ ui.btn(d, "Money", 24, 34, 100, 34, turn.bind(false), 0 if app.econ_routes else 3, "Taxes, prices, savings and what may go wrong", 15)
+ ui.btn(d, "Trade routes", 130, 34, 130, 34, turn.bind(true), 3 if app.econ_routes else 0, "Every route of your people, and those that end in your cities", 15)
+
+## Every route of the empire, and the foreign ones that call at its cities, as the same cards that a city shows.
+static func routes(app):
+ var ui = app.ui
+ var sim = app.sim
+ var p = sim.p
+ var d = app.frame("Economy", 1240, 784)
+ tabs(app, d)
+ var lanes = sim.Trade.calls(sim)
+ var paid = lanes.filter(func(r): return not r.guest).reduce(func(n, r): return n + r.gold, 0)
+ ui.txt(d, "%d of %d routes in use%s" % [sim.Trade.running(sim, p).size(), sim.Trade.capacity(sim, p), "   ·   %d gold a round of trips" % paid if paid else ""], 24, 86, 800, 28, 17, ui.PALE)
+ var a = ui.scroll(d, 24, 124, 1196, 640, ceili(lanes.size() / 3.0) * 142)
+ for j in lanes.size(): preload("res://src/ui/city.gd").lane_card(app, a, lanes[j], (j % 3) * 396 + 36, int(j / 3.0) * 142)
+ if not lanes: ui.txt(d, "No merchant is on the road. Train a Merchant in a settlement and pick a city to trade with.", 24, 130, 900, 28, 16, ui.MUTED)
 
 ## Savings: any amount in as far as the vaults go, any amount out. Loans stand under them.
 const BANK_TALL = 170

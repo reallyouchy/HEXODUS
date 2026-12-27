@@ -6,9 +6,13 @@ static func show(app):
  var sim = app.sim
  var d = app.frame("Great People", 1060, 690)
  ui.btn(d, "People", 34, 84, 96, 34, func(): pass, 3, "", 15)
- ui.btn(d, "Museum", 134, 84, 96, 34, app.open.bind("Museum"), 0, "Every great work, relic and artifact you hold", 15)
+ var kept = holdings(sim, sim.p)
+ ui.btn(d, "Museum", 134, 84, 96, 34, app.open.bind("Museum") if kept else Callable(), 0, "Every great work, relic, artifact and fossil you hold" if kept else "Opens with your first great work, relic, artifact or fossil", 15)
  if app.news("Museum"): ui.alert(d, 228, 86)
  people(app, d)
+
+## Whether a people has anything to show: in its hands or in its cities.
+static func holdings(sim, f): return not f.works.is_empty() or sim.towns(f.id).any(func(c): return not c.get("works", []).is_empty())
 
 const Troupe = preload("res://src/cast.gd")
 const Living = preload("res://src/living.gd")
@@ -23,7 +27,7 @@ static func years(sim, k):
  if y < 1300: return "c. %d %s" % [absi(y), "BCE" if y < 0 else "CE"]
  return "born %d" % y
 
-## Choose the great person or the relic to follow.
+## Choose the relic to follow.
 static func seek(app, group, k):
  var why = app.sim.Greats.choose(app.sim, app.sim.p, group, k)
  app.toast(why if why else "Your quest   ·   " + k)
@@ -55,21 +59,25 @@ static func people(app, d):
  var pick = kinds[app.legend_filter]
  ui.txt(d, "Sort", 836, 84, 50, 34, 14, ui.MUTED, false, 2)
  ui.choose(d, 892, 84, 134, 34, kinds, app.legend_filter, func(i): app.legend_filter = i; app.rebuild(), "Bring one type of great person to the front")
- var now = sim.Greats.quest(p, "deeds")
- var band = func(k): return 0 if k in claims else (1 if k == now else (4 if sim.legends.has(k) or k in p.people else (3 if sim.Greats.refuse(sim, p, "deeds", k) else 2)))
+ var band = func(k): return 0 if k in claims else (3 if sim.legends.has(k) or k in p.people else (2 if sim.Greats.refuse(sim, p, "deeds", k) else 1))
+ # Whoever is nearest to joining stands first among those still open.
+ var near = {}
+ for k in keys:
+  near[k] = 0.0
+  if band.call(k) == 1: for x in sim.Greats.standing(sim, p, k): near[k] += float(x[0]) / maxi(1, x[1])
+ # Sorting brings one type to the front and leaves everybody else in the row behind it.
  keys.sort_custom(func(x, y):
+  var tx = int(pick != "Any type" and sim.PEOPLE[x][0] != pick)
+  var ty = int(pick != "Any type" and sim.PEOPLE[y][0] != pick)
+  if tx != ty: return tx < ty
   var bx = band.call(x)
   var by = band.call(y)
   if bx != by: return bx < by
-  if pick != "Any type":
-   var tx = int(sim.PEOPLE[x][0] != pick)
-   var ty = int(sim.PEOPLE[y][0] != pick)
-   if tx != ty: return tx < ty
+  if absf(near[x] - near[y]) > 0.01: return near[x] > near[y]
   return sim.BORN[x] < sim.BORN[y])
  var a = ui.strip(d, 34, 132, 992, 536, maxi(1, keys.size()) * CARD - 12)
- var era = sim.era_of(p.age)
- ui.txt(d, "%s Era   ·   %s" % [sim.ERAS[era][0], "your quest: " + now if now else "seek one if you like"], 244, 84, 586, 34, 15, ui.GOLD)
- if not keys: ui.txt(a, "Great people come with the %s Age" % sim.AGES[sim.ERAS[1][1]] if era == 0 else "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
+ ui.txt(d, "%s Age   ·   whoever sees all three deeds done will join you" % sim.AGES[p.age], 244, 84, 586, 34, 15, ui.GOLD)
+ if not keys: ui.txt(a, "Great people come with the %s Age" % sim.AGES[sim.ERAS[1][1]] if p.age < sim.ERAS[1][1] else "Nobody here yet", 0, 200, 980, 40, 20, ui.MUTED, true, 1)
  var first = -1
  for j in keys.size():
   var k = keys[j]
@@ -78,7 +86,7 @@ static func people(app, d):
   var asks = k in claims
   var owner = sim.legends.get(k, -1)
   if mine and first < 0: first = j
-  var b = ui.panel(a, j * CARD, 0, CARD - 12, 514, ui.BLUE if mine or asks or k == now else ui.INK, ui.GOLD if mine or asks or k == now else ui.LINE, 3, false)
+  var b = ui.panel(a, j * CARD, 0, CARD - 12, 514, ui.BLUE if mine or asks else ui.INK, ui.GOLD if mine or asks else ui.LINE, 3, false)
   b.mouse_filter = Control.MOUSE_FILTER_PASS
   var pic = ui.put(b, Living.new(), 7, 7, CARD - 26, CARD - 26)
   pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -92,24 +100,23 @@ static func people(app, d):
   ui.rule(b, 14, 270, CARD - 40)
   ui.txt(b, "From the %s Age" % sim.AGES[sim.Greats.age(k)], 6, 274, CARD - 24, 22, 13, ui.MUTED, false, 1)
   var got = sim.Greats.peek(p, "deeds", k)
-  var codes = sim.Greats.plan(sim, p, "deeds", k)
   var why = sim.Greats.refuse(sim, p, "deeds", k)
+  # The deeds as this people has them to do, each with its own count.
+  var live = owner < 0 and sim.Greats.of_time(sim, p, k)
+  var codes = sim.Greats.asked(sim, p, k) if live or p.get("paths", {}).has(k) else sim.Greats.codes(sim, k)
+  var far = sim.Greats.standing(sim, p, k) if live else []
   for s in 3:
    var done = got[s] or mine or asks
-   ui.txt(b, "✓" if done else str(s + 1), 10, 300 + s * 34, 18, 32, 14, ui.SEA if done else ui.GOLD)
-   var far = sim.Greats.count(sim, p, "deeds", codes[s]) if k == now and s == got.find(false) else []
-   ui.txt(b, sim.Greats.words(codes[s]) + ("   ·   %d of %d" % far if far else ""), 28, 300 + s * 34, CARD - 50, 32, 13, ui.SEA if done else (ui.TEXT if k != now or s == got.find(false) else ui.MUTED), false, 0, true)
-  var made = sim.Treasures.works_of(k)
-  ui.txt(b, ("Creates " + ", ".join(made)) if made and item[0] == "Artist" else item[2], 10, 404, CARD - 32, 52, 13, ui.MUTED, false, 1, true)
+   ui.txt(b, "✓" if done else "•", 10, 298 + s * 36, 18, 32, 14, ui.SEA if done else ui.GOLD)
+   ui.txt(b, sim.Greats.words(codes[s]) + ("   ·   %d of %d" % far[s] if live and not done else ""), 28, 298 + s * 36, CARD - 50, 34, 13, ui.SEA if done else ui.TEXT, false, 0, true)
+  ui.txt(b, sim.Greats.gives(sim, k), 10, 408, CARD - 32, 52, 13, ui.PALE, false, 1, true)
+  b.tooltip_text = "%s\nTo act: stand %s\nWhile they wait: %s\nOnce they have served: %s" % [sim.Greats.gives(sim, k), sim.Patrons.place(sim, p, k), sim.Patrons.passive(sim, k), sim.Gifts.words("PEOPLE", k)]
   if asks:
    var gold = sim.Greats.gift(p) if sim.has("Currency") else 0
    ui.btn(b, "Claim", 12, 462, 98, 40, app.welcome_person.bind(k), 1, k + " joins your people")
    ui.btn(b, "Pass" + (" +%d" % gold if gold else ""), 114, 462, 98, 40, app.pass_person.bind(k), 0, "Let them go. Any other people may earn them" + ("  ·  +%d gold" % gold if gold else ""), 15)
   elif mine and not sim.troops(sim.active).any(func(u): return u.get("person", "") == k): ui.btn(b, "Use", 14, 462, CARD - 40, 40, app.use_person.bind(k), 1)
-  elif k == now:
-   ui.txt(b, "Your quest", 12, 466, 88, 32, 15, ui.GOLD, true)
-   ui.btn(b, "Cancel", 114, 462, 98, 40, leave.bind(app, "deeds"), 5, "Give up this quest. Steps already done are kept if you take it up again", 15)
-  elif not mine and not why: ui.btn(b, "Seek", 14, 462, CARD - 40, 40, seek.bind(app, "deeds", k), 1 if not now else 0, "Follow this quest" + (" instead of " + now if now else ""))
+  elif not mine and not why: ui.txt(b, "%d of 3 deeds done" % got.count(true), 12, 466, CARD - 36, 30, 15, ui.GOLD, false, 1)
   else: ui.txt(b, "On the map" if mine else (sim.label(owner) if owner >= 0 else why), 12, 466, CARD - 36, 30, 15 if why.length() < 26 else 13, ui.SEA if mine else ui.MUTED, false, 1, true)
 
 ## The moment one of them joins: their own scene across the whole screen, their name and a line of theirs.

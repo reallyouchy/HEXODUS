@@ -1,0 +1,50 @@
+# Scenarios: the approved plan
+
+Not built yet. Work starts after 0.50.0. This page holds what was agreed, so any session can pick it up.
+
+## The idea
+
+Every one of the 71 leaders gets a historic scenario: a real moment on the Earth map with borders, cities, armies, wars and
+grudges already in place, in the manner of a grand strategy game. The same tool that makes them is given to players. If a
+built-in scenario cannot be rebuilt in the maker, that is a fault of the maker.
+
+## The three parts
+
+1. **Scenario file.** One file holds the map, start date, borders, cities and their loyalty, armies, technology, treaties and
+   grudges, who arrives later and on which turn or date, goals and events.
+2. **Map and scenario maker**, one tool.
+   - Map: paint land, height, biome, rivers and resources on a flat 2D map or on a simplified 3D globe. Both edit one world.
+   - Peoples: place civilizations, city states, cities, armies and borders. Custom peoples reuse existing rulers, backgrounds,
+     models and music.
+   - Goals from a list: capture or hold cities, survive until a date, reach a population, technology or sum of gold, ally with
+     or destroy someone, build a wonder.
+   - Events as "when, then". When: a date, a city falls, a war starts, a goal is met. Then: declare war, offer peace, start a
+     disaster, bring in a people or an army, make a city revolt, give gold, show a message.
+3. **A scenario for every leader**, each with its own situation, goals and events. Leaders of similar dates share a world.
+
+Before starting, the player chooses **Story** (goals and events) or **Sandbox** (the same start with nothing scripted).
+
+## Order of work
+
+1. Scenario file, goals and events, with Washington in 1775 as the first one to play.
+2. The maker, tested by rebuilding Washington in it.
+3. The other 70 leaders, in batches.
+
+## Washington, 1775
+
+He holds Philadelphia with a small Continental army. Boston, New York and Charleston are British, with loyalty near revolt.
+Britain has regulars, a fleet and most of its strength overseas. France is friendly and neutral. The Haudenosaunee stand to
+the north. The player may fight, stir the colonies, win over France or make peace.
+
+## Assumed until the owner says otherwise
+
+- A scenario can be shared as a single file.
+- "Joint" means the map maker and scenario maker are one tool, not two people editing together online.
+- Each leader has their own date. The right rulers of the time are named, reusing the look of an existing ruler at first.
+
+## What to watch
+
+- Scale: a tile of the Standard Earth is about 450 km across, so the thirteen colonies cover about five tiles. Huge is about
+  240 km. Use Huge or a finer map.
+- Already in the game: Earth and homelands, colonies and their tax, loyalty, revolt and secession, city states, alliances and wars.
+- Missing: the file format, borders set in advance, starts in a later age, briefings, goals and events.

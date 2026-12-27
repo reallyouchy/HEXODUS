@@ -19,7 +19,7 @@ static func show(app):
  if u.kind == "Great person":
   var why = sim.person_ready(u)
   hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2] + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
-  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.PEOPLE[u.person][1]])
+  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.Greats.gives(sim, u.person)])
  elif u.kind == "Hunter-gatherer":
   var mend = mini(100 - u.hp, sim.forage_heal(t))
   hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."

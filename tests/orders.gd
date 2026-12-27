@@ -35,6 +35,7 @@ func run():
 	sim.p.tech.append_array(["Fire","Engineering"])
 	app.found()
 	var c=app.settle
+	if c: c.pop=9
 	assert(c and sim.city_means(c)==3)
 	# Nothing can be ordered that the stockpile does not cover, earlier orders included.
 	sim.stash(sim.p,"Wood",0)

@@ -404,7 +404,7 @@ const INFRA = {
 "Earth tomb": "West Kennet, Bryn Celli Ddu, Maeshowe: doors of stone into the dark.",
 "Farm": "Ten thousand years ago a few people stopped following food and began to wait for it.",
 "Pasture": "Land the plough cannot use, turned to milk and wool by patient jaws.",
-"Hunting lodge": "Racks, traps and smoke, close to where the deer pass.",
+"Camp": "Racks, traps and smoke, close to where the deer pass.",
 "Plantation": "Rows of one crop for faraway tables.",
 "Mine": "Darkness, timber props and a seam to follow.",
 "Quarry": "Every city is a hole somewhere else.",

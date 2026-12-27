@@ -18,7 +18,7 @@ const Almanac = preload("res://src/almanac.gd")
 const YIELD = ["food", "prod", "sci", "gold", "cult"]
 const WORDS = {"food": "food", "prod": "industry", "sci": "science", "gold": "gold", "cult": "influence", "happy": "happiness", "health": "health", "tour": "tourism", "faith": "religious pressure",
  "xp": "XP for new troops", "armor": "city armor", "guard": "city strength", "mend": "city repair", "loyal": "loyalty", "crime": "crime", "clean": "pollution", "build": "buildings", "army": "troops", "draw": "pull on migrants"}
-const COUNTS = {"farm": "farm", "pasture": "pasture", "lodge": "hunting lodge", "plant": "plantation", "mine": "mine", "quarry": "quarry", "mill": "lumber mill", "boats": "fishing boats", "windmill": "windmill", "road": "road tile",
+const COUNTS = {"farm": "farm", "pasture": "pasture", "lodge": "camp", "plant": "plantation", "mine": "mine", "quarry": "quarry", "mill": "lumber mill", "boats": "fishing boats", "windmill": "windmill", "road": "road tile",
  "forest": "forest tile", "jungle": "jungle tile", "taiga": "taiga tile", "woods": "wooded tile", "wild": "untouched wood", "desert": "desert tile", "grass": "grassland tile", "savannah": "savannah tile", "tundra": "tundra tile", "ice": "ice tile",
  "wet": "wetland tile", "lake": "lake tile", "shallow": "shallow sea tile", "deep": "deep sea tile", "sea": "sea tile", "river": "river tile", "flood": "floodplain tile", "hills": "hill", "peaks": "mountain", "natural": "natural wonder", "oasis": "oasis",
  "herd": "herd", "game": "wild game", "fish": "shoal of fish", "lux": "luxury", "metal": "metal deposit", "stone": "stone or marble", "stones": "standing stone or mound", "shore": "coastal tile", "power": "power plant", "fort": "fort",
@@ -244,7 +244,7 @@ static func census(sim, c):
  var n = {}
  var up = func(k): n[k] = n.get(k, 0) + 1
  var f = sim.players[c.owner]
- const MADE = {"Farm": "farm", "Pasture": "pasture", "Hunting lodge": "lodge", "Plantation": "plant", "Mine": "mine", "Quarry": "quarry", "Lumber mill": "mill", "Fishing boats": "boats", "Windmill": "windmill", "Fort": "fort"}
+ const MADE = {"Farm": "farm", "Pasture": "pasture", "Camp": "lodge", "Plantation": "plant", "Mine": "mine", "Quarry": "quarry", "Lumber mill": "mill", "Fishing boats": "boats", "Windmill": "windmill", "Fort": "fort"}
  for i in sim.territory(c):
   var t = sim.world.tiles[i]
   if MADE.has(t.improvement): up.call(MADE[t.improvement])

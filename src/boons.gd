@@ -178,7 +178,7 @@ static func give(sim, f, c, gift, k):
    # The oldest that nobody has made yet, so that a bronze age temple does not receive a modern canvas.
    return hang(sim, f, c, left[0] if n != "Artifact" else left[absi(hash([k, sim.turn])) % left.size()], k)
   "great":
-   var left = sim.PEOPLE.keys().filter(func(x): return sim.PEOPLE[x][0] == n and not sim.legends.has(x) and sim.Greats.of_time(sim, f, x))
+   var left = sim.PEOPLE.keys().filter(func(x): return sim.PEOPLE[x][0] == n and not sim.legends.has(x) and sim.era_of(sim.Greats.age(x)) == sim.era_of(f.age))
    # Someone of this era: the first whose age has come, or else the next.
    var ripe = left.filter(func(x): return sim.Greats.age(x) <= f.age)
    var who = (ripe if ripe else left).front() if left else null

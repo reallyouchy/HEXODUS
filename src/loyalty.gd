@@ -35,6 +35,8 @@ static func factors(sim, c):
  if guard and guard.owner == c.owner and guard.kind not in sim.CIVIL: out.append(["Garrison", 1.0])
  var far = sim.Colonies.drift(sim, c)
  if far: out.append(["Too far from the capital" if far > 2.0 else "Distance from the capital", -far])
+ var thin = sim.stretch(f)
+ if thin and not sim.is_capital(c): out.append(["More settlements than you can govern", -minf(5.0, sim.STRETCH_LOYALTY * thin)])
  if sim.Colonies.young(c): out.append(["Hardship of a new land", -5.0])
  if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c): out.append(["Route home", 2.0])
  var levy = sim.Taxes.grudge(sim, c)

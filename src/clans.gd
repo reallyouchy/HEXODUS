@@ -96,6 +96,36 @@ static func muster(seed_, homes, map, minors):
  for j in clan_count(n): names.append(CLANS[j][0])
  return {"order": bag, "names": names}
 
+## The usual number of city states for so many peoples: three for every two.
+static func share(peoples): return mini(ceili(1.5 * peoples), STATES.size())
+
+## The year each city state was founded, for campaigns in which every people enters history when it truly did.
+const FOUNDED = {"Tyre": -2750, "Byblos": -5000, "Palmyra": -2000, "Argos": -3000, "Dodona": -1400, "Bukhara": -500, "Kish": -3100, "Great Zimbabwe": 1000, "Rapa Nui": 1100, "Nan Madol": 1180, "Ragusa": 614, "Kathmandu": 723, "Hattusa": -2500, "Caral": -2600, "Cahokia": 1050, "Armagh": 445, "Beirut": -1400, "Doha": 1825, "Durban": 1824, "Havana": 1519, "Kuala Lumpur": 1857, "La Paz": 1548, "Nassau": 1670, "Algiers": 944,
+"Valletta": 1566, "Geneva": -121, "Singapore": 1299, "Zanzibar": 1107, "Samarkand": -700, "Petra": -312, "Venice": 421, "Hong Kong": 1842, "Lhasa": 637, "Timbuktu": 1100, "Mogadishu": 900, "Novgorod": 859, "Riga": 1201, "Panama": 1519, "Vilnius": 1323, "Tiwanaku": 110, "Muscat": 100, "Reykjavik": 874, "Malacca": 1402, "Monaco": 1215, "Santiago": 1541, "Benin City": 1180, "Yerevan": -782, "Apia": 850}
+## A city state whose time has not come holds its place in the list, like one that has fallen, and stands nowhere on the map.
+static func sleep(post, due):
+ post.due = due
+ post.fallen = true
+ post.seat_at = post.at
+ post.at = -1
+
+static func wake(sim, post):
+ var spots = [post.seat_at] + sim.world.rings(post.seat_at, 12).keys()
+ for i in spots:
+  var t = sim.world.tiles[i]
+  if t.water or t.owner >= 0 or t.get("navigable", false) or sim.world.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.crowded(i) or sim.unit_at(i) or sim.beast_at(i): continue
+  post.at = i
+  break
+ # With no room anywhere near, its founders wait for some.
+ if post.at < 0:
+  post.due = sim.turn + 10
+  return
+ for k in ["due", "fallen", "seat_at"]: post.erase(k)
+ post.hp = 100
+ seat(sim, post)
+ sim.claim_land()
+ for f in sim.players: if not f.has("dormant"): sim.log_event(f.id, "A new city state has entered history: %s" % post.label, post.at if f.seen.has(post.at) else -1)
+
 static func setup(sim, minors):
  var n = sim.players.size()
  var states = mini(minors, STATES.size())
@@ -382,6 +412,18 @@ static func prosper(sim, post):
  c.armor = mini(sim.armor_max(c), sim.armor_of(c) + maxi(5, int(sim.armor_max(c) * 0.1)))
  c.hp = post.hp
 
+## The borders of a settlement have reached this camp. It moves on without a fight.
+static func evict(sim, f, post):
+ if post.has("rebel"):
+  sim.Loyalty.end(sim, post)
+  return
+ if f:
+  f.camps = f.get("camps", 0) + 1
+  f.war.erase(post.id)
+  sim.honor(f, 3)
+  sim.log_event(f.id, "Your borders reached the %s   ·   they pack up and leave, +3 culture" % post.label, post.at)
+ wander(sim, post, 14.0)
+
 static func disperse(sim, f, post):
  if post.has("rebel"):
   var home = sim.city_at(post.rebel)
@@ -518,6 +560,7 @@ static func betray(sim, post):
 
 static func play_round(sim, rng):
  for post in sim.posts:
+  if post.get("due", 1 << 30) <= sim.turn: wake(sim, post)
   if not post.has("truce") or post.get("fallen", false): continue
   betray(sim, post)
   if post.type == "Free" or post.has("rebel"):

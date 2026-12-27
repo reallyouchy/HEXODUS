@@ -42,7 +42,7 @@ static func book(app):
   add.call(1, where, k, facts, body, Lore.UNITS.get(k, ""), ["unit", k])
  for k in sim.PEOPLE:
   var e = sim.PEOPLE[k]
-  add.call(1, "Great people", k, [["Calling", e[0]], ["Lived", years(app, k)], ["Earned by", "   ·   ".join(sim.Greats.codes(sim, k).map(func(c): return sim.Greats.words(c)))]], ("Creates %s" % " and ".join(sim.Treasures.works_of(k))) if e[0] == "Artist" and sim.Treasures.works_of(k) else e[1], "", ["pic", app.Legends.portrait(k)])
+  add.call(1, "Great people", k, [["Calling", e[0]], ["Lived", years(app, k)], ["Earned by", "   ·   ".join(sim.Greats.codes(sim, k).map(func(c): return sim.Greats.words(c)))]], "%s. While they wait: %s. Once they have served: %s." % [sim.Greats.gives(sim, k), sim.Patrons.passive(sim, k), sim.Gifts.words("PEOPLE", k)], "", ["pic", app.Legends.portrait(k)])
  for k in G.Data.PROMOTIONS: add.call(1, "Promotions", k, [["For", ", ".join(G.Data.PROMOTIONS[k][0].map(func(x): return "everyone" if x == "any" else G.GROUPS.get(x, x)))]], G.say(G.Data.PROMOTIONS[k][1]) + ".")
  # Structures
  for i in sim.CITIES.size(): add.call(2, "Settlements", sim.CITIES[i], [["Stage", "%d of %d" % [i + 1, sim.CITIES.size()]]], "A settlement grows from one stage to the next as its people increase. Each stage works more land.", ["A ring of hides round a fire.", "Fields, a well and a few dozen roofs.", "Streets, trades and a market day.", "Walls, quarters, law and strangers.", "A million lives and never quite asleep.", "Ten million people under one name.", "Cities that have grown into each other until no one can say where one ends.", "A whole world paved, lit and lived in."][i])

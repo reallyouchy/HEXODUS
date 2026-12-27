@@ -35,7 +35,13 @@ func claim(seats, far, size):
  was = []
 
 func _process(_d):
- if not map.visible or map.nodes.is_empty(): return
+ if not map.visible: return
+ # A galaxy with nobody in it, as on the title screen, keeps no borders from the last one that was drawn.
+ if map.nodes.is_empty():
+  body.mesh = null
+  held_bubbles.visible = false
+  was = []
+  return
  body.material_override.set_shader_parameter("thick", map.eased * 0.0021)
  var here = []
  for s in asked: if map.nodes.has(s[0]): here.append([map.nodes[s[0]].position if map.nodes[s[0]].get_parent() == map else map.to_local(map.nodes[s[0]].global_position), s[1], s[2]])

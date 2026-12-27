@@ -9,7 +9,7 @@ const DATA = {
  "irrigation": 0.55, "soil_base": 0.45, "rain_base": 0.14, "winter_crop": 0.2,
  "farm": 6.0, "wild_crop": 3.4, "arid": 0.16, "seed_stock": 0.04, "min_soil": 0.05,
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
- "mobilize": 30, "war_interval": 6, "rest": 12.0, "garrison": 8,
+ "mobilize": 30, "war_interval": 4, "rest": 16.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
  "crowd": 7.0, "water": 4.0, "cohort": 1.05, "ration": 2.0,
  "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
@@ -21,7 +21,7 @@ const DATA = {
  "reserve_gold": 195, "patronage": 0.32, "culture_cost": 12,
  "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 5, "mud": 3,
  "faith_share": 0.6, "faith_peoples": 2, "influence_lead": 50, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,
- "wear": 0.8, "recover": 2.0, "advantage": 1.55, "invasion": 13.0, "bonus": 0.09
+ "wear": 0.8, "recover": 2.0, "advantage": 1.4, "invasion": 15.0, "bonus": 0.09
 }
 
 ## Fresh water at the door, or brought by a main from a city that has it.
@@ -202,14 +202,15 @@ static func war_plan(sim):
  var f = sim.p
  if f.war or f.has("design") or sim.turn < DATA.mobilize or sim.turn % DATA.war_interval != f.id % int(DATA.war_interval) or f.get("weariness", 0.0) > DATA.rest: return
  var strength = sim.might(f.id)
- var war = sim.Temperament.part(f, "war")
+ # Whoever means to win by the sword is readier to draw it.
+ var war = minf(1.0, sim.Temperament.part(f, "war") + 0.3 * int(sim.Rival.plan(sim, f) == "Domination"))
  # The warlike are content with a smaller edge, and will fight a people they do not even dislike.
  var edge = DATA.advantage * (1.25 - 0.4 * war)
  var target = -1
  var nearest = DATA.invasion
  for other in sim.players:
   if other == f or other.id in f.allies or sim.has_accord(f.id, other.id, "Non-aggression"): continue
-  if not sim.met(f, other) or sim.Parley.mood(sim, f, other) > 40.0 * war - 18.0: continue
+  if not sim.met(f, other) or sim.Parley.mood(sim, f, other) > 45.0 * war - 14.0: continue
   if strength < edge * maxi(DATA.garrison, sim.might(other.id)): continue
   for c in sim.towns(f.id):
    for b in sim.towns(other.id):

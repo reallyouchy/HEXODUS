@@ -24,6 +24,7 @@ var layer = CanvasLayer.new()
 var bg = CanvasLayer.new()
 var backplate
 var atlas = Atlas.new()
+var card = preload("res://src/ui/card.gd").new()
 var film
 var mode = "intro"
 var modal = ""
@@ -107,12 +108,12 @@ var star_sel = ""
 var body_sel = ""
 var setup_tab = 0
 var civ_offset = 0
-var seats = [0, 1, 2, 3]
+var seats = [0, 1, 2, 3, 4, 5, 6, 7]
 ## Who leads each seat: "Historic", "Random" or one of Temperament.KINDS.
-var characters = ["Historic", "Historic", "Historic", "Historic"]
-var controllers = ["Human", "AI", "AI", "AI"]
+var characters = ["Historic", "Historic", "Historic", "Historic", "Historic", "Historic", "Historic", "Historic"]
+var controllers = ["Human", "AI", "AI", "AI", "AI", "AI", "AI", "AI"]
 var difficulty = 1
-var minors = 8
+var minors = 12
 var aliens = true
 var true_time = false
 var quick = false
@@ -182,6 +183,12 @@ func _ready():
  arrows.ui = ui
  ui.put(layer, arrows, 0, 0, 1440, 810)
  ui.put(layer, hud, 0, 0, 1440, 810)
+ var over = CanvasLayer.new()
+ over.layer = 60
+ add_child(over)
+ card.ui = ui
+ card.app = self
+ over.add_child(card)
  ui.icons["Military"] = preload("res://art/icons/Military.svg")
  ui.icons["Hunter"] = preload("res://art/icons/Hunter.svg")
  atlas.visible = false
@@ -318,7 +325,7 @@ func _process(delta):
   watch_due += delta * Watch.RATES[watch_rate]
   if watch_due > 1.3: watch_step()
  # Whoever comes into view on the map is introduced there and then.
- if mode == "play" and sim and sim.humans == 1 and not cine and modal == "":
+ if mode == "play" and sim and sim.humans == 1 and not cine and modal == "" and not watching():
   meet_due += delta
   if meet_due > 0.8:
    meet_due = 0.0
@@ -655,8 +662,8 @@ func set_count(n):
  characters.resize(n)
  seats.resize(n)
  controllers.resize(n)
- # Two city states for every people, unless someone asks for another number.
- minors = mini(2 * n, Sim.Clans.STATES.size())
+ # Three city states for every two peoples, unless someone asks for another number.
+ minors = mini(Sim.Clans.share(n), Sim.Clans.STATES.size())
  editing_seat = mini(editing_seat, n - 1)
  rebuild()
 
@@ -675,7 +682,7 @@ func setup_players(d):
   var n = presets[j]
   ui.btn(d, "All %d" % n if n == most else str(n), 330 + j * 69, 122, 92 if n == most else 63, 38, set_count.bind(n), 3 if n == seats.size() else 0, "%d peoples share the world%s" % [n, ". A crowded world suits a large map, and turns take longer" if n > 12 else ""], 16)
  ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
- var towns = [0, 2, 4, 6, 8, 12, 16, 24, 32]
+ var towns = [0, 3, 6, 9, 12, 18, 24, 36, 48]
  if minors not in towns: towns[-1] = minors
  for j in 9:
   var n = towns[j]
@@ -831,21 +838,23 @@ func setup_map(d):
  if picking:
   setup_wonders(d)
   return
- option_row(d, 150 if map_world == 1 else 118, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; usual_draw(); rebuild(), "A new planet from plates, wind and water, or the real Earth")
+ option_row(d, 118, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; usual_draw(); rebuild(), "A new planet from plates, wind and water, or the real Earth")
  if map_world == 1:
-  option_row(d, 208, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
-  option_row(d, 488, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples enter the world in the year they did in ours")
-  ui.txt(d, "Real coastlines, mountain ranges, plateaus and ocean floors. Climate, rivers and biomes come from the same models as generated worlds. With true starts, Egypt begins on the Nile, the Inca in the Andes, the Tang in the Yellow River valley and the Norse in Scandinavia.", 44, 272, 900, 80, 16, ui.MUTED, false, 0, true)
-  option_row(d, 370, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; usual_draw(); rebuild(), "Large shows islands and coasts in finer detail")
-  ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 270, 436, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
-  wonder_row(d, 544)
+  option_row(d, 168, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
+  option_row(d, 218, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples and city states enter the world in the year they did in ours")
+  option_row(d, 268, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, pick_size, size_tips())
+  rich_row(d, 318)
+  ui.txt(d, "Reveal map", 44, 376, 220, 30, 18, ui.GOLD, true)
+  ui.btn(d, "On" if reveal else "Off", 270, 368, 164, 44, func(): reveal = not reveal; rebuild(), 3 if reveal else 0, "Start with the whole world charted")
+  wonder_row(d, 418)
+  ui.txt(d, "Real coastlines, mountain ranges, plateaus and ocean floors. Climate, rivers and biomes come from the same models as generated worlds. With true starts, Egypt begins on the Nile, the Inca in the Andes, the Tang in the Yellow River valley and the Norse in Scandinavia.", 44, 480, 900, 80, 16, ui.MUTED, false, 0, true)
   return
  option_row(d, 168, "Land", LAND_OPTS.map(func(x): return x[0]), map_land, func(j): map_land = j; rebuild(), "Share of the surface above the sea")
  option_row(d, 218, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
  option_row(d, 268, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
  option_row(d, 318, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
  option_row(d, 468, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
- option_row(d, 418, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, func(j): map_size = j; usual_draw(); rebuild(), "Number of cells on the globe. Large worlds take longer to build.")
+ option_row(d, 418, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, pick_size, size_tips())
  ui.txt(d, "Seed", 44, 376, 220, 30, 18, ui.GOLD, true)
  var field = ui.put(d, LineEdit.new(), 270, 368, 240, 44, true)
  field.text = str(world_seed)
@@ -861,11 +870,24 @@ func setup_map(d):
    last_seed = -1)
  ui.btn(d, "Reroll", 526, 368, 150, 44, func(): roll_seed(); rebuild())
  ui.btn(d, "Reveal map: " + ("On" if reveal else "Off"), 700, 368, 250, 44, func(): reveal = not reveal; rebuild(), 0, "Start with the whole world charted")
- wonder_row(d, 518)
- ui.txt(d, "Plates, wind and water shape the world from these settings. The same seed and settings always make the same planet.", 44, 576, 900, 40, 15, ui.MUTED, false, 0, true)
+ rich_row(d, 518)
+ wonder_row(d, 568)
 
-const RICH_OPTS = [["Sparse", 0.15], ["Standard", 0.26], ["Abundant", 0.46]]
+func rich_row(d, y): option_row(d, y, "Resources", RICH_OPTS.map(func(x): return x[0]), riches, func(j): riches = j; rebuild(), ["Half as many deposits, herds and crops as usual", "Small clusters, spread as they are on Earth", "Half as many again"])
+
+## How many peoples each size of world is made for. Choosing a size seats that many, and more or fewer can still be set.
+const SEATS = [4, 8, 16, 32]
+func size_tips(): return range(4).map(func(j): return "Made for %d peoples and %d city states%s" % [SEATS[j], Sim.Clans.share(SEATS[j]), ["", "", ". Islands and coasts in finer detail", ". Takes the longest to build, and turns take longer"][j]])
+func pick_size(j):
+ map_size = j
+ usual_draw()
+ set_count(SEATS[j])
+
+const RICH_OPTS = [["Scarce", 0.5], ["Standard", 1.0], ["Abundant", 1.5]]
 var riches = 1
+var observing = false
+## Whether the Economy menu shows its trade routes instead of its money.
+var econ_routes = false
 func setup_game(d):
  option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), sim_levels())
  option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every technology takes")
@@ -877,7 +899,7 @@ func setup_game(d):
   var k = all[j]
   ui.btn(d, k, 270 + (j % 3) * 228, 334 + int(j / 3.0) * 52, 220, 44, toggle_victory.bind(k), 3 if k in victories else 0, "Turn this path to victory on or off")
  ui.txt(d, "With every path turned off, the campaign runs to its turn limit, or as a sandbox if there is none.", 44, 446, 900, 40, 15, ui.MUTED, false, 0, true)
- option_row(d, 552, "Resources", RICH_OPTS.map(func(x): return x[0]), riches, func(j): riches = j; rebuild(), "How many tiles hold a deposit, a herd or a crop worth marking")
+ option_row(d, 552, "Observer mode", ["Off", "On"], int(observing), func(j): observing = j == 1; rebuild(), ["You lead the first people in the list", "Nobody plays. Every people is led by the computer, and you watch the whole world, turn by turn or at any speed"])
  option_row(d, 494, "Disasters", ["Off", "Normal", "Frequent"], disasters, func(j): disasters = j; rebuild(), "Earthquakes on faults, eruptions at volcanoes, floods on rivers, storms and tsunamis on coasts, tornadoes, wildfires, droughts, sandstorms, locusts, blizzards, avalanches and the rare meteorite. Each does harm, and each leaves something useful behind")
 
 ## Everything about the world beyond the ground: where and when the peoples begin, and who else is out there.
@@ -968,11 +990,14 @@ func start_campaign():
  map.merge(SIZE_OPTS[map_size][1])
  if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
- map.resources = RICH_OPTS[riches][1]
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
+ map.plenty = RICH_OPTS[riches][1]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "observe": observing and not net.hosting, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
+ if sim.options.get("observe", false):
+  sim.humans = 0
+  sim.open_eyes()
  if Pace.on: await begin_campaign()
  else: begin_campaign()
  if net.hosting:
@@ -1128,7 +1153,7 @@ func rebuild():
  clear_ui()
  ui.wear("Defeat" if modal == "Victory" and not (sim.winner >= 0 and sim.winner < sim.humans) else modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
  atlas.visible = mode == "play" and modal == "" and not cine
- if mode != "title" and sim and not cine and sim.sparked: tell_sparks.call_deferred()
+ if mode != "title" and sim and not cine and sim.sparked and not watching(): tell_sparks.call_deferred()
  if mode == "title": show_title_back()
  elif mode == "solar": solar_panel()
  elif mode == "galaxy": galaxy_panel()
@@ -1202,7 +1227,7 @@ func select(i, refresh = true):
   actor = sim.unit_at(i, sim.active)
   var city = sim.city_at(i)
   var post = sim.post_at(i)
-  if sim.p.has("dormant"):
+  if watching():
    g.mark(i)
    return
   if refresh and not actor and post:
@@ -1455,7 +1480,7 @@ const MEET_LINES = ["We saw your smoke from the hills. Sit, and tell me who you 
 
 ## Peoples this player has met since they were last introduced. Whoever was known before introductions were kept needs none.
 func meet_news():
- if sim == null or not sim.p or sim.p.get("space_only", false): return []
+ if sim == null or not sim.p or sim.p.get("space_only", false) or watching(): return []
  var known = sim.players.filter(func(f): return f.id != sim.p.id and not f.has("dormant") and sim.towns(f.id) and sim.met(sim.p, f)).map(func(f): return f.id)
  if not sim.p.has("hailed"):
   sim.p.hailed = known
@@ -2370,7 +2395,7 @@ func next_turn():
    if home_city: queue.append(["wonder", home_city[0].get("sites", {}).get(k, home_city[0].at), k, "Completed in " + home_city[0].name, "dawn", ""])
  for u in sim.units:
   if u.get("uid", -1) in sim.arrivals and u.owner == sim.p.id:
-   queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.PEOPLE[u.person][1] + "   ·   Once they have served: " + sim.Gifts.words("PEOPLE", u.person), "discover", ""])
+   queue.append(["person", u.at, u.person, sim.PEOPLE[u.person][0] + "   ·   " + sim.Greats.gives(sim, u.person) + "   ·   Once they have served: " + sim.Gifts.words("PEOPLE", u.person), "discover", ""])
  for s in sim.strikes.slice(-10):
   if sim.humans != 1 or s.owner == sim.p.id or not (s.get("victim", -1) == sim.p.id or s.to in sim.p.vision or s.nuke and s.to in sim.p.seen): continue
   if s.victim == sim.p.id and not s.nuke:
@@ -2551,7 +2576,7 @@ func pending():
  if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.policy_open(k)):out.append(["Review policies",key+"pol",to_government])
  if sim.has("Language") and sim.trad_due(p) >= 0 and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
- for q in [["deeds", "person", "Seek a great person", "Legends"], ["relic_deeds", "relic", "Seek a relic", "Religion"]]:
+ for q in [["relic_deeds", "relic", "Seek a relic", "Religion"]]:
   if sim.Greats.wanted(sim, p, q[0]) and not seen_todo.has(key + q[1]) and sim.towns(p.id) and sim.Greats.choices(sim, p, q[0]): out.append([q[2], key + q[1], func(): faith_tab = 1; open(q[3])])
  if Faiths.prophet(sim, p) and not Faiths.closed(sim, p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
  if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
@@ -2571,16 +2596,22 @@ var watch_due = 0.0
 var watch_from = 1
 var skipping = false
 var headlines = []
-func watching(): return mode == "play" and sim.p != null and sim.p.has("dormant")
+func watching(): return mode == "play" and sim.p != null and sim.watched()
 func look(i):
  g.focus(i)
  modal = ""
- if sim.p.has("dormant"): g.mark(i)
+ if watching(): g.mark(i)
  else: select(i)
 
 func watch_pause():
  watch_on = not watch_on
  rebuild()
+
+## One turn, and then the world waits.
+func watch_once():
+ if skipping: return
+ watch_on = false
+ watch_step()
 
 func watch_pace(j):
  watch_rate = j
@@ -2591,7 +2622,7 @@ func watch_turn():
  var old = [sim.cities.map(func(c): return c.name), sim.wonders.duplicate(), sim.players.filter(func(f): return f.has("dormant")).map(func(f): return f.id), sim.cities.map(func(c): return c.owner)]
  var owner_of = {}
  for c in sim.cities: owner_of[c.name] = c.owner
- sim.next_turn()
+ sim.watch_round()
  sim.arrivals.clear()
  sim.natural_finds.clear()
  sim.unveiled.clear()
@@ -2610,7 +2641,9 @@ func headline(text):
 func watch_step():
  watch_due = 0.0
  var grown = watch_turn()
- if not sim.p.has("dormant") or sim.winner >= 0: return enter_history()
+ if sim.options.get("observe", false) and sim.turn % 10 == 0: sim.save_game()
+ if sim.options.get("observe", false) and sim.winner >= 0: return end_game()
+ if not watching() or sim.winner >= 0: return enter_history()
  g.season = Almanac.season(sim.turn)
  if grown: update_map(true)
  else:
@@ -2622,7 +2655,7 @@ func watch_skip():
  skipping = true
  rebuild()
  var last = Time.get_ticks_msec()
- while sim.p.has("dormant") and sim.winner < 0:
+ while watching() and sim.winner < 0:
   watch_turn()
   if Time.get_ticks_msec() - last > 90:
    rebuild()
@@ -2646,7 +2679,7 @@ func enter_history():
  if cine: cine_then = func(): g.focus(home(), true)
 
 func act_next():
- if sim.p.has("dormant"): return watch_pause()
+ if watching(): return watch_once()
  var todo = pending()
  if not todo:
   next_turn()
@@ -2899,12 +2932,15 @@ func top_bar():
 
 ## What has happened in a system that its people should look at. Shown as a red mark on its button.
 var rival_near = {}
+## The court may move for free, and there is more than one city to choose from.
+func capital_waits(): return sim.p.get("choose_capital", false) and sim.capital_free() and sim.towns(sim.active).size() > 1
 func news(k):
  var p = sim.p
  match k:
   "Diplomacy": return not sim.asks(sim.active).is_empty() or sim.posts.any(func(q): return sim.Clans.waiting(q, sim.active) and sim.Clans.found(sim, p, q))
   "Knowledge": return not p.target or p.target in p.tech or not ready_techs().is_empty()
   "Government":
+   if capital_waits(): return true
    if not p.gov: return sim.GOVS.keys().any(func(g): return sim.has(sim.GOVS[g][0]))
    return not new_govs().is_empty() or (sim.policy_window() and p.policies.size() < sim.policy_slots(p) and sim.POLICIES.keys().any(func(q): return q not in p.policies and sim.policy_open(q)))
   "Culture": return sim.has("Language") and sim.trad_due(p) >= 0
@@ -2920,6 +2956,23 @@ func news(k):
  return false
 
 ## Loose buttons along the top: your people first, then each system. The menu keeps the right corner.
+## The small map with its lens and its options. It stays on the page while the world is only watched.
+func mini_panel():
+ var m = ui.panel(hud, 18, 628 if not mini_shut else 754, 256, 164 if not mini_shut else 38, ui.INK, ui.LINE)
+ var picker=ui.btn(m,"",6,3,150,30,func():lens_open=not lens_open;map_opts=false;rebuild(),3 if lens_open else 2,"Choose a map lens   ·   L for the next one",16)
+ ui.txt(picker,"Settling" if actor and actor.owner==sim.active and actor.kind in atlas.SETTLERS else LENSES[g.lens],10,1,108,28,16,ui.TEXT)
+ picker.draw.connect(func():picker.draw_polyline([Vector2(126,18),Vector2(132,12),Vector2(138,18)] if not lens_open else [Vector2(126,12),Vector2(132,18),Vector2(138,12)],ui.GOLD,2.,true))
+ ui.glyph(m,"Options",164,2,39,32,func():map_opts=not map_opts;lens_open=false;rebuild(),"Map options",3 if map_opts else 2,20)
+ ui.glyph(m, "Atlas", 209, 2, 39, 32, func(): mini_shut = not mini_shut; rebuild(), "Collapse or expand the minimap", 2, 21)
+ if not mini_shut:
+  var mini = ui.put(m, Mini.new(), 10, 38, 236, 118, true)
+  mini.atlas = atlas
+  mini.clip_contents = true
+  ui.glyph(m, "Expand", 13, 128, 26, 24, open.bind("Map"), "Open the large map   ·   M", 2, 16)
+  ui.glyph(m, "Target", 217, 128, 26, 24, func(): point_at(home()), "Center on your capital   ·   H", 0, 18)
+ if map_opts: map_options()
+ if lens_open:lens_menu()
+
 func heads_up():
  var p = sim.p
  top_bar()
@@ -3008,20 +3061,7 @@ func heads_up():
    var dot = ui.put(leg, ColorRect.new(), 12, 10 + j * 24, 14, 14)
    dot.color = g.HAZARD_COLORS[k]
    ui.txt(leg, k + ("   ·   %d settlements" % exposed[k] if exposed.has(k) else ""), 34, 4 + j * 24, 214, 24, 14, ui.TEXT)
- var m = ui.panel(hud, 18, 628 if not mini_shut else 754, 256, 164 if not mini_shut else 38, ui.INK, ui.LINE)
- var picker=ui.btn(m,"",6,3,150,30,func():lens_open=not lens_open;map_opts=false;rebuild(),3 if lens_open else 2,"Choose a map lens   ·   L for the next one",16)
- ui.txt(picker,"Settling" if actor and actor.owner==sim.active and actor.kind in atlas.SETTLERS else LENSES[g.lens],10,1,108,28,16,ui.TEXT)
- picker.draw.connect(func():picker.draw_polyline([Vector2(126,18),Vector2(132,12),Vector2(138,18)] if not lens_open else [Vector2(126,12),Vector2(132,18),Vector2(138,12)],ui.GOLD,2.,true))
- ui.glyph(m,"Options",164,2,39,32,func():map_opts=not map_opts;lens_open=false;rebuild(),"Map options",3 if map_opts else 2,20)
- ui.glyph(m, "Atlas", 209, 2, 39, 32, func(): mini_shut = not mini_shut; rebuild(), "Collapse or expand the minimap", 2, 21)
- if not mini_shut:
-  var mini = ui.put(m, Mini.new(), 10, 38, 236, 118, true)
-  mini.atlas = atlas
-  mini.clip_contents = true
-  ui.glyph(m, "Expand", 13, 128, 26, 24, open.bind("Map"), "Open the large map   ·   M", 2, 16)
-  ui.glyph(m, "Target", 217, 128, 26, 24, func(): point_at(home()), "Center on your capital   ·   H", 0, 18)
- if map_opts: map_options()
- if lens_open:lens_menu()
+ mini_panel()
  if debug_on: debug_panel()
  if seating != null: seat_marks()
  var todo = pending()
@@ -3366,17 +3406,18 @@ func about(k):
  var text = ""
  if k in sim.UNITS:
   var d = sim.UNITS[k]
-  text = "%s   ·   power %d" % [sim.Warfare.arm(k) if sim.Warfare.arm(k) else d[7], d[2]]
-  if d[2] > 0: text += "   ·   range %d   ·   moves %d   ·   armor %d%%" % [d[3], d[4], sim.Warfare.ARMS.get(k, ["", 0])[1]]
-  if d[2] > 0 and sim.Warfare.NOTES.has(sim.Warfare.arm(k)): text += "\n" + sim.Warfare.NOTES[sim.Warfare.arm(k)]
-  if sim.Gifts.Data.UNITS.has(k): text += "\n%s: %s" % [sim.Gifts.title(sim.Gifts.Data.UNITS[k]), sim.Gifts.words("UNITS", k)]
-  if sim.Siege.craft(k): text += "\n" + sim.Siege.craft(k)
+  text = "%s\nClass\t%s" % [k, sim.Warfare.arm(k) if sim.Warfare.arm(k) else d[7]]
+  if d[2] > 0: text += "\nStrength\tpower %d   ·   range %d   ·   armor %d%%\nMovement\t%d tiles a turn" % [d[2], d[3], sim.Warfare.ARMS.get(k, ["", 0])[1], d[4]]
+  else: text += "\nMovement\t%d tiles a turn" % d[4]
+  if d[2] > 0 and sim.Warfare.NOTES.has(sim.Warfare.arm(k)): text += "\nIn battle\t" + sim.Warfare.NOTES[sim.Warfare.arm(k)]
+  if sim.Gifts.Data.UNITS.has(k): text += "\n%s\t%s" % [sim.Gifts.title(sim.Gifts.Data.UNITS[k]), sim.Gifts.words("UNITS", k)]
+  if sim.Siege.craft(k): text += "\nAgainst walls\t" + sim.Siege.craft(k)
   text += counsel(k)
- elif rural(k): text = sim.RURAL[k][1]
- elif k in sim.Projects.ROWS: text = "Project   ·   " + sim.Projects.ROWS[k][2]
- else: text = sim.about(k) if k in sim.WONDERS else sim.about(k)
+ elif rural(k): text = "%s\nBonus\t%s" % [k, sim.RURAL[k][1]]
+ elif k in sim.Projects.ROWS: text = "%s\nProject\t%s" % [k, sim.Projects.ROWS[k][2]]
+ else: text = "%s\n%s\t%s" % [k, "Wonder" if k in sim.WONDERS else "Bonus", sim.about(k)]
  var bill = sim.bill_text(k)
- return text + "\nCosts %d industry%s" % [sim.item_cost(k), "   ·   %s, paid when it is ordered" % bill if bill else ""]
+ return text + "\nCosts\t%d industry%s" % [sim.item_cost(k), "   ·   %s, paid when it is ordered" % bill if bill else ""]
 
 ## Wonders a people knows how to build but whose ground this settlement lacks.
 func groundless(c):
@@ -3487,9 +3528,9 @@ func city_production(d, c, v):
    var mends = sim.Instead.repairs(sim, c, k) or not fallen.is_empty()
    # A piece of land that lies in ruins is priced as the repair it is.
    var kc = "%s@%d" % [k, fallen[0]] if fallen else k
-   if missing: tip += "\nNeeds " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in this city's stores"
-   if k in sim.WONDERS: tip += "\nStands on " + sim.Works.demand(k)
-   elif sim.Works.PAIRS.has(k): tip += "\nBetter on " + ", ".join(sim.Works.PAIRS[k].map(func(r): return "%s (+%d %s)" % [r[0].to_lower(), r[2], r[1]]))
+   if missing: tip += "\nStill needs\t" + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in this city's stores"
+   if k in sim.WONDERS: tip += "\nPlacement\t" + preload("res://src/ui/card.gd").cap(sim.Works.demand(k))
+   elif sim.Works.PAIRS.has(k): tip += "\nPlacement\t%s\nPlacement bonus\t%s" % ["On a %s only" % " or ".join(sim.Works.PAIRS[k].map(func(r): return r[0].to_lower())) if k in sim.Works.TIED else "In the city center or on its land", "\r".join(sim.Works.PAIRS[k].map(func(r): return "+%d %s on a %s" % [r[2], r[1], r[0].to_lower()]))]
    var count = (queue + [c.job]).filter(func(x): return sim.order_name(x) == k).size()
    var action = (begin_site.bind(k) if sited(k) and (land or not mends) else queue_job.bind(k)) if not missing and (land or sim.can_queue(k, c)) else Callable()
    var refused = ""
@@ -3815,7 +3856,15 @@ func knowledge():
    ui.fit(ui.txt(card, words, (side - wide) / 2.0, side + 2, wide, 22, 15, ui.PALE, false, 1), wide)
    ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
   else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("a3c4bf"), "future": Color("84afaa")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-  var rim = Color("8cdbdf") if going else (ui.GOLD if name == p.target and not known else edge)
+  # Gold belongs to what is known: a square whose discovery is made is half filled with it. What is being researched has the
+  # glow, and the card you have picked has the pale brackets round it (draw_links).
+  var rim = Color("8cdbdf") if going or name == p.target and not known else edge
+  if not known and sim.Sparks.made(p, name):
+   var half = ui.put(card, ColorRect.new(), 3, side * 0.5, side - 6, side * 0.5 - 3)
+   half.color = Color("dfba79c0")
+   half.mouse_filter = Control.MOUSE_FILTER_IGNORE
+   half.show_behind_parent = false
+   card.move_child(half, 0)
   # Its place in the queue, on the corner of the square. What was asked for itself is in gold.
   if name in road:
    var aim = name in p.get("ahead", [])
@@ -3916,8 +3965,7 @@ func tree_focus(name):
 ## The square of a card. The chosen one has a pale edge.
 func trim_card(name):
  var e = tree_cards[name]
- var on = name == tree_sel and not e[6]
- e[0].add_theme_stylebox_override("normal", ui.box(e[3], ui.PALE if on else e[4], 6, maxi(3, e[5]) if on else e[5]))
+ e[0].add_theme_stylebox_override("normal", ui.box(e[3], e[4], 6, e[5]))
 
 ## A click brings a discovery to the middle. A second click on the same one, with none on another between, researches it.
 var tree_last = ""
@@ -4042,6 +4090,13 @@ func draw_links(canvas, p):
  while step != "":
   way[step] = true
   step = sim.lore.nodes[step].needs[0] if sim.lore.nodes[step].needs else ""
+ # Four pale brackets stand round the card that is picked.
+ if tree_cards.has(tree_sel):
+  var o = Rect2(tree_cards[tree_sel][0].position, Vector2.ONE * sim.lore.CARD).grow(9)
+  for sx in [0, 1]: for sy in [0, 1]:
+   var at = o.position + o.size * Vector2(sx, sy)
+   var way_in = Vector2(1 - 2 * sx, 1 - 2 * sy) * 22.0
+   canvas.draw_polyline([at + Vector2(way_in.x, 0), at, at + Vector2(0, way_in.y)], Color.WHITE, 5.0, true)
  for lit in [false, true]:
   for name in tree_cards:
    for src in sim.lore.nodes[name].needs:
@@ -4095,8 +4150,13 @@ func discovery_detail(body, name, ctx, row):
  ui.fit(ui.txt(body, S.title(name), 30, row + 28, 234, 24, 15, ui.PALE), 234)
  row += 54
  if made:
+  # What it asked for stays on the card, with the way it was made.
   var via = p.found[name].get("via", "")
-  var how = ui.txt(body, via.left(1).to_upper() + via.substr(1) if via else "Made by your own people", 6, row, 258, 0, 14, ui.SEA, false, 0, true)
+  var asked = ui.txt(body, ("✓  " if not via else "") + S.words(sim, name), 6, row, 258, 0, 14, ui.MUTED if via else ui.TEXT, false, 0, true)
+  row += tree_text_height(asked)
+  ui.txt(body, ("BY TRANSMISSION" if via else "BY YOUR OWN DISCOVERY") + "   ·   TURN %d" % p.found[name].get("turn", 0), 6, row, 258, 22, 12, ui.GOLD if via else ui.SEA)
+  row += 22
+  var how = ui.txt(body, via.left(1).to_upper() + via.substr(1) if via else "Your own people did it", 6, row, 258, 0, 14, ui.SEA, false, 0, true)
   return row + tree_text_height(how) + 8
  var c = S.count(sim, p, name, ctx)
  var ask = ui.txt(body, S.words(sim, name) + ("" if c[1] == 1 or known else "   ·   %d of %d" % c), 6, row, 258, 0, 14, ui.MUTED if known else ui.TEXT, false, 0, true)
@@ -4515,10 +4575,6 @@ func set_gov(k):
  if msg: toast(msg)
  else:
   sfx("gavel")
-  if sim.p.get("choose_capital",false):
-   sim.p.erase("choose_capital")
-   pick_seat("capital")
-   return
   return governed()
  rebuild()
 
@@ -4589,6 +4645,7 @@ func settle_capital(at):
  if c==null or c.owner!=sim.p.id:return
  if sim.is_capital(c):
   if sim.capital_free():sim.crown(c)
+  sim.p.erase("choose_capital")
   seating=null
   close()
   return
@@ -6959,14 +7016,15 @@ var end_stat = 0
 var end_wide = false
 func victory():
  var won = sim.winner >= 0 and sim.winner < sim.humans
+ var said = "Victory" if won else ("The end of the story" if sim.options.get("observe", false) else "Defeat")
  if end_wide:
-  var w = frame("Victory" if won else "Defeat", 1300, 740)
+  var w = frame(said, 1300, 740)
   var big_ = ui.panel(w, 24, 84, 1252, 592, ui.BLUE, ui.LINE, 6)
   replay_in(big_, 50, 8, 1152, 576)
   ui.btn(w, "Back", 24, 688, 200, 38, func(): end_wide = false; rebuild(), 1, "", 17)
   legend_row(w, 250, 692, 1020)
   return
- var d = frame("Victory" if won else "Defeat", 1300, 740)
+ var d = frame(said, 1300, 740)
  # How it ended.
  var head = ui.panel(d, 24, 84, 620, 84, ui.BLUE, ui.GOLD if won else ui.LINE, 6, false)
  ui.block(head, 0, 0, 5, 84, sim.hue(sim.players[maxi(0, sim.winner) if sim.winner < sim.players.size() else 0]))

@@ -13,7 +13,7 @@ var torches = []
 ## Larger than life, so that an army stands out among houses. The Unit size setting picks the column:
 ## people and riders first, then engines, then aircraft, which are long to begin with, then ships and boats, which
 ## have to fit a coastal tile and the bed of a navigable river.
-const GROW = [[2.5, 3.6, 4.7], [2.35, 3.1, 3.8], [2.2, 2.6, 3.0], [1.15, 1.35, 1.6]]
+const GROW = [[2.5, 3.6, 4.7, 6.2], [2.35, 3.1, 3.8, 4.8], [2.2, 2.6, 3.0, 3.6], [1.15, 1.35, 1.6, 1.9]]
 const LONG = ["Air wing", "Bomber", "Jet fighter", "Swarm fighter", "Stratospheric bomber", "Star fighter", "Antimatter bomber", "Phase fighter", "Eclipse bomber"]
 var size = 1
 func grow(kind, sea): return GROW[3 if sea else (2 if kind in LONG else (1 if ENGINES.has(kind) else 0))][size]
@@ -405,7 +405,7 @@ func act_out(uid, s, delta):
 
 var tick = 0.0
 func advance(delta):
- visible = g.range_now < 16.0
+ visible = g.height() < 16.0
  if not visible: return
  for uid in squads:
   var s = squads[uid]

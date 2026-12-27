@@ -12,7 +12,7 @@ const BURIAL = 40
 const DEEP = 7
 
 const TRADES = {
-"farm": ["Farm", "Pasture", "Hunting lodge", "Plantation", "Fishing boats", "Windmill", "Canal garden", "Mulberry grove", "Garden", "Watermill", "Terrace farm", "Chinampa", "Polder mill", "Hacienda", "Reef islet"],
+"farm": ["Farm", "Pasture", "Camp", "Plantation", "Fishing boats", "Windmill", "Canal garden", "Mulberry grove", "Garden", "Watermill", "Terrace farm", "Chinampa", "Polder mill", "Hacienda", "Reef islet"],
 "craft": ["Mine", "Quarry", "Lumber mill", "Tin dredge", "Workshop", "Sawmill", "Factory", "Foundry", "Refinery", "Electronics plant", "Iron forge", "Murex dye works", "Guild hall", "Recycling center", "Oil well", "Orbital shipyard", "Stellar shipyard", "Galactic shipyard"],
 "war": ["Fort", "Missile silo", "Barracks", "Stable", "City walls", "Trelleborg", "Motte and bailey", "Svan tower", "Ispán castle", "Ikanda", "Syssitia", "Wagon ring", "Exerzierhaus", "Orbital battery", "Bastion", "Void bastion", "Dreadmoon", "Battlefield"],
 "faith": ["Temple", "Sacred site", "Moai", "Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb", "Platform mound", "Monument", "Ziggurat", "Stupa", "Wat", "Mortuary temple", "Nemeton", "Kurgan", "Marae", "Heiau", "Gopuram", "Mahavihara", "Stele field", "Candi bentar"],

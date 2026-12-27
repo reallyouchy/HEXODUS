@@ -1,8 +1,8 @@
 extends RefCounted
 ## Merchants on the road. A route is a journey between two settlements that a caravan or ship walks turn by turn.
 ## It trades when it arrives and pays its home city when it comes back, then sets out again until something stops it.
-## Before coinage it carries surplus goods both ways. Afterwards it mostly brings home gold. Either way, ideas,
-## customs and faith travel with it, and its path wears into a trail that can become a road.
+## In every age it carries goods both ways: what the far end is short of first, and then whatever evens out the stores of
+## the two. Coinage adds gold on top. Ideas, customs and faith travel with it.
 
 static func running(sim, f): return sim.troops(f.id).filter(func(u): return u.has("trade"))
 
@@ -299,8 +299,6 @@ static func advance(sim, u):
   left -= sim.Highways.EASE.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
   tr.step += 1
   u.at = next
-  if not t.water and not t.get("road", ""):
-   t.road = "Path"
   sim.see(f, next, 1)
  u.mp = 0
 
@@ -347,14 +345,15 @@ static func arrive(sim, f, u, from, d):
   load_cargo(sim, f, u, from, d.city)
   tr.sent = tr.cargo.duplicate()
 
-## Every route that ends in this city, its own first, then the other routes of its people:
+## Every route that begins or ends in this city, its own first. With no city, every route of the people in play:
 ## [{unit, a, b, path, held, out, part, turns, sent, got, gold, share, guest}]
-static func calls(sim, c):
+static func calls(sim, c = null):
  var out = []
  for u in sim.units:
   if not u.has("trade"): continue
   var tr = u.trade
-  if u.owner != c.owner and tr.to != c.at: continue
+  if c == null and u.owner != sim.active and stop(sim, tr.to) != null and stop(sim, tr.to).owner != sim.active: continue
+  if c != null and tr.from != c.at and tr.to != c.at: continue
   var f = sim.players[u.owner]
   var from = sim.city_at(tr.from)
   var d = stop(sim, tr.to)

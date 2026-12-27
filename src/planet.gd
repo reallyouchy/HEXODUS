@@ -3,7 +3,7 @@ extends RefCounted
 ## Worlds grow from tectonic plates: boundaries raise ranges, arcs and rifts, wind carries
 ## rain off warm seas, currents cool or warm coasts and rivers follow a filled drainage graph.
 ## The cells stay the simulation grid; `sample` turns them into one continuous landscape.
-## Wild herds worth a hunting lodge, each in its own country.
+## Wild herds worth a camp, each in its own country.
 const GAME = ["Deer", "Bison", "Boar", "Gazelle", "Reindeer"]
 ## The grazing herd a country keeps in place. Boar and gazelle only roam.
 static func pasture(bio): return {"Jungle": "Cattle", "Swamp": "Cattle", "Marsh": "Cattle", "Bog": "Deer", "Savannah": "Cattle", "Desert": "Camels"}.get(bio, game(bio))
@@ -292,12 +292,10 @@ func start_score(features, civ):
  return result
 
 const WOODS=["Forest","Taiga","Jungle"]
-## Materials a tile always offers: stone from hills, wood from forest, taiga and jungle.
+## The one material a tile always offers: wood from forest, taiga and jungle, and stone from bare hills.
 static func sources(t):
- var out=[]
- if t.kind=="Hills":out.append("Stone")
- if t.bio in WOODS and not t.water:out.append("Wood")
- return out
+ if t.bio in WOODS and not t.water:return ["Wood"]
+ return ["Stone"] if t.kind=="Hills" else []
 
 ## Each people starts within a step or two of both stone and wood.
 func provision(id):
@@ -314,6 +312,18 @@ func provision(id):
     t.rug=.09
     t.base+=.03
    break
+ # And beside two fields at least that can be sown without any craft but Agriculture.
+ var fields=patch(id,2).filter(func(j):return arable(tiles[j])).size()
+ for j in tiles[id].adj+patch(id,2):
+  if fields>=2:break
+  var t=tiles[j]
+  if j==id or j in starts or t.water or t.kind!="Plains" or t.bio in WETLANDS+["Ice"] or arable(t) or t.get("natural_id",0)>0:continue
+  if t.bio in WOODS and patch(id,1).filter(func(a):return tiles[a].bio in WOODS).size()<2 and j in tiles[id].adj:continue
+  t.bio="Grassland"
+  fields+=1
+
+## Ground that any farmer can sow, with no other craft.
+func arable(t):return t.kind=="Plains" and not t.water and not t.get("navigable",false) and (t.bio=="Grassland" or t.bio in ["Savannah","Desert"] and (t.river>=0 or riverside(t)))
 
 var opts = {}
 const Pace = preload("res://src/pace.gd")
@@ -352,7 +362,9 @@ func generate(s, settings = {}):
  var rain_noise = noise(2.9, 81)
  if Pace.on: await Pace.rest(0.02, "Plates drift, collide and raise the ranges")
 	# Plates grow outward from random seeds along noisy fronts.
- var rich = float(opts.get("resources", 0.26))
+ # How much the ground holds: 1 for the usual world, half of it for a scarce one, half as much again for an abundant one.
+ plenty = float(opts.get("plenty", 1.0))
+ var rich = 0.26
  var count = opts.get("plates", 10) + rand.randi() % 5
  var front = []
  for k in count:
@@ -891,6 +903,8 @@ const GROWN = {"Furs": ["Ice", "Tundra", "Taiga", "Forest"], "Amber": ["Taiga", 
  "Ivory": ["Savannah", "Jungle"], "Salt": ["Desert", "Grassland", "Tundra"], "Opals": ["Desert", "Savannah"]}
 const DUG = ["Marble", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Diamonds", "Obsidian"]
 const FISHED = {"Pearls": [0.6, 1.0], "Sea turtles": [0.6, 1.0], "Dyes": [0.52, 1.0], "Lobsters": [0.3, 0.75], "Whales": [0.0, 0.55]}
+## Set when the world is made, from the map setting for resources.
+var plenty = 1.0
 func share_riches(starts):
  var land = range(tiles.size()).filter(func(i): return not tiles[i].water and tiles[i].kind in ["Plains", "Hills"])
  if land.size() < 40: return
@@ -952,17 +966,20 @@ func share_riches(starts):
    var own = regions[gap[i][1]].grown.filter(func(g): return t.bio in GROWN[g])
    # Where nothing of the region would grow, there is no fine crop at all.
    t.res = own[luck % own.size()] if own else ""
- # Whatever a region is known for is really there: two places at least, on ground that carries nothing else.
+ # Whatever a region is known for is really there: two places at least, on ground that carries nothing else. A scarce world
+ # promises one, and an abundant one three.
+ var least = maxi(1, roundi(2.0 * plenty))
  for k in many:
   for g in regions[k].grown + regions[k].dug:
    var have = fold[k].filter(func(i): return tiles[i].res == g).size()
-   if have >= 2: continue
+   if have >= least: continue
    var free = fold[k].filter(func(i): return tiles[i].res == "" and i not in starts and not tiles[i].get("navigable", false) and tiles[i].get("natural_id", 0) <= 0 and not tiles[i].has("oasis") and (tiles[i].kind == "Hills" if g in DUG else tiles[i].bio in GROWN[g] and tiles[i].kind == "Plains"))
    free.sort_custom(func(a, b): return hash([world_seed, a, g]) < hash([world_seed, b, g]))
-   for i in free.slice(0, 2 - have): tiles[i].res = g
+   for i in free.slice(0, least - have): tiles[i].res = g
 
-## Half of all deposits are taken away, so each one matters more. What lies round a starting place is kept, and
-## the rest are thinned evenly over the world.
+## Most deposits are taken away, so each one matters more. What lies round a starting place is kept, and the rest are
+## thinned evenly over the world, on land and at sea.
+const KEPT = 0.22
 func thin_resources(starts):
  # A navigable river is water to stand on. Nothing that grows on land or lies under it can be worked there.
  for t in tiles: if t.get("navigable", false) and not t.water: t.res = ""
@@ -974,7 +991,7 @@ func thin_resources(starts):
   if tiles[i].res == "" or tiles[i].water: continue
   if near.has(i): kept += 1
   else: all.append(i)
- var drop = mini(all.size(), int((all.size() + kept) * 0.75))
+ var drop = mini(all.size(), int((all.size() + kept) * (1.0 - KEPT * plenty)))
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([world_seed, "fewer deposits"])
  for k in range(all.size() - 1, 0, -1):
@@ -983,6 +1000,10 @@ func thin_resources(starts):
   all[k] = all[j]
   all[j] = x
  for k in drop: tiles[all[k]].res = ""
+ for i in tiles.size():
+  var t = tiles[i]
+  if not t.water or t.res == "": continue
+  if float(absi(hash([world_seed, i, "sea share"])) % 1000) / 1000.0 > 0.62 * plenty: t.res = ""
  # Every people finds horses within a few days of home, wherever there is grass for them.
  for id in starts:
   var round_ = patch(id, 4)
@@ -1004,7 +1025,7 @@ func thin_resources(starts):
  # Bananas grow wherever there is jungle: about one grove for every forty tiles of it.
  var wet = range(tiles.size()).filter(func(i): return tiles[i].bio == "Jungle" and tiles[i].kind in ["Plains", "Hills"] and tiles[i].res == "" and not tiles[i].water and i not in starts and not tiles[i].get("natural_id", 0) and not tiles[i].get("navigable", false))
  wet.sort_custom(func(a, b): return hash([world_seed, a, "groves"]) < hash([world_seed, b, "groves"]))
- for i in wet.slice(0, ceili(wet.size() / 40.0)): tiles[i].res = "Bananas"
+ for i in wet.slice(0, ceili(plenty * wet.size() / 40.0)): tiles[i].res = "Bananas"
  # Fish run in the great rivers. About one stretch in four is worth a net.
  for i in tiles.size():
   var t = tiles[i]
