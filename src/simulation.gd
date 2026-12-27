@@ -2901,7 +2901,7 @@ func accord_turn():
   var f = players[id]
   var row = accords(p)[id]
   if "Research pact" in row:
-   var open = Sparks.lessons(self, p, f)
+   var open = Sparks.lessons(self, p, f) if Trade.closed(self, p.id, id) == "" else []
    if open: Sparks.hear(self, p, Sparks.pick(p, open), 1.5, f, "pact")
   if "Sanctions" in row and Intrigue.imposed(self, p, f): f.stock.Gold = max(0, f.stock.Gold - 1)
  var lord = p.get("overlord", -1)

@@ -253,7 +253,11 @@ static func look(sim, f, ctx):
 
 ## How a word travels, by the kind of contact that carried most of it.
 const VIA = {"border": "word from %s next door", "trade": "carried home by merchants from %s", "migration": "brought by migrants from %s", "culture": "learned from the ways of %s",
-"faith": "shared by the faithful of %s", "alliance": "shared by your ally %s", "war": "learned in war against %s", "pact": "from the scholars of %s", "conquest": "found in a city taken from %s", "theft": "stolen from %s"}
+"faith": "shared by the faithful of %s", "alliance": "shared by your ally %s", "war": "learned in war against %s", "pact": "from the scholars of %s", "conquest": "found in a city taken from %s", "theft": "stolen from %s",
+"embassy": "heard at the embassy of %s", "travel": "brought by travellers from %s", "suzerain": "taught by %s, who look to you"}
+## The same, as the tree names them.
+const TIES = {"border": "near borders", "trade": "trade", "migration": "migrants", "culture": "mixed culture", "faith": "shared faith", "alliance": "alliance", "war": "war", "embassy": "embassy",
+"travel": "open borders", "suzerain": "you are their suzerain"}
 const ARMS = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Horseriding", "Engineering", "Stirrup", "Gunpowder", "Steel", "Mechanization", "Internal Combustion", "Aviation", "Jet Engine", "Nuclear Physics", "Rocketry", "Lasers"]
 
 ## What a people could learn of from another: technologies the other has, whose discovery this one is ready for.
@@ -261,12 +265,24 @@ static func lessons(sim, f, other):
  return sim.lore.order.filter(func(k): return k in other.tech and awaits(sim, f, k) and sim.lore.nodes[k].needs.all(func(x): return x in f.tech))
 static func pick(f, open): return f.target if f.get("target", "") in open else open[0]
 
+## Ways of sending word. Each makes all of it quicker, and matters more than how far apart two peoples live.
+const REACH = ["Writing", "Paper", "Printing Press", "Telecommunications", "Internet"]
+static func reach(sim, f): return REACH.reduce(func(n, k): return n + int(sim.has(k, f)), 0)
+
+## How easily one thing comes across: quicker from a people far ahead, with better ways of sending word, and when
+## others whom this people has met know it too.
+static func haste(sim, f, k, other):
+ var known = 0
+ for o in sim.players: known += int(o.id != f.id and o.id != other.id and k in o.tech and sim.met(f, o))
+ return (2.0 if other.tech.size() - f.tech.size() >= LEAP else 1.0) * (1.0 + 0.1 * reach(sim, f)) * (1.0 + minf(0.75, 0.25 * known))
+
 ## Contact over one discovery adds up, whoever it is with, until the word is across.
-static func hear(sim, f, k, n, other, by):
+static func gather(sim, f, k, n, other, by):
  if not awaits(sim, f, k): return false
  if not f.has("contact"): f.contact = {}
- f.contact[k] = f.contact.get(k, 0.0) + n * (2.0 if other.tech.size() - f.tech.size() >= LEAP else 1.0)
+ f.contact[k] = f.contact.get(k, 0.0) + n
  return f.contact[k] >= FULL and make(sim, f, k, by, VIA[by] % sim.label(other.id))
+static func hear(sim, f, k, n, other, by): return gather(sim, f, k, n * haste(sim, f, k, other), other, by)
 
 ## The channels open between two peoples, each with its strength.
 static func ties(sim, f, other):
@@ -288,34 +304,68 @@ static func ties(sim, f, other):
  if f.get("lanes", []).any(func(l): return l.partner == other.id and not l.raided): out.trade = 1.0
  if mixed > 0.0: out.culture = minf(1.0, 1.5 * mixed)
  # The nearer they live, the more of it comes through.
- for k in out: out[k] *= 0.45 + 0.65 * close
+ for k in out: out[k] *= lerpf(0.45 + 0.65 * close, 1.1, float(mini(reach(sim, f), reach(sim, other))) / REACH.size())
  if other.id in f.allies: out.alliance = 0.5
- if other.id in f.war: out.war = 0.4 + close
+ else:
+  if sim.has_accord(f.id, other.id, "Embassy"): out.embassy = 0.15
+  if sim.has_accord(f.id, other.id, "Open borders"): out.travel = 0.2
  if close > 0.0: out.border = 0.45 * close
+ if other.id in f.war: out.war = 0.4 + close
+ elif sim.Trade.closed(sim, f.id, other.id):
+  # Sanctions and embargoes shut the doors that can be shut, and what still slips through is half of what it was.
+  for k in ["trade", "embassy", "travel"]: out.erase(k)
+  for k in out: out[k] *= 0.5
  return out
 
-## One turn of living among others. With each people one thing at a time is talked about, the goal in hand first.
-static func mingle(sim, f):
- if not sim.towns(f.id): return
+## What a city state can teach: whatever at least half of the peoples know by now.
+static func common(sim):
+ var out = []
+ for k in sim.lore.order:
+  var n = 0
+  for o in sim.players: n += int(k in o.tech)
+  if n * 2 >= sim.players.size(): out.append(k)
+ return out
+
+## Everything that reaches a people in one turn: [{k, n, other, by, all}], one row for each people or city state it comes
+## from. With each of them one thing at a time is talked about, the goal in hand first.
+static func stream(sim, f):
+ var out = []
+ if not sim.towns(f.id): return out
  # Scholars listen better, and an accord between them doubles all of it.
  var keen = (1.0 + minf(1.5, sim.lore.output(sim, f) / 150.0)) * (2.0 if sim.statecraft.active(sim, "Scholars' exchange") else 1.0)
- for other in sim.players:
-  if other.id == f.id: continue
+ var from = []
+ for other in sim.players: if other.id != f.id: from.append([other, ties.bind(sim, f, other)])
+ var taught = null
+ for q in sim.posts:
+  if q.type != "Envoy" or q.get("fallen", false): continue
+  var by = {}
+  if f.get("lanes", []).any(func(l): return l.partner == q.id and not l.raided): by.trade = 0.5
+  if q.get("overlord", -1) == f.id: by.suzerain = 0.4
+  if not by: continue
+  if taught == null: taught = common(sim)
+  from.append([{"id": q.id, "tech": taught}, func(): return by])
+ for row in from:
+  var other = row[0]
   var open = lessons(sim, f, other)
   if not open: continue
-  var by = ties(sim, f, other)
+  var by = row[1].call()
   # Whoever is fought is watched for how they fight, and for nothing else.
   if by.has("war"):
-   var arms = open.filter(func(k): return k in ARMS)
-   if arms: hear(sim, f, pick(f, arms), by.war * keen, other, "war")
-   continue
-  if not by: continue
+   by = {"war": by.war}
+   open = open.filter(func(k): return k in ARMS)
+  if not by or not open: continue
   var most = ""
   var total = 0.0
   for k in by:
    total += by[k]
    if most == "" or by[k] > by[most]: most = k
-  hear(sim, f, pick(f, open), total * keen, other, most)
+  var k = pick(f, open)
+  out.append({"k": k, "n": total * keen * haste(sim, f, k, other), "other": other, "by": most, "all": by.keys()})
+ return out
+
+## One turn of living among others.
+static func mingle(sim, f):
+ for r in stream(sim, f): gather(sim, f, r.k, r.n, r.other, r.by)
 
 ## Word that comes all at once, as when a city falls: the most useful discovery its people could show.
 static func reveal(sim, f, other, by):

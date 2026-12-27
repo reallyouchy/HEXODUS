@@ -4,7 +4,7 @@
 | --- | --- |
 | `reigns`, `perils`, `bank`, `stocks`, `models`, `outposts`, `boats`, `riverside` (new) | Governments by era, disasters that last and travel, banks and loans, companies and airports, a model for every structure and resource, settlements in all fifteen ages, land troops in boats, land beside navigable rivers |
 | `v49_shots` (new) | The windows, roads, borders, disasters, forts, airports and town walls of this version were looked at |
-| `sparks` (new) | Each of the 130 discoveries asks for one thing that can be done before its technology, pays half once, comes over by contact, and survives saves and old games. Twelve computer-led peoples in three games reach the early ages about when they did before |
+| `sparks` (new) | Each of the 130 discoveries asks for one thing that can be done before its technology, pays half once, comes over by contact, and survives saves and old games. Embassies, open borders, city states, ways of sending word, peoples met and sanctions each change transmission as they should. Twelve computer-led peoples in three games reach the early ages about when they did before |
 | `alien_shots`, `xenos` | The peoples and beasts of other stars, and four leaders in their halls, were looked at |
 | The `tests/test.sh` list | `arsenal`, `heavens` (when great people are earned), `companies`, `companies_replay`, `coverage`, `outland`, `reach_shots`, `seams`, `frontier` and, outside the list, `solar`, `statecraft` and `terraform` fail, all of them on 0.48.0 too. The rest pass. Because of those, `tests/test.sh` itself stops early |
 

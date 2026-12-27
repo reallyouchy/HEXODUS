@@ -71,6 +71,7 @@ func _init():
 	p.target = "Music"
 	check("Music" in S.lessons(sim, p, o), "Music is not on offer")
 	var n = 0
+	sim.players[2].tech.erase("Music")
 	while not S.made(p, "Music") and n < 20:
 		S.hear(sim, p, "Music", 1.5, o, "trade")
 		n += 1
@@ -83,5 +84,54 @@ func _init():
 	var old = {"tech": ["Hunting & Gathering", "Stone Tools"], "target": "Fire", "progress": {"Fire": 3.0}, "taught": {"Fire": 3.0}}
 	lore.migrate(old)
 	check(old.found.has("Fire") and not old.has("taught") and old.progress.Fire == 3.0, "an old game loses its gifts")
+	senders(Sim)
 	print("PASS sparks" if bad == 0 else "FAILED sparks: %d" % bad)
 	quit(int(bad > 0))
+
+# Who passes a discovery on, and what speeds it up, slows it or stops it.
+func senders(Sim):
+	var sim = Sim.new()
+	sim.setup(77, 0, 1, 1, {"rivals": 3, "minors": 3})
+	var S = sim.Sparks
+	var p = sim.p
+	var o = sim.players[1]
+	sim.cities.clear()
+	for f in [p, o]:
+		sim.cities.append({"at": sim.world.starts[f.id], "owner": f.id, "name": "Test %d" % f.id, "pop": 4, "people": 4.0, "census": 4, "food": 2, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": 1, "land": sim.world.tiles[sim.world.starts[f.id]].adj.duplicate()})
+	sim.claim_land()
+	for f in sim.players: f.tech = ["Hunting & Gathering", "Stone Tools"]
+	o.tech.append("Fire")
+	p.target = "Fire"
+	var plain = S.haste(sim, p, "Fire", o)
+	# The more peoples met who know it, the faster it comes.
+	var third = sim.players[2]
+	third.tech.append("Fire")
+	var before = S.haste(sim, p, "Fire", o)
+	check(sim.met(p, third) or is_equal_approx(before, plain), "a people never met helps")
+	for t in S.REACH: p.tech.append(t)
+	check(S.haste(sim, p, "Fire", o) > before * 1.4, "the Internet speeds nothing up")
+	# Distance stops mattering once both have every way of sending word.
+	sim.towns(p.id)[0].newcomers = 1
+	sim.towns(p.id)[0].contact_end = sim.turn + 5
+	var far = S.ties(sim, p, o).migration
+	for t in S.REACH: o.tech.append(t)
+	check(is_equal_approx(S.ties(sim, p, o).migration, 1.1) and far <= 1.1, "distance still matters by the Internet")
+	# Envoys and travellers bring a little, and sanctions shut them out and halve the rest.
+	for k in ["Embassy", "Open borders"]: sim.sign_accord(p, o, k)
+	var by = S.ties(sim, p, o)
+	check(by.has("embassy") and by.has("travel"), "embassy and open borders pass nothing on")
+	check(S.stream(sim, p).any(func(r): return r.k == "Fire" and r.other.id == 1 and r.n > 0.0), "nothing reaches us")
+	sim.sign_accord(p, o, "Sanctions")
+	by = S.ties(sim, p, o)
+	check(not by.has("embassy") and not by.has("travel") and is_equal_approx(by.migration, 0.55), "sanctions change nothing")
+	# A city state teaches its suzerain what half of the peoples know.
+	var posts = sim.posts.filter(func(q): return q.type == "Envoy")
+	check(posts.size() > 0, "no city state to ask")
+	if posts:
+		check("Fire" in S.common(sim) and "Language" not in S.common(sim), "what most know is wrong")
+		posts[0].overlord = p.id
+		check(S.stream(sim, p).any(func(r): return r.other.id == posts[0].id and r.by == "suzerain"), "a city state teaches nothing")
+		p.found = {}
+		p.contact = {}
+		for n in 40: S.mingle(sim, p)
+		check(S.made(p, "Fire"), "Fire never came across")

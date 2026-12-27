@@ -149,6 +149,18 @@ func run():
 		p.found = {}
 		p.progress = {}
 		p.contact = {"Animism": 3.6}
+		p.target = "Animism"
+		sim.players[1].tech = early.duplicate()
+		var away = sim.towns(p.id)[0].duplicate(true)
+		away.merge({"at": sim.world.starts[1], "owner": 1, "name": "Away"}, true)
+		sim.cities.append(away)
+		sim.sign_accord(p, sim.players[1], "Open borders")
+		sim.sign_accord(p, sim.players[1], "Embassy")
+		app.open("Knowledge")
+		app.select_tech("Animism")
+		await shot("sparks_flow")
+		for l in app.find_children("*", "Label", true, false): if l.text.begins_with("Transmission"): print("TIP ", l.tooltip_text)
+		sim.cities.erase(away)
 		p.target = "Domestication"
 		app.sim.lore.begin(sim, p, "Domestication")
 		p.study.Domestication = 6.0

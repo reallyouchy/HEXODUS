@@ -217,8 +217,17 @@ static func unload_cargo(sim, u, city):
 ## Customs, faith and know-how pass between two peoples each time a merchant arrives.
 static func mingle(sim, f, from, d):
  if d.owner == f.id or d.owner >= sim.players.size():
-  if d.owner >= sim.players.size(): f.opinion[d.owner] += 2
-  return ""
+  if d.owner < sim.players.size(): return ""
+  f.opinion[d.owner] += 2
+  # A city state passes on what most of the world knows.
+  var post = sim.post_at(d.at)
+  if not post or post.type != "Envoy": return ""
+  var host = {"id": post.id, "tech": sim.Sparks.common(sim)}
+  var some = sim.Sparks.lessons(sim, f, host)
+  if not some: return ""
+  var what = sim.Sparks.pick(f, some)
+  sim.Sparks.hear(sim, f, what, 1.0, host, "trade")
+  return "word of " + sim.Sparks.title(what)
  var other = sim.players[d.owner]
  var kind_ = sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id))
  f.opinion[other.id] += kind_
