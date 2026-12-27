@@ -9,14 +9,16 @@ static func card(app, parent, x, y, w, h, sign, title, text, state, action, foot
  if state == 1: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 5))
  elif state == 3: b.add_theme_stylebox_override("disabled", ui.box(Color("12444a90"), Color(ui.LINE, 0.55), 5))
  elif state == 2: b.modulate = Color(0.85, 0.9, 0.9, 0.7)
- var px = 38 if h < 160 else 46
- if sign: ui.icon(b, sign, (w - px) / 2.0, 9 if h < 160 else 16, px, ui.GOLD if state == 1 else (ui.MUTED if state in [2, 3] else ui.PALE))
- var top = (50 if h < 160 else 70) if sign else 12
+ # A long text takes the room of a big picture.
+ var wordy = sign != "" and ui.BODY.get_multiline_string_size(text, 1, w - 14, 12).y > h - 94 - foot
+ var px = 30 if wordy else (38 if h < 160 else 46)
+ if sign: ui.icon(b, sign, (w - px) / 2.0, 7 if wordy or h < 160 else 16, px, ui.GOLD if state == 1 else (ui.MUTED if state in [2, 3] else ui.PALE))
+ var top = (38 if wordy else (50 if h < 160 else 70)) if sign else 12
  ui.fit(ui.txt(b, title, 4, top, w - 8, 24, 15, ui.PALE if state < 2 else ui.MUTED, true, 1), w - 14)
  # The words shrink a little, then break off, before they run into what stands below them.
  var room = h - top - 24 - foot
  var size = 12
- while size > 10 and ui.BODY.get_multiline_string_size(text, 1, w - 14, size).y > room: size -= 1
+ while size > 9 and ui.BODY.get_multiline_string_size(text, 1, w - 14, size).y > room: size -= 1
  var words = ui.txt(b, text, 7, top + 24, w - 14, room, size, ui.TEXT if state < 2 else ui.MUTED, false, 1, true)
  words.max_lines_visible = maxi(1, int(room / ui.BODY.get_height(size)))
  words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
@@ -55,13 +57,13 @@ static func government(app):
  var keys = sim.POLICIES.keys().filter(func(k): return k not in p.policies)
  var open = keys.filter(func(k): return sim.has(sim.POLICIES[k][0]))
  keys = open + keys.filter(func(k): return k not in open)
- var a = ui.scroll(d, 668, 328, 610, 396, ceili(keys.size() / 5.0) * 172)
+ var a = ui.scroll(d, 668, 328, 610, 396, ceili(keys.size() / 4.0) * 176)
  app.keep_scroll(a)
  for j in keys.size():
   var k = keys[j]
   var known = k in open
   var can = known and p.gov and window and p.policies.size() < slots
-  var b = card(app, a, j % 5 * 119, int(j / 5) * 172, 113, 166, sim.Emblems.of(k), k, sim.Gifts.plus(sim.POLICIES[k][1], "POLICIES", k) if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
+  var b = card(app, a, j % 4 * 149, int(j / 4) * 176, 143, 170, sim.Emblems.of(k), k, sim.Gifts.plus(sim.POLICIES[k][1], "POLICIES", k) if known else sim.POLICIES[k][0], 0 if known else 2, app.set_policy.bind(k) if can else Callable())
   if can: ui.carry(b, ["policy", k], k)
   elif known: b.tooltip_text = "Every slot is full" if window and p.gov else "Policies are settled for now"
  # Left: who rules, and every other way to.
@@ -96,12 +98,12 @@ static func government(app):
    b.tooltip_text = "Outgrown since " + sim.GOV_END[k]
   var mid = (tall - 6) / 2.0
   ui.icon(b, sim.Emblems.of(k), 10, mid - 17, 34, ui.GOLD if p.gov == k else ui.PALE)
-  ui.fit(ui.txt(b, k, 54, mid - 25, 160, 26, 16, ui.PALE, true), 132)
-  ui.txt(b, row[2], 54, mid + 1, 160, 22, 13, ui.TEXT)
-  ui.fit(ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 178, mid - 12, 112, 24, 13, ui.SEA if p.gov == k else ui.MUTED, false, 2), 112)
+  ui.fit(ui.txt(b, k, 54, mid - 25, 236, 26, 16, ui.PALE, true), 150 if k in fresh else 234)
+  ui.txt(b, row[2], 54, mid + 1, 110, 22, 13, ui.TEXT)
+  ui.fit(ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 158, mid + 1, 132, 22, 12, ui.SEA if p.gov == k else ui.MUTED, false, 2), 132)
   if k in fresh:
    b.add_theme_stylebox_override("normal", ui.box(Color("2a7d78c0"), ui.GOLD, 4, 2))
-   ui.txt(b, "NEW", 178, mid + 5, 112, 18, 11, ui.GOLD, false, 2)
+   ui.txt(b, "NEW", 178, mid - 21, 112, 18, 11, ui.GOLD, false, 2)
 
 # ---- culture
 

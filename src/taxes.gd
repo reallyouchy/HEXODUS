@@ -45,13 +45,13 @@ static func close_books(f):
  f.duties = 0
 
 static func words(v):
- var out = ["%d gold from every 10 residents" % roundi(v * PURSE * 10.0) if v else "No gold from residents"]
+ var out = ["%d gold per 10 residents" % roundi(v * PURSE * 10.0) if v else "No gold from residents"]
  if mood_at(v): out.append("%+d happiness" % mood_at(v))
  if births_at(v): out.append("%s births" % ("more" if births_at(v) > 0 else "fewer"))
  if crime_at(v): out.append("%+d crime" % crime_at(v))
  return "   ·   ".join(out)
 static func duty_words(v):
- return "%s   ·   %+d relations a visit" % ["Foreign merchants pay nothing" if v == 0.0 else "%d gold of every 100 they earn here" % roundi(v * 100.0), welcome_at(v)]
+ return "%s   ·   %s" % ["Foreign merchants pay nothing" if v == 0.0 else "%d gold of every 100 they earn here" % roundi(v * 100.0), "%+d relations a visit" % welcome_at(v) if welcome_at(v) else "visits win no goodwill"]
 
 static func ai(sim, f):
  if not open(sim, f) or (sim.turn + f.id) % 8: return

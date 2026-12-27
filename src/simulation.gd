@@ -1531,10 +1531,17 @@ func settle_why(i, who = active):
  return ""
 
 ## The ground round a band of settlers: {tile: [no, dry, water or best, whether fresh water is at hand, what speaks for it]}
-func settle_lens(u):
+func settle_lens(u, view = -1):
  var out = {}
  var rank = []
- for i in world.patch(u.at, 9):
+ var round_ = world.patch(u.at, 9)
+ # Wherever the player is looking is shown too, however far the band still has to walk.
+ if view >= 0 and world.near(view, u.at) > 2.5:
+  var mark = {}
+  for i in round_: mark[i] = true
+  for i in world.patch(view, 9): mark[i] = true
+  round_ = mark.keys()
+ for i in round_:
   if i not in p.seen or world.tiles[i].water and world.tiles[i].kind != "Lake": continue
   if settle_why(i, u.owner):
    out[i] = ["no", false, ""]

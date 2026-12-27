@@ -157,11 +157,14 @@ var ground_key = []
 var ground = {}
 ## Red ground is closed to a new settlement, green is open, blue is open with fresh water at the door, and the few best
 ## places near the settlers wear a gold ring.
+var ground_view = -1
 func draw_ground(u):
- var key = [u.uid, u.at, game.turn, game.cities.size(), game.p.seen.size()]
+ var seen = globe.pick(Vector2(720, 405))
+ if seen >= 0 and (ground_view < 0 or game.world.near(seen, ground_view) > 2.5): ground_view = seen
+ var key = [u.uid, u.at, game.turn, game.cities.size(), game.p.seen.size(), ground_view]
  if key != ground_key:
   ground_key = key
-  ground = game.settle_lens(u)
+  ground = game.settle_lens(u, ground_view)
  for i in ground:
   var kind = ground[i][0]
   var at = globe.place(i)

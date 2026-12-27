@@ -56,6 +56,9 @@ func run():
 	if OS.get_environment("PART") == "systems":
 		await systems()
 		return
+	if OS.get_environment("PART") == "second":
+		await second()
+		return
 	if OS.get_environment("PART") == "pass":
 		await passing()
 		return
@@ -346,4 +349,103 @@ func passing():
 	app.city_tab = "Population"
 	app.rebuild()
 	await shot("pass-m-population", 20)
+	quit(0)
+
+## The second round: borders, taxes, prices, routes, groups, quests in order, the settling lens and the government window.
+func second():
+	await begin()
+	var sim = app.sim
+	var c = city(12)
+	var w = sim.world
+	know(sim.p, 7)
+	sim.p.stock.Gold = 900
+	for k in ["Barracks", "Workshop", "City walls"]: if k not in c.built: c.built.append(k)
+	c.stock = {"Wood": 30, "Stone": 24, "Copper": 9, "Iron": 9, "Horses": 6, "Tin": 6}
+	for i in w.patch(c.at, 14): sim.p.seen[i] = true
+	sim.units = sim.units.filter(func(u): return u.owner != 0)
+	var view = func(at, far):
+		app.g.focus(at, true)
+		app.g.distance = far
+		app.g.range_now = far
+	var land = w.patch(c.at, 6).filter(func(i): return w.tiles[i].kind == "Plains" and not w.tiles[i].water and w.near(i, c.at) > 3.5 and sim.settle_why(i, 0) == "")
+	var band = sim.spawn(0, "Settler", land[0] if land else c.at)
+	sim.claim_land()
+	sim.refresh_vision(sim.p)
+	app.update_map(true)
+	app.focus_unit(band)
+	view.call(band.at, 7.5)
+	await settled_view(app.g)
+	await shot("two-1-settler", 20)
+	if OS.get_environment("ONLY") == "route":
+		var foe = sim.players[1]
+		know(foe, 7)
+		var there = land.filter(func(i): return w.near(i, c.at) > 3.9 and not sim.crowded(i))[0]
+		sim.units.erase(band)
+		sim.active = 1
+		sim.p = foe
+		sim.found(sim.spawn(1, "Settler", there))
+		sim.active = 0
+		sim.p = sim.players[0]
+		var d = sim.city_at(there)
+		d.pop = 9
+		d.stock = {"Coal": 14, "Wood": 1, "Stone": 1, "Iron": 26, "Horses": 15}
+		var u = sim.spawn(0, "Merchant", c.at)
+		u.mp = 2
+		sim.refresh_vision(sim.p)
+		print("route: ", sim.Trade.establish(sim, u, there))
+		if u.has("trade"): sim.Trade.arrive(sim, sim.p, u, c, sim.Trade.stop(sim, there))
+		sim.claim_land()
+		app.update_map(true)
+		view.call(c.at, 6.0)
+		app.select(c.at)
+		app.city_tab = "Trade"
+		app.rebuild()
+		await settled_view(app.g)
+		await shot("two-7-route", 20)
+		quit(0)
+		return
+	# Groups of each size, and one lone unit.
+	sim.units.erase(band)
+	var ring = w.tiles[c.at].adj.filter(func(i): return w.tiles[i].kind == "Plains" and not w.tiles[i].water)
+	var men = []
+	for n in mini(4, ring.size()):
+		var u = sim.spawn(0, ["Archers", "Knights", "Swordsmen", "Swordsmen"][n], ring[n])
+		u.force = [2, 3, 1, 1][n]
+		u.mp = 2
+		men.append(u)
+	var chief = sim.spawn(0, "Swordsmen", c.at)
+	chief.force = 4
+	sim.refresh_vision(sim.p)
+	app.update_map(true)
+	app.focus_unit(men[2])
+	view.call(c.at, 3.6)
+	await settled_view(app.g)
+	await shot("two-2-groups", 20)
+	app.select(c.at)
+	app.city_tab = "Production"
+	app.paying = true
+	for n in 2: if sim.buy_check(c, "Halberdiers") == "": sim.buy(c, "Halberdiers")
+	sim.Siege.sort_out(sim)
+	app.rebuild()
+	await shot("two-3-prices", 20)
+	app.paying = false
+	app.select(-1, false)
+	know(sim.p, 9)
+	sim.p.home_tax = 0.17
+	sim.p.duty = 0.22
+	sim.p.duties_last = 14
+	app.open("Economy")
+	await shot("two-4-taxes", 20)
+	app.close()
+	know(sim.p, 7)
+	sim.p.tech = sim.p.tech.filter(func(t): return sim.lore.nodes[t].age < 6)
+	sim.p.age = 6
+	sim.Greats.choose(sim, sim.p, "deeds", "Muhammad")
+	app.open("Legends")
+	await shot("two-5-quests", 20)
+	app.close()
+	know(sim.p, 9)
+	sim.p.gov = "Republic"
+	app.open("Government")
+	await shot("two-6-government", 20)
 	quit(0)

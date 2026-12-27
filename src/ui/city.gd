@@ -142,7 +142,7 @@ static func trade(app, d, c):
    ui.txt(b, r.a if side == 0 else r.b, 10, 66 + side * 32, 92, 30, 12, ui.GOLD, false, 0, true)
    ui.txt(b, "Sends " + (goods(gives) if gives else ("contacts and goodwill" if side == 0 or not r.out or r.unit.trade.trips else "its goods after the first visit")), 104, 65 + side * 32, 192, 17, 12, ui.TEXT)
    ui.fit(b.get_child(b.get_child_count() - 1), 192)
-   ui.txt(b, "Earns " + ", ".join([("%d gold a trip" % pay) if pay else "", goods(r.got if side == 0 else r.sent)].filter(func(x): return x != "")) if pay or (r.got if side == 0 else r.sent) else "Earns friendship", 104, 80 + side * 32, 192, 17, 12, ui.SEA)
+   ui.txt(b, "Earns %d gold a trip" % pay if pay else ("Paid in goods" if (r.got if side == 0 else r.sent) else "Earns friendship"), 104, 80 + side * 32, 192, 17, 12, ui.SEA)
    ui.fit(b.get_child(b.get_child_count() - 1), 192)
   y += 138
 
