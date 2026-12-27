@@ -24,6 +24,7 @@ const CAST = {
 # With stone tools the same band carries spears, axes and hammerstones.
 "Toolmakers": [["Hunter", 2], ["Axeman", 1], ["Quarrier", 1], ["Settler woman", 1], ["Axeman", 1]],
 "Settler": [["Handcart", 1], ["Settler", 2], ["Settler woman", 2], ["Packhorse", 1], ["Settler", 1]],
+"Colonist": [["Handcart", 1], ["Settler", 1], ["Noble", 1], ["Settler woman", 2], ["Packhorse", 2], ["Settler", 1]],
 "Archeologist": [["Digger", 2], ["Worker", 2]],
 "Paleontologist": [["Digger", 2], ["Worker", 1], ["Packhorse", 1]],
 "Merchant": [["Merchant", 1], ["Packhorse", 2], ["Merchant", 1]],

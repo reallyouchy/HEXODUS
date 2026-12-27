@@ -108,7 +108,9 @@ void fragment(){
 	float foam=lace*smoothstep(.04,.45,white)*1.1+veil*(.45+.4*lace);
 	foam+=smoothstep(.17,.32,seam)*lace*(.10+.25*UV2.x)*near;
 	foam+=(1.-smoothstep(.0,.05,abs(shore-.93+.03*sin(t*1.3+patchy*20.))))*lace*.35*(1.-smoothstep(.1,.5,sea));
-	foam=clamp(foam,0.,1.);
+	// Steep water that does not fall is torn into streaks, and the green of the stream shows between them.
+	float torn=smoothstep(.30,.72,vn3(place*vec3(29.)-run*2.2*a0)*(1.-swap)+vn3(place*vec3(29.)-run*2.2*a1+4.7)*swap+.25*(1.-s)-.12);
+	foam=clamp(foam,0.,1.)*mix(1.,.3+.6*torn,veil);
 	// Falling water: long threads that break into spray on the way down.
 	float drop=smoothstep(-.5,-.9,UV2.y);
 	float fall=length(place);

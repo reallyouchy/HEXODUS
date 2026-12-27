@@ -3249,18 +3249,19 @@ func sample(v: Vector3, c: int, visual: bool = false):
   facies.x *= 1.0 - 0.85 * green
 
  var mire = null
- if visual and wetw > 0.0:
-  # Still, shallow water between the tussocks, level with the ground and winding from tile to tile.
+ # The pools of an ordinary marsh are painted by the ground itself, point by point, for a mesh is too coarse for them.
+ # Only the great fan of the Okavango is real water between its islands.
+ if visual and wetw > 0.0 and about_delta(near_ids) >= 0:
+  # Still, shallow water, level with the ground.
   var level: float = hsum / wsum
   var hold: float = 1.0 - smoothstep(0.0, 0.1, (sea * wsum + lakew) / wsum)
   var winding: float = absf(detail.get_noise_3dv(v * 3.1 + Vector3(6.1, 2.4, 8.3))) + 0.12 * detail.get_noise_3dv(v * 12.0)
   var broad: float = detail.get_noise_3dv(v * 4.6 + Vector3(1.7, 9.2, 3.3))
   var pool: float = maxf(1.0 - smoothstep(0.03, 0.075, winding), smoothstep(0.13, 0.22, broad))
   pool *= smoothstep(0.42, 0.56, wetw / wsum) * hold * (1.0 - smoothstep(0.0, 0.3, run))
-  if about_delta(near_ids) >= 0:
-   # The fan of the Okavango: open channels that part again and again, and lagoons between them.
-   var fan: Vector2 = Landmarks.delta(self, about_delta(near_ids), v)
-   pool = maxf(pool * (1.0 - fan.y), fan.x * hold)
+  # The fan of the Okavango: open channels that part again and again, and lagoons between them.
+  var fan: Vector2 = Landmarks.delta(self, about_delta(near_ids), v)
+  pool = maxf(pool * (1.0 - fan.y), fan.x * hold)
   # Where the ground already falls away to a river or the shore there is nothing to hold a pool.
   pool *= smoothstep(level - 0.014, level - 0.003, h)
   if pool < 0.04: pool = 0.0

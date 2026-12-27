@@ -12,15 +12,17 @@ static func factors(sim, c):
  var f = sim.players[c.owner]
  var pop = maxf(1.0, c.pop)
  var out = []
+ # A handful of colonists can change their ways overnight, so in a young colony it counts for half.
+ var calm = 0.5 if sim.Colonies.young(c) else 1.0
  var own = c.culture.get(c.owner, 0) / pop
  var rival = 0.0
  for id in c.culture: if id != c.owner: rival = maxf(rival, c.culture[id] / pop)
- out.append(["Shared culture" if own >= rival else "Foreign culture", clampf(3.0 * own - 5.0 * rival, -4.0, 3.0)])
+ out.append(["Shared culture" if own >= rival else "Foreign culture", clampf(3.0 * own - 5.0 * rival, -4.0 * calm, 3.0)])
  if f.faith or not c.faith.is_empty():
   var ours = c.faith.get(c.owner, 0) / pop if f.faith else 0.0
   var theirs = 0.0
   for id in c.faith: if id != c.owner: theirs = maxf(theirs, c.faith[id] / pop)
-  out.append(["Shared faith" if ours >= theirs else "Foreign faith", clampf(2.0 * ours - 2.5 * theirs, -2.5, 2.0)])
+  out.append(["Shared faith" if ours >= theirs else "Foreign faith", clampf(2.0 * ours - 2.5 * theirs, -2.5 * calm, 2.0)])
  # Nothing weighs more than whether people are content.
  var glad = sim.society.happiness(sim, c)
  out.append(["Happiness" if glad >= 50 else "Unhappiness", clampf((glad - 50) / (14.0 if glad >= 50 else 6.0), -7.0, 3.0)])
@@ -31,8 +33,10 @@ static func factors(sim, c):
  if steady > 0.0: out.append(["Public buildings", minf(steady, 5.0)])
  var guard = sim.unit_at(c.at)
  if guard and guard.owner == c.owner and guard.kind not in sim.CIVIL: out.append(["Garrison", 1.0])
- var seat = sim.capital(c.owner)
- if seat and seat.at != c.at: out.append(["Distance from the capital", -minf(2.0, sim.world.near(seat.at, c.at) / (10.0 + 2.0 * f.age))])
+ var far = sim.Colonies.drift(sim, c)
+ if far: out.append(["Too far from the capital" if far > 2.0 else "Distance from the capital", -far])
+ if sim.Colonies.young(c): out.append(["Hardship of a new land", -5.0])
+ if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c): out.append(["Route home", 2.0])
  var law = sim.rule_bonus(f, "loyal")
  if law: out.append(["Policy", float(law)])
  var chief = sim.Governors.sum(sim, c, "loyal")
@@ -61,11 +65,13 @@ static func play_round(sim, rng):
   if c.owner >= sim.players.size() or c.get("planetary", false): continue
   var was = c.get("loyalty", 100.0)
   # A camp or a first village has no one to rebel against.
-  if sim.turn < c.get("born", 0) + 10 or c.pop < 2:
+  if (sim.turn < c.get("born", 0) + 10 or c.pop < 2) and not sim.Colonies.young(c):
    c.loyalty = was
    continue
   var l = clampf(was + change(sim, c), 0.0, 100.0)
   c.loyalty = l
+  # A colony that turns against home is simply left when its time is up.
+  if sim.Colonies.young(c): continue
   if was >= UNREST and l < UNREST: sim.log_event(c.owner, "%s is growing disloyal   ·   rebels may rise" % c.name)
   if was >= REVOLT and l < REVOLT: sim.log_event(c.owner, "%s is on the edge of revolt" % c.name)
   var last = sim.towns(c.owner).size() < 2
@@ -150,7 +156,7 @@ static func secede(sim, c):
  if gang: end(sim, gang)
  sim.cities.erase(c)
  for g in f.get("governors", []): if g.city == c.at: g.city = -1
- for k in ["puppet", "razing", "fell", "revolt"]: c.erase(k)
+ for k in ["puppet", "razing", "fell", "revolt", "colony"]: c.erase(k)
  for u in sim.units:
   if u.supply == c.at: u.supply = -1
   if u.has("trade") and u.trade.get("from", -1) == c.at: sim.Trade.cancel(sim, u, "the city broke away")

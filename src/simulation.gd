@@ -46,6 +46,7 @@ const Lines = preload("res://src/lines.gd")
 const Rival = preload("res://src/rival.gd")
 const Projects = preload("res://src/projects.gd")
 const Loyalty = preload("res://src/loyalty.gd")
+const Colonies = preload("res://src/colonies.gd")
 const Realms = preload("res://src/realms.gd")
 const Heavens = preload("res://src/heavens.gd")
 const Parley = preload("res://src/parley.gd")
@@ -148,7 +149,7 @@ func tally(f):
  if mine.is_empty() and pack:
   # Without a city, common goods go on the shoulders of a band.
   for u in units:
-   if u.owner != f.id or u.kind not in ["Hunter-gatherer", "Settler"]: continue
+   if u.owner != f.id or u.kind not in ["Hunter-gatherer", "Settler", "Colonist"]: continue
    if not u.has("pack"): u.pack = {}
    for k in pack: if pack[k] > 0: u.pack[k] = u.pack.get(k, 0) + pack[k]
    f.pack = {}
@@ -358,7 +359,7 @@ func bill(k):
   if k == "Hunter-gatherer":
    bills[k] = out
    return out
-  out[d[5]] = 1 + int(d[1] / (45.0 if d[5] in MADE else 20.0)) + int(k == "Settler")
+  out[d[5]] = 1 + int(d[1] / (45.0 if d[5] in MADE else 20.0)) + int(k == "Settler") + 2 * int(k == "Colonist")
   if d[7] == "Sea": out[d[5]] += 1
   elif d[7] in ["Land", "Siege"] and d[5] in ["Copper", "Iron", "Bronze"]: out["Wood"] = 1
   if d[6] in MOUNTED and k not in ["Camel archer", "Hospitaller"]: out["Horses"] = 1
@@ -1070,7 +1071,7 @@ func camp_left(c):
 func founders(id): return troops(id).any(func(u): return u.kind in ["Hunter-gatherer", "Settler"])
 
 func break_camps():
- var gone = false
+ var gone = Colonies.advance(self, p)
  for c in towns(p.id):
   take_root(c)
   var left = camp_left(c)
@@ -1573,9 +1574,15 @@ func settle_why(i, who = active):
  if crowded(i): return "Too close to another settlement"
  return ""
 
-## The ground round a band of settlers: {tile: [no, dry, water or best, whether fresh water is at hand, what speaks for it]}
+## The same for one kind of settler. Colonists go only where others would be too far from home.
+func site_why(i, kind, who = active):
+ var why = settle_why(i, who)
+ return Colonies.check(self, players[who], i) if why == "" and kind == "Colonist" else why
+
+## The ground round a band of settlers: {tile: [no, far, dry, water or best, whether fresh water is at hand, what speaks for it]}
 func settle_lens(u, view = -1):
  var out = {}
+ var kind = u.get("kind", "Settler")
  var rank = []
  # The best places are sought near the band and wherever the player is looking.
  var close = {}
@@ -1583,12 +1590,17 @@ func settle_lens(u, view = -1):
  if view >= 0 and world.near(view, u.at) > 2.5: for i in world.patch(view, 9): close[i] = true
  for i in p.seen:
   if world.tiles[i].water and world.tiles[i].kind != "Lake": continue
-  if settle_why(i, u.owner):
+  if site_why(i, kind, u.owner):
    out[i] = ["no", false, ""]
    continue
   var t = world.tiles[i]
   var wet = Life.spring(self, {"at": i})
-  out[i] = ["water" if wet else "dry", wet, ""]
+  # What distance would take from the loyalty of a settlement here, each turn.
+  var toll = Colonies.cost(self, players[u.owner], i, kind == "Colonist")
+  if kind == "Settler" and Colonies.beyond(self, players[u.owner], i) > 0.0:
+   out[i] = ["far", wet, "", toll]
+   continue
+  out[i] = ["water" if wet else "dry", wet, "", toll]
   if not close.has(i): continue
   var score = 7.0 * int(wet) + 2.0 * int(t.form == "Coast") - world.near(u.at, i) * 0.5
   var food = 0
@@ -1610,14 +1622,14 @@ func settle_lens(u, view = -1):
   if best.size() >= 3: break
   if best.any(func(b): return world.near(b, r[1]) < 2.5): continue
   best.append(r[1])
-  out[r[1]] = ["best", out[r[1]][1], "   ·   ".join([ "Fresh water" if out[r[1]][1] else "No fresh water", "%d food" % r[2]] + r[3].slice(0, 2))]
+  out[r[1]] = ["best", out[r[1]][1], "   ·   ".join([ "Fresh water" if out[r[1]][1] else "No fresh water", "%d food" % r[2]] + r[3].slice(0, 2)), out[r[1]][3]]
  return out
 
 func found(u):
  if not u.mp: return "No movement left"
  var t = world.tiles[u.at]
  if u.kind == "Hunter-gatherer" and not has("Fire"): return "Learn Fire to build a camp"
- if u.kind not in ["Hunter-gatherer", "Settler"]: return "A settler is needed"
+ if u.kind not in ["Hunter-gatherer", "Settler", "Colonist"]: return "A settler is needed"
  var afloat = t.kind == "Lake" and Gifts.can(self, p, "lakecity") and not t.has("natural_id")
  if world.waterway(u.at) and not afloat: return "A settlement needs dry ground. The river is for boats"
  if t.get("natural_id", 0) > 0: return "Nobody settles on a natural wonder. Found the town beside it"
@@ -1625,9 +1637,12 @@ func found(u):
  if built_on(u.at): return "A city has already built here"
  if world.tiles[u.at].get("fallout", 0) > turn: return "Radioactive ash covers this ground"
  if crowded(u.at): return "Leave two empty tiles between this and any city, city state or camp"
+ var venture = u.kind == "Colonist"
+ if venture and Colonies.check(self, p, u.at): return Colonies.check(self, p, u.at)
  var count = towns(p.id).size()
  var name = CIVS[p.civ][2] if count == 0 else ["Arden", "Tala", "Solana", "Seren", "Aster", "Luma", "Oria", "Dara"][count % 8] + " " + str(count)
  var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn, "first_age": p.age, "roving": u.kind == "Hunter-gatherer"}
+ if not venture: c.bound = p.id
  if u.kind == "Hunter-gatherer":
   c.pop = u.get("folk", 1)
   c.people = float(c.pop)
@@ -1651,6 +1666,7 @@ func found(u):
  see_town(p, c)
  seat()
  log_event(p.id, name + " founded")
+ if venture: Colonies.start(self, c)
  return ""
 
 ## A day of hunting and gathering mends the band by the food of the tile. It brings nothing home: materials come
@@ -2095,7 +2111,8 @@ func allowed(k, c):
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
  # Camps send out bands, villages send out settlers.
  if k == "Hunter-gatherer": return stage(c) == 0
- if k == "Settler" and stage(c) == 0: return false
+ if k in ["Settler", "Colonist"] and stage(c) == 0: return false
+ if k == "Colonist" and Colonies.young(c): return false
  if obsolete(k): return false
  if own_orders.is_empty():
   for x in CIVS:
@@ -2269,7 +2286,7 @@ func complete_item(c, k):
   Civics.trained(self, c, fresh)
   act("train")
   if UNITS[k][7] == "Sea": act("ships")
-  if k in ["Merchant", "Settler"]: act(k.to_lower() + "s")
+  if k in ["Merchant", "Settler", "Colonist"]: act(k.to_lower() + "s")
  else:
   if k in WONDERS and place_choice(c, k) < 0:
    log_event(p.id, "%s has no tile left for the %s   ·   %s" % [c.name, k, Works.SITES[k].text])
@@ -4296,7 +4313,7 @@ func settle_site(u):
  for i in pool:
   var t = world.tiles[i]
   if t.get("navigable", false) or t.water or t.owner >= 0 or world.hallowed(i) or t.kind in ["Mountains", "Volcano"]: continue
-  if not anchors.any(func(a): return world.near(a, i) < 7.0): continue
+  if not anchors.any(func(a): return world.near(a, i) < 7.0) or Colonies.beyond(self, p, i) > 0.0: continue
   if taken.has(i): continue
   var score = 0.0
   for j in [i] + t.adj:
@@ -4465,6 +4482,12 @@ func ai():
   if allowed("Merchant", c) and Trade.running(self, p).size() < Trade.capacity(self, p) and (turn + c.at) % 4 == 0 and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
    c.job = "Merchant"
    continue
+  if Colonies.in_need(self, p) >= 0 and allowed("Merchant", c) and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
+   c.job = "Merchant"
+   continue
+  if turn % 5 == p.id % 5 and c.pop >= 3 and allowed("Colonist", c) and ai_able(c, "Colonist") and not towns(p.id).any(func(v): return v.job == "Colonist") and Trade.running(self, p).size() <= Trade.capacity(self, p) and Colonies.ai_wants(self, p):
+   c.job = "Colonist"
+   continue
   var room = clampi(2 + int(p.age / 2) + int(c.pop >= 5) + Rival.level(self).towns, 1, 6 + Rival.level(self).towns)
   if allowed("Settler", c) and c.pop >= 2 and c.built.size() >= 2 and towns(p.id).size() < room and ai_able(c, "Settler") and not troops(p.id).any(func(v): return v.kind == "Settler") and not towns(p.id).any(func(v): return v.job == "Settler"):
    c.job = "Settler"
@@ -4523,6 +4546,9 @@ func ai():
      if hop >= 0: step(u, hop)
      else: p.home = u.at
     else: p.home = u.at
+   continue
+  if u.kind == "Colonist":
+   Colonies.ai_move(self, p, u)
    continue
   if u.kind == "Settler":
    var site = settle_site(u)

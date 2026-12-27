@@ -424,6 +424,17 @@ static func ai_route(sim, u):
   sim.follow(u)
   if home_of(sim, u) == null: return false
  var busy = running(sim, f).map(func(v): return v.trade.to)
- for d in targets(sim, u):
+ var open = targets(sim, u)
+ # A young colony comes first: without a route home it fails. The merchant waits for colonists still on their way, and
+ # sets out from the town that lies nearest to them.
+ var need = sim.Colonies.in_need(sim, f)
+ if need >= 0:
+  for d in open: if d.at == need and establish(sim, u, d.at) == "": return true
+  var port = sim.Colonies.port(sim, f, need)
+  if port and port.at != u.at:
+   u.path = sim.find_path(u, port.at)
+   sim.follow(u)
+  return false
+ for d in open:
   if d.at not in busy and establish(sim, u, d.at) == "": return true
  return false

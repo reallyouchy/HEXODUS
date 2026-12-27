@@ -158,10 +158,10 @@ func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, gr
 
 # ---- where to settle
 ## Settlers in hand show it by themselves. For a band of hunters, or with nobody in hand, it is a lens of the small map.
-const SETTLERS = ["Settler"]
-const FOUNDERS = ["Settler", "Hunter-gatherer"]
+const SETTLERS = ["Settler", "Colonist"]
+const FOUNDERS = ["Settler", "Colonist", "Hunter-gatherer"]
 const SETTLING = 11
-const GROUND = {"best": Color("ffd75e"), "water": Color("4aa8ff"), "dry": Color("7fd46a"), "no": Color("e2483c")}
+const GROUND = {"best": Color("ffd75e"), "water": Color("4aa8ff"), "dry": Color("7fd46a"), "far": Color("ff9a3c"), "no": Color("e2483c")}
 var ground_key = []
 var ground = {}
 ## Red ground is closed to a new settlement, green is open, blue is open with fresh water at the door and gold are the few
@@ -186,6 +186,17 @@ func read_ground(u):
  globe.survey_ground(got)
 
 func draw_ground():
+ # On every open tile, what distance from the capital would take from loyalty each turn.
+ if globe.range_now < 11.0:
+  var size = 19 if globe.range_now < 6.0 else 16
+  for i in ground:
+   if ground[i].size() < 4 or ground[i][3] < 0.05 or ground[i][0] == "best": continue
+   var at = globe.screen(i)
+   if at.x < -40 or at.x > 1480 or at.y < 90 or at.y > 850: continue
+   var says = "−%.1f" % ground[i][3]
+   var where = at + Vector2(-30, 30 if globe.range_now < 6.0 else 20)
+   draw_string_outline(ui.BODY, where, says, HORIZONTAL_ALIGNMENT_CENTER, 60, size, 6, ui.INK)
+   draw_string(ui.BODY, where, says, HORIZONTAL_ALIGNMENT_CENTER, 60, size, Color.WHITE if ground[i][3] < 2.0 else Color("ffd0b8"))
  for i in ground:
   if ground[i][0] != "best": continue
   var mid = globe.screen(i)
@@ -193,7 +204,7 @@ func draw_ground():
   draw_circle(mid, 15, Color(ui.INK, 0.85))
   draw_arc(mid, 15, 0, TAU, 30, GROUND.best, 2.6, true)
   picture("Camp", mid, 19, GROUND.best)
-  if globe.range_now < 9.0: tag(mid + Vector2(0, 30), ground[i][2], GROUND.best, 12)
+  if globe.range_now < 9.0: tag(mid + Vector2(0, 30), ground[i][2] + ("   ·   loyalty −%.1f" % ground[i][3] if ground[i][3] >= 0.05 else ""), GROUND.best, 12)
 
 ## Both sides of a fight that has not happened yet: the strength each brings to it, and how much health each would have left.
 func duel(under, sides, note = ""):
@@ -495,7 +506,7 @@ func _draw():
   if not show.names or c.at not in game.p.seen: continue
   var pos = globe.screen(c.at, 0.42)
   if pos.x < -120 or pos.x > 1560 or pos.y < -60 or pos.y > 870: continue
-  var left = game.camp_left(c) if c.owner == game.active else -1
+  var left = maxi(game.camp_left(c), game.Colonies.left(game, c)) if c.owner == game.active else -1
   var extra = ""
   var signs = []
   if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
@@ -521,7 +532,7 @@ func _draw():
   if left >= 0:
    # The number of people stands in a ring that empties as the camp's days run out.
    var hub = Vector2(box.position.x - 17, box.get_center().y)
-   var share = left / float(maxi(1, game.camp_life(game.p)))
+   var share = left / float(maxi(1, game.Colonies.LIFE if game.Colonies.young(c) else game.camp_life(game.p)))
    draw_circle(hub, 15, Color("0d2b30e8"))
    draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 4.0, true)
    draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * share, 40, Arms.fading(share), 4.0, true)
@@ -639,8 +650,10 @@ func _draw():
    if more: box = more
   # On the settling lens, whether a settlement can stand here and why not.
   if ground.has(hovered) and not previewing and not fight:
-   var why = game.settle_why(hovered)
-   var more = tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Open to a settlement" + ("   ·   fresh water at hand" if ground[hovered][1] else ""), Color("ff9783") if why else ui.SEA, 13)
+   var kind = mover.kind if mover and mover.kind in FOUNDERS and mover.owner == game.active else "Settler"
+   var why = game.site_why(hovered, kind)
+   if why == "" and ground[hovered][0] == "far": why = "Too far from the capital   ·   loyalty −%.1f each turn. Send colonists" % ground[hovered][3]
+   var more = tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Open to a settlement" + ("   ·   fresh water at hand" if ground[hovered][1] else "") + ("   ·   loyalty −%.1f each turn" % ground[hovered][3] if ground[hovered].size() > 3 and ground[hovered][3] >= 0.05 else ""), Color("ff9783") if why else ui.SEA, 13)
    if more: box = more
   for k in fate[0].size() if fate and not fight else 0:
    var more = tag(Vector2(box.get_center().x, box.end.y + 15), fate[0][k], Color("ff8a70") if fate[1] or fate[0][k].begins_with("An act of war") else ui.PALE, 14 if k < 2 else 12, [], ATTACK if k == 0 else null)

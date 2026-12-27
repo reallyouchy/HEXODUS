@@ -142,6 +142,65 @@ func run():
 		app.rebuild()
 		await shot("tree_box")
 	# What a technology's discovery looks like: on the tree, in the list, in the box, and when it is made.
+	if on("colony"):
+		p.tech.append_array(["Sailing", "Celestial Navigation"].filter(func(k): return k not in p.tech))
+		for i in sim.world.tiles.size(): if sim.world.near(i, p.home) < 22.0: p.seen[i] = true
+		var home = sim.capital(0)
+		home.pop = 6
+		var far = -1
+		for i in p.seen:
+			if sim.site_why(i, "Colonist", 0) or far >= 0: continue
+			var way = sim.lane_path(home, {"at": i})
+			if way.size() > 1 and sim.Trade.span(sim, way) <= sim.Trade.reach(sim, p): far = i
+		var band = sim.spawn(0, "Colonist", far)
+		app.update_map(true)
+		app.focus_unit(band)
+		app.g.focus(far, true)
+		app.g.distance = 7.0
+		app.g.range_now = 7.0
+		await shot("colony_unit", 90)
+		app.g.distance = 3.4
+		app.g.range_now = 3.4
+		await shot("colony_band", 90)
+		sim.units.erase(band)
+		var walker = sim.spawn(0, "Settler", far)
+		app.update_map(true)
+		app.focus_unit(walker)
+		app.g.focus(far, true)
+		app.g.distance = 9.0
+		app.g.range_now = 9.0
+		await shot("colony_settler", 90)
+		sim.units.erase(walker)
+		sim.found(sim.spawn(0, "Colonist", far))
+		sim.Trade.establish(sim, sim.spawn(0, "Merchant", home.at), far)
+		sim.turn += 3
+		app.actor = null
+		app.update_map(true)
+		app.focus_city(sim.city_at(far))
+		await shot("colony_city", 90)
+	if on("wet"):
+		var seen_ = {}
+		for i in sim.world.tiles.size():
+			var t = sim.world.tiles[i]
+			if t.water or t.kind == "Lake": continue
+			var name_ = t.bio + " " + t.kind + " " + t.form
+			if t.bio in ["Marsh", "Swamp", "Mangroves", "Wetland", "Bog", "Peatland"] and not seen_.has(t.bio): seen_[t.bio] = i
+		print("WET ", seen_, " forms ", seen_.values().map(func(i): return [sim.world.tiles[i].kind, sim.world.tiles[i].form]))
+		for i in sim.world.tiles.size(): if seen_.values().any(func(j): return sim.world.near(i, j) < 7.0): p.seen[i] = true
+		for i in p.seen: p.vision[i] = true
+		app.actor = null
+		app.select(-1, false)
+		print("WET near ", sim.world.tiles[seen_.get("Marsh", 0)].adj.map(func(i): return [i, sim.world.tiles[i].bio, sim.world.tiles[i].kind, sim.world.tiles[i].get("natural_id", 0), sim.world.tiles[i].get("islet", false)]))
+		for k in seen_:
+			if OS.has_environment("ONLY") and OS.get_environment("ONLY") != k: continue
+			for l in [0, 11]:
+				app.g.lens = l
+				app.update_map(true)
+				app.g.focus(seen_[k], true)
+				for far in ([3.0, 7.0] if l == 0 else [7.0]):
+					app.g.distance = far
+					app.g.range_now = far
+					await shot("wet_%s_%d_%d" % [k, l, far], 70)
 	if on("lens"):
 		var seat = sim.towns(p.id)[0]
 		for i in sim.world.patch(seat.at, 9): p.seen[i] = 1

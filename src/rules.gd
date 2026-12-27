@@ -81,11 +81,12 @@ const CIVS = [
 ## Historical homelands for true starts on the Earth map: [latitude, longitude] per civilization.
 const HOMELANDS = [[29.9, 31.2], [40.8, 22.5], [11.4, -8.4], [47.0, 36.0], [-13.5, -72.0], [34.3, 108.9], [19.6, -155.9], [63.4, 10.4], [30.2, 53.2], [35.2, 136.1], [19.4, -99.1], [16.9, 33.7], [17.5, -92.0], [41.9, 12.5], [25.6, 85.1], [47.2, 102.8], [51.5, -0.6], [-28.3, 31.4], [48.9, 2.3], [39.9, -75.2], [50.8, 6.1], [33.5, 36.3], [41.0, 29.0], [27.2, 78.0], [4.6, -74.1], [59.9, 30.3], [52.6, 1.3], [37.6, 127.0], [-7.6, 112.4], [42.9, -76.1], [-9.7, 15.6], [41.0, 28.9], [52.4, 13.1], [39.9, -4.0], [33.3, 44.4], [33.1, 44.1], [36.4, 43.2], [31.3, 45.6], [32.5, 44.4], [13.4, 103.9], [-41.3, 174.8], [32.5, 44.4], [30.8, 31.8], [38.0, 23.7], [37.1, 22.4], [34.4, 108.7], [44.1, 12.4], [14.1, 38.7], [36.9, 10.3], [-22.9, -43.2], [47.2, 20.1], [38.7, -9.1], [52.0, 4.4], [31.8, 35.2], [34.0, -100.5], [38.9, -77.04], [29.93, 52.89], [39.65, 66.97], [48.2, 16.37], [25.6, 85.1], [10.79, 79.13], [41.7, 44.8], [50.06, 19.94], [16.27, -0.04], [59.33, 18.07], [55.64, 12.08], [17.0, 99.8], [52.13, 11.64], [47.79, 18.74], [49.44, 1.1], [31.63, -7.99]]
 const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Megalopolis", "Ecumopolis"]
-const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer", "Great person", "Archeologist", "Paleontologist"]
+const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Colonist", "Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer", "Great person", "Archeologist", "Paleontologist"]
 # prerequisite, production, power, range, moves, material, model, domain
 const UNITS = {
 "Hunter-gatherer": ["", 5, 3, 1, 2, "Wood", "Hunter", "Land"],
 "Settler": ["Agriculture", 13, 0, 0, 2, "Wood", "Worker", "Land"],
+"Colonist": ["Celestial Navigation", 22, 0, 0, 3, "Wood", "Worker", "Land"],
 "Archeologist": ["Archeology", 40, 0, 0, 3, "Wood", "Worker", "Land"],
 "Paleontologist": ["Archeology", 42, 0, 0, 3, "Wood", "Worker", "Land"],
 "Merchant": ["Trade", 9, 0, 0, 3, "Wood", "Worker", "Land"],

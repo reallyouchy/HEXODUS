@@ -39,12 +39,19 @@ static func show(app):
   var wide = minf(188, ui.ROMAN.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
   ui.txt(d, c.name, 60, 5, 190, 31, 21, ui.PALE, true)
   if c.owner == sim.active: ui.glyph(d, "Rename", 64 + wide, 8, 26, 26, func(): app.renaming = -2 - c.at; app.rebuild(), "Rename this city", 2, 15)
- ui.txt(d, sim.CITIES[sim.stage(c)] + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
+ ui.txt(d, ("Colony" if sim.Colonies.young(c) else sim.CITIES[sim.stage(c)]) + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") and not sim.Colonies.young(c) else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
  var left = sim.camp_left(c)
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
   note.tooltip_text = "Camps follow the herds. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Learn Agriculture and build a farm to stay for good.")
+ elif sim.Colonies.young(c):
+  # What the colony has and what it lacks, as three small marks that say more when pointed at.
+  var days = sim.Colonies.left(sim, c)
+  var need = sim.Colonies.needs(sim, c)
+  var note = ui.txt(d, "%d of 3   ·   %d turn%s" % [need.filter(func(r): return r[2]).size(), days, "" if days == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if days < 4 else ui.GOLD, false, 2)
+  note.mouse_filter = Control.MOUSE_FILTER_STOP
+  note.tooltip_text = "To become a town before its time is up, this colony needs\n" + "\n".join(need.map(func(r): return "%s  %s   ·   %s" % ["✓" if r[2] else "✗", r[0], r[1]]))
  elif sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or sim.Siege.puppet(c) or c.has("razing"):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)

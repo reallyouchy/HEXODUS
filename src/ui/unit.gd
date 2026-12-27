@@ -47,7 +47,12 @@ static func show(app):
   var under = sim.Strata.top(sim, u.at) if old and not no else null
   hint = no if no else ("Under this ground: %s, %s.%s" % [sim.Strata.the(under.what), under.how, "   ·   %d more below" % (sim.Strata.deep(sim, u.at) - 1) if sim.Strata.deep(sim, u.at) > 1 else ""] if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
   actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Open the top layer. What is found goes to your museums. %d dig%s left." % [3 - u.get("finds", 0), "" if u.get("finds", 0) == 2 else "s"] if old else "Search this tile once. Most hold nothing.")])
+ elif u.kind == "Colonist":
+  var no = sim.site_why(u.at, "Colonist")
+  hint = no if no else "Good for a colony. Distance costs it only a quarter of the usual loyalty. It has %d turns to reach %d residents, a trade route home and %d loyalty." % [sim.Colonies.LIFE, sim.Colonies.POP, sim.Colonies.TRUST]
+  actions.append(["Camp", "Found colony", app.found if u.mp and not no else Callable(), 1, no if no else "A colony that is no town after %d turns is abandoned" % sim.Colonies.LIFE])
  elif u.kind == "Settler":
+  if sim.Colonies.beyond(sim, sim.p, u.at) > 0.0: hint = "Too far from the capital. A village here would lose loyalty fast%s." % (" and may break away. Colonists can hold such ground" if sim.has("Celestial Navigation") else " and may break away")
   actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "A village stays for good. Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:
   if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0]

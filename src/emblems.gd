@@ -71,7 +71,7 @@ const ICONS = {
 "Magus": "../production/magus",
 "Palmer": "../production/palmer",
 "Hunter-gatherer": "../production/hunter_gatherer",
-"Settler": "../production/settler",
+"Settler": "../production/settler", "Colonist": "../production/colonist",
 "Builder": "../production/builder",
 "Merchant": "../production/merchant",
 "Missionary": "../production/missionary",

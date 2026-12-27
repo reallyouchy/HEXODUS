@@ -1573,7 +1573,7 @@ func tile_step(job):
   if job.segs.is_empty(): job.at = sides * 2
   else:
    var t = w.tiles[job.id]
-   river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE - 2 * int(job.quick) + scape.fineness(job.id), job.segs, job.known)
+   river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE - int(job.quick) + scape.fineness(job.id), job.segs, job.known)
   return false
  job.surf = surf_spots(job.id)
  tile_done(job)
@@ -2051,7 +2051,7 @@ func river_lines(id, incoming):
  for f in marks:
   var at = w.river_at(id, f)
   var width = w.spacing * Planet.Geology.channel_width(t, q, f)
-  if not incoming.has(id): width *= 0.3 + 0.7 * smoothstep(0.0, 0.5, f)
+  if not incoming.has(id): width *= 0.45 + 0.55 * smoothstep(0.0, 0.5, f)
   if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
   elif ends and outlet != "Wetland" and not t.has("amazon"): width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
   var h = maxf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004)

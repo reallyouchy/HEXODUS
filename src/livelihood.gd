@@ -56,6 +56,8 @@ static func demographics(sim, c, net):
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  if net < 0: c.deaths += DATA.famine * minf(1.0, -net / (DATA.ration * c.pop))
  c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) * spur(sim, c, c.births - c.deaths) / 1000.0))
+ # Ships from home bring more families to a young colony.
+ if sim.Colonies.young(c) and net >= 0 and sim.Colonies.supplied(sim, c): c.people += sim.Colonies.ARRIVALS
  c.pop = maxi(1, roundi(c.people))
  c.census = c.pop
  for aspect in [c.culture, c.faith]:

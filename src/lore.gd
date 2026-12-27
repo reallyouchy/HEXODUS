@@ -3,6 +3,7 @@ extends RefCounted
 const UNITS = {
 "Hunter-gatherer": "For nine tenths of the human story everyone lived like this: small bands that knew every spring, berry patch and game trail in their range.",
 "Settler": "Whole families on the move with seed, tools and embers, looking for ground worth staying on.",
+"Colonist": "Greek cities sent out daughter towns with a flame from the mother hearth. Many later colonies starved before the second ship came.",
 "Archeologist": "Trowel, brush and patience. They read a vanished people in broken pots and the colour of soil.",
 "Paleontologist": "They split shale and brush sand from bones that turned to stone long before there were people.",
 "Merchant": "Traders carried news, crafts and gods as well as goods, and cities grew where their roads crossed.",

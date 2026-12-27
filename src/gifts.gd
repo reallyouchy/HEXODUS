@@ -449,7 +449,7 @@ static func group(sim, k, which):
   "elephant": return row[6] == "Elephantry"
   "gun": return arm in ["Ranged", "Siege"] and row[5] in ["Iron", "Steel", "Aluminium"]
   "space": return row[7] == "Space"
-  "settler": return k == "Settler"
+  "settler": return k in ["Settler", "Colonist"]
   "civil": return k in sim.CIVIL
  return false
 
