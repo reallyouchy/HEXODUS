@@ -463,7 +463,7 @@ func import_missing(c, k):
  return true
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
-const OBSOLETE = {"War canoe": ["Sailing", "Boarding galley"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Classical Physics", "Dragoons"], "Shieldmen": ["Gunpowder", "Musketeers"], "Mounted crossbowmen": ["Classical Physics", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steel", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Jet Engine", "Helicopter"], "Mortar crew": ["Mechanization", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Nueral Chip", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
+const OBSOLETE = {"War canoe": ["Sailing", "Boarding galley"], "Boarding galley": ["Cartography", "Galleon"], "Battering ram": ["Architecture", "Trebuchet"], "Outriders": ["Classical Physics", "Dragoons"], "Mounted crossbowmen": ["Classical Physics", "Dragoons"], "Arbalest crew": ["Steel", "Machine gun crew"], "Handgunners": ["Steel", "Riflemen"], "Bombard": ["Classical Physics", "Mortar crew"], "Dragoons": ["Jet Engine", "Helicopter"], "Mortar crew": ["Mechanization", "Artillery"], "Machine gun crew": ["Automation", "Mech infantry"], "Torpedo boat": ["Global Positioning", "Submarine"], "Marines": ["Nueral Chip", "Powered infantry"], "Orbital interceptor": ["Big Bang Singularity", "Phase skirmisher"], "Escort corvette": ["Big Bang Singularity", "Phase skirmisher"], "Siege monitor": ["Technological Singularity", "Heavy line ship"],
  "Scout": ["Cartography", "Explorer"], "Explorer": ["Zoology", "Ranger"], "Ranger": ["Automation", "Recon drones"], "Heavy chariot": ["Stirrup", "Knights"], "War galley": ["Compass", "Carrack"], "Carrack": ["Steel", "Ironclad"], "Fast attack craft": ["Quantum Computing", "Hunter submersible"], "Battle tank": ["Nanobots", "Nanite tank"], "Jet fighter": ["Nueral Chip", "Swarm fighter"], "Bomber": ["Reusable Heavy-Lift Spacecraft", "Stratospheric bomber"], "Anti-tank gun": ["Automation", "Missile team"], "Missile team": ["Antimatter", "Plasma lancers"], "Rocket artillery": ["Fusion Power", "Plasma artillery"], "Helicopter": ["Artificial Gravity", "Hoverbikes"], "Battleship": ["Megastructural Engineering", "Arsenal ship"], "Stone warrior": ["Bronze", "Spearmen"], "Spear thrower": ["Bronze", "Archers"], "Spearmen": ["Machines", "Pikemen"], "Archers": ["Gunpowder", "Musketeers"], "Galley": ["Engineering", "War galley"], "Frigate": ["Steel", "Ironclad"], "Galleon": ["Steel", "Ironclad"], "Catapult": ["Architecture", "Trebuchet"], "Trebuchet": ["Gunpowder", "Cannon"], "Cannon": ["Mechanization", "Artillery"], "Chariot": ["Stirrup", "Knights"], "Horsemen": ["Stirrup", "Knights"], "Swordsmen": ["Gunpowder", "Musketeers"], "Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"], "Knights": ["Classical Physics", "Dragoons"], "Hussars": ["Internal Combustion", "Tank"], "Pikemen": ["Gunpowder", "Musketeers"], "Legion": ["Gunpowder", "Musketeers"], "Musketeers": ["Steel", "Riflemen"], "Riflemen": ["Telecommunications", "Infantry"], "Iron Brigade": ["Telecommunications", "Infantry"], "Infantry": ["Automation", "Mech infantry"], "Ironclad": ["Internal Combustion", "Destroyer"], "Tank": ["Computers", "Battle tank"], "Artillery": ["Computers", "Rocket artillery"], "Air wing": ["Rocketry", "Jet fighter"], "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Hunting lodge": ["Electricity", ""], "Windmill": ["Electricity", ""],
  "Workshop": ["Automation", ""], "Bathhouse": ["Electricity", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
  "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Fort": ["Aviation", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
@@ -1063,7 +1063,7 @@ func studying(f): return f.target != "" and f.target not in f.tech and (lore.beg
 func moves(i, k):
  var f = players[i]
  var domain = UNITS[k][7]
- return UNITS[k][4] + Civics.moves(self, f, k) + (lore.bonus(f, "land") + min(1, trad_count(f, "Pastoral")) if domain == "Land" else 0) + (lore.bonus(f, "sea") + min(1, trad_count(f, "Maritime")) if domain == "Sea" else 0) + (1 + Boons.rule(self, f, "sea") if domain == "Sea" else 0)
+ return UNITS[k][4] + Civics.moves(self, f, k) + (lore.bonus(f, "land") if domain == "Land" else 0) + (lore.bonus(f, "sea") if domain == "Sea" else 0) + (1 + Boons.rule(self, f, "sea") if domain == "Sea" else 0)
 
 ## Movement for one unit, training included.
 func pace(u): return moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner], "march") if UNITS[u.kind][7] == "Land" and world.tiles[u.at].owner == u.owner else 0) + Gifts.trained(u, "step")
@@ -1407,12 +1407,10 @@ func trad_options(f):
  keys.sort_custom(func(a, b): return score[a] > score[b] or (score[a] == score[b] and TRAD_KINDS.keys().find(a) < TRAD_KINDS.keys().find(b)))
  return keys.slice(0, 2)
 
-func trad_bonus(f, key):
- var total = 0
- for age in f.trad:
-  var k = trad_kind(f.trad[age])
-  if TRAD_KINDS[k][0] == key: total += TRAD_KINDS[k][1]
- return total
+## A card in words: what it gives while its age lasts, and what it leaves for good.
+func trad_words(kind, age):
+ var card = "%s %d" % [kind, age]
+ return ["In this age: " + Gifts.words("TRADS_NOW", card), "For good: " + Gifts.words("TRADS", card)]
 
 func trad_count(f, kind):
  return f.trad.values().filter(func(v): return trad_kind(v) == kind).size()
@@ -1938,11 +1936,8 @@ func income(c, worked = null):
  if has("Language", f):
   cult+=1+int(c.pop/2.0)+3*int(has("Painting",f))
   if follows(c):
-   food += trad_bonus(f, "food")
-   sc += trad_bonus(f, "sch")
-   gold += trad_bonus(f, "gold")
-   prod += trad_bonus(f, "prod")
-   cult += trad_bonus(f, "cult")
+   food += 1
+   cult += 1
  var local_wonders = {}
  for n in territory(c):
   var k = world.tiles[n].get("natural_id", -1)
@@ -3074,7 +3069,7 @@ func disband_camp(c):
 
 func power(u):
  var f = players[u.owner]
- var v = u.get("might", UNITS[u.kind][2]) + u.rank * 5 + (rule_bonus(f, "pow") + lore.bonus(f, "pow") + trad_bonus(f, "pow") if UNITS[u.kind][2] > 0 else 0)
+ var v = u.get("might", UNITS[u.kind][2]) + u.rank * 5 + (rule_bonus(f, "pow") + lore.bonus(f, "pow") if UNITS[u.kind][2] > 0 else 0)
  if UNITS[u.kind][7] == "Sea": v += 25 * f.quests.count("Fleet")
  v = Faiths.power(self, u, v)
  if UNITS[u.kind][2] > 0: v += Boons.rule(self, f, "pow") + (Boons.rule(self, f, "war") if f.war else 0) + (Boons.rule(self, f, "home") if world.tiles[u.at].owner == u.owner else 0)
@@ -4748,7 +4743,7 @@ func load_game(slot = "campaign"):
  return true
 
 ## What older campaigns called things that have another name now, or none.
-const RENAMED = {"Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearmen", "Spearman": "Spearmen", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
+const RENAMED = {"Shieldmen": "Swordsmen", "Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Heavy slingers": "Archers", "Bronze Guard": "Spearmen", "Spearman": "Spearmen", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
 const PEOPLE_GONE = ["Hammurabi"]
 func apply_state(a):
  reset_routes()

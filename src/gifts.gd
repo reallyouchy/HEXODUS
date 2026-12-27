@@ -159,7 +159,7 @@ static func plus(text, kind, k):
 ## ---------------------------------------------------------------- what a people holds
 ## Everything lasting: [parsed line, its city or null, name, kind, only where the faith is followed].
 static var kept = {}
-static func mark(sim, f): return [sim.get_instance_id(), sim.turn, f.tech.size(), f.belief.size() if f.has("belief") else 0, str(f.get("policies", [])), f.get("gov", ""), f.trad.size(), f.get("heroes", []).size(), sim.wonders.size(), sim.cities.size(), f.get("skies", 0), f.get("omens", {}).size(), sim.congress.get("active", []).size() if sim.congress.get("active") is Array else 0]
+static func mark(sim, f): return [sim.get_instance_id(), sim.turn, f.age, f.tech.size(), f.belief.size() if f.has("belief") else 0, str(f.get("policies", [])), f.get("gov", ""), f.trad.size(), f.get("heroes", []).size(), sim.wonders.size(), sim.cities.size(), f.get("skies", 0), f.get("omens", {}).size(), sim.congress.get("active", []).size() if sim.congress.get("active") is Array else 0]
 static func forget(): kept.clear()
 
 static func rows(sim, f):
@@ -174,7 +174,10 @@ static func rows(sim, f):
  for k in f.tech: add.call("TECHS", k)
  if f.get("gov", ""): add.call("GOVS", f.gov)
  for k in f.get("policies", []): add.call("POLICIES", k)
- for age in f.trad: add.call("TRADS", sim.trad_kind(f.trad[age]) + " " + str(int(age)))
+ for age in f.trad:
+  var card = sim.trad_kind(f.trad[age]) + " " + str(int(age))
+  add.call("TRADS", card)
+  if int(age) == f.age: add.call("TRADS_NOW", card)
  if f.get("faith", ""): for k in f.get("belief", []): add.call("BELIEFS", k, null, true)
  for k in f.get("heroes", []): add.call("PEOPLE", k)
  for q in sim.posts:

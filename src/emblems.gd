@@ -12,7 +12,6 @@ const ICONS = {
 "Boarding galley": "../production/boarding_galley",
 "Battering ram": "../production/battering_ram",
 "Outriders": "../production/outriders",
-"Shieldmen": "../production/shieldmen",
 "Mounted crossbowmen": "../production/mounted_crossbowmen",
 "Arbalest crew": "../production/arbalest_crew",
 "Handgunners": "../production/handgunners",

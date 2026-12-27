@@ -64,7 +64,6 @@ const UNITS = {
 "Heavy slingers": "Balearic slingers cast their shot in lead, sometimes with an insult moulded into it.",
 "Battering ram": "A tree trunk with an iron head, swung by men under a wet roof.",
 "Outriders": "They rode a day ahead of the army and came back with what it needed to know.",
-"Shieldmen": "Shoulder to shoulder with the rims overlapping: slow to move, and slower to die.",
 "Mounted crossbowmen": "They spanned the bow with a belt hook, in the saddle, and never waited for the answer.",
 "Arbalest crew": "A bow of steel on a stand, a windlass to draw it, and a painted board to hide behind.",
 "Handgunners": "A bronze tube on a pole, a hot wire, and no knight was safe from a farmer again.",
