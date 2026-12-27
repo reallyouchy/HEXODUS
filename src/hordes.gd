@@ -73,7 +73,7 @@ static func spares(sim, b, id):
  if sim.turn - sim.players[id].get("emptied", -99) < 30: return true
  if b.get("paid", {}).get(id, -99) > sim.turn: return true
  # The harder the game, the better rivals keep the clans off their own land, and the more of them ride at you.
- if id >= sim.humans and hard(sim) > 0 and (b.uid + id) % (hard(sim) + 1) != 0: return true
+ if id >= sim.humans and hard(sim) > 0 and (b.uid + id) % (hard(sim) * 2) != 0: return true
  var camp = camp_of(sim, b)
  return camp != null and camp.get("paid", {}).get(id, -99) > sim.turn
 

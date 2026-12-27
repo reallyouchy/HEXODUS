@@ -8,10 +8,10 @@ extends RefCounted
 ## Wits: 0 plays from turn to turn, 1 plans research and mends its mistakes, 2 also spends gold and holds its cities, 3 also strikes
 ## together and where it hurts.
 const LEVELS = [
-{"name": "Gentle", "yield": 0.8, "learn": 0.8, "army": -1, "towns": -1, "wits": 0, "guards": 0, "text": "Slow rivals that keep small armies and rarely plan ahead"},
+{"name": "Gentle", "yield": 0.75, "learn": 0.75, "army": -1, "towns": -1, "wits": 0, "guards": 0, "text": "Slow rivals that keep small armies and rarely plan ahead"},
 {"name": "Standard", "yield": 1.0, "learn": 1.0, "army": 0, "towns": 0, "wits": 1, "guards": 0, "text": "Rivals plan their research and play on even terms"},
-{"name": "Hard", "yield": 1.15, "learn": 1.15, "army": 2, "towns": 1, "wits": 2, "guards": 1, "text": "Rivals spend their gold well, guard their cities and start with a warrior. +15% yields"},
-{"name": "Brutal", "yield": 1.3, "learn": 1.3, "army": 4, "towns": 2, "wits": 3, "guards": 2, "text": "Rivals attack together and pick the weakest target, and start with two warriors. +30% yields"}]
+{"name": "Hard", "yield": 1.4, "learn": 1.25, "army": 2, "towns": 1, "wits": 2, "guards": 1, "text": "Rivals spend their gold well, guard their cities and start with a warrior. +40% yields"},
+{"name": "Brutal", "yield": 1.6, "learn": 1.4, "army": 4, "towns": 2, "wits": 3, "guards": 2, "text": "Rivals attack together and pick the weakest target, and start with two warriors. +60% yields"}]
 static func level(sim): return LEVELS[clampi(int(sim.options.get("difficulty", 1)), 0, 3)]
 static func wits(sim): return level(sim).wits
 

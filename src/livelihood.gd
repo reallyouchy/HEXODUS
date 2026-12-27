@@ -46,6 +46,8 @@ static func rates(sim, c, net):
 
 ## A handful of families fills empty land quickly. A town of six or more grows at the common pace.
 static func pace(c): return DATA.cohort * (1.0 + 2.2 * clampf((6.0 - c.pop) / 5.0, 0.0, 1.0))
+## The people of a rival grow faster the harder the game, whenever births outrun deaths.
+static func spur(sim, c, v): return sim.Rival.level(sim).yield if c.owner >= sim.humans and c.owner < sim.players.size() and v > 0 else 1.0
 static func demographics(sim, c, net):
  var v = rates(sim, c, net)
  c.births = v[0]
@@ -53,7 +55,7 @@ static func demographics(sim, c, net):
 
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  if net < 0: c.deaths += DATA.famine * minf(1.0, -net / (DATA.ration * c.pop))
- c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) / 1000.0))
+ c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) * spur(sim, c, c.births - c.deaths) / 1000.0))
  c.pop = maxi(1, roundi(c.people))
  c.census = c.pop
  for aspect in [c.culture, c.faith]:

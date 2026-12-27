@@ -457,7 +457,7 @@ static func raid(sim, post, hired = false):
   if d > (16.0 if hired else 9.0) or (hired and c.owner != post.target): continue
   var f = sim.players[c.owner]
   if not hired:
-   if c.owner >= sim.humans and (sim.turn + c.owner) % (clampi(sim.options.difficulty, 0, 3) + 1) != 0: continue
+   if c.owner >= sim.humans and (sim.turn + c.owner) % maxi(1, 2 * clampi(sim.options.difficulty, 0, 3)) != 0: continue
    if sim.turn - f.get("emptied", -99) < 30 or post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4] or Gifts.can(sim, f, "clans"): continue
    if r[1] == "Reavers" and not sim.world.tiles[c.at].adj.any(func(a): return sim.world.waterway(a)): continue
    if r[1] == "Keepers" and d > 4.5: continue
