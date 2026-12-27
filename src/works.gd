@@ -494,7 +494,7 @@ static func grid(sim, f, burn = true):
 
 ## How far the built-up area reaches from a settlement's heart, in tiles.
 static func reach(sim, c):
- return 0.42 + 0.034 * minf(c.pop, 36)
+ return 0.37 + 0.031 * minf(c.pop, 36)
 
 static func cores(c): return [c.at] + c.get("urban", [])
 

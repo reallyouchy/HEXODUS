@@ -150,9 +150,9 @@ const CIVS = [
 const UNITS = {
 "Fire raiders": "Set the thatch alight | att:/city+30, att:/night+25",
 "Dagger-axemen": "Hook and thrust | att:/mounted+25",
-"Sea reavers": "Up the beach | att:/city+25",
+"Sea reavers": "Up the beach | att:/city+22",
 "Steppe raiders": "Second horse | att:/hurt+25",
-"Heavy slingers": "Lead shot | att:/fresh+25",
+"Heavy slingers": "Lead shot | att:/fresh+22",
 "Ambushers": "Out of the leaves | att:/woods+35, def:/woods+15",
 "War canoe": "Beach landing | att:/coast+20, win>gold 6",
 

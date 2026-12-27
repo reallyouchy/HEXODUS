@@ -1798,7 +1798,7 @@ func town(c, out):
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
  var planned = age >= 5
- var step = 0.06 if stage < 5 else 0.056
+ var step = 0.056 if stage < 5 else 0.053
  var wanted = int(4 + c.pop * 6.5 * (1.0 if stage < 5 else 0.85) * (1.0 + 0.1 * stage))
  var cap = [150, 220, 330, 460][g.quality]
  if c.get("planetary", false): cap = 60

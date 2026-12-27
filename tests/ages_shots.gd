@@ -206,6 +206,7 @@ func systems():
 	sim.p.war.append(1)
 	foe.war.append(0)
 	sim.units.clear()
+	sim.beasts.clear()
 	var from = open_[0]
 	for i in w.tiles[c.at].adj: if i in open_: from = i
 	var u = sim.spawn(0, "Catapult", from)
@@ -219,6 +220,7 @@ func systems():
 	app.g.focus(from, true)
 	view.call(4.2)
 	await settled_view(app.g)
+	for n in 90: await process_frame
 	var e = InputEventMouseMotion.new()
 	e.position = app.g.screen(c.at, 0.02)
 	e.global_position = e.position

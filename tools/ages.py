@@ -328,7 +328,7 @@ s.cyl(.02, -.01, .0135, .0052, .021, '8f9aa0', METAL, 14); s.cyl(.02, .011, .013
 s = new("Home_11_0")  # a stepped tower with a crown of light
 for w, d, a, b in ((.04, .034, 0, .062), (.032, .028, .062, .118), (.024, .022, .118, .158)): s.box(0, a - (.014 if a == 0 else 0), 0, w, b - a + (.014 if a == 0 else 0), d, '6f93a8', GLASS); s.box(0, b, 0, w * 1.02, .0018, d * 1.02, 'd5dadb', METAL)
 for x in (-.02, .02): s.box(x, 0, 0, .0016, .062, .0348, 'd5dadb', METAL)
-s.box(0, .16, 0, .0125, .0062, .0118, '9fd8ff', GLOW); s.rod((0, .166, 0), (0, .192, 0), .0008, 'd5dadb', METAL, .0003, 5); s.box(0, .0002, .0186, .024, .0085, .0032, '2c3a42', GLASS); s.box(0, .0088, .0205, .026, .001, .0075, 'e8ecec', METAL)
+s.box(0, .16, 0, .0125, .0062, .0118, 'b9c6cc', METAL); s.box(0, .1625, 0, .0129, .0012, .0122, '5f8fae', GLOW); s.rod((0, .166, 0), (0, .192, 0), .0008, 'd5dadb', METAL, .0003, 5); s.box(0, .0002, .0186, .024, .0085, .0032, '2c3a42', GLASS); s.box(0, .0088, .0205, .026, .001, .0075, 'e8ecec', METAL)
 s = new("Home_11_3")  # a glass tower that swells and narrows, ribbed in white
 n = 11; v = []; f = []; m = 16
 for q in range(n + 1):

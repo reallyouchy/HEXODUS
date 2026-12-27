@@ -59,7 +59,7 @@ func _init():
 	# What the forecast says is what happens.
 	var spot = range(t.size()).filter(func(i): return t[i].kind == "Plains" and not t[i].water and t[i].owner < 0 and t[i].river < 0 and t[i].adj.all(func(a): return t[a].kind == "Plains" and t[a].river < 0))[0]
 	var mine = sim.spawn(0, "Swordsmen", spot)
-	var other = sim.spawn(1, "Spearman", t[spot].adj[0])
+	var other = sim.spawn(1, "Spearmen", t[spot].adj[0])
 	sim.refresh_vision(p)
 	check("An act of war" in str(W.outlook(sim, mine, other.at)), "no warning of war")
 	sim.provoke(1)

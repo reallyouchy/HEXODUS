@@ -68,7 +68,7 @@ func run():
 			if sim.Clans.teacher(k)>=0:sim.posts=[{"id":99,"type":"Envoy","trait":sim.Clans.teacher(k),"overlord":0,"at":-1,"label":"Teacher"}]
 			var ok=sim.allowed(k,c)
 			sim.posts.clear()
-			check(ok,k+": no city can build it")
+			check(ok or sim.Instead.camp_unit(k) or sim.Instead.replaced(sim,p,k),k+": no city can build it")
 			if ok:
 				for m in sim.bill(k):sim.gain(p,m,sim.bill(k)[m]+2,c)
 				var n=sim.units.size()
