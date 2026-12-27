@@ -4087,21 +4087,21 @@ func faith_view():
  ui.txt(d, "BELIEFS   ·   %d OF %d" % [p.belief.size(), Faiths.LIMIT], 24, 454, 312, 24, 14, ui.GOLD)
  for i in Faiths.LIMIT:
   var held = p.belief[i] if i < p.belief.size() else ""
-  var box = ui.panel(d, 24, 480 + i * 46, 312, 42, ui.BLUE if held else ui.INK, ui.SEA if held else ui.LINE, 3, false)
+  var box = ui.panel(d, 24, 482 + i * 72, 312, 66, ui.BLUE if held else ui.INK, ui.SEA if held else ui.LINE, 3, false)
   box.mouse_filter = Control.MOUSE_FILTER_PASS
   if held: box.tooltip_text = Faiths.BELIEFS.get(held, [""])[0]
-  ui.icon(box, Emblems.of(held) if held else "Lock", 10, 8, 26, ui.GOLD if held else ui.MUTED)
-  ui.txt(box, held if held else "Tier " + Faiths.TIERS[i], 48, 0, 258, 42, 15, ui.PALE if held else ui.MUTED)
+  ui.icon(box, Emblems.of(held) if held else "Lock", 14, 17, 32, ui.GOLD if held else ui.MUTED)
+  ui.txt(box, held if held else "Tier " + Faiths.TIERS[i], 62, 0, 244, 66, 16, ui.PALE if held else ui.MUTED)
  for j in 2: ui.btn(d, ["Beliefs", "Relics"][j], 356 + j * 146, 80, 138, 36, func(): faith_tab = j; rebuild(), 3 if faith_tab == j else 0, "", 16)
  if faith_tab == 1:
   relics(d)
   return
  var full = Faiths.closed(sim, p)
  var next = Faiths.next_tier(p)
- var note = full if full else ("%s can add a belief of tier %s" % [who, Faiths.TIERS[next - 1]] if who else "A great prophet brings the next belief   ·   " + ("two in this era" if Faiths.quota(sim, p) > 1 else "one each era"))
+ var note = full if full else ("%s can add a belief of tier %s" % [who, Faiths.TIERS[next - 1]] if who else "A great prophet brings the next belief   ·   one each era")
  ui.txt(d, note, 660, 84, 496, 32, 15 if note.length() < 70 else 13, ui.SEA if who and not full else ui.MUTED, false, 2)
  var shown = faith_tier if faith_tier >= 0 else next - 1
- for i in Faiths.LIMIT: ui.btn(d, "Tier " + Faiths.TIERS[i], 356 + i * 160, 124, 154, 34, func(): faith_tier = i; rebuild(), 3 if i == shown else 0, "", 15)
+ for i in Faiths.LIMIT: ui.btn(d, "Tier " + Faiths.TIERS[i], 356 + i * 268, 124, 262, 34, func(): faith_tier = i; rebuild(), 3 if i == shown else 0, "", 15)
  var can = who and not full and shown == next - 1
  rite_list(d, "reform%d" % shown, 356, 168, 800, 524, Faiths.BELIEFS.keys().filter(func(k): return Faiths.tier(k) == shown + 1).map(func(k): return [k, Faiths.BELIEFS[k][0] + ". " + sim.Gifts.words("BELIEFS", k), k, 1 if k in p.belief else 0]), believe if can else Callable())
 
@@ -6340,7 +6340,7 @@ const GUIDE = [
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP."],
  ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
- ["Beliefs and prophets", "Beliefs come in five tiers, each stronger than the last. The first prophet founds your religion with a belief of tier I, the second adds tier II, and so on to five. The Stone Age has no prophets. Every era after it brings one prophet and one belief, and the Space Era brings two. Every religious unit can spread the faith a few times and is then used up."],
+ ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. The first prophet founds your religion with a belief of tier I, the second adds tier II and the third tier III. The Stone Age has no prophets. Every era after it brings one prophet and one belief. Every religious unit can spread the faith a few times and is then used up."],
  ["Great people", "Choose one great person of your era to seek. You never have to: a quest can be cancelled at any time, and so can the quest for a relic. Each has three steps, and counted steps begin the day you choose. When all three are done, claim them or pass, and choose the next at once. You can change quests at any time; finished steps are kept. The people of an era are gone when it ends. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],

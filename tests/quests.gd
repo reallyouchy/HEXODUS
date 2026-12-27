@@ -66,15 +66,21 @@ func _initialize():
 	assert(sim.use_person("Zoroaster") == "" and f.belief.size() == 1)
 	f.people.append("Enheduanna")
 	assert(sim.use_person("Enheduanna") != "")
-	# One belief in each era after the first, and two in the last.
-	for era in [2, 3, 4]:
+	# One belief in each era after the first, until the faith holds all three.
+	for era in [2, 3]:
 		f.age = sim.ERAS[era][1]
-		for n in F.quota(sim, f):
-			f.people = ["Enheduanna"]
-			assert(sim.use_person("Enheduanna") == "", str(era))
+		f.people = ["Enheduanna"]
+		assert(sim.use_person("Enheduanna") == "", str(era))
 		f.people = ["Enheduanna"]
 		assert(sim.use_person("Enheduanna") != "", "one belief too many")
-	assert(f.belief.map(func(b): return F.tier(b)) == [1, 2, 3, 4, 5] and F.complete(f))
+	assert(f.belief.map(func(b): return F.tier(b)) == [1, 2, 3] and F.complete(f))
+	f.age = sim.ERAS[4][1]
+	f.people = ["Enheduanna"]
+	assert(sim.use_person("Enheduanna") != "", "a fourth belief")
+	# A faith of five beliefs from an older campaign keeps one of each tier.
+	assert(F.fold(["Stewardship", "Tithe", "Holy war", "Pilgrim roads", "World church"]) == ["Stewardship", "Holy war", "World church"])
+	assert(F.fold(["Stewardship", "Tithe"]) == ["Stewardship", "Tithe"] and F.fold([]) == [] and F.fold(f.belief) == f.belief)
+	for t in 3: assert(F.BELIEFS.keys().filter(func(k): return F.tier(k) == t + 1).size() >= 10)
 	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") == "")
 	var twin = S.new()
 	assert(twin.from_bytes(sim.to_bytes()) and G.quest(twin.p, "relic_deeds") == "Dead Sea Scrolls")

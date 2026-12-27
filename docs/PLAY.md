@@ -45,7 +45,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Borders** end where unknown country begins and no longer show through the clouds.
 - **Units** that have acted and have no movement left are let go. One that can still be promoted or set out on a trade route stays in hand.
 - **Quests are yours to leave.** Cancel stands beside the great person or relic you seek. You need not seek one at all.
-- **No prophets in the Stone Age.** The first come in the Copper Age. In the Space Era you can win two, so a faith can still reach its last belief.
+- **No prophets in the Stone Age.** The first come in the Copper Age, and each era from then on brings one.
+- **Three tiers of beliefs.** There were five. Tier II takes in the old third and tier III the old fourth and fifth, every belief is still there, and the lighter ones grew stronger to match. In older saves a faith keeps the later belief where two now share a tier.
 - **Dark energy works like electricity.** Void wells, quasar taps and charted galaxies joined to home make so much a turn, and galactic works and projects draw on it every turn. It is never stored. Works that find too little stand still. Galactic craft need no fuel.
 - **Probe first.** You can go down to the surface of a world only after a probe has looked at it, or where you already have a town.
 - **Gas and ice giants** have banks of cloud, bands and turning storms instead of ground.

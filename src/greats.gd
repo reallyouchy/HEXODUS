@@ -158,7 +158,7 @@ static func refuse(sim, f, group, k):
   return "" if seat != null and seat.owner == f.id else "Hold your holy city first"
  if not of_time(sim, f, k): return "They belong to the %s Era" % sim.ERAS[sim.era_of(age(k))][0]
  if k in f.get("passed", []): return "You let them go"
- return ("Only one prophet an era" if sim.Faiths.quota(sim, f) == 1 else "No more than two prophets in this era") if sim.Faiths.sated(sim, f, k) else ""
+ return "Only one prophet an era" if sim.Faiths.sated(sim, f, k) else ""
 
 static func choices(sim, f, group):
  return (sim.PEOPLE if group == "deeds" else sim.Treasures.RELICS).keys().filter(func(k): return refuse(sim, f, group, k) == "")

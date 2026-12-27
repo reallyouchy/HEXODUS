@@ -1,9 +1,9 @@
 extends RefCounted
-## Religions: a symbol and name, one house of worship, one holy unit and up to five beliefs.
+## Religions: a symbol and name, one house of worship, one holy unit and up to three beliefs.
 ## The first prophet founds a faith on a belief of the first tier, and each one after adds a belief of the next.
-## A people earns one prophet and one belief in each era from the Copper Age on, and two in the Space Era, so a faith can hold all five.
-const LIMIT = 5
-const TIERS = ["I", "II", "III", "IV", "V"]
+## A people earns one prophet and one belief in each era. The Stone Age has none, which leaves four eras for three beliefs.
+const LIMIT = 3
+const TIERS = ["I", "II", "III"]
 ## Default name: [icon, historical]. Invented signs invite the player to write a name of their own.
 const MARKS = {
 "Christianity": ["cross", true], "Islam": ["crescent", true], "Judaism": ["hexagram", true], "Hinduism": ["om", true], "Buddhism": ["dharma", true],
@@ -31,49 +31,47 @@ const BELIEFS = {
 "Almsgiving": ["+6 health and happier residents", {"health": 6, "content": 5}, 1, "alms"],
 "Illumination": ["+1 science per follower at home", {"per": [3, 1]}, 2, "lamp"],
 "Tithe": ["+1 gold for every follower at home", {"per": [2, 1]}, 2, "tithe"],
-"Monastic scriptoria": ["+5 science, +4 more with a Library or School", {"all": [0, 0, 0, 5, 0], "with": [["Library", "School"], [0, 0, 0, 4, 0]]}, 2, "scrolls"],
+"Monastic scriptoria": ["+7 science, +5 more with a Library or School", {"all": [0, 0, 0, 7, 0], "with": [["Library", "School"], [0, 0, 0, 5, 0]]}, 2, "scrolls"],
 "Divine craftsmen": ["+1 industry for every follower at home", {"per": [1, 1]}, 2, "forge"],
-"Oracles and omens": ["+7 science in faithful cities", {"all": [0, 0, 0, 7, 0]}, 2, "eye"],
+"Oracles and omens": ["+10 science in faithful cities", {"all": [0, 0, 0, 10, 0]}, 2, "eye"],
 "Healing shrines": ["Troops recover 10 more health each turn. +8 health", {"heal": 10, "health": 8}, 2, "heal"],
 "Defender of the faith": ["Troops gain +12 power on home soil", {"home": 12}, 2, "shield"],
 "Missionary zeal": ["Every spread of the faith converts 3 more residents", {"preach": 3, "spread": 1}, 2, "horn"],
-"Cathedral builders": ["+3 gold and +20% influence. +5 gold more with a Temple", {"all": [0, 0, 3, 0, 2], "with": [["Temple"], [0, 0, 5, 0, 0]]}, 2, "basilica"],
-"Sabbath rest": ["Much happier residents, +4 science and +6 health", {"health": 6, "content": 10, "all": [0, 0, 0, 4, 0]}, 2, "moons"],
-"Sacred kingship": ["+80% influence and +4 gold in faithful cities", {"all": [0, 0, 4, 0, 8]}, 3, "crown"],
-"Holy war": ["+12 industry at war. Troops gain +8 power", {"war": [0, 12, 0, 0, 0], "power": 8}, 3, "sword"],
-"Warrior saints": ["Holy units cost 40% less and hit much harder", {"price": 0.6, "zeal": 14, "power": 3}, 3, "halo"],
-"Urban ministry": ["+12 gold and +10 science in cities of 8 or more", {"big": [0, 0, 12, 10, 0]}, 3, "forum"],
-"Mystery rites": ["+10% influence for every follower at home, happier residents", {"per": [4, 1], "content": 6}, 3, "masks"],
-"Mandate of Heaven": ["+6 of every yield in cities of 8 or more, and steadier rule", {"big": [6, 6, 6, 6, 2], "content": 6}, 3, "heaven"],
-"Promised land": ["+8 food and +6 industry in faithful cities", {"all": [8, 6, 0, 0, 0]}, 3, "zion"],
-"Pilgrim roads": ["+14 gold in faithful cities", {"all": [0, 0, 14, 0, 0]}, 4, "palmer"],
-"Sacred harvest": ["+12 food in faithful cities", {"all": [12, 0, 0, 0, 0]}, 4, "wheat"],
-"House of wisdom": ["+18 science with a University", {"with": [["University"], [0, 0, 0, 18, 0]]}, 4, "scrolls"],
-"House of mercy": ["+20 health. Troops recover 12 more", {"health": 20, "heal": 12}, 4, "heal"],
-"Soldiers of light": ["Troops gain +14 power", {"power": 14}, 4, "sword"],
-"Great awakening": ["Every spread converts 8 more residents", {"preach": 8}, 4, "horn"],
-"World church": ["+150% influence in faithful cities", {"all": [0, 0, 0, 0, 15]}, 5, "crown"],
-"Kingdom of plenty": ["+12 food and +12 industry", {"all": [12, 12, 0, 0, 0]}, 5, "zion"],
-"Cosmic order": ["+28 science in cities of 8 or more", {"big": [0, 0, 0, 28, 0]}, 5, "heaven"],
-"Universal kinship": ["+20 gold, happier residents", {"all": [0, 0, 20, 0, 0], "content": 8}, 5, "alms"],
-"Last crusade": ["Troops gain +20 power. Holy units cost half", {"power": 20, "price": 0.5}, 5, "halo"],
-"Eternal peace": ["+12 food and +18 science while at peace", {"peace": [12, 0, 0, 18, 0]}, 5, "ahimsa"]}
+"Cathedral builders": ["+5 gold and +20% influence. +7 gold more with a Temple", {"all": [0, 0, 5, 0, 2], "with": [["Temple"], [0, 0, 7, 0, 0]]}, 2, "basilica"],
+"Sabbath rest": ["Much happier residents, +6 science and +8 health", {"health": 8, "content": 10, "all": [0, 0, 0, 6, 0]}, 2, "moons"],
+"Sacred kingship": ["+80% influence and +4 gold in faithful cities", {"all": [0, 0, 4, 0, 8]}, 2, "crown"],
+"Holy war": ["+12 industry at war. Troops gain +8 power", {"war": [0, 12, 0, 0, 0], "power": 8}, 2, "sword"],
+"Warrior saints": ["Holy units cost 40% less and hit much harder", {"price": 0.6, "zeal": 14, "power": 3}, 2, "halo"],
+"Urban ministry": ["+12 gold and +10 science in cities of 8 or more", {"big": [0, 0, 12, 10, 0]}, 2, "forum"],
+"Mystery rites": ["+10% influence for every follower at home, happier residents", {"per": [4, 1], "content": 6}, 2, "masks"],
+"Mandate of Heaven": ["+6 of every yield in cities of 8 or more, and steadier rule", {"big": [6, 6, 6, 6, 2], "content": 6}, 2, "heaven"],
+"Promised land": ["+8 food and +6 industry in faithful cities", {"all": [8, 6, 0, 0, 0]}, 2, "zion"],
+"Pilgrim roads": ["+22 gold in faithful cities", {"all": [0, 0, 22, 0, 0]}, 3, "palmer"],
+"Sacred harvest": ["+20 food in faithful cities", {"all": [20, 0, 0, 0, 0]}, 3, "wheat"],
+"House of wisdom": ["+26 science with a University", {"with": [["University"], [0, 0, 0, 26, 0]]}, 3, "scrolls"],
+"House of mercy": ["+30 health. Troops recover 16 more", {"health": 30, "heal": 16}, 3, "heal"],
+"Soldiers of light": ["Troops gain +20 power on home soil and +16 beyond", {"power": 16, "home": 4}, 3, "sword"],
+"Great awakening": ["Every spread converts 12 more residents", {"preach": 12}, 3, "horn"],
+"World church": ["+150% influence in faithful cities", {"all": [0, 0, 0, 0, 15]}, 3, "crown"],
+"Kingdom of plenty": ["+12 food and +12 industry", {"all": [12, 12, 0, 0, 0]}, 3, "zion"],
+"Cosmic order": ["+28 science in cities of 8 or more", {"big": [0, 0, 0, 28, 0]}, 3, "heaven"],
+"Universal kinship": ["+20 gold, happier residents", {"all": [0, 0, 20, 0, 0], "content": 8}, 3, "alms"],
+"Last crusade": ["Troops gain +20 power. Holy units cost half", {"power": 20, "price": 0.5}, 3, "halo"],
+"Eternal peace": ["+12 food and +18 science while at peace", {"peace": [12, 0, 0, 18, 0]}, 3, "ahimsa"]}
 ## Each prophet opens the next tier.
 static func tier(k): return BELIEFS[k][2] if BELIEFS.has(k) else 1
 static func next_tier(f): return clampi(f.get("belief", []).size() + 1, 1, LIMIT) if f.get("faith", "") else 1
 static func open_beliefs(f): return BELIEFS.keys().filter(func(k): return tier(k) == next_tier(f) and k not in f.get("belief", []))
 static func complete(f): return f.get("faith", "") != "" and f.belief.size() >= LIMIT
-## Nobody great is born in the Stone Age, so the last era makes up for it with a second prophet.
-static func quota(sim, f): return 2 if sim.era_of(f.age) == sim.ERAS.size() - 1 else 1
 ## Has this era already brought its belief?
-static func settled(sim, f): return f.get("belief_era", -1) == sim.era_of(f.age) and f.get("belief_now", 1) >= quota(sim, f)
+static func settled(sim, f): return f.get("belief_era", -1) == sim.era_of(f.age)
 ## Why no prophet can add a belief now, or "".
 static func closed(sim, f):
  if not f.get("faith", ""): return ""
- if complete(f): return "Your faith holds all five beliefs"
+ if complete(f): return "Your faith holds all three beliefs"
  if not settled(sim, f): return ""
- if quota(sim, f) > 1: return "This era has brought its two beliefs"
- return "This era has brought its belief. The next can come in the %s Era" % sim.ERAS[sim.era_of(f.age) + 1][0]
+ var next = sim.era_of(f.age) + 1
+ return "This era has brought its belief" + (". The next can come in the %s Era" % sim.ERAS[next][0] if next < sim.ERAS.size() else ", and no era follows")
 
 ## How often each kind of preacher can spread the faith before its work is done.
 const CHARGES = {"Missionary": 2, "Dervish": 3, "Bhikkhu": 5, "Jesuit": 3, "Inquisitor": 3, "Magus": 3, "Palmer": 3, "Prophet": 4}
@@ -179,11 +177,11 @@ const HOMES = {
 "Hungary": ["Christianity", "Church", "Palmer"],
 "Normans": ["Christianity", "Church", "Knight Templar"], "Morocco": ["Islam", "Mosque", "Ghazi"]}
 
-## A people earns one prophet in each era and two in the last, those waiting to be claimed among them.
+## A people earns one prophet in each era, those waiting to be claimed among them.
 static func sated(sim, f, k):
  if sim.PEOPLE[k][0] != "Prophet": return false
  if complete(f): return true
- return sim.legends.keys().filter(func(o): return sim.legends[o] == f.id and sim.PEOPLE.get(o, [""])[0] == "Prophet" and sim.era_of(sim.Greats.age(o)) == sim.era_of(f.age)).size() >= quota(sim, f)
+ return sim.legends.keys().any(func(o): return sim.legends[o] == f.id and sim.PEOPLE.get(o, [""])[0] == "Prophet" and sim.era_of(sim.Greats.age(o)) == sim.era_of(f.age))
 
 static func prophet(sim, f):
  for k in f.people: if sim.PEOPLE[k][0] == "Prophet": return k
@@ -213,7 +211,6 @@ static func found(sim, f, rite):
  f.site = rite.site
  f.holy = rite.unit
  f.belief = [rite.belief]
- f.belief_now = f.get("belief_now", 1) + 1 if f.get("belief_era", -1) == sim.era_of(f.age) else 1
  f.belief_era = sim.era_of(f.age)
  # The founders' own settlements are the first to listen.
  for c in sim.towns(f.id): sim.spread(c, "faith", f.id, 2)
@@ -229,7 +226,6 @@ static func reform(sim, f, belief):
  if belief in f.belief: return "That belief is already held"
  if tier(belief) != next_tier(f): return "Choose a belief of tier %d" % next_tier(f)
  f.belief.append(belief)
- f.belief_now = f.get("belief_now", 1) + 1 if f.get("belief_era", -1) == sim.era_of(f.age) else 1
  f.belief_era = sim.era_of(f.age)
  sim.log_event(f.id, "%s now holds %s" % [f.faith, belief])
  return ""
@@ -251,15 +247,23 @@ static func default_rite(sim, f, belief = ""):
   mark = free[rng.randi() % free.size()]
  return {"mark": mark, "name": mark, "belief": belief if belief else pick_belief(sim, f), "site": home[1] if home[1] else SITES.keys()[rng.randi() % SITES.size()], "unit": home[2] if home[2] else UNITS.keys()[rng.randi() % UNITS.size()]}
 
+## Faiths of older campaigns had five tiers. Where two of their beliefs now share one, the later and stronger stays.
+static func fold(held):
+ var out = []
+ for k in held:
+  if out and tier(out.back()) == tier(k): out[-1] = k
+  else: out.append(k)
+ return out.slice(0, LIMIT)
+
 ## Fill in what campaigns from before 0.17 never recorded.
 static func migrate(sim, f):
+ if f.get("belief"): f.belief = fold(f.belief)
  if f.get("site", "") in FORMER: f.site = FORMER[f.site]
  if f.has("mark"): return
  f.mark = ""
  f.site = ""
  f.holy = ""
  if not f.faith: return
- f.belief = f.belief.slice(0, LIMIT)
  var rite = default_rite(sim, f, "Stewardship")
  f.mark = rite.mark
  f.site = rite.site
