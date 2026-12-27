@@ -614,7 +614,19 @@ var scatter = {}
 var spots = {}
 var grid = 0.17
 
+## The ground read for a band of settlers, as {tile: color}. While a band is in hand it takes the place of the chosen lens
+## and is painted by the same hand.
+var survey = {}
+func survey_ground(got):
+ if got == survey: return
+ survey = got
+ if title or not lens_tex: return
+ if survey.is_empty() and lens == 0: lens_img.fill(Color(0, 0, 0, 0))
+ else: for i in w.tiles.size(): lens_img.set_pixel(i % 64, i / 64, lens_color(i))
+ lens_tex.update(lens_img)
+
 func lens_color(i):
+ if survey: return survey.get(i, Color(0, 0, 0, 0))
  var t = w.tiles[i]
  if lens == 1 and t.owner >= 0: return sim.tone(t.owner)
  if lens==2:return LENS_COLORS[0].lerp(LENS_COLORS[1],clamp(t.heat,0.,1.))
@@ -2804,7 +2816,7 @@ func paint(brief = false):
    var r = 2.6 if on else 1.6
    var got = w.rings(c.at, ceili(r) + 1)
    for i in got: if w.tiles[i].owner == c.owner and w.near(c.at, i) < r: bright[i] = maxi(bright.get(i, 0), c.pop)
- var tinted = lens != 0 and not title
+ var tinted = (lens != 0 or not survey.is_empty()) and not title
  for i in w.tiles.size():
   var t = w.tiles[i]
   var seen = laid(i)

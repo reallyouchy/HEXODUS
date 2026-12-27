@@ -56,6 +56,9 @@ func run():
 	if OS.get_environment("PART") == "systems":
 		await systems()
 		return
+	if OS.get_environment("PART") == "edges":
+		await edges()
+		return
 	if OS.get_environment("PART") == "second":
 		await second()
 		return
@@ -448,4 +451,77 @@ func second():
 	sim.p.gov = "Republic"
 	app.open("Government")
 	await shot("two-6-government", 20)
+	quit(0)
+
+## Borders close up where the land is hardest on them: two peoples meeting, a mountain, a river and a coast.
+func edges():
+	await begin()
+	var sim = app.sim
+	var c = city(8)
+	var w = sim.world
+	know(sim.p, 6)
+	know(sim.players[1], 6)
+	var far = w.patch(c.at, 5).filter(func(i): return not w.tiles[i].water and w.tiles[i].kind in ["Plains", "Hills"] and i not in w.patch(c.at, 3) and not sim.crowded(i))
+	far.sort_custom(func(a, b): return w.near(a, c.at) < w.near(b, c.at))
+	sim.spawn(1, "Settler", far[0])
+	sim.active = 1
+	sim.found(sim.unit_at(far[0]))
+	sim.active = 0
+	var d = sim.city_at(far[0])
+	d.owner = 1
+	d.pop = 8
+	d.land = w.patch(d.at, 2)
+	# Towns whose land ends on a mountain and across a river.
+	var spots = {}
+	for i in w.tiles.size():
+		if spots.size() == 2: break
+		if w.tiles[i].water or w.tiles[i].kind != "Plains" or w.near(i, c.at) < 11.0 or spots.values().any(func(s): return w.near(s[0], i) < 8.0): continue
+		var rim = w.patch(i, 2).filter(func(j): return j not in w.patch(i, 1))
+		var peaks = rim.filter(func(j): return w.tiles[j].kind == "Mountains" and not w.tiles[j].has("natural_id") and w.patch(j, 2).all(func(q): return not w.tiles[q].water))
+		var wet = rim.filter(func(j): return w.tiles[j].river >= 0 and not w.tiles[j].water)
+		var kind = "mountain" if peaks.size() >= 2 and not spots.has("mountain") else ("river" if wet.size() >= 2 and not spots.has("river") else "")
+		if kind == "" or sim.settle_why(i, 0) != "": continue
+		spots[kind] = [i, (peaks if kind == "mountain" else wet)[0]]
+	for k in spots:
+		sim.found(sim.spawn(0, "Settler", spots[k][0]))
+		var town = sim.city_at(spots[k][0])
+		if town: town.land = w.patch(town.at, 2)
+		for i in w.patch(spots[k][0], 8): sim.p.seen[i] = 1
+	for i in w.patch(c.at, 9): sim.p.seen[i] = 1
+	sim.claim_land()
+	sim.refresh_vision(sim.p)
+	app.update_map(true)
+	spots["meet"] = [c.at, w.tiles[c.at].adj.reduce(func(m, i): return i if w.near(i, d.at) < w.near(m, d.at) else m)]
+	var shore = w.patch(c.at, 2).filter(func(i): return w.tiles[i].form == "Coast" and not w.tiles[i].water)
+	if shore: spots["coast"] = [c.at, shore[-1]]
+	sim.units = sim.units.filter(func(u): return u.owner != 0)
+	app.actor = null
+	app.rebuild()
+	for k in spots:
+		app.g.focus(spots[k][1], true)
+		app.g.distance = 3.6
+		app.g.range_now = 3.6
+		await settled_view(app.g)
+		app.select(-1, false)
+		await shot("edge-" + k, 20)
+	var band = sim.spawn(0, "Settler", w.tiles[c.at].adj.filter(func(i): return not w.tiles[i].water)[0])
+	# Looking where there is open ground beside the towns.
+	var open_ = w.patch(c.at, 6).filter(func(i): return sim.settle_why(i, 0) == "")
+	open_.sort_custom(func(m, n): return w.patch(m, 3).filter(func(i): return sim.settle_why(i, 0) == "").size() > w.patch(n, 3).filter(func(i): return sim.settle_why(i, 0) == "").size())
+	var spot = open_[0]
+	app.g.focus(spot, true)
+	app.g.distance = 8.0
+	app.g.range_now = 8.0
+	app.g.lens = 2
+	app.update_map(true)
+	await settled_view(app.g)
+	await shot("lens-climate", 20)
+	app.g.lens = 0
+	app.update_map(true)
+	app.focus_unit(band)
+	app.g.focus(spot, true)
+	app.g.distance = 8.0
+	app.g.range_now = 8.0
+	await settled_view(app.g)
+	await shot("lens-settling", 20)
 	quit(0)

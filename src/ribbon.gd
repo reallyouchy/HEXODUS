@@ -42,7 +42,8 @@ func ring(area, key):
   fence = null
  if area.size() < 2: return
  fence = MeshInstance3D.new()
- fence.mesh = enclose(area)
+ # A little inside its tiles, clear of any border that runs along them.
+ fence.mesh = enclose(area, 0.2, 0.13)
  fence.cast_shadow = 0
  var light = ShaderMaterial.new()
  light.shader = preload("res://art/reach.gdshader")
@@ -54,6 +55,7 @@ func ring(area, key):
  light.next_pass = ShaderMaterial.new()
  light.next_pass.shader = through
  light.next_pass.render_priority = 3
+ for m in [light, light.next_pass]: m.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
  fence.material_override = light
  fence_age = 9.0 if same else 0.0
  add_child(fence)
@@ -103,7 +105,7 @@ func borders(areas):
  var at = curve(edges)
  if not still:
   still = Shader.new()
-  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=min(1.,exp(-y*10.)*1.25+exp(-y*3.6)*.4);fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.3").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)").replace("//LEAN", "VERTEX+=normalize(CAMERA_POSITION_WORLD-at)*min(.05,length(CAMERA_POSITION_WORLD-at)*.007);")
+  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=min(1.,exp(-y*10.)*1.25+exp(-y*3.6)*.4);fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.3").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)")
   laid = Shader.new()
   laid.code = preload("res://art/border.gdshader").code
  for e in late:
@@ -120,10 +122,14 @@ func borders(areas):
    m.render_priority = 2 + j
    m.set_shader_parameter("tint", areas[k][1])
    m.set_shader_parameter("born", 1.0)
+   m.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
+   m.set_shader_parameter("core", CORE * g.w.spacing * g.R)
    m.next_pass = ShaderMaterial.new()
    m.next_pass.shader = faint(m.shader)
    m.next_pass.render_priority = 2 + j
    m.next_pass.set_shader_parameter("tint", areas[k][1])
+   m.next_pass.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
+   m.next_pass.set_shader_parameter("core", CORE * g.w.spacing * g.R)
    m.next_pass.set_shader_parameter("born", 1.0)
    part.material_override = m
    node.add_child(part)
@@ -134,11 +140,15 @@ var faints = {}
 func faint(from):
  if not faints.has(from):
   var f = Shader.new()
-  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.1" if from == laid else "ghost=.3")
+  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.22" if from == laid else "ghost=.2")
   faints[from] = f
  return faints[from]
 
 const FINE = 6
+## How far before the land a border is drawn, in tiles: past turf, rocks and trees, short of hills and units further on.
+const CLEAR = 0.4
+## How wide the bright core of a border is, in tiles.
+const CORE = 0.066
 ## One smooth line through every border at once: {point: where it comes to lie}. Peoples who meet read the same points,
 ## so their lines run side by side and never cross, also where three countries touch.
 func curve(edges):
@@ -198,7 +208,7 @@ func realm_mesh(rim, at):
   while from.has(here):
    var e = from[here].pop_back()
    if from[here].is_empty(): from.erase(here)
-   for s in FINE: loop.append([at.get(point_key(at, e[0].lerp(e[1], s / float(FINE))), e[0]), e[2], e[3], 0.3 if e[4] else 1.0])
+   for s in FINE: loop.append([at.get(point_key(at, e[0].lerp(e[1], s / float(FINE))), e[0]), e[2], e[3], 0.0 if e[4] else 1.0])
    here = point_key(at, e[1])
   var n = loop.size()
   if n < FINE * 3: continue
@@ -215,16 +225,20 @@ func realm_mesh(rim, at):
    var along = loop[(j + 1) % n][0] - loop[j - 1][0]
    var side = v.cross(along).normalized() * turn
    var row = []
-   for o in [0.0, 0.066, 0.26, 0.018]:
+   for o in [0.0, CORE, 0.26, 0.018]:
     var q = (v + side * o * g.w.spacing).normalized()
-    row.append([q, maxf(crest(q, loop[j][1]), crest(q, loop[j][2]) if o < 0.05 else 0.0)])
+    # Line and curtain keep the height of the shared point itself, so that both peoples' lines lie in one plane and
+    # neither can stand before the other. Only the wash follows its own ground.
+    if o < 0.1: row.append([q, row[0][1] if row else maxf(crest(q, loop[j][1]), crest(q, loop[j][2]))])
+    else: row.append([q, crest(q, loop[j][1])])
    rows.append([row, null, null, side])
-  # The line runs level over broken ground and cliffs: it keeps to the highest ground close by and bends to it gently.
+  # The line bends gently over broken ground. It need not clear every bump: the shader draws it before whatever stands
+  # within a short reach of it, so neither turf, rock nor tree cuts in.
   for c in 4:
-   var tops = range(n).map(func(j): return maxf(rows[j][0][c][1], maxf(rows[j - 1][0][c][1], rows[(j + 1) % n][0][c][1])))
-   for pass_ in 3: tops = range(n).map(func(j): return (tops[j - 1] + tops[j] * 2.0 + tops[(j + 1) % n]) * 0.25)
-   for j in n: rows[j][0][c] = rows[j][0][c][0] * (g.R + maxf(tops[j], rows[j][0][c][1]) + 0.012 * size)
-  # Between two peoples the curtains stay low, so that both lines are seen side by side.
+   var tops = range(n).map(func(j): return rows[j][0][c][1])
+   for pass_ in 4: tops = range(n).map(func(j): return (tops[j - 1] + tops[j] * 2.0 + tops[(j + 1) % n]) * 0.25)
+   for j in n: rows[j][0][c] = rows[j][0][c][0] * (g.R + tops[j] + 0.012 * size)
+  # Between two peoples there is no curtain: it would stand before the other line and hide it.
   var rise = loop.map(func(q): return q[3])
   for pass_ in 6: rise = range(n).map(func(j): return (rise[j - 1] + rise[j] * 2.0 + rise[(j + 1) % n]) * 0.25)
   for j in n:
@@ -269,6 +283,7 @@ func curtain(area, light, tint, height, inset):
  m.next_pass.shader.code = light.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3")
  m.next_pass.render_priority = 3
  m.next_pass.set_shader_parameter("tint", tint)
+ for l in [m, m.next_pass]: l.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
  node.material_override = m
  return node
 
@@ -308,11 +323,18 @@ func enclose(area, height = 0.2, inset = 0.0):
    var soft = line.duplicate()
    for j in n: soft[j] = (line[j - 1] + line[j] * 2.0 + line[(j + 1) % n]) * 0.25
    line = soft
+  # The curtain leans inland, so that it still has some breadth when it is seen from straight above.
+  var turn = 0.0
+  for j in range(0, n, CUTS): turn += signf(line[j].cross(line[(j + 1) % n] - line[j]).dot(w.tiles[loop[j][1]].p - line[j]))
+  turn = 1.0 if turn >= 0.0 else -1.0
+  var tops = range(n).map(func(j): return maxf(crest(line[j].normalized(), loop[j][1]), crest(line[j].normalized(), loop[j][2])))
+  for pass_ in 3: tops = range(n).map(func(j): return (tops[j - 1] + tops[j] * 2.0 + tops[(j + 1) % n]) * 0.25)
   var row = []
   for j in n:
    var v = line[j].normalized()
-   var h = g.R + maxf(crest(v, loop[j][1]), crest(v, loop[j][2])) + 0.012 * size
-   row.append([v * h, v * (h + height * size)])
+   var h = g.R + tops[j] + 0.012 * size
+   var side = v.cross(line[(j + 1) % n] - line[j - 1]).normalized() * turn
+   row.append([v * h, (v + side * 0.16 * w.spacing).normalized() * (h + height * size)])
   for j in n:
    if not g.title and not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
    var a = row[j]

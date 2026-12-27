@@ -2795,7 +2795,7 @@ func heads_up():
    ui.txt(leg, k + ("   ·   %d settlements" % exposed[k] if exposed.has(k) else ""), 34, 4 + j * 24, 214, 24, 14, ui.TEXT)
  var m = ui.panel(hud, 18, 628 if not mini_shut else 754, 256, 164 if not mini_shut else 38, ui.INK, ui.LINE)
  var picker=ui.btn(m,"",6,3,150,30,func():lens_open=not lens_open;map_opts=false;rebuild(),3 if lens_open else 2,"Choose a map lens   ·   L for the next one",16)
- ui.txt(picker,LENSES[g.lens],10,1,108,28,16,ui.TEXT)
+ ui.txt(picker,"Settling" if actor and actor.owner==sim.active and actor.kind in atlas.SETTLERS else LENSES[g.lens],10,1,108,28,16,ui.TEXT)
  picker.draw.connect(func():picker.draw_polyline([Vector2(126,18),Vector2(132,12),Vector2(138,18)] if not lens_open else [Vector2(126,12),Vector2(132,18),Vector2(138,12)],ui.GOLD,2.,true))
  ui.glyph(m,"Options",164,2,39,32,func():map_opts=not map_opts;lens_open=false;rebuild(),"Map options",3 if map_opts else 2,20)
  ui.glyph(m, "Atlas", 209, 2, 39, 32, func(): mini_shut = not mini_shut; rebuild(), "Collapse or expand the minimap", 2, 21)

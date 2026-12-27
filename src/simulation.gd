@@ -1534,21 +1534,19 @@ func settle_why(i, who = active):
 func settle_lens(u, view = -1):
  var out = {}
  var rank = []
- var round_ = world.patch(u.at, 9)
- # Wherever the player is looking is shown too, however far the band still has to walk.
- if view >= 0 and world.near(view, u.at) > 2.5:
-  var mark = {}
-  for i in round_: mark[i] = true
-  for i in world.patch(view, 9): mark[i] = true
-  round_ = mark.keys()
- for i in round_:
-  if i not in p.seen or world.tiles[i].water and world.tiles[i].kind != "Lake": continue
+ # The best places are sought near the band and wherever the player is looking.
+ var close = {}
+ for i in world.patch(u.at, 9): close[i] = true
+ if view >= 0 and world.near(view, u.at) > 2.5: for i in world.patch(view, 9): close[i] = true
+ for i in p.seen:
+  if world.tiles[i].water and world.tiles[i].kind != "Lake": continue
   if settle_why(i, u.owner):
    out[i] = ["no", false, ""]
    continue
   var t = world.tiles[i]
   var wet = Life.spring(self, {"at": i})
   out[i] = ["water" if wet else "dry", wet, ""]
+  if not close.has(i): continue
   var score = 7.0 * int(wet) + 2.0 * int(t.form == "Coast") - world.near(u.at, i) * 0.5
   var food = 0
   var goods = []

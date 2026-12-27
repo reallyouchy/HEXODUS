@@ -155,28 +155,29 @@ const SETTLERS = ["Settler", "Hunter-gatherer"]
 const GROUND = {"best": Color("ffd75e"), "water": Color("4aa8ff"), "dry": Color("7fd46a"), "no": Color("e2483c")}
 var ground_key = []
 var ground = {}
-## Red ground is closed to a new settlement, green is open, blue is open with fresh water at the door, and the few best
-## places near the settlers wear a gold ring.
+## Red ground is closed to a new settlement, green is open, blue is open with fresh water at the door and gold are the few
+## best places. The colors are painted by the globe like any other lens; only the marks of the best places are drawn here.
 var ground_view = -1
-func draw_ground(u):
+func read_ground(u):
+ if u == null:
+  if ground_key: globe.survey_ground({})
+  ground_key = []
+  return
  var seen = globe.pick(Vector2(720, 405))
  if seen >= 0 and (ground_view < 0 or game.world.near(seen, ground_view) > 2.5): ground_view = seen
  var key = [u.uid, u.at, game.turn, game.cities.size(), game.p.seen.size(), ground_view]
- if key != ground_key:
-  ground_key = key
-  ground = game.settle_lens(u, ground_view)
+ if key == ground_key: return
+ ground_key = key
+ ground = game.settle_lens(u, ground_view)
+ var got = {}
+ for i in ground: got[i] = GROUND[ground[i][0]]
+ globe.survey_ground(got)
+
+func draw_ground():
  for i in ground:
-  var kind = ground[i][0]
-  var at = globe.place(i)
+  if ground[i][0] != "best": continue
   var mid = globe.screen(i)
   if mid.x < -80 or mid.x > 1520 or mid.y < -80 or mid.y > 890: continue
-  var rim = PackedVector2Array()
-  for v in game.world.tiles[i].corners: rim.append(globe.screen_at((game.world.tiles[i].p.lerp(v, 0.93)).normalized() * (at.length() + 0.004)))
-  var tone = GROUND.dry if kind == "best" and not ground[i][1] else (GROUND.water if kind == "best" else GROUND[kind])
-  draw_colored_polygon(rim, Color(tone, 0.2 if kind == "no" else 0.3))
-  rim.append(rim[0])
-  draw_polyline(rim, Color(tone, 0.45 if kind == "no" else 0.85), 1.6, true)
-  if kind != "best": continue
   draw_circle(mid, 15, Color(ui.INK, 0.85))
   draw_arc(mid, 15, 0, TAU, 30, GROUND.best, 2.6, true)
   picture("Camp", mid, 19, GROUND.best)
@@ -382,7 +383,9 @@ func _draw():
    for j in mini(26, weather.size()):
     var leaf = (weather[j] + Vector2(1.45 * wind + 24 * sin(0.06 * wind + j), wind * (0.8 + j * 0.028))).posmodv(Vector2(1440, 810))
     draw_line(leaf, leaf + Vector2.from_angle(0.087 * wind + j) * 5.0, Color("d2853cb8") if j % 2 else Color("dfad4eb0"), 2.0)
- if mover and mover.kind in SETTLERS and mover.owner == game.active and globe.range_now < 16.0: draw_ground(mover)
+ var band = mover if mover and mover.kind in SETTLERS and mover.owner == game.active else null
+ read_ground(band)
+ if band and globe.range_now < 16.0: draw_ground()
  var idx = globe.current
  var moving = mover and mover in game.units
  var market = route_at(last_mouse) if moving else -1
