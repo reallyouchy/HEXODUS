@@ -3,6 +3,9 @@ extends Node3D
 ## the sky. Each one is a small stage that plays for some seconds over the real land and clears itself away.
 var g
 var live = []
+## Disasters that are still there when the scene is over, and stay for the whole turn. They stand at the height of their strength.
+var held = []
+const PEAK = 0.45
 const LENGTH = {"Meteorite": 9.0, "Tornado": 11.0, "Tsunami": 9.0, "Hurricane": 10.0, "Wildfire": 10.0, "Eruption": 10.0}
 const MOST = 5
 ## How wide, how thick and how violent each of the three grades is.
@@ -21,7 +24,22 @@ func clear():
  for e in live: if is_instance_valid(e.node): e.node.queue_free()
  live.clear()
 
+## Put up what is going on in the country the player can see: water, fire, ash and drought where they lie, and every storm
+## and swarm where it has got to.
+func stand_by():
+ for e in held: if is_instance_valid(e.node): e.node.queue_free()
+ held.clear()
+ if g.title or not g.sim: return
+ var sim = g.sim
+ var shown = sim.hazards.live.filter(func(e): return e.kind != "Ash" and (e.at in sim.p.vision or e.kind not in sim.Perils.ROVE and e.at in sim.p.seen) and g.laid(e.at) and not (e.kind == "Drought" and e.born != sim.turn))
+ shown.sort_custom(func(a, b): return a.grade > b.grade)
+ for e in shown.slice(0, 6 if g.quality >= 2 else 3): play({"kind": e.kind, "at": e.at, "path": [e.at] if e.kind in sim.Perils.ROVE else e.path, "grade": e.grade, "sev": e.grade + 1, "hold": true})
+
 func _process(delta):
+ # While a scene plays, what it shows is not also standing there.
+ for e in held:
+  e.node.visible = live.is_empty()
+  if live.is_empty(): advance(e, delta)
  for e in live.duplicate():
   e.t += minf(delta, 0.1)
   var age = e.t / e.len
@@ -29,19 +47,27 @@ func _process(delta):
    e.node.queue_free()
    live.erase(e)
    continue
-  for m in e.mats: m.set_shader_parameter("age", clampf((e.t - m.get_meta("from", 0.0)) / m.get_meta("span", e.len), 0.0, 1.0))
-  for q in e.parts:
-   if q.has("on") and e.t >= q.on:
-    q.node.emitting = true
-    q.erase("on")
-   if q.has("off") and e.t >= q.off:
-    q.node.emitting = false
-    q.erase("off")
-  for f in e.steps: f.call(e.t, age)
+  run(e, age, 1.0)
+
+func advance(e, delta):
+ e.t += minf(delta, 0.1)
+ run(e, minf(PEAK, e.t / e.len), PEAK)
+
+func run(e, age, most):
+ for m in e.mats: m.set_shader_parameter("age", clampf((e.t - m.get_meta("from", 0.0)) / m.get_meta("span", e.len), 0.0, most))
+ for q in e.parts:
+  if q.has("on") and e.t >= q.on:
+   q.node.emitting = true
+   q.erase("on")
+  if q.has("off") and e.t >= q.off and not e.hold:
+   q.node.emitting = false
+   q.erase("off")
+ for f in e.steps: f.call(e.t, age)
 
 ## Play one event. `at` is the tile struck, `path` every tile it crossed.
 func play(ev):
- if live.size() >= MOST or not g.w: return
+ var hold = ev.get("hold", false)
+ if live.size() >= MOST and not hold or not g.w: return
  if ev.kind == "Meteorite" and ev.get("path"): ev = ev.merged({"at": ev.path[0]}, true)
  var w = g.w
  var u = g.R * w.spacing
@@ -50,7 +76,7 @@ func play(ev):
  # A funnel, a wave and a fire line grow by their own measures; the rest grow as a whole.
  var big = BIG[grade] if ev.kind not in ["Tornado", "Tsunami", "Wildfire", "Avalanche"] else 1.0
  u *= big
- var e = {"grade": grade, "big": big, "t": 0.0, "len": length(ev.kind), "node": Node3D.new(), "mats": [], "parts": [], "steps": [], "u": u, "at": ev.at, "n": tile.p, "sev": ev.get("sev", 1), "path": ev.get("path", [ev.at])}
+ var e = {"hold": hold, "grade": grade, "big": big, "t": 0.0, "len": length(ev.kind), "node": Node3D.new(), "mats": [], "parts": [], "steps": [], "u": u, "at": ev.at, "n": tile.p, "sev": ev.get("sev", 1), "path": ev.get("path", [ev.at])}
  add_child(e.node)
  e.stage = Node3D.new()
  e.stage.transform = Transform3D(g.pose(tile.p), tile.p * (g.R + ground(tile.p, ev.at)))
@@ -60,7 +86,9 @@ func play(ev):
   "Eruption": eruption(e)
   "Flood": flood(e)
   "Hurricane": hurricane(e)
-  "Tsunami": tsunami(e)
+  "Tsunami":
+   if hold: flood(e)
+   else: tsunami(e)
   "Drought": drought(e)
   "Wildfire": wildfire(e)
   "Blizzard": blizzard(e)
@@ -70,7 +98,7 @@ func play(ev):
   "Sandstorm": sandstorm(e)
   "Locusts": locusts(e)
   "Plague": plague(e)
- live.append(e)
+ (held if hold else live).append(e)
 
 # Building blocks -----------------------------------------------------------------------------
 
@@ -147,7 +175,7 @@ func spray(e, parent, o):
  var u = e.u
  var fx = CPUParticles3D.new()
  fx.local_coords = o.get("local", true)
- fx.amount = maxi(2, int(o.get("n", 40) * DENSE[e.grade] * (1.0 if g.quality >= 2 else 0.6)))
+ fx.amount = maxi(2, int(o.get("n", 40) * (0.4 if e.hold else 1.0) * DENSE[e.grade] * (1.0 if g.quality >= 2 else 0.6)))
  fx.lifetime = o.get("life", 2.0)
  fx.one_shot = o.get("once", false)
  fx.explosiveness = o.get("burst", 0.0)
@@ -258,7 +286,7 @@ func blaze(e, parent, at, tint, power, reach, from = 0.0, until = 99.0):
  lamp.position = at
  lamp.light_energy = 0.0
  parent.add_child(lamp)
- e.steps.append(func(t, _a): lamp.light_energy = power * smoothstep(from, from + 0.5, t) * (1.0 - smoothstep(until - 1.5, until, t)) * (0.8 + 0.2 * sin(t * 17.0) * sin(t * 7.3)))
+ e.steps.append(func(t, _a): lamp.light_energy = power * smoothstep(from, from + 0.5, t) * (1.0 - smoothstep(until - 1.5, until, 0.0 if e.hold else t)) * (0.8 + 0.2 * sin(t * 17.0) * sin(t * 7.3)))
 
 ## A dome of cloud with a well down the middle, `wide` tile widths across.
 ## A turned or curtained surface, `rows` of [radius or offset, height].
@@ -312,6 +340,7 @@ func stand(node, v, way, near, up = 0.0):
  node.transform = Transform3D(Basis(v.cross(z).normalized(), v, z), v * (g.R + ground(v, near) + up))
 
 func tremble(e, much, from = 0.0, over = 3.0):
+ if e.hold: return
  much *= SHOCK[e.grade]
  e.steps.append(func(t, a): if t >= from: g.shake = maxf(g.shake, much * exp(-(t - from) / over * 2.0) * (1.0 - smoothstep(0.7, 0.92, a))))
 
@@ -374,11 +403,11 @@ func flood(e):
  var tile = w.tiles[e.at]
  var low = ground(tile.p, e.at)
  if tile.river >= 0: low = minf(low, ground(w.river_at(e.at, 0.4)[0], e.at) + 0.012)
- var mat = drape(e, e.n, 1.25, 2, {"tone": Color(0.36, 0.28, 0.18)}, 0.4, 0.0, 26, 0.0, Vector3.ZERO, low - 0.01)
+ var mat = drape(e, e.n, 1.25, 2, {"tone": Color(0.30, 0.25, 0.17) if g.w.tiles[e.at].river >= 0 else Color(0.16, 0.34, 0.37)}, 0.4, 0.0, 26, 0.0, Vector3.ZERO, low - 0.01)
  var high = 0.03 + 0.036 * e.grade
  e.steps.append(func(_t, age): mat.set_shader_parameter("rise", high * smoothstep(0.03, 0.42, age) * (1.0 - 0.8 * smoothstep(0.72, 1.0, age))))
- rain(e, 260, 0.15)
- clouds_over(e, Color(0.44, 0.47, 0.51).darkened(0.2 * e.grade), 16)
+ if not e.hold: rain(e, 260, 0.15)
+ if not e.hold: clouds_over(e, Color(0.44, 0.47, 0.51).darkened(0.2 * e.grade), 16)
  # Timber and thatch turn over in the current.
  spray(e, e.stage, {"n": 22, "life": 3.4, "box": Vector3(0.7, 0.0, 0.5), "dir": Vector3(1, 0, 0.35), "speed": 0.26, "spread": 12.0, "lump": Vector3(0.05, 0.01, 0.014), "size": 1.0, "start": 1.0, "at": Vector3(0, low - ground(tile.p, e.at) + high * 0.8, 0), "tint": [Color(0.33, 0.24, 0.15), Color(0.4, 0.3, 0.18)], "on": 2.8, "off": 6.0})
 
@@ -415,15 +444,15 @@ func hurricane(e):
  var wind = func(t):
   var spin = 0.45 * t
   node.transform = Transform3D(way * Basis(Vector3.UP, spin) * Basis.from_scale(Vector3.ONE * e.u), e.n * (g.R + lie))
-  mm.set_instance_custom_data(0, Color(0.16, 0.37, smoothstep(0.0, 1.3, t) * (1.0 - smoothstep(8.4, 9.9, t)), 0.0))
+  mm.set_instance_custom_data(0, Color(0.16, 0.37, smoothstep(0.0, 1.3, t) * (1.0 - smoothstep(8.4, 9.9, 0.0 if e.hold else t)), 0.0))
   mat.set_shader_parameter("turn", spin)
   for k in ["night", "golden", "sun_dir", "flash"]:
    var v = sky.get_shader_parameter(k)
    if v != null: air.set_shader_parameter(k, v)
   var gold = sky.get_shader_parameter("golden")
   if gold != null: mat.set_shader_parameter("golden", gold)
+ e.steps.append(func(t, _a): wind.call(t))
  wind.call(0.0)
- node.create_tween().tween_method(wind, 0.0, LENGTH.Hurricane, LENGTH.Hurricane)
  drape(e, e.n, 2.9, 7, {"tone": Color(0.03, 0.05, 0.09)}, 0.0, 0.0, 18, 0.02)
  rain(e, 260, 0.95, 0.6)
  # Leaves and roof tiles go round the foot of the wall, and spray is torn off the ground.
@@ -635,6 +664,8 @@ func tornado(e):
  var storm = Node3D.new()
  e.node.add_child(storm)
  var points = e.path.map(func(i): return g.w.tiles[i].p)
+ # One that holds its place for the turn only sways about it.
+ if e.hold: points = [e.n, (e.n + g.pose(e.n).x * 0.1 * g.w.spacing).normalized()]
  if points.size() < 2: points.append((e.n + g.pose(e.n).x * g.w.spacing).normalized())
  var tone = Color(0.36, 0.35, 0.35)
  var dirt = soil(e.at, 0.8)
@@ -761,8 +792,8 @@ func locusts(e):
 
 ## A sickly haze creeps through the streets while carrion birds wheel above it.
 func plague(e):
- var sick = Color(0.42, 0.5, 0.2)
- drape(e, e.n, 1.5, 7, {"tone": Color(0.14, 0.17, 0.05)}, 0.0, 0.0, 16, 0.014)
+ var sick = Color(0.47, 0.45, 0.32)
+ drape(e, e.n, 1.5, 7, {"tone": Color(0.13, 0.11, 0.07)}, 0.0, 0.0, 16, 0.014)
  var air = Node3D.new()
  e.node.add_child(air)
  stand(air, e.n, g.pose(e.n).z, e.at)

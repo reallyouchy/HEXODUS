@@ -252,7 +252,6 @@ func _ready():
  shell.add_child(bank)
  clouds.setup(self)
  shell.add_child(clouds)
- shell.add_child(twister_node)
  if OS.has_feature("web"):
   sun.shadow_enabled = false
  meshmat.vertex_color_use_as_albedo = true
@@ -317,7 +316,6 @@ func _ready():
 
 func _exit_tree():
  kit.free()
- if not twister_node.get_parent(): twister_node.free()
 
 func pose(normal):
  var x = Vector3.UP.cross(normal)
@@ -688,29 +686,6 @@ func set_fronts(data):
  clouds.set_fronts(data)
 
 var cloud3d_mat = ShaderMaterial.new()
-var twister_node = Node3D.new()
-
-func refresh_twisters():
- if not sim: return
- if cloud3d_mat.shader == null: cloud3d_mat.shader = preload("res://art/cloud3d.gdshader")
- for ch in twister_node.get_children(): ch.queue_free()
- for i in w.tiles.size():
-  var t = w.tiles[i]
-  if not t.has("twister") or not laid(i) or sim.turn - int(t.twister) > 1: continue
-  var m = MeshInstance3D.new()
-  m.mesh = calamity.funnel_mesh(R * w.spacing, 0.95, calamity.FOOT[t.get("gale", 1)], calamity.HEAD[t.get("gale", 1)])
-  var mat = ShaderMaterial.new()
-  mat.shader = calamity.AIR
-  mat.set_shader_parameter("part", 0)
-  mat.set_shader_parameter("age", 0.5)
-  mat.set_shader_parameter("tone", Color(0.38, 0.37, 0.37))
-  mat.set_shader_parameter("seed", float(i % 13))
-  mat.render_priority = 3
-  m.material_override = mat
-  m.cast_shadow = 0
-  m.transform = Transform3D(pose(t.p), t.p * (R + w.landscape(t.p, i)[0]))
-  twister_node.add_child(m)
-
 ## Settlement lenses: population, culture, religion, trade, diplomacy and environment.
 var lens_cache = {}
 func prepare_lens():
@@ -2791,18 +2766,22 @@ func write_flags(i, turn):
  var t = w.tiles[i]
  var fire = 0.0
  if t.has("burnt"):
-  var age = turn - int(t.burnt)
-  fire = 1.0 if age < 8 else (0.66 if age < 16 else (0.33 if age < 24 else 0.0))
+  fire = sqrt(clampf(1.0 - float(turn - int(t.burnt)) / (sim.Perils.SCAR + 1.0), 0.0, 1.0)) if sim else 0.0
  var ash = 0.0
  if t.has("ashfall"):
-  var age = turn - int(t.ashfall)
-  ash = 1.0 if age < 6 else (0.6 if age < 12 else (0.3 if age < 18 else 0.0))
+  ash = clampf(1.0 - float(turn - int(t.ashfall)) / (sim.Perils.ASH + 1.0), 0.0, 1.0) if sim else 0.0
+ # Scorched ground under ash stays black. Only fallout may have both at once.
+ if fire > 0.0 and ash > 0.0:
+  fire = minf(fire, 0.55)
+  ash = minf(ash, 0.6)
  # Radioactive ground is written as burnt and ash-covered at once. The shader reads the pair as fallout.
  if t.get("fallout", 0) > turn:
   fire = 1.0
   ash = 1.0
- var flood = 128 if t.has("flooded") and turn - int(t.flooded) < 3 else 0
- flags_img.set_pixel(i % 64, i / 64, Color(1.0 if t.form == "Floodplain" else 0.0, (flood + field_code(t, turn)) / 255.0, fire, ash))
+ var flood = 128 if t.get("flooded", -9) == turn else 0
+ # Parched ground is written below six tenths of the first channel, where a floodplain is all of it.
+ var parched = 0.5 * sim.Perils.dryness(t, turn) if sim and t.has("parched") else 0.0
+ flags_img.set_pixel(i % 64, i / 64, Color(parched if parched > 0.0 else (1.0 if t.form == "Floodplain" else 0.0), (flood + field_code(t, turn)) / 255.0, fire, ash))
 
 func refresh_flags(id = -1):
  if not flags_img or not w: return
@@ -2882,7 +2861,7 @@ func paint(brief = false):
  lens_tex.update(lens_img)
  if not brief:
   refresh_flags()
-  refresh_twisters()
+  calamity.stand_by()
  var owners = []
  for k in 64:
   var oc = sim.tone(k) if sim else Color.WHITE

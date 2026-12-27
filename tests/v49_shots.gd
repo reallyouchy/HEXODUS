@@ -55,6 +55,49 @@ func run():
 			app.rebuild()
 			await shot("label_" + k, 40)
 		app.select(-1)
+	# A disaster standing on the map for its turn, and what it leaves the turn after.
+	for kind in sim.hazards.HARM:
+		if want.is_empty() or "peril_" + kind not in want: continue
+		var best = town.at
+		for i in sim.world.patch(town.at, 7):
+			if i != town.at and not sim.world.tiles[i].water and sim.hazards.risk(sim.world, i).has(kind): best = i
+		if best == town.at and kind != "Plague":
+			for i in sim.world.tiles.size():
+				if sim.hazards.risk(sim.world, i).has(kind) and not sim.world.tiles[i].has("natural_id") and absf(sim.world.tiles[i].p.y) < 0.8: best = i
+		for i in sim.world.patch(best, 8):
+			p.seen[i] = true
+			p.vision[i] = true
+		var rng = RandomNumberGenerator.new()
+		rng.seed = 3
+		sim.hazards.strike(sim, kind, sim.hazards.nearest(sim, best), best, 1, rng)
+		app.g.focus(best, true)
+		app.g.distance = 6.0
+		app.g.fixed_hour = 0.7
+		app.staged = sim.hazards.recent.back()
+		app.scene("disaster", app.stage_spot(app.staged), kind, app.staged.msg, "sting", kind)
+		await shot("strike_" + kind, 260)
+		app.end_cinematic()
+		app.g.calamity.clear()
+		app.update_map(true)
+		app.g.rebuild()
+		await shot("stands_" + kind, 240)
+		sim.turn += 1
+		sim.options.disasters = 0
+		sim.hazards.play_round(sim)
+		app.g.rebuild()
+		await shot("after_" + kind, 200)
+	for what in ["meet", "war"]:
+		if not on(what): continue
+		app.close()
+		app.play_scenes([[what, 1, "", "", "", ""]])
+		if what == "war": await shot(what + "_banners", 150)
+		RenderingServer.render_loop_enabled = false
+		for n in 6000:
+			await process_frame
+			if not app.cine or app.cine_t > 9.0: break
+		RenderingServer.render_loop_enabled = true
+		await shot(what + "_ruler", 1)
+		app.end_cinematic()
 	if on("tree"):
 		app.open("Knowledge")
 		app.queue_tech("Astronomy")

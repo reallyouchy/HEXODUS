@@ -11,6 +11,9 @@ uniform float lie=0.;
 uniform float shoal=0.;
 uniform vec3 tone : source_color=vec3(.4,.3,.2);
 global uniform sampler3D lattice : repeat_enable, filter_linear;
+// A length of nothing has no direction, and dividing by it breaks the whole picture on some cards.
+vec3 dir(vec3 v,vec3 other){v=clamp(v,vec3(-1e6),vec3(1e6));float big=max(abs(v.x),max(abs(v.y),abs(v.z)));if(!(big>1e-20))return other;v/=big;return v*inversesqrt(dot(v,v));}
+float sq(float x){return x*x;}
 varying vec3 place;
 varying vec3 up_v;
 float vn(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
@@ -34,7 +37,7 @@ void vertex(){
 	if(kind==6){
 		float along=UV.y/reach*.5+.5;
 		float mid=1.-smoothstep(.25,.9,abs(UV.x)/reach*1.7);
-		float snout=exp(-pow((along-age*3.4+.12)/.16,2.));
+		float snout=exp(-sq((along-age*3.4+.12)/.16));
 		VERTEX+=up*mid*step(along,age*3.4+.1)*(.035+.06*snout)*(.6+.8*vn(VERTEX*17.));
 	}
 	if(kind==4)VERTEX+=up*.03*smoothstep(0.,.6,age)*vn(VERTEX*9.);
@@ -51,8 +54,8 @@ void fragment(){
 	float rough=1.;
 	vec3 fire=vec3(0.);
 	// The way the eye looks into the ground, for seeing down into a crack.
-	vec3 look=normalize((INV_VIEW_MATRIX*vec4(-VIEW,0.)).xyz);
-	look=normalize(transpose(mat3(MODEL_MATRIX))*look);
+	vec3 look=dir((INV_VIEW_MATRIX*vec4(-VIEW,0.)).xyz,vec3(0.,-1.,0.));
+	look=dir(transpose(mat3(MODEL_MATRIX))*look,vec3(0.,-1.,0.));
 	if(kind==0){
 		// Cracks run outward from the middle, open wide, then settle.
 		vec3 q=place*4.2+vec3(n,fine,n)*.5;
@@ -86,7 +89,8 @@ void fragment(){
 		float foam=smoothstep(.63,.8,chop*.75+w*.25)*.75;
 		float deep=lie+rise-UV2.x;
 		foam=max(foam,shoal*step(.002,UV2.x)*(1.-smoothstep(.0,.022,deep+.014*(chop-.5))));
-		col=mix(tone*(.6+.8*w),vec3(.86,.85,.80),foam);
+		// Muddy water still holds a little of the sky.
+		col=mix(mix(tone*(.55+.7*w),vec3(.34,.44,.50),.30+.34*smoothstep(.35,.7,chop)),vec3(.86,.85,.80),foam);
 		relief=.03*w+.012*chop;
 		rough=mix(.12,.7,foam);
 		// It thins out against the rising land instead of ending in a line.
@@ -125,16 +129,16 @@ void fragment(){
 	}
 	// Lit by the same sun as the land it lies on, with its own bumps and hollows.
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
-	vec3 face=normalize(cross(dx,dy)+1e-9);
+	vec3 face=dir(cross(dx,dy),up_v);
 	face*=sign(dot(face,up_v)+1e-5);
-	vec3 nn=normalize(mix(up_v,face,kind==4?.3:.7));
+	vec3 nn=dir(mix(up_v,face,kind==4?.3:.7),up_v);
 	vec3 r1=cross(dy,nn),r2=cross(nn,dx);
 	float det=dot(dx,r1);
 	vec3 grad=sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);
-	NORMAL=normalize(abs(det)*nn-grad*.4+nn*1e-9);
+	NORMAL=dir(abs(det)*nn-grad*.4,nn);
 	ALBEDO=kind==7?vec3(0.):min(col,vec3(1.))*(kind==3?1.-clamp(fire.r,0.,1.):1.);
 	if(kind==7)EMISSION=tone*.4*(1.-.7*night);
-	if(!(a>=0.)||!(a<=9.)||!(fire.g>=0.)||!(col.g>=0.))discard;
+	if(!(a>=0.)||!(a<=9.)||!(dot(fire,fire)<1e4)||!(dot(col,col)<1e4)||!(dot(NORMAL,NORMAL)<4.))discard;
 	EMISSION+=clamp(fire,vec3(0.),vec3(2.));
 	ROUGHNESS=rough;
 	SPECULAR=kind==2?.6:.1;

@@ -1450,7 +1450,7 @@ func vent_state(i, turn):
  var t = tiles[i]
  if t.kind != "Volcano": return 0
  if t.get("erupted", -100) == turn: return 2
- if turn - t.get("erupted", -100) < 4: return 1
+ if turn - t.get("erupted", -100) < 4 or t.get("waking", -1) >= turn: return 1
  var phase = posmod(turn + absi(hash([world_seed, i, "vent"])), 35 + i % 21)
  return 1 if phase < 7 else 0
 

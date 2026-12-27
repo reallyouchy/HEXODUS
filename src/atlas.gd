@@ -608,6 +608,9 @@ func _draw():
   if t.get("canyon", false): caption += "   ·   Canyon"
   if t.get("falls", false): caption += "   ·   Falls"
   if t.kind == "Volcano": caption += "   ·   " + ["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)]
+  var scar = game.Perils.scars(t, game.turn)
+  if scar: caption += "   ·   " + scar
+  for e in game.hazards.live: if e.kind in game.Perils.ROVE and (hovered == e.at or hovered in game.world.tiles[e.at].adj): caption += "   ·   %s (%s), on the move" % [e.kind, game.hazards.grade_name(e.kind, e.grade)]
   if t.owner >= 0: caption += "   ·   " + game.label(t.owner)
   if t.has("natural_id") and show.wonders: caption += "   ·   " + t.natural + ("   ·   impassable" if game.world.barred(hovered) else "")
   var below = game.Strata.caption(game, game.p, hovered)

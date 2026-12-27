@@ -21,6 +21,9 @@ uniform sampler2D coast : filter_linear, repeat_enable, hint_default_white;
 uniform float far=1.;
 uniform vec3 tone : source_color=vec3(.6);
 global uniform sampler3D lattice : repeat_enable, filter_linear;
+// A length of nothing has no direction, and dividing by it breaks the whole picture on some cards.
+vec3 dir(vec3 v,vec3 other){v=clamp(v,vec3(-1e6),vec3(1e6));float big=max(abs(v.x),max(abs(v.y),abs(v.z)));if(!(big>1e-20))return other;v/=big;return v*inversesqrt(dot(v,v));}
+float sq(float x){return x*x;}
 varying vec3 q_;
 varying vec3 up_v;
 float vn(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
@@ -40,13 +43,13 @@ vec3 cut(vec2 uv){
 		if(uv.y<WALL){
 			// A small eye: its wall curves back like the inside of a trumpet.
 			float h=uv.y/WALL;
-			r=EYE+.02*h+.09*pow(h,3.);
+			r=EYE+.02*h+.09*h*h*h;
 			y=.03+.27*h;
 			r-=.02*(vn(vec3(cos(s+h)*4.,sin(s+h)*4.,h*2.+seed))-.5)*smoothstep(0.,.25,h);
 		}else{
 			// A broad, low shield that thins toward its rim.
 			float h=(uv.y-WALL)/(1.-WALL);
-			r=EYE+.11+3.0*pow(h,1.25);
+			r=EYE+.11+3.0*pow(max(h,0.),1.25);
 			y=.27-.05*smoothstep(0.,.1,h)+.035*sin(min(h*9.,1.57))-.17*h;
 			vec2 e=wind(s,r);
 			y+=(.075*(vn(vec3(e*4.2,seed))-.45)+.07*(vn(vec3(calm(s,r)*8.5,seed+4.))-.5))*smoothstep(0.,.12,h)+.07*(arms(s,r)-.5)*smoothstep(.12,.4,h);
@@ -62,11 +65,11 @@ vec3 cut(vec2 uv){
 	float at_=min(ring,c.y);
 	float fall_=smoothstep(c.x-.2,c.x+.2,ring);
 	if(uv.y<.6){float t=uv.y/.6;r=at_-.30*(1.-t);y=pow(smoothstep(0.,1.,t),1.35);}
-	else{float t=(uv.y-.6)/.4;r=at_+(.035+.06*fall_)*(exp(-pow((t-.16)/.2,2.))-.527)+.04*t*t;y=cos(t*1.5708);}
+	else{float t=(uv.y-.6)/.4;r=at_+(.035+.06*fall_)*(exp(-sq((t-.16)/.2))-.527)+.04*t*t;y=cos(t*1.5708);}
 	return vec3(a,max(r,0.),y*tall*vary);
 }
 vec3 spot(vec3 c){
-	vec3 n=normalize(up_+(ax*cos(c.x)+az*sin(c.x))*c.y*tile/ball);
+	vec3 n=dir(up_+(ax*cos(c.x)+az*sin(c.x))*c.y*tile/ball,up_);
 	return n*(ball+lie+c.z*tile);
 }
 void vertex(){
@@ -76,7 +79,7 @@ void vertex(){
 	vec3 dx=spot(cut(UV+vec2(.006,0.)))-spot(cut(UV-vec2(.006,0.)));
 	vec3 dy=spot(cut(vec2(UV.x,min(1.,UV.y+.012))))-spot(cut(vec2(UV.x,max(0.,UV.y-.012))));
 	vec3 n=cross(dx,dy);
-	NORMAL=length(n)>1e-9?normalize(n):normalize(VERTEX);
+	NORMAL=dir(n,normalize(VERTEX));
 	up_v=normalize((MODELVIEW_MATRIX*vec4(normalize(VERTEX),0.)).xyz);
 }
 void fragment(){
@@ -117,11 +120,11 @@ void fragment(){
 		a=smoothstep(0.,.3,UV.y)*mix(.93,1.,foam)*(1.-smoothstep(c.x+.25,c.x+.5,ring))*(1.-smoothstep(.84,1.,age))*smoothstep(0.,.05,age);
 		ROUGHNESS=mix(.14,.8,foam);SPECULAR=.55;
 	}
-	if(a<.02)discard;
-	vec3 nn=normalize(NORMAL);
+	if(!(a>=.02)||!(a<=9.)||!(dot(col,col)<1e4)||!(dot(glow,glow)<1e4))discard;
+	vec3 nn=dir(NORMAL,up_v);
 	if(dot(nn,up_v)<0.&&!(part==0&&UV.y<WALL))nn=-nn;
-	if(dot(nn,VIEW)<0.)nn=normalize(nn-1.02*dot(nn,VIEW)*VIEW);
-	if(part==0)nn=normalize(mix(nn,up_v,.6));
+	if(dot(nn,VIEW)<0.)nn=dir(nn-1.02*dot(nn,VIEW)*VIEW,VIEW);
+	if(part==0)nn=dir(mix(nn,up_v,.6),up_v);
 	NORMAL=nn;
 	ALBEDO=min(col,vec3(1.));
 	EMISSION=glow;

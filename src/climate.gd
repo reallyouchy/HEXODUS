@@ -101,7 +101,7 @@ static func play_round(sim):
   changed = true
  if changed: settle(sim)
 
-const GONE = ["heritage", "crater", "burnt", "ashfall", "urban", "building", "road", "flooded", "oasis", "cliff", "haven", "sinking", "twister", "reserve", "struck"]
+const GONE = ["heritage", "crater", "burnt", "ashfall", "urban", "building", "road", "flooded", "oasis", "cliff", "haven", "sinking", "ill", "burning", "parched", "stripped", "reserve", "struck"]
 ## Takes away everything that stands on a tile, before the ground under it changes for good.
 static func strip(sim, i, how = "drowned by the rising sea", word = "is under the sea"):
  var t = sim.world.tiles[i]

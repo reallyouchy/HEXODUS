@@ -352,6 +352,10 @@ void fragment(){
 		vec4 fl_own=texelFetch(flags_tex,ivec2(cells.x%64,cells.x/64),0);
 		vec4 fl_nb=texelFetch(flags_tex,ivec2(cells.y%64,cells.y/64),0);
 		float field_code=mod(round(fl_own.g*255.),128.);
+		// Under six tenths the first channel tells how dry the ground is, and at one that it is a floodplain.
+		float parched=mix(fl_own.r*step(fl_own.r,.6),fl_nb.r*step(fl_nb.r,.6),.5*(1.-smoothstep(.0,.55,edge)))*2.;
+		fl_own.r=step(.6,fl_own.r);
+		fl_nb.r=step(.6,fl_nb.r);
 		fl_own.g=step(.5,fl_own.g);
 		fl_nb.g=step(.5,fl_nb.g);
 		vec4 fl=mix(fl_own,fl_nb,.5*(1.-smoothstep(.0,.55,edge)));
@@ -439,6 +443,12 @@ void fragment(){
 		float sheet=fl.g<=0.?0.:fl.g*smoothstep(.25,.55,vnoise(place*6.)*.6+.4*fl.r+.3*clamp(COLOR.a*3.,0.,1.));
 		col=mix(col,mix(vec3(.36,.32,.22),vec3(.3,.38,.4),f2),sheet*.9);
 		puddle=max(puddle,sheet);
+		// Drought: the green goes out of the ground, and the bare places crack.
+		if(parched>.01){
+			vec3 straw_=mix(vec3(.62,.50,.29),vec3(.74,.63,.42),vnoise(place*11.))*(.8+.35*gd.b);
+			float crack=1.-smoothstep(.0,.06,abs(vnoise(place*34.)-.5));
+			col=mix(col,straw_*(1.-.35*crack),clamp(parched,0.,1.)*(.55+.3*vnoise(place*5.)));
+		}
 		// Wildfire scars: black ash and charcoal fading back to green in stages; volcanic ash grey.
 		col=mix(col,vec3(.08,.075,.07)+vec3(.06)*f2,fl.b*.82*(1.-smoothstep(.4,.7,slope)));
 		col=mix(col,col*vec3(.75,.85,.6),(1.-fl.b)*step(.01,fl.b)*.3);

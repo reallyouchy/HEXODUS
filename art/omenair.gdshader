@@ -8,6 +8,9 @@ uniform float night=0.;
 uniform float seed=0.;
 uniform vec3 tone : source_color=vec3(.6,.5,.4);
 global uniform sampler3D lattice : repeat_enable, filter_linear;
+// A length of nothing has no direction, and dividing by it breaks the whole picture on some cards.
+vec3 dir(vec3 v,vec3 other){v=clamp(v,vec3(-1e6),vec3(1e6));float big=max(abs(v.x),max(abs(v.y),abs(v.z)));if(!(big>1e-20))return other;v/=big;return v*inversesqrt(dot(v,v));}
+float sq(float x){return x*x;}
 varying vec3 lp;
 float vn(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
 float fbm(vec3 q){return vn(q)*.5+vn(q*2.1+3.)*.28+vn(q*4.7+7.)*.22;}
@@ -41,7 +44,7 @@ void fragment(){
 		float ang=UV.x*6.2832-TIME*7.+UV.y*9.;
 		vec3 q=vec3(cos(ang),sin(ang),UV.y*5.-TIME*1.4);
 		float n=fbm(q*2.2+seed);
-		float rim=abs(dot(normalize(NORMAL),VIEW));
+		float rim=abs(dot(dir(NORMAL,VIEW),VIEW));
 		col=mix(tone*.62,tone*1.35,n)*(.75+.4*UV.y);
 		relief=.05*n;
 		a=smoothstep(.02,.55,rim)*(.62+.6*n)*(1.-smoothstep(.86,1.,UV.y));
@@ -77,18 +80,19 @@ void fragment(){
 		fire=vec3(.02,.16,.15)*smoothstep(.45,.9,UV.y)*(1.-foam)*(1.-night);
 	}else{
 		float n=fbm(vec3(UV.x*6.,UV.y*5.-TIME*6.,seed));
-		float rim=abs(dot(normalize(NORMAL),VIEW));
+		float rim=abs(dot(dir(NORMAL,VIEW),VIEW));
 		col=mix(vec3(1.,.95,.75)*1.8,vec3(1.,.36,.06)*1.3,smoothstep(.0,.55,UV.y+.3*(n-.5)));
-		a=pow(1.-UV.y,1.5)*(.35+.9*n)*smoothstep(.0,.6,rim);
+		a=pow(clamp(1.-UV.y,0.,1.),1.5)*(.35+.9*n)*smoothstep(.0,.6,rim);
 		env=1.;
 	}
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
-	vec3 nn=normalize(cross(dx,dy)+1e-9);
-	if(part==2)nn=normalize(mix(normalize(NORMAL),nn*sign(dot(nn,VIEW)),.18));
+	vec3 nn=dir(cross(dx,dy),VIEW);
+	if(part==2)nn=dir(mix(dir(NORMAL,VIEW),nn*sign(dot(nn,VIEW)+1e-5),.18),VIEW);
 	if(dot(nn,VIEW)<0.)nn=-nn;
 	vec3 r1=cross(dy,nn),r2=cross(nn,dx);
 	float det=dot(dx,r1);
-	NORMAL=normalize(abs(det)*nn-sign(det)*.35*(dFdx(relief)*r1+dFdy(relief)*r2)+nn*1e-9);
+	NORMAL=dir(abs(det)*nn-sign(det)*.35*(dFdx(relief)*r1+dFdy(relief)*r2),nn);
+	if(!(a>=0.)||!(a<=9.)||!(dot(col,col)<1e4)||!(dot(fire,fire)<1e4)||!(dot(NORMAL,NORMAL)<4.))discard;
 	ALBEDO=part==4?vec3(0.):min(col,vec3(1.));
 	EMISSION=part==4?col:fire+(part==3?vec3(0.):col*.14*(1.-.8*night));
 	ROUGHNESS=rough;

@@ -29,6 +29,7 @@ const Market = preload("res://src/market.gd")
 const Instead = preload("res://src/instead.gd")
 const Treasures = preload("res://src/treasures.gd")
 const Strata = preload("res://src/strata.gd")
+const Perils = preload("res://src/perils.gd")
 const Strike = preload("res://src/strike.gd")
 const Doom = preload("res://src/doom.gd")
 const Armada = preload("res://src/armada.gd")
@@ -509,6 +510,8 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  if not opts.has("minors"): options.minors = 2 * (opts.civs.size() if opts.has("civs") else 4)
  congress = {}
  skies.fronts = []
+ hazards.live = []
+ hazards.recent = []
  society.warming = 0.0
  history = []
  if not opts.has("civs"): options.civs = [civ, (civ + 1) % 4, (civ + 2) % 4, (civ + 3) % 4]
@@ -558,7 +561,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   # One opinion for every people, city state and clan in the world.
   blank.resize(maxi(32, seats + int(options.minors) + 32))
   blank.fill(0)
-  p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "heritage": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
+  p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "hailed": [], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "heritage": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
   var worn = options.get("hues", {}).get(index, [])
   if worn: p.hues = worn.duplicate()
@@ -1708,7 +1711,12 @@ func food_yield(t):
  if t.get("natural_id", 0) > 0: return maxi(Planet.NATURALS[t.natural_id][4], ground_food(t))
  return ground_food(t)
 
+## Ground that was burnt, drowned, parched or buried in ash gives less until it has healed.
 func ground_food(t):
+ var n = sound_food(t)
+ return n if t.get("ill", -1) < turn or t.water else int(n * Perils.bounty(t, turn) + 0.4)
+
+func sound_food(t):
  if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice": return 0
  if t.res in Planet.ANIMALS or t.res == "Fish":
   return roundi(world.tile_food(t) * Life.stock(t, turn))
@@ -2113,6 +2121,8 @@ const NATIONAL = {"Legion": "Rome", "Cataphract": "Byzantium", "Hussars": "Hunga
 func unique_unit(k): return  NATIONAL.has(k) or CIVS.any(func(x): return x[4] == k)
 var own_orders = {}
 func allowed(k, c):
+ # Nothing is mended where the water stands or the fire burns.
+ if c and Instead.repairs(self, c, k) and Perils.barred(world.tiles[order_site(k) if "@" in k else c.get("sites", {}).get(k, c.at)], turn): return false
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
  # Of the roads only the newest is offered, unless its materials are lacking.
  if k in Highways.GRADES:
@@ -2223,6 +2233,8 @@ func next_in_queue(c):
 func produce(c):
  var k = c.job
  if not k: return
+ # Work under water or in the fire waits for the next turn.
+ if ("@" in k or Instead.repairs(self, c, k)) and Perils.barred(world.tiles[order_site(k) if "@" in k else c.get("sites", {}).get(k, c.at)], turn): return
  if not allowed(k, c):
   if k in WONDERS and wonders.has(k) and wonders[k] != p.id: log_event(p.id, "%s was finished first elsewhere   ·   %s keeps its work for the next project" % [k, c.name])
   refund(c, k)
@@ -2334,6 +2346,7 @@ func improve_check(c, k, id):
  if Highways.link(k): return Highways.check(self, c, k, id)
  if world.hallowed(id): return "Nothing can be built on a natural wonder"
  var t = world.tiles[id]
+ if Perils.barred(t, turn): return Perils.barred(t, turn)
  if t.get("fallout", 0) > turn: return "Radioactive ash covers this ground for %d more turns" % (t.fallout - turn)
  if id not in territory(c): return "Outside this city's land"
  if k == Terraform.DOME and territory(c).any(func(i): return world.tiles[i].improvement == k): return "This city has its sky dome"
@@ -4819,7 +4832,7 @@ func play_round():
  march()
 
 func state():
- return [5, world.world_seed, world.tiles, players, units, cities, posts, legends, wonders, active, humans, turn, winner, ending, uid, speed, offers, options, congress, skies.fronts, society.warming, history, beasts]
+ return [5, world.world_seed, world.tiles, players, units, cities, posts, legends, wonders, active, humans, turn, winner, ending, uid, speed, offers, options, congress, skies.fronts, society.warming, history, beasts, hazards.live]
 
 ## A finished game never replaces the autosave, so that always holds the last turn that could still be played.
 func over(): return winner >= 0 or humans == 1 and not players[0].has("dormant") and eliminated(players[0])
@@ -4866,7 +4879,7 @@ func rename_orders(c):
 
 func apply_state(a):
  reset_routes()
- if not a is Array or a.size() not in [16, 17, 18, 19, 20, 21, 22, 23] or a[0] not in [2, 3, 4, 5]: return false
+ if not a is Array or a.size() not in [16, 17, 18, 19, 20, 21, 22, 23, 24] or a[0] not in [2, 3, 4, 5]: return false
  world.world_seed = a[1]
  world.tiles = a[2]
  # Game had no kind of its own before 0.39.
@@ -4904,6 +4917,7 @@ func apply_state(a):
  society.warming = a[20] if a.size() >= 21 else 0.0
  history = a[21] if a.size() >= 22 else []
  beasts = a[22] if a.size() >= 23 else []
+ hazards.live = a[23] if a.size() >= 24 else []
  # The shores of the true Earth are not stored, so the world has to know what it is.
  world.opts.type = options.get("map", {}).get("type", "earth")
  world.restore()

@@ -52,7 +52,7 @@ void fragment(){
 	float gap=abs(back.w)<1e-5?9.:clamp(VERTEX.z-back.z/back.w,-9.,9.);
 	float soft=look==3?1.:smoothstep(0.,look==1?.03:.16,gap+(look==1?.03:.05)*z);
 	// A bad number here would spread through the glow over the whole picture.
-	if(!(a>=0.)||!(a<=9.)||!(soft>=0.)||!(shine.g>=0.)||!(col.g>=0.))discard;
+	if(!(a>=0.)||!(a<=9.)||!(soft>=0.)||!(dot(shine,shine)<1e4)||!(dot(col,col)<1e4)||!(dot(round_,round_)<4.))discard;
 	ALBEDO=clamp(col,vec3(0.),vec3(1.));
 	EMISSION=clamp(shine,vec3(0.),vec3(2.));
 	NORMAL=round_;

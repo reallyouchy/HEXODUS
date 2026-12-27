@@ -2,6 +2,7 @@ extends RefCounted
 const Life = preload("res://src/livelihood.gd")
 const Almanac = preload("res://src/almanac.gd")
 const Tempests = preload("res://src/tempests.gd")
+const Perils = preload("res://src/perils.gd")
 
 ## Natural disasters strike where the planet makes them likely: earthquakes along plate boundaries,
 ## eruptions at volcanoes, floods on rivers and deltas, hurricanes on warm coasts, tsunamis on coasts
@@ -11,19 +12,19 @@ const Tempests = preload("res://src/tempests.gd")
 ## out in the wild. Knowledge softens the blow, and every one of them leaves something behind.
 const KINDS = {
 "Earthquake": {"icon": "quake", "guard": "Engineering", "note": "Fault lines", "harm": "walls and buildings fall, and a coast may be hit by a tsunami", "gift": "may lay bare a seam of ore"},
-"Eruption": {"icon": "volcano", "guard": "Scientific Method", "note": "Volcanoes", "harm": "lava and ash bury fields and kill", "gift": "ash makes rich soil"},
-"Flood": {"icon": "flood", "guard": "Engineering", "note": "Rivers, deltas and floodplains", "harm": "harvests drown and works wash away", "gift": "silt makes rich soil"},
-"Hurricane": {"icon": "storm", "guard": "Telecommunications", "note": "Warm, wet coasts", "harm": "roofs, ships and lives are lost", "gift": "rain ends any drought and driftwood can be gathered"},
-"Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults", "harm": "the shore is swept clean", "gift": "silt feeds the fields and shoals come inshore"},
-"Drought": {"icon": "sun", "guard": "Agriculture", "note": "Dry grass and desert", "harm": "harvests fail", "gift": "dry riverbeds give up clay and stone"},
-"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and grassland", "harm": "it runs from tile to tile and burns what is built there", "gift": "embers feed the soil"},
-"Blizzard": {"icon": "snow", "guard": "Shelter", "note": "Cold lands", "harm": "work stops and travellers freeze", "gift": "meltwater soaks the fields"},
-"Tornado": {"icon": "storm", "guard": "Telecommunications", "note": "Open interior plains in spring and summer", "harm": "it cuts a track across several tiles", "gift": "fallen timber can be gathered"},
+"Eruption": {"icon": "volcano", "guard": "Scientific Method", "note": "Volcanoes", "harm": "after some turns of shaking, lava and ash bury fields and kill for a turn, and ash goes on falling", "gift": "ash makes rich soil"},
+"Flood": {"icon": "flood", "guard": "Engineering", "note": "Rivers, deltas and floodplains", "harm": "for a turn the land is under water, harvests drown, works wash away and nothing can be repaired", "gift": "silt makes rich soil"},
+"Hurricane": {"icon": "storm", "guard": "Telecommunications", "note": "Warm, wet coasts", "harm": "it is born at sea, moves every turn, wrecks what it crosses and dies over land", "gift": "rain ends any drought and driftwood can be gathered"},
+"Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults", "harm": "low coasts are swept clean and stand under water for a turn", "gift": "silt feeds the fields and shoals come inshore"},
+"Drought": {"icon": "sun", "guard": "Agriculture", "note": "Dry grass and desert", "harm": "the ground is parched for several turns and harvests fail", "gift": "dry riverbeds give up clay and stone"},
+"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and grassland", "harm": "it burns for a turn from tile to tile, and leaves a scar that takes six turns to fade", "gift": "embers feed the soil"},
+"Blizzard": {"icon": "snow", "guard": "Shelter", "note": "Cold lands", "harm": "a storm that crosses the map for several turns: work stops and travellers freeze", "gift": "meltwater soaks the fields"},
+"Tornado": {"icon": "storm", "guard": "Telecommunications", "note": "Open interior plains in spring and summer", "harm": "it cuts a track across the country for a turn or two", "gift": "fallen timber can be gathered"},
 "Meteorite": {"icon": "star", "guard": "Rocketry", "note": "Anywhere on land, very rarely", "harm": "the blast flattens all around it and leaves a crater for good", "gift": "iron from the sky, and new questions for scholars"},
 "Avalanche": {"icon": "snow", "guard": "Engineering", "note": "Below steep mountains, in cold or wet country", "harm": "snow, mud and rock bury works and travellers", "gift": "broken stone lies ready to use"},
-"Sandstorm": {"icon": "storm", "guard": "Shelter", "note": "Open desert", "harm": "work stops and travellers are lost", "gift": "dust feeds the fields downwind"},
-"Locusts": {"icon": "sun", "guard": "Agriculture", "note": "Farms beside dry grassland", "harm": "harvests are stripped", "gift": "their remains feed the soil"},
-"Plague": {"icon": "plague", "guard": "Medicine", "note": "Crowded, unhealthy settlements, and any town that trades with a sick one", "harm": "residents fall ill and die, and health stays low until it passes", "gift": "scholars learn from it"}}
+"Sandstorm": {"icon": "storm", "guard": "Shelter", "note": "Open desert", "harm": "a wall of dust that crosses the desert: work stops and travellers are lost", "gift": "dust feeds the fields downwind"},
+"Locusts": {"icon": "sun", "guard": "Agriculture", "note": "Farms beside dry grassland", "harm": "a swarm that moves from field to field and strips them", "gift": "their remains feed the soil"},
+"Plague": {"icon": "plague", "guard": "Medicine", "note": "Crowded, unhealthy settlements, and any town that trades with a sick one", "harm": "residents fall ill and die, and it goes on to other towns with migrants and merchants", "gift": "scholars learn from it"}}
 ## Every kind is measured on its own scale of three grades, from a nuisance to the worst on record.
 const GRADES = {
 "Earthquake": ["M 5.8", "M 7.4", "M 9.1"], "Eruption": ["VEI 3", "VEI 5", "VEI 7"],
@@ -59,6 +60,8 @@ const DRY = ["Desert", "Savannah"]
 const BURN = ["Forest", "Taiga", "Savannah", "Grassland"]
 
 var recent = []
+## What is still going on: storms and swarms on their way, water and fire that hold the ground this turn, ash still falling.
+var live = []
 
 ## Where each hazard can strike at all, and how likely it is there against the worst places for it. Nothing here bends:
 ## a sandstorm needs desert, an avalanche a snowy mountain, a wave from the sea a coast by a fault.
@@ -117,16 +120,14 @@ func play_round(sim):
  if sim.statecraft.active(sim, "Planetary defense"): scale *= 0.7
  # The same dice are thrown for whoever lives beyond the planet.
  Tempests.round_(sim, scale)
+ Perils.round_(sim, rng)
+ if scale > 0.0: Perils.contagion(sim, scale, rng)
  if scale <= 0.0: return recent
 	# Remote vents erupt too. Nearby towns take damage only once per event.
  for i in w.tiles.size():
   if w.vent_state(i, sim.turn) != 1 or sim.turn - w.tiles[i].get("erupted", -100) < 5: continue
   if rng.randf() > 0.063 * scale: continue
-  w.tiles[i].erupted = sim.turn
-
-  for a in w.tiles[i].adj: w.tiles[a].ashfall = sim.turn
-  var affected = sim.cities.filter(func(c): return c.at in w.tiles[i].adj)
-  strike(sim, "Eruption", affected[0] if affected else nearest(sim, i), i, roll(sim, "Eruption", rng), rng)
+  Perils.stir(sim, i, rng)
  # Every other kind picks its own place on the map. Nobody's city draws it, and most of the world is empty.
  var wide = clampf(w.tiles.size() / 2500.0, 0.4, 2.0)
  for kind in OFTEN:
@@ -146,6 +147,8 @@ func play_round(sim):
   var sev = roll(sim, kind, rng) - int(f != null and KINDS[kind].guard in f.tech) - int(calm)
   if kind in ["Flood", "Tsunami"] and sim.Climate.walled(sim, i): sev -= 1
   sev = maxi(0, sev)
+  # A hurricane is born out at sea, and takes some turns to come ashore.
+  if kind == "Hurricane" and Perils.spawn_at_sea(sim, i, sev, rng): continue
   strike(sim, kind, c, i, sev, rng)
   if kind == "Earthquake": sea_answers(sim, i, sev, rng)
  for c in sim.cities.duplicate():
@@ -190,18 +193,8 @@ func nearest(sim, i):
    best = c
  return best if sim.world.tiles[i].owner >= 0 else null
 
-## Sickness breeds where people crowd without clean water and care, and it travels with caravans and ships.
-func contagion(sim, c):
- var r = 0.002 + 0.00025 * c.pop + 0.0004 * maxf(0.0, 55.0 - sim.health(c))
- for o in sim.cities:
-  if o.at == c.at or o.get("plague", 0) <= sim.turn: continue
-  if sim.world.near(o.at, c.at) < 6.0: r += 0.05
- if c.owner < sim.players.size():
-  for t in sim.players[c.owner].get("lanes", []):
-   if t.path.is_empty() or c.at not in [t.path[0], t.path[-1]]: continue
-   var o = sim.city_at(t.path[-1] if t.path[0] == c.at else t.path[0])
-   if o and o.get("plague", 0) > sim.turn: r += 0.05
- return r
+## Sickness breeds where people crowd without clean water and care. How it goes from there to the next town is in Perils.
+func contagion(sim, c): return 0.002 + 0.00025 * c.pop + 0.0004 * maxf(0.0, 55.0 - sim.health(c))
 
 ## A quake on the coast may push up the sea.
 func sea_answers(sim, i, sev, rng):
@@ -246,7 +239,6 @@ func mark(sim, kind, center, home, sev, rng, lost):
     if next.is_empty(): break
     next.sort_custom(func(a, b): return (w.tiles[a].p - here.p).dot(way) > (w.tiles[b].p - here.p).dot(way))
     path.append(next[0] if rng.randf() < 0.75 or next.size() < 2 else next[1])
-   w.tiles[path[-1]].twister = sim.turn
   "Wildfire":
    # Fire runs from tile to tile while there is dry country to burn.
    var k = 0
@@ -256,11 +248,9 @@ func mark(sim, kind, center, home, sev, rng, lost):
      if a in path or t.water or t.bio not in BURN or t.has("natural_id") or t.river >= 0 and rng.randf() < 0.6: continue
      if rng.randf() < 0.75 - 0.5 * t.wet + 0.12 * sev and path.size() < 2 + 3 * sev: path.append(a)
     k += 1
-   for i in path:
-    var t = w.tiles[i]
-    if t.bio not in BURN: continue
-    t["burnt"] = sim.turn
-    enrich(t, 0.1)
+   var fuel = path.filter(func(i): return w.tiles[i].bio in BURN)
+   Perils.burn(sim, fuel)
+   for i in fuel: enrich(w.tiles[i], 0.1)
   "Avalanche":
    var down = w.tiles[center].adj.filter(func(a): return not w.tiles[a].water and w.tiles[a].kind != "Mountains")
    down.sort_custom(func(a, b): return w.near(a, home) < w.near(b, home))
@@ -343,7 +333,7 @@ func harm(sim, kind, ground, sev, rng, lost):
  return [hit, dead]
 
 ## Strikes at a tile. c is the settlement whose land it is or lies close by, or null out in the wild.
-func strike(sim, kind, c, center, grade, rng):
+func strike(sim, kind, c, center, grade, rng, passing = false):
  grade = clampi(grade, 0, 2)
  var sev = grade + 1
  var w = sim.world
@@ -367,15 +357,15 @@ func strike(sim, kind, c, center, grade, rng):
     if ore: gift = "a seam of %s laid bare" % ore.to_lower()
   "Eruption":
    if w.tiles[center].kind == "Volcano": w.tiles[center].erupted = sim.turn
-   for a in w.tiles[center].adj: w.tiles[a].ashfall = sim.turn
+   Perils.ashen(sim, w.tiles[center].adj)
    for i in area: enrich(w.tiles[i], 0.15)
    gift = "the soil will be richer"
   "Flood":
    ground = area.filter(func(i): return w.tiles[i].river >= 0 or w.tiles[i].form in ["Floodplain", "Delta", "Valley"] or w.tiles[i].get("floodplain", false))
    for i in ground:
-    w.tiles[i].flooded = sim.turn
     enrich(w.tiles[i], 0.08)
-   if c: sim.blight(c, 1 + sev)
+   Perils.flood(sim, ground)
+   if c: sim.blight(c, 1)
    gift = "the soil will be richer"
   "Hurricane":
    for o in sim.cities: if o.at in w.patch(center, 3) and o.get("drought", 0) > 0: o.drought = 0
@@ -385,13 +375,24 @@ func strike(sim, kind, c, center, grade, rng):
     gift = "%d wood gathered from the wreckage" % (4 * sev)
   "Tsunami":
    ground = area.filter(func(i): return w.tiles[i].water or w.tiles[i].form == "Coast" or w.tiles[i].adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake"))
-   for i in ground: if not w.tiles[i].water: enrich(w.tiles[i], 0.06)
+   # Only the low ground drowns, and only for a turn.
+   for i in w.patch(center, 1 + sev):
+    if i in ground or w.tiles[i].water or w.tiles[i].form != "Coast": continue
+    if i not in ground: ground.append(i)
+   var low = ground.filter(func(i): return not w.tiles[i].water and w.tiles[i].kind not in ["Mountains", "Volcano", "Hills"])
+   for i in low: enrich(w.tiles[i], 0.06)
+   Perils.flood(sim, low)
    var bays = area.filter(func(i): return w.tiles[i].kind == "Shallow ocean" and not w.tiles[i].res and not w.tiles[i].has("natural_id"))
    if bays:
     w.tiles[bays[rng.randi() % bays.size()]].res = "Fish"
     gift = "shoals of fish have come inshore"
   "Drought":
-   if c: c["drought"] = 2 + 2 * sev
+   path = w.patch(center, 1 + int(sev > 1)).filter(func(i): return not w.tiles[i].water and w.tiles[i].river < 0)
+   if path.is_empty(): path = [center]
+   path.erase(center)
+   path.push_front(center)
+   Perils.parch(sim, path)
+   if c: c["drought"] = 2 + sev
    if f:
     sim.gain(f, "Stone", 5 * sev, c)
     gift = "%d stone dug from dry riverbeds" % (5 * sev)
@@ -407,7 +408,7 @@ func strike(sim, kind, c, center, grade, rng):
     gift = "%d wood gathered from fallen trees" % (3 * sev)
   "Blizzard":
    if c:
-    sim.blight(c, sev)
+    sim.blight(c, 1)
     c.prod = max(0, c.prod - 8 * sev)
    for i in area: enrich(w.tiles[i], 0.05)
    gift = "meltwater will feed the fields"
@@ -431,8 +432,10 @@ func strike(sim, kind, c, center, grade, rng):
   "Locusts":
    for i in area: if w.tiles[i].improvement in ["Farm", "Plantation"]: enrich(w.tiles[i], 0.08)
    if c:
-    sim.blight(c, 1 + sev)
     sim.feed(c, 2 * sev)
+   for i in area:
+    w.tiles[i].stripped = sim.turn + 2
+    Perils.hurt(w.tiles[i], sim.turn + 2)
    gift = "the swarm was eaten too"
   "Plague":
    var mild = 0.5 if f and "Seed vault" in f.projects else 1.0
@@ -445,7 +448,8 @@ func strike(sim, kind, c, center, grade, rng):
     gift = "scholars learn from it"
  var toll = harm(sim, kind, ground, sev, rng, lost)
  if kind == "Plague": toll[0][c.owner] = true
- if kind == "Tornado": w.tiles[path[-1]].gale = grade
+ if kind in Perils.STAND or kind in Perils.ROVE and not passing: Perils.begin(sim, kind, center, grade, path, rng)
+ if kind == "Eruption": live.append({"kind": "Ash", "at": center, "grade": grade, "path": [center], "born": sim.turn, "left": 2 + grade, "ring": 1})
  var dead = toll[1].values().reduce(func(a, b): return a + b, 0)
  var msg = "%s (%s) %s" % [kind, grade_name(kind, grade), "struck %s" % c.name if c and center in [c.at] + c.get("urban", []) else ("struck near %s" % c.name if c else "in empty country")]
  if dead: msg += "   ·   %d %s lost" % [dead, "resident" if dead == 1 else "residents"]

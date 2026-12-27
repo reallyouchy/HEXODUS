@@ -316,6 +316,12 @@ func _process(delta):
  if watching() and watch_on and not skipping and modal == "" and not cine:
   watch_due += delta * Watch.RATES[watch_rate]
   if watch_due > 1.3: watch_step()
+ # Whoever comes into view on the map is introduced there and then.
+ if mode == "play" and sim and sim.humans == 1 and not cine and modal == "":
+  meet_due += delta
+  if meet_due > 0.8:
+   meet_due = 0.0
+   play_scenes(meet_news())
  if is_instance_valid(notice):
   expire -= delta
   notice.modulate.a = clamp(expire * 2, 0.0, 1.0)
@@ -334,7 +340,7 @@ func _process(delta):
    if node.has_meta("bar"): node.size.y = 60.0 * k
    if node.has_meta("bar_bottom"): node.position.y = 810.0 - node.size.y
   var text = cine.get_node_or_null("Words")
-  if text: text.modulate.a = smoothstep(0.8, 1.8, cine_t) * (1.0 - smoothstep(4.6, 5.4, q))
+  if text: text.modulate.a = smoothstep(0.8 + cine_pre, 1.8 + cine_pre, cine_t) * (1.0 - smoothstep(4.6, 5.4, q))
   var hall = cine.get_node_or_null("Gallery")
   if hall: hall.modulate.a = smoothstep(0.3, 1.4, cine_t) * (1.0 - smoothstep(4.8, 5.6, q))
   if hall: get_viewport().disable_3d = hall.modulate.a > 0.98
@@ -1334,6 +1340,7 @@ func end_cinematic():
  cine_len = 5.8
  cine_dist = 1.9
  cine_mode = ""
+ cine_pre = 0.0
  g.heading = 0.0
  g.shake = 0.0
  g.night_override = -1.0
@@ -1374,6 +1381,14 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
   for j in 3: ui.block(words, 600 + j * 82, 548, 76, 9, Color(sim.hazards.SHADES[j], 1.0 if j <= grade else 0.2))
   ui.txt(words, sim.hazards.grade_name(sub, grade), 420, 510, 600, 34, 24, Color(sim.hazards.SHADES[grade]), true, 1)
  if kind == "disaster":
+  var low = GradientTexture2D.new()
+  low.fill_to = Vector2(0, 1)
+  low.gradient = Gradient.new()
+  low.gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.01, 0.02, 0.02, 0.86)])
+  var ground = ui.put(cine.get_node("Words"), TextureRect.new(), 0, 430, 1440, 380)
+  ground.texture = low
+  ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  cine.get_node("Words").move_child(ground, 0)
   cine_len = g.calamity.length(sub) - 0.6
   # The camera needs a moment to arrive before the show begins.
   if staged:
@@ -1403,7 +1418,7 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
   hammer = 0.8
  g.focus(at)
  g.glide = 4.0
- var tint = {"disaster": {"Eruption": Color(0.6, 0.15, 0.02, 0.22), "Wildfire": Color(0.6, 0.2, 0.02, 0.2), "Flood": Color(0.05, 0.2, 0.4, 0.22), "Tsunami": Color(0.05, 0.25, 0.45, 0.22), "Hurricane": Color(0.1, 0.12, 0.18, 0.3), "Blizzard": Color(0.8, 0.85, 0.95, 0.25), "Drought": Color(0.55, 0.4, 0.1, 0.2), "Earthquake": Color(0.3, 0.22, 0.12, 0.12), "Tornado": Color(0.12, 0.14, 0.16, 0.22), "Meteorite": Color(0.35, 0.15, 0.03, 0.12), "Sandstorm": Color(0.5, 0.33, 0.12, 0.2), "Locusts": Color(0.3, 0.28, 0.08, 0.14), "Avalanche": Color(0.6, 0.68, 0.78, 0.12), "Plague": Color(0.24, 0.28, 0.08, 0.26)}.get(sub, Color(0, 0, 0, 0.2)),
+ var tint = {"disaster": {"Eruption": Color(0.6, 0.15, 0.02, 0.22), "Wildfire": Color(0.6, 0.2, 0.02, 0.2), "Flood": Color(0.05, 0.2, 0.4, 0.22), "Tsunami": Color(0.05, 0.25, 0.45, 0.22), "Hurricane": Color(0.1, 0.12, 0.18, 0.3), "Blizzard": Color(0.8, 0.85, 0.95, 0.25), "Drought": Color(0.55, 0.4, 0.1, 0.2), "Earthquake": Color(0.3, 0.22, 0.12, 0.12), "Tornado": Color(0.12, 0.14, 0.16, 0.22), "Meteorite": Color(0.35, 0.15, 0.03, 0.12), "Sandstorm": Color(0.5, 0.33, 0.12, 0.2), "Locusts": Color(0.24, 0.19, 0.1, 0.12), "Avalanche": Color(0.6, 0.68, 0.78, 0.12), "Plague": Color(0.16, 0.13, 0.12, 0.26)}.get(sub, Color(0, 0, 0, 0.2)),
   "person": Color(0.95, 0.75, 0.35, 0.12), "wonder": Color(1, 0.85, 0.55, 0.06), "natural": Color(0.4, 0.7, 0.9, 0.06), "work": Color(0.02, 0.03, 0.06, 0.62), "nuke": Color(0.5, 0.18, 0.04, 0.14), "eclipse": Color(0, 0, 0, 0)}
  var c = tint[kind]
  var rect = ColorRect.new()
@@ -1428,34 +1443,108 @@ func peace_news():
 
 const WAR_LINES = ["Words have failed us. Let iron speak.", "Your borders end where my army begins.", "Bar your gates. We are already marching.", "I came to talk once. I will not come to talk again."]
 var war_hold = 0.0
+var meet_due = 0.0
 var court_wish = "Angry"
-## The ruler who has declared war appears in their own court to say so.
-func war_scene(id, peace = false):
+## Seconds given to the land and the two banners before a ruler appears.
+const PRELUDE = 4.2
+var cine_pre = 0.0
+const MEET_LINES = ["We saw your smoke from the hills. Sit, and tell me who you are.", "Strangers at my border, and no spears in their hands. A good beginning.", "Every road ends at someone's door. Today it ended at mine.", "My people say you count the same stars. Then we have something to talk about."]
+
+## Peoples this player has met since they were last introduced. Whoever was known before introductions were kept needs none.
+func meet_news():
+ if sim == null or not sim.p or sim.p.get("space_only", false): return []
+ var known = sim.players.filter(func(f): return f.id != sim.p.id and not f.has("dormant") and sim.towns(f.id) and sim.met(sim.p, f)).map(func(f): return f.id)
+ if not sim.p.has("hailed"):
+  sim.p.hailed = known
+  return []
+ var fresh = known.filter(func(id): return id not in sim.p.hailed)
+ sim.p.hailed.append_array(fresh)
+ # On a map that hides nothing everyone is met at once, and two introductions are enough.
+ if fresh.size() > 2: toast("You also know of " + ", ".join(fresh.slice(2).map(func(id): return sim.label(id))))
+ return fresh.slice(0, 2).map(func(id): return ["meet", id, "", "", "", ""])
+
+## The ruler who has declared war, sworn peace or been met for the first time appears in their own court to say so.
+## A first meeting is the leader screen itself, and goes on into talking with them. A war opens on the land, with the arms
+## of both peoples over it.
+func war_scene(id, what = "war"):
+ var peace = what == "peace"
+ var meet = what == "meet"
+ var yours = what == "attack"
  var row = sim.CIVS[sim.players[id].civ]
- var line = "%s makes peace with you" % row[0] if peace else "%s declares war on you" % row[0]
+ var line = {"peace": "%s makes peace with you", "meet": "You have met the people of %s", "attack": "You are at war with %s"}.get(what, "%s declares war on you") % row[0]
  if calm:
   toast(row[1] + "   ·   " + line)
-  sfx("trade" if peace else "battle")
+  sfx("trade" if peace or meet else "battle")
   return
  partner = id
- cinematic(row[1], line, "trade" if peace else "battle")
+ cinematic(row[1], line, "trade" if peace else ("discover" if meet else "battle"))
  cine_mode = "war"
- court_wish = "Pleased" if peace else "Angry"
- cine_len = 9.0
+ court_wish = "Pleased" if peace or meet else "Angry"
+ cine_len = 9.0 if peace or meet else 9.0 + PRELUDE
+ cine_pre = 0.0 if peace or meet else PRELUDE
  war_hold = 0.0
  court = null
  var words = cine.get_node("Words")
- var said = Stages.line(row[6], court_wish) if Stages.has(row[6]) else ("Let the fields grow over it." if peace else WAR_LINES[id % WAR_LINES.size()])
+ var said = Stages.line(row[6], "greet" if meet else court_wish) if Stages.has(row[6]) else (MEET_LINES[id % MEET_LINES.size()] if meet else "Let the fields grow over it." if peace else WAR_LINES[id % WAR_LINES.size()])
  ui.txt(words, "“" + said + "”", 120, 684, 1200, 40, 21, ui.TEXT, false, 1)
  stage_view(cine, 1440, 810, row[6], Color(row[7]))
  cine.move_child(stage_host, 0)
  var low = GradientTexture2D.new()
  low.fill_to = Vector2(0, 1)
  low.gradient = Gradient.new()
- low.gradient.colors = PackedColorArray([Color(0.1, 0.08, 0.02, 0.05), Color(0.02, 0.05, 0.05, 0.94)] if peace else [Color(0.25, 0.02, 0.01, 0.12), Color(0.06, 0.01, 0.01, 0.94)])
+ low.gradient.colors = PackedColorArray([Color(0.1, 0.08, 0.02, 0.05), Color(0.02, 0.05, 0.05, 0.94)] if peace or meet else [Color(0.25, 0.02, 0.01, 0.12), Color(0.06, 0.01, 0.01, 0.94)])
  var shade = ui.put(cine, TextureRect.new(), 0, 430, 1440, 380)
  shade.texture = low
  cine.move_child(shade, 1)
+ if peace or meet: return
+ stage_host.modulate.a = 0.0
+ shade.modulate.a = 0.35
+ shade.name = "Shade"
+ prelude(id)
+
+## Two banners over the country where it happens: theirs, and yours.
+func prelude(id):
+ var f = sim.players[id]
+ var spots = sim.towns(id).filter(func(c): return c.at in sim.p.seen)
+ var at = spots[0].at if spots else home()
+ # A war opens where their troops stand nearest to home, when any are in sight.
+ var hosts = sim.troops(id).filter(func(u): return u.at in sim.p.vision and sim.UNITS[u.kind][2] > 0)
+ if hosts and home() >= 0:
+  hosts.sort_custom(func(a, b): return sim.world.near(a.at, home()) < sim.world.near(b.at, home()))
+  at = hosts[0].at
+ if at >= 0: g.focus(at)
+ g.glide = 3.0
+ var tint = ui.block(cine, 0, 0, 1440, 810, Color(0.22, 0.01, 0.0, 0.5))
+ tint.name = "Dusk"
+ cine.move_child(tint, 0)
+ var board = Control.new()
+ board.name = "Prelude"
+ board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ board.modulate.a = 0.0
+ cine.add_child(board)
+ # A band of shade keeps the arms and the words clear of snow and cloud.
+ var dim = GradientTexture2D.new()
+ dim.fill = GradientTexture2D.FILL_RADIAL
+ dim.fill_from = Vector2(0.5, 0.5)
+ dim.fill_to = Vector2(1.0, 0.5)
+ dim.gradient = Gradient.new()
+ dim.gradient.colors = PackedColorArray([Color(0.08, 0.0, 0.0, 0.88), Color(0, 0, 0, 0)])
+ var band = ui.put(board, TextureRect.new(), 60, 90, 1320, 470)
+ band.texture = dim
+ band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var two = [sim.p, f]
+ for j in 2:
+  var row = sim.CIVS[two[j].civ]
+  var hold = Control.new()
+  hold.name = "Arms%d" % j
+  hold.set_meta("side", -1.0 if j == 0 else 1.0)
+  board.add_child(hold)
+  var x = 470 if j == 0 else 860
+  ui.badge(hold, "../civilizations/" + row[6], sim.hue(two[j]), sim.Heraldry.second(sim, two[j].id), x, 300, 110)
+  ui.txt(hold, row[0], x - 95, 420, 300, 34, 24, ui.PALE, true, 1)
+ ui.txt(board, "War", 420, 186, 600, 70, 50, Color("ff8a6a"), true, 1)
+ ui.txt(board, "against", 670, 338, 100, 34, 22, ui.GOLD, false, 1)
 
 ## Put the ruler's court away before the scene that borrowed it is freed.
 func leave_war():
@@ -1469,10 +1558,25 @@ func scene_step():
  var f = clamp(cine_t / cine_len, 0.0, 1.0)
  match cine_mode:
   "war":
+   if cine_pre > 0.0:
+    # First the land and the banners, then the hall fades in over them.
+    var into = smoothstep(cine_pre - 0.7, cine_pre + 0.3, cine_t)
+    var board = cine.get_node_or_null("Prelude")
+    if board:
+     board.modulate.a = smoothstep(0.5, 1.2, cine_t) * (1.0 - into)
+     for j in 2:
+      var hold = board.get_node("Arms%d" % j)
+      hold.position.x = hold.get_meta("side") * 260.0 * (1.0 - smoothstep(0.4, 1.7, cine_t))
+    if is_instance_valid(stage_host): stage_host.modulate.a = into
+    if cine.has_node("Shade"): cine.get_node("Shade").modulate.a = lerpf(0.35, 1.0, into)
+    if cine.has_node("Dusk"): cine.get_node("Dusk").modulate.a = smoothstep(0.0, 1.0, cine_t) * (1.0 - into)
+    g.distance = lerpf(cine_keep, 3.4, smoothstep(0.0, 2.2, cine_t))
+    g.tilt_override = lerpf(0.75, 1.05, smoothstep(0.0, cine_pre, cine_t))
+    g.heading = lerpf(-0.3, 0.2, smoothstep(0.0, cine_pre, cine_t))
    # A court that is still loading holds the scene until its ruler has arrived.
    if not is_instance_valid(court) and war_hold < 25.0:
     war_hold += get_process_delta_time()
-    cine_t = minf(cine_t, 1.8)
+    cine_t = minf(cine_t, maxf(1.8, cine_pre - 0.8))
    elif is_instance_valid(court) and court_mood == "": court_mood = court_wish
   "wonder":
    # Days rush past while it goes up, then the camera circles the finished work from dawn, through noon and dusk, to dawn.
@@ -2310,7 +2414,7 @@ func next_turn():
  else: sfx("turn")
  if before < sim.p.people.size() and sim.humans == 1 and not sim.arrivals: toast(sim.p.people.back() + " joins you   ·   Great people")
  if sim.humans == 1:
-  if sim.p.id == who_before: queue = war_news() + queue
+  if sim.p.id == who_before: queue = war_news() + queue + meet_news()
   var callers = sim.asks(sim.p.id).filter(func(o): return o not in asked_before)
   if callers: toast("%s seeks an audience" % sim.label(callers[0].from))
  sim.save_game()
@@ -2406,10 +2510,13 @@ func play_scenes(queue):
   return
  var s0 = queue.pop_front()
  if s0.size() > 6: staged = s0[6]
- if s0[0] in ["war", "peace"]: war_scene(s0[1], s0[0] == "peace")
+ if s0[0] in ["war", "peace", "meet", "attack"]: war_scene(s0[1], s0[0])
  elif s0[0] == "megawork": megawork_scene(s0[1], s0[2])
  else: scene(s0[0], s0[1], s0[2], s0[3], s0[4], s0[5])
- if queue.is_empty(): return
+ if queue.is_empty():
+  # Whoever was met last stays to talk.
+  if s0[0] == "meet" and cine: cine_then = audience_for.bind(s0[1])
+  return
  if cine: cine_then = func(): play_scenes(queue)
  else: play_scenes(queue)
 
@@ -5955,7 +6062,7 @@ func _net_state(bytes, seat, yours):
  modal = "" if yours else "Remote"
  if yours: toast("Your turn")
  rebuild()
- if yours: play_scenes(war_news() + peace_news())
+ if yours: play_scenes(war_news() + peace_news() + meet_news())
 
 ## Host: an online player finished their turn. Take their state and carry the game on.
 func _net_returned(bytes, seat):
@@ -6443,6 +6550,10 @@ func negotiate(k):
  elif who == "" and not msg and k in ["Offer gift", "Exchange maps", "Declare war", "Become suzerain"]:
   var said = Minor.says(self, sim.posts[partner - sim.players.size()], 1 if mood == "Pleased" else 2)
   if said: response = said
+ if k == "Declare war" and not msg and who and sim.humans == 1 and not calm:
+  close()
+  play_scenes([["attack", partner, "", "", "", ""]])
+  return
  sfx("battle" if k == "Declare war" else "trade")
  update_map(true)
  court_says(mood)
@@ -6702,6 +6813,7 @@ func dbg_hide():
  sim.refresh_vision(sim.p)
 func dbg_meet():
  for c in sim.cities: sim.see(sim.p, c.at, 1)
+ meet_news()
 func dbg_mega(c):
  if not c: return
  c.pop = 40
@@ -7012,7 +7124,7 @@ func ready_turn():
    open("Proposal")
    return
  close()
- play_scenes(war_news() + peace_news())
+ play_scenes(war_news() + peace_news() + meet_news())
 
 func proposal():
  var d = frame("Envoy from " + sim.label(treaty.from), 734, 365)
