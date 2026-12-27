@@ -530,8 +530,7 @@ func setup_civilization(d):
   var taken = seats.find(i)
   var tip = "Swap civilizations with seat %d" % (taken + 1) if taken >= 0 and i != index else civ[1]
   var b = ui.btn(list, "", 0, 42 * at, 462, 39, select_civ.bind(i), 3 if i == index else 0, tip)
-  var tint = Color(civ[7])
-  ui.icon(b, "../civilizations/" + civ[6], 12, 5, 29, tint)
+  ui.badge(b, "../civilizations/" + civ[6], Color(hues_of(i)[0]), Color(hues_of(i)[1]), 12, 4, 31)
   ui.txt(b, civ[0], 54, 1, 148, 36, 18, ui.PALE if i == index else ui.TEXT, true)
   ui.txt(b, civ[1], 205, 1, 205, 36, 17, ui.TEXT if i == index else ui.MUTED)
   if i == index:
@@ -543,7 +542,7 @@ func setup_civilization(d):
    ui.alert(b, 400, 19)
    b.tooltip_text = tip + "\n" + clash_text(rivals)
  var row = sim.CIVS[index]
- var accent = Color(row[7])
+ var accent = Color(hues_of(index)[0])
  var card = ui.panel(d, 524, 154, 588, 501, Color("164447"), ui.LINE)
  var portrait = ui.put(card, Control.new(), 2, 2, 584, 176)
  portrait.clip_contents = true
@@ -555,7 +554,7 @@ func setup_civilization(d):
  grad.gradient.colors = PackedColorArray([Color("17595dd8"), Color("17595d00")])
  var veil = ui.put(portrait, TextureRect.new(), 0, 0, 584, 176)
  veil.texture = grad
- ui.icon(portrait, "../civilizations/" + row[6], 22, 14, 50, accent)
+ ui.badge(portrait, "../civilizations/" + row[6], accent, Color(hues_of(index)[1]), 22, 14, 56)
  ui.txt(portrait, row[0], 22, 74, 280, 44, 30, ui.PALE, true)
  ui.txt(portrait, row[1], 23, 117, 270, 32, 22, Color.WHITE)
  ui.block(card, 2, 178, 584, 2, accent)
@@ -592,7 +591,54 @@ func signature(parent, row, j, x, y, size):
  pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
  pic.texture = load("res://art/signature/%s_%s.webp" % [row[6].to_lower(), ["unit", "seat"][j]])
 
+## Take a people out of the coming campaign, or bring in one more. The first seat is your own and stays.
+func remove_seat(i):
+ if i <= 0 or i >= seats.size() or seats.size() <= 2: return
+ for line in [seats, controllers, characters]: line.remove_at(i)
+ tinting = -1
+ editing_seat = 0
+ rebuild()
+
+## The colours chosen for a civilization, by its number: [first, second]. Without a choice it wears its own.
+var hues = {}
+## The seat whose colours are being chosen, or -1.
+var tinting = -1
+func hues_of(k): return hues.get(k, [sim.CIVS[k][7], Arms.SECOND[k % Arms.SECOND.size()]])
+func tint_seat(i):
+ tinting = -1 if tinting == i else i
+ rebuild()
+func paint(k, j, c):
+ var two = hues_of(k).duplicate()
+ two[j] = c
+ hues[k] = two
+ rebuild()
+func plain(k):
+ hues.erase(k)
+ rebuild()
+
+func paint_box(d):
+ var k = seats[tinting]
+ var row = sim.CIVS[k]
+ var two = hues_of(k)
+ var box = ui.panel(d, 232, 262, 560, 334, Color("0f3336fa"), ui.GOLD, 6)
+ box.name = "Colors"
+ ui.badge(box, "../civilizations/" + row[6], Color(two[0]), Color(two[1]), 22, 18, 64)
+ ui.txt(box, row[0], 100, 18, 260, 34, 22, ui.PALE, true)
+ ui.txt(box, "%s wears these on borders, badges and crests" % row[1], 100, 50, 440, 24, 14, ui.MUTED)
+ for j in 2:
+  var y = 98 + j * 92
+  ui.txt(box, ["First color", "Second color"][j], 22, y, 200, 24, 15, ui.GOLD, true)
+  ui.txt(box, ["the crest, the line of the border", "behind the crest, beside the line"][j], 160, y, 380, 24, 13, ui.MUTED)
+  for n in Arms.SWATCHES.size():
+   var c = Arms.SWATCHES[n]
+   var b = ui.btn(box, "", 22 + (n % 13) * 40, y + 27 + int(n / 13) * 29, 36, 25, paint.bind(k, j, c), 0, "#" + c)
+   var on = c == two[j]
+   for style in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(style, ui.box(Color(c), ui.PALE if on or style != "normal" else Color(0, 0, 0, 0.5), 4, 3 if on else (2 if style != "normal" else 1)))
+ ui.btn(box, "Its own colors", 22, 286, 170, 36, plain.bind(k) if hues.has(k) else Callable(), 0, "Back to the colors this people always had", 15)
+ ui.btn(box, "Done", 418, 286, 120, 36, tint_seat.bind(tinting), 1, "", 16)
+
 func set_count(n):
+ tinting = -1
  var spare = range(sim.CIVS.size()).filter(func(k): return k not in seats)
  while seats.size() < n:
   seats.append(spare.pop_front())
@@ -634,17 +680,19 @@ func setup_players(d):
  ui.txt(d, "or choose for each ruler below", 466, 216, 366, 34, 15, ui.MUTED)
  var two = seats.size() > 6
  var step = 98 if two else 64
- var body = ui.scroll(d, 42, 264, 934, 338, step * (ceili(seats.size() / 2.0) if two else seats.size()))
+ var places = seats.size() + int(seats.size() < most)
+ var body = ui.scroll(d, 42, 264, 934, 338, step * (ceili(places / 2.0) if two else places))
  for i in seats.size():
   var row = sim.CIVS[seats[i]]
   var w = 452 if two else 910
-  var b = ui.panel(body, (i % 2) * 458 if two else 0, step * (int(i / 2.0) if two else i), w, step - 6, ui.BLUE, Color(row[7]) if controllers[i] == "Human" else ui.LINE)
-  ui.icon(b, "../civilizations/" + row[6], 10, 14, 30, Color(row[7]))
-  ui.txt(b, row[0], 50, 5, 190, 28, 18, ui.PALE, true)
-  ui.txt(b, row[1], 50, 30, 190, 22, 14, ui.MUTED)
+  var b = ui.panel(body, (i % 2) * 458 if two else 0, step * (int(i / 2.0) if two else i), w, step - 6, ui.BLUE, Color(hues_of(seats[i])[0]) if controllers[i] == "Human" else ui.LINE)
+  var worn = hues_of(seats[i])
+  ui.arms(b, "../civilizations/" + row[6], Color(worn[0]), Color(worn[1]), 7, 9, 38, 38, tint_seat.bind(i), "Choose the two colors of %s" % row[0])
+  ui.fit(ui.txt(b, row[0], 53, 5, 156, 28, 18, ui.PALE, true), 156)
+  ui.fit(ui.txt(b, row[1], 53, 30, 156, 22, 14, ui.MUTED), 156)
   var rivals = clashes(seats[i])
   if rivals:
-   ui.alert(b, 40, 14)
+   ui.alert(b, 44, 12)
    b.tooltip_text = clash_text(rivals)
   if not two: ui.fit(ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 220, 28, 14, ui.TEXT), 220)
   if controllers[i] == "AI":
@@ -652,12 +700,17 @@ func setup_players(d):
    var names = kinds.map(func(k): return "Historic: " + born[0] if k == "Historic" else k)
    var tips = kinds.map(func(k): return "%s. Admires %s" % [Sim.Temperament.KINDS[born[0]][7], Sim.Temperament.VALUES[born[1]][0]] if k == "Historic" else ("Settled when the campaign begins" if k == "Random" else Sim.Temperament.KINDS[k][7]))
    var now = maxi(0, kinds.find(characters[i]))
-   ui.choose(b, 50 if two else 478, 55 if two else 10, w - 60 if two else 214, 32 if two else 38, names, now, func(j): characters[i] = kinds[j]; rebuild.call_deferred(), tips[now], tips)
-  if i == 0: ui.btn(b, "Change   ›", w - 206, 10, 100, 38, edit_civ.bind(0), 0, "Choose your own civilization. " + row[3], 14)
+   ui.choose(b, 50 if two else 478, 55 if two else 10, w - 60 if two else 186, 32 if two else 38, names, now, func(j): characters[i] = kinds[j]; rebuild.call_deferred(), tips[now], tips)
+  if i == 0: ui.btn(b, "Change   ›", w - 240, 10, 98, 38, edit_civ.bind(0), 0, "Choose your own civilization. " + row[3], 14)
   else:
-   var pick = ui.choose(b, w - 206, 10, 100, 38, civ_order().map(func(k): return "%s   ·   %s%s" % [sim.CIVS[k][0], sim.CIVS[k][1], "   ·   seat %d" % (seats.find(k) + 1) if k in seats else ""]), civ_order().find(seats[i]), func(j): seat_civ.call_deferred(i, civ_order()[j]), "Choose this seat’s civilization. One already in play changes seats")
+   var pick = ui.choose(b, w - 240, 10, 98, 38, civ_order().map(func(k): return "%s   ·   %s%s" % [sim.CIVS[k][0], sim.CIVS[k][1], "   ·   seat %d" % (seats.find(k) + 1) if k in seats else ""]), civ_order().find(seats[i]), func(j): seat_civ.call_deferred(i, civ_order()[j]), "Choose this seat’s civilization. One already in play changes seats")
    pick.text = "Change"
-  ui.btn(b, controllers[i], w - 100, 10, 90, 38, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer", 14)
+  ui.btn(b, controllers[i], w - 136, 10, 88, 38, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer", 14)
+  if i > 0: ui.btn(b, "×", w - 42, 10, 34, 38, remove_seat.bind(i) if seats.size() > 2 else Callable(), 5, "Take %s out of the campaign" % row[0] if seats.size() > 2 else "Two peoples are the fewest", 20)
+ if seats.size() < most:
+  var i = seats.size()
+  ui.btn(body, "+   Add a civilization", (i % 2) * 458 if two else 0, step * (int(i / 2.0) if two else i), 452 if two else 910, step - 6, set_count.bind(i + 1), 0, "One more people. Change it to any of the %d afterwards" % most, 18)
+ if tinting >= 0 and tinting < seats.size(): paint_box(d)
 
 func set_characters(how):
  for i in characters.size(): characters[i] = how
@@ -908,7 +961,7 @@ func start_campaign():
  if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
  map.resources = RICH_OPTS[riches][1]
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "resources": riches, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -1153,7 +1206,8 @@ func select(i, refresh = true):
    settle = city
    actor = null
   elif refresh and city and city.owner != sim.active and city.owner < sim.players.size():
-   toast("%s   ·   a city of %s. Speak with %s from the portraits above" % [city.name, sim.label(city.owner), sim.CIVS[sim.players[city.owner].civ][1]])
+   audience_for(city.owner)
+   return
  g.mark(i)
  if refresh:
   sfx("select")
@@ -2085,7 +2139,11 @@ func order(i):
   if actor and actor.at != origin: g.walk(actor, origin)
   elif actor and sim.halted: toast(sim.halted)
   elif actor and actor.has("path"): toast("The way is set. The unit goes on when it has the moves")
-  if let_go(): rebuild()
+  # A tile too far for this turn ends the order, whatever is left of the moves: the unit goes on by itself.
+  if actor and actor.has("path"):
+   select(-1, false)
+   rebuild()
+  elif let_go(): rebuild()
   play_scenes(natural_scenes())
   return
  actor.erase("path")
@@ -2637,24 +2695,28 @@ Nothing is being researched"], "Knowledge"])
 func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000.0)
 
 ## Every ruler you have met, as the emblem of their people in a row at the top right. A red mark means they want something.
+## Where the row of systems on the left ends.
+var row_end = 640.0
 func leader_row():
  var ids = sim.players.filter(func(f): return f.id != sim.active and not f.has("dormant") and sim.towns(f.id) and sim.met(sim.p, f)).map(func(f): return f.id)
  # Peoples of other stars stand in the same row once you have met them.
  for name in sim.Starfolk.ours(sim, "stellar"): if sim.Starfolk.row(sim, name).kind == "empire" and sim.Starfolk.known(sim, sim.p, name): ids.append(sim.Starfolk.id_of(sim, name))
  if ids.is_empty(): return
- var px = clampf(546.0 / ids.size() - 5.0, 24.0, 42.0)
- var x = 1422 - ids.size() * (px + 5) + 5
+ # As large as the squares of the systems across from them, unless there are more than the row holds.
+ var px = clampf((1422.0 - row_end - 16.0) / ids.size() - 4.0, 24.0, 48.0)
+ var high = px - 2.0
+ var x = 1422 - ids.size() * (px + 4) + 4
  for id in ids:
   var far = sim.Starfolk.called(sim, id)
   var e = sim.Starfolk.row(sim, far) if far else null
   var row = [far, e.leader, "", "", "", "", "", e.color] if e else sim.CIVS[sim.players[id].civ]
   var state = ("At war" if sim.Starfolk.at_war(sim, sim.p, far) else "Met") if e else treaty_with(id, sim.players[id].get("overlord", -1) == sim.p.id)
-  var b = ui.btn(hud, "", x, 62, px, px, audience_for.bind(id), 0, "%s of %s   ·   %s%s" % [row[1], row[0], state, "" if e else "   ·   relations %+d" % sim.p.opinion[id]])
+  var main = Color(row[7]) if e else Arms.main(sim, id)
+  var b = ui.arms(hud, "Star" if e else "../civilizations/" + row[6], main, Color(row[7]).darkened(0.65) if e else Arms.second(sim, id), x, 61, px, high, audience_for.bind(id), "%s of %s   ·   %s%s" % [row[1], row[0], state, "" if e else "   ·   relations %+d" % sim.p.opinion[id]])
   b.name = "Ruler%d" % id
-  ui.icon(b, "Star" if e else "../civilizations/" + row[6], 5, 3, px - 10, Color(row[7]))
-  ui.block(b, 2, px - 5, px - 4, 3, Color("e2574c") if state == "At war" else (Color("67d87a") if state == "Allied" else Color(row[7])))
+  if state in ["At war", "Allied"]: ui.block(b, 5, high - 5, px - 10, 3, Color("e2574c") if state == "At war" else Color("67d87a"))
   if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(hud, x + px - 3, 65)
-  x += px + 5
+  x += px + 4
 
 func turn_dock(todo, label):
  var hint = "Space or Enter" + ("   ·   Shift+Enter ends the turn now" if todo else "")
@@ -2673,10 +2735,9 @@ func toggle_views():
 func top_bar():
  var p = sim.p
  var bar = ui.panel(hud, 0, 0, 1440, 54, ui.INK, ui.LINE, 0)
- var self_btn = ui.btn(bar, "", 6, 4, 48, 46, open.bind("Self"), 0, "%s   ·   %s Age   ·   your leader and civilization" % [sim.label(p.id), sim.AGES[p.age]])
- ui.icon(self_btn, "../civilizations/" + sim.CIVS[p.civ][6], 6, 5, 36, Color(sim.CIVS[p.civ][7]))
+ ui.arms(bar, "../civilizations/" + sim.CIVS[p.civ][6], Arms.main(sim, p.id), Arms.second(sim, p.id), 6, 4, 48, 46, open.bind("Self"), "%s   ·   %s Age   ·   your leader and civilization" % [sim.label(p.id), sim.AGES[p.age]])
  ui.fit(ui.txt(bar, sim.CIVS[p.civ][1], 62, 5, 142, 24, 17, ui.PALE, true), 142)
- ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, Color(sim.CIVS[p.civ][7])), 142)
+ ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, sim.hue(p)), 142)
  ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
  if mode in ["solar", "galaxy", "cosmos", "surface"] and "Space" not in shown: shown.append("Space")
@@ -2691,6 +2752,7 @@ func top_bar():
   var kept = p.people.size() if k == "Legends" else 0
   if kept: ui.txt(hud, str(kept), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
   x += 52
+ row_end = x
  realm_bar(bar)
  # A fine line parts the stockpile from the date.
  ui.block(bar, 1104, 11, 1, 32, Color(ui.LINE, 0.8))
@@ -3580,6 +3642,8 @@ func knowledge():
  canvas.position = tree_pan
  canvas.draw.connect(func(): draw_links(canvas, p))
  tree_cards = {}
+ var road = lore.itinerary(p)
+ tree_road = road
  tree_hover = ""
  tree_touches.clear()
  tree_pinching = false
@@ -3623,6 +3687,12 @@ func knowledge():
    ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
   else: ui.txt(card, name, side * 0.5 - 90, side + 2, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("a3c4bf"), "future": Color("84afaa")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   var rim = Color("8cdbdf") if going else (ui.GOLD if name == p.target and not known else edge)
+  # Its place in the queue, on the corner of the square. What was asked for itself is in gold.
+  if name in road:
+   var aim = name in p.get("ahead", [])
+   var tag = ui.panel(card, side - 14, -11, 28, 24, ui.GOLD if aim else Color("1d585b"), ui.PALE if aim else ui.SEA, 12)
+   tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+   ui.txt(tag, str(road.find(name) + 1), 0, 0, 28, 24, 13, ui.DARK if aim else ui.PALE, false, 1)
   tree_cards[name] = [card, known, st[1], fill, rim, 4 if going else (3 if name == p.target else (2 if known or look == "ready" else 1)), going]
   trim_card(name)
  # The outline under the pointer lies exactly on the edge of the square.
@@ -3634,9 +3704,18 @@ func knowledge():
   var shut = lane[0] - 2 >= lore.unfinished(p)
   var have = lore.tally(p, lane[0] - 2 if shut else lane[0])
   var words = "%s   ·   %s" % [sim.AGES[lane[0]].to_upper(), "OPENS AFTER THE %s AGE, %d OF %d" % [sim.AGES[lane[0] - 2].to_upper(), have[0], have[1]] if shut else "%d OF %d" % have]
-  var head = ui.block(strip, 0, 0, 10, TREE_HEAD, Color("dfba79") if lane[0] == p.age else (Color("2a2f33") if shut else Color("123b41")))
+  var head = ui.block(strip, 0, 24, 10, TREE_HEAD - 24, Color("dfba79") if lane[0] == p.age else (Color("2a2f33") if shut else Color("123b41")))
   head.clip_contents = true
   tree_heads.append([head, lane, ui.txt(head, words, 0, 3, 10, 20, 12, ui.DARK if lane[0] == p.age else (Color("9fb0ae") if shut else ui.GOLD), true, 1), sim.AGES[lane[0]].to_upper(), words])
+ # Above the ages stand the eras, each in a colour of its own.
+ for e in sim.ERAS.size():
+  var mine = tree_map.lanes.filter(func(l): return sim.era_of(l[0]) == e)
+  if mine.is_empty(): continue
+  var span_ = [0, mine[0][1], mine[-1][1] + mine[-1][2] - mine[0][1]]
+  var head = ui.block(strip, 0, 0, 10, 22, ERA_INK[e])
+  head.clip_contents = true
+  var label = ui.txt(head, sim.ERAS[e][0].to_upper() + " ERA", 0, 0, 10, 22, 14, Color("10201f"), true, 1)
+  tree_heads.append([head, span_, label, sim.ERAS[e][0].to_upper(), sim.ERAS[e][0].to_upper() + " ERA"])
  place_heads()
  view.gui_input.connect(tree_input.bind(view))
  view.mouse_exited.connect(func(): tree_focus(""))
@@ -3646,8 +3725,11 @@ func knowledge():
  show_detail(tree_sel)
 
 ## How tall the window on the tree is, and the size at which the tree opens.
-const TREE_TALL = 602.0
-const TREE_HEAD = 26.0
+const TREE_TALL = 578.0
+const TREE_HEAD = 50.0
+## Stone, bronze, parchment, steam and starlight.
+const ERA_INK = [Color("b3a58c"), Color("d79a4e"), Color("8fae6a"), Color("6fa6c9"), Color("a48be0")]
+var tree_road = []
 const TREE_ZOOM = 0.66
 
 func find_tech(name):
@@ -3807,9 +3889,18 @@ func draw_links(canvas, p):
  if canvas != tree_canvas: return
  var focus = tree_hover if tree_hover else tree_sel
  for lane in tree_map.lanes:
-  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450") if lane[0] == p.age else Color("1c525a30" if lane[0] % 2 else "0c2c3430"))
-  # The boundary between one age and the next.
-  if lane[1] > 0: canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.55), 2.0)
+  var era = sim.era_of(lane[0])
+  canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color(ERA_INK[era], 0.13 if lane[0] % 2 else 0.085))
+  if lane[0] == p.age: canvas.draw_rect(Rect2(lane[1], 0, lane[2], tree_map.size.y), Color("2f7f8450"))
+  if lane[1] <= 0: continue
+  # A thin line between two ages, and a wide band with an edge in both colours between two eras.
+  var fresh = era != sim.era_of(lane[0] - 1)
+  if not fresh:
+   canvas.draw_line(Vector2(lane[1], 0), Vector2(lane[1], tree_map.size.y), Color(ui.GOLD, 0.4), 2.0)
+   continue
+  canvas.draw_rect(Rect2(lane[1] - 13, 0, 26, tree_map.size.y), Color("06161a"))
+  canvas.draw_rect(Rect2(lane[1] - 13, 0, 7, tree_map.size.y), Color(ERA_INK[era - 1], 0.9))
+  canvas.draw_rect(Rect2(lane[1] + 6, 0, 7, tree_map.size.y), Color(ERA_INK[era], 0.9))
  # The whole way that leads to the chosen card goes on top. The cards of its other requirements get a frame.
  var way = {}
  var step = focus
@@ -3824,7 +3915,7 @@ func draw_links(canvas, p):
     if not first:
      if name == focus: canvas.draw_style_box(ui.box(Color.TRANSPARENT, ui.PALE, 9, 2), Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
      continue
-    var col = ui.PALE if lit else (ui.GOLD if name in p.tech else (ui.SEA if src in p.tech else Color("649f9f")))
+    var col = ui.PALE if lit else (ui.GOLD if name in p.tech or name in tree_road else (ui.SEA if src in p.tech else Color("649f9f")))
     if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
     canvas.draw_polyline(tree_map.paths[name], col, 3.0 if lit else 2.0, true)
 
@@ -3911,12 +4002,32 @@ func tech_detail(d, ctx, name = ""):
   ui.txt(body,"Lasting  +%d%s%s"%[effect[1],"" if effect[0]=="cult" else " ",names.get(effect[0],effect[0])],6,row,268,36,14,ui.PALE,false,0,true)
   row += 40
  body.custom_minimum_size = Vector2(264, row + 8)
- if not known and st[1]:
+ if not known and not (st[0] or going):
+  # Out of reach today, yet it can be aimed at: everything on the way to it is researched first.
+  var road = lore.road_to(p, name)
+  if name in p.get("ahead", []): ui.btn(box, "Remove from the queue", 11, 606, 278, 38, queue_tech.bind(name), 0, "Research goes on with what is in hand")
+  else: ui.btn(box, "Queue   ·   %d discover%s" % [road.size(), "y" if road.size() == 1 else "ies"], 11, 606, 278, 38, queue_tech.bind(name), 1, "Researches in turn:\n" + "  ›  ".join(road.slice(0, 12)) + ("  › …" if road.size() > 12 else ""))
+ elif not known:
   var goal = p.target == name
   var can = st[0] or going
   ui.btn(box, "Researching" if going and goal else ("Take it up again" if going else "Research"), 11, 606, 278, 38, learn_tech.bind(name) if can and not (going and goal) else Callable(), 1 if can else 4, "Your cities' science goes into it each turn" if can else "Its requirements are not met yet")
 
+## Put a discovery at the end of the road, or take it off again.
+func queue_tech(k):
+ if k in sim.p.get("ahead", []):
+  sim.unqueue_study(k)
+  toast(k + " is out of the queue")
+ else:
+  var msg = sim.queue_study(k)
+  if msg: return toast(msg)
+  sfx("select")
+  toast("Queued: %s   ·   first %s" % [k, sim.p.target])
+ tree_sel = k
+ decided()
+
 func learn_tech(k):
+ # What cannot be studied yet goes into the queue, with all that leads to it.
+ if not sim.lore.begun(sim.p, k) and not sim.lore.status(sim, sim.p, k, sim.lore.context(sim, sim.p))[0] and sim.lore.nodes.has(k): return queue_tech(k)
  var msg = sim.study(k)
  if msg: toast(msg); return
  sfx("select")
@@ -6768,7 +6879,7 @@ func victory():
  var d = frame("Victory" if won else "Defeat", 1300, 740)
  # How it ended.
  var head = ui.panel(d, 24, 84, 620, 84, ui.BLUE, ui.GOLD if won else ui.LINE, 6, false)
- ui.block(head, 0, 0, 5, 84, Color(sim.CIVS[sim.players[maxi(0, sim.winner) if sim.winner < sim.players.size() else 0].civ][7]))
+ ui.block(head, 0, 0, 5, 84, sim.hue(sim.players[maxi(0, sim.winner) if sim.winner < sim.players.size() else 0]))
  ui.fit(ui.txt(head, (sim.label(sim.winner) + ("" if won else " prevailed")) if sim.winner >= 0 else sim.label(sim.players[0].id) + " passed into history", 20, 6, 584, 42, 28, ui.PALE, true), 580)
  ui.txt(head, "%sTurn %d   ·   %d battles won   ·   %d great people" % [sim.ending + "   ·   " if sim.ending else "", sim.turn, sim.players[0].victories, sim.players[0].people.size()], 20, 48, 590, 26, 15, ui.GOLD)
  # Standings.
@@ -6786,7 +6897,7 @@ func victory():
   var f = order[i]
   var pop = sim.towns(f.id).reduce(func(n, c): return n + c.pop, 0)
   if f.id == sim.winner: ui.block(a, 6, i * 30, 604, 29, Color(ui.GOLD, 0.14))
-  ui.block(a, 16, i * 30 + 9, 12, 12, Color(sim.CIVS[f.civ][7]))
+  ui.block(a, 16, i * 30 + 9, 12, 12, sim.hue(f))
   var vals = [sim.label(f.id), str(sim.towns(f.id).size()), str(pop), str(f.tech.size()), "%+d%%" % sim.influence_lead(f), str(sim.wonders.values().count(f.id))]
   for j in vals.size(): ui.fit(ui.txt(a, vals[j], cols[j][1] + (20 if j == 0 else 0), i * 30, cols[j][2] - (20 if j == 0 else 0), 29, 15, ui.PALE if j == 0 else ui.TEXT, j == 0, 0 if j == 0 else 2), cols[j][2])
  # One line for each people, of whichever measure is chosen.
@@ -6812,7 +6923,7 @@ func legend_row(d, x, y, w):
  var row = maxi(1, int(w / each))
  for i in sim.players.size():
   var f = sim.players[i]
-  ui.block(d, x + i % row * each, y + int(i / float(row)) * 26 + 7, 12, 12, Color(sim.CIVS[f.civ][7]))
+  ui.block(d, x + i % row * each, y + int(i / float(row)) * 26 + 7, 12, 12, sim.hue(f))
   ui.fit(ui.txt(d, sim.label(f.id), x + 20 + i % row * each, y + int(i / float(row)) * 26, each - 26, 26, 14, ui.TEXT), each - 28)
 
 func replay_in(d, x, y, w, h):
@@ -6855,7 +6966,7 @@ func graph(d, x, y, w, h):
     if v >= 0.0: line.append(Vector2(area.position.x + k * area.size.x / (hist.size() - 1), area.end.y - v / most * area.size.y))
    if line.size() > 1:
     found = true
-    chart.draw_polyline(line, Color(sim.CIVS[sim.players[i].civ][7]).darkened(0.3 if ui.pale() else 0.0), 2.0, true)
+    chart.draw_polyline(line, sim.hue(sim.players[i]).darkened(0.3 if ui.pale() else 0.0), 2.0, true)
   if not found: chart.draw_string(ui.BODY, Vector2(area.position.x + 12, h / 2.0), "This game was begun before this was recorded", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ui.word(ui.MUTED))
   if found and spot[0] >= area.position.x and spot[0] <= area.end.x:
    var k = clampi(roundi((spot[0] - area.position.x) / area.size.x * (hist.size() - 1)), 0, hist.size() - 1)
@@ -6868,7 +6979,7 @@ func graph(d, x, y, w, h):
    chart.draw_rect(Rect2(left, 4, 170, tall), Color(ui.INK, 0.94))
    chart.draw_string(ui.BODY, Vector2(left + 8, 18), "Turn %d" % hist[k][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ui.GOLD)
    for n in rows.size():
-    chart.draw_rect(Rect2(left + 8, 27 + n * 17, 8, 8), Color(sim.CIVS[sim.players[rows[n]].civ][7]))
+    chart.draw_rect(Rect2(left + 8, 27 + n * 17, 8, 8), sim.hue(sim.players[rows[n]]))
     chart.draw_string(ui.BODY, Vector2(left + 22, 35 + n * 17), sim.label(rows[n]).left(16), HORIZONTAL_ALIGNMENT_LEFT, 96, 12, ui.TEXT)
     chart.draw_string(ui.BODY, Vector2(left + 110, 35 + n * 17), big(roundi(read.call(k, rows[n]))), HORIZONTAL_ALIGNMENT_RIGHT, 52, 12, ui.PALE))
 

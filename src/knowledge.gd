@@ -186,6 +186,31 @@ func unfinished(f):
 func open(f, name): return nodes[name].age - 2 < unfinished(f)
 ## The age that has to be finished before this one opens, or -1 for the first two.
 func gate_age(name): return nodes[name].age - 2 if nodes[name].age >= 2 else -1
+
+## Everything still to learn on the way to a discovery, itself last, in an order that can be followed: its requirements,
+## and all of the older ages that have to be finished before its own opens.
+func road_to(f, name, out = []):
+ if name in f.tech or name in out or not nodes.has(name): return out
+ for k in nodes[name].needs: road_to(f, k, out)
+ var gate = gate_age(name)
+ if gate >= unfinished(f): for k in order: if nodes[k].age <= gate: road_to(f, k, out)
+ if name not in out: out.append(name)
+ return out
+## The same for everything a people has queued, one after the other.
+func itinerary(f):
+ var out = []
+ for name in f.get("ahead", []): road_to(f, name, out)
+ return out
+## The next step on that road: the first that can be studied now, or else the first that only waits for its requirement.
+func next_step(sim, f):
+ var ctx = context(sim, f)
+ var wait = ""
+ for name in itinerary(f):
+  var st = status(sim, f, name, ctx)
+  if st[0]: return name
+  if st[1] and wait == "": wait = name
+ return wait
+
 ## [known, all] of an age.
 func tally(f, age):
  var all = order.filter(func(k): return nodes[k].age == age)

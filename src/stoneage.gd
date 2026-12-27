@@ -126,6 +126,23 @@ static func figures(meshes):
  meshes["Axeman"] = arm(meshes.Settler, func(st):
   rod(st, grip - Vector3(0, 0.008, 0.002), grip + Vector3(0.001, 0.022, 0.004), 0.0011, 0.0013, bark)
   stone(st, grip + Vector3(0.001, 0.0165, 0.0065), Vector3(0.0014, 0.0055, 0.0062), 0.0, 6.0, Color("7d8478"), 0.0, 0.1, 0.0))
+ # The mace of a mail-clad foot soldier, beaten out into the broad edge of a bronze axe.
+ if meshes.has("Maceman"):
+  var top = 0.0
+  for v in meshes.Maceman.surface_get_arrays(0)[0]: top = maxf(top, v.y)
+  var knob = top * 0.905
+  var mid = Vector3.ZERO
+  var many = 0
+  for v in meshes.Maceman.surface_get_arrays(0)[0]:
+   if v.y > knob:
+    mid += v
+    many += 1
+  mid /= maxi(1, many)
+  meshes["Bronze axeman"] = remake(meshes.Maceman, func(v):
+   if v.y <= knob: return v
+   var d = v - mid
+   var out = clampf(d.z / 0.0026, -1.0, 1.0)
+   return mid + Vector3(d.x * 0.22, d.y * (0.55 + 0.75 * maxf(0.0, out)), d.z * (1.0 + 1.5 * maxf(0.0, out))), func(col, v): return Color(0.8, 0.52, 0.22, col.a) if v.y > knob else col)
  meshes["Quarrier"] = arm(meshes["Huntress"] if meshes.has("Huntress") else meshes.Settler, func(st):
   rod(st, grip - Vector3(0, 0.004, 0.002), grip + Vector3(0.001, 0.014, 0.003), 0.0011, 0.0013, bark)
   stone(st, grip + Vector3(0.001, 0.0095, 0.003), Vector3(0.0035, 0.0065, 0.0035), 0.3, 9.0, Color("9a948a"), 0.0, 0.3, 0.0))

@@ -60,7 +60,7 @@ func _draw():
   if not f.has("realm"): continue
   var mine = f.id == sim.p.id
   if not mine and not (f.id in sim.p.war or sim.met(sim.p, f)): continue
-  var tone = Color(sim.CIVS[f.civ][7]).lightened(0.25)
+  var tone = sim.hue(f).lightened(0.25)
   for s in f.realm.fleet:
    if s.scale != scale: continue
    if s.has("route") and mine:

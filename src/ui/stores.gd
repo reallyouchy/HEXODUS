@@ -53,10 +53,10 @@ static func show(app, c):
    var o = sim.players[id]
    if not sim.Money.issued(o): continue
    var share = 100.0 * c.coin[id] / maxf(1.0, c.pop)
-   ui.txt(a, o.coin.sign, 4, y, 22, 24, 17, Color(sim.CIVS[o.civ][7]).lightened(0.25), true, 1)
+   ui.txt(a, o.coin.sign, 4, y, 22, 24, 17, sim.hue(o).lightened(0.25), true, 1)
    ui.txt(a, "%s of %s" % [o.coin.name, sim.label(id)], 32, y, 200, 22, 13, ui.TEXT)
    ui.txt(a, "%d%%" % roundi(share), 240, y, 66, 22, 13, ui.PALE, false, 2)
-   ui.meter(a, 32, y + 22, 274, share / 100.0, Color(sim.CIVS[o.civ][7]).lightened(0.2))
+   ui.meter(a, 32, y + 22, 274, share / 100.0, sim.hue(o).lightened(0.2))
    y += 30
 
 static func square(app, a, i, y, art, text, tip, act, on):

@@ -205,7 +205,7 @@ static func left(app, scale, place, heading, under, missions, facts, town = fals
  if them >= 0:
   var b = ui.btn(d, "", 256, 12, 42, 42, app.audience_for.bind(them), 0, "%s %s here. Talk to them" % [sim.label(them), "also live" if live else "live"])
   b.name = "Host"
-  if them < sim.players.size(): ui.icon(b, "../civilizations/" + sim.CIVS[sim.players[them].civ][6], 6, 6, 30, Color(sim.CIVS[sim.players[them].civ][7]))
+  if them < sim.players.size(): ui.icon(b, "../civilizations/" + sim.CIVS[sim.players[them].civ][6], 6, 6, 30, sim.hue(sim.players[them]))
   else: ui.icon(b, "Diplomacy", 8, 8, 26, Color(sim.Starfolk.row(sim, sim.Starfolk.called(sim, them)).color).lightened(0.3))
  ui.rule(d, 1, 66, 338)
  var n = T.people(sim, f, scale, place)
@@ -490,7 +490,7 @@ static func standing(app, a, scale, place, y):
   y += 32
   for e in works:
    var b = ui.btn(a, "", 4, y, 292, 34, func(): pass, 2, R.STRUCTURES[e[0]][6])
-   ui.icon(b, sim.Emblems.of(R.STRUCTURES[e[0]][7]), 6, 5, 24, Color(sim.CIVS[e[1].civ][7]))
+   ui.icon(b, sim.Emblems.of(R.STRUCTURES[e[0]][7]), 6, 5, 24, sim.hue(e[1]))
    ui.fit(ui.txt(b, e[0], 38, 5, 150, 24, 15, ui.PALE), 150)
    ui.txt(b, "" if e[1].id == sim.p.id else sim.label(e[1].id), 186, 6, 100, 22, 12, Color("ff8a70") if e[1].id in sim.p.war else ui.MUTED, false, 2)
    y += 37
@@ -503,7 +503,7 @@ static func standing(app, a, scale, place, y):
    var s = e[0]
    var mine = e[1].id == sim.p.id
    var b = ui.btn(a, "", 4, y, 292, 38, func(): if mine: app.pick_fleet(s.unit.uid), 3 if mine and app.fleet_sel == s.unit.uid else 0, "Take this fleet in hand" if mine else "Belongs to " + sim.label(e[1].id))
-   ui.icon(b, sim.Emblems.of(sim.title(s.unit.kind)), 6, 7, 24, Color(sim.CIVS[e[1].civ][7]))
+   ui.icon(b, sim.Emblems.of(sim.title(s.unit.kind)), 6, 7, 24, sim.hue(e[1]))
    ui.fit(ui.txt(b, sim.unit_name(s.unit), 38, 3, 160, 22, 14, ui.PALE), 160)
    ui.txt(b, "%d HP" % s.unit.hp, 206, 4, 78, 22, 12, Color("ff8a70") if e[1].id in sim.p.war else ui.MUTED, false, 2)
    ui.meter(b, 38, 28, 244, s.unit.hp * 0.01, Color("93c487"))

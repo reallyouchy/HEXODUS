@@ -31,6 +31,8 @@ static func box(app, ready):
  var going = lore.begun(sim.p, k)
  var lines = [] if going else lore.explain(sim, sim.p, k, lore.context(sim, sim.p))
  var h = 72 + lines.size() * 22 + (38 if met and not going else 0)
+ var road = lore.itinerary(sim.p).filter(func(x): return x != k)
+ if road: h += 24
  var b = ui.panel(app.hud, 18, 116, 266, h, Color("1d585bf2") if met and not going else ui.INK, ui.GOLD if met and not going else ui.LINE, 4)
  b.name = "Research"
  ui.ring(b, 35, 36, 25, lore.done(sim.p, k), ui.SEA, 4.5, lore.contact(sim.p, k))
@@ -46,6 +48,11 @@ static func box(app, ready):
   var row = ui.txt(b, ("✓  " if good else "·   ") + lines[j][1], 10, 70 + j * 22, 248, 22, 13, ui.SEA if good else ui.TEXT)
   row.mouse_filter = Control.MOUSE_FILTER_STOP
   row.tooltip_text = lines[j][1]
+ if road:
+  var then = ui.txt(b, "Then  %s%s" % [road[0], "" if road.size() == 1 else "   ·   %d queued" % road.size()], 10, 70 + lines.size() * 22, 248, 22, 13, ui.GOLD)
+  ui.fit(then, 248)
+  then.mouse_filter = Control.MOUSE_FILTER_STOP
+  then.tooltip_text = "On the way to %s:\n%s" % [", ".join(sim.p.ahead), "  ›  ".join(road.slice(0, 14))]
  if met and not going:
   ui.btn(b, "Research", 10, h - 36, 246, 30, app.learn_tech.bind(k), 1, "Your cities' science goes into it each turn", 15)
   ui.alert(app.hud, 282, 119)

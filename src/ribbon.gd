@@ -97,7 +97,7 @@ func borders(areas):
     rim.append([a, b, i, other, whose.has(other)])
     sides.append([i, other, whose.get(other, -1), openness(i, other)])
   edges[k] = rim
-  var key = [hash(sides), g.surface_heights.size()]
+  var key = [hash([sides, areas[k].slice(1)]), g.surface_heights.size()]
   if realms.has(k) and realms[k][0] == key: continue
   late.append([k, key])
  if late.is_empty(): return
@@ -111,6 +111,9 @@ func borders(areas):
  for e in late:
   var k = e[0]
   if realms.has(k): realms[k][1].queue_free()
+  # The line itself, the line beside it and what they light: other worlds and maps may give one colour for all three.
+  var inner = areas[k][4] if areas[k].size() > 4 else areas[k][1]
+  var lit = areas[k][5] if areas[k].size() > 5 else areas[k][1]
   var node = Node3D.new()
   var made = realm_mesh(edges[k], at)
   for j in 2:
@@ -120,14 +123,18 @@ func borders(areas):
    var m = ShaderMaterial.new()
    m.shader = [laid, still][j]
    m.render_priority = 2 + j
-   m.set_shader_parameter("tint", areas[k][1])
+   m.set_shader_parameter("tint", areas[k][1] if j == 0 else lit)
+   m.set_shader_parameter("second", inner)
+   m.set_shader_parameter("glow", lit)
    m.set_shader_parameter("born", 1.0)
    m.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
    m.set_shader_parameter("core", CORE * g.w.spacing * g.R)
    m.next_pass = ShaderMaterial.new()
    m.next_pass.shader = faint(m.shader)
    m.next_pass.render_priority = 2 + j
-   m.next_pass.set_shader_parameter("tint", areas[k][1])
+   m.next_pass.set_shader_parameter("tint", areas[k][1] if j == 0 else lit)
+   m.next_pass.set_shader_parameter("second", inner)
+   m.next_pass.set_shader_parameter("glow", lit)
    m.next_pass.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
    m.next_pass.set_shader_parameter("core", CORE * g.w.spacing * g.R)
    m.next_pass.set_shader_parameter("born", 1.0)
@@ -162,7 +169,7 @@ const FINE = 6
 ## How far before the land a border is drawn, in tiles: past turf, rocks and trees, short of hills and units further on.
 const CLEAR = 0.65
 ## How wide the bright core of a border is, in tiles.
-const CORE = 0.066
+const CORE = 0.05
 ## One smooth line through every border at once: {point: where it comes to lie}. Peoples who meet read the same points,
 ## so their lines run side by side and never cross, also where three countries touch.
 func curve(edges):

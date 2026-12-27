@@ -37,7 +37,7 @@ static func laid(app, box, side, x, f, g, deal):
  var ui = app.ui
  var sim = app.sim
  var mine = side == "give"
- ui.txt(box, "You give" if mine else "They give", x + 8, 6, 330, 22, 14, Color(sim.CIVS[f.civ][7]).lightened(0.35), true)
+ ui.txt(box, "You give" if mine else "They give", x + 8, 6, 330, 22, 14, sim.hue(f).lightened(0.35), true)
  var goods = deal[side].goods.keys()
  var terms = deal[side].terms
  if goods.is_empty() and terms.is_empty(): ui.txt(box, "Nothing yet", x + 8, 60, 326, 26, 14, ui.MUTED, false, 1)
@@ -97,7 +97,7 @@ static func half(app, d, side, f, g):
  var deal = t.deal
  var mine = side == "give"
  var x = 24 if mine else 1086
- var col = Color(sim.CIVS[f.civ][7])
+ var col = sim.hue(f)
  var box = ui.panel(d, x, 116, 330, 636, Color(0.03, 0.12, 0.14, 0.72), Color(ui.LINE, 0.6), 6)
  ui.block(box, 0, 0, 330, 3, col)
  app.face(box, sim.CIVS[f.civ][6], 10, 12, 40)

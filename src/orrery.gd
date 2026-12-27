@@ -390,7 +390,7 @@ func furnish():
  for f in sim.players:
   var mine = f.id == sim.p.id
   if not mine and not f.has("realm"): continue
-  var tone = Color(sim.CIVS[f.civ][7])
+  var tone = sim.hue(f)
   var r = R.state(f)
   var known = func(place): return mine or place == system.key or place == system.home_body() or sim.p.space.probed.has(place)
   for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.08)

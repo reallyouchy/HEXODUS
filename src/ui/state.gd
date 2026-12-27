@@ -82,28 +82,35 @@ static func government(app):
   ui.txt(d, "A change of government is free now", 28, 242, 400, 38, 13, ui.SEA)
   ui.btn(d, "Keep " + p.gov, 432, 245, 200, 30, app.keep_government, 0, "Lets the new governments pass until the next change", 14)
  else: ui.txt(d, note if p.gov and not free else "A change of government is free now", 28, 242, 604, 38, 13, ui.MUTED, false, 1, true)
+ # Three ways to rule side by side, and an era to each row.
  var govs = sim.GOVS.keys()
- var tall = 440.0 / ceili(govs.size() / 2.0)
- for i in govs.size():
-  var k = govs[i]
+ var kinds = sim.RULE.keys()
+ for j in 3:
+  ui.txt(d, sim.RULE[kinds[j]][0].to_upper(), 92 + j * 181, 280, 176, 18, 12, ui.GOLD, false, 1)
+  ui.txt(d, sim.RULE[kinds[j]][1], 92 + j * 181, 295, 176, 16, 11, ui.MUTED, false, 1)
+ for e in sim.ERAS.size():
+  var y = 316 + e * 82
+  if e % 2 == 0: ui.block(d, 28, y - 3, 604, 82, Color(1, 1, 1, 0.035))
+  ui.txt(d, sim.ERAS[e][0], 32, y + 26, 60, 24, 14, ui.GOLD if sim.era_of(p.age) == e else ui.MUTED, true)
+ for k in govs:
   var row = sim.GOVS[k]
   var known = sim.has(row[0])
-  var b = ui.btn(d, "", 28 + i % 2 * 305, 284 + int(i / 2) * tall, 299, tall - 6, app.set_gov.bind(k) if known and p.gov != k and not sim.gov_past(k) else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
+  var b = ui.btn(d, "", 92 + kinds.find(row[4]) * 181, 316 + row[5] * 82, 176, 76, app.set_gov.bind(k) if known and p.gov != k and not sim.gov_past(k) else Callable(), 3 if p.gov == k else (0 if sim.gov_is_free(k) else 5))
   if p.gov == k: b.modulate = Color.WHITE
   if p.gov == k: b.add_theme_stylebox_override("disabled", ui.box(Color("2f918ad0"), ui.SEA, 4))
   var past = p.gov != k and sim.gov_past(k)
   if not known: b.modulate.a = 0.7
+  b.tooltip_text = "%s\n%s per settlement   ·   %s\n%s" % [k, row[2], app.slots_text(k), sim.Gifts.words("GOVS", k)]
   if past:
    b.modulate = Color(0.6, 0.62, 0.62, 0.55)
-   b.tooltip_text = "Outgrown since " + sim.GOV_END[k]
-  var mid = (tall - 6) / 2.0
-  ui.icon(b, sim.Emblems.of(k), 10, mid - 17, 34, ui.GOLD if p.gov == k else ui.PALE)
-  ui.fit(ui.txt(b, k, 54, mid - 25, 236, 26, 16, ui.PALE, true), 150 if k in fresh else 234)
-  ui.txt(b, row[2], 54, mid + 1, 110, 22, 13, ui.TEXT)
-  ui.fit(ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 158, mid + 1, 132, 22, 12, ui.SEA if p.gov == k else ui.MUTED, false, 2), 132)
+   b.tooltip_text += "\nOutgrown since " + sim.gov_end(k)
+  ui.icon(b, sim.Emblems.of(k), 8, 8, 28, ui.GOLD if p.gov == k else ui.PALE)
+  ui.fit(ui.txt(b, k, 42, 8, 128, 28, 15, ui.PALE, true), 128)
+  ui.fit(ui.txt(b, row[2], 10, 38, 158, 18, 12, ui.TEXT), 158)
+  ui.fit(ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 10, 55, 158, 17, 11, ui.SEA if p.gov == k else ui.MUTED), 158)
   if k in fresh:
    b.add_theme_stylebox_override("normal", ui.box(Color("2a7d78c0"), ui.GOLD, 4, 2))
-   ui.txt(b, "NEW", 178, mid - 21, 112, 18, 11, ui.GOLD, false, 2)
+   ui.txt(b, "NEW", 118, 57, 50, 16, 11, ui.GOLD, false, 2)
 
 # ---- culture
 

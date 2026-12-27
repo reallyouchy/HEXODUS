@@ -1,4 +1,5 @@
 extends Node3D
+const Arms = preload("res://src/heraldry.gd")
 ## Territory beyond the ground. Space is divided into the same six-sided cells as the land, every cell belongs to whoever
 ## holds the nearest place, and a line in their colour runs round the outside, with light falling inward from it.
 ## Neighbouring places of one people join into one realm. Where two peoples share a place, they share the cells round it.
@@ -426,7 +427,7 @@ static func lands(sim, planet, name):
  var best = {}
  var give = func(who, col, at, far):
   if at < 0 or at >= planet.tiles.size(): return
-  if not out.has(who): out[who] = [{}, Color(col), 0, []]
+  if not out.has(who): out[who] = [{}, Color(col), 0, []] + ([Arms.second(sim, who), Color(col)] if who is int and who < sim.players.size() else [])
   out[who][3].append(at)
   var got = spread.call(at, far)
   for j in got: if not best.has(j) or got[j] < best[j]:

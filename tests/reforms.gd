@@ -115,19 +115,19 @@ func _init():
  c.pop=5
  assert(is_equal_approx(sim.influence(sim.p,true),5*(1+.1*sim.income(c)[4])))
  # Governments and policies come from discoveries.
- assert(sim.change_gov("Council")!="")
+ assert(sim.change_gov("Oligarchy")!="")
  sim.p.tech.append_array(["Government","Currency","Pottery","Metallurgy"])
- assert(sim.change_gov("Council")=="" and sim.policy_window())
- assert(sim.policy("Granaries")=="" and sim.policy("Apprentices")!="" and sim.policy("Poetry")!="")
+ assert(sim.change_gov("Oligarchy")=="" and sim.policy_window())
+ assert(sim.policy("Granaries")=="" and sim.policy("Apprentices")=="" and sim.policy("Apprentices")=="" and sim.policy("Poetry")!="")
  sim.turn+=1
  assert(sim.policy("Granaries")!="")
  sim.p.stock.Gold=500
  assert(sim.open_policies()=="" and sim.p.stock.Gold<500 and sim.strained(sim.p) and sim.policy("Granaries")=="")
  sim.p.tech.append("Laws")
  sim.discovered("Laws")
- assert(sim.p.gov_offer==["Monarchy"] and sim.gov_is_free("Monarchy") and sim.policy_window())
- assert(sim.change_gov("Monarchy")=="" and not sim.turmoil(sim.p))
- assert(sim.change_gov("Council")=="" and sim.turmoil(sim.p) and c.loyalty==71. and sim.unrest(sim.p)>0.)
+ assert(sim.p.gov_offer==["Democracy"] and sim.gov_is_free("Democracy") and sim.policy_window())
+ assert(sim.change_gov("Democracy")=="" and not sim.turmoil(sim.p))
+ assert(sim.change_gov("Oligarchy")=="" and sim.turmoil(sim.p) and c.loyalty==71. and sim.unrest(sim.p)>0.)
  # A long AI campaign on the small globe.
  sim=S.new()
  sim.setup(11,0,0,1,{"turn_limit":90})

@@ -2,6 +2,7 @@ extends Node3D
 const Ground = preload("res://src/ground.gd")
 const Almanac = preload("res://src/almanac.gd")
 const Planet = preload("res://src/planet.gd")
+const Arms = preload("res://src/heraldry.gd")
 const R = 10.0
 var sim
 var w
@@ -727,7 +728,7 @@ func prepare_lens():
      if c.culture[id] > n:
       n = c.culture[id]
       top = id
-    col = Color(sim.CIVS[sim.players[top].civ][7]) if top >= 0 and top < sim.players.size() else Color("8a8a8a")
+    col = sim.hue(sim.players[top]) if top >= 0 and top < sim.players.size() else Color("8a8a8a")
     col.a = clamp(0.35 + float(n) / max(1, c.pop) * 0.65, 0.0, 1.0)
    7:
     var top = -1
@@ -736,7 +737,7 @@ func prepare_lens():
      if c.faith[id] > n:
       n = c.faith[id]
       top = id
-    col = Color(sim.CIVS[sim.players[top].civ][7]).lerp(Color.WHITE, 0.25) if top >= 0 and top < sim.players.size() and sim.players[top].faith else Color("6a6a6a")
+    col = sim.hue(sim.players[top]).lerp(Color.WHITE, 0.25) if top >= 0 and top < sim.players.size() and sim.players[top].faith else Color("6a6a6a")
     col.a = clamp(0.3 + float(n) / max(1, c.pop) * 0.7, 0.0, 1.0)
    8:
     if c.owner == me.id: col = Color("f0c464")
@@ -3821,7 +3822,7 @@ func outline():
  for i in w.tiles.size():
   var o = w.tiles[i].owner
   if o < 0 or not knows(i): continue
-  if not areas.has(o): areas[o] = [{}, sim.tone(o), 0]
+  if not areas.has(o): areas[o] = [{}, Arms.main(sim, o), 0, null, Arms.second(sim, o), sim.tone(o)]
   areas[o][0][i] = true
  for o in areas: areas[o][2] = hash(areas[o][0].keys())
  ribbons.borders(areas)

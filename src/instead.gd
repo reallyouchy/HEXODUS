@@ -4,7 +4,7 @@ extends RefCounted
 
 ## A leader's own unit takes the place of the common one as soon as both could be raised.
 const UNITS = {
-"Medjay": "Macemen", "Immortals": "Macemen", "Nim warrior": "Spearmen", "Redum": "Spearmen", "Spartiate": "Spearmen", "Sacred Band": "Spearmen", "Gibborim": "Spearmen", "Sparabara": "Spearmen", "Impi": "Spearmen", "Sarawit": "Spearmen", "Argive hoplite": "Spearmen",
+"Medjay": "Axemen", "Immortals": "Axemen", "Nim warrior": "Spearmen", "Redum": "Spearmen", "Spartiate": "Spearmen", "Sacred Band": "Spearmen", "Gibborim": "Spearmen", "Sparabara": "Spearmen", "Impi": "Spearmen", "Sarawit": "Spearmen", "Argive hoplite": "Spearmen",
 "Eagle warrior": "Stone warrior", "Holkan": "Stone warrior", "Toa": "Stone warrior", "Mohawk warrior": "Stone warrior",
 "Warak'aq": "Archers", "Ta-Seti archers": "Archers", "Terracotta guard": "Archers", "Crossbowmen": "Longbowmen",
 "Companion": "Horsemen", "Horse Archer": "Chariot", "Hun raider": "Chariot",

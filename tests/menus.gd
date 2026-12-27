@@ -81,7 +81,7 @@ func run():
 	app.close()
 	app.select(-1)
 	# A new government waits for the turn button and never opens a window by itself.
-	p.gov = "Council"
+	p.gov = "Oligarchy"
 	p.lock = 0
 	p.gov_offer = ["Monarchy"]
 	p.gov_free = sim.turn + 1
@@ -101,7 +101,7 @@ func run():
 	await rest(4)
 	expect(app.modal == "Government" and app.gov_tab == "Government" and app.city_scroll == 0, "policies open at the top, not at %s" % app.city_scroll)
 	app.keep_government()
-	expect(not todo("Choose government") and p.gov == "Council", "keeping it ends the question")
+	expect(not todo("Choose government") and p.gov == "Oligarchy", "keeping it ends the question")
 	# A change of government leads to the map, where a click names the capital.
 	p.gov_offer = ["Monarchy"]
 	app.set_gov("Monarchy")

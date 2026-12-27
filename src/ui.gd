@@ -66,7 +66,9 @@ func word(c):
  if c.v < 0.55: return c
  return Color.from_hsv(c.h, clampf(c.s * 1.7, 0.12, 0.9), 0.5 - 0.26 * smoothstep(0.45, 0.05, c.s), c.a)
 
-func box(c, edge = LINE, r = 3, w = 1):
+## Every corner of the interface is rounded by as much.
+const ROUND = 4
+func box(c, edge = LINE, r = ROUND, w = 1):
  c = tint(c)
  edge = Color(Color("b4b9be"), edge.a) if tone == "Defeat" and Color(edge, 1.0) == GOLD else tint(edge)
  var s = StyleBoxFlat.new()
@@ -254,32 +256,63 @@ func glyph(parent, k, x, y, w, h, action, tip, mode = 0, px = 26):
 var skins = {}
 func square(parent, k, art, x, y, w, h, action, tip, px = 26):
  var b = glyph(parent, art, x, y, w, h, action, tip, 0, px)
- if not TONES.has(k): return b
- if not skins.has(k):
-  skins[k] = []
-  for lift in [0.0, 0.16, 0.3]:
-   var g = GradientTexture2D.new()
-   g.gradient = Gradient.new()
-   g.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-   g.gradient.colors = PackedColorArray(TONES[k].map(func(c): return Color(Color(c).lightened(lift), 0.96)))
-   g.width = 64
-   g.height = 64
-   g.fill_to = Vector2(0.65, 1.0)
-   var s = StyleBoxTexture.new()
-   s.texture = g
-   skins[k].append(s)
- for j in 3: b.add_theme_stylebox_override(["normal", "hover", "pressed"][j], skins[k][j])
- var rim = put(b, Panel.new(), 0, 0, w, h)
- var line = StyleBoxFlat.new()
- line.draw_center = false
- line.border_color = Color(GOLD, 0.7)
- line.set_border_width_all(1)
- line.set_corner_radius_all(2)
- rim.add_theme_stylebox_override("panel", line)
+ if TONES.has(k): dress(b, TONES[k].map(func(c): return Color(Color(c), 0.96)), w, h)
  if k in ["Religion", "Victory"]: b.get_child(0).modulate = Color("8a6a2c")
  return b
 
-## A share of the whole as a ring round (x, y): the part done is lit, the rest lies in shadow.
+## A square button with a people's crest: their first colour for the crest and the edge, their second behind it.
+func arms(parent, art, main, second, x, y, w, h, action, tip):
+ var b = btn(parent, "", x, y, w, h, action, 0, tip)
+ var px = minf(w, h) - 12.0
+ dress(b, field(second), w, h, Color(main, 0.95))
+ crest(b, art, main, second, (w - px) / 2.0, (h - px) / 2.0, px)
+ return b
+
+func field(second): return [Color(second).lightened(0.12), Color(second), Color(second).darkened(0.5)]
+
+## The crest in its first colour. Where the two colours are close in light it gets an edge of the darker or lighter kind.
+func crest(parent, art, main, second, x, y, px):
+ var ground = Color(second).get_luminance()
+ if absf(Color(main).get_luminance() - ground) < 0.3:
+  var edge = Color(0, 0, 0, 0.75) if Color(main).get_luminance() > 0.32 else Color(1, 1, 1, 0.6)
+  for v in [Vector2(-1.2, 0), Vector2(1.2, 0), Vector2(0, -1.2), Vector2(0, 1.2)]: icon(parent, art, x + v.x, y + v.y, px, edge)
+ return icon(parent, art, x, y, px, main)
+
+## The same plate without a button.
+func badge(parent, art, main, second, x, y, px):
+ var p = put(parent, Panel.new(), x, y, px, px)
+ p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ p.add_theme_stylebox_override("panel", skin(field(second), px, px, 0.0, Color(main, 0.95)))
+ crest(p, art, main, second, px * 0.13, px * 0.13, px * 0.74)
+ return p
+
+func dress(b, tones, w, h, edge = Color(GOLD, 0.7)):
+ for j in 3: b.add_theme_stylebox_override(["normal", "hover", "pressed"][j], skin(tones, w, h, [0.0, 0.16, 0.3][j], edge))
+
+## A gradient cut to the round corners of the interface, with its edge. Drawn twice as fine as it is shown.
+func skin(tones, w, h, lift, edge):
+ var key = str([tones, int(w), int(h), lift, edge])
+ if not skins.has(key):
+  var g = Gradient.new()
+  g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+  g.colors = PackedColorArray(tones.map(func(c): return Color(c.lightened(lift), c.a)))
+  var size = Vector2i(int(w), int(h)) * 2
+  var img = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+  var half = Vector2(size) / 2.0
+  for y in size.y: for x in size.x:
+   var at = Vector2(x + 0.5, y + 0.5)
+   var q = (at - half).abs() - half + Vector2.ONE * ROUND * 2.0
+   var d = q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - ROUND * 2.0
+   if d > 0.5: continue
+   var c = g.sample(clampf(at.x / size.x * 0.42 + at.y / size.y * 0.58, 0.0, 1.0))
+   c = c.lerp(Color(edge, 1.0), edge.a * clampf(d + 2.5, 0.0, 1.0))
+   c.a *= clampf(0.5 - d, 0.0, 1.0)
+   img.set_pixel(x, y, c)
+  var s = StyleBoxTexture.new()
+  s.texture = ImageTexture.create_from_image(img)
+  skins[key] = s
+ return skins[key]
+
 func ring(parent, x, y, r, ratio, col = SEA, wide = 4.0, more = 0.0):
  var d = put(parent, Control.new(), x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8)
  var f = clampf(ratio, 0.0, 1.0)

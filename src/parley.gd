@@ -17,6 +17,7 @@ static func empty(d): return not d.pacts and not d.give.goods and not d.give.ter
 static func flip(d): return {"give": d.take.duplicate(true), "take": d.give.duplicate(true), "pacts": d.pacts.duplicate()}
 
 ## Everything a people could lay on the table before another: goods with how much they hold, and terms.
+const SPACE = {"Components": "Rocketry", "Helium-3": "Fusion Power", "Antimatter": "Interstellar Propulsion"}
 static func goods(sim, f, g):
  var out = []
  var money = sim.has("Currency", f) and sim.has("Currency", g)
@@ -25,6 +26,8 @@ static func goods(sim, f, g):
   if k == "Gold" or k in out: continue
   var need = {"Bronze": "Bronze", "Steel": "Steel", "Components": "Rocketry"}.get(k, sim.REVEAL.get(k, ""))
   if need and not sim.has(need, f): continue
+  # What only the other worlds yield is not spoken of until both have learned to go and get it.
+  if SPACE.has(k) and not (sim.has(SPACE[k], f) and sim.has(SPACE[k], g)): continue
   out.append([k, int(f.stock.get(k, 0))])
  return out
 

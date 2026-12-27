@@ -76,7 +76,7 @@ func ships():
  var f = sim.p
  for o in sim.players:
   if o.id != f.id and not o.has("realm"): continue
-  var tone = Color(sim.CIVS[o.civ][7])
+  var tone = sim.hue(o)
   for s in sim.Realms.state(o).fleet:
    if s.scale != "galactic" or cosmos.find(s.at) < 0 or o.id != f.id and s.at != "Home galaxy" and not f.get("stars", {}).get("charted", {}).has(s.at): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
@@ -110,7 +110,7 @@ func refresh_marks():
  crew = {}
  var R = sim.Realms
  var r = R.state(sim.p)
- var tone = Color(sim.CIVS[sim.p.civ][7])
+ var tone = sim.hue(sim.p)
  for k in r.built:
   if cosmos.find(k) < 0: continue
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b))

@@ -420,7 +420,7 @@ var held = -1
 const Skirmish = preload("res://src/skirmish.gd")
 var arms = ""
 func fight(at, size, _col = Color(1.0, 0.5, 0.25), down = false):
- Skirmish.rage(self, at, size, arms, Color(sim.CIVS[sim.p.civ][7]).lerp(Color("8fdcff"), 0.45), down)
+ Skirmish.rage(self, at, size, arms, sim.hue(sim.p).lerp(Color("8fdcff"), 0.45), down)
  arms = ""
 func realm_scale(): return "planetary"
 

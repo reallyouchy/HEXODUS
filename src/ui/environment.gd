@@ -62,9 +62,9 @@ static func show(app):
  var most = maxf(0.1, known[0].get("carbon", 0.0))
  for j in known.size():
   var f = known[j]
-  ui.icon(a, "../civilizations/" + sim.CIVS[f.civ][6], 0, j * 30 + 2, 22, Color(sim.CIVS[f.civ][7]))
+  ui.icon(a, "../civilizations/" + sim.CIVS[f.civ][6], 0, j * 30 + 2, 22, sim.hue(f))
   ui.fit(ui.txt(a, sim.CIVS[f.civ][0], 30, j * 30, 110, 26, 14, ui.PALE if f.id == p.id else ui.TEXT), 110)
-  ui.meter(a, 146, j * 30 + 11, 320, f.get("carbon", 0.0) / most, Color(sim.CIVS[f.civ][7]))
+  ui.meter(a, 146, j * 30 + 11, 320, f.get("carbon", 0.0) / most, sim.hue(f))
   ui.txt(a, "%d Mt" % roundi(f.get("carbon", 0.0) * 10), 476, j * 30, 64, 26, 13, ui.MUTED, false, 2)
  # The grades of every disaster, on its own scale.
  ui.txt(d, "DISASTER GRADES", 636, 288, 370, 22, 13, ui.GOLD)

@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Fighting arm and armor for every combat unit. Armor turns aside that share of a blow, in percent.
 const ARMS = {
-"Macemen": ["Melee", 6], "Halberdiers": ["Melee", 20], "Line infantry": ["Melee", 8], "Pike and shot": ["Anti-cavalry", 16], "Longbowmen": ["Ranged", 4],
+"Axemen": ["Melee", 6], "Halberdiers": ["Melee", 20], "Line infantry": ["Melee", 8], "Pike and shot": ["Anti-cavalry", 16], "Longbowmen": ["Ranged", 4],
 "Kinetic lance": ["Weapons", 0], "Plasma torpedo": ["Weapons", 0], "Singularity missile": ["Weapons", 0],
 "Explorer": ["Scouts", 0], "Recon drones": ["Scouts", 10], "War galley": ["Heavy naval", 12], "Carrack": ["Heavy naval", 18], 
 "Railgun team": ["Ranged", 24], "Plasma lancers": ["Anti-cavalry", 28], "Hoverbikes": ["Light cavalry", 18], "Nanite tank": ["Heavy cavalry", 46], "Plasma artillery": ["Siege", 16], "Hunter submersible": ["Light naval", 22],
@@ -31,7 +31,7 @@ static var NOTES = Lines.ROWS.keys().reduce(func(d, k): d[k] = Lines.note(k); re
 
 ## Counsel for the common companies: when to raise one, what beats it, and why its neighbour still earns its keep.
 const COUNSEL = {
-"Macemen": ["You have copper and need foot that wins up close.", "Archers and chariots.", "Spearmen stop riders. Macemen beat spearmen."],
+"Axemen": ["You have copper and need foot that wins up close.", "Archers and chariots.", "Spearmen stop riders. Axemen beat spearmen."],
 "Halberdiers": ["Armored foot must hold a line or take a wall.", "Musketeers and longbowmen.", "Pikemen are for cavalry. Halberdiers are for everyone else."],
 "Line infantry": ["A bayonet charge must carry the field.", "Riflemen and cannon.", "Musketeers shoot from two tiles. Line infantry closes in."],
 "Longbowmen": ["Foot comes at you over open ground.", "Knights and trebuchets.", "Musketeers replace them once you have gunpowder."],
@@ -241,20 +241,21 @@ static func outlook(sim, u, id, from = -1):
   var lines = ["Deals %d   ·   %s" % [dealt, result], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
   if r[2]: lines.append("   ·   ".join(r[2].slice(0, 3)))
   if not new_war and target.owner not in f.war and not (foe and sim.Intrigue.fair(sim, u, foe)): new_war = [target.owner]
-  var mine = [sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, []]
-  var theirs = [target.name if town else sim.unit_name(target), "" if town else sim.title(target.kind), target.hp, maxi(0, left), sim.city_max(target) if town else 100, walls]
+  var share = sim.combat_mods(me, target, town)
+  var mine = [sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, [], roundi(strength(sim, me) * share[0])]
+  var theirs = [target.name if town else sim.unit_name(target), "" if town else sim.title(target.kind), target.hp, maxi(0, left), sim.city_max(target) if town else 100, walls, roundi((sim.Siege.strength(sim, target, u.kind) if town else strength(sim, target)) * share[1])]
   return [lines + peace.call(new_war), u.hp - r[1] <= 0, [mine, theirs]]
  if q and not q.get("fallen", false):
   var r = sim.Clans.brunt(sim, me, q)
   var lines = ["Deals %d   ·   %s" % [r[0], "%s %d → %d HP" % [q.label, q.hp, maxi(0, q.hp - r[0])]], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
-  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0, [[sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, []], [q.label, "", q.hp, maxi(0, q.hp - r[0]), 100, []]]]
+  return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0, [[sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), 100, [], roundi(strength(sim, me))], [q.label, "", q.hp, maxi(0, q.hp - r[0]), 100, [], roundi(sim.Clans.guard(f, q))]]]
  var b = sim.beast_at(id) if seen else null
  if b:
   # Beasts and raiders are never quite predictable, so both ends are given.
   var r = sim.Wildlife.brunt(sim, me, b)
   var lines = ["Deals %d to %d   ·   %s" % [r[0], r[1], "destroyed" if b.hp <= r[0] else ("may be destroyed" if b.hp <= r[1] else "%d of %d left" % [b.hp - r[0], sim.Wildlife.full(b)])]]
   if b.hp > r[0]: lines.append("Takes %d to %d if it survives" % [r[2], r[3]] if r[3] else "Takes no damage")
-  return [lines, b.hp > r[0] and u.hp <= r[3], [[sim.unit_name(u), sim.title(u.kind), u.hp, u.hp if b.hp <= r[0] else maxi(0, u.hp - (r[2] + r[3]) / 2), 100, []], [sim.Hordes.title(b), b.get("unit", ""), b.hp, maxi(0, b.hp - (r[0] + r[1]) / 2), sim.Wildlife.full(b), []]]]
+  return [lines, b.hp > r[0] and u.hp <= r[3], [[sim.unit_name(u), sim.title(u.kind), u.hp, u.hp if b.hp <= r[0] else maxi(0, u.hp - (r[2] + r[3]) / 2), 100, [], roundi(strength(sim, me))], [sim.Hordes.title(b), b.get("unit", ""), b.hp, maxi(0, b.hp - (r[0] + r[1]) / 2), sim.Wildlife.full(b), [], roundi(sim.Wildlife.might(b))]]]
  return [peace.call(new_war), false] if new_war else []
 
 ## The same for a city that fires on troops near it.

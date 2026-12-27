@@ -10,7 +10,7 @@ static func show(app):
  if sim.Ledger.live(sim) or sim.has(sim.Ledger.NEED): ui.btn(d, "World coin", 24, 16, 160, 38, app.open.bind("World coin"), 1, "A coin for every people")
  if not sim.Money.issued(p): return make(app, d)
  var coin = p.coin
- var tone = Color(sim.CIVS[p.civ][7]).lightened(0.2)
+ var tone = sim.hue(p).lightened(0.2)
  var left = ui.panel(d, 32, 92, 400, 534, ui.BLUE, ui.LINE, 5, false)
  ui.txt(left, coin.sign, 20, 14, 90, 90, 64, ui.GOLD, true, 1)
  ui.txt(left, coin.name, 120, 20, 260, 40, 28, ui.PALE, true)
@@ -47,7 +47,7 @@ static func show(app):
  for j in where.size():
   var c = where[j]
   var part = float(c.coin[p.id]) / maxf(1.0, c.pop)
-  ui.txt(b, c.name, 0, j * 34, 200, 26, 15, ui.PALE if c.owner == p.id else Color(sim.CIVS[sim.players[c.owner].civ][7]).lightened(0.3) if c.owner < sim.players.size() else ui.TEXT)
+  ui.txt(b, c.name, 0, j * 34, 200, 26, 15, ui.PALE if c.owner == p.id else sim.hue(sim.players[c.owner]).lightened(0.3) if c.owner < sim.players.size() else ui.TEXT)
   ui.meter(b, 210, j * 34 + 11, 300, part, tone)
   ui.txt(b, "%d%%" % roundi(part * 100), 520, j * 34, 76, 26, 15, ui.TEXT, false, 2)
 

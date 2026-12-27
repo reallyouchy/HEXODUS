@@ -2,7 +2,7 @@ extends RefCounted
 ## The fourteen lines every fighting unit belongs to. A line does one job from its first age to its last, and each unit in
 ## it is retrained as the next. What belongs to one leader, faith or camp joins the line of the common unit it stands for.
 const ROWS = {
-"Melee": ["Swordsmen", "Holds ground and takes cities. Beats anti-cavalry", ["Stone warrior", "Macemen", "Swordsmen", "Halberdiers", "Line infantry", "Infantry", "Mech infantry", "Powered infantry"]],
+"Melee": ["Swordsmen", "Holds ground and takes cities. Beats anti-cavalry", ["Stone warrior", "Axemen", "Swordsmen", "Halberdiers", "Line infantry", "Infantry", "Mech infantry", "Powered infantry"]],
 "Anti-cavalry": ["Pikemen", "Beats all cavalry and pierces armor", ["Spearmen", "Pikemen", "Pike and shot", "Anti-tank gun", "Missile team", "Plasma lancers"]],
 "Ranged": ["Archers", "Takes no damage when it attacks. Beats melee", ["Spear thrower", "Archers", "Longbowmen", "Musketeers", "Riflemen", "Machine gun crew", "Mobile air defense", "Railgun team"]],
 "Light cavalry": ["Mounted crossbowmen", "Shoots and rides away. Ignores zones of control", ["Chariot", "Outriders", "Mounted crossbowmen", "Dragoons", "Helicopter", "Hoverbikes"]],

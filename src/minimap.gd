@@ -31,7 +31,7 @@ func _draw():
    if c.at not in game.p.seen: continue
    var v = game.world.tiles[c.at].p
    var q = Vector2(atan2(v.x, v.z) / TAU + 0.5, (1.0 - v.y) * 0.5) * s
-   draw_circle(q, 5, Color(game.CIVS[game.players[c.owner].civ][7]))
+   draw_circle(q, 5, game.hue(game.players[c.owner]))
    draw_string(atlas.ui.BODY, q + Vector2(8, 5), c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("f0e6c8"))
 func _gui_input(event):
  if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

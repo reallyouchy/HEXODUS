@@ -123,7 +123,7 @@ const UNITS = {
 "Eagle warrior": ["Fire", 9, 15, 1, 3, "Wood", "Soldier", "Land"],
 "Holkan": ["Fire", 10, 16, 1, 3, "Wood", "Soldier", "Land"],
 "Ta-Seti archers": ["Domestication", 11, 14, 3, 2, "Wood", "Archer", "Land"],
-"Macemen": ["Metallurgy", 12, 16, 1, 2, "Copper", "Soldier", "Land"],
+"Axemen": ["Metallurgy", 12, 16, 1, 2, "Copper", "Soldier", "Land"],
 "Halberdiers": ["Architecture", 27, 37, 1, 2, "Iron", "Soldier", "Land"],
 "Line infantry": ["Classical Physics", 35, 48, 1, 3, "Iron", "Soldier", "Land"],
 "Longbowmen": ["Machines", 18, 24, 3, 2, "Wood", "Archer", "Land"],
@@ -302,7 +302,7 @@ const BUILD = {
 "Riad": ["Architecture", 25, "+50% influence"],
 "Meeting house": ["Newspapers", 31, "+50% influence"], "Palatine school": ["Theology", 22, "+4 science"], "Madrasa": ["Theology", 22, "+4 science"], "Külliye": ["Architecture", 25, "+50% influence"], "Ibadat Khana": ["Scholasticism", 28, "+50% influence"], "Hacienda": ["Cartography", 28, "+5 food"], "Hermitage": ["Painting", 28, "+50% influence"], "Nemeton": ["Shamanism", 10, "+50% influence"], "Hall of Worthies": ["Printing Press", 28, "+4 science"], "Candi bentar": ["Architecture", 25, "+5 gold"], "Longhouse": ["Agriculture", 10, "+1 per resident"], "Kilombo": ["Iron", 19, "+5 gold"], "Basilica": ["Theology", 22, "+50% influence"], "Exerzierhaus": ["Gunpowder", 25, "+1 per resident"], "Misión": ["Cartography", 28, "+50% influence"], "House of Wisdom": ["Algebra", 22, "+4 science"], "Tablet house": ["Writing", 16, "+4 science"], "Royal library": ["Literature", 16, "+4 science"], "Ziggurat": ["Religion", 16, "+50% influence"], "Processional way": ["Glassmaking", 19, "+50% influence. Brings blue glazed city walls and the Ishtar Gate"], "Arogyasala": ["Medicine", 19, "+5 food"], "Marae": ["Ancestor Worship", 13, "+50% influence"], "Edubba": ["Writing", 16, "+4 science"], "Mortuary temple": ["Masonry", 16, "+50% influence"], "Odeon": ["Drama", 19, "+50% influence"], "Syssitia": ["Laws", 16, "+1 per resident"], "Straight road": ["Engineering", 19, "+6 industry"], "Rostra": ["Laws", 16, "+50% influence"], "Stele field": ["Sculpture", 19, "+50% influence"], "Cothon": ["Sailing", 16, "+5 gold"], "Imperial observatory": ["Astronomy", 28, "+4 science"], "Wagon ring": ["Wheel", 13, "+5 food"], "Feitoria": ["Cartography", 28, "+5 gold"], "Polder mill": ["Machines", 22, "+5 food"], "City of David": ["Masonry", 16, "+50% influence"], 
 "Forum": ["Government", 16, "+5 gold"], "Stupa": ["Religion", 16, "+50% influence"], "Ger camp": ["Animal Husbandry", 10, "+5 food"], "Playhouse": ["Theater", 25, "+50% influence"], "Ikanda": ["Iron", 19, "+1 per resident"], "Salon": ["Printing Press", 28, "+50% influence"],
-"Upgrade walls": ["Masonry", 26, "Walls of this era: a longer defense bar and a stronger bombard"], "Monument": ["Construction", 8, "+20% influence"], "Garden": ["Agriculture", 13, "+30% influence"], "Watermill": ["Engineering", 15, "+4 industry"], "Barracks": ["Bronze", 18, "New troops start with 6 XP"], "Stable": ["Horseriding", 18, "+4 industry and breeds horses"], "City walls": ["Masonry", 20, "Defends the city until its walls fall"], "Smelter": ["Bronze", 15, "Turns copper and tin into bronze"],
+"Upgrade walls": ["Masonry", 26, "Walls of this era: a longer defense bar and a stronger bombard"], "Monument": ["Masonry", 8, "+20% influence"], "Garden": ["Herblism", 13, "+30% influence"], "Watermill": ["Engineering", 15, "+4 industry"], "Barracks": ["Bronze", 18, "New troops start with 6 XP"], "Stable": ["Horseriding", 18, "+4 industry and breeds horses"], "City walls": ["Masonry", 20, "Defends the city until its walls fall"], "Smelter": ["Bronze", 15, "Turns copper and tin into bronze"],
 "Temple": ["Religion", 20, "+40% influence"], "Aqueduct": ["Engineering", 26, "+12 health, and crowding does half the harm"], "Bathhouse": ["Engineering", 24, "+10 health"], "Sawmill": ["Machines", 28, "+6 industry"], "Theater": ["Theater", 30, "+60% influence"], "Park": ["Botany", 36, "+60% influence and +5 health"], "Train station": ["Steam Engine", 44, "+10 gold"],
 "Sacred site": ["Ritual", 18, "Your faith's house of worship. Spreads it and holds one relic"], "Manor": ["Hierarchy", 28, "+4 food"], "Guild hall": ["Machines", 32, "+1 per resident"],
 "Museum": ["Painting", 46, "3 slots for art, artifacts or relics"], "Factory": ["Mechanization", 62, "+1 per resident, +3 with power. After Rocketry turns spare materials into 1 component"], "Fusion plant": ["Fusion Power", 115, "+2 per resident and 260 MW, or 420 MW while it burns helium-3"], "Antimatter reactor": ["Antimatter", 170, "900 MW while it has antimatter, one gram every six turns"],
@@ -342,27 +342,30 @@ const BUILD = {
 "Burj Khalifa": ["Materials Science", 200, "+20 gold"]}
 const WONDERS = ["Pyramids", "Great Wall", "Colosseum", "Hanging Gardens", "Great Library", "Colossus", "Great Lighthouse", "Machu Picchu", "Hagia Sophia", "Forbidden City", "Eiffel Tower", "Apollo Program", "Stonehenge", "Petra", "Parthenon", "Angkor Wat", "Taj Mahal", "Statue of Liberty", "Hoover Dam", "Chichen Itza", "Potala Palace", "Neuschwanstein",
 "Göbekli Tepe", "Oracle of Delphi", "Temple of Solomon", "Church of the Holy Sepulchre", "Great Mosque of Djenné", "Great Mosque of Samarra", "Mahabodhi Temple", "Varanasi ghats", "Ise Grand Shrine", "Harmandir Sahib", "Fire Temple of Yazd", "Temple of Heaven", "Borobudur", "Shwedagon Pagoda", "Karnak", "Newgrange", "Lalibela", "Teotihuacan", "Uppsala temple", "Mount Athos", "Ellora Caves", "Taputapuātea", "Temple of Artemis", "Statue of Zeus", "Mausoleum at Halicarnassus", "Abu Simbel", "Terracotta Army", "Pantheon", "Tikal", "Prambanan", "Angkor Thom", "Bagan", "Mont-Saint-Michel", "Alhambra", "Notre-Dame", "Leaning Tower of Pisa", "Himeji Castle", "Saint Basil's Cathedral", "Meenakshi Temple", "Sagrada Família", "Christ the Redeemer", "Las Vegas Strip", "Sydney Opera House", "Burj Khalifa", "Sigiriya"]
-## Governments: discovery, base policy slots, description, bonus per settlement ("pow" applies to the whole people).
-## Slots grow by one every three ages after the government first becomes possible.
+## Three ways to rule, first named in the ancient cities: by one, by a few, by all. Every era has its own form of each.
+const RULE = {"Autocracy": ["Rule of one", "Autocracy"], "Oligarchy": ["Rule of a few", "Oligarchy"], "Democracy": ["Rule of all", "Democracy"]}
+## Governments: discovery, policy slots, description, bonus per settlement, whose rule it is and the era it belongs to.
+## Slots are one for each era: one in the Stone Age, five in the Space Age.
 const GOVS={
-"Chiefdom":["Hierarchy",0,"+1 production",{"prod":1}],
-"Council":["Government",1,"+3 science",{"sch":3}],
-"Monarchy":["Laws",1,"+4 gold",{"gold":4}],
-"Republic":["Philosophy",2,"+40% influence",{"cult":4}],
-"Theocracy":["Theology",2,"+4 food",{"food":4}],
-"Merchant league":["Banking",2,"+7 gold",{"gold":7}],
-"Federation":["Printing Press",3,"+5 food",{"food":5}],
-"Democracy":["Sociology",3,"+80% influence",{"cult":8}],
-"Technocracy":["Computers",4,"+10 science",{"sch":10}],
-"Union":["Rocketry",4,"+12 production",{"prod":12}],
-"Colonial compact":["Artificial Gravity",4,"+12 food",{"food":12}],
-"Star league":["Stellar Constitution",5,"+15 gold",{"gold":15}],
-"Commonwealth":["Interstellar Propulsion",5,"+15 production",{"prod":15}],
-"Concord of minds":["Superintelligent Systems",5,"+18 science",{"sch":18}],
-"Galactic assembly":["Galactic Charter",5,"+20 production",{"prod":20}],
-"The Unity":["Universal Consciousness",6,"+200% influence",{"cult":20}]}
-## The discovery that leaves a government behind. It can no longer be chosen, and whoever still has it may change for free.
-const GOV_END={"Chiefdom":"Laws","Council":"Philosophy","Monarchy":"Printing Press","Republic":"Scientific Method","Theocracy":"Scientific Method","Merchant league":"Mechanization","Federation":"Computers","Democracy":"Stellar Constitution","Technocracy":"Stellar Constitution","Union":"Galactic Charter","Colonial compact":"Galactic Charter"}
+"Chiefdom":["Shamanism",1,"+1 production",{"prod":1},"Autocracy",0],
+"Council of elders":["Animism",1,"+1 science",{"sch":1},"Oligarchy",0],
+"Egalitarian band":["Language",1,"+1 food",{"food":1},"Democracy",0],
+"Autocracy":["Hierarchy",2,"+3 production",{"prod":3},"Autocracy",1],
+"Oligarchy":["Government",2,"+4 gold",{"gold":4},"Oligarchy",1],
+"Democracy":["Laws",2,"+40% influence",{"cult":4},"Democracy",1],
+"Monarchy":["Theology",3,"+5 production",{"prod":5},"Autocracy",2],
+"Merchant league":["Banking",3,"+7 gold",{"gold":7},"Oligarchy",2],
+"Free commune":["Architecture",3,"+60% influence",{"cult":6},"Democracy",2],
+"Dictatorship":["Mechanization",4,"+10 production",{"prod":10},"Autocracy",3],
+"Technocracy":["Scientific Method",4,"+8 science",{"sch":8},"Oligarchy",3],
+"Republic":["Newspapers",4,"+80% influence",{"cult":8},"Democracy",3],
+"Machine sovereign":["Quantum Computing",5,"+18 production",{"prod":18},"Autocracy",4],
+"Star league":["Stellar Constitution",5,"+18 gold",{"gold":18},"Oligarchy",4],
+"Neural commons":["Neural Web",5,"+180% influence",{"cult":18},"Democracy",4]}
+## The discovery that leaves an era's governments behind. They can no longer be chosen, and whoever still has one may change for free.
+const GOV_ENDS=["Laws","Diplomacy","Sociology","Galactic Charter",""]
+## Governments of games before 0.49, and what each became.
+const GOV_NOW={"Council":"Oligarchy","Theocracy":"Monarchy","Federation":"Free commune","Union":"Dictatorship","Colonial compact":"Neural commons","Commonwealth":"Star league","Concord of minds":"Machine sovereign","Galactic assembly":"Star league","The Unity":"Neural commons"}
 ## Policies: discovery, description, bonus per settlement. "loyal", "pow", "health" and "supply" are special.
 const POLICIES={
 "Granaries":["Pottery","+2 food",{"food":2}],

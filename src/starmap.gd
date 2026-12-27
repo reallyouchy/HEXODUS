@@ -169,7 +169,7 @@ func refresh():
  var f = sim.p
  var R = sim.Realms
  var r = R.state(f)
- var tone = Color(sim.CIVS[f.civ][7])
+ var tone = sim.hue(f)
  var home = galaxy.systems[galaxy.home].pos / 1000.0
  var here = func(k): return seat_of(k) != null
  var at = func(k): return seat_of(k)
@@ -198,7 +198,7 @@ func refresh():
  var heap = {}
  for e in all:
   var s = e[1]
-  tone = Color(sim.CIVS[e[0].civ][7])
+  tone = sim.hue(e[0])
   var ship = craft(craft_kind(s.unit.kind), tone)
   crew[s.unit.uid] = ship
   ship.scale = Vector3.ONE * 0.3
@@ -309,7 +309,7 @@ func pins():
   var core = badge_of(spot(), tint, 0.00046 if seen else 0.00036)
   core.position = at_star(sys)
   moving.add_child(core)
-  var edge = Color("7deedb") if own else (Color(sim.CIVS[rival.civ][7]) if rival else (Color(q.color) if q else (Color("9be87a") if seen and sys.habitable > 0 else (Color(0.85, 0.92, 1.0, 0.75) if seen else Color(0.72, 0.84, 1.0, 0.8)))))
+  var edge = Color("7deedb") if own else (sim.hue(rival) if rival else (Color(q.color) if q else (Color("9be87a") if seen and sys.habitable > 0 else (Color(0.85, 0.92, 1.0, 0.75) if seen else Color(0.72, 0.84, 1.0, 0.8)))))
   plates.put(k, k, edge.lightened(0.2), 0 if k == home else (1 if own else (2 if q or rival else 5)))
 
 ## Any click near a system finds it: the nearest one within reach of the pointer.

@@ -40,7 +40,7 @@ const UNITS = {
 "Eagle warrior": "Aztec nobles of the sun who earned their feathers by taking captives alive.",
 "Holkan": "The sworn professional fighters of the Maya cities.",
 "Ta-Seti archers": "Egypt called Nubia the Land of the Bow, and hired its archers whenever it could.",
-"Macemen": "A stone or a lump of copper on a stick, and the first weapon made for people and nothing else.",
+"Axemen": "A cast bronze edge on an ash handle. It splits a shield, and the man behind it.",
 "Halberdiers": "Axe, spike and hook on one pole, carried by townsmen who had grown tired of knights.",
 "Line infantry": "Three ranks, one coat, and a blade on the end of the musket for the last thirty steps.",
 "Longbowmen": "It took a village and a childhood to make one archer. The yew was the easy part.",

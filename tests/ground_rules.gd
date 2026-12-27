@@ -118,7 +118,7 @@ func _init():
 	for c in sim.towns(0): c.loyalty = 90.0
 	p.tech.append_array(["Government", "Laws", "Agriculture"])
 	p.stock.Gold = 500
-	check(sim.change_gov("Council") == "" and sim.capital_free() and p.get("choose_capital", false), "a new government offers no capital")
+	check(sim.change_gov("Oligarchy") == "" and sim.capital_free() and p.get("choose_capital", false), "a new government offers no capital")
 	check(sim.move_capital(next) == "" and sim.capital(0) == next and p.stock.Gold == 500 and old.loyalty == 90.0, "the free move cost something")
 	check(not sim.capital_free() and sim.move_capital(old) == "" and sim.capital(0) == old and p.stock.Gold < 500 and next.loyalty == 70.0, "the late move cost nothing")
 	p.lock = sim.turn

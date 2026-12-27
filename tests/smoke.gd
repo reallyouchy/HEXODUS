@@ -91,7 +91,7 @@ func run():
 	app.open("Production")
 	app.close()
 	sim.p.tech.append_array(["Government","Metallurgy","Pottery"].filter(func(k):return not sim.has(k)))
-	app.set_gov("Council")
+	app.set_gov("Oligarchy")
 	sim.p.policies.clear()
 	app.set_policy("Apprentices")
 	assert("Apprentices" in sim.p.policies)
@@ -99,7 +99,7 @@ func run():
 	assert(app.pending().any(func(t):return t[0]=="Choose government"))
 	app.to_government()
 	app.keep_government()
-	assert(sim.p.gov_offer.is_empty() and sim.p.gov=="Council")
+	assert(sim.p.gov_offer.is_empty() and sim.p.gov=="Oligarchy")
 	app.close()
 	app.lens_open=true
 	app.rebuild()

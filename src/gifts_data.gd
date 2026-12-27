@@ -189,7 +189,7 @@ const UNITS = {
 "Medjay": "Desert rangers | att:/desert+25, def:/home+15", "Companion": "Wedge charge | att:/open+20, att:/beside+10", "Mandekalu": "Guardians of gold | win>gold 15, def:/savannah+20", "Warak'aq": "Sling stones | att:/hills+30",
 "Crossbowmen": "Repeating bow | att:/far+15, def:/walls+10", "Wa'a": "Double hull | r:heal+8, att:/ships+10", "Longship": "Shield row | att:/coast+25, win>gold 6", "Horse Archer": "Parthian shot | att:/wounded+25",
 "Immortals": "Always ten thousand | r:heal+12, def:/beside+10", "Samurai": "One stroke | att:/fresh+25", "Eagle warrior": "Flower war | att:/wounded+15, win>people 1", "Holkan": "Jungle ambush | att:/woods+30", "Ta-Seti archers": "Eye breakers | att:/open+20, att:/armored+15",
-"Macemen": "Copper mace | att:/hills+15, def:/beside+10", "Halberdiers": "Hook and blade | att:/armored+25, def:/walls+20", "Line infantry": "Bayonet charge | att:/hurt+25, def:/beside+10", "Longbowmen": "Sheaf of arrows | att:/open+15, def:/walls+15", "Pike and shot": "Muskets among pikes | def:/mounted+35, att:/open+10",
+"Axemen": "Bronze edge | att:/hills+15, def:/beside+10", "Halberdiers": "Hook and blade | att:/armored+25, def:/walls+20", "Line infantry": "Bayonet charge | att:/hurt+25, def:/beside+10", "Longbowmen": "Sheaf of arrows | att:/open+15, def:/walls+15", "Pike and shot": "Muskets among pikes | def:/mounted+35, att:/open+10",
 "Kinetic lance": "Rods from orbit | att:/fort+45", "Plasma torpedo": "White fire | att:/armored+40", "Singularity missile": "A hole in the sky | att:/city+45",
 "Swordsmen": "Shield and short blade | att:/beside+10, def:/beside+10", "Mercenary": "Paid by the month | win>gold 6", "Soldiers of fortune": "Any flag, any war | win>gold 10", "Privateer": "Letter of marque | att:/away+15, win>gold 8", "Commerce raider": "False colours | att:/away+20, win>gold 12", "Buccaneer sloop": "Articles of the crew | att:/ships+20, win>gold 12", "Barbary corsair": "Out of the haze | att:/coast+25, win>gold 12",
  "Legion": "Testudo | def:/city+10, def:/beside+20", "Catapult": "Stone throw | att:/fort+10", "Frigate": "Raking fire | att:/ships+15", "Musketeers": "Volley by rank | att:/beside+15",
@@ -241,10 +241,11 @@ const TECHS = {
 "Technological Singularity": "sci%20, prod%10", "Big Bang Singularity": "prod%20, food%10", "Universal Consciousness": "happy+15, cult%20", "Universal Law": "crime+30, loyal+3"}
 
 const GOVS = {
-"Chiefdom": "The hunt feeds all | hunt>food 4, win>loyal 2", "Council": "Every voice heard | sci/cultures=1, happy+3", "Monarchy": "Crown and court | ^gold+6, ^cult+3", "Republic": "Forum and franchise | cult/stage=1, sci/shop=1",
-"Theocracy": "God's own state | food/temple=2, faith+2", "Merchant league": "Counting houses rule | gold/routes=1, gold/ports=1", "Federation": "Strength in many | food/towns=1, loyal+4", "Democracy": "By the people | happy+6, great>honor 15",
-"Technocracy": "Rule by proof | sci%12, prod/school=1", "Union": "Common work | prod/works_=3, r:space%+10", "Star league": "Banner of many suns | gold/worlds=8, move:space+1", "Galactic assembly": "Speaker for the spiral | prod/worlds=10, cult/worlds=3",
-"Colonial compact": "A vote in every dome | food/worlds=3, happy+6", "Commonwealth": "Law at the speed of ships | prod/worlds=4, loyal+3", "Concord of minds": "Every thought a vote | sci/worlds=4, sci%8", "The Unity": "One people in many bodies | happy+12, loyal+5"}
+"Chiefdom": "The hunt feeds all | hunt>food 4, win>loyal 2", "Council of elders": "The old remember | sci/cultures=1, loyal+3", "Egalitarian band": "Nobody eats alone | happy+4, health+3",
+"Autocracy": "One voice, one will | prod/built3=1, win>loyal 3", "Oligarchy": "The best families | gold/ports=2, prod/shop=1", "Democracy": "Every citizen in the square | cult/stage=1, happy+4",
+"Monarchy": "Crown and court | ^gold+6, ^cult+3", "Merchant league": "Counting houses rule | gold/routes=1, gold/ports=1", "Free commune": "City air makes free | food/towns=1, loyal+4",
+"Dictatorship": "Orders before breakfast | prod/works_=3, crime+6", "Technocracy": "Rule by proof | sci%12, prod/school=1", "Republic": "By the people | happy+6, great>honor 15",
+"Machine sovereign": "It never sleeps | prod/worlds=8, r:space%+10", "Star league": "Banner of many suns | gold/worlds=8, move:space+1", "Neural commons": "Every thought a vote | happy+12, cult/worlds=4"}
 
 const POLICIES = {
 "Granaries": "food/river3=1, lost>food 20", "Storytelling": "cult+1@night, happy/book=1", "Apprentices": "prod/built3=1, build>honor 1", "Conscription": "cost:melee-8, att:melee/home+8", "Poetry": "cult/book=1, win>honor 2", "Tithes": "gold/temple=1, faith+1", "Code of law": "crime+6, gold/wall=1",

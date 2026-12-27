@@ -50,7 +50,7 @@ static func draw(app, d, w, h):
  var show = all.slice(0, 4 if y < 400 else 3)
  if not show.any(func(f): return f.id == sim.active): show[-1] = me
  for f in show:
-  var c = Color(sim.CIVS[f.civ][7]).lightened(0.15)
+  var c = sim.hue(f).lightened(0.15)
   var o = float(f.opinion[id])
   ui.txt(side, sim.label(f.id), 24, y, 142, 20, 14, ui.PALE if f.id == sim.active else ui.TEXT)
   if post.get("overlord", -1) == f.id: ui.icon(side, "Government", 168, y, 19, ui.GOLD)

@@ -1,13 +1,34 @@
 extends RefCounted
-## Each people's two colours: a bright one for outlines and a deep one of its own to go behind it.
-static func main(sim, id):
- return Color(sim.CIVS[sim.players[id].civ][7]) if id >= 0 and id < sim.players.size() else Color("d9c9a0")
+## Each people's two colours. The first is what they are known by on the map; the second lies behind their crest and runs
+## beside the first along their borders. Both can be changed on the page of players.
+const SECOND = ["1c5fb8", "3a1f6e", "1f6b4a", "2a3f8f", "7a3b1c", "f2c14e", "0f3d7a", "a3262e", "e8b83a", "b5202c", "7a1f1f", "2b2b6e", "1d6e50", "e6bd4a", "1f5fa8", "c9322e", "b3202c", "5a2f16", "f0f0f4", "b3283a", "e8cf60", "1c6b46", "f2efe4", "1e7a56", "2450a8", "b03a34", "e3c24a", "c23a4a", "f1dfa6", "2f5e3a", "8c1f28", "f0c850", "f2f2f2", "a82436", "f0ece0", "6b3a1e", "ecd9a0", "d8b25a", "f0c648", "7a2f2a", "1f2a33", "3c4f86", "1f6f7e", "f3efe0", "f0dfb0", "e2c24c", "f0cc58", "e8c23c", "f0e0b8", "f6d23c", "b8482f", "b0262e", "1c4a9a", "f4f2e6", "f0d9a8", "c8303a", "f0d070", "1d3f7a", "b01f2e", "7a2050", "f0d060", "f2ead8", "f2f2f2", "2c6a3c", "2458a8", "f2f2f0", "a8242e", "e8c040", "c02c34", "f0d080", "1f7048"]
+## City states all wear black, and each has a second colour that is its own. Barbarians are red and black.
+const BLACK = Color("15161c")
+const RED = Color("d8281f")
+const STATES = ["c8a24a", "4fa3c7", "c75b6a", "6bbf7a", "b48ae0", "e08a4a", "58c9b0", "d9d36a", "7f95e8", "d06fb0", "9ccf4e", "e8b0a0", "5fd0e8", "c9b8f0", "a8783e", "48b088", "f07868", "8fd8a0", "b0c4d8", "e8d8a8", "a060c8", "d8a020", "3f9fe8", "e85f98", "90a850", "c8e0f0", "d87848", "70b8a8", "f0c0d8", "7f7fd0", "b8e070", "c06040"]
+## The colours to choose from.
+const SWATCHES = ["f4f0e6", "b9c0c8", "6f7884", "2b2e36", "d0342c", "8c1f28", "f0713c", "b8602c", "f0a838", "f3cf4a", "c9d850", "7a9a34", "3fae58", "1f6b46", "41dbc1", "1f8a94", "5fb6ff", "2f78d0", "24418f", "7d6ff0", "5a2f8c", "b77af0", "e07ac8", "a02c6a", "e89aa8", "8a5a3a"]
 
+static func camp(sim, id):
+ var q = id - sim.players.size()
+ return q >= 0 and q < sim.posts.size() and sim.posts[q].type == "Warden"
+
+static func main(sim, id):
+ if id < 0: return Color("d9c9a0")
+ if id < sim.players.size(): return sim.hue(sim.players[id])
+ return RED if camp(sim, id) else BLACK
+
+static func second(sim, id):
+ if id < 0: return Color("3a2f3d")
+ if id < sim.players.size():
+  var own = sim.players[id].get("hues", [])
+  return Color(own[1]) if own.size() > 1 else Color(SECOND[sim.players[id].civ % SECOND.size()])
+ return Color("0c0c0f") if camp(sim, id) else Color(STATES[(id - sim.players.size()) % STATES.size()])
+
+## The second colour as a ground for writing: dark enough for pale letters, whatever was chosen.
 static func deep(sim, id):
- if id < 0 or id >= sim.players.size(): return Color("3a2f3d")
- var civ = sim.players[id].civ
- var c = Color(sim.CIVS[civ][7])
- return Color.from_hsv(fposmod(c.h + [0.5, 0.36, 0.62, 0.44, 0.56, 0.3, 0.68][civ % 7], 1.0), [0.62, 0.5, 0.7][civ % 3], [0.27, 0.33, 0.23, 0.3][civ % 4])
+ var c = second(sim, id)
+ return Color.from_hsv(c.h, minf(c.s, 0.8), minf(c.v, 0.36))
 
 static func crest(sim, id): return "../civilizations/" + sim.CIVS[sim.players[id].civ][6]
 

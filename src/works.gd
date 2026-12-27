@@ -10,7 +10,7 @@ const RES = {
 "Barley": ["Plant", 0, 0, 1, 0, 0, "Farm", false], "Potatoes": ["Plant", 1, 0, 0, 0, 0, "Farm", false],
 "Grapes": ["Plant", 1, 0, 1, 0, 1, "Plantation", true], "Cotton": ["Plant", 0, 1, 2, 0, 0, "Plantation", true], "Sugar": ["Plant", 1, 0, 2, 0, 0, "Plantation", true],
 "Spices": ["Plant", 1, 0, 3, 0, 0, "Plantation", true], "Coffee": ["Plant", 0, 0, 1, 1, 0, "Plantation", true], "Dates": ["Plant", 2, 0, 1, 0, 0, "Plantation", true], "Bananas": ["Plant", 3, 0, 0, 0, 0, "Plantation", false],
-"Cattle": ["Animal", 0, 1, 0, 0, 0, "Pasture", false], "Sheep": ["Animal", 1, 1, 0, 0, 0, "Pasture", false], "Horses": ["Animal", 0, 2, 0, 0, 0, "Pasture", false],
+"Cattle": ["Animal", 0, 1, 0, 0, 0, "Pasture", false], "Sheep": ["Animal", 1, 1, 0, 0, 0, "Pasture", false], "Horses": ["Material", 0, 2, 0, 0, 0, "Pasture", false],
 "Furs": ["Animal", 0, 0, 1, 0, 0, "Hunting lodge", true], "Deer": ["Animal", 0, 0, 0, 0, 0, "Hunting lodge", false], "Boar": ["Animal", 0, 0, 0, 0, 0, "Hunting lodge", false], "Gazelle": ["Animal", 0, 0, 0, 0, 0, "Hunting lodge", false],
 "Bison": ["Animal", 0, 1, 0, 0, 0, "Hunting lodge", false], "Reindeer": ["Animal", 1, 0, 0, 0, 0, "Hunting lodge", false],
 "Fish": ["Animal", 0, 0, 0, 0, 0, "Fishing boats", false], "Whales": ["Animal", 1, 1, 2, 0, 0, "Fishing boats", true], "Pearls": ["Animal", 0, 0, 3, 0, 1, "Fishing boats", true],
@@ -23,7 +23,7 @@ const RES = {
 "Crabs": ["Animal", 2, 0, 0, 0, 0, "Fishing boats", false], "Lobsters": ["Animal", 1, 0, 3, 0, 1, "Fishing boats", true], "Dyes": ["Animal", 0, 0, 3, 0, 2, "Fishing boats", true], "Sea turtles": ["Animal", 1, 0, 1, 0, 1, "Fishing boats", true],
 "Camels": ["Animal", 0, 1, 2, 0, 0, "Pasture", false], "Llamas": ["Animal", 1, 2, 0, 0, 0, "Pasture", false],
 "Ivory": ["Animal", 0, 0, 4, 0, 1, "Hunting lodge", true], "Silk": ["Animal", 0, 0, 4, 0, 1, "Plantation", true], "Incense": ["Plant", 0, 0, 2, 0, 2, "Plantation", true],
-"Obsidian": ["Material", 0, 2, 1, 0, 1, "Mine", true], "Amber": ["Material", 0, 0, 3, 0, 1, "Mine", true], "Meteorite": ["Material", 0, 3, 0, 3, 0, "Mine", false]}
+"Obsidian": ["Material", 0, 2, 1, 0, 1, "Mine", true], "Amber": ["Material", 0, 0, 3, 0, 1, "Mine", true], "Meteorite": ["Material", 0, 3, 0, 3, 0, "Mine", true]}
 ## Game that roams. It is hunted where it is met and never lies on a tile as a deposit.
 const WILD = ["Boar", "Gazelle"]
 const GEMS = ["Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds"]

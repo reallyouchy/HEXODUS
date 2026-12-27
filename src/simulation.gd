@@ -47,6 +47,7 @@ const Loyalty = preload("res://src/loyalty.gd")
 const Realms = preload("res://src/realms.gd")
 const Heavens = preload("res://src/heavens.gd")
 const Parley = preload("res://src/parley.gd")
+const Heraldry = preload("res://src/heraldry.gd")
 const Money = preload("res://src/money.gd")
 const Climate = preload("res://src/climate.gd")
 const Temperament = preload("res://src/temperament.gd")
@@ -559,6 +560,8 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   blank.fill(0)
   p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "heritage": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
+  var worn = options.get("hues", {}).get(index, [])
+  if worn: p.hues = worn.duplicate()
   if i < options.get("characters", []).size(): Temperament.cast(p, options.characters[i], s)
   spawn(i, "Hunter-gatherer", start)
   see_unit(p, units.back())
@@ -1026,7 +1029,24 @@ func study(key):
   if not st[2]: return "Its requirement is not met yet"
   lore.begin(self, p, key)
  p.target = key
+ # A step on the way to what is queued keeps the queue. Anything else puts it aside.
+ if key not in lore.itinerary(p): p.ahead = []
  return ""
+
+## Aim at a discovery far ahead. Everything on the way to it is researched first, one after another.
+func queue_study(key):
+ if key in p.tech or not lore.nodes.has(key): return "Choose a discovery"
+ if not p.has("ahead"): p.ahead = []
+ if key in p.ahead: return "Already in the queue"
+ p.ahead.append(key)
+ # What is in hand is finished first.
+ if not lore.begun(p, p.target) or p.target in p.tech:
+  p.target = ""
+  next_study()
+ return ""
+
+func unqueue_study(key):
+ p.get("ahead", []).erase(key)
 
 ## The same without the wait, for the debug menu and the tests.
 func learn_now(key):
@@ -1040,7 +1060,15 @@ func learn_now(key):
 
 ## Once a goal is learned the next one is only a suggestion, until the player picks.
 func next_study():
- if p.target and p.target not in p.tech: return
+ if p.target and p.target not in p.tech and not (p.get("ahead", []) and not lore.begun(p, p.target)): return
+ if p.has("ahead"): p.ahead = p.ahead.filter(func(k): return k not in p.tech)
+ if p.get("ahead", []):
+  var step = lore.next_step(self, p)
+  if step:
+   if lore.status(self, p, step, lore.context(self, p))[0]: lore.begin(self, p, step)
+   p.target = step
+   p.suggested = ""
+   return
  p.target = lore.suggest(self, p)
  p.suggested = p.target
 
@@ -1181,7 +1209,10 @@ func claim_land():
    if world.tiles[n].owner < 0: world.tiles[n].owner = q.id
 
 ## The colour of whoever holds land: a people's own, or a paler one for each city state.
-func tone(id): return Color(CIVS[players[id].civ][7]) if id < players.size() else Color.from_hsv(fposmod(id * 0.381966, 1.0), 0.34, 0.92)
+## The colour a people goes by: the one chosen for them before the campaign, or that of their civilization.
+func hue(f): return Color(f.hues[0]) if f.get("hues", []) else Color(CIVS[f.civ][7])
+## One colour that tells every power apart, for maps and lenses. City states all share black, so it is their second.
+func tone(id): return hue(players[id]) if id < players.size() else (Heraldry.RED if Heraldry.camp(self, id) else Heraldry.second(self, id))
 
 ## Culture pushes the border out one tile at a time, toward the most useful unclaimed tile nearby.
 ## Every tile costs more than the last, and more again the farther out it lies.
@@ -2256,6 +2287,8 @@ func improve_check(c, k, id):
  if t.get("fallout", 0) > turn: return "Radioactive ash covers this ground for %d more turns" % (t.fallout - turn)
  if id not in territory(c): return "Outside this city's land"
  if k == Terraform.DOME and territory(c).any(func(i): return world.tiles[i].improvement == k): return "This city has its sky dome"
+ # A sky dome may rise in the middle of the city itself.
+ if k == Terraform.DOME and id == c.at: return ""
  if rule.get("camp", false) and stage(c) > 0: return "Only a camp raises these"
  return "" if Civics.adapts(self, k, id) else Works.improve_check(self, id, k)
 
@@ -3716,8 +3749,9 @@ const TENURE=20
 
 ## Newer ways of ruling leave the old ones behind for good.
 func gov_past(k,f=null):
- return GOV_END.has(k) and has(GOV_END[k],f)
-## Slots depend on the government alone: none under the first chiefs, five among the stars.
+ return gov_end(k)!="" and has(gov_end(k),f)
+func gov_end(k):return GOV_ENDS[GOVS[k][5]] if GOVS.has(k) else ""
+## Slots depend on the government alone: one under the first chiefs, five among the stars.
 func policy_slots(f,k=""):
  if not k:k=f.gov
  if not GOVS.has(k):return 0
@@ -3732,7 +3766,7 @@ func policy_price():return 8+4*p.age
 func change_gov(k):
  if not GOVS.has(k) or not has(GOVS[k][0]):return "Discover %s first"%(GOVS[k][0] if GOVS.has(k) else k)
  if k==p.gov:return "Already in office"
- if gov_past(k):return "%s left this behind"%GOV_END[k]
+ if gov_past(k):return "%s left this behind"%gov_end(k)
  if not gov_is_free(k):
   if has("Currency"):
    if p.stock.Gold<gov_price():return "Early reform requires %d gold"%gov_price()
@@ -4244,7 +4278,13 @@ func ai_forage(u):
 ## Take up the newest government on offer and fill the slots with the newest policies.
 func ai_rule():
  var open=GOVS.keys().filter(func(k):return has(GOVS[k][0]) and not gov_past(k))
- if open and p.gov!=open.back() and (not p.gov or gov_is_free(open.back()) or turn>=p.lock):change_gov(open.back())
+ # The newest era first, and in it the way of ruling that suits the ruler: hard ones alone, gentle ones with everybody.
+ var bent=TEMPER[p.civ%TEMPER.size()]
+ var kind="Autocracy" if bent<=-4 else ("Democracy" if bent>=4 else "Oligarchy")
+ var score=func(k):return GOVS[k][5]*4+2*int(GOVS[k][4]==kind)+int(k==p.gov)
+ if open:
+  var best=open.reduce(func(a,b):return b if score.call(b)>score.call(a) else a)
+  if p.gov!=best and (not p.gov or gov_is_free(best) or turn>=p.lock):change_gov(best)
  if p.gov and policy_window():
   p.policies=POLICIES.keys().filter(func(k):return has(POLICIES[k][0])).slice(-policy_slots(p))
 
@@ -4743,6 +4783,14 @@ func load_game(slot = "campaign"):
 const RENAMED = {"Shieldmen": "Swordsmen", "Fund study": "Fund research", "Wood spearman": "Spear thrower", "Stone throwers": "Spear thrower", "Slingers": "Archers", "Bronze Guard": "Spearmen", "Spearman": "Spearmen", "Shield bearers": "Spearmen", "Axemen": "Spearmen", "Javelin throwers": "Archers"}
 ## Great people an older campaign may still hold. The prophets of the Stone Age left in 0.48.
 const PEOPLE_GONE = ["Hammurabi", "Shaman of Hilazon", "Shaman of Dürrenberg", "Mother of Çatalhöyük"]
+func rename_orders(c):
+ var now = func(k): return "Axemen" if k == "Macemen" else k
+ c.job = now.call(c.get("job", ""))
+ if c.has("queue"): c.queue = c.queue.map(now)
+ if c.has("paid") and c.paid.has("Macemen"):
+  c.paid["Axemen"] = c.paid.Macemen
+  c.paid.erase("Macemen")
+
 func apply_state(a):
  reset_routes()
  if not a is Array or a.size() not in [16, 17, 18, 19, 20, 21, 22, 23] or a[0] not in [2, 3, 4, 5]: return false
@@ -4764,6 +4812,12 @@ func apply_state(a):
  winner = a[12]
  ending = a[13]
  uid = a[14]
+ # Macemen carry axes since 0.49, and governments come three to an era.
+ for u in units: if u.kind == "Macemen": u.kind = "Axemen"
+ for c in cities: rename_orders(c)
+ for f in players:
+  f.gov = GOV_NOW.get(f.get("gov", ""), f.get("gov", ""))
+  f.gov_offer = f.get("gov_offer", []).map(func(k): return GOV_NOW.get(k, k)).filter(func(k): return GOVS.has(k))
  speed = a[15]
  offers = a[16] if a.size() >= 17 else []
  options = DEFAULTS.duplicate(true)
