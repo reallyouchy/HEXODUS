@@ -38,6 +38,16 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.47.0
+
+- **One fighting unit to a tile.** Move a unit onto one of its own kind and size to join them: two make a division, two divisions a corps, and a corps with a corps an army.
+- **Taxes on sliders.** Domestic and foreign taxes run from 0 to 50%. A trade pact holds the foreign one to 10%.
+- **Supply and demand.** A merchant carries a mix of goods, whatever the other end is short of. Buying with gold raises the price of that item and what it is made of, and the rise fades by a tenth a turn.
+- **Quests.** You choose one great person and one relic to pursue at a time, and their three steps go in order.
+- **Walls.** Walls hold a city's defense and bombard attackers, and grow stronger each era.
+- **Settling.** With settlers in hand the map shows where they can settle: gold is recommended, blue has fresh water, green has none, red is closed.
+- **Rivers, fish and harbors.** Great rivers carry fish and boats, and river cities can build harbors.
+
 ## New in 0.45.5
 
 - **The council.** The seats run all the way down to the floor of the hall on both sides. Long names are written smaller rather than cut short.
