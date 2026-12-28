@@ -517,24 +517,81 @@ func compose(key, in_age):
  var met = []
  for i in order_of.size():
   var s = order_of[i]
-  if row.has("ages"): age = int(row.ages[i])
   spot = i * 8.0 * bar
   after = order_of[(i + 1) % order_of.size()]
   again = s in met
   met.append(s)
-  dice.seed = hash(key) + i * 977
-  leading = true
-  sing(s, melodies[s])
-  leading = false
-  for p in [["bass", MESO, bass], ["drums", NEO, drums], ["pads", COPPER, pads], ["broken", HIGH, broken], ["brass", INDUSTRY, brass], ["amps", INFO, amps], ["colour", INFO, colour], ["", INFO, machines]]:
-   part = p[0]
-   if age >= p[1]: p[2].call(s)
-  part = "counter"
-  if age >= MODERN: counter(s, melodies[s])
+  if not row.has("ages"):
+   write(s, melodies[s], hash(key) + i * 977)
+   continue
+  # Every two bars may have an age of their own: notes stop where their age does, and long ones of the next age come in there.
+  var q = 0
+  while q < 4:
+   var upto = q + 1
+   while upto < 4 and row.ages[i * 4 + upto] == row.ages[i * 4 + q]: upto += 1
+   age = int(row.ages[i * 4 + q])
+   var kept = out
+   out = []
+   write(s, melodies[s], hash(key) + i * 977)
+   var from = (spot + q * 2.0 * bar) * beat
+   var to = (spot + upto * 2.0 * bar) * beat
+   for n in out:
+    if n[0] < from - 0.03:
+     var left = n[0] + n[1] - from
+     if left < 0.5: continue
+     n[0] = from
+     n[1] = left
+     n[6] = maxf(n[6], 0.2)
+    if n[0] >= to - 0.03: continue
+    n[1] = minf(n[1], to - n[0])
+    kept.append(n)
+   out = kept
+   q = upto
+  if row.has("rise"): rise(s)
  var whole = order_of.size() * 8.0 * bar * beat
  for n in out: n[0] = fposmod(n[0], whole)
  out.sort_custom(func(x, y): return x[0] < y[0])
  return {"length": whole, "notes": out, "section": 8.0 * bar * beat, "order": order_of}
+
+## The opening of the main theme, as a film opens: out of near silence the whole orchestra gathers under the lone voice, and breaks as the tune arrives.
+func rise(s):
+ part = ""
+ leading = true
+ var list = chords[s]
+ var home = within(row.root, 28, 39)
+ if s == DAWN:
+  for b in range(1, 8):
+   var c = list[b * slots()]
+   var grow = (b - 1) / 6.0
+   put(s, b * bar, bar, "basses", home, lerpf(-20.0, -7.0, grow), 0.0, 1.2)
+   put(s, b * bar, bar, "celli", home + (12 if b < 4 else 19), lerpf(-20.0, -9.0, grow), 0.0, 1.0)
+   if b > 2: for t in 3: put(s, b * bar, bar, "tremolo", within(c[1][t], 57, 68) + (12 if b > 5 else 0), lerpf(-22.0, -8.0, (b - 3) / 4.0), 0.0, 1.0)
+   if b > 4: for t in 3: put(s, b * bar, bar, "choir", within(c[1][t], 55, 66), lerpf(-14.0, -7.0, (b - 5) / 2.0), 0.0, 0.8)
+   if b > 5: for t in [0, 2]: put(s, b * bar, bar, "horn", within(c[1][t], 50, 61), lerpf(-10.0, -5.0, b - 6.0), 0.0, 1.0)
+   # The great drums come closer, twice as often in every bar.
+   if b > 3: for i in int(pow(2, b - 4)): hit(s, b * bar + i * bar / pow(2, b - 4), "taiko", lerpf(-14.0, -3.0, (b - 4 + i / pow(2, b - 4)) / 4.0))
+  for i in 32: put(s, 6.0 * bar + i * bar / 16.0, 0.3, "timpani", within(row.root, 38, 49), lerpf(-22.0, -5.0, i / 31.0))
+  for i in 16: hit(s, 7.0 * bar + i * bar / 16.0, "snare", lerpf(-20.0, -6.0, i / 15.0))
+  hit(s, 8.0 * bar - 4.2 / beat, "riser", -6)
+  hit(s, 8.0 * bar - 3.0 / beat, "swell", -5)
+  for i in 14: put(s, 8.0 * bar - 1.4 + i * 0.1, 0.5, "harp", within(row.root, 45, 56) + [0, 7, 12][i % 3] + 12 * floori(i / 3.0), -13 + i * 0.6)
+ if s == THEME:
+  for w in [["impact", -3], ["crash", -4], ["gong", -7], ["taiko", 0], ["bass_drum", -2]]: hit(s, 0, w[0], w[1])
+  put(s, 0, 2.0, "timpani", within(row.root, 38, 49), -1)
+  put(s, 0, 4.0, "bell", within(row.root, 57, 68), -8)
+ leading = false
+
+## One section in the age at hand: every part this age has writes its notes.
+func write(s, tune, luck):
+ dice.seed = luck
+ leading = true
+ sing(s, tune)
+ leading = false
+ for p in [["bass", MESO, bass], ["drums", NEO, drums], ["pads", COPPER, pads], ["broken", HIGH, broken], ["brass", INDUSTRY, brass], ["amps", INFO, amps], ["colour", INFO, colour], ["", INFO, machines]]:
+  part = p[0]
+  if age >= p[1]: p[2].call(s)
+ part = "counter"
+ if age >= MODERN: counter(s, tune)
 
 ## A tune as [[beat, beats, degree counted from 0, half steps off]].
 func read(text):
@@ -649,7 +706,7 @@ func ninth(c): return c[1][0] + 14 if pitch(c[2], c[0] + 8) - c[1][0] == 14 and 
 
 ## Whether the part now being written rests in this bar. In every other age the harp and the arpeggio change places.
 func resting(s, b):
- if age < MESO: return false
+ if age < MESO or (s == THEME and row.has("rise")): return false
  var who = part
  if age >= INFO and age % 2 == 0: who = {"broken": "arp", "arp": "broken"}.get(part, part)
  var turn = TURNS.get(who, {}).get(s, "")
@@ -660,7 +717,8 @@ func put(s, at, long, who, note, db, slide = 0.0, rise = 0.0):
  if not leading and resting(s, at / bar): return
  var t = clampf(at / (8.0 * bar), 0.0, 1.0)
  if REACH.has(who) and not leading: note = within(note, REACH[who][0] - 4, REACH[who][1] + 4)
- db += lerpf(SWELL[s][0], SWELL[s][1], t)
+ var shape = row.get("swell", SWELL)[s]
+ db += lerpf(shape[0], shape[1], t)
  if age > INFO and not leading and not (who in WIRED): db += YIELD[age - INFO]
  var sway = dice.randfn(0.0, 0.006) if at > 0.01 else 0.0
  out.append([(spot + at) * beat + clampf(sway, -0.012, 0.012), long * beat, who, float(note), db, slide, rise, TAILS.get(who, 0.16)])
@@ -732,9 +790,10 @@ func voices(who, s):
 ## The tune, sung. Every people's own voices ornament it in their way; the orchestra plays it plain.
 func sing(s, tune):
  for role in tune.map(func(n): return n[3]).reduce(func(l, w): return l if w in l else l + [w], []):
+  if s == THEME and row.has("rise"): role = "all"
   for v in (voices({"solo": "second", "second": "solo"}.get(role, role), {THEME: ANSWER, ANSWER: THEME}.get(s, s)) if again else voices(role, s)):
    var own = v[0] in [row.solo, row.second, row.pluck, row.old, row.bow, "voice", "violin", "cello"]
-   var mine = tune.filter(func(n): return n[3] == role and n[0] >= v[3] * bar - 0.01 and n[0] < v[4] * bar - 0.01)
+   var mine = tune.filter(func(n): return (n[3] == role or role == "all") and n[0] >= v[3] * bar - 0.01 and n[0] < v[4] * bar - 0.01)
    # A tune too high or too low for its player moves whole octaves.
    var top = mine.map(func(n): return n[2]).max() if mine else 0
    var under = mine.map(func(n): return n[2]).min() if mine else 0
@@ -911,7 +970,7 @@ func drums(s):
   if level == "":
    if b % 2 == 0: hit(s, b * bar, beatings.soft.keys()[0], -8)
    continue
-  if s == THEME and b < 2 and not again: continue
+  if s == THEME and b < 2 and not again and not row.has("rise"): continue
   strokes(s, b, beatings[level], -8.0)
   if age >= IRON and age < GALAXY and s in [JOURNEY, DANCE, TRIUMPH]: strokes(s, b, beatings.big, -8.0 if s != DANCE else -10.0)
   if b % 4 == 3 and s in [ANSWER, JOURNEY, DANCE, TRIUMPH]:

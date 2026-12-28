@@ -4,11 +4,13 @@ extends RefCounted
 ## old: the harmony before the bow, bow: the harmony of the Middle ages, pluck and harp: what plays the broken chords. drums: a rhythm of Anthem.RHYTHMS. grace: a way of ornament.
 ## a and b: the two tunes, eight bars each. A note is a degree of the scale, ' an octave up, a comma an octave down, # or b a half step off, then its length:
 ## w whole, h half, nothing a beat, e half a beat, s a quarter, t a third, d two thirds, a dot half as long again; - is a rest and | only marks the bar.
-## HEXODUS is the main theme, heard on the title screen: its ten sections (order, as numbered in src/anthem.gd) travel from the first age to the last.
+## HEXODUS is the main theme, heard on the title screen: its sections (order, as numbered in src/anthem.gd) travel
+## from the first age to the last, every two bars in an age of their own (ages); swell is how loud each section begins and ends.
 const BOOK = {
  "HEXODUS": {
-  "order": [0, 1, 2, 3, 4, 1, 5, 3, 6, 7], "ages": [0, 4, 7, 9, 10, 10, 11, 13, 14, 14],
-  "root": 57, "mode": "dorian", "bpm": 84, "beats": 4, "solo": "flute", "second": "horn", "low": "throat", "old": "lyre", "bow": "viola", "pluck": "guitar", "harp": "harp", "drums": "temple", "grace": "snap",
+  "order": [0, 1, 2, 3, 6, 4, 7], "rise": true, "swell": [[-9, 0], [2.5, 1.5], [1.5, 2], [-2, 1], [0.5, 1.5], [-3, -2], [0.5, 1.5], [-2, -9]],
+  "ages": [0, 3, 5, 8, 10, 10, 11, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 14, 14, 14, 13, 13, 13, 10, 6, 2],
+  "root": 57, "mode": "dorian", "bpm": 92, "beats": 4, "solo": "flute", "second": "horn", "low": "throat", "old": "lyre", "bow": "viola", "pluck": "guitar", "harp": "harp", "drums": "temple", "grace": "snap",
   "a": "1. 5,e 1 2 | 3h. 2e 3e | 5. 4e 3 2 | 4h. - | 5. 6e 7 5 | 1'h. 7e 6e | 5 4e 3e 2 3e 2e | 1h. -",
   "b": "5h 1' 7 | 6. 5e 3h | 4h 6 5 | 2h. - | 3'. 2'e 1' 7 | 6 7e 1'e 5h | 3. 4e 5 2 | 1w"},
  "Cleopatra": {
