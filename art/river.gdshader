@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, shadows_disabled;
 // Running water, painted with the colours and ripples of water.gdshader so that one melts into the other.
-// UV: cell, square of the distance from midstream in half widths (1 is the water's edge).
+// UV: cell plus 0.4 times what it runs into (1 marsh, 0.5 lake, 0 sea, -1 estuary), square of the distance from midstream in half widths (1 is the water's edge).
 // NORMAL carries the way it flows. COLOR: climate, strength (0 where the sea or a lake takes over),
 // depth class, white water. UV2.x: discharge.
 uniform float foreign=0.;
@@ -18,6 +18,7 @@ uniform sampler2D state : filter_nearest;
 uniform sampler2D ripples : repeat_enable, filter_linear_mipmap;
 uniform float reveal=0.;
 varying float off2;
+varying float into;
 varying vec3 place;
 varying vec3 flow;
 varying vec3 up_v;
@@ -30,6 +31,7 @@ vec2 tri(vec3 q,vec3 w){return texture(ripples,q.yz).rg*w.x+texture(ripples,q.xz
 void vertex(){
 	int id=int(UV.x+.5);
 	off2=UV.y;
+	into=(UV.x-float(id))*2.5;
 	place=VERTEX;
 	flow=NORMAL;
 	vec2 info=texelFetch(state,ivec2(id%64,id/64),0).rg;
@@ -67,7 +69,10 @@ void fragment(){
 	float across=clamp(1.-shore*shore,0.,1.);
 	float pool=.75+.5*vn3(place*7.+4.);
 	float depth=across*mix(.05,.20,big)*pool;
-	depth=mix(depth,.075,smoothstep(.0,.7,sea));
+	float still_=clamp(into*2.,0.,1.);
+	// A lake is shallow and clear at its shore, and its bed shows through.
+	float clear_=clamp(1.-abs(into-.5)*2.5,0.,1.);
+	depth=mix(depth,mix(mix(.075,.055,still_),.022,clear_),smoothstep(.0,.6,sea));
 	float warm=COLOR.r;
 	float tropics=smoothstep(.45,.75,warm);
 	vec3 shallow=mix(vec3(.27,.45,.44),vec3(.17,.60,.56),tropics);
@@ -88,10 +93,17 @@ void fragment(){
 	bed*=1.+.7*smoothstep(.10,.3,abs(chop.x+tiny.y))*near;
 	col=mix(col,bed*vec3(.72,.95,.86),.62*exp(-depth*34.)*(1.-smoothstep(.1,.5,sea)));
 	// Long slicks and seams where fast water slides past slow.
-	float seam=fine.x*1.6+chop.y;
+	float seam=(fine.x*1.6+chop.y)*(1.-smoothstep(.0,.6,sea));
 	col*=1.+.34*seam+.10*tiny.x;
 	// Banks stand over the water and shade its edge.
 	col*=mix(1.,mix(.62,1.,smoothstep(.0,.30,1.-shore)),1.-smoothstep(.0,.4,sea));
+	// Nearing other water it takes on the colour of that water before it gives way to it: see water.gdshader.
+	float join=smoothstep(.0,.5,sea+.10*(patchy-.5)*smoothstep(.0,.1,sea));
+	vec3 open_=mix(mix(vec3(.27,.45,.44),vec3(.17,.60,.56),tropics),mix(vec3(.07,.25,.32),vec3(.02,.35,.42),tropics),smoothstep(.0,.10,depth));
+	open_=mix(open_,deep,smoothstep(.06,.34,depth));
+	open_=mix(open_,mix(vec3(.10,.28,.33),vec3(.03,.12,.18),smoothstep(.02,.16,depth)),.85*still_);
+	open_=mix(open_,mix(vec3(.17,.29,.22),vec3(.44,.38,.24),smoothstep(.35,.7,patchy+fine.x*.5)),.4*max(0.,-into));
+	col=mix(col,open_*(1.+.16*fine.x),join);
 	// Lakes that natural wonders hold: 1 is the ink blue of a drowned crater, 2 the milky green under a glacier.
 	float tarn=smoothstep(.5,.9,UV2.y);
 	float milk=smoothstep(1.4,1.8,UV2.y);
@@ -112,6 +124,7 @@ void fragment(){
 	float torn=smoothstep(.30,.72,vn3(place*vec3(29.)-run*2.2*a0)*(1.-swap)+vn3(place*vec3(29.)-run*2.2*a1+4.7)*swap+.25*(1.-s)-.12);
 	foam=clamp(foam,0.,1.)*mix(1.,.3+.6*torn,veil);
 	// Falling water: long threads that break into spray on the way down.
+	foam*=1.-.92*smoothstep(.0,.4,sea);
 	float drop=smoothstep(-.5,-.9,UV2.y);
 	float fall=length(place);
 	// Threads finer than a pixel would crawl, so they melt away first.
@@ -124,17 +137,20 @@ void fragment(){
 	float freeze=1.-smoothstep(.075,.18,warm-.18*max(0.,(-sin(season)*sign(place.y))));
 	freeze*=1.-smoothstep(.2,.7,sea);
 	col=mix(col,mix(vec3(.42,.58,.68),vec3(.70,.79,.84),vn3(place*22.)*.6+.4*vn3(place*61.))*(1.-.3*smoothstep(.06,.0,abs(vn3(place*13.)-.5))),freeze);
-	float bank=smoothstep(.96,1.03,shore);
+	float bank=smoothstep(.96,1.03,shore)*(1.-smoothstep(.05,.4,sea));
 	vec3 mud=mix(vec3(.30,.26,.18),vec3(.42,.37,.26),grit)*(.8+.3*stones);
 	col=mix(col,mud,bank);
 	float water=(1.-bank)*(1.-freeze*.8);
 	float a=mix(.60,.97,smoothstep(.0,.07,depth));
+	a=mix(a,.46,clear_*join);
 	a=mix(a,1.,max(foam,freeze));
 	a=mix(a,.45+.6*thread+.2*white,drop);
 	a=mix(a,.62*(1.-smoothstep(1.02,1.12+.35*patchy,shore)),bank);
-	// In the mouth the edges go first, then the whole surface hands over to the open water.
-	float hand=1.-smoothstep(.0,.35,sea)*smoothstep(mix(1.,.0,smoothstep(.05,.9,sea)),1.02,shore);
-	ALPHA=clamp(a*hand*smoothstep(0.,1.,COLOR.g),0.,1.);
+	// In the mouth the edges go first and ever more softly, then the whole surface hands over to the open water.
+	float soft=smoothstep(.0,.45,sea);
+	float rim=mix(.95,-.25,smoothstep(.0,.8,sea));
+	float hand=1.-soft*smoothstep(rim,rim+mix(.12,.95,soft),shore+.16*(patchy-.5));
+	ALPHA=clamp(a*hand*(1.-smoothstep(.35,1.,sea)),0.,1.);
 	col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45*(1.-visibility));
 	if(foreign>.5){
 		float light=dot(col,vec3(.3,.59,.11));

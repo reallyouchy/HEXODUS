@@ -3261,6 +3261,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
  if visual: h = sculpt(h, v, cell, c, hsum / wsum, sea, dye)
  var lake_wet: float = 0.0
  var dam: float = -9.0
+ # Where a river passes through the shore of a lake.
+ var inlet: float = 0.0
  if visual:
   var lk = lake_field(v, cell, c) if about.any & LOOK_LAKE else null
   if lk:
@@ -3427,6 +3429,11 @@ func sample(v: Vector3, c: int, visual: bool = false):
    h = lerpf(cut, h, fade)
   elif h > bed or (t.get("falls", false) and f < 0.53) or (t.get("navigable", false) and not q.water): h = lerpf(bed, h, k2)
   run = maxf(run, 1.0 - smoothstep(0.0, 0.5, k2) if not plain else 1.0 - k2)
+  if visual and q.kind == "Lake" and not canyon:
+   # The shore of the lake opens for the river, whose bed goes on down under the lake.
+   var way: float = (1.0 - smoothstep(drawn * 0.95, drawn * 1.45 + 0.02, d)) * smoothstep(0.3, 0.45, f)
+   inlet = maxf(inlet, way)
+   h = lerpf(h, minf(h, bed - 0.003 - 0.014 * smoothstep(0.45, 0.8, f)), way)
   wet = max(wet, 1.0 - smoothstep(width * 0.6, maxf(width, drawn), d))
 
   wet = max(wet, 0.035 * (1.0 - smoothstep(drawn, drawn * 2.2 + 0.04, d)))
@@ -3490,8 +3497,10 @@ func sample(v: Vector3, c: int, visual: bool = false):
     var q: Dictionary = tiles[id]
     if q.bio not in WETLANDS or q.water: continue
     for stream: int in q.get("mouths", []):
-     var at: Vector3 = river_at(stream, 0.72)[0]
-     mouth = maxf(mouth, (1.0 - smoothstep(0.09, 0.2, v.distance_to(at) / spacing + 0.06 * broad)) * smoothstep(0.35, 0.5, wetw / wsum) * hold)
+     # The pool reaches some way up the stream and widens toward the marsh, so that the river opens into it.
+     var gap: float = INF
+     for n in 5: gap = minf(gap, v.distance_to(river_at(stream, 0.56 + 0.075 * n)[0]) / spacing - 0.035 * n)
+     mouth = maxf(mouth, (1.0 - smoothstep(0.06, 0.17, gap + 0.06 * broad)) * smoothstep(0.35, 0.5, wetw / wsum) * hold)
     var side: Vector3 = q.p.cross(Vector3.UP if absf(q.p.y) < 0.95 else Vector3.RIGHT).normalized()
     var fore: Vector3 = side.cross(q.p)
     for n in 3:
@@ -3533,7 +3542,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var inland: float = shore_line(v, sea, even)
    var floor_h: float = minf(0.003 + (BEACH if inland > 0.0 else 3.0) * inland, 0.024)
    h = maxf(h, lerpf(floor_h, minf(floor_h, 0.005), sunk) - 0.6 * run - dye[5])
-  h = lift(maxf(h, dam - 2.0 * dye[5])) * lay
+  h = lift(maxf(h, dam - 2.0 * dye[5] - 0.4 * inlet)) * lay
  # Basalt counts up from zero and marsh counts down, so one number carries both to the shader
  # and wet ground fades into dry without regard to the cells.
  if visual:

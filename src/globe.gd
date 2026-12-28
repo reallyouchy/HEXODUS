@@ -2072,6 +2072,10 @@ func river_lines(id, incoming):
  var outlet = t.get("outlet", "")
  var floor_h = vis_h(q.level) if q.kind == "Lake" else (vis_h(q.base) - 0.004 if outlet == "Wetland" else 0.0)
  var ends = outlet != "" or q.water
+ # What it runs into: 1 for the dark water of a marsh, a half for the clear water of a lake, -1 for the silt of an estuary, 0 for the sea. Then the level of
+ # that water, and whether it is a marsh, which has a level of its own from place to place.
+ var into = [1.0 if outlet == "Wetland" else 0.5 if q.kind == "Lake" else (-1.0 if q.bio == "Estuary" else 0.0), floor_h, outlet == "Wetland"]
+ var meets = ends and q.get("natural_id", -1) != 51
  var out = []
  var churn = 0.0
  var grade = 0.0
@@ -2096,15 +2100,17 @@ func river_lines(id, incoming):
    churn = maxf(grade, churn - seg * 5.0)
    if t.get("rapids", false): churn = maxf(churn, 0.35 + 0.4 * grade)
    sheer = smoothstep(0.7, 1.6, (out[-1][2] - h) / seg) if t.get("falls", false) else 0.0
-  var strength = 1.0 - smoothstep(0.55, 0.95, f) if ends else 1.0
-  if q.kind == "Lake": strength = 1.0 - smoothstep(0.66, 0.95, f)
+  var strength = 1.0 - smoothstep(0.5, 0.98, f) if ends else 1.0
+  if q.kind == "Lake": strength = 1.0 - smoothstep(0.55, 0.98, f)
   # A stream that ends in a marsh is lost among the reeds.
-  if outlet == "Wetland": strength = 1.0 - smoothstep(0.66, 0.82, f)
+  if outlet == "Wetland": strength = 1.0 - smoothstep(0.5, 0.9, f)
   # The Okavango runs whole and full into the head of its fan.
   if outlet == "Wetland" and q.get("natural_id", -1) == 51: strength = 1.0 - smoothstep(0.93, 1.0, f)
   var deep = 1.0 if t.get("navigable", false) else 0.3
   if ends: deep = lerpf(deep, 0.45, smoothstep(0.35, 0.9, f))
-  out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0), sheer])
+  # Fast water quietens as it nears the level of what it joins.
+  if meets: churn *= 1.0 - 0.6 * smoothstep(0.2, 0.6, f)
+  out.append([at[0], width, h, strength, at[0].cross(at[1]).normalized(), lerpf(t.heat, q.heat, f), deep, churn, clampf(log(maxf(1.0, t.flow)) / 3.0, 0.0, 1.0), sheer] + (into if meets else []))
  var lines = [out]
  if outlet == "Delta":
   for direction in Planet.Geology.arms(t).map(func(x): return -x) + Planet.Geology.arms(t):
@@ -2115,7 +2121,7 @@ func river_lines(id, incoming):
     var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.spread(t, f)).normalized()
     var r = w.spacing * (0.03 if t.has("amazon") else 0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
     var h = lerpf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004, smoothstep(0.12 if t.has("amazon") else 0.29, 0.65, f))
-    arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3, 0.0])
+    arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3, 0.0] + (into if meets else []))
    lines.append(arm)
  return lines
 
@@ -2171,6 +2177,8 @@ func river_corner(flat, segs, c, edge, known):
  var best = INF
  var total = 0.0
  var acc = [0.0, 0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 0.0, 0.0]
+ # Weight of streams that end here, what they end in, its level, and how much of it is marsh.
+ var meet = [0.0, 0.0, 0.0, 0.0]
  for s in segs:
   var u = clampf((v - s[0]).dot(s[1]) * s[4], 0.0, 1.0)
   var a = s[2]
@@ -2191,10 +2199,31 @@ func river_corner(flat, segs, c, edge, known):
   acc[5] += g * lerpf(a[7], b[7], u)
   acc[6] += g * lerpf(a[8], b[8], u)
   acc[7] += g * lerpf(a[9], b[9], u)
+  if a.size() > 10:
+   meet[0] += g
+   meet[1] += g * a[10]
+   meet[2] += g * a[11]
+   meet[3] += g * float(a[12])
  if total == 0.0:
   known[key] = null
   return null
  var h = acc[0] / total
+ var still = 0.0
+ var strength = acc[1] / total
+ if meet[0] > 0.0 and strength < 0.999:
+  # The river gives way only where the other water really lies: it takes its height and hands over to it bit by bit. On ground
+  # that is still dry it runs on whole.
+  var land = w.landscape(v, c)
+  var share = meet[0] / total
+  var top = meet[2] / meet[0]
+  var bog = land[5] if land.size() > 5 else null
+  if meet[3] > 0.5 * meet[0]: top = bog.x if bog != null and bog.y > 0.3 else -INF
+  var there = smoothstep(-0.001, 0.012, top - land[0]) if top > -INF else 0.0
+  still = meet[1] / meet[0] * share
+  if there > 0.0: h = lerpf(h, top + 0.003, there * smoothstep(0.0, 0.5, 1.0 - strength) * share)
+  # At the coast it always thins out toward the sea, and so do its banks. In front of a lake or a marsh it waits for their water.
+  var whole = lerpf(strength, smoothstep(0.0, 0.3, strength), clampf(still * 2.0, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, best)))
+  acc[1] = total * lerpf(whole, strength, there)
  # Water lies level in its cut bed; only the damp bank climbs with the ground.
  if best > 0.92:
   var ground = w.landscape(v, c)[0] + 0.004
@@ -2202,7 +2231,7 @@ func river_corner(flat, segs, c, edge, known):
   var climb = (ground - h) / w.lay
   h = maxf(h, minf(ground, h + 0.02 * w.lay)) if best < 1.05 else lerpf(h, minf(ground, h + 0.02 * w.lay), smoothstep(1.05, 1.5, best))
   acc[1] *= 1.0 - smoothstep(0.02, 0.045, climb)
- var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total, acc[7] / total]
+ var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total, acc[7] / total, still]
  known[key] = out
  return out
 
@@ -2213,7 +2242,8 @@ func river_face(st, c, a, b, d):
   st.rv.append(p[0])
   st.rn.append(p[2])
   st.rc.append(p[3])
-  st.ru.append(Vector2(c, p[1]))
+  # The part behind the point of the cell number tells what kind of water the river runs into.
+  st.ru.append(Vector2(c + 0.4 * clampf(p[6], -1.0, 1.0), p[1]))
   st.ru2.append(Vector2(p[4], -p[5]))
 
 ## Sea thrown up where swell meets rock: tall sheets of spray along the foot of every cliff.

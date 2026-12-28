@@ -1,6 +1,23 @@
 extends "res://tests/v50_shots.gd"
 ## Pictures of what 0.51 changed.
 ## OUT=/tmp/shots SHOTS=res,prophet xvfb-run -a -s "-screen 0 1440x810x24" godot --fixed-fps 60 --path . --rendering-driver opengl3 --script tests/v51_shots.gd
+## The same start as in the older tests, on a map that stays the same when SEED is given.
+func begin(opts):
+	if not OS.has_environment("SEED"): return await start(opts)
+	for k in opts: app.set(k, opts[k])
+	app.open("Setup")
+	app.world_seed = int(OS.get_environment("SEED"))
+	app.last_seed = -1
+	app.start_campaign()
+	for i in 4000:
+		await process_frame
+		if app.gate: app.gate = false
+		if app.mode == "zoom": app.clock = 9.0
+		if app.mode == "play": break
+	app.quick = true
+	app.calm = true
+	await wait(20)
+	print("map ", app.sim.world.world_seed)
 func run():
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(1440, 810)
@@ -9,7 +26,7 @@ func run():
 	await wait(5)
 	app.show_title()
 	RenderingServer.render_loop_enabled = false
-	await start({"map_size": 1, "seats": [0, 1, 2, 3]})
+	await begin({"map_size": 1, "seats": [0, 1, 2, 3]})
 	var sim = app.sim
 	var p = sim.p
 	var w = sim.world
@@ -233,4 +250,34 @@ func run():
 			await wait(20)
 			await shot("place_centre" if i == c.at else "place_tile")
 			print("told ", app.atlas.told)
+	if want("mouths"):
+		app.modal = ""
+		app.actor = null
+		app.select(-1, false)
+		app.g.cycle = false
+		app.hud.visible = false
+		for k in ["Wetland", "Lake", "Estuary", "Delta"]:
+			for wide in [true, false]:
+				var at = range(w.tiles.size()).filter(func(i): return w.tiles[i].river >= 0 and w.tiles[i].get("outlet", "") == k and w.tiles[i].get("navigable", false) == wide and w.tiles[i].heat > 0.3 and not w.tiles[i].has("natural_id"))
+				var label = "mouth_%s_%s" % [k, "wide" if wide else "small"]
+				if at.is_empty():
+					print("no ", label)
+					continue
+				at = at[at.size() / 2]
+				for j in w.patch(at, 4):
+					p.seen[j] = true
+					p.vision[j] = true
+				app.update_map(true)
+				app.g.focus(w.tiles[at].river, true)
+				app.g.distance = 2.0
+				app.g.range_now = 2.0
+				if OS.has_environment("COUNT"):
+					print("has ", label)
+					continue
+				await wait(450)
+				app.atlas.visible = false
+				await shot(label)
+				app.atlas.visible = true
+				print("tile ", at)
+		app.hud.visible = true
 	quit()

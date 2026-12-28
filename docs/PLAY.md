@@ -38,6 +38,10 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.52.2
+
+- **River mouths** melt into the sea, lakes and marshes. The water takes on the color and level of what it joins, its foam settles and its edges dissolve. Lake shores open for the river, and marsh pools reach a little way up the stream.
+
 ## New in 0.52.1
 
 - **Food by terrain.** Every tile of the same terrain and biome feeds the same, all year. Soil, rain, warmth, season and the size of herds no longer matter. Grassland, savannah, forest, jungle and wetland give 2, taiga and tundra 1, desert and ice 0. Hills give 1 less. A river adds 2, the bank of a great river 1, an oasis 2, animals, crops and fish 1, a farm 2. Shallow sea and lakes give 2, deep sea 1. Then come structures and bonuses.
