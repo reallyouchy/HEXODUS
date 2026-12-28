@@ -189,7 +189,9 @@ static func rows(sim, f):
  for k in f.get("heroes", []): add.call("PEOPLE", k)
  for q in sim.posts:
   if q.type != "Envoy" or q.has("star") or q.get("fallen", false): continue
-  if q.get("overlord", -1) == f.id: add.call("STATES", sim.Clans.STATES[q.get("trait", 0)][0])
+  if q.get("overlord", -1) == f.id: 
+   add.call("STATES", sim.Clans.STATES[q.get("trait", 0)][0])
+   add.call("CHARTERS", sim.Clans.STATES[q.get("trait", 0)][5])
  for k in sim.statecraft.RESOLUTIONS: if sim.statecraft.active(sim, k): add.call("RESOLUTIONS", k)
  for k in f.get("omens", {}): add.call("SKY", k)
  var nature = {}

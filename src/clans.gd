@@ -30,7 +30,19 @@ const STATES = [
  ["Kuala Lumpur", "Tin city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Tin dredge", "infrastructure", "+3 industry and +2 gold beside a river"],
  ["La Paz", "High city", "+2 industry each turn in your capital and +2 culture", {"industry": 2, "culture": 2}, "Archers", "Colorado", "unit", "Riflemen that strike 30% harder at home or from the hills"],
  ["Nassau", "Pirate republic", "+4 gold each turn and +1 culture", {"gold": 4, "culture": 1}, "Galley", "Buccaneer sloop", "unit", "A pirate ship that attacks and pillages any people without a declared war"],
- ["Algiers", "Barbary regency", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Barbary corsair", "unit", "A fast raider that attacks and pillages any people without a declared war"]]
+ ["Algiers", "Barbary regency", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Barbary corsair", "unit", "A fast raider that attacks and pillages any people without a declared war"],
+ ["Valletta", "Bastion city", "+3 industry each turn in your capital and +1 culture", {"industry": 3, "culture": 1}, "Spearmen", "Knights' hospital", "bonus", "+6 city strength and +4 health in every settlement"],
+ ["Geneva", "Treaty city", "+2 science and +2 gold each turn", {"lore": 2, "gold": 2}, "Spearmen", "Watchmakers' guild", "bonus", "+1 science and +1 industry in every settlement"],
+ ["Singapore", "Straits city", "+5 gold each turn", {"gold": 5}, "Galley", "Free port", "bonus", "+3 gold and +1 food in every coastal settlement"],
+ ["Zanzibar", "Spice city", "+3 gold each turn and +2 food in your capital", {"gold": 3, "food": 2}, "Archers", "Clove groves", "bonus", "+2 gold and +10% influence for each plantation"],
+ ["Maragheh", "Star city", "+4 science each turn", {"lore": 4}, "Horse Archer", "Star tables", "bonus", "+8% science in every settlement"],
+ ["Venice", "Lagoon city", "+4 gold and +1 culture each turn", {"gold": 4, "culture": 1}, "Galley", "Arsenal of the lagoon", "bonus", "Ships cost 20% less and move 1 farther"],
+ ["Lhasa", "Palace city", "+3 culture each turn", {"culture": 3}, "Archers", "Rooftop pilgrimage", "bonus", "+8% influence and +2 happiness in every settlement"],
+ ["Tiwanaku", "Lake city", "+4 food each turn in your capital", {"food": 4}, "Archers", "Raised fields", "bonus", "+2 food for each lake tile and +1 food in every settlement"],
+ ["Reykjavik", "Hearth city", "+2 industry each turn in your capital and +2 science", {"industry": 2, "lore": 2}, "Galley", "Deep heat", "bonus", "+1 industry and +3 health in every settlement"],
+ ["Panama", "Isthmus city", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Canal zone", "bonus", "+2 gold for each trade route, and ships move 1 farther"],
+ ["Malacca", "Monsoon city", "+4 gold each turn", {"gold": 4}, "Archers", "Harbour law", "bonus", "+1 gold for each trade route and each people at peace with you"],
+ ["Muscat", "Incense city", "+3 gold and +2 culture each turn", {"gold": 3, "culture": 2}, "Camel archer", "Monsoon pilots", "bonus", "+2 movement at sea and +1 gold in every coastal settlement"]]
 const RAPA = 8
 ## [name, temper, what it means, chance of a raid each turn, relations needed for peace, mercenary, price factor]
 const CLANS = [
@@ -101,7 +113,7 @@ static func share(peoples): return mini(ceili(1.5 * peoples), STATES.size())
 
 ## The year each city state was founded, for campaigns in which every people enters history when it truly did.
 const FOUNDED = {"Tyre": -2750, "Byblos": -5000, "Palmyra": -2000, "Argos": -3000, "Dodona": -1400, "Bukhara": -500, "Kish": -3100, "Great Zimbabwe": 1000, "Rapa Nui": 1100, "Nan Madol": 1180, "Ragusa": 614, "Kathmandu": 723, "Hattusa": -2500, "Caral": -2600, "Cahokia": 1050, "Armagh": 445, "Beirut": -1400, "Doha": 1825, "Durban": 1824, "Havana": 1519, "Kuala Lumpur": 1857, "La Paz": 1548, "Nassau": 1670, "Algiers": 944,
-"Valletta": 1566, "Geneva": -121, "Singapore": 1299, "Zanzibar": 1107, "Samarkand": -700, "Petra": -312, "Venice": 421, "Hong Kong": 1842, "Lhasa": 637, "Timbuktu": 1100, "Mogadishu": 900, "Novgorod": 859, "Riga": 1201, "Panama": 1519, "Vilnius": 1323, "Tiwanaku": 110, "Muscat": 100, "Reykjavik": 874, "Malacca": 1402, "Monaco": 1215, "Santiago": 1541, "Benin City": 1180, "Yerevan": -782, "Apia": 850}
+"Valletta": 1566, "Geneva": -121, "Singapore": 1299, "Zanzibar": 1107, "Maragheh": 640, "Petra": -312, "Venice": 421, "Hong Kong": 1842, "Lhasa": 637, "Timbuktu": 1100, "Mogadishu": 900, "Novgorod": 859, "Riga": 1201, "Panama": 1519, "Vilnius": 1323, "Tiwanaku": 110, "Muscat": 100, "Reykjavik": 874, "Malacca": 1402, "Monaco": 1215, "Santiago": 1541, "Benin City": 1180, "Yerevan": -782, "Apia": 850}
 ## A city state whose time has not come holds its place in the list, like one that has fallen, and stands nowhere on the map.
 static func sleep(post, due):
  post.due = due

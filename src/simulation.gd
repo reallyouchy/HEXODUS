@@ -2750,6 +2750,7 @@ func weigh(f, choice):
    var since = f.get("war_since", {}).get(them, turn)
    var weaker = might(f.id) < might(them) * 0.8
    if turn - since < 6 and not weaker: return "They want to press the war a while longer"
+   if f.id >= humans and turn - since < 60 and Rival.presses(self, f, them): return "They are winning, and mean to go on until nothing is left to take"
  return ""
 
 func remember(f, who, amount, note):
@@ -4310,8 +4311,10 @@ func space_bonus(f, key):
  return total + Realms.yields(self, f, key) + Marvels.yields(self, f, key)
 
 ## Six paths to victory: [path, progress 0-1, what it measures, won, ending name].
-## Culture, faith and coin win the world only once there is one world to win: from the first age of the Modern Era.
-const WORLD_AGE = 9
+## Culture, faith and coin win the world only once there is one world to win: from the Information age. Before it the wars of the peoples still decide who is left.
+const WORLD_AGE = 11
+## Half of all rival capitals make a conqueror of the world: 2 of 2, 3 of 5, 6 of 11, 12 of 23.
+func crowns_needed(): return maxi(1, mini(players.size() - 1, maxi(2, ceili((players.size() - 1) * 0.5))))
 func standings(f):
  var mine = towns(f.id)
  var everyone = cities.filter(func(c): return c.owner < players.size())
@@ -4323,9 +4326,10 @@ func standings(f):
  var rivals = players.filter(func(x): return x.id != f.id)
  var held = rivals.filter(func(x):
   var home = city_at(x.home)
-  return (home and home.owner == f.id) or x.id in f.get("sacked", []) or (not towns(x.id) and not troops(x.id))).size()
+  return (home and home.owner == f.id) or x.id in f.get("sacked", []) or home == null and not x.has("dormant") and not towns(x.id) and not troops(x.id)).size()
+ var crowns = crowns_needed()
  var pop_share = float(my_pop) / max(1, world_pop)
- var dom = clamp(0.5 * pop_share / 0.6 + 0.5 * held / 3.0, 0.0, 1.0)
+ var dom = clamp(0.5 * pop_share / 0.6 + 0.5 * held / crowns, 0.0, 1.0)
  var follow = 0
  var faithful_n = 0
  var faith_civs = {}
@@ -4352,7 +4356,7 @@ func standings(f):
  var backing = statecraft.support(self, f)
  var dip = 1.0 if f.get("elected", false) else clamp(backing / 0.5, 0.0, 0.99) * (1.0 if statecraft.congress_open(self) else 0.5)
  return [
-  ["Domination", dom, "%d%% of world residents   ·   %d of 3 rival capitals" % [int(pop_share * 100), held], mine.size() >= 4 and held >= 3, "Dominion"],
+  ["Domination", dom, "%d%% of world residents   ·   %d of %d rival capitals" % [int(pop_share * 100), held, crowns], mine.size() >= 4 and held >= crowns, "Dominion"],
   ["Cultural", cult, "Your culture leads in %d of %d settlements   ·   influence %+d%% against the average" % [follow, everyone.size(), lead], f.age >= WORLD_AGE and everyone.size() >= 12 and cult_share >= Life.DATA.cultural_share and lead >= Life.DATA.influence_lead, "World heritage"],
   ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   retake your holy city"]) if f.faith else "Found a faith with a great prophet", f.age >= WORLD_AGE and f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= 12, "Faith of the world"],
   ["Economic", eco, "%d%% of world wealth   ·   %d gold   ·   %d routes" % [int(wealth_share * 100), wealth, f.routes.size()], f.age >= WORLD_AGE and wealth_share >= Life.DATA.economic_share and wealth >= Life.DATA.wealth and f.routes.size() >= 1, "Economic hegemony"],
@@ -4569,6 +4573,7 @@ func ai():
    if done: break
  for enemy in p.war.duplicate():
   var since = p.get("war_since", {}).get(enemy, turn)
+  if Rival.presses(self, p, enemy): continue
   if enemy < players.size() and turn - since >= 10:
    for kind in ["Vassalage", "Peace with reparations"]:
     if accord_gate(enemy, kind) == "" and diplomacy(enemy, kind) == "": break
@@ -4758,6 +4763,12 @@ func ai():
   # Ships look for what lies on or beside the water, and make for the water nearest to it.
   if UNITS[u.kind][7] == "Sea": targets = targets.filter(func(v): return berth_by(u, v.at) >= 0)
   targets.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
+  # Everyone marches on the same city, and turns aside only for an enemy close at hand.
+  if targets and u.kind not in CIVIL and UNITS[u.kind][7] != "Sea" and world.near(targets[0].at, u.at) > 3.5 and Rival.front(self, p) >= 0:
+   var mark = city_at(Rival.front(self, p))
+   if mark and mark in targets:
+    targets.erase(mark)
+    targets.push_front(mark)
   if u.kind not in CIVIL and Rival.wits(self) > 0:
    if targets and Rival.retreats(self, p, u): continue
    var mark = Rival.blow(self, p, u, targets) if targets else null

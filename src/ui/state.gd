@@ -237,7 +237,7 @@ static func tourism(app, d):
 # ---- paths to victory
 
 const PATHS = {
-"Domination": ["Military", "Hold three rival capitals and at least four settlements of your own."],
+"Domination": ["Military", "Hold half of all rival capitals and at least four settlements of your own."],
 "Cultural": ["Culture", "Lead the culture of most settlements in the world and draw visitors to your works and wonders."],
 "Religious": ["Religion", "Found a faith, keep its holy city and win most of the world to it."],
 "Economic": ["Economy", "Hold the greater part of the world's wealth and trade abroad."],

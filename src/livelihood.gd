@@ -9,7 +9,7 @@ const DATA = {
  "irrigation": 0.55, "soil_base": 0.45, "rain_base": 0.14, "winter_crop": 0.2,
  "farm": 6.0, "wild_crop": 3.4, "arid": 0.16, "seed_stock": 0.04, "min_soil": 0.05,
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
- "mobilize": 30, "war_interval": 4, "rest": 16.0, "garrison": 8,
+ "mobilize": 30, "war_interval": 4, "rest": 26.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
  "crowd": 7.0, "water": 4.0, "cohort": 1.05, "ration": 2.0,
  "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
@@ -204,18 +204,29 @@ static func war_plan(sim):
  var strength = sim.might(f.id)
  # Whoever means to win by the sword is readier to draw it.
  var war = minf(1.0, sim.Temperament.part(f, "war") + 0.3 * int(sim.Rival.plan(sim, f) == "Domination"))
+ # From the Classical age on the world is full, and what a people wants more of is somebody else's.
+ var full = clampf((f.age - 2) / 6.0, 0.0, 1.0)
  # The warlike are content with a smaller edge, and will fight a people they do not even dislike.
- var edge = DATA.advantage * (1.25 - 0.4 * war)
+ var edge = DATA.advantage * (1.2 - 0.4 * war - 0.12 * full)
  var target = -1
- var nearest = DATA.invasion
+ var best = 0.0
  for other in sim.players:
-  if other == f or other.id in f.allies or sim.has_accord(f.id, other.id, "Non-aggression"): continue
-  if not sim.met(f, other) or sim.Parley.mood(sim, f, other) > 45.0 * war - 14.0: continue
-  if strength < edge * maxi(DATA.garrison, sim.might(other.id)): continue
+  if other == f or other.id in f.allies or other.get("overlord", -1) == f.id or sim.has_accord(f.id, other.id, "Non-aggression"): continue
+  if not sim.met(f, other) or sim.Parley.mood(sim, f, other) > (45.0 + 25.0 * full) * war - 14.0 + 8.0 * full: continue
+  var ratio = strength / float(maxi(DATA.garrison, sim.might(other.id)))
+  if ratio < edge: continue
+  var nearest = DATA.invasion + 1.5 * f.age
+  var within = false
   for c in sim.towns(f.id):
    for b in sim.towns(other.id):
     var d = sim.world.near(c.at, b.at)
     if d < nearest:
-     target = other.id
+     within = true
      nearest = d
+  if not within: continue
+  # The nearest is the first choice, unless somebody a little farther off is far weaker or all but finished.
+  var worth = 40.0 - nearest + 4.0 * minf(4.0, ratio) + 6.0 / maxf(1.0, sim.towns(other.id).size())
+  if worth > best:
+   target = other.id
+   best = worth
  if target >= 0: f.design = {"id": target, "turn": sim.turn}

@@ -174,7 +174,33 @@ static func towns(sim, f):
 ## How many companies it keeps: enough for its towns, more for those who mean to use them.
 static func army(sim, f):
  var kind = sim.Temperament.part(f, "war")
- return maxi(2, int((2.0 + 0.8 * sim.towns(f.id).size() + f.age / 3.0) * intent(sim, f).army * (0.8 + 0.5 * kind)) + level(sim).army + 2 * int(not f.war.is_empty()))
+ return maxi(2, int((2.0 + 0.8 * sim.towns(f.id).size() + f.age / 3.0) * intent(sim, f).army * (0.8 + 0.5 * kind)) + level(sim).army + (2 + sim.towns(f.id).size() / 2 if f.war or f.has("design") else 0))
+
+## Is this war worth going on with? The side that is winning does not let go until the other has nothing left, unless its
+## ruler would rather be liked, or its own people are worn out.
+static func presses(sim, f, id):
+ if id >= sim.players.size() or not sim.towns(id): return false
+ var war = sim.Temperament.part(f, "war") + 0.3 * int(plan(sim, f) == "Domination")
+ if war < 0.3 or f.get("weariness", 0.0) > 30.0 + 26.0 * war: return false
+ return sim.might(f.id) > sim.might(id) * (1.45 - 0.35 * war)
+
+## The one city a people marches on: the nearest to its own land, and the worst hurt of those. Its troops go there together,
+## and only turn aside for an enemy close by.
+static func front(sim, f):
+ var was = f.get("front", {})
+ if was.get("turn", -99) == sim.turn: return was.at
+ var best = -1
+ var top = INF
+ for c in sim.cities:
+  if c.owner not in f.war or not f.seen.has(c.at) and c.owner < sim.players.size() and not sim.met(f, sim.players[c.owner]): continue
+  var d = INF
+  for t in sim.towns(f.id): d = minf(d, sim.world.near(t.at, c.at))
+  d += 4.0 * c.hp / float(maxi(1, sim.city_max(c))) + (0.0 if was.get("at", -1) == c.at else 1.5) + 0.02 * sim.armor_of(c)
+  if d < top:
+   top = d
+   best = c.at
+ f.front = {"turn": sim.turn, "at": best}
+ return best
 
 ## The nearest known tile with unknown country beside it that this unit could walk or sail to, or -1.
 static func frontier(sim, f, u):
