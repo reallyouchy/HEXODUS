@@ -1,0 +1,704 @@
+extends RefCounted
+## Scenarios: a moment of history to begin from. One JSON file holds the map, the date, every people with its cities, armies,
+## treaties and grudges, and, for the story, goals and events written as "when, then". docs/SCENARIO-FILE.md lists every field.
+## The built-in ones lie in res://scenarios. Leaders of one date can share a world: the scenario names it and says only what is
+## different. The maker writes the same file, whole, into user://scenarios, and that single file is what players share.
+const FORMAT = 1
+const DIR = "res://scenarios/"
+const WORLDS = "res://scenarios/worlds/"
+const MINE = "user://scenarios/"
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const NEVER = 99999
+
+## Every kind of goal, condition and action: what it is called, and its fields as [name, sort, label]. The maker draws its
+## forms from these tables and the reader checks files against them.
+const GOALS = {
+ "hold": ["Hold cities", [["cities", "cities", "Cities"], ["until", "date", "Hold them until"]]],
+ "survive": ["Survive until a date", [["until", "date", "Until"]]],
+ "population": ["Reach a population", [["amount", "number", "Residents"]]],
+ "technology": ["Learn a technology", [["tech", "tech", "Technology"]]],
+ "gold": ["Reach a sum of gold", [["amount", "number", "Gold"]]],
+ "ally": ["Ally with a people", [["who", "people", "People"]]],
+ "peace": ["Make peace with a people", [["who", "people", "People"]]],
+ "destroy": ["Destroy a people", [["who", "people", "People"]]],
+ "wonder": ["Build a wonder", [["wonder", "wonder", "Wonder"]]]}
+const WHEN = {
+ "date": ["A date comes", [["date", "date", "Date"]]],
+ "city": ["A city falls", [["city", "city", "City"], ["who", "people?", "To"]]],
+ "war": ["A war starts", [["who", "people", "Between"], ["with", "people", "And"]]],
+ "peace": ["A war ends", [["who", "people", "Between"], ["with", "people", "And"]]],
+ "allied": ["Two peoples ally", [["who", "people", "Between"], ["with", "people", "And"]]],
+ "destroyed": ["A people is destroyed", [["who", "people", "People"]]],
+ "opinion": ["Relations grow warm", [["who", "people", "People"], ["with", "people", "Toward"], ["amount", "number", "At least"]]],
+ "loyalty": ["A city grows disloyal", [["city", "city", "City"], ["amount", "number", "Loyalty below"]]],
+ "goal": ["A goal is met", [["goal", "goal", "Goal"]]],
+ "event": ["Another event has happened", [["event", "event", "Event"], ["turns", "number", "Turns after"]]],
+ "chance": ["By chance each turn", [["amount", "number", "Percent"]]]}
+const THEN = {
+ "message": ["Show a message", [["title", "line", "Title"], ["text", "text", "Words"], ["who", "people?", "From"]]],
+ "war": ["Declare war", [["who", "people", "People"], ["with", "people", "On"]]],
+ "peace": ["Make peace", [["who", "people", "Between"], ["with", "people", "And"]]],
+ "offer": ["Offer you peace", [["who", "people", "From"]]],
+ "ally": ["Form an alliance", [["who", "people", "Between"], ["with", "people", "And"]]],
+ "opinion": ["Change relations", [["who", "people", "People"], ["with", "people", "Toward"], ["amount", "number", "By"]]],
+ "arrive": ["Bring in a people", [["who", "people", "People"]]],
+ "army": ["Bring in an army", [["who", "people", "For"], ["unit", "unit", "Troops"], ["count", "number", "How many"], ["at", "place", "Where"]]],
+ "revolt": ["Make a city revolt", [["city", "city", "City"], ["who", "people?", "And join"]]],
+ "loyalty": ["Change a city's loyalty", [["city", "city", "City"], ["amount", "number", "By"]]],
+ "gold": ["Give gold", [["who", "people", "To"], ["amount", "number", "Gold"]]],
+ "tech": ["Give a technology", [["who", "people", "To"], ["tech", "tech", "Technology"]]],
+ "disaster": ["Start a disaster", [["disaster", "disaster", "Kind"], ["at", "place", "Where"]]]}
+
+# ---- files
+static func read(path):
+ if not FileAccess.file_exists(path): return null
+ var j = JSON.new()
+ if j.parse(FileAccess.get_file_as_string(path)) != OK or not j.data is Dictionary: return null
+ return j.data
+
+## Later rows win. Tables merge field by field, a null takes a field away, and lists replace, but events follow one another.
+static func lay(under, over):
+ var out = under.duplicate(true)
+ for k in over:
+  if over[k] == null: out.erase(k)
+  elif k == "events" and out.get(k) is Array: out[k] = out[k] + over[k].duplicate(true)
+  elif over[k] is Dictionary and out.get(k) is Dictionary: out[k] = lay(out[k], over[k])
+  else: out[k] = over[k].duplicate(true) if over[k] is Dictionary or over[k] is Array else over[k]
+ return out
+
+## A whole scenario, with the world it shares laid under it, or null.
+static func open(path):
+ var s = read(path)
+ if s == null or int(s.get("format", 0)) > FORMAT: return null
+ if s.get("world", ""):
+  var under = read(WORLDS + str(s.world).get_file() + ".json")
+  if under == null: return null
+  s = lay(under, s)
+  s.erase("world")
+ return s
+
+## The list for the menu: [path, name, leader key, year, about], the oldest moment first.
+static func shelf(dir):
+ var out = []
+ var under = {}
+ if not DirAccess.dir_exists_absolute(dir): return out
+ for f in DirAccess.get_files_at(dir):
+  if not f.ends_with(".json"): continue
+  var s = read(dir + f)
+  if s == null: continue
+  if not s.has("start") and s.get("world", ""):
+   if not under.has(s.world): under[s.world] = read(WORLDS + str(s.world).get_file() + ".json")
+   if under[s.world]: s.start = under[s.world].get("start", {})
+  var look = s.get("look", "")
+  if not look and s.get("peoples", {}).has(s.get("you", "")): look = s.peoples[s.you].get("look", "")
+  out.append({"path": dir + f, "name": str(s.get("name", f)), "look": look, "start": s.get("start", {}), "about": str(s.get("about", "")), "by": str(s.get("by", ""))})
+ out.sort_custom(func(a, b): return a.start.get("year", 0) < b.start.get("year", 0) if a.start.get("year", 0) != b.start.get("year", 0) else a.name < b.name)
+ return out
+
+static func keep(s, name = ""):
+ DirAccess.make_dir_recursive_absolute(MINE)
+ var file = (name if name else str(s.get("name", "scenario"))).to_lower().validate_filename().replace(" ", "-").left(60)
+ var f = FileAccess.open(MINE + file + ".json", FileAccess.WRITE)
+ if f == null: return ""
+ f.store_string(JSON.stringify(s, " ", false))
+ return MINE + file + ".json"
+
+## What is wrong with a scenario, in words, or [] when it can be played.
+static func faults(s, sim):
+ var out = []
+ if not s is Dictionary: return ["This is not a scenario"]
+ var folk = s.get("peoples", {})
+ if folk.is_empty(): return ["It has no peoples"]
+ if not folk.has(s.get("you", "")): out.append("Nobody is chosen for the player")
+ var looks = {}
+ var towns = {}
+ for id in folk:
+  var f = folk[id]
+  if look_of(sim, f) < 0: out.append("%s needs a ruler to look like" % f.get("name", id))
+  elif looks.has(f.look): out.append("%s and %s look like the same ruler" % [f.get("name", id), looks[f.look]])
+  looks[f.get("look", "")] = f.get("name", id)
+  for c in f.get("cities", []):
+   if towns.has(c.name): out.append("Two cities are called %s" % c.name)
+   towns[c.name] = true
+   for b in c.get("built", []): if not sim.BUILD.has(b) and b not in sim.WONDERS: out.append("%s: no building is called %s" % [c.name, b])
+  for u in f.get("units", []): if not sim.UNITS.has(u.get("unit", "")): out.append("%s: no troops are called %s" % [f.get("name", id), u.get("unit", "")])
+  for k in f.get("tech", []): if not sim.lore.nodes.has(str(k).trim_prefix("-")): out.append("%s: no technology is called %s" % [f.get("name", id), k])
+  if f.get("government", "") and not sim.GOVS.has(f.government): out.append("%s: no government is called %s" % [f.get("name", id), f.government])
+  for k in f.get("policies", []): if not sim.POLICIES.has(k): out.append("%s: no policy is called %s" % [f.get("name", id), k])
+  for k in ["war", "allies"]: for o in f.get(k, []): if not folk.has(o): out.append("%s: %s is not a people here" % [f.get("name", id), o])
+ var ids = {"goal": s.get("goals", []).map(func(g): return g.get("id", "")), "event": s.get("events", []).map(func(e): return e.get("id", ""))}
+ var check = func(where, table, row):
+  if not table.has(row.get("kind", "")):
+   out.append("%s: unknown kind %s" % [where, row.get("kind", "")])
+   return
+  for part in table[row.kind][1]:
+   var v = row.get(part[0])
+   if v == null or v is String and v == "":
+    if part[1] in ["people", "city", "cities", "tech", "wonder", "goal", "event", "unit", "disaster", "place"] or part[1] == "date" and part[0] != "until" or row.kind == "survive": out.append("%s: %s is not chosen" % [where, part[2].to_lower()])
+    continue
+   var bad = false
+   match part[1]:
+    "people", "people?": bad = not folk.has(v)
+    "city": bad = not towns.has(v)
+    "cities": bad = v.is_empty() or v.any(func(k): return not towns.has(k))
+    "tech": bad = not sim.lore.nodes.has(v)
+    "wonder": bad = v not in sim.WONDERS
+    "unit": bad = not sim.UNITS.has(v)
+    "goal", "event": bad = v not in ids[part[1]]
+    "disaster": bad = not sim.hazards.GRADES.has(v)
+   if bad: out.append("%s: there is no %s" % [where, v])
+ for g in s.get("goals", []): check.call("Goal", GOALS, g)
+ for e in s.get("events", []):
+  for row in e.get("when", []): check.call("Event " + e.get("id", ""), WHEN, row)
+  for row in e.get("then", []): check.call("Event " + e.get("id", ""), THEN, row)
+ return out
+
+# ---- the calendar
+static func on(sim): return sim.options.get("scenario") is Dictionary and not sim.options.scenario.is_empty()
+static func story(sim): return on(sim) and sim.options.scenario.get("mode", "") == "story"
+static func months(d): return int(d.get("year", 0)) * 12 + int(d.get("month", 1)) - 1
+static func step(s): return maxi(1, int(s.get("step", 1)))
+## The turn on which a date comes. A date can also be given as a turn.
+static func turn_of(s, d):
+ if d == null: return NEVER
+ if not d is Dictionary: return int(d)
+ return maxi(1, ceili(float(months(d) - months(s.get("start", {}))) / step(s)) + 1)
+static func date_at(s, turn):
+ var m = months(s.get("start", {})) + (turn - 1) * step(s)
+ var y = floori(m / 12.0)
+ return {"year": y, "month": m - y * 12 + 1}
+static func say(s, d):
+ if not d is Dictionary: d = date_at(s, int(d))
+ var y = int(d.get("year", 0))
+ var words = "%d BCE" % -y if y < 0 else ("%d CE" % maxi(1, y) if y < 1000 else str(y))
+ return words if step(s) >= 12 else "%s %s" % [MONTHS[clampi(int(d.get("month", 1)) - 1, 0, 11)], words]
+
+## For the first turns of a scenario the peoples start no wars but those of the story, so that history gets under way.
+static func calm(sim): return on(sim) and sim.turn <= int(sim.options.scenario.get("calm", 24))
+
+# ---- setting out
+static func look_of(sim, f):
+ for i in sim.RULERS.size(): if sim.RULERS[i][6] == f.get("look", ""): return i
+ return -1
+## The ids of the peoples in the order of their seats. The player sits first.
+static func seats(s):
+ var ids = s.peoples.keys()
+ ids.erase(s.you)
+ return [s.you] + ids
+
+## The names a scenario gives its peoples and their rulers, worn over the table in rules.gd.
+static func rename(sim):
+ sim.CIVS = sim.RULERS
+ if not on(sim): return
+ sim.CIVS = sim.RULERS.duplicate(true)
+ for f in sim.options.scenario.peoples.values():
+  var row = sim.CIVS[look_of(sim, f)]
+  row[0] = f.get("name", row[0])
+  row[1] = f.get("ruler", row[1])
+  row[2] = f.get("capital", f.cities[0].name if f.get("cities", []) else row[2])
+  if f.get("color", ""): row[7] = f.color
+
+## What sim.setup needs to raise the world of a scenario: [seed, first seat, humans, pace, options].
+static func terms(s, mode, sim, difficulty = 1):
+ s = s.duplicate(true)
+ s.mode = mode
+ s.met = {}
+ s.done = {}
+ s.mail = []
+ var map = s.get("map", {}).duplicate(true)
+ var ids = seats(s)
+ var hue = {}
+ for id in ids: if s.peoples[id].get("color", ""): hue[look_of(sim, s.peoples[id])] = [s.peoples[id].color, sim.Heraldry.SECOND[look_of(sim, s.peoples[id]) % sim.Heraldry.SECOND.size()]]
+ if map.has("paint"):
+  # A drawn map brings its own size.
+  map.merge(sim.Planet.Paint.settings(map.paint), true)
+ elif not map.has("type"): map.type = "terra"
+ if ids.all(func(id): return s.peoples[id].get("cities", []).all(func(c): return c.at is Array)):
+  map.tsl = true
+  map.homes = ids.map(func(id): return seat_place(s.peoples[id]))
+  # The ground under every city is kept clear of the ranges.
+  map.sites = []
+  for id in ids: for c in s.peoples[id].get("cities", []): if c.at is Array: map.sites.append(c.at)
+ for k in ["freq", "depth", "seed"]: if map.has(k): map[k] = int(map[k])
+ if not map.has("freq") and not map.has("depth"): map.depth = 5
+ map.wonders = range(sim.Planet.NATURALS.size()) if map.get("wonders", true) else []
+ var over = {"scenario": s, "civs": ids.map(func(id): return look_of(sim, s.peoples[id])), "characters": ids.map(func(id): return s.peoples[id].get("character", "Historic")), "hues": hue, "difficulty": difficulty, "map": map, "minors": 0, "turn_limit": int(s.get("limit", 0)), "years": 480, "disasters": int(s.get("disasters", 1)), "aliens": true, "true_time": false, "corsairs": 1}
+ if mode == "story": over.victories = []
+ return [int(map.get("seed", 1775)), over.civs[0], 1, 1, over]
+static func seat_place(f):
+ for c in f.get("cities", []): if c.get("name", "") == f.get("capital", "") and c.at is Array: return c.at
+ if f.get("cities", []) and f.cities[0].at is Array: return f.cities[0].at
+ return f.get("at", [0, 0]) if f.get("at", [0, 0]) is Array else [0, 0]
+
+static func spot(sim, at): return clampi(int(at), 0, sim.world.tiles.size() - 1) if not at is Array else sim.world.nearest(sim.world.from_latlon(float(at[0]), float(at[1])))
+## Dry, open ground for a city as near to its true place as can be. A city by the sea stays by the sea.
+static func ground(sim, at):
+ var w = sim.world
+ var here = spot(sim, at)
+ var port = w.waterway(here) or w.tiles[here].adj.any(func(j): return w.tiles[j].water)
+ var aim = w.from_latlon(float(at[0]), float(at[1])) if at is Array else w.tiles[here].p
+ var best = -1
+ var low = INF
+ for i in w.patch(here, 3):
+  var t = w.tiles[i]
+  if w.waterway(i) or w.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.cities.any(func(c): return c.at == i or i in w.tiles[c.at].adj) or sim.post_at(i): continue
+  var d = t.p.angle_to(aim) / w.spacing + (0.0 if not port or t.adj.any(func(j): return w.waterway(j)) else 0.7)
+  if d < low:
+   low = d
+   best = i
+ if best < 0: for i in w.patch(here, 4): if best < 0 and not w.waterway(i) and w.tiles[i].kind not in ["Mountains", "Volcano"] and not sim.city_at(i): best = i
+ return best
+
+static func begin(sim):
+ if not on(sim): return
+ var s = sim.options.scenario
+ var ids = seats(s)
+ sim.turn = 1
+ sim.units.clear()
+ sim.cities.clear()
+ var camps = sim.posts.filter(func(q): return q.type == "Warden") if s.get("clans", true) else []
+ sim.posts.clear()
+ s.ids = {}
+ for i in ids.size(): s.ids[ids[i]] = i
+ for f in sim.players: people(sim, f, s.peoples[ids[f.id]])
+ # Capitals take their ground first, then the other cities in the order of the file.
+ for round_ in 2:
+  for f in sim.players:
+   var row = s.peoples[ids[f.id]]
+   var list = row.get("cities", [])
+   for j in list.size():
+    var first = list[j].get("name", "") == row.get("capital", list[0].get("name", ""))
+    if first == (round_ == 0) and not f.has("dormant"): city(sim, f, list[j])
+ for q in s.get("states", []): state(sim, q)
+ # The clans that history forgot keep to land nobody holds.
+ for q in camps:
+  if sim.cities.any(func(c): return sim.world.near(c.at, q.at) < 4.5) or sim.posts.any(func(o): return sim.world.near(o.at, q.at) < 4.5): continue
+  q.id = sim.players.size() + sim.posts.size()
+  sim.posts.append(q)
+ sim.claim_land()
+ for f in sim.players: if not f.has("dormant"): settle(sim, f, s.peoples[ids[f.id]])
+ bonds(sim, s)
+ finish(sim)
+ for f in sim.players:
+  if f.has("dormant"): continue
+  see(sim, f, s.peoples[ids[f.id]])
+  sim.refresh_vision(f)
+  f.hailed = range(sim.players.size()).filter(func(i): return i != f.id)
+
+## What a people knows and owns before its cities are set down.
+static func people(sim, f, row):
+ var age = clampi(int(row.get("age", 5)), 0, sim.AGES.size() - 1)
+ f.tech = sim.lore.order.filter(func(k): return sim.lore.nodes[k].age < age)
+ for k in row.get("tech", []):
+  if str(k).begins_with("-"): f.tech.erase(str(k).trim_prefix("-"))
+  elif k not in f.tech: f.tech.append(k)
+ if f.tech.is_empty(): f.tech = ["Hunting & Gathering"]
+ f.age = age
+ f.target = ""
+ f.stock.Gold = int(row.get("gold", 20 + 25 * age))
+ for k in ["Wood", "Stone"]: f.stock[k] = 6 + 2 * age
+ for k in ["Copper", "Iron", "Horses"]: if age > 3: f.stock[k] = 4 + age
+ f.stock.merge(row.get("stock", {}), true)
+ for k in f.stock: f.stock[k] = int(f.stock[k]) if not f.stock[k] is Dictionary else f.stock[k]
+ var gov = row.get("government", "")
+ if not gov: gov = ["", "", "Council of elders", "Autocracy", "Autocracy", "Autocracy", "Monarchy", "Monarchy", "Monarchy", "Monarchy", "Republic"][mini(age, 10)]
+ f.gov = gov if sim.GOVS.has(gov) else ""
+ f.gov_offer = []
+ f.lock = sim.turn + sim.TENURE if f.gov else 0
+ f.policies = row.get("policies", []).duplicate()
+ if row.get("policies", []).is_empty(): f.policies = sim.POLICIES.keys().filter(func(k): return sim.POLICIES[k][0] in f.tech and not sim.policy_past(k, f) and k in ["Tithes", "Standing army", "Code of law", "Patronage", "Granaries", "Conscription", "Free press", "Free trade"]).slice(0, sim.policy_slots(f))
+ f.wars_done = {}
+ if row.has("arrives"): f.dormant = turn_of(sim.options.scenario, row.arrives)
+ if row.get("faith", {}) is Dictionary and row.get("faith", {}): f.creed = row.faith
+
+static func city(sim, f, row):
+ var at = ground(sim, row.at)
+ if at < 0: return null
+ var pop = maxi(1, int(row.get("pop", 3)))
+ var c = {"at": at, "owner": f.id, "name": row.name, "pop": pop, "people": float(pop), "census": pop, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {f.id: pop}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": sim.turn - 40, "first_age": maxi(0, f.age - 2), "roving": false, "loyalty": float(row.get("loyalty", 80))}
+ if row.get("anger", 0): c.anger = [f.id, float(row.anger), str(row.get("grievance", "Anger at %s" % sim.CIVS[f.civ][1]))]
+ if row.get("colony", false): c.overseas = f.id
+ else: c.bound = f.id
+ # Those who feel for another people: {people: how many in a hundred}
+ for id in row.get("hearts", {}):
+  if not sim.options.scenario.ids.has(id): continue
+  var n = roundi(pop * float(row.hearts[id]) / 100.0)
+  c.culture[int(sim.options.scenario.ids[id])] = n
+  c.culture[f.id] = maxi(0, c.culture[f.id] - n)
+ c.land = sim.share_land(at, f.id)
+ sim.cities.append(c)
+ sim.world.tiles[at].improvement = ""
+ for j in sim.world.tiles[at].adj: if sim.world.tiles[j].owner < 0: sim.world.tiles[j].owner = f.id
+ return c
+
+static func state(sim, row):
+ var j = -1
+ for k in sim.Clans.STATES.size(): if sim.Clans.STATES[k][0] == row.get("look", row.get("name", "")): j = k
+ if j < 0: return
+ var at = ground(sim, row.at if row.has("at") else sim.Planet.Earth.STATE_HOMES[sim.Clans.STATES[j][0]])
+ if at < 0: return
+ sim.posts.append({"at": at, "type": "Envoy", "label": row.get("name", sim.Clans.STATES[j][0]), "id": sim.players.size() + sim.posts.size(), "trait": j, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
+ for f in sim.players: while f.opinion.size() <= sim.posts.back().id: f.opinion.append(0)
+
+## Borders, buildings, worked land and troops, once every city of the world stands.
+static func settle(sim, f, row):
+ var was = sim.p
+ var seat = sim.active
+ sim.p = f
+ sim.active = f.id
+ var mine = sim.towns(f.id)
+ for c in row.get("cities", []):
+  var town = null
+  for x in mine: if x.name == c.name: town = x
+  if town == null: continue
+  borders(sim, town, c)
+ for q in row.get("claims", []):
+  # Land beyond the usual reach of a city: [latitude, longitude, radius in tiles].
+  if mine.is_empty(): break
+  var mid = spot(sim, [q[0], q[1]])
+  for i in sim.world.patch(mid, int(q[2]) if q.size() > 2 else 1):
+   var t = sim.world.tiles[i]
+   if t.water or t.owner >= 0: continue
+   var near = mine.reduce(func(a, b): return a if sim.world.near(a.at, i) <= sim.world.near(b.at, i) else b)
+   near.land.append(i)
+   t.owner = f.id
+ sim.redraw_borders()
+ for c in mine: if c.name == row.get("capital", ""): f.capital = c.at
+ if mine and not f.has("capital"): f.capital = mine[0].at
+ if mine: f.home = sim.capital(f.id).at
+ elif row.has("at"): f.home = ground(sim, row.at)
+ for c in row.get("cities", []): for x in mine: if x.name == c.name: furnish(sim, f, x, c)
+ if f.has("creed"):
+  var home = sim.Faiths.HOMES.get(sim.RULERS[f.civ][0], ["", "", ""])
+  f.faith = str(f.creed.get("name", home[0])).left(28)
+  f.mark = f.creed.get("mark", home[0])
+  f.site = f.creed.get("site", home[1])
+  f.holy = f.creed.get("unit", home[2])
+  f.belief = f.creed.get("beliefs", []).duplicate()
+  f.belief_era = sim.era_of(f.age)
+  for c in mine: c.faith[f.id] = ceili(c.pop * 0.7)
+  f.erase("creed")
+ # Customs of the ages gone by are long settled.
+ for a in f.age: if not f.trad.has(a):
+  var open = sim.trad_options(f)
+  if open: f.trad[a] = open[0]
+ for u in row.get("units", []): troops(sim, f, u.unit, int(u.get("count", 1)), u.get("at", row.get("capital", "")), u)
+ if mine.is_empty() and row.get("units", []).is_empty(): sim.spawn(f.id, "Settler" if f.age > 1 else "Hunter-gatherer", f.home)
+ sim.p = was
+ sim.active = seat
+
+static func borders(sim, c, row):
+ var w = sim.world
+ var wide = int(row.get("land", 1 if c.pop < 4 else 2))
+ for i in w.patch(c.at, wide):
+  var t = w.tiles[i]
+  if t.owner >= 0 and i not in c.land or i in c.land or t.water and w.near(i, c.at) > 1.6: continue
+  c.land.append(i)
+  t.owner = c.owner
+ for i in c.land: w.tiles[i].owner = c.owner
+
+const USUAL = [["Monument", 1, 4], ["Granary", 2, 2], ["Library", 3, 4], ["Market", 3, 4], ["Temple", 4, 4], ["Barracks", 5, 4], ["Workshop", 6, 5], ["Harbor", 3, 4], ["Aqueduct", 7, 5], ["School", 6, 8], ["Courthouse", 7, 4], ["Theater", 8, 7], ["Bank", 9, 8]]
+static func furnish(sim, f, c, row):
+ var list = row.get("built", []).duplicate()
+ # A grown town has what towns of its age and size had. A file that lists buildings itself with "bare" is taken at its word.
+ if not row.get("bare", false):
+  for r in USUAL: if c.pop >= r[1] and f.age >= r[2] and r[0] not in list and sim.BUILD.has(r[0]) and sim.BUILD[r[0]][0] in f.tech and not (r[0] == "Harbor" and sim.shore(c) < 0): list.append(r[0])
+ if not row.get("bare", false) and "City walls" not in list and f.age >= 4 and (c.at == f.get("capital", -1) or c.pop >= 9) and "Masonry" in f.tech: list.append("City walls")
+ for k in list:
+  if k in c.built or k == "Palace": continue
+  if k in sim.WONDERS:
+   if sim.wonders.has(k) or sim.place_choice(c, k) < 0: continue
+   sim.wonders[k] = f.id
+  c.built.append(k)
+  if k == "City walls": c.wall = sim.era_of(f.age)
+  sim.raise_work(c, k)
+ # Fields, herds and mines round it, one for each resident.
+ var left = c.pop
+ for i in c.land.duplicate():
+  if left <= 0: break
+  var t = sim.world.tiles[i]
+  if i == c.at or t.improvement or t.has("urban") or t.has("building") or t.get("wonder", ""): continue
+  var pick = ""
+  var need = sim.Works.RES.get(sim.shown_res(t, f), ["", 0, 0, 0, 0, 0, ""])[6]
+  for k in [need, "Farm", "Lumber mill", "Mine"]:
+   if k and sim.Works.INFRA.has(k) and not (k == "Mine" and t.kind != "Hills") and sim.improve_check(c, k, i) == "":
+    pick = k
+    break
+  if not pick: continue
+  t.improvement = pick
+  if pick == "Mine": sim.Works.strike(sim, i, pick)
+  left -= 1
+
+## Troops at a city, by its name, or at a place. More of them than fit spread out over the ground about it.
+static func troops(sim, f, kind, count, at, row = {}):
+ var where = -1
+ for c in sim.cities: if c.name == str(at): where = c.at
+ if where < 0: where = spot(sim, at) if not at is String else f.home
+ var sea = sim.UNITS[kind][7] == "Sea"
+ if sea and not sim.world.waterway(where):
+  var town = sim.city_at(where)
+  var dock = sim.shore(town) if town else -1
+  if dock < 0: for j in sim.world.rings(where, 5): if dock < 0 and sim.world.tiles[j].water and sim.world.tiles[j].kind != "Lake": dock = j
+  if dock >= 0: where = dock
+ elif not sea and sim.world.waterway(where) and sim.UNITS[kind][7] not in ["Air", "Space"]:
+  for j in sim.world.rings(where, 4): if sim.world.waterway(where) and not sim.world.waterway(j): where = j
+ var out = []
+ for n in count:
+  var u = sim.spawn(f.id, kind, sim.Siege.berth(sim, f.id, kind, where))
+  u.force = clampi(int(row.get("force", 1)), 1, 4)
+  u.xp = int(row.get("xp", 0))
+  if row.get("name", ""): u.name = row.name
+  if row.get("guard", false): u.defend = true
+  if sim.world.tiles[u.at].owner != f.id: sim.establish(u)
+  if u.supply != -1: u.supply_due = sim.turn
+  out.append(u)
+ return out
+
+static func bonds(sim, s):
+ for id in s.peoples:
+  var row = s.peoples[id]
+  var f = sim.players[s.ids[id]]
+  for k in row.get("opinion", {}): if s.ids.has(k): f.opinion[s.ids[k]] = int(row.opinion[k])
+  for k in row.get("war", []): if s.ids.has(k): fight(sim, f, sim.players[s.ids[k]])
+  for k in row.get("allies", []): if s.ids.has(k): befriend(sim, f, sim.players[s.ids[k]])
+  for k in row.get("pacts", {}): if s.ids.has(k): for kind in row.pacts[k]:
+   for pair in [[f, sim.players[s.ids[k]]], [sim.players[s.ids[k]], f]]:
+    var had = sim.accords(pair[0]).get(pair[1].id, [])
+    if kind not in had: had.append(kind)
+    sim.accords(pair[0])[pair[1].id] = had
+  if row.has("overlord") and s.ids.has(row.overlord): f.overlord = s.ids[row.overlord]
+static func fight(sim, a, b):
+ if a == b: return
+ for pair in [[a, b], [b, a]]:
+  if pair[1].id not in pair[0].war: pair[0].war.append(pair[1].id)
+  pair[0].allies.erase(pair[1].id)
+  pair[0].routes.erase(pair[1].id)
+  pair[0].opinion[pair[1].id] = mini(pair[0].opinion[pair[1].id], -40)
+  if not pair[0].has("war_since"): pair[0].war_since = {}
+  pair[0].war_since[pair[1].id] = sim.turn
+static func befriend(sim, a, b):
+ if a == b: return
+ for pair in [[a, b], [b, a]]:
+  pair[0].war.erase(pair[1].id)
+  if pair[1].id not in pair[0].allies: pair[0].allies.append(pair[1].id)
+  pair[0].opinion[pair[1].id] = maxi(pair[0].opinion[pair[1].id], 40)
+static func pacify(sim, a, b):
+ for pair in [[a, b], [b, a]]:
+  pair[0].war.erase(pair[1].id)
+  pair[0].opinion[pair[1].id] = maxi(pair[0].opinion[pair[1].id], -10)
+ sim.truce(a, b)
+
+## Charts at the start: "all", or as many degrees round the capital. Unset, sea-going ages know the world.
+static func see(sim, f, row):
+ var how = row.get("known", "all" if f.age >= 9 else 38)
+ if f.id > 0 and how is String: how = 25
+ if how is String:
+  for i in sim.world.tiles.size(): f.seen[i] = true
+  return
+ var at = sim.world.tiles[f.home].p
+ var edge = cos(deg_to_rad(float(how)))
+ for i in sim.world.tiles.size(): if sim.world.tiles[i].p.dot(at) > edge: f.seen[i] = true
+ for c in sim.cities: if sim.world.tiles[c.at].p.dot(at) > edge or c.owner in f.war + f.allies: for j in sim.world.patch(c.at, 1): f.seen[j] = true
+
+static func finish(sim):
+ sim.claim_land()
+ sim.reset_routes()
+ sim.work_cache.clear()
+ sim.shifts.clear()
+ sim.seat()
+ sim.Siege.sort_out(sim)
+ sim.tally_all()
+
+# ---- the story
+static func id_of(sim, who): return int(sim.options.scenario.get("ids", {}).get(who, -1))
+static func name_of(sim, who): return sim.label(id_of(sim, who)) if id_of(sim, who) >= 0 else str(who)
+## Whoever holds a city now: its owner, -1 for a free city, -2 when it is gone.
+static func holder(sim, name):
+ for c in sim.cities: if c.name == name: return c.owner
+ for q in sim.posts: if q.type == "Free" and q.label == name and not q.get("fallen", false): return -1
+ return -2
+static func town(sim, name):
+ for c in sim.cities: if c.name == name: return c
+ return null
+static func first_holder(sim, name):
+ var s = sim.options.scenario
+ for id in s.peoples: for c in s.peoples[id].get("cities", []): if c.name == name: return id_of(sim, id)
+ return -1
+
+static func reached(sim, w):
+ var s = sim.options.scenario
+ match w.kind:
+  "date": return sim.turn >= turn_of(s, w.date)
+  "city":
+   var now = holder(sim, w.city)
+   return now == id_of(sim, w.who) if w.get("who", "") else now != first_holder(sim, w.city)
+  "war": return id_of(sim, w.with) in sim.players[id_of(sim, w.who)].war
+  "peace": return s.fought.has("%s %s" % [w.who, w.with]) and id_of(sim, w.with) not in sim.players[id_of(sim, w.who)].war if s.has("fought") else false
+  "allied": return id_of(sim, w.with) in sim.players[id_of(sim, w.who)].allies
+  "destroyed": return gone(sim, id_of(sim, w.who))
+  "opinion": return sim.players[id_of(sim, w.who)].opinion[id_of(sim, w.with)] >= int(w.get("amount", 0))
+  "loyalty":
+   var c = town(sim, w.city)
+   return c == null or c.get("loyalty", 100.0) < float(w.get("amount", 40))
+  "goal": return s.met.has(w.goal)
+  "event": return s.done.has(w.event) and sim.turn >= int(s.done[w.event]) + int(w.get("turns", 0))
+  "chance": return randf_from(sim, hash(w)) * 100.0 < float(w.get("amount", 10))
+ return false
+static func randf_from(sim, salt):
+ var r = RandomNumberGenerator.new()
+ r.seed = hash([sim.world.world_seed, sim.turn, salt])
+ return r.randf()
+static func gone(sim, i): return i >= 0 and not sim.players[i].has("dormant") and sim.towns(i).is_empty() and (sim.troops(i).is_empty() or not sim.founders(i))
+
+static func perform(sim, a):
+ var s = sim.options.scenario
+ var f = sim.players[id_of(sim, a.who)] if a.get("who", "") and id_of(sim, a.who) >= 0 else null
+ var g = sim.players[id_of(sim, a.with)] if a.get("with", "") and id_of(sim, a.with) >= 0 else null
+ match a.kind:
+  "message": s.mail.append({"title": a.get("title", ""), "text": a.get("text", ""), "who": f.id if f else -1, "turn": sim.turn})
+  "war":
+   if f and g and g.id not in f.war:
+    fight(sim, f, g)
+    sim.herald(f, g.id)
+    for o in sim.players: sim.log_event(o.id, "%s declares war on %s" % [sim.label(f.id), sim.label(g.id)])
+  "peace":
+   if f and g and g.id in f.war:
+    pacify(sim, f, g)
+    for o in sim.players: sim.log_event(o.id, "%s and %s make peace" % [sim.label(f.id), sim.label(g.id)])
+  "offer":
+   if f and 0 in f.war and not sim.offers.any(func(o): return o.from == f.id and o.to == 0): sim.offers.append({"from": f.id, "to": 0, "kind": "Make peace", "turn": sim.turn})
+  "ally":
+   if f and g:
+    befriend(sim, f, g)
+    for o in sim.players: sim.log_event(o.id, "%s and %s are allies" % [sim.label(f.id), sim.label(g.id)])
+  "opinion": if f and g: f.opinion[g.id] = clampi(f.opinion[g.id] + int(a.get("amount", 0)), -100, 100)
+  "arrive": if f and f.has("dormant"): arrive(sim, f)
+  "army":
+   if f and not f.has("dormant"):
+    var came = troops(sim, f, a.unit, int(a.get("count", 1)), a.at, a)
+    if came: sim.log_event(f.id, "%d %s arrived" % [came.size(), a.unit.to_lower()], came[0].at)
+  "revolt":
+   var c = town(sim, a.city)
+   if c and not (f and c.owner == f.id):
+    if sim.is_capital(c) and sim.towns(c.owner).size() < 2: return
+    sim.Loyalty.secede(sim, c)
+    if f:
+     for q in sim.posts: if q.type == "Free" and not q.get("fallen", false) and q.label == a.city:
+      sim.Loyalty.join(sim, q, f.id)
+      break
+  "loyalty":
+   var c = town(sim, a.city)
+   if c: c.loyalty = clampf(c.get("loyalty", 100.0) + float(a.get("amount", 0)), 1.0, 100.0)
+  "gold": if f: f.stock.Gold = maxi(0, f.stock.Gold + int(a.get("amount", 0)))
+  "tech": if f and a.tech not in f.tech: f.tech.append(a.tech)
+  "disaster":
+   var at = spot(sim, a.at)
+   for c in sim.cities: if c.name == str(a.at): at = c.at
+   var near = null
+   for c in sim.cities: if near == null or sim.world.near(c.at, at) < sim.world.near(near.at, at): near = c
+   var r = RandomNumberGenerator.new()
+   r.seed = hash([sim.world.world_seed, sim.turn, a])
+   sim.hazards.strike(sim, a.disaster, near, at, clampi(int(a.get("grade", 1)), 0, 2), r)
+
+## A people that comes late takes the cities and the troops the file gives it, where the ground is still free.
+static func arrive(sim, f):
+ var row = null
+ for id in sim.options.scenario.ids: if id_of(sim, id) == f.id: row = sim.options.scenario.peoples[id]
+ f.erase("dormant")
+ for c in row.get("cities", []): if town(sim, c.name) == null: city(sim, f, c)
+ sim.claim_land()
+ settle(sim, f, row)
+ finish(sim)
+ see(sim, f, row)
+ sim.refresh_vision(f)
+ for o in sim.players: if o != f and not o.has("dormant"): sim.log_event(o.id, "%s enters the war of nations" % sim.label(f.id) if f.war else "%s enters history" % sim.label(f.id))
+
+## How a goal stands: ["met", "open" or "lost", its progress in words].
+static func standing(sim, g):
+ var s = sim.options.scenario
+ var me = sim.players[0]
+ var late = g.has("by") and g.by != null and sim.turn > turn_of(s, g.by)
+ var state = "open"
+ var words = ""
+ match g.kind:
+  "hold":
+   var held = g.cities.filter(func(k): return holder(sim, k) == 0)
+   words = "%d of %d" % [held.size(), g.cities.size()]
+   var full = held.size() >= int(g.get("count", g.cities.size()))
+   if g.get("until") != null:
+    if sim.turn >= turn_of(s, g.until): state = "met" if full else "lost"
+   elif full: state = "met"
+  "survive":
+   words = say(s, g.until)
+   if sim.turn >= turn_of(s, g.until): state = "met"
+  "population":
+   var n = sim.towns(0).reduce(func(a, c): return a + c.pop, 0)
+   words = "%d of %d" % [n, int(g.amount)]
+   if n >= int(g.amount): state = "met"
+  "technology": if g.tech in me.tech: state = "met"
+  "gold":
+   words = "%d of %d" % [me.stock.Gold, int(g.amount)]
+   if me.stock.Gold >= int(g.amount): state = "met"
+  "ally": if id_of(sim, g.who) in me.allies: state = "met"
+  "peace": if s.get("fought", {}).has("%s %s" % [s.you, g.who]) and id_of(sim, g.who) not in me.war: state = "met"
+  "destroy": if gone(sim, id_of(sim, g.who)): state = "met"
+  "wonder": if sim.wonders.get(g.wonder, -1) == 0: state = "met"
+ # What has once been done stays done. Cities have to be held.
+ if state == "open" and s.met.has(g.get("id", "")) and (g.kind not in ["hold", "peace", "ally"] or g.get("until") != null): state = "met"
+ if state == "open" and late: state = "lost"
+ return [state, words]
+
+## A goal in words. The file's own words come first.
+static func words(sim, g):
+ var s = sim.options.scenario if on(sim) else {}
+ if g.get("text", ""): return g.text
+ var out = {"hold": "Hold %s" % ", ".join(g.get("cities", [])), "survive": "Survive", "population": "Reach a population of %d" % int(g.get("amount", 0)), "technology": "Learn %s" % g.get("tech", ""), "gold": "Gather %d gold" % int(g.get("amount", 0)), "ally": "Ally with %s" % called(s, g.get("who", "")), "peace": "Make peace with %s" % called(s, g.get("who", "")), "destroy": "Destroy %s" % called(s, g.get("who", "")), "wonder": "Build the %s" % g.get("wonder", "")}[g.kind]
+ if g.get("until") != null: out += " until %s" % say(s, g.until)
+ if g.get("by") != null: out += " by %s" % say(s, g.by)
+ return out
+static func called(s, id): return s.get("peoples", {}).get(id, {}).get("name", id)
+
+## Once a round, after everyone has moved. Events may set off others, so they are read a few times over.
+static func play_round(sim):
+ if not on(sim): return
+ var s = sim.options.scenario
+ if not s.has("fought"): s.fought = {}
+ for a in s.ids: for b in s.ids: if int(s.ids[b]) in sim.players[s.ids[a]].war: s.fought["%s %s" % [a, b]] = true
+ if s.mode != "story" or sim.winner >= 0: return
+ var changed = false
+ for pass_ in 4:
+  var again = false
+  for g in s.get("goals", []):
+   if s.met.has(g.id) or standing(sim, g)[0] != "met": continue
+   s.met[g.id] = sim.turn
+   again = true
+   sim.log_event(0, "Goal met   ·   %s" % words(sim, g))
+  for e in s.get("events", []):
+   if s.done.has(e.id) and not (e.get("again", false) and sim.turn > int(s.done[e.id])) or not e.get("when", []).all(func(w): return reached(sim, w)): continue
+   s.done[e.id] = sim.turn
+   again = true
+   changed = true
+   for a in e.get("then", []): perform(sim, a)
+  if not again: break
+ if changed: finish(sim)
+ if changed: sim.refresh_vision(sim.players[0])
+ judge(sim)
+
+## The story is won once every goal that counts is met, and lost with the first of them that no longer can be.
+static func judge(sim):
+ var s = sim.options.scenario
+ var need = s.get("goals", []).filter(func(g): return not g.get("optional", false))
+ if need.is_empty() or s.get("over", false): return
+ var stand = need.map(func(g): return standing(sim, g)[0])
+ if stand.all(func(k): return k == "met"):
+  sim.winner = 0
+  sim.win_path = "Story"
+  sim.ending = s.get("won", "Every goal is met")
+  s.over = true
+ elif "lost" in stand:
+  # Whoever stood against the player takes the day.
+  var foe = sim.players[0].war.filter(func(i): return i < sim.players.size())
+  sim.winner = foe[0] if foe else (1 if sim.players.size() > 1 else 0)
+  sim.win_path = "Story"
+  sim.ending = s.get("lost", "%s is out of reach" % words(sim, need[stand.find("lost")]))
+  s.over = true

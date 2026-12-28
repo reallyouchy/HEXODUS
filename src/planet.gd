@@ -2532,7 +2532,7 @@ func terra(e, volcanic, boundary):
  lakes.clear()
  var homes = {}
  home_cells = homes
- for h in opts.get("homes", []): homes[nearest(from_latlon(h[0], h[1]))] = true
+ for h in opts.get("homes", []) + opts.get("sites", []): homes[nearest(from_latlon(h[0], h[1]))] = true
  for i in tiles.size():
   var t = tiles[i]
   var land = 0.0

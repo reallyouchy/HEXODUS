@@ -47,6 +47,8 @@ static func factors(sim, c):
  if chief: out.append(["Governor", float(chief)])
  if sim.Siege.besieged(sim, c): out.append(["Under siege", -3.0])
  if c.get("agitated", 0) > sim.turn: out.append(["Foreign agents", -5.0])
+ # A grievance that a scenario gives a city, for as long as those it is held against rule there.
+ if c.has("anger") and c.anger[0] == c.owner: out.append([c.anger[2], -float(c.anger[1])])
  if sim.turmoil(f): out.append(["Turmoil", -4.0])
  elif sim.strained(f): out.append(["Strained rule", -1.5])
  if f.get("weariness", 0.0) > 8.0: out.append(["War weariness", -minf(2.0, f.weariness / 25.0)])

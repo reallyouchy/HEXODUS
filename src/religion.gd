@@ -237,7 +237,7 @@ static func pick_belief(sim, f):
  return free[rng.randi() % free.size()] if free else ""
 
 static func default_rite(sim, f, belief = ""):
- var home = HOMES.get(sim.CIVS[f.civ][0], ["", "", ""])
+ var home = HOMES.get(sim.RULERS[f.civ][0], ["", "", ""])
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, f.id, "faith"])
  var mark = home[0]

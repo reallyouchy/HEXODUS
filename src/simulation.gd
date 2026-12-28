@@ -57,6 +57,7 @@ const Temperament = preload("res://src/temperament.gd")
 const Intrigue = preload("res://src/intrigue.gd")
 const Ledger = preload("res://src/ledger.gd")
 const Stocks = preload("res://src/stocks.gd")
+const Scenario = preload("res://src/scenario.gd")
 var society = Society.new()
 ## Infrastructure by name: [discovery, what it does].
 var RURAL = Works.INFRA.keys().reduce(func(d, k): d[k] = [Works.INFRA[k].tech, Works.INFRA[k].note]; return d, {})
@@ -514,6 +515,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  options.merge(opts, true)
  options.erase("finds")
  options.campaign = Saves.new_id()
+ Scenario.rename(self)
  Strata.bind(self)
  # Two city states for every people, unless the players asked for another number.
  if not opts.has("minors"): options.minors = Clans.share(opts.civs.size() if opts.has("civs") else 4)
@@ -526,7 +528,8 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  if not opts.has("civs"): options.civs = [civ, (civ + 1) % 4, (civ + 2) % 4, (civ + 3) % 4]
  var seats = options.civs.size()
  if options.map.get("type", "") == "terra":
-  if options.map.get("tsl", true):
+  if options.has("scenario"): pass
+  elif options.map.get("tsl", true):
    var homes = []
    var seconds = []
    for i in seats:
@@ -589,6 +592,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  claim_land()
  Works.lay_veins(self)
  if options.true_time: true_time()
+ Scenario.begin(self)
  Wildlife.populate(self)
  active = 0
  p = players[0]
@@ -663,6 +667,7 @@ func span():
  var limit = options.get("span", options.get("turn_limit", 320))
  return float(limit if limit > 0 else options.get("years", 320))
 func year(at = -1):
+ if Scenario.on(self): return Scenario.date_at(options.scenario, turn if at < 0 else at).year
  var f = clampf((turn if at < 0 else at) / span(), 0.0, 4.0)
  for k in range(1, CALENDAR.size()):
   if f <= CALENDAR[k][0] or k == CALENDAR.size() - 1:
@@ -671,6 +676,7 @@ func year(at = -1):
    return roundi(lerpf(a[1], b[1], (f - a[0]) / (b[0] - a[0])))
  return 0
 func turn_of(y):
+ if Scenario.on(self): return Scenario.turn_of(options.scenario, {"year": y})
  for k in range(1, CALENDAR.size()):
   if y <= CALENDAR[k][1]:
    var a = CALENDAR[k - 1]
@@ -678,9 +684,11 @@ func turn_of(y):
    return maxi(1, int(span() * lerpf(a[0], b[0], float(y - a[1]) / (b[1] - a[1]))))
  return int(span())
 func age_at(at):
+ if Scenario.on(self): return players.reduce(func(a, f): return maxi(a, f.age), 0)
  for k in range(CALENDAR.size() - 1, -1, -1): if at / span() >= CALENDAR[k][0]: return mini(k, AGES.size() - 1)
  return 0
 func date():
+ if Scenario.on(self): return Scenario.say(options.scenario, turn)
  var y = year()
  var step = 100 if y < -3000 else (10 if y < 1500 else 1)
  y = int(y / float(step)) * step
@@ -2196,7 +2204,7 @@ func allowed(k, c):
  if own_orders.has(k) and k != CIVS[p.civ][4] and k != CIVS[p.civ][5]: return false
  # Camps lend their own companies, and a leader's own unit or building takes the common one's place.
  if Instead.camp_unit(k) or Instead.replaced(self, p, k): return false
- if NATIONAL.has(k) and NATIONAL[k] != CIVS[p.civ][0]: return false
+ if NATIONAL.has(k) and NATIONAL[k] != RULERS[p.civ][0]: return false
  # One for the whole people, in a city that already keeps a bank.
  if k == "National bank" and (not Economy.Bank.here(c) or towns(p.id).any(func(o): return k in o.built or o != c and (o.job == k or k in o.get("queue", [])))): return false
  if k in c.built or k in wonders: return false
@@ -2777,6 +2785,7 @@ func diplomacy(id, choice, approved = false):
  if id >= statecraft.FAR: return Starfolk.treat(self, p, galaxy.polities[id - statecraft.FAR].name, choice)
  if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
  var f = players[id] if id < players.size() else null
+ if f and choice == "Declare war" and p.id >= humans and Scenario.calm(self): return "The powers wait to see how things fall out"
  if f and id >= humans and not approved and choice in ["Exchange maps", "Trade pact", "Alliance", "Make peace", "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord", "Ultimatum", "Peace with reparations", "Vassalage"]:
   var refusal = weigh(f, choice)
   if refusal:
@@ -5004,12 +5013,14 @@ func play_round():
    if turn < p.dormant:
     if active < maxi(1, humans): break
     continue
-   awaken(p)
+   if Scenario.on(self): Scenario.arrive(self, p)
+   else: awaken(p)
   if active < maxi(1, humans): break
   shifts.clear()
   ai()
   shifts.clear()
   Clans.ai(self, p)
+ Scenario.play_round(self)
  refresh_vision(p)
  wake_guards()
  march()
@@ -5133,6 +5144,7 @@ func apply_state(a):
  offers = a[16] if a.size() >= 17 else []
  options = DEFAULTS.duplicate(true)
  if a.size() >= 18: options.merge(a[17], true)
+ Scenario.rename(self)
  congress = a[18] if a.size() >= 19 else {}
  skies.fronts = a[19] if a.size() >= 20 else []
  society.changed.clear()

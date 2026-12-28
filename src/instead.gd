@@ -52,7 +52,7 @@ static func replaced(sim, f, k):
  if sim.NATIONAL.has(k): return UNITS.get(k, "") != "" and UNITS.get(k) == UNITS.get(mine, "-")
  if UNITS.get(mine, "") == k: return sim.has(sim.UNITS[mine][0], f) and not sim.obsolete(mine, f)
  for n in sim.NATIONAL:
-  if sim.NATIONAL[n] == sim.CIVS[f.civ][0] and UNITS.get(n, "") == k and UNITS.get(mine, "") != k: return sim.has(sim.UNITS[n][0], f) and not sim.obsolete(n, f)
+  if sim.NATIONAL[n] == sim.RULERS[f.civ][0] and UNITS.get(n, "") == k and UNITS.get(mine, "") != k: return sim.has(sim.UNITS[n][0], f) and not sim.obsolete(n, f)
  var work = sim.CIVS[f.civ][5]
  return WORKS.get(work, "") == k and sim.has(sim.BUILD[work][0], f)
 

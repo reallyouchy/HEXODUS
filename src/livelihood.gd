@@ -200,7 +200,7 @@ static func loss(sim, u):
 
 static func war_plan(sim):
  var f = sim.p
- if f.war or f.has("design") or sim.turn < DATA.mobilize or sim.turn % DATA.war_interval != f.id % int(DATA.war_interval) or f.get("weariness", 0.0) > DATA.rest: return
+ if f.war or f.has("design") or sim.Scenario.calm(sim) or sim.turn < DATA.mobilize or sim.turn % DATA.war_interval != f.id % int(DATA.war_interval) or f.get("weariness", 0.0) > DATA.rest: return
  var strength = sim.might(f.id)
  # Whoever means to win by the sword is readier to draw it.
  var war = minf(1.0, sim.Temperament.part(f, "war") + 0.3 * int(sim.Rival.plan(sim, f) == "Domination"))

@@ -466,7 +466,8 @@ func title_text():
  ui.btn(hud, "New Civilization", 539, y, 362, 56, open.bind("Setup"), 1, "", 24, true)
  ui.btn(hud, "Continue", 539, y + 64, 177, 46, load_campaign if can else Callable(), 0, "Resume your last turn", 20, true)
  ui.btn(hud, "Load", 724, y + 64, 177, 46, func(): open("Saves"), 0, "Saved games", 20, true)
- ui.btn(hud, "Multiplayer", 539, y + 118, 362, 46, func(): open("Join"), 0, "Join a game hosted on another computer. To host one, start a new civilization and set a seat to Online", 20, true)
+ ui.btn(hud, "Scenarios", 539, y + 118, 177, 46, func(): open("Scenarios"), 0, "Begin at a real moment of history, or make one of your own", 20, true)
+ ui.btn(hud, "Multiplayer", 724, y + 118, 177, 46, func(): open("Join"), 0, "Join a game hosted on another computer. To host one, start a new civilization and set a seat to Online", 20, true)
  ui.btn(hud, "Encyclopedia", 539, y + 172, 362, 46, func(): open("Field Guide"), 0, "", 20, true)
  ui.btn(hud, "Settings", 539, y + 226, 362, 46, func(): open("Settings"), 0, "", 20, true)
  ui.btn(hud, "Map Maker", 539, y + 280, 362, 46, open_maker, 0, "Draw a world of your own, on a flat map or on a globe, and play on it", 20, true)
@@ -1008,6 +1009,47 @@ const Pace = preload("res://src/pace.gd")
 var gate = false
 var gauge
 var gauge_note
+## A scenario, as a story or as a sandbox. The world is built behind the ruler who will lead it.
+const Tales = preload("res://src/ui/scenarios.gd")
+func play_scenario(path, how):
+ var s = Tales.whole(self, path)
+ if s == null: return
+ var fresh = Sim.new()
+ var args = fresh.Scenario.terms(s, how, fresh, Tales.hard)
+ sim.CIVS = fresh.RULERS.duplicate(true)
+ var row = Tales.row_of(self, s, s.you)
+ sim.CIVS[args[1]] = row
+ loading_view(row)
+ if Pace.on: await fresh.callv("setup", args)
+ else: fresh.callv("setup", args)
+ sim = fresh
+ if Pace.on: await begin_campaign()
+ else: begin_campaign()
+
+func share_scenario(path):
+ var s = Tales.whole(self, path)
+ var name = path.get_file()
+ if OS.has_feature("web"):
+  JavaScriptBridge.download_buffer(JSON.stringify(s, " ", false).to_utf8_buffer(), name, "application/json")
+  return
+ DisplayServer.file_dialog_show("Save the scenario", OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), name, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, ["*.json;Scenario"], func(ok, files, _i):
+  if not ok or files.is_empty(): return
+  var f = FileAccess.open(files[0], FileAccess.WRITE)
+  if f: f.store_string(JSON.stringify(s, " ", false))
+  toast("Saved to " + files[0].get_file() if f else "It could not be saved there"))
+
+func open_scenario_file():
+ DisplayServer.file_dialog_show("Open a scenario", OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, ["*.json;Scenario"], func(ok, files, _i):
+  if not ok or files.is_empty(): return
+  var s = sim.Scenario.open(files[0])
+  if s == null or not s.get("peoples") is Dictionary: toast("That file is not a scenario")
+  else:
+   Tales.picked = sim.Scenario.keep(s)
+   Tales.tab = 1
+   rebuild())
+
+func open_maker(_path = ""): toast("The maker is still being built")
+
 func embark():
  if "Online" in controllers:
   launch()
@@ -1232,6 +1274,7 @@ func rebuild():
  ui.wear("Defeat" if modal == "Victory" and not (sim.winner >= 0 and sim.winner < sim.humans) else modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
  atlas.visible = mode == "play" and modal == "" and not cine
  if mode != "title" and sim and not cine and sim.sparked and not watching(): tell_sparks.call_deferred()
+ if mode == "play" and modal == "" and not cine and sim.Scenario.on(sim) and sim.options.scenario.get("mail", []): (func(): if modal == "" and not cine and mode == "play": open("Dispatch")).call_deferred()
  if mode == "title": show_title_back()
  elif mode == "maker": MakerUI.show(self)
  elif mode == "solar": solar_panel()
@@ -1271,6 +1314,8 @@ func rebuild():
   "Companies": companies()
   "Taxes": preload("res://src/ui/economy.gd").show(self)
   "Saves": saves_view()
+  "Scenarios": Tales.show(self)
+  "Dispatch": Tales.dispatch(self)
   "Lobby": lobby()
   "Join": join_view()
   "Remote": remote_wait()
@@ -1747,6 +1792,7 @@ const ENDINGS = {"Domination": ["Dominion", "Every rival capital now answers to 
  "Economic": ["Masters of trade", "The wealth of the world flows through %s", "trade", Color(0.8, 0.55, 0.15, 0.14), 2.2],
  "Scientific": ["The exodus", "The people of %s set out for the stars", "age_space", Color(0.2, 0.35, 0.8, 0.15), 3.4],
  "Diplomatic": ["A world united", "The nations gather under the banner of %s", "gavel", Color(0.15, 0.6, 0.6, 0.14), 2.2],
+ "Story": ["The story is told", "%s has met every goal", "dawn", Color(0.85, 0.65, 0.2, 0.14), 2.2],
  "Legacy": ["A legacy for the ages", "History remembers %s above all others", "sting", Color(0.9, 0.85, 0.7, 0.12), 2.2]}
 
 ## The end of the campaign: a cinematic for the winning path or for defeat, then the end menu.
@@ -1767,7 +1813,7 @@ func end_game():
   cine.add_child(tint)
   cine.move_child(tint, 0)
  else:
-  var why = (sim.label(sim.players[0].id) + " has passed into history") if lost_out else ("%s won by %s" % [sim.label(sim.winner), path.to_lower()])
+  var why = sim.ending if path == "Story" else (sim.label(sim.players[0].id) + " has passed into history") if lost_out else ("%s won by %s" % [sim.label(sim.winner), path.to_lower()])
   cinematic("Defeat", why, "quake", true)
   cine_len = 8.0
   cine_dist = 1.25
@@ -3181,6 +3227,7 @@ func heads_up():
    dot.color = g.HAZARD_COLORS[k]
    ui.txt(leg, k + ("   ·   %d settlements" % exposed[k] if exposed.has(k) else ""), 34, 4 + j * 24, 214, 24, 14, ui.TEXT)
  mini_panel()
+ Tales.box(self)
  if debug_on: debug_panel()
  if seating != null: seat_marks()
  var todo = pending()

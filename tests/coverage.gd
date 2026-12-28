@@ -54,7 +54,7 @@ func add(group, name, key, age = -1):
 		"portrait": face, "bytes": [FileAccess.get_file_as_bytes(model).size(), FileAccess.get_file_as_bytes(place).size()]})
 
 func _initialize():
-	for row in Rules.CIVS: add("civilization", row[0], row[6])
+	for row in Rules.RULERS: add("civilization", row[0], row[6])
 	for lead in Stages.CONSORTS: expect(ResourceLoader.exists("res://art/court/%s.glb" % Stages.CONSORTS[lead][0]), "No model for " + Stages.CONSORTS[lead][0])
 	for row in Clans.STATES: add("state", row[0], Troupe.lookup().get("state:" + row[0], ""))
 	for row in Clans.CLANS: add("clan", row[0], Troupe.lookup().get("clan:" + row[0], ""))

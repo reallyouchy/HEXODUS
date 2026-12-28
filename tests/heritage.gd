@@ -15,7 +15,7 @@ func _init():
 	for n in SIZES: earth(n)
 	for s in [7, 78]: generated(s)
 	for n in SIZES: crowd(n)
-	print("heritage: %d wonders on %d Earths, %d peoples together, %d faults" % [Planet.NATURALS.size(), SIZES.size(), Sim.CIVS.size(), bad])
+	print("heritage: %d wonders on %d Earths, %d peoples together, %d faults" % [Planet.NATURALS.size(), SIZES.size(), Sim.RULERS.size(), bad])
 	quit(1 if bad else 0)
 
 ## No tile is given out twice, and each wonder has as many tiles as it should.
@@ -23,7 +23,7 @@ func tables(n):
 	var used = {}
 	# The auroras are not in the table: they hang over whatever polar ground there is.
 	check(Heritage.SITES[n].size() == Planet.NATURALS.size() - 1 and Heritage.ORDER.size() == Planet.NATURALS.size() - 1, "table size %d" % n)
-	check(Heritage.HOMES[n].size() == Sim.CIVS.size(), "homes %d" % n)
+	check(Heritage.HOMES[n].size() == Sim.RULERS.size(), "homes %d" % n)
 	for k in Heritage.SITES[n]:
 		# Long wonders are shorter where each tile covers more of the Earth. The new ones keep their shape at any size.
 		var size = Heritage.SITES[n][k].size()
@@ -33,7 +33,7 @@ func tables(n):
 			used[id] = k
 	# A people whose home is a wonder's ground keeps it, and the wonder is reported.
 	for k in Heritage.SITES[n]:
-		for civ in Sim.CIVS.size():
+		for civ in Sim.RULERS.size():
 			if Heritage.HOMES[n][civ] in Heritage.SITES[n][k]:
 				var found = Heritage.survey(n, range(Planet.NATURALS.size()), [civ])
 				check(civ in found.lost.get(k, []) and k not in found.cells.values(), "conflict %s at %d" % [Planet.NATURALS[k][1], n])
@@ -83,7 +83,7 @@ func rivers(w, where):
 		check(at >= 0 and w.tiles[at].water, "%s's river reaches no sea on %s" % [Planet.NATURALS[k][1], where])
 
 func crowd(n):
-	var all = range(Sim.CIVS.size())
+	var all = range(Sim.RULERS.size())
 	var sim = Sim.new()
 	sim.setup(7, 0, 1, 1, {"civs": all, "map": SIZES[n].merged({"type": "terra", "tsl": true}), "minors": 8})
 	var seen = {}
