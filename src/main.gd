@@ -3888,7 +3888,12 @@ func knowledge():
     var pulse = glow.create_tween().set_loops()
     pulse.tween_property(glow, "modulate:a", 0.6, 1.6).set_trans(Tween.TRANS_SINE)
     pulse.tween_property(glow, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
-  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.DARK if known else (Color("84afaa") if look in ["open", "future"] and not going else ui.PALE))
+  # Once its discovery is made, by its own deeds or by word from others, a lamp stands in the corner of the square and the
+  # picture makes room for it, so the two never lie over each other or over the brackets.
+  var lamp = not known and sim.Sparks.made(p, name)
+  if lamp: ui.icon(card, "Idea", 3, 3, 16, ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
+  var inset = 18 if lamp else 7
+  ui.icon(card, "../knowledge/" + n.icon, inset, inset, side - (21 if lamp else 14), ui.DARK if known else (Color("84afaa") if not lamp and look in ["open", "future"] and not going else ui.PALE))
   if going:
    # One line, since the next row stands close below.
    var left = lore.turns(sim, p, name)
@@ -3901,9 +3906,9 @@ func knowledge():
   # Gold belongs to what is known: a square whose discovery is made is half filled with it. What is being researched has the
   # glow, and the card you have picked has the gold brackets round it (draw_links).
   var rim = Color("8cdbdf") if going or name == p.target and not known else edge
-  if not known and sim.Sparks.made(p, name):
+  if lamp:
    var half = ui.put(card, ColorRect.new(), 3, side * 0.5, side - 6, side * 0.5 - 3)
-   half.color = Color("dfba79c0")
+   half.color = Color("dfba7950")
    half.mouse_filter = Control.MOUSE_FILTER_IGNORE
    half.show_behind_parent = false
    card.move_child(half, 0)
@@ -3913,12 +3918,7 @@ func knowledge():
    var tag = ui.panel(card, side - 14, -11, 28, 24, ui.GOLD if aim else Color("1d585b"), ui.PALE if aim else ui.SEA, 12)
    tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
    ui.txt(tag, str(road.find(name) + 1), 0, 0, 28, 24, 13, ui.DARK if aim else ui.PALE, false, 1)
-  # A lamp for the discovery: gold once it is made, dim while it waits.
   if not known and sim.Sparks.ROWS.has(name) and lore.open(p, name):
-   var lit = sim.Sparks.made(p, name)
-   var lamp = ui.panel(card, -11, -11, 26, 26, ui.GOLD if lit else Color("12363a"), ui.PALE if lit else Color("5c7460"), 13)
-   lamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-   ui.icon(lamp, "Idea", 4, 4, 18, ui.DARK if lit else Color("a3c4bf")).mouse_filter = Control.MOUSE_FILTER_IGNORE
    if not going and lore.done(p, name) > 0.0: ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
   tree_cards[name] = [card, known, st[1], fill, rim, 4 if going else (3 if name == p.target else (2 if known or look == "ready" else 1)), going]
   trim_card(name)
@@ -4188,8 +4188,9 @@ func discovery_detail(body, name, ctx, row):
  ui.rule(body, 5, row, 258)
  ui.txt(body, "DISCOVERY", 6, row + 6, 120, 22, 13, ui.GOLD)
  ui.txt(body, "Made" if made else ("Never made" if known else "Worth %d science" % roundi(sim.lore.price(name) * 0.5)), 126, row + 6, 138, 22, 13, ui.GOLD if made else ui.SEA, false, 2)
- ui.icon(body, "Idea", 4, row + 29, 22, ui.GOLD if made else ui.MUTED)
- ui.fit(ui.txt(body, S.title(name), 30, row + 28, 234, 24, 15, ui.PALE), 234)
+ if made: ui.icon(body, "Idea", 4, row + 29, 22, ui.GOLD)
+ var from = 30 if made else 6
+ ui.fit(ui.txt(body, S.title(name), from, row + 28, 264 - from, 24, 15, ui.PALE), 264 - from)
  row += 54
  if made:
   # What it asked for stays on the card, with the way it was made.
@@ -6742,7 +6743,7 @@ const GUIDE = [
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
  ["Explore", "Drag the globe to rotate, scroll to zoom and click a tile to send the unit in hand there. A click on its own tile, or Esc, puts it down. The right button looks at a tile without giving an order. H goes home, Tab cycles units, L changes the map lens. Settings   ·   Controls changes every button and key."],
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
- ["Discoveries", "Every technology has a discovery of its own: something your people do, hold or see that gives the idea away. Most ask for something done several times, such as mining three copper. Making a discovery pays half the cost of its technology, once, and it can be made as soon as the age of the technology is open. The knowledge tree and the research box say what each one asks for and how far you have come. A lamp on a card marks a discovery that is still to be made, and a gold one that is made.\n\nPeoples who already have a technology can bring its discovery to you. This is called transmission, and has a bar of its own on the tree. Merchants, migrants, a shared faith, a culture that mixes with yours, allies, embassies, open borders, near borders and research pacts all add to it, your present goal first. City states pass on what at least half of the peoples know, by trade or to their suzerain. Sanctions and embargoes stop trade, envoys and pacts, and halve the rest. War teaches only the arts of war. Agents can steal a discovery, and a captured city gives one away at once. It comes twice as fast from a people 8 or more technologies ahead of you, and faster for each further people you have met who knows it. Writing, Paper, Printing Press, Telecommunications and Internet each speed it up and make distance matter less."],
+ ["Discoveries", "Every technology has a discovery of its own: something your people do, hold or see that gives the idea away. Most ask for something done several times, such as mining three copper. Making a discovery pays half the cost of its technology, once, and it can be made as soon as the age of the technology is open. The knowledge tree and the research box say what each one asks for and how far you have come. A lightbulb on a card shows that its discovery is made, by your own people or by transmission.\n\nPeoples who already have a technology can bring its discovery to you. This is called transmission, and has a bar of its own on the tree. Merchants, migrants, a shared faith, a culture that mixes with yours, allies, embassies, open borders, near borders and research pacts all add to it, your present goal first. City states pass on what at least half of the peoples know, by trade or to their suzerain. Sanctions and embargoes stop trade, envoys and pacts, and halve the rest. War teaches only the arts of war. Agents can steal a discovery, and a captured city gives one away at once. It comes twice as fast from a people 8 or more technologies ahead of you, and faster for each further people you have met who knows it. Writing, Paper, Printing Press, Telecommunications and Internet each speed it up and make distance matter less."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Rule over people of another culture strains loyalty."],
  ["City states and camps", "There are two city states for every people, up to 48, unless you choose another number. City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts bring word of discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],

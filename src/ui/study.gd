@@ -49,9 +49,10 @@ static func box(app, ready):
  arrow.name = "StudyArrow"
  if clue:
   var made = sim.Sparks.made(sim.p, k)
-  ui.icon(b, "Idea", 9, 70, 20, ui.GOLD if made else ui.MUTED)
-  var said = ui.txt(b, clue.trim_prefix("Discovery: "), 33, 69, 225, 22, 13, ui.GOLD if made else ui.TEXT)
-  ui.fit(said, 225)
+  if made: ui.icon(b, "Idea", 9, 70, 20, ui.GOLD)
+  var from = 33 if made else 11
+  var said = ui.txt(b, clue.trim_prefix("Discovery: "), from, 69, 258 - from, 22, 13, ui.GOLD if made else ui.TEXT)
+  ui.fit(said, 258 - from)
   said.mouse_filter = Control.MOUSE_FILTER_STOP
   said.tooltip_text = "%s\n%s\nIt pays half of the cost of %s%s" % [sim.Sparks.title(k), sim.Sparks.words(sim, k), k, "" if made else "\nTransmission   ·   %d%%" % int(lore.contact(sim.p, k) * 100.0)]
  for j in lines.size():
