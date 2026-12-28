@@ -854,27 +854,17 @@ func food_bonus(i):
  return n
 
 const YIELD_TONE = [["Food", "b8dd7c"], ["Industry", "f0a868"], ["Gold", "ffd76a"], ["Science", "86c8ff"], ["Influence", "d9a0f0"]]
-## The food of the ground itself, told apart: the land, its water, and the animals or plants on it.
+## The food of the ground itself, told apart: the land, its water, what lives and what is built on it.
 func ground_parts(t, f):
  var all = game.food_yield(t)
- var P = game.Planet
- if t.get("natural_id", 0) > 0 or all == 0: return ["%d land" % all] if all else []
- var res = game.shown_res(t, f)
- var living = int(res in P.ANIMALS or res in P.PLANTS or res == "Fish")
- var wet = 0
- if t.river >= 0 or t.get("oasis", false) or game.world.riverside(t):
-  var dry = t.duplicate()
-  dry.river = -1
-  dry.oasis = false
-  # Without its water a tile would give this much.
-  if t.res in P.ANIMALS or t.water: wet = (2 if t.river >= 0 else int(game.world.riverside(t))) + 2 * int(t.get("oasis", false))
-  else: wet = maxi(0, roundi(game.Life.crop(t, game.turn, game.world.riverside(t))) - roundi(game.Life.crop(dry, game.turn, false)))
- living = mini(living, all)
- wet = mini(wet, all - living)
  var out = []
- if all - living - wet > 0: out.append("%d land" % (all - living - wet))
- if wet: out.append("+%d %s" % [wet, "river" if t.river >= 0 else ("oasis" if t.get("oasis", false) else "fresh water")])
- if living: out.append("+%d %s" % [living, res.to_lower()])
+ var sum = 0
+ for e in game.world.food_parts(t, game.shown_res(t, f)):
+  out.append(("%d %s" if out.is_empty() and e[1] > 0 else "%+d %s") % [e[1], e[0]])
+  sum += e[1]
+ sum = maxi(0, sum)
+ if t.get("natural_id", 0) > 0 and all > sum: return ["%d %s" % [all, t.natural]]
+ if all < sum: out.append("%d damaged land" % (all - sum))
  return out
 
 ## The hover box while people are given their places: every yield of the tile, and where each part of it comes from.

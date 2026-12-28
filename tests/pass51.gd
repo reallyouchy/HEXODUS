@@ -157,7 +157,17 @@ func _initialize():
 	assert(F.found(sim, p, rite) == "" and p.faith == mark)
 	# Food
 	var w = sim.world
-	assert(w.tile_food({"bio": "Tundra", "kind": "Hills", "river": 5, "res": "", "improvement": "", "water": false, "adj": []}) == 3)
+	assert(w.tile_food({"bio": "Tundra", "kind": "Hills", "river": 5, "res": "", "improvement": "", "water": false, "adj": []}) == 2)
+	# Two tiles that look alike feed alike, in every season
+	var alike = {}
+	for s in 4:
+		sim.turn = s * 32 + 4
+		for t in w.tiles:
+			if t.get("natural_id", 0) > 0 or t.get("ill", -1) >= sim.turn: continue
+			var key = [t.kind, t.bio, t.river >= 0, w.riverside(t), t.get("oasis", false), sim.shown_res(t), t.improvement]
+			var n = sim.food_yield(t)
+			assert(alike.get(key, n) == n, str(key))
+			alike[key] = n
 	var sum = {}
 	for t in w.tiles:
 		if t.water or t.kind in ["Mountains", "Volcano"]: continue

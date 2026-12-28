@@ -38,10 +38,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.52.1
+
+- **Food by terrain.** Every tile of the same terrain and biome feeds the same, all year. Soil, rain, warmth, season and the size of herds no longer matter. Grassland, savannah, forest, jungle and wetland give 2, taiga and tundra 1, desert and ice 0. Hills give 1 less. A river adds 2, the bank of a great river 1, an oasis 2, animals, crops and fish 1, a farm 2. Shallow sea and lakes give 2, deep sea 1. Then come structures and bonuses.
+- **Sky dome**: +1 food on every land tile inside.
+
 ## New in 0.52.0
 
 - **What a tile gives**: in the Population tab, point at a tile to see each of its yields and where every part comes from. The food marks on the map count improvements and bonuses too, and residents take them into account when they choose where to work.
-- **Soil quality is gone.** The ground is equally good everywhere, so what land feeds depends on water, rain, warmth and what grows or is built there. Disasters no longer enrich the soil, and clearing woods no longer wears it out.
+- **Soil quality is gone.** Disasters no longer enrich the ground, and clearing woods no longer wears it out.
 
 ## New in 0.51.1
 
@@ -348,7 +353,7 @@ Base industry equals population × city means. Each resident starts at 3 industr
 
 The calendar runs separately from historical dates. Four turns make a day, in order from midday to twilight, midnight and dawn. Each day advances the moon by one phase. Eight phases take one season, or 32 turns. Four seasons make a 128-turn year. The top bar follows the hemisphere of your homeland. Hover over the moon for its phase and calendar year.
 
-Seasons reverse across the equator. Temperate farms and open grasslands yield extra food in autumn. Winter cold and dry summer grasslands can reduce yields. Wet summers improve savannah forage. The photo controls override lighting only.
+Seasons reverse across the equator. They change the look of the land, not the food of a tile. Some bonuses count in one season only. The photo controls override lighting only.
 
 ## New in 0.12
 
@@ -374,7 +379,7 @@ The **Shape** row in world setup leans a new planet toward broken coasts, island
 
 - **People.** Open a city and choose Population. Figures stand on the tiles and beside each building in the right panel. Click one to pin a resident there. The city places everyone else by the focus you pick; Balanced is the default.
 - **Stores.** Each city keeps its own stores, shown on the right of the city screen. Gold is the only thing every city shares. Sister cities cart each other what an order needs. Food is not stored: each city's surplus sets how fast it grows. Units, buildings, infrastructure and wonders cost materials as well as labor. Labor is residents times means, plus building bonuses.
-- **Building.** Buildings stand in the city. Infrastructure goes on rural tiles the city owns. Farms run themselves and follow the season. Wonders need the right land and cannot be bought.
+- **Building.** Buildings stand in the city. Infrastructure goes on rural tiles the city owns. Farms run themselves. Wonders need the right land and cannot be bought.
 - **Sight.** Settlements see three tiles, one more on hills and one less in thick woods. Mountains, hills and woods block the view.
 - **Technology list.** The left side of the knowledge tree lists ready technologies first, then revealed ones, then the next to come in grey, then known ones.
 - **Trade.** Bring a merchant into one of your settlements and select it. Point at a marked city to see what a route would bring, and click the city to start it. The merchant walks there tile by tile, trades on arrival, returns home, trades again and repeats. Before Currency a route barters goods; after it, routes earn gold. The selected route is gold.

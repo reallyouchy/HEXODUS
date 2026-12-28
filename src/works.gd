@@ -178,7 +178,7 @@ const GREEN = ["Grassland", "Savannah", "Forest", "Jungle", "Marsh", "Swamp", "B
 ## kinds and bios list acceptable ground, not_bios rules ground out, res asks for a deposit,
 ## near asks for something beside the tile, any accepts one of several conditions.
 const INFRA = {
-"Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows water and climate. Grassland can be sown at once, and savannah and desert beside a river. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
+"Farm": {"tech": "Agriculture", "note": "+2 food. Clears the ground for crops. Grassland can be sown at once, and savannah and desert beside a river. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Camp": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
@@ -201,7 +201,7 @@ const INFRA = {
 "Earth tomb": {"tech": "Ritual", "note": "+2 influence. A stone chamber under a grass mound, where the ancestors lie", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 2, "old": true},
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Sea wall": {"tech": "Engineering", "note": "Holds back the sea from this tile and every tile beside it, a city included. Floods and tsunamis strike a grade weaker there", "kinds": ["Plains", "Hills"], "near": ["coast"], "cost": {"Stone": 3}},
-"Sky dome": {"tech": "Climate Control", "note": "Holds the air within 3 tiles warm, wet and still. Fields grow all year, storms and the rising sea stay out, and you can shape every tile inside. Draws 12 MW. One for each city", "kinds": ["Plains", "Hills"], "cost": {"Aluminium": 4}, "load": 12},
+"Sky dome": {"tech": "Climate Control", "note": "Holds the air within 3 tiles warm, wet and still. +1 food on every land tile inside, storms and the rising sea stay out, and you can shape every tile inside. Draws 12 MW. One for each city", "kinds": ["Plains", "Hills"], "cost": {"Aluminium": 4}, "load": 12},
 "Oil well": {"tech": "Petroleum", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Swamp", "Marsh", "Wetland", "Bog", "Ice"], "prod": 1},
 "Oil plant": {"tech": "Petroleum", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
 "Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},

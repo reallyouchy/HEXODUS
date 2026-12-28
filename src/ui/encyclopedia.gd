@@ -74,11 +74,12 @@ static func book(app):
 Each people can do this once." if k in sim.Projects.ONCE else "
 A city can do this again and again."), "", ["mesh", k])
  # Land
- for k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: add.call(3, "Terrain", k, [], {"Plains": "Easy to cross and to build on.", "Hills": "Slower to climb. Troops here defend better.", "Mountains": "Impassable to armies on foot. Mines and steep wonders can use the slopes.", "Volcano": "Impassable. It may erupt, burn what stands near.", "River": "Fresh water for farms and mills. Navigable rivers carry ships, and give fresh water and more food to every tile beside them."}[k], Lore.LAND[k], ["pic", land(k)])
+ for k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: add.call(3, "Terrain", k, [["Food", {"Plains": "As its biome", "Hills": "1 less than its biome", "Mountains": "None", "Volcano": "None", "River": "+2   ·   +1 on land beside a navigable river"}[k]]], {"Plains": "Easy to cross and to build on.", "Hills": "Slower to climb. Troops here defend better.", "Mountains": "Impassable to armies on foot. Mines and steep wonders can use the slopes.", "Volcano": "Impassable. It may erupt, burn what stands near.", "River": "Fresh water for farms and mills. Navigable rivers carry ships, and give fresh water and more food to every tile beside them."}[k], Lore.LAND[k], ["pic", land(k)])
  for k in Lore.LAND:
   if k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: continue
   var wild = sim.Wildlife.KINDS.keys().filter(func(a): return k in sim.Wildlife.KINDS[a][7])
   var facts = [["Animals", ", ".join(wild)]] if wild else []
+  if sim.Planet.FOOD.has(k): facts.push_front(["Food", str(sim.Planet.FOOD[k])])
   add.call(3, "Biomes", k, facts, "Part of the living map. Its food, industry and gold show on each hex.", Lore.LAND[k], ["pic", land(k), sim.Planet.PALETTE.get(k, "3c5a5e")])
  for j in sim.Planet.NATURALS.size():
   var e = sim.Planet.NATURALS[j]

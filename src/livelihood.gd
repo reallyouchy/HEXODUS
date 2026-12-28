@@ -6,15 +6,13 @@ const Calendar = preload("res://src/almanac.gd")
 const DATA = {
  "birth_diet": 5.0, "birth_care": 3.0, "birth_water": 2.0, "birth_crowd": 9.0, "urban_scale": 16.0,
  "min_birth": 6.0, "min_death": 4.0, "health": 11.0, "hunger": 32.0, "famine": 20.0, "min_people": 0.1,
- "irrigation": 0.55, "ground": 0.85, "rain_base": 0.14, "winter_crop": 0.2,
- "farm": 6.0, "wild_crop": 3.4, "arid": 0.16, "seed_stock": 0.04,
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 4, "rest": 26.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
  "crowd": 7.0, "water": 4.0, "cohort": 1.05, "ration": 2.0,
- "warm": 0.26, "lapse": 0.12, "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
+ "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
  "depletion": 0.014, "fallow": 0.021, "rotation": 0.015,
- "game": 0.13, "fish": 0.21, "catch": 0.17, "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
+ "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
  "travel": {"Sea": 1, "River": 2, "Road": 5, "Land": 20}, "freight_scale": 0.018,
  "price": {"Wood": 3, "Stone": 3, "Horses": 7, "Metals": 8, "Fuel": 9},
  "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Tin", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
@@ -77,40 +75,8 @@ static func growth(sim, c, net):
  var left = c.pop + 0.5 - people
  return [clampf(1.0 - left, 0.0, 1.0), ceili(left / gain) if gain > 0.0005 else (0 if gain > -0.0005 else -1)]
 
-static func warm_days(t):
- if not t.has("warm_days"):
-  var days = 0
-  for phase in Calendar.YEAR:
-   if Calendar.heat(phase + 1, t) - DATA.lapse * t.height > DATA.warm: days += 1
-  t.warm_days = days / float(Calendar.DAY)
- return t.warm_days
-
-static func stock(t, turn):
- var x = t.get("wildlife", 1.0)
- if x >= 1.0: return 1.0
- var r = DATA.fish if t.res == "Fish" else DATA.game
- return 1.0 / (1.0 + (1.0 / x - 1.0) * exp(-r * maxi(0, turn - t.last_catch)))
-
-static func catch_stock(t, turn):
- t.wildlife = maxf(DATA.seed_stock, stock(t, turn) * (1.0 - DATA.catch))
- t.last_catch = turn
-
 static func watered(t):
  return t.river >= 0 or t.get("oasis", false)
-
-static func crop(t, turn, riverside = false):
- var irrigated = riverside or watered(t)
- var rain = clampf(Calendar.rain(turn, t) + DATA.irrigation * int(irrigated), 0.0, 1.0)
- var season = warm_days(t) * Calendar.DAY / Calendar.YEAR
- # Under a sky dome it rains when the farmers ask, and no field sees a winter.
- if t.get("domed", false):
-  rain = maxf(rain, 0.75)
-  season = 1.0
- var potential = DATA.ground * (DATA.rain_base + rain) * (DATA.winter_crop + (1.0 - DATA.winter_crop) * season)
- var food = potential * (DATA.farm if t.improvement == "Farm" else DATA.wild_crop) + int(irrigated)
- if t.bio == "Desert" and not irrigated: food *= DATA.arid
- return food
-
 
 static func field(t):
  return not t.water and t.kind not in ["Mountains", "Volcano"] and (t.res in Planet.PLANTS or (t.improvement == "Farm" and t.res not in Planet.ANIMALS and t.res not in ["Fish"]))

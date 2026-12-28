@@ -4039,20 +4039,30 @@ func local_island(v, d):
 ## Land beside a navigable river, close enough to draw on it.
 func riverside(t): return not t.water and t.river < 0 and t.adj.any(func(j): return tiles[j].get("navigable", false) and not tiles[j].water)
 
-## Food of a bare tile: 2, or 1 on hills, in jungle and taiga, and on desert, tundra, ice and the deep sea. Plants, animals
-## and fish add 1, a river 2, the bank of a great one 1, an oasis 2. A farm adds 3, or 4 on a river.
-## Land without animals follows Life.crop instead: water, rain and warmth. The ground itself is equally good everywhere.
-const POOR = ["Desert", "Ice", "Tundra", "Deep ocean", "Abyss", "Sea ice"]
-func tile_food(t):
- var food = 1 if t.bio in POOR else 2
- if t.kind in ["Mountains", "Volcano"]: return 0
- if t.kind == "Hills" or t.bio in ["Jungle", "Taiga"]: food = 1
- if t.res in ANIMALS + PLANTS + ["Fish"]: food += 1
- if t.river >= 0: food += 2
- elif riverside(t): food += 1
- if t.get("oasis", false): food += 2
- if t.improvement == "Farm": food += 3 + int(t.river >= 0)
- return food
+## The food of land by its biome. The same everywhere and all year: no soil, rain, warmth or season comes into it.
+const FOOD = {"Grassland": 2, "Savannah": 2, "Forest": 2, "Jungle": 2, "Swamp": 2, "Marsh": 2, "Bog": 2, "Mangroves": 2, "Wetland": 2, "Taiga": 1, "Tundra": 1, "Desert": 0, "Ice": 0,
+"Shallow ocean": 2, "Lake": 2, "Deep ocean": 1, "Abyss": 1, "Sea ice": 0}
+## What a tile feeds and why: [name, food]. Hills give 1 less, a river 2, the bank of a great river 1, an oasis 2, animals, crops
+## and fish 1, a farm 2, a sky dome 1. `res` is the resource that can be seen there.
+func food_parts(t, res = null):
+ if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice" or t.kind == "Sea ice": return []
+ if res == null: res = t.res
+ var out = []
+ var ground = FOOD.get(t.bio, FOOD.get(t.kind, 2))
+ if ground: out.append([t.bio.to_lower(), ground])
+ if t.kind == "Hills" and ground: out.append(["hills", -1])
+ if t.river >= 0: out.append(["river", 2])
+ elif riverside(t): out.append(["fresh water", 1])
+ if t.get("oasis", false): out.append(["oasis", 2])
+ if res in ANIMALS or res in PLANTS or res == "Fish": out.append([res.to_lower(), 1])
+ if t.improvement == "Farm": out.append(["farm", 2])
+ if t.get("domed", false) and not t.water: out.append(["sky dome", 1])
+ return out
+
+func tile_food(t, res = null):
+ var food = 0
+ for e in food_parts(t, res): food += e[1]
+ return maxi(0, food)
 
 
 

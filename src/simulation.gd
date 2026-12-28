@@ -1877,14 +1877,7 @@ func ground_food(t):
  var n = sound_food(t)
  return n if t.get("ill", -1) < turn or t.water else int(n * Perils.bounty(t, turn) + 0.4)
 
-func sound_food(t):
- if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice": return 0
- if t.res in Planet.ANIMALS or t.res == "Fish":
-  return roundi(world.tile_food(t) * Life.stock(t, turn))
- if t.water: return world.tile_food(t)
- # Fields follow the year: lean in winter, full in autumn.
- if Life.field(t): return maxi(0, roundi((Life.crop(t, turn, world.riverside(t)) + int(t.res in Planet.PLANTS)) * Almanac.harvest(turn, t)))
- return maxi(0, roundi(Life.crop(t, turn, world.riverside(t))) + Almanac.yield_change(turn, t))
+func sound_food(t): return world.tile_food(t, shown_res(t))
 
 func material_tile(t, f):
  var key = shown_res(t, f)
@@ -2639,7 +2632,6 @@ func tick_city(c):
  for j in worked:
   var tile = world.tiles[j]
   var key = shown_res(tile)
-  if key in Planet.ANIMALS or key == "Fish": Life.catch_stock(tile, turn)
   if key in p.stock and (key != "Gold" or has("Currency")):
    var dug = 1 + int(Works.RES.get(key, ["", 0, 0, 0, 0, 0, ""])[6] == tile.improvement or underfoot(c, j))
    gain(p, key, dug, c)

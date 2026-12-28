@@ -47,7 +47,7 @@ func run():
 	sim.pin_desk(c,"Library",false)
 	sim.pin_tile(c,spot)
 	assert(sim.pins(c)==0)
-	# Farms follow the year.
+	# A field feeds the same all year.
 	var field=null
 	for t in sim.world.tiles:if not t.water and t.kind=="Plains" and t.bio=="Grassland" and absf(t.p.y)>.5:field=t
 	field.improvement="Farm"
@@ -56,7 +56,7 @@ func run():
 		sim.turn=s*8+4
 		year.append(sim.food_yield(field))
 	print("field by season ",year)
-	assert(year.max()>year.min())
+	assert(year.max()==year.min() and year[0]==sim.world.tile_food(field))
 	sim.turn=2
 	# A merchant pays only when it returns.
 	var f=sim.players[1]
