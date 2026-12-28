@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.51.0 with barter, prophets who found faiths, new relic missions and the oasis fix.
+# Last asked for: 0.52.1 with food by terrain alone, tile yields told in full and domes that keep the air clean.
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:
