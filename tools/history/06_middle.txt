@@ -1,5 +1,7 @@
 world year1000 1000 6
-use eu_1000, ne_1000, mg_islam, af_mid, ea_song, st_kipchak, in_chola, se_angkor, am_toltec, oc_poly
+land england
+isles 54.0/0.0/0, 55.2/-1.4/0, 52.8/1.3/0, 51.6/-4.5/0, 52.8/-3.9/0
+use eu_1000, ne_1000, mg_islam, af_mid, ea_song, st_kipchak, in_chola, se_angkor, am_toltec, oc_poly, am_wild
 hr Otto|Holy Roman Empire|Otto III|7|480|9|0|gov=Autocracy;faith=Christianity;tech=Architecture;op=hu:15,po:15,bo:10,fr:0 : Magdeburg 6, Mainz 7, Cologne 7, Augsburg 6, Pavia 7!55
 hu Stephen|Hungary|Vajk|6|180|8|0|op=hr:15,bu:-10,tr:-20;pact=hr : Esztergom 6, Szekesfehervar 4!55
 ko Attila|Somogy|Koppany|6|120|6|0|op=hu:-50,hr:-30 : Somogyvar 5
@@ -74,7 +76,7 @@ about Twenty years old, two hundred ships, and England for the taking
 brief Your father took England and died five weeks later. The English called Ethelred back, so you have cut the noses off some hostages and gone home for a larger fleet.
 brief Win England from his son Edmund, then marry the widow. After that hold Denmark, Norway and England together over the water, and go to Rome to be forgiven.
 da Cnut|Denmark|Cnut|6|280|11|8|gov=Autocracy;faith=Christianity;war=en;op=en:-50,nw:-30,no:15 : Roskilde 7, Hedeby 6
-en Elizabeth|England|Edmund Ironside|6|320|8|1|faith=Christianity;war=da;op=da:-60 : Winchester 7, London 8, York 6!40, Lincoln 5!35
+en Elizabeth|England|Edmund Ironside|6|320|8|1|faith=Christianity;war=da;op=da:-60 : Winchester 7, London 8, York 6!35
 nw Harald|Norway|Olaf Haraldsson|6|180|7|3|faith=Christianity;op=da:-30,sw:10 : Trondheim 5!50, Oslo 4!50
 hr Otto|Holy Roman Empire|Henry II|7|480|9|0|gov=Autocracy;faith=Christianity;op=da:5 : Magdeburg 6, Mainz 7, Cologne 7, Augsburg 6, Pavia 7!55
 hu Stephen|Hungary|Stephen I|6|240|8|0|faith=Christianity;op=hr:25 : Esztergom 7, Szekesfehervar 5, Somogyvar 4, Gyulafehervar 5
@@ -85,7 +87,7 @@ goal norway hold Trondheim by=1032
 goal pope peace hr by=1035
 goal sea population 60 opt
 event edmund | date 1016.4 | army en,Huscarl,2,London; msg en|Ironside|Ethelred is dead, and London has chosen me. I am not my father. Come and see.
-event eadric | date 1016.10 | loyalty Lincoln,-30; loyalty York,-25; msg da|A useful traitor|Eadric of Mercia has changed sides for the third time, this time to yours. Remember to pay him what he deserves.
+event eadric | date 1016.10 | loyalty York,-30; msg da|A useful traitor|Eadric of Mercia has changed sides for the third time, this time to yours. Remember to pay him what he deserves.
 event emma | city London,da | loyalty Winchester,30; loyalty London,25; opinion no,da,25; msg da|Emma of Normandy|She was the queen of the man you drove out. She will be yours on her own terms, and she has a list.
 event tide | city Winchester,da | msg da|The tide|You had your chair set on the beach and told the sea to stop. You wanted your courtiers to see that it would not.
 event olaf | date 1026 | war nw,da; war sw,da; msg nw|Two kings at the Holy River|Sweden and Norway have joined their fleets. You cannot be on both sides of the sea.
@@ -143,7 +145,7 @@ won Everyone who rules England from now on will be his descendant, and will eat 
 lost The wind never changes, and the ships rot in the river
 
 world chola 1000 6
-use eu_1000, ne_1000, mg_islam, af_mid, ea_song, st_kipchak, in_chola, se_angkor, am_toltec, oc_poly
+use eu_1000, ne_1000, mg_islam, af_mid, ea_song, st_kipchak, in_chola, se_angkor, am_toltec, oc_poly, am_wild
 ch Rajaraja|Chola|Rajaraja I|7|520|9|4|gov=Autocracy;faith=Hinduism;tech=Architecture;op=pa:-40,sl:-30,ck:-30 : Thanjavur 11, Kanchi 7
 pa Tamar|Pandyas|Amarabhujanga|6|260|6|1|faith=Hinduism;war=ch;op=ch:-50,sl:20 : Madurai 7!50
 sl Ashoka|Anuradhapura|Mahinda V|6|220|5|1|faith=Buddhism;op=ch:-30,pa:20 : Anuradhapura 8!50
@@ -174,7 +176,7 @@ won The shadow of the tower never falls on the ground at noon, or so they tell t
 lost The rivers go on, and other kings count the fields
 
 story Jayavarman chola km 1181 3
-use eu_1200, ne_1200, mg_1200, af_mid, ea_jurchen, st_kipchak, in_ghurid, se_angkor, am_toltec, oc_poly
+use eu_1200, ne_1200, mg_1200, af_mid, ea_jurchen, st_kipchak, in_ghurid, se_angkor, am_toltec, oc_poly, am_wild
 name The king who built hospitals
 about A burnt capital, a prince past fifty, and a face on every tower
 brief Four years ago the Cham sailed up the great lake, killed the king and sacked Angkor. You were waiting in the country, too old, people said, to matter.
@@ -203,7 +205,7 @@ won Two hundred stone faces smile over the trees, and nobody is quite sure whose
 lost The trees are quicker than the masons
 
 story Ram chola si 1279 3
-use eu_1300, ne_1300, mg_1200, af_mid, ea_yuan, st_horde, in_ghurid, se_majapahit, am_aztec, oc_poly
+use eu_1300, ne_1300, mg_1200, af_mid, ea_yuan, st_horde, in_ghurid, se_majapahit, am_aztec, oc_poly, am_wild
 name In the water there is fish
 about A young kingdom, a new alphabet, and a bell at the palace gate
 brief Your father threw the Khmer governor out of Sukhothai. You won your first fight at nineteen, on an elephant, while his soldiers were running away.
@@ -237,7 +239,7 @@ won In the water there is fish, in the fields there is rice. Whoever wants to tr
 lost The bell at the gate is rung, and nobody comes
 
 world crusade 1187 3
-use eu_1200, ne_1200, mg_1200, af_mid, ea_jurchen, st_kipchak, in_ghurid, se_angkor, am_toltec, oc_poly
+use eu_1200, ne_1200, mg_1200, af_mid, ea_jurchen, st_kipchak, in_ghurid, se_angkor, am_toltec, oc_poly, am_wild
 sa Saladin|Ayyubids|Saladin|7|700|12|2|gov=Autocracy;faith=Islam;war=je;op=je:-50,ru:-10,by:15 : Damascus of the caliphs 11, Cairo 14, Aleppo 8, Mecca 5
 je Charlemagne|Jerusalem|Guy of Lusignan|7|420|9|2|gov=Oligarchy;faith=Christianity;war=sa;op=sa:-50 : Jerusalem 7!50, Acre 6, Tripoli 5
 by Justinian|Byzantium|Isaac II|7|700|9|2|faith=Christianity;op=ru:-20,sa:15 : Constantinople 16!50, Thessalonica 7, Trebizond 5
@@ -309,7 +311,7 @@ won The man in the panther's skin is still read at every wedding, and her grave 
 lost The dukes choose the next husband too
 
 world mongol 1206 6
-use eu_1200, ne_1200, mg_1200, af_mid, ea_jurchen, st_kipchak, in_ghurid, se_angkor, am_toltec, oc_poly
+use eu_1200, ne_1200, mg_1200, af_mid, ea_jurchen, st_kipchak, in_ghurid, se_angkor, am_toltec, oc_poly, am_wild
 mo Genghis|Mongols|Genghis Khan|7|160|14|0|gov=Autocracy;tech=-Compass;char=Conqueror;op=ji:-50,xx:-20,kh:0,qa:0 : Karakorum 4, Khentii 4
 ji Timur|Jin|Emperor Zhangzong|7|900|13|0|gov=Autocracy;op=mo:-40,so:-40,xx:-10 : Zhongdu 15!50, Kaifeng 13, Datong 7!45, Dongmo 4!45
 xx Tamar|Western Xia|Emperor Xiangzong|7|460|8|0|faith=Buddhism;op=mo:-20,ji:0 : Yinchuan 9
@@ -343,7 +345,7 @@ won One man in two hundred on Earth is said to descend from him, and nobody know
 lost The tribes go back to stealing each other's horses
 
 world mali 1324 6
-use eu_1300, ne_1300, mg_1200, af_late, ea_yuan, st_horde, in_delhi, se_majapahit, am_aztec, oc_poly, oc_maori
+use eu_1300, ne_1300, mg_1200, af_late, ea_yuan, st_horde, in_delhi, se_majapahit, am_aztec, oc_poly, oc_maori, am_wild
 ma Mansa|Mali|Mansa Musa|7|1600|9|0|gov=Autocracy;faith=Islam;op=so:-10,ms:-25,mr:20,mk:20 : Niani 9, Timbuktu 6!55, Walata 5
 so Askia|Gao|Assibai|7|280|6|0|faith=Islam;op=ma:-15 : Gao 7
 ms Shaka|Mossi|Nasige|6|160|8|0|op=ma:-30 : Ouagadougou 6
@@ -449,7 +451,7 @@ won Seventeen thousand islands still use his word for themselves
 lost He never tasted pepper again
 
 world timur 1381 6
-use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori
+use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori, am_wild
 ti Timur|Timurids|Timur|7|700|15|0|gov=Autocracy;faith=Islam;char=Conqueror;op=kr:-20,mu:-25,go:10,ot:-10,de:-20 : Samarkand of Timur 13, Bukhara 9, Balkh 7
 kr Tamar|Kartids|Ghiyath al-Din|7|420|6|0|faith=Islam;op=ti:-20 : Herat 9!50
 mu Cyrus|Muzaffarids|Shah Shuja|7|460|8|0|faith=Islam;op=ti:-15,ja:-25 : Shiraz 9, Isfahan 10
@@ -485,7 +487,9 @@ won They sealed his tomb with a warning, opened it on a June day in 1941, and wi
 lost Samarkand has a very fine set of unfinished walls
 
 story Sejong timur jo 1419 6
-use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori
+land korea
+isles 33.9/130.0/1
+use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori, am_wild
 name The letters for the people
 about A king who read until his eyes failed, and thought about farmers
 brief You were the third son. Your eldest brother climbed walls at night, and the second became a monk. So your father gave you the throne and kept the army for himself until he should be sure of you.

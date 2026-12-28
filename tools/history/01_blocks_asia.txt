@@ -308,7 +308,7 @@ dvt Sejong|Dai Viet|The Tran emperor|7|420|9|2|gov=Autocracy;faith=Buddhism;face
 cmp Kupe|Champa|The king of Vijaya|7|320|7|4|gov=Autocracy;faith=Hinduism;face=Gajah;op=dvt:-30;land=2 : Vijaya 8@13.9/109.0
 ava Rajaraja|Ava|The king of Ava|7|320|7|0|gov=Autocracy;faith=Buddhism;face=Ram;land=3 : Ava 8@21.8/95.6
 with Pegu=Singapore 17.6 96.4 land 2, Lan Na=Dodona 19.6 99.4 land 2, Lan Xang=Hattusa 19.8 102.2 land 2, Pasai=Mogadishu 5.0 97.0, Pagaruyung=Tiwanaku -0.4 100.6, Temasek=Singapore 1.8 103.6, Sunda=Kuala Lumpur -6.6 107.0, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2
-with Tondo=Nan Madol 15.0 120.8, Butuan=Apia 9.0 125.4, Luwu=Rapa Nui -2.8 120.0 land 2, Ternate=Nassau 0.4 127.6, Banda=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+with Tondo=Nan Madol 15.0 120.8, Butuan=Apia 9.0 125.4, Luwu=Rapa Nui -2.8 120.0 land 2, Banda=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
 
 block se_1500         # 1480 to 1600 CE
 ayu Ram|Ayutthaya|The king of Siam|8|660|10|2|gov=Autocracy;faith=Buddhism;land=3 : Ayutthaya 12@14.4/100.6, Phitsanulok 7@17.0/100.0
@@ -317,8 +317,8 @@ dvt Sejong|Dai Viet|The Le emperor|8|560|10|2|gov=Autocracy;faith=Confucianism;f
 mlk Gajah|Malacca and Johor|The sultan|8|900|6|5|gov=Autocracy;faith=Islam;face=Saladin;land=2 : Malacca 8@2.4/102.4, Riau 4@0.6/102.0
 dem Harun|Demak|The sultan of Demak|8|560|7|4|gov=Autocracy;faith=Islam;face=Gajah;land=2 : Demak 8@-7.0/110.6
 khm Jayavarman|Cambodia|The king at Lovek|8|320|6|1|gov=Autocracy;faith=Buddhism;op=ayu:-30;land=3 : Lovek 7@12.0/104.8
-with Lan Na=Dodona 19.6 99.0 land 2, Lan Xang=Hattusa 19.8 102.4 land 2, Aceh=Mogadishu 5.2 96.4, Pagaruyung=Tiwanaku -0.8 101.0 land 2, Sunda=Kuala Lumpur -6.6 107.0, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2, Champa=Singapore 12.0 108.8
-with Maynila=Nan Madol 15.0 120.8, Sulu=Apia 7.4 124.6, Gowa=Rapa Nui -4.4 120.0 land 2, Ternate=Nassau 0.4 127.6, Ambon=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+with Lan Na=Dodona 19.6 99.0 land 2, Lan Xang=Hattusa 19.8 102.4 land 2, Aceh=Mogadishu 2.6 98.2, Pagaruyung=Tiwanaku -0.8 101.0 land 2, Sunda=Kuala Lumpur -6.6 107.0, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2, Champa=Singapore 12.0 108.8
+with Maynila=Nan Madol 15.0 120.8, Sulu=Apia 7.4 124.6, Gowa=Rapa Nui -4.4 120.0 land 2, Ambon=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
 
 block se_1700         # 1620 to 1820 CE
 ayu Ram|Siam|The king of Siam|9|760|11|2|gov=Autocracy;faith=Buddhism;land=3 : Ayutthaya 13@14.4/100.6, Phitsanulok 7@17.0/100.0
@@ -326,5 +326,5 @@ brm Rajaraja|Burma|The king of Ava|9|660|12|1|gov=Autocracy;faith=Buddhism;face=
 tri Sejong|Dai Viet|The Trinh lord|9|660|10|2|gov=Autocracy;faith=Confucianism;face=WuZetian;land=3 : Thang Long 13@21.0/105.8
 ngu Kupe|Cochinchina|The Nguyen lord|9|560|8|2|gov=Autocracy;faith=Confucianism;face=Sejong;op=tri:-40;land=2 : Phu Xuan 7@16.4/107.6, Gia Dinh 5@11.0/106.6
 mtm Gajah|Mataram|The susuhunan|9|660|10|1|gov=Autocracy;faith=Islam;land=2 : Kartasura 10@-7.4/110.8
-with Cambodia=Dodona 12.4 104.8 land 2, Lan Xang=Hattusa 18.4 103.0 land 2, Aceh=Mogadishu 5.2 96.4, Minangkabau=Tiwanaku -0.8 101.0 land 2, Johor=Kuala Lumpur 2.4 103.4, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2
-with Sulu=Apia 7.4 124.6, Gowa=Rapa Nui -4.4 120.0 land 2, Ternate=Nassau 0.4 127.6, Ambon=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+with Cambodia=Dodona 12.4 104.8 land 2, Lan Xang=Hattusa 18.4 103.0 land 2, Aceh=Mogadishu 2.6 98.2, Minangkabau=Tiwanaku -0.8 101.0 land 2, Johor=Kuala Lumpur 2.4 103.4, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2
+with Sulu=Apia 7.4 124.6, Gowa=Rapa Nui -4.4 120.0 land 2, Ambon=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4

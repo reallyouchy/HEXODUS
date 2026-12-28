@@ -34,6 +34,8 @@ won He sat at the center and let every faith argue, and for fifty years the argu
 lost The salt seller's empire lasted longer than anyone expected
 
 world japan 1560 3
+land japan
+isles 36.0/138.5/3
 use eu_1600, ne_1500, mg_1600, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_1550, oc_poly, oc_maori
 od Nobunaga|Oda|Oda Nobunaga|8|260|9|0|gov=Autocracy;faith=Shinto;char=Conqueror;war=im;op=im:-60,sa:-30,ta:0,as:-10 : Kiyosu 6
 im Timur|Imagawa|Imagawa Yoshimoto|8|460|12|0|faith=Buddhism;war=od;op=od:-60,ta:20,ho:20 : Sunpu 7
@@ -69,7 +71,7 @@ won One held the rice, one cooked it, and one ate the cake. You held the rice
 lost He was tea with the enemy at Honno-ji
 
 world war30 1630 3
-use eu_1600, ne_1700, mg_1600, af_1630, ea_manchu, ru_1630, in_mughal, se_1700, am_1630, oc_poly, oc_maori
+use eu_1600, ne_1700, mg_1600, af_1630, ea_manchu, ru_1630, in_mughal, se_1700, am_1630, oc_poly, oc_maori, af_south
 sw Gustavus|Sweden|Gustavus Adolphus|9|460|13|4|gov=Autocracy;faith=Christianity;tech=Newspapers;op=ka:-50,po:-30,da:-15,sa:10,br:10 : Stockholm 8, Turku 5, Riga of the Swedes 6*
 ka MariaTheresa|Imperial League|Ferdinand II|9|900|15|0|gov=Autocracy;faith=Christianity;face=Otto;ally=ba;op=sw:-50,sa:0,br:-5,fr:-30 : Vienna 11, Prague 10!50, Magdeburg of the League 6!35, Stettin 4!35
 ba Charlemagne|Bavaria|Maximilian|9|560|10|0|faith=Christianity;ally=ka;op=sw:-40 : Munich 8, Mainz 7
@@ -104,7 +106,7 @@ won He came home by ship from the war, alive, and that changed everything
 lost Your horse comes out of the fog with an empty saddle
 
 world congo 1626 3
-use eu_1600, ne_1700, mg_1600, af_1630, ea_manchu, ru_1630, in_mughal, se_1700, am_1630, oc_poly, oc_maori
+use eu_1600, ne_1700, mg_1600, af_1630, ea_manchu, ru_1630, in_mughal, se_1700, am_1630, oc_poly, oc_maori, af_south
 nd Nzinga|Ndongo|Nzinga|6|240|9|0|gov=Autocracy;tech=Gunpowder;op=pt:-40,ka:-25,ko:10,ma:-10 : Kabasa 7
 pt JohnII|Portuguese Angola|Fernao de Sousa|9|560|7|3|faith=Christianity;op=nd:-40,ka:15 : Luanda 6, Benguela 3
 ka Shaka|Kasanje|The Imbangala kings|6|200|9|0|op=nd:-25,pt:15 : Kasanje 5
@@ -135,7 +137,7 @@ won She died at eighty in her own bed, a king, and had never paid anyone tribute
 lost Ngola Hari is still doing as he is told
 
 world eu1740 1740 6
-use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_maratha, se_1700, am_1750, oc_poly, oc_maori
+use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_maratha, se_1700, am_1750, oc_poly, oc_maori, af_south
 at MariaTheresa|Austria|Maria Theresa|9|360|11|0|gov=Autocracy;faith=Christianity;tech=Newspapers;op=pr:-20,ba:-30,fr:-25,gb:25,ru:15,sa:0 : Vienna 13, Prague 10, Pressburg 7, Buda of Hungary 8, Breslau 7!50, Milan 9, Brussels 9
 pr Frederick|Prussia|Frederick II|9|900|12|0|gov=Autocracy;faith=Christianity;tech=Classical Physics;char=Conqueror;op=at:-30,fr:10,ru:-10 : Berlin 9, Koenigsberg 7, Magdeburg of the League 6
 ba Charlemagne|Bavaria|Charles Albert|9|420|8|0|faith=Christianity;op=at:-40,fr:35 : Munich 9

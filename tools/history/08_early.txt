@@ -1,5 +1,5 @@
 world inca 1438 6
-use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori
+use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori, am_wild
 in Pachacuti|Cusco|Cusi Yupanqui|6|100|7|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;war=ck;op=ck:-60,co:-15 : Cusco 6
 ck Quanah|Chanka|Anccu Hualloc|6|120|10|0|tech=-Stirrup,-Iron,-Horseriding;war=in;op=in:-60 : Andahuaylas 6
 co Moctezuma|Colla|Zapana|6|200|7|0|tech=-Stirrup,-Iron,-Horseriding;op=in:-20 : Hatunqolla 6, Arequipa 4
@@ -27,7 +27,7 @@ won The world has four quarters, and all the roads begin at your door
 lost The mummy of the Chanka founder sits in the temple of the sun
 
 world great1482 1482 3
-use eu_1500, ne_1500, mg_1200, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_aztec, oc_poly, oc_maori
+use eu_1500, ne_1500, mg_1200, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_aztec, oc_poly, oc_maori, am_wild
 ca Isabella|Castile and Aragon|Isabella and Ferdinand|8|420|11|3|gov=Autocracy;faith=Christianity;op=gr:-50,po:0,fr:-20 : Toledo of Castile 8, Seville 9, Zaragoza of Aragon 6, Barcelona 7
 gr Saladin|Granada|Abu'l-Hasan Ali|7|420|8|1|faith=Islam;op=ca:-50,mr:25 : Granada 11
 po JohnII|Portugal|John II|8|420|7|6|gov=Autocracy;faith=Christianity;op=ca:0,mr:-25 : Lisbon 9, Porto 5, Ceuta 3*
@@ -108,7 +108,7 @@ won One king, one weight, one measure, from the Atlantic to the wells of Air
 lost His sons put him on an island with the mosquitoes
 
 story Moctezuma great1482 az 1519 1
-use eu_1500, ne_1500, mg_1200, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_aztec, oc_poly, oc_maori
+use eu_1500, ne_1500, mg_1200, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_aztec, oc_poly, oc_maori, am_wild
 name One Reed
 about Towers on the sea, and men with four legs
 brief You are the ninth lord of the Mexica. Your city stands on a lake with two hundred thousand people in it, and half the country hates you for the taxes.
@@ -141,6 +141,8 @@ won The eagle is still on the cactus, and the strangers pay the tax
 lost Broken spears lie in the roads, and the houses are roofless
 
 world eu1526 1526 6
+land england
+isles 54.0/0.0/0, 55.2/-1.4/0, 52.8/1.3/0, 51.6/-4.5/0, 52.8/-3.9/0
 use eu_1500, ne_1500, mg_1600, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_1550, oc_poly, oc_maori
 ot Suleyman|Ottomans|Suleyman|8|1600|16|6|gov=Autocracy;faith=Islam;char=Conqueror;op=hu:-50,au:-35,sa:-40,ve:-10,fr:25 : Istanbul 19, Edirne 9, Belgrade 6!50, Bursa 9, Ankara 7, Konya 7, Cairo 15, Damascus of the caliphs 10, Mecca 6
 hu Stephen|Hungary|Louis II|8|300|7|0|gov=Autocracy;faith=Christianity;op=ot:-50,au:25 : Buda of Hungary 8!50, Mohacs 3, Gyulafehervar 6

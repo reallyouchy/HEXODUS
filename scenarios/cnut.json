@@ -92,13 +92,8 @@
    "then": [
     {
      "kind": "loyalty",
-     "city": "Lincoln",
-     "amount": -30
-    },
-    {
-     "kind": "loyalty",
      "city": "York",
-     "amount": -25
+     "amount": -30
     },
     {
      "kind": "message",

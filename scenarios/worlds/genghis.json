@@ -2,7 +2,21 @@
  "map": {
   "type": "terra",
   "freq": 48,
-  "seed": 1775
+  "seed": 1775,
+  "omit": [
+   10,
+   17,
+   21,
+   27,
+   31,
+   37,
+   38,
+   41,
+   45,
+   46,
+   48,
+   49
+  ]
  },
  "start": {
   "year": 1206,
@@ -20,18 +34,20 @@
     {
      "name": "Karakorum",
      "at": [
-      47.2,
-      102.8
+      47.1,
+      103.32
      ],
-     "pop": 4
+     "pop": 4,
+     "fixed": true
     },
     {
      "name": "Khentii",
      "at": [
-      48.5,
-      109.0
+      48.54,
+      108.59
      ],
-     "pop": 4
+     "pop": 4,
+     "fixed": true
     }
    ],
    "units": [
@@ -89,37 +105,59 @@
     {
      "name": "Zhongdu",
      "at": [
-      39.9,
-      116.4
+      40.56,
+      116.42
      ],
      "pop": 15,
-     "loyalty": 50
+     "loyalty": 50,
+     "fixed": true
     },
     {
      "name": "Kaifeng",
      "at": [
-      34.8,
-      114.3
+      34.53,
+      113.76
      ],
-     "pop": 13
+     "pop": 13,
+     "fixed": true
     },
     {
      "name": "Datong",
      "at": [
-      40.1,
-      113.3
+      39.56,
+      113.27
      ],
      "pop": 7,
-     "loyalty": 45
+     "loyalty": 45,
+     "fixed": true
     },
     {
      "name": "Dongmo",
      "at": [
-      43.4,
-      128.2
+      44.09,
+      128.03
      ],
      "pop": 4,
-     "loyalty": 45
+     "loyalty": 45,
+     "fixed": true
+    },
+    {
+     "name": "Dongjing",
+     "at": [
+      40.9,
+      123.48
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Jingzhao",
+     "at": [
+      34.92,
+      108.61
+     ],
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -188,10 +226,20 @@
     {
      "name": "Yinchuan",
      "at": [
-      38.5,
-      106.3
+      38.58,
+      106.7
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Ganzhou",
+     "at": [
+      39.11,
+      100.97
+     ],
+     "pop": 5,
+     "fixed": true
     }
    ],
    "units": [
@@ -237,26 +285,47 @@
     {
      "name": "Lin'an",
      "at": [
-      30.3,
-      120.2
+      29.78,
+      120.4
      ],
-     "pop": 18
+     "pop": 18,
+     "fixed": true
     },
     {
      "name": "Chengdu",
      "at": [
-      30.7,
-      104.1
+      30.59,
+      104.2
      ],
-     "pop": 11
+     "pop": 11,
+     "fixed": true
     },
     {
      "name": "Guangzhou",
      "at": [
-      23.2,
-      113.3
+      23.8,
+      113.48
      ],
-     "pop": 11
+     "pop": 11,
+     "fixed": true
+    },
+    {
+     "name": "Ezhou",
+     "at": [
+      29.82,
+      112.54
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Quanzhou",
+     "at": [
+      25.46,
+      117.3
+     ],
+     "pop": 10,
+     "fixed": true
     }
    ],
    "units": [
@@ -318,19 +387,21 @@
     {
      "name": "Balasagun",
      "at": [
-      42.7,
-      75.2
+      43.4,
+      76.18
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     },
     {
      "name": "Kocho",
      "at": [
-      42.9,
-      89.5
+      42.98,
+      90.0
      ],
      "pop": 5,
-     "loyalty": 45
+     "loyalty": 45,
+     "fixed": true
     }
    ],
    "units": [
@@ -373,45 +444,59 @@
     {
      "name": "Gurganj",
      "at": [
-      42.3,
-      59.1
+      42.6,
+      58.9
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     },
     {
      "name": "Bukhara",
      "at": [
-      39.8,
-      64.4
+      40.56,
+      63.58
      ],
      "pop": 8,
-     "loyalty": 50
+     "loyalty": 50,
+     "fixed": true
     },
     {
      "name": "Samarkand",
      "at": [
-      39.7,
-      67.0
+      39.56,
+      66.73
      ],
      "pop": 10,
-     "loyalty": 50
+     "loyalty": 50,
+     "fixed": true
     },
     {
      "name": "Merv",
      "at": [
-      37.7,
-      62.2
+      37.88,
+      62.51
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     },
     {
      "name": "Ray",
      "at": [
-      35.6,
-      51.4
+      35.84,
+      51.67
      ],
      "pop": 9,
-     "loyalty": 50
+     "loyalty": 50,
+     "fixed": true
+    },
+    {
+     "name": "Nishapur",
+     "at": [
+      35.96,
+      58.41
+     ],
+     "pop": 9,
+     "fixed": true
     }
    ],
    "units": [
@@ -485,18 +570,20 @@
     {
      "name": "Gaegyeong",
      "at": [
-      38.0,
-      126.6
+      37.7,
+      126.16
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
     },
     {
      "name": "Gyeongju",
      "at": [
-      35.8,
-      129.2
+      35.84,
+      128.33
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -545,18 +632,20 @@
     {
      "name": "Delhi",
      "at": [
-      28.6,
-      77.2
+      28.27,
+      77.87
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
     },
     {
      "name": "Taxila",
      "at": [
-      33.7,
-      72.8
+      34.05,
+      74.29
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -603,10 +692,11 @@
     {
      "name": "Baghdad",
      "at": [
-      33.3,
-      44.4
+      33.77,
+      44.75
      ],
-     "pop": 15
+     "pop": 15,
+     "fixed": true
     }
    ],
    "units": [
@@ -647,10 +737,11 @@
     {
      "name": "Tbilisi",
      "at": [
-      41.7,
-      44.8
+      42.18,
+      44.4
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
     }
    ],
    "units": [
@@ -690,10 +781,29 @@
     {
      "name": "Kyoto",
      "at": [
-      35.0,
-      135.8
+      35.26,
+      135.0
      ],
-     "pop": 11
+     "pop": 11,
+     "fixed": true
+    },
+    {
+     "name": "Kamakura",
+     "at": [
+      36.46,
+      139.66
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Dazaifu",
+     "at": [
+      32.45,
+      130.74
+     ],
+     "pop": 5,
+     "fixed": true
     }
    ],
    "units": [
@@ -735,19 +845,21 @@
     {
      "name": "Kiev",
      "at": [
-      50.4,
-      30.5
+      50.41,
+      30.2
      ],
      "pop": 9,
-     "loyalty": 50
+     "loyalty": 50,
+     "fixed": true
     },
     {
      "name": "Novgorod",
      "at": [
-      58.5,
-      31.3
+      58.33,
+      31.22
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -793,26 +905,29 @@
     {
      "name": "London",
      "at": [
-      51.5,
-      -0.1
+      51.62,
+      -2.5
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     },
     {
      "name": "York",
      "at": [
-      54.4,
-      -1.6
+      53.99,
+      -2.64
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     },
     {
      "name": "Burdigala",
      "at": [
-      44.8,
-      -0.4
+      45.88,
+      -1.12
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -862,6 +977,67 @@
    },
    "land": 2
   },
+  "fra": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "The Capetian king",
+   "age": 7,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      49.29,
+      2.38
+     ],
+     "pop": 12,
+     "fixed": true
+    },
+    {
+     "name": "Lyon",
+     "at": [
+      46.92,
+      4.55
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Old Guard",
+     "at": "Paris",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Paris"
+    },
+    {
+     "unit": "Knights",
+     "at": "Lyon"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Lyon"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Lyon",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Paris"
+    }
+   ],
+   "capital": "Paris",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
   "ger": {
    "look": "Otto",
    "name": "Holy Roman Empire",
@@ -872,26 +1048,29 @@
     {
      "name": "Mainz",
      "at": [
-      50.0,
-      8.4
+      50.13,
+      8.48
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     },
     {
      "name": "Augsburg",
      "at": [
-      48.2,
-      12.4
+      49.62,
+      13.17
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     },
     {
      "name": "Magdeburg",
      "at": [
-      52.4,
-      12.0
+      52.2,
+      11.4
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -902,7 +1081,7 @@
     },
     {
      "unit": "Knights",
-     "at": "Mainz"
+     "at": "Augsburg"
     },
     {
      "unit": "Crossbowmen",
@@ -910,20 +1089,20 @@
     },
     {
      "unit": "Loricatus",
-     "at": "Augsburg",
+     "at": "Magdeburg",
      "count": 2
     },
     {
      "unit": "Trebuchet",
-     "at": "Magdeburg"
+     "at": "Mainz"
     },
     {
      "unit": "Knights",
-     "at": "Magdeburg"
+     "at": "Mainz"
     },
     {
      "unit": "Halberdiers",
-     "at": "Mainz"
+     "at": "Augsburg"
     },
     {
      "unit": "Trebuchet",
@@ -937,6 +1116,50 @@
    },
    "land": 3
   },
+  "mil": {
+   "look": "Dido",
+   "name": "Lombard League",
+   "ruler": "The rectors of the league",
+   "age": 7,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Milan",
+     "at": [
+      45.39,
+      9.94
+     ],
+     "pop": 9,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Milan",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Milan",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Milan"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Milan"
+    }
+   ],
+   "capital": "Milan",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
   "sic": {
    "look": "Conqueror",
    "name": "Sicily",
@@ -947,36 +1170,38 @@
     {
      "name": "Palermo",
      "at": [
-      38.0,
-      13.6
+      36.95,
+      13.29
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
     },
     {
      "name": "Naples",
      "at": [
-      41.2,
-      14.8
+      41.9,
+      15.0
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Norman knight",
-     "at": "Palermo"
-    },
-    {
-     "unit": "Knights",
      "at": "Palermo",
      "count": 2
     },
     {
-     "unit": "Crossbowmen",
+     "unit": "Knights",
+     "at": "Palermo"
+    },
+    {
+     "unit": "Knights",
      "at": "Naples"
     },
     {
-     "unit": "Norman knight",
+     "unit": "Crossbowmen",
      "at": "Naples"
     },
     {
@@ -1006,10 +1231,11 @@
     {
      "name": "Toledo",
      "at": [
-      40.6,
-      -3.6
+      40.26,
+      -4.07
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -1053,10 +1279,11 @@
     {
      "name": "Coimbra",
      "at": [
-      40.4,
-      -8.4
+      42.19,
+      -8.37
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -1099,10 +1326,11 @@
     {
      "name": "Barcelona",
      "at": [
-      41.6,
-      2.0
+      41.43,
+      1.04
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -1149,42 +1377,43 @@
     {
      "name": "Esztergom",
      "at": [
-      47.8,
-      18.8
+      47.61,
+      18.33
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     },
     {
      "name": "Gyulafehervar",
      "at": [
-      46.1,
-      23.8
+      47.26,
+      23.52
      ],
-     "pop": 5
+     "pop": 5,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Íjász",
+     "at": "Esztergom",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
      "at": "Esztergom"
     },
     {
      "unit": "Knights",
-     "at": "Esztergom",
-     "count": 2
+     "at": "Gyulafehervar"
     },
     {
      "unit": "Crossbowmen",
      "at": "Gyulafehervar"
     },
     {
-     "unit": "Íjász",
-     "at": "Gyulafehervar",
-     "count": 2
-    },
-    {
      "unit": "Trebuchet",
-     "at": "Esztergom"
+     "at": "Gyulafehervar"
     },
     {
      "unit": "Halberdiers",
@@ -1198,6 +1427,111 @@
    },
    "land": 3
   },
+  "pol": {
+   "look": "Casimir",
+   "name": "Poland",
+   "ruler": "The high duke",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Krakow",
+     "at": [
+      52.03,
+      20.14
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Poznan",
+     "at": [
+      53.83,
+      17.08
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Winged hussar",
+     "at": "Krakow",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Krakow"
+    },
+    {
+     "unit": "Knights",
+     "at": "Poznan"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Poznan"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Poznan"
+    }
+   ],
+   "capital": "Krakow",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "den": {
+   "look": "Cnut",
+   "name": "Denmark",
+   "ruler": "The Valdemars",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Roskilde",
+     "at": [
+      55.88,
+      11.05
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Huscarl",
+     "at": "Roskilde",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Roskilde",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Roskilde"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Roskilde"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Roskilde",
+     "count": 4
+    }
+   ],
+   "capital": "Roskilde",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
   "nor": {
    "look": "Harald",
    "name": "Norway",
@@ -1208,25 +1542,31 @@
     {
      "name": "Nidaros",
      "at": [
-      63.4,
-      10.6
+      63.52,
+      10.32
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     },
     {
      "name": "Oslo",
      "at": [
-      59.9,
-      10.6
+      59.65,
+      10.7
      ],
-     "pop": 4
+     "pop": 4,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Knights",
      "at": "Nidaros",
-     "count": 3
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Oslo"
     },
     {
      "unit": "Crossbowmen",
@@ -1234,7 +1574,7 @@
     },
     {
      "unit": "Halberdiers",
-     "at": "Oslo"
+     "at": "Nidaros"
     },
     {
      "unit": "Trebuchet",
@@ -1267,10 +1607,11 @@
     {
      "name": "Uppsala",
      "at": [
-      59.8,
-      17.6
+      59.94,
+      18.53
      ],
-     "pop": 5
+     "pop": 5,
+     "fixed": true
     }
    ],
    "units": [
@@ -1313,10 +1654,11 @@
     {
      "name": "Vladimir",
      "at": [
-      56.2,
-      40.6
+      56.52,
+      39.88
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -1347,6 +1689,54 @@
    "face": "Catherine",
    "land": 3
   },
+  "bul": {
+   "look": "Tomyris",
+   "name": "Bulgaria",
+   "ruler": "The tsar at Tarnovo",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Tarnovo",
+     "at": [
+      43.58,
+      25.75
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Horse Archer",
+     "at": "Tarnovo",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Tarnovo",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Tarnovo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Tarnovo"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Tarnovo"
+    }
+   ],
+   "capital": "Tarnovo",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
   "ayy": {
    "look": "Saladin",
    "name": "Ayyubids",
@@ -1357,26 +1747,29 @@
     {
      "name": "Cairo",
      "at": [
-      30.0,
-      31.2
+      29.84,
+      32.35
      ],
-     "pop": 15
+     "pop": 15,
+     "fixed": true
     },
     {
      "name": "Damascus",
      "at": [
-      33.4,
-      36.4
+      31.34,
+      35.31
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     },
     {
      "name": "Mecca",
      "at": [
-      21.4,
-      39.8
+      20.72,
+      39.78
      ],
-     "pop": 5
+     "pop": 5,
+     "fixed": true
     }
    ],
    "units": [
@@ -1387,7 +1780,7 @@
     },
     {
      "unit": "Knights",
-     "at": "Cairo"
+     "at": "Damascus"
     },
     {
      "unit": "Crossbowmen",
@@ -1395,20 +1788,20 @@
     },
     {
      "unit": "Mamluk",
-     "at": "Damascus",
+     "at": "Mecca",
      "count": 2
     },
     {
      "unit": "Trebuchet",
-     "at": "Mecca"
+     "at": "Cairo"
     },
     {
      "unit": "Knights",
-     "at": "Mecca"
+     "at": "Cairo"
     },
     {
      "unit": "Halberdiers",
-     "at": "Cairo"
+     "at": "Damascus"
     },
     {
      "unit": "Trebuchet",
@@ -1437,10 +1830,11 @@
     {
      "name": "Konya",
      "at": [
-      38.0,
-      32.6
+      38.29,
+      34.07
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -1484,42 +1878,43 @@
     {
      "name": "Constantinople",
      "at": [
-      41.1,
-      28.9
+      41.4,
+      30.83
      ],
-     "pop": 14
+     "pop": 14,
+     "fixed": true
     },
     {
      "name": "Thessalonica",
      "at": [
-      40.7,
-      22.8
+      40.35,
+      22.99
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
      "at": "Constantinople"
     },
     {
      "unit": "Knights",
-     "at": "Constantinople",
-     "count": 2
+     "at": "Thessalonica"
     },
     {
      "unit": "Crossbowmen",
      "at": "Thessalonica"
     },
     {
-     "unit": "Bucellarii",
-     "at": "Thessalonica",
-     "count": 2
-    },
-    {
      "unit": "Trebuchet",
-     "at": "Constantinople"
+     "at": "Thessalonica"
     },
     {
      "unit": "Halberdiers",
@@ -1548,29 +1943,39 @@
     {
      "name": "Shiraz",
      "at": [
-      29.6,
-      52.6
+      29.11,
+      51.6
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Isfahan",
+     "at": [
+      31.97,
+      52.32
+     ],
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Sparabara",
-     "at": "Shiraz"
-    },
-    {
-     "unit": "Knights",
      "at": "Shiraz",
      "count": 2
     },
     {
-     "unit": "Crossbowmen",
+     "unit": "Knights",
      "at": "Shiraz"
     },
     {
-     "unit": "Sparabara",
-     "at": "Shiraz"
+     "unit": "Knights",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Isfahan"
     },
     {
      "unit": "Trebuchet",
@@ -1594,18 +1999,20 @@
     {
      "name": "Fez",
      "at": [
-      33.8,
-      -5.0
+      33.98,
+      -5.86
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     },
     {
      "name": "Marrakesh",
      "at": [
-      31.4,
-      -8.2
+      31.48,
+      -9.25
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
     }
    ],
    "units": [
@@ -1616,12 +2023,12 @@
     },
     {
      "unit": "Knights",
-     "at": "Fez",
+     "at": "Marrakesh",
      "count": 2
     },
     {
      "unit": "Crossbowmen",
-     "at": "Marrakesh",
+     "at": "Fez",
      "count": 2
     },
     {
@@ -1661,42 +2068,43 @@
     {
      "name": "Tunis",
      "at": [
-      36.4,
-      9.8
+      36.02,
+      7.95
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
     },
     {
      "name": "Tripoli",
      "at": [
-      32.6,
-      14.0
+      32.36,
+      14.32
      ],
-     "pop": 5
+     "pop": 5,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Ghulam",
+     "at": "Tunis",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
      "at": "Tunis"
     },
     {
      "unit": "Knights",
-     "at": "Tunis",
-     "count": 2
+     "at": "Tripoli"
     },
     {
      "unit": "Crossbowmen",
      "at": "Tripoli"
     },
     {
-     "unit": "Ghulam",
-     "at": "Tripoli",
-     "count": 2
-    },
-    {
      "unit": "Trebuchet",
-     "at": "Tunis"
+     "at": "Tripoli"
     },
     {
      "unit": "Carrack",
@@ -1721,10 +2129,11 @@
     {
      "name": "Tlemcen",
      "at": [
-      35.0,
-      -1.0
+      34.92,
+      -0.95
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -1764,42 +2173,43 @@
     {
      "name": "Dongola",
      "at": [
-      18.2,
-      30.8
+      18.69,
+      30.53
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     },
     {
      "name": "Soba",
      "at": [
-      15.2,
-      32.8
+      15.15,
+      33.98
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Ta-Seti archers",
+     "at": "Dongola",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
      "at": "Dongola"
     },
     {
      "unit": "Knights",
-     "at": "Dongola",
-     "count": 2
+     "at": "Soba"
     },
     {
      "unit": "Crossbowmen",
      "at": "Soba"
     },
     {
-     "unit": "Ta-Seti archers",
-     "at": "Soba",
-     "count": 2
-    },
-    {
      "unit": "Trebuchet",
-     "at": "Dongola"
+     "at": "Soba"
     }
    ],
    "capital": "Dongola",
@@ -1819,24 +2229,18 @@
     {
      "name": "Roha",
      "at": [
-      12.0,
-      39.0
+      11.5,
+      39.73
      ],
-     "pop": 7
-    },
-    {
-     "name": "Aksum",
-     "at": [
-      14.4,
-      38.2
-     ],
-     "pop": 4
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Sarawit",
-     "at": "Roha"
+     "at": "Roha",
+     "count": 3
     },
     {
      "unit": "Knights",
@@ -1845,12 +2249,7 @@
     },
     {
      "unit": "Crossbowmen",
-     "at": "Aksum"
-    },
-    {
-     "unit": "Sarawit",
-     "at": "Aksum",
-     "count": 2
+     "at": "Roha"
     },
     {
      "unit": "Trebuchet",
@@ -1874,42 +2273,43 @@
     {
      "name": "Njimi",
      "at": [
-      14.2,
-      15.4
+      14.6,
+      15.98
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     },
     {
      "name": "Kawar",
      "at": [
-      19.0,
-      13.0
+      18.66,
+      13.5
      ],
-     "pop": 3
+     "pop": 3,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Songhai lancer",
+     "at": "Njimi",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
      "at": "Njimi"
     },
     {
      "unit": "Knights",
-     "at": "Njimi",
-     "count": 2
+     "at": "Kawar"
     },
     {
      "unit": "Crossbowmen",
      "at": "Kawar"
     },
     {
-     "unit": "Songhai lancer",
-     "at": "Kawar",
-     "count": 2
-    },
-    {
      "unit": "Trebuchet",
-     "at": "Njimi"
+     "at": "Kawar"
     },
     {
      "unit": "Halberdiers",
@@ -1933,24 +2333,18 @@
     {
      "name": "Sosso",
      "at": [
-      13.4,
-      -8.0
+      14.02,
+      -7.92
      ],
-     "pop": 7
-    },
-    {
-     "name": "Kumbi Saleh",
-     "at": [
-      15.8,
-      -8.0
-     ],
-     "pop": 6
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Mandekalu",
-     "at": "Sosso"
+     "at": "Sosso",
+     "count": 3
     },
     {
      "unit": "Knights",
@@ -1959,12 +2353,7 @@
     },
     {
      "unit": "Crossbowmen",
-     "at": "Kumbi Saleh"
-    },
-    {
-     "unit": "Mandekalu",
-     "at": "Kumbi Saleh",
-     "count": 2
+     "at": "Sosso"
     },
     {
      "unit": "Trebuchet",
@@ -1972,7 +2361,7 @@
     },
     {
      "unit": "Halberdiers",
-     "at": "Kumbi Saleh"
+     "at": "Sosso"
     }
    ],
    "capital": "Sosso",
@@ -1989,10 +2378,11 @@
     {
      "name": "Ife",
      "at": [
-      7.5,
-      4.5
+      7.52,
+      3.85
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -2029,18 +2419,20 @@
     {
      "name": "Kilwa",
      "at": [
-      -9.0,
-      39.4
+      -9.24,
+      38.48
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     },
     {
      "name": "Sofala",
      "at": [
-      -19.8,
-      34.7
+      -19.43,
+      34.35
      ],
-     "pop": 3
+     "pop": 3,
+     "fixed": true
     }
    ],
    "units": [
@@ -2078,10 +2470,11 @@
     {
      "name": "Mapungubwe",
      "at": [
-      -22.0,
-      29.4
+      -22.28,
+      29.43
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -2117,10 +2510,11 @@
     {
      "name": "Dali",
      "at": [
-      25.6,
-      100.4
+      25.87,
+      100.14
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -2160,55 +2554,59 @@
     {
      "name": "Sharukan",
      "at": [
-      48.4,
-      37.6
+      48.74,
+      37.74
      ],
-     "pop": 4
+     "pop": 4,
+     "fixed": true
     },
     {
      "name": "Saqsin",
      "at": [
-      46.8,
-      48.0
+      47.12,
+      47.0
      ],
-     "pop": 4
+     "pop": 4,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Horse Archer",
      "at": "Sharukan",
-     "count": 2
+     "count": 3
     },
     {
      "unit": "Swordsmen",
-     "at": "Sharukan",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Saqsin"
-    },
-    {
-     "unit": "Horse Archer",
      "at": "Saqsin",
      "count": 2
     },
     {
+     "unit": "Knights",
+     "at": "Sharukan"
+    },
+    {
+     "unit": "Horse Archer",
+     "at": "Saqsin"
+    },
+    {
      "unit": "Spearmen",
-     "at": "Sharukan",
-     "count": 2
+     "at": "Saqsin"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sharukan"
     },
     {
      "unit": "Archers",
-     "at": "Saqsin"
+     "at": "Sharukan"
     }
    ],
    "capital": "Sharukan",
    "government": "Autocracy",
    "land": 3
   },
-  "bul": {
+  "bul2": {
    "look": "Suleyman",
    "name": "Volga Bulgars",
    "ruler": "The emir of Bolghar",
@@ -2218,10 +2616,11 @@
     {
      "name": "Bolghar",
      "at": [
-      55.0,
-      49.4
+      54.68,
+      50.52
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -2261,17 +2660,18 @@
     {
      "name": "Ghazni",
      "at": [
-      33.6,
-      68.4
+      32.46,
+      70.21
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Saadi arquebusier",
      "at": "Ghazni",
-     "count": 2
+     "count": 4
     },
     {
      "unit": "Knights",
@@ -2280,11 +2680,6 @@
     },
     {
      "unit": "Crossbowmen",
-     "at": "Ghazni",
-     "count": 2
-    },
-    {
-     "unit": "Saadi arquebusier",
      "at": "Ghazni",
      "count": 2
     },
@@ -2307,6 +2702,58 @@
    "character": "Conqueror",
    "land": 3
   },
+  "cau": {
+   "look": "Samudragupta",
+   "name": "Chauhans",
+   "ruler": "Prithviraj",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Ajmer",
+     "at": [
+      26.79,
+      73.9
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ashvapati",
+     "at": "Ajmer",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Ajmer",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Ajmer"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Ajmer",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Ajmer"
+    }
+   ],
+   "capital": "Ajmer",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "opinion": {
+    "gho": -40
+   },
+   "land": 3
+  },
   "sen": {
    "look": "Ashoka",
    "name": "Senas",
@@ -2317,10 +2764,11 @@
     {
      "name": "Nadia",
      "at": [
-      23.6,
-      88.0
+      23.48,
+      86.69
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -2360,10 +2808,11 @@
     {
      "name": "Devagiri",
      "at": [
-      19.9,
-      75.3
+      19.32,
+      75.06
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -2407,10 +2856,11 @@
     {
      "name": "Dvarasamudra",
      "at": [
-      14.0,
-      76.0
+      14.18,
+      75.75
      ],
-     "pop": 7
+     "pop": 7,
+     "fixed": true
     }
    ],
    "units": [
@@ -2450,10 +2900,11 @@
     {
      "name": "Thanjavur",
      "at": [
-      10.8,
-      79.1
+      11.62,
+      78.98
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     }
    ],
    "units": [
@@ -2502,60 +2953,44 @@
     {
      "name": "Angkor",
      "at": [
-      13.4,
-      103.9
+      12.89,
+      103.35
      ],
-     "pop": 14
+     "pop": 14,
+     "fixed": true
     },
     {
      "name": "Lavo",
      "at": [
-      14.8,
-      100.6
+      15.55,
+      100.67
      ],
-     "pop": 6
-    },
-    {
-     "name": "Phimai",
-     "at": [
-      15.6,
-      102.6
-     ],
-     "pop": 5
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Ballista elephant",
      "at": "Angkor",
-     "count": 2
+     "count": 3
     },
     {
      "unit": "Knights",
-     "at": "Angkor"
+     "at": "Lavo",
+     "count": 2
     },
     {
      "unit": "Crossbowmen",
      "at": "Lavo"
     },
     {
-     "unit": "Ballista elephant",
-     "at": "Lavo"
-    },
-    {
      "unit": "Trebuchet",
-     "at": "Phimai"
-    },
-    {
-     "unit": "Knights",
-     "at": "Phimai"
+     "at": "Angkor",
+     "count": 2
     },
     {
      "unit": "Halberdiers",
-     "at": "Angkor"
-    },
-    {
-     "unit": "Trebuchet",
      "at": "Lavo"
     },
     {
@@ -2581,24 +3016,18 @@
     {
      "name": "Vijaya",
      "at": [
-      13.9,
-      109.0
+      14.07,
+      108.64
      ],
-     "pop": 8
-    },
-    {
-     "name": "Indrapura",
-     "at": [
-      16.2,
-      107.8
-     ],
-     "pop": 5
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Toa",
-     "at": "Vijaya"
+     "at": "Vijaya",
+     "count": 3
     },
     {
      "unit": "Knights",
@@ -2607,12 +3036,7 @@
     },
     {
      "unit": "Crossbowmen",
-     "at": "Indrapura"
-    },
-    {
-     "unit": "Toa",
-     "at": "Indrapura",
-     "count": 2
+     "at": "Vijaya"
     },
     {
      "unit": "Trebuchet",
@@ -2645,10 +3069,11 @@
     {
      "name": "Thang Long",
      "at": [
-      21.0,
-      105.8
+      20.55,
+      105.9
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     }
    ],
    "units": [
@@ -2700,42 +3125,43 @@
     {
      "name": "Pagan",
      "at": [
-      21.2,
-      94.9
+      20.87,
+      94.83
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     },
     {
      "name": "Pegu",
      "at": [
-      17.6,
-      96.4
+      18.24,
+      96.27
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Chang suek",
+     "at": "Pagan",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
      "at": "Pagan"
     },
     {
      "unit": "Knights",
-     "at": "Pagan",
-     "count": 2
+     "at": "Pegu"
     },
     {
      "unit": "Crossbowmen",
      "at": "Pegu"
     },
     {
-     "unit": "Chang suek",
-     "at": "Pegu",
-     "count": 2
-    },
-    {
      "unit": "Trebuchet",
-     "at": "Pagan"
+     "at": "Pegu"
     },
     {
      "unit": "Halberdiers",
@@ -2759,18 +3185,20 @@
     {
      "name": "Palembang",
      "at": [
-      -3.0,
-      104.6
+      -2.53,
+      104.87
      ],
-     "pop": 9
+     "pop": 9,
+     "fixed": true
     },
     {
      "name": "Kadaram",
      "at": [
-      5.8,
-      100.8
+      6.4,
+      100.51
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -2819,10 +3247,11 @@
     {
      "name": "Kediri",
      "at": [
-      -7.8,
-      111.6
+      -7.61,
+      112.47
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     }
    ],
    "units": [
@@ -2875,24 +3304,18 @@
     {
      "name": "Tula",
      "at": [
-      20.2,
-      -99.4
+      20.77,
+      -99.63
      ],
-     "pop": 12
-    },
-    {
-     "name": "Cholula",
-     "at": [
-      18.6,
-      -97.0
-     ],
-     "pop": 7
+     "pop": 12,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Eagle warrior",
-     "at": "Tula"
+     "at": "Tula",
+     "count": 3
     },
     {
      "unit": "Swordsmen",
@@ -2901,12 +3324,7 @@
     },
     {
      "unit": "Knights",
-     "at": "Cholula"
-    },
-    {
-     "unit": "Eagle warrior",
-     "at": "Cholula",
-     "count": 2
+     "at": "Tula"
     },
     {
      "unit": "Spearmen",
@@ -2914,7 +3332,7 @@
     },
     {
      "unit": "Archers",
-     "at": "Cholula"
+     "at": "Tula"
     }
    ],
    "capital": "Tula",
@@ -2936,24 +3354,18 @@
     {
      "name": "Chichen Itza",
      "at": [
-      20.7,
-      -88.5
+      19.59,
+      -87.61
      ],
-     "pop": 10
-    },
-    {
-     "name": "Coba",
-     "at": [
-      19.2,
-      -87.8
-     ],
-     "pop": 5
+     "pop": 10,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Holkan",
-     "at": "Chichen Itza"
+     "at": "Chichen Itza",
+     "count": 2
     },
     {
      "unit": "Swordsmen",
@@ -2962,11 +3374,7 @@
     },
     {
      "unit": "Knights",
-     "at": "Coba"
-    },
-    {
-     "unit": "Holkan",
-     "at": "Coba"
+     "at": "Chichen Itza"
     },
     {
      "unit": "Spearmen",
@@ -2986,6 +3394,51 @@
    ],
    "land": 3
   },
+  "mix": {
+   "look": "Quanah",
+   "name": "Mixtecs",
+   "ruler": "Eight Deer",
+   "age": 6,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Tilantongo",
+     "at": [
+      16.9,
+      -98.5
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Comanche rider",
+     "at": "Tilantongo",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tilantongo",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tilantongo"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tilantongo"
+    }
+   ],
+   "capital": "Tilantongo",
+   "tech": [
+    "-Horseriding",
+    "-Iron",
+    "-Stirrup"
+   ],
+   "land": 3
+  },
   "sic2": {
    "look": "Dido",
    "name": "Sican",
@@ -2996,36 +3449,38 @@
     {
      "name": "Batan Grande",
      "at": [
-      -6.5,
-      -79.6
+      -6.4,
+      -79.49
      ],
-     "pop": 8
+     "pop": 8,
+     "fixed": true
     },
     {
      "name": "Moche",
      "at": [
-      -9.0,
-      -78.0
+      -8.99,
+      -77.81
      ],
-     "pop": 4
+     "pop": 4,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Sacred Band",
-     "at": "Batan Grande"
-    },
-    {
-     "unit": "Swordsmen",
      "at": "Batan Grande",
      "count": 2
     },
     {
-     "unit": "Knights",
+     "unit": "Swordsmen",
+     "at": "Batan Grande"
+    },
+    {
+     "unit": "Swordsmen",
      "at": "Moche"
     },
     {
-     "unit": "Sacred Band",
+     "unit": "Knights",
      "at": "Moche"
     },
     {
@@ -3055,26 +3510,29 @@
     {
      "name": "Tiwanaku",
      "at": [
-      -16.6,
-      -68.7
+      -15.23,
+      -67.54
      ],
-     "pop": 10
+     "pop": 10,
+     "fixed": true
     },
     {
      "name": "Huari",
      "at": [
-      -13.0,
-      -74.0
+      -14.11,
+      -72.82
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     },
     {
      "name": "Moquegua",
      "at": [
-      -19.6,
-      -69.4
+      -19.05,
+      -69.02
      ],
-     "pop": 3
+     "pop": 3,
+     "fixed": true
     }
    ],
    "units": [
@@ -3121,36 +3579,38 @@
     {
      "name": "Cahokia",
      "at": [
-      38.7,
-      -90.2
+      39.52,
+      -88.99
      ],
-     "pop": 11
+     "pop": 11,
+     "fixed": true
     },
     {
      "name": "Aztalan",
      "at": [
-      43.0,
-      -89.0
+      42.98,
+      -90.0
      ],
-     "pop": 3
+     "pop": 3,
+     "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Mohawk warrior",
-     "at": "Cahokia"
-    },
-    {
-     "unit": "Swordsmen",
      "at": "Cahokia",
      "count": 2
     },
     {
-     "unit": "Knights",
+     "unit": "Swordsmen",
+     "at": "Cahokia"
+    },
+    {
+     "unit": "Swordsmen",
      "at": "Aztalan"
     },
     {
-     "unit": "Mohawk warrior",
+     "unit": "Knights",
      "at": "Aztalan"
     },
     {
@@ -3176,10 +3636,11 @@
     {
      "name": "Pueblo Bonito",
      "at": [
-      36.0,
-      -108.0
+      36.14,
+      -107.99
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -3215,10 +3676,11 @@
     {
      "name": "Mu'a",
      "at": [
-      -18.0,
-      178.0
+      -17.54,
+      177.35
      ],
-     "pop": 6
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -3258,10 +3720,11 @@
     {
      "name": "Kailua",
      "at": [
-      19.2,
-      -155.6
+      19.25,
+      -155.79
      ],
-     "pop": 5
+     "pop": 5,
+     "fixed": true
     }
    ],
    "units": [
@@ -3300,285 +3763,367 @@
   {
    "name": "Lhasa",
    "at": [
-    29.7,
-    91.1
+    29.86,
+    90.89
    ],
-   "land": 1
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Kathmandu",
    "at": [
-    27.7,
-    85.3
+    27.3,
+    85.69
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Muscat",
    "at": [
-    23.6,
-    58.4
+    23.03,
+    57.42
    ],
-   "land": 1
-  },
-  {
-   "name": "Lyon",
-   "look": "Riga",
-   "at": [
-    45.8,
-    4.6
-   ],
-   "land": 1
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Kashgar",
    "look": "Kathmandu",
    "at": [
-    39.0,
-    77.0
+    38.96,
+    77.1
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Otrar",
    "look": "Kathmandu",
    "at": [
-    43.4,
-    68.0
+    43.44,
+    68.59
    ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Ragusa",
+   "look": "Ragusa",
+   "at": [
+    43.75,
+    17.66
+   ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Armagh",
    "look": "Armagh",
    "at": [
-    53.4,
-    -7.2
+    52.45,
+    -8.92
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Reykjavik",
    "at": [
-    64.1,
-    -21.9
+    65.28,
+    -18.35
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Bretons",
    "look": "Rapa Nui",
    "at": [
-    48.2,
-    -3.2
+    48.11,
+    -3.49
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Halych",
    "look": "Vilnius",
    "at": [
-    49.6,
-    25.0
+    50.34,
+    26.52
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Riga",
    "look": "Riga",
    "at": [
-    57.2,
-    24.4
+    57.43,
+    24.53
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Prussians",
    "look": "Vilnius",
    "at": [
-    54.2,
-    20.8
+    53.75,
+    23.6
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Smolensk",
    "look": "Novgorod",
    "at": [
-    54.6,
-    32.4
+    54.0,
+    31.72
    ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Chernihiv",
+   "look": "Novgorod",
+   "at": [
+    52.48,
+    35.8
+   ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Finns",
    "look": "Apia",
    "at": [
-    61.8,
-    24.4
+    61.19,
+    25.79
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Karelians",
    "look": "Nan Madol",
    "at": [
-    64.0,
-    32.6
+    63.54,
+    33.37
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Sami",
    "look": "Rapa Nui",
    "at": [
-    68.0,
-    24.0
+    68.71,
+    23.18
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Zavolochye",
    "look": "Riga",
    "at": [
-    62.6,
-    42.6
+    62.95,
+    43.9
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Permians",
    "look": "Caral",
    "at": [
-    60.6,
-    54.4
+    60.53,
+    55.03
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Pechora hunters",
    "look": "Caral",
    "at": [
-    66.0,
-    54.0
+    65.67,
+    53.94
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
+  },
+  {
+   "name": "Mordvins",
+   "look": "Bukhara",
+   "at": [
+    53.36,
+    43.92
+   ],
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Sardinia",
    "look": "Tiwanaku",
    "at": [
-    40.2,
-    9.0
+    40.02,
+    8.1
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Tabriz",
    "look": "Maragheh",
    "at": [
-    38.1,
-    46.6
+    37.3,
+    47.0
    ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Mosul",
+   "look": "Maragheh",
+   "at": [
+    37.09,
+    42.03
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Aleppo",
+   "look": "Palmyra",
+   "at": [
+    35.11,
+    37.07
+   ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Trebizond",
    "look": "Tyre",
    "at": [
-    41.0,
-    39.4
+    40.37,
+    39.06
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Kerman",
    "look": "Palmyra",
    "at": [
-    29.4,
-    57.0
+    29.42,
+    57.92
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Makran",
    "look": "Mogadishu",
    "at": [
-    26.6,
-    61.8
+    26.44,
+    61.55
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Sistan",
    "look": "Kish",
    "at": [
-    31.0,
-    61.6
+    31.43,
+    61.77
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
+  },
+  {
+   "name": "Herat",
+   "look": "Lhasa",
+   "at": [
+    34.1,
+    62.76
+   ],
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Sanaa",
    "look": "Petra",
    "at": [
-    15.4,
-    44.4
+    14.79,
+    44.03
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Hadramawt",
    "look": "Mogadishu",
    "at": [
-    16.0,
-    49.4
+    15.68,
+    49.63
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Bahrain",
    "look": "Doha",
    "at": [
-    26.0,
-    50.0
+    25.75,
+    49.27
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Najd",
    "look": "Palmyra",
    "at": [
-    24.6,
-    45.8
+    25.5,
+    44.8
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Medina",
    "look": "Petra",
    "at": [
-    25.4,
-    39.4
+    25.9,
+    39.11
    ],
-   "land": 1
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Dhofar",
    "look": "Mogadishu",
    "at": [
-    18.0,
-    54.6
+    18.55,
+    54.62
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Algiers",
    "look": "Algiers",
    "at": [
-    36.2,
-    3.4
+    36.97,
+    4.86
    ],
+   "fixed": true,
    "land": 1
   },
   {
@@ -3586,942 +4131,1217 @@
    "look": "Doha",
    "at": [
     32.4,
-    21.4
+    21.08
    ],
-   "land": 1
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Siwa",
    "look": "Dodona",
    "at": [
-    29.2,
-    25.4
+    28.87,
+    25.45
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Dakhla",
    "look": "Petra",
    "at": [
-    25.4,
-    28.6
+    25.96,
+    28.18
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Aswan",
    "look": "Petra",
    "at": [
-    24.6,
-    32.8
+    24.56,
+    33.46
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Ouargla",
    "look": "Algiers",
    "at": [
-    31.8,
-    5.6
+    31.45,
+    5.34
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Tuareg",
    "look": "Kish",
    "at": [
-    23.0,
-    6.0
+    23.28,
+    5.51
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Fezzan",
    "look": "Petra",
    "at": [
-    26.2,
-    14.4
+    26.85,
+    14.11
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Sanhaja",
    "look": "Argos",
    "at": [
-    24.0,
-    -11.0
+    23.91,
+    -11.09
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Teda",
    "look": "Kish",
    "at": [
-    21.0,
-    18.0
+    21.03,
+    17.72
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Taghaza",
    "look": "Timbuktu",
    "at": [
-    23.4,
-    -3.6
+    23.76,
+    -4.14
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Tuat",
    "look": "Timbuktu",
    "at": [
-    27.6,
+    27.75,
     0.0
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Canaries",
    "look": "Rapa Nui",
    "at": [
-    28.4,
-    -15.6
+    28.73,
+    -16.3
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Gao",
    "look": "Timbuktu",
    "at": [
-    16.4,
+    15.86,
     0.0
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kano",
    "look": "Benin City",
    "at": [
-    12.0,
-    8.5
+    12.03,
+    9.2
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Takrur",
    "look": "Nan Madol",
    "at": [
-    16.4,
-    -14.2
+    16.65,
+    -14.74
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Bono",
    "look": "Singapore",
    "at": [
-    7.6,
-    -2.4
+    8.11,
+    -2.56
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Igbo-Ukwu",
    "look": "Hattusa",
    "at": [
-    6.0,
-    8.0
+    5.63,
+    7.76
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Mogadishu",
    "at": [
-    2.0,
-    45.3
+    3.11,
+    45.25
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Zeila",
    "look": "Muscat",
    "at": [
-    11.2,
-    43.4
+    10.0,
+    44.24
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Pate",
    "look": "Zanzibar",
    "at": [
-    -2.4,
-    40.8
+    -1.56,
+    40.68
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Upemba",
    "look": "Hattusa",
    "at": [
-    -8.6,
-    26.0
+    -9.12,
+    26.22
    ],
-   "land": 3
+   "land": 3,
+   "fixed": true
   },
   {
    "name": "Congo towns",
    "look": "Kuala Lumpur",
    "at": [
-    -4.4,
-    15.6
+    -4.42,
+    15.68
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kalahari San",
    "look": "Petra",
    "at": [
-    -22.0,
-    20.5
+    -22.56,
+    20.53
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Khoekhoe",
    "look": "Apia",
    "at": [
-    -33.0,
-    20.5
+    -33.95,
+    20.89
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Ovimbundu",
    "look": "Rapa Nui",
    "at": [
-    -12.5,
-    15.5
+    -13.17,
+    15.92
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Shilluk",
    "look": "Kathmandu",
    "at": [
-    8.6,
-    31.5
+    8.45,
+    32.46
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Ntusi",
    "look": "Yerevan",
    "at": [
-    0.6,
-    31.4
+    0.0,
+    31.1
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Mahilaka",
    "look": "Malacca",
    "at": [
-    -14.4,
-    48.6
+    -14.32,
+    49.28
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Nguni",
    "look": "Durban",
    "at": [
-    -29.4,
-    30.6
+    -29.07,
+    30.92
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Zande",
    "look": "Lhasa",
    "at": [
-    4.6,
-    24.0
+    4.55,
+    23.54
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Gikuyu",
    "look": "Caral",
    "at": [
-    -0.8,
-    36.8
+    -1.55,
+    35.98
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Emishi",
    "look": "Riga",
    "at": [
-    40.4,
-    140.8
+    40.37,
+    140.94
    ],
-   "land": 2
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Guge",
    "look": "Kathmandu",
    "at": [
-    31.4,
-    80.4
+    30.9,
+    81.04
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Tsongkha",
    "look": "Tiwanaku",
    "at": [
-    35.6,
-    97.0
+    35.8,
+    97.63
    ],
-   "land": 2
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Liuqiu",
    "look": "Nan Madol",
    "at": [
-    23.4,
-    120.8
+    23.44,
+    120.97
    ],
-   "land": 2
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Water Tatars",
    "look": "Novgorod",
    "at": [
-    49.0,
-    133.0
+    48.58,
+    132.75
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kyrgyz",
    "look": "Hattusa",
    "at": [
-    53.6,
-    91.4
+    52.91,
+    91.29
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Bashkirs",
    "look": "Argos",
    "at": [
-    53.6,
-    58.4
+    53.13,
+    58.75
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kimek",
    "look": "Bukhara",
    "at": [
-    52.0,
-    74.0
+    52.3,
+    73.86
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Naiman",
    "look": "Ragusa",
    "at": [
-    48.4,
-    88.0
+    47.44,
+    87.7
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Ob Ugrians",
    "look": "Riga",
    "at": [
-    61.0,
-    69.0
+    60.0,
+    69.58
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Merkits",
    "look": "Doha",
    "at": [
-    52.4,
-    107.0
+    52.3,
+    106.14
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Selkup",
    "look": "Dodona",
    "at": [
-    58.6,
-    82.0
+    59.3,
+    82.6
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Oghuz",
    "look": "Palmyra",
    "at": [
-    46.0,
-    62.4
+    45.57,
+    61.9
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Evenks",
    "look": "Reykjavik",
    "at": [
-    61.0,
-    122.0
+    60.78,
+    122.3
    ],
-   "land": 3
+   "land": 3,
+   "fixed": true
   },
   {
    "name": "Nganasan",
    "look": "Nan Madol",
    "at": [
-    66.5,
-    95.0
+    66.95,
+    96.46
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Yukaghirs",
    "look": "Rapa Nui",
    "at": [
-    65.5,
-    150.0
+    65.84,
+    149.61
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Old Koryaks",
    "look": "Apia",
    "at": [
-    60.5,
-    161.0
+    59.94,
+    161.47
    ],
+   "fixed": true,
    "land": 2
+  },
+  {
+   "name": "Kannauj",
+   "look": "Argos",
+   "at": [
+    24.64,
+    80.81
+   ],
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Dhara",
    "look": "Dodona",
    "at": [
-    23.2,
-    76.8
+    23.21,
+    76.89
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Gujarat",
    "look": "Singapore",
    "at": [
-    23.4,
-    72.4
+    22.97,
+    72.14
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Sindh",
    "look": "Kish",
    "at": [
-    25.6,
-    68.4
+    25.17,
+    68.55
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kakatiya",
    "look": "Hattusa",
    "at": [
-    18.0,
-    79.6
+    18.15,
+    79.07
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kalinga",
    "look": "Benin City",
    "at": [
-    20.4,
-    85.6
+    19.56,
+    84.44
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kamarupa",
    "look": "Lhasa",
    "at": [
-    26.2,
-    91.4
+    24.79,
+    90.84
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
+  },
+  {
+   "name": "Polonnaruwa",
+   "look": "Nan Madol",
+   "at": [
+    7.71,
+    81.48
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Haripunjaya",
+   "look": "Dodona",
+   "at": [
+    19.46,
+    100.29
+   ],
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Kutai",
    "look": "Doha",
    "at": [
-    0.0,
-    116.0
+    -0.0,
+    116.43
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Po-ni",
    "look": "Benin City",
    "at": [
-    4.6,
-    114.6
+    3.79,
+    115.16
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Sunda",
    "look": "Kuala Lumpur",
    "at": [
-    -6.6,
-    107.0
+    -6.37,
+    107.45
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Barus",
    "look": "Mogadishu",
    "at": [
-    2.0,
-    98.8
+    2.54,
+    99.47
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Tondo",
    "look": "Nan Madol",
    "at": [
-    15.0,
-    120.8
+    13.81,
+    121.26
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Butuan",
    "look": "Apia",
    "at": [
-    9.0,
-    125.4
+    8.99,
+    125.49
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Luwu",
    "look": "Rapa Nui",
    "at": [
-    -2.8,
-    120.0
+    -2.52,
+    119.58
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Banda",
    "look": "Nassau",
    "at": [
-    -3.2,
-    129.0
+    -3.11,
+    128.15
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Lake Sentani",
    "look": "Caral",
    "at": [
-    -3.4,
-    139.0
+    -3.11,
+    139.3
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Bali",
    "look": "Tiwanaku",
    "at": [
-    -8.4,
-    115.4
+    -8.84,
+    116.13
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Spiro",
    "look": "Kish",
    "at": [
-    35.2,
-    -95.0
+    35.93,
+    -93.83
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Etowah",
    "look": "Havana",
    "at": [
-    34.2,
-    -84.6
+    33.47,
+    -84.44
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Snaketown",
    "look": "Petra",
    "at": [
-    33.0,
-    -112.0
+    32.32,
+    -111.45
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Fremont",
    "look": "Kathmandu",
    "at": [
-    39.6,
-    -111.5
+    39.56,
+    -113.27
    ],
-   "land": 1
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Owasco",
    "look": "Novgorod",
    "at": [
-    43.0,
-    -76.5
+    43.4,
+    -76.18
    ],
-   "land": 3
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Salish",
    "look": "Riga",
    "at": [
-    49.5,
-    -121.5
+    49.25,
+    -120.62
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Chumash",
    "look": "Apia",
    "at": [
-    34.8,
-    -119.6
+    34.9,
+    -120.27
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Old Women hunters",
    "look": "Argos",
    "at": [
-    50.0,
-    -110.0
+    49.82,
+    -109.93
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Mill Creek",
    "look": "Dodona",
    "at": [
-    43.0,
-    -96.5
+    42.83,
+    -96.36
    ],
-   "land": 2
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Marajoara",
    "look": "Benin City",
    "at": [
-    -1.0,
-    -50.0
+    -1.55,
+    -49.67
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Tairona",
    "look": "Panama",
    "at": [
-    10.6,
-    -74.0
+    10.26,
+    -74.1
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Muisca",
    "look": "Tiwanaku",
    "at": [
-    5.0,
-    -73.6
+    5.09,
+    -74.79
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Taino",
    "look": "Nassau",
    "at": [
-    18.6,
-    -70.6
+    19.13,
+    -70.51
    ],
-   "land": 2
+   "land": 3,
+   "fixed": true
   },
   {
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.2,
-    -65.0
+    7.58,
+    -64.8
    ],
-   "land": 2
+   "fixed": true,
+   "land": 3
   },
   {
    "name": "Santarem",
    "look": "Caral",
    "at": [
-    -3.2,
-    -56.0
+    -3.59,
+    -55.48
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Kuhikugu",
    "look": "Dodona",
    "at": [
-    -12.5,
-    -53.0
+    -11.9,
+    -52.68
    ],
-   "land": 3
+   "fixed": true,
+   "land": 1
   },
   {
    "name": "Diaguita",
    "look": "Santiago",
    "at": [
-    -29.5,
-    -70.6
+    -31.4,
+    -71.32
    ],
-   "land": 3
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Mapuche",
    "look": "Argos",
    "at": [
-    -38.5,
-    -72.4
+    -38.58,
+    -73.3
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Pampas hunters",
    "look": "Kish",
    "at": [
-    -35.5,
-    -62.0
+    -35.18,
+    -61.5
    ],
-   "land": 2
+   "fixed": true,
+   "land": 3
   },
   {
    "name": "Tehuelche",
    "look": "Nan Madol",
    "at": [
-    -48.0,
-    -70.0
+    -48.54,
+    -69.33
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Tupi",
    "look": "Durban",
    "at": [
-    -23.5,
-    -47.0
+    -23.77,
+    -47.35
    ],
-   "land": 3
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Omagua",
    "look": "Lhasa",
    "at": [
-    -4.5,
-    -70.0
+    -5.07,
+    -69.33
    ],
-   "land": 3
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Dorset",
    "look": "Reykjavik",
    "at": [
-    66.0,
-    -70.0
+    66.34,
+    -70.73
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Thule",
    "look": "Nan Madol",
    "at": [
-    70.0,
-    -156.0
+    70.22,
+    -157.5
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Dene",
    "look": "Novgorod",
    "at": [
-    61.0,
-    -114.0
+    59.98,
+    -113.07
    ],
-   "land": 3
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Beothuk",
    "look": "Armagh",
    "at": [
-    49.0,
-    -56.0
+    48.71,
+    -55.16
    ],
-   "land": 3
+   "fixed": true,
+   "land": 2
   },
   {
    "name": "Arnhem Land",
    "look": "Apia",
    "at": [
-    -12.8,
-    133.5
+    -13.22,
+    133.68
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Brewarrina",
    "look": "Kish",
    "at": [
-    -30.0,
-    147.0
+    -29.84,
+    147.65
    ],
-   "land": 2
+   "fixed": true,
+   "land": 3
   },
   {
    "name": "Murujuga",
    "look": "Rapa Nui",
    "at": [
-    -21.0,
-    117.5
+    -20.64,
+    117.55
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Noongar",
    "look": "Doha",
    "at": [
-    -31.8,
-    116.8
+    -31.71,
+    116.53
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Budj Bim",
    "look": "Caral",
    "at": [
-    -37.8,
-    142.2
+    -38.18,
+    142.73
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Anangu",
    "look": "Petra",
    "at": [
-    -25.0,
-    131.0
+    -24.32,
+    131.07
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Torres peoples",
    "look": "Nan Madol",
    "at": [
-    -16.5,
-    143.5
+    -16.56,
+    143.43
    ],
-   "land": 2
+   "fixed": true,
+   "land": 3
   },
   {
    "name": "Palawa",
    "look": "Reykjavik",
    "at": [
-    -42.0,
-    146.8
+    -42.15,
+    147.55
    ],
+   "fixed": true,
    "land": 2
   },
   {
    "name": "Kuk",
    "look": "Tiwanaku",
    "at": [
-    -5.8,
-    144.2
+    -6.18,
+    143.96
    ],
-   "land": 2
+   "land": 2,
+   "fixed": true
   },
   {
    "name": "Motu",
    "look": "Benin City",
    "at": [
-    -8.8,
-    147.4
+    -8.45,
+    147.54
    ],
+   "fixed": true,
    "land": 1
   },
   {
    "name": "Rapa Nui",
    "at": [
-    -27.1,
-    -109.4
+    -26.56,
+    -109.33
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Nan Madol",
    "at": [
-    6.9,
-    158.3
+    6.79,
+    157.71
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Taputapuatea",
    "look": "Dodona",
    "at": [
-    -16.7,
-    -151.0
+    -17.27,
+    -149.57
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Kanak",
    "look": "Malacca",
    "at": [
-    -21.4,
-    165.4
+    -20.84,
+    165.0
    ],
+   "fixed": true,
    "land": 3
   },
   {
    "name": "Solomon islanders",
    "look": "Kuala Lumpur",
    "at": [
-    -8.6,
-    160.0
+    -9.0,
+    158.95
    ],
+   "fixed": true,
    "land": 3
+  },
+  {
+   "name": "Shield hunters",
+   "look": "Riga",
+   "at": [
+    51.84,
+    -90.0
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Innu forebears",
+   "look": "Vilnius",
+   "at": [
+    52.27,
+    -64.93
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Keewatin hunters",
+   "look": "Lhasa",
+   "at": [
+    60.62,
+    -97.71
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Parkland hunters",
+   "look": "Kish",
+   "at": [
+    52.04,
+    -101.77
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Yukon hunters",
+   "look": "Novgorod",
+   "at": [
+    62.38,
+    -131.2
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Sambaqui builders",
+   "look": "Rapa Nui",
+   "at": [
+    -19.14,
+    -42.22
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Caatinga hunters",
+   "look": "Argos",
+   "at": [
+    -9.25,
+    -40.81
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Chaco hunters",
+   "look": "Kish",
+   "at": [
+    -21.19,
+    -59.75
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Cerrado hunters",
+   "look": "Dodona",
+   "at": [
+    -14.58,
+    -46.64
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Putumayo fishers",
+   "look": "Caral",
+   "at": [
+    0.0,
+    -70.18
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Guiana foragers",
+   "look": "Kuala Lumpur",
+   "at": [
+    2.33,
+    -55.07
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Mato Grosso foragers",
+   "look": "Tiwanaku",
+   "at": [
+    -13.35,
+    -57.22
+   ],
+   "land": 3,
+   "fixed": true
+  },
+  {
+   "name": "Lake Huron fishers",
+   "look": "Reykjavik",
+   "at": [
+    45.97,
+    -79.96
+   ],
+   "land": 2,
+   "fixed": true
+  },
+  {
+   "name": "Piedmont hunters",
+   "look": "Durban",
+   "at": [
+    36.81,
+    -79.39
+   ],
+   "land": 2,
+   "fixed": true
   }
  ]
 }

@@ -535,18 +535,19 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  if options.map.get("type", "") == "terra":
   if options.has("scenario"): pass
   elif options.map.get("tsl", true):
-   var homes = []
-   var seconds = []
-   for i in seats:
-    homes.append(HOMELANDS[options.civs[i]])
-    seconds.append(Planet.Earth.SECOND.get(CIVS[options.civs[i]][6], []))
-   options.map.bag = Clans.muster(s, homes, options.map, int(options.minors))
-   for name in options.map.bag.names:
-    homes.append(Planet.Earth.STATE_HOMES[name])
-   options.map.homes = homes
-   options.map.seconds = seconds
+   var berths = Clans.berths(self, s, options.civs, options.map, int(options.minors), human_count)
+   # Whoever found no ground of their own is not in this world.
+   var cast = options.get("characters", [])
+   options.characters = range(options.civs.size()).filter(func(i): return i < cast.size() and options.civs[i] not in berths.absent).map(func(i): return cast[i])
+   options.civs = berths.civs
+   options.absent = berths.absent
+   options.minors = berths.minors
+   seats = options.civs.size()
+   options.map.bag = {"order": berths.order, "names": berths.names}
+   options.map.homes = berths.homes
+   options.map.placed = true
   else:
-   for k in ["homes", "seconds", "bag"]: options.map.erase(k)
+   for k in ["homes", "placed", "bag"]: options.map.erase(k)
  options.map = options.map.duplicate(true)
  options.map.start_civs = options.civs.map(root)
  options.map.seats = seats
@@ -648,12 +649,23 @@ func inherit(f):
    spawn(f.id, "Spearmen" if age < 6 else "Crossbowmen", Siege.berth(self, f.id, "Spearmen", f.home))
 
 func awaken(f):
- f.erase("dormant")
  if f.id < maxi(1, humans):
   options.entered = turn
   if not options.reveal: f.seen.clear()
  f.vision.clear()
  var at = f.home
+ var free = func(i): return i >= 0 and world.tiles[i].owner < 0 and not crowded(i)
+ if options.map.has("placed") and not free.call(at):
+  # Another place that people truly held. With none of them free it never enters history, unless a player waits for it.
+  for h in [HOMELANDS[root(f.civ)]] + Planet.Earth.SECOND.get(RULERS[root(f.civ)][6], []):
+   if free.call(world.home_tile(h)):
+    at = world.home_tile(h)
+    break
+  if not free.call(at) and f.id >= maxi(1, humans):
+   f.dormant = turn + 100000
+   f.unborn = true
+   return
+ f.erase("dormant")
  if world.tiles[at].owner >= 0 or city_at(at):
   var ring = world.rings(at, 14)
   for j in ring:
@@ -4482,6 +4494,8 @@ func settle_site(u):
  if hemmed.get("for") != stamp:
   hemmed = {"for": stamp, "at": {}}
   for q in cities + posts: if q.at >= 0: for i in world.patch(q.at, 2): hemmed.at[i] = true
+  # The ground a player waits for is kept for them.
+  for f in players.slice(0, maxi(1, humans)): if f.has("dormant") and f.home >= 0: for i in world.patch(f.home, 2): hemmed.at[i] = true
  var taken = hemmed.at
  var worth = {}
  for i in pool:
@@ -5102,7 +5116,8 @@ func watch_round():
   shifts.clear()
   Clans.ai(self, p)
  next_turn()
- open_eyes()
+ # A player who waited for a ruler's hour takes the seat now.
+ if options.get("observe", false): open_eyes()
 
 func over(): return winner >= 0 or humans == 1 and not players[0].has("dormant") and eliminated(players[0])
 

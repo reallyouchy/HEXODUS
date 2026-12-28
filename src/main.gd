@@ -592,6 +592,8 @@ func setup_panel():
  var world = drawn_name if map_world == 2 else ("Earth, true starts" if tsl else "Earth") if map_world == 1 else LAND_OPTS[map_land][0]
  ui.rule(d, 38, 667, 1074)
  ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % [sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
+ var gone = absent_text()
+ if gone: ui.txt(d, gone, 40, 716, 770, 40, 14, Color("ffb09a"), false, 0, true).tooltip_text = gone
  ui.btn(d, "Begin", 822, 683, 290, 60, embark, 1, "", 24, true)
 
 ## Another seat takes this people. Whoever held it takes the seat's old one.
@@ -653,10 +655,10 @@ func setup_civilization(d):
    ui.block(b, 0, 2, 3, 35, ui.GOLD)
    ui.diamond(b, 437, 20, ui.GOLD, 5.0)
   elif taken >= 0: ui.txt(b, "P%d" % (taken + 1), 417, 1, 40, 36, 14, ui.MUTED, false, 1)
-  var rivals = clashes(i).filter(func(k): return k != index or i == index)
-  if rivals:
+  var note = start_note(i)
+  if note:
    ui.alert(b, 400, 19)
-   b.tooltip_text = tip + "\n" + clash_text(rivals)
+   b.tooltip_text = tip + "\n" + note
  var row = sim.CIVS[index]
  var accent = Color(hues_of(index)[0])
  var card = ui.panel(d, 524, 154, 588, 501, Color("164447"), ui.LINE)
@@ -807,10 +809,11 @@ func setup_players(d):
   ui.arms(b, "../civilizations/" + row[6], Color(worn[0]), Color(worn[1]), 7, 9, 38, 38, tint_seat.bind(i), "Choose the two colors of %s" % row[0])
   ui.fit(ui.txt(b, row[0], 53, 5, 156, 28, 18, ui.PALE, true), 156)
   ui.fit(ui.txt(b, row[1], 53, 30, 156, 22, 14, ui.MUTED), 156)
-  var rivals = clashes(seats[i])
-  if rivals:
+  var note = start_note(seats[i])
+  if note:
    ui.alert(b, 44, 12)
-   b.tooltip_text = clash_text(rivals)
+   b.tooltip_text = note
+   if "not appear" in note: b.modulate.a = 0.55
   if not two: ui.fit(ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 220, 28, 14, ui.TEXT), 220)
   if controllers[i] == "AI":
    var born = Sim.Temperament.past(seats[i])
@@ -858,18 +861,30 @@ func lost_text(why):
  var names = why.map(func(j): return sim.CIVS[j][0] if j >= 0 else Sim.Planet.NATURALS[-1 - j][1])
  return "Left out of this world: %s %s on the same ground" % [", ".join(names), "begins" if why[0] >= 0 and names.size() == 1 else ("begin" if why[0] >= 0 else "stands")]
 
-## The peoples whose homelands lie too close to this one to share the map they are set to play on.
-func clashes(civ):
- if map_world != 1 or not tsl: return []
- var n = cell_count()
- var gap = sqrt(TAU * 2.0 / n) * 1.07 * (2.5 if n < 2000 else 3.3)
- var at = func(k):
-  var h = sim.HOMELANDS[k]
-  return Vector3(cos(deg_to_rad(h[0])) * sin(deg_to_rad(h[1])), sin(deg_to_rad(h[0])), cos(deg_to_rad(h[0])) * cos(deg_to_rad(h[1])))
- return seats.filter(func(k): return k != civ and at.call(k).angle_to(at.call(civ)) < gap)
+## Where everybody will begin, worked out as the world itself will do it.
+var berthed = [null, null]
+func berths():
+ var now = [seats.duplicate(), map_size, world_seed, minors, controllers.count("Human") + controllers.count("Online")]
+ if berthed[0] != now: berthed = [now, Sim.Clans.berths(sim, world_seed, seats, SIZE_OPTS[map_size][1], minors, now[4])]
+ return berthed[1]
+func true_places(): return map_world == 1 and tsl
 
-func clash_text(rivals):
- return "True start conflict: shares its homeland with %s. Whoever holds the later seat begins at another place their people held" % ", ".join(rivals.map(func(k): return sim.CIVS[k][0]))
+## What the true start holds for a people at the table: "" when it begins on its own ground.
+func start_note(civ):
+ if not true_places() or civ not in seats: return ""
+ var b = berths()
+ if civ in b.absent: return "Will not appear: every place its people held is taken in this world"
+ if civ in b.moved: return "Its first homeland is taken, so it begins at another place its people held"
+ return ""
+
+## Who is missing from a world with true starts, in words.
+func absent_text():
+ if not true_places(): return ""
+ var b = berths()
+ var out = []
+ if b.absent: out.append("Will not appear, for want of a free homeland: %s" % ", ".join(b.absent.map(func(k): return "%s of %s" % [sim.CIVS[k][1], sim.CIVS[k][0]])))
+ if b.minors < minors: out.append("%d city states found their ground taken" % (minors - b.minors))
+ return "   ·   ".join(out)
 
 func option_row(d, y, label, names, current, setter, tip = ""):
  ui.txt(d, label, 44, y + 8, 220, 30, 18, ui.GOLD, true)
@@ -1042,18 +1057,22 @@ var gauge
 var gauge_note
 ## A scenario, as a story or as a sandbox. The world is built behind the ruler who will lead it.
 const Tales = preload("res://src/ui/scenarios.gd")
-func play_scenario(path, how, plain = false):
+func play_scenario(path, how, plain = false, who = ""):
  var s = Tales.whole(self, path)
  if s == null: return
  var fresh = Sim.new()
- var args = fresh.Scenario.terms(s, how, fresh, Tales.hard)
+ var args = fresh.Scenario.terms(s, how, fresh, Tales.hard, who)
  sim.CIVS = fresh.RULERS.duplicate(true)
- var row = Tales.row_of(self, s, s.you)
+ var row = Tales.row_of(self, args[4].scenario, args[4].scenario.you)
+ if args[4].scenario.has("await"): row = sim.RULERS.filter(func(r): return r[6] == args[4].scenario.await.key)[0].duplicate()
  sim.CIVS[args[1]] = row
  if not plain: loading_view(row)
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
+ if sim.options.get("observe", false):
+  sim.humans = 0
+  sim.open_eyes()
  if Pace.on: await begin_campaign()
  else: begin_campaign()
 

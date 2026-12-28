@@ -1,5 +1,6 @@
 world pacific 1790 6
-use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_maratha, se_1700, am_1800, oc_1800, oc_poly
+land pacific
+use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_maratha, se_1700, am_1800, oc_1800, oc_poly, af_south
 isles -21.2/-159.8/1, -16.7/-151.0/1, 18.6/-154.6/1, 22.2/-157.6/1, 25.2/-161.2/1, 28.0/-165.0/1
 ha Kamehameha|Hawaii|Kamehameha|6|120|8|3|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=hi:-50,ma:-40 : Kailua 5
 hi Tomyris|Ka'u|Keoua|6|80|7|1|tech=-Stirrup,-Iron,-Horseriding;war=ha;op=ha:-60;face=Quanah : Hilo 4
@@ -33,7 +34,7 @@ won Only the morning star knows where his bones are
 lost The foreigners' flags go up, one island at a time
 
 story Kupe pacific mr 950 12
-use eu_1000, ne_1000, mg_islam, af_early, ea_song, st_kipchak, in_pala, se_angkor, am_toltec, oc_old, lapita
+use eu_1000, ne_1000, mg_islam, af_early, ea_song, st_kipchak, in_pala, se_angkor, am_toltec, oc_old, lapita, am_wild
 name The land of the long white cloud
 about Follow an octopus, and find the last large country on Earth
 brief A giant octopus has been stealing the bait from your lines. That is one story. Another is that you had good reasons to leave home, and had taken somebody's wife with you.
@@ -65,7 +66,7 @@ won You asked whether he would come back, and he said: will Kupe return? It is s
 lost The octopus got away
 
 world peace 1450 3 
-use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori
+use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori, am_wild
 on Tomyris|Onondaga|Tadodaho|6|60|7|0|tech=-Iron,-Stirrup,-Horseriding;war=mo;op=mo:-40,se:-30,oe:-20,ca:-20;face=Quanah : Onondaga 5
 mo Hiawatha|Kanienkehaka|Hiawatha|6|60|4|0|tech=-Iron,-Stirrup,-Horseriding;op=on:-40,oe:5,ca:-10,se:-20,hu:-30 : Tiononderoge 5
 oe Pakal|Oneida|Odatshehdeh|6|50|4|0|tech=-Iron,-Stirrup,-Horseriding;op=mo:-5;face=Pachacuti : Oneida 4
@@ -97,7 +98,7 @@ lost The smoke of five fires goes up in five places
 
 world us1861 1861 1
 use eu_1860, ne_1860, mg_1600, af_1861, ea_1861, ru_1861, in_raj, se_1861, am_1861, oc_1861
-us Lincoln|United States|Abraham Lincoln|10|1500|14|8|gov=Democracy;faith=Christianity;tech=Steel,Steam Engine;op=cs:-60,gb:0,co:-20 : Washington 9, New York 18, Boston 12, Chicago 11, Saint Louis 9!50, San Francisco 7
+us Lincoln|United States|Abraham Lincoln|10|1500|14|8|gov=Democracy;faith=Christianity;tech=Steel,Steam Engine;op=cs:-60,gb:0,co:-20 : Washington 9, New York 18, Boston 12, Chicago 11, Saint Louis 9!50, San Francisco 7, Minneapolis 5@45.0/-93.6, Denver 3@39.6/-104.8, Portland 4@45.4/-122.4
 cs Washington|Confederacy|Jefferson Davis|10|700|15|2|gov=Democracy;faith=Christianity;face=JohnII;tech=Steel;war=us;op=us:-60,gb:15,fr:10 : Richmond 9, Charleston 8!55, Atlanta 7!55, Nashville 6!50, Vicksburg 5!55, New Orleans 10!50, Austin 5
 co Quanah|Comanche|Isa-tai|9|80|7|0|tech=-Electromagnetism,-Photography,-Stocks,-Newspapers;op=us:-20,cs:-20,mx:-30 : Quahadi Camp 4
 mx Moctezuma|Mexico|Benito Juarez|10|360|9|1|gov=Democracy;faith=Christianity;op=us:20,fr:-50 : Mexico City 14, Veracruz 7

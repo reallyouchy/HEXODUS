@@ -190,26 +190,49 @@ static func gang(seed_):
 
 static func clan_count(n): return clampi(int(n / 900.0) + 1, 1, CLANS.size())
 
-## On the real Earth every small power stands where it stood, so those whose ground is free are drawn first.
-static func muster(seed_, homes, map, minors):
+## Where every people and every free city begins on the real Earth: on its right spot, or on another it truly held when that
+## one is taken. Whoever finds none of them free is not in this world. The first seats, the human ones among them, choose
+## first, then the other peoples, then the cities in the order of the seed.
+static func berths(sim, seed_, civs, map, minors, humans = 1):
  var n = 10 * map.freq * map.freq + 2 if map.has("freq") else 10 * int(pow(4, map.get("depth", 4))) + 2
- var gap = sqrt(TAU * 2.0 / n) * 1.07 * 3.0
+ var cell = sqrt(TAU * 2.0 / n) * 1.07
  var at = func(h): return Vector3(cos(deg_to_rad(h[0])) * sin(deg_to_rad(h[1])), sin(deg_to_rad(h[0])), cos(deg_to_rad(h[0])) * cos(deg_to_rad(h[1])))
- var taken = homes.map(func(h): return at.call(h))
- var free = []
- var tight = []
- var places = load("res://src/earth.gd").STATE_HOMES
- for j in draw(seed_):
-  var v = at.call(places[STATES[j][0]])
-  if taken.any(func(x): return x.angle_to(v) < gap): tight.append(j)
+ var Earth = load("res://src/earth.gd")
+ var taken = []
+ var berth = func(tries, gap):
+  for h in tries:
+   var v = at.call(h)
+   if taken.all(func(x): return x.angle_to(v) >= cell * gap):
+    taken.append(v)
+    return h
+  return null
+ var out = {"civs": [], "homes": [], "absent": [], "order": [], "names": [], "lost": [], "moved": []}
+ for k in civs:
+  var spot = berth.call([sim.HOMELANDS[k]] + Earth.SECOND.get(sim.RULERS[k][6], []), 2.5 if n < 2000 else 3.3)
+  # A player is never the one left out: with every place taken, the nearest open country has to do.
+  if spot == null and out.civs.size() < humans: spot = sim.HOMELANDS[k]
+  if spot == null: out.absent.append(k)
   else:
-   free.append(j)
-   if free.size() <= minors: taken.append(v)
- var bag = free + tight
- var names = bag.slice(0, mini(minors, bag.size())).map(func(j): return STATES[j][0])
+   out.civs.append(k)
+   out.homes.append(spot)
+   if spot != sim.HOMELANDS[k]: out.moved.append(k)
+ for j in draw(seed_):
+  var name = STATES[j][0]
+  if out.names.size() < minors:
+   var spot = berth.call([Earth.STATE_HOMES[name]] + Earth.STATE_SECOND.get(name, []), 2.4 if n < 2000 else 3.0)
+   if spot != null:
+    out.order.append(j)
+    out.names.append(name)
+    out.homes.append(spot)
+    continue
+  out.lost.append(j)
+ out.minors = out.names.size()
+ out.order += out.lost
  var clans = gang(seed_)
- for j in clan_count(n): names.append(CLANS[clans[j]][0])
- return {"order": bag, "names": names}
+ for j in clan_count(n):
+  out.names.append(CLANS[clans[j]][0])
+  out.homes.append(Earth.STATE_HOMES[CLANS[clans[j]][0]])
+ return out
 
 ## The usual number of city states for so many peoples: two for each.
 static func share(peoples): return mini(2 * peoples, STATES.size())
@@ -225,13 +248,14 @@ static func sleep(post, due):
  post.at = -1
 
 static func wake(sim, post):
- var spots = [post.seat_at] + sim.world.rings(post.seat_at, 12).keys()
+ # Its own ground, or another seat it truly had.
+ var spots = [post.seat_at] + sim.Planet.Earth.STATE_SECOND.get(STATES[post.get("trait", 0)][0], []).map(func(h): return sim.world.home_tile(h)).filter(func(i): return i >= 0)
  for i in spots:
   var t = sim.world.tiles[i]
   if t.water or t.owner >= 0 or t.get("navigable", false) or sim.world.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.crowded(i) or sim.unit_at(i) or sim.beast_at(i): continue
   post.at = i
   break
- # With no room anywhere near, its founders wait for some.
+ # With none of them free, its founders wait until one is.
  if post.at < 0:
   post.due = sim.turn + 10
   return

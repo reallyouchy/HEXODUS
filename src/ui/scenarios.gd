@@ -5,6 +5,8 @@ static var picked = ""
 static var hard = 1
 static var at = 0
 static var folded = false
+static var casting = false
+static var who = ""
 static var cache = {}
 static var history = []
 
@@ -41,6 +43,8 @@ static func show(app):
   var b = ui.btn(a, "", 0, j * 62, 400, 57, func():
    at = a.get_parent().scroll_vertical
    picked = r.path
+   casting = false
+   who = ""
    app.rebuild(), 3 if r.path == picked else 0, r.about)
   if look: ui.badge(b, "../civilizations/" + r.look, Color(look[0][7]), Color(app.sim.Heraldry.SECOND[app.sim.RULERS.find(look[0]) % app.sim.Heraldry.SECOND.size()]), 10, 9, 38)
   ui.fit(ui.txt(b, r.name, 60, 4, 330, 28, 18, ui.PALE, true), 330)
@@ -58,6 +62,7 @@ static func show(app):
   ui.txt(d, "This file cannot be read", 470, 330, 750, 60, 20, ui.MUTED, true, 1)
   return
  var wrong = S.faults(s, app.sim)
+ if casting and wrong.is_empty(): return choose_leader(app, d, s)
  var row = row_of(app, s, s.you) if s.get("peoples", {}).has(s.get("you", "")) else app.sim.RULERS[0]
  var card = ui.panel(d, 460, 84, 762, 642, Color("164447"), ui.LINE)
  var portrait = ui.put(card, Control.new(), 2, 2, 758, 206)
@@ -98,8 +103,47 @@ static func show(app):
  ui.choose(card, 20, 584, 150, 42, app.DIFFICULTY, hard, func(i): hard = i, "How hard the other peoples play")
  ui.btn(card, "Edit" if tab == 1 else "Copy", 180, 584, 90, 42, app.open_maker.bind(picked), 0, "Open it in the maker" if tab == 1 else "Open a copy of it in the maker", 16)
  if tab == 1: ui.btn(card, "Share", 278, 584, 90, 42, app.share_scenario.bind(picked), 0, "Save it as one file to give to others", 16)
- ui.btn(card, "Sandbox", 420, 580, 150, 50, app.play_scenario.bind(picked, "sandbox"), 0, "The same start with nothing scripted, and the usual victories", 19, true)
+ ui.btn(card, "Sandbox", 420, 580, 150, 50, func(): casting = true; app.rebuild(), 0, "The same start with nothing scripted and the usual victories, led by any ruler on this map or by one still to come", 19, true)
  ui.btn(card, "Story", 580, 580, 166, 50, app.play_scenario.bind(picked, "story"), 1, "Goals to meet, and events that follow what you do" if goals else "This scenario has no goals yet", 21, true)
+
+## Who leads the sandbox: everyone on the map at that date, and those whose hour has not come.
+static func choose_leader(app, d, s):
+ var ui = app.ui
+ var S = app.Sim.Scenario
+ var sim = app.sim
+ var card = ui.panel(d, 460, 84, 762, 642, Color("164447"), ui.LINE)
+ if who == "": who = s.you
+ ui.txt(card, "Whom will you lead?", 20, 10, 460, 40, 26, ui.PALE, true)
+ ui.txt(card, S.say(s, s.get("start", {})), 500, 16, 242, 30, 18, ui.GOLD, true, 2)
+ var here = S.seats(s).filter(func(id): return s.peoples[id].get("arrives") == null and s.peoples[id].get("cities", []))
+ here = [s.you] + here.filter(func(id): return id != s.you)
+ var later = S.coming(sim, s)
+ var put = func(list, x, head, rows):
+  ui.txt(card, "%s   ·   %d" % [head, rows.size()], x, 54, 350, 24, 13, ui.GOLD)
+  var a = ui.scroll(card, x, 80, 354, 470, rows.size() * 50 + 4)
+  for j in rows.size():
+   var r = rows[j]
+   var b = ui.btn(a, "", 0, j * 50, 334, 45, func(): who = r.id; keep[list] = a.get_parent().scroll_vertical; app.rebuild(), 3 if r.id == who else 0, r.tip)
+   ui.badge(b, "../civilizations/" + r.look, Color(r.hue), Color(sim.Heraldry.SECOND[j % sim.Heraldry.SECOND.size()]), 6, 5, 34)
+   ui.fit(ui.txt(b, r.name, 48, 1, 276, 24, 16, ui.PALE, true), 276)
+   ui.fit(ui.txt(b, r.note, 48, 23, 276, 18, 13, ui.MUTED), 276)
+  var sc = a.get_parent()
+  (func(): if is_instance_valid(sc): sc.scroll_vertical = keep.get(list, 0)).call_deferred()
+ put.call("here", 20, "ON THE MAP", here.map(func(id):
+  var row = row_of(app, s, id)
+  var n = s.peoples[id].cities.size()
+  return {"id": id, "look": s.peoples[id].get("face", row[6]), "hue": row[7], "name": row[0], "note": "%s   ·   %s%s" % [row[1], row[2], "" if n < 2 else " and %d more" % (n - 1)], "tip": row[3]}))
+ put.call("later", 388, "STILL TO COME", later.map(func(r):
+  var row = sim.RULERS.filter(func(x): return x[6] == r.key)[0]
+  var land = s.peoples[r.host].get("name", "") if r.host else ""
+  return {"id": "later:" + r.key, "look": r.key, "hue": row[7], "name": "%s of %s" % [row[1], row[0]], "note": "%s   ·   %s" % [S.say({"step": 12}, {"year": r.year}), "finds a place of their own" if not land else ("will lead %s" if land == row[0] else "takes over %s") % land],
+   "tip": "The world goes on by itself until %s. Then you take over%s" % [S.say({"step": 12}, {"year": r.year}), " %s" % land if land else ", on the right spot or another that people truly held"]}))
+ ui.rule(card, 20, 560, 722)
+ ui.btn(card, "Back", 20, 580, 120, 46, func(): casting = false; app.rebuild(), 0, "", 17)
+ var wait = who.begins_with("later:")
+ ui.txt(card, "You look on until their time comes, as fast as you like." if wait else "Nothing is scripted. History is yours.", 156, 580, 380, 46, 15, ui.MUTED, false, 0, true)
+ ui.btn(card, "Begin", 580, 578, 166, 50, app.play_scenario.bind(picked, "sandbox", false, who), 1, "", 21, true)
+static var keep = {}
 
 ## Enough of a game to put a goal in words before there is one.
 class FakeSim extends RefCounted:

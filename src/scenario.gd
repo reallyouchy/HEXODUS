@@ -224,9 +224,152 @@ static func rename(sim):
   row[2] = f.get("capital", f.cities[0].name if f.get("cities", []) else row[2])
   if f.get("color", ""): row[7] = f.color
 
+# ---- a sandbox may be led by anyone: those on the map at its date, and those whose time comes later
+## The year every ruler steps into history, which is the year of their own story.
+const HOUR = {"Gilgamesh": -2700, "Sargon": -2334, "Hammurabi": -1764, "Ramses": -1274, "David": -1005, "Dido": -814, "Ashurbanipal": -652, "Nebuchadnezzar": -605, "Cyrus": -550, "Tomyris": -530, "Darius": -522, "Leonidas": -480, "Pericles": -431, "Alexander": -334, "Ashoka": -265, "QinShiHuang": -230, "Julius": -58, "Cleopatra": -48, "Augustus": -31, "Amanirenas": -27, "Boudicca": 60, "Ezana": 330,
+"Samudragupta": 350, "Attila": 447, "Justinian": 533, "Pakal": 615, "WuZetian": 690, "Charlemagne": 772, "Harun": 786, "Kupe": 950, "Otto": 951, "Rajaraja": 994, "Stephen": 997, "Cnut": 1015, "Harald": 1066, "Conqueror": 1066, "Jayavarman": 1181, "Saladin": 1187, "Tamar": 1194, "Genghis": 1206, "Ram": 1279, "Mansa": 1324, "Casimir": 1333, "Gajah": 1334, "Timur": 1381, "Sejong": 1419, "Pachacuti": 1438,
+"Hiawatha": 1450, "JohnII": 1481, "Isabella": 1482, "Askia": 1493, "Moctezuma": 1519, "Suleyman": 1526, "Akbar": 1556, "Nobunaga": 1560, "William": 1572, "Mansur": 1578, "Elizabeth": 1585, "Nzinga": 1626, "Gustavus": 1630, "MariaTheresa": 1740, "Frederick": 1756, "Catherine": 1768, "Washington": 1775, "Kamehameha": 1790, "Napoleon": 1805, "Bolivar": 1813, "Shaka": 1816, "Lincoln": 1861, "PedroII": 1864, "Quanah": 1874}
+## The age a year belongs to, as the files count them: whoever lives in it knows everything of the ages before.
+static func age_of(year): return [-3300, -1200, 500, 1000, 1300, 1600, 1800].filter(func(y): return year >= y).size() + 3
+
+## Those still to come, the nearest first: [{key, year, host}]. The host is the people on the map that such a ruler will
+## lead, or "" for one that has to find ground of its own.
+static func coming(sim, s):
+ var now = int(s.get("start", {}).get("year", 0))
+ var out = []
+ for k in HOUR:
+  if HOUR[k] <= now: continue
+  var row = sim.RULERS.filter(func(r): return r[6] == k)[0]
+  var homes = [sim.HOMELANDS[sim.RULERS.find(row)]] + sim.Planet.Earth.SECOND.get(k, [])
+  var host = ""
+  for id in s.peoples:
+   var f = s.peoples[id]
+   if f.get("arrives") != null: continue
+   var look = maxi(0, look_of(sim, f))
+   # A look can be lent to a people of quite another country, so the land has to be right as well.
+   if not f.get("cities", []).any(func(c): return c.at is Array and homes.any(func(h): return degrees(h, c.at) < 4.5)): continue
+   if f.get("look", "") == k or f.get("name", "") == row[0] or sim.RULERS[look][0] == row[0] and host == "": host = id
+   if f.get("look", "") == k: break
+  out.append({"key": k, "year": HOUR[k], "host": host})
+ out.sort_custom(func(a, b): return a.year < b.year)
+ return out
+
+static func degrees(a, b):
+ var at = func(h): return Vector3(cos(deg_to_rad(h[0])) * sin(deg_to_rad(h[1])), sin(deg_to_rad(h[0])), cos(deg_to_rad(h[0])) * cos(deg_to_rad(h[1])))
+ return rad_to_deg(at.call(a).angle_to(at.call(b)))
+
+## Turns a sandbox over to whoever was picked: the id of a people on its map, or "later:" and the key of a ruler to come.
+const WAIT = 60       # the most turns a player looks on before their own ruler's hour
+const LATER = 12      # how many others may still enter on their own
+static func cast(sim, s, who):
+ var later = coming(sim, s)
+ var mine = null
+ s.heirs = []
+ if s.peoples.has(who): s.you = who
+ for r in later: if "later:" + r.key == who: mine = r
+ if mine:
+  # Whoever waits for centuries sees them pass in long strides, and gets the calendar of the scenario back on arrival.
+  s.pace = step(s)
+  s.step = maxi(step(s), ceili((mine.year * 12 - months(s.start)) / float(WAIT)))
+ var n = 0
+ for r in later:
+  if turn_of(s, {"year": r.year}) > (turn_of(s, {"year": mine.year}) if mine else 400): continue
+  if r.host:
+   if r != mine: s.heirs.append({"key": r.key, "year": r.year, "id": r.host})
+   continue
+  if r != mine and n >= LATER: continue
+  n += 1
+  var k = 0
+  for j in sim.RULERS.size(): if sim.RULERS[j][6] == r.key: k = j
+  var age = age_of(r.year)
+  s.peoples["late_" + r.key] = {"look": r.key, "name": sim.RULERS[k][0], "ruler": sim.RULERS[k][1], "capital": sim.RULERS[k][2], "arrives": {"year": r.year}, "late": true, "at": sim.HOMELANDS[k], "cities": [], "age": age, "gold": 40 * age,
+   "units": [{"unit": sim.RULERS[k][4] if sim.UNITS.has(sim.RULERS[k][4]) else "Spearmen", "count": 3}, {"unit": "Settler", "count": 2}, {"unit": "Merchant"}]}
+ if mine == null: return
+ if mine.host:
+  s.you = mine.host
+  s.await = {"key": mine.key, "turn": turn_of(s, {"year": mine.year})}
+ else: s.you = "late_" + mine.key
+
+## A ruler takes over the people that history gave them.
+static func succeed(sim, id, key):
+ var row = sim.RULERS.filter(func(r): return r[6] == key)[0]
+ var f = sim.options.scenario.peoples[id]
+ var was = sim.CIVS[sim.players[sim.options.scenario.ids[id]].civ][1]
+ f.ruler = row[1]
+ f.face = key
+ var before = f.get("name", row[0])
+ f.name = row[0]
+ rename(sim)
+ if was != row[1]: for o in sim.players: if not o.has("dormant"): sim.log_event(o.id, "%s now leads %s" % [row[1], row[0] if before == row[0] else "%s, which was %s" % [row[0], before]])
+
+## A later people starts on its right spot or another it truly held. The player's own finds the nearest open country when
+## all of them are taken; any other then never comes.
+static func berth(sim, f, row):
+ var k = sim.root(f.civ)
+ for h in [sim.HOMELANDS[k]] + sim.Planet.Earth.SECOND.get(sim.RULERS[k][6], []):
+  var i = ground(sim, h, f.id, 1, APART)
+  if i >= 0 and sim.world.tiles[i].owner < 0: return i
+ if f.id >= maxi(1, sim.humans): return -1
+ for reach in [6, 14, 40]:
+  var low = INF
+  var best = -1
+  for i in sim.world.rings(spot(sim, row.at), reach):
+   var t = sim.world.tiles[i]
+   if t.water or t.owner >= 0 or sim.world.waterway(i) or sim.world.hallowed(i) or t.kind in ["Mountains", "Volcano"] or t.bio in ["Ice", "Sea ice"] or sim.crowded(i): continue
+   var d = sim.world.near(i, spot(sim, row.at))
+   if d < low:
+    low = d
+    best = i
+  if best >= 0: return best
+ return -1
+
+## The world keeps learning while a player looks on, so that nobody arrives among peoples who stood still for centuries.
+static func keep_up(sim):
+ var s = sim.options.scenario
+ var due = age_of(date_at(s, sim.turn).year)
+ for f in sim.players:
+  if f.has("dormant") or not sim.towns(f.id): continue
+  if not f.has("lag"): f.lag = maxi(0, age_of(int(s.start.year)) - f.age)
+  var n = 0
+  for k in sim.lore.order:
+   if n >= 4: break
+   if k in f.tech or sim.lore.nodes[k].age >= due - f.lag: continue
+   f.tech.append(k)
+   n += 1
+  f.age = maxi(f.age, mini(due - f.lag, sim.lore.age_of(sim, f)))
+
+## After every round of a sandbox: heirs come to their thrones, and the player's own hour strikes.
+static func hours(sim):
+ var s = sim.options.scenario
+ for h in s.get("heirs", []).duplicate():
+  if sim.turn < turn_of(s, {"year": h.year}): continue
+  s.heirs.erase(h)
+  if sim.towns(s.ids[h.id]): succeed(sim, h.id, h.key)
+ if s.has("pace"): keep_up(sim)
+ if s.has("await") and sim.turn >= s.await.turn:
+  succeed(sim, s.you, s.await.key)
+  s.erase("await")
+  sim.options.observe = false
+  sim.humans = 1
+  take_up(sim)
+ elif s.has("pace") and not s.has("await") and not sim.players[0].has("dormant"): take_up(sim)
+
+## The calendar goes back to its own stride, from the day the player takes over.
+static func take_up(sim):
+ var s = sim.options.scenario
+ var today = months(date_at(s, sim.turn))
+ s.step = s.pace
+ s.erase("pace")
+ var from = today - (sim.turn - 1) * step(s)
+ s.start = {"year": floori(from / 12.0), "month": posmod(from, 12) + 1}
+ for id in s.ids:
+  var f = sim.players[s.ids[id]]
+  if f.has("dormant") and s.peoples[id].get("arrives") != null: f.dormant = turn_of(s, s.peoples[id].arrives)
+
 ## What sim.setup needs to raise the world of a scenario: [seed, first seat, humans, pace, options].
-static func terms(s, mode, sim, difficulty = 1):
+static func terms(s, mode, sim, difficulty = 1, who = ""):
  s = s.duplicate(true)
+ if mode == "sandbox": cast(sim, s, who)
  s.mode = mode
  s.met = {}
  s.done = {}
@@ -249,8 +392,8 @@ static func terms(s, mode, sim, difficulty = 1):
  for k in ["freq", "depth", "seed"]: if map.has(k): map[k] = int(map[k])
  if not map.has("freq") and not map.has("depth"): map.depth = 5
  # A drawn map holds its own natural wonders.
- if not map.has("paint"): map.wonders = range(sim.Planet.NATURALS.size()) if map.get("wonders", true) else []
- var over = {"scenario": s, "civs": ids.map(func(id): return worn[id]), "characters": ids.map(func(id): return s.peoples[id].get("character", "Historic")), "hues": hue, "difficulty": difficulty, "map": map, "minors": 0, "turn_limit": int(s.get("limit", 0)), "years": 480, "disasters": int(s.get("disasters", 1)), "aliens": true, "true_time": false, "corsairs": 1}
+ if not map.has("paint"): map.wonders = range(sim.Planet.NATURALS.size()).filter(func(k): return not map.get("omit", []).any(func(o): return int(o) == k)) if map.get("wonders", true) else []
+ var over = {"observe": s.has("await"), "scenario": s, "civs": ids.map(func(id): return worn[id]), "characters": ids.map(func(id): return s.peoples[id].get("character", "Historic")), "hues": hue, "difficulty": difficulty, "map": map, "minors": 0, "turn_limit": int(s.get("limit", 0)), "years": 480, "disasters": int(s.get("disasters", 1)), "aliens": true, "true_time": false, "corsairs": 1}
  if mode == "story": over.victories = []
  return [int(map.get("seed", 1775)), over.civs[0], 1, 1, over]
 static func seat_place(f):
@@ -319,7 +462,12 @@ static func found(sim, s, ids):
   # A town put on its tile by hand stays there.
   var i = spot(sim, at) if r[2].get("fixed", false) else -1
   if i >= 0 and (sim.world.waterway(i) or sim.world.hallowed(i) or sim.world.tiles[i].kind in ["Mountains", "Volcano"] or sim.city_at(i) or sim.post_at(i)): i = -1
-  if i < 0: i = ground(sim, at, who)
+  if i < 0:
+   # Three tiles apart is the rule. Two will do where the next free ground lies much farther from its true place.
+   i = ground(sim, at, who)
+   var near = ground(sim, at, who, 4, 2)
+   var off = func(j): return 99.0 if j < 0 else sim.world.tiles[j].p.angle_to(sim.world.tiles[spot(sim, at)].p) / sim.world.spacing
+   if near >= 0 and off.call(near) + (0.8 if r[3] else 1.4) < off.call(i): i = near
   if i < 0 and r[3]: i = ground(sim, at, who, 5, 2)
   if i < 0 and r[3]: i = ground(sim, at, who, 9, 2)
   s.moved[r[2].get("name", "")] = -1.0 if i < 0 else snappedf(sim.world.tiles[i].p.angle_to(sim.world.from_latlon(at[0], at[1])) / sim.world.spacing, 0.1) if at is Array else 0.0
@@ -822,6 +970,16 @@ static func perform(sim, a):
 static func arrive(sim, f):
  var row = null
  for id in sim.options.scenario.ids: if id_of(sim, id) == f.id: row = sim.options.scenario.peoples[id]
+ if row.get("late", false):
+  var i = berth(sim, f, row)
+  if i < 0:
+   f.dormant = NEVER
+   return
+  var g = sim.world.latlon(sim.world.tiles[i].p)
+  var name = row.capital if town(sim, row.capital) == null else sim.CIVS[f.civ][0]
+  row.cities = [{"name": name, "at": [g[0], g[1]], "pop": 5, "land": 2}]
+  row.capital = name
+  for u in row.units: u.at = name
  f.erase("dormant")
  for c in row.get("cities", []): if town(sim, c.name) == null: city(sim, f, c)
  sim.claim_land()
@@ -933,7 +1091,8 @@ static func play_round(sim):
  var s = sim.options.scenario
  if not s.has("fought"): s.fought = {}
  for a in s.ids: for b in s.ids: if int(s.ids[b]) in sim.players[s.ids[a]].war: s.fought["%s %s" % [a, b]] = true
- if s.mode != "story" or sim.winner >= 0: return
+ if s.mode != "story": return hours(sim)
+ if sim.winner >= 0: return
  var changed = false
  for pass_ in 4:
   var again = false

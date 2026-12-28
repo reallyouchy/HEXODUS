@@ -201,7 +201,7 @@ fra Napoleon|France|Napoleon III|10|2400|16|6|gov=Autocracy;faith=Christianity;l
 gbr Elizabeth|Great Britain|Victoria|10|3600|10|10|gov=Democracy;faith=Christianity;land=2 : London 40@51.5/-0.1, Manchester 20@54.0/-1.8, Dublin 12@53.4/-7.0
 spa Isabella|Spain|Isabella II|10|900|9|3|gov=Autocracy;faith=Christianity;land=3 : Madrid 16@40.6/-3.6, Seville 11@37.4/-6.0, Barcelona 13@41.6/2.0
 por JohnII|Portugal|The king at Lisbon|10|600|4|3|gov=Autocracy;faith=Christianity;land=2 : Lisbon 14@39.6/-8.8
-ita Julius|Italy|Victor Emmanuel|10|900|11|3|gov=Autocracy;faith=Christianity;land=2 : Turin 12@45.2/8.4, Florence 11@43.0/12.0, Naples 16@40.9/14.8, Palermo 11@38.0/13.6
+ita Julius|Italy|Victor Emmanuel|10|900|11|3|gov=Autocracy;faith=Christianity;land=2 : Turin 12@45.4/8.8, Florence 11@43.0/12.0, Naples 16@40.9/14.8, Palermo 11@38.0/13.6
 pru Frederick|Prussia|Wilhelm|10|1500|16|1|gov=Autocracy;faith=Christianity;land=3 : Berlin 18@52.6/13.0, Cologne 13@51.0/7.4, Koenigsberg 9@54.8/21.0
 rus Catherine|Russia|Alexander II|10|1500|18|3|gov=Autocracy;faith=Christianity;land=3 : Saint Petersburg 22@59.9/30.5, Moscow 20@55.8/37.8, Kiev 12@50.4/30.5, Warsaw 13@52.2/21.0, Odessa 11@46.6/31.0, Riga 10@57.0/24.6, Kazan 10@55.8/48.8, Astrakhan 8@46.6/47.8, Tiflis 9@41.7/44.8, Arkhangelsk 6@64.2/41.0, Helsinki 7@60.6/24.0, Orenburg 7@51.8/55.2
 den Cnut|Denmark|The king at Copenhagen|10|500|5|3|gov=Autocracy;faith=Christianity;land=2 : Copenhagen 12@55.6/12.2
@@ -330,11 +330,11 @@ car Dido|Carthage|The judges|5|700|7|6|gov=Oligarchy;land=2 : Carthage 9@36.8/10
 cyr Pericles|Cyrene|The Battiads|5|360|5|1|land=2 : Cyrene 6@32.6/21.8
 num Mansur|Numidians|The horse king|5|180|8|0|land=3 : Cirta 5@36.2/6.4
 mau Tomyris|Mauri|The king of the west|5|120|6|0|land=3 : Volubilis 4@34.0/-5.4
-with Lepcis=Tyre 32.6 14.2, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Icosium=Algiers 36.4 2.4, Gaetuli=Algiers 32.6 2.6 land 2, Mogador=Tyre 31.0 -9.0, Tuareg forebears=Kish 23.0 6.0 land 2, Draa engravers=Argos 28.6 -8.6 land 2, Pharusii=Argos 21.4 -11.6 land 2, Tibesti herders=Kish 20.6 18.0 land 2, Taghaza salt=Timbuktu 23.0 -3.6 land 2, Fezzan=Petra 26.4 13.0
+with Lepcis=Tyre 32.6 14.2, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Gaetuli=Algiers 32.6 2.6 land 2, Mogador=Tyre 31.0 -9.0, Tuareg forebears=Kish 23.0 6.0 land 2, Draa engravers=Argos 28.6 -8.6 land 2, Pharusii=Argos 21.4 -11.6 land 2, Tibesti herders=Kish 20.6 18.0 land 2, Taghaza salt=Timbuktu 23.0 -3.6 land 2, Fezzan=Petra 26.4 13.0
 
 block mg_late         # 146 BCE to 640 CE
 ber Mansur|Mauri|The king of the Moors|5|180|7|0|land=3 : Altava 5@34.8/-1.6, Volubilis 5@34.0/-5.6
-with Lepcis=Tyre 32.6 14.2, Cyrene=Argos 32.6 21.8, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Icosium=Algiers 36.4 2.4, Gaetuli=Algiers 32.6 3.6 land 2, Tuareg forebears=Kish 23.0 6.0 land 2, Draa=Argos 29.6 -8.4 land 2, Sanhaja=Argos 21.4 -11.6 land 2, Tibesti herders=Kish 20.6 18.0 land 2, Taghaza salt=Timbuktu 23.0 -3.6 land 2, Philae=Petra 24.4 32.8, Fezzan=Petra 26.4 13.0, Tingis=Santiago 35.6 -5.8
+with Lepcis=Tyre 32.6 14.2, Cyrene=Argos 32.6 21.8, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Gaetuli=Algiers 32.6 3.6 land 2, Tuareg forebears=Kish 23.0 6.0 land 2, Draa=Argos 29.6 -8.4 land 2, Sanhaja=Argos 21.4 -11.6 land 2, Tibesti herders=Kish 20.6 18.0 land 2, Taghaza salt=Timbuktu 23.0 -3.6 land 2, Philae=Petra 24.4 32.8, Fezzan=Petra 26.4 13.0, Tingis=Santiago 35.6 -5.8
 
 block mg_islam        # 700 to 1070 CE
 egy Saladin|Egypt|The emir of Fustat|6|800|8|1|gov=Autocracy;faith=Islam;land=3 : Fustat 12@30.0/31.2, Aswan 5@24.6/32.8

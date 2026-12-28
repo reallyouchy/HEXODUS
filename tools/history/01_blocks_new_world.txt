@@ -10,7 +10,7 @@ with Independence people=Reykjavik 68.5 -51.0, Keatley=Novgorod 60.0 -112.0, Ale
 block am_olmec        # about 1300 to 500 BCE
 olm Moctezuma|Olmecs|The lord of San Lorenzo|4|90|5|0|gov=Autocracy;tech=-Horseriding,-Bronze;land=3 : San Lorenzo 8@17.6/-94.8, Chalcatzingo 4@18.8/-98.6
 chv Pachacuti|Chavin|The oracle of Chavin|4|80|3|0|tech=-Horseriding;land=3 : Chavin de Huantar 6@-9.6/-77.2, Sechin 4@-7.0/-79.4
-myo Pakal|Maya|The lords of Nakbe|3|50|3|0|tech=-Copper;land=2 : Nakbe 5@17.7/-89.8
+myo Pakal|Maya|The lords of Nakbe|3|50|3|0|land=2 : Nakbe 5@17.7/-89.8
 with Poverty Point=Cahokia 32.6 -91.4 land 2, San Jose Mogote=Tiwanaku 16.6 -96.8, Machalilla=Panama -1.5 -80.4, Paracas=Petra -14.0 -75.8, Chiripa=La Paz -16.4 -68.6, Marajo potters=Benin City -1.5 -50.5, Sambaqui=Doha -27.8 -49.2, Upper Xingu=Dodona -12.5 -53.5
 with Adena=Armagh 39.4 -82.8, Old Copper people=Hattusa 46.8 -88.5, San Pedro farmers=Petra 32.0 -110.5, Channel Islanders=Apia 34.8 -119.6, Salmon people=Riga 50.5 -122.0, Red Paint people=Reykjavik 45.0 -68.8, High Plains hunters=Argos 42.5 -104.0, Pampas hunters=Kish -34.5 -62.0, Cueva Fell=Rapa Nui -46.0 -71.0
 with Orinoco farmers=Kuala Lumpur 7.2 -65.0, Saqqaq=Reykjavik 68.5 -51.0, Norton people=Nan Madol 62.5 -159.0, Barren Grounds hunters=Novgorod 60.0 -112.0, Central Amazon=Caral -3.2 -60.5
@@ -66,7 +66,7 @@ block oc_old          # Australia and the islands before 900 CE
 with Arnhem Land=Apia -12.8 133.5, Brewarrina=Kish -30.0 147.0, Murujuga=Rapa Nui -21.0 117.5, Swan River people=Doha -31.8 116.8, Budj Bim=Caral -37.8 142.2, Western Desert people=Petra -25.0 131.0, Torres peoples=Nan Madol -16.5 143.5, Palawa=Reykjavik -42.0 146.8, Kuk=Tiwanaku -5.8 144.2 land 2, Huon peoples=Benin City -8.8 147.4
 
 block lapita          # the first sailors into the Pacific, from about 1200 BCE
-lap Kupe|Lapita|The canoe captains|3|40|2|3|land=2 : Kilu 4@-6.4/155.0, Teouma 3@-17.7/168.4, Nukuleka 3@-17.8/178.2
+lap Kupe|Lapita|The canoe captains|3|40|2|3|land=2 : Nenumbo 4@-9.0/159.0, Teouma 3@-15.8/166.6, Nukuleka 3@-17.5/177.3
 
 block oc_poly         # Polynesia at its height, from about 1000
 ton Kupe|Tonga|The Tu'i Tonga|5|140|4|4|tech=-Iron,-Horseriding;land=2 : Mu'a 6@-18.0/178.0
@@ -76,3 +76,9 @@ with Rapa Nui, Nan Madol, Taputapuatea=Dodona -16.7 -151.0, Kanak=Malacca -21.4 
 
 block oc_maori        # Aotearoa peopled, from about 1300
 nz Shaka|Maori|The chiefs of the great canoes|5|60|4|3|tech=-Iron,-Horseriding;face=Kupe;land=2 : Hokianga 4@-37.0/175.1, Kaikoura 3@-42.3/173.7
+
+block am_wild         # the wide country of both Americas before the caravels, where nobody built towns
+with Shield hunters=Riga 51.7 -90.0 land 3, Innu forebears=Vilnius 52.3 -66.0 land 3, Keewatin hunters=Lhasa 60.6 -97.7 land 3, Parkland hunters=Kish 51.6 -101.0 land 3, Yukon hunters=Novgorod 62.4 -131.2 land 3, Sambaqui builders=Rapa Nui -20.6 -42.4 land 3, Caatinga hunters=Argos -8.6 -41.0 land 3, Chaco hunters=Kish -21.2 -60.0 land 3, Cerrado hunters=Dodona -15.0 -47.0 land 3, Putumayo fishers=Caral 0.0 -70.2 land 3, Guiana foragers=Kuala Lumpur 2.4 -55.2 land 3, Mato Grosso foragers=Tiwanaku -13.4 -57.2 land 3, Lake Huron fishers=Reykjavik 46.0 -80.0 land 2, Ozark hunters=Cahokia 36.6 -92.6 land 2, Piedmont hunters=Durban 36.4 -79.6 land 2, Pampas hunters=Petra -34.6 -61.0 land 3, Patagonians=Nan Madol -45.6 -69.0 land 3
+
+block af_south        # the high plains of the south after the farmers came
+with Basotho=Kathmandu -29.7 26.8 land 2, Tswana=Dodona -25.4 26.0 land 2, Makua of the interior=Malacca -13.6 36.3 land 2
