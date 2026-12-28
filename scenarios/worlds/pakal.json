@@ -398,6 +398,196 @@
     "-Horseriding"
    ]
   },
+  "gog": {
+   "look": "Sejong",
+   "name": "Goguryeo",
+   "ruler": "The great king",
+   "age": 6,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Pyongyang",
+     "at": [
+      39.13,
+      125.77
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Pyongyang",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pyongyang",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Archers",
+     "at": "Pyongyang"
+    }
+   ],
+   "capital": "Pyongyang",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "sil": {
+   "look": "Sejong",
+   "name": "Silla",
+   "ruler": "The king of Silla",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Gyeongju",
+     "at": [
+      35.84,
+      128.33
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Gyeongju",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Knights",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "War galley",
+     "at": "Gyeongju"
+    }
+   ],
+   "capital": "Gyeongju",
+   "government": "Autocracy",
+   "face": "Tamar",
+   "land": 2
+  },
+  "bya": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "The basileus",
+   "age": 6,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 16,
+     "fixed": true
+    },
+    {
+     "name": "Thessalonica",
+     "at": [
+      40.35,
+      22.99
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      38.26,
+      27.82
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Trebizond",
+     "at": [
+      40.37,
+      39.06
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Knights",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Knights",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Ephesus",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Archers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Archers",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "War galley",
+     "at": "Constantinople",
+     "count": 5
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
   "fra": {
    "look": "Charlemagne",
    "name": "Franks",
@@ -935,126 +1125,6 @@
    },
    "land": 3
   },
-  "him": {
-   "look": "Harun",
-   "name": "Himyar",
-   "ruler": "The king of Himyar",
-   "age": 6,
-   "gold": 500,
-   "cities": [
-    {
-     "name": "Zafar",
-     "at": [
-      14.79,
-      44.03
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Ghulam",
-     "at": "Zafar",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Zafar",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Zafar"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Zafar"
-    },
-    {
-     "unit": "War galley",
-     "at": "Zafar"
-    }
-   ],
-   "capital": "Zafar",
-   "government": "Autocracy",
-   "land": 3
-  },
-  "hep": {
-   "look": "Akbar",
-   "name": "Hephthalites",
-   "ruler": "The yabghu",
-   "age": 6,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Balkh",
-     "at": [
-      35.82,
-      66.8
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Kabul",
-     "at": [
-      33.69,
-      70.79
-     ],
-     "pop": 5,
-     "fixed": true
-    },
-    {
-     "name": "Kunduz",
-     "at": [
-      37.31,
-      70.9
-     ],
-     "pop": 4,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Mansabdar",
-     "at": "Balkh",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Kabul"
-    },
-    {
-     "unit": "Knights",
-     "at": "Kabul"
-    },
-    {
-     "unit": "Mansabdar",
-     "at": "Kunduz",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Balkh"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Balkh"
-    },
-    {
-     "unit": "Archers",
-     "at": "Kabul"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Kabul"
-    }
-   ],
-   "capital": "Balkh",
-   "government": "Autocracy",
-   "land": 3
-  },
   "arm": {
    "look": "Tamar",
    "name": "Armenia",
@@ -1222,8 +1292,8 @@
     {
      "name": "Soba",
      "at": [
-      15.15,
-      33.98
+      15.13,
+      31.53
      ],
      "pop": 6,
      "fixed": true
@@ -1297,6 +1367,55 @@
     }
    ],
    "capital": "Njimi",
+   "land": 3
+  },
+  "axu": {
+   "look": "Ezana",
+   "name": "Aksum",
+   "ruler": "The king of kings of Aksum",
+   "age": 6,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Aksum",
+     "at": [
+      14.44,
+      37.52
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sarawit",
+     "at": "Aksum",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Aksum",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Aksum"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Aksum"
+    },
+    {
+     "unit": "War galley",
+     "at": "Aksum",
+     "count": 2
+    }
+   ],
+   "capital": "Aksum",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
    "land": 3
   },
   "tan": {
@@ -1557,95 +1676,6 @@
    "government": "Autocracy",
    "land": 3
   },
-  "sil": {
-   "look": "Sejong",
-   "name": "Silla",
-   "ruler": "The king of Silla",
-   "age": 6,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Gyeongju",
-     "at": [
-      35.84,
-      128.33
-     ],
-     "pop": 9,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Hwacha",
-     "at": "Gyeongju",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Gyeongju",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Gyeongju"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Gyeongju"
-    },
-    {
-     "unit": "War galley",
-     "at": "Gyeongju"
-    }
-   ],
-   "capital": "Gyeongju",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Buddhism"
-   },
-   "land": 2
-  },
-  "bal": {
-   "look": "Timur",
-   "name": "Balhae",
-   "ruler": "The king of Balhae",
-   "age": 6,
-   "gold": 200,
-   "cities": [
-    {
-     "name": "Sanggyeong",
-     "at": [
-      43.67,
-      129.97
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Qauchin",
-     "at": "Sanggyeong",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Sanggyeong",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Sanggyeong"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Sanggyeong"
-    }
-   ],
-   "capital": "Sanggyeong",
-   "government": "Autocracy",
-   "land": 3
-  },
   "jap": {
    "look": "Nobunaga",
    "name": "Japan",
@@ -1748,63 +1778,6 @@
    "faith": {
     "name": "Buddhism"
    },
-   "land": 3
-  },
-  "khz": {
-   "look": "Tomyris",
-   "name": "Khazars",
-   "ruler": "The khagan and the bek",
-   "age": 6,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Atil",
-     "at": [
-      45.66,
-      46.75
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Sarkel",
-     "at": [
-      48.47,
-      41.49
-     ],
-     "pop": 4,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Horse Archer",
-     "at": "Atil",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Atil"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Knights",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Archers",
-     "at": "Sarkel"
-    }
-   ],
-   "capital": "Atil",
-   "government": "Autocracy",
    "land": 3
   },
   "wtu": {
@@ -2689,6 +2662,83 @@
    "pop": 9
   },
   {
+   "name": "Zafar",
+   "look": "Timbuktu",
+   "at": [
+    14.79,
+    44.03
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Balkh",
+   "look": "Maragheh",
+   "at": [
+    35.82,
+    66.8
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Kabul",
+   "look": "Kathmandu",
+   "at": [
+    33.69,
+    70.79
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Kunduz",
+   "look": "Bukhara",
+   "at": [
+    37.36,
+    72.65
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Sanggyeong",
+   "look": "Maragheh",
+   "at": [
+    43.67,
+    129.97
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Atil",
+   "look": "Tyre",
+   "at": [
+    45.66,
+    46.75
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Sarkel",
+   "look": "Geneva",
+   "at": [
+    48.47,
+    41.49
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
    "name": "Tara",
    "look": "Armagh",
    "at": [
@@ -2945,8 +2995,8 @@
    "name": "Serbs",
    "look": "Ragusa",
    "at": [
-    43.41,
-    22.53
+    44.04,
+    20.8
    ],
    "fixed": true,
    "land": 1,
@@ -2956,19 +3006,8 @@
    "name": "Croats",
    "look": "Ragusa",
    "at": [
-    45.24,
-    17.29
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 4
-  },
-  {
-   "name": "Lazica",
-   "look": "Kathmandu",
-   "at": [
-    40.37,
-    39.06
+    45.8,
+    15.52
    ],
    "fixed": true,
    "land": 1,
@@ -3132,8 +3171,8 @@
    "name": "Khwarazm",
    "look": "Kish",
    "at": [
-    42.85,
-    60.83
+    41.21,
+    58.42
    ],
    "land": 2,
    "fixed": true,

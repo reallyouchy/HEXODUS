@@ -205,6 +205,7 @@ chl Gajah|Cholas|Karikala|5|200|5|2|gov=Autocracy;faith=Hinduism;land=2 : Uraiyu
 with Mathura=Dodona 27.6 77.6 land 2, Kalinga=Benin City 20.6 85.4 land 2, Pandya=Mogadishu 9.4 78.0, Muziris=Singapore 11.4 76.0, Bharuch=Malacca 21.6 73.0, Saka of Sindh=Petra 25.6 68.4 land 2, Tamralipti=Kuala Lumpur 22.4 88.0 land 2, Pundra=Kathmandu 26.4 89.6 land 2, Anuradhapura=Nan Madol 8.0 80.6
 
 block in_gupta        # 300 to 500 CE
+gup Samudragupta|Gupta|Kumaragupta|6|700|11|0|gov=Autocracy;faith=Hinduism;land=3 : Pataliputra 13@25.4/85.2, Ayodhya 8@26.8/82.2, Mathura 6@27.6/77.6
 vak Akbar|Vakatakas|The Vakataka king|6|260|7|0|gov=Autocracy;faith=Hinduism;land=3 : Nandivardhana 7@21.2/79.1, Pratishthana 6@19.4/75.4
 pal Rajaraja|Pallavas|The king of Kanchi|6|240|6|2|gov=Autocracy;faith=Hinduism;land=3 : Kanchipuram 7@12.8/79.6
 with Western Satraps=Petra 23.0 72.6 land 2, Kidarites=Palmyra 33.7 72.8 land 2, Kalinga=Benin City 20.4 85.6 land 2, Kadamba=Hattusa 14.8 75.0 land 2, Pandya=Mogadishu 9.6 78.0, Kamarupa=Kathmandu 26.2 91.4 land 2, Samatata=Kuala Lumpur 23.0 89.4 land 2, Sindh=Kish 26.0 68.4 land 2, Anuradhapura=Nan Madol 8.0 80.6

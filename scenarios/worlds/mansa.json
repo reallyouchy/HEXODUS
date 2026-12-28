@@ -290,8 +290,8 @@
     {
      "name": "Damascus",
      "at": [
-      32.87,
-      35.4
+      33.58,
+      36.96
      ],
      "pop": 11,
      "fixed": true
@@ -299,8 +299,8 @@
     {
      "name": "Aleppo",
      "at": [
-      35.11,
-      37.07
+      36.64,
+      37.17
      ],
      "pop": 8,
      "fixed": true
@@ -585,6 +585,93 @@
    "opinion": {
     "mr": -30
    }
+  },
+  "byc": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "The Palaiologos",
+   "age": 8,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Constantinople"
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 1
+  },
+  "otm": {
+   "look": "Suleyman",
+   "name": "Ottomans",
+   "ruler": "The bey at Bursa",
+   "age": 7,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Bursa",
+     "at": [
+      37.53,
+      29.39
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Janissary",
+     "at": "Bursa",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Bursa",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Bursa"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Bursa"
+    }
+   ],
+   "capital": "Bursa",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 1
   },
   "eng": {
    "look": "Elizabeth",
@@ -1636,103 +1723,6 @@
     "name": "Islam"
    },
    "land": 3
-  },
-  "rum": {
-   "look": "Suleyman",
-   "name": "Anatolian beyliks",
-   "ruler": "The bey at Konya",
-   "age": 7,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Konya",
-     "at": [
-      38.29,
-      34.07
-     ],
-     "pop": 8,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Janissary",
-     "at": "Konya",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Konya",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Konya"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Konya"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Konya"
-    }
-   ],
-   "capital": "Konya",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "land": 3
-  },
-  "byz": {
-   "look": "Justinian",
-   "name": "Byzantium",
-   "ruler": "The Palaiologos",
-   "age": 7,
-   "gold": 500,
-   "cities": [
-    {
-     "name": "Constantinople",
-     "at": [
-      41.4,
-      30.83
-     ],
-     "pop": 11,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Bucellarii",
-     "at": "Constantinople",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Constantinople",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Constantinople"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Constantinople"
-    },
-    {
-     "unit": "Carrack",
-     "at": "Constantinople",
-     "count": 2
-    }
-   ],
-   "capital": "Constantinople",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "land": 2
   },
   "geo": {
    "look": "Tamar",
@@ -2886,69 +2876,6 @@
    },
    "land": 3
   },
-  "bng": {
-   "look": "Ashoka",
-   "name": "Bengal",
-   "ruler": "The sultan of Lakhnauti",
-   "age": 7,
-   "gold": 460,
-   "cities": [
-    {
-     "name": "Lakhnauti",
-     "at": [
-      26.07,
-      88.3
-     ],
-     "pop": 9,
-     "fixed": true
-    },
-    {
-     "name": "Sonargaon",
-     "at": [
-      22.21,
-      89.18
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "War elephant",
-     "at": "Lakhnauti",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Lakhnauti"
-    },
-    {
-     "unit": "Knights",
-     "at": "Sonargaon"
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Sonargaon"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Sonargaon"
-    },
-    {
-     "unit": "Carrack",
-     "at": "Lakhnauti"
-    }
-   ],
-   "capital": "Lakhnauti",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "opinion": {
-    "del": -20
-   },
-   "land": 3
-  },
   "maj": {
    "look": "Gajah",
    "name": "Majapahit",
@@ -3950,6 +3877,28 @@
    "fixed": true,
    "land": 1,
    "pop": 9
+  },
+  {
+   "name": "Lakhnauti",
+   "look": "Lhasa",
+   "at": [
+    26.07,
+    88.3
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Sonargaon",
+   "look": "Bukhara",
+   "at": [
+    22.21,
+    89.18
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Sardinia",

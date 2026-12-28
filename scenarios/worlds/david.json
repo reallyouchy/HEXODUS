@@ -366,26 +366,18 @@
     {
      "name": "Assur",
      "at": [
-      33.18,
-      43.08
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Nineveh",
-     "at": [
       35.57,
       41.84
      ],
-     "pop": 5,
+     "pop": 6,
      "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Kasir guard",
-     "at": "Assur"
+     "at": "Assur",
+     "count": 2
     },
     {
      "unit": "Swordsmen",
@@ -393,14 +385,86 @@
     },
     {
      "unit": "Horsemen",
-     "at": "Nineveh"
-    },
-    {
-     "unit": "Kasir guard",
-     "at": "Nineveh"
+     "at": "Assur"
     }
    ],
    "capital": "Assur"
+  },
+  "bab": {
+   "look": "Nebuchadnezzar",
+   "name": "Babylon",
+   "ruler": "The king of Babylon",
+   "age": 4,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Babylon",
+     "at": [
+      32.28,
+      44.5
+     ],
+     "pop": 9,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Kasir guard",
+     "at": "Babylon",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Babylon",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Babylon",
+     "count": 2
+    }
+   ],
+   "capital": "Babylon",
+   "government": "Autocracy",
+   "land": 2
+  },
+  "ela": {
+   "look": "Cyrus",
+   "name": "Elam",
+   "ruler": "The king of Susa and Anshan",
+   "age": 4,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Susa",
+     "at": [
+      30.99,
+      48.93
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Susa",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Susa",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Susa",
+     "count": 2
+    }
+   ],
+   "capital": "Susa",
+   "government": "Autocracy",
+   "land": 2
   },
   "etr": {
    "look": "Julius",
@@ -803,8 +867,8 @@
     {
      "name": "Parsa",
      "at": [
-      30.54,
-      51.96
+      30.99,
+      53.65
      ],
      "pop": 4,
      "fixed": true

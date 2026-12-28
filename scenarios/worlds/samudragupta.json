@@ -758,6 +758,51 @@
     "gu": -20
    }
   },
+  "gog": {
+   "look": "Sejong",
+   "name": "Goguryeo",
+   "ruler": "The great king",
+   "age": 6,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Pyongyang",
+     "at": [
+      39.13,
+      125.77
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Pyongyang",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pyongyang",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Archers",
+     "at": "Pyongyang"
+    }
+   ],
+   "capital": "Pyongyang",
+   "government": "Autocracy",
+   "land": 3
+  },
   "fra": {
    "look": "Charlemagne",
    "name": "Franks",
@@ -1283,47 +1328,6 @@
    "faith": {
     "name": "Buddhism"
    },
-   "land": 3
-  },
-  "gog": {
-   "look": "Sejong",
-   "name": "Goguryeo",
-   "ruler": "Micheon",
-   "age": 6,
-   "gold": 200,
-   "cities": [
-    {
-     "name": "Pyongyang",
-     "at": [
-      39.13,
-      125.77
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Hwacha",
-     "at": "Pyongyang",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Pyongyang",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Pyongyang"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Pyongyang"
-    }
-   ],
-   "capital": "Pyongyang",
-   "government": "Autocracy",
    "land": 3
   },
   "yam": {

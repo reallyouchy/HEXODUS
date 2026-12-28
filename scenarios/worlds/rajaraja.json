@@ -639,6 +639,642 @@
     "name": "Buddhism"
    }
   },
+  "bya": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "The basileus",
+   "age": 6,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 16,
+     "fixed": true
+    },
+    {
+     "name": "Thessalonica",
+     "at": [
+      40.35,
+      22.99
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      38.26,
+      27.82
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Trebizond",
+     "at": [
+      40.37,
+      39.06
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Knights",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Knights",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Ephesus",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Archers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Archers",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "War galley",
+     "at": "Constantinople",
+     "count": 5
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "cor": {
+   "look": "Mansur",
+   "name": "Cordoba",
+   "ruler": "The caliph",
+   "age": 6,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Cordoba",
+     "at": [
+      38.09,
+      -3.95
+     ],
+     "pop": 14,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Cordoba",
+     "count": 4
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Cordoba",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Cordoba"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Cordoba",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Cordoba"
+    },
+    {
+     "unit": "War galley",
+     "at": "Cordoba",
+     "count": 3
+    }
+   ],
+   "capital": "Cordoba",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "fra": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "The king at Laon",
+   "age": 6,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      48.11,
+      3.49
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Bordeaux",
+     "at": [
+      44.76,
+      0.0
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Old Guard",
+     "at": "Paris"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Paris",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Bordeaux"
+    },
+    {
+     "unit": "Old Guard",
+     "at": "Bordeaux",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Paris"
+    },
+    {
+     "unit": "Archers",
+     "at": "Bordeaux"
+    },
+    {
+     "unit": "War galley",
+     "at": "Paris"
+    }
+   ],
+   "capital": "Paris",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "hre": {
+   "look": "Otto",
+   "name": "Holy Roman Empire",
+   "ruler": "The king of the Germans",
+   "age": 6,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Magdeburg",
+     "at": [
+      52.2,
+      11.4
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Mainz",
+     "at": [
+      50.13,
+      8.48
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Loricatus",
+     "at": "Magdeburg",
+     "count": 4
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Mainz",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Mainz",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Mainz"
+    },
+    {
+     "unit": "Archers",
+     "at": "Magdeburg"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Magdeburg"
+    }
+   ],
+   "capital": "Magdeburg",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "eng": {
+   "look": "Elizabeth",
+   "name": "England",
+   "ruler": "The king of the English",
+   "age": 6,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.65,
+      0.0
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "London"
+    },
+    {
+     "unit": "Archers",
+     "at": "London"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "London"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London"
+    },
+    {
+     "unit": "War galley",
+     "at": "London"
+    }
+   ],
+   "capital": "London",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "kie": {
+   "look": "Catherine",
+   "name": "Kievan Rus",
+   "ruler": "The grand prince",
+   "age": 6,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Kiev",
+     "at": [
+      51.13,
+      32.01
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Novgorod",
+     "at": [
+      58.33,
+      31.22
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Smolensk",
+     "at": [
+      55.43,
+      31.55
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Cossack",
+     "at": "Kiev",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Novgorod"
+    },
+    {
+     "unit": "Knights",
+     "at": "Novgorod"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kiev"
+    },
+    {
+     "unit": "Archers",
+     "at": "Kiev"
+    },
+    {
+     "unit": "War galley",
+     "at": "Kiev",
+     "count": 2
+    }
+   ],
+   "capital": "Kiev",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "hun": {
+   "look": "Stephen",
+   "name": "Hungary",
+   "ruler": "The Arpad prince",
+   "age": 6,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Esztergom",
+     "at": [
+      47.02,
+      20.16
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Íjász",
+     "at": "Esztergom",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Esztergom",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Esztergom"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Esztergom",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Esztergom"
+    }
+   ],
+   "capital": "Esztergom",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "pol": {
+   "look": "Casimir",
+   "name": "Poland",
+   "ruler": "The Piast duke",
+   "age": 6,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Gniezno",
+     "at": [
+      52.48,
+      17.82
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Winged hussar",
+     "at": "Gniezno",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Gniezno",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Gniezno"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Gniezno"
+    }
+   ],
+   "capital": "Gniezno",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "den": {
+   "look": "Cnut",
+   "name": "Denmark",
+   "ruler": "The king at Jelling",
+   "age": 6,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Jelling",
+     "at": [
+      56.12,
+      8.34
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Huscarl",
+     "at": "Jelling",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Jelling",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Jelling"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Jelling"
+    },
+    {
+     "unit": "War galley",
+     "at": "Jelling",
+     "count": 4
+    }
+   ],
+   "capital": "Jelling",
+   "government": "Autocracy",
+   "land": 2
+  },
+  "swe": {
+   "look": "Gustavus",
+   "name": "Sweden",
+   "ruler": "The king of the Svear",
+   "age": 6,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Uppsala",
+     "at": [
+      59.94,
+      18.53
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Uppsala",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Uppsala",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Uppsala"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Uppsala"
+    },
+    {
+     "unit": "War galley",
+     "at": "Uppsala",
+     "count": 2
+    }
+   ],
+   "capital": "Uppsala",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "nor": {
+   "look": "Harald",
+   "name": "Norway",
+   "ruler": "The king of the fjords",
+   "age": 6,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Trondheim",
+     "at": [
+      63.52,
+      10.32
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Trondheim",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Trondheim"
+    },
+    {
+     "unit": "Archers",
+     "at": "Trondheim"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Trondheim"
+    },
+    {
+     "unit": "Longship",
+     "at": "Trondheim",
+     "count": 2
+    },
+    {
+     "unit": "War galley",
+     "at": "Trondheim",
+     "count": 2
+    }
+   ],
+   "capital": "Trondheim",
+   "government": "Autocracy",
+   "land": 3
+  },
   "leo": {
    "look": "Isabella",
    "name": "Leon and Castile",
@@ -680,6 +1316,9 @@
    "government": "Autocracy",
    "faith": {
     "name": "Christianity"
+   },
+   "opinion": {
+    "cor": -40
    },
    "land": 2
   },
@@ -736,8 +1375,8 @@
     {
      "name": "Lyon",
      "at": [
-      45.73,
-      5.57
+      44.55,
+      6.54
      ],
      "pop": 6,
      "fixed": true
@@ -916,8 +1555,8 @@
     {
      "name": "Kutaisi",
      "at": [
-      41.01,
-      40.81
+      44.6,
+      42.94
      ],
      "pop": 6,
      "fixed": true
@@ -1288,50 +1927,6 @@
    },
    "land": 3
   },
-  "idr": {
-   "look": "Mansur",
-   "name": "Idrisids",
-   "ruler": "The emir at Fez",
-   "age": 6,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Fez",
-     "at": [
-      34.45,
-      -4.36
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Saadi arquebusier",
-     "at": "Fez",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Fez",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Fez"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Fez"
-    }
-   ],
-   "capital": "Fez",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "land": 3
-  },
   "mak": {
    "look": "Amanirenas",
    "name": "Makuria",
@@ -1490,51 +2085,6 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
-  },
-  "sos": {
-   "look": "Mansa",
-   "name": "Sosso",
-   "ruler": "Sumanguru",
-   "age": 7,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Sosso",
-     "at": [
-      14.02,
-      -7.92
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Mandekalu",
-     "at": "Sosso",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Sosso",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Sosso"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Sosso"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Sosso"
-    }
-   ],
-   "capital": "Sosso",
-   "government": "Autocracy",
    "land": 3
   },
   "ife": {
@@ -2842,6 +3392,28 @@
    "pop": 9
   },
   {
+   "name": "Fez",
+   "look": "Petra",
+   "at": [
+    34.45,
+    -4.36
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Sosso",
+   "look": "Great Zimbabwe",
+   "at": [
+    14.02,
+    -7.92
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
    "name": "Reykjavik",
    "at": [
     65.28,
@@ -2872,17 +3444,6 @@
    "fixed": true,
    "land": 1,
    "pop": 4
-  },
-  {
-   "name": "Aquitaine",
-   "look": "Santiago",
-   "at": [
-    44.76,
-    0.0
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 6
   },
   {
    "name": "Barcelona",
@@ -2918,77 +3479,33 @@
    "pop": 4
   },
   {
-   "name": "Bohemians",
+   "name": "Lithuanians",
    "look": "Vilnius",
    "at": [
-    49.29,
-    15.44
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 4
-  },
-  {
-   "name": "Obotrites",
-   "look": "Vilnius",
-   "at": [
-    53.22,
-    12.96
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 4
-  },
-  {
-   "name": "Prussians",
-   "look": "Vilnius",
-   "at": [
-    54.29,
-    21.25
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 4
-  },
-  {
-   "name": "Estonians",
-   "look": "Riga",
-   "at": [
-    58.25,
-    26.6
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 4
-  },
-  {
-   "name": "Polotsk",
-   "look": "Novgorod",
-   "at": [
-    54.7,
-    29.58
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 6
-  },
-  {
-   "name": "Vyatichi",
-   "look": "Novgorod",
-   "at": [
-    53.91,
-    35.74
+    53.75,
+    23.6
    ],
    "land": 2,
    "fixed": true,
    "pop": 4
   },
   {
+   "name": "Estonians",
+   "look": "Riga",
+   "at": [
+    57.43,
+    24.53
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
    "name": "Rostov",
    "look": "Novgorod",
    "at": [
-    57.97,
-    40.13
+    56.52,
+    39.88
    ],
    "land": 2,
    "fixed": true,
@@ -3009,8 +3526,8 @@
    "name": "Finns",
    "look": "Apia",
    "at": [
-    61.8,
-    22.94
+    62.68,
+    25.34
    ],
    "land": 2,
    "fixed": true,

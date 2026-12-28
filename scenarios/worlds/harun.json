@@ -527,8 +527,8 @@
     {
      "name": "Amorium",
      "at": [
-      39.07,
-      29.33
+      39.08,
+      32.49
      ],
      "pop": 6,
      "fixed": true
@@ -536,8 +536,8 @@
     {
      "name": "Heraclea",
      "at": [
-      38.29,
-      34.07
+      37.47,
+      35.63
      ],
      "pop": 4,
      "fixed": true
@@ -549,6 +549,24 @@
       13.29
      ],
      "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      38.26,
+      27.82
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Trebizond",
+     "at": [
+      40.37,
+      39.06
+     ],
+     "pop": 5,
      "fixed": true
     }
    ],
@@ -748,6 +766,112 @@
     "fr": 10
    }
   },
+  "sil": {
+   "look": "Sejong",
+   "name": "Silla",
+   "ruler": "The king of Silla",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Gyeongju",
+     "at": [
+      35.84,
+      128.33
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Gyeongju",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Knights",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "War galley",
+     "at": "Gyeongju"
+    }
+   ],
+   "capital": "Gyeongju",
+   "government": "Autocracy",
+   "face": "Tamar",
+   "land": 2
+  },
+  "kha": {
+   "look": "Timur",
+   "name": "Khazars",
+   "ruler": "The khagan and the bek",
+   "age": 6,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Itil",
+     "at": [
+      47.58,
+      48.99
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Sarkel",
+     "at": [
+      47.56,
+      43.28
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Itil",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Itil"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Sarkel"
+    },
+    {
+     "unit": "Knights",
+     "at": "Sarkel"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sarkel",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Itil"
+    }
+   ],
+   "capital": "Itil",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Judaism"
+   },
+   "land": 3
+  },
   "bul": {
    "look": "Tomyris",
    "name": "Bulgaria",
@@ -794,71 +918,6 @@
    "government": "Autocracy",
    "faith": {
     "name": "Christianity"
-   },
-   "land": 3
-  },
-  "khz": {
-   "look": "Timur",
-   "name": "Khazars",
-   "ruler": "The khagan and the bek",
-   "age": 6,
-   "gold": 600,
-   "cities": [
-    {
-     "name": "Itil",
-     "at": [
-      45.66,
-      46.75
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Sarkel",
-     "at": [
-      47.56,
-      43.28
-     ],
-     "pop": 5,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Qauchin",
-     "at": "Itil",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Sarkel",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Itil"
-    },
-    {
-     "unit": "Qauchin",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Itil"
-    },
-    {
-     "unit": "Archers",
-     "at": "Itil"
-    }
-   ],
-   "capital": "Itil",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Judaism"
    },
    "land": 3
   },
@@ -1269,8 +1328,8 @@
     {
      "name": "Soba",
      "at": [
-      15.15,
-      33.98
+      15.13,
+      31.53
      ],
      "pop": 6,
      "fixed": true
@@ -1344,6 +1403,55 @@
     }
    ],
    "capital": "Njimi",
+   "land": 3
+  },
+  "axu": {
+   "look": "Ezana",
+   "name": "Aksum",
+   "ruler": "The king of kings of Aksum",
+   "age": 6,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Aksum",
+     "at": [
+      14.44,
+      37.52
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sarawit",
+     "at": "Aksum",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Aksum",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Aksum"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Aksum"
+    },
+    {
+     "unit": "War galley",
+     "at": "Aksum",
+     "count": 2
+    }
+   ],
+   "capital": "Aksum",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
    "land": 3
   },
   "tan": {
@@ -1604,54 +1712,6 @@
    "government": "Autocracy",
    "land": 3
   },
-  "sil": {
-   "look": "Sejong",
-   "name": "Silla",
-   "ruler": "The king of Silla",
-   "age": 6,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Gyeongju",
-     "at": [
-      35.84,
-      128.33
-     ],
-     "pop": 9,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Hwacha",
-     "at": "Gyeongju",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Gyeongju",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Gyeongju"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Gyeongju"
-    },
-    {
-     "unit": "War galley",
-     "at": "Gyeongju"
-    }
-   ],
-   "capital": "Gyeongju",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Buddhism"
-   },
-   "land": 2
-  },
   "bal": {
    "look": "Timur",
    "name": "Balhae",
@@ -1795,64 +1855,6 @@
    "faith": {
     "name": "Buddhism"
    },
-   "land": 3
-  },
-  "wtu": {
-   "look": "Attila",
-   "name": "Western Turks",
-   "ruler": "The khagan of the Ten Arrows",
-   "age": 6,
-   "gold": 200,
-   "cities": [
-    {
-     "name": "Suyab",
-     "at": [
-      43.4,
-      76.18
-     ],
-     "pop": 5,
-     "fixed": true
-    },
-    {
-     "name": "Otrar",
-     "at": [
-      43.44,
-      68.59
-     ],
-     "pop": 5,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Hun raider",
-     "at": "Suyab",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Suyab"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Otrar"
-    },
-    {
-     "unit": "Knights",
-     "at": "Otrar"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Otrar",
-     "count": 2
-    },
-    {
-     "unit": "Archers",
-     "at": "Suyab"
-    }
-   ],
-   "capital": "Suyab",
-   "government": "Autocracy",
    "land": 3
   },
   "kyr": {
@@ -2437,52 +2439,6 @@
    "face": "Ram",
    "land": 3
   },
-  "teo": {
-   "look": "Quanah",
-   "name": "Teotihuacan",
-   "ruler": "The owl and the spear thrower",
-   "age": 5,
-   "gold": 220,
-   "cities": [
-    {
-     "name": "Teotihuacan",
-     "at": [
-      20.81,
-      -98.04
-     ],
-     "pop": 14,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Comanche rider",
-     "at": "Teotihuacan",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Teotihuacan",
-     "count": 2
-    },
-    {
-     "unit": "Horsemen",
-     "at": "Teotihuacan"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Teotihuacan"
-    }
-   ],
-   "capital": "Teotihuacan",
-   "government": "Oligarchy",
-   "tech": [
-    "-Horseriding",
-    "-Iron",
-    "-Bronze"
-   ],
-   "land": 3
-  },
   "tik": {
    "look": "Moctezuma",
    "name": "Mutul",
@@ -2927,6 +2883,39 @@
    "pop": 6
   },
   {
+   "name": "Suyab",
+   "look": "Bukhara",
+   "at": [
+    43.4,
+    76.18
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Otrar",
+   "look": "Kathmandu",
+   "at": [
+    43.44,
+    68.59
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Teotihuacan",
+   "look": "Havana",
+   "at": [
+    20.81,
+    -98.04
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
    "name": "Leon",
    "look": "Santiago",
    "at": [
@@ -3102,15 +3091,15 @@
    "pop": 4
   },
   {
-   "name": "Abkhazia",
-   "look": "Kathmandu",
+   "name": "Alans",
+   "look": "Yerevan",
    "at": [
-    43.11,
-    42.76
+    43.67,
+    44.61
    ],
    "fixed": true,
    "land": 1,
-   "pop": 6
+   "pop": 4
   },
   {
    "name": "Sardinia",

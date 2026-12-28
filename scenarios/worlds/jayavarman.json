@@ -486,6 +486,170 @@
     "km": -15
    }
   },
+  "byb": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "The basileus",
+   "age": 7,
+   "gold": 1000,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 17,
+     "fixed": true
+    },
+    {
+     "name": "Thessalonica",
+     "at": [
+      38.81,
+      23.19
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 3
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Thessalonica",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Knights",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Constantinople",
+     "count": 5
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "hre": {
+   "look": "Otto",
+   "name": "Holy Roman Empire",
+   "ruler": "The king of the Germans",
+   "age": 6,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Magdeburg",
+     "at": [
+      52.2,
+      11.4
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Mainz",
+     "at": [
+      50.13,
+      8.48
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Augsburg",
+     "at": [
+      49.62,
+      13.17
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Loricatus",
+     "at": "Magdeburg",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Mainz"
+    },
+    {
+     "unit": "Knights",
+     "at": "Mainz"
+    },
+    {
+     "unit": "Loricatus",
+     "at": "Augsburg",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Magdeburg"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Magdeburg"
+    },
+    {
+     "unit": "Archers",
+     "at": "Mainz"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Mainz"
+    },
+    {
+     "unit": "Knights",
+     "at": "Augsburg"
+    }
+   ],
+   "capital": "Magdeburg",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
   "eng": {
    "look": "Elizabeth",
    "name": "England",
@@ -623,84 +787,6 @@
     }
    ],
    "capital": "Paris",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "land": 3
-  },
-  "ger": {
-   "look": "Otto",
-   "name": "Holy Roman Empire",
-   "ruler": "The Hohenstaufen",
-   "age": 7,
-   "gold": 600,
-   "cities": [
-    {
-     "name": "Mainz",
-     "at": [
-      50.13,
-      8.48
-     ],
-     "pop": 8,
-     "fixed": true
-    },
-    {
-     "name": "Augsburg",
-     "at": [
-      49.62,
-      13.17
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Magdeburg",
-     "at": [
-      52.2,
-      11.4
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Loricatus",
-     "at": "Mainz",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Augsburg"
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Augsburg"
-    },
-    {
-     "unit": "Loricatus",
-     "at": "Magdeburg",
-     "count": 2
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Mainz"
-    },
-    {
-     "unit": "Knights",
-     "at": "Mainz"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Augsburg"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Augsburg"
-    }
-   ],
-   "capital": "Mainz",
    "government": "Autocracy",
    "faith": {
     "name": "Christianity"
@@ -1716,71 +1802,6 @@
    },
    "land": 3
   },
-  "byz": {
-   "look": "Justinian",
-   "name": "Byzantium",
-   "ruler": "The basileus",
-   "age": 7,
-   "gold": 700,
-   "cities": [
-    {
-     "name": "Constantinople",
-     "at": [
-      41.4,
-      30.83
-     ],
-     "pop": 14,
-     "fixed": true
-    },
-    {
-     "name": "Thessalonica",
-     "at": [
-      38.81,
-      23.19
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Bucellarii",
-     "at": "Constantinople",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Constantinople"
-    },
-    {
-     "unit": "Knights",
-     "at": "Thessalonica"
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Thessalonica"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Thessalonica"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Thessalonica"
-    },
-    {
-     "unit": "Carrack",
-     "at": "Constantinople",
-     "count": 2
-    }
-   ],
-   "capital": "Constantinople",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "land": 2
-  },
   "sal": {
    "look": "Darius",
    "name": "Salghurids",
@@ -1966,50 +1987,6 @@
     "name": "Islam"
    },
    "land": 3
-  },
-  "zay": {
-   "look": "Saladin",
-   "name": "Tlemcen",
-   "ruler": "The Zayyanid",
-   "age": 7,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Tlemcen",
-     "at": [
-      34.92,
-      -0.95
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Mamluk",
-     "at": "Tlemcen",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Tlemcen",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Tlemcen"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Tlemcen"
-    }
-   ],
-   "capital": "Tlemcen",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "land": 2
   },
   "mak": {
    "look": "Amanirenas",
@@ -3476,75 +3453,6 @@
    ],
    "land": 3
   },
-  "tiw": {
-   "look": "Pachacuti",
-   "name": "Tiwanaku",
-   "ruler": "The lord of the Gate",
-   "age": 6,
-   "gold": 200,
-   "cities": [
-    {
-     "name": "Tiwanaku",
-     "at": [
-      -15.23,
-      -67.54
-     ],
-     "pop": 10,
-     "fixed": true
-    },
-    {
-     "name": "Huari",
-     "at": [
-      -14.11,
-      -72.82
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Moquegua",
-     "at": [
-      -19.05,
-      -69.02
-     ],
-     "pop": 3,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Warak'aq",
-     "at": "Tiwanaku"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Tiwanaku"
-    },
-    {
-     "unit": "Knights",
-     "at": "Huari"
-    },
-    {
-     "unit": "Warak'aq",
-     "at": "Huari"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Moquegua"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Moquegua"
-    }
-   ],
-   "capital": "Tiwanaku",
-   "tech": [
-    "-Horseriding",
-    "-Iron",
-    "-Stirrup"
-   ],
-   "land": 3
-  },
   "cah": {
    "look": "Hiawatha",
    "name": "Cahokia",
@@ -3796,6 +3704,50 @@
    "fixed": true,
    "land": 1,
    "pop": 9
+  },
+  {
+   "name": "Tlemcen",
+   "look": "Palmyra",
+   "at": [
+    34.92,
+    -0.95
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Tiwanaku",
+   "look": "Havana",
+   "at": [
+    -15.23,
+    -67.54
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 9
+  },
+  {
+   "name": "Huari",
+   "look": "Santiago",
+   "at": [
+    -14.11,
+    -72.82
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Moquegua",
+   "look": "Havana",
+   "at": [
+    -19.05,
+    -69.02
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Ragusa",

@@ -338,6 +338,102 @@
     "-Horseriding"
    ]
   },
+  "byc": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "The Palaiologos",
+   "age": 8,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Constantinople"
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 1
+  },
+  "tib": {
+   "look": "Gajah",
+   "name": "Tibet",
+   "ruler": "The desi at Lhasa",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Lhasa",
+     "at": [
+      29.86,
+      90.89
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Gyantse",
+     "at": [
+      29.84,
+      87.34
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Lhasa",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Lhasa"
+    }
+   ],
+   "capital": "Lhasa",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "face": "Kupe",
+   "land": 3
+  },
   "eng": {
    "look": "Elizabeth",
    "name": "England",
@@ -1565,19 +1661,10 @@
      "fixed": true
     },
     {
-     "name": "Bursa",
-     "at": [
-      39.07,
-      29.33
-     ],
-     "pop": 9,
-     "fixed": true
-    },
-    {
      "name": "Ankara",
      "at": [
-      39.08,
-      32.49
+      40.54,
+      35.75
      ],
      "pop": 6,
      "fixed": true
@@ -1596,39 +1683,43 @@
     {
      "unit": "Janissary",
      "at": "Edirne",
-     "count": 3
+     "count": 2
     },
     {
      "unit": "Pike and shot",
-     "at": "Bursa"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Bursa"
+     "at": "Thessalonica"
     },
     {
      "unit": "Musketeers",
      "at": "Thessalonica"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Knights",
+     "at": "Edirne"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Edirne"
     },
     {
      "unit": "Janissary",
      "at": "Thessalonica"
     },
     {
-     "unit": "Knights",
-     "at": "Ankara"
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Ankara"
-    },
-    {
      "unit": "Cannon",
-     "at": "Edirne"
+     "at": "Thessalonica"
     },
     {
      "unit": "Knights",
-     "at": "Bursa"
+     "at": "Ankara"
     },
     {
      "unit": "Galleon",
@@ -2698,49 +2789,6 @@
    "government": "Autocracy",
    "faith": {
     "name": "Shinto"
-   },
-   "land": 3
-  },
-  "tib": {
-   "look": "Gajah",
-   "name": "Phagmodru",
-   "ruler": "The desi of Tibet",
-   "age": 7,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Lhasa",
-     "at": [
-      29.86,
-      90.89
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Knights",
-     "at": "Lhasa",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Lhasa"
-    }
-   ],
-   "capital": "Lhasa",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Buddhism"
    },
    "land": 3
   },
@@ -4168,8 +4216,8 @@
    "name": "Trebizond",
    "look": "Tyre",
    "at": [
-    40.37,
-    39.06
+    39.49,
+    40.65
    ],
    "fixed": true,
    "land": 1,

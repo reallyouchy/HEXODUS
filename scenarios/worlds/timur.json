@@ -2857,60 +2857,6 @@
    },
    "land": 3
   },
-  "guj": {
-   "look": "Harun",
-   "name": "Gujarat",
-   "ruler": "The sultan of Ahmedabad",
-   "age": 8,
-   "gold": 800,
-   "cities": [
-    {
-     "name": "Ahmedabad",
-     "at": [
-      22.97,
-      72.14
-     ],
-     "pop": 10,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Ghulam",
-     "at": "Ahmedabad",
-     "count": 3
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Ahmedabad",
-     "count": 2
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Ahmedabad"
-    },
-    {
-     "unit": "Knights",
-     "at": "Ahmedabad"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Ahmedabad"
-    },
-    {
-     "unit": "Galleon",
-     "at": "Ahmedabad",
-     "count": 3
-    }
-   ],
-   "capital": "Ahmedabad",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "face": "Saladin",
-   "land": 3
-  },
   "maj": {
    "look": "Gajah",
    "name": "Majapahit",
@@ -3933,6 +3879,17 @@
    "fixed": true,
    "land": 1,
    "pop": 9
+  },
+  {
+   "name": "Ahmedabad",
+   "look": "Bukhara",
+   "at": [
+    22.97,
+    72.14
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Sardinia",

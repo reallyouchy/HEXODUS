@@ -621,6 +621,167 @@
    ],
    "capital": "Ujjain"
   },
+  "bya": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "The basileus",
+   "age": 6,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 16,
+     "fixed": true
+    },
+    {
+     "name": "Thessalonica",
+     "at": [
+      40.35,
+      22.99
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      38.26,
+      27.82
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Trebizond",
+     "at": [
+      40.37,
+      39.06
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Knights",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Knights",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Ephesus",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Archers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Archers",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "War galley",
+     "at": "Constantinople",
+     "count": 5
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "kha": {
+   "look": "Timur",
+   "name": "Khazars",
+   "ruler": "The khagan and the bek",
+   "age": 6,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Itil",
+     "at": [
+      45.66,
+      46.75
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Sarkel",
+     "at": [
+      47.56,
+      43.28
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Itil",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Itil"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Sarkel"
+    },
+    {
+     "unit": "Knights",
+     "at": "Sarkel"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sarkel",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Itil"
+    }
+   ],
+   "capital": "Itil",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Judaism"
+   },
+   "land": 3
+  },
   "fra": {
    "look": "Charlemagne",
    "name": "Franks",
@@ -1207,50 +1368,6 @@
    },
    "land": 3
   },
-  "idr": {
-   "look": "Mansur",
-   "name": "Idrisids",
-   "ruler": "The emir at Fez",
-   "age": 6,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Fez",
-     "at": [
-      34.45,
-      -4.36
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Saadi arquebusier",
-     "at": "Fez",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Fez",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Fez"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Fez"
-    }
-   ],
-   "capital": "Fez",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "land": 3
-  },
   "gha": {
    "look": "Mansa",
    "name": "Ghana",
@@ -1323,8 +1440,8 @@
     {
      "name": "Soba",
      "at": [
-      15.15,
-      33.98
+      15.13,
+      31.53
      ],
      "pop": 6,
      "fixed": true
@@ -1400,6 +1517,55 @@
    "capital": "Njimi",
    "land": 3
   },
+  "axu": {
+   "look": "Ezana",
+   "name": "Aksum",
+   "ruler": "The king of kings of Aksum",
+   "age": 6,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Aksum",
+     "at": [
+      14.44,
+      37.52
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sarawit",
+     "at": "Aksum",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Aksum",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Aksum"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Aksum"
+    },
+    {
+     "unit": "War galley",
+     "at": "Aksum",
+     "count": 2
+    }
+   ],
+   "capital": "Aksum",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
   "nan": {
    "look": "Akbar",
    "name": "Nanzhao",
@@ -1442,63 +1608,6 @@
    "faith": {
     "name": "Buddhism"
    },
-   "land": 3
-  },
-  "khz": {
-   "look": "Tomyris",
-   "name": "Khazars",
-   "ruler": "The khagan and the bek",
-   "age": 6,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Atil",
-     "at": [
-      45.66,
-      46.75
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Sarkel",
-     "at": [
-      48.47,
-      41.49
-     ],
-     "pop": 4,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Horse Archer",
-     "at": "Atil",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Atil"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Knights",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Archers",
-     "at": "Sarkel"
-    }
-   ],
-   "capital": "Atil",
-   "government": "Autocracy",
    "land": 3
   },
   "wtu": {
@@ -2425,6 +2534,17 @@
    "pop": 9
   },
   {
+   "name": "Fez",
+   "look": "Petra",
+   "at": [
+    34.45,
+    -4.36
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
    "name": "Jiangling",
    "look": "Kathmandu",
    "at": [
@@ -2692,8 +2812,8 @@
    "name": "Serbs",
    "look": "Ragusa",
    "at": [
-    43.41,
-    22.53
+    44.04,
+    20.8
    ],
    "fixed": true,
    "land": 1,
@@ -2703,19 +2823,8 @@
    "name": "Croats",
    "look": "Ragusa",
    "at": [
-    45.24,
-    17.29
-   ],
-   "fixed": true,
-   "land": 1,
-   "pop": 4
-  },
-  {
-   "name": "Lazica",
-   "look": "Kathmandu",
-   "at": [
-    40.37,
-    39.06
+    45.8,
+    15.52
    ],
    "fixed": true,
    "land": 1,

@@ -82,3 +82,6 @@ seg Mansur|Segu|The fama|8|320|8|0|gov=Autocracy;land=3 : Segu 7@13.4/-6.2, Timb
 mer Kamehameha|Merina|The king at Antananarivo|8|260|7|1|gov=Autocracy;land=3 : Antananarivo 7@-19.0/47.4
 with Sennar=Petra 13.6 33.6 land 2, Darfur=Kish 13.4 24.6 land 2, Futa Jallon=Benin City 11.2 -12.2 land 2, Saint-Louis=Nan Madol 16.0 -16.2, Mogadishu 2.0 45.3, Zanzibar, Rozvi=Great Zimbabwe -19.6 29.6 land 2, Harar=Muscat 9.4 42.6, Ovimbundu=Kuala Lumpur -12.6 16.0 land 2, Kongo=Armagh -6.2 14.6 land 2
 with Kalahari San=Petra -22.0 20.5, Herero=Apia -20.5 16.5, Shilluk=Kathmandu 9.6 31.0, Zande=Lhasa 4.6 25.0, Maasai=Argos -2.6 36.2 land 2, Luba=Hattusa -7.0 25.0, Makua=Malacca -14.6 39.4, Teke=Caral -2.6 15.6
+
+block af_aksum        # 50 to 940 CE
+axu Ezana|Aksum|The king of kings of Aksum|6|300|6|2|gov=Autocracy;faith=Christianity;land=3 : Aksum 8@14.0/38.4, Adulis 5@15.4/39.8

@@ -409,6 +409,44 @@
    ],
    "capital": "Knossos"
   },
+  "xia": {
+   "look": "QinShiHuang",
+   "name": "Xia",
+   "ruler": "The king at Erlitou",
+   "age": 4,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Erlitou",
+     "at": [
+      35.82,
+      113.2
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Terracotta guard",
+     "at": "Erlitou",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Erlitou",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Erlitou",
+     "count": 2
+    }
+   ],
+   "capital": "Erlitou",
+   "government": "Autocracy",
+   "land": 3
+  },
   "arg": {
    "look": "Leonidas",
    "name": "El Argar",
@@ -672,136 +710,6 @@
     }
    ],
    "capital": "Punt",
-   "land": 3
-  },
-  "tao": {
-   "look": "QinShiHuang",
-   "name": "Taosi",
-   "ruler": "The lord of Taosi",
-   "age": 4,
-   "gold": 90,
-   "cities": [
-    {
-     "name": "Taosi",
-     "at": [
-      35.96,
-      111.45
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Terracotta guard",
-     "at": "Taosi",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Taosi",
-     "count": 2
-    },
-    {
-     "unit": "Archers",
-     "at": "Taosi"
-    }
-   ],
-   "capital": "Taosi",
-   "government": "Autocracy",
-   "tech": [
-    "-Horseriding"
-   ],
-   "land": 3
-  },
-  "lsh": {
-   "look": "WuZetian",
-   "name": "Longshan",
-   "ruler": "The chiefs of Shandong",
-   "age": 4,
-   "gold": 80,
-   "cities": [
-    {
-     "name": "Chengziya",
-     "at": [
-      37.88,
-      117.49
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Crossbowmen",
-     "at": "Chengziya",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Chengziya",
-     "count": 2
-    },
-    {
-     "unit": "Archers",
-     "at": "Chengziya"
-    }
-   ],
-   "capital": "Chengziya",
-   "tech": [
-    "-Horseriding"
-   ],
-   "land": 3
-  },
-  "lia": {
-   "look": "Ram",
-   "name": "Liangzhu",
-   "ruler": "The masters of jade",
-   "age": 3,
-   "gold": 80,
-   "cities": [
-    {
-     "name": "Liangzhu",
-     "at": [
-      30.1,
-      118.71
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Shijiahe",
-     "at": [
-      29.82,
-      112.54
-     ],
-     "pop": 5,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Chang suek",
-     "at": "Liangzhu"
-    },
-    {
-     "unit": "Archers",
-     "at": "Liangzhu"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Shijiahe"
-    },
-    {
-     "unit": "Chang suek",
-     "at": "Shijiahe"
-    },
-    {
-     "unit": "Galley",
-     "at": "Liangzhu"
-    }
-   ],
-   "capital": "Liangzhu",
    "land": 3
   },
   "jom": {
@@ -1251,6 +1159,39 @@
    "fixed": true,
    "land": 1,
    "pop": 4
+  },
+  {
+   "name": "Chengziya",
+   "look": "Kathmandu",
+   "at": [
+    37.88,
+    117.49
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 3
+  },
+  {
+   "name": "Liangzhu",
+   "look": "Lhasa",
+   "at": [
+    30.1,
+    118.71
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 3
+  },
+  {
+   "name": "Shijiahe",
+   "look": "Kathmandu",
+   "at": [
+    29.82,
+    112.54
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 3
   },
   {
    "name": "Troy",

@@ -4169,78 +4169,6 @@
    "face": "Bolivar",
    "land": 3
   },
-  "per2": {
-   "look": "Pachacuti",
-   "name": "Peru",
-   "ruler": "The president at Lima",
-   "age": 10,
-   "gold": 500,
-   "cities": [
-    {
-     "name": "Lima",
-     "at": [
-      -11.58,
-      -76.08
-     ],
-     "pop": 11,
-     "fixed": true
-    },
-    {
-     "name": "Cusco",
-     "at": [
-      -14.11,
-      -72.82
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Trujillo",
-     "at": [
-      -6.4,
-      -79.49
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Warak'aq",
-     "at": "Lima",
-     "count": 2
-    },
-    {
-     "unit": "Riflemen",
-     "at": "Cusco",
-     "count": 2
-    },
-    {
-     "unit": "Warak'aq",
-     "at": "Trujillo"
-    },
-    {
-     "unit": "Dragoons",
-     "at": "Trujillo"
-    },
-    {
-     "unit": "Riflemen",
-     "at": "Lima"
-    },
-    {
-     "unit": "Ironclad",
-     "at": "Lima",
-     "count": 2
-    }
-   ],
-   "capital": "Lima",
-   "government": "Democracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "face": "Bolivar",
-   "land": 3
-  },
   "cob": {
    "look": "Bolivar",
    "name": "Colombia",
@@ -4580,6 +4508,39 @@
    "at": [
     24.51,
     -77.53
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Lima",
+   "look": "Tiwanaku",
+   "at": [
+    -11.58,
+    -76.08
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Cusco",
+   "look": "Havana",
+   "at": [
+    -14.11,
+    -72.82
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Trujillo",
+   "look": "Caral",
+   "at": [
+    -6.4,
+    -79.49
    ],
    "fixed": true,
    "land": 2,

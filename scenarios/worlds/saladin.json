@@ -809,7 +809,7 @@
       52.2,
       11.4
      ],
-     "pop": 6,
+     "pop": 7,
      "fixed": true
     }
    ],
@@ -3657,75 +3657,6 @@
    ],
    "land": 3
   },
-  "tiw": {
-   "look": "Pachacuti",
-   "name": "Tiwanaku",
-   "ruler": "The lord of the Gate",
-   "age": 6,
-   "gold": 200,
-   "cities": [
-    {
-     "name": "Tiwanaku",
-     "at": [
-      -15.23,
-      -67.54
-     ],
-     "pop": 10,
-     "fixed": true
-    },
-    {
-     "name": "Huari",
-     "at": [
-      -14.11,
-      -72.82
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Moquegua",
-     "at": [
-      -19.05,
-      -69.02
-     ],
-     "pop": 3,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Warak'aq",
-     "at": "Tiwanaku"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Tiwanaku"
-    },
-    {
-     "unit": "Knights",
-     "at": "Huari"
-    },
-    {
-     "unit": "Warak'aq",
-     "at": "Huari"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Moquegua"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Moquegua"
-    }
-   ],
-   "capital": "Tiwanaku",
-   "tech": [
-    "-Horseriding",
-    "-Iron",
-    "-Stirrup"
-   ],
-   "land": 3
-  },
   "cah": {
    "look": "Hiawatha",
    "name": "Cahokia",
@@ -4120,6 +4051,39 @@
    "fixed": true,
    "land": 1,
    "pop": 9
+  },
+  {
+   "name": "Tiwanaku",
+   "look": "Havana",
+   "at": [
+    -15.23,
+    -67.54
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 9
+  },
+  {
+   "name": "Huari",
+   "look": "Santiago",
+   "at": [
+    -14.11,
+    -72.82
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Moquegua",
+   "look": "Havana",
+   "at": [
+    -19.05,
+    -69.02
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Halych",

@@ -730,8 +730,8 @@
     {
      "name": "Krakow",
      "at": [
-      50.68,
-      20.76
+      51.53,
+      22.39
      ],
      "pop": 10,
      "fixed": true
@@ -739,8 +739,8 @@
     {
      "name": "Warsaw",
      "at": [
-      52.9,
-      21.84
+      53.39,
+      19.5
      ],
      "pop": 7,
      "fixed": true
@@ -748,8 +748,8 @@
     {
      "name": "Vilna",
      "at": [
-      53.17,
-      25.86
+      54.57,
+      25.43
      ],
      "pop": 8,
      "fixed": true
@@ -1266,6 +1266,170 @@
     "name": "Christianity"
    }
   },
+  "tib": {
+   "look": "Gajah",
+   "name": "Tibet",
+   "ruler": "The desi at Lhasa",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Lhasa",
+     "at": [
+      29.86,
+      90.89
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Gyantse",
+     "at": [
+      29.84,
+      87.34
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Lhasa",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Lhasa"
+    }
+   ],
+   "capital": "Lhasa",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "face": "Kupe",
+   "land": 3
+  },
+  "inc": {
+   "look": "Pachacuti",
+   "name": "Inca",
+   "ruler": "The Sapa Inca",
+   "age": 7,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Cusco",
+     "at": [
+      -12.81,
+      -72.29
+     ],
+     "pop": 14,
+     "fixed": true
+    },
+    {
+     "name": "Tomebamba",
+     "at": [
+      -3.82,
+      -79.73
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Hatunqolla",
+     "at": [
+      -16.61,
+      -70.94
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Tumbes",
+     "at": [
+      -6.4,
+      -79.49
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Copiapo",
+     "at": [
+      -27.67,
+      -69.62
+     ],
+     "pop": 4,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Warak'aq",
+     "at": "Cusco"
+    },
+    {
+     "unit": "Knights",
+     "at": "Cusco"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Tomebamba"
+    },
+    {
+     "unit": "Warak'aq",
+     "at": "Tomebamba"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Hatunqolla"
+    },
+    {
+     "unit": "Knights",
+     "at": "Hatunqolla"
+    },
+    {
+     "unit": "Warak'aq",
+     "at": "Tumbes"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Tumbes"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Copiapo"
+    },
+    {
+     "unit": "Warak'aq",
+     "at": "Copiapo"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Cusco"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Cusco"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Cusco"
+    }
+   ],
+   "capital": "Cusco",
+   "government": "Autocracy",
+   "land": 3
+  },
   "sco": {
    "look": "Hiawatha",
    "name": "Scotland",
@@ -1308,50 +1472,6 @@
     }
    ],
    "capital": "Edinburgh",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "land": 2
-  },
-  "teu": {
-   "look": "Frederick",
-   "name": "Teutonic Order",
-   "ruler": "The grand master",
-   "age": 8,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Königsberg",
-     "at": [
-      56.57,
-      22.54
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Potsdam Giants",
-     "at": "Königsberg",
-     "count": 2
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Königsberg",
-     "count": 2
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Königsberg"
-    },
-    {
-     "unit": "Knights",
-     "at": "Königsberg"
-    }
-   ],
-   "capital": "Königsberg",
    "government": "Autocracy",
    "faith": {
     "name": "Christianity"
@@ -2382,49 +2502,6 @@
    },
    "land": 3
   },
-  "tib": {
-   "look": "Gajah",
-   "name": "Tibet",
-   "ruler": "The prince of Rinpung",
-   "age": 7,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Lhasa",
-     "at": [
-      29.86,
-      90.89
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Knights",
-     "at": "Lhasa",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Lhasa"
-    }
-   ],
-   "capital": "Lhasa",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Buddhism"
-   },
-   "land": 3
-  },
   "kaz": {
    "look": "Tomyris",
    "name": "Kazakhs",
@@ -3379,93 +3456,6 @@
    },
    "land": 3
   },
-  "prv": {
-   "look": "JohnII",
-   "name": "Peru",
-   "ruler": "The viceroy at Lima",
-   "age": 8,
-   "gold": 700,
-   "cities": [
-    {
-     "name": "Lima",
-     "at": [
-      -11.58,
-      -76.08
-     ],
-     "pop": 8,
-     "fixed": true
-    },
-    {
-     "name": "Cusco",
-     "at": [
-      -14.11,
-      -72.82
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Quito",
-     "at": [
-      0.0,
-      -78.11
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Potosi",
-     "at": [
-      -19.72,
-      -63.55
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Pike and shot",
-     "at": "Lima",
-     "count": 2
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Cusco"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Cusco"
-    },
-    {
-     "unit": "Knights",
-     "at": "Potosi"
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Potosi"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Quito"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Quito"
-    },
-    {
-     "unit": "Caravel",
-     "at": "Lima"
-    }
-   ],
-   "capital": "Lima",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "face": "Isabella",
-   "land": 3
-  },
   "bzl": {
    "look": "PedroII",
    "name": "Brazil",
@@ -3842,6 +3832,28 @@
    "pop": 9
   },
   {
+   "name": "Lima",
+   "look": "Tiwanaku",
+   "at": [
+    -11.58,
+    -76.08
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Potosi",
+   "look": "Caral",
+   "at": [
+    -19.72,
+    -63.55
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
    "name": "Sardinia",
    "look": "Tiwanaku",
    "at": [
@@ -3888,8 +3900,8 @@
    "name": "Smolensk",
    "look": "Novgorod",
    "at": [
-    54.68,
-    33.66
+    54.0,
+    31.72
    ],
    "fixed": true,
    "land": 1,
@@ -5066,7 +5078,7 @@
     -70.21
    ],
    "fixed": true,
-   "land": 2,
+   "land": 1,
    "pop": 6
   },
   {
@@ -5120,7 +5132,7 @@
     -5.07,
     -69.33
    ],
-   "land": 3,
+   "land": 2,
    "fixed": true,
    "pop": 4
   },

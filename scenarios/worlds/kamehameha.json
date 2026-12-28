@@ -559,6 +559,33 @@
      "fixed": true
     },
     {
+     "name": "Guadalajara",
+     "at": [
+      21.92,
+      -103.74
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Zacatecas",
+     "at": [
+      25.62,
+      -105.09
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Merida",
+     "at": [
+      20.91,
+      -90.0
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
      "name": "Seville",
      "at": [
       38.09,
@@ -574,33 +601,6 @@
       1.04
      ],
      "pop": 10,
-     "fixed": true
-    },
-    {
-     "name": "Guadalajara",
-     "at": [
-      21.92,
-      -103.74
-     ],
-     "pop": 9,
-     "fixed": true
-    },
-    {
-     "name": "Zacatecas",
-     "at": [
-      25.62,
-      -105.09
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Merida",
-     "at": [
-      20.91,
-      -90.0
-     ],
-     "pop": 6,
      "fixed": true
     },
     {
@@ -986,6 +986,50 @@
     "name": "Confucianism"
    },
    "face": "QinShiHuang"
+  },
+  "mub": {
+   "look": "Akbar",
+   "name": "Mughals",
+   "ruler": "The padishah at Delhi",
+   "age": 9,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Delhi",
+     "at": [
+      28.27,
+      77.87
+     ],
+     "pop": 12,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Delhi",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Delhi",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Delhi"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Delhi"
+    }
+   ],
+   "capital": "Delhi",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 2
   },
   "aus": {
    "look": "MariaTheresa",
@@ -3097,8 +3141,8 @@
     {
      "name": "Gwalior",
      "at": [
-      25.79,
-      78.19
+      24.51,
+      77.53
      ],
      "pop": 8,
      "fixed": true
@@ -3291,15 +3335,6 @@
      ],
      "pop": 12,
      "fixed": true
-    },
-    {
-     "name": "Delhi",
-     "at": [
-      29.44,
-      76.85
-     ],
-     "pop": 10,
-     "fixed": true
     }
    ],
    "units": [
@@ -3310,23 +3345,20 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Lucknow"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Delhi"
+     "at": "Lucknow",
+     "count": 2
     },
     {
      "unit": "Line infantry",
-     "at": "Delhi"
+     "at": "Lucknow"
     },
     {
      "unit": "Dragoons",
-     "at": "Delhi"
+     "at": "Lucknow"
     },
     {
      "unit": "Cannon",
-     "at": "Delhi"
+     "at": "Lucknow"
     }
    ],
    "capital": "Lucknow",
@@ -5075,8 +5107,8 @@
    "name": "Punjab",
    "look": "Kathmandu",
    "at": [
-    32.96,
-    75.39
+    31.71,
+    74.73
    ],
    "land": 2,
    "fixed": true,

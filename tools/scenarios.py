@@ -193,6 +193,10 @@ def alike(c):
 BECAME = [("Burdigala", 900, "Bordeaux"), ("Ecbatana", 640, "Hamadan"), ("Taxila", 650, "Peshawar"), ("Lugdunum", 700, "Lyon"), ("Mogontiacum", 700, "Mainz"), ("Barcino", 700, "Barcelona"), ("Massilia", 800, "Marseille"), ("Massalia", -120, "Massilia"), ("Lutetia", 400, "Paris"),
     ("Meroe", 400, "Alwa"), ("Pataliputra", 1100, "Patna"), ("Gurganj", 1250, "Urgench"), ("Ji", 940, "Yanjing"), ("Gauda", 1150, "Gaur"), ("Luguvalium", 650, "Carlisle"), ("Roma", 800, "Rome"), ("Corduba", 711, "Cordoba"), ("Otrar", 1500, "Turkistan"), ("Ray", 1230, "Tehran"), ("Koenigsberg", 0, "Königsberg"),
     ("St Petersburg", 0, "Saint Petersburg"), ("Bogota", 1538, "Bogotá"), ("Pune", 0, "Poona"), ("Cuzco", -9999, "Cusco")]
+# The years of peoples that a block of their region would otherwise carry too far.
+SPAN = {"Gujarat": (1407, 1572), "Bengal": (1340, 1576), "Peru": (1533, 1824), "New Spain": (1521, 1821), "Taosi": (-9999, -1900), "Liangzhu": (-9999, -2250), "Longshan": (-9999, -1850), "Hephthalites": (440, 570), "Avars": (558, 822), "Western Turks": (552, 760), "Northumbria": (500, 900), "Balhae": (680, 926), "Himyar": (-110, 575), "Srivijaya": (600, 1290),
+    "Idrisids": (786, 985), "Teotihuacan": (-100, 700), "Lombards": (568, 780), "Kipchaks": (990, 1245), "Tiwanaku": (100, 1150), "Tlemcen": (1230, 1555), "Toltecs": (900, 1200), "Chauhans": (950, 1205), "Ghurids": (1150, 1215), "Senas": (1070, 1250), "Mamluks": (1250, 1517), "Teutonic Order": (1226, 1525),
+    "Bahmanis": (1347, 1527), "Delhi Sultanate": (1206, 1556), "Suris": (1538, 1557), "Khazars": (640, 966), "Sosso": (1100, 1234)}
 RANK = {}
 for line in (ROOT / "tools/history/states.lst").read_text().splitlines():
     if ":" in line and not line.startswith("#"):
@@ -216,6 +220,8 @@ def full(k, s, w):
     lost = []
     names |= {c["name"] for f in peoples.values() for c in f["cities"]}
     use = s.get("use", w.get("use", []))
+    if use: use = ["majors"] + use
+    now = s["start"]["year"]
     copy = lambda x: json.loads(json.dumps(x))
     fresh, late = [], []  # the lesser towns wait until every capital has its place
     for b in use:
@@ -223,6 +229,11 @@ def full(k, s, w):
         for x, f in BLOCKS[b]["peoples"].items():
             if x in never or f["name"] in never: continue
             f = copy(f)
+            known = "years" not in f
+            a, b = SPAN.get(f["name"], (-9999, 9999)) if known else (int(y) for y in f.pop("years").split("/"))
+            if not a <= now <= b:  # not a people of this day: its towns stand alone
+                if known: late += [("", c) for c in f["cities"]]
+                continue
             seat = f["cities"][0]
             same = [p for p, o in peoples.items() if o["cities"] and (o["name"] == f["name"] or o["look"] == f["look"] and any(apart(c["at"], seat["at"]) < 2.0 for c in o["cities"]))]
             if same:  # the world has this people already: it only lends its towns

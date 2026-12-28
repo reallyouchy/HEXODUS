@@ -351,8 +351,8 @@
     {
      "name": "Mogontiacum",
      "at": [
-      47.84,
-      8.1
+      48.88,
+      9.45
      ],
      "pop": 4,
      "fixed": true
@@ -654,8 +654,8 @@
     {
      "name": "Kamianka",
      "at": [
-      48.09,
-      35.87
+      49.57,
+      35.86
      ],
      "pop": 4,
      "fixed": true
@@ -686,51 +686,95 @@
     "by": -20
    }
   },
-  "ava": {
-   "look": "Attila",
-   "name": "Avars",
-   "ruler": "The khagan",
+  "gog": {
+   "look": "Sejong",
+   "name": "Goguryeo",
+   "ruler": "The great king",
    "age": 6,
-   "gold": 600,
+   "gold": 280,
    "cities": [
     {
-     "name": "The Ring",
+     "name": "Pyongyang",
      "at": [
-      47.02,
-      20.16
+      39.13,
+      125.77
      ],
-     "pop": 6,
+     "pop": 8,
      "fixed": true
     }
    ],
    "units": [
     {
-     "unit": "Hun raider",
-     "at": "The Ring",
-     "count": 4
+     "unit": "Hwacha",
+     "at": "Pyongyang",
+     "count": 3
     },
     {
      "unit": "Swordsmen",
-     "at": "The Ring",
+     "at": "Pyongyang",
      "count": 2
     },
     {
      "unit": "Knights",
-     "at": "The Ring"
+     "at": "Pyongyang"
     },
     {
      "unit": "Spearmen",
-     "at": "The Ring",
-     "count": 2
+     "at": "Pyongyang"
     },
     {
      "unit": "Archers",
-     "at": "The Ring"
+     "at": "Pyongyang"
     }
    ],
-   "capital": "The Ring",
+   "capital": "Pyongyang",
    "government": "Autocracy",
    "land": 3
+  },
+  "sil": {
+   "look": "Sejong",
+   "name": "Silla",
+   "ruler": "The king of Silla",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Gyeongju",
+     "at": [
+      35.84,
+      128.33
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Gyeongju",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Knights",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "War galley",
+     "at": "Gyeongju"
+    }
+   ],
+   "capital": "Gyeongju",
+   "government": "Autocracy",
+   "face": "Tamar",
+   "land": 2
   },
   "nor": {
    "look": "Elizabeth",
@@ -1418,51 +1462,6 @@
    },
    "land": 3
   },
-  "gog": {
-   "look": "Sejong",
-   "name": "Goguryeo",
-   "ruler": "The great king",
-   "age": 6,
-   "gold": 280,
-   "cities": [
-    {
-     "name": "Pyongyang",
-     "at": [
-      39.13,
-      125.77
-     ],
-     "pop": 8,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Hwacha",
-     "at": "Pyongyang",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Pyongyang",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Pyongyang"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Pyongyang"
-    },
-    {
-     "unit": "Archers",
-     "at": "Pyongyang"
-    }
-   ],
-   "capital": "Pyongyang",
-   "government": "Autocracy",
-   "land": 3
-  },
   "yam": {
    "look": "Nobunaga",
    "name": "Yamato",
@@ -1555,121 +1554,6 @@
     }
    ],
    "capital": "Orkhon",
-   "government": "Autocracy",
-   "land": 3
-  },
-  "khz": {
-   "look": "Tomyris",
-   "name": "Khazars",
-   "ruler": "The khagan and the bek",
-   "age": 6,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Atil",
-     "at": [
-      45.66,
-      46.75
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Sarkel",
-     "at": [
-      48.47,
-      41.49
-     ],
-     "pop": 4,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Horse Archer",
-     "at": "Atil",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Atil"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Knights",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Sarkel"
-    },
-    {
-     "unit": "Archers",
-     "at": "Sarkel"
-    }
-   ],
-   "capital": "Atil",
-   "government": "Autocracy",
-   "land": 3
-  },
-  "wtu": {
-   "look": "Attila",
-   "name": "Western Turks",
-   "ruler": "The khagan of the Ten Arrows",
-   "age": 6,
-   "gold": 200,
-   "cities": [
-    {
-     "name": "Suyab",
-     "at": [
-      43.4,
-      76.18
-     ],
-     "pop": 5,
-     "fixed": true
-    },
-    {
-     "name": "Otrar",
-     "at": [
-      43.44,
-      68.59
-     ],
-     "pop": 5,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Hun raider",
-     "at": "Suyab",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Suyab"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Otrar"
-    },
-    {
-     "unit": "Knights",
-     "at": "Otrar"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Otrar",
-     "count": 2
-    },
-    {
-     "unit": "Archers",
-     "at": "Suyab"
-    }
-   ],
-   "capital": "Suyab",
    "government": "Autocracy",
    "land": 3
   },
@@ -2563,8 +2447,8 @@
   {
    "name": "Ragusa",
    "at": [
-    43.15,
-    19.38
+    44.66,
+    19.05
    ],
    "fixed": true,
    "land": 1,
@@ -2580,6 +2464,61 @@
    "fixed": true,
    "land": 1,
    "pop": 9
+  },
+  {
+   "name": "The Ring",
+   "look": "Ragusa",
+   "at": [
+    47.89,
+    21.67
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Atil",
+   "look": "Tyre",
+   "at": [
+    45.66,
+    46.75
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Sarkel",
+   "look": "Geneva",
+   "at": [
+    48.47,
+    41.49
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Suyab",
+   "look": "Bukhara",
+   "at": [
+    43.4,
+    76.18
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Otrar",
+   "look": "Kathmandu",
+   "at": [
+    43.44,
+    68.59
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Tara",
@@ -2629,8 +2568,8 @@
    "name": "Bavarians",
    "look": "Geneva",
    "at": [
-    49.62,
-    13.17
+    49.29,
+    15.44
    ],
    "fixed": true,
    "land": 1,
@@ -2662,8 +2601,8 @@
    "name": "Vistulans",
    "look": "Vilnius",
    "at": [
-    50.68,
-    20.76
+    51.53,
+    22.39
    ],
    "land": 2,
    "fixed": true,
@@ -2673,8 +2612,8 @@
    "name": "Prussians",
    "look": "Vilnius",
    "at": [
-    55.15,
-    23.08
+    56.57,
+    22.54
    ],
    "land": 2,
    "fixed": true,
@@ -2684,8 +2623,8 @@
    "name": "Balts",
    "look": "Vilnius",
    "at": [
-    56.14,
-    29.32
+    53.95,
+    27.69
    ],
    "land": 2,
    "fixed": true,
@@ -2695,8 +2634,8 @@
    "name": "Dregoviches",
    "look": "Novgorod",
    "at": [
-    52.55,
-    28.02
+    51.11,
+    28.24
    ],
    "land": 2,
    "fixed": true,
@@ -2706,8 +2645,8 @@
    "name": "Antes",
    "look": "Novgorod",
    "at": [
-    48.94,
-    30.35
+    47.46,
+    30.48
    ],
    "land": 2,
    "fixed": true,
@@ -2717,8 +2656,8 @@
    "name": "Severians",
    "look": "Novgorod",
    "at": [
-    51.82,
-    33.88
+    53.26,
+    33.78
    ],
    "land": 2,
    "fixed": true,
@@ -2728,8 +2667,8 @@
    "name": "Estonians",
    "look": "Riga",
    "at": [
-    58.87,
-    24.03
+    59.05,
+    28.78
    ],
    "fixed": true,
    "land": 1,
@@ -2739,8 +2678,8 @@
    "name": "Slavs of Ilmen",
    "look": "Novgorod",
    "at": [
-    59.81,
-    31.05
+    58.23,
+    35.74
    ],
    "land": 2,
    "fixed": true,
@@ -2750,8 +2689,8 @@
    "name": "Merya",
    "look": "Riga",
    "at": [
-    56.52,
-    39.88
+    55.66,
+    42.01
    ],
    "land": 2,
    "fixed": true,
@@ -2761,8 +2700,8 @@
    "name": "Mordvins",
    "look": "Caral",
    "at": [
-    53.36,
-    43.92
+    52.42,
+    45.87
    ],
    "land": 2,
    "fixed": true,
@@ -3306,17 +3245,6 @@
    "fixed": true,
    "land": 2,
    "pop": 4
-  },
-  {
-   "name": "Baekje",
-   "look": "Doha",
-   "at": [
-    35.84,
-    128.33
-   ],
-   "land": 2,
-   "fixed": true,
-   "pop": 6
   },
   {
    "name": "Gaochang",

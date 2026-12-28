@@ -1184,6 +1184,296 @@
     "ka": -20
    }
   },
+  "tib": {
+   "look": "Gajah",
+   "name": "Tibet",
+   "ruler": "The desi at Lhasa",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Lhasa",
+     "at": [
+      29.86,
+      90.89
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Gyantse",
+     "at": [
+      29.84,
+      87.34
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Lhasa",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Lhasa"
+    }
+   ],
+   "capital": "Lhasa",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "face": "Kupe",
+   "land": 3
+  },
+  "mug": {
+   "look": "Akbar",
+   "name": "Mughals",
+   "ruler": "The padishah",
+   "age": 9,
+   "gold": 1500,
+   "cities": [
+    {
+     "name": "Agra",
+     "at": [
+      26.99,
+      77.2
+     ],
+     "pop": 16,
+     "fixed": true
+    },
+    {
+     "name": "Lahore",
+     "at": [
+      31.71,
+      74.73
+     ],
+     "pop": 10,
+     "fixed": true
+    },
+    {
+     "name": "Patna",
+     "at": [
+      24.76,
+      85.81
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Ahmedabad",
+     "at": [
+      20.55,
+      74.1
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Dhaka",
+     "at": [
+      22.21,
+      89.18
+     ],
+     "pop": 10,
+     "fixed": true
+    },
+    {
+     "name": "Burhanpur",
+     "at": [
+      21.92,
+      76.26
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Agra"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Agra",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Lahore",
+     "count": 2
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Lahore"
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Dhaka"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Dhaka"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ahmedabad"
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Ahmedabad"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Patna"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Patna"
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Burhanpur"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Burhanpur"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Agra"
+    }
+   ],
+   "capital": "Agra",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "nsp": {
+   "look": "Isabella",
+   "name": "New Spain",
+   "ruler": "The viceroy at Mexico",
+   "age": 9,
+   "gold": 1200,
+   "cities": [
+    {
+     "name": "Mexico City",
+     "at": [
+      19.46,
+      -100.29
+     ],
+     "pop": 15,
+     "fixed": true
+    },
+    {
+     "name": "Guadalajara",
+     "at": [
+      20.68,
+      -102.79
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Zacatecas",
+     "at": [
+      25.62,
+      -105.09
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Merida",
+     "at": [
+      20.91,
+      -90.0
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Guatemala",
+     "at": [
+      15.65,
+      -91.53
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Santa Fe",
+     "at": [
+      36.34,
+      -106.19
+     ],
+     "pop": 3,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Guadalajara"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Guadalajara"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Guatemala"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Guatemala"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Zacatecas"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Zacatecas"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Merida"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Mexico City",
+     "count": 2
+    }
+   ],
+   "capital": "Mexico City",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
   "por": {
    "look": "JohnII",
    "name": "Portugal",
@@ -2755,62 +3045,6 @@
    "face": "Nobunaga",
    "land": 3
   },
-  "tib": {
-   "look": "Gajah",
-   "name": "Tibet",
-   "ruler": "The king of Tsang",
-   "age": 8,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Shigatse",
-     "at": [
-      29.86,
-      89.11
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Lhasa",
-     "at": [
-      29.84,
-      92.66
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Pike and shot",
-     "at": "Shigatse",
-     "count": 2
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Shigatse"
-    },
-    {
-     "unit": "Knights",
-     "at": "Shigatse"
-    }
-   ],
-   "capital": "Shigatse",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Buddhism"
-   },
-   "land": 3
-  },
   "kal": {
    "look": "Tomyris",
    "name": "Kalmyks",
@@ -2981,134 +3215,6 @@
    "face": "Timur",
    "land": 3
   },
-  "mug": {
-   "look": "Akbar",
-   "name": "Mughals",
-   "ruler": "Shah Jahan",
-   "age": 9,
-   "gold": 2600,
-   "cities": [
-    {
-     "name": "Agra",
-     "at": [
-      26.99,
-      77.2
-     ],
-     "pop": 18,
-     "fixed": true
-    },
-    {
-     "name": "Lahore",
-     "at": [
-      31.71,
-      74.73
-     ],
-     "pop": 13,
-     "fixed": true
-    },
-    {
-     "name": "Ahmedabad",
-     "at": [
-      20.55,
-      74.1
-     ],
-     "pop": 12,
-     "fixed": true
-    },
-    {
-     "name": "Patna",
-     "at": [
-      24.76,
-      85.81
-     ],
-     "pop": 9,
-     "fixed": true
-    },
-    {
-     "name": "Dhaka",
-     "at": [
-      22.21,
-      89.18
-     ],
-     "pop": 10,
-     "fixed": true
-    },
-    {
-     "name": "Burhanpur",
-     "at": [
-      21.92,
-      76.26
-     ],
-     "pop": 8,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Mansabdar",
-     "at": "Agra",
-     "count": 2
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Agra"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Lahore",
-     "count": 2
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Lahore",
-     "count": 2
-    },
-    {
-     "unit": "Mansabdar",
-     "at": "Ahmedabad",
-     "count": 2
-    },
-    {
-     "unit": "Dragoons",
-     "at": "Ahmedabad",
-     "count": 2
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Dhaka"
-    },
-    {
-     "unit": "Mansabdar",
-     "at": "Dhaka"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Patna"
-    },
-    {
-     "unit": "Dragoons",
-     "at": "Patna"
-    },
-    {
-     "unit": "Mansabdar",
-     "at": "Burhanpur"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Burhanpur"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Agra"
-    }
-   ],
-   "capital": "Agra",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "land": 3
-  },
   "bij": {
    "look": "Mansur",
    "name": "Bijapur",
@@ -3155,9 +3261,6 @@
    "government": "Autocracy",
    "faith": {
     "name": "Islam"
-   },
-   "opinion": {
-    "mug": -30
    },
    "land": 3
   },
@@ -3212,9 +3315,6 @@
     "name": "Islam"
    },
    "face": "Saladin",
-   "opinion": {
-    "mug": -20
-   },
    "land": 3
   },
   "ayu": {
@@ -3521,118 +3621,6 @@
     "name": "Islam"
    },
    "land": 2
-  },
-  "nsp": {
-   "look": "Isabella",
-   "name": "New Spain",
-   "ruler": "The viceroy at Mexico",
-   "age": 9,
-   "gold": 900,
-   "cities": [
-    {
-     "name": "Mexico City",
-     "at": [
-      19.46,
-      -100.29
-     ],
-     "pop": 12,
-     "fixed": true
-    },
-    {
-     "name": "Guadalajara",
-     "at": [
-      20.68,
-      -102.79
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Zacatecas",
-     "at": [
-      25.62,
-      -105.09
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Merida",
-     "at": [
-      20.91,
-      -90.0
-     ],
-     "pop": 5,
-     "fixed": true
-    },
-    {
-     "name": "Guatemala",
-     "at": [
-      15.65,
-      -91.53
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Santa Fe",
-     "at": [
-      36.34,
-      -106.19
-     ],
-     "pop": 3,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Conquistador",
-     "at": "Mexico City"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Mexico City"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Guatemala"
-    },
-    {
-     "unit": "Conquistador",
-     "at": "Guatemala"
-    },
-    {
-     "unit": "Dragoons",
-     "at": "Guadalajara"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Guadalajara"
-    },
-    {
-     "unit": "Conquistador",
-     "at": "Zacatecas"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Zacatecas"
-    },
-    {
-     "unit": "Dragoons",
-     "at": "Merida"
-    },
-    {
-     "unit": "Frigate",
-     "at": "Mexico City",
-     "count": 2
-    }
-   ],
-   "capital": "Mexico City",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "land": 3
   },
   "prv": {
    "look": "JohnII",
@@ -5051,8 +5039,8 @@
    "name": "Ahom",
    "look": "Lhasa",
    "at": [
-    26.05,
-    93.4
+    27.3,
+    94.31
    ],
    "land": 2,
    "fixed": true,

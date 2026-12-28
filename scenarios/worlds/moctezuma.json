@@ -570,6 +570,155 @@
    },
    "face": "JohnII"
   },
+  "tib": {
+   "look": "Gajah",
+   "name": "Tibet",
+   "ruler": "The desi at Lhasa",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Lhasa",
+     "at": [
+      29.86,
+      90.89
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Gyantse",
+     "at": [
+      29.84,
+      87.34
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Lhasa",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Gyantse"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Lhasa"
+    }
+   ],
+   "capital": "Lhasa",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "face": "Kupe",
+   "land": 3
+  },
+  "inc": {
+   "look": "Pachacuti",
+   "name": "Inca",
+   "ruler": "The Sapa Inca",
+   "age": 7,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Cusco",
+     "at": [
+      -12.81,
+      -72.29
+     ],
+     "pop": 14,
+     "fixed": true
+    },
+    {
+     "name": "Tomebamba",
+     "at": [
+      -1.26,
+      -79.97
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Tumbes",
+     "at": [
+      -5.11,
+      -80.3
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Copiapo",
+     "at": [
+      -27.67,
+      -69.62
+     ],
+     "pop": 4,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Warak'aq",
+     "at": "Cusco",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Cusco"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Tomebamba",
+     "count": 2
+    },
+    {
+     "unit": "Warak'aq",
+     "at": "Tomebamba"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Tumbes"
+    },
+    {
+     "unit": "Knights",
+     "at": "Tumbes"
+    },
+    {
+     "unit": "Warak'aq",
+     "at": "Copiapo"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Copiapo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Cusco"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Tomebamba"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Cusco"
+    }
+   ],
+   "capital": "Cusco",
+   "government": "Autocracy",
+   "land": 3
+  },
   "hol": {
    "look": "Otto",
    "name": "Holy Roman Empire",
@@ -1311,96 +1460,6 @@
     }
    ],
    "capital": "Istanbul",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "land": 3
-  },
-  "mam": {
-   "look": "Saladin",
-   "name": "Mamluks",
-   "ruler": "The sultan at Cairo",
-   "age": 8,
-   "gold": 1200,
-   "cities": [
-    {
-     "name": "Cairo",
-     "at": [
-      29.84,
-      32.35
-     ],
-     "pop": 18,
-     "fixed": true
-    },
-    {
-     "name": "Damascus",
-     "at": [
-      33.58,
-      36.96
-     ],
-     "pop": 11,
-     "fixed": true
-    },
-    {
-     "name": "Mecca",
-     "at": [
-      20.72,
-      39.78
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Mamluk",
-     "at": "Cairo",
-     "count": 2
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Damascus"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Damascus"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Mecca"
-    },
-    {
-     "unit": "Mamluk",
-     "at": "Mecca"
-    },
-    {
-     "unit": "Knights",
-     "at": "Cairo"
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Cairo"
-    },
-    {
-     "unit": "Mamluk",
-     "at": "Damascus"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Damascus"
-    },
-    {
-     "unit": "Knights",
-     "at": "Mecca"
-    },
-    {
-     "unit": "Galleon",
-     "at": "Cairo",
-     "count": 2
-    }
-   ],
-   "capital": "Cairo",
    "government": "Autocracy",
    "faith": {
     "name": "Islam"
@@ -2549,49 +2608,6 @@
    },
    "land": 3
   },
-  "tib": {
-   "look": "Gajah",
-   "name": "Tibet",
-   "ruler": "The prince of Rinpung",
-   "age": 7,
-   "gold": 300,
-   "cities": [
-    {
-     "name": "Lhasa",
-     "at": [
-      29.86,
-      90.89
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Knights",
-     "at": "Lhasa",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Lhasa"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Lhasa"
-    }
-   ],
-   "capital": "Lhasa",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Buddhism"
-   },
-   "land": 3
-  },
   "kaz": {
    "look": "Tomyris",
    "name": "Kazakhs",
@@ -3462,19 +3478,10 @@
     {
      "name": "Chan Chan",
      "at": [
-      -6.4,
-      -79.49
+      -7.7,
+      -78.66
      ],
      "pop": 12,
-     "fixed": true
-    },
-    {
-     "name": "Tumbes",
-     "at": [
-      -3.82,
-      -79.73
-     ],
-     "pop": 4,
      "fixed": true
     }
    ],
@@ -3486,19 +3493,16 @@
     },
     {
      "unit": "Swordsmen",
-     "at": "Chan Chan"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Tumbes"
+     "at": "Chan Chan",
+     "count": 2
     },
     {
      "unit": "Knights",
-     "at": "Tumbes"
+     "at": "Chan Chan"
     },
     {
      "unit": "Spearmen",
-     "at": "Tumbes"
+     "at": "Chan Chan"
     },
     {
      "unit": "War galley",
@@ -3506,52 +3510,6 @@
     }
    ],
    "capital": "Chan Chan",
-   "tech": [
-    "-Horseriding",
-    "-Iron",
-    "-Stirrup"
-   ],
-   "land": 3
-  },
-  "inc": {
-   "look": "Pachacuti",
-   "name": "Inca",
-   "ruler": "The Sapa Inca",
-   "age": 6,
-   "gold": 120,
-   "cities": [
-    {
-     "name": "Cusco",
-     "at": [
-      -12.81,
-      -72.29
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Warak'aq",
-     "at": "Cusco",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Cusco",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Cusco"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Cusco"
-    }
-   ],
-   "capital": "Cusco",
-   "government": "Autocracy",
    "tech": [
     "-Horseriding",
     "-Iron",
@@ -3941,6 +3899,39 @@
    "fixed": true,
    "land": 2,
    "pop": 6
+  },
+  {
+   "name": "Cairo",
+   "look": "Tyre",
+   "at": [
+    29.84,
+    32.35
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Damascus",
+   "look": "Petra",
+   "at": [
+    33.58,
+    36.96
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 9
+  },
+  {
+   "name": "Mecca",
+   "look": "Petra",
+   "at": [
+    20.72,
+    39.78
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 9
   },
   {
    "name": "Marrakesh",
@@ -5316,24 +5307,13 @@
    "pop": 4
   },
   {
-   "name": "Diaguita",
-   "look": "Santiago",
-   "at": [
-    -31.4,
-    -71.32
-   ],
-   "fixed": true,
-   "land": 2,
-   "pop": 4
-  },
-  {
    "name": "Mapuche",
    "look": "Argos",
    "at": [
     -38.58,
     -73.3
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true,
    "pop": 4
   },

@@ -510,6 +510,15 @@
      ],
      "pop": 6,
      "fixed": true
+    },
+    {
+     "name": "Mathura",
+     "at": [
+      26.99,
+      77.2
+     ],
+     "pop": 6,
+     "fixed": true
     }
    ],
    "units": [
@@ -655,6 +664,51 @@
     }
    ],
    "capital": "Jiankang"
+  },
+  "gog": {
+   "look": "Sejong",
+   "name": "Goguryeo",
+   "ruler": "The great king",
+   "age": 6,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Pyongyang",
+     "at": [
+      39.13,
+      125.77
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Pyongyang",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pyongyang",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Archers",
+     "at": "Pyongyang"
+    }
+   ],
+   "capital": "Pyongyang",
+   "government": "Autocracy",
+   "land": 3
   },
   "fra": {
    "look": "Charlemagne",
@@ -882,81 +936,6 @@
     }
    ],
    "capital": "Uppsala",
-   "land": 3
-  },
-  "hep": {
-   "look": "Akbar",
-   "name": "Hephthalites",
-   "ruler": "The yabghu",
-   "age": 6,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Balkh",
-     "at": [
-      35.82,
-      66.8
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Kabul",
-     "at": [
-      33.69,
-      70.79
-     ],
-     "pop": 5,
-     "fixed": true
-    },
-    {
-     "name": "Kunduz",
-     "at": [
-      37.31,
-      70.9
-     ],
-     "pop": 4,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Mansabdar",
-     "at": "Balkh",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Kabul"
-    },
-    {
-     "unit": "Knights",
-     "at": "Kabul"
-    },
-    {
-     "unit": "Mansabdar",
-     "at": "Kunduz",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Balkh"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Balkh"
-    },
-    {
-     "unit": "Archers",
-     "at": "Kabul"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Kabul"
-    }
-   ],
-   "capital": "Balkh",
-   "government": "Autocracy",
    "land": 3
   },
   "arm": {
@@ -1211,47 +1190,6 @@
    "faith": {
     "name": "Buddhism"
    },
-   "land": 3
-  },
-  "gog": {
-   "look": "Sejong",
-   "name": "Goguryeo",
-   "ruler": "Micheon",
-   "age": 6,
-   "gold": 200,
-   "cities": [
-    {
-     "name": "Pyongyang",
-     "at": [
-      39.13,
-      125.77
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Hwacha",
-     "at": "Pyongyang",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Pyongyang",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Pyongyang"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Pyongyang"
-    }
-   ],
-   "capital": "Pyongyang",
-   "government": "Autocracy",
    "land": 3
   },
   "yam": {
@@ -2230,6 +2168,39 @@
    "fixed": true,
    "land": 1,
    "pop": 9
+  },
+  {
+   "name": "Balkh",
+   "look": "Maragheh",
+   "at": [
+    35.82,
+    66.8
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Kabul",
+   "look": "Kathmandu",
+   "at": [
+    33.69,
+    70.79
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Kunduz",
+   "look": "Bukhara",
+   "at": [
+    37.36,
+    72.65
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Thuringians",

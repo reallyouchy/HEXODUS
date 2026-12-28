@@ -1214,6 +1214,171 @@
     "at": -20
    }
   },
+  "mub": {
+   "look": "Akbar",
+   "name": "Mughals",
+   "ruler": "The padishah at Delhi",
+   "age": 9,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Delhi",
+     "at": [
+      28.27,
+      77.87
+     ],
+     "pop": 12,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Delhi",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Delhi",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Delhi"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Delhi"
+    }
+   ],
+   "capital": "Delhi",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 2
+  },
+  "nsp": {
+   "look": "Isabella",
+   "name": "New Spain",
+   "ruler": "The viceroy at Mexico",
+   "age": 9,
+   "gold": 1200,
+   "cities": [
+    {
+     "name": "Mexico City",
+     "at": [
+      19.46,
+      -100.29
+     ],
+     "pop": 15,
+     "fixed": true
+    },
+    {
+     "name": "Guadalajara",
+     "at": [
+      20.68,
+      -102.79
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Zacatecas",
+     "at": [
+      25.62,
+      -105.09
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Merida",
+     "at": [
+      20.91,
+      -90.0
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Guatemala",
+     "at": [
+      15.65,
+      -91.53
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Santa Fe",
+     "at": [
+      36.34,
+      -106.19
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "San Antonio",
+     "at": [
+      29.71,
+      -97.96
+     ],
+     "pop": 3,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Guadalajara"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Guadalajara"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Guatemala"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Guatemala"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Zacatecas"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Zacatecas"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Merida"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Mexico City",
+     "count": 2
+    }
+   ],
+   "capital": "Mexico City",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
   "por": {
    "look": "JohnII",
    "name": "Portugal",
@@ -2918,8 +3083,8 @@
     {
      "name": "Gwalior",
      "at": [
-      25.79,
-      78.19
+      24.51,
+      77.53
      ],
      "pop": 8,
      "fixed": true
@@ -3112,15 +3277,6 @@
      ],
      "pop": 12,
      "fixed": true
-    },
-    {
-     "name": "Delhi",
-     "at": [
-      29.44,
-      76.85
-     ],
-     "pop": 10,
-     "fixed": true
     }
    ],
    "units": [
@@ -3131,23 +3287,20 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Lucknow"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Delhi"
+     "at": "Lucknow",
+     "count": 2
     },
     {
      "unit": "Line infantry",
-     "at": "Delhi"
+     "at": "Lucknow"
     },
     {
      "unit": "Dragoons",
-     "at": "Delhi"
+     "at": "Lucknow"
     },
     {
      "unit": "Cannon",
-     "at": "Delhi"
+     "at": "Lucknow"
     }
    ],
    "capital": "Lucknow",
@@ -3461,127 +3614,6 @@
     "name": "Islam"
    },
    "land": 2
-  },
-  "nsp": {
-   "look": "Isabella",
-   "name": "New Spain",
-   "ruler": "The viceroy at Mexico",
-   "age": 9,
-   "gold": 1200,
-   "cities": [
-    {
-     "name": "Mexico City",
-     "at": [
-      19.46,
-      -100.29
-     ],
-     "pop": 15,
-     "fixed": true
-    },
-    {
-     "name": "Guadalajara",
-     "at": [
-      20.68,
-      -102.79
-     ],
-     "pop": 8,
-     "fixed": true
-    },
-    {
-     "name": "Zacatecas",
-     "at": [
-      25.62,
-      -105.09
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Merida",
-     "at": [
-      20.91,
-      -90.0
-     ],
-     "pop": 6,
-     "fixed": true
-    },
-    {
-     "name": "Guatemala",
-     "at": [
-      15.65,
-      -91.53
-     ],
-     "pop": 8,
-     "fixed": true
-    },
-    {
-     "name": "Santa Fe",
-     "at": [
-      36.34,
-      -106.19
-     ],
-     "pop": 4,
-     "fixed": true
-    },
-    {
-     "name": "San Antonio",
-     "at": [
-      29.71,
-      -97.96
-     ],
-     "pop": 3,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Conquistador",
-     "at": "Mexico City"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Mexico City"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Guadalajara"
-    },
-    {
-     "unit": "Conquistador",
-     "at": "Guadalajara"
-    },
-    {
-     "unit": "Dragoons",
-     "at": "Guatemala"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Guatemala"
-    },
-    {
-     "unit": "Conquistador",
-     "at": "Zacatecas"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Zacatecas"
-    },
-    {
-     "unit": "Dragoons",
-     "at": "Merida"
-    },
-    {
-     "unit": "Frigate",
-     "at": "Mexico City",
-     "count": 2
-    }
-   ],
-   "capital": "Mexico City",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "land": 3
   },
   "prv": {
    "look": "JohnII",
@@ -5124,8 +5156,8 @@
    "name": "Punjab",
    "look": "Kathmandu",
    "at": [
-    32.96,
-    75.39
+    31.71,
+    74.73
    ],
    "land": 2,
    "fixed": true,

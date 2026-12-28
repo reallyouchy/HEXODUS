@@ -600,6 +600,203 @@
     "km": -10
    }
   },
+  "byc": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "The Palaiologos",
+   "age": 8,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Constantinople"
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 1
+  },
+  "mal": {
+   "look": "Mansa",
+   "name": "Mali",
+   "ruler": "The mansa at Niani",
+   "age": 7,
+   "gold": 800,
+   "cities": [
+    {
+     "name": "Niani",
+     "at": [
+      11.24,
+      -7.85
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Timbuktu",
+     "at": [
+      17.54,
+      -2.65
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mandekalu",
+     "at": "Niani",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Niani"
+    },
+    {
+     "unit": "Knights",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Timbuktu"
+    }
+   ],
+   "capital": "Niani",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "del": {
+   "look": "Mansur",
+   "name": "Delhi Sultanate",
+   "ruler": "The sultan of Delhi",
+   "age": 7,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Delhi",
+     "at": [
+      28.27,
+      77.87
+     ],
+     "pop": 13,
+     "fixed": true
+    },
+    {
+     "name": "Lahore",
+     "at": [
+      31.71,
+      74.73
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Kannauj",
+     "at": [
+      25.87,
+      79.86
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Ajmer",
+     "at": [
+      26.79,
+      73.9
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Delhi",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Lahore"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Lahore"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kannauj"
+    },
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Kannauj"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Ajmer"
+    },
+    {
+     "unit": "Knights",
+     "at": "Ajmer"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Delhi"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Lahore"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Lahore"
+    }
+   ],
+   "capital": "Delhi",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
   "eng": {
    "look": "Elizabeth",
    "name": "England",
@@ -1906,55 +2103,6 @@
    },
    "land": 3
   },
-  "byz": {
-   "look": "Justinian",
-   "name": "Byzantium",
-   "ruler": "The Palaiologos",
-   "age": 7,
-   "gold": 500,
-   "cities": [
-    {
-     "name": "Constantinople",
-     "at": [
-      41.4,
-      30.83
-     ],
-     "pop": 11,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Bucellarii",
-     "at": "Constantinople",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Constantinople",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Constantinople"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Constantinople"
-    },
-    {
-     "unit": "Carrack",
-     "at": "Constantinople",
-     "count": 2
-    }
-   ],
-   "capital": "Constantinople",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Christianity"
-   },
-   "land": 2
-  },
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
@@ -2477,51 +2625,6 @@
    },
    "land": 3
   },
-  "sos": {
-   "look": "Mansa",
-   "name": "Sosso",
-   "ruler": "Sumanguru",
-   "age": 7,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Sosso",
-     "at": [
-      14.02,
-      -7.92
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Mandekalu",
-     "at": "Sosso",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Sosso",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Sosso"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Sosso"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Sosso"
-    }
-   ],
-   "capital": "Sosso",
-   "government": "Autocracy",
-   "land": 3
-  },
   "ife": {
    "look": "Nzinga",
    "name": "Ife",
@@ -2915,180 +3018,6 @@
    "government": "Autocracy",
    "faith": {
     "name": "Islam"
-   },
-   "land": 3
-  },
-  "gho": {
-   "look": "Mansur",
-   "name": "Ghurids",
-   "ruler": "Muhammad of Ghor",
-   "age": 7,
-   "gold": 600,
-   "cities": [
-    {
-     "name": "Ghazni",
-     "at": [
-      32.46,
-      70.21
-     ],
-     "pop": 8,
-     "fixed": true
-    },
-    {
-     "name": "Lahore",
-     "at": [
-      31.71,
-      74.73
-     ],
-     "pop": 8,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Saadi arquebusier",
-     "at": "Ghazni",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Lahore",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Ghazni",
-     "count": 2
-    },
-    {
-     "unit": "Saadi arquebusier",
-     "at": "Lahore",
-     "count": 2
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Ghazni",
-     "count": 2
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Lahore",
-     "count": 2
-    }
-   ],
-   "capital": "Ghazni",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "character": "Conqueror",
-   "land": 3
-  },
-  "cau": {
-   "look": "Samudragupta",
-   "name": "Chauhans",
-   "ruler": "Prithviraj",
-   "age": 7,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Ajmer",
-     "at": [
-      26.79,
-      73.9
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Delhi",
-     "at": [
-      28.27,
-      77.87
-     ],
-     "pop": 8,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Ashvapati",
-     "at": "Ajmer",
-     "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Ajmer"
-    },
-    {
-     "unit": "Knights",
-     "at": "Delhi"
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Delhi"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Delhi",
-     "count": 2
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Ajmer"
-    }
-   ],
-   "capital": "Ajmer",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Hinduism"
-   },
-   "opinion": {
-    "gho": -40
-   },
-   "land": 3
-  },
-  "sen": {
-   "look": "Ashoka",
-   "name": "Senas",
-   "ruler": "Lakshmana Sena",
-   "age": 7,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Nadia",
-     "at": [
-      23.48,
-      86.69
-     ],
-     "pop": 8,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "War elephant",
-     "at": "Nadia",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Nadia",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Nadia"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Nadia"
-    }
-   ],
-   "capital": "Nadia",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Hinduism"
    },
    "land": 3
   },
@@ -3925,6 +3854,39 @@
    "pop": 9
   },
   {
+   "name": "Kumbi Saleh",
+   "look": "Petra",
+   "at": [
+    15.41,
+    -7.96
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Ghazni",
+   "look": "Lhasa",
+   "at": [
+    32.46,
+    70.21
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Nadia",
+   "look": "Maragheh",
+   "at": [
+    23.48,
+    86.69
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
    "name": "Sardinia",
    "look": "Tiwanaku",
    "at": [
@@ -4378,8 +4340,8 @@
    "name": "Gao",
    "look": "Timbuktu",
    "at": [
-    17.18,
-    0.0
+    16.7,
+    1.32
    ],
    "land": 2,
    "fixed": true,
@@ -4800,17 +4762,6 @@
    ],
    "fixed": true,
    "land": 1,
-   "pop": 9
-  },
-  {
-   "name": "Kannauj",
-   "look": "Argos",
-   "at": [
-    24.64,
-    80.81
-   ],
-   "land": 2,
-   "fixed": true,
    "pop": 9
   },
   {
