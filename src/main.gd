@@ -3865,7 +3865,7 @@ func knowledge():
   var at = tree_map.pos[name]
   var known = name in p.tech
   var st = lore.status(sim, p, name, ctx)
-  # Gold is learned, bright teal can be learned now, and dark teal waits on its requirements. Only the picked card and what is being researched glow.
+  # Gold is learned, bright teal can be learned now, and dark teal waits on its requirements. Those that can be learned now glow.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   # What is being researched now has a brighter square, a thick gold edge and its name on gold, with its progress and the turns left.
   var going = name == p.target and not known and lore.begun(p, name)
@@ -3874,16 +3874,17 @@ func knowledge():
   var fill = {"gold": Color("dfba79"), "ready": Color("369ba1"), "open": Color("1a4b4d"), "future": Color("1a4b4d")}[look]
   if going: fill = Color("369ba1")
   var edge = {"gold": Color("fce5b1"), "ready": Color("8cdbdf"), "open": Color("5c7460"), "future": Color("446053")}[look]
-  # The card that is picked glows gold behind its square, and the one being researched glows teal.
-  if going or name == tree_sel:
+  # The card that is picked glows gold behind its square. What can be researched now glows a faint teal, and what is being
+  # researched a stronger one that breathes.
+  if going or look == "ready" or name == tree_sel:
    var glow = ui.put(canvas, Panel.new(), at.x, at.y, side, side)
    canvas.move_child(glow, card.get_index())
    glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
    var halo = StyleBoxFlat.new()
    halo.bg_color = Color(0, 0, 0, 0)
    halo.set_corner_radius_all(8)
-   halo.shadow_color = Color(ui.GOLD, 0.75) if name == tree_sel else Color(ui.SEA, 0.6)
-   halo.shadow_size = 16 if name == tree_sel else 12
+   halo.shadow_color = Color(ui.GOLD, 0.75) if name == tree_sel else Color(ui.SEA, 0.6 if going else 0.32)
+   halo.shadow_size = 16 if name == tree_sel else (12 if going else 9)
    glow.add_theme_stylebox_override("panel", halo)
    if going and not calm:
     var pulse = glow.create_tween().set_loops()
