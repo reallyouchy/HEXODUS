@@ -124,6 +124,16 @@ func _initialize():
 		var why = sim.attack(u, target, true)
 		print("taking ", at, " '", why, "' ", u.at == at)
 		assert(u.at == at and sim.city_at(at).owner == 0)
+	# Yields for land count only what is worked, and a settlement of one works its own ground
+	var small = sim.towns(0)[0]
+	small.pop = 1
+	small.locked = []
+	sim.work_cache.clear()
+	sim.shifts.clear()
+	assert(sim.work(small) == [small.at])
+	var tilled = sim.Gifts.census(sim, small, true)
+	var all_ = sim.Gifts.census(sim, small)
+	for k in ["river", "forest", "woods", "desert", "grass", "hills", "sea", "herd", "game", "fish", "peaks"]: assert(tilled.get(k, 0) <= 1 and tilled.get(k, 0) <= all_.get(k, 0), k)
 	# Faith
 	var F = sim.Faiths
 	var mark = F.MARKS.keys().filter(func(k): return not F.MARKS[k][1] and F.holder(sim, k) < 0)[0]
@@ -133,7 +143,7 @@ func _initialize():
 	assert(F.found(sim, p, rite) == "" and p.faith == mark)
 	# Food
 	var w = sim.world
-	assert(w.tile_food({"bio": "Tundra", "kind": "Hills", "river": 5, "res": "", "soil": 0.9, "improvement": "", "water": false, "adj": []}) == 2)
+	assert(w.tile_food({"bio": "Tundra", "kind": "Hills", "river": 5, "res": "", "soil": 0.9, "improvement": "", "water": false, "adj": []}) == 3)
 	var sum = {}
 	for t in w.tiles:
 		if t.water or t.kind in ["Mountains", "Volcano"]: continue

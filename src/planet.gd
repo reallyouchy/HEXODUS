@@ -4043,14 +4043,15 @@ func local_island(v, d):
 func riverside(t): return not t.water and t.river < 0 and t.adj.any(func(j): return tiles[j].get("navigable", false) and not tiles[j].water)
 
 ## Food of a bare tile: 2, or 1 on hills, in jungle and taiga, and on desert, tundra, ice and the deep sea. Plants, animals
-## and fish add 1, a river or the bank of a great one 1, an oasis 2, rich soil 1 on level green ground. A farm adds 3, or 4 on a river.
+## and fish add 1, a river 2, the bank of a great one 1, an oasis 2, rich soil 1 on level green ground. A farm adds 3, or 4 on a river.
 const POOR = ["Desert", "Ice", "Tundra", "Deep ocean", "Abyss", "Sea ice"]
 func tile_food(t):
  var food = 1 if t.bio in POOR else 2
  if t.kind in ["Mountains", "Volcano"]: return 0
  if t.kind == "Hills" or t.bio in ["Jungle", "Taiga"]: food = 1
  if t.res in ANIMALS + PLANTS + ["Fish"]: food += 1
- if t.river >= 0 or riverside(t): food += 1
+ if t.river >= 0: food += 2
+ elif riverside(t): food += 1
  if t.get("oasis", false): food += 2
  if t.get("soil", 0.0) > 0.7 and t.kind != "Hills" and t.bio not in POOR: food += 1
  if t.improvement == "Farm": food += 3 + int(t.river >= 0)

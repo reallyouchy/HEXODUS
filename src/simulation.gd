@@ -2215,8 +2215,10 @@ func earn(c, worked = null):
   if k < 0 or k in local_wonders: continue
   local_wonders[k] = true
   var wonder_bonus = Planet.NATURALS[k]
-  food += wonder_bonus[4]
-  prod += wonder_bonus[5]
+  # Its culture reaches everyone who lives near. Its food and materials have to be fetched.
+  if n in worked:
+   food += wonder_bonus[4]
+   prod += wonder_bonus[5]
   cult += wonder_bonus[6]
  prod+=rule_bonus(f,"prod")
  food+=rule_bonus(f,"food")

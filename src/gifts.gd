@@ -15,6 +15,7 @@ extends RefCounted
 ##  every 12>troop 1  now>gold 50
 const Data = preload("res://src/gifts_data.gd")
 const Almanac = preload("res://src/almanac.gd")
+const LAND = ["farm", "pasture", "lodge", "plant", "mine", "quarry", "mill", "boats", "windmill", "road", "forest", "jungle", "taiga", "woods", "wild", "desert", "grass", "savannah", "tundra", "ice", "wet", "lake", "shallow", "deep", "sea", "river", "flood", "hills", "natural", "oasis", "herd", "game", "fish", "lux", "metal", "stone", "stones", "shore", "power", "fort"]
 const YIELD = ["food", "prod", "sci", "gold", "cult"]
 const WORDS = {"food": "food", "prod": "industry", "sci": "science", "gold": "gold", "cult": "influence", "happy": "happiness", "health": "health", "tour": "tourism", "faith": "religious pressure",
  "xp": "XP for new troops", "armor": "city armor", "guard": "city strength", "mend": "city repair", "loyal": "loyalty", "crime": "crime", "clean": "pollution", "build": "buildings", "army": "troops", "draw": "pull on migrants"}
@@ -140,7 +141,11 @@ static func sum_words(r):
  elif key == "crime": out = "%d less crime" % n if n > 0 else "%d more crime" % -n
  elif r[2]: out = "%+d%% %s" % [n, word]
  else: out = "%+d %s" % [n, word]
- if r[5]: out += " for each " + counted(r[5])
+ if r[5]:
+  var what = counted(r[5])
+  # Yields want hands on the land.
+  if r[0] in YIELD and r[5].trim_suffix("3") in LAND: what = "3 worked " + what.substr(2) if what.begins_with("3 ") else "worked " + what
+  out += " for each " + what
  if r[4]: out += " " + CONDS.get(r[4], r[4])
  if r[3] == "all": out += " in every city"
  if r[3] == "cap": out += " in the capital"
@@ -242,12 +247,24 @@ static func wonder(k):
  return out
 
 ## ---------------------------------------------------------------- counting
-static func census(sim, c):
+static func hands(sim, c):
+ var out = sim.work(c).duplicate()
+ var climbers = c.pop
+ for i in sim.territory(c):
+  if climbers < 1: break
+  if i in out or sim.world.tiles[i].kind not in ["Mountains", "Volcano"]: continue
+  out.append(i)
+  climbers -= 1
+ return out
+
+## With `worked`, only land that has hands on it is counted: what the residents work, and as many mountains as there are
+## residents, since nobody can be sent to work a peak.
+static func census(sim, c, worked = false):
  var n = {}
  var up = func(k): n[k] = n.get(k, 0) + 1
  var f = sim.players[c.owner]
  const MADE = {"Farm": "farm", "Pasture": "pasture", "Camp": "lodge", "Plantation": "plant", "Mine": "mine", "Quarry": "quarry", "Lumber mill": "mill", "Fishing boats": "boats", "Windmill": "windmill", "Fort": "fort"}
- for i in sim.territory(c):
+ for i in (hands(sim, c) if worked else sim.territory(c)):
   var t = sim.world.tiles[i]
   if MADE.has(t.improvement): up.call(MADE[t.improvement])
   elif t.improvement in ["Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb"]: up.call("stones")
@@ -379,7 +396,7 @@ static func city(sim, c):
  if c.owner >= sim.players.size(): return {"flat": {}, "rate": {}}
  var f = sim.players[c.owner]
  var all = whole(sim, f)
- var now = [c.built.size(), c.works.size(), c.pop, c.get("land", []).size(), f.war.size(), sim.active == c.owner]
+ var now = [c.built.size(), c.works.size(), c.pop, c.get("land", []).size(), f.war.size(), sim.active == c.owner, sim.turn, c.focus, hash(c.locked), hash(c.get("desks", {}))]
  var hit = all.towns.get(c.at)
  if hit and hit[0] == now: return hit[1]
  # Counting asks the game things that may ask for this again, so an unfinished answer stands in meanwhile.
@@ -391,6 +408,8 @@ static func city(sim, c):
   all = whole(sim, f)
   all.towns[c.at] = [now, out]
  var n = census(sim, c)
+ # Food, industry, gold, science and culture come only from land that somebody works. Health, content and the like come from all of it.
+ var tilled = census(sim, c, true)
  var capital = sim.is_capital(c)
  var follow = f.get("faith", "") != "" and sim.faithful(c)
  var seen = {}
@@ -403,7 +422,7 @@ static func city(sim, c):
    if r[4] and not holds(sim, c, r[4]): continue
    var v = r[1]
    if r[5]:
-    var many = sim.Boons.count(sim, c, r[5].get_slice("~", 1), r[5].get_slice("~", 2)) if r[5][0] == "~" else n.get(r[5], 0)
+    var many = sim.Boons.count(sim, c, r[5].get_slice("~", 1), r[5].get_slice("~", 2)) if r[5][0] == "~" else (tilled if r[0] in YIELD else n).get(r[5], 0)
     v = many * r[1]
    if v == 0: continue
    var to = out.rate if r[2] else out.flat
