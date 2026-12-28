@@ -34,6 +34,8 @@ const WHEN = {
  "loyalty": ["A city grows disloyal", [["city", "city", "City"], ["amount", "number", "Loyalty below"]]],
  "goal": ["A goal is met", [["goal", "goal", "Goal"]]],
  "event": ["Another event has happened", [["event", "event", "Event"], ["turns", "number", "Turns after"]]],
+ "treasure": ["A relic or a work is found", [["item", "item", "Which"], ["who", "people?", "By"]]],
+ "great": ["A great person joins a people", [["person", "person", "Who"], ["who", "people?", "Joins"]]],
  "chance": ["By chance each turn", [["amount", "number", "Percent"]]]}
 const THEN = {
  "message": ["Show a message", [["title", "line", "Title"], ["text", "text", "Words"], ["who", "people?", "From"]]],
@@ -48,6 +50,8 @@ const THEN = {
  "loyalty": ["Change a city's loyalty", [["city", "city", "City"], ["amount", "number", "By"]]],
  "gold": ["Give gold", [["who", "people", "To"], ["amount", "number", "Gold"]]],
  "tech": ["Give a technology", [["who", "people", "To"], ["tech", "tech", "Technology"]]],
+ "great": ["Bring a great person", [["person", "person", "Who"], ["who", "people", "Joins"]]],
+ "treasure": ["Give a relic or a work", [["item", "item", "Which"], ["who", "people", "To"]]],
  "disaster": ["Start a disaster", [["disaster", "disaster", "Kind"], ["at", "place", "Where"]]]}
 
 # ---- files
@@ -113,6 +117,13 @@ static func faults(s, sim):
  if not folk.has(s.get("you", "")): out.append("Nobody is chosen for the player")
  var looks = {}
  var towns = {}
+ # There is one of each great person and each great piece.
+ var used = {}
+ var use = func(where, k, alive):
+  if not (sim.PEOPLE.has(k) if alive else sim.Treasures.ITEMS.has(k)): out.append("%s: %s" % [where, ("nobody" if alive else "no great piece") + " is called %s" % k if k else "a great person is not chosen"])
+  elif used.has(k): out.append("%s stands in two places" % k)
+  used[k] = true
+ for q in s.get("hidden", []): use.call("Hidden finds", q.get("name", ""), false)
  for id in folk:
   var f = folk[id]
   if look_of(sim, f) < 0: out.append("%s needs a ruler to look like" % f.get("name", id))
@@ -121,6 +132,10 @@ static func faults(s, sim):
    if towns.has(c.name): out.append("Two cities are called %s" % c.name)
    towns[c.name] = true
    for b in c.get("built", []): if not sim.BUILD.has(b) and b not in sim.WONDERS: out.append("%s: no building is called %s" % [c.name, b])
+  for u in f.get("units", []): if u.get("unit", "") == "Great person": use.call(f.get("name", id), u.get("person", ""), true)
+  for c in f.get("cities", []): for k in c.get("treasures", []): use.call(c.name, k, false)
+  for k in f.get("treasures", []): use.call(f.get("name", id), k, false)
+  for k in f.get("deeds", {}): if not sim.PEOPLE.has(k) and not sim.Treasures.RELICS.has(k): out.append("%s: nobody can earn %s" % [f.get("name", id), k])
   for u in f.get("units", []): if not sim.UNITS.has(u.get("unit", "")): out.append("%s: no troops are called %s" % [f.get("name", id), u.get("unit", "")])
   for k in f.get("tech", []): if not sim.lore.nodes.has(str(k).trim_prefix("-")): out.append("%s: no technology is called %s" % [f.get("name", id), k])
   if f.get("government", "") and not sim.GOVS.has(f.government): out.append("%s: no government is called %s" % [f.get("name", id), f.government])
@@ -134,7 +149,7 @@ static func faults(s, sim):
   for part in table[row.kind][1]:
    var v = row.get(part[0])
    if v == null or v is String and v == "":
-    if part[1] in ["people", "city", "cities", "tech", "wonder", "goal", "event", "unit", "disaster", "place"] or part[1] == "date" and part[0] != "until" or row.kind == "survive": out.append("%s: %s is not chosen" % [where, part[2].to_lower()])
+    if part[1] in ["people", "city", "cities", "tech", "wonder", "goal", "event", "unit", "disaster", "place", "person", "item"] or part[1] == "date" and part[0] != "until" or row.kind == "survive": out.append("%s: %s is not chosen" % [where, part[2].to_lower()])
     continue
    var bad = false
    match part[1]:
@@ -143,6 +158,8 @@ static func faults(s, sim):
     "cities": bad = v.is_empty() or v.any(func(k): return not towns.has(k))
     "tech": bad = not sim.lore.nodes.has(v)
     "wonder": bad = v not in sim.WONDERS
+    "person": bad = not sim.PEOPLE.has(v)
+    "item": bad = not sim.Treasures.ITEMS.has(v)
     "unit": bad = not sim.UNITS.has(v)
     "goal", "event": bad = v not in ids[part[1]]
     "disaster": bad = not sim.hazards.GRADES.has(v)
@@ -530,6 +547,7 @@ static func begin(sim):
  sim.posts.clear()
  s.ids = {}
  for i in ids.size(): s.ids[ids[i]] = i
+ reserve(sim, s)
  for f in sim.players: people(sim, f, s.peoples[ids[f.id]])
  found(sim, s, ids)
  # Camps placed by hand stand where they were put. Otherwise the clans that history forgot keep to land nobody holds.
@@ -550,6 +568,9 @@ static func begin(sim):
  works(sim, s)
  bonds(sim, s)
  for f in sim.players: if not f.has("dormant"): followers(sim, f, s.peoples[ids[f.id]])
+ sim.seat()
+ for f in sim.players: if not f.has("dormant"): treasures(sim, f, s.peoples[ids[f.id]])
+ for q in s.get("hidden", []): hide(sim, q)
  finish(sim)
  for f in sim.players:
   if f.has("dormant"): continue
@@ -679,6 +700,59 @@ static func followers(sim, f, row):
   c.faith = {}
   for id in q.faiths: if sim.options.scenario.ids.has(id): c.faith[int(sim.options.scenario.ids[id])] = roundi(c.pop * clampf(float(q.faiths[id]), 0.0, 100.0) / 100.0)
 
+# ---- great people and great pieces
+const ABSENT = -1  # what this scenario leaves out, as `sim.legends` has it
+const KEPT = -2    # what it keeps for somebody, for a hiding place or for an event
+static func reserve(sim, s):
+ for k in s.get("absent", []): sim.legends[k] = ABSENT
+ var keep = func(k): if sim.PEOPLE.has(k) or sim.Treasures.ITEMS.has(k): sim.legends[k] = KEPT
+ for f in s.peoples.values():
+  for u in f.get("units", []): keep.call(u.get("person", ""))
+  for c in f.get("cities", []): for k in c.get("treasures", []): keep.call(k)
+  for k in f.get("treasures", []): keep.call(k)
+ for q in s.get("hidden", []): keep.call(q.get("name", ""))
+ if s.get("mode", "") == "story": for e in s.get("events", []): for a in e.get("then", []):
+  if a.get("kind", "") in ["great", "treasure"]: keep.call(a.get("person", a.get("item", "")))
+
+## What a people has at the start: works, relics and artifacts in the halls of its cities, and deeds already done for a great
+## person or a relic. A piece its city has no room for goes to another, or waits in store.
+static func treasures(sim, f, row):
+ for q in row.get("cities", []):
+  var c = town(sim, q.name)
+  for k in q.get("treasures", []): bestow(sim, f, k, c if c and c.owner == f.id else null)
+ for k in row.get("treasures", []): bestow(sim, f, k)
+ for k in row.get("deeds", {}):
+  if sim.legends.has(k): continue
+  var got = sim.Greats.progress(f, "deeds" if sim.PEOPLE.has(k) else "relic_deeds", k)
+  for i in 3: got[i] = i < clampi(int(row.deeds[k]), 0, 2)
+static func bestow(sim, f, k, c = null):
+ var T = sim.Treasures
+ if not T.ITEMS.has(k) or sim.legends.get(k, KEPT) >= 0: return false
+ f.works.append(k)
+ sim.legends[k] = f.id
+ if T.RELICS.has(k): T.finished(f).append(k)
+ if c == null or not T.place(sim, f, c, k): for o in sim.towns(f.id): if T.place(sim, f, o, k): break
+ return true
+
+## A piece lies hidden on a tile: in the ground for scholars to dig up, or for whoever comes `first`.
+static func hide(sim, q):
+ var k = q.get("name", "")
+ if sim.legends.get(k, 0) != KEPT: return
+ var i = spot(sim, q.at)
+ var t = sim.world.tiles[i]
+ if q.get("first", false): t.hoard = k
+ elif k in sim.Treasures.FOSSILS: t.fossil = k
+ else:
+  var e = sim.Strata.layer(sim, "Earth tomb", -1, 3, "sealed up and forgotten", 0, sim.Treasures.ERA.get(k, 3))
+  e.turn = -9999
+  e.item = k
+  sim.Strata.lay(sim, i, e)
+static func pick_up(sim, f, i):
+ var k = sim.world.tiles[i].hoard
+ sim.world.tiles[i].erase("hoard")
+ if sim.legends.get(k, KEPT) >= 0: return
+ sim.Treasures.acquire(sim, f, k, "%s found" % sim.Treasures.kind(k))
+
 ## Borders, buildings, worked land and troops, once every city of the world stands.
 static func settle(sim, f, row):
  var was = sim.p
@@ -791,6 +865,9 @@ static func plot(sim, c, k, at):
 
 ## Troops at a city, by its name, or at a place. More of them than fit spread out over the ground about it.
 static func troops(sim, f, kind, count, at, row = {}):
+ if kind == "Great person":
+  if not sim.PEOPLE.has(row.get("person", "")) or sim.legends.get(row.person, KEPT) >= 0: return []
+  count = 1
  var where = -1
  for c in sim.cities: if c.name == str(at): where = c.at
  if where < 0: where = spot(sim, at) if not at is String else f.home
@@ -805,6 +882,12 @@ static func troops(sim, f, kind, count, at, row = {}):
  var out = []
  for n in count:
   var u = sim.spawn(f.id, kind, sim.Siege.berth(sim, f.id, kind, where))
+  if kind == "Great person":
+   u.person = row.person
+   sim.legends[u.person] = f.id
+   f.people.append(u.person)
+   out.append(u)
+   break
   u.force = clampi(int(row.get("force", 1)), 1, 4)
   u.xp = int(row.get("xp", 0))
   if row.get("name", ""): u.name = row.name
@@ -908,6 +991,9 @@ static func reached(sim, w):
    return c == null or c.get("loyalty", 100.0) < float(w.get("amount", 40))
   "goal": return s.met.has(w.goal)
   "event": return s.done.has(w.event) and sim.turn >= int(s.done[w.event]) + int(w.get("turns", 0))
+  "treasure", "great":
+   var has = sim.legends.get(w.get("item", w.get("person", "")), KEPT)
+   return has == id_of(sim, w.who) if w.get("who", "") else has >= 0
   "chance": return randf_from(sim, hash(w)) * 100.0 < float(w.get("amount", 10))
  return false
 static func randf_from(sim, salt):
@@ -957,6 +1043,10 @@ static func perform(sim, a):
    if c: c.loyalty = clampf(c.get("loyalty", 100.0) + float(a.get("amount", 0)), 1.0, 100.0)
   "gold": if f: f.stock.Gold = maxi(0, f.stock.Gold + int(a.get("amount", 0)))
   "tech": if f and a.tech not in f.tech: f.tech.append(a.tech)
+  "great": if f and not f.has("dormant") and sim.legends.get(a.person, KEPT) < 0: sim.Greats.claim(sim, f, a.person)
+  "treasure":
+   if f and not f.has("dormant") and sim.legends.get(a.item, KEPT) < 0:
+    sim.Treasures.acquire(sim, f, a.item, "%s found" % sim.Treasures.kind(a.item))
   "disaster":
    var at = spot(sim, a.at)
    for c in sim.cities: if c.name == str(a.at): at = c.at
@@ -986,6 +1076,8 @@ static func arrive(sim, f):
  grounds(sim, sim.towns(f.id), f.id, row)
  settle(sim, f, row)
  followers(sim, f, row)
+ sim.seat()
+ treasures(sim, f, row)
  finish(sim)
  see(sim, f, row)
  sim.refresh_vision(f)

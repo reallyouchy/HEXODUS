@@ -206,6 +206,8 @@ static func check(sim, f, id):
 
 ## A find: one of the great pieces when the layer is rich and one of its age is still in the ground, or else something of its own.
 static func unearth(sim, l, where, salt):
+ # A scenario may have hidden a piece of its own here.
+ if l.has("item") and sim.legends.get(l.item, -2) < 0: return l.item
  var h = absi(hash([sim.world.world_seed, sim.turn, salt, l.what]))
  if l.who != -9 and h % 100 < [15, 35, 60, 100][l.size]:
   # Few games last long enough to dig the last ages, so their pieces turn up a little earlier too.

@@ -24,6 +24,13 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
     Lists of tiles are written in runs: the first tile, how many follow on from it, the next first tile, and so on.
 - `works` {name: runs of tiles}: fields, mines, forts, roads and lines on the land. A city with any on its land gets no fields of its own.
 - `camps`: [{`clan`, `at`}] places barbarian camps by hand. Without it the clans camp where nobody lives.
+- Great people and great pieces: there is one of each, by its name in the game. A great person stands on the map as a unit with `unit`
+  "Great person" and `person`. `treasures` [names] on a city puts relics, artifacts and works of art in its halls, and on a people wherever
+  they fit. What finds no room waits in store. `deeds` {name: 0 to 2} counts deeds already done for a great person of that age or for a relic.
+  `hidden`: [{`name`, `at`, `first`}] hides a piece on a tile, for whoever comes there `first` or else for scholars to dig up.
+  `absent` [names]: great people and pieces that never appear in this scenario.
+- Events know `great` {person, who} and `treasure` {item, who}, both as something that happens and as something to wait for.
+  What an event of the story will bring is kept for it.
 - `states` can also have `pop`, `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
 - `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
 - `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can

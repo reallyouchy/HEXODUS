@@ -51,7 +51,7 @@ func take(path):
  for k in ["states", "goals", "events"]: if not s.get(k) is Array: s[k] = []
  for id in s.peoples: for k in ["cities", "units", "claims", "war", "allies"]: if not s.peoples[id].get(k) is Array: s.peoples[id][k] = []
  if s.has("works") and not s.works is Dictionary: s.erase("works")
- if s.has("camps") and not s.camps is Array: s.erase("camps")
+ for k in ["camps", "hidden", "absent"]: if s.has(k) and not s[k] is Array: s.erase(k)
  who = s.get("you", "")
  var map = s.get("map", {})
  taking = true
@@ -225,6 +225,7 @@ func measure():
   seats.append([5, i, "@%d" % k, clampi(int(q.get("land", 1)), 1, 4), [i]])
  for q in s.get("camps", []): spots.append([tile(q.at), "!", q])
  for e in spots: if e[1] != "!": towns_at[e[0]] = e
+ for q in s.get("hidden", []): spots.append([tile(q.at), "?", q])
  seats.sort_custom(func(a, b): return a[0] > b[0])
  for r in seats: land[r[1]] = r[2]
  for ring in range(1, 6):
@@ -301,7 +302,7 @@ func undo():
  if past.is_empty(): return
  # The story and its words stay as they are now. Only what lies on the map goes back.
  var was = past.pop_back()
- for k in ["you", "peoples", "states", "camps", "works"]:
+ for k in ["you", "peoples", "states", "camps", "works", "hidden"]:
   if was.has(k): s[k] = was[k]
   else: s.erase(k)
  city = null
@@ -380,6 +381,7 @@ func lift():
 func state_tile(q): return tile(q.at) if q.has("at") else tile(maker.Planet.Earth.STATE_HOMES.get(q.get("look", q.name), [0, 0]))
 func colour(id):
  if id == "!": return Color("d8402f")
+ if id == "?": return Color("7a4fb0")
  if id.begins_with("@"): return Color(app.sim.Heraldry.STATES[int(id.trim_prefix("@")) % app.sim.Heraldry.STATES.size()]).darkened(0.25)
  if not s.peoples.has(id): return Color("1c1c22")
  var f = s.peoples[id]
@@ -440,7 +442,7 @@ func draw(m):
    if many > 1 and r > 8.0: m.caption(at + Vector2(r * 0.9, r * 0.75), str(many), 12, Color.WHITE)
  # Towns, the greatest first, so that a name gives way to a greater one.
  var rows = spots.duplicate()
- var weight = func(e): return 1000 * int(e[2] == city) + 100 * int(not e[1].begins_with("@") and e[1] != "!" and s.peoples[e[1]].get("capital", "") == e[2].name) + int(e[2].get("pop", 3))
+ var weight = func(e): return 1000 * int(e[2] == city) + 100 * int(not e[1].begins_with("@") and e[1] not in ["!", "?"] and s.peoples[e[1]].get("capital", "") == e[2].name) + int(e[2].get("pop", 3))
  rows.sort_custom(func(a, b): return weight.call(a) > weight.call(b))
  var taken = []
  var font = app.ui.BODY
@@ -450,10 +452,11 @@ func draw(m):
   if at == null: continue
   var seat = weight.call(e) % 1000 >= 100
   var camp = e[1] == "!"
+  var find = e[1] == "?"
   var state = e[1].begins_with("@")
   var r = clampf(px * 0.36, 4.5, 15.0) * (1.15 if seat else 1.0)
   var hue = colour(e[1])
-  var look = "../production/rebel" if camp else ("../production/free" if state else "../civilizations/" + str(s.peoples[e[1]].look))
+  var look = "../production/rebel" if camp else (treasure_icon(e[2].name) if find else ("../production/free" if state else "../civilizations/" + str(s.peoples[e[1]].look)))
   m.badge(at, r, Color.WHITE if e[2] == city else (Color("ffd76a") if seat else (hue.lightened(0.45) if state else Color("f2ead6"))), m.pic(look) if r > 6.0 else null, Color.WHITE if hue.get_luminance() < 0.6 else Color("20242a"), Color("5a1712") if camp else hue)
   if px < 7.0 and not seat and e[2] != city: continue
   var words = str(e[2].get("name", e[2].get("clan", ""))) + ("" if camp or not e[2].has("pop") else "   %d" % int(e[2].pop))
@@ -487,10 +490,10 @@ func click(i):
  var t = maker.w.tiles[i]
  var bars = "A city needs dry, open ground" if t.water or t.kind in ["Mountains", "Volcano"] else ("Ships pass here. Choose the bank" if t.has("wide") else ("Nobody settles on a natural wonder" if t.has("marvel") else ("Leave a tile free between two towns" if t.adj.any(func(a): return towns_at.has(a) and (hold != "move" or towns_at[a][2] != city)) else "")))
  match hold:
-  "city", "state", "camp", "move":
+  "city", "state", "camp", "hidden", "move":
    if there and hold != "move": take_city(there)
    elif hold == "city" and me() == null: app.toast("Add a people first")
-   elif bars and (hold != "camp" or t.water or t.kind in ["Mountains", "Volcano"]): app.toast(bars)
+   elif bars and (hold not in ["camp", "hidden"] and not hides(city) or t.water or t.kind in ["Mountains", "Volcano"]): app.toast(bars)
    elif there and there[2] != city: app.toast("A town stands there already")
    else:
     mark()
@@ -498,6 +501,7 @@ func click(i):
      "city": place_city(i)
      "state": place_state(i)
      "camp": place_camp(i)
+     "hidden": place_find(i)
      "move":
       if city != null: move_city(i)
       hold = ""
@@ -516,7 +520,7 @@ func click(i):
     tab = "Cities"
  done()
 func take_city(e):
- if not e[1].begins_with("@") and e[1] != "!": who = e[1]
+ if not e[1].begins_with("@") and e[1] not in ["!", "?"]: who = e[1]
  city = e[2]
  army = null
  tab = "Cities"
@@ -534,6 +538,10 @@ func place_army(i):
  var at = here(i)
  for e in spots: if e[0] == i and e[1] == who: at = e[2].name
  army = {"unit": kind, "at": at, "count": 1}
+ if kind == "Great person":
+  var free = free_people()
+  if free.is_empty(): return
+  army.person = free[0]
  me().units.append(army)
  city = null
 ## A town brings the ground it stands on and what is free around it to the land its people have painted.
@@ -546,7 +554,7 @@ func root(i, key):
  row.ground = Paint.runs(all)
 func move_city(i):
  city.at = here(i)
- if city.has("clan"): return
+ if city.has("clan") or hides(city): return
  city.fixed = true
  var key = hand() if city in s.states else ""
  for id in s.peoples: if city in s.peoples[id].cities: key = id
@@ -557,6 +565,44 @@ func place_camp(i):
  var free = names.filter(func(k): return not s.camps.any(func(q): return q.clan == k))
  city = {"clan": (free if free else names)[0], "at": here(i)}
  s.camps.append(city)
+ army = null
+# ---- great people, works, relics and artifacts
+## Everyone and everything that has a place in the scenario already. There is one of each.
+func given():
+ var out = {}
+ for k in s.get("absent", []): out[k] = true
+ for q in s.get("hidden", []): out[q.get("name", "")] = true
+ for f in s.peoples.values():
+  for u in f.units: if u.has("person"): out[u.person] = true
+  for k in f.get("treasures", []): out[k] = true
+  for c in f.cities: for k in c.get("treasures", []): out[k] = true
+ for e in s.events: for a in e.get("then", []): if a.kind in ["great", "treasure"]: out[a.get("person", a.get("item", ""))] = true
+ return out
+## Great people who could still join, those of the age of the people in hand first.
+func free_people(age = -1):
+ var had = given()
+ var G = app.sim.Greats
+ var now = age if age >= 0 else int(me().get("age", 5) if me() else 5)
+ var all = app.sim.PEOPLE.keys().filter(func(k): return not had.has(k))
+ var far = {}
+ for j in all.size(): far[all[j]] = absi(G.age(all[j]) - now) * 1000 + j
+ all.sort_custom(func(a, b): return far[a] < far[b])
+ return all
+const SORTS = ["Relic", "Artifact", "Painting", "Writing", "Music"]
+func free_items():
+ var had = given()
+ var T = app.sim.Treasures
+ var out = []
+ for k in SORTS: out.append_array(T.ITEMS.keys().filter(func(n): return T.kind(n) == k and not had.has(n)))
+ return out
+func treasure_icon(k): return emblem({"Relic": "Temple", "Artifact": "Museum", "Music": "Theater"}.get(app.sim.Treasures.kind(k), app.sim.Treasures.kind(k) + " work"))
+func hides(row): return row is Dictionary and s.get("hidden", []).any(func(q): return is_same(q, row))
+func place_find(i):
+ var free = free_items()
+ if free.is_empty(): return
+ if not s.has("hidden"): s.hidden = []
+ city = {"name": free[0], "at": here(i), "first": true}
+ s.hidden.append(city)
  army = null
 ## A building or a wonder goes on one tile, and belongs to the nearest town of whoever holds that land.
 func set_work(i):
@@ -601,6 +647,9 @@ func erase():
   if s.has("camps"):
    s.camps.erase(city)
    if s.camps.is_empty(): s.erase("camps")
+  if s.has("hidden"):
+   s.hidden = s.hidden.filter(func(q): return not is_same(q, city))
+   if s.hidden.is_empty(): s.erase("hidden")
  if army != null: for f in s.peoples.values(): f.units.erase(army)
  city = null
  army = null

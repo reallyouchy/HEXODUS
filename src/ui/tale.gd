@@ -4,13 +4,15 @@ extends RefCounted
 const Scenario = preload("res://src/scenario.gd")
 const TABS = ["Scenario", "Peoples", "Cities", "Goals", "Events"]
 const ABOUT = [["name", "line", "Name"], ["about", "line", "In one line"], ["by", "line", "Made by"], ["start", "date", "It begins"], ["step", "number", "Months a turn"], ["you", "people", "You lead"], ["calm", "number", "Turns without other wars"],
- ["limit", "number", "Last turn, 0 for none"], ["disasters", "disasters", "Disasters"], ["clans", "flag", "Barbarian clans"], ["brief", "text", "Briefing"], ["won", "text", "When it is won"], ["lost", "text", "When it is lost"]]
+ ["limit", "number", "Last turn, 0 for none"], ["disasters", "disasters", "Disasters"], ["clans", "flag", "Barbarian clans"], ["absent", "no people", "No great person"], ["absent", "no items", "No such work"], ["brief", "text", "Briefing"], ["won", "text", "When it is won"], ["lost", "text", "When it is lost"]]
 const PEOPLE = [["name", "line", "Name"], ["ruler", "line", "Ruler"], ["look", "look", "Plays like"], ["face", "face", "Looks like"], ["color", "color", "Colour"], ["age", "age", "Age"], ["tech", "techs", "Also knows"], ["government", "government", "Government"], ["policies", "policies", "Policies"],
- ["character", "character", "Character"], ["gold", "number", "Gold"], ["stock", "stock", "In store"], ["capital", "mine", "Capital"], ["faith", "faith", "Faith"], ["faith", "beliefs", "Its beliefs"], ["known", "known", "Knows the map"], ["arrives", "date", "Arrives later"], ["overlord", "people?", "Vassal of"]]
-const CITY = [["name", "city name", "Name"], ["pop", "number", "Residents"], ["loyalty", "number", "Loyalty, 1 to 100"], ["hp", "number", "Health, 1 to 100"], ["built", "buildings", "Buildings and wonders"], ["bare", "flag", "Only these buildings"], ["colony", "flag", "A colony overseas"], ["anger", "decimal", "Anger each turn"], ["grievance", "line", "What angers them"], ["hearts", "hearts", "Hearts with"], ["faiths", "faiths", "Faith of"]]
+ ["character", "character", "Character"], ["gold", "number", "Gold"], ["stock", "stock", "In store"], ["capital", "mine", "Capital"], ["faith", "faith", "Faith"], ["faith", "beliefs", "Its beliefs"], ["known", "known", "Knows the map"], ["arrives", "date", "Arrives later"], ["overlord", "people?", "Vassal of"], ["treasures", "items", "Relics and works"], ["deeds", "deeds", "Deeds done for"]]
+const CITY = [["name", "city name", "Name"], ["pop", "number", "Residents"], ["loyalty", "number", "Loyalty, 1 to 100"], ["hp", "number", "Health, 1 to 100"], ["built", "buildings", "Buildings and wonders"], ["bare", "flag", "Only these buildings"], ["treasures", "items", "Relics and works"], ["colony", "flag", "A colony overseas"], ["anger", "decimal", "Anger each turn"], ["grievance", "line", "What angers them"], ["hearts", "hearts", "Hearts with"], ["faiths", "faiths", "Faith of"]]
 const UNIT = [["unit", "unit", "Troops"], ["count", "number", "How many"], ["force", "force", "Size"], ["xp", "number", "Experience"], ["hp", "number", "Health, 1 to 100"], ["guard", "flag", "Dug in"], ["name", "line", "Name"]]
 const STATE = [["look", "state", "City state"], ["name", "line", "Name"], ["pop", "number", "Residents"], ["built", "buildings", "Buildings"], ["bare", "flag", "Only these buildings"], ["overlord", "people?", "Sworn to"], ["opinion", "regard", "Liked by"]]
 const CAMP = [["clan", "clan", "Clan"]]
+const FIND = [["name", "item", "What"], ["first", "flag", "First to arrive"]]
+const GREAT = [["person", "person", "Who"]]
 const GOAL = [["text", "line", "In your words"], ["optional", "flag", "Not needed to win"], ["by", "date", "No later than"], ["count", "number", "How many of them"]]
 const EVENT = [["id", "event name", "Name"], ["again", "flag", "Can happen again"]]
 const CHARACTERS = ["Historic", "Conqueror", "Raider", "Schemer", "Opportunist", "Merchant", "Builder", "Scholar", "Zealot", "Guardian", "Diplomat", "Peacemaker", "Isolationist"]
@@ -111,7 +113,7 @@ static func field(app, a, y, row, k, sort, label):
   "people": pick.call(ids(app), ids(app).map(func(i): return name_of(app, i)))
   "people?":
    var all = [""] + ids(app)
-   ui.choose(a, x, y, wide, 34, ["Nobody"] + ids(app).map(func(i): return name_of(app, i)), maxi(0, all.find(row.get(k, ""))), func(i): set_.call(all[i]))
+   ui.choose(a, x, y, wide, 34, ["Anybody" if row.get("kind", "") in ["city", "treasure", "great"] else "Nobody"] + ids(app).map(func(i): return name_of(app, i)), maxi(0, all.find(row.get(k, ""))), func(i): set_.call(all[i]))
   "city": pick.call(t.all_cities(), t.all_cities())
   "mine": pick.call(t.me().cities.map(func(c): return c.name), t.me().cities.map(func(c): return c.name))
   "tech": pick.call(sim.lore.order.duplicate(), sim.lore.order.duplicate())
@@ -124,6 +126,25 @@ static func field(app, a, y, row, k, sort, label):
    var all = sim.Clans.STATES.map(func(r): return r[0])
    if not row.has("look"): row.look = row.name
    ui.choose(a, x, y, wide, 34, all, maxi(0, all.find(row.look)), func(i): row.name = all[i]; set_.call(all[i]))
+  "person":
+   var all = t.free_people()
+   if row.get(k, ""): all = [row[k]] + all
+   pick.call(all, all.map(func(n): return person(n, sim)))
+  "item":
+   var all = t.free_items()
+   if row.get(k, ""): all = [row[k]] + all
+   pick.call(all, all.map(func(n): return item(n, sim)))
+  "items": return chips(app, a, y, row, k, row.get(k, []) + t.free_items(), item.bind(sim))
+  "no people", "no items":
+   # One list in the file, two on the page.
+   var folk_ = sort == "no people"
+   var mine = {"now": row.get(k, []).filter(func(n): return sim.PEOPLE.has(n) == folk_)}
+   var rest = row.get(k, []).filter(func(n): return sim.PEOPLE.has(n) != folk_)
+   var free = t.free_people(0) if folk_ else t.free_items()
+   return chips(app, a, y, mine, "now", mine.now + free, (person if folk_ else item).bind(sim), func():
+    var all = rest + mine.now if not folk_ else mine.now + rest
+    if all: row[k] = all
+    else: row.erase(k))
   "government": pick.call(sim.GOVS.keys(), sim.GOVS.keys())
   "character": ui.choose(a, x, y, wide, 34, CHARACTERS, maxi(0, CHARACTERS.find(row.get(k, "Historic"))), func(i): set_.call(CHARACTERS[i]))
   "disasters": ui.choose(a, x, y, wide, 34, ["Off", "Normal", "Frequent"], clampi(int(row.get(k, 1)), 0, 2), func(i): set_.call(i))
@@ -168,23 +189,32 @@ static func field(app, a, y, row, k, sort, label):
   "techs": return chips(app, a, y, row, k, sim.lore.order.filter(func(n): return sim.lore.nodes[n].age >= int(row.get("age", 5))) + sim.lore.order.filter(func(n): return sim.lore.nodes[n].age < int(row.get("age", 5))).map(func(n): return "-" + n))
   "policies": return chips(app, a, y, row, k, sim.POLICIES.keys())
   "buildings": return chips(app, a, y, row, k, sim.BUILD.keys().filter(func(b): return b != "Palace") + sim.WONDERS.filter(func(b): return not sim.BUILD.has(b)))
-  "stock", "hearts", "faiths", "regard":
+  "stock", "hearts", "faiths", "regard", "deeds":
    var some = row.get(k, {})
    var n = 0
    for i in some.keys():
-    ui.txt(a, i if sort == "stock" else name_of(app, i), x, y + n * 38, 120, 34, 14, ui.PALE)
+    ui.fit(ui.txt(a, i if sort in ["stock", "deeds"] else name_of(app, i), x, y + n * 38, 120, 34, 14, ui.PALE), 120)
     var e = line(app, a, x + 126, y + n * 38, 70, str(int(some[i])))
-    e.tooltip_text = {"stock": "How many", "regard": "From -100 to 100"}.get(sort, "Out of every hundred residents")
+    e.tooltip_text = {"stock": "How many", "regard": "From -100 to 100", "deeds": "Of the three they ask for, 0 to 2"}.get(sort, "Out of every hundred residents")
     e.text_changed.connect(func(v): if v.is_valid_int(): some[i] = int(v))
     ui.btn(a, "Remove", x + 202, y + n * 38, 78, 34, func(): some.erase(i); set_.call(some if some else null), 0, "", 13)
     n += 1
-   var all = (sim.p.stock.keys() if sort == "stock" else ids(app).filter(func(i): return sort != "hearts" or i != t.who)).filter(func(i): return i != "Gold" and not some.has(i))
-   ui.choose(a, x, y + n * 38, wide, 34, ["Add"] + all.map(func(i): return i if sort == "stock" else name_of(app, i)), 0, func(i):
+   var all = (sim.p.stock.keys() if sort == "stock" else soon(app, row) if sort == "deeds" else ids(app).filter(func(i): return sort != "hearts" or i != t.who)).filter(func(i): return i != "Gold" and not some.has(i))
+   ui.choose(a, x, y + n * 38, wide, 34, ["Add"] + all.map(func(i): return i if sort == "stock" else person(i, sim) if sim.PEOPLE.has(i) else item(i, sim) if sort == "deeds" else name_of(app, i)), 0, func(i):
     if i == 0: return
-    some[all[i - 1]] = 10 if sort == "stock" else 40
+    some[all[i - 1]] = {"stock": 10, "deeds": 2}.get(sort, 40)
     set_.call(some))
    return y + 38 * (n + 1) + 2
  return y + 40
+
+static func person(k, sim = null): return "%s   ·   %s, %s" % [k, sim.PEOPLE[k][0], sim.AGES[sim.Greats.age(k)]]
+static func item(k, sim = null): return "%s   ·   %s" % [k, sim.Treasures.kind(k)]
+## Whom a people could be on its way to earning when the game begins, and every relic.
+static func soon(app, row):
+ var G = app.sim.Greats
+ var age = int(row.get("age", 5))
+ var had = app.maker.tale.given()
+ return (app.sim.PEOPLE.keys().filter(func(k): return G.age(k) in [age, age - 1]) + app.sim.Treasures.RELICS.keys()).filter(func(k): return not had.has(k))
 
 ## Enough of a game for a goal to be put in words.
 class Fake extends RefCounted:
@@ -204,20 +234,22 @@ static func line(app, a, x, y, w, words):
  return e
 
 ## A list of names, each a button that takes it off, and a choice of what can still be added.
-static func chips(app, a, y, row, k, all):
+static func chips(app, a, y, row, k, all, say = Callable(), then = Callable()):
  var ui = app.ui
  var some = row.get(k, [])
  var free = all.filter(func(n): return n not in some)
- ui.choose(a, 136, y, 280, 34, ["Add"] + free.map(func(n): return "Not " + n.trim_prefix("-") if n.begins_with("-") else n), 0, func(i):
+ ui.choose(a, 136, y, 280, 34, ["Add"] + free.map(func(n): return say.call(n) if say.is_valid() else "Not " + n.trim_prefix("-") if n.begins_with("-") else n), 0, func(i):
   if i == 0: return
   if not row.has(k): row[k] = []
   row[k].append(free[i - 1])
+  if then.is_valid(): then.call()
   app.maker.tale.done())
  y += 38
  for j in some.size():
   var n = some[j]
   ui.btn(a, "Not " + n.trim_prefix("-") if n.begins_with("-") else n, 4 + (j % 2) * 208, y + int(j / 2.0) * 32, 204, 28, func():
    some.erase(n)
+   if then.is_valid(): then.call()
    app.maker.tale.done(), 0, "Take it off", 13)
  return y + ceili(some.size() / 2.0) * 32 + 4
 
@@ -268,30 +300,32 @@ static func cities(app, a):
  var ui = app.ui
  var t = app.maker.tale
  var y = folk(app, a, 0)
- var tools = [["", "Select", "Click a town or troops to change them"], ["city", "Place cities", "Click open ground for the people in hand"], ["army", "Place troops", "Click a city or open ground"], ["state", "City states", "Click open ground for a city state"], ["camp", "Camps", "Click open ground for a barbarian camp"], ["ground", "Borders", "Paint the land of the people or city state in hand"], ["sight", "Sight", "Paint what the people in hand has found of the world"], ["work", "Build on land", "Fields, mines, roads, buildings and wonders"], ["undo", "Undo", "Takes back the last change on the map. Ctrl+Z"]]
+ var tools = [["", "Select", "Click a town or troops to change them"], ["city", "Place cities", "Click open ground for the people in hand"], ["army", "Place troops", "Click a city or open ground"], ["state", "City states", "Click open ground for a city state"], ["camp", "Camps", "Click open ground for a barbarian camp"], ["hidden", "Hidden finds", "Click open ground to hide a relic or an artifact there"], ["ground", "Borders", "Paint the land of the people or city state in hand"], ["sight", "Sight", "Paint what the people in hand has found of the world"], ["work", "Build on land", "Fields, mines, roads, buildings and wonders"], ["undo", "Undo", "Takes back the last change on the map. Ctrl+Z"]]
  for j in tools.size():
   var k = tools[j][0]
   ui.btn(a, tools[j][1], 2 + (j % 3) * 139, y + int(j / 3.0) * 40, 136, 36, func():
    if k == "undo": return t.undo()
-   if k == "ground" and t.city != null and t.city.has("clan"): t.city = null
+   if k == "ground" and t.city != null and (t.city.has("clan") or t.hides(t.city)): t.city = null
    t.hold = k
    t.done(), 3 if t.hold == k and k != "undo" else 0, tools[j][2], 14)
- y += 128
+ y += ceili(tools.size() / 3.0) * 40 + 8
  if t.hold in ["ground", "sight", "work"]: return brushes(app, a, y)
  if t.hold == "army":
-  var all = arms(app.sim)
+  var all = ["Great person"] + arms(app.sim)
   ui.txt(a, "Next to place", 4, y, 128, 34, 14, ui.TEXT)
   ui.choose(a, 136, y, 280, 34, all, maxi(0, all.find(t.kind)), func(i): t.kind = all[i])
   y += 42
  if t.city != null or t.army != null:
   if t.city != null:
    ui.btn(a, "Move", 2, y, 136, 34, func(): t.hold = "move"; t.done(), 3 if t.hold == "move" else 0, "Then click where it should stand", 14)
-   if not t.city.has("clan"): ui.btn(a, "Paint its borders", 141, y, 136, 34, func(): t.hold = "ground"; t.done(), 0, "", 14)
+   if not t.city.has("clan") and not t.hides(t.city): ui.btn(a, "Paint its borders", 141, y, 136, 34, func(): t.hold = "ground"; t.done(), 0, "", 14)
   ui.btn(a, "Remove", 280, y, 136, 34, func(): t.erase(); t.done(), 0, "Takes it off the map", 14)
   y += 42
  if t.city != null and t.city.has("clan"): return form(app, a, head(app, a, y, "Barbarian camp"), t.city, CAMP)
+ if t.hides(t.city): return summary(app, a, form(app, a, head(app, a, y, "Hidden find"), t.city, FIND), "Yes gives it to whoever reaches the tile first. No leaves it in the ground, for archeologists to dig up, or paleontologists if it is a fossil.")
  if t.city != null and t.city in t.s.states: return form(app, a, head(app, a, y, "City state   ·   " + str(t.city.name)), t.city, STATE)
  if t.city != null: return form(app, a, head(app, a, y, t.city.name + "   ·   " + name_of(app, t.who)), t.city, CITY)
+ if t.army != null and t.army.unit == "Great person": return form(app, a, head(app, a, y, "Great person   ·   " + name_of(app, t.who)), t.army, GREAT)
  if t.army != null: return form(app, a, head(app, a, y, "Troops   ·   " + name_of(app, t.who)), t.army, UNIT)
  return summary(app, a, y, "Nothing is in hand. Click a city on the map to change it.")
 

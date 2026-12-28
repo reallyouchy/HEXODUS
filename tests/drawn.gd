@@ -66,14 +66,15 @@ func run():
 	var field = mine.filter(func(i): return i != a)[0]
 	var theirs = w.patch(b, 1) + [a]
 	var seen = w.patch(a, 4)
-	var s = {"format": 1, "name": "Drawn", "you": "x", "start": {"year": 1000, "month": 1}, "step": 12, "map": {"paint": map}, "camps": [],
-		"peoples": {"x": {"look": "Augustus", "age": 5, "capital": "One", "cities": [{"name": "One", "at": ll.call(a), "pop": 6, "bare": true, "built": ["Pyramids", "Library"], "sites": {"Pyramids": field}, "hp": 60, "faiths": {"y": 50}}], "ground": P.runs(mine), "sight": P.runs(seen)},
+	var s = {"format": 1, "name": "Drawn", "you": "x", "start": {"year": 1000, "month": 1}, "step": 12, "map": {"paint": map}, "camps": [], "absent": ["Homer", "The Iliad"], "hidden": [{"name": "Rosetta Stone", "at": ll.call(field), "first": true}, {"name": "Nebra sky disc", "at": ll.call(mine[-1])}],
+		"events": [{"id": "guest", "when": [{"kind": "treasure", "item": "Rosetta Stone", "who": "x"}], "then": [{"kind": "great", "person": "Sappho", "who": "x"}]}], "goals": [{"id": "g", "kind": "gold", "amount": 99999}],
+		"peoples": {"x": {"look": "Augustus", "age": 5, "capital": "One", "cities": [{"name": "One", "at": ll.call(a), "pop": 6, "bare": true, "built": ["Pyramids", "Library"], "sites": {"Pyramids": field}, "hp": 60, "faiths": {"y": 50}, "treasures": ["Ode to Joy"]}], "units": [{"unit": "Great person", "person": "Sun Tzu", "at": "One"}], "treasures": ["Mona Lisa"], "deeds": {"Herodotus": 2}, "ground": P.runs(mine), "sight": P.runs(seen)},
 			"y": {"look": "Cleopatra", "age": 5, "cities": [{"name": "Two", "at": ll.call(b), "pop": 4}], "ground": P.runs(theirs)}},
 		"states": [{"look": "Tyre", "name": "Tyre", "at": ll.call(c), "pop": 9, "built": ["Bank"], "ground": P.runs(w.patch(c, 1)), "overlord": "x"}],
 		"works": {"Farm": P.runs([mine[-1]]), "Road": P.runs(mine)}}
 	s = JSON.parse_string(JSON.stringify(s))
 	for f in sim.Scenario.faults(s, sim): fail(f)
-	sim.callv("setup", sim.Scenario.terms(s, "sandbox", sim))
+	sim.callv("setup", sim.Scenario.terms(s, "story", sim))
 	var T = sim.world.tiles
 	for i in course: if not T[i].get("navigable", false): fail("tile %d carries no ships" % i)
 	if T[side].get("navigable", false): fail("the brook carries ships")
@@ -111,7 +112,20 @@ func run():
 	var copy = Sim.new()
 	copy.from_bytes(sim.to_bytes())
 	for n in shore.size(): for x in T[shore[n]].adj: if T[x].water: same("coast after a save", copy.world.edge_cliff(shore[n], x), sim.world.edge_cliff(shore[n], x))
+	# Great people and pieces: given, hidden, left out, and brought by an event.
+	same("in the palace", one.works, ["Ode to Joy"])
+	same("in store", sim.p.works, ["Mona Lisa"])
+	same("great person", [sim.p.people, sim.units.filter(func(x): return x.get("person", "") == "Sun Tzu").size()], [["Sun Tzu"], 1])
+	same("deeds", sim.p.deeds["Herodotus"].count(true), 2)
+	same("left out", [sim.legends["Homer"], "Homer" in sim.Greats.watching(sim, sim.p)], [-1, false])
+	same("in the ground", sim.Strata.top(sim, mine[-1]).get("item", ""), "Nebra sky disc")
+	sim.Strata.dig(sim, sim.p, mine[-1])
+	same("dug up", sim.legends["Nebra sky disc"], 0)
+	u.at = field
+	sim.see_unit(sim.p, u)
+	same("found", sim.legends["Rosetta Stone"], 0)
 	for n in 2: sim.next_turn()
+	same("the guest", "Sappho" in sim.p.people, true)
 	same("still their land", T[a].owner, 0)
 	print("OK drawn" if bad == 0 else "ERROR %d faults" % bad)
 	quit(int(bad > 0))

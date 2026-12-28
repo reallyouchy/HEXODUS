@@ -113,10 +113,10 @@ static func pilgrimage(sim, f):
  if f.id >= sim.humans: sim.Greats.choose_for(sim, f, "relic_deeds")
  var k = sim.Greats.follow(sim, f, "relic_deeds")
  if not k: return
- finished(f).append(k)
  acquire(sim, f, k, "Relic earned")
 
 static func acquire(sim, f, w, news):
+ if RELICS.has(w) and w not in finished(f): f.relics.append(w)
  f.works.append(w)
  sim.legends[w] = f.id
  for c in homes(sim, f):
@@ -161,11 +161,13 @@ static func excavate(sim, u):
  if u.kind == "Archeologist": ground().dig(sim, f, u.at)
  else:
   t.searched = true
-  if not bones(sim, u.at):
+  if t.has("fossil") and sim.legends.get(t.fossil, -2) < 0: acquire(sim, f, t.fossil, "Fossil found")
+  elif not bones(sim, u.at):
    sim.log_event(f.id, "Only rock and roots here   ·   the search goes on")
    return ""
-  var left = FOSSILS.filter(func(k): return not sim.legends.has(k))
-  if left: acquire(sim, f, left[(u.at + sim.turn) % left.size()], "Fossil found")
+  var left = [] if t.has("fossil") else FOSSILS.filter(func(k): return not sim.legends.has(k))
+  if t.has("fossil"): t.erase("fossil")
+  elif left: acquire(sim, f, left[(u.at + sim.turn) % left.size()], "Fossil found")
   else:
    sim.honor(f, 4)
    sim.log_event(f.id, "The dig filled in our picture of the past   ·   +4 culture")

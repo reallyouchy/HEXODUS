@@ -790,7 +790,10 @@ func sight(u):
  # Before a people carries fire, midnight closes in around it.
  return maxi(1, base + int(t.kind == "Hills") - int(t.bio in THICK) - int(dark() and Almanac.moon(turn) != 4 and not has("Fire", players[u.owner])))
 
-func see_unit(f, u): survey(f, u.at, sight(u), UNITS[u.kind][7] in ["Air", "Space"])
+func see_unit(f, u):
+ survey(f, u.at, sight(u), UNITS[u.kind][7] in ["Air", "Space"])
+ # Whoever comes first to a hiding place of a scenario finds what lies there.
+ if f.id < players.size() and u.at >= 0 and world.tiles[u.at].has("hoard"): Scenario.pick_up(self, f, u.at)
 
 ## The tiles between two places. They never move, so each line is worked out once.
 var views = {}
