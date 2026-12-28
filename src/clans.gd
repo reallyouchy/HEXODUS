@@ -63,7 +63,15 @@ const CLANS = [
  ["Sea wolves", "Reavers", "They fall on coasts and river towns", 0.15, 15, "Longship", 1.0],
  ["Horse lords", "Wanderers", "They move camp often, raid deep, and honor a gift for a long time", 0.12, 5, "Horsemen", 0.9],
  ["Stone kin", "Keepers", "They leave others alone until someone settles too near", 0.03, -25, "Archers", 1.2],
- ["Ash people", "Zealots", "They hate cities, and the larger the city the more they hate it", 0.18, 30, "Spearmen", 1.4]]
+ ["Ash people", "Zealots", "They hate cities, and the larger the city the more they hate it", 0.18, 30, "Spearmen", 1.4],
+ ["Vine people", "Ambushers", "They strike from the leaves, hurt a garrison badly and lose few of their own", 0.13, 15, "Spearmen", 1.0],
+ ["Mire folk", "Poisoners", "Where they raid a town, sickness follows", 0.1, 20, "Archers", 1.1],
+ ["Frost kin", "Survivors", "They raid for food, and mostly in winter", 0.12, 8, "Archers", 0.9],
+ ["River rats", "Smugglers", "They rob merchants on the road and leave towns alone. Their help is cheap", 0.14, 5, "Longship", 0.5],
+ ["Lion clan", "Hunters", "They hunt troops that travel alone and leave towns alone", 0.14, 10, "Spearmen", 1.0],
+ ["Fog islanders", "Wreckers", "They lure ships onto the rocks and leave towns alone", 0.15, 15, "Longship", 1.0],
+ ["Reef pirates", "Pirates", "They board ships for gold, burn fishing boats and leave towns alone", 0.16, 20, "Longship", 0.9],
+ ["Dune riders", "Plunderers", "They ride in for gold, take twice what others do, and burn nothing", 0.14, 12, "Horsemen", 1.1]]
 
 ## City states and clans of the later ages live at a star and not on a tile. They keep every rule of the others: a post of
 ## theirs has a `star`, and its `at` is -1. Row for row the same as STATES and CLANS.
@@ -137,14 +145,22 @@ const LANDS = {
  "Reykjavik": ["Cold ocean coasts", {"coast": 4.0, "sea": 0.8, "cool": 3.0}],
  "Wolf clan": ["Deep woods", {"Forest": 2.4, "Taiga": 1.6}],
  "Iron clan": ["Hills with ore", {"Hills": 2.0, "ore": 1.6}],
- "Sea wolves": ["Open coasts", {"coast": 4.6, "sea": 0.8}],
- "Horse lords": ["Open grass and steppe", {"Grassland": 1.8, "Steppe": 2.4, "game": 1.2}],
+ "Sea wolves": ["Cold islands and coasts", {"isle": 2.5, "coast": 3.0, "cool": 4.0}],
+ "Horse lords": ["Open plains and steppe", {"Grassland": 1.8, "Steppe": 2.4, "game": 1.2}],
  "Stone kin": ["Mountain country", {"Mountains": 2.4, "Hills": 1.6}],
- "Ash people": ["Desert and dry country", {"Desert": 2.6, "Savannah": 1.2, "warm": 1.0}]}
+ "Ash people": ["Volcanoes", {"Volcano": 6.0, "Mountains": 0.8}],
+ "Vine people": ["Jungle", {"Jungle": 3.0, "warm": 1.0}],
+ "Mire folk": ["Wetlands", {"Wetland": 5.0}],
+ "Frost kin": ["Tundra and ice", {"Tundra": 3.0, "cool": 2.0, "Taiga": 0.6}],
+ "River rats": ["Rivers and lakes", {"bank": 2.5, "river": 1.0, "Lake": 2.0}],
+ "Lion clan": ["Savannah", {"Savannah": 2.8, "game": 0.8}],
+ "Fog islanders": ["Temperate islands", {"isle": 4.0, "coast": 3.0, "mild": 4.0}],
+ "Reef pirates": ["Tropical islands", {"isle": 4.0, "coast": 3.0, "warm": 4.0}],
+ "Dune riders": ["Desert", {"Desert": 2.8, "warm": 0.6}]}
 static func lands(names): return names.map(func(k): return LANDS[k][1] if LANDS.has(k) else {})
 ## Who stands at each start after the peoples', in the order of `setup`.
 static func roll(seed_, minors, n):
- return draw(seed_).slice(0, mini(minors, STATES.size())).map(func(j): return STATES[j][0]) + CLANS.slice(0, clan_count(n)).map(func(c): return c[0])
+ return draw(seed_).slice(0, mini(minors, STATES.size())).map(func(j): return STATES[j][0]) + gang(seed_).slice(0, clan_count(n)).map(func(j): return CLANS[j][0])
 
 ## The order in which the city states are drawn for a world. Rapa Nui is always among them.
 static func draw(seed_):
@@ -158,6 +174,18 @@ static func draw(seed_):
   bag[other] = keep
  bag.erase(RAPA)
  bag.push_front(RAPA)
+ return bag
+
+## The order in which the clans are drawn, so that every world meets others.
+static func gang(seed_):
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([seed_, "clans"])
+ var bag = range(CLANS.size())
+ for j in range(bag.size() - 1, 0, -1):
+  var other = rng.randi() % (j + 1)
+  var keep = bag[j]
+  bag[j] = bag[other]
+  bag[other] = keep
  return bag
 
 static func clan_count(n): return clampi(int(n / 900.0) + 1, 1, CLANS.size())
@@ -179,7 +207,8 @@ static func muster(seed_, homes, map, minors):
    if free.size() <= minors: taken.append(v)
  var bag = free + tight
  var names = bag.slice(0, mini(minors, bag.size())).map(func(j): return STATES[j][0])
- for j in clan_count(n): names.append(CLANS[j][0])
+ var clans = gang(seed_)
+ for j in clan_count(n): names.append(CLANS[clans[j]][0])
  return {"order": bag, "names": names}
 
 ## The usual number of city states for so many peoples: two for each.
@@ -216,11 +245,12 @@ static func setup(sim, minors):
  var n = sim.players.size()
  var states = mini(minors, STATES.size())
  var bag = sim.options.map.bag.order if sim.options.map.has("bag") else draw(sim.world.world_seed)
+ var clans = gang(sim.world.world_seed)
  for j in states + clan_count(sim.world.tiles.size()):
   if n + j >= sim.world.starts.size(): break
   var state = j < states
-  var row = STATES[bag[j]] if state else CLANS[j - states]
-  sim.posts.append({"at": sim.world.starts[n + j], "type": "Envoy" if state else "Warden", "label": row[0], "id": n + j, "trait": bag[j] if state else j - states, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
+  var row = STATES[bag[j]] if state else CLANS[clans[j - states]]
+  sim.posts.append({"at": sim.world.starts[n + j], "type": "Envoy" if state else "Warden", "label": row[0], "id": n + j, "trait": bag[j] if state else clans[j - states], "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
 
 ## A free city is a town that broke away from its rulers.
 ## Turns of peace that tribute buys, and how often it is taken in bad faith.
@@ -582,8 +612,47 @@ static func wander(sim, post, reach):
    goal = i
  if goal >= 0: post.at = goal
 
+## Whether a clan leaves this people alone for now.
+static func spared(sim, post, f):
+ if f.id >= sim.humans and (sim.turn + f.id) % maxi(1, 2 * clampi(sim.options.difficulty, 0, 3)) != 0: return true
+ return sim.turn - f.get("emptied", -99) < 30 or post.truce.get(f.id, -1) > sim.turn or f.opinion[post.id] >= row(post)[4] or Gifts.can(sim, f, "clans")
+
+## Clans that never go for a town of their own will: they rob merchants, hunt lone troops, or strike ships.
+const ROVERS = ["Smugglers", "Hunters", "Wreckers", "Pirates"]
+static func prowl(sim, post):
+ var kind = row(post)[1]
+ var w = sim.world
+ var best = null
+ var top = 7.5
+ for u in sim.units:
+  if u.owner >= sim.players.size() or not w.tiles.size() > u.at or u.at < 0: continue
+  var d = w.near(u.at, post.at)
+  if d >= top or sim.UNITS[u.kind][7] in ["Air", "Missile", "Space"] or spared(sim, post, sim.players[u.owner]): continue
+  var afloat = w.tiles[u.at].water
+  if kind == "Smugglers" and not u.has("trade") or kind in ["Wreckers", "Pirates"] and not afloat: continue
+  if kind == "Hunters" and (afloat or sim.city_at(u.at) or w.tiles[u.at].adj.any(func(a): return sim.unit_at(a) != null and sim.unit_at(a).owner == u.owner)): continue
+  top = d
+  best = u
+ if best:
+  var f = sim.players[best.owner]
+  var gold = mini(f.stock.Gold, 5 + 4 * f.age) if kind in ["Smugglers", "Pirates"] else 0
+  f.stock.Gold -= gold
+  var harm = {"Smugglers": 0, "Hunters": 22, "Wreckers": 28, "Pirates": 12}[kind]
+  best.hp = maxi(8, best.hp - harm)
+  var took = "%d gold taken" % gold if gold else ("%d health lost" % harm if harm else "they found nothing worth taking")
+  sim.log_event(f.id, {"Smugglers": "The %s robbed your %s   ·   %s", "Hunters": "The %s hunted your lone %s   ·   %s", "Wreckers": "The %s lured your %s onto the rocks   ·   %s", "Pirates": "The %s boarded your %s   ·   %s"}[kind] % [post.label, sim.unit_name(best).to_lower(), took], best.at)
+  return
+ if kind != "Pirates": return
+ for i in w.rings(post.at, 7):
+  var t = w.tiles[i]
+  if t.improvement != "Fishing boats" or t.owner < 0 or t.owner >= sim.players.size() or spared(sim, post, sim.players[t.owner]): continue
+  sim.Instead.wreck(sim, i)
+  sim.log_event(t.owner, "The %s burned your fishing boats" % post.label, i)
+  return
+
 static func raid(sim, post, hired = false):
  var r = row(post)
+ if r[1] in ROVERS and not hired: return prowl(sim, post)
  var best = null
  var top = -INF
  for c in sim.cities:
@@ -591,8 +660,7 @@ static func raid(sim, post, hired = false):
   if d > (16.0 if hired else 9.0) or (hired and c.owner != post.target): continue
   var f = sim.players[c.owner]
   if not hired:
-   if c.owner >= sim.humans and (sim.turn + c.owner) % maxi(1, 2 * clampi(sim.options.difficulty, 0, 3)) != 0: continue
-   if sim.turn - f.get("emptied", -99) < 30 or post.truce.get(c.owner, -1) > sim.turn or f.opinion[post.id] >= r[4] or Gifts.can(sim, f, "clans"): continue
+   if spared(sim, post, f): continue
    if r[1] == "Reavers" and not sim.world.tiles[c.at].adj.any(func(a): return sim.world.waterway(a)): continue
    if r[1] == "Keepers" and d > 4.5: continue
   var score = -d + (c.pop if r[1] == "Zealots" else -0.5 * c.pop) - f.opinion[post.id] * 0.1
@@ -604,15 +672,22 @@ static func raid(sim, post, hired = false):
  var guards = sim.troops(best.owner).filter(func(u): return sim.UNITS[u.kind][2] > 0 and (u.at == best.at or best.at in sim.world.tiles[u.at].adj))
  if guards or "City walls" in best.built:
   if guards:
-   guards[0].hp = maxi(12, guards[0].hp - 14)
+   guards[0].hp = maxi(12, guards[0].hp - (22 if r[1] == "Ambushers" else 14))
    guards[0].xp += 1
-  post.hp = maxi(20, post.hp - 20)
+  post.hp = maxi(20, post.hp - (8 if r[1] == "Ambushers" else 20))
   sim.log_event(best.owner, "Your garrison at %s drove off the %s" % [best.name, post.label])
  else:
-  var gold = mini(f.stock.Gold, 5 + 3 * f.age)
+  var gold = mini(f.stock.Gold, (5 + 3 * f.age) * (2 if r[1] == "Plunderers" else 1))
   f.stock.Gold -= gold
-  sim.blight(best, 2)
+  if r[1] == "Plunderers":
+   sim.log_event(best.owner, "The %s rode through %s   ·   %d gold taken" % [post.label, best.name, gold], best.at)
+   if hired: post.target = -1
+   return
+  sim.blight(best, 4 if r[1] == "Survivors" else 2)
   best.hp = maxi(20, best.hp - 14)
+  if r[1] == "Poisoners" and best.pop > 1 and best.get("plague", 0) <= sim.turn:
+   best.plague = sim.turn + 4
+   sim.log_event(best.owner, "The %s fouled the wells of %s   ·   sickness for 4 turns" % [post.label, best.name], best.at)
   sim.log_event(best.owner, "The %s raided %s   ·   %sharvests lost" % [post.label, best.name, "%d gold and " % gold if gold else ""])
  if hired: post.target = -1
 
@@ -672,7 +747,8 @@ static func play_round(sim, rng):
   # Corsairs raid with ships of their own: see starfolk.gd.
   if post.has("star"): continue
   var r = row(post)
-  if sim.turn > 14 and rng.randf() < r[3] * [0.5, 1.0, 1.3, 1.6][clampi(sim.options.difficulty, 0, 3)]: raid(sim, post)
+  var hunger = 1.0 if r[1] != "Survivors" else (2.2 if sim.Almanac.season(sim.turn, sim.world.tiles[post.at].p.y) == 3 else 0.5)
+  if sim.turn > 14 and rng.randf() < hunger * r[3] * [0.5, 1.0, 1.3, 1.6][clampi(sim.options.difficulty, 0, 3)]: raid(sim, post)
   if r[1] == "Wanderers" and sim.turn % 15 == 0: wander(sim, post, 7.0)
 
 ## City states and camps shoot back at whoever makes war on them.

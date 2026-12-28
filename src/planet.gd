@@ -267,11 +267,12 @@ const START_BIASES = [
 
 func start_features(i):
  var t = tiles[i]
- var f = {"Wetland": float(t.bio in WETLANDS), "river": float(t.river >= 0), "soil": t.soil, "warm": t.heat, "cool": 1.0 - t.heat, "sea": 0, "coast": 0}
+ var f = {"Wetland": float(t.bio in WETLANDS), "river": float(t.river >= 0), "soil": t.soil, "warm": t.heat, "cool": 1.0 - t.heat, "sea": 0, "coast": 0, "mild": 1.0 - 2.0 * absf(t.heat - 0.5), "bank": 0.0}
  f[t.bio] = 1.0
  for a in t.adj:
   var n = tiles[a]
   if n.river == i: f.river = 1.0
+  if n.river >= 0 or n.kind == "Lake": f.bank = 1.0
   if n.water and n.kind != "Lake":
    f.sea += 1
    f.coast = 1
@@ -284,6 +285,28 @@ func start_features(i):
   if n.res in ["Cattle", "Horses", "Sheep", "Camels", "Llamas"] + GAME: f.game = f.get("game", 0) + 1
   if n.res in ["Wheat", "Corn", "Rice"]: f.grain = 1.0
  return f
+
+## The country a clan may camp in: any open land, however cold or wet, with a note of which of it is an island.
+func wild_country(claimed):
+ var out = {}
+ var small = maxi(10, int(tiles.size() / 100.0))
+ var seen = {}
+ for i in tiles.size():
+  if tiles[i].water or seen.has(i): continue
+  var land = [i]
+  seen[i] = true
+  for j in land:
+   for a in tiles[j].adj:
+    if tiles[a].water or seen.has(a): continue
+    seen[a] = true
+    land.append(a)
+  for j in land:
+   var t = tiles[j]
+   if t.kind not in ["Plains", "Hills"] or t.river >= 0 or t.bio == "Ice" or claimed.has(j) or t.get("natural_id", 0) > 0: continue
+   var f = start_features(j)
+   f.isle = float(land.size() > 1 and land.size() <= small)
+   out[j] = f
+ return out
 
 func start_score(features, civ): return suits(features, START_BIASES[civ][1])
 
@@ -820,6 +843,7 @@ func generate(s, settings = {}):
  var civs = opts.get("start_civs", [])
  var sites = {}
  var lands = opts.get("lands", [])
+ var wild = wild_country(claimed) if lands.size() > opts.get("states", lands.size()) and not opts.has("homes") else {}
  if civs and not opts.has("homes"):
   for i in spots: sites[i] = start_features(i)
  var seats = opts.get("seats", 4)
@@ -856,7 +880,16 @@ func generate(s, settings = {}):
     provision(id)
     continue
    id = -1
-  for i in spots:
+  # Clans camp where no city would be founded: in marsh, on tundra, on small islands.
+  var clan = k - seats if wild and k - seats >= opts.get("states", 0) and k - seats < lands.size() else -1
+  if clan >= 0:
+   for i in wild:
+    var score = rand.randf() + suits(wild[i], lands[clan])
+    if starts.any(func(x): return near(i, x) < apart * 0.64): score -= 30
+    if score > best:
+     best = score
+     id = i
+  for i in spots if clan < 0 else []:
    var t = tiles[i]
    var score = rand.randf() + (1.28 if t.river >= 0 else 0) + (0.74 if t.bio in ["Grassland", "Savannah", "Forest"] else 0) + (0.97 if t.adj.any(func(a): return tiles[a].water) else 0) + t.soil * 0.5
    if k < seats and k < civs.size() and sites.has(i):

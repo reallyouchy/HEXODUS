@@ -35,7 +35,7 @@ const WORKS = {
 "Meeting house": "Courthouse", "Rostra": "Courthouse", "Apadana": "Courthouse", "Kaiserpfalz": "Courthouse", "Hacienda": "Manor", "Hermitage": "Museum"}
 
 ## One company for each kind of barbarian camp, in the order of Clans.CLANS. Nobody trains them: camps lend them for gold.
-const CAMPS = ["Ambushers", "Dagger-axemen", "Sea reavers", "Steppe raiders", "Heavy slingers", "Fire raiders"]
+const CAMPS = ["Ambushers", "Dagger-axemen", "Sea reavers", "Steppe raiders", "Heavy slingers", "Fire raiders", "Ambushers", "Ambushers", "Heavy slingers", "Sea reavers", "Dagger-axemen", "Sea reavers", "Sea reavers", "Steppe raiders"]
 static func camp_unit(k): return k in CAMPS
 static func of_camp(trait_): return CAMPS[posmod(trait_, CAMPS.size())]
 

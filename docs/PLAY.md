@@ -42,6 +42,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 - **Five map sizes**: Tiny (2 peoples, a duel), Small (3), Standard (6), Large (12) and Huge (24), with two city states for every people. Resources can be scarce, standard or abundant.
 - **48 city states**, 24 of them new, each with a ruler, a hall, a favor and a bonus of its own.
+- **Fourteen barbarian clans**, one for every kind of land: Wolf clan (woods), Iron clan (hills), Stone kin (mountains), Ash people (volcanoes), Horse lords (plains), Dune riders (desert), Lion clan (savannah), Vine people (jungle), Mire folk (wetland), Frost kin (tundra), River rats (rivers and lakes), Sea wolves (cold islands), Fog islanders (temperate islands) and Reef pirates (tropical islands). Each fights in its own way: some rob merchants, hunt lone troops or strike ships and never touch a town.
 - **Land they know**: city states, clans and barbarian tribes look for the kind of land they come from. Peoples choose first; the others take the next best when their own kind is gone.
 - **A look for every age**: buildings, walls, infrastructure and stones change through all fifteen ages, and a city's buildings keep their places as it grows.
 - **Wetlands** are shaped into the ground with the same water as lakes, and rivers often end in them.

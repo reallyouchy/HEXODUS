@@ -5,8 +5,10 @@ extends RefCounted
 ## everything that can hunt an animal can fight them.
 const NAMES = ["Ashfoot", "Black Heron", "Red Hand", "Wolfskin", "Bone River", "Broken Spear", "Crow Hill", "Salt Wind", "Long Night", "Burnt Oak", "Grey Mare", "Thornwall", "Raven Ford", "Stone Jaw", "White Ash", "Hollow Moon"]
 ## The land each tribe comes from, and pitches its camps on when there is some to be had.
-const HAUNTS = {"Ashfoot": {"Desert": 2.4, "warm": 1.0}, "Black Heron": {"Wetland": 2.6, "Lake": 1.6}, "Red Hand": {"Savannah": 2.4}, "Wolfskin": {"Taiga": 2.4, "cool": 1.2}, "Bone River": {"river": 3.0}, "Broken Spear": {"Grassland": 2.2}, "Crow Hill": {"Hills": 2.6}, "Salt Wind": {"coast": 4.0},
+const HAUNTS = {"Ashfoot": {"Volcano": 5.0, "Mountains": 0.6}, "Black Heron": {"Wetland": 2.6, "Lake": 1.6}, "Red Hand": {"Savannah": 2.4}, "Wolfskin": {"Taiga": 2.4, "cool": 1.2}, "Bone River": {"river": 3.0}, "Broken Spear": {"Grassland": 2.2}, "Crow Hill": {"Hills": 2.6}, "Salt Wind": {"coast": 4.0},
  "Long Night": {"cool": 3.0, "Tundra": 1.6}, "Burnt Oak": {"Forest": 2.4}, "Grey Mare": {"Steppe": 2.4, "Grassland": 1.0, "game": 1.2}, "Thornwall": {"Jungle": 2.4, "Savannah": 1.0}, "Raven Ford": {"river": 2.4, "Forest": 1.2}, "Stone Jaw": {"Mountains": 2.2, "Hills": 1.2}, "White Ash": {"Forest": 1.8, "cool": 1.6}, "Hollow Moon": {"Desert": 1.6, "Hills": 1.6}}
+## The clan whose look and hall its warlord shares, by its place in Clans.CLANS.
+const KIN = {"Ashfoot": 5, "Black Heron": 7, "Red Hand": 10, "Wolfskin": 0, "Bone River": 9, "Broken Spear": 3, "Crow Hill": 1, "Salt Wind": 12, "Long Night": 8, "Burnt Oak": 0, "Grey Mare": 3, "Thornwall": 6, "Raven Ford": 9, "Stone Jaw": 4, "White Ash": 0, "Hollow Moon": 13}
 const CROWD = [0.45, 0.8, 1.0, 1.25, 1.4, 1.35, 1.2, 1.1, 0.9, 0.5, 0.2, 0.0]
 const CAMP = "Barbarian camp"
 

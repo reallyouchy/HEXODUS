@@ -4,7 +4,7 @@ const Troupe = preload("res://src/cast.gd")
 
 static func key(app, b):
  var sim = app.sim
- return Troupe.of_post(sim, {"type": "Warden", "trait": b.uid % sim.Clans.CLANS.size()})
+ return Troupe.of_post(sim, {"type": "Warden", "trait": sim.Hordes.KIN.get(b.get("tribe", ""), b.uid % sim.Clans.CLANS.size())})
 
 static func draw(app):
  var sim = app.sim

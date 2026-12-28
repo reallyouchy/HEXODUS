@@ -1,7 +1,6 @@
 # Next session
 
-Two jobs, in this order: a theme for every leader (below), then the scenarios (`docs/SCENARIOS.md`). Waiting for a yes: six more
-barbarian clans, one for each kind of land (at the end).
+Two jobs, in this order: a theme for every leader (below), then the scenarios (`docs/SCENARIOS.md`).
 
 ## 1. Music: one theme for each of the 71 leaders
 
@@ -62,10 +61,3 @@ barbarian clans, one for each kind of land (at the end).
 ## 2. Scenarios
 
 The plan is approved and stands in `docs/SCENARIOS.md`.
-
-## Waiting for a yes: clans for every kind of land
-
-Now six: Wolf clan (woods), Iron clan (hills with ore), Sea wolves (coast), Horse lords (grass and steppe), Stone kin (mountains), Ash people
-(desert). Proposed: Vine people (jungle, ambushers), Mire folk (wetland, their raids bring sickness), Frost kin (tundra and ice, raid
-for food in winter), River rats (rivers and lakes, rob trade routes and sell cheaply), Lion clan (savannah, fight beside wild animals), Tide
-people (islands and reefs, strike ships and boats, never cities).

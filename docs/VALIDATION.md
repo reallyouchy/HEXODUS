@@ -4,7 +4,8 @@
 | --- | --- |
 | `compile`, `smoke`, `states`, `hordes`, `starts`, `ruler_row`, `usual_wonders` | Pass |
 | `minor_lands` (new) | On three worlds city states and clans stand on ground that suits them 1.7 to 3.9 times better than before, and the peoples start where they did |
-| `v50_shots` and stills of the 24 new rulers | Looked at. A Tiny world opens with 2 peoples and 4 city states |
+| `clan_ways` (new) | Hunters strike only lone troops, smugglers only merchants, wreckers and pirates only what floats, plunderers burn nothing, poisoners leave sickness, ambushers lose little, and truces hold |
+| `v50_shots` and stills of the 24 new rulers and 8 new clan leaders | Looked at. A Tiny world opens with 2 peoples and 4 city states |
 
 Not checked: the whole `tests/test.sh` list on the final version, a long campaign after the last change to razing, the frame rate on a real graphics
 card, and multiplayer. `seams`, `coverage`, `companies_replay`, `frontier` and `outland` failed before this version too.

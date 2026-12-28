@@ -243,7 +243,8 @@ const SECOND = {"Mansur": [[34.03, -5.0], [30.4, -9.6]], "Quanah": [[32.0, -102.
 const STATE_HOMES = {"Nassau": [25.0, -77.4], "Algiers": [36.7, 3.1], "Tyre": [33.3, 35.2], "Byblos": [34.1, 35.7], "Palmyra": [34.6, 38.3], "Argos": [37.6, 22.7], "Dodona": [39.5, 20.8], "Bukhara": [39.8, 64.4], "Kish": [32.5, 44.6], "Great Zimbabwe": [-20.3, 30.9], "Rapa Nui": [-27.1, -109.4], "Nan Madol": [6.9, 158.3], "Ragusa": [42.7, 18.1], "Kathmandu": [27.7, 85.3], "Hattusa": [40.0, 34.6], "Caral": [-10.9, -77.5], "Cahokia": [38.7, -90.1], "Armagh": [54.4, -6.7], "Beirut": [33.9, 35.5], "Doha": [25.3, 51.5], "Durban": [-29.9, 31.0], "Havana": [23.1, -82.4], "Kuala Lumpur": [3.1, 101.7], "La Paz": [-16.5, -68.1],
 "Valletta": [35.9, 14.5], "Geneva": [46.2, 6.1], "Singapore": [1.3, 103.8], "Zanzibar": [-6.2, 39.2], "Maragheh": [37.4, 46.2], "Venice": [45.4, 12.3], "Lhasa": [29.7, 91.1], "Tiwanaku": [-16.6, -68.7], "Reykjavik": [64.1, -21.9], "Panama": [9.0, -79.5], "Malacca": [2.2, 102.2], "Muscat": [23.6, 58.4],
 "Petra": [30.3, 35.4], "Hong Kong": [22.3, 114.2], "Timbuktu": [16.8, -3.0], "Mogadishu": [2.0, 45.3], "Novgorod": [58.5, 31.3], "Riga": [56.9, 24.1], "Vilnius": [54.7, 25.3], "Monaco": [43.7, 7.4], "Santiago": [-33.4, -70.7], "Benin City": [6.3, 5.6], "Yerevan": [40.2, 44.5], "Apia": [-13.8, -171.8],
-"Wolf clan": [52.4, 12.4], "Iron clan": [49.4, 87.6], "Sea wolves": [58.4, 14.5], "Horse lords": [47.6, 66.0], "Stone kin": [-33.4, 146.4], "Ash people": [36.8, -108.4]}
+"Wolf clan": [52.4, 12.4], "Iron clan": [49.4, 87.6], "Sea wolves": [58.4, 14.5], "Horse lords": [47.6, 66.0], "Stone kin": [-33.4, 146.4], "Ash people": [56.0, 159.5], "Dune riders": [25.5, 11.0],
+"Vine people": [-4.0, -63.0], "Mire folk": [7.5, 30.5], "Frost kin": [70.0, 95.0], "River rats": [53.2, 49.5], "Lion clan": [-2.5, 35.0], "Fog islanders": [48.6, -56.0], "Reef pirates": [-5.7, 151.0]}
 
 static func latlon(h, w): return w.from_latlon(h[0], h[1])
 

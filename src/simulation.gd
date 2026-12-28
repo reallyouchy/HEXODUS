@@ -542,8 +542,9 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  options.map = options.map.duplicate(true)
  options.map.start_civs = options.civs.duplicate()
  options.map.seats = seats
- options.map.minors = int(options.minors) + 6
  options.map.lands = Clans.lands(Clans.roll(s, int(options.minors), 10 * options.map.freq * options.map.freq + 2 if options.map.has("freq") else 10 * int(pow(4, options.map.get("depth", 4))) + 2))
+ options.map.minors = options.map.lands.size()
+ options.map.states = mini(int(options.minors), Clans.STATES.size())
  if Planet.Pace.on: await world.generate(s, options.map)
  else: world.generate(s, options.map)
  # The real Earth has the real planets round it. Campaigns begun before that keep the worlds they know.
