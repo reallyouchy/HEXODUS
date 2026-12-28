@@ -55,8 +55,8 @@ brief Forty years ago your grandfathers lost at the Lech, and since then nobody 
 brief Koppany has come to claim both. Beat him, give the country counties, bishops and laws, and get a crown from the pope before the emperor offers you one with strings on it.
 goal somogy hold Somogyvar by=1003
 goal east hold Gyulafehervar by=1015
-goal emperor peace hr by=1030
-goal church technology Architecture by=1030
+goal emperor peace hr by=1034
+goal church technology Architecture by=1034
 goal towns towns 6 opt
 goal large population 45 opt
 event koppany | date 997.4 | war ko,hu; msg ko|The eldest rules|I am the eldest of Arpad's blood. The throne is mine, and so is your mother. That is the law, nephew.
@@ -191,7 +191,7 @@ goal angkor hold Angkor by=1190
 goal champa hold Vijaya by=1204
 goal bayon wonder Angkor Thom by=1218
 goal health technology Anatomy opt
-goal great population 60 by=1218
+goal great population 50 by=1218
 event lake | date 1181.6 | loyalty Angkor,-20; msg km|A battle on the great lake|The boats met among the reeds. They will carve it on your walls, crocodiles and all.
 event hospitals | city Angkor,km | loyalty Angkor,40; loyalty Phimai,20; msg km|The sickness of the people|He suffered from the illnesses of his subjects more than from his own. It is the pain of the people that is the pain of kings.
 event vidyanandana | date 1190 | loyalty Vijaya,-25; msg km|A Cham at your court|Prince Vidyanandana has lived with you since he was a boy. He says that he can take Vijaya for you. He does not say for how long.
@@ -281,7 +281,7 @@ goal ani hold Ani by=1202
 goal tabriz hold Tabriz opt
 goal rum peace ru by=1212
 goal poem technology Printing Press opt
-goal golden population 48 by=1213
+goal golden population 28 by=1213
 event husband | date 1195 | revolt Kutaisi; msg ge|Yuri is back|The man you divorced has landed in the west with Greek money, and some of your own dukes have opened their gates to him.
 event shamkor | date 1196 | war el,ge; msg el|The banner of the caliph|Abu Bakr of Tabriz carries the caliph's own flag against you. It would look well in the monastery at Khakhuli.
 event basian | date 1203 | war ru,ge; army ru,Knights,3,41.0/41.0; msg ru|To the silly queen of Georgia|Every woman is a fool. I shall come, and take your army, and leave alive only those who bow. As for you, I shall marry you or keep you, as I please.
@@ -344,7 +344,7 @@ goal gao hold Gao by=1330
 goal cairo ally mk by=1336
 goal mosque wonder Great Mosque of Djenné by=1345
 goal school technology Scholasticism opt
-goal great population 45 by=1348
+goal great population 36 by=1348
 event cairo | date 1324.7 | opinion mk,ma,30; gold ma,-400; msg mk|Not one emir|There is not an officer in Cairo without a purse of your gold. You had borrowed some of it back by the time you left. We are still working out how.
 event saheli | date 1325.7 | loyalty Timbuktu,30; tech ma,Diplomacy; msg ma|The poet from Granada|As-Sahili writes verses and builds in mud brick. You paid him in gold by the camel load. He has started on a mosque.
 event gao | date 1326 | loyalty Gao,-25; msg ma|While you were away|Your general Sagmandia has sent word from the river. Gao is ready to kneel, if somebody will go and ask it.
@@ -382,7 +382,7 @@ goal ruthenia hold Lwow by=1352
 goal knights peace te by=1345
 goal hungary ally hu opt
 goal university technology Scholasticism by=1366
-goal stone population 48 by=1370
+goal stone population 40 by=1370
 event visegrad | date 1335.10 | opinion bo,po,25; gold po,-120; msg bo|Three kings at Visegrad|Twenty thousand groats of silver and I shall stop calling myself king of Poland. It was a title without much of an income.
 event yuri | date 1340.3 | loyalty Lwow,-30; opinion li,po,-25; msg po|Poison in Lwow|Boleslaw Yuri has been poisoned by his own nobles. He had no children, and he had promised you his country. Lithuania says that he promised it to them.
 event plague | date 1348.6 | gold po,100; opinion go,po,10; msg po|The great death goes round you|Whole towns are empty in the west. The sickness has scarcely touched Poland. The Jews of the Rhine are fleeing for their lives, and you have opened the door to them.
@@ -485,7 +485,7 @@ goal north hold Jurchen Camp by=1440
 goal hangul technology Printing Press by=1446
 goal stars technology Astronomy opt
 goal japan peace ja2 by=1443
-goal people population 55 by=1450
+goal people population 44 by=1450
 event father | date 1419.6 | army jo,Hwacha,2,Gyeongju; msg jo|Two hundred ships|Your father says that this is the last thing he will do for you. The fleet for Tsushima sails in the morning, and the food is for sixty-five days.
 event hall | date 1420 | loyalty Hanyang,25; tech jo,Zero; msg jo|The hall of worthies|Twenty young scholars, given leave to do nothing but read. One fell asleep over his book at three in the morning. He woke up with your coat over him.
 event rain | date 1441 | gold jo,100; loyalty Hanyang,15; msg jo|A bucket for the rain|The crown prince has been setting jars in the yard to see how much falls. Every village is to have an iron one, and to send in the numbers.

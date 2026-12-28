@@ -16,7 +16,7 @@ goal chanka hold Andahuaylas by=1450
 goal collao hold Hatunqolla by=1462
 goal picchu wonder Machu Picchu by=1471
 goal chimor hold Chan Chan opt
-goal towns population 50 by=1471
+goal towns population 34 by=1471
 event stones | date 1438.7 | army in,Warak'aq,3,Cusco; loyalty Cusco,30; msg in|The stones stood up|When the line broke, the stones of the field stood up and fought. Afterward you had them carried to the temple. Everybody says that they saw it.
 event father | event stones,3 | loyalty Cusco,15; msg in|Your father comes back|He bowed so low that his forehead touched your feet. You made him drink from a dirty pot, and then you wept and forgave him.
 event colla | date 1445 | war co,in; msg co|The lord of the high lake|I drink from the skulls of my neighbors. I have a shelf ready for yours.
@@ -164,7 +164,7 @@ goal baghdad hold Baghdad of the Safavids by=1545
 goal law technology Astronomy opt
 goal vienna hold Vienna opt
 goal france ally fr by=1545
-goal great population 175 by=1566
+goal great population 135 by=1566
 event mohacs | date 1526.7 | war ot,hu; army ot,Janissary,2,Belgrade; loyalty Mohacs,-20; msg hu|Mohacs field|We have twenty-five thousand men, a marsh behind us and an archbishop in command. We are told that you have three hundred cannon.
 event francis | date 1527 | opinion fr,ot,35; msg fr|A letter in a boot sole|I am the emperor's prisoner in Madrid, and my mother writes that you are the only king on Earth who could help. The pope must not hear of it.
 event vienna | city Buda of Hungary,ot | war au,ot; msg au|Vienna|My wife was a princess of Hungary, so the crown is mine. The rain has started, and your heavy guns are stuck at Buda.

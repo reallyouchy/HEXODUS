@@ -1,7 +1,7 @@
 world nap 1805 1
 fr Napoleon|France|Napoleon|9|1600|21|7|gov=Autocracy;faith=Christianity;tech=Classical Physics,Chemistry,Newspapers;char=Conqueror;war=gb,at,ru;ally=sp;op=gb:-60,at:-40,ru:-30,pr:-10,sp:20 : Paris 26, Rouen 11, Burdigala 11, Massilia 10, Brussels 11, Milan 11
 gb Elizabeth|Great Britain|George III|9|3000|10|18|gov=Oligarchy;faith=Christianity;face=JohnII;tech=Classical Physics,Newspapers;war=fr,sp;ally=ru,at;op=fr:-60 : London 32, York 13, Edinburgh 11
-at MariaTheresa|Austria|Francis II|9|900|15|0|gov=Autocracy;faith=Christianity;face=Otto;war=fr;ally=gb,ru;op=fr:-50 : Vienna 18, Prague 12, Buda of Hungary 11, Venice Lagoon 9
+at MariaTheresa|Austria|Francis II|9|900|15|0|gov=Autocracy;faith=Christianity;face=Otto;war=fr;ally=gb,ru;op=fr:-50 : Vienna 18, Prague 12, Buda of Hungary 11, Venice of the Lagoon 9
 ru Catherine|Russia|Alexander I|9|1200|18|4|gov=Autocracy;faith=Christianity;face=PedroII;war=fr;ally=gb,at;op=fr:-40,ot:-25 : Saint Petersburg 18, Moscow 17, Smolensk 8, Kiev 9, Vilna 8, Riga of the Swedes 8
 pr Frederick|Prussia|Frederick William III|9|900|14|0|gov=Autocracy;faith=Christianity;tech=Classical Physics;op=fr:-15 : Berlin 14, Koenigsberg 8, Breslau 9, Warsaw 9!45, Danzig 8
 sp Isabella|Spain|Charles IV|9|900|10|8|gov=Autocracy;faith=Christianity;face=William;war=gb;ally=fr;op=gb:-40 : Madrid 15, Seville 10, Barcelona 10

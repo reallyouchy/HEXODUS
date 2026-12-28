@@ -306,7 +306,7 @@
      "pop": 7
     },
     {
-     "name": "Magdeburg of the League",
+     "name": "Magdeburg",
      "at": [
       51.6,
       11.8
@@ -358,11 +358,11 @@
     },
     {
      "unit": "Potsdam Giants",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "unit": "Cannon",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "unit": "Dragoons",
@@ -394,11 +394,11 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "unit": "Musketeers",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     }
    ],
    "capital": "Berlin",
@@ -454,7 +454,7 @@
      "pop": 8
     },
     {
-     "name": "Buda of Hungary",
+     "name": "Buda",
      "at": [
       47.5,
       19.1
@@ -501,11 +501,11 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Musketeers",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Grenzer",
@@ -640,7 +640,7 @@
      "pop": 8
     },
     {
-     "name": "Riga of the Swedes",
+     "name": "Riga",
      "at": [
       57.0,
       24.6
@@ -678,12 +678,12 @@
     },
     {
      "unit": "Cossack",
-     "at": "Riga of the Swedes",
+     "at": "Riga",
      "count": 2
     },
     {
      "unit": "Cannon",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Dragoons",
@@ -700,7 +700,7 @@
     },
     {
      "unit": "Line infantry",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Frigate",

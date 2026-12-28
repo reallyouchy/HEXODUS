@@ -284,7 +284,7 @@
      "pop": 12
     },
     {
-     "name": "Buda of Hungary",
+     "name": "Buda",
      "at": [
       47.5,
       19.1
@@ -292,7 +292,7 @@
      "pop": 11
     },
     {
-     "name": "Venice Lagoon",
+     "name": "Venice",
      "at": [
       45.5,
       11.8
@@ -321,20 +321,20 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Musketeers",
-     "at": "Buda of Hungary",
+     "at": "Buda",
      "count": 2
     },
     {
      "unit": "Grenzer",
-     "at": "Venice Lagoon"
+     "at": "Venice"
     },
     {
      "unit": "Cannon",
-     "at": "Venice Lagoon"
+     "at": "Venice"
     },
     {
      "unit": "Dragoons",
@@ -346,11 +346,11 @@
     },
     {
      "unit": "Grenzer",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Line infantry",
-     "at": "Venice Lagoon"
+     "at": "Venice"
     }
    ],
    "capital": "Vienna",
@@ -418,7 +418,7 @@
      "pop": 8
     },
     {
-     "name": "Riga of the Swedes",
+     "name": "Riga",
      "at": [
       57.0,
       24.6
@@ -475,11 +475,11 @@
     },
     {
      "unit": "Line infantry",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Cannon",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Frigate",

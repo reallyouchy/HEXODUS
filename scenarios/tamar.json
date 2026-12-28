@@ -52,7 +52,7 @@
     "year": 1213,
     "month": 1
    },
-   "amount": 48
+   "amount": 28
   }
  ],
  "events": [
@@ -277,7 +277,7 @@
    "gold": 600,
    "cities": [
     {
-     "name": "Damascus of the caliphs",
+     "name": "Damascus",
      "at": [
       33.5,
       36.3
@@ -320,11 +320,11 @@
    "units": [
     {
      "unit": "Mamluk",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Knights",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Crossbowmen",
@@ -356,11 +356,11 @@
     },
     {
      "unit": "Carrack",
-     "at": "Damascus of the caliphs",
+     "at": "Damascus",
      "count": 2
     }
    ],
-   "capital": "Damascus of the caliphs",
+   "capital": "Damascus",
    "government": "Autocracy",
    "faith": {
     "name": "Islam"

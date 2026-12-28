@@ -63,7 +63,7 @@
     "year": 1796,
     "month": 1
    },
-   "amount": 100
+   "amount": 78
   }
  ],
  "events": [
@@ -271,7 +271,7 @@
      "pop": 9
     },
     {
-     "name": "Riga of the Swedes",
+     "name": "Riga",
      "at": [
       57.0,
       24.6
@@ -315,11 +315,11 @@
     },
     {
      "unit": "Cossack",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Cannon",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Dragoons",
@@ -351,7 +351,7 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Frigate",
@@ -605,7 +605,7 @@
      "pop": 8
     },
     {
-     "name": "Magdeburg of the League",
+     "name": "Magdeburg",
      "at": [
       51.6,
       11.8
@@ -657,11 +657,11 @@
     },
     {
      "unit": "Potsdam Giants",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "unit": "Cannon",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "unit": "Dragoons",
@@ -736,7 +736,7 @@
      "pop": 8
     },
     {
-     "name": "Buda of Hungary",
+     "name": "Buda",
      "at": [
       47.5,
       19.1
@@ -781,11 +781,11 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Musketeers",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Grenzer",

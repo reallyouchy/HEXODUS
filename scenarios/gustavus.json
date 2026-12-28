@@ -30,7 +30,7 @@
     "month": 1
    },
    "cities": [
-    "Magdeburg of the League"
+    "Magdeburg"
    ]
   },
   {
@@ -108,7 +108,7 @@
    "then": [
     {
      "kind": "loyalty",
-     "city": "Magdeburg of the League",
+     "city": "Magdeburg",
      "amount": -20
     },
     {
@@ -169,7 +169,7 @@
      "who": "ka",
      "unit": "Pike and shot",
      "count": 3,
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "kind": "ally",

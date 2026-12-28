@@ -256,7 +256,7 @@
      "pop": 18
     },
     {
-     "name": "Damascus of the caliphs",
+     "name": "Damascus",
      "at": [
       33.5,
       36.3
@@ -292,12 +292,12 @@
     },
     {
      "unit": "Crossbowmen",
-     "at": "Damascus of the caliphs",
+     "at": "Damascus",
      "count": 2
     },
     {
      "unit": "Mamluk",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Trebuchet",

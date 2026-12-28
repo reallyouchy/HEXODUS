@@ -22,7 +22,7 @@ goal maui hold Lahaina, Waikiki by=1805
 goal kauai ally ka opt
 goal kauai-taken hold Waimea opt
 goal world peace gb by=1812
-goal great population 34 by=1819
+goal great population 26 by=1819
 event lopaka | date 1790.7 | army ha,Musketeers,1,Kailua; army ha,Cannon,1,Kailua; msg ha|Lopaka|The cannon has a name now. Isaac Davis knows how to fire it, and has decided that he quite likes it here.
 event volcano | date 1790.10 | disaster Eruption,Hilo; msg hi|Pele has chosen|A third of my army was walking home past Kilauea when the ground opened. Their footprints are still in the ash. Pele does not seem to be on my side.
 event vancouver | date 1793.2 | opinion gb,ha,30; gold ha,80; msg gb|Cattle on the beach|I have brought you five cows, a bull and a flag. Please do not eat the cows for ten years.
@@ -140,9 +140,9 @@ us Lincoln|United States|Abraham Lincoln|10|1800|16|9|gov=Democracy;faith=Christ
 -co
 -ja
 -mx
-goal south hold Porto Alegre until=1868.12
+goal south hold Porto Alegre until=1871.10
 goal humaita hold Humaita by=1869.6
-goal asuncion hold Asuncion by=1871.1
+goal asuncion hold Asuncion by=1871.9
 goal peace peace pa opt
 goal telephone technology Telecommunications opt
 goal great population 60 opt

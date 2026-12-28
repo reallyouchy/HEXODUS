@@ -19,7 +19,7 @@
     "month": 1
    },
    "cities": [
-    "Buda of Hungary",
+    "Buda",
     "Mohacs"
    ]
   },
@@ -31,7 +31,7 @@
     "month": 1
    },
    "cities": [
-    "Baghdad of the Safavids"
+    "Baghdad"
    ]
   },
   {
@@ -64,7 +64,7 @@
     "year": 1566,
     "month": 1
    },
-   "amount": 175
+   "amount": 135
   }
  ],
  "events": [
@@ -136,7 +136,7 @@
    "when": [
     {
      "kind": "city",
-     "city": "Buda of Hungary",
+     "city": "Buda",
      "who": "ot"
     }
    ],

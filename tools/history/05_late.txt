@@ -161,7 +161,7 @@ brief You came to the palace at fourteen as a lady of the fifth rank. Now there 
 brief The old families hate you, so hire new ones by examination. Win back the western road from Tibet, hold the Turks at the wall, and put up a stone about your reign with nothing written on it.
 goal west hold Kocho by=700
 goal capital hold Luoyang, Chang'an until=705
-goal people population 95 by=705
+goal people population 80 by=705
 goal pagoda technology Architecture opt
 goal turks peace ti by=704
 event exam | date 690.6 | loyalty Luoyang,20; tech ta,Zero; msg ta|The palace examination|You read the papers yourself. A farmer's son came first. The great houses are choking on their tea.
@@ -214,7 +214,7 @@ by Justinian|Byzantium|Irene|6|700|9|4|faith=Christianity;op=ab:-40 : Constantin
 goal wisdom technology Algebra by=800
 goal stars technology Astronomy opt
 goal heraclea hold Heraclea by=808
-goal great population 110 by=809
+goal great population 88 by=809
 goal friend peace fr by=809
 event elephant | date 798 | opinion fr,ab,40; msg fr|From Charles, king of the Franks|You have sent us a clock that strikes the hours, and an elephant named Abul-Abbas. We are speechless. We enclose some hunting dogs.
 event nikephoros | date 802.10 | war by,ab; msg by|From the emperor of the Romans|The woman who ruled before me sent you what you should have sent her. Give it back, or the sword will decide.

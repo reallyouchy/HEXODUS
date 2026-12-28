@@ -772,7 +772,7 @@
      "pop": 15
     },
     {
-     "name": "Buda of Hungary",
+     "name": "Buda",
      "at": [
       47.5,
       19.1
@@ -840,11 +840,11 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Janissary",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Galleon",

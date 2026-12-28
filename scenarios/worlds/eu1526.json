@@ -75,7 +75,7 @@
      "pop": 15
     },
     {
-     "name": "Damascus of the caliphs",
+     "name": "Damascus",
      "at": [
       33.5,
       36.3
@@ -110,11 +110,11 @@
     },
     {
      "unit": "Knights",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Pike and shot",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Janissary",
@@ -184,7 +184,7 @@
    "gold": 300,
    "cities": [
     {
-     "name": "Buda of Hungary",
+     "name": "Buda",
      "at": [
       47.5,
       19.1
@@ -212,12 +212,12 @@
    "units": [
     {
      "unit": "Íjász",
-     "at": "Buda of Hungary",
+     "at": "Buda",
      "count": 2
     },
     {
      "unit": "Pike and shot",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Musketeers",
@@ -236,7 +236,7 @@
      "at": "Mohacs"
     }
    ],
-   "capital": "Buda of Hungary",
+   "capital": "Buda",
    "government": "Autocracy",
    "faith": {
     "name": "Christianity"
@@ -337,7 +337,7 @@
    "gold": 1500,
    "cities": [
     {
-     "name": "Toledo of Castile",
+     "name": "Toledo",
      "at": [
       39.9,
       -4.0
@@ -381,11 +381,11 @@
    "units": [
     {
      "unit": "Conquistador",
-     "at": "Toledo of Castile"
+     "at": "Toledo"
     },
     {
      "unit": "Pike and shot",
-     "at": "Toledo of Castile"
+     "at": "Toledo"
     },
     {
      "unit": "Musketeers",
@@ -422,11 +422,11 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Toledo of Castile"
+     "at": "Toledo"
     },
     {
      "unit": "Cannon",
-     "at": "Toledo of Castile"
+     "at": "Toledo"
     },
     {
      "unit": "Pike and shot",
@@ -434,11 +434,11 @@
     },
     {
      "unit": "Galleon",
-     "at": "Toledo of Castile",
+     "at": "Toledo",
      "count": 6
     }
    ],
-   "capital": "Toledo of Castile",
+   "capital": "Toledo",
    "government": "Autocracy",
    "faith": {
     "name": "Christianity"
@@ -476,7 +476,7 @@
      "pop": 9
     },
     {
-     "name": "Baghdad of the Safavids",
+     "name": "Baghdad",
      "at": [
       33.3,
       44.4
@@ -514,11 +514,11 @@
     },
     {
      "unit": "Knights",
-     "at": "Baghdad of the Safavids"
+     "at": "Baghdad"
     },
     {
      "unit": "Pike and shot",
-     "at": "Baghdad of the Safavids"
+     "at": "Baghdad"
     },
     {
      "unit": "Immortals",

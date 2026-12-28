@@ -18,7 +18,7 @@
    "gold": 420,
    "cities": [
     {
-     "name": "Toledo of Castile",
+     "name": "Toledo",
      "at": [
       39.9,
       -4.0
@@ -34,7 +34,7 @@
      "pop": 9
     },
     {
-     "name": "Zaragoza of Aragon",
+     "name": "Zaragoza",
      "at": [
       41.6,
       -0.9
@@ -53,12 +53,12 @@
    "units": [
     {
      "unit": "Conquistador",
-     "at": "Toledo of Castile",
+     "at": "Toledo",
      "count": 2
     },
     {
      "unit": "Pike and shot",
-     "at": "Toledo of Castile"
+     "at": "Toledo"
     },
     {
      "unit": "Musketeers",
@@ -79,23 +79,23 @@
     },
     {
      "unit": "Conquistador",
-     "at": "Zaragoza of Aragon"
+     "at": "Zaragoza"
     },
     {
      "unit": "Cannon",
-     "at": "Zaragoza of Aragon"
+     "at": "Zaragoza"
     },
     {
      "unit": "Knights",
-     "at": "Toledo of Castile"
+     "at": "Toledo"
     },
     {
      "unit": "Galleon",
-     "at": "Toledo of Castile",
+     "at": "Toledo",
      "count": 3
     }
    ],
-   "capital": "Toledo of Castile",
+   "capital": "Toledo",
    "government": "Autocracy",
    "faith": {
     "name": "Christianity"

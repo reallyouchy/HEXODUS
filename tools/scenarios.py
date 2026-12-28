@@ -154,7 +154,12 @@ def read(path):
             raise SystemExit(f"{path.name}:{n + 1}: {err!r}\n{raw}")
 
 for f in sorted((ROOT / "tools/history").glob("*.txt")): read(f)
-def put(path, data): path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+def put(path, data):
+    text = json.dumps(data, ensure_ascii=False, indent=1)
+    # "Kyoto of the Shogun" keeps two places of one name apart in the notes. In the game it is Kyoto.
+    for n in TOWNS:
+        if " of " in n: text = text.replace(f'"{n}"', f'"{n.split(" of ")[0]}"')
+    path.write_text(text + "\n")
 for k, w in WORLDS.items(): put(ROOT / f"scenarios/worlds/{k}.json", w)
 for k, s in STORIES.items():
     # Peoples that a story leaves out are gone from the treaties of the others too.

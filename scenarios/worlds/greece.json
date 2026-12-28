@@ -139,7 +139,7 @@
    "gold": 80,
    "cities": [
     {
-     "name": "Thebes of Boeotia",
+     "name": "Thebes",
      "at": [
       40.2,
       23.0
@@ -150,23 +150,23 @@
    "units": [
     {
      "unit": "Winged hussar",
-     "at": "Thebes of Boeotia",
+     "at": "Thebes",
      "count": 2
     },
     {
      "unit": "Swordsmen",
-     "at": "Thebes of Boeotia"
+     "at": "Thebes"
     },
     {
      "unit": "Horsemen",
-     "at": "Thebes of Boeotia"
+     "at": "Thebes"
     },
     {
      "unit": "Spearmen",
-     "at": "Thebes of Boeotia"
+     "at": "Thebes"
     }
    ],
-   "capital": "Thebes of Boeotia",
+   "capital": "Thebes",
    "government": "Oligarchy",
    "allies": [
     "pe"

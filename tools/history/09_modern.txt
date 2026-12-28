@@ -18,7 +18,7 @@ name The peace of all
 about Thirteen years old, a stolen empire, and an elephant with a dislike of you
 brief Your father fell down the library stairs. You were crowned on a brick platform in a garden, because there was no palace left to do it in. A general named Hemu, who used to sell salt, has taken Delhi and calls himself king.
 brief Win at Panipat. Then grow up. You will never learn to read, but you will have books read to you every night, and you will ask men of every faith to argue before you until someone says something true.
-goal delhi hold Delhi by=1560
+goal delhi hold Delhi by=1565
 goal chittor hold Chittor by=1575
 goal gujarat hold Ahmedabad by=1580
 goal bengal hold Gaur opt
@@ -208,7 +208,7 @@ goal peace peace ot by=1780
 goal straits hold Istanbul opt
 goal poland hold Vilna opt
 goal science technology Chemistry by=1790
-goal great population 100 by=1796
+goal great population 78 by=1796
 event chesme | date 1770.6 | gold ot,-200; loyalty Istanbul,-15; msg ru|Chesme|Orlov's ships came in by Gibraltar and burned the sultan's whole navy in one night. In Istanbul they had said that there was no way by sea from the Baltic.
 event plague | date 1771.8 | disaster Plague,Moscow; msg |The plague in Moscow|The archbishop took down a holy picture so that the people would stop kissing it. They have killed him.
 event pugachev | date 1773.9 | revolt Smolensk; msg ru|Peter the Third is alive|Your late husband, it seems, is a Cossack with a beard. He promises land, freedom and the hanging of landlords, and a great many people believe in him.

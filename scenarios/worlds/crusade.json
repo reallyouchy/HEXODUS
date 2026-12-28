@@ -18,7 +18,7 @@
    "gold": 700,
    "cities": [
     {
-     "name": "Damascus of the caliphs",
+     "name": "Damascus",
      "at": [
       33.5,
       36.3
@@ -53,12 +53,12 @@
    "units": [
     {
      "unit": "Mamluk",
-     "at": "Damascus of the caliphs",
+     "at": "Damascus",
      "count": 2
     },
     {
      "unit": "Knights",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Crossbowmen",
@@ -87,7 +87,7 @@
     },
     {
      "unit": "Trebuchet",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Halberdiers",
@@ -95,11 +95,11 @@
     },
     {
      "unit": "Carrack",
-     "at": "Damascus of the caliphs",
+     "at": "Damascus",
      "count": 2
     }
    ],
-   "capital": "Damascus of the caliphs",
+   "capital": "Damascus",
    "government": "Autocracy",
    "faith": {
     "name": "Islam"

@@ -738,7 +738,7 @@
      "pop": 15
     },
     {
-     "name": "Buda of Hungary",
+     "name": "Buda",
      "at": [
       47.5,
       19.1
@@ -747,7 +747,7 @@
      "loyalty": 50
     },
     {
-     "name": "Baghdad of the Safavids",
+     "name": "Baghdad",
      "at": [
       33.3,
       44.4
@@ -798,11 +798,11 @@
     },
     {
      "unit": "Knights",
-     "at": "Baghdad of the Safavids"
+     "at": "Baghdad"
     },
     {
      "unit": "Janissary",
-     "at": "Baghdad of the Safavids"
+     "at": "Baghdad"
     },
     {
      "unit": "Musketeers",

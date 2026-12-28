@@ -119,7 +119,7 @@ bc Tamar|Bactria|Dadarshi|5|120|5|0|ally=pe;op=pe:50 : Bactra 6, Samarkand 5
 goal provinces hold Babylon, Ecbatana, Susa by=-510
 goal hall wonder Fire Temple of Yazd opt
 goal road technology Paper by=-490
-goal large population 100 by=-486
+goal large population 85 by=-486
 event chains | date -521.6 | loyalty Susa,-30; msg pe|Bound at the neck|Elam has seen your army on the road and has sent you its king in chains. Elam will do it again next year with another king.
 event egypt-restless | date -519 | loyalty Memphis,-25; msg |The Nile murmurs|A new pharaoh is being talked of in Memphis, and it is not you.
 event saka | date -516 | war ma,pe; msg ma|Pointed caps|You have come to count us. Count these.

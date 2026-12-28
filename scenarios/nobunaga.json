@@ -30,7 +30,7 @@
     "month": 1
    },
    "cities": [
-    "Kyoto of the Shogun"
+    "Kyoto"
    ]
   },
   {
@@ -134,7 +134,7 @@
    "then": [
     {
      "kind": "loyalty",
-     "city": "Kyoto of the Shogun",
+     "city": "Kyoto",
      "amount": -35
     },
     {

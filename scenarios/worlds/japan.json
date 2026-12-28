@@ -233,7 +233,7 @@
    "gold": 500,
    "cities": [
     {
-     "name": "Kyoto of the Shogun",
+     "name": "Kyoto",
      "at": [
       35.0,
       135.7
@@ -245,24 +245,24 @@
    "units": [
     {
      "unit": "Crossbowmen",
-     "at": "Kyoto of the Shogun",
+     "at": "Kyoto",
      "count": 2
     },
     {
      "unit": "Pike and shot",
-     "at": "Kyoto of the Shogun",
+     "at": "Kyoto",
      "count": 2
     },
     {
      "unit": "Musketeers",
-     "at": "Kyoto of the Shogun"
+     "at": "Kyoto"
     },
     {
      "unit": "Knights",
-     "at": "Kyoto of the Shogun"
+     "at": "Kyoto"
     }
    ],
-   "capital": "Kyoto of the Shogun",
+   "capital": "Kyoto",
    "faith": {
     "name": "Buddhism"
    },

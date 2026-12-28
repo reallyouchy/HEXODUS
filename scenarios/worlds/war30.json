@@ -34,7 +34,7 @@
      "pop": 5
     },
     {
-     "name": "Riga of the Swedes",
+     "name": "Riga",
      "at": [
       57.0,
       24.6
@@ -55,11 +55,11 @@
     },
     {
      "unit": "Line infantry",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Hakkapeliitta",
-     "at": "Riga of the Swedes",
+     "at": "Riga",
      "count": 2
     },
     {
@@ -76,7 +76,7 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Riga of the Swedes"
+     "at": "Riga"
     },
     {
      "unit": "Line infantry",
@@ -133,7 +133,7 @@
      "loyalty": 50
     },
     {
-     "name": "Magdeburg of the League",
+     "name": "Magdeburg",
      "at": [
       51.6,
       11.8
@@ -172,11 +172,11 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "unit": "Musketeers",
-     "at": "Magdeburg of the League",
+     "at": "Magdeburg",
      "count": 2
     },
     {
@@ -197,7 +197,7 @@
     },
     {
      "unit": "Grenzer",
-     "at": "Magdeburg of the League"
+     "at": "Magdeburg"
     },
     {
      "unit": "Line infantry",
@@ -968,7 +968,7 @@
      "pop": 8
     },
     {
-     "name": "Buda of Hungary",
+     "name": "Buda",
      "at": [
       47.5,
       19.1
@@ -998,11 +998,11 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Musketeers",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Cannon",
@@ -1014,11 +1014,11 @@
     },
     {
      "unit": "Line infantry",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Cannon",
-     "at": "Buda of Hungary"
+     "at": "Buda"
     },
     {
      "unit": "Frigate",

@@ -37,7 +37,7 @@
    "id": "emperor",
    "kind": "peace",
    "by": {
-    "year": 1030,
+    "year": 1034,
     "month": 1
    },
    "who": "hr"
@@ -46,7 +46,7 @@
    "id": "church",
    "kind": "technology",
    "by": {
-    "year": 1030,
+    "year": 1034,
     "month": 1
    },
    "tech": "Architecture"

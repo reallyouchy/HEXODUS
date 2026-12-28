@@ -217,7 +217,7 @@ goal actium hold Actium, Ephesus by=-20.1
 goal egypt hold Alexandria by=-10.1
 goal marble wonder Pantheon by=10.1
 goal peace peace pa opt
-goal long population 170 by=14.8
+goal long population 135 by=14.8
 event actium | date -31.9 | army ro,War galley,3,38.6/19.6; msg ro|Agrippa has the wind|Their ships are towers. Ours are quick. At noon the queen's sails went up, and Antony followed them.
 event princeps | city Alexandria,ro | gold ro,400; loyalty Alexandria,20; msg ro|First citizen|You gave everything back to the Senate and the people. They gave it to you again and thanked you.
 event varus | date 9.9 | army ge,Swordsmen,3,Mattium; war ge,ro; msg ge|The forest|Three legions went into the trees. We are sending you a head. You may bang your own against the doors.

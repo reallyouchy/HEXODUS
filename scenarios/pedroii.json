@@ -15,8 +15,8 @@
    "id": "south",
    "kind": "hold",
    "until": {
-    "year": 1868,
-    "month": 12
+    "year": 1871,
+    "month": 10
    },
    "cities": [
     "Porto Alegre"
@@ -38,7 +38,7 @@
    "kind": "hold",
    "by": {
     "year": 1871,
-    "month": 1
+    "month": 9
    },
    "cities": [
     "Asuncion"

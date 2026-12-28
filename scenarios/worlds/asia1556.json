@@ -540,7 +540,7 @@
      "pop": 8
     },
     {
-     "name": "Samarkand of Timur",
+     "name": "Samarkand",
      "at": [
       39.7,
       67.0
@@ -568,11 +568,11 @@
     },
     {
      "unit": "Crossbowmen",
-     "at": "Samarkand of Timur"
+     "at": "Samarkand"
     },
     {
      "unit": "Keshig",
-     "at": "Samarkand of Timur"
+     "at": "Samarkand"
     },
     {
      "unit": "Trebuchet",
@@ -588,7 +588,7 @@
     },
     {
      "unit": "Trebuchet",
-     "at": "Samarkand of Timur"
+     "at": "Samarkand"
     }
    ],
    "capital": "Bukhara",

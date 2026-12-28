@@ -6,6 +6,7 @@ static var hard = 1
 static var at = 0
 static var folded = false
 static var cache = {}
+static var history = []
 
 static func whole(app, path):
  var key = [path, FileAccess.get_modified_time(path)]
@@ -28,7 +29,9 @@ static func show(app):
  var S = app.Sim.Scenario
  var d = app.frame("Scenarios", 1250, 740)
  for j in 2: ui.btn(d, ["History", "Yours"][j], 28 + j * 168, 84, 160, 38, func(): tab = j; picked = ""; at = 0; app.rebuild(), 3 if tab == j else 0, ["A real moment for every ruler", "Made in the maker, or opened from a file"][j], 17, true)
- var list = S.shelf(S.DIR if tab == 0 else S.MINE)
+ # The built-in ones never change, so they are read once.
+ if tab == 0 and history.is_empty(): history = S.shelf(S.DIR)
+ var list = history if tab == 0 else S.shelf(S.MINE)
  if not list.any(func(r): return r.path == picked): picked = list[0].path if list else ""
  var tall = 596 if tab == 0 else 546
  var a = ui.scroll(d, 28, 130, 420, tall, list.size() * 62 + 4)

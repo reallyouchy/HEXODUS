@@ -18,7 +18,7 @@
    "gold": 700,
    "cities": [
     {
-     "name": "Samarkand of Timur",
+     "name": "Samarkand",
      "at": [
       39.7,
       67.0
@@ -45,12 +45,12 @@
    "units": [
     {
      "unit": "Qauchin",
-     "at": "Samarkand of Timur",
+     "at": "Samarkand",
      "count": 3
     },
     {
      "unit": "Knights",
-     "at": "Samarkand of Timur",
+     "at": "Samarkand",
      "count": 2
     },
     {
@@ -73,7 +73,7 @@
     },
     {
      "unit": "Halberdiers",
-     "at": "Samarkand of Timur"
+     "at": "Samarkand"
     },
     {
      "unit": "Trebuchet",
@@ -88,7 +88,7 @@
      "at": "Balkh"
     }
    ],
-   "capital": "Samarkand of Timur",
+   "capital": "Samarkand",
    "government": "Autocracy",
    "faith": {
     "name": "Islam"
@@ -497,7 +497,7 @@
      "pop": 18
     },
     {
-     "name": "Damascus of the caliphs",
+     "name": "Damascus",
      "at": [
       33.5,
       36.3
@@ -533,12 +533,12 @@
     },
     {
      "unit": "Crossbowmen",
-     "at": "Damascus of the caliphs",
+     "at": "Damascus",
      "count": 2
     },
     {
      "unit": "Mamluk",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Trebuchet",
@@ -562,7 +562,7 @@
     },
     {
      "unit": "Halberdiers",
-     "at": "Damascus of the caliphs"
+     "at": "Damascus"
     },
     {
      "unit": "Carrack",

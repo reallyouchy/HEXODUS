@@ -152,5 +152,5 @@ town Ossossane 44.4 -79.8
 town Hochelaga 45.5 -73.6
 town Conestoga 40.2 -76.4
 town Cahokia 38.7 -90.1
-town Venice Lagoon 45.5 11.8
+town Venice of the Lagoon 45.5 11.8
 town Kiowa Camp 36.0 -100.0

@@ -64,7 +64,7 @@
     "year": 1450,
     "month": 1
    },
-   "amount": 55
+   "amount": 44
   }
  ],
  "events": [
@@ -720,7 +720,7 @@
      "pop": 13
     },
     {
-     "name": "Samarkand of Timur",
+     "name": "Samarkand",
      "at": [
       39.7,
       67.0
@@ -763,11 +763,11 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Samarkand of Timur"
+     "at": "Samarkand"
     },
     {
      "unit": "Qauchin",
-     "at": "Samarkand of Timur"
+     "at": "Samarkand"
     },
     {
      "unit": "Knights",
