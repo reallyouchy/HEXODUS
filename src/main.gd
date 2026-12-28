@@ -62,7 +62,7 @@ var opening = 0.0       # seconds left before whoever is at work looks up
 var court_mood = ""
 var close_up = 0.0
 var bars = []
-var tune = "orbits"
+var tune = "anthem"
 var vol_music = 1.0
 var vol_fx = 1.0
 var vol_amb = 1.0
@@ -199,10 +199,7 @@ func _ready():
  add_child(music)
  add_child(anthem)
  add_child(field)
- music.stream = preload("res://audio/orbits.ogg")
- music.stream.loop = true
- music.volume_db = -7.0
- music.play()
+ music.volume_db = -60.0
  for i in 6:
   var a = AudioStreamPlayer.new()
   a.bus = "Foley"
@@ -282,9 +279,10 @@ func sfx(k):
  a.play()
 
 ## Music follows the moment: title theme, the age you live in, space, or a leader's motif.
-## Whose theme is heard, and in which age: the ruler on screen, otherwise your own. Empty where the people has none yet.
+## Whose theme is heard, and in which age: the ruler on screen, otherwise your own, and the main theme outside a game. Empty where the people has none yet.
 func anthem_now():
- if modal == "Warlord" or not (mode in ["play", "solar", "galaxy", "cosmos", "surface"]) or sim == null: return ["", 0]
+ if mode not in ["play", "solar", "galaxy", "cosmos", "surface", "zoom"]: return ["HEXODUS", 0]
+ if modal == "Warlord" or sim == null: return ["", 0]
  var f = sim.p
  if modal in ["Audience", "Self"] and partner >= 0:
   if partner >= sim.players.size(): return ["", 0]

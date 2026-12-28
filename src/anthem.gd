@@ -425,7 +425,7 @@ func turn_to(fresh):
  for n in song.notes: if not packs.has(n[2]) and not (packs.has("kit") and packs.kit.has(n[2])):
   var who = n[2] if ResourceLoader.exists("res://audio/band/%s.res" % n[2]) else "kit"
   packs[who] = load("res://audio/band/%s.res" % who).get_meta("notes")
- if fresh[0] != playing[0]: place = places.get(fresh[0], song.section * 0.97)
+ if fresh[0] != playing[0]: place = places.get(fresh[0], 0.0 if fresh[0] == "HEXODUS" else song.section * 0.97)
  notes = song.notes
  length = song.length
  cursor = 0
@@ -512,9 +512,12 @@ func compose(key, in_age):
  var order_of = [DAWN, THEME, ANSWER, JOURNEY, STILL, DANCE, TRIUMPH, RETURN]
  if 64.0 * bar * beat < 150.0: order_of = [DAWN, THEME, ANSWER, JOURNEY, STILL, THEME, DANCE, ANSWER, TRIUMPH, RETURN]
  if 80.0 * bar * beat < 150.0: order_of = [DAWN, THEME, ANSWER, JOURNEY, THEME, STILL, ANSWER, JOURNEY, DANCE, THEME, TRIUMPH, RETURN]
+ # The main theme goes its own way, through the ages from section to section.
+ if row.has("order"): order_of = row.order
  var met = []
  for i in order_of.size():
   var s = order_of[i]
+  if row.has("ages"): age = int(row.ages[i])
   spot = i * 8.0 * bar
   after = order_of[(i + 1) % order_of.size()]
   again = s in met

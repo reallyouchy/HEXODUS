@@ -85,7 +85,7 @@ const BOOK = {
  # Netherlands: recorder, lute, organ and the drum of the town watch, in the manner of a psalm.
  "William": {
   "root": 56, "mode": "major", "bpm": 80, "beats": 4, "solo": "recorder", "second": "viola", "low": "organ", "old": "guitar", "bow": "organ", "pluck": "harpsichord", "harp": "harp", "drums": "watch", "grace": "mordent",
-  "a": "1 3. 4e 5 | 6 5. 4e 3 | 4 2. 3e 4 | 3 2e 1e 2h | 5 1'. 7e 6 | 5 6e 7e 1'h | 6 5e 4e 3. 4e | 2 2e 3e 1h",
+  "a": "5. 4e 3 1 | 2 4h 3 | 5. 6e 7 5 | 6h. - | 1'. 7e 6 5 | 6 1' 5h | 4. 3e 2 3e 4e | 2 2 1h",
   "b": "3h 4 5 | 6. 5e 5h | 4h 3 2 | 3. 4e 2h | 5h 6 7 | 1'. 2'e 7h | 6e 7e 1' 5 4e 3e | 4 2 1h"},
  # Israel: the king's harp answers the pipe, with the ram's horn beneath and hand drums of the women.
  "David": {
@@ -164,9 +164,9 @@ const BOOK = {
   "b": "1'h 1' 7 | 6 7e 6e 5h | 4h 5 6 | 5 4e 3e 2h | 1'h 2' 3' | 2' 1'e 7e 1'h | 6 5 4 3e 4e | 2h 1h"},
  # Hungary: violin, tarogato and cimbalom, proud and slow, then stamping.
  "Stephen": {
-  "root": 57, "mode": "hungarian", "bpm": 82, "beats": 4, "solo": "violin", "second": "clarinet", "low": "harmonium", "old": "dulcimer", "bow": "fiddle", "pluck": "dulcimer", "harp": "harp", "drums": "verbunk", "grace": "mordent",
-  "a": "1. 2s 3s 5 5 | 4e 3e 2e 3e 1h | 3. 4s 5s 1' 7 | 6e 5e 4e 5e 5h | 1'. 7s 6s 5 4 | 5e 4e 3e 2e 3h | 4s 3s 2e 3s 2s 1e 5 5, | 7,e 2e 1 1h",
-  "b": "5h 6e 5e 4 | 3. 2e 1h | 5h 1'e 7e 6 | 5. 4e 5h | 3'h 2'e 1'e 7 | 1'. 7e 6h | 5e 6e 5e 4e 3e 4e 3e 2e | 3e 1e 7, 1h"},
+  "root": 57, "mode": "harmonic", "bpm": 82, "beats": 4, "solo": "violin", "second": "clarinet", "low": "harmonium", "old": "dulcimer", "bow": "fiddle", "pluck": "dulcimer", "harp": "harp", "drums": "verbunk", "grace": "mordent",
+  "a": "1. 2s 3s 5 5 | 4e 3e 2e 3e 1h | 3. 4#s 5s 1' 7 | 6e 5e 4#e 5e 5h | 1'. 7s 6s 5 4 | 5e 4e 3e 2e 3h | 4s 3s 2e 3s 2s 1e 5 5, | 7,e 2e 1 1h",
+  "b": "5h 6e 5e 4 | 3. 2e 1h | 5h 1'e 7e 6 | 5. 4#e 5h | 3'h 2'e 1'e 7 | 1'. 7e 6h | 5e 6e 5e 4e 3e 4e 3e 2e | 3e 1e 7, 1h"},
  # Normans: bagpipe and vielle in a stamped dance, hunting horns and tabors.
  "Conqueror": {
   "root": 53, "mode": "dorian", "bpm": 92, "beats": 3, "solo": "bagpipe", "second": "fiddle", "low": "horn", "old": "harp", "bow": "fiddle", "pluck": "guitar", "harp": "harp", "drums": "estampie", "grace": "snap",

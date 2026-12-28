@@ -51,7 +51,7 @@ the Triumph. `tools/texture.py` counts who is heard when. The electronic sounds 
 - The composer makes eight sections: Dawn, Theme, Answer, Journey, Stillness, Dance, Triumph, Return. It moves the key between them, picks
   chords that fit the melody, leads the voices smoothly and gives each section its own choice of parts. Return hands over to Dawn.
 - A new age recomposes the theme and keeps the place in the music.
-- It plugs in at `score()` in `src/main.gd`, which now picks `age_*` or `leader_<key>`. The title keeps `orbits`. Volume follows `vol_music`.
+- It plugs in at `score()` in `src/main.gd`, which now picks `age_*` or `leader_<key>`. The title screen has the main theme, the row `HEXODUS`, whose sections travel from the first age to the last (`order` and `ages`). Volume follows `vol_music`.
 - `tools/score.py`, `tools/songs.py` and `tools/music.py` made the present music.
 
 ### Where it stands
