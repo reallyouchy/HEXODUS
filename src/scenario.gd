@@ -289,23 +289,34 @@ static func cast(sim, s, who):
   s.pace = step(s)
   s.step = maxi(step(s), ceili((mine.year * 12 - months(s.start)) / float(WAIT)))
  var n = 0
+ # How far ahead it is worth looking: four hundred turns from the day the player takes over.
+ var last = (mine.year if mine else int(s.start.year)) + ceili(400.0 * s.get("pace", step(s)) / 12.0)
  for r in later:
-  if turn_of(s, {"year": r.year}) > (turn_of(s, {"year": mine.year}) if mine else 400): continue
+  if r.year > last: continue
+  # Of two rulers of one people, the later follows the earlier.
+  if r.host == "":
+   for q in later:
+    if q == r: break
+    if q.get("stands", false) and nation(sim, q.key) == nation(sim, r.key): r.host = "late_" + q.key
   if r.host:
    if r != mine: s.heirs.append({"key": r.key, "year": r.year, "id": r.host})
    continue
   if r != mine and n >= LATER: continue
   n += 1
+  r.stands = true
   var k = 0
   for j in sim.RULERS.size(): if sim.RULERS[j][6] == r.key: k = j
   var age = age_of(r.year)
   s.peoples["late_" + r.key] = {"look": r.key, "name": sim.RULERS[k][0], "ruler": sim.RULERS[k][1], "capital": sim.RULERS[k][2], "arrives": {"year": r.year}, "late": true, "at": sim.HOMELANDS[k], "cities": [], "age": age, "gold": 40 * age,
    "units": [{"unit": sim.RULERS[k][4] if sim.UNITS.has(sim.RULERS[k][4]) else "Spearmen", "count": 3}, {"unit": "Settler", "count": 2}, {"unit": "Merchant"}]}
  if mine == null: return
+ s.heirs = s.heirs.filter(func(h): return h.year != mine.year or h.key != mine.key)
  if mine.host:
   s.you = mine.host
   s.await = {"key": mine.key, "turn": turn_of(s, {"year": mine.year})}
  else: s.you = "late_" + mine.key
+
+static func nation(sim, key): return sim.RULERS.filter(func(r): return r[6] == key)[0][0]
 
 ## A ruler takes over the people that history gave them.
 static func succeed(sim, id, key):
@@ -361,6 +372,8 @@ static func hours(sim):
  for h in s.get("heirs", []).duplicate():
   if sim.turn < turn_of(s, {"year": h.year}): continue
   s.heirs.erase(h)
+  # A people led by a player keeps its ruler for as long as it lives.
+  if s.ids[h.id] < sim.humans: continue
   if sim.towns(s.ids[h.id]): succeed(sim, h.id, h.key)
  if s.has("pace"): keep_up(sim)
  if s.has("await") and sim.turn >= s.await.turn:

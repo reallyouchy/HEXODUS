@@ -11,12 +11,18 @@ static func show(m):
  var free = sim.options.get("observe", false)
  var left = 0 if free else maxi(0, p.dormant - sim.turn)
  var top = ui.panel(m.hud, 0, 0, 1440, 54, ui.INK, ui.LINE, 0)
+ # Someone may be waiting for the year in which they take over a people of the map.
+ var hour = sim.options.crown if sim.options.has("crown") else sim.options.scenario.await if sim.Scenario.on(sim) and sim.options.scenario.has("await") else {}
+ var waits = ""
+ if hour:
+  var who = sim.RULERS[hour.civ] if hour.has("civ") else sim.RULERS.filter(func(r): return r[6] == hour.key)[0]
+  waits = "%s takes over in %d turns" % [who[1], maxi(0, hour.turn - sim.turn)]
  if not free: ui.icon(top, "../civilizations/" + row[6], 14, 9, 36, Color(row[7]))
  else: ui.icon(top, "../production/eye", 16, 11, 32)
  ui.txt(top, sim.date(), 420, 4, 600, 30, 24, ui.PALE, true, 1)
  ui.txt(top, "%s Age   ·   Turn %d" % [sim.AGES[sim.age_at(sim.turn)], sim.turn], 420, 31, 600, 20, 14, ui.GOLD, false, 1)
  ui.txt(top, "You are watching history", 62, 5, 340, 26, 18, ui.PALE, true)
- ui.txt(top, "Observer mode" if free else "%s enters it in %d turn%s" % [row[0], left, "" if left == 1 else "s"], 62, 29, 340, 20, 14, ui.MUTED)
+ ui.txt(top, waits if waits else "Observer mode" if free else "%s enters it in %d turn%s" % [row[0], left, "" if left == 1 else "s"], 62, 29, 340, 20, 14, ui.MUTED)
  ui.glyph(top, "Menu", 1386, 4, 48, 46, m.open.bind("Menu"), "Game menu   ·   Esc", 0, 26)
  # The peoples of the age, largest first.
  var folk = sim.players.filter(func(f): return not f.has("dormant") and sim.towns(f.id).size() + sim.troops(f.id).size() > 0)

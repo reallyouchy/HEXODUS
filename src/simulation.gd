@@ -535,7 +535,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  if options.map.get("type", "") == "terra":
   if options.has("scenario"): pass
   elif options.map.get("tsl", true):
-   var berths = Clans.berths(self, s, options.civs, options.map, int(options.minors), human_count)
+   var berths = Clans.berths(self, s, options.civs, options.map, int(options.minors), human_count, options.true_time)
    # Whoever found no ground of their own is not in this world.
    var cast = options.get("characters", [])
    options.characters = range(options.civs.size()).filter(func(i): return i < cast.size() and options.civs[i] not in berths.absent).map(func(i): return cast[i])
@@ -609,13 +609,35 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
 const ERA = {"Mansur": 1549, "Quanah": 1700, "Lincoln": 1789, "Darius": -522, "Timur": 1370, "MariaTheresa": 976, "Samudragupta": 319, "Rajaraja": 848, "Tamar": 1008, "Casimir": 966, "Askia": 1000, "Gustavus": 970, "Cnut": 936, "Ram": 1238, "Otto": 962, "Stephen": 895, "Conqueror": 911, "David": -1010, "Cleopatra": -3100, "Amanirenas": -2500, "WuZetian": -2000, "Pakal": -2000, "Tomyris": -900, "Augustus": -753, "Alexander": -808, "Cyrus": -550, "Ashoka": -322, "Nobunaga": 188, "Kamehameha": 400, "Mansa": 1235, "Harald": 872, "Elizabeth": 927, "Napoleon": 843, "Genghis": 1206, "Moctezuma": 1325, "Pachacuti": 1200, "Shaka": 1709, "Washington": 1607, "Charlemagne": 481, "Saladin": 1171, "Suleyman": 1299, "Akbar": 1526, "Bolivar": 1499, "Catherine": 862, "Boudicca": -800, "Sejong": 918, "Gajah": 1293, "Hiawatha": 1142, "Nzinga": 1390, "Justinian": 330, "Frederick": 1525, "Isabella": 711, "Harun": 750, "Sargon": -2334, "Ashurbanipal": -2025, "Gilgamesh": -3500, "Nebuchadnezzar": -626, "Jayavarman": 802, "Kupe": 950, "Hammurabi": -1894, "Ramses": -1550, "Pericles": -800, "Leonidas": -900, "QinShiHuang": -770, "Julius": -509, "Ezana": -50, "Dido": -814, "PedroII": 1500, "Attila": 370, "JohnII": 1139, "William": 1100}
 func true_time():
  var years = players.map(func(f): return ERA.get(CIVS[f.civ][6], -3000))
+ # Two rulers of one people are never on the map together. The earlier of them leads it from its first year, and the
+ # later takes over in the year of their own.
+ var hour = func(f): return Scenario.HOUR.get(CIVS[f.civ][6], 9999)
+ for f in players:
+  var kin = players.filter(func(e): return e != f and CIVS[e.civ][0] == CIVS[f.civ][0] and hour.call(e) < hour.call(f))
+  if kin.is_empty(): continue
+  var e = kin[0]
+  years[e.id] = mini(years[e.id], years[f.id])
+  years[f.id] = hour.call(f)
+  if f.id == 0 and humans == 1:
+   # The player waits for that year, and the seat is led by the earlier ruler until then.
+   options.crown = {"civ": f.civ, "turn": turn_of(years[0]), "hues": f.get("hues", []), "persona": f.get("persona", ""), "values": f.get("values", "")}
+   enthrone(f, e)
+   years[0] = years[e.id]
+   years[e.id] = 99999
+   e.unborn = true
+   humans = 0
+   options.observe = true
+  else: f.heir = e.id
  # A lone player whose people come late watches the world grow until their hour strikes.
- var watch = humans == 1 and players.size() > 1
+ var watch = (humans == 1 or options.has("crown")) and players.size() > 1
  var opens = years.min() if watch else years.slice(0, humans).min()
  # A few generations of grace lets the first people settle before its neighbors arrive.
  turn = maxi(1, turn_of(opens) - 6)
  for f in players:
-  if (watch or f.id >= humans) and turn_of(years[f.id]) - (6 if f.id < humans else 0) > turn:
+  if f.get("unborn", false):
+   f.dormant = turn + 100000
+   units = units.filter(func(u): return u.owner != f.id)
+  elif (watch or f.id >= humans) and turn_of(years[f.id]) - (6 if f.id < humans else 0) > turn:
    f.dormant = turn_of(years[f.id]) - (6 if f.id < humans else 0)
    units = units.filter(func(u): return u.owner != f.id)
   else: inherit(f)
@@ -648,7 +670,39 @@ func inherit(f):
    spawn(f.id, "Merchant" if "Trade" in f.tech else "Settler", Siege.berth(self, f.id, "Settler", f.home))
    spawn(f.id, "Spearmen" if age < 6 else "Crossbowmen", Siege.berth(self, f.id, "Spearmen", f.home))
 
+## A ruler takes the seat of another of the same people, with its towns, troops, treaties and debts.
+func enthrone(seat, from):
+ seat.civ = from.civ
+ for k in ["hues", "persona", "values"]:
+  if from.get(k): seat[k] = from[k]
+  else: seat.erase(k)
+
+## The player's own hour, when the seat they looked after is led by another ruler until then.
+func crown_due():
+ if not options.has("crown") or turn < options.crown.turn: return
+ var f = players[0]
+ enthrone(f, options.crown)
+ options.erase("crown")
+ shut_eyes()
+ options.observe = false
+ humans = 1
+ options.entered = turn
+ # Whatever became of the people meanwhile, the player gets a start.
+ if not f.has("dormant") and not towns(0) and not troops(0): awaken(f)
+ for o in players: if o != f and not o.has("dormant"): log_event(o.id, "%s now leads %s" % [CIVS[f.civ][1], CIVS[f.civ][0]])
+
 func awaken(f):
+ if f.has("heir"):
+  var e = players[f.heir]
+  # A people led by a player keeps its ruler for as long as it lives.
+  var alive = not e.has("dormant") and (towns(e.id) or troops(e.id))
+  if alive:
+   if e.id >= humans:
+    enthrone(e, f)
+    for o in players: if not o.has("dormant"): log_event(o.id, "%s now leads %s" % [CIVS[e.civ][1], CIVS[e.civ][0]])
+   f.dormant = turn + 100000
+   f.unborn = true
+   return
  if f.id < maxi(1, humans):
   options.entered = turn
   if not options.reveal: f.seen.clear()
@@ -5081,6 +5135,7 @@ func play_round():
   shifts.clear()
   Clans.ai(self, p)
  Scenario.play_round(self)
+ crown_due()
  refresh_vision(p)
  wake_guards()
  march()

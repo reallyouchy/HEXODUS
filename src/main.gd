@@ -864,8 +864,8 @@ func lost_text(why):
 ## Where everybody will begin, worked out as the world itself will do it.
 var berthed = [null, null]
 func berths():
- var now = [seats.duplicate(), map_size, world_seed, minors, controllers.count("Human") + controllers.count("Online")]
- if berthed[0] != now: berthed = [now, Sim.Clans.berths(sim, world_seed, seats, SIZE_OPTS[map_size][1], minors, now[4])]
+ var now = [seats.duplicate(), map_size, world_seed, minors, controllers.count("Human") + controllers.count("Online"), true_time]
+ if berthed[0] != now: berthed = [now, Sim.Clans.berths(sim, world_seed, seats, SIZE_OPTS[map_size][1], minors, now[4], now[5])]
  return berthed[1]
 func true_places(): return map_world == 1 and tsl
 
@@ -873,6 +873,10 @@ func true_places(): return map_world == 1 and tsl
 func start_note(civ):
  if not true_places() or civ not in seats: return ""
  var b = berths()
+ if true_time:
+  var hour = func(k): return Sim.Scenario.HOUR.get(sim.RULERS[k][6], 9999)
+  var elder = seats.filter(func(k): return k != civ and sim.RULERS[k][0] == sim.RULERS[civ][0] and hour.call(k) < hour.call(civ))
+  if elder: return "Takes over from %s in %s" % [sim.RULERS[elder[0]][1], Sim.Scenario.say({"step": 12}, {"year": hour.call(civ)})]
  if civ in b.absent: return "Will not appear: every place its people held is taken in this world"
  if civ in b.moved: return "Its first homeland is taken, so it begins at another place its people held"
  return ""

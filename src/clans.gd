@@ -193,7 +193,7 @@ static func clan_count(n): return clampi(int(n / 900.0) + 1, 1, CLANS.size())
 ## Where every people and every free city begins on the real Earth: on its right spot, or on another it truly held when that
 ## one is taken. Whoever finds none of them free is not in this world. The first seats, the human ones among them, choose
 ## first, then the other peoples, then the cities in the order of the seed.
-static func berths(sim, seed_, civs, map, minors, humans = 1):
+static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false):
  var n = 10 * map.freq * map.freq + 2 if map.has("freq") else 10 * int(pow(4, map.get("depth", 4))) + 2
  var cell = sqrt(TAU * 2.0 / n) * 1.07
  var at = func(h): return Vector3(cos(deg_to_rad(h[0])) * sin(deg_to_rad(h[1])), sin(deg_to_rad(h[0])), cos(deg_to_rad(h[0])) * cos(deg_to_rad(h[1])))
@@ -208,6 +208,12 @@ static func berths(sim, seed_, civs, map, minors, humans = 1):
   return null
  var out = {"civs": [], "homes": [], "absent": [], "order": [], "names": [], "lost": [], "moved": []}
  for k in civs:
+  # Rulers of one people follow each other on the same ground, so together they need it only once.
+  var kin = out.civs.filter(func(o): return sim.RULERS[o][0] == sim.RULERS[k][0]) if timed else []
+  if kin:
+   out.civs.append(k)
+   out.homes.append(out.homes[out.civs.find(kin[0])])
+   continue
   var spot = berth.call([sim.HOMELANDS[k]] + Earth.SECOND.get(sim.RULERS[k][6], []), 2.5 if n < 2000 else 3.3)
   # A player is never the one left out: with every place taken, the nearest open country has to do.
   if spot == null and out.civs.size() < humans: spot = sim.HOMELANDS[k]
