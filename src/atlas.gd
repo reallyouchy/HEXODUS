@@ -298,7 +298,7 @@ func draw_units(idx):
  for c in game.cities: home[c.at] = true
  var tiles = {}
  for u in game.units:
-  if u.owner != game.active and u.at not in game.p.vision: continue
+  if u.owner != game.active and (u.at not in game.p.vision or not globe.laid(u.at)): continue
   if not tiles.has(u.at): tiles[u.at] = []
   tiles[u.at].append(u)
  # The unit in hand chooses first, then your own, then the rest.
@@ -428,6 +428,10 @@ func bar(rect, f, col):
  draw_rect(rect.grow(1), Color("1c6468c8"))
  draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(f, 0.0, 1.0), rect.size.y)), col)
 
+## Whether a label may stand on a tile: its people have found it, and the cloud has lifted from it. A scenario can open on
+## charts of the whole world, and its ground is then uncovered over the first moments.
+func bare(i): return i in game.p.seen and globe.laid(i)
+
 func _draw():
  told = {}
  if not game or not globe or not visible: return
@@ -465,7 +469,7 @@ func _draw():
    var t = game.world.tiles[i]
    if t.cooldown: continue
    var spot = globe.screen(i, 0.23)
-   if spot.x < -30 or spot.x > 1470 or spot.y < -30 or spot.y > 840: continue
+   if spot.x < -30 or spot.x > 1470 or spot.y < -30 or spot.y > 840 or not globe.laid(i): continue
    var r = game.shown_res(t)
    if not r:
     # What still lies in the ground has the same coin, or two smaller ones side by side where there is oil as well as ore.
@@ -478,7 +482,7 @@ func _draw():
   for i in game.p.seen:
    var t = game.world.tiles[i]
    var pos = globe.screen(i, 0.1)
-   if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810: continue
+   if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810 or not globe.laid(i): continue
    var food = game.food_yield(t)
    # Rows of up to four small stalks, side by side and never touching. They shrink as the view pulls back.
    var px = clampf(17.0 - globe.range_now * 0.6, 9.0, 14.0)
@@ -491,13 +495,13 @@ func _draw():
    if game.world.tiles[i].get("natural_id", -1) == 0:
     var nearest = {}
     for j in game.world.polar_cells:
-     if j not in game.p.seen: continue
+     if not bare(j): continue
      var pt = globe.screen(j, 0.72)
      if pt.x < 0.0 or pt.x > 1440.0 or pt.y < 8.0 or pt.y > 760.0: continue
      var pole = game.world.tiles[j].p.y > 0.0
      if not nearest.has(pole) or pt.distance_squared_to(Vector2(720, 405)) < nearest[pole].distance_squared_to(Vector2(720, 405)): nearest[pole] = pt
     for pole in nearest: named(nearest[pole], "Aurora Borealis" if pole else "Aurora Australis", -1, "Star")
-   elif i in game.p.seen: named(globe.screen(i, 0.9), game.world.tiles[i].natural, game.world.tiles[i].owner, "Star")
+   elif bare(i): named(globe.screen(i, 0.9), game.world.tiles[i].natural, game.world.tiles[i].owner, "Star")
  if globe.lens in [6, 7]: draw_flows()
  if globe.lens == 5: draw_moves()
  if globe.lens == 8: draw_lanes()
@@ -506,7 +510,7 @@ func _draw():
  var asking = {}
  for o in game.asks(game.active): asking[o.from] = true
  for c in game.cities:
-  if not show.names or c.at not in game.p.seen: continue
+  if not show.names or not bare(c.at): continue
   var pos = globe.screen(c.at, 0.42)
   if pos.x < -120 or pos.x > 1560 or pos.y < -60 or pos.y > 870: continue
   var left = maxi(game.camp_left(c), game.Colonies.left(game, c)) if c.owner == game.active else -1
@@ -556,7 +560,7 @@ func _draw():
   if asking.has(c.owner): alarm(Vector2(box.end.x + 9, box.position.y))
   if globe.lens in [5, 6, 7]: city_lens(c, Vector2(pos.x, pos.y + (42 if game.armor_max(c) > 0 or c.hp < game.city_max(c) else 27)))
  for q in game.posts if show.names else []:
-  if q.at < 0 or q.at not in game.p.seen: continue
+  if q.at < 0 or not bare(q.at): continue
   # The name lies on the ground before the envoy or chief, never over them.
   if q.type == "Envoy" and q.has("city"):
    # A city state wears the same plate as any city: its name, its people, its colours, and who leads its faith and favour.
@@ -589,10 +593,10 @@ func _draw():
  if show.wonders and globe.height() < 10.0:
   for c in game.cities:
    for k in c.get("sites", {}):
-    if k in game.WONDERS and k in c.built and c.sites[k] in game.p.seen: named(globe.screen(c.sites[k], 0.5), k, c.owner, game.Emblems.of(k))
+    if k in game.WONDERS and k in c.built and bare(c.sites[k]): named(globe.screen(c.sites[k], 0.5), k, c.owner, game.Emblems.of(k))
  camp_boxes.clear()
  for b in game.beasts:
-  if not show.units or b.at not in game.p.vision or globe.height() > 9.0: continue
+  if not show.units or b.at not in game.p.vision or globe.height() > 9.0 or not globe.laid(b.at): continue
   var pos = globe.screen(b.at, 0.24)
   var tone = ENEMY if not b.has("tribe") else Arms.RED.lightened(0.12)
   # The same round badge that people's units wear, with a paw in it and the red rim of an enemy.
@@ -608,7 +612,7 @@ func _draw():
   elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
  draw_units(idx)
- if market < 0 and hovered >= 0 and hovered in game.p.seen and people_marks == null:
+ if market < 0 and hovered >= 0 and bare(hovered) and people_marks == null:
   var t = game.world.tiles[hovered]
   # Over an enemy in reach of the unit in hand only the fight itself is told: one box, both sides.
   var fate = verdict(path if previewing else [])
@@ -957,7 +961,7 @@ func effects():
     draw_line(p, p + v * 11, Color(1, 0.58, 0.14, 1.0 - elapsed_s / 0.65), 3.5)
  if globe.night > 0.1:
   for c in game.cities:
-   if c.at not in game.p.seen: continue
+   if not bare(c.at): continue
    var at = globe.screen(c.at, 0.16)
    for j in 5:
     draw_circle(at, 5 + j * 4, Color(1, 0.63, 0.11, 0.13 * globe.night))
