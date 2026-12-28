@@ -1,0 +1,5176 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775,
+  "omit": [
+   10,
+   17,
+   21,
+   27,
+   31,
+   37,
+   38,
+   41,
+   45,
+   46,
+   48,
+   49
+  ],
+  "sail": true
+ },
+ "start": {
+  "year": 1775,
+  "month": 4
+ },
+ "step": 1,
+ "peoples": {
+  "us": {
+   "look": "Washington",
+   "name": "United Colonies",
+   "ruler": "George Washington",
+   "age": 9,
+   "tech": [
+    "Newspapers",
+    "Scientific Method",
+    "Classical Physics"
+   ],
+   "government": "Democracy",
+   "gold": 90,
+   "capital": "Philadelphia",
+   "war": [
+    "gb"
+   ],
+   "opinion": {
+    "fr": 25,
+    "ho": -5,
+    "es": 10
+   },
+   "cities": [
+    {
+     "name": "Philadelphia",
+     "at": [
+      38.96,
+      -77.1
+     ],
+     "pop": 7,
+     "land": 2,
+     "loyalty": 90,
+     "built": [
+      "Meeting house"
+     ],
+     "fixed": true
+    }
+   ],
+   "claims": [
+    [
+     37.6,
+     -78.4,
+     1
+    ]
+   ],
+   "units": [
+    {
+     "unit": "Continental",
+     "at": "Philadelphia",
+     "count": 3
+    },
+    {
+     "unit": "Cannon",
+     "at": "Philadelphia"
+    }
+   ]
+  },
+  "gb": {
+   "look": "Elizabeth",
+   "name": "Great Britain",
+   "ruler": "George III",
+   "face": "Frederick",
+   "color": "d8483f",
+   "age": 9,
+   "tech": [
+    "Newspapers",
+    "Scientific Method",
+    "Classical Physics",
+    "Stocks",
+    "Chemistry"
+   ],
+   "government": "Monarchy",
+   "gold": 420,
+   "capital": "London",
+   "character": "Merchant",
+   "opinion": {
+    "us": -60,
+    "fr": -30,
+    "es": -20,
+    "pt": 45,
+    "ho": 40
+   },
+   "pacts": {
+    "pt": [
+     "Trade pact",
+     "Non-aggression"
+    ],
+    "ho": [
+     "Trade pact",
+     "Non-aggression"
+    ]
+   },
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.65,
+      0.0
+     ],
+     "pop": 15,
+     "fixed": true
+    },
+    {
+     "name": "Edinburgh",
+     "at": [
+      56.41,
+      -2.8
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Dublin",
+     "at": [
+      53.73,
+      -7.87
+     ],
+     "pop": 5,
+     "loyalty": 60,
+     "fixed": true
+    },
+    {
+     "name": "Manchester",
+     "at": [
+      53.99,
+      -2.64
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Boston",
+     "at": [
+      43.49,
+      -70.51
+     ],
+     "pop": 5,
+     "loyalty": 36,
+     "colony": true,
+     "anger": 9,
+     "grievance": "Taxes without a voice",
+     "hearts": {
+      "us": 70
+     },
+     "fixed": true
+    },
+    {
+     "name": "New York",
+     "at": [
+      41.02,
+      -72.87
+     ],
+     "pop": 5,
+     "loyalty": 48,
+     "colony": true,
+     "anger": 7,
+     "grievance": "Taxes without a voice",
+     "hearts": {
+      "us": 55
+     },
+     "fixed": true
+    },
+    {
+     "name": "Charleston",
+     "at": [
+      33.32,
+      -80.77
+     ],
+     "pop": 4,
+     "loyalty": 42,
+     "colony": true,
+     "anger": 7.5,
+     "grievance": "Taxes without a voice",
+     "hearts": {
+      "us": 60
+     },
+     "fixed": true
+    },
+    {
+     "name": "Quebec",
+     "at": [
+      47.26,
+      -72.69
+     ],
+     "pop": 3,
+     "loyalty": 74,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Halifax",
+     "at": [
+      45.74,
+      -63.92
+     ],
+     "pop": 2,
+     "loyalty": 80,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Kingston",
+     "at": [
+      18.11,
+      -77.53
+     ],
+     "pop": 3,
+     "loyalty": 80,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Calcutta",
+     "at": [
+      22.21,
+      89.18
+     ],
+     "pop": 6,
+     "loyalty": 70,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Detroit",
+     "at": [
+      42.83,
+      -83.64
+     ],
+     "pop": 3,
+     "fixed": true
+    },
+    {
+     "name": "Saint Louis",
+     "at": [
+      39.52,
+      -88.99
+     ],
+     "pop": 2,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Line infantry",
+     "at": "Boston",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "New York"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Charleston"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Quebec"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Boston"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "Halifax"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Dragoons",
+     "at": "London"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Dublin"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Calcutta"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Frigate",
+     "at": "Kingston"
+    }
+   ]
+  },
+  "fr": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "Louis XVI",
+   "age": 9,
+   "tech": [
+    "Newspapers",
+    "Scientific Method",
+    "Classical Physics",
+    "Chemistry"
+   ],
+   "government": "Monarchy",
+   "gold": 260,
+   "capital": "Paris",
+   "character": "Opportunist",
+   "opinion": {
+    "us": 25,
+    "gb": -45,
+    "es": 40,
+    "at": 25
+   },
+   "pacts": {
+    "es": [
+     "Defensive pact",
+     "Trade pact"
+    ]
+   },
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      47.02,
+      0.0
+     ],
+     "pop": 14,
+     "fixed": true
+    },
+    {
+     "name": "Lyon",
+     "at": [
+      45.73,
+      5.57
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Marseille",
+     "at": [
+      43.5,
+      5.36
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Bordeaux",
+     "at": [
+      44.76,
+      0.0
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Brest",
+     "at": [
+      48.11,
+      -3.49
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Cap-Français",
+     "at": [
+      19.13,
+      -70.51
+     ],
+     "pop": 3,
+     "colony": true,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Line infantry",
+     "at": "Paris",
+     "count": 3
+    },
+    {
+     "unit": "Cannon",
+     "at": "Paris"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Marseille"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Brest",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Cap-Français"
+    }
+   ]
+  },
+  "es": {
+   "look": "Isabella",
+   "name": "Spain",
+   "ruler": "Charles III",
+   "age": 9,
+   "government": "Monarchy",
+   "gold": 240,
+   "capital": "Madrid",
+   "opinion": {
+    "gb": -30,
+    "fr": 40,
+    "pt": -10
+   },
+   "cities": [
+    {
+     "name": "Madrid",
+     "at": [
+      41.39,
+      -3.11
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Seville",
+     "at": [
+      38.09,
+      -3.95
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Barcelona",
+     "at": [
+      40.34,
+      0.0
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Havana",
+     "at": [
+      22.12,
+      -82.67
+     ],
+     "pop": 4,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Mexico City",
+     "at": [
+      19.46,
+      -100.29
+     ],
+     "pop": 7,
+     "colony": true,
+     "land": 2,
+     "fixed": true
+    },
+    {
+     "name": "New Orleans",
+     "at": [
+      29.84,
+      -92.66
+     ],
+     "pop": 2,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Bogotá",
+     "at": [
+      5.09,
+      -74.79
+     ],
+     "pop": 4,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Lima",
+     "at": [
+      -12.89,
+      -76.65
+     ],
+     "pop": 5,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Buenos Aires",
+     "at": [
+      -34.9,
+      -59.73
+     ],
+     "pop": 3,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Manila",
+     "at": [
+      13.81,
+      121.26
+     ],
+     "pop": 3,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Guadalajara",
+     "at": [
+      20.68,
+      -102.79
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Zacatecas",
+     "at": [
+      25.62,
+      -105.09
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Merida",
+     "at": [
+      20.91,
+      -90.0
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Guatemala",
+     "at": [
+      15.65,
+      -91.53
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Santa Fe",
+     "at": [
+      36.34,
+      -106.19
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "San Antonio",
+     "at": [
+      29.71,
+      -97.96
+     ],
+     "pop": 3,
+     "fixed": true
+    },
+    {
+     "name": "Cusco",
+     "at": [
+      -14.11,
+      -72.82
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Quito",
+     "at": [
+      0.0,
+      -78.11
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Potosi",
+     "at": [
+      -19.72,
+      -63.55
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Cartagena",
+     "at": [
+      8.97,
+      -74.98
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Caracas",
+     "at": [
+      10.15,
+      -67.07
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Line infantry",
+     "at": "Madrid",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Havana"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "New Orleans"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Seville",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Lima"
+    }
+   ]
+  },
+  "ho": {
+   "look": "Hiawatha",
+   "name": "Haudenosaunee",
+   "ruler": "Thayendanegea",
+   "age": 7,
+   "tech": [
+    "Diplomacy",
+    "Banking"
+   ],
+   "government": "Oligarchy",
+   "gold": 60,
+   "capital": "Onondaga",
+   "opinion": {
+    "gb": 35,
+    "us": -5,
+    "fr": 5
+   },
+   "cities": [
+    {
+     "name": "Onondaga",
+     "at": [
+      43.4,
+      -76.18
+     ],
+     "pop": 5,
+     "land": 2,
+     "fixed": true
+    },
+    {
+     "name": "Niagara",
+     "at": [
+      44.78,
+      -79.08
+     ],
+     "pop": 3,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Onondaga",
+     "count": 3
+    },
+    {
+     "unit": "Mohawk warrior",
+     "at": "Niagara"
+    }
+   ]
+  },
+  "nl": {
+   "look": "William",
+   "name": "Netherlands",
+   "ruler": "William V",
+   "age": 9,
+   "tech": [
+    "Newspapers",
+    "Stocks"
+   ],
+   "government": "Merchant league",
+   "gold": 320,
+   "capital": "Amsterdam",
+   "character": "Merchant",
+   "opinion": {
+    "us": 15,
+    "gb": 0
+   },
+   "cities": [
+    {
+     "name": "Amsterdam",
+     "at": [
+      52.64,
+      6.4
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Cape Town",
+     "at": [
+      -33.95,
+      20.89
+     ],
+     "pop": 3,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Batavia",
+     "at": [
+      -6.37,
+      107.45
+     ],
+     "pop": 5,
+     "colony": true,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Amsterdam",
+     "count": 2
+    },
+    {
+     "unit": "Galleon",
+     "at": "Amsterdam",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Batavia"
+    }
+   ]
+  },
+  "pt": {
+   "look": "JohnII",
+   "name": "Portugal",
+   "ruler": "Joseph I",
+   "age": 9,
+   "government": "Monarchy",
+   "gold": 200,
+   "capital": "Lisbon",
+   "opinion": {
+    "gb": 45,
+    "es": -10
+   },
+   "cities": [
+    {
+     "name": "Lisbon",
+     "at": [
+      38.53,
+      -8.58
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Porto",
+     "at": [
+      42.19,
+      -8.37
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Rio de Janeiro",
+     "at": [
+      -22.61,
+      -44.25
+     ],
+     "pop": 5,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Salvador",
+     "at": [
+      -12.24,
+      -38.59
+     ],
+     "pop": 5,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Luanda",
+     "at": [
+      -9.49,
+      14.46
+     ],
+     "pop": 3,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Goa",
+     "at": [
+      16.76,
+      75.41
+     ],
+     "pop": 3,
+     "colony": true,
+     "fixed": true
+    },
+    {
+     "name": "Recife",
+     "at": [
+      -7.71,
+      -36.07
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Belem",
+     "at": [
+      -2.33,
+      -48.57
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Cuiaba",
+     "at": [
+      -15.5,
+      -56.51
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Porto Alegre",
+     "at": [
+      -29.11,
+      -51.6
+     ],
+     "pop": 4,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Lisbon",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Lisbon"
+    }
+   ]
+  },
+  "pr": {
+   "look": "Frederick",
+   "name": "Prussia",
+   "age": 9,
+   "tech": [
+    "Newspapers",
+    "Scientific Method",
+    "Classical Physics"
+   ],
+   "government": "Monarchy",
+   "gold": 180,
+   "capital": "Berlin",
+   "opinion": {
+    "at": -30,
+    "ru": 25
+   },
+   "cities": [
+    {
+     "name": "Berlin",
+     "at": [
+      51.9,
+      13.83
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Königsberg",
+     "at": [
+      53.39,
+      19.5
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Breslau",
+     "at": [
+      51.14,
+      18.52
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Potsdam Giants",
+     "at": "Berlin",
+     "count": 3
+    },
+    {
+     "unit": "Hussars",
+     "at": "Breslau"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Königsberg"
+    }
+   ],
+   "ruler": "Frederick II"
+  },
+  "at": {
+   "look": "MariaTheresa",
+   "name": "Austria",
+   "age": 9,
+   "tech": [
+    "Newspapers",
+    "Classical Physics"
+   ],
+   "government": "Monarchy",
+   "gold": 200,
+   "capital": "Vienna",
+   "opinion": {
+    "pr": -35,
+    "fr": 25,
+    "ot": -20
+   },
+   "cities": [
+    {
+     "name": "Vienna",
+     "at": [
+      48.91,
+      17.66
+     ],
+     "pop": 10,
+     "fixed": true
+    },
+    {
+     "name": "Prague",
+     "at": [
+      49.62,
+      13.17
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Buda",
+     "at": [
+      47.02,
+      20.16
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Grenzer",
+     "at": "Vienna",
+     "count": 3
+    },
+    {
+     "unit": "Hussars",
+     "at": "Buda"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Vienna"
+    }
+   ],
+   "ruler": "Maria Theresa"
+  },
+  "ru": {
+   "look": "Catherine",
+   "name": "Russia",
+   "ruler": "Catherine II",
+   "age": 9,
+   "tech": [
+    "Newspapers"
+   ],
+   "government": "Monarchy",
+   "gold": 200,
+   "capital": "Saint Petersburg",
+   "opinion": {
+    "ot": -35,
+    "pr": 25
+   },
+   "cities": [
+    {
+     "name": "Saint Petersburg",
+     "at": [
+      59.81,
+      31.05
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Moscow",
+     "at": [
+      55.94,
+      37.75
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Kiev",
+     "at": [
+      51.13,
+      32.01
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Arkhangelsk",
+     "at": [
+      63.93,
+      41.58
+     ],
+     "pop": 2,
+     "fixed": true
+    },
+    {
+     "name": "Kazan",
+     "at": [
+      56.07,
+      50.84
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Tobolsk",
+     "at": [
+      58.74,
+      68.7
+     ],
+     "pop": 2,
+     "fixed": true
+    },
+    {
+     "name": "Irkutsk",
+     "at": [
+      52.19,
+      103.94
+     ],
+     "pop": 2,
+     "fixed": true
+    },
+    {
+     "name": "Astrakhan",
+     "at": [
+      45.66,
+      46.75
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Tomsk",
+     "at": [
+      56.45,
+      84.91
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Yakutsk",
+     "at": [
+      61.31,
+      129.32
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Okhotsk",
+     "at": [
+      59.71,
+      144.2
+     ],
+     "pop": 3,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Cossack",
+     "at": "Kiev",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Saint Petersburg",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Moscow"
+    }
+   ]
+  },
+  "ot": {
+   "look": "Suleyman",
+   "name": "Ottomans",
+   "ruler": "Abdul Hamid I",
+   "age": 9,
+   "government": "Monarchy",
+   "gold": 200,
+   "capital": "Istanbul",
+   "opinion": {
+    "ru": -40,
+    "at": -20
+   },
+   "cities": [
+    {
+     "name": "Istanbul",
+     "at": [
+      41.4,
+      30.83
+     ],
+     "pop": 12,
+     "fixed": true
+    },
+    {
+     "name": "Sofia",
+     "at": [
+      41.22,
+      24.44
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Smyrna",
+     "at": [
+      38.26,
+      27.82
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Damascus",
+     "at": [
+      33.58,
+      36.96
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Baghdad",
+     "at": [
+      32.28,
+      44.5
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Cairo",
+     "at": [
+      29.84,
+      32.35
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Ankara",
+     "at": [
+      39.08,
+      32.49
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Trebizond",
+     "at": [
+      40.37,
+      39.06
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Aleppo",
+     "at": [
+      36.64,
+      37.17
+     ],
+     "pop": 10,
+     "fixed": true
+    },
+    {
+     "name": "Mosul",
+     "at": [
+      35.57,
+      41.84
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Mecca",
+     "at": [
+      20.72,
+      39.78
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Janissary",
+     "at": "Istanbul",
+     "count": 3
+    },
+    {
+     "unit": "Cannon",
+     "at": "Istanbul"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Sofia"
+    }
+   ]
+  },
+  "qi": {
+   "look": "WuZetian",
+   "name": "Great Qing",
+   "ruler": "Qianlong",
+   "face": "QinShiHuang",
+   "age": 9,
+   "government": "Monarchy",
+   "gold": 360,
+   "capital": "Beijing",
+   "cities": [
+    {
+     "name": "Beijing",
+     "at": [
+      40.56,
+      116.42
+     ],
+     "pop": 14,
+     "fixed": true
+    },
+    {
+     "name": "Nanjing",
+     "at": [
+      32.48,
+      119.47
+     ],
+     "pop": 11,
+     "fixed": true
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.8,
+      113.48
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Xi'an",
+     "at": [
+      33.69,
+      109.21
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.59,
+      104.2
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Wuhan",
+     "at": [
+      29.6,
+      114.19
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Mukden",
+     "at": [
+      42.31,
+      123.03
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Kaifeng",
+     "at": [
+      34.33,
+      115.5
+     ],
+     "pop": 13,
+     "fixed": true
+    },
+    {
+     "name": "Kunming",
+     "at": [
+      24.51,
+      102.47
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Fuzhou",
+     "at": [
+      25.46,
+      117.3
+     ],
+     "pop": 11,
+     "fixed": true
+    },
+    {
+     "name": "Jilin",
+     "at": [
+      44.09,
+      128.03
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Urga",
+     "at": [
+      47.26,
+      107.31
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Lanzhou",
+     "at": [
+      35.44,
+      103.22
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Hami",
+     "at": [
+      42.91,
+      94.25
+     ],
+     "pop": 4,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Beijing",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Beijing"
+    }
+   ]
+  },
+  "ma": {
+   "look": "Akbar",
+   "name": "Maratha Confederacy",
+   "ruler": "Madhavrao II",
+   "age": 9,
+   "government": "Monarchy",
+   "gold": 180,
+   "capital": "Poona",
+   "opinion": {
+    "gb": -30
+   },
+   "cities": [
+    {
+     "name": "Poona",
+     "at": [
+      19.26,
+      73.53
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Delhi",
+     "at": [
+      28.27,
+      77.87
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Nagpur",
+     "at": [
+      22.03,
+      79.45
+     ],
+     "pop": 5,
+     "fixed": true
+    },
+    {
+     "name": "Indore",
+     "at": [
+      23.14,
+      75.29
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Gwalior",
+     "at": [
+      25.79,
+      78.19
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Poona",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Delhi"
+    }
+   ]
+  },
+  "jp": {
+   "look": "Nobunaga",
+   "name": "Tokugawa Japan",
+   "ruler": "Tokugawa Ieharu",
+   "age": 9,
+   "government": "Monarchy",
+   "gold": 160,
+   "capital": "Edo",
+   "character": "Isolationist",
+   "cities": [
+    {
+     "name": "Edo",
+     "at": [
+      36.46,
+      139.66
+     ],
+     "pop": 12,
+     "fixed": true
+    },
+    {
+     "name": "Osaka",
+     "at": [
+      35.26,
+      135.0
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Sendai",
+     "at": [
+      38.85,
+      141.06
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Nagasaki",
+     "at": [
+      32.45,
+      130.74
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Samurai",
+     "at": "Edo",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Osaka"
+    }
+   ]
+  },
+  "two": {
+   "look": "Dido",
+   "name": "Two Sicilies",
+   "ruler": "The king at Naples",
+   "age": 9,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Naples",
+     "at": [
+      38.87,
+      15.73
+     ],
+     "pop": 14,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Naples",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Naples",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Naples"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Naples"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Naples"
+    }
+   ],
+   "capital": "Naples",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "pol": {
+   "look": "Casimir",
+   "name": "Poland",
+   "ruler": "Stanislaw August",
+   "age": 9,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Warsaw",
+     "at": [
+      51.0,
+      24.56
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Vilna",
+     "at": [
+      54.57,
+      25.43
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Winged hussar",
+     "at": "Warsaw",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Vilna",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Vilna"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Warsaw"
+    }
+   ],
+   "capital": "Warsaw",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "den": {
+   "look": "Cnut",
+   "name": "Denmark-Norway",
+   "ruler": "Christian VII",
+   "age": 9,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Copenhagen",
+     "at": [
+      55.88,
+      11.05
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Oslo",
+     "at": [
+      59.65,
+      10.7
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Trondheim",
+     "at": [
+      63.52,
+      10.32
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Huscarl",
+     "at": "Copenhagen"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Copenhagen"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Oslo"
+    },
+    {
+     "unit": "Huscarl",
+     "at": "Oslo"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Trondheim"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Trondheim"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Copenhagen",
+     "count": 5
+    }
+   ],
+   "capital": "Copenhagen",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "swe": {
+   "look": "Gustavus",
+   "name": "Sweden",
+   "ruler": "Gustav III",
+   "age": 9,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Stockholm",
+     "at": [
+      59.94,
+      18.53
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Turku",
+     "at": [
+      61.8,
+      22.94
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Stockholm",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Stockholm"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Turku"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Turku"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Turku"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Stockholm",
+     "count": 3
+    }
+   ],
+   "capital": "Stockholm",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "per": {
+   "look": "Cyrus",
+   "name": "Persia",
+   "ruler": "Karim Khan",
+   "age": 9,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Isfahan",
+     "at": [
+      31.97,
+      52.32
+     ],
+     "pop": 13,
+     "fixed": true
+    },
+    {
+     "name": "Tabriz",
+     "at": [
+      38.25,
+      45.5
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Shiraz",
+     "at": [
+      29.11,
+      51.6
+     ],
+     "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Tehran",
+     "at": [
+      35.84,
+      51.67
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Mashhad",
+     "at": [
+      36.26,
+      60.2
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Tabriz"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Tabriz"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Shiraz"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Shiraz"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Mashhad"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Mashhad"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Tehran"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Tehran"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Isfahan"
+    }
+   ],
+   "capital": "Isfahan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "buk": {
+   "look": "Timur",
+   "name": "Bukhara",
+   "ruler": "The emir",
+   "age": 9,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Bukhara",
+     "at": [
+      39.41,
+      64.89
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Samarkand",
+     "at": [
+      39.67,
+      68.57
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Bukhara",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Bukhara"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Samarkand"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Samarkand"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Samarkand"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Samarkand"
+    }
+   ],
+   "capital": "Bukhara",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "geo": {
+   "look": "Tamar",
+   "name": "Georgia",
+   "ruler": "Heraclius II",
+   "age": 9,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Tbilisi",
+     "at": [
+      42.18,
+      44.4
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Tbilisi",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Tbilisi",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Tbilisi"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Tbilisi"
+    }
+   ],
+   "capital": "Tbilisi",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "yem": {
+   "look": "Harun",
+   "name": "Yemen",
+   "ruler": "The imam at Sanaa",
+   "age": 9,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Sanaa",
+     "at": [
+      14.79,
+      44.03
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ghulam",
+     "at": "Sanaa",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Sanaa",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Sanaa"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Sanaa"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Sanaa"
+    }
+   ],
+   "capital": "Sanaa",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "afg": {
+   "look": "Akbar",
+   "name": "Afghans",
+   "ruler": "The emir at Kandahar",
+   "age": 9,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Kandahar",
+     "at": [
+      31.95,
+      65.17
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Kabul",
+     "at": [
+      33.69,
+      70.79
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Herat",
+     "at": [
+      32.77,
+      62.26
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Kandahar",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Herat"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Herat"
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Kabul"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Kabul"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Kandahar"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kandahar"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Herat"
+    }
+   ],
+   "capital": "Kandahar",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "mar": {
+   "look": "Mansur",
+   "name": "Morocco",
+   "ruler": "Mohammed III",
+   "age": 8,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Fez",
+     "at": [
+      33.98,
+      -5.86
+     ],
+     "pop": 10,
+     "fixed": true
+    },
+    {
+     "name": "Marrakesh",
+     "at": [
+      31.48,
+      -9.25
+     ],
+     "pop": 10,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Fez",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Marrakesh",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Fez",
+     "count": 2
+    },
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Marrakesh",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Fez",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Marrakesh"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Fez"
+    }
+   ],
+   "capital": "Fez",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "eth": {
+   "look": "Ezana",
+   "name": "Ethiopia",
+   "ruler": "Iyoas",
+   "age": 9,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Gondar",
+     "at": [
+      12.98,
+      37.45
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Ankober",
+     "at": [
+      8.49,
+      39.63
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sarawit",
+     "at": "Gondar",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Gondar"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ankober"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Ankober"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Ankober",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Gondar"
+    }
+   ],
+   "capital": "Gondar",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "ash": {
+   "look": "Mansa",
+   "name": "Asante",
+   "ruler": "The asantehene",
+   "age": 9,
+   "gold": 760,
+   "cities": [
+    {
+     "name": "Kumasi",
+     "at": [
+      7.35,
+      -1.27
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mandekalu",
+     "at": "Kumasi",
+     "count": 4
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Kumasi",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Kumasi"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Kumasi",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kumasi"
+    }
+   ],
+   "capital": "Kumasi",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "oyo": {
+   "look": "Nzinga",
+   "name": "Oyo",
+   "ruler": "The alafin",
+   "age": 8,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Oyo",
+     "at": [
+      8.88,
+      3.86
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Imbangala",
+     "at": "Oyo",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Oyo",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Oyo"
+    },
+    {
+     "unit": "Knights",
+     "at": "Oyo"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Oyo"
+    }
+   ],
+   "capital": "Oyo",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "hau": {
+   "look": "Askia",
+   "name": "Hausa cities",
+   "ruler": "The sarkin Kano",
+   "age": 8,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Kano",
+     "at": [
+      12.03,
+      9.2
+     ],
+     "pop": 8,
+     "fixed": true
+    },
+    {
+     "name": "Sokoto",
+     "at": [
+      13.78,
+      5.25
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Songhai lancer",
+     "at": "Kano",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Kano"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Sokoto"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Sokoto"
+    },
+    {
+     "unit": "Knights",
+     "at": "Sokoto"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Sokoto"
+    }
+   ],
+   "capital": "Kano",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "bor": {
+   "look": "Timur",
+   "name": "Bornu",
+   "ruler": "The mai",
+   "age": 8,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Ngazargamu",
+     "at": [
+      13.01,
+      13.24
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Ngazargamu",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Ngazargamu",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ngazargamu"
+    },
+    {
+     "unit": "Knights",
+     "at": "Ngazargamu"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Ngazargamu"
+    }
+   ],
+   "capital": "Ngazargamu",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "face": "Askia",
+   "land": 3
+  },
+  "lun": {
+   "look": "Kupe",
+   "name": "Lunda",
+   "ruler": "The mwata yamvo",
+   "age": 8,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Mussumba",
+     "at": [
+      -8.29,
+      22.33
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Kazembe",
+     "at": [
+      -10.66,
+      28.81
+     ],
+     "pop": 4,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Mussumba",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Mussumba"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Kazembe"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Kazembe"
+    },
+    {
+     "unit": "Knights",
+     "at": "Kazembe"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kazembe"
+    }
+   ],
+   "capital": "Mussumba",
+   "government": "Autocracy",
+   "face": "Amanirenas",
+   "land": 3
+  },
+  "bug": {
+   "look": "Shaka",
+   "name": "Buganda",
+   "ruler": "The kabaka",
+   "age": 8,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Rubaga",
+     "at": [
+      0.77,
+      32.34
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Rubaga",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Rubaga",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Rubaga"
+    },
+    {
+     "unit": "Knights",
+     "at": "Rubaga"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Rubaga"
+    }
+   ],
+   "capital": "Rubaga",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "seg": {
+   "look": "Mansur",
+   "name": "Segu",
+   "ruler": "The fama",
+   "age": 8,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Segu",
+     "at": [
+      13.21,
+      -6.56
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Timbuktu",
+     "at": [
+      17.54,
+      -2.65
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Segu",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Segu"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Knights",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Timbuktu"
+    }
+   ],
+   "capital": "Segu",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "mer": {
+   "look": "Kamehameha",
+   "name": "Merina",
+   "ruler": "The king at Antananarivo",
+   "age": 8,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Antananarivo",
+     "at": [
+      -18.7,
+      47.62
+     ],
+     "pop": 7,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Pike and shot",
+     "at": "Antananarivo",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Antananarivo",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Antananarivo"
+    },
+    {
+     "unit": "Knights",
+     "at": "Antananarivo"
+    },
+    {
+     "unit": "Wa'a",
+     "at": "Antananarivo"
+    }
+   ],
+   "capital": "Antananarivo",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "jos": {
+   "look": "Sejong",
+   "name": "Joseon",
+   "ruler": "Yeongjo",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Hanyang",
+     "at": [
+      37.7,
+      126.16
+     ],
+     "pop": 13,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Hanyang",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Hanyang",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Hanyang"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Hanyang"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Hanyang",
+     "count": 2
+    }
+   ],
+   "capital": "Hanyang",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   },
+   "land": 2
+  },
+  "kaz": {
+   "look": "Attila",
+   "name": "Kazakhs",
+   "ruler": "The khan of the Middle Horde",
+   "age": 8,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Turkistan",
+     "at": [
+      43.35,
+      66.66
+     ],
+     "pop": 6,
+     "fixed": true
+    },
+    {
+     "name": "Turgai",
+     "at": [
+      49.73,
+      65.79
+     ],
+     "pop": 3,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hun raider",
+     "at": "Turkistan",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Turgai",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Turkistan"
+    },
+    {
+     "unit": "Hun raider",
+     "at": "Turgai"
+    },
+    {
+     "unit": "Knights",
+     "at": "Turgai"
+    },
+    {
+     "unit": "Knights",
+     "at": "Turkistan"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Turkistan"
+    }
+   ],
+   "capital": "Turkistan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "face": "Genghis",
+   "land": 3
+  },
+  "cri": {
+   "look": "Harun",
+   "name": "Crimea",
+   "ruler": "The khan of Crimea",
+   "age": 8,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Bakhchisaray",
+     "at": [
+      45.91,
+      34.09
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ghulam",
+     "at": "Bakhchisaray",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Bakhchisaray",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Bakhchisaray"
+    },
+    {
+     "unit": "Knights",
+     "at": "Bakhchisaray"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Bakhchisaray"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Bakhchisaray"
+    }
+   ],
+   "capital": "Bakhchisaray",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "face": "Timur",
+   "land": 3
+  },
+  "nez": {
+   "look": "Mansur",
+   "name": "Hyderabad",
+   "ruler": "The nizam",
+   "age": 9,
+   "gold": 1100,
+   "cities": [
+    {
+     "name": "Hyderabad",
+     "at": [
+      18.15,
+      79.07
+     ],
+     "pop": 13,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Hyderabad",
+     "count": 4
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Hyderabad",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Hyderabad"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Hyderabad",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Hyderabad"
+    }
+   ],
+   "capital": "Hyderabad",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "mys": {
+   "look": "Saladin",
+   "name": "Mysore",
+   "ruler": "The sultan of Mysore",
+   "age": 9,
+   "gold": 760,
+   "cities": [
+    {
+     "name": "Mysore",
+     "at": [
+      12.89,
+      76.65
+     ],
+     "pop": 9,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mamluk",
+     "at": "Mysore",
+     "count": 4
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Mysore",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Mysore",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Mysore",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Mysore"
+    }
+   ],
+   "capital": "Mysore",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 2
+  },
+  "awa": {
+   "look": "Akbar",
+   "name": "Awadh",
+   "ruler": "The nawab of Awadh",
+   "age": 9,
+   "gold": 1000,
+   "cities": [
+    {
+     "name": "Lucknow",
+     "at": [
+      27.21,
+      82.26
+     ],
+     "pop": 12,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Lucknow",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Lucknow",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Lucknow"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Lucknow"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Lucknow"
+    }
+   ],
+   "capital": "Lucknow",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "ayu": {
+   "look": "Ram",
+   "name": "Siam",
+   "ruler": "The king of Siam",
+   "age": 9,
+   "gold": 760,
+   "cities": [
+    {
+     "name": "Ayutthaya",
+     "at": [
+      14.23,
+      101.29
+     ],
+     "pop": 13,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Chang suek",
+     "at": "Ayutthaya",
+     "count": 4
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ayutthaya",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Ayutthaya",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Ayutthaya",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Ayutthaya"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Ayutthaya",
+     "count": 2
+    }
+   ],
+   "capital": "Ayutthaya",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "land": 3
+  },
+  "brm": {
+   "look": "Rajaraja",
+   "name": "Burma",
+   "ruler": "The king of Ava",
+   "age": 9,
+   "gold": 660,
+   "cities": [
+    {
+     "name": "Ava",
+     "at": [
+      20.85,
+      96.44
+     ],
+     "pop": 11,
+     "fixed": true
+    },
+    {
+     "name": "Pegu",
+     "at": [
+      18.24,
+      96.27
+     ],
+     "pop": 8,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Ava",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Pegu",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Ava",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Pegu"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Pegu"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Ava",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Pegu",
+     "count": 2
+    },
+    {
+     "unit": "Sangara",
+     "at": "Ava"
+    }
+   ],
+   "capital": "Ava",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "face": "Ram",
+   "opinion": {
+    "ayu": -35
+   },
+   "land": 3
+  },
+  "tri": {
+   "look": "Sejong",
+   "name": "Dai Viet",
+   "ruler": "The Trinh lord",
+   "age": 9,
+   "gold": 660,
+   "cities": [
+    {
+     "name": "Thang Long",
+     "at": [
+      20.55,
+      105.9
+     ],
+     "pop": 13,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Thang Long",
+     "count": 4
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Thang Long",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Thang Long",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Thang Long",
+     "count": 2
+    }
+   ],
+   "capital": "Thang Long",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   },
+   "face": "WuZetian",
+   "land": 3
+  },
+  "ngu": {
+   "look": "Kupe",
+   "name": "Cochinchina",
+   "ruler": "The Nguyen lord",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Phu Xuan",
+     "at": [
+      15.41,
+      106.64
+     ],
+     "pop": 7,
+     "fixed": true
+    },
+    {
+     "name": "Gia Dinh",
+     "at": [
+      11.54,
+      106.8
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Phu Xuan",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Phu Xuan"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Gia Dinh"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Gia Dinh"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Gia Dinh"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Gia Dinh"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Phu Xuan",
+     "count": 2
+    }
+   ],
+   "capital": "Phu Xuan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   },
+   "face": "Sejong",
+   "opinion": {
+    "tri": -40
+   },
+   "land": 2
+  },
+  "mtm": {
+   "look": "Gajah",
+   "name": "Mataram",
+   "ruler": "The susuhunan",
+   "age": 9,
+   "gold": 660,
+   "cities": [
+    {
+     "name": "Kartasura",
+     "at": [
+      -7.61,
+      112.47
+     ],
+     "pop": 10,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Kartasura",
+     "count": 4
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Kartasura",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kartasura",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Kartasura",
+     "count": 2
+    },
+    {
+     "unit": "Jong",
+     "at": "Kartasura"
+    }
+   ],
+   "capital": "Kartasura",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 2
+  },
+  "com": {
+   "look": "Quanah",
+   "name": "Comanche",
+   "ruler": "The bands of the south plains",
+   "age": 8,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Quahadi Camp",
+     "at": [
+      34.34,
+      -102.12
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Comanche rider",
+     "at": "Quahadi Camp",
+     "count": 4
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Quahadi Camp",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Quahadi Camp"
+    },
+    {
+     "unit": "Knights",
+     "at": "Quahadi Camp",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Quahadi Camp"
+    }
+   ],
+   "capital": "Quahadi Camp",
+   "land": 3
+  },
+  "map": {
+   "look": "Shaka",
+   "name": "Mapuche",
+   "ruler": "The toqui",
+   "age": 8,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Arauco",
+     "at": [
+      -38.58,
+      -73.3
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Arauco",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Arauco",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Arauco"
+    },
+    {
+     "unit": "Knights",
+     "at": "Arauco",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Arauco"
+    }
+   ],
+   "capital": "Arauco",
+   "face": "Hiawatha",
+   "land": 3
+  },
+  "ton": {
+   "look": "Kupe",
+   "name": "Tonga",
+   "ruler": "The Tu'i Tonga",
+   "age": 5,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Mu'a",
+     "at": [
+      -17.54,
+      177.35
+     ],
+     "pop": 6,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Mu'a",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Mu'a"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Mu'a"
+    },
+    {
+     "unit": "War galley",
+     "at": "Mu'a",
+     "count": 4
+    }
+   ],
+   "capital": "Mu'a",
+   "tech": [
+    "-Iron",
+    "-Horseriding"
+   ],
+   "land": 2
+  },
+  "haw": {
+   "look": "Kamehameha",
+   "name": "Hawaii",
+   "ruler": "Pa'ao's heirs",
+   "age": 5,
+   "gold": 100,
+   "cities": [
+    {
+     "name": "Kailua",
+     "at": [
+      19.25,
+      -155.79
+     ],
+     "pop": 5,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Kailua",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Kailua"
+    },
+    {
+     "unit": "Archers",
+     "at": "Kailua"
+    },
+    {
+     "unit": "Wa'a",
+     "at": "Kailua",
+     "count": 2
+    },
+    {
+     "unit": "War galley",
+     "at": "Kailua"
+    }
+   ],
+   "capital": "Kailua",
+   "tech": [
+    "-Iron",
+    "-Horseriding"
+   ],
+   "land": 2
+  },
+  "nz": {
+   "look": "Shaka",
+   "name": "Maori",
+   "ruler": "The chiefs of the great canoes",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Hokianga",
+     "at": [
+      -36.97,
+      175.14
+     ],
+     "pop": 4,
+     "fixed": true
+    },
+    {
+     "name": "Kaikoura",
+     "at": [
+      -42.34,
+      173.7
+     ],
+     "pop": 3,
+     "fixed": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Hokianga"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Hokianga"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Kaikoura"
+    },
+    {
+     "unit": "Impi",
+     "at": "Kaikoura"
+    },
+    {
+     "unit": "War galley",
+     "at": "Hokianga",
+     "count": 3
+    }
+   ],
+   "capital": "Hokianga",
+   "tech": [
+    "-Iron",
+    "-Horseriding"
+   ],
+   "face": "Kupe",
+   "land": 2
+  }
+ },
+ "states": [
+  {
+   "name": "Geneva",
+   "at": [
+    48.0,
+    5.81
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Venice",
+   "at": [
+    45.16,
+    12.08
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 9
+  },
+  {
+   "name": "Algiers",
+   "at": [
+    36.97,
+    4.86
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Valletta",
+   "at": [
+    36.95,
+    13.29
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Muscat",
+   "at": [
+    23.03,
+    57.42
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 6
+  },
+  {
+   "name": "Zanzibar",
+   "at": [
+    -6.19,
+    38.41
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Kathmandu",
+   "at": [
+    28.58,
+    86.5
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Lhasa",
+   "at": [
+    29.86,
+    90.89
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Benin City",
+   "at": [
+    5.63,
+    7.76
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 9
+  },
+  {
+   "name": "Reykjavik",
+   "at": [
+    65.28,
+    -18.35
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 4
+  },
+  {
+   "name": "Rome",
+   "look": "Monaco",
+   "at": [
+    42.45,
+    13.32
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 9
+  },
+  {
+   "name": "Constantine",
+   "look": "Tyre",
+   "at": [
+    34.51,
+    8.4
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Tlemcen",
+   "look": "Palmyra",
+   "at": [
+    34.92,
+    -0.95
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Sardinia",
+   "look": "Tiwanaku",
+   "at": [
+    40.02,
+    8.1
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Ragusa",
+   "look": "Ragusa",
+   "at": [
+    43.15,
+    19.38
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Wallachia",
+   "look": "Kathmandu",
+   "at": [
+    45.91,
+    27.15
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Moldavia",
+   "look": "Kathmandu",
+   "at": [
+    48.18,
+    28.63
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Sami",
+   "look": "Rapa Nui",
+   "at": [
+    68.71,
+    23.18
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Komi",
+   "look": "Caral",
+   "at": [
+    61.65,
+    53.41
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Nenets",
+   "look": "Caral",
+   "at": [
+    67.11,
+    55.34
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Don Cossacks",
+   "look": "Bukhara",
+   "at": [
+    48.47,
+    41.49
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Bashkirs",
+   "look": "Kish",
+   "at": [
+    54.25,
+    56.98
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Khiva",
+   "look": "Bukhara",
+   "at": [
+    42.85,
+    60.83
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Shirvan",
+   "look": "Maragheh",
+   "at": [
+    40.75,
+    49.4
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Kerman",
+   "look": "Palmyra",
+   "at": [
+    29.42,
+    57.92
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Makran",
+   "look": "Mogadishu",
+   "at": [
+    26.44,
+    61.55
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Balkh",
+   "look": "Kathmandu",
+   "at": [
+    35.82,
+    66.8
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Hadramawt",
+   "look": "Mogadishu",
+   "at": [
+    15.68,
+    49.63
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Bahrain",
+   "look": "Doha",
+   "at": [
+    25.75,
+    49.27
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Diriyah",
+   "look": "Palmyra",
+   "at": [
+    25.5,
+    44.8
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Medina",
+   "look": "Petra",
+   "at": [
+    25.9,
+    39.11
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 6
+  },
+  {
+   "name": "Dhofar",
+   "look": "Mogadishu",
+   "at": [
+    18.55,
+    54.62
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Tripoli",
+   "look": "Tyre",
+   "at": [
+    32.36,
+    14.32
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Barqa",
+   "look": "Doha",
+   "at": [
+    32.4,
+    21.08
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Siwa",
+   "look": "Dodona",
+   "at": [
+    28.87,
+    25.45
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 2
+  },
+  {
+   "name": "Dakhla",
+   "look": "Petra",
+   "at": [
+    25.96,
+    28.18
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 2
+  },
+  {
+   "name": "Aswan",
+   "look": "Petra",
+   "at": [
+    24.56,
+    33.46
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Ouargla",
+   "look": "Kish",
+   "at": [
+    31.45,
+    5.34
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Tuareg",
+   "look": "Kish",
+   "at": [
+    23.28,
+    5.51
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Fezzan",
+   "look": "Petra",
+   "at": [
+    26.85,
+    14.11
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Trarza",
+   "look": "Argos",
+   "at": [
+    21.43,
+    -13.67
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Teda",
+   "look": "Kish",
+   "at": [
+    21.03,
+    17.72
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Taoudenni",
+   "look": "Timbuktu",
+   "at": [
+    22.42,
+    -4.1
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Tuat",
+   "look": "Timbuktu",
+   "at": [
+    27.75,
+    0.0
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Canaries",
+   "look": "Santiago",
+   "at": [
+    28.73,
+    -16.3
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Reguibat",
+   "look": "Argos",
+   "at": [
+    26.31,
+    -8.45
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Sennar",
+   "look": "Petra",
+   "at": [
+    15.15,
+    33.98
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Darfur",
+   "look": "Kish",
+   "at": [
+    13.5,
+    23.84
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Futa Jallon",
+   "look": "Benin City",
+   "at": [
+    10.79,
+    -11.83
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Saint-Louis",
+   "look": "Nan Madol",
+   "at": [
+    14.6,
+    -15.98
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Mogadishu",
+   "at": [
+    3.11,
+    45.25
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 6
+  },
+  {
+   "name": "Rozvi",
+   "look": "Great Zimbabwe",
+   "at": [
+    -19.37,
+    29.33
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Harar",
+   "look": "Muscat",
+   "at": [
+    10.75,
+    43.13
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Ovimbundu",
+   "look": "Kuala Lumpur",
+   "at": [
+    -13.17,
+    15.92
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Kongo",
+   "look": "Armagh",
+   "at": [
+    -6.58,
+    14.39
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Lourenco Marques",
+   "look": "Zanzibar",
+   "at": [
+    -25.3,
+    32.16
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Kalahari San",
+   "look": "Petra",
+   "at": [
+    -22.56,
+    20.53
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 2
+  },
+  {
+   "name": "Herero",
+   "look": "Apia",
+   "at": [
+    -20.25,
+    16.31
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Shilluk",
+   "look": "Kathmandu",
+   "at": [
+    9.93,
+    30.04
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Zande",
+   "look": "Lhasa",
+   "at": [
+    5.33,
+    24.84
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Maasai",
+   "look": "Argos",
+   "at": [
+    -3.1,
+    35.99
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Luba",
+   "look": "Hattusa",
+   "at": [
+    -7.61,
+    26.18
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Makua",
+   "look": "Malacca",
+   "at": [
+    -14.34,
+    40.03
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Teke",
+   "look": "Caral",
+   "at": [
+    -2.2,
+    14.33
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Ainu",
+   "look": "Riga",
+   "at": [
+    42.75,
+    142.48
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Ryukyu",
+   "look": "Nan Madol",
+   "at": [
+    26.76,
+    127.48
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Formosa",
+   "look": "Apia",
+   "at": [
+    23.44,
+    120.97
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Yarkand",
+   "look": "Lhasa",
+   "at": [
+    38.96,
+    77.1
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Ili",
+   "look": "Bukhara",
+   "at": [
+    43.9,
+    82.46
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Khovd",
+   "look": "Argos",
+   "at": [
+    47.44,
+    92.3
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Nivkh",
+   "look": "Novgorod",
+   "at": [
+    52.83,
+    138.18
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 2
+  },
+  {
+   "name": "Krasnoyarsk",
+   "look": "Novgorod",
+   "at": [
+    56.45,
+    95.09
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Ob Ugrians",
+   "look": "Riga",
+   "at": [
+    62.46,
+    64.76
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Nenets of the Ob",
+   "look": "Nan Madol",
+   "at": [
+    67.43,
+    76.7
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Evenks",
+   "look": "Caral",
+   "at": [
+    61.24,
+    108.57
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Nganasan",
+   "look": "Nan Madol",
+   "at": [
+    70.59,
+    93.8
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Yukaghirs",
+   "look": "Rapa Nui",
+   "at": [
+    65.84,
+    149.61
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Chukchi",
+   "look": "Nan Madol",
+   "at": [
+    66.45,
+    176.2
+   ],
+   "land": 3,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Petropavlovsk",
+   "look": "Riga",
+   "at": [
+    54.29,
+    158.75
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 2
+  },
+  {
+   "name": "Koryaks",
+   "look": "Apia",
+   "at": [
+    59.94,
+    161.47
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Kyrgyz",
+   "look": "Bukhara",
+   "at": [
+    43.4,
+    76.18
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Karakalpaks",
+   "look": "Kish",
+   "at": [
+    46.73,
+    60.41
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Rajputs",
+   "look": "Argos",
+   "at": [
+    26.79,
+    73.9
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Punjab",
+   "look": "Kathmandu",
+   "at": [
+    31.71,
+    74.73
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 9
+  },
+  {
+   "name": "Sindh",
+   "look": "Kish",
+   "at": [
+    26.29,
+    67.52
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Kandy",
+   "look": "Nan Madol",
+   "at": [
+    7.71,
+    81.48
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Ahom",
+   "look": "Lhasa",
+   "at": [
+    27.3,
+    94.31
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Travancore",
+   "look": "Mogadishu",
+   "at": [
+    8.99,
+    77.81
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Cuttack",
+   "look": "Benin City",
+   "at": [
+    20.87,
+    85.17
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Lan Xang",
+   "look": "Hattusa",
+   "at": [
+    18.11,
+    102.47
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Aceh",
+   "look": "Mogadishu",
+   "at": [
+    2.54,
+    98.12
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Minangkabau",
+   "look": "Tiwanaku",
+   "at": [
+    -1.26,
+    101.37
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Johor",
+   "look": "Kuala Lumpur",
+   "at": [
+    2.53,
+    103.52
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Kutai",
+   "look": "Doha",
+   "at": [
+    -0.0,
+    116.43
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Brunei",
+   "look": "Benin City",
+   "at": [
+    3.79,
+    115.16
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Sulu",
+   "look": "Apia",
+   "at": [
+    6.92,
+    124.8
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Gowa",
+   "look": "Rapa Nui",
+   "at": [
+    -5.03,
+    120.08
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Ambon",
+   "look": "Muscat",
+   "at": [
+    -3.11,
+    128.15
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Lake Sentani",
+   "look": "Caral",
+   "at": [
+    -3.11,
+    139.3
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Bali",
+   "look": "Tiwanaku",
+   "at": [
+    -8.84,
+    116.13
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Panama",
+   "at": [
+    9.0,
+    -79.24
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Santiago de Chile",
+   "look": "Santiago",
+   "at": [
+    -32.46,
+    -70.21
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 6
+  },
+  {
+   "name": "Jesuit missions",
+   "look": "Santiago",
+   "at": [
+    -25.32,
+    -56.64
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Surinam",
+   "look": "Singapore",
+   "at": [
+    4.86,
+    -55.88
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
+   "name": "Xavante",
+   "look": "Dodona",
+   "at": [
+    -13.52,
+    -50.42
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Omagua",
+   "look": "Caral",
+   "at": [
+    -5.07,
+    -69.33
+   ],
+   "land": 3,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Santarem",
+   "look": "Caral",
+   "at": [
+    -3.59,
+    -55.48
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Tehuelche",
+   "look": "Nan Madol",
+   "at": [
+    -47.28,
+    -70.66
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Cherokee",
+   "look": "Cahokia",
+   "at": [
+    35.87,
+    -84.26
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Choctaw",
+   "look": "Cahokia",
+   "at": [
+    32.32,
+    -87.26
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "San Agustin",
+   "look": "Havana",
+   "at": [
+    29.71,
+    -82.04
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Osage",
+   "look": "Kish",
+   "at": [
+    37.09,
+    -94.86
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Lakota",
+   "look": "Argos",
+   "at": [
+    43.6,
+    -101.76
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Mandan",
+   "look": "Dodona",
+   "at": [
+    48.14,
+    -100.46
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Pawnee",
+   "look": "Argos",
+   "at": [
+    40.45,
+    -98.15
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Dine",
+   "look": "Hattusa",
+   "at": [
+    37.23,
+    -110.86
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Shoshone",
+   "look": "Argos",
+   "at": [
+    42.15,
+    -112.05
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Chumash",
+   "look": "Apia",
+   "at": [
+    34.9,
+    -120.27
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Salish",
+   "look": "Riga",
+   "at": [
+    47.61,
+    -123.21
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Haida",
+   "look": "Nan Madol",
+   "at": [
+    56.07,
+    -129.16
+   ],
+   "land": 3,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Blackfoot",
+   "look": "Hattusa",
+   "at": [
+    51.09,
+    -111.34
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Ojibwe",
+   "look": "Riga",
+   "at": [
+    48.56,
+    -88.82
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "York Factory",
+   "look": "Novgorod",
+   "at": [
+    56.11,
+    -92.79
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Cree",
+   "look": "Novgorod",
+   "at": [
+    53.4,
+    -77.01
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Innu",
+   "look": "Novgorod",
+   "at": [
+    53.48,
+    -63.32
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Beothuk",
+   "look": "Armagh",
+   "at": [
+    48.71,
+    -55.16
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 2
+  },
+  {
+   "name": "Dene",
+   "look": "Novgorod",
+   "at": [
+    59.98,
+    -113.07
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Inupiat",
+   "look": "Nan Madol",
+   "at": [
+    70.22,
+    -157.5
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Yupik",
+   "look": "Nan Madol",
+   "at": [
+    60.88,
+    -159.32
+   ],
+   "land": 3,
+   "fixed": true,
+   "pop": 2
+  },
+  {
+   "name": "Kalaallit",
+   "look": "Reykjavik",
+   "at": [
+    66.8,
+    -51.89
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Inuit",
+   "look": "Reykjavik",
+   "at": [
+    62.64,
+    -92.74
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 2
+  },
+  {
+   "name": "Arnhem Land",
+   "look": "Apia",
+   "at": [
+    -13.22,
+    133.68
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Brewarrina",
+   "look": "Kish",
+   "at": [
+    -29.84,
+    147.65
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Murujuga",
+   "look": "Rapa Nui",
+   "at": [
+    -20.64,
+    117.55
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Noongar",
+   "look": "Doha",
+   "at": [
+    -31.71,
+    116.53
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Budj Bim",
+   "look": "Caral",
+   "at": [
+    -38.18,
+    142.73
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 2
+  },
+  {
+   "name": "Anangu",
+   "look": "Petra",
+   "at": [
+    -24.32,
+    131.07
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Torres peoples",
+   "look": "Nan Madol",
+   "at": [
+    -16.56,
+    143.43
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Palawa",
+   "look": "Reykjavik",
+   "at": [
+    -42.15,
+    147.55
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 2
+  },
+  {
+   "name": "Kuk",
+   "look": "Tiwanaku",
+   "at": [
+    -6.18,
+    143.96
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Motu",
+   "look": "Benin City",
+   "at": [
+    -8.45,
+    147.54
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Rapa Nui",
+   "at": [
+    -26.56,
+    -109.33
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Nan Madol",
+   "at": [
+    6.79,
+    157.71
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 4
+  },
+  {
+   "name": "Taputapuatea",
+   "look": "Dodona",
+   "at": [
+    -17.27,
+    -149.57
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 4
+  },
+  {
+   "name": "Kanak",
+   "look": "Malacca",
+   "at": [
+    -20.84,
+    165.0
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 4
+  },
+  {
+   "name": "Solomon islanders",
+   "look": "Kuala Lumpur",
+   "at": [
+    -9.0,
+    158.95
+   ],
+   "fixed": true,
+   "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Basotho",
+   "look": "Kathmandu",
+   "at": [
+    -29.71,
+    26.77
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Tswana",
+   "look": "Dodona",
+   "at": [
+    -25.83,
+    25.57
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  },
+  {
+   "name": "Makua of the interior",
+   "look": "Malacca",
+   "at": [
+    -13.71,
+    36.3
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 4
+  }
+ ],
+ "calm": 40
+}

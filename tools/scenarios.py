@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the scenarios of history into scenarios/ from the short notes in tools/history/*.txt. Washington is written by hand.
+"""Writes the scenarios of history into scenarios/ from the short notes in tools/history/*.txt. Washington is written by hand:
+scenarios/washington.json, and its peoples in tools/history/washington.world.json. This fills in the rest of that world too.
 A note is a line of its own; # starts a remark.
   town Name lat lon                         where a city lies, for every file
   world key year[.month] step [freq]        starts a world; the peoples that follow belong to it
@@ -252,6 +253,11 @@ def full(k, s, w):
             if same:  # the world has this people already: it only lends its towns
                 late += [(same[0] if same[0] != s["you"] else "", c) for c in f["cities"]]
                 continue
+            if w.get("heirs") and not room(seat["at"], 2.0):  # in a world written by hand, whoever holds the capital holds its towns
+                near, heir = min((apart(c["at"], seat["at"]), q) for q, o in peoples.items() for c in o["cities"])
+                if near < 2.0:
+                    late += [(heir if heir != s["you"] else "", c) for c in f["cities"]]
+                    continue
             if not room(seat["at"], 2.0):  # somebody else holds the capital: what is left stands alone
                 lost.append(f["name"])
                 late += [("", c) for c in f["cities"][1:]]
@@ -372,7 +378,7 @@ def full(k, s, w):
 REPORT = sys.argv[1:]
 (ROOT / "scenarios/worlds").mkdir(exist_ok=True)
 for f in (ROOT / "scenarios/worlds").glob("*.json"):
-    if f.stem != "1775": f.unlink()
+    f.unlink()
 def write(k):
     s = STORIES[k]
     w = WORLDS.get(s["world"])
@@ -382,5 +388,16 @@ def write(k):
     for x in ("won", "lost", "events"):
         if not out.get(x): out.pop(x, None)
     put(ROOT / f"scenarios/{k.lower()}.json", out)
-with multiprocessing.Pool() as pool: pool.map(write, STORIES, 4)
-print(len(STORIES), "stories")
+def by_hand():
+    s = json.loads((ROOT / "scenarios/washington.json").read_text())
+    w = json.loads((ROOT / "tools/history/washington.world.json").read_text())
+    s["start"] = w["start"]
+    w["map"].update({"omit": OMIT, "sail": True})
+    out = full("washington", s, w)
+    if "calm" in w: out["calm"] = w["calm"]
+    put(ROOT / "scenarios/worlds/washington.json", out)
+with multiprocessing.Pool() as pool:
+    hand = pool.apply_async(by_hand)
+    pool.map(write, STORIES, 4)
+    hand.get()
+print(len(STORIES) + 1, "stories")
