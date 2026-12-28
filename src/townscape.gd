@@ -1127,7 +1127,7 @@ func farmhouse(t, n):
  return "Home_%d_2" % age if age >= 10 else "Home_%d_%s_%d" % [age, climate(t), 2 if n % 3 else 1]
 
 func model_for(k, owner = -1):
- if k == "Palace" and owner >= 0 and owner < g.sim.players.size(): return "Palace_%d" % g.sim.players[owner].civ
+ if k == "Palace" and owner >= 0 and owner < g.sim.players.size(): return "Palace_%d" % g.sim.root(g.sim.players[owner].civ)
  if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
   var civ = g.sim.CIVS[g.sim.players[owner].civ][0]
   if civ in ["Han", "China", "Japan"]: return "Pagoda"
@@ -1421,7 +1421,6 @@ func even(k):
   fits_[k] = clampf(minf((0.082 if grown else 0.064) / maxf(0.001, maxf(box.size.x, box.size.z)), (0.061 if grown else 0.037) / maxf(0.001, box.end.y)), 0.35, 1.6)
  return fits_[k]
 
-## Wild herds keep the measure of the herds that are a resource, so a deer is a deer wherever it stands.
 func scale_of(k):
  if k == "Tribal": return 5.2 * pow(0.014 / maxf(0.004, heights.get("~Tribal", 0.012)), 0.5)
  return herd_scale(k) * 1.06
@@ -2675,17 +2674,31 @@ func swarm(k, items, material):
 # Wild animals ---------------------------------------------------------------------------------
 
 const BANDS = {"Raiders": ["Tribal", "Tribal", "Archer", "Spearman"], "Horse raiders": ["Horseman", "Horse archer"], "War band": ["Swordsman", "Spearman", "Archer", "Tribal", "Swordsman"]}
+const GIANTS = ["Mammoth", "Elephant", "Woolly rhino", "Giant sloth", "Giant elk"]
 const PACKS = {"Deer": ["Deer", "Hind"], "Lions": ["Lions", "Lioness"]}
 func pose_of(b, j, v, id, yaw):
  var cast = PACKS.get(b.kind, [b.kind])
  var k = cast[0] if j == 0 or cast.size() == 1 else cast[1]
  if BANDS.has(b.kind): k = BANDS[b.kind][j % BANDS[b.kind].size()]
  var a = j * GOLDEN + b.uid
- # Wild animals follow the Unit size setting as troops do.
- var big = [0.72, 1.0, 1.35, 1.8][g.troops.size]
- var q = 0.0 if b.n == 1 else 0.115 * sqrt(j + 0.35) * minf(big, 1.45)
+ var size = beast_scale(k)
+ var long = meshes["~" + k].get_aabb().size.z * size
+ var q = 0.0 if b.n == 1 else minf(0.36, maxf(0.09, long * 0.62) * sqrt(j + 0.35))
  var u = (v + g.pose(v) * Vector3(sin(a) * q, 0, cos(a) * q) * g.w.spacing).normalized()
- return ["~" + k, spot(u, id, yaw + 0.5 * sin(j * 5.1 + b.uid), scale_of(k) * big * (1.0 if j % 4 else 0.86), 0.0, 0.6)]
+ return ["~" + k, spot(u, id, yaw + 0.5 * sin(j * 5.1 + b.uid), size * (1.0 if j % 4 else 0.86), 0.0, 0.6)]
+
+## Wild animals stand beside troops at the size of troops, and follow the Unit size setting with them. A horse of the wild is
+## as big as a horse with a rider; the small are helped a little and the giants held back, so none is lost or fills its tile.
+const MAN = 0.0198  # a grown man on the scale the animals were modelled at
+func beast_scale(k):
+ var man = g.troops.meshes.get("Settler")
+ var box = meshes["~" + k].get_aabb()
+ var tall = (man.get_aabb().end.y if man else 0.054) * g.troops.grow("", false)
+ # Raiders on foot are as tall as any soldier, and on horseback as tall as any rider.
+ if k in ["Horseman", "Horse archer"]: return tall * 1.6 / maxf(0.004, box.end.y)
+ if g.troops.meshes.has(k) or k == "Tribal": return tall * 1.1 / maxf(0.004, box.end.y)
+ var stature = maxf(box.end.y, box.size.z * 0.6)
+ return tall / MAN * pow(stature / MAN, -0.35)
 
 ## Huts round a fire, then a fence of stakes, then watchtowers and a hall.
 func camp_poses(b, id):
@@ -2755,7 +2768,7 @@ func herd_pack(b, s, v, id):
  # Beside a great work, never on its court.
  if g.w.tiles[id].get("wonder", ""): v = offset(id, 0.4, 0.34)
  var site = g.site_data(id)
- var poses = camp_poses(b, id) if b.kind == "Barbarian camp" else company(b, v, id, s.yaw) if b.has("unit") and g.troops.meshes.size() else range(count).map(func(j): return pose_of(b, j, v, id, s.yaw))
+ var poses = camp_poses(b, id) if b.kind == "Barbarian camp" else company(b, v, id, s.yaw) if b.has("unit") and g.troops.meshes.size() else range(mini(count, 4) if b.kind in GIANTS else count).map(func(j): return pose_of(b, j, v, id, s.yaw))
  for e in poses:
   if not out.has(e[0]): out[e[0]] = PackedFloat32Array()
   g.pack(out[e[0]], e[1], 1.0, float(2 * site[0] + 4 * (hash(e[1].origin) % 16) + 64 * int(id / 2048)), 0.0, float(id % 2048), site[1])

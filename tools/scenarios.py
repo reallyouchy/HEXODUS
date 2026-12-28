@@ -7,7 +7,9 @@ A note is a line of its own; # starts a remark.
      after pop: * a colony, !40 loyalty, ^8 anger each turn. extras: war=a,b ally= pact= op=a:20,b:-30 gov= face= char= faith= color= tech= known= over= claim=lat/lon/r
   -id                                       takes a people out again
   isles lat/lon/radius, ...                 islands drawn larger than life, so that towns fit on them
-  states Name, Name=Look lat lon            city states
+  City 5@31.2/121.5                         a city with its place, where no town line gives one
+  states Name, Name=Look lat lon [land 2]   city states. "with" adds more of them, "without" takes some out
+  block key, then peoples and "with" lines  one part of the world at one time. "use key, key" puts it in a world
   story look world you year[.month] [step]  starts a scenario; peoples under it change its world
   name / about / brief / won / lost words   brief may come more than once, a paragraph each
   goal id kind fields [by=1192] [until=] [opt]          fields as below
@@ -15,7 +17,7 @@ A note is a line of its own; # starts a remark.
 Fields are written in the order of the tables in src/scenario.gd, parted by commas."""
 import json, re, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TOWNS, WORLDS, STORIES = {}, {}, {}
+TOWNS, WORLDS, STORIES, BLOCKS = {}, {}, {}, {}
 UNIQUE = {r[6]: r[4] for r in (re.findall(r'"([^"]*)"', l) for l in (ROOT / "src/rules.gd").read_text().split("const RULERS")[1].split("\n]")[0].split("\n")) if len(r) > 7}
 SEA = {"Wa'a", "Longship", "Jong", "Trireme", "Sangara", "Caravel", "Watergeus", "Ship of the line"}
 FOOT = {0: ["Stone warrior"], 1: ["Stone warrior", "Spear thrower"], 2: ["Spear thrower", "Stone warrior"], 3: ["Archers", "Spearmen"], 4: ["Spearmen", "Archers", "Chariot"], 5: ["Swordsmen", "Horsemen", "Archers", "Spearmen"], 6: ["Swordsmen", "Knights", "Archers", "Spearmen"],
@@ -44,10 +46,14 @@ def row(table, words):
     for k, v in zip(table[kind], parts): out[k] = value(k, v)
     return out
 def town(words, home):
+    # "City 5@31.2/121.5" gives the place along with it.
+    here = re.search(r"@(-?[\d.]+)/(-?[\d.]+)", words)
+    if here: words = words.replace(here[0], "")
     m = re.match(r"\s*(.+?) (\d+)(?:!(\d+))?(?:\^(\d+))?(\*?)\s*$", words.replace("*", "") + ("*" if "*" in words else ""))
     assert m, words
     name, pop, loy, anger, col = m.groups()
-    out = {"name": name, "at": TOWNS[name], "pop": int(pop)}
+    if here: TOWNS.setdefault(name, [float(here[1]), float(here[2])])
+    out = {"name": name, "at": [float(here[1]), float(here[2])] if here else TOWNS[name], "pop": int(pop)}
     if col: out["colony"] = True
     if loy: out["loyalty"] = int(loy)
     if anger: out["anger"] = int(anger)
@@ -74,6 +80,7 @@ def people(line):
         elif k == "tech": out["tech"] = v.split(",")
         elif k == "known": out["known"] = v if v == "all" else int(v)
         elif k == "over": out["overlord"] = v
+        elif k == "land": out["land"] = int(v)
         elif k == "claim": out["claims"] = [[float(x) if j < 2 else int(x) for j, x in enumerate(q.split("/"))] for q in v.split(",")]
         else: out[k] = v
     # The troops: a third of them the people's own kind, at the capital first and then in the other cities by size.
@@ -95,6 +102,16 @@ def people(line):
     out["units"] = merged
     return pid, out
 
+def states(rest):
+    out = []
+    for s in rest.split(","):
+        m = re.match(r"\s*([^=]+?)(?:=(.+?))?(?: (-?[\d.]+) (-?[\d.]+))?(?: land (\d))?\s*$", s)
+        q = {"name": m[1]}
+        if m[2]: q["look"] = m[2]
+        if m[3]: q["at"] = [float(m[3]), float(m[4])]
+        if m[5]: q["land"] = int(m[5])
+        out.append(q)
+    return out
 def read(path):
     now = None
     for n, raw in enumerate(path.read_text().split("\n")):
@@ -108,6 +125,20 @@ def read(path):
             elif k == "world":
                 w = rest.split()
                 now = WORLDS[w[0]] = {"map": {"type": "terra", "freq": int(w[3]) if len(w) > 3 else 48, "seed": 1775}, "start": date(w[1]), "step": int(w[2]), "peoples": {}, "states": []}
+            elif k == "block":  # peoples and states of one part of the world at one time, for any world to use
+                now = BLOCKS[rest.strip()] = {"peoples": {}, "states": []}
+            elif k == "use":
+                for b in rest.split(","):
+                    b = BLOCKS[b.strip()]
+                    for x, f in b["peoples"].items():
+                        assert x not in now["peoples"], f"two peoples are called {x}"
+                        now["peoples"][x] = json.loads(json.dumps(f))
+                    now["states"] += json.loads(json.dumps(b["states"]))
+            elif k == "with":  # city states on top of those there are
+                now.setdefault("states", []).extend(states(rest))
+            elif k == "without":
+                gone = [x.strip() for x in rest.split(",")]
+                now["states"] = [x for x in now["states"] if x["name"] not in gone]
             elif k == "story":
                 w = rest.split()
                 now = STORIES[w[0]] = {"format": 1, "world": w[1], "you": w[2], "look": w[0], "name": "", "about": "", "brief": "", "start": date(w[3]), "goals": [], "events": []}
@@ -117,12 +148,7 @@ def read(path):
             elif k == "brief": now["brief"] += ("\n\n" if now["brief"] else "") + rest
             elif k == "isles": now.setdefault("map", {})["isles"] = [[float(x) for x in q.split("/")[:2]] + [int(q.split("/")[2])] for q in rest.split(",")]
             elif k == "states":
-                now["states"] = []
-                for s in rest.split(","):
-                    m = re.match(r"\s*([^=]+?)(?:=(.+?) (-?[\d.]+) (-?[\d.]+))?\s*$", s)
-                    q = {"name": m[1]}
-                    if m[2]: q.update(look=m[2], at=[float(m[3]), float(m[4])])
-                    now["states"].append(q)
+                now["states"] = states(rest)
             elif k == "goal":
                 gid, kind, *more = rest.split(" ", 2)
                 more = more[0] if more else ""

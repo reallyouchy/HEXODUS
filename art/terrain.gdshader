@@ -503,6 +503,11 @@ void fragment(){
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
 		beach*=1.-smoothstep(.005,.03,COLOR.a);
+		// A river through a desert has a strip of black silt and green fields on either side.
+		if(!alien){
+			float silt=dry*smoothstep(.002,.02,COLOR.a)*(1.-smoothstep(.2,.5,slope))*(1.-ice);
+			col=mix(col,mix(vec3(.17,.34,.09),vec3(.33,.46,.14),clamp(f2*.7+gd.g*.5,0.,1.))*(.78+.4*gd.b),silt*.94);
+		}
 		// Nor is there any sand where the land stands in water.
 		beach*=1.-smoothstep(.04,.4,bog);
 		if(!alien)col=mix(col,vec3(.86,.76,.57)*(.74+.48*gd.b),beach*(1.-ice)*.9);

@@ -16,7 +16,7 @@ const NAMES = {"Egypt": "Pound", "Macedon": "Drachma", "Mali": "Dinar", "Inca": 
 static func ready(sim, f): return sim.has(NEED, f) and not f.get("coin", {})
 static func issued(f): return not f.get("coin", {}).is_empty()
 static func boon(f, k): return f.get("coin", {}).get("boon", "") == k
-static func suggest(sim, f): return NAMES.get(sim.RULERS[f.civ][0], "Crown")
+static func suggest(sim, f): return NAMES.get(sim.RULERS[sim.root(f.civ)][0], "Crown")
 
 static func mint(sim, f, name, sign, strength):
  if not ready(sim, f): return "Learn %s first" % NEED

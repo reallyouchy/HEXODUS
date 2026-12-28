@@ -116,7 +116,6 @@ static func faults(s, sim):
  for id in folk:
   var f = folk[id]
   if look_of(sim, f) < 0: out.append("%s needs a ruler to look like" % f.get("name", id))
-  elif looks.has(f.look): out.append("%s and %s look like the same ruler" % [f.get("name", id), looks[f.look]])
   looks[f.get("look", "")] = f.get("name", id)
   for c in f.get("cities", []):
    if towns.has(c.name): out.append("Two cities are called %s" % c.name)
@@ -181,6 +180,19 @@ static func calm(sim): return on(sim) and sim.turn <= int(sim.options.scenario.g
 static func look_of(sim, f):
  for i in sim.RULERS.size(): if sim.RULERS[i][6] == f.get("look", ""): return i
  return -1
+## The seat in sim.CIVS of every people: {id: index}. A look that serves several peoples is lent again behind the table of rules.gd.
+static func masks(sim, s):
+ var out = {}
+ var used = {}
+ var spare = sim.RULERS.size()
+ for id in seats(s):
+  var k = maxi(0, look_of(sim, s.peoples[id]))
+  if used.has(k):
+   out[id] = spare
+   spare += 1
+  else: out[id] = k
+  used[k] = true
+ return out
 ## The ids of the peoples in the order of their seats. The player sits first.
 static func seats(s):
  var ids = s.peoples.keys()
@@ -191,11 +203,22 @@ static func seats(s):
 static func rename(sim):
  sim.CIVS = sim.RULERS
  sim.faces = {}
+ sim.lent = []
  if not on(sim): return
  sim.CIVS = sim.RULERS.duplicate(true)
- for f in sim.options.scenario.peoples.values():
-  var row = sim.CIVS[look_of(sim, f)]
-  if f.get("face", ""): sim.faces[row[6]] = f.face
+ var s = sim.options.scenario
+ var worn = masks(sim, s)
+ for id in worn:
+  var f = s.peoples[id]
+  var k = worn[id]
+  if k >= sim.RULERS.size():
+   # A lent look has the face of its own ruler, or of the one it names, in every picture and theme.
+   var from = maxi(0, look_of(sim, f))
+   sim.lent.append(from)
+   sim.CIVS.append(sim.RULERS[from].duplicate(true))
+   if f.get("face", ""): sim.CIVS[k][6] = f.face
+  var row = sim.CIVS[k]
+  if f.get("face", "") and k < sim.RULERS.size(): sim.faces[row[6]] = f.face
   row[0] = f.get("name", row[0])
   row[1] = f.get("ruler", row[1])
   row[2] = f.get("capital", f.cities[0].name if f.get("cities", []) else row[2])
@@ -211,7 +234,8 @@ static func terms(s, mode, sim, difficulty = 1):
  var map = s.get("map", {}).duplicate(true)
  var ids = seats(s)
  var hue = {}
- for id in ids: if s.peoples[id].get("color", ""): hue[look_of(sim, s.peoples[id])] = [s.peoples[id].color, sim.Heraldry.SECOND[look_of(sim, s.peoples[id]) % sim.Heraldry.SECOND.size()]]
+ var worn = masks(sim, s)
+ for id in ids: if s.peoples[id].get("color", ""): hue[worn[id]] = [s.peoples[id].color, sim.Heraldry.SECOND[worn[id] % sim.Heraldry.SECOND.size()]]
  if map.has("paint"):
   # A drawn map brings its own size.
   map.merge(sim.Planet.Paint.settings(map.paint), true)
@@ -225,7 +249,7 @@ static func terms(s, mode, sim, difficulty = 1):
  for k in ["freq", "depth", "seed"]: if map.has(k): map[k] = int(map[k])
  if not map.has("freq") and not map.has("depth"): map.depth = 5
  map.wonders = range(sim.Planet.NATURALS.size()) if map.get("wonders", true) else []
- var over = {"scenario": s, "civs": ids.map(func(id): return look_of(sim, s.peoples[id])), "characters": ids.map(func(id): return s.peoples[id].get("character", "Historic")), "hues": hue, "difficulty": difficulty, "map": map, "minors": 0, "turn_limit": int(s.get("limit", 0)), "years": 480, "disasters": int(s.get("disasters", 1)), "aliens": true, "true_time": false, "corsairs": 1}
+ var over = {"scenario": s, "civs": ids.map(func(id): return worn[id]), "characters": ids.map(func(id): return s.peoples[id].get("character", "Historic")), "hues": hue, "difficulty": difficulty, "map": map, "minors": 0, "turn_limit": int(s.get("limit", 0)), "years": 480, "disasters": int(s.get("disasters", 1)), "aliens": true, "true_time": false, "corsairs": 1}
  if mode == "story": over.victories = []
  return [int(map.get("seed", 1775)), over.civs[0], 1, 1, over]
 static func seat_place(f):
@@ -234,25 +258,114 @@ static func seat_place(f):
  return f.get("at", [0, 0]) if f.get("at", [0, 0]) is Array else [0, 0]
 
 static func spot(sim, at): return clampi(int(at), 0, sim.world.tiles.size() - 1) if not at is Array else sim.world.nearest(sim.world.from_latlon(float(at[0]), float(at[1])))
-## Dry, open ground for a city as near to its true place as can be. A city by the sea stays by the sea.
-static func ground(sim, at):
+const APART = 3   # tiles between the towns of two peoples, as for any new settlement
+const BESIDE = 2  # tiles between two towns of one people
+## Dry, open ground for a town as near to its true place as can be, on the same shore and the same land. It keeps clear of
+## the land of others: `who` is the people or city state that will live there. -1 when nothing lies within `reach` tiles.
+static func ground(sim, at, who = -1, reach = 4, apart = APART):
  var w = sim.world
  var here = spot(sim, at)
  var port = w.waterway(here) or w.tiles[here].adj.any(func(j): return w.tiles[j].water)
  var aim = w.from_latlon(float(at[0]), float(at[1])) if at is Array else w.tiles[here].p
+ var home = here
+ if w.tiles[here].water:
+  for i in w.rings(here, 3): if w.tiles[home].water and not w.tiles[i].water: home = i
+ # Land that can be walked to from there. An island is no place for a town of the mainland.
+ var walk = {home: true}
+ var edge = [home]
+ for r in reach + 2:
+  var next = []
+  for i in edge: for j in w.tiles[i].adj: if not walk.has(j) and not w.tiles[j].water:
+   walk[j] = true
+   next.append(j)
+  edge = next
  var best = -1
  var low = INF
- for i in w.patch(here, 3):
+ for i in w.rings(here, reach):
   var t = w.tiles[i]
-  if w.waterway(i) or w.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.city_at(i) or sim.post_at(i): continue
-  var d = t.p.angle_to(aim) / w.spacing + (0.0 if not port or t.adj.any(func(j): return w.waterway(j)) else 0.7)
-  # Two cities stand side by side only when the next free place would be too far from the truth.
-  if t.adj.any(func(j): return sim.city_at(j) != null or sim.post_at(j) != null): d += 0.95
+  if w.waterway(i) or w.hallowed(i) or t.kind in ["Mountains", "Volcano"] or t.bio in ["Ice", "Sea ice"]: continue
+  var near = INF
+  for c in sim.cities: near = minf(near, w.near(i, c.at) - (BESIDE if c.owner == who else apart))
+  for q in sim.posts: near = minf(near, w.near(i, q.at) - apart)
+  if near < -0.45: continue
+  var d = t.p.angle_to(aim) / w.spacing + (0.0 if not port or t.adj.any(func(j): return w.waterway(j)) else 0.7) + (0.0 if walk.has(i) else 2.5)
   if d < low:
    low = d
    best = i
- if best < 0: for i in w.patch(here, 4): if best < 0 and not w.waterway(i) and w.tiles[i].kind not in ["Mountains", "Volcano"] and not sim.city_at(i): best = i
  return best
+
+## Every town of the file on its ground. The seat of the player and the capitals take theirs first, then the larger before
+## the smaller, so where history is too crowded for the map it is the lesser town that moves aside, or stays out.
+static func found(sim, s, ids):
+ var list = []
+ var asked = {}
+ for g in s.get("goals", []): for k in g.get("cities", []): asked[k] = true
+ for e in s.get("events", []): for part in ["when", "then"]: for r in e.get(part, []): if r.has("city"): asked[r.city] = true
+ for f in sim.players:
+  if f.has("dormant"): continue
+  var row = s.peoples[ids[f.id]]
+  for c in row.get("cities", []):
+   var seat = c.get("name", "") == row.get("capital", row.cities[0].get("name", ""))
+   list.append([float(c.get("pop", 3)) + 40.0 * int(seat) + 1000.0 * int(seat and f.id == 0) + 30.0 * int(asked.has(c.get("name", ""))), f, c, seat or asked.has(c.get("name", ""))])
+ for q in s.get("states", []): list.append([float(q.get("pop", 5)), null, q, false])
+ list.sort_custom(func(a, b): return a[0] > b[0])
+ s.moved = {}
+ for r in list:
+  var at = r[2].get("at", null)
+  if r[1] == null and at == null: at = sim.Planet.Earth.STATE_HOMES.get(r[2].get("look", r[2].get("name", "")))
+  if at == null: continue
+  var who = r[1].id if r[1] else -2
+  var i = ground(sim, at, who)
+  if i < 0 and r[3]: i = ground(sim, at, who, 5, 2)
+  if i < 0 and r[3]: i = ground(sim, at, who, 9, 2)
+  s.moved[r[2].get("name", "")] = -1.0 if i < 0 else snappedf(sim.world.tiles[i].p.angle_to(sim.world.from_latlon(at[0], at[1])) / sim.world.spacing, 0.1) if at is Array else 0.0
+  if i < 0: continue
+  if r[1]: city(sim, r[1], r[2], i)
+  else: state(sim, r[2], i)
+
+## The land of every town, grown outward from all of them at once, a ring at a time. Each tile goes to the town that gets
+## there first, which is the nearest, and only from a tile that town already holds, so no land lies apart from its town.
+static func parcel(sim, s, ids):
+ var w = sim.world
+ var seats_ = []
+ var held = {}
+ for c in sim.cities:
+  var row = s.peoples[ids[c.owner]]
+  var wide = 0
+  for r in row.get("cities", []): if r.name == c.name: wide = int(r.get("land", row.get("land", 0)))
+  seats_.append([c, c.owner, wide if wide else (1 if c.pop < 4 else (2 if c.pop < 9 else 3))])
+ for q in sim.posts:
+  var c = sim.Clans.seat(sim, q)
+  if c: seats_.append([c, q.id, clampi(int(q.get("land", 1)), 1, 4)])
+ for r in seats_:
+  r[0].land = [r[0].at]
+  held[r[0].at] = true
+ for ring in range(1, 6):
+  for r in seats_:
+   if ring > r[2]: continue
+   for i in r[0].land.duplicate():
+    for j in w.tiles[i].adj:
+     if held.has(j) or w.near(r[0].at, j) > ring + 0.45 or w.tiles[j].water and w.near(r[0].at, j) > 1.6: continue
+     held[j] = true
+     r[0].land.append(j)
+ # Claims reach farther, along ground that touches what a town already has.
+ for f in sim.players:
+  var mine = sim.cities.filter(func(c): return c.owner == f.id)
+  if mine.is_empty(): continue
+  for q in s.peoples[ids[f.id]].get("claims", []):
+   var want = {}
+   for i in w.patch(spot(sim, [q[0], q[1]]), int(q[2]) if q.size() > 2 else 1): if not held.has(i) and not w.tiles[i].water: want[i] = true
+   var more = true
+   while more:
+    more = false
+    for i in want.keys():
+     var by = null
+     for c in mine: if w.tiles[i].adj.any(func(j): return j in c.land) and (by == null or w.near(c.at, i) < w.near(by.at, i)): by = c
+     if by == null: continue
+     by.land.append(i)
+     held[i] = true
+     want.erase(i)
+     more = true
 
 static func begin(sim):
  if not on(sim): return
@@ -266,20 +379,13 @@ static func begin(sim):
  s.ids = {}
  for i in ids.size(): s.ids[ids[i]] = i
  for f in sim.players: people(sim, f, s.peoples[ids[f.id]])
- # Capitals take their ground first, then the other cities in the order of the file.
- for round_ in 2:
-  for f in sim.players:
-   var row = s.peoples[ids[f.id]]
-   var list = row.get("cities", [])
-   for j in list.size():
-    var first = list[j].get("name", "") == row.get("capital", list[0].get("name", ""))
-    if first == (round_ == 0) and not f.has("dormant"): city(sim, f, list[j])
- for q in s.get("states", []): state(sim, q)
+ found(sim, s, ids)
  # The clans that history forgot keep to land nobody holds.
  for q in camps:
   if sim.cities.any(func(c): return sim.world.near(c.at, q.at) < 4.5) or sim.posts.any(func(o): return sim.world.near(o.at, q.at) < 4.5): continue
   q.id = sim.players.size() + sim.posts.size()
   sim.posts.append(q)
+ parcel(sim, s, ids)
  sim.claim_land()
  for f in sim.players: if not f.has("dormant"): settle(sim, f, s.peoples[ids[f.id]])
  bonds(sim, s)
@@ -312,8 +418,8 @@ static func people(sim, f, row):
  if row.has("arrives"): f.dormant = turn_of(sim.options.scenario, row.arrives)
  if row.get("faith", {}) is Dictionary and row.get("faith", {}): f.creed = row.faith
 
-static func city(sim, f, row):
- var at = ground(sim, row.at)
+static func city(sim, f, row, at = -1):
+ if at < 0: at = ground(sim, row.at, f.id, 6, 2)
  if at < 0: return null
  var pop = maxi(1, int(row.get("pop", 3)))
  var c = {"at": at, "owner": f.id, "name": row.name, "pop": pop, "people": float(pop), "census": pop, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {f.id: pop}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": sim.turn - 40, "first_age": maxi(0, f.age - 2), "roving": false, "loyalty": float(row.get("loyalty", 80))}
@@ -332,13 +438,14 @@ static func city(sim, f, row):
  for j in sim.world.tiles[at].adj: if sim.world.tiles[j].owner < 0: sim.world.tiles[j].owner = f.id
  return c
 
-static func state(sim, row):
+static func state(sim, row, at = -1):
  var j = -1
  for k in sim.Clans.STATES.size(): if sim.Clans.STATES[k][0] == row.get("look", row.get("name", "")): j = k
  if j < 0: return
- var at = ground(sim, row.at if row.has("at") else sim.Planet.Earth.STATE_HOMES[sim.Clans.STATES[j][0]])
+ if at < 0: at = ground(sim, row.at if row.has("at") else sim.Planet.Earth.STATE_HOMES[sim.Clans.STATES[j][0]], -2)
  if at < 0: return
  sim.posts.append({"at": at, "type": "Envoy", "label": row.get("name", sim.Clans.STATES[j][0]), "id": sim.players.size() + sim.posts.size(), "trait": j, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
+ if row.has("land"): sim.posts.back().land = row.land
  for f in sim.players: while f.opinion.size() <= sim.posts.back().id: f.opinion.append(0)
 
 ## Borders, buildings, worked land and troops, once every city of the world stands.
@@ -353,16 +460,6 @@ static func settle(sim, f, row):
   for x in mine: if x.name == c.name: town = x
   if town == null: continue
   borders(sim, town, c)
- for q in row.get("claims", []):
-  # Land beyond the usual reach of a city: [latitude, longitude, radius in tiles].
-  if mine.is_empty(): break
-  var mid = spot(sim, [q[0], q[1]])
-  for i in sim.world.patch(mid, int(q[2]) if q.size() > 2 else 1):
-   var t = sim.world.tiles[i]
-   if t.water or t.owner >= 0: continue
-   var near = mine.reduce(func(a, b): return a if sim.world.near(a.at, i) <= sim.world.near(b.at, i) else b)
-   near.land.append(i)
-   t.owner = f.id
  sim.redraw_borders()
  for c in mine: if c.name == row.get("capital", ""): f.capital = c.at
  if mine and not f.has("capital"): f.capital = mine[0].at
@@ -375,7 +472,7 @@ static func settle(sim, f, row):
  stock.merge(row.get("stock", {}), true)
  if mine: for k in stock: sim.gain(f, k, int(stock[k]), sim.capital(f.id))
  if f.has("creed"):
-  var home = sim.Faiths.HOMES.get(sim.RULERS[f.civ][0], ["", "", ""])
+  var home = sim.Faiths.HOMES.get(sim.RULERS[sim.root(f.civ)][0], ["", "", ""])
   f.faith = str(f.creed.get("name", home[0])).left(28)
   f.mark = f.creed.get("mark", home[0])
   f.site = f.creed.get("site", home[1])
@@ -393,15 +490,16 @@ static func settle(sim, f, row):
  sim.p = was
  sim.active = seat
 
+## What is still free around one town, taken ring by ring so that it all hangs together.
 static func borders(sim, c, row):
  var w = sim.world
- var wide = int(row.get("land", 1 if c.pop < 4 else 2))
- for i in w.patch(c.at, wide):
-  var t = w.tiles[i]
-  if t.owner >= 0 and i not in c.land or i in c.land or t.water and w.near(i, c.at) > 1.6: continue
-  c.land.append(i)
-  t.owner = c.owner
- for i in c.land: w.tiles[i].owner = c.owner
+ for ring in range(1, int(row.get("land", 1 if c.pop < 4 else 2)) + 1):
+  for i in c.land.duplicate():
+   for j in w.tiles[i].adj:
+    if w.tiles[j].owner >= 0 or w.near(c.at, j) > ring + 0.45 or w.tiles[j].water and w.near(j, c.at) > 1.6: continue
+    c.land.append(j)
+    w.tiles[j].owner = c.owner
+ for i in c.land: if w.tiles[i].owner < 0: w.tiles[i].owner = c.owner
 
 const USUAL = [["Monument", 1, 4], ["Granary", 2, 2], ["Library", 3, 4], ["Market", 3, 4], ["Temple", 4, 4], ["Barracks", 5, 4], ["Workshop", 6, 5], ["Harbor", 3, 4], ["Aqueduct", 7, 5], ["School", 6, 8], ["Courthouse", 7, 4], ["Theater", 8, 7], ["Bank", 9, 8]]
 static func furnish(sim, f, c, row):
@@ -657,6 +755,47 @@ static func standing(sim, g):
  if state == "open" and s.met.has(g.get("id", "")) and (g.kind not in ["hold", "peace", "ally"] or g.get("until") != null): state = "met"
  if state == "open" and late: state = "lost"
  return [state, words]
+
+## What a map-maker should look at again: towns far from their place or left out, land apart from its town, and wide country
+## where people lived with nobody in it.
+static func survey(sim):
+ var w = sim.world
+ var s = sim.options.scenario
+ var out = []
+ for k in s.get("moved", {}): if s.moved[k] < 0.0 or s.moved[k] > 1.9: out.append("%s %s" % [k, "has no room" if s.moved[k] < 0.0 else "is %.1f tiles from its place" % s.moved[k]])
+ var towns = sim.cities + sim.posts.filter(func(q): return q.has("city")).map(func(q): return q.city)
+ for c in towns:
+  if w.tiles[c.at].owner != c.owner: out.append("%s stands on the land of another" % c.name)
+  var got = {c.at: true}
+  var edge = [c.at]
+  while edge:
+   var i = edge.pop_back()
+   for j in w.tiles[i].adj: if j in c.land and not got.has(j):
+    got[j] = true
+    edge.append(j)
+  if got.size() < c.land.size(): out.append("%s has %d tiles apart from it" % [c.name, c.land.size() - got.size()])
+  for o in towns: if o.owner < c.owner and w.near(o.at, c.at) < 2.55: out.append("%s and %s are %.1f tiles apart" % [c.name, o.name, w.near(o.at, c.at)])
+ # Country that could be lived in, more than eight tiles from any town.
+ var full = {}
+ var edge = towns.map(func(c): return c.at)
+ for i in edge: full[i] = true
+ for r in 6:
+  var next = []
+  for i in edge: for j in w.tiles[i].adj: if not full.has(j):
+   full[j] = true
+   next.append(j)
+  edge = next
+ var bare = {}
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  if full.has(i) or t.water or t.bio in ["Ice", "Sea ice", "Ice sheet", "Tundra"] or absf(asin(t.p.y)) > 1.12: continue
+  var g = w.latlon(t.p)
+  var key = "%d/%d" % [snappedi(int(g[0]), 10), snappedi(int(g[1]), 10)]
+  bare[key] = bare.get(key, 0) + 1
+ var wide = bare.keys().filter(func(k): return bare[k] >= 12)
+ wide.sort_custom(func(a, b): return bare[a] > bare[b])
+ if wide: out.append("Empty country round %s" % ", ".join(wide.map(func(k): return "%s (%d)" % [k, bare[k]])))
+ return out
 
 static func calm_with(sim, who): return id_of(sim, who) not in sim.players[0].war
 ## A wonder the story asks for is left to the player.

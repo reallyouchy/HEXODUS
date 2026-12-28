@@ -3037,6 +3037,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
  var worn: float = 0.0
  var karst: float = 0.0
  var butte: float = 0.0
+ var verdure: float = 0.0
  var about: Look
  if visual:
   var now: int = Engine.get_process_frames()
@@ -3403,6 +3404,10 @@ func sample(v: Vector3, c: int, visual: bool = false):
   wet = max(wet, 1.0 - smoothstep(width * 0.6, maxf(width, drawn), d))
 
   wet = max(wet, 0.035 * (1.0 - smoothstep(drawn, drawn * 2.2 + 0.04, d)))
+  # A great river through a desert keeps a green strip of silt on either side, which thins into the sand.
+  if visual and not canyon and t.bio == "Desert" and (t.get("navigable", false) or t.get("floodplain", false)):
+   var silt: float = 1.0 - smoothstep(drawn + 0.2, drawn + 0.42, d + 0.16 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
+   verdure = maxf(verdure, silt * (1.0 - 0.6 * upland))
  if visual:
 
 
@@ -3417,6 +3422,9 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var wall: float = (1.0 - smoothstep(0.0, 0.45, -g)) if g < 0.0 else (1.0 - smoothstep(0.0, 0.13, g))
    var half = 0.05 + 0.035 * wall + 0.012 * detail.get_noise_3dv(v * 24.0)
    h += wall * (1.0 - smoothstep(half * 0.55, half * 1.25, dl)) * (0.105 + 0.012 * detail.get_noise_3dv(v * 41.0))
+ if verdure > 0.0:
+  wet = maxf(wet, 0.032 * verdure)
+  col = col.lerp(Color(0.2, 0.4, 0.1) * wsum, verdure * (1.0 - smoothstep(0.3, 0.9, run)) * 0.95)
  for spring: Array in about.springs:
   var d: float = v.distance_to(spring[0]) / spacing
   if d > 0.8: continue

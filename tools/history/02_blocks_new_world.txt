@@ -1,0 +1,78 @@
+# The Americas and Oceania, slice by slice. A world takes one of each.
+
+block am_archaic      # about 2700 to 1700 BCE
+nch Pachacuti|Norte Chico|The builders of Caral|3|60|3|0|land=3 : Caral 7@-10.9/-77.3, Aspero 4@-8.6/-78.4
+vld Bolivar|Valdivia|The potters of Real Alto|3|40|2|1|land=3 : Real Alto 4@-2.2/-80.2
+with Watson Brake=Cahokia 32.4 -92.0, Old Copper people=Hattusa 46.8 -88.5, Red Paint people=Reykjavik 44.7 -68.8, Port au Choix=Nan Madol 50.6 -57.0, Cochise=Petra 32.0 -110.0, Tehuacan=Tiwanaku 18.6 -97.3, Channel Islanders=Apia 34.8 -119.6, Salmon people=Riga 50.5 -122.0
+with Marajo potters=Benin City -2.0 -54.7, Sambaqui=Doha -27.8 -49.2, Cueva Fell=Rapa Nui -46.0 -71.0, Pampas hunters=Kish -34.5 -62.0, Upper Xingu=Dodona -12.5 -53.5, Orinoco fishers=Kuala Lumpur 7.2 -65.0, Colossal Cave=Caral 38.5 -82.0, High Plains hunters=Argos 42.5 -104.0
+with Independence people=Reykjavik 68.5 -51.0, Keatley=Novgorod 60.0 -112.0, Aleut=Nan Madol 60.5 -157.5
+
+block am_olmec        # about 1300 to 500 BCE
+olm Moctezuma|Olmecs|The lord of San Lorenzo|4|90|5|0|gov=Autocracy;tech=-Horseriding,-Bronze;land=3 : San Lorenzo 8@17.6/-94.8, Chalcatzingo 4@18.8/-98.6
+chv Pachacuti|Chavin|The oracle of Chavin|4|80|3|0|tech=-Horseriding;land=3 : Chavin de Huantar 6@-9.6/-77.2, Sechin 4@-7.0/-79.4
+myo Pakal|Maya|The lords of Nakbe|3|50|3|0|tech=-Copper;land=2 : Nakbe 5@17.7/-89.8
+with Poverty Point=Cahokia 32.6 -91.4 land 2, San Jose Mogote=Tiwanaku 16.6 -96.8, Machalilla=Panama -1.5 -80.4, Paracas=Petra -14.0 -75.8, Chiripa=La Paz -16.4 -68.6, Marajo potters=Benin City -1.5 -50.5, Sambaqui=Doha -27.8 -49.2, Upper Xingu=Dodona -12.5 -53.5
+with Adena=Armagh 39.4 -82.8, Old Copper people=Hattusa 46.8 -88.5, San Pedro farmers=Petra 32.0 -110.5, Channel Islanders=Apia 34.8 -119.6, Salmon people=Riga 50.5 -122.0, Red Paint people=Reykjavik 45.0 -68.8, High Plains hunters=Argos 42.5 -104.0, Pampas hunters=Kish -34.5 -62.0, Cueva Fell=Rapa Nui -46.0 -71.0
+with Orinoco farmers=Kuala Lumpur 7.2 -65.0, Saqqaq=Reykjavik 68.5 -51.0, Norton people=Nan Madol 62.5 -159.0, Barren Grounds hunters=Novgorod 60.0 -112.0, Central Amazon=Caral -3.2 -60.5
+
+block am_formative    # about 480 BCE to 100 CE
+zap Moctezuma|Zapotecs|The lord of Monte Alban|4|90|5|0|gov=Autocracy;tech=-Horseriding,-Bronze;land=3 : Monte Alban 7@17.0/-96.8
+mym Pakal|Maya|The kings of the Snake|4|90|5|0|gov=Autocracy;tech=-Horseriding,-Bronze;land=3 : El Mirador 9@17.8/-89.9, Kaminaljuyu 5@14.7/-90.6
+cui Hiawatha|Cuicuilco|The priests of the round pyramid|4|70|4|0|tech=-Horseriding;land=3 : Cuicuilco 6@19.5/-99.4
+par Pachacuti|Paracas|The weavers of the desert|4|70|3|0|tech=-Horseriding;land=3 : Paracas 5@-13.8/-75.6, Chavin de Huantar 4@-9.6/-77.2
+with Adena=Armagh 39.4 -82.8 land 2, Tchefuncte=Cahokia 31.0 -91.0, Crystal River=Havana 28.9 -82.2, Pukara=La Paz -15.4 -70.2, Chiripa=Tiwanaku -17.4 -67.6, La Tolita=Panama 1.2 -78.6, San Agustin=Rapa Nui 3.0 -75.8, Marajo potters=Benin City -1.5 -50.5
+with Basketmakers=Petra 36.5 -109.0, San Pedro farmers=Caral 32.0 -112.0, Channel Islanders=Apia 34.8 -119.6, Marpole=Riga 50.5 -122.0, Hopewell=Dodona 39.8 -90.6, Point Peninsula=Novgorod 44.5 -76.5, High Plains hunters=Argos 42.5 -104.0, Pampas hunters=Kish -34.5 -62.0, Fuegians=Nan Madol -50.0 -71.5
+with Orinoco farmers=Kuala Lumpur 7.2 -65.0, Dorset=Reykjavik 66.0 -70.0, Norton people=Nan Madol 62.5 -159.0, Barren Grounds hunters=Novgorod 60.0 -112.0, Central Amazon=Caral -3.2 -60.5, Upper Xingu=Dodona -12.5 -53.5, Sambaqui=Doha -27.8 -49.2, Tafi=Santiago -27.0 -65.6
+
+block am_classic      # about 300 to 850 CE
+teo Quanah|Teotihuacan|The owl and the spear thrower|5|220|7|0|gov=Oligarchy;tech=-Horseriding,-Iron,-Bronze;land=3 : Teotihuacan 14@19.7/-98.8
+tik Moctezuma|Mutul|The lords of Tikal|5|160|6|0|gov=Autocracy;tech=-Horseriding,-Iron,-Bronze;land=3 : Tikal 10@17.2/-89.6
+zap Hiawatha|Zapotecs|The lord of Monte Alban|5|140|5|0|gov=Autocracy;tech=-Horseriding,-Iron,-Bronze;land=3 : Monte Alban 9@16.8/-96.8
+moc Pachacuti|Moche|The lord of Sipan|5|160|6|0|gov=Autocracy;tech=-Horseriding,-Iron;land=3 : Moche 9@-8.1/-78.9, Sipan 5@-5.4/-79.6
+tiw Bolivar|Tiwanaku|The lord of the Gate|5|140|5|0|tech=-Horseriding,-Iron;land=3 : Tiwanaku 9@-16.6/-68.7, Moquegua 3@-19.6/-69.4
+naz Dido|Nazca|The line makers|5|90|4|0|tech=-Horseriding,-Iron;land=2 : Cahuachi 5@-14.4/-75.0
+cop Kupe|Copan|The dynasty of the Macaw|5|120|4|0|tech=-Horseriding,-Iron,-Bronze;land=2 : Copan 6@14.6/-88.6
+with Hopewell=Armagh 39.4 -82.8 land 2, Snaketown=Petra 33.0 -112.0, Basketmakers=Kathmandu 36.8 -108.6, Coles Creek=Cahokia 31.6 -91.4, Kolomoki=Havana 31.0 -84.6, Point Peninsula=Novgorod 44.5 -76.5, Marpole=Riga 50.5 -122.0, Channel Islanders=Apia 34.8 -119.6, Besant hunters=Argos 47.0 -104.0
+with Marajoara=Benin City -1.0 -50.0 land 2, San Agustin=Rapa Nui 2.0 -76.0, Saladoid=Nassau 18.2 -66.8, Orinoco farmers=Kuala Lumpur 7.2 -65.0, Central Amazon=Caral -3.2 -60.5, Upper Xingu=Dodona -12.5 -53.5, Aguada=Santiago -28.4 -66.6, Pampas hunters=Kish -35.5 -62.0, Fuegians=Nan Madol -50.0 -71.5, Taquara=Doha -27.0 -50.8
+with Dorset=Reykjavik 66.0 -70.0, Ipiutak=Nan Madol 66.5 -161.0, Taltheilei=Novgorod 61.0 -112.0
+
+block am_toltec       # about 900 to 1230
+tol Moctezuma|Toltecs|Topiltzin|6|260|8|0|gov=Autocracy;tech=-Horseriding,-Iron,-Stirrup;land=3 : Tula 12@20.2/-99.4, Cholula 7@18.6/-97.0
+chi Pakal|Chichen Itza|The council of the mat|6|220|6|1|gov=Oligarchy;tech=-Horseriding,-Iron,-Stirrup;land=3 : Chichen Itza 10@20.7/-88.5, Coba 5@19.2/-87.8
+mix Quanah|Mixtecs|Eight Deer|6|160|6|0|tech=-Horseriding,-Iron,-Stirrup;land=3 : Tilantongo 6@16.6/-97.8, Tututepec 4@16.2/-95.2
+sic Dido|Sican|Naylamp's heir|6|260|6|1|tech=-Horseriding,-Iron,-Stirrup;land=3 : Batan Grande 8@-6.5/-79.6, Moche 4@-9.0/-78.0
+tiw Pachacuti|Tiwanaku|The lord of the Gate|6|200|6|0|tech=-Horseriding,-Iron,-Stirrup;land=3 : Tiwanaku 10@-16.6/-68.7, Huari 6@-13.0/-74.0, Moquegua 3@-19.6/-69.4
+cah Hiawatha|Cahokia|The brother of the sun|6|160|6|0|tech=-Horseriding,-Iron,-Stirrup;land=3 : Cahokia 11@38.7/-90.2, Aztalan 3@43.0/-89.0
+cha Tomyris|Chaco|The keepers of the great houses|6|120|4|0|tech=-Horseriding,-Iron,-Stirrup;land=3 : Pueblo Bonito 6@36.0/-108.0
+with Spiro=Kish 35.2 -95.0, Etowah=Havana 34.2 -84.6, Snaketown=Petra 33.0 -112.0, Fremont=Kathmandu 39.6 -111.5, Owasco=Novgorod 43.0 -76.5, Salish=Riga 49.5 -121.5, Chumash=Apia 34.8 -119.6, Old Women hunters=Argos 50.0 -110.0, Mill Creek=Dodona 43.0 -96.5
+with Marajoara=Benin City -1.0 -50.0 land 2, Tairona=Panama 10.6 -74.0, Muisca=Tiwanaku 5.0 -73.6, Taino=Nassau 18.6 -70.6 land 2, Orinoco farmers=Kuala Lumpur 7.2 -65.0, Santarem=Caral -3.2 -56.0, Kuhikugu=Dodona -12.5 -53.0, Diaguita=Santiago -29.5 -70.6, Mapuche=Argos -38.5 -72.4, Pampas hunters=Kish -35.5 -62.0, Tehuelche=Nan Madol -48.0 -70.0
+with Tupi=Durban -23.5 -47.0, Omagua=Lhasa -4.5 -70.0, Dorset=Reykjavik 66.0 -70.0, Thule=Nan Madol 70.0 -156.0, Dene=Novgorod 61.0 -114.0, Beothuk=Armagh 49.0 -56.0
+
+block am_aztec        # about 1280 to 1520
+mex Moctezuma|Mexica|The speaker of Tenochtitlan|6|260|8|0|gov=Autocracy;tech=-Horseriding,-Iron,-Stirrup;land=3 : Tenochtitlan 12@19.4/-99.1
+pur Boudicca|Purepecha|The cazonci|6|180|6|0|tech=-Horseriding,-Stirrup;face=Shaka;land=3 : Tzintzuntzan 8@20.0/-102.0
+mya Pakal|Mayapan|The house of Cocom|6|180|5|1|gov=Oligarchy;tech=-Horseriding,-Iron,-Stirrup;land=3 : Mayapan 8@20.6/-89.4, Utatlan 5@15.0/-91.2
+chm Dido|Chimu|The lord of Chimor|6|340|7|1|tech=-Horseriding,-Iron,-Stirrup;land=3 : Chan Chan 12@-8.1/-78.8, Tumbes 4@-4.4/-79.8
+inc Pachacuti|Inca|The Sapa Inca|6|120|6|0|gov=Autocracy;tech=-Horseriding,-Iron,-Stirrup;land=3 : Cusco 7@-13.5/-72.0
+col Kupe|Colla|Zapana|6|160|6|0|tech=-Horseriding,-Iron,-Stirrup;land=3 : Hatunqolla 6@-16.0/-69.4
+msc Bolivar|Muisca|The zipa of Bacata|6|260|5|0|tech=-Horseriding,-Iron,-Stirrup;land=3 : Bacata 7@4.7/-74.2
+hau Hiawatha|Haudenosaunee|The council of the Longhouse|6|80|6|0|gov=Oligarchy;tech=-Horseriding,-Iron,-Stirrup;land=3 : Onondaga 6@43.0/-76.2
+mis Quanah|Moundville|The great sun|6|140|6|0|tech=-Horseriding,-Iron,-Stirrup;land=3 : Moundville 7@33.0/-87.6, Etowah 5@34.6/-84.0
+with Spiro=Kish 35.2 -95.0, Zuni=Petra 35.0 -108.8 land 2, Paquime=Kathmandu 30.4 -107.9, Wendat=Vilnius 45.5 -80.4, Cahokia 38.7 -90.1, Mandan=Dodona 47.0 -101.0 land 2, Salish=Riga 49.5 -121.5, Haida=Nan Madol 55.5 -130.5, Chumash=Apia 34.8 -119.6, Shoshone=Argos 42.5 -110.5, Powhatan=Durban 37.4 -77.4, Calusa=Havana 27.0 -81.0
+with Marajoara=Benin City -1.0 -50.0, Tairona=Panama 10.6 -74.0, Taino=Nassau 18.6 -70.6 land 2, Carib=Kuala Lumpur 7.2 -63.0, Santarem=Caral -3.2 -56.0, Kuhikugu=Dodona -12.5 -53.0, Diaguita=Santiago -30.0 -70.6, Mapuche=Argos -38.5 -72.4 land 2, Querandi=Kish -35.0 -60.5, Tehuelche=Nan Madol -48.0 -70.0
+with Tupinamba=Durban -22.8 -44.0, Potiguara=Malacca -7.0 -36.0, Guarani=Santiago -25.6 -56.5, Omagua=Lhasa -4.5 -70.0, Canari=La Paz -2.6 -78.6, Thule=Reykjavik 69.0 -53.0, Inupiat=Nan Madol 70.0 -156.0, Dene=Novgorod 61.0 -114.0, Cree=Novgorod 52.0 -80.0, Beothuk=Armagh 49.0 -56.0
+
+block oc_old          # Australia and the islands before 900 CE
+with Arnhem Land=Apia -12.8 133.5, Brewarrina=Kish -30.0 147.0, Murujuga=Rapa Nui -21.0 117.5, Swan River people=Doha -31.8 116.8, Budj Bim=Caral -37.8 142.2, Western Desert people=Petra -25.0 131.0, Torres peoples=Nan Madol -16.5 143.5, Palawa=Reykjavik -42.0 146.8, Kuk=Tiwanaku -5.8 144.2 land 2, Huon peoples=Benin City -8.8 147.4
+
+block lapita          # the first sailors into the Pacific, from about 1200 BCE
+lap Kupe|Lapita|The canoe captains|3|40|2|3|land=2 : Kilu 4@-6.4/155.0, Teouma 3@-17.7/168.4, Nukuleka 3@-17.8/178.2
+
+block oc_poly         # Polynesia at its height, from about 1000
+ton Kupe|Tonga|The Tu'i Tonga|5|140|4|4|tech=-Iron,-Horseriding;land=2 : Mu'a 6@-18.0/178.0
+haw Kamehameha|Hawaii|Pa'ao's heirs|5|100|4|3|tech=-Iron,-Horseriding;land=2 : Kailua 5@19.2/-155.6
+with Arnhem Land=Apia -12.8 133.5, Brewarrina=Kish -30.0 147.0, Murujuga=Rapa Nui -21.0 117.5, Noongar=Doha -31.8 116.8, Budj Bim=Caral -37.8 142.2, Anangu=Petra -25.0 131.0, Torres peoples=Nan Madol -16.5 143.5, Palawa=Reykjavik -42.0 146.8, Kuk=Tiwanaku -5.8 144.2 land 2, Motu=Benin City -8.8 147.4
+with Rapa Nui, Nan Madol, Taputapuatea=Dodona -16.7 -151.0, Kanak=Malacca -21.4 165.4, Solomon islanders=Kuala Lumpur -8.6 160.0
+
+block oc_maori        # Aotearoa peopled, from about 1300
+nz Shaka|Maori|The chiefs of the great canoes|5|60|4|3|tech=-Iron,-Horseriding;face=Kupe;land=2 : Hokianga 4@-37.0/175.1, Kaikoura 3@-42.3/173.7

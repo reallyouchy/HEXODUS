@@ -142,7 +142,9 @@ func apply_visuals():
   if w and sim and not title and is_same(built_tiles, w.tiles): scape.refresh()
  if troops.size != clampi(visuals.units, 0, 3):
   troops.size = clampi(visuals.units, 0, 3)
-  if w and sim and not title and is_same(built_tiles, w.tiles): troops.refresh()
+  if w and sim and not title and is_same(built_tiles, w.tiles):
+   troops.refresh()
+   scape.draw_herds()
  if is_inside_tree():
   var vp = get_viewport()
   vp.scaling_3d_scale = visuals.scale
@@ -3894,7 +3896,9 @@ func arc_point(from, to, f, plane = false):
  var b = w.tiles[to].p
  var span = a.angle_to(b) * R
  var ends = lerpf(place(from).length(), place(to).length(), f)
- var rise = minf(0.5, 0.2 + span * 0.1) * (1.0 - pow(absf(f * 2.0 - 1.0), 4.0)) if plane else clampf(span * 0.42, 0.35, 4.0) * 4.0 * f * (1.0 - f)
+ # A shot at the next tile stays low. Only from about three tiles on does it have to climb over the country.
+ var least = lerpf(span * 0.3, 0.35, smoothstep(1.3, 3.4, span / (w.spacing * R)))
+ var rise = minf(0.5, 0.2 + span * 0.1) * (1.0 - pow(absf(f * 2.0 - 1.0), 4.0)) if plane else minf(maxf(span * 0.42 * smoothstep(0.6, 3.0, span / (w.spacing * R)), least), 4.0) * 4.0 * f * (1.0 - f)
  return (a.slerp(b, f) if span > 0.001 else a) * (ends + 0.05 + rise)
 
 func screen(id, offset = 0.0):

@@ -141,6 +141,12 @@ static func sow(g, id):
   trees = 11
   herbs = 22
   outcrops = 5
+ # Date palms and fields of rush keep to the green strip of a desert river.
+ var strip = t.bio == "Desert" and t.kind != "Mountains" and (t.get("navigable", false) or t.get("floodplain", false))
+ if strip:
+  trees = maxi(trees, 48)
+  herbs = 150
+  outcrops = 4
  if t.get("natural_id", -1) == 52: outcrops = 0
  # Fuji is bare from its rim to its foot.
  if t.get("natural_id", -1) == 9: return ready_bed(result)
@@ -165,6 +171,7 @@ static func sow(g, id):
 
   if oasis and n < trees + herbs and (dist < 0.17 or dist > 0.46): return
   var s = w.landscape(v, id)
+  if strip and n < trees + herbs and s[2] < 0.012: return
   # Nothing takes root on living ice.
   if s.size() > 4 and s[4] and (s[4].y > 0.98 or t.get("natural_id", -1) == 54 and s[4].w > 0.4): return
   # Height as it would be on a world of standard size.
@@ -220,6 +227,7 @@ static func sow(g, id):
      kind = "Reeds" if patch > 0.0 else ("Sedge" if patch > -0.12 or t.bio != "Marsh" else "Meadow")
      if t.bio == "Bog" and rng.randf() < 0.4: kind = "Heath"
     if oasis: kind = "Rush" if dist < 0.27 else "Meadow"
+    elif strip: kind = "Rush" if rng.randf() < 0.4 else "Meadow"
     elif t.bio in ["Tundra", "Grassland", "Savannah", "Forest", "Taiga"]:
      var bloom = w.detail.get_noise_3dv(v * 6.1)
      if bloom > 0.07: kind = "Yarrow" if t.bio in ["Savannah"] else ("Fireweed" if bloom > 0.25 else "Lupine")

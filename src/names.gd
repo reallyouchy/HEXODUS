@@ -73,7 +73,7 @@ const POOL = {
 ## Before a people has words for places, and when every name on its list is taken, these stand in.
 const NEW = ["New %s", "Upper %s", "Lower %s", "Great %s", "Old %s", "Far %s"]
 
-static func pool(sim, f): return Array(POOL.get(sim.RULERS[f.civ][0], "").split("|", false))
+static func pool(sim, f): return Array(POOL.get(sim.RULERS[sim.root(f.civ)][0], "").split("|", false))
 
 static func taken(sim):
  var out = {}

@@ -503,6 +503,9 @@ func upgrade(u):
  return ""
 ## Rulers who wear another ruler's face in a scenario: {their key: the face}.
 var faces = {}
+## The rulers whose looks a scenario lends a second time, for the seats behind the end of the table.
+var lent = []
+func root(civ): return civ if civ < RULERS.size() else lent[civ - RULERS.size()]
 var offers = []
 var speed = 1
 var uid = 0
@@ -545,7 +548,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   else:
    for k in ["homes", "seconds", "bag"]: options.map.erase(k)
  options.map = options.map.duplicate(true)
- options.map.start_civs = options.civs.duplicate()
+ options.map.start_civs = options.civs.map(root)
  options.map.seats = seats
  options.map.lands = Clans.lands(Clans.roll(s, int(options.minors), 10 * options.map.freq * options.map.freq + 2 if options.map.has("freq") else 10 * int(pow(4, options.map.get("depth", 4))) + 2))
  options.map.minors = options.map.lands.size()
@@ -2206,7 +2209,7 @@ func allowed(k, c):
  if own_orders.has(k) and k != CIVS[p.civ][4] and k != CIVS[p.civ][5]: return false
  # Camps lend their own companies, and a leader's own unit or building takes the common one's place.
  if Instead.camp_unit(k) or Instead.replaced(self, p, k): return false
- if NATIONAL.has(k) and NATIONAL[k] != RULERS[p.civ][0]: return false
+ if NATIONAL.has(k) and NATIONAL[k] != RULERS[root(p.civ)][0]: return false
  # One for the whole people, in a city that already keeps a bank.
  if k == "National bank" and (not Economy.Bank.here(c) or towns(p.id).any(func(o): return k in o.built or o != c and (o.job == k or k in o.get("queue", [])))): return false
  if k in c.built or k in wonders: return false
@@ -4499,7 +4502,7 @@ func ai_forage(u):
 func ai_rule():
  var open=GOVS.keys().filter(func(k):return has(GOVS[k][0]) and not gov_past(k))
  # The newest era first, and in it the way of ruling that suits the ruler: hard ones alone, gentle ones with everybody.
- var bent=TEMPER[p.civ%TEMPER.size()]
+ var bent=TEMPER[root(p.civ)%TEMPER.size()]
  var kind="Autocracy" if bent<=-4 else ("Democracy" if bent>=4 else "Oligarchy")
  var score=func(k):return GOVS[k][5]*4+2*int(GOVS[k][4]==kind)+int(k==p.gov)
  if open:

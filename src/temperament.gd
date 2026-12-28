@@ -60,7 +60,7 @@ static func cast(f, pick, s):
 static func kind(f): return f.get("persona", past(f.civ)[0])
 static func values(f): return f.get("values", past(f.civ)[1])
 static func part(f, k): return KINDS[kind(f)][PARTS.find(k)]
-static func warmth(sim, f): return KINDS[f.persona][6] if f.has("persona") else sim.TEMPER[f.civ]
+static func warmth(sim, f): return KINDS[f.persona][6] if f.has("persona") else sim.TEMPER[sim.root(f.civ)]
 static func about(f): return "%s. Admires %s" % [KINDS[kind(f)][7], VALUES[values(f)][0]]
 
 ## Whether f finds in g what they admire: 1, 0 or -1.

@@ -619,8 +619,8 @@ func select_civ(index):
 ## Every people by name, and those that share a name by leader.
 var civ_ranks = []
 func civ_order():
- if civ_ranks.size() != sim.CIVS.size():
-  civ_ranks = range(sim.CIVS.size())
+ if civ_ranks.size() != sim.RULERS.size():
+  civ_ranks = range(sim.RULERS.size())
   civ_ranks.sort_custom(func(a, b): return (sim.CIVS[a][0] + " " + sim.CIVS[a][1]).naturalnocasecmp_to(sim.CIVS[b][0] + " " + sim.CIVS[b][1]) < 0)
  return civ_ranks
 
@@ -628,7 +628,7 @@ func setup_civilization(d):
  # This page is for your own people. The others are chosen on the page of players.
  editing_seat = 0
  var index = seats[0]
- var list = ui.scroll(d, 38, 154, 482, 501, 42 * sim.CIVS.size())
+ var list = ui.scroll(d, 38, 154, 482, 501, 42 * sim.RULERS.size())
  var scroll = list.get_parent()
  scroll.name = "Civilizations"
  scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
@@ -756,7 +756,7 @@ func paint_box(d):
 
 func set_count(n):
  tinting = -1
- var spare = range(sim.CIVS.size()).filter(func(k): return k not in seats)
+ var spare = range(sim.RULERS.size()).filter(func(k): return k not in seats)
  while seats.size() < n:
   seats.append(spare.pop_front())
   controllers.append("AI")
@@ -775,7 +775,7 @@ func set_minors(n):
 
 func setup_players(d):
  ui.txt(d, "Peoples", 44, 124, 120, 34, 18, ui.GOLD, true)
- var most = sim.CIVS.size()
+ var most = sim.RULERS.size()
  ui.btn(d, "−", 170, 122, 46, 38, set_count.bind(maxi(2, seats.size() - 1)), 0, "One people fewer", 20)
  ui.txt(d, str(seats.size()), 216, 128, 52, 28, 20, ui.PALE, true, 1)
  ui.btn(d, "+", 268, 122, 46, 38, set_count.bind(mini(most, seats.size() + 1)), 0, "One people more, up to all %d" % most, 20)
