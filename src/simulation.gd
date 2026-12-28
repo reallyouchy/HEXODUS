@@ -547,6 +547,10 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  options.map.states = mini(int(options.minors), Clans.STATES.size())
  if Planet.Pace.on: await world.generate(s, options.map)
  else: world.generate(s, options.map)
+ # The drawing is in the land now, and no save has to carry it.
+ if options.map.has("paint"):
+  options.map.erase("paint")
+  options.map.drawn = true
  # The real Earth has the real planets round it. Campaigns begun before that keep the worlds they know.
  options.sol = options.map.get("type", "earth") == "terra"
  system.generate(s, options.sol)

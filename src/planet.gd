@@ -353,6 +353,7 @@ var opts = {}
 const Pace = preload("res://src/pace.gd")
 const Earth = preload("res://src/earth.gd")
 const Shores = preload("res://src/shores.gd")
+const Paint = preload("res://src/paint.gd")
 ## The bare grid of cells: where each tile lies, before anything is known of the land.
 func lay_grid():
  var g = (sqrt(5) + 1) / 2
@@ -361,7 +362,7 @@ func lay_grid():
   if opts.has("freq"): geodesic(tri[0], tri[1], tri[2], opts.freq)
   else: face(tri[0], tri[1], tri[2], opts.get("depth", 4))
 
-func generate(s, settings = {}):
+func clear(settings):
  polar_cells.clear()
  opts = settings
  heritage = {}
@@ -369,17 +370,24 @@ func generate(s, settings = {}):
  starts.clear()
  midpoints.clear()
  plates.clear()
- world_seed = s
- rand.seed = s
- lay_grid()
- var n = tiles.size()
+
+## The corners of each tile in order round it, and the distance between tiles.
+func set_grid():
  var total = 0.0
  for t in tiles:
   var u = t.p.cross(Vector3.FORWARD if abs(t.p.y) > 0.99 else Vector3.UP).normalized()
   var v = t.p.cross(u)
   t.corners.sort_custom(func(a, b): return atan2(a.dot(v), a.dot(u)) < atan2(b.dot(v), b.dot(u)))
   total += t.p.distance_to(tiles[t.adj[0]].p)
- spacing = total / n
+ spacing = total / tiles.size()
+
+func generate(s, settings = {}):
+ clear(settings)
+ world_seed = s
+ rand.seed = s
+ lay_grid()
+ set_grid()
+ var n = tiles.size()
  detail = noise(9.0, 610, 3)
  ridges = noise(5.2, 352, 4)
  var crust = noise(1.6, 0)
@@ -839,6 +847,9 @@ func generate(s, settings = {}):
     t.bio = "Mangroves"
     t.base = maxf(-0.048, t.base)
   if t.kind == "Lake": t.water = true
+ # A map drawn by hand takes the place of everything the plates and winds have made.
+ var drawn = opts.has("paint")
+ if drawn: spots = Paint.lay(self, opts.paint)
  if Pace.on: await Pace.rest(0.18, "Forests climb to the tree line and herds move with the grass")
  var civs = opts.get("start_civs", [])
  var sites = {}
@@ -913,7 +924,7 @@ func generate(s, settings = {}):
   for a in tiles[id].adj:
    if tiles[a].water or a in starts or tiles[a].kind in ["Volcano", "Mountains"]: continue
    if tiles[a].res in ["Gold", "Iron", "Copper"]: continue
-   if m<(3 if tiles[id].river>=0 else 2):tiles[a].res=[pasture(tiles[a].bio),"Wheat","Cattle"][m]
+   if m<(3 if tiles[id].river>=0 else 2) and not (drawn and tiles[a].res):tiles[a].res=[pasture(tiles[a].bio),"Wheat","Cattle"][m]
    m += 1
   provision(id)
  if opts.get("type", "earth") not in ["earth", "terra"]:
@@ -926,8 +937,10 @@ func generate(s, settings = {}):
   shape_rivers()
   assign_coasts()
   assign_oases()
- thin_resources(starts)
- if opts.get("type", "earth") == "earth" and not terra_map: share_riches(starts)
+ if not drawn: thin_resources(starts)
+ if opts.get("type", "earth") == "earth" and not terra_map and not drawn: share_riches(starts)
+ # The map maker only needs the plan of the land, not its heights.
+ if opts.get("sketch", false): return
  for i in n:
   var t = tiles[i]
   if t.kind in ["Mountains", "Volcano"]: t.res = ""
@@ -1308,24 +1321,26 @@ func lose_streams():
 ## Navigation follows an unbroken reach to a lake or sea. A floodplain
 ## is a bank modifier, independent of vegetation, salinity and river size.
 func shape_rivers():
+ # The rivers of the Earth and of a map drawn by hand run where they were put.
+ var as_drawn = Earth.on(self) or opts.has("paint")
  _arch.clear()
  clear_courses()
  var incoming = {}
  var mouths = []
  var marshes = []
- if not Earth.on(self): lose_streams()
+ if not as_drawn: lose_streams()
  for i in tiles.size():
   var t = tiles[i]
   t.outlet = ""
   t.erase("mouths")
   if t.bio in ["Marsh", "Bog", "Swamp"] and t.kind == "Plains" and not t.has("natural_id"):
 			# Closed, saturated basins absorb small tributaries.
-   if not Earth.on(self) and t.river >= 0 and t.flow < 7.0 and not tiles[t.river].water and t.adj.any(func(j): return tiles[j].river == i): t.river = -1
+   if not as_drawn and t.river >= 0 and t.flow < 7.0 and not tiles[t.river].water and t.adj.any(func(j): return tiles[j].river == i): t.river = -1
    if not t.has("natural_id"): firm(t)
    if t.river < 0:
     marshes.append(i)
 				# Divert a small upland brook into a nearby low-lying reed bed.
-    if not Earth.on(self) and not t.adj.any(func(j): return tiles[j].river == i):
+    if not as_drawn and not t.adj.any(func(j): return tiles[j].river == i):
      for j in t.adj:
       var stream = tiles[j]
       if stream.river < 0 or stream.flow >= 5.6 or stream.base < 0.036 or stream.has("natural_id"): continue

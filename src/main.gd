@@ -447,8 +447,53 @@ func title_text():
  ui.btn(hud, "Multiplayer", 539, y + 118, 362, 46, func(): open("Join"), 0, "Join a game hosted on another computer. To host one, start a new civilization and set a seat to Online", 20, true)
  ui.btn(hud, "Encyclopedia", 539, y + 172, 362, 46, func(): open("Field Guide"), 0, "", 20, true)
  ui.btn(hud, "Settings", 539, y + 226, 362, 46, func(): open("Settings"), 0, "", 20, true)
- if not web: ui.btn(hud, "Exit", 539, y + 280, 362, 46, shutdown, 0, "Quit HEXODUS", 20, true)
+ ui.btn(hud, "Map Maker", 539, y + 280, 362, 46, open_maker, 0, "Draw a world of your own, on a flat map or on a globe, and play on it", 20, true)
+ if not web: ui.btn(hud, "Exit", 539, y + 334, 362, 46, shutdown, 0, "Quit HEXODUS", 20, true)
  ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 764, 325, 30, 14, ui.MUTED, true)
+
+## The map maker lies over the title and holds its map until the game is left.
+const MakerUI = preload("res://src/ui/maker.gd")
+var maker
+## The map a new game is played on when the world is set to My map: what `Paint.read` gave, and its name.
+var drawn_map = null
+var drawn_name = ""
+func open_maker():
+ if not maker:
+  maker = preload("res://src/maker.gd").new()
+  maker.app = self
+  maker.ui = ui
+  ui.put(layer, maker, 0, 0, 1440, 810, true)
+  layer.move_child(maker, hud.get_index())
+ maker.visible = true
+ starmap.visible = false
+ get_viewport().disable_3d = true
+ mode = "maker"
+ modal = ""
+ maker.look()
+ rebuild()
+
+func hide_maker():
+ get_viewport().disable_3d = false
+ if maker: maker.visible = false
+
+func leave_maker():
+ hide_maker()
+ show_title()
+
+func play_map():
+ drawn_map = maker.map()
+ drawn_name = maker.title
+ if not maker.w.tiles.any(func(t): return t.kind == "Plains" and t.bio not in ["Ice", "Tundra"]):
+  toast("There is no open land to begin on")
+  return
+ hide_maker()
+ show_title()
+ open("Setup")
+ map_world = 2
+ map_size = maxi(0, SIZE_OPTS.map(func(x): return x[1]).find(maker.size_now))
+ set_count(SEATS[map_size])
+ setup_tab = 2
+ rebuild()
 
 func toggle_audio():
  muted = not muted
@@ -490,7 +535,7 @@ func setup_panel():
    2: setup_map(page_body)
    3: setup_game(page_body)
    4: setup_space(page_body)
- var world = ("Earth, true starts" if tsl else "Earth") if map_world == 1 else LAND_OPTS[map_land][0]
+ var world = drawn_name if map_world == 2 else ("Earth, true starts" if tsl else "Earth") if map_world == 1 else LAND_OPTS[map_land][0]
  ui.rule(d, 38, 667, 1074)
  ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % [sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
  ui.btn(d, "Begin", 822, 683, 290, 60, embark, 1, "", 24, true)
@@ -843,7 +888,12 @@ func setup_map(d):
  if picking:
   setup_wonders(d)
   return
- option_row(d, 118, "World", ["Generated", "Earth"], map_world, func(j): map_world = j; usual_draw(); rebuild(), "A new planet from plates, wind and water, or the real Earth")
+ option_row(d, 118, "World", ["Generated", "Earth"] + (["My map"] if drawn_map else []), map_world, func(j): map_world = j; usual_draw(); rebuild(), "A new planet from plates, wind and water, the real Earth, or the map you drew")
+ if map_world == 2:
+  disaster_row(d, 168)
+  ui.txt(d, drawn_name, 44, 236, 900, 34, 24, ui.PALE, true)
+  ui.txt(d, "The land, rivers and resources are as you drew them. Each people begins in the country that suits it, and wood, stone and pasture are added beside the first camps where there are none.", 44, 276, 900, 60, 16, ui.MUTED, false, 0, true)
+  return
  if map_world == 1:
   option_row(d, 168, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
   option_row(d, 218, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples and city states enter the world in the year they did in ours")
@@ -992,10 +1042,11 @@ func start_campaign():
  var map = {"land": LAND_OPTS[map_land][1], "heat": HEAT_OPTS[map_heat][1], "wet": WET_OPTS[map_wet][1], "plates": PLATE_OPTS[map_plates][1]}
  map.merge(SHAPE_OPTS[map_shape][1])
  if map_world == 1: map = {"type": "terra", "tsl": tsl}
- map.merge(SIZE_OPTS[map_size][1])
+ if map_world != 2: map.merge(SIZE_OPTS[map_size][1])
  if wonders_drawn and wanted.is_empty(): usual_draw()
  map.wonders = wanted.duplicate()
  map.plenty = RICH_OPTS[riches][1]
+ if map_world == 2: map = Sim.Planet.Paint.settings(drawn_map)
  var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "observe": observing and not net.hosting, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
@@ -1160,6 +1211,7 @@ func rebuild():
  atlas.visible = mode == "play" and modal == "" and not cine
  if mode != "title" and sim and not cine and sim.sparked and not watching(): tell_sparks.call_deferred()
  if mode == "title": show_title_back()
+ elif mode == "maker": MakerUI.show(self)
  elif mode == "solar": solar_panel()
  elif mode == "galaxy": galaxy_panel()
  elif mode == "cosmos": cosmos_panel()
@@ -1167,10 +1219,12 @@ func rebuild():
  elif watching(): Watch.show(self)
  else: heads_up()
  # An open menu stands alone: nothing of the map's own panels shows through or around it.
- if modal and mode != "title": for part in hud.get_children(): if part is CanvasItem: part.visible = false
+ if modal and mode not in ["title", "maker"]: for part in hud.get_children(): if part is CanvasItem: part.visible = false
  match modal:
   "": pass
   "Setup": setup_panel()
+  "New map": MakerUI.start(self)
+  "Maps": MakerUI.files(self)
   "Knowledge": knowledge()
   "Culture": culture()
   "Religion": religion()
@@ -1891,6 +1945,7 @@ func _unhandled_input(e):
    get_viewport().set_input_as_handled()
   return
  if e is InputEventKey and e.pressed and not e.echo:
+  if mode == "maker" and e.keycode == KEY_ESCAPE and modal == "": return leave_maker()
   if e.keycode == KEY_ESCAPE and modal not in ["Pass", "Victory"]:
    if aiming:
     aiming = ""

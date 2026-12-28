@@ -48,3 +48,18 @@ the north. The player may fight, stir the colonies, win over France or make peac
   240 km. Use Huge or a finer map.
 - Already in the game: Earth and homelands, colonies and their tax, loyalty, revolt and secession, city states, alliances and wars.
 - Missing: the file format, borders set in advance, starts in a later age, briefings, goals and events.
+
+## Built: the map half of the maker
+
+Title screen, Map Maker. One world on a flat map or a globe, with brushes for land, height, biome, rivers and resources, fill,
+undo, saved maps in `user://maps` and Play.
+
+- `src/paint.gd`: the map as plain JSON data (`read`, `write`, `sound`), what each brush does to a tile, and `lay`, which turns a
+  map into a world. To start a game on a map, pass `Paint.settings(map)` as the `map` option of `Simulation.setup`. Add `homes`
+  to it to choose where each people begins.
+- `src/maker.gd`: the two views and the hand. Tools for peoples, cities and borders plug in through `on_tile` (called with the
+  tile clicked, in place of painting), `on_draw` (draw more on `marks`, with `spot(point)` for the place on the screen and
+  `ring_tile`) and `on_change`.
+- `src/ui/maker.gd`: the panels and windows.
+
+Natural wonders are not on a drawn map yet.
