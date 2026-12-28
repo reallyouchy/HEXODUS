@@ -358,6 +358,11 @@ static func cast(sim, s, who):
  s.heirs = []
  if s.peoples.has(who): s.you = who
  for r in later: if "later:" + r.key == who: mine = r
+ if pick and mine == null:
+  # The ruler comes with the people that history brings, or finds a place of their own.
+  mine = {"key": pick, "year": HOUR[pick], "host": ""}
+  for id in s.peoples: if s.peoples[id].has("arrives") and s.peoples[id].get("ruler", "") == sim.RULERS.filter(func(x): return x[6] == pick)[0][1]: mine.merge({"id": id, "year": int(s.peoples[id].arrives.year)}, true)
+  if not mine.has("id"): later.append(mine)
  if mine:
   # Whoever waits for centuries sees them pass in long strides, and gets the calendar of the scenario back on arrival.
   s.pace = step(s)
@@ -381,7 +386,8 @@ static func cast(sim, s, who):
   s.peoples["late_" + r.key] = {"look": r.key, "name": sim.RULERS[k][0], "ruler": sim.RULERS[k][1], "capital": sim.RULERS[k][2], "arrives": {"year": r.year}, "late": true, "at": sim.HOMELANDS[k], "cities": [], "age": age, "gold": 40 * age, "units": guard(sim, k)}
  if mine == null: return
  s.heirs = s.heirs.filter(func(h): return h.year != mine.year or h.key != mine.key)
- if mine.host:
+ if mine.has("id"): s.you = mine.id
+ elif mine.host:
   s.you = mine.host
   s.await = {"key": mine.key, "turn": turn_of(s, {"year": mine.year})}
  else: s.you = "late_" + mine.key
