@@ -30,10 +30,13 @@ Two jobs, in this order: a theme for every leader (below), then the scenarios (`
 | Late Middle | harmony 4: the seventh |
 | Early Modern | countermelody |
 | Industrial | extensions, brass, timpani |
-| Information | full orchestra |
-| Planetary | synth pad and synth bass |
-| Stellar | synth arpeggio, electronic drums |
-| Galactic | choir and synth lead over everything |
+| Information | full orchestra, over a synth pad, deep bass, quiet pulse and light electronic beat |
+| Planetary | arpeggios, growling bass, glass bells, risers and a full electronic kit beside the orchestra |
+| Stellar | synth lead, walls of saws and a half-human voice lead; the orchestra follows |
+| Galactic | choir, glass voices and electronics carry it; only the people's own solo and hand drums are still played by hand |
+
+Every age lets its instruments rest and trade places: `TURNS` in `src/anthem.gd` says which bars each part plays, and all play together only in
+the Triumph. `tools/texture.py` counts who is heard when. The electronic sounds are made in `tools/band.py` (`FUTURE` and `SPARKS`).
 
 ### Design
 
@@ -53,7 +56,7 @@ Two jobs, in this order: a theme for every leader (below), then the scenarios (`
 
 ### Where it stands
 
-Steps 1 and 2 are built: `tools/band.py` and `tools/band.gd` make `audio/band/` (77 instruments and a drum kit, 12 MB), `src/anthem.gd` writes
+Steps 1 and 2 are built: `tools/band.py` and `tools/band.gd` make `audio/band/` (86 instruments and a drum kit, 13 MB), `src/anthem.gd` writes
 and plays the themes, `src/anthem_book.gd` holds one row for each leader (Cleopatra so far), and `score()` in `src/main.gd` uses a theme where
 the book has one and the older music where it has not. To hear a theme: `godot --headless --script tools/impulse.gd` once, then
 `tools/listen.gd -- <leader>`, `tools/listen.py <leader>` and `tools/reel.py <leader> <folder>`. `tools/clashes.py` finds notes that grate.

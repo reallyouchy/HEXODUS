@@ -46,6 +46,51 @@ KIT = {
  'e_kick': ([(25, 36, 1)], 1, .9, 1), 'e_snare': ([(25, 38, .8), (24, 38, .5)], 1, .5, -5), 'e_hat': ([(25, 42, 1)], 1, .2, -8), 'e_open': ([(25, 46, 1)], 1, .6, -9), 'e_clap': ([(25, 39, 1)], 1, .5, -4), 'e_tom': ([(25, 45, 1)], .8, 1, -4),
 }
 
+# Instruments of the future, made here from nothing: name: [lowest, highest, step, held or not, seconds]
+FUTURE = {'supersaw': [43, 91, 6, H, 4.5], 'neon': [48, 96, 6, H, 4], 'sub': [24, 48, 6, H, 3], 'reese': [26, 56, 6, H, 4.5], 'acid': [30, 72, 6, D, .7], 'pulse': [48, 102, 6, D, .5], 'fm_bell': [55, 103, 6, D, 2.8], 'shimmer': [43, 85, 6, H, 6], 'vowel': [43, 79, 6, H, 5]}
+def saws(f, n, voices, spread, shape, seed=1):
+    """Saw waves a little out of tune with each other. shape(hz, t) is how much of each overtone is let through as time goes by."""
+    t = np.arange(n) / SR; rng = np.random.default_rng(seed); x = np.zeros(n)
+    for v in range(voices):
+        g = f * 2 ** (spread * (0 if voices == 1 else (v / (voices - 1) * 2 - 1)) / 1200); k = 1
+        while k * g < 13000: x += np.sin(2 * np.pi * k * g * t + rng.uniform(0, 6.283)) / k * shape(k * g, t); k += 1
+    return x
+def gate(fc, peak=0.0): return lambda hz, t: 1 / np.sqrt(1 + (hz / fc(t)) ** 6) + peak * np.exp(-(np.log2(hz / fc(t)) * 3) ** 2)
+def future(name, m, sec):
+    f = 440 * 2 ** ((m - 69) / 12); n = int(sec * SR); t = np.arange(n) / SR; swell = np.minimum(1, t / .02)
+    if name == 'supersaw': return saws(f, n, 7, 14, gate(lambda t: 5200 + 1200 * np.sin(1.4 * t)), m) * swell
+    if name == 'neon': return (saws(f, n, 2, 7, gate(lambda t: 2600 + 3200 * np.exp(-t * 5), .5), m) + .35 * np.sin(np.pi * f * t)) * swell
+    if name == 'sub': return np.tanh(1.6 * np.sin(2 * np.pi * f * t) + .25 * np.sin(4 * np.pi * f * t)) * np.minimum(1, t / .008)
+    if name == 'reese': return np.tanh(saws(f, n, 3, 22, gate(lambda t: 700 + 380 * np.sin(2.2 * t), .3), m) * .9) + .5 * np.sin(2 * np.pi * f * t)
+    if name == 'acid': return np.tanh(1.4 * saws(f, n, 1, 0, gate(lambda t: 180 + 3000 * np.exp(-t * 13), 1.3), m)) * np.exp(-t * 4.5) * np.minimum(1, t / .003)
+    if name == 'pulse': return saws(f, n, 3, 9, gate(lambda t: 500 + 6500 * np.exp(-t * 15), .6), m) * np.exp(-t * 8) * np.minimum(1, t / .002)
+    if name == 'fm_bell': return np.sin(2 * np.pi * f * t + 2.6 * np.exp(-t * 3.2) * np.sin(2 * np.pi * f * 3.5 * t)) * np.exp(-t * 2) + .4 * np.sin(4 * np.pi * f * t + 1.2 * np.exp(-t * 6) * np.sin(2 * np.pi * f * 7 * t)) * np.exp(-t * 3)
+    if name == 'shimmer':
+        x = np.zeros(n); rng = np.random.default_rng(m)
+        for k, a in ((1, 1), (2, .7), (3, .3), (4, .4), (6, .16), (8, .14)):
+            for v in (-5, 0, 6): x += a * np.sin(2 * np.pi * f * k * 2 ** (v / 1200) * t + rng.uniform(0, 6.283)) * (.6 + .4 * np.sin(rng.uniform(.6, 2.2) * t + rng.uniform(0, 6.283))) * (f * k < 12000)
+        return x * np.minimum(1, t / .25)
+    # A voice of glass and wire, whose vowel drifts from ah to oh to ee and back.
+    w = lambda t: .5 + .5 * np.sin(1.3 * t - 1.5); form = lambda hz, t: np.exp(-((hz - (750 - 430 * w(t))) / 130) ** 2) + .7 * np.exp(-((hz - (1150 + 1000 * w(t))) / 200) ** 2) + .35 * np.exp(-((hz - 2900) / 320) ** 2) + .05
+    return saws(f, n, 3, 8, form, m) * np.minimum(1, t / .09)
+def spark(name):
+    """The drums and noises of the future: [sound, loudness in dB]."""
+    rng = np.random.default_rng(7); T = lambda s: np.arange(int(s * SR)) / SR; tone = lambda f: np.sin(2 * np.pi * np.cumsum(f) / SR)
+    def hiss(n, lo, hi):
+        f = np.fft.rfft(rng.standard_normal(n)); hz = np.fft.rfftfreq(n, 1 / SR); return np.fft.irfft(f * np.exp(-(lo / (hz + 1)) ** 4) / (1 + (hz / hi) ** 6), n)
+    if name == 'f_kick': t = T(.7); return np.tanh(1.8 * tone(46 + 190 * np.exp(-t * 32)) * np.exp(-t * 5.5)) + .3 * hiss(len(t), 2500, 9000) * np.exp(-t * 200), 2
+    if name == 'f_snare': t = T(.6); return hiss(len(t), 900, 11000) * (np.exp(-t * 14) + .5 * (t < .16)) + .9 * tone(185 + 90 * np.exp(-t * 40)) * np.exp(-t * 18), -3
+    if name == 'f_hat': t = T(.12); return hiss(len(t), 7000, 15000) * np.exp(-t * 55), -10
+    if name == 'f_open': t = T(.45); return hiss(len(t), 6000, 15000) * np.exp(-t * 9), -11
+    if name == 'f_tom': t = T(.8); return np.tanh(1.5 * tone(70 + 170 * np.exp(-t * 9)) * np.exp(-t * 4.5)), -1
+    if name == 'glitch': t = T(.3); return np.sign(tone(900 + 700 * np.sign(np.sin(2 * np.pi * 31 * t)))) * (np.sin(2 * np.pi * 17 * t) > .2) * np.exp(-t * 9) + .4 * hiss(len(t), 3000, 12000) * (np.sin(2 * np.pi * 43 * t) > .5), -13
+    if name == 'zap': t = T(.7); return tone(160 + 3800 * np.exp(-t * 11)) * np.exp(-t * 5), -11
+    if name == 'impact': t = T(4); return np.tanh(1.6 * tone(34 + 60 * np.exp(-t * 5)) * np.exp(-t * 1.3)) + .35 * hiss(len(t), 60, 900) * np.exp(-t * 2.2), 0
+    t = T(4.2); g = (t / 4.2) ** 2.4; b = np.arange(len(t)); x = np.zeros(len(t))
+    for i in range(12): x += hiss(len(t), 300 * 1.38 ** i, 420 * 1.38 ** i) * np.exp(-((t / 4.2 * 12 - i) / 1.4) ** 2)
+    return (x + .12 * tone(120 + 900 * (t / 4.2) ** 3)) * g * np.minimum(1, (4.2 - t) / .05), -6
+SPARKS = ['f_kick', 'f_snare', 'f_hat', 'f_open', 'f_tom', 'glitch', 'zap', 'impact', 'riser']
+
 def vlq(n):
     out = [n & 127]
     while n > 127: n >>= 7; out.insert(0, n & 127 | 128)
@@ -89,9 +134,9 @@ def ogg(path, x, q=1):
     raw = (np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', str(q), path], input=raw, check=True)
 def make(name):
-    layers, lo, hi, step, held, sec = BAND[name]; notes = list(range(lo, hi + 1, step)); os.makedirs(f'{OUT}/{name}', exist_ok=True); rs = []
+    layers, lo, hi, step, held, sec = BAND[name] if name in BAND else [None] + FUTURE[name]; notes = list(range(lo, hi + 1, step)); os.makedirs(f'{OUT}/{name}', exist_ok=True); rs = []
     for f in os.listdir(f'{OUT}/{name}'): os.remove(f'{OUT}/{name}/{f}')
-    takes = play(name, notes, sec + .4 if held else sec, .3, [(i, b, p, g, st) for i, (b, p, g, st) in enumerate(layers)])
+    takes = play(name, notes, sec + .4 if held else sec, .3, [(i, b, p, g, st) for i, (b, p, g, st) in enumerate(layers)]) if layers else [future(name, m, sec + (.4 if held else 0)) for m in notes]
     for m, x in zip(notes, takes):
         x = trim(x)
         if x is None: print('silent', name, m); continue
@@ -103,6 +148,8 @@ def make(name):
         ogg(f'{OUT}/{name}/{m}_{start:.5f}.ogg', x)
     return f'{name}: {len(takes)} notes' + (f', loops match {min(rs):.2f} to {max(rs):.2f}' if rs else '')
 def hit(name):
+    if name in SPARKS:
+        x, db = spark(name); x[-400:] *= np.linspace(1, 0, 400); return keep(name, x, db)
     parts, rate, sec, db = KIT[name]; x = np.zeros(int(sec * SR * rate * 1.05) + SR)
     for i, (kit, note, gain) in enumerate(parts):
         ch, bank, prog = (9, 0, kit) if kit >= 0 else (0, 0, -kit) if kit > -1000 else (0, 8, -kit - 1040)
@@ -111,7 +158,9 @@ def hit(name):
     if x is None: return 'silent ' + name
     n = min(int(sec * SR), int(len(x) / rate) - 2); x = np.interp(np.arange(n) * rate, np.arange(len(x)), x)
     f = int(min(.6, sec * .4) * SR); x[-f:] *= np.linspace(1, 0, f) ** 2; x[:8] *= np.linspace(0, 1, 8)
-    x *= .16 / loud(np.pad(x, (0, SR // 2))); top = np.abs(x).max(); x = x if top < .95 else x * .95 / top
+    return keep(name, x, db)
+def keep(name, x, db):
+    x = x * .16 / loud(np.pad(x, (0, SR // 2))); top = np.abs(x).max(); x = x if top < .95 else x * .95 / top
     os.makedirs(f'{OUT}/kit', exist_ok=True)
     for f in os.listdir(f'{OUT}/kit'):
         if f.rsplit('_', 1)[0] == name: os.remove(f'{OUT}/kit/{f}')
@@ -121,5 +170,5 @@ def hit(name):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); want = sys.argv[1:]
     with ThreadPoolExecutor(4) as ex:
-        for r in list(ex.map(make, [n for n in BAND if not want or n in want])) + list(ex.map(hit, [n for n in KIT if not want or 'kit' in want])):
+        for r in list(ex.map(make, [n for n in [*BAND, *FUTURE] if not want or n in want])) + list(ex.map(hit, [n for n in [*KIT, *SPARKS] if not want or 'kit' in want])):
             if r: print(r)

@@ -13,7 +13,7 @@ enum {STONE, MESO, NEO, COPPER, BRONZE, IRON, EARLY, HIGH, LATE, MODERN, INDUSTR
 const LINES = [
  [["a", 0, 2, 0, 1, "solo"], ["a", 0, 2, 2, 1, "echo"], ["a", 2, 4, 4, 1, "solo"], ["a", 2, 4, 6, 1, "echo"]],
  [["a", 0, 8, 0, 1, "solo"]], [["b", 0, 8, 0, 1, "second"]], [["a", 0, 4, 0, 1, "march"], ["b", 0, 4, 4, 1, "march"]], [["a", 0, 4, 0, 2, "still"]],
- [["a", 0, 2, 0, 1, "dance"], ["b", 0, 2, 2, 1, "dance"], ["a", 4, 8, 4, 1, "dance"]], [["a", 0, 8, 0, 1, "all"]], [["b", 4, 8, 0, 1, "solo"], ["a", 6, 8, 4, 1, "echo"], ["a", 7, 8, 6, 1, "echo"]]
+ [["a", 0, 2, 0, 1, "dance"], ["b", 0, 2, 2, 1, "dance"], ["a", 4, 8, 4, 1, "dance"]], [["a", 0, 8, 0, 1, "all"]], [["b", 4, 8, 0, 1, "solo"], ["a", 4, 8, 4, 1, "echo"]]
 ]
 ## The keys of the cycle for dark, minor and major modes: section: [[bar, half steps from home, mode or "" for its own]].
 const KEYS = {
@@ -21,8 +21,19 @@ const KEYS = {
  "minor": {JOURNEY: [[0, 3, "major"], [4, 5, ""]], STILL: [[0, -4, "lydian"]], DANCE: [[0, -2, ""]]},
  "major": {JOURNEY: [[0, -3, "minor"], [4, 5, ""]], STILL: [[0, -4, "lydian"]], DANCE: [[0, -2, ""]]}
 }
+## A theme breathes: which bars of a section each part plays in, from the second age on. Full forces are kept for the triumph.
+const TURNS = {
+ "bass": {THEME: "00111111", STILL: "11001111", DANCE: "00111111", RETURN: "11111100"}, "drums": {ANSWER: "00111111", RETURN: "11110000", DAWN: "00001111"},
+ "pads": {DAWN: "00111111", THEME: "00001111", ANSWER: "11110011", JOURNEY: "00111111", STILL: "11110011", DANCE: "00001111", RETURN: "11111100"},
+ "broken": {DAWN: "11001111", THEME: "00111100", ANSWER: "11001100", JOURNEY: "11110000", STILL: "00111100", DANCE: "00110011", TRIUMPH: "00001111", RETURN: "00001111"},
+ "counter": {THEME: "00001111", ANSWER: "00110011", JOURNEY: "00110011", STILL: "00001111", RETURN: "11110000"},
+ "pad": {THEME: "11110000", ANSWER: "00001100", JOURNEY: "11000011", RETURN: "00111111"}, "wall": {JOURNEY: "00001111", DANCE: "00001111"}, "deep": {THEME: "00001111", ANSWER: "00111111", DANCE: "00111111"},
+ "growl": {JOURNEY: "11110011", DANCE: "00111101"}, "arp": {DAWN: "00001111", THEME: "00110011", ANSWER: "00110011", JOURNEY: "00001111", STILL: "00001100", DANCE: "11001100", TRIUMPH: "11110011", RETURN: "11001100"},
+ "glass": {DAWN: "11110000", THEME: "11000011", STILL: "00110011", RETURN: "00110011"}, "vowel": {DAWN: "00111100", THEME: "00001111", ANSWER: "11000000", STILL: "00110011", RETURN: "00001111"}, "choir": {DAWN: "00000011", RETURN: "11110000"},
+ "kit": {THEME: "00001111", ANSWER: "00001111", DANCE: "11111101"}
+}
 ## How loud each section begins and ends.
-const SWELL = [[-5, -3], [-3, -1], [-1, 0.5], [-3, 1], [-5, -3], [-2, 0], [0.5, 1.5], [-2, -5]]
+const SWELL = [[-5, -3], [-3, -1], [-1, 0.5], [-3, 0.5], [-4, -3], [-2, 0], [0.5, 1.5], [-1, -4]]
 const RHYTHMS = {
  "nile": {
   "soft": {"dum": "x.......x.......", "tek": "......o.....o..."},
@@ -30,20 +41,29 @@ const RHYTHMS = {
   "full": {"dum": "x.....x.x.......", "tek": "..x.........x...", "ka": "....,,...,,...,,", "riq": "x.,,o.,,x.,,o.,,", "zill": "....x.......x..."},
   "big": {"taiko": "x.......x.....,.", "tom": "......o.....o..."}}
 }
-const ELECTRIC = {"e_kick": "x.......x..x....", "e_clap": "....x.......x...", "e_hat": "o.,.o.,.o.,.o.,,", "e_open": "......,.......,."}
+## Electronic drums, by age: a pulse under the orchestra, a full kit beside it, then one that takes its place.
+const ELECTRIC = {
+ JOURNEY: [{"f_kick": "o.......o.......", "f_hat": "..,...,...,...,."}, {"f_kick": "x.....x...x.....", "f_snare": "....x.......x...", "f_hat": "o.,.o.,.o.,.o.,,"}, {"f_kick": "x.....x...x..o..", "f_snare": "....x.......x..,", "f_hat": "o,,,o,,,o,,,o,,,", "f_open": "......o.......o.", "glitch": "...........,...."}],
+ DANCE: [{"f_kick": "o...o...o...o...", "f_hat": "..o...o...o...o."}, {"f_kick": "x...x...x...x...", "e_clap": "....x.......x...", "f_hat": "..o...o...o...o."}, {"f_kick": "x...x...x...x..o", "e_clap": "....x.......x...", "f_snare": "....o.......o...", "f_hat": ",,o,,,o,,,o,,,o,", "f_open": "..x...x...x...x.", "glitch": ".......,......,."}],
+ TRIUMPH: [{"f_kick": "o.......o.......", "f_hat": "o...o...o...o..."}, {"f_kick": "x.....x.x.....x.", "f_snare": "....x.......x...", "f_hat": "o.o.o.o.o.o.o.o."}, {"f_kick": "x.....x...x...o.", "f_snare": "........x.......", "f_hat": "o,o,o,o,o,o,o,o,", "f_open": "....o.......o...", "f_tom": "............,.oo"}],
+ ANSWER: [{}, {"f_kick": "o.......o.......", "f_hat": "..,...,...,...,."}, {"f_kick": "x.....o.x.......", "f_snare": "............o...", "f_hat": "o.,.o.,.o.,.o.,."}],
+ THEME: [{}, {}, {"f_kick": "o.......o.......", "f_hat": "..,...,...,...,."}]}
+## What is played by electricity. From the Planetary age the older instruments give way to it, except where they carry the tune.
+const WIRED = ["supersaw", "neon", "sub", "reese", "acid", "pulse", "fm_bell", "shimmer", "vowel", "synth_pad", "synth_glass", "synth_bass", "synth_pluck", "synth_lead", "synth_voice", "choir", "f_kick", "f_snare", "f_hat", "f_open", "f_tom", "glitch", "zap", "impact", "riser", "e_clap"]
+const YIELD = [0.0, -1.0, -5.0, -8.0]
 ## Where each instrument sits, from the far left to the far right.
 const SEATS = {
  "violins": 0, "violins2": 1, "violas": 3, "celli": 3, "basses": 4, "violin": 1, "viola": 3, "cello": 3, "contrabass": 3, "fiddle": 1, "erhu": 1, "morin": 3, "harp": 0, "lyre": 1, "oud": 3, "guitar": 3, "flute": 1, "piccolo": 1, "oboe": 3, "duduk": 3, "english_horn": 3, "clarinet": 1, "bassoon": 3,
  "horn": 1, "trumpet": 3, "trombone": 4, "tuba": 4, "brass": 3, "celesta": 0, "glockenspiel": 0, "xylophone": 4, "marimba": 4, "synth_glass": 4, "synth_pluck": 0, "pizzicato": 3, "spiccato": 1, "tremolo": 1, "harpsichord": 1,
- "tek": 3, "ka": 1, "riq": 4, "zill": 0, "tom": 1, "e_hat": 3, "e_open": 1, "crash": 1, "triangle": 4, "snare": 1
+ "pulse": 0, "acid": 3, "fm_bell": 4, "shimmer": 1, "vowel": 3, "f_hat": 3, "f_open": 1, "glitch": 4, "zap": 0, "tek": 3, "ka": 1, "riq": 4, "zill": 0, "tom": 1, "e_hat": 3, "e_open": 1, "crash": 1, "triangle": 4, "snare": 1
 }
 ## The lowest and highest notes recorded of each instrument (tools/band.py).
-const REACH = {"ney": [57, 88], "flute": [60, 94], "recorder": [60, 91], "shakuhachi": [55, 88], "panflute": [57, 88], "ocarina": [60, 88], "whistle": [67, 96], "piccolo": [74, 103], "oboe": [58, 88], "english_horn": [52, 80], "duduk": [50, 81], "shawm": [55, 86], "clarinet": [50, 88], "bassoon": [34, 70], "bagpipe": [50, 81], "reedpipe": [43, 79], "didgeridoo": [26, 45], "conch": [41, 67], "trumpet": [54, 86], "horn": [38, 77], "trombone": [36, 70], "tuba": [26, 55], "brass": [40, 82], "violin": [55, 96], "viola": [48, 81], "cello": [36, 72], "contrabass": [28, 55], "fiddle": [48, 88], "erhu": [55, 88], "morin": [40, 76], "violins": [55, 96], "violins2": [55, 91], "violas": [48, 81], "celli": [36, 70], "basses": [24, 55], "spiccato": [36, 91], "tremolo": [40, 91], "pizzicato": [31, 91], "harp": [28, 98], "lyre": [40, 86], "oud": [38, 79], "guitar": [40, 84], "mandolin": [50, 90], "sitar": [43, 82], "koto": [43, 88], "guzheng": [40, 91], "shamisen": [45, 84], "pipa": [45, 88], "dulcimer": [45, 93], "harpsichord": [36, 88], "piano": [28, 100], "kalimba": [50, 91], "marimba": [38, 88], "xylophone": [60, 98], "celesta": [60, 103], "glockenspiel": [72, 105], "gamelan": [45, 91], "bell": [53, 79], "gongs": [36, 60], "steel_guitar": [40, 84], "hawaiian": [45, 84], "banjo": [48, 86], "upright": [26, 55], "timpani": [36, 57], "organ": [31, 91], "harmonium": [40, 84], "accordion": [48, 88], "choir": [41, 84], "oohs": [45, 84], "voice": [52, 84], "throat": [31, 50], "synth_pad": [36, 84], "synth_glass": [48, 90], "synth_bass": [24, 55], "synth_pluck": [48, 96], "synth_lead": [52, 91], "synth_voice": [48, 84]}
+const REACH = {"ney": [57, 88], "flute": [60, 94], "recorder": [60, 91], "shakuhachi": [55, 88], "panflute": [57, 88], "ocarina": [60, 88], "whistle": [67, 96], "piccolo": [74, 103], "oboe": [58, 88], "english_horn": [52, 80], "duduk": [50, 81], "shawm": [55, 86], "clarinet": [50, 88], "bassoon": [34, 70], "bagpipe": [50, 81], "reedpipe": [43, 79], "didgeridoo": [26, 45], "conch": [41, 67], "trumpet": [54, 86], "horn": [38, 77], "trombone": [36, 70], "tuba": [26, 55], "brass": [40, 82], "violin": [55, 96], "viola": [48, 81], "cello": [36, 72], "contrabass": [28, 55], "fiddle": [48, 88], "erhu": [55, 88], "morin": [40, 76], "violins": [55, 96], "violins2": [55, 91], "violas": [48, 81], "celli": [36, 70], "basses": [24, 55], "spiccato": [36, 91], "tremolo": [40, 91], "pizzicato": [31, 91], "harp": [28, 98], "lyre": [40, 86], "oud": [38, 79], "guitar": [40, 84], "mandolin": [50, 90], "sitar": [43, 82], "koto": [43, 88], "guzheng": [40, 91], "shamisen": [45, 84], "pipa": [45, 88], "dulcimer": [45, 93], "harpsichord": [36, 88], "piano": [28, 100], "kalimba": [50, 91], "marimba": [38, 88], "xylophone": [60, 98], "celesta": [60, 103], "glockenspiel": [72, 105], "gamelan": [45, 91], "bell": [53, 79], "gongs": [36, 60], "steel_guitar": [40, 84], "hawaiian": [45, 84], "banjo": [48, 86], "upright": [26, 55], "timpani": [36, 57], "organ": [31, 91], "harmonium": [40, 84], "accordion": [48, 88], "choir": [41, 84], "oohs": [45, 84], "voice": [52, 84], "throat": [31, 50], "synth_pad": [36, 84], "synth_glass": [48, 90], "synth_bass": [24, 55], "synth_pluck": [48, 96], "synth_lead": [52, 91], "synth_voice": [48, 84], "supersaw": [43, 91], "neon": [48, 96], "sub": [24, 48], "reese": [26, 56], "acid": [30, 72], "pulse": [48, 102], "fm_bell": [55, 103], "shimmer": [43, 85], "vowel": [43, 79]}
 ## How far each seat is to the side. The panner folds the far side into the near one, so the outer seats play a little softer to stay as loud.
 const PANS = [-0.43, -0.18, 0.0, 0.18, 0.43]
 const EASE = [-3.1, -1.4, 0.0, -1.4, -3.1]
 ## Seconds a note takes to fall silent once it is let go.
-const TAILS = {"violins": 0.5, "violins2": 0.5, "violas": 0.5, "celli": 0.5, "basses": 0.4, "choir": 0.8, "oohs": 0.8, "synth_pad": 1.4, "synth_glass": 1.4, "harp": 0.6, "lyre": 0.6, "bell": 2.0, "gongs": 2.0, "tremolo": 0.5, "reedpipe": 0.4, "synth_lead": 0.35, "synth_voice": 0.7}
+const TAILS = {"violins": 0.5, "violins2": 0.5, "violas": 0.5, "celli": 0.5, "basses": 0.4, "choir": 0.8, "oohs": 0.8, "synth_pad": 1.4, "synth_glass": 1.4, "harp": 0.6, "lyre": 0.6, "bell": 2.0, "gongs": 2.0, "tremolo": 0.5, "reedpipe": 0.4, "synth_lead": 0.35, "synth_voice": 0.7, "shimmer": 1.6, "supersaw": 0.3, "vowel": 0.7, "neon": 0.25, "sub": 0.12, "reese": 0.15}
 
 
 ## The hall the band plays in: a bus with reverberation, and one for each seat that leads into it.
@@ -164,6 +184,12 @@ func turn_to(fresh):
  if fresh[0] != playing[0]:
   places[playing[0]] = place
   for v in ringing: v[3] = minf(v[3], clock - v[2])
+ else:
+  # A new age: what sounds now melts away while the long notes of the new writing come in under it.
+  for v in ringing:
+   if v[3] > clock - v[2] + 0.4:
+    v[3] = clock - v[2]
+    v[4] = 2.0
  var song = compose(fresh[0], fresh[1]) if fresh[0] else {"notes": [], "length": 1.0, "section": 0.0}
  for n in song.notes: if not packs.has(n[2]) and not (packs.has("kit") and packs.kit.has(n[2])):
   var who = n[2] if ResourceLoader.exists("res://audio/band/%s.res" % n[2]) else "kit"
@@ -176,6 +202,14 @@ func turn_to(fresh):
  if cursor == notes.size():
   cursor = 0
   place -= length
+ if fresh[0] == playing[0]:
+  for n in notes:
+   var left = n[0] + n[1] - place
+   if n[0] < place and left > 0.7:
+    var late = n.duplicate()
+    late[1] = left
+    late[6] = minf(1.5, left)
+    strike(late)
  playing = fresh
 
 func strike(n):
@@ -211,6 +245,8 @@ func ring(v):
 
 var row = {}
 var age = 0
+var leading = false
+var part = ""
 var beat = 0.7
 var bar = 4.0
 var out = []
@@ -232,15 +268,25 @@ func compose(key, in_age):
  for s in 8: chords.append(harmony(s, melodies[s]))
  for s in 8:
   dice.seed = hash(key) + s * 977
+  leading = true
   sing(s, melodies[s])
+  leading = false
+  part = "bass"
   if age >= MESO: bass(s)
+  part = "drums"
   if age >= NEO: drums(s)
+  part = "pads"
   if age >= COPPER: pads(s)
+  part = "broken"
   if age >= HIGH: broken(s)
+  part = "counter"
   if age >= MODERN: counter(s, melodies[s])
+  part = "brass"
   if age >= INDUSTRY: brass(s)
+  part = "colour"
   if age >= INFO: colour(s)
-  if age >= PLANET: machines(s)
+  part = ""
+  if age >= INFO: machines(s)
  var whole = 64.0 * bar * beat
  for n in out: n[0] = fposmod(n[0], whole)
  out.sort_custom(func(x, y): return x[0] < y[0])
@@ -356,10 +402,20 @@ func seventh(c, s):
  return c[1][0] + up if up == 10 or (s == STILL and up == 11 and c[1][1] - c[1][0] == 4) else -1
 func ninth(c): return c[1][0] + 14 if pitch(c[2], c[0] + 8) - c[1][0] == 14 and c[1][1] - c[1][0] == 4 else -1
 
+## Whether the part now being written rests in this bar. In every other age the harp and the arpeggio change places.
+func resting(s, b):
+ if age < MESO: return false
+ var who = part
+ if age >= INFO and age % 2 == 0: who = {"broken": "arp", "arp": "broken"}.get(part, part)
+ var turn = TURNS.get(who, {}).get(s, "")
+ return turn != "" and turn[clampi(int(b + 0.001), 0, 7)] == "0"
+
 ## Put a note down. at and long in beats from the start of the section.
 func put(s, at, long, who, note, db, slide = 0.0, rise = 0.0):
+ if not leading and resting(s, at / bar): return
  var t = clampf(at / (8.0 * bar), 0.0, 1.0)
  db += lerpf(SWELL[s][0], SWELL[s][1], t)
+ if age > INFO and not leading and not (who in WIRED): db += YIELD[age - INFO]
  var sway = dice.randfn(0.0, 0.006) if at > 0.01 else 0.0
  out.append([(s * 8.0 * bar + at) * beat + clampf(sway, -0.012, 0.012), long * beat, who, float(note), db, slide, rise, TAILS.get(who, 0.16)])
 
@@ -378,38 +434,49 @@ func voices(who, s):
  match who:
   "solo":
    if s == RETURN: return [[solo, 12, 0, 0, 8]] + ([["celli", -12, -6, 0, 8]] if age >= INDUSTRY else [])
-   if s == DAWN: return [[solo, 12, 0, 0, 8]] + ([["celesta", 24, -13, 4, 8]] if age >= INFO else [])
+   if s == DAWN: return [[solo, 12, 0, 0, 8]] + ([["fm_bell", 24, -13, 0 if age > INFO else 4, 8]] if age >= INFO else [])
+   if age >= GALAXY: return [[solo, 12, 1, 0, 4], ["neon", 12, 0, 4, 8], [solo, 12, -5, 4, 8], ["fm_bell", 24, -13, 0, 8]]
+   if age >= STAR: return [[solo, 12, 1, 0, 8], ["neon", 0, -5, 4, 8], ["fm_bell", 24, -14, 4, 8]]
    if age >= INFO: return [[solo, 12, 1, 0, 8], ["oboe", 12, -9, 4, 8], ["violins", 12, -6, 4, 8]]
    if age >= MODERN: return [[solo, 12, 0, 0, 8], ["violin", 12, -7, 4, 8]]
    return [[solo, 12, 0, 0, 8]]
   "echo":
-   if age >= GALAXY: return [["voice", 0, -4, 0, 8], [two, 0, -8, 0, 8]]
+   if age >= GALAXY: return [["vowel", 0, -2, 0, 8], ["neon", 0, -10, 0, 8]]
+   if age >= STAR: return [["neon", 0, -5, 0, 4], [two, 0, -4, 4, 8]]
    if age >= INFO: return [["horn", 0, -5, 0, 4], [two, 0, -4, 4, 8]]
    return [[two if age >= COPPER else solo, 0, -4, 0, 8]]
   "second":
    if age < COPPER: return [[solo, 12 if age % 2 == 0 else 0, 0, 0, 8]]
+   if age >= GALAXY: return [["vowel", 0, 0, 0, 4], [two, 0, -4, 0, 4], ["supersaw", 0, -1, 4, 8], ["neon", 12, -3, 4, 8]]
+   if age >= STAR: return [[two, 0, 1, 0, 4], ["fm_bell", 24, -11, 0, 4], ["neon", 0, 0, 4, 8], ["violins", 12, -3, 4, 8]]
    if age >= INFO: return [[two, 0, 1, 0, 4], ["clarinet", 12, -8, 0, 4], ["violins", 12, -2, 4, 8], [two, 0, -4, 4, 8], ["flute", 24, -12, 4, 8]]
    if age >= INDUSTRY: return [[two, 0, 0, 0, 8], ["violins", 12, -4, 4, 8]]
    return [[two, 0, 0, 0, 8], [solo, 12, -4, 4, 8]]
   "march":
-   if age >= INFO: return [["celli", -12, 1, 0, 4], ["horn", 0, -1, 0, 4], ["violins", 12, 0, 4, 8], ["violins2", 0, -3, 4, 8], [solo, 12, -3, 4, 8]] + ([["synth_lead", 0, -8, 0, 8]] if age >= GALAXY else [])
+   if age >= GALAXY: return [["neon", 0, 1, 0, 8], ["supersaw", 12, -3, 4, 8], [solo, 12, -4, 4, 8]]
+   if age >= STAR: return [["neon", 0, 1, 0, 8], ["celli", -12, -1, 0, 4], ["violins", 12, -2, 4, 8], [solo, 12, -3, 4, 8]]
+   if age >= INFO: return [["celli", -12, 1, 0, 4], ["horn", 0, -1, 0, 4], ["violins", 12, 0, 4, 8], ["violins2", 0, -3, 4, 8], [solo, 12, -3, 4, 8]] + ([["neon", 0, -5, 0, 8]] if age >= PLANET else [])
    if age >= INDUSTRY: return [["celli", -12, 1, 0, 4], ["horn", 0, -3, 0, 4], ["violins", 12, 0, 4, 8], [solo, 12, -4, 4, 8]]
    if age >= EARLY: return [[row.bow, 0, 0, 0, 8], [solo, 12, -3, 4, 8]]
    if age >= COPPER: return [[solo, 12, 0, 0, 8], [two, 0, -5, 4, 8]]
    return [[solo, 0, 1, 0, 4], [solo, 12, 0, 4, 8]]
   "still":
-   if age >= GALAXY: return [["voice", 0, 1, 0, 8], ["synth_glass", 12, -10, 0, 8], [solo, 12, -8, 4, 8]]
-   if age >= PLANET: return [[solo, 0, 1, 0, 8], ["celesta", 24, -12, 0, 8]]
-   if age >= INDUSTRY: return [["english_horn", 0, 1, 0, 4], ["cello", 0, 0, 4, 8], ["celesta", 24, -14, 4, 8]]
+   if age >= GALAXY: return [["vowel", 0, 5, 0, 8], ["fm_bell", 24, -6, 0, 8], [solo, 12, -3, 4, 8]]
+   if age >= PLANET: return [[solo, 0, 1, 0, 8], ["fm_bell", 24, -10, 0, 8]] + ([["vowel", 0, -5, 4, 8]] if age >= STAR else [])
+   if age >= INDUSTRY: return [["english_horn", 0, 1, 0, 4], ["cello", 0, 0, 4, 8], ["fm_bell" if age >= INFO else "celesta", 24, -13, 4, 8]]
    if age >= EARLY: return [[two, 0, 1, 0, 8]]
    return [[solo, 0, 1, 0, 8]]
   "dance":
+   if age >= STAR: return [["neon", 0, 0, 0, 8], [row.pluck, 0, -1, 0, 8], ["pulse", 24, -7, 0, 8], [solo, 12, -2, 2, 8]] + ([["supersaw", 12, -5, 4, 8]] if age >= GALAXY else [])
+   if age >= PLANET: return [[row.pluck, 0, 0, 0, 8], ["pulse", 12, -3, 0, 8], [solo, 12, -2, 2, 8], ["violins", 12, -4, 4, 8]]
    if age >= INFO: return [[row.pluck, 0, 0, 0, 8], ["pizzicato", 12, -6, 0, 8], [solo, 12, -3, 2, 8], ["xylophone", 24, -14, 4, 8], ["violins", 12, -4, 4, 8]]
    if age >= HIGH: return [[row.pluck, 0, 0, 0, 8], [solo, 12, -2, 2, 8]] + ([["violin", 12, -5, 4, 8]] if age >= MODERN else [])
    if age >= COPPER: return [[row.old, 12, -2, 0, 8], [solo, 12, 0, 0, 8]]
    return [[solo, 12, 0, 0, 8]]
   "all":
-   if age >= INFO: return [["violins", 12, 3, 0, 8], ["violins2", 0, 1, 0, 8], ["trumpet", 0, -3, 0, 8], [solo, 12, -4, 0, 4], ["flute", 24, -9, 4, 8], ["violins", 24, -6, 4, 8], ["horn", 0, -5, 4, 8]] + ([["synth_lead", 12, -9, 0, 8], ["choir", 0, -6, 4, 8]] if age >= GALAXY else [])
+   if age >= GALAXY: return [["supersaw", 12, 1, 0, 8], ["neon", 0, -1, 0, 8], ["choir", 0, 0, 0, 8], ["violins", 12, -2, 4, 8], [solo, 12, -3, 0, 8]]
+   if age >= STAR: return [["supersaw", 12, 2, 0, 8], ["violins", 12, 1, 0, 8], ["neon", 0, 0, 0, 8], ["trumpet", 0, -5, 4, 8], [solo, 12, -4, 0, 8]]
+   if age >= INFO: return [["violins", 12, 3, 0, 8], ["violins2", 0, 1, 0, 8], ["trumpet", 0, -3, 0, 8], [solo, 12, -4, 0, 4], ["flute", 24, -9, 4, 8], ["violins", 24, -6, 4, 8], ["horn", 0, -5, 4, 8]] + ([["neon", 0, -4, 0, 8]] if age >= PLANET else [])
    if age >= INDUSTRY: return [["violins", 12, 3, 0, 8], ["trumpet", 0, -3, 4, 8], [solo, 12, -2, 0, 8], ["violins2", 0, -3, 0, 8]]
    if age >= EARLY: return [[solo, 12, 1, 0, 8], [two, 0, -1, 0, 8], [row.bow, 0, -4, 4, 8]] + ([["violins", 12, -3, 0, 8]] if age >= MODERN else [])
    if age >= COPPER: return [[solo, 12, 1, 0, 8], [two, 0, -3, 0, 8]]
@@ -533,7 +600,7 @@ func bass(s):
 func strokes(s, b, lanes, db):
  for who in lanes:
   var line = lanes[who]
-  for i in line.length():
+  for i in mini(line.length(), int(bar * 4.0)):
    var c = line[i]
    if c == ".": continue
    hit(s, b * bar + i * 0.25, who, db + {"x": 0.0, "o": -4.0, ",": -9.0}[c] + dice.randf_range(-0.8, 0.8))
@@ -547,9 +614,8 @@ func drums(s):
    if b % 2 == 0: hit(s, b * bar, beatings.soft.keys()[0], -8)
    continue
   if s == THEME and b < 2 and age >= NEO: continue
-  if s == RETURN and b >= 4: continue
   strokes(s, b, beatings[level], -8.0)
-  if age >= IRON and s in [JOURNEY, DANCE, TRIUMPH]: strokes(s, b, beatings.big, -8.0 if s != DANCE else -10.0)
+  if age >= IRON and age < GALAXY and s in [JOURNEY, DANCE, TRIUMPH]: strokes(s, b, beatings.big, -8.0 if s != DANCE else -10.0)
   if b % 4 == 3 and s in [ANSWER, JOURNEY, DANCE, TRIUMPH]:
    var fill = beatings.mid.keys()[1]
    for i in 4: hit(s, b * bar + bar - 1.0 + i * 0.25, fill, -10.0 + i * 1.6)
@@ -567,7 +633,7 @@ func drums(s):
   if s == TRIUMPH: for b in [0, 4]: hit(s, b * bar, "crash", -6 if b == 0 else -9)
   if s in [DANCE, ANSWER]: hit(s, 8.0 * bar - 2.9, "swell", -11)
   if s == JOURNEY: hit(s, 0, "gong", -13)
- if age >= INFO and s in [JOURNEY, TRIUMPH]:
+ if age >= INFO and age < STAR and s in [JOURNEY, TRIUMPH]:
   for b in 8:
    hit(s, b * bar, "bass_drum", -6)
    strokes(s, b, {"snare": ",..,..,.,..,..o."} if b % 4 != 3 else {"snare": ",..,..,.o,o,oooo"}, -10.0)
@@ -595,6 +661,9 @@ func pads(s):
  if s == DAWN and age < MODERN: return
  for i in list.size():
   var c = list[i]
+  if resting(s, i * span / bar):
+   open = [[], [], [], [], []]
+   continue
   var tones = [c[1][0], c[1][2], c[1][1], seventh(c, s), ninth(c)]
   for v in many:
    if tones[v] < 0:
@@ -618,7 +687,7 @@ func pads(s):
     out[-1].append(i)
     open[v].append(out[-1])
  # In the march and the triumph the strings beat the chord in eighths beneath the held notes.
- if age >= INDUSTRY and s in [JOURNEY, TRIUMPH, DANCE]:
+ if age >= INDUSTRY and age < STAR and s in [JOURNEY, TRIUMPH, DANCE]:
   for i in list.size():
    for q in int(span * 2.0):
     if s == DANCE and q % 2 == 0: continue
@@ -636,6 +705,7 @@ func bench(s, note, v):
 
 ## Broken chords on a plucked instrument: rolled, rippling or driving.
 func broken(s):
+ if age >= GALAXY and s in [THEME, JOURNEY, TRIUMPH]: return
  var span = bar / slots()
  var list = chords[s]
  var who = row.pluck if age < INDUSTRY or s in [ANSWER, JOURNEY] else row.harp
@@ -672,7 +742,6 @@ func counter(s, tune):
  var before = 0
  for i in list.size():
   if s == THEME and i < slots() * 4: continue
-  if s == RETURN and i >= slots() * 6: continue
   var at = i * span
   var above = tune.filter(func(n): return n[0] <= at + 0.01 and n[0] + n[1] > at + 0.01)
   var top = above[0][2] if above.size() else before
@@ -726,30 +795,72 @@ func colour(s):
   # The harp sweeps up into the next section.
   var tri = chords[s + 1][0][1]
   for i in 12: put(s, 8.0 * bar - 1.2 + i * 0.1, 0.5, row.harp, within(tri[0], 45, 56) + tri[i % 3] - tri[0] + 12 * floori(i / 3.0), -14 + i * 0.5)
- if s in [ANSWER, TRIUMPH]:
+ if s in [ANSWER, TRIUMPH] and age < STAR:
   for b in [3, 7]:
    var k = key_at(s, b)
    for i in 8: put(s, b * bar + bar - 2.0 + i * 0.25, 0.24, "piccolo" if s == TRIUMPH else "flute", pitch(k, 7 + i) + (12 if s == TRIUMPH else 0), -14 + i * 0.4)
  if s == TRIUMPH: for b in [0, 4]: put(s, b * bar, 4.0, "bell", within(chords[s][b * slots()][1][0], 57, 68), -10)
- if s == DAWN: for b in [0, 4]: put(s, b * bar, 3.0, "glockenspiel", within(chords[s][b * slots()][1][2], 76, 87), -17)
- if s == RETURN: put(s, 6.0 * bar, 4.0, "bell", within(row.root, 57, 68), -16)
+ if s == DAWN and age < PLANET: for b in [0, 4]: put(s, b * bar, 3.0, "glockenspiel", within(chords[s][b * slots()][1][2], 76, 87), -17)
+ if s == RETURN: put(s, 4.0 * bar, 4.0, "bell", within(row.root, 57, 68), -16)
 
-## Synthesisers from the Planetary age, their arpeggio and drums from the Stellar, a choir from the Galactic.
+## Electricity. Information: a pad, a deep bass and a quiet pulse beneath the orchestra. Planetary: arpeggios and a kit beside it.
+## Stellar: they lead and the orchestra follows. Galactic: voices of glass, walls of sound, and little left that is played by hand.
 func machines(s):
  var span = bar / slots()
  var list = chords[s]
+ var power = age - INFO
+ var fierce = s in [JOURNEY, DANCE, TRIUMPH]
  for i in list.size():
   var c = list[i]
-  if s != DANCE and (i % slots() == 0 or list[i - 1][0] != c[0]):
-   var held = bar if i + 1 < list.size() and i % slots() == 0 and list[i + 1][0] == c[0] else span
-   for t in 3: put(s, i * span, held, "synth_pad", within(c[1][t], 50, 61) + (12 if t == 2 else 0), -14 + (2 if s in [DAWN, STILL] else 0), 0.0, 0.5)
-  if s in [JOURNEY, DANCE, TRIUMPH]:
-   for q in int(span * 2.0): put(s, i * span + q * 0.5, 0.42, "synth_bass", within(c[1][0], 33, 44) + (12 if q % 4 == 3 else 0), -12 - (2 if q % 2 else 0))
-  if age >= STAR and s in [DAWN, JOURNEY, DANCE, TRIUMPH, RETURN]:
+  var root = c[1][0]
+  var on = i % slots() == 0
+  var fresh = on or list[i - 1][0] != c[0]
+  var held = bar if on and i + 1 < list.size() and list[i + 1][0] == c[0] else span
+  part = "pad"
+  # A pad that breathes under everything slow.
+  if fresh and s != DANCE and (power > 0 or s != ANSWER):
+   for t in 3: put(s, i * span, held, "shimmer", within(c[1][t], 55, 66) + (12 if t == 2 else 0), [-14, -12, -11, -10][power] - (2.0 if s == TRIUMPH else 0.0), 0.0, 0.4)
+  part = "wall"
+  # A wall of saws, which ducks under each beat of the drum as a club record does.
+  if (s == TRIUMPH and power > 0) or (s in [JOURNEY, DANCE] and power > 1):
+   for q in int(span):
+    for t in 3: put(s, i * span + q, 0.93, "supersaw", within(c[1][t], 54, 65), [0, -15, -12, -10][power] - (2.0 if s == JOURNEY else 0.0), 0.0, 0.45)
+  part = "deep"
+  # The bass: long and deep, growling in the march, bouncing in the dance.
+  if fierce or (power > 1 and s in [THEME, ANSWER]):
+   if fresh: put(s, i * span, held - 0.08, "sub", within(root, 28, 39), [-20, -17, -15, -14][power], 0.0, 0.02)
+   part = "growl"
+   if power > 0 and s == DANCE:
+    for q in int(span * 4.0): if q % 4: put(s, i * span + q * 0.25, 0.22, "acid", within(root, 36, 47) + (12 if q % 4 == 3 else 0), [0, -13, -10, -9][power])
+   elif power > 0 and fierce:
+    for q in int(span * 2.0): put(s, i * span + q * 0.5, 0.44, "reese", within(root, 33, 44) + (7 if q == int(span * 2.0) - 1 and not on else 0), [0, -13, -10, -9][power] - (2.0 if q % 2 else 0.0))
+  part = "arp"
+  # Arpeggios: sixteenths that climb and fall, their accents three, three and two.
+  if (power == 0 and s in [ANSWER, DANCE]) or (power == 1 and s in [DAWN, ANSWER, JOURNEY, DANCE, TRIUMPH]) or power > 1:
    var ladder = []
-   for o in [0, 12]: for t in c[1]: ladder.append(within(c[1][0], 57, 68) + t - c[1][0] + o)
-   var soft = s in [DAWN, RETURN]
-   for q in int(span * 4.0): put(s, i * span + q * 0.25, 0.22, "synth_pluck", ladder[[0, 2, 1, 3, 2, 4, 3, 5][(q + (i % 2) * 4) % 8]] + 12, (-20 if soft else -17) + (2 if q % 4 == 0 else 0))
-  if age >= GALAXY and s in [DAWN, THEME, TRIUMPH, RETURN] and (s != THEME or i >= slots() * 4):
-   for t in 3: put(s, i * span, span + 0.1, "choir", within(c[1][t], 57, 68), -13 + (3 if s == TRIUMPH else 0), 0.0, 0.3)
- if age >= STAR and s in [JOURNEY, DANCE, TRIUMPH]: for b in 8: strokes(s, b, ELECTRIC, -11.0)
+   for o in [0, 12, 24]: for t in c[1]: ladder.append(within(root, 57, 68) + t - root + o)
+   var slow = s in [STILL, THEME, RETURN]
+   var shape = [0, 3, 1, 4, 2, 5, 3, 6] if i % 4 < 2 else [6, 4, 5, 3, 4, 2, 3, 1]
+   var step = 0.5 if slow else 0.25
+   for q in int(span / step):
+    var j = q + (0 if on else int(span / step))
+    put(s, i * span + q * step, step * 0.9, "pulse", ladder[shape[j % 8]], [-16, -13, -11, -9][power] - (3.0 if s in [DAWN, STILL, RETURN] else 0.0) + (2.0 if j % 8 in [0, 3, 6] else 0.0))
+  part = "glass"
+  # Glass bells off the beat.
+  if power > 0 and on and s in [DAWN, STILL, THEME, RETURN]: put(s, i * span + 1.5, 1.4, "fm_bell", within(c[1][(i / slots()) % 3], 74, 85), -15 + power)
+  part = "vowel"
+  # The voice that is not quite human.
+  if power > 1 and fresh and s in [DAWN, THEME, STILL, RETURN, ANSWER]:
+   for t in 3: put(s, i * span, held, "vowel", within(c[1][t], 50, 61), -14 + (2 if power > 2 else 0) - (3 if s in [STILL, ANSWER] else 0), 0.0, 0.5)
+  part = "choir"
+  if power > 2 and s in [DAWN, TRIUMPH, RETURN]:
+   for t in 3: put(s, i * span, span + 0.1, "choir", within(c[1][t], 57, 68), -12 + (3 if s == TRIUMPH else 0), 0.0, 0.3)
+ part = "kit"
+ if ELECTRIC.has(s):
+  for b in 8: strokes(s, b, ELECTRIC[s][mini(power, 2)], [-14.0, -11.0, -9.0, -8.5][power])
+ part = ""
+ if power > 0:
+  # Noise climbs into the great sections, and the ground gives way as they open.
+  if s in [ANSWER, STILL, DANCE]: hit(s, 8.0 * bar - 4.2 / beat, "riser", [0, -15, -12, -10][power])
+  if s in [JOURNEY, TRIUMPH, STILL]: hit(s, 0, "impact", [0, -14, -12, -10][power] - (4 if s == STILL else 0))
+  if power > 1 and fierce: for b in [3, 7]: hit(s, b * bar + bar - 0.5, "zap", -8)

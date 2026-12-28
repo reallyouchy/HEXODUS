@@ -1,4 +1,5 @@
-"""Joins the ages mixed by tools/listen.py into two files to listen to: python3 tools/reel.py Cleopatra <folder>
+"""Turns the ages mixed by tools/listen.py into files to listen to. python3 tools/reel.py Cleopatra <folder> 11 12: one file an age, the whole cycle.
+python3 tools/reel.py Cleopatra <folder>: all fifteen ages in two files.
 <leader>-15-ages-short.mp3: the tune and the triumph of every age. <leader>-15-ages-full.mp3: the whole cycle of every age, which runs into the next as it does in the game."""
 import subprocess, sys
 import numpy as np
@@ -8,6 +9,12 @@ def ease(x):
     x = x * 10 ** (-3 / 20); a = np.abs(x); return np.where(a > .8, np.sign(x) * (.8 + .19 * np.tanh((a - .8) / .19)), x)
 def save(name, x):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '160k', '-metadata', f'title={who}, all fifteen ages', '-metadata', 'album=HEXODUS', f'{out}/{name}.mp3'], input=ease(x).astype('<f4').tobytes(), check=True)
+if len(sys.argv) > 3:
+    # The cycle, then the first bars again as they follow in the game, let go slowly so that the join can be heard.
+    for a in map(int, sys.argv[3:]):
+        x = np.fromfile(f'build/{who}_{a}.f32', '<f4').reshape(-1, 2); more = x[:12 * SR] * np.concatenate([np.ones(5 * SR), np.linspace(1, 0, 7 * SR) ** 1.5])[:, None]
+        save(f'{who}-{a + 1}-{AGES[a].replace(" ", "-")}', np.concatenate([x, more]))
+    sys.exit()
 songs = [np.fromfile(f'build/{who}_{a}.f32', '<f4').reshape(-1, 2) for a in range(15)]
 stamp = lambda n: f'{int(n / SR // 60)}:{int(n / SR % 60):02d}'
 def window(n, i, o):
