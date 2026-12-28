@@ -20,34 +20,89 @@
   "sail": true,
   "isles": [
    [
+    34.9,
+    139.8,
+    0
+   ],
+   [
+    37.3,
+    141.2,
+    0
+   ],
+   [
+    33.8,
+    135.2,
+    0
+   ],
+   [
+    32.9,
+    133.8,
+    0
+   ],
+   [
+    33.9,
+    130.4,
+    0
+   ],
+   [
+    55.2,
+    -1.4,
+    0
+   ],
+   [
+    54.0,
+    0.0,
+    0
+   ],
+   [
+    52.8,
+    -3.9,
+    0
+   ],
+   [
+    52.8,
+    1.3,
+    0
+   ],
+   [
+    51.6,
+    -4.5,
+    0
+   ],
+   [
+    37.3,
+    23.4,
+    0
+   ],
+   [
+    36.4,
+    22.0,
+    0
+   ],
+   [
+    38.1,
+    24.8,
+    0
+   ],
+   [
+    -30.6,
+    30.9,
+    0
+   ],
+   [
+    23.8,
+    -162.1,
+    0
+   ],
+   [
     -21.2,
-    -159.8,
-    1
+    -159.6,
+    0
    ],
    [
-    -16.7,
-    -151.0,
-    1
-   ],
-   [
-    18.6,
-    -154.6,
-    1
-   ],
-   [
-    22.2,
-    -157.6,
-    1
-   ],
-   [
-    25.2,
-    -161.2,
-    1
-   ],
-   [
-    28.0,
-    -165.0,
-    1
+    -16.5,
+    -150.9,
+    0
    ]
   ]
  },
@@ -70,7 +125,7 @@
       19.25,
       -155.79
      ],
-     "pop": 5,
+     "pop": 6,
      "fixed": true
     }
    ],
@@ -98,75 +153,20 @@
    "capital": "Kailua",
    "government": "Autocracy",
    "tech": [
-    "Masonry",
-    "Celestial Navigation",
-    "Religion",
     "Laws",
-    "Government",
+    "Celestial Navigation",
     "Sailing",
-    "Drama",
+    "Masonry",
+    "Religion",
+    "Government",
     "Sculpture",
+    "Drama",
     "-Metallurgy",
     "-Wheel"
    ],
    "opinion": {
-    "hi": -50,
     "ma": -40
    }
-  },
-  "hi": {
-   "look": "Tomyris",
-   "name": "Ka'u",
-   "ruler": "Keoua",
-   "age": 4,
-   "gold": 80,
-   "cities": [
-    {
-     "name": "Hilo",
-     "at": [
-      17.91,
-      -153.32
-     ],
-     "pop": 4,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Archers",
-     "at": "Hilo",
-     "count": 3
-    },
-    {
-     "unit": "Stone warrior",
-     "at": "Hilo",
-     "count": 4
-    },
-    {
-     "unit": "Galley",
-     "at": "Hilo"
-    }
-   ],
-   "capital": "Hilo",
-   "tech": [
-    "Masonry",
-    "Celestial Navigation",
-    "Religion",
-    "Laws",
-    "Government",
-    "Sailing",
-    "Drama",
-    "Sculpture",
-    "-Metallurgy",
-    "-Wheel"
-   ],
-   "war": [
-    "ha"
-   ],
-   "opinion": {
-    "ha": -60
-   },
-   "face": "Quanah"
   },
   "ma": {
    "look": "Moctezuma",
@@ -176,43 +176,25 @@
    "gold": 140,
    "cities": [
     {
-     "name": "Lahaina",
-     "at": [
-      23.3,
-      -158.07
-     ],
-     "pop": 5,
-     "fixed": true
-    },
-    {
      "name": "Waikiki",
      "at": [
-      25.13,
-      -161.92
+      21.93,
+      -158.2
      ],
-     "pop": 5,
-     "loyalty": 50,
+     "pop": 6,
      "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Eagle warrior",
-     "at": "Lahaina"
-    },
-    {
-     "unit": "Stone warrior",
-     "at": "Lahaina",
-     "count": 4
-    },
-    {
-     "unit": "Stone warrior",
-     "at": "Waikiki"
-    },
-    {
-     "unit": "Eagle warrior",
      "at": "Waikiki",
-     "count": 2
+     "count": 3
+    },
+    {
+     "unit": "Stone warrior",
+     "at": "Waikiki",
+     "count": 5
     },
     {
      "unit": "Archers",
@@ -220,20 +202,20 @@
     },
     {
      "unit": "Galley",
-     "at": "Lahaina",
+     "at": "Waikiki",
      "count": 3
     }
    ],
-   "capital": "Lahaina",
+   "capital": "Waikiki",
    "tech": [
-    "Masonry",
-    "Celestial Navigation",
-    "Religion",
     "Laws",
-    "Government",
+    "Celestial Navigation",
     "Sailing",
-    "Drama",
+    "Masonry",
+    "Religion",
+    "Government",
     "Sculpture",
+    "Drama",
     "-Metallurgy",
     "-Wheel"
    ],
@@ -252,8 +234,8 @@
     {
      "name": "Waimea",
      "at": [
-      27.8,
-      -164.82
+      23.77,
+      -162.05
      ],
      "pop": 5,
      "fixed": true
@@ -278,26 +260,26 @@
    ],
    "capital": "Waimea",
    "tech": [
-    "Masonry",
-    "Celestial Navigation",
-    "Religion",
     "Laws",
-    "Government",
+    "Celestial Navigation",
     "Sailing",
-    "Drama",
+    "Masonry",
+    "Religion",
+    "Government",
     "Sculpture",
+    "Drama",
     "-Metallurgy",
     "-Wheel"
    ],
    "opinion": {
     "ha": -15
    },
-   "face": "Pachacuti"
+   "face": "Kamehameha"
   },
   "ta": {
    "look": "Kupe",
    "name": "Tahiti",
-   "ruler": "Pomare",
+   "ruler": "Pomare I",
    "age": 4,
    "gold": 160,
    "cities": [
@@ -330,14 +312,14 @@
    ],
    "capital": "Hawaiki",
    "tech": [
-    "Masonry",
-    "Celestial Navigation",
-    "Religion",
     "Laws",
-    "Government",
+    "Celestial Navigation",
     "Sailing",
-    "Drama",
+    "Masonry",
+    "Religion",
+    "Government",
     "Sculpture",
+    "Drama",
     "-Metallurgy",
     "-Wheel"
    ]
@@ -411,19 +393,19 @@
    "faith": {
     "name": "Christianity"
    },
-   "face": "JohnII",
+   "face": "Napoleon",
    "opinion": {
     "ha": 15,
     "sp": -20
    },
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -522,13 +504,13 @@
     "ha": 5
    },
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -542,8 +524,8 @@
     {
      "name": "Mexico City",
      "at": [
-      20.77,
-      -99.63
+      19.5,
+      -98.72
      ],
      "pop": 11,
      "fixed": true
@@ -588,8 +570,8 @@
     {
      "name": "Zacatecas",
      "at": [
-      25.62,
-      -105.09
+      24.43,
+      -104.09
      ],
      "pop": 6,
      "fixed": true
@@ -624,8 +606,8 @@
     {
      "name": "Guatemala",
      "at": [
-      14.33,
-      -90.76
+      15.65,
+      -91.53
      ],
      "pop": 8,
      "fixed": true
@@ -633,8 +615,8 @@
     {
      "name": "Santa Fe",
      "at": [
-      34.05,
-      -105.71
+      36.34,
+      -106.19
      ],
      "pop": 4,
      "fixed": true
@@ -693,15 +675,15 @@
    "faith": {
     "name": "Christianity"
    },
-   "face": "Frederick",
+   "face": "Bolivar",
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Chemistry"
    ]
   },
   "ru": {
@@ -809,11 +791,11 @@
     "name": "Christianity"
    },
    "tech": [
+    "Botany",
+    "Newspapers",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ]
   },
   "qi": {
@@ -1019,10 +1001,10 @@
    "faith": {
     "name": "Confucianism"
    },
-   "face": "QinShiHuang",
+   "face": "Sejong",
    "tech": [
-    "Newspapers",
-    "Botany"
+    "Botany",
+    "Newspapers"
    ]
   },
   "mub": {
@@ -1118,14 +1100,15 @@
     "name": "Christianity"
    },
    "land": 3,
+   "face": "Frederick",
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -1220,13 +1203,13 @@
    },
    "land": 3,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -1282,20 +1265,21 @@
     "name": "Christianity"
    },
    "land": 2,
+   "face": "Isabella",
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Chemistry"
    ]
   },
   "two": {
    "look": "Dido",
    "name": "Two Sicilies",
-   "ruler": "The king at Naples",
+   "ruler": "Ferdinand IV",
    "age": 9,
    "gold": 700,
    "cities": [
@@ -1339,14 +1323,15 @@
     "name": "Christianity"
    },
    "land": 2,
+   "face": "PedroII",
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Chemistry"
    ]
   },
   "pru": {
@@ -1400,13 +1385,13 @@
    },
    "land": 2,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -1463,11 +1448,11 @@
    },
    "land": 3,
    "tech": [
+    "Botany",
+    "Newspapers",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ]
   },
   "den": {
@@ -1543,13 +1528,13 @@
    },
    "land": 3,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -1614,20 +1599,20 @@
    },
    "land": 3,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
   "net": {
    "look": "William",
    "name": "Netherlands",
-   "ruler": "The States General",
+   "ruler": "William V",
    "age": 9,
    "gold": 1400,
    "cities": [
@@ -1677,13 +1662,13 @@
    },
    "land": 2,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -1874,8 +1859,8 @@
     {
      "name": "Isfahan",
      "at": [
-      31.97,
-      52.32
+      32.94,
+      50.97
      ],
      "pop": 13,
      "fixed": true
@@ -1892,8 +1877,8 @@
     {
      "name": "Shiraz",
      "at": [
-      29.11,
-      51.6
+      29.58,
+      53.27
      ],
      "pop": 9,
      "fixed": true
@@ -1970,7 +1955,7 @@
   "buk": {
    "look": "Timur",
    "name": "Bukhara",
-   "ruler": "The emir",
+   "ruler": "Shah Murad",
    "age": 9,
    "gold": 460,
    "cities": [
@@ -2062,12 +2047,13 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 2
+   "land": 2,
+   "face": "Justinian"
   },
   "yem": {
    "look": "Harun",
    "name": "Yemen",
-   "ruler": "The imam at Sanaa",
+   "ruler": "Al-Mansur Ali",
    "age": 9,
    "gold": 500,
    "cities": [
@@ -2111,7 +2097,7 @@
   "oma": {
    "look": "Dido",
    "name": "Oman",
-   "ruler": "The imam at Muscat",
+   "ruler": "Hamad bin Said",
    "age": 9,
    "gold": 600,
    "cities": [
@@ -2151,12 +2137,13 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
+   "land": 3,
+   "face": "Suleyman"
   },
   "afg": {
    "look": "Akbar",
    "name": "Afghans",
-   "ruler": "The emir at Kandahar",
+   "ruler": "Timur Shah",
    "age": 9,
    "gold": 360,
    "cities": [
@@ -2172,8 +2159,8 @@
     {
      "name": "Kabul",
      "at": [
-      33.69,
-      70.79
+      34.82,
+      69.69
      ],
      "pop": 6,
      "fixed": true
@@ -2298,15 +2285,15 @@
   "alg": {
    "look": "Timur",
    "name": "Algiers",
-   "ruler": "The dey",
+   "ruler": "Mohammed ben Othman",
    "age": 9,
    "gold": 700,
    "cities": [
     {
      "name": "Algiers",
      "at": [
-      36.97,
-      4.86
+      35.94,
+      3.83
      ],
      "pop": 9,
      "fixed": true
@@ -2355,12 +2342,13 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
+   "land": 3,
+   "face": "Mansur"
   },
   "tun": {
    "look": "Harun",
    "name": "Tunis",
-   "ruler": "The bey",
+   "ruler": "Hammuda Pasha",
    "age": 9,
    "gold": 560,
    "cities": [
@@ -2408,7 +2396,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "Iyoas",
+   "ruler": "Tekle Giyorgis",
    "age": 7,
    "gold": 360,
    "cities": [
@@ -2424,8 +2412,8 @@
     {
      "name": "Ankober",
      "at": [
-      8.49,
-      39.63
+      10.0,
+      39.67
      ],
      "pop": 5,
      "fixed": true
@@ -2463,10 +2451,10 @@
    },
    "land": 3,
    "tech": [
-    "Gunpowder",
     "Architecture",
-    "Diplomacy",
+    "Gunpowder",
     "Scholasticism",
+    "Diplomacy",
     "Painting",
     "Astronomy",
     "-Drama",
@@ -2477,7 +2465,7 @@
   "ash": {
    "look": "Mansa",
    "name": "Asante",
-   "ruler": "The asantehene",
+   "ruler": "Osei Kwame",
    "age": 6,
    "gold": 760,
    "cities": [
@@ -2510,11 +2498,12 @@
    "capital": "Kumasi",
    "government": "Autocracy",
    "land": 3,
+   "face": "Shaka",
    "tech": [
     "Theology",
     "Gunpowder",
-    "Diplomacy",
     "Banking",
+    "Diplomacy",
     "-Wheel",
     "-Horseriding",
     "-Writing",
@@ -2527,7 +2516,7 @@
   "oyo": {
    "look": "Nzinga",
    "name": "Oyo",
-   "ruler": "The alafin",
+   "ruler": "Awole",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -2568,12 +2557,13 @@
    "capital": "Oyo",
    "government": "Autocracy",
    "land": 3,
+   "face": "Shaka",
    "tech": [
     "Stirrup",
     "Theology",
     "Gunpowder",
-    "Diplomacy",
     "Banking",
+    "Diplomacy",
     "-Wheel",
     "-Writing",
     "-Literature",
@@ -2585,7 +2575,7 @@
   "hau": {
    "look": "Askia",
    "name": "Hausa cities",
-   "ruler": "The sarkin Kano",
+   "ruler": "Muhammad Alwali",
    "age": 8,
    "gold": 420,
    "cities": [
@@ -2642,9 +2632,9 @@
    },
    "land": 3,
    "tech": [
-    "Diplomacy",
-    "Scholasticism",
     "Banking",
+    "Scholasticism",
+    "Diplomacy",
     "Astronomy",
     "-Wheel",
     "-Glassmaking",
@@ -2655,7 +2645,7 @@
   "bor": {
    "look": "Timur",
    "name": "Bornu",
-   "ruler": "The mai",
+   "ruler": "Ali ibn Hamdan",
    "age": 8,
    "gold": 300,
    "cities": [
@@ -2698,12 +2688,12 @@
    "faith": {
     "name": "Islam"
    },
-   "face": "Askia",
+   "face": "Mansa",
    "land": 3,
    "tech": [
-    "Diplomacy",
-    "Scholasticism",
     "Banking",
+    "Scholasticism",
+    "Diplomacy",
     "Astronomy",
     "-Wheel",
     "-Glassmaking",
@@ -2730,8 +2720,8 @@
     {
      "name": "Kazembe",
      "at": [
-      -10.66,
-      28.81
+      -9.16,
+      28.76
      ],
      "pop": 4,
      "fixed": true
@@ -2759,12 +2749,12 @@
    ],
    "capital": "Mussumba",
    "government": "Autocracy",
-   "face": "Amanirenas",
+   "face": "Shaka",
    "land": 3,
    "tech": [
+    "Sculpture",
     "Medicine",
     "Iron",
-    "Sculpture",
     "-Calendar",
     "-Wheel",
     "-Sailing",
@@ -2811,9 +2801,9 @@
    "government": "Autocracy",
    "land": 3,
    "tech": [
+    "Sculpture",
     "Medicine",
     "Iron",
-    "Sculpture",
     "-Calendar",
     "-Wheel",
     "-Sailing",
@@ -2826,7 +2816,7 @@
   "seg": {
    "look": "Mansur",
    "name": "Segu",
-   "ruler": "The fama",
+   "ruler": "Ngolo Diarra",
    "age": 8,
    "gold": 320,
    "cities": [
@@ -2879,10 +2869,11 @@
    "capital": "Segu",
    "government": "Autocracy",
    "land": 3,
+   "face": "Askia",
    "tech": [
-    "Diplomacy",
-    "Scholasticism",
     "Banking",
+    "Scholasticism",
+    "Diplomacy",
     "Astronomy",
     "-Wheel",
     "-Glassmaking",
@@ -2893,7 +2884,7 @@
   "mer": {
    "look": "Kamehameha",
    "name": "Merina",
-   "ruler": "The king at Antananarivo",
+   "ruler": "Andrianampoinimerina",
    "age": 5,
    "gold": 260,
    "cities": [
@@ -2925,10 +2916,11 @@
    "capital": "Antananarivo",
    "government": "Autocracy",
    "land": 3,
+   "face": "Shaka",
    "tech": [
+    "Sculpture",
     "Medicine",
     "Iron",
-    "Sculpture",
     "-Calendar",
     "-Wheel",
     "-Horseriding",
@@ -2982,14 +2974,14 @@
    },
    "land": 2,
    "tech": [
-    "Stocks",
-    "Botany"
+    "Botany",
+    "Stocks"
    ]
   },
   "jap": {
    "look": "Nobunaga",
    "name": "Japan",
-   "ruler": "The Tokugawa shogun",
+   "ruler": "Tokugawa Ienari",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -3005,8 +2997,8 @@
     {
      "name": "Kyoto",
      "at": [
-      35.26,
-      135.0
+      33.77,
+      135.25
      ],
      "pop": 14,
      "fixed": true
@@ -3073,8 +3065,8 @@
    },
    "land": 3,
    "tech": [
-    "Stocks",
-    "Botany"
+    "Botany",
+    "Stocks"
    ]
   },
   "sib": {
@@ -3105,8 +3097,8 @@
     {
      "name": "Irkutsk",
      "at": [
-      52.3,
-      106.14
+      53.53,
+      105.24
      ],
      "pop": 6,
      "fixed": true
@@ -3169,20 +3161,20 @@
    "faith": {
     "name": "Christianity"
    },
-   "face": "Catherine",
+   "face": "Gustavus",
    "land": 3,
    "tech": [
+    "Botany",
+    "Newspapers",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ]
   },
   "kaz": {
    "look": "Attila",
    "name": "Kazakhs",
-   "ruler": "The khan of the Middle Horde",
+   "ruler": "Wali Khan",
    "age": 8,
    "gold": 260,
    "cities": [
@@ -3242,11 +3234,10 @@
    "faith": {
     "name": "Islam"
    },
-   "face": "Genghis",
    "land": 3,
    "tech": [
-    "Diplomacy",
     "Scholasticism",
+    "Diplomacy",
     "Painting",
     "Astronomy",
     "-Sailing",
@@ -3257,63 +3248,10 @@
     "-Theater"
    ]
   },
-  "cri": {
-   "look": "Harun",
-   "name": "Crimea",
-   "ruler": "The khan of Crimea",
-   "age": 9,
-   "gold": 500,
-   "cities": [
-    {
-     "name": "Bakhchisaray",
-     "at": [
-      45.91,
-      34.09
-     ],
-     "pop": 8,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Ghulam",
-     "at": "Bakhchisaray",
-     "count": 3
-    },
-    {
-     "unit": "Pike and shot",
-     "at": "Bakhchisaray",
-     "count": 2
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Bakhchisaray"
-    },
-    {
-     "unit": "Knights",
-     "at": "Bakhchisaray"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Bakhchisaray"
-    },
-    {
-     "unit": "Galleon",
-     "at": "Bakhchisaray"
-    }
-   ],
-   "capital": "Bakhchisaray",
-   "government": "Autocracy",
-   "faith": {
-    "name": "Islam"
-   },
-   "face": "Timur",
-   "land": 3
-  },
   "mar2": {
    "look": "Rajaraja",
    "name": "Marathas",
-   "ruler": "The peshwa",
+   "ruler": "Madhavrao II",
    "age": 9,
    "gold": 1300,
    "cities": [
@@ -3407,7 +3345,7 @@
   "nez": {
    "look": "Mansur",
    "name": "Hyderabad",
-   "ruler": "The nizam",
+   "ruler": "Nizam Ali Khan",
    "age": 9,
    "gold": 1100,
    "cities": [
@@ -3451,6 +3389,7 @@
     "mar2": -20
    },
    "land": 3,
+   "face": "Saladin",
    "tech": [
     "-Printing Press"
    ]
@@ -3458,7 +3397,7 @@
   "mys": {
    "look": "Saladin",
    "name": "Mysore",
-   "ruler": "The sultan of Mysore",
+   "ruler": "Tipu Sultan",
    "age": 9,
    "gold": 760,
    "cities": [
@@ -3506,7 +3445,7 @@
   "awa": {
    "look": "Akbar",
    "name": "Awadh",
-   "ruler": "The nawab of Awadh",
+   "ruler": "Asaf ud-Daula",
    "age": 9,
    "gold": 1000,
    "cities": [
@@ -3553,7 +3492,7 @@
   "ayu": {
    "look": "Ram",
    "name": "Siam",
-   "ruler": "The king of Siam",
+   "ruler": "Rama I",
    "age": 9,
    "gold": 760,
    "cities": [
@@ -3607,7 +3546,7 @@
   "brm": {
    "look": "Rajaraja",
    "name": "Burma",
-   "ruler": "The king of Ava",
+   "ruler": "Bodawpaya",
    "age": 9,
    "gold": 660,
    "cities": [
@@ -3665,7 +3604,7 @@
    "faith": {
     "name": "Buddhism"
    },
-   "face": "Ram",
+   "face": "Jayavarman",
    "opinion": {
     "ayu": -35
    },
@@ -3678,7 +3617,7 @@
   "tri": {
    "look": "Sejong",
    "name": "Dai Viet",
-   "ruler": "The Trinh lord",
+   "ruler": "Quang Trung",
    "age": 9,
    "gold": 660,
    "cities": [
@@ -3723,17 +3662,16 @@
    "faith": {
     "name": "Confucianism"
    },
-   "face": "WuZetian",
    "land": 3,
    "tech": [
-    "Newspapers",
-    "Botany"
+    "Botany",
+    "Newspapers"
    ]
   },
   "ngu": {
    "look": "Kupe",
    "name": "Cochinchina",
-   "ruler": "The Nguyen lord",
+   "ruler": "Nguyen Phuc Thuan",
    "age": 9,
    "gold": 560,
    "cities": [
@@ -3790,20 +3728,20 @@
    "faith": {
     "name": "Confucianism"
    },
-   "face": "Sejong",
+   "face": "QinShiHuang",
    "opinion": {
     "tri": -40
    },
    "land": 2,
    "tech": [
-    "Newspapers",
-    "Botany"
+    "Botany",
+    "Newspapers"
    ]
   },
   "mtm": {
    "look": "Gajah",
    "name": "Mataram",
-   "ruler": "The susuhunan",
+   "ruler": "Pakubuwono IV",
    "age": 9,
    "gold": 660,
    "cities": [
@@ -3852,7 +3790,7 @@
   "can": {
    "look": "Elizabeth",
    "name": "Canada",
-   "ruler": "The governor at Quebec",
+   "ruler": "Guy Carleton",
    "age": 9,
    "gold": 500,
    "cities": [
@@ -3925,21 +3863,22 @@
     "name": "Christianity"
    },
    "land": 3,
+   "face": "Lincoln",
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
   "ngr": {
    "look": "Bolivar",
    "name": "New Granada",
-   "ruler": "The viceroy at Santa Fe",
+   "ruler": "Jose Manuel de Ezpeleta",
    "age": 9,
    "gold": 700,
    "cities": [
@@ -4008,18 +3947,18 @@
    },
    "land": 3,
    "tech": [
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ]
   },
   "lap": {
    "look": "Pericles",
    "name": "La Plata",
-   "ruler": "The viceroy at Buenos Aires",
+   "ruler": "Nicolas de Arredondo",
    "age": 9,
    "gold": 700,
    "cities": [
@@ -4083,21 +4022,21 @@
    "faith": {
     "name": "Christianity"
    },
-   "face": "Bolivar",
+   "face": "PedroII",
    "land": 3,
    "tech": [
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ]
   },
   "bzl": {
    "look": "PedroII",
    "name": "Brazil",
-   "ruler": "The prince regent",
+   "ruler": "Count of Resende",
    "age": 9,
    "gold": 1000,
    "cities": [
@@ -4198,18 +4137,18 @@
    },
    "land": 3,
    "tech": [
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ]
   },
   "com": {
    "look": "Quanah",
    "name": "Comanche",
-   "ruler": "The bands of the south plains",
+   "ruler": "Ecueracapa",
    "age": 4,
    "gold": 160,
    "cities": [
@@ -4301,15 +4240,15 @@
     }
    ],
    "capital": "Arauco",
-   "face": "Hiawatha",
+   "face": "Moctezuma",
    "land": 3,
    "tech": [
     "Horseriding",
+    "Sailing",
     "Religion",
     "Government",
-    "Sailing",
-    "Iron",
     "Sculpture",
+    "Iron",
     "Stirrup",
     "-Calendar",
     "-Wheel"
@@ -4318,15 +4257,15 @@
   "nsw": {
    "look": "Washington",
    "name": "New South Wales",
-   "ruler": "The governor at Sydney",
+   "ruler": "Arthur Phillip",
    "age": 9,
    "gold": 300,
    "cities": [
     {
      "name": "Sydney",
      "at": [
-      -33.68,
-      149.04
+      -32.88,
+      150.49
      ],
      "pop": 5,
      "fixed": true
@@ -4361,16 +4300,15 @@
    "faith": {
     "name": "Christianity"
    },
-   "face": "Elizabeth",
    "land": 2,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ]
   },
@@ -4419,9 +4357,9 @@
    "capital": "Hokianga",
    "land": 2,
    "tech": [
+    "Sculpture",
     "Drama",
     "Iron",
-    "Sculpture",
     "-Metallurgy",
     "-Wheel",
     "-Bronze",
@@ -4467,14 +4405,14 @@
    ],
    "capital": "Mu'a",
    "tech": [
-    "Masonry",
-    "Celestial Navigation",
-    "Religion",
     "Laws",
-    "Government",
+    "Celestial Navigation",
     "Sailing",
-    "Drama",
+    "Masonry",
+    "Religion",
+    "Government",
     "Sculpture",
+    "Drama",
     "-Metallurgy",
     "-Wheel"
    ],
@@ -4492,9 +4430,9 @@
    "land": 3,
    "age": 5,
    "tech": [
+    "Sculpture",
     "Drama",
     "Iron",
-    "Sculpture",
     "-Metallurgy",
     "-Wheel",
     "-Bronze",
@@ -4506,29 +4444,6 @@
    "pop": 2
   },
   {
-   "name": "Nan Madol",
-   "at": [
-    6.79,
-    157.71
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 5,
-   "tech": [
-    "Drama",
-    "Iron",
-    "Sculpture",
-    "-Metallurgy",
-    "-Wheel",
-    "-Bronze",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Currency"
-   ],
-   "pop": 4
-  },
-  {
    "name": "Apia",
    "at": [
     -14.02,
@@ -4538,9 +4453,9 @@
    "land": 3,
    "age": 5,
    "tech": [
+    "Sculpture",
     "Drama",
     "Iron",
-    "Sculpture",
     "-Metallurgy",
     "-Wheel",
     "-Bronze",
@@ -4561,13 +4476,13 @@
    "land": 1,
    "age": 9,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Chemistry"
    ],
    "pop": 9
   },
@@ -4582,94 +4497,33 @@
    "land": 1,
    "age": 9,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Chemistry"
    ],
    "pop": 9
-  },
-  {
-   "name": "Cusco",
-   "look": "Havana",
-   "at": [
-    -14.11,
-    -72.82
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Quito",
-   "look": "Santiago",
-   "at": [
-    0.0,
-    -78.11
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 6
   },
   {
    "name": "La Paz",
    "look": "La Paz",
    "at": [
-    -16.44,
-    -66.58
+    -17.78,
+    -68.51
    ],
    "fixed": true,
-   "land": 2,
+   "land": 3,
    "age": 9,
    "tech": [
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Sardinia",
-   "look": "Tiwanaku",
-   "at": [
-    40.02,
-    8.1
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ],
    "pop": 6
   },
@@ -4683,13 +4537,13 @@
    "land": 3,
    "age": 9,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ],
    "pop": 4
@@ -4705,13 +4559,13 @@
    "land": 1,
    "age": 9,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ],
    "pop": 9
@@ -4727,13 +4581,13 @@
    "land": 1,
    "age": 9,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ],
    "pop": 6
@@ -4749,11 +4603,11 @@
    "land": 1,
    "age": 9,
    "tech": [
+    "Botany",
+    "Newspapers",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ],
    "pop": 6
   },
@@ -4768,94 +4622,13 @@
    "land": 1,
    "age": 9,
    "tech": [
+    "Botany",
+    "Newspapers",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ],
    "pop": 6
-  },
-  {
-   "name": "Sami",
-   "look": "Rapa Nui",
-   "at": [
-    68.71,
-    23.18
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Komi",
-   "look": "Caral",
-   "at": [
-    61.65,
-    53.41
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Nenets",
-   "look": "Caral",
-   "at": [
-    67.11,
-    55.34
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
   },
   {
    "name": "Don Cossacks",
@@ -4868,30 +4641,11 @@
    "land": 1,
    "age": 9,
    "tech": [
+    "Botany",
+    "Newspapers",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Bashkirs",
-   "look": "Kish",
-   "at": [
-    54.25,
-    56.98
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ],
    "pop": 4
   },
@@ -4901,66 +4655,6 @@
    "at": [
     42.85,
     60.83
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "pop": 6
-  },
-  {
-   "name": "Shirvan",
-   "look": "Maragheh",
-   "at": [
-    40.75,
-    49.4
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "pop": 6
-  },
-  {
-   "name": "Kerman",
-   "look": "Palmyra",
-   "at": [
-    29.42,
-    57.92
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "pop": 6
-  },
-  {
-   "name": "Makran",
-   "look": "Mogadishu",
-   "at": [
-    26.44,
-    61.55
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "pop": 4
-  },
-  {
-   "name": "Balkh",
-   "look": "Kathmandu",
-   "at": [
-    35.82,
-    66.8
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "pop": 6
-  },
-  {
-   "name": "Hadramawt",
-   "look": "Mogadishu",
-   "at": [
-    15.68,
-    49.63
    ],
    "land": 2,
    "fixed": true,
@@ -5004,135 +4698,19 @@
    "pop": 6
   },
   {
-   "name": "Dhofar",
-   "look": "Mogadishu",
-   "at": [
-    18.55,
-    54.62
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "pop": 4
-  },
-  {
-   "name": "Tripoli",
-   "look": "Tyre",
-   "at": [
-    32.36,
-    14.32
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "pop": 6
-  },
-  {
-   "name": "Barqa",
-   "look": "Doha",
-   "at": [
-    32.4,
-    21.08
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "pop": 4
-  },
-  {
-   "name": "Siwa",
-   "look": "Dodona",
-   "at": [
-    28.87,
-    25.45
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Banking",
-    "Astronomy",
-    "-Wheel",
-    "-Glassmaking",
-    "-Theater",
-    "-Compass"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Dakhla",
-   "look": "Petra",
-   "at": [
-    25.96,
-    28.18
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "pop": 2
-  },
-  {
-   "name": "Aswan",
-   "look": "Petra",
-   "at": [
-    24.56,
-    33.46
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "pop": 6
-  },
-  {
-   "name": "Ouargla",
-   "look": "Kish",
-   "at": [
-    31.45,
-    5.34
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "pop": 4
-  },
-  {
-   "name": "Tuareg",
-   "look": "Kish",
-   "at": [
-    23.28,
-    5.51
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Banking",
-    "Astronomy",
-    "-Wheel",
-    "-Glassmaking",
-    "-Theater",
-    "-Compass"
-   ],
-   "pop": 2
-  },
-  {
    "name": "Fezzan",
    "look": "Petra",
    "at": [
     26.85,
     14.11
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true,
    "age": 8,
    "tech": [
-    "Diplomacy",
-    "Scholasticism",
     "Banking",
+    "Scholasticism",
+    "Diplomacy",
     "Astronomy",
     "-Wheel",
     "-Glassmaking",
@@ -5148,13 +4726,13 @@
     21.43,
     -13.67
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true,
    "age": 8,
    "tech": [
-    "Diplomacy",
-    "Scholasticism",
     "Banking",
+    "Scholasticism",
+    "Diplomacy",
     "Astronomy",
     "-Wheel",
     "-Glassmaking",
@@ -5162,104 +4740,6 @@
     "-Compass"
    ],
    "pop": 4
-  },
-  {
-   "name": "Teda",
-   "look": "Kish",
-   "at": [
-    21.03,
-    17.72
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Banking",
-    "Astronomy",
-    "-Wheel",
-    "-Glassmaking",
-    "-Theater",
-    "-Compass"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Taoudenni",
-   "look": "Timbuktu",
-   "at": [
-    22.42,
-    -4.1
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Banking",
-    "Astronomy",
-    "-Wheel",
-    "-Glassmaking",
-    "-Theater",
-    "-Compass"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Tuat",
-   "look": "Timbuktu",
-   "at": [
-    27.75,
-    0.0
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "pop": 2
-  },
-  {
-   "name": "Canaries",
-   "look": "Santiago",
-   "at": [
-    28.73,
-    -16.3
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Reguibat",
-   "look": "Argos",
-   "at": [
-    26.31,
-    -8.45
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Banking",
-    "Astronomy",
-    "-Wheel",
-    "-Glassmaking",
-    "-Theater",
-    "-Compass"
-   ],
-   "pop": 2
   },
   {
    "name": "Sennar",
@@ -5272,10 +4752,10 @@
    "fixed": true,
    "age": 7,
    "tech": [
-    "Gunpowder",
     "Architecture",
-    "Diplomacy",
+    "Gunpowder",
     "Scholasticism",
+    "Diplomacy",
     "Painting",
     "Astronomy",
     "-Drama",
@@ -5295,9 +4775,9 @@
    "fixed": true,
    "age": 8,
    "tech": [
-    "Diplomacy",
-    "Scholasticism",
     "Banking",
+    "Scholasticism",
+    "Diplomacy",
     "Astronomy",
     "-Wheel",
     "-Glassmaking",
@@ -5317,36 +4797,14 @@
    "fixed": true,
    "age": 8,
    "tech": [
-    "Diplomacy",
-    "Scholasticism",
     "Banking",
+    "Scholasticism",
+    "Diplomacy",
     "Astronomy",
     "-Wheel",
     "-Glassmaking",
     "-Theater",
     "-Compass"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Saint-Louis",
-   "look": "Nan Madol",
-   "at": [
-    14.6,
-    -15.98
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
-    "Steam Engine"
    ],
    "pop": 4
   },
@@ -5377,7 +4835,7 @@
     38.41
    ],
    "fixed": true,
-   "land": 1,
+   "land": 3,
    "age": 9,
    "tech": [
     "-Wheel",
@@ -5397,13 +4855,13 @@
     -19.37,
     29.33
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true,
    "age": 5,
    "tech": [
+    "Sculpture",
     "Medicine",
     "Iron",
-    "Sculpture",
     "-Calendar",
     "-Wheel",
     "-Sailing",
@@ -5418,17 +4876,17 @@
    "name": "Harar",
    "look": "Muscat",
    "at": [
-    10.75,
-    43.13
+    10.0,
+    44.24
    ],
    "fixed": true,
    "land": 1,
    "age": 7,
    "tech": [
-    "Gunpowder",
     "Architecture",
-    "Diplomacy",
+    "Gunpowder",
     "Scholasticism",
+    "Diplomacy",
     "Painting",
     "Astronomy",
     "-Drama",
@@ -5448,9 +4906,9 @@
    "fixed": true,
    "age": 5,
    "tech": [
+    "Sculpture",
     "Medicine",
     "Iron",
-    "Sculpture",
     "-Calendar",
     "-Wheel",
     "-Sailing",
@@ -5474,8 +4932,8 @@
    "tech": [
     "Theology",
     "Gunpowder",
-    "Diplomacy",
     "Banking",
+    "Diplomacy",
     "-Wheel",
     "-Horseriding",
     "-Literature",
@@ -5492,107 +4950,20 @@
     -33.95,
     20.89
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true,
    "age": 9,
    "tech": [
-    "Chemistry",
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
+    "Chemistry",
     "Steam Engine"
    ],
    "pop": 6
-  },
-  {
-   "name": "Luanda",
-   "look": "Venice",
-   "at": [
-    -9.49,
-    14.46
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Lourenco Marques",
-   "look": "Zanzibar",
-   "at": [
-    -25.3,
-    32.16
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Kalahari San",
-   "look": "Petra",
-   "at": [
-    -22.56,
-    20.53
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Herero",
-   "look": "Apia",
-   "at": [
-    -20.25,
-    16.31
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 5,
-   "tech": [
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "-Calendar",
-    "-Wheel",
-    "-Sailing",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
-   ],
-   "pop": 4
   },
   {
    "name": "Shilluk",
@@ -5605,112 +4976,15 @@
    "land": 2,
    "age": 7,
    "tech": [
-    "Gunpowder",
     "Architecture",
-    "Diplomacy",
+    "Gunpowder",
     "Scholasticism",
+    "Diplomacy",
     "Painting",
     "Astronomy",
     "-Drama",
     "-Algebra",
     "-Alchemy"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Zande",
-   "look": "Lhasa",
-   "at": [
-    5.33,
-    24.84
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 6,
-   "tech": [
-    "Theology",
-    "Gunpowder",
-    "Diplomacy",
-    "Banking",
-    "-Wheel",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation",
-    "-Geometry",
-    "-Philosophy"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Maasai",
-   "look": "Argos",
-   "at": [
-    -3.1,
-    35.99
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 5,
-   "tech": [
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "-Calendar",
-    "-Wheel",
-    "-Sailing",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Luba",
-   "look": "Hattusa",
-   "at": [
-    -7.61,
-    26.18
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 5,
-   "tech": [
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "-Calendar",
-    "-Wheel",
-    "-Sailing",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Makua",
-   "look": "Malacca",
-   "at": [
-    -14.34,
-    40.03
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 5,
-   "tech": [
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "-Calendar",
-    "-Wheel",
-    "-Sailing",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
    ],
    "pop": 4
   },
@@ -5727,8 +5001,8 @@
    "tech": [
     "Theology",
     "Gunpowder",
-    "Diplomacy",
     "Banking",
+    "Diplomacy",
     "-Wheel",
     "-Horseriding",
     "-Writing",
@@ -5736,33 +5010,6 @@
     "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Ainu",
-   "look": "Riga",
-   "at": [
-    42.75,
-    142.48
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
    ],
    "pop": 4
   },
@@ -5777,404 +5024,10 @@
    "land": 2,
    "age": 9,
    "tech": [
-    "Stocks",
-    "Botany"
+    "Botany",
+    "Stocks"
    ],
    "pop": 4
-  },
-  {
-   "name": "Formosa",
-   "look": "Apia",
-   "at": [
-    23.44,
-    120.97
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Ancestor Worship",
-    "Hierarchy",
-    "Mythology",
-    "Religion",
-    "Sailing",
-    "Sculpture"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Yarkand",
-   "look": "Lhasa",
-   "at": [
-    38.96,
-    77.1
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Ili",
-   "look": "Bukhara",
-   "at": [
-    43.9,
-    82.46
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Painting",
-    "Astronomy",
-    "-Sailing",
-    "-Celestial Navigation",
-    "-Geometry",
-    "-Drama",
-    "-Glassmaking",
-    "-Theater"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Khovd",
-   "look": "Argos",
-   "at": [
-    47.44,
-    92.3
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Painting",
-    "Astronomy",
-    "-Sailing",
-    "-Celestial Navigation",
-    "-Geometry",
-    "-Drama",
-    "-Glassmaking",
-    "-Theater"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Nivkh",
-   "look": "Novgorod",
-   "at": [
-    52.83,
-    138.18
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Krasnoyarsk",
-   "look": "Novgorod",
-   "at": [
-    56.45,
-    95.09
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Ob Ugrians",
-   "look": "Riga",
-   "at": [
-    62.46,
-    64.76
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Nenets of the Ob",
-   "look": "Nan Madol",
-   "at": [
-    67.43,
-    76.7
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Evenks",
-   "look": "Caral",
-   "at": [
-    61.24,
-    108.57
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Nganasan",
-   "look": "Nan Madol",
-   "at": [
-    70.59,
-    93.8
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Yukaghirs",
-   "look": "Rapa Nui",
-   "at": [
-    65.84,
-    149.61
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Chukchi",
-   "look": "Nan Madol",
-   "at": [
-    66.45,
-    176.2
-   ],
-   "land": 3,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Petropavlovsk",
-   "look": "Riga",
-   "at": [
-    54.29,
-    158.75
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Koryaks",
-   "look": "Apia",
-   "at": [
-    59.94,
-    161.47
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Metallurgy",
-    "Ancestor Worship",
-    "Wheel",
-    "Mythology",
-    "Horseriding",
-    "Religion",
-    "Bronze",
-    "Currency",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Agriculture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Kyrgyz",
-   "look": "Bukhara",
-   "at": [
-    43.4,
-    76.18
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Karakalpaks",
-   "look": "Kish",
-   "at": [
-    46.73,
-    60.41
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 8,
-   "tech": [
-    "Diplomacy",
-    "Scholasticism",
-    "Painting",
-    "Astronomy",
-    "-Sailing",
-    "-Celestial Navigation",
-    "-Geometry",
-    "-Drama",
-    "-Glassmaking",
-    "-Theater"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Rajputs",
-   "look": "Argos",
-   "at": [
-    26.79,
-    73.9
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "-Printing Press"
-   ],
-   "pop": 6
   },
   {
    "name": "Punjab",
@@ -6190,18 +5043,6 @@
     "-Printing Press"
    ],
    "pop": 9
-  },
-  {
-   "name": "Sindh",
-   "look": "Kish",
-   "at": [
-    26.29,
-    67.52
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "pop": 6
   },
   {
    "name": "Kandy",
@@ -6249,21 +5090,6 @@
    "pop": 6
   },
   {
-   "name": "Gorkha",
-   "look": "Kathmandu",
-   "at": [
-    28.58,
-    86.5
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "tech": [
-    "-Printing Press"
-   ],
-   "pop": 6
-  },
-  {
    "name": "Goa",
    "look": "Singapore",
    "at": [
@@ -6274,43 +5100,12 @@
    "land": 1,
    "age": 9,
    "tech": [
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Cuttack",
-   "look": "Benin City",
-   "at": [
-    20.87,
-    85.17
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "-Printing Press"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Lan Xang",
-   "look": "Hattusa",
-   "at": [
-    18.11,
-    102.47
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "-Anatomy",
-    "-Printing Press"
+    "Scientific Method"
    ],
    "pop": 6
   },
@@ -6322,55 +5117,23 @@
     98.12
    ],
    "fixed": true,
-   "land": 1,
+   "land": 2,
    "age": 9,
    "tech": [
     "-Anatomy",
     "-Printing Press"
    ],
    "pop": 6
-  },
-  {
-   "name": "Minangkabau",
-   "look": "Tiwanaku",
-   "at": [
-    0.0,
-    101.89
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "-Anatomy",
-    "-Printing Press"
-   ],
-   "pop": 4
   },
   {
    "name": "Johor",
    "look": "Kuala Lumpur",
    "at": [
-    3.81,
-    103.0
+    2.53,
+    103.52
    ],
    "fixed": true,
-   "land": 1,
-   "age": 9,
-   "tech": [
-    "-Anatomy",
-    "-Printing Press"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Kutai",
-   "look": "Doha",
-   "at": [
-    -0.0,
-    116.43
-   ],
    "land": 2,
-   "fixed": true,
    "age": 9,
    "tech": [
     "-Anatomy",
@@ -6385,7 +5148,7 @@
     3.79,
     115.16
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true,
    "age": 9,
    "tech": [
@@ -6427,43 +5190,6 @@
    "pop": 6
   },
   {
-   "name": "Ambon",
-   "look": "Muscat",
-   "at": [
-    -3.11,
-    128.15
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "-Anatomy",
-    "-Printing Press"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Lake Sentani",
-   "look": "Caral",
-   "at": [
-    -3.11,
-    139.3
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Ancestor Worship",
-    "Hierarchy",
-    "Mythology",
-    "Religion",
-    "Sailing",
-    "Sculpture"
-   ],
-   "pop": 2
-  },
-  {
    "name": "Bali",
    "look": "Tiwanaku",
    "at": [
@@ -6480,46 +5206,6 @@
    "pop": 6
   },
   {
-   "name": "New Orleans",
-   "look": "Monaco",
-   "at": [
-    31.1,
-    -90.0
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 9
-  },
-  {
-   "name": "Saint Louis",
-   "look": "Cahokia",
-   "at": [
-    38.33,
-    -91.98
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
    "name": "Shawnee",
    "look": "Armagh",
    "at": [
@@ -6530,10 +5216,10 @@
    "land": 1,
    "age": 5,
    "tech": [
+    "Sculpture",
     "Geometry",
     "Medicine",
     "Iron",
-    "Sculpture",
     "Gunpowder",
     "Diplomacy",
     "-Animal Husbandry",
@@ -6556,10 +5242,10 @@
    "land": 1,
    "age": 5,
    "tech": [
+    "Sculpture",
     "Geometry",
     "Medicine",
     "Iron",
-    "Sculpture",
     "Gunpowder",
     "Diplomacy",
     "-Animal Husbandry",
@@ -6568,26 +5254,6 @@
     "-Writing",
     "-Literature",
     "-Celestial Navigation"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Pensacola",
-   "look": "Havana",
-   "at": [
-    29.71,
-    -82.04
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
    ],
    "pop": 4
   },
@@ -6602,34 +5268,14 @@
    "land": 2,
    "age": 9,
    "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
     "Botany",
-    "Steam Engine"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Haiti",
-   "look": "Nassau",
-   "at": [
-    19.13,
-    -70.51
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
     "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Chemistry",
+    "Steam Engine"
    ],
    "pop": 6
   },
@@ -6643,12 +5289,12 @@
    "land": 2,
    "age": 9,
    "tech": [
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ],
    "pop": 9
   },
@@ -6662,1186 +5308,15 @@
    "land": 1,
    "age": 9,
    "tech": [
+    "Botany",
+    "Newspapers",
+    "Stocks",
     "Zoology",
     "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
+    "Scientific Method"
    ],
    "pop": 6
-  },
-  {
-   "name": "Santiago de Chile",
-   "look": "Santiago",
-   "at": [
-    -32.46,
-    -70.21
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 6
-  },
-  {
-   "name": "Surinam",
-   "look": "Singapore",
-   "at": [
-    4.86,
-    -55.88
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 9,
-   "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
-    "Steam Engine"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Xavante",
-   "look": "Dodona",
-   "at": [
-    -13.52,
-    -50.42
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Manaus",
-   "look": "Caral",
-   "at": [
-    -4.55,
-    -58.44
-   ],
-   "land": 3,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Tehuelche",
-   "look": "Nan Madol",
-   "at": [
-    -47.28,
-    -70.66
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 4,
-   "tech": [
-    "Horseriding",
-    "Religion",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Construction",
-    "-Agriculture",
-    "-Calendar",
-    "-Hierarchy",
-    "-Wheel"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Tukano",
-   "look": "Lhasa",
-   "at": [
-    -1.26,
-    -67.97
-   ],
-   "land": 3,
-   "fixed": true,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Ancestor Worship",
-    "Hierarchy",
-    "Mythology",
-    "Religion",
-    "Sailing",
-    "Sculpture"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Osage",
-   "look": "Kish",
-   "at": [
-    35.8,
-    -97.63
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 5,
-   "tech": [
-    "Geometry",
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "Stirrup",
-    "Gunpowder",
-    "Diplomacy",
-    "-Animal Husbandry",
-    "-Sailing",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Lakota",
-   "look": "Argos",
-   "at": [
-    43.6,
-    -101.76
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 4,
-   "tech": [
-    "Horseriding",
-    "Religion",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Construction",
-    "-Agriculture",
-    "-Calendar",
-    "-Hierarchy",
-    "-Wheel"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Dine",
-   "look": "Hattusa",
-   "at": [
-    36.07,
-    -109.71
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 4,
-   "tech": [
-    "Horseriding",
-    "Religion",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Construction",
-    "-Agriculture",
-    "-Calendar",
-    "-Hierarchy",
-    "-Wheel"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Shoshone",
-   "look": "Argos",
-   "at": [
-    42.15,
-    -112.05
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 4,
-   "tech": [
-    "Horseriding",
-    "Religion",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Construction",
-    "-Agriculture",
-    "-Calendar",
-    "-Hierarchy",
-    "-Wheel"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Nez Perce",
-   "look": "Kish",
-   "at": [
-    45.74,
-    -116.08
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 4,
-   "tech": [
-    "Horseriding",
-    "Religion",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Construction",
-    "-Agriculture",
-    "-Calendar",
-    "-Hierarchy",
-    "-Wheel"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Chinook",
-   "look": "Riga",
-   "at": [
-    46.49,
-    -121.63
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "New Archangel",
-   "look": "Novgorod",
-   "at": [
-    56.64,
-    -133.52
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Newspapers",
-    "Botany"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Haida",
-   "look": "Nan Madol",
-   "at": [
-    52.26,
-    -127.94
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Ancestor Worship",
-    "Mythology",
-    "Religion",
-    "Sculpture"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Blackfoot",
-   "look": "Hattusa",
-   "at": [
-    51.09,
-    -111.34
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 4,
-   "tech": [
-    "Horseriding",
-    "Religion",
-    "Iron",
-    "Stirrup",
-    "Gunpowder",
-    "-Construction",
-    "-Agriculture",
-    "-Calendar",
-    "-Hierarchy",
-    "-Wheel"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Ojibwe",
-   "look": "Riga",
-   "at": [
-    48.56,
-    -88.82
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Red River",
-   "look": "Geneva",
-   "at": [
-    49.46,
-    -97.17
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
-    "Steam Engine"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "York Factory",
-   "look": "Novgorod",
-   "at": [
-    56.11,
-    -92.79
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 9,
-   "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
-    "Steam Engine"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Cree",
-   "look": "Novgorod",
-   "at": [
-    53.4,
-    -77.01
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Innu",
-   "look": "Novgorod",
-   "at": [
-    53.48,
-    -63.32
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Saint John's",
-   "look": "Armagh",
-   "at": [
-    48.71,
-    -55.16
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
-    "Steam Engine"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Dene",
-   "look": "Novgorod",
-   "at": [
-    59.98,
-    -113.07
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Inupiat",
-   "look": "Nan Madol",
-   "at": [
-    70.22,
-    -157.5
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Yupik",
-   "look": "Nan Madol",
-   "at": [
-    60.88,
-    -159.32
-   ],
-   "land": 3,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Kalaallit",
-   "look": "Reykjavik",
-   "at": [
-    66.8,
-    -51.89
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Inuit",
-   "look": "Reykjavik",
-   "at": [
-    62.64,
-    -92.74
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Domestication",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Ngai Tahu",
-   "look": "Apia",
-   "at": [
-    -43.19,
-    170.43
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 5,
-   "tech": [
-    "Drama",
-    "Iron",
-    "Sculpture",
-    "-Metallurgy",
-    "-Wheel",
-    "-Bronze",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Currency"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Hobart",
-   "look": "Armagh",
-   "at": [
-    -42.15,
-    147.55
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 9,
-   "tech": [
-    "Chemistry",
-    "Zoology",
-    "Classical Physics",
-    "Scientific Method",
-    "Stocks",
-    "Newspapers",
-    "Botany",
-    "Steam Engine"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Wiradjuri",
-   "look": "Dodona",
-   "at": [
-    -32.87,
-    144.6
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Gunditjmara",
-   "look": "Argos",
-   "at": [
-    -38.18,
-    142.73
-   ],
-   "fixed": true,
-   "land": 2,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Kaurna",
-   "look": "Palmyra",
-   "at": [
-    -34.06,
-    138.36
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Noongar",
-   "look": "Kish",
-   "at": [
-    -31.71,
-    116.53
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Yamatji",
-   "look": "Petra",
-   "at": [
-    -25.76,
-    115.68
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Pilbara",
-   "look": "Petra",
-   "at": [
-    -21.19,
-    120.25
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Bardi",
-   "look": "Doha",
-   "at": [
-    -16.35,
-    124.63
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Yolngu",
-   "look": "Malacca",
-   "at": [
-    -12.66,
-    135.14
-   ],
-   "land": 3,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Arrernte",
-   "look": "Hattusa",
-   "at": [
-    -23.77,
-    132.65
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Anangu",
-   "look": "Hattusa",
-   "at": [
-    -27.69,
-    128.76
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Diyari",
-   "look": "Kathmandu",
-   "at": [
-    -28.69,
-    137.59
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Kalkadoon",
-   "look": "Argos",
-   "at": [
-    -20.72,
-    140.22
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Guugu Yimithirr",
-   "look": "Durban",
-   "at": [
-    -15.88,
-    144.78
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Turrbal",
-   "look": "Durban",
-   "at": [
-    -27.47,
-    151.83
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Marquesas",
-   "look": "Rapa Nui",
-   "at": [
-    -10.0,
-    -140.33
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 5,
-   "tech": [
-    "Drama",
-    "Iron",
-    "Sculpture",
-    "-Metallurgy",
-    "-Wheel",
-    "-Bronze",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Currency"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Chamorro",
-   "look": "Muscat",
-   "at": [
-    12.97,
-    144.93
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 5,
-   "tech": [
-    "Drama",
-    "Iron",
-    "Sculpture",
-    "-Metallurgy",
-    "-Wheel",
-    "-Bronze",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Currency"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Kanak",
-   "look": "Durban",
-   "at": [
-    -20.84,
-    165.0
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Ancestor Worship",
-    "Hierarchy",
-    "Mythology",
-    "Religion",
-    "Sailing",
-    "Sculpture"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Motu",
-   "look": "Singapore",
-   "at": [
-    -8.45,
-    147.54
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Ancestor Worship",
-    "Hierarchy",
-    "Mythology",
-    "Religion",
-    "Sailing",
-    "Sculpture"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Kuk",
-   "look": "Kathmandu",
-   "at": [
-    -6.18,
-    143.96
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Ancestor Worship",
-    "Hierarchy",
-    "Mythology",
-    "Religion",
-    "Sailing",
-    "Sculpture"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Solomons",
-   "look": "Caral",
-   "at": [
-    -9.0,
-    158.95
-   ],
-   "fixed": true,
-   "land": 3,
-   "age": 3,
-   "tech": [
-    "Herblism",
-    "Ancestor Worship",
-    "Hierarchy",
-    "Mythology",
-    "Religion",
-    "Sailing",
-    "Sculpture"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Brewarrina",
-   "look": "Kish",
-   "at": [
-    -29.84,
-    147.65
-   ],
-   "fixed": true,
-   "land": 1,
-   "age": 1,
-   "tech": [
-    "Fishing",
-    "Animism",
-    "Cave Art",
-    "Shamanism",
-    "Herblism",
-    "Mythology",
-    "Ancestor Worship",
-    "Religion"
-   ],
-   "pop": 2
-  },
-  {
-   "name": "Basotho",
-   "look": "Kathmandu",
-   "at": [
-    -29.71,
-    26.77
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 5,
-   "tech": [
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "-Calendar",
-    "-Wheel",
-    "-Sailing",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Tswana",
-   "look": "Dodona",
-   "at": [
-    -25.83,
-    25.57
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 5,
-   "tech": [
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "-Calendar",
-    "-Wheel",
-    "-Sailing",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
-   ],
-   "pop": 4
-  },
-  {
-   "name": "Makua of the interior",
-   "look": "Malacca",
-   "at": [
-    -13.71,
-    36.3
-   ],
-   "land": 2,
-   "fixed": true,
-   "age": 5,
-   "tech": [
-    "Medicine",
-    "Iron",
-    "Sculpture",
-    "-Calendar",
-    "-Wheel",
-    "-Sailing",
-    "-Horseriding",
-    "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
-   ],
-   "pop": 4
   }
- ]
+ ],
+ "later": true
 }

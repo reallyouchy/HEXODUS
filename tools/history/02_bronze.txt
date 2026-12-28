@@ -26,24 +26,28 @@ won From the upper sea to the lower sea there is one king, and he was a gardener
 lost The cities of Sumer stay as they were, and the gardener's boy is forgotten
 
 story Gilgamesh sumer su -2700
-use eu_bronze1, ne_old, mg_old, af_old, ea_old, st_old, in_harappa, se_old, am_archaic, oc_old, am_wild
+alone
 name The walls of Uruk
-about Agga of Kish has come with his army to the gates
-brief The king of Kish has ordered Uruk to dig his wells. Your elders say to obey. Your young men say to fight, and you have listened to them.
-brief Hold the city, break the power of Kish, and then build something that will be remembered when you are gone. Nobody lives forever, but walls and stories may.
-su Gilgamesh|Uruk|Gilgamesh|4|50|4|0|war=ki;op=ki:-50;gov=Autocracy : Uruk 6
-ki Sargon|Kish|Agga|4|80|6|0|war=su;op=su:-50;gov=Autocracy : Kish 7
-la Gajah|Lagash|Lugal-sha-engur|4|50|3|0|op=su:10 : Lagash 5
-ur Timur|Ur|Mesannepada|4|50|3|0|op=su:15 : Ur 5
+about The first king of the first cities, and nobody else in the world yet
+brief Between two rivers people have begun to live in cities, to write and to quarrel over water. The king of Kish has ordered Uruk to dig his wells. Your elders say to obey. Your young men say to fight, and you have listened to them.
+brief Break the power of Kish, make Sumer one country, and then build something that will be remembered when you are gone. There is no one else out there yet. Egypt will have its first pyramid before long, and others will follow, each in their own time.
+su Gilgamesh|Sumer|Gilgamesh|4|60|5|0|gov=Autocracy : Uruk 6
 -ak
+-el
+-eg
+-eb
+-ma
+-as
+-in
+states Kish, Lagash=Byblos 31.4 46.4, Ur=Palmyra 31.0 46.1
 goal kish hold Kish by=-2620
 goal great population 30 by=-2600
-goal friend ally la opt
-event siege | date -2698 | msg ki|The herald of Agga|Uruk will dig the wells of the land. Uruk will empty the wells of the land. Send your men, Gilgamesh, or I will come for them.
-event enkidu | date -2694 | army su,Axemen,1,Uruk,50; msg su|A man from the wild|He came out of the hills, ate grass with the gazelles and fought you in the doorway until neither could stand. Now Enkidu is your friend, and he fights beside you.
+goal towns towns 4 opt
+event siege | date -2698 | msg |The herald of Agga|Agga of Kish sends word: Uruk will dig the wells of the land. Uruk will empty the wells of the land. Send your men, Gilgamesh, or I will come for them.
+event enkidu | date -2694 | army su,Axemen,2,Uruk,50; msg su|A man from the wild|He came out of the hills, ate grass with the gazelles and fought you in the doorway until neither could stand. Now Enkidu is your friend, and he fights beside you.
 event cedar | event enkidu,8 | gold su,60; msg su|The cedar forest|You have brought back great cedars, and a story about the one who guarded them.
 event flood | date -2660 | disaster Flood,Uruk; msg |The rivers rise|The old people say it was worse once, and that one man built a boat.
-event enkidu-dies | event flood,6 | opinion la,su,10; msg su|Enkidu|He is dead, and you have sat beside him for seven days. Let the city be your answer.
+event enkidu-dies | event flood,6 | loyalty Uruk,10; msg su|Enkidu|He is dead, and you have sat beside him for seven days. Let the city be your answer.
 won Climb the wall of Uruk, walk along it and look at the brickwork. This was the work of Gilgamesh
 lost Uruk digs wells for Kish
 
@@ -108,9 +112,9 @@ lost The names on the walls belong to other kings
 
 world levant -1005 6
 use eu_iron, ne_iron, mg_punic, af_iron, ea_zhou, st_old, in_vedic, se_old, am_olmec, oc_old, lapita, am_wild
-is David|Israel|David|5|50|5|0|gov=Autocracy;war=ph;op=ph:-50,ty:20,ar:-20;tech=-Medicine,-Engineering : Hebron 5
-ph Boudicca|Philistines|Achish|5|90|7|1|war=is;op=is:-50 : Ashdod 6, Gaza 5
-je Casimir|Jebus|Araunah|5|50|4|0|op=is:-20 : Jerusalem 4
+is David|Israel|David|5|50|5|0|gov=Autocracy;war=ph;op=ph:-50,ty:20,ar:-20;tech=-Medicine,-Engineering : Hebron 5@29.9/35.2
+ph Boudicca|Philistines|Achish|5|90|7|1|war=is;op=is:-50 : Ashdod 6@31.4/32.5, Gaza 5
+je Casimir|Jebus|Araunah|5|50|4|0|op=is:-20 : Jerusalem 4@32.7/35.4
 ar Ashurbanipal|Aram-Damascus|Hadadezer|5|90|6|0|op=is:-20 : Damascus 6, Aleppo 4
 am Saladin|Ammon|Hanun|5|60|4|0|op=is:-15 : Rabbah 4
 ty Dido|Tyre|Hiram|5|140|2|3|gov=Merchant league;op=is:25;pact=is : Tyre 6

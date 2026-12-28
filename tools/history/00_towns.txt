@@ -46,7 +46,7 @@ town Issyk 43.4 77.4
 town Bactra 36.7 66.9
 town Samarkand 39.7 67.0
 # Greece, Rome, Carthage
-town Athens 38.6 23.4
+town Athens 38.1 24.6
 town Sparta 37.0 22.4
 town Corinth 37.9 22.9
 town Thebes of Boeotia 40.2 23.0
@@ -71,8 +71,8 @@ town Bibracte 46.9 4.1
 town Lutetia 48.9 2.3
 town Burdigala 44.8 -0.4
 town Mattium 51.1 9.3
-town Camulodunum 51.9 0.7
-town Londinium 51.6 -2.2
+town Camulodunum 52.7 1.2
+town Londinium 51.6 -2.4
 town Isca 52.0 -3.0
 town Luguvalium 54.9 -2.9
 town Ctesiphon 33.2 44.6
@@ -114,5 +114,5 @@ town Longcheng 47.0 105.0
 town Chang'an 34.3 108.9
 town Luoyang 34.7 112.4
 town Jiankang 32.1 118.8
-town Venta 52.7 1.2
+town Venta 54.0 -2.5
 town Hamadan 34.8 48.5

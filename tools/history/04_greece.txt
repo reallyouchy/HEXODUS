@@ -1,6 +1,4 @@
 world greece -480 1
-land greece
-isles 37.0/23.6/2
 use eu_celtic, ne_classic, mg_punic, af_iron, ea_warring, st_scyth, in_mahaj, se_old, am_formative, oc_old, lapita, am_wild
 at Pericles|Athens|Themistocles|5|220|5|5|gov=Democracy;war=pe;ally=sp;op=pe:-60 : Athens 8
 sp Leonidas|Sparta|Leonidas|5|90|8|0|gov=Oligarchy;war=pe;ally=at;op=pe:-60 : Sparta 7, Ambracia 4
@@ -54,8 +52,6 @@ won What you leave behind is not carved in stone but woven into the lives of oth
 lost The long walls come down to the sound of flutes
 
 world alexander -334.5 1
-land greece
-isles 37.0/23.6/2
 use eu_celtic, ne_classic, mg_punic, af_class, ea_warring, st_scyth, in_mahaj, se_old, am_formative, oc_old, lapita, am_wild
 mc Alexander|Macedon|Alexander|5|110|11|2|gov=Autocracy;war=pe;ally=at;op=pe:-60;char=Conqueror : Pella 8, Amphipolis 5
 at Pericles|Athens|Lycurgus|5|240|3|4|gov=Democracy;ally=mc;op=mc:-10,sp:10 : Athens 9
@@ -255,8 +251,6 @@ won The border stays where the queen left it for three hundred years
 lost There is a Roman fort at Napata, and it is full of flies
 
 story Boudicca rome ic 60.3 1
-land england
-isles 54.0/0.0/0, 55.2/-1.4/0, 52.8/1.3/0, 51.6/-4.5/0, 52.8/-3.9/0
 name The queen in the chariot
 about Flogged by Rome, followed by every tribe in the island
 brief Your husband left half his kingdom to the emperor to save the other half. Rome took it all, had you flogged and harmed your daughters.

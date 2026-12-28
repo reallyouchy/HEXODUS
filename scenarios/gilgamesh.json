@@ -4,8 +4,8 @@
  "you": "su",
  "look": "Gilgamesh",
  "name": "The walls of Uruk",
- "about": "Agga of Kish has come with his army to the gates",
- "brief": "The king of Kish has ordered Uruk to dig his wells. Your elders say to obey. Your young men say to fight, and you have listened to them.\n\nHold the city, break the power of Kish, and then build something that will be remembered when you are gone. Nobody lives forever, but walls and stories may.",
+ "about": "The first king of the first cities, and nobody else in the world yet",
+ "brief": "Between two rivers people have begun to live in cities, to write and to quarrel over water. The king of Kish has ordered Uruk to dig his wells. Your elders say to obey. Your young men say to fight, and you have listened to them.\n\nBreak the power of Kish, make Sumer one country, and then build something that will be remembered when you are gone. There is no one else out there yet. Egypt will have its first pyramid before long, and others will follow, each in their own time.",
  "start": {
   "year": -2700,
   "month": 1
@@ -32,10 +32,10 @@
    "amount": 30
   },
   {
-   "id": "friend",
-   "kind": "ally",
+   "id": "towns",
+   "kind": "towns",
    "optional": true,
-   "who": "la"
+   "amount": 4
   }
  ],
  "events": [
@@ -53,9 +53,8 @@
    "then": [
     {
      "kind": "message",
-     "who": "ki",
      "title": "The herald of Agga",
-     "text": "Uruk will dig the wells of the land. Uruk will empty the wells of the land. Send your men, Gilgamesh, or I will come for them."
+     "text": "Agga of Kish sends word: Uruk will dig the wells of the land. Uruk will empty the wells of the land. Send your men, Gilgamesh, or I will come for them."
     }
    ]
   },
@@ -75,7 +74,7 @@
      "kind": "army",
      "who": "su",
      "unit": "Axemen",
-     "count": 1,
+     "count": 2,
      "at": "Uruk"
     },
     {
@@ -144,9 +143,8 @@
    ],
    "then": [
     {
-     "kind": "opinion",
-     "who": "la",
-     "with": "su",
+     "kind": "loyalty",
+     "city": "Uruk",
      "amount": 10
     },
     {

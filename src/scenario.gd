@@ -141,6 +141,8 @@ static func faults(s, sim):
   if f.get("government", "") and not sim.GOVS.has(f.government): out.append("%s: no government is called %s" % [f.get("name", id), f.government])
   for k in f.get("policies", []): if not sim.POLICIES.has(k): out.append("%s: no policy is called %s" % [f.get("name", id), k])
   for k in ["war", "allies"]: for o in f.get(k, []): if not folk.has(o): out.append("%s: %s is not a people here" % [f.get("name", id), o])
+ # A city state can be a goal too. Whoever takes it holds a city of that name.
+ for q in s.get("states", []): towns[q.get("name", "")] = true
  var ids = {"goal": s.get("goals", []).map(func(g): return g.get("id", "")), "event": s.get("events", []).map(func(e): return e.get("id", ""))}
  var check = func(where, table, row):
   if not table.has(row.get("kind", "")):
@@ -179,16 +181,27 @@ static func step(s): return maxi(1, int(s.get("step", 1)))
 static func turn_of(s, d):
  if d == null: return NEVER
  if not d is Dictionary: return int(d)
+ if flows(s): return maxi(1, ceili(s.flow.turn + part(d.year) - part(s.flow.year)))
  return maxi(1, ceili(float(months(d) - months(s.get("start", {}))) / step(s)) + 1)
 static func date_at(s, turn):
+ if flows(s): return {"year": year_at(part(s.flow.year) + turn - s.flow.turn), "month": 1}
  var m = months(s.get("start", {})) + (turn - 1) * step(s)
  var y = floori(m / 12.0)
  return {"year": y, "month": m - y * 12 + 1}
+## A sandbox keeps the calendar of an ordinary game from its first day on, so that whoever comes later in history does come.
+static func flows(s): return s.has("flow") and not s.has("pace")
+const SPAN = 480.0  # the turns of an ordinary game
+static func part(y):
+ var cal = load("res://src/simulation.gd").CALENDAR
+ for k in range(1, cal.size()): if y <= cal[k][1] or k == cal.size() - 1: return SPAN * lerpf(cal[k - 1][0], cal[k][0], float(y - cal[k - 1][1]) / (cal[k][1] - cal[k - 1][1]))
+static func year_at(at):
+ var cal = load("res://src/simulation.gd").CALENDAR
+ for k in range(1, cal.size()): if at / SPAN <= cal[k][0] or k == cal.size() - 1: return roundi(lerpf(cal[k - 1][1], cal[k][1], (at / SPAN - cal[k - 1][0]) / (cal[k][0] - cal[k - 1][0])))
 static func say(s, d):
  if not d is Dictionary: d = date_at(s, int(d))
  var y = int(d.get("year", 0))
  var words = "%d BCE" % -y if y < 0 else ("%d CE" % maxi(1, y) if y < 1000 else str(y))
- return words if step(s) >= 12 else "%s %s" % [MONTHS[clampi(int(d.get("month", 1)) - 1, 0, 11)], words]
+ return words if step(s) >= 12 or flows(s) else "%s %s" % [MONTHS[clampi(int(d.get("month", 1)) - 1, 0, 11)], words]
 
 ## For the first turns of a scenario the peoples start no wars but those of the story, so that history gets under way.
 static func calm(sim): return on(sim) and sim.turn <= int(sim.options.scenario.get("calm", 24))
@@ -251,7 +264,7 @@ static func age_of(year): return [-3300, -1200, 500, 1000, 1300, 1600, 1800].fil
 
 ## Names under which the people of a ruler went before that ruler's day. Only a people of one's own is ever taken over.
 const KIN = {"Amanirenas": ["Kerma"], "Ashurbanipal": ["Assur"], "Ashoka": ["Magadha"], "Casimir": ["Polans"], "Catherine": ["Muscovy", "Moscow", "Vladimir-Suzdal", "Kievan Rus", "Rus"], "Cleopatra": ["Old Kingdom Egypt", "Ptolemaic Egypt"], "Ramses": ["Old Kingdom Egypt"], "Cnut": ["Danes"], "Conqueror": ["Normandy"], "Cyrus": ["Persians"], "Darius": ["Persians"], "Frederick": ["Brandenburg"], "Gustavus": ["Svear"],
-"Harald": ["Norway"], "Isabella": ["Leon and Castile", "Castile and Aragon"], "Justinian": ["Eastern Rome"], "Lincoln": ["Thirteen Colonies", "United Colonies"], "Washington": ["Thirteen Colonies", "Virginia"], "Mansur": ["Marinids", "Almohads"], "Moctezuma": ["Mexica"], "Nobunaga": ["Yamato", "Wa"], "Sejong": ["Goryeo", "Silla"], "Stephen": ["Magyars"], "Tomyris": ["Massagetae"], "William": ["Burgundian Netherlands"],
+"Harald": ["Norway"], "Isabella": ["Leon and Castile", "Castile and Aragon"], "Justinian": ["Eastern Rome"], "Lincoln": ["Virginia", "Thirteen Colonies", "United Colonies"], "Washington": ["Thirteen Colonies", "Virginia"], "Mansur": ["Marinids", "Almohads"], "Moctezuma": ["Mexica"], "Nobunaga": ["Yamato", "Wa"], "Sejong": ["Goryeo", "Silla"], "Stephen": ["Magyars"], "Tomyris": ["Massagetae"], "William": ["Burgundian Netherlands"],
 "Bolivar": ["New Granada"], "Askia": ["Gao"], "Kupe": ["Maori"]}
 ## Those still to come, the nearest first: [{key, year, host}]. The host is the people on the map that such a ruler will
 ## lead, or "" for one that has a free place of its own to go to. Whoever has neither is not in this world.
@@ -259,7 +272,9 @@ static func coming(sim, s):
  var now = int(s.get("start", {}).get("year", 0))
  var out = []
  var towns = []
- for id in s.peoples: for c in s.peoples[id].get("cities", []): if c.at is Array: towns.append(c.at)
+ for id in s.peoples:
+  for c in s.peoples[id].get("cities", []): if c.at is Array: towns.append(c.at)
+  if s.peoples[id].has("at"): towns.append(s.peoples[id].at)
  for q in s.get("states", []): towns.append(q.at if q.get("at") is Array else sim.Planet.Earth.STATE_HOMES.get(q.get("look", q.get("name", "")), [90, 0]))
  for k in HOUR:
   if HOUR[k] <= now: continue
@@ -270,9 +285,9 @@ static func coming(sim, s):
   var host = ""
   for id in s.peoples:
    var f = s.peoples[id]
-   if f.get("arrives") != null: continue
+   if f.get("arrives") != null and not (f.arrives is Dictionary and f.has("at") and f.arrives.year <= HOUR[k]): continue
    # A look can be lent to a people of quite another country, so the land has to be right as well.
-   if not f.get("cities", []).any(func(c): return c.at is Array and homes.any(func(h): return degrees(h, c.at) < 4.5)): continue
+   if not (f.get("cities", []).map(func(c): return c.at) + ([f.at] if f.has("at") else [])).any(func(at): return at is Array and homes.any(func(h): return degrees(h, at) < 4.5)): continue
    if f.get("name", row[0]) == row[0] or f.name in KIN.get(k, []): host = id
   if host == "" and not homes.any(func(h): return towns.all(func(t): return degrees(h, t) > 2.9)): continue
   out.append({"key": k, "year": HOUR[k], "host": host})
@@ -285,8 +300,59 @@ static func degrees(a, b):
 
 ## Turns a sandbox over to whoever was picked: the id of a people on its map, or "later:" and the key of a ruler to come.
 const WAIT = 60       # the most turns a player looks on before their own ruler's hour
-const LATER = 12      # how many others may still enter on their own
+const LATER = 12      # how many rulers may at least still enter on their own
+const FULL = 80       # peoples in one world, those to come included
+const FREE = 70       # city states in one world, those to come included
+const FAR = 2.9       # degrees between the seats of two peoples or city states
+## Everyone history brings after the first day, where the map still has room for them: scenarios/worlds/later.json. They wait
+## in the lists of the scenario and enter in their own year. `keep` is a place that stays free. A story takes those of its own time.
+static func enlist(sim, s, last, keep = null):
+ if not s.get("later", false): return
+ s.erase("later")
+ var now = int(s.start.year)
+ var all = JSON.parse_string(FileAccess.get_file_as_string(WORLDS + "later.json"))
+ var held = []
+ for id in s.peoples: for c in s.peoples[id].get("cities", []): if c.at is Array: held.append(c.at)
+ for q in s.get("states", []): if q.get("at") is Array: held.append(q.at)
+ var names = s.peoples.values().map(func(f): return f.get("name", "")) + s.get("states", []).map(func(q): return q.name)
+ var own = {}   # the peoples of the game itself, under the names they went by, and their places
+ var homes = []
+ for k in sim.RULERS.size():
+  var row = sim.RULERS[k]
+  for n in [row[0]] + KIN.get(row[6], []): own.get_or_add(n, []).append([row[0], HOUR.get(row[6], now)])
+  if HOUR.get(row[6], now) > now: homes.append([sim.HOMELANDS[k], [row[0]] + KIN.get(row[6], [])])
+ var done = {}  # the nations that somebody here stands for
+ for n in names: for o in own.get(n, []): done[o[0]] = true
+ var free = func(at): return held.all(func(h): return degrees(h, at) > FAR)
+ for first in [true, false]:
+  # Seats are kept for the rulers of the game who bring a people of their own.
+  var full = FULL - (0 if first else homes.filter(func(h): return not h[1].any(func(n): return n in names)).size())
+  for q in all.peoples:
+   if s.peoples.size() >= full or q.year <= now or q.year > last or own.has(q.name) != first or q.name in names or not free.call(q.at): continue
+   if not first and homes.any(func(h): return degrees(h[0], q.at) <= FAR): continue
+   # One people stands for each nation, and it is there by the hour of its ruler.
+   if first and own[q.name].all(func(o): return o[1] < q.year or done.has(o[0])): continue
+   if keep and q.name not in keep[1] and degrees(keep[0], q.at) <= FAR: continue
+   held.append(q.at)
+   names.append(q.name)
+   if first: for o in own[q.name]: done[o[0]] = true
+   var f = q.duplicate(true)
+   f.merge({"arrives": {"year": int(q.year)}, "late": true, "cities": [], "gold": 40 * int(q.age), "units": guard(sim, look_of(sim, q))})
+   s.peoples["to_" + q.name.to_snake_case()] = f
+ for first in [true, false]:
+  for q in all.states:
+   if s.get("states", []).size() >= FREE or q.year <= now or q.year > last or sim.Clans.FOUNDED.has(q.name) != first or q.name in names or not free.call(q.at) or homes.any(func(h): return degrees(h[0], q.at) <= FAR): continue
+   held.append(q.at)
+   names.append(q.name)
+   var f = q.duplicate(true)
+   f.arrives = {"year": int(q.year)}
+   s.get_or_add("states", []).append(f)
+static func guard(sim, k): return [{"unit": sim.RULERS[k][4] if sim.UNITS.has(sim.RULERS[k][4]) else "Spearmen", "count": 3}, {"unit": "Settler", "count": 2}, {"unit": "Merchant"}]
 static func cast(sim, s, who):
+ var pick = who.trim_prefix("later:") if who.begins_with("later:") else ""
+ s.flow = {"year": int(s.start.year), "turn": 1}
+ for k in sim.RULERS.size(): if sim.RULERS[k][6] == pick: enlist(sim, s, 9999, [sim.HOMELANDS[k], [sim.RULERS[k][0]] + KIN.get(pick, [])])
+ enlist(sim, s, 9999)
  var later = coming(sim, s)
  var mine = null
  s.heirs = []
@@ -297,10 +363,7 @@ static func cast(sim, s, who):
   s.pace = step(s)
   s.step = maxi(step(s), ceili((mine.year * 12 - months(s.start)) / float(WAIT)))
  var n = 0
- # How far ahead it is worth looking: four hundred turns from the day the player takes over.
- var last = (mine.year if mine else int(s.start.year)) + ceili(400.0 * s.get("pace", step(s)) / 12.0)
  for r in later:
-  if r.year > last: continue
   # Of two rulers of one people, the later follows the earlier.
   if r.host == "":
    for q in later:
@@ -309,14 +372,13 @@ static func cast(sim, s, who):
   if r.host:
    if r != mine: s.heirs.append({"key": r.key, "year": r.year, "id": r.host})
    continue
-  if r != mine and n >= LATER: continue
+  if r != mine and s.peoples.size() >= FULL and n >= LATER: continue
   n += 1
   r.stands = true
   var k = 0
   for j in sim.RULERS.size(): if sim.RULERS[j][6] == r.key: k = j
   var age = age_of(r.year)
-  s.peoples["late_" + r.key] = {"look": r.key, "name": sim.RULERS[k][0], "ruler": sim.RULERS[k][1], "capital": sim.RULERS[k][2], "arrives": {"year": r.year}, "late": true, "at": sim.HOMELANDS[k], "cities": [], "age": age, "gold": 40 * age,
-   "units": [{"unit": sim.RULERS[k][4] if sim.UNITS.has(sim.RULERS[k][4]) else "Spearmen", "count": 3}, {"unit": "Settler", "count": 2}, {"unit": "Merchant"}]}
+  s.peoples["late_" + r.key] = {"look": r.key, "name": sim.RULERS[k][0], "ruler": sim.RULERS[k][1], "capital": sim.RULERS[k][2], "arrives": {"year": r.year}, "late": true, "at": sim.HOMELANDS[k], "cities": [], "age": age, "gold": 40 * age, "units": guard(sim, k)}
  if mine == null: return
  s.heirs = s.heirs.filter(func(h): return h.year != mine.year or h.key != mine.key)
  if mine.host:
@@ -342,7 +404,9 @@ static func succeed(sim, id, key):
 ## all of them are taken; any other then never comes.
 static func berth(sim, f, row):
  var k = sim.root(f.civ)
- for h in [sim.HOMELANDS[k]] + sim.Planet.Earth.SECOND.get(sim.RULERS[k][6], []):
+ # Many a people wears the look of another: only the ruler's own nation has more places to go to than its own seat.
+ var others = [sim.HOMELANDS[k]] + sim.Planet.Earth.SECOND.get(sim.RULERS[k][6], []) if row.name in [sim.RULERS[k][0]] + KIN.get(sim.RULERS[k][6], []) else []
+ for h in [row.at] + others:
   var i = ground(sim, h, f.id, 1, APART)
   if i >= 0: return i
  if f.id >= maxi(1, sim.humans): return -1
@@ -398,16 +462,20 @@ static func take_up(sim):
  var today = months(date_at(s, sim.turn))
  s.step = s.pace
  s.erase("pace")
- var from = today - (sim.turn - 1) * step(s)
- s.start = {"year": floori(from / 12.0), "month": posmod(from, 12) + 1}
+ s.flow = {"year": floori(today / 12.0), "turn": sim.turn}
  for id in s.ids:
   var f = sim.players[s.ids[id]]
   if f.has("dormant") and s.peoples[id].get("arrives") != null: f.dormant = turn_of(s, s.peoples[id].arrives)
+ for q in sim.posts: if q.has("due") and q.has("comes"): q.due = turn_of(s, q.comes)
 
 ## What sim.setup needs to raise the world of a scenario: [seed, first seat, humans, pace, options].
 static func terms(s, mode, sim, difficulty = 1, who = ""):
  s = s.duplicate(true)
  if mode == "sandbox": cast(sim, s, who)
+ else:
+  # A story ends some time after its last date. Who comes later than that is not waited for.
+  var by = s.get("goals", []).map(func(g): return int(g.by.year) if g.get("by") is Dictionary else int(s.start.year)) + [int(s.start.year)]
+  enlist(sim, s, maxi(by.max() + 20, date_at(s, 150).year))
  s.mode = mode
  s.met = {}
  s.done = {}
@@ -426,7 +494,10 @@ static func terms(s, mode, sim, difficulty = 1, who = ""):
   map.homes = ids.map(func(id): return seat_place(s.peoples[id]))
   # The ground under every city is kept clear of the ranges.
   map.sites = []
-  for id in ids: for c in s.peoples[id].get("cities", []): if c.at is Array: map.sites.append(c.at)
+  for id in ids:
+   for c in s.peoples[id].get("cities", []): if c.at is Array: map.sites.append(c.at)
+   if s.peoples[id].get("at") is Array: map.sites.append(s.peoples[id].at)
+  for q in s.get("states", []): if q.get("at") is Array: map.sites.append(q.at)
  for k in ["freq", "depth", "seed"]: if map.has(k): map[k] = int(map[k])
  if not map.has("freq") and not map.has("depth"): map.depth = 5
  # A drawn map holds its own natural wonders.
@@ -662,6 +733,11 @@ static func state(sim, row, at = -1):
    elif k not in post.tech: post.tech.append(k)
   post.lacks = row.get("tech", []).filter(func(k): return str(k).begins_with("-")).map(func(k): return str(k).trim_prefix("-"))
  for f in sim.players: while f.opinion.size() <= post.id: f.opinion.append(0)
+ if row.has("arrives"):
+  if row.has("pop"): post.weight = clampf(int(row.pop) / (2.0 + 2.0 * sim.Clans.era(sim, post)), 0.2, 1.2)
+  post.comes = row.arrives
+  sim.Clans.sleep(post, turn_of(sim.options.scenario, row.arrives))
+  return
  # It grows to the size its age allows unless the file says otherwise.
  var c = sim.Clans.seat(sim, post)
  if row.has("pop"):
@@ -999,7 +1075,7 @@ static func name_of(sim, who): return sim.label(id_of(sim, who)) if id_of(sim, w
 ## Whoever holds a city now: its owner, -1 for a free city, -2 when it is gone.
 static func holder(sim, name):
  for c in sim.cities: if c.name == name: return c.owner
- for q in sim.posts: if q.type == "Free" and q.label == name and not q.get("fallen", false): return -1
+ for q in sim.posts: if q.type in ["Free", "Envoy"] and q.label == name and not q.get("fallen", false): return -1
  return -2
 static func town(sim, name):
  for c in sim.cities: if c.name == name: return c
@@ -1110,6 +1186,11 @@ static func arrive(sim, f):
   row.capital = name
   for u in row.units: u.at = name
  f.erase("dormant")
+ # The world may have learned faster than it did in our own history. Nobody enters it as a relic.
+ if row.get("late", false) and sim.options.scenario.mode == "sandbox":
+  var due = sim.Hordes.times(sim)
+  for k in sim.lore.order: if sim.lore.nodes[k].age < due and k not in f.tech: f.tech.append(k)
+  f.age = maxi(f.age, due)
  for c in row.get("cities", []): if town(sim, c.name) == null: city(sim, f, c)
  sim.claim_land()
  grounds(sim, sim.towns(f.id), f.id, row)

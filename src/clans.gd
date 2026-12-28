@@ -272,7 +272,7 @@ static func wake(sim, post):
   break
  # With none of them free, its founders wait until one is.
  if post.at < 0:
-  post.due = sim.turn + 10
+  post.due = sim.turn + (1 if post.has("comes") else 10)
   return
  for k in ["due", "fallen", "seat_at"]: post.erase(k)
  post.hp = 100

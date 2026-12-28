@@ -7,7 +7,7 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
 - `you`: the id of the people the player leads. `start` {year, month}, `step` months a turn (12 or more shows only years; years
   before the common era are negative). `limit` last turn, `calm` turns in which only the story starts wars (24).
 - `map`: `{"type": "terra", "freq": 48, "seed": 1775}` for the Earth, or `{"paint": …}` with a map from the map maker.
-  A tile of freq 48 is about 160 km across. `isles` [[latitude, longitude, radius in tiles]] raises islands too small for the map.
+  A tile of freq 48 is about 160 km across. `isles` [[latitude, longitude, radius in tiles]] raises islands too small for the map; the built-in worlds add single tiles only (radius 0).
   `sail` true opens the great rivers of the Earth to ships; `omit` [numbers] leaves out natural wonders by their place in `NATURALS`.
   A painted map also holds `wide` (runs of river tiles that carry ships), `shore` (a letter a tile: `c` cliff, `b` beach,
   and from `À` on, 192 and a bit for each side that is a cliff) and `marvels` {natural wonder: tiles}. A coast with no letter is a
@@ -34,6 +34,7 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   What an event of the story will bring is kept for it.
 - `states` can also have `age` and `tech` as a people has (which soldiers they lend, how well they build and defend), `land` (how wide they roam), `pop` (which also sets how far they can grow), `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
 - `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
+- `later` true: whoever history brings after the first day (`scenarios/worlds/later.json`) enters in the year they really did, where their ground is still free. A story takes those of its own time.
 - `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can
   no longer be met loses. `hold` with `until` is judged on that date. `towns` counts
   the settlements you hold. A `peace` that was never broken is met on its date, or once all the rest is done. Rivals leave a wonder that is a goal alone.
@@ -51,7 +52,9 @@ take it far from home. Land goes to the nearest town, and what does not hang tog
 
 `coming` lists the rulers of `HOUR` whose year is still ahead. One takes over a people only if it is their own, by its name or a name in `KIN`.
 Any other comes to a free place their people truly held (`HOMELANDS`, `SECOND` in `src/earth.gd`), and is left out when there is none. A people led
-by a player keeps its ruler. Whoever picks a later ruler looks on, at most 60 turns, and the calendar then goes back to its own stride.
+by a player keeps its ruler. Whoever picks a later ruler looks on, at most 60 turns, and the calendar then goes on as below.
+A sandbox keeps the calendar of an ordinary game (`CALENDAR` in `src/simulation.gd`, 480 turns) from its first day, so the later peoples and city states do
+appear; a story keeps its own months a turn. `enlist` picks who may come: the nations of the game first, then others, 80 peoples and 70 city states at most.
 Games with true-time starts follow the same rule (`true_time`, `crown_due`, `awaken` in `src/simulation.gd`).
 
 All the built-in scenarios but Washington's are written as short notes in `tools/history/*.txt` and turned into files by
@@ -64,6 +67,8 @@ All the built-in scenarios but Washington's are written as short notes in `tools
 - `tools/history/techs.lst` says when each technology reached each of 23 parts of the world, and `tools/techs.py` which part a people or a free city belongs to and who was ahead of or behind the neighbours.
   From these the script writes the `age` and `tech` of every people and free city. A `tech=` in the notes still adds to it or takes away; the age in the notes only picks the soldiers, and those a people could not have had yet become older ones.
 - `tools/history/washington.world.json` holds the peoples of Washington's world as written by hand; the script fills in the rest of that world.
+- `tools/history/chronicle.lst` says from when to when each people and free city was a power. Nobody stands in a world outside those years, hunter-gatherers
+  and nameless cultures stand in none, and those who come later go into `scenarios/worlds/later.json`. `alone` leaves a story only the peoples it names itself.
 - `tools/history/states.lst` says how great each free city was, and `BECAME` in the script what a town is called from which year on.
 
 `tests/scenarios.gd` checks every file and rebuilds Washington with the maker's own tools.

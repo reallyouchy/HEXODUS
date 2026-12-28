@@ -34,13 +34,10 @@ won He sat at the center and let every faith argue, and for fifty years the argu
 lost The salt seller's empire lasted longer than anyone expected
 
 world japan 1560 3
-land japan
-isles 36.0/138.5/3
 use eu_1600, ne_1500, mg_1600, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_1550, oc_poly, oc_maori
 od Nobunaga|Oda|Oda Nobunaga|8|260|9|0|gov=Autocracy;faith=Shinto;char=Conqueror;war=im;op=im:-60,sa:-30,ta:0,as:-10 : Kiyosu 6
-im Timur|Imagawa|Imagawa Yoshimoto|8|460|12|0|faith=Buddhism;war=od;op=od:-60,ta:20,ho:20 : Sunpu 7
+im Timur|Imagawa|Imagawa Yoshimoto|8|460|12|0|faith=Buddhism;war=od;op=od:-60,ta:20 : Sunpu 7
 ta Genghis|Takeda|Takeda Shingen|8|360|10|0|faith=Buddhism;op=od:0,im:20 : Kofu 6
-ho Dido|Hojo|Hojo Ujiyasu|8|420|8|1|faith=Buddhism;op=im:20 : Odawara 8
 as WuZetian|Ashikaga|Ashikaga Yoshiteru|8|500|6|0|faith=Buddhism;op=od:0 : Kyoto of the Shogun 10!45
 mo Kamehameha|Mori|Mori Motonari|8|420|8|3|faith=Buddhism;op=od:-15 : Yamaguchi 7
 sh Hiawatha|Shimazu|Shimazu Takahisa|8|320|8|2 : Kagoshima 6

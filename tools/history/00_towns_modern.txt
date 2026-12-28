@@ -7,7 +7,7 @@ town Hatun Xauxa -11.8 -75.4
 town Tomebamba -2.9 -79.0
 town Arequipa -16.4 -71.2
 town Toledo of Castile 39.9 -4.0
-town Seville 37.6 -5.6
+town Seville 37.1 -5.0
 town Zaragoza of Aragon 41.6 -0.9
 town Barcelona 41.6 2.0
 town Granada 37.3 -3.4
@@ -102,14 +102,14 @@ town Cartagena 10.2 -75.3
 town Buenos Aires -34.7 -58.7
 town Rio de Janeiro -22.6 -43.4
 town Port-au-Prince 18.7 -72.3
-town KwaBulawayo -28.8 31.4
-town KwaDlangezwa -27.8 31.6
-town Ndwandwe -27.0 31.2
-town Dingiswayo -28.5 32.0
-town Thaba Bosiu -29.4 28.0
+town KwaBulawayo -28.3 32.3
+town KwaDlangezwa -28.3 29.6
+town Ndwandwe -25.4 32.1
+town Dingiswayo -30.6 30.9
+town Thaba Bosiu -29.6 26.9
 town Cape Town -33.7 18.9
 town Phalo -32.3 27.8
-town Delagoa -25.8 32.4
+town Delagoa -22.0 35.0
 town Kailua 19.2 -155.6
 town Hilo 18.6 -153.6
 town Lahaina 22.2 -156.9

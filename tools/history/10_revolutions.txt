@@ -68,8 +68,6 @@ won Six countries, and one of them has his name. He said that he had plowed the 
 lost He who serves a revolution plows the sea
 
 world zulu 1816 3
-land zulu
-isles -29/33/2, -31/31.5/1
 use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_company, se_1700, am_1800, oc_1800, oc_poly, af_south
 zu Shaka|Zulu|Shaka|5|60|9|0|gov=Autocracy;tech=-Glassmaking;char=Conqueror;op=nd:-40,mt:35,hl:0;pact=mt : KwaBulawayo 4
 mt Leonidas|Mthethwa|Dingiswayo|5|120|8|0|op=zu:35,nd:-50;pact=zu;face=Nzinga : Dingiswayo 6

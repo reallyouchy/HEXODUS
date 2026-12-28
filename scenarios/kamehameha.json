@@ -4,24 +4,13 @@
  "you": "ha",
  "look": "Kamehameha",
  "name": "The stone of Naha",
- "about": "Eight islands, four kings, and two sailors with a cannon",
+ "about": "Eight islands, three kings, and two sailors with a cannon",
  "brief": "When you were fourteen you turned over a stone that weighs as much as thirty men. The old people say that whoever moves it will move the islands. Your uncle left you the war god and half of nothing.\n\nA schooner's crew has been killed on your beach, and you have kept the ship, a cannon and two sailors called Young and Davis. Now you can answer the kings of Maui. Leave room afterward for a law about old people sleeping by the road.",
  "start": {
   "year": 1790,
   "month": 1
  },
  "goals": [
-  {
-   "id": "hilo",
-   "kind": "hold",
-   "by": {
-    "year": 1796,
-    "month": 1
-   },
-   "cities": [
-    "Hilo"
-   ]
-  },
   {
    "id": "maui",
    "kind": "hold",
@@ -30,7 +19,6 @@
     "month": 1
    },
    "cities": [
-    "Lahaina",
     "Waikiki"
    ]
   },
@@ -64,7 +52,7 @@
     "year": 1819,
     "month": 1
    },
-   "amount": 26
+   "amount": 20
   }
  ],
  "events": [
@@ -115,15 +103,14 @@
    ],
    "then": [
     {
-     "kind": "disaster",
-     "disaster": "Eruption",
-     "at": "Hilo"
+     "kind": "gold",
+     "who": "ha",
+     "amount": 30
     },
     {
      "kind": "message",
-     "who": "hi",
      "title": "Pele has chosen",
-     "text": "A third of my army was walking home past Kilauea when the ground opened. Their footprints are still in the ash. Pele does not seem to be on my side."
+     "text": "Your cousin Keoua wanted this island too. A third of his army was walking home past Kilauea when the ground opened. Their footprints are still in the ash, and what is left of it now follows you."
     }
    ]
   },
@@ -206,7 +193,7 @@
     },
     {
      "kind": "loyalty",
-     "city": "Lahaina",
+     "city": "Waikiki",
      "amount": 20
     },
     {

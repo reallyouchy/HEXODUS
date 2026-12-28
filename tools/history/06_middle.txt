@@ -1,6 +1,4 @@
 world year1000 1000 6
-land england
-isles 54.0/0.0/0, 55.2/-1.4/0, 52.8/1.3/0, 51.6/-4.5/0, 52.8/-3.9/0
 use eu_1000, ne_1000, mg_islam, af_mid, ea_song, st_kipchak, in_chola, se_angkor, am_toltec, oc_poly, am_wild
 hr Otto|Holy Roman Empire|Otto III|7|480|9|0|gov=Autocracy;faith=Christianity;tech=Architecture;op=hu:15,po:15,bo:10,fr:0 : Magdeburg 6, Mainz 7, Cologne 7, Augsburg 6, Pavia 7!55
 hu Stephen|Hungary|Vajk|6|180|8|0|op=hr:15,bu:-10,tr:-20;pact=hr : Esztergom 6, Szekesfehervar 4!55
@@ -241,7 +239,7 @@ lost The bell at the gate is rung, and nobody comes
 world crusade 1187 3
 use eu_1200, ne_1200, mg_1200, af_mid, ea_jurchen, st_kipchak, in_ghurid, se_angkor, am_toltec, oc_poly, am_wild
 sa Saladin|Ayyubids|Saladin|7|700|12|2|gov=Autocracy;faith=Islam;war=je;op=je:-50,ru:-10,by:15 : Damascus of the caliphs 11, Cairo 14, Aleppo 8, Mecca 5
-je Charlemagne|Jerusalem|Guy of Lusignan|7|420|9|2|gov=Oligarchy;faith=Christianity;war=sa;op=sa:-50 : Jerusalem 7!50, Acre 6, Tripoli 5
+je Charlemagne|Jerusalem|Guy of Lusignan|7|420|9|2|gov=Oligarchy;faith=Christianity;war=sa;op=sa:-50 : Jerusalem 7!50@29.9/35.2, Acre 6@32.8/35.4, Tripoli 5
 by Justinian|Byzantium|Isaac II|7|700|9|2|faith=Christianity;op=ru:-20,sa:15 : Constantinople 16!50, Thessalonica 7, Trebizond 5
 ru Suleyman|Sultanate of Rum|Kilij Arslan II|7|360|9|0|faith=Islam;op=by:-30,ge:-25 : Konya 8, Ankara 5
 ge Tamar|Georgia|Tamar|7|360|8|0|gov=Autocracy;faith=Christianity;op=el:-25,ru:-20,by:10 : Tbilisi 8, Kutaisi 5
@@ -487,8 +485,6 @@ won They sealed his tomb with a warning, opened it on a June day in 1941, and wi
 lost Samarkand has a very fine set of unfinished walls
 
 story Sejong timur jo 1419 6
-land korea
-isles 33.9/130.0/1
 use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori, am_wild
 name The letters for the people
 about A king who read until his eyes failed, and thought about farmers

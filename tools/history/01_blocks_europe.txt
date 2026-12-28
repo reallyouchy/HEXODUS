@@ -37,7 +37,7 @@ mar Frederick|Marcomanni|Maroboduus|5|160|9|0|gov=Autocracy;land=3 : Marobudum 6
 dac Tomyris|Dacia|The king under the mountain|5|200|8|0|gov=Autocracy;land=3 : Sarmizegetusa 6@45.6/23.4
 bos Pericles|Bosporan Kingdom|The friend of Rome|5|300|5|2|gov=Autocracy;land=2 : Panticapaeum 6@45.2/36.4
 sui Harald|Suiones|The king at Uppsala|4|80|4|3|land=3 : Uppsala 4@59.9/17.6
-bri Boudicca|Britons|The kings of the south|4|120|6|0|land=2 : Camulodunum 5@51.9/0.7
+bri Boudicca|Britons|The kings of the south|4|120|6|0|land=2 : Camulodunum 5
 with Brigantes=Armagh 54.6 -2.0, Hibernia=Armagh 53.4 -7.4 land 2, Caledones=Reykjavik 57.2 -4.0, Vascones=Santiago 42.8 -1.6, Noricum=Geneva 47.0 14.0, Odrysians=Hattusa 42.4 25.6, Chauci=Riga 53.6 8.4, Cimbri=Reykjavik 56.6 9.4, Goths=Vilnius 54.0 18.6 land 2, Lugii=Vilnius 51.4 18.4 land 2, Venedi=Novgorod 53.0 26.6 land 2, Zarubintsy=Novgorod 50.4 30.6 land 2, Dyakovo=Riga 56.0 38.4 land 2, Estonians=Riga 58.4 25.6, Fenni=Apia 62.6 24.6 land 2, Karelian fishers=Nan Madol 64.6 34.0 land 2, Sami forebears=Rapa Nui 68.4 24.0 land 2, Trondelag=Reykjavik 63.6 11.4, Pyanobor=Caral 56.6 52.0 land 2, Pechora hunters=Caral 64.8 53.0 land 2, Colchis=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Gutnish traders=Riga 57.4 14.4
 
 block eu_late         # 250 to 420 CE

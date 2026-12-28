@@ -7,10 +7,11 @@ A note is a line of its own; # starts a remark.
   id look|Name|Ruler|age|gold|soldiers|ships|extras : City pop, City pop        a people
      after pop: * a colony, !40 loyalty, ^8 anger each turn. extras: war=a,b ally= pact= op=a:20,b:-30 gov= face= char= faith= color= tech= known= over= claim=lat/lon/r
   -id                                       takes a people out again
-  isles lat/lon/radius, ...                 islands drawn larger than life, so that towns fit on them
+  isles lat/lon/radius, ...                 bits of coast drawn in, 0 for a single tile
   City 5@31.2/121.5                         a city with its place, where no town line gives one
   states Name, Name=Look lat lon [land 2]   city states. "with" adds more of them, "without" takes some out
   block key, then peoples and "with" lines  one part of the world at one time. "use key, key" puts it in a world
+  alone                                     nobody but the peoples and states of the story itself; the rest come later
   story look world you year[.month] [step]  starts a scenario; peoples under it change its world
   name / about / brief / won / lost words   brief may come more than once, a paragraph each
   goal id kind fields [by=1192] [until=] [opt]          fields as below
@@ -23,8 +24,12 @@ import techs
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Natural wonders this coarse Earth can only hold in the wrong country, or in the way of a capital (the same list as in land.gd).
 OMIT = [10, 17, 21, 27, 31, 37, 38, 41, 45, 46, 48, 49]
+# Single tiles of coast that this coarse Earth drops: parts of Japan, Britain, Greece and Natal, and three small islands of Polynesia.
+# tools/land/base.txt has to be written again when this list changes: tools/land.gd base "$ISLES"
+ISLES = [[float(a), float(b), int(c)] for a, b, c in (q.split("/") for q in "34.9/139.8/0,37.3/141.2/0,33.8/135.2/0,32.9/133.8/0,33.9/130.4/0,55.2/-1.4/0,54.0/0.0/0,52.8/-3.9/0,52.8/1.3/0,51.6/-4.5/0,37.3/23.4/0,36.4/22.0/0,38.1/24.8/0,-30.6/30.9/0,23.8/-162.1/0,-21.2/-159.6/0,-16.5/-150.9/0".split(","))]
 TOWNS, WORLDS, STORIES, BLOCKS = {}, {}, {}, {}
 UNIQUE = {r[6]: r[4] for r in (re.findall(r'"([^"]*)"', l) for l in (ROOT / "src/rules.gd").read_text().split("const RULERS")[1].split("\n]")[0].split("\n")) if len(r) > 7}
+LEADER = {r[6]: r[1] for r in (re.findall(r'"([^"]*)"', l) for l in (ROOT / "src/rules.gd").read_text().split("const RULERS")[1].split("\n]")[0].split("\n")) if len(r) > 7}
 SEA = {"Wa'a", "Longship", "Jong", "Trireme", "Sangara", "Caravel", "Watergeus", "Ship of the line"}
 FOOT = {0: ["Stone warrior"], 1: ["Stone warrior", "Spear thrower"], 2: ["Spear thrower", "Stone warrior"], 3: ["Archers", "Spearmen"], 4: ["Spearmen", "Archers", "Chariot"], 5: ["Swordsmen", "Horsemen", "Archers", "Spearmen"], 6: ["Swordsmen", "Knights", "Archers", "Spearmen"],
         7: ["Knights", "Crossbowmen", "Halberdiers", "Trebuchet"], 8: ["Pike and shot", "Musketeers", "Cannon", "Knights"], 9: ["Musketeers", "Line infantry", "Cannon", "Dragoons"], 10: ["Riflemen", "Riflemen", "Cannon", "Dragoons"]}
@@ -130,7 +135,7 @@ def read(path):
                 TOWNS[name] = [float(lat), float(lon)]
             elif k == "world":
                 w = rest.split()
-                now = WORLDS[w[0]] = {"map": {"type": "terra", "freq": int(w[3]) if len(w) > 3 else 48, "seed": 1775, "omit": OMIT, "sail": True}, "start": date(w[1]), "step": int(w[2]), "peoples": {}, "states": []}
+                now = WORLDS[w[0]] = {"map": {"type": "terra", "freq": int(w[3]) if len(w) > 3 else 48, "seed": 1775, "omit": OMIT, "sail": True, "isles": ISLES}, "start": date(w[1]), "step": int(w[2]), "peoples": {}, "states": []}
             elif k == "block":  # peoples and states of one part of the world at one time, for any world to use
                 now = BLOCKS[rest.strip()] = {"peoples": {}, "states": []}
             elif k == "use":
@@ -147,6 +152,7 @@ def read(path):
                 if len(w) > 4: now["step"] = int(w[4])
             elif k in ("name", "about", "won", "lost"): now[k] = rest
             elif k == "calm": now[k] = int(rest)
+            elif k == "alone": now[k] = True
             elif k == "brief": now["brief"] += ("\n\n" if now["brief"] else "") + rest
             elif k == "isles": now.setdefault("map", {})["isles"] = [[float(x) for x in q.split("/")[:2]] + [int(q.split("/")[2])] for q in rest.split(",")]
             elif k == "land":  # which drawing of tools/land the world stands on, with the islands it adds
@@ -195,17 +201,65 @@ def alike(c):
 BECAME = [("Burdigala", 900, "Bordeaux"), ("Ecbatana", 640, "Hamadan"), ("Taxila", 650, "Peshawar"), ("Lugdunum", 700, "Lyon"), ("Mogontiacum", 700, "Mainz"), ("Barcino", 700, "Barcelona"), ("Massilia", 800, "Marseille"), ("Massalia", -120, "Massilia"), ("Lutetia", 400, "Paris"),
     ("Meroe", 400, "Alwa"), ("Pataliputra", 1100, "Patna"), ("Gurganj", 1250, "Urgench"), ("Ji", 940, "Yanjing"), ("Gauda", 1150, "Gaur"), ("Luguvalium", 650, "Carlisle"), ("Roma", 800, "Rome"), ("Corduba", 711, "Cordoba"), ("Otrar", 1500, "Turkistan"), ("Ray", 1230, "Tehran"), ("Koenigsberg", 0, "Königsberg"),
     ("St Petersburg", 0, "Saint Petersburg"), ("Bogota", 1538, "Bogotá"), ("Pune", 0, "Poona"), ("Cuzco", -9999, "Cusco")]
-# The years of peoples that a block of their region would otherwise carry too far.
-SPAN = {"Phrygia": (-1180, -690), "Gujarat": (1407, 1572), "Bengal": (1340, 1576), "Peru": (1533, 1824), "New Spain": (1521, 1821), "Taosi": (-9999, -1900), "Liangzhu": (-9999, -2250), "Longshan": (-9999, -1850), "Hephthalites": (440, 570), "Avars": (558, 822), "Western Turks": (552, 760), "Northumbria": (500, 900), "Balhae": (680, 926), "Himyar": (-110, 575), "Srivijaya": (600, 1290),
-    "Idrisids": (786, 985), "Teotihuacan": (-100, 700), "Lombards": (568, 780), "Kipchaks": (990, 1245), "Tiwanaku": (100, 1150), "Tlemcen": (1230, 1555), "Toltecs": (900, 1200), "Chauhans": (950, 1205), "Ghurids": (1150, 1215), "Senas": (1070, 1250), "Mamluks": (1250, 1517), "Teutonic Order": (1226, 1525),
-    "Bahmanis": (1347, 1527), "Delhi Sultanate": (1206, 1556), "Suris": (1538, 1557), "Khazars": (640, 966), "Bulgaria": (681, 1018, 1185, 1396), "Cordoba": (756, 1031), "Buyids": (934, 1100), "Sosso": (1100, 1234)}
-def present(name, year):
-    span = SPAN.get(name, (-9999, 9999))
-    return any(a <= year <= b for a, b in zip(span[::2], span[1::2]))
-TURNED = [("Buyids", 1055, "Seljuks"), ("Tang", -9999, "Sui", 617)]  # peoples whose land another house held by then
+# When each people and each free city had its day (tools/history/chronicle.lst). Peoples without cities or kings are out.
+SPAN, FREE, OUT = {}, {}, set()
+for line in (ROOT / "tools/history/chronicle.lst").read_text().splitlines():
+    kind, _, rest = line.partition(": ")
+    if kind == "out": OUT |= {x.strip() for x in rest.split(",")}
+    if kind in ("people", "state"):
+        for name, a, b in re.findall(r"([^,]+?) (-?\d+) (-?\d+)(?:, |$)", rest): (SPAN if kind == "people" else FREE).setdefault(name, []).append((int(a), int(b)))
+def lives(spans, year):
+    """Whether one of the spans holds the year. A date in the books is rarely exact, but nobody comes before Sumer."""
+    early = 20 if year > -2600 else 0
+    return any(a - early <= year <= b + 15 for a, b in spans)
+def present(name, year): return name not in OUT and lives(SPAN.get(name, [(-9999, 9999)]), year)
+TURNED = [("Buyids", 1055, "Seljuks"), ("Tang", -9999, "Sui", 617), ("Karakhanids", -9999, "Samanids", 989), ("Song", -9999, "Later Zhou", 959), ("Majapahit", -9999, "Singhasari", 1292), ("Hausa cities", 1808, "Sokoto")]  # peoples whose land another house held by then
 REIGN = {}
 for line in (ROOT / "tools/history/reigns.lst").read_text().splitlines():
-    if ":" in line and not line.startswith("#"): REIGN[line.split(":")[0]] = [(int(r.strip().split(" ", 1)[0]), r.strip().split(" ", 1)[1]) for r in line.split(":")[1].split(",")]
+    if ":" not in line or line.startswith("#"): continue
+    name, _, rest = line.partition(":")
+    for r in rest.split(","):
+        y, who = r.strip().split(" ", 1)
+        REIGN.setdefault(name, {})[int(y)] = who
+def reign(name, year, known):
+    """Who led a people in a year. A name stands for seventy years at most, a title until the next name."""
+    list_ = sorted(REIGN.get(name, {}).items())
+    if not list_: return known
+    now = [(y, w) for y, w in list_ if y <= year]
+    if now and (now[-1][1].startswith("The ") or year - now[-1][0] <= 70): return now[-1][1]
+    if not now and list_[0][0] - year <= 20: return list_[0][1]
+    titles = [w for y, w in list_ if w.startswith("The ")] + [known if known.startswith("The ") else "The ruler of " + name]
+    return titles[0]
+# Women who ruled.
+QUEENS = set("""Dido|Tomyris|Cleopatra|Amanirenas|Amanikhatashan|Boudicca|Cartimandua|Himiko|Empress Suiko|Empress Jito|Empress Genmei|Wu Zetian|Irene|Olga|Gudit|Tamar|Margaret|Joanna I|Joanna II|Tribhuwana|Suhita|Isabella|Isabella and Ferdinand|Mary of Burgundy|Mary I|Mary|Elizabeth I|Elizabeth|Anna|Empress Elizabeth|Catherine II|Maria Theresa|Maria I|Anne of Hanover|Victoria|Isabella II|Ranavalona I|Rasoherina|Ranavalona II|Nzinga|Queen Muongo|Amalasuntha|Jigonsaseh|The queen of the tigrakhauda|The queen of the Aorsi""".split("|"))
+HOUR = {k: int(y) for k, y in re.findall(r'"(\w+)": (-?\d+)', (ROOT / "src/scenario.gd").read_text().split("const HOUR = {")[1].split("}")[0])}
+# Whose portrait suits whom, by the parts of the world in tools/techs.py: men, then women.
+LIKE = {k: [x.split() for x in v.split("|")] for k, v in {
+    "NE": "Gilgamesh Sargon Hammurabi Nebuchadnezzar Ashurbanipal Cyrus Darius Harun Saladin Suleyman Timur|Dido Tamar", "NILE": "Ramses Saladin Harun|Cleopatra", "MOOR": "Mansur Harun Saladin|Dido", "CAUC": "Justinian Cyrus Stephen|Tamar",
+    "MD": "Pericles Leonidas Alexander Julius Augustus Justinian Conqueror JohnII Napoleon|Dido Isabella", "NO": "Julius Charlemagne Otto Conqueror Harald Cnut William Gustavus Frederick Napoleon|Boudicca Elizabeth MariaTheresa",
+    "WILD": "Attila Harald Charlemagne|Boudicca", "EA": "Attila Stephen Casimir Gustavus Frederick|Tomyris Catherine", "ST": "Attila Genghis Timur|Tomyris", "SI": "Genghis Attila|Tomyris", "IN": "Ashoka Samudragupta Rajaraja Akbar|Tomyris", "MUSL": "Akbar Saladin Suleyman|Tamar",
+    "CH": "QinShiHuang Sejong|WuZetian", "JP": "Nobunaga Sejong|WuZetian", "SE": "Jayavarman Ram Gajah|WuZetian", "SH": "Mansa Askia|Amanirenas", "ET": "Ezana Mansa|Amanirenas", "GU": "Mansa Shaka Askia|Nzinga", "BA": "Shaka|Nzinga", "SW": "Harun Mansur Mansa|Nzinga",
+    "ME": "Pakal Moctezuma|Nzinga", "AN": "Pachacuti Moctezuma|Nzinga", "NF": "Hiawatha Quanah|Nzinga", "PL": "Quanah Hiawatha|Nzinga", "PO": "Kupe Kamehameha|Nzinga", "SETTLER": "Washington Frederick Lincoln Napoleon PedroII|Elizabeth", "LATIN": "JohnII Bolivar PedroII Napoleon|Isabella"}.items()}
+KIND = {"Haiti": "SH", "Egypt": "NILE", "Old Kingdom Egypt": "NILE", "Ptolemaic Egypt": "NILE", "Alexandria": "NILE", "Fatimids": "NILE", "Mamluks": "NILE", "Ayyubids": "NILE", "Georgia": "CAUC", "Armenia": "CAUC", "Pashas of Timbuktu": "MOOR", "Numidians": "MOOR", "Numidia": "MOOR", "Mauri": "MOOR", "Garamantes": "MOOR",
+    **{k: "MUSL" for k in ("Mughals", "Delhi Sultanate", "Delhi", "Bahmanis", "Bengal", "Gujarat", "Bijapur", "Golconda", "Hyderabad", "Awadh", "Mysore", "Suris", "Afghans", "Ghaznavids", "Ghurids")}, "Netherlands": "NO", "Great Britain": "NO", "Spain": "LATIN", "Portugal": "LATIN", "Castile": "LATIN", "Aragon": "LATIN"}
+def portraits(peoples, you, year):
+    """A face for everybody of the right sex, from the same part of the world and as near in time as the game has one. Few share one."""
+    used = {}
+    you_ = peoples[you].get("face", peoples[you]["look"]) if you else ""
+    order = sorted((p for p in peoples if p != you), key=lambda p: peoples[p]["ruler"] != LEADER[peoples[p]["look"]])
+    for p in order:
+        f = peoples[p]
+        at = f.get("at") or next((c["at"] for c in f["cities"] if c["name"] == f["capital"]), f["cities"][0]["at"])
+        here = techs.part(f["name"], at, year)[0]
+        kind = KIND.get(f["name"]) or ("MOOR" if f["name"] in techs.MOORS else "SETTLER" if f["name"] in techs.NORTH and f["name"] not in techs.HOME else "LATIN" if f["name"] in techs.SOUTH else "WILD" if here == "NO" and year < 500 else "SH" if here in ("NG", "FO", "HU") and at[1] > -30 and at[1] < 60 else {"NG": "AN", "HU": "NF", "FO": "PO"}.get(here, here))
+        if kind == "MD" and year >= 1300 and at[1] > -30: kind = "LATIN"
+        woman = f["ruler"] in QUEENS
+        own = next((k for k, w in LEADER.items() if w == f["ruler"]), None)
+        if own: new = own
+        else: new = min(LIKE[kind][woman], key=lambda k: min(1.5, abs(HOUR[k] - year) / 300) + 0.6 * used.get(k, 0) + 1.5 * (k == you_) - 1.2 * (k == f["look"]))
+        used[new] = used.get(new, 0) + 1
+        if new != f["look"]: f["face"] = new
+        else: f.pop("face", None)
 RANK = {}
 for line in (ROOT / "tools/history/states.lst").read_text().splitlines():
     if ":" in line and not line.startswith("#"):
@@ -235,6 +289,7 @@ def full(k, s, w):
     lost = []
     names |= {c["name"] for f in peoples.values() for c in f["cities"]}
     use = s.get("use", w.get("use", []))
+    if s.get("alone"): use = []
     if use: use = ["majors"] + use
     now = s["start"]["year"]
     copy = lambda x: json.loads(json.dumps(x))
@@ -290,6 +345,11 @@ def full(k, s, w):
         else: towns.append({"name": c["name"], "look": alike(c), "at": c["at"]})
         names.add(c["name"])
         held.append(c["at"])
+    def free(q):  # only places that ruled themselves at the time, and those the story speaks of
+        return q["name"] in sharp or lives(FREE.get(q["name"], []), now)
+    sharp = {c for g in s["goals"] for c in g.get("cities", [])} | {r[x] for e in s["events"] for r in e["when"] + e["then"] for x in ("city", "at") if isinstance(r.get(x), str)}
+    towns = [q for q in towns if free(q)]
+    held = [c["at"] for f in peoples.values() for c in f["cities"]] + [q["at"] for q in towns]
     for p in fresh:  # their soldiers guard the greater towns two by two, the capital first
         f = peoples[p]
         seats = [c["name"] for c in f["cities"][:1] + sorted(f["cities"][1:], key=lambda c: -c["pop"])]
@@ -297,7 +357,7 @@ def full(k, s, w):
         f["units"] = [{"unit": m, "at": seats[0] if m in SEA or m in SHIP else seats[(j // 2) % len(seats)]} for j, m in enumerate(men)]
     for b in use:
         for q in json.loads(json.dumps(BLOCKS[b]["states"])):
-            if q["name"] in never or q["name"] in names: continue
+            if q["name"] in never or q["name"] in names or not free(q): continue
             q.setdefault("at", STATES.get(q.get("look", q["name"])) or TOWNS.get(q["name"]))
             if not room(q["at"]):
                 lost.append(q["name"])
@@ -305,7 +365,6 @@ def full(k, s, w):
             towns.append(q)
             names.add(q["name"])
             held.append(q["at"])
-    sharp = {c for g in s["goals"] for c in g.get("cities", [])} | {r[x] for e in s["events"] for r in e["when"] + e["then"] for x in ("city", "at") if isinstance(r.get(x), str)}
     seats = [{"at": c["at"], "who": p, "row": c, "goal": c["name"] in sharp or p == s["you"] and j == 0, "weight": (1000 if p == s["you"] else 0) * (j == 0) + 200 * (c["name"] in sharp) + 40 * (j == 0) + c["pop"]} for p, f in peoples.items() for j, c in enumerate(f["cities"])]
     seats += [{"at": q["at"], "who": "*" + q["name"], "row": q, "goal": q["name"] in sharp, "weight": 5} for q in towns]
     settle({**w["map"], **s.get("map", {})}.get("land", "base"), seats)
@@ -338,8 +397,8 @@ def full(k, s, w):
             if f["name"] == old and a <= now <= (b or [9999])[0]:
                 f["name"] = new
                 if new == "Sui": f["ruler"] = "Emperor Yang"
-        at = [r for y, r in REIGN.get(f["name"], []) if y <= now]
-        if at: f["ruler"] = at[-1]
+        if p != s["you"]: f["ruler"] = reign(f["name"], now, f.get("ruler", LEADER[f["look"]]))
+    portraits(peoples, s["you"], now)
     every = {c["name"] for f in peoples.values() for c in f["cities"]} | {q["name"] for q in towns}
     for old, since, new in BECAME:  # a place goes by the name of its time, unless the story itself uses the other
         if old not in every or s["start"]["year"] < since or old in sharp or new in every: continue
@@ -388,7 +447,7 @@ def full(k, s, w):
     for q in towns: q.setdefault("pop", weigh(q["name"], s["start"]["year"]))
     if REPORT and k in REPORT: print(k, len(peoples), "peoples", len(towns), "states, start", s["start"]["year"], "; no room:", ", ".join(lost))
     m = {x: v for x, v in {**w["map"], **s.get("map", {})}.items() if x != "land"}
-    return {"map": m, "start": s["start"], "step": s.get("step", w["step"]), "peoples": peoples, "states": towns}
+    return {"map": m, "start": s["start"], "step": s.get("step", w["step"]), "peoples": peoples, "states": towns, "later": True}
 
 REPORT = sys.argv[1:]
 (ROOT / "scenarios/worlds").mkdir(exist_ok=True)
@@ -398,7 +457,7 @@ def write(k):
     s = STORIES[k]
     w = WORLDS.get(s["world"])
     if w: put(ROOT / f"scenarios/worlds/{k.lower()}.json", full(k, s, w))
-    out = {x: v for x, v in s.items() if not w or x not in ("peoples", "states", "with", "without", "use", "map")}
+    out = {x: v for x, v in s.items() if not w or x not in ("peoples", "states", "with", "without", "use", "map", "alone")}
     if w: out["world"] = k.lower()
     for x in ("won", "lost", "events"):
         if not out.get(x): out.pop(x, None)
@@ -407,12 +466,51 @@ def by_hand():
     s = json.loads((ROOT / "scenarios/washington.json").read_text())
     w = json.loads((ROOT / "tools/history/washington.world.json").read_text())
     s["start"] = w["start"]
-    w["map"].update({"omit": OMIT, "sail": True})
+    w["map"].update({"omit": OMIT, "sail": True, "isles": ISLES})
     out = full("washington", s, w)
     if "calm" in w: out["calm"] = w["calm"]
     put(ROOT / "scenarios/worlds/washington.json", out)
+def later():
+    """Who enters history after the first of the worlds, for every world to draw on: scenarios/worlds/later.json."""
+    known, free = {}, {}
+    for b in BLOCKS.values():
+        for f in b["peoples"].values(): known.setdefault(f["name"], f)
+        for q in b["states"]: free.setdefault(q["name"], q)
+    for w in [*WORLDS.values(), *STORIES.values()]:
+        for f in w.get("peoples", {}).values():
+            if f and f["name"] in SPAN: known.setdefault(f["name"], f)
+    for name in SPAN:
+        if name not in known and name not in OUT: print("nobody knows", name)
+    peoples, states = [], []
+    for name, spans in SPAN.items():
+        year = spans[0][0]
+        if name in OUT or name not in known or year <= -2700: continue
+        f = known[name]
+        seat = next((c for c in f["cities"] if c["name"] == f["capital"]), f["cities"][0])
+        age, tech, _ = techs.lore(name, seat["at"], year, [])
+        g = {"name": name, "look": f["look"], "ruler": reign(name, year, f["ruler"]), "at": seat["at"], "cities": f["cities"], "capital": seat["name"]}
+        portraits({name: g}, "", year)
+        del g["cities"]
+        peoples.append({**g, "year": year, "age": age, "tech": tech, **{x: f[x] for x in ("government", "color") if x in f}})
+    for name, spans in FREE.items():
+        year = spans[0][0]
+        q = free.get(name, {})
+        at = q.get("at") or STATES.get(q.get("look", name)) or TOWNS.get(name)
+        if year <= -2700: continue
+        if not at:
+            print("no place for", name)
+            continue
+        look = q.get("look") or (name if name in STATES else alike({"name": name, "at": at}))
+        age, tech, _ = techs.lore(name, at, year, [])
+        states.append({"name": name, "look": look, "at": at, "year": year, "age": age, "tech": tech, "pop": weigh(name, year)})
+    for l in (peoples, states):
+        l.sort(key=lambda q: q["year"])
+        for q in l:
+            if not q["tech"]: del q["tech"]
+    put(ROOT / "scenarios/worlds/later.json", {"peoples": peoples, "states": states})
+    return len(peoples), len(states)
 with multiprocessing.Pool() as pool:
     hand = pool.apply_async(by_hand)
     pool.map(write, STORIES, 4)
     hand.get()
-print(len(STORIES) + 1, "stories")
+print(len(STORIES) + 1, "stories; to come: %d peoples and %d city states" % later())

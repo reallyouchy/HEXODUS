@@ -53,7 +53,7 @@ class Land:
         for i in np.where(d <= reach + 0.6)[0]:
             if big and self.shore[i] != home: continue
             if self.kind[i] in (1, 3, 4, 5): continue
-            off = float(d[i]) + (1.2 if self.kind[i] == 2 else 0) + (0.5 if port and not self.wet(i) else 0) + (2.0 if self.shore[i] != home else 0)
+            off = float(d[i]) + (0.3 if self.kind[i] == 2 else 0) + (0.5 if port and not self.wet(i) else 0) + (2.0 if self.shore[i] != home else 0)
             out.append((off, int(i)))
         return sorted(out)
 
@@ -74,7 +74,7 @@ def settle(land, towns):
         reach = 4.0 if t["goal"] else (2.6 if t["weight"] >= 25 else 1.9)
         spots[k] = [p for p in land.places(t["at"], reach) if p[0] <= reach + 1.0]
     def lack(k): return 60.0 + towns[k]["weight"] * 3 if towns[k]["goal"] or towns[k]["weight"] >= 25 else 5.0 + towns[k]["weight"] * 0.6
-    def price(k, off): return off * off * (1.6 if towns[k]["weight"] >= 25 else 1.0)
+    def price(k, off): return off * off * (5.0 if towns[k]["weight"] >= 1000 else 1.6 if towns[k]["weight"] >= 25 else 1.0)
     held = {}  # which town stands on a tile
     def put(k, i):
         if k in where: held.pop(where.pop(k), None)

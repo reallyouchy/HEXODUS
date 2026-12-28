@@ -1,10 +1,7 @@
 world pacific 1790 6
-land pacific
 use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_maratha, se_1700, am_1800, oc_1800, oc_poly, af_south
-isles -21.2/-159.8/1, -16.7/-151.0/1, 18.6/-154.6/1, 22.2/-157.6/1, 25.2/-161.2/1, 28.0/-165.0/1
-ha Kamehameha|Hawaii|Kamehameha|6|120|8|3|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=hi:-50,ma:-40 : Kailua 5
-hi Tomyris|Ka'u|Keoua|6|80|7|1|tech=-Stirrup,-Iron,-Horseriding;war=ha;op=ha:-60;face=Quanah : Hilo 4
-ma Moctezuma|Maui|Kahekili|6|140|9|3|tech=-Stirrup,-Iron,-Horseriding;op=ha:-40;face=Kupe : Lahaina 5, Waikiki 5!50
+ha Kamehameha|Hawaii|Kamehameha|6|120|8|3|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=ma:-40 : Kailua 6
+ma Moctezuma|Maui|Kahekili|6|140|9|3|tech=-Stirrup,-Iron,-Horseriding;op=ha:-40;face=Kupe : Waikiki 6
 ka Hiawatha|Kauai|Kaumualii|6|120|6|2|tech=-Stirrup,-Iron,-Horseriding;op=ha:-15;face=Pachacuti : Waimea 5
 ta Kupe|Tahiti|Pomare|6|160|5|3|tech=-Stirrup,-Iron,-Horseriding : Hawaiki 6
 gb Elizabeth|Great Britain|George Vancouver|9|2200|6|12|gov=Oligarchy;faith=Christianity;face=JohnII;op=ha:15,sp:-20 : London 30, Edinburgh 11
@@ -16,20 +13,19 @@ states Rapa Nui, Nan Madol, Apia
 
 story Kamehameha pacific ha 1790 6
 name The stone of Naha
-about Eight islands, four kings, and two sailors with a cannon
+about Eight islands, three kings, and two sailors with a cannon
 brief When you were fourteen you turned over a stone that weighs as much as thirty men. The old people say that whoever moves it will move the islands. Your uncle left you the war god and half of nothing.
 brief A schooner's crew has been killed on your beach, and you have kept the ship, a cannon and two sailors called Young and Davis. Now you can answer the kings of Maui. Leave room afterward for a law about old people sleeping by the road.
-goal hilo hold Hilo by=1796
-goal maui hold Lahaina, Waikiki by=1805
+goal maui hold Waikiki by=1805
 goal kauai ally ka opt
 goal kauai-taken hold Waimea opt
 goal world peace gb by=1812
-goal great population 26 by=1819
+goal great population 20 by=1819
 event lopaka | date 1790.7 | army ha,Musketeers,1,Kailua; army ha,Cannon,1,Kailua; msg ha|Lopaka|The cannon has a name now. Isaac Davis knows how to fire it, and has decided that he quite likes it here.
-event volcano | date 1790.10 | disaster Eruption,Hilo; msg hi|Pele has chosen|A third of my army was walking home past Kilauea when the ground opened. Their footprints are still in the ash. Pele does not seem to be on my side.
+event volcano | date 1790.10 | gold ha,30; msg |Pele has chosen|Your cousin Keoua wanted this island too. A third of his army was walking home past Kilauea when the ground opened. Their footprints are still in the ash, and what is left of it now follows you.
 event vancouver | date 1793.2 | opinion gb,ha,30; gold ha,80; msg gb|Cattle on the beach|I have brought you five cows, a bull and a flag. Please do not eat the cows for ten years.
 event nuuanu | date 1795.4 | army ha,Wa'a,3,Kailua; war ma,ha; msg ma|The cliffs of Nuuanu|Your canoes cover the beach at Waikiki for four miles. Come up the valley. It ends in a cliff, and we shall see who reaches it first.
-event paddle | goal maui | loyalty Kailua,25; loyalty Lahaina,20; msg ha|The law of the splintered paddle|A fisherman once broke a paddle over your head, because you had attacked him for nothing. You have made it law: let every old man, woman and child lie by the road in safety.
+event paddle | goal maui | loyalty Kailua,25; loyalty Waikiki,20; msg ha|The law of the splintered paddle|A fisherman once broke a paddle over your head, because you had attacked him for nothing. You have made it law: let every old man, woman and child lie by the road in safety.
 won Only the morning star knows where his bones are
 lost The foreigners' flags go up, one island at a time
 
@@ -42,7 +38,6 @@ brief The birds that fly south each year do not come from nowhere. Load the cano
 mr Kupe|Maori|Kupe|5|90|2|4|gov=Autocracy;tech=-Iron,-Horseriding,-Glassmaking,Celestial Navigation : Hawaiki 6
 ra Kamehameha|Rarotonga|Tangiia|5|60|4|2|tech=-Iron,-Horseriding,-Glassmaking;op=mr:15 : Rarotonga 4
 ha Hiawatha|Hawaii|Paao|5|60|4|2|tech=-Iron,-Horseriding,-Glassmaking;face=Pachacuti : Kailua 4
--hi
 -ma
 -ka
 -ta

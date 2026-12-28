@@ -52,8 +52,6 @@ won The bricks bear your name, every one of them, and the gate is blue as the ev
 lost Babylon is one more province of somebody else
 
 world persia -550 6
-land greece
-isles 37.0/23.6/2
 use eu_iron, ne_classic, mg_punic, af_iron, ea_zhou, st_scyth, in_mahaj, se_old, am_olmec, oc_old, lapita, am_wild
 pe Cyrus|Persia|Cyrus|5|90|6|0|gov=Autocracy;war=me;op=me:-40,ba:0 : Pasargadae 6, Anshan 4
 me Timur|Media|Astyages|5|200|9|0|gov=Autocracy;war=pe;op=pe:-50,ly:20 : Ecbatana 9!50, Rhagae 5!50, Nineveh 4, Tushpa 3
