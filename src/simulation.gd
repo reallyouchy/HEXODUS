@@ -984,15 +984,22 @@ var rolls = {}
 var rolls_for = [null, -1, null]
 func recount(): rolls_for[1] = -1
 func towns(id):
+ if cities.is_empty(): return []
+ call_rolls()
+ return rolls[id].duplicate() if rolls.has(id) else []
+
+## Every town by its people and by its tile.
+var sited = {}
+func call_rolls():
  var n = cities.size()
- if n == 0: return []
  if rolls_for[1] != n or not is_same(rolls_for[0], cities) or not is_same(rolls_for[2], cities[n - 1]):
   rolls = {}
+  sited = {}
   for c in cities:
+   if not sited.has(c.at): sited[c.at] = c
    if rolls.has(c.owner): rolls[c.owner].append(c)
    else: rolls[c.owner] = [c]
   rolls_for = [cities, n, cities[n - 1]]
- return rolls[id].duplicate() if rolls.has(id) else []
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
 const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Bananas": "Domestication", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
@@ -1010,13 +1017,24 @@ func stocks(k):
  if k in ["Wood", "Stone"] or p.stock.get(k, 0) > 0: return true
  return has({"Bronze": "Bronze", "Steel": "Steel"}.get(k, REVEAL.get(k, "")))
 
+## Who serves whom, kept while nobody joins or falls, for a big world asks thousands of times a turn.
+var ranks = {}
+var ranks_for = [null, -1, null]
 func troops(id):
- return units.filter(func(u): return u.owner == id)
+ var n = units.size()
+ if n == 0: return []
+ if ranks_for[1] != n or not is_same(ranks_for[0], units) or not is_same(ranks_for[2], units[n - 1]):
+  ranks = {}
+  for u in units:
+   if ranks.has(u.owner): ranks[u.owner].append(u)
+   else: ranks[u.owner] = [u]
+  ranks_for = [units, n, units[n - 1]]
+ return ranks[id].duplicate() if ranks.has(id) else []
 
 func city_at(id):
- for c in cities:
-  if c.at == id: return c
- return null
+ if cities.is_empty(): return null
+ call_rolls()
+ return sited.get(id)
 
 ## Whoever stands on a tile, soldiers before the civilians they guard.
 func unit_at(id, owner = -1):
@@ -2080,7 +2098,18 @@ const LEAN = 0.93
 const TOIL = 0.86
 
 ## The luxuries a city brings in: worked by its people and improved as they ask to be. Each is counted once.
+## While the peoples of the machine think, what a town works and has near it is read once a turn.
+var wares = {}
+func ware(what, c, find):
+ var now = [turn, c.owner, c.pop, players[c.owner].tech.size() if c.owner < players.size() else 0]
+ var hit = wares.get([what, c.at])
+ if hit == null or hit[0] != now:
+  hit = [now, find.call()]
+  wares[[what, c.at]] = hit
+ return hit[1].duplicate()
+
 func luxuries(c, worked = null):
+ if brisk and worked == null: return ware("fine", c, func(): return luxuries(c, work(c)))
  var out = []
  var f = players[c.owner] if c.owner < players.size() else null
  if f == null: return out
@@ -2106,7 +2135,7 @@ func city_means(c):
 ## What a city makes. While a round is worked through, what others ask about a city that is not on the move is read once a turn.
 var yields_read = {}
 func income(c, worked = null):
- if not brisk or worked != null or c.owner == p.id: return earn(c, worked)
+ if not brisk or worked != null or c.owner == p.id and p.id < maxi(1, humans): return earn(c, worked)
  var now = [turn, c.pop, c.built.size(), c.owner]
  var hit = yields_read.get(c.at)
  if hit and hit[0] == now: return hit[1].duplicate()
@@ -2659,10 +2688,10 @@ func route_value():
 ## to theirs (two after Railways); your own settlements also share food and tools along domestic lanes.
 ## Value grows with distance, the partner's size, goods you lack, markets and harbors. Enemy troops
 ## standing on a lane cut it until they leave.
-func lane_path(a, b):
+func lane_path(a, b, far = 0):
  var sail = int(has("Seafaring")) + int(has("Sailing") and has("Compass"))
- var key = Vector3i(a.at, b.at, sail)
- if not lane_cache.has(key): lane_cache[key] = trace_lane(a, b, sail)
+ var key = Vector4i(a.at, b.at, sail, far)
+ if not lane_cache.has(key): lane_cache[key] = trace_lane(a, b, sail, far)
  return lane_cache[key]
 
 ## The easiest way for a merchant. Water costs half as much as land, so goods take ship wherever a coast allows.
@@ -2671,9 +2700,9 @@ func lane_path(a, b):
 ## Tiles nobody passes through (wonders, closed water) are still reached as the end of a road.
 var lane_trees = {}
 var lane_ground = PackedByteArray()
-func trace_lane(a, b, sail):
- var key = Vector2i(a.at, sail)
- if not lane_trees.has(key): lane_trees[key] = lane_tree(a.at, sail)
+func trace_lane(a, b, sail, far = 0):
+ var key = Vector3i(a.at, sail, far)
+ if not lane_trees.has(key): lane_trees[key] = lane_tree(a.at, sail, far)
  var parent: PackedInt32Array = lane_trees[key]
  var here: int = b.at
  if here != a.at and parent[here] < 0: return []
@@ -2702,7 +2731,8 @@ func survey_lanes():
    if world.barred(i): code += 8
   lane_ground[i] = code
 
-func lane_tree(from: int, sail: int):
+## With far given, the search stops where a road of that length would.
+func lane_tree(from: int, sail: int, far := 0):
  if lane_ground.size() != world.tiles.size(): survey_lanes()
  var ground: PackedByteArray = lane_ground
  var tiles: Array = world.tiles
@@ -2716,7 +2746,7 @@ func lane_tree(from: int, sail: int):
  var rings = [[from], [], []]
  var d := 0
  var idle := 0
- while idle < 3:
+ while idle < 3 and (far == 0 or d <= far * 2 + 2):
   var ring_now: Array = rings[d % 3]
   rings[d % 3] = []
   idle = 0 if ring_now else idle + 1
@@ -2734,7 +2764,8 @@ func lane_tree(from: int, sail: int):
   d += 1
  return parent
 
-func goods_near(c):
+func goods_near(c, plain = false):
+ if brisk and not plain: return ware("near", c, func(): return goods_near(c, true))
  var out = {}
  for i in [c.at] + world.tiles[c.at].adj:
   var r = shown_res(world.tiles[i], players[c.owner] if c.owner < players.size() else p)
@@ -4968,7 +4999,7 @@ func finish_player():
  industry.run(self, p)
  space_turn()
  Realms.turn(self, p)
- update_lanes()
+ Trade.sync(self, p.id)
  tally(p)
  haul(p)
  Money.turn(self, p)
@@ -4999,7 +5030,7 @@ func finish_player():
   u.road = false
  Faiths.mend(self, p)
  for u in troops(p.id): if u.has("trade"): Trade.advance(self, u)
- update_lanes()
+ Trade.sync(self, p.id)
  if p.id >= humans: Treasures.house_all(self, p)
  skies.apply_units(self, p)
  Strike.smoulder(self, p)

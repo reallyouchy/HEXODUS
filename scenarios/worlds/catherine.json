@@ -4870,6 +4870,39 @@
    "pop": 6
   },
   {
+   "name": "Cape Town",
+   "look": "Valletta",
+   "at": [
+    -33.95,
+    20.89
+   ],
+   "land": 2,
+   "fixed": true,
+   "pop": 6
+  },
+  {
+   "name": "Luanda",
+   "look": "Venice",
+   "at": [
+    -9.49,
+    14.46
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
+   "name": "Lourenco Marques",
+   "look": "Zanzibar",
+   "at": [
+    -25.3,
+    32.16
+   ],
+   "fixed": true,
+   "land": 2,
+   "pop": 4
+  },
+  {
    "name": "Kalahari San",
    "look": "Petra",
    "at": [

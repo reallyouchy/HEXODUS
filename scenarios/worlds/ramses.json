@@ -126,8 +126,8 @@
     {
      "name": "Hattusa",
      "at": [
-      40.54,
-      35.75
+      39.83,
+      34.1
      ],
      "pop": 8,
      "fixed": true
@@ -614,47 +614,6 @@
     }
    ],
    "capital": "Marib",
-   "government": "Autocracy",
-   "land": 3
-  },
-  "phr": {
-   "look": "Alexander",
-   "name": "Phrygia",
-   "ruler": "Midas",
-   "age": 5,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Gordion",
-     "at": [
-      40.62,
-      32.48
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Companion",
-     "at": "Gordion",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Gordion",
-     "count": 2
-    },
-    {
-     "unit": "Horsemen",
-     "at": "Gordion"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Gordion"
-    }
-   ],
-   "capital": "Gordion",
    "government": "Autocracy",
    "land": 3
   },
@@ -1476,8 +1435,8 @@
    "name": "Wilusa",
    "look": "Doha",
    "at": [
-    42.06,
-    25.93
+    39.81,
+    27.72
    ],
    "fixed": true,
    "land": 1,
@@ -1817,8 +1776,8 @@
    "name": "Lycia",
    "look": "Doha",
    "at": [
-    37.53,
-    29.39
+    36.77,
+    30.94
    ],
    "fixed": true,
    "land": 1,

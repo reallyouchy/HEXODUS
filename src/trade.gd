@@ -113,7 +113,7 @@ static func targets(sim, u):
   if at == from.at or not at in f.seen or sim.world.near(from.at, at) > far * (2 if sim.has("Sailing", f) else 1): continue
   var d = stop(sim, at)
   if d.owner != f.id and (closed(sim, f.id, d.owner) or barred(sim, f, from, d.owner, d.city)): continue
-  var path = sim.lane_path(from, d)
+  var path = sim.lane_path(from, d, far)
   if path.size() < 2 or span(sim, path) > far: continue
   d.path = path
   d.value = net(sim, f, d, value(sim, f, from, d, path))
@@ -171,7 +171,7 @@ static func establish(sim, u, at):
  load_cargo(sim, f, u, from, d.city)
  u.trade.sent = u.trade.cargo.duplicate()
  sim.log_event(f.id, "A merchant leaves %s for %s   ·   %d tiles" % [from.name, d.name, d.path.size() - 1])
- sync(sim)
+ sync(sim, f.id)
  # Only the first journey to a place opens a road; sending carts back and forth earns nothing more.
  if not f.has("roads_open"): f.roads_open = {}
  if not f.roads_open.has(d.at):
@@ -186,7 +186,7 @@ static func cancel(sim, u, why = ""):
  for k in u.trade.cargo: sim.gain(sim.players[u.owner], k, u.trade.cargo[k], from if from and from.owner == u.owner else null)
  if why: sim.log_event(u.owner, "The route from %s to %s ended   ·   %s" % [u.trade.a, u.trade.b, why])
  u.erase("trade")
- sync(sim)
+ sync(sim, u.owner)
 
 ## Halt every route between two peoples until the way is open again; with b below zero, every foreign route of a and to a.
 static func sever(sim, a, b):
@@ -269,7 +269,7 @@ static func advance(sim, u):
  # A merchant keeps to the route until told otherwise: new rulers are new customers, and a closed border is waited out.
  if d.owner != tr.owner:
   tr.owner = d.owner
-  sync(sim)
+  sync(sim, u.owner)
  var bar = barred(sim, f, from, d.owner, d.city)
  if bar: return cancel(sim, u, bar.left(1).to_lower() + bar.substr(1) if not bar.begins_with(CLOSED_SEA) else bar)
  if closed(sim, u.owner, d.owner):
@@ -311,7 +311,7 @@ static func arrive(sim, f, u, from, d):
   load_cargo(sim, f, u, d.city, from)
   tr.got = tr.cargo.duplicate()
   if sim.has("Currency", f):
-   var lane = sim.lane_path(from, d)
+   var lane = sim.lane_path(from, d, reach(sim, f))
    var worth = value(sim, f, from, d, lane if lane else tr.path)
    tr.purse = net(sim, f, d, worth)
    if d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]):
@@ -320,7 +320,7 @@ static func arrive(sim, f, u, from, d):
     sim.Taxes.note(host, sim.Taxes.toll(sim, host, f.id, worth, d.city))
   tr.word = mingle(sim, f, from, d)
   tr.out = false
-  var back = sim.lane_path(d, from)
+  var back = sim.lane_path(d, from, reach(sim, f))
   tr.leg = back if back else tr.path.duplicate()
   if not back: tr.leg.reverse()
   sim.log_event(f.id, "A merchant from %s reached %s" % [tr.a, tr.b])
@@ -337,7 +337,7 @@ static func arrive(sim, f, u, from, d):
   sim.act("trade")
   sim.log_event(f.id, "A merchant returned to %s from %s   ·   %s" % [tr.a, tr.b, ", ".join(said) if said else "contacts and goodwill"])
   tr.out = true
-  var path = sim.lane_path(from, d)
+  var path = sim.lane_path(from, d, reach(sim, f))
   if path:
    tr.path = path
    tr.leg = path.duplicate()
@@ -381,7 +381,8 @@ static func pillage(sim, u, prey):
  prey.erase("trade")
 
 ## Partners and lanes follow from the merchants now on the road.
-static func sync(sim):
+## With `who` only the routes of that people are valued again. Everybody else does it on a turn of their own.
+static func sync(sim, who = -1):
  sim.trade_web = {}
  var bands = {}
  for f in sim.players: f.routes = []
@@ -390,12 +391,13 @@ static func sync(sim):
   if not bands.has(u.owner): bands[u.owner] = []
   bands[u.owner].append(u)
  for f in sim.players:
-  f.lanes = []
+  if who < 0 or who == f.id or not f.has("lanes"): f.lanes = []
   for u in bands.get(f.id, []):
    var tr = u.trade
    if tr.owner != f.id and not closed(sim, f.id, tr.owner):
     if tr.owner not in f.routes: f.routes.append(tr.owner)
     if tr.owner < sim.players.size() and f.id not in sim.players[tr.owner].routes: sim.players[tr.owner].routes.append(f.id)
+   if who >= 0 and who != f.id: continue
    var from = sim.city_at(tr.from)
    var d = stop(sim, tr.to)
    var worth = net(sim, f, d, value(sim, f, from, d, tr.path)) if from and d and sim.has("Currency", f) else 0

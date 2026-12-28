@@ -3,7 +3,7 @@
 block am_archaic      # about 2700 to 1700 BCE
 nch Pachacuti|Norte Chico|The builders of Caral|3|60|3|0|land=3 : Caral 7@-10.9/-77.3, Aspero 4@-8.6/-78.4
 vld Bolivar|Valdivia|The potters of Real Alto|3|40|2|1|land=3 : Real Alto 4@-2.2/-80.2
-with Watson Brake=Cahokia 32.4 -92.0, Old Copper people=Hattusa 46.8 -88.5, Red Paint people=Reykjavik 44.7 -68.8, Port au Choix=Nan Madol 50.6 -57.0, Cochise=Petra 32.0 -110.0, Tehuacan=Tiwanaku 18.6 -97.3, Channel Islanders=Apia 34.8 -119.6, Salmon people=Riga 50.5 -122.0
+with Watson Brake=Cahokia 32.4 -92.0, Old Copper people=Hattusa 46.8 -88.5, Red Paint people=Reykjavik 44.7 -68.8, Port au Choix=Nan Madol 50.6 -57.0, Cochise=Petra 32.0 -110.0, Tehuacan=Tiwanaku 18.6 -97.3, Channel Islanders=Apia 34.8 -119.6, Salmon people=Riga 50.5 -122.0, Monagrillo farmers=Panama 8.4 -80.4 land 2
 with Marajo potters=Benin City -2.0 -54.7, Sambaqui=Doha -27.8 -49.2, Cueva Fell=Rapa Nui -46.0 -71.0, Pampas hunters=Kish -34.5 -62.0, Upper Xingu=Dodona -12.5 -53.5, Orinoco fishers=Kuala Lumpur 7.2 -65.0, Colossal Cave=Caral 38.5 -82.0, High Plains hunters=Argos 42.5 -104.0
 with Independence people=Reykjavik 68.5 -51.0, Keatley=Novgorod 60.0 -112.0, Aleut=Nan Madol 60.5 -157.5
 

@@ -53,8 +53,8 @@
     {
      "name": "Harran",
      "at": [
-      38.85,
-      38.94
+      37.32,
+      38.82
      ],
      "pop": 5,
      "fixed": true
@@ -62,8 +62,8 @@
     {
      "name": "Damascus",
      "at": [
-      33.58,
-      36.96
+      35.11,
+      37.07
      ],
      "pop": 5,
      "loyalty": 60,
@@ -72,8 +72,8 @@
     {
      "name": "Aleppo",
      "at": [
-      36.64,
-      37.17
+      37.47,
+      35.63
      ],
      "pop": 5,
      "fixed": true
@@ -898,47 +898,6 @@
     }
    ],
    "capital": "Marib",
-   "government": "Autocracy",
-   "land": 3
-  },
-  "phr": {
-   "look": "Alexander",
-   "name": "Phrygia",
-   "ruler": "Midas",
-   "age": 5,
-   "gold": 360,
-   "cities": [
-    {
-     "name": "Gordion",
-     "at": [
-      39.83,
-      34.1
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Companion",
-     "at": "Gordion",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Gordion",
-     "count": 2
-    },
-    {
-     "unit": "Horsemen",
-     "at": "Gordion"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Gordion"
-    }
-   ],
-   "capital": "Gordion",
    "government": "Autocracy",
    "land": 3
   },

@@ -1840,6 +1840,17 @@
    "pop": 2
   },
   {
+   "name": "Ruvuma foragers",
+   "look": "Durban",
+   "at": [
+    -11.49,
+    37.39
+   ],
+   "land": 3,
+   "fixed": true,
+   "pop": 2
+  },
+  {
    "name": "Congo fishers",
    "look": "Kuala Lumpur",
    "at": [
@@ -2464,6 +2475,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "pop": 2
+  },
+  {
+   "name": "Monagrillo farmers",
+   "look": "Panama",
+   "at": [
+    9.01,
+    -80.67
+   ],
+   "land": 3,
+   "fixed": true,
    "pop": 2
   },
   {

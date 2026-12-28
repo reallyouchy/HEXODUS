@@ -3,7 +3,7 @@
 block af_old          # 2700 to 1500 BCE
 ker Amanirenas|Kerma|The lord of the deffufa|4|70|5|0|gov=Autocracy;tech=-Horseriding;land=3 : Kerma 7@19.6/30.6, Buhen 3@22.0/31.4
 pun Ezana|Punt|Parahu and Ati|3|90|2|1|land=3 : Punt 5@13.0/42.8, Agordat 3@15.6/38.0
-with Tichitt=Timbuktu 18.4 -9.5 land 2, Kintampo=Benin City 8.2 -1.8 land 2, Tenere herders=Kish 18.0 9.0, Shum Laka=Great Zimbabwe 5.9 10.2 land 2, Ituri foragers=Caral 1.5 28.5, Savanna Pastoral people=Mogadishu -1.0 36.2, Eyasi hunters=Argos -5.0 33.5, Matopo San=Dodona -20.0 29.0, Drakensberg San=Durban -29.6 29.5, Cape foragers=Apia -33.0 20.5, Kalahari San=Petra -22.5 21.5
+with Tichitt=Timbuktu 18.4 -9.5 land 2, Kintampo=Benin City 8.2 -1.8 land 2, Tenere herders=Kish 18.0 9.0, Shum Laka=Great Zimbabwe 5.9 10.2 land 2, Ituri foragers=Caral 1.5 28.5, Savanna Pastoral people=Mogadishu -1.0 36.2, Eyasi hunters=Argos -5.0 33.5, Matopo San=Dodona -20.0 29.0, Drakensberg San=Durban -29.6 29.5, Cape foragers=Apia -33.0 20.5, Kalahari San=Petra -22.5 21.5, Ruvuma foragers=Durban -11.6 38.0 land 3
 with Congo fishers=Kuala Lumpur -3.0 17.0, Lake Chad fishers=Doha 12.8 14.2, Senegal fishers=Nan Madol 14.5 -16.0, Angola foragers=Rapa Nui -12.5 15.5, Sudd herders=Kathmandu 7.0 31.5, Fouta hunters=Armagh 10.0 -11.5
 
 block af_iron         # 1300 to 350 BCE
@@ -80,7 +80,7 @@ lun Kupe|Lunda|The mwata yamvo|8|260|8|0|gov=Autocracy;face=Amanirenas;land=3 : 
 bug Shaka|Buganda|The kabaka|8|240|8|0|gov=Autocracy;land=3 : Rubaga 7@0.4/32.0
 seg Mansur|Segu|The fama|8|320|8|0|gov=Autocracy;land=3 : Segu 7@13.4/-6.2, Timbuktu 5@16.8/-3.0
 mer Kamehameha|Merina|The king at Antananarivo|8|260|7|1|gov=Autocracy;land=3 : Antananarivo 7@-19.0/47.4
-with Sennar=Petra 13.6 33.6 land 2, Darfur=Kish 13.4 24.6 land 2, Futa Jallon=Benin City 11.2 -12.2 land 2, Saint-Louis=Nan Madol 16.0 -16.2, Mogadishu 2.0 45.3, Zanzibar, Rozvi=Great Zimbabwe -19.6 29.6 land 2, Harar=Muscat 9.4 42.6, Ovimbundu=Kuala Lumpur -12.6 16.0 land 2, Kongo=Armagh -6.2 14.6 land 2
+with Sennar=Petra 13.6 33.6 land 2, Darfur=Kish 13.4 24.6 land 2, Futa Jallon=Benin City 11.2 -12.2 land 2, Saint-Louis=Nan Madol 16.0 -16.2, Mogadishu 2.0 45.3, Zanzibar, Rozvi=Great Zimbabwe -19.6 29.6 land 2, Harar=Muscat 9.4 42.6, Ovimbundu=Kuala Lumpur -12.6 16.0 land 2, Kongo=Armagh -6.2 14.6 land 2, Cape Town=Valletta -33.4 19.0 land 2, Luanda=Venice -9.0 13.6, Lourenco Marques=Zanzibar -25.4 32.4
 with Kalahari San=Petra -22.0 20.5, Herero=Apia -20.5 16.5, Shilluk=Kathmandu 9.6 31.0, Zande=Lhasa 4.6 25.0, Maasai=Argos -2.6 36.2 land 2, Luba=Hattusa -7.0 25.0, Makua=Malacca -14.6 39.4, Teke=Caral -2.6 15.6
 
 block af_aksum        # 50 to 940 CE

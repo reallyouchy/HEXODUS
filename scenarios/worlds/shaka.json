@@ -5119,6 +5119,17 @@
    "pop": 6
   },
   {
+   "name": "Luanda",
+   "look": "Venice",
+   "at": [
+    -9.49,
+    14.46
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 6
+  },
+  {
    "name": "Kalahari San",
    "look": "Petra",
    "at": [
