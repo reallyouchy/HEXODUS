@@ -1,4 +1,5 @@
 world nap 1805 1
+use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_company, se_1700, am_1800, oc_1800, oc_poly
 fr Napoleon|France|Napoleon|9|1600|21|7|gov=Autocracy;faith=Christianity;tech=Classical Physics,Chemistry,Newspapers;char=Conqueror;war=gb,at,ru;ally=sp;op=gb:-60,at:-40,ru:-30,pr:-10,sp:20 : Paris 26, Rouen 11, Burdigala 11, Massilia 10, Brussels 11, Milan 11
 gb Elizabeth|Great Britain|George III|9|3000|10|18|gov=Oligarchy;faith=Christianity;face=JohnII;tech=Classical Physics,Newspapers;war=fr,sp;ally=ru,at;op=fr:-60 : London 32, York 13, Edinburgh 11
 at MariaTheresa|Austria|Francis II|9|900|15|0|gov=Autocracy;faith=Christianity;face=Otto;war=fr;ally=gb,ru;op=fr:-50 : Vienna 18, Prague 12, Buda of Hungary 11, Venice of the Lagoon 9
@@ -35,6 +36,7 @@ won Glory passes, but the law code stays
 lost There is a small island, and then a much smaller one
 
 world libre 1813 3
+use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_company, se_1700, am_1800, oc_1800, oc_poly
 co Bolivar|Gran Colombia|Simon Bolivar|9|260|9|1|gov=Democracy;faith=Christianity;tech=Classical Physics,Newspapers;op=sp:-60,ha:20 : Cartagena 6
 sp Isabella|Spain|Ferdinand VII|9|900|16|6|gov=Autocracy;faith=Christianity;face=Napoleon;war=co;op=co:-60 : Bogota 7!35, Caracas 7!35^2, Angostura 3!40, Quito 6!45, Lima 9!55, Madrid 14
 rp Washington|United Provinces|Jose de San Martin|9|560|9|1|gov=Oligarchy;faith=Christianity;op=sp:-50,co:20 : Buenos Aires 10
@@ -66,6 +68,7 @@ won Six countries, and one of them has his name. He said that he had plowed the 
 lost He who serves a revolution plows the sea
 
 world zulu 1816 3
+use eu_1750, ne_1700, mg_1600, af_1800, ea_qing, ru_1750, in_company, se_1700, am_1800, oc_1800, oc_poly
 zu Shaka|Zulu|Shaka|5|60|9|0|gov=Autocracy;tech=-Glassmaking;char=Conqueror;op=nd:-40,mt:35,hl:0;pact=mt : KwaBulawayo 4
 mt Leonidas|Mthethwa|Dingiswayo|5|120|8|0|op=zu:35,nd:-50;pact=zu;face=Nzinga : Dingiswayo 6
 nd Genghis|Ndwandwe|Zwide|5|140|11|0|op=zu:-40,mt:-50;face=Mansa : Ndwandwe 7

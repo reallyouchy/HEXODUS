@@ -15,7 +15,7 @@ A note is a line of its own; # starts a remark.
   goal id kind fields [by=1192] [until=] [opt]          fields as below
   event id [again] | when; when | then; then
 Fields are written in the order of the tables in src/scenario.gd, parted by commas."""
-import json, re, pathlib
+import json, math, re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOWNS, WORLDS, STORIES, BLOCKS = {}, {}, {}, {}
 UNIQUE = {r[6]: r[4] for r in (re.findall(r'"([^"]*)"', l) for l in (ROOT / "src/rules.gd").read_text().split("const RULERS")[1].split("\n]")[0].split("\n")) if len(r) > 7}
@@ -128,23 +128,13 @@ def read(path):
             elif k == "block":  # peoples and states of one part of the world at one time, for any world to use
                 now = BLOCKS[rest.strip()] = {"peoples": {}, "states": []}
             elif k == "use":
-                for b in rest.split(","):
-                    b = BLOCKS[b.strip()]
-                    # Two blocks may call different peoples by one id. The later gets a number.
-                    new = {x: x if x not in now["peoples"] else x + "2" for x in b["peoples"]}
-                    for x, f in b["peoples"].items():
-                        f = json.loads(json.dumps(f))
-                        for q in ("war", "allies"):
-                            if q in f: f[q] = [new.get(y, y) for y in f[q]]
-                        for q in ("opinion", "pacts"):
-                            if q in f: f[q] = {new.get(y, y): z for y, z in f[q].items()}
-                        now["peoples"][new[x]] = f
-                    now["states"] += json.loads(json.dumps(b["states"]))
+                now["use"] = [b.strip() for b in rest.split(",")]
+                for b in now["use"]: assert b in BLOCKS, "no block " + b
             elif k == "with":  # city states on top of those there are
-                now.setdefault("states", []).extend(states(rest))
+                now.setdefault("with" if "world" in now else "states", []).extend(states(rest))
             elif k == "without":
                 gone = [x.strip() for x in rest.split(",")]
-                now["states"] = [x for x in now["states"] if x["name"] not in gone]
+                now.setdefault("without", []).extend(gone)
             elif k == "story":
                 w = rest.split()
                 now = STORIES[w[0]] = {"format": 1, "world": w[1], "you": w[2], "look": w[0], "name": "", "about": "", "brief": "", "start": date(w[3]), "goals": [], "events": []}
@@ -174,13 +164,6 @@ def read(path):
             else:
                 pid, f = people(line)
                 old = now.setdefault("peoples", {})
-                # What a story says of a people stands in place of everything its world says.
-                if "world" in now and pid in WORLDS[now["world"]]["peoples"]:
-                    for x in WORLDS[now["world"]]["peoples"][pid]:
-                        if x not in f: f[x] = None
-                    for x in ("opinion", "pacts"):
-                        was = WORLDS[now["world"]]["peoples"][pid].get(x)
-                        if was and f.get(x): f[x] = {**{y: None for y in was if y not in f[x]}, **f[x]}
                 old[pid] = f
         except Exception as err:
             raise SystemExit(f"{path.name}:{n + 1}: {err!r}\n{raw}")
@@ -192,20 +175,92 @@ def put(path, data):
     for n in TOWNS:
         if " of " in n: text = text.replace(f'"{n}"', f'"{n.split(" of ")[0]}"')
     path.write_text(text + "\n")
-for k, w in WORLDS.items(): put(ROOT / f"scenarios/worlds/{k}.json", w)
-for k, s in STORIES.items():
-    # Peoples that a story leaves out are gone from the treaties of the others too.
-    w = WORLDS.get(s["world"]) or json.loads((ROOT / f"scenarios/worlds/{s['world']}.json").read_text())
-    gone = {p for p, f in s.get("peoples", {}).items() if f is None}
-    for p, f in w["peoples"].items():
-        if p in gone or s.get("peoples", {}).get(p): continue
-        fix = {}
+def apart(a, b):  # in degrees along the ground
+    (x, y), (u, v) = ([math.radians(q) for q in a], [math.radians(q) for q in b])
+    return math.degrees(math.acos(max(-1.0, min(1.0, math.sin(x) * math.sin(u) + math.cos(x) * math.cos(u) * math.cos(y - v)))))
+STATES = {n: [float(a), float(b)] for n, a, b in re.findall(r'"([^"]+)": \[(-?[\d.]+), (-?[\d.]+)\]', (ROOT / "src/earth.gd").read_text().split("STATE_HOMES")[1].split("}")[0])}
+def alike(c):
+    lat, lon = c["at"]
+    looks = (["Santiago", "Havana", "Tiwanaku", "Caral", "La Paz"] if lon < -30 else ["Geneva", "Ragusa", "Venice", "Riga", "Monaco"] if lat > 36 and lon < 45
+        else ["Palmyra", "Petra", "Tyre", "Kish"] if lat > 15 and lon < 60 else ["Timbuktu", "Benin City", "Mogadishu", "Great Zimbabwe"] if lon < 60 else ["Kathmandu", "Bukhara", "Maragheh", "Singapore", "Lhasa"])
+    return looks[sum(map(ord, c["name"])) % len(looks)]
+ROOM = 3.4  # two towns nearer than this many degrees stand on each other's toes
+def full(k, s, w):
+    """The whole world of one story: its own peoples first, then those of the blocks wherever there is still room."""
+    peoples = {p: json.loads(json.dumps(f)) for p, f in {**w["peoples"], **s.get("peoples", {})}.items() if f}
+    towns = json.loads(json.dumps(s.get("states", w["states"]) + s.get("with", [])))
+    never = s.get("without", []) + w.get("without", []) + [p for p, f in {**w["peoples"], **s.get("peoples", {})}.items() if not f]
+    towns = [q for q in towns if q["name"] not in never]
+    for q in towns: q.setdefault("at", STATES.get(q.get("look", q["name"])) or TOWNS.get(q["name"]))
+    held = [c["at"] for f in peoples.values() for c in f["cities"]] + [q["at"] for q in towns]
+    room = lambda at: all(apart(at, h) >= ROOM for h in held)
+    names = {f["name"] for f in peoples.values()} | {q["name"] for q in towns}
+    lost = []
+    names |= {c["name"] for f in peoples.values() for c in f["cities"]}
+    use = s.get("use", w.get("use", []))
+    for b in use:
+        new = {x: x if x not in peoples else x + "2" for x in BLOCKS[b]["peoples"]}
+        for x, f in BLOCKS[b]["peoples"].items():
+            if x in never or f["name"] in never or f["name"] in names: continue
+            f = json.loads(json.dumps(f))
+            kept = [c for c in f["cities"] if room(c["at"])]
+            if not kept:
+                lost.append(f["name"])
+                continue
+            if f["capital"] not in [c["name"] for c in kept]:  # somebody else has its capital: what is left stands alone
+                for c in kept:
+                    if c["name"] in names or c["name"] in never: continue
+                    towns.append({"name": c["name"], "look": alike(c), "at": c["at"]})
+                    names.add(c["name"])
+                    held.append(c["at"])
+                continue
+            seats = [c["name"] for c in kept]
+            for u in f["units"]:
+                if u["at"] not in seats: u["at"] = seats[0]
+            f["cities"], f["capital"] = kept, seats[0]
+            for q in ("war", "allies"):
+                if q in f: f[q] = [new.get(y, y) for y in f[q]]
+            for q in ("opinion", "pacts"):
+                if q in f: f[q] = {new.get(y, y): z for y, z in f[q].items()}
+            peoples[new[x]] = f
+            names.add(f["name"])
+            held += [c["at"] for c in kept]
+    for b in use:
+        for q in json.loads(json.dumps(BLOCKS[b]["states"])):
+            if q["name"] in never or q["name"] in names: continue
+            q.setdefault("at", STATES.get(q.get("look", q["name"])) or TOWNS.get(q["name"]))
+            if not room(q["at"]):
+                lost.append(q["name"])
+                continue
+            towns.append(q)
+            names.add(q["name"])
+            held.append(q["at"])
+    for q in towns:  # those with nobody near roam wide
+        near = min((apart(q["at"], h) for h in held if h != q["at"]), default=99)
+        q["land"] = max(q.get("land", 1), 1 if near < 5 else 2 if near < 9 else 3)
+    for f in peoples.values():
         for x in ("war", "allies"):
-            if gone & set(f.get(x, [])): fix[x] = [o for o in f[x] if o not in gone]
-        if fix: s.setdefault("peoples", {})[p] = fix
-    for x in ("won", "lost"): s.setdefault(x, "")
-    if not s["won"]: del s["won"]
-    if not s["lost"]: del s["lost"]
-    if not s["events"]: del s["events"]
-    put(ROOT / f"scenarios/{k.lower()}.json", s)
-print(len(WORLDS), "worlds,", len(STORIES), "stories")
+            if x in f:
+                f[x] = [o for o in f[x] if o in peoples]
+                if not f[x]: del f[x]
+        for x in ("opinion", "pacts"):
+            if x in f:
+                f[x] = {o: v for o, v in f[x].items() if o in peoples}
+                if not f[x]: del f[x]
+        if f.get("overlord", "") and f["overlord"] not in peoples: del f["overlord"]
+    if REPORT and k in REPORT: print(k, len(peoples), "peoples", len(towns), "states, start", s["start"]["year"], "; no room:", ", ".join(lost))
+    return {"map": s.get("map", {}) and {**w["map"], **s["map"]} or w["map"], "start": s["start"], "step": s.get("step", w["step"]), "peoples": peoples, "states": towns}
+
+REPORT = sys.argv[1:]
+(ROOT / "scenarios/worlds").mkdir(exist_ok=True)
+for f in (ROOT / "scenarios/worlds").glob("*.json"):
+    if f.stem != "1775": f.unlink()
+for k, s in STORIES.items():
+    w = WORLDS.get(s["world"])
+    if w: put(ROOT / f"scenarios/worlds/{k.lower()}.json", full(k, s, w))
+    out = {x: v for x, v in s.items() if not w or x not in ("peoples", "states", "with", "without", "use", "map")}
+    if w: out["world"] = k.lower()
+    for x in ("won", "lost", "events"):
+        if not out.get(x): out.pop(x, None)
+    put(ROOT / f"scenarios/{k.lower()}.json", out)
+print(len(STORIES), "stories")

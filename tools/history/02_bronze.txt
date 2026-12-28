@@ -1,4 +1,5 @@
 world sumer -2340 12
+use eu_bronze1, ne_old, mg_old, af_old, ea_old, st_old, in_harappa, se_old, am_archaic, oc_old
 su Gilgamesh|Sumer|Lugal-zagesi|4|60|5|1|gov=Autocracy;op=ak:-20,el:-20 : Uruk 8, Ur 5, Lagash 5!55
 ak Sargon|Akkad|Sargon|4|60|5|0|gov=Autocracy;op=su:-30 : Agade 5
 el Cyrus|Elam|Luh-ishan|4|50|4|0|op=ak:-20,su:-20 : Susa 6, Anshan 4
@@ -25,6 +26,7 @@ won From the upper sea to the lower sea there is one king, and he was a gardener
 lost The cities of Sumer stay as they were, and the gardener's boy is forgotten
 
 story Gilgamesh sumer su -2700
+use eu_bronze1, ne_old, mg_old, af_old, ea_old, st_old, in_harappa, se_old, am_archaic, oc_old
 name The walls of Uruk
 about Agga of Kish has come with his army to the gates
 brief The king of Kish has ordered Uruk to dig his wells. Your elders say to obey. Your young men say to fight, and you have listened to them.
@@ -46,6 +48,7 @@ won Climb the wall of Uruk, walk along it and look at the brickwork. This was th
 lost Uruk digs wells for Kish
 
 world babylon -1764 12
+use eu_bronze1, ne_old, mg_old, af_old, ea_old, st_old, in_vedic, in_harappa, se_old, am_archaic, oc_old
 ba Hammurabi|Babylon|Hammurabi|4|80|5|0|gov=Autocracy;pact=ma;op=ma:35,la:-10,el:-20 : Babylon 7, Kish 4
 la Gilgamesh|Larsa|Rim-Sin|4|90|6|0|op=ba:-15 : Larsa 7, Ur 5
 ma Nebuchadnezzar|Mari|Zimri-Lim|4|80|4|0|pact=ba;op=ba:35 : Mari 7
@@ -75,6 +78,7 @@ won Hammurabi, king of justice, has made the four quarters of the world obey
 lost Babylon stays a small town between greater kings
 
 world bronze -1274 12
+use eu_bronze2, ne_iron, mg_old, af_iron, ea_shang, st_old, in_vedic, se_old, am_olmec, oc_old, lapita
 eg Ramses|Egypt|Ramses II|4|160|7|2|gov=Autocracy;tech=Philosophy;war=ht;op=ht:-50 : Pi-Ramesses 9, Memphis 9, Thebes 9, Gaza 4
 ht Cyrus|Hittites|Muwatalli II|4|140|9|0|war=eg;op=eg:-50,as:-30 : Hattusa 8, Aleppo 5, Kadesh 4, Harran 3
 as Ashurbanipal|Assyria|Adad-nirari I|4|90|6|0|op=ht:-30,ba:-20 : Assur 7, Nineveh 6
@@ -103,6 +107,7 @@ won The treaty hangs in both capitals, and four stone giants look out over the r
 lost The names on the walls belong to other kings
 
 world levant -1005 6
+use eu_iron, ne_iron, mg_punic, af_iron, ea_zhou, st_old, in_vedic, se_old, am_olmec, oc_old, lapita
 is David|Israel|David|5|50|5|0|gov=Autocracy;war=ph;op=ph:-50,ty:20,ar:-20;tech=-Medicine,-Engineering : Hebron 5
 ph Boudicca|Philistines|Achish|5|90|7|1|war=is;op=is:-50 : Ashdod 6, Gaza 5
 je Casimir|Jebus|Araunah|5|50|4|0|op=is:-20 : Jerusalem 4

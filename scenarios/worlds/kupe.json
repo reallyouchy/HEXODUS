@@ -1,0 +1,3799 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775,
+  "isles": [
+   [
+    -21.2,
+    -159.8,
+    1
+   ],
+   [
+    -16.7,
+    -151.0,
+    1
+   ],
+   [
+    18.6,
+    -154.6,
+    1
+   ],
+   [
+    22.2,
+    -157.6,
+    1
+   ],
+   [
+    25.2,
+    -161.2,
+    1
+   ],
+   [
+    28.0,
+    -165.0,
+    1
+   ]
+  ]
+ },
+ "start": {
+  "year": 950,
+  "month": 1
+ },
+ "step": 12,
+ "peoples": {
+  "ha": {
+   "look": "Hiawatha",
+   "name": "Hawaii",
+   "ruler": "Paao",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Kailua",
+     "at": [
+      19.2,
+      -155.6
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Kailua",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kailua"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Kailua"
+    },
+    {
+     "unit": "War galley",
+     "at": "Kailua",
+     "count": 2
+    }
+   ],
+   "capital": "Kailua",
+   "tech": [
+    "-Iron",
+    "-Horseriding",
+    "-Glassmaking"
+   ],
+   "face": "Pachacuti"
+  },
+  "mr": {
+   "look": "Kupe",
+   "name": "Maori",
+   "ruler": "Kupe",
+   "age": 5,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Hawaiki",
+     "at": [
+      -16.7,
+      -151.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Hawaiki"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Hawaiki"
+    },
+    {
+     "unit": "War galley",
+     "at": "Hawaiki",
+     "count": 4
+    }
+   ],
+   "capital": "Hawaiki",
+   "government": "Autocracy",
+   "tech": [
+    "-Iron",
+    "-Horseriding",
+    "-Glassmaking",
+    "Celestial Navigation"
+   ]
+  },
+  "ra": {
+   "look": "Kamehameha",
+   "name": "Rarotonga",
+   "ruler": "Tangiia",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Rarotonga",
+     "at": [
+      -21.2,
+      -159.8
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Rarotonga",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Rarotonga"
+    },
+    {
+     "unit": "Archers",
+     "at": "Rarotonga"
+    },
+    {
+     "unit": "Wa'a",
+     "at": "Rarotonga"
+    },
+    {
+     "unit": "War galley",
+     "at": "Rarotonga"
+    }
+   ],
+   "capital": "Rarotonga",
+   "tech": [
+    "-Iron",
+    "-Horseriding",
+    "-Glassmaking"
+   ],
+   "opinion": {
+    "mr": 15
+   }
+  },
+  "leo": {
+   "look": "Isabella",
+   "name": "Leon and Castile",
+   "ruler": "The king at Leon",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Leon",
+     "at": [
+      42.6,
+      -5.4
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Leon",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Leon",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Leon"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Leon"
+    }
+   ],
+   "capital": "Leon",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "sco": {
+   "look": "Hiawatha",
+   "name": "Alba",
+   "ruler": "The king of Scots",
+   "age": 6,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Scone",
+     "at": [
+      56.4,
+      -3.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Scone",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Scone"
+    },
+    {
+     "unit": "Knights",
+     "at": "Scone"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Scone"
+    }
+   ],
+   "capital": "Scone",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "bur": {
+   "look": "Charlemagne",
+   "name": "Burgundy",
+   "ruler": "The king at Arles",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Lyon",
+     "at": [
+      45.8,
+      4.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Paladin",
+     "at": "Lyon",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Lyon"
+    },
+    {
+     "unit": "Knights",
+     "at": "Lyon"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Lyon"
+    }
+   ],
+   "capital": "Lyon",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "pec": {
+   "look": "Attila",
+   "name": "Pechenegs",
+   "ruler": "The eight tribes",
+   "age": 6,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Lower Dnieper",
+     "at": [
+      47.0,
+      33.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hun raider",
+     "at": "Lower Dnieper",
+     "count": 4
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Lower Dnieper",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Lower Dnieper"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Lower Dnieper",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Lower Dnieper"
+    }
+   ],
+   "capital": "Lower Dnieper",
+   "land": 3
+  },
+  "vbu": {
+   "look": "Timur",
+   "name": "Volga Bulgaria",
+   "ruler": "The emir of Bolghar",
+   "age": 6,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Bolghar",
+     "at": [
+      54.9,
+      49.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Bolghar",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Bolghar",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Bolghar"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Bolghar"
+    }
+   ],
+   "capital": "Bolghar",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "cro": {
+   "look": "Dido",
+   "name": "Croatia",
+   "ruler": "The king at Knin",
+   "age": 6,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Knin",
+     "at": [
+      44.2,
+      16.2
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Knin",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Knin"
+    },
+    {
+     "unit": "Knights",
+     "at": "Knin"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Knin"
+    },
+    {
+     "unit": "War galley",
+     "at": "Knin",
+     "count": 2
+    }
+   ],
+   "capital": "Knin",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "geo": {
+   "look": "Tamar",
+   "name": "Georgia",
+   "ruler": "The Bagratids",
+   "age": 6,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Kutaisi",
+     "at": [
+      42.3,
+      42.7
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Kutaisi",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kutaisi",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Kutaisi"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kutaisi"
+    }
+   ],
+   "capital": "Kutaisi",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 2
+  },
+  "fat": {
+   "look": "Saladin",
+   "name": "Fatimids",
+   "ruler": "The caliph at Cairo",
+   "age": 7,
+   "gold": 1200,
+   "cities": [
+    {
+     "name": "Cairo",
+     "at": [
+      30.0,
+      31.2
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Damascus",
+     "at": [
+      33.0,
+      36.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Mecca",
+     "at": [
+      21.4,
+      39.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mamluk",
+     "at": "Cairo",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Damascus"
+    },
+    {
+     "unit": "Mamluk",
+     "at": "Damascus"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Mecca"
+    },
+    {
+     "unit": "Knights",
+     "at": "Mecca"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Damascus"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Cairo",
+     "count": 3
+    }
+   ],
+   "capital": "Cairo",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "buy": {
+   "look": "Cyrus",
+   "name": "Buyids",
+   "ruler": "The shahanshah",
+   "age": 7,
+   "gold": 800,
+   "cities": [
+    {
+     "name": "Baghdad",
+     "at": [
+      33.3,
+      44.4
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Shiraz",
+     "at": [
+      29.6,
+      52.6
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Ray",
+     "at": [
+      35.6,
+      51.4
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Isfahan",
+     "at": [
+      32.4,
+      50.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Baghdad"
+    },
+    {
+     "unit": "Knights",
+     "at": "Baghdad"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Shiraz"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Shiraz"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Ray"
+    },
+    {
+     "unit": "Knights",
+     "at": "Ray"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Baghdad"
+    }
+   ],
+   "capital": "Baghdad",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "gha": {
+   "look": "Timur",
+   "name": "Ghaznavids",
+   "ruler": "The sultan of Ghazni",
+   "age": 7,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Ghazni",
+     "at": [
+      33.6,
+      68.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Nishapur",
+     "at": [
+      36.2,
+      58.6
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Herat",
+     "at": [
+      34.3,
+      62.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Ghazni",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Ghazni"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Nishapur"
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Nishapur",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Herat"
+    },
+    {
+     "unit": "Knights",
+     "at": "Herat"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Ghazni"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Nishapur"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Herat"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Herat"
+    }
+   ],
+   "capital": "Ghazni",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "kar": {
+   "look": "Tomyris",
+   "name": "Karakhanids",
+   "ruler": "The khan at Samarkand",
+   "age": 7,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Samarkand",
+     "at": [
+      39.7,
+      67.0
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Horse Archer",
+     "at": "Samarkand",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Samarkand",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Samarkand"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Samarkand",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Samarkand"
+    }
+   ],
+   "capital": "Samarkand",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "agh": {
+   "look": "Harun",
+   "name": "Ifriqiya",
+   "ruler": "The emir at Kairouan",
+   "age": 6,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Kairouan",
+     "at": [
+      35.8,
+      10.0
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Palermo",
+     "at": [
+      38.1,
+      13.6
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ghulam",
+     "at": "Kairouan"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kairouan",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Palermo"
+    },
+    {
+     "unit": "Ghulam",
+     "at": "Palermo",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kairouan"
+    },
+    {
+     "unit": "Archers",
+     "at": "Palermo"
+    },
+    {
+     "unit": "War galley",
+     "at": "Kairouan",
+     "count": 3
+    }
+   ],
+   "capital": "Kairouan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "idr": {
+   "look": "Mansur",
+   "name": "Idrisids",
+   "ruler": "The emir at Fez",
+   "age": 6,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Fez",
+     "at": [
+      34.0,
+      -5.0
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Saadi arquebusier",
+     "at": "Fez",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Fez",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Fez"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Fez"
+    }
+   ],
+   "capital": "Fez",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "gha2": {
+   "look": "Mansa",
+   "name": "Ghana",
+   "ruler": "The kaya maghan",
+   "age": 6,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Kumbi Saleh",
+     "at": [
+      15.8,
+      -8.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Awdaghust",
+     "at": [
+      17.6,
+      -10.6
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mandekalu",
+     "at": "Kumbi Saleh"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kumbi Saleh",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Awdaghust"
+    },
+    {
+     "unit": "Mandekalu",
+     "at": "Awdaghust",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kumbi Saleh"
+    }
+   ],
+   "capital": "Kumbi Saleh",
+   "government": "Autocracy",
+   "land": 3
+  },
+  "mak": {
+   "look": "Amanirenas",
+   "name": "Makuria",
+   "ruler": "The king of Dongola",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Dongola",
+     "at": [
+      18.2,
+      30.8
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Soba",
+     "at": [
+      15.4,
+      32.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Dongola"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Dongola",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Soba"
+    },
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Soba",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Dongola"
+    }
+   ],
+   "capital": "Dongola",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "land": 3
+  },
+  "kan": {
+   "look": "Askia",
+   "name": "Kanem",
+   "ruler": "The Duguwa mai",
+   "age": 5,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Njimi",
+     "at": [
+      14.2,
+      15.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Songhai lancer",
+     "at": "Njimi",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Njimi",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Njimi"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Njimi"
+    }
+   ],
+   "capital": "Njimi",
+   "land": 3
+  },
+  "son": {
+   "look": "QinShiHuang",
+   "name": "Song",
+   "ruler": "The emperor of Song",
+   "age": 7,
+   "gold": 1300,
+   "cities": [
+    {
+     "name": "Kaifeng",
+     "at": [
+      34.8,
+      114.3
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Chang'an",
+     "at": [
+      34.3,
+      108.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Hangzhou",
+     "at": [
+      30.3,
+      120.2
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Jiangling",
+     "at": [
+      30.4,
+      112.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Quanzhou",
+     "at": [
+      25.8,
+      117.4
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Terracotta guard",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Knights",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Hangzhou"
+    },
+    {
+     "unit": "Terracotta guard",
+     "at": "Hangzhou"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Knights",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Terracotta guard",
+     "at": "Chang'an"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Chang'an"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Terracotta guard",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Jiangling"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Jiangling"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Kaifeng",
+     "count": 2
+    }
+   ],
+   "capital": "Kaifeng",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   },
+   "land": 3
+  },
+  "lio": {
+   "look": "Timur",
+   "name": "Liao",
+   "ruler": "The Khitan emperor",
+   "age": 7,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Nanjing",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Shangjing",
+     "at": [
+      43.8,
+      119.4
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Dongjing",
+     "at": [
+      41.4,
+      123.4
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Nanjing",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Shangjing"
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Shangjing",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Dongjing"
+    },
+    {
+     "unit": "Knights",
+     "at": "Dongjing"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Shangjing"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Dongjing"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Dongjing"
+    }
+   ],
+   "capital": "Nanjing",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "son": -25
+   },
+   "land": 3
+  },
+  "xia": {
+   "look": "Tamar",
+   "name": "Tanguts",
+   "ruler": "The lord of Xiazhou",
+   "age": 6,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Yinchuan",
+     "at": [
+      38.5,
+      106.3
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Yinchuan",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Yinchuan",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Yinchuan"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Yinchuan"
+    },
+    {
+     "unit": "Archers",
+     "at": "Yinchuan"
+    }
+   ],
+   "capital": "Yinchuan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "son": -25
+   },
+   "land": 3
+  },
+  "dal": {
+   "look": "Ram",
+   "name": "Dali",
+   "ruler": "The Duan king",
+   "age": 6,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Dali",
+     "at": [
+      25.6,
+      100.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Chang suek",
+     "at": "Dali",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Dali",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Dali"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Dali"
+    }
+   ],
+   "capital": "Dali",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "land": 3
+  },
+  "gor": {
+   "look": "Sejong",
+   "name": "Goryeo",
+   "ruler": "The king of Goryeo",
+   "age": 7,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Gaegyeong",
+     "at": [
+      38.0,
+      126.6
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Gyeongju",
+     "at": [
+      35.6,
+      128.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Gaegyeong"
+    },
+    {
+     "unit": "Knights",
+     "at": "Gaegyeong",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Hwacha",
+     "at": "Gyeongju",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Gaegyeong"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Gaegyeong"
+    }
+   ],
+   "capital": "Gaegyeong",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "land": 2
+  },
+  "jap": {
+   "look": "Nobunaga",
+   "name": "Japan",
+   "ruler": "The Fujiwara regent",
+   "age": 7,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Kyoto",
+     "at": [
+      35.0,
+      135.8
+     ],
+     "pop": 12
+    }
+   ],
+   "units": [
+    {
+     "unit": "Samurai",
+     "at": "Kyoto"
+    },
+    {
+     "unit": "Knights",
+     "at": "Kyoto",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kyoto"
+    },
+    {
+     "unit": "Samurai",
+     "at": "Kyoto"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Kyoto"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Kyoto"
+    }
+   ],
+   "capital": "Kyoto",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Shinto"
+   },
+   "land": 3
+  },
+  "qar": {
+   "look": "Attila",
+   "name": "Qarakhanids",
+   "ruler": "The khan of Balasagun",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Balasagun",
+     "at": [
+      42.8,
+      75.4
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Kashgar",
+     "at": [
+      39.0,
+      77.0
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Otrar",
+     "at": [
+      43.4,
+      68.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hun raider",
+     "at": "Balasagun",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Balasagun"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kashgar"
+    },
+    {
+     "unit": "Hun raider",
+     "at": "Kashgar"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Otrar"
+    },
+    {
+     "unit": "Knights",
+     "at": "Otrar"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Balasagun"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Kashgar"
+    }
+   ],
+   "capital": "Balasagun",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "land": 3
+  },
+  "ras": {
+   "look": "Rajaraja",
+   "name": "Rashtrakutas",
+   "ruler": "The king of Manyakheta",
+   "age": 6,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Manyakheta",
+     "at": [
+      17.4,
+      77.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Ellora",
+     "at": [
+      20.0,
+      75.2
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Manyakheta",
+     "count": 4
+    },
+    {
+     "unit": "Knights",
+     "at": "Ellora",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Ellora",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Manyakheta",
+     "count": 2
+    }
+   ],
+   "capital": "Manyakheta",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "land": 3
+  },
+  "pra": {
+   "look": "Samudragupta",
+   "name": "Pratiharas",
+   "ruler": "The king of Kannauj",
+   "age": 6,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Kannauj",
+     "at": [
+      27.0,
+      80.0
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Bhinmal",
+     "at": [
+      25.4,
+      72.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ashvapati",
+     "at": "Kannauj",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kannauj"
+    },
+    {
+     "unit": "Knights",
+     "at": "Kannauj"
+    },
+    {
+     "unit": "Ashvapati",
+     "at": "Kannauj",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Bhinmal"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Bhinmal"
+    },
+    {
+     "unit": "Archers",
+     "at": "Kannauj"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kannauj"
+    }
+   ],
+   "capital": "Kannauj",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "opinion": {
+    "ras": -30,
+    "paa": -30
+   },
+   "land": 3
+  },
+  "paa": {
+   "look": "Ashoka",
+   "name": "Palas",
+   "ruler": "Dharmapala",
+   "age": 6,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Pataliputra",
+     "at": [
+      25.6,
+      85.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Gauda",
+     "at": [
+      24.4,
+      88.0
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "War elephant",
+     "at": "Pataliputra"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pataliputra",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Gauda"
+    },
+    {
+     "unit": "War elephant",
+     "at": "Gauda",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Pataliputra",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Gauda"
+    }
+   ],
+   "capital": "Pataliputra",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "ras": -20
+   },
+   "land": 3
+  },
+  "plv": {
+   "look": "Gajah",
+   "name": "Pallavas",
+   "ruler": "The king of Kanchi",
+   "age": 6,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Kanchipuram",
+     "at": [
+      12.8,
+      79.6
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Kanchipuram",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Kanchipuram"
+    },
+    {
+     "unit": "Archers",
+     "at": "Kanchipuram"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kanchipuram"
+    },
+    {
+     "unit": "Jong",
+     "at": "Kanchipuram"
+    },
+    {
+     "unit": "War galley",
+     "at": "Kanchipuram"
+    }
+   ],
+   "capital": "Kanchipuram",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "land": 3
+  },
+  "khm": {
+   "look": "Jayavarman",
+   "name": "Khmer",
+   "ruler": "The king of Angkor",
+   "age": 7,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Angkor",
+     "at": [
+      13.4,
+      103.9
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Lavo",
+     "at": [
+      14.8,
+      100.6
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Phimai",
+     "at": [
+      15.6,
+      102.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ballista elephant",
+     "at": "Angkor",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Angkor"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Lavo"
+    },
+    {
+     "unit": "Ballista elephant",
+     "at": "Lavo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Phimai"
+    },
+    {
+     "unit": "Knights",
+     "at": "Phimai"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Angkor"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Lavo"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Angkor",
+     "count": 2
+    }
+   ],
+   "capital": "Angkor",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "land": 3
+  },
+  "cmp": {
+   "look": "Kupe",
+   "name": "Champa",
+   "ruler": "The king of Vijaya",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Vijaya",
+     "at": [
+      13.9,
+      109.0
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Indrapura",
+     "at": [
+      16.2,
+      107.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Vijaya"
+    },
+    {
+     "unit": "Knights",
+     "at": "Vijaya",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Indrapura"
+    },
+    {
+     "unit": "Toa",
+     "at": "Indrapura",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Vijaya"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Vijaya",
+     "count": 5
+    }
+   ],
+   "capital": "Vijaya",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "face": "Gajah",
+   "opinion": {
+    "khm": -30
+   },
+   "land": 2
+  },
+  "dvt": {
+   "look": "Sejong",
+   "name": "Dai Viet",
+   "ruler": "The Ly emperor",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Thang Long",
+     "at": [
+      21.0,
+      105.8
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Thang Long",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Thang Long",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Thang Long"
+    }
+   ],
+   "capital": "Thang Long",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "face": "WuZetian",
+   "opinion": {
+    "cmp": -25
+   },
+   "land": 3
+  },
+  "bag": {
+   "look": "Ram",
+   "name": "Pagan",
+   "ruler": "The king of Pagan",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Pagan",
+     "at": [
+      21.2,
+      94.9
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Pegu",
+     "at": [
+      17.6,
+      96.4
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Chang suek",
+     "at": "Pagan"
+    },
+    {
+     "unit": "Knights",
+     "at": "Pagan",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Pegu"
+    },
+    {
+     "unit": "Chang suek",
+     "at": "Pegu",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Pagan"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Pegu"
+    }
+   ],
+   "capital": "Pagan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "land": 3
+  },
+  "srv": {
+   "look": "Gajah",
+   "name": "Srivijaya",
+   "ruler": "The maharaja",
+   "age": 7,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Palembang",
+     "at": [
+      -3.0,
+      104.6
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Kadaram",
+     "at": [
+      5.8,
+      100.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Palembang",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kadaram"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Kadaram"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Palembang"
+    },
+    {
+     "unit": "Jong",
+     "at": "Palembang",
+     "count": 3
+    },
+    {
+     "unit": "Carrack",
+     "at": "Palembang",
+     "count": 3
+    }
+   ],
+   "capital": "Palembang",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "land": 3
+  },
+  "jav": {
+   "look": "Rajaraja",
+   "name": "Kediri",
+   "ruler": "The king of Java",
+   "age": 7,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Kediri",
+     "at": [
+      -7.8,
+      111.6
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Kediri",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kediri",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Kediri"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Kediri"
+    },
+    {
+     "unit": "Sangara",
+     "at": "Kediri",
+     "count": 2
+    },
+    {
+     "unit": "Carrack",
+     "at": "Kediri"
+    }
+   ],
+   "capital": "Kediri",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "face": "Gajah",
+   "opinion": {
+    "srv": -30
+   },
+   "land": 2
+  },
+  "tol": {
+   "look": "Moctezuma",
+   "name": "Toltecs",
+   "ruler": "Topiltzin",
+   "age": 6,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Tula",
+     "at": [
+      20.2,
+      -99.4
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Cholula",
+     "at": [
+      18.6,
+      -97.0
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Eagle warrior",
+     "at": "Tula"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tula",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Cholula"
+    },
+    {
+     "unit": "Eagle warrior",
+     "at": "Cholula",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tula"
+    },
+    {
+     "unit": "Archers",
+     "at": "Cholula"
+    }
+   ],
+   "capital": "Tula",
+   "government": "Autocracy",
+   "tech": [
+    "-Horseriding",
+    "-Iron",
+    "-Stirrup"
+   ],
+   "land": 3
+  },
+  "chi": {
+   "look": "Pakal",
+   "name": "Chichen Itza",
+   "ruler": "The council of the mat",
+   "age": 6,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Chichen Itza",
+     "at": [
+      20.7,
+      -88.5
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Coba",
+     "at": [
+      19.2,
+      -87.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Holkan",
+     "at": "Chichen Itza"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Chichen Itza",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Coba"
+    },
+    {
+     "unit": "Holkan",
+     "at": "Coba"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Chichen Itza"
+    },
+    {
+     "unit": "War galley",
+     "at": "Chichen Itza"
+    }
+   ],
+   "capital": "Chichen Itza",
+   "government": "Oligarchy",
+   "tech": [
+    "-Horseriding",
+    "-Iron",
+    "-Stirrup"
+   ],
+   "land": 3
+  },
+  "sic": {
+   "look": "Dido",
+   "name": "Sican",
+   "ruler": "Naylamp's heir",
+   "age": 6,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Batan Grande",
+     "at": [
+      -6.5,
+      -79.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Moche",
+     "at": [
+      -9.0,
+      -78.0
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Batan Grande"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Batan Grande",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Moche"
+    },
+    {
+     "unit": "Sacred Band",
+     "at": "Moche"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Batan Grande"
+    },
+    {
+     "unit": "War galley",
+     "at": "Batan Grande"
+    }
+   ],
+   "capital": "Batan Grande",
+   "tech": [
+    "-Horseriding",
+    "-Iron",
+    "-Stirrup"
+   ],
+   "land": 3
+  },
+  "tiw": {
+   "look": "Pachacuti",
+   "name": "Tiwanaku",
+   "ruler": "The lord of the Gate",
+   "age": 6,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Tiwanaku",
+     "at": [
+      -16.6,
+      -68.7
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Huari",
+     "at": [
+      -13.0,
+      -74.0
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Moquegua",
+     "at": [
+      -19.6,
+      -69.4
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Warak'aq",
+     "at": "Tiwanaku"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tiwanaku"
+    },
+    {
+     "unit": "Knights",
+     "at": "Huari"
+    },
+    {
+     "unit": "Warak'aq",
+     "at": "Huari"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Moquegua"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Moquegua"
+    }
+   ],
+   "capital": "Tiwanaku",
+   "tech": [
+    "-Horseriding",
+    "-Iron",
+    "-Stirrup"
+   ],
+   "land": 3
+  },
+  "cah": {
+   "look": "Hiawatha",
+   "name": "Cahokia",
+   "ruler": "The brother of the sun",
+   "age": 6,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Cahokia",
+     "at": [
+      38.7,
+      -90.2
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Aztalan",
+     "at": [
+      43.0,
+      -89.0
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Cahokia"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Cahokia",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Aztalan"
+    },
+    {
+     "unit": "Mohawk warrior",
+     "at": "Aztalan"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Cahokia"
+    }
+   ],
+   "capital": "Cahokia",
+   "tech": [
+    "-Horseriding",
+    "-Iron",
+    "-Stirrup"
+   ],
+   "land": 3
+  },
+  "cha": {
+   "look": "Tomyris",
+   "name": "Chaco",
+   "ruler": "The keepers of the great houses",
+   "age": 6,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Pueblo Bonito",
+     "at": [
+      36.0,
+      -108.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Horse Archer",
+     "at": "Pueblo Bonito",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pueblo Bonito"
+    },
+    {
+     "unit": "Knights",
+     "at": "Pueblo Bonito"
+    }
+   ],
+   "capital": "Pueblo Bonito",
+   "tech": [
+    "-Horseriding",
+    "-Iron",
+    "-Stirrup"
+   ],
+   "land": 3
+  },
+  "lap": {
+   "look": "Kupe",
+   "name": "Lapita",
+   "ruler": "The canoe captains",
+   "age": 3,
+   "gold": 40,
+   "cities": [
+    {
+     "name": "Kilu",
+     "at": [
+      -6.4,
+      155.0
+     ],
+     "pop": 4
+    },
+    {
+     "name": "Teouma",
+     "at": [
+      -17.7,
+      168.4
+     ],
+     "pop": 3
+    },
+    {
+     "name": "Nukuleka",
+     "at": [
+      -17.8,
+      178.2
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Kilu"
+    },
+    {
+     "unit": "Archers",
+     "at": "Kilu"
+    },
+    {
+     "unit": "Galley",
+     "at": "Kilu",
+     "count": 3
+    }
+   ],
+   "capital": "Kilu",
+   "land": 2
+  }
+ },
+ "states": [
+  {
+   "name": "Rapa Nui",
+   "at": [
+    -27.1,
+    -109.4
+   ],
+   "land": 3
+  },
+  {
+   "name": "Nan Madol",
+   "at": [
+    6.9,
+    158.3
+   ],
+   "land": 3
+  },
+  {
+   "name": "Apia",
+   "at": [
+    -13.8,
+    -171.8
+   ],
+   "land": 3
+  },
+  {
+   "name": "Aswan",
+   "look": "Tyre",
+   "at": [
+    24.6,
+    32.8
+   ],
+   "land": 1
+  },
+  {
+   "name": "Saqsin",
+   "look": "Kish",
+   "at": [
+    46.8,
+    48.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Reykjavik",
+   "at": [
+    64.1,
+    -21.9
+   ],
+   "land": 3
+  },
+  {
+   "name": "Tara",
+   "look": "Armagh",
+   "at": [
+    53.4,
+    -7.2
+   ],
+   "land": 2
+  },
+  {
+   "name": "Bretons",
+   "look": "Rapa Nui",
+   "at": [
+    48.2,
+    -3.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Aquitaine",
+   "look": "Santiago",
+   "at": [
+    44.8,
+    -0.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Barcelona",
+   "look": "Monaco",
+   "at": [
+    41.6,
+    2.2
+   ],
+   "land": 1
+  },
+  {
+   "name": "Lisbon",
+   "look": "Santiago",
+   "at": [
+    39.0,
+    -8.8
+   ],
+   "land": 1
+  },
+  {
+   "name": "Frisians",
+   "look": "Riga",
+   "at": [
+    53.2,
+    6.6
+   ],
+   "land": 1
+  },
+  {
+   "name": "Bohemians",
+   "look": "Vilnius",
+   "at": [
+    50.2,
+    14.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Obotrites",
+   "look": "Vilnius",
+   "at": [
+    53.8,
+    12.6
+   ],
+   "land": 1
+  },
+  {
+   "name": "Prussians",
+   "look": "Vilnius",
+   "at": [
+    54.2,
+    21.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Estonians",
+   "look": "Riga",
+   "at": [
+    58.6,
+    25.8
+   ],
+   "land": 1
+  },
+  {
+   "name": "Polotsk",
+   "look": "Novgorod",
+   "at": [
+    55.4,
+    29.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Vyatichi",
+   "look": "Novgorod",
+   "at": [
+    54.0,
+    36.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Rostov",
+   "look": "Novgorod",
+   "at": [
+    57.2,
+    40.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Permians",
+   "look": "Caral",
+   "at": [
+    59.0,
+    55.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Finns",
+   "look": "Apia",
+   "at": [
+    62.0,
+    24.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Karelians",
+   "look": "Nan Madol",
+   "at": [
+    64.0,
+    32.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Sami",
+   "look": "Rapa Nui",
+   "at": [
+    68.4,
+    24.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Pechora hunters",
+   "look": "Caral",
+   "at": [
+    65.0,
+    53.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Rome",
+   "look": "Monaco",
+   "at": [
+    42.0,
+    12.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Aleppo",
+   "look": "Palmyra",
+   "at": [
+    36.2,
+    37.6
+   ],
+   "land": 1
+  },
+  {
+   "name": "Mosul",
+   "look": "Maragheh",
+   "at": [
+    36.6,
+    43.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Shirvan",
+   "look": "Kathmandu",
+   "at": [
+    40.4,
+    48.6
+   ],
+   "land": 1
+  },
+  {
+   "name": "Khwarazm",
+   "look": "Bukhara",
+   "at": [
+    42.2,
+    59.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kerman",
+   "look": "Palmyra",
+   "at": [
+    29.4,
+    57.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Makran",
+   "look": "Mogadishu",
+   "at": [
+    26.6,
+    61.8
+   ],
+   "land": 2
+  },
+  {
+   "name": "Sanaa",
+   "look": "Petra",
+   "at": [
+    15.4,
+    44.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Hadramawt",
+   "look": "Mogadishu",
+   "at": [
+    16.0,
+    49.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Muscat",
+   "look": "Muscat",
+   "at": [
+    23.4,
+    57.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Qarmatians",
+   "look": "Doha",
+   "at": [
+    26.0,
+    50.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Najd",
+   "look": "Palmyra",
+   "at": [
+    24.6,
+    45.8
+   ],
+   "land": 2
+  },
+  {
+   "name": "Medina",
+   "look": "Petra",
+   "at": [
+    25.4,
+    39.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Dhofar",
+   "look": "Mogadishu",
+   "at": [
+    18.0,
+    54.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Tahert",
+   "look": "Algiers",
+   "at": [
+    35.4,
+    1.6
+   ],
+   "land": 1
+  },
+  {
+   "name": "Tripoli",
+   "look": "Tyre",
+   "at": [
+    32.6,
+    14.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Barqa",
+   "look": "Doha",
+   "at": [
+    32.4,
+    21.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Siwa",
+   "look": "Dodona",
+   "at": [
+    29.2,
+    25.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Dakhla",
+   "look": "Petra",
+   "at": [
+    25.4,
+    28.6
+   ],
+   "land": 1
+  },
+  {
+   "name": "Ouargla",
+   "look": "Algiers",
+   "at": [
+    31.8,
+    5.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Tuareg",
+   "look": "Kish",
+   "at": [
+    23.0,
+    6.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Zawila",
+   "look": "Petra",
+   "at": [
+    26.2,
+    15.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Sanhaja",
+   "look": "Argos",
+   "at": [
+    24.0,
+    -11.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Teda",
+   "look": "Kish",
+   "at": [
+    21.0,
+    18.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Taghaza",
+   "look": "Timbuktu",
+   "at": [
+    23.4,
+    -3.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Gao",
+   "look": "Timbuktu",
+   "at": [
+    16.4,
+    0.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Igbo-Ukwu",
+   "look": "Benin City",
+   "at": [
+    6.0,
+    7.2
+   ],
+   "land": 3
+  },
+  {
+   "name": "Takrur",
+   "look": "Nan Madol",
+   "at": [
+    16.4,
+    -14.2
+   ],
+   "land": 1
+  },
+  {
+   "name": "Bono",
+   "look": "Singapore",
+   "at": [
+    7.6,
+    -2.4
+   ],
+   "land": 3
+  },
+  {
+   "name": "Shanga",
+   "look": "Zanzibar",
+   "at": [
+    -2.2,
+    41.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Kilwa",
+   "look": "Muscat",
+   "at": [
+    -9.0,
+    39.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Qanbalu",
+   "look": "Zanzibar",
+   "at": [
+    -5.4,
+    38.8
+   ],
+   "land": 1
+  },
+  {
+   "name": "Upemba",
+   "look": "Hattusa",
+   "at": [
+    -8.6,
+    26.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Schroda",
+   "look": "Great Zimbabwe",
+   "at": [
+    -22.2,
+    29.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kalahari San",
+   "look": "Petra",
+   "at": [
+    -22.0,
+    20.5
+   ],
+   "land": 2
+  },
+  {
+   "name": "Khoekhoe",
+   "look": "Apia",
+   "at": [
+    -33.0,
+    20.5
+   ],
+   "land": 3
+  },
+  {
+   "name": "Congo farmers",
+   "look": "Kuala Lumpur",
+   "at": [
+    -3.0,
+    17.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Divuyu",
+   "look": "Rapa Nui",
+   "at": [
+    -17.0,
+    18.5
+   ],
+   "land": 2
+  },
+  {
+   "name": "Sudd herders",
+   "look": "Kathmandu",
+   "at": [
+    7.0,
+    31.5
+   ],
+   "land": 2
+  },
+  {
+   "name": "Urewe",
+   "look": "Caral",
+   "at": [
+    -1.6,
+    31.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Malagasy",
+   "look": "Malacca",
+   "at": [
+    -15.6,
+    47.8
+   ],
+   "land": 3
+  },
+  {
+   "name": "Opone",
+   "look": "Mogadishu",
+   "at": [
+    10.4,
+    50.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Bantu of the Cape hills",
+   "look": "Durban",
+   "at": [
+    -29.4,
+    30.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Ntusi",
+   "look": "Yerevan",
+   "at": [
+    0.6,
+    34.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Batalimo",
+   "look": "Lhasa",
+   "at": [
+    4.6,
+    18.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Emishi",
+   "look": "Riga",
+   "at": [
+    40.0,
+    140.8
+   ],
+   "land": 2
+  },
+  {
+   "name": "Jurchens",
+   "look": "Novgorod",
+   "at": [
+    45.6,
+    127.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Tatars",
+   "look": "Argos",
+   "at": [
+    47.4,
+    113.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Qocho",
+   "look": "Bukhara",
+   "at": [
+    42.9,
+    89.5
+   ],
+   "land": 2
+  },
+  {
+   "name": "Tsongkha",
+   "look": "Tiwanaku",
+   "at": [
+    36.6,
+    100.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Guge",
+   "look": "Kathmandu",
+   "at": [
+    31.4,
+    80.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Tibetan clans",
+   "look": "Lhasa",
+   "at": [
+    29.7,
+    91.1
+   ],
+   "land": 2
+  },
+  {
+   "name": "Liuqiu",
+   "look": "Nan Madol",
+   "at": [
+    23.4,
+    120.8
+   ],
+   "land": 1
+  },
+  {
+   "name": "Kerait",
+   "look": "Ragusa",
+   "at": [
+    47.4,
+    104.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kyrgyz",
+   "look": "Hattusa",
+   "at": [
+    53.6,
+    91.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Bashkirs",
+   "look": "Argos",
+   "at": [
+    53.6,
+    58.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kimek",
+   "look": "Bukhara",
+   "at": [
+    52.0,
+    74.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Naiman",
+   "look": "Ragusa",
+   "at": [
+    48.4,
+    88.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Ob Ugrians",
+   "look": "Riga",
+   "at": [
+    61.0,
+    69.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Merkits",
+   "look": "Doha",
+   "at": [
+    52.4,
+    107.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Selkup",
+   "look": "Dodona",
+   "at": [
+    58.6,
+    82.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Oghuz",
+   "look": "Palmyra",
+   "at": [
+    46.0,
+    62.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Evenks",
+   "look": "Reykjavik",
+   "at": [
+    61.0,
+    122.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Nganasan",
+   "look": "Nan Madol",
+   "at": [
+    66.5,
+    95.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Yukaghirs",
+   "look": "Rapa Nui",
+   "at": [
+    65.5,
+    150.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Old Koryaks",
+   "look": "Apia",
+   "at": [
+    60.5,
+    161.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kashmir",
+   "look": "Kathmandu",
+   "at": [
+    34.0,
+    74.8
+   ],
+   "land": 1
+  },
+  {
+   "name": "Multan",
+   "look": "Palmyra",
+   "at": [
+    30.2,
+    71.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kalinga",
+   "look": "Benin City",
+   "at": [
+    20.4,
+    85.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kamarupa",
+   "look": "Lhasa",
+   "at": [
+    26.2,
+    91.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Pandya",
+   "look": "Mogadishu",
+   "at": [
+    9.6,
+    78.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Vengi",
+   "look": "Hattusa",
+   "at": [
+    16.8,
+    81.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Kutai",
+   "look": "Doha",
+   "at": [
+    0.0,
+    116.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Po-ni",
+   "look": "Benin City",
+   "at": [
+    4.6,
+    114.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Sunda",
+   "look": "Kuala Lumpur",
+   "at": [
+    -6.6,
+    107.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Barus",
+   "look": "Mogadishu",
+   "at": [
+    2.0,
+    98.8
+   ],
+   "land": 1
+  },
+  {
+   "name": "Tondo",
+   "look": "Nan Madol",
+   "at": [
+    15.0,
+    120.8
+   ],
+   "land": 2
+  },
+  {
+   "name": "Butuan",
+   "look": "Apia",
+   "at": [
+    9.0,
+    125.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Luwu",
+   "look": "Rapa Nui",
+   "at": [
+    -2.8,
+    120.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Banda",
+   "look": "Nassau",
+   "at": [
+    -3.2,
+    129.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Lake Sentani",
+   "look": "Caral",
+   "at": [
+    -3.4,
+    139.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Bali",
+   "look": "Tiwanaku",
+   "at": [
+    -8.4,
+    115.4
+   ],
+   "land": 1
+  },
+  {
+   "name": "Spiro",
+   "look": "Kish",
+   "at": [
+    35.2,
+    -95.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Etowah",
+   "look": "Havana",
+   "at": [
+    34.2,
+    -84.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Snaketown",
+   "look": "Petra",
+   "at": [
+    33.0,
+    -112.0
+   ],
+   "land": 1
+  },
+  {
+   "name": "Fremont",
+   "look": "Kathmandu",
+   "at": [
+    39.6,
+    -111.5
+   ],
+   "land": 1
+  },
+  {
+   "name": "Owasco",
+   "look": "Novgorod",
+   "at": [
+    43.0,
+    -76.5
+   ],
+   "land": 3
+  },
+  {
+   "name": "Salish",
+   "look": "Riga",
+   "at": [
+    49.5,
+    -121.5
+   ],
+   "land": 2
+  },
+  {
+   "name": "Chumash",
+   "look": "Apia",
+   "at": [
+    34.8,
+    -119.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Old Women hunters",
+   "look": "Argos",
+   "at": [
+    50.0,
+    -110.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Mill Creek",
+   "look": "Dodona",
+   "at": [
+    43.0,
+    -96.5
+   ],
+   "land": 2
+  },
+  {
+   "name": "Marajoara",
+   "look": "Benin City",
+   "at": [
+    -1.0,
+    -50.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Tairona",
+   "look": "Panama",
+   "at": [
+    10.6,
+    -74.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Muisca",
+   "look": "Tiwanaku",
+   "at": [
+    5.0,
+    -73.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Taino",
+   "look": "Nassau",
+   "at": [
+    18.6,
+    -70.6
+   ],
+   "land": 2
+  },
+  {
+   "name": "Orinoco farmers",
+   "look": "Kuala Lumpur",
+   "at": [
+    7.2,
+    -65.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Santarem",
+   "look": "Caral",
+   "at": [
+    -3.2,
+    -56.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kuhikugu",
+   "look": "Dodona",
+   "at": [
+    -12.5,
+    -53.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Diaguita",
+   "look": "Santiago",
+   "at": [
+    -29.5,
+    -70.6
+   ],
+   "land": 3
+  },
+  {
+   "name": "Mapuche",
+   "look": "Argos",
+   "at": [
+    -38.5,
+    -72.4
+   ],
+   "land": 2
+  },
+  {
+   "name": "Pampas hunters",
+   "look": "Kish",
+   "at": [
+    -35.5,
+    -62.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Tehuelche",
+   "look": "Nan Madol",
+   "at": [
+    -48.0,
+    -70.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Tupi",
+   "look": "Durban",
+   "at": [
+    -23.5,
+    -47.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Omagua",
+   "look": "Lhasa",
+   "at": [
+    -4.5,
+    -70.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Dorset",
+   "look": "Reykjavik",
+   "at": [
+    66.0,
+    -70.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Thule",
+   "look": "Nan Madol",
+   "at": [
+    70.0,
+    -156.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Dene",
+   "look": "Novgorod",
+   "at": [
+    61.0,
+    -114.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Beothuk",
+   "look": "Armagh",
+   "at": [
+    49.0,
+    -56.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Arnhem Land",
+   "look": "Apia",
+   "at": [
+    -12.8,
+    133.5
+   ],
+   "land": 3
+  },
+  {
+   "name": "Brewarrina",
+   "look": "Kish",
+   "at": [
+    -30.0,
+    147.0
+   ],
+   "land": 2
+  },
+  {
+   "name": "Murujuga",
+   "look": "Rapa Nui",
+   "at": [
+    -21.0,
+    117.5
+   ],
+   "land": 3
+  },
+  {
+   "name": "Swan River people",
+   "look": "Doha",
+   "at": [
+    -31.8,
+    116.8
+   ],
+   "land": 3
+  },
+  {
+   "name": "Budj Bim",
+   "look": "Caral",
+   "at": [
+    -37.8,
+    142.2
+   ],
+   "land": 2
+  },
+  {
+   "name": "Western Desert people",
+   "look": "Petra",
+   "at": [
+    -25.0,
+    131.0
+   ],
+   "land": 3
+  },
+  {
+   "name": "Torres peoples",
+   "look": "Nan Madol",
+   "at": [
+    -16.5,
+    143.5
+   ],
+   "land": 2
+  },
+  {
+   "name": "Palawa",
+   "look": "Reykjavik",
+   "at": [
+    -42.0,
+    146.8
+   ],
+   "land": 2
+  },
+  {
+   "name": "Kuk",
+   "look": "Tiwanaku",
+   "at": [
+    -5.8,
+    144.2
+   ],
+   "land": 2
+  },
+  {
+   "name": "Huon peoples",
+   "look": "Benin City",
+   "at": [
+    -8.8,
+    147.4
+   ],
+   "land": 1
+  }
+ ]
+}

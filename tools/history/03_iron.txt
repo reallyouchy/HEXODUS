@@ -1,4 +1,5 @@
 world iron -655 6
+use eu_iron, ne_iron, mg_punic, af_iron, ea_zhou, st_scyth, in_vedic, se_old, am_olmec, oc_old, lapita
 as Ashurbanipal|Assyria|Ashurbanipal|5|220|10|0|gov=Autocracy;op=ba:10,el:-50,eg:0,me:-20 : Nineveh 12, Assur 6, Harran 5, Damascus 5!60, Aleppo 5
 ba Nebuchadnezzar|Babylon|Shamash-shum-ukin|5|160|6|0|gov=Autocracy;op=as:-10,el:30 : Babylon 11, Uruk 5, Ur 4
 el Cyrus|Elam|Ummanigash|5|110|6|0|op=as:-50,ba:30 : Susa 8, Anshan 4
@@ -51,6 +52,7 @@ won The bricks bear your name, every one of them, and the gate is blue as the ev
 lost Babylon is one more province of somebody else
 
 world persia -550 6
+use eu_iron, ne_classic, mg_punic, af_iron, ea_zhou, st_scyth, in_mahaj, se_old, am_olmec, oc_old, lapita
 pe Cyrus|Persia|Cyrus|5|90|6|0|gov=Autocracy;war=me;op=me:-40,ba:0 : Pasargadae 6, Anshan 4
 me Timur|Media|Astyages|5|200|9|0|gov=Autocracy;war=pe;op=pe:-50,ly:20 : Ecbatana 9!50, Rhagae 5!50, Nineveh 4, Tushpa 3
 ly Dido|Lydia|Croesus|5|500|7|0|gov=Autocracy;op=pe:-15,sp:20,ba:20 : Sardis 8, Ephesus 5

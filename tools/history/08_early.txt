@@ -1,4 +1,5 @@
 world inca 1438 6
+use eu_1400, ne_1400, mg_1200, af_late, ea_ming, st_horde, in_bahmani, se_majapahit, am_aztec, oc_poly, oc_maori
 in Pachacuti|Cusco|Cusi Yupanqui|6|100|7|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;war=ck;op=ck:-60,co:-15 : Cusco 6
 ck Quanah|Chanka|Anccu Hualloc|6|120|10|0|tech=-Stirrup,-Iron,-Horseriding;war=in;op=in:-60 : Andahuaylas 6
 co Moctezuma|Colla|Zapana|6|200|7|0|tech=-Stirrup,-Iron,-Horseriding;op=in:-20 : Hatunqolla 6, Arequipa 4
@@ -26,6 +27,7 @@ won The world has four quarters, and all the roads begin at your door
 lost The mummy of the Chanka founder sits in the temple of the sun
 
 world great1482 1482 3
+use eu_1500, ne_1500, mg_1200, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_aztec, oc_poly, oc_maori
 ca Isabella|Castile and Aragon|Isabella and Ferdinand|8|420|11|3|gov=Autocracy;faith=Christianity;op=gr:-50,po:0,fr:-20 : Toledo of Castile 8, Seville 9, Zaragoza of Aragon 6, Barcelona 7
 gr Saladin|Granada|Abu'l-Hasan Ali|7|420|8|1|faith=Islam;op=ca:-50,mr:25 : Granada 11
 po JohnII|Portugal|John II|8|420|7|6|gov=Autocracy;faith=Christianity;op=ca:0,mr:-25 : Lisbon 9, Porto 5, Ceuta 3*
@@ -106,6 +108,7 @@ won One king, one weight, one measure, from the Atlantic to the wells of Air
 lost His sons put him on an island with the mosquitoes
 
 story Moctezuma great1482 az 1519 1
+use eu_1500, ne_1500, mg_1200, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_aztec, oc_poly, oc_maori
 name One Reed
 about Towers on the sea, and men with four legs
 brief You are the ninth lord of the Mexica. Your city stands on a lake with two hundred thousand people in it, and half the country hates you for the taxes.
@@ -138,6 +141,7 @@ won The eagle is still on the cactus, and the strangers pay the tax
 lost Broken spears lie in the roads, and the houses are roofless
 
 world eu1526 1526 6
+use eu_1500, ne_1500, mg_1600, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_1550, oc_poly, oc_maori
 ot Suleyman|Ottomans|Suleyman|8|1600|16|6|gov=Autocracy;faith=Islam;char=Conqueror;op=hu:-50,au:-35,sa:-40,ve:-10,fr:25 : Istanbul 19, Edirne 9, Belgrade 6!50, Bursa 9, Ankara 7, Konya 7, Cairo 15, Damascus of the caliphs 10, Mecca 6
 hu Stephen|Hungary|Louis II|8|300|7|0|gov=Autocracy;faith=Christianity;op=ot:-50,au:25 : Buda of Hungary 8!50, Mohacs 3, Gyulafehervar 6
 au MariaTheresa|Austria|Ferdinand|8|700|10|0|gov=Autocracy;faith=Christianity;op=ot:-40,hu:25,fr:-20,sp:40;ally=sp : Vienna 10, Prague 9, Pressburg 5
@@ -175,6 +179,7 @@ won The people think of wealth and power as the greatest fate, but in this world
 lost The rain lasted all summer
 
 story Elizabeth eu1526 en 1585 1
+use eu_1600, ne_1500, mg_1600, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_1550, oc_poly, oc_maori
 name The queen's wind
 about The richest king on Earth is building a fleet, and you have pirates
 brief The pope has offered heaven to whoever kills you. Philip of Spain, who once proposed to you, has decided to come himself. You have a treasury full of excuses, and Francis Drake.
@@ -204,6 +209,7 @@ won Though God has raised her high, this she counts the glory of her crown, that
 lost There are bells and a new religion, which is the old one
 
 story William eu1526 nl 1572.4 3
+use eu_1600, ne_1500, mg_1600, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_1550, oc_poly, oc_maori
 name The silent prince
 about Beggars at sea, water at the gates, and the greatest army in Europe
 brief The Spanish king condemned the whole population of the Netherlands to death, more or less. You kept quiet, went into exile and sold your silver. Your last invasion failed.
@@ -229,6 +235,7 @@ won He who will not take a step back into the sea has built the richest country 
 lost He was shot on the stairs, and asked God to have pity on this poor people
 
 story Mansur eu1526 mo 1578.7 6
+use eu_1600, ne_1500, mg_1600, af_1500, ea_ming2, st_kazakh, in_bahmani, se_1500, am_1550, oc_poly, oc_maori
 name The battle of the three kings
 about Three kings go to the field at Ksar el-Kebir. One comes home
 brief Young Sebastian of Portugal has landed with a crusade, seventeen thousand men and a crown made for the day he is emperor of Morocco. With him is your nephew, who thinks he is sultan. Your brother, who is sultan, is dying in his litter.

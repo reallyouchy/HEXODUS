@@ -1,4 +1,5 @@
 world greece -480 1
+use eu_celtic, ne_classic, mg_punic, af_iron, ea_warring, st_scyth, in_mahaj, se_old, am_formative, oc_old, lapita
 at Pericles|Athens|Themistocles|5|220|5|5|gov=Democracy;war=pe;ally=sp;op=pe:-60 : Athens 8
 sp Leonidas|Sparta|Leonidas|5|90|8|0|gov=Oligarchy;war=pe;ally=at;op=pe:-60 : Sparta 7, Ambracia 4
 th Casimir|Thebes|Leontiades|5|80|5|0|gov=Oligarchy;ally=pe;op=at:-30,sp:-20 : Thebes of Boeotia 5
@@ -51,6 +52,7 @@ won What you leave behind is not carved in stone but woven into the lives of oth
 lost The long walls come down to the sound of flutes
 
 world alexander -334.5 1
+use eu_celtic, ne_classic, mg_punic, af_class, ea_warring, st_scyth, in_mahaj, se_old, am_formative, oc_old, lapita
 mc Alexander|Macedon|Alexander|5|110|11|2|gov=Autocracy;war=pe;ally=at;op=pe:-60;char=Conqueror : Pella 8, Amphipolis 5
 at Pericles|Athens|Lycurgus|5|240|3|4|gov=Democracy;ally=mc;op=mc:-10,sp:10 : Athens 9
 sp Leonidas|Sparta|Agis III|5|90|6|0|gov=Oligarchy;op=mc:-40 : Sparta 5
@@ -82,6 +84,7 @@ won There are no more worlds to conquer, or nobody has told you of them yet
 lost A brave young king is buried beside a river in Asia
 
 world maurya -265 6
+use eu_celtic, ne_classic, mg_punic, af_class, ea_warring, st_scyth, in_mahaj, se_old, am_formative, oc_old, lapita
 ma Ashoka|Maurya|Ashoka|5|420|10|1|gov=Autocracy;war=ka;op=ka:-40,se:25;pact=se : Pataliputra 14, Ujjain 8, Taxila 7, Mathura 6, Nandivardhana 4
 ka Rajaraja|Kalinga|The council of Kalinga|5|180|8|2|gov=Oligarchy;war=ma;op=ma:-50 : Tosali 9
 ch Gajah|Cholas|Ilamchetchenni|5|140|4|2|op=ma:-10 : Thanjavur 6, Kanchipuram 4
@@ -114,6 +117,7 @@ won The stars are full of kings whose names shine. Yours is the one people are g
 lost There were many kings, and most of them were like this
 
 story QinShiHuang maurya qi -230 3
+use eu_celtic, ne_classic, mg_punic, af_class, ea_warring, st_scyth, in_mahaj, se_old, am_formative, oc_old, lapita
 name All under heaven
 about Six kingdoms, one king who will not share
 brief Two hundred years of war have left seven kingdoms, and yours is the hardest of them. Its law is strict, its harvests are counted and its crossbows all take the same bolt.
@@ -149,6 +153,7 @@ won The first emperor. There will be a second, and a third, and so on for ten th
 lost Seven kingdoms, and an eighth on the way
 
 world rome -58 6
+use eu_roman, ne_parthia, mg_late, af_class, ea_han, st_sarmat, in_satavahana, se_funan, am_formative, oc_old, lapita
 ro Julius|Rome|Julius Caesar|5|420|13|4|gov=Oligarchy;tech=Paper;op=ga:-10,ge:-30,pa:-30,eg:10 : Roma 16, Mediolanum 6, Massilia 5, Corduba 6!60, Carthage 6!60, Athens 6, Ephesus 8, Antioch 8, Syracuse 6
 ga Boudicca|Gaul|Vercingetorix|4|140|10|0|op=ro:-20,ge:-30;tech=Iron : Gergovia 6, Bibracte 6!50, Lutetia 5, Burdigala 4
 ge Otto|Germania|Ariovistus|4|60|8|0|tech=Iron;op=ro:-20,ga:-30 : Mattium 5

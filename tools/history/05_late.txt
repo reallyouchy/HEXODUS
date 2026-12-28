@@ -1,4 +1,5 @@
 world late 330 6
+use eu_late, ne_sasanian, mg_late, af_class, ea_jin, st_sarmat, in_gupta, se_funan, am_classic, oc_old, lapita
 ro Augustus|Rome|Constantine|5|700|12|3|gov=Autocracy;tech=Paper,Theology;faith=Christianity;op=sa:-30,go:-10 : Constantinople 14, Roma 14, Trier 7, Mediolanum 7, Carthage 8, Alexandria 12, Antioch 10, Corduba 5
 sa Cyrus|Persia|Shapur II|5|480|11|1|gov=Autocracy;tech=Theology,Stirrup;op=ro:-40 : Ctesiphon 14, Istakhr 8, Ecbatana 7, Merv 5
 ax Ezana|Aksum|Ezana|5|220|6|2|gov=Autocracy;tech=Theology;op=ku:-20,ro:20,hi:-10 : Aksum 8, Adulis 5
@@ -55,6 +56,7 @@ won The pillar at Allahabad has his victories on one side and Ashoka's sorrow on
 lost The horse is somebody else's now
 
 story Attila late hu 447 3
+use eu_hun, ne_sasanian, mg_late, af_class, ea_wei, st_sarmat, in_gupta, se_funan, am_classic, oc_old, lapita
 name The scourge of God
 about Two empires, both rich, both afraid of you
 brief Your people came out of the east with nothing but horses. Now the emperor in Constantinople pays you seven hundred pounds of gold a year to leave him alone.
@@ -85,6 +87,7 @@ won When he died they buried him in gold, silver and iron, and nobody has ever f
 lost It was a nosebleed, they say, on his wedding night
 
 world justin 533 6
+use eu_dark, ne_sasanian, mg_late, af_class, ea_wei, st_turk, in_post, se_funan, am_classic, oc_old, lapita
 by Justinian|Byzantium|Justinian and Theodora|6|900|10|5|gov=Autocracy;faith=Christianity;war=va;op=va:-40,os:-15,sa:-15,ax:30 : Constantinople 18!60^3, Thessalonica 8, Corinth 5, Ephesus 9, Antioch 11, Alexandria 13, Jerusalem 6
 va Dido|Vandals|Gelimer|6|360|7|4|gov=Autocracy;war=by;op=by:-50,os:-20 : Carthage 11!50, Hippo 5!50
 os Otto|Ostrogoths|Amalasuntha|6|420|9|1|gov=Autocracy;op=by:0,fr:-20,va:-20 : Ravenna 8, Roma 12!55, Mediolanum 7, Syracuse 6!50
@@ -115,6 +118,7 @@ won The sea is a Roman lake again, and the lawyers will be reading his book for 
 lost The dome fell in the earthquake, and there was no money for another
 
 world maya 615 6
+use eu_dark, ne_sasanian, mg_late, af_early, ea_tang, st_turk, in_post, se_srivijaya, am_classic, oc_old, lapita
 bk Pakal|Lakamha'|Pakal|6|120|5|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=ka:-50,to:-20,ti:20 : Lakamha 6!50
 ka WuZetian|Kaanul|Scroll Serpent|6|220|8|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=bk:-40,ti:-50 : Kaanul 9, Coba 5
 ti Moctezuma|Mutul|Animal Skull|6|200|6|0|tech=-Stirrup,-Iron,-Horseriding;op=ka:-50,bk:20 : Tikal 9
@@ -144,6 +148,7 @@ won The stone lid weighs five tons, and on it a young man falls forever into the
 lost The gods are lost, the kings are lost
 
 world tang 690 3
+use eu_dark, ne_caliph, mg_islam, af_early, ea_tang, st_turk, in_post, se_srivijaya, am_classic, oc_old, lapita
 ta WuZetian|Zhou|Wu Zetian|6|700|10|1|gov=Autocracy;faith=Buddhism;op=ti:-30,tu:-20,kh:-10,si:30 : Luoyang 16!55, Chang'an 16!50, Yangzhou 9, Guangzhou 6, Chengdu 8, Ji 6!50
 ti Genghis|Second Turkic Khaganate|Qapaghan|6|120|10|0|gov=Autocracy;op=ta:-30 : Otuken 5
 tu Gajah|Tibet|Tridu Songtsen|6|200|10|0|gov=Autocracy;op=ta:-35 : Lhasa 8, Kocho 4!40
@@ -174,6 +179,7 @@ won The stone stands by the road with nothing on it, and everyone who passes wri
 lost The house of Li comes back, and the histories are written by men
 
 world carol 772 6
+use eu_viking, ne_caliph, mg_islam, af_early, ea_tang, st_turk, in_pala, se_srivijaya, am_classic, oc_old, lapita
 fr Charlemagne|Franks|Charles|6|360|11|0|gov=Autocracy;faith=Christianity;war=sa;op=sa:-40,lo:-20,pa:25,ba:-5 : Aachen 7, Paris 7, Tours 6, Mogontiacum 6, Regensburg 5!50
 sa Harald|Saxons|Widukind|5|60|8|0|tech=Stirrup;war=fr;op=fr:-60 : Eresburg 4, Bremen 3
 lo Dido|Lombards|Desiderius|6|260|7|0|faith=Christianity;op=fr:-30,pa:-40 : Pavia 8, Aquileia 5

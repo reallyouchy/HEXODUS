@@ -1,0 +1,355 @@
+# Europe, the Near East and North Africa, slice by slice. A world's own peoples come first, and whoever has no room beside
+# them is left out, so these may hold more than any one world can take.
+
+block eu_bronze1      # 2700 to 1700 BCE
+min Dido|Minoans|The lady of Phaistos|4|160|3|3|land=2 : Knossos 6@35.3/25.2
+arg Leonidas|El Argar|The lords of the hill|3|60|4|0|land=3 : La Bastida 4@37.8/-1.6
+une Otto|Unetice|The prince of Leubingen|3|60|5|0|land=3 : Leubingen 4@51.2/11.2
+with Lerna=Argos 37.6 22.6, Troy=Doha 40.0 26.4, Zambujal=Santiago 39.2 -8.8, Wessex=Armagh 51.2 -1.8 land 2, Newgrange=Armagh 53.7 -6.5, Orkney=Reykjavik 58.6 -3.6, Carnac=Rapa Nui 47.8 -2.6, Fontbouisse=Valletta 43.9 4.0, Beaker folk=Venice 49.4 3.6 land 2, Polada=Geneva 45.4 10.4, Gaudo=Monaco 40.6 15.2, Castelluccio=Valletta 37.2 14.6, Nagyrev=Vilnius 47.0 20.0 land 2, Ezero=Hattusa 42.4 26.2, Nordic farmers=Riga 56.4 9.8 land 2, Battle-axe folk=Novgorod 58.4 14.8 land 2, Corded potters=Vilnius 54.0 23.0 land 2, Middle Dnieper=Kathmandu 50.8 30.6 land 2, Fatyanovo=Novgorod 57.0 39.4 land 2, Catacomb herders=Kish 47.6 35.4 land 2, Poltavka=Bukhara 52.2 48.4 land 2, Comb potters=Lhasa 62.4 27.6 land 2, White Sea fishers=Nan Madol 65.4 35.6 land 2, Komsa=Rapa Nui 69.0 24.0, Trondelag hunters=Apia 63.6 11.4, Pechora hunters=Caral 64.6 53.0 land 2, Nuraghe builders=Tiwanaku 40.2 9.0, Maikop=Yerevan 44.4 40.4
+
+block eu_bronze2      # 1400 to 1000 BCE
+urn Otto|Urnfield folk|The sun-disk lord|4|90|6|0|land=3 : Unstrut 5@51.2/11.6
+nor Harald|Nordic Bronze Age|The lord of the oak coffins|4|90|4|2|land=3 : Voldtofte 5@55.8/10.6
+mon Conqueror|Terramare|The house by the lake|4|80|4|0|land=2 : Terramare 5@44.9/10.6
+with Iolkos=Argos 39.6 22.8, Wilusa=Doha 40.0 26.4, Nuraghe builders=Tiwanaku 40.2 9.0, Thapsos=Valletta 37.2 15.0, Roca Vecchia=Monaco 40.6 17.4, Tumulus folk=Geneva 47.6 8.6 land 2, Atlantic smiths=Santiago 47.8 -2.4, Seine smiths=Venice 48.8 2.6 land 2, Wessex=Armagh 51.2 -1.8 land 2, Navan=Armagh 54.2 -6.6, Orkney=Reykjavik 58.4 -3.8, Las Cogotas=Santiago 40.8 -4.6 land 2, Tartessians=Algiers 37.4 -6.0, Catalan herders=Kuala Lumpur 41.8 1.6, Carpathian goldsmiths=Vilnius 46.6 22.6 land 2, Noua=Kathmandu 47.6 27.6 land 2, Thracians=Hattusa 42.4 25.6 land 2, Trzciniec=Riga 51.6 20.6 land 2, Lusatians=Vilnius 52.4 16.2, Amber coast=Vilnius 54.8 22.0, Uppland=Novgorod 59.6 17.4 land 2, Sosnitsa=Novgorod 51.6 31.6 land 2, Timber-grave folk=Kish 48.4 37.4 land 2, Volga herders=Bukhara 51.4 47.0 land 2, Pozdnyakovo=Riga 55.6 40.8 land 2, Netted potters=Lhasa 61.8 30.6 land 2, Finnish hunters=Apia 62.6 23.6, White Sea fishers=Nan Madol 65.6 35.6 land 2, Sami forebears=Rapa Nui 68.4 24.0 land 2, Trondelag=Reykjavik 63.6 11.4, Kama smiths=Caral 57.6 54.0 land 2, Pechora hunters=Caral 64.8 53.0 land 2, Koban=Yerevan 43.2 43.4, Colchis=Kathmandu 42.2 41.4
+
+block eu_iron         # 1000 to 450 BCE
+etr Julius|Etruscans|The lucumo|5|240|5|2|gov=Oligarchy;land=2 : Tarquinia 7@42.4/11.8, Felsina 5@44.8/10.6
+hal Boudicca|Hallstatt|The prince of the hillfort|4|120|7|0|land=3 : Heuneburg 6@48.2/9.4, Vix 4@47.8/4.6
+thr Attila|Thracians|The king of the Odrysians|4|140|7|0|land=3 : Kabyle 5@42.6/26.4
+tar Isabella|Tartessos|Arganthonios|5|360|4|2|gov=Autocracy;land=2 : Tartessos 6@37.4/-6.2
+nor Harald|Northern smiths|The lord of Vendsyssel|4|80|4|3|land=3 : Borremose 4@56.2/9.8
+with Iberians=Algiers 39.4 -0.6, Vettones=Santiago 40.8 -5.0 land 2, Castro towns=Santiago 42.2 -8.2, Emporion=Monaco 42.0 3.0, Massalia=Monaco 43.4 5.4, Veneti=Venice 45.6 12.2, Nuraghe builders=Tiwanaku 40.2 9.0, Illyrians=Dodona 43.4 18.0 land 2, Agathyrsi=Vilnius 46.4 23.4 land 2, Lusatians=Vilnius 52.2 17.2 land 2, Jastorf=Riga 53.0 11.2 land 2, Armorica=Rapa Nui 48.0 -2.8, Parisii=Geneva 49.2 1.8, Durotriges=Armagh 51.0 -2.4, Emain=Armagh 54.2 -6.6, Pictish forebears=Reykjavik 57.0 -4.0, Neuri=Novgorod 51.6 28.6 land 2, Budini=Novgorod 51.6 36.4 land 2, Aesti=Vilnius 54.8 22.0, Estonian farmers=Riga 58.4 25.6, Dyakovo=Riga 56.0 38.4 land 2, Ananyino=Caral 56.6 52.0 land 2, Sauromatians=Bukhara 49.6 45.6 land 2, Uppland=Novgorod 59.6 17.4 land 2, Finnish hunters=Apia 62.6 24.6 land 2, Karelian fishers=Nan Madol 64.6 34.0 land 2, Sami forebears=Rapa Nui 68.4 24.0 land 2, Trondelag=Reykjavik 63.6 11.4, Pechora hunters=Caral 64.8 53.0 land 2, Olbia=Tyre 46.8 31.6, Panticapaeum=Tyre 45.2 36.6, Colchis=Kathmandu 42.2 41.6, Koban=Yerevan 43.2 44.4, Korinth of the west=Valletta 37.2 15.0
+
+block eu_celtic       # 450 to 150 BCE
+gau Boudicca|Gauls|The vergobret|5|160|8|0|land=3 : Bibracte 6@47.0/4.2, Lutetia 4@49.0/2.0, Burdigala 4@44.8/-0.4
+boi Otto|Boii|The high king|5|120|7|0|land=3 : Boiohaemum 5@50.0/14.4
+odr Attila|Odrysians|Seuthes|5|180|7|0|gov=Autocracy;land=3 : Seuthopolis 6@42.6/25.4
+get Tomyris|Getae|Dromichaetes|5|140|7|0|land=3 : Helis 5@45.6/23.6
+bri Elizabeth|Britons|The kings of the south|4|90|5|0|land=2 : Maiden Castle 4@51.0/-2.0, Eburacum 3@54.2/-1.4
+cel Isabella|Celtiberians|The elders of Numantia|5|160|6|0|land=3 : Numantia 5@41.4/-2.6
+bos Pericles|Bosporan Kingdom|Leukon|5|360|5|2|gov=Autocracy;land=2 : Panticapaeum 6@45.2/36.4
+with Massalia=Monaco 43.4 5.4, Etruscans=Venice 43.4 11.4, Taras=Argos 40.6 17.2, Turdetani=Algiers 37.6 -5.8 land 2, Lusitani=Santiago 39.8 -7.8 land 2, Edetani=Algiers 39.6 -0.6, Insubres=Geneva 45.4 9.2, Veneti=Venice 45.6 12.8, Ardiaei=Ragusa 43.2 18.0 land 2, Epirus=Dodona 39.8 20.4, Olbia=Tyre 46.8 31.6, Emain=Armagh 54.2 -6.6, Caledones=Reykjavik 57.0 -4.0, Jastorf=Riga 53.0 11.0 land 2, Przeworsk=Vilnius 51.8 18.8 land 2, Jutes of the bog=Reykjavik 56.4 9.4, Aesti=Vilnius 54.8 22.4 land 2, Milograd=Novgorod 52.0 29.6 land 2, Dyakovo=Riga 56.0 38.4 land 2, Estonian farmers=Riga 58.4 25.6, Uppland=Novgorod 59.6 17.4 land 2, Finnish hunters=Apia 62.6 24.6 land 2, Karelian fishers=Nan Madol 64.6 34.0 land 2, Sami forebears=Rapa Nui 68.4 24.0 land 2, Trondelag=Reykjavik 63.6 11.4, Ananyino=Caral 56.6 52.0 land 2, Pechora hunters=Caral 64.8 53.0 land 2, Colchis=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Vindelici=Geneva 48.4 11.0, Sardinians=Tiwanaku 40.2 9.0
+
+block eu_roman        # 60 BCE to 100 CE
+ger Otto|Germania|The king of the Chatti|4|100|9|0|land=3 : Mattium 5@51.1/9.4
+mar Frederick|Marcomanni|Maroboduus|5|160|9|0|gov=Autocracy;land=3 : Marobudum 6@50.1/14.6
+dac Tomyris|Dacia|The king under the mountain|5|200|8|0|gov=Autocracy;land=3 : Sarmizegetusa 6@45.6/23.4
+bos Pericles|Bosporan Kingdom|The friend of Rome|5|300|5|2|gov=Autocracy;land=2 : Panticapaeum 6@45.2/36.4
+sui Harald|Suiones|The king at Uppsala|4|80|4|3|land=3 : Uppsala 4@59.9/17.6
+bri Boudicca|Britons|The kings of the south|4|120|6|0|land=2 : Camulodunum 5@51.9/0.7
+with Brigantes=Armagh 54.6 -2.0, Hibernia=Armagh 53.4 -7.4 land 2, Caledones=Reykjavik 57.2 -4.0, Vascones=Santiago 42.8 -1.6, Noricum=Geneva 47.0 14.0, Odrysians=Hattusa 42.4 25.6, Chauci=Riga 53.6 8.4, Cimbri=Reykjavik 56.6 9.4, Goths=Vilnius 54.0 18.6 land 2, Lugii=Vilnius 51.4 18.4 land 2, Venedi=Novgorod 53.0 26.6 land 2, Zarubintsy=Novgorod 50.4 30.6 land 2, Dyakovo=Riga 56.0 38.4 land 2, Estonians=Riga 58.4 25.6, Fenni=Apia 62.6 24.6 land 2, Karelian fishers=Nan Madol 64.6 34.0 land 2, Sami forebears=Rapa Nui 68.4 24.0 land 2, Trondelag=Reykjavik 63.6 11.4, Pyanobor=Caral 56.6 52.0 land 2, Pechora hunters=Caral 64.8 53.0 land 2, Colchis=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Gutnish traders=Riga 57.4 14.4
+
+block eu_late         # 250 to 420 CE
+fra Charlemagne|Franks|The kings beyond the Rhine|5|140|8|0|land=2 : Asciburgium 5@52.0/7.6
+van Dido|Vandals|Visimar|5|140|8|0|land=3 : Przeworsk 5@50.6/18.6
+got Otto|Tervingi|Athanaric|5|180|10|0|land=3 : Piroboridava 5@46.6/26.6
+gre Attila|Greuthungi|Ermanaric|5|200|10|0|gov=Autocracy;land=3 : Danparstadir 6@49.6/32.6
+sve Harald|Svear|The king at Uppsala|5|100|5|4|land=3 : Uppsala 5@59.9/17.6
+with Alamanni=Geneva 48.8 10.0, Quadi=Vilnius 48.6 17.2, Saxons=Riga 54.0 9.6 land 2, Thuringians=Vilnius 51.4 12.0, Picts=Reykjavik 57.0 -4.0 land 2, Tara=Armagh 53.4 -7.2 land 2, Londinium=Armagh 51.6 -0.6, Aesti=Vilnius 54.8 22.0 land 2, Venedi=Novgorod 53.0 27.6 land 2, Moshchiny=Riga 55.0 35.4 land 2, Estonians=Riga 58.4 25.6, Finns=Apia 62.6 24.6 land 2, Karelian fishers=Nan Madol 64.6 34.0 land 2, Sami=Rapa Nui 68.4 24.0 land 2, Haloga=Reykjavik 63.6 11.4, Volga Finns=Caral 56.4 45.0 land 2, Azelino=Caral 57.6 52.0 land 2, Pechora hunters=Caral 64.8 53.0 land 2, Alans=Bukhara 46.6 43.0 land 2, Bosporus=Tyre 45.2 36.4, Lazica=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Danes=Reykjavik 56.4 13.0
+
+block eu_hun          # 430 to 460 CE
+vis Isabella|Visigoths|Theodoric|5|300|9|0|gov=Autocracy;faith=Christianity;land=3 : Tolosa 7@43.8/1.2
+sue Conqueror|Suebi|Rechila|5|180|7|0|gov=Autocracy;land=3 : Bracara 5@41.4/-7.8
+van Dido|Vandals|Gaiseric|5|600|9|6|gov=Autocracy;faith=Christianity;land=3 : Carthage 10@36.8/10.0, Hippo 5@36.6/6.4
+fra Charlemagne|Franks|Chlodio|5|160|7|0|land=2 : Tornacum 5@51.2/4.6
+sax Cnut|Saxons|The keels|5|120|6|5|land=2 : Feddersen 4@53.9/9.4
+sve Harald|Svear|Ottar|5|120|5|4|land=3 : Uppsala 5@59.9/17.6
+with Burgundians=Geneva 46.2 6.2, Alamanni=Geneva 48.8 10.4, Britons=Armagh 51.6 -2.4, Venta=Armagh 53.0 0.6, Picts=Reykjavik 57.0 -4.0 land 2, Tara=Armagh 53.4 -7.2 land 2, Thuringians=Vilnius 51.4 12.0, Danes=Reykjavik 56.0 12.6, Aesti=Vilnius 54.8 22.0 land 2, Antes=Novgorod 49.8 28.4 land 2, Sclaveni=Novgorod 52.6 24.4 land 2, Kiev potters=Novgorod 52.6 32.6 land 2, Moshchiny=Riga 55.4 36.4 land 2, Estonians=Riga 58.4 25.6, Finns=Apia 62.6 24.6 land 2, Karelian fishers=Nan Madol 64.6 34.0 land 2, Sami=Rapa Nui 68.4 24.0 land 2, Haloga=Reykjavik 63.6 11.4, Volga Finns=Caral 56.4 45.0 land 2, Azelino=Caral 57.6 52.0 land 2, Pechora hunters=Caral 64.8 53.0 land 2, Akatziri=Bukhara 47.6 43.0 land 2, Lazica=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Vascones=Santiago 42.8 -2.6
+
+block eu_dark         # 500 to 720 CE
+fra Charlemagne|Franks|The Merovingians|6|360|8|0|gov=Autocracy;faith=Christianity;land=3 : Paris 7@48.9/2.3, Metz 6@49.4/7.0, Burdigala 5@44.8/-0.4
+vis Isabella|Visigoths|The king at Toledo|6|420|7|1|gov=Autocracy;faith=Christianity;land=3 : Toledo 7@40.0/-4.0, Barcino 5@41.6/2.0
+lom Conqueror|Lombards|The king at Pavia|6|360|8|0|gov=Autocracy;faith=Christianity;land=2 : Pavia 7@45.2/9.2
+ava Attila|Avars|The khagan|6|600|10|0|gov=Autocracy;land=3 : The Ring 6@47.0/19.4
+nor Elizabeth|Northumbria|The king at Bamburgh|6|200|6|1|gov=Autocracy;faith=Christianity;land=2 : Bamburgh 5@55.2/-2.2
+mer Cnut|Mercia|The king at Tamworth|6|240|6|0|gov=Autocracy;faith=Christianity;land=2 : Tamworth 6@52.0/-1.0
+sve Harald|Svear|The Ynglings|6|160|5|4|gov=Autocracy;land=3 : Uppsala 5@59.9/17.6
+bul Tomyris|Old Bulgars|The khan|6|240|9|0|gov=Autocracy;land=3 : Phanagoria 6@45.4/37.0
+with Tara=Armagh 53.4 -7.2 land 2, Picts=Reykjavik 57.8 -4.4, Bretons=Rapa Nui 48.2 -3.0, Vascones=Santiago 42.8 -1.8, Bracara=Santiago 41.4 -8.0, Saxons=Riga 53.2 9.4 land 2, Bavarians=Geneva 48.8 12.2, Thuringians=Geneva 51.4 11.8, Danes=Reykjavik 56.0 12.6, Wends=Vilnius 53.4 15.0 land 2, Vistulans=Vilnius 50.4 20.2 land 2, Prussians=Vilnius 54.4 20.8 land 2, Balts=Vilnius 55.4 25.4 land 2, Dregoviches=Novgorod 52.6 28.0 land 2, Antes=Novgorod 49.8 30.6 land 2, Severians=Novgorod 51.8 34.6 land 2, Estonians=Riga 58.6 25.8, Slavs of Ilmen=Novgorod 58.4 31.4 land 2, Merya=Riga 57.0 39.4 land 2, Mordvins=Caral 54.0 44.0 land 2, Permians=Caral 58.6 54.0 land 2, Finns=Apia 62.0 24.0 land 2, Karelian fishers=Nan Madol 64.6 34.0 land 2, Sami=Rapa Nui 68.4 24.0 land 2, Haloga=Reykjavik 63.6 11.4, Pechora hunters=Caral 64.8 53.0 land 2, Serbs=Ragusa 43.8 20.6, Croats=Ragusa 44.4 16.4, Lazica=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Beneventum=Monaco 41.0 15.0, Rome=Monaco 42.0 12.4
+
+block eu_viking       # 750 to 1000 CE
+fra Charlemagne|West Francia|The Carolingian king|6|360|7|0|gov=Autocracy;faith=Christianity;land=3 : Paris 8@48.9/2.3, Burdigala 5@44.8/-0.4, Lugdunum 6@45.6/4.8
+eng Elizabeth|England|The king at Winchester|6|420|7|1|gov=Autocracy;faith=Christianity;land=2 : Winchester 7@51.2/-1.0, York 6@54.2/-1.4
+bul Tomyris|Bulgaria|The tsar|6|360|9|0|gov=Autocracy;faith=Christianity;land=3 : Preslav 7@43.2/26.8
+khz Timur|Khazars|The khagan and the bek|6|600|10|0|gov=Autocracy;faith=Judaism;land=3 : Itil 7@46.6/47.6, Sarkel 5@47.6/42.2
+den Cnut|Danes|The king at Jelling|6|200|6|5|land=2 : Jelling 5@55.8/9.4
+nor Harald|Norse|The jarl of Lade|6|180|5|5|land=3 : Trondheim 5@63.4/10.4, Kaupang 4@59.4/10.0
+sve Gustavus|Svear|The king at Uppsala|6|180|5|4|land=3 : Birka 6@59.6/17.6
+rus Catherine|Rus|The prince of Kiev|6|360|8|3|land=3 : Kiev 7@50.4/30.5, Novgorod 6@58.5/31.3
+ita Conqueror|Lombard Italy|The king at Pavia|6|360|6|0|gov=Autocracy;faith=Christianity;land=2 : Pavia 8@45.2/9.2
+mor Stephen|Great Moravia|The prince at Velehrad|6|200|7|0|faith=Christianity;land=3 : Velehrad 6@48.8/17.4
+pol Casimir|Polans|The prince at Gniezno|6|160|6|0|land=3 : Gniezno 5@52.5/17.6
+cor Mansur|Cordoba|The emir|6|900|9|3|gov=Autocracy;faith=Islam;land=3 : Cordoba 11@37.9/-4.8, Toledo 6@40.8/-3.0, Zaragoza 6@41.8/0.6
+with Leon=Santiago 42.4 -7.0 land 2, Tara=Armagh 53.4 -7.2 land 2, Alba=Reykjavik 57.0 -4.0, Bretons=Rapa Nui 48.2 -3.0, Reykjavik, Saxons=Riga 52.6 9.4, Bavarians=Geneva 48.4 11.6, Wends=Vilnius 53.8 13.6, Bohemians=Vilnius 50.2 14.4, Vistulans=Vilnius 50.2 20.4, Prussians=Vilnius 54.2 20.8, Lithuanians=Vilnius 55.2 25.0 land 2, Dregoviches=Novgorod 52.6 27.4 land 2, Vyatichi=Novgorod 54.0 36.4 land 2, Estonians=Riga 58.6 25.8, Merya=Riga 57.2 40.0 land 2, Bulgar on the Volga=Bukhara 54.6 49.2 land 2, Permians=Caral 58.8 54.4 land 2, Finns=Apia 62.0 24.0 land 2, Karelians=Nan Madol 64.0 32.6 land 2, Sami=Rapa Nui 68.4 24.0 land 2, Pechora hunters=Caral 65.0 53.0 land 2, Magyars=Bukhara 48.4 36.4 land 2, Croats=Ragusa 44.4 16.4, Serbs=Ragusa 43.6 20.4, Rome=Monaco 42.0 12.4, Beneventum=Monaco 41.0 15.0, Abkhazia=Kathmandu 42.6 41.6, Alans=Yerevan 43.8 44.0, Venice, Sardinia=Tiwanaku 40.2 9.0
+
+block eu_1000         # 960 to 1080 CE
+leo Isabella|Leon and Castile|The king at Leon|6|240|7|0|gov=Autocracy;faith=Christianity;op=cor:-40;land=2 : Leon 6@42.6/-5.4
+sco Hiawatha|Alba|The king of Scots|6|140|5|0|gov=Autocracy;faith=Christianity;land=2 : Scone 5@56.4/-3.6
+bur Charlemagne|Burgundy|The king at Arles|6|240|5|0|gov=Autocracy;faith=Christianity;land=2 : Lyon 6@45.8/4.8
+pec Attila|Pechenegs|The eight tribes|6|200|10|0|land=3 : Lower Dnieper 5@47.0/33.4
+vbu Timur|Volga Bulgaria|The emir of Bolghar|6|320|6|0|gov=Autocracy;faith=Islam;land=3 : Bolghar 6@54.9/49.0
+cro Dido|Croatia|The king at Knin|6|200|5|2|gov=Autocracy;faith=Christianity;land=2 : Knin 5@44.2/16.2
+geo Tamar|Georgia|The Bagratids|6|300|7|0|gov=Autocracy;faith=Christianity;land=2 : Kutaisi 6@42.3/42.7
+with Reykjavik, Tara=Armagh 53.4 -7.2 land 2, Bretons=Rapa Nui 48.2 -3.0, Aquitaine=Santiago 44.8 -0.4, Barcelona=Monaco 41.6 2.2, Lisbon=Santiago 39.0 -8.8, Frisians=Riga 53.2 6.6, Bohemians=Vilnius 50.2 14.4, Obotrites=Vilnius 53.8 12.6, Pomeranians=Vilnius 54.0 16.8, Prussians=Vilnius 54.2 21.0, Lithuanians=Vilnius 55.2 25.0 land 2, Estonians=Riga 58.6 25.8, Polotsk=Novgorod 55.4 29.0, Vyatichi=Novgorod 54.0 36.4 land 2, Rostov=Novgorod 57.2 40.0 land 2, Permians=Caral 59.0 55.0 land 2, Finns=Apia 62.0 24.0 land 2, Karelians=Nan Madol 64.0 32.6 land 2, Sami=Rapa Nui 68.4 24.0 land 2, Pechora hunters=Caral 65.0 53.0 land 2, Salerno=Monaco 40.8 15.0, Rome=Monaco 42.0 12.4, Venice, Alans=Yerevan 43.8 44.4, Sardinia=Tiwanaku 40.2 9.0, Khazar remnant=Kish 46.4 47.4 land 2, Mordvins=Bukhara 53.8 44.0
+
+block eu_1200         # 1150 to 1236 CE
+eng Elizabeth|England|The Plantagenet king|7|600|8|3|gov=Autocracy;faith=Christianity;land=2 : London 8@51.5/-0.1, York 6@54.4/-1.6, Burdigala 7@44.8/-0.4
+fra Napoleon|France|The Capetian king|7|600|9|0|gov=Autocracy;faith=Christianity;land=3 : Paris 12@48.9/2.3, Lyon 6@45.8/4.6
+ger Otto|Holy Roman Empire|The Hohenstaufen|7|600|10|0|gov=Autocracy;faith=Christianity;land=3 : Mainz 8@50.0/8.4, Augsburg 7@48.2/12.4, Magdeburg 6@52.4/12.0
+mil Dido|Lombard League|The rectors of the league|7|700|6|0|gov=Oligarchy;faith=Christianity;land=2 : Milan 9@45.5/9.0
+sic Conqueror|Sicily|The king at Palermo|7|560|6|4|gov=Autocracy;faith=Christianity;land=2 : Palermo 9@38.0/13.6, Naples 7@41.2/14.8
+cas Isabella|Castile|The king at Toledo|7|360|8|0|gov=Autocracy;faith=Christianity;op=alm:-40;land=2 : Toledo 8@40.6/-3.6
+por JohnII|Portugal|The king at Coimbra|7|240|5|1|gov=Autocracy;faith=Christianity;land=2 : Coimbra 6@40.4/-8.4
+ara Pericles|Aragon|The count-king|7|300|6|2|gov=Autocracy;faith=Christianity;land=2 : Barcelona 7@41.6/2.0
+hun Stephen|Hungary|The Arpad king|7|460|8|0|gov=Autocracy;faith=Christianity;land=3 : Esztergom 8@47.8/18.8, Gyulafehervar 5@46.1/23.8
+pol Casimir|Poland|The high duke|7|300|7|0|gov=Autocracy;faith=Christianity;land=3 : Krakow 7@50.1/19.9, Poznan 5@52.6/16.9
+den Cnut|Denmark|The Valdemars|7|300|6|4|gov=Autocracy;faith=Christianity;land=2 : Roskilde 7@55.6/11.8
+nor Harald|Norway|The king at Nidaros|7|200|6|3|gov=Autocracy;faith=Christianity;land=3 : Nidaros 6@63.4/10.6, Oslo 4@59.9/10.6
+swe Gustavus|Sweden|The king at Uppsala|7|200|5|1|gov=Autocracy;faith=Christianity;land=3 : Uppsala 5@59.8/17.6
+kie Catherine|Kiev|The grand prince|7|300|7|0|gov=Autocracy;faith=Christianity;land=3 : Kiev 9@50.4/30.5
+suz Lincoln|Vladimir-Suzdal|Vsevolod the Big Nest|7|300|7|0|gov=Autocracy;faith=Christianity;face=Catherine;land=3 : Vladimir 7@56.2/40.6
+vel Casimir|Novgorod|The veche|7|460|5|0|gov=Oligarchy;faith=Christianity;land=3 : Novgorod 8@58.5/31.3
+bul Tomyris|Bulgaria|The tsar at Tarnovo|7|300|8|0|gov=Autocracy;faith=Christianity;land=2 : Tarnovo 7@43.4/25.8
+with Venice, Ragusa=Ragusa 43.0 18.4, Rome=Monaco 42.0 12.4, Armagh=Armagh 53.4 -7.2, Reykjavik, Edinburgh=Armagh 56.6 -3.6, Bretons=Rapa Nui 48.2 -3.2, Halych=Vilnius 49.6 25.0, Riga=Riga 57.2 24.4, Reval=Riga 59.4 26.4, Lithuanians=Vilnius 54.6 24.8 land 2, Prussians=Vilnius 54.2 20.8, Smolensk=Novgorod 54.6 32.4, Chernihiv=Novgorod 52.4 35.4, Ryazan=Novgorod 54.0 40.4, Finns=Apia 61.8 24.4 land 2, Karelians=Nan Madol 64.0 32.6 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Zavolochye=Riga 62.6 42.6 land 2, Permians=Caral 60.6 54.4 land 2, Pechora hunters=Caral 66.0 54.0 land 2, Mordvins=Bukhara 53.8 44.4, Alans=Yerevan 43.8 44.0, Sardinia=Tiwanaku 40.2 9.0, Hamburg=Riga 53.6 9.6
+
+block eu_1300         # 1260 to 1360 CE
+eng Elizabeth|England|The Plantagenet king|7|600|9|3|gov=Autocracy;faith=Christianity;land=2 : London 10@51.5/-0.1, York 6@54.2/-1.6, Burdigala 7@44.8/-0.4
+fra Napoleon|France|The Capetian king|7|800|11|1|gov=Autocracy;faith=Christianity;land=3 : Paris 16@48.9/2.3, Lyon 7@45.8/4.6
+hol Otto|Holy Roman Empire|The emperor|7|500|10|0|gov=Autocracy;faith=Christianity;land=3 : Mainz 8@50.0/8.4, Nuremberg 7@49.4/12.6, Magdeburg 6@52.4/11.6
+hab MariaTheresa|Austria|The Habsburg duke|7|360|6|0|gov=Autocracy;faith=Christianity;land=2 : Vienna 8@48.0/16.0
+cas Isabella|Castile|The king at Burgos|7|420|8|0|gov=Autocracy;faith=Christianity;land=2 : Toledo 8@40.6/-3.6, Seville 8@37.4/-6.0
+por JohnII|Portugal|The king at Lisbon|7|300|5|2|gov=Autocracy;faith=Christianity;land=2 : Coimbra 6@40.4/-8.4
+ara Pericles|Aragon|The count-king|7|420|7|4|gov=Autocracy;faith=Christianity;land=2 : Barcelona 8@41.6/2.0
+gra Mansur|Granada|The Nasrid emir|7|500|6|1|gov=Autocracy;faith=Islam;land=1 : Granada 8@37.2/-2.6
+nap Dido|Naples|The Angevin king|7|560|6|2|gov=Autocracy;faith=Christianity;land=2 : Naples 9@40.9/14.6
+hun Stephen|Hungary|The Angevin king of Hungary|7|700|9|0|gov=Autocracy;faith=Christianity;land=3 : Buda 9@47.4/19.4, Gyulafehervar 6@46.1/23.8
+pol Casimir|Poland|The king at Krakow|7|360|8|0|gov=Autocracy;faith=Christianity;land=3 : Krakow 8@50.1/19.9, Poznan 5@52.6/16.9
+lit Genghis|Lithuania|Gediminas|7|260|9|0|gov=Autocracy;land=3 : Vilna 6@54.8/25.2
+teu Frederick|Teutonic Order|The grand master|7|460|8|0|gov=Autocracy;faith=Christianity;land=2 : Marienburg 6@54.1/19.4
+den Cnut|Denmark|The king at Roskilde|7|300|6|4|gov=Autocracy;faith=Christianity;land=2 : Roskilde 7@55.6/12.0
+nor Harald|Norway|The king at Bergen|7|200|5|3|gov=Autocracy;faith=Christianity;land=3 : Nidaros 6@63.4/10.6, Oslo 5@59.9/10.6
+swe Gustavus|Sweden|The king at Stockholm|7|240|6|1|gov=Autocracy;faith=Christianity;land=3 : Stockholm 6@59.4/17.8, Turku 4@60.8/22.8
+vel Catherine|Novgorod|The veche|7|600|6|0|gov=Oligarchy;faith=Christianity;land=3 : Novgorod 9@58.5/31.3
+mos Lincoln|Moscow|The grand prince|7|360|7|0|gov=Autocracy;faith=Christianity;face=Catherine;land=3 : Moscow 7@55.8/37.8
+ser Leonidas|Serbia|Stefan Dushan|7|400|8|0|gov=Autocracy;faith=Christianity;land=2 : Skopje 7@42.4/21.0
+with Venice, Milan=Geneva 45.4 8.8, Rome=Monaco 42.0 12.4, Sardinia=Tiwanaku 40.2 9.0, Tara=Armagh 53.4 -7.2, Edinburgh=Armagh 56.6 -3.6, Reykjavik, Flanders=Doha 51.4 4.4, Bretons=Rapa Nui 48.2 -3.2, Lubeck=Riga 54.0 9.4, Riga=Riga 57.2 24.4, Halych=Vilnius 49.4 25.4, Kiev=Novgorod 50.4 30.5 land 2, Smolensk=Novgorod 54.6 31.6, Tarnovo=Hattusa 43.4 25.8, Ryazan=Novgorod 54.0 41.0, Karelians=Nan Madol 64.0 31.6 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Zavolochye=Riga 62.6 42.6 land 2, Permians=Caral 60.6 54.4 land 2, Pechora hunters=Caral 66.0 54.0 land 2, Wallachia=Kathmandu 45.0 25.6
+
+block eu_1400         # 1370 to 1470 CE
+eng Elizabeth|England|The Lancastrian king|8|600|9|4|gov=Autocracy;faith=Christianity;land=2 : London 10@51.5/-0.1, York 6@54.2/-1.6, Burdigala 7@44.8/-0.4
+fra Napoleon|France|The Valois king|8|800|10|1|gov=Autocracy;faith=Christianity;land=3 : Paris 14@48.9/2.3, Lyon 7@45.8/4.6
+hol Otto|Holy Roman Empire|The emperor|8|500|9|0|gov=Autocracy;faith=Christianity;land=3 : Mainz 8@50.0/8.4, Nuremberg 8@49.4/12.6, Magdeburg 6@52.4/11.6
+hab MariaTheresa|Austria|The Habsburg duke|8|400|6|0|gov=Autocracy;faith=Christianity;land=2 : Vienna 9@48.0/16.0
+cas Isabella|Castile|The Trastamara king|8|600|9|2|gov=Autocracy;faith=Christianity;land=2 : Toledo 8@40.6/-3.6, Seville 9@37.4/-6.0
+por JohnII|Portugal|The house of Aviz|8|400|5|4|gov=Autocracy;faith=Christianity;land=2 : Lisbon 8@39.6/-8.8
+ara Pericles|Aragon|The king of five crowns|8|500|7|4|gov=Autocracy;faith=Christianity;land=2 : Barcelona 8@41.6/2.0, Palermo 7@38.0/13.6
+gra Mansur|Granada|The Nasrid emir|8|500|6|1|gov=Autocracy;faith=Islam;land=1 : Granada 9@37.2/-2.6
+hun Stephen|Hungary|Sigismund|8|700|9|0|gov=Autocracy;faith=Christianity;land=3 : Buda 9@47.4/19.4, Gyulafehervar 6@46.1/23.8
+pol Casimir|Poland|The Jagiellon king|8|500|10|0|gov=Autocracy;faith=Christianity;land=3 : Krakow 9@50.1/19.9, Poznan 5@52.6/16.9
+lit Genghis|Lithuania|Vytautas|8|420|10|0|gov=Autocracy;faith=Christianity;land=3 : Vilna 7@54.8/25.2, Kiev 6@50.4/30.5, Smolensk 5@54.8/31.6
+teu Frederick|Teutonic Order|The grand master|8|500|8|0|gov=Autocracy;faith=Christianity;land=2 : Marienburg 7@54.1/19.4
+den Cnut|Kalmar Union|Eric|8|420|7|5|gov=Autocracy;faith=Christianity;land=3 : Copenhagen 7@55.6/12.2, Stockholm 6@59.4/17.8, Oslo 5@59.9/10.6, Nidaros 5@63.4/10.6, Turku 4@60.8/22.8
+vel Catherine|Novgorod|The veche|8|600|6|0|gov=Oligarchy;faith=Christianity;land=3 : Novgorod 9@58.5/31.3
+mos Lincoln|Moscow|The grand prince|8|420|8|0|gov=Autocracy;faith=Christianity;face=Catherine;land=3 : Moscow 8@55.8/37.8
+with Venice, Milan=Geneva 45.4 8.8, Florence=Monaco 43.2 11.6, Naples=Monaco 40.9 14.6, Sardinia=Tiwanaku 40.2 9.0, Dublin=Armagh 53.4 -7.0, Edinburgh=Armagh 56.6 -3.6, Reykjavik, Burgundy=Doha 51.2 4.4, Bretons=Rapa Nui 48.2 -3.2, Lubeck=Riga 54.0 9.4, Riga=Riga 57.2 24.4, Ragusa=Ragusa 43.0 18.4, Serbia=Ragusa 43.8 21.4, Tarnovo=Hattusa 43.4 25.8, Wallachia=Kathmandu 45.0 25.6, Moldavia=Kathmandu 47.4 27.6, Tver=Novgorod 57.8 36.0, Ryazan=Novgorod 54.0 41.0, Karelians=Nan Madol 64.0 31.6 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Zavolochye=Riga 62.6 42.6 land 2, Permians=Caral 60.6 54.4 land 2, Pechora hunters=Caral 66.0 54.0 land 2, Caffa=Tyre 45.0 35.0
+
+block eu_1500         # 1470 to 1530 CE
+hol Otto|Holy Roman Empire|The Habsburg emperor|8|700|10|0|gov=Autocracy;faith=Christianity;land=3 : Vienna 9@48.0/16.0, Augsburg 9@48.8/11.0, Mainz 8@50.4/7.8, Magdeburg 6@52.4/12.0
+bur William|Burgundian Netherlands|The lord of seventeen provinces|8|900|6|3|gov=Autocracy;faith=Christianity;land=2 : Antwerp 10@51.6/4.6
+hun Stephen|Hungary|Matthias|8|700|10|0|gov=Autocracy;faith=Christianity;land=3 : Buda 9@47.4/19.4, Gyulafehervar 6@46.1/23.8
+pol Casimir|Poland-Lithuania|The Jagiellon king|8|700|12|0|gov=Autocracy;faith=Christianity;land=3 : Krakow 10@50.1/19.9, Warsaw 6@52.4/21.4, Vilna 8@54.8/25.2, Kiev 6@50.4/30.5
+den Cnut|Denmark|The Oldenburg king|8|420|7|5|gov=Autocracy;faith=Christianity;land=3 : Copenhagen 7@55.6/12.2, Oslo 5@59.9/10.6, Nidaros 5@63.4/10.6
+swe Gustavus|Sweden|The regent|8|300|6|1|gov=Oligarchy;faith=Christianity;land=3 : Stockholm 7@59.4/17.8, Turku 4@60.8/22.8
+mos Catherine|Muscovy|Ivan|8|700|12|0|gov=Autocracy;faith=Christianity;land=3 : Moscow 10@55.8/37.8, Novgorod 8@58.5/31.3, Vologda 4@59.4/40.8
+nap Dido|Naples|The king of Naples|8|700|6|2|gov=Autocracy;faith=Christianity;land=2 : Naples 11@40.9/14.6, Palermo 8@38.0/13.6
+sco Hiawatha|Scotland|The Stewart king|8|240|6|1|gov=Autocracy;faith=Christianity;land=2 : Edinburgh 6@56.0/-3.4
+teu Frederick|Teutonic Order|The grand master|8|360|6|0|gov=Autocracy;faith=Christianity;land=2 : Koenigsberg 6@54.8/21.0
+with Venice, Milan=Geneva 45.4 8.8, Florence=Monaco 43.2 11.6, Sardinia=Tiwanaku 40.2 9.0, Dublin=Armagh 53.4 -7.0, Reykjavik, Bretons=Rapa Nui 48.2 -3.2, Lubeck=Riga 54.0 9.4, Riga=Riga 57.2 24.4, Ragusa=Ragusa 43.0 18.4, Wallachia=Kathmandu 45.0 25.6, Moldavia=Kathmandu 47.4 27.6, Smolensk=Novgorod 54.6 32.0, Karelians=Nan Madol 64.0 31.6 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Zavolochye=Riga 63.4 42.6 land 2, Permians=Caral 60.6 54.4 land 2, Pechora hunters=Caral 66.0 54.0 land 2, Lyon=Geneva 45.8 4.8
+
+block eu_1600         # 1550 to 1650 CE
+hol Otto|Holy Roman Empire|The Habsburg emperor|9|800|10|0|gov=Autocracy;faith=Christianity;land=3 : Vienna 10@48.0/16.0, Prague 9@50.4/14.0, Munich 8@48.0/11.0, Mainz 8@50.4/8.0
+fra Napoleon|France|The king of France|9|900|11|1|gov=Autocracy;faith=Christianity;land=3 : Paris 18@48.9/2.3, Burdigala 9@44.8/-0.4, Lyon 9@45.8/4.8
+spa Isabella|Spain|The king at Madrid|9|1500|12|5|gov=Autocracy;faith=Christianity;land=3 : Madrid 12@40.6/-3.6, Seville 12@37.4/-6.0, Barcelona 9@41.6/2.0, Naples 13@40.9/14.6
+por JohnII|Portugal|The house of Aviz|9|700|5|5|gov=Autocracy;faith=Christianity;land=2 : Lisbon 12@39.6/-8.8
+eng Elizabeth|England|The king at London|9|700|8|5|gov=Autocracy;faith=Christianity;land=2 : London 14@51.5/-0.1, York 7@54.2/-1.6
+pol Casimir|Poland-Lithuania|The elected king|9|700|12|0|gov=Oligarchy;faith=Christianity;land=3 : Krakow 9@50.1/19.9, Warsaw 9@52.4/21.4, Vilna 8@54.8/25.2, Kiev 7@50.4/30.5
+den Cnut|Denmark|The Oldenburg king|9|500|7|5|gov=Autocracy;faith=Christianity;land=3 : Copenhagen 8@55.6/12.2, Oslo 5@59.9/10.6, Nidaros 5@63.4/10.6
+swe Gustavus|Sweden|The Vasa king|9|400|9|2|gov=Autocracy;faith=Christianity;land=3 : Stockholm 8@59.4/17.8, Turku 5@60.8/22.8
+mos Catherine|Russia|The tsar|9|900|13|0|gov=Autocracy;faith=Christianity;land=3 : Moscow 12@55.8/37.8, Novgorod 7@58.5/31.3, Kazan 7@55.8/48.8, Astrakhan 5@46.6/47.8, Arkhangelsk 4@64.2/41.0, Vologda 5@59.4/41.4
+bra Frederick|Brandenburg|The elector|9|300|6|0|gov=Autocracy;faith=Christianity;land=2 : Berlin 6@52.6/12.8, Koenigsberg 6@54.8/21.0
+tra Stephen|Transylvania|The prince|9|360|7|0|gov=Autocracy;faith=Christianity;land=2 : Gyulafehervar 6@46.1/23.8
+with Geneva, Venice, Rome=Monaco 42.0 12.4, Sardinia=Tiwanaku 40.2 9.0, Dublin=Armagh 53.4 -7.0, Edinburgh=Armagh 56.6 -3.6, Reykjavik, Hamburg=Riga 53.8 9.4, Riga=Riga 57.2 24.4, Ragusa=Ragusa 43.0 18.4, Wallachia=Kathmandu 45.0 26.0, Moldavia=Kathmandu 47.4 27.6, Smolensk=Novgorod 54.6 32.0, Karelians=Nan Madol 64.6 31.0 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Permians=Caral 60.6 54.4 land 2, Nenets=Caral 66.4 54.0 land 2, Don Cossacks=Bukhara 48.0 41.0, Zaporizhia=Bukhara 47.8 35.0
+
+block eu_1750         # 1700 to 1790 CE
+aus MariaTheresa|Austria|The archduchess|9|900|12|0|gov=Autocracy;faith=Christianity;land=3 : Vienna 13@48.0/16.0, Prague 10@50.4/14.0, Buda 8@47.4/19.6, Milan 9@45.5/9.0
+fra Napoleon|France|The Bourbon king|9|1200|14|4|gov=Autocracy;faith=Christianity;land=3 : Paris 22@48.9/2.3, Burdigala 10@44.8/-0.4, Lyon 10@45.8/4.8
+gbr Elizabeth|Great Britain|The Hanoverian king|9|1500|9|8|gov=Oligarchy;faith=Christianity;land=2 : London 22@51.5/-0.1, York 9@54.2/-1.6, Dublin 8@53.4/-7.0
+spa Isabella|Spain|The Bourbon king of Spain|9|1200|9|4|gov=Autocracy;faith=Christianity;land=3 : Madrid 14@40.6/-3.6, Seville 10@37.4/-6.0, Barcelona 10@41.6/2.0
+por JohnII|Portugal|The Braganza king|9|1000|5|4|gov=Autocracy;faith=Christianity;land=2 : Lisbon 13@39.6/-8.8
+two Dido|Two Sicilies|The king at Naples|9|700|6|1|gov=Autocracy;faith=Christianity;land=2 : Naples 14@40.9/14.6, Palermo 9@38.0/13.6
+pru Frederick|Prussia|The Hohenzollern king|9|800|12|0|gov=Autocracy;faith=Christianity;land=2 : Berlin 10@52.6/13.0, Koenigsberg 7@54.8/21.0
+pol Casimir|Poland|The elected king|9|500|7|0|gov=Oligarchy;faith=Christianity;land=3 : Warsaw 9@52.2/21.0, Krakow 8@50.1/19.9, Vilna 7@54.8/25.2
+rus Catherine|Russia|The empress|9|1000|14|2|gov=Autocracy;faith=Christianity;land=3 : Saint Petersburg 11@59.9/30.5, Moscow 14@55.8/37.8, Kiev 8@50.4/30.5, Kazan 8@55.8/48.8, Astrakhan 6@46.6/47.8, Arkhangelsk 5@64.2/41.0
+den Cnut|Denmark-Norway|The Oldenburg king|9|600|6|5|gov=Autocracy;faith=Christianity;land=3 : Copenhagen 9@55.6/12.2, Oslo 6@59.9/10.6, Trondheim 5@63.4/10.6
+swe Gustavus|Sweden|The king at Stockholm|9|500|7|3|gov=Autocracy;faith=Christianity;land=3 : Stockholm 9@59.4/17.8, Turku 5@60.8/22.8
+net William|Netherlands|The States General|9|1400|5|6|gov=Oligarchy;faith=Christianity;land=2 : Amsterdam 16@52.4/5.6
+with Geneva, Venice, Rome=Monaco 42.0 12.4, Sardinia=Tiwanaku 40.2 9.0, Edinburgh=Armagh 56.6 -3.6, Reykjavik, Bavaria=Geneva 48.4 11.6, Hesse=Geneva 50.4 8.8, Hamburg=Riga 53.8 9.4, Riga=Riga 57.0 24.6, Ragusa=Ragusa 43.0 18.4, Wallachia=Kathmandu 44.8 26.0, Moldavia=Kathmandu 47.2 27.8, Sami=Rapa Nui 68.0 24.0 land 2, Komi=Caral 61.8 52.0 land 2, Nenets=Caral 66.8 54.0 land 2, Don Cossacks=Bukhara 48.0 41.0, Zaporizhia=Bukhara 47.8 35.0, Bashkirs=Kish 54.4 56.0 land 2
+
+block eu_1860         # 1815 to 1880 CE
+aus MariaTheresa|Austria|Franz Joseph|10|1200|14|1|gov=Autocracy;faith=Christianity;land=3 : Vienna 20@48.0/16.0, Prague 13@50.4/14.0, Buda 13@47.4/19.6, Krakow 9@50.1/19.9
+fra Napoleon|France|Napoleon III|10|2400|16|6|gov=Autocracy;faith=Christianity;land=3 : Paris 32@48.9/2.3, Burdigala 13@44.8/-0.4, Marseille 14@43.4/5.4
+gbr Elizabeth|Great Britain|Victoria|10|3600|10|10|gov=Democracy;faith=Christianity;land=2 : London 40@51.5/-0.1, Manchester 20@54.0/-1.8, Dublin 12@53.4/-7.0
+spa Isabella|Spain|Isabella II|10|900|9|3|gov=Autocracy;faith=Christianity;land=3 : Madrid 16@40.6/-3.6, Seville 11@37.4/-6.0, Barcelona 13@41.6/2.0
+por JohnII|Portugal|The king at Lisbon|10|600|4|3|gov=Autocracy;faith=Christianity;land=2 : Lisbon 14@39.6/-8.8
+ita Julius|Italy|Victor Emmanuel|10|900|11|3|gov=Autocracy;faith=Christianity;land=2 : Turin 12@45.2/8.4, Florence 11@43.0/12.0, Naples 16@40.9/14.8, Palermo 11@38.0/13.6
+pru Frederick|Prussia|Wilhelm|10|1500|16|1|gov=Autocracy;faith=Christianity;land=3 : Berlin 18@52.6/13.0, Cologne 13@51.0/7.4, Koenigsberg 9@54.8/21.0
+rus Catherine|Russia|Alexander II|10|1500|18|3|gov=Autocracy;faith=Christianity;land=3 : Saint Petersburg 22@59.9/30.5, Moscow 20@55.8/37.8, Kiev 12@50.4/30.5, Warsaw 13@52.2/21.0, Odessa 11@46.6/31.0, Riga 10@57.0/24.6, Kazan 10@55.8/48.8, Astrakhan 8@46.6/47.8, Tiflis 9@41.7/44.8, Arkhangelsk 6@64.2/41.0, Helsinki 7@60.6/24.0, Orenburg 7@51.8/55.2
+den Cnut|Denmark|The king at Copenhagen|10|500|5|3|gov=Autocracy;faith=Christianity;land=2 : Copenhagen 12@55.6/12.2
+swe Gustavus|Sweden-Norway|Charles XV|10|600|7|4|gov=Autocracy;faith=Christianity;land=3 : Stockholm 12@59.4/17.8, Oslo 8@59.9/10.6, Trondheim 6@63.4/10.6
+net William|Netherlands|The king at The Hague|10|1200|5|4|gov=Autocracy;faith=Christianity;land=2 : Amsterdam 16@52.8/5.4
+gre Pericles|Greece|The king of the Hellenes|10|360|4|2|gov=Autocracy;faith=Christianity;land=2 : Athens 9@38.0/23.4
+with Geneva=Geneva 46.6 7.6, Bavaria=Geneva 48.4 11.6, Hamburg=Riga 53.8 9.6, Edinburgh=Armagh 56.6 -3.6, Reykjavik, Belgrade=Ragusa 44.2 20.8, Cetinje=Ragusa 42.8 18.8, Bucharest=Kathmandu 44.8 26.0, Sami=Rapa Nui 68.0 24.0 land 2, Komi=Caral 61.8 52.0 land 2, Nenets=Caral 66.8 54.0 land 2, Chechens=Yerevan 43.6 45.6
+
+# ------------------------------------------------------------------ the Near East
+
+block ne_old          # 2700 to 1700 BCE
+ela Darius|Elam|The king of Awan|4|200|6|0|gov=Autocracy;land=2 : Susa 7@32.0/48.6, Anshan 4@30.0/52.4
+hat Suleyman|Hattians|The king of Hatti|4|120|5|0|land=3 : Hattush 5@40.0/34.4
+mag Harun|Magan|The lord of the copper boats|4|200|3|3|land=2 : Umm an-Nar 4@24.2/56.2
+jir Tomyris|Jiroft|The lords of the scorpion|4|160|5|0|land=3 : Konar Sandal 5@28.6/57.8
+with Kanesh=Byblos 38.6 36.8, Purushanda=Hattusa 38.2 32.4, Beycesultan=Doha 38.4 29.0, Alashiya=Beirut 35.1 33.2, Byblos=Byblos 34.2 35.8, Megiddo=Petra 32.0 35.4, Urkesh=Maragheh 37.0 41.4, Gutians=Kathmandu 35.4 46.6, Lullubi=Maragheh 36.6 46.0, Kura-Araxes=Yerevan 40.4 44.4 land 2, Trialeti=Yerevan 41.8 43.8, Hasanlu=Maragheh 37.2 46.0, Tepe Sialk=Palmyra 34.0 51.4, Tepe Hissar=Palmyra 36.0 54.4, Shahr-e Sukhteh=Lhasa 30.6 61.4 land 2, Altyn-Depe=Bukhara 37.0 60.4 land 2, Gonur=Bukhara 38.2 62.6, Sarazm=Bukhara 39.6 67.4, Mundigak=Kish 32.0 65.6, Dilmun=Doha 26.2 50.2, Tayma=Petra 27.6 38.6 land 2, Hejaz herders=Muscat 22.0 40.6 land 2, Najd herders=Palmyra 24.4 45.8 land 2, Yemen farmers=Muscat 15.2 44.6 land 2, Hadramawt hunters=Mogadishu 16.2 49.6, Dhofar=Muscat 18.0 54.6, Khwarazm fishers=Kish 42.6 59.6
+
+block ne_iron         # 1300 to 560 BCE
+sab Harun|Saba|The mukarrib|5|360|5|1|gov=Autocracy;land=3 : Marib 6@15.4/45.0
+phr Alexander|Phrygia|Midas|5|360|6|0|gov=Autocracy;land=3 : Gordion 6@39.7/32.0
+ura Tamar|Urartu|The king at Tushpa|5|260|7|0|gov=Autocracy;land=3 : Tushpa 6@38.6/43.4
+man Cyrus|Medes|The city lords|4|120|7|0|land=3 : Ecbatana 5@34.8/48.6, Rhagae 3@35.8/51.8
+per Darius|Persians|The house of Achaemenes|4|100|6|0|land=2 : Parsa 4@29.8/53.0
+with Tabal=Byblos 38.4 36.0, Lycia=Doha 37.0 30.0, Lydians=Doha 38.6 28.4, Kition=Beirut 35.1 33.2, Que=Beirut 37.0 35.4, Qedar=Palmyra 31.2 38.6 land 2, Tayma=Petra 27.6 38.6 land 2, Yathrib=Petra 24.2 40.0, Dilmun=Doha 26.2 50.2, Magan=Muscat 23.8 57.0 land 2, Najd herders=Palmyra 24.0 45.4 land 2, Hadramawt=Muscat 16.0 49.4, Dhofar=Mogadishu 18.0 54.6, Colchis=Kathmandu 42.2 41.6, Diauehi=Yerevan 40.6 42.0, Mannaea=Maragheh 37.0 46.2, Cadusii=Kathmandu 37.6 49.0, Parthians=Bukhara 37.2 57.4 land 2, Hyrcania=Kish 36.8 54.2, Yaz=Bukhara 37.8 62.0 land 2, Bactrians=Lhasa 36.7 66.9 land 2, Sogdians=Bukhara 39.7 66.4, Drangiana=Kish 31.0 61.6 land 2, Arachosia=Kathmandu 31.8 65.8 land 2, Carmania=Palmyra 29.4 57.4 land 2, Gedrosia=Mogadishu 26.6 61.8 land 2, Khwarazm=Kish 42.4 59.6 land 2
+
+block ne_classic      # 560 BCE to 120 BCE, beside a great empire
+sab Harun|Saba|The king of Saba|5|460|5|1|gov=Autocracy;land=3 : Marib 7@15.4/45.0
+kho Tomyris|Khwarazm|The king at the delta|5|180|7|0|land=3 : Kyuzeli-gyr 5@42.4/59.4
+with Gerrha=Doha 26.0 50.0, Qedar=Palmyra 30.8 38.6 land 2, Lihyan=Petra 27.0 38.2 land 2, Yathrib=Petra 24.2 40.0, Hadramawt=Muscat 16.0 49.4 land 2, Dhofar=Mogadishu 18.0 54.6, Magan=Muscat 23.8 57.0 land 2, Najd herders=Palmyra 24.0 45.4 land 2, Kinda=Kish 20.4 45.2, Rhodes=Doha 36.8 28.0, Kition=Beirut 35.1 33.2, Cadusii=Kathmandu 37.6 49.0, Colchis=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Armenia=Yerevan 39.8 43.6, Atropatene=Maragheh 37.0 46.4, Pontus=Hattusa 40.6 37.0, Cappadocia=Hattusa 38.8 35.4, Bithynia=Byblos 40.6 30.6, Carmania=Palmyra 29.4 57.4 land 2, Gedrosia=Mogadishu 26.6 61.8 land 2, Drangiana=Kish 31.0 61.6 land 2, Arachosia=Kathmandu 31.8 65.8 land 2, Areia=Kish 34.4 62.2, Parthians=Bukhara 37.4 57.4 land 2, Sogdians=Bukhara 39.7 66.4, Dahae=Kish 39.4 54.6 land 2
+
+block ne_parthia      # 120 BCE to 250 CE
+sab Harun|Himyar|The king of Saba and Raydan|5|560|5|1|gov=Autocracy;land=3 : Zafar 7@14.4/44.4
+arm Tamar|Armenia|The Artaxiad king|5|300|7|0|gov=Autocracy;land=2 : Artaxata 6@39.9/44.4
+par Cyrus|Parthia|The king of kings|5|700|11|0|gov=Autocracy;land=3 : Ctesiphon 13@33.2/44.6, Ecbatana 7@34.8/48.6, Istakhr 6@29.9/53.0, Nisa 5@37.8/58.0, Susa 6@31.4/48.8, Merv 5@37.6/62.2
+kus Akbar|Kushans|The king of the Yuezhi|5|360|9|0|gov=Autocracy;land=3 : Bactra 7@36.7/66.9, Kapisa 5@34.8/69.6
+kho Tomyris|Khwarazm|The king at Toprak-kala|5|200|6|0|land=3 : Toprak-kala 5@42.0/60.6
+with Gerrha=Doha 26.0 50.0, Qedar=Palmyra 30.8 38.6 land 2, Nabataea=Petra 28.6 36.6, Yathrib=Petra 24.2 40.0 land 2, Hadramawt=Muscat 16.0 49.4 land 2, Dhofar=Mogadishu 18.0 54.6, Mazun=Muscat 23.8 57.0 land 2, Najd herders=Palmyra 24.0 45.4 land 2, Kinda=Kish 20.4 45.2, Colchis=Kathmandu 42.2 41.6, Iberia=Yerevan 41.8 44.8, Atropatene=Maragheh 37.0 46.4, Cadusii=Kathmandu 37.6 49.4, Carmania=Palmyra 29.4 57.4 land 2, Gedrosia=Mogadishu 26.6 61.8 land 2, Sakastan=Kish 31.0 61.6 land 2, Arachosia=Kathmandu 31.8 65.8 land 2, Sogdians=Bukhara 39.7 66.0, Galatia=Hattusa 39.8 33.0, Cappadocia=Hattusa 38.6 36.0, Pontus=Hattusa 40.8 38.0, Osroene=Palmyra 37.0 39.0
+
+block ne_sasanian     # 250 to 640 CE
+sas Cyrus|Persia|The king of kings|6|1000|12|1|gov=Autocracy;faith=Zoroastrianism;land=3 : Ctesiphon 15@33.2/44.6, Istakhr 8@29.9/53.0, Ecbatana 7@34.8/48.6, Merv 6@37.6/62.2, Nishapur 7@36.2/58.4, Ray 6@35.8/52.0
+him Harun|Himyar|The king of Himyar|6|500|6|1|gov=Autocracy;land=3 : Zafar 7@14.4/44.4
+hep Akbar|Hephthalites|The yabghu|6|360|10|0|gov=Autocracy;land=3 : Balkh 7@36.7/66.9, Kabul 5@34.5/69.2, Kunduz 4@38.6/70.0
+arm Tamar|Armenia|The naxarars|6|300|6|0|faith=Christianity;land=2 : Dvin 6@39.9/44.4
+with Ghassan=Petra 31.6 36.6, Lakhm=Palmyra 31.4 42.6, Mecca=Petra 21.4 39.8, Yathrib=Petra 24.8 39.6, Hadramawt=Muscat 16.0 49.4 land 2, Dhofar=Mogadishu 18.0 54.6, Mazun=Muscat 23.8 57.0 land 2, Najd herders=Palmyra 24.6 45.8 land 2, Kinda=Kish 20.4 45.2, Bahrain=Doha 26.0 50.0, Najran=Petra 17.6 44.4, Lazica=Kathmandu 42.2 41.6, Iberia=Yerevan 42.0 45.0, Albania=Maragheh 40.4 47.8, Gilan=Kathmandu 37.4 49.8, Kerman=Palmyra 29.4 57.4 land 2, Makran=Mogadishu 26.6 61.8 land 2, Sakastan=Kish 31.0 61.6 land 2, Zabul=Kathmandu 32.0 66.0 land 2, Sogdians=Bukhara 39.7 66.0, Khwarazm=Kish 42.2 60.0 land 2
+
+block ne_caliph       # 650 to 950 CE
+cal Harun|Caliphate|The caliph|6|1500|13|3|gov=Autocracy;faith=Islam;land=3 : Baghdad 16@33.3/44.4, Damascus 9@33.5/36.4, Fustat 10@30.0/31.2, Mecca 5@21.4/39.8, Istakhr 7@29.8/53.0, Ray 8@35.6/51.4, Nishapur 8@36.2/58.4, Merv 8@37.6/62.2, Mosul 7@36.6/42.6, Balkh 6@36.7/66.9
+arm Tamar|Armenia|The Bagratuni prince|6|260|6|0|faith=Christianity;land=2 : Dvin 6@39.9/44.4
+with Sanaa=Petra 15.4 44.4 land 2, Hadramawt=Mogadishu 16.0 49.4 land 2, Muscat=Muscat 23.4 57.4 land 2, Bahrain=Doha 26.0 50.0, Najd=Palmyra 24.6 45.8 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6, Tabaristan=Kathmandu 37.0 53.0, Abkhazia=Kathmandu 42.6 41.6, Kakheti=Yerevan 41.8 45.0, Shirvan=Maragheh 40.4 48.6, Kerman=Palmyra 29.4 57.4 land 2, Makran=Mogadishu 26.6 61.8 land 2, Sistan=Kish 31.0 61.6 land 2, Zabul=Kathmandu 32.0 66.0 land 2, Kabul=Lhasa 34.6 69.4, Bukhara=Bukhara 39.8 64.8, Khwarazm=Kish 42.2 60.0 land 2, Ghur=Lhasa 34.2 64.6
+
+block ne_1000         # 950 to 1080 CE
+fat Saladin|Fatimids|The caliph at Cairo|7|1200|9|3|gov=Autocracy;faith=Islam;land=3 : Cairo 15@30.0/31.2, Damascus 8@33.0/36.2, Mecca 5@21.4/39.8
+buy Cyrus|Buyids|The shahanshah|7|800|9|0|gov=Autocracy;faith=Islam;land=3 : Baghdad 14@33.3/44.4, Shiraz 9@29.6/52.6, Ray 8@35.6/51.4, Isfahan 7@32.4/50.4
+gha Timur|Ghaznavids|The sultan of Ghazni|7|900|12|0|gov=Autocracy;faith=Islam;land=3 : Ghazni 9@33.6/68.2, Nishapur 9@36.2/58.6, Herat 7@34.3/62.4
+kar Tomyris|Karakhanids|The khan at Samarkand|7|460|9|0|gov=Autocracy;faith=Islam;land=3 : Samarkand 9@39.7/67.0
+arm Pericles|Armenia|The king at Ani|7|400|7|0|gov=Autocracy;faith=Christianity;land=2 : Ani 8@40.4/43.8
+with Aleppo=Palmyra 36.2 37.6, Mosul=Maragheh 36.6 43.0, Tabriz=Maragheh 38.1 46.6, Shirvan=Kathmandu 40.4 48.6, Ziyarids=Kathmandu 37.0 54.6, Khwarazm=Bukhara 42.2 59.4 land 2, Bukhara=Bukhara 39.8 63.4, Kerman=Palmyra 29.4 57.0 land 2, Makran=Mogadishu 26.6 61.8 land 2, Sistan=Kish 31.0 61.6 land 2, Sanaa=Petra 15.4 44.4 land 2, Hadramawt=Mogadishu 16.0 49.4 land 2, Muscat=Muscat 23.4 57.4 land 2, Qarmatians=Doha 26.0 50.0, Najd=Palmyra 24.6 45.8 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6
+
+block ne_1200         # 1150 to 1230 CE
+khw Akbar|Khwarazm|The shah|7|900|11|0|gov=Autocracy;faith=Islam;land=3 : Gurganj 10@42.2/59.2, Nishapur 9@36.2/58.6, Merv 9@38.0/62.2, Bukhara 8@39.8/65.0
+ayy Saladin|Ayyubids|The sultan of Egypt|7|900|10|2|gov=Autocracy;faith=Islam;land=3 : Cairo 15@30.0/31.2, Damascus 10@33.4/36.4, Mecca 5@21.4/39.8
+abb Harun|Abbasids|Al-Nasir|7|700|7|0|gov=Autocracy;faith=Islam;land=2 : Baghdad 14@33.3/44.4
+geo Tamar|Georgia|The king of kings|7|360|8|0|gov=Autocracy;faith=Christianity;land=2 : Tbilisi 8@41.7/44.8
+rum Suleyman|Sultanate of Rum|The Seljuk sultan|7|360|8|0|gov=Autocracy;faith=Islam;land=3 : Konya 8@38.0/32.6
+byz Justinian|Byzantium|The basileus|7|700|8|2|gov=Autocracy;faith=Christianity;land=2 : Constantinople 14@41.1/28.9, Thessalonica 7@40.7/22.8
+sal Darius|Salghurids|The atabeg of Fars|7|360|6|0|gov=Autocracy;faith=Islam;land=3 : Shiraz 8@29.6/52.6, Isfahan 8@32.9/51.2
+with Hamadan=Kathmandu 35.0 48.6, Tabriz=Maragheh 38.1 46.6, Mosul=Maragheh 36.4 42.8, Aleppo=Palmyra 36.2 37.4, Trebizond=Tyre 41.0 39.4, Kerman=Palmyra 29.4 57.0 land 2, Makran=Mogadishu 26.6 61.8 land 2, Sistan=Kish 31.0 61.6 land 2, Herat=Lhasa 34.4 62.6, Sanaa=Petra 15.4 44.4 land 2, Hadramawt=Mogadishu 16.0 49.4 land 2, Muscat=Muscat 23.4 57.4 land 2, Bahrain=Doha 26.0 50.0, Najd=Palmyra 24.6 45.8 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6, Mazandaran=Kathmandu 36.8 53.0, Damghan=Kish 35.6 54.6
+
+block ne_1300         # 1260 to 1350 CE
+ilk Genghis|Ilkhanate|The ilkhan|7|1000|12|0|gov=Autocracy;faith=Islam;land=3 : Tabriz 11@38.1/46.4, Baghdad 11@33.3/44.4, Isfahan 9@32.6/51.4, Shiraz 9@29.4/52.8, Ray 5@36.0/51.6, Nishapur 7@36.2/58.6, Mosul 6@36.5/42.6
+mam Saladin|Mamluks|The sultan at Cairo|7|1200|12|2|gov=Autocracy;faith=Islam;land=3 : Cairo 18@30.0/31.2, Damascus 11@33.0/36.4, Aleppo 8@36.4/37.4, Mecca 6@21.4/39.8
+rum Suleyman|Anatolian beyliks|The bey at Konya|7|360|8|0|gov=Autocracy;faith=Islam;land=3 : Konya 8@38.0/32.6
+byz Justinian|Byzantium|The Palaiologos|7|500|7|2|gov=Autocracy;faith=Christianity;land=2 : Constantinople 11@41.1/28.9, Thessalonica 7@40.7/23.4
+geo Tamar|Georgia|The king at Tbilisi|7|300|6|0|gov=Autocracy;faith=Christianity;land=2 : Tbilisi 7@41.9/44.4
+cha Timur|Chagatai Khanate|The khan at Samarkand|7|400|10|0|gov=Autocracy;faith=Islam;land=3 : Samarkand 8@39.7/67.0, Balkh 6@36.6/66.4
+ras Harun|Rasulids|The sultan of Yemen|7|700|6|1|gov=Autocracy;faith=Islam;land=3 : Zabid 7@14.6/44.0
+with Herat=Lhasa 34.2 62.4 land 2, Kerman=Palmyra 29.4 57.2 land 2, Makran=Mogadishu 26.6 61.8 land 2, Sistan=Kish 31.0 61.6 land 2, Hadramawt=Mogadishu 16.0 49.4 land 2, Hormuz=Muscat 26.0 57.4, Muscat=Muscat 22.6 58.4, Bahrain=Doha 26.0 50.0, Najd=Palmyra 24.6 45.8 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6, Trebizond=Tyre 41.0 39.4, Bukhara=Bukhara 39.8 63.6, Urgench=Bukhara 42.4 59.4, Shirvan=Maragheh 40.4 48.8
+
+block ne_1400         # 1380 to 1470 CE
+tim Timur|Timurids|The mirza at Herat|8|1200|12|0|gov=Autocracy;faith=Islam;land=3 : Samarkand 12@39.7/67.0, Herat 11@34.3/62.4, Shiraz 9@29.4/52.8, Isfahan 9@32.6/51.4, Mashhad 6@36.6/58.8, Balkh 6@36.4/66.4
+qar Darius|Black Sheep Turkmen|Qara Yusuf|8|500|9|0|gov=Autocracy;faith=Islam;land=3 : Tabriz 11@38.1/46.4, Baghdad 9@33.3/44.4, Mosul 6@36.5/42.6
+mam Saladin|Mamluks|The sultan at Cairo|8|1200|11|2|gov=Autocracy;faith=Islam;land=3 : Cairo 18@30.0/31.2, Damascus 11@33.0/36.4, Aleppo 9@36.4/37.4, Mecca 6@21.4/39.8
+ott Suleyman|Ottomans|The sultan at Edirne|8|700|11|1|gov=Autocracy;faith=Islam;land=3 : Edirne 9@41.8/26.4, Bursa 9@40.0/29.4, Ankara 6@39.6/33.0, Thessalonica 7@40.8/22.6
+geo Tamar|Georgia|The king at Tbilisi|8|260|6|0|gov=Autocracy;faith=Christianity;land=2 : Tbilisi 7@41.9/44.2
+ras Harun|Rasulids|The sultan of Yemen|8|700|6|1|gov=Autocracy;faith=Islam;land=3 : Zabid 7@14.6/44.0
+with Karaman=Hattusa 37.6 32.6, Trebizond=Tyre 41.0 39.2, White Sheep=Kish 38.4 40.0, Shirvan=Maragheh 40.4 48.8, Ray=Kathmandu 35.8 51.6, Bukhara=Bukhara 39.8 63.4, Urgench=Bukhara 42.2 59.6 land 2, Kerman=Palmyra 29.4 57.2 land 2, Makran=Mogadishu 26.6 61.8 land 2, Sistan=Kish 31.0 61.6 land 2, Kabul=Lhasa 34.4 69.4, Hadramawt=Mogadishu 16.0 49.4 land 2, Hormuz=Muscat 26.0 57.4, Muscat=Muscat 22.6 58.4, Bahrain=Doha 26.0 50.0, Najd=Palmyra 24.6 45.8 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6
+
+block ne_1500         # 1480 to 1600 CE
+ott Suleyman|Ottomans|The sultan|8|1500|14|4|gov=Autocracy;faith=Islam;land=3 : Istanbul 15@41.1/28.9, Thessalonica 7@40.8/22.8, Belgrade 6@44.4/20.8, Ankara 7@39.6/33.0, Konya 6@37.2/34.6, Trebizond 5@40.8/39.6
+mam Saladin|Mamluks|The sultan at Cairo|8|1200|11|2|gov=Autocracy;faith=Islam;land=3 : Cairo 18@30.0/31.2, Damascus 11@33.0/36.4, Aleppo 9@36.4/37.4, Mecca 6@21.4/39.8
+per Cyrus|Persia|The shah|8|800|11|0|gov=Autocracy;faith=Islam;land=3 : Tabriz 10@38.1/46.4, Isfahan 10@32.6/51.4, Shiraz 8@29.4/52.8, Baghdad 9@33.3/44.4, Herat 8@34.3/62.0, Mashhad 6@36.6/58.8
+uzb Timur|Uzbeks|The khan at Bukhara|8|500|11|0|gov=Autocracy;faith=Islam;land=3 : Samarkand 9@39.7/67.0, Bukhara 8@39.8/63.6
+geo Tamar|Georgia|The king of Kartli|8|240|6|0|gov=Autocracy;faith=Christianity;land=2 : Tbilisi 6@41.9/44.2
+yem Harun|Yemen|The imam at Sanaa|8|460|6|1|gov=Autocracy;faith=Islam;land=3 : Sanaa 7@15.4/44.2
+with Khiva=Bukhara 42.0 60.0 land 2, Mosul=Maragheh 36.5 42.6, Shirvan=Maragheh 40.4 48.8, Gilan=Kathmandu 36.8 50.6, Kerman=Palmyra 29.4 57.2 land 2, Makran=Mogadishu 26.6 61.8 land 2, Kandahar=Kish 31.6 65.4 land 2, Kabul=Lhasa 34.4 69.4, Balkh=Kathmandu 36.4 66.4, Hadramawt=Mogadishu 16.0 49.4 land 2, Hormuz=Muscat 26.4 57.4, Muscat=Muscat 22.6 58.4, Bahrain=Doha 26.0 50.0, Najd=Palmyra 24.6 45.8 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6
+
+block ne_1700         # 1600 to 1830 CE
+ott Suleyman|Ottomans|The sultan|9|1500|14|4|gov=Autocracy;faith=Islam;land=3 : Istanbul 20@41.1/28.9, Thessalonica 8@40.8/22.8, Belgrade 8@44.4/20.8, Ankara 7@39.6/33.0, Trebizond 5@40.8/39.6, Cairo 13@30.0/31.2, Damascus 10@33.0/36.4, Aleppo 10@36.4/37.6, Baghdad 9@33.3/44.4, Mosul 6@36.5/42.6, Mecca 6@21.4/39.8
+per Cyrus|Persia|The shah|9|900|11|0|gov=Autocracy;faith=Islam;land=3 : Isfahan 13@32.6/51.4, Tabriz 9@38.1/46.4, Shiraz 9@29.4/52.8, Tehran 6@35.8/51.6, Mashhad 8@36.4/59.4
+buk Timur|Bukhara|The emir|9|460|8|0|gov=Autocracy;faith=Islam;land=3 : Bukhara 8@39.8/64.0, Samarkand 6@39.6/67.6
+geo Tamar|Georgia|The king of Kartli|9|260|6|0|gov=Autocracy;faith=Christianity;land=2 : Tbilisi 7@41.9/44.2
+yem Harun|Yemen|The imam at Sanaa|9|500|6|1|gov=Autocracy;faith=Islam;land=3 : Sanaa 8@15.4/44.2
+oma Dido|Oman|The imam at Muscat|9|600|5|4|gov=Autocracy;faith=Islam;land=3 : Muscat 7@23.2/57.6
+afg Akbar|Afghans|The emir at Kandahar|9|360|9|0|gov=Autocracy;faith=Islam;land=3 : Kandahar 7@31.6/65.4, Kabul 6@34.4/69.4, Herat 7@34.3/62.0
+with Khiva=Bukhara 42.0 60.0 land 2, Shirvan=Maragheh 40.4 48.8, Kerman=Palmyra 29.4 57.2 land 2, Makran=Mogadishu 26.6 61.8 land 2, Balkh=Kathmandu 36.6 66.4, Hadramawt=Mogadishu 16.0 49.4 land 2, Bahrain=Doha 26.0 50.0, Diriyah=Palmyra 24.6 46.0 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6
+
+block ne_1860         # 1840 to 1880 CE
+ott Suleyman|Ottomans|Abdulaziz|10|1200|14|3|gov=Autocracy;faith=Islam;land=3 : Istanbul 24@41.1/28.9, Thessalonica 9@40.8/22.8, Sofia 7@43.0/24.6, Ankara 7@39.6/33.0, Trebizond 6@40.8/39.6, Damascus 10@33.0/36.4, Aleppo 9@36.4/37.6, Baghdad 9@33.3/44.4, Mosul 6@36.5/42.6, Mecca 7@21.4/39.8
+egy Cleopatra|Egypt|The khedive|10|1000|9|2|gov=Autocracy;faith=Islam;land=3 : Cairo 18@30.0/31.2, Aswan 6@24.4/32.8, Khartoum 6@15.6/32.6
+per Cyrus|Persia|Naser al-Din|9|700|9|0|gov=Autocracy;faith=Islam;land=3 : Tehran 12@35.6/51.4, Tabriz 10@38.1/46.4, Isfahan 9@32.2/51.8, Shiraz 8@29.0/53.0, Mashhad 8@36.4/59.4
+buk Timur|Bukhara|The emir|9|460|8|0|gov=Autocracy;faith=Islam;land=3 : Bukhara 9@39.8/64.4
+yem Harun|Yemen|The imam at Sanaa|9|400|5|1|gov=Autocracy;faith=Islam;land=3 : Sanaa 8@15.4/44.2
+oma Dido|Oman|The sultan at Muscat|9|500|4|3|gov=Autocracy;faith=Islam;land=3 : Muscat 7@23.2/57.6
+afg Akbar|Afghans|The emir at Kabul|9|400|9|0|gov=Autocracy;faith=Islam;land=3 : Kabul 8@34.4/69.2, Kandahar 7@31.4/65.4, Herat 7@34.3/62.0
+with Khiva=Bukhara 42.0 60.0 land 2, Kerman=Palmyra 29.4 57.2 land 2, Makran=Mogadishu 26.6 61.8 land 2, Hadramawt=Mogadishu 16.0 49.4 land 2, Bahrain=Doha 26.0 50.0, Riyadh=Palmyra 24.6 46.0 land 2, Medina=Petra 25.4 39.4, Dhofar=Mogadishu 18.0 54.6, Aden=Zanzibar 13.0 45.6
+
+# ------------------------------------------------------------------ North Africa and Egypt
+
+block mg_old          # 2700 to 900 BCE
+egy Ramses|Egypt|The king of the Two Lands|4|400|9|1|gov=Autocracy;land=3 : Memphis 10@29.9/31.2, Thebes 6@25.7/32.6
+with Libu=Kish 32.4 21.6 land 2, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Capsians=Algiers 35.4 8.2 land 2, Atlas farmers=Algiers 33.8 -5.4 land 2, Oran shell-gatherers=Algiers 35.6 0.0, Tassili herders=Timbuktu 25.0 8.6 land 2, Acacus herders=Timbuktu 25.6 12.6, Syrtis herders=Kish 31.4 14.4 land 2, Draa engravers=Argos 29.6 -8.2 land 2, Hoggar herders=Kish 22.4 5.0 land 2, Adrar hunters=Argos 21.4 -11.6 land 2, Tibesti herders=Kish 20.6 18.0 land 2, Ennedi herders=Petra 17.2 21.8, Taoudenni fishers=Nan Madol 22.0 -4.0 land 2
+
+block mg_punic        # 800 to 146 BCE
+egy Cleopatra|Egypt|The pharaoh|5|700|9|2|gov=Autocracy;land=3 : Memphis 10@29.9/31.2, Thebes 7@25.7/32.6
+car Dido|Carthage|The judges|5|700|7|6|gov=Oligarchy;land=2 : Carthage 9@36.8/10.0, Panormus 5@38.1/13.4
+cyr Pericles|Cyrene|The Battiads|5|360|5|1|land=2 : Cyrene 6@32.6/21.8
+num Mansur|Numidians|The horse king|5|180|8|0|land=3 : Cirta 5@36.2/6.4
+mau Tomyris|Mauri|The king of the west|5|120|6|0|land=3 : Volubilis 4@34.0/-5.4
+with Lepcis=Tyre 32.6 14.2, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Icosium=Algiers 36.4 2.4, Gaetuli=Algiers 32.6 2.6 land 2, Mogador=Tyre 31.0 -9.0, Tuareg forebears=Kish 23.0 6.0 land 2, Draa engravers=Argos 28.6 -8.6 land 2, Pharusii=Argos 21.4 -11.6 land 2, Tibesti herders=Kish 20.6 18.0 land 2, Taghaza salt=Timbuktu 23.0 -3.6 land 2, Fezzan=Petra 26.4 13.0
+
+block mg_late         # 146 BCE to 640 CE
+ber Mansur|Mauri|The king of the Moors|5|180|7|0|land=3 : Altava 5@34.8/-1.6, Volubilis 5@34.0/-5.6
+with Lepcis=Tyre 32.6 14.2, Cyrene=Argos 32.6 21.8, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Icosium=Algiers 36.4 2.4, Gaetuli=Algiers 32.6 3.6 land 2, Tuareg forebears=Kish 23.0 6.0 land 2, Draa=Argos 29.6 -8.4 land 2, Sanhaja=Argos 21.4 -11.6 land 2, Tibesti herders=Kish 20.6 18.0 land 2, Taghaza salt=Timbuktu 23.0 -3.6 land 2, Philae=Petra 24.4 32.8, Fezzan=Petra 26.4 13.0, Tingis=Santiago 35.6 -5.8
+
+block mg_islam        # 700 to 1070 CE
+egy Saladin|Egypt|The emir of Fustat|6|800|8|1|gov=Autocracy;faith=Islam;land=3 : Fustat 12@30.0/31.2, Aswan 5@24.6/32.8
+agh Harun|Ifriqiya|The emir at Kairouan|6|700|8|3|gov=Autocracy;faith=Islam;land=3 : Kairouan 8@35.8/10.0, Palermo 7@38.1/13.6
+idr Mansur|Idrisids|The emir at Fez|6|360|7|0|gov=Autocracy;faith=Islam;land=3 : Fez 7@34.0/-5.0
+with Tahert=Algiers 35.4 1.6, Tripoli=Tyre 32.6 14.0, Barqa=Doha 32.4 21.4, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Ouargla=Algiers 31.8 5.6 land 2, Sijilmasa=Timbuktu 31.0 -4.0, Barghawata=Santiago 32.6 -8.6, Tuareg=Kish 23.0 6.0 land 2, Zawila=Petra 26.2 15.0 land 2, Sanhaja=Argos 24.0 -11.0 land 2, Teda=Kish 21.0 18.0 land 2, Taghaza=Timbuktu 23.4 -3.6 land 2
+
+block mg_1200         # 1070 to 1500 CE
+mar Mansur|Morocco|The sultan|7|760|11|2|gov=Autocracy;faith=Islam;land=3 : Fez 10@33.8/-5.0, Marrakesh 9@31.4/-8.2
+haf Harun|Tunis|The Hafsid|7|600|7|3|gov=Autocracy;faith=Islam;land=3 : Tunis 9@36.4/9.8, Tripoli 5@32.6/14.0
+zay Saladin|Tlemcen|The Zayyanid|7|360|7|0|gov=Autocracy;faith=Islam;land=2 : Tlemcen 7@35.0/-1.0
+with Algiers=Algiers 36.2 3.4, Constantine=Algiers 36.0 6.6, Barqa=Doha 32.4 21.4, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Aswan=Petra 24.6 32.8, Ouargla=Algiers 31.8 5.6 land 2, Tuareg=Kish 23.0 6.0 land 2, Fezzan=Petra 26.2 14.4 land 2, Sanhaja=Argos 24.0 -11.0 land 2, Teda=Kish 21.0 18.0 land 2, Taghaza=Timbuktu 23.4 -3.6 land 2, Tuat=Timbuktu 27.6 0.0 land 2, Canaries=Rapa Nui 28.4 -15.6
+
+block mg_1600         # 1500 to 1880 CE
+mar Mansur|Morocco|The sharif|8|900|11|1|gov=Autocracy;faith=Islam;land=3 : Fez 10@33.8/-5.0, Marrakesh 10@31.4/-8.2
+alg Timur|Algiers|The dey|8|700|8|5|gov=Oligarchy;faith=Islam;land=3 : Algiers 9@36.4/3.2, Constantine 6@36.0/6.8, Tlemcen 5@35.0/-0.8
+tun Harun|Tunis|The bey|8|560|5|3|gov=Autocracy;faith=Islam;land=2 : Tunis 9@36.4/10.0
+with Tripoli=Tyre 32.6 14.0, Barqa=Doha 32.4 21.4, Siwa=Dodona 29.2 25.4, Dakhla=Petra 25.4 28.6, Aswan=Petra 24.6 32.8, Ouargla=Kish 31.8 5.6 land 2, Tuareg=Kish 23.0 6.0 land 2, Fezzan=Petra 26.2 14.4 land 2, Trarza=Argos 21.0 -13.0 land 2, Teda=Kish 21.0 18.0 land 2, Taoudenni=Timbuktu 22.4 -3.6 land 2, Tuat=Timbuktu 27.6 0.0 land 2, Canaries=Santiago 28.4 -15.6, Reguibat=Argos 26.0 -9.0 land 2

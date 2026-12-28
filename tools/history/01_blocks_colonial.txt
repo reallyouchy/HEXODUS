@@ -1,0 +1,123 @@
+# The Americas and other shores after the caravels, and what the older slices of Africa and Asia lack.
+
+block am_1550         # 1530 to 1600 CE
+nsp Isabella|New Spain|The viceroy at Mexico|8|700|9|2|gov=Autocracy;faith=Christianity;land=3 : Mexico City 11@19.4/-99.1, Guadalajara 5@21.0/-103.0, Merida 5@20.6/-89.4, Guatemala 5@15.0/-91.2
+prv JohnII|Peru|The viceroy at Lima|8|700|8|1|gov=Autocracy;faith=Christianity;face=Isabella;land=3 : Lima 8@-12.0/-76.6, Cuzco 7@-14.0/-72.4, Quito 6@-0.6/-78.4, Potosi 7@-19.6/-66.0
+bzl PedroII|Brazil|The governor at Salvador|8|360|5|2|gov=Autocracy;faith=Christianity;land=3 : Salvador 6@-12.9/-38.8, Olinda 5@-8.0/-35.6
+map Shaka|Mapuche|The toqui|6|120|9|0|face=Hiawatha;land=3 : Arauco 6@-38.2/-72.6
+chi Quanah|Gran Chichimeca|The people of the arrow|5|60|8|0|land=3 : Zacatecas 4@24.6/-103.6
+with Havana, Santo Domingo=Nassau 18.6 -70.6, Panama, Bogota=Lhasa 4.7 -74.2, Cartagena=Venice 9.8 -75.4, Coro=Venice 10.8 -69.4, Santiago de Chile=Santiago -33.0 -70.8, Asuncion=Santiago -25.2 -57.4, Guarani=Durban -28.4 -53.6 land 2, Tupinamba=Durban -22.8 -44.4, Tapuia=Malacca -9.0 -44.0 land 2, Omagua=Caral -4.5 -70.0 land 2, Santarem=Caral -3.2 -56.0 land 2, Xingu=Dodona -12.5 -53.0 land 2, Querandi=Kish -35.0 -60.5 land 2, Tehuelche=Nan Madol -47.0 -70.0 land 2, Carib=Kuala Lumpur 6.4 -61.0 land 2
+with Haudenosaunee=Armagh 43.0 -76.0 land 2, Wendat=Vilnius 45.4 -80.4, Stadacona=Vilnius 47.0 -71.6, Powhatan=Durban 37.4 -77.4, Coosa=Cahokia 34.4 -84.8 land 2, Natchez=Cahokia 32.0 -90.6 land 2, Calusa=Havana 27.2 -81.0, Caddo=Kish 33.0 -95.0, Illinois=Cahokia 40.4 -89.4 land 2, Pawnee=Argos 41.0 -98.4 land 2, Mandan=Dodona 47.0 -101.0 land 2, Zuni=Petra 35.0 -108.8 land 2, Shoshone=Argos 42.5 -112.0 land 2, Chumash=Apia 35.2 -119.6, Salish=Riga 48.0 -121.5, Haida=Nan Madol 55.0 -130.0, Blackfoot=Hattusa 51.0 -112.4 land 2, Ojibwe=Riga 48.0 -88.0 land 2, Cree=Novgorod 53.6 -80.0 land 2, Innu=Novgorod 52.6 -64.0 land 2, Beothuk=Armagh 48.6 -56.0, Dene=Novgorod 61.0 -114.0 land 2, Inupiat=Nan Madol 69.6 -156.0, Yupik=Nan Madol 62.0 -160.0 land 2, Kalaallit=Reykjavik 66.0 -52.0, Inuit=Reykjavik 63.0 -92.0
+
+block am_1630         # 1610 to 1700 CE
+nsp Isabella|New Spain|The viceroy at Mexico|9|900|9|2|gov=Autocracy;faith=Christianity;land=3 : Mexico City 12@19.4/-99.1, Guadalajara 6@21.4/-103.0, Zacatecas 6@24.8/-104.4, Merida 5@20.6/-89.4, Guatemala 7@15.0/-91.2, Santa Fe 3@35.6/-106.0
+prv JohnII|Peru|The viceroy at Lima|9|900|8|1|gov=Autocracy;faith=Christianity;face=Isabella;land=3 : Lima 10@-12.0/-76.6, Cuzco 7@-14.0/-72.4, Quito 7@-0.6/-78.4, Potosi 12@-19.6/-66.0
+bzl PedroII|Brazil|The governor at Salvador|9|560|6|2|gov=Autocracy;faith=Christianity;land=3 : Salvador 8@-12.9/-38.8, Recife 7@-8.0/-35.6, Rio de Janeiro 5@-22.6/-43.4, Sao Paulo 4@-23.8/-47.4, Belem 3@-1.6/-48.4
+vir Washington|Virginia|The governor at Jamestown|9|200|5|1|gov=Council;faith=Christianity;land=2 : Jamestown 5@37.4/-77.2
+mas Lincoln|Massachusetts Bay|The Puritan elders|9|180|5|1|gov=Council;faith=Christianity;land=2 : Boston 5@42.6/-71.6
+hod Hiawatha|Haudenosaunee|The council of the Longhouse|8|160|9|0|gov=Oligarchy;land=2 : Onondaga 6@43.0/-76.4
+map Shaka|Mapuche|The toqui|7|120|9|0|face=Hiawatha;land=3 : Arauco 6@-38.2/-72.6
+with Quebec=Geneva 47.0 -71.4, New Amsterdam=Singapore 40.4 -74.4, Barbados=Nassau 13.2 -60.0, Havana, Santo Domingo=Nassau 18.6 -70.6, Panama, Bogota=Lhasa 4.7 -74.2, Cartagena=Venice 9.8 -75.4, Caracas=Venice 10.2 -67.0, Santiago de Chile=Santiago -33.0 -70.8, Jesuit missions=Santiago -26.6 -56.4 land 2, Palmares=Benin City -9.4 -39.4, Tapuia=Malacca -8.0 -45.0 land 2, Omagua=Caral -4.5 -70.0 land 2, Santarem=Caral -3.2 -56.0 land 2, Xingu=Dodona -12.5 -53.0 land 2, Buenos Aires=Monaco -34.8 -59.4, Tehuelche=Nan Madol -47.0 -70.0 land 2, Carib=Kuala Lumpur 5.4 -61.0 land 2
+with Wendat=Vilnius 45.4 -80.4, Cherokee=Cahokia 35.4 -84.0 land 2, Natchez=Cahokia 32.0 -90.6 land 2, San Agustin=Havana 29.4 -82.0, Caddo=Kish 33.0 -95.0, Illinois=Cahokia 40.4 -89.4 land 2, Pawnee=Argos 41.0 -98.4 land 2, Mandan=Dodona 47.0 -101.0 land 2, Apache=Hattusa 32.0 -108.0 land 2, Shoshone=Argos 42.5 -112.0 land 2, Chumash=Apia 35.2 -119.6, Salish=Riga 48.0 -121.5, Haida=Nan Madol 55.0 -130.0, Blackfoot=Hattusa 51.0 -112.4 land 2, Ojibwe=Riga 48.0 -88.0 land 2, Cree=Novgorod 53.6 -80.0 land 2, Innu=Novgorod 52.6 -64.0 land 2, Beothuk=Armagh 48.6 -56.0, Dene=Novgorod 61.0 -114.0 land 2, Inupiat=Nan Madol 69.6 -156.0, Yupik=Nan Madol 62.0 -160.0 land 2, Kalaallit=Reykjavik 66.0 -52.0, Inuit=Reykjavik 63.0 -92.0
+
+block am_1750         # 1720 to 1776 CE
+nsp Isabella|New Spain|The viceroy at Mexico|9|1200|9|2|gov=Autocracy;faith=Christianity;land=3 : Mexico City 15@19.4/-99.1, Guadalajara 8@21.4/-103.0, Zacatecas 7@24.8/-104.4, Merida 6@20.6/-89.4, Guatemala 8@15.0/-91.2, Santa Fe 4@35.6/-106.0, San Antonio 3@29.6/-98.6
+prv JohnII|Peru|The viceroy at Lima|9|1000|8|1|gov=Autocracy;faith=Christianity;face=Isabella;land=3 : Lima 11@-12.0/-76.6, Cuzco 8@-14.0/-72.4, Quito 8@-0.6/-78.4, Potosi 9@-19.6/-66.0
+ngr Bolivar|New Granada|The viceroy at Santa Fe|9|700|6|1|gov=Autocracy;faith=Christianity;land=3 : Bogota 8@4.7/-74.0, Cartagena 7@10.0/-75.4, Caracas 7@10.2/-66.8
+bzl PedroII|Brazil|The viceroy at Rio|9|900|7|2|gov=Autocracy;faith=Christianity;land=3 : Rio de Janeiro 9@-22.6/-43.4, Salvador 10@-12.9/-38.8, Recife 7@-8.0/-35.6, Belem 5@-1.6/-48.4, Cuiaba 4@-15.6/-56.0, Porto Alegre 4@-29.8/-51.6
+col Washington|Thirteen Colonies|The governors of the coast|9|600|8|1|gov=Council;faith=Christianity;land=3 : Philadelphia 9@40.2/-75.6, Boston 9@42.8/-71.6, Williamsburg 7@37.0/-77.8, Charleston 7@33.2/-80.4
+nfr Napoleon|New France|The governor at Quebec|9|360|8|1|gov=Autocracy;faith=Christianity;land=3 : Quebec 6@47.0/-71.4, Detroit 3@42.6/-83.4, New Orleans 4@30.4/-90.4, Saint Louis 2@38.6/-90.2
+hod Hiawatha|Haudenosaunee|The Grand Council|9|200|8|0|gov=Oligarchy;land=2 : Onondaga 6@43.8/-76.6
+com Quanah|Comanche|The bands of the south plains|8|160|10|0|land=3 : Quahadi Camp 5@34.0/-101.6
+map Shaka|Mapuche|The toqui|8|160|9|0|face=Hiawatha;land=3 : Arauco 6@-38.2/-72.6
+with Halifax=Armagh 45.0 -64.0, Jamaica=Nassau 18.2 -77.4, Saint-Domingue=Port-au-Prince 18.8 -71.4, Havana, Panama, Santiago de Chile=Santiago -33.0 -70.8, Jesuit missions=Santiago -26.4 -56.0 land 2, Buenos Aires=Monaco -34.8 -59.4 land 2, Surinam=Singapore 5.4 -56.0, Xavante=Dodona -13.0 -50.6 land 2, Omagua=Caral -4.5 -70.0 land 2, Santarem=Caral -3.2 -56.0 land 2, Tehuelche=Nan Madol -47.0 -70.0 land 2
+with Cherokee=Cahokia 35.4 -84.4 land 2, Choctaw=Cahokia 32.6 -88.0, San Agustin=Havana 29.4 -82.0, Osage=Kish 37.4 -94.6 land 2, Lakota=Argos 44.0 -100.0 land 2, Mandan=Dodona 47.4 -102.0 land 2, Pawnee=Argos 41.0 -98.4, Dine=Hattusa 36.0 -110.4 land 2, Shoshone=Argos 42.5 -112.0 land 2, Chumash=Apia 35.2 -119.6 land 2, Salish=Riga 48.0 -121.5 land 2, Haida=Nan Madol 55.0 -130.0 land 2, Blackfoot=Hattusa 51.0 -112.4 land 2, Ojibwe=Riga 48.0 -88.0 land 2, York Factory=Novgorod 56.6 -93.0 land 2, Cree=Novgorod 53.0 -78.0 land 2, Innu=Novgorod 53.0 -64.0 land 2, Beothuk=Armagh 48.6 -56.0, Dene=Novgorod 61.0 -114.0 land 2, Inupiat=Nan Madol 69.6 -156.0, Yupik=Nan Madol 62.0 -160.0 land 2, Kalaallit=Reykjavik 66.0 -52.0, Inuit=Reykjavik 63.0 -92.0
+
+block am_1800         # 1783 to 1820 CE
+usa Washington|United States|The president|9|900|9|3|gov=Democracy;faith=Christianity;land=3 : Washington 7@38.8/-77.4, New York 12@41.0/-74.0, Boston 9@43.2/-71.0, Charleston 8@33.2/-80.4, Pittsburgh 5@40.6/-81.0, Nashville 4@36.0/-86.8
+can Elizabeth|Canada|The governor at Quebec|9|500|7|2|gov=Autocracy;faith=Christianity;land=3 : Quebec 7@47.0/-71.4, York 4@44.2/-79.4, Halifax 5@45.0/-64.0
+nsp Isabella|New Spain|The viceroy at Mexico|9|1200|9|2|gov=Autocracy;faith=Christianity;land=3 : Mexico City 17@19.4/-99.1, Guadalajara 9@21.4/-103.0, Zacatecas 7@24.8/-104.4, Merida 6@20.6/-89.4, Guatemala 8@15.0/-91.2, Santa Fe 4@35.6/-106.0, San Antonio 3@29.6/-98.6, Monterey 2@36.6/-121.0
+prv JohnII|Peru|The viceroy at Lima|9|1000|8|1|gov=Autocracy;faith=Christianity;face=Isabella;land=3 : Lima 12@-12.0/-76.6, Cuzco 8@-14.0/-72.4, Quito 8@-0.6/-78.4, La Paz 8@-17.4/-68.4
+ngr Bolivar|New Granada|The viceroy at Santa Fe|9|700|6|1|gov=Autocracy;faith=Christianity;land=3 : Bogota 9@4.7/-74.0, Cartagena 7@10.0/-75.4, Caracas 8@10.2/-66.8
+lap Pericles|La Plata|The viceroy at Buenos Aires|9|700|6|1|gov=Autocracy;faith=Christianity;face=Bolivar;land=3 : Buenos Aires 10@-34.7/-58.8, Cordoba 5@-31.4/-64.0, Asuncion 5@-25.4/-57.4
+bzl PedroII|Brazil|The prince regent|9|1000|7|2|gov=Autocracy;faith=Christianity;land=3 : Rio de Janeiro 12@-22.6/-43.4, Salvador 10@-12.9/-38.8, Recife 8@-8.0/-35.6, Belem 5@-1.6/-48.4, Cuiaba 4@-15.6/-56.0, Porto Alegre 5@-29.8/-51.6
+com Quanah|Comanche|The bands of the south plains|8|160|10|0|land=3 : Quahadi Camp 5@33.6/-101.6
+map Shaka|Mapuche|The toqui|8|160|8|0|face=Hiawatha;land=3 : Arauco 6@-38.2/-72.6
+with New Orleans=Monaco 30.4 -90.6, Saint Louis=Cahokia 38.6 -90.4, Shawnee=Armagh 41.0 -86.6, Creek=Cahokia 33.0 -85.6, Pensacola=Havana 29.2 -82.0, Jamaica=Nassau 18.2 -77.4, Haiti=Nassau 18.8 -71.4, Havana, Panama, Santiago de Chile=Santiago -33.0 -70.8, Surinam=Singapore 5.4 -56.0, Xavante=Dodona -13.0 -50.6 land 2, Manaus=Caral -3.6 -60.0 land 2, Tehuelche=Nan Madol -47.0 -70.0 land 2
+with Osage=Kish 37.0 -95.4, Lakota=Argos 44.0 -100.6 land 2, Dine=Hattusa 36.0 -110.4, Shoshone=Argos 42.5 -112.0 land 2, Nez Perce=Kish 45.6 -117.0, Chinook=Riga 47.0 -122.4, New Archangel=Novgorod 57.0 -134.6 land 2, Haida=Nan Madol 53.0 -129.0, Blackfoot=Hattusa 51.0 -112.4 land 2, Ojibwe=Riga 48.0 -88.6 land 2, Red River=Geneva 50.0 -97.4 land 2, York Factory=Novgorod 56.6 -93.0 land 2, Cree=Novgorod 53.0 -78.0 land 2, Innu=Novgorod 53.0 -64.0 land 2, Saint John's=Armagh 48.2 -55.0, Dene=Novgorod 61.0 -114.0 land 2, Inupiat=Nan Madol 69.6 -156.0, Yupik=Nan Madol 62.0 -160.0 land 2, Kalaallit=Reykjavik 66.0 -52.0, Inuit=Reykjavik 63.0 -92.0
+
+block am_1861         # 1845 to 1880 CE
+usa Lincoln|United States|The president|10|2400|18|4|gov=Democracy;faith=Christianity;land=3 : Washington 10@38.8/-77.4, New York 19@41.4/-73.8, Pittsburgh 10@40.8/-81.4, Chicago 12@41.8/-88.0, Atlanta 8@33.8/-84.6, New Orleans 11@30.4/-90.6, Saint Louis 11@38.6/-92.0, Austin 6@30.6/-97.6, Denver 5@39.6/-104.8, San Francisco 9@37.8/-121.6, Portland 5@45.4/-122.4, Minneapolis 6@45.0/-93.6
+can Elizabeth|Canada|The governor general|10|900|7|2|gov=Democracy;faith=Christianity;land=3 : Montreal 10@45.8/-73.4, Toronto 8@44.2/-79.6, Halifax 6@45.0/-64.0
+mex Moctezuma|Mexico|Benito Juarez|10|500|9|1|gov=Democracy;faith=Christianity;land=3 : Mexico City 15@19.4/-99.1, Guadalajara 10@21.4/-103.0, Monterrey 6@25.6/-100.4, Merida 7@20.6/-89.4
+bzl PedroII|Brazil|Pedro|10|1200|11|4|gov=Autocracy;faith=Christianity;land=3 : Rio de Janeiro 16@-22.6/-43.4, Salvador 11@-12.9/-38.8, Recife 10@-8.0/-35.6, Belem 7@-1.6/-48.4, Cuiaba 5@-15.6/-56.0, Porto Alegre 7@-29.8/-51.6
+arg Pericles|Argentina|Bartolome Mitre|10|700|9|1|gov=Democracy;faith=Christianity;face=Bolivar;land=3 : Buenos Aires 13@-34.7/-58.8, Cordoba 7@-31.4/-64.0
+chl JohnII|Chile|The president at Santiago|10|600|8|3|gov=Democracy;faith=Christianity;face=Bolivar;land=3 : Santiago 10@-33.4/-70.8, Concepcion 6@-37.4/-72.4
+per Pachacuti|Peru|The president at Lima|10|500|7|2|gov=Democracy;faith=Christianity;face=Bolivar;land=3 : Lima 11@-12.0/-76.6, Cuzco 7@-14.0/-72.4, Trujillo 6@-7.6/-78.6
+cob Bolivar|Colombia|The president at Bogota|10|460|7|1|gov=Democracy;faith=Christianity;land=3 : Bogota 10@4.7/-74.0, Cartagena 6@10.0/-75.4
+par Shaka|Paraguay|Solano Lopez|10|400|11|0|gov=Autocracy;faith=Christianity;face=Bolivar;land=3 : Asuncion 8@-25.4/-57.4
+with Caracas=Venice 10.2 -66.8 land 2, Quito=Lhasa -0.6 -78.4, La Paz=La Paz -17.4 -68.0 land 2, Guatemala=Tiwanaku 15.0 -91.0, Managua=Panama 12.4 -86.0, Panama, Havana, Haiti=Nassau 18.8 -71.4, Jamaica=Nassau 18.2 -77.4, Montevideo=Monaco -33.0 -55.6, Surinam=Singapore 5.4 -56.0 land 2, Manaus=Caral -3.6 -60.0 land 2, Xavante=Dodona -13.0 -50.6 land 2, Tehuelche=Nan Madol -47.0 -70.0 land 2, Mapuche=Argos -40.0 -71.0
+with Lakota=Argos 44.4 -101.0 land 2, Dine=Hattusa 36.0 -110.0 land 2, Deseret=Petra 40.6 -112.0, Cheyenne=Kish 37.0 -99.6, Blackfoot=Hattusa 50.0 -112.4 land 2, Victoria=Geneva 49.4 -122.0, New Archangel=Novgorod 57.0 -134.6 land 2, Red River=Geneva 50.0 -97.4 land 2, Ojibwe=Riga 48.6 -87.0, York Factory=Novgorod 56.6 -93.0 land 2, Cree=Novgorod 53.0 -78.0 land 2, Innu=Novgorod 53.0 -64.0 land 2, Saint John's=Armagh 48.2 -55.0, Dene=Novgorod 61.0 -114.0 land 2, Inupiat=Nan Madol 69.6 -156.0, Yupik=Nan Madol 62.0 -160.0 land 2, Kalaallit=Reykjavik 66.0 -52.0, Inuit=Reykjavik 63.0 -92.0
+
+block af_1861         # 1840 to 1880 CE
+eth Ezana|Ethiopia|Tewodros|9|400|10|0|gov=Autocracy;faith=Christianity;land=3 : Magdala 7@11.4/39.0, Gondar 6@13.4/37.0
+sok Askia|Sokoto|The caliph of Sokoto|9|700|10|0|gov=Autocracy;faith=Islam;land=3 : Sokoto 8@13.2/5.4, Kano 9@12.0/8.7
+ash Mansa|Asante|The asantehene|9|700|10|0|gov=Autocracy;land=3 : Kumasi 9@6.7/-1.6
+dah Amanirenas|Dahomey|Glele|9|360|9|0|gov=Autocracy;land=2 : Abomey 7@7.6/2.2
+tuk Mansur|Toucouleur|El Hadj Umar|9|420|10|0|gov=Autocracy;faith=Islam;land=3 : Segu 8@13.4/-6.2, Timbuktu 5@16.8/-3.0
+bug Shaka|Buganda|Mutesa|8|260|9|0|gov=Autocracy;land=3 : Rubaga 8@0.4/32.0
+zul Shaka|Zulu|Mpande|8|260|12|0|gov=Autocracy;land=2 : Ulundi 7@-28.2/31.4
+cap Elizabeth|Cape Colony|The governor at the Cape|10|700|6|2|gov=Council;faith=Christianity;land=3 : Cape Town 9@-33.7/18.9, Port Elizabeth 6@-33.4/25.8
+zan Harun|Zanzibar|The sultan of Zanzibar|9|900|5|3|gov=Autocracy;faith=Islam;land=2 : Zanzibar 9@-6.4/39.0, Mombasa 5@-3.6/39.4
+mer Kamehameha|Merina|The queen at Antananarivo|9|300|7|1|gov=Autocracy;land=3 : Antananarivo 8@-19.0/47.4
+ang JohnII|Portuguese Africa|The governor at Luanda|10|400|6|1|gov=Autocracy;faith=Christianity;land=3 : Luanda 7@-8.8/13.6, Benguela 4@-12.8/13.8, Mozambique 5@-15.0/40.0
+with Bloemfontein=Kathmandu -29.0 26.4 land 2, Pretoria=Geneva -25.6 28.4 land 2, Bornu=Timbuktu 13.0 12.8 land 2, Wadai=Kish 14.0 21.0 land 2, Darfur=Petra 13.4 25.4 land 2, Saint-Louis=Monaco 16.0 -15.8, Futa Jallon=Benin City 11.2 -12.2 land 2, Freetown=Singapore 8.4 -12.4, Monrovia=Nassau 6.4 -10.0, Benin=Benin City 6.3 5.8, Libreville=Monaco 0.4 10.2, Teke=Caral -2.6 15.6 land 2, Lunda=Hattusa -8.4 22.6 land 2, Kazembe=Hattusa -9.8 28.8, Lozi=Dodona -15.6 23.0 land 2, Ndebele=Great Zimbabwe -20.0 28.6 land 2, Kalahari San=Petra -22.6 21.5 land 2, Herero=Apia -20.5 16.5 land 2, Zande=Lhasa 4.6 26.0 land 2, Shilluk=Kathmandu 9.6 31.6 land 2, Oromo=Yerevan 7.4 37.6 land 2, Mogadishu 2.0 45.3 land 2, Harar=Muscat 9.4 42.4, Maasai=Argos -2.6 36.0 land 2, Nyamwezi=Doha -5.0 32.6 land 2, Kuba=Benin City -4.8 21.0 land 2
+
+block in_company      # 1799 to 1849 CE
+eic Elizabeth|East India Company|The governor-general|9|1500|14|3|gov=Oligarchy;faith=Christianity;land=3 : Calcutta 14@22.8/88.2, Patna 9@25.6/84.6, Madras 10@13.0/79.8, Bombay 9@18.8/73.4
+mar Rajaraja|Marathas|The peshwa and the chiefs|9|900|13|0|gov=Oligarchy;faith=Hinduism;op=eic:-40;land=3 : Gwalior 9@25.8/77.8, Nagpur 7@21.2/79.4, Indore 7@22.4/75.4
+pun Akbar|Sikh Empire|Ranjit Singh|9|800|13|0|gov=Autocracy;land=3 : Lahore 9@31.5/74.3
+hyd Mansur|Hyderabad|The nizam|9|900|8|0|gov=Autocracy;faith=Islam;land=3 : Hyderabad 12@17.4/78.4
+with Oudh=Tiwanaku 27.4 81.0, Delhi=Bukhara 29.0 77.6, Rajputs=Argos 26.6 73.0 land 2, Sindh=Kish 25.6 68.4 land 2, Mysore=Palmyra 13.0 76.2, Kandy=Nan Madol 7.6 80.8, Travancore=Mogadishu 9.2 77.2, Assam=Lhasa 26.8 94.0 land 2, Nepal=Kathmandu 28.4 84.6, Goa=Singapore 15.4 74.2, Cuttack=Benin City 20.4 85.4 land 2, Kashmir=Lhasa 35.0 76.0
+
+block in_raj          # 1850 to 1880 CE
+raj Elizabeth|British India|The viceroy|10|2000|16|3|gov=Autocracy;faith=Christianity;land=3 : Calcutta 18@22.8/88.2, Bombay 14@18.8/73.4, Madras 12@13.0/79.8, Delhi 10@28.8/77.4, Lahore 10@31.5/73.8, Patna 11@25.6/84.6, Nagpur 8@21.2/79.4, Karachi 6@25.4/68.2, Guwahati 6@26.6/92.0, Rangoon 7@17.2/96.2, Colombo 7@7.4/80.6
+with Hyderabad=Bukhara 17.2 78.0 land 2, Mysore=Palmyra 12.8 76.0, Rajputs=Argos 26.4 73.0 land 2, Gwalior=Argos 25.4 78.4, Nepal=Kathmandu 28.4 83.6, Kashmir=Lhasa 34.8 75.6, Travancore=Mogadishu 9.2 77.0, Kalat=Kish 28.6 66.4
+
+block se_1861         # 1840 to 1880 CE
+sia Ram|Siam|Mongkut|9|760|10|2|gov=Autocracy;faith=Buddhism;land=3 : Bangkok 14@14.0/100.6, Chiang Mai 6@18.8/99.2, Nakhon 5@8.4/99.6
+bur Rajaraja|Burma|Mindon|9|560|10|0|gov=Autocracy;faith=Buddhism;face=Ram;land=3 : Mandalay 11@22.0/96.0
+vie Sejong|Dai Nam|Tu Duc|9|660|10|2|gov=Autocracy;faith=Confucianism;face=WuZetian;land=3 : Hanoi 11@21.0/105.8, Hue 9@16.4/107.6
+fco Napoleon|French Cochinchina|The admiral-governor|10|500|6|3|gov=Autocracy;faith=Christianity;land=2 : Saigon 8@11.0/106.6
+net William|Dutch East Indies|The governor-general at Batavia|10|1300|9|5|gov=Autocracy;faith=Christianity;land=3 : Batavia 13@-6.6/107.0, Surabaya 10@-7.6/112.4, Padang 6@-1.0/101.0, Palembang 6@-3.2/104.8, Banjarmasin 5@-3.0/114.8, Makassar 6@-5.0/119.8, Ambon 4@-3.6/129.0
+phi Isabella|Philippines|The captain-general at Manila|10|600|5|2|gov=Autocracy;faith=Christianity;land=3 : Manila 11@15.0/120.8, Cebu 6@10.6/123.6
+with Singapore=Singapore 1.6 103.4, Penang=Singapore 5.2 100.6, Cambodia=Dodona 12.4 104.4, Luang Prabang=Hattusa 19.4 102.4 land 2, Aceh=Mogadishu 5.2 96.4 land 2, Bali=Tiwanaku -8.4 115.6, Sarawak=Armagh 1.8 111.6 land 2, Brunei=Benin City 4.8 115.0, Sulu=Apia 7.2 124.6, Papuans=Caral -3.8 138.4 land 2, Kutai=Doha 0.4 116.6
+
+block ru_1630         # 1600 to 1700 CE, Russia beyond the Urals and the steppe
+kal Tomyris|Kalmyks|The taishi of the Torghut|8|260|11|0|faith=Buddhism;face=Genghis;land=3 : Mangyshlak Camp 5@47.4/52.4
+kaz Attila|Kazakhs|The khan of three hordes|8|260|10|0|gov=Autocracy;faith=Islam;face=Genghis;land=3 : Turkistan 6@43.6/67.6, Turgai 3@50.4/66.0
+cri Harun|Crimea|The khan of Crimea|8|500|9|1|gov=Autocracy;faith=Islam;face=Timur;land=3 : Bakhchisaray 8@45.2/34.8
+with Tobolsk=Novgorod 58.0 68.2 land 2, Tomsk=Novgorod 56.6 84.4 land 2, Krasnoyarsk=Novgorod 56.4 93.0 land 2, Yakutsk=Novgorod 62.0 129.0 land 2, Mangazeya=Riga 66.4 82.0 land 2, Bashkirs=Argos 53.6 58.4 land 2, Buryats=Doha 52.6 106.0 land 2, Ob Ugrians=Riga 62.6 67.0 land 2, Evenks=Caral 60.6 108.0 land 2, Nganasan=Nan Madol 70.0 95.0 land 2, Yukaghirs=Rapa Nui 66.5 150.0 land 2, Koryaks=Apia 61.0 162.0 land 2, Chukchi=Nan Madol 67.0 176.0 land 2, Itelmens=Apia 55.0 159.0, Dzungars=Hattusa 46.4 84.0 land 2, Kyrgyz=Bukhara 42.4 76.0 land 2
+
+block ru_1750         # 1720 to 1830 CE
+sib Lincoln|Siberia|The governor at Tobolsk|9|500|8|0|gov=Autocracy;faith=Christianity;face=Catherine;land=3 : Tobolsk 6@58.0/68.2, Tomsk 5@56.6/84.4, Irkutsk 6@53.0/104.6, Yakutsk 4@62.0/129.0, Okhotsk 3@60.0/143.0
+kaz Attila|Kazakhs|The khan of the Middle Horde|8|260|10|0|gov=Autocracy;faith=Islam;face=Genghis;land=3 : Turkistan 6@43.6/67.6, Turgai 3@50.4/66.0
+cri Harun|Crimea|The khan of Crimea|8|500|8|1|gov=Autocracy;faith=Islam;face=Timur;land=3 : Bakhchisaray 8@45.2/34.8
+with Krasnoyarsk=Novgorod 56.4 93.0 land 2, Ob Ugrians=Riga 62.6 67.0 land 2, Nenets of the Ob=Nan Madol 67.0 76.0 land 2, Evenks=Caral 61.6 108.0 land 2, Nganasan=Nan Madol 70.0 95.0 land 2, Yukaghirs=Rapa Nui 66.5 150.0 land 2, Chukchi=Nan Madol 67.0 176.0 land 2, Petropavlovsk=Riga 54.6 159.0, Koryaks=Apia 61.0 162.0 land 2, Kyrgyz=Bukhara 42.4 76.0 land 2, Kalmyks=Doha 47.4 46.0 land 2, Bashkirs=Argos 53.6 58.4 land 2, Karakalpaks=Kish 45.4 60.6 land 2
+
+block ru_1861         # 1850 to 1880 CE
+sib Lincoln|Siberia|The governor at Omsk|10|700|9|0|gov=Autocracy;faith=Christianity;face=Catherine;land=3 : Omsk 8@55.0/73.4, Tomsk 7@56.6/84.4, Krasnoyarsk 6@56.4/93.0, Irkutsk 8@53.0/104.6, Yakutsk 5@62.0/129.0, Khabarovsk 4@48.8/134.8, Vladivostok 4@44.2/132.6, Okhotsk 3@60.0/143.0, Verny 5@43.6/77.0, Tashkent 9@41.6/69.6, Petropavlovsk 3@54.6/159.0
+with Kazakhs=Kish 48.6 66.0 land 2, Ob Ugrians=Riga 62.6 67.0 land 2, Nenets of the Ob=Nan Madol 67.0 76.0 land 2, Evenks=Caral 61.6 108.0 land 2, Nganasan=Nan Madol 70.0 95.0 land 2, Yukaghirs=Rapa Nui 66.5 150.0 land 2, Chukchi=Nan Madol 67.0 176.0 land 2, Koryaks=Apia 61.0 162.0 land 2, Karakalpaks=Kish 45.4 60.6 land 2
+
+block oc_1800         # 1788 to 1830 CE
+nsw Washington|New South Wales|The governor at Sydney|9|300|5|2|gov=Autocracy;faith=Christianity;face=Elizabeth;land=2 : Sydney 5@-33.6/150.6
+nzl Kupe|Maori|The chiefs of the north|6|100|8|2|land=2 : Hokianga 5@-37.0/175.1
+haw Kamehameha|Hawaii|The king of the islands|7|200|7|3|land=2 : Kailua 6@19.8/-155.6
+toa Hiawatha|Tahiti|Pomare|6|120|5|3|face=Kupe;land=2 : Matavai 5@-17.6/-149.4
+with Ngai Tahu=Apia -43.2 172.0, Hobart=Armagh -42.0 146.6, Wiradjuri=Dodona -33.0 145.6 land 2, Gunditjmara=Argos -37.6 142.4, Kaurna=Palmyra -33.6 138.0 land 2, Noongar=Kish -32.0 117.4 land 2, Yamatji=Petra -26.0 116.0 land 2, Pilbara=Petra -21.6 119.6 land 2, Bardi=Doha -16.6 124.0 land 2, Yolngu=Malacca -12.8 134.8 land 2, Arrernte=Hattusa -23.8 133.4 land 2, Anangu=Hattusa -27.4 128.6 land 2, Diyari=Kathmandu -28.0 138.0 land 2, Kalkadoon=Argos -20.4 140.0 land 2, Guugu Yimithirr=Durban -15.6 144.6 land 2, Turrbal=Durban -27.0 152.2 land 2, Tonga=Nan Madol -21.0 -175.0, Bau=Benin City -17.8 178.4, Samoa=Apia -13.8 -172.0, Marquesas=Rapa Nui -9.4 -139.6, Rapa Nui, Chamorro=Muscat 13.4 144.8, Pohnpei=Nan Madol 6.9 158.2, Kanak=Durban -21.2 165.4, Motu=Singapore -9.0 147.4, Kuk=Kathmandu -6.0 143.8, Tolai=Caral -4.8 151.8
+
+block oc_1861         # 1845 to 1880 CE
+aus Washington|Australia|The colonies of the south|10|1200|8|3|gov=Democracy;faith=Christianity;face=Elizabeth;land=3 : Sydney 10@-33.6/150.6, Melbourne 13@-37.4/144.8, Brisbane 6@-27.2/152.2, Adelaide 8@-34.4/138.8, Perth 5@-31.8/116.6, Hobart 6@-42.0/146.6
+nzl Kupe|New Zealand|The Maori king|9|360|8|1|land=2 : Auckland 7@-37.0/175.1
+haw Kamehameha|Hawaii|The king at Honolulu|9|360|6|3|gov=Autocracy;faith=Christianity;land=2 : Honolulu 7@21.2/-157.6
+with Christchurch=Armagh -43.2 172.0, Yamatji=Petra -26.0 116.0 land 2, Pilbara=Petra -21.6 119.6 land 2, Bardi=Doha -16.6 124.0 land 2, Yolngu=Malacca -12.8 134.8 land 2, Arrernte=Hattusa -23.8 133.4 land 2, Anangu=Hattusa -28.0 128.6 land 2, Diyari=Kathmandu -27.0 139.6 land 2, Kalkadoon=Argos -20.4 140.0 land 2, Guugu Yimithirr=Durban -15.6 144.6 land 2, Rockhampton=Geneva -23.0 149.6, Tonga=Nan Madol -21.0 -175.0, Fiji=Benin City -17.8 178.4, Samoa=Apia -13.8 -172.0, Tahiti=Monaco -17.6 -149.4, Marquesas=Rapa Nui -9.4 -139.6, Rapa Nui, Guam=Muscat 13.4 144.8, Pohnpei=Nan Madol 6.9 158.2, New Caledonia=Monaco -21.2 165.4, Motu=Singapore -9.0 147.4, Kuk=Kathmandu -6.0 143.8, Tolai=Caral -4.8 151.8
