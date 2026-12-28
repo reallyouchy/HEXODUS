@@ -9,7 +9,7 @@ static func books():
  return all
 const MODES = {
  "major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10], "harmonic": [0, 2, 3, 5, 7, 8, 11], "dorian": [0, 2, 3, 5, 7, 9, 10], "phrygian": [0, 1, 3, 5, 7, 8, 10],
- "mixolydian": [0, 2, 4, 5, 7, 9, 10], "lydian": [0, 2, 4, 6, 7, 9, 11], "hijaz": [0, 1, 4, 5, 7, 8, 10], "bhairav": [0, 1, 4, 5, 7, 8, 11], "ukrainian": [0, 2, 3, 6, 7, 9, 10], "hungarian": [0, 2, 3, 6, 7, 8, 11], "melodic": [0, 2, 3, 5, 7, 9, 11]
+ "mixolydian": [0, 2, 4, 5, 7, 9, 10], "lydian": [0, 2, 4, 6, 7, 9, 11], "hijaz": [0, 1, 4, 5, 7, 8, 10], "bhairav": [0, 1, 4, 5, 7, 8, 11], "ukrainian": [0, 2, 3, 6, 7, 9, 10], "hungarian": [0, 2, 3, 6, 7, 8, 11], "melodic": [0, 2, 3, 5, 7, 9, 11], "dorian_flat": [0, 1, 3, 5, 7, 9, 10], "charukesi": [0, 2, 4, 5, 7, 8, 10]
 }
 enum {DAWN, THEME, ANSWER, JOURNEY, STILL, DANCE, TRIUMPH, RETURN}
 enum {STONE, MESO, NEO, COPPER, BRONZE, IRON, EARLY, HIGH, LATE, MODERN, INDUSTRY, INFO, PLANET, STAR, GALAXY}
@@ -162,7 +162,113 @@ const RHYTHMS = {
  "shields": {
   "soft": {"taiko": "x.......o.......", "rattle": "....,.......,..."}, "mid": {"taiko": "x...o...x...o...", "rattle": "o..oo..oo..oo..o"},
   "full": {"taiko": "x...x..xx...x..x", "rattle": "x.oox.oox.oox.oo", "clap": "....x.......x..."},
-  "big": {"tom_low": "x...x...x...x...", "tom": "......oo......oo"}}
+  "big": {"tom_low": "x...x...x...x...", "tom": "......oo......oo"}},
+ "siege": {
+  "soft": {"tom_low": "x.......x.o.....", "tek": "....o.......o..."}, "mid": {"tom_low": "x.....o.x.......", "tek": "....x.......x...", "ka": "..,,....,.,,..,,", "riq": "o...o...o...o..."},
+  "full": {"tom_low": "x..x..x.x..x....", "tek": "....x.......x.o.", "ka": ".,,...,,.,,...,,", "side": "....o.......o,o,", "zill": "x.......x......."}, "big": {"taiko": "x.......x..o....", "tom": "....o..o....o..."}},
+ "ur": {
+  "soft": {"dum": "x...........o...", "tek": "......o........."}, "mid": {"dum": "x.....o.....x...", "tek": "...o....x.....o.", "rattle": "o...o...o...o..."},
+  "full": {"dum": "x.....x...x.....", "tek": "...x....x....o..", "rattle": "o.,.o.,.o.,.o.,.", "zill": "....o.......o...", "clap": "............x..."}, "big": {"taiko": "x.........o.....", "tom_low": "......o.....o..."}},
+ "procession": {
+  "soft": {"dum": "x.......o.......", "riq": "....o.......o..."}, "mid": {"dum": "x.......x.o.....", "tek": "....x..o....x...", "riq": "o.,,o.,,o.,,o.,,"},
+  "full": {"dum": "x..o....x.x.....", "tek": "....x..o....x..o", "riq": "x.,,o.,,x.,,o.,,", "zill": "x...o...x...o...", "ka": "..,,..,,..,,..,,"}, "big": {"taiko": "x.......x.......", "tom": "....o.......o.o."}},
+ "angkor": {
+  "soft": {"tom_low": "x.......o.......", "zill": "....o.......o..."}, "mid": {"tom_low": "x.....o.x.......", "conga": "..o.x.....o.x...", "zill": "....x.......x...", "wood": ",.,.,.,.,.,.,.,."},
+  "full": {"tom_low": "x..o..x.x..o....", "conga": "..o.x.o...o.x.oo", "zill": "..,.x..,..,.x..,", "wood": "o.,,o.,,o.,,o.,,"}, "big": {"taiko": "x.......x.....o.", "gong": "x..............."}},
+ "haka": {
+  "soft": {"tom_low": "x...............", "stick": "....o.......o..."}, "mid": {"tom_low": "x.......x.......", "clap": "....x.......x...", "stick": "o..o..o.o..o..o."},
+  "full": {"tom_low": "x...x...x..xx...", "clap": "....x..o....x...", "stick": "x..o..o.x..o..o.", "wood": "..o...o...o...o."}, "big": {"taiko": "x...x...x..xx...", "bass_drum": "x.......x......."}},
+ "court": {
+  "soft": {"dum": "x.......x.......", "ka": "....o.....o....."}, "mid": {"dum": "x.......x...o...", "tek": "....x.....x.....", "ka": "..,,..,,..,,..,,"},
+  "full": {"dum": "x...o...x..o....", "tek": "....x.....x...o.", "ka": "..,,..,,..,,..,,", "riq": "o.o.o.o.o.o.o.o.", "zill": "........x......."}, "big": {"taiko": "x.......x.......", "tom": "............o.o."}},
+ "chariot": {
+  "soft": {"dum": "x.......x.......", "ka": "..,,o.....,,o..."}, "mid": {"dum": "x..x....x..x....", "tek": "....x.......x...", "ka": "..,,..,,..,,..,,", "riq": "o...o...o...o..."},
+  "full": {"dum": "x.xx..x.x.xx....", "tek": "....x.......x..o", "ka": ",,..,,o,,,..,,o,", "side": "....o.......o...", "riq": "x.o.x.o.x.o.x.o."}, "big": {"taiko": "x.......x...o...", "snare": "o.oo..o.o.oo..o."}},
+ "syrtos": {
+  "soft": {"dum": "x.....x.........", "tek": "............o..."}, "mid": {"dum": "x.....x.....o...", "tek": "....o.....o.x...", "riq": "o.,.,.o.,.,.o.,."},
+  "full": {"dum": "x.....x.....x...", "tek": "...oo.x..oo.x.oo", "riq": "x.,,o,x,,,o,x.,,", "zill": "....o.....o.x..."}, "big": {"taiko": "x.....x.....x...", "tom": "....o.....o...o."}},
+ "phalanx": {
+  "soft": {"tom_low": "x.......x.......", "side": "............o..."}, "mid": {"tom_low": "x...o...x...o...", "side": "....o..,....o.oo", "stick": "x.......x......."},
+  "full": {"tom_low": "x...x...x...x...", "side": "..o.x..,..o.x.oo", "stick": "x...x...x...x...", "clap": "....x.......x..."}, "big": {"taiko": "x.......x...x...", "bass_drum": "x...x...x...x..."}},
+ "terracotta": {
+  "soft": {"taiko": "o...........,...", "wood": "....o.......o..."}, "mid": {"tom_low": "x.....o.x.......", "taiko_high": "....o.......o.o.", "wood": "o...o...o...o..."},
+  "full": {"tom_low": "x..x..x.x..x..x.", "taiko_high": "....x..o....x.oo", "wood": "o.,.o.,.o.,.o.,.", "zill": "....x.......x..."}, "big": {"taiko": "x..x....x..x....", "gong": "x..............."}},
+ "legion": {
+  "soft": {"dum": "x.......x.......", "side": "....,.......,..."}, "mid": {"dum": "x.......x.o.....", "side": "o..,o...o..,o.oo", "riq": "....x.......x..."},
+  "full": {"bass_drum": "x.......x.x.....", "side": "x.,,x.,,x.,,x.oo", "riq": "x...x...x...x...", "tek": "....x.......x..."}, "big": {"taiko": "x.......x.x.....", "tom": "....o..o....o.oo"}},
+ "aksum": {
+  "soft": {"dum": "x.....o.....", "rattle": "....o.....o."}, "mid": {"dum": "x.....x.....", "tek": "....x...o.x.", "rattle": "o...o.o...o."},
+  "full": {"dum": "x...o.x.....", "tek": "....x...o.x.", "rattle": "x.,.o.x.,.o.", "clap": "......x....."}, "big": {"taiko": "x.....x...o.", "tom": "....o.....o."}},
+ "tyre": {
+  "soft": {"dum": "x.........o.....", "tek": "......o.....,..."}, "mid": {"dum": "x.........x.....", "tek": "......x.....o...", "riq": "o.,.o.,.o.,.o.,.", "ka": "..,.....,.,...,,"},
+  "full": {"dum": "x..x......x.....", "tek": "......x.....x...", "riq": "x.,,o.,,x.,,o.,,", "ka": "..,.,,....,,..,,", "zill": "....o.......o..."}, "big": {"taiko": "x.........x.....", "tom": "......o.....o..."}},
+ "maxixe": {
+  "soft": {"conga_low": "x.......x.......", "shaker": "o.,.o.,.o.,.o.,."}, "mid": {"conga_low": "x..o....x..o....", "conga": "....o.o.....o.o.", "shaker": "o,,oo,,oo,,oo,,o", "riq": "....x.......x..."},
+  "full": {"conga_low": "x..x....x..x..o.", "conga": "..o...o...o.o.o.", "shaker": "x,,ox,,ox,,ox,,o", "riq": "..,.x..,..,.x.,,", "agogo": "o..o..o...o.o..."}, "big": {"bass_drum": "o.......x.......", "tom": "............o.oo"}},
+ "huns": {
+  "soft": {"tom_low": "x.......x.......", "ka": "o.oo....o.oo...."}, "mid": {"tom_low": "x.......x.......", "ka": "o.oo..oo.ooo..oo", "rattle": "x...x...x...x..."},
+  "full": {"tom_low": "x.xx....x.xx....", "ka": "....o.oo....o.oo", "rattle": "x...x...x...x...", "side": "....o.......o...", "zill": "x.......x......."}, "big": {"taiko": "x.oo..o.x.oo..o.", "bass_drum": "x.......x......."}},
+ "caravel": {
+  "soft": {"dum": "x...........", "shaker": "..,.o...,.o."}, "mid": {"dum": "x.....o.....", "conga": "....o.....o.", "shaker": "o.,.o.o.,.o."},
+  "full": {"dum": "x.....x...o.", "conga": "..o.x...o.x.", "shaker": "o,,,o,o,,,o,", "castanet": "x.oox.x...x."}, "big": {"taiko": "x.....o.....", "tom": "........o.o."}},
+ "watch": {
+  "soft": {"tom_low": "x.......o.......", "side": "............,..."}, "mid": {"tom_low": "x.......x.......", "side": "o...o.,,o...o.,,", "triangle": "....o.......o..."},
+  "full": {"bass_drum": "x.......x...o...", "side": "x..,o.,,x..,o.oo", "triangle": "..o...o...o...o.", "riq": "....x.......x..."}, "big": {"taiko": "x.......x.......", "tom": "......o.....o..."}},
+ "psalm": {
+  "soft": {"dum": "x.....o.........", "riq": "....o.......o..."}, "mid": {"dum": "x.....x.....o...", "riq": "o.,.x.,.o.,.x.,.", "clap": "............o..."},
+  "full": {"dum": "x.....x.....x...", "riq": "x.,,x.,,x.,,x.,,", "clap": "....x.......x...", "tek": "...o....o.....o.", "zill": "..o...o...o...o."}, "big": {"taiko": "x.....x.....o...", "tom": "........o.....o."}},
+ "powwow": {
+  "soft": {"tom_low": "x...o...x...o...", "rattle": "o.......o......."}, "mid": {"tom_low": "x...x...x...x...", "rattle": "o.,.o.,.o.,.o.,.", "stick": "....,.......,..."},
+  "full": {"tom_low": "x.o.x.o.x.o.x.o.", "rattle": "x.o.x.o.x.o.x.o.", "stick": "x...x...x...x...", "shaker": ",,,,,,,,,,,,,,,,"}, "big": {"taiko": "x...o...x...o...", "bass_drum": "x.......x......."}},
+ "union": {
+  "soft": {"bass_drum": "o.......,.......", "side": "............,.,,"}, "mid": {"bass_drum": "x.......o.......", "side": "..,,o..,..,,o.,,", "stick": "....o.......o..."},
+  "full": {"bass_drum": "x.......x.o.....", "side": "o.,,x.,,o.,,x.oo", "stick": "..o...o...o...o.", "clap": "....x.......x...", "riq": "o...o...o...o..."}, "big": {"taiko": "x.......o.......", "snare": "....o..,....o.oo"}},
+ "immortals": {
+  "soft": {"dum": "x.......o.......", "riq": "......o.....o..."}, "mid": {"dum": "x..o....x.......", "tek": "......x.....x...", "riq": "o.,.o.,.o.,.o.,."},
+  "full": {"dum": "x..x....x.x.....", "tek": "......x.....x..o", "riq": "x.,,x.,,x.,,x.,,", "ka": ".,..,,...,..,,..", "tom_low": "x.......x......."}, "big": {"taiko": "x..o....x.......", "tom": "......o.....o.oo"}},
+ "doira": {
+  "soft": {"dum": "x.....o.........", "riq": "....o.......o..."}, "mid": {"dum": "x.....x...x.....", "tek": "....x.......x...", "riq": "o,,.o,,.o,,.o,,."},
+  "full": {"dum": "x..x..x...x.....", "tek": "....x...o...x.oo", "riq": "x,,,x,,,x,,,x,,,", "clap": "....x.......x...", "ka": "..,...,,..,...,,"}, "big": {"taiko": "x.....x...x.....", "tom_low": "x.......x......."}},
+ "ball": {
+  "soft": {"bass_drum": ",...........", "triangle": "..,.,...,.,."}, "mid": {"bass_drum": "o.....,.....", "side": "..,.,...,.,.", "triangle": "o.....o....."},
+  "full": {"bass_drum": "x.....x.....", "side": "..o.o...o.o.", "triangle": "o.o.o.o.o.o.", "riq": "x.....x....."}, "big": {"taiko": "o.....,.....", "snare": "..,.,...,.,,"}},
+ "pakhavaj": {
+  "soft": {"conga_low": "x.......x.......", "conga": "......o.....o..."}, "mid": {"conga_low": "x.....o.x.......", "conga": "..o.x.....o.x.o.", "bongo": ",.,,..,,,.,,..,,", "zill": "x.......o......."},
+  "full": {"conga_low": "x..o..x.x..o....", "conga": "..o.x..o..o.x.oo", "bongo": "o,,,o,,,o,,,o,,,", "zill": "x...o...x...o..."}, "big": {"taiko": "x.......x.......", "tom": "......o...o...o."}},
+ "thavil": {
+  "soft": {"tom_low": "x.......x.......", "conga": "....o..o....o..."}, "mid": {"tom_low": "x..o....x..o....", "conga": "....x.o.....x.oo", "bongo": ",,.,,,.,,,.,,,.,", "zill": "x...x...x...x..."},
+  "full": {"tom_low": "x..x..x.x..x....", "conga": "..o.x.o...o.x.oo", "bongo": "o,,oo,,oo,,oo,,o", "zill": "x...x...x...x...", "tek": "....x.......x..."}, "big": {"taiko": "x.....o.x.......", "tom": "....o.....o.o.oo"}},
+ "doli": {
+  "soft": {"dum": "x.....o.....", "tek": "....o.....o."}, "mid": {"dum": "x.....x.....", "tek": "..o.x...o.x.", "ka": ".,.,...,.,.."},
+  "full": {"dum": "x...o.x...o.", "tek": "..x.x...x.x.", "ka": ",,,,,,,,,,,,", "clap": "....x.....x."}, "big": {"taiko": "x.....x.....", "tom": "..o.o...o.o."}},
+ "mazurka": {
+  "soft": {"bass_drum": "o.....,.....", "tek": "..,.o...,.o."}, "mid": {"bass_drum": "x.....o.....", "tek": "..o.x...o.x.", "riq": "o.....o....."},
+  "full": {"bass_drum": "x.....x.....", "tek": "..x.o...o.x.", "riq": "x.,.o.x.,.o.", "clap": "..x.......x.", "side": ",,..o.,,..o."}, "big": {"taiko": "x.....o.....", "tom": "....o.....oo"}},
+ "takamba": {
+  "soft": {"conga_low": "x.....x.........", "shaker": "o...o...o...o..."}, "mid": {"conga_low": "x.....x...x.....", "conga": "...o........o..o", "clap": "....o.......o...", "shaker": "o..,o..,o..,o..,"},
+  "full": {"conga_low": "x..o..x...x...o.", "conga": "...o..o.o...o..o", "clap": "....x..x....x...", "shaker": "x.,ox.,ox.,ox.,o", "agogo": "..o...o...o...o."}, "big": {"taiko": "x.....x.........", "tom": "..........o.o..."}},
+ "brigade": {
+  "soft": {"tom_low": "x.......o.......", "side": "....,..,....,..."}, "mid": {"tom_low": "x.....o.x.......", "side": "o..,o..,o..,o.,,", "stick": "....o.......o..."},
+  "full": {"bass_drum": "x.....x.x.......", "side": "x.,,x.o,x.,,x,oo", "stick": "....x.......x...", "tom_low": "x.......x...o..."}, "big": {"taiko": "x.....o.x.......", "tom": "....o.......o.oo"}},
+ "longship": {
+  "soft": {"tom_low": "x...........", "stick": "......o....."}, "mid": {"tom_low": "x.....o.....", "stick": "....o.....o.", "rattle": "o.....o....."},
+  "full": {"tom_low": "x...o.x...o.", "stick": "..o.x...o.x.", "rattle": "x...o.x...o.", "clap": "......x....."}, "big": {"taiko": "x.....x...o.", "bass_drum": "x.....x....."}},
+ "sukhothai": {
+  "soft": {"tom_low": "x...........o...", "zill": "....,.......o..."}, "mid": {"tom_low": "x.......x...o...", "conga": "..o...o...o.x...", "zill": "....,.......x...", "clap": "............o..."},
+  "full": {"tom_low": "x..o....x..oo...", "conga": "..o.x.o...o.x.oo", "zill": "..,.o.,...,.x.,.", "wood": "o...o...o...o...", "bongo": ".,,...,,.,,...,,"}, "big": {"taiko": "x.......x.......", "gong": "............o..."}},
+ "cathedral": {
+  "soft": {"tom_low": "x...............", "triangle": "........,......."}, "mid": {"tom_low": "x.......o.......", "tom": "............o...", "riq": "....o.......o..."},
+  "full": {"tom_low": "x.......x...o...", "tom": "....o..o....o.o.", "riq": "o...x...o...x...", "side": "..,,o.,,..,,o.,,"}, "big": {"taiko": "x.......x.......", "bass_drum": "x.......o......."}},
+ "verbunk": {
+  "soft": {"bass_drum": "o.......o.......", "tek": "....o.......o..."}, "mid": {"bass_drum": "x.......x.......", "tek": "..o...o...o...o.", "stick": "....o.......o..."},
+  "full": {"bass_drum": "x...x...x...x...", "tek": "..x...x...x...xo", "clap": "............x.x.", "riq": "..o...o...o...o.", "stick": "x...x...x..,x..."}, "big": {"taiko": "x.......x...x...", "tom": "....o.....o.o.o."}},
+ "estampie": {
+  "soft": {"tom_low": "x.....o.....", "tek": "....o.....o."}, "mid": {"tom_low": "x.....x.....", "tek": "....x...o.x.", "riq": "o...o.o...o."},
+  "full": {"tom_low": "x...o.x...o.", "tek": "..o.x...o.x.", "riq": "x.,.x.x.,.x.", "side": "o.,,o.o.,,o.", "clap": "......x....."}, "big": {"taiko": "x.....x.....", "tom": "....o...o.o."}},
+ # Two beats in the low drum against three in the castanets.
+ "chaabi": {
+  "soft": {"dum": "x.....o.....", "castanet": "....o...o..."}, "mid": {"dum": "x.....x.....", "tek": "....x.....x.", "castanet": "o.,.o.,.o.,."},
+  "full": {"dum": "x.....x..x..", "tek": "..o.x...o.x.", "castanet": "x.,ox.,ox.,o", "riq": "o...o...o...", "clap": "....x.....x."}, "big": {"taiko": "x.....x.....", "tom": "....o...o.oo"}}
 }
 ## The rock kit of the Information age.
 const ROCK = {JOURNEY: {"r_kick": "x.....x.x.......", "r_snare": "....x.......x...", "r_hat": "o.o.o.o.o.o.o.o."}, DANCE: {"r_kick": "x..x..x...x.....", "r_snare": "....x.......x..,", "r_hat": "o,o,o,o,o,o,o,o,"}, TRIUMPH: {"r_kick": "x.....x.x.x.....", "r_snare": "....x.......x...", "r_hat": "x.o.x.o.x.o.x.o."}}
@@ -693,6 +799,37 @@ func adorn(s, n, note, long, who, db, last, luck):
     for i in parts: put(s, at + i * each, each, who, note if i % 2 == 0 else up, db - 0.8, (up - note) * (0.8 if i % 2 == 0 else -0.8) if i else 0.0)
     at += parts * each
     long -= parts * each
+  "glide":
+   if n[1] >= 0.99 and luck.randf() < 0.65:
+    put(s, at, quick, who, down, db - 2.0)
+    slide = float(down - note)
+    at += quick
+    long -= quick
+  "cry":
+   # A catch in the throat, then a fall at the end of a long note.
+   if n[1] >= 0.99:
+    slide = -1.0
+    if luck.randf() < 0.6:
+     long -= quick * 2.0
+     put(s, at + long, quick * 1.6, who, down, db - 4.0, float(note - down))
+  "mordent":
+   if n[1] >= 0.99 and luck.randf() < 0.6:
+    put(s, at, quick, who, note, db - 0.5)
+    put(s, at + quick, quick, who, up if luck.randf() < 0.6 else down, db - 2.0)
+    at += quick * 2.0
+    long -= quick * 2.0
+  "tahrir":
+   # The voice breaks upward two or three times in the middle of a note.
+   if n[1] >= 0.99 and luck.randf() < 0.7:
+    var turns = 3 if n[1] >= 1.49 else 2
+    put(s, at, long * 0.35, who, note, db)
+    at += long * 0.35
+    long *= 0.65
+    for j in turns:
+     put(s, at, quick * 0.7, who, up, db - 3.5)
+     put(s, at + quick * 0.7, quick, who, note, db - 1.5)
+     at += quick * 1.7
+     long -= quick * 1.7
   "tremolo":
    if n[1] >= 1.49:
     var count = int(n[1] * fine)

@@ -57,7 +57,7 @@ the Triumph. `tools/texture.py` counts who is heard when. The electronic sounds 
 ### Where it stands
 
 Steps 1 and 2 are built: `tools/band.py` and `tools/band.gd` make `audio/band/` (93 instruments and a drum kit, 14 MB), `src/anthem.gd` writes
-and plays the themes, `src/anthem_book.gd` holds one row for each leader, and `score()` in `src/main.gd` uses a theme where
+and plays the themes, `src/anthem_book.gd` and `src/anthem_book_2.gd` hold one row for each leader (the second half, Ashurbanipal to Mansur, is written), and `score()` in `src/main.gd` uses a theme where
 the book has one and the older music where it has not. To hear a theme: `godot --headless --script tools/impulse.gd` once, then
 `tools/listen.gd -- <leader>`, `tools/listen.py <leader>` and `tools/reel.py <leader> <folder>`. `tools/clashes.py` finds notes that grate.
 The owner of the game has heard Cleopatra's and said to write the rest.
@@ -79,7 +79,7 @@ piano, organ and rock kit in the Information age and the electronics after it ar
 - **Scale:** choose the `mode` of the people; for five-note scales take a mode that contains them and leave out the other degrees in both tunes.
 - **Voices:** `solo` is the people's own instrument and carries the first age alone, so it must be able to sing (wind, bowed or voice; a plucked solo needs `grace: "tremolo"`).
   `second` answers it and differs in colour. `low` is a drone. `old` is plucked or struck. `bow` is bowed or blown and held. `pluck` and `harp` ring. All from `BAND` in `tools/band.py`.
-- **Drums:** one of `RHYTHMS`; lines of 12 for three beats or swing, of 16 for four. **Grace:** arabic, slide, snap, trill, gamaka, tremolo or plain.
+- **Drums:** one of `RHYTHMS`; lines of 12 for three beats or swing, of 16 for four. **Grace:** arabic, slide, snap, trill, gamaka, tremolo, glide (Chinese), cry (a catch and a fall), mordent, tahrir (Persian) or plain.
 - **Neighbours differ:** two leaders of one people or region share instruments but not mode, pace and opening figure.
 - **Check:** `godot --headless --script tests/anthem.gd` must print no ERROR but "resources still in use".
 
